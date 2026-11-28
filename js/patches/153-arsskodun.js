@@ -421,13 +421,14 @@
       // Sama sía og 187 loadPairs: uttekt+klarad par á brunakerfis-reikningi
       // (Grandi 2026 → R-108001) má ekki græn-mála slökkvitækja-árið. Fail-open
       // ef skip-sóknin klikkar — annars slokknar Hamraborg 7.
+      // 28.11.2026: úðaslökkvikerfisreikningur (vatnsudakerfi, R-001236) er heldur ekki slökkvitækjaárið — sama sía og 187:239.
       const skip = new Set();
       try {
         for (let from = 0; ; from += 500) {
           const ir = await SB.from('customer_documents')
             .select('id')
             .eq('doc_type', 'reikningur')
-            .eq('vidskiptategund', 'brunakerfi')
+            .in('vidskiptategund', ['brunakerfi', 'vatnsudakerfi'])
             .range(from, from + 499);
           const invs = (ir && ir.data) || [];
           invs.forEach(d => { if (d && d.id != null) skip.add(d.id); });

@@ -34,6 +34,9 @@ test('flokkun: allar 15 reglurnar, fyrsta samsvörun ræður — og leiðréttu 
   assert.equal(fl('Léttvatn 6 kg. AB Slökkvitæki', 'bud', 1), '03');
   assert.equal(fl('Nýtt · Duft 6 kg. ABC Slökkvitæki'), '04'); assert.equal(fl('Slökkvitæki lítið'), '04');
   assert.equal(fl('Skoðun á aðalstöð', 'brunakerfi'), '05'); assert.equal(fl('Akstur', 'brunakerfi'), '05', 'vt brunakerfi tekur ALLA söluna (líka akstur)');
+  // 28.11.2026 (Agnar: „Eigin tekjuflokkur“): úðaslökkvikerfi er 16, ekki 05 — öll salan, eins og brunakerfi
+  assert.equal(fl('Skoðun úðakerfis', 'vatnsudakerfi'), '16'); assert.equal(fl('Akstur', 'vatnsudakerfi'), '16', 'vt vatnsudakerfi tekur ALLA söluna');
+  assert.notEqual(fl('Skoðun', 'vatnsudakerfi'), fl('Skoðun', 'brunakerfi'), 'úðaslökkvikerfi telst ekki með brunakerfi');
   assert.equal(fl('Skýrslugerð'), '06'); assert.equal(fl('CO₂ 100 gr. × 26'), '07'); assert.equal(fl('CO2 kútur fullur'), '07'); assert.equal(fl('co2 tæki'), '07');
   assert.equal(fl('Akstur sækja nýtt'), '08'); assert.equal(fl('Vinna pr. Klst.', 'bud', 6), '09'); assert.equal(fl('Uppsetning'), '09'); assert.equal(fl('Útkall/þjónusta'), '09');
   assert.equal(fl('Reykskynjari · Reykskynjari 2'), '10'); assert.equal(fl('Rafhlaða 9V', 'bud', 8), '10');
@@ -43,8 +46,11 @@ test('flokkun: allar 15 reglurnar, fyrsta samsvörun ræður — og leiðréttu 
   assert.equal(fl('Krani fyrir CO₂ flöskur'), '15', 'krani … er ekki CO₂ hylki');
   // röðin: yfirferð á undan skýrslu og akstri; „skýrslu“ á undan akstri
   assert.equal(fl('Yfirferð · skýrslu'), '01'); assert.equal(fl('Akstur vegna skýrslu'), '06');
-  assert.equal(TL.FLOKKAR.length, 15); assert.equal(TL.HOPAR.length, 6);
+  assert.equal(TL.FLOKKAR.length, 16); assert.equal(TL.HOPAR.length, 6);
   assert.deepEqual(TL.FLOKKAR.filter((f) => f.hopur === 'thjonusta').map((f) => f.id).sort(), ['01', '02', '06', '08']);
+  assert.deepEqual(TL.FLOKKAR.filter((f) => f.hopur === 'brunakerfi').map((f) => f.id).sort(), ['05', '14', '16']);
+  assert.equal(new Set(TL.FLOKKAR.map((f) => f.id)).size, 16, 'engin tvö auðkenni eins');
+  assert.ok(TL.SOLUTEGUNDIR.some((t) => t.id === 'vatnsudakerfi'), 'eigin sölutegund');
   assert.deepEqual(TL.FLOKKAR.filter((f) => f.hopur === 'vorur').map((f) => f.id).sort(), ['10', '11', '13', '15']);
 });
 
@@ -61,9 +67,16 @@ test('afsláttur dreifist hlutfallslega á línur; flokkarnir leggja upp í nák
   assert.equal(flo(r, '01').samtals, 750); assert.equal(flo(r, '08').samtals, 750); assert.equal(flo(r, '01').stk, 4);
   assert.equal(r.samtals, 1500); assert.equal(r.heild_solur, 1500); assert.equal(r.stemmir, true);
   assert.equal(r.samtals_man['2026-11'], 1500);
-  // sala án lína: öll upphæðin í flokk eftir sölutegund (brunakerfi → 05, annað → 15) — aldrei týnd
-  const r2 = TL.tekjulidir(g({ solur: [sala({ upphaed_an_vsk: 400, vidskiptategund: 'brunakerfi' }), sala({ upphaed_an_vsk: 70 })] }), NU);
-  assert.equal(flo(r2, '05').samtals, 400); assert.equal(flo(r2, '15').samtals, 70); assert.equal(r2.stemmir, true);
+  // sala án lína: öll upphæðin í flokk eftir sölutegund (brunakerfi → 05, úðaslökkvikerfi → 16, annað → 15) — aldrei týnd
+  const r2 = TL.tekjulidir(g({ solur: [sala({ upphaed_an_vsk: 400, vidskiptategund: 'brunakerfi' }), sala({ upphaed_an_vsk: 70 }), sala({ upphaed_an_vsk: 90, vidskiptategund: 'vatnsudakerfi' })] }), NU);
+  assert.equal(flo(r2, '05').samtals, 400); assert.equal(flo(r2, '15').samtals, 70); assert.equal(flo(r2, '16').samtals, 90); assert.equal(r2.stemmir, true);
+  assert.equal(r2.solutegundir.find((t) => t.id === 'vatnsudakerfi').samtals, 90, 'eigin sölutegund'); assert.equal(r2.solutegundir.find((t) => t.id === 'brunakerfi').samtals, 400);
+  assert.equal(r2.solutegundir.find((t) => t.id === 'annad').samtals, 0, 'úðaslökkvikerfi er ekki lengur í „Annað“ (búðarsalan 70 er Afgreiðsla)');
+  assert.equal(r2.solutegundir.find((t) => t.id === 'afgreidsla').samtals, 70);
+  // úðaslökkvikerfi með línum: allar línurnar í 16 (líka akstur), hópurinn leggur 05 + 14 + 16 saman
+  const r3 = TL.tekjulidir(g({ solur: [sala({ upphaed_an_vsk: 1000, vidskiptategund: 'vatnsudakerfi', linur: [lin('Skoðun úðakerfis', 1, 800), lin('Akstur', 1, 200)] }), sala({ upphaed_an_vsk: 400, vidskiptategund: 'brunakerfi' })] }), NU);
+  assert.equal(flo(r3, '16').samtals, 1000); assert.equal(flo(r3, '08').samtals, 0); assert.equal(flo(r3, '05').samtals, 400);
+  assert.equal(r3.hopar.find((h) => h.id === 'brunakerfi').samtals, 1400); assert.equal(r3.stemmir, true);
 });
 
 test('mánuðir fylgja „Unnið“: úttekt með síðbúinni skýrslu fer á skoðunarmánuð (allir flokkar hennar), kredit á dag frumsölu, í vinnslu og fyrir yfirtöku eigin dálkar — heildin óbreytt', () => {

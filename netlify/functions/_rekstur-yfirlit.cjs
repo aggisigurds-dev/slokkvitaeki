@@ -183,7 +183,7 @@ function reksturBh(bhMan, reikningsfaertRadir, nuIso, omaeltAstaeda, rfOmaelt) {
 
 // Skilgreiningarnar sem birtast í ⓘ — ein heimild, prófuð (engin ný regla falin í viðmótinu).
 const SKILGREINING = {
-  unnid: 'UNNIÐ er verkið sem var unnið í mánuðinum, hvenær sem reikningurinn er sendur. Slökkvitæki: skoðanir (ársþjónusta, brunakerfi, slökkvikerfi) í mánuði skoðunarinnar, verkstæði þegar tækið er klárt og sent í afgreiðslu, og verslun. Brunahólf: stimplaðir tímar × taxti verkstaðar + kláruð göt (áætlun, eins og Rekstrarskýrslan).',
+  unnid: 'UNNIÐ er verkið sem var unnið í mánuðinum, hvenær sem reikningurinn er sendur. Slökkvitæki: skoðanir (ársþjónusta, brunakerfi, úðaslökkvikerfi, slökkvikerfi) í mánuði skoðunarinnar, verkstæði þegar tækið er klárt og sent í afgreiðslu, og verslun. Brunahólf: stimplaðir tímar × taxti verkstaðar + kláruð göt (áætlun, eins og Rekstrarskýrslan).',
   reikningsfaert: 'REIKNINGSFÆRT er það sem var SENT út í mánuðinum (Payday-reikningar eftir útgáfudegi; Slökkvitæki að viðbættri verslun á söludegi) — þetta er talan sem Payday-mælaborðið sýnir.',
   greitt: 'GREITT er það sem kom inn í mánuðinum (Payday-greiðsludagur; verslun eftir greiðsludegi; Brunahólf að viðbættum reikningum sem eru skráðir greiddir í Kröfu yfirliti innan 120 daga frá útgáfu).',
   ogefid: 'ÓGEFIÐ ÚT er unnið að frádregnu reikningsfærðu í mánuðinum — flæði, ekki staða: neikvætt þýðir að reikningar fyrir fyrri vinnu voru sendir í mánuðinum. Staðan núna (unnið en ekki sent) er „Ósent núna“ fyrir neðan.',

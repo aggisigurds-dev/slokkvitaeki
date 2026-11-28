@@ -181,6 +181,30 @@ test('brunakerfi: skýrslan finnst á fyrirtaeki_id (customer_base_id tómt) og 
   assert.equal(c.man['2026-09'].kr.slokkvikerfi, 29000, 'brunakerfisskýrsla á sama kúnna verður ekki notuð fyrir slökkvikerfi');
 });
 
+test('úðaslökkvikerfi (28.11.2026, Agnar: eigin tekjuflokkur): eigin flokkur, brunakerfisskýrsla sama kúnna dagsetur hann EKKI → söludagur „án skýrslu“; samantektin ber vatnsudakerfi_kr', () => {
+  const tomt = () => ({ kr: {} });
+  // R-001236-mynstrið: úðakerfissala 30.10 hjá kúnna sem á brunakerfisskýrslu 29.07 (innan 150 d gluggans)
+  const ud = sala({ vidskiptategund: 'vatnsudakerfi', created_at: '2026-10-30T10:00:00Z', upphaed_an_vsk: 109893, customer_base_id: 868, customer_id: 1612 });
+  const bkSk = { id: ++nid, doc_type: 'brunakerfi', doc_date: '2026-07-29', customer_base_id: 868, fyrirtaeki_id: 1612, is_duplicate: false, notes: 'Skoðunarskýrsla - 2026 - brunakerfi-skoðunarskýrsla.pdf' };
+  const r = reikna({ solur: [ud], skyrslur: [bkSk] });
+  // júlí á aðeins „skýrsla kláruð“ (brunakerfisskýrslan sjálf) — engar úðakerfistekjur þar
+  assert.equal(((r.man['2026-07'] || tomt()).kr.vatnsudakerfi) || 0, 0, 'fer EKKI á júlí með brunakerfisskýrslunni');
+  assert.equal(((r.man['2026-07'] || tomt()).kr.brunakerfi) || 0, 0);
+  assert.equal(r.man['2026-10'].kr.vatnsudakerfi, 109893, 'eigin flokkur í söludegi');
+  assert.equal(r.man['2026-10'].kr.brunakerfi, 0, 'ekkert í brunakerfi');
+  assert.equal(r.man['2026-10'].mat.an_skyrslu_kr, 109893); assert.equal(r.man['2026-10'].mat.an_skyrslu_fjoldi, 1);
+  const s = U.manudSamantekt(r.man['2026-10']);
+  assert.equal(s.skodanir.vatnsudakerfi_kr, 109893); assert.equal(s.skodanir.kr, 109893, 'telst í skoðunum'); assert.equal(s.samtals.kr, 109893);
+  assert.equal(heild(r), 109893);
+  // eigin skýrslutegund (vatnsudakerfi) dagsetur hann þegar hún kemur
+  const udSk = { id: ++nid, doc_type: 'vatnsudakerfi', doc_date: '2026-09-15', customer_base_id: 868, fyrirtaeki_id: 1612, is_duplicate: false };
+  const r2 = reikna({ solur: [ud], skyrslur: [bkSk, udSk] });
+  assert.equal(r2.man['2026-09'].kr.vatnsudakerfi, 109893); assert.equal(r2.man['2026-09'].mat.an_skyrslu_kr, 0);
+  assert.equal(U.FLOKKAR.includes('vatnsudakerfi'), true); assert.equal(U.SKODUN.vatnsudakerfi, 'vatnsudakerfi');
+  // tóm samantekt ber líka reitinn (viðmótið les hann)
+  assert.equal(U.manudSamantekt(undefined).skodanir.vatnsudakerfi_kr, 0);
+});
+
 test('skoðun fyrir yfirtöku (fyrir 05.2026) fer í „utan mælingar“ — aldrei hent, aldrei í mánuðaröðinni', () => {
   const r = reikna({ solur: [sala({ created_at: '2026-06-05T10:00:00Z', upphaed_an_vsk: 5000 })], skyrslur: [skyrsla({ doc_date: '2026-06-05', notes: nafn(2026, 'apríl') })] });
   assert.equal(r.annad.fyrir_yfirtoku_kr, 5000);

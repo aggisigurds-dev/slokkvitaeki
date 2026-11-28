@@ -3,11 +3,12 @@
 // EITT flokkunarfall (flokkaLinu) fyrir ALLA staði: Rekstrarskýrsla Brunahólfs (kafli „Tekjuliðir Slökkvitækis“ — fær gögnin gegnum
 // brunaholf /api/tekjulidir sem kallar á slokkvitaeki /api/tekjulidir) og Tekjur í beinni (3–5 stærstu flokkarnir). Ekkert afrit.
 //
-// FLOKKUN — 15 flokkar í 6 hópa. Hver sölulína fer í FYRSTA flokk sem passar (röðin hér að neðan ræður). Gildi línu = qty × unit_price_ex_vat ×
+// FLOKKUN — 16 flokkar í 6 hópa. Hver sölulína fer í FYRSTA flokk sem passar (röðin hér að neðan ræður). Gildi línu = qty × unit_price_ex_vat ×
 // upphaed_an_vsk ÷ Σ(qty × unit_price_ex_vat) sölunnar, svo sölu-AFSLÁTTUR dreifist hlutfallslega á línurnar og flokkarnir leggja upp í
 // nákvæmlega upphaed_an_vsk (staðfest í grunni 22.11.2026: 28.739.251 kr. frá 04.05 = Σ solur final, kredit dregið frá).
 //   05 Brunakerfi            vt 'brunakerfi' (ÖLL salan; skoðunarlínur bera ekki tegund tækis)
-//   01 Yfirferð              d 'Yfirferð ·…' eða Þjónusta-vara með 'yfirferð'
+//   16 Úðaslökkvikerfi       vt 'vatnsudakerfi' (ÖLL salan — eigin flokkur, Agnar 28.11.2026; sama regla og 05)
+//   01 Yfirferð             d 'Yfirferð ·…' eða Þjónusta-vara með 'yfirferð'
 //   02 Hleðsla               d 'Hleðsla ·…' eða Þjónusta-vara með 'hleðsla'
 //   03 Ný slökkvitæki        vara í vörulista (solulinaVara) með flokk 'Slökkvitæki'
 //   04 Ný án vörutengingar   d 'Nýtt ·…' eða 'Slökkvitæki …'
@@ -22,7 +23,7 @@
 //   14 Skoðun slökkvikerfa   vt 'slokkvikerfi'
 //   15 Smávörur/annað        allt annað
 //
-// MÁNUÐIR fylgja sömu reglum og „Unnið“ (_unnid-sl.cjs): skoðun (ársþjónusta, brunakerfi, slökkvikerfi) í skoðunarmánuði, verkstæðishluti á
+// MÁNUÐIR fylgja sömu reglum og „Unnið“ (_unnid-sl.cjs): skoðun (ársþjónusta, brunakerfi, úðaslökkvikerfi, slökkvikerfi) í skoðunarmánuði, verkstæðishluti á
 // klart_at, kreditnóta á dag frumsölu. Línur sölu dreifast á mánuði sölunnar í HLUTFALLI við mánaðahluta hennar (verkstæðishluti sem
 // færist milli mánaða fer FYRST á yfirferðar-, hleðslu- og CO₂-línur sölunnar (verkstæðisvinnan), afgangurinn dreifist hlutfallslega). Heildin er alltaf = Σ solur final:
 // „í vinnslu“ (verkstæði ekki klárt) og „fyrir yfirtöku“ (skoðun fyrir 05.2026) eru eigin dálkar, aldrei hent.
@@ -41,6 +42,7 @@ const FLOKKAR = [
   { id: '03', heiti: 'Ný slökkvitæki (vörulisti)', hopur: 'ny' },
   { id: '04', heiti: 'Ný slökkvitæki (án vörutengingar)', hopur: 'ny' },
   { id: '05', heiti: 'Brunakerfi', hopur: 'brunakerfi' },
+  { id: '16', heiti: 'Úðaslökkvikerfi', hopur: 'brunakerfi' },      // 28.11.2026 (Agnar): eigin tekjuflokkur, vt 'vatnsudakerfi'
   { id: '14', heiti: 'Skoðun slökkvikerfa', hopur: 'brunakerfi' },
   { id: '07', heiti: 'CO₂ hylki og kútar', hopur: 'co2' },
   { id: '10', heiti: 'Reykskynjarar og rafhlöður', hopur: 'vorur' },
@@ -51,7 +53,7 @@ const FLOKKAR = [
   { id: '12', heiti: 'Leiga', hopur: 'vinna' },
 ];
 const HOPAR = [
-  { id: 'thjonusta', heiti: 'Þjónusta á tækjum' }, { id: 'ny', heiti: 'Ný tæki' }, { id: 'brunakerfi', heiti: 'Brunakerfi' },
+  { id: 'thjonusta', heiti: 'Þjónusta á tækjum' }, { id: 'ny', heiti: 'Ný tæki' }, { id: 'brunakerfi', heiti: 'Brunakerfi, úðakerfi og slökkvikerfi' },
   { id: 'co2', heiti: 'CO₂' }, { id: 'vorur', heiti: 'Vörur og búnaður' }, { id: 'vinna', heiti: 'Vinna og leiga' },
 ];
 const FL_HEITI = Object.fromEntries(FLOKKAR.map((f) => [f.id, f.heiti]));
@@ -59,9 +61,10 @@ const FL_HOPUR = Object.fromEntries(FLOKKAR.map((f) => [f.id, f.hopur]));
 const VERKSTAEDISFLOKKAR = new Set(['01', '02', '07']);        // verkstæðisvinna: yfirferð, hleðsla, CO₂ — V-hluti sölu fer fyrst á þessar línur
 const TAEKJAFLOKKAR = new Set(['01', '02', '03', '04']);     // stk = fjöldi tækja í þessum flokkum
 const SOLUTEGUNDIR = [
-  { id: 'uttektir', heiti: 'Úttektir (ársþjónusta)' }, { id: 'afgreidsla', heiti: 'Afgreiðsla' }, { id: 'brunakerfi', heiti: 'Brunakerfi' }, { id: 'annad', heiti: 'Annað' },
+  { id: 'uttektir', heiti: 'Úttektir (ársþjónusta)' }, { id: 'afgreidsla', heiti: 'Afgreiðsla' }, { id: 'brunakerfi', heiti: 'Brunakerfi' },
+  { id: 'vatnsudakerfi', heiti: 'Úðaslökkvikerfi' }, { id: 'annad', heiti: 'Annað' },     // 28.11.2026: eigin sölutegund (var í „Annað“ frá flokkun R-001236 sama dag)
 ];
-const TEGUND_UR_VT = { uttekt: 'uttektir', bud: 'afgreidsla', brunakerfi: 'brunakerfi' };
+const TEGUND_UR_VT = { uttekt: 'uttektir', bud: 'afgreidsla', brunakerfi: 'brunakerfi', vatnsudakerfi: 'vatnsudakerfi' };
 
 // ── vörulisti → sölulína (= public.solulina_vara, eins og brunaholf _rekstur.js solulinaVara) ──────────────────────────────────────
 function vorurKort(vorur) {
@@ -87,7 +90,8 @@ function flokkaLinu(l, vt, vara) {
   const d = String((l && l.desc) || '').trim().toLowerCase();
   const vn = vara ? String(vara.nafn || '').toLowerCase() : '';
   const vf = vara ? String(vara.flokkur || '') : '';
-  if (vt === 'brunakerfi' || vt === 'vatnsudakerfi') return '05';   // 28.11.2026: úðaslökkvikerfi á sama tekjulið og brunakerfi þar til annað er ákveðið
+  if (vt === 'brunakerfi') return '05';
+  if (vt === 'vatnsudakerfi') return '16';   // 28.11.2026 (Agnar: „Eigin tekjuflokkur“): öll salan, eins og 05
   if (d.startsWith('yfirferð ·') || (vf === 'Þjónusta' && vn.includes('yfirferð'))) return '01';
   if (d.startsWith('hleðsla ·') || (vf === 'Þjónusta' && vn.includes('hleðsla'))) return '02';
   if (vf === 'Slökkvitæki') return '03';
@@ -227,11 +231,11 @@ function toppFlokkar(res, man, n) {
 
 // Skýringin í ⓘ (ein heimild, prófuð)
 const SKILGREINING = {
-  almennt: 'Tekjuliðir Slökkvitækis eru sölulínur lokaðra sala (án vsk) flokkaðar í 15 flokka í 6 hópa. Hver lína fer í fyrsta flokk sem passar. Heildin er alltaf sama talan og lokaðar sölur í kerfinu (kreditnótur dregnar frá, bakfært og drög ekki talin).',
-  manudir: 'Mánuðir fylgja sömu reglum og „Unnið“: skoðanir (ársþjónusta, brunakerfi, slökkvikerfi) í mánuði skoðunarinnar skv. skýrslunni, verkstæðishluti þegar tækið er klárt og sent í afgreiðslu (klart_at; tómt = söludagur), kreditnóta á dag frumsölunnar. Verkstæði sem er ekki klárt er í dálknum „á verkstæði“ og skoðun fyrir 05.2026 í „fyrir yfirtöku“ — aldrei hent.',
+  almennt: 'Tekjuliðir Slökkvitækis eru sölulínur lokaðra sala (án vsk) flokkaðar í 16 flokka í 6 hópa. Hver lína fer í fyrsta flokk sem passar. Heildin er alltaf sama talan og lokaðar sölur í kerfinu (kreditnótur dregnar frá, bakfært og drög ekki talin).',
+  manudir: 'Mánuðir fylgja sömu reglum og „Unnið“: skoðanir (ársþjónusta, brunakerfi, úðaslökkvikerfi, slökkvikerfi) í mánuði skoðunarinnar skv. skýrslunni, verkstæðishluti þegar tækið er klárt og sent í afgreiðslu (klart_at; tómt = söludagur), kreditnóta á dag frumsölunnar. Verkstæði sem er ekki klárt er í dálknum „á verkstæði“ og skoðun fyrir 05.2026 í „fyrir yfirtöku“ — aldrei hent.',
   afslattur: 'Sölu-afsláttur er dreifður hlutfallslega á línur sölunnar (lína × upphæð sölu ÷ Σ línuverð), svo flokkarnir leggja upp í nákvæmlega upphæð sölunnar.',
   fyrirvarar: 'Línur án vörutengingar eru flokkaðar eftir texta. CO₂-talan er fjöldi hylkja/stykkja, ekki tæki. Verkstæðishluti sölu sem færist milli mánaða fer fyrst á yfirferðar-, hleðslu- og CO₂-línur sölunnar, afgangurinn hlutfallslega. Reikningar sem eru gerðir beint í Payday (ekki í kerfinu) eru ekki með. Stakar línur með texta sem kemur aðeins einu sinni fyrir eru ekki sýndar hver fyrir sig.',
-  flokkar: 'Flokkun: 05 Brunakerfi (öll salan) · 01 Yfirferð · 02 Hleðsla · 03 Ný slökkvitæki úr vörulista · 04 Ný án vörutengingar · 06 Skýrslugerð · 07 CO₂ · 08 Akstur · 09 Vinna/uppsetning/ráðgjöf · 10 Reykskynjarar · 11 Skilti og skoðunarmiðar · 12 Leiga · 13 Eldvarnarvörur/festingar/varahlutir · 14 Skoðun slökkvikerfa · 15 Smávörur/annað.',
+  flokkar: 'Flokkun: 05 Brunakerfi (öll salan) · 16 Úðaslökkvikerfi (öll salan) · 01 Yfirferð · 02 Hleðsla · 03 Ný slökkvitæki úr vörulista · 04 Ný án vörutengingar · 06 Skýrslugerð · 07 CO₂ · 08 Akstur · 09 Vinna/uppsetning/ráðgjöf · 10 Reykskynjarar · 11 Skilti og skoðunarmiðar · 12 Leiga · 13 Eldvarnarvörur/festingar/varahlutir · 14 Skoðun slökkvikerfa · 15 Smávörur/annað.',
 };
 
 module.exports = { SKILGREINING, FLOKKAR, HOPAR, FL_HEITI, FL_HOPUR, SOLUTEGUNDIR, flokkaLinu, heitiLinu, vorurKort, solulinaVara, tekjulidir, toppFlokkar };

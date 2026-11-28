@@ -7,6 +7,8 @@
 //       ársþjónusta  vidskiptategund 'uttekt'       ↔ customer_documents 'uttektarskyrsla'  (gluggi: skýrsla −45/+3 d frá sölu)
 //       brunakerfi   'brunakerfi'                   ↔ 'brunakerfi'                           (−150/+3 d)
 //       slökkvikerfi 'slokkvikerfi'                 ↔ 'slokkvikerfi'                         (−150/+3 d)
+//       úðaslökkvikerfi 'vatnsudakerfi'             ↔ 'vatnsudakerfi'                        (−150/+3 d; engin slík skýrsla til enn →
+//                                                                                              „án skýrslu“, söludagur — aldrei brunakerfisskýrsla sama kúnna)
 //     Skoðunarmánuður: staðlaði dálkurinn skodun_ar_man ('YYYY-MM') ef hann er til, annars úr skráarnafni appskýrslunnar
 //     („… - 2026 - nóvember - úttektarskýrsla - #1486.pdf“), annars dagsetning skýrslunnar. Árið er leiðrétt ef það er
 //     óraunhæft (2027-08 á skýrslu frá 2026 verður 2026-08). Margar skýrslur: sami mánuður á þeim öllum → öruggt, annars
@@ -32,11 +34,11 @@
 
 const T = require('./_tekjur.cjs');
 
-const FLOKKAR = ['arsthjonusta', 'brunakerfi', 'slokkvikerfi', 'verkstaedi', 'verslun'];
-// 28.11.2026: `vatnsudakerfi` (Úðaslökkvikerfi, nýr reikningaflokkur) telst hér með brunakerfi — sömu tölur og áður (R-001236 var
-// flokkaður brunakerfi til 28.11), enginn eigin tekjuflokkur fyrr en Agnar biður um hann.
-const SKODUN = { uttekt: 'arsthjonusta', brunakerfi: 'brunakerfi', vatnsudakerfi: 'brunakerfi', slokkvikerfi: 'slokkvikerfi' };   // vidskiptategund → flokkur
-const SKYRSLA_TEGUND = { uttekt: 'uttektarskyrsla', brunakerfi: 'brunakerfi', vatnsudakerfi: 'brunakerfi', slokkvikerfi: 'slokkvikerfi' };
+const FLOKKAR = ['arsthjonusta', 'brunakerfi', 'vatnsudakerfi', 'slokkvikerfi', 'verkstaedi', 'verslun'];
+// 28.11.2026 (Agnar: „Eigin tekjuflokkur“): `vatnsudakerfi` (Úðaslökkvikerfi, nýr reikningaflokkur) er eigin flokkur, ekki talinn með
+// brunakerfi. Skýrslutegundin er eigin (engin til enn), svo brunakerfisskýrsla sama kúnna dagsetur hann ALDREI — án skýrslu: söludagur.
+const SKODUN = { uttekt: 'arsthjonusta', brunakerfi: 'brunakerfi', vatnsudakerfi: 'vatnsudakerfi', slokkvikerfi: 'slokkvikerfi' };   // vidskiptategund → flokkur
+const SKYRSLA_TEGUND = { uttekt: 'uttektarskyrsla', brunakerfi: 'brunakerfi', vatnsudakerfi: 'vatnsudakerfi', slokkvikerfi: 'slokkvikerfi' };
 const GLUGGI = { uttekt: [45, 3], brunakerfi: [150, 3], vatnsudakerfi: [150, 3], slokkvikerfi: [150, 3] };   // daga fyrir / eftir söludag
 const V_KLAR = new Set(['ready', 'collected']);          // tæki merkt done og sent í afgreiðslu
 const V_OKLAR = new Set(['received', 'inprogress']);     // í vinnslu: telst ekki enn
@@ -172,7 +174,7 @@ function budTaekiUrLinu(l) {
 }
 
 const tomMan = () => ({
-  kr: { arsthjonusta: 0, brunakerfi: 0, slokkvikerfi: 0, verkstaedi: 0, verslun: 0 },
+  kr: { arsthjonusta: 0, brunakerfi: 0, vatnsudakerfi: 0, slokkvikerfi: 0, verkstaedi: 0, verslun: 0 },
   taeki_skodanir: { yfirferd: 0, hledsla: 0, nytt: 0 },
   taeki_verkstaedi: { yfirferd: 0, hledsla: 0, nytt: 0 },
   taeki_verslun: { yfirferd: 0, hledsla: 0, nytt: 0 },
@@ -206,7 +208,7 @@ function unnidManudir(g, nuIso) {
   }
   // Skýrslur KLÁRAÐAR (Agnar: „skýrslur sendar“ telja eftir raunverulegum kláradegi í kerfinu, ekki skoðunarmánuði): fjöldi appskýrslna
   // eftir dagsetningu skýrslunnar; „síðbúnar“ = skoðunarmánuðurinn er á undan mánuðinum sem hún var kláruð í.
-  const TEGUND_UR_SKJALI = { uttektarskyrsla: 'uttekt', brunakerfi: 'brunakerfi', slokkvikerfi: 'slokkvikerfi' };
+  const TEGUND_UR_SKJALI = { uttektarskyrsla: 'uttekt', brunakerfi: 'brunakerfi', vatnsudakerfi: 'vatnsudakerfi', slokkvikerfi: 'slokkvikerfi' };
   const klaradar = {};
   for (const tg of Object.keys(skjol)) {
     for (const sk of skjol[tg]) {
@@ -353,12 +355,12 @@ function unnidManudir(g, nuIso) {
 const afr = (n) => T.kr(n);
 function manudSamantekt(x) {
   if (!x) x = tomMan();
-  const sk = afr(x.kr.arsthjonusta) + afr(x.kr.brunakerfi) + afr(x.kr.slokkvikerfi);
+  const sk = afr(x.kr.arsthjonusta) + afr(x.kr.brunakerfi) + afr(x.kr.vatnsudakerfi || 0) + afr(x.kr.slokkvikerfi);
   const t = (a, b) => ({ yfirferd: a.yfirferd + b.yfirferd, hledsla: a.hledsla + b.hledsla, nytt: a.nytt + b.nytt });
   const tv = x.taeki_verslun || { yfirferd: 0, hledsla: 0, nytt: 0 };
   return {
     skodanir: {
-      kr: sk, arsthjonusta_kr: afr(x.kr.arsthjonusta), brunakerfi_kr: afr(x.kr.brunakerfi), slokkvikerfi_kr: afr(x.kr.slokkvikerfi),
+      kr: sk, arsthjonusta_kr: afr(x.kr.arsthjonusta), brunakerfi_kr: afr(x.kr.brunakerfi), vatnsudakerfi_kr: afr(x.kr.vatnsudakerfi || 0), slokkvikerfi_kr: afr(x.kr.slokkvikerfi),
       an_skyrslu_kr: afr(x.mat.an_skyrslu_kr), an_skyrslu_fjoldi: x.mat.an_skyrslu_fjoldi, oviss_kr: afr(x.mat.oviss_kr), leidrett_fjoldi: x.mat.leidrett_fjoldi,
       skyrslur_klaradar: x.mat.skyrslur_klaradar, skyrslur_sidbuin: x.mat.skyrslur_sidbuin,
       taeki: { ...x.taeki_skodanir },

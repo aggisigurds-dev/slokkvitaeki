@@ -4,7 +4,7 @@
 // (reglurnar í netlify/functions/_tekjur.cjs). Ómælt er sagt ómælt — aldrei 0. Hagnaður reiknast þegar launakostnaður
 // og annar kostnaður á mánuði eru slegin inn (smelltu á Hagnaður-flísina).
 // 22.11.2026 (Agnar: tekjur Slökkvitækis miðast við unnið verk): röðin „Slökkvitæki · unnið“ — Skoðanir (ársþjónusta, brunakerfi,
-// slökkvikerfi eftir skoðunarmánuði skv. skýrslunni) · Verkstæði (þegar tæki er klárt og sent í afgreiðslu, klart_at) · Verslun ·
+// úðaslökkvikerfi (eigin flokkur frá 28.11), slökkvikerfi eftir skoðunarmánuði skv. skýrslunni) · Verkstæði (þegar tæki er klárt og sent í afgreiðslu, klart_at) · Verslun ·
 // Samtals, með fjölda tækja (yfirfarin / hlaðin / ný). Það sem er „án skýrslu“, „óviss“ eða „áætlað“ er flaggað á flísinni — aldrei
 // falið — og vanti gögn er sagt ómælt með ástæðu, aldrei 0. Gamla talan (söludagur) stendur í röðinni fyrir neðan.
 // 22.11.2026 (Agnar: „ég hef ekki hugmynd hvernig reksturinn gengur“): efst „Hvernig gengur reksturinn?“ — hvort félag sér (aldrei lögð saman),
@@ -121,7 +121,9 @@
     var skFlagg = [];
     if (sk.an_skyrslu_kr) skFlagg.push('án skýrslu ' + mkr(sk.an_skyrslu_kr) + (sk.an_skyrslu_fjoldi ? ' (' + sk.an_skyrslu_fjoldi + ')' : ''));
     if (sk.oviss_kr) skFlagg.push('óviss ' + mkr(sk.oviss_kr));
-    var skTip = 'Ársþjónusta ' + mkr(sk.arsthjonusta_kr) + ' · brunakerfi ' + mkr(sk.brunakerfi_kr) + ' · slökkvikerfi ' + mkr(sk.slokkvikerfi_kr) +
+    // 28.11.2026: úðaslökkvikerfi er eigin flokkur (Agnar) — sýnt þegar þjónninn skilar honum (eldra svar í skyndiminni ber hann ekki)
+    var skTip = 'Ársþjónusta ' + mkr(sk.arsthjonusta_kr) + ' · brunakerfi ' + mkr(sk.brunakerfi_kr) +
+      (sk.vatnsudakerfi_kr != null ? ' · úðaslökkvikerfi ' + mkr(sk.vatnsudakerfi_kr) : '') + ' · slökkvikerfi ' + mkr(sk.slokkvikerfi_kr) +
       (sk.leidrett_fjoldi ? ' · ' + sk.leidrett_fjoldi + ' með leiðréttu ári' : '');
     var vkFlagg = vk.aaetlad_kr ? 'áætlað ' + mkr(vk.aaetlad_kr) + ' (klart_at vantar)' : '';
     var t = '';
