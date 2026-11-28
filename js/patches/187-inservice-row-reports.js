@@ -218,7 +218,7 @@
   // heldur — sama regla og brunakerfi, annars litaði reikningur fyrir eldhúskerfi slökkvitækjaárið grænt.
   function isUttektInvoiceTeg(teg) {
     const t = String(teg || '').toLowerCase();
-    return t !== 'brunakerfi' && t !== 'bud' && t !== 'slokkvikerfi';
+    return t !== 'brunakerfi' && t !== 'bud' && t !== 'slokkvikerfi' && t !== 'vatnsudakerfi';   // 28.11.2026: + úðaslökkvikerfi (eigin flokkur, sama regla og 190)
   }
   async function loadReik(){
     if (reikLoading || reikMap) return; reikLoading = true;

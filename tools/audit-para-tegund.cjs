@@ -94,7 +94,8 @@ const GRUNNLINA_OSTIMPLUD = 0;
     const t = tegund(d);
     // Óflokkað (null/ovisst) er EKKI talið rangt — 77 reikningar eru óvissir og
     // sama undanþága gildir í patch 187, annars slokknaði á Hamraborg 7 o.fl.
-    if (p.service_type === 'uttekt') return t === 'bud' || t === 'brunakerfi';
+    // 28.11.2026: + slokkvikerfi (05.10) og vatnsudakerfi (sql/2026-11-28_vatnsudakerfi_grunnur.sql) — hvorugt parast sem úttekt
+    if (p.service_type === 'uttekt') return t === 'bud' || t === 'brunakerfi' || t === 'slokkvikerfi' || t === 'vatnsudakerfi';
     if (p.service_type === 'brunakerfi') return t === 'bud' || t === 'uttekt';
     return false;
   });
