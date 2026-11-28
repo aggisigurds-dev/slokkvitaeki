@@ -32,7 +32,8 @@ async function lesaSolugogn(opts = {}, init) {
   const [solur, voidIds, skyrslur, verkbeidnir, verklidir, payday, osentRadir, vorur] = await Promise.all([
     sbOll(`solur?select=id,num,status,credit_of,is_credit,vidskiptategund,upphaed_an_vsk,created_at,paid_at,greitt_med,customer_base_id,customer_id,linur&status=eq.final&created_at=gte.${fra}&order=id.asc`, init),
     sbOll('solur?select=id&status=eq.void&order=id.asc', init).then((r) => r.map((x) => x.id)),
-    sbOll('customer_documents?select=id,doc_type,doc_date,customer_base_id,fyrirtaeki_id,is_duplicate,skodun_ar_man,notes&doc_type=in.(uttektarskyrsla,brunakerfi,slokkvikerfi)&source=eq.app&is_duplicate=not.is.true&doc_date=gte.2026-02-01&order=id.asc', init),
+    // sama skýrslumengi og tekjur-beint.cjs slUnnid (28.11.2026: + vatnsudakerfi, eigin skýrslutegund úðaslökkvikerfis þegar hún kemur)
+    sbOll('customer_documents?select=id,doc_type,doc_date,customer_base_id,fyrirtaeki_id,is_duplicate,skodun_ar_man,notes&doc_type=in.(uttektarskyrsla,brunakerfi,vatnsudakerfi,slokkvikerfi)&source=eq.app&is_duplicate=not.is.true&doc_date=gte.2026-02-01&order=id.asc', init),
     sbOll(`verkbeidnir?select=id,num,status,verd,klart_at,eytt_at&eytt_at=is.null&created_at=gte.${fra}&order=id.asc`, init),
     sbOll(`verklidur?select=job_id,service,status,eytt_at&eytt_at=is.null&created_at=gte.${fra}&order=id.asc`, init),
     opts.payday ? sbOll(`payday_invoices_slokk?select=status,amount_ex,amount_total,created_date,due_date,paid_date,updated_at&created_date=gte.${opts.paydayFra || '2026-06-30'}&order=id.asc`, init) : Promise.resolve(null),

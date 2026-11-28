@@ -46,7 +46,7 @@ test('tekjulidir: flokkar × mánuðir, kredit á dag frumsölu, heildin = solur
   assert.equal(f01.man['2026-10'], 750 - 300, 'yfirferð 750 í október; nótan (−300) á dag frumsölunnar (október), ekki nóvember');
   assert.equal(f08.man['2026-10'], 750); assert.equal(f01.stk, 3);
   assert.equal(d.samtals, 1200); assert.equal(d.heild_solur, 1200); assert.equal(d.stemmir, true);
-  assert.equal(d.flokkar.length, 15); assert.equal(d.hopar.length, 6); assert.equal(d.solutegundir.length, 4);
+  assert.equal(d.flokkar.length, 16, '28.11.2026: 16 Úðaslökkvikerfi bættist við'); assert.equal(d.hopar.length, 6); assert.equal(d.solutegundir.length, 5);
   assert.ok(d.skilgreining.fyrirvarar);
   assert.doesNotMatch(JSON.stringify(d), /customer|nafn|kennitala|leyndarmál/i);
 });
@@ -65,7 +65,7 @@ test('tekjulidir: aðeins stjórnandi — óinnskráður 401, önnur rola 403, n
   try {
     const h = {}; stub(h);
     const r = await TF.handler({ httpMethod: 'GET', headers: {} });
-    assert.equal(r.statusCode, 200); assert.equal(JSON.parse(r.body).flokkar.length, 15);
+    assert.equal(r.statusCode, 200); assert.equal(JSON.parse(r.body).flokkar.length, 16);
     assert.equal((await TF.handler({ httpMethod: 'POST', headers: {} })).statusCode, 405);
     h.vorurTomar = true;
     const r2 = await TF.handler({ httpMethod: 'GET', headers: {} });
