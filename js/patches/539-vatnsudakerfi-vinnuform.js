@@ -10,9 +10,11 @@
  *     er breytanleg) · einingar (úðastútar/kerfishlutar, handskráð) · athugasemd kerfisins úr stadur_kerfi
  *   · tímabil ársins (ársfjórðungar þegar tíðni er 4): hvert með skoðunardag, skoðunarmann, gátlista og nótu — Vista per tímabil
  *
- * GÖGN: stadur_kerfi.smaatridi.vinnuform (jsonb, sameinað — aðrir lyklar í smaatridi standa óhreyfðir):
- *   { tidni: 4, einingar: 120|null, skodanir: { "2026-Q4": { dags, madur, atridi: { lykill: 'ok'|'ath'|'' }, nota, vistad, af } } }
- * Engin ný tafla, ekkert skrifað í solur/customer_documents. Lesið beint af töflunni (sama tenging og 449a skrifar með).
+ * GÖGN: AppSettings.vatnsudakerfi_vinnuform[fid] (sama geymsla og brunakerfi_customers / arsskodun_customers, deepMerge á þjóni):
+ *   { tidni: 4, einingar: 120|null, fra: 'YYYY-MM-DD', skodanir: { "2026-Q4": { dags, madur, atridi: { lykill: 'ok'|'ath'|'' }, nota, vistad, af } } }
+ * stadur_kerfi er AÐEINS LESIÐ hér (í þjónustu? athugasemd, uppfaert) — öll skrif í þá töflu fara um window.Flokkun (449a), og
+ * vörðurinn audit-flokkun bannar annað (fyrsta útgáfan 28.11 skrifaði smaatridi beint og féll á honum). Engin ný tafla, ekkert
+ * skrifað í solur/customer_documents.
  *
  * GÁTLISTINN er DRÖG: ársfjórðungsliðir skv. ÍST EN 12845 kafla 20.3.2 og HMS-leiðbeiningu 9.4.6 (sjá
  * .claude/skills/arnold/references/arsskodun-kerfi.md og terry-crews.md). Agnar lagar orðalag og liði; ekkert hér er tala sem
@@ -84,11 +86,13 @@
   }
 
   /* ── GÖGN ────────────────────────────────────────────────────────────────────────────────────────────────── */
-  const _m = new Map();   // fid → { rod, vf, t, bid }
-  const vfAf = (rod) => {
-    const s = rod && rod.smaatridi && typeof rod.smaatridi === 'object' ? rod.smaatridi : {};
-    const v = s.vinnuform && typeof s.vinnuform === 'object' ? s.vinnuform : {};
-    // fra = hvenær þjónustan hófst hjá okkur; fest einu sinni við fyrstu vistun (annars stadur_kerfi.uppfaert, sem færist við hverja vistun)
+  const _m = new Map();   // fid → { rod, vf, t }
+  const AS = () => window.AppSettings;
+  const KEY = 'vatnsudakerfi_vinnuform';
+  const blobAf = (fid) => { try { const m = (AS() && AS().path && AS().path(KEY)) || {}; const v = m[String(fid)]; return v && typeof v === 'object' ? v : {}; } catch (_) { return {}; } };
+  const vfAf = (fid, rod) => {
+    const v = blobAf(fid);
+    // fra = hvenær þjónustan hófst hjá okkur; fest einu sinni við fyrstu vistun (annars stadur_kerfi.uppfaert — sá dagur sem röðin var síðast snert)
     return { tidni: [1, 2, 4, 12].includes(+v.tidni) ? +v.tidni : 4, einingar: v.einingar != null && v.einingar !== '' ? +v.einingar : null, skodanir: v.skodanir && typeof v.skodanir === 'object' ? v.skodanir : {},
       fra: /^\d{4}-\d{2}-\d{2}/.test(String(v.fra || '')) ? String(v.fra).slice(0, 10) : (rod && rod.uppfaert ? String(rod.uppfaert).slice(0, 10) : '') };
   };
@@ -96,9 +100,11 @@
     const x = _m.get(fid);
     if (x && !ferskt && Date.now() - x.t < 60000) return x;
     const sb = SB(); if (!sb) return null;
-    const r = await sb.from('stadur_kerfi').select('fyrirtaeki_id,kerfi,til_stadar,thjonustuadili,athugasemd,smaatridi,uppfaert,skrad_af').eq('fyrirtaeki_id', fid).eq('kerfi', KERFI).maybeSingle();
+    // AÐEINS lestur — engin skrif í stadur_kerfi hér (449a á þau)
+    const r = await sb.from('stadur_kerfi').select('fyrirtaeki_id,kerfi,til_stadar,thjonustuadili,athugasemd,uppfaert,skrad_af').eq('fyrirtaeki_id', fid).eq('kerfi', KERFI).maybeSingle();
     if (r.error) throw r.error;
-    const g = { rod: r.data || null, vf: vfAf(r.data), t: Date.now() };
+    const tilbuid = !!(AS() && AS().path);
+    const g = { rod: r.data || null, vf: vfAf(fid, r.data), t: tilbuid ? Date.now() : 0 };   // stillingar ólesnar → lesa aftur næst
     _m.set(fid, g);
     return g;
   }
@@ -126,20 +132,18 @@
   }
 
   async function vista(fid, breyting) {
-    const sb = SB(); if (!sb) throw new Error('Engin gagnabankatenging');
+    if (!AS() || !AS().save || !AS().path) throw new Error('Stillingar appsins eru ekki tilbúnar — endurhlaðið síðuna');
     const g = await lesa(fid, true);
-    if (!g || !g.rod) throw new Error('Kerfið er ekki skráð á staðinn (stadur_kerfi)');
-    const sma = Object.assign({}, g.rod.smaatridi && typeof g.rod.smaatridi === 'object' ? g.rod.smaatridi : {});
-    const vf = vfAf(g.rod);
+    if (!g || !g.rod) throw new Error('Kerfið er ekki skráð á staðinn (Kerfi og þjónusta)');
+    const vf = vfAf(fid, g.rod);
     if (!vf.fra) vf.fra = idag();   // fest einu sinni — sjá vfAf
     if (breyting.tidni != null) vf.tidni = +breyting.tidni;
     if ('einingar' in breyting) vf.einingar = breyting.einingar === '' || breyting.einingar == null ? null : +breyting.einingar;
     if (breyting.skodun) vf.skodanir = Object.assign({}, vf.skodanir, { [breyting.skodun.k]: Object.assign({}, vf.skodanir[breyting.skodun.k] || {}, breyting.skodun.g, { vistad: new Date().toISOString(), af: notandi() }) });
-    sma.vinnuform = vf;
-    const r = await sb.from('stadur_kerfi').update({ smaatridi: sma, skrad_af: notandi(), uppfaert: new Date().toISOString() }).eq('fyrirtaeki_id', fid).eq('kerfi', KERFI).select('fyrirtaeki_id,kerfi,til_stadar,thjonustuadili,athugasemd,smaatridi,uppfaert,skrad_af');
-    if (r.error) throw r.error;
-    const rod = (r.data && r.data[0]) || Object.assign({}, g.rod, { smaatridi: sma });
-    _m.set(fid, { rod, vf: vfAf(rod), t: Date.now() });
+    // Sama vistunarleið og 534/157/450: AppSettings.save sameinar (deepMerge) á þjóninum — aðeins þetta félag fer í vistun.
+    let ok; try { ok = (await AS().save({ [KEY]: { [String(fid)]: vf } })) !== false; } catch (e) { throw new Error((e && e.message) || String(e)); }
+    if (!ok) throw new Error('Vistun í stillingar mistókst — reyndu aftur');
+    _m.set(fid, { rod: g.rod, vf, t: Date.now() });
     try { document.dispatchEvent(new CustomEvent('ud539:uppfaert', { detail: { fid } })); } catch (_) {}
     return true;
   }
@@ -229,7 +233,7 @@
         '</div></div>';
     }).join('') + '</div>';
     h += '<div class="ud-fot">Gátlistinn er drög að ársfjórðungsliðum skv. ÍST EN 12845 (20.3.2) og HMS-leiðbeiningu 9.4.6 — Agnar lagar liði og orðalag. ' +
-      'Gögnin vistast á kerfið sjálft í Kerfi og þjónusta (stadur_kerfi), ekkert fer á reikning héðan.</div>';
+      'Gögnin vistast í stillingum appsins (sama geymsla og þjónustuaðildin), ekkert fer á reikning héðan.</div>';
     return h;
   }
 
@@ -284,7 +288,7 @@
     if (!g || Date.now() - g.t > 60000) {
       if (_lesid.get(fid)) return;
       _lesid.set(fid, true);
-      try { g = await lesa(fid, true); } catch (e) { console.warn('[539]', e); _m.set(fid, { rod: null, vf: vfAf(null), t: Date.now(), villa: String((e && e.message) || e) }); g = _m.get(fid); }
+      try { g = await lesa(fid, true); } catch (e) { console.warn('[539]', e); _m.set(fid, { rod: null, vf: vfAf(fid, null), t: Date.now(), villa: String((e && e.message) || e) }); g = _m.get(fid); }
       finally { _lesid.delete(fid); }
       try { document.dispatchEvent(new CustomEvent('ud539:uppfaert', { detail: { fid, lesid: true } })); } catch (_) {}
     }

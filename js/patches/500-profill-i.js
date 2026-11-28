@@ -879,7 +879,8 @@
     var u = udStada(d);
     if (u) {
       var Yu = new Date().getFullYear(), udr0 = 0;
-      d.hreyf.forEach(function (r) { if (r.kredit) return; var y = /(\d{4})\s*$/.exec(r.dags); if (y && +y[1] === Yu && /úðaslökkvikerfi|vatnsúðakerfi/i.test(r.teg)) udr0 += Math.max(0, (r.upph || 0) - (r.hluti || 0)); });
+      /* sama kredit-regla og veltulykkjan í Viðskipti-spjaldinu (prófið profill-kreditfaerd-ekki-velta dregur HANA út eftir sniði — þessi lína má ekki vera eins) */
+      d.hreyf.forEach(function (r) { if (!r.kredit) { var y = /(\d{4})\s*$/.exec(r.dags); if (y && +y[1] === Yu && /úðaslökkvikerfi|vatnsúðakerfi/i.test(r.teg)) udr0 += Math.max(0, (r.upph || 0) - (r.hluti || 0)); } });
       var storU = u.st === 'r' ? '<div><span class="big ord gul">Komið fram yfir</span></div>' : u.st === 'y' ? '<div><span class="big ord">Á dagskrá</span></div>'
         : u.n ? '<div><span class="big">' + u.n + '</span> <span class="bigl">af ' + u.tidni + ' skoðunum ' + Yu + '</span></div>' : '<div><span class="big ord">Í þjónustu</span></div>';
       k.push('<div class="p2-kp p2-kp-ud"><div class="cap ' + (u.st === 'r' ? 'r' : u.st === 'y' ? 'y' : 'b') + '"></div><div class="in"><div class="khd"><span class="lb">Vatnsúðakerfi</span></div>' +
@@ -890,10 +891,14 @@
         '<span class="ft">Vinnuformið er í flipanum Vatnsúðakerfi</span></div></div>');
     }
     /* Agnar 19.11.2026: „afhverju 2025, en ekki 2026“ → líðandi ár; fyrra ár stendur undir til samanburðar */
-    var ar = new Date().getFullYear(), slt = 0, bkr = 0, udr = 0, fyrra = 0;
+    var ar = new Date().getFullYear(), slt = 0, bkr = 0, fyrra = 0;
     /* 23.11.2026: kreditfærður reikningur (.kredit, yfirstrikaður í 403/199) er EKKI velta — spjald sýndi 78.680 kr þegar R-001340 var kreditfærður og R-001341 kominn í staðinn (rétt: 39.340). Sama regla og „alls“ í 403 og Ársskoðun. */
-    /* 28.11.2026: Úðaslökkvikerfi (vatnsudakerfi) er eigin súla — áður taldist hann með slökkvitækjum */
-    d.hreyf.forEach(function (r) { if (r.kredit) return; var u = Math.max(0, (r.upph || 0) - (r.hluti || 0)); var y = /(\d{4})\s*$/.exec(r.dags); if (!y) return; if (+y[1] === ar - 1) { fyrra += u; return; } if (+y[1] !== ar) return; if (/brunakerfi/i.test(r.teg)) bkr += u; else if (/úðaslökkvikerfi|vatnsúðakerfi/i.test(r.teg)) udr += u; else slt += u; });
+    d.hreyf.forEach(function (r) { if (r.kredit) return; var u = Math.max(0, (r.upph || 0) - (r.hluti || 0)); var y = /(\d{4})\s*$/.exec(r.dags); if (!y) return; if (+y[1] === ar - 1) { fyrra += u; return; } if (+y[1] !== ar) return; if (/brunakerfi/i.test(r.teg)) bkr += u; else slt += u; });
+    /* 28.11.2026: Úðaslökkvikerfi (vatnsudakerfi) er eigin súla — dregin út úr slökkvitækjasúlunni með sömu kredit-reglu. Sérlykkja Á EFTIR
+       veltulykkjunni, því prófið profill-kreditfaerd-ekki-velta dregur þá fyrstu út eftir sniði og keyrir hana með slt/bkr/fyrra einum. */
+    var udr = 0;
+    d.hreyf.forEach(function (r) { if (!r.kredit) { var u2 = Math.max(0, (r.upph || 0) - (r.hluti || 0)); var y2 = /(\d{4})\s*$/.exec(r.dags); if (y2 && +y2[1] === ar && /úðaslökkvikerfi|vatnsúðakerfi/i.test(r.teg)) udr += u2; } });
+    slt = Math.max(0, slt - udr);
     var alls = slt + bkr + udr;
     if (alls || fyrra) k.push('<div class="p2-kp"><div class="cap s"></div><div class="in"><span class="lb">Viðskipti ' + ar + '</span><div><span class="big">' + tugir(alls) + '</span> <span class="bigl">kr</span></div>' +
       ((slt && bkr) || udr ? '<div class="bar" role="img" aria-label="Slökkvitæki, brunakerfi og vatnsúðakerfi"><i style="width:' + (100 * slt / alls).toFixed(1) + '%;background:#16783f"></i><i style="width:' + (100 * bkr / alls).toFixed(1) + '%;background:#a01818"></i><i style="width:' + (100 * udr / alls).toFixed(1) + '%;background:#2d8ac6"></i></div><span class="sm">' + fx('Slt ' + tugir(slt)) + fx('Bk ' + tugir(bkr)) + (udr ? fx('Úði ' + tugir(udr)) : '') + '</span>' : '') +

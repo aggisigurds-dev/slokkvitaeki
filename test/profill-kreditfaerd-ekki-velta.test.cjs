@@ -52,7 +52,8 @@ test('hreyfingalínan ber .kredit + .s-kredit (borðaleið) og símaleiðin .sk-
 });
 
 test('„Síðasta úttekt“ velur aldrei kreditfærðan reikning', () => {
-  assert.match(SRC, /var su = d\.hreyf\.filter\(function \(r\) \{ return \/úttekt\/i\.test\(r\.teg\) && r\.upph && !r\.kredit; \}\)\[0\] \|\| d\.hreyf\.filter\(function \(r\) \{ return r\.upph && !r\.kredit; \}\)\[0\];/);
+  // 28.11.2026: síðan 0202294a þekkir línan líka „Slökkvitæki" sem teg (/úttekt|slökkvitæk/i) — reglan (aldrei kreditfærður) er óbreytt
+  assert.match(SRC, /var su = d\.hreyf\.filter\(function \(r\) \{ return \/úttekt(\|slökkvitæk)?\/i\.test\(r\.teg\) && r\.upph && !r\.kredit; \}\)\[0\] \|\| d\.hreyf\.filter\(function \(r\) \{ return r\.upph && !r\.kredit; \}\)\[0\];/);
 });
 
 test('kreditað að hluta dregst frá (−N kr), aldrei undir 0, og „Síðasta úttekt“ er óbreytt', () => {
