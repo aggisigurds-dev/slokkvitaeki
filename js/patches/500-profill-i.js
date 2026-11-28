@@ -787,6 +787,9 @@
     var fid = window._currentCompanyId;
     var v = null; try { v = (window.UdaVinnuform && UdaVinnuform.stada && fid) ? UdaVinnuform.stada(fid) : null; } catch (_) { v = null; }
     var k = (d.kerfi || []).filter(function (x) { return /vatnsúðakerfi/i.test(x.heiti || '') && /okkar/i.test(x.hver || ''); })[0];
+    // 539 hefur lesið stadur_kerfi sjálft: segi það „ekki hjá okkur" ræður það — 450-ræman (k) getur verið allt að 60 s gömul
+    // (hringprófun 28.11: kassinn stóð „Í þjónustu" eftir afskráningu þar til ræman endurnýjaðist).
+    if (v && v.okkar === false) return null;
     if (!(v && v.okkar) && !k) return null;
     return { okkar: true, tidni: (v && +v.tidni) || 4, sidast: (v && v.sidast) || '', naest: (v && v.naest) || '', ein: (v && +v.ein) || 0, n: (v && +v.n) || 0, st: (v && v.st) || 'g', ath: (k && k.stada) || '' };
   }
