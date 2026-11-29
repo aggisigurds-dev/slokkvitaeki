@@ -291,8 +291,10 @@ if (urelt.length) {
   console.log('   ÚRELTIR:');
   urelt.forEach((u) => console.log('     ⚠ ' + u.nafn + ' (uppf ' + dags(u.agTs) + ') — ' +
     u.breytt + ' af ' + u.af + ' skrám sem hann gætir hafa breyst síðan'));
-  fail(urelt.length + ' agent(ar) eru komnir ' + THROSKULDUR + '+ skrám aftur úr því sem þeir gæta. ' +
-    'Uppfærðu með `node tools/agent.cjs --skra "..." --agent <nafn>`.');
+  // 29.11.2026: nafnið í rauðu línunni sjálfri — CI sýnir aðeins hana, ekki ÚRELTIR-listann, og lotan sá ekki hvern átti að uppfæra.
+  fail(urelt.length + ' agent(ar) eru komnir ' + THROSKULDUR + '+ skrám aftur úr því sem þeir gæta: ' +
+    urelt.map((u) => u.nafn + ' (' + u.breytt + '/' + u.af + ', uppf ' + dags(u.agTs) + ')').join(', ') +
+    '. Uppfærðu með `node tools/agent.cjs --skra "..." --agent <nafn>`.');
 }
 
 console.log('✅ GRÆNT agentar: ' + skrar.length + ' agentar · engir dauðir vísar · enginn ' +

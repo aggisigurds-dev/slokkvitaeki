@@ -1065,7 +1065,28 @@
       }, function(){ _uttNextCache[coId]=null; return null; });
   }
   async function loadInspectMonth(coId, baseId){
+    // 29.11.2026 EIN HEIMILD: v_stadur_stada (312 CanonStadur) ræður — sama mánuður og heimild og Ársskoðun (153)
+    // og gáttin (v_next_inspection) sýna. Áður las prófíllinn ekki reikningsmánuðinn (v_skodunar_manudur) sem
+    // listinn las, svo 166 staðir sýndu sitt hvað eftir síðu. Gamla keðjan hér að neðan stendur aðeins sem varaleið
+    // sé viewið tómt eða staðurinn ekki í því.
+    // Vír V1 (netvörður 29.11.): blobbið í VAFRANUM er ferskara en 60 s skyndiminni 312 — handvirkt val og „hreinsa" ráða strax.
+    // Canon ræður því aðeins skýrslu-/reikningsmánuði; blob-heimild úr canon er aðeins notuð sé AppSettings ekki hlaðið.
     var blob=(window.AppSettings&&AppSettings.path&&AppSettings.path(ARS_KEY))||{};
+    var blobLoaded=!!(window.AppSettings&&AppSettings.isLoaded&&AppSettings.isLoaded());
+    try{
+      if(window.CanonStadur && CanonStadur.ready){
+        var bm0=+((blob[String(coId)]||{}).inspect_month)||0;
+        if(!(bm0>=1&&bm0<=12)){
+          await CanonStadur.ready();
+          var cs=CanonStadur.rowOf(coId);
+          if(cs){
+            var cm=+cs.manudur||0, h=cs.manudur_heimild||null;
+            var treysta = h==='skyrsla' || h==='reikningur' || (!blobLoaded && !!h);
+            if(cm>=1&&cm<=12 && treysta) return {month:cm, manual:h==='handvirkt', source:(h==='skyrsla'?'report':h), heimild:h};
+          }
+        }
+      }
+    }catch(e){}
     var manual=blob[String(coId)]||{};
     var m=+manual.inspect_month||0;
     if(m>=1&&m<=12) return {month:m, manual:!!manual.inspect_month_manual, source:'blob'};
@@ -1085,7 +1106,7 @@
   function monthPillHtml(info){
     if(!info) return '<button type="button" class="sk-month-pill empty" data-month-edit="1" title="Enginn skoðunarmánuður skráður — smelltu til að setja">📅 mánuður?</button>';
     var lbl=MONTHS_IS_SHORT[info.month-1];
-    var src = info.manual ? 'handvirkt valið' : (info.source==='report' ? 'úr úttektarskýrslu' : 'reiknað úr næstu skoðun tækja'+(info.date?(' ('+info.date+')'):''));
+    var src = info.manual ? 'handvirkt valið' : (info.source==='report' ? 'úr úttektarskýrslu' : info.source==='reikningur' ? 'úr úttektarreikningi' : info.source==='blob' ? 'geymt gildi' : 'reiknað úr næstu skoðun tækja'+(info.date?(' ('+info.date+')'):''));
     return '<button type="button" class="sk-month-pill'+(info.manual?' manual':'')+'" data-month-edit="1" title="'+esc('Skoðunarmánuður — '+src+' — smelltu til að breyta')+'">📅 '+esc(lbl)+'</button>';
   }
 

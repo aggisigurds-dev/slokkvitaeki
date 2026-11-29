@@ -1,5 +1,14 @@
 /* === 312 CANON STAÐUR — EIN uppspretta skoðunarmánaðar + tækjafjölda === */
 /*
+  29.11.2026 (Agnar, fullnaðarheimild „koma þessu í lag"): les nú `v_stadur_stada` í stað `v_stadur_yfirlit`.
+  v_stadur_stada er EIN röð per lifandi stað með mánuðinum OG heimild hans (handvirkt > blob > skýrsla >
+  reikningur; tæki aldrei), ári skýrslu/reiknings, tækjafjölda (sama formúla og áður), brunakerfi, samningi,
+  gátt, samskiptum og lista ósamræmis (`osamraemi`). Sömu reglu lesa nú 153 (Ársskoðun), 199 (prófíll) og
+  gáttin (v_next_inspection er endurskilgreint ofan á sama view) — áður átti hver sína keðju og 238 af 644
+  stöðum í þjónustu sýndu ólíkan mánuð eftir síðu. Gömlu lyklarnir (inspect_month, report_year,
+  invoice_year, taeki_count, count_source) eru áfram á hverri röð svo kallendur breytast ekki.
+  Skilgreining: brunaholf/sql/2026-11-29_stadur_stada.sql · lagfæringarlistinn: v_stadur_osamraemi.
+
   Agnar, mikilvægasta reglan: „verður alllt að reiknast og syncast saman og taka
   gögn af sama stað." Þessi skrá ER sá staður fyrir SKOÐUNARMÁNUÐ og TÆKJAFJÖLDA
   hvers fyrirtækis/staðar.
@@ -57,16 +66,16 @@
   async function _load(){
     var SB = _sb() || await _waitSb();
     if(!SB) throw new Error('Supabase-biðlari ekki tilbúinn eftir ' + (WAIT_SB_MS/1000) + ' s');
-    var cols = 'fyrirtaeki_id,taeki_count,inspect_month,report_year,invoice_year,count_source';
+    var cols = 'fyrirtaeki_id,er_i_thjonustu,manudur,manudur_heimild,manudur_agiskun,manudur_osammala,skyrsla_ar,reikningur_ar,skyrslufacts_ar,reikningsfacts_ar,taeki_count,count_source,osamraemi';
     var rows = [];
     if(window.DB && DB.fetchAll){
       rows = await DB.fetchAll(function(from,to){
-        return SB.from('v_stadur_yfirlit').select(cols).order('fyrirtaeki_id').range(from,to);
+        return SB.from('v_stadur_stada').select(cols).order('fyrirtaeki_id').range(from,to);
       });
     } else {
       var from = 0;
       while(true){
-        var r = await SB.from('v_stadur_yfirlit').select(cols).order('fyrirtaeki_id').range(from, from+999);
+        var r = await SB.from('v_stadur_stada').select(cols).order('fyrirtaeki_id').range(from, from+999);
         // Villa má aldrei verða að „0 röðum" — þá sæist hún sem canon_stadur_empty.
         if(r.error) throw r.error;
         rows = rows.concat(r.data || []);
@@ -75,7 +84,16 @@
       }
     }
     var m = {};
-    (rows||[]).forEach(function(c){ if(c && c.fyrirtaeki_id != null) m[String(c.fyrirtaeki_id)] = c; });
+    (rows||[]).forEach(function(c){
+      if(!c || c.fyrirtaeki_id == null) return;
+      // Gömlu lyklarnir, svo 77/89/175/185/317/companieslist lesi áfram sömu heiti.
+      c.inspect_month = (+c.manudur >= 1 && +c.manudur <= 12) ? +c.manudur : null;
+      // report_year/invoice_year = facts-árin EIN (sama formúla og v_stadur_yfirlit) svo nextDateOf/yearOf breytist ekki
+      // (netvörður 29.11.: víðu árin skyrsla_ar/reikningur_ar víkja á 377 stöðum í þjónustu — þau standa til hliðar fyrir nýja lesara).
+      c.report_year = c.skyrslufacts_ar != null ? +c.skyrslufacts_ar : null;
+      c.invoice_year = c.reikningsfacts_ar != null ? +c.reikningsfacts_ar : null;
+      m[String(c.fyrirtaeki_id)] = c;
+    });
     return m;
   }
 
@@ -89,9 +107,9 @@
       var n = Object.keys(m || {}).length;
       if(n){ _map = m; _at = Date.now(); }
       else { _map = _map || {}; _at = 0; }   // tómt svar skrifar ekki yfir fyrra góða kort; _at=0 → endurles næst
-      // v_stadur_yfirlit hefur alltaf raðir (>1000). 0 raðir frá lifandi biðlara = brotið view/þekja →
+      // v_stadur_stada hefur alltaf raðir (>1000). 0 raðir frá lifandi biðlara = brotið view/þekja →
       // mánaðar-listinn (89) tæmist. Skrá svo það sjáist (netvordur vír 3).
-      if(!n){ try{ if(window.logProblem) window.logProblem('canon_stadur_empty','v_stadur_yfirlit skilaði 0 röðum',{severity:'error'}); }catch(_){} }
+      if(!n){ try{ if(window.logProblem) window.logProblem('canon_stadur_empty','v_stadur_stada skilaði 0 röðum',{severity:'error'}); }catch(_){} }
       return _map;
     }).catch(function(e){
       // 2026-08-24 (netvordur vír 3): þögult tap á canonical brunninum tæmir mánaðar-listann (89)
@@ -121,6 +139,11 @@
   function yearOf(id){ var d = nextDateOf(id); return d ? +d.slice(0,4) : null; }
   function countOf(id){ var c = rowOf(id); return (c && c.taeki_count != null) ? +c.taeki_count : null; }
   function sourceOf(id){ var c = rowOf(id); return c ? (c.count_source || null) : null; }
+  // 29.11.2026: heimild mánaðarins ('handvirkt' | 'blob' | 'skyrsla' | 'reikningur' | null) og ósamræmislistinn.
+  function heimildOf(id){ var c = rowOf(id); return c ? (c.manudur_heimild || null) : null; }
+  function osamraemiOf(id){ var c = rowOf(id); return (c && Array.isArray(c.osamraemi)) ? c.osamraemi : []; }
+  // Ágiskun: mánuðurinn, eða næsta skoðun tækjanna sé enginn mánuður til (merkt sem ágiskun, aldrei sem mánuður).
+  function agiskunOf(id){ var c = rowOf(id); var mm = c ? (+c.manudur_agiskun || 0) : 0; return (mm>=1 && mm<=12) ? mm : null; }
 
   window.CanonStadur = {
     ready: ready,
@@ -130,8 +153,11 @@
     yearOf: yearOf,
     countOf: countOf,
     sourceOf: sourceOf,
+    heimildOf: heimildOf,
+    osamraemiOf: osamraemiOf,
+    agiskunOf: agiskunOf,
     invalidate: function(){ _map = null; _at = 0; }
   };
-  console.log('[CanonStadur] 312 loaded — ein uppspretta skoðunarmánaðar');
+  console.log('[CanonStadur] 312 loaded — ein uppspretta skoðunarmánaðar (v_stadur_stada)');
 })();
 /* === END 312 CANON STAÐUR === */

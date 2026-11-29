@@ -540,6 +540,9 @@
     _cache.docYears = docYears;
     _cache.tolur = await tolurP;
     const skManById = Object.fromEntries((await skManP).map(r => [String(r.fyrirtaeki_id), r]));
+    // 29.11.2026 EIN HEIMILD: v_stadur_stada gegnum 312 CanonStadur — sami mánuður og heimild og prófíllinn (199)
+    // og gáttin (v_next_inspection). Tómt kort (view niðri) → keðjan hér að neðan stendur óbreytt sem varaleið.
+    const canonMap = await ((window.CanonStadur && CanonStadur.ready) ? CanonStadur.ready().catch(() => null) : Promise.resolve(null));
     _cache.fcCur = await fcCurP;   // co_id → 'human'|'claude'|'gap' fyrir yfirstandandi ár
     _cache.klaradCur = await klaradCurP;   // Set<fyrirtaeki_id(str)> með klarad úttektar-par í ár
 
@@ -837,6 +840,26 @@
             if (mm >= 1 && mm <= 12) { _ars.inspect_month = mm; _ars._month_from_uttaeki = true; }
           }
         }
+        // 29.11.2026 EIN HEIMILD (v_stadur_stada): þegar viewið svarar ræður það mánuðinum og heimildinni, svo
+        // þessi listi, prófíllinn (199) og gáttin sýna SAMA gildið. Sama forgangsregla og keðjan að ofan
+        // (handvirkt > blob > skýrsla > reikningur) — munurinn er að hún er nú reiknuð á EINUM stað.
+        // Tæki (next_insp) eru ekki mánuður í viewinu; keðjan heldur ágiskuninni og _month_from_uttaeki stendur þá.
+        // Vír V1 (netvörður 29.11.): blobbið í vafranum (manual) er ferskara en 60 s skyndiminni 312 — handvirkt val og „hreinsa"
+        // ráða strax; canon yfirskrifar AÐEINS þegar hvorki geymt blob-gildi né handvirkt val er til, og heimildin er skýrsla/reikningur.
+        const _cs = canonMap && canonMap[String(c.id)];
+        const _blobM = +manual.inspect_month >= 1 && +manual.inspect_month <= 12;
+        if (_cs && !_blobM && !manual.inspect_month_manual && (_cs.manudur_heimild === 'skyrsla' || _cs.manudur_heimild === 'reikningur')) {
+          const _cm = +_cs.manudur || 0;
+          if (_cm >= 1 && _cm <= 12) {
+            if (_ars.inspect_month && _ars.inspect_month !== _cm && !_ars._month_from_uttaeki) _ars._month_canon_misraemi = _ars.inspect_month;
+            _ars.inspect_month = _cm;
+            _ars._month_heimild = _cs.manudur_heimild || null;
+            _ars._month_from_report = _cs.manudur_heimild === 'skyrsla';
+            _ars._month_from_reikningur = _cs.manudur_heimild === 'reikningur';
+            _ars._month_from_uttaeki = false;
+          }
+        }
+        if (_cs && Array.isArray(_cs.osamraemi) && _cs.osamraemi.length) _ars._osamraemi = _cs.osamraemi;
         // Handvirk tækja-yfirskrift: nota blob-tölurnar (þegar afritaðar inn í
         // _ars gegnum Object.assign) og telja heildina fyrir röðun/print.
         if (manual.equipment_manual && manual.equipment) {
