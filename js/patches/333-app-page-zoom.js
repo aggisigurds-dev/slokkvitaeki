@@ -74,7 +74,22 @@
   const NOFN = { company: 'Fyrirtækjasíða', 'm:modal-floorplan': 'Teikningar', 'm:_bks-overlay': 'Skoðunarskýrsla · brunakerfi', 'm:_bkc-overlay': 'Brunakerfi · vinnuhamur', 'm:p410-bak': 'Verðlistar · Vörur og þjónusta' };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const r2 = n => Math.round(n * 100) / 100;
-  const klemma = s => { s = +s; if (!isFinite(s)) s = 1; return r2(Math.min(SMAX, Math.max(SMIN, s))); };
+  const klemmaAbs = s => { s = +s; if (!isFinite(s)) s = 1; return r2(Math.min(SMAX, Math.max(SMIN, s))); };
+  /* LÆGSTA STÆRÐ (út-zoom), 29.11.2026 — Agnar (Teikning í 35 %, „þoli ekki þetta yfir út zoom … vantar að geta fest max út
+     zoom"): gólfið var fast 30 % og klípa út fór þangað í einu vetfangi. Nú er til EIN lægsta stærð fyrir síma og eina fyrir tölvu
+     (vistuð á þjóninum í simi_sidustaerd.golf.{simi,tolva}, sjálfgefið 50 %), valin í Stærð-blaðinu. Sleðinn, −, vistaðar stærðir og
+     klípa út fara aldrei neðar. Stærð sem er þegar undir gólfinu (óstillt síða) minnkar ekki frekar við klípu — gólfið hækkar hana ekki. */
+  const GOLF_SJALFG = 0.5, GOLF_VAL = [0.4, 0.5, 0.6, 0.7];
+  const golfBida = {};     // vistun á leið til þjónsins: { simi:0.6 }
+  function golf() {
+    const fl = flokkur();
+    let v = golfBida[fl];
+    if (v == null) { try { const s = window.AppSettings && AppSettings.get(KEY); v = s && s.golf && s.golf[fl]; } catch (_) {} }
+    v = +v;
+    if (!isFinite(v) || v <= 0) v = GOLF_SJALFG;
+    return r2(Math.min(1, Math.max(SMIN, v)));
+  }
+  const klemma = s => Math.max(golf(), klemmaAbs(s));
 
   /* ── gamla staðbundna talan ─────────────────────────────────────────────── */
   try {
@@ -336,6 +351,25 @@
     teiknaBlad(false);
   }
 
+  let _gt = null;
+  function setGolf(v) {
+    v = +v; if (!isFinite(v)) return golf();
+    v = r2(Math.min(1, Math.max(SMIN, v)));
+    const fl = flokkur();
+    golfBida[fl] = v;
+    // sé síðan undir nýja gólfinu strax: lyfta henni (vistuð stærð fer ekki í fyrir en hún er endurvistuð)
+    apply();
+    clearTimeout(_gt);
+    _gt = setTimeout(async () => {
+      const g = golfBida[fl];
+      let ok = false;
+      try { ok = !!(window.AppSettings && AppSettings.save && await AppSettings.save({ [KEY]: { golf: { [fl]: g } } })); } catch (_) {}
+      if (ok && golfBida[fl] === g) delete golfBida[fl];
+      teiknaBlad(false);
+    }, 350);
+    return v;
+  }
+
   /* ── stílar ─────────────────────────────────────────────────────────────── */
   const GULL = '#d9b762', MALMUR = 'linear-gradient(180deg,#2d3037 0%,#1b1d22 55%,#141519 100%)';
   const SILFUR = 'linear-gradient(180deg,#fbfcfd 0%,#e3e7ec 52%,#cdd3da 100%)';
@@ -400,6 +434,10 @@
       P + ' .sz-for{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:8px 0 0}',
       P + ' .sz-for button{height:32px;border-radius:8px;border:1px solid #000;background:rgba(255,255,255,.07);color:#e7e9ee;font:700 12px ' + MONO + '}',
       P + ' .sz-for button.on{background:' + SILFUR + ';color:#1f2530;box-shadow:inset 0 1px 0 #fff}',
+      P + ' .sz-golf{display:flex;align-items:center;gap:5px;margin:8px 0 0}',
+      P + ' .sz-glbl{flex:none;font:600 10px ' + MONO + ';letter-spacing:.14em;text-transform:uppercase;color:' + GULL + ';margin-right:2px}',
+      P + ' .sz-golf button{flex:1;height:30px;border-radius:8px;border:1px solid #000;background:rgba(255,255,255,.07);color:#e7e9ee;font:700 12px ' + MONO + '}',
+      P + ' .sz-golf button.on{background:' + SILFUR + ';color:#1f2530;box-shadow:inset 0 1px 0 #fff}',
       P + ' .sz-st{display:flex;align-items:center;gap:7px;margin:8px 0 0;font:500 11px/1.35 ' + SANS + ';color:#b9bfc9}',
       P + ' .sz-led{flex:none;width:8px;height:8px;border-radius:50%;background:#59606b}',
       P + ' .sz-led.ok{background:#5bd28a;box-shadow:0 0 6px #5bd28a}',
@@ -503,6 +541,8 @@
         + '<button type="button" data-sz="staerri" aria-label="Stækka">+</button>'
         + '<span class="sz-tala" title="Hlutfall af raunstærð — 100 % = letur eins og í venjulegu síma-appi"><span class="sz-pct"></span><span class="sz-pc">%</span></span></div>'
         + '<div class="sz-for">' + FORSTILLT.map(v => '<button type="button" data-sz-for="' + v + '">' + Math.round(v * 100) + '</button>').join('') + '</div>'
+        + '<div class="sz-golf" title="Sleðinn, − og klípa út fara aldrei undir þessa stærð. Vistað á þjóninum — gildir á öllum tækjum.">'
+        + '<span class="sz-glbl">Lægst</span>' + GOLF_VAL.map(v => '<button type="button" data-sz-golf="' + v + '">' + Math.round(v * 100) + '</button>').join('') + '</div>'
         + '<div class="sz-st"></div>'
         + '<label class="sz-festa"><input type="checkbox" data-sz-festa> Festa þessa stærð sem sjálfgefna fyrir þessa síðu — klípa út breytir henni ekki</label>'
         + '<div id="_sz-stika"></div>'
@@ -530,6 +570,10 @@
     const rng = p.querySelector('input[type=range]');
     if (document.activeElement !== rng && +rng.value !== pct) rng.value = String(pct);
     p.querySelectorAll('[data-sz-for]').forEach(b => b.classList.toggle('on', Math.round(+b.dataset.szFor * 100) === pct));
+    { const g = golf(), gp = Math.round(g * 100);
+      if (+rng.min !== gp) rng.min = String(gp);
+      p.querySelectorAll('[data-sz-golf]').forEach(b => b.classList.toggle('on', Math.round(+b.dataset.szGolf * 100) === gp));
+      const mn = p.querySelector('[data-sz="minni"]'); if (mn) mn.disabled = nu.s <= g + 0.001; }
     p.querySelector('.sz-st').innerHTML = stadaHtml();
     const fx = p.querySelector('[data-sz-festa]');
     if (fx) { const fest = nu.uppruni === 'vistad' && !!(((stillingar()[flokkur()] || {})[nu.k] || {}).f); if (fx.checked !== fest) fx.checked = fest; }
@@ -552,6 +596,7 @@
         const b = e.target.closest('button'); if (!b || !p.contains(b)) return;
         e.preventDefault();
         if (b.dataset.szFor) { setS(+b.dataset.szFor); return; }
+        if (b.dataset.szGolf) { setGolf(+b.dataset.szGolf); return; }
         if (b.dataset.szBurt) { endurstilla(b.dataset.szBurt); return; }
         const a = b.dataset.sz;
         if (a === 'loka') loka();
@@ -629,7 +674,7 @@
     const r = fjarl(e.touches) / (kl.d0 || 1);
     if (!kl.virkur && r > 0.9) return;                 // dauðasvæði; klípa inn fer til vafrans
     kl.virkur = true;
-    const s = klemma(Math.round(kl.s0 * Math.min(1, r) * 20) / 20);
+    const s = Math.max(Math.min(golf(), kl.s0), klemmaAbs(Math.round(kl.s0 * Math.min(1, r) * 20) / 20));   // lægsta stærð (golf)
     if (s === kl.s) return;
     kl.s = s;
     lifandi = { k: kl.k, s };
@@ -739,10 +784,11 @@
     flokkur,
     stillingar: () => stillingar()[flokkur()],
     opna, loka, vixla,
-    prufa: s => { prufaS = (s == null) ? null : klemma(s); apply(); return prufaS; },
+    prufa: s => { prufaS = (s == null) ? null : klemmaAbs(s); apply(); return prufaS; },   // yfirferð: fer undir gólfið
     // Yfirlag sem opnast/lokast utan Modal (410) kallar hér svo stærðin gildi strax, ekki eftir 700 ms vaktina
     endurmeta: () => { try { apply(); } catch (_) {} },
     MIN: SMIN,
+    golf, setGolf: v => setGolf(v),
     version: '333-sidustaerd'
   };
   window.SlokkHubViewport = HUB_VP;

@@ -608,6 +608,31 @@
       B+'.rf-build-key summary{cursor:pointer;font-weight:600;width:fit-content}',
       B+'.rf-build-key ul{margin:6px 0 0;padding-inline-start:19px;line-height:1.55}',
       '@media(max-width:760px){'+B+'.rf-stats{grid-template-columns:repeat(2,minmax(0,1fr))}'+B+'.rf-bsearch{flex-basis:100%;margin-left:0}'+B+'.rf-gold{margin-left:0}}',
+      // ── SPJÖLD (29.11.2026, Agnar: „bæta við card view með hverri eign"): sama tafla, ein bygging á hverju spjaldi.
+      // Aðeins útlit — raðirnar, takkarnir og akstursmerkið eru þau sömu (engin ný gagnaleið). Hrunið spjald = mynd, nafn, heimilisfang, tölur;
+      // ▸ opnar nótu, ártalsstrimil, akstur og aðgerðir.
+      'html body #view-rekstrarfelog .rf-tblwrap.rf-spjold .rf-tblscroll{overflow:visible}',
+      'html body #view-rekstrarfelog .rf-tblwrap.rf-spjold table.rf-tbl{display:block!important;min-width:0!important;width:100%!important;overflow:visible!important;table-layout:auto}',
+      'html body #view-rekstrarfelog .rf-tblwrap.rf-spjold table.rf-tbl>colgroup,html body #view-rekstrarfelog .rf-tblwrap.rf-spjold table.rf-tbl>thead{display:none!important}',
+      'html body #view-rekstrarfelog .rf-tblwrap.rf-spjold table.rf-tbl>tbody{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px;padding:12px}',
+      'html body #view-rekstrarfelog .rf-tblwrap.rf-spjold tr._rf_norow{grid-column:1/-1}',
+      'html body #view-rekstrarfelog .rf-tblwrap.rf-spjold tr.rf-bldrow{display:grid!important;grid-template-columns:minmax(0,1fr);border:1px solid #dce5ef;border-radius:12px;overflow:hidden;background:#fff!important;box-shadow:0 2px 8px -5px rgba(10,20,50,.3);min-height:0!important;position:relative}',
+      'html body #view-rekstrarfelog .rf-tblwrap.rf-spjold tr.rf-bldrow[style*="none"]{display:none!important}',
+      'html body #view-rekstrarfelog .rf-tblwrap.rf-spjold tr.rf-bldrow>td{display:block;position:static!important;border:0!important;box-shadow:none!important;padding:5px 12px!important;background:transparent!important;min-width:0;min-height:0!important;height:auto!important;text-align:left!important;white-space:normal}',
+      'html body #view-rekstrarfelog .rf-tblwrap.rf-spjold tr.rf-bldrow>td.rf-cellname{position:relative!important;padding:0!important}',
+      'html body #view-rekstrarfelog .rf-tblwrap.rf-spjold .rf-rail{top:0;left:0;right:0;bottom:auto;width:auto;height:4px;border-radius:0;z-index:2}',
+      'html body #view-rekstrarfelog .rf-tblwrap.rf-spjold .rf-cellinner{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:0;min-height:0}',
+      'html body #view-rekstrarfelog .rf-tblwrap.rf-spjold .rf-bmynd{grid-column:1/-1;width:100%!important;height:128px!important;margin:0!important;border:0;border-radius:0;box-shadow:none}',
+      'html body #view-rekstrarfelog .rf-tblwrap.rf-spjold .rf-bmynd img{object-fit:cover}',
+      'html body #view-rekstrarfelog .rf-tblwrap.rf-spjold .rf-nameid{padding:6px 12px 2px 0}',
+      'html body #view-rekstrarfelog .rf-tblwrap.rf-spjold .rf-bname{font-size:16px;white-space:normal}',
+      'html body #view-rekstrarfelog .rf-tblwrap.rf-spjold .rf-baddr{display:block;font-size:13.5px;white-space:normal}',
+      'html body #view-rekstrarfelog .rf-tblwrap.rf-spjold .rf-bldsum-cell{white-space:normal}',
+      'html body #view-rekstrarfelog .rf-tblwrap.rf-spjold .rf-bldrow.is-collapsed>td.rf-bldsum-cell{display:block}',
+      'html body #view-rekstrarfelog .rf-tblwrap.rf-spjold .rf-bldrow.is-collapsed>td.rf-notacell,html body #view-rekstrarfelog .rf-tblwrap.rf-spjold .rf-bldrow.is-collapsed>td.rf-cnt-cell,html body #view-rekstrarfelog .rf-tblwrap.rf-spjold .rf-bldrow.is-collapsed>td.rf-yh-cell,html body #view-rekstrarfelog .rf-tblwrap.rf-spjold .rf-bldrow.is-collapsed>td._rf_akcell,html body #view-rekstrarfelog .rf-tblwrap.rf-spjold .rf-bldrow.is-collapsed>td.rf-nextcell,html body #view-rekstrarfelog .rf-tblwrap.rf-spjold .rf-bldrow.is-collapsed>td.rf-actionscell{display:none!important}',
+      'html body #view-rekstrarfelog .rf-tblwrap.rf-spjold .rf-bldrow:not(.is-collapsed)>td.rf-bldsum-cell{display:none}',
+      'html body #view-rekstrarfelog .rf-tblwrap.rf-spjold .rf-bldrow>td.rf-actionscell{white-space:nowrap}',
+      'html body #view-rekstrarfelog .rf-tblwrap.rf-spjold .rf-bldrow>td.rf-yh-cell{overflow-x:auto}',
       // mobile
       '@media(max-width:640px){'+
         P+'.rf-search{width:100%;margin-left:0}'+
@@ -1580,18 +1605,23 @@
   // svc = hvaða þjónusta sést í byggingatöflunni: 'both' | 'sl' | 'br' (vistað)
   // 15.10.2026 (regla Agnars): svc býr í Vidmot (472) undir 'rf.svc' — eitt gildi fyrir allar vélar; gamli
   // lykillinn '_rf_svc_view' er aðeins einskiptis upphafsgildi. Skráin hleðst á undan 472 → latur lestur í renderView.
-  var _state={ q:'', mode:'firms', fltr:'all', sortKey:'', sortDir:1, svc:'both', myndir:false };
+  var _state={ q:'', mode:'firms', fltr:'all', sortKey:'', sortDir:1, svc:'both', myndir:false, spjold:null };
   function lesaSvc(){
     try{
       if(!window.Vidmot) return;
       Vidmot.flytja('rf.svc','_rf_svc_view');
       var v=Vidmot.lesa('rf.svc','both');
       _state.svc=(v==='sl'||v==='br'||v==='both')?v:'both';
+      var _sp = Vidmot.lesa('rf.spjold', null);   // Spjöld (29.11.2026): óvalið = spjöld á síma, tafla á tölvu
+      _state.spjold = (_sp === true || _sp === false) ? _sp : spjoldSjalfgefid();
       _state.myndir = Vidmot.lesa('rf.myndir', false) === true;   // „Með myndum" (21.10.2026) — eitt val fyrir allar vélar
     }catch(e){}
   }
   // Skrifað aðeins við smell á þjónustu-takka.
   function setSvc(v){ _state.svc=v; try{ if(window.Vidmot) Vidmot.setja('rf.svc',v); }catch(e){} }
+  function spjoldSjalfgefid(){ try{ return document.documentElement.getAttribute('data-viewmode')==='mobile' || window.innerWidth<=700; }catch(e){ return false; } }
+  function setSpjold(v){ _state.spjold=!!v; try{ if(window.Vidmot) Vidmot.setja('rf.spjold',!!v); }catch(e){} }
+  function medMynd(){ return !!(_state.myndir || _state.spjold); }   // spjald án húsmyndar er tafla í felum
   function setMyndir(v){ _state.myndir=!!v; try{ if(window.Vidmot) Vidmot.setja('rf.myndir',!!v); }catch(e){} }
   // 21.10.2026 (Agnar: „make another view Með myndum … put the image just to the far left, like in þjónustugátt"):
   // húsmynd byggingarinnar — sama heimild og bannerinn á fyrirtækjasíðunni (AppSettings co_bygging_mynd, 367), annars
@@ -2605,10 +2635,10 @@
              '<td class="rf-actionscell" style="text-align:right;white-space:nowrap">'+doc+
              ' <a href="#" class="_rf_editb" data-bi="'+_bi+'" title="Breyta byggingu / tengja rétt fyrirtæki" style="text-decoration:none;font-size:12px;margin-left:6px">✏️</a>'+
              ' <a href="#" class="_rf_delb" data-bi="'+_bi+'" title="Fjarlægja byggingu" style="color:#dc2626;text-decoration:none;font-size:12px;margin-left:6px">✕</a></td>';
-      return '<tr class="rf-bldrow" data-rfq="'+esc(((b.nafn||'')+' '+(b.heimilisfang||'')+' '+digits(b.kt)).toLowerCase())+'">'+
+      return '<tr class="rf-bldrow'+(_state.spjold?' is-collapsed':'')+'" data-rfq="'+esc(((b.nafn||'')+' '+(b.heimilisfang||'')+' '+digits(b.kt)).toLowerCase())+'">'+
              '<td class="rf-cellname"><span class="rf-rail '+railCls+'"></span>'+
                '<div class="rf-cellinner">'+
-               (_state.myndir ? husmyndHtml(co, b.nafn) : '')+
+               (medMynd() ? husmyndHtml(co, b.nafn) : '')+
                '<button type="button" class="rf-bldtoggle" data-bi="'+_bi+'" title="Sýna/fela smáatriði">▸</button>'+
                '<span class="rf-nameid">'+
                '<span class="rf-bname" title="'+esc(b.nafn||'')+'">'+link+'</span>'+
@@ -2627,7 +2657,7 @@
                  if (!b.kt && nr!=null) bits.push('<span class="rf-bnr" title="Staðurinnúmer innan kennitölunnar — sama kt á fleiri stöðum fær nr. 1, 2, 3 …; hver kennitala byrjar á 1">nr. '+esc(String(nr))+'</span>');
                  if (bok) bits.push('<span class="rf-bnr" title="Bókunarnúmer / kostnaðarstöð í Payday">'+esc(bok)+'</span>');
                  // Með myndum: reikningsnúmerið víkur fyrir myndinni (Agnar 21.10: „remove the invoice number if you have to")
-                 if (pd && !_state.myndir) bits.push('<span class="rf-bpd'+(pd.paid?' is-paid':'')+'" title="Nýjasta krafa ÞESSARAR byggingar (solur.customer_id='+esc(String(co.id))+') — ekki allar kröfur kennitölunnar">'+esc(pd.r)+(pd.pd?' · PD '+esc(pd.pd):'')+(pd.paid?' ✓':'')+'</span>');
+                 if (pd && !medMynd()) bits.push('<span class="rf-bpd'+(pd.paid?' is-paid':'')+'" title="Nýjasta krafa ÞESSARAR byggingar (solur.customer_id='+esc(String(co.id))+') — ekki allar kröfur kennitölunnar">'+esc(pd.r)+(pd.pd?' · PD '+esc(pd.pd):'')+(pd.paid?' ✓':'')+'</span>');
                  return bits.join('');
                })()+
                '</span>'+
@@ -2695,8 +2725,9 @@
       '<span class="rf-svclab">SÝNA</span>'+
       svcBtn('both','Bæði')+svcBtn('sl','🧯 Slökkvitæki')+svcBtn('br','🚨 Brunakerfi')+
       '<span class="rf-svcsep"></span>'+
-      '<button type="button" class="rf-svcbtn _rf_expandall" title="Sýna/fela smáatriði allra bygginga í einu">▸ Fela allar</button>'+
+      '<button type="button" class="rf-svcbtn _rf_expandall" title="Sýna/fela smáatriði allra bygginga í einu">'+(_state.spjold?'▾ Opna allar':'▸ Fela allar')+'</button>'+
       '<button type="button" class="rf-svcbtn _rf_printco" title="Prenta skýrslu fyrir þetta rekstrarfélag">🖨 Prenta</button>'+
+      '<button type="button" class="rf-svcbtn _rf_spjold'+(_state.spjold?' is-on':'')+'" aria-pressed="'+(_state.spjold?'true':'false')+'" title="Ein bygging á hverju spjaldi — mynd, nafn, heimilisfang og staða. ▸ opnar smáatriðin.">Spjöld</button>'+
       '<button type="button" class="rf-svcbtn _rf_myndir'+(_state.myndir?' is-on':'')+'" aria-pressed="'+(_state.myndir?'true':'false')+'" title="Sýna húsmynd hverrar byggingar lengst til vinstri (eins og í Þjónustugátt)">Með myndum</button>'+
       '<span class="rf-bsearch">'+
         '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#9aa3b5" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3"></path></svg>'+
@@ -2804,7 +2835,7 @@
           '<div class="rf-build-head"><h2 class="rf-build-title">Byggingar og úttektir</h2>'+
           '<button type="button" class="_rf_addb rf-build-add">+ Bæta við byggingu</button></div>'+
           summary + statsHtml + svcBar +
-          '<div class="rf-tblwrap'+(blds.length?'':' rf-tblwrap--empty')+'">'+
+          '<div class="rf-tblwrap'+(blds.length?'':' rf-tblwrap--empty')+(_state.spjold?' rf-spjold':'')+'">'+
           (blds.length?'':'<div class="rf-build-empty" role="status"><span aria-hidden="true">'+SVG.building+'</span><strong>Engar byggingar á skrá</strong><p>Bættu við byggingu til að halda utan um tæki og skoðanir.</p></div>')+
           '<div class="rf-tblscroll"><table class="rf-tbl">'+
           // fastar súlubreiddir (table-layout:fixed) — jafnar raðir, nöfn styttast
@@ -2927,6 +2958,12 @@
       });
     });
     // „Með myndum" — húsmynd lengst til vinstri í hverri röð; valið fer á þjóninn (rf.myndir) og gildir á öllum vélum
+    var spjBtn=body.querySelector('._rf_spjold');
+    if(spjBtn) spjBtn.addEventListener('click', function(e){
+      e.preventDefault(); e.stopPropagation();
+      setSpjold(!_state.spjold);
+      fillBody(body, name, info);
+    });
     var myndBtn=body.querySelector('._rf_myndir');
     if(myndBtn) myndBtn.addEventListener('click', function(e){
       e.preventDefault(); e.stopPropagation();
