@@ -1842,24 +1842,26 @@
   // rekstrarfelag_afslattur (discount_tier). Allar eignir félaganna erfa hann (kveikja fyrirtaeki_tier_erfa).
   // Spjaldið las áður AÐEINS afslattur_pct og sýndi „enginn samningsafsláttur" þótt 15% hópur væri á. Lesið hér svo
   // haus rekstrarfélagsins sýni grunn-afsláttinn. Skyndiminni 60 s — gildi af annarri vél má ekki verða gamalt lengi.
-  var _rekfTierC=null, _rekfTierTs=0, _allTiers=[];
+  var _rekfTierC=null, _rekfTierTs=0, _allTiers=[], _rekfTierOK=false;
   async function loadRekfTierMap(){
-    if(_rekfTierC && Date.now()-_rekfTierTs<60000) return _rekfTierC;
+    if(_rekfTierC && _rekfTierOK && Date.now()-_rekfTierTs<60000) return _rekfTierC;
     var map={};
     try{
       var sb=(window.DB&&DB.sb); if(!sb) return _rekfTierC||map;
-      var tq=await sb.from('discount_tiers').select('id,tier_name').order('tier_name');
-      if(!tq.error && tq.data) _allTiers=tq.data;
-      var r=await sb.from('rekstrarfelag_afslattur').select('rekstrarfelag,discount_tier_id,discount_tiers(tier_name,ext_refill_pct,ext_service_pct,hose_service_pct,detector_service_pct,hardware_purchase_pct,general_service_pct)');
-      if(!r.error && r.data) r.data.forEach(function(x){
+      // KASTA á leslvillu (supabase-js kastar ekki sjálft) svo tómt/hálft kort festist ALDREI í skyndiminni: RLS getur
+      // skilað [] meðan tókinn er að hitna — það má ekki sitja í 60 s og sýna „enginn hópur" ranglega á prófílnum.
+      var tq=await sb.from('discount_tiers').select('id,tier_name').order('tier_name'); if(tq.error) throw tq.error;
+      if(tq.data) _allTiers=tq.data;
+      var r=await sb.from('rekstrarfelag_afslattur').select('rekstrarfelag,discount_tier_id,discount_tiers(tier_name,ext_refill_pct,ext_service_pct,hose_service_pct,detector_service_pct,hardware_purchase_pct,general_service_pct)'); if(r.error) throw r.error;
+      (r.data||[]).forEach(function(x){
         if(x.discount_tier_id==null) return;
         var t=x.discount_tiers||{};
         var pcts=[t.ext_refill_pct,t.ext_service_pct,t.hose_service_pct,t.detector_service_pct,t.hardware_purchase_pct,t.general_service_pct].filter(function(p){return p!=null;}).map(Number);
         var uniq=pcts.filter(function(p,i){return pcts.indexOf(p)===i;});
         map[x.rekstrarfelag]={ tierId:x.discount_tier_id, nafn:t.tier_name||'', pct: uniq.length===1? uniq[0] : (pcts.length? Math.max.apply(null,pcts) : null), einn: uniq.length===1 };
       });
-      _rekfTierC=map; _rekfTierTs=Date.now();
-    }catch(e){ console.warn('[rekstrarfelog] grunn-afsláttur', e); }
+      _rekfTierC=map; _rekfTierTs=Date.now(); _rekfTierOK=true;   // vista AÐEINS þegar bæði köll heppnuðust
+    }catch(e){ console.warn('[rekstrarfelog] grunn-afsláttur', e); _rekfTierOK=false; }
     return _rekfTierC||map;
   }
   function tierOpts(sel){ return _allTiers.map(function(t){ return '<option value="'+t.id+'"'+(String(t.id)===String(sel==null?'':sel)?' selected':'')+'>'+esc(t.tier_name)+'</option>'; }).join(''); }
@@ -1880,6 +1882,18 @@
       var baseIds=(bq.data||[]).map(function(x){return x.id;}); if(!baseIds.length){ alert('Engin félög í rekstrarfélaginu.'); return; }
       var cq=await sb.from('rekstrarfelag_afslattur').select('discount_tier_id').eq('rekstrarfelag', rekf).maybeSingle(); if(cq.error) throw cq.error;
       gamli=cq.data?cq.data.discount_tier_id:null;
+      // STAÐFEST GEGN GRUNNI (Agnar 29.11): reiturinn var byggður á grunni sem kann að vera úreltur (önnur vél, eða
+      // hitnandi tóki sem skilaði tómu RLS). Passi grunnurinn sem reiturinn þekkti ekki við gagnabankann → EKKERT skrifað,
+      // kortið endurhlaðið. Ver gegn því að skrifa rangt verð á reikning út frá úreltu korti.
+      var renderedBase = selEl ? (selEl.getAttribute('data-base')||'') : String(gamli==null?'':gamli);
+      if(String(renderedBase)!==String(gamli==null?'':gamli)){
+        if(selEl) selEl.value=gamli==null?'':String(gamli);
+        _rekfTierC=null; _rekfTierTs=0; _rekfTierOK=false; try{ renderList(); }catch(e){}
+        alert('Kortið var úrelt — grunn-afslátturinn hafði breyst annars staðar. Það var endurhlaðið; skoðaðu og reyndu aftur.');
+        return;
+      }
+      // Engin breyting (sami hópur og fyrir) → ekkert að gera, engin vistun.
+      if(String(nyTier||'')===String(gamli==null?'':gamli)){ if(selEl) selEl.value=gamli==null?'':String(gamli); return; }
       var fq=await sb.from('fyrirtaeki').select('id,nafn,kennitala,discount_tier_id').in('customer_base_id', baseIds).is('deleted_at', null); if(fq.error) throw fq.error;
       var rows=fq.data||[];
       var fylgja=rows.filter(function(r){ return r.discount_tier_id==null || (gamli!=null && String(r.discount_tier_id)===String(gamli)); });
@@ -1974,9 +1988,13 @@
           ? '<div class="_rfh_crow">'+rfI('tag')+'<span><b>'+_rfhDisc+'%</b> afsláttur af búnaði</span></div>'
           : '<div class="_rfh_crow _rfh_dim">'+rfI('tag')+'<span>Fast verð — enginn samningsafsláttur</span></div>');
       // Setjari: fellilisti yfir afsláttarhópa — grunn-afsláttur rekstrarfélagsins sem allar eignir fylgja (líka nýjar).
+      // Læst þar til hóparnir hafa hlaðist (29.11): úrelt/tómt kort má ALDREI knýja vistun (verð á reikning). data-base
+      // geymir grunninn sem reiturinn var byggður á — applyRekfBase ber hann saman við gagnabankann fyrir vistun.
+      var _tiersOK=_rekfTierOK && _allTiers.length>0;
+      var _rfhBase=(_rekfG&&_rekfG.tierId!=null)?String(_rekfG.tierId):'';
       var _rfhTierSel='<label class="_rfh_tierlbl" style="display:flex;align-items:center;gap:6px;margin-top:7px;font:600 10.5px \'JetBrains Mono\',ui-monospace,monospace;letter-spacing:.04em;color:#bcd0ea">Grunn-afsláttur: '+
-        '<select class="_rfh_tiersel" data-rekf="'+esc(name)+'" title="Grunn-afsláttarhópur rekstrarfélagsins — allar eignir félaganna fylgja honum, líka nýjar" style="font:600 12px \'IBM Plex Sans\',system-ui,sans-serif;padding:3px 7px;border-radius:6px;border:1px solid rgba(160,190,230,.35);background:#17283f;color:#eaf2ff;cursor:pointer;min-width:150px">'+
-          '<option value="">— enginn —</option>'+tierOpts(_rekfG&&_rekfG.tierId)+
+        '<select class="_rfh_tiersel" data-rekf="'+esc(name)+'" data-base="'+esc(_rfhBase)+'"'+(_tiersOK?'':' disabled')+' title="Grunn-afsláttarhópur rekstrarfélagsins — allar eignir félaganna fylgja honum, líka nýjar" style="font:600 12px \'IBM Plex Sans\',system-ui,sans-serif;padding:3px 7px;border-radius:6px;border:1px solid rgba(160,190,230,.35);background:#17283f;color:#eaf2ff;cursor:pointer;min-width:150px'+(_tiersOK?'':';opacity:.6;cursor:wait')+'">'+
+          (_tiersOK ? ('<option value="">— enginn —</option>'+tierOpts(_rekfG&&_rekfG.tierId)) : '<option>hleð…</option>')+
         '</select></label>';
       card.innerHTML=
         '<button class="_rf_head rfa__head" type="button">'+
