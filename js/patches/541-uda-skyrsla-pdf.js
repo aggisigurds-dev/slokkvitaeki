@@ -34,7 +34,7 @@
   const BUCKET = 'samningar', FOLDER = 'udakerfi-skyrslur';
   const LOGO = '/img/brunaholf-logo.png';
   const JSPDF_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
-  const TIDNI_TXT = { 1: 'einu sinni á ári', 2: 'tvisvar á ári', 4: 'fjórum sinnum á ári (ársfjórðungslega)', 12: 'mánaðarlega' };
+  const TIDNI_TXT = { 1: 'árlega (1 × á ári)', 2: 'hálfsárslega (2 × á ári)', 4: 'ársfjórðungslega (4 × á ári)', 12: 'mánaðarlega (12 × á ári)' };   // stutt — reiturinn er 14 stafa breiður í pt
   const NIDURSTADA = { ok: 'Í lagi', ath: 'Athugasemd', '': 'Ekki metið' };
 
   const SB = () => (window.DB && window.DB.sb) || null;
@@ -66,11 +66,14 @@
     const tidni = [1, 2, 4, 12].includes(+v.tidni) ? +v.tidni : 4;
     const Y = String(v.k || rod.doc_date || '').slice(0, 4);
     const samantekt = [nOk + ' af ' + lidir.length + ' atriðum í lagi', nAth ? nAth + ' með athugasemd' : '', nEkki ? nEkki + ' ekki metið' : ''].filter(Boolean).join(' · ');
+    // póstnúmer aðeins sé það ekki þegar í heimilisfanginu („Langamýri 22a, 210 Garðabær" + „210" var tvítekning, mælt 29.11)
+    const heim = String(co.heimilisfang || '').trim(), pnr = String(co.postnumer || '').trim();
+    const pnrRod = pnr && !(heim && heim.indexOf(pnr) >= 0) ? [['PÓSTNÚMER OG STAÐUR', pnr]] : [];
     return {
       titill: tidni === 4 ? 'ÁRSFJÓRÐUNGSSKÝRSLA' : 'SKOÐUNARSKÝRSLA', undir: 'ÚÐASLÖKKVIKERFIS',
       timabil: tb.heiti || v.k || '', timabilBil: tb.man ? tb.man + ' ' + Y : '',
-      vinstri: [['VIÐSKIPTAVINUR', co.nafn || rod.customer_name || ''], ['HEIMILISFANG', co.heimilisfang || ''], ['PÓSTNÚMER OG STAÐUR', co.postnumer || ''], ['KERFI', ctx.kerfi || 'Vatnsúðakerfi (úðaslökkvikerfi)']],
-      haegri: [['Dags. skoðunar', dmy(rod.doc_date)], ['Skoðunarmaður', v.madur || '—'], ['Tíðni skoðana', tidni + ' × ' + (TIDNI_TXT[tidni] || '')],
+      vinstri: [['VIÐSKIPTAVINUR', co.nafn || rod.customer_name || ''], ['HEIMILISFANG', heim]].concat(pnrRod, [['KERFI', ctx.kerfi || 'Vatnsúðakerfi (úðaslökkvikerfi)']]),
+      haegri: [['Dags. skoðunar', dmy(rod.doc_date)], ['Skoðunarmaður', v.madur || '—'], ['Tíðni skoðana', TIDNI_TXT[tidni] || (tidni + ' × á ári')],
         ['Einingar (úðastútar)', v.einingar != null && v.einingar !== '' && isFinite(+v.einingar) ? String(+v.einingar) : 'óskráð'], ['Þjónustuaðili', br.felag]],
       lidir, nOk, nAth, nEkki, samantekt,
       ath: lidir.filter((l) => l.st === 'ath').map((l) => l.heiti),

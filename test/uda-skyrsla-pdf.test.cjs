@@ -71,8 +71,11 @@ test('1 · efni: ómetinn liður = „Ekki metið", samantekt telur rétt, titil
   assert.deepEqual(P(e.lidir.map((l) => l.texti)), ['Í lagi', 'Í lagi', 'Í lagi', 'Í lagi', 'Í lagi', 'Í lagi', 'Í lagi', 'Athugasemd', 'Ekki metið']);
   assert.equal(e.samantekt, '7 af 9 atriðum í lagi · 1 með athugasemd · 1 ekki metið');
   assert.deepEqual(P(e.ath), [UV.ATRIDI[7][1]]);
-  assert.equal(e.vinstri[0][1], 'Test fyrirtæki'); assert.equal(e.vinstri[1][1], 'Prófgata 1'); assert.equal(e.vinstri[3][1], 'Sprinkler í lager og verslun');
-  assert.equal(e.haegri[0][1], '15/11/2026'); assert.equal(e.haegri[1][1], 'Prófari Prófsson'); assert.match(e.haegri[2][1], /^4 × fjórum sinnum á ári/); assert.equal(e.haegri[3][1], '120');
+  assert.equal(e.vinstri[0][1], 'Test fyrirtæki'); assert.equal(e.vinstri[1][1], 'Prófgata 1'); assert.equal(e.vinstri[2][0], 'PÓSTNÚMER OG STAÐUR'); assert.equal(e.vinstri[2][1], '101 Reykjavík'); assert.equal(e.vinstri[3][1], 'Sprinkler í lager og verslun');
+  assert.equal(e.haegri[0][1], '15/11/2026'); assert.equal(e.haegri[1][1], 'Prófari Prófsson'); assert.equal(e.haegri[2][1], 'ársfjórðungslega (4 × á ári)'); assert.equal(e.haegri[3][1], '120');
+  // póstnúmer sem er þegar í heimilisfanginu er ekki endurtekið (mælt á 1404: „Langamýri 22a, 210 Garðabær" + „210")
+  const eP = UP.efni(rod, Object.assign({}, ctx, { co: { nafn: 'X', heimilisfang: 'Langamýri 22a, 210 Garðabær', postnumer: '210' } }));
+  assert.deepEqual(P(eP.vinstri.map((r) => r[0])), ['VIÐSKIPTAVINUR', 'HEIMILISFANG', 'KERFI']);
   assert.equal(e.felag, 'Brunahólf Slökkvitæki ehf.', 'varaheiti þegar AppSettings er ekki til — annars úr branding.company_name');
   assert.equal(e.haegri[4][1], e.felag);
   assert.match(e.nota, /^Dæla ræst/);
