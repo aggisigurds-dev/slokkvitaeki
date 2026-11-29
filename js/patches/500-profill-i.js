@@ -1242,7 +1242,15 @@
     else if (a === 'bgr') umbod(m, '#bgr-takki');
     else if (a === 'hrey') umbod(m, '._hy-takki');
     else if (a === 'mynd-upp') umbod(m, '.co-mynd-upp');
-    else if (a === 'opna-teikn') umbod(m, '.b405-knappar button', /Teikning/);
+    else if (a === 'opna-teikn') {
+      // 29.11.2026 (Agnar: „virkar ekki að ýta á takkann"): umboðið fann texta /Teikning/
+      // og gat lent á toggle-takkanum #b405-fpt (felur/sýnir borða í FÖLDU gamla-DOM-i =
+      // ekkert sést) í stað raunverulega teikni-takkans. Miðum nú á takkann eftir onclick
+      // (FloorPlan./opnaTeikningu — virkar hvar sem er), með textaleitina sem varaplan.
+      var _tks = Array.prototype.slice.call(m.querySelectorAll('.b405-knappar button, div[data-co-id] > button[onclick], button[onclick]'));
+      var _real = _tks.filter(function (x) { return /FloorPlan\.|opnaTeikningu/.test(x.getAttribute('onclick') || ''); })[0];
+      if (_real) _real.click(); else umbod(m, '.b405-knappar button', /Teikning/);
+    }
     else if (a === 'grein-fast') umbod(m, '._gr-profil-takki');
     else if (a === 'rymingar') umbod(m, '._ba-lina-takki');
     else if (a === 'brunaaaetlun') umbod(m, '._ba-takki');
