@@ -1838,11 +1838,34 @@
   // 23.09.2026 (Agnar: hindra hopp): listinn er tæmdur og byggður upp á nýtt (kort fyrir kort) í hvert sinn sem sía, leit
   // eða smellur kallar á hann — skrunstaðan fór þá á núll og fókus hvarf úr reitnum sem var í notkun. Sett aftur strax; sjá 388.
   var _opin=Object.create(null);   // 23.09.2026: nöfn félaga sem notandinn hefur opnað — lifa endurteikningu
+  // 29.11.2026 (Agnar: „Rekstrarfélög sem grunn afslátturinn"): grunn-afsláttarhópur per rekstrarfélag úr
+  // rekstrarfelag_afslattur (discount_tier). Allar eignir félaganna erfa hann (kveikja fyrirtaeki_tier_erfa).
+  // Spjaldið las áður AÐEINS afslattur_pct og sýndi „enginn samningsafsláttur" þótt 15% hópur væri á. Lesið hér svo
+  // haus rekstrarfélagsins sýni grunn-afsláttinn. Skyndiminni 60 s — gildi af annarri vél má ekki verða gamalt lengi.
+  var _rekfTierC=null, _rekfTierTs=0;
+  async function loadRekfTierMap(){
+    if(_rekfTierC && Date.now()-_rekfTierTs<60000) return _rekfTierC;
+    var map={};
+    try{
+      var sb=(window.DB&&DB.sb); if(!sb) return _rekfTierC||map;
+      var r=await sb.from('rekstrarfelag_afslattur').select('rekstrarfelag,discount_tier_id,discount_tiers(tier_name,ext_refill_pct,ext_service_pct,hose_service_pct,detector_service_pct,hardware_purchase_pct,general_service_pct)');
+      if(!r.error && r.data) r.data.forEach(function(x){
+        if(x.discount_tier_id==null) return;
+        var t=x.discount_tiers||{};
+        var pcts=[t.ext_refill_pct,t.ext_service_pct,t.hose_service_pct,t.detector_service_pct,t.hardware_purchase_pct,t.general_service_pct].filter(function(p){return p!=null;}).map(Number);
+        var uniq=pcts.filter(function(p,i){return pcts.indexOf(p)===i;});
+        map[x.rekstrarfelag]={ nafn:t.tier_name||'', pct: uniq.length===1? uniq[0] : (pcts.length? Math.max.apply(null,pcts) : null), einn: uniq.length===1 };
+      });
+      _rekfTierC=map; _rekfTierTs=Date.now();
+    }catch(e){ console.warn('[rekstrarfelog] grunn-afsláttur', e); }
+    return _rekfTierC||map;
+  }
   async function renderList(){
     var v=viewEl(); if(!v) return; var box=v.querySelector('#_rf_list'); if(!box) return;
     var _aftur=(window.Stodugt&&Stodugt.vernda)?Stodugt.vernda(box):null;
     var data=getData(); var q=_state.q.toLowerCase().trim();
     var names=Object.keys(data);
+    var rekfTier=await loadRekfTierMap();   // rekstrarfélag → grunn-afsláttarhópur
     box.innerHTML='';
     // 26.10.2026: merkið á fyrirtækjasíðu (298) biður um að kort félagsins opnist (window.__rfOpna)
     var vilOpna = window.__rfOpna || null; if (vilOpna) _opin[vilOpna] = 1;
@@ -1895,9 +1918,13 @@
         return cp.length? cp.join('') : '<span class="_rfh_dim">Tengiliður og sími vantar</span>';
       })();
       var _rfhDisc=0; blds.forEach(function(b){ try{ var c=companyForBld(b); if(c) _rfhDisc=Math.max(_rfhDisc, +c.afslattur_pct||0); }catch(e){} });
-      var _rfhSamn = _rfhDisc>0
-        ? '<div class="_rfh_crow">'+rfI('tag')+'<span><b>'+_rfhDisc+'%</b> afsláttur af búnaði</span></div>'
-        : '<div class="_rfh_crow _rfh_dim">'+rfI('tag')+'<span>Fast verð — enginn samningsafsláttur</span></div>';
+      // Grunn-afsláttarhópur rekstrarfélagsins (tier) gengur fyrir — það er „grunn afslátturinn sem allt fylgir".
+      var _rekfG=rekfTier[name];
+      var _rfhSamn = (_rekfG && _rekfG.pct!=null)
+        ? '<div class="_rfh_crow">'+rfI('tag')+'<span><b>'+esc(_rekfG.pct)+'%</b> grunn-afsláttur'+(_rekfG.einn?'':' (allt að)')+' · hópur '+esc(_rekfG.nafn)+' — allar eignir fylgja</span></div>'
+        : (_rfhDisc>0
+          ? '<div class="_rfh_crow">'+rfI('tag')+'<span><b>'+_rfhDisc+'%</b> afsláttur af búnaði</span></div>'
+          : '<div class="_rfh_crow _rfh_dim">'+rfI('tag')+'<span>Fast verð — enginn samningsafsláttur</span></div>');
       card.innerHTML=
         '<button class="_rf_head rfa__head" type="button">'+
           '<span class="rfa__logo"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-3"/></svg></span>'+
