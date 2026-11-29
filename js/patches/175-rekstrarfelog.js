@@ -1867,8 +1867,11 @@
   // Setja/breyta grunn-afsláttarhóp rekstrarfélagsins (Agnar 29.11.2026: „bæta við" — fellilisti á prófílnum).
   // Staðfesting telur eignir sem FYLGJA (null eða báru gamla grunninn → fá nýja) og þær sem bera ANNAN handvalinn hóp
   // (standa óbreyttar og eru nefndar). Kveikjan fyrirtaeki_tier_erfa sér um nýjar eignir eftir á.
+  var _rekfBusy=false;
   async function applyRekfBase(rekf, nyTier, selEl){
     var sb=(window.DB&&DB.sb); if(!sb){ alert('Engin gagnabankatenging.'); return; }
+    if(_rekfBusy) return;                 // endurkomuvörn — aldrei tvö vistunarköll samtímis (verð á reikning)
+    _rekfBusy=true; if(selEl) selEl.disabled=true;
     var gamli=null;
     try{
       // supabase-js KASTAR EKKI — villan kemur í .error (sama og 296 varar við). Stöðva á HVERRI leslvillu svo
@@ -1899,9 +1902,10 @@
       _rekfTierC=null; _rekfTierTs=0;
       try{ renderList(); }catch(e){}
     }catch(e){ console.warn('[rekstrarfelog] grunn-afsláttur vista', e); if(selEl) selEl.value=gamli==null?'':String(gamli); alert('Vista mistókst — ekkert var vistað að hluta: '+((e&&e.message)||e)); }
+    finally{ _rekfBusy=false; if(selEl) selEl.disabled=false; }
   }
   if(!window.__rekfAfslBound){ window.__rekfAfslBound=1;
-    document.addEventListener('change', function(e){ var s=e.target&&e.target.closest?e.target.closest('._rfh_tiersel'):null; if(!s) return; var rekf=s.getAttribute('data-rekf'); if(rekf) applyRekfBase(rekf, s.value||null, s); }, true);
+    document.addEventListener('change', function(e){ var s=e.target&&e.target.closest?e.target.closest('._rfh_tiersel'):null; if(!s||_rekfBusy) return; var rekf=s.getAttribute('data-rekf'); if(rekf) applyRekfBase(rekf, s.value||null, s); }, true);
     document.addEventListener('click', function(e){ var s=e.target&&e.target.closest?e.target.closest('._rfh_tiersel,._rfh_tierlbl'):null; if(s) e.stopPropagation(); }, true);
   }
   async function renderList(){
