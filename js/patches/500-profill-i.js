@@ -724,13 +724,18 @@
         .then(function (r) {
           var rows = (r && r.data) || [];
           if (!rows.length) { _bkSk[fid] = { ar: 0 }; return; }
+          var bunSum = function (q) { var d2 = (q && q.data) || {}; return (Array.isArray(d2.bunadur) ? d2.bunadur : []).reduce(function (t, b) { return t + (+((b || {}).iLagi) || 0) + (+((b || {}).ekki) || 0); }, 0); };
           var Y = +rows[0].year, arsins = rows.filter(function (q) { return +q.year === Y; });
           var x = arsins.filter(function (q) { return q.status === 'final'; })[0] || arsins[0];
           var drog = arsins.filter(function (q) { return q !== x && q.status !== 'final'; })[0] || null;
           var dt = (x && x.data) || {}, meta = dt.meta || {};
-          var ein = (Array.isArray(dt.bunadur) ? dt.bunadur : []).reduce(function (t, b) { return t + (+((b || {}).iLagi) || 0) + (+((b || {}).ekki) || 0); }, 0);
+          // 29.11.2026 (Agnar: „lesa einingarnar úr öllum 2026 … þær eiga ekkert að breytast"): einingafjöldinn kemur úr
+          // BESTU skýrslu sem ber búnað — nýrra ár gengur fyrir eldra, final fyrir drögum — svo talan hverfur ekki þegar
+          // tóm drög næsta ársfjórðungs/árs bætast efst. Sama hugsun og slökkvitæki sýna núverandi tæki, ekki per skýrslu.
+          var einRow = rows.filter(function (q) { return bunSum(q) > 0; }).sort(function (a, b) { return (+b.year - +a.year) || ((b.status === 'final' ? 1 : 0) - (a.status === 'final' ? 1 : 0)); })[0] || x;
+          var ein = bunSum(einRow);
           _bkSk[fid] = { ar: Y, status: x.status, nr: x.uttekt_nr || meta.nr || '', dags: /^\d{4}-\d{2}-\d{2}/.test(String(meta.dags || '')) ? String(meta.dags).slice(0, 10) : '',
-            ein: ein, madur: meta.madur || '', drog: !!drog, drogNr: drog ? (drog.uttekt_nr || ((drog.data || {}).meta || {}).nr || '') : '' };
+            ein: ein, einAr: einRow ? +einRow.year : Y, madur: meta.madur || '', drog: !!drog, drogNr: drog ? (drog.uttekt_nr || ((drog.data || {}).meta || {}).nr || '') : '' };
         }, function () {});
     } catch (e) {}
     return null;
@@ -758,8 +763,10 @@
     // 28.11.2026: lokin skýrsla ársins ber skoðunardaginn (meta.dags) — áskriftarkortið er oft tómt (Fiskislóð sýndi „Síðast —")
     if (!last && sk && sk.status === 'final' && sk.dags) { var z = /^(\d{4})-(\d{2})-(\d{2})/.exec(sk.dags); if (z) last = new Date(+z[1], +z[2] - 1, +z[3]); }
     var M = (c && +c.inspect_month) || (last ? last.getMonth() + 1 : 0);
-    // einingar: skýrslan gengur fyrir þegar hún er til (sama og 274 einSyn), svo áskriftarkortið, svo flísin í 274-flipanum
-    var ein = (sk && sk.status === 'final' && +sk.ein) || (c && +c.unit_count) || (d.bk && +d.bk.ein) || 0;
+    // einingar: skýrslan gengur fyrir þegar hún er til (sama og 274 einSyn), svo áskriftarkortið, svo flísin í 274-flipanum.
+    // 29.11.2026: sk.ein kemur nú úr bestu skýrslu ársins með búnað (bkSkyrsla) — ekki krafist að NÝJASTA röð sé final,
+    // svo talan helst þegar drög bætast efst (Agnar: „þær eiga ekkert að breytast").
+    var ein = (sk && +sk.ein) || (c && +c.unit_count) || (d.bk && +d.bk.ein) || 0;
     var buid = !!(last && last.getFullYear() === Y) || !!(sk && sk.ar === Y && sk.status === 'final');
     var st = manStada(M, buid);
     if (!st) st = (last && (new Date() - new Date(last.getFullYear() + 1, last.getMonth(), last.getDate())) > 0) ? 'r' : 'g';
@@ -791,7 +798,22 @@
     // (hringprófun 28.11: kassinn stóð „Í þjónustu" eftir afskráningu þar til ræman endurnýjaðist).
     if (v && v.okkar === false) return null;
     if (!(v && v.okkar) && !k) return null;
-    return { okkar: true, tidni: (v && +v.tidni) || 4, sidast: (v && v.sidast) || '', naest: (v && v.naest) || '', ein: (v && +v.ein) || 0, n: (v && +v.n) || 0, st: (v && v.st) || 'g', ath: (k && k.stada) || '' };
+    var tidni = (v && +v.tidni) || 4, ein = (v && +v.ein) || 0, n = (v && +v.n) || 0, sidast = (v && v.sidast) || '', naest = (v && v.naest) || '', st = (v && v.st) || 'g';
+    // 29.11.2026 (Agnar: „bílabúð benna var með úðakerfisskoðun … það þarf líka að komast inn í herobox"): vinnuformið er
+    // oft tómt þótt skoðun hafi verið rukkuð. Hafi ENGIN skoðun verið skráð í formið les boxið síðustu skoðun og fjölda
+    // ársins úr reikningum (sölum með vatnsúðakerfi í d.hreyf) svo talan birtist sjálfkrafa. Handvirk skráning gengur fyrir.
+    if (!sidast && !n && d && Array.isArray(d.hreyf)) {
+      var Yu = new Date().getFullYear();
+      var ud = d.hreyf.filter(function (r) { return !r.kredit && /úðaslökkvikerfi|vatnsúðakerfi/i.test(r.teg || ''); })
+        .map(function (r) { var mm = /(\d{1,2})[.\/](\d{1,2})[.\/](\d{4})/.exec(r.dags || ''); var yy = /(\d{4})\s*$/.exec(r.dags || ''); return { dt: mm ? new Date(+mm[3], +mm[2] - 1, +mm[1]) : null, ar: mm ? +mm[3] : (yy ? +yy[1] : 0) }; })
+        .filter(function (r) { return r.ar; });
+      if (ud.length) {
+        ud.sort(function (a, b) { return (b.dt && a.dt) ? (b.dt - a.dt) : (b.ar - a.ar); });
+        n = ud.filter(function (r) { return r.ar === Yu; }).length;
+        sidast = ud[0].dt ? (tv(ud[0].dt.getDate()) + '/' + tv(ud[0].dt.getMonth() + 1) + '/' + String(ud[0].dt.getFullYear()).slice(2)) : String(ud[0].ar);
+      }
+    }
+    return { okkar: true, tidni: tidni, sidast: sidast, naest: naest, ein: ein, n: n, st: st, ath: (k && k.stada) || '' };
   }
   function udMerki(d) {
     var u = udStada(d); if (!u) return '';
