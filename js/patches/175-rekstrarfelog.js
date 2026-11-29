@@ -1842,23 +1842,67 @@
   // rekstrarfelag_afslattur (discount_tier). Allar eignir félaganna erfa hann (kveikja fyrirtaeki_tier_erfa).
   // Spjaldið las áður AÐEINS afslattur_pct og sýndi „enginn samningsafsláttur" þótt 15% hópur væri á. Lesið hér svo
   // haus rekstrarfélagsins sýni grunn-afsláttinn. Skyndiminni 60 s — gildi af annarri vél má ekki verða gamalt lengi.
-  var _rekfTierC=null, _rekfTierTs=0;
+  var _rekfTierC=null, _rekfTierTs=0, _allTiers=[];
   async function loadRekfTierMap(){
     if(_rekfTierC && Date.now()-_rekfTierTs<60000) return _rekfTierC;
     var map={};
     try{
       var sb=(window.DB&&DB.sb); if(!sb) return _rekfTierC||map;
+      var tq=await sb.from('discount_tiers').select('id,tier_name').order('tier_name');
+      if(!tq.error && tq.data) _allTiers=tq.data;
       var r=await sb.from('rekstrarfelag_afslattur').select('rekstrarfelag,discount_tier_id,discount_tiers(tier_name,ext_refill_pct,ext_service_pct,hose_service_pct,detector_service_pct,hardware_purchase_pct,general_service_pct)');
       if(!r.error && r.data) r.data.forEach(function(x){
         if(x.discount_tier_id==null) return;
         var t=x.discount_tiers||{};
         var pcts=[t.ext_refill_pct,t.ext_service_pct,t.hose_service_pct,t.detector_service_pct,t.hardware_purchase_pct,t.general_service_pct].filter(function(p){return p!=null;}).map(Number);
         var uniq=pcts.filter(function(p,i){return pcts.indexOf(p)===i;});
-        map[x.rekstrarfelag]={ nafn:t.tier_name||'', pct: uniq.length===1? uniq[0] : (pcts.length? Math.max.apply(null,pcts) : null), einn: uniq.length===1 };
+        map[x.rekstrarfelag]={ tierId:x.discount_tier_id, nafn:t.tier_name||'', pct: uniq.length===1? uniq[0] : (pcts.length? Math.max.apply(null,pcts) : null), einn: uniq.length===1 };
       });
       _rekfTierC=map; _rekfTierTs=Date.now();
     }catch(e){ console.warn('[rekstrarfelog] grunn-afsláttur', e); }
     return _rekfTierC||map;
+  }
+  function tierOpts(sel){ return _allTiers.map(function(t){ return '<option value="'+t.id+'"'+(String(t.id)===String(sel==null?'':sel)?' selected':'')+'>'+esc(t.tier_name)+'</option>'; }).join(''); }
+
+  // Setja/breyta grunn-afsláttarhóp rekstrarfélagsins (Agnar 29.11.2026: „bæta við" — fellilisti á prófílnum).
+  // Staðfesting telur eignir sem FYLGJA (null eða báru gamla grunninn → fá nýja) og þær sem bera ANNAN handvalinn hóp
+  // (standa óbreyttar og eru nefndar). Kveikjan fyrirtaeki_tier_erfa sér um nýjar eignir eftir á.
+  async function applyRekfBase(rekf, nyTier, selEl){
+    var sb=(window.DB&&DB.sb); if(!sb){ alert('Engin gagnabankatenging.'); return; }
+    var gamli=null;
+    try{
+      // supabase-js KASTAR EKKI — villan kemur í .error (sama og 296 varar við). Stöðva á HVERRI leslvillu svo
+      // við reiknum aldrei fylgjendur rangt né vistum grunn án þess að uppfæra eignirnar.
+      var bq=await sb.from('customers_base').select('id,kennitala').eq('rekstrarfelag', rekf); if(bq.error) throw bq.error;
+      var baseIds=(bq.data||[]).map(function(x){return x.id;}); if(!baseIds.length){ alert('Engin félög í rekstrarfélaginu.'); return; }
+      var cq=await sb.from('rekstrarfelag_afslattur').select('discount_tier_id').eq('rekstrarfelag', rekf).maybeSingle(); if(cq.error) throw cq.error;
+      gamli=cq.data?cq.data.discount_tier_id:null;
+      var fq=await sb.from('fyrirtaeki').select('id,nafn,kennitala,discount_tier_id').in('customer_base_id', baseIds).is('deleted_at', null); if(fq.error) throw fq.error;
+      var rows=fq.data||[];
+      var fylgja=rows.filter(function(r){ return r.discount_tier_id==null || (gamli!=null && String(r.discount_tier_id)===String(gamli)); });
+      var annad=rows.filter(function(r){ return r.discount_tier_id!=null && String(r.discount_tier_id)!==String(gamli==null?'\u0000':gamli) && String(r.discount_tier_id)!==String(nyTier||'\u0000'); });
+      // kennitölur hópsins (fyrir vidskiptavinir — 296 fetchTierFor fellur á þær þegar engin fyrirtaeki-röð kt-sins ber hóp)
+      var ktSet={}; (bq.data||[]).forEach(function(x){ if(x.kennitala) ktSet[x.kennitala]=1; }); rows.forEach(function(r){ if(r.kennitala) ktSet[r.kennitala]=1; });
+      var ktList=Object.keys(ktSet);
+      var nyNafn=nyTier?((_allTiers.find(function(t){return String(t.id)===String(nyTier);})||{}).tier_name||('hópur '+nyTier)):'— enginn —';
+      var msg='Setja grunn-afslátt „'+rekf+'“ á: '+nyNafn+'\n\n'+fylgja.length+' eign'+(fylgja.length===1?'':'ir')+' fylgja (fá þennan hóp).'+(annad.length?'\n'+annad.length+' eign'+(annad.length===1?'':'ir')+' með annan, handvalinn hóp standa óbreyttar: '+annad.slice(0,6).map(function(r){return r.nafn;}).join(', ')+(annad.length>6?'…':''):'')+'\n\nAllar NÝJAR eignir félaganna erfa hópinn sjálfkrafa eftir þetta.';
+      if(!window.confirm(msg)){ if(selEl) selEl.value=gamli==null?'':String(gamli); return; }
+      var val=nyTier?+nyTier:null;
+      // SKRIFRÖÐ: eignir FYRST (fyrirtaeki + vidskiptavinir), grunnurinn SÍÐAST — svo misheppnist uppfærsla eignanna
+      // standi gamli grunnurinn og fylgjendurnir reiknist aftur rétt (ekki strandaðir sem „handvalnir").
+      if(fylgja.length){ var u=await sb.from('fyrirtaeki').update({discount_tier_id: val}).in('id', fylgja.map(function(r){return r.id;})); if(u.error) throw u.error; }
+      if(ktList.length){ var vFilter=gamli!=null ? ('discount_tier_id.is.null,discount_tier_id.eq.'+gamli) : 'discount_tier_id.is.null';
+        var vu=await sb.from('vidskiptavinir').update({discount_tier_id: val}).in('kennitala', ktList).or(vFilter); if(vu.error) throw vu.error; }
+      var up=await sb.from('rekstrarfelag_afslattur').upsert({rekstrarfelag:rekf, discount_tier_id: val, updated_at:new Date().toISOString(), updated_by:'rekstrarfélög-prófíll'}, {onConflict:'rekstrarfelag'}); if(up.error) throw up.error;
+      try{ if(window.Afslattarhopar && Afslattarhopar.forget) Afslattarhopar.forget(); }catch(e){}
+      try{ if(window.Toast&&Toast.show) Toast.show('✓ Grunn-afsláttur uppfærður · '+fylgja.length+' eignir fylgja'); }catch(e){}
+      _rekfTierC=null; _rekfTierTs=0;
+      try{ renderList(); }catch(e){}
+    }catch(e){ console.warn('[rekstrarfelog] grunn-afsláttur vista', e); if(selEl) selEl.value=gamli==null?'':String(gamli); alert('Vista mistókst — ekkert var vistað að hluta: '+((e&&e.message)||e)); }
+  }
+  if(!window.__rekfAfslBound){ window.__rekfAfslBound=1;
+    document.addEventListener('change', function(e){ var s=e.target&&e.target.closest?e.target.closest('._rfh_tiersel'):null; if(!s) return; var rekf=s.getAttribute('data-rekf'); if(rekf) applyRekfBase(rekf, s.value||null, s); }, true);
+    document.addEventListener('click', function(e){ var s=e.target&&e.target.closest?e.target.closest('._rfh_tiersel,._rfh_tierlbl'):null; if(s) e.stopPropagation(); }, true);
   }
   async function renderList(){
     var v=viewEl(); if(!v) return; var box=v.querySelector('#_rf_list'); if(!box) return;
@@ -1925,6 +1969,11 @@
         : (_rfhDisc>0
           ? '<div class="_rfh_crow">'+rfI('tag')+'<span><b>'+_rfhDisc+'%</b> afsláttur af búnaði</span></div>'
           : '<div class="_rfh_crow _rfh_dim">'+rfI('tag')+'<span>Fast verð — enginn samningsafsláttur</span></div>');
+      // Setjari: fellilisti yfir afsláttarhópa — grunn-afsláttur rekstrarfélagsins sem allar eignir fylgja (líka nýjar).
+      var _rfhTierSel='<label class="_rfh_tierlbl" style="display:flex;align-items:center;gap:6px;margin-top:7px;font:600 10.5px \'JetBrains Mono\',ui-monospace,monospace;letter-spacing:.04em;color:#bcd0ea">Grunn-afsláttur: '+
+        '<select class="_rfh_tiersel" data-rekf="'+esc(name)+'" title="Grunn-afsláttarhópur rekstrarfélagsins — allar eignir félaganna fylgja honum, líka nýjar" style="font:600 12px \'IBM Plex Sans\',system-ui,sans-serif;padding:3px 7px;border-radius:6px;border:1px solid rgba(160,190,230,.35);background:#17283f;color:#eaf2ff;cursor:pointer;min-width:150px">'+
+          '<option value="">— enginn —</option>'+tierOpts(_rekfG&&_rekfG.tierId)+
+        '</select></label>';
       card.innerHTML=
         '<button class="_rf_head rfa__head" type="button">'+
           '<span class="rfa__logo"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-3"/></svg></span>'+
@@ -1953,6 +2002,7 @@
             '<div class="_rfh_col _rfh_samningur">'+
               '<div class="_rfh_ctitle">'+rfI('file')+'Þjónustusamningur</div>'+
               _rfhSamn+
+              _rfhTierSel+
             '</div>'+
             '<div class="_rfh_col _rfh_gatt">'+
               '<div class="_rfh_ctitle">'+rfI('monitor')+'Þjónustugátt</div>'+
