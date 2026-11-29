@@ -89,10 +89,24 @@ Ekki snert, með ástæðu: 186 tæki með base greiðanda (Heimaleiga o.fl.) �
   (`docs/STADUR-STADA.md` var ekki til í commit) — endurmælt eftir commit.
 - Netvörður (agent) lesinn yfir 153/199/312 áður en sameinað er.
 
+## Netvörður (29.11.2026, eftir fyrstu útgáfu) — CUTS-A-WIRE → vírarnir tengdir
+
+- **V1 handvirkt val á móti 60 s skyndiminni:** 153 og 199 lesa blobbið í vafranum FYRST (ferskt); canon ræður aðeins skýrslu-/reikningsmánuði.
+- **V2 vörðurinn:** `tools/audit-canon-stadur.cjs` endurskrifaður á `v_stadur_stada`: þrjú kyrrstæð próf (reglan í sql-skránni, dálkar 312, síur 153/199)
+  og lifandi próf aðeins með 200. **anon-lykillinn les ekki lengur kjarnatöflurnar né `v_stadur_yfirlit` (401 síðan ~24.11.2026)** — gamli
+  vörðurinn var rauður á master án þess að kóði hefði bilað. Stökkbreytt: bull-dálkur í 312 → RAUTT, sían tekin úr 153 → RAUTT.
+- **V3 mælt í grunninum:** mánuður 153 == `v_stadur_stada.manudur` fyrir alla 644 í þjónustu (0 munur). Árin sem 312 ber áfram í
+  `nextDateOf` viku á 377 stöðum af því að `reikningur_ar` tók sölur og reikningsskjöl með → lagað: `skyrslufacts_ar`/`reikningsfacts_ar`
+  (nákvæmlega formúla `v_stadur_yfirlit`) bætt aftast og 312 ber þau sem `report_year`/`invoice_year`; `taeki_count` sama formúla (1 munur → 0).
+- **Öryggi:** anon-heimildin á viewin og töflurnar nýju var dregin til baka sama dag (viewið ber kt, nafn, heimilisfang; `fyrirtaeki` sjálf er lokuð anon).
+  Appið les sem `authenticated` (db.js), gáttin með þjónslykli.
+- **Flutningur (d)** `stadur_stada_lokun_anon_og_facts_ar` (viewið með facts-árunum + osammála-reglunni) **beið svars í Supabase og er ÓKEYRÐUR**
+  þegar þetta er skrifað; revoke-hlutinn var keyrður sér. **312 má ekki fara í loftið á undan honum** (biður um dálka sem viewið hefur þá ekki).
+
 ## Það sem bíður
 
 1. **Agnar:** kennitölur á 3 staði í þjónustu; hvort tvítökin eru sami staður (Suðurvangur 19 ×2, Hótel Laxnes ×2, Pitstop ×2, E fasteignafélag ×2, Akrotiri/Funahöfði 7, BE cars ×2).
-2. **Flutningur (c)** `stadur_stada_osammala_regla`: keyra (skráin ber hann); þá verður `manudur_osammala` 89, ekki 192.
+2. **Flutningur (d)** `stadur_stada_lokun_anon_og_facts_ar` (ber líka (c) osammála-regluna): keyra úr sql-skránni; þá verður `manudur_osammala` 89, ekki 192, og 312 má birtast.
 3. Skrifin: 📅-rofinn, 153, 158, 219, 317 skrifa enn í blobbið. Næsta skref er að þau verði atburðir (`yfirskrift_manudur`) og viewið lesi þá á undan blobbinu; svo fellur blobbið.
 4. 187 og 175 lesa áfram gegnum 153/312 (rétt gildi), en eiga að lesa `v_stadur_stada` beint með heimild og `osamraemi` á röðinni.
 5. `arsskodun_report_facts` 17 + 37 raðir: endurlestur skýrslna (270) fyrir þá staði.

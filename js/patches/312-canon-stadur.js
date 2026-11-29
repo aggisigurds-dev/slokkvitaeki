@@ -66,7 +66,7 @@
   async function _load(){
     var SB = _sb() || await _waitSb();
     if(!SB) throw new Error('Supabase-biðlari ekki tilbúinn eftir ' + (WAIT_SB_MS/1000) + ' s');
-    var cols = 'fyrirtaeki_id,er_i_thjonustu,manudur,manudur_heimild,manudur_agiskun,manudur_osammala,skyrsla_ar,reikningur_ar,taeki_count,count_source,osamraemi';
+    var cols = 'fyrirtaeki_id,er_i_thjonustu,manudur,manudur_heimild,manudur_agiskun,manudur_osammala,skyrsla_ar,reikningur_ar,skyrslufacts_ar,reikningsfacts_ar,taeki_count,count_source,osamraemi';
     var rows = [];
     if(window.DB && DB.fetchAll){
       rows = await DB.fetchAll(function(from,to){
@@ -88,8 +88,10 @@
       if(!c || c.fyrirtaeki_id == null) return;
       // Gömlu lyklarnir, svo 77/89/175/185/317/companieslist lesi áfram sömu heiti.
       c.inspect_month = (+c.manudur >= 1 && +c.manudur <= 12) ? +c.manudur : null;
-      c.report_year = c.skyrsla_ar != null ? +c.skyrsla_ar : null;
-      c.invoice_year = c.reikningur_ar != null ? +c.reikningur_ar : null;
+      // report_year/invoice_year = facts-árin EIN (sama formúla og v_stadur_yfirlit) svo nextDateOf/yearOf breytist ekki
+      // (netvörður 29.11.: víðu árin skyrsla_ar/reikningur_ar víkja á 377 stöðum í þjónustu — þau standa til hliðar fyrir nýja lesara).
+      c.report_year = c.skyrslufacts_ar != null ? +c.skyrslufacts_ar : null;
+      c.invoice_year = c.reikningsfacts_ar != null ? +c.reikningsfacts_ar : null;
       m[String(c.fyrirtaeki_id)] = c;
     });
     return m;

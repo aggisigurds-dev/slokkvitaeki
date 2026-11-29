@@ -844,8 +844,11 @@
         // þessi listi, prófíllinn (199) og gáttin sýna SAMA gildið. Sama forgangsregla og keðjan að ofan
         // (handvirkt > blob > skýrsla > reikningur) — munurinn er að hún er nú reiknuð á EINUM stað.
         // Tæki (next_insp) eru ekki mánuður í viewinu; keðjan heldur ágiskuninni og _month_from_uttaeki stendur þá.
+        // Vír V1 (netvörður 29.11.): blobbið í vafranum (manual) er ferskara en 60 s skyndiminni 312 — handvirkt val og „hreinsa"
+        // ráða strax; canon yfirskrifar AÐEINS þegar hvorki geymt blob-gildi né handvirkt val er til, og heimildin er skýrsla/reikningur.
         const _cs = canonMap && canonMap[String(c.id)];
-        if (_cs) {
+        const _blobM = +manual.inspect_month >= 1 && +manual.inspect_month <= 12;
+        if (_cs && !_blobM && !manual.inspect_month_manual && (_cs.manudur_heimild === 'skyrsla' || _cs.manudur_heimild === 'reikningur')) {
           const _cm = +_cs.manudur || 0;
           if (_cm >= 1 && _cm <= 12) {
             if (_ars.inspect_month && _ars.inspect_month !== _cm && !_ars._month_from_uttaeki) _ars._month_canon_misraemi = _ars.inspect_month;
@@ -855,8 +858,8 @@
             _ars._month_from_reikningur = _cs.manudur_heimild === 'reikningur';
             _ars._month_from_uttaeki = false;
           }
-          if (Array.isArray(_cs.osamraemi) && _cs.osamraemi.length) _ars._osamraemi = _cs.osamraemi;
         }
+        if (_cs && Array.isArray(_cs.osamraemi) && _cs.osamraemi.length) _ars._osamraemi = _cs.osamraemi;
         // Handvirk tækja-yfirskrift: nota blob-tölurnar (þegar afritaðar inn í
         // _ars gegnum Object.assign) og telja heildina fyrir röðun/print.
         if (manual.equipment_manual && manual.equipment) {

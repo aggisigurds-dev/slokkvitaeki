@@ -1069,23 +1069,24 @@
     // og gáttin (v_next_inspection) sýna. Áður las prófíllinn ekki reikningsmánuðinn (v_skodunar_manudur) sem
     // listinn las, svo 166 staðir sýndu sitt hvað eftir síðu. Gamla keðjan hér að neðan stendur aðeins sem varaleið
     // sé viewið tómt eða staðurinn ekki í því.
+    // Vír V1 (netvörður 29.11.): blobbið í VAFRANUM er ferskara en 60 s skyndiminni 312 — handvirkt val og „hreinsa" ráða strax.
+    // Canon ræður því aðeins skýrslu-/reikningsmánuði; blob-heimild úr canon er aðeins notuð sé AppSettings ekki hlaðið.
+    var blob=(window.AppSettings&&AppSettings.path&&AppSettings.path(ARS_KEY))||{};
+    var blobLoaded=!!(window.AppSettings&&AppSettings.isLoaded&&AppSettings.isLoaded());
     try{
       if(window.CanonStadur && CanonStadur.ready){
-        await CanonStadur.ready();
-        var cs=CanonStadur.rowOf(coId);
-        if(cs){
-          var cm=+cs.manudur||0;
-          if(cm>=1&&cm<=12){
-            var h=cs.manudur_heimild||'blob';
-            return {month:cm, manual:h==='handvirkt', source:(h==='skyrsla'?'report':h), heimild:h};
+        var bm0=+((blob[String(coId)]||{}).inspect_month)||0;
+        if(!(bm0>=1&&bm0<=12)){
+          await CanonStadur.ready();
+          var cs=CanonStadur.rowOf(coId);
+          if(cs){
+            var cm=+cs.manudur||0, h=cs.manudur_heimild||null;
+            var treysta = h==='skyrsla' || h==='reikningur' || (!blobLoaded && !!h);
+            if(cm>=1&&cm<=12 && treysta) return {month:cm, manual:h==='handvirkt', source:(h==='skyrsla'?'report':h), heimild:h};
           }
-          var ag=+cs.manudur_agiskun||0;
-          if(ag>=1&&ag<=12) return {month:ag, manual:false, source:'uttaeki', heimild:'taeki'};
-          return null;
         }
       }
     }catch(e){}
-    var blob=(window.AppSettings&&AppSettings.path&&AppSettings.path(ARS_KEY))||{};
     var manual=blob[String(coId)]||{};
     var m=+manual.inspect_month||0;
     if(m>=1&&m<=12) return {month:m, manual:!!manual.inspect_month_manual, source:'blob'};
