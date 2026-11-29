@@ -78,5 +78,18 @@ röð. Það sem þarf ákvörðun Agnars (kennitala, sameining, þjónustustað
 
 - Blobb → kveikja → `thjonusta`: `inspect_month` 7 handvirkt skrifað beint í `arsskodun_customers` fyrir prófastað → `thjonusta` 7 handvirkt + atburður.
 - `thjonusta_setja` → `thjonusta` + spegill í blobbið (færslan búin til) → kveikjan sá spegilinn sem óbreyttan (enginn tvítekinn atburður).
+  Netvörður fann að með `p_handvirkt=false` gaf fallið heimildina 'handvirkt' en kveikjan 'blob' → lagað, sama heimild báðar leiðir (gagnalikan_5).
+
+## Það sem netvörðurinn skráði (29.11.2026)
+
+- **Hörð eyðing staðar:** `thjonusta.fyrirtaeki_id` er FK með `on delete cascade` — hörð eyðing (110 hreinsun göngukúnna, 🗑️ í 00-legacy)
+  tekur þjónusturaðirnar með; atburðirnir standa (enginn FK). Opinbera leiðin er áfram soft-delete (160, `deleted_at`).
+- **Kveikjan á `app_settings`** vefur allt í `exception when others then return NEW` og stöðvar aldrei vistun. Eina undantekningin sem
+  PL/pgSQL grípur ekki þannig er `QUERY_CANCELED` (statement_timeout): skrif sem breytir mánuði á hundruðum staða í EINNI vistun (bulk-
+  innflutningur) kostar ~3 setningar per stað og gæti farið yfir þak anon-lykils (3 s). Mæla fyrsta slíka innflutning áður en hann verður rútína.
+- **Blobb sem gamall biðlari skrifar yfir** („síðasti vinnur") lætur nú líka `thjonusta` fylgja og skilur eftir atburð — sama áhætta og áður,
+  en nú með slóð.
+- **Vafrinn:** fái 312 401 á `v_stadur_stada` (notandi ekki á `authenticated`) skráist `canon_stadur_load_failed` í `app_problems` og 153/199
+  falla á gömlu keðjuna. Flóð þar eftir birtingu þýðir að „ein heimild" er dauð í vafra þótt hún sé rétt í grunninum — líta eftir því.
 - Bakfyllt: slökkvitæki 1.309 raðir (644 í þjónustu, 614 með mánuð, 39 handvirkt) · brunaviðvörunarkerfi 34 · vatnsúðakerfi 2 · slökkvikerfi eldhús 1.
 - `v_stadur_stada.manudur` == `v_stadur_yfirlit.inspect_month` fyrir alla 644 í þjónustu fyrir og eftir að viewið fór að lesa `thjonusta`.
