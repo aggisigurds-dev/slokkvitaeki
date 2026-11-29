@@ -46,6 +46,7 @@
   const TYPES = [
     ['Árskoðun',          '#1d4ed8'],  // Blue
     ['Brunakerfiskoðun',  '#c3271c'],  // Red
+    ['Úðakerfisskoðun',   '#2d8ac6'],  // Ljósblátt — 29.11.2026: ársfjórðungsskoðun vatnsúðakerfis (539/540 setja hana á dagskrá)
     ['Fund',              '#7c3aed'],  // Purple
     ['Uppsetning',        '#d97706'],  // Orange
     ['Annað',             '#16a34a'],  // Green
