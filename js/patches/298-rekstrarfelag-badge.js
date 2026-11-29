@@ -124,12 +124,16 @@
     const a = ev.target && ev.target.closest && ev.target.closest('a[data-rf-opna]');
     if (!a) return;
     ev.preventDefault(); ev.stopPropagation();
-    window.__rfOpna = a.getAttribute('data-rf-opna');
+    opna(a.getAttribute('data-rf-opna'));
+  }, true);
+  // 29.11.2026: sama aðgerð sem fall — nýi prófíllinn (500) kallar beint.
+  function opna(firm) {
+    window.__rfOpna = String(firm || '');
     const btn = document.querySelector('.vnav-btn[data-view="rekstrarfelog"]');
     if (btn) btn.click(); else location.hash = '#rekstrarfelog';
-  }, true);
+  }
 
-  window.RekstrarfelagBadge = { forKt, forBase, html };
+  window.RekstrarfelagBadge = { forKt, forBase, html, opna };
   console.log('[patch-298] rekstrarfelag-badge installed — RekstrarfelagBadge.html(kt, baseId)');
 })();
 /* === END REKSTRARFÉLAG BADGE === */

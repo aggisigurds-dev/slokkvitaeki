@@ -1121,6 +1121,9 @@
    * er kominn í ⋯-valmyndina (405). Glugginn hýsir sama spjald og undir hæðunum (Skýrsla · Brunavarnatexti · Prenta · Greina aftur). */
   var TAKKI = 'bgr-takki', GLUGGI = 'bgr-glugga';
   var vitad = {};   // cid → true/false: er virk greining til (fyllist þegar spjaldið eða takkinn hefur spurt)
+  // 29.11.2026 (Agnar: „að opna í gegnum gamalt falið er bull“): glugginn er gefinn út svo nýi prófíllinn (500)
+  // kalli beint á hann í stað þess að smella á #bgr-takki í földu gamla-prófíls-DOM-i.
+  window.BunadargreiningGluggi = { opna: function (cid) { return glugga(String(cid)); } };
   function merkjaTakka(cid, r) {
     vitad[String(cid)] = !!r;
     var b = document.getElementById(TAKKI);

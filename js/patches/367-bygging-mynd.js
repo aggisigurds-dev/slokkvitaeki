@@ -707,6 +707,6 @@
     return ut;
   }
 
-  window.ByggingMynd = { endurteikna: endurteikna, lesaMynd: lesaMynd, opnaLjos: opnaLjos, fyllaStreetView: fyllaStreetView };
+  window.ByggingMynd = { endurteikna: endurteikna, lesaMynd: lesaMynd, opnaLjos: opnaLjos, fyllaStreetView: fyllaStreetView, veljaMynd: veljaMynd };   // 29.11.2026: veljaMynd — bein köllun úr 500
   console.log(TAG, 'virkt — vistuð mynd, annars ein Borgarvefsjá-tilraun');
 })();
