@@ -2180,6 +2180,15 @@
     var revH = (info.rev_hledsla!=null&&info.rev_hledsla!=='') ? +info.rev_hledsla : (_noteNum(/hle[ðd]sla[^0-9]{0,10}(\d[\d.]*)/i)||4400);
     var revHpct = (info.rev_hledsla_pct!=null&&info.rev_hledsla_pct!=='') ? +info.rev_hledsla_pct : 20;
     var estMix=0, estOvN=0;
+    // 29.11.2026 (Agnar „árstjónustuverðmæti ath"): gullkassinn taldi AÐEINS slökkvitæki
+    // (trip-kostnað + áætlun) og sleppti brunakerfi alveg — Center sýndi 472k en raunsalan
+    // 2026 var ~2,7M. Hér safnast raunsala 2026 (m/vsk, kredit undanskilið) úr solur per
+    // staður. Flokkun: source='brunakerfi'/'vidbot-brunakerfi' → Bk; annað → Slt (solur
+    // hefur engan sér-source fyrir úðakerfi, svo úðakerfis-sala telst með í heildinni en
+    // ekki sem sér-lína). ATH: solur (sölur/kröfur) og customer_documents (reikningar, sem
+    // „Viðskipti 2026" í 500 notar) stemma ekki alveg — heimildarval Agnars. Staður með
+    // 2026-sölu notar raunsöluna; áætlun gildir aðeins um sölulausa staði (engin tvítalning).
+    var invByCo={}, invSlt=0, invBk=0, invUd=0;
     // Tvær byggingar geta lent á SAMA fyrirtæki (t.d. „Center Hótel - Grandi"
     // og „Center Hótel – Grandi" — bandstrik vs. þankastrik falla saman í
     // companyForBld/equip-nafnaleitinni). Raðirnar standa áfram hvor í sínu
@@ -2371,9 +2380,16 @@
     var pdByCo = {};
     try {
       if (coIds.length && window.DB && DB.sb) {
-        var sr = await DB.sb.from('solur').select('num,customer_id,created_at,source,krafa_note').in('customer_id', coIds).order('created_at', { ascending: false }).limit(800);
+        var sr = await DB.sb.from('solur').select('num,customer_id,created_at,source,krafa_note,upphaed_an_vsk,vsk_upphaed,kredit_a').in('customer_id', coIds).order('created_at', { ascending: false }).limit(800);
         var latest = {};
         (sr.data||[]).forEach(function(s){
+          // raunvelta 2026 (m/vsk, kredit undanskilið) per staður/kerfi — fyrir gullkassann. Telst á undan viðbótar-síunni (viðbótarreikningur er líka velta).
+          try { if (s.customer_id!=null && !s.kredit_a && String(new Date(s.created_at).getFullYear())===CURY) {
+            var _amt=Math.max(0,(+s.upphaed_an_vsk||0)+(+s.vsk_upphaed||0));
+            if(_amt>0){ var _src=String(s.source||'').toLowerCase();
+              var _cat=/brunakerfi/.test(_src)?'bk':((/vatnsuda|udakerfi|úðu|^bud$/.test(_src))?'ud':'slt');
+              var _ck=String(s.customer_id); var _o=invByCo[_ck]||(invByCo[_ck]={slt:0,bk:0,ud:0,tot:0});
+              _o[_cat]+=_amt; _o.tot+=_amt; if(_cat==='bk')invBk+=_amt; else if(_cat==='ud')invUd+=_amt; else invSlt+=_amt; } } } catch(_){}
           if (s.customer_id==null || !s.num) return;
           if (s.source==='uttekt' && window.VidbotUttekt && VidbotUttekt.erVidbot(s.num, s.krafa_note)) return;   // viðbótarreikningur (488)
           var k = String(s.customer_id);
@@ -2445,8 +2461,9 @@
         // Raunveruleg heimsóknartala þessa árs (frá 129) dekkar tækin sem hún
         // náði yfir; tæki umfram það (líka í sömu byggingu — fuzzy-talning
         // getur eignað einni byggingu tæki alls félagsins) fara í áætlun.
-        var _estUnits = units;
-        if (co) { try {
+        var _hasInv = !!(co && invByCo[String(co.id)] && invByCo[String(co.id)].tot>0);
+        var _estUnits = _hasInv ? 0 : units;
+        if (co && !_hasInv) { try {
           var _tc = JSON.parse(localStorage.getItem('slokk_trip_'+co.id)||'{}');
           if (_tc.computed && +_tc.computed.total > 0 && String(_tc.computed.at||'').slice(0,4) === CURY) {
             var _cov = Math.min(units, Math.max(1, +_tc.computed.units || 0));
@@ -2639,13 +2656,20 @@
     // áætlunina; áætlaði hlutinn (estMix, reiknaður per byggingu í lykkjunni
     // með tilboðsverðum + föstum afslætti hverrar byggingar) ×1,24 (vsk).
     var remSl = Math.max(0, totSl - realUnits);
-    var estRev = realSum + Math.round(estMix*1.24);
-    var goldSub = realN
-      ? realN+' byggingar raunreiknaðar ('+_rfKr(realSum)+') + '+remSl+' tæki áætluð'+(estOvN?' ('+estOvN+' m. sérverði/afsl.)':'')
-      : totSl+' tæki · yfirferð '+_rfKr(revY)+' + hleðsla '+revHpct+'%'+(estOvN?' · '+estOvN+' byggingar m. sérverði/afslætti':'');
+    // Raunvelta 2026 (öll kerfi, m/vsk) + áætlun óreikningsfærðra staða (slökkvitæki).
+    var invTot = Math.round(invSlt+invBk+invUd);
+    var invCoN = Object.keys(invByCo).length;
+    var estRev = invTot + realSum + Math.round(estMix*1.24);
+    var _invBits=[]; if(invSlt)_invBits.push('Slt '+_rfKr(invSlt).replace(' kr','')); if(invBk)_invBits.push('Bk '+_rfKr(invBk).replace(' kr','')); if(invUd)_invBits.push('Úði '+_rfKr(invUd).replace(' kr',''));
+    var _estPart = (realN||estMix) ? (' + '+(realN+remSl)+' áætlað') : '';
+    var goldSub = invTot
+      ? invCoN+' bygging'+(invCoN===1?'':'ar')+' reikningsfærð'+(invCoN===1?'':'ar')+' 2026 — '+_invBits.join(' · ')+_estPart
+      : (realN
+         ? realN+' byggingar raunreiknaðar ('+_rfKr(realSum)+') + '+remSl+' tæki áætluð'+(estOvN?' ('+estOvN+' m. sérverði/afsl.)':'')
+         : totSl+' tæki · yfirferð '+_rfKr(revY)+' + hleðsla '+revHpct+'%'+(estOvN?' · '+estOvN+' byggingar m. sérverði/afslætti':''));
     var goldBox =
-      '<div class="rf-gold" id="_rf_gold" title="Árs-tekjur m. vsk — raunverulegar heimsóknartölur þar sem þær eru til, annars áætlun. Smelltu til að stilla forsendur.">'+
-        '<div class="rf-gold__l">ÁRS-TEKJUR M. VSK'+(realN?'':' (ÁÆTLUN)')+'</div>'+
+      '<div class="rf-gold" id="_rf_gold" title="Árs-tekjur m. vsk — raunsala 2026 úr sölukerfinu (öll kerfi, kredit undanskilið) þar sem hún er til, annars slökkvitækja-áætlun. Smelltu til að stilla áætlunar-forsendur.">'+
+        '<div class="rf-gold__l">ÁRS-TEKJUR M. VSK'+((invTot||realN)?'':' (ÁÆTLUN)')+'</div>'+
         '<div class="rf-gold__v">'+_rfKr(estRev)+'</div>'+
         '<div class="rf-gold__s">'+goldSub+'</div>'+
         '<div class="rf-gold__ed" style="display:none">'+
