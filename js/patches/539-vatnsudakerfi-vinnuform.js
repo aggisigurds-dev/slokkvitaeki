@@ -11,10 +11,21 @@
  *   · tímabil ársins (ársfjórðungar þegar tíðni er 4): hvert með skoðunardag, skoðunarmann, gátlista og nótu — Vista per tímabil
  *
  * GÖGN: AppSettings.vatnsudakerfi_vinnuform[fid] (sama geymsla og brunakerfi_customers / arsskodun_customers, deepMerge á þjóni):
- *   { tidni: 4, einingar: 120|null, fra: 'YYYY-MM-DD', skodanir: { "2026-Q4": { dags, madur, atridi: { lykill: 'ok'|'ath'|'' }, nota, vistad, af } } }
+ *   { tidni: 4, einingar: 120|null, fra: 'YYYY-MM-DD', skodanir: { "2026-Q4": { dags, madur, atridi: { lykill: 'ok'|'ath'|'' }, nota, vistad, af, doc_id } } }
  * stadur_kerfi er AÐEINS LESIÐ hér (í þjónustu? athugasemd, uppfaert) — öll skrif í þá töflu fara um window.Flokkun (449a), og
  * vörðurinn audit-flokkun bannar annað (fyrsta útgáfan 28.11 skrifaði smaatridi beint og féll á honum). Engin ný tafla, ekkert
- * skrifað í solur/customer_documents.
+ * skrifað í solur.
+ *
+ * SKÝRSLAN (29.11.2026, Agnar: „það þarf eitthvað vinnuumhverfi í kringum þetta … 4× ári"): skoðun MEÐ skoðunardegi verður að
+ * skýrsluröð í customer_documents — doc_type 'vatnsudakerfi' (CHECK leyfir hana frá 28.11, ár skylt), doc_date = skoðunardagur,
+ * skodun_ar_man, source 'app', found_by 'vinnuform-539', skyrsla_vidbot { k, atridi, madur, nota … }. Ein röð per (fid, tímabil k):
+ * fundin á found_by + skyrsla_vidbot->>k, aldrei bara á geymdu doc_id (vistanirnar tvær eru ekki atómískar). Skoðun án dags
+ * (undirbúningur) á enga skýrsluröð — röðin sem formið bjó til fer þá. ÞETTA ER ÞAÐ SEM TEKJURNAR LESA: _unnid-sl.cjs /
+ * tekjur-beint.cjs dagsetja úðakerfissölu á skýrslu sömu tegundar innan 150 daga á undan / 3 á eftir söludegi — án skýrslu stendur
+ * salan „án skýrslu“ í sölumánuðinum. Hvorki auto_pair (hunsar tegundina), 199, gáttin (REPORT_TYPES) né hlekkjavaktin lesa röðina.
+ * `fra` (þjónusta hófst) er fest við fyrstu sýn kerfis í þjónustu, ekki aðeins við fyrstu vistun — annars færðist hún með
+ * stadur_kerfi.uppfaert við hverja snertingu raðarinnar og liðinn ársfjórðungur gat orðið „fyrir þjónustu“.
+ * Yfirsýn yfir öll kerfin (ársfjórðungar · næst · dagskrá): 540-uda-yfirsyn.js — les sömu föll (vfUr, timabil, tbStada).
  *
  * GÁTLISTINN er DRÖG: ársfjórðungsliðir skv. ÍST EN 12845 kafla 20.3.2 og HMS-leiðbeiningu 9.4.6 (sjá
  * .claude/skills/arnold/references/arsskodun-kerfi.md og terry-crews.md). Agnar lagar orðalag og liði; ekkert hér er tala sem
@@ -76,26 +87,29 @@
   // Staða tímabils: 'skodad' (dags skráður) · 'fyrir' (lauk áður en kerfið kom í þjónustu hjá okkur — telst hvorki né) ·
   // 'nuna' (líðandi) · 'lidid' (liðið, óskoðað) · 'framundan'. Fiskislóð kom í þjónustu 28.11.2026: 1.–3. ársfjórðungur 2026
   // eru „fyrir", fyrsta skoðunin er á dagskrá í 4. ársfjórðungi — ekki „komið fram yfir".
-  function tbStada(tb, sk, fra) {
+  function tbStada(tb, sk, fra, nu) {
     if (sk && sk.dags) return 'skodad';
     if (fra && tb.til < fra) return 'fyrir';
-    const n = idag();
+    const n = /^\d{4}-\d{2}-\d{2}$/.test(String(nu || '')) ? nu : idag();
     if (n > tb.til) return 'lidid';
     if (n >= tb.fra) return 'nuna';
     return 'framundan';
   }
 
   /* ── GÖGN ────────────────────────────────────────────────────────────────────────────────────────────────── */
-  const _m = new Map();   // fid → { rod, vf, t }
+  const _m = new Map();   // fid → { rod, co, vf, t }
   const AS = () => window.AppSettings;
   const KEY = 'vatnsudakerfi_vinnuform';
+  const FOUND_BY = 'vinnuform-539';   // customer_documents.found_by á skýrsluröðum þessa forms — lykillinn sem finnur þær aftur
   const blobAf = (fid) => { try { const m = (AS() && AS().path && AS().path(KEY)) || {}; const v = m[String(fid)]; return v && typeof v === 'object' ? v : {}; } catch (_) { return {}; } };
-  const vfAf = (fid, rod) => {
-    const v = blobAf(fid);
-    // fra = hvenær þjónustan hófst hjá okkur; fest einu sinni við fyrstu vistun (annars stadur_kerfi.uppfaert — sá dagur sem röðin var síðast snert)
+  // Hreint: gildi úr stillingum (v) + stadur_kerfi-röðin → vinnuformið eins og allt les það (540 les sama fall)
+  const vfUr = (v, rod) => {
+    v = v && typeof v === 'object' ? v : {};
+    // fra = hvenær þjónustan hófst hjá okkur; fest við fyrstu sýn/vistun (annars stadur_kerfi.uppfaert — sá dagur sem röðin var síðast snert)
     return { tidni: [1, 2, 4, 12].includes(+v.tidni) ? +v.tidni : 4, einingar: v.einingar != null && v.einingar !== '' ? +v.einingar : null, skodanir: v.skodanir && typeof v.skodanir === 'object' ? v.skodanir : {},
       fra: /^\d{4}-\d{2}-\d{2}/.test(String(v.fra || '')) ? String(v.fra).slice(0, 10) : (rod && rod.uppfaert ? String(rod.uppfaert).slice(0, 10) : '') };
   };
+  const vfAf = (fid, rod) => vfUr(blobAf(fid), rod);
   async function lesa(fid, ferskt) {
     const x = _m.get(fid);
     if (x && !ferskt && Date.now() - x.t < 60000) return x;
@@ -103,32 +117,77 @@
     // AÐEINS lestur — engin skrif í stadur_kerfi hér (449a á þau)
     const r = await sb.from('stadur_kerfi').select('fyrirtaeki_id,kerfi,til_stadar,thjonustuadili,athugasemd,uppfaert,skrad_af').eq('fyrirtaeki_id', fid).eq('kerfi', KERFI).maybeSingle();
     if (r.error) throw r.error;
-    const tilbuid = !!(AS() && AS().path);
-    const g = { rod: r.data || null, vf: vfAf(fid, r.data), t: tilbuid ? Date.now() : 0 };   // stillingar ólesnar → lesa aftur næst
+    // Félagið (nafn, greiðandi) — skýrsluröðin ber customer_base_id og customer_name eins og hinar skýrslurnar (273/386)
+    let co = (x && x.co) || null;
+    if (!co) { const c = await sb.from('fyrirtaeki').select('id,nafn,customer_base_id').eq('id', fid).maybeSingle(); if (!c.error && c.data) co = c.data; }
+    const tilbuid = !!(AS() && AS().path && (!AS().isLoaded || AS().isLoaded()));
+    const g = { rod: r.data || null, co, vf: vfAf(fid, r.data), t: tilbuid ? Date.now() : 0 };   // stillingar ekki komnar af þjóni → lesa aftur næst
     _m.set(fid, g);
     return g;
   }
   const okkar = (g) => !!(g && g.rod && g.rod.til_stadar === 'ja' && erOkkar(g.rod.thjonustuadili));
 
+  /* ── SKÝRSLURÖÐIN (customer_documents) ───────────────────────────────────────────────────────────────── */
+  // Hrein smíð (prófuð í test/uda-yfirsyn.test.cjs): skoðun með degi → röðin; án dags → null (engin skýrsla).
+  function skjalRod(fid, co, vf, k, g) {
+    const dags = String((g && g.dags) || '').slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dags)) return null;
+    const Y = +String(k).slice(0, 4);
+    const tb = (Y ? timabil(Y, vf.tidni) : []).find((t) => t.k === k) || null;
+    const atr = (g && g.atridi && typeof g.atridi === 'object') ? g.atridi : {};
+    const ok = ATRIDI.filter((a) => atr[a[0]] === 'ok').length, ath = ATRIDI.filter((a) => atr[a[0]] === 'ath').length;
+    return {
+      doc_type: KERFI, year: +dags.slice(0, 4), doc_date: dags, skodun_ar_man: dags.slice(0, 7),
+      fyrirtaeki_id: fid, customer_base_id: co && co.customer_base_id != null ? co.customer_base_id : null, customer_name: (co && co.nafn) || null,
+      source: 'app', found_by: FOUND_BY, is_duplicate: false,
+      notes: 'Úðakerfisskoðun · ' + (tb ? tb.heiti : k) + ' · ' + ok + '/' + ATRIDI.length + ' í lagi' + (ath ? ' · ' + ath + ' með athugasemd' : '') + (g.madur ? ' · skoðunarmaður ' + g.madur : ''),
+      skyrsla_vidbot: { vinnuform: '539', k, tidni: vf.tidni, einingar: vf.einingar, madur: g.madur || '', atridi: atr, nota: g.nota || '' },
+    };
+  }
+  // Ein röð per (fid, k): uppfærð sé hún til, annars sett inn; án skoðunardags fer röðin sem formið bjó til (aðeins found_by okkar).
+  async function samstillaSkjal(fid, g, vf, k, sk) {
+    const sb = SB(); if (!sb) throw new Error('ekkert samband við grunninn');
+    const ex = await sb.from('customer_documents').select('id').eq('fyrirtaeki_id', fid).eq('doc_type', KERFI).eq('found_by', FOUND_BY).eq('skyrsla_vidbot->>k', k).order('id', { ascending: true });
+    if (ex.error) throw ex.error;
+    const ids = (ex.data || []).map((r) => r.id);
+    const rod = skjalRod(fid, g.co, vf, k, sk);
+    if (!rod) {
+      if (ids.length) { const d = await sb.from('customer_documents').delete().in('id', ids).eq('found_by', FOUND_BY); if (d.error) throw d.error; }
+      return null;
+    }
+    if (ids.length) {
+      const u = await sb.from('customer_documents').update(rod).eq('id', ids[0]).select('id'); if (u.error) throw u.error;
+      if (!u.data || !u.data.length) throw new Error('skýrsluröðin uppfærðist ekki');
+      if (ids.length > 1) { const d = await sb.from('customer_documents').delete().in('id', ids.slice(1)).eq('found_by', FOUND_BY); if (d.error) throw d.error; }   // tvítak úr kapphlaupi
+      return ids[0];
+    }
+    const i = await sb.from('customer_documents').insert(rod).select('id'); if (i.error) throw i.error;
+    if (!i.data || !i.data.length) throw new Error('innsetning skýrsluraðar skilaði engu');
+    return i.data[0].id;
+  }
+
+  // Hreint: vinnuform → tímabil ársins með stöðu, talning, heildarstaða (r = liðið óskoðað · y = á dagskrá núna · g),
+  // næsta tímabil (hlutur) og síðasta skoðun. Prófíllinn (stada) og yfirsýnin (540) lesa SAMA fall — afrit rekur í sundur.
+  function yfirlit(vf, Y, nu) {
+    const tbs = timabil(Y, vf.tidni).map((tb) => { const sk = vf.skodanir[tb.k] || {}; return Object.assign({}, tb, { st: tbStada(tb, sk, vf.fra, nu), dags: sk.dags || '', madur: sk.madur || '', doc_id: sk.doc_id || null }); });
+    const skod = Object.keys(vf.skodanir || {}).map((k) => Object.assign({ k }, vf.skodanir[k])).filter((s) => s && s.dags).sort((a, b) => String(b.dags).localeCompare(String(a.dags)));
+    let st = 'g', naest = null;
+    for (const tb of tbs) {
+      if (tb.st === 'fyrir' || tb.st === 'skodad') continue;
+      if (tb.st === 'lidid') { st = 'r'; if (!naest) naest = tb; }
+      else if (tb.st === 'nuna') { if (st !== 'r') st = 'y'; if (!naest) naest = tb; }
+      else if (tb.st === 'framundan' && !naest) naest = tb;
+    }
+    if (!naest) naest = Object.assign({}, timabil(Y + 1, vf.tidni)[0], { st: 'framundan', dags: '', madur: '', doc_id: null });
+    return { tbs, n: tbs.filter((t) => t.st === 'skodad').length, telja: tbs.filter((t) => t.st !== 'fyrir').length, st, naest, sidast: skod.length ? skod[0].dags : '' };
+  }
   // Samstæð staða fyrir 500 (haus, KPI, undirlína) — úr skyndiminni, aldrei beðið
   function stada(fid) {
     const g = _m.get(+fid);
     if (!g) return null;
     if (!okkar(g)) return { okkar: false };
-    const Y = new Date().getFullYear(), vf = g.vf;
-    const tbs = timabil(Y, vf.tidni);
-    const skod = Object.keys(vf.skodanir || {}).map((k) => Object.assign({ k }, vf.skodanir[k])).filter((s) => s && s.dags).sort((a, b) => String(b.dags).localeCompare(String(a.dags)));
-    const n = tbs.filter((tb) => vf.skodanir[tb.k] && vf.skodanir[tb.k].dags).length;
-    let st = 'g', naest = '';
-    for (const tb of tbs) {
-      const s = tbStada(tb, vf.skodanir[tb.k], vf.fra);
-      if (s === 'fyrir') continue;
-      if (s === 'lidid') { st = 'r'; if (!naest) naest = tb.stutt; }
-      else if (s === 'nuna') { if (st !== 'r') st = 'y'; if (!naest) naest = tb.stutt; }
-      else if (s === 'framundan' && !naest) naest = tb.stutt;
-    }
-    if (!naest) naest = timabil(Y + 1, vf.tidni)[0].stutt;
-    return { okkar: true, tidni: vf.tidni, ein: vf.einingar || 0, n, sidast: skod.length ? dmy(skod[0].dags) : '', naest, st };
+    const y = yfirlit(g.vf, new Date().getFullYear());
+    return { okkar: true, tidni: g.vf.tidni, ein: g.vf.einingar || 0, n: y.n, sidast: y.sidast ? dmy(y.sidast) : '', naest: y.naest.stutt, st: y.st };
   }
 
   async function vista(fid, breyting) {
@@ -136,15 +195,30 @@
     const g = await lesa(fid, true);
     if (!g || !g.rod) throw new Error('Kerfið er ekki skráð á staðinn (Kerfi og þjónusta)');
     const vf = vfAf(fid, g.rod);
-    if (!vf.fra) vf.fra = idag();   // fest einu sinni — sjá vfAf
-    if (breyting.tidni != null) vf.tidni = +breyting.tidni;
-    if ('einingar' in breyting) vf.einingar = breyting.einingar === '' || breyting.einingar == null ? null : +breyting.einingar;
-    if (breyting.skodun) vf.skodanir = Object.assign({}, vf.skodanir, { [breyting.skodun.k]: Object.assign({}, vf.skodanir[breyting.skodun.k] || {}, breyting.skodun.g, { vistad: new Date().toISOString(), af: notandi() }) });
-    // Sama vistunarleið og 534/157/450: AppSettings.save sameinar (deepMerge) á þjóninum — aðeins þetta félag fer í vistun.
-    let ok; try { ok = (await AS().save({ [KEY]: { [String(fid)]: vf } })) !== false; } catch (e) { throw new Error((e && e.message) || String(e)); }
+    if (!vf.fra) vf.fra = idag();   // fest einu sinni — sjá vfUr
+    // ÞRÖNGUR patch (29.11.2026, rýni): aðeins reitirnir sem breytast fara í vistun — deepMerge á þjóninum sameinar. Áður fór allt
+    // vinnuformið eins og ÞESSI vél sá það, svo úrelt skyndiminni gat skrifað einingar=null / tidni=4 / nýrri fra yfir það vistaða.
+    const patch = {};
+    if (!blobAf(fid).fra && vf.fra) patch.fra = vf.fra;   // fest einu sinni — þegar stillingarnar eiga hana ekki enn
+    if (breyting.tidni != null) { vf.tidni = +breyting.tidni; patch.tidni = vf.tidni; }
+    if ('einingar' in breyting) { vf.einingar = breyting.einingar === '' || breyting.einingar == null ? null : +breyting.einingar; patch.einingar = vf.einingar; }
+    let skjalVilla = null;
+    if (breyting.skodun) {
+      const k = breyting.skodun.k;
+      const sk = Object.assign({}, vf.skodanir[k] || {}, breyting.skodun.g, { vistad: new Date().toISOString(), af: notandi() });
+      // Skýrsluröðin fyrst (lykluð á k, ekki á doc_id), svo stillingarnar með doc_id. Bregðist röðin vistast skoðunin samt
+      // (ALLTAF LEYFA VISTUN) og notandinn fær viðvörun — næsta vistun á sama tímabili reynir aftur.
+      try { sk.doc_id = await samstillaSkjal(fid, g, vf, k, sk); } catch (e) { skjalVilla = (e && e.message) || String(e); }
+      vf.skodanir = Object.assign({}, vf.skodanir, { [k]: sk });
+      patch.skodanir = { [k]: sk };
+    }
+    if (!Object.keys(patch).length) return true;   // ekkert að vista (t.d. fra þegar fest)
+    // Sama vistunarleið og 534/157/450: AppSettings.save sameinar (deepMerge) á þjóninum — aðeins þetta félag og þessir reitir.
+    let ok; try { ok = (await AS().save({ [KEY]: { [String(fid)]: patch } })) !== false; } catch (e) { throw new Error((e && e.message) || String(e)); }
     if (!ok) throw new Error('Vistun í stillingar mistókst — reyndu aftur');
-    _m.set(fid, { rod: g.rod, vf, t: Date.now() });
+    _m.set(fid, { rod: g.rod, co: g.co, vf, t: Date.now() });
     try { document.dispatchEvent(new CustomEvent('ud539:uppfaert', { detail: { fid } })); } catch (_) {}
+    if (skjalVilla) { console.warn('[539] skýrsluröð', skjalVilla); toast('⚠ Skoðunin vistaðist en skýrsluröðin ekki: ' + skjalVilla); }
     return true;
   }
 
@@ -229,7 +303,7 @@
         '<div class="ud-atr">' + ATRIDI.map((a) => { const v = (sk.atridi || {})[a[0]] || ''; return '<div class="a" data-a="' + a[0] + '"><span>' + esc(a[1]) + '</span><span class="tri">' +
           '<button type="button" data-v="ok" aria-pressed="' + (v === 'ok') + '" title="Í lagi">OK</button><button type="button" data-v="ath" aria-pressed="' + (v === 'ath') + '" title="Athugasemd / úrbót">ATH</button></span></div>'; }).join('') + '</div>' +
         '<label>Nóta<textarea data-f="nota" placeholder="athugasemdir, úrbætur, varahlutir …">' + esc(sk.nota || '') + '</textarea></label>' +
-        '<div class="ft"><button type="button" class="vista" data-ud="vista">Vista</button><small>' + (sk.vistad ? 'vistað ' + esc(dmy(sk.vistad)) + (sk.af ? ' · ' + esc(sk.af) : '') : 'óvistað') + '</small></div>' +
+        '<div class="ft"><button type="button" class="vista" data-ud="vista">Vista</button><small>' + (sk.vistad ? 'vistað ' + esc(dmy(sk.vistad)) + (sk.af ? ' · ' + esc(sk.af) : '') + (sk.doc_id ? ' · skýrsla #' + esc(sk.doc_id) : (sk.dags ? ' · engin skýrsluröð' : '')) : 'óvistað') + '</small></div>' +
         '</div></div>';
     }).join('') + '</div>';
     h += '<div class="ud-fot">Gátlistinn er drög að ársfjórðungsliðum skv. ÍST EN 12845 (20.3.2) og HMS-leiðbeiningu 9.4.6 — Agnar lagar liði og orðalag. ' +
@@ -254,7 +328,7 @@
       if (v) {
         const tb = v.closest('.ud-tb'); if (!tb) return;
         const g = safna(tb);
-        if (!g.dags && (g.madur || g.nota || Object.values(g.atridi).some(Boolean))) { if (!window.confirm('Enginn skoðunardagur — vista samt sem undirbúning (telst ekki skoðað)?')) return; }
+        if (!g.dags && (g.madur || g.nota || Object.values(g.atridi).some(Boolean))) { if (!window.confirm('Enginn skoðunardagur — vista samt sem undirbúning (telst ekki skoðað og engin skýrsla verður til)?')) return; }
         v.disabled = true; const t0 = v.textContent; v.textContent = 'Vistar…';
         try { await vista(fid, { skodun: { k: tb.dataset.k, g } }); toast('✓ Skoðun vistuð · ' + tb.dataset.k); teikna(sec, fid); }
         catch (err) { v.disabled = false; v.textContent = t0; alert('Vistun mistókst: ' + ((err && err.message) || err)); }
@@ -280,6 +354,7 @@
 
   /* ── FESTING Á PRÓFÍLINN (sama mynstur og 534) ──────────────────────────────────────────────────────────── */
   let _lesid = new Map();
+  const _festFra = new Set();
   async function festa() {
     const main = document.getElementById('companies-main');
     if (!main || !main.querySelector(':scope > .co-banner')) return;
@@ -294,6 +369,13 @@
     }
     let sec = document.getElementById(ID);
     if (!okkar(g)) { if (sec) sec.remove(); return; }
+    // `fra` fest við fyrstu sýn kerfis í þjónustu (einu sinni per hleðslu): án þess færðist hún með stadur_kerfi.uppfaert.
+    // Aðeins eftir FERSKAN lestur stillinga af þjóninum (AppSettings.load) sem sýnir enn enga fra — skyndiminni þessarar vélar
+    // dugar ekki sem heimild um að hún sé óskráð. vista({}) skrifar þá aðeins { fra } (þröngur patch).
+    if (!_festFra.has(fid) && g.rod && !blobAf(fid).fra && g.vf.fra && AS() && AS().save && AS().load) {
+      _festFra.add(fid);
+      Promise.resolve(AS().load()).then(() => { if (!blobAf(fid).fra) return vista(fid, {}); }).catch((e) => console.warn('[539] fra', e));
+    }
     css();
     if (!sec || sec.parentNode !== main) {
       if (sec) sec.remove();
@@ -321,7 +403,8 @@
   document.addEventListener('ud539:uppfaert', (e) => { if (e && e.detail && e.detail.lesid) return; const fid = e && e.detail && +e.detail.fid; if (fid) { const g = _m.get(fid); if (g) g.t = 0; } festa().catch(() => {}); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', vakta); else vakta();
 
-  window.UdaVinnuform = { stada, festa, lesa: (fid) => lesa(+fid, true), timabil, ATRIDI, version: '539' };
+  // vfUr/timabil/tbStada/skjalRod eru hrein föll — 540 (yfirsýnin) og prófin lesa þau héðan, afrita ekki
+  window.UdaVinnuform = { stada, festa, lesa: (fid) => lesa(+fid, true), timabil, tbStada, vfUr, yfirlit, skjalRod, erOkkar, ATRIDI, KEY, FOUND_BY, version: '539' };
   console.log('[patch-539] vatnsúðakerfi: þjónustuflipi + vinnuform');
 })();
 /* === END 539 === */
