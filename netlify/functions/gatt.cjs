@@ -1245,6 +1245,18 @@ exports.handler = async (event) => {
       (sagaById[d.fyrirtaeki_id] = sagaById[d.fyrirtaeki_id] || []).push({ t: SAGA_T[d.doc_type] || 'slokk', m: skMan(d), docId: d.id, x: d.skyrsla_texti ? String(d.skyrsla_texti).slice(0, 420) : null });
     });
     Object.keys(sagaById).forEach((k) => sagaById[k].sort((a, b) => String(b.m).localeCompare(String(a.m))));
+    // 29.11.2026 (Agnar: „úðakerfi þarf líka að komast inn í herobox uppi … á bæði company profile og þjónustugátt"): úðakerfi
+    // í byggingarhaus gáttarinnar við hlið Tæki/Kerfi. Síðasta skoðun kemur úr úðakerfisskýrslu (sagaById, t='ud' — 539/541)
+    // ef hún er til, annars úr reikningi (sölu með vidskiptategund=vatnsudakerfi) sem varaleið, sama og prófíllinn (500). Tíðni 4×.
+    const udaReikn = {};
+    docs.forEach((d) => {
+      if (d.is_duplicate || d.fyrirtaeki_id == null || d.vidskiptategund !== 'vatnsudakerfi' || !d.doc_date) return;
+      const m = String(d.doc_date).slice(0, 7);
+      if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(m)) return;
+      if (!udaReikn[d.fyrirtaeki_id] || m > udaReikn[d.fyrirtaeki_id]) udaReikn[d.fyrirtaeki_id] = m;
+    });
+    const udaOkkar = (sid) => (kerfiById[sid] || []).some((x) => /vatnsúðakerfi|vatnsudakerfi/i.test(String(x.k || '')) && x.adili === 'okkar');
+    const udaSkodun = (sid) => { const sk = (sagaById[sid] || []).filter((e) => e.t === 'ud')[0]; return (sk && sk.m) || udaReikn[sid] || null; };
     const buildings = sites.map((s) => {
       const st = stById[s.id] || {};
       const slo = pickHose(factSloById[s.id], liveBslById[s.id]);
@@ -1266,6 +1278,9 @@ exports.handler = async (event) => {
         // allt kerfið nái til þeirra) telst EKKI í þjónustu í gáttinni.
         i_thjonustu: s.er_i_thjonustu !== false && !/^(óvirkur|ovirkur|inactive)$/i.test(String(s.status || '')),
         bru_i_thjonustu: bruOn,
+        uda_i_thjonustu: udaOkkar(s.id),
+        uda_skodun: udaSkodun(s.id),
+        uda_tidni: 4,
         stada: st.stada || (s.er_i_thjonustu === false ? 'ekki_i_thjonustu' : 'engin_skyrsla'),
         sidasta_ar: GY.lastYear(arSlokk) || st.report_year || null,
         ar_slokk: arSlokk,
