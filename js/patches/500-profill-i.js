@@ -1164,7 +1164,9 @@
     if (document.activeElement !== inp && inp.value !== ta.value) { inp.value = ta.value; haed(inp); }
   }
 
-  /* ---------- smellir: allt umboð fyrir upprunalegu takkana ---------- */
+  /* ---------- smellir ----------
+     ⋯-valmyndin hér að neðan smellir ENN á upprunalegu takkana (þ.m.t. Eyða og Taka úr þjónustu) — þau atriði eru ófærð.
+     Takkarnir sjálfir (smellur) kalla beint á föllin síðan 29.11.2026. */
   function valmynd(m, hnappur) {
     var gamalt = document.querySelector('.p2-valm'); if (gamalt) { gamalt.parentNode.removeChild(gamalt); return; }
     var atridi = [
