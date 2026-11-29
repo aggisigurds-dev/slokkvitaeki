@@ -57,6 +57,17 @@ It contains everything Claude Code needs to know to be useful immediately.
 > `../brunaholf/docs/REIKNINGALOTA.md` (félögin, flæðin, afslættirnir, pósturinn) og opna
 > Drög-stöðina `brunaholf.netlify.app/#drogstod`. Sparar að útskýra allt upp á nýtt.
 
+## 🏛️ GAGNALÍKANIÐ — átta reglur sem ganga framar hinum (29.11.2026)
+
+Agnar 29.11.2026 eftir þrjá mánuði af samstillingu sem rak alltaf aftur í sundur: „gera þetta almennilega … fleiri tegundir af
+þjónustum bætast við … endurskipuleggja grunninn, hunsa reglur og búa til nýjar." Stjórnarskráin er **`docs/GAGNALIKAN.md`**.
+Stutta útgáfan: **R1** staðurinn (`fyrirtaeki`, kt + stadur_nr) er einingin · **R2** hver þjónusta er röð í `thjonusta(fyrirtaeki_id, kerfi)`,
+aldrei boolean á staðnum og aldrei blobb · **R3** þjónustutegund er röð í `kerfi` (gögn, ekki kóði) · **R4** staðreynd er atburður í
+`stadur_atburdir` með heimild · **R5** staða er reiknuð í `v_thjonusta_stada` / `v_stadur_stada`, aldrei geymd · **R6** allir lesa viewin
+(312 CanonStadur í vafranum) · **R7** skrif fara um `thjonusta_setja()`; kveikjur renna gömlu skrifunum (`er_i_thjonustu`, blobbin) inn á
+meðan plástrarnir eru færðir · **R8** ósamræmi er listi (`v_stadur_osamraemi`), ekki mál. Þar sem eldri regla hér, í RAFKERFI.md eða
+agent-skrá stangast á við þessar átta, gilda þessar. Ný þjónustutegund = ein röð í `kerfi` + `thjonusta_setja()`; þurfi meira er það brot á R3.
+
 ## ⛔ ÞRJÁR REGLUR — lesist fyrst
 
 Agnar eyðir of miklum tíma í að endurtaka sig, staðfesta aftur og biðja um sama
@@ -268,7 +279,7 @@ fært, orðrétt. Hver þeirra hleðst AÐEINS þegar hann er kallaður til.
 |---|---|
 | **„Hvar stendur allt?"** — kröfur, póstur, upplýsingareitir, skoðanir, verkefnalistar, samþykktir, tengingar í EINNI keyrslu með þaki frá 07.11.2026 | `node tools/combo-yfirlit.cjs` · `/api/combo-yfirlit` · spjaldið efst á Þjónustuborðinu (499) · mál #1540 |
 | **„Hvað á ég að einbeita mér að?"** — **aðalfyrirtækjaráðgjafinn, ráðinn 15.11.2026 með umboð** (markmið: 2× tekjur og 3× hagnaður fyrir nóv. 2027; top 10 á morgnana; 2 mánaða planið í `app_kv` `radgjafinn_aaetlun`), forgangsröðun, betri leiðir, gagnrýni á uppbygginguna (síður, útlit, virkni, verkferla), djarfar hugmyndir. Yfirmaður **Avengers-deildarinnar** (fjórar línur hér fyrir neðan + `endurskodandi`, `logfraedingur`); skrifar líka morgunyfirlit Ráðgjafans á borði Agnars (506 · `netlify/functions/_radgjafinn.cjs`) | `tony-stark` 🦾 |
-| **Staða staðar — EIN heimild** (29.11.2026): skoðunarmánuður með heimild, ár skýrslu/reiknings, tæki, brunakerfi, samningur, gátt, samskipti og ósamræmi hvers staðar í EINU viewi `v_stadur_stada`; lagfæringarlistinn `v_stadur_osamraemi`; atburðabókin `stadur_atburdir`. Nýr lesari les viewið, ekki nýja keðju | `docs/STADUR-STADA.md` (+ `elon-musk`) |
+| **Gagnalíkanið og staða staðar** (29.11.2026): `kerfi` (þjónustutegundir) · `thjonusta` (ein röð per stað og kerfi) · `stadur_atburdir` · `v_thjonusta_stada` / `v_stadur_stada` · `v_stadur_osamraemi` · `thjonusta_setja()`. Nýr lesari les viewin, nýr skrifari kallar fallið, ný þjónustutegund er röð í `kerfi` | `docs/GAGNALIKAN.md` · `docs/STADUR-STADA.md` (+ `elon-musk`) |
 | **Markmiðslistinn** — síðan Markmið: 51 markmið í 8 flokkum, grunnlína, mælir, skref, viðhengi; mælingar í `markmid_maela` + `YTRA` í `markmid.cjs`, morgunmæling 06:20 | `tony-stark` (kaflinn Markmiðslistinn) |
 | Verð keppinauta — hvað aðrir rukka, verðbreytingar, útboð; heldur `competitor_prices`/`service_prices` (Verðsamanburður í hubbnum) ferskum. Aðeins opinberar heimildir | `black-widow` 🕷️ |
 | Innkaup — besta innkaupsverð, birgjar, jafngildar vörur, innflutningur frá EES (verð við komu, tollur, VSK, vottun). Leggur til, pantar aldrei | `hawkeye` 🏹 |

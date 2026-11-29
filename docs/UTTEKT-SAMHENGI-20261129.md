@@ -103,6 +103,12 @@ Ekki snert, með ástæðu: 186 tæki með base greiðanda (Heimaleiga o.fl.) �
 - **Flutningur (d)** `stadur_stada_lokun_anon_og_facts_ar` (viewið með facts-árunum + osammála-reglunni) **beið svars í Supabase og er ÓKEYRÐUR**
   þegar þetta er skrifað; revoke-hlutinn var keyrður sér. **312 má ekki fara í loftið á undan honum** (biður um dálka sem viewið hefur þá ekki).
 
+## Sama kvöld: gagnalíkanið (Agnar: „gera þetta almennilega … fleiri tegundir af þjónustum")
+
+`kerfi` (15 þjónustutegundir sem gögn), `thjonusta` (ein röð per stað og kerfi; bakfyllt 1.309 + 34 + 2 + 1), `stadur_atburdir.kerfi`,
+`v_thjonusta_stada`, `thjonusta_setja()`, kveikjur sem renna gömlu skrifunum inn, næturs-samstilling. `v_stadur_stada` les nú `thjonusta`.
+Prófað í báðar áttir á prófastað, enginn tvítekinn atburður. Reglurnar átta: `docs/GAGNALIKAN.md`. SQL: `brunaholf/sql/2026-11-29_gagnalikan_thjonusta.sql`.
+
 ## Það sem bíður
 
 1. **Agnar:** kennitölur á 3 staði í þjónustu; hvort tvítökin eru sami staður (Suðurvangur 19 ×2, Hótel Laxnes ×2, Pitstop ×2, E fasteignafélag ×2, Akrotiri/Funahöfði 7, BE cars ×2).

@@ -1,5 +1,8 @@
 # Staða staðar — EIN heimild (`v_stadur_stada`)
 
+> **Sama kvöld (29.11.2026) bættist gagnalíkanið við:** `kerfi` + `thjonusta` + `v_thjonusta_stada` og reglurnar átta í `docs/GAGNALIKAN.md`.
+> `v_stadur_stada` les nú mánuð slökkvitækja og stöðu brunakerfis úr `thjonusta` (blobbið er varaleið) og ber `thjonustur[]` aftast.
+
 Sett upp 29.11.2026 með fullnaðarheimild Agnars („koma þessu í lag"). Skilgreining og afturköllun:
 `../brunaholf/sql/2026-11-29_stadur_stada.sql`. Úttektin sem leiddi til þess: `docs/UTTEKT-SAMHENGI-20261129.md`.
 
