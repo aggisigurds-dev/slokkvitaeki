@@ -98,7 +98,7 @@ test('3b · 539 finnur röðina á found_by + k (ekki aðeins geymdu doc_id), ey
   assert.match(SRC539, /\.eq\('doc_type', KERFI\)\.eq\('found_by', FOUND_BY\)\.eq\('skyrsla_vidbot->>k', k\)/);
   assert.equal((SRC539.match(/from\('customer_documents'\)\.delete\(\)\.in\('id', ids(?:\.slice\(1\))?\)\.eq\('found_by', FOUND_BY\)/g) || []).length, 2, 'bæði eyðingarköllin takmarkast við found_by okkar');
   assert.equal((SRC539.match(/from\('customer_documents'\)\.delete\(/g) || []).length, 2, 'engin önnur eyðing á customer_documents í 539');
-  assert.match(SRC539, /try \{ sk\.doc_id = await samstillaSkjal\([^)]*\); \} catch \(e\) \{ skjalVilla = /, 'skýrsluvilla stoppar ekki vistun skoðunarinnar');
+  assert.match(SRC539, /try \{ const s = await samstillaSkjal\([^)]*\); sk\.doc_id = s \? s\.id : null; sk\.pdf = s \? s\.pdf : null;[^\n]*\}\s*catch \(e\) \{ skjalVilla = /, 'skýrsluvilla stoppar ekki vistun skoðunarinnar');
   assert.match(SRC539, /_festFra\.add\(fid\);\s*Promise\.resolve\(AS\(\)\.load\(\)\)/, 'fra er fest við fyrstu sýn — einu sinni, eftir ferskan lestur');
 });
 

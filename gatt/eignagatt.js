@@ -1051,7 +1051,7 @@
       if (r.skirteini) L.push({ d: r.uppf ? String(r.uppf).slice(0, 10) : r.sidast || '', t: 'sk', h: 'Skírteini', s: r.skirteini.heiti + (r.gildir_til ? ' · gildir til ' + fmtDate(r.gildir_til) : '') });
     });
     (b.eldvarnabok || []).forEach(function (r) { if (r.stada === 'undirritad' && r.undirritad_at) L.push({ d: String(r.undirritad_at).slice(0, 10), t: 'eb', h: 'Eldvarnabók undirrituð', s: M[+r.manudur.slice(5) - 1] + ' ' + r.manudur.slice(0, 4) + (r.undirritad_af ? ' · ' + r.undirritad_af : '') }); });
-    (data().reports || []).filter(function (r) { return r.bygging === b.nafn && r.dags && String(r.dags).length >= 10; }).forEach(function (r) { L.push({ d: String(r.dags).slice(0, 10), t: 'ok', h: 'Skoðun — ' + (r.tegund || 'skýrsla'), s: r.magn ? r.magn + ' tæki' : '' }); });
+    (data().reports || []).filter(function (r) { return r.bygging === b.nafn && r.dags && String(r.dags).length >= 10; }).forEach(function (r) { L.push({ d: String(r.dags).slice(0, 10), t: 'ok', h: 'Skoðun — ' + (r.tegund || 'skýrsla'), s: r.magn ? r.magn + ' ' + (r.eining || 'tæki') : '' }); });
     return L.filter(function (x) { return x.d; }).sort(function (a, c) { return c.d.localeCompare(a.d); });
   }
   function sagaHtml(b) {
