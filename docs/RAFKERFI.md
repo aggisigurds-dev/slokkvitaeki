@@ -74,6 +74,9 @@ Sami rofi lifi á **Ársskoðun** (annar UI, sama blob):
 
 ### 1.2 Rankaðar heimildir (manual override vs derived)
 
+> **29.11.2026:** keðjurnar hér að neðan eru nú reiknaðar á EINUM stað, `v_stadur_stada.manudur` (+ `manudur_heimild`), og 153, 199, 312 og
+> gáttin (`v_next_inspection`) lesa allar sömu röðina. Keðjurnar standa í kóðanum sem varaleið sé viewið tómt. Sjá `docs/STADUR-STADA.md`.
+
 **153 `loadAll` — MÁNAÐAR-FORGANGSREGLA** (`153:410–446`):
 
 1. **`inspect_month_manual`** (blob, Agnar ýtti á rofann) — trompar allt.

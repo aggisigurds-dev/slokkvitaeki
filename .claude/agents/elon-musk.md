@@ -106,6 +106,13 @@ Vistar `arsskodun_customers[fid].inspect_month` + `inspect_month_manual`.
 
 Forgangur (153): **manual > blob > facts > `v_skodunar_manudur` > `uttaeki.next_insp`**.
 
+**29.11.2026 — EIN HEIMILD:** sama regla er nú reiknuð á EINUM stað, í DB-viewinu `v_stadur_stada` (ein röð per lifandi stað:
+`manudur`, `manudur_heimild` = handvirkt·blob·skyrsla·reikningur, `manudur_taeki` til hliðar, ár skýrslu/reiknings, tæki,
+brunakerfi, samningur, gátt, samskipti, `osamraemi[]`). 312 CanonStadur les það, 153 yfirskrifar keðjuna með því þegar það svarar,
+199 `loadInspectMonth` les það fyrst, og `v_next_inspection` (gáttin) er endurskilgreint ofan á það. Lagfæringarlistinn er
+`v_stadur_osamraemi`; dagleg talning í `stadur_osamraemi_saga` (cron 05:55). Skilgreining: `../brunaholf/sql/2026-11-29_stadur_stada.sql`,
+leiðarvísir `docs/STADUR-STADA.md`. Bili viewið (0 raðir) stendur gamla keðjan sem varaleið í 153 og 199.
+
 Vírarnir:
 - 153 SKOÐUN-dálkur `._mo` — SOURCE pera
 - 153 `._ars-mo` — FILTER (Ágú 32 = `monthCounts[8]`)
