@@ -13,7 +13,8 @@
     var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d));
     return m ? (m[3] + '/' + m[2] + '/' + m[1]) : String(d);
   };
-  var TYPE_LABEL = { uttektarskyrsla: 'Slökkvitæki', brunakerfi: 'Brunakerfi' };
+  var TYPE_LABEL = { uttektarskyrsla: 'Slökkvitæki', brunakerfi: 'Brunakerfi', vatnsudakerfi: 'Úðaslökkvikerfi' };   // 29.11.2026: úðakerfisskýrslur (539/541) — tegundPilla litar þær ljósbláar
+  var SAGA_LABEL = { bru: 'Brunakerfi', ud: 'Úðaslökkvikerfi' };   // annars Slökkvitæki
 
   /* ── Tákn (stroke = currentColor). Lykill = merkið á spjaldinu. Engin emoji. ── */
   var ICON = {
@@ -389,7 +390,7 @@
       var prev = null;
       for (var j = i + 1; j < Ls.length; j++) if (Ls[j].t === e.t) { prev = Ls[j]; break; }
       var gap = prev ? sagaMilli(prev.m, e.m) : null;
-      return '<div class="drow"><span class="dd">' + esc(sagaMerki(e.m)) + '</span><span class="grow">' + esc(sagaTxt(e.m)) + ' · ' + (e.t === 'bru' ? 'Brunakerfi' : 'Slökkvitæki') +
+      return '<div class="drow"><span class="dd">' + esc(sagaMerki(e.m)) + '</span><span class="grow">' + esc(sagaTxt(e.m)) + ' · ' + (SAGA_LABEL[e.t] || 'Slökkvitæki') +
         (gap != null ? ' <span class="dim">· ' + gap + ' mán. frá skoðuninni á undan</span>' : '') + '</span>' + (medSkjol ? docLink('PDF', e.docId) : '') + '</div>' + (e.x ? '<div class="sg-x">' + esc(e.x) + '</div>' : '');
     }).join('');
     return '<section class="dsec"><h4>Skoðanasaga <span class="cnt">' + tala(Ls.length, 'skoðun', 'skoðanir') + '</span></h4><div class="dpanel">' + rows + '</div>' +

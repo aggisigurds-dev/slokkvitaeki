@@ -40,7 +40,11 @@ function kreditSia(invoices, rows, kn) {
   return invoices;
 }   // Akstur/Skýrslugerð í Sérkjör — listaverðið úr verðskránni (09.11.2026)
 
-const REPORT_TYPES = ['uttektarskyrsla', 'brunakerfi'];
+// 29.11.2026 (Agnar: „ársfjórðungsskýrslur"): úðakerfisskoðun úr 💦-vinnuforminu (539/541) er skýrsla kúnnans — doc_type
+// 'vatnsudakerfi', PDF í storage_path, einingar (úðastútar) í skyrsla_vidbot.einingar. Gáttin sýnir hana sem „Úðaslökkvikerfi".
+const REPORT_TYPES = ['uttektarskyrsla', 'brunakerfi', 'vatnsudakerfi'];
+const EINING = { brunakerfi: 'einingar', vatnsudakerfi: 'einingar' };   // annars 'tæki'
+const SAGA_T = { brunakerfi: 'bru', vatnsudakerfi: 'ud' };               // annars 'slokk' (portal.js skodanasagaHtml þekkir þrjú)
 
 // ── Afmörkun skjala ─────────────────────────────────────────────────────────
 // customer_documents inniheldur oft FLEIRI raðir fyrir sömu skoðun (t.d.
@@ -1237,8 +1241,8 @@ exports.handler = async (event) => {
     const sagaById = {};
     docs.forEach((d) => {
       if (d.is_duplicate || d.fyrirtaeki_id == null || !skMan(d)) return;
-      if (d.doc_type !== 'uttektarskyrsla' && d.doc_type !== 'brunakerfi') return;
-      (sagaById[d.fyrirtaeki_id] = sagaById[d.fyrirtaeki_id] || []).push({ t: d.doc_type === 'brunakerfi' ? 'bru' : 'slokk', m: skMan(d), docId: d.id, x: d.skyrsla_texti ? String(d.skyrsla_texti).slice(0, 420) : null });
+      if (!REPORT_TYPES.includes(d.doc_type)) return;
+      (sagaById[d.fyrirtaeki_id] = sagaById[d.fyrirtaeki_id] || []).push({ t: SAGA_T[d.doc_type] || 'slokk', m: skMan(d), docId: d.id, x: d.skyrsla_texti ? String(d.skyrsla_texti).slice(0, 420) : null });
     });
     Object.keys(sagaById).forEach((k) => sagaById[k].sort((a, b) => String(b.m).localeCompare(String(a.m))));
     const buildings = sites.map((s) => {
@@ -1319,6 +1323,8 @@ exports.handler = async (event) => {
     // einingar skoðunar sama árs (brunakerfi_skyrslur, iLagi+ekki — sama tala og í appinu). Aldrei upphæð reiknings.
     const skyrsluMagn = (d) => {
       if (d.doc_type === 'brunakerfi') { const m = bruEinByIdAr[d.fyrirtaeki_id]; const e = m && d.year != null ? m[+d.year] : null; return e ? e.n : null; }
+      // úðakerfi (29.11.2026): einingar (úðastútar) eins og þær standa í skýrslunni sjálfri — ekkert annað
+      if (d.doc_type === 'vatnsudakerfi') { const v = d.skyrsla_vidbot && typeof d.skyrsla_vidbot === 'object' ? d.skyrsla_vidbot : null; const n = v ? Number(v.einingar) : NaN; return Number.isFinite(n) && n > 0 ? Math.round(n) : null; }
       if (d.skyrsla_taeki_alls != null) return d.skyrsla_taeki_alls;
       const v = d.skyrsla_vidbot && typeof d.skyrsla_vidbot === 'object' ? d.skyrsla_vidbot : null;
       const t = v && Array.isArray(v.taeki) ? v.taeki : null;
@@ -1338,7 +1344,7 @@ exports.handler = async (event) => {
       // 23.10.2026 (Agnar: „sýna … heimilisfang, heildarfjölda tækja, mánuð skoðunar"): heimilisfang staðarins og tækjafjöldi úr skýrslunni
       // 25.10.2026 (Heimaleiga-greining): röð án skrár (hvorki Storage né Drive, t.d. 859) fékk PDF-hlekk sem svaraði 404 → docId null
       .map((d) => ({ docId: (d.storage_path || d.drive_file_id) ? d.id : null, dags: d.doc_date || null, ar: d.year || null, tegund: d.doc_type, skodun: skMan(d), heimilisfang: adrById[d.fyrirtaeki_id] || '', texti: d.skyrsla_texti ? String(d.skyrsla_texti).slice(0, 420) : null, vidbot: vidbotHreint(d.skyrsla_vidbot),
-        bygging: nafnById[d.fyrirtaeki_id] || '', magn: skyrsluMagn(d), eining: d.doc_type === 'brunakerfi' ? 'einingar' : 'tæki' }))
+        bygging: nafnById[d.fyrirtaeki_id] || '', magn: skyrsluMagn(d), eining: EINING[d.doc_type] || 'tæki' }))
       .sort((a, b) => String(b.dags || b.ar || '').localeCompare(String(a.dags || a.ar || '')));
 
     // Einn reikningur per reikningsnúmer (ver gegn tvítekningum úr fleiri heimildum).

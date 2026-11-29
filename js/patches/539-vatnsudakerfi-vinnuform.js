@@ -11,7 +11,8 @@
  *   · tímabil ársins (ársfjórðungar þegar tíðni er 4): hvert með skoðunardag, skoðunarmann, gátlista og nótu — Vista per tímabil
  *
  * GÖGN: AppSettings.vatnsudakerfi_vinnuform[fid] (sama geymsla og brunakerfi_customers / arsskodun_customers, deepMerge á þjóni):
- *   { tidni: 4, einingar: 120|null, fra: 'YYYY-MM-DD', skodanir: { "2026-Q4": { dags, madur, atridi: { lykill: 'ok'|'ath'|'' }, nota, vistad, af, doc_id } } }
+ *   { tidni: 4, einingar: 120|null, fra: 'YYYY-MM-DD', skodanir: { "2026-Q4": { dags, madur, atridi: { lykill: 'ok'|'ath'|'' }, nota, vistad, af, doc_id, pdf } } }
+ *   (doc_id = skýrsluröðin, pdf = storage_path PDF-skýrslunnar — bæði afrit til birtingar; röðin sjálf er fundin á found_by + k)
  * stadur_kerfi er AÐEINS LESIÐ hér (í þjónustu? athugasemd, uppfaert) — öll skrif í þá töflu fara um window.Flokkun (449a), og
  * vörðurinn audit-flokkun bannar annað (fyrsta útgáfan 28.11 skrifaði smaatridi beint og féll á honum). Engin ný tafla, ekkert
  * skrifað í solur.
@@ -22,7 +23,10 @@
  * fundin á found_by + skyrsla_vidbot->>k, aldrei bara á geymdu doc_id (vistanirnar tvær eru ekki atómískar). Skoðun án dags
  * (undirbúningur) á enga skýrsluröð — röðin sem formið bjó til fer þá. ÞETTA ER ÞAÐ SEM TEKJURNAR LESA: _unnid-sl.cjs /
  * tekjur-beint.cjs dagsetja úðakerfissölu á skýrslu sömu tegundar innan 150 daga á undan / 3 á eftir söludegi — án skýrslu stendur
- * salan „án skýrslu“ í sölumánuðinum. Hvorki auto_pair (hunsar tegundina), 199, gáttin (REPORT_TYPES) né hlekkjavaktin lesa röðina.
+ * salan „án skýrslu“ í sölumánuðinum. Hvorki auto_pair (hunsar tegundina), 199, kröfuyfirlitið (166) né Payday-sendingin lesa röðina
+ * (öll velja tegund jákvætt). GÁTTIN LES HANA (29.11.2026, REPORT_TYPES): kúnninn sér „Úðaslökkvikerfi" með PDF-hlekk. PDF-ið smíðar
+ * 541 (UdaSkyrslaPdf) við vistun og röðin ber storage_path — bregðist það er storage_path NULL („skjal vantar" í gáttinni, aldrei
+ * gamalt skjal með gömlu efni) og röðin vistast samt. KÚNNINN SÉR skoðunarmann og nótu; gáttirnar eru opnar, svo vistun með degi birtir.
  * `fra` (þjónusta hófst) er fest við fyrstu sýn kerfis í þjónustu, ekki aðeins við fyrstu vistun — annars færðist hún með
  * stadur_kerfi.uppfaert við hverja snertingu raðarinnar og liðinn ársfjórðungur gat orðið „fyrir þjónustu“.
  * Yfirsýn yfir öll kerfin (ársfjórðungar · næst · dagskrá): 540-uda-yfirsyn.js — les sömu föll (vfUr, timabil, tbStada).
@@ -119,7 +123,7 @@
     if (r.error) throw r.error;
     // Félagið (nafn, greiðandi) — skýrsluröðin ber customer_base_id og customer_name eins og hinar skýrslurnar (273/386)
     let co = (x && x.co) || null;
-    if (!co) { const c = await sb.from('fyrirtaeki').select('id,nafn,customer_base_id').eq('id', fid).maybeSingle(); if (!c.error && c.data) co = c.data; }
+    if (!co) { const c = await sb.from('fyrirtaeki').select('id,nafn,customer_base_id,heimilisfang,postnumer').eq('id', fid).maybeSingle(); if (!c.error && c.data) co = c.data; }
     const tilbuid = !!(AS() && AS().path && (!AS().isLoaded || AS().isLoaded()));
     const g = { rod: r.data || null, co, vf: vfAf(fid, r.data), t: tilbuid ? Date.now() : 0 };   // stillingar ekki komnar af þjóni → lesa aftur næst
     _m.set(fid, g);
@@ -145,25 +149,42 @@
     };
   }
   // Ein röð per (fid, k): uppfærð sé hún til, annars sett inn; án skoðunardags fer röðin sem formið bjó til (aðeins found_by okkar).
+  // Skilar { id, pdf: storage_path|null, villa: PDF-villa|null } — eða null þegar engin röð á að vera til.
+  // PDF-IÐ (541, 29.11.2026): smíðað FYRST svo slóðin fari með röðinni í einni skrift. Bregðist það fer röðin inn með storage_path
+  // NULL — aldrei með gömlu slóðinni (gamalt efni hjá kúnnanum) — og villan berst upp sem viðvörun. Eldri PDF-skrár tímabilsins
+  // fara EFTIR að nýja er komið upp og röðin uppfærð; 541.eyda snertir aðeins skrár undir eigin forskeyti staðarins.
   async function samstillaSkjal(fid, g, vf, k, sk) {
     const sb = SB(); if (!sb) throw new Error('ekkert samband við grunninn');
-    const ex = await sb.from('customer_documents').select('id').eq('fyrirtaeki_id', fid).eq('doc_type', KERFI).eq('found_by', FOUND_BY).eq('skyrsla_vidbot->>k', k).order('id', { ascending: true });
+    const ex = await sb.from('customer_documents').select('id,storage_path').eq('fyrirtaeki_id', fid).eq('doc_type', KERFI).eq('found_by', FOUND_BY).eq('skyrsla_vidbot->>k', k).order('id', { ascending: true });
     if (ex.error) throw ex.error;
-    const ids = (ex.data || []).map((r) => r.id);
+    const ids = (ex.data || []).map((r) => r.id), gomlu = (ex.data || []).map((r) => r.storage_path).filter(Boolean);
+    const PDF = window.UdaSkyrslaPdf || null;
     const rod = skjalRod(fid, g.co, vf, k, sk);
     if (!rod) {
       if (ids.length) { const d = await sb.from('customer_documents').delete().in('id', ids).eq('found_by', FOUND_BY); if (d.error) throw d.error; }
+      if (PDF && PDF.eyda) for (const sp of gomlu) await PDF.eyda(sp, fid);   // skýrsluskráin fer með röðinni
       return null;
     }
+    let pdfVilla = null;
+    rod.storage_path = null;
+    if (PDF && PDF.vista) {
+      const Y = +String(k).slice(0, 4), tb = (Y ? timabil(Y, vf.tidni) : []).find((t) => t.k === k) || null;
+      try { rod.storage_path = await PDF.vista(fid, rod, { co: g.co, k, tb, atridi: ATRIDI, kerfi: g.rod && g.rod.athugasemd ? String(g.rod.athugasemd) : '' }); }
+      catch (e) { pdfVilla = (e && e.message) || String(e); }
+    } else pdfVilla = 'PDF-smiðurinn (541) er ekki hlaðinn';
+    let id;
     if (ids.length) {
       const u = await sb.from('customer_documents').update(rod).eq('id', ids[0]).select('id'); if (u.error) throw u.error;
       if (!u.data || !u.data.length) throw new Error('skýrsluröðin uppfærðist ekki');
       if (ids.length > 1) { const d = await sb.from('customer_documents').delete().in('id', ids.slice(1)).eq('found_by', FOUND_BY); if (d.error) throw d.error; }   // tvítak úr kapphlaupi
-      return ids[0];
+      id = ids[0];
+    } else {
+      const i = await sb.from('customer_documents').insert(rod).select('id'); if (i.error) throw i.error;
+      if (!i.data || !i.data.length) throw new Error('innsetning skýrsluraðar skilaði engu');
+      id = i.data[0].id;
     }
-    const i = await sb.from('customer_documents').insert(rod).select('id'); if (i.error) throw i.error;
-    if (!i.data || !i.data.length) throw new Error('innsetning skýrsluraðar skilaði engu');
-    return i.data[0].id;
+    if (PDF && PDF.eyda) for (const sp of gomlu) { if (sp !== rod.storage_path) await PDF.eyda(sp, fid); }   // eldra PDF fer eftir að röðin vísar á nýja
+    return { id, pdf: rod.storage_path, villa: pdfVilla };
   }
 
   // Hreint: vinnuform → tímabil ársins með stöðu, talning, heildarstaða (r = liðið óskoðað · y = á dagskrá núna · g),
@@ -202,13 +223,14 @@
     if (!blobAf(fid).fra && vf.fra) patch.fra = vf.fra;   // fest einu sinni — þegar stillingarnar eiga hana ekki enn
     if (breyting.tidni != null) { vf.tidni = +breyting.tidni; patch.tidni = vf.tidni; }
     if ('einingar' in breyting) { vf.einingar = breyting.einingar === '' || breyting.einingar == null ? null : +breyting.einingar; patch.einingar = vf.einingar; }
-    let skjalVilla = null;
+    let skjalVilla = null, pdfVilla = null;
     if (breyting.skodun) {
       const k = breyting.skodun.k;
       const sk = Object.assign({}, vf.skodanir[k] || {}, breyting.skodun.g, { vistad: new Date().toISOString(), af: notandi() });
-      // Skýrsluröðin fyrst (lykluð á k, ekki á doc_id), svo stillingarnar með doc_id. Bregðist röðin vistast skoðunin samt
-      // (ALLTAF LEYFA VISTUN) og notandinn fær viðvörun — næsta vistun á sama tímabili reynir aftur.
-      try { sk.doc_id = await samstillaSkjal(fid, g, vf, k, sk); } catch (e) { skjalVilla = (e && e.message) || String(e); }
+      // Skýrsluröðin (með PDF) fyrst (lykluð á k, ekki á doc_id), svo stillingarnar með doc_id + pdf. Bregðist röðin vistast skoðunin
+      // samt (ALLTAF LEYFA VISTUN) og notandinn fær viðvörun — næsta vistun á sama tímabili reynir aftur.
+      try { const s = await samstillaSkjal(fid, g, vf, k, sk); sk.doc_id = s ? s.id : null; sk.pdf = s ? s.pdf : null; if (s && s.villa) pdfVilla = s.villa; }
+      catch (e) { skjalVilla = (e && e.message) || String(e); }
       vf.skodanir = Object.assign({}, vf.skodanir, { [k]: sk });
       patch.skodanir = { [k]: sk };
     }
@@ -219,6 +241,7 @@
     _m.set(fid, { rod: g.rod, co: g.co, vf, t: Date.now() });
     try { document.dispatchEvent(new CustomEvent('ud539:uppfaert', { detail: { fid } })); } catch (_) {}
     if (skjalVilla) { console.warn('[539] skýrsluröð', skjalVilla); toast('⚠ Skoðunin vistaðist en skýrsluröðin ekki: ' + skjalVilla); }
+    else if (pdfVilla) { console.warn('[539] PDF', pdfVilla); toast('⚠ Skoðunin og skýrsluröðin vistuðust en PDF-skýrslan ekki: ' + pdfVilla); }
     return true;
   }
 
@@ -267,6 +290,7 @@
       R + ' .ud-tb .ft .vista{border:0;border-radius:8px;padding:8px 16px;cursor:pointer;color:#fff;font:700 13px ' + SANS + ';background:' + BLATT + ';box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 2px 5px rgba(0,0,0,.25)}',
       R + ' .ud-tb .ft .vista:disabled{opacity:.6;cursor:default}',
       R + ' .ud-tb .ft small{font:500 11px ' + MONO + ';color:#525b6b}',
+      R + ' .ud-tb .ft small a{color:#176a9e;font-weight:700;text-decoration:none}' + R + ' .ud-tb .ft small a:hover{text-decoration:underline}',
       R + ' .ud-fot{padding:0 18px 14px;font:400 11.5px/1.45 ' + SANS + ';color:#6b7482}',
       R + ' .ud-villa{padding:14px 18px;color:#8a1c1c;font:500 13px ' + SANS + '}',
       '@media (max-width:640px){' + R + ' .ud-haus .ud-still{margin-left:0}' + R + ' .ud-tb .rod2{grid-template-columns:1fr}}',
@@ -303,10 +327,11 @@
         '<div class="ud-atr">' + ATRIDI.map((a) => { const v = (sk.atridi || {})[a[0]] || ''; return '<div class="a" data-a="' + a[0] + '"><span>' + esc(a[1]) + '</span><span class="tri">' +
           '<button type="button" data-v="ok" aria-pressed="' + (v === 'ok') + '" title="Í lagi">OK</button><button type="button" data-v="ath" aria-pressed="' + (v === 'ath') + '" title="Athugasemd / úrbót">ATH</button></span></div>'; }).join('') + '</div>' +
         '<label>Nóta<textarea data-f="nota" placeholder="athugasemdir, úrbætur, varahlutir …">' + esc(sk.nota || '') + '</textarea></label>' +
-        '<div class="ft"><button type="button" class="vista" data-ud="vista">Vista</button><small>' + (sk.vistad ? 'vistað ' + esc(dmy(sk.vistad)) + (sk.af ? ' · ' + esc(sk.af) : '') + (sk.doc_id ? ' · skýrsla #' + esc(sk.doc_id) : (sk.dags ? ' · engin skýrsluröð' : '')) : 'óvistað') + '</small></div>' +
+        '<div class="ft"><button type="button" class="vista" data-ud="vista">Vista</button><small>' + (sk.vistad ? 'vistað ' + esc(dmy(sk.vistad)) + (sk.af ? ' · ' + esc(sk.af) : '') + (sk.doc_id ? ' · skýrsla #' + esc(sk.doc_id) + (sk.pdf && window.UdaSkyrslaPdf ? ' · <a href="' + esc(UdaSkyrslaPdf.slod(sk.pdf)) + '" target="_blank" rel="noopener" title="Skýrslan eins og kúnninn sér hana í gáttinni">📄 PDF</a>' : ' · PDF vantar') : (sk.dags ? ' · engin skýrsluröð' : '')) : 'óvistað') + '</small></div>' +
         '</div></div>';
     }).join('') + '</div>';
-    h += '<div class="ud-fot">Gátlistinn er drög að ársfjórðungsliðum skv. ÍST EN 12845 (20.3.2) og HMS-leiðbeiningu 9.4.6 — Agnar lagar liði og orðalag. ' +
+    h += '<div class="ud-fot"><b>Skoðun með degi verður að skýrslu (PDF) sem viðskiptavinurinn sér í Þjónustugáttinni</b> — skoðunarmaður og nóta fara með; ómetinn liður prentast „ekki metið". ' +
+      'Gátlistinn er drög að ársfjórðungsliðum skv. ÍST EN 12845 (20.3.2) og HMS-leiðbeiningu 9.4.6 — Agnar lagar liði og orðalag. ' +
       'Gögnin vistast í stillingum appsins (sama geymsla og þjónustuaðildin), ekkert fer á reikning héðan.</div>';
     return h;
   }
