@@ -616,10 +616,10 @@
         // 390px: sticky name so the site identity stays readable while the
         // rest of the Brunastál table still scrolls horizontally — no new UI.
         P+'.rf-tbl{min-width:760px;font-size:13px}'+
-        P+'.rf-tbl th:first-child,'+P+'.rf-tbl td.rf-cellname{position:sticky;left:0;z-index:1;background:#fff;box-shadow:4px 0 8px -6px rgba(10,20,50,.35)}'+
+        P+'.rf-tbl th:first-child,'+P+'.rf-tbl td.rf-cellname{position:sticky;left:0;z-index:1;background:#fff!important;box-shadow:4px 0 8px -6px rgba(10,20,50,.35)}'+
         P+'.rf-tbl thead th:first-child{background:'+METB+'!important;z-index:2}'+
-        P+'.rf-tbl tbody tr:nth-child(even) td.rf-cellname{background:#fbfcfe}'+
-        P+'.rf-tbl tbody tr:hover td.rf-cellname{background:#f3f6fc}'+
+        P+'.rf-tbl tbody tr:nth-child(even) td.rf-cellname{background:#fbfcfe!important}'+
+        P+'.rf-tbl tbody tr:hover td.rf-cellname{background:#f3f6fc!important}'+
         P+'.rf-tbl tbody td{padding:0 8px!important}'+
         // Taflan skreppur í 760px hér, svo föstu akreinarnar (48+8+66) komast
         // ekki fyrir — efnis-stærð í staðinn. Beina línan á við Skjá/Töflu.
