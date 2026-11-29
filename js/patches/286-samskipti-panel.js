@@ -563,8 +563,7 @@
     // er MERKT í glugganum með Vidtakandi.merkja — annars sæist ekki hvers vegna
     // þetta netfang varð fyrir valinu, og það var einmitt gallinn á samningskortinu.
     const nyrB = card.querySelector("._skx-nyr");
-    if (nyrB) nyrB.addEventListener("click", async (ev) => {
-      ev.stopPropagation();
+    const nyrFn = !nyrB ? null : async () => {
       if (card.dataset.lagrad === "1") return;   // geymd útgáfa — bíðum eftir ferskri sókn
       nyrB.disabled = true;
       let vt = null;
@@ -594,12 +593,12 @@
         });
         if (window.Vidtakandi && Vidtakandi.merkja) Vidtakandi.merkja(vt);
       } catch (e) { console.warn("[samskipti-panel] nýr póstur", e); }
-    });
+    };
+    if (nyrB) nyrB.addEventListener("click", (ev) => { ev.stopPropagation(); nyrFn(); });
 
     // ↩ Svara — nýjasti póstur kúnnans; Message-ID sótt svo svarið fari í sama þráð.
     const svaraB = card.querySelector("._skx-svara");
-    if (svaraB) svaraB.addEventListener("click", async (ev) => {
-      ev.stopPropagation();
+    const svaraFn = !svaraB ? null : async () => {
       if (card.dataset.lagrad === "1") return;   // geymd útgáfa — nýrri póstur gæti verið á leiðinni
       svaraB.disabled = true;
       let m = null;
@@ -616,7 +615,8 @@
         ReikningaPostur.replyTo({ sender_name: src.sender_name, from: src.sender_email, subject: src.subject,
           body_preview: (m && (m.body_preview || m.snippet)) || svaraM.snippet, message_id: m ? m.message_id : undefined, account: m ? m.account : undefined });
       } catch (e) { console.warn("[samskipti-panel] svara", e); }
-    });
+    };
+    if (svaraB) svaraB.addEventListener("click", (ev) => { ev.stopPropagation(); svaraFn(); });
     // Samantektar-glugginn: örin snýst við opnun/lokun + innbyggð ritun (vistast beint).
     const noteEl = card.querySelector("._ssk-note");
     if (noteEl) {
@@ -789,16 +789,25 @@
       try { card.scrollIntoView({ block: "nearest" }); } catch (_) {}
     });
     const mk = card.querySelector("._ssk-mark");
-    if (mk) mk.addEventListener("click", async e => {
+    const mkFn = !mk ? null : async () => {
       if (card.dataset.lagrad === "1") return;
-      e.target.disabled = true; e.target.textContent = "⏳ …";
+      mk.disabled = true; mk.textContent = "⏳ …";
       const ok = await markHandled(data);
-      if (!ok) { e.target.disabled = false; e.target.textContent = "✓ Merkja afgreitt"; alert("Tókst ekki að merkja — reyndu aftur."); return; }
+      if (!ok) { mk.disabled = false; mk.textContent = "✓ Merkja afgreitt"; alert("Tókst ekki að merkja — reyndu aftur."); return; }
       delete cache[fid];               // ferskt við næstu opnun
       GEYMSLA.laga(fid, d => { d.handled = data.handled; });
       host.innerHTML = "";             // teikna kortið strax upp á nýtt
       render(host, fid, data);
-    });
+    };
+    if (mk) mk.addEventListener("click", () => mkFn());
+    // 29.11.2026 (Agnar: „að opna í gegnum gamalt falið er bull“): aðgerðir kortsins sem FÖLL, skráð per fyrirtæki.
+    // Nýi prófíllinn (500) kallar á þau beint í stað þess að leita að tökkunum í DOM-inu og smella á þá.
+    // null = aðgerðin er ekki í boði á þessu korti (sami skilningur og að takkinn sé ekki teiknaður).
+    (window.SamskiptiAdgerdir = window.SamskiptiAdgerdir || {})[String(fid)] = {
+      svara: svaraFn, nyr: nyrFn, afgreida: mkFn,
+      sagaOpin: () => { const fu = card.querySelector("._ssk-full"); return !!fu && fu.style.display !== "none"; },
+      saga: (opna) => { const fu = card.querySelector("._ssk-full"); if (!fu) return; sogaSetja(opna === undefined ? fu.style.display === "none" : !!opna); },
+    };
     // 10.09.2026: opin/lokuð staða lifir endurteikningu — fersk gögn, ✓ afgreitt, eða prófíllinn
     // teiknaður aftur (mælt: 357 opnar djúptengdan prófíl tvisvar og póstsagan lokaðist ~1 s eftir smell).
     const ui = uiLesa(fid);

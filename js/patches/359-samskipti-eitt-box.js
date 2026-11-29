@@ -129,13 +129,16 @@
     strip.dataset.sig = sig;
     strip.innerHTML = stripHtml(fid, s);
     const imp = strip.querySelector('._smx-imp');
-    if (imp) imp.addEventListener('click', async e => {
-      e.stopPropagation(); imp.disabled = true;
+    const impFn = !imp ? null : async () => {
+      imp.disabled = true;
       const ok = window.CompanyMail && CompanyMail.setImportant ? await CompanyMail.setImportant(fid, !s.imp) : false;
       if (window.Toast && Toast.show) Toast.show(ok ? (!s.imp ? '⭐ Merkt mikilvægt' : '☆ Afmerkt') : '⚠ Vistun mistókst');
       try { CompanyMail.onListRender(); } catch (_) {}
       strip.dataset.sig = ''; inject(card, fid);
-    });
+    };
+    if (imp) imp.addEventListener('click', e => { e.stopPropagation(); impFn(); });
+    // 29.11.2026: sama aðgerð sem fall per fyrirtæki — nýi prófíllinn (500) kallar beint, ekki um falinn takka.
+    (window.SamskiptiMikilvaegt = window.SamskiptiMikilvaegt || {})[String(fid)] = impFn;
     const vipB = strip.querySelector('._smx-vip');
     if (vipB) vipB.addEventListener('click', async e => {
       e.stopPropagation();

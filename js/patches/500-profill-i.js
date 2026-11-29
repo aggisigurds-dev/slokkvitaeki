@@ -679,11 +679,6 @@
   }
 
   /* ---------- umboð: smellur á upprunalega takkann ---------- */
-  function umbod(m, sel1, textRe) {
-    var els = allt(m, sel1);
-    for (var i = 0; i < els.length; i++) { if (!textRe || textRe.test(txt(els[i]) || els[i].getAttribute('aria-label') || '')) { els[i].click(); return true; } }
-    return false;
-  }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   var KV_BREID = { 'Heimilisfang': 1, 'Netfang': 1 };
   function kv(k, v, bekkur) { return v ? '<div class="p2-kv' + (KV_BREID[k] ? ' p2-br' : '') + (v === '—' ? ' p2-tom' : '') + '"><span class="k">' + esc(k) + '</span><span class="v' + (bekkur || '') + '">' + v + '</span></div>' : ''; }
@@ -1222,38 +1217,55 @@
     if (f) { velja(m, f.getAttribute('data-t')); return; }
     var b = e.target.closest('[data-p2]'); if (!b || !m.contains(b)) return;
     var a = b.getAttribute('data-p2');
-    if (a === 'til') umbod(m, 'button.btn-ghost', /Til baka/);
-    else if (a === 'breyta') umbod(m, '.b405-rod > button.btn-outline', /Breyta/);
+    /* 29.11.2026 (Agnar: „að opna í gegnum gamalt falið er bull“): hver takki kallar BEINT á fallið sem á aðgerðina.
+       Áður var hér „umboð“: leitað að upprunalega takkanum í földu gamla-prófíls-DOM-i (eftir klasa eða texta) og smellt
+       á hann — fyndist hann ekki, eða rangur takki, gerðist ekkert og enginn vissi af því (Teikningar, Nesdekk).
+       Nú: beint(fn) kallar á fallið; sé það ekki hlaðið segir vantar() notandanum frá og skráir það (logProblem). */
+    var fid = window._currentCompanyId;
+    var SA = (window.SamskiptiAdgerdir || {})[String(fid)] || {};
+    function vantar(af) {
+      try { if (window.logProblem) window.logProblem('profill_adgerd_vantar', a + ' (fid ' + fid + ')' + (af ? ' — ' + af : ''), { severity: 'warn' }); } catch (_) {}
+      try { if (window.Toast && Toast.show) Toast.show('Þetta opnaðist ekki — endurhlaðið síðuna og reynið aftur.'); } catch (_) {}
+    }
+    function beint(fn, af) {
+      if (typeof fn !== 'function') { vantar(af || 'fallið er ekki hlaðið'); return; }
+      try { var r = fn(); if (r && typeof r.catch === 'function') r.catch(function (err) { console.error('[500] ' + a, err); }); }
+      catch (err) { console.error('[500] ' + a, err); vantar('villa: ' + ((err && err.message) || err)); }
+    }
+    var C = window.Companies;
+    if (a === 'til') beint(window.App && App.switchView && function () { App.switchView('arsskodun'); }, 'App.switchView');
+    else if (a === 'breyta') beint(C && C.openEdit && fid && function () { C.openEdit(+fid); }, 'Companies.openEdit');
     else if (a === 'meira') valmynd(m, b);
-    else if (a === 'fleiri') umbod(m, '._anf-takki');
-    else if (a === 'sam-svara') umbod(m, '._skx-svara');
-    else if (a === 'sam-nyr') umbod(m, '._skx-nyr');
-    else if (a === 'sam-afgr') umbod(m, '._ssk-mark');
-    else if (a === 'sam-imp') umbod(m, '._smx-imp');
-    else if (a === 'sam-saga') { m.classList.add('p2-gam'); umbod(m, '._ssk-toggle'); }
-    else if (a === 'sam-meira') { m.classList.add('p2-gam'); umbod(m, '.b411-samsk-meira'); }
+    else if (a === 'fleiri') beint(window.Aukanetfong && Aukanetfong.opnaVid && function () { Aukanetfong.opnaVid(b); }, 'Aukanetfong.opnaVid');
+    else if (a === 'sam-svara') beint(SA.svara, 'SamskiptiAdgerdir.svara');
+    else if (a === 'sam-nyr') beint(SA.nyr, 'SamskiptiAdgerdir.nyr');
+    else if (a === 'sam-afgr') beint(SA.afgreida, 'SamskiptiAdgerdir.afgreida');
+    else if (a === 'sam-imp') beint((window.SamskiptiMikilvaegt || {})[String(fid)], 'SamskiptiMikilvaegt');
+    else if (a === 'sam-saga') { m.classList.add('p2-gam'); beint(SA.saga && function () { SA.saga(); }, 'SamskiptiAdgerdir.saga'); }
+    else if (a === 'sam-meira') { m.classList.add('p2-gam'); beint(window.Thett411 && Thett411.samskVixla, 'Thett411.samskVixla'); }
     else if (/^sam-tab-/.test(a)) {
       var tb = a.replace('sam-tab-', ''); m.classList.toggle('p2-gam', tb !== 'samtal');
       allt(m, '#p2-samsk .flip button').forEach(function (x) { x.setAttribute('aria-selected', x === b ? 'true' : 'false'); });
-      if (tb === 'allt') { var tg = sel(m, '._ssk-toggle'); if (tg && !sel(m, '._ssk-full')) tg.click(); }
+      if (tb === 'allt' && SA.saga && !SA.sagaOpin()) SA.saga(true);
     }
     else if (a === 'adrar-baeta') { var op = sel(m, '#_kt450 [data-kt="opna"]'); if (op) { if (op.getAttribute('aria-expanded') !== 'true') op.click(); var k = sel(m, '#_kt450'); if (k) k.scrollIntoView({ block: 'start' }); } }
-    else if (a === 'rf') { e.preventDefault(); umbod(m, '.co-banner-name [data-rf-opna]'); }
-    else if (a === 'bgr') umbod(m, '#bgr-takki');
-    else if (a === 'hrey') umbod(m, '._hy-takki');
-    else if (a === 'mynd-upp') umbod(m, '.co-mynd-upp');
-    else if (a === 'opna-teikn') {
-      // 29.11.2026 (Agnar: „virkar ekki að ýta á takkann"): umboðið fann texta /Teikning/
-      // og gat lent á toggle-takkanum #b405-fpt (felur/sýnir borða í FÖLDU gamla-DOM-i =
-      // ekkert sést) í stað raunverulega teikni-takkans. Miðum nú á takkann eftir onclick
-      // (FloorPlan./opnaTeikningu — virkar hvar sem er), með textaleitina sem varaplan.
-      var _tks = Array.prototype.slice.call(m.querySelectorAll('.b405-knappar button, div[data-co-id] > button[onclick], button[onclick]'));
-      var _real = _tks.filter(function (x) { return /FloorPlan\.|opnaTeikningu/.test(x.getAttribute('onclick') || ''); })[0];
-      if (_real) _real.click(); else umbod(m, '.b405-knappar button', /Teikning/);
+    else if (a === 'rf') {
+      e.preventDefault();
+      var rfEl = sel(m, '.co-banner-name [data-rf-opna]'); var firm = (rfEl && rfEl.getAttribute('data-rf-opna')) || txt(b);
+      beint(window.RekstrarfelagBadge && RekstrarfelagBadge.opna && function () { RekstrarfelagBadge.opna(firm); }, 'RekstrarfelagBadge.opna');
     }
-    else if (a === 'grein-fast') umbod(m, '._gr-profil-takki');
-    else if (a === 'rymingar') umbod(m, '._ba-lina-takki');
-    else if (a === 'brunaaaetlun') umbod(m, '._ba-takki');
+    else if (a === 'bgr') beint(window.BunadargreiningGluggi && fid && function () { BunadargreiningGluggi.opna(fid); }, 'BunadargreiningGluggi');
+    else if (a === 'hrey') beint(window.HreyfingaryfirlitTakki && HreyfingaryfirlitTakki.opna && fid && function () { HreyfingaryfirlitTakki.opna(fid); }, 'HreyfingaryfirlitTakki.opna');
+    else if (a === 'mynd-upp') beint(window.ByggingMynd && ByggingMynd.veljaMynd && fid && function () { ByggingMynd.veljaMynd(fid); }, 'ByggingMynd.veljaMynd');
+    else if (a === 'opna-teikn') {
+      /* Companies.opnaTeikningu skilar ÞEGJANDI ef fyrirtækið er ekki í Companies.list eða FloorPlan vantar — segjum frá í stað þess að þegja. */
+      if (!C || typeof C.opnaTeikningu !== 'function' || !window.FloorPlan || typeof FloorPlan.open !== 'function') vantar('Companies.opnaTeikningu / FloorPlan ekki hlaðið');
+      else if (!(C.list || []).some(function (x) { return +x.id === +fid; })) vantar('fyrirtækið er ekki í Companies.list');
+      else beint(function () { C.opnaTeikningu(+fid); });
+    }
+    else if (a === 'grein-fast') beint(window.GreiningFaera && GreiningFaera.opnaProfil && fid && function () { GreiningFaera.opnaProfil(+fid); }, 'GreiningFaera.opnaProfil');
+    else if (a === 'rymingar') beint(window.BrunaaaetlunTakki && BrunaaaetlunTakki.opnaRymingar && fid && function () { BrunaaaetlunTakki.opnaRymingar(fid); }, 'BrunaaaetlunTakki.opnaRymingar');
+    else if (a === 'brunaaaetlun') beint(window.BrunaaaetlunTakki && BrunaaaetlunTakki.opna && fid && function () { BrunaaaetlunTakki.opna(fid); }, 'BrunaaaetlunTakki.opna');
     else if (a === 'opna-gamalt') {
       var bn = sel(m, '.co-banner'); if (bn) { bn.classList.toggle('p2-open'); b.textContent = bn.classList.contains('p2-open') ? 'Fela reitina' : 'Allir reitir'; settBannerStad(m); }
     }

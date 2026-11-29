@@ -365,5 +365,5 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { try { setja(); } catch (_) {} });
   else setTimeout(function () { try { setja(); } catch (_) {} }, 0);
 
-  window.Aukanetfong = { setja: setja, opna: function () { var b = document.querySelector('._anf-takki'); if (b) opna(b); }, version: '473a' };
+  window.Aukanetfong = { setja: setja, opna: function () { var b = document.querySelector('._anf-takki'); if (b) opna(b); }, opnaVid: function (el) { if (el) opna(el); }, version: '473b' };   // 29.11.2026: opnaVid(el) — spjaldið festist við SÝNILEGA takkann í 500
 })();
