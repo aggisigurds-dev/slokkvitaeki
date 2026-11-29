@@ -1140,7 +1140,12 @@
       '<button type="button" class="b274-vinnsla' + (vHand || vDrog ? ' on' : '') + '" data-bkc-vinnsla="' + (vHand ? 'af' : 'a') + '"' + (vDrog ? ' disabled' : '') +
       ' aria-pressed="' + (vHand || vDrog) + '" title="' + (vDrog ? 'Í vinnslu — skýrsla ársins er hafin' : vHand ? 'Í vinnslu — smelltu til að taka af' : 'Merkja í vinnslu') + '"><i aria-hidden="true"></i>Í vinnslu</button>';
     const meta = (repNow && repNow.data && repNow.data.meta) || {};
-    const bun = ((repNow && repNow.data && repNow.data.bunadur) || []).map((x, i) => ({ label: x.label || BUN_LABELS[i] || '', n: (+x.iLagi || 0) + (+x.ekki || 0) })).filter(x => x.n > 0);
+    // 29.11.2026 (Agnar: „lesa einingarnar úr öllum 2026 … þær eiga ekkert að breytast"): einingafjöldinn og búnaðarstikan
+    // koma úr BESTU skýrslu sem ber búnað (nýrra ár fyrst, final fyrir drögum) — ekki endilega repNow, sem getur verið tóm
+    // drög líðandi árs. repNow stýrir áfram titli, dags og „í vinnslu"-vísi. Þannig hverfur talan ekki þegar drög bætast efst.
+    const bunSum = (r) => ((r && r.data && Array.isArray(r.data.bunadur)) ? r.data.bunadur : []).reduce((t, b) => t + (+((b || {}).iLagi) || 0) + (+((b || {}).ekki) || 0), 0);
+    const einRep = C.reports.filter((r) => bunSum(r) > 0).sort((a, b) => (+b.year - +a.year) || ((b.status === 'final' ? 1 : 0) - (a.status === 'final' ? 1 : 0)))[0] || repNow;
+    const bun = ((einRep && einRep.data && einRep.data.bunadur) || []).map((x, i) => ({ label: x.label || BUN_LABELS[i] || '', n: (+x.iLagi || 0) + (+x.ekki || 0) })).filter(x => x.n > 0);
     const einingar = bun.reduce((t, x) => t + x.n, 0);
     // 09.10.2026 (Agnar: „leyfa mér að setja inn 91 einingar frá einhverjum stað svo það sjáist á rauða bannerinum og á
     // yfirlitssíðunni"): einingafjöldi ÁSKRIFTARKORTSINS (brunakerfi_customers[fid].unit_count) — sama tala og rauða flísin
