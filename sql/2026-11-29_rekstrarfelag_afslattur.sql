@@ -25,8 +25,11 @@ comment on table public.rekstrarfelag_afslattur is
   'Grunn-afsláttarhópur (discount_tier) per rekstrarfélag — allar eignir félaganna erfa hann sjálfkrafa (kveikja fyrirtaeki_tier_erfa). Settur á Rekstrarfélaga-prófílnum. 29.11.2026.';
 
 alter table public.rekstrarfelag_afslattur enable row level security;
+-- Krefst starfs-rola, eins og starfsfolk_all á fyrirtaeki (rýni 29.11.2026) — ekki opið á hvern innskráðan.
 drop policy if exists rekf_afsl_auth on public.rekstrarfelag_afslattur;
-create policy rekf_afsl_auth on public.rekstrarfelag_afslattur for all to authenticated using (true) with check (true);
+create policy rekf_afsl_auth on public.rekstrarfelag_afslattur for all to authenticated
+  using (COALESCE((auth.jwt() ->> 'rola'::text), ''::text) = ANY (ARRAY['Admin'::text, 'Starfsmaður'::text, 'Afgreiðsla'::text]))
+  with check (COALESCE((auth.jwt() ->> 'rola'::text), ''::text) = ANY (ARRAY['Admin'::text, 'Starfsmaður'::text, 'Afgreiðsla'::text]));
 grant select, insert, update, delete on public.rekstrarfelag_afslattur to authenticated;
 grant all on public.rekstrarfelag_afslattur to service_role;
 
