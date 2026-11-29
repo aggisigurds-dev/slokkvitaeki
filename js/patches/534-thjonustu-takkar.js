@@ -148,6 +148,10 @@
       '#' + ID + ' .svc-b.on[data-svc="ud"]{background:linear-gradient(145deg,#04101c 0%,#0b3350 20%,#176a9e 43%,#2d8ac6 53%,#0b3350 74%,#04101c 100%);border-color:rgba(80,170,230,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 0 14px -5px rgba(45,138,198,.65),0 2px 5px rgba(0,0,0,.3);text-shadow:0 1px 1px rgba(0,0,0,.55)}',
       // Búnaðargreining flutt hingað af myndinni (Agnar, skjáskot með ör) — hlutlaus dökkur málmur: þetta er AÐGERÐ, ekki þjónustustaða.
       '#' + ID + ' .svc-b.bgr{background:linear-gradient(180deg,#3d4048,#1c1e23);color:#eef1f4;border-color:#000;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 2px 6px rgba(0,0,0,.35)}',
+      // Greining fasteignar (29.11.2026) — ljós, útlínaður aðgerðahnappur með stækkunargleri; aðgreindur frá dökku Búnaðargreiningunni.
+      '#' + ID + ' .svc-b.gr{background:#fff;color:#2b4a6b;border-color:#c0d2e4;box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 1px 3px rgba(10,14,22,.12)}',
+      '#' + ID + ' .svc-b.gr:hover{border-color:#2b4a6b;filter:none}',
+      '#' + ID + ' .svc-b.gr svg{opacity:.85;flex:none}',
       '@media (max-width:560px){#' + ID + ' .svc-b{flex:1 1 100%;justify-content:center;padding:12px 15px}}',
     ].join('\n');
     (document.head || document.documentElement).appendChild(st);
@@ -164,7 +168,12 @@
       '<button type="button" class="svc-b ' + (u ? 'on' : 'off') + '" data-svc="ud" data-add="' + (u ? '0' : '1') + '">' +
         (u ? '✓ Í vatnsúðakerfisþjónustu' : '＋ Vatnsúðakerfisþjónusta') + '</button>' +
       // data-p2="bgr": 500 hlustar á smelli á #companies-main og opnar greininguna (umbod → #bgr-takki) — engin ný rök hér.
-      '<button type="button" class="svc-b bgr" data-p2="bgr">Búnaðargreining</button>';
+      '<button type="button" class="svc-b bgr" data-p2="bgr">Búnaðargreining</button>' +
+      // 29.11.2026 (Agnar: „Greining flipann aðgengilegan á profile … sýnilegur hnappur í rönd"): Greining fasteignar hér í
+      // röndinni, sýnileg á hverjum prófíl. Smellurinn fer um sömu delegeruðu hlustun og banner-hnappurinn (452: _greining-takki,
+      // data-co) — engin ný skrifleið, GreiningFaera.opnaProfil fyllir aðeins tóma reiti. Falin á sýndarfyrirtækinu (fid ≤ 0).
+      (+fid > 0 ? '<button type="button" class="svc-b gr _greining-takki" data-co="' + (+fid) + '" title="Greining fasteignar — sækir skráningartöflu, byggingarlýsingu, Staðfangaskrá og OpenStreetMap og fyllir tóma reiti á prófílnum">' +
+        '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.6 15.6 5 5"/></svg>Greining fasteignar</button>' : '');
   }
   function fylla(bar, fid) {
     const h = btnHtml(fid);
