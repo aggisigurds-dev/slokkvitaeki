@@ -99,7 +99,7 @@ test('3b · 539 finnur röðina á found_by + k (ekki aðeins geymdu doc_id), ey
   assert.equal((SRC539.match(/from\('customer_documents'\)\.delete\(\)\.in\('id', ids(?:\.slice\(1\))?\)\.eq\('found_by', FOUND_BY\)/g) || []).length, 2, 'bæði eyðingarköllin takmarkast við found_by okkar');
   assert.equal((SRC539.match(/from\('customer_documents'\)\.delete\(/g) || []).length, 2, 'engin önnur eyðing á customer_documents í 539');
   assert.match(SRC539, /try \{ sk\.doc_id = await samstillaSkjal\([^)]*\); \} catch \(e\) \{ skjalVilla = /, 'skýrsluvilla stoppar ekki vistun skoðunarinnar');
-  assert.match(SRC539, /_festFra\.add\(fid\); vista\(fid, \{\}\)/, 'fra er fest við fyrstu sýn');
+  assert.match(SRC539, /_festFra\.add\(fid\);\s*Promise\.resolve\(AS\(\)\.load\(\)\)/, 'fra er fest við fyrstu sýn — einu sinni, eftir ferskan lestur');
 });
 
 test('4 · stada (prófíll) og radir (yfirsýn) gefa sömu heildarstöðu og næsta tímabil fyrir sama kerfi', () => {
@@ -118,6 +118,16 @@ test('5 · Úðakerfisskoðun er í 303, 368 og 420 með sama heiti; 540 notar �
   }
   assert.equal(UY.TEG_DAGSKRA, 'Úðakerfisskoðun');
   assert.match(SRC540, /Vikudagskra\.open\(d, \{ date: d, name: r\.nafn, type: TEG_DAGSKRA/, 'forfyllt nýtt verk — hlutur án id');
+});
+
+test('7 · rýni 29.11: ein ræma per hýsil, endurlestur aðeins á _t, Opna 💦 les stöðuna fyrst; 539 vistar þröngan patch og festir fra aðeins eftir ferskan lestur', () => {
+  assert.match(SRC540, /const _strips = new Map\(\)/); assert.match(SRC540, /strimill\(hid\)/);
+  assert.equal(/!_g \|\|/.test(SRC540), false, 'tómt _g má ekki kveikja endurlestur á hverju tikki');
+  assert.match(SRC540, /if \(synilegt\) \{ if \(Date\.now\(\) - _t > 60000\) reload\(\); else teikna\(\); \}/);
+  assert.match(SRC540, /async function opna\(fid\) \{[\s\S]{0,200}await uv\.lesa\(fid\)/);
+  assert.match(SRC539, /AS\(\)\.save\(\{ \[KEY\]: \{ \[String\(fid\)\]: patch \} \}\)/, 'aðeins breyttir reitir fara í vistun');
+  assert.equal(/AS\(\)\.save\(\{ \[KEY\]: \{ \[String\(fid\)\]: vf \} \}\)/.test(SRC539), false, 'allt vinnuformið fer aldrei í vistun');
+  assert.match(SRC539, /Promise\.resolve\(AS\(\)\.load\(\)\)\.then\(\(\) => \{ if \(!blobAf\(fid\)\.fra\) return vista\(fid, \{\}\); \}\)/, 'fra fest aðeins eftir ferskan lestur af þjóni');
 });
 
 test('6 · 540 les stadur_kerfi aðeins með select (audit-flokkun) og skrifar hvorki í stadur_kerfi né customer_documents', () => {

@@ -15,9 +15,11 @@
  * afrit af þeirri rökfærslu. Ekkert skrifað í stadur_kerfi (audit-flokkun), ekkert í customer_documents (539 á skýrsluröðina).
  * Kerfi sem eru til staðar en ekki hjá okkur (annar þjónustuaðili / óvitað) standa í fótnótu — það eru mögulegir kúnnar.
  *
- * FESTING: ræman er EINN hnútur sem er settur fremst í #brunakerfi-main (147 skiptir út innerHTML við hverja teikningu) og
- * #_bky-root (272 gerir það sama) — MutationObserver á hýslunum setur hana aftur fremst, hlustarar lifa á hnútnum sjálfum.
- * Endurlesið þegar hýsill er sýnilegur og gögnin eldri en 60 s, og strax á 'ud539:uppfaert' (vistun í vinnuformi).
+ * FESTING: EIN RÆMA PER HÝSIL (sömu gögn), sett fremst í #brunakerfi-main (147 skiptir út innerHTML við hverja teikningu) og
+ * #_bky-root (272 gerir það sama) — MutationObserver á hverjum hýsli setur HANS ræmu aftur fremst, hlustarar lifa á hnútnum.
+ * (Rýni 29.11: einn hnútur á tveimur hýslum endaði alltaf í þeim seinni og vaktararnir toguðu hann á milli sín án enda.)
+ * Endurlesið þegar hýsill er sýnilegur og gögnin eldri en 60 s (líka eftir villu — aldrei á hverju tikki), og strax á
+ * 'ud539:uppfaert' (vistun í vinnuformi).
  *
  * API: window.UdaYfirlit = { radir (hreint), reload, festa, TEG_DAGSKRA }
  * ================================================================================================================== */
@@ -95,7 +97,7 @@
   function css() {
     if (document.getElementById(ID + '-css')) return;
     const st = document.createElement('style'); st.id = ID + '-css';
-    const R = '#' + ID;
+    const R = '.' + ID;   // ein ræma per hýsil → klasi, ekki id
     st.textContent = [
       R + '{max-width:1280px;margin:0 auto;padding:16px 20px 0;box-sizing:border-box;font-family:' + SANS + ';color:#11141c}',
       R + ' .ud-k{border-radius:14px;overflow:hidden;background:#fff;border:1px solid #cfdbe8;box-shadow:0 1px 2px rgba(15,23,42,.05)}',
@@ -158,22 +160,26 @@
       '</div></div>';
     return h;
   }
-  let _strip = null;
-  function strimill() {
-    if (_strip) return _strip;
-    _strip = document.createElement('div'); _strip.id = ID;
-    _strip.addEventListener('click', smellur);
-    return _strip;
+  const _strips = new Map();   // hýsil-id → ræman hans
+  function strimill(hid) {
+    let s = _strips.get(hid);
+    if (s) return s;
+    s = document.createElement('div'); s.id = ID + '-' + hid; s.className = ID; s.setAttribute('data-ud540-host', hid);
+    s.addEventListener('click', smellur);
+    _strips.set(hid, s);
+    return s;
   }
   function teikna() {
-    const s = _strip; if (!s) return;
+    if (!_strips.size) return;
     css();
     const h = html();
-    if (s._h !== h) { s._h = h; s.innerHTML = h; }
+    _strips.forEach((s) => { if (s._h !== h) { s._h = h; s.innerHTML = h; } });
   }
 
   /* ── AÐGERÐIR ───────────────────────────────────────────────────────────────────────────────────────────── */
-  function opna(fid) {
+  async function opna(fid) {
+    // 500 fellur á Skjöl-flipann sé staða kerfisins ekki í skyndiminni 539 þegar prófíllinn teiknast — lesum hana fyrst
+    const uv = UV(); if (uv && uv.lesa) { try { await uv.lesa(fid); } catch (e) { console.warn('[540] lesa', e); } }
     window.__p2flipi = 'ud';   // 500 velur þennan flipa þegar prófíllinn teiknast
     if (typeof window._openCompanySafe === 'function') { window._openCompanySafe(fid); return; }
     if (window.App && App.switchView) App.switchView('companies');
@@ -206,7 +212,7 @@
     let synilegt = false;
     for (const hid of HOSTS) {
       const h = document.getElementById(hid); if (!h) continue;
-      const s = strimill();
+      const s = strimill(hid);
       if (h.firstChild !== s) h.insertBefore(s, h.firstChild);
       if (!_vaktad.has(h)) {
         _vaktad.add(h);
@@ -215,10 +221,12 @@
       }
       if (h.offsetParent !== null) synilegt = true;
     }
-    if (synilegt) { if (!_g || Date.now() - _t > 60000) reload(); else teikna(); }
+    // Aðeins _t ræður endurlestri (eftir villu er _t sett 45 s aftur → næsta tilraun eftir 15 s, ekki á hverju tikki)
+    if (synilegt) { if (Date.now() - _t > 60000) reload(); else teikna(); }
   }
   setInterval(festa, 1000);
-  document.addEventListener('ud539:uppfaert', () => { _t = 0; if (_strip && _strip.offsetParent !== null) reload(); });
+  const synileg = () => [..._strips.values()].some((s) => s.offsetParent !== null);
+  document.addEventListener('ud539:uppfaert', () => { _t = 0; if (synileg()) reload(); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', festa); else festa();
 
   window.UdaYfirlit = { radir, reload, festa, TEG_DAGSKRA, version: '540' };

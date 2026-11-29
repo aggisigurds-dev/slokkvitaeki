@@ -120,8 +120,8 @@
     // Félagið (nafn, greiðandi) — skýrsluröðin ber customer_base_id og customer_name eins og hinar skýrslurnar (273/386)
     let co = (x && x.co) || null;
     if (!co) { const c = await sb.from('fyrirtaeki').select('id,nafn,customer_base_id').eq('id', fid).maybeSingle(); if (!c.error && c.data) co = c.data; }
-    const tilbuid = !!(AS() && AS().path);
-    const g = { rod: r.data || null, co, vf: vfAf(fid, r.data), t: tilbuid ? Date.now() : 0 };   // stillingar ólesnar → lesa aftur næst
+    const tilbuid = !!(AS() && AS().path && (!AS().isLoaded || AS().isLoaded()));
+    const g = { rod: r.data || null, co, vf: vfAf(fid, r.data), t: tilbuid ? Date.now() : 0 };   // stillingar ekki komnar af þjóni → lesa aftur næst
     _m.set(fid, g);
     return g;
   }
@@ -196,8 +196,12 @@
     if (!g || !g.rod) throw new Error('Kerfið er ekki skráð á staðinn (Kerfi og þjónusta)');
     const vf = vfAf(fid, g.rod);
     if (!vf.fra) vf.fra = idag();   // fest einu sinni — sjá vfUr
-    if (breyting.tidni != null) vf.tidni = +breyting.tidni;
-    if ('einingar' in breyting) vf.einingar = breyting.einingar === '' || breyting.einingar == null ? null : +breyting.einingar;
+    // ÞRÖNGUR patch (29.11.2026, rýni): aðeins reitirnir sem breytast fara í vistun — deepMerge á þjóninum sameinar. Áður fór allt
+    // vinnuformið eins og ÞESSI vél sá það, svo úrelt skyndiminni gat skrifað einingar=null / tidni=4 / nýrri fra yfir það vistaða.
+    const patch = {};
+    if (!blobAf(fid).fra && vf.fra) patch.fra = vf.fra;   // fest einu sinni — þegar stillingarnar eiga hana ekki enn
+    if (breyting.tidni != null) { vf.tidni = +breyting.tidni; patch.tidni = vf.tidni; }
+    if ('einingar' in breyting) { vf.einingar = breyting.einingar === '' || breyting.einingar == null ? null : +breyting.einingar; patch.einingar = vf.einingar; }
     let skjalVilla = null;
     if (breyting.skodun) {
       const k = breyting.skodun.k;
@@ -206,9 +210,11 @@
       // (ALLTAF LEYFA VISTUN) og notandinn fær viðvörun — næsta vistun á sama tímabili reynir aftur.
       try { sk.doc_id = await samstillaSkjal(fid, g, vf, k, sk); } catch (e) { skjalVilla = (e && e.message) || String(e); }
       vf.skodanir = Object.assign({}, vf.skodanir, { [k]: sk });
+      patch.skodanir = { [k]: sk };
     }
-    // Sama vistunarleið og 534/157/450: AppSettings.save sameinar (deepMerge) á þjóninum — aðeins þetta félag fer í vistun.
-    let ok; try { ok = (await AS().save({ [KEY]: { [String(fid)]: vf } })) !== false; } catch (e) { throw new Error((e && e.message) || String(e)); }
+    if (!Object.keys(patch).length) return true;   // ekkert að vista (t.d. fra þegar fest)
+    // Sama vistunarleið og 534/157/450: AppSettings.save sameinar (deepMerge) á þjóninum — aðeins þetta félag og þessir reitir.
+    let ok; try { ok = (await AS().save({ [KEY]: { [String(fid)]: patch } })) !== false; } catch (e) { throw new Error((e && e.message) || String(e)); }
     if (!ok) throw new Error('Vistun í stillingar mistókst — reyndu aftur');
     _m.set(fid, { rod: g.rod, co: g.co, vf, t: Date.now() });
     try { document.dispatchEvent(new CustomEvent('ud539:uppfaert', { detail: { fid } })); } catch (_) {}
@@ -364,7 +370,12 @@
     let sec = document.getElementById(ID);
     if (!okkar(g)) { if (sec) sec.remove(); return; }
     // `fra` fest við fyrstu sýn kerfis í þjónustu (einu sinni per hleðslu): án þess færðist hún með stadur_kerfi.uppfaert.
-    if (!_festFra.has(fid) && g.rod && !blobAf(fid).fra && g.vf.fra && AS() && AS().save) { _festFra.add(fid); vista(fid, {}).catch((e) => console.warn('[539] fra', e)); }
+    // Aðeins eftir FERSKAN lestur stillinga af þjóninum (AppSettings.load) sem sýnir enn enga fra — skyndiminni þessarar vélar
+    // dugar ekki sem heimild um að hún sé óskráð. vista({}) skrifar þá aðeins { fra } (þröngur patch).
+    if (!_festFra.has(fid) && g.rod && !blobAf(fid).fra && g.vf.fra && AS() && AS().save && AS().load) {
+      _festFra.add(fid);
+      Promise.resolve(AS().load()).then(() => { if (!blobAf(fid).fra) return vista(fid, {}); }).catch((e) => console.warn('[539] fra', e));
+    }
     css();
     if (!sec || sec.parentNode !== main) {
       if (sec) sec.remove();
