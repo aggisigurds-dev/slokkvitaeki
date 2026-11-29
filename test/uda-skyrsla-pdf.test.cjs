@@ -119,6 +119,7 @@ test('3 · 539: storage_path skrifað berum orðum, PDF fyrst, eldra PDF eytt ef
   assert.ok(i('if (sp !== rod.storage_path) await PDF.eyda(sp, fid)') > i(".insert(rod).select('id')"), 'eldra PDF fer EFTIR skrifin');
   assert.match(SRC539, /\.select\('id,storage_path'\)\.eq\('fyrirtaeki_id', fid\)\.eq\('doc_type', KERFI\)\.eq\('found_by', FOUND_BY\)/);
   assert.match(SRC539, /catch \(e\) \{ pdfVilla = /, 'PDF-villa stöðvar ekki röðina');
+  assert.match(SRC539, /\} catch \(e\) \{\s*\/\/[^\n]*\n\s*if \(rod\.storage_path && PDF && PDF\.eyda\) await PDF\.eyda\(rod\.storage_path, fid\);\s*throw e;/, 'skrifist röðin ekki fer nýja PDF-ið strax — ekkert munaðarlaust skjal');
   assert.match(SRC539, /sk\.pdf = s \? s\.pdf : null/, 'slóðin fylgir skoðuninni í stillingarnar');
   assert.match(SRC539, /else if \(pdfVilla\) \{[^\n]*toast\('⚠ Skoðunin og skýrsluröðin vistuðust en PDF-skýrslan ekki/);
   assert.match(SRC539, /UdaSkyrslaPdf\.slod\(sk\.pdf\)[^\n]*📄 PDF/, 'PDF-hlekkur í fæti tímabilsins');

@@ -11,9 +11,11 @@
  * og nótan fara með. Ómetinn liður prentast „Ekki metið" — aldrei sem í lagi. Gátlistinn er enn drög (539), svo skýrslan ber enga
  * staðla-vottun, aðeins „gátlisti þjónustuaðila".
  *
- * SLÓÐIN ER ÓÁGISKANLEG: fatið er opið til lesturs og repóið opið, svo fid + tímabil mega ekki duga til að finna skýrslu — slembihluti
- * (16 hex) fylgir hverju nafni. Eldra PDF sama tímabils er fjarlægt EFTIR að nýja er komið upp og röðin uppfærð, og aðeins undir
- * eigin forskeyti (erOkkarSlod). Dagur hreinsaður → 539 eyðir röðinni og kallar eyda() á skrána.
+ * SLÓÐIN BER SLEMBIHLUTA (16 hex): repóið er opið, svo fid + tímabil úr appinu mega ekki duga til að smíða slóð á skýrslu — sama vörn
+ * og tímastimpillinn í 386/233. Fatið `samningar` er samt opið til lesturs (samn_read) eins og fyrir allar aðrar skýrslur og reikninga
+ * þar; kúnninn fær sína skýrslu um gatt-doc (undirrituð, eignarhaldsprófuð), aldrei þessa slóð. Eldra PDF sama tímabils er fjarlægt
+ * EFTIR að nýja er komið upp og röðin uppfærð, og aðeins undir eigin forskeyti (erOkkarSlod); skrifist röðin ekki fjarlægir 539 nýja
+ * PDF-ið strax (ekkert munaðarlaust skjal með nafni kúnnans). Dagur hreinsaður → 539 eyðir röðinni og kallar eyda() á skrána.
  *
  * BREGÐIST PDF-ið (jsPDF hleðst ekki, upphal mistekst): 539 vistar skoðunina og röðina samt með storage_path = null — gáttin sýnir
  * þá „skjal vantar", aldrei gamalt skjal með gömlu efni — og notandinn fær viðvörun; næsta vistun á tímabilinu reynir aftur.

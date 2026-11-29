@@ -173,15 +173,21 @@
       catch (e) { pdfVilla = (e && e.message) || String(e); }
     } else pdfVilla = 'PDF-smiðurinn (541) er ekki hlaðinn';
     let id;
-    if (ids.length) {
-      const u = await sb.from('customer_documents').update(rod).eq('id', ids[0]).select('id'); if (u.error) throw u.error;
-      if (!u.data || !u.data.length) throw new Error('skýrsluröðin uppfærðist ekki');
-      if (ids.length > 1) { const d = await sb.from('customer_documents').delete().in('id', ids.slice(1)).eq('found_by', FOUND_BY); if (d.error) throw d.error; }   // tvítak úr kapphlaupi
-      id = ids[0];
-    } else {
-      const i = await sb.from('customer_documents').insert(rod).select('id'); if (i.error) throw i.error;
-      if (!i.data || !i.data.length) throw new Error('innsetning skýrsluraðar skilaði engu');
-      id = i.data[0].id;
+    try {
+      if (ids.length) {
+        const u = await sb.from('customer_documents').update(rod).eq('id', ids[0]).select('id'); if (u.error) throw u.error;
+        if (!u.data || !u.data.length) throw new Error('skýrsluröðin uppfærðist ekki');
+        if (ids.length > 1) { const d = await sb.from('customer_documents').delete().in('id', ids.slice(1)).eq('found_by', FOUND_BY); if (d.error) throw d.error; }   // tvítak úr kapphlaupi
+        id = ids[0];
+      } else {
+        const i = await sb.from('customer_documents').insert(rod).select('id'); if (i.error) throw i.error;
+        if (!i.data || !i.data.length) throw new Error('innsetning skýrsluraðar skilaði engu');
+        id = i.data[0].id;
+      }
+    } catch (e) {
+      // röðin skrifaðist ekki → nýja PDF-ið má ekki sitja munaðarlaust í opnu fati með nafni kúnnans (hver tilraun bætti annars við skrá)
+      if (rod.storage_path && PDF && PDF.eyda) await PDF.eyda(rod.storage_path, fid);
+      throw e;
     }
     if (PDF && PDF.eyda) for (const sp of gomlu) { if (sp !== rod.storage_path) await PDF.eyda(sp, fid); }   // eldra PDF fer eftir að röðin vísar á nýja
     return { id, pdf: rod.storage_path, villa: pdfVilla };
