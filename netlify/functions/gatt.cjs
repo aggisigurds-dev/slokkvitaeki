@@ -1241,6 +1241,18 @@ exports.handler = async (event) => {
       (sagaById[d.fyrirtaeki_id] = sagaById[d.fyrirtaeki_id] || []).push({ t: d.doc_type === 'brunakerfi' ? 'bru' : 'slokk', m: skMan(d), docId: d.id, x: d.skyrsla_texti ? String(d.skyrsla_texti).slice(0, 420) : null });
     });
     Object.keys(sagaById).forEach((k) => sagaById[k].sort((a, b) => String(b.m).localeCompare(String(a.m))));
+    // 29.11.2026 (Agnar: „úðakerfi þarf líka að komast inn í herobox … á bæði company profile og þjónustugátt"): úðakerfisstaða
+    // per bygging. Í þjónustu = v_stadur_kerfi vatnsúðakerfi hjá okkur; síðasta skoðun og fjöldi ársins úr reikningum (sölum
+    // með vidskiptategund=vatnsudakerfi á þessu fyrirtaeki_id) — sama hugsun og prófíllinn (500 udStada). Tíðni 4× á ári.
+    const udaById = {};
+    docs.forEach((d) => {
+      if (d.is_duplicate || d.fyrirtaeki_id == null || d.vidskiptategund !== 'vatnsudakerfi') return;
+      const m = udaById[d.fyrirtaeki_id] = udaById[d.fyrirtaeki_id] || { dagar: [], ar: {} };
+      if (d.doc_date) m.dagar.push(String(d.doc_date).slice(0, 10));
+      const y = d.year || (d.doc_date ? +String(d.doc_date).slice(0, 4) : 0);
+      if (y) m.ar[y] = (m.ar[y] || 0) + 1;
+    });
+    const udaOkkar = (sid) => (kerfiById[sid] || []).some((x) => /vatnsúðakerfi|vatnsudakerfi/i.test(String(x.k || '')) && x.adili === 'okkar');
     const buildings = sites.map((s) => {
       const st = stById[s.id] || {};
       const slo = pickHose(factSloById[s.id], liveBslById[s.id]);
@@ -1272,6 +1284,10 @@ exports.handler = async (event) => {
         bru_skodun_manudur: bruEntry && bruEntry.inspect_month != null ? Number(bruEntry.inspect_month) : null,
         bru_einingar: (() => { const e = bruOn ? bruEiningar(s.id) : null; return e ? e.n : null; })(),
         bru_einingar_heimild: (() => { const e = bruOn ? bruEiningar(s.id) : null; return e ? e.heimild : null; })(),
+        uda_i_thjonustu: udaOkkar(s.id),
+        uda_sidast: (() => { const u = udaById[s.id]; return u && u.dagar.length ? u.dagar.slice().sort().slice(-1)[0] : null; })(),
+        uda_n: (() => { const u = udaById[s.id]; return u ? (u.ar[new Date().getFullYear()] || 0) : 0; })(),
+        uda_tidni: 4,
         taeki: slokkMinusHose(rawTotal, slo),
         slo: slo,
         // Upplýsingar um fasteignina (mynd, stærð, ár, tegund, lýsing) — opinberar upplýsingar

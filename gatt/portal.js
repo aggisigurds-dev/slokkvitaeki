@@ -295,6 +295,7 @@
           hus: b.hus && typeof b.hus === 'object' ? b.hus : null, bru_lysing: b.bru_lysing || null, prufa: !!b.prufa,
           bru_ein: b.bru_einingar != null && +b.bru_einingar > 0 ? +b.bru_einingar : null, bru_ein_heimild: b.bru_einingar_heimild || null,
           i_thjonustu: b.i_thjonustu, skodun_manudur: b.skodun_manudur, bru_skodun_manudur: b.bru_skodun_manudur,
+          uda_i_thjonustu: !!b.uda_i_thjonustu, uda_sidast: b.uda_sidast || null, uda_n: b.uda_n != null ? +b.uda_n : 0, uda_tidni: b.uda_tidni || 4,
           ar_slokk: b.ar_slokk || [], ar_bru: b.ar_bru || [], sidasta_ar: b.sidasta_ar, saga: Array.isArray(b.saga) ? b.saga : [],
           kerfi: Array.isArray(b.kerfi) ? b.kerfi : [], flokkun: b.flokkun || null,
           eldvarnabok: Array.isArray(b.eldvarnabok) ? b.eldvarnabok : null };
@@ -410,6 +411,11 @@
     else if (b.br) add('Kerfi', b.bru_skodun_manudur, lastDocYear(b.ar_bru));
     // 17.11.2026 (lota 10): brunakerfi í þjónustu en engin skoðun skráð → „ekki skráð", ekki autt.
     if (b.br && !out.some(function (x) { return x[0] === 'Kerfi'; })) out.push(['Kerfi', EKKI_SKRAD]);
+    // 29.11.2026 (Agnar): vatnsúðakerfi í þjónustu — síðasta skoðun úr reikningi (dd/mm/áá), annars „ekki skráð".
+    if (b.uda_i_thjonustu) {
+      var uq = b.uda_sidast ? /^(\d{4})-(\d{2})-(\d{2})/.exec(String(b.uda_sidast)) : null;
+      out.push(['Úðakerfi', uq ? uq[3] + '/' + uq[2] + '/' + uq[1].slice(2) : EKKI_SKRAD]);
+    }
     return out;
   }
   // Tvær línur þegar húsið er í báðum þjónustum — slökk og brunakerfi ráða
@@ -427,6 +433,7 @@
       var n0 = lines.length; line('Kerfi', b.bru_skodun_manudur, lastDocYear(b.ar_bru));
       if (lines.length === n0) lines.push('Kerfi: ' + EKKI_SKRAD);   // 17.11.2026: í þjónustu en enginn skoðunarmánuður skráður
     }
+    if (b.uda_i_thjonustu) lines.push('Úðakerfi: ' + (b.uda_tidni || 4) + '×/ári');   // 29.11.2026: tíðni (4× á ári), ekki fastur mánuður
     return lines.join('|');
   }
 
