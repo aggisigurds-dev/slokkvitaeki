@@ -29,8 +29,22 @@ const path = require('path');
 const { execFileSync, spawnSync } = require('child_process');
 
 const REPO = path.resolve(__dirname, '..', '..', '..', '..', '..', '..');
+// LYKILL (29.11.2026): þjónustulykill úr luna-bridge/.env — SAMA leið og önnur skrif-tól hússins (tools/veidi-vaktin.cjs),
+// aldrei í kóða/repói (repóið er opinbert). Verkamaðurinn les fyrirtaeki/uttaeki/customers_base í `undirbua`; eftir RLS-lokunina
+// 23.11.2026 hefur anon-lykillinn (js/config.js) EKKI SELECT á þær → 42501 „undirbua fellur á fyrsta kalli" (verk 68/69/70).
+// Service-role fer framhjá RLS eins og Netlify-föllin (_portal.cjs) og CI. Á vél ÁN .env fellur hann aftur á anon svo biðröðin
+// virki áfram, en data-lestur fellur þá enn á RLS — aðvörunin neðar segir frá því. ALDREI „GRANT SELECT TO anon" (opnar vegginn).
+(function () {
+  try {
+    const ENV = ['C:/Users/Slokkvitaeki/luna-bridge/.env', path.join(REPO, '..', 'luna-bridge', '.env')].find((p) => { try { return fs.existsSync(p); } catch (_) { return false; } });
+    if (ENV) for (const l of fs.readFileSync(ENV, 'utf8').split(/\r?\n/)) { const m = /^([A-Z_]+)=(.*)$/.exec(l); if (m && !process.env[m[1]]) process.env[m[1]] = m[2].trim(); }
+  } catch (_) {}
+})();
 const cfg = fs.readFileSync(path.join(REPO, 'js', 'config.js'), 'utf8');
-const U = cfg.match(/SUPABASE_URL\s*=\s*['"]([^'"]+)/)[1], K = cfg.match(/SUPABASE_KEY\s*=\s*['"]([^'"]+)/)[1];
+const U = process.env.SUPABASE_URL || cfg.match(/SUPABASE_URL\s*=\s*['"]([^'"]+)/)[1];
+const SERVICE = !!process.env.SUPABASE_SERVICE_ROLE_KEY;
+const K = process.env.SUPABASE_SERVICE_ROLE_KEY || cfg.match(/SUPABASE_KEY\s*=\s*['"]([^'"]+)/)[1];
+if (!SERVICE) console.error('[bgr_verk] AÐVÖRUN: enginn þjónustulykill (luna-bridge/.env) — nota anon; data-lestur (fyrirtaeki/uttaeki/customers_base) fellur á RLS (42501) síðan 23.11.2026.');
 const H = { apikey: K, Authorization: 'Bearer ' + K, 'Content-Type': 'application/json', Prefer: 'return=representation' };
 const VEFUR = process.env.BGR_VEFUR || 'https://slokkvitaeki.netlify.app';
 const VINNA = process.env.BGR_VINNA || path.join(os.homedir(), 'bgr-verk');
