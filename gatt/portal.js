@@ -297,6 +297,7 @@
           bru_ein: b.bru_einingar != null && +b.bru_einingar > 0 ? +b.bru_einingar : null, bru_ein_heimild: b.bru_einingar_heimild || null,
           i_thjonustu: b.i_thjonustu, skodun_manudur: b.skodun_manudur, bru_skodun_manudur: b.bru_skodun_manudur,
           uda_i_thjonustu: !!b.uda_i_thjonustu, uda_skodun: b.uda_skodun || null, uda_tidni: b.uda_tidni || 4,
+          stigl_i_thjonustu: !!b.stigl_i_thjonustu, stigl_manudur: b.stigl_manudur || null, stigl_skodun: b.stigl_skodun || null,
           ar_slokk: b.ar_slokk || [], ar_bru: b.ar_bru || [], sidasta_ar: b.sidasta_ar, saga: Array.isArray(b.saga) ? b.saga : [],
           kerfi: Array.isArray(b.kerfi) ? b.kerfi : [], flokkun: b.flokkun || null,
           eldvarnabok: Array.isArray(b.eldvarnabok) ? b.eldvarnabok : null };
@@ -417,6 +418,11 @@
       var um = b.uda_skodun ? /^(\d{4})-(\d{2})$/.exec(String(b.uda_skodun)) : null;
       if (um) add('Úðakerfi', +um[2], +um[1]); else out.push(['Úðakerfi', EKKI_SKRAD]);
     }
+    // 30.11.2026 (Agnar): stigleiðsla í þjónustu — síðasta yfirferð (MM/ÁÁÁÁ) úr þjónustustöðunni, annars „ekki skráð".
+    if (b.stigl_i_thjonustu) {
+      var sm = b.stigl_skodun ? /^(\d{4})-(\d{2})$/.exec(String(b.stigl_skodun)) : null;
+      if (sm) add('Stigleiðsla', +sm[2], +sm[1]); else out.push(['Stigleiðsla', EKKI_SKRAD]);
+    }
     return out;
   }
   // Tvær línur þegar húsið er í báðum þjónustum — slökk og brunakerfi ráða
@@ -435,6 +441,11 @@
       if (lines.length === n0) lines.push('Kerfi: ' + EKKI_SKRAD);   // 17.11.2026: í þjónustu en enginn skoðunarmánuður skráður
     }
     if (b.uda_i_thjonustu) lines.push('Úðakerfi: ' + (b.uda_tidni || 4) + '×/ári');   // 29.11.2026: tíðni (4× á ári), ekki fastur mánuður
+    if (b.stigl_i_thjonustu) {   // 30.11.2026: árleg yfirferð í skráðum mánuði; ár aðeins þegar fyrri yfirferð er til
+      var n1 = lines.length, sAr = b.stigl_skodun ? Number(String(b.stigl_skodun).slice(0, 4)) : null;
+      line('Stigleiðsla', b.stigl_manudur, sAr);
+      if (lines.length === n1) lines.push('Stigleiðsla: ' + EKKI_SKRAD);
+    }
     return lines.join('|');
   }
 
