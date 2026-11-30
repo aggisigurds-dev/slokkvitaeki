@@ -2304,6 +2304,29 @@
       var linked = state==='done'||state==='hist';
       return _ymEl(state, tip, y, linked?url:'', null, state==='done', bundled && state==='done');
     }
+    // 30.11.2026 (Agnar, skjáskot af árskössunum: „vantar 3ja punktinn, Leiðslur … og á Miðgarð 4ja punktinn úðakerfi"):
+    // aðrar þjónustur fá sína línu í hverjum árskassa, á eftir Tæki og Kerfi. ✓ grænt = skýrsla á skrá, ✓ blátt = aðeins reikningur,
+    // ! = þetta ár og skoðun ókomin (rautt þegar skoðunarmánuðurinn er liðinn), — = ekkert. Sömu merki og litir og hinar línurnar.
+    var _THJ_LINA = { stigleidsla: 'Leiðslur', vatnsudakerfi: 'Úðakerfi', slokkvikerfi_eldhus: 'Eldhús', neydarlysing: 'Neyðarlýs.', reyklosun: 'Reyklosun' };
+    var _THJ_ROD = ['stigleidsla', 'vatnsudakerfi', 'slokkvikerfi_eldhus', 'neydarlysing', 'reyklosun'];
+    function adrarLinur(co){
+      var l = (co ? (adrarThj[String(co.id)] || []) : []).slice();
+      l.sort(function(a,b){ var x=_THJ_ROD.indexOf(a.kerfi), y=_THJ_ROD.indexOf(b.kerfi); return (x<0?99:x)-(y<0?99:y); });
+      return l;
+    }
+    function yrMiniAnnad(y, r, isCur){
+      var a = adrarAr[r.fyrirtaeki_id+'|'+r.kerfi+'|'+y] || null, heiti = r.kerfi_heiti || r.kerfi, state, tip;
+      if (a && a.rep) { state='done'; tip='Skýrsla á skrá · '+heiti+' · '+y+(a.inv?' · reikningur á skrá':''); }
+      else if (a && a.inv) { state='hist'; tip='Reikningur á skrá, engin skýrsla · '+heiti+' · '+y; }
+      else if (isCur) {
+        var lidin = false;
+        if (r.naesta_skodun) { var lok = new Date(String(r.naesta_skodun).slice(0,7)+'-01T00:00:00'); lok.setMonth(lok.getMonth()+1); lidin = lok.getTime() <= Date.now(); }
+        state = lidin ? 'overdue' : 'due';
+        tip = (lidin ? 'Skoðun liðin — engin skýrsla enn' : (r.naesta_skodun ? 'Á áætlun — skoðun ókomin ('+monthLabel(r.naesta_skodun)+')' : 'Í þjónustu — engin skýrsla enn'))+' · '+heiti+' · '+y;
+      }
+      else { state='none'; tip='Engin skýrsla · '+heiti+' · '+y; }
+      return _ymEl(state, tip, y, '', null, !!(a && a.rep), !!(a && a.inv));
+    }
     // Staflar slökkvitækja-/brunakerfis-frumu eftir völdum þjónusturofa.
     // brOn=false → sleppa brunakerfis-línunni fyrir byggingu sem er EKKI í
     // brunakerfisþjónustu (ósk Agnars 2026-07-28: „taka út brunakerfisþjónustu
@@ -2425,12 +2448,23 @@
     // 30.11.2026 (Agnar um stigleiðslu: „já á að sjást"): AÐRAR þjónustur en slökkvitæki og brunaviðvörunarkerfi lesnar úr
     // v_thjonusta_stada (R6 í docs/GAGNALIKAN.md) — stigleiðsla, vatnsúðakerfi og hver sú tegund sem bætist við í `kerfi`
     // birtist í „Næsta skoðun" án frekari kóða. Bregðist sóknin standa línurnar tvær óbreyttar.
-    var adrarThj = {};
+    var adrarThj = {}, adrarAr = {};
     try {
       if (coIds.length && window.DB && DB.sb) {
         var thq = await DB.sb.from('v_thjonusta_stada').select('fyrirtaeki_id,kerfi,kerfi_heiti,naesta_skodun,manudur').in('fyrirtaeki_id', coIds).eq('i_thjonustu', true).not('kerfi', 'in', '(slokkvitaeki,brunavidvorunarkerfi)');
         if (thq.error) throw thq.error;
         (thq.data||[]).forEach(function(r){ (adrarThj[String(r.fyrirtaeki_id)] = adrarThj[String(r.fyrirtaeki_id)] || []).push(r); });
+        // Ársreitirnir (Leiðslur / Úðakerfi …): skýrsla og reikningur per ár úr atburðabókinni (R4). Aðeins sótt ef einhver staður er í slíkri þjónustu.
+        if (Object.keys(adrarThj).length) {
+          var atq = await DB.sb.from('stadur_atburdir').select('fyrirtaeki_id,kerfi,ar,tegund').in('fyrirtaeki_id', Object.keys(adrarThj)).not('kerfi', 'in', '(slokkvitaeki,brunavidvorunarkerfi)').not('kerfi', 'is', null).limit(3000);
+          if (atq.error) throw atq.error;
+          (atq.data||[]).forEach(function(a){
+            var rep = /^(skyrsla|skodun)/.test(String(a.tegund||'')), inv = a.tegund==='reikningur' || a.tegund==='sala';
+            if (!rep && !inv) return;
+            var k = a.fyrirtaeki_id+'|'+a.kerfi+'|'+a.ar, o = adrarAr[k] || (adrarAr[k] = { rep:false, inv:false });
+            if (rep) o.rep = true; if (inv) o.inv = true;
+          });
+        }
       }
     } catch(e) { console.warn('[rekstrarfelog] aðrar þjónustur', e); try { if (window.logProblem) window.logProblem('rf_adrar_thjonustur_failed', String((e&&e.message)||e).slice(0,120), { severity: 'warn' }); } catch(_) {} }
     var pdByCo = {};
@@ -2623,13 +2657,16 @@
       // EINN „Skoðanir · Skjöl" dálkur með ársreitum eins og í Þjónustugáttinni: einn kassi á ár, lína 1 = Tæki (slökkvitæki),
       // lína 2 = Kerfi (brunakerfi, aðeins fyrir byggingar í brunakerfisþjónustu). Skýringin „Tæki/Kerfi" stendur vinstra megin.
       var _showBrRow = showBr && bruInSvc;
+      var _adr = _state.svc==='both' ? adrarLinur(co) : [];   // Leiðslur, Úðakerfi … aðeins í „Bæði"-sýn (rofinn síar hinar tvær)
       var _yStrips='';
-      if(showSl || _showBrRow){
+      if(showSl || _showBrRow || _adr.length){
         var _lab = (showSl ? '<span title="🧯 Slökkvitæki'+(bgrSl?esc(bgrTxt):'')+'">Tæki</span>' : '') +
-                   (_showBrRow ? '<span title="🚨 Brunakerfi'+(bgrBr?esc(bgrTxt):'')+'">Kerfi</span>' : '');
+                   (_showBrRow ? '<span title="🚨 Brunakerfi'+(bgrBr?esc(bgrTxt):'')+'">Kerfi</span>' : '') +
+                   _adr.map(function(r){ return '<span title="'+esc(r.kerfi_heiti||r.kerfi)+'">'+esc(_THJ_LINA[r.kerfi] || String(r.kerfi_heiti||r.kerfi).slice(0,9))+'</span>'; }).join('');
         var _boxes = ['2023','2024','2025','2026'].map(function(y,i){
           return '<div class="rf-yb"><div class="rf-yb__y">’'+y.slice(-2)+'</div><div class="rf-yb__mk">'+
-            (showSl ? slMarks[i] : '')+(_showBrRow ? brMarks[i] : '')+'</div></div>';
+            (showSl ? slMarks[i] : '')+(_showBrRow ? brMarks[i] : '')+
+            _adr.map(function(r){ return yrMiniAnnad(y, r, y===CURY); }).join('')+'</div></div>';
         }).join('');
         _yStrips = '<div class="rf-ybs"><div class="rf-ybs__lab" aria-hidden="true">'+_lab+'</div>'+_boxes+'</div>';
       }
