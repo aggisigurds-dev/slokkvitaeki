@@ -2308,10 +2308,11 @@
     // brOn=false → sleppa brunakerfis-línunni fyrir byggingu sem er EKKI í
     // brunakerfisþjónustu (ósk Agnars 2026-07-28: „taka út brunakerfisþjónustu
     // hjá þeim sem eru ekki skráð í þá þjónustu"). Sjálfgefið true.
-    function stackTd(slHtml, brHtml, cls, brOn){
+    function stackTd(slHtml, brHtml, cls, brOn, auka){
       var p=[];
       if(showSl) p.push('<span>'+slHtml+'</span>');
       if(showBr && brOn!==false) p.push('<span>'+brHtml+'</span>');
+      if(auka && _state.svc==='both') auka.forEach(function(h){ p.push('<span>'+h+'</span>'); });
       return '<td class="c'+(cls?' '+cls:'')+'"><div class="rf-stack">'+p.join('')+'</div></td>';
     }
     // Tvílínu-lykill undir dálkhaus (🧯 SLÖKKVI / 🚨 BRUNA) — fylgir rofanum,
@@ -2319,6 +2320,20 @@
     function svcKey(){
       if(_state.svc!=='both') return '';
       return '<span class="rf-yh__k"><i class="sl">🧯 SLÖKKVI</i><i class="br">🚨 BRUNA</i></span>';
+    }
+    // Aðrar þjónustur (stigleiðsla, úði …): stutt heiti + mánuður næstu skoðunar. Rautt aðeins þegar skoðunarmánuðurinn er LIÐINN
+    // (skoðun „í desember" er ekki fallin 1. desember).
+    var _THJ_STUTT = { stigleidsla: 'Stigl.', vatnsudakerfi: 'Úði', slokkvikerfi_eldhus: 'Eldhús', neydarlysing: 'Neyðarl.', reyklosun: 'Reykl.' };
+    function adrarPillur(co){
+      var l = co ? (adrarThj[String(co.id)] || []) : [];
+      return l.map(function(r){
+        var st = _THJ_STUTT[r.kerfi] || String(r.kerfi_heiti||r.kerfi).slice(0,7);
+        var tip = esc((r.kerfi_heiti||r.kerfi)+(r.naesta_skodun?' · næsta skoðun '+r.naesta_skodun:' · næsta skoðun óskráð'));
+        if(!r.naesta_skodun) return '<span class="rf-next rf-next--none" title="'+tip+'">'+esc(st)+' —</span>';
+        var lok = new Date(String(r.naesta_skodun).slice(0,7)+'-01T00:00:00'); lok.setMonth(lok.getMonth()+1);
+        var lidin = lok.getTime() <= Date.now();
+        return '<span class="rf-next rf-next--'+(lidin?'overdue':'ok')+'" title="'+tip+'">'+esc(st)+' '+esc(monthLabel(r.naesta_skodun))+'</span>';
+      });
     }
     function nextPill(date, svc, overdue){
       var icon = svc==='sl' ? '🧯' : '🚨';
@@ -2407,6 +2422,17 @@
     // Payday per STAÐ: R-númer úr solur.customer_id (= fyrirtaeki.id), svo PD-númer
     // úr speglinum á reference. Aldrei „allar kröfur kennitölunnar" á hverja línu
     // (Urðarhvarf 2 = R-000719/PD 208; Máni á ekkert af Heimaleigu-kröfunum).
+    // 30.11.2026 (Agnar um stigleiðslu: „já á að sjást"): AÐRAR þjónustur en slökkvitæki og brunaviðvörunarkerfi lesnar úr
+    // v_thjonusta_stada (R6 í docs/GAGNALIKAN.md) — stigleiðsla, vatnsúðakerfi og hver sú tegund sem bætist við í `kerfi`
+    // birtist í „Næsta skoðun" án frekari kóða. Bregðist sóknin standa línurnar tvær óbreyttar.
+    var adrarThj = {};
+    try {
+      if (coIds.length && window.DB && DB.sb) {
+        var thq = await DB.sb.from('v_thjonusta_stada').select('fyrirtaeki_id,kerfi,kerfi_heiti,naesta_skodun,manudur').in('fyrirtaeki_id', coIds).eq('i_thjonustu', true).not('kerfi', 'in', '(slokkvitaeki,brunavidvorunarkerfi)');
+        if (thq.error) throw thq.error;
+        (thq.data||[]).forEach(function(r){ (adrarThj[String(r.fyrirtaeki_id)] = adrarThj[String(r.fyrirtaeki_id)] || []).push(r); });
+      }
+    } catch(e) { console.warn('[rekstrarfelog] aðrar þjónustur', e); try { if (window.logProblem) window.logProblem('rf_adrar_thjonustur_failed', String((e&&e.message)||e).slice(0,120), { severity: 'warn' }); } catch(_) {} }
     var pdByCo = {};
     try {
       if (coIds.length && window.DB && DB.sb) {
@@ -2611,7 +2637,7 @@
       if((showSl&&isOver&&slHasData)||(showBr&&bOver)) nOverdue++;
       var nextCell = stackTd(
         nextPill(st&&st.next?st.next:null,'sl',isOver&&slHasData),
-        nextPill(bx?bx.next:null,'br',bOver), 'rf-nextcell', bruInSvc);
+        nextPill(bx?bx.next:null,'br',bOver), 'rf-nextcell', bruInSvc, adrarPillur(co));
       // 4px litarönd vinstra megin: rauð = skoðun liðin, græn = eitthvert ár
       // með úttekt/skýrslu, annars grá (blánar á hover gegnum CSS).
       var anyDone = (showSl&&(d23||d24||d25||d26)) || (showBr&&Object.keys(bY).length>0);

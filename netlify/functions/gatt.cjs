@@ -911,6 +911,8 @@ exports.handler = async (event) => {
         teikn: siteIds.length ? g(`teikning_bord?company_id=in.(${siteIds.join(',')})&select=company_id,haedir,image_url,markers`) : null,
         beidni: g(`thjonustubeidni?source=eq.gatt&${BF('customer_base_id')}&status=in.(nytt,i_vinnslu)&deleted_at=is.null&select=fyrirtaeki_id`),
         kerfi: siteIds.length ? g(`v_stadur_kerfi?fyrirtaeki_id=in.(${idsQ})&select=fyrirtaeki_id,kerfi,til_stadar,skylt,krafa_heimild,krafa_url,skilyrdi,thjonustuadili`) : null,
+        // 30.11.2026: stigleiðsla úr nýju þjónustutöflunni (v_thjonusta_stada — R6 í docs/GAGNALIKAN.md: lesarar lesa viewin)
+        thj: siteIds.length ? g(`v_thjonusta_stada?fyrirtaeki_id=in.(${idsQ})&kerfi=eq.stigleidsla&i_thjonustu=is.true&select=fyrirtaeki_id,manudur,sidasta_skodun`) : null,
         flokkun: siteIds.length ? g(`v_stadur_flokkun?fyrirtaeki_id=in.(${idsQ})&select=fyrirtaeki_id,tegund_heiti,notkunarflokkur,m2,haedir`) : null,
         erindi: g(`thjonustubeidni?${ERINDI_FILT}&${BF('customer_base_id')}&deleted_at=is.null&created_at=gte.${encodeURIComponent(sinceQ)}&select=${ERINDI_SEL}&order=created_at.desc&limit=300`),
         eb: siteIds.length ? g(`eldvarnabok?fyrirtaeki_id=in.(${siteIds.join(',')})&manudur=gte.${fraQ}&select=fyrirtaeki_id,manudur,svor,stada,undirritad_af,undirritad_at,updated_at,erindi_id&order=manudur.desc`) : null,
@@ -1256,6 +1258,10 @@ exports.handler = async (event) => {
       if (!udaReikn[d.fyrirtaeki_id] || m > udaReikn[d.fyrirtaeki_id]) udaReikn[d.fyrirtaeki_id] = m;
     });
     const udaOkkar = (sid) => (kerfiById[sid] || []).some((x) => /vatnsúðakerfi|vatnsudakerfi/i.test(String(x.k || '')) && x.adili === 'okkar');
+    // 30.11.2026 (Agnar: „já á að sjást"): stigleiðsla í byggingarhaus við hlið Tæki/Kerfi/Úðakerfi. Aðild, skoðunarmánuður og
+    // síðasta skoðun koma úr v_thjonusta_stada. Bregðist sóknin stendur gáttin óbreytt (engin stigleiðslulína).
+    const stiglById = {};
+    try { const tr = Q.thj ? await Q.thj : null; if (tr && tr.ok) (await tr.json()).forEach((r) => { stiglById[r.fyrirtaeki_id] = { m: r.manudur != null ? Number(r.manudur) : null, s: r.sidasta_skodun ? String(r.sidasta_skodun).slice(0, 7) : null }; }); } catch (_) {}
     const udaSkodun = (sid) => { const sk = (sagaById[sid] || []).filter((e) => e.t === 'ud')[0]; return (sk && sk.m) || udaReikn[sid] || null; };
     const buildings = sites.map((s) => {
       const st = stById[s.id] || {};
@@ -1281,6 +1287,9 @@ exports.handler = async (event) => {
         uda_i_thjonustu: udaOkkar(s.id),
         uda_skodun: udaSkodun(s.id),
         uda_tidni: 4,
+        stigl_i_thjonustu: !!stiglById[s.id],
+        stigl_manudur: stiglById[s.id] ? stiglById[s.id].m : null,
+        stigl_skodun: stiglById[s.id] ? stiglById[s.id].s : null,
         stada: st.stada || (s.er_i_thjonustu === false ? 'ekki_i_thjonustu' : 'engin_skyrsla'),
         sidasta_ar: GY.lastYear(arSlokk) || st.report_year || null,
         ar_slokk: arSlokk,
