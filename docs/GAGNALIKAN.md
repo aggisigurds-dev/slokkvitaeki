@@ -61,6 +61,10 @@ röð. Það sem þarf ákvörðun Agnars (kennitala, sameining, þjónustustað
 1. `insert into kerfi (kodi, heiti, sjalfstaed, tidni_man, stadall, teymi, skyrslutegund, vidskiptategund, rod) values (…)`.
 2. Staður fer í þjónustuna: `select thjonusta_setja(<fyrirtaeki_id>, '<kodi>', true, <mánuður>, false, '<hver>')`.
 3. Skýrsla/reikningur fær `kerfi` í `stadur_atburdir` gegnum `vidskiptategund`/`skyrslutegund` kerfisins (bakfyllingin merkir).
+   Frá 30.11.2026 (`sql/2026-11-30_skyrsla_atburdur_ur_kerfi.sql`): skýrsla úr appinu verður að atburði STRAX. Kveikjan
+   `trg_cd_skyrsla_atburdur` á `customer_documents` les `kerfi.skyrslutegund` og heldur atburðinum samstiga röðinni (ný, breytt, eydd)
+   fyrir allar tegundir nema `uttektarskyrsla` og `brunakerfi`, sem halda næturbakfyllingunni. Fyrir þann dag varð skýrsla nýrrar
+   tegundar aldrei að atburði (mælt: úðakerfisskýrsla úr 539). Fyrirmyndir: úðakerfi (539/541) og stigleiðsla (543/544).
 4. `v_thjonusta_stada` sýnir röðina með síðustu/næstu skoðun og ósamræmi. Ekkert annað þarf. Ef eitthvað annað þarf er það brot á R3.
 
 ## Það sem enn er arfleifð (færist, í þessari röð)

@@ -81,6 +81,7 @@
     ['slt', 'Slökkvitækjaþjónusta'],
     ['bk', 'Brunakerfisþjónusta'],
     ['ud', 'Vatnsúðakerfi'],   /* 28.11.2026 (Agnar): eigin þjónustuflipi, ljósblár — sést aðeins þegar kerfið er í þjónustu hjá okkur (stadur_kerfi) */
+    ['st', 'Stigleiðsla'],     /* 30.11.2026 (Agnar): eigin þjónustuflipi, messing — sést aðeins þegar staðurinn er í stigleiðsluþjónustu (v_thjonusta_stada) */
     ['teikn', 'Teikningar'],
     ['bygg', 'Byggingarupplýsingar'],
     ['kjor', 'Sérkjör'],
@@ -97,6 +98,7 @@
     ['#_sks-bru', 'bk'],
     ['#_kt450', 'bk adrar'],
     ['#_ud539', 'ud'],          /* vinnuform vatnsúðakerfis (539) */
+    ['#_st543', 'st'],          /* skýrsluform stigleiðslu (543) */
     ['#_bs468', 'bygg'],
     ['#co-fp-section', 'teikn'],
     ['#_bgm477', 'bygg teikn'],
@@ -131,6 +133,7 @@
     G + '[data-p2tab="slt"] > [data-p2t]:not([data-p2t~="slt"]),' +
     G + '[data-p2tab="bk"] > [data-p2t]:not([data-p2t~="bk"]),' +
     G + '[data-p2tab="ud"] > [data-p2t]:not([data-p2t~="ud"]),' +
+    G + '[data-p2tab="st"] > [data-p2t]:not([data-p2t~="st"]),' +
     G + '[data-p2tab="teikn"] > [data-p2t]:not([data-p2t~="teikn"]),' +
     G + '[data-p2tab="bygg"] > [data-p2t]:not([data-p2t~="bygg"]),' +
     G + '[data-p2tab="kjor"] > [data-p2t]:not([data-p2t~="kjor"]),' +
@@ -386,6 +389,11 @@
     M + ' .p2-flipar button[data-t="ud"]:not([aria-selected="true"]):hover{filter:brightness(1.12)}' +
     M + ' .p2-flipar button[data-t="ud"][aria-selected="true"]{box-shadow:inset 0 3px 0 #2d8ac6}' +
     M + ' .p2-flipar button[data-t="ud"][hidden]{display:none!important}' +
+    /* 30.11.2026 (Agnar): stigleiðsla er fjórði þjónustuflipinn, messing — sami málmur og takkinn í 534 */
+    M + ' .p2-flipar button[data-t="st"]:not([aria-selected="true"]){background:linear-gradient(180deg,#a86a17,#5e3a0a);color:#fff3dc;box-shadow:inset 0 2px 0 #e9bd6a}' +
+    M + ' .p2-flipar button[data-t="st"]:not([aria-selected="true"]):hover{filter:brightness(1.12)}' +
+    M + ' .p2-flipar button[data-t="st"][aria-selected="true"]{box-shadow:inset 0 3px 0 #a86a17}' +
+    M + ' .p2-flipar button[data-t="st"][hidden]{display:none!important}' +
     M + '[data-p2tab] > .p2-flipar ~ [data-p2t]{border-radius:0 0 14px 14px}' +
     /* Teikningar-flipinn */
     '#companies-main .p2-teikn{background:#fff;border-radius:0 0 14px 14px;padding:16px 18px;color:#11141c;box-shadow:inset 0 1px 0 rgba(20,24,34,.08)}' +
@@ -1139,6 +1147,15 @@
     });
     var ub = sel(m, '#p2-flipar button[data-t="ud"]');
     if (ub) { var uOk = !!_udS; if (ub.hidden !== !uOk) ub.hidden = !uOk; if (!uOk && m.getAttribute('data-p2tab') === 'ud') velja(m, 'skjol'); }
+    /* 30.11.2026: stigleiðsluflipinn — sýnilegur aðeins í þjónustu; undirlínan ber skoðunarmánuð og síðustu yfirferð (543 les viewið) */
+    var _stS = null; try { _stS = (window.StiglVinnuform && StiglVinnuform.stada && window._currentCompanyId) ? StiglVinnuform.stada(window._currentCompanyId) : null; } catch (_) { _stS = null; }
+    var stb = sel(m, '#p2-flipar button[data-t="st"]');
+    if (stb) {
+      var sOk = !!(_stS && _stS.okkar); if (stb.hidden !== !sOk) stb.hidden = !sOk;
+      var su = stb.querySelector('.u'), sT = sOk ? ['árleg yfirferð', _stS.man || '', _stS.sidast ? 'síðast ' + _stS.sidast : ''].filter(Boolean).join(' · ') : '';
+      if (su) { if (su.textContent !== sT) su.textContent = sT; su.hidden = !sT; }
+      if (!sOk && m.getAttribute('data-p2tab') === 'st') velja(m, 'skjol');
+    }
     var c = sel(m, '#p2-flipar button[data-t="slt"] .c');
     if (c) { c.textContent = d.nSlt ? d.nSlt : ''; c.hidden = !d.nSlt; }
     var ca = sel(m, '#p2-flipar button[data-t="adrar"] .c');
@@ -1340,4 +1357,5 @@
   window.Prof2.tikk = tikk;
   // 28.11.2026: vinnuform vatnsúðakerfis (539) og þjónustutakkarnir (534) tilkynna breytta stöðu kerfisins → haus/KPI/flipi endurteiknast strax
   document.addEventListener('ud539:uppfaert', function () { sig = ''; try { tikk(); } catch (_) {} });
+  document.addEventListener('st543:uppfaert', function () { sig = ''; try { tikk(); } catch (_) {} });
 })();
