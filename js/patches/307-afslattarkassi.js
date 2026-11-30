@@ -65,6 +65,22 @@
       .${BOX} ._ahop-section,
       .${BOX} ._cad-section,
       .${BOX} ._cpr-section{margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+      /* 30.11.2026 — Gildandi kjör: ein tafla sem segir með heitum hvað gildir í hverjum flokki og hvaðan það kemur */
+      .${BOX} ._afsl-kjor{padding:12px 15px 4px}
+      .${BOX} ._afsl-kjor:empty{display:none}
+      .${BOX} ._afsl-kt{background:#fff;border-radius:8px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(20,24,34,.14),0 2px 4px rgba(10,14,22,.12)}
+      .${BOX} ._afsl-kh{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding:9px 12px;background:#17191d;color:#eef1f4;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+      .${BOX} ._afsl-kh small{font-size:11px;font-weight:500;letter-spacing:0;text-transform:none;color:#c9cfd9}
+      .${BOX} ._afsl-kr{display:flex;align-items:baseline;gap:4px 14px;flex-wrap:wrap;padding:9px 12px;border-top:1px solid #e6eaf0;color:#141822;font-size:13.5px}
+      .${BOX} ._afsl-kr > span:nth-child(1){flex:1 1 190px;min-width:0}
+      .${BOX} ._afsl-kr > b{flex:1 1 150px;font-weight:700;font-variant-numeric:tabular-nums}
+      .${BOX} ._afsl-kr > span:nth-child(3){flex:1 1 170px;color:#525b6b;font-size:12px}
+      .${BOX} ._afsl-kr._fast > b{color:#1e3a8a}
+      .${BOX} ._afsl-kr._pct > b,.${BOX} ._afsl-kr._flat > b{color:#166534}
+      .${BOX} ._afsl-kr._none > b{color:#525b6b;font-weight:600}
+      .${BOX} ._afsl-kf{padding:8px 12px;border-top:1px solid #e6eaf0;background:#f6f8fb;color:#3a4250;font-size:12px;line-height:1.45}
+      .${BOX} ._afsl-still{padding:10px 15px 0;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#525b6b}
+      .${BOX} ._ahop-chips{display:none!important}   /* taflan ber þetta nú með heitum */
       @media (max-width:820px){
         .${BOX} ._afsl-grid{grid-template-columns:1fr}
         .${BOX} ._afsl-grid > *:first-child{border-right:0;border-bottom:1px solid var(--brd)}
@@ -90,6 +106,48 @@
     const pct = inp ? (parseFloat(inp.value) || 0) : 0;
     const hopur = sel && sel.value ? (sel.options[sel.selectedIndex] || {}).text || '' : '';
     return { tilbod, pct, hopur };
+  }
+
+  // ── GILDANDI KJÖR (30.11.2026) ───────────────────────────────────────────────────────────────────────────
+  // Agnar 30.11.2026 (skjámynd af Sérkjörum Center Hótels): „Afsláttarkjörin þurfa að vera skýrari, kannski sameina þessi box í
+  // betra skipulag". Boxin þrjú sögðu „4100 kr · 20% · 2500 kr · 2600 kr" án heita (heitið var aðeins í músarábendingu) og hausinn
+  // „0 % sjálfvirkur afsláttur" þótt hópurinn réði. Nú stendur EFST ein tafla sem segir, flokk fyrir flokk, hvað gildir og hvaðan
+  // það kemur — reiknuð með SÖMU reglum og Sala notar (DiscountEngine: fast verð hóps › % hóps, líka 0 % › sjálfvirkur afsláttur ›
+  // listaverð). Boxin þrjú eru áfram óbreytt fyrir neðan sem stillingar; hér er ekkert vistað og engin regla endursögð í kóða.
+  const kr = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' kr';
+  // Hreint (prófað í test/afsl-kjor.test.cjs): tier = röðin úr discount_tiers eða null, pct = sjálfvirkur afsláttur, E = DiscountEngine
+  function kjorLinur(tier, pct, E) {
+    const flat = E.parsePct(pct) || 0;
+    const hopur = tier && tier.virkt !== false ? 'Afsláttarhópur · ' + (tier.tier_name || 'ónefndur') : '';
+    return E.CATEGORIES.map((c) => {
+      const fast = E.tierFast(tier, c.key), p = E.tierPct(tier, c.key);
+      if (fast !== null) return { flokkur: c.label, teg: 'fast', kjor: kr(fast) + ' án vsk', skyring: 'fast verð', heimild: hopur };
+      if (p !== null) return p > 0 ? { flokkur: c.label, teg: 'pct', kjor: E.fmtPct(p) + ' % afsláttur', skyring: '', heimild: hopur }
+        : { flokkur: c.label, teg: 'none', kjor: 'Listaverð', skyring: 'hópurinn gefur engan afslátt hér', heimild: hopur };
+      if (flat > 0) return { flokkur: c.label, teg: 'flat', kjor: E.fmtPct(flat) + ' % afsláttur', skyring: '', heimild: 'Sjálfvirkur afsláttur' };
+      return { flokkur: c.label, teg: 'none', kjor: 'Listaverð', skyring: '', heimild: '' };
+    });
+  }
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  function kjorHtml(rows, tilbod) {
+    const fast = rows.some((r) => r.teg === 'fast');
+    return '<div class="_afsl-kt"><div class="_afsl-kh">Gildandi kjör <small>svona verðleggst í Sölu, flokk fyrir flokk</small></div>' +
+      rows.map((r) => '<div class="_afsl-kr _' + r.teg + '"><span>' + esc(r.flokkur) + '</span><b>' + esc(r.kjor) + (r.skyring ? ' <span style="font-weight:500;color:#525b6b;font-size:12px">· ' + esc(r.skyring) + '</span>' : '') + '</b><span>' + esc(r.heimild || '—') + '</span></div>').join('') +
+      '<div class="_afsl-kf">' + (tilbod > 0 ? '<b>Tilboðsverð á ' + tilbod + (tilbod === 1 ? ' vöru' : ' vörum') + '</b> ganga framar töflunni fyrir þær vörur.' : 'Engin tilboðsverð á stökum vörum.') +
+        (fast ? ' Fast verð gildir þegar það er lægra en listaverð vörunnar.' : '') + '</div></div>';
+  }
+  function renderKjor(box) {
+    const el = box.querySelector('._afsl-kjor'); if (!el) return;
+    const E = window.DiscountEngine; if (!E || !E.CATEGORIES || !E.tierFast) return;
+    const sel = box.querySelector('._ahop-sel'); if (!sel) return;                    // hópakaflinn ekki kominn — engin hálf tafla
+    const tiers = (window.Afslattarhopar && Afslattarhopar.tiers && Afslattarhopar.tiers()) || [];
+    const tier = sel.value ? (tiers.find((t) => String(t.id) === String(sel.value)) || null) : null;
+    if (sel.value && !tier) return;                                                   // hópur valinn en hóparnir ekki hlaðnir enn
+    const st = readState(box);
+    const html = kjorHtml(kjorLinur(tier, st.pct, E), st.tilbod);
+    if (el.__afslHtml === html) return;                                               // sama regla og hausinn: aldrei skrifa sama efni aftur
+    el.__afslHtml = html;
+    el.innerHTML = html;
   }
 
   function renderHead(box) {
@@ -155,6 +213,8 @@
       box.className = BOX;
       box.innerHTML =
         '<div class="_afsl-head"></div>' +
+        '<div class="_afsl-kjor"></div>' +
+        '<div class="_afsl-still">Breyta kjörum</div>' +
         '<div class="_afsl-grid"><div class="_afsl-slot-hop"></div><div class="_afsl-slot-pct"></div></div>' +
         '<div class="_afsl-wide _afsl-slot-cpr"></div>';
       // Þar sem fyrsti kaflinn stóð — svo kassinn lendi á sama stað á síðunni.
@@ -191,6 +251,7 @@
     if (cpr) cpr.style.display = cpr.firstElementChild ? '' : 'none';
 
     renderHead(box);
+    renderKjor(box);
   }
 
   // ── Fylgjast með: kaflarnir þrír koma inn á mismunandi tíma og endur-teikna
@@ -212,13 +273,13 @@
     main.addEventListener('input', e => {
       if (e.target.closest && e.target.closest('._cad-inp')) {
         const box = main.querySelector('.' + BOX);
-        if (box) renderHead(box);
+        if (box) { renderHead(box); renderKjor(box); }
       }
     });
     setTimeout(build, 1200);
   }
   attach();
 
-  window.AfslattarKassi = { rebuild: build, version: 'v1' };
+  window.AfslattarKassi = { rebuild: build, kjorLinur, kjorHtml, version: 'v2' };
   console.log('[patch-307] 💸 Afsláttar-kassinn — hópur + sjálfvirkt % + tilboðsverð í einum ramma');
 })();
