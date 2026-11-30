@@ -758,10 +758,12 @@
     } catch (e) {}
     return null;
   }
-  /* 30.11.2026 (Agnar, Center Hótel – Grandi: „skoðuð fyrr á árinu í gamla kerfinu … eins og það sé eftir að skoða"): skýrslu- og
-     reikningsskjöl ÁRSINS úr eldra kerfi (customer_documents, engin röð í brunakerfi_skyrslur; reikningurinn í Stólpa, ekki solur).
-     Boxið sagði „Engin skýrsla 2026 enn · Velta 2026 0 kr" við hliðina á skýrslu og 579.424 kr reikningi í Skjölum. Aðeins LESIÐ.
-     Velta: aðeins reikningsskjöl MERKT brunakerfi (vidskiptategund) — ómerktur reikningur er aldrei talinn brunakerfisvelta. */
+  /* 30.11.2026 (Agnar, Center Hótel – Grandi: „skoðuð fyrr á árinu í gamla kerfinu … eins og það sé eftir að skoða" og sama dag:
+     „passar að reyna tengja allt í sama grunninn, svo það sé ekki misræmi neinstaðar"). Boxið sagði „Engin skýrsla 2026 enn ·
+     Velta 2026 0 kr" við hliðina á skýrslu og 579.424 kr reikningi í Skjölum, því það las aðeins brunakerfi_skyrslur og áskriftarkortið.
+     SKÝRSLA ÁRSINS kemur nú úr sameiginlegu stöðusýninni v_thjonusta_stada (skyrsla_ar) — sömu heimild og Rekstrarfélög (175),
+     gáttin og stigleiðslan lesa (R5/R6 í docs/GAGNALIKAN.md) — ekki úr eigin talningu hér. Aðeins LESIÐ.
+     Velta: reikningsskjöl ársins MERKT brunakerfi (vidskiptategund) — ómerktur reikningur er aldrei talinn brunakerfisvelta. */
   var _bkEldra = {};
   function bkEldra(fid) {
     if (Object.prototype.hasOwnProperty.call(_bkEldra, fid)) return _bkEldra[fid];
@@ -769,13 +771,15 @@
     try {
       var sb = window.DB && DB.sb; if (!sb) return null;
       var Y = new Date().getFullYear();
-      sb.from('customer_documents').select('doc_type,year,amount,invoice_number,vidskiptategund,is_duplicate').eq('fyrirtaeki_id', +fid).eq('year', Y).in('doc_type', ['brunakerfi', 'reikningur'])
-        .then(function (r) {
-          var rows = ((r && r.data) || []).filter(function (q) { return !q.is_duplicate; });
-          var inv = rows.filter(function (q) { return q.doc_type === 'reikningur' && q.vidskiptategund === 'brunakerfi'; });
-          _bkEldra[fid] = { ar: Y, skyrsla: rows.some(function (q) { return q.doc_type === 'brunakerfi'; }),
-            velta: inv.reduce(function (t, q) { return t + (+q.amount || 0); }, 0), reikn: inv.map(function (q) { return q.invoice_number || ''; }).filter(Boolean).join(' + ') };
-        }, function () {});
+      Promise.all([
+        sb.from('v_thjonusta_stada').select('skyrsla_ar,reikningur_ar,stada_ars,sidasta_skodun').eq('fyrirtaeki_id', +fid).eq('kerfi', 'brunavidvorunarkerfi').maybeSingle(),
+        sb.from('customer_documents').select('amount,invoice_number,is_duplicate').eq('fyrirtaeki_id', +fid).eq('year', Y).eq('doc_type', 'reikningur').eq('vidskiptategund', 'brunakerfi')
+      ]).then(function (rs) {
+        var v = (rs[0] && rs[0].data) || null;
+        var inv = ((rs[1] && rs[1].data) || []).filter(function (q) { return !q.is_duplicate; });
+        _bkEldra[fid] = { ar: Y, skyrsla: !!(v && +v.skyrsla_ar === Y), sidast: v && /^\d{4}-\d{2}-\d{2}/.test(String(v.sidasta_skodun || '')) ? String(v.sidasta_skodun).slice(0, 10) : '',
+          velta: inv.reduce(function (t, q) { return t + (+q.amount || 0); }, 0), reikn: inv.map(function (q) { return q.invoice_number || ''; }).filter(Boolean).join(' + ') };
+      }, function () {});
     } catch (e) {}
     return null;
   }
@@ -800,13 +804,17 @@
     if (c && c.last_inspected) { var q = /^(\d{4})-(\d{2})-(\d{2})/.exec(c.last_inspected); if (q) last = new Date(+q[1], +q[2] - 1, +q[3]); }
     if (!last && d.bk) { var x = /(\d{2})\/(\d{2})\/(\d{4})/.exec(d.bk.undir || ''); if (x) last = new Date(+x[3], +x[2] - 1, +x[1]); }
     // 28.11.2026: lokin skýrsla ársins ber skoðunardaginn (meta.dags) — áskriftarkortið er oft tómt (Fiskislóð sýndi „Síðast —")
-    if (!last && sk && sk.status === 'final' && sk.dags) { var z = /^(\d{4})-(\d{2})-(\d{2})/.exec(sk.dags); if (z) last = new Date(+z[1], +z[2] - 1, +z[3]); }
+    // 30.11.2026 (Agnar: „tengja allt í sama grunninn, svo það sé ekki misræmi neinstaðar"; mælt: sýnin sagði 21 stað með skýrslu 2026,
+    // áskriftarkortið 2 — Arnarhvoll stóð „Skoðað 2026" með „Síðast 30/09/25"): lokin skýrsla ber sinn skoðunardag og gengur fyrir
+    // eldri degi af kortinu; annars ræður það NÝRRA af kortinu og sameiginlegu stöðusýninni (v_thjonusta_stada.sidasta_skodun).
+    var el = d.bkEldra && d.bkEldra.ar === Y ? d.bkEldra : null;
+    var nyrra = function (iso) { var z = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || '')); if (!z) return; var dt = new Date(+z[1], +z[2] - 1, +z[3]); if (!last || dt > last) last = dt; };
+    if (sk && sk.status === 'final' && sk.dags) nyrra(sk.dags); else if (el && el.sidast) nyrra(el.sidast);
     var M = (c && +c.inspect_month) || (last ? last.getMonth() + 1 : 0);
     // einingar: skýrslan gengur fyrir þegar hún er til (sama og 274 einSyn), svo áskriftarkortið, svo flísin í 274-flipanum.
     // 29.11.2026: sk.ein kemur nú úr bestu skýrslu ársins með búnað (bkSkyrsla) — ekki krafist að NÝJASTA röð sé final,
     // svo talan helst þegar drög bætast efst (Agnar: „þær eiga ekkert að breytast").
     var ein = (sk && +sk.ein) || (c && +c.unit_count) || (d.bk && +d.bk.ein) || 0;
-    var el = d.bkEldra && d.bkEldra.ar === Y ? d.bkEldra : null;
     var eldraSk = !!(el && el.skyrsla && !(sk && sk.ar === Y));   // skýrsla ársins er til sem skjal úr eldra kerfi, engin app-skýrsla
     var buid = !!(last && last.getFullYear() === Y) || !!(sk && sk.ar === Y && sk.status === 'final') || eldraSk;
     var st = manStada(M, buid);

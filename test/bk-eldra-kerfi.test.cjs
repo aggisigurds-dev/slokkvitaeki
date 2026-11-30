@@ -38,12 +38,14 @@ test('274: tóma staðan er óbreytt þegar ekkert er til fyrir árið', () => {
   assert.match(P274, /📄 Búa til úttektarskýrslu<span class="b274-p">· ' \+ NOW \+ ' vantar<\/span>/);
 });
 
-test('500: hetjuboxið les skjöl ársins — skýrslan telst, veltan aðeins úr reikningum MERKTUM brunakerfi', () => {
+test('500: skýrsla ársins kemur úr sameiginlegu stöðusýninni; veltan aðeins úr reikningum MERKTUM brunakerfi', () => {
   assert.match(P500, /function bkEldra\(fid\)/);
-  assert.match(P500, /\.eq\('year', Y\)\.in\('doc_type', \['brunakerfi', 'reikningur'\]\)/);
-  assert.match(P500, /q\.doc_type === 'reikningur' && q\.vidskiptategund === 'brunakerfi'/, 'ómerktur eða annarrar þjónustu reikningur er aldrei brunakerfisvelta');
+  assert.match(P500, /from\('v_thjonusta_stada'\)\.select\('skyrsla_ar,reikningur_ar,stada_ars,sidasta_skodun'\)\.eq\('fyrirtaeki_id', \+fid\)\.eq\('kerfi', 'brunavidvorunarkerfi'\)/, 'sama heimild og Rekstrarfélög og gáttin (R6)');
+  assert.match(P500, /if \(sk && sk\.status === 'final' && sk\.dags\) nyrra\(sk\.dags\); else if \(el && el\.sidast\) nyrra\(el\.sidast\);/, '„Síðast": lokin skýrsla ber sinn dag; annars það nýrra af korti og stöðusýn');
+  assert.match(P500, /skyrsla: !!\(v && \+v\.skyrsla_ar === Y\)/);
+  assert.match(P500, /\.eq\('doc_type', 'reikningur'\)\.eq\('vidskiptategund', 'brunakerfi'\)/, 'ómerktur eða annarrar þjónustu reikningur er aldrei brunakerfisvelta');
   assert.match(P500, /filter\(function \(q\) \{ return !q\.is_duplicate; \}\)/, 'tvítök ekki talin');
-  assert.match(P500, /var eldraSk = !!\(el && el\.skyrsla && !\(sk && sk\.ar === Y\)\);/, 'app-skýrsla ársins gengur fyrir');
+  assert.match(P500, /var eldraSk = !!\(el && el\.skyrsla && !\(sk && sk\.ar === Y\)\);/, 'app-skýrsla ársins gengur fyrir í textanum');
   assert.match(P500, /velta: \(c \? \+c\['revenue_' \+ Y\] \|\| 0 : 0\) \|\| \(el \? el\.velta : 0\)/, 'áskriftarkortið gengur fyrir; skjölin aðeins þegar það er 0 (engin tvítalning)');
   assert.match(P500, /b\.eldraSk \? 'Skýrsla ' \+ b\.Y \+ ': í skjölum · eldra kerfi'/);
   assert.match(P500, /d\.bkEldra = _fid \? bkEldra\(_fid\) : null;/);
