@@ -1490,7 +1490,10 @@
           '</div></div>' : '') +
 
       (m.hasNextPage ?
-        '<div style="font-size:10.5px;font-style:italic;color:#555;margin-top:12px">Athugasemdir og ábendingar á næstu síðu</div>' +
+        // 30.11.2026 (Agnar: „prentun og vista pdf skilar tómu"): þessi „á næstu síðu"-nóta
+        // flæddi EIN yfir á nýja blaðsíðu þegar aðalsíðan var full, og break-before ýtti svo
+        // ATHUGASEMDIR enn lengra → AUÐ millisíða. Sannreynt með raun-PDF (headless Chrome):
+        // með nótunni 3 síður (miðjan auð), án hennar 2 hreinar síður. Fjarlægð.
         '<div style="break-before:page;page-break-before:always">' +
           '<div style="font-size:13px;font-weight:800;letter-spacing:.03em;margin:2px 0 10px">ATHUGASEMDIR OG ÁBENDINGAR</div>' +
           m.athGroups.map(g => '<div class="_sec" style="margin-bottom:14px"><h4>' + esc(g.fl) + '</h4>' + athTable(g) + '</div>').join('') +
