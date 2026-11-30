@@ -1092,9 +1092,16 @@
     m.setAttribute('data-p2tab', t);
     allt(m, '#p2-flipar button').forEach(function (b) { b.setAttribute('aria-selected', b.getAttribute('data-t') === t ? 'true' : 'false'); });
     window.__p2flipi = t;
-    /* þjónustuflipar 274: Slökkvitækjaþjónusta ↔ „ars", Brunakerfisþjónusta ↔ „bru" (umboðssmellur, aðeins ef ekki þegar valinn) */
+    /* þjónustuhlutar 386: Slökkvitækjaþjónusta ↔ „ars", Brunakerfisþjónusta ↔ „bru". 30.11.2026 (Agnar: „að opna í gegnum gamalt
+       falið er bull" · Hótel Laxnes: „bara opnað bölvuðu skýrsluna"): BEINT kall á 386 í stað umboðssmells á falda flís. Vanti
+       🚨-flísina (staðurinn skráður í þjónustu eftir að prófíllinn opnaðist, eða á annarri vél) er 386 beðið um að lesa aðildina
+       aftur — þá byggist vinnusíðan og opnast, því flipinn stendur þegar á „bk". */
     var vil = t === 'slt' ? 'ars' : (t === 'bk' ? 'bru' : '');
-    if (vil) { var fb = sel(m, '#_sks-tabs ._sks-tab[data-flipi="' + vil + '"]'); if (fb && !fb.classList.contains('on')) { m.__p2sks = true; fb.click(); m.__p2sks = false; } }
+    if (vil) {
+      var SK = window.SlokkvikerfiSkyrsla, fb = sel(m, '#_sks-tabs ._sks-tab[data-flipi="' + vil + '"]');
+      if (fb) { if (!fb.classList.contains('on')) { if (SK && SK.veljaFlipa) SK.veljaFlipa(vil); else { m.__p2sks = true; fb.click(); m.__p2sks = false; } } }
+      else if (vil === 'bru' && SK && SK.endurlesa && window._currentCompanyId) { try { SK.endurlesa(window._currentCompanyId).catch(function () {}); } catch (_) {} }
+    }
   }
 
   function merkja(m) {

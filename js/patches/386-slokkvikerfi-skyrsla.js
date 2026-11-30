@@ -36,7 +36,7 @@
  * hvorki slökkvitækjaárið (187/190) né parast við úttektarskýrslu. Skoðunin er TEKIN (reikningur_at) áður en salan
  * verður til, svo tvær vélar geta ekki búið til tvo reikninga; sala_id tengir þær á eftir. Ógilt sala opnar aftur.
  *
- * Public: window.SlokkvikerfiSkyrsla = { mount, prenta }.
+ * Public: window.SlokkvikerfiSkyrsla = { mount, prenta, endurlesa(fid), veljaFlipa(flipi) }.
  */
 (() => {
   if (window.__slokkvikerfiSkyrslaInstalled) return;
@@ -869,6 +869,44 @@
       veljaKerfi(k);
     }
   }
+  // 30.11.2026 (Agnar, Hótel Laxnes – Völuteig: „af hverju get ég aldrei stofnað í brunakerfisþjónustu … bara opnað bölvuðu
+  // skýrsluna"): mount() les aðildina (S.bru, S.kerfi) EINU SINNI þegar skipt er um fyrirtæki. Staður sem var skráður í
+  // brunakerfisþjónustu Á OPNUM prófíl (534) fékk því aldrei 🚨-vinnusíðuna fyrr en síðan var endurhlaðin — flipinn
+  // Brunakerfisþjónusta sýndi aðeins „Kerfi og þjónusta". endurlesa() les aðildina aftur fyrir opna fyrirtækið og endurbyggir
+  // þjónustuhlutana ef hún breyttist; sé prófílflipinn (500) þegar á Brunakerfisþjónustu opnast vinnusíðan strax.
+  // MERKIÐ ER GÖGNIN, ekki takkinn: skráningarleiðirnar eru margar (534-röndin, „+ Skrá í brunakerfisþjónustu" í 450 — sú sem
+  // Agnar notaði — yfirlitin 147/272, önnur vél) og allar skrifa brunakerfi_customers um AppSettings. vidStillingar() hlustar á
+  // AppSettings.onChange og les aðildina aftur þegar hún SNÝST fyrir opna fyrirtækið. 500 kallar auk þess beint þegar smellt er
+  // á flipann og vinnusíðan er ekki til (aðild sem byggir á eldri skýrslu, ekki áskriftarlistanum).
+  let _endurT = 0, _bkSed = null;   // _bkSed = { fid, v } — áskriftin eins og hún stóð síðast fyrir opna fyrirtækið
+  function bkAskrift(fid) { try { const AS = window.AppSettings, m = AS && AS.path ? AS.path('brunakerfi_customers') : null; return !!(m && m[fid]); } catch (_) { return false; } }
+  function vidStillingar() {
+    const fid = S.fid; if (!fid) return;
+    const v = bkAskrift(fid);
+    if (!_bkSed || _bkSed.fid !== fid) { _bkSed = { fid, v }; return; }
+    if (_bkSed.v === v) return;                                           // stillingar breytast oft — aðeins viðsnúningur aðildar telur
+    _bkSed.v = v;
+    endurlesa(fid, true).catch(e => console.warn('[slokkvikerfi-skyrsla] endurlesa', e));
+  }
+  async function endurlesa(fid, thvinga) {
+    fid = +fid; if (!fid) return false;
+    const main = document.getElementById('companies-main'); if (!main) return false;
+    if (S.fid !== fid) { await mount(); return true; }                    // annað fyrirtæki en það opna → mount les allt sjálft
+    if (!thvinga && Date.now() - _endurT < 3000) return false;            // smellur á flipann má ekki verða að runu fyrirspurna
+    _endurT = Date.now();
+    const tv = await Promise.all([saekjaKerfi(fid), erIBrunakerfi(fid)]);
+    if (S.fid !== fid) return false;                                      // skipt um fyrirtæki á meðan
+    const breytt = tv[1] !== S.bru || tv[0].length !== S.kerfi.length;
+    const vil = main.getAttribute('data-p2tab') === 'bk' && tv[1] ? 'bru' : null;
+    if (!breytt && (main.querySelector('#_sks-tabs') || (!tv[1] && !tv[0].length))) { if (vil && S.flipi !== 'bru') setjaFlipa('bru'); return false; }
+    if (S.flipi === 'bru' && !tv[1]) setjaFlipa('ars');                   // tekið úr þjónustu með vinnusíðuna opna → ársskoðunarhlutarnir aftur fram
+    clearTimeout(S.timer); if (S.dirty && !S.stoppad && S.k) await vista();
+    S.kerfi = tv[0]; S.bru = tv[1];
+    if (vil) S.flipi = 'bru';
+    const gomul = main.querySelector('#_sks-tabs'); if (gomul) gomul.remove();   // mount endurbyggir aðeins þegar flísarnar vantar
+    await mount();
+    return true;
+  }
   let _mounting = false, _reyna = 0;
   // Prófíllinn er stundum endurteiknaður Á MEÐAN kerfin eru sótt: þá er `cols` frá því fyrir biðina dottinn úr
   // DOM-inu og insertBefore kastar. Áður björguðu síðbúnar sprautur annarra pappa (226/265) þessu með því að
@@ -882,7 +920,7 @@
     if (main.querySelector('#_sks-tabs') && S.fid === fid) { if (S.flipi === 'slokk') setjaFlipa('slokk'); else if (S.flipi === 'bru' && !document.querySelector('#_sks-bru #_bkc-overlay')) setjaFlipa('bru'); else if (S.flipi === 'bru') arsHlutar(main).forEach(el => { el.dataset.sksFalid = '1'; el.style.setProperty('display', 'none', 'important'); }); return; }   // þegar komið — endurbeita felun (takkinn kemur stundum á eftir)
     _mounting = true;
     try {
-      if (S.fid !== fid) { clearTimeout(S.timer); if (S.dirty && !S.stoppad && S.k) await vista(); S.fid = fid; S.k = null; S.rod = null; S.data = null; S.flipi = 'ars'; bkcUt(); const tv = await Promise.all([saekjaKerfi(fid), erIBrunakerfi(fid)]); S.kerfi = tv[0]; S.bru = tv[1]; }
+      if (S.fid !== fid) { clearTimeout(S.timer); if (S.dirty && !S.stoppad && S.k) await vista(); S.fid = fid; S.k = null; S.rod = null; S.data = null; S.flipi = 'ars'; bkcUt(); _bkSed = { fid, v: bkAskrift(fid) }; const tv = await Promise.all([saekjaKerfi(fid), erIBrunakerfi(fid)]); S.kerfi = tv[0]; S.bru = tv[1]; }
       const gomul = main.querySelector('#_sks-tabs'); if (gomul) gomul.remove();
       const gamall = main.querySelector('#_sks-host'); if (gamall) gamall.remove();
       const gBru = main.querySelector('#_sks-bru'); if (gBru) { if (gBru.querySelector('#_bkc-overlay')) bkcUt(); gBru.remove(); }
@@ -1017,12 +1055,13 @@
       if (!main) { setTimeout(festa, 800); return; }
       new MutationObserver(kikja).observe(main, { childList: true });
       kikja();
+      try { if (window.AppSettings && AppSettings.onChange) AppSettings.onChange(vidStillingar); } catch (_) {}   // aðild breytt hvar sem er → lesa aftur
     };
     festa();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 
-  window.SlokkvikerfiSkyrsla = { mount, prenta, summa, reikna, buildPdfBlob };
+  window.SlokkvikerfiSkyrsla = { mount, prenta, summa, reikna, buildPdfBlob, endurlesa, veljaFlipa: setjaFlipa };
   console.log('[patch-386] Slökkvikerfis skýrsla installed');
 })();
 /* === END SLÖKKVIKERFIS SKÝRSLA === */
