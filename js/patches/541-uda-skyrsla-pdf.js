@@ -227,6 +227,7 @@
     return base + '/storage/v1/object/public/' + s.slice(0, i) + '/' + s.slice(i + 1).split('/').map(encodeURIComponent).join('/');
   }
 
-  window.UdaSkyrslaPdf = { efni, teikna, bua, vista, eyda, slod, erOkkarSlod, BUCKET, FOLDER, version: '541' };
+  // tol: sameiginleg verkfæri fyrir aðrar skýrslur úr vinnuformum (544 stigleiðsla) — jsPDF, merki, Latin-1-texti, branding, slembi
+  window.UdaSkyrslaPdf = { efni, teikna, bua, vista, eyda, slod, erOkkarSlod, BUCKET, FOLDER, tol: { ensureJsPdf, logoData, txt, branding, slembi, dmy }, version: '541' };
   console.log('[patch-541] úðakerfisskýrsla sem PDF');
 })();

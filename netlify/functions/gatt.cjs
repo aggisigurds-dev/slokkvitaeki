@@ -42,9 +42,11 @@ function kreditSia(invoices, rows, kn) {
 
 // 29.11.2026 (Agnar: „ársfjórðungsskýrslur"): úðakerfisskoðun úr 💦-vinnuforminu (539/541) er skýrsla kúnnans — doc_type
 // 'vatnsudakerfi', PDF í storage_path, einingar (úðastútar) í skyrsla_vidbot.einingar. Gáttin sýnir hana sem „Úðaslökkvikerfi".
-const REPORT_TYPES = ['uttektarskyrsla', 'brunakerfi', 'vatnsudakerfi'];
-const EINING = { brunakerfi: 'einingar', vatnsudakerfi: 'einingar' };   // annars 'tæki'
-const SAGA_T = { brunakerfi: 'bru', vatnsudakerfi: 'ud' };               // annars 'slokk' (portal.js skodanasagaHtml þekkir þrjú)
+// 30.11.2026 (Agnar: „vantar eitthvað skýrsluform líka"): yfirferð stigleiðslu úr skýrsluforminu (543/544) — doc_type 'stigleidsla',
+// PDF í storage_path, úttökin í skyrsla_vidbot.uttok. Gáttin sýnir hana sem „Stigleiðsla".
+const REPORT_TYPES = ['uttektarskyrsla', 'brunakerfi', 'vatnsudakerfi', 'stigleidsla'];
+const EINING = { brunakerfi: 'einingar', vatnsudakerfi: 'einingar', stigleidsla: 'úttök' };   // annars 'tæki'
+const SAGA_T = { brunakerfi: 'bru', vatnsudakerfi: 'ud', stigleidsla: 'st' };   // annars 'slokk' (portal.js SAGA_LABEL þekkir fjögur)
 
 // ── Afmörkun skjala ─────────────────────────────────────────────────────────
 // customer_documents inniheldur oft FLEIRI raðir fyrir sömu skoðun (t.d.
@@ -1349,6 +1351,8 @@ exports.handler = async (event) => {
       if (d.doc_type === 'brunakerfi') { const m = bruEinByIdAr[d.fyrirtaeki_id]; const e = m && d.year != null ? m[+d.year] : null; return e ? e.n : null; }
       // úðakerfi (29.11.2026): einingar (úðastútar) eins og þær standa í skýrslunni sjálfri — ekkert annað
       if (d.doc_type === 'vatnsudakerfi') { const v = d.skyrsla_vidbot && typeof d.skyrsla_vidbot === 'object' ? d.skyrsla_vidbot : null; const n = v ? Number(v.einingar) : NaN; return Number.isFinite(n) && n > 0 ? Math.round(n) : null; }
+      // stigleiðsla (30.11.2026): fjöldi úttaka í skýrslunni sjálfri — ALDREI tækjafjöldi staðarins (félli annars í factTotById hér neðar)
+      if (d.doc_type === 'stigleidsla') { const u = d.skyrsla_vidbot && typeof d.skyrsla_vidbot === 'object' && Array.isArray(d.skyrsla_vidbot.uttok) ? d.skyrsla_vidbot.uttok.length : 0; return u > 0 ? u : null; }
       if (d.skyrsla_taeki_alls != null) return d.skyrsla_taeki_alls;
       const v = d.skyrsla_vidbot && typeof d.skyrsla_vidbot === 'object' ? d.skyrsla_vidbot : null;
       const t = v && Array.isArray(v.taeki) ? v.taeki : null;

@@ -189,7 +189,7 @@ test('5 · gatt.cjs: úðakerfisskýrsla er skýrsla kúnnans — tegund, eining
   assert.ok(ut.indexOf('LEYNINÓTA') < 0 && ut.indexOf('Leyndur Skoðunarmaður') < 0, 'nóta og skoðunarmaður fara aðeins í PDF-ið, ekki í svar gáttarinnar');
   const b = (body.buildings || []).find((x) => x.id === 1404); assert.ok(b, 'eignin');
   assert.deepEqual(P(b.saga.map((s) => [s.t, s.m, s.docId])), [['ud', '2026-11', 9001], ['ud', '2026-08', 9002], ['slokk', '2026-05', 9003]]);
-  assert.match(GATT, /const REPORT_TYPES = \['uttektarskyrsla', 'brunakerfi', 'vatnsudakerfi'\];/);
+  assert.match(GATT, /const REPORT_TYPES = \['uttektarskyrsla', 'brunakerfi', 'vatnsudakerfi'(, '[a-z_]+')*\];/);   // 30.11.2026: + stigleidsla (543/544)
 });
 
 test('5b · gatt.cjs: tvítekin röð sama mánaðar → sú með skrá vinnur (sama regla og hinar skýrslurnar)', async () => {
@@ -214,8 +214,8 @@ function fall(src, nafn) {
   return src.slice(i, k + 1);
 }
 test('6 · portal.js: TYPE_LABEL þekkir vatnsudakerfi → „Úðaslökkvikerfi", pillan er ljósblá (tb ud); skoðanasagan þekkir t „ud"; gátt-skrárnar bera nýtt ?v=', () => {
-  assert.match(PORTAL, /var TYPE_LABEL = \{ uttektarskyrsla: 'Slökkvitæki', brunakerfi: 'Brunakerfi', vatnsudakerfi: 'Úðaslökkvikerfi' \}/);
-  assert.match(PORTAL, /var SAGA_LABEL = \{ bru: 'Brunakerfi', ud: 'Úðaslökkvikerfi' \}/);
+  assert.match(PORTAL, /var TYPE_LABEL = \{ uttektarskyrsla: 'Slökkvitæki', brunakerfi: 'Brunakerfi', vatnsudakerfi: 'Úðaslökkvikerfi'[,}]/);
+  assert.match(PORTAL, /var SAGA_LABEL = \{ bru: 'Brunakerfi', ud: 'Úðaslökkvikerfi'[,}]/);
   assert.match(PORTAL, /\(SAGA_LABEL\[e\.t\] \|\| 'Slökkvitæki'\)/);
   const ctx = { esc: (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])), svgIc: () => '' };
   vm.createContext(ctx); vm.runInContext(fall(PORTAL, 'tegundPilla'), ctx);

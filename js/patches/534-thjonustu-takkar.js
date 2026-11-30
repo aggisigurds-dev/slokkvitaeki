@@ -223,6 +223,8 @@
       }
       if (window.Toast && Toast.show) Toast.show((add ? '✓ Skráð í ' : 'Fjarlægt úr ') + label);
       fylla(bar, fid);   // les ferska aðild úr AppSettings → hnappur flettist
+      // 30.11.2026: stigleiðsluflipinn (543) les aðildina úr v_thjonusta_stada — segja honum strax að lesa aftur
+      if (svc === 'st') { try { document.dispatchEvent(new CustomEvent('st543:endurlesa', { detail: { fid } })); } catch (_) {} }
     });
   }
 
