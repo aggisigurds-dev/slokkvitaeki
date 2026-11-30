@@ -1206,7 +1206,26 @@
       var a = atridi[+b.getAttribute('data-i')]; loka();
       if (a[0] === 'Gamla útlitið') { var u = new URL(location.href); u.searchParams.set('prof', '1'); location.href = u.toString(); return; }
       if (a[0] === 'Viðskiptavinasíða (eldri)') { if (GAMLA_KUNNASIDA) GAMLA_KUNNASIDA(window._currentCompanyId); return; }
-      var el = sel(m, a[1]); if (el) el.click();
+      /* 30.11.2026: valmyndaratriðin kalla BEINT á föllin (áður: smellt á upprunalega takkann í földu gamla-DOM-i).
+         Aðgerðir sem skrifa (Taka úr þjónustu, Eyða) spyrja sjálfar með Confirm inni í sínu falli — óbreytt.
+         Póstafrit er enn bundið takkanum sjálfum í 199 (staðan býr á honum) og er því eina atriðið sem smellir á hann. */
+      var fid = window._currentCompanyId, W = window;
+      var BEINT = {
+        'Þjónustusamningur': W.DocTemplates && W.DocTemplates.openForCompany && function () { W.DocTemplates.openForCompany(+fid); },
+        'Nýtt': W.NyttBadge && W.NyttBadge.vixla && function () { W.NyttBadge.vixla(+fid); },
+        'Taka úr þjónustu / Setja í þjónustu': W.ThjonustuVixl && W.ThjonustuVixl.vixla && function () { W.ThjonustuVixl.vixla(+fid); },
+        'Merkja mikilvægt': W.MikilvaegFyrirtaeki && W.MikilvaegFyrirtaeki.vixla && function () { W.MikilvaegFyrirtaeki.vixla(+fid); },
+        'Endurnýja': W.Companies && W.Companies.endurnyja && function () { W.Companies.endurnyja(+fid); },
+        'Hreyfingaryfirlit': W.HreyfingaryfirlitTakki && W.HreyfingaryfirlitTakki.opna && function () { W.HreyfingaryfirlitTakki.opna(fid); },
+        'Eyða': W.FyrirtaekiEyda && W.FyrirtaekiEyda.eyda && function () { W.FyrirtaekiEyda.eyda(+fid); }
+      };
+      if (a[0] === 'Póstafrit') { var el = sel(m, a[1]); if (el) el.click(); return; }
+      var fn = BEINT[a[0]];
+      if (typeof fn === 'function' && fid) { try { var r = fn(); if (r && typeof r.catch === 'function') r.catch(function (err) { console.error('[500] valmynd ' + a[0], err); }); } catch (err) { console.error('[500] valmynd ' + a[0], err); } }
+      else {
+        try { if (W.logProblem) W.logProblem('profill_adgerd_vantar', 'valmynd: ' + a[0] + ' (fid ' + fid + ')', { severity: 'warn' }); } catch (_) {}
+        try { if (W.Toast && W.Toast.show) W.Toast.show('Þetta opnaðist ekki — endurhlaðið síðuna og reynið aftur.'); } catch (_) {}
+      }
     });
     var fyrsti = v.querySelector('button'); if (fyrsti) fyrsti.focus();
   }

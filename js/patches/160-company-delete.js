@@ -76,6 +76,9 @@
     }, 300);
   }
 
+  // 30.11.2026: gefið út svo nýi prófíllinn (500) kalli beint. deleteCompany spyr sjálft (Confirm) — mjúk eyðing í ruslið.
+  window.FyrirtaekiEyda = { eyda: deleteCompany };
+
   function injectButton() {
     const main = document.getElementById('companies-main');
     if (!main) return;
