@@ -1980,6 +1980,8 @@
   if(!window.__rekfAfslBound){ window.__rekfAfslBound=1;
     document.addEventListener('change', function(e){ var s=e.target&&e.target.closest?e.target.closest('._rfh_tiersel'):null; if(!s||_rekfBusy) return; var rekf=s.getAttribute('data-rekf'); if(rekf) applyRekfBase(rekf, s.value||null, s); }, true);
     document.addEventListener('click', function(e){ var s=e.target&&e.target.closest?e.target.closest('._rfh_tiersel,._rfh_tierlbl'):null; if(s) e.stopPropagation(); }, true);
+    // ⚙︎ Breyta — opnar afsláttarhópa-glugga (296) svo Agnar breyti afslætti eftir flokkum/stökum vörum beint úr hópnum.
+    document.addEventListener('click', function(e){ var b=e.target&&e.target.closest?e.target.closest('._rfh_tieredit'):null; if(!b||b.disabled) return; e.preventDefault(); e.stopPropagation(); if(window.Afslattarhopar&&Afslattarhopar.open){ try{ Afslattarhopar.open(); }catch(err){ try{ if(window.Toast&&Toast.show) Toast.show('Villa við að opna afsláttsglugga'); }catch(_){} } } else { try{ if(window.Toast&&Toast.show) Toast.show('Afsláttarhópar ekki tilbúnir — endurhladdu síðuna'); }catch(_){} } }, true);
   }
   async function renderList(){
     var v=viewEl(); if(!v) return; var box=v.querySelector('#_rf_list'); if(!box) return;
@@ -2058,7 +2060,12 @@
       var _rfhTierSel='<label class="_rfh_tierlbl" style="display:flex;align-items:center;gap:6px;margin-top:7px;font:600 10.5px \'JetBrains Mono\',ui-monospace,monospace;letter-spacing:.04em;color:#bcd0ea">Grunn-afsláttur: '+
         '<select class="_rfh_tiersel" data-rekf="'+esc(name)+'" data-base="'+esc(_rfhBase)+'"'+(_tiersOK?'':' disabled')+' title="Grunn-afsláttarhópur rekstrarfélagsins — allar eignir félaganna fylgja honum, líka nýjar" style="font:600 12px \'IBM Plex Sans\',system-ui,sans-serif;padding:3px 7px;border-radius:6px;border:1px solid rgba(160,190,230,.35);background:#17283f;color:#eaf2ff;cursor:pointer;min-width:150px'+(_tiersOK?'':';opacity:.6;cursor:wait')+'">'+
           (_tiersOK ? ('<option value="">— enginn —</option>'+tierOpts(_rekfG&&_rekfG.tierId)) : '<option>hleð…</option>')+
-        '</select></label>';
+        '</select>'+
+        // 30.11.2026 (Agnar: „vill bara geta opnað glugga og breytt afslættinum eftir flokkum eða stökum vörum"):
+        // gírinn opnar sama afsláttarhópa-glugga og á stökum félögum (296 Afslattarhopar.open) — sex flokka-prósentur +
+        // úthlutun stakra vara í flokk. Ritillinn var aðeins á gamla kassanum; nýi hópur-hausinn hafði bara fellilistann.
+        '<button type="button" class="_rfh_tieredit"'+(_tiersOK?'':' disabled')+' title="Breyta afsláttsprósentum eftir flokkum — opnar afsláttarhópa-glugga" style="font:600 11px \'IBM Plex Sans\',system-ui,sans-serif;padding:3px 9px;border-radius:6px;border:1px solid rgba(160,190,230,.35);background:#1d3250;color:#eaf2ff;cursor:pointer'+(_tiersOK?'':';opacity:.5;cursor:wait')+'">⚙︎ Breyta</button>'+
+        '</label>';
       card.innerHTML=
         '<button class="_rf_head rfa__head" type="button">'+
           '<span class="rfa__logo"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-3"/></svg></span>'+
