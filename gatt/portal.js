@@ -2348,7 +2348,7 @@
         ebl.slice(0, 5).map(function (b) {
           var r = ebRod(b, key);
           return '<div class="egp-r clk" data-eb-opna="' + b.id + '"><div class="egt"><b>' + esc(b.nafn) + '</b><span>' + esc(ebStadaTxt(b, r)) + '</span></div>' +
-            '<span class="kst ' + (r && r.stada === 'undirritad' ? 'okkar' : r ? 'til' : 'oskrad') + '">' + (r && r.stada === 'undirritad' ? 'Undirritað' : r ? 'Drög' : 'Ekki hafið') + '</span></div>';
+            '<span class="kst ' + (r && r.stada === 'undirritad' ? 'gott' : r ? 'til' : 'oskrad') + '">' + (r && r.stada === 'undirritad' ? 'Undirritað' : r ? 'Drög' : 'Ekki hafið') + '</span></div>';
         }).join('') + '</div>');
     }
     box.className = 'eg-grid n' + panels.length + (syn.erindi && panels.length === 2 ? ' erindi-wide' : '');
@@ -2457,7 +2457,7 @@
         M.slice().reverse().slice(0, 6).map(function (m) {
           var r = ebRod(b, m.key);
           return '<div class="egp-r clk" data-eb-man="' + m.key + '"><div class="egt"><b>' + esc(m.heiti.charAt(0).toUpperCase() + m.heiti.slice(1)) + '</b><span>' + esc(ebStadaTxt(b, r)) + '</span></div>' +
-            '<span class="kst ' + (r && r.stada === 'undirritad' ? 'okkar' : r ? 'til' : 'oskrad') + '">' + (r && r.stada === 'undirritad' ? 'Undirritað' : r ? 'Drög' : 'Ekki hafið') + '</span></div>';
+            '<span class="kst ' + (r && r.stada === 'undirritad' ? 'gott' : r ? 'til' : 'oskrad') + '">' + (r && r.stada === 'undirritad' ? 'Undirritað' : r ? 'Drög' : 'Ekki hafið') + '</span></div>';
         }).join('') + '</div>' +
       '<div class="egp"><div class="egp-h"><b>Hver gerir hvað</b></div>' +
         '<div class="egp-r"><div class="egt"><b>Eigandi</b><span>Ber ábyrgð á eldvörnum og annast eigið eftirlit (reglugerð 723/2017, 3. og 26. gr.).</span></div></div>' +

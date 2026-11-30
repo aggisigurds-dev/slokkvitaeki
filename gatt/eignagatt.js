@@ -530,7 +530,7 @@
         '<button type="button" class="kbtn sm" data-cal-vista="1">' + ic('hak', 2) + 'Setja á dagatal</button><button type="button" class="kbtn sm" data-cal-haetta="1">Hætta við</button></div>' : '') +
       '<div class="cal-l">' + (A.length ? A.map(function (a) {
         return '<div class="egp-r' + (a.id ? ' clk' : '') + '"' + (a.id ? ' data-vb-opna="' + a.id + '"' : (a.fid && a.teg === 'eldvarnabok' ? ' data-eb-opna="' + a.fid + '"' : '')) + '><span class="egd' + (a.seint ? ' seint' : '') + '"><b>' + a.dagur + '</b>' + esc(G().MAN_STUTT[m]) + '</span>' +
-          '<div class="egt"><b>' + esc(a.heiti) + '</b><span>' + esc(a.eign) + '</span></div><span class="kst ' + (a.lok ? 'okkar' : a.seint ? 'vantar' : a.teg === 'eldvarnabok' ? (a.drog ? 'til' : 'oskrad') : 'til') + '">' + esc(TEG[a.teg][0]) + '</span></div>';
+          '<div class="egt"><b>' + esc(a.heiti) + '</b><span>' + esc(a.eign) + '</span></div><span class="kst ' + (a.lok ? 'gott' : a.seint ? 'vantar' : a.teg === 'eldvarnabok' ? (a.drog ? 'til' : 'oskrad') : 'til') + '">' + esc(TEG[a.teg][0]) + '</span></div>';
       }).join('') : '<div class="egp-e">Ekkert á dagskrá í þessum mánuði.</div>') + '</div>';
   }
   /* Kort */
