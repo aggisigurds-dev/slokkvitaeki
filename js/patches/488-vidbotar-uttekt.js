@@ -347,7 +347,12 @@
   }
 
   // ── 4. Uppfærsla kassans ─────────────────────────────────────────────────────
+  // 30.11.2026: mælt í app_problems — 10.110 „permission denied for table solur" á 7 dögum, allt úr TVEIMUR gleymdum
+  // flipum á gamalli útgáfu (óinnskráðir eftir 23.11). Lykkjan reyndi aftur endalaust og skráði sömu villuna í hvert sinn.
+  // Nú: hver villutexti er skráður EINU SINNI á lotu, og við heimildarvillu er hætt alveg (endurhleðsla ræsir aftur).
+  let _haett = false; const _skradVilla = {};
   async function uppfaera() {
+    if (_haett) return;
     if (_bus) { _aftur = true; return; }
     _bus = true;
     try {
@@ -371,7 +376,9 @@
       ST.sig = sig;
       teikna(coId, data, rk);
     } catch (e) {
-      skra('vidbot_uppfaersla_brast', String((e && e.message) || e).slice(0, 150));
+      const bod = String((e && e.message) || e).slice(0, 150);
+      if (!_skradVilla[bod]) { _skradVilla[bod] = 1; skra('vidbot_uppfaersla_brast', bod); }
+      if (/permission denied|not authorized|JWT|\b401\b|\b403\b/i.test(bod)) { _haett = true; fjarlaeg(); }
     } finally {
       _bus = false;
       if (_aftur) { _aftur = false; sidar(); }

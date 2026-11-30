@@ -83,6 +83,24 @@
       : 'Merkja sem NÝTT — birtist þá undir „Nýtt"-síunni í báðum yfirlitunum';
   }
 
+  // 30.11.2026: aðgerðin sem FALL (áður lokuð inni í smellhlustara takkans) — nýi prófíllinn (500) kallar beint.
+  async function vixla(coId, btn) {
+    btn = btn || document.querySelector('._co-nytt-toggle');
+    const next = !(btn ? btn.dataset.nytt === '1' : is(coId));
+    const label = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = '…'; }
+    const ok = await set(coId, next);
+    if (btn) btn.disabled = false;
+    if (!ok) { if (btn) btn.textContent = label; toast('⚠ Vistun mistókst'); return false; }
+    if (btn) paint(btn, next);
+    toast(next ? '🆕 ' + coName(coId) + ' merkt NÝTT' : 'NÝTT-merki tekið af ' + coName(coId));
+    // Yfirlitin endurteikna sig sjálf við næstu opnun; ýtum á þau ef opin.
+    ['BrunakerfiYfirlit', 'Arsskodun', 'ArsSkodun'].forEach(k => {
+      try { const o = window[k]; if (o && typeof o.reload === 'function') o.reload(); } catch (_) {}
+    });
+    return true;
+  }
+
   function injectButton() {
     const main = document.getElementById('companies-main');
     if (!main) return;
@@ -103,22 +121,7 @@
     if (es) btn.setAttribute('style', es);
     paint(btn, is(coId));
 
-    btn.addEventListener('click', async e => {
-      e.preventDefault(); e.stopPropagation();
-      const on = btn.dataset.nytt === '1';
-      const next = !on;
-      const label = btn.textContent;
-      btn.disabled = true; btn.textContent = '…';
-      const ok = await set(coId, next);
-      btn.disabled = false;
-      if (!ok) { btn.textContent = label; toast('⚠ Vistun mistókst'); return; }
-      paint(btn, next);
-      toast(next ? '🆕 ' + coName(coId) + ' merkt NÝTT' : 'NÝTT-merki tekið af ' + coName(coId));
-      // Yfirlitin endurteikna sig sjálf við næstu opnun; ýtum á þau ef opin.
-      ['BrunakerfiYfirlit', 'Arsskodun', 'ArsSkodun'].forEach(k => {
-        try { const o = window[k]; if (o && typeof o.reload === 'function') o.reload(); } catch (_) {}
-      });
-    });
+    btn.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); vixla(coId, btn); });
 
     // Vinstra megin við þjónustu-takkann (þar sem Agnar merkti); ef hann er
     // ekki kominn enn, þá vinstra megin við Breyta.
@@ -137,7 +140,7 @@
   }
   watch();
 
-  window.NyttBadge = { is, set, badgeHtml };
+  window.NyttBadge = { is, set, badgeHtml, vixla };
   console.log('[nytt-badge] installed');
 })();
 /* === END HANDVIRKT „NÝTT" MERKI === */
