@@ -874,8 +874,20 @@
   // brunakerfisþjónustu Á OPNUM prófíl (534) fékk því aldrei 🚨-vinnusíðuna fyrr en síðan var endurhlaðin — flipinn
   // Brunakerfisþjónusta sýndi aðeins „Kerfi og þjónusta". endurlesa() les aðildina aftur fyrir opna fyrirtækið og endurbyggir
   // þjónustuhlutana ef hún breyttist; sé prófílflipinn (500) þegar á Brunakerfisþjónustu opnast vinnusíðan strax.
-  // Kallað BEINT úr 534 (eftir skráningu) og úr 500 (þegar smellt er á flipann og vinnusíðan er ekki til) — ekki um falinn takka.
-  let _endurT = 0;
+  // MERKIÐ ER GÖGNIN, ekki takkinn: skráningarleiðirnar eru margar (534-röndin, „+ Skrá í brunakerfisþjónustu" í 450 — sú sem
+  // Agnar notaði — yfirlitin 147/272, önnur vél) og allar skrifa brunakerfi_customers um AppSettings. vidStillingar() hlustar á
+  // AppSettings.onChange og les aðildina aftur þegar hún SNÝST fyrir opna fyrirtækið. 500 kallar auk þess beint þegar smellt er
+  // á flipann og vinnusíðan er ekki til (aðild sem byggir á eldri skýrslu, ekki áskriftarlistanum).
+  let _endurT = 0, _bkSed = null;   // _bkSed = { fid, v } — áskriftin eins og hún stóð síðast fyrir opna fyrirtækið
+  function bkAskrift(fid) { try { const AS = window.AppSettings, m = AS && AS.path ? AS.path('brunakerfi_customers') : null; return !!(m && m[fid]); } catch (_) { return false; } }
+  function vidStillingar() {
+    const fid = S.fid; if (!fid) return;
+    const v = bkAskrift(fid);
+    if (!_bkSed || _bkSed.fid !== fid) { _bkSed = { fid, v }; return; }
+    if (_bkSed.v === v) return;                                           // stillingar breytast oft — aðeins viðsnúningur aðildar telur
+    _bkSed.v = v;
+    endurlesa(fid, true).catch(e => console.warn('[slokkvikerfi-skyrsla] endurlesa', e));
+  }
   async function endurlesa(fid, thvinga) {
     fid = +fid; if (!fid) return false;
     const main = document.getElementById('companies-main'); if (!main) return false;
@@ -908,7 +920,7 @@
     if (main.querySelector('#_sks-tabs') && S.fid === fid) { if (S.flipi === 'slokk') setjaFlipa('slokk'); else if (S.flipi === 'bru' && !document.querySelector('#_sks-bru #_bkc-overlay')) setjaFlipa('bru'); else if (S.flipi === 'bru') arsHlutar(main).forEach(el => { el.dataset.sksFalid = '1'; el.style.setProperty('display', 'none', 'important'); }); return; }   // þegar komið — endurbeita felun (takkinn kemur stundum á eftir)
     _mounting = true;
     try {
-      if (S.fid !== fid) { clearTimeout(S.timer); if (S.dirty && !S.stoppad && S.k) await vista(); S.fid = fid; S.k = null; S.rod = null; S.data = null; S.flipi = 'ars'; bkcUt(); const tv = await Promise.all([saekjaKerfi(fid), erIBrunakerfi(fid)]); S.kerfi = tv[0]; S.bru = tv[1]; }
+      if (S.fid !== fid) { clearTimeout(S.timer); if (S.dirty && !S.stoppad && S.k) await vista(); S.fid = fid; S.k = null; S.rod = null; S.data = null; S.flipi = 'ars'; bkcUt(); _bkSed = { fid, v: bkAskrift(fid) }; const tv = await Promise.all([saekjaKerfi(fid), erIBrunakerfi(fid)]); S.kerfi = tv[0]; S.bru = tv[1]; }
       const gomul = main.querySelector('#_sks-tabs'); if (gomul) gomul.remove();
       const gamall = main.querySelector('#_sks-host'); if (gamall) gamall.remove();
       const gBru = main.querySelector('#_sks-bru'); if (gBru) { if (gBru.querySelector('#_bkc-overlay')) bkcUt(); gBru.remove(); }
@@ -1043,6 +1055,7 @@
       if (!main) { setTimeout(festa, 800); return; }
       new MutationObserver(kikja).observe(main, { childList: true });
       kikja();
+      try { if (window.AppSettings && AppSettings.onChange) AppSettings.onChange(vidStillingar); } catch (_) {}   // aðild breytt hvar sem er → lesa aftur
     };
     festa();
   }

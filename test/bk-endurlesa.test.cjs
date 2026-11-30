@@ -4,7 +4,7 @@
 // AF HVERJU: Agnar 30.11.2026 (Hótel Laxnes – Völuteig): „af hverju get ég aldrei stofnað í brunakerfisþjónustu … bara opnað
 // bölvuðu skýrsluna". Mælt í vafra sama dag: fersk hleðsla á stað í þjónustu sýndi vinnusíðuna; staður skráður með takkanum
 // (534) á opnum prófíl sýndi aðeins „Kerfi og þjónusta" þar til síðan var endurhlaðin. Rótin: 386 las aðildina (S.bru) einu
-// sinni per fyrirtæki og enginn sagði því frá skráningunni. Þetta próf festir tengingarnar þrjár; hegðunin sjálf er prófuð í vafra.
+// sinni per fyrirtæki og enginn sagði því frá skráningunni. Agnar skráði með „+ Skrá í brunakerfisþjónustu" í 450, ekki 534. Þetta próf festir tengingarnar þrjár; hegðunin sjálf er prófuð í vafra.
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -22,10 +22,14 @@ test('386 á endurlesa(fid) sem les aðildina aftur og endurbyggir; hún og velj
   assert.match(P386, /window\.SlokkvikerfiSkyrsla = \{[^}]*\bendurlesa\b[^}]*veljaFlipa: setjaFlipa[^}]*\}/);
 });
 
-test('534 kallar beint á endurlesa eftir skráningu í / úr brunakerfisþjónustu', () => {
-  assert.match(P534, /if \(svc === 'bk'\) \{ try \{ const SK = window\.SlokkvikerfiSkyrsla; if \(SK && SK\.endurlesa\) SK\.endurlesa\(fid, true\)/);
-  const iToast = P534.indexOf("Toast.show((add ? '✓ Skráð í '"), iEndur = P534.indexOf('SK.endurlesa(fid, true)'), iOk = P534.indexOf('const ok = await toggle(fid, svc, add);');
-  assert.ok(iOk > 0 && iEndur > iOk && iToast > iOk, 'aðeins eftir að vistunin tókst');
+test('386 hlustar á gögnin sjálf: hver skráningarleið (534, 450, yfirlitin, önnur vél) skrifar brunakerfi_customers um AppSettings', () => {
+  assert.match(P386, /AppSettings\.onChange\(vidStillingar\)/);
+  assert.match(P386, /if \(_bkSed\.v === v\) return;/, 'aðeins viðsnúningur aðildar kallar á endurlestur — stillingar breytast oft');
+  assert.match(P386, /_bkSed = \{ fid, v: bkAskrift\(fid\) \};/, 'grunnstaðan er tekin þegar fyrirtækið opnast');
+  const P450 = les('js/patches/450-kerfi-thjonusta.js');
+  assert.match(P450, /AS\.save\(\{ brunakerfi_customers: \{ \[String\(fid\)\]:/, '450 („+ Skrá í brunakerfisþjónustu") skrifar um AppSettings.save');
+  assert.match(P534, /const KEY = svc === 'ars' \? 'arsskodun_customers' : 'brunakerfi_customers';/, '534 skrifar sama lykil um AppSettings.save');
+  assert.ok(!/SK\.endurlesa/.test(P534), '534 kallar ekki sjálft — ein leið, ekki tvær');
 });
 
 test('500: flipinn kallar beint á 386 og biður um endurlestur þegar 🚨-flísina vantar', () => {
