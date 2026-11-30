@@ -2693,7 +2693,6 @@
       if(sumNextDate) sumParts.push('<span class="rf-sum-next'+(sumOver?' is-over':'')+'" title="'+esc(sumNextDate)+'">'+(sumOver?'⚠ ':'')+esc(monthLabel(sumNextDate))+'</span>');
       var summaryCell='<td class="rf-bldsum-cell" colspan="8">'+(sumParts.join(' ')||'<span class="rf-sum-none">engin gögn</span>')+'</td>';
       var detailCells=unitCell+yTds+
-             '<td class="c _rf_akcell"'+(co?(' data-rf-akstur="'+co.id+'"'):'')+'></td>'+
              nextCell+
              '<td class="rf-actionscell" style="text-align:right;white-space:nowrap">'+doc+
              ' <a href="#" class="_rf_editb" data-bi="'+_bi+'" title="Breyta byggingu / tengja rétt fyrirtæki" style="text-decoration:none;font-size:12px;margin-left:6px">✏️</a>'+
@@ -2909,7 +2908,6 @@
             '<col style="width:122px">'+   // Nóta
             '<col style="width:130px">'+   // Tæki (48px pilla + 8 + 66px yfirlit + 8 fylling)
             '<col style="width:200px">'+  // Skoðanir · Skjöl (ártölu-strimill 2023–2026)
-            '<col style="width:46px">'+    // 🚗
             '<col style="width:152px">'+   // Næsta skoðun
             '<col style="width:90px">'+    // aðgerðir
           '</colgroup>'+
@@ -2919,10 +2917,9 @@
           '<th>Nóta</th>'+
           '<th class="c">Tæki'+svcKey()+'</th>'+
           '<th class="c rf-yh rf-yrs-th" title="Skoðunarár 2023–2026 · smelltu á merkið til að opna skýrsluna · grænn punktur = skýrsla á skrá, blár = reikningur paraður">Skoðanir · Skjöl</th>'+
-          '<th class="c" title="Akstursleið — smelltu til að setja stað á leið 1/2/3">🚗</th>'+
           '<th>Næsta skoðun'+svcKey()+'</th>'+
           '<th></th></tr></thead><tbody>'+rows+
-          '<tr class="_rf_norow" style="display:none"><td colspan="8" class="rf-nores">Engin bygging passar við leitina.</td></tr>'+
+          '<tr class="_rf_norow" style="display:none"><td colspan="7" class="rf-nores">Engin bygging passar við leitina.</td></tr>'+
           '</tbody></table></div>'+
           '<div class="rf-tblfoot"><span><b>'+blds.length+'</b> byggingar'+
             (showSl?' · <b style="color:#1f9d57">'+slDoneCur+'</b> slökkvitækjaskýrslur '+CURY:'')+
@@ -3075,13 +3072,10 @@
     if(printBtn) printBtn.addEventListener('click', function(){
       if(window.SlokkPrint) SlokkPrint('Rekstrarfélag — '+name, body, true);
     });
-    // Akstursleið-chip á hverja byggingu (per staður) — sama gagnastaður og
-    // félags-chip + aðal-borðið (arsskodun_customers[staður_id].akstur).
-    body.querySelectorAll('td._rf_akcell[data-rf-akstur]').forEach(function(cell){
-      var coId = parseInt(cell.getAttribute('data-rf-akstur'), 10);
-      if(!coId) return;
-      cell.appendChild(makeRfAksturChip([coId]));
-    });
+    // 30.11.2026 (Agnar strikaði yfir 🚗-dálkinn á skjáskoti af Byggingum og úttektum): per-byggingar
+    // akstursleiðin er farin úr töflunni — chipin voru hvít á dökkbláu og báru enga læsilega tölu.
+    // Ekkert tapast: akstursleið er áfram sett á félags-chipinu hér að ofan og í Aksturslistum (267/153),
+    // og gagnastaðurinn (arsskodun_customers[staður].akstur) er óbreyttur.
     // ✈ Byggingar-nótan — vökvun + vistun í fyrirtaeki.plan_note (SAMI reitur og
     // ferðanótan í 153-arsskodun). 2026-09-09 (beiðni Agnars „texti helst ekki“):
     // ÁÐUR vísuðu bæði vökvunin og vistunin á `SB` sem er HVERGI skilgreint í

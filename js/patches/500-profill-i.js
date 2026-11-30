@@ -155,6 +155,7 @@
     '#companies-main .p2-skod[data-s="am"]{background:linear-gradient(150deg,#5a3f08,#9a6a14)}' +
     '#companies-main .p2-skod[data-s="rd"]{background:linear-gradient(150deg,#5b1010,#a01818)}' +
     '#companies-main .p2-skod b{font:800 18px/1 ' + SERIF + ';display:block}' +
+    '#companies-main .p2-skod .t{font:700 10px ' + MONO + ';letter-spacing:.14em;color:#d9dee6}' +
     /* hvítur texti á lituðu merki, líka þegar annað þema litar <b>/<small> (Agnar 19.11: „texti sést ekki") */
     G + ' .p2-skod b,' + G + ' .p2-merkid b{color:#fff!important}' + G + ' .p2-skod small,' + G + ' .p2-merkid small,' + G + ' .p2-merkid .t{color:#e6e9ee!important}' +
     '#companies-main .p2-skod small{font:11.5px ' + MONO + ';color:#d9dee6;margin-top:2px;display:block}' +
@@ -339,7 +340,8 @@
     '#companies-main .p2-kp .p2-pl.am{background:linear-gradient(150deg,#e0a93e,#9a6a14)}' +
     '#companies-main .p2-kp .p2-pl.rd{background:linear-gradient(150deg,#e25555,#a01818)}' +
     '#companies-main .p2-merkid{display:flex;align-items:center;gap:10px;border-radius:10px;padding:6px 12px;color:#fff;background:' + GRAENN + '}' +
-    '#companies-main .p2-merkid.ud:not(.rd):not(.am){background:linear-gradient(145deg,#04101c 0%,#0b3350 20%,#176a9e 43%,#2d8ac6 53%,#0b3350 74%,#04101c 100%)}' +   /* ljósblár kassi vatnsúðakerfis (28.11.2026) */
+    '#companies-main .p2-merkid.ud:not(.rd):not(.am){background:linear-gradient(145deg,#04101c 0%,#0b3350 20%,#176a9e 43%,#2d8ac6 53%,#0b3350 74%,#04101c 100%)}' +
+    '#companies-main .p2-merkid.st:not(.rd):not(.am){background:linear-gradient(145deg,#120a01 0%,#3d2606 20%,#7a4d0e 43%,#a86a17 53%,#452b07 74%,#140b01 100%)}' +   /* ljósblár kassi vatnsúðakerfis (28.11.2026) */
     '#companies-main .p2-merkid.rd{background:linear-gradient(145deg,#0d0102 0%,#380506 20%,#6c0d10 43%,#971515 53%,#420607 74%,#100102 100%)}' +
     '#companies-main .p2-merkid .t{font:700 10px ' + MONO + ';letter-spacing:.14em;color:#d9dee6}' +
     '#companies-main .p2-merkid b{font:800 16px/1.1 ' + SERIF + ';display:block}' +
@@ -711,7 +713,10 @@
     var skS = d.naest ? (d.utrunnin ? 'rd' : 'ok') : '';
     var skTxt = d.utrunnin ? d.utrunnin + ' útrunnin' : 'Í lagi';
     var skod = (d.naest || d.sidast)
-      ? '<div class="p2-skod" data-s="' + skS + '"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#7fe0a8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg><div><b>' + esc(d.naest ? skTxt : 'Skoðun') + '</b><small>' + (d.sidast ? 'síðast ' + esc(d.sidast) : '') + (d.sidast && d.naest ? ', ' : '') + (d.naest ? 'næst ' + esc(d.naest) : '') + '</small></div></div>' : '';
+      /* 30.11.2026 (Agnar, skjáskot með heitum skrifuðum yfir merkin: „skýra allar þjónustur"): græna merkið sagði
+         aðeins „Í lagi" og ekkert um HVAÐA þjónustu það á við. Hvert merki ber nú heiti þjónustunnar efst, eins og
+         brunakerfismerkið gerði, og stigleiðslan fékk sitt eigið merki (hún var hvergi í hausnum). */
+      ? '<div class="p2-skod" data-s="' + skS + '"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#7fe0a8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg><div><div class="t">SLÖKKVITÆKJAÞJÓNUSTA</div><b>' + esc(d.naest ? skTxt : 'Skoðun') + '</b><small>' + (d.sidast ? 'síðast ' + esc(d.sidast) : '') + (d.sidast && d.naest ? ', ' : '') + (d.naest ? 'næst ' + esc(d.naest) : '') + '</small></div></div>' : '';
     var lh = '<button type="button" class="p2-til" data-p2="til" aria-label="Til baka">‹ Til baka</button>' +
       '<div class="p2-mono">' + esc(d.mono || (d.nafn || '?').slice(0, 2).toUpperCase()) + '</div>' +
       '<div class="p2-nm" style="min-width:0;flex:1"><h1 class="p2-nafn">' + esc(d.nafn) + '</h1><div class="p2-ktlina">' +
@@ -719,7 +724,7 @@
       d.tenglar.map(function (a) { return '<a class="p2-merki" href="' + esc(a.href) + '" target="_blank" rel="noopener" title="' + esc(a.title) + '">' + esc(a.t) + '</a>'; }).join('') +
       (d.gatt && d.gatt.href ? '<a class="p2-merki" href="' + esc(d.gatt.href) + '" target="_blank" rel="noopener" title="Opna gáttina á þessa eign">' + esc(d.gatt.t) + '</a>' : '') +
       (d.plata ? '<span class="p2-plata" data-st="' + esc(d.plata.st) + '">' + esc(d.plata.t) + '</span>' : '') + '</div></div>' +
-      skod + bkMerki(d) + udMerki(d) + '<button type="button" class="p2-til" data-p2="breyta">Breyta</button><button type="button" class="p2-til" data-p2="meira" aria-label="Fleiri aðgerðir" aria-haspopup="menu">⋯</button>';
+      skod + bkMerki(d) + udMerki(d) + stMerki(d) + '<button type="button" class="p2-til" data-p2="breyta">Breyta</button><button type="button" class="p2-til" data-p2="meira" aria-label="Fleiri aðgerðir" aria-haspopup="menu">⋯</button>';
     return lh;
   }
 
@@ -835,7 +840,7 @@
     var t = b.st === 'r' ? b.Y + ' óskoðað' : b.st === 'y' ? 'Á dagskrá núna' : b.buid ? 'Skoðað ' + b.Y : 'Í lagi';
     // 28.11.2026 (Agnar: „setja inn einingar og skoðun gerð"): einingar og skýrslunúmer standa með síðustu skoðun í kassanum
     var sm = [b.last ? 'síðast ' + b.last : '', b.ein ? b.ein + ' einingar' : '', (b.sk && b.sk.status === 'final' && b.sk.nr) ? 'skýrsla ' + b.sk.nr : ''].filter(Boolean);
-    return '<div class="p2-merkid' + (b.st === 'r' ? ' rd' : b.st === 'y' ? ' am' : '') + '"><div><div class="t">BRUNAKERFI</div><b>' + esc(t) + '</b>' + (sm.length ? '<small>' + sm.map(esc).join(' · ') + '</small>' : '') + '</div></div>';
+    return '<div class="p2-merkid' + (b.st === 'r' ? ' rd' : b.st === 'y' ? ' am' : '') + '"><div><div class="t">BRUNAKERFISÞJÓNUSTA</div><b>' + esc(t) + '</b>' + (sm.length ? '<small>' + sm.map(esc).join(' · ') + '</small>' : '') + '</div></div>';
   }
   /* ── VATNSÚÐAKERFI (Agnar 28.11.2026: „bæta við ljósbláum kassa fyrir vatnsúðakerfi … hafa í samræmi: í þjónustu, hvað, hvenær,
      einingar og tæki"). Heimildir, lesnar: 450-ræman (Vatnsúðakerfi · Hver = Okkar, úr stadur_kerfi) og vinnuformið 539
@@ -870,7 +875,15 @@
     var Y = new Date().getFullYear();
     var t = u.st === 'r' ? 'Komið fram yfir' : u.st === 'y' ? 'Á dagskrá núna' : u.n ? 'Skoðað ' + u.n + '/' + u.tidni + ' · ' + Y : 'Í þjónustu';
     var sm = [u.sidast ? 'síðast ' + u.sidast : 'engin skoðun skráð', u.tidni + '× á ári', u.ein ? u.ein + ' einingar' : ''].filter(Boolean);
-    return '<div class="p2-merkid ud' + (u.st === 'r' ? ' rd' : u.st === 'y' ? ' am' : '') + '"><div><div class="t">VATNSÚÐAKERFI</div><b>' + esc(t) + '</b><small>' + sm.map(esc).join(' · ') + '</small></div></div>';
+    return '<div class="p2-merkid ud' + (u.st === 'r' ? ' rd' : u.st === 'y' ? ' am' : '') + '"><div><div class="t">VATNSÚÐAKERFISÞJÓNUSTA</div><b>' + esc(t) + '</b><small>' + sm.map(esc).join(' · ') + '</small></div></div>';
+  }
+  /* 30.11.2026 (Agnar: „skýra allar þjónustur"): stigleiðslan var hvergi sýnileg í hausnum þótt eignin væri í
+     þjónustunni. Sama heimild og flipinn notar — StiglVinnuform.stada (543 les v_thjonusta_stada); ekkert skrifað. */
+  function stMerki(d) {
+    var s = null; try { s = (window.StiglVinnuform && StiglVinnuform.stada && window._currentCompanyId) ? StiglVinnuform.stada(window._currentCompanyId) : null; } catch (_) { s = null; }
+    if (!s || !s.okkar) return '';
+    var sm = [s.man ? 'yfirferð ' + s.man : '', s.sidast ? 'síðast ' + s.sidast : 'engin yfirferð skráð'].filter(Boolean);
+    return '<div class="p2-merkid st"><div><div class="t">STIGLEIÐSLUÞJÓNUSTA</div><b>' + esc(s.sidast ? 'Yfirfarið' : 'Í þjónustu') + '</b><small>' + sm.map(esc).join(' · ') + '</small></div></div>';
   }
   function manPilla(M, st, titill) {
     if (!M) return '';

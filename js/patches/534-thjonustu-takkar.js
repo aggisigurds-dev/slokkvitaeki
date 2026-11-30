@@ -180,12 +180,26 @@
   function stodur(fid) {
     return { ars: inArs(fid), bk: inBk(fid), ud: udStada(fid).okkar, st: ktStada('st', fid).okkar };
   }
-  /* Hausinn: aðeins það sem er Í ÞJÓNUSTU núna. Ekkert í þjónustu → eitt dauft merki sem opnar sama glugga. */
+  /* Hausinn: aðeins það sem er Í ÞJÓNUSTU núna. Ekkert í þjónustu → eitt dauft merki sem opnar listann.
+     30.11.2026 (eftir „skýra allar þjónustur"): stöðumerkin í hausnum bera nú heiti þjónustunnar sjálf
+     (SLÖKKVITÆKJAÞJÓNUSTA, BRUNAKERFISÞJÓNUSTA …). Þjónusta sem á slíkt merki fær því EKKI líka merki hér —
+     annars stæði sama orðið tvisvar í sama haus. Merkin hér eru fyrir þjónustur sem bera ekkert stöðumerki
+     (t.d. skráð í þjónustu en engin skoðun enn). */
+  function medMerki() {
+    const ut = {};
+    document.querySelectorAll('#companies-main .p2-skod .t, #companies-main .p2-merkid .t').forEach((e) => {
+      ut[(e.textContent || '').trim().toUpperCase()] = 1;
+    });
+    return ut;
+  }
   function pillHtml(fid) {
     const s = stodur(fid);
     const virk = RODIN.filter((k) => s[k]);
     if (!virk.length) return '<button type="button" class="svc-p engin" data-svc-opna="1">Ekki í þjónustu — bæta við</button>';
-    return virk.map((k) => '<button type="button" class="svc-p" data-svc="' + k + '" data-svc-opna="1" title="Breyta þjónustuaðild">' + HEITI[k] + '</button>').join('');
+    const haft = medMerki();
+    const synd = virk.filter((k) => !haft[HEITI[k].toUpperCase()]);
+    if (!synd.length) return '';
+    return synd.map((k) => '<button type="button" class="svc-p" data-svc="' + k + '" data-svc-opna="1" title="Breyta þjónustuaðild">' + HEITI[k] + '</button>').join('');
   }
   function aHtml(fid) {
     return '<button type="button" class="svc-a bgr" data-p2="bgr">Búnaðargreining</button>' +

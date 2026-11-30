@@ -319,7 +319,6 @@
       hl.appendChild(el('div', 'b403-stika', '<i style="flex:' + komin + ';background:linear-gradient(150deg,#1f9d57,#0a4a26)"></i><i style="flex:' + vnsl + ';background:linear-gradient(150deg,#4f74dc,#16306f)"></i><i style="flex:' + vantar + ';background:linear-gradient(150deg,#e25555,#a01818)"></i>'));
       hl.appendChild(el('div', 'b403-skyring', '<span><i style="background:#7fe0a8"></i>Komin <b>' + komin + '</b></span><span><i style="background:#9fd0ff"></i>Í vinnslu <b>' + vnsl + '</b></span><span><i style="background:#ff9d95"></i>Vantar <b>' + vantar + '</b></span><span class="dauf">· ' + alls + ' skjöl</span>'));
     }
-    head.appendChild(hl);
     var hr = el('div', 'b403-haus-h');
     // 06.10.2026 (Agnar: „takkinn var alltaf þarna, og fínt að geta valið mánuðinn þarna sem birtist síðan á
     // Ársskoðunar síðunni"): 01.10 varð 📅-pillan (199 SOURCE SWITCH) að blýantstákni uppi í hausnum og hvarf Agnari.
@@ -334,7 +333,15 @@
     var takkar = el('div', 'b403-takkar');
     var mail = section.querySelector('.sk-mailpref'); if (mail) { mail.classList.add('b403-chip-rofi'); takkar.appendChild(mail); }
     var add = section.querySelector('.sk-h .sk-add-btn'); if (add) { add.classList.add('b403-btn-raudur'); add.innerHTML = ICON.plus + 'Viðhengi'; takkar.appendChild(add); }
-    hr.appendChild(takkar); head.appendChild(hr);
+    hr.appendChild(takkar);
+    /* 30.11.2026 (Agnar: „það má færa staða eftir ári, þjónustusamningana og allt þar upp í dekkri reitinn,
+       raða því fallega upp þar"): hausinn er núna dálkur — efsta röðin óbreytt (titill + talning vinstra megin,
+       takkarnir hægra megin), og undir henni, innan sama dökka reits, ársröðin og samningarnir.
+       Silfurplöturnar og hvítu samningsspjöldin voru þegar gerð fyrir málm, svo þau flytjast óbreytt;
+       aðeins merkimiðarnir (.b403-merki) þurftu ljósan lit, sbr. CSS neðar. */
+    var htop = el('div', 'b403-haus-top');
+    htop.appendChild(hl); htop.appendChild(hr);
+    head.appendChild(htop);
     root.appendChild(head);
 
     var stal = el('div', 'b403-stal');
@@ -352,14 +359,14 @@
     var addYr = section.querySelector('[data-add-yr-svc]'); if (addYr) { addYr.classList.add('b403-btn-litill'); addYr.innerHTML = ICON.plus + 'Ár / þjónusta'; arrod.appendChild(addYr); }
     if (month) arrod.appendChild(month);   // skoðunarmánuðurinn — sami takki og áður (199 vistar í arsskodun_customers)
     var yrAdd = section.querySelector('.sk-yr-add'); var sub = yrAdd && yrAdd.querySelector('.sk-sub'); if (sub) { sub.classList.add('b403-hint'); arrod.appendChild(sub); }
-    stal.appendChild(arrod);
+    head.appendChild(arrod);   // 30.11.2026: ársröðin býr nú í dökka hausnum
 
     // ── samningar ──
     var samnGrid = section.querySelector('.sk-samn-grid');
     if (samnGrid) {
       var samn = el('div', 'b403-samn-rod');
       Array.prototype.slice.call(samnGrid.querySelectorAll('.sk-samn-card')).forEach(function (c) { samn.appendChild(composeSamn(c)); });
-      stal.appendChild(samn);
+      head.appendChild(samn);   // 30.11.2026: samningarnir líka
     }
 
     // ── árin ──
@@ -554,7 +561,14 @@
       r('.b403-hidden-orig,.b403-orig,.b403-orig-st,.b403-orig-tag', 'position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;opacity:0!important;margin:0!important;padding:0!important;border:0!important;pointer-events:none'),
       r('.b403-hidden-info', 'display:none'),
       // haus
-      r('.b403-haus', 'position:relative;background:' + METAL + ';color:#fff;border-bottom:1px solid #000;border-radius:13px 13px 0 0;padding:20px 22px 18px;display:flex;align-items:flex-start;gap:22px;box-shadow:inset 0 1px 0 rgba(255,255,255,.1)'),
+      r('.b403-haus', 'position:relative;background:' + METAL + ';color:#fff;border-bottom:1px solid #000;border-radius:13px 13px 0 0;padding:20px 22px 18px;display:flex;flex-direction:column;align-items:stretch;gap:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.1)'),
+      /* 30.11.2026: hausinn er dálkur — efsta röðin heldur sínu útliti, ársröðin og samningarnir koma undir. */
+      r('.b403-haus-top', 'display:flex;align-items:flex-start;gap:22px'),
+      r('.b403-haus .b403-arrod', 'padding-top:14px;border-top:1px solid rgba(255,255,255,.12)'),
+      r('.b403-haus .b403-merki', 'color:#d5dbe6'),
+      r('.b403-haus .b403-samn-rod', 'padding:0;gap:10px 18px'),
+      r('.b403-haus .b403-samn', 'box-shadow:0 10px 26px -16px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.9)'),
+      r('.b403-haus .b403-hint', 'color:#d5dbe6'),
       r('.b403-hnod', 'position:absolute;width:7px;height:7px;border-radius:50%;background:' + RIVET + ';box-shadow:0 1px 1px rgba(0,0,0,.7)'),
       r('.b403-hnod.tl', 'left:8px;top:8px'), r('.b403-hnod.tr', 'right:8px;top:8px'), r('.b403-hnod.bl', 'left:8px;bottom:8px'), r('.b403-hnod.br', 'right:8px;bottom:8px'),
       r('.b403-titill', 'font-family:' + MONO + ';font-size:11.5px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:#d9dee6;display:flex;align-items:center;gap:9px'),
