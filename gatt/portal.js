@@ -820,9 +820,12 @@
      klippti af (b.felag), annars nafn félagsins sem gáttin tilheyrir. Gatan: heimilisfangið án póstnúmers og staðar.
      b.nafn stendur óbreytt í gögnunum — skýrslur, reikningar og síur eru lyklaðar á það. */
   function eignHeiti(b) {
+    /* Heiti eignarinnar sjálfrar gengur FYRIR eiganda: Breiðhöfði 13 heitir „Nesdekk - Breiðhöfði" en er í eigu
+       Vagneigna, og gáttin snýst um þann sem rekur húsið, ekki þann sem á það (mælt 30.11.2026: röðin las
+       „Vagneignir" þótt Agnar ætti von á „Nesdekk"). */
+    if (b.felag) return String(b.felag).replace(/\s+(ehf\.?|hf\.?|slf\.?)$/i, '');
     var e = b.eigandi ? String(b.eigandi).trim() : '';
     if (e) return e.replace(/\s+(ehf\.?|hf\.?|slf\.?)$/i, '');
-    if (b.felag) return String(b.felag).replace(/\s+(ehf\.?|hf\.?|slf\.?)$/i, '');
     var a = (state.data && state.data.account && state.data.account.name) || '';
     return a ? String(a).replace(/\s+(ehf\.?|hf\.?|slf\.?)$/i, '') : (b.nafn || '');
   }
