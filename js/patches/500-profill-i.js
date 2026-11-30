@@ -373,12 +373,16 @@
     '#companies-main .p2-tomt{color:#525b6b;font-size:13.5px;padding:8px 0}' +
     /* flipar */
     '#companies-main .p2-flipar{display:flex;gap:6px;padding:10px 10px 0;flex-wrap:wrap;margin-top:10px;border-radius:14px 14px 0 0;background:' + METAL + '}' +
-    '#companies-main .p2-flipar button{min-height:42px;padding:3px 16px;border-radius:9px 9px 0 0;border:0;display:flex;align-items:center;gap:8px;font:600 14px "IBM Plex Sans",system-ui,sans-serif;color:#d5dbe6;cursor:pointer;background:rgba(255,255,255,.07)}' +
+    /* 30.11.2026 (Agnar: „kanski stækka kassana aðeins eða letrið"): 42→48 px, 14→15 px, undirlínan 10,5→11,5 px. */
+    '#companies-main .p2-flipar button{min-height:48px;padding:5px 19px;border-radius:9px 9px 0 0;border:0;display:flex;align-items:center;gap:9px;font:600 15px "IBM Plex Sans",system-ui,sans-serif;color:#e4e9f1;cursor:pointer;background:rgba(255,255,255,.07)}' +
     '#companies-main .p2-flipar button:hover{color:#fff;background:rgba(255,255,255,.14)}' +
     /* 30.11.2026 (Agnar: „breyta því að kassarnir verði hvítir þegar valnir, frekar hafa þá áfram í sínum lit en með smá
     upplýst effects"): valinn flipi heldur sínum lit. Hlutlausu fliparnir (Skjöl, Teikningar …) fá upplýsta málmplötu
     í stað hvítu plötunnar; litaðir fliparnir (slt/bk/ud/st) halda sínum halla og fá birtu + ljóma hér að neðan. */
-    '#companies-main .p2-flipar button[aria-selected="true"]{color:#fff;background:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.08));box-shadow:inset 0 3px 0 #9fb3cc,inset 0 1px 0 rgba(255,255,255,.3),0 -3px 14px rgba(255,255,255,.10)}' +
+    /* 30.11.2026 (Agnar: „Skjöl og reikningar er grátt á gráu"): hálfgegnsætt hvítt yfirlag yfir málminn gaf
+       meðalgráan flöt undir hvítum texta — grátt á gráu. Valinn hlutlaus flipi fer því í dökka plötu með björtum
+       toppi: hvítur texti á #303848→#171b24 les, og bjarti toppurinn ber áfram „þessi er valinn". */
+    '#companies-main .p2-flipar button[aria-selected="true"]{color:#fff;background:linear-gradient(180deg,#303848,#171b24);box-shadow:inset 0 3px 0 #9fb3cc,inset 0 1px 0 rgba(255,255,255,.14),0 -4px 16px rgba(159,179,204,.28)}' +
     '#companies-main .p2-flipar button:focus-visible{outline:2px solid #c92a2a;outline-offset:2px}' +
     /* 30.11.2026 (Agnar: „sést td 37 með gráa hringnum illa"): hringurinn var hálfgegnsær hvítur á lituðum fleti og
     hvarf. Nú dökkur kjarni + ljós rammi + hvít feit tala — sama læsi á bláu, rauðu, messing og málmi. */
@@ -389,7 +393,7 @@
        Slökkvitækjaþjónusta = BLÁR, Brunakerfisþjónusta = RAUÐUR (sömu litir og boxið hafði), með upplýsingalínu undir heitinu. */
     M + ' #_sks-tabs{display:none!important}' +
     '#companies-main .p2-flipar .tt{display:flex;flex-direction:column;align-items:flex-start;line-height:1.2;min-width:0}' +
-    '#companies-main .p2-flipar .u{font:500 10.5px ' + MONO + ';letter-spacing:.02em;color:rgba(255,255,255,.78);white-space:nowrap}' +
+    '#companies-main .p2-flipar .u{font:500 11.5px ' + MONO + ';letter-spacing:.02em;color:rgba(255,255,255,.86);white-space:nowrap}' +
     '#companies-main .p2-flipar .u[hidden]{display:none}' +
     '#companies-main .p2-flipar button[aria-selected="true"] .u{color:rgba(255,255,255,.9)}' +
     M + ' .p2-flipar button[data-t="slt"]{background:linear-gradient(180deg,#1b4278,#0d2244);color:#e8f1ff;box-shadow:inset 0 2px 0 #4f8fe8}' +
