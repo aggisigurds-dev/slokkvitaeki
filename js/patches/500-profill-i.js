@@ -357,7 +357,13 @@
       '#companies-main .p2-adrar{background:#fff;border-radius:0 0 14px 14px;padding:16px 18px;color:#11141c;box-shadow:inset 0 1px 0 rgba(20,24,34,.08)}' +
     '#companies-main .p2-adrar .hl2{display:flex;align-items:center;gap:12px;margin-bottom:12px}' +
     '#companies-main .p2-tbl{font-size:13.5px}' +
-    '#companies-main .p2-tbl .rad{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:8px;padding:10px;border-bottom:1px solid #edf0f4;align-items:center}' +
+    '#companies-main .p2-tbl .rad{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr 92px;gap:8px;padding:10px;border-bottom:1px solid #edf0f4;align-items:center}' +
+    /* 30.11.2026: hakdálkurinn „Í þjónustu" — eini staðurinn þar sem þjónustuaðild er sett eða tekin af. */
+    '#companies-main .p2-tbl .hakd{justify-self:end;text-align:right}' +
+    '#companies-main .p2-tbl .p2-hak{width:26px;height:26px;border-radius:7px;border:1.5px solid #c3cad5;background:#fff;color:transparent;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0}' +
+    '#companies-main .p2-tbl .p2-hak:hover{border-color:#16783f;color:#bcd9c6}' +
+    '#companies-main .p2-tbl .p2-hak.a{background:linear-gradient(145deg,#06331a,#16783f);border-color:transparent;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}' +
+    '#companies-main .p2-tbl .p2-hak:disabled{opacity:.5;cursor:default}' +
     '#companies-main .p2-tbl .rad.hd{font:500 10.5px ' + MONO + ';letter-spacing:.14em;text-transform:uppercase;color:#525b6b;background:#f4f6f9;border-bottom:1px solid #c3cad5}' +
     '#companies-main .p2-adrar .p2-pl{font-size:12px;font-weight:700;color:#fff;border-radius:99px;padding:2px 10px;background:linear-gradient(150deg,#1f9d57,#0a4a26)}' +
     '#companies-main .p2-adrar .p2-pl.am{background:linear-gradient(150deg,#e0a93e,#9a6a14)}' +
@@ -367,10 +373,15 @@
     '#companies-main .p2-flipar{display:flex;gap:6px;padding:10px 10px 0;flex-wrap:wrap;margin-top:10px;border-radius:14px 14px 0 0;background:' + METAL + '}' +
     '#companies-main .p2-flipar button{min-height:42px;padding:3px 16px;border-radius:9px 9px 0 0;border:0;display:flex;align-items:center;gap:8px;font:600 14px "IBM Plex Sans",system-ui,sans-serif;color:#d5dbe6;cursor:pointer;background:rgba(255,255,255,.07)}' +
     '#companies-main .p2-flipar button:hover{color:#fff;background:rgba(255,255,255,.14)}' +
-    '#companies-main .p2-flipar button[aria-selected="true"]{color:#11141c;background:#fff}' +
+    /* 30.11.2026 (Agnar: „breyta því að kassarnir verði hvítir þegar valnir, frekar hafa þá áfram í sínum lit en með smá
+    upplýst effects"): valinn flipi heldur sínum lit. Hlutlausu fliparnir (Skjöl, Teikningar …) fá upplýsta málmplötu
+    í stað hvítu plötunnar; litaðir fliparnir (slt/bk/ud/st) halda sínum halla og fá birtu + ljóma hér að neðan. */
+    '#companies-main .p2-flipar button[aria-selected="true"]{color:#fff;background:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.08));box-shadow:inset 0 3px 0 #9fb3cc,inset 0 1px 0 rgba(255,255,255,.3),0 -3px 14px rgba(255,255,255,.10)}' +
     '#companies-main .p2-flipar button:focus-visible{outline:2px solid #c92a2a;outline-offset:2px}' +
-    '#companies-main .p2-flipar .c{font:11.5px ' + MONO + ';background:rgba(255,255,255,.14);border-radius:99px;padding:0 7px}' +
-    '#companies-main .p2-flipar button[aria-selected="true"] .c{background:#eceff4;color:#11141c}' +
+    /* 30.11.2026 (Agnar: „sést td 37 með gráa hringnum illa"): hringurinn var hálfgegnsær hvítur á lituðum fleti og
+    hvarf. Nú dökkur kjarni + ljós rammi + hvít feit tala — sama læsi á bláu, rauðu, messing og málmi. */
+    '#companies-main .p2-flipar .c{font:700 11.5px ' + MONO + ';background:rgba(6,8,12,.5);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:99px;padding:0 7px;text-shadow:0 1px 1px rgba(0,0,0,.5)}' +
+    '#companies-main .p2-flipar button[aria-selected="true"] .c{background:rgba(6,8,12,.42);color:#fff;border-color:rgba(255,255,255,.5)}' +
     /* 28.11.2026 (Agnar: „taka boxið út … færa litina og upplýsingarnar inn í boxin að ofan"): þjónustuboxið „Þjónusta á staðnum" (#_sks-tabs, 274)
        er falið — hnútarnir standa (500 les úr þeim og flipasmellir fara um þá), en sýnilegi flipinn er nú í fliparöðinni hér:
        Slökkvitækjaþjónusta = BLÁR, Brunakerfisþjónusta = RAUÐUR (sömu litir og boxið hafði), með upplýsingalínu undir heitinu. */
@@ -378,21 +389,21 @@
     '#companies-main .p2-flipar .tt{display:flex;flex-direction:column;align-items:flex-start;line-height:1.2;min-width:0}' +
     '#companies-main .p2-flipar .u{font:500 10.5px ' + MONO + ';letter-spacing:.02em;color:rgba(255,255,255,.78);white-space:nowrap}' +
     '#companies-main .p2-flipar .u[hidden]{display:none}' +
-    '#companies-main .p2-flipar button[aria-selected="true"] .u{color:#3f4856}' +
-    M + ' .p2-flipar button[data-t="slt"]:not([aria-selected="true"]){background:linear-gradient(180deg,#1b4278,#0d2244);color:#e8f1ff;box-shadow:inset 0 2px 0 #4f8fe8}' +
-    M + ' .p2-flipar button[data-t="bk"]:not([aria-selected="true"]){background:linear-gradient(180deg,#661818,#2c0808);color:#ffe9e6;box-shadow:inset 0 2px 0 #e25555}' +
-    M + ' .p2-flipar button[data-t="slt"]:not([aria-selected="true"]):hover,' + M + ' .p2-flipar button[data-t="bk"]:not([aria-selected="true"]):hover{filter:brightness(1.18)}' +
-    M + ' .p2-flipar button[data-t="slt"][aria-selected="true"]{box-shadow:inset 0 3px 0 #2f7fd4}' +
-    M + ' .p2-flipar button[data-t="bk"][aria-selected="true"]{box-shadow:inset 0 3px 0 #c92a2a}' +
+    '#companies-main .p2-flipar button[aria-selected="true"] .u{color:rgba(255,255,255,.9)}' +
+    M + ' .p2-flipar button[data-t="slt"]{background:linear-gradient(180deg,#1b4278,#0d2244);color:#e8f1ff;box-shadow:inset 0 2px 0 #4f8fe8}' +
+    M + ' .p2-flipar button[data-t="bk"]{background:linear-gradient(180deg,#661818,#2c0808);color:#ffe9e6;box-shadow:inset 0 2px 0 #e25555}' +
+    M + ' .p2-flipar button[data-t="slt"]:hover,' + M + ' .p2-flipar button[data-t="bk"]:hover{filter:brightness(1.18)}' +
+    M + ' .p2-flipar button[data-t="slt"][aria-selected="true"]{background:linear-gradient(180deg,#2a5ea6,#13305e);color:#fff;box-shadow:inset 0 3px 0 #7fb6ff,inset 0 1px 0 rgba(255,255,255,.25),0 -4px 16px rgba(79,143,232,.45)}' +
+    M + ' .p2-flipar button[data-t="bk"][aria-selected="true"]{background:linear-gradient(180deg,#8e2020,#3d0b0b);color:#fff;box-shadow:inset 0 3px 0 #ff8a8a,inset 0 1px 0 rgba(255,255,255,.22),0 -4px 16px rgba(226,85,85,.4)}' +
     /* 28.11.2026 (Agnar: „gera vatnsúðakerfið, td ljósblátt"): þriðji þjónustuflipinn, ljósblár málmur */
-    M + ' .p2-flipar button[data-t="ud"]:not([aria-selected="true"]){background:linear-gradient(180deg,#2d8ac6,#135a8a);color:#eaf6ff;box-shadow:inset 0 2px 0 #8fd3ff}' +
-    M + ' .p2-flipar button[data-t="ud"]:not([aria-selected="true"]):hover{filter:brightness(1.12)}' +
-    M + ' .p2-flipar button[data-t="ud"][aria-selected="true"]{box-shadow:inset 0 3px 0 #2d8ac6}' +
+    M + ' .p2-flipar button[data-t="ud"]{background:linear-gradient(180deg,#2d8ac6,#135a8a);color:#eaf6ff;box-shadow:inset 0 2px 0 #8fd3ff}' +
+    M + ' .p2-flipar button[data-t="ud"]:hover{filter:brightness(1.12)}' +
+    M + ' .p2-flipar button[data-t="ud"][aria-selected="true"]{background:linear-gradient(180deg,#3fa3e4,#176a9e);color:#fff;box-shadow:inset 0 3px 0 #c6ecff,inset 0 1px 0 rgba(255,255,255,.3),0 -4px 16px rgba(143,211,255,.45)}' +
     M + ' .p2-flipar button[data-t="ud"][hidden]{display:none!important}' +
     /* 30.11.2026 (Agnar): stigleiðsla er fjórði þjónustuflipinn, messing — sami málmur og takkinn í 534 */
-    M + ' .p2-flipar button[data-t="st"]:not([aria-selected="true"]){background:linear-gradient(180deg,#a86a17,#5e3a0a);color:#fff3dc;box-shadow:inset 0 2px 0 #e9bd6a}' +
-    M + ' .p2-flipar button[data-t="st"]:not([aria-selected="true"]):hover{filter:brightness(1.12)}' +
-    M + ' .p2-flipar button[data-t="st"][aria-selected="true"]{box-shadow:inset 0 3px 0 #a86a17}' +
+    M + ' .p2-flipar button[data-t="st"]{background:linear-gradient(180deg,#a86a17,#5e3a0a);color:#fff3dc;box-shadow:inset 0 2px 0 #e9bd6a}' +
+    M + ' .p2-flipar button[data-t="st"]:hover{filter:brightness(1.12)}' +
+    M + ' .p2-flipar button[data-t="st"][aria-selected="true"]{background:linear-gradient(180deg,#c98a28,#774a0d);color:#fff;box-shadow:inset 0 3px 0 #ffd999,inset 0 1px 0 rgba(255,255,255,.28),0 -4px 16px rgba(233,189,106,.4)}' +
     M + ' .p2-flipar button[data-t="st"][hidden]{display:none!important}' +
     M + '[data-p2tab] > .p2-flipar ~ [data-p2t]{border-radius:0 0 14px 14px}' +
     /* Teikningar-flipinn */
@@ -632,8 +643,11 @@
     d.thj = allt(m, '#_kt450 .kt-raema .kt-k').map(function (c) {
       var p = (c.getAttribute('title') || '').split(' · ');
       var rest = (p[2] || '').split(' — ');
-      return { heiti: p[0] || txt(c), krafa: p[1] || '', hver: rest[0] || '', stada: rest[1] || '', led: /rautt/.test((sel(c, 'i') || {}).className || '') ? 'rd' : (/graent/.test((sel(c, 'i') || {}).className || '') ? 'ok' : 'am') };
-    }).filter(function (x) { return x.heiti && !/^(Slökkvitæki|Brunaviðvörunarkerfi)$/i.test(x.heiti); });
+      return { heiti: p[0] || txt(c), kodi: c.getAttribute('data-kerfi') || '', krafa: p[1] || '', hver: rest[0] || '', stada: rest[1] || '', led: /rautt/.test((sel(c, 'i') || {}).className || '') ? 'rd' : (/graent/.test((sel(c, 'i') || {}).className || '') ? 'ok' : 'am') };
+      /* 30.11.2026 (Agnar: „Hafa í Aðrar þjónustur, bara lista yfir allar þjónustur í boði … það vantar þarna inn
+         Slökkvitækjaþjónusta, brunakerfisþjónustua, stigaleiðslu þjónusta"): slökkvitæki og brunaviðvörunarkerfi
+         voru síuð burt (þau eiga sína eigin flipa). Nú stendur listinn fyrir ALLAR þjónustur, með hakdálki. */
+    }).filter(function (x) { return x.heiti; });
     d.kerfi = allt(m, '#_kt450 .kt-raema .kt-k').map(function (c) {
       var p = (c.getAttribute('title') || '').split(' · '); var rest = (p[2] || '').split(' — ');
       return { heiti: p[0] || txt(c), stutt: txt(c), krafa: p[1] || '', hver: rest[0] || '', stada: rest[1] || '' };
@@ -998,13 +1012,21 @@
 
   function adrar(d) {
     /* ATH: engin <table> — 00-legacy bætir við stöðuvali sem SKRIFAR í uttaeki á hverja töflu með „Staða"-dálk (lykill = fyrsti reitur) */
+    /* 30.11.2026 (Agnar: „og síðan hægt að haka við … reyna aðeins að einfalda"): hakdálkur yst til hægri skráir
+       eignina í þjónustu hjá okkur eða tekur hana úr. Hakið er EKKI ný heimild — það kallar á ThjonustuTakkar.vixla
+       (534), sem skrifar á sömu staði og áður (blobbin fyrir slökkvitæki/brunakerfi, kerfaskráin fyrir hin, og
+       thjonusta_setja í báðum tilvikum). Staðan sem hakið sýnir er „Hver þjónar = Okkar" úr sömu röð og dálkurinn. */
     var raedur = d.thj.map(function (x) {
-      return '<div class="rad" role="row"><b role="cell">' + esc(x.heiti) + '</b><span role="cell">' + esc(x.krafa) + '</span><span role="cell">' + esc(x.hver) + '</span><span role="cell"><span class="p2-pl ' + x.led + '">' + esc(x.stada || '—') + '</span></span></div>';
+      var okkar = /okkar/i.test(x.hver || '');
+      var hak = x.kodi
+        ? '<button type="button" class="p2-hak' + (okkar ? ' a' : '') + '" data-p2="thj-hak" data-kodi="' + esc(x.kodi) + '" data-add="' + (okkar ? '0' : '1') + '" aria-pressed="' + okkar + '" title="' + (okkar ? 'Í þjónustu hjá okkur — smelltu til að taka úr' : 'Skrá í þjónustu hjá okkur') + '"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg></button>'
+        : '';
+      return '<div class="rad" role="row"><b role="cell">' + esc(x.heiti) + '</b><span role="cell">' + esc(x.krafa) + '</span><span role="cell">' + esc(x.hver) + '</span><span role="cell"><span class="p2-pl ' + x.led + '">' + esc(x.stada || '—') + '</span></span><span role="cell" class="hakd">' + hak + '</span></div>';
     }).join('');
-    return '<div class="hl2"><span class="mono" style="font:500 11px ' + MONO + ';letter-spacing:.16em;color:#3a4250">AÐRAR ÞJÓNUSTUR</span><span style="margin-left:auto;display:flex;gap:8px">' +
-      '<button type="button" class="p2-til p2-gr" data-p2="adrar-baeta">+ Bæta við þjónustu...</button></span></div>' +
-      (raedur ? '<div class="p2-tbl" role="table"><div class="rad hd" role="row"><span role="columnheader">Þjónusta</span><span role="columnheader">Krafa</span><span role="columnheader">Hver þjónar</span><span role="columnheader">Ástand</span></div>' + raedur + '</div>'
-        : '<div class="p2-tomt">Engin kerfi skráð ennþá — „+ Bæta við þjónustu…" opnar Kerfi og þjónusta.</div>');
+    return '<div class="hl2"><span class="mono" style="font:500 11px ' + MONO + ';letter-spacing:.16em;color:#3a4250">ÞJÓNUSTUR</span><span style="margin-left:auto;display:flex;gap:8px">' +
+      '<button type="button" class="p2-til p2-gr" data-p2="adrar-baeta">Nánar — Kerfi og þjónusta</button></span></div>' +
+      (raedur ? '<div class="p2-tbl" role="table"><div class="rad hd" role="row"><span role="columnheader">Þjónusta</span><span role="columnheader">Krafa</span><span role="columnheader">Hver þjónar</span><span role="columnheader">Ástand</span><span role="columnheader" class="hakd">Í þjónustu</span></div>' + raedur + '</div>'
+        : '<div class="p2-tomt">Engin kerfi skráð ennþá — „Nánar — Kerfi og þjónusta" opnar skráninguna.</div>');
   }
 
   function teikn(d) {
@@ -1194,6 +1216,9 @@
   function valmynd(m, hnappur) {
     var gamalt = document.querySelector('.p2-valm'); if (gamalt) { gamalt.parentNode.removeChild(gamalt); return; }
     var atridi = [
+      /* 30.11.2026 (Agnar: „hafa í 3 punkta glugganum líka bæta við þjónustu"): þjónusturöndin (534) er farin af
+         prófílnum — virku þjónusturnar standa í kennitölulínunni og þeim er breytt hér, í glugga sem 534 á. */
+      ['Bæta við þjónustu', '#companies-main'],
       ['Þjónustusamningur', '.b405-mi-samn .b405-orig, .b405-orig'],
       ['Nýtt', '._co-nytt-toggle'],
       ['Taka úr þjónustu / Setja í þjónustu', '._co-svc-toggle'],
@@ -1210,9 +1235,10 @@
     atridi.forEach(function (a, i) {
       if (a[0] === 'Gamla útlitið') { html += '<hr><button type="button" role="menuitem" data-i="' + i + '">Skipta yfir í gamla útlitið</button>'; return; }
       if (a[0] === 'Viðskiptavinasíða (eldri)') { if (GAMLA_KUNNASIDA && window._currentCompanyId) html += '<button type="button" role="menuitem" data-i="' + i + '">Viðskiptavinasíða (eldri)</button>'; return; }
+      if (a[0] === 'Bæta við þjónustu') { if (window.ThjonustuTakkar && window.ThjonustuTakkar.opnaGlugga && window._currentCompanyId) html += '<button type="button" role="menuitem" data-i="' + i + '">Bæta við þjónustu</button>'; return; }
       var el = sel(m, a[1]); if (!el) return;
       var t = txt(el).replace(/^[^\wÁ-ÿ]+/, '') || a[0];
-      if (i === 0) t = 'Þjónustusamningur';
+      if (a[0] === 'Þjónustusamningur') t = 'Þjónustusamningur';
       if (a[0] === 'Gamla útlitið') { html += '<hr><button type="button" role="menuitem" data-i="' + i + '">Skipta yfir í gamla útlitið</button>'; return; }
       html += (a[0] === 'Eyða' ? '<hr>' : '') + '<button type="button" role="menuitem" data-i="' + i + '"' + (a[0] === 'Eyða' ? ' class="eyda"' : '') + '>' + esc(t) + '</button>';
     });
@@ -1230,6 +1256,7 @@
       var a = atridi[+b.getAttribute('data-i')]; loka();
       if (a[0] === 'Gamla útlitið') { var u = new URL(location.href); u.searchParams.set('prof', '1'); location.href = u.toString(); return; }
       if (a[0] === 'Viðskiptavinasíða (eldri)') { if (GAMLA_KUNNASIDA) GAMLA_KUNNASIDA(window._currentCompanyId); return; }
+      if (a[0] === 'Bæta við þjónustu') { if (window.ThjonustuTakkar && window.ThjonustuTakkar.opnaGlugga) window.ThjonustuTakkar.opnaGlugga(); return; }
       /* 30.11.2026: valmyndaratriðin kalla BEINT á föllin (áður: smellt á upprunalega takkann í földu gamla-DOM-i).
          Aðgerðir sem skrifa (Taka úr þjónustu, Eyða) spyrja sjálfar með Confirm inni í sínu falli — óbreytt.
          Póstafrit er enn bundið takkanum sjálfum í 199 (staðan býr á honum) og er því eina atriðið sem smellir á hann. */
@@ -1292,6 +1319,21 @@
       var tb = a.replace('sam-tab-', ''); m.classList.toggle('p2-gam', tb !== 'samtal');
       allt(m, '#p2-samsk .flip button').forEach(function (x) { x.setAttribute('aria-selected', x === b ? 'true' : 'false'); });
       if (tb === 'allt' && SA.saga && !SA.sagaOpin()) SA.saga(true);
+    }
+    else if (a === 'thj-hak') {
+      /* Hakið skrifar um 534 (ein skrifleið); taflan endurteiknast af sjálfu sér þegar 450 svarar ud539:uppfaert. */
+      var kodi = b.getAttribute('data-kodi'), baeta = b.getAttribute('data-add') === '1';
+      if (!kodi || !fid) return;
+      var heiti = txt(b.closest('.rad') && b.closest('.rad').querySelector('b')) || kodi;
+      if (!window.confirm((baeta ? 'Skrá í ' : 'Taka úr ') + heiti.toLowerCase() + '-þjónustu hjá okkur?')) return;
+      if (!(window.ThjonustuTakkar && window.ThjonustuTakkar.vixla)) { vantar('ThjonustuTakkar.vixla'); return; }
+      b.disabled = true;
+      window.ThjonustuTakkar.vixla(+fid, kodi, baeta).then(function (ok) {
+        b.disabled = false;
+        if (!ok) { alert('Vista mistókst — reyndu aftur.'); return; }
+        b.classList.toggle('a', baeta); b.setAttribute('aria-pressed', String(baeta)); b.setAttribute('data-add', baeta ? '0' : '1');
+        if (window.Toast && Toast.show) Toast.show((baeta ? '✓ Skráð í ' : 'Tekið úr ') + heiti.toLowerCase());
+      }, function (err) { b.disabled = false; console.error('[500] thj-hak', err); alert('Vista mistókst — reyndu aftur.'); });
     }
     else if (a === 'adrar-baeta') { var op = sel(m, '#_kt450 [data-kt="opna"]'); if (op) { if (op.getAttribute('aria-expanded') !== 'true') op.click(); var k = sel(m, '#_kt450'); if (k) k.scrollIntoView({ block: 'start' }); } }
     else if (a === 'rf') {

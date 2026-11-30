@@ -70,12 +70,12 @@
         const r = ((g && g.kerfi) || []).find((q) => q.kerfi === KT[k].kerfi);
         _kt.set(k + ':' + fid, { okkar: !!(r && r.til_stadar === 'ja' && F.erOkkar(r.thjonustuadili)), t: Date.now() });
       });
-      const bar = document.getElementById(ID); if (bar && +bar.dataset.fid === fid) fylla(bar, fid);
+      try { festa(); } catch (_) {}
     }).catch(() => { _kt.set(lyk, { okkar: !!(x && x.okkar), t: Date.now() }); });
     return bid;
   }
   const udStada = (fid) => ktStada('ud', fid);
-  document.addEventListener('ud539:uppfaert', (e) => { const fid = e && e.detail && +e.detail.fid; if (fid) Object.keys(KT).forEach((k) => _kt.delete(k + ':' + fid)); const bar = document.getElementById(ID); if (bar && bar.dataset.fid) fylla(bar, +bar.dataset.fid); });
+  document.addEventListener('ud539:uppfaert', (e) => { const fid = e && e.detail && +e.detail.fid; if (fid) Object.keys(KT).forEach((k) => _kt.delete(k + ':' + fid)); try { festa(); } catch (_) {} });
 
   /* ── VISTUN — nákvæmlega eins og 158 toggleService ──────────────────────────────────────────────────────────
    * ars: AppSettings.arsskodun_customers (equipment-blobbið) OG per-röð skrif á fyrirtaeki.er_i_thjonustu — það er
@@ -146,112 +146,122 @@
     if (document.getElementById(ID + '-css')) return;
     const st = document.createElement('style'); st.id = ID + '-css';
     st.textContent = [
-      '#' + ID + '{order:1;display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:10px 0;padding:9px 13px;' +
-        'background:linear-gradient(180deg,#f4f6f9,#e5e9ef);border-radius:11px;box-shadow:inset 0 1px 0 rgba(255,255,255,.8),inset 0 0 0 1px rgba(20,24,34,.12);font-family:' + SANS + '}',
-      '#' + ID + ' .svc-lbl{font:600 11px ' + MONO + ';letter-spacing:.15em;text-transform:uppercase;color:#5a6472;margin-right:2px}',
-      '#' + ID + ' .svc-b{cursor:pointer;border-radius:9px;padding:9px 15px;font:700 13.5px ' + SANS + ';border:1.5px solid;display:inline-flex;align-items:center;gap:7px;transition:filter .12s}',
-      '#' + ID + ' .svc-b:hover{filter:brightness(1.05)}',
-      '#' + ID + ' .svc-b:disabled{opacity:.6;cursor:default}',
-      '#' + ID + ' .svc-b.off[data-svc="ars"]{background:#fff;color:#15733a;border-color:#bcd9c6}',
-      '#' + ID + ' .svc-b.off[data-svc="bk"]{background:#fff;color:#9a1c1c;border-color:#e6c2c2}',
-      '#' + ID + ' .svc-b.on{color:#fff;border-color:transparent;box-shadow:0 2px 5px rgba(10,14,22,.18)}',
-      // 28.11.2026 (Agnar: „laga litinn í Slökkvitækjaþjónusta í svona dýpri dark metal lit"): flati græni liturinn varð dökkur
-      // grænn málmur — SAMI 145° halli og Sækja/Búnaðargreining annars staðar í appinu (SAEKJA). Brunakerfið fær dökkrauðan málm
-      // (BSTAL) svo parið haldist samstætt. Staðan stendur áfram í orðunum („✓ Í … þjónustu"), liturinn er aldrei eini burðarmaðurinn.
-      '#' + ID + ' .svc-b.on[data-svc="ars"]{background:linear-gradient(145deg,#010d05 0%,#06331a 20%,#0e5a2e 43%,#16783f 53%,#073a1d 74%,#010f06 100%);border-color:rgba(52,168,98,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 0 14px -5px rgba(22,140,72,.65),0 2px 5px rgba(0,0,0,.3);text-shadow:0 1px 1px rgba(0,0,0,.55)}',
-      '#' + ID + ' .svc-b.on[data-svc="bk"]{background:linear-gradient(145deg,#0d0102 0%,#380506 20%,#6c0d10 43%,#971515 53%,#420607 74%,#100102 100%);border-color:rgba(190,32,28,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 0 14px -5px rgba(160,16,16,.55),0 2px 5px rgba(0,0,0,.3);text-shadow:0 1px 1px rgba(0,0,0,.55)}',
-      // 28.11.2026 (Agnar: „gera vatnsúðakerfið, td ljósblátt"): þriðji takkinn, ljósblár málmur — sami halli og hinir tveir
-      '#' + ID + ' .svc-b.off[data-svc="ud"]{background:#fff;color:#135a8a;border-color:#b9d9ee}',
-      // 30.11.2026: fjórði takkinn, stigleiðsla — dökkur látúnsmálmur (tengi stigleiðslu), sami halli og hinir þrír
-      '#' + ID + ' .svc-b.off[data-svc="st"]{background:#fff;color:#7a4a0c;border-color:#e3cda3}',
-      '#' + ID + ' .svc-b.on[data-svc="st"]{background:linear-gradient(145deg,#120a01 0%,#3d2606 20%,#7a4d0e 43%,#a86a17 53%,#452b07 74%,#140b01 100%);border-color:rgba(214,150,52,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 0 14px rgba(168,106,23,.25)}',
-      '#' + ID + ' .svc-b.on[data-svc="ud"]{background:linear-gradient(145deg,#04101c 0%,#0b3350 20%,#176a9e 43%,#2d8ac6 53%,#0b3350 74%,#04101c 100%);border-color:rgba(80,170,230,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 0 14px -5px rgba(45,138,198,.65),0 2px 5px rgba(0,0,0,.3);text-shadow:0 1px 1px rgba(0,0,0,.55)}',
-      // Búnaðargreining flutt hingað af myndinni (Agnar, skjáskot með ör) — hlutlaus dökkur málmur: þetta er AÐGERÐ, ekki þjónustustaða.
-      '#' + ID + ' .svc-b.bgr{background:linear-gradient(180deg,#3d4048,#1c1e23);color:#eef1f4;border-color:#000;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 2px 6px rgba(0,0,0,.35)}',
-      // Greining fasteignar (29.11.2026) — ljós, útlínaður aðgerðahnappur með stækkunargleri; aðgreindur frá dökku Búnaðargreiningunni.
-      '#' + ID + ' .svc-b.gr{background:#fff;color:#2b4a6b;border-color:#c0d2e4;box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 1px 3px rgba(10,14,22,.12)}',
-      '#' + ID + ' .svc-b.gr:hover{border-color:#2b4a6b;filter:none}',
-      '#' + ID + ' .svc-b.gr svg{opacity:.85;flex:none}',
-      '@media (max-width:560px){#' + ID + ' .svc-b{flex:1 1 100%;justify-content:center;padding:12px 15px}}',
+      /* ── 1. ÞJÓNUSTUR Í HAUSNUM (30.11.2026) ──
+         Agnar: „losna við þjónusta gluggann þarna uppi, færa frekar upp, svo standi Slökkvitækjaþjónusta,
+         brunakerfisþjónusta, og síðan núna Stigleiðsluþjónusta … það sem er í þjónustu núna."
+         Röndin er farin. Í kennitölulínunni standa AÐEINS virku þjónusturnar, hver í sínum málmlit (sömu
+         litir og fliparnir og merkin bera). Smellur opnar gluggann þar sem þeim er breytt. */
+      '#_svc534p{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap}',
+      '#_svc534p .svc-p{font:700 11px ' + MONO + ';letter-spacing:.04em;color:#fff;border-radius:5px;padding:2px 8px;cursor:pointer;border:0;' +
+        'box-shadow:inset 0 1px 0 rgba(255,255,255,.22);text-shadow:0 1px 1px rgba(0,0,0,.45)}',
+      '#_svc534p .svc-p:hover{filter:brightness(1.18)}',
+      '#_svc534p .svc-p[data-svc="ars"]{background:linear-gradient(145deg,#06331a,#16783f)}',
+      '#_svc534p .svc-p[data-svc="bk"]{background:linear-gradient(145deg,#380506,#971515)}',
+      '#_svc534p .svc-p[data-svc="ud"]{background:linear-gradient(145deg,#0b3350,#2d8ac6)}',
+      '#_svc534p .svc-p[data-svc="st"]{background:linear-gradient(145deg,#3d2606,#a86a17)}',
+      '#_svc534p .svc-p.engin{background:rgba(255,255,255,.14);color:#d9dee6;text-shadow:none}',
+
+      /* ── 2. AÐGERÐIR Í GRÁA KASSANUM ──
+         Agnar: „færa búnaðargreiningu, og greininga fasteignar niður í gráa kassann, einhvernstaðar á góðann stað."
+         Þær fara í takkaröndina undir myndinni, við hlið Teikninga — sami staður, sama stærð. */
+      '#companies-main .p2-mynd .tak #_svc534a{display:contents}',
+      '#companies-main .p2-mynd .tak .svc-a{flex:1;justify-content:center;cursor:pointer;border-radius:9px;padding:9px 12px;font:700 13px ' + SANS + ';border:1.5px solid;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}',
+      '#companies-main .p2-mynd .tak .svc-a.bgr{background:linear-gradient(180deg,#3d4048,#1c1e23);color:#eef1f4;border-color:#000;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 2px 6px rgba(0,0,0,.35)}',
+      '#companies-main .p2-mynd .tak .svc-a.gr{background:#fff;color:#2b4a6b;border-color:#c0d2e4;box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 1px 3px rgba(10,14,22,.12)}',
+      '#companies-main .p2-mynd .tak .svc-a:hover{filter:brightness(1.07)}',
+      '#companies-main .p2-mynd .tak .svc-a svg{opacity:.85;flex:none}',
     ].join('\n');
     (document.head || document.documentElement).appendChild(st);
   }
 
   /* ── TEIKNING ───────────────────────────────────────────────────────────────────────────────────────────── */
-  function btnHtml(fid) {
-    const a = inArs(fid), b = inBk(fid), u = udStada(fid).okkar, st = ktStada('st', fid).okkar;
-    return '<span class="svc-lbl">Þjónusta</span>' +
-      '<button type="button" class="svc-b ' + (a ? 'on' : 'off') + '" data-svc="ars" data-add="' + (a ? '0' : '1') + '">' +
-        (a ? '✓ Í slökkvitækjaþjónustu' : '＋ Slökkvitækjaþjónusta') + '</button>' +
-      '<button type="button" class="svc-b ' + (b ? 'on' : 'off') + '" data-svc="bk" data-add="' + (b ? '0' : '1') + '">' +
-        (b ? '✓ Í brunakerfisþjónustu' : '＋ Brunakerfisþjónusta') + '</button>' +
-      '<button type="button" class="svc-b ' + (u ? 'on' : 'off') + '" data-svc="ud" data-add="' + (u ? '0' : '1') + '">' +
-        (u ? '✓ Í vatnsúðakerfisþjónustu' : '＋ Vatnsúðakerfisþjónusta') + '</button>' +
-      '<button type="button" class="svc-b ' + (st ? 'on' : 'off') + '" data-svc="st" data-add="' + (st ? '0' : '1') + '">' +
-        (st ? KT.st.a : KT.st.af) + '</button>' +
-      // data-p2="bgr": 500 hlustar á smelli á #companies-main og opnar greininguna (umbod → #bgr-takki) — engin ný rök hér.
-      '<button type="button" class="svc-b bgr" data-p2="bgr">Búnaðargreining</button>' +
-      // 29.11.2026 (Agnar: „Greining flipann aðgengilegan á profile … sýnilegur hnappur í rönd"): Greining fasteignar hér í
-      // röndinni, sýnileg á hverjum prófíl. Smellurinn fer um sömu delegeruðu hlustun og banner-hnappurinn (452: _greining-takki,
-      // data-co) — engin ný skrifleið, GreiningFaera.opnaProfil fyllir aðeins tóma reiti. Falin á sýndarfyrirtækinu (fid ≤ 0).
-      (+fid > 0 ? '<button type="button" class="svc-b gr _greining-takki" data-co="' + (+fid) + '" title="Greining fasteignar — sækir skráningartöflu, byggingarlýsingu, Staðfangaskrá og OpenStreetMap og fyllir tóma reiti á prófílnum">' +
+  const HEITI = { ars: 'Slökkvitækjaþjónusta', bk: 'Brunakerfisþjónusta', ud: 'Vatnsúðakerfisþjónusta', st: 'Stigleiðsluþjónusta' };
+  const RODIN = ['ars', 'bk', 'ud', 'st'];
+  function stodur(fid) {
+    return { ars: inArs(fid), bk: inBk(fid), ud: udStada(fid).okkar, st: ktStada('st', fid).okkar };
+  }
+  /* Hausinn: aðeins það sem er Í ÞJÓNUSTU núna. Ekkert í þjónustu → eitt dauft merki sem opnar sama glugga. */
+  function pillHtml(fid) {
+    const s = stodur(fid);
+    const virk = RODIN.filter((k) => s[k]);
+    if (!virk.length) return '<button type="button" class="svc-p engin" data-svc-opna="1">Ekki í þjónustu — bæta við</button>';
+    return virk.map((k) => '<button type="button" class="svc-p" data-svc="' + k + '" data-svc-opna="1" title="Breyta þjónustuaðild">' + HEITI[k] + '</button>').join('');
+  }
+  function aHtml(fid) {
+    return '<button type="button" class="svc-a bgr" data-p2="bgr">Búnaðargreining</button>' +
+      (+fid > 0 ? '<button type="button" class="svc-a gr _greining-takki" data-co="' + (+fid) + '" title="Greining fasteignar — sækir skráningartöflu, byggingarlýsingu, Staðfangaskrá og OpenStreetMap og fyllir tóma reiti á prófílnum">' +
         '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.6 15.6 5 5"/></svg>Greining fasteignar</button>' : '');
   }
-  function fylla(bar, fid) {
-    const h = btnHtml(fid);
-    if (bar._svc !== h) { bar._svc = h; bar.innerHTML = h; }
-    bar.dataset.fid = String(fid);
+  /* ── EIN LEIÐ Í ÞJÓNUSTUAÐILD: TAFLAN „AÐRAR ÞJÓNUSTUR" ────────────────────────────────────────────────
+     Agnar 30.11.2026: „Hafa í Aðrar þjónustur, bara lista yfir allar þjónustur í boði, og síðan hægt að haka við …
+     þetta fyrir neðan sem á að setja í þjónustu er voða erfitt … reyna aðeins að einfalda."
+     Þess vegna er enginn sérstakur gluggi hér: bæði merkin í hausnum og „Bæta við þjónustu" í ⋯-valmyndinni
+     opna ÞANN lista (500 teiknar hann, hakdálkurinn kallar á `vixla` hér fyrir neðan). Ein tafla, einn staður. */
+  function opnaGlugga() {
+    const fid = opidFid(); if (!fid) { alert('Opnaðu fyrirtæki fyrst'); return; }
+    const flipi = document.querySelector('#p2-flipar button[data-t="adrar"]');
+    if (flipi) flipi.click();
+    const t = document.getElementById('p2-adrar');
+    if (t) setTimeout(() => { try { t.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (_) { t.scrollIntoView(); } }, 60);
   }
 
-  function tengja(bar) {
-    bar.addEventListener('click', async (e) => {
-      const b = e.target.closest('[data-svc]');
-      if (!b || !bar.contains(b) || b.disabled) return;
-      const fid = opidFid(); if (!fid) return;
-      const svc = b.dataset.svc, add = b.dataset.add === '1';
-      const label = svc === 'ars' ? 'slökkvitækjaþjónustu' : svc === 'bk' ? 'brunakerfisþjónustu' : (KT[svc] ? KT[svc].merki : 'þjónustu');
-      const name = (company(fid) || {}).nafn || ('fyrirtæki ' + fid);
-      if (!window.confirm((add ? 'Skrá „' + name + '" í ' : 'Fjarlægja „' + name + '" úr ') + label + '?' +
-        (add ? '' : '\n\n(Gögn um búnað haldast — bara þjónustumerkið fer.)'))) return;
-      const fyrriTexti = b.textContent;
-      b.disabled = true; b.textContent = 'Vista…';
-      const ok = await toggle(fid, svc, add);
-      if (!ok) {
-        b.disabled = false; b.textContent = fyrriTexti;
-        alert('Vista mistókst — reyndu aftur.');
-        return;
-      }
-      if (window.Toast && Toast.show) Toast.show((add ? '✓ Skráð í ' : 'Fjarlægt úr ') + label);
-      fylla(bar, fid);   // les ferska aðild úr AppSettings → hnappur flettist
-      // (Brunakerfi: 386 hlustar sjálft á AppSettings og byggir 🚨-vinnusíðuna þegar aðildin snýst — ekkert kall þarf héðan.)
-      // 30.11.2026: stigleiðsluflipinn (543) les aðildina úr v_thjonusta_stada — segja honum strax að lesa aftur
-      if (svc === 'st') { try { document.dispatchEvent(new CustomEvent('st543:endurlesa', { detail: { fid } })); } catch (_) {} }
-    });
+  /* Skrifleið fyrir hakdálkinn: kerfiskóði (sami og `data-kerfi` í 450) → rétt vistun.
+     Kjarnaþjónusturnar fjórar eiga sínar geymslur (blobb / kerfaskrá); allar aðrar fara beint í kerfaskrána. */
+  const KODI_SVC = { slokkvitaeki: 'ars', brunavidvorunarkerfi: 'bk', vatnsudakerfi: 'ud', stigleidsla: 'st' };
+  async function vixla(fid, kodi, add) {
+    const svc = KODI_SVC[kodi];
+    if (svc) return toggle(fid, svc, add);
+    const F = window.Flokkun;
+    if (!F || !F.vistaKerfi) { alert('Kerfaskráin (449a) er ekki tilbúin — endurhlaðið síðuna'); return false; }
+    try {
+      await F.vistaKerfi(fid, kodi, add ? { til_stadar: 'ja', thjonustuadili: 'okkar' } : { thjonustuadili: null });
+      try {
+        const sb = window.DB && window.DB.sb;
+        const r = sb ? await sb.rpc('thjonusta_setja', { p_fid: +fid, p_kerfi: kodi, p_i_thjonustu: !!add, p_af: 'adrar-tafla (500)' }) : { error: { message: 'DB.sb vantar' } };
+        if (r && r.error) throw r.error;
+      } catch (e2) { try { if (window.logProblem) window.logProblem('thjonusta_setja_brast', kodi + ' fid ' + fid + ': ' + String((e2 && e2.message) || e2).slice(0, 120), { severity: 'warn' }); } catch (_) {} }
+      try { document.dispatchEvent(new CustomEvent('ud539:uppfaert', { detail: { fid } })); } catch (_) {}
+      return true;
+    } catch (e) { console.warn('[534] ' + kodi, e); return false; }
   }
 
-  /* ── FESTING Á PRÓFÍLINN (sama mynstur og 450) ──────────────────────────────────────────────────────────── */
+  /* ── FESTING Á PRÓFÍLINN ────────────────────────────────────────────────────────────────────────────────
+     30.11.2026: engin sjálfstæð rönd lengur (hún var `order:1` beint í #companies-main). Þess í stað tvö lítil
+     hreiður inni í því sem 500 teiknar: merkin í kennitölulínunni og aðgerðirnar í takkaröndinni undir myndinni.
+     500 endurteiknar þessi spjöld; MutationObserver hér neðar setur hreiðrin aftur inn, og innihaldið er aðeins
+     snert þegar það breytist (annars gengi athugunin í hring). */
   function festa() {
     const main = document.getElementById('companies-main');
     if (!main) return;
     const banner = main.querySelector(':scope > .co-banner');
-    if (!banner) return;                       // ekki prófíll (listinn) — röndin á ekki heima þar
+    if (!banner) return;                       // ekki prófíll (listinn) — hreiðrin eiga ekki heima þar
     const fid = opidFid();
     if (!fid) return;
     injectCss();
-    let bar = document.getElementById(ID);
-    if (!bar || bar.parentNode !== main) {
-      if (bar) bar.remove();
-      bar = document.createElement('div');
-      bar.id = ID;
-      tengja(bar);
-    }
-    // 500 raðar börnum #companies-main með `order` (haus=1, KPI=2 …) og regla þess ber hærri specificity en #id í
-    // stílblaði — svo röðin verður að koma INLINE (vinnur alltaf). order:1 = með hausnum, strax ofan við KPI-spjöldin.
-    if (bar.style.order !== '1') bar.style.order = '1';
-    if (bar.parentNode !== main) main.appendChild(bar);
-    fylla(bar, fid);
-  }
+    // gamla röndin: fjarlægð ef hún situr enn eftir úr eldri útgáfu í sama glugga
+    const gomul = document.getElementById('_svc534'); if (gomul && gomul.parentNode === main) gomul.remove();
 
+    const ktlina = main.querySelector('.p2-ktlina');
+    if (ktlina) {
+      let p = document.getElementById('_svc534p');
+      if (!p || p.parentNode !== ktlina) {
+        if (p) p.remove();
+        p = document.createElement('span'); p.id = '_svc534p';
+        p.addEventListener('click', (e) => { if (e.target.closest('[data-svc-opna]')) { e.preventDefault(); e.stopPropagation(); opnaGlugga(); } });
+        ktlina.appendChild(p);
+      }
+      const h = pillHtml(fid);
+      if (p._h !== h) { p._h = h; p.innerHTML = h; }
+    }
+
+    const tak = main.querySelector('.p2-mynd .tak');
+    if (tak) {
+      let a = document.getElementById('_svc534a');
+      if (!a || a.parentNode !== tak) { if (a) a.remove(); a = document.createElement('span'); a.id = '_svc534a'; tak.appendChild(a); }
+      const ah = aHtml(fid);
+      if (a._h !== ah) { a._h = ah; a.innerHTML = ah; }
+    }
+  }
   let _tilraunir = 0;
   function vakta() {
     const main = document.getElementById('companies-main');
@@ -259,8 +269,8 @@
     const MO = window.__NativeMutationObserver || MutationObserver;
     new MO((ms) => {
       for (const m of ms) {
-        const breytt = [...m.addedNodes, ...m.removedNodes].some((n) => n.nodeType === 1 && n.id !== ID);
-        if (breytt) { try { festa(); } catch (err) { console.warn('[534]', err); } return; }
+        const breytt = [...m.addedNodes, ...m.removedNodes].some((n) => n.nodeType === 1 && n.id !== ID && n.id !== '_svc534p' && n.id !== '_svc534a');
+        if (breytt) { try { festa(); } catch (err) { console.warn('[534]', err); } setTimeout(() => { try { festa(); } catch (_) {} }, 120); return; }
       }
     }).observe(main, { childList: true });
     try { festa(); } catch (_) {}
@@ -268,6 +278,6 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', vakta);
   else vakta();
 
-  window.ThjonustuTakkar = { festa, version: '534' };
+  window.ThjonustuTakkar = { festa, opnaGlugga, vixla, erOkkar: (fid, kodi) => { const s = KODI_SVC[kodi]; return s ? !!stodur(fid)[s] : null; }, version: '534' };
 })();
 /* === END ÞJÓNUSTU-TAKKAR === */

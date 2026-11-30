@@ -51,8 +51,10 @@
 
   // Flipinn sem prófíll I (500) sýnir: 'bk' (Brunakerfisþjónusta) · 'adrar' (Aðrar þjónustur) · null (gamli prófíllinn / aðrir flipar).
   const flipi = () => { const m = document.getElementById('companies-main'); const t = m && m.getAttribute('data-p2tab'); return t === 'bk' || t === 'adrar' ? t : null; };
-  // Opið/lokað: val notandans gildir; annars opið í þessum tveimur flipum (þar er spjaldið aðalefnið), lokað annars staðar.
-  const erOpid = (fid) => (_opid.has(fid) ? !!_opid.get(fid) : !!flipi());
+  // Opið/lokað: val notandans gildir; annars ALLTAF lokað.
+  // 30.11.2026 (Agnar: „Hafa kerfi og þjónusta default lokað"): áður opnaðist spjaldið sjálfkrafa í flipunum
+  // 'bk' og 'adrar' og fyllti skjáinn af innsláttarformum sem hann var ekki að leita að. Nú opnar hann það sjálfur.
+  const erOpid = (fid) => !!_opid.get(fid);
   // Hvaða kerfi teljast í samtölunni í hausnum eftir flipa — sama skipting og CSS-ið hér að ofan.
   const iFlipa = (kerfi) => { const f = flipi(); return f === 'bk' ? kerfi === BVK : f === 'adrar' ? kerfi !== BVK : true; };
   // Brunakerfisáskrift = félagið er á áskriftarlistanum (147; sama regla og 153 hasBru: !!brunakerfi_customers[fid]).
