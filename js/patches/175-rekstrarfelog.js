@@ -31,9 +31,15 @@
     chat:'<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/>',
     gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
     grid:'<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',
-    bldg:'<path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-3"/>'
+    bldg:'<path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-3"/>',
+    // Pillu-tákn (30.11.2026 — Agnar valdi stíl C: hrein línutákn í stað emoji 🏢⚠🚨🚗 í kortalistanum).
+    bldg2:'<rect width="16" height="20" x="4" y="2" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"/>',
+    alertt:'<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+    bell:'<path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/>',
+    car:'<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>'
   };
   function rfI(k){ return '<svg class="_rfh_i" viewBox="0 0 24 24" aria-hidden="true">'+(RFI[k]||'')+'</svg>'; }
+  function rfPI(k){ return '<svg class="rf-pi" viewBox="0 0 24 24" aria-hidden="true">'+(RFI[k]||'')+'</svg>'; }
 
   var SEED = {"Eignaumsjón": {"domain": "eignaumsjon.is", "emails": ["gjaldkeri@eignaumsjon.is", "reikningar@eignaumsjon.is", "solrun@eignaumsjon.is"], "buildings": [{"kt": "5007070110", "nafn": "17.júní Torg 1-7, húsfélag"}, {"kt": "6407891239", "nafn": "Aflagrandi 40,húsfélag"}, {"kt": "5010891769", "nafn": "Bílskýli Dalseli 6-22"}, {"kt": "4410872769", "nafn": "Bólstaðarhlíð 40,húsfélag"}, {"kt": "4309901019", "nafn": "Dofraberg 11, húsfélag"}, {"kt": "4902120190", "nafn": "Flétturimi 10-16,húsfélag"}, {"kt": "6104932389", "nafn": "Flétturimi 16,húsfélag"}, {"kt": "6611191520", "nafn": "Hverfisgata 40, húsfélag"}, {"kt": "4702891989", "nafn": "Húsfélagið Skipholti 50b"}, {"kt": "6105140300", "nafn": "Kirkjulundur 12-14, húsfélag"}, {"kt": "4404023480", "nafn": "Kórsalir 3,húsfélag"}, {"kt": "5612090570", "nafn": "Maltakur 3,húsfélag"}, {"kt": "5009760129", "nafn": "Seljabraut 42, húsfélag"}, {"kt": "6811780159", "nafn": "Skaftahlíð 4-10,húsfélag"}, {"kt": "4406992869", "nafn": "Stigahlíð 26, húsfélag"}, {"kt": "5203240700", "nafn": "Suðurhraun 10, rekstrarfélag"}, {"kt": "4802962579", "nafn": "Sóleyjarhlíð 1, húsfélag"}, {"kt": "5204190120", "nafn": "Tangabryggja 13-15, húsfélag"}, {"kt": "6009740179", "nafn": "Tjarnarból 2, húsfélag"}, {"kt": "5710872199", "nafn": "Tjarnarból 6,húsfélag"}, {"kt": "4810741349", "nafn": "Torfufell 50, húsfélag"}, {"kt": "5606171190", "nafn": "Tungusel 1-7, húsfélag"}, {"kt": "4210081240", "nafn": "Álfaskeið 78-80, húsfélag"}, {"kt": "4409003210", "nafn": "Álfholt 2a,b,c,húsfélag"}, {"kt": "6201850439", "nafn": "Álftamýri 24-30, húsfélag"}, {"kt": "5303911089", "nafn": "Ásholt 2,húsfélag"}], "drive": "https://drive.google.com/drive/folders/15XSiBnb18k8DBFO60uGl2F6RrHWyV6B7"}, "Rekstrarumsjón": {"domain": "rekstrarumsjon.is", "emails": ["reikningar@rekstrarumsjon.is", "umsjon@rekstrarumsjon.is"], "buildings": [{"kt": "5903043440", "nafn": "Burknavellir 5, húsfélag"}, {"kt": "4309901019", "nafn": "Dofraberg 11, húsfélag"}, {"kt": "6706061980", "nafn": "Eskivellir 1, húsfélag"}, {"kt": "5312050490", "nafn": "Eskivellir 5,húsfélag"}, {"kt": "4802962579", "nafn": "Sóleyjarhlíð 1, húsfélag"}, {"kt": "4710023050", "nafn": "Álfaskeið 82-84,húsfélag"}, {"kt": "5311750859", "nafn": "Álfaskeið 98-100, húsfélag"}, {"kt": "4704868139", "nafn": "Álftahólar 4, húsfélag"}], "drive": "https://drive.google.com/drive/folders/1jswqJR8d7Veq2OBvGTmjkowlItoEgnoi"}, "Eignarekstur": {"domain": "eignarekstur.is", "emails": ["eignarekstur@eignarekstur.is", "reikningar@eignarekstur.is"], "buildings": [{"kt": "4804867309", "nafn": "Furugrund 73,húsfélag"}, {"kt": "6301032310", "nafn": "Húsfélagið Bæjarlind 12"}, {"kt": "5208190290", "nafn": "Árskógar 1-3, húsfélag"}, {"kt": "5102932079", "nafn": "Árskógar 6-8,húsfélag"}, {"kt": "6009911169", "nafn": "Þverholt 24,húsfélag"}], "drive": "https://drive.google.com/drive/folders/1OAbAZIc_ImXUp9Dlq7Y2qZkz3Mr9UML-"}, "Heimaleiga": {"domain": "heimaleiga.is", "emails": ["dimka@heimaleiga.is", "erna@heimaleiga.is"], "buildings": [{"kt": "6810130830", "nafn": "Aegina ehf."}, {"kt": "6502220400", "nafn": "EA Law Practice ehf."}, {"kt": "6110962599", "nafn": "Húsfélagið Laugavegi 42"}, {"kt": "6411150100", "nafn": "S&H Invest ehf."}], "drive": "https://drive.google.com/drive/folders/1CZehyhNFnIcO5KaXgKqE5BJRh8Q-FjVx"}, "Fjöleignir": {"domain": "fjoleignir.is", "emails": ["fjoleignir@fjoleignir.is"], "buildings": [{"kt": "5605952559", "nafn": "Gullsmári 11,húsfélag"}, {"kt": "4511901569", "nafn": "Háaleitisbraut 54,húsfélag"}, {"kt": "4701912019", "nafn": "Þúfubarð 19,húsfélag"}], "drive": "https://drive.google.com/drive/folders/1vvOogg-JhQG6BgbMf6vBW8zdkZMe2UAi"}, "Leiguval": {"domain": "leiguval.is", "emails": ["stefan@leiguval.is"], "buildings": [], "drive": "https://drive.google.com/drive/folders/12sTb775IuxDYSkZD76Yz4tDeXVP0ha9T"}};
 
@@ -169,6 +175,10 @@
       // pills (dark metal)
       P+'.rf-pill{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:#fff;padding:4px 11px;border-radius:8px;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 2px 4px -2px rgba(0,0,0,.4);text-shadow:0 1px 1px rgba(0,0,0,.3);white-space:nowrap}',
       P+'.rf-pill--ghost{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:20px;padding:5px 13px;font-size:12.5px;box-shadow:none;text-shadow:none}',
+      // Pillu-línutákn (30.11.2026, stíll C): einlit lucide-tákn í stað emoji; „hús" sem dauft smáorð við töluna.
+      P+'.rf-pi{width:14px;height:14px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;display:block}',
+      P+'.rf-e{display:inline-flex;align-items:center}',
+      P+'.rf-blabel{opacity:.6;font-weight:600}',
       P+'.rf-pill--done{background:linear-gradient(145deg,#2f9d63,#0f6e3a 60%,#062815);border:1px solid #062815;font-size:11.5px}',
       P+'.rf-pill--pending{background:linear-gradient(145deg,#d4a94f,#8a5310 60%,#3f2905);border:1px solid #3f2905;font-size:11.5px}',
       P+'.rf-pill--overdue{background:linear-gradient(145deg,#e2555f,#a01820 60%,#5a0c10);border:1px solid #4a0a0e;font-weight:700}',
@@ -730,7 +740,6 @@
       //    min-width:0 svo nafn/samband flæði ekki út (flæddi 51px). Mælt á 375px, uid-10: 0 skörun, 14 kort ein
       //    lína, 3 þétt í tvær, 0 lárétt skrun. Kemur Á EFTIR eldri 560-blokkinni svo það trompi max-width:55%.
       '@media(max-width:560px){'+
-        P+'.rf-blabel{display:none}'+
         P+'.rfa__head{gap:10px}'+
         P+'.rfa__id{min-width:96px}'+
         P+'.rfa__name{font-size:16px}'+
@@ -1248,7 +1257,7 @@
     function ids(){ try{ return (typeof idsProvider==='function'?idsProvider():idsProvider)||[]; }catch(e){ return []; } }
     function paint(v){
       var c=v?BLUE:GREY; chip.dataset.ak=String(v);
-      chip.textContent = v ? ('🚗'+v) : '🚗';
+      chip.innerHTML = rfPI('car') + (v ? '<span style="margin-left:3px">'+v+'</span>' : '');
       chip.title = v ? ('Akstursleið '+v+' — allir staðir félagsins · smelltu til að breyta')
                      : 'Setja rekstrarfélag á akstursleið (allir staðir) · smelltu';
       chip.style.cssText='display:inline-flex;align-items:center;justify-content:center;gap:1px;min-width:38px;'+
@@ -2018,9 +2027,10 @@
       if((info.emails||[]).length) subBits.push(info.emails[0]);
       else if(info.domain) subBits.push(info.domain);
       var ov=overdueByFirm[name]||0, nb=bruByFirm[name]||0;
-      // Síma-vefjun (30.11.2026): þétt kort (BÆÐI 🚨 brunakerfi OG ⚠ útrunnið = 4 pillur) fá pillu-röðina á aðra
-      // línu á ≤560px svo félagsnafnið haldist heilt í stað þess að kramast. Önnur kort (≤3 pillur) halda einni línu.
-      if(nb>0 && ov>0) card.className+=' rfa--wrap';
+      // Síma-vefjun (30.11.2026): kort með brunakerfis-pillu (🔔 nb>0) eru þyngst — með line-tákni + „hús"-orðinu
+      // komast þau ekki á eina línu á ≤560px, svo pillu-röðin fer á aðra línu og félagsnafnið heldst heilt.
+      // Önnur kort (ghost + e.t.v. ⚠ útrunnið + akstur) halda einni línu. Mælt á 375px: 0 skörun, 13 ein, 4 wrap.
+      if(nb>0) card.className+=' rfa--wrap';
       // Navy prófílhaus (28.11.2026): sync-gögn úr `info`/byggingum fyrir vinstri+miðju klasana (gáttin fyllist þegar kortið opnast).
       var _rfhContact=(function(){
         var cp=[], tg=info.tengilidur||'';
@@ -2057,9 +2067,9 @@
             '<span class="rfa__sub">'+esc(subBits.join(' · ')||'—')+'</span>'+
           '</span>'+
           '<span class="rfa__pills">'+
-            '<span class="rf-pill rf-pill--ghost"><span class="rf-e">🏢</span> '+blds.length+'<span class="rf-blabel"> byggingar</span></span>'+
-            (nb>0?'<span class="rf-pill rf-pill--bru" title="Staðir félagsins í brunakerfisþjónustu"><span class="rf-e">🚨</span> '+nb+'</span>':'')+
-            (ov>0?'<span class="rf-pill rf-pill--overdue"><span class="rf-e">⚠</span> '+ov+'</span>':'')+
+            '<span class="rf-pill rf-pill--ghost" title="'+blds.length+' byggingar"><span class="rf-e">'+rfPI('bldg2')+'</span>'+blds.length+'<span class="rf-blabel"> hús</span></span>'+
+            (nb>0?'<span class="rf-pill rf-pill--bru" title="Staðir félagsins í brunakerfisþjónustu"><span class="rf-e">'+rfPI('bell')+'</span>'+nb+'</span>':'')+
+            (ov>0?'<span class="rf-pill rf-pill--overdue" title="Útrunnar skoðanir"><span class="rf-e">'+rfPI('alertt')+'</span>'+ov+'</span>':'')+
             '<span class="rfa__chev">⌄</span>'+
           '</span>'+
         '</button>'+
