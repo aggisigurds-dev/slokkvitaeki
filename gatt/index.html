@@ -892,7 +892,9 @@
   @container yfmain (max-width:1180px){
     .yf-layout #yf-tbl .bic.ph{width:100px;height:68px}
     .yf-layout #yf-tbl .bname{font-size:15px}
-    .yf-layout #yf-tbl .baddr{display:none}
+    /* 30.11.2026: heimilisfangið MÁ ekki hverfa lengur — það er orðið auðkenni eignarinnar (félagið stendur að ofan,
+       gatan að neðan). Áður faldi þessi regla það undir 1180 px og þá var ekkert sem skildi eignirnar að. */
+    .yf-layout #yf-tbl .baddr{font-size:11.5px}
     .yf-layout .skt{max-width:140px}
   }
   @media(max-width:1499px){.yf-layout{grid-template-columns:minmax(0,1fr)}.yf-rail{position:static;order:-1}.yf-rail .rl-list{display:none}.yf-rail .rl-card.rl-sticky{position:static}}
@@ -2081,7 +2083,7 @@
 <link rel="stylesheet" href="/gatt/premium-hero.css?v=20261106b">
 <link rel="stylesheet" href="/gatt/premium-reference.css?v=20261106c">
 <link rel="stylesheet" href="/gatt/premium-polish-v2.css?v=20261130mynd">
-<script src="/gatt/portal.js?v=20261130stform"></script>
+<script src="/gatt/portal.js?v=20261130eign"></script>
 <script src="/gatt/premium-hero.js?v=20261106b" defer></script>
 <link rel="stylesheet" href="/gatt/premium-v2.css?v=20261118tigull3">
 <link rel="stylesheet" href="/gatt/login-v2.css?v=20261109breidd">

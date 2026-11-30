@@ -353,6 +353,7 @@
       var fyrir = fold(n.slice(0, i)), eftir = n.slice(i + 3).trim();
       if (!fyrir || !eftir || felag.indexOf(fyrir) !== 0) return;
       if (alls.some(function (x) { return x !== b && x.nafn === eftir; })) return;
+      b.felag = n.slice(0, i).trim();   // 30.11.2026: heiti félagsins á staðnum — efri línan í eignalistanum
       b.nafn = eftir;
       (o.reports || []).forEach(function (r) { if (r.bygging === n) r.bygging = eftir; });
       (o.invoices || []).forEach(function (r) { if (r.bygging === n) r.bygging = eftir; });
@@ -368,6 +369,11 @@
     alls.forEach(function (b) { if (b.eigandi) b.eigandi = String(b.eigandi).replace(/\s*\([^)]*\)\s*$/, '').trim(); });
     if (!pre || best * 2 < nofn.length) return;
     function kl(x) { return (x && String(x).indexOf(pre) === 0) ? String(x).slice(pre.length) : x; }
+    /* 30.11.2026 (Agnar: „Can you have it say Nesdekk and then address below Fiskislóð 41 … then Bílabúð Benna og
+       Krókháls 9"): forskeytið sem er klippt af er HEITI FÉLAGSINS á staðnum, og það á að standa sem efri línan í
+       eignalistanum. Það er geymt hér í b.felag; b.nafn helst óbreytt (stutta staðarheitið) því skýrslur, reikningar
+       og síurnar eru lyklaðar á það. */
+    alls.forEach(function (b) { if (!b.felag && b.nafn && String(b.nafn).indexOf(pre) === 0) b.felag = pre.slice(0, -3).trim(); });
     alls.forEach(function (b) { b.nafn = kl(b.nafn); });
     (o.reports || []).forEach(function (r) { r.bygging = kl(r.bygging); });
     (o.invoices || []).forEach(function (r) { r.bygging = kl(r.bygging); });
@@ -808,6 +814,23 @@
       (solo ? '' : '<span>Kerfi</span>') + '</div>' + boxes + '</div>';
   }
 
+  /* 30.11.2026 (Agnar: „Can you have it say Nesdekk and then address below Fiskislóð 41 … then Bílabúð Benna og
+     Krókháls 9"): eignalínan ber FÉLAGIÐ á staðnum að ofan og GÖTUNA að neðan — ekki stutta staðarheitið eitt.
+     Heitið: eigandi eignarinnar þegar hún tilheyrir systkinafélagi (Nesdekk ehf.), annars forskeytið sem afskeyta()
+     klippti af (b.felag), annars nafn félagsins sem gáttin tilheyrir. Gatan: heimilisfangið án póstnúmers og staðar.
+     b.nafn stendur óbreytt í gögnunum — skýrslur, reikningar og síur eru lyklaðar á það. */
+  function eignHeiti(b) {
+    var e = b.eigandi ? String(b.eigandi).trim() : '';
+    if (e) return e.replace(/\s+(ehf\.?|hf\.?|slf\.?)$/i, '');
+    if (b.felag) return String(b.felag).replace(/\s+(ehf\.?|hf\.?|slf\.?)$/i, '');
+    var a = (state.data && state.data.account && state.data.account.name) || '';
+    return a ? String(a).replace(/\s+(ehf\.?|hf\.?|slf\.?)$/i, '') : (b.nafn || '');
+  }
+  function gataTxt(b) {
+    var h = String(b.heimilisfang || '').split(',')[0].replace(/\s+\d{3}\s+\D+$/, '').trim();
+    return h || b.nafn || '';
+  }
+
   function renderYfirlit(bldgs) {
     var det = !!(state.data && state.data.account && state.data.account.details);
     $('#yf-body').innerHTML = (bldgs || []).map(function (b, bi) {
@@ -823,7 +846,7 @@
       }
       var cls = (b.ontime ? 'ontime' : '') + (det ? ' clk' : '');
       return '<tr data-i="' + bi + '"' + (cls.trim() ? ' class="' + cls.trim() + '"' : '') + (det ? ' title="Opna eignasíðu"' : '') + '>' +
-        '<td><div class="bcell">' + (b.eign && b.eign.mynd ? '<span class="bic ph" style="background-image:url(\'' + esc(imgW(b.eign.mynd, 360)) + '\')"></span>' : '<span class="bic">' + svgIc('Byggingar') + '</span>') + '<div><div class="bname">' + esc(b.nafn) + '</div><div class="baddr">' + esc(b.heimilisfang) + (b.eigandi && String(b.nafn || '').indexOf(b.eigandi) !== 0 ? ' <span class="bown" title="Eigandi / greiðandi eignarinnar">· ' + esc(b.eigandi) + '</span>' : '') + '</div></div></div></td>' +
+        '<td><div class="bcell">' + (b.eign && b.eign.mynd ? '<span class="bic ph" style="background-image:url(\'' + esc(imgW(b.eign.mynd, 360)) + '\')"></span>' : '<span class="bic">' + svgIc('Byggingar') + '</span>') + '<div><div class="bname">' + esc(eignHeiti(b)) + '</div><div class="baddr">' + esc(gataTxt(b)) + '</div></div></div></td>' +
         '<td class="num">' + (b.sl != null ? b.sl : '—') + '</td>' +
         '<td class="num">' + (b.slo != null ? b.slo : '—') + '</td>' +
         // 30.11.2026 (Agnar: „mættir líka setja brunakerfi og þá brunakerfiseiningar"): einingafjöldinn per eign.
@@ -848,7 +871,7 @@
       $('#yf-body').innerHTML += '<tr class="yf-utan-h"><td colspan="7">Ekki í þjónustu enn — ' + utanT.length + (utanT.length === 1 ? ' eign' : ' eignir') + '</td></tr>' +
         utanT.map(function (b, j) {
           return '<tr class="yf-utan"><td><div class="bcell" data-utan="' + j + '" style="cursor:pointer" title="Skoða eign">' + (b.eign && b.eign.mynd ? '<span class="bic ph" style="background-image:url(\'' + esc(imgW(b.eign.mynd, 360)) + '\')"></span>' : '<span class="bic">' + svgIc('Byggingar') + '</span>') +
-            '<div><div class="bname">' + esc(b.nafn) + '</div><div class="baddr">' + esc(b.heimilisfang || '') + '</div>' +
+            '<div><div class="bname">' + esc(eignHeiti(b)) + '</div><div class="baddr">' + esc(gataTxt(b)) + '</div>' +
               // takkinn stendur undir heitinu svo hann sjáist í síma án þess að skruna töfluna til hliðar
               (b.beidni ? '<span class="eok">' + svgIc('hak', 2) + 'Beiðni móttekin</span>' : '<button type="button" class="kbtn xs yf-utan-b" data-skra="' + j + '">Skrá í þjónustu</button>') + '</div></div></td>' +
             '<td class="num">—</td><td class="num">—</td><td class="num">—</td>' +
