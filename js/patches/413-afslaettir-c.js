@@ -50,12 +50,20 @@
     r('._afsl-box', 'display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:12px!important;padding:0 12px 16px!important;background:' + STAL + '!important;background-image:' + STAL_IMG + '!important;border:1px solid #000!important;border-radius:14px!important;overflow:hidden!important;box-shadow:0 30px 60px -20px rgba(0,0,0,.7),0 2px 6px rgba(0,0,0,.3)!important;align-items:start!important'),
     r('._afsl-grid,._afsl-wide,' + CPR, 'display:contents!important'),
     r('._afsl-slot-hop,._afsl-slot-pct', 'display:contents!important'),
+    // 30.11.2026: „Gildandi kjör" (307) og kaflaheitið „Breyta kjörum" spanna alla breiddina ofan við spjöldin þrjú
+    r('._afsl-kjor', 'grid-column:1 / -1!important;padding:0!important'),
+    r('._afsl-kjor ._afsl-kh', 'background:' + METAL + '!important;font-family:' + MONO + '!important;font-size:11px!important;border-bottom:1px solid #000!important'),
+    r('._afsl-kjor ._afsl-kh small', 'font-family:' + SANS + '!important'),
+    r('._afsl-kjor ._afsl-kr', 'font-family:' + SANS + '!important'),
+    r('._afsl-kjor ._afsl-kr > b', 'font-family:' + MONO + '!important;font-size:13px!important'),
+    r('._afsl-still', 'grid-column:1 / -1!important;padding:4px 2px 0!important;margin-bottom:-4px!important;font-family:' + MONO + '!important;font-size:10.5px!important;letter-spacing:.18em!important;color:#525b6b!important'),
     // hausinn
     r('._afsl-head', 'grid-column:1 / -1!important;margin:0 -12px 2px!important;padding:14px 18px 12px!important;border-radius:0!important;background:' + METAL + '!important;border-bottom:1px solid #000!important;display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:6px 24px!important;position:relative'),
     r('._afsl-title', 'order:0;flex:1 1 100%;font-family:' + MONO + '!important;font-size:11.5px!important;font-weight:700!important;letter-spacing:.2em!important;text-transform:uppercase!important;color:#d9dee6!important;display:flex!important;align-items:center!important;gap:9px!important'),
     r('._afsl-title::before', 'content:"";width:8px;height:8px;border-radius:50%;background:#8f98a8;display:inline-block'),
     r('._afsl-head .b413-tala', 'order:1;display:flex;align-items:baseline;gap:8px;font-family:' + DISPLAY + '!important;font-size:38px!important;font-weight:800!important;line-height:1!important;letter-spacing:-.02em!important;color:#fff!important;text-shadow:0 1px 0 rgba(0,0,0,.6),0 2px 6px rgba(0,0,0,.35)'),
     r('._afsl-head .b413-tala > span', 'font-family:' + DISPLAY + '!important;font-size:38px!important;font-weight:800!important;line-height:1!important;letter-spacing:-.02em!important;color:#fff!important'),
+    r('._afsl-head .b413-tala', 'max-width:100%;flex-wrap:wrap'),
     r('._afsl-head .b413-tala small', 'font-family:' + DISPLAY + '!important;font-size:16px!important;font-weight:700!important;color:#d9dee6!important;letter-spacing:-.005em!important'),
     r('._afsl-head > span:nth-child(2)', 'order:2;font-family:' + MONO + '!important;font-size:11.5px!important;color:#d5dbe6!important;margin-left:8px!important'),
     r('._afsl-head > span:nth-child(2)::after', 'content:":"'),
@@ -78,7 +86,7 @@
     r(CAD + ' > div > span:nth-child(3) > span', 'font-family:' + MONO + '!important;font-size:12px!important;color:#3a4250!important'),
     r(CAD + ' ._cad-save', imp(METAL_BTN) + ';margin-left:auto!important'),
     // Tilboðsverð — þriðja spjaldið er rofinn sjálfur; búkurinn full breidd fyrir neðan
-    r(CPR + ' ._cpr-toggle', 'all:unset!important;' + imp(SPJALD) + ';cursor:pointer!important;grid-column:3!important;grid-row:2!important;display:flex!important;flex-wrap:wrap!important;align-content:flex-start!important;font-family:' + SANS + '!important'),
+    r(CPR + ' ._cpr-toggle', 'all:unset!important;' + imp(SPJALD) + ';cursor:pointer!important;grid-column:3!important;grid-row:4!important;display:flex!important;flex-wrap:wrap!important;align-content:flex-start!important;font-family:' + SANS + '!important'),
     r(CPR + ' ._cpr-toggle > span:nth-child(2)', 'flex:0 0 100%!important;width:100%!important;box-sizing:border-box!important;order:0;' + imp(HAUS) + ';font-size:15px!important;font-weight:600!important;text-shadow:0 1px 1px rgba(0,0,0,.5)!important;padding-right:110px!important'),
     r(CPR + ' ._cpr-toggle > span:nth-child(2)::before', RIVET + ';left:7px'),
     r(CPR + ' ._cpr-toggle > span:nth-child(2)::after', RIVET + ';right:7px'),
@@ -87,7 +95,7 @@
     r(CPR + ' ._cpr-toggle[aria-expanded="true"] > span:first-child', 'transform:rotate(90deg)'),
     r(CPR + ' ._cpr-toggle > span:nth-child(4)', 'order:3;flex:1 1 0!important;min-width:0!important;margin:10px 10px 10px 4px!important;min-height:32px!important;display:flex!important;align-items:center!important;padding:0 10px!important;font-family:' + SANS + '!important;font-size:12px!important;color:#6b7483!important;' + LINE),
     r(CPR + ' ._cpr-toggle', 'position:relative!important'),
-    r(CPR + ' > div:nth-child(2)', 'grid-column:1 / -1!important;grid-row:3!important;display:flex!important;flex-direction:column!important;gap:10px!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important'),
+    r(CPR + ' > div:nth-child(2)', 'grid-column:1 / -1!important;grid-row:5!important;display:flex!important;flex-direction:column!important;gap:10px!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important'),
     r(CPR + ' > div:nth-child(2)::before', 'content:"Tilboðsverð";position:relative;display:flex;align-items:center;min-height:40px;padding:0 16px 0 20px;border:1px solid #000;border-radius:6px;background:' + METAL + ';color:#eef1f4;font-family:' + DISPLAY + ';font-size:18px;font-weight:800;letter-spacing:-.01em;text-shadow:0 1px 0 rgba(0,0,0,.6),0 2px 6px rgba(0,0,0,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 6px 14px -8px rgba(0,0,0,.6)'),
     r(CPR + ' > div:nth-child(2) > div:first-child > div:first-child', 'display:flex!important;gap:8px!important;align-items:flex-end!important;flex-wrap:nowrap!important'),
     r(CPR + ' > div:nth-child(2) > div:first-child > div:first-child > div', 'flex:3 1 0!important;display:flex!important;gap:6px!important;min-width:0!important'),
@@ -122,14 +130,19 @@
     var head = box.querySelector('._afsl-head');
     var inp = box.querySelector('._cad-inp');
     var pct = inp ? (String(inp.value || '').trim() || '0') : '0';
-    if (head) {
-      var t = head.querySelector('.b413-tala');
-      if (!t) { t = document.createElement('div'); t.className = 'b413-tala'; t.innerHTML = '<span></span><small>% sjálfvirkur afsláttur</small>'; head.appendChild(t); }
-      var sp = t.querySelector('span'); if (sp && sp.textContent !== pct) sp.textContent = pct;
-    }
     var sel = box.querySelector('._ahop-sel');
     var hopT = 'Enginn';
     if (sel && sel.selectedIndex >= 0) { var o = sel.options[sel.selectedIndex]; var v = txt(o); if (sel.value && !/enginn/i.test(v)) hopT = v.slice(0, 22); }
+    if (head) {
+      // 30.11.2026 (Agnar: „afsláttarkjörin þurfa að vera skýrari"): stóra línan sagði alltaf „N % sjálfvirkur afsláttur" — hjá
+      // Center Hótel „0 %" þótt hópurinn réði föstum verðum. Nú segir hún HVAÐ ræður: hópurinn, sjálfvirka prósentan eða listaverð.
+      var stor = hopT !== 'Enginn' ? hopT : (parseFloat(String(pct).replace(',', '.')) > 0 ? pct + ' %' : 'Listaverð');
+      var litid = hopT !== 'Enginn' ? 'afsláttarhópur ræður kjörunum' : (parseFloat(String(pct).replace(',', '.')) > 0 ? 'sjálfvirkur afsláttur af öllu' : 'engin sérkjör skráð');
+      var t = head.querySelector('.b413-tala');
+      if (!t) { t = document.createElement('div'); t.className = 'b413-tala'; t.innerHTML = '<span></span><small></small>'; head.appendChild(t); }
+      var sp = t.querySelector('span'); if (sp && sp.textContent !== stor) sp.textContent = stor;
+      var sm = t.querySelector('small'); if (sm && sm.textContent !== litid) sm.textContent = litid;
+    }
     plata(box.querySelector('._ahop-section > div > span:first-child'), hopT);
     plata(box.querySelector('._cad-section > div > span:first-child'), pct + ' %');
     var tg = box.querySelector('._cpr-toggle');

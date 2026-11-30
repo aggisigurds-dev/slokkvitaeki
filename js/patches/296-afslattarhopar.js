@@ -317,11 +317,11 @@
       // Fast verð birtist framar prósentunni — það er líka forgangurinn í vélinni.
       if (fv !== null) {
         return '<span title="' + esc(c.label) + ' — fast verð án vsk" style="display:inline-flex;align-items:center;gap:4px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:99px;padding:2px 8px;font-size:10.5px;font-weight:700;color:#1e40af">' +
-          icc(c.key, 11) + '<span>' + Math.round(fv) + ' kr</span></span>';
+          icc(c.key, 11) + '<span>' + esc(c.stutt || c.label) + ' ' + String(Math.round(fv)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' kr</span></span>';   // 30.11.2026: heitið með (stóð aðeins í title)
       }
       if (p === null) return '';
       return '<span title="' + esc(c.label) + '" style="display:inline-flex;align-items:center;gap:4px;background:var(--surface2);border:1px solid var(--brd);border-radius:99px;padding:2px 8px;font-size:10.5px;font-weight:700;color:' + (p > 0 ? '#166534' : '#94a3b8') + '">' +
-        icc(c.key, 11) + '<span>' + E().fmtPct(p) + '%</span></span>';
+        icc(c.key, 11) + '<span>' + esc(c.stutt || c.label) + ' ' + E().fmtPct(p) + '%</span></span>';
     }).join(' ');
   }
 
@@ -343,7 +343,7 @@
           '<button class="_ahop-manage" type="button" title="Sýsla með afsláttarhópa" style="padding:7px 12px;background:var(--surface2);border:1px solid var(--brd);color:var(--brand);border-radius:7px;cursor:pointer;font-size:13px;font-weight:700;display:inline-flex;align-items:center;gap:6px">' + ic('sliders', 14) + 'Hópar</button>' +
         '</span>' +
       '</div>' +
-      (tier ? '<div style="margin-top:8px;display:flex;gap:5px;flex-wrap:wrap">' + chipsFor(tier) +
+      (tier ? '<div class="_ahop-chips" style="margin-top:8px;display:flex;gap:5px;flex-wrap:wrap">' + chipsFor(tier) +
         '<span style="font-size:10.5px;color:var(--ink3);align-self:center">· auðir flokkar → almennur afsláttur</span></div>' : '') +
       warn;
   }
