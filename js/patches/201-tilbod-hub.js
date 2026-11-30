@@ -818,6 +818,31 @@
   document.addEventListener('DOMContentLoaded', () => { injectNav(); deepLink(); });
   setTimeout(() => { injectNav(); deepLink(); }, 900);
 
+  // ── SJÁLF-LÆKNING: teikna aftur þegar AppSettings hleður af þjóninum (eða önnur
+  //    vél vistar) (Agnar 30.11.2026: „það er ekki að vistast milli tækja … fullt af
+  //    tilboðum gerð í annari tölvu"). Gögnin VORU á þjóninum (11 tilboð + 4 brunakerfi,
+  //    mælt í app_settings), en render() var aðeins kallað við switchView/stofnun/vistun —
+  //    EKKERT endurteiknaði þegar 860 KB stillingablobbinn loksins hlóðst. Teiknaði síðan
+  //    fyrst (0 form) → sat föst á núlli. Sannað á lifandi síðu: minni 11, DOM fast á 4.
+  //    Hér hlustum við á notify() AppSettings og endurteiknum — aðeins meðan síðan er
+  //    sýnileg, enginn gluggi opinn, enginn að skrifa í leitina, og aðeins ef formin breyttust.
+  if (window.AppSettings && typeof AppSettings.onChange === 'function') {
+    let sidastiLykill = null;
+    AppSettings.onChange(() => {
+      try {
+        const main = document.getElementById('tilbodhub-main');
+        if (!main || main.offsetParent === null) return;   // aðeins meðan síðan er sýnileg
+        if (document.getElementById('_th-modal') || document.getElementById('_th-print-modal')) return; // ekki á meðan gluggi er opinn
+        const leit = document.getElementById('_th-leit');
+        if (leit && document.activeElement === leit) return; // ekki kippa leitarreitnum undan þeim sem skrifar
+        const lykill = JSON.stringify(allForms().map(f => [f.type, f.id, f.updated_at || f.created_at || '']));
+        if (lykill === sidastiLykill) return;               // ekkert breyttist → engin óþarfa teikning / hopp
+        sidastiLykill = lykill;
+        render();
+      } catch (e) {}
+    });
+  }
+
   // `skra` + `vf` (verkfæri): svo ný form (503 o.fl.) noti SAMA glugga, prentskel, geymslu og talnasnið og formin hér.
   window.TilbodHub = { open: go, render, skra, tol,
     vf: { modal, docShell, printDoc, getHub, saveHub, skjalNafn, grp, fmtKr, pn, num, fmtDate, todayISO, branding, theme, toast, footBtns, VSK } };
