@@ -520,7 +520,7 @@
     const samOr = 'fyrirtaeki_id.eq.' + coId + (co.customer_base_id ? ',customer_base_id.eq.' + co.customer_base_id : '');
     const [repR, docR, samR] = await Promise.all([
       sb.from('brunakerfi_skyrslur').select('id,year,uttekt_nr,status,doc_id,data,updated_at').eq('fyrirtaeki_id', coId).order('updated_at', { ascending: false }),
-      sb.from('customer_documents').select('id,year,doc_type,invoice_number,vidskiptategund,drive_file_id,storage_path,doc_date,source,notes,is_duplicate').in('doc_type', ['brunakerfi', 'reikningur']).eq('fyrirtaeki_id', coId).order('year', { ascending: false }),
+      sb.from('customer_documents').select('id,year,doc_type,invoice_number,vidskiptategund,drive_file_id,storage_path,doc_date,source,notes,is_duplicate,amount,stolpi_stada').in('doc_type', ['brunakerfi', 'reikningur']).eq('fyrirtaeki_id', coId).order('year', { ascending: false }),
       sb.from('customer_documents').select('id,fyrirtaeki_id,drive_file_id,storage_path,doc_date,customer_name,notes,is_duplicate').eq('doc_type', 'samningur').or(samOr).order('id', { ascending: false })
     ]);
     let note = '';
@@ -911,11 +911,30 @@
       '</div>';
       // hasInv: hetjan teiknaði reikningsröð sjálf (invBitar). 291 les þetta og
       // sleppir sinni eigin röð — sjá athugasemdina við #_bkc-heroinv hér að neðan.
-      return { y, html: _html, pill, pc, fin, draft, hasInv: !!inv, hefur: !!(fin || draft || docs.length) };
+      return { y, html: _html, pill, pc, fin, draft, hasInv: !!inv, hefur: !!(fin || draft || docs.length), skjol: docs, skjalInv: invSkjol };
     });
     // 21.09.2026 (Agnar: „similar approach as slökkvikerfi"): skoðun ÁRSINS er aðalatriðið efst — eitt spjald með stöðu,
     // skýrslu, reikningi og EINNI aðalaðgerð (sama mynstur og 🍳 í 386). Sagan er aukaatriði fyrir neðan, samanfelld.
     const hetja = yearBlocks.find(b => b.y === NOW) || null;
+    // 30.11.2026 (Agnar, Center Hótel – Grandi: „fyrirtæki sem voru skoðuð fyrr á árinu í gamla kerfinu, þá kemur inn … eins og það
+    // sé eftir að skoða, en mætti uppfæra stöðuna þarna, svo það verði ekki ruglingur"): skýrsluskjal ÁRSINS úr eldra kerfi
+    // (customer_documents, engin röð í brunakerfi_skyrslur) og reikningsskjal ársins (t.d. Stólpa-reikningur) ERU skoðun ársins.
+    // Hausinn vinstra megin sagði það þegar („Skýrsla og reikningur"), en plöturnar hægra megin, tóma blaðið og takkarnir sögðu
+    // „Skýrsla vantar · enginn reikningur · Byrja skoðun". Nú segir allt sömu sögu. Gamla skjalið er EKKI dregið inn í rammann
+    // (ákvörðun Agnars 30.09.2026 stendur) — aðeins staðan og takki sem opnar það. App-skýrsla ársins gengur alltaf fyrir.
+    const eldra = (function () {
+      if (C.reports.some(r => +r.year === NOW)) return null;
+      const sk = ((hetja && hetja.skjol) || [])[0] || null, inv = (hetja && hetja.skjalInv) || [];
+      if (!sk && !inv.length) return null;
+      const bk0 = ((window.AppSettings && AppSettings.path && AppSettings.path('brunakerfi_customers')) || {})[String(C.co.id)];
+      const sid = bk0 && typeof bk0 === 'object' && String(bk0.last_inspected || '').slice(0, 4) === String(NOW) ? String(bk0.last_inspected).slice(0, 10) : '';
+      // áskriftarkortið ber skoðunardaginn; skjalið sjálft ber oft aðeins mánuðinn (1. dag mánaðar) — þá sést mánuður/ár
+      const dm = sk && /^\d{4}-\d{2}/.test(String(sk.doc_date || '')) ? String(sk.doc_date).slice(5, 7) + '/' + String(sk.doc_date).slice(0, 4) : '';
+      const upph = inv.reduce((t, d) => t + (+d.amount || 0), 0);
+      return { sk, inv, url: sk ? (driveUrl(sk.drive_file_id) || storageUrl(sk.storage_path)) : '', dagsTxt: sid ? fmtDags(sid) : dm, upph,
+        invNr: inv.map(d => d.invoice_number || 'reikningur').join(' + '),
+        invTxt: inv.length ? inv.map(d => d.invoice_number || 'reikningur').join(' + ') + (upph ? ' · ' + fmtKr(upph) : '') + (inv.every(d => d.stolpi_stada === 'greitt') ? ' · greitt' : '') : '' };
+    })();
     const fyrriAr = yearBlocks.filter(b => b.y !== NOW);
     const yearRows = fyrriAr.map(b => b.html).join('');
     const addFileStrip =
@@ -1094,7 +1113,9 @@
       // sem ekki er hægt að fylgja.
       : (newest
           ? '<div class="_bkc-empty">Engar verðlínur enn — smelltu á „✏️ Kostnaðarliðir" hér fyrir neðan.</div>'
-          : '<div class="_bkc-empty">Útreikningarnir bíða í skoðunarskýrslunni.<br><button type="button" class="_bkc-act" id="_bkc-verdny" style="background:#141619;margin-top:9px">＋ Byrja skoðun ' + NOW + '</button></div>');
+          : (eldra && eldra.sk
+              ? '<div class="_bkc-empty">Skoðun ' + NOW + ' var gerð í eldra kerfi' + (eldra.invTxt ? ' — reikningur ' + esc(eldra.invTxt) : '') + '. Engar línur hér; skjölin eru í „Skjöl og viðhengi“ hér fyrir neðan.</div>'
+              : '<div class="_bkc-empty">Útreikningarnir bíða í skoðunarskýrslunni.<br><button type="button" class="_bkc-act" id="_bkc-verdny" style="background:#141619;margin-top:9px">＋ Byrja skoðun ' + NOW + '</button></div>'));
     const verdHtml = smidaVerdHtml();
 
     // búnaðarskrá úr nýjustu skýrslu
@@ -1169,10 +1190,10 @@
     const anVsk = verds.reduce((t, x) => t + x.v.sum, 0);
     const afslSum = verds.reduce((t, x) => t + (x.v.afsl || 0), 0);
     const reikn = repNow && repNow._inv ? repNow._inv : null;
-    const reiknTxt = reikn ? (reikn.num || 'reikningur') + ' · ' + invLabel(reikn) : (hetja && hetja.hasInv ? 'reikningsskjal tengt' : 'enginn reikningur');
-    const reiknPc = reikn ? (reikn.paid_at || reikn.krafa_sent_at ? 'ok' : 'vinnsla') : (hetja && hetja.hasInv ? 'ok' : 'vantar');
-    const skyrslaPc = repNow ? (repNow.status === 'final' ? 'ok' : 'vinnsla') : 'vantar';
-    const skyrslaTxt = repNow ? ('Skýrsla ' + (repNow.uttekt_nr || NOW) + (repNow.status === 'final' ? ' lokið' : ' drög')) : 'Skýrsla ' + NOW + ' vantar';
+    const reiknTxt = reikn ? (reikn.num || 'reikningur') + ' · ' + invLabel(reikn) : (eldra && eldra.invTxt ? eldra.invTxt : (hetja && hetja.hasInv ? 'reikningsskjal tengt' : 'enginn reikningur'));
+    const reiknPc = reikn ? (reikn.paid_at || reikn.krafa_sent_at ? 'ok' : 'vinnsla') : ((eldra && eldra.inv.length) || (hetja && hetja.hasInv) ? 'ok' : 'vantar');
+    const skyrslaPc = repNow ? (repNow.status === 'final' ? 'ok' : 'vinnsla') : (eldra && eldra.sk ? 'ok' : 'vantar');
+    const skyrslaTxt = repNow ? ('Skýrsla ' + (repNow.uttekt_nr || NOW) + (repNow.status === 'final' ? ' lokið' : ' drög')) : (eldra && eldra.sk ? 'Skýrsla ' + NOW + ' · eldra kerfi' : 'Skýrsla ' + NOW + ' vantar');
     const reitur = (lbl, val, mono, tomt) => '<div><div class="b274-rl">' + lbl + '</div><div class="b274-reitur' + (mono ? ' mono' : '') + (tomt ? ' tomt' : '') + '">' + val + '</div></div>';
     // 27.11.2026 (Agnar: „ég get ekkert breytt skoðunaraðili" · „vill ekki þessar helv læsingar út um allt"):
     //   • Skoðunaraðili og Framkvæmd voru kassar sem LITU ÚT eins og reitir en voru fastur texti. Nú eru þeir reitir
@@ -1214,7 +1235,7 @@
             '</div>' +
             '<div class="b274-hm">' + stika + '</div>' +
             '<div class="b274-hr">' +
-              (meta.dags ? '<span class="b274-plata dokk">📅 Skoðað ' + esc(fmtDags(meta.dags)) + '</span>' : '') +
+              (meta.dags ? '<span class="b274-plata dokk">📅 Skoðað ' + esc(fmtDags(meta.dags)) + '</span>' : (eldra && eldra.sk && eldra.dagsTxt ? '<span class="b274-plata dokk" title="Skoðað í eldra kerfi — skýrslan er í skjölum">Skoðað ' + esc(eldra.dagsTxt) + '</span>' : '')) +
               '<div class="b274-hb">' +
                 // (🔓 Aflæsa skýrslu / 🔒 Læsa skýrslu stóð hér til 27.11.2026 — tekið út að ósk Agnars: engar læsingar)
                 // 01.10.2026 (Agnar): „Í skýrslu" úr Línum reiknings færður hingað og heitir „Vinnuhamur" — opnar skýrsluna
@@ -1239,6 +1260,11 @@
               '<div class="b274-rammi">' +
                 '<iframe id="_bkc-repframe" src="' + esc(skyrslaSrc) + '#toolbar=0&navpanes=0&scrollbar=0&view=FitH" title="Brunakerfisskýrsla" ' +
                   'style="width:100%;height:78vh;min-height:520px;border:0;background:#fff;display:block"></iframe>' +
+              '</div>'
+            : eldra && eldra.sk ?
+              '<div class="b274-tomt">' +
+                '<div><b>Skoðað ' + NOW + (eldra.dagsTxt ? ' (' + esc(eldra.dagsTxt) + ')' : '') + ' í eldra kerfi.</b> Skýrslan er í skjölum' + (eldra.invNr ? ', reikningur ' + esc(eldra.invNr) : '') + '.</div>' +
+                (eldra.url ? '<button type="button" class="_bkc-act b274-silfur" data-repview="' + esc(eldra.url) + '" data-repname="' + NOW + '" title="Opna skýrsluna úr eldra kerfi">Opna skýrsluna</button>' : '') +
               '</div>'
             : '<div class="b274-tomt">' +
                 '<div>Tóm skoðunarskýrsla bíður — búnaðaryfirlit, mælingar og kostnaðarliðir.</div>' +
@@ -1273,7 +1299,9 @@
               // 📄 Búa til úttektarskýrslu · <ár> vantar. (Opna skýrsluna sem er til = „Vinnuhamur" við hlið Aflæsa skýrslu —
               // „Skoðunarskýrsla"/„Halda áfram" hér gerði það sama og var tekinn út 01.10.2026 að ósk Agnars.)
               (repNow ? ''
-                : '<button type="button" class="_bkc-act b274-malmur" id="_bkc-nyhaus" title="Ný skoðunarskýrsla ' + NOW + '">📄 Búa til úttektarskýrslu<span class="b274-p">· ' + NOW + ' vantar</span></button>') +
+                : eldra && eldra.sk
+                  ? '<button type="button" class="_bkc-act b274-silfur" id="_bkc-nyhaus" title="Skoðun ' + NOW + ' er þegar til úr eldra kerfi — þetta býr til nýja skýrslu í appinu">Ný skoðunarskýrsla</button>'
+                  : '<button type="button" class="_bkc-act b274-malmur" id="_bkc-nyhaus" title="Ný skoðunarskýrsla ' + NOW + '">📄 Búa til úttektarskýrslu<span class="b274-p">· ' + NOW + ' vantar</span></button>') +
             '</div></div>' +
           '</header>' +
           '<div class="b274-stal">' +
@@ -1282,7 +1310,7 @@
                 ? reiturInn('Skoðunaraðili', 'madur', meta.madur, 'text', ' list="_bkc-madur-dl" placeholder="Nafn skoðunaraðila"') +
                   '<datalist id="_bkc-madur-dl">' + madurNofn.map(n => '<option value="' + esc(n) + '">').join('') + '</datalist>' +
                   reiturInn('Framkvæmd', 'dags', String(meta.dags || '').slice(0, 10), 'date', '')
-                : reitur('Skoðunaraðili', 'skráð í skýrslunni', false, true) + reitur('Framkvæmd', '—', true, true)) +
+                : reitur('Skoðunaraðili', 'skráð í skýrslunni', false, true) + reitur('Framkvæmd', eldra && eldra.sk && eldra.dagsTxt ? esc(eldra.dagsTxt) : '—', true, !(eldra && eldra.sk && eldra.dagsTxt))) +
               reitur('Úttekt nr.', meta.nr ? esc(meta.nr) : ((repNow && repNow.uttekt_nr) ? esc(repNow.uttekt_nr) : '—'), true, !(meta.nr || (repNow && repNow.uttekt_nr))) +
             '</div>' +
             (erLokid ? '<div class="b274-rod" id="_bkc-pdfupp-rod"' + (_bladBreytt && !_aflaest ? '' : ' style="display:none"') + '><span class="b274-hint">Lokinni skýrslu var breytt — PDF-skjalið er enn það gamla.</span><span class="b274-sp"></span><button type="button" class="_bkc-act b274-graenn" id="_bkc-pdfupp">↻ Uppfæra PDF</button></div>' : '') +
@@ -1301,7 +1329,7 @@
             '</div>' : '') +
             '<div class="b274-inv"><div id="_bkc-heroinv" data-hasinv="' + (hetja && hetja.hasInv ? '1' : '') + '"></div></div>' +
             '<div class="b274-fotur">' +
-              '<span class="b274-hint">' + (repNow && repNow._inv ? 'Reikningur ' + esc(repNow._inv.num || '') + ' · ' + esc(invLabel(repNow._inv)) + '.' : repNow && repNow.status === 'final' ? 'Reikningurinn stofnast úr lokinni skýrslu.' : repNow ? 'Drög þar til skýrslan er kláruð.' : 'Engin skoðun ' + NOW + ' enn.') + '</span>' +
+              '<span class="b274-hint">' + (repNow && repNow._inv ? 'Reikningur ' + esc(repNow._inv.num || '') + ' · ' + esc(invLabel(repNow._inv)) + '.' : repNow && repNow.status === 'final' ? 'Reikningurinn stofnast úr lokinni skýrslu.' : repNow ? 'Drög þar til skýrslan er kláruð.' : (eldra && eldra.sk ? 'Skoðað ' + NOW + ' í eldra kerfi' + (eldra.invTxt ? ' · reikningur ' + esc(eldra.invTxt) : '') + '.' : 'Engin skoðun ' + NOW + ' enn.')) + '</span>' +
               // 02.11.2026 (494): frjáls búðarsala við hlið skoðunarinnar — snertir aldrei úttektarreikninginn
               '<a href="#" class="b274-vidbot" id="_bkc-vidbotkarfa" title="Rukka það sem gleymdist eða smásölu í leiðinni sem sjálfstæða búðarsölu — úttektarreikningurinn er ósnertur">Gera viðbótarreikning</a>' +
               '<span class="b274-sp"></span>' +
@@ -1315,7 +1343,7 @@
                   ? '<button type="button" class="_bkc-act b274-graenn b274-stong" id="_bkc-reiknbar">✓ Búa til reikning</button>'
                   : repNow
                     ? '<button type="button" class="_bkc-act b274-graenn b274-stong" data-open="' + repNow.id + '">✓ Klára skýrsluna — svo reikning</button>'
-                    : '<button type="button" class="_bkc-act b274-graenn b274-stong" id="_bkc-nyfotur">＋ Búa til úttektarskýrslu ' + NOW + '</button>') +
+                    : (eldra && eldra.sk ? '' : '<button type="button" class="_bkc-act b274-graenn b274-stong" id="_bkc-nyfotur">＋ Búa til úttektarskýrslu ' + NOW + '</button>')) +
             '</div>' +
           '</div>' +
         '</section>' +
