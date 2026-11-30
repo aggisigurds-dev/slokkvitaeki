@@ -77,5 +77,6 @@ test('tengingar: taflan í umgjörðinni, sama efni aldrei skrifað aftur, flís
   assert.match(P413, /'afsláttarhópur ræður kjörunum'/); assert.match(P413, /'engin sérkjör skráð'/);
   assert.ok(!/<small>% sjálfvirkur afsláttur<\/small>/.test(P413), 'hausinn segir ekki lengur alltaf „N % sjálfvirkur afsláttur"');
   assert.match(P413, /r\('\._afsl-kjor', 'grid-column:1 \/ -1!important/);
+  assert.match(P413, /r\(HOP \+ ' \._ahop-chips', 'display:none!important'\)/, 'ómerktu flísarnar hverfa líka í Brunastáli');
   assert.match(P413, /grid-column:3!important;grid-row:4!important;/, 'spjöldin færðust niður um tvær raðir (taflan og kaflaheitið)');
 });

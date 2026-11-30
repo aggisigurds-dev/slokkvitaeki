@@ -52,6 +52,7 @@
     r('._afsl-slot-hop,._afsl-slot-pct', 'display:contents!important'),
     // 30.11.2026: „Gildandi kjör" (307) og kaflaheitið „Breyta kjörum" spanna alla breiddina ofan við spjöldin þrjú
     r('._afsl-kjor', 'grid-column:1 / -1!important;padding:0!important'),
+    r(HOP + ' ._ahop-chips', 'display:none!important'),   // flísarnar: taflan „Gildandi kjör" ber þetta nú með heitum (reglan í 307 tapaði fyrir HOP > div hér)
     r('._afsl-kjor ._afsl-kh', 'background:' + METAL + '!important;font-family:' + MONO + '!important;font-size:11px!important;border-bottom:1px solid #000!important'),
     r('._afsl-kjor ._afsl-kh small', 'font-family:' + SANS + '!important'),
     r('._afsl-kjor ._afsl-kr', 'font-family:' + SANS + '!important'),
