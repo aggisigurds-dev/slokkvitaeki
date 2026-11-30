@@ -658,6 +658,7 @@
     var _bkAll = (window.AppSettings && AppSettings.path) ? (AppSettings.path('brunakerfi_customers') || {}) : {};
     d.bkc = (_fid && _bkAll[_fid] && typeof _bkAll[_fid] === 'object') ? _bkAll[_fid] : null;
     d.bkSk = _fid ? bkSkyrsla(_fid) : null;
+    d.bkEldra = _fid ? bkEldra(_fid) : null;
     if (bkT) { var bt = txt(bkT); var be = /(\d+)\s*eining/.exec(bt); d.bk = { undir: bt, ein: be ? be[1] : '' }; } else d.bk = null;
     /* upplýsingalínan sem þjónustuboxið (274) bar — fer nú undir heitið á flipunum (sksU er í sig, svo flipinn endurteiknast þegar 274 uppfærir hana) */
     var sltTu = sel(m, '#_sks-tabs ._sks-tab[data-flipi="ars"] ._sks-tu');
@@ -757,6 +758,27 @@
     } catch (e) {}
     return null;
   }
+  /* 30.11.2026 (Agnar, Center Hótel – Grandi: „skoðuð fyrr á árinu í gamla kerfinu … eins og það sé eftir að skoða"): skýrslu- og
+     reikningsskjöl ÁRSINS úr eldra kerfi (customer_documents, engin röð í brunakerfi_skyrslur; reikningurinn í Stólpa, ekki solur).
+     Boxið sagði „Engin skýrsla 2026 enn · Velta 2026 0 kr" við hliðina á skýrslu og 579.424 kr reikningi í Skjölum. Aðeins LESIÐ.
+     Velta: aðeins reikningsskjöl MERKT brunakerfi (vidskiptategund) — ómerktur reikningur er aldrei talinn brunakerfisvelta. */
+  var _bkEldra = {};
+  function bkEldra(fid) {
+    if (Object.prototype.hasOwnProperty.call(_bkEldra, fid)) return _bkEldra[fid];
+    _bkEldra[fid] = null;
+    try {
+      var sb = window.DB && DB.sb; if (!sb) return null;
+      var Y = new Date().getFullYear();
+      sb.from('customer_documents').select('doc_type,year,amount,invoice_number,vidskiptategund,is_duplicate').eq('fyrirtaeki_id', +fid).eq('year', Y).in('doc_type', ['brunakerfi', 'reikningur'])
+        .then(function (r) {
+          var rows = ((r && r.data) || []).filter(function (q) { return !q.is_duplicate; });
+          var inv = rows.filter(function (q) { return q.doc_type === 'reikningur' && q.vidskiptategund === 'brunakerfi'; });
+          _bkEldra[fid] = { ar: Y, skyrsla: rows.some(function (q) { return q.doc_type === 'brunakerfi'; }),
+            velta: inv.reduce(function (t, q) { return t + (+q.amount || 0); }, 0), reikn: inv.map(function (q) { return q.invoice_number || ''; }).filter(Boolean).join(' + ') };
+        }, function () {});
+    } catch (e) {}
+    return null;
+  }
   function tv(n) { return (n < 10 ? '0' : '') + n; }
   function dmy(dt) { return tv(dt.getDate()) + '/' + tv(dt.getMonth() + 1) + '/' + dt.getFullYear(); }
   /* Mánaðarstaða: g = búið í ár eða ekki komið að, y = líðandi mánuður og óskoðað, r = mánuðurinn liðinn og óskoðað */
@@ -784,7 +806,9 @@
     // 29.11.2026: sk.ein kemur nú úr bestu skýrslu ársins með búnað (bkSkyrsla) — ekki krafist að NÝJASTA röð sé final,
     // svo talan helst þegar drög bætast efst (Agnar: „þær eiga ekkert að breytast").
     var ein = (sk && +sk.ein) || (c && +c.unit_count) || (d.bk && +d.bk.ein) || 0;
-    var buid = !!(last && last.getFullYear() === Y) || !!(sk && sk.ar === Y && sk.status === 'final');
+    var el = d.bkEldra && d.bkEldra.ar === Y ? d.bkEldra : null;
+    var eldraSk = !!(el && el.skyrsla && !(sk && sk.ar === Y));   // skýrsla ársins er til sem skjal úr eldra kerfi, engin app-skýrsla
+    var buid = !!(last && last.getFullYear() === Y) || !!(sk && sk.ar === Y && sk.status === 'final') || eldraSk;
     var st = manStada(M, buid);
     if (!st) st = (last && (new Date() - new Date(last.getFullYear() + 1, last.getMonth(), last.getDate())) > 0) ? 'r' : 'g';
     var gjalddagi = M ? new Date(Y, M, 0) : (last ? new Date(last.getFullYear() + 1, last.getMonth(), last.getDate()) : null);
@@ -795,7 +819,8 @@
     var skAr = (!last && sk && sk.ar && sk.status === 'final') ? String(sk.ar) : '';
     return { kerfi: kerfi, ein: ein, M: M, last: last ? dmy(last) : '', lastS: last ? tv(last.getDate()) + '/' + tv(last.getMonth() + 1) + '/' + String(last.getFullYear()).slice(2) : skAr, buid: buid, st: st, dagar: dagar,
       naest: M ? MAN_STUTT[M - 1] + ' ' + naestAr : '', ivinnslu: !buid && !!(c && +c.in_progress_year === Y),
-      notes: (c && c.notes) || '', velta: c ? +c['revenue_' + Y] || 0 : 0, veltaF: c ? +c['revenue_' + (Y - 1)] || 0 : 0, sk: sk, Y: Y };
+      notes: (c && c.notes) || '', velta: (c ? +c['revenue_' + Y] || 0 : 0) || (el ? el.velta : 0), veltaF: c ? +c['revenue_' + (Y - 1)] || 0 : 0, sk: sk, Y: Y,
+      eldraSk: eldraSk, eldraReikn: el ? el.reikn : '' };
   }
   function bkMerki(d) {
     var b = bkStada(d); if (!b) return '';
@@ -907,7 +932,7 @@
         : b.st === 'y' ? '<div><span class="big ord">Á dagskrá</span></div>'
         : b.buid ? '<div><span class="big ord">Skoðað ' + b.Y + '</span></div>'
         : '<div><span class="big ord">Í lagi</span></div>';
-      var skTxt = b.sk && b.sk.ar ? 'Skýrsla ' + b.sk.ar + ': ' + (b.sk.status === 'final' ? 'lokið' : 'drög') + (b.sk.nr ? ' · nr ' + b.sk.nr : '') +
+      var skTxt = b.eldraSk ? 'Skýrsla ' + b.Y + ': í skjölum · eldra kerfi' + (b.eldraReikn ? ' · ' + b.eldraReikn : '') : b.sk && b.sk.ar ? 'Skýrsla ' + b.sk.ar + ': ' + (b.sk.status === 'final' ? 'lokið' : 'drög') + (b.sk.nr ? ' · nr ' + b.sk.nr : '') +
         (b.sk.drog ? ' · drög ' + (b.sk.drogNr || '') + ' í vinnslu' : '') : 'Engin skýrsla ' + b.Y + ' enn';   // 28.11.2026: lokið OG drög sama ár sjást bæði
       k.push('<div class="p2-kp p2-kp-bk"><div class="cap ' + (b.st === 'r' ? 'r' : b.st === 'y' ? 'y' : 'g') + '"></div><div class="in"><div class="khd"><span class="lb">Brunakerfi</span>' + manPilla(b.M, b.st, 'Skoðunarmánuður brunakerfis') + '</div>' +
         stor + manBordi(b.M, b.st) +
