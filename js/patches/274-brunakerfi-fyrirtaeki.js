@@ -1235,7 +1235,7 @@
             '</div>' +
             '<div class="b274-hm">' + stika + '</div>' +
             '<div class="b274-hr">' +
-              (meta.dags ? '<span class="b274-plata dokk">📅 Skoðað ' + esc(fmtDags(meta.dags)) + '</span>' : (eldra && eldra.sk && eldra.dagsTxt ? '<span class="b274-plata dokk">Skoðað ' + esc(eldra.dagsTxt) + ' · eldra kerfi</span>' : '')) +
+              (meta.dags ? '<span class="b274-plata dokk">📅 Skoðað ' + esc(fmtDags(meta.dags)) + '</span>' : (eldra && eldra.sk && eldra.dagsTxt ? '<span class="b274-plata dokk" title="Skoðað í eldra kerfi — skýrslan er í skjölum">Skoðað ' + esc(eldra.dagsTxt) + '</span>' : '')) +
               '<div class="b274-hb">' +
                 // (🔓 Aflæsa skýrslu / 🔒 Læsa skýrslu stóð hér til 27.11.2026 — tekið út að ósk Agnars: engar læsingar)
                 // 01.10.2026 (Agnar): „Í skýrslu" úr Línum reiknings færður hingað og heitir „Vinnuhamur" — opnar skýrsluna
