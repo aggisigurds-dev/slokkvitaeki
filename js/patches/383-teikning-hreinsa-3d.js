@@ -4923,10 +4923,10 @@
   // og þegar Windows skrunar 1 línu (deltaY 33). Nú:
   //   · heilt hjólaskref (deltaMode línur/síður, eða wheelDeltaY margfeldi af 120 — óháð stærð deltaY) = eitt skref;
   //   · ctrl+hjól (klípa á snertifleti) þysjar í hlutfalli við hreyfinguna, eins og áður;
-  //   · LÁRÉTT hreyfing (deltaX) markar hreyfinguna sem snertiflöt/hliðarskrun — hún og allt sem fylgir henni án hlés
-  //     (< 250 ms) FÆRIR teikninguna;
+  //   · LÁRÉTT hreyfing (deltaX > 1) markar hreyfinguna sem snertiflöt/hliðarskrun — hún FÆRIR teikninguna
+  //     ef SÁ atburður sjálfur hefur einnig verulegt deltaX (ekki aðeins vegna snerti-flaggsins);
   //   · annað lóðrétt skrun (fínskrefa-hjól, lóðrétt renna) þysjar MJÚKT í hlutfalli við hreyfinguna, svo tugir smáatburða
-  //     verða ekki að 1200 % eins og 21.10 (hver atburður: e^(−dy·0,0015), mest ×1,18 / ×0,85).
+  //     verða ekki að 1200 % eins og 21.10 (hver atburður: e^(−dy·0,004), mest ×1,18 / ×0,85).
   const HJOL = { t: 0, snerti: false };
   function hjolAdgerd(e) {
     const k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1, dx = e.deltaX * k, dy = e.deltaY * k;
@@ -4935,11 +4935,12 @@
     if (nu - HJOL.t > 250) HJOL.snerti = false;
     HJOL.t = nu;
     if (e.ctrlKey) return { f: Math.min(1.25, Math.max(0.8, Math.exp(-dy * 0.01))) };
-    const tikk = dx === 0 && dy !== 0 && (e.deltaMode !== 0 || (wd !== null && wd !== 0 && Math.abs(wd) % 120 === 0));
+    const dxA = Math.abs(dx), dyA = Math.abs(dy);
+    const tikk = dxA < 1 && dy !== 0 && (e.deltaMode !== 0 || (wd !== null && wd !== 0));
     if (tikk) return { f: dy < 0 ? 1.15 : 0.87 };
-    if (Math.abs(dx) > 0.5) HJOL.snerti = true;
-    if (HJOL.snerti || dy === 0) return { dx: -dx, dy: -dy };
-    return { f: Math.min(1.18, Math.max(0.85, Math.exp(-dy * 0.0015))) };
+    if (dxA > 0.5) HJOL.snerti = true;
+    if (dy === 0 || (HJOL.snerti && dxA > 1 && dxA > dyA * 0.15)) return { dx: -dx, dy: -dy };
+    return { f: Math.min(1.18, Math.max(0.85, Math.exp(-dy * 0.004))) };
   }
   window.TeiknHjolAdgerd = hjolAdgerd;
   function zFaera(dx, dy) {
