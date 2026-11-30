@@ -32,8 +32,11 @@
  html[data-theme="premium"] #portal #yf-tbl thead th{font-size:11px!important;letter-spacing:0!important;background:#f2f6fa!important;padding:14px 10px!important}
  html[data-theme="premium"] #portal #yf-tbl tbody tr{border-bottom:1px solid #e7edf4!important}
  html[data-theme="premium"] #portal #yf-tbl tbody td{font-size:12px!important}
- html[data-theme="premium"] #portal #yf-tbl .bcell{display:flex!important;align-items:center!important;gap:12px!important;min-width:190px!important}
- html[data-theme="premium"] #portal #yf-tbl .bic{display:block!important;flex:0 0 76px!important;width:76px!important;height:52px!important;border-radius:7px!important;background-size:cover!important;background-position:center!important;overflow:hidden!important}
+ html[data-theme="premium"] #portal #yf-tbl .bcell{display:flex!important;align-items:center!important;gap:14px!important;min-width:290px!important}
+ /* 30.11.2026 (Agnar: „increase the size of images in þjónustuvef of all companies about 2x, I think it a bit to small"):
+    húsmyndin var 76×52 á breiðum skjá — minni en á þröngum (index.html gefur 200×134) — og hvarf við hlið textans.
+    Tvöfölduð í 152×104; myndin sjálf er sótt í 360 px breidd (imgW í portal.js) svo hún er áfram skörp. */
+ html[data-theme="premium"] #portal #yf-tbl .bic{display:block!important;flex:0 0 152px!important;width:152px!important;height:104px!important;border-radius:9px!important;background-size:cover!important;background-position:center!important;overflow:hidden!important}
  html[data-theme="premium"] #portal #yf-tbl .bic:not(.ph){background:#edf3f9!important;display:grid!important;place-items:center!important}
  html[data-theme="premium"] #portal #yf-tbl .bname{font-weight:750!important;color:#142542!important}
  html[data-theme="premium"] #portal #yf-tbl .baddr{color:#728197!important;font-size:11px!important}
