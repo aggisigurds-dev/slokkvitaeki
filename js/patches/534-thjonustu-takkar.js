@@ -49,23 +49,33 @@
    * Heimildin er stadur_kerfi (449a/450: til_stadar='ja' + þjónustuaðili 'okkar'), ekki AppSettings — sama röð og
    * „+ Skrá í þjónustu hjá okkur" í Kerfi og þjónusta skrifar. Lesið um Flokkun.stadur (skyndiminni 60 s), skrifað um
    * Flokkun.vistaKerfi. Breyting tilkynnt með 'ud539:uppfaert' svo prófíllinn (500) og vinnuformið (539) endurteiknist. */
-  const UD = 'vatnsudakerfi';
-  const _ud = new Map();   // fid → { okkar, t, bid }
-  function udStada(fid) {
-    const x = _ud.get(fid);
+  /* 30.11.2026 (Agnar: „skrá Center Hotels í stigleiðsluþjónustu … geturðu sett slíkt upp"): sama leið alhæfð — hvert kerfi
+   * sem á ekki eigið blobb (vatnsúðakerfi, stigleiðsla, næstu tegundir) er EIN lína hér. Kóðinn er `kerfi.kodi`. */
+  const KT = {
+    ud: { kerfi: 'vatnsudakerfi', a: '✓ Í vatnsúðakerfisþjónustu', af: '＋ Vatnsúðakerfisþjónusta', merki: 'vatnsúðakerfisþjónustu' },
+    st: { kerfi: 'stigleidsla', a: '✓ Í stigleiðsluþjónustu', af: '＋ Stigleiðsluþjónusta', merki: 'stigleiðsluþjónustu' },
+  };
+  const UD = KT.ud.kerfi;
+  const _kt = new Map();   // 'svc:fid' → { okkar, t, bid }
+  function ktStada(svc, fid) {
+    const lyk = svc + ':' + fid, x = _kt.get(lyk);
     if (x && (x.bid || Date.now() - x.t < 60000)) return x;
     const bid = { okkar: !!(x && x.okkar), t: x ? x.t : 0, bid: true };
-    _ud.set(fid, bid);
+    _kt.set(lyk, bid);
     const F = window.Flokkun;
     if (!F || !F.stadur) { bid.bid = false; return bid; }
     F.stadur(fid).then((g) => {
-      const r = ((g && g.kerfi) || []).find((k) => k.kerfi === UD);
-      _ud.set(fid, { okkar: !!(r && r.til_stadar === 'ja' && F.erOkkar(r.thjonustuadili)), t: Date.now() });
+      // ein sókn svarar öllum kerfunum — fyllum þau öll svo næsti takki spyrji ekki aftur
+      Object.keys(KT).forEach((k) => {
+        const r = ((g && g.kerfi) || []).find((q) => q.kerfi === KT[k].kerfi);
+        _kt.set(k + ':' + fid, { okkar: !!(r && r.til_stadar === 'ja' && F.erOkkar(r.thjonustuadili)), t: Date.now() });
+      });
       const bar = document.getElementById(ID); if (bar && +bar.dataset.fid === fid) fylla(bar, fid);
-    }).catch(() => { _ud.set(fid, { okkar: !!(x && x.okkar), t: Date.now() }); });
+    }).catch(() => { _kt.set(lyk, { okkar: !!(x && x.okkar), t: Date.now() }); });
     return bid;
   }
-  document.addEventListener('ud539:uppfaert', (e) => { const fid = e && e.detail && +e.detail.fid; if (fid) _ud.delete(fid); const bar = document.getElementById(ID); if (bar && bar.dataset.fid) fylla(bar, +bar.dataset.fid); });
+  const udStada = (fid) => ktStada('ud', fid);
+  document.addEventListener('ud539:uppfaert', (e) => { const fid = e && e.detail && +e.detail.fid; if (fid) Object.keys(KT).forEach((k) => _kt.delete(k + ':' + fid)); const bar = document.getElementById(ID); if (bar && bar.dataset.fid) fylla(bar, +bar.dataset.fid); });
 
   /* ── VISTUN — nákvæmlega eins og 158 toggleService ──────────────────────────────────────────────────────────
    * ars: AppSettings.arsskodun_customers (equipment-blobbið) OG per-röð skrif á fyrirtaeki.er_i_thjonustu — það er
@@ -73,15 +83,22 @@
    * bk:  AppSettings.brunakerfi_customers. null fjarlægir (deepMerge fjarlægir ekki lykil).
    * Þröngur patch: AÐEINS þetta félag fer í vistun. */
   async function toggle(fid, svc, add) {
-    if (svc === 'ud') {
-      const F = window.Flokkun;
+    if (KT[svc]) {
+      const F = window.Flokkun, kodi = KT[svc].kerfi;
       if (!F || !F.vistaKerfi) { alert('Kerfaskráin (449a) er ekki tilbúin — endurhlaðið síðuna'); return false; }
       try {
-        const rod = await F.vistaKerfi(fid, UD, add ? { til_stadar: 'ja', thjonustuadili: 'okkar' } : { thjonustuadili: null });
-        _ud.set(fid, { okkar: !!(rod && rod.til_stadar === 'ja' && F.erOkkar(rod.thjonustuadili)), t: Date.now() });
+        const rod = await F.vistaKerfi(fid, kodi, add ? { til_stadar: 'ja', thjonustuadili: 'okkar' } : { thjonustuadili: null });
+        _kt.set(svc + ':' + fid, { okkar: !!(rod && rod.til_stadar === 'ja' && F.erOkkar(rod.thjonustuadili)), t: Date.now() });
+        // R7 (docs/GAGNALIKAN.md): þjónustuaðild skrifast LÍKA í `thjonusta` um thjonusta_setja (röð + atburður). Kerfaskráin er það
+        // sem þessi rönd og 450 lesa; bregðist þetta kall stendur hún rétt, en misræmið er skráð svo það sjáist (ekki þagað).
+        try {
+          const sb = window.DB && window.DB.sb;
+          const r = sb ? await sb.rpc('thjonusta_setja', { p_fid: +fid, p_kerfi: kodi, p_i_thjonustu: !!add, p_af: 'thjonustu-takkar (534)' }) : { error: { message: 'DB.sb vantar' } };
+          if (r && r.error) throw r.error;
+        } catch (e2) { try { if (window.logProblem) window.logProblem('thjonusta_setja_brast', kodi + ' fid ' + fid + ': ' + String((e2 && e2.message) || e2).slice(0, 120), { severity: 'warn' }); } catch (_) {} }
         try { document.dispatchEvent(new CustomEvent('ud539:uppfaert', { detail: { fid } })); } catch (_) {}
         return true;
-      } catch (e) { console.warn('[534] vatnsudakerfi', e); return false; }
+      } catch (e) { console.warn('[534] ' + kodi, e); return false; }
     }
     if (!AS() || !AS().save) { alert('AppSettings ekki tilbúið'); return false; }
     const KEY = svc === 'ars' ? 'arsskodun_customers' : 'brunakerfi_customers';
@@ -145,6 +162,9 @@
       '#' + ID + ' .svc-b.on[data-svc="bk"]{background:linear-gradient(145deg,#0d0102 0%,#380506 20%,#6c0d10 43%,#971515 53%,#420607 74%,#100102 100%);border-color:rgba(190,32,28,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 0 14px -5px rgba(160,16,16,.55),0 2px 5px rgba(0,0,0,.3);text-shadow:0 1px 1px rgba(0,0,0,.55)}',
       // 28.11.2026 (Agnar: „gera vatnsúðakerfið, td ljósblátt"): þriðji takkinn, ljósblár málmur — sami halli og hinir tveir
       '#' + ID + ' .svc-b.off[data-svc="ud"]{background:#fff;color:#135a8a;border-color:#b9d9ee}',
+      // 30.11.2026: fjórði takkinn, stigleiðsla — dökkur látúnsmálmur (tengi stigleiðslu), sami halli og hinir þrír
+      '#' + ID + ' .svc-b.off[data-svc="st"]{background:#fff;color:#7a4a0c;border-color:#e3cda3}',
+      '#' + ID + ' .svc-b.on[data-svc="st"]{background:linear-gradient(145deg,#120a01 0%,#3d2606 20%,#7a4d0e 43%,#a86a17 53%,#452b07 74%,#140b01 100%);border-color:rgba(214,150,52,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 0 14px rgba(168,106,23,.25)}',
       '#' + ID + ' .svc-b.on[data-svc="ud"]{background:linear-gradient(145deg,#04101c 0%,#0b3350 20%,#176a9e 43%,#2d8ac6 53%,#0b3350 74%,#04101c 100%);border-color:rgba(80,170,230,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 0 14px -5px rgba(45,138,198,.65),0 2px 5px rgba(0,0,0,.3);text-shadow:0 1px 1px rgba(0,0,0,.55)}',
       // Búnaðargreining flutt hingað af myndinni (Agnar, skjáskot með ör) — hlutlaus dökkur málmur: þetta er AÐGERÐ, ekki þjónustustaða.
       '#' + ID + ' .svc-b.bgr{background:linear-gradient(180deg,#3d4048,#1c1e23);color:#eef1f4;border-color:#000;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 2px 6px rgba(0,0,0,.35)}',
@@ -159,7 +179,7 @@
 
   /* ── TEIKNING ───────────────────────────────────────────────────────────────────────────────────────────── */
   function btnHtml(fid) {
-    const a = inArs(fid), b = inBk(fid), u = udStada(fid).okkar;
+    const a = inArs(fid), b = inBk(fid), u = udStada(fid).okkar, st = ktStada('st', fid).okkar;
     return '<span class="svc-lbl">Þjónusta</span>' +
       '<button type="button" class="svc-b ' + (a ? 'on' : 'off') + '" data-svc="ars" data-add="' + (a ? '0' : '1') + '">' +
         (a ? '✓ Í slökkvitækjaþjónustu' : '＋ Slökkvitækjaþjónusta') + '</button>' +
@@ -167,6 +187,8 @@
         (b ? '✓ Í brunakerfisþjónustu' : '＋ Brunakerfisþjónusta') + '</button>' +
       '<button type="button" class="svc-b ' + (u ? 'on' : 'off') + '" data-svc="ud" data-add="' + (u ? '0' : '1') + '">' +
         (u ? '✓ Í vatnsúðakerfisþjónustu' : '＋ Vatnsúðakerfisþjónusta') + '</button>' +
+      '<button type="button" class="svc-b ' + (st ? 'on' : 'off') + '" data-svc="st" data-add="' + (st ? '0' : '1') + '">' +
+        (st ? KT.st.a : KT.st.af) + '</button>' +
       // data-p2="bgr": 500 hlustar á smelli á #companies-main og opnar greininguna (umbod → #bgr-takki) — engin ný rök hér.
       '<button type="button" class="svc-b bgr" data-p2="bgr">Búnaðargreining</button>' +
       // 29.11.2026 (Agnar: „Greining flipann aðgengilegan á profile … sýnilegur hnappur í rönd"): Greining fasteignar hér í
@@ -187,7 +209,7 @@
       if (!b || !bar.contains(b) || b.disabled) return;
       const fid = opidFid(); if (!fid) return;
       const svc = b.dataset.svc, add = b.dataset.add === '1';
-      const label = svc === 'ars' ? 'slökkvitækjaþjónustu' : svc === 'bk' ? 'brunakerfisþjónustu' : 'vatnsúðakerfisþjónustu';
+      const label = svc === 'ars' ? 'slökkvitækjaþjónustu' : svc === 'bk' ? 'brunakerfisþjónustu' : (KT[svc] ? KT[svc].merki : 'þjónustu');
       const name = (company(fid) || {}).nafn || ('fyrirtæki ' + fid);
       if (!window.confirm((add ? 'Skrá „' + name + '" í ' : 'Fjarlægja „' + name + '" úr ') + label + '?' +
         (add ? '' : '\n\n(Gögn um búnað haldast — bara þjónustumerkið fer.)'))) return;
