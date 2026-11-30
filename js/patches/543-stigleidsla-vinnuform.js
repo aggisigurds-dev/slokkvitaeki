@@ -8,7 +8,7 @@
  *   · haus: í þjónustu frá · skoðunarmánuður · síðasta / næsta yfirferð (allt úr viewinu — R5/R6 í docs/GAGNALIKAN.md)
  *   · KERFIÐ (fastar upplýsingar, fylltar einu sinni): þurr/blaut, fjöldi, inntak og tæming, tengi, þrýstingur á skilti, síðasta þrýstiprófun
  *   · YFIRFERÐ ÁRSINS (ein á ári; árleg eða 5 ára): 12 skoðunaratriði (í lagi · athugasemd · á ekki við), úttök á hæðum (ein lína
- *     á hvert úttak; „Bæta við hæðum" frá–til fyrir há hús og „Merkja ómetin úttök í lagi"), þrýstiprófun (aðeins 5 ára), niðurstaða, úrbótafrestur, afrit til slökkviliðs, nóta — eitt Vista
+ *     á hvert úttak; „Bæta við hæðum" frá–til fyrir há hús — hvert úttak er metið fyrir sig, enginn „allt í lagi"-takki), þrýstiprófun (aðeins 5 ára), niðurstaða, úrbótafrestur, afrit til slökkviliðs, nóta — eitt Vista
  *
  * GÖGN: AppSettings.stigleidsla_vinnuform[fid] (sama geymsla og 539, deepMerge á þjóni; fylki skrifast heil):
  *   { kerfi: { tegund:'thurr'|'blaut', fjoldi, inntak, tengi, thrystingur, sidasta_prof, uttok_stadir:[…] },
@@ -281,7 +281,6 @@
       R + ' .st-fylla{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap}',
       R + ' .st-fylla label{width:92px}',
       R + ' .st-fylla .st-baeta{align-self:flex-end}',
-      R + ' .st-fylla .st-ok{border-style:solid;border-color:#16783f;color:#16783f}',
       R + ' .st-ft{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-top:4px}',
       R + ' .st-ft .vista{border:0;border-radius:9px;padding:11px 22px;cursor:pointer;color:#fff;font:700 14px ' + SANS + ';background:' + MESSING + ';box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 2px 5px rgba(0,0,0,.25);min-height:44px}',
       R + ' .st-ft .vista:disabled{opacity:.6;cursor:default}',
@@ -353,8 +352,7 @@
       '<div class="st-fylla"><button type="button" class="st-baeta" data-st="ut-inn">＋ Bæta við úttaki</button>' +
         '<label>Frá hæð<input type="number" inputmode="numeric" data-fy="fra" value="1" aria-label="Frá hæð"></label>' +
         '<label>Til hæðar<input type="number" inputmode="numeric" data-fy="til" placeholder="t.d. 17" aria-label="Til hæðar"></label>' +
-        '<button type="button" class="st-baeta" data-st="ut-haedir" title="Ein lína á hverja hæð frá–til (0 = jarðhæð, mínustala = kjallari)">＋ Bæta við hæðum</button>' +
-        (sk.uttok.some((u) => !u.v) ? '<button type="button" class="st-baeta st-ok" data-st="ut-ok" title="Setur „í lagi" á þau úttök sem ekkert hefur verið valið á">Merkja ómetin úttök í lagi</button>' : '') + '</div>';
+        '<button type="button" class="st-baeta" data-st="ut-haedir" title="Ein lína á hverja hæð frá–til (0 = jarðhæð, mínustala = kjallari)">＋ Bæta við hæðum</button></div>';
     if (sk.teg === '5ara') {
       const p = sk.prof;
       h += '<div class="st-h">Þrýstiprófun — 5 ára yfirferð (þurr stigleiðsla)</div><div class="st-rod">' +
@@ -430,13 +428,12 @@
         if (hvad === 'ut-inn') { const ny = sec.querySelectorAll('.st-u [data-u="st"]'); if (ny.length) ny[ny.length - 1].focus(); }
         return;
       }
-      if (hvad === 'ut-haedir' || hvad === 'ut-ok') {
+      if (hvad === 'ut-haedir') {
         const fy = (q) => (sec.querySelector('[data-fy="' + q + '"]') || {}).value;
         const fra = fy('fra'), til = fy('til');
-        if (hvad === 'ut-haedir' && (til === '' || til == null)) { const t = sec.querySelector('[data-fy="til"]'); if (t) t.focus(); toast('Sláðu inn efstu hæðina í „Til hæðar"'); return; }
+        if (til === '' || til == null) { const t = sec.querySelector('[data-fy="til"]'); if (t) t.focus(); toast('Sláðu inn efstu hæðina í „Til hæðar"'); return; }
         const d = geymaDrog(sec, fid); if (!d) return;
-        if (hvad === 'ut-haedir') d.uttok = haedir(d.uttok, fra === '' ? 1 : fra, til);
-        else d.uttok.forEach((u) => { if (!u.v) u.v = 'ok'; });
+        d.uttok = haedir(d.uttok, fra === '' ? 1 : fra, til);
         teikna(sec, fid, true);
         return;
       }
