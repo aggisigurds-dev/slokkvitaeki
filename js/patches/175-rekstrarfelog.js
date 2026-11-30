@@ -723,6 +723,26 @@
         P+'.rf-btn{min-height:44px!important;height:44px!important;font-size:16px!important;padding-top:0!important;padding-bottom:0!important}'+
         P+'.rf-bname{font-size:16px!important}'+
         P+'.rfa__name{font-size:16px!important}'+
+      '}',
+      // Síma-kram 30.11.2026 (Agnar: „the names of the companies and buildings get cramped up in the mobile view"):
+      // 1) fela „byggingar"-orðið — 🏢-táknið + talan duga, pillu-röðin styttist; 2) þétt kort (.rfa--wrap, bæði
+      //    🚨+⚠) fá pillurnar á aðra línu svo félagsnafnið haldist heilt; 3) navy-prófílhausinn (._rfh_*) fær
+      //    min-width:0 svo nafn/samband flæði ekki út (flæddi 51px). Mælt á 375px, uid-10: 0 skörun, 14 kort ein
+      //    lína, 3 þétt í tvær, 0 lárétt skrun. Kemur Á EFTIR eldri 560-blokkinni svo það trompi max-width:55%.
+      '@media(max-width:560px){'+
+        P+'.rf-blabel{display:none}'+
+        P+'.rfa__head{gap:10px}'+
+        P+'.rfa__id{min-width:96px}'+
+        P+'.rfa__name{font-size:16px}'+
+        P+'.rfa__pills{gap:6px}'+
+        P+'.rf-pill{padding:4px 10px}'+
+        P+'.rfa--wrap .rfa__head{flex-wrap:wrap;row-gap:6px}'+
+        P+'.rfa--wrap .rfa__pills{flex:1 1 100%;max-width:none;justify-content:flex-end;padding-left:46px}'+
+        P+'._rfh_idtxt{min-width:0}'+
+        P+'._rfh_name{overflow:hidden;text-overflow:ellipsis}'+
+        P+'._rfh_contact{min-width:0}'+
+        P+'._rfh_c{min-width:0}'+
+        P+'._rfh_c>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'+
       '}'
     ].join('\n');
     document.head.appendChild(s);
@@ -1998,6 +2018,9 @@
       if((info.emails||[]).length) subBits.push(info.emails[0]);
       else if(info.domain) subBits.push(info.domain);
       var ov=overdueByFirm[name]||0, nb=bruByFirm[name]||0;
+      // Síma-vefjun (30.11.2026): þétt kort (BÆÐI 🚨 brunakerfi OG ⚠ útrunnið = 4 pillur) fá pillu-röðina á aðra
+      // línu á ≤560px svo félagsnafnið haldist heilt í stað þess að kramast. Önnur kort (≤3 pillur) halda einni línu.
+      if(nb>0 && ov>0) card.className+=' rfa--wrap';
       // Navy prófílhaus (28.11.2026): sync-gögn úr `info`/byggingum fyrir vinstri+miðju klasana (gáttin fyllist þegar kortið opnast).
       var _rfhContact=(function(){
         var cp=[], tg=info.tengilidur||'';
@@ -2034,7 +2057,7 @@
             '<span class="rfa__sub">'+esc(subBits.join(' · ')||'—')+'</span>'+
           '</span>'+
           '<span class="rfa__pills">'+
-            '<span class="rf-pill rf-pill--ghost"><span class="rf-e">🏢</span> '+blds.length+' byggingar</span>'+
+            '<span class="rf-pill rf-pill--ghost"><span class="rf-e">🏢</span> '+blds.length+'<span class="rf-blabel"> byggingar</span></span>'+
             (nb>0?'<span class="rf-pill rf-pill--bru" title="Staðir félagsins í brunakerfisþjónustu"><span class="rf-e">🚨</span> '+nb+'</span>':'')+
             (ov>0?'<span class="rf-pill rf-pill--overdue"><span class="rf-e">⚠</span> '+ov+'</span>':'')+
             '<span class="rfa__chev">⌄</span>'+
