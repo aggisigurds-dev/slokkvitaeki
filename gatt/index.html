@@ -1084,6 +1084,8 @@
   .vs-sub{padding:10px 16px 4px;font-family:var(--lbl);font-size:10.5px;letter-spacing:1.6px;text-transform:uppercase;color:var(--accent);font-weight:600}
   .vs-r{display:flex;align-items:center;gap:10px;padding:9px 16px;border-bottom:1px solid var(--line)}
   .vs-r.lok .egt b{text-decoration:line-through;color:var(--dim)}
+  /* 30.11.2026 (Agnar): lokin lína → grænt ábyrgðarmerki, ekki appelsínugult. Opin lína heldur sínum lit. Sama græna og .kst.gott. */
+  .vs-r.lok .vb-ab{background:linear-gradient(180deg,rgba(31,122,68,.10),rgba(31,122,68,.22));border-color:rgba(31,122,68,.55);color:var(--good)}
   .vs-chk{flex:none;width:26px;height:26px;display:grid;place-items:center;border:1px solid var(--line2);border-radius:5px;background:var(--key);box-shadow:var(--key-sh);color:transparent;cursor:pointer}
   .vs-chk:hover{border-color:var(--accent)}
   .vs-chk.on{background:var(--obsidian);border-color:#000;color:#3fbf73}
