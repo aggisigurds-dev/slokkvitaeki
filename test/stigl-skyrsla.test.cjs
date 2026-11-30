@@ -213,3 +213,18 @@ test('9 · gatt.cjs keyrt: stigleiðsluskýrsla kemur sem skýrsla kúnnans með
   const b = (body.buildings || []).find((x) => x.id === 1404); assert.ok(b);
   assert.deepEqual(P(b.saga.map((s) => [s.t, s.m])), [['st', '2026-12'], ['slokk', '2026-05'], ['st', '2025-12']]);
 });
+
+test('10 · há hús: „Bæta við hæðum" býr til eina línu á hæð, tvítekur ekki, virðir 60 úttaka þakið; 17 hæðir skila sér í skýrsluna', () => {
+  const u17 = SV.haedir([], 1, 17);
+  assert.equal(u17.length, 17); assert.equal(u17[0].st, '1. hæð'); assert.equal(u17[16].st, '17. hæð'); assert.ok(u17.every((u) => u.v === '' && u.nota === ''), 'nýjar línur eru ómetnar, aldrei „í lagi"');
+  assert.deepEqual(P(SV.haedir([{ st: '2. hæð', v: 'ath', nota: 'x' }], 1, 3).map((u) => u.st + '/' + u.v)), ['2. hæð/ath', '1. hæð/', '3. hæð/'], 'hæð sem er til er ekki tvítekin og heldur sínu mati');
+  assert.deepEqual(P(SV.haedir([], -1, 1).map((u) => u.st)), ['Kjallari 1', 'Jarðhæð', '1. hæð']);
+  assert.equal(SV.haedir([], 17, 13).length, 5, 'víxlað frá/til gengur');
+  assert.equal(SV.haedir([], 1, 500).length, 60, 'þakið');
+  assert.equal(SV.haedir([{ st: 'a' }], 'x', 3).length, 1, 'ógild tala breytir engu');
+  const y = Object.assign(yfirferd('arleg'), { uttok: u17.map((u, i) => Object.assign({}, u, { v: i === 12 ? 'ath' : 'ok', nota: i === 12 ? 'Loki stífur' : '' })) });
+  const r = SV.skjalRod(443, CO, VF(), 2026, y);
+  assert.equal(r.skyrsla_vidbot.uttok.length, 17); assert.match(r.notes, /17 úttök \(1 með athugasemd\)/);
+  const d = gerviDoc(); SP.teikna(d, SP.efni(r, ctx()), null);
+  ['1. hæð', '13. hæð', '17. hæð', 'Loki stífur'].forEach((s) => assert.ok(d.texts.includes(s), 'vantar í PDF: ' + s));
+});

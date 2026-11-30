@@ -8,7 +8,7 @@
  *   · haus: í þjónustu frá · skoðunarmánuður · síðasta / næsta yfirferð (allt úr viewinu — R5/R6 í docs/GAGNALIKAN.md)
  *   · KERFIÐ (fastar upplýsingar, fylltar einu sinni): þurr/blaut, fjöldi, inntak og tæming, tengi, þrýstingur á skilti, síðasta þrýstiprófun
  *   · YFIRFERÐ ÁRSINS (ein á ári; árleg eða 5 ára): 12 skoðunaratriði (í lagi · athugasemd · á ekki við), úttök á hæðum (ein lína
- *     á hvert úttak), þrýstiprófun (aðeins 5 ára), niðurstaða, úrbótafrestur, afrit til slökkviliðs, nóta — eitt Vista
+ *     á hvert úttak; „Bæta við hæðum" frá–til fyrir há hús og „Merkja ómetin úttök í lagi"), þrýstiprófun (aðeins 5 ára), niðurstaða, úrbótafrestur, afrit til slökkviliðs, nóta — eitt Vista
  *
  * GÖGN: AppSettings.stigleidsla_vinnuform[fid] (sama geymsla og 539, deepMerge á þjóni; fylki skrifast heil):
  *   { kerfi: { tegund:'thurr'|'blaut', fjoldi, inntak, tengi, thrystingur, sidasta_prof, uttok_stadir:[…] },
@@ -115,6 +115,23 @@
     return g;
   }
   const okkar = (g) => !!(g && g.thj && g.thj.i_thjonustu === true);
+
+  // Hreint: bætir við einni línu á hverja hæð frá–til (Agnar 30.11.2026: „Bríetartún með held ég 13–17 hæðir" — ein lína í einu
+  // er of seinlegt). Hæð sem á þegar línu með sama heiti er ekki tvítekin; mest 60 úttök alls (sama þak og skUr).
+  function haedir(uttok, fra, til) {
+    const ut = (Array.isArray(uttok) ? uttok : []).slice();
+    let a = Math.round(+fra), b = Math.round(+til);
+    if (!isFinite(a) || !isFinite(b)) return ut;
+    if (a > b) { const t = a; a = b; b = t; }
+    a = Math.max(-5, a); b = Math.min(99, b);
+    const til_stadar = new Set(ut.map((u) => String((u && u.st) || '').trim().toLowerCase()));
+    for (let n = a; n <= b && ut.length < 60; n++) {
+      const heiti = n === 0 ? 'Jarðhæð' : n < 0 ? 'Kjallari ' + (-n) : n + '. hæð';
+      if (til_stadar.has(heiti.toLowerCase())) continue;
+      ut.push({ st: heiti, v: '', nota: '' });
+    }
+    return ut;
+  }
 
   /* ── SKÝRSLURÖÐIN (customer_documents) ───────────────────────────────────────────────────────────────── */
   // Hrein smíð (prófuð í test/stigl-skyrsla.test.cjs): yfirferð með degi → röðin; án dags → null (engin skýrsla).
@@ -261,6 +278,10 @@
       R + ' .st-u .x{border:1px solid #cfc3a8;background:#fff;border-radius:7px;min-width:38px;min-height:38px;cursor:pointer;font:700 15px ' + SANS + ';color:#8a1c1c}',
       R + ' .st-baeta{align-self:flex-start;border:1px dashed #a86a17;background:#fff;color:#7a4d0e;border-radius:8px;padding:8px 14px;cursor:pointer;font:700 13px ' + SANS + ';min-height:40px}',
       R + ' .st-vis{font:400 12px/1.4 ' + SANS + ';color:#6b6252}',
+      R + ' .st-fylla{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap}',
+      R + ' .st-fylla label{width:92px}',
+      R + ' .st-fylla .st-baeta{align-self:flex-end}',
+      R + ' .st-fylla .st-ok{border-style:solid;border-color:#16783f;color:#16783f}',
       R + ' .st-ft{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-top:4px}',
       R + ' .st-ft .vista{border:0;border-radius:9px;padding:11px 22px;cursor:pointer;color:#fff;font:700 14px ' + SANS + ';background:' + MESSING + ';box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 2px 5px rgba(0,0,0,.25);min-height:44px}',
       R + ' .st-ft .vista:disabled{opacity:.6;cursor:default}',
@@ -329,7 +350,11 @@
       '<div class="st-uttok">' + sk.uttok.map((u, i) => '<div class="st-u" data-i="' + i + '"><input type="text" data-u="st" value="' + esc(u.st) + '" placeholder="hæð / stigahús" autocomplete="off" aria-label="Hæð eða stigahús">' +
         val('ut', u.v, UT_VAL) + '<input type="text" data-u="nota" value="' + esc(u.nota) + '" placeholder="athugasemd" autocomplete="off" aria-label="Athugasemd við úttak">' +
         '<button type="button" class="x" data-st="ut-ut" title="Fjarlægja línuna" aria-label="Fjarlægja úttak">×</button></div>').join('') + '</div>' +
-      '<button type="button" class="st-baeta" data-st="ut-inn">＋ Bæta við úttaki</button>';
+      '<div class="st-fylla"><button type="button" class="st-baeta" data-st="ut-inn">＋ Bæta við úttaki</button>' +
+        '<label>Frá hæð<input type="number" inputmode="numeric" data-fy="fra" value="1" aria-label="Frá hæð"></label>' +
+        '<label>Til hæðar<input type="number" inputmode="numeric" data-fy="til" placeholder="t.d. 17" aria-label="Til hæðar"></label>' +
+        '<button type="button" class="st-baeta" data-st="ut-haedir" title="Ein lína á hverja hæð frá–til (0 = jarðhæð, mínustala = kjallari)">＋ Bæta við hæðum</button>' +
+        (sk.uttok.some((u) => !u.v) ? '<button type="button" class="st-baeta st-ok" data-st="ut-ok" title="Setur „í lagi" á þau úttök sem ekkert hefur verið valið á">Merkja ómetin úttök í lagi</button>' : '') + '</div>';
     if (sk.teg === '5ara') {
       const p = sk.prof;
       h += '<div class="st-h">Þrýstiprófun — 5 ára yfirferð (þurr stigleiðsla)</div><div class="st-rod">' +
@@ -380,7 +405,7 @@
 
   function tengja(sec) {
     sec.addEventListener('input', (e) => {
-      const fid = +sec.dataset.fid; if (!fid || !e.target.closest('.st-kort')) return;
+      const fid = +sec.dataset.fid; if (!fid || !e.target.closest('.st-kort') || e.target.closest('[data-fy]')) return;
       geymaDrog(sec, fid);
       const sm = sec.querySelector('.st-ft small'); if (sm && !sm.querySelector('.ovist')) sm.innerHTML = '<span class="ovist">óvistaðar breytingar</span>';
     });
@@ -403,6 +428,16 @@
         if (hvad === 'ut-inn') d.uttok.push({ st: '', v: '', nota: '' }); else { const r = b.closest('.st-u'); if (r) d.uttok.splice(+r.dataset.i, 1); }
         teikna(sec, fid, true);
         if (hvad === 'ut-inn') { const ny = sec.querySelectorAll('.st-u [data-u="st"]'); if (ny.length) ny[ny.length - 1].focus(); }
+        return;
+      }
+      if (hvad === 'ut-haedir' || hvad === 'ut-ok') {
+        const fy = (q) => (sec.querySelector('[data-fy="' + q + '"]') || {}).value;
+        const fra = fy('fra'), til = fy('til');
+        if (hvad === 'ut-haedir' && (til === '' || til == null)) { const t = sec.querySelector('[data-fy="til"]'); if (t) t.focus(); toast('Sláðu inn efstu hæðina í „Til hæðar"'); return; }
+        const d = geymaDrog(sec, fid); if (!d) return;
+        if (hvad === 'ut-haedir') d.uttok = haedir(d.uttok, fra === '' ? 1 : fra, til);
+        else d.uttok.forEach((u) => { if (!u.v) u.v = 'ok'; });
+        teikna(sec, fid, true);
         return;
       }
       if (hvad === 'vista') {
@@ -485,7 +520,7 @@
   document.addEventListener('st543:endurlesa', (e) => { const fid = e && e.detail && +e.detail.fid; if (fid) { const g = _m.get(fid); if (g) g.t = 0; } festa().catch(() => {}); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', vakta); else vakta();
 
-  window.StiglVinnuform = { stada, festa, lesa: (fid) => lesa(+fid, true), skjalRod, vfUr, skUr, ATRIDI, NID, TEG, KEY, FOUND_BY, version: '543' };
+  window.StiglVinnuform = { stada, festa, lesa: (fid) => lesa(+fid, true), skjalRod, vfUr, skUr, haedir, ATRIDI, NID, TEG, KEY, FOUND_BY, version: '543' };
   console.log('[patch-543] stigleiðsla: þjónustuflipi + skýrsluform');
 })();
 /* === END 543 === */
