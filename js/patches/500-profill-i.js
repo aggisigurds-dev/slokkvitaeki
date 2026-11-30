@@ -362,6 +362,9 @@
     '#companies-main .p2-tbl .rad{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr 92px;gap:8px;padding:10px;border-bottom:1px solid #edf0f4;align-items:center}' +
     /* 30.11.2026: hakdálkurinn „Í þjónustu" — eini staðurinn þar sem þjónustuaðild er sett eða tekin af. */
     '#companies-main .p2-tbl .hakd{justify-self:end;text-align:right}' +
+    /* Óskráð þjónusta: hún stendur í listanum svo hægt sé að haka hana inn, en daufari en hinar. */
+    '#companies-main .p2-tbl .rad.oskrad b,#companies-main .p2-tbl .rad.oskrad span{color:#7b8494}' +
+    '#companies-main .p2-tbl .p2-strik{color:#9aa3b2}' +
     '#companies-main .p2-tbl .p2-hak{width:26px;height:26px;border-radius:7px;border:1.5px solid #c3cad5;background:#fff;color:transparent;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0}' +
     '#companies-main .p2-tbl .p2-hak:hover{border-color:#16783f;color:#bcd9c6}' +
     '#companies-main .p2-tbl .p2-hak.a{background:linear-gradient(145deg,#06331a,#16783f);border-color:transparent;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}' +
@@ -1060,18 +1063,40 @@
     return '<div class="p2-dalk p2-d1">' + dalkur1 + '</div><div class="p2-dalk p2-d2">' + dalkur2 + '</div><div class="p2-dalk p2-d3">' + dalkur3 + '</div>' + mynd;
   }
 
+  /* Hakið má ekki hoppa til baka eftir vistun (mælt 30.11.2026: skrifin lentu rétt í stadur_kerfi, thjonusta OG
+     stadur_atburdir, en taflan var endurteiknuð úr 450-flísunum áður en þær höfðu lesið aftur — svo hakið slokknaði
+     þótt gagnið væri satt). Þessi brú heldur valinu í allt að 45 s og hverfur sjálf um leið og undirlagið er sammála. */
+  var _hakYfir = {};
+  function hakStada(x) {
+    var raun = /okkar/i.test(x.hver || '');
+    var o = x.kodi && _hakYfir[x.kodi];
+    if (!o) return raun;
+    if (o.v === raun || Date.now() - o.t > 45000) { delete _hakYfir[x.kodi]; return raun; }
+    return o.v;
+  }
+
   function adrar(d) {
     /* ATH: engin <table> — 00-legacy bætir við stöðuvali sem SKRIFAR í uttaeki á hverja töflu með „Staða"-dálk (lykill = fyrsti reitur) */
     /* 30.11.2026 (Agnar: „og síðan hægt að haka við … reyna aðeins að einfalda"): hakdálkur yst til hægri skráir
        eignina í þjónustu hjá okkur eða tekur hana úr. Hakið er EKKI ný heimild — það kallar á ThjonustuTakkar.vixla
        (534), sem skrifar á sömu staði og áður (blobbin fyrir slökkvitæki/brunakerfi, kerfaskráin fyrir hin, og
        thjonusta_setja í báðum tilvikum). Staðan sem hakið sýnir er „Hver þjónar = Okkar" úr sömu röð og dálkurinn. */
-    var raedur = d.thj.map(function (x) {
-      var okkar = /okkar/i.test(x.hver || '');
+    /* 30.11.2026, mælt á Test fyrirtæki 1404: taflan taldi AÐEINS kerfi sem þegar voru skráð á staðnum, svo
+       Vatnsúðakerfi var hvergi hægt að haka við þótt Agnar hafi beðið um „lista yfir allar þjónustur í boði".
+       Listinn kemur nú úr kerfaskránni sjálfri (Flokkun.KERFI, 15 tegundir — R3 í docs/GAGNALIKAN.md) og skráðu
+       raðirnar lagðar ofan á; óskráð kerfi standa með „—" og tómu haki sem skráir þau beint. */
+    var KAT = (window.Flokkun && Flokkun.KERFI) || [];
+    var eftirKoda = {}; d.thj.forEach(function (x) { if (x.kodi) eftirKoda[x.kodi] = x; });
+    var listi = KAT.length
+      ? KAT.map(function (k) { return eftirKoda[k.k] || { heiti: k.heiti, kodi: k.k, krafa: '', hver: '', stada: '', led: 'am', oskrad: true }; })
+          .concat(d.thj.filter(function (x) { return !x.kodi || !KAT.some(function (k) { return k.k === x.kodi; }); }))
+      : d.thj;
+    var raedur = listi.map(function (x) {
+      var okkar = hakStada(x);
       var hak = x.kodi
         ? '<button type="button" class="p2-hak' + (okkar ? ' a' : '') + '" data-p2="thj-hak" data-kodi="' + esc(x.kodi) + '" data-add="' + (okkar ? '0' : '1') + '" aria-pressed="' + okkar + '" title="' + (okkar ? 'Í þjónustu hjá okkur — smelltu til að taka úr' : 'Skrá í þjónustu hjá okkur') + '"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg></button>'
         : '';
-      return '<div class="rad" role="row"><b role="cell">' + esc(x.heiti) + '</b><span role="cell">' + esc(x.krafa) + '</span><span role="cell">' + esc(x.hver) + '</span><span role="cell"><span class="p2-pl ' + x.led + '">' + esc(x.stada || '—') + '</span></span><span role="cell" class="hakd">' + hak + '</span></div>';
+      return '<div class="rad' + (x.oskrad ? ' oskrad' : '') + '" role="row"><b role="cell">' + esc(x.heiti) + '</b><span role="cell">' + esc(x.krafa) + '</span><span role="cell">' + esc(x.oskrad ? 'óskráð' : x.hver) + '</span><span role="cell">' + (x.oskrad ? '<span class="p2-strik">—</span>' : '<span class="p2-pl ' + x.led + '">' + esc(x.stada || '—') + '</span>') + '</span><span role="cell" class="hakd">' + hak + '</span></div>';
     }).join('');
     return '<div class="hl2"><span class="mono" style="font:500 11px ' + MONO + ';letter-spacing:.16em;color:#3a4250">ÞJÓNUSTUR</span><span style="margin-left:auto;display:flex;gap:8px">' +
       '<button type="button" class="p2-til p2-gr" data-p2="adrar-baeta">Nánar — Kerfi og þjónusta</button></span></div>' +
@@ -1238,7 +1263,10 @@
     var c = sel(m, '#p2-flipar button[data-t="slt"] .c');
     if (c) { c.textContent = d.nSlt ? d.nSlt : ''; c.hidden = !d.nSlt; }
     var ca = sel(m, '#p2-flipar button[data-t="adrar"] .c');
-    if (ca) { ca.textContent = d.thj.length || ''; ca.hidden = !d.thj.length; }
+    /* 30.11.2026: taflan sýnir nú allar þjónustutegundir, svo talan á flipanum telur ÞÆR SEM ERU HJÁ OKKUR
+       (sama tala og „N okkar" í Kerfi og þjónusta) í stað fjölda skráðra raða. */
+    var nOkkar = d.thj.filter(function (x) { return /okkar/i.test(x.hver || ''); }).length;
+    if (ca) { ca.textContent = nOkkar || ''; ca.hidden = !nOkkar; }
   }
 
   /* athugasemd: ein lína sem er umboð fyrir textareit gamla bannersins (features.js onBannerNoteInput → sama vistunarleið) */
@@ -1381,6 +1409,7 @@
       window.ThjonustuTakkar.vixla(+fid, kodi, baeta).then(function (ok) {
         b.disabled = false;
         if (!ok) { alert('Vista mistókst — reyndu aftur.'); return; }
+        _hakYfir[kodi] = { v: baeta, t: Date.now() };   // heldur valinu þótt taflan sé endurteiknuð á næstu sekúndum
         b.classList.toggle('a', baeta); b.setAttribute('aria-pressed', String(baeta)); b.setAttribute('data-add', baeta ? '0' : '1');
         if (window.Toast && Toast.show) Toast.show((baeta ? '✓ Skráð í ' : 'Tekið úr ') + heiti.toLowerCase());
       }, function (err) { b.disabled = false; console.error('[500] thj-hak', err); alert('Vista mistókst — reyndu aftur.'); });
