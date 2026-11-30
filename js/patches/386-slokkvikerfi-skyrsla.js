@@ -36,7 +36,7 @@
  * hvorki slökkvitækjaárið (187/190) né parast við úttektarskýrslu. Skoðunin er TEKIN (reikningur_at) áður en salan
  * verður til, svo tvær vélar geta ekki búið til tvo reikninga; sala_id tengir þær á eftir. Ógilt sala opnar aftur.
  *
- * Public: window.SlokkvikerfiSkyrsla = { mount, prenta }.
+ * Public: window.SlokkvikerfiSkyrsla = { mount, prenta, endurlesa(fid), veljaFlipa(flipi) }.
  */
 (() => {
   if (window.__slokkvikerfiSkyrslaInstalled) return;
@@ -869,6 +869,32 @@
       veljaKerfi(k);
     }
   }
+  // 30.11.2026 (Agnar, Hótel Laxnes – Völuteig: „af hverju get ég aldrei stofnað í brunakerfisþjónustu … bara opnað bölvuðu
+  // skýrsluna"): mount() les aðildina (S.bru, S.kerfi) EINU SINNI þegar skipt er um fyrirtæki. Staður sem var skráður í
+  // brunakerfisþjónustu Á OPNUM prófíl (534) fékk því aldrei 🚨-vinnusíðuna fyrr en síðan var endurhlaðin — flipinn
+  // Brunakerfisþjónusta sýndi aðeins „Kerfi og þjónusta". endurlesa() les aðildina aftur fyrir opna fyrirtækið og endurbyggir
+  // þjónustuhlutana ef hún breyttist; sé prófílflipinn (500) þegar á Brunakerfisþjónustu opnast vinnusíðan strax.
+  // Kallað BEINT úr 534 (eftir skráningu) og úr 500 (þegar smellt er á flipann og vinnusíðan er ekki til) — ekki um falinn takka.
+  let _endurT = 0;
+  async function endurlesa(fid, thvinga) {
+    fid = +fid; if (!fid) return false;
+    const main = document.getElementById('companies-main'); if (!main) return false;
+    if (S.fid !== fid) { await mount(); return true; }                    // annað fyrirtæki en það opna → mount les allt sjálft
+    if (!thvinga && Date.now() - _endurT < 3000) return false;            // smellur á flipann má ekki verða að runu fyrirspurna
+    _endurT = Date.now();
+    const tv = await Promise.all([saekjaKerfi(fid), erIBrunakerfi(fid)]);
+    if (S.fid !== fid) return false;                                      // skipt um fyrirtæki á meðan
+    const breytt = tv[1] !== S.bru || tv[0].length !== S.kerfi.length;
+    const vil = main.getAttribute('data-p2tab') === 'bk' && tv[1] ? 'bru' : null;
+    if (!breytt && (main.querySelector('#_sks-tabs') || (!tv[1] && !tv[0].length))) { if (vil && S.flipi !== 'bru') setjaFlipa('bru'); return false; }
+    if (S.flipi === 'bru' && !tv[1]) setjaFlipa('ars');                   // tekið úr þjónustu með vinnusíðuna opna → ársskoðunarhlutarnir aftur fram
+    clearTimeout(S.timer); if (S.dirty && !S.stoppad && S.k) await vista();
+    S.kerfi = tv[0]; S.bru = tv[1];
+    if (vil) S.flipi = 'bru';
+    const gomul = main.querySelector('#_sks-tabs'); if (gomul) gomul.remove();   // mount endurbyggir aðeins þegar flísarnar vantar
+    await mount();
+    return true;
+  }
   let _mounting = false, _reyna = 0;
   // Prófíllinn er stundum endurteiknaður Á MEÐAN kerfin eru sótt: þá er `cols` frá því fyrir biðina dottinn úr
   // DOM-inu og insertBefore kastar. Áður björguðu síðbúnar sprautur annarra pappa (226/265) þessu með því að
@@ -1022,7 +1048,7 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 
-  window.SlokkvikerfiSkyrsla = { mount, prenta, summa, reikna, buildPdfBlob };
+  window.SlokkvikerfiSkyrsla = { mount, prenta, summa, reikna, buildPdfBlob, endurlesa, veljaFlipa: setjaFlipa };
   console.log('[patch-386] Slökkvikerfis skýrsla installed');
 })();
 /* === END SLÖKKVIKERFIS SKÝRSLA === */
