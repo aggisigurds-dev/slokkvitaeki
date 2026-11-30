@@ -826,6 +826,11 @@
         '<td><div class="bcell">' + (b.eign && b.eign.mynd ? '<span class="bic ph" style="background-image:url(\'' + esc(imgW(b.eign.mynd, 360)) + '\')"></span>' : '<span class="bic">' + svgIc('Byggingar') + '</span>') + '<div><div class="bname">' + esc(b.nafn) + '</div><div class="baddr">' + esc(b.heimilisfang) + (b.eigandi && String(b.nafn || '').indexOf(b.eigandi) !== 0 ? ' <span class="bown" title="Eigandi / greiðandi eignarinnar">· ' + esc(b.eigandi) + '</span>' : '') + '</div></div></div></td>' +
         '<td class="num">' + (b.sl != null ? b.sl : '—') + '</td>' +
         '<td class="num">' + (b.slo != null ? b.slo : '—') + '</td>' +
+        // 30.11.2026 (Agnar: „mættir líka setja brunakerfi og þá brunakerfiseiningar"): einingafjöldinn per eign.
+        // Talan er bru_ein (skýrslan sjálf, annars áskriftarkortið). Eign í brunakerfisþjónustu án talningar fær „—"
+        // með skýringu — ekki 0, því 0 væri fullyrðing um að engin eining sé í kerfinu.
+        '<td class="num"' + (b.br && b.bru_ein == null ? ' title="Í brunakerfisþjónustu — einingafjöldi ekki skráður"' : '') + '>' +
+          (b.bru_ein != null ? b.bru_ein : '—') + '</td>' +
         // 27.10.2026 (Agnar): Kerfi-dálkurinn tekinn úr eignasafninu til að þjappa listanum — kerfin sjást áfram á eignasíðunni
         '<td>' + inspectionYears(b) + '</td>' +
         '<td><div class="next">' + (next || '<span class="dim">—</span>') + '</div></td>' +
@@ -834,19 +839,19 @@
         // 26.10.2026 (Agnar: „maður á að geta ýtt á hverja eign í forsíðunni og séð erindin þar"): talan er öll erindi eignarinnar,
         // smellur opnar eignasíðuna á erindakaflanum (sendingarglugginn aðeins þegar engin erindi eru til).
         '<button type="button" class="pdf" data-erindi-b="' + bi + '" title="' + esc(erindiEignar(b).length ? erindiEignar(b).length + ' erindi · ' + opinErindi(b) + ' opin — opna eignasíðuna' : opinErindiTitill(b)) + '">' + svgIc('erindi') + 'Erindi' + (erindiEignar(b).length ? '<i class="nb' + (opinErindi(b) ? '' : ' nb-lokid') + '">' + erindiEignar(b).length + '</i>' : '') + '</button></div></td></tr>';
-    }).join('') || '<tr><td colspan="6" class="empty">Engar byggingar skráðar</td></tr>';
+    }).join('') || '<tr><td colspan="7" class="empty">Engar byggingar skráðar</td></tr>';
     // 28.11.2026 (Agnar: „þau þurfa samt að sjást svo þau geti sett í þjónustu"): eignir félagsins UTAN þjónustu standa í
     // SÖMU töflu, neðan við þær sem eru í þjónustu, með takkanum „Skrá í þjónustu". Þær voru áður aðeins sem spjöld neðar
     // á síðunni og sáust ekki nema skrunað væri fram hjá erindunum. Engin data-i: síurnar og eignasíðan snerta þær ekki.
     var utanT = (state.data && state.data.eignir_utan) || [];
     if ((bldgs || []).length && utanT.length) {
-      $('#yf-body').innerHTML += '<tr class="yf-utan-h"><td colspan="6">Ekki í þjónustu enn — ' + utanT.length + (utanT.length === 1 ? ' eign' : ' eignir') + '</td></tr>' +
+      $('#yf-body').innerHTML += '<tr class="yf-utan-h"><td colspan="7">Ekki í þjónustu enn — ' + utanT.length + (utanT.length === 1 ? ' eign' : ' eignir') + '</td></tr>' +
         utanT.map(function (b, j) {
           return '<tr class="yf-utan"><td><div class="bcell" data-utan="' + j + '" style="cursor:pointer" title="Skoða eign">' + (b.eign && b.eign.mynd ? '<span class="bic ph" style="background-image:url(\'' + esc(imgW(b.eign.mynd, 360)) + '\')"></span>' : '<span class="bic">' + svgIc('Byggingar') + '</span>') +
             '<div><div class="bname">' + esc(b.nafn) + '</div><div class="baddr">' + esc(b.heimilisfang || '') + '</div>' +
               // takkinn stendur undir heitinu svo hann sjáist í síma án þess að skruna töfluna til hliðar
               (b.beidni ? '<span class="eok">' + svgIc('hak', 2) + 'Beiðni móttekin</span>' : '<button type="button" class="kbtn xs yf-utan-b" data-skra="' + j + '">Skrá í þjónustu</button>') + '</div></div></td>' +
-            '<td class="num">—</td><td class="num">—</td>' +
+            '<td class="num">—</td><td class="num">—</td><td class="num">—</td>' +
             '<td colspan="2"><span class="dim">' + esc((b.eign && b.eign.tegund) || 'Ekki í þjónustu') + '</span></td>' +
             '<td class="r"></td></tr>';
         }).join('');
