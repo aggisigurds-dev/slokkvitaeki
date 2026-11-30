@@ -272,7 +272,10 @@
       R + ' .st-fot{padding:0 18px 14px;font:400 11.5px/1.45 ' + SANS + ';color:#6b6252}',
       R + ' .st-bidur{padding:14px 18px;font:500 13px ' + SANS + ';color:#5a4a2c}',
       '@media (max-width:640px){' + R + ' .st-kerfi .breitt{grid-column:auto}' + R + ' .st-a{flex-direction:column;align-items:flex-start;gap:6px}' +
-        R + ' .st-u{grid-template-columns:1fr auto}' + R + ' .st-u input[data-u="nota"]{grid-column:1 / -1;order:3}' + R + ' .st-ar .st-samt{display:none}}',
+        R + ' .st-u{grid-template-columns:1fr auto auto}' + R + ' .st-u input[data-u="nota"]{grid-column:1 / -1;order:3}' + R + ' .st-ar .st-samt{display:none}' +
+        /* sími: stærri snertifletir (appið skalar síðuna niður í síma, svo 48 px hér verða um 40 á skjánum) */
+        R + ' input,' + R + ' select{min-height:48px;font-size:16px}' + R + ' .st-val button{min-height:48px;min-width:54px;font-size:12.5px}' +
+        R + ' .st-u .x,' + R + ' .st-baeta,' + R + ' .st-ar button{min-height:48px;min-width:48px}' + R + ' .st-ft .vista{min-height:52px;flex:1}' + R + ' .st-kort{margin:12px 10px 14px}' + R + ' .st-kerfi,' + R + ' .st-haus{padding-left:12px;padding-right:12px}}',
     ].join('\n');
     (document.head || document.documentElement).appendChild(st);
   }

@@ -97,35 +97,35 @@
     f('bold', 15); T(e.titill, W / 2, y + 15, { align: 'center' }); f('bold', 9.5, MESS); T(e.undir, W / 2, y + 30, { align: 'center' });
     if (logo) { const lh = 44, lw = Math.min(130, lh * logo.w / logo.h); try { doc.addImage(logo.url, logo.snid || 'PNG', W - M - lw, y - 3, lw, lw * logo.h / logo.w); } catch (_) {} }
     else { f('bold', 11); T(e.felag, W - M, y + 20, { align: 'right' }); }
-    y += 50;
+    y += 46;
 
     // tveir kassar: staðurinn og stigleiðslan · lykilatriði yfirferðarinnar
-    const hw = (W - 2 * M - GAP) / 2, HK = 104;
+    const hw = (W - 2 * M - GAP) / 2, HK = 98;
     kassi(M, y, hw, HK);
-    e.vinstri.forEach((r, i) => { f('normal', 6, GRAY); T(r[0], M + 6, y + 10 + i * 24.5); f('normal', 9); T(passa(r[1], hw - 14), M + 8, y + 20 + i * 24.5); });
+    e.vinstri.forEach((r, i) => { f('normal', 6, GRAY); T(r[0], M + 6, y + 10 + i * 23); f('normal', 9); T(passa(r[1], hw - 14), M + 8, y + 20 + i * 23); });
     const hx = M + hw + GAP, rh = HK / e.haegri.length;
     e.haegri.forEach((r, i) => {
       const ry = y + i * rh; kassi(hx, ry, hw * 0.46, rh, [246, 241, 231]); kassi(hx + hw * 0.46, ry, hw * 0.54, rh);
       f('bold', 6.4); T(String(r[0]).toUpperCase(), hx + 4, ry + rh / 2 + 2.5); f('normal', 8.6); T(passa(r[1], hw * 0.54 - 8), hx + hw * 0.46 + 4, ry + rh / 2 + 3);
     });
-    y += HK + 16;
+    y += HK + 14;
 
     // skoðunaratriðin (flokkuð)
     hopur('Skoðunaratriði', M, y); y += 6;
-    const tw = W - 2 * M, c1 = tw * 0.74, c2 = tw - c1, RH = 14.5, hh = 17;
+    const tw = W - 2 * M, c1 = tw * 0.74, c2 = tw - c1, RH = 13.5, hh = 15;
     kassi(M, y, c1, hh, [238, 241, 245]); kassi(M + c1, y, c2, hh, [238, 241, 245]);
-    f('bold', 6.3); T('ATRIÐI', M + 4, y + 11); T('NIÐURSTAÐA', M + c1 + c2 / 2, y + 11, { align: 'center' });
+    f('bold', 6.3); T('ATRIÐI', M + 4, y + 10); T('NIÐURSTAÐA', M + c1 + c2 / 2, y + 10, { align: 'center' });
     y += hh;
     let fl = '';
     e.lidir.forEach((l, i) => {
-      if (l.flokkur !== fl) { fl = l.flokkur; rymi(RH * 2); kassi(M, y, tw, 12, [246, 241, 231]); f('bold', 6.6, MESS); T(String(fl).toUpperCase(), M + 4, y + 8.5); y += 12; }
+      if (l.flokkur !== fl) { fl = l.flokkur; rymi(RH * 2); kassi(M, y, tw, 11, [246, 241, 231]); f('bold', 6.4, MESS); T(String(fl).toUpperCase(), M + 4, y + 8); y += 11; }
       rymi(RH);
       kassi(M, y, c1, RH); kassi(M + c1, y, c2, RH);
       f('normal', 8.2); T((i + 1) + '.  ' + passa(l.heiti, c1 - 24), M + 4, y + RH / 2 + 3);
       f('bold', 8.2, litur(l.st)); T(l.texti, M + c1 + c2 / 2, y + RH / 2 + 3, { align: 'center' });
       y += RH;
     });
-    y += 12;
+    y += 10;
 
     // úttök á hæðum
     if (e.uttok.length) {
@@ -133,7 +133,7 @@
       hopur('Úttök á hæðum', M, y); y += 6;
       const u1 = tw * 0.30, u2 = tw * 0.16, u3 = tw - u1 - u2;
       kassi(M, y, u1, hh, [238, 241, 245]); kassi(M + u1, y, u2, hh, [238, 241, 245]); kassi(M + u1 + u2, y, u3, hh, [238, 241, 245]);
-      f('bold', 6.3); T('HÆÐ / STIGAHÚS', M + 4, y + 11); T('NIÐURSTAÐA', M + u1 + u2 / 2, y + 11, { align: 'center' }); T('ATHUGASEMD', M + u1 + u2 + 4, y + 11);
+      f('bold', 6.3); T('HÆÐ / STIGAHÚS', M + 4, y + 10); T('NIÐURSTAÐA', M + u1 + u2 / 2, y + 10, { align: 'center' }); T('ATHUGASEMD', M + u1 + u2 + 4, y + 10);
       y += hh;
       e.uttok.forEach((u) => {
         rymi(RH);
@@ -144,20 +144,20 @@
         y += RH;
       });
       f('italic', 6.8, GRAY); y += 9; T('Metið á hverju úttaki: til staðar og aðgengilegt, slöngutengi og pakkning, loki lokaður og liðugur, lok með keðju, merking, skápur og lás.', M, y);
-      y += 12;
+      y += 10;
     }
 
     // þrýstiprófun (aðeins 5 ára yfirferð)
     if (e.prof) {
-      const ph = Math.ceil(e.prof.length / 2) * 17;
+      const PH = 15, ph = Math.ceil(e.prof.length / 2) * PH;
       rymi(ph + 30);
       hopur('Þrýstiprófun', M, y); y += 6;
       e.prof.forEach((r, i) => {
-        const px = M + (i % 2) * (tw / 2), py = y + Math.floor(i / 2) * 17;
-        kassi(px, py, tw / 2 * 0.44, 17, [246, 241, 231]); kassi(px + tw / 2 * 0.44, py, tw / 2 * 0.56, 17);
-        f('bold', 6.4); T(String(r[0]).toUpperCase(), px + 4, py + 11); f('normal', 8.6); T(passa(r[1], tw / 2 * 0.56 - 8), px + tw / 2 * 0.44 + 4, py + 11.5);
+        const px = M + (i % 2) * (tw / 2), py = y + Math.floor(i / 2) * PH;
+        kassi(px, py, tw / 2 * 0.44, PH, [246, 241, 231]); kassi(px + tw / 2 * 0.44, py, tw / 2 * 0.56, PH);
+        f('bold', 6.4); T(String(r[0]).toUpperCase(), px + 4, py + 10); f('normal', 8.6); T(passa(r[1], tw / 2 * 0.56 - 8), px + tw / 2 * 0.44 + 4, py + 10.5);
       });
-      y += ph + 12;
+      y += ph + 10;
     }
 
     // niðurstaða
@@ -167,15 +167,15 @@
     f('bold', 12, e.nid === 'ok' ? GRAENT : e.nid ? RAUTT : GRAY); T(e.nidTexti, M + 8, y + 24);
     f('normal', 8.4); const hl = [e.urbot ? 'Úrbótum lokið fyrir: ' + e.urbot : '', e.afrit ? 'Afrit sent slökkviliði' : ''].filter(Boolean);
     hl.forEach((s, i) => T(s, W - M - 8, y + (hl.length === 1 ? 19 : 13 + i * 11), { align: 'right' }));
-    y += 38;
-    f('bold', 8.6, MESS); T(e.samantekt, M, y); y += 14;
+    y += 39;
+    f('bold', 8.6, MESS); T(e.samantekt, M, y); y += 15;
 
     // athugasemdir / úrbætur
     f('normal', 9);
     const aw = tw - 24;
     const athL = e.ath.map((h) => doc.splitTextToSize(txt('• ' + h), aw));
     const notaL = e.nota ? doc.splitTextToSize(txt(e.nota), aw) : [];
-    const bh = Math.max(48, 26 + athL.reduce((a, l) => a + l.length * 11.5 + 2, 0) + (notaL.length ? notaL.length * 11.5 + 16 : 0));
+    const bh = Math.max(40, 22 + athL.reduce((a, l) => a + l.length * 11.5 + 2, 0) + (notaL.length ? notaL.length * 11.5 + 16 : 0));
     rymi(Math.min(bh, 200) + 24);
     hopur('Athugasemdir og úrbætur', M, y); y += 6;
     kassi(M, y, tw, bh);
@@ -185,13 +185,13 @@
       if (e.ath.length) { f('bold', 9); T('Athugasemd við:', M + 12, ay); ay += 13; f('normal', 9); athL.forEach((l) => { doc.text(l, M + 12, ay); ay += l.length * 11.5 + 2; }); ay += 4; }
       if (e.nota) { f('bold', 9); T('Nóta skoðunarmanns:', M + 12, ay); ay += 13; f('normal', 9); doc.text(notaL, M + 12, ay); }
     }
-    y += bh + 10;
+    y += bh + 9;
     rymi(24);
     f('italic', 7.2, GRAY); const fl2 = doc.splitTextToSize(txt(e.fyrirvari), tw); doc.text(fl2, M, y); y += fl2.length * 9;
 
     // undirskriftir + fótur neðst á síðustu síðu
-    if (y + 60 > H - 78) { doc.addPage(); y = M; }
-    const sy = Math.max(y + 46, H - 78), sw = (tw - 40) / 3;
+    if (y + 30 > H - 56) { doc.addPage(); y = M; }   // sy + 19 (F.h.-línan) verður að sitja ofan við fótlínuna í H - 30
+    const sy = Math.max(y + 30, H - 78), sw = (tw - 40) / 3;
     e.undirskrift.forEach((r, i) => {
       const sx = M + i * (sw + 20);
       f('normal', 10); T(passa(r[1], sw), sx + sw / 2, sy - 4, { align: 'center' });
