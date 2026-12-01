@@ -885,3 +885,5 @@ verk, með þessum mun:
 - **24.11.2026** — Á síma (líka ≤1100 px) er appelsínugula glóðin í background á .bb-face (kopar-mjott), ekki aðeins ::after. Haus-hnapparnir (Aa, sýn, stíll) eru í flex-röð. Kröfuhausinn er dálkur án undirlínu. Teikningastikann fyllir breiddina. (js/patches/528-simi-rammi.js, js/patches/401-fljotandi-rod.js, js/patches/376-teikning-ur-teikningaglugga.js, index.html)
 
 - **26.11.2026** — 26.11.2026: ný iframe-síða apex-starfsmenn (📍 Apex, touch: true) í PAGES 261 → kjarni.vercel.app/kjarni/skraning/starfsmadur (Ajour-líkur starfsmannahamur). insertOnce __apex1/__apex2 setur hana á eftir br-nlsh í xfirestarters og xfirestartersen; flöggin í FLOGG í audit-app-sidulisti. Kjarni leyfir rammann (frame-ancestors *.netlify.app). Prófað á deploy-preview: ramminn teiknast 411×772. (js/patches/261-app-profiles.js)
+
+- **01.12.2026** — 545 símaskjár rekstrarfélags (Tafla/Kort, lárétt tafla, grunn-afsláttur, botnpúði) snertir hvorki flipa, borð né #routing.
