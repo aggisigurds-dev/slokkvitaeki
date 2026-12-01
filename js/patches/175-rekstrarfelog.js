@@ -264,10 +264,11 @@
       P+'.rf-nameid{min-width:0;flex:1;display:flex;flex-direction:column;justify-content:center}',
       P+'.rf-rail{position:absolute;left:0;top:6px;bottom:6px;width:4px;border-radius:3px;background:#dbe0e9}',
       // „Með myndum" (21.10.2026): húsmynd 112×74 lengst til vinstri í nafnfrumunni, heil (contain) á hvítu — eins og í Þjónustugátt
-      P+'.rf-bmynd{flex:none;width:112px;height:74px;box-sizing:border-box;margin:3px 6px 3px 0;border-radius:6px;border:1px solid rgba(20,24,34,.16);background:#fff;overflow:hidden;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 2px rgba(10,14,22,.1)}',
+      // 01.12.2026 (Agnar: „Geturðu stækkað myndirnar um 2x"): 112×74 → 224×148.
+      P+'.rf-bmynd{flex:none;width:224px;height:148px;box-sizing:border-box;margin:3px 6px 3px 0;border-radius:6px;border:1px solid rgba(20,24,34,.16);background:#fff;overflow:hidden;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 2px rgba(10,14,22,.1)}',
       P+'.rf-bmynd img{display:block;width:100%;height:100%;object-fit:contain}',
       P+'.rf-bmynd--tom{background:#eef1f6;border-style:dashed;border-color:#c3cad5;color:#8a93a3}',
-      '@media(max-width:900px){'+P+'.rf-bmynd{width:84px;height:56px}}',
+      '@media(max-width:900px){'+P+'.rf-bmynd{width:168px;height:112px}}',
       P+'.rf-rail--done{background:#1f9d57}',
       P+'.rf-rail--overdue{background:#e23232}',
       P+'.rf-rail--none{background:#dbe0e9}',
@@ -2943,7 +2944,7 @@
           // fastar súlubreiddir (table-layout:fixed) — jafnar raðir, nöfn styttast
           // með „…" í stað þess að vefjast. Summa = 1210px (sbr. min-width).
           '<colgroup>'+
-            '<col style="width:'+(_state.myndir?360:236)+'px">'+   // Bygging (nafn + kt) — +124 px fyrir húsmyndina í „Með myndum"
+            '<col style="width:'+(_state.myndir?472:236)+'px">'+   // Bygging (nafn + kt) — 01.12.2026: myndin tvöfaldaðist í 224×148, dálkurinn breikkaður að sama skapi
             '<col style="width:184px">'+   // Heimilisfang
             '<col style="width:122px">'+   // Nóta
             '<col style="width:130px">'+   // Tæki (48px pilla + 8 + 66px yfirlit + 8 fylling)
