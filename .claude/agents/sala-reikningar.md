@@ -1182,3 +1182,5 @@ QR-miðaglugginn (`_qrlc_modal`) opnast eftir sölu og hylur ÁFRAM.
 - **17.11.2026** — 17.11.2026 — Sótt (121) og Verkspjald (430): hleðsla ⇄ yfirferð parast eftir tegund + stærð + þjónustu í 518 (ThjSkipti), ekki heiti. Vörulistinn er ósamkvæmur: Léttvatnstækis 6L. hleðsla á móti Léttvatnstæki 6L. yfirferð, CO₂ 5 kg. yfirferd án ð, eldri verkliðir bera aðeins orðið. Í Sótt: rofi Yfirferð | Hleðsla | Ónýtt á hverju tæki; Ónýtt = hak af = ekki rukkað og dregur SÍNA línu frá; valið vistast við Klára (verklidur.service + athugasemd á sölu).
 
 - **20.11.2026** — 20.11.2026: ávarp í öllum póstum sem appið býr til er nú Góðan daginn (var Sæl(l), Sæl/l, Sæll/sæl): 254 standardText, 240 uppkast og HTML-umgjörð (ávarp einu sinni), 275 tilboð, 176 skýrsla, 53, 62, 85, 94, 487 Hunter, gatt-admin og postur-reply. Texta sem fer út má ekki breyta án þess að bumpa ?v= í index.html (audit-utgafumerki) og netvörður fer yfir 254.
+
+- **01.12.2026** — 545 símaskjár rekstrarfélags raðar aðeins Grunn-afsláttur-reitnum á síma. Reikningar, Payday og afsláttur á vöru eru ósnert.
