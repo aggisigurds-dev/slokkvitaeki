@@ -2732,7 +2732,14 @@
       var sumNextDate = (st&&st.next) || (bx&&bx.next) || null;
       var sumOver = (showSl&&isOver&&slHasData)||(showBr&&bOver);
       if(sumNextDate) sumParts.push('<span class="rf-sum-next'+(sumOver?' is-over':'')+'" title="'+esc(sumNextDate)+'">'+(sumOver?'⚠ ':'')+esc(monthLabel(sumNextDate))+'</span>');
-      var summaryCell='<td class="rf-bldsum-cell" colspan="8">'+(sumParts.join(' ')||'<span class="rf-sum-none">engin gögn</span>')+'</td>';
+      // 01.12.2026 (Agnar skjáskot: raðir skarast og blandast saman í símanum — „Hvað í andskotanum er þetta"):
+      // colspan stóð í „8" í töflu sem ber AÐEINS 7 dálka (var 8 áður en 🚗-dálkurinn fór 30.11.2026). ▸-takkinn á
+      // hverri röð (óháð „Spjöld"-takkanum) setur is-collapsed á STAKA röð í VENJULEGRI töflu (ekki bara í spjalda-
+      // ham, þar sem CSS gerir hvern reit display:block og colspan skiptir engu) — þar vinnur colspan bókstaflega:
+      // summaryCell tekur sæti EFTIR bygging+heimilisfang+nóta (3 dálkar) og á aðeins að spanna þá FJÓRA sem eftir
+      // eru (tæki, skoðanir, næsta skoðun, aðgerðir) — colspan á að vera 4, aldrei 6 né 8. Þess vegna skörðust
+      // samanþjöppuðu raðirnar (hvítar, einfaldar) við næstu röð fyrir neðan: fruman teygði sig út fyrir töfluna.
+      var summaryCell='<td class="rf-bldsum-cell" colspan="4">'+(sumParts.join(' ')||'<span class="rf-sum-none">engin gögn</span>')+'</td>';
       var detailCells=unitCell+yTds+
              nextCell+
              '<td class="rf-actionscell" style="text-align:right;white-space:nowrap">'+doc+
