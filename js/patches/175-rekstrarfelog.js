@@ -364,7 +364,10 @@
       // ✓ blátt = aðeins búnaðarsaga/í vinnslu, ! appelsínugult = á áætlun, ! rautt = skoðun liðin, — grátt = ekkert.
       // FASTAR breiddir (!important): patch 245 (Brunastál-skin) málar .view a með padding og ýtti áður árunum úr súlum.
       // 02.12.2026 (Agnar: „stækka check kassann svo sjáist betur"): stærri árskassar + merki.
-      P+'.rf-ybs{display:flex;gap:5px;align-items:stretch;justify-content:center;flex-wrap:nowrap;white-space:nowrap}',
+      // 02.12.2026 (Agnar: „færa tekjurnar nær svo það sjáist við hvaða punkt er verið að tala um"): árskassarnir
+      // sátu MIÐJAÐIR í 260px dálkinum, svo autt bil myndaðist hægra megin, á milli síðasta punktsins og
+      // tekjudálksins. Hægri-stilling færir þá alveg að tekjudálkinum — sami hlutur, enginn gjá.
+      P+'.rf-ybs{display:flex;gap:5px;align-items:stretch;justify-content:flex-end;flex-wrap:nowrap;white-space:nowrap}',
       P+'.rf-ybs__lab{display:grid;grid-auto-rows:20px;align-content:start;padding-top:22px;margin:0 3px 0 0;color:#64748b;font:500 11px/20px "IBM Plex Sans",Inter,system-ui,sans-serif;text-align:right}',
       P+'.rf-yb{flex:0 0 auto;width:44px!important;min-width:44px!important;padding:5px 0!important;margin:0!important;box-sizing:border-box;text-align:center;border:1px solid #cdd9e7;border-radius:5px;background:linear-gradient(#f1f5fa,#fff);box-shadow:inset 0 2px 4px rgba(28,48,82,.1),inset 0 0 0 1px rgba(255,255,255,.7),0 1px 0 #fff}',
       P+'.rf-yb__y{height:17px;line-height:17px;font:600 12px/17px Inter,system-ui,sans-serif;letter-spacing:.4px;color:#64748b}',
@@ -2426,7 +2429,8 @@
       var p=[];
       if(showSl) p.push('<span>'+slHtml+'</span>');
       if(showBr && brOn!==false) p.push('<span>'+brHtml+'</span>');
-      if(auka && _state.svc==='both') auka.forEach(function(h){ p.push('<span>'+h+'</span>'); });
+      // 02.12.2026: ótengt Sl/Br-rofanum — sjá athugasemdina við _adr hér að ofan.
+      if(auka) auka.forEach(function(h){ p.push('<span>'+h+'</span>'); });
       return '<td class="c'+(cls?' '+cls:'')+'"><div class="rf-stack">'+p.join('')+'</div></td>';
     }
     // Tvílínu-lykill undir dálkhaus (🧯 SLÖKKVI / 🚨 BRUNA) — fylgir rofanum,
@@ -2800,14 +2804,22 @@
       // EINN „Skoðanir · Skjöl" dálkur með ársreitum eins og í Þjónustugáttinni: einn kassi á ár, lína 1 = Tæki (slökkvitæki),
       // lína 2 = Kerfi (brunakerfi, aðeins fyrir byggingar í brunakerfisþjónustu). Skýringin „Tæki/Kerfi" stendur vinstra megin.
       var _showBrRow = showBr && bruInSvc;
-      var _adr = _state.svc==='both' ? adrarLinur(co) : [];   // Leiðslur, Úðakerfi … aðeins í „Bæði"-sýn (rofinn síar hinar tvær)
+      // 02.12.2026 (Agnar, skjáskot: „vantar margþrepa þjónustuskiptinguna, fleiri punktar niðurá við, sem var
+      // bara í morgun"): „aðrar þjónustur" (Úðakerfi, Leiðslur …) voru gerðar ÓSÝNILEGAR nema Sl/Br-rofinn stæði
+      // á „Bæði" — en sá rofi stýrir aðeins Slökkvitæki/Brunakerfi, ekki þessum. Afleiðingin: tekjudálkurinn
+      // taldi 💧-upphæðina alltaf með (óháð rofanum), en punkturinn sem henni fylgir hvarf um leið og rofinn
+      // var ekki á „Bæði" — nákvæmlega misræmið sem Agnar benti á. Þjónusturnar sem hér birtast eru ótengdar
+      // þeim rofa, svo þær sýna sig alltaf þegar byggingin ber þær.
+      var _adr = adrarLinur(co);
+      var _KERFI_LIT = { vatnsudakerfi: '#7c3aed', stigleidsla: '#0f766e', slokkvikerfi_eldhus: '#b45309', neydarlysing: '#475569', reyklosun: '#475569' };
       var _yStrips='';
       if(showSl || _showBrRow || _adr.length){
         // 02.12.2026: tækja-/einingatala við merkið svo þær sjáist við hliðina á árskössunum
         // (ekki aðeins í Tæki-dálknum sem getur skrunað út úr sýn).
-        var _lab = (showSl ? '<span title="🧯 Slökkvitæki'+(bgrSl?esc(bgrTxt):'')+'">Tæki'+(units>0?' <b>'+units+'</b>':'')+'</span>' : '') +
-                   (_showBrRow ? '<span title="🚨 Brunakerfi'+(bgrBr?esc(bgrTxt):'')+'">Kerfi'+(bUnits>0?' <b>'+bUnits+'</b>':'')+'</span>' : '') +
-                   _adr.map(function(r){ return '<span title="'+esc(r.kerfi_heiti||r.kerfi)+'">'+esc(_THJ_LINA[r.kerfi] || String(r.kerfi_heiti||r.kerfi).slice(0,9))+'</span>'; }).join('');
+        // Litir fylgja tekjudálkinum (.rf-tek__b .sl/.br/.ud) svo punktur og upphæð tali saman sjónrænt.
+        var _lab = (showSl ? '<span style="color:#1d4ed8" title="🧯 Slökkvitæki'+(bgrSl?esc(bgrTxt):'')+'">Tæki'+(units>0?' <b>'+units+'</b>':'')+'</span>' : '') +
+                   (_showBrRow ? '<span style="color:#b91c1c" title="🚨 Brunakerfi'+(bgrBr?esc(bgrTxt):'')+'">Kerfi'+(bUnits>0?' <b>'+bUnits+'</b>':'')+'</span>' : '') +
+                   _adr.map(function(r){ return '<span style="color:'+(_KERFI_LIT[r.kerfi]||'#64748b')+'" title="'+esc(r.kerfi_heiti||r.kerfi)+'">'+esc(_THJ_LINA[r.kerfi] || String(r.kerfi_heiti||r.kerfi).slice(0,9))+'</span>'; }).join('');
         var _boxes = ['2023','2024','2025','2026'].map(function(y,i){
           return '<div class="rf-yb"><div class="rf-yb__y">’'+y.slice(-2)+'</div><div class="rf-yb__mk">'+
             (showSl ? slMarks[i] : '')+(_showBrRow ? brMarks[i] : '')+
