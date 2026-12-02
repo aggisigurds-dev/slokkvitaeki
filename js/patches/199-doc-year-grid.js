@@ -1321,7 +1321,9 @@
       function markHave(byY){ Object.keys(byY).forEach(function(y){ (byY[y]||[]).forEach(function(x){
         var kk=x.invoice_number?numKey(x.invoice_number):(x._att?numKey(chipInvNum(x)):''); if(kk) haveInv[kk]=1;
       }); }); }
-      markHave(invUtByY); markHave(invBrByY);
+      // 02.12.2026: 🍳-fatan vantaði hér — reikningur slökkvikerfis sem á skjal kom því AFTUR inn úr solur („afrit sleppt"
+      // náði ekki til hans), tveir kostir með sama R-númer lásust sem tvírætt og platan sagði VANTAR (R-001083, greiddur).
+      markHave(invUtByY); markHave(invBrByY); markHave(invSlkByY);
       solInv.forEach(function(s){
         var k=numKey(s.num); if(!k||haveInv[k]) return; haveInv[k]=1;
         var y=parseInt(String(s.created_at||'').slice(0,4),10);
@@ -1595,6 +1597,16 @@
           }
           // parið fær gilda reikninginn (líka þegar hann var valinn hér að ofan) — skjalaröðin með sama R-númeri ef valið var viðhengi
           if(inv) kreditSkipti = (!inv._att && inv.id!=null) ? inv : (invArr.find(function(x){ return !x._att && x.id!=null && numKey(x.invoice_number)===numKey(chipInvNum(inv)); })||null);
+        }
+        // 02.12.2026 (Agnar, Skjöl 2026 🍳: „reikningur samt stendur að vantar"): SAMI reikningur kom tvisvar í valið —
+        // skjalaröðin og viðhengið með sama R-númeri — og tveir kostir lásust sem „tvírætt": enginn reikningur ársins,
+        // punkturinn rauður og platan VANTAR, þótt reikningurinn væri sendur og greiddur. 🍳 hefur engan veljara
+        // (ekkiVista), svo þar festist það. Beri ALLIR kostir sama R-númer er það einn reikningur: skjalaröðin gengur
+        // fyrir viðhenginu. Ólík númer (eða kostur án númers) eru áfram tvíræð. Ekkert par er vistað.
+        if(!inv && svc.ekkiVista && invArr.length>1){
+          var _nk={}, _anNr=false;
+          invArr.forEach(function(x){ var k=numKey(x.invoice_number||chipInvNum(x)); if(k) _nk[k]=1; else _anNr=true; });
+          if(!_anNr && Object.keys(_nk).length===1) inv=invArr.find(function(x){ return !x._att && !x._fromSolur && x.id!=null; })||invArr.find(function(x){ return !x._att; })||invArr[0];
         }
         var ambiguous = !inv && invArr.length>=1;
         if(autoSave && baseId && !svc.ekkiVista){
