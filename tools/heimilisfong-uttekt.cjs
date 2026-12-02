@@ -70,7 +70,8 @@ async function meta(q) {
   if (!pnOk) af.push('póstnr ' + g.postnr + ' → ' + best.postnr);
   if (!stOk) af.push('staður „' + g.stadur + '" → ' + best.stadur);
   if (!sama.length) af.push('húsnúmer ' + nrStr + ' ekki sérstakt staðfang');
-  return { stada: 'laga', tillaga, landnr: best.landnr, astaeda: af.join(', ') || 'óljóst' };
+  return { stada: 'laga', tillaga, landnr: best.landnr, astaeda: af.join(', ') || 'óljóst',
+    gogn: { form: g.form, gata: g.gata, nf: g.nf, postnr: g.postnr, stadur: g.stadur, pnOk, stOk, sama: sama.length, hmsGataNr: best.gataNr, hmsPostnr: best.postnr } };
 }
 
 (async () => {
@@ -105,5 +106,6 @@ async function meta(q) {
     '## ✕ Finnst ekki', '', '| id | Félag | Skráð | | Ástæða |', '|---|---|---|---|---|', ...radad('finnst').map(lina), '',
     ...(tal('villa') ? ['## Villur', '', '| id | Félag | Skráð | | Villa |', '|---|---|---|---|---|', ...radad('villa').map(lina)] : [])];
   fs.writeFileSync(UT, md.join('\n'), 'utf8');
+  fs.writeFileSync(UT.replace(/\.md$/, '.json'), JSON.stringify(nidur.map((x) => ({ id: x.c.id, nafn: x.c.nafn, heimilisfang: x.c.heimilisfang, stada: x.stada, tillaga: x.tillaga, astaeda: x.astaeda, gogn: x.gogn }))), 'utf8');
   console.log('\nok ' + tal('ok') + ' · laga ' + tal('laga') + ' · finnst ekki ' + tal('finnst') + ' · villur ' + tal('villa') + ' → ' + UT);
 })().catch((e) => { console.error(e); process.exit(1); });
