@@ -2578,8 +2578,12 @@
           if (yy !== PREVY && yy !== CURY) return;
           var amt = +d.amount || 0;
           if (!amt) return; // kredit (neikvætt) dregur frá; 0 sleppt
+          // 02.12.2026 (Agnar: „þeir eru ekki með úðakerfi … enginn rekstrarfélaga er búið að skrá í úðakerfi
+          // nema Miðgarður"): 'bud' = búðarsala (búðarkaup yfir borðið), ÓSKYLT vatnsúðakerfi — nafnalíkindin
+          // plataði þessa línu til að telja búðarsölu sem úðakerfistekjur. Mælt: 14 reikningar hjá þremur
+          // Colas-byggingum, allir 'bud', 210.129+8.670+2.161 kr samtals ranglega merkt 💧. Fjarlægt af 'ud'.
           var teg = String(d.vidskiptategund || '').toLowerCase();
-          var cat = teg === 'brunakerfi' ? 'bk' : ((teg === 'bud' || teg === 'vatnsudakerfi') ? 'ud' : 'slt');
+          var cat = teg === 'brunakerfi' ? 'bk' : (teg === 'vatnsudakerfi' ? 'ud' : 'slt');
           var ck = String(d.fyrirtaeki_id);
           var by = invByCo[ck] || (invByCo[ck] = {});
           var o = by[yy] || (by[yy] = { slt:0, bk:0, ud:0, tot:0 });
