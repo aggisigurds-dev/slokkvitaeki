@@ -305,15 +305,16 @@
       // ── Tekjur 2025 / 2026 (02.12.2026): upphæð á reikningum + Slt/Bk-skipting ──
       P+'.rf-tbl td.rf-tekjur-cell{vertical-align:middle;padding-left:8px!important;padding-right:8px!important}',
       // 02.12.2026: þrjár FASTAR raðir svo 2025/2026-upphæðir sitji í sömu hæð (áætlunarlína tekur pláss líka tómt).
-      P+'.rf-tek{display:grid;grid-template-rows:16px 14px 12px;align-content:center;justify-items:end;row-gap:1px;line-height:1;min-width:0;min-height:44px}',
+      // Bits (🧯/🚨) mega EKKI wrap-a niður á áætlunarröðina — annars líta undirupphæðir misháar út.
+      P+'.rf-tek{display:grid;grid-template-rows:16px 15px 12px;align-content:center;justify-items:end;row-gap:1px;line-height:1;min-width:0;min-height:46px}',
       P+'.rf-tek__v{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12.5px;font-weight:700;color:#11141c;white-space:nowrap;line-height:16px}',
       P+'.rf-tek__v.is-zero{color:#cbd2dc;font-weight:500}',
       P+'.rf-tek__v.is-mix{color:#8a6410}',
-      P+'.rf-tek__b{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:2px 6px;height:14px;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:10px;font-weight:600;color:#5b6472;line-height:14px}',
+      P+'.rf-tek__b{display:flex;flex-wrap:nowrap;justify-content:flex-end;align-items:center;gap:2px 6px;height:15px;overflow:hidden;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:10px;font-weight:600;color:#5b6472;line-height:15px;white-space:nowrap}',
       P+'.rf-tek__b .sl{color:#1d4ed8}',
       P+'.rf-tek__b .br{color:#b91c1c}',
       P+'.rf-tek__b .ud{color:#7c3aed}',
-      P+'.rf-tek__a{height:12px;font-size:9.5px;font-weight:600;color:#8a6410;white-space:nowrap;line-height:12px}',
+      P+'.rf-tek__a{height:12px;font-size:9.5px;font-weight:600;color:#8a6410;white-space:nowrap;line-height:12px;overflow:hidden;text-overflow:ellipsis;max-width:100%}',
       P+'.rf-ybs__lab b{font-weight:700;font-variant-numeric:tabular-nums;margin-left:3px;color:#334155}',
       P+'.rf-goldrow{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto;align-items:stretch}',
       P+'.rf-goldrow .rf-gold{margin-left:0;min-width:168px}',
