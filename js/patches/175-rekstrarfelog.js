@@ -144,9 +144,10 @@
   // (its .btn/.pill/.chip names collide with the app), so the needed
   // classes are inlined here with an rf-/rfa- prefix.
   function injectStyles(){
-    if(document.getElementById('_rf-styles-v8')) return;
-    ['_rf-styles','_rf-styles-v3','_rf-styles-v4','_rf-styles-v5','_rf-styles-v6','_rf-styles-v7'].forEach(function(id){ var o=document.getElementById(id); if(o) o.remove(); });
-    var s=document.createElement('style'); s.id='_rf-styles-v8';
+    // 02.12.2026: v9 — rf-tek þriggja-raða grid (jafnar 2025/2026-upphæðir) + Tæki/Kerfi <b>.
+    if(document.getElementById('_rf-styles-v9')) return;
+    ['_rf-styles','_rf-styles-v3','_rf-styles-v4','_rf-styles-v5','_rf-styles-v6','_rf-styles-v7','_rf-styles-v8'].forEach(function(id){ var o=document.getElementById(id); if(o) o.remove(); });
+    var s=document.createElement('style'); s.id='_rf-styles-v9';
     var P='#view-rekstrarfelog ';
     var B=P+'.rf-buildings ';
     var METB='linear-gradient(180deg,#2f333b,#1b1e24 60%,#111318)';
