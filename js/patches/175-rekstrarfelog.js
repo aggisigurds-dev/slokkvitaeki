@@ -1378,11 +1378,18 @@
     if(u.next_insp&&(!e.next||u.next_insp<e.next)) e.next=u.next_insp;
   }
   async function getEquipIndex(){
+    // 02.12.2026: stub án grpOf (SB ekki tilbúið) má ALDREI sitja í _equip —
+    // annars sýna Center Hótel-raðir „🧯 –" þar til smellt er á Uppfæra
+    // (fyrsta renderList/fillBody gat kallað áður en DB.sb var til og festu tóma vísitölu).
+    if(_equip && !_equip.grpOf){ _equip=null; _equipPromise=null; }
     if(_equip) return _equip;
     if(_equipPromise) return _equipPromise;
     _equipPromise=(async function(){
       var SB=window.__vdaSB||(window.DB&&DB.sb);
-      if(!SB){ _equip={match:function(){return null;}}; return _equip; }
+      if(!SB){
+        _equipPromise=null;
+        return { match:function(){return null;} };
+      }
       // 2026-07-30: var 5.843 hráar uttaeki-raðir í 6 RAÐBUNDNUM sóknum (~3,8 s)
       // bara til að TELJA þær í vafranum. Grunnurinn telur núna: 629 raðir í
       // EINNI sókn (9,3× færri), nákvæmlega sömu tölur (sannreynt).
@@ -2256,6 +2263,15 @@
       return String(a.nafn||'').localeCompare(String(c.nafn||''),'is');
     });
     var equip=await getEquipIndex();
+    // 02.12.2026: ef SB var ekki tilbúið fékkst stub án grpOf — bídum stutt og
+    // sækjum aftur svo fyrsta opnun Center Hótel fái 🧯 38 í stað „–".
+    if(!equip || !equip.grpOf){
+      for(var _ei=0; _ei<24 && !(equip && equip.grpOf); _ei++){
+        await new Promise(function(r){ setTimeout(r, 250); });
+        invalidateEquip();
+        equip=await getEquipIndex();
+      }
+    }
     // 17.09.2026 yfirferð: báðir eru LESTRAR með tómt kort sem gilt varaplan
     // (engin viðhengi / engir hlekkir). Þögnin er rétt — ekkert vistast hér.
     var attMap={}; try{ if(window.AppSettings&&AppSettings.path){ attMap=AppSettings.path('rf_uttekt_att')||{}; } }catch(e){}
