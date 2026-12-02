@@ -1976,6 +1976,15 @@
     });
     return _pdfjsP;
   }
+  // 02.12.2026 (Móberg 8): teikn-pdf segir nú HVAÐ brást (t.d. „Teikningasafn Hafnarfjarðar hleypir ekki netþjóninum okkar
+  // að …") og gefur frumslóðina í `beint`. Áður stóð aðeins „PDF fékkst ekki (502)" — líka um TIF-skannanir.
+  async function pdfVilla(r, slod) {
+    let d = null; try { d = await r.json(); } catch (_) {}
+    const e = new Error((d && d.error) || ('Skjalið fékkst ekki (' + r.status + ')'));
+    e.beint = (d && d.beint) || (erBeintPdf(slod) || erBeintTif(slod) ? slod : '');
+    e.lokad = !!(d && d.lokad);
+    return e;
+  }
   // Fyrsta síða PDF-teikningar (Kópavogur, Garðabær, Hafnarfjörður — engin smámynd í skránni) í mynd, lengri hlið = px
   function pdfSmamynd(slod, px) {
     const k = slod + '|' + px;
@@ -1983,7 +1992,7 @@
       const p = (async () => {
         await pdfjsHlada();
         const r = await fetch(PDFF + '?url=' + encodeURIComponent(slod), { signal: AbortSignal.timeout(45000) });
-        if (!r.ok) throw new Error('PDF fékkst ekki (' + r.status + ')');
+        if (!r.ok) throw await pdfVilla(r, slod);
         const baeti = new Uint8Array(await r.arrayBuffer());
         if (baeti.length < 5000) { const e = new Error('skemmt'); e.skemmt = baeti.length; throw e; }
         const doc = await window.pdfjsLib.getDocument({ data: baeti }).promise;
@@ -2057,7 +2066,7 @@
   }
   function fskVilla(el, e) {
     const b = el.querySelector(':scope > .gr-fsk-bid');
-    if (b) b.textContent = e && e.skemmt ? 'Skemmt hjá sveitarfélagi (' + e.skemmt + ' bæti)' : e && e.ofStor ? 'TIF ' + TeiknTif.mb(e.ofStor) + ' — of stór til að birta, ⬇ sækir' : 'Engin forskoðun — smelltu til að opna';
+    if (b) b.textContent = e && e.skemmt ? 'Skemmt hjá sveitarfélagi (' + e.skemmt + ' bæti)' : e && e.ofStor ? 'TIF ' + TeiknTif.mb(e.ofStor) + ' — of stór til að birta, ⬇ sækir' : e && e.lokad ? 'Safnið hleypir okkur ekki að — smelltu' : 'Engin forskoðun — smelltu til að opna';
   }
   // Bein <img> í smámynd sem brást (skjalasafnið niðri) → staðgengill segir það, engin brotin mynd
   document.addEventListener('error', (e) => {
@@ -2260,7 +2269,14 @@
         img.onload = () => { if (k === kall) { img.hidden = false; bid.hidden = true; } };
         img.onerror = () => { if (k === kall) bid.textContent = 'Myndin fékkst ekki.'; };
         img.removeAttribute('src'); img.src = src;
-      }, (e) => { if (k === kall) bid.textContent = e && e.ofStor ? (e.message || 'Of stór') + '.' : 'Myndin fékkst ekki (' + ((e && e.message) || e) + ').'; });
+      }, (e) => {
+        if (k !== kall) return;
+        if (e && e.ofStor) { bid.textContent = (e.message || 'Of stór') + '.'; return; }
+        // 02.12.2026: villa teikn-pdf orðrétt + „Opna hjá safninu ↗" (vafrinn á Íslandi nær í frumskjalið þótt þjónninn nái ekki)
+        const beint = e && e.beint && /^https:\/\//i.test(e.beint) ? e.beint : '';
+        bid.innerHTML = esc((e && e.message) || String(e) || 'Myndin fékkst ekki.') +
+          (beint ? '<br><a class="ssp-btn" href="' + esc(beint) + '" target="_blank" rel="noopener" style="margin-top:10px;display:inline-block">Opna hjá safninu ↗</a>' : '');
+      });
     };
     // ── skrunhjól: aðdráttur um bendilinn; síðan sjálf skrunar aldrei meðan skoðarinn er opinn
     o.addEventListener('wheel', (e) => {
@@ -2968,7 +2984,7 @@
     if (src.pdf) {
       await pdfjsHlada();
       const r = await fetch(PDFF + '?url=' + encodeURIComponent(src.pdf), { signal: AbortSignal.timeout(45000) });
-      if (!r.ok) throw new Error('PDF fékkst ekki (' + r.status + ')');
+      if (!r.ok) throw await pdfVilla(r, src.pdf);
       const baeti = new Uint8Array(await r.arrayBuffer());
       if (baeti.length < 5000) throw new Error('skjalið er skemmt hjá sveitarfélaginu (' + baeti.length + ' bæti)');
       const doc = await window.pdfjsLib.getDocument({ data: baeti }).promise;

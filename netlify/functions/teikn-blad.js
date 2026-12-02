@@ -1,4 +1,5 @@
 import Hlid from './_starfshlid.cjs';
+import Spegill from './_teikn-spegill.cjs';
 // teikn-blad — BLAÐSTÆRÐ teikningar í mm (06.10.2026, 383: raunhæð veggja í 3D).
 //
 // 3D-líkanið þarf að vita hve margir dílar frummyndarinnar eru í metra. Skjalasafnið gefur ekki upp kvarðann, en
@@ -8,7 +9,8 @@ import Hlid from './_starfshlid.cjs';
 // Skilar { b_mm, h_mm, heimild } eða { villa } — biðlarinn notar þá gömlu forsenduna. Ekkert er vistað.
 
 const LEYFDIR = new Set(['skjalasafn.reykjavik.is']);
-const BEINIR = new Set(['gagnasja.kopavogur.is', 'teikningar.hafnarfjordur.is', 'teikningar.gardabaer.is', 'luks.seltjarnarnes.is', 'luks.mos.is', 'teikningar.rnb.is', 'snorri.borgarbyggd.is']);
+// 02.12.2026: skrar.gagnaland.is (Hveragerði) bættist við teikn-pdf 30.10 en ekki hér — teikn-blad svaraði 403 (mælt, Breiðamörk 1C).
+const BEINIR = new Set(['gagnasja.kopavogur.is', 'teikningar.hafnarfjordur.is', 'teikningar.gardabaer.is', 'luks.seltjarnarnes.is', 'luks.mos.is', 'teikningar.rnb.is', 'snorri.borgarbyggd.is', 'skrar.gagnaland.is']);
 const HAMARK = 40 * 1024 * 1024;
 
 const cors = {
@@ -73,8 +75,14 @@ export default async (req) => {
   try {
     if (BEINIR.has(target.hostname)) {
       if (!/\.pdf$/i.test(target.pathname)) return svara(415, { villa: 'Ekki PDF' });
-      const r = await saekjaMedThaki(target.href, 9000, { redirect: 'follow' });
-      if (r.status !== 200) return svara(502, { villa: 'Teikningasafnið svaraði ' + r.status });
+      // 02.12.2026: safn sem lokar á erlenda netþjóna (Hafnarfjörður) → spegillinn fyrst; hin söfnin beint, spegill til vara.
+      const lokar = Spegill.LOKAR_ERLENDUM.has(target.hostname);
+      let r = lokar ? await Spegill.saekjaSpegil(target.href, 6000) : null, stada = 0;
+      if (!r) {
+        try { const b = await saekjaMedThaki(target.href, lokar ? 4000 : 9000, { redirect: 'follow' }); if (b.status === 200) r = b; else stada = b.status; } catch (_) {}
+      }
+      if (!r && !lokar) r = await Spegill.saekjaSpegil(target.href, 6000);
+      if (!r) return svara(502, { villa: Spegill.villaTexti(target.href, stada) });
       const bl = await pdfBlad(r);
       return bl ? svara(200, { ...bl, heimild: 'pdf' }, true) : svara(422, { villa: 'Engin MediaBox' });
     }

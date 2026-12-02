@@ -1,0 +1,75 @@
+// _teikn-spegill.cjs — spegill teikningasafna sem hleypa ekki erlendum netþjónum að (02.12.2026).
+//
+// MÆLT 02.12.2026 (Móberg 8, Hafnarfirði — „Myndin fékkst ekki (PDF fékkst ekki (502))"):
+//   teikningar.hafnarfjordur.is/data/Moberg_6_8_1_0023.pdf
+//     frá íslenskri tengingu (skrifstofa) ........ https 200 á 64 ms, http 200 á 34 ms (sami User-Agent og föllin)
+//     frá Netlify-falli (AWS) .................... https: ekkert svar → 9 s þakið í teikn-pdf rann út → 502
+//                                                  http: 403 á 1,9 s (fasteign-opin ?vefur=)
+//     frá Vercel (Kjarni fetch-plan) ............. 502 „Gat ekki sótt af slóðinni" eftir 11 s
+//   hafnarfjordur.is og map.is svara Netlify eðlilega; hin sjö söfnin (Kópavogur, Garðabær, Seltjarnarnes, Mosfellsbær,
+//   Reykjanesbær, Borgarbyggð, Hveragerði) opnast öll um teikn-pdf. Þetta er því IP-lokun teikningasafns Hafnarfjarðar á
+//   erlenda netþjóna — vafri á Íslandi nær í skrána, en hann les hana ekki (safnið sendir enga CORS-hausa).
+//
+// Lausnin: skrárnar eru speglaðar af íslenskri vél (tools/spegla-teikningar.cjs) í opinberu geymsluna
+// turbopaint/teikn-spegill/<hýsill>/<lykill> og teikn-pdf / teikn-blad sækja þær þaðan. Blað sem er ekki í speglinum fær
+// skýr skilaboð og beina slóð á safnið (vafri á Íslandi opnar hana) í stað „PDF fékkst ekki (502)".
+// Lykillinn er reiknaður eins á báðum endum — hér — svo tólið og föllin geti aldrei misst hvort af öðru.
+'use strict';
+const crypto = require('node:crypto');
+
+const GEYMSLA = 'https://osfdzskyvisifcwyjkuk.supabase.co';
+const FATA = 'turbopaint';
+const MAPPA = 'teikn-spegill';
+// Söfn sem loka á erlenda netþjóna: spegillinn er spurður FYRST (svarar á ~0,1 s) og beina leiðin fær stutt þak.
+const LOKAR_ERLENDUM = new Set(['teikningar.hafnarfjordur.is']);
+const SAFN_NAFN = {
+  'teikningar.hafnarfjordur.is': 'Hafnarfjarðar',
+  'teikningar.gardabaer.is': 'Garðabæjar',
+  'gagnasja.kopavogur.is': 'Kópavogs',
+  'luks.seltjarnarnes.is': 'Seltjarnarness',
+  'luks.mos.is': 'Mosfellsbæjar',
+  'teikningar.rnb.is': 'Reykjanesbæjar',
+  'snorri.borgarbyggd.is': 'Borgarbyggðar',
+  'skrar.gagnaland.is': 'Hveragerðis',
+};
+
+// Supabase Storage tekur aðeins ASCII-lykla (ekki æ/ð/þ, ekki [ ]) — heiti skrárinnar er einfaldað og stuttri tætingu
+// slóðarinnar bætt við svo tvö ólík skjöl með sama einfaldaða heiti rekist aldrei á.
+function spegilLykill(slod) {
+  const u = new URL(slod);
+  let leid = u.pathname;
+  try { leid = decodeURIComponent(leid); } catch (_) {}
+  const nafn = leid.split('/').pop() || 'skjal';
+  const m = /(\.[A-Za-z0-9]{2,5})$/.exec(nafn);
+  const ending = m ? m[1].toLowerCase() : '';
+  const stofn = (m ? nafn.slice(0, -m[1].length) : nafn)
+    .replace(/[æÆ]/g, 'ae').replace(/[ðÐ]/g, 'd').replace(/[þÞ]/g, 'th').replace(/[öÖ]/g, 'o')
+    .normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/[^A-Za-z0-9._-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 80) || 'skjal';
+  const taeting = crypto.createHash('sha1').update(u.hostname + u.pathname).digest('hex').slice(0, 10);
+  return MAPPA + '/' + u.hostname + '/' + stofn + '-' + taeting + ending;
+}
+const spegilSlod = (slod) => GEYMSLA + '/storage/v1/object/public/' + FATA + '/' + spegilLykill(slod);
+const upphalSlod = (slod) => GEYMSLA + '/storage/v1/object/' + FATA + '/' + spegilLykill(slod);
+
+// Svar spegilsins (200 með bætum) eða null.
+async function saekjaSpegil(slod, ms) {
+  try {
+    const r = await fetch(spegilSlod(slod), { signal: AbortSignal.timeout(ms || 8000) });
+    if (r.status === 200 && r.body) return r;
+    try { if (r.body) await r.body.cancel(); } catch (_) {}
+  } catch (_) {}
+  return null;
+}
+
+// Villutexti sem segir hvað gerðist — ekki „PDF fékkst ekki (502)", og ekki „PDF" um TIF-skönnun.
+function villaTexti(slod, stada) {
+  let host = ''; try { host = new URL(slod).hostname; } catch (_) {}
+  const safn = SAFN_NAFN[host] ? 'Teikningasafn ' + SAFN_NAFN[host] : 'Teikningasafnið';
+  // lokunin sést sem ekkert svar (https) eða 403 (http) — annað svar (404 o.s.frv.) er safnið sjálft að svara
+  if (LOKAR_ERLENDUM.has(host) && (!stada || stada === 403)) return safn + ' hleypir ekki netþjóninum okkar að og blaðið er ekki komið í spegilinn — opnaðu það beint hjá safninu.';
+  if (stada) return safn + ' svaraði ' + stada + '.';
+  return safn + ' svaraði ekki í tæka tíð — reyndu aftur eða opnaðu blaðið beint hjá safninu.';
+}
+
+module.exports = { GEYMSLA, FATA, MAPPA, LOKAR_ERLENDUM, SAFN_NAFN, spegilLykill, spegilSlod, upphalSlod, saekjaSpegil, villaTexti };

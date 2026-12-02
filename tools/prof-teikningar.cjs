@@ -8,7 +8,9 @@
  *     • skjalasafn.reykjavik.is (.info) → teikn-mynd (forskoðun) + teikn-pdf (sé .pdf.info)
  *     • beinn hýsill (.pdf / .tif)       → teikn-pdf
  *   teikn-blad (blaðstærð) í leiðinni.
- * Bætin eru sannreynd (%PDF / TIFF II*·MM* / JPEG FFD8), ekki bara status.
+ * Bætin eru sannreynd (%PDF / TIFF II*·MM* / JPEG FFD8), ekki bara status. Dálkurinn „opnun" endar á leiðinni (hausinn
+ * X-Teikn-Leid): „beint" eða „spegill". Hafnarfjörður lokar á erlenda netþjóna (02.12.2026) og kemur því úr speglinum —
+ * hús sem bregst þar er ekki speglað enn: K=<kaka> node tools/spegla-teikningar.cjs "<heimilisfang>" á íslenskri vél.
  *
  * Keyrsla (kakan ALDREI í skrá — mynta: select kaka from innri.lotu_koku(10, 1);):
  *   K=<kaka> node tools/prof-teikningar.cjs                 # framleiðsla
@@ -53,7 +55,7 @@ async function saekja(slod, ms = 60000) {
     const b = Buffer.from(await r.arrayBuffer());
     let villa = '';
     if (!r.ok) { try { villa = JSON.parse(b.toString('utf8')).error || ''; } catch (_) { villa = b.toString('utf8').slice(0, 120); } }
-    return { status: r.status, ms: nu() - t0, baeti: b.length, tegund: r.ok ? tegundBaeta(b) : '', villa, b };
+    return { status: r.status, ms: nu() - t0, baeti: b.length, tegund: r.ok ? tegundBaeta(b) : '', villa, b, leid: r.headers.get('x-teikn-leid') || '' };
   } catch (e) { return { status: 0, ms: nu() - t0, baeti: 0, tegund: '', villa: (e.name || '') + ' ' + (e.message || '') }; }
 }
 const json = async (slod) => { const s = await saekja(slod); let d = null; try { d = JSON.parse(s.b.toString('utf8')); } catch (_) {} return Object.assign(s, { d }); };
@@ -91,18 +93,21 @@ async function profa(h) {
     opnun = await saekja(F + 'teikn-mynd?url=' + encodeURIComponent(slod), 70000);
     if (/\.pdf\.info$/i.test(slod)) {
       const p = await saekja(F + 'teikn-pdf?url=' + encodeURIComponent(slod), 70000);
-      ut.forsk = 'pdf ' + p.status + (p.ok ? '' : '') + ' ' + p.tegund;
+      ut.forsk = 'vigur-pdf ' + p.status + ' ' + p.tegund;
     } else ut.forsk = b.thumb ? 'smámynd' : '—';
   } else {
     opnun = await saekja(F + 'teikn-pdf?url=' + encodeURIComponent(slod), 70000);
     ut.forsk = opnun.tegund === 'pdf' ? 'pdf.js teiknar' : opnun.tegund === 'tiff' ? 'UTIF afkóðar' : '—';
   }
   const mb = (opnun.baeti / 1048576).toFixed(2);
-  ut.opnun = opnun.status + ' · ' + opnun.ms + ' ms · ' + mb + ' MB · ' + (opnun.tegund || '-');
+  ut.opnun = opnun.status + ' · ' + opnun.ms + ' ms · ' + mb + ' MB · ' + (opnun.tegund || '-') + (opnun.leid ? ' · ' + opnun.leid : '');
   const bl = await json(F + 'teikn-blad?url=' + encodeURIComponent(slod));
   ut.blad_mm = bl.d && bl.d.b_mm ? Math.round(bl.d.b_mm) + '×' + Math.round(bl.d.h_mm) : (bl.status + ' ' + ((bl.d && (bl.d.villa || bl.d.error)) || bl.villa || '')).slice(0, 40);
-  ut.ok = opnun.status === 200 && ['pdf', 'tiff', 'jpeg', 'png'].includes(opnun.tegund) && opnun.baeti > 5000;
-  if (!ut.ok) ut.athugasemd = opnun.villa || ('bætin: ' + opnun.tegund);
+  const opnast = opnun.status === 200 && ['pdf', 'tiff', 'jpeg', 'png'].includes(opnun.tegund) && opnun.baeti > 5000;
+  const bladOk = bl.status === 200 || bl.status === 422;   // 422 = skjalið gefur enga blaðstærð (gögn, ekki bilun)
+  ut.ok = opnast && bladOk;
+  if (!opnast) ut.athugasemd = opnun.villa || ('bætin: ' + opnun.tegund);
+  else if (!bladOk) ut.athugasemd = 'teikn-blad: ' + ut.blad_mm;
   return ut;
 }
 
