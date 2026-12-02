@@ -216,6 +216,15 @@
     else if (/(nes|foss|vatn|holt)$/.test(s)) f.push(s + 'i');
     return f.map(fella);
   }
+  // Er HMS-staðfangið („Dalvegur 10-14", „Hátún 10C") sama hús og skráð var? Bil: númerið innan bilsins telst sama hús.
+  function passar(gataNr, g) {
+    if (g.husnr == null) return fella(String(gataNr).replace(/\s+\d.*$/, '')) === fella(g.nf || '');
+    const m = /^(.*?)\s+(\d{1,4})\s*([^\d\s\-–])?(?:\s*[-–]\s*(\d{1,4}))?/.exec(String(gataNr));
+    if (!m || fella(m[1]) !== fella(g.nf || '')) return false;
+    const fra = +m[2], til = m[4] ? +m[4] : fra;
+    if (fra === til) return fra === g.husnr && String(m[3] || '').toUpperCase() === String(g.bokst || '').toUpperCase();
+    return g.husnr >= fra && g.husnr <= til;
+  }
   const skodMinni = new Map();
   function skoda(q) {
     const k = norm(q);
@@ -227,15 +236,15 @@
       const g = (d && d.greining) || {};
       const rows = ((d && d.results) || []).map(thattaLabel);
       if (!rows.length) return { stada: 'finnst', texti: 'Finnst ekki í Staðfangaskrá HMS' + (g.nf ? ' (nálægasta gata: ' + g.nf + ')' : '') + '.' };
-      const nrStr = g.husnr != null ? g.husnr + (g.bokst || '') : '';
+      const nrStr = g.husnr != null ? g.husnr + (g.bokst || '') + (g.husnr2 ? '-' + g.husnr2 : '') : '';
       const iPn = g.postnr ? rows.filter((p) => +p.postnr === +g.postnr) : rows;
-      const sama = (iPn.length ? iPn : rows).filter((p) => !nrStr || norm(p.gataNr) === norm((g.nf || '') + ' ' + nrStr));
+      const sama = (iPn.length ? iPn : rows).filter((p) => passar(p.gataNr, g));
       const best = sama[0] || (iPn.length ? iPn : rows)[0];
       const fall = g.form === 'nf' || g.form === 'tgf';
       const pnOk = !g.postnr || +best.postnr === +g.postnr;
       const stOk = !g.stadur || !best.stadur || stadarFoll(best.stadur).includes(fella(g.stadur));
-      const eitt = sama.length === 1 || (sama.length > 1 && new Set(sama.map((p) => p.landnr)).size === 1);
-      if (fall && pnOk && stOk && sama.length && eitt) {
+      // Sama staðfang á fleiri landnúmerum (Stakkholt 3) er samt rétt heimilisfang.
+      if (fall && pnOk && stOk && sama.length) {
         return { stada: 'ok', landnr: best.landnr, texti: 'Staðfest í HMS — ' + best.gataNr + (best.postnr ? ', ' + best.postnr : '') + ' · L ' + best.landnr + (g.form === 'tgf' ? ' (þágufall)' : '') + '.' };
       }
       const af = [];

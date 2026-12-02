@@ -68,11 +68,18 @@ function fjarlaegd(a, b, thak) {
  * „Laugavegur"                → { gata:'Laugavegur', husnr:null, … }
  */
 function thatta(raw) {
-  const t = String(raw || '').normalize('NFC').replace(/[,;]/g, ' ').replace(/\s+/g, ' ').trim();
-  if (!t) return null;
+  const hreint = String(raw || '').normalize('NFC').replace(/;/g, ',').replace(/\s+/g, ' ').trim();
+  if (!hreint) return null;
+  const t = hreint.replace(/,/g, ' ').replace(/\s+/g, ' ').trim();
   const re = new RegExp('^(.+?)\\s+(\\d{1,4})\\s*([' + STAFIR + '])?(?:\\s*[-–]\\s*(\\d{1,4})\\s*([' + STAFIR + '])?)?(?=\\s|$)(.*)$');
-  const m = re.exec(t);
-  if (!m) return { gata: t, husnr: null, bokst: null, husnr2: null, postnr: null, stadur: '' };
+  // Með kommu: húsnúmerið er aðeins í fyrsta hlutanum. „Drumboddsstöðum, 806 Selfoss" er bær án húsnúmers (806 = póstnr).
+  const fyrsti = hreint.split(',')[0].trim();
+  const m = hreint.includes(',') && !/\d/.test(fyrsti) ? null : re.exec(t);
+  if (!m) {
+    const afg = hreint.includes(',') ? hreint.slice(fyrsti.length + 1) : '';
+    const pn = /\b(\d{3})\b/.exec(afg);
+    return { gata: hreint.includes(',') ? fyrsti : t, husnr: null, bokst: null, husnr2: null, postnr: pn ? +pn[1] : null, stadur: afg.replace(/\b\d{3}\b/, ' ').replace(/\s+/g, ' ').trim() };
+  }
   // Afgangurinn: „108 Reykjavík" → póstnúmer + staðarheiti (staðarheitið er aðeins borið saman, aldrei leitað á því).
   const afg = (m[6] || '').trim();
   const pn = /\b(\d{3})\b/.exec(afg);
@@ -152,7 +159,7 @@ function greina(raw) {
     const g = finnaGotu(h.gata, h.postnr);
     if (g) { form = 'villa'; nf = g.nf; }
   }
-  return { gata: h.gata, nf, husnr: h.husnr, bokst: h.bokst, postnr: h.postnr, stadur: h.stadur || '', form };
+  return { gata: h.gata, nf, husnr: h.husnr, bokst: h.bokst, husnr2: h.husnr2, postnr: h.postnr, stadur: h.stadur || '', form };
 }
 
 /**
