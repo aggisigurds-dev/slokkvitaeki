@@ -218,7 +218,7 @@
   // heldur — sama regla og brunakerfi, annars litaði reikningur fyrir eldhúskerfi slökkvitækjaárið grænt.
   function isUttektInvoiceTeg(teg) {
     const t = String(teg || '').toLowerCase();
-    return t !== 'brunakerfi' && t !== 'bud' && t !== 'slokkvikerfi' && t !== 'vatnsudakerfi';   // 28.11.2026: + úðaslökkvikerfi (eigin flokkur, sama regla og 190)
+    return t !== 'brunakerfi' && t !== 'bud' && t !== 'slokkvikerfi' && t !== 'vatnsudakerfi' && t !== 'stigleidsla';   // 28.11.2026: + úðaslökkvikerfi (eigin flokkur, sama regla og 190)
   }
   async function loadReik(){
     if (reikLoading || reikMap) return; reikLoading = true;
@@ -237,7 +237,7 @@
           const teg = String(s.vidskiptategund || '').toLowerCase();
           const n = String(s.num || '').trim().toUpperCase();
           // 28.11.2026: + úðaslökkvikerfi (vatnsudakerfi) — fremst svo vörðurinn audit-slokkvikerfi-reikningur þekki enn setninguna
-          if (teg === 'vatnsudakerfi' || teg === 'bud' || teg === 'brunakerfi' || teg === 'slokkvikerfi') { if (n) skipNums.add(n); return; }
+          if (teg === 'vatnsudakerfi' || teg === 'bud' || teg === 'brunakerfi' || teg === 'slokkvikerfi' || teg === 'stigleidsla') { if (n) skipNums.add(n); return; }
           const st = String(s.status || '').toLowerCase();
           if (st === 'cancelled' || st === 'canceled' || st === 'credit' || st === 'void') return;
           if (s.customer_id == null) return;

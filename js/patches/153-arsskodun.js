@@ -428,7 +428,7 @@
           const ir = await SB.from('customer_documents')
             .select('id')
             .eq('doc_type', 'reikningur')
-            .in('vidskiptategund', ['brunakerfi', 'vatnsudakerfi'])
+            .in('vidskiptategund', ['brunakerfi', 'vatnsudakerfi', 'stigleidsla'])   // 02.12.2026: + stigleiðsla (546)
             .range(from, from + 499);
           const invs = (ir && ir.data) || [];
           invs.forEach(d => { if (d && d.id != null) skip.add(d.id); });

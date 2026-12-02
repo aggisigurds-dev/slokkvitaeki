@@ -238,7 +238,9 @@
       try { const s = await samstillaSkjal(fid, g, vf, k, sk); sk.doc_id = s ? s.id : null; sk.pdf = s ? s.pdf : null; if (s && s.villa) pdfVilla = s.villa; }
       catch (e) { skjalVilla = (e && e.message) || String(e); }
       vf.skodanir = Object.assign({}, vf.skodanir, { [k]: sk });
-      patch.skodanir = { [k]: sk };
+      // verðlínur spjaldsins (546) vistast sér (vistaVerd) — þær fara ALDREI með þessum patch, annars skrifaði úrelt eintak yfir þær
+      const anVerds = Object.assign({}, sk); delete anVerds.verd;
+      patch.skodanir = { [k]: anVerds };
     }
     if (!Object.keys(patch).length) return true;   // ekkert að vista (t.d. fra þegar fest)
     // Sama vistunarleið og 534/157/450: AppSettings.save sameinar (deepMerge) á þjóninum — aðeins þetta félag og þessir reitir.
@@ -251,13 +253,68 @@
     return true;
   }
 
+  /* ── SKÝRSLA OG REIKNINGUR (546) ─────────────────────────────────────────────────────────────────────────── */
+  // 02.12.2026 (Agnar: „herma eftir slökkvitækja útreiknilíkaninu hægra megin yfir í úðakerfisskýrslugerðina"): hvert tímabil á
+  // sínar verðlínur og sinn reikning (skodanir[k].verd). Þröngur patch — aðeins `verd` þessa tímabils; fylki skrifast heil.
+  async function vistaVerd(fid, k, verd) {
+    if (!AS() || !AS().save) throw new Error('Stillingar appsins eru ekki tilbúnar — endurhlaðið síðuna');
+    const ok = (await AS().save({ [KEY]: { [String(fid)]: { skodanir: { [k]: { verd } } } } })) !== false;
+    if (!ok) throw new Error('Vistun í stillingar mistókst — reyndu aftur');
+    const g = _m.get(fid);
+    if (g) g.vf.skodanir = Object.assign({}, g.vf.skodanir, { [k]: Object.assign({}, g.vf.skodanir[k] || {}, { verd }) });
+    return true;
+  }
+  const _valid = new Map();   // fid → tímabil sem hægra spjaldið sýnir
+  function valid(fid, g) {
+    const tbs = timabil(_ar.get(fid) || new Date().getFullYear(), g.vf.tidni);
+    const v = _valid.get(fid);
+    if (v && tbs.some((t) => t.k === v)) return v;
+    // sjálfgefið: tímabilið sem er á dagskrá núna, annars síðasta skoðaða, annars fyrsta sem telst
+    const st = tbs.map((tb) => tbStada(tb, g.vf.skodanir[tb.k] || {}, g.vf.fra));
+    let i = st.indexOf('nuna'); if (i < 0) i = st.lastIndexOf('skodad'); if (i < 0) i = st.findIndex((s) => s !== 'fyrir'); if (i < 0) i = tbs.length - 1;
+    return tbs[i].k;
+  }
+  // Hvað er „talið" í úðakerfisskoðun: ein skoðun af þeirri gerð sem tíðnin segir (verðlistinn Sprinklerkerfi, 502), auk aksturs og
+  // skýrslugerðar þegar verðlistinn á verð fyrir þau. Mánaðarleg skoðun á engan lið í verðlistanum — þá velur notandinn sjálfur.
+  function sjalfLinur(tidni) {
+    const adal = tidni === 1 ? ['sp-a', 'Ársskoðun vatnsúðakerfis'] : tidni === 2 ? ['sp-h', 'Hálfsársskoðun vatnsúðakerfis'] : tidni === 4 ? ['sp-q', 'Ársfjórðungsskoðun vatnsúðakerfis'] : null;
+    return (adal ? [{ lid: adal[0], qty: 1, nafn: adal[1] }] : []).concat([{ lid: 'sp-akstur', qty: 1, nafn: 'Akstur', adeinsMedVerdi: true }, { lid: 'sp-skyrsla', qty: 1, nafn: 'Skýrslugerð', adeinsMedVerdi: true }]);
+  }
+  function cfgSR(fid, g, k) {
+    const vf = g.vf, tb = timabil(+String(k).slice(0, 4), vf.tidni).find((t) => t.k === k) || { heiti: k };
+    const sk = vf.skodanir[k] || {};
+    return { kerfi: KERFI, kerfisheiti: 'Vatnsúðakerfi', fid, k, heiti: tb.heiti, listi: 'sprinkler', verd: sk.verd || null, sjalf: sjalfLinur(vf.tidni), nafn: (g.co && g.co.nafn) || '', madur: sk.madur || '',
+      skyrsla: { til: !!sk.doc_id, slod: sk.pdf && window.UdaSkyrslaPdf ? UdaSkyrslaPdf.slod(sk.pdf) : null, texti: 'Skoðunarskýrsla', vantarTxt: 'Skýrslan verður til þegar skoðunin er vistuð með skoðunardegi.' },
+      vista: (verd) => vistaVerd(fid, k, verd),
+      // „Klára skoðun": það sem stendur í spjaldi tímabilsins vistast fyrst — aðeins ef skoðunardagur er skráður og eitthvað er óvistað
+      klara: async () => {
+        const sec = document.getElementById(ID), kort = sec && [...sec.querySelectorAll('.ud-tb')].find((x) => x.dataset.k === k);
+        if (!kort) return;
+        const s = safna(kort), v = ((_m.get(fid) || g).vf.skodanir[k]) || {};
+        if (!s.dags) return;
+        const eins = s.dags === (v.dags || '') && s.madur === (v.madur || '') && s.nota === (v.nota || '') && ATRIDI.every((a) => (s.atridi[a[0]] || '') === ((v.atridi || {})[a[0]] || '')) && !!v.doc_id;
+        if (eins) return;
+        await vista(fid, { skodun: { k, g: s } });
+        teikna(sec, fid);
+      } };
+  }
+  // Eftir hverja teikningu: valið tímabil merkt og hægra spjaldið fest. Hvorugt er hluti af html() — þannig endurteiknast formið
+  // aldrei (og tekur óvistaðan innslátt) þótt valið eða staða reikningsins breytist.
+  function eftirTeikn(sec, fid) {
+    const g = _m.get(fid); if (!g) return;
+    const k = valid(fid, g);
+    sec.querySelectorAll('.ud-tb').forEach((el) => el.classList.toggle('valid', el.dataset.k === k));
+    const el = sec.querySelector('.ud-h'), SR = window.SkyrslaReikningur;
+    if (el && SR && SR.festa) SR.festa(el, cfgSR(fid, g, k));
+  }
+
   /* ── CSS ────────────────────────────────────────────────────────────────────────────────────────────────── */
   function css() {
     if (document.getElementById(ID + '-css')) return;
     const st = document.createElement('style'); st.id = ID + '-css';
     const R = '#' + ID;
     st.textContent = [
-      R + '{background:#fff;border-radius:0 0 14px 14px;color:#11141c;font-family:' + SANS + ';box-shadow:inset 0 1px 0 rgba(20,24,34,.08);overflow:hidden}',
+      R + '{background:#fff;border-radius:0 0 14px 14px;color:#11141c;font-family:' + SANS + ';box-shadow:inset 0 1px 0 rgba(20,24,34,.08);overflow:hidden;container-type:inline-size}',
       R + ' .ud-haus{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 18px;color:#fff;background:' + BLATT + '}',
       R + ' .ud-haus h3{margin:0;font:700 20px/1.1 ' + SERIF + ';display:flex;align-items:center;gap:10px}',
       R + ' .ud-haus h3 small{font:500 11px ' + MONO + ';letter-spacing:.14em;text-transform:uppercase;color:#cfe8ff}',
@@ -272,7 +329,15 @@
       R + ' .ud-ar b{font:700 16px ' + SERIF + '}',
       R + ' .ud-ar button{border:1px solid #c9d3df;background:#fff;border-radius:7px;padding:4px 10px;cursor:pointer;font:600 13px ' + SANS + '}',
       R + ' .ud-ar .ud-samt{margin-left:auto;font:500 11.5px ' + MONO + ';color:#525b6b}',
-      R + ' .ud-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;padding:12px 18px 18px}',
+      // 02.12.2026 (546): tímabilin vinstra megin, „Skýrsla og reikningur" valda tímabilsins hægra megin — sama röð og í slökkvitækjaþjónustunni
+      R + ' .ud-tvo{display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,440px);gap:14px;align-items:start;padding:12px 18px 18px}',
+      R + ' .ud-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;min-width:0}',
+      R + ' .ud-h{min-width:0}',
+      R + ' .ud-tb{cursor:pointer}',
+      R + ' .ud-tb.valid{border-color:#176a9e;box-shadow:0 0 0 2px #176a9e,0 3px 10px rgba(23,106,158,.25)}',
+      R + ' .ud-tb .hd .vl{font:700 9.5px ' + MONO + ';letter-spacing:.08em;text-transform:uppercase;color:#176a9e;display:none}',
+      R + ' .ud-tb.valid .hd .vl{display:inline}',
+      '@container (max-width:900px){' + R + ' .ud-tvo{grid-template-columns:1fr}}',
       R + ' .ud-tb{border:1px solid #d7dfe8;border-radius:12px;overflow:hidden;background:#fbfcfe;display:flex;flex-direction:column}',
       R + ' .ud-tb .hd{display:flex;align-items:center;gap:8px;padding:9px 12px;background:linear-gradient(180deg,#e8f1fa,#d9e7f4);border-bottom:1px solid #cfdbe8}',
       R + ' .ud-tb .hd b{font:700 14px ' + SANS + '}',
@@ -323,11 +388,11 @@
     if (rod && rod.athugasemd) h += '<div class="ud-ath"><b>Kerfið:</b> ' + esc(rod.athugasemd) + '</div>';
     h += '<div class="ud-ar"><button type="button" data-ud="ar" data-d="-1" aria-label="Fyrra ár">‹</button><b>' + Y + '</b><button type="button" data-ud="ar" data-d="1" aria-label="Næsta ár">›</button>' +
       '<span class="ud-samt">' + n + ' af ' + tbs.length + ' skoðunum skráðar ' + Y + '</span></div>';
-    h += '<div class="ud-grid">' + tbs.map((tb) => {
+    h += '<div class="ud-tvo"><div class="ud-grid">' + tbs.map((tb) => {
       const sk = vf.skodanir[tb.k] || {};
       const s = tbStada(tb, sk, vf.fra);
       const ST = { skodad: 'Skoðað', nuna: 'Á dagskrá', lidid: 'Liðið — óskoðað', framundan: 'Framundan', fyrir: 'Fyrir þjónustu' }[s];
-      return '<div class="ud-tb" data-k="' + esc(tb.k) + '"><div class="hd"><b>' + esc(tb.heiti) + '</b><small>' + esc(tb.man) + '</small><span class="st ' + s + '">' + ST + '</span></div><div class="bd">' +
+      return '<div class="ud-tb" data-k="' + esc(tb.k) + '"><div class="hd"><b>' + esc(tb.heiti) + '</b><small>' + esc(tb.man) + '</small><span class="vl" title="Verðlínur og reikningur þessa tímabils eru hægra megin">valið ›</span><span class="st ' + s + '">' + ST + '</span></div><div class="bd">' +
         '<div class="rod2"><label>Skoðunardagur<input type="date" data-f="dags" value="' + esc(sk.dags || '') + '" min="' + tb.fra + '" max="' + Y + '-12-31"></label>' +
         '<label>Skoðunarmaður<input type="text" data-f="madur" value="' + esc(sk.madur || '') + '" placeholder="nafn" autocomplete="off"></label></div>' +
         '<div class="ud-atr">' + ATRIDI.map((a) => { const v = (sk.atridi || {})[a[0]] || ''; return '<div class="a" data-a="' + a[0] + '"><span>' + esc(a[1]) + '</span><span class="tri">' +
@@ -335,10 +400,10 @@
         '<label>Nóta<textarea data-f="nota" placeholder="athugasemdir, úrbætur, varahlutir …">' + esc(sk.nota || '') + '</textarea></label>' +
         '<div class="ft"><button type="button" class="vista" data-ud="vista">Vista</button><small>' + (sk.vistad ? 'vistað ' + esc(dmy(sk.vistad)) + (sk.af ? ' · ' + esc(sk.af) : '') + (sk.doc_id ? ' · skýrsla #' + esc(sk.doc_id) + (sk.pdf && window.UdaSkyrslaPdf ? ' · <a href="' + esc(UdaSkyrslaPdf.slod(sk.pdf)) + '" target="_blank" rel="noopener" title="Skýrslan eins og kúnninn sér hana í gáttinni">📄 PDF</a>' : ' · PDF vantar') : (sk.dags ? ' · engin skýrsluröð' : '')) : 'óvistað') + '</small></div>' +
         '</div></div>';
-    }).join('') + '</div>';
+    }).join('') + '</div><aside class="ud-h" data-sr-host></aside></div>';
     h += '<div class="ud-fot"><b>Skoðun með degi verður að skýrslu (PDF) sem viðskiptavinurinn sér í Þjónustugáttinni</b> — skoðunarmaður og nóta fara með; ómetinn liður prentast „ekki metið". ' +
       'Gátlistinn er drög að ársfjórðungsliðum skv. ÍST EN 12845 (20.3.2) og HMS-leiðbeiningu 9.4.6 — Agnar lagar liði og orðalag. ' +
-      'Gögnin vistast í stillingum appsins (sama geymsla og þjónustuaðildin), ekkert fer á reikning héðan.</div>';
+      'Smelltu á tímabil: verðlínur þess og reikningur eru hægra megin. Reikningurinn verður drög; krafan er send úr Kröfu yfirliti.</div>';
     return h;
   }
 
@@ -351,6 +416,9 @@
   function tengja(sec) {
     sec.addEventListener('click', async (e) => {
       const fid = +sec.dataset.fid; if (!fid) return;
+      // smellur hvar sem er í spjaldi tímabils velur það í „Skýrsla og reikningur" hægra megin
+      const kortV = e.target.closest('.ud-tb');
+      if (kortV && kortV.dataset.k && _m.get(fid) && valid(fid, _m.get(fid)) !== kortV.dataset.k) { _valid.set(fid, kortV.dataset.k); eftirTeikn(sec, fid); }
       const tri = e.target.closest('.tri button');
       if (tri) { const on = tri.getAttribute('aria-pressed') === 'true'; tri.parentNode.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', 'false')); if (!on) tri.setAttribute('aria-pressed', 'true'); return; }
       const ar = e.target.closest('[data-ud="ar"]');
@@ -381,6 +449,7 @@
     if (virkt) return;   // aldrei teikna yfir reit sem verið er að skrifa í
     const h = html(fid, g);
     if (sec._h !== h) { sec._h = h; sec.innerHTML = h; }
+    eftirTeikn(sec, fid);
   }
 
   /* ── FESTING Á PRÓFÍLINN (sama mynstur og 534) ──────────────────────────────────────────────────────────── */
@@ -435,7 +504,7 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', vakta); else vakta();
 
   // vfUr/timabil/tbStada/skjalRod eru hrein föll — 540 (yfirsýnin) og prófin lesa þau héðan, afrita ekki
-  window.UdaVinnuform = { stada, festa, lesa: (fid) => lesa(+fid, true), timabil, tbStada, vfUr, yfirlit, skjalRod, erOkkar, ATRIDI, KEY, FOUND_BY, version: '539' };
+  window.UdaVinnuform = { stada, festa, lesa: (fid) => lesa(+fid, true), timabil, tbStada, vfUr, yfirlit, skjalRod, erOkkar, sjalfLinur, ATRIDI, KEY, FOUND_BY, version: '539' };
   console.log('[patch-539] vatnsúðakerfi: þjónustuflipi + vinnuform');
 })();
 /* === END 539 === */

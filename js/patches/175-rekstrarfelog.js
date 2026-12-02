@@ -2523,7 +2523,7 @@
             // 🧾 á rangri strimlu. Óþekkt tegund = fail-open.
             if (x.invoice_doc_id && tegByInv[x.invoice_doc_id]) {
               var t = tegByInv[x.invoice_doc_id];
-              if (t === 'bud' || t === 'vatnsudakerfi') return;   // 28.11.2026: úðaslökkvikerfisreikningur kveikir hvoruga strimluna
+              if (t === 'bud' || t === 'vatnsudakerfi' || t === 'stigleidsla') return;   // 28.11.2026: úðaslökkvikerfisreikningur kveikir hvoruga strimluna
               if (t === 'brunakerfi' && x.service_type !== 'brunakerfi') return;
               if (t === 'uttekt' && x.service_type !== 'uttekt') return;
             }
@@ -2583,6 +2583,7 @@
           // plataði þessa línu til að telja búðarsölu sem úðakerfistekjur. Mælt: 14 reikningar hjá þremur
           // Colas-byggingum, allir 'bud', 210.129+8.670+2.161 kr samtals ranglega merkt 💧. Fjarlægt af 'ud'.
           var teg = String(d.vidskiptategund || '').toLowerCase();
+          if (teg === 'stigleidsla') return;   // 02.12.2026: stigleiðslureikningur (546) er hvorki slökkvitæki, brunakerfi né úðakerfi — telst ekki í þessa þrjá dálka
           var cat = teg === 'brunakerfi' ? 'bk' : (teg === 'vatnsudakerfi' ? 'ud' : 'slt');
           var ck = String(d.fyrirtaeki_id);
           var by = invByCo[ck] || (invByCo[ck] = {});
