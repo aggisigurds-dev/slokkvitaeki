@@ -4,7 +4,7 @@ Kanónísk skrá yfir sérfræðinga og skills sem liggja **á diski í git**. B
 
 **Regla:** ein staðreynd, einn staður. Heimaskráin er í dálkinum Heim. Kjarni á afrit, ekki frumrit. **Engin fjórða kópia** í parent `.claude/agents` (sú mappa er ekki til og á ekki að verða til).
 
-**Bendlar, ekki afrit (02.12.2026):** `node tools/agenta-bendlar.cjs --sync` skrifar BENDIL fyrir hvern agent með heimaskrá í `~/.claude/agents/` á vélinni: sama nafn, lýsing og tól, en fyrirmælin eru „lestu heimaskrána". Þá eru agentarnir kallanlegir úr hvaða möppu sem lota er ræst í, og ekkert efni er afritað. Keyrt sjálfkrafa við upphaf lotu (`.claude/settings.json` í báðum repóum) og eftir hvert `git pull` (`.githooks/post-merge`). Handgerðar skrár í `~/.claude/agents/` eru aldrei snertar nema með `--yfirtaka`. Nýir bendlar virka frá NÆSTU lotu, ekki þeirri sem er í gangi.
+**Bendlar, ekki afrit (02.12.2026):** `node tools/agenta-bendlar.cjs --sync` skrifar BENDIL fyrir hvern agent með heimaskrá í `~/.claude/agents/` á vélinni: sama nafn, lýsing og tól, en fyrirmælin eru „lestu heimaskrána". Þá eru agentarnir kallanlegir úr hvaða möppu sem lota er ræst í, og ekkert efni er afritað. Keyrt sjálfkrafa við upphaf lotu (`.claude/settings.json` í báðum repóum) og eftir hvert `git pull` (`.githooks/post-merge`). Handgerðar skrár í `~/.claude/agents/` eru aldrei snertar nema með `--yfirtaka`. Nýir bendlar virka frá næstu umferð: mælt 02.12.2026 á vél fór lota sem var í gangi úr 15 í 67 agenta um leið og bendlarnir lentu (þeir skrást þó ekki innan sömu umferðar og þeir eru skrifaðir í).
 
 Opnaðu samt **repo-rótina** (`slokkvitaeki` eða `brunaholf`), ekki parent-möppuna: bendlarnir bjarga agentunum, en skills og `SessionStart`-hookurinn hlaðast aðeins í lotu sem er ræst í repó-rótinni.
 
