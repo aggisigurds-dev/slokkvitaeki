@@ -209,7 +209,8 @@
   // Staður í þágufalli („108 Reykjavík", „220 Hafnarfirði", „200 Kópavogi", „270 Mosfellsbæ") er líka rétt.
   function stadarFoll(nf) {
     const s = String(nf || ''), f = [s];
-    if (/fjörður$/.test(s)) f.push(s.replace(/fjörður$/, 'firði'));
+    if (/bær$/.test(s)) f.push(s.replace(/bær$/, 'bæ'));
+    else if (/fjörður$/.test(s)) f.push(s.replace(/fjörður$/, 'firði'));
     else if (/staðir$/.test(s)) f.push(s.replace(/staðir$/, 'stöðum'));
     else if (/ar$/.test(s)) f.push(s.replace(/ar$/, 'um'));
     else if (/ur$/.test(s)) f.push(s.replace(/ur$/, 'i'));

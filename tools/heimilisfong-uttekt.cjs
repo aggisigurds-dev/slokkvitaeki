@@ -26,7 +26,8 @@ const POST = { 1: 'Reykjavík', 17: 'Seltjarnarnes', 19: 'Vogar', 20: 'Kópavogu
 const stadurAf = (pn) => POST[Math.floor(pn / 10)] || (pn >= 100 && pn < 170 ? 'Reykjavík' : '');
 function stadarFoll(nf) {
   const s = String(nf || ''), f = [s];
-  if (/fjörður$/.test(s)) f.push(s.replace(/fjörður$/, 'firði'));
+  if (/bær$/.test(s)) f.push(s.replace(/bær$/, 'bæ'));
+  else if (/fjörður$/.test(s)) f.push(s.replace(/fjörður$/, 'firði'));
   else if (/staðir$/.test(s)) f.push(s.replace(/staðir$/, 'stöðum'));
   else if (/ar$/.test(s)) f.push(s.replace(/ar$/, 'um'));
   else if (/ur$/.test(s)) f.push(s.replace(/ur$/, 'i'));
@@ -40,8 +41,8 @@ function thattaLabel(label) {
 }
 
 function passar(gataNr, g) {
-  if (g.husnr == null) return fella(String(gataNr).replace(/s+d.*$/, '')) === fella(g.nf || '');
-  const m = /^(.*?)s+(d{1,4})s*([^ds-–])?(?:s*[-–]s*(d{1,4}))?/.exec(String(gataNr));
+  if (g.husnr == null) return fella(String(gataNr).replace(/\s+\d.*$/, '')) === fella(g.nf || '');
+  const m = /^(.*?)\s+(\d{1,4})\s*([^\d\s\-–])?(?:\s*[-–]\s*(\d{1,4}))?/.exec(String(gataNr));
   if (!m || fella(m[1]) !== fella(g.nf || '')) return false;
   const fra = +m[2], til = m[4] ? +m[4] : fra;
   if (fra === til) return fra === g.husnr && String(m[3] || '').toUpperCase() === String(g.bokst || '').toUpperCase();
