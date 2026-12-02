@@ -2572,6 +2572,9 @@
   // heldur áfram. Vörður: tools/audit-payday-xml-skraning.cjs.
   function synaXmlHofnun(sale, j) {
     j = j || {};
+    // Agnar 02.12.2026: „Payday hafnaði aðeins XML … vill þetta ekki lengur á borðið hjá mér.“ Reikningurinn
+    // fór (póstur eða krafa í netbanka) og payday-push stofnaði ekkert mál → enginn gluggi heldur.
+    if (j.bord_sleppt) return;
     let box = document.getElementById('_ky-xml-hofnun');
     if (!box) {
       box = document.createElement('div');
