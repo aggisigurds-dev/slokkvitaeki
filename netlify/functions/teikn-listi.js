@@ -214,6 +214,8 @@ export default async (req) => {
       // 02.12.2026 (Agnar: „engar teikningar … útaf hvernig nafnið er skrifað eða í hvaða orðfalli"): ekkert staðfang
       // → götuheitið leiðrétt á móti Staðfangaskrá (broddstafir, þágufall, póstnúmer/staður án kommu, innsláttarvillur)
       // og leitað aftur. „Rauðararstigur 27" → Rauðarárstígur 27. Svarið ber `leidrett` svo glugginn geti sagt frá því.
+      // Lausleit sem fann aðra götu („…, 108 Reykjavík" → Reykjavíkurvegur) telst ekkert.
+      if (d && !d.error && Array.isArray(d.results) && d.results.length && !Leidretting.rettGata(d.results.map((x) => x && x.label), heimilisfang)) d.results = [];
       if (d && !d.error && Array.isArray(d.results) && !d.results.length) {
         for (const t of Leidretting.leidrettingar(heimilisfang, 3)) {
           try {
@@ -224,7 +226,7 @@ export default async (req) => {
             if (rs.length) { d.results.push(...rs); if (!d.leidrett) d.leidrett = t.texti; }
           } catch (_) {}
         }
-        if (d.results.length) txt = JSON.stringify(d);
+        txt = JSON.stringify(d);
       }
       const a = audgaStadfong(d);
       if (a) txt = JSON.stringify(a);

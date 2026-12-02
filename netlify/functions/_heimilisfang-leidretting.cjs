@@ -155,4 +155,18 @@ function greina(raw) {
   return { gata: h.gata, nf, husnr: h.husnr, bokst: h.bokst, postnr: h.postnr, stadur: h.stadur || '', form };
 }
 
-module.exports = { fella, thatta, finnaGotu, finnaGotur, leidretta, leidrettingar, greina };
+/**
+ * Eru niðurstöður lausleitar um SÖMU götu og spurt var um? Landeignaskrá er lausleit: „Ármúla 32, 108 Reykjavík" skilaði
+ * Reykjavíkurvegi 32 (orðið „Reykjavík" greip), mælt 02.12.2026. Ef engin niðurstaða er um götuna (í neinu falli, né
+ * leiðrétta götuna) teljast þær tómar og leiðréttingin tekur við. Án húsnúmers (götuleit) er ekkert síað.
+ */
+function rettGata(labels, raw) {
+  const h = thatta(raw);
+  if (!h || h.husnr == null) return true;
+  const g = finnaGotu(h.gata, h.postnr);
+  const leyfd = new Set([fella(h.gata)]);
+  if (g) { leyfd.add(fella(g.nf)); const m = visir().map.get(fella(g.nf)); (m || []).forEach((x) => { leyfd.add(fella(x.nf)); leyfd.add(fella(x.tgf)); }); }
+  return labels.some((l) => leyfd.has(fella(String(l || '').replace(/\s+\d.*$/, ''))));
+}
+
+module.exports = { fella, thatta, finnaGotu, finnaGotur, leidretta, leidrettingar, greina, rettGata };

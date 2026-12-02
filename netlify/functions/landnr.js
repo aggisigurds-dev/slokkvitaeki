@@ -43,6 +43,8 @@ export default async (req) => {
 
   try {
     let results = await leitaHMS(leit);
+    // Lausleit sem fann aðra götu („Ármúla 32, 108 Reykjavík" → Reykjavíkurvegur 32) telst ekkert.
+    if (results.length && !Leidretting.rettGata(results.map((x) => x.label), leit)) results = [];
     // 02.12.2026: ekkert fannst → leiðrétta götuheitið (broddstafir, þágufall, „…, 108 Reykjavík" án kommu,
     // innsláttarvillur) og leita aftur. Jöfn leiðrétting á fleiri götur (Mosberg → Móberg / Móaberg) → allar sýndar.
     let leidrett = null;
