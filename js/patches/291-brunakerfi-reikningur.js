@@ -147,7 +147,7 @@
         // „Brunakerfisskoðun — úttekt … · sjálfvirk drög við LOKIÐ · verð vantar — stilla fyrir útgáfu" — innri texti
         // sem kúnninn sá. Reiturinn er nú auður; Agnar skrifar sjálfur með „Breyta texta" ef hann vill línu. Að verð vanti
         // segir toastið við stofnun (onFinal) og 0-kr línan sjálf.
-        athugasemdir: ''
+        athugasemdir: String((ctx && ctx.texti) || '').trim()   // 02.12.2026: AÐEINS textinn sem Agnar skrifar sjálfur í „Texti á reikning" (274)
       }
     };
   }
@@ -205,7 +205,7 @@
     try {
       const sb = SB(); const verd = rep && rep.data && rep.data.verd;
       if (!sb || !verd || !verd.sale_id) return { stada: 'enginn' };
-      const q = await sb.from('solur').select('id,num,status,customer_id,samtals,afslattur,linur,krafa_sent_at,paid_at,invoiced_at,created_at,updated_at').eq('id', verd.sale_id).limit(1);
+      const q = await sb.from('solur').select('id,num,status,customer_id,samtals,afslattur,linur,athugasemdir,krafa_sent_at,paid_at,invoiced_at,created_at,updated_at').eq('id', verd.sale_id).limit(1);
       if (q && q.error) throw q.error;
       const s = q && q.data && q.data[0];
       if (!s) return { stada: 'enginn' };
@@ -229,8 +229,12 @@
       const b = buildDraftBody(o.co, o.year, o, coPct);
       if (b.missingPrice) return { stada: 'engar-linur', num: s.num };
       const mynd = l => JSON.stringify((l || []).map(x => [String(x.desc || ''), +x.qty || 0, Math.round((+x.unit_price_ex_vat || 0) * 100)]));
-      if (mynd(s.linur) === mynd(b.row.linur) && Math.round(+s.samtals || 0) === Math.round(b.row.samtals) && Math.round(+s.afslattur || 0) === Math.round(b.row.afslattur)) return { stada: 'eins', num: s.num, samtals: +s.samtals || 0 };
-      const u = await sb.from('solur').update({ linur: b.row.linur, upphaed_an_vsk: b.row.upphaed_an_vsk, vsk_upphaed: b.row.vsk_upphaed, samtals: b.row.samtals, afslattur: b.row.afslattur })
+      // „Texti á reikning": aðeins skrifaður þegar hann er til á skýrslunni — tómur reitur þurrkar ALDREI texta sem er á drögunum
+      const textiNytt = (o.texti && o.texti !== String(s.athugasemdir || '')) ? o.texti : null;
+      if (!textiNytt && mynd(s.linur) === mynd(b.row.linur) && Math.round(+s.samtals || 0) === Math.round(b.row.samtals) && Math.round(+s.afslattur || 0) === Math.round(b.row.afslattur)) return { stada: 'eins', num: s.num, samtals: +s.samtals || 0 };
+      const upd = { linur: b.row.linur, upphaed_an_vsk: b.row.upphaed_an_vsk, vsk_upphaed: b.row.vsk_upphaed, samtals: b.row.samtals, afslattur: b.row.afslattur };
+      if (textiNytt) upd.athugasemdir = textiNytt;
+      const u = await sb.from('solur').update(upd)
         .eq('id', s.id).eq('status', 'drog').is('krafa_sent_at', null).is('paid_at', null).select('id,num,samtals');
       if (u.error) throw u.error;
       if (!(u.data || []).length) return { stada: 'ekki-drog', num: s.num };
@@ -266,6 +270,7 @@
       nr: (d.meta && d.meta.nr) || rep.uttekt_nr || '', dags: (d.meta && d.meta.dags) || '',
       madur: (d.meta && d.meta.madur) || '',
       linur: lin, autoLinur: [], verdTotal: gross - af, verdGross: gross,
+      texti: String(verd.texti || '').trim(),
       saleId: verd.sale_id || null, saleNum: verd.sale_num || null
     };
   }

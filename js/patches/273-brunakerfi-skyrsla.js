@@ -1873,7 +1873,7 @@
             nr: (S.data.meta && S.data.meta.nr) || '',
             dags: (S.data.meta && S.data.meta.dags) || '',
             madur: (S.data.meta && S.data.meta.madur) || '',
-            linur: mInv.linur, autoLinur: autoVerdLines(),
+            linur: mInv.linur, autoLinur: autoVerdLines(), texti: String((S.data.verd && S.data.verd.texti) || '').trim(),
             verdTotal: mInv.verdTotal, verdGross: mInv.verdGross,
             saleId: (S.data.verd && S.data.verd.sale_id) || null,
             saleNum: (S.data.verd && S.data.verd.sale_num) || null,
