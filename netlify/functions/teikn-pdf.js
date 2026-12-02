@@ -87,7 +87,12 @@ export default async (req) => {
         if (Date.now() - t0 > 3000) break;                 // tímaþakið rann út — engin tími í aðra umferð
       }
       if (!r && !lokar && target.hostname !== GEYMSLA) { r = await Spegill.saekjaSpegil(target.href, 6000); if (r) leid = 'spegill'; }
-      if (!r) return villa(502, Spegill.villaTexti(target.href, stada), { beint: target.href, lokad: lokar && (!stada || stada === 403) });
+      if (!r) {
+        const lokad = lokar && (!stada || stada === 403);
+        // ekki í speglinum og safnið lokar → í biðröð fyrir vaktina á Skrifstofutölvunni; 451 reynir sjálfkrafa aftur
+        const bidrod = lokad ? await Spegill.skraIBidrod(target.href) : false;
+        return villa(502, Spegill.villaTexti(target.href, stada, bidrod), { beint: target.href, lokad, bidrod });
+      }
       const lengd = Number(r.headers.get('content-length') || 0);
       if (lengd > HAMARK) return villa(413, 'Skjalið er stærra en 40 MB');
       const headers = new Headers(cors);

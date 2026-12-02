@@ -1983,6 +1983,7 @@
     const e = new Error((d && d.error) || ('Skjalið fékkst ekki (' + r.status + ')'));
     e.beint = (d && d.beint) || (erBeintPdf(slod) || erBeintTif(slod) ? slod : '');
     e.lokad = !!(d && d.lokad);
+    e.bidrod = !!(d && d.bidrod);   // blaðið er í speglunarbiðröð (Skrifstofutölvan sækir það) — reynt aftur sjálfkrafa
     return e;
   }
   // Fyrsta síða PDF-teikningar (Kópavogur, Garðabær, Hafnarfjörður — engin smámynd í skránni) í mynd, lengri hlið = px
@@ -2051,7 +2052,12 @@
       el.setAttribute("data-fsk-byrjad", "1");   // prófin sjá hvaða reitir fóru af stað (aðeins þeir sem sáust)
       const px = +(el.getAttribute('data-px') || 380), tif = el.getAttribute('data-tif');
       (tif ? tifSmamynd(tif, px) : pdfSmamynd(el.getAttribute('data-pdf'), px))
-        .then((u) => { FSK.lokid++; fskSetja(el, u); }, (e) => { FSK.villur++; fskVilla(el, e); })
+        .then((u) => { FSK.lokid++; fskSetja(el, u); }, (e) => {
+          FSK.villur++; fskVilla(el, e);
+          // 02.12.2026: blaðið er í speglunarbiðröð (Hafnarfjörður) → reynt aftur á 8 s fresti, mest 12 sinnum (~1,5 mín)
+          const n = +(el.getAttribute('data-fsk-endur') || 0);
+          if (e && e.bidrod && n < 12) { el.setAttribute('data-fsk-endur', String(n + 1)); setTimeout(() => { if (el.isConnected && !el.querySelector(':scope > img')) { FSK.bid.push(el); fskNaesta(); } }, 8000); }
+        })
         .finally(() => { FSK.virk--; fskNaesta(); });
     }
   }
@@ -2066,7 +2072,7 @@
   }
   function fskVilla(el, e) {
     const b = el.querySelector(':scope > .gr-fsk-bid');
-    if (b) b.textContent = e && e.skemmt ? 'Skemmt hjá sveitarfélagi (' + e.skemmt + ' bæti)' : e && e.ofStor ? 'TIF ' + TeiknTif.mb(e.ofStor) + ' — of stór til að birta, ⬇ sækir' : e && e.lokad ? 'Safnið hleypir okkur ekki að — smelltu' : 'Engin forskoðun — smelltu til að opna';
+    if (b) b.textContent = e && e.skemmt ? 'Skemmt hjá sveitarfélagi (' + e.skemmt + ' bæti)' : e && e.ofStor ? 'TIF ' + TeiknTif.mb(e.ofStor) + ' — of stór til að birta, ⬇ sækir' : e && e.bidrod ? 'Sæki af safninu…' : e && e.lokad ? 'Safnið hleypir okkur ekki að — smelltu' : 'Engin forskoðun — smelltu til að opna';
   }
   // Bein <img> í smámynd sem brást (skjalasafnið niðri) → staðgengill segir það, engin brotin mynd
   document.addEventListener('error', (e) => {
@@ -2248,6 +2254,7 @@
       b.textContent = inni.length ? '✓ Í safni' : 'Vista í safn';
       b.title = inni.length ? 'Í teikningasafni: ' + inni.join(', ') + ' — smelltu til að vista líka á annað svæði' : 'Vista blaðið í teikningasafn fasteignarinnar — á svæði, t.d. „Asparfell 12 · 1. hæð“';
     };
+    const endurTilr = {};   // 02.12.2026: blað í speglunarbiðröð → endurtilraunir per blað
     const syna = (n) => {
       if (n < 0 || n >= fjoldi || n === nr) return;
       nr = n; const it = safn[n], k = ++kall;
@@ -2276,6 +2283,9 @@
         const beint = e && e.beint && /^https:\/\//i.test(e.beint) ? e.beint : '';
         bid.innerHTML = esc((e && e.message) || String(e) || 'Myndin fékkst ekki.') +
           (beint ? '<br><a class="ssp-btn" href="' + esc(beint) + '" target="_blank" rel="noopener" style="margin-top:10px;display:inline-block">Opna hjá safninu ↗</a>' : '');
+        // 02.12.2026: í speglunarbiðröð → reynt aftur á 6 s fresti (mest 15 sinnum ≈ 1,5 mín) meðan sama blað er opið
+        endurTilr[n] = (endurTilr[n] || 0) + 1;
+        if (e && e.bidrod && endurTilr[n] <= 15) setTimeout(() => { if (k === kall && nr === n) { nr = -1; syna(n); } }, 6000);
       });
     };
     // ── skrunhjól: aðdráttur um bendilinn; síðan sjálf skrunar aldrei meðan skoðarinn er opinn

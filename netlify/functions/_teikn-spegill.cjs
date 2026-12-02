@@ -62,14 +62,34 @@ async function saekjaSpegil(slod, ms) {
   return null;
 }
 
+// 02.12.2026 (síðar sama dag): blað sem er ekki í speglinum fer í biðröðina teikn_spegill_bidrod; vaktin á
+// Skrifstofutölvunni (tools/teikn-spegill-vakt.cjs, á mínútu fresti, íslensk tenging) speglar það og skoðarinn (451)
+// reynir sjálfkrafa aftur. Skilar true ef skráð. Kastar aldrei — biðröðin má aldrei fella svarið.
+async function skraIBidrod(slod) {
+  const lykill = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+  if (!lykill) return false;
+  let host = ''; try { host = new URL(slod).hostname; } catch (_) { return false; }
+  try {
+    const r = await fetch(GEYMSLA + '/rest/v1/teikn_spegill_bidrod?on_conflict=slod', {
+      method: 'POST',
+      headers: { apikey: lykill, Authorization: 'Bearer ' + lykill, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
+      // lokid_at: null → blað sem hvarf úr speglinum fer aftur í biðröð; tilraunir haldast (vaktin hættir eftir 5)
+      body: JSON.stringify({ slod, hysill: host, bedid_at: new Date().toISOString(), lokid_at: null }),
+      signal: AbortSignal.timeout(2000),
+    });
+    return r.ok;
+  } catch (_) { return false; }
+}
+
 // Villutexti sem segir hvað gerðist — ekki „PDF fékkst ekki (502)", og ekki „PDF" um TIF-skönnun.
-function villaTexti(slod, stada) {
+function villaTexti(slod, stada, bidrod) {
   let host = ''; try { host = new URL(slod).hostname; } catch (_) {}
   const safn = SAFN_NAFN[host] ? 'Teikningasafn ' + SAFN_NAFN[host] : 'Teikningasafnið';
+  if (bidrod) return 'Sæki blaðið af teikningasafni ' + (SAFN_NAFN[host] || '') + ' — tekur venjulega innan við mínútu. Reyni sjálfkrafa aftur…';
   // lokunin sést sem ekkert svar (https) eða 403 (http) — annað svar (404 o.s.frv.) er safnið sjálft að svara
   if (LOKAR_ERLENDUM.has(host) && (!stada || stada === 403)) return safn + ' hleypir ekki netþjóninum okkar að og blaðið er ekki komið í spegilinn — opnaðu það beint hjá safninu.';
   if (stada) return safn + ' svaraði ' + stada + '.';
   return safn + ' svaraði ekki í tæka tíð — reyndu aftur eða opnaðu blaðið beint hjá safninu.';
 }
 
-module.exports = { GEYMSLA, FATA, MAPPA, LOKAR_ERLENDUM, SAFN_NAFN, spegilLykill, spegilSlod, upphalSlod, saekjaSpegil, villaTexti };
+module.exports = { GEYMSLA, FATA, MAPPA, LOKAR_ERLENDUM, SAFN_NAFN, spegilLykill, spegilSlod, upphalSlod, saekjaSpegil, villaTexti, skraIBidrod };

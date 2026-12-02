@@ -82,7 +82,10 @@ export default async (req) => {
         try { const b = await saekjaMedThaki(target.href, lokar ? 4000 : 9000, { redirect: 'follow' }); if (b.status === 200) r = b; else stada = b.status; } catch (_) {}
       }
       if (!r && !lokar) r = await Spegill.saekjaSpegil(target.href, 6000);
-      if (!r) return svara(502, { villa: Spegill.villaTexti(target.href, stada) });
+      if (!r) {
+        const bidrod = lokar && (!stada || stada === 403) ? await Spegill.skraIBidrod(target.href) : false;
+        return svara(502, { villa: Spegill.villaTexti(target.href, stada, bidrod), bidrod });
+      }
       const bl = await pdfBlad(r);
       return bl ? svara(200, { ...bl, heimild: 'pdf' }, true) : svara(422, { villa: 'Engin MediaBox' });
     }
