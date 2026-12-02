@@ -144,10 +144,10 @@
   // (its .btn/.pill/.chip names collide with the app), so the needed
   // classes are inlined here with an rf-/rfa- prefix.
   function injectStyles(){
-    // 02.12.2026: v10 — rf-tek grid + bits nowrap (v9 hafði wrap sem ýtti 🚨 ofan í áætlun).
-    if(document.getElementById('_rf-styles-v10')) return;
-    ['_rf-styles','_rf-styles-v3','_rf-styles-v4','_rf-styles-v5','_rf-styles-v6','_rf-styles-v7','_rf-styles-v8','_rf-styles-v9'].forEach(function(id){ var o=document.getElementById(id); if(o) o.remove(); });
-    var s=document.createElement('style'); s.id='_rf-styles-v10';
+    // 02.12.2026: v11 — Kerfi úr v_thjonusta_stada + tekjur lóðréttar við þjónustulínur.
+    if(document.getElementById('_rf-styles-v11')) return;
+    ['_rf-styles','_rf-styles-v3','_rf-styles-v4','_rf-styles-v5','_rf-styles-v6','_rf-styles-v7','_rf-styles-v8','_rf-styles-v9','_rf-styles-v10'].forEach(function(id){ var o=document.getElementById(id); if(o) o.remove(); });
+    var s=document.createElement('style'); s.id='_rf-styles-v11';
     var P='#view-rekstrarfelog ';
     var B=P+'.rf-buildings ';
     var METB='linear-gradient(180deg,#2f333b,#1b1e24 60%,#111318)';
@@ -304,17 +304,19 @@
       P+'.rf-tbl td.rf-notacell{vertical-align:middle;min-width:0;overflow:hidden}',
       // ── Tekjur 2025 / 2026 (02.12.2026): upphæð á reikningum + Slt/Bk-skipting ──
       P+'.rf-tbl td.rf-tekjur-cell{vertical-align:middle;padding-left:8px!important;padding-right:8px!important}',
-      // 02.12.2026: þrjár FASTAR raðir svo 2025/2026-upphæðir sitji í sömu hæð (áætlunarlína tekur pláss líka tómt).
-      // Bits (🧯/🚨) mega EKKI wrap-a niður á áætlunarröðina — annars líta undirupphæðir misháar út.
-      P+'.rf-tek{display:grid;grid-template-rows:16px 15px 12px;align-content:center;justify-items:end;row-gap:1px;line-height:1;min-width:0;min-height:46px}',
-      P+'.rf-tek__v{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12.5px;font-weight:700;color:#11141c;white-space:nowrap;line-height:16px}',
+      // 02.12.2026: heild ofan (jafnhá árshaus), svo EIN lína per þjónustu (Tæki/Kerfi/Leiðslur…)
+      // í sömu 20px-röðum og árskassarnir — Agnar: „lóðrétt miðað við þjónustuna í kössunum".
+      P+'.rf-tek{display:flex;flex-direction:column;align-items:flex-end;justify-content:flex-start;line-height:1;min-width:0;padding-top:0}',
+      P+'.rf-tek__v{height:22px;display:flex;align-items:center;justify-content:flex-end;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12.5px;font-weight:700;color:#11141c;white-space:nowrap}',
       P+'.rf-tek__v.is-zero{color:#cbd2dc;font-weight:500}',
       P+'.rf-tek__v.is-mix{color:#8a6410}',
-      P+'.rf-tek__b{display:flex;flex-wrap:nowrap;justify-content:flex-end;align-items:center;gap:2px 6px;height:15px;overflow:hidden;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:10px;font-weight:600;color:#5b6472;line-height:15px;white-space:nowrap}',
-      P+'.rf-tek__b .sl{color:#1d4ed8}',
-      P+'.rf-tek__b .br{color:#b91c1c}',
-      P+'.rf-tek__b .ud{color:#7c3aed}',
-      P+'.rf-tek__a{height:12px;font-size:9.5px;font-weight:600;color:#8a6410;white-space:nowrap;line-height:12px;overflow:hidden;text-overflow:ellipsis;max-width:100%}',
+      P+'.rf-tek__lines{display:grid;grid-auto-rows:20px;justify-items:end;min-width:0}',
+      P+'.rf-tek__lines>span{display:flex;align-items:center;justify-content:flex-end;height:20px;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:10.5px;font-weight:600;color:#5b6472;white-space:nowrap}',
+      P+'.rf-tek__lines .sl{color:#1d4ed8}',
+      P+'.rf-tek__lines .br{color:#b91c1c}',
+      P+'.rf-tek__lines .ud{color:#7c3aed}',
+      P+'.rf-tek__lines .mut{color:#cbd2dc;font-weight:500}',
+      P+'.rf-tek__a{height:12px;margin-top:2px;font-size:9.5px;font-weight:600;color:#8a6410;white-space:nowrap;line-height:12px;overflow:hidden;text-overflow:ellipsis;max-width:100%}',
       P+'.rf-ybs__lab b{font-weight:700;font-variant-numeric:tabular-nums;margin-left:3px;color:#334155}',
       P+'.rf-goldrow{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto;align-items:stretch}',
       P+'.rf-goldrow .rf-gold{margin-left:0;min-width:168px}',
@@ -639,7 +641,7 @@
       B+'.rf-build-key ul{margin:6px 0 0;padding-inline-start:19px;line-height:1.55}',
       '@media(max-width:760px){'+B+'.rf-stats{grid-template-columns:repeat(2,minmax(0,1fr))}'+B+'.rf-bsearch{flex-basis:100%;margin-left:0}'+B+'.rf-goldrow,'+B+'.rf-gold{margin-left:0}}',
       B+'.rf-tek__v{color:#193659}',
-      B+'.rf-tek__b{color:#526680}',
+      B+'.rf-tek__lines>span{color:#526680}',
       // ── SPJÖLD (29.11.2026, Agnar: „bæta við card view með hverri eign"): sama tafla, ein bygging á hverju spjaldi.
       // Aðeins útlit — raðirnar, takkarnir og akstursmerkið eru þau sömu (engin ný gagnaleið). Hrunið spjald = mynd, nafn, heimilisfang, tölur;
       // ▸ opnar nótu, ártalsstrimil, akstur og aðgerðir.
@@ -2540,11 +2542,19 @@
     // v_thjonusta_stada (R6 í docs/GAGNALIKAN.md) — stigleiðsla, vatnsúðakerfi og hver sú tegund sem bætist við í `kerfi`
     // birtist í „Næsta skoðun" án frekari kóða. Bregðist sóknin standa línurnar tvær óbreyttar.
     var adrarThj = {}, adrarAr = {};
+    // 02.12.2026: brunaviðvörunarkerfi úr v_thjonusta_stada (R6) — AppSettings-kortið
+    // (brunakerfi_customers) er eftir á hjá Center Hótel (Þingholt Apt. o.fl. höfðu
+    // Kerfi í viewinu en ekki Kerfi-línu á borðinu).
+    var bruThj = {};
     try {
       if (coIds.length && window.DB && DB.sb) {
-        var thq = await DB.sb.from('v_thjonusta_stada').select('fyrirtaeki_id,kerfi,kerfi_heiti,naesta_skodun,manudur').in('fyrirtaeki_id', coIds).eq('i_thjonustu', true).not('kerfi', 'in', '(slokkvitaeki,brunavidvorunarkerfi)');
+        var thq = await DB.sb.from('v_thjonusta_stada').select('fyrirtaeki_id,kerfi,kerfi_heiti,naesta_skodun,manudur').in('fyrirtaeki_id', coIds).eq('i_thjonustu', true).neq('kerfi', 'slokkvitaeki');
         if (thq.error) throw thq.error;
-        (thq.data||[]).forEach(function(r){ (adrarThj[String(r.fyrirtaeki_id)] = adrarThj[String(r.fyrirtaeki_id)] || []).push(r); });
+        (thq.data||[]).forEach(function(r){
+          var kid = String(r.fyrirtaeki_id);
+          if (r.kerfi === 'brunavidvorunarkerfi') { bruThj[kid] = r; return; }
+          (adrarThj[kid] = adrarThj[kid] || []).push(r);
+        });
         // Ársreitirnir (Leiðslur / Úðakerfi …): skýrsla og reikningur per ár úr atburðabókinni (R4). Aðeins sótt ef einhver staður er í slíkri þjónustu.
         if (Object.keys(adrarThj).length) {
           var atq = await DB.sb.from('stadur_atburdir').select('fyrirtaeki_id,kerfi,ar,tegund').in('fyrirtaeki_id', Object.keys(adrarThj)).not('kerfi', 'in', '(slokkvitaeki,brunavidvorunarkerfi)').not('kerfi', 'is', null).limit(3000);
@@ -2659,14 +2669,26 @@
       var slHasData = units>0 || hasRep || d24 || d25 || d26 || lkYears.length>0 || !!f23;
       // ── brunakerfis-hlið sömu byggingar (sami staður = sama fyrirtaeki-röð) ──
       var bx = co ? bru.get(co.id) : null;
+      // Ef viewið segir í þjónustu en AppSettings-kortið vantar: búa til létt bx
+      // svo Kerfi-lína + næsta skoðun hafi heimild (R6 / v_thjonusta_stada).
+      if (!bx && co && bruThj[String(co.id)]) {
+        var _bt = bruThj[String(co.id)];
+        bx = { inService:true, units:0, years:{}, next:_bt.naesta_skodun || null, month:+_bt.manudur||0 };
+      } else if (bx && co && bruThj[String(co.id)] && !bx.next && bruThj[String(co.id)].naesta_skodun) {
+        bx.next = bruThj[String(co.id)].naesta_skodun;
+      }
       var bUnits = bx ? (bx.units||0) : 0;
       var bY = bx ? (bx.years||{}) : {};
       var bHasData = !!(bx && (bx.inService || Object.keys(bY).length));
-      // „Í brunakerfisþjónustu" = skráð í þjónustukortið (brunakerfi_customers → inService).
-      // 02.12.2026: ef AppSettings er ekki tilbúið við fyrstu teikningu dettur inService út
-      // þótt brunakerfis-skjöl séu á staðnum (Miðgarður: Kerfi-lína + einingar hurfu).
-      // Skýrsla/skjal á skrá = staðurinn ER í þjónustu — sýna Kerfi/🚨 þá líka.
-      var bruInSvc = !!(bx && (bx.inService || Object.keys(bx.years||{}).length>0));
+      // „Í brunakerfisþjónustu": v_thjonusta_stada (R6) fyrst, svo AppSettings-kort /
+      // brunaskjöl (eldri leið). Reikningur með vidskiptategund=brunakerfi er líka merki.
+      var _bkInv = !!(co && invByCo[String(co.id)] && (
+        (invByCo[String(co.id)][PREVY] && invByCo[String(co.id)][PREVY].bk) ||
+        (invByCo[String(co.id)][CURY] && invByCo[String(co.id)][CURY].bk)
+      ));
+      var bruInSvc = !!(co && bruThj[String(co.id)]) ||
+        !!(bx && (bx.inService || Object.keys(bx.years||{}).length>0)) ||
+        _bkInv;
       var bOver = !!(bx && bx.next && bx.next < today);
       if (firstTime(co,b)) {
         if (bruInSvc) nBruSvc++;
@@ -2848,18 +2870,29 @@
         var tot = bag ? Math.round(bag.tot) : 0;
         var aaetlun = isCur && bag ? Math.round(bag.aaetlun || 0) : 0;
         var komid = isCur && bag ? Math.round(bag.komid || 0) : tot;
-        var bits = [];
-        if (bag && bag.slt) bits.push('<span class="sl" title="Slökkvitækjaþjónusta '+y+(isCur && !(invByCo[String(co&&co.id)]&&invByCo[String(co.id)][CURY]&&invByCo[String(co.id)][CURY].slt)?' · áætlun úr '+PREVY:'')+'">🧯 '+String(Math.round(bag.slt)).replace(/\B(?=(\d{3})+(?!\d))/g,'.')+'</span>');
-        if (bag && bag.bk) bits.push('<span class="br" title="Brunakerfisþjónusta '+y+(isCur && !(invByCo[String(co&&co.id)]&&invByCo[String(co.id)][CURY]&&invByCo[String(co.id)][CURY].bk)?' · áætlun úr '+PREVY:'')+'">🚨 '+String(Math.round(bag.bk)).replace(/\B(?=(\d{3})+(?!\d))/g,'.')+'</span>');
-        if (bag && bag.ud) bits.push('<span class="ud" title="Úðakerfi '+y+(isCur && !(invByCo[String(co&&co.id)]&&invByCo[String(co.id)][CURY]&&invByCo[String(co.id)][CURY].ud)?' · áætlun úr '+PREVY:'')+'">💧 '+String(Math.round(bag.ud)).replace(/\B(?=(\d{3})+(?!\d))/g,'.')+'</span>');
+        function fmtAmt(n){ return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'.'); }
+        function lineAmt(cat, icon, cls, titleBase){
+          var n = bag ? (+bag[cat] || 0) : 0;
+          var fromPrev = isCur && n && !(invByCo[String(co&&co.id)] && invByCo[String(co.id)][CURY] && invByCo[String(co.id)][CURY][cat]);
+          if (!n) return '<span class="mut" title="'+esc(titleBase)+'">—</span>';
+          return '<span class="'+cls+'" title="'+esc(titleBase+(fromPrev?' · áætlun úr '+PREVY:''))+'">'+icon+' '+fmtAmt(n)+'</span>';
+        }
+        // Sömu raðir og í árskössunum: Tæki → Kerfi → Leiðslur/Úði…
+        var lines = [];
+        if (showSl) lines.push(lineAmt('slt', '🧯', 'sl', 'Slökkvitækjaþjónusta '+y));
+        if (_showBrRow) lines.push(lineAmt('bk', '🚨', 'br', 'Brunakerfisþjónusta '+y));
+        _adr.forEach(function(r){
+          if (r.kerfi === 'vatnsudakerfi') lines.push(lineAmt('ud', '💧', 'ud', 'Úðakerfi '+y));
+          else lines.push('<span class="mut" title="'+esc(r.kerfi_heiti||r.kerfi)+'">—</span>');
+        });
         var tip = isCur
-          ? (CURY+' = komnir reikningar'+ (komid?(' '+String(komid).replace(/\B(?=(\d{3})+(?!\d))/g,'.')+' kr'):'') + (aaetlun?(' + áætlun úr '+PREVY+' '+String(aaetlun).replace(/\B(?=(\d{3})+(?!\d))/g,'.')+' kr'):'') + (tot?'':'. Tómt ef hvorki reikningur né '+PREVY+'.'))
+          ? (CURY+' = komnir reikningar'+ (komid?(' '+fmtAmt(komid)+' kr'):'') + (aaetlun?(' + áætlun úr '+PREVY+' '+fmtAmt(aaetlun)+' kr'):'') + (tot?'':'. Tómt ef hvorki reikningur né '+PREVY+'.'))
           : ('Reikningar '+y+' m. vsk. Tómt ef enginn reikningur / byrjaði '+CURY+'.');
         return '<td class="rf-tekjur-cell" title="'+esc(tip)+'">'+
           '<div class="rf-tek">'+
-            '<span class="rf-tek__v'+(tot?'':' is-zero')+(aaetlun?' is-mix':'')+'">'+(tot?String(tot).replace(/\B(?=(\d{3})+(?!\d))/g,'.')+' kr':'—')+'</span>'+
-            '<span class="rf-tek__b">'+(bits.join('')||'')+'</span>'+
-            '<span class="rf-tek__a"'+(aaetlun?' title="Óklárað '+CURY+' — borið yfir frá '+PREVY+'"':'')+'>'+(aaetlun?('áætlun '+String(aaetlun).replace(/\B(?=(\d{3})+(?!\d))/g,'.')+' úr '+PREVY):'')+'</span>'+
+            '<span class="rf-tek__v'+(tot?'':' is-zero')+(aaetlun?' is-mix':'')+'">'+(tot?fmtAmt(tot)+' kr':'—')+'</span>'+
+            '<div class="rf-tek__lines">'+lines.join('')+'</div>'+
+            '<span class="rf-tek__a"'+(aaetlun?' title="Óklárað '+CURY+' — borið yfir frá '+PREVY+'"':'')+'>'+(aaetlun?('áætlun '+fmtAmt(aaetlun)+' úr '+PREVY):'')+'</span>'+
           '</div></td>';
       }
       var detailCells=unitCell+yTds+
