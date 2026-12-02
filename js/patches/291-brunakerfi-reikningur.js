@@ -61,7 +61,7 @@
     const sb = SB(); if (!sb) return null;
     if (saleId) {
       try {
-        const r = await sb.from('solur').select('id,num,status,samtals,paid_at,krafa_sent_at,invoiced_at').eq('id', saleId).limit(1);   // 07.09.2026: staða reiknings á ársyfirlit 274
+        const r = await sb.from('solur').select('id,num,status,samtals,athugasemdir,paid_at,krafa_sent_at,invoiced_at').eq('id', saleId).limit(1);   // 07.09.2026: staða reiknings á ársyfirlit 274
         const row = r && r.data && r.data[0];
         if (row && row.status !== 'void') return row;
       } catch (_) {}
@@ -230,10 +230,13 @@
       if (b.missingPrice) return { stada: 'engar-linur', num: s.num };
       const mynd = l => JSON.stringify((l || []).map(x => [String(x.desc || ''), +x.qty || 0, Math.round((+x.unit_price_ex_vat || 0) * 100)]));
       // „Texti á reikning": aðeins skrifaður þegar hann er til á skýrslunni — tómur reitur þurrkar ALDREI texta sem er á drögunum
-      const textiNytt = (o.texti && o.texti !== String(s.athugasemdir || '')) ? o.texti : null;
-      if (!textiNytt && mynd(s.linur) === mynd(b.row.linur) && Math.round(+s.samtals || 0) === Math.round(b.row.samtals) && Math.round(+s.afslattur || 0) === Math.round(b.row.afslattur)) return { stada: 'eins', num: s.num, samtals: +s.samtals || 0 };
+      // 02.12.2026 (Agnar: „gleymdi að setja textann á reikninginn"): hafi reiturinn verið notaður á skýrslunni (lykillinn
+      // verd.texti er til) ræður hann textanum á drögunum — líka þegar hann er tæmdur. Skýrsla sem hefur aldrei borið
+      // lykilinn snertir textann ekki.
+      const textiNytt = (o.textiSett && o.texti !== String(s.athugasemdir || '').trim()) ? o.texti : null;
+      if (textiNytt === null && mynd(s.linur) === mynd(b.row.linur) && Math.round(+s.samtals || 0) === Math.round(b.row.samtals) && Math.round(+s.afslattur || 0) === Math.round(b.row.afslattur)) return { stada: 'eins', num: s.num, samtals: +s.samtals || 0 };
       const upd = { linur: b.row.linur, upphaed_an_vsk: b.row.upphaed_an_vsk, vsk_upphaed: b.row.vsk_upphaed, samtals: b.row.samtals, afslattur: b.row.afslattur };
-      if (textiNytt) upd.athugasemdir = textiNytt;
+      if (textiNytt !== null) upd.athugasemdir = textiNytt;
       const u = await sb.from('solur').update(upd)
         .eq('id', s.id).eq('status', 'drog').is('krafa_sent_at', null).is('paid_at', null).select('id,num,samtals');
       if (u.error) throw u.error;
@@ -270,7 +273,7 @@
       nr: (d.meta && d.meta.nr) || rep.uttekt_nr || '', dags: (d.meta && d.meta.dags) || '',
       madur: (d.meta && d.meta.madur) || '',
       linur: lin, autoLinur: [], verdTotal: gross - af, verdGross: gross,
-      texti: String(verd.texti || '').trim(),
+      texti: String(verd.texti || '').trim(), textiSett: typeof verd.texti === 'string',
       saleId: verd.sale_id || null, saleNum: verd.sale_num || null
     };
   }

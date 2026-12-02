@@ -1379,7 +1379,7 @@
             (erLokid ? '<div class="b274-rod" id="_bkc-pdfupp-rod"' + (_bladBreytt && !_aflaest ? '' : ' style="display:none"') + '><span class="b274-hint">Lokinni skýrslu var breytt — PDF-skjalið er enn það gamla.</span><span class="b274-sp"></span><button type="button" class="_bkc-act b274-graenn" id="_bkc-pdfupp">↻ Uppfæra PDF</button></div>' : '') +
             (repNow ? textaReitur('Upplýsingar um úttekt', 'fer á skýrsluna sem „Samantekt skoðunar“', 'samantekt', repNow.data.samantekt, 'Stutt lýsing á úttektinni og því sem var gert…') +
               textaReitur('Athugasemdir á skýrslu', 'ein í hverja línu · sést á skýrslunni, ekki á reikningnum', 'abend', repNow.data.abend, 't.d. Mælt er með að skipta út gömlum reykskynjurum') +
-              '<div class="b274-rod"><label class="b274-merki" for="_bkc-txt-texti">Texti á reikning</label><input class="b274-reitur b274-metainn" style="flex:1;min-width:0" id="_bkc-txt-texti" data-txtk="texti" type="text" autocomplete="off" value="' + esc((repNow.data.verd && repNow.data.verd.texti) || '') + '" placeholder="Sést sem „Vegna …“ lína á reikningnum"></div>' : '') +
+              '<div class="b274-rod"><label class="b274-merki" for="_bkc-txt-texti">Texti á reikning</label><input class="b274-reitur b274-metainn" style="flex:1;min-width:0" id="_bkc-txt-texti" data-txtk="texti" type="text" autocomplete="off" value="' + esc((repNow.data.verd && typeof repNow.data.verd.texti === 'string') ? repNow.data.verd.texti : ((repNow._inv && repNow._inv.athugasemdir) || '')) + '" placeholder="Sést sem „Vegna …“ lína á reikningnum"></div>' : '') +
             '<div><div class="b274-rl">Minnispunktur <small>vistast sjálfkrafa, sést á öllum tækjum</small></div>' +
               '<textarea class="_bkc-note b274-note" id="_bkc-note" placeholder="t.d. Lykill í hólfi hjá húsverði · hringja á undan…">' + esc(C.note) + '</textarea></div>' +
             // línur reiknings — ritillinn (sömu [data-vrep]-blokkir) sem tafla
@@ -1405,7 +1405,10 @@
                 // 02.10.2026 (Agnar: „drögin eiga ekki lengur við … það er fyrir og ég get ekki klárað nýja reikninginn"):
                 // ósend, ógreidd drög má ógilda héðan — þá stofnast nýr reikningur úr línunum eins og þær eru núna
                 ? (repNow._inv.status === 'drog' && !repNow._inv.krafa_sent_at && !repNow._inv.paid_at
-                    ? '<button type="button" class="_bkc-act _ghost" data-invogilda="' + repNow.id + '" title="Eyðir reikningsdrögunum (ógilt, afturkræft). Línurnar hér standa og „Klára — búa til reikning“ býr til ný.">Eyða drögunum</button>' : '') +
+                    ? '<button type="button" class="_bkc-act _ghost" data-invogilda="' + repNow.id + '" title="Eyðir reikningsdrögunum (ógilt, afturkræft). Línurnar hér standa og „Klára — búa til reikning“ býr til ný.">Eyða drögunum</button>' +
+                      // 02.12.2026 (Agnar: „á meðan það er ekki búið að senda drögin, þá væri gott að geta uppfært drög"): drögin
+                      // fylgja línunum og textanum sjálfkrafa — þessi takki gerir það sama strax og SEGIR hvað gerðist
+                      '<button type="button" class="_bkc-act _ghost" id="_bkc-uppfdrog" title="Setur línurnar og textann hér á reikningsdrögin núna">Uppfæra drög</button>' : '') +
                   '<button type="button" class="_bkc-act b274-malmur b274-stong" data-invpdf="' + repNow.id + '">🧾 Opna reikning ' + esc(repNow._inv.num || '') + '</button>'
                 : repNow && repNow.status === 'final'
                   ? '<button type="button" class="_bkc-act b274-graenn b274-stong" id="_bkc-reiknbar">✓ Klára skoðun — búa til reikning</button>'
@@ -1586,6 +1589,20 @@
     const vbk = w.querySelector('#_bkc-vidbotkarfa');
     if (vbk) vbk.addEventListener('click', e => { e.preventDefault(); if (window.VidbotKarfa && VidbotKarfa.open) VidbotKarfa.open(co.id, { co, year: NOW }); else toast('Körfu-pappinn (494) er ekki hlaðinn', true); });
     ['#_bkc-nyhaus', '#_bkc-nyfotur'].forEach(id => { const b = w.querySelector(id); if (b) b.addEventListener('click', () => { const n = w.querySelector('#_bkc-new'); if (n) n.click(); }); });
+    const uppfDrog = w.querySelector('#_bkc-uppfdrog');
+    if (uppfDrog && repNow) uppfDrog.addEventListener('click', async () => {
+      if (uppfDrog.disabled) return; uppfDrog.disabled = true;
+      try {
+        if (_vistT) { clearTimeout(_vistT); _vistT = null; const bb = _vistBid; _vistBid = {}; await Promise.all(Object.keys(bb).map(k => vistaVerdlinur(bb[k]))); }
+        const r = await samstillaDrog(repNow, { hljott: true });
+        const n = (r && r.num) || '';
+        if (r && r.stada === 'uppfaert') toast('Drög ' + n + ' uppfærð ✓ · ' + fmtKr(r.samtals));
+        else if (r && r.stada === 'eins') toast('Drög ' + n + ' eru uppfærð ✓ — sömu línur og texti og hér · ' + fmtKr(r.samtals));
+        else if (r && r.stada === 'ekki-drog') toast('Reikningur ' + n + ' er ekki lengur ósend drög — honum er ekki breytt héðan', true);
+        else if (r && r.stada === 'engar-linur') toast('Engar línur með verði til að setja á drögin', true);
+        else if (!r || r.stada !== 'villa') toast('Engin reikningsdrög tengd þessari skýrslu', true);
+      } finally { uppfDrog.disabled = false; }
+    });
     const iKrofur = w.querySelector('#_bkc-ikrofur');
     if (iKrofur) iKrofur.addEventListener('click', () => { close(); try { if (window.App && App.switchView) App.switchView('krofu-yfirlit'); } catch (_) {} });
     // „Endurreikna verð": skoðunarlínur og fastar línur upp á nýtt úr búnaði og verðlista (273 endurreikna)
