@@ -33,8 +33,15 @@ const jget = async (u) => { const r = await fetch(u, { headers: { Cookie: 'hub_u
 const TEG = { pdf: 'application/pdf', tif: 'image/tiff', tiff: 'image/tiff' };
 
 async function blodHuss(adr) {
-  const a = await jget(BASE + 'teikn-listi?heimilisfang=' + encodeURIComponent(adr));
-  const rs = (a.d && a.d.results) || [];
+  let a = await jget(BASE + 'teikn-listi?heimilisfang=' + encodeURIComponent(adr));
+  let rs = (a.d && a.d.results) || [];
+  // 02.12.2026: heimilisföng félaga eru oft í þágufalli („Álfabergi 20, 221") sem Landeignaskrá finnur ekki
+  // (97 af 218 Hfj-föngum). hus-upplysingar kann bæði föllin og skilar nefnifallinu — sama leið og 374 notar.
+  if (!rs.length) {
+    const hu = await jget(BASE.replace(/api\/$/, '.netlify/functions/') + 'hus-upplysingar?heimilisfang=' + encodeURIComponent(adr)).catch(() => ({}));
+    const nf = hu.d && hu.d.eign && !hu.d.eign.oviss && hu.d.eign.label;
+    if (nf) { adr = nf; a = await jget(BASE + 'teikn-listi?heimilisfang=' + encodeURIComponent(nf)); rs = (a.d && a.d.results) || []; }
+  }
   const g = adr.toLowerCase();
   const e = rs.find(x => (x.label || '').toLowerCase().startsWith(g + ' ')) || rs[0];
   if (!e || !e.landnr) return { villa: 'staðfang fannst ekki (' + a.status + ')' };

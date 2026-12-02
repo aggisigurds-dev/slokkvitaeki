@@ -144,11 +144,12 @@
   }
 
   function vornEl(inp, buaTil) {
-    let v = inp.parentNode && inp.parentNode.querySelector(':scope > .hfv-vorn');
+    const akkeri = (inp.closest && inp.closest('.hfv-wrap')) || inp;   // undir reitnum, ekki inni í 🔍-umgjörðinni
+    let v = akkeri.parentNode && akkeri.parentNode.querySelector(':scope > .hfv-vorn');
     if (!v && buaTil) {
       v = document.createElement('div');
       v.className = 'hfv-vorn';
-      inp.insertAdjacentElement('afterend', v);
+      akkeri.insertAdjacentElement('afterend', v);
     }
     return v || null;
   }
@@ -177,11 +178,11 @@
     try { inp.focus(); } catch (_) {}
   }
 
-  async function leita(inp) {
+  async function leita(inp, thvinga) {
     const q = String(inp.value || '').trim();
     // Reiturinn ber nákvæmlega staðfangið sem var valið → engin þörf á tillögum (og kemur í veg fyrir
-    // að listinn opnist aftur eftir val). sidastValid hreinsast um leið og notandinn breytir gildinu.
-    if (sidastValid && norm(q) === sidastValid) { loka(); return; }
+    // að listinn opnist aftur eftir val). sidastValid hreinsast um leið og notandinn breytir gildinu. 🔍 þvingar leit.
+    if (!thvinga && sidastValid && norm(q) === sidastValid) { loka(); return; }
     sidastValid = '';
     if (q.length < 3 || !(window.Landnr && Landnr.search)) { loka(); return; }
     const my = ++seq;
@@ -194,20 +195,163 @@
     syna(inp);
   }
 
-  // Mjúk vörn: þegar reiturinn missir fókus, athuga hvort gildið sé raunverulegt staðfang í HMS.
-  async function stadfesta(inp) {
-    const q = String(inp.value || '').trim();
-    if (!q) { setjaVorn(inp, null); return; }
-    if (sidastValid && norm(q) === sidastValid) { setjaVorn(inp, 'ok', 'Staðfang staðfest í HMS.'); return; }
-    if (!(window.Landnr && Landnr.search)) { setjaVorn(inp, null); return; }
-    // pósthólf / box — sleppum vörninni
-    if (/^p[óo]sth[óo]lf|^box\b|^p\.?o\.?\s*box/i.test(q)) { setjaVorn(inp, null); return; }
-    let rows = [];
-    try { rows = await Landnr.search(q); } catch (_) { setjaVorn(inp, null); return; }
-    const fann = rows.map(thattaLabel).some((p) => norm(p.canon) === norm(q) || norm(p.gataNr) === norm(q.split(',')[0]));
-    if (fann) setjaVorn(inp, 'ok', 'Heimilisfangið finnst í Staðfangaskrá HMS.');
-    else setjaVorn(inp, 'vara', 'Fann ekki þetta heimilisfang í Staðfangaskrá HMS — veldu af listanum ef það á við (vistun stöðvast ekki).');
+  // Mjúk vörn (þegar reiturinn missir fókus / glugginn opnast): athugaReit hér að neðan — ✓/⚠ í reitnum.
+
+  /* ── 02.12.2026 ✓/⚠ VIÐ HEIMILISFANG (Agnar: „bæta við leitartakka inn í heimilisfang og láta birtast Checkmark ef
+     það finnur það, þá kanski auðveldara að finna fyrirtækin sem eru ekki rétt tengd") ─────────────────────────────
+     Ein mæling, notuð á tveimur stöðum: fyrirtækjaglugganum (🔍 + merki inni í reitnum) og prófíl félagsins (500).
+     landnr?greina=1 leiðréttir götuheitið þjónsmegin (broddstafir, þágufall, innsláttarvillur, póstnr/staður án kommu)
+     og segir hvernig það var skrifað. ✓ = staðfang finnst í HMS eins og það er skráð (nefnifall eða þágufall, rétt
+     póstnúmer og staður). ⚠ = finnst aðeins eftir leiðréttingu → tillaga að réttu heiti. ✕ = finnst ekki.
+     LES AÐEINS; ekkert er vistað nema notandinn velji tillöguna í glugganum og ýti á Vista. */
+  const fella = (s) => String(s || '').normalize('NFC').toLowerCase().replace(/ð/g, 'd').replace(/þ/g, 'th').replace(/æ/g, 'ae')
+    .normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  // Staður í þágufalli („108 Reykjavík", „220 Hafnarfirði", „200 Kópavogi", „270 Mosfellsbæ") er líka rétt.
+  function stadarFoll(nf) {
+    const s = String(nf || ''), f = [s];
+    if (/fjörður$/.test(s)) f.push(s.replace(/fjörður$/, 'firði'));
+    else if (/staðir$/.test(s)) f.push(s.replace(/staðir$/, 'stöðum'));
+    else if (/ar$/.test(s)) f.push(s.replace(/ar$/, 'um'));
+    else if (/ur$/.test(s)) f.push(s.replace(/ur$/, 'i'));
+    else if (/(nes|foss|vatn|holt)$/.test(s)) f.push(s + 'i');
+    return f.map(fella);
   }
+  const skodMinni = new Map();
+  function skoda(q) {
+    const k = norm(q);
+    if (skodMinni.has(k)) return skodMinni.get(k);
+    const p = (async () => {
+      let d = null;
+      try { d = await (await fetch('/.netlify/functions/landnr?greina=1&leit=' + encodeURIComponent(q), { signal: AbortSignal.timeout(20000) })).json(); }
+      catch (_) { return { stada: 'villa', texti: 'Náði ekki í Staðfangaskrá HMS — reyndu aftur.' }; }
+      const g = (d && d.greining) || {};
+      const rows = ((d && d.results) || []).map(thattaLabel);
+      if (!rows.length) return { stada: 'finnst', texti: 'Finnst ekki í Staðfangaskrá HMS' + (g.nf ? ' (nálægasta gata: ' + g.nf + ')' : '') + '.' };
+      const nrStr = g.husnr != null ? g.husnr + (g.bokst || '') : '';
+      const iPn = g.postnr ? rows.filter((p) => +p.postnr === +g.postnr) : rows;
+      const sama = (iPn.length ? iPn : rows).filter((p) => !nrStr || norm(p.gataNr) === norm((g.nf || '') + ' ' + nrStr));
+      const best = sama[0] || (iPn.length ? iPn : rows)[0];
+      const fall = g.form === 'nf' || g.form === 'tgf';
+      const pnOk = !g.postnr || +best.postnr === +g.postnr;
+      const stOk = !g.stadur || !best.stadur || stadarFoll(best.stadur).includes(fella(g.stadur));
+      const eitt = sama.length === 1 || (sama.length > 1 && new Set(sama.map((p) => p.landnr)).size === 1);
+      if (fall && pnOk && stOk && sama.length && eitt) {
+        return { stada: 'ok', landnr: best.landnr, texti: 'Staðfest í HMS — ' + best.gataNr + (best.postnr ? ', ' + best.postnr : '') + ' · L ' + best.landnr + (g.form === 'tgf' ? ' (þágufall)' : '') + '.' };
+      }
+      const af = [];
+      if (!fall && g.form === 'stafsetning') af.push('stafsetning götu');
+      else if (!fall && g.form === 'villa') af.push('götuheiti leiðrétt (' + g.gata + ' → ' + g.nf + ')');
+      if (!pnOk) af.push('póstnúmer ' + g.postnr + ' → ' + best.postnr);
+      if (!stOk) af.push('staður „' + g.stadur + '" → ' + best.stadur);
+      if (!sama.length) af.push('húsnúmerið ' + nrStr + ' er ekki sérstakt staðfang');
+      return { stada: 'laga', tillaga: best, texti: 'Rétt í HMS: ' + best.canon + (af.length ? ' (' + af.join(', ') + ')' : '') + '.' };
+    })();
+    skodMinni.set(k, p);
+    p.then((r) => { if (r.stada === 'villa') skodMinni.delete(k); });
+    return p;
+  }
+  const MERKI = { ok: ['✓', '#15803d', '#dcfce7'], laga: ['⚠', '#b45309', '#fef3c7'], finnst: ['✕', '#b91c1c', '#fee2e2'], villa: ['?', '#64748b', '#f1f5f9'], bida: ['…', '#64748b', '#f1f5f9'] };
+
+  function cssMerki() {
+    if (document.getElementById('_hfv-css2')) return;
+    const s = document.createElement('style'); s.id = '_hfv-css2';
+    s.textContent = [
+      '.hfv-wrap{position:relative;display:block}',
+      '.hfv-wrap>#nf-heimilisfang{padding-right:84px!important;width:100%;box-sizing:border-box}',
+      '.hfv-tool{position:absolute;right:6px;top:50%;transform:translateY(-50%);display:flex;gap:4px;align-items:center}',
+      '.hfv-leit{all:unset;cursor:pointer;width:32px;height:32px;display:grid;place-items:center;border-radius:8px;font-size:15px;color:#334155;background:#f1f5f9;border:1px solid #cbd5e1}',
+      '.hfv-leit:hover{background:#e2e8f0}',
+      '.hfv-stada{width:32px;height:32px;display:grid;place-items:center;border-radius:50%;font-weight:800;font-size:16px;cursor:help}',
+      '.hfv-nota{all:unset;cursor:pointer;margin-left:6px;font-weight:700;text-decoration:underline;color:#1d4ed8}',
+      '.hfv-pmerki{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;font-weight:800;font-size:13px;margin-left:8px;vertical-align:middle;cursor:help;line-height:1}',
+      '.hfv-pmerki.laga,.hfv-pmerki.finnst{cursor:pointer}',
+    ].join('');
+    document.head.appendChild(s);
+  }
+  function teiknaMerki(el, r) {
+    const m = MERKI[r.stada] || MERKI.villa;
+    el.textContent = m[0]; el.style.color = m[1]; el.style.background = m[2];
+    el.title = r.texti || '';
+    el.setAttribute('aria-label', r.texti || '');
+    el.classList.remove('ok', 'laga', 'finnst', 'villa', 'bida'); el.classList.add(r.stada);
+  }
+
+  // Fyrirtækjaglugginn: 🔍 + merki inni í reitnum; ⚠ sýnir tillöguna undir reitnum með „Nota".
+  function festaVerkfaeri(inp) {
+    if (!inp || inp.dataset.hfvTool === '1') return;
+    cssMerki();
+    inp.dataset.hfvTool = '1';
+    const wrap = document.createElement('span');
+    wrap.className = 'hfv-wrap';
+    inp.parentNode.insertBefore(wrap, inp);
+    wrap.appendChild(inp);
+    const tool = document.createElement('span');
+    tool.className = 'hfv-tool';
+    tool.innerHTML = '<span class="hfv-stada" hidden></span><button type="button" class="hfv-leit" title="Leita í Staðfangaskrá HMS" aria-label="Leita að heimilisfangi">🔍</button>';
+    wrap.appendChild(tool);
+    tool.querySelector('.hfv-leit').addEventListener('mousedown', (e) => e.preventDefault());
+    tool.querySelector('.hfv-leit').addEventListener('click', () => {
+      inpNu = inp; sidastValid = '';
+      try { inp.focus(); } catch (_) {}
+      leita(inp, true);
+      athugaReit(inp);
+    });
+  }
+  async function athugaReit(inp) {
+    festaVerkfaeri(inp);
+    const q = String(inp.value || '').trim();
+    const st = inp.parentNode && inp.parentNode.querySelector('.hfv-stada');
+    inp.dataset.hfvAthugad = q;
+    if (!st) return;
+    if (q.length < 3 || /^p[óo]sth[óo]lf|^box\b/i.test(q)) { st.hidden = true; setjaVorn(inp, null); return; }
+    st.hidden = false; teiknaMerki(st, { stada: 'bida', texti: 'Athuga í HMS…' });
+    const r = await skoda(q);
+    if (inp.dataset.hfvAthugad !== q) return;   // gildinu breytt á meðan
+    teiknaMerki(st, r);
+    if (r.stada === 'ok') setjaVorn(inp, 'ok', r.texti);
+    else if (r.stada === 'laga') {
+      setjaVorn(inp, 'vara', r.texti);
+      const v = vornEl(inp, false);
+      if (v) {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'hfv-nota'; b.textContent = 'Nota rétta heitið';
+        b.addEventListener('click', () => { velja(inp, r.tillaga); athugaReit(inp); });
+        v.lastChild.appendChild(b);
+      }
+    } else if (r.stada === 'finnst') setjaVorn(inp, 'vara', r.texti + ' Ýttu á 🔍 eða skrifaðu götuna til að fá tillögur.');
+    else setjaVorn(inp, null);
+  }
+  // Glugginn opnast við smell (Breyta / Nýtt fyrirtæki) — athugað um leið, án MutationObserver.
+  function athugaOpinnGlugga() {
+    const inp = document.getElementById('nf-heimilisfang');
+    if (!inp || !inp.offsetParent) return;
+    if (inp.dataset.hfvAthugad === String(inp.value || '').trim()) return;
+    athugaReit(inp);
+  }
+  document.addEventListener('click', () => { setTimeout(athugaOpinnGlugga, 450); setTimeout(athugaOpinnGlugga, 1400); }, true);
+
+  // Prófíll félagsins (500): <span class="hfv-pmerki" data-adr="…"> við heimilisfangið.
+  function skanna(rot) {
+    cssMerki();
+    (rot || document).querySelectorAll('.hfv-pmerki[data-adr]').forEach(async (el) => {
+      const q = el.getAttribute('data-adr') || '';
+      if (el.dataset.hfvQ === q) return;
+      el.dataset.hfvQ = q;
+      if (q.length < 3) { el.hidden = true; return; }
+      teiknaMerki(el, { stada: 'bida', texti: 'Athuga heimilisfangið í HMS…' });
+      const r = await skoda(q);
+      if (el.dataset.hfvQ !== q) return;
+      teiknaMerki(el, r.stada === 'laga' || r.stada === 'finnst' ? Object.assign({}, r, { texti: r.texti + ' Smelltu til að laga.' }) : r);
+    });
+  }
+  document.addEventListener('click', (e) => {
+    const el = e.target.closest && e.target.closest('.hfv-pmerki.laga, .hfv-pmerki.finnst');
+    if (!el) return;
+    e.preventDefault(); e.stopPropagation();
+    const fid = window._currentCompanyId, C = window.Companies;
+    if (C && C.openEdit && fid) { const r = C.openEdit(+fid); if (r && r.then) r.then(() => setTimeout(athugaOpinnGlugga, 200)); }
+  }, true);
+  window.HeimilisfangVal = { skoda, skanna, athugaReit };
 
   // ── Delegation: virkjast fyrir #nf-heimilisfang í hvert sinn sem glugginn opnast ──────────────
   document.addEventListener('focusin', (e) => {
@@ -216,8 +360,14 @@
     inp.dataset.hfv = '1';
     inpNu = inp;
     inp.setAttribute('autocomplete', 'off');
+    festaVerkfaeri(inp);
 
-    inp.addEventListener('input', () => { clearTimeout(tof); clearTimeout(verifTof); setjaVorn(inp, null); tof = setTimeout(() => leita(inp), 240); });
+    inp.addEventListener('input', () => {
+      clearTimeout(tof); clearTimeout(verifTof); setjaVorn(inp, null);
+      const st = inp.parentNode && inp.parentNode.querySelector('.hfv-stada'); if (st && !sjalfvirk) st.hidden = true;
+      inp.dataset.hfvAthugad = '';
+      tof = setTimeout(() => leita(inp), 240);
+    });
     inp.addEventListener('keydown', (ev) => {
       if (drop && !drop.hidden && radir.length) {
         if (ev.key === 'ArrowDown') { ev.preventDefault(); virkI = Math.min(radir.length - 1, virkI + 1); syna(inp); return; }
@@ -229,7 +379,7 @@
     inp.addEventListener('blur', () => {
       setTimeout(() => { if (inpNu === inp) loka(); }, 150);
       clearTimeout(verifTof);
-      verifTof = setTimeout(() => stadfesta(inp), 220);
+      verifTof = setTimeout(() => { if (inp.dataset.hfvAthugad !== String(inp.value || '').trim()) athugaReit(inp); }, 220);
     });
   }, true);
 

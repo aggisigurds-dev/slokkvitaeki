@@ -1032,7 +1032,8 @@
     var h = d.hus || {};
     var bs = d.bs || {};
     var dalkur1 = '<div class="p2-sec">Staður og samband</div>' +
-      kv('Heimilisfang', d.heimilisfangHref ? '<a href="' + esc(d.heimilisfangHref) + '" target="_blank" rel="noopener" title="Opna heimilisfangið í korti">' + esc(d.heimilisfang) + '</a>' : esc(d.heimilisfang)) + kv('Sími', esc(d.simi), ' n') +
+      kv('Heimilisfang', d.heimilisfang ? (d.heimilisfangHref ? '<a href="' + esc(d.heimilisfangHref) + '" target="_blank" rel="noopener" title="Opna heimilisfangið í korti">' + esc(d.heimilisfang) + '</a>' : esc(d.heimilisfang)) +
+        /* 02.12.2026: ✓/⚠ staðfang í HMS — fyllt af 533 (HeimilisfangVal.skanna) */ '<span class="hfv-pmerki" data-adr="' + esc(d.heimilisfang) + '"></span>' : '') + kv('Sími', esc(d.simi), ' n') +
       kv('Netfang', esc((d.netfang || '').split(/\s*,\s*/)[0]) + (d.fleiri ? ' <button type="button" class="p2-meira" data-p2="fleiri">' + esc(d.fleiri) + '</button>' : '')) +
       kv('Tengiliður', esc(d.tengilidur || (d.sam && d.sam.tengi.nafn) || '')) +
       (d.rf ? kv('Rekstrarfélag', '<a href="#rekstrarfelog" data-p2="rf">' + esc(d.rf) + '</a>') : '') +
@@ -1228,7 +1229,7 @@
     var h = document.getElementById('p2-haus'), g = document.getElementById('p2-glugg'), t = document.getElementById('p2-teikn');
     var afturH = window.Stodugt && Stodugt.vernda ? Stodugt.vernda(h) : null;
     h.innerHTML = haus(d); if (afturH) afturH();
-    var ga = g.querySelector('.p2-gl-a'); if (ga) ga.innerHTML = gluggi(d);
+    var ga = g.querySelector('.p2-gl-a'); if (ga) { ga.innerHTML = gluggi(d); try { if (window.HeimilisfangVal) HeimilisfangVal.skanna(ga); } catch (_) {} }
     var ms = document.getElementById('p2-msimi'); var gm = ga && ga.querySelector('.p2-mynd'); if (ms && gm) ms.innerHTML = gm.outerHTML;
     var kp = document.getElementById('p2-kpi');
     if (kp) { var kk = kpi(d).map(function (x) { return x.replace(/^(<div class="p2-kp[^"]*">)/, '$1' + HNODIN); });
