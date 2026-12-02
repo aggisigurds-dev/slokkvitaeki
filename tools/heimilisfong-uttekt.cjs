@@ -22,8 +22,9 @@ const SB = 'https://osfdzskyvisifcwyjkuk.supabase.co/rest/v1/';
 const norm = (s) => String(s || '').normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim();
 const fella = (s) => String(s || '').normalize('NFC').toLowerCase().replace(/ð/g, 'd').replace(/þ/g, 'th').replace(/æ/g, 'ae')
   .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
-const POST = { 1: 'Reykjavík', 17: 'Seltjarnarnes', 19: 'Vogar', 20: 'Kópavogur', 21: 'Garðabær', 22: 'Hafnarfjörður', 27: 'Mosfellsbær' };
-const stadurAf = (pn) => POST[Math.floor(pn / 10)] || (pn >= 100 && pn < 170 ? 'Reykjavík' : '');
+// Sama póstnúmeraskrá og 533 notar (lesin úr patchinum svo þær séu alltaf eins)
+const POSTNR = (0, eval)('(' + /const POSTNR = (\{[\s\S]*?\});/.exec(fs.readFileSync(require('node:path').join(__dirname, '..', 'js', 'patches', '533-heimilisfang-val.js'), 'utf8'))[1] + ')');
+const stadurAf = (pn) => POSTNR[Number(pn)] || '';
 function stadarFoll(nf) {
   const s = String(nf || ''), f = [s];
   if (/bær$/.test(s)) f.push(s.replace(/bær$/, 'bæ'));
@@ -53,6 +54,33 @@ async function meta(q) {
   const r = await fetch(BASE + 'landnr?greina=1&leit=' + encodeURIComponent(q), { headers: { Cookie: 'hub_user=' + K }, signal: AbortSignal.timeout(30000) });
   const d = await r.json();
   const g = d.greining || {};
+  // Staðfangaskrá fyrst — sama röksemd og 533 skoda()
+  const sf = Array.isArray(g.stadfong) ? g.stadfong : [];
+  if (sf.length) {
+    const bok = String(g.bokst || '').toUpperCase();
+    const s = g.husnr2 ? sf : sf.filter((p) => +p.husnr === +g.husnr && String(p.bokst || '') === bok);
+    if (s.length) {
+      const iPn = g.postnr ? s.filter((p) => +p.postnr === +g.postnr) : s;
+      const b = (iPn.length ? iPn : s)[0];
+      const baer = stadurAf(b.postnr);
+      const nrT = g.husnr2 ? g.husnr + (bok || '') + '-' + g.husnr2 : b.husnr + (b.bokst || '');
+      const tillaga = b.gata + ' ' + nrT + (b.postnr ? ', ' + b.postnr + (baer ? ' ' + baer : '') : '');
+      const fall = g.form === 'nf' || g.form === 'tgf';
+      const pnOk = !g.postnr || iPn.length > 0;
+      const stOk = !g.stadur || !baer || stadarFoll(baer).includes(fella(g.stadur));
+      if (fall && pnOk && stOk) return { stada: 'ok', landnr: b.landnr };
+      const af = [];
+      if (g.form === 'stafsetning') af.push('stafsetning götu');
+      else if (g.form === 'villa') af.push('götuheiti ' + g.gata + ' → ' + g.nf);
+      if (!pnOk) af.push('póstnr ' + g.postnr + ' → ' + b.postnr);
+      if (!stOk) af.push('staður „' + g.stadur + '" → ' + baer);
+      return { stada: 'laga', tillaga, landnr: b.landnr, astaeda: af.join(', ') || 'óljóst',
+        gogn: { form: g.form, gata: g.gata, nf: g.nf, postnr: g.postnr, stadur: g.stadur, pnOk, stOk, sama: s.length, hmsGataNr: b.gata + ' ' + nrT, hmsPostnr: b.postnr, heimild: 'stadfangaskra' } };
+    }
+    const til = sf.filter((p) => +p.husnr === +g.husnr).map((p) => p.husnr + p.bokst);
+    if (til.length) return { stada: 'laga', tillaga: '', astaeda: 'húsnúmer ' + g.husnr + bok + ' ekki sérstakt staðfang; til eru ' + til.slice(0, 6).join(', '),
+      gogn: { form: g.form, gata: g.gata, nf: g.nf, postnr: g.postnr, stadur: g.stadur, sama: 0, bokstafir: til } };
+  }
   const rows = (d.results || []).map((x) => Object.assign(thattaLabel(x.label), { landnr: x.landnr }));
   if (!rows.length) return { stada: 'finnst', astaeda: 'finnst ekki í HMS' + (g.nf ? ' (nálægasta gata: ' + g.nf + ')' : '') };
   const nrStr = g.husnr != null ? g.husnr + (g.bokst || '') : '';

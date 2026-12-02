@@ -62,11 +62,32 @@ export default async (req) => {
     }
     // ?greina=1 (533/500: ✓/⚠ við heimilisfang): hvernig götuheitið er skrifað miðað við Staðfangaskrá.
     const greining = url.searchParams.get('greina') ? Leidretting.greina(leit) : undefined;
+    // 02.12.2026: Landeignaskrá skráir LÓÐIR („Laugavegur 116-120"), ekki staðföng — „Laugavegur 120" leit út fyrir
+    // að vanta. Staðfangaskrá (WFS) gefur nákvæm staðföng: gata + húsnúmer (+ bil) → póstnúmer og landnúmer.
+    if (greining && greining.nf && greining.husnr != null) {
+      try { greining.stadfong = await stadfongWFS(greining); } catch (_) { greining.stadfong = null; }
+    }
     return json(Object.assign({ results }, leidrett ? { leidrett } : {}, greining ? { greining } : {}));
   } catch (e) {
     return json({ results: [], error: String((e && e.message) || e) }, 502);
   }
 };
+
+const WFS = 'https://geo.fasteignaskra.is/ws/geoserver/wfs';
+const cql = (s) => "'" + String(s).replace(/'/g, "''") + "'";
+/** Staðföng á götunni með þessu húsnúmeri (eða innan bils). [{ gata, husnr, bokst, postnr, landnr }] */
+async function stadfongWFS(g) {
+  const nr = g.husnr2 && g.husnr2 > g.husnr ? `HUSNR BETWEEN ${g.husnr} AND ${g.husnr2}` : `HUSNR=${g.husnr}`;
+  const f = `(HEITI_NF ILIKE ${cql(g.nf)} OR HEITI_TGF ILIKE ${cql(g.nf)}) AND ${nr}`;
+  const u = `${WFS}?service=WFS&version=1.1.0&request=GetFeature&typename=fasteignaskra:VSTADF_ALLT&outputFormat=application/json&maxFeatures=40&propertyName=HEITI_NF,HUSNR,BOKST,POSTNR,LANDNR&CQL_FILTER=${encodeURIComponent(f)}`;
+  const r = await fetch(u, { headers: { 'User-Agent': 'Mozilla/5.0 (Slokkvitaeki/1.0)' }, signal: AbortSignal.timeout(7000) });
+  if (!r.ok) return null;
+  const d = await r.json();
+  const sed = new Set();
+  return (d.features || []).map((x) => x.properties || {}).filter((p) => p.LANDNR)
+    .map((p) => ({ gata: p.HEITI_NF, husnr: p.HUSNR, bokst: String(p.BOKST || '').toUpperCase(), postnr: p.POSTNR, landnr: p.LANDNR }))
+    .filter((p) => { const k = p.gata + p.husnr + p.bokst + p.postnr; return sed.has(k) ? false : sed.add(k); });
+}
 
 function nrPassar(label, h) {
   const m = /^\D+?\s(\d{1,4})\s*([A-Za-zÁÐÉÍÓÚÝÞÆÖáðéíóúýþæö])?\b/.exec(label);

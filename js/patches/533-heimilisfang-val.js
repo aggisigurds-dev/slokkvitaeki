@@ -235,6 +235,32 @@
       try { d = await (await fetch('/.netlify/functions/landnr?greina=1&leit=' + encodeURIComponent(q), { signal: AbortSignal.timeout(20000) })).json(); }
       catch (_) { return { stada: 'villa', texti: 'Náði ekki í Staðfangaskrá HMS — reyndu aftur.' }; }
       const g = (d && d.greining) || {};
+      const fall0 = g.form === 'nf' || g.form === 'tgf';
+      // Staðfangaskrá fyrst (nákvæm staðföng): Landeignaskrá skráir lóðir („Laugavegur 116-120") og vantaði því hús.
+      const sf = Array.isArray(g.stadfong) ? g.stadfong : [];
+      if (sf.length) {
+        const bok = String(g.bokst || '').toUpperCase();
+        const s = g.husnr2 ? sf : sf.filter((p) => +p.husnr === +g.husnr && String(p.bokst || '') === bok);
+        if (s.length) {
+          const iPn = g.postnr ? s.filter((p) => +p.postnr === +g.postnr) : s;
+          const b = (iPn.length ? iPn : s)[0];
+          const baer = stadurAf(b.postnr);
+          const nrT = g.husnr2 ? g.husnr + (bok || '') + '-' + g.husnr2 : b.husnr + (b.bokst || '');
+          const t = { gataNr: b.gata + ' ' + nrT, postnr: String(b.postnr || ''), stadur: baer, landnr: b.landnr };
+          t.canon = t.gataNr + (t.postnr ? ', ' + t.postnr + (baer ? ' ' + baer : '') : '');
+          const pnOk = !g.postnr || iPn.length > 0;
+          const stOk = !g.stadur || !baer || stadarFoll(baer).includes(fella(g.stadur));
+          if (fall0 && pnOk && stOk) return { stada: 'ok', landnr: b.landnr, texti: 'Staðfest í Staðfangaskrá HMS — ' + t.gataNr + (t.postnr ? ', ' + t.postnr : '') + ' · L ' + b.landnr + (g.form === 'tgf' ? ' (þágufall)' : '') + '.' };
+          const af = [];
+          if (g.form === 'stafsetning') af.push('stafsetning götu');
+          else if (g.form === 'villa') af.push('götuheiti leiðrétt (' + g.gata + ' → ' + g.nf + ')');
+          if (!pnOk) af.push('póstnúmer ' + g.postnr + ' → ' + t.postnr);
+          if (!stOk) af.push('staður „' + g.stadur + '" → ' + baer);
+          return { stada: 'laga', tillaga: t, texti: 'Rétt í HMS: ' + t.canon + (af.length ? ' (' + af.join(', ') + ')' : '') + '.' };
+        }
+        const til = sf.filter((p) => +p.husnr === +g.husnr).map((p) => p.husnr + p.bokst);
+        if (til.length) return { stada: 'laga', texti: 'Húsnúmerið ' + g.husnr + bok + ' er ekki sérstakt staðfang í HMS — til eru: ' + til.slice(0, 6).join(', ') + '.' };
+      }
       const rows = ((d && d.results) || []).map(thattaLabel);
       if (!rows.length) return { stada: 'finnst', texti: 'Finnst ekki í Staðfangaskrá HMS' + (g.nf ? ' (nálægasta gata: ' + g.nf + ')' : '') + '.' };
       const nrStr = g.husnr != null ? g.husnr + (g.bokst || '') + (g.husnr2 ? '-' + g.husnr2 : '') : '';
@@ -322,7 +348,7 @@
     else if (r.stada === 'laga') {
       setjaVorn(inp, 'vara', r.texti);
       const v = vornEl(inp, false);
-      if (v) {
+      if (v && r.tillaga) {
         const b = document.createElement('button');
         b.type = 'button'; b.className = 'hfv-nota'; b.textContent = 'Nota rétta heitið';
         b.addEventListener('click', () => { velja(inp, r.tillaga); athugaReit(inp); });
