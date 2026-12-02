@@ -80,7 +80,7 @@
     'html[data-viewmode="mobile"] body #view-rekstrarfelog .rf-tblwrap:not(.rf-spjold) .rf-tblscroll:not(#_rf545a):not(#_rf545b),' +
       'body.appmode #view-rekstrarfelog .rf-tblwrap:not(.rf-spjold) .rf-tblscroll:not(#_rf545a):not(#_rf545b),' +
       T + '.rf-tblscroll{overflow-x:auto!important;overflow-y:hidden!important;max-width:100%!important;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;overscroll-behavior-x:contain}',
-    T + 'table.rf-tbl{display:table!important;table-layout:fixed!important;width:1420px!important;min-width:1420px!important;max-width:none!important}',
+    T + 'table.rf-tbl{display:table!important;table-layout:fixed!important;width:1560px!important;min-width:1560px!important;max-width:none!important}',
     /* 328 frýs fyrsta dálkinn (sticky + hvítur grunnur). Hann víkur: dálkurinn
        á að skruna með töflunni, ekki liggja ofan á heimilisfanginu. */
     'html[data-viewmode="mobile"] body #view-rekstrarfelog .rf-tblwrap:not(.rf-spjold) .rf-tblscroll th:first-child:not(#_rf545a):not(#_rf545b),' +
@@ -120,7 +120,7 @@
     K + 'tr.rf-bldrow>td{display:block!important;position:static!important;width:100%!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important;overflow:hidden!important;white-space:normal!important;text-align:left!important}',
     /* display:block hér að ofan vinnur 175 sem felur smáatriði á samanbrotnu spjaldi.
        Nafn, heimilisfang og samantekt standa; nóta, árin og aðgerðir bíða þar til ▸. */
-    K + 'tr.rf-bldrow.is-collapsed>td.rf-notacell,' + K + 'tr.rf-bldrow.is-collapsed>td.rf-cnt-cell,' + K + 'tr.rf-bldrow.is-collapsed>td.rf-yh-cell,' + K + 'tr.rf-bldrow.is-collapsed>td._rf_akcell,' + K + 'tr.rf-bldrow.is-collapsed>td.rf-nextcell,' + K + 'tr.rf-bldrow.is-collapsed>td.rf-actionscell{display:none!important}',
+    K + 'tr.rf-bldrow.is-collapsed>td.rf-notacell,' + K + 'tr.rf-bldrow.is-collapsed>td.rf-cnt-cell,' + K + 'tr.rf-bldrow.is-collapsed>td.rf-yh-cell,' + K + 'tr.rf-bldrow.is-collapsed>td.rf-tekjur-cell,' + K + 'tr.rf-bldrow.is-collapsed>td._rf_akcell,' + K + 'tr.rf-bldrow.is-collapsed>td.rf-nextcell,' + K + 'tr.rf-bldrow.is-collapsed>td.rf-actionscell{display:none!important}',
     K + '.rf-bmynd{display:block!important;width:100%!important;height:132px!important;max-height:132px!important;margin:0!important;border:0!important;border-radius:0!important}',
     K + '.rf-bmynd img{width:100%!important;height:100%!important;object-fit:cover!important}',
     K + '.rf-cellinner{display:block!important;min-width:0!important;max-width:100%!important}',
@@ -131,7 +131,7 @@
     K + '.rf-sum-chip,' + K + '.rf-sum-next{display:inline-flex!important;margin:2px 6px 2px 0!important;white-space:normal!important}',
     K + '.rf-ybs{flex-wrap:wrap!important;justify-content:flex-start!important;white-space:normal!important}',
     K + 'td.rf-yh-cell{overflow:visible!important}',
-    K + 'tr.rf-bldrow.is-collapsed>td.rf-addrcell,' + K + 'tr.rf-bldrow.is-collapsed>td.rf-bldsum-cell{display:block!important}',
+    K + 'tr.rf-bldrow.is-collapsed>td.rf-bldsum-cell{display:block!important}',
     K + 'tr.rf-bldrow{background:#fff!important;color:#14233c!important}',
     '}',
 
