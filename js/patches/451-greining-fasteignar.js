@@ -631,6 +631,21 @@
       } catch (_) {}
       return { adr: '', villa: 'Landnúmerið ' + nr + ' fannst ekki í Landeignaskrá.' };
     }
+    // 02.12.2026 (Agnar: „engar teikningar … útaf hvernig nafnið er skrifað eða í hvaða orðfalli"): heimilisfangið fer
+    // í fjögur föll (hus-upplysingar, fasteign-opin, bygging-uppl, teikn-listi). Sé götuheitið ekki rétt nefnifall
+    // („Rauðararstigur 27", „Ármúla 32 108 Reykkjavík") er því skipt út fyrir staðfang Landeignaskrár áður en þau keyra.
+    try {
+      const r = await fetch('/.netlify/functions/landnr?greina=1&leit=' + encodeURIComponent(t), { signal: AbortSignal.timeout(9000) });
+      const d = await r.json();
+      const g = (d && d.greining) || null;
+      if (g && g.form !== 'nf' && g.nf) {
+        const nrS = g.husnr != null ? g.husnr + (g.bokst || '') : '';
+        const rows = ((d && d.results) || []).map((x) => { const m = /^(.*?)\s*\((\d{3})\)/.exec(x.label || ''); return m ? { gata: m[1].trim(), pn: m[2] } : null; }).filter(Boolean);
+        const iPn = g.postnr ? rows.filter((x) => +x.pn === +g.postnr) : rows;
+        const x = (iPn.length ? iPn : rows).find((y) => afbr(y.gata) === afbr(g.nf + (nrS ? ' ' + nrS : ''))) || (iPn.length ? iPn : rows)[0];
+        if (x) return { adr: x.gata + ', ' + x.pn, leidrett: t };
+      }
+    } catch (_) {}
     return { adr: t };
   }
 

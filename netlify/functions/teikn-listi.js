@@ -1,4 +1,5 @@
 import Hlid from './_starfshlid.cjs';
+import Leidretting from './_heimilisfang-leidretting.cjs';
 // teikn-listi — same-origin proxy fyrir teikningaskrá.
 //
 // Vafrinn má EKKI kalla Kjarna-APIð beint: það sendir enga CORS-hausa, svo
@@ -210,6 +211,23 @@ export default async (req) => {
     // Staðfangaleit: staðföng í beinni kortasjá fá svf + heimild hér (Kjarni segir 'óþekkt').
     if (!landnr && r.ok) {
       let d = null; try { d = JSON.parse(txt); } catch (_) {}
+      // 02.12.2026 (Agnar: „engar teikningar … útaf hvernig nafnið er skrifað eða í hvaða orðfalli"): ekkert staðfang
+      // → götuheitið leiðrétt á móti Staðfangaskrá (broddstafir, þágufall, póstnúmer/staður án kommu, innsláttarvillur)
+      // og leitað aftur. „Rauðararstigur 27" → Rauðarárstígur 27. Svarið ber `leidrett` svo glugginn geti sagt frá því.
+      // Lausleit sem fann aðra götu („…, 108 Reykjavík" → Reykjavíkurvegur) telst ekkert.
+      if (d && !d.error && Array.isArray(d.results) && d.results.length && !Leidretting.rettGata(d.results.map((x) => x && x.label), heimilisfang)) d.results = [];
+      if (d && !d.error && Array.isArray(d.results) && !d.results.length) {
+        for (const t of Leidretting.leidrettingar(heimilisfang, 3)) {
+          try {
+            const r2 = await fetch(KJARNI + '?heimilisfang=' + encodeURIComponent(t.texti), { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(8000) });
+            const d2 = r2.ok ? await r2.json().catch(() => null) : null;
+            let rs = (d2 && Array.isArray(d2.results)) ? d2.results : [];
+            if (t.postnr) { const iPn = rs.filter((x) => String(x.label || '').includes('(' + t.postnr + ')') || Number(x.postnr) === t.postnr); if (iPn.length) rs = iPn; }
+            if (rs.length) { d.results.push(...rs); if (!d.leidrett) d.leidrett = t.texti; }
+          } catch (_) {}
+        }
+        txt = JSON.stringify(d);
+      }
       const a = audgaStadfong(d);
       if (a) txt = JSON.stringify(a);
     }
