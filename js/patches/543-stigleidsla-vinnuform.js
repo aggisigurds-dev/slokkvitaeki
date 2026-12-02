@@ -273,7 +273,7 @@
   // Eftir hverja teikningu er hægra spjaldið fest — það er ekki hluti af html(), svo staða reikningsins endurteiknar formið aldrei
   function eftirTeikn(sec, fid) {
     const g = _m.get(fid); if (!g) return;
-    const el = sec.querySelector('.st-h'), SR = window.SkyrslaReikningur;
+    const el = sec.querySelector('.st-sr'), SR = window.SkyrslaReikningur;
     if (el && SR && SR.festa) SR.festa(el, cfgSR(fid, g));
   }
   // Vistar yfirferðina sem stendur í forminu (takkinn „Vista yfirferð" og „Klára skoðun" í hægra spjaldinu)
@@ -300,7 +300,7 @@
       // 02.12.2026 (546): yfirferðin vinstra megin, „Skýrsla og reikningur" hægra megin — sama röð og í slökkvitækjaþjónustunni
       R + ' .st-tvo{display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,440px);gap:14px;align-items:start;padding:12px 18px 14px}',
       R + ' .st-tvo > .st-kort{margin:0;min-width:0}',
-      R + ' .st-h{min-width:0}',
+      R + ' .st-sr{min-width:0}',
       '@container (max-width:900px){' + R + ' .st-tvo{grid-template-columns:1fr}}',
       '@media (max-width:640px){' + R + ' .st-tvo{padding-left:10px;padding-right:10px}}',
       R + ' .st-haus{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 18px;color:#fff;background:' + MESSING + '}',
@@ -433,7 +433,7 @@
         (drog ? '<span class="ovist">óvistaðar breytingar</span>' + (sk.vistad ? ' · síðast vistað ' + esc(dmy(sk.vistad)) : '') :
           (sk.vistad ? 'vistað ' + esc(dmy(sk.vistad)) + (sk.af ? ' · ' + esc(sk.af) : '') +
             (sk.doc_id ? ' · skýrsla #' + esc(sk.doc_id) + (sk.pdf && window.StiglSkyrslaPdf ? ' · <a href="' + esc(StiglSkyrslaPdf.slod(sk.pdf)) + '" target="_blank" rel="noopener" title="Skýrslan eins og kúnninn sér hana í gáttinni">Opna PDF</a>' : ' · PDF vantar') : (sk.dags ? ' · engin skýrsluröð' : ' · undirbúningur, engin skýrsla')) : 'óvistað')) +
-      '</small></div></div></div><aside class="st-h" data-sr-host></aside></div>';
+      '</small></div></div></div><aside class="st-sr" data-sr-host></aside></div>';
     h += '<div class="st-fot"><b>Yfirferð með skoðunardegi verður að skýrslu (PDF) sem viðskiptavinurinn sér í Þjónustugáttinni</b> — skoðunarmaður og athugasemdir fara með; ómetinn liður prentast „ekki metið". ' +
       'Án skoðunardags vistast hún sem undirbúningur. Gátlistinn er drög skv. byggingarreglugerð 112/2012 (gr. 9.8.5 og 9.8.7) og leiðbeiningu HMS við 9.8.5; ' +
       'gildi þrýstiprófunar eru skráð eins og mælt var. Verðlínur og reikningur yfirferðarinnar eru hægra megin; reikningurinn verður drög og krafan er send úr Kröfu yfirliti.</div>';

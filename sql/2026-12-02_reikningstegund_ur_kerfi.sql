@@ -92,3 +92,22 @@ end $$;
 --   select pg_get_functiondef('public.set_vidskiptategund'::regproc) ~ 'from kerfi k';              -- true
 --   select pg_get_functiondef('public.auto_pair_customer_document'::regproc) ~ 'stigleidsla';       -- true
 --   select pg_get_viewdef('public.v_stadur_stada'::regclass) ~ 'stigleidsla';                       -- true
+
+-- 5) v_solur_uttektarreikningar (lesið af „Allir viðskiptavinir", 157): úðakerfis- og stigleiðslureikningur með „Akstur" eða
+--    „Skýrslugerð" telst ekki slökkvitækjaúttekt. Ein eldri röð (vatnsudakerfi) fór úr sýninni; sama félag átti þrjá aðra
+--    reikninga sama ár, svo ekkert breyttist á skjá (mælt 02.12.2026). Keyrt sem migration
+--    `uttektarreikningar_an_udakerfis_og_stigleidslu`.
+do $$
+declare d text; n text;
+begin
+  d := pg_get_viewdef('public.v_solur_uttektarreikningar'::regclass, true);
+  if d ~ 'stigleidsla' then return; end if;   -- þegar keyrt
+  n := replace(d,
+    $a$WHERE status = 'final'::text AND (vidskiptategund = 'uttekt'::text OR$a$,
+    $a$WHERE status = 'final'::text AND COALESCE(vidskiptategund, ''::text) <> ALL (ARRAY['vatnsudakerfi'::text, 'stigleidsla'::text]) AND (vidskiptategund = 'uttekt'::text OR$a$);
+  if n = d then raise exception 'v_solur_uttektarreikningar: WHERE-setningin fannst ekki — engu breytt'; end if;
+  execute 'create or replace view public.v_solur_uttektarreikningar as ' || n;
+end $$;
+
+-- uttekt_reikningur_facts (les v_uttekt_ar, 187): engin kveikja og ekkert fall skrifar í töfluna; hún er fyllt handvirkt úr
+-- lesnum reikningum (síðast 07.09.2026). Sala úr 546 lendir því ekki þar.

@@ -160,11 +160,13 @@
       st.invP = (async () => {
         try {
           const r = await sb.from('solur').select(INV_REITIR).eq('id', id).limit(1);
+          if (r && r.error) throw r.error;
           const row = r && r.data && r.data[0];
           st.inv = row && row.status !== 'void' ? row : null;
           st.invOgilt = !!(row && row.status === 'void');
-        } catch (e) { console.warn('[546] reikningur', e); st.inv = null; }
-        st.invId = id; st.invLesid = true; st.invP = null;
+          st.invVilla = false; st.invId = id;
+        } catch (e) { console.warn('[546] reikningur', e); st.inv = null; st.invVilla = true; }   // invId óbreytt → næsta hleðsla reynir aftur
+        st.invLesid = true; st.invP = null;
       })();
       await st.invP; breytt = true;
     } else if (!st.w.sale_id && !st.invLesid) { st.invLesid = true; st.inv = null; }
@@ -229,10 +231,15 @@
     if (c.klara) { try { await c.klara(); } catch (e) { toast('⚠ Skoðunin vistaðist ekki: ' + ((e && e.message) || e)); return; } }
     st = _s.get(lykill(c)) || st;
     // 2) reikningur sem er þegar til fyrir tímabilið → tengdur, engin ný drög
-    if (st.w.sale_id) { st.invId = null; await hlada(st); if (st.inv) { toast('🧾 Reikningur ' + (st.inv.num || '') + ' er þegar til — engin ný drög stofnuð.'); return; } }
+    if (st.w.sale_id) {
+      st.invId = null; await hlada(st);
+      if (st.invVilla) { toast('⚠ Náði ekki að lesa reikninginn sem er tengdur — engin ný drög stofnuð. Reyndu aftur.'); return; }
+      if (st.inv) { toast('🧾 Reikningur ' + (st.inv.num || '') + ' er þegar til — engin ný drög stofnuð.'); return; }
+    }
     if (!st.coLesid) await hlada(st);
     const ex = await sb.from('solur').select(INV_REITIR).eq('source', c.kerfi).eq('customer_id', c.fid).neq('status', 'void').ilike('krafa_note', '%' + merki(c) + '%').order('created_at', { ascending: false }).limit(1);
-    if (ex && ex.data && ex.data[0]) {
+    if (!ex || ex.error) { toast('⚠ Náði ekki að athuga hvort reikningur er þegar til — engin drög stofnuð. Reyndu aftur.'); return; }
+    if (ex.data && ex.data[0]) {
       st.inv = ex.data[0]; st.invId = st.inv.id; st.invLesid = true; st.w.sale_id = st.inv.id; st.w.sale_num = st.inv.num; st.ovistad = true;
       await vistaNu(st, true); endurteikna(st, true);
       toast('🧾 Reikningur ' + (st.inv.num || '') + ' er þegar til fyrir ' + c.heiti + ' — tengdur, engin ný drög stofnuð.');
@@ -291,7 +298,7 @@
       R + ' *{box-sizing:border-box}',
       R + ' .sr-hd{background:' + METAL + ';color:#fff;border-bottom:1px solid #000;box-shadow:inset 0 1px 0 rgba(255,255,255,.1);padding:13px 16px 12px;display:flex;flex-direction:column;gap:8px}',
       R + ' .sr-t{font:700 11.5px ' + MONO + ';letter-spacing:.2em;text-transform:uppercase;color:#d9dee6;display:flex;align-items:center;gap:9px;flex-wrap:wrap}',
-      R + ' .sr-t small{font:500 11px ' + MONO + ';letter-spacing:.06em;text-transform:none;color:#aeb6c2}',
+      R + ' .sr-t small{font:500 11px ' + MONO + ';letter-spacing:.06em;text-transform:none;color:#eef1f4}',
       R + ' .sr-led{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none;background:#f6b545;box-shadow:0 0 0 3px rgba(246,181,69,.18),0 0 12px rgba(246,181,69,.85)}',
       R + ' .sr-led.g{background:#3cc47c;box-shadow:0 0 0 3px rgba(60,196,124,.16),0 0 12px rgba(60,196,124,.8)}',
       R + ' .sr-tala{display:flex;align-items:baseline;gap:10px;white-space:nowrap}',
@@ -351,7 +358,8 @@
       R + ' .sr-fotur .stong{flex:1 1 220px}',
       // leiðbeiningatexti ljós, grannur og skáletraður (Agnar 02.12.2026: „maður stundum ruglast á að það sé búið að skrifa eitthvað þarna")
       R + ' input::placeholder{color:#b4bbc7!important;font-weight:400!important;font-style:italic!important;opacity:1!important}',
-      '@container (max-width:340px){' + R + ' .sr-vh,' + R + ' .sr-vr{grid-template-columns:46px minmax(0,1fr) 46px 88px 22px}' + R + ' .sr-tala .n{font-size:30px}}',
+      '@container (max-width:380px){' + R + ' .sr-vh,' + R + ' .sr-vr{grid-template-columns:58px minmax(0,1fr) 58px 28px}' + R + ' .sr-vh span:nth-child(4){display:none}' +
+        R + ' .sr-vr .sr-vsum{grid-column:1 / 4;grid-row:3;text-align:right}' + R + ' .sr-vr .sr-vx{grid-column:4;grid-row:2}' + R + ' .sr-tala .n{font-size:30px}}',
       '@media (max-width:640px){' + R + ' .sr-vin,' + R + ' input.sr-inn{height:44px;font-size:16px}' + R + ' .sr-act{height:44px}' + R + ' .sr-act.stong{height:52px}' + R + ' .sr-vx{height:40px;font-size:20px}}',
     ].join('\n');
     (document.head || document.documentElement).appendChild(st);

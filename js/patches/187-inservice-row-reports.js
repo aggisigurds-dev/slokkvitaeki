@@ -237,7 +237,7 @@
           const teg = String(s.vidskiptategund || '').toLowerCase();
           const n = String(s.num || '').trim().toUpperCase();
           // 28.11.2026: + úðaslökkvikerfi (vatnsudakerfi) — fremst svo vörðurinn audit-slokkvikerfi-reikningur þekki enn setninguna
-          if (teg === 'vatnsudakerfi' || teg === 'bud' || teg === 'brunakerfi' || teg === 'slokkvikerfi' || teg === 'stigleidsla') { if (n) skipNums.add(n); return; }
+          if (teg === 'stigleidsla' || teg === 'vatnsudakerfi' || teg === 'bud' || teg === 'brunakerfi' || teg === 'slokkvikerfi') { if (n) skipNums.add(n); return; }
           const st = String(s.status || '').toLowerCase();
           if (st === 'cancelled' || st === 'canceled' || st === 'credit' || st === 'void') return;
           if (s.customer_id == null) return;
@@ -312,7 +312,7 @@
       const bruInvIds = new Set();
       try {
         const bruRows = await fetchAll(() => sb.from('customer_documents')
-          .select('id').eq('doc_type','reikningur').eq('vidskiptategund','brunakerfi'));
+          .select('id').eq('doc_type','reikningur').in('vidskiptategund', ['brunakerfi','vatnsudakerfi','stigleidsla']));   // 02.12.2026: sami listi og 153 — úðakerfis- og stigleiðslureikningur er heldur ekki slökkvitækjaúttekt
         bruRows.forEach(d => { if (d && d.id != null) bruInvIds.add(d.id); });
       } catch (e) {
         if (typeof window.logProblem === 'function') {
