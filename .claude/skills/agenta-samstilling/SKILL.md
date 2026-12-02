@@ -54,7 +54,9 @@ sagði öfugt við eigin leiðréttingu neðar í skránni, og 160 lína vélar-
       `node tools/agent.cjs --skra "Samstillt við Charlize <dags> — …" --agent <nafn>`.
 5. **Vélar-speglar:** `~/.claude/agents/*.md` og `~/.claude/skills/*` sem eiga heimaskrá í repói eiga að vera
    BENDLAR á heimaskrána (stutt skrá sem segir „lestu <slóð>"), ekki afrit. Berðu línufjölda og dagsetningu saman;
-   afrit sem er á eftir er endurskrifað sem bendill. Global skill án heimaskrár (t.d. `rannsoknarhamur`,
+   afrit sem er á eftir er endurskrifað sem bendill. Agenta-bendlana skrifar `node tools/agenta-bendlar.cjs --sync`
+   (02.12.2026; án rofa sýnir það stöðuna, `--yfirtaka` tekur yfir handgert afrit og geymir það í
+   `~/.claude/agenta-bendlar-afrit/`). Global skill án heimaskrár (t.d. `rannsoknarhamur`,
    `samthykki-a-bord`) er samstillt eins og agent í skrefi 4.
 6. **Athugasemdir Agnars:** skill `agent-athugasemdir` (taflan `agent_notes`) — unnar inn í sömu lotu.
 7. **Endurbyggja skrána:** `node tools/build-agents-registry.cjs` í `brunaholf` (skrifar `js/agents-registry.js`
