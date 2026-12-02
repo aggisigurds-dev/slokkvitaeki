@@ -663,6 +663,12 @@
       r('.b274-plata', 'display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:3px;border:1px solid rgba(20,24,34,.12);background:' + SILVER + ';box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 1px 2px rgba(0,0,0,.12);color:#11141c;font-family:' + MONO + ';font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;flex:none'),
       r('.b274-plata i', 'width:5px;height:5px;border-radius:50%;display:inline-block;background:#8f98a8'),
       r('.b274-plata.ok i', 'background:#1f9d57'), r('.b274-plata.vinnsla i', 'background:#4f74dc'), r('.b274-plata.vantar i', 'background:#e25555'), r('.b274-plata.vantar', 'color:#b42318'),
+      r('.b274-plata.til', 'height:26px;padding:0 11px;gap:7px;cursor:pointer;border:1px solid #02140a;background:linear-gradient(145deg,#010d05 0%,#06331a 22%,#0e5a2e 48%,#06331a 76%,#010d05 100%);color:#eafff2;font-size:11px;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 1px 3px rgba(0,0,0,.5)'),
+      r('.b274-plata.til:hover', 'filter:brightness(1.2)'),
+      r('.b274-plata.til .b274-hak', 'color:#39ff88;font-size:14px;font-weight:900;line-height:1;text-shadow:0 0 5px rgba(57,255,136,.95),0 0 11px rgba(57,255,136,.6)'),
+      // 02.12.2026 (Agnar: „allan svona leiðbeiningatexta má gera mun ljósari, maður ruglast á að það sé búið að skrifa
+      // eitthvað þarna"): leiðbeiningatexti í reitum er ljós, grannur og skáletraður — skrifaður texti er dökkur og feitari
+      r('.b274-note::placeholder,.b274-metainn::placeholder,._bkc-vin::placeholder,.dd-date-text::placeholder,.b274-afslinn::placeholder', 'color:#b4bbc7!important;font-weight:400!important;font-style:italic!important;opacity:1!important'),
       r('.b274-plata.dokk', 'height:30px;font-size:12px;background:linear-gradient(180deg,#3d4048 0%,#1c1e23 100%);border-color:#000;color:#eef1f4;box-shadow:inset 0 1px 0 rgba(255,255,255,.14)'),
       r('.b274-silfur,.b274-malmur', 'height:36px!important;min-height:0!important;padding:0 14px!important;border-radius:4px!important;font-family:' + SANS + '!important;font-size:13px!important;font-weight:600!important;display:inline-flex;align-items:center;gap:7px'),
       r('.b274-silfur', 'background:' + SILVER + '!important;border:1px solid rgba(20,24,34,.16)!important;color:#1f2530!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 1px 2px rgba(0,0,0,.1)!important;text-shadow:none'),
@@ -1333,7 +1339,12 @@
               vinnslaVisir() +
             '</div>' +
             '<div class="b274-hm b274-plotur">' +
-              '<span class="b274-plata ' + skyrslaPc + '"><i></i>' + esc(skyrslaTxt) + '</span>' +
+              // 02.12.2026 (Agnar: „dark green metal og neon checkmark, svo maður sjái strax að hún sé til … gott að geta opnað
+              // hana þaðan sem er raunverulega skráð"): lokin skýrsla fær græna málmplötu með neonhaki; smellur opnar skjalið
+              // sem er vistað á félaginu (sama skjal og „PDF"-takkinn vinstra megin).
+              (repNow && repNow.status === 'final'
+                ? '<span role="button" tabindex="0" class="b274-plata til"' + (repUrl ? ' data-repview="' + esc(repUrl) + '" data-repname="úttekt ' + esc(repNow.uttekt_nr || '') + '" title="Skýrslan er til — smelltu til að opna hana (PDF)"' : ' title="Skýrslan er til"') + '><b class="b274-hak">✓</b>' + esc(skyrslaTxt) + '</span>'
+                : '<span class="b274-plata ' + skyrslaPc + '"><i></i>' + esc(skyrslaTxt) + '</span>') +
               '<span class="b274-plata ' + reiknPc + '" id="_bkc-reiknplata"' + (reikn ? ' data-fyrir="' + esc(reiknFyrir) + '" data-eftir="' + esc(reiknEftir) + '"' : '') + '><i></i>' + esc(reiknTxt) + '</span>' +
               '<span class="b274-hint">' + (hasVerd ? verds.reduce((t, x) => t + x.v.lines, 0) + ' línur' : 'engar verðlínur') + (einingar ? ' · ' + einingar + ' einingar' : '') + '</span>' +
             '</div>' +
