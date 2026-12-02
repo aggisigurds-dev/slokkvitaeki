@@ -1,4 +1,5 @@
 import Hlid from './_starfshlid.cjs';
+import Spegill from './_teikn-spegill.cjs';
 // teikn-pdf — upprunalega PDF-skjalið á bak við FotoWeb-permalink, af SÖMU rót.
 //
 // 20.09.2026 (383): teikn-mynd skilar 6006 px JPEG af blaðinu. CAD-uppdrættir eru hins vegar VIGUR-PDF (Fiskislóð 41,
@@ -41,8 +42,9 @@ function geyma(headers) {
   headers.set('Netlify-Cache-ID', 'teikn-pdf');
 }
 
-function villa(status, error) {
-  return new Response(JSON.stringify({ error }), {
+// auka: { beint, lokad } — slóð frumskjalsins svo biðlarinn geti boðið „Opna hjá safninu" (vafri á Íslandi nær í hana)
+function villa(status, error, auka) {
+  return new Response(JSON.stringify(Object.assign({ error }, auka || {})), {
     status,
     headers: { ...cors, 'Content-Type': 'application/json; charset=utf-8' },
   });
@@ -67,13 +69,29 @@ export default async (req) => {
   try { target = new URL(raw); } catch { return villa(400, 'Ógild slóð'); }
   if (target.protocol === 'https:' && beinn(target)) {
     const beinTif = /\.tiff?$/i.test(target.pathname);
-    if (!beinTif && !/\.pdf$/i.test(target.pathname)) return villa(415, 'Skjalið er ekki PDF');
+    if (!beinTif && !/\.pdf$/i.test(target.pathname)) return villa(415, 'Skjalið er hvorki PDF né TIF');
     try {
-      const r = await saekjaMedThaki(target.href, 9000, { redirect: 'follow' });
-      if (r.status !== 200 || !r.body) return villa(502, 'Teikningasafnið svaraði ' + r.status);
+      // 02.12.2026 (Móberg 8): teikningar.hafnarfjordur.is svarar ekki erlendum netþjónum (mælingin í _teikn-spegill.cjs).
+      // Safn sem lokar: spegillinn fyrst, beina leiðin með stuttu þaki (opni safnið aftur nýtist það strax). Hin söfnin:
+      // beint eins og áður, ein endurtilraun á snöggri netvillu, og spegillinn sem varaleið.
+      const lokar = Spegill.LOKAR_ERLENDUM.has(target.hostname) && target.hostname !== GEYMSLA;
+      let r = lokar ? await Spegill.saekjaSpegil(target.href, 6000) : null, stada = 0, leid = r ? 'spegill' : '';
+      for (let tilraun = 0; !r && tilraun < (lokar ? 1 : 2); tilraun++) {
+        const t0 = Date.now();
+        try {
+          const b = await saekjaMedThaki(target.href, lokar ? 4000 : 9000, { redirect: 'follow' });
+          if (b.status === 200 && b.body) { r = b; leid = 'beint'; break; }
+          stada = b.status; try { if (b.body) await b.body.cancel(); } catch (_) {}
+          if (b.status < 500) break;                       // 403/404 lagast ekki við endurtilraun
+        } catch (_) { stada = 0; }
+        if (Date.now() - t0 > 3000) break;                 // tímaþakið rann út — engin tími í aðra umferð
+      }
+      if (!r && !lokar && target.hostname !== GEYMSLA) { r = await Spegill.saekjaSpegil(target.href, 6000); if (r) leid = 'spegill'; }
+      if (!r) return villa(502, Spegill.villaTexti(target.href, stada), { beint: target.href, lokad: lokar && (!stada || stada === 403) });
       const lengd = Number(r.headers.get('content-length') || 0);
       if (lengd > HAMARK) return villa(413, 'Skjalið er stærra en 40 MB');
       const headers = new Headers(cors);
+      headers.set('X-Teikn-Leid', leid);   // prof-teikningar.cjs sýnir hvort blaðið kom beint eða úr speglinum
       headers.set('Content-Type', beinTif ? 'image/tiff' : 'application/pdf');
       // 19.10.2026 (síðar sama dag): .tif er ekki lengur sjálfkrafa niðurhal — 384/451 afkóða hana í vafranum (UTIF) og
       // birta sem mynd. ?nidurhal=1 gildir áfram fyrir ⬇ Sækja, með nafni skjalsins.
@@ -84,7 +102,7 @@ export default async (req) => {
       if (lengd) headers.set('Content-Length', String(lengd));
       geyma(headers);
       return new Response(r.body, { status: 200, headers });
-    } catch (_) { return villa(502, 'Náði ekki í PDF-skjalið'); }
+    } catch (_) { return villa(502, Spegill.villaTexti(target.href, 0), { beint: target.href }); }
   }
   if (target.protocol !== 'https:' || !LEYFDIR.has(target.hostname)) return villa(403, 'Hýsillinn er ekki leyfður');
   // 05.10.2026 (438): skannaðar teikningar (.tif.info) — frumritið er taplaust og skarpara en 6006 px JPEG-ið.
