@@ -213,9 +213,29 @@
     else if (/fjörður$/.test(s)) f.push(s.replace(/fjörður$/, 'firði'));
     else if (/staðir$/.test(s)) f.push(s.replace(/staðir$/, 'stöðum'));
     else if (/ar$/.test(s)) f.push(s.replace(/ar$/, 'um'));
-    else if (/ur$/.test(s)) f.push(s.replace(/ur$/, 'i'));
+    else if (/ur$/.test(s)) f.push(s.replace(/ur$/, 'i'), s.replace(/ur$/, ''));   // Kópavogi, Bíldudal
+    else if (/i$/.test(s)) f.push(s.replace(/i$/, 'a'));                           // Eyrarbakka
     else if (/(nes|foss|vatn|holt)$/.test(s)) f.push(s + 'i');
     return f.map(fella);
+  }
+  function lev(a, b) {
+    if (Math.abs(a.length - b.length) > 3) return 9;
+    let p = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) { const n = [i]; for (let j = 1; j <= b.length; j++) n.push(Math.min(p[j] + 1, n[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1))); p = n; }
+    return p[b.length];
+  }
+  // Staðarheitið: póstnúmerið ræður. Bær má heita ýmsu („260 Njarðvík" = Reykjanesbær, „245 Suðurnesjabær" = Sandgerði),
+  // svo það telst rangt aðeins ef það er (a) innsláttarvilla í réttu heiti („Reykkjavík") eða (b) ANNAR bær á
+  // höfuðborgarsvæðinu („112 Kópavogi" — 112 er Reykjavík), eða (c) póstnúmerið stangast líka á.
+  const HOFUDB = ['Reykjavík', 'Kópavogur', 'Garðabær', 'Hafnarfjörður', 'Seltjarnarnes', 'Mosfellsbær'];
+  function stadurOk(typed, baer, pnSama) {
+    if (!typed || !baer) return true;
+    const t = fella(typed), form = stadarFoll(baer);
+    if (form.includes(t)) return true;
+    if (form.some((f) => lev(t, f) <= 2)) return false;          // innsláttarvilla
+    if (!pnSama) return false;
+    const annar = HOFUDB.find((b) => b !== baer && stadarFoll(b).includes(t));
+    return !(annar && HOFUDB.includes(baer));
   }
   // Er HMS-staðfangið („Dalvegur 10-14", „Hátún 10C") sama hús og skráð var? Bil: númerið innan bilsins telst sama hús.
   function passar(gataNr, g) {
@@ -249,7 +269,7 @@
           const t = { gataNr: b.gata + ' ' + nrT, postnr: String(b.postnr || ''), stadur: baer, landnr: b.landnr };
           t.canon = t.gataNr + (t.postnr ? ', ' + t.postnr + (baer ? ' ' + baer : '') : '');
           const pnOk = !g.postnr || iPn.length > 0;
-          const stOk = !g.stadur || !baer || stadarFoll(baer).includes(fella(g.stadur));
+          const stOk = stadurOk(g.stadur, baer, pnOk);
           if (fall0 && pnOk && stOk) return { stada: 'ok', landnr: b.landnr, texti: 'Staðfest í Staðfangaskrá HMS — ' + t.gataNr + (t.postnr ? ', ' + t.postnr : '') + ' · L ' + b.landnr + (g.form === 'tgf' ? ' (þágufall)' : '') + '.' };
           const af = [];
           if (g.form === 'stafsetning') af.push('stafsetning götu');
@@ -269,7 +289,7 @@
       const best = sama[0] || (iPn.length ? iPn : rows)[0];
       const fall = g.form === 'nf' || g.form === 'tgf';
       const pnOk = !g.postnr || +best.postnr === +g.postnr;
-      const stOk = !g.stadur || !best.stadur || stadarFoll(best.stadur).includes(fella(g.stadur));
+      const stOk = stadurOk(g.stadur, best.stadur, pnOk);
       // Sama staðfang á fleiri landnúmerum (Stakkholt 3) er samt rétt heimilisfang.
       if (fall && pnOk && stOk && sama.length) {
         return { stada: 'ok', landnr: best.landnr, texti: 'Staðfest í HMS — ' + best.gataNr + (best.postnr ? ', ' + best.postnr : '') + ' · L ' + best.landnr + (g.form === 'tgf' ? ' (þágufall)' : '') + '.' };
