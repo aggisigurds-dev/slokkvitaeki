@@ -569,7 +569,9 @@
     festa().catch(() => {});
   }
   // 534 kveikir/slekkur á þjónustunni → lesa stöðuna aftur strax (annars allt að 60 s gömul)
-  document.addEventListener('st543:endurlesa', (e) => { const fid = e && e.detail && +e.detail.fid; if (fid) { const g = _m.get(fid); if (g) g.t = 0; } festa().catch(() => {}); });
+  const endurlesa = (e) => { if (e && e.detail && e.detail.lesid) return; const fid = e && e.detail && +e.detail.fid; if (fid) { const g = _m.get(fid); if (g) g.t = 0; } festa().catch(() => {}); };
+  document.addEventListener('st543:endurlesa', endurlesa);
+  document.addEventListener('ud539:uppfaert', endurlesa);   // 03.12.2026: 534 sendir þennan atburð við hak — flipinn beið annars eftir endurhleðslu
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', vakta); else vakta();
 
   window.StiglVinnuform = { stada, festa, lesa: (fid) => lesa(+fid, true), skjalRod, vfUr, skUr, haedir, sjalfLinur, ATRIDI, NID, TEG, KEY, FOUND_BY, version: '543' };

@@ -1070,6 +1070,9 @@
   var _hakYfir = {};
   function hakStada(x) {
     var raun = /okkar/i.test(x.hver || '');
+    /* 03.12.2026: plata 450 er aðeins til fyrir kerfi sem eiga röð í stadur_kerfi. Slökkvitæki og brunakerfi eiga þjónusturöð
+       (thjonusta) án hennar og stóðu óhökuð þótt staðurinn væri í þjónustu — þjónustuskráin (534) ræður þegar hún veit svarið. */
+    try { if (!raun && x.kodi && window.ThjonustuTakkar && window.ThjonustuTakkar.erOkkar && window.ThjonustuTakkar.erOkkar(window._currentCompanyId, x.kodi) === true) raun = true; } catch (_) {}
     var o = x.kodi && _hakYfir[x.kodi];
     if (!o) return raun;
     if (o.v === raun || Date.now() - o.t > 45000) { delete _hakYfir[x.kodi]; return raun; }
@@ -1404,7 +1407,7 @@
       var kodi = b.getAttribute('data-kodi'), baeta = b.getAttribute('data-add') === '1';
       if (!kodi || !fid) return;
       var heiti = txt(b.closest('.rad') && b.closest('.rad').querySelector('b')) || kodi;
-      if (!window.confirm((baeta ? 'Skrá í ' : 'Taka úr ') + heiti.toLowerCase() + '-þjónustu hjá okkur?')) return;
+      if (!window.confirm(baeta ? 'Skrá „' + heiti + '“ í þjónustu hjá okkur?' : 'Taka „' + heiti + '“ úr þjónustu hjá okkur?')) return;
       if (!(window.ThjonustuTakkar && window.ThjonustuTakkar.vixla)) { vantar('ThjonustuTakkar.vixla'); return; }
       b.disabled = true;
       window.ThjonustuTakkar.vixla(+fid, kodi, baeta).then(function (ok) {
