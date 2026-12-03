@@ -309,7 +309,9 @@
         '<div class="grp">Uppsetning eldhústækja miðað við dreifistúta</div><table><colgroup><col style="width:58%"><col style="width:14%"><col style="width:14%"><col style="width:14%"></colgroup><tr><th class="l">Eldhústæki</th><th>Í lagi</th><th>Ekki í lagi</th><th>Sjá ath.</th></tr>' + d.eld.map((r, i) => lina(r.heiti || '', r, false, 'eld:' + i)).join('') + '</table></div></div>' +
       '<div class="grp">Athugasemdir / úrbætur</div><div class="athbox"><b>Athugasemdir:</b>' + (ath.length ? '<ol>' + ath.map(x => '<li>' + esc(x.r.athTxt || '') + '</li>').join('') + '</ol>' : '<div style="margin:6px 0 10px">Engar.</div>') + '<b>Annað:</b> ' + esc(d.annad || '') + '</div>' +
       '<div class="disc">Afrit af skoðunarskýrslunni verður sent eldvarnareftirliti slökkviliðs ef kallað er eftir því.</div>' +
-      '<div class="sig"><div><span>' + esc(h.stadur || '') + '</span>Staður</div><div><span>' + esc(dm(h.dags)) + '</span>Dagsetning</div><div><span>' + esc(h.madur || '') + '</span>Nafn skoðunarmanns — starfsmannsnúmer<br><b>F.h. ' + esc(FELAG) + '</b></div></div>' +
+      '<div class="sig"><div><span>' + esc(h.stadur || '') + '</span>Staður</div><div><span>' + esc(dm(h.dags)) + '</span>Dagsetning</div><div>' + (function () { var um = ''; try { um = (window.UttektUndirritun && UttektUndirritun.fyrir && UttektUndirritun.fyrir(h.madur)) || ''; } catch (_) {}
+        return um ? '<span style="margin-top:-38px;height:36px"><img src="' + um + '" alt="" style="height:36px"></span>Skoðunarmaður: ' + esc(h.madur || '') : '<span>' + esc(h.madur || '') + '</span>Nafn skoðunarmanns — starfsmannsnúmer'; })() +
+        '<br><b>F.h. ' + esc(FELAG) + '</b></div></div>' +
       '<div class="ft">' + esc(FOTUR) + '</div><script>window.onload=function(){setTimeout(function(){window.print()},250)}<\/script></body></html>');
     win.document.close();
   }
@@ -416,10 +418,14 @@
 
     // undirskrift + fótur (neðst á síðustu síðu)
     const sy = Math.max(y + 46, H - 78), sw = (W - 2 * M - 40) / 3.4;
-    [[M, sw, h.stadur, 'Staður'], [M + sw + 20, sw, dm(h.dags), 'Dagsetning'], [M + 2 * sw + 40, W - M - (M + 2 * sw + 40), h.madur, 'Nafn skoðunarmanns — starfsmannsnúmer']].forEach(r => {
-      f('normal', 10); doc.text(passa(r[2], r[1]), r[0] + r[1] / 2, sy - 4, { align: 'center' });
+    [[M, sw, h.stadur, 'Staður'], [M + sw + 20, sw, dm(h.dags), 'Dagsetning'], [M + 2 * sw + 40, W - M - (M + 2 * sw + 40), h.madur, 'Nafn skoðunarmanns — starfsmannsnúmer']].forEach((r, i) => {
+      // 03.12.2026: undirskriftarmynd skoðunarmanns (168 UttektUndirritun, sama mynd og úttektarskýrslan) situr á línunni; nafnið fer þá undir hana
+      let mynd = false;
+      if (i === 2) { try { const u = window.UttektUndirritun; mynd = !!(u && u.teiknaPdf && u.teiknaPdf(doc, r[2], r[0], r[1], sy, 34)); } catch (_) {} }
+      if (!mynd) { f('normal', 10); doc.text(passa(r[2], r[1]), r[0] + r[1] / 2, sy - 4, { align: 'center' }); }
       doc.setDrawColor(0, 0, 0); doc.setLineWidth(0.7); doc.line(r[0], sy, r[0] + r[1], sy);
-      f('normal', 7.2, GRAY); doc.text(r[3], r[0], sy + 9);
+      if (mynd) { f('normal', 7.2, GRAY); doc.text('Skoðunarmaður:', r[0], sy + 9); const lw = doc.getTextWidth('Skoðunarmaður:') + 4; f('normal', 8.2); doc.text(passa(r[2], r[1] - lw), r[0] + lw, sy + 9); }
+      else { f('normal', 7.2, GRAY); doc.text(r[3], r[0], sy + 9); }
     });
     f('bold', 7.8); doc.text('F.h. ' + FELAG, M + 2 * sw + 40, sy + 19);
     doc.setDrawColor.apply(doc, LINE); doc.setLineWidth(0.6); doc.line(M, H - 30, W - M, H - 30);

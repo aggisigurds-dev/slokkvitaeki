@@ -87,6 +87,32 @@
   // (co 620) á ENGIN klarad-par → helst rétt rautt (engin fals-græn — sama lexía
   // og árs-merkt viðhengi hér að ofan). pairMap[fyrirtaeki_id(str)] = Set(ár).
   let pairMap = null, pairLoading = false;
+  // 03.12.2026 (R-001435 / par 1783): parið varð til sjálfkrafa þegar reikningurinn var gerður og stóð 'klarad' eftir bakfærslu, svo
+  // ársreiturinn hélst grænn þótt salan teldi ekki lengur. Númer reikninga sem eru kreditfærðir að fullu (± 1 kr) og kreditnótanna
+  // sjálfra — ein sókn (64 kreditnótur mældar þann dag), geymd sem loforð; bregðist hún er reynt aftur næst.
+  let _kredP = null;
+  function kreditNumer() {
+    if (_kredP) return _kredP;
+    _kredP = (async () => {
+      const sb = window.DB && DB.sb; if (!sb) throw new Error('enginn grunnur');
+      const ut = new Set(), sum = {};
+      const kn = await fetchAll(() => sb.from('solur').select('id,num,samtals,credit_of,status').not('credit_of', 'is', null));
+      kn.forEach(s => {
+        const st = String(s.status || '').toLowerCase(); if (st === 'void' || st === 'cancelled' || st === 'canceled') return;
+        const n = String(s.num || '').trim(); if (n) ut.add(n);
+        sum[String(s.credit_of)] = (sum[String(s.credit_of)] || 0) + Math.abs(Number(s.samtals) || 0);
+      });
+      const ids = Object.keys(sum).map(Number).filter(Number.isFinite);
+      for (let i = 0; i < ids.length; i += 200) {
+        const r = await sb.from('solur').select('id,num,samtals').in('id', ids.slice(i, i + 200));
+        if (r.error) throw r.error;
+        (r.data || []).forEach(s => { const t = Math.abs(Number(s.samtals) || 0), k = sum[String(s.id)] || 0, n = String(s.num || '').trim(); if (n && k > 0 && k >= t - 1) ut.add(n); });
+      }
+      return ut;
+    })();
+    _kredP.catch(() => { _kredP = null; });
+    return _kredP;
+  }
   // 2026-07-09 (critical bug, Agnar): fyrir rekstrarfélög með marga staði (ein
   // kt → margar fyrirtaeki-raðir, t.d. Heimaleiga með 8 staði) opnuðu '25/'26
   // flögurnar SÖMU kt-víðu Drive-skýrsluna (uttekt_files er keyed á kt) á
@@ -232,12 +258,26 @@
       const skipNums = new Set();
       const bySolurCo = {};
       try {
-        const sales = await fetchAll(() => sb.from('solur').select('num,customer_id,created_at,vidskiptategund,status'));
+        const sales = await fetchAll(() => sb.from('solur').select('id,num,customer_id,created_at,vidskiptategund,status,samtals,credit_of'));
+        // 03.12.2026 (prófun á lifandi síðu, R-001435 bakfærður með R-001437): ársreiturinn stóð áfram „skýrsla + reikningur" eftir
+        // bakfærslu — bæði bakfærði reikningurinn og kreditnótan sjálf (vidskiptategund 'uttekt') töldust reikningur ársins.
+        // Mælt í grunni sama dag: 57 fullkreditfærðar sölur, 64 kreditnótur; 5 staðir/ár áttu engan annan gildan reikning.
+        // Nú: kreditnóta er aldrei reikningur fyrir skoðun, og sala sem er kreditfærð að fullu (± 1 kr) ekki heldur — hvorki salan
+        // né PDF-ið hennar (skipNums). Endurgerður reikningur er ný sala og telur eins og áður. Hlutakredit breytir engu.
+        const kredSum = {};
+        sales.forEach(s => {
+          if (s.credit_of == null) return;
+          const st0 = String(s.status || '').toLowerCase();
+          if (st0 === 'cancelled' || st0 === 'canceled' || st0 === 'void') return;
+          kredSum[String(s.credit_of)] = (kredSum[String(s.credit_of)] || 0) + Math.abs(Number(s.samtals) || 0);
+        });
+        const fullKredit = s => { const k = kredSum[String(s.id)] || 0, t = Math.abs(Number(s.samtals) || 0); return k > 0 && k >= t - 1; };
         sales.forEach(s => {
           const teg = String(s.vidskiptategund || '').toLowerCase();
           const n = String(s.num || '').trim().toUpperCase();
           // 28.11.2026: + úðaslökkvikerfi (vatnsudakerfi) — fremst svo vörðurinn audit-slokkvikerfi-reikningur þekki enn setninguna
           if (teg === 'stigleidsla' || teg === 'vatnsudakerfi' || teg === 'bud' || teg === 'brunakerfi' || teg === 'slokkvikerfi') { if (n) skipNums.add(n); return; }
+          if (s.credit_of != null || fullKredit(s)) { if (n) skipNums.add(n); return; }   // 03.12.2026: kreditnóta / fullkreditfærð sala
           const st = String(s.status || '').toLowerCase();
           if (st === 'cancelled' || st === 'canceled' || st === 'credit' || st === 'void') return;
           if (s.customer_id == null) return;
@@ -319,10 +359,23 @@
           window.logProblem('inservice_row_reports', 'bru_invoice_skip_failed', { detail: String((e && e.message) || e).slice(0, 200) });
         }
       }
+      // 03.12.2026: PDF bakfærðs reiknings (og kreditnótu) er ekki reikningur ársins — sjá kreditNumer()
+      const kredInvIds = new Set();
+      try {
+        const kn = Array.from(await kreditNumer());
+        for (let i = 0; i < kn.length; i += 150) {
+          const r = await sb.from('customer_documents').select('id').eq('doc_type', 'reikningur').in('invoice_number', kn.slice(i, i + 150));
+          if (r.error) throw r.error;
+          (r.data || []).forEach(d => { if (d && d.id != null) kredInvIds.add(d.id); });
+        }
+      } catch (e) {
+        if (typeof window.logProblem === 'function') window.logProblem('inservice_row_reports', 'kredit_invoice_skip_failed', { detail: String((e && e.message) || e).slice(0, 200) });
+      }
       const map = {};
       rows.forEach(x => {
         if (x.fyrirtaeki_id == null || !x.year) return;
         if (x.invoice_doc_id && bruInvIds.has(x.invoice_doc_id)) return;
+        if (x.invoice_doc_id && kredInvIds.has(x.invoice_doc_id)) return;
         (map[String(x.fyrirtaeki_id)] = map[String(x.fyrirtaeki_id)] || new Set()).add(String(x.year));
       });
       pairMap = map;

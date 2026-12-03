@@ -1583,6 +1583,14 @@
         // 17.11.2026 (517): kreditfærðir reikningar víkja úr valinu (sýndir sér, merktir). Áður hélt parið (fyrsti reikningur
         // ársins, document_pairs) kreditfærða reikningnum sem „reikningi ársins" eftir að nýr kom á nýja kennitölu.
         var invKredit=invArr.filter(function(x){ return x && x._kredit; });
+        // 03.12.2026 (prófun á lifandi síðu, R-001435): kreditfærður reikningur stóð TVISVAR á spjaldinu — skjalaröðin og viðhengið bera
+        // sama reikningsnúmer og hvort tveggja var sýnt. Eitt merki per númer; skjalaröðin gengur fyrir viðhenginu.
+        (function(){ var sed={}, ut=[];
+          invKredit.slice().sort(function(a,b){ return (a._att?1:0)-(b._att?1:0); }).forEach(function(x){
+            var n=numKey(x.invoice_number ? String(x.invoice_number) : ((String((x._att&&x._att.name)||x.name||'').match(/R-\d{6}/)||[])[0]||''));
+            if(n){ if(sed[n]) return; sed[n]=1; }
+            ut.push(x); });
+          invKredit=ut; })();
         invArr=invArr.filter(function(x){ return !(x && x._kredit); });
         var _parKredit = !!(stored && stored.invoice_doc_id!=null && invKredit.some(function(x){ return !x._att && x.id===stored.invoice_doc_id; }));
         var inv=null;

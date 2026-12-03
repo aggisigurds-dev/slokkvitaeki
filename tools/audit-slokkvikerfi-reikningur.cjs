@@ -30,7 +30,29 @@ const fall = (src, nafn) => {
 const pp = lesa('netlify/functions/payday-push.cjs');
 // 20.10.2026: gáttin hleypir líka 'vinnublad' í gegn (SARA-drög = úttektarreikningur) og vörðurinn KREFST þess núna — annars kæmi „skýrslu vantar á vinnublaðskröfur“ aftur án þess að nokkuð yrði rautt.
 // 05.10.2026: gáttin hleypir líka 'brunakerfi' í gegn — sá fær AÐEINS findBrunakerfiPdf (skýrslan úr sínu kerfi)
-if (!/if \(sale\.source !== 'uttekt' && sale\.source !== 'slokkvikerfi' && sale\.source !== 'brunakerfi' && sale\.source !== 'vinnublad'\) \{\s*attachSkipReason/.test(pp)) brot.push('payday-push: skýrslugáttin hleypir öðru en uttekt/slokkvikerfi/brunakerfi í gegn (eða finnst ekki)');
+// 03.12.2026: sala úr vinnuformi þjónustukerfis (546: úðakerfi, stigleiðsla) fer líka í gegn — en AÐEINS um kerfisSala() (kóði virks kerfis
+// + lykill í krafa_note) og fær AÐEINS skýrslu síns kerfis (findKerfisPdf). Búðarsala ('pos') má aldrei komast þá leið.
+if (!/if \(sale\.source !== 'uttekt' && sale\.source !== 'slokkvikerfi' && sale\.source !== 'brunakerfi' && sale\.source !== 'vinnublad' && !_kerfisSala\) \{\s*attachSkipReason/.test(pp)) brot.push('payday-push: skýrslugáttin hleypir öðru en uttekt/slokkvikerfi/brunakerfi/vinnublad/kerfissölu í gegn (eða finnst ekki)');
+if (!/_kerfisSala = await kerfisSala\(sale\)/.test(pp) || !/attachment = _kerfisSala\s*\?\s*await findKerfisPdf\(sale, _kerfisSala\)\s*:\s*sale\.source === 'slokkvikerfi'/.test(pp)) brot.push('payday-push: kerfissala sækir ekki skýrslu um sitt eigið fall (kerfisSala → findKerfisPdf)');
+{
+  const ks = fall(pp, 'kerfisSala'), fk = fall(pp, 'findKerfisPdf');
+  const ekki = (pp.match(/const EKKI_KERFISSALA = new Set\(\[([^\]]*)\]\)/) || [])[1] || '';
+  for (const s of ['uttekt', 'vinnublad', 'slokkvikerfi', 'brunakerfi', 'pos', 'sala', 'bud']) if (ekki.indexOf("'" + s + "'") < 0) brot.push("payday-push: EKKI_KERFISSALA sleppir '" + s + "' — sú sala gæti fengið skýrslu sem kerfissala");
+  if (!ks) brot.push('payday-push: kerfisSala finnst ekki');
+  else {
+    if (!/EKKI_KERFISSALA\.has\(src\)\) return null/.test(ks)) brot.push('payday-push: kerfisSala hafnar ekki eldri leiðum og búðarsölu (EKKI_KERFISSALA)');
+    if (!/m\[1\]\.toLowerCase\(\) !== src/.test(ks)) brot.push('payday-push: kerfisSala krefst ekki lykilsins [kóði:tímabil] í krafa_note með SAMA kóða og source');
+    if (!/rest\/v1\/kerfi\?kodi=eq\.\$\{encodeURIComponent\(src\)\}&virkt=is\.true/.test(ks)) brot.push('payday-push: kerfisSala staðfestir ekki að source sé kóði VIRKS kerfis í töflunni kerfi');
+  }
+  if (!fk) brot.push('payday-push: findKerfisPdf finnst ekki');
+  else {
+    if (/company_attachments|fetchAppSettings|report_storage_path|explicit/i.test(fk)) brot.push('payday-push: findKerfisPdf les fyrirtækjaviðhengi eða slóð frá vafranum — þar eru slökkvitækjaskýrslur');
+    if (!/fyrirtaeki_id=eq\.\$\{encodeURIComponent\(sale\.customer_id\)\}&doc_type=eq\.\$\{encodeURIComponent\(ks\.kodi\)\}/.test(fk)) brot.push('payday-push: findKerfisPdf síar ekki á stað sölunnar og doc_type kerfisins');
+    if (!/String\(x\.k \|\| ''\) === ks\.k/.test(fk)) brot.push('payday-push: findKerfisPdf velur ekki skýrslu eftir tímabilslykli sölunnar');
+    if (/\|\|\s*d\[0\]/.test(fk)) brot.push('payday-push: findKerfisPdf grípur „nýjustu" skýrslu kerfisins án lykils (|| d[0])');
+  }
+  if (!/gate: 'skyrsla_nidurhal', villa: _kerfisNidurhalVilla/.test(pp)) brot.push('payday-push: kerfisskýrsla sem fannst en náðist ekki úr geymslu stöðvar ekki sendinguna');
+}
 // 17.11.2026: úttektar-/vinnublaðssala fer um skyrslaFyrirSolu (ein heimild, _skyrsla-solu.cjs) — slóð úr vafranum er ekki notuð.
 if (!/sale\.source === 'slokkvikerfi'\s*\?\s*await findSlokkvikerfiPdf\(sale\)\s*:\s*sale\.source === 'brunakerfi'\s*\?\s*await findBrunakerfiPdf\(sale\)\s*:[\s\S]{0,600}?_skVal = await skyrslaFyrirSolu\(sale, site, customer,/.test(pp)) brot.push('payday-push: slökkvikerfis-/brunakerfissala sækir ekki skýrslu um sitt eigið fall (findSlokkvikerfiPdf / findBrunakerfiPdf)');
 const fbk = fall(pp, 'findBrunakerfiPdf');

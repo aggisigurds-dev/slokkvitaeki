@@ -43,7 +43,33 @@
     const s = String(nafn || '').trim();
     return UNDIRRITUN_ALIAS[s] || s;
   }
-  window.UttektUndirritun = { listi: UNDIRRITENDUR, skodunaradili: SKODUNARADILI_SJALFGEFINN, mynd: undirskriftarMynd, canon: undirritunCanon };
+  /* 03.12.2026 (Agnar, eftir prófun á lifandi síðu: „það vantar handskrifuðu undirskriftina fyrir Agnar á nýju testskýrslurnar"):
+   * skýrslur þjónustukerfanna (386 slökkvikerfi · 541 úðakerfi · 544 stigleiðsla) skrifuðu aðeins nafn skoðunarmanns á línuna.
+   * Þær sækja nú SÖMU mynd og úttektarskýrslan. Skoðunarmaður er þar frjáls texti, svo uppflettingin er mildari en `mynd`:
+   * fullt nafn fyrst, annars fornafnið eitt — en aðeins þegar það á við EINA mynd (engin ágiskun milli tveggja nafna). */
+  function undirskriftFyrir(nafn) {
+    const bein = undirskriftarMynd(undirritunCanon(nafn)); if (bein) return bein;
+    try {
+      const m = (window.AppSettings && AppSettings.path && AppSettings.path('undirskriftir')) || {};
+      const fn = String(nafn || '').trim().split(/\s+/)[0].toLowerCase(); if (!fn) return '';
+      const myndir = Object.keys(m).filter(k => String(k).trim().split(/\s+/)[0].toLowerCase() === fn && typeof m[k] === 'string' && /^data:image\/png;base64,/.test(m[k])).map(k => m[k]);
+      const stakar = myndir.filter((v, i) => myndir.indexOf(v) === i);
+      return stakar.length === 1 ? stakar[0] : '';
+    } catch (_) { return ''; }
+  }
+  // Teiknar myndina á undirskriftarlínu í jsPDF-skjali: neðri brún myndar situr á línunni (lineY), miðjuð í reitnum (x, w).
+  // Einingar eru þær sem skjalið notar. Skilar true þegar mynd var teiknuð — kallarinn skrifar þá nafnið UNDIR línuna.
+  function teiknaUndirskriftPdf(doc, nafn, x, w, lineY, hMax) {
+    const img = undirskriftFyrir(nafn); if (!img || !doc) return false;
+    try {
+      let hl = 481 / 214;
+      try { const p = doc.getImageProperties(img); if (p && p.width > 0 && p.height > 0) hl = p.width / p.height; } catch (_) {}
+      let h = hMax, bw = h * hl; if (bw > w) { bw = w; h = bw / hl; }
+      doc.addImage(img, 'PNG', x + (w - bw) / 2, lineY - h * 0.93, bw, h);
+      return true;
+    } catch (_) { return false; }
+  }
+  window.UttektUndirritun = { listi: UNDIRRITENDUR, skodunaradili: SKODUNARADILI_SJALFGEFINN, mynd: undirskriftarMynd, canon: undirritunCanon, fyrir: undirskriftFyrir, teiknaPdf: teiknaUndirskriftPdf };
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, c =>
       ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
