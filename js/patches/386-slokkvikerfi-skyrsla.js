@@ -43,7 +43,16 @@
   window.__slokkvikerfiSkyrslaInstalled = true;
 
   const FELAG = 'Brunahólf slökkvitæki ehf';
-  const FOTUR = FELAG + ' · Hlíðasmári 10, 201 Kópavogur · sími 547-0100';
+  const FOTUR_GAMALL = FELAG + ' · Hlíðasmári 10, 201 Kópavogur · sími 547-0100';
+  // 03.12.2026 (prófun 2): fóturinn bar úrelt heimilisfang og síma á meðan úðakerfis- og stigleiðsluskýrslan lásu AppSettings.branding.
+  // Sama heimild núna (541 tol.branding); gamli textinn stendur aðeins ef stillingin næst ekki.
+  function fotur() {
+    try {
+      const br = window.UdaSkyrslaPdf && UdaSkyrslaPdf.tol && UdaSkyrslaPdf.tol.branding && UdaSkyrslaPdf.tol.branding();
+      if (br && br.heimili) return [br.felag, br.heimili, br.simi ? 'sími ' + br.simi : '', br.netfang].filter(Boolean).join(' · ');
+    } catch (_) {}
+    return FOTUR_GAMALL;
+  }
   const LOGO = '/img/brunaholf-logo.png';
   const BUNADUR = ['Slökkvimiðill / fj. kerfa', 'Hylki', 'Þrýstiprófunartími hylkja', 'Hylkjaþrýstingur', 'Hæðarmæling', 'Dreifilögn', 'Dreifistútar', 'Tengigrein', 'Festingar', 'Þrýstislöngur', 'Stýrislöngur', 'Deililokar', 'Afhleypivír', 'Afhleypihylki', 'Stjórnstöð', 'Handboðar f. afhl.', 'Bræðivör f. afhl.'];
   const VOKTUN = ['Þjónustubók í vasa', 'Þjónustusamningur', 'Handvirk afhleyping — neyðar', 'Sjálfvirk afhleyping', 'Fjarvöktun (boð um bruna og bilun)'];
@@ -204,7 +213,7 @@
       '<div class="grp">Athugasemdir / úrbætur</div><div class="athbox"><b>Athugasemdir:</b><div id="_sks-ath"></div><b>Annað:</b> <input class="ci annad" id="_sks-annad" value="' + esc(d.annad || '') + '"' + dis + '></div>' +
       '<div class="disc">Afrit af skoðunarskýrslunni verður sent eldvarnareftirliti slökkviliðs ef kallað er eftir því.</div>' +
       '<div class="sig"><div>' + hi('stadur') + 'Staður</div><div><input class="ci" disabled id="_sks-sigdags" value="' + esc(dm(h.dags)) + '">Dagsetning</div><div><input class="ci" disabled id="_sks-sigmadur" value="' + esc(h.madur || '') + '">Nafn skoðunarmanns — starfsmannsnúmer<br><b>F.h. ' + esc(FELAG) + '</b></div></div>' +
-      '<div class="ft">' + esc(FOTUR) + '</div>';
+      '<div class="ft">' + esc(fotur()) + '</div>';
   }
   function uppfaeraAth() {
     const d = S.data, nr = athNr(d), ro = lokad();
@@ -312,7 +321,7 @@
       '<div class="sig"><div><span>' + esc(h.stadur || '') + '</span>Staður</div><div><span>' + esc(dm(h.dags)) + '</span>Dagsetning</div><div>' + (function () { var um = ''; try { um = (window.UttektUndirritun && UttektUndirritun.fyrir && UttektUndirritun.fyrir(h.madur)) || ''; } catch (_) {}
         return um ? '<span style="margin-top:-38px;height:36px"><img src="' + um + '" alt="" style="height:36px"></span>Skoðunarmaður: ' + esc(h.madur || '') : '<span>' + esc(h.madur || '') + '</span>Nafn skoðunarmanns — starfsmannsnúmer'; })() +
         '<br><b>F.h. ' + esc(FELAG) + '</b></div></div>' +
-      '<div class="ft">' + esc(FOTUR) + '</div><script>window.onload=function(){setTimeout(function(){window.print()},250)}<\/script></body></html>');
+      '<div class="ft">' + esc(fotur()) + '</div><script>window.onload=function(){setTimeout(function(){window.print()},250)}<\/script></body></html>');
     win.document.close();
   }
 
@@ -429,7 +438,7 @@
     });
     f('bold', 7.8); doc.text('F.h. ' + FELAG, M + 2 * sw + 40, sy + 19);
     doc.setDrawColor.apply(doc, LINE); doc.setLineWidth(0.6); doc.line(M, H - 30, W - M, H - 30);
-    f('normal', 7.2, GRAY); doc.text(FOTUR, W / 2, H - 20, { align: 'center' });
+    f('normal', 7.2, GRAY); doc.text(fotur(), W / 2, H - 20, { align: 'center' });
     return doc.output('blob');
   }
   function skraarnafn() {
