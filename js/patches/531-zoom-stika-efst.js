@@ -279,7 +279,28 @@
       }
     } catch (_) {}
 
-    const BREIDD = 50, HAED = 32;
+    // 03.12.2026 (Agnar skjáskot: útflett stikan „− 85% + Vista" skaraðist við titil fyrirtækis
+    // — t.d. „Center Hótel - Miðgarður" í h1.p2-nafn — og klipptist af vinstri brún skjásins
+    // á viðhengjaskjánum). TVÆR rætur, mældar í símahermi 375px breidd á #company/192:
+    //   1. BREIDD var FÖST 50px í árekstrarútreikningnum, sama hvort stikan var samanbrotin
+    //      (raunbreidd ~50px) eða útflett (mælt raunbreidd 175px) — svo víkjunin reiknaði með
+    //      allt of litlum kassa þegar útflett, og ýtti henni ekki nógu langt til vinstri.
+    //   2. Fyrirtækjatitillinn (h1.p2-nafn) var ekki í listanum sem á að „sjást" — aðeins
+    //      haus-logo/takkar voru vardir, ekki titill síðunnar sjálfrar fyrir neðan borðann.
+    // Mælt FYRIR: h1.p2-nafn rect {top:108,left:84,right:350} skaraðist beint við stikuna
+    // {top:90,left:192,right:367} — overlap=true.
+    // Titill er oftast því sem næst jafn breiður og skjárinn — hliðarvíkjun (haegri-lykkjan
+    // fyrir neðan) dugar þá ekki, hún myndi bara enda í „ekkert pláss" og skila sér aftur í
+    // overlap. Því er titillinn hreinsaður LÓÐRÉTT fyrst: finnur hvort einhver h1/h2/h3 er í
+    // sömu hæð og stikan myndi lenda í, og ýtir toppnum niður fyrir hann ef svo er.
+    const BREIDD = opin ? Math.max(el.offsetWidth || 0, 150) : 50, HAED = 32;
+    document.querySelectorAll('h1,h2,h3').forEach(h => {
+      if (el.contains(h)) return;
+      const r = h.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      if (r.right < innerWidth - BREIDD - 8 || r.bottom < top || r.top > top + HAED) return;
+      top = Math.round(r.bottom + 6);
+    });
     let haegri = 8;
     for (let n = 0; n < 3; n++) {
       const kassi = { t: top, b: top + HAED, l: innerWidth - haegri - BREIDD, r: innerWidth - haegri };
@@ -287,7 +308,7 @@
       // 27.11.2026: logoid og nafn fyrirtaekisins eru ekki smellanleg, svo fyrsta
       // utgafan ta pilluna ofan a „Brunaholf" (maelt i hermi 390 px). Merkin eru
       // tekin med i listann thott enginn smelli a thau — thau eiga ad sjast.
-      document.querySelectorAll('button,a[href],input,select,[role="button"],' +
+      document.querySelectorAll('button,a[href],input,select,[role="button"],h1,h2,h3,' +
         '.app-header__brand,.app-header__title,.bb-brand,.app-logo,[class*="logo"]').forEach(e => {
         if (el.contains(e)) return;
         const r = e.getBoundingClientRect();

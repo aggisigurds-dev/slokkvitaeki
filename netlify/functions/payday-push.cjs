@@ -443,6 +443,8 @@ exports.handler = async (event) => {
     // Agnar 14.09.: villan sprettur líka upp á skjánum (166 les xml_villa + bord_mal_id) og
     // fer á Þjónustuborðið (skraXmlHofnun stofnar málið).
     let bord_mal_id = null;
+    // Agnar 02.12.2026: „Payday hafnaði aðeins XML … vill þetta ekki lengur á borðið hjá mér.“
+    const bord_sleppt = !!(fellBackToNonElectronic && erBaraXmlHofnun(xmlVilla, { created, drog: mode === 'draft' }));
     if (fellBackToNonElectronic) {
       bord_mal_id = await skraXmlHofnun(event, sale, xmlVilla,
         'reikningur' + ((created && (created.number || created.invoiceNumber)) ? ' ' + (created.number || created.invoiceNumber) : '') + ' búinn til ÁN XML'
@@ -455,6 +457,7 @@ exports.handler = async (event) => {
       ok: true, mode, fellBackToNonElectronic, payload, created, customerId,
       xml_villa: fellBackToNonElectronic ? xmlVilla.slice(0, 500) : null,
       bord_mal_id,
+      bord_sleppt,
       rafraent_sleppt: rafraentSleppt,
       // Hvað var raunverulega afhent + á hvaða netfang — svo UI og log sýni það.
       delivery: deliveryLabel(),
@@ -777,6 +780,15 @@ async function clearSaleInvoiced(saleId) {
 // endurtekin tilraun stofnar ekki annað). Skráningin fellir ALDREI kröfusendinguna: villur
 // gleyptar, bæði skrif samhliða undir sameiginlegu 3 s þaki. Engin kt (netvörður: aldrei
 // persónu-kt í log) — kt-líkar tölur hreinsaðar úr öllum texta. Skilar id málsins, eða null.
+// Agnar 02.12.2026: „Payday hafnaði aðeins XML,,, vill þetta ekki lengur á borðið hjá mér.“
+// „Bara XML“ = Payday sagði „does not accept electronic invoices“ OG reikningurinn varð samt til og fór
+// út (í pósti eða sem krafa í netbanka), ekki sem drög. Þá skráist höfnunin aðeins í app_problems; ekkert
+// mál á Þjónustuborðið. Aðrar XML-villur, drög og „enginn reikningur“ fara á borðið eins og áður.
+// Sama regla stendur í odin_reglur #10 (heimild sjalfur).
+function erBaraXmlHofnun(villa, auka) {
+  return !!(auka && auka.created && !auka.drog && /does not accept electronic invoices/i.test(String(villa || '')));
+}
+
 async function skraXmlHofnun(event, sale, paydayVilla, nidurstada, auka) {
   const fela_kt = s => String(s || '').replace(/(?<!\d)\d{6}[-\s_]?\d{4}(?!\d)/g, '[kt]');
   const ctl = new AbortController();
@@ -865,7 +877,7 @@ async function skraXmlHofnun(event, sale, paydayVilla, nidurstada, auka) {
   };
 
   try {
-    const [v, m] = await Promise.allSettled([skraVillu(), stofnaMal()]);
+    const [v, m] = await Promise.allSettled([skraVillu(), erBaraXmlHofnun(villa, auka) ? Promise.resolve(null) : stofnaMal()]);
     if (v.status === 'rejected') console.error('[payday-push] XML-höfnun náðist ekki í app_problems:', String((v.reason && v.reason.message) || v.reason));
     if (m.status === 'rejected') console.error('[payday-push] mál á Þjónustuborði náðist ekki:', String((m.reason && m.reason.message) || m.reason));
     return m.status === 'fulfilled' ? m.value : null;

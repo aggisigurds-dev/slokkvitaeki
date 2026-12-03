@@ -50,11 +50,15 @@
     const NMO = window.__NativeMutationObserver || window.MutationObserver;
     const setja = (klasi, a) => { if (html.classList.contains(klasi) !== a) html.classList.toggle(klasi, a); };
     let salaVakt = null, bordVakt = null;
+    const GLUGGAR = ['_vw-preview', '_sksr-forskodun', '_cir-modal', '_bkc-docview', '_rs-dialog', '_bulkadd_modal'];
     const samstilla = () => {
       const sala = document.getElementById('view-sala');
       setja('syn-sala', !!(sala && sala.classList.contains('active')));
       setja('hefur-cg', !!document.getElementById('cg-sk-trigger'));
       setja('likami-app', !!(document.body && document.body.classList.contains('appmode')));
+      // 03.12.2026: html.gluggi-yfir ⇔ heilsíðugluggi (bein börn <body>) er opinn — 528 felur þá neðstu stikuna á síma, sem lá yfir
+      // „Staðfesta“ í forskoðun reiknings. Allir sex gluggarnir eru fjarlægðir úr DOM við lokun, svo tilvist = opinn.
+      setja('gluggi-yfir', GLUGGAR.some((id) => !!document.getElementById(id)));
       if (sala && salaVakt !== sala) {            // sýnin er smíðuð af sala.js eftir ræsingu → vakta klasann á HENNI
         salaVakt = sala;
         try { new NMO(samstilla).observe(sala, { attributes: true, attributeFilter: ['class'] }); } catch (_) {}

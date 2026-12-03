@@ -155,6 +155,8 @@ verkefnalista í stað þess að laga það". Hann samþykkti umboðið („Ja h
 **Ekki enda umferð á spurningu sem svarið er augljóst „já" við.** Spurning í lok umferðar (líka í `wrap_up`)
 stöðvar lotuna þar til hann kemur aftur, oft klukkustundum síðar og úr síma. Spyrðu aðeins um það sem er á
 listanum hér að neðan, eða þegar valið er raunverulega hans og þú getur ekki lesið það úr gögnunum.
+**Þvingað síðan 02.12.2026:** endi svar á leyfisspurningu („Á ég að …?", „Má ég …?") sem snertir ekkert á listanum gefur
+Stop-hookurinn (`../brunaholf/tools/_halda-afram.cjs`) lotunni eina áminningu og hún heldur áfram (`../brunaholf/docs/HOOKAR.md`).
 
 **Spyrðu ALLTAF fyrst (óbreytt):** póstur eða SMS út úr húsi · kröfur, reikningar, kredit og annað sem snertir
 peninga · eyðing gagna · verðbreytingar · breytingar á borði eða stillingum annarra starfsmanna.
@@ -314,6 +316,11 @@ Kveikjuorð (copy-paste): [`docs/TRIGGERS.md`](docs/TRIGGERS.md) — `hindra kl�
 **Notkun:** kallaðu á sérfræðinginn með Agent-tólinu (`subagent_type`), eða lestu skrána
 hans beint þegar þú þarft bara þekkinguna. **Ekki afrita innihald þeirra hingað** — ein
 staðreynd á að eiga sér einn stað, annars rekur hún í sundur.
+
+**Svari Agent-tólið `Agent type '…' not found`** er lotan ræst utan repó-rótarinnar og bendlana vantar á vélina
+(mælt 02.12.2026, `docs/AGENTASKRA.md`). Ekki stoppa og ekki spyrja Agnar: keyrðu `node tools/agenta-bendlar.cjs --sync`
+í repóinu (bendlar í `~/.claude/agents`, virka frá næstu umferð) og agentinn sem `general-purpose` með skrána hans
+orðrétt á meðan. Tólið keyrir líka sjálft við upphaf lotu og eftir hvert `git pull`.
 
 
 ## What this project is

@@ -158,7 +158,10 @@ const minniRod = { fyrst_hafnad_at: '2026-09-14T10:00:00Z', sidast_hafnad_at: '2
     if (r.reikningar.length !== 2 || !r.reikningar[0].body.createElectronicInvoice || r.reikningar[1].body.createElectronicInvoice) brot.push('4) röð reikningskalla er ekki [XML, án XML]');
     if (r.minnisSkrif.length !== 1 || !r.minnisSkrif[0].body || r.minnisSkrif[0].body.p_kt !== KT_NYR) brot.push('4) höfnunin skráist ekki í minnið með kt (RPC payday_muna_rafraent_hafnad)');
     if (r.minnisSkrif[0] && /\d{6}-?\d{4}/.test(String(r.minnisSkrif[0].body.p_villa || ''))) brot.push('4) kt í villutexta minnisins');
-    if (r.mal.length !== 1) brot.push('4) varaleiðin stofnar ' + r.mal.length + ' mál (átti að vera 1 — óbreytt hegðun við fyrstu höfnun)');
+    // Agnar 02.12.2026: „Payday hafnaði aðeins XML … vill þetta ekki lengur á borðið hjá mér.“ Reikningurinn fór
+    // (hér í pósti), svo höfnunin fer aðeins í app_problems og minnið — ekkert borðmál.
+    if (r.mal.length !== 0) brot.push('4) bara XML-höfnun (reikningur fór) stofnar ' + r.mal.length + ' borðmál — á að vera 0 (Agnar 02.12.2026)');
+    if (!r.j.bord_sleppt) brot.push('4) svarið ber ekki bord_sleppt=true — 166 myndi sýna rauða gluggann að óþörfu');
     r = await keyra('önnur XML-villa', { sala: sala(KT_NYR), netfang: 'bokhald@gervifelag.is', minni: {}, hafna: 'annad' });
     if (r.minnisSkrif.length) brot.push('4) XML-villa sem er EKKI „does not accept" skráist í minnið');
 

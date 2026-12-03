@@ -961,6 +961,7 @@
       const o = window.__slokkvikerfiOpna; const beint = o && o.fid === fid && (Date.now() - o.at) < 15000;
       if (beint) window.__slokkvikerfiOpna = null;
       setjaFlipa(beint ? (o.flipi || 'slokk') : S.flipi);   // 388 biður um flipi:'bru'
+      if (beint) { try { document.dispatchEvent(new CustomEvent('sks:beint', { detail: { fid, flipi: S.flipi } })); } catch (_) {} }   // 03.12.2026: prófíllinn (500) fylgir á réttan flipa
       _reyna = 0;
     } catch (e) { console.warn('[slokkvikerfi-skyrsla] mount — reyni aftur', e); reynaAftur(); }
     finally { _mounting = false; }

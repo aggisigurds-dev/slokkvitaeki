@@ -1,0 +1,4 @@
+#!/bin/sh
+# Eftir hvert git pull: halda agenta-bendlunum í ~/.claude/agents ferskum, svo agentarnir séu
+# kallanlegir úr hvaða möppu sem lota er ræst í (tools/agenta-bendlar.cjs). Fellir aldrei pull.
+node tools/agenta-bendlar.cjs --sync --thogult 2>/dev/null || true

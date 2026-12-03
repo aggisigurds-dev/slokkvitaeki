@@ -124,8 +124,16 @@
   const drogVista = () => { try { localStorage.setItem('adm_drog', JSON.stringify(S.drog)); } catch (_) {} };
 
   /* ── gögn ─────────────────────────────────────────────────────────────── */
-  async function load() {
-    const c = sb(); if (!c) { S.villa = 'Biðlarinn er ekki tilbúinn'; render(); return; }
+  async function load(_reynt) {
+    // 02.12.2026: við kalda opnun (beint á #adalmal) var biðlarinn ekki kominn og síðan sýndi „Biðlarinn er ekki
+    // tilbúinn" þar til ýtt var á ↻. Bíða í allt að 8 s (16 × 500 ms) áður en villan er sýnd.
+    const c = sb();
+    if (!c) {
+      const n = Number(_reynt) || 0;
+      if (n < 16) { setTimeout(() => load(n + 1), 500); return; }
+      S.villa = 'Biðlarinn er ekki tilbúinn'; render(); return;
+    }
+    if (S.villa === 'Biðlarinn er ekki tilbúinn') S.villa = null;
     if (S.loading) return; S.loading = true; render();
     try {
       const [m, f, s] = await Promise.all([

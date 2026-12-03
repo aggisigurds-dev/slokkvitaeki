@@ -104,7 +104,7 @@ async function skanna(budget = NY_I_KEYRSLU) {
 }
 
 const EIGIN_LEN = /@(eldklar\.is|brunaholf\.is)$/i;                       // innanhússpóstur (áframsendingar starfsmanna)
-const REIKNINGUR_TIL_OKKAR = /^(reikningur frá|.*sölureikningur\s+s-\d)|könnun|survey|fréttabréf|newsletter/i;   // reikningar birgja TIL okkar, kannanir — ekki svarað
+const REIKNINGUR_TIL_OKKAR = /^(reikningur frá|.*sölureikningur\s+s-\d)|könnun|survey|fréttabréf|newsletter|:\s*reikningur\s+\d|^(fwd?|fw):\s*(reikningur|tilkynning vegna sendingar|sending tollafgreidd)|málsnúmer|þjónustumál\s+\d/i;   // 02.12.2026: Stólpi „…: Reikningur 242462", áframsendir reikningar/tollur, málsnúmer   // reikningar birgja TIL okkar, kannanir — ekki svarað
 
 // 27.11.2026: er sendandinn þekktur? Netfangið í fyrirtækjaskrá, samþykktur tengiliður, eða við höfum SENT á það áður.
 // Aðeins nákvæmt netfang (aldrei lén — gmail.com o.fl. myndu hleypa öllum inn). Les aðeins.
@@ -175,7 +175,7 @@ async function semjaDrog(e) {
   });
   const j = await r.json().catch(() => ({}));
   if (!r.ok || !j || !String(j.body || '').trim()) throw new Error('postur-reply: ' + (j && (j.error || j.detail) || ('HTTP ' + r.status)));
-  return { subject: j.subject || '', body: String(j.body), summary: j.summary || '' };
+  return { subject: j.subject || '', body: String(j.body), summary: j.summary || '', svara_tharf: j.svara_tharf !== false };
 }
 
 function afHverju(e, summary) {
@@ -192,6 +192,18 @@ async function vinna({ budget = NY_I_KEYRSLU } = {}) {
   for (const e of s.candidates) {
     try {
       const drog = await semjaDrog(e);
+      // 02.12.2026 (Agnar: „henda burtu einhverjum bölvuðum svörum við ekki andskotans neinu sem þarf að svara").
+      // Módelið sagði að pósturinn þyrfti ekkert svar → ekkert spjald. Röð með stöðu 'ekki_thess_virdi' geymir lykilinn
+      // svo sami póstur kosti ekki nýtt AI-kall í næstu keyrslu (skanna sleppir lyklum sem eru til).
+      if (!drog.svara_tharf) {
+        const r = await P.sbPost('afgreidsla', { lykill: 'svar:' + e.message_id, tegund: 'tolvupostur', stada: 'ekki_thess_virdi',
+          titill: ('Ekkert svar þarf: ' + (e.sender_name || e.sender_email || '') + ': ' + (e.subject || '')).slice(0, 200),
+          astaeda: 'Þarf ekkert svar (postur-reply SVARA: nei). ' + String(drog.summary || '').slice(0, 200),
+          af_hverju: afHverju(e, drog.summary), gogn: { digest_id: e.id }, created_by: CREATED_BY });
+        if (!r.ok && r.status !== 409) throw new Error('afgreidsla ' + r.status + ': ' + (await r.text()).slice(0, 120));
+        s.sleppt.ekkert_svar = (s.sleppt.ekkert_svar || 0) + 1;
+        continue;
+      }
       const id = await PSV.bua({ tegund: 'tolvupostur', texti: drog.body, post: { digest_id: e.id } }, afHverju(e, drog.summary), CREATED_BY);
       bjo_til.push({ afgreidsla_id: id, digest_id: e.id, fra: e.sender_email, efni: e.subject });
     } catch (err) {

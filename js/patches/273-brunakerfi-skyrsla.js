@@ -490,6 +490,7 @@
       '#_bks-overlay ._bks-vtot>div{display:flex;justify-content:space-between;padding:3px 0}' +
       '#_bks-overlay ._bks-vtot ._big{font-size:15.5px;font-weight:800;border-top:2px solid #141619;padding-top:6px;margin-top:3px}' +
       '#_bks-overlay textarea._bks-in{min-height:86px;resize:vertical;line-height:1.5}' +
+      '#_bks-overlay ._bks-in::placeholder,#_bks-overlay input::placeholder,#_bks-overlay textarea::placeholder{color:#b4bbc7!important;font-weight:400!important;font-style:italic!important;opacity:1!important}' +
       '#_bks-overlay ._bks-note{background:#eef2f7;border-bottom:1px solid #d7dade;color:#59606c;font-size:12.5px;padding:9px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}' +
       '#_bks-overlay ._bks-backbtn{padding:7px 13px;border-radius:8px;border:1px solid #141619;background:#141619;color:#fff;font-size:12.5px;font-weight:700;cursor:pointer}' +
       '#_bks-overlay ._bks-sheetwrap{padding:18px 8px 60px;display:none}' +
@@ -1804,7 +1805,7 @@
     try { localStorage.removeItem('bks_mirror'); } catch (_) {}
   }
 
-  async function finalize(btn) {
+  async function finalize(btn, opts) {
     const sb = SB(); if (!sb) return toast('Engin gagnabankatenging', true);
     if (btn) { btn.disabled = true; btn.textContent = '⏳ Bý til PDF…'; }
     let tengiVilla = '';   // 17.09.2026: doc_id-tengingin mistókst → segja frá í lokatoastinu
@@ -1864,14 +1865,16 @@
       // stöðvar ALDREI lokunina þótt reikningsstofnun mistakist. Idempotent
       // (291 finnur fyrirliggjandi brunakerfi-reikning félagsins fyrir árið).
       try {
-        if (window.BrunakerfiReikningur && BrunakerfiReikningur.onFinal) {
+        // 02.12.2026: „Búa til skoðunarskýrslu" á prófílnum (274) býr AÐEINS til skýrsluna — reikningurinn verður til
+        // á „Klára — búa til reikning", eins og í slökkvitækjaþjónustunni (opts.anReiknings)
+        if (!(opts && opts.anReiknings) && window.BrunakerfiReikningur && BrunakerfiReikningur.onFinal) {
           const mInv = model();
           BrunakerfiReikningur.onFinal({
             co: S.co, year: yearOf(),
             nr: (S.data.meta && S.data.meta.nr) || '',
             dags: (S.data.meta && S.data.meta.dags) || '',
             madur: (S.data.meta && S.data.meta.madur) || '',
-            linur: mInv.linur, autoLinur: autoVerdLines(),
+            linur: mInv.linur, autoLinur: autoVerdLines(), texti: String((S.data.verd && S.data.verd.texti) || '').trim(),
             verdTotal: mInv.verdTotal, verdGross: mInv.verdGross,
             saleId: (S.data.verd && S.data.verd.sale_id) || null,
             saleNum: (S.data.verd && S.data.verd.sale_num) || null,
@@ -2123,10 +2126,10 @@
     try { return reportInner(); } finally { S = prev; _sheetMode = false; }
   }
   // Lokin skýrsla breytt í aflæstu blaði → sama leið og „Ljúka & vista PDF": vistar, endurgerir PDF-ið og skjalaröðina.
-  async function rebuildPdf(co, row) {
+  async function rebuildPdf(co, row, opts) {
     const st = stateFor(co, row); if (!st) return false;
     const prev = S; S = st;
-    try { await finalize(null); return true; }
+    try { await finalize(null, opts); return S.status === 'final'; }
     catch (e) { toast('PDF endurgerðist EKKI: ' + ((e && e.message) || e), true); return false; }
     finally { if (prev && prev !== st) S = prev; }
   }
@@ -2155,7 +2158,26 @@
   }
   // 14.10.2026: priceItems + savePriceItems opin svo 410 (Brunak. verð-glugginn í Vörur og þjónusta) geti breytt
   // verðum beint í listanum — sama geymsla, sami úreldingarvörður (Agnar: „fyrri listinn ætti að geta breytt verðunum").
-  window.BrunakerfiSkyrsla = { openFlow, openForm, stofnaDrog, openPriceEditor, renderSheet, rebuildPdf, pdfBlob, verdlistiMedTegund, nyttLinur, tegAgiskun, samraemaNytt, merkjaSleppt, radaLinum, priceItems, savePriceItems };
+  // 02.12.2026 „Endurreikna verð" (274, sama heiti og í slökkvitækjaþjónustunni): skoðunarlínur og fastar línur settar
+  // upp á nýtt úr búnaðinum og verðlistanum; línur sem notandinn skrifaði sjálfur (ekki í verðlistanum) standa.
+  // Breytir row.data á staðnum, vistar EKKI. Skilar fjölda lína.
+  function endurreikna(co, row) {
+    if (!row || !row.data) return 0;
+    const st = stateFor(co, row); if (!st) return 0;
+    const prev = S; S = st;
+    try {
+      const nyjar = autoVerdLines().map(l => Object.assign({ afsl: '' }, l));
+      if (!nyjar.length) return 0;
+      const lyklar = nyjar.map(l => lidLykill(l.name));
+      const verdlisti = priceItems().map(it => lidLykill(it.name));
+      const eigin = ((S.data.verd && S.data.verd.linur) || []).filter(l => l && !l.sjalfLink && !l.sjalfNytt && String(l.name || '').trim() && lyklar.indexOf(lidLykill(l.name)) < 0 && verdlisti.indexOf(lidLykill(l.name)) < 0);
+      S.data.verd = S.data.verd || { linur: [] };
+      S.data.verd.linur = nyjar.concat(eigin); S.data.verd.sleppt = [];
+      radaLinum(S.data.verd.linur);
+      return S.data.verd.linur.length;
+    } finally { S = prev; }
+  }
+  window.BrunakerfiSkyrsla = { openFlow, openForm, stofnaDrog, endurreikna, openPriceEditor, renderSheet, rebuildPdf, pdfBlob, verdlistiMedTegund, nyttLinur, tegAgiskun, samraemaNytt, merkjaSleppt, radaLinum, priceItems, savePriceItems };
   console.log('[patch-273] Brunakerfi skoðunarskýrsla v2 (PDF + verð) installed');
 })();
 /* === END BRUNAKERFI SKOÐUNARSKÝRSLA === */

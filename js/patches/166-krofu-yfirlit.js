@@ -879,14 +879,17 @@
       if (bIds.size) ors.push('customer_base_id.in.(' + Array.from(bIds).join(',') + ')');
       if (ors.length) {
         const dr = await SB.from('customer_documents')
-          .select('id,customer_base_id,fyrirtaeki_id,year,doc_type,drive_file_id,storage_path')
+          .select('id,customer_base_id,fyrirtaeki_id,year,doc_type,drive_file_id,storage_path,k:skyrsla_vidbot->>k')
           // 30.09.2026 (Agnar, R-001009 Akrotiri ehf.: „þetta er reikningur fyrir
           // brunakerfisúttektinni"): leitin tók AÐEINS doc_type='uttektarskyrsla', svo
           // 📄 Skýrsla sagði „Engin úttektarskýrsla fundin fyrir 2026" þótt skýrslan væri
           // til — hún var doc_type='brunakerfi'. Úttekt á brunakerfi eða slökkvikerfi er
           // úttekt; skýrslan hennar er úttektarskýrslan. Öll þrjú eru skoðunarskýrslur og
           // eiga öll að geta fylgt reikningnum.
-          .in('doc_type', ['uttektarskyrsla', 'brunakerfi', 'slokkvikerfi'])
+          // 03.12.2026 (prófun á lifandi síðu, R-001432 / R-001433): skýrsla úr vinnuformi úðakerfis (539) og stigleiðslu (543)
+          // ber doc_type = kóða kerfisins og fannst því aldrei — „Engin úttektarskýrsla fundin“ þótt hún væri vistuð sama dag.
+          // Tegundirnar koma úr sölunum sjálfum (source), svo næsta þjónustukerfi þarf enga breytingu hér.
+          .in('doc_type', ['uttektarskyrsla', 'brunakerfi', 'slokkvikerfi'].concat(kerfisTegundir()))
           .or('is_duplicate.is.null,is_duplicate.eq.false')
           .or(ors.join(','));
         (dr.data || []).forEach(d => {
@@ -2572,6 +2575,9 @@
   // heldur áfram. Vörður: tools/audit-payday-xml-skraning.cjs.
   function synaXmlHofnun(sale, j) {
     j = j || {};
+    // Agnar 02.12.2026: „Payday hafnaði aðeins XML … vill þetta ekki lengur á borðið hjá mér.“ Reikningurinn
+    // fór (póstur eða krafa í netbanka) og payday-push stofnaði ekkert mál → enginn gluggi heldur.
+    if (j.bord_sleppt) return;
     let box = document.getElementById('_ky-xml-hofnun');
     if (!box) {
       box = document.createElement('div');
@@ -2675,7 +2681,14 @@
   // (solur.customer_id). Kennitala / customer_base_id er EKKI einkvæm — 19 kt
   // ná yfir 78 staði (Center Hótel, Pizzan, Heimaleiga). Fyrsta systkini-skýrsla
   // málaði Arnarhvoll með Skjaldbreið. Skilar {found, ...} — aldrei giskað.
-  function skyrslaNafn(s) { const src = String((s && s.source) || '').toLowerCase(); return src === 'slokkvikerfi' ? 'Slökkvikerfisskýrsla' : src === 'brunakerfi' ? 'Brunakerfisskýrsla' : 'Úttektarskýrsla'; }
+  // 03.12.2026: reikningur úr sameiginlega spjaldinu „Skýrsla og reikningur“ (546) ber source = kóða kerfisins og lykilinn
+  // „[kóði:tímabil]“ í krafa_note. Slík sala fær AÐEINS skýrslu síns kerfis — aldrei slökkvitækjaskýrslu staðarins.
+  const KERFIS_NOFN = { vatnsudakerfi: 'Vatnsúðakerfisskýrsla', stigleidsla: 'Stigleiðsluskýrsla' };
+  const EKKI_KERFI = { '': 1, uttekt: 1, slokkvikerfi: 1, brunakerfi: 1, vinnublad: 1, pos: 1, sala: 1, bud: 1 };
+  function kerfisLykill(s) { const src = String((s && s.source) || '').toLowerCase(); const m = /\[([a-z0-9_]+):([^\]]+)\]/i.exec(String((s && s.krafa_note) || '')); return m && m[1].toLowerCase() === src ? m[2] : ''; }
+  function erKerfisSala(s) { const src = String((s && s.source) || '').toLowerCase(); return !EKKI_KERFI[src] && !!(KERFIS_NOFN[src] || kerfisLykill(s)); }
+  function kerfisTegundir() { const t = new Set(Object.keys(KERFIS_NOFN)); (_state.all || []).forEach(s => { if (erKerfisSala(s)) t.add(String(s.source).toLowerCase()); }); return Array.from(t); }
+  function skyrslaNafn(s) { const src = String((s && s.source) || '').toLowerCase(); return src === 'slokkvikerfi' ? 'Slökkvikerfisskýrsla' : src === 'brunakerfi' ? 'Brunakerfisskýrsla' : erKerfisSala(s) ? (KERFIS_NOFN[src] || 'Skoðunarskýrsla') : 'Úttektarskýrsla'; }
   function resolveSkyrsla(s) {
     const yr = String(new Date(s.created_at || Date.now()).getFullYear());
     const candidateIds = [];
@@ -2693,6 +2706,16 @@
     const slokkvikerfi = String(s.source || '').toLowerCase() === 'slokkvikerfi';
     // 05.10.2026: brunakerfisreikningur fær AÐEINS brunakerfisskýrslu (R-001081 / R-001082 fengu slökkvitækjaskýrsluna)
     const brunakerfi = String(s.source || '').toLowerCase() === 'brunakerfi';
+    // 03.12.2026: sala úr vinnuformi þjónustukerfis (úðakerfi, stigleiðsla …) er afgreidd HÉR, á undan fyrirtækjaviðhengjunum
+    // (þar eru slökkvitækjaskýrslur): skýrsla SAMA kerfis, staðar og tímabils (lykillinn í krafa_note = skyrsla_vidbot.k);
+    // án lykils aðeins þegar kerfið á eina skýrslu það ár. Aldrei skýrsla úr öðru kerfi.
+    if (erKerfisSala(s)) {
+      const kerfisTeg = String(s.source || '').toLowerCase(), lyk = kerfisLykill(s), minar = [];
+      candidateIds.forEach(id => ((_state.docsByCo || {})[String(id)] || []).forEach(d => { if (d.doc_type === kerfisTeg && d.storage_path && !minar.includes(d)) minar.push(d); }));
+      const sama = minar.filter(d => String(d.year || '') === yr);
+      const hitt = (lyk && minar.find(d => String(d.k || '') === lyk)) || (sama.length === 1 && (!lyk || !sama[0].k) ? sama[0] : null);
+      return hitt ? { found: true, kind: 'doc', doc: hitt, year: yr, nafn: skyrslaNafn(s) } : { found: false, year: yr };
+    }
     // 1) fyrirtækjaviðhengi (Supabase samningar-bucket) — slökkvitækjaskýrslur; slökkvikerfis- og brunakerfisskýrslur eru aldrei þar
     if (!slokkvikerfi && !brunakerfi) try {
       if (window.CompanyAttachments && CompanyAttachments.list) {
