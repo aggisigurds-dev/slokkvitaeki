@@ -304,6 +304,8 @@
     const n = new Date(), nu = n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0');
     const dg = String(meta.dags || '').slice(0, 10);
     if (!String(meta.madur || '').trim()) L.push({ t: 'Skoðunaraðila vantar', nanar: 'Nafnið prentast á skýrsluna.', el: q('#_bkc-meta-madur') });
+    // 273 setur „Elías" þegar tækið man ekkert nafn; Agnar 10.11.2026: „Elías er hættur" → ábending, ekki læsing
+    else if (String(meta.madur).trim() === 'Elías') L.push({ t: 'Skoðunaraðili er „Elías" — sjálfgefna nafnið', nanar: 'Skrifaðu þann sem skoðaði; nafnið prentast á skýrsluna.', el: q('#_bkc-meta-madur') });
     if (!(dg.length === 10 && dg.slice(0, 2) === '20' && !isNaN(Date.parse(dg)))) L.push({ t: 'Dagsetningu skoðunar vantar', el: q('#_bkc-meta-dags') });
     else {
       if (dg > nu) L.push({ t: 'Dagsetning skoðunar ' + fmtDags(dg) + ' er fram í tímann', el: q('#_bkc-meta-dags') });

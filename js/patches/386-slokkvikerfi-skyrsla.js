@@ -776,9 +776,14 @@
       if (t.dataset.kx != null) { S.kost.annad.splice(+t.dataset.kx, 1); $('.kost-in').innerHTML = kostHtml(); uppfaeraSummur(); return merkjaBreytt(); }
     });
     // Smellur í tóman reit fyllir eins og á pappírnum: Í lagi = Stk. (eða x), Ekki í lagi = x + athugasemd.
+    // AÐEINS smellur/snerting fyllir. Tab eða „Næsta" á símalyklaborði færir fókusinn úr „Í lagi" yfir í „Ekki í lagi" og merkti
+    // þá línuna báðum megin (mælt 03.12.2026) — fókus sem kemur af lyklaborði fyllir því ekkert.
+    let _bendill = null, _bendillT = 0;
+    host.addEventListener('pointerdown', e => { _bendill = e.target; _bendillT = Date.now(); }, true);
     host.addEventListener('focusin', e => {
       const t = e.target, f = t.dataset && t.dataset.f;
       if ((f !== 'il' && f !== 'ek') || t.value || t.disabled || S.stoppad) return;
+      if (_bendill !== t || Date.now() - _bendillT > 1500) return;
       const r = rad(t);
       if (f === 'il') { t.value = r.stk || 'x'; r.il = t.value; }
       else { t.value = 'x'; r.ek = 'x'; if (!r.ath) { r.ath = true; uppfaeraAth(); } }

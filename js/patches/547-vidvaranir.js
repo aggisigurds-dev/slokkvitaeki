@@ -71,13 +71,35 @@
     document.querySelectorAll('.vv-merkt').forEach((e) => { if (lykill == null || e.dataset.vvLykill === lykill) { e.classList.remove('vv-merkt'); delete e.dataset.vvLykill; } });
   }
   function hreinsa(lykill) { hopar.delete(lykill); afmerkja(lykill); }
-  function endurmerkja() { hopar.forEach((_, lykill) => { afmerkja(lykill); merkja(lykill); }); }
+  // Öll merki af fyrst (líka hópa sem tæmdust þegar síðasta atriðið var lagað), svo aftur á það sem enn stendur.
+  function endurmerkja() { afmerkja(null); hopar.forEach((_, lykill) => merkja(lykill)); }
+  // Formið gæti hafa endurteiknast síðan merkt var: finna stökin upp á nýtt ÁÐUR en atburður er borinn saman við þau.
+  function ferskt() { hopar.forEach((listi) => listi.forEach((a) => { a._el = stok(a.el); })); }
+
+  // Púls á meðan merki standa: form sem teiknar sig aftur (innerHTML) fær rammann aftur innan sekúndu. Ódýr í kyrrstöðu
+  // (ekkert gerist nema hnútur vanti merkið) og hættir sjálfur þegar hóparnir tæmast eða formið er horfið í ~30 s.
+  let _puls = 0, _tomt = 0;
+  function pulsa() {
+    if (_puls) return;
+    _tomt = 0;
+    _puls = setInterval(() => {
+      if (!hopar.size) { clearInterval(_puls); _puls = 0; return; }
+      let fundid = 0;
+      hopar.forEach((listi, lykill) => listi.forEach((a) => {
+        a._el = stok(a.el); fundid += a._el.length;
+        a._el.forEach((e) => { if (!e.classList.contains('vv-merkt')) { e.classList.add('vv-merkt'); e.dataset.vvLykill = lykill; } });
+      }));
+      if (fundid) _tomt = 0;
+      else if (++_tomt > 33) { hopar.clear(); afmerkja(null); clearInterval(_puls); _puls = 0; }
+    }, 900);
+  }
 
   // Notandinn lagar reitinn → merkið fer af honum. Eftir smell/innslátt (formið gæti hafa endurteiknast) eru merkin sett aftur.
   let _t1 = 0, _t2 = 0;
   function eftirAtburd(e) {
     if (!hopar.size) return;
     const tg = e && e.target;
+    ferskt();
     if (tg && tg.closest && e.type !== 'click') {
       hopar.forEach((listi, lykill) => {
         const eftir = listi.filter((a) => !(a._el || []).some((el) => el === tg || el.contains(tg)));
@@ -121,6 +143,8 @@
         '<div class="vv-f"><button type="button" class="vv-hunsa" data-vv="hunsa">' + esc(opts.afram || 'Hunsa og halda áfram') + '</button>' +
         '<button type="button" class="vv-laga" data-vv="laga">Laga fyrst</button></div></div>';
       document.body.appendChild(d);
+      pulsa();
+      const opnad = Date.now();   // tvísmellur á hnappinn sem opnaði gluggann má ekki loka honum né velja í honum
       let buid = false;
       function loka(afram, a) {
         if (buid) return; buid = true;
@@ -132,7 +156,8 @@
       function lykla(e) { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); loka(false); } }
       document.addEventListener('keydown', lykla, true);
       d.addEventListener('click', (e) => {
-        if (e.target === d) return loka(false);
+        if (Date.now() - opnad < 400) return;
+        if (e.target === d) return;   // smellur utan gluggans gerir ekkert: velja þarf „Laga fyrst" eða halda áfram
         const li = e.target.closest('[data-vv-i]'); if (li) return loka(false, hop[+li.dataset.vvI]);
         const b = e.target.closest('[data-vv]'); if (b) loka(b.dataset.vv === 'hunsa');
       });
@@ -145,5 +170,5 @@
   function dagsUtan(iso, fraIso, tilIso) { return !!iso && ((fraIso && iso < fraIso) || (tilIso && iso > tilIso)); }
   function idag() { const n = new Date(); return n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0'); }
 
-  window.Vidvaranir = { spyrja, hreinsa, merkja: (lykill, listi) => { hreinsa(lykill); const L = (listi || []).filter((a) => a && a.t); if (!L.length) return; css(); hopar.set(lykill, L); merkja(lykill); }, tomt, dagsUtan, idag };
+  window.Vidvaranir = { spyrja, hreinsa, merkja: (lykill, listi) => { hreinsa(lykill); const L = (listi || []).filter((a) => a && a.t); if (!L.length) return; css(); hopar.set(lykill, L); merkja(lykill); pulsa(); }, tomt, dagsUtan, idag };
 })();
