@@ -180,7 +180,7 @@
       if (c.classList.contains('sk-doc') && c.classList.contains('add')) { addLabel(c); adds.push(c); return; }
       if (c.classList.contains('sk-doc') && c.classList.contains('prog')) { val.appendChild(deEmoji(c)); return; }
       if (c.classList.contains('sk-add')) { c.textContent = stripEmoji(txt(c)); val.appendChild(c); return; }
-      if (c.classList.contains('sk-svc-pay')) { stateTxt = /Greitt/.test(txt(c)) && !/Ó/.test(txt(c)) ? 'Greiddur' : 'Ógreiddur'; stateCls = /Ógreitt/.test(txt(c)) ? 'vantar' : 'ok'; c.classList.add('b403-hidden-orig'); val.appendChild(c); return; }
+      if (c.classList.contains('sk-svc-pay')) { var _drog403 = /DRÖG/.test(txt(c));   /* 03.12.2026: reikningsdrög þjónustukerfis (199 KERFI_NY) — hvorki greidd né ógreidd */ stateTxt = _drog403 ? 'Drög' : (/Greitt/.test(txt(c)) && !/Ó/.test(txt(c)) ? 'Greiddur' : 'Ógreiddur'); stateCls = _drog403 ? 'vnsl' : (/Ógreitt/.test(txt(c)) ? 'vantar' : 'ok'); c.classList.add('b403-hidden-orig'); val.appendChild(c); return; }
       if (c.classList.contains('sk-svc-amt')) { c.classList.add('b403-upph'); line.appendChild(c); return; }
       val.appendChild(c); // .sk-doc.prog, .sk-add (Opna skoðun), .sk-link-wrap, annað
     });

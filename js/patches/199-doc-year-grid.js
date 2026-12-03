@@ -1235,7 +1235,7 @@
       var knd=invoiceServiceKind(d, srcByNum);
       // 28.11.2026: úðaslökkvikerfisreikningur (vatnsudakerfi) á hvorki heima á 🧯 né 🔥 — sést í Hreyfingum (byggðar úr docs beint)
       if(knd==='bud') return;
-      if(KERFI_NY[knd]){ var _kb=kerfByY[knd].inv; (_kb[y]=_kb[y]||[]).push(d); return; }   // 03.12.2026: eigin fata — aldrei á 🧯 né 🔥
+      if(KERFI_NY[knd]){ if(d._void) return;   /* eydd drög (status void) eru ekki reikningur */ var _kb=kerfByY[knd].inv; (_kb[y]=_kb[y]||[]).push(d); return; }   // 03.12.2026: eigin fata — aldrei á 🧯 né 🔥
       if(knd==='brunakerfi') (invBrByY[y]=invBrByY[y]||[]).push(d);
       else if(knd==='slokkvikerfi') (invSlkByY[y]=invSlkByY[y]||[]).push(d);   // aldrei í 🧯 — annars liti árið grænt
       else (invUtByY[y]=invUtByY[y]||[]).push(d);
@@ -1336,7 +1336,7 @@
         var k=numKey(s.num); if(!k||haveInv[k]) return; haveInv[k]=1;
         var y=parseInt(String(s.created_at||'').slice(0,4),10);
         if(!(y>=2000&&y<=NOW+1)) return;
-        pushInvByService({ invoice_number:s.num, amount:s.samtals, doc_date:s.created_at, _fromSolur:true, _saleId:s.id, vidskiptategund:s.vidskiptategund||null, _drog:s.status==='drog' }, y);
+        pushInvByService({ invoice_number:s.num, amount:s.samtals, doc_date:s.created_at, _fromSolur:true, _saleId:s.id, vidskiptategund:s.vidskiptategund||null, _drog:s.status==='drog', _void:s.status==='void' }, y);
       });
     }
 
