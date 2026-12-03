@@ -427,7 +427,11 @@
       var s = v.simtal || {};
       return s.handrit ? '<section class="baf-k"><h3 class="baf-sr-only">Símtalið</h3>' + handritHtml(s.handrit, v.id) + '</section>' : '';
     }
-    if (v.tegund === 'verk') return '<section class="baf-k"><h3>Verkið</h3><div class="baf-sk"><pre>' + esc((v.verk || {}).lysing) + '</pre></div></section>';
+    if (v.tegund === 'verk') {
+      var vm = ((v.verk || {}).myndir || []).map(function (m) { var i = mynd(m.url); return i ? '<figure class="baf-vb">' + i + '<figcaption>' + esc(m.nafn) + '</figcaption></figure>' : ''; }).join('');
+      return '<section class="baf-k"><h3>Verkið</h3><div class="baf-sk"><pre>' + esc((v.verk || {}).lysing) + '</pre></div></section>' +
+        (vm ? '<section class="baf-k"><h3>Vinnublaðið</h3>' + vm + '</section>' : '');
+    }
     if (v.tegund === 'krafa' && v.krafa) {
       var ks = v.krafa.slod ? opnaHtml(v.krafa.slod) : '';
       return '<section class="baf-k"><h3>Krafan</h3><dl class="baf-dl"><dt>Reikningur</dt><dd>' + esc(v.krafa.r_numer || '') + (ks ? ' · ' + ks : '') + '</dd></dl></section>';
@@ -695,6 +699,7 @@
       '.baf-sk{padding:9px 11px;border:1px solid var(--rule);border-radius:4px;background:#fffdf7;max-width:92ch}',
       '.baf-sk pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 var(--body);color:var(--ink2);max-height:260px;overflow:auto}',
       '.baf-skot{display:block;max-width:100%;height:auto;border:1px solid var(--rule);border-radius:4px;background:#fff}',
+      '.baf-vb{margin:0 0 10px}.baf-vb figcaption{font-size:12px;margin-top:4px}',
       '.baf-grein{font:13px var(--mono);word-break:break-all}',
       '.baf-meta{margin-bottom:4px;font:12px/1.4 var(--mono);color:var(--mute)}',
       '.baf-efni{margin-bottom:4px;font-size:14px;font-weight:700}',

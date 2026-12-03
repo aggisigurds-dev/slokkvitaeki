@@ -151,7 +151,12 @@
       return (num ? '<a class="ts-simi" href="tel:' + esc(num) + '"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>Hringja · ' + esc(s.simi) + '</a>' : '<div class="ts-eyda">Ekkert símanúmer á verkinu</div>') +
         (s.handrit ? '<div class="ts-efni-h">Það sem á að segja</div><pre class="ts-pre">' + esc(s.handrit) + '</pre>' : '');
     }
-    if (v.tegund === 'verk') return '<pre class="ts-pre">' + esc((v.verk || {}).lysing) + '</pre>';
+    if (v.tegund === 'verk') {
+      // 03.12.2026: mynd af vinnublaðinu (þjónninn hleypir aðeins https á traustan hýsil í gegn; hér aftur prófað).
+      var vm = ((v.verk || {}).myndir || []).filter(function (m) { return m && /^https:\/\/[^\s"'<>]+$/.test(String(m.url)); })
+        .map(function (m) { return '<a href="' + esc(m.url) + '" target="_blank" rel="noopener"><img class="ts-vb" src="' + esc(m.url) + '" alt="' + esc(m.nafn || 'Vinnublað') + '" loading="lazy"></a>'; }).join('');
+      return (vm ? '<div class="ts-efni-h">Vinnublaðið</div>' + vm : '') + '<pre class="ts-pre">' + esc((v.verk || {}).lysing) + '</pre>';
+    }
     if (v.tegund === 'krafa' && v.krafa) return v.krafa.slod && a && a.opnaHtml ? '<div class="ts-efni-h">' + a.opnaHtml(v.krafa.slod) + '</div>' : '';
     if (v.tegund === 'sameina' && v.sameina) return '<pre class="ts-pre">' + esc(v.sameina.lysing) + '</pre>';
     return '';
@@ -278,6 +283,7 @@
       V + ' .ts-skeyti{padding:8px 10px;border:1px solid rgba(20,24,34,.15);border-radius:6px;background:#f6f7f9}',
       V + ' .ts-skeyti pre,' + V + ' .ts-pre{margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.5 ' + SANS + ';color:#141822}',
       V + ' .ts-pre{padding:10px 12px;border:1px solid rgba(20,24,34,.15);border-radius:8px;background:#fffdf7}',
+      V + ' .ts-vb{display:block;width:100%;height:auto;margin:6px 0 8px;border:1px solid rgba(20,24,34,.2);border-radius:6px;background:#fff}',
       V + ' .ts-efni{margin-top:10px}',
       V + ' .ts-efni-h{font-size:13px;color:#3a4250;margin:8px 0 6px;overflow-wrap:anywhere}',
       V + ' .ts-svh{margin:14px 0 2px;font:800 12px ' + SANS + ';letter-spacing:.08em;text-transform:uppercase;color:#3a4250}',
