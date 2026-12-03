@@ -716,7 +716,7 @@
       // 12.10.2026: systkinastaðirnir eru óháðir sölunni — ræstir samtímis (áður beðið eftir sölunni fyrst).
       var _sibsP=sibsP || _byrja(siblingsForKt(kt));   // render() gefur loforðið sem er þegar á leiðinni
       var r=await DB.fetchAll(function(from,to){ return sb.from('solur')
-        .select('id,num,samtals,created_at,customer_id,greitt_med,source,vidskiptategund')
+        .select('id,num,samtals,created_at,customer_id,greitt_med,source,vidskiptategund,status')
         .eq('greitt_med','reikningur')
         .or('customer_kt.eq.'+d+',customer_kt.eq.'+dash).order('id').range(from,to); }).then(function(rows){ return { data: rows }; }, function(e){ return { error: e }; });
       if(r.error||!r.data) return [];
@@ -1219,6 +1219,11 @@
     // úttektarskýrslu-dálknum og litu út eins og tvítök/rugl. Nú AÐSKILDAR:
     // repByY = slökkvitæki-úttektir, bruByY = brunakerfi-skoðanir.
     var repByY={}, bruByY={}, slkByY={}, invUtByY={}, invBrByY={}, invSlkByY={}, pdByY={}, samn=[];
+    // 03.12.2026 (prófun á lifandi síðu): þjónustukerfin úr vinnuformunum (539 úðakerfi · 543 stigleiðsla) áttu ekkert spjald hér —
+    // skýrsla og reikningur voru til en „Staða eftir ári“ sýndi hvorugt. Hvert kerfi fær nú sitt spjald (sama gerð og 🍳:
+    // ekkert par vistað, enginn upphleðslutakki). Nýtt kerfi = ein lína hér.
+    var KERFI_NY = { vatnsudakerfi:{ label:'Vatnsúðakerfisþjónusta', icon:'💦', flipi:'ud' }, stigleidsla:{ label:'Stigleiðsluþjónusta', icon:'🚒', flipi:'st' } };
+    var kerfByY = {}; Object.keys(KERFI_NY).forEach(function(k){ kerfByY[k]={ rep:{}, inv:{} }; });
     // Búðarreikningar detta viljandi út úr báðum þjónustuflokkum
     // (pushInvByService) svo þeir liti ekki árið grænt — en þeir sjást í
     // Hreyfingar-listanum neðst, sem er byggður úr `docs` beint.
@@ -1229,7 +1234,8 @@
     function pushInvByService(d, y){
       var knd=invoiceServiceKind(d, srcByNum);
       // 28.11.2026: úðaslökkvikerfisreikningur (vatnsudakerfi) á hvorki heima á 🧯 né 🔥 — sést í Hreyfingum (byggðar úr docs beint)
-      if(knd==='bud'||knd==='vatnsudakerfi'||knd==='stigleidsla') return;   // 02.12.2026: + stigleiðslureikningur (546)
+      if(knd==='bud') return;
+      if(KERFI_NY[knd]){ var _kb=kerfByY[knd].inv; (_kb[y]=_kb[y]||[]).push(d); return; }   // 03.12.2026: eigin fata — aldrei á 🧯 né 🔥
       if(knd==='brunakerfi') (invBrByY[y]=invBrByY[y]||[]).push(d);
       else if(knd==='slokkvikerfi') (invSlkByY[y]=invSlkByY[y]||[]).push(d);   // aldrei í 🧯 — annars liti árið grænt
       else (invUtByY[y]=invUtByY[y]||[]).push(d);
@@ -1240,6 +1246,7 @@
       if(!(y>=2000&&y<=NOW+1)) return;
       if(t==='brunakerfi') (bruByY[y]=bruByY[y]||[]).push(d);
       else if(t==='slokkvikerfi') (slkByY[y]=slkByY[y]||[]).push(d);
+      else if(KERFI_NY[t]){ if(d.fyrirtaeki_id==null || String(d.fyrirtaeki_id)===String(coId)){ var _kr=kerfByY[t].rep; (_kr[y]=_kr[y]||[]).push(d); } }   // aðeins skýrslur ÞESSA staðar
       else if(t==='uttektarskyrsla') (repByY[y]=repByY[y]||[]).push(d);
       else if(t==='reikningur'){ if(!isVoidInvoiceDoc(d)) pushInvByService(d, y); }
     });
@@ -1324,11 +1331,12 @@
       // 02.12.2026: 🍳-fatan vantaði hér — reikningur slökkvikerfis sem á skjal kom því AFTUR inn úr solur („afrit sleppt"
       // náði ekki til hans), tveir kostir með sama R-númer lásust sem tvírætt og platan sagði VANTAR (R-001083, greiddur).
       markHave(invUtByY); markHave(invBrByY); markHave(invSlkByY);
+      Object.keys(kerfByY).forEach(function(k){ markHave(kerfByY[k].inv); });
       solInv.forEach(function(s){
         var k=numKey(s.num); if(!k||haveInv[k]) return; haveInv[k]=1;
         var y=parseInt(String(s.created_at||'').slice(0,4),10);
         if(!(y>=2000&&y<=NOW+1)) return;
-        pushInvByService({ invoice_number:s.num, amount:s.samtals, doc_date:s.created_at, _fromSolur:true, _saleId:s.id, vidskiptategund:s.vidskiptategund||null }, y);
+        pushInvByService({ invoice_number:s.num, amount:s.samtals, doc_date:s.created_at, _fromSolur:true, _saleId:s.id, vidskiptategund:s.vidskiptategund||null, _drog:s.status==='drog' }, y);
       });
     }
 
@@ -1537,6 +1545,12 @@
     // service_type-reglan þar leyfir aðeins uttekt/brunakerfi og lesarar hennar (153/187/175/253/311) eru
     // ekki allir síaðir á tegund — tengingin býr á slokkvikerfi_skodanir (doc_id / sala_id) í staðinn.
     if(hasSlk) SERVICES.push({ kind:'slokkvikerfi', label:'Slökkvikerfisþjónusta', icon:'🍳', repMap:slkByY, invMap:invSlkByY, ekkiVista:true });
+    // 03.12.2026: spjald per þjónustukerfi — aðeins þar sem staðurinn er í þjónustunni eða á þegar skjal/reikning í henni
+    Object.keys(KERFI_NY).forEach(function(k){
+      var m=kerfByY[k], til=Object.keys(m.rep).length>0 || Object.keys(m.inv).length>0, okkar=false;
+      try{ okkar = !!(window.ThjonustuTakkar && ThjonustuTakkar.erOkkar && ThjonustuTakkar.erOkkar(coId, k)===true); }catch(_){}
+      if(til || okkar) SERVICES.push({ kind:k, label:KERFI_NY[k].label, icon:KERFI_NY[k].icon, repMap:m.rep, invMap:m.inv, ekkiVista:true, kerfi:KERFI_NY[k] });
+    });
     // Resolve once per (year, service) — stored pairing wins; else an
     // UNAMBIGUOUS 1 report + 1 invoice + no other active service that year is
     // auto-linked (and saved); otherwise left for the manual picker.
@@ -1609,6 +1623,7 @@
           if(!_anNr && Object.keys(_nk).length===1) inv=invArr.find(function(x){ return !x._att && !x._fromSolur && x.id!=null; })||invArr.find(function(x){ return !x._att; })||invArr[0];
         }
         var ambiguous = !inv && invArr.length>=1;
+        if(svc.kerfi) ambiguous=false;   // kerfi með fleiri en eina skoðun á ári (úðakerfi 4×) á marga reikninga — allir sýndir, ekkert val
         if(autoSave && baseId && !svc.ekkiVista){
           var rep=repArr[0];
           if(rep && inv && !rep._att && !inv._att && !inv._fromSolur && rep.id!=null && inv.id!=null){
@@ -1658,6 +1673,16 @@
     }
     function svcInvHtml(y, svc, forCompact){
       var r=resolved[y+'|'+svc.kind];
+      if(svc.kerfi){
+        var _alls=r.invCandidates||[];
+        if(!_alls.length) return '<span class="sk-doc prog" title="Reikningurinn verður til í spjaldinu „Skýrsla og reikningur“ á flipa kerfisins">'+(y===NOW?'enginn reikningur enn':'enginn reikningur')+'</span>';
+        return _alls.map(function(x){
+          var c = x._att?invAttChip(x._att, x._kredit):invDocChip(x, srcByNum);
+          if(x._drog) return c+'<span class="sk-svc-pay due" title="Drög — reikningurinn hefur ekki verið kláraður">DRÖG</span>';
+          var st0=paydayStatusFor(x);
+          return c+(st0?('<span class="sk-svc-pay '+(st0.paid?'ok':'due')+'">'+(st0.paid?'✓ Greitt':'⚠ Ógreitt')+'</span>'):'');
+        }).join('');
+      }
       if(r.inv){
         var chip = r.inv._att?invAttChip(r.inv._att, r.inv._kredit, r.inv._kreditHluti):invDocChip(r.inv, srcByNum);
         if(r.kreditTillaga && !forCompact){
@@ -1697,7 +1722,9 @@
       var arr=svc.repMap[y]||[];
       if(svc.ekkiVista){
         // Skýrslan verður til í 🍳-flipanum (386) — „+ skýrsla" hér myndi hlaða skrá upp sem 🧯-úttekt.
-        var opna='<button type="button" class="sk-add" data-open-slk="1" title="Opna skoðunarblaðið í 🍳 Slökkvikerfi-flipanum">🍳 Opna skoðun</button>';
+        var opna = svc.kerfi
+          ? '<button type="button" class="sk-add" data-open-kerfi="'+esc(svc.kerfi.flipi)+'" title="Opna vinnuformið á flipanum '+esc(svc.label)+'">'+svc.icon+' Opna skoðun</button>'
+          : '<button type="button" class="sk-add" data-open-slk="1" title="Opna skoðunarblaðið í 🍳 Slökkvikerfi-flipanum">🍳 Opna skoðun</button>';
         if(arr.length) return arr.map(function(x){ return x._att?repAttChip(x._att):repDocChip(x); }).join('')+(y===NOW?opna:'');
         return y===NOW ? '<span class="sk-doc prog" title="'+esc(_repTitill(y))+'">'+_repMerki(y)+'</span>'+opna : '<span class="sk-doc prog">engin skýrsla</span>';
       }
@@ -1748,8 +1775,9 @@
     function svcCardExpanded(y, svc){
       var arr=svc.repMap[y]||[];
       var r=resolved[y+'|'+svc.kind];
-      var hasRep=arr.length>0, hasInv=!!r.inv;
+      var hasRep=arr.length>0, hasInv=svc.kerfi ? (r.invCandidates||[]).some(function(x){ return !x._drog; }) : !!r.inv;   // drög eru ekki reikningur
       var wsLink=svcWorkspaceLink(svc);
+      if(svc.kerfi && !hasRep && !(r.invCandidates||[]).length && y!==NOW) return '';   // tómt spjald á eldra ári birtist ekki (sama regla og 🍳)
       if(svc.kind==='brunakerfi' && !hasRep && !hasInv && !r.ambiguous && !_bruTilheyrir()) return '';
       // Agnar 23.09 20:15: „gera slökkvikerfis skjalasýnina default falið — bara eitt fyrirtæki í þannig þjónustu" →
       // tómt 🍳-spjald á eldra ári birtist ekki; árið með efni (skýrsla/reikningur) og líðandi ár sjást áfram, „+ ár / þjónusta" bætir við.
@@ -1969,6 +1997,13 @@
       // 🔥 Þjónustusíða → opnar patch 274's sérhæfðu Brunakerfi-yfirlitssíðu
       // fyrirtækisins (skoðunarskýrsluform, verð, búnaðarskrá) — sama gögn,
       // sérhæfðara vinnusvæði. Aðskilið kort, ein-smells hlekkur á milli.
+      var kfEl=e.target.closest('[data-open-kerfi]');
+      if(kfEl){
+        e.preventDefault();
+        var fb=document.querySelector('#p2-flipar button[data-t="'+kfEl.getAttribute('data-open-kerfi')+'"]');
+        if(fb) fb.click();
+        return;
+      }
       var slkEl=e.target.closest('[data-open-slk]');
       if(slkEl){
         e.preventDefault();

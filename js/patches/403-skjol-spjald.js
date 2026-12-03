@@ -75,6 +75,7 @@
     var l = String(label || '').toLowerCase();
     if (/brunakerfi/.test(l)) return ICON.flame;
     if (/sl(ö|o)kkvikerfi/.test(l)) return ICON.drop;
+    if (/úðakerfi/.test(l)) return ICON.drop;   // 03.12.2026: vatnsúðakerfi (199 KERFI_NY)
     return ICON.ext;
   }
   function interactive(root) { return root.querySelectorAll('button,a[href],input,select,textarea,[data-pick],[data-att],[data-deldoc],[data-del],[data-invopen],[data-filled],[data-dfc],[data-month-edit],[data-add-yr-svc],[data-open-bkc],[data-open-slk],[data-link-sel],[data-link-peek],[data-link-save],.sk-doc.rep.miss').length; }
