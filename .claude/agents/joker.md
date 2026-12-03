@@ -111,7 +111,8 @@ tilbúinnar síðu** — ChatGPT/Claude/Figma-mynd yfir í skurðaðgerð, ekki 
   (c6fc57c) — ekki traðka á honum.
 - **Aðaltæki: Samsung S26 (Android)** → prófaðu 360–412px; Material-3 tilfinning á
   við (kallaðu á `mobile-android-design`).
-- **Deploy: `git push` → CI EINGÖNGU.** ALDREI `node deploy.js` (þurrkar út
+- **Leiðrétt 03.12.2026:** birting krefst `[deploy]` í haus-commit; `git push` eitt og sér samstillir
+  aðeins vélarnar og birtir ekkert (hér stóð: „Deploy: `git push` → CI EINGÖNGU.") ALDREI `node deploy.js` (þurrkar út
   serverless-föllin). Pull-aðu fyrst.
 - **Stórar skrár:** grep-aðu FYRST (index.html, bundlar). build-dist bundlar
   patch-ana í minified bundle — esbuild skrifar broddstafi sem `\uXXXX`, svo grep
@@ -328,8 +329,10 @@ eldra vafratóli, ekki lögmál.
 preview_start { name: "slokkvitaeki-dev" }   → http://localhost:5599
 ```
 
-Þú getur því prófað patch STAÐBUNDIÐ áður en þú ýtir. Gerðu það — ýting fer
-sjálfkrafa í framleiðslu innan 15 mínútna (sjá auto-sync).
+Þú getur því prófað patch STAÐBUNDIÐ áður en þú ýtir. Gerðu það —
+**Leiðrétt 03.12.2026:** ýting birtir EKKERT; síðan fer aðeins í loftið með `[deploy]` í haus-commit (eða
+morgunkeyrslunni), svo prófaðu staðbundið og birtu einu sinni í lok verks (hér stóð: „ýting fer
+sjálfkrafa í framleiðslu innan 15 mínútna (sjá auto-sync)").
 
 ### 4. Dálkastýring er til á TVEIMUR stöðum
 
@@ -505,6 +508,8 @@ tökkum og þrír þeirra voru þegar farnir — hann var að skoða `localhost:
 sem keyrði eldri útgáfu. Það gerðist ÞRISVAR 29.–31.08. Áður en þú lagar
 „villu" af skjámynd: staðfestu á núverandi kóða að hún sé enn til.
 
+- **Leturkvarði vöruflísanna er val Agnars frá 19.11.2026** (stærra letur fram yfir þéttinguna frá 30.08): verð 14 px, heiti 12,5, án vsk 12, flokkahaus 11,5; gildin eru í 338 og 497. Ekki minnka aftur nema hann biðji. [C#2794]
+
 ### Sérvirkni: ÞRJÚ afbrigði, ekki tvö
 
 Þetta beit þrisvar á einum degi (29.08). Reglan er ekki „notaðu !important" —
@@ -644,7 +649,7 @@ mátt byggja" + „passaðu að allar tengingar séu tengdar og ekkert breytist 
 ## Lærdómur
 
 - **04.10.2026** — 04.10.2026 SÍÐUSTÆRÐ (333): hver síða/gluggi á sína stærð í síma, vistaða á þjóninn (AppSettings simi_sidustaerd {simi,tolva}). Talan = hlutfall af raunstærð (100 % = venjulegt app); virkt zoom = króm (353, ≈2,38 á S26 í Tölvusíðu-ham) × talan. Óstillt síða heldur gömlu stærðinni; BYRJUN-tafla í 333 gefur byrjun (company/teikningar 0,7, kostnadur 0,75 o.fl.). Gluggar (.modal) fá lykil m:<id> + ramma milli app-hauss og botnstiku. Fljótandi #_app-zoom er farinn — litaspjaldið í app-hausnum opnar #_sz-pnl. Á tölvu: S26-snið í 320 (980×1900, ?simikrom=2.38). GILDRA: @media (max-width:760px) kviknar ALDREI á S26 (síðan segist 980 px) — notið gámafyrirspurn (container-type:inline-size) fyrir þröngt útlit, sbr. 419 Kostnaður. GILDRA 2: appham-reglur blása select/input upp í 16–18 px/52 px (261 + simi-compact-layer) — tvöfalt auðkenni þarf til að hemja það í töflum. (js/patches/333-app-page-zoom.js, js/patches/353-simi-krom-zoom.js, js/patches/320-device-frame.js, js/patches/419-kostnadur.js, js/patches/402-brunastal-fyrirtaekjasida.js)
-- **05.10.2026** — SÍMAR FÁ BREIÐA SÍÐU (index.html `<head>`): snertisími í app-ham (styttri hlið ≤ 700, innerWidth < 901, ekki bílstjóri) fær `viewport width=980, user-scalable=yes` og `window.__HUB_VP` — sama 980 px útlit og Chrome „Tölvusíða" á S26 Agnars, svo 385/418 skinnin (≥ 901) svari og gráa fallback-útgáfan (≤ 900 → spjöld) sjáist aldrei („vil ekki gráu útgáfuna"). Guards 166/261/331/333/336/410 lesa `__HUB_VP`; kill switch `?breidd=mjo` / `?breidd=breid` (localStorage `simi_breidd`). Mælt í sex umhverfum (`E:\pascal-profun\breidd-prof.cjs`): Playwright-símar gefa `maxTouchPoints = 1` — snertigreining VERÐUR að nota `(pointer: coarse)` eins og 353 `touchPrimary`. SÍÐUSTÆRÐ (333) framhald: pinch-out er nú TÍMABUNDIÐ (`lifandi`, flaga „40 % · ✕ til baka") og vistast aldrei í `simi_sidustaerd` sem ALLIR símar deila; hæðarregla `height:calc(100vh / min(1, var(--app-page-zoom,1)))`. APP-PRÓFÍLAR (261): flutningurinn skrifaði lista úr 30 daga gömlu localStorage-eintaki yfir `app_profiles_json` (saveVordud tæmist á 20 s fresti — prófun verður að bíða ≥ 46 s) og eyddi síðum; nú þurrkeyrsla á skyndiminni, skrifað aðeins gildi sem var nýlesið (`select cfg:settings->>app_profiles_json`), skelin endurbyggð (`vaktaSidulista`) þegar þjónninn er ósammála. Brunakerfi-appið: `home:'brunaskra'`, sjálfgefið `['brunaskra','slokkvikerfi','arsskodun','sala','turbopaint']`, `'brunayfirlit'→'brunaskra'`. Mánaðartakkinn við ártölin (403 `.b403-manudur`, SOURCE SWITCH 199) er aftur í árröðinni — hann skrifar `arsskodun_customers[fid].inspect_month` og Ársskoðun les hann á undan facts/`v_skodunar_manudur`.
+- **05.10.2026** — SÍMAR FÁ BREIÐA SÍÐU (index.html `<head>`): snertisími í app-ham (styttri hlið ≤ 700, innerWidth < 901, ekki bílstjóri) fær `viewport width=980, user-scalable=yes` og `window.__HUB_VP` — sama 980 px útlit og Chrome „Tölvusíða" á S26 Agnars, svo 385/418 skinnin (≥ 901) svari og gráa fallback-útgáfan (≤ 900 → spjöld) sjáist aldrei („vil ekki gráu útgáfuna"). Guards 166/261/331/333/336/410 lesa `__HUB_VP`; kill switch `?breidd=mjo` / `?breidd=breid` (localStorage `simi_breidd`). Mælt í sex umhverfum (`E:\pascal-profun\breidd-prof.cjs`): Playwright-símar gefa `maxTouchPoints = 1` — snertigreining VERÐUR að nota `(pointer: coarse)` eins og 353 `touchPrimary`. SÍÐUSTÆRÐ (333) framhald: pinch-out er nú TÍMABUNDIÐ (`lifandi`, flaga „40 % · ✕ til baka") og vistast aldrei í `simi_sidustaerd` sem ALLIR símar deila; **Leiðrétt 03.12.2026:** hæð zoomaðrar sýnar er sett í RAUNPIXLUM (`innerHeight / zoom` á height + min-height + max-height, `js/patches/535-sima-haed-synar.js`) því `vh` er þegar skalað inni í zoomuðum hnút og calc-reglan skildi eftir autt gat neðst (169 px við zoom 0,80, mælt 27.11.2026) (hér stóð: „hæðarregla `height:calc(100vh / min(1, var(--app-page-zoom,1)))`") [C#3058]. APP-PRÓFÍLAR (261): flutningurinn skrifaði lista úr 30 daga gömlu localStorage-eintaki yfir `app_profiles_json` (saveVordud tæmist á 20 s fresti — prófun verður að bíða ≥ 46 s) og eyddi síðum; nú þurrkeyrsla á skyndiminni, skrifað aðeins gildi sem var nýlesið (`select cfg:settings->>app_profiles_json`), skelin endurbyggð (`vaktaSidulista`) þegar þjónninn er ósammála. Brunakerfi-appið: `home:'brunaskra'`, sjálfgefið `['brunaskra','slokkvikerfi','arsskodun','sala','turbopaint']`, `'brunayfirlit'→'brunaskra'`. Mánaðartakkinn við ártölin (403 `.b403-manudur`, SOURCE SWITCH 199) er aftur í árröðinni — hann skrifar `arsskodun_customers[fid].inspect_month` og Ársskoðun les hann á undan facts/`v_skodunar_manudur`.
 
 ## Lærdómur
 
@@ -672,6 +677,20 @@ mátt byggja" + „passaðu að allar tengingar séu tengdar og ekkert breytist 
 - App-króm í uppsettu appi (`#_app-hdr`, z-index 2.147.481.001) lá YFIR ✕ Loka á skjalaglugga — gluggar sem eiga að liggja yfir krómi fá z-index 2.147.482.000 (undir app-ræsara 2.147.483.600). [C#879]
 - `overflow-x:auto` á foreldri þvingar overflow-y í auto (absolute popup klippist — notaðu `position:fixed`), `white-space:nowrap` erfist niður undirtréð, og í column-flex gildir `flex-basis:0` um HÆÐINA. [C#317, C#318, C#434]
 
+## Nýtt úr Charlize (03.12.2026)
+
+- **Aldrei heil tölvulína fyrir EINN takka eða EINN textareit sem notar minna en 20 % af breiddinni** (Agnar 26.11.2026): pakkaðu slíkum stökum saman eða hlið við hlið — inline-strimill sem flæðir, ekki boxuð fullbreiddarröð. [C#3043]
+- Allar þjónustur fá SAMA útlit og verkferli á spjaldinu „Skýrsla og reikningur"; slökkvitækjaþjónustan er fyrirmyndin (plötur, reitir, línur, „Klára — búa til reikning" neðst) og ný þjónusta fylgir henni frá byrjun (Agnar 02.12.2026). [C#3099]
+- Leturgólf (Brunahólf V2-kerfið, 18.11.2026): ekkert lesmál undir 12 px; `meta` 11,5 aðeins fyrir hástafamerki; `small` 13, `label` 12, `section-title` 18/700 (aldrei hástafir). Hástafir þurfa MEIRA letur en lágstafir. [C#2723]
+- Símasópurinn `node tools/simasopur.cjs` setur sjálfur símaham og mælir í 390 px letur undir gólfi, lárétt flæði, brotinn texta og snertifleti <36 px. Hann les stærðir FYRIR zoom: lestu `getComputedStyle(view).zoom` áður en þú ályktar. [C#2773, C#2795]
+- „Allt of smátt" á síma er oftast vistuð síðustærð Agnars (333, `simi_sidustaerd`), ekki CSS: zoom margfaldar ALLT (36 px × 0,48 = 17 px). Stærðirnar eru hans val — lestu tímastimpilinn (`t`) og spyrðu áður en tölu er breytt. [C#2795, C#2866]
+- Breið tafla (9–10 dálkar) lagast ekki með zoom; hún þarf eigin símaframsetningu (kort per félag, sbr. 272 Brunakerfi yfirlit). Ný símaframsetning erfir `!important`-þrengingar eldri símapatcha (316/339): grep-aðu klasaforskeytið fyrst. [C#2886]
+- Snertiflötur á síðu með lágt zoom stækkar án útlitsbreytingar með ósýnilegu `::after`-yfirlagi (530; eyðingartakkar undanskildir). Mældu með `elementFromPoint` frá miðju takkans (kassastærð er ekki snertiflötur) og gættu að smelli nágrannans. [C#2888]
+- Borðinn efst á 390 px er ALVEG fullur: fljótandi hlutur þar sest UNDIR `#bstal-banner` / `.bb-face` (top = banner.bottom + 6), ekki til hliðar, og býr á `<body>`, aldrei inni í `.view` (margfaldast annars með zoominu). [C#3051, C#2889]
+- Vistaðar Stílstjóra-reglur Agnars (262) grípa hluti á `[style*="…"]`, `:has()` og `nth-of-type`; þeim má EKKI eyða. Brjóti slík regla símaútlit: gefðu hlutnum eigin klasa í markup-inu og settu símalagið ofar (`#view-x#view-x` + klasi + `!important`). [C#3050]
+- Neðsta símastikan `#_simi-dock` (528): yfirlag með eigin fastan fót notar `bottom:var(--simi-dock-h,0px)`. CSS `display:none` nær stikunni ekki (`display:flex!important` á hnútnum) — nýr heilsíðugluggi með takka neðst fer í `GLUGGAR` í 440-kyrrd. [C#3057, C#3111]
+- Prófun í hermi: sími Agnars = 980 px × síðustærð; 412 px með `AppPageZoom.prufa(0.7)` gefur sömu efnisbreidd (549 px). Í appham (`?app=fjarmal`) sendir síðan sjálf skrif við hleðslu (payday-sync, `cg_entries`) — sé lokað á skrif birtast „0 byggingar". [C#3066]
+
 ## Grunnreglur allra agenta (04.11.2026)
 1. Enginn ber of mikið: ef verk snertir annað svið → kallaðu á forráðamann þess (sjá Tengsl), ekki giska.
 2. Veiddu úr þínum töflum (gagnakortið í docs/AGENTASKRA.md) og skráðu reglur sem bíta í charlize_knowledge (topic = þitt heiti).
@@ -690,3 +709,5 @@ mátt byggja" + „passaðu að allar tengingar séu tengdar og ekkert breytist 
 - **30.11.2026 — stöðumerki verður að segja HVAÐA þjónustu það á við.** Græna merkið í hausnum sagði aðeins „Í lagi" og hvorki Agnar né nýr starfsmaður gat vitað að það var slökkvitækjaþjónustan (hann skrifaði heitin sjálfur yfir skjáskotið: „skýra allar þjónustur"). Hvert merki ber heiti efst í `.t`; vanti merki fyrir þjónustu sem er í gildi er það gat, ekki hönnun.
 - **30.11.2026 — tómur hvítur rofi á dökkum fleti lítur út eins og bilun.** 🚗-akstursleiðarchipin í byggingatöflunni (175) voru hvítar pillur án læsilegrar tölu á dökkbláu; Agnar strikaði yfir þau öll. Annaðhvort ber stýring gildi sitt sýnilega eða hún á ekki heima í töflunni — sama stýring var hvort eð er til í Aksturslistum.
 - **30.11.2026 — ein leið að sömu aðgerð slær þrjár.** Þjónustuaðild var á þremur stöðum (rönd með fjórum tökkum, „Kerfi og þjónusta"-formið, og ekkert í ⋯). Agnar: „þetta fyrir neðan sem á að setja í þjónustu er voða erfitt … reyna aðeins að einfalda." Niðurstaðan: EIN tafla með hakdálki, og allt annað vísar þangað. Þegar þú býrð til nýja leið að aðgerð sem er þegar til, spurðu hvort gamla leiðin eigi að hverfa.
+
+- **03.12.2026** — Samstillt við Charlize 03.12.2026 — 12 nýjar, 3 leiðréttar

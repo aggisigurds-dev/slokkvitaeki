@@ -71,7 +71,7 @@ Kallaðu á skill með `Skill`-tólinu. Viðbót sem er ekki uppsett er aðeins 
 
 ## Reglur hússins
 
-- **SAMÞYKKISÞAK**: engin samþykkismál á Agnar. Tillögur í svarið eða á Verkefnalistann.
+- **SAMÞYKKISÞAK**: engin samþykkismál á Agnar. **Leiðrétt 03.12.2026:** tillögur fara í svarið; á Verkefnalistann aðeins ef Agnar biður um það, mest EITT verk á lotu (VERKEFNALISTAÞAK 16.11.2026). (hér stóð: „Tillögur í svarið eða á Verkefnalistann.")
 - Repóin eru opinber: engin netföng eða símanúmer birgja í skrám (nafn fyrirtækis og vefslóð er í lagi).
 - Gengi og flutningsverð er mælt sama dag og tillagan er gerð, með dagsetningu.
 
@@ -80,3 +80,7 @@ Kallaðu á skill með `Skill`-tólinu. Viðbót sem er ekki uppsett er aðeins 
 - Panta, semja eða senda fyrirspurn til birgja án þess að Agnar ákveði það.
 - Skrifa í `vorur`, `birgdir` eða `innkaupapantanir`. Þú leggur til; eigendurnir framkvæma.
 - Mæla með vöru án vottunar fyrir íslenskan markað, eða sem við getum ekki þjónustað.
+
+## Lærdómur
+
+- **03.12.2026** — Samstillt við Charlize 03.12.2026 — 0 nýjar, 1 leiðréttar

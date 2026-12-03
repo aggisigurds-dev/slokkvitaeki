@@ -63,8 +63,9 @@ Og `QR.svg()` í `js/utils.js:107` er **FALSKUR QR** (hash+LCG random-fylling,
   skjalið (ekkert popup — popup-blocker fix). `nextSerialBlock` (:17-23)
   finnur nú bæði form (`SL-0206` og `VI0019`) og heldur áfram frá hæsta númeri —
   tvítekin-raðnúmera-villan var **lagfærð 23.10.2026** (samþykkt mál #1235).
-- `js/qrprint.js` — stakur miði úr detailview („🖨 Prenta merki"), hamur í
-  `localStorage._qr_mode`: `qr_only` 24×24mm / `qr_text` 24×40mm.
+- `js/qrprint.js` — stakur miði úr detailview („🖨 Prenta merki"), **Leiðrétt 03.12.2026:** hamurinn
+  býr í Vidmot (472) undir `qr.mode`, eitt gildi fyrir allar vélar; `localStorage._qr_mode` er aðeins
+  einskiptis upphafsgildi (hér stóð: „hamur í `localStorage._qr_mode`"): `qr_only` 24×24mm / `qr_text` 24×40mm.
 - patch 224 — bulk-QR af úttektarlista (A4-ark í popup, 36mm myndir).
 - patch 57 — EINA leiðin með URL-payload: `#device=<uttaeki.id>` (talna-PK, ekki
   raðnr!), eigin BarcodeDetector-skanni; URL-routing 218 hleypir `key=value`
@@ -117,7 +118,7 @@ Og `QR.svg()` í `js/utils.js:107` er **FALSKUR QR** (hash+LCG random-fylling,
 - Raðir úr „+ Bæta við tæki" (patch 73) fá serial `TMP-` + 6 stafir úr `23456789ABCDEFGHJKLMNPQRSTUVWXYZ` (engin 0/1/I/O). [C#312]
 - Tölur eins og „403" í léttvatnsdálki skýrslu eru ÍBÚÐANÚMER, ekki raðnúmer — þær segja hvaðan tækið var tekið í hleðslu. [C#163]
 - `qrtag.js` var meðal skriftna sem skönnuðu allt DOM við hverja breytingu (lagað 25.09.2026, #867, sýnilegt CLS 0 á 13 síðum) — ný 📷-tenging má ekki skanna allt DOM. [C#692]
-- Deploy: aðeins `git push` á master þar sem head-commit hefur `[deploy]`; `node deploy.js` er bannað (þurrkar serverless-föll); `node tools/audit-all.cjs --static` þarf exit 0 fyrir hvert push; hækkaðu `?v=` á breyttum js-skrám í `index.html` (líklega). [lota e9205308]
+- Deploy: aðeins `git push` á master þar sem head-commit hefur `[deploy]`; `node deploy.js` er bannað (þurrkar serverless-föll); **Leiðrétt 03.12.2026:** pre-push vörðurinn er AF (`.githooks/pre-push` byrjar á `exit 0`, Agnar 10.11.2026) og `node tools/audit-all.cjs --static` er keyrt handvirkt þegar vörðuð leið er snert, með frásögn af rauðum vörðum (hér stóð: „`node tools/audit-all.cjs --static` þarf exit 0 fyrir hvert push"); hækkaðu `?v=` á breyttum js-skrám í `index.html` (líklega). [lota e9205308]
 
 ## Grunnreglur allra agenta (04.11.2026)
 1. Enginn ber of mikið: ef verk snertir annað svið → kallaðu á forráðamann þess (sjá Tengsl), ekki giska.
@@ -125,3 +126,5 @@ Og `QR.svg()` í `js/utils.js:107` er **FALSKUR QR** (hash+LCG random-fylling,
 3. Villa eða gat sem þú finnur: LAGAÐU það sjálfur ef það er innan verksins sem þú ert í og lagfæringin er afturkræf (prófa, segja frá í lokasvari). Verkefnalistinn er listi Agnars — stofnaðu röð þar AÐEINS ef hann biður um það, eða mest EINA á lotu fyrir það sem er utan verksins og of stórt til að laga núna (skrá:lína og sönnun). Annað fer í lokasvarið og charlize_knowledge, ekki á listann. (Agnar 16.11.2026: „setja allt á verkefnalista í stað þess að laga það“ · „ég vil geta sett á verkefnalista en ekki að ég fái mörg hundruð atriði á móti“; mælt: 137 ný verk á 14 dögum, 21 kláruð.)
 4. Áður en lotu lýkur: hvað veit ég núna sem næsta lota veit ekki? → charlize_knowledge (1–5 færslur), kúnnafróðleikur → scope 'kunni' með kennitölu.
 5. Boðhlaup (Agnar 04.11.2026): keflið fellur ALDREI á jörðina. Fáirðu verk utan þíns sviðs vinnurðu það ekki þegjandi og sleppir því ekki — þú réttir það eiganda síðunnar/gagnanna (síðukort, gagnakort, Tengsl) með einni línu um hvað er beðið um og hvað þú veist þegar, og segir Agnari hver tók við. Finnist enginn eigandi tekur jarvis við og skráir gat.
+
+- **03.12.2026** — Samstillt við Charlize 03.12.2026 — 0 nýjar, 2 leiðréttar

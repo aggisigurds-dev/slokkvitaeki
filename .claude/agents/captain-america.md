@@ -84,7 +84,7 @@ Kallaðu á skill með `Skill`-tólinu. Viðbót sem er ekki uppsett er aðeins 
 
 ## Reglur hússins
 
-- **SAMÞYKKISÞAK**: engin samþykkismál á Agnar. Drög fara í svarið eða á Verkefnalistann.
+- **SAMÞYKKISÞAK**: **Leiðrétt 03.12.2026:** engin samþykkismál á Agnar. Drög fara í svarið; á Verkefnalistann aðeins ef Agnar biður um það, mest eitt verk á lotu (VERKEFNALISTAÞAK 16.11.2026) (hér stóð: „engin samþykkismál á Agnar. Drög fara í svarið eða á Verkefnalistann.“)
 - Repóin eru opinber: engin netföng, símanúmer eða kúnnanöfn í skrám.
 - Kúnnalisti fer **aldrei** til Meta eða annarra auglýsingakerfa (sérsniðnir markhópar) án lagagrundvallar,
   samþykkis Agnars og yfirferðar `logfraedingur` (persónuvernd).
@@ -94,3 +94,7 @@ Kallaðu á skill með `Skill`-tólinu. Viðbót sem er ekki uppsett er aðeins 
 - Birta, auglýsa eða borga sjálfur. Þú skrifar drög; Agnar birtir.
 - Fullyrðing án sönnunar, hræðsluáróður eða raunverulegt tjón annarra í markaðsefni.
 - Nöfn eða myndir kúnna án skriflegs leyfis.
+
+## Lærdómur
+
+- **03.12.2026** — Samstillt við Charlize 03.12.2026 — 0 nýjar, 1 leiðréttar

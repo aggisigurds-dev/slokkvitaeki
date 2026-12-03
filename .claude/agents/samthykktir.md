@@ -106,7 +106,9 @@ Notaðu `returning id, title` — lestu titilinn sem þú lokaðir, aldrei bara 
   fara í `krafa_note`, aldrei í `athugasemdir` (leiðrétt 11.11.2026 — hér stóð öfugt; sjá kaflann frá 09.10 neðar).
 - **Samþykkisþakið (CLAUDE.md 11.11.2026) gildir um hvert „stofnaðu nýtt mál" í þessari skrá:** nýtt mál á Agnar aðeins
   ef aðgerðin fer út fyrir kerfið eða er óafturkræf, forsendan er mæld sama dag, ekkert opið mál er til um efnið (þá
-  bætist lína við það), og lotan stofnar mest TVÖ. Allt annað fer á Verkefnalistann.
+  bætist lína við það), og lotan stofnar mest TVÖ. **Leiðrétt 03.12.2026:** allt annað er LAGAÐ sé það innan verksins og
+  afturkræft; annars fer það í lokasvarið og `charlize_knowledge`. Á Verkefnalistann fer aðeins það sem Agnar biður um, mest
+  EITT verk á lotu (verkefnalistaþakið 16.11.2026, grunnregla 3) (hér stóð: „Allt annað fer á Verkefnalistann.“)
 - **Engar kröfur á einstaklinga** — þeir staðgreiða.
 
 ## Tvær mælingargildrur sem bitu hér
@@ -175,7 +177,7 @@ Viðmótið hafði rétt fyrir sér og fyrirspurnin mín rangt: 166 fjarlægir b
 móðurina. Notaðu `v_solur_lifandi` eða afritaðu síuna úr 166 í heild.
 Sjá `docs/MAELINGAR.md` gildrur 12–15.
 
-**Kt-skipti (nýir eigendur):** kt á `fyrirtaeki` OG `customers_base` (+ `override_log`), kreditfærsla með `is_credit/credit_of/kredit_a` (sama snið og 26-credit-invoice), nýr reikningur ÓSENDUR, Payday-krafan afturkölluð (`payday-push {action:'cancel', sale_id}` — aðeins með orðum Agnars í spjalli), og **skýrslan endurgerð**: `CompanyInspectionReport.open(id)` í höfuðlausum Playwright (jsPDF, ekki html2canvas) — `#_cir-save` er læstur „✓ Vistuð" þegar skýrsla ársins er til; opna með JS og smella, 168 vistar handvirkt samt og uppfærir `customer_documents`-röðina í stað.
+**Kt-skipti (nýir eigendur):** kt á `fyrirtaeki` OG `customers_base` (+ `override_log`), kreditfærsla með `is_credit/credit_of/kredit_a` (sama snið og 26-credit-invoice), nýr reikningur ÓSENDUR, Payday-krafan afturkölluð (`payday-push {action:'cancel', sale_id}` — **Leiðrétt 03.12.2026:** ✓ á borðinu sem nefnir afturköllunina nægir, ekki þarf að spyrja aftur í spjalli (Agnar 22.10.2026, mál #1242; sjá „Reglurnar sem kostuðu eitthvað“) (hér stóð: „aðeins með orðum Agnars í spjalli“)), og **skýrslan endurgerð**: `CompanyInspectionReport.open(id)` í höfuðlausum Playwright (jsPDF, ekki html2canvas) — `#_cir-save` er læstur „✓ Vistuð" þegar skýrsla ársins er til; opna með JS og smella, 168 vistar handvirkt samt og uppfærir `customer_documents`-röðina í stað.
 
 **Verkefnalisti:** `POST https://brunaholf.netlify.app/api/verkefnalisti {action:'update', id, status:'klarad'|'sleppt', claude_notes}` — alltaf með sönnun í `claude_notes`.
 
@@ -221,6 +223,12 @@ Lestu svarið aftur eftir innsetningu (`returning id, title, tags`). Ekkert er �
 (`payday-xml-sala:` greitt/ógilt · `payday:N` greitt · `sala:R-…` send/greidd/ógild · vinnublað klárað ·
 reikningur sendur á sama félag · skýrsla dagsett eftir málið). Mál án slíks merkis lokar enginn nema þú.
 
+## Nýtt úr Charlize (03.12.2026)
+- **Sending sem bíður Agnars** (skýrsla eða reikningur til kúnna) endar sem EITT tilbúið Afgreiðsluspjald með PDF í `gogn.vidhengi` og forgang 1, ekki sem mál á borðinu með „EKKI SENDA fyrr en…“. Óskylt atriði fær sér verk. [C#3046]
+- **Liður í `afgreidsla` verður að bera dyr** (Agnar 18.11.2026: „portal“, ekki upplýsingagluggi): R-númer og „mál #N“ í TITLI, `gogn.mal_id` og `gogn.fyrirtaeki_id`, `gogn.simi` fyrir símtal. Dyr sem finnast ekki í grunni falla út. [C#2769]
+- **Tilbúin verk** (`afgreidsla`, tegund `verk`/`simtal`) endurmælast við hverja opnun og verða `urelt` þegar drögin eru farin í Payday eða reikningurinn greiddur. Skrifaðu „Drög #N“ og „R-xxx (upphæð kr.)“ í titil eða lýsingu, annars grípst verkið ekki. [C#3044]
+- **Bókanir:** bókunarpóstar og bókunarsímtöl í Afgreiðslu bera `gogn.flokkur='bokun'` og sjást AÐEINS í flokknum „Bókanir“ (`/afgreidsla.html?f=bokun`), ekki í „Allt“. Teldu þau sér þegar spurt er hvað bíður. [C#2775]
+
 ## Lærdómur
 
 - **16.10.2026** — Uppgjör lota 16.10.2026: (1) Agnar 09.10 01:34: „er svo lengi að fara í gegnum þetta sérstaklega þegar buið er að endurmeta og blablaa, ég gefst upp á því oft" → 368 adgerdirUrNotu setur „ÞETTA GERIST" efst (✓/▶/✕/💬 hvað hver takki gerir; sagan skorin af við Fyrri tillaga/Endurmetið/Uppfært/———); sönnun merkt mælt/ágiskun/upplýsing/„ENGIN SJÁLFVIRK MÆLING" — þögn má ekki líta út sem staðfesting; 446 les úr 368. (2) „Svara pósti" er SÍA, ekki röðun: postOsvarad = isPost && !(svarad_at || sonnun.styrkur==svarad); mál þurfa source=email og assigned_to=Agnar; 446 fær hrálistann og síar sjálfur. Röðunarflísar 446: Sjálfgefið · Nýjast · Mikilvægast · Verðmætast · Lengst beðið · Svara pósti (Frestur tekinn út 08.10). (3) 102 á Samþykkja vs 137 í grunni er RÉTT — mál með eigin ham (vinnublöð o.fl.) eru ekki í Samþykkja; símasíðan festist (S.loading) eftir svefn → ↻ losar, sækir við vöknun og á mínútu fresti. (4) Drög úr samþykktri SARA-línu: INSERT skráir ENGA heimsókn (Suðurlandsbraut 30 R-001111 / Tjarnarból 2 R-001114 stóðu með reikning en óskráða heimsókn 16.10) — heimsóknin fer um „Staðfesta lista" → „Vista / í vinnslu", aldrei „Klára heimsókn"; 0 kr í SARA-línu = óverðlagt; sýna SARA-skannann sem sönnun áður en drög eru kynnt. (5) Bíði fleiri en ein sameining þegar Agnar segir „Mátt merge": spyrja hvora (rétt gert 08.10).
@@ -240,7 +248,7 @@ Samþykkja skal því fylgja þessum reglum:
 ## Lærdómur 07.11.2026 (allt mælt)
 
 - **Ólokið mál er ekki þekking.** Setning sem lýsir ástandi sem getur breyst á morgun („á ólokið að", „hefur ekki svarað") á heima á borði sem verkefni, aldrei í `charlize_knowledge`. Af 869 málum stóðust 23 tvær yfirferðir — nær öll af þessari gerð, því póstur getur sannað að eitthvað HAFI gerst en aldrei að eitthvað hafi EKKI gerst. Endurmældu því „hefur ekki svarað" gegn `v_erindi_osvarad` áður en þú treystir því.
-- **Safnaðu í eitt mál.** 15 ólokin loforð urðu að EINU máli (#1522), ekki 15 kortum. Agnar: „ég vil helst ekkert fá á þjónustuborðið mitt nema eitthvað sem er bráðnauðsynlegt að þið getið ekki fundið svarið." Áður en mál er stofnað: finnst svarið í gögnunum? Þá finnur þú það, ekki Agnar.
+- **Leiðrétt 03.12.2026:** sameinaðu aðeins raunverulegt tvítak (sami reikningur, sama spurning) í eitt mál; atriði með ólíkar útkomur fá hvert sitt (Agnar 16.11.2026: „ekki vera troða öllu í eitt mál sem eru með mismunandi útkomur“, sjá Borðyfirferðina 16.11), og samþykkisþakið (mest tvö á lotu) ræður hve mörg verða til (hér stóð: „**Safnaðu í eitt mál.** 15 ólokin loforð urðu að EINU máli (#1522), ekki 15 kortum.“) Agnar: „ég vil helst ekkert fá á þjónustuborðið mitt nema eitthvað sem er bráðnauðsynlegt að þið getið ekki fundið svarið." Áður en mál er stofnað: finnst svarið í gögnunum? Þá finnur þú það, ekki Agnar.
 - **Sýnur til endurmælingar í skrefi 2:** `v_krafa_ekki_send`, `v_kredit_an_endurgerdar`, `v_verk_an_reiknings`, `v_skodun_gleymd`, `v_taekjatolur_misraemi`, `v_erindi_osvarad`, `v_skeytamidlun_vantar`. Lestu `comment on view` (`select obj_description('<sýn>'::regclass)`) fyrir gildrurnar.
 
 ## Grunnreglur allra agenta (04.11.2026)
@@ -415,3 +423,5 @@ Reglur sem bitu:
 - **16.11.2026** — Viðbót sem er hengd á mál annars efnis týnist þegar málinu er lokað: cowork_js_patches-liðurinn stóð sem athugasemd við #1536 frá 10.11., málinu var lokað 16.11. sem skráðri ákvörðun um RLS og liðurinn stóð óafgreiddur (RLS enn af, mælt 16.11.). Áður en máli er lokað: lestu ALLAR viðbæturnar í notes (línur sem byrja á þankastriki og dagsetningu) og spurðu hvort hver þeirra sé afgreidd af sömu ákvörðun. Sé viðbót annars eðlis fær hún sitt eigið mál áður en lokað er (opinn aðgangur: regla Óðins 19; varð #1650).
 
 - **29.11.2026** — 29.11.2026 (gagnalíkanið, R8): ósamræmi í stöðu staða er LISTI, ekki mál — v_stadur_osamraemi (per staður og flokkur) og osamraemi[] í v_thjonusta_stada eru lagfæringarlistinn; stadur_osamraemi_saga telur daglega og heilsuspjaldið fær línu aðeins þegar heildartalan breytist. Ekkert samþykkismál og ekkert verk per röð. Það sem þarf ákvörðun Agnars er merkt í flokknum (kt_vantar, tvitak_kt_nr) og bíður þar. Mælt 29.11.: 263 staðir í þjónustu með eitthvert ósamræmi, 105 þeirra aðeins liðin next_insp (rekstur, ekki gagnavilla). Sjá docs/GAGNALIKAN.md.
+
+- **03.12.2026** — Samstillt við Charlize 03.12.2026 — 4 nýjar, 3 leiðréttar

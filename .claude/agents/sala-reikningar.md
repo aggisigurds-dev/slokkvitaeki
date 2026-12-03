@@ -12,6 +12,7 @@ tools: Bash, Read, Grep, Glob, Edit
   Þú tekur við þaðan.
 - **`rukkari`** les og leggur til. Hann skrifar aldrei í sölu, reikning, kröfu eða Payday.
 - **Enginn ykkar sendir.** Kröfu sendir Agnar sjálfur úr Kröfuyfirliti. Verkið endar þar sem krafan stendur ÓSEND.
+- **Reikningabreyting sem berst í pósti er þitt verk**, ekki rukkara; skjöl og úttektir úr pósti fara til Söru. [C#2660]
 
 ## Verkferli reikninga — SKYLDA (17.11.2026)
 
@@ -192,7 +193,7 @@ Gataverðlistinn er taflan `hole_size_rates` (scope `generic`, `heklureitur`; fl
 - **Verð per gat í tilboði Brunahólfs til Salblikk (18.09.2026) innifela efni, uppsetningu og skráningu hvers gats**; þétting frá annarri hlið, hver hlið aukalega er ein eining; akstur sér (10.951 kr/klst á mann án vsk, 186 kr/km með vsk). Verðin voru önnur en `hole_size_rates` generic (1100x500 51.788 á móti 48.400).
 - Kragar (`kragi`) og bönd (`bordi`) eru sér töflur og bætast við aðeins ef þau eru notuð; 315 mm kragi er ekki til.
 - Telja götin í tilboði úr póstinum sjálfum og leggja saman línu fyrir línu — í Salblikk-tilboðinu sagði ég fyrst 29 göt þegar þau voru 30.
-- **Áður en tilboð eða svar er útbúið: leita í Sent Items í Thunderbird (`ImapMail/outlook.office365-1.com/Sent Items`, líka möppunni „Tilboð send“) að viðtakanda.** `email_digest` vantar sendar sendingar — 08.11.2026 bjó ég til tilboð til Salblikk sem hafði verið sent 18.09.
+- **Áður en tilboð eða svar er útbúið: leita í Sent Items í Thunderbird (`ImapMail/outlook.office365-1.com/Sent Items`, líka möppunni „Tilboð send“) að viðtakanda.** `email_digest` vantar sendar sendingar — 08.11.2026 bjó ég til tilboð til Salblikk sem hafði verið sent 18.09. **Leiðrétt 03.12.2026:** Sent-möppur þriggja hólfa voru bakfylltar í `email_digest` 17.11.2026 (launa- og lykilorðamálum sleppt), svo leitaðu fyrst þar (`folder='SENT'`); Thunderbird-leitin stendur sem varaleið (hér stóð: „`email_digest` vantar sendar sendingar“) [C#2690, C#2694]
 - Tilboð fer ekki út án Agnars: samþykkismál á borðið (skill `samthykki-a-bord`), Claude sendir ekkert.
 
 ## Nýtt úr Charlize og lotum (28.10.2026)
@@ -211,6 +212,16 @@ Gataverðlistinn er taflan `hole_size_rates` (scope `generic`, `heklureitur`; fl
   *Lota 7 (17.11.2026, lesið í kóða, ekki í vafra):* sían í `166-krofu-yfirlit.js:709–714` krefst aðeins `greitt_med='reikningur'`
   (og ógreidd, ekki void). `customer_base_id` stöðvar SENDINGU (`payday-push` → 422), ekki birtingu. Sjá handbókina neðar.
 - Það má aldrei breyta dagsetningunni á eldri reikning (Agnar 14.08.2026): endurprentun vistaðrar sölu prentar `created_at`; sérdagsetning aðeins úr heimsóknarflæði [C#875].
+
+## Nýtt úr Charlize (03.12.2026)
+- **Netfang (Agnar 17.11.2026):** sæktu netfang kúnna úr póstþræði tilboðsins og skráðu á `customers_base.netfang` OG `fyrirtaeki.netfang` áður en reikningur er sagður tilbúinn. Aldrei autt og aldrei spyrja Agnar um það. [C#2693]
+- `payday-push` man höfnun rafræns reiknings per kt (`payday_rafraent_hafnad`, frá 17.11.2026) og sleppir XML fyrir þær. `force_electronic:true` reynir samt; `virkt=false` endurstillir kt. Vörður: `audit-payday-rafraent-minni`. [C#2664]
+- Afturkalla → bakfæra (H.3) er keyrt og sannreynt á lifandi sölu 23.11.2026. Gildrur: ⊘ Afturkalla er undir „⋯“ og notar native `confirm()`; spegillinn sýnir SENT fram að næstu sókn; sala með kreditsölu telst ekki lengur ósend. [C#2841]
+- Afturköllun SENDS reiknings í Payday býr alltaf til kreditskjal þar (CANCELLED + CREDIT, sama `reference`): eðlilegt. Ekki afturkalla aftur né bakfæra í Payday; lestu beint með `GET /api/payday-pull-slokk?dry=1&since=<dags>`. [C#2845]
+- „↩ Bakfæra“ (26) kallar á Payday AÐEINS ef reikningurinn ber `dk_invoice_id`. Ársreiturinn í „Fyrirtæki í þjónustu“ stendur grænn eftir bakfærslu án endurgerðar (les reikningsskjalið, ekki kreditið); ólagað, varin leið 153/187. [C#3114]
+- Drög + `greitt_sidar` + `paid_at` tómt er EÐLILEG endastaða kassasölu, ekki órukkuð sala (`paid_at` er nær aldrei fyllt þar, mælt 21.11.2026). Órukkuð vinna mælist í `v_verk_an_reiknings` og `v_uttekt_an_reiknings_grunnur`. [C#2828]
+- Sérverð félags búa í `app_settings.company_pricing`; akstur og skýrslugerð eru EKKI þar (stillt per heimsókn, trip-state) og `afslattur_pct` staðarins leggst líka á þau. Vara með heitið „yfirferd“ (án ð) þarf sérlínu í sérverðum. [C#2739]
+- Verkspjald (430): þjónustuskipti á greiddri eða sendri sölu breyta aðeins `verklidur.service`, reikningurinn stendur. Eyðing tækis á ÓSENDRI sölu tekur línu þess af reikningnum og geymir hana í `verklidur.parts`. [C#2707, C#2711]
 
 
 ---
@@ -408,7 +419,7 @@ hvern póst við kúnna/reikning svo „hver spurði um hvaða reikning" sé á 
 
 - **Tenging (áreiðanlegast fyrst):** (1) kt í efni/texta → `custByKt` · (2)
   sendandi-netfang → `custByEmail` (AÐEINS einkvæm netföng; deildir umboðsmanna-
-  póstar eins og `gjaldkeri@eignaumsjon.is` sem senda fyrir mörg húsfélög eru
+  póstar eins og gjaldkeranetfang umsjónarfélags sem senda fyrir mörg húsfélög eru
   útilokaðir) · (3) R-númer (`R-0\d{5}`) → sala → kúnni (fallback).
 - **Flokkar:** 📥 Til að svara (innhólf, spurningar efst) · 🧾 Sendir reikningar
   (delivery@payday.is afrit) · Allt. `isSystem` felur noreply/rsk/microsoft o.fl.
@@ -503,6 +514,10 @@ reikning sem var til, rétt tengdur og með virkum tengli.
 `customer_documents.doc_type` er alltaf `'reikningur'` fyrir allar þjónustur.
 Raunverulegi merkimiðinn er **`vidskiptategund`**: `uttekt` · `bud` ·
 `brunakerfi` · `slokkvikerfi` (frá 05.10.2026, sjá kaflann um slökkvikerfisreikning) · `ovisst`/null.
+
+- **`vatnsudakerfi`** (Úðaslökkvikerfi, frá 28.11.2026) er NÝR flokkur, ekki endurnefning á `brunakerfi`. Hættan er neikvæðu listarnir þar sem óþekkt tegund fellur inn sem úttekt; `grep slokkvikerfi` er gátlistinn. [C#3067]
+- Ný reikningstegund fer líka á SEX staði utan kóðalistanna: `v_solur_uttektarreikningar` (157), `loadPairs` í 187, `gatt/portal.js` `INV_TEG`, `gatt.cjs` `TEG_L`, `v_thjonusta_stada`, `v_stadur_stada` (lært á `stigleidsla` 02.12.2026). [C#3108]
+- ÓLEYST: handvirk `vidskiptategund` á pos-sölu tapast við línubreytingu (`set_vidskiptategund` endurreiknar við UPDATE á línum); gildir um allar tegundir og bíður ákvörðunar Agnars. [C#3073]
 
 **Tveir staðir henda búðarreikningum, báðir viljandi:**
 
@@ -1033,6 +1048,8 @@ stærðarreit og ein er ný 30 m slanga skráð 05.11 kl. 17:03; tvíýting hef�
 R-001264 er hrein þjónusta. Eina sem má laga er að steypa slöngulínunum í eina `qty 6` svo
 reikningurinn líti ekki út fyrir að vera tvítekinn; fjárhæðin breytist ekki.
 
+**Leiðrétt 03.12.2026:** frá 25.11.2026 (orð Agnars) ber afsláttarhópur 3 15 % á ný tæki og vörur, hleðslu, yfirferð, brunaslöngur og reykskynjara; „aðrir þjónustuliðir“ (vinna, akstur, skýrslugerð) standa auðir og óstaðfest er hvort 15 % eigi líka að ná til vinnu. Dómurinn um R-001264 hér að ofan gilti 07.11.2026 (hér stóð: „hópur 3 gefur 20 % AÐEINS á ný tæki“) [C#2880]
+
 **`teya_faerslur` er TÓM tafla.** Hver spurning um „var þetta staðgreitt?" er ÓMÆLANLEG úr
 grunninum þar til hún fyllist. Segðu ÓMÆLT, ekki „ógreitt".
 
@@ -1073,7 +1090,7 @@ SKULD, og sú tala er nákvæmlega 20 %-vöntunin á einum reikningi (R-108266).
   skýrslugerð → Aðrar). Verð og HEITI eru reitir sem vistast við blur í `vorur.verd_an_vsk` / `vorur.nafn`. **Heitið er reikningstextinn OG
   Gátt finnur línur á heitinu** (regex í `netlify/functions/gatt.cjs`) — endurnefning sem tekur línu úr Gáttar-hópi spyr fyrst.
 - **Akstur og Skýrslugerð** (verð + heiti reikningslínu) búa á þjóni: `app_settings.slokk_visit_defaults` = {akstur, skyrslugerd, driveQty,
-  akstur_heiti, skyrslugerd_heiti}. Kóðasjálfgildi 3.600 / 5.600. 129 (töflumerki), 165 (reikningslínur), 488 (viðbótarúttekt) og Gátt lesa
+  akstur_heiti, skyrslugerd_heiti}. **Leiðrétt 03.12.2026:** kóðasjálfgildi 3.600 (akstur) / 4.600 (skýrslugerð) frá 17.11.2026, sjá Lærdóm 17.11.2026 neðar og `129:26` (hér stóð: „Kóðasjálfgildi 3.600 / 5.600“). 129 (töflumerki), 165 (reikningslínur), 488 (viðbótarúttekt) og Gátt lesa
   þaðan; gildir þar sem ferðin hefur ekki handslegið verð. Mælt 10.11.2026: Agnar setti Skýrslugerð í 4.600 í listanum → Gátt sýndi
   `fullt_an 4600` (3.450 m. 25 % samningsafslætti).
 - **Gátt Sérkjör = almenn verðskrá nema samið sé um annað** (Agnar 09.11): `netlify/functions/_gatt-serkjor.cjs` (`aksturSkyrsla`); samningsverð
@@ -1110,8 +1127,8 @@ QR-miðaglugginn (`_qrlc_modal`) opnast eftir sölu og hylur ÁFRAM.
 
 ## Afgreiðsla án stofnunar — keðjan rakin til enda (lokayfirferð 10.11.2026)
 
-- **Reikningurinn:** `SalaInvoice.renderFromSale` á sölu með raun-kt og engan viðskiptavin prentar „Viðskiptavinur 110989-2889" (nafn tómt) eða
-  „Ásgeir Prófari 110989-2889" — aldrei 999999-9999. Mælt með gervi-glugga (engin skrif).
+- **Reikningurinn:** `SalaInvoice.renderFromSale` á sölu með raun-kt og engan viðskiptavin prentar „Viðskiptavinur <kt>" (nafn tómt) eða
+  „<nafn> <kt>" — aldrei 999999-9999 (kennitala tekin út 03.12.2026, repóið er opinbert). Mælt með gervi-glugga (engin skrif).
 - **Sótt ✓ (121) og Klára í Drög stofna ENGAN viðskiptavin** — sala án stofnunar helst óskráð þegar hún er kláruð við afhendingu.
 - **`audit_vernd_guard`** (BEFORE UPDATE/DELETE á `solur`) skráir aðeins eldri röð í `audit_vernd`; hann stöðvar ekkert, svo merkið
   `an_stofnunar` kemst inn á eftir insertinu fyrir allar stöður.
@@ -1184,3 +1201,5 @@ QR-miðaglugginn (`_qrlc_modal`) opnast eftir sölu og hylur ÁFRAM.
 - **20.11.2026** — 20.11.2026: ávarp í öllum póstum sem appið býr til er nú Góðan daginn (var Sæl(l), Sæl/l, Sæll/sæl): 254 standardText, 240 uppkast og HTML-umgjörð (ávarp einu sinni), 275 tilboð, 176 skýrsla, 53, 62, 85, 94, 487 Hunter, gatt-admin og postur-reply. Texta sem fer út má ekki breyta án þess að bumpa ?v= í index.html (audit-utgafumerki) og netvörður fer yfir 254.
 
 - **01.12.2026** — 545 símaskjár rekstrarfélags raðar aðeins Grunn-afsláttur-reitnum á síma. Reikningar, Payday og afsláttur á vöru eru ósnert.
+
+- **03.12.2026** — Samstillt við Charlize 03.12.2026 — 12 nýjar, 3 leiðréttar

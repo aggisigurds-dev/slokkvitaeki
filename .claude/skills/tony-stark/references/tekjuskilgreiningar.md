@@ -20,9 +20,12 @@ tölur daglega (`tekjur()`).
 
 - Tafla: Payday `invoices` (`source='payday'`, status PAID eða SENT)
 - Reitur: `hofudstoll` (án VSK)
-- Tímabil: `gjalddagi`-mánuður
-- **BRÁÐABIRGÐASKILGREINING** — ekkert borð telur tekjur Brunahólfs og `invoiceDate` er ekki
-  vistað (`payday-pull.js`). Agnar þarf að samþykkja.
+- Tímabil: `utgafudagur`-mánuður (útgáfudagur reiknings). **Leiðrétt 03.12.2026** (hér stóð: „`gjalddagi`-mánuður …
+  BRÁÐABIRGÐASKILGREINING — ekkert borð telur tekjur Brunahólfs og `invoiceDate` er ekki vistað“): gjalddagareglan færði
+  reikninga útgefna í lok mánaðar yfir í næsta mánuð [C#2653]
+- Tekjur BEGGJA félaga eru reiknaðar á EINUM stað: `netlify/functions/_tekjur.cjs` (slokkvitaeki, síðan 17.11.2026).
+  Notaðu það fall; reiknaðu ekki aftur með eigin fyrirspurn [C#2653]
+- `utgafudagur` vantar á fáeinum eldri Payday-röðum (mælt 17.11.2026); segðu frá því þegar eldri mánuðir eru taldir
 - 5 % öryggisfé LSH/ÞG kemur ekki fram fyrr en við uppgjör
 
 ## Hagnaður

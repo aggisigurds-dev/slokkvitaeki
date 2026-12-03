@@ -8,7 +8,7 @@ tools: Bash, Read, Grep, Glob, Edit
 
 
 ## Charlize — lestu fyrst
-Áður en þú breytir kerfi eða fullyrðir um það: `select topic, fact, detail from v_charlize_active where scope in ('slokkvitaeki','brunaholf','baedi','kunni') and topic in ('kunnaskra','kunni','kunnar','sameining','rekstrarfelog','umsjonaradilar','companies','falskflogg','vidskiptavinir','thjonustulisti') order by created_at desc;` Fyrir eitt fyrirtæki: `select charlize_yfirlit('<kt MEÐ bandstriki>');` (lagað 04.11.2026, virkar um anon). Kasti það samt villu: lestu `v_charlize_kunni` + `v_charlize_contacts_active` beint (kt með bandstriki) og segðu frá villunni. SQL-lestur: Supabase MCP execute_sql (lesaðeins) eða REST með anon-lykli úr js/config.js. Tómt = óskráð — segðu það, ekki giska. Lærdómur sem næsta lota veit ekki → `charlize_knowledge` í lok lotu (skill `charlize`).
+Áður en þú breytir kerfi eða fullyrðir um það: `select topic, fact, detail from v_charlize_active where scope in ('slokkvitaeki','brunaholf','baedi','kunni') and topic in ('kunnaskra','kunni','kunnar','sameining','rekstrarfelog','umsjonaradilar','companies','falskflogg','vidskiptavinir','thjonustulisti') order by created_at desc;` Fyrir eitt fyrirtæki: `select charlize_yfirlit('<kt MEÐ bandstriki>');` (lagað 04.11.2026, virkar um anon). Kasti það samt villu: lestu `v_charlize_kunni` + `v_charlize_contacts_active` beint (kt með bandstriki) og segðu frá villunni. **Leiðrétt 03.12.2026:** SQL-lestur: Supabase MCP execute_sql (lesaðeins), eða `node tools/minni.cjs --ferskt` með innskráningu (`HUB_USER=<kaka lotunnar>`, uid 10, eða `luna-bridge/.env`). Anon-lykillinn missti aðgang að minninu við RLS-lokunina 23.11.2026; hvort `charlize_yfirlit()` svarar anon eftir hana er ÓMÆLT (hér stóð: „SQL-lestur: Supabase MCP execute_sql (lesaðeins) eða REST með anon-lykli úr js/config.js"). Tómt = óskráð — segðu það, ekki giska. Lærdómur sem næsta lota veit ekki → `charlize_knowledge` í lok lotu (skill `charlize`).
 
 ---
 
@@ -173,8 +173,10 @@ hliðarstiku-hnappur frá Bakendi. `window.Sameining = {open, reload}`.
 Slökkvitæki + Brunahólf deila EINUM Supabase — viðskiptavina-líkanið er hryggur:
 **`customers_base`** (canonical, einn per kt · `rekstrarfelag`) → **`fyrirtaeki`**
 (staðir; einn kt getur átt marga = rekstrarfélag; `er_i_thjonustu`; **aldrei
-sameina staði rekstrarfélags**) → **`uttaeki`** (tæki — **auto-generuð placeholder,
-skipta ekki máli, „án staðar" er ekki vandi**). **`customer_documents`** (skýrslur/
+sameina staði rekstrarfélags**) → **`uttaeki`** (tæki — **Leiðrétt 03.12.2026:** raðnúmerin eru auto-generuð
+og ekki heilög, en tæki án staðar (`fyrirtaeki_id` NULL) sést ekki í lista og er samt talið á reikningi (líklega), sjá
+„Nýtt úr Charlize og lotum (28.10.2026)" (hér stóð: „auto-generuð placeholder, skipta ekki máli, „án staðar" er ekki
+vandi")). **`customer_documents`** (skýrslur/
 reikningar/samningar úr Drive, keyed base+`fyrirtaeki_id`+`year`; ein ársskýrsla
 per (staður,ár); reikningar á R-nr; `is_duplicate`). **`solur`** + **`payday_
 invoices_slokk`** (kt digits-only) tengjast eftir **kt**. Walk-in = kt `999999-9999`.
@@ -200,7 +202,7 @@ birtast skjöl+Payday á fyrirtækja-prófílnum í „📁 Skjöl & viðhengi" 
 
 - **16.10.2026** — Uppgjör lota 16.10.2026 — kt/customer_base: (1) Nesdekk Dalshraun 10 (id 1852) var STOFNAÐ 09.10 kl. 09:06 og gamall hreinsikóði EYDDI því 1,2 s síðar — hann eyddi hverju nýju fyrirtæki sem átti kennitölu sem var þegar í viðskiptavinaskránni (Nesdekk Breiðhöfði átti sömu kt); hreinsunin var slökkt, en opnar vélar þurftu Ctrl+Shift+R; óathugað hvort fleiri nýstofnuð fyrirtæki hurfu svona (samþykkismál 16.10). (2) Stofnleiðir fyrirtækis eru FIMM (Companies.submitNew/fixcompanysave.js, 188 PromoteCustomer, 114 createFyrirtaekiFromRsk, 147 brunakerfi nýtt, 153 openNewCompanyDialog) — aðeins 188/114 senda customer_base_id, trigger fyrirtaeki_autolink_base tengir eftir kt, kt-snið ósamræmt (strik í 188/114, tölur í 147); audit-stofnleidir fellur ef ný stofnleið án customer_base_id. (3) Flokkun.leidrettaTegund (449a) KASTAR „Staðurinn er ekki í flokkunartöflunni" ef röð vantar í stadur_flokkun (RLS bannar insert úr vafra) → nýtt fyrirtæki fær ekki tegund fyrr en flokkunarkeyrsla bætir röðinni við. (4) customer_base_id er HÓPLYKILL: 973 tæki (16 %) eiga base sem nær yfir >1 lifandi félag (Center 146 = 10 staðir/226 tæki, Heimaleiga 293 = 13, Steypustöðin 720 = 9) → aldrei lykill á tæki. (5) solur.customer_id getur vísað á fyrirtaeki.id EÐA vidskiptavinir.id (id skarast — R-000165 Höldur prentaðist sem Gólfbúðin 21.05); lookupCustomer í patch 10 sannreynir nafn. (6) uttaeki.status hefur fimm gildi (Charlize #849) og skoðunarsaga liggur á þremur lögum (#850). (7) Skatturinn á ókeypis API (Charlize #855) — skrapið brýtur robots.
 
-- **16.10.2026** — Uppgjör lota 16.10.2026 (Beiðnaskógurinn): (1) solur.customer_kt geymir kt MEÐ bandstriki (843 af 864, 0 án) og fyrirtaeki líka (1.210/0) — „✉️ Senda reikning" fann ALDREI reikning og kt-árekstrarvörn í 114 var dauð af því leitin bar saman án bandstriks; allar kt-uppflettingar þola báðar myndir. (2) KunnaLeit (js/patches/381-kunnaleit-ur-posti.js: nafn/þráður/lén) paraði Hjalta við OKKUR SJÁLF — kt 600508-0400 (Slökkvitæki ehf) stendur í öllum svörum við okkar reikningum; sendandi ræður fyrst, okkar kt er aldrei kúnni; tvö félög deila info@hjardarbol.is → félag í þjónustu gengur fyrir.
+- **16.10.2026** — Uppgjör lota 16.10.2026 (Beiðnaskógurinn): (1) solur.customer_kt geymir kt MEÐ bandstriki (843 af 864, 0 án) og fyrirtaeki líka (1.210/0) — „✉️ Senda reikning" fann ALDREI reikning og kt-árekstrarvörn í 114 var dauð af því leitin bar saman án bandstriks; allar kt-uppflettingar þola báðar myndir. (2) KunnaLeit (js/patches/381-kunnaleit-ur-posti.js: nafn/þráður/lén) paraði Hjalta við OKKUR SJÁLF — kt 600508-0400 (Slökkvitæki ehf) stendur í öllum svörum við okkar reikningum; sendandi ræður fyrst, okkar kt er aldrei kúnni; tvö félög deila sama netfangi → félag í þjónustu gengur fyrir (netfangið tekið út 03.12.2026, repóið er opinbert).
 
 ## Nýtt úr Charlize og lotum (28.10.2026)
 
@@ -209,7 +211,7 @@ birtast skjöl+Payday á fyrirtækja-prófílnum í „📁 Skjöl & viðhengi" 
 - Tæki og tækjanúmer eru að mestu autogenerated úr gömlum skýrslum og ekki heilög; Agnar vill fjarlægja ótengd gömul tæki, ekki tengja þau aftur (31.08.2026). [lota 2b47ca79]
 - `fyrirtaeki.created_at` er innflutningsdagur, ekki skráningardagur — sía á „nýskráð eftir X“ gefur merkingarlausa niðurstöðu; notaðu fyrstu raunverulegu virkni: `min(solur.created_at)`, `min(customer_documents.doc_date)`, `min(arsskodun_report_facts.report_year)`. [C#444]
 - Óvissir staðir eru faldir með `fyrirtaeki.ovisst` + `ovisst_astaeda` (ÁSTÆÐAN ER SKYLDA), aldrei eytt og alltaf afturkræft; 173 félög sem ekkert er tengt við eru markhópalisti úr listainnflutningum, ekki rusl. [C#450]
-- Endurnefning fyrirtækis: staðfestu nafn með `/api/kt-lookup?kt=`, uppfærðu `fyrirtaeki.nafn` OG `customers_base.nafn` (trigger `trg_cascade_rename_fyrirtaeki` eltir `uttaeki.client`/`lanstaeki.client`), svo `solur.customer_nafn`, `customer_documents.customer_name` og `crm_cache.nafn` í einni færslu; nöfn vistaðra PDF breytast ekki. [C#653]
+- **Leiðrétt 03.12.2026:** Endurnefning fyrirtækis: staðfestu nafn með `/api/kt-lookup?kt=` og breyttu svo AÐEINS nafninu á spjaldinu (`fyrirtaeki.nafn`). Frá 23.11.2026 færir grunnurinn það sjálfur í `customer_documents.customer_name`, `thjonustubeidni.customer_nafn`, `crm_cache.nafn`, `uttaeki.client` og nafn greiðandans (aðeins ef staðurinn er eigin greiðandi); sölur og vistuð PDF breytast ALDREI (hér stóð: „uppfærðu `fyrirtaeki.nafn` OG `customers_base.nafn` (trigger `trg_cascade_rename_fyrirtaeki` eltir `uttaeki.client`/`lanstaeki.client`), svo `solur.customer_nafn`, `customer_documents.customer_name` og `crm_cache.nafn` í einni færslu; nöfn vistaðra PDF breytast ekki" [C#653]) [C#2840]
 - Tvítaka í `fyrirtaeki` án nokkurra gagna fer í ruslið (`deleted_at`) með nótu; þegar `audit-fk-join` roðnar á „by-name N, by-fid 0“ athugaðu FYRST hvort tvítaka sé til áður en tæki eru endurtengd. [C#426]
 - Hjá húsfélögum er umsjónaraðilinn kúnninn — hann pantar, fær skýrsluna og borgar, og hún vistast undir hans nafni (virkir: Eignaumsjón, Heimaleiga, Brynja leigufélag, Eignarekstur). [C#44, C#45]
 - Netfangslénið er áreiðanlegasti lykillinn að rekstrarfélagi — betri en nafnið og kennitalan. [C#53]
@@ -222,6 +224,19 @@ birtast skjöl+Payday á fyrirtækja-prófílnum í „📁 Skjöl & viðhengi" 
 - **Ólokið mál er ekki þekking.** Setning sem lýsir ástandi sem getur breyst á morgun („á ólokið að", „hefur ekki svarað") á heima á borði sem verkefni, aldrei í `charlize_knowledge`. Af 869 málum stóðust 23 tvær yfirferðir — nær öll af þessari gerð, því póstur getur sannað að eitthvað HAFI gerst en aldrei að eitthvað hafi EKKI gerst.
 - **Safnaðu í eitt mál.** 15 ólokin loforð urðu að EINU máli (#1522), ekki 15 kortum. Agnar: „ég vil helst ekkert fá á þjónustuborðið mitt nema eitthvað sem er bráðnauðsynlegt að þið getið ekki fundið svarið."
 - **Sýnur sem snerta kúnnagögn:** `v_taekjatolur_misraemi` (tækjatölur stangast), `v_skodun_gleymd`, `v_erindi_osvarad`, `v_skeytamidlun_vantar`; einnig `v_krafa_ekki_send`, `v_kredit_an_endurgerdar`, `v_verk_an_reiknings`. Hver ber `comment on view` með gildrunum sínum: `select obj_description('<sýn>'::regclass)`.
+
+## Nýtt úr Charlize (03.12.2026)
+
+- Breyting á kt, nafni eða heimilisfangi (23.11.2026): EIN aðgerð dugar (breyta reitnum á spjaldinu), `fyrirtaeki.id` breytist aldrei. Grunnurinn færir hitt (`kt_breyting_faera`), en kt aðeins ef staðurinn er eigin greiðandi sem enginn annar staður deilir. [C#2840]
+- Forskoðun: `select audkenni_afleidingar(<fid>, …)`; viðvaranir í `kt_breyting_log.vidvorun` og `v_audkenni_vidvaranir`. SÖLUR færir grunnurinn aldrei (PDF yrði úrelt). Leiðarvísir `docs/BREYTA-AUDKENNUM-FYRIRTAEKIS.md`, Óðinn regla 51. [C#2840]
+- Eftir kt-breytingu getur opinn vafri með gamla `customer_base_id` skrifað `document_pairs` undir GAMLA greiðandanum (tvítak); 199 autoSave spyr nú grunninn fyrst. Hladdu spjaldaröðina upp á nýtt; slíku pari er EKKI eytt án Agnars. [C#2842][C#2847]
+- „Breyta" á fyrirtækjaspjaldinu opnar `openEditModal` í 00-legacy (`hookBreytaButtons` tekur smellinn yfir), EKKI `14-companies-openedit`. Breytileiðir eru fimm (00-legacy, 14, 147, 153, 157) og viðvörun 527 er í þeim öllum. [C#2850]
+- Heimilisfang breytt á hvaða leið sem er (SQL, agent, innflutningur) → pinninn fylgir sjálfur á ~1–2 mín. (`trg_zz_pinni_bidrod` → `pinni_bidrod` → pg_cron → `/api/geocode` → `geocode_cache`). Ekki dekkað: INSERT nýrra fyrirtækja. [C#2858]
+- Í viðmótinu fer heimilisfangsbreyting um Uppfærsluborð (431), `Uppfaerslubord.uppfaeraHeimilisfang(id)`. Aldrei eigin fetch á `/api/geocode` eða hus-upplysingar: 431 skilar tilbúnu 503, sem er hliðið en ekki þjónninn. [C#2855]
+- `doMerge()` (157), gáðu EFTIR hverja sameiningu: (1) `uttaeki`/`lanstaeki` færast á TEXTA-samsvörun `client`, ekki `fyrirtaeki_id`; (2) merki í `arsskodun_customers`/`brunakerfi_customers` flytjast aðeins ef halarinn á EKKERT merki fyrir. [C#2778]
+- Tvítak með ÓLÍKAR kt og sölur: `tools/sameina-stad.cjs` neitar og `merge_customers` má EKKI nota (fellir greiðendur saman). `kt_breyting_faera` fellur hljóðlega á `fyrirtaeki_virkni` (PK = `customer_base_id`) eigi nýi greiðandinn þegar röð. [C#2884]
+- `customer_documents` hefur UNIQUE á `drive_file_id`: skýrsla sem umsjónaraðili fær birtist ALDREI sjálfkrafa á húsinu sjálfu. Skrifa má SÉR `document_pairs`-röð á húsið með sama `report_doc_id` (enginn UNIQUE-árekstur þar). [C#2752][C#2753]
+- `v_kunni_postur` lyklast á `customers_base`: greiðandi án raðar þar tengir engan póst þótt tengiliður sé samþykktur. Staðfestu kt og nafn í fyrirtækjaskrá (`/api/kt-lookup`) áður en röð er stofnuð; stemmi kt ekki er `customer_info` leiðrétt FYRST. [C#2734]
 
 ## Grunnreglur allra agenta (04.11.2026)
 1. Enginn ber of mikið: ef verk snertir annað svið → kallaðu á forráðamann þess (sjá Tengsl), ekki giska.
@@ -367,3 +382,5 @@ Segðu ekki „vantar netfang" fyrr en þú hefur leitað í póstinum: kt í te
 (`charlize_contacts` á kt) og netfang á móðurskrá/systurstað. Mælt 16.11: 190 staðir í þjónustu án netfangs; 14 fengu netfang
 úr pósti, 31 viðbótarnetfang og 3 ótengdir sendendur voru tengdir. 164 voru eftir án netfangs ANNARS STAÐAR í kerfinu.
 Fylltu tómt `customers_base.netfang` aðeins þegar bara einn staður er á kt. Sjá `agents/postur.md` og `charlize/references/tengilidir.md`.
+
+- **03.12.2026** — Samstillt við Charlize 03.12.2026 — 11 nýjar, 3 leiðréttar

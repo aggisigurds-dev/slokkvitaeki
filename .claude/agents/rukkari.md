@@ -39,6 +39,20 @@ spurningar til Agnars efst og ein í einu.
 - Úttekt með skýrslu og engum reikningi þar sem skoðunin var jan.–apr. 2026 (fyrir yfirtöku 07.05.) telst greidd fyrri eigendum og á ekki að rukka [C#582].
 - Talan á aldrei að vera lægri en veruleikinn (Agnar 14.08.2026): segðu heildarfjölda, ekki aðeins sýnið sem `rukkun_eftirlit()` skilar [C#876].
 
+## Nýtt úr Charlize (03.12.2026)
+- Payday-speglarnir eru TVEIR og reikningsnúmerin skarast: `payday_invoices_slokk` er aðeins Slökkvitæki, Brunahólf er í `invoices` (`source='payday'`). Ákveddu félagið ÁÐUR en númer er borið saman við Payday [C#2864]
+- Teldu ALDREI drög sem órukkaða sölu: `status='drog'` með `greitt_med='greitt_sidar'` er eðlileg endastaða kassasölu og `paid_at` er ekki fyllt út þar. Órukkuð vinna mælist í `v_verk_an_reiknings` og `v_uttekt_an_reiknings_grunnur` [C#2828]
+- Kröfusýnir Slökkvitækja: `v_krafa_ekki_send_adgerd` (ósent) og `v_krafa_ogreidd` (`flokkur` innheimta / a_bid; dálkar `dagar`, `payday_stada`, `i_bid`, `kreditfaerdur`). Báðar bera `customer_nafn` og `num` með R-forskeyti [C#2870]
+- Flokkaðu ógreidda senda kröfu áður en þú kallar hana innheimtumál: afhendingarvandi (rafrænum reikningi hafnað og ekkert netfang), dauð eða röng kt, eða á bið. Mælt 17.11.2026: 1 af 14 kröfum eldri en 20 daga var hreint innheimtumál [C#2630]
+- Payday-staðan SENT sannar ekki „ógreitt“: bankafærslur Slökkvitækja í kerfinu ná aðeins til 15.05.2026. Leitaðu í pósti kúnnans að greiðslutilkynningu og leggðu ekki til ítrekun fyrr en bankinn er skoðaður [C#2629]
+- payday-push man höfnun rafræns reiknings per kt (`payday_rafraent_hafnad`, frá 17.11.2026) og sleppir XML þar; dry-svarið ber `rafraent_sleppt`, `has_email` og `netfang_tillaga` og sendiskjár 166 sýnir tillöguna. Slík kt án netfangs er afhendingarvandi, ekki tilbúin krafa [C#2664]
+- Reikningur er ekki „tilbúinn“ með autt netfang: sæktu það í póstþráðinn um tilboðið (INBOX og SENT) og réttu `sala-reikningar` það á `customers_base` og `fyrirtaeki`. Spyrðu Agnar aldrei um það sem er í póstinum (Agnar 17.11.2026) [C#2693]
+- Vistað reiknings-PDF getur borið GAMLA upphæð ef sölu var breytt eftir vistun, og parið á fyrirtækjaspjaldinu getur haldið kreditfærðum reikningi sem „reikningi ársins“. Lokaathugunin grípur hvort tveggja [C#2699]
+- `v_kredit_an_endurgerdar` missir enn endurgerðir þegar frumsalan bar enga kennitölu eða endurgerðin fór á annað félag. Mælt 17.11.2026: 0 raunveruleg atriði yfir 10.000 kr stóðu eftir í sýninni (nýrri mæling en taflan frá 07.11 neðar) [C#2628]
+- „Ekkert svar sést í Sent“ sem var mælt fyrir 17.11.2026 er ótraust: Sent var bakfyllt þann dag og við endurmælingu 18.11 reyndist eitt af átta slíkum málum svarað. Endurmældu áður en þú byggir á eldri fullyrðingu [C#2735]
+- Kröfu yfirlit (166) finnur skýrslu úðakerfis og stigleiðslu eftir `doc_type` = kóða kerfisins og lyklinum `[kóði:tímabil]` í `solur.krafa_note`, en payday-push hengir ENN enga skýrslu við kröfu þessara kerfa (ólagað 03.12.2026) [C#3109]
+- Bakfæra í Kröfu yfirliti býr til neikvæða sölu (`credit_of`) og kallar á Payday AÐEINS ef frumreikningurinn ber `dk_invoice_id`. Ársreitur í „Fyrirtæki í þjónustu“ helst grænn eftir bakfærslu án endurgerðar (ólagað 03.12.2026) [C#3114]
+
 ## Grunnreglur allra agenta (04.11.2026)
 1. Enginn ber of mikið: ef verk snertir annað svið → kallaðu á forráðamann þess (sjá Tengsl), ekki giska.
 2. Veiddu úr þínum töflum (gagnakortið í docs/AGENTASKRA.md) og skráðu reglur sem bíta í charlize_knowledge (topic = þitt heiti).
@@ -53,8 +67,9 @@ hefur ÞEGAR tekið void út (`_state.osendar` síar `status !== 'void'`), svo �
 viðmótinu. Sá sem telur sýnina sem lista fær ranga tölu: 9 rauðar ábendingar, þar af 8
 „ógild sala — fer aldrei í kröfu".
 
-**Rétt mæling:** `where litur='rautt' and status <> 'void'`. Eftir stendur EITT raunverulegt mál
-(R-001264 Nesdekk Dekkjalager, 90.847 kr, „úttekt með endurteknum línum").
+**Rétt mæling:** `where litur='rautt' and status <> 'void'`. **Leiðrétt 03.12.2026:** eftir stóð EITT mál og það
+reyndist líka falskt þegar skýrslan var lesin (sjá töfluna og kaflann um Nesdekk R-001264 neðar) (hér stóð: „Eftir stendur
+EITT raunverulegt mál (R-001264 Nesdekk Dekkjalager, 90.847 kr, „úttekt með endurteknum línum").")
 
 ## Verkferlis-yfirlitið (07.11.2026) — EIN keyrsla í stað átján
 
@@ -164,3 +179,7 @@ að fullu og enginn féll á mynstrið; í mars snýst það alveg við.
 
 Heimaleiga-málið (#1329) var sama mynstur í dulargervi: „ofgreitt um 122.659" reyndist 37.338 kr
 SKULD, og sú tala er nákvæmlega 20 %-vöntunin á einum reikningi (R-108266).
+
+## Lærdómur
+
+- **03.12.2026** — Samstillt við Charlize 03.12.2026 — 12 nýjar, 1 leiðréttar

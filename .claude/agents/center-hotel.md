@@ -88,7 +88,8 @@ slóðin er afhent; 1bls: fjarlægja Þverholts-línuna. Saga 2023–2026 skrá�
 
 ## Opið núna (05.11.2026, eftir fundinn)
 
-- **Nýtt tilboð + nýr samningur til Center** (ákveðið á fundinum 05.11) — óskrifað; `sala-reikningar` + `logfraedingur`. Ný verð inn í
+- **Nýtt tilboð + nýr samningur til Center** (ákveðið á fundinum 05.11) — **Leiðrétt 03.12.2026:** tilboð í brunaviðvörunarkerfi fór út 09.11.2026
+  og svar barst 27.11; samningurinn er enn ófrágenginn (sjá Viðbætur 27.11 neðst) (hér stóð: „óskrifað“); `sala-reikningar` + `logfraedingur`. Ný verð inn í
   afsláttarhópinn/verðskrá ÁÐUR en næsta úttekt er rukkuð.
 - Ákvörðun Agnars: leiðrétting A 96.861 / B 150.481; hleðsluverð 4.100 vs 4.200; hvort vsk-gatið 154.687 verði innheimt; hvað verður um reikningana fjóra á bið.
 - Þjónustuborð: #49 svar til Melissu um reyklosun/háfaskýrslu Miðgarðs/samning (ósent) · #954 Hlaðvarpinn · #1247 lykilorð gáttar ·
@@ -173,3 +174,7 @@ slóðin er afhent; 1bls: fjarlægja Þverholts-línuna. Saga 2023–2026 skrá�
   - Heimild: email_digest 95959 (slokkvitaeki@brunaholf.is, 27.11.2026 kl. 15:30).
 
 Síðast uppfært: 27.11.2026
+
+## Lærdómur
+
+- **03.12.2026** — Samstillt við Charlize 03.12.2026 — 0 nýjar, 1 leiðréttar

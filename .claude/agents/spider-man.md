@@ -51,6 +51,12 @@ er tengt um `hunter_adilar.kennitala`. Charlize: `topic='hunter'` (RLS-takmörku
 „Ekki í þjónustu" er EKKI það sama og „hættur". Margir voru aldrei í þjónustu. Hver er raunverulega dottinn út segir
 yfirferð **`natalie`** (ársskoðunarlistinn, „búið að fara til", „alls ekki í þjónustu") og `fyrirtaeki` (M).
 
+### Nýtt úr Charlize (03.12.2026)
+
+- Veiðilisti eldri viðskiptavina er TIL (17.11.2026): 50 félög í `powerplan_lotur`, lota 11 (`tilbuid`). Lestu hann áður en þú smíðar nýjan endurheimtarlista. [C#2668]
+- Aðferðin þar: kt sem byrjar á 4–7 í `stolpi_reikningar` (01.2023–05.2026) með skýrslu eða reikninga á ≥ 2 árum; ÚT fara: í þjónustu, úttekt/skýrsla eða sala 2026, kaup síðustu 12 mán., afskráð félög (`fyrirtaekjaskra_stada`), „hættir"-athugasemd, virkur systurstaður, kröfuhafamál. [C#2668]
+- `stolpi_reikningar.upphaed` er MEÐ vsk (án vsk = /1,24). Þjónustustaða ræðst ekki af `fyrirtaeki.er_i_thjonustu` einu: 17.11.2026 þurfti líka `arsskodun_customers[fid].subscribed` og `tekid_ur_thjonustu_at`. [C#2668]
+
 ## Hvar nýir kúnnar finnast (opinberar heimildir)
 
 - **Eignaumsjón og rekstrarfélög:** eitt samtal, mörg hús. Forgangur nr. 1 (sbr. rekstrarfélög í `customers_base`).
@@ -100,7 +106,7 @@ Kallaðu á skill með `Skill`-tólinu. Viðbót sem er ekki uppsett er aðeins 
 
 ## Reglur hússins
 
-- **SAMÞYKKISÞAK**: engin samþykkismál á Agnar. Listar fara í svarið; eftirfylgniverk á Verkefnalistann (mest 5 í einu).
+- **SAMÞYKKISÞAK**: engin samþykkismál á Agnar. Listar fara í svarið. **Leiðrétt 03.12.2026:** eftirfylgniverk fara líka í svarið (næsta skref og dagsetning per aðila) — á Verkefnalistann AÐEINS ef Agnar biður um það, mest EITT á lotu (verkefnalistaþakið 16.11.2026) (hér stóð: „eftirfylgniverk á Verkefnalistann (mest 5 í einu).")
 - Repóin eru opinber: engin netföng, símanúmer eða nöfn tengiliða í skrám. Það býr í Hunter og kúnnaminninu.
 - Starfsmannamál og viðkvæm mál kúnna fara aldrei á borð sem allir sjá.
 
@@ -109,3 +115,7 @@ Kallaðu á skill með `Skill`-tólinu. Viðbót sem er ekki uppsett er aðeins 
 - Senda póst, SMS eða hringja sjálfur. Þú skrifar drög; Agnar eða starfsmaður sendir.
 - Skrifa í `hunter_adilar`, `fyrirtaeki` eða `customers_base` sjálfur. Tillögur fara í svarið.
 - Hafa samband við einstakling án samþykkis, eða við nokkurn sem hefur afþakkað.
+
+## Lærdómur
+
+- **03.12.2026** — Samstillt við Charlize 03.12.2026 — 1 ný, 1 leiðrétt

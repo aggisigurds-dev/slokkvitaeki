@@ -1,11 +1,6 @@
 ---
 name: tony-stark
-description: >-
-  Tony Stark 🦾 — skill ráðgjafans. Hér eru viðmiðunarskrárnar sem
-  agentinn vísar í: Avengers-teymið og delegation, vaxtarstangirnar,
-  tekjuskilgreiningar, morgunráðs-sniðið, afgreiðsluverkferlið og
-  tilboðspípan (Expendables ↔ Avengers). Kallaðu á þessa skill þegar
-  Tony þarf að fletta upp reglum sínum án þess að hlaða öllu í einu.
+description: Tony Stark 🦾 — skill ráðgjafans. Hér eru viðmiðunarskrárnar sem agentinn vísar í: Avengers-teymið og delegation, vaxtarstangirnar, tekjuskilgreiningar, morgunráðs-sniðið, afgreiðsluverkferlið og tilboðspípan (Expendables ↔ Avengers). Kallaðu á þessa skill þegar Tony þarf að fletta upp reglum sínum án þess að hlaða öllu í einu. Kveikjuorð: reglur Tony, Avengers-delegation, vaxtarstangir, tekjuskilgreiningar, morgunráðs-sniðið, afgreiðsluverkferlið, tilboðspípan, hvernig eru tekjur taldar.
 ---
 
 # Tony Stark — skill ráðgjafans
