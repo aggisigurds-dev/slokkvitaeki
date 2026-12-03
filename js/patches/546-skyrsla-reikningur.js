@@ -429,6 +429,25 @@
   }
   const vantarTxt = (n) => n ? '⚠ ' + n + (n === 1 ? ' lína er án verðs og fer ekki á reikning.' : ' línur eru án verðs og fara ekki á reikning.') + ' Skrifaðu verð í línuna eða settu það í verðlistann.' : '';
 
+  // 03.12.2026 (547): það sem óreyndur starfsmaður gæti misst af áður en „Klára skoðun — búa til reikning" keyrir. Gestgjafinn
+  // (539/543) leggur til sín atriði um skoðunina sjálfa í cfg.vidvaranir(); spjaldið bætir við verðlínunum. Aldrei læsing:
+  // glugginn býður „Laga fyrst" eða „Búa til reikning samt".
+  function vidvaranir(st) {
+    const c = st.cfg, L = [];
+    try { if (typeof c.vidvaranir === 'function') (c.vidvaranir() || []).forEach((a) => { if (a && a.t) L.push(a); }); } catch (e) { try { console.warn('[546] vidvaranir gestgjafa', e); } catch (_) {} }
+    const reitur = (i, k) => () => { const h = hysill(st), r = h && h.querySelector('.sr-vr[data-i="' + i + '"]'); return r && (r.querySelector('[data-srk="' + k + '"]') || r); };
+    ((st.w && st.w.linur) || []).forEach((l, i) => {
+      const nafn = String(l.name || '').trim(), q = num(l.qty), p = num(l.price), a = num(l.afsl);
+      if (!nafn && !(p > 0)) return;   // tóm lína sem enginn hefur skrifað í
+      if (!nafn) L.push({ t: 'Lína með verði en án lýsingar fer ekki á reikninginn', el: reitur(i, 'name') });
+      else if (!(q > 0)) L.push({ t: '„' + nafn + '“ er með magn 0 og fer ekki á reikninginn', el: reitur(i, 'qty') });
+      else if (!(p > 0)) L.push({ t: '„' + nafn + '“ er án verðs og fer ekki á reikninginn', nanar: 'Skrifaðu verð í línuna eða settu það í verðlistann.', el: reitur(i, 'price') });
+      if (a > 50 && a <= 100) L.push({ t: 'Óvenju hár afsláttur á „' + (nafn || 'línu') + '“: ' + String(a).replace('.', ',') + ' %', el: reitur(i, 'afsl') });
+      if (a > 100 || a < 0) L.push({ t: 'Afsláttur á „' + (nafn || 'línu') + '“ er utan 0–100 %', el: reitur(i, 'afsl') });
+    });
+    return L;
+  }
+
   // Tölurnar uppfærðar Á STAÐNUM meðan skrifað er (enginn reitur endurteiknaður)
   function tolur(st, el) {
     const r = reikna(st.w, st.coPct);
@@ -513,6 +532,7 @@
       if (b.disabled) return;
       b.disabled = true;
       try {
+        if (hvad === 'klara' && window.Vidvaranir && !(await Vidvaranir.spyrja('sr:' + lykill(st.cfg), vidvaranir(st), { titill: 'Áður en reikningur er búinn til', afram: 'Búa til reikning samt' }))) return;
         if (hvad === 'klara') { const t0 = b.textContent; b.textContent = 'Klára skoðun…'; try { await vistaNu(st, true); await buaTil(st, b); } finally { b.textContent = t0; } }
         else if (hvad === 'uppf') {
           st.ovistad = true; clearTimeout(st.vistT);

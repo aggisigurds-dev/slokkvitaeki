@@ -286,6 +286,7 @@
     return { kerfi: KERFI, kerfisheiti: 'Vatnsúðakerfi', fid, k, heiti: tb.heiti, listi: 'sprinkler', verd: sk.verd || null, sjalf: sjalfLinur(vf.tidni), nafn: (g.co && g.co.nafn) || '', madur: sk.madur || '',
       skyrsla: { til: !!sk.doc_id, slod: sk.pdf && window.UdaSkyrslaPdf ? UdaSkyrslaPdf.slod(sk.pdf) : null, texti: 'Skoðunarskýrsla', vantarTxt: 'Skýrslan verður til þegar skoðunin er vistuð með skoðunardegi.' },
       vista: (verd) => vistaVerd(fid, k, verd),
+      vidvaranir: () => athuga(fid, k),
       // „Klára skoðun": það sem stendur í spjaldi tímabilsins vistast fyrst — aðeins ef skoðunardagur er skráður og eitthvað er óvistað
       klara: async () => {
         const sec = document.getElementById(ID), kort = sec && [...sec.querySelectorAll('.ud-tb')].find((x) => x.dataset.k === k);
@@ -413,6 +414,30 @@
     return g;
   }
 
+  // 03.12.2026 (547): það sem óreyndur starfsmaður gæti gleymt í skoðun tímabilsins. Reitirnir fá ramma og glugginn býður
+  // „Laga fyrst" eða að halda áfram samt — aldrei læsing. Notað af „Vista" og af „Klára skoðun — búa til reikning" (546).
+  function athuga(fid, k) {
+    const kortAf = () => { const sec = document.getElementById(ID); return sec ? [...sec.querySelectorAll('.ud-tb')].find((x) => x.dataset.k === k) : null; };
+    const kort = kortAf(); if (!kort) return [];
+    const q = (sel) => () => { const c = kortAf(); return c && c.querySelector(sel); };
+    const qa = (sel) => () => { const c = kortAf(); return c ? c.querySelectorAll(sel) : []; };
+    const g = safna(kort), L = [];
+    const vf = (_m.get(fid) || {}).vf || {};
+    const tb = timabil(+String(k).slice(0, 4), vf.tidni).find((t) => t.k === k);
+    const nu = idag();
+    if (!g.dags) L.push({ t: 'Skoðunardag vantar', nanar: 'Án hans telst tímabilið ekki skoðað og engin skýrsla verður til.', el: q('[data-f="dags"]') });
+    else {
+      if (g.dags > nu) L.push({ t: 'Skoðunardagur ' + dmy(g.dags) + ' er fram í tímann', el: q('[data-f="dags"]') });
+      if (tb && (g.dags < tb.fra || g.dags > tb.til)) L.push({ t: 'Skoðunardagur ' + dmy(g.dags) + ' er utan tímabilsins (' + tb.heiti + ')', nanar: 'Er þetta rétt spjald? Skoðunin skráist á ' + tb.stutt + '.', el: q('[data-f="dags"]') });
+    }
+    if (!g.madur.trim()) L.push({ t: 'Skoðunarmann vantar', nanar: 'Nafnið prentast á skýrsluna.', el: q('[data-f="madur"]') });
+    const ometid = ATRIDI.filter((a) => !g.atridi[a[0]]).map((a) => a[0]);
+    if (ometid.length) L.push({ t: ometid.length === ATRIDI.length ? 'Ekkert atriði á gátlistanum er metið' : ometid.length + ' af ' + ATRIDI.length + ' atriðum á gátlistanum eru ómetin', nanar: 'Ómetinn liður prentast „ekki metið" í skýrslunni.', el: qa(ometid.map((a) => '.a[data-a="' + a + '"]').join(',')) });
+    const ath = ATRIDI.filter((a) => g.atridi[a[0]] === 'ath');
+    if (ath.length && !g.nota.trim()) L.push({ t: ath.length + (ath.length === 1 ? ' atriði er merkt ATH en engin nóta segir hvað þarf að laga' : ' atriði eru merkt ATH en engin nóta segir hvað þarf að laga'), el: q('[data-f="nota"]') });
+    return L;
+  }
+
   function tengja(sec) {
     sec.addEventListener('click', async (e) => {
       const fid = +sec.dataset.fid; if (!fid) return;
@@ -429,7 +454,8 @@
         const g = safna(tb);
         // 03.12.2026 (prófun 2): tómt spjald sagði „✓ Skoðun vistuð" þótt ekkert væri skráð — segir nú satt og vistar ekkert
         if (!g.dags && !g.madur && !g.nota && !Object.values(g.atridi).some(Boolean)) { toast('Ekkert að vista — veldu skoðunardag og hakaðu við atriðin'); return; }
-        if (!g.dags && (g.madur || g.nota || Object.values(g.atridi).some(Boolean))) { if (!window.confirm('Enginn skoðunardagur — vista samt sem undirbúning (telst ekki skoðað og engin skýrsla verður til)?')) return; }
+        if (window.Vidvaranir) { if (!(await Vidvaranir.spyrja('ud:' + fid + ':' + tb.dataset.k, athuga(fid, tb.dataset.k), { titill: 'Áður en skoðunin er vistuð', afram: g.dags ? 'Vista samt' : 'Vista sem undirbúning' }))) return; }
+        else if (!g.dags && (g.madur || g.nota || Object.values(g.atridi).some(Boolean))) { if (!window.confirm('Enginn skoðunardagur — vista samt sem undirbúning (telst ekki skoðað og engin skýrsla verður til)?')) return; }
         v.disabled = true; const t0 = v.textContent; v.textContent = 'Vistar…';
         try { await vista(fid, { skodun: { k: tb.dataset.k, g } }); toast(g.dags ? '✓ Skoðun vistuð · ' + tb.dataset.k : '✓ Undirbúningur vistaður · ' + tb.dataset.k + ' (telst ekki skoðað)'); teikna(sec, fid); }
         catch (err) { v.disabled = false; v.textContent = t0; alert('Vistun mistókst: ' + ((err && err.message) || err)); }

@@ -769,7 +769,7 @@ html[data-bh="1"],html[data-bh="1"] body{overflow-x:hidden}
 <script defer src="/js/patches/126-show-settings-tab.js?v=20261119snz"></script>
 <script defer src="/js/patches/127-companies-edit-guard.js?v=20261119snz"></script>
 <script defer src="/js/patches/128-bulk-add-pricing.js?v=20261119snz"></script>
-<script defer src="/js/patches/129-company-total-cost.js?v=20261128a"></script>
+<script defer src="/js/patches/129-company-total-cost.js?v=20261203v"></script>
 <script defer src="/js/patches/130-companies-refresh-btn.js?v=20260511g"></script>
 <script defer src="/js/patches/131-unit-service-picker.js?v=20260912duft"></script>
 <script defer src="/js/patches/132-unit-size-column.js?v=20260924b"></script>
@@ -1273,7 +1273,7 @@ var Lanstaeki = {
 <script defer src="/js/patches/162-retire-thjonustutaeki-nav.js?v=20260519b"></script>
 <script defer src="/js/patches/163-hook-chain-fix.js?v=20260519a"></script>
 <script defer src="/js/patches/164-companies-open-loading-fix.js?v=20260705a"></script>
-<script defer src="/js/patches/165-visit-workflow.js?v=20261124nam"></script>
+<script defer src="/js/patches/165-visit-workflow.js?v=20261203v"></script>
 <script defer src="/js/patches/372-payday-spegill.js?v=20260911a"></script>
 <script defer src="/js/patches/373-leidsogn-uttektarplan.js?v=20260925afk"></script>
 <script defer src="/js/patches/166-krofu-yfirlit.js?v=20261203p2"></script>
@@ -1407,7 +1407,7 @@ var Lanstaeki = {
 <script defer src="/js/patches/271-visit-year-lock.js?v=20261023a"></script>
 <script defer src="/js/patches/272-brunakerfi-yfirlit.js?v=20261125a"></script>
 <script defer src="/js/patches/273-brunakerfi-skyrsla.js?v=20261202plata"></script>
-<script defer src="/js/patches/274-brunakerfi-fyrirtaeki.js?v=20261202drog"></script>
+<script defer src="/js/patches/274-brunakerfi-fyrirtaeki.js?v=20261203v"></script>
 <script defer src="/js/patches/291-brunakerfi-reikningur.js?v=20261202drog"></script>
 <script defer src="/js/patches/292-build-stamp.js?v=20260730a"></script>
 <script defer src="/js/patches/293-utgafu-vakt.js?v=20261119snz"></script>
@@ -1512,7 +1512,7 @@ var Lanstaeki = {
 <script defer src="/js/patches/446-teikning-sameign.js?v=20261008fjol2"></script>
 <script defer src="/js/patches/384-teikninga-forskodun.js?v=20261119snz"></script>
 <script defer src="/js/patches/385-slokkvikerfi.js?v=20261119snz"></script>
-<script defer src="/js/patches/386-slokkvikerfi-skyrsla.js?v=20261203c"></script>
+<script defer src="/js/patches/386-slokkvikerfi-skyrsla.js?v=20261203v"></script>
 <script defer src="/js/patches/388-brunakerfi-skra.js?v=20261009a"></script>
 <script defer src="/js/patches/388-stodugt-vidmot.js?v=20260923d"></script>
 <script defer src="/js/patches/387-hradamaelir.js?v=20260921a"></script>
@@ -1595,10 +1595,11 @@ var Lanstaeki = {
 <script defer src="/js/patches/535-sima-haed-synar.js?v=20261127a"></script><!-- Zoomud syn naer nidur a skjabrun: haed i raunpixlum (vh er thegar skalad inni i zoom) -->
 <script defer src="/js/patches/536-krofu-simi.js?v=20261127a"></script><!-- Krofu yfirlit a sima: samantektarkortin threngri, upphaed a einni linu, staerri hokunarreitir --><!-- Vörur og þjónusta á síma: flokkahaus læsilegur (ber vistaðar Stílstjóra-reglur), ritilgluggi fullbreiður, stærri vörukort --><!-- Staðfanga-tillögur á #nf-heimilisfang (stofna/breyta fyrirtæki): Landnr.search HMS + póstnúmer fylgir + mjúk vörn; tilefni Völuteigur 29 (25/27/29 deila L190052) -->
 <script defer src="/js/patches/534-thjonustu-takkar.js?v=20261130merki"></script>
-<script defer src="/js/patches/546-skyrsla-reikningur.js?v=20261203a"></script><!-- 02.12.2026: „Skýrsla og reikningur" hægra megin í vinnuformum þjónustu (úðakerfi 539, stigleiðsla 543) — verðlínur úr verðlista sem fylgja því sem er talið, samtala, reikningsdrög; sama líkan og í slökkvitækjaþjónustunni -->
-<script defer src="/js/patches/539-vatnsudakerfi-vinnuform.js?v=20261203p2"></script><!-- 28.11.2026: Vatnsúðakerfi sem eigin þjónustuflipi á prófílnum (ljósblár) með ársfjórðungslegu vinnuformi; gögn í AppSettings.vatnsudakerfi_vinnuform · 29.11: skoðun með degi verður að skýrsluröð (customer_documents doc_type vatnsudakerfi) sem tekjurnar lesa, með PDF (541) sem gáttin sýnir -->
+<script defer src="/js/patches/547-vidvaranir.js?v=20261203v"></script><!-- 03.12.2026: sameiginlegar viðvaranir áður en skýrsla eða reikningur verður til — rammi um reitina sem vantar eða stangast á, „Laga fyrst" eða „Hunsa og halda áfram" (aldrei læsing) -->
+<script defer src="/js/patches/546-skyrsla-reikningur.js?v=20261203v"></script><!-- 02.12.2026: „Skýrsla og reikningur" hægra megin í vinnuformum þjónustu (úðakerfi 539, stigleiðsla 543) — verðlínur úr verðlista sem fylgja því sem er talið, samtala, reikningsdrög; sama líkan og í slökkvitækjaþjónustunni -->
+<script defer src="/js/patches/539-vatnsudakerfi-vinnuform.js?v=20261203v"></script><!-- 28.11.2026: Vatnsúðakerfi sem eigin þjónustuflipi á prófílnum (ljósblár) með ársfjórðungslegu vinnuformi; gögn í AppSettings.vatnsudakerfi_vinnuform · 29.11: skoðun með degi verður að skýrsluröð (customer_documents doc_type vatnsudakerfi) sem tekjurnar lesa, með PDF (541) sem gáttin sýnir -->
 <script defer src="/js/patches/540-uda-yfirsyn.js?v=20261129a"></script><!-- 29.11.2026: 💦 Yfirsýn yfir ársfjórðungsskoðanir allra vatnsúðakerfa í þjónustu — ræma efst á Brunakerfisþjónustu (147) og Brunakerfi yfirliti (272); Opna 💦 / 📅 Á dagskrá (303, tegund Úðakerfisskoðun) -->
-<script defer src="/js/patches/543-stigleidsla-vinnuform.js?v=20261203a"></script><!-- 30.11.2026: Stigleiðsla sem eigin þjónustuflipi á prófílnum (messing) með skýrsluformi árlegrar / 5 ára yfirferðar; aðild lesin úr v_thjonusta_stada, gögn í AppSettings.stigleidsla_vinnuform; yfirferð með degi verður að skýrsluröð (customer_documents doc_type stigleidsla) sem kveikja gerir að atburði -->
+<script defer src="/js/patches/543-stigleidsla-vinnuform.js?v=20261203v"></script><!-- 30.11.2026: Stigleiðsla sem eigin þjónustuflipi á prófílnum (messing) með skýrsluformi árlegrar / 5 ára yfirferðar; aðild lesin úr v_thjonusta_stada, gögn í AppSettings.stigleidsla_vinnuform; yfirferð með degi verður að skýrsluröð (customer_documents doc_type stigleidsla) sem kveikja gerir að atburði -->
 <script defer src="/js/patches/544-stigl-skyrsla-pdf.js?v=20261203a"></script><!-- 30.11.2026: Yfirferð stigleiðslu með degi verður að PDF (jsPDF, verkfæri úr 541) í samningar/stigleidsla-skyrslur — Þjónustugáttin sýnir hana kúnnanum sem Stigleiðsla -->
 <script defer src="/js/patches/541-uda-skyrsla-pdf.js?v=20261203a"></script><!-- 29.11.2026: Úðakerfisskoðun með degi verður að PDF-skýrslu (jsPDF) í samningar/udakerfi-skyrslur — skýrsluröðin ber storage_path og Þjónustugáttin sýnir hana kúnnanum sem Úðaslökkvikerfi --><!-- Rönd efst á fyrirtækjaprófílnum: einn smellur til að bæta/fjarlægja eign úr Slökkvitækjaþjónustu og Brunakerfisþjónustu (sama vistun og 157 toggleService) -->
 <script defer src="/js/patches/482-reikninga-pdf-vordur.js?v=20261023a"></script>

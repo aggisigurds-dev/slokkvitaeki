@@ -273,6 +273,35 @@
     return v;
   }
 
+  // 03.12.2026 (547): sömu atriði og vantar() — en sem viðvaranir með ramma um reitina og „Ljúka samt". Agnar: „engar læsingar",
+  // „leyfa okkur að hunsa ef reglan er of ströng". Bætt við: mótsagnir (lína merkt bæði í lagi og ekki í lagi), dagsetning á
+  // öðru ári en skýrslan, dagsetning fram í tímann, úrbótadagur á undan skoðunardegi.
+  function athuga() {
+    const d = S.data, L = [], r = radir(d);
+    const H = () => document.getElementById('_sks-host');
+    const q = (sel) => () => { const h = H(); return h && h.querySelector(sel); };
+    const qa = (sel) => () => { const h = H(); return h ? h.querySelectorAll(sel) : []; };
+    const rs = (x, f) => '[data-f="' + f + '"][data-hop="' + x.hop + '"][data-i="' + x.i + '"]';
+    const n = new Date(), nu = n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0');
+    if (!(d.haus.madur || '').trim()) L.push({ t: 'Nafn skoðunarmanns vantar', el: q('[data-haus="madur"]') });
+    if (!d.haus.dags) L.push({ t: 'Dagsetningu skoðunar vantar', el: q('[data-dagur="dags"]') });
+    else {
+      if (String(d.haus.dags) > nu) L.push({ t: 'Dagsetning skoðunar ' + dm(d.haus.dags) + ' er fram í tímann', el: q('[data-dagur="dags"]') });
+      if (+String(d.haus.dags).slice(0, 4) !== arNu()) L.push({ t: 'Dagsetning skoðunar ' + dm(d.haus.dags) + ' er ekki á árinu ' + arNu(), nanar: 'Skýrslan er skráð á ' + arNu() + '.', el: q('[data-dagur="dags"]') });
+      if (d.haus.dagsurb && String(d.haus.dagsurb) < String(d.haus.dags)) L.push({ t: 'Dagsetning úrbóta er á undan skoðunardegi', el: q('[data-dagur="dagsurb"]') });
+    }
+    if (!r.some(x => x.r.il || x.r.ek)) L.push({ t: 'Engin lína er merkt „Í lagi" eða „Ekki í lagi"', el: q('.sh-cols') });
+    const baedi = r.filter(x => x.r.il && x.r.ek);
+    if (baedi.length) L.push({ t: baedi.length + (baedi.length === 1 ? ' lína er merkt bæði „Í lagi" og „Ekki í lagi"' : ' línur eru merktar bæði „Í lagi" og „Ekki í lagi"'), el: qa(baedi.map(x => rs(x, 'il') + ',' + rs(x, 'ek')).join(',')) });
+    const oa = r.filter(x => x.r.ath && !(x.r.athTxt || '').trim());
+    if (oa.length) L.push({ t: oa.length + (oa.length === 1 ? ' athugasemd er án texta' : ' athugasemdir eru án texta'), el: () => { const h = H(); return h ? [...h.querySelectorAll('[data-athtxt]')].filter(i => !i.value.trim()) : []; } });
+    const oe = r.filter(x => x.r.ek && !x.r.ath);
+    if (oe.length) L.push({ t: oe.length + (oe.length === 1 ? ' lína „Ekki í lagi" er án athugasemdar' : ' línur „Ekki í lagi" eru án athugasemdar'), nanar: 'Smelltu á „Sjá ath." í línunni og skrifaðu hvað er að.', el: qa(oe.map(x => rs(x, 'ek')).join(',')) });
+    const nafnlaus = r.filter(x => (x.hop === 'auk' || x.hop === 'eld') && (x.r.il || x.r.ek) && !String(x.r.heiti || '').trim());
+    if (nafnlaus.length) L.push({ t: nafnlaus.length + (nafnlaus.length === 1 ? ' merkt lína er án heitis' : ' merktar línur eru án heitis'), el: qa(nafnlaus.map(x => rs(x, 'heiti')).join(',')) });
+    return L;
+  }
+
   function syna() {
     const host = document.getElementById('_sks-host'); if (!host) return;
     const k = S.k, ro = lokad();
@@ -491,9 +520,20 @@
 
   // ── ljúka / opna aftur ──────────────────────────────────────────────────────
   async function ljuka() {
+    if (S.lykur) return;                                // tvísmellur: önnur lok bíða ekki í röð
     const err = $('#_sks-err'); const v = vantar();
-    if (v.length) { if (err) err.textContent = 'Ekki hægt að ljúka: ' + v.join(' · '); const h = document.getElementById('_sks-host'); if (h) h.querySelectorAll('[data-athtxt]').forEach(i => i.classList.toggle('miss', !i.value.trim())); return; }
+    if (window.Vidvaranir) {
+      const vv = athuga();
+      if (vv.length) {
+        const afram = await Vidvaranir.spyrja('sks:' + S.fid, vv, { titill: 'Áður en skoðun er lokið', afram: 'Ljúka samt' });
+        if (!afram) { if (err) err.textContent = vv.length + (vv.length === 1 ? ' atriði óklárað — merkt með ramma' : ' atriði ókláruð — merkt með ramma'); return; }
+      }
+    } else if (v.length) { if (err) err.textContent = 'Ekki hægt að ljúka: ' + v.join(' · '); const h = document.getElementById('_sks-host'); if (h) h.querySelectorAll('[data-athtxt]').forEach(i => i.classList.toggle('miss', !i.value.trim())); return; }
     if (err) err.textContent = '';
+    S.lykur = true;
+    try { await ljukaNu(); } finally { S.lykur = false; }
+  }
+  async function ljukaNu() {
     clearTimeout(S.timer);
     if (!(await vista())) return;                       // allt verður að vera komið á þjón fyrst
     const sb = SB(); if (!sb) return;

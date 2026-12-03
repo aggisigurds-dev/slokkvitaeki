@@ -587,6 +587,27 @@
     if (mm === '02' && dd === '29') dd = '28'; // 2028-02-29 → 2029-02-28 (gilt dags.)
     return String(+m[1] + 1) + '-' + mm + '-' + dd;
   }
+  // 03.12.2026 (Agnar: „einhverjir prófílar komnir með næst 2028 merki"): fallið hér að ofan lagði ár OFAN Á dagsetninguna
+  // sem stóð á tækinu. „Klára heimsókn" (165) hafði þá þegar sett næstu skoðun = í dag + 12 mán, og skýrsluhnappurinn bætti
+  // öðru ári við í hvert sinn sem hann var opnaður á ÖÐRUM degi (mælt í audit_vernd: 2027 → 2028 → 2029 á þremur dögum,
+  // 143 tæki á 12 stöðum). Nú er næsta skoðun REIKNUÐ, ekki lögð ofan á: afmælisdagur tækisins (mánuður-dagur) í því ári sem
+  // lendir næst „í dag + 12 mánuðir". Sama svar hversu oft og hvaða dag sem ýtt er → engin uppsöfnun, og tæki sem var
+  // þegar komið of langt fram leiðréttist til baka við næstu opnun.
+  function _naestaSkodunStodug(geymt, idag) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(geymt == null ? '' : geymt));
+    const t = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(idag || ''));
+    if (!m || !t) return null;
+    let mm = m[2], dd = m[3];
+    if (mm === '02' && dd === '29') dd = '28';
+    const mark = Date.UTC(+t[1] + 1, +t[2] - 1, +t[3]);
+    let best = null, bil = Infinity;
+    for (let y = +t[1]; y <= +t[1] + 2; y++) {
+      const d = Math.abs(Date.UTC(y, +mm - 1, +dd) - mark);
+      if (d < bil) { bil = d; best = y; }
+    }
+    return best + '-' + mm + '-' + dd;
+  }
+  try { window._naestaSkodunStodug = _naestaSkodunStodug; } catch (_) {}
   // 2026-09-08: sama nafnagildra og í fetchUnits — og hér SKRIFAR fallið
   // (last_insp/next_insp). Tæki með staðnað nafn fékk aldrei nýja dagsetningu
   // og stóð eftir sem útrunnið þótt það hefði verið skoðað.
@@ -626,7 +647,10 @@
       const st = String(u.status == null ? '' : u.status).toLowerCase();
       if (SKIP[st]) continue;
       if (u.last_insp === today) continue; // þegar stimplað í dag
-      const next = _plusOneYearKeepDay(u.next_insp) || todayPlus1;
+      const next = _naestaSkodunStodug(u.next_insp, today) || todayPlus1;
+      // Endur-opnun skýrslu (tækið skoðað á síðustu 6 mánuðum og næsta skoðun þegar rétt): ekkert að gera — hvorki ár
+      // bætist við né færist „síðast skoðað" yfir á daginn sem skýrslan var bara opnuð aftur.
+      if (u.next_insp === next && u.last_insp && (Date.parse(today) - Date.parse(u.last_insp)) < 183 * 86400000) continue;
       try {
         const upd = await sb.from('uttaeki').update({ last_insp: today, next_insp: next, status: 'active' }).eq('id', u.id);
         if (upd && upd.error) {
@@ -1689,7 +1713,27 @@
     // Wire úttektarskýrsla button → patch 168.
     const skyrsluBtn = section.querySelector('#_ctc-skyrsla');
     if (skyrsluBtn) {
-      skyrsluBtn.addEventListener('click', () => {
+      skyrsluBtn.addEventListener('click', async () => {
+        if (skyrsluBtn.disabled) return;
+        // 03.12.2026 (547): það sem óreyndur starfsmaður gæti gleymt áður en skýrslan verður til — rammi um reitina og
+        // „Búa til skýrslu samt". Aldrei læsing.
+        if (window.Vidvaranir) {
+          const vv = [], S = () => document.getElementById('_ctc-section') || section;
+          const q = (sel) => () => S().querySelector(sel);
+          const MAN = ['jan', 'feb', 'mar', 'apr', 'maí', 'jún', 'júl', 'ágú', 'sep', 'okt', 'nóv', 'des'];
+          const sk = String((skodunInp && skodunInp.value) || '').trim(), mn = String((manudurInp && manudurInp.value) || '').trim(), dg = String((dagsInp && dagsInp.value) || '').trim();
+          if (!sk) vv.push({ t: 'Skoðunaraðila vantar', nanar: 'Annars fer sjálfgefið nafn á skýrsluna.', el: q('#_ctc-skodun') });
+          const mIx = mn ? MAN.findIndex((m) => mn.toLowerCase().indexOf(m) === 0) : -1;
+          if (!mn) vv.push({ t: 'Framkvæmdarmánuð vantar', nanar: 'Annars fær skýrslan mánuðinn sem er núna.', el: q('#_ctc-manudur') });
+          else if (mIx < 0) vv.push({ t: 'Framkvæmdarmánuðurinn „' + mn + '“ skilst ekki', nanar: 'Skrifaðu heiti mánaðar, t.d. Maí.', el: q('#_ctc-manudur') });
+          const dm = /^(\d{1,2})[.\/-](\d{1,2})(?:[.\/-](\d{2,4}))?\.?$/.exec(dg);
+          if (dg && (!dm || +dm[1] < 1 || +dm[1] > 31 || +dm[2] < 1 || +dm[2] > 12)) vv.push({ t: 'Dagsetningin „' + dg + '“ skilst ekki', nanar: 'Skrifaðu dag og mánuð, t.d. ' + todayDDMM + '.', el: q('#_ctc-dags') });
+          else if (dm && mIx >= 0 && +dm[2] !== mIx + 1) vv.push({ t: 'Dagsetningin (' + dg + ') er ekki í framkvæmdarmánuðinum (' + mn + ')', el: () => [S().querySelector('#_ctc-dags'), S().querySelector('#_ctc-manudur')].filter(Boolean) });
+          if (!activeUnits) vv.push({ t: 'Engin tæki eru í ferðinni', nanar: 'Skýrslan verður þá án tækja.', el: () => document.querySelector('.ut-list') });
+          if (!(await Vidvaranir.spyrja('ctc-skyrsla:' + coId, vv, { titill: 'Áður en skýrslan er búin til', afram: 'Búa til skýrslu samt' }))) return;
+        }
+        // tvísmellur opnar skýrsluna ekki tvisvar (og dagsetningar tækjanna reiknast aðeins einu sinni)
+        skyrsluBtn.disabled = true; setTimeout(() => { try { skyrsluBtn.disabled = false; } catch (_) {} }, 2500);
         // Save inspector + custom date first so the report picks them up.
         if (skodunInp || manudurInp || dagsInp) {
           const st = loadTripState(coId);

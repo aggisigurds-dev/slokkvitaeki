@@ -295,6 +295,33 @@
     return { lines: linur.length, sum, total: gross - af, afsl: af };
   }
 
+  // 03.12.2026 (547): það sem óreyndur starfsmaður gæti gleymt áður en skoðunarskýrsla brunakerfis eða reikningsdrög verða til.
+  // Reitirnir fá ramma, glugginn býður „Laga fyrst" eða að halda áfram samt — aldrei læsing. fyrirReikning = „Klára skoðun".
+  function athugaBk(rep, fyrirReikning) {
+    const L = [], d = (rep && rep.data) || {}, meta = d.meta || {};
+    const W = () => document.getElementById('_bkc-wrap');
+    const q = (sel) => () => { const w = W(); return w && w.querySelector(sel); };
+    const n = new Date(), nu = n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0');
+    const dg = String(meta.dags || '').slice(0, 10);
+    if (!String(meta.madur || '').trim()) L.push({ t: 'Skoðunaraðila vantar', nanar: 'Nafnið prentast á skýrsluna.', el: q('#_bkc-meta-madur') });
+    if (!(dg.length === 10 && dg.slice(0, 2) === '20' && !isNaN(Date.parse(dg)))) L.push({ t: 'Dagsetningu skoðunar vantar', el: q('#_bkc-meta-dags') });
+    else {
+      if (dg > nu) L.push({ t: 'Dagsetning skoðunar ' + fmtDags(dg) + ' er fram í tímann', el: q('#_bkc-meta-dags') });
+      const f = +meta.framkv;
+      if (f >= 1 && f <= 12 && f !== +dg.slice(5, 7)) L.push({ t: 'Framkvæmdarmánuður stemmir ekki við dagsetningu skoðunar (' + fmtDags(dg) + ')', el: q('#_bkc-meta-framkv') });
+    }
+    const bun = Array.isArray(d.bunadur) ? d.bunadur.filter((x) => x && !x.hidden) : [];
+    const talid = bun.reduce((t, x) => t + (+x.iLagi || 0) + (+x.ekki || 0), 0);
+    const ekki = bun.reduce((t, x) => t + (+x.ekki || 0), 0);
+    if (!talid) L.push({ t: 'Enginn búnaður er talinn á blaðinu', nanar: 'Skýrslan verður þá án búnaðartalna.', el: q('#_bkc-blad') });
+    if (ekki > 0 && !String(d.abend || '').trim() && !String(d.samantekt || '').trim()) L.push({ t: ekki + ' stk. eru skráð „ekki í lagi" en engin athugasemd er á skýrslunni', el: q('#_bkc-txt-abend') });
+    if (fyrirReikning) {
+      const v = verdOf(rep);
+      if (!v.lines || !(v.total > 0)) L.push({ t: 'Ekkert verð er á skoðuninni — reikningsdrögin verða 0 kr', nanar: 'Settu verð á línurnar eða notaðu „Endurreikna verð".', el: q('#_bkc-endurreikna') });
+    }
+    return L;
+  }
+
   // ── skjal → póst-viðhengi ({driveId} eða undirrituð {url}) fyrir 📧 Senda ─────
   async function docAttachment(d, filename) {
     if (!d) return null;
@@ -1618,6 +1645,7 @@
     const klara = w.querySelector('#_bkc-klara');
     if (klara && repNow) klara.addEventListener('click', async () => {
       if (klara.disabled) return;
+      if (window.Vidvaranir && !(await Vidvaranir.spyrja('bk:' + co.id, athugaBk(repNow, true), { titill: 'Áður en skoðun er kláruð', afram: 'Klára samt' }))) return;
       const heiti = klara.textContent; klara.disabled = true; klara.textContent = 'Klára skoðun…';
       try {
         if (_vistT) { clearTimeout(_vistT); _vistT = null; const bb = _vistBid; _vistBid = {}; await Promise.all(Object.keys(bb).map(k => vistaVerdlinur(bb[k]))); }
@@ -1718,6 +1746,7 @@
       const heiti = hn.textContent;
       hn.addEventListener('click', async () => {
         if (hn.disabled) return;
+        if (window.Vidvaranir && !(await Vidvaranir.spyrja('bk:' + co.id, athugaBk(repNow, false), { titill: 'Áður en skýrslan er búin til', afram: 'Búa til skýrslu samt' }))) return;
         hn.disabled = true; hn.textContent = 'Bý til skýrslu…';
         try {
           if (_vistT) { clearTimeout(_vistT); _vistT = null; const bb = _vistBid; _vistBid = {}; await Promise.all(Object.keys(bb).map(k => vistaVerdlinur(bb[k]))); }

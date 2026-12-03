@@ -267,6 +267,7 @@
     return { kerfi: KERFI, kerfisheiti: 'Stigleiðsla', fid, k, heiti: 'Yfirferð ' + Y, listi: 'stigleidsla', verd: vistud.verd || null, sjalf: sjalfLinur(vf.kerfi, sk), nafn: (g.co && g.co.nafn) || '', madur: sk.madur || '',
       skyrsla: { til: !!vistud.doc_id, slod: vistud.pdf && window.StiglSkyrslaPdf ? StiglSkyrslaPdf.slod(vistud.pdf) : null, texti: 'Skoðunarskýrsla', vantarTxt: 'Skýrslan verður til þegar yfirferðin er vistuð með skoðunardegi.' },
       vista: (verd) => vistaVerd(fid, k, verd),
+      vidvaranir: () => (arAf(fid) === Y ? athuga(fid) : []),
       // „Klára skoðun": óvistaðar breytingar á yfirferðinni vistast fyrst (skýrslan verður til sé skoðunardagur skráður)
       klara: async () => { const sec = document.getElementById(ID); if (!sec || arAf(fid) !== Y || !_drog.has(fid + '|' + Y)) return; await vistaKort(sec, fid, null); } };
   }
@@ -462,6 +463,57 @@
     return d;
   }
 
+  // 03.12.2026 (547): það sem óreyndur starfsmaður gæti gleymt eða sett í mótsögn í yfirferðinni. Reitirnir fá ramma og glugginn
+  // býður „Laga fyrst" eða að halda áfram samt — aldrei læsing. Notað af „Vista yfirferð" og „Klára skoðun — búa til reikning" (546).
+  function athuga(fid) {
+    const kortAf = () => { const sec = document.getElementById(ID); return sec ? sec.querySelector('.st-kort') : null; };
+    const kort = kortAf(); if (!kort) return [];
+    const q = (sel) => () => { const c = kortAf(); return c && c.querySelector(sel); };
+    const qa = (sel) => () => { const c = kortAf(); return c ? c.querySelectorAll(sel) : []; };
+    const g = safna(kort), L = [], Y = +kort.dataset.k;
+    const kerfi = ((_m.get(fid) || {}).vf || {}).kerfi || {};
+    const n = new Date(), nu = n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0');
+    const tala = (s) => { const x = parseFloat(String(s == null ? '' : s).replace(',', '.')); return isFinite(x) ? x : null; };
+    if (!g.dags) L.push({ t: 'Skoðunardag vantar', nanar: 'Án hans vistast yfirferðin sem undirbúningur og engin skýrsla verður til.', el: q('[data-f="dags"]') });
+    else {
+      if (g.dags > nu) L.push({ t: 'Skoðunardagur ' + dmy(g.dags) + ' er fram í tímann', el: q('[data-f="dags"]') });
+      if (+g.dags.slice(0, 4) !== Y) L.push({ t: 'Skoðunardagur ' + dmy(g.dags) + ' er ekki á árinu ' + Y, nanar: 'Yfirferðin er skráð á ' + Y + '. Er rétt ár opið?', el: q('[data-f="dags"]') });
+    }
+    if (!g.madur.trim()) L.push({ t: 'Skoðunarmann vantar', nanar: 'Nafnið prentast á skýrsluna.', el: q('[data-f="madur"]') });
+    if (!kerfi.tegund) L.push({ t: 'Tegund stigleiðslu er óskráð (þurr / blaut)', el: () => { const s = document.getElementById(ID); return s && s.querySelector('.st-kerfi [data-k="tegund"]'); } });
+    const ometid = ATRIDI.filter((a) => !g.atridi[a[0]]).map((a) => a[0]);
+    if (ometid.length) L.push({ t: ometid.length === ATRIDI.length ? 'Ekkert atriði á gátlistanum er metið' : ometid.length + ' af ' + ATRIDI.length + ' atriðum á gátlistanum eru ómetin', nanar: 'Ómetinn liður prentast „ekki metið" í skýrslunni.', el: qa(ometid.map((a) => '.st-a[data-a="' + a + '"]').join(',')) });
+    if (!g.uttok.length) L.push({ t: 'Ekkert úttak er skráð', nanar: 'Ein lína á hvert úttak — „Bæta við hæðum" fyllir listann.', el: q('.st-fylla') });
+    else {
+      const an = g.uttok.map((u, i) => (u.v ? -1 : i)).filter((i) => i >= 0);
+      if (an.length) L.push({ t: an.length + ' af ' + g.uttok.length + ' úttökum eru ómetin', el: qa(an.map((i) => '.st-u[data-i="' + i + '"]').join(',')) });
+      const anSt = g.uttok.map((u, i) => (String(u.st).trim() ? -1 : i)).filter((i) => i >= 0);
+      if (anSt.length) L.push({ t: anSt.length + (anSt.length === 1 ? ' úttak er án staðsetningar (hæð / stigahús)' : ' úttök eru án staðsetningar (hæð / stigahús)'), el: qa(anSt.map((i) => '.st-u[data-i="' + i + '"] [data-u="st"]').join(',')) });
+      const athAn = g.uttok.map((u, i) => (u.v === 'ath' && !String(u.nota).trim() ? i : -1)).filter((i) => i >= 0);
+      if (athAn.length) L.push({ t: athAn.length + (athAn.length === 1 ? ' úttak er merkt ATH án athugasemdar' : ' úttök eru merkt ATH án athugasemdar'), el: qa(athAn.map((i) => '.st-u[data-i="' + i + '"] [data-u="nota"]').join(',')) });
+    }
+    const nAth = ATRIDI.filter((a) => g.atridi[a[0]] === 'ath').length + g.uttok.filter((u) => u.v === 'ath').length;
+    if (!g.nid) L.push({ t: 'Niðurstöðu yfirferðar vantar', el: q('[data-nid]') });
+    else if (g.nid === 'ok' && nAth) L.push({ t: 'Niðurstaðan er „Í lagi" en ' + nAth + (nAth === 1 ? ' liður er merktur ATH' : ' liðir eru merktir ATH'), el: q('[data-nid]') });
+    else if (g.nid !== 'ok' && !nAth && !g.nota.trim()) L.push({ t: 'Niðurstaðan er „' + (g.nid === 'ath' ? 'Athugasemdir' : 'Ónothæf') + '" en enginn liður er merktur ATH og engin athugasemd skrifuð', el: q('[data-f="nota"]') });
+    if (nAth && !g.nota.trim() && g.nid) L.push({ t: 'Liðir eru merktir ATH en „Athugasemdir og úrbætur" er autt', el: q('[data-f="nota"]') });
+    if (g.nid && g.nid !== 'ok' && !g.urbot) L.push({ t: 'Dagsetningu „Úrbótum lokið fyrir" vantar', el: q('[data-f="urbot"]') });
+    if (g.urbot && g.dags && g.urbot < g.dags) L.push({ t: 'Úrbótadagur ' + dmy(g.urbot) + ' er á undan skoðunardegi', el: q('[data-f="urbot"]') });
+    if (g.teg === '5ara') {
+      const p = g.prof || {};
+      if (kerfi.tegund === 'blaut') L.push({ t: '5 ára þrýstiprófun er valin en stigleiðslan er skráð blaut', nanar: 'Þrýstiprófun á 5 ára fresti á við þurra stigleiðslu.', el: q('.hd [data-val="teg"]') });
+      const vantar = [['thr', 'prófunarþrýsting'], ['timi', 'tíma'], ['upphaf', 'þrýsting í upphafi'], ['lok', 'þrýsting í lok']].filter((x) => !String(p[x[0]] || '').trim());
+      if (vantar.length) L.push({ t: 'Þrýstiprófun: vantar ' + vantar.map((x) => x[1]).join(', '), el: qa(vantar.map((x) => '[data-p="' + x[0] + '"]').join(',')) });
+      if (!p.leki) L.push({ t: 'Þrýstiprófun: ekki merkt hvort lak á samskeytum', el: q('[data-leki]') });
+      if (p.leki === 'ja' && !String(p.hvar || '').trim()) L.push({ t: 'Leki er merktur „Já" en ekki skráð hvar lak', el: q('[data-p="hvar"]') });
+      const u = tala(p.upphaf), l = tala(p.lok);
+      if (u != null && l != null && l < u && p.leki === 'nei') L.push({ t: 'Þrýstingur féll (' + p.upphaf + ' → ' + p.lok + ' bör) en leki er merktur „Nei"', el: qa('[data-p="lok"],[data-leki]') });
+      if (u != null && l != null && l > u) L.push({ t: 'Þrýstingur í lok (' + p.lok + ') er hærri en í upphafi (' + p.upphaf + ')', el: qa('[data-p="upphaf"],[data-p="lok"]') });
+      if (!String(p.pipari || '').trim()) L.push({ t: 'Pípulagningameistara vantar á þrýstiprófunina', el: q('[data-p="pipari"]') });
+    }
+    return L;
+  }
+
   function tengja(sec) {
     sec.addEventListener('input', (e) => {
       const fid = +sec.dataset.fid; if (!fid || !e.target.closest('.st-kort') || e.target.closest('[data-fy]')) return;
@@ -499,6 +551,8 @@
         return;
       }
       if (hvad === 'vista') {
+        if (b.disabled) return;
+        if (window.Vidvaranir && !(await Vidvaranir.spyrja('st:' + fid + ':' + arAf(fid), athuga(fid), { titill: 'Áður en yfirferðin er vistuð', afram: 'Vista samt' }))) return;
         try { await vistaKort(sec, fid, b); }
         catch (err) { alert('Vistun mistókst: ' + ((err && err.message) || err)); }
       }
