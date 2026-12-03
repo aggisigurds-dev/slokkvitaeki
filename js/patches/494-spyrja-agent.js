@@ -11,7 +11,8 @@
   if (window.__spyrjaAgent494) return; window.__spyrjaAgent494 = true;
   var HUB = 'https://brunaholf.netlify.app/spyrja.html';
   var st = document.createElement('style');
-  st.textContent = '.sa494{position:fixed;left:12px;bottom:12px;z-index:9990;font:11px/1 ui-monospace,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;padding:8px 11px;border:1px solid rgba(212,165,58,.6);background:rgba(10,14,20,.9);color:#f0c35c;border-radius:4px;cursor:pointer;box-shadow:0 2px 12px rgba(0,0,0,.4)}.sa494:hover{background:#141b26;border-color:#f0c35c}@media print{.sa494{display:none}}';
+  st.textContent = '.sa494{position:fixed;left:12px;bottom:12px;z-index:9990;font:11px/1 ui-monospace,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;padding:8px 11px;border:1px solid rgba(212,165,58,.6);background:rgba(10,14,20,.9);color:#f0c35c;border-radius:4px;cursor:pointer;box-shadow:0 2px 12px rgba(0,0,0,.4)}.sa494:hover{background:#141b26;border-color:#f0c35c}@media print{.sa494{display:none}}@media (max-width:820px){.sa494{display:none}}';
+  /* 03.12.2026 Agnar (símaskjár): takkinn „hoppaði" yfir efni í símaham — falinn á síma/mjóum skjá */
   document.head.appendChild(st);
   function view() { return (location.hash || '').replace(/^#/, '').split(/[?/&]/)[0]; }
   function kt() {
