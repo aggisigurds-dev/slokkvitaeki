@@ -1290,6 +1290,16 @@
     }
     var c = sel(m, '#p2-flipar button[data-t="slt"] .c');
     if (c) { c.textContent = d.nSlt ? d.nSlt : ''; c.hidden = !d.nSlt; }
+    /* 03.12.2026 (prófun í símasýn): tækjalistinn segir „ýttu á + Bæta við tæki“ en takkinn var aðeins neðst á flipanum „Aðrar
+       þjónustur“. Sami takki (umboðssmellur á þann upprunalega) stendur nú efst í tækjalistanum. */
+    var uc = sel(m, '.uttekt-cols'), bt = document.getElementById('p2-baeta-taeki'), upp = sel(m, '._bulkadd_btn');
+    if (uc && upp && (!bt || bt.parentNode !== uc.parentNode)) {   /* aðeins þegar hnúturinn er EKKI til á réttum stað — aldrei togast á um röðina */
+      if (bt && bt.parentNode) bt.parentNode.removeChild(bt);
+      bt = document.createElement('div'); bt.id = 'p2-baeta-taeki'; bt.className = 'p2-nytt'; bt.setAttribute('data-p2t', 'slt');
+      bt.style.cssText = 'display:flex;justify-content:flex-end;padding:8px 12px;background:#fff';
+      bt.innerHTML = '<button type="button" data-p2="baeta-taeki" style="min-height:44px;padding:8px 16px;border:0;border-radius:8px;background:#1d4ed8;color:#fff;font:700 14px/1 inherit;cursor:pointer">+ Bæta við tæki</button>';
+      uc.parentNode.insertBefore(bt, uc);
+    }
     var ca = sel(m, '#p2-flipar button[data-t="adrar"] .c');
     /* 30.11.2026: taflan sýnir nú allar þjónustutegundir, svo talan á flipanum telur ÞÆR SEM ERU HJÁ OKKUR
        (sama tala og „N okkar" í Kerfi og þjónusta) í stað fjölda skráðra raða. */
@@ -1393,6 +1403,7 @@
     if (sk && !m.__p2sks) { var want = sk.getAttribute('data-flipi') === 'ars' ? 'slt' : (sk.getAttribute('data-flipi') === 'slokk' ? 'sk' : 'bk'); if (m.getAttribute('data-p2tab') !== want) { m.setAttribute('data-p2tab', want); allt(m, '#p2-flipar button').forEach(function (x) { x.setAttribute('aria-selected', x.getAttribute('data-t') === want ? 'true' : 'false'); }); window.__p2flipi = want; } return; }
     var f = e.target.closest('#p2-flipar button[data-t]');
     if (f) { velja(m, f.getAttribute('data-t')); return; }
+    if (e.target.closest('[data-p2="baeta-taeki"]')) { var upp0 = sel(m, '._bulkadd_btn'); if (upp0) upp0.click(); return; }
     var b = e.target.closest('[data-p2]'); if (!b || !m.contains(b)) return;
     var a = b.getAttribute('data-p2');
     /* 29.11.2026 (Agnar: „að opna í gegnum gamalt falið er bull“): hver takki kallar BEINT á fallið sem á aðgerðina.
