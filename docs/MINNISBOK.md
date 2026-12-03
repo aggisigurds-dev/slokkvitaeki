@@ -5,9 +5,9 @@
 > Breyting hér tapast við næstu uppfærslu. Til að bæta við staðreynd:
 > `node tools/minni.cjs --skra "..." --topic <efni>`
 
-Sótt 2026-11-20 15:01 · 2611 virkar staðreyndir — 1497 prentaðar hér
+Sótt 2026-12-03 15:07 · 2906 virkar staðreyndir — 1616 prentaðar hér
 
-> ⚠ **Bókin er ekki allt minnið:** 161 eldri staðreyndum er sleppt (mest 40 í hverju efni) og kúnnaminnið (953 færslur) er aldrei skrifað hingað.
+> ⚠ **Bókin er ekki allt minnið:** 169 eldri staðreyndum er sleppt (mest 40 í hverju efni) og kúnnaminnið (1121 færslur) er aldrei skrifað hingað.
 > Finnist ekkert hér er það ekki sönnun um að ekkert sé skráð — leitaðu í allri töflunni:
 > `node tools/minni.cjs --ferskt --leit "<orð>"` — eða spurðu grunninn beint:
 > `select topic, fact, detail from v_charlize_active where topic = '<efni>' or fact ilike '%<orð>%' order by created_at desc;`
@@ -16,102 +16,46 @@ Sótt 2026-11-20 15:01 · 2611 virkar staðreyndir — 1497 prentaðar hér
 
 ## 1. Staðan í tölum
 
-Mælt 2026-09-10 22:37 · 90 mælar · allar tölur eru VANDAMÁL (hærra = verra).
-
-**⚠ Fór í ranga átt síðan síðast:**
-
-- opin_an_svarad_at: 518 → 538 (+20) — FÓR Í RANGA ÁTT
-- opin_thjonustumal: 518 → 538 (+20) — FÓR Í RANGA ÁTT
-- verkefni_i_beidni: 165 → 195 (+30) — FÓR Í RANGA ÁTT
-- opin_an_kunnaskrar: 297 → 299 (+2) — FÓR Í RANGA ÁTT
-- trio_stadfest_2025: 118 → 67 (+-51) — FÓR Í RANGA ÁTT
-- tvitekin_kennitala: 73 → 76 (+3) — FÓR Í RANGA ÁTT
-- veidin_amber_felog: 26 → 37 (+11) — FÓR Í RANGA ÁTT
-- veidin_gleymd_felog: 76 → 78 (+2) — FÓR Í RANGA ÁTT
-- verklidir_an_taekis: 933 → 988 (+55) — FÓR Í RANGA ÁTT
-- opin_eldri_en_6_manada: 287 → 303 (+16) — FÓR Í RANGA ÁTT
-- taeki_an_stadsetningar: 631 → 797 (+166) — FÓR Í RANGA ÁTT
-- i_thjonustu_an_netfangs: 193 → 195 (+2) — FÓR Í RANGA ÁTT
-- i_thjonustu_an_tengilids: 171 → 174 (+3) — FÓR Í RANGA ÁTT
-- oathugadir_drive_tenglar: 765 → 800 (+35) — FÓR Í RANGA ÁTT
-- veidin_felog_med_netfang: 405 → 401 (+-4) — FÓR Í RANGA ÁTT
-- veidin_rukkud_an_skyrslu: 32 → 36 (+4) — FÓR Í RANGA ÁTT
-- blob_og_uttaeki_osamraeda: 115 → 119 (+4) — FÓR Í RANGA ÁTT
-- i_thjonustu_an_postnumers: 2 → 7 (+5) — FÓR Í RANGA ÁTT
-- i_thjonustu_en_merkt_ovirkt: 2 → 4 (+2) — FÓR Í RANGA ÁTT
-- i_thjonustu_an_heimilisfangs: 0 → 5 (+5) — FÓR Í RANGA ÁTT
-- rukkad_undir_helmingi_skradra: 7 → 8 (+1) — FÓR Í RANGA ÁTT
-- veidin_stadir_med_2025_skyrslu: 273 → 269 (+-4) — FÓR Í RANGA ÁTT
-- verkbeidnir_ekki_sottar_30_daga: 10 → 17 (+7) — FÓR Í RANGA ÁTT
-
-| Mælir | Tala |
-|---|---:|
-| `taeki_med_utrunna_skodun` | 1871 |
-| `verklidir_an_taekis` | 988 |
-| `oathugadir_drive_tenglar` | 800 |
-| `taeki_an_stadsetningar` | 797 |
-| `veidin_stadir_i_thjonustu` | 646 |
-| `i_thjonustu_an_samnings` | 635 |
-| `veidin_felog_i_thjonustu` | 589 |
-| `opin_an_svarad_at` | 538 |
-| `opin_thjonustumal` | 538 |
-| `skjol_merkt_tvitekin` | 507 |
-| `i_thjonustu_an_samnings_skjals` | 478 |
-| `veidin_felog_med_netfang` | 401 |
-
-_Allir 90 mælarnir: mælaborðið á /#maelabord, eða 
-`GET /api/ai-context`._
-
-## 2. Hvaða sérfræðingur á hvaða tölu
-
-Skilaðu niðurstöðu á RÉTT svið svo hún rati til þess sem á málið:
-`POST /api/ai-context` með `svid:"<lykill>"`.
-
-| Svið | Skrá | Mælar | Síðasta viðgerð |
-|---|---|---:|---|
-| `kunnaskra` | `.claude/agents/kunnaskra.md` | 11 | — |
-| `sala-reikningar` | `.claude/agents/sala-reikningar.md` | 15 | 2026-09-06 — samstilling-per-lykil 🛡 |
-| `elon-musk` | `.claude/agents/elon-musk.md` | 13 | — |
-| `bord-flettur` | `.claude/agents/bord-flettur.md` | 6 | — |
-| `prentun` | `.claude/agents/prentun.md` | 2 | — |
-
-**43 mælar eiga engan sérfræðing enn** — sýnilegt gat, ekki falið:
-
-`reikn_bk_2025` · `reikn_bk_2026` · `reikn_slt_2025` · `reikn_slt_2026` · `skyrslur_bk_2025` · `skyrslur_bk_2026` · `taeki_an_eiganda` · `verkefni_i_vinnu` · `skyrslur_slt_2025` · `skyrslur_slt_2026` · `taeki_an_tegundar` · `verkefni_i_beidni` · `trio_stadfest_2025` · `trio_stadfest_2026` · `veidin_systkini_kt` · `endurheimt_fra_2023` · `endurheimt_fra_2024` · `nyir_samningar_2026` · `veidin_drive_tvitok` · `veidin_skjol_an_ars` · `verkefni_i_yfirferd` · `dauder_drive_tenglar` · `skjol_merkt_tvitekin` · `veidin_hud_buid_2026` · `taeki_an_stadsetningar` · `i_thjonustu_an_samnings` · `samningar_komnir_a_tima` · `samningsskjol_i_kerfinu` · `veidin_drive_2026_radir` · `oathugadir_drive_tenglar` · `taeki_an_naestu_skodunar` · `taeki_med_utrunna_skodun` · `veidin_felog_i_thjonustu` · `veidin_felog_med_netfang` · `blob_og_uttaeki_osamraeda` · `taeki_an_sidustu_skodunar` · `veidin_stadir_i_thjonustu` · `veidin_stadir_med_samning` · `veidin_drive_2026_distinct` · `veidin_hud_buid_vs_skyrsla` · `solur_i_ar_an_vidskiptavinar` · `veidin_blob_graen_an_skyrslu` · `i_thjonustu_an_samnings_skjals`
+_Mælibókin svaraði ekki þegar þetta var skrifað. Tölurnar eru því EKKI hér —
+ekki núll. Keyrðu `node tools/minni.cjs --uppfaera` aftur, eða sæktu beint:_
+`GET https://slokkvitaeki.netlify.app/api/ai-context`
 
 ## 3. Staðreyndir — lesa ÁÐUR en breytt er
 
 Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
 
-> **Kúnnaminnið (scope `kunni`, 953 færslur) er EKKI í þessari skrá.** Skráin er committuð í repó sem er
+> **Kúnnaminnið (scope `kunni`, 1121 færslur) er EKKI í þessari skrá.** Skráin er committuð í repó sem er
 > opinbert á GitHub, og kúnnaminnið ber nöfn tengiliða, netföng, símanúmer og aðgengi. Lestu það beint úr töflunni:
 > `node tools/minni.cjs --ferskt --leit "<nafn eða kennitala>"` — eða í hubbnum: Jarvis → Minnið → Kúnnaminni.
 
 | Efni | Fjöldi |
 |---|---:|
-| [kerfi](#kerfi) | 138 |
-| [postur](#postur) | 61 |
-| [solur](#solur) | 57 |
-| [teikningar](#teikningar) | 53 |
-| [skjol](#skjol) | 52 |
-| [taeki](#taeki) | 35 |
-| [reikningar](#reikningar) | 34 |
+| [kerfi](#kerfi) | 139 |
+| [postur](#postur) | 64 |
+| [solur](#solur) | 59 |
+| [teikningar](#teikningar) | 54 |
+| [skjol](#skjol) | 53 |
+| [oryggi](#oryggi) | 38 |
+| [reikningar](#reikningar) | 37 |
+| [taeki](#taeki) | 36 |
+| [arsskodun](#arsskodun) | 34 |
+| [vidmot](#vidmot) | 33 |
 | [sweep](#sweep) | 33 |
-| [thjonustubord](#thjonustubord) | 31 |
-| [oryggi](#oryggi) | 30 |
+| [thjonustubord](#thjonustubord) | 32 |
 | [bord](#bord) | 29 |
 | [brunaholf](#brunaholf) | 29 |
-| [arsskodun](#arsskodun) | 29 |
+| [kunnaskra](#kunnaskra) | 28 |
 | [gatt](#gatt) | 26 |
+| [oryggisnet](#oryggisnet) | 25 |
 | [bord-flettur](#bord-flettur) | 25 |
 | [villuleit](#villuleit) | 25 |
 | [skyrslur](#skyrslur) | 25 |
-| [deploy](#deploy) | 24 |
-| [vefsida](#vefsida) | 24 |
-| [vidmot](#vidmot) | 23 |
 
 ### kerfi
 
+- **audit-all er ekki núll á master (43 af 139 rauð 23.11.2026, nær öll 401 eftir RLS-lokun) — berðu saman við master, ekki við núll; hækkaðu ?v á breyttum stökum skrám og láttu 153 og 360 bera sama ?v**
+  <br>Aðferð: keyra node tools/audit-all.cjs á hreinum master-worktree og á greininni, bera RED-listana saman (comm). audit-utgafumerki krefst hærri ?v í index.html á hverri breyttri stakri patch-skrá (vafrinn heldur gömlu útgáfunni í allt að sólarhring); audit-taekjatolur krefst sama ?v á 153 og 360; aud
+  <br><sub>2026-11-23 · slokkvitaeki · lota 23.11.2026 · claude-code</sub>
 - **Einkaritarinn (506) deployed 16.11.2026 via PR #993 á slokkvitaeki. Spjald beint undir Vinnusamantekt á Þjónustuborði Agnars, skrifað kl. 06:45 alla daga af netlify/functions/einkaritari-cron.cjs → einkaritari-background.cjs → Claude. Fimm hlutar: Í dag (3-5 atriði), Vikan í tölum (greitt/sent/nýir), Samningar (Heimaleiga/Center), Topp 10 vikunnar, Áminningar. Gögn úr sömu heimildum og borðið (solur, Payday, combo-yfirlit). Vistað í app_kv, lykill einkaritari (staðreyndirnar í einkaritari_gogn, lás einkaritari_las, prufa einkaritari_prufa) — engin tafla einkaritari_samantekt er til. app_kv: RLS á, engar stefnur, enginn anon-aðgangur; lesið gegnum /api/einkaritari. Spjaldið 506 í js/patches/506-einkaritari.js.**
   <br>Leiðrétt 18.11.2026: eldri færsla (2480) sagði „Tafla einkaritari_samantekt". Mælt: information_schema hefur enga slíka töflu; _einkaritari-stadreyndir.cjs:25 LYKILL='einkaritari'; app_kv-röðin einkaritari uppfærð 2026-11-18 06:46. Ráðgjafinn er í sömu töflu undir lyklinum radgjafinn.
   <br><sub>2026-11-18 · slokkvitaeki · claude-code · claude-code</sub>
@@ -199,12 +143,19 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
 - **Tafla vettvangsathuganir + patch 361: neyðarlýsing (ekki_skodad/engin/til_i_lagi/til_tharf_vidhald) + merki rafmagn/lagnir/brunathettingar/eldhuskerfi + nóta, neðst í „Upplýsingar um úttekt" í Ársskoðun. hverErVid() las lykil sem enginn setti svo höfundur skráðist aldrei (lagað 07.09.2026).**
   <br>Lota 487c5a12 07.09.2026. Neyðarlýsing-tækifærið: project_flokkun_kerfaskra.
   <br><sub>2026-10-16 · slokkvitaeki · afrit lotu 487c5a12 · claude-code</sub>
-- **Viðbótarnetföng félags (16.10.2026): v_kunni_netfong les samþykkta charlize_contacts með kennitölu → customers_base (aðeins nákvæmt netfang, aðalnetfang ræður, umsjonar_len/v_thjonustulen útilokuð nema plús-netfang). Viðmót 473 (+N á Netfang-línu prófílsins), skrif aðeins um brunaholf /api/tengilidir (GET ?kennitala, add, aftengja). Vörður audit-vidbotarnetfong.cjs. Heimaleiga 0→46 póstar.**
-  <br><sub>2026-10-16 · slokkvitaeki · claude-code · claude-code</sub>
-- _…og 98 til viðbótar í töflunni._
+- _…og 99 til viðbótar í töflunni._
 
 ### postur
 
+- **postur-jafnodum (sjálfvirk póstdrög í Afgreiðslu) sendi postur-reply invoices:[] til 27.11.2026, svo drögin gátu aðeins sagt „við skoðum málið“. Nú fylgja final-sölur á kennitölur nefndar í póstinum + kt sendanda.**
+  <br>Dæmi: Bílabúð Benna spurði um reikning á kt. 520402-2410 eindaga 2/12; R-001367 stóð í grunninum. Afgreiðsla #133 endurskrifuð handvirkt með PDF í viðhengi.
+  <br><sub>2026-11-27 · slokkvitaeki · kóði · claude-code</sub>
+- **Mælt úr DNS 20.11.2026: brunaholf.is er á MICROSOFT 365 (MX brunaholf-is.mail.protection.outlook.com, SPF spf.protection.outlook.com + spf.hysingar.is, TXT MS=ms30625527, autodiscover.brunaholf.is → autodiscover.outlook.com). eldklar.is er á GOOGLE WORKSPACE (aspmx.l.google.com, SPF _spf.google.com).**
+  <br>Þetta ræður því hvernig hvert hólf tengist: eldklar@ og bokhald@eldklar.is nást með Gmail-tengingu og Agnar veitir delegation sjálfur; Brunaholf@, bokhald@ og slokkvitaeki@brunaholf.is þurfa Microsoft-aðgang frá umsjónaraðila lénsins. Rétta leiðin fyrir kerfið þar er app-skráning í Entra ID með Grap
+  <br><sub>2026-11-20 · baedi · lota 20.11.2026 · postur</sub>
+- **brunaholfehf@gmail.com er UTAN póstverkefna (Agnar 20.11.2026: „bara sleppa brunaholfehf@gmail.com"). Hólfin sem eru með eru fimm: eldklar@eldklar.is, Brunaholf@brunaholf.is, bokhald@brunaholf.is, bokhald@eldklar.is, slokkvitaeki@brunaholf.is.**
+  <br>Sagt þegar rætt var um að Annþór flokki póst í sínum Claude. Sía: where account <> 'brunaholfehf@gmail.com'. Mælt 20.11.2026: 66 póstar í því hólfi (6 síðustu 30 daga) af 17.794 alls. aggisigurds@gmail.com er einkahólf Agnars og hvergi snert (sjá feedback_personulegt_postholf). Flokkun krefst engrar
+  <br><sub>2026-11-20 · baedi · lota 20.11.2026 · postur</sub>
 - **Thunderbird á skrifstofuvélinni (DESKTOP-509MN7M, Thunderbird 159, prófíll xwr12njd.default-release) gaf 20.11.2026 'Sending á pósti mistókst — tenging rann út' á smtp.office365.com:587 (slokkvitaeki@brunaholf.is, OAuth2). Mælt sama dag: TCP á 587 virkar 4/4 á öllum fimm IPv4-vistföngum (44 ms), þjónninn svarar banner/EHLO/STARTTLS á 156–357 ms, vélin hefur engan IPv6, og sendingar úr þessu hólfi virkuðu 10.–17.11 — hléin eru því í Thunderbird, ekki á netinu. Thunderbird hafði keyrt samfleytt síðan 11.11.2026 08:57 (9 dagar) og þrír Microsoft-aðgangar deila smtp.office365.com með sitt OAuth2 hver; grunur (ÓSANNREYNDUR): staðnað OAuth2-token eða dauð tenging eftir langa keyrslu. Brunaholf@ (id4) sendir með innskráningu bokhald@ (smtp2) þótt smtp4 sé til — óleiðrétt. user.js með SMTP-skráningu (logging.SMTP=5, skrá smtp-log.txt í prófílnum) skrifuð 20.11 og tekur gildi við næstu endurræsingu; eyða user.js til að slökkva. Lesa smtp-log.txt eftir næstu bilun áður en nokkuð er ályktað.**
   <br><sub>2026-11-20 · slokkvitaeki · claude-code · claude-code</sub>
 - **Lota sem sendir svar að beiðni Agnars: inReplyTo = email_digest.message_id innkomna póstsins í SAMA hólfi og sendir (þá threaded:true), viðhengi {filename, driveId}, svo insert í reikninga_postur_activity (message_id, kind reply) fyrir hvert eintak innkomna póstsins, annars telur Reikningsbeiðna-ljósið (380) hann ósvaraðan. Landnám/Reikningshald R-001267 fór 19.11.2026 sem nýr póstur án merkis; lagað eftir á. Ávarp í öllum póstum er nú Góðan daginn (Agnar 20.11.2026, Allstaðar). Sjá postur.md.**
@@ -302,19 +253,16 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
 - **Resend er enn í notkun: /api/email-send (RESEND_API_KEY) ber aðgangs- og vikupóst Þjónustugáttar (gatt-admin.cjs, gatt-vikupostur.cjs) og rukkunareftirlit payday-sync-cron.cjs; kúnnapóstur fer AppMail → /api/gmail-send síðan 20.07.2026.**
   <br>Kóði 04.11.2026: netlify/functions/email-send.js:2,103 (api.resend.com/emails); gatt-admin.cjs:253,314; gatt-vikupostur.cjs:129; payday-sync-cron.cjs:57-60 sendir frá onboarding@resend.dev til aggisigurds@gmail.com; js/patches/240-reikninga-postur.js:1716/1764/1985 („Gmail (AppMail → /api/gmail-send
   <br><sub>2026-11-04 · slokkvitaeki · artifact: greining-04.11:12-agentar-minni.inbox.json · greining-12</sub>
-- **postur_ai_flokkun (patch 308) er dauð síðan 19.08.2026 (14 raðir, Haiku); postur_ai_yfirlit (patch 309) lifir með 15 raðir, síðast 03.11.2026; email_actions (Spurningar-flipinn, /api/email-tasks) 13 raðir, síðast 10.07.2026 — flipinn er falinn síðan _tiltektV1.**
-  <br>Auk þess 9 ruslraðir í email_digest með account 'brunaholf@brunaholf.is' (lágstafir) og folder 'Inboxselected19unread' frá 29.08.2026 — komu úr email-ingest-browser (Chrome-viðbót).
-  <br><sub>2026-11-04 · slokkvitaeki · artifact: greining-04.11:06-postur-samskipti.inbox.json · greining-06</sub>
-- **Sending skýrslu/tilboðs/reiknings fer gegnum senda-glugga með forgefnum stöðluðum texta sem má breyta, og Agnar vill staðfesta netfang í hvert sinn sem skýrsla er opnuð til sendingar.**
-  <br>[rule; agents: sala-reikningar, eldklar-postur, sara-coworker] 21.07: ‚senda tilboð via our send module… textbox with premade text like meðfylgjandi er tilboð‘ og ‚always need to confirm email everytime i open a skýrsla‘.
-  <br><sub>2026-11-04 · slokkvitaeki · artifact: session-uppskera 2026-10-28: lota f9bb2316 2026-07-21 · claude-code</sub>
-- **reikninga_postur_* eru skrifaðar af patch 240 (allar fjórar), 448 (activity, hidden) og 449c (activity) og lesnar af 368, 380 og 489. _meta og _rules hafa 0 raðir (aldrei notaðar); _activity 8 raðir, síðast 21.09.2026; _hidden 17, síðast 14.10.2026.**
-  <br>Engin „svarað“-skráning úr Tölvupóstum (448) eða Erindum (449c) í 6 vikur — annaðhvort engin svör send þaðan eða þögul villa (óstaðfest).
-  <br><sub>2026-11-04 · baedi · artifact: greining-04.11:06-postur-samskipti.inbox.json · greining-06</sub>
-- _…og 21 til viðbótar í töflunni._
+- _…og 24 til viðbótar í töflunni._
 
 ### solur
 
+- **Ný reikningstegund (vidskiptategund) þarf að fara á SEX staði utan kóðalistanna: v_solur_uttektarreikningar (157), paraleit 187 loadPairs (.in listi eins og 153), gatt/portal.js INV_TEG, gatt.cjs TEG_L, v_thjonusta_stada og v_stadur_stada.**
+  <br>02.12.2026: stigleidsla bættist við. Netvörður fann fjögur göt eftir að 12 kóðalistar voru uppfærðir. uttekt_reikningur_facts er fyllt handvirkt (síðast 07.09.2026), engin kveikja — sala lendir ekki þar sjálfkrafa. Tekjuliðir (_tekjulidir.cjs, _unnid-sl.cjs) þekkja stigleidsla ekki enn.
+  <br><sub>2026-12-02 · slokkvitaeki · sql + kóði · claude-code</sub>
+- **FALSKT VIÐVÖRUNARMERKI — TELDU ALDREI DRÖG SEM ÓRUKKAÐA SÖLU: status='drog' ER NORMAL ENDASTAÐA fyrir kassasölu með greitt_med='greitt_sidar'. Mælt 21.11.2026: 71 röð í solur eru drög+greitt_sidar+paid_at NULL, samtals 812.486 kr frá 19.05.2026 — og það er EKKI tekjuleki. Einu greitt_sidar-raðirnar sem eru ekki drög eru 'void' eða 'final' með NEGATÍFRI upphæð (kreditnótur/bakfærslur); enginn 'final'-farvegur með plúsupphæð er til fyrir greitt_sidar. paid_at er auk þess NULL á 94 af 98 greitt_sidar-sölum, svo paid_at er einfaldlega ekki fyllt út fyrir þennan greiðslumáta.**
+  <br>Mælt 21.11.2026 í sjálfvirku heilsu-sópuninni með publishable-lykli (count=exact): solur status=drog 73, greitt_med=greitt_sidar 98, greitt_sidar+paid_at NULL 94, drog+greitt_sidar+paid_at NULL 71 (812.486 kr). Sannreyning á mótdæminu: allar 15 nýjustu greitt_sidar-raðir með status<>'drog' eru void 
+  <br><sub>2026-11-21 · slokkvitaeki · sql · claude-code</sub>
 - **Sótt/Verkspjald 17.11.2026 (b1fb92db): (1) GREIDD eða send sala stöðvar EKKI þjónustuskiptin í Verkspjaldinu (430) — verklidur.service breytist, reikningurinn og verkbeidnir.verd standa, tilkynningin segir frá. Áður hafnaði rofinn öllu og þar sem flestar Sótt-sölur eru greiddar með korti virkaði hann nánast hvergi. (2) Afsláttur á STÖKU LÍNU í Sótt (121) undir 'Verð á seldum tækjum': %-reitur sem skrifar í line.discount_pct — calcTotals og finalizePickup lásu hann þegar, finalize bakar hann í verðið með '· −N% afsl.'. Afslátturinn neðst reiknast áfram ofan á heildina. GILDRA: þemað málar reiti/texta með !important yfir inline-stíl — gulur litur á virkum afslætti þurfti klasa í stílblaði (sama og _pkc-thj).**
   <br><sub>2026-11-17 · slokkvitaeki · claude-code · claude-code</sub>
 - **Verkspjald (430) 17.11.2026 (378b32f): hver tækjaröð ber hak + rofa Yfirferð | Hleðsla | Ónýtt (án þess að opna tækið); smellur merkir tækið Tilbúið með þeirri þjónustu (verð fylgir um 518 ThjSkipti), smellur á valið tekur merkinguna af á verkstæði. Efst í Tækjum: velja öll, hópaðgerðir fyrir hökuð tæki, Eyða og + Tæki. EYÐING tækis á ÓSENDRI sölu tekur línu þess af reikningnum og geymir hana á tækinu (verklidur.parts) — endurheimt tæki ber verðið aftur í afhendinguna (121 rukkar parts); áður stóð línan eftir. Farin sala breytist ekki. Gildra í prófi: Uppgerd.blandad les sölu af þjóni, svo skilyrt vistun (lestur til baka) fellur nema solur sé höfð í minni ofan á uppgerðina.**
@@ -411,14 +359,13 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
   <br><sub>2026-09-14 · slokkvitaeki · claude-code · claude-code</sub>
 - **13.09.2026: payday-sync-paid taldi kreditreikning í Payday (greiðsludagsetning + sama R-númer) greiðslu, svo afturkallaðar sölur fengu paid_at = dagsetningu kreditreikningsins (R-000716 Þangbakki, R-000778 Pizzan, R-000728 Eclipse o.fl.) og hurfu úr ógreiddum listum. Lagað í 4b3338b: netlify/functions/_payday-greidsla.cjs erGreidsla() — CREDIT/CANCELLED/DRAFT eða neikvæð upphæð er aldrei greiðsla. Verðir: tools/audit-payday-greidsla.cjs og tools/audit-payday-samraeming.cjs (T1–T5, KVITTAD með ástæðu). Sala sem virðist greidd en á aðeins CANCELLED/CREDIT í payday_invoices_slokk er ÓGREIDD. Payday-spjaldið „Ógreiddir reikningar“ er án VSK.**
   <br><sub>2026-09-13 · slokkvitaeki · claude-code · claude-code</sub>
-- **Teya-afstemming endurkeyrð 12.09.2026 og mæld aftur í CSV: 10 af 38 kortasölum án greiðslu (105.927 kr). Rukkanlegar á borði: #957 Áróra ehf. R-000216 16.966, #958 Hópferðir GÞ ehf. R-000228 15.872; #960 Guðlaugur S Sigurgeirsson ehf. R-000331 33.640 merkt millifærsla óstaðfest; #959 R-000788 kort rukkað 12.400 + 9.920 fyrir 9.920 kr sölu.**
-  <br><sub>2026-09-12 · slokkvitaeki · claude-code · claude-code</sub>
-- **POS kanónísk kúnnastofnun LIVE 10.09.2026 (13b3fb8): sala með nýja kennitölu stofnar customers_base + fyrirtaeki og tengir customer_id/customer_base_id. Allar bilanir fara í logProblem sem pos_kunni_base_failed / _fyrirtaeki_failed / _tenging_failed / _otengd / _villa — detail ber sölu-id, aldrei kennitölu. Greinarnar claude/pos-canonical-customer-id + -followup sameinaðar saman (B háð A). audit-stadur-nr afmarkar nú sneið eftir blokkinni, ekki föstum 3700 stöfum.**
-  <br><sub>2026-09-10 · slokkvitaeki · claude-code · claude-code</sub>
-- _…og 17 til viðbótar í töflunni._
+- _…og 19 til viðbótar í töflunni._
 
 ### teikningar
 
+- **Teikningasafn Hafnarfjarðar (teikningar.hafnarfjordur.is) svarar ekki erlendum netþjónum (Netlify/Vercel) — aðeins íslenskum tengingum. Blöðin eru því spegluð í turbopaint/teikn-spegill/ af Skrifstofutölvunni.**
+  <br>Mælt 02.12.2026 (Móberg 8, „PDF fékkst ekki (502)"): Netlify-fall fékk ekkert svar (9 s þak) / http 403; íslensk tenging 200 á ~50 ms. Lausn (ea9b853): netlify/functions/_teikn-spegill.cjs (lykill spegilsins); teikn-pdf/teikn-blad spyrja spegilinn fyrst og setja vantandi blað í töfluna teikn_spegill
+  <br><sub>2026-12-02 · slokkvitaeki · Claude-lota 02.12.2026 (beiðni Agnars: „laga í eitt skipti fyrir öll") · arnold</sub>
 - **Séruppdrættir skjalasafnsins eru flokkanlegir með nafnreita-uppskeru — lýsingar eru tómar**
   <br>Aðferð mæld 17.11.2026 á Fossvogi (landnr 108676). seruppdrattir?listi=1&landnr= skilar reitnum blod[] með tegund (Lagnir/Raflagnir/Burður/Sérteikningar), bnnr, blad, stor, thumb, infoUrl, hofundur, heimilisfang — en LÝSING ER ENGIN og hofundur skráður á 17 af 150. Hvaða álma og hæð blaðið nær yfir 
   <br><sub>2026-11-17 · brunaholf · mæling 17.11.2026 (scratchpad lagnir_nafnreitir.py) · arnold</sub>
@@ -515,13 +462,13 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
   <br><sub>2026-10-03 · slokkvitaeki · claude-code · claude-code</sub>
 - **Teikningar (Agnar 03.10.2026): SLT á uppdrætti = þar á að setja slökkvitæki. BRSL + spírall = brunaslanga/slöngukefli. BRSL SLT saman = brunaslanga OG slökkvitæki á þeim stað. EI-60 / EICS-30 / AREIM-120 meðfram veggjum (í hvaða stefnu sem er) = brunahólfandi veggir. rafm. tafla = rafmagnstafla.**
   <br><sub>2026-10-03 · slokkvitaeki · claude-code · claude-code</sub>
-- **Fölgráar CAD-línur á FotoWeb-JPEG grunnmyndum (t.d. Fiskislóð #1612) dökknar með CSS brightness(0.82) contrast(1.55) á #fp-canvas. contrast-fyrst gerir ljósa veggi enn ljósari. Stimplar á síma ≥32 CSS px. Full gæði (pdf.js) má teikna innvortis án gæða-hnapps. 436-teikning-sja. Engir EI-stimplar, engir nýir hamrar.**
-  <br>Agnar 02.10.2026: very haaard to see. Tækjadráttur óbreyttur frá e9c347f. Extra power í TurboPaint.
-  <br><sub>2026-10-02 · slokkvitaeki · kóði · cursor</sub>
-- _…og 13 til viðbótar í töflunni._
+- _…og 14 til viðbótar í töflunni._
 
 ### skjol
 
+- **Skjöl-spjaldið á prófíl (199 + 403): þjónustukerfi úr vinnuformum fá spjald í „Staða eftir ári" um KERFI_NY í 199 — ein lína per kerfi (label, icon, flipi)**
+  <br>Drög (solur.status drog) eru merkt Drög og teljast ekki reikningur; eydd drög fá status void og eru ekki talin. Fyrir 03.12.2026 sáust skýrslur og reikningar úðakerfis og stigleiðslu hvergi þar.
+  <br><sub>2026-12-03 · slokkvitaeki · prófun á lifandi síðu 03.12.2026 · claude-code</sub>
 - **Árspjald (199) tengir reikning sjálft AÐEINS ef engin skýrsla hinnar þjónustunnar er til sama ár — staðir með bæði slökkvitæki og brunakerfi (Center-hótelin) standa því á VANTAR með eina tillögu**
   <br>Reglan (repArr=1, invArr=1, otherArr=0) er eldri en vidskiptategund á reikningum. Mælt 17.11.2026: 28 af 33 VANTAR-spjöldum Center/Heimaleigu af þessari ástæðu. Stólpa-reikningar (R-10xxxx) í customer_documents eiga oft ekkert PDF (storage_path og drive_file_id null); 👁/🧾 segja það nú (199 openInv
   <br><sub>2026-11-17 · slokkvitaeki · sql+vafri · chat</sub>
@@ -633,13 +580,233 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
 - **Storage-skjöl má lesa beint: https://osfdzskyvisifcwyjkuk.supabase.co/storage/v1/object/public/<storage_path> — bucket samningar er opinn**
   <br>storage_path í customer_documents byrjar á bucket-nafninu sjálfu (t.d. „samningar/company_attachments/126/..."), svo það má skeyta beint aftan við /public/. curl + pdftotext -layout dugar; 76 skjöl á ~2 mín. Notað 13.08.2026 til að staðfesta reikninga sem undiragentar náðu ekki í gegnum Drive.
   <br><sub>2026-08-13 · brunaholf · kóði · cowork</sub>
-- **Reikningar úr kerfinu sjálfu (Supabase storage, R-000xxx) eru áreiðanlegir — 75 af 76 réttir; áhættan er nánast öll í Drive-safninu úr Stólpa**
-  <br>Mælt 13.08.2026: 76 storage-reikningar 2026 sóttir af public URL og lesnir með pdftotext. 56 pössuðu beint, 19 voru falskt jákvæð (sniðmunur: nýja Slökkvitækis-sniðið setur heimilisfang undir „Kt.", eldra Brunahólfs-sniðið setur það undir nafni og hausinn ber heimilisfang SELJANDA Helluhrauni 10 — r
-  <br><sub>2026-08-13 · brunaholf · sql · cowork</sub>
-- _…og 12 til viðbótar í töflunni._
+- _…og 13 til viðbótar í töflunni._
+
+### oryggi
+
+- **431 vistaPin skrifaði hnit með fetch ÁÐUR en hliðið setur starfsmannatáknið → 401 eftir RLS-lokun 23.11 09:36 → hnit sátu aðeins í localStorage; lagað c3e1cfb**
+  <br>Einkenni: Leiðsögn/Uppfærsluborð sýndu pinna á einni tölvu en aðrar vélar ekki; nafnaröðin í geocode_cache varð ekki til. Lagað: skrifið fer um window.fetch (gegnum hliðið) og vistaPin skilar útkomunni (true = komið í töfluna); 527 segir „aðeins á þessari tölvu“ ef það mistekst. Sama hætta hjá hverj
+  <br><sub>2026-11-23 · slokkvitaeki · lota 23.11.2026 · claude-code</sub>
+- **SECURITY DEFINER-fall sem skrifar í töflur er kallanlegt með anon-lykli nema því sé lokað með REVOKE — kt_breyting_faera var opið 23.11.2026 þar til óháður rýnir fann það**
+  <br>Postgres gefur PUBLIC execute á ný föll og Supabase gefur anon/authenticated. Eftir hvert security definer-fall: revoke all on function … from public, anon, authenticated; og mældu has_function_privilege('anon', 'public.<fall>(<gerðir>)', 'execute') = false. Kveikjur sem kalla á fallið sem eigandi v
+  <br><sub>2026-11-23 · slokkvitaeki · lota 23.11.2026 (rýni) · claude-code</sub>
+- **Netlify-innskotið á Brunahólfi hleður cowork_js_patches id=kerfisheilsa (ekki samskipti) og sú röð er aðeins athugasemd; 401 þar frá 09:36 23.11 var útlitsatriði. Innfelldar Brunahólfs-síður (iframe í Slökkvitæki-appinu, t.d. br-jarvis = jarvis.html?embed=1 í 261-app-profiles.js) lesa enn sem anon því hub_user-kakan fylgir ekki milli vefja.**
+  <br>Eina hreina leiðin fyrir innfelldu síðurnar: Slökkvitæki-appið (js/patches/514-bh-bru.js) réttir eigið sb_jwt (window.__sbToki) til rammans með postMessage og js/sb-starfstok.js á Brunahólfi tekur við því. SUPABASE_JWT_SECRET á Brunahólfi lagar það EKKI (engin kaka = enginn notandi), og x-hub-toki b
+  <br><sub>2026-11-23 · brunaholf · lota 23.11.2026 (starfstok-brunaholf) · oryggi</sub>
+- **Brunahólf hefur EKKI SUPABASE_JWT_SECRET í Netlify-umhverfi (mælt 23.11.2026, aðeins nöfn lesin); Slökkvitæki hefur það. /api/sb-toki á Brunahólfi sækir því starfsmannatáknið til slokkvitaeki /api/hub-adgangar með sömu hub_user-köku.**
+  <br>Sama hub_user-kaka gildir á báðum vefjum (session_secret sameiginlegur). sb-toki.js tekur táknið aðeins gilt ef sub=hub:<uid> og rola passa við það sem var staðfest á Brunahólfi. Sé leyndarmálið sett á Brunahólf myntar _sb-jwt.js táknið sjálft og ekkert kall fer til Slökkvitækis. Grein starfstok-bru
+  <br><sub>2026-11-23 · brunaholf · lota 23.11.2026 (starfstok-brunaholf) · oryggi</sub>
+- **Annþór smíðar ný box á AFagmenn ÁN repo-aðgangs: Claude hans býr til sýn/töflu í skema stjori, og boxið „Eigin tafla eða sýn" birtir hana. /api/gogn?q=stjori:<nafn> les AÐEINS úr skema stjori, sannreynir nafnið í information_schema.**
+  <br>Mælt 20.11.2026 á lifandi síðu: stjori_listi skilar hans hlutum; stjori:dagurinn_minn skilar 15 röðum með dálkum; stjori:fyrirtaeki hafnað („Ekkert slíkt í skema stjori"); stjori:erindi; drop table erindi hafnað („Ógilt nafn"). Ekkert SQL fer úr vafra. Hann er EKKI collaborator á aggisigurds-dev/afa
+  <br><sub>2026-11-20 · kerfi · lota 20.11.2026 · oryggi</sub>
+- **AFagmenn vistar ALLT á þjóninn sjálfkrafa (stjori.sida_utlit): samanbrot boxa og sidebanner-hópa, breidd, röð, gátlisti og ritilsreitir — eins á öllum tækjum (regla 15.10.2026). Útlitssaga í stjori.sida_utlit_saga heldur 50 síðustu útgáfum.**
+  <br>Þrjár gildrur mældar á lifandi síðu 20.11.2026 og lagaðar: (1) töflur sem postgres stofnar í skema stjori bera ENGIN réttindi fyrir stjori_lesari — sjálfgefnu réttindin náðu aðeins til public; síðan sagði „permission denied for table erindi". (2) Tengimörk hlutverksins voru 5 og sjö box sækja samtím
+  <br><sub>2026-11-20 · kerfi · lota 20.11.2026 · oryggi</sub>
+- **AFagmenn sýnir ENGAR peningaupphæðir í sjálfgefnu útliti (Agnar 20.11.2026: „ekki sýna rangar peningaupphæðir"). Strimillinn efst sýnir dagstal Þjónustuborðsins: mál á mig, ný í dag, komin fram yfir, póstar sem bíða.**
+  <br>Ástæðan er mæld: Payday-spegillinn (invoices, status SENT/Ógreidd) ofmetur — endurgerðir reikningar með kredit á móti og raðir á annarri kennitölu sitja inni; talan sem birtist fyrst var 44.531.759 kr. Boxin peningar og reikningar eru áfram í safninu en EKKI á síðunni; ekki setja þau inn fyrr en tal
+  <br><sub>2026-11-20 · kerfi · lota 20.11.2026 · oryggi</sub>
+- **Hlutverkið stjori_lesari HEFUR SKRIFAÐGANG í public frá 20.11.2026 — nafnið lýgur. Agnar: „já skrifaðgang". Les allt (bypassrls, 838 hlutir), skrifar/eyðir röðum í public, á skema stjori.**
+  <br>Viljandi EKKI veitt: truncate, DDL/eignarhald (getur ekki fellt né breytt töflum), superuser, createrole. Röð-fyrir-röð skrif eru rekjanleg og afturkallanleg úr afriti; truncate/drop ekki. COMMENT ON ROLE ber sömu viðvörun í grunninum sjálfum. Sér ekki auth (27 hlutir) né storage (10). Aðgangur er h
+  <br><sub>2026-11-20 · kerfi · lota 20.11.2026 · oryggi</sub>
+- **AFagmenn er á https://afagmenn.netlify.app (Netlify afagmenn, teymi aggisigurds), TENGT GitHub-repoinu aggisigurds-dev/afagmenn (Private) frá 20.11.2026 — git push á main birtir sjálfkrafa, netlify.toml ræður (publish ".", functions netlify/functions, ekkert build-þrep).**
+  <br>Síðan teiknast og föllin svara, en skila „STJORI_DB_URL er ekki sett" þar til þrjár umhverfisbreytur eru settar: STJORI_DB_URL, RITILL_LYKILL, INNLESNING_LYKILL. Tilbúin gildi og SQL-línan fyrir lykilorð stjori_lesari eru í C:\Users\Slokkvitaeki\_vinnuskjol\AFAGMENN-LYKLAR.txt (aldrei í repó né spja
+  <br><sub>2026-11-20 · kerfi · lota 20.11.2026 · oryggi</sub>
+- **Skema stjori (stofnað 20.11.2026) er eigið hólf Annþórs (AKK, uid 3 í hub_adgangar, anninn76@gmail.com): stjori_lesari má stofna og skrifa töflur þar, public er áfram lestur eingöngu; skemað er ekki opið um PostgREST.**
+  <br>Töflur sem hann stofnar sjálfur: stjori.innlesningar (skýrslur lesnar inn um ChatGPT/form), stjori.samantektir, stjori.notur. Síða hans (repo stjori-sida undir hans GitHub, Netlify) les public um fast Netlify-fall gogn.js og skrifar innlesningar um innlesning.js með x-lykill. Mál á hann á Þjónustubo
+  <br><sub>2026-11-20 · kerfi · lota 20.11.2026 · oryggi</sub>
+- **Föll Brunahólfs lokuð með einu hliði 17.11.2026 (Powerplan lota 13): brunaholf/netlify/functions/_vord.js vefur 155 föll neðst í skrá (meginmál óbreytt, _innra = óvarinn handler fyrir bein innri köll). Inn: hub_user-kaka EÐA tíma-tóki x-hub-toki/?_hubtoki= (HMAC session_secret, tilgangur 'hub-api|', 10 mín; myntaður í slokkvitaeki hub-adgangar.cjs hubApiToki()). Hamur í app_kv 'hub_vord' (skraning/lokad + lokud/opin listar; röð vantar = lokað). Brýr: innfelldar BH-síður biðja appið um tóka (js/hub-bru.js ↔ slokkvitaeki plástur 512 + /api/bh-toki); slokkvitaeki-þjónaföll require('./_bh-toki.cjs'); innri BH-fetch fær tókann sjálfkrafa. Í skráningarham er HÆTTULEGT að curla föll (þau keyra); í lokuðum ham svarar hliðið 401 áður en fallið keyrir.**
+  <br><sub>2026-11-17 · slokkvitaeki · claude-code · claude-code</sub>
+- **LÆRDÓMUR 16.11.2026: nýja virknin á /api/verkkaupar (samningsviðræður og meginmál pósta) var fyrst varin með P.requireStaff, sem er ÓVIRKT í loftinu (HUB_STAFF_PASSWORD ekki sett, sjá charlize 2475) — samningsviðræðurnar og allur pósturinn voru opin hverjum sem kunni slóðina frá birtingu ea4d3a2 þar til lokað var. Nú fellur fallið LOKAÐ með hub_user-staðfestingunni (notandi(event) í verkkaupar.js, eins og odin.js/postmoppur.js): ?samningar=1 og samningur/punktur-skrif krefjast innskráningar (401/503/502); detail skilar meginmáli, viðtakendum og viðhengjum aðeins innskráðum (annars postur_lokad:true og útdrátturinn einn). Próf: test/verkkaupar-laest.test.js.**
+  <br>EKKI ÓVARIÐ enn í /api/verkkaupar (eldra en þessi lota, ekki lokað): GET listinn og GET ?name= (kennitölur, taxtar, kröfur, útdrættir pósta), GET ?nytt=1 og POST vistun customer_info. Hver sá sem kann slóðina les þær. Ákvörðun Agnars/oryggi hvort þetta eigi að loka líka (iframe í Slökkvitækis-appinu
+  <br><sub>2026-11-16 · brunaholf · Claude Code 16.11.2026 (lota d2314746) · oryggi</sub>
+- **Á brunaholf.netlify.app er P.requireStaff (_portal.js) ÓVIRKT í loftinu: HUB_STAFF_PASSWORD er ekki sett, svo fallið hleypir ÖLLU í gegn. Nýtt Netlify-fall sem á að vera lokað verður að nota hub_user-staðfestinguna (notandi(event) í netlify/functions/postmoppur.js eða odin.js): undirrituð kaka, virkur notandi, STJORNENDUR = Admin fyrir skrif — og fella lokað (401/503).**
+  <br>Lærdómur 16.11.2026: /api/odin (reglubók Óðins) var birt kl. 20:03 með P.requireStaff og svaraði 200 án innskráningar þar til 20:10 (commit 73f0a3c lokaði). Reglubókin var ósnert (síðasta breyting 19:57, engin skrif í agent_logs, 0 úrskurðir). Eftir birtingu á lokuðu falli: staðfesta með curl að það
+  <br><sub>2026-11-16 · brunaholf · Claude Code 16.11.2026 · odin</sub>
+- **brunaholf /api/gmail-send er LOKAÐ frá 16.11.2026: sendir aðeins fyrir innskráða (hub_user) eða þjón með póst-tóka x-postur-toki. Allur póstur Slökkvitæki-appsins fer um /api/postur-senda (innskráning appsins krafin).**
+  <br>Tókinn: <mínúta>.<HMAC-SHA256(session_secret úr hub_adgangar_stilling, 'postur-senda|'+mínúta)>, gildir 10 mín. Myntaður og staðfestur AÐEINS í hub-adgangar (HUB.posturToki() / HUB.erPosturToki(event)); kallendur: postur-senda.cjs, afgreidsla.cjs, hub-adgangar (aðgangspóstur), daily-health.js. GILDR
+  <br><sub>2026-11-16 · baedi · slokkvitaeki #985 (ea266d5d) + #987 (b1c33e30); brunaholf #475 (afturkallað 3b342f9), #476 (7269f70), #477 (5f95116) · netvordur</sub>
+- **Starfsmannahlið Slökkvitækis LOKAÐ sjálfgefið síðan 15.11.2026 (#982, birt 20e94ff9): gatt-admin, hreyfingaryfirlit, verkbeidni-lokid og skrif vefverslunar krefjast innskráningar appsins (hub_user) — 401 án hennar, 503 ef notendaskráin svarar ekki. Nýju föllin nota H = require('./_starfshlid.cjs'); await H.krefjastStarfsmanns(event). P.requireStaff hleypir engum inn án HUB_STAFF_PASSWORD. Brunahólf (_portal.js requireStaff, 12 föll) er ENN fail-open — bíður ákvörðunar Agnars.**
+  <br>Agnar 15.11.2026: „Já, lokaðu þeim". GILDRA: _portal.cjs má ALDREI krefjast hub-adgangar.cjs (sú krefst _portal.cjs) — hringtengingin gaf föllunum sama skráamengi → sama digest á Netlify → hub-adgangar keyrði búnt _portal og svaraði 500 (deploy-preview #982, innskráning hefði dottið út). Node-próf s
+  <br><sub>2026-11-15 · baedi · PR #982 · commits b7c7003a + [deploy] 20e94ff9 · netvordur</sub>
+- **Kerfisrýni 15.11.2026: .claude/agents/heimaleiga.md og center-hotel.md í opnu slokkvitaeki-repói bera netföng og símanúmer einstaklinga. Það brýtur reglu CLAUDE.md (engin netföng eða símanúmer tengiliða í skrám). Ekki lagað í #978; eigandi er oryggi.**
+  <br><sub>2026-11-15 · baedi · claude-code · claude-code</sub>
+- **Kúnnaminni (scope kunni) má ALDREI fara í skrá sem er committuð: repóin slokkvitaeki, brunaholf og kjarni eru OPINBER á GitHub (mælt 10.11.2026; luna-bridge og verkfaeri eru private). tools/minni.cjs --uppfaera sleppir scope kunni frá 10.11.2026 og segir fjöldann í haus bókarinnar; kúnnaminnið er lesið á skjá með --ferskt eða í hubbnum (Jarvis, Minnið, Kúnnaminni).**
+  <br>Hvort repóin verða gerð private er ákvörðun Agnars — athugasemd við mál 1431 á Þjónustuborðinu (10.11.2026). Sama gildir um aðrar generaðar skrár: prentaðu aldrei scope kunni, tengiliði, netföng eða aðgengi í docs/, commit-skilaboð eða PR.
+  <br><sub>2026-11-10 · baedi · claude-code (eftirfylgni 10.11.2026) · claude-code</sub>
+- **cowork_js_patches er KÓÐI, ekki gögn: forsíður beggja vefja, adgangar.html og verkefnalisti.html sækja code úr töflunni og keyra með new Function() (Netlify-innskot utan git; postsvorun.html:176 í slokkvitaeki ber það í git). Taflan er án RLS og anon má skrifa (mælt 10.11.2026). Raðirnar þrjár eru athugasemdir, óbreyttar síðan 29.07./10.09. Lagfæringin (RLS á + lesregla, engin áhrif á virkni) er fyrsti liður í brunaholf/sql/2026-10-31_loka_anon_skrifum.sql — ÓKEYRT; RLS er ákvörðun Agnars einni (mál #1536, 07.11.2026: „RLS skiptir ekki miklu máli") og athugasemd um þetta eina atriði stendur í málinu.**
+  <br><sub>2026-11-10 · baedi · claude-code (eftirfylgni 10.11.2026) · claude-code</sub>
+- **Síða Annþórs heitir AFagmenn (repo afagmenn, afagmenn.netlify.app í Netlify-aðgangi Agnars) og er byggð á Brunahólf V2 hönnunarkerfinu (brunaholf/vefur/ds/tokens.css + bundle.css, .bh2-* klasar, navy #011f40 / appelsínugult #ff6702 / Poppins).**
+  <br>Útlitið er GÖGN, ekki kóði — sama hugsun og ritillinn í brunaholf/vefur/site/ritill.js: boxin, sidebanninn og titillinn eru JSON í stjori.sida_utlit (ein röð) og því eins á öllum tækjum (regla 15.10.2026). Nýtt box = færsla í SAFN í index.html + fyrirspurn með sama q í netlify/functions/gogn.js. Föl
+  <br><sub>2026-11-04 · kerfi · lota 04.11.2026 · oryggi</sub>
+- **Site Audit 23.08 fann að /api/gatt-admin var án auðkenningar og anon-lykill hafði skrifaðgang; staða lagfæringar óstaðfest.** _(unverified)_
+  <br>Slökkvitæki Site Audit 23.08 — sannreyna áður en samþykkt.
+  <br><sub>2026-11-04 · slokkvitaeki · artifact: https://claude.ai/artifact/WMqHo9Ym7tKdgBKoBthpHC · skjol</sub>
+- **Slökkvitæki-appið sendir anon-lykil í vafrann (js/config.js), svo engin kúnnasíða má keyra á því léni meðan RLS er slökkt.** _(unverified)_
+  <br>Þjónustuvefur — Byggingaráætlun 22.08; Site Audit 23.08.
+  <br><sub>2026-11-04 · slokkvitaeki · artifact: https://claude.ai/artifact/N7mvPuokfwZeyNqtczY7X1 · skjol</sub>
+- **11.10.2026 vildi Agnar hafa Þjónustugáttina (aðgangur Reitir, /gatt/?c=reitir) opna án lykilorðs meðan hann ynni í henni, svo hver sem hafði slóðina gat lesið alvöru gögn.**
+  <br>'Ég vil ekki lykilorðið strax. Þoli ekki að þurfa skrá mig inn 50 sinnum á dag' / 'I will put password later'. Regla í sql/portal_users_open_preview.sql; open_preview-dálkurinn var síðar fjarlægður — staðfestu núverandi stöðu.
+  <br><sub>2026-11-04 · slokkvitaeki · artifact: session-uppskera 2026-10-28: lota 6975db46 2026-10-11 · claude-code</sub>
+- **Fjar-ársskoðunin (brunaholf /skoda.html + /api/skoda) er óvarin: skodun_invites og skodun_submissions eru RLS AF (anon les beint) og skoda.js GET ?list=1 / ?submission= / POST invite hafa enga auðkenningu og CORS * — invite-röðin ber kt, síma og tengilið. Í dag 2 boð + 2 skil, öll 30.06.2026 (prufur, engar undirskriftir), ekkert síðan.** _(unverified)_
+  <br>Mælt 04.11.2026: pg_class.relrowsecurity=false á báðum; `set local role anon; select count(*)` skilaði 2 og 2. brunaholf/netlify/functions/skoda.js:80-160 (engin requireStaff). Skoðanir-flipinn (brunaholf index.html renderSkodanir ~4419) les ?list=1.
+  <br><sub>2026-11-04 · baedi · artifact: greining-04.11:08-thjonustugatt.inbox.json · greining-08</sub>
+- **Brunaholf birtir repo-rót (publish='.') svo skrár þar (CLAUDE.md, sql, _google.js) eru netaðgengilegar — leyndarmál mega aldrei liggja í repo-skrám.** _(likely)_
+  <br>[decision; agents: oryggi, tengingar] 13.06 sagði Agnar ‚there is no exposure risk… I just want it to work‘ og bað um að hætta öryggisrannsókn; 31.07 lak Netlify-tákn í CLAUDE.md sem plain text og var skipt út (NETLIFY_TOKEN er GitHub Actions secret í…
+  <br><sub>2026-11-04 · brunaholf · artifact: session-uppskera 2026-10-28: lotur 532a8e1d 2026-06-13, 8e43dca9 2026-07-31 · claude-code</sub>
+- **teikning_bord er með anon lestur og skrift og company_id (= fyrirtaeki.id) hefur enga FK-tengingu.** _(likely)_
+  <br>[gotcha; agents: oryggi, elon-musk] haedir jsonb geymir hæðir (mynd, merki, crop, veggi).
+  <br><sub>2026-11-04 · slokkvitaeki · artifact: session-uppskera 2026-10-28: lota 6975db46 2026-10-11 · claude-code</sub>
+- **143 af 333 afritstöflum eru án RLS og anon-hlutverkið hefur SELECT og DELETE á þeim — þar á meðal afturköllunarafrit eins og backup_thjonusta_ut_20260908, backup_20261006_rf_leidretting og backup_factcheck_akvardanir_*.**
+  <br>Mælt 04.11.2026 með relrowsecurity + has_table_privilege('anon',…). 118 eru backup_* — allar dagsettar 30.08.2026 eða síðar, því migration enable_rls_on_backup_snapshot_tables (29.08, #279) náði aðeins töflum sem þá voru til; 25 eru cowork_<verk>_<dags>, stg_, trp_, up/downgrade_log og cowork_merge_
+  <br><sub>2026-11-04 · kerfi · artifact: greining-04.11:13-afrit-rambo.inbox.json · greining-13</sub>
+- **charlize_knowledge, charlize_inbox, charlize_artifacts, factcheck_bord, factcheck_akvardanir og verkefnalisti eru með RLS slökkt og anon hefur SELECT/INSERT/UPDATE/DELETE/TRUNCATE — hver sem er með publishable-lykilinn getur skrifað „staðreynd“ sem allir agentar lesa fyrst.**
+  <br>Mælt 04.11.2026: pg_class.relrowsecurity=false og information_schema.role_table_grants (grantee=anon). Til samanburðar eru agent_notes, agent_logs, raddminni og charlize_contacts RLS-á án policy (aðeins service role); artifact_listar hefur aðeins SELECT-policy. Lesendur Charlize eiga að meðhöndla ra
+  <br><sub>2026-11-04 · kerfi · artifact: greining-04.11:12-agentar-minni.inbox.json · greining-12</sub>
+- **Endurskoðunarslóðin sjálf er RLS-laus með anon DELETE: audit_vernd (582 MB, 72.921 raðir), audit_settings_thjappad (74 MB), audit_settings_rod, override_log (8.159) og oryggisnet_keyrslur (89.245). Vafralykillinn getur því eytt sönnunargögnunum sem verja hin gögnin.**
+  <br>has_table_privilege('anon', …,'DELETE') = true og relrowsecurity = false á öllum fimm (04.11.2026). audit_log (3.067) er hins vegar með RLS. Agnar vill ekki missa audit_vernd (lota 1555dbad) — lokun þarf að halda skrifum gikkjanna (service/definer) opnum.
+  <br><sub>2026-11-04 · kerfi · artifact: greining-04.11:10-kerfi-verdir.inbox.json · greining-10</sub>
+- **RLS-staða 04.11.2026: 348 töflur með RLS, 242 án, 590 alls í public. Öll 242 hafa anon INSERT/UPDATE/DELETE. 119 af 242 eru backup-töflur (t.d. backup_20260830_draugataeki) sem fæddust opnar EFTIR RLS-lokun afrita 29.08. Þróunin er aftur í ranga átt: 193 (16.10) → 231 (29.10) → 242 (04.11).**
+  <br>Mælt með pg_tables.rowsecurity og has_table_privilege('anon', oid, …). 770 MB í RLS-lausum töflum. Stærstar: audit_vernd 582 MB, audit_settings_thjappad 74 MB, oryggisnet_keyrslur 34 MB, postfang_tengsl 12 MB, uttaeki 7,2 MB. Ný afritstafla þarf 'alter table … enable row level security' í sama skref
+  <br><sub>2026-11-04 · kerfi · artifact: greining-04.11:10-kerfi-verdir.inbox.json · greining-10</sub>
+- **View-ið skr_ajour_lesid (eigandi postgres, ekki security_invoker, is_updatable=YES) er með INSERT/UPDATE/DELETE-grant til anon, svo anon-lykillinn getur líklega breytt eða eytt ajour_registrations (25 879 raðir) framhjá RLS. Taflan hus_maelingar (32 raðir) er að auki með RLS af og öll anon-réttindi.** _(likely)_
+  <br>Staðfest með information_schema.views (skr_ajour_lesid: is_updatable YES, is_insertable_into YES), information_schema.role_table_grants (anon: DELETE,INSERT,SELECT,TRUNCATE,UPDATE) og pg_class.reloptions (tómt). Skema-skráin skraning.sql veitir aðeins `grant select` — hin réttindin koma úr sjálfgefn
+  <br><sub>2026-11-04 · kerfi · artifact: greining-04.11:09-kjarni.inbox.json · greining-09</sub>
+- **3dwork deilir Supabase-verkefninu með Slökkvitæki og notar töfluna work3d_projects (anon select/insert/update) og bucket work3d, svo öryggisherðing má ekki loka á þau.**
+  <br>[gotcha; agents: oryggi, tengingar] 11.09 kvartaði Agnar þegar storage var læst: then I cant use this stupid thing. Bucket varð einkabucket með slóðaathugun og skjal takmarkað við 1 MB.
+  <br><sub>2026-11-04 · kerfi · artifact: session-uppskera 2026-10-28: lota 14b698a2 2026-09-11 · claude-code</sub>
+- **29.8.2026: RLS kveikt (engar policies) á 182 backup_* / cowork_backup_* / uttaeki_backup_* / _merge_backup_* / app_settings_backup_* afritstöflum. Anon REST á backup_20260829_amount_fill skilar tómu (SQL telur 278 raðir). solur er óbreytt (745).**
+  <br>Migration enable_rls_on_backup_snapshot_tables. Public töflur eftir: 258 RLS on / 107 RLS off (var ~76 on / 289 off). Útilokað af ásetningi: storage_backup_log, cowork_merge_backups, cowork_taeki_sync_backup. Ekki RLS á solur/úttaeki/fyrirtaeki/customers_base.
+  <br><sub>2026-08-29 · kerfi · sql · claude-code</sub>
+- **Live-úttekt 29.8.2026: EDGE_SHARED_KEY er enn ósett á slokkvitaeki.netlify.app — payday-push probe, gatt-admin GET og brunaholf gmail-send eru óvarin**
+  <br>Mælt: GET /api/payday-push?probe=1 skilaði token_obtained=true; GET /api/gatt-admin skilaði access+messages; HSTS til staðar, CSP/X-Frame-Options vantar. RLS-off 289/365 public töflur (var 287 daginn áður). 16/17 buckets public. audit-all 15/15 grænt.
+  <br><sub>2026-08-29 · kerfi · sql · claude-code</sub>
+- **VEL_HEARTBEAT_TOKEN var sett og deployað 28.8.2026 — fjarkeyrslu-hliðið er LOKAÐ. EDGE_SHARED_KEY er enn ósett**
+  <br>Staðfest með prófun eftir deploy: GET ?taka=1 án token -> 401, með röngum token -> 401, POST action=skila án token -> 401. Vefurinn heill á eftir (daily-health, debtors, customer-map, doc-index allir 200). ATH: BER GET á /api/vel-skipun (ÁN taka=1) svarar enn 200 og listar biðröðina — sú leið fer ek
+  <br><sub>2026-08-28 · baedi · kóði · claude-code</sub>
+- **ÓKLÁRAÐ 28.8.2026: skipta þarf um Supabase secret key — brunaholf2 (sb_secret_5hBMm…) lak í skjámynd og á að afturkalla**
+  <br>Nýr lykill brunaholf3 er ÞEGAR til í Supabase (Settings > API Keys > Secret keys). Réttri röð þarf að fylgja svo vefurinn detti ekki: (1) afrita brunaholf3, (2) setja sem SUPABASE_SERVICE_ROLE_KEY í Netlify env fyrir brunaholf-síðuna, (3) redeploy — 20+ functions nota lykilinn, (4) uppfæra luna-brid
+  <br><sub>2026-08-28 · baedi · agnar · claude-code</sub>
+- **RLS er slökkt á 287 opinberum töflum (mælt 28.8.2026) og publishable-lykillinn er borinn fram í _bundle-0.js — hver sem opnar vefinn getur lesið þær beint**
+  <br>Leysir af færslu 21 sem sagði 66 töflur. Supabase-ráðgjafinn skilar 452 athugasemdum alls: 287 rls_disabled_in_public, 43 security_definer_view, 5 töflur MEÐ policy en RLS slökkt (policy-in gera því ekkert). Meðal berskjaldaðra: customers_base, customer_documents, payday_invoices_slokk, invoice_draf
+  <br><sub>2026-08-28 · baedi · sql · claude-code</sub>
+- **Aðgangskóðar berast í tölvupósti frá umsjónaraðilum — þeir mega hvorki fara í Charlize né í nótur**
+  <br>Skráðu "kóði fylgir í pósti frá umsjónaraðila", aldrei kóðann sjálfan.
+  <br><sub>2026-08-07 · baedi · greining · chat</sub>
+- **Engir lyklar eða tokens í nótum, skjölum eða þekkingargrunni — aðeins hvar þeir fást**
+  <br>Netlify PAT rennur út milli lota og sækist í User Settings -> Applications -> Personal access tokens.
+  <br><sub>2026-08-07 · baedi · agnar · chat</sub>
+
+### reikningar
+
+- **Bakfæra í Kröfu yfirliti (26 CreditInvoice) býr til neikvæða sölu (is_credit, credit_of) og kallar á Payday AÐEINS ef upprunalegi reikningurinn ber dk_invoice_id**
+  <br>Listinn „Fyrirtæki í þjónustu" (ársreitur) stendur áfram grænn eftir bakfærslu án endurgerðar: hann les reikningsskjalið, ekki kreditið. Mælt 03.12.2026 á prófunarfélagi; ólagað, varin leið 153/187.
+  <br><sub>2026-12-03 · slokkvitaeki · prófun á lifandi síðu 03.12.2026 · claude-code</sub>
+- **Grunnurinn þekkir vatnsudakerfi frá 28.11.2026: auto_pair_customer_document parar úðakerfisreikning aldrei sem úttekt (og losar hann úr röngu pari), og customer_documents leyfir doc_type vatnsudakerfi (ár skylt). ÓLEYST: handvirk vidskiptategund á pos-sölu tapast við línubreytingu (set_vidskiptategund endurreiknar) — gildir um allar tegundir, ákvörðun Agnars.**
+  <br>Mígreringar 20261128220257 vatnsudakerfi_grunnur_auto_pair_og_check og 20261128220357 vatnsudakerfi_brunakerfispar_losun (sql/2026-11-28_vatnsudakerfi_grunnur*.sql í slokkvitaeki). Sannreynt fyrir keyrslu á Test fyrirtæki 1404 með rollback: reikningsskjal vatnsudakerfi myndaði úttektarpar „vantar_sk
+  <br><sub>2026-11-28 · slokkvitaeki · lota 28.11.2026 · hliðarlota uda-migrering · slokkvitaeki 6f469f46 · brunaholf dc6c8f4 · claude-code</sub>
+- **Úðaslökkvikerfi er NÝR reikningaflokkur: solur/customer_documents.vidskiptategund = 'vatnsudakerfi' (sami lykill og kerfið í stadur_kerfi), heiti „Úðaslökkvikerfi", ljósblátt. Brunakerfi stendur óbreytt — þetta var ekki endurnefning.**
+  <br>Agnar 28.11.2026 (R-001236 Benna Fiskislóð, „vegna Úðaslökkvikerfi"). Fordæmið er slokkvikerfi: grep eftir 'slokkvikerfi' er gátlistinn. Hættulegustu staðirnir eru neikvæðu listarnir þar sem óþekkt tegund fellur inn sem úttekt: 253:453, 311:334, 187:239, 190:197, _adalmal-claude.cjs:92, 199 invoiceS
+  <br><sub>2026-11-28 · slokkvitaeki · lota 28.11.2026 · slokkvitaeki 5c3b64a7 · claude-code</sub>
+- **Heimaleiga skoðanir nóv. 2026 skráðar 20.11.2026 af blöðum: Ice R-001330 (365 hf., 60.636 m. vsk; 13 LV [6 hleðsla] + 1 duft + 1 CO₂ 5 kg), HQ R-001331 (Heimaleiga ehf, 2.976 m. vsk), Máni R-001333 (Laugaverk, 95.210 m. vsk), Midtown R-001334 (IHC, 86.758 m. vsk). Allt final ÓSENT, skýrslur vistaðar. Laugavegur 18: ónýt 1+1 á hvort félag (Agnar, óvissa hvaða tæki), 6 ný tæki (Máni 4, Midtown 2) en blaðið segir 7× ný; akstur 1 ferð á hvort. Lokaathugun gefur ✖ aðeins á verð (sérkjör 30.10 vs verðlisti) — samið, Charlize #2736.**
+  <br><sub>2026-11-20 · slokkvitaeki · claude-code · claude-code</sub>
+- **Vistað reiknings-PDF getur borið GAMLA upphæð ef sölu er breytt eftir að afritið var vistað (mælt 17.11.2026 á R-001295: afrit 41.848 kr, sala 33.478 kr, breytt 7 mín eftir vistun)**
+  <br>Fyrir 517 endurnýjast reiknings-PDF ekki sjálft við breytingu á sölu; parið á fyrirtækjaspjaldinu (document_pairs) getur líka haldið kreditfærðum reikningi sem „reikningi ársins“ (R-001307: par #1627 → R-001101). Lokaathugunin grípur hvort tveggja.
+  <br><sub>2026-11-17 · slokkvitaeki · — · —</sub>
+- **Reikningur er ekki „tilbúinn“ fyrr en node tools/reikningur-lokaathugun.cjs <R-nr> skilar 0 (verkferli efst í sala-reikningar.md, 17.11.2026)**
+  <br>Tólið ber söluna, reiknings-PDF-ið (517-reglan) og úttektarskýrsluna (_skyrsla-solu.cjs) saman og les INNIHALD PDF-skjalanna með pdftotext -raw -enc UTF-8: á reikningi er kt kúnna „kt. …“ (seljandinn 600508-0400 er „Kt.“ í haus), „Reikningur R-…“ og „Til greiðslu : X kr“; í skýrslu „kt: …“, „Fjöldi:
+  <br><sub>2026-11-17 · slokkvitaeki · — · —</sub>
+- **Þegar kúnni er stofnaður eða reikningur gerður: ALLTAF sækja netfangið úr póstþræðinum þar sem tilboðsumræðan fór fram og skrá það á customers_base.netfang OG fyrirtaeki.netfang áður en reikningur er sagður tilbúinn. Aldrei skilja netfang eftir autt og aldrei spyrja Agnar um það sem stendur í póstinum.**
+  <br>Agnar 17.11.2026 („það er netfang í tölvupóstinum, alltaf athuga með það … sem tilboð umræðan er"). Leit: email_digest eftir léni/sendanda kúnnans (INBOX og SENT); netfangið er sá sem tilboðið fór til. payday-push les customers_base.netfang fyrst, síðan netfang staðarins (pickBillingEmail: reikning-
+  <br><sub>2026-11-17 · slokkvitaeki · lota 17.11.2026 · sala-reikningar</sub>
+- **Vinnulag Agnars í Kröfu yfirliti (16.11.2026): hann vill klára reikningana ÞAR; sendur reikningur er verðið (taxti sem var rukkaður gildir fram yfir verðskrá); yfirvinna ræðst af hakinu á verkinu, ekki af reglu („ekki reglu, frekar bara hak"); og þegar INN/ÚT er breytt í tímabók Efnislistans reiknast TÍMAR upp á nýtt.**
+  <br>Óákveðið hjá Agnari sama dag: 9.951 eða 10.951 kr/klst á Áland 6 (R-378) og Kringluna; smáhlutagjald á dagvinnu + yfirvinnu eða aðeins dagvinnu. Ógert: Efnislisti-endurprentun notar enn fasta km/ferðataxta í stað Verðskrár; PDF tímabókar (efnislisti_timabok_pdf-30sx9pa1.pdf) er ekki hengt við R-364.
+  <br><sub>2026-11-16 · brunaholf · Agnar í lotu 16.11.2026 (Claude Code, lota e45dc003) · rukkari</sub>
+- **„Eru allar upplýsingar til um þá sem eiga ósend drög?" er ein skipun frá 16.11.2026: node tools/osent-upplysingar.cjs (brunaholf, les aðeins). Per greiðanda: kennitala, netfang reiknings, skráning í Payday, heimilisfang, taxti verks í verðskrá, tómir reitir á drögunum sjálfum og heimilisfang draga sem stangast á við Payday.**
+  <br>Reglan er N.greidandaGat í netlify/functions/_vk-nytt.js (próf test/vk-nytt.test.js); /api/verkkaupar?name= skilar nú drog[].vantar og drog[].heimilisfang. Mælt 16.11.2026: 11 greiðendur, 7.801.887 kr; kennitala hjá öllum; reikningsnetfang vantar hjá JÁVERK, Nesdekk og Istanbul Market; ekki í Payday
+  <br><sub>2026-11-16 · brunaholf · Claude Code 16.11.2026 (lota e45dc003) · rukkari</sub>
+- **Sölu-ritillinn (142) hefur frá 16.11.2026 takkann „✏️ Leiðrétta“ á LOKUÐUM (sendum eða greiddum) reikningi: hann býr til ný DRÖG með sömu línum, verðum og kúnna, sem notandinn breytir (kennitala, nafn, línur) og klárar; gamli reikningurinn er kreditfærður með takka á drögunum. Ekkert er sent, klárað eða kreditfært sjálfkrafa.**
+  <br>Í loftinu ccd810cc. ÓSENDAN lokaðan reikning (status final, engin krafa, ekkert Payday-auðkenni, ekki invoiced_at, ógreiddur) má breyta BEINT í ritlinum, líka kennitölu — hún vistast (customer_kt) og krafan fer á kt sölunnar (payday-push: sale.customer_kt ræður). Áður þurfti kreditfærslu + heila nýj
+  <br><sub>2026-11-16 · slokkvitaeki · Claude Code 16.11.2026 · sala-reikningar</sub>
+- **v_kredit_an_endurgerdar telur frá 16.11.2026 nýrri reikning á SAMA kúnna (customer_base_id) sem endurgerð, líka þótt kennitalan sé önnur. Áður birtist kennitölubreyting (kredit + nýr reikningur á nýrri kt) ranglega sem „kredit án endurgerðar“.**
+  <br>Tilefni: R-001101 → R-001307 og R-000998 → R-001308 (16.11.2026), 2 raðir / 91.968 kr. ranglega á listanum. Eftir lagfæringu 27 raðir (voru 29). Fyrri skilgreining í app_kv v_kredit_an_endurgerdar_afrit_20261116; sql/2026-11-16_kredit_an_endurgerdar_sami_kunni.sql. Nýju reikningarnir urðu 1.240 kr. 
+  <br><sub>2026-11-16 · slokkvitaeki · Claude Code 16.11.2026 · rukkari</sub>
+- **Úttektartextinn (294) nefnir frá 16.11.2026 ný tæki eftir tegund og stærð og gefur nýjum reykskynjurum sína setningu; gluggi sem hlóð tækjalistann ÁÐUR en tækjum var eytt/endurstofnað geymir úrelt staðbundið ferðareintak.**
+  <br>Birt 16.11.2026 (commit 7259e5e4 + [deploy] 2b3a4789). „18 nýjum 6 L léttvatnstækjum og 3 nýjum 5 kg CO₂ slökkvitækjum bætt við. 21 nýjum samtengjanlegum reykskynjurum bætt við." Óþekkt tegund heldur „Einu nýju slökkvitæki bætt við.". Svar-stöð (447a) og tools/audit-uttektartexti.cjs (13 tilvik) upp
+  <br><sub>2026-11-16 · slokkvitaeki · lota 16.11.2026 / sala-reikningar · sala-reikningar</sub>
+- **NÝTT-þjónustan (thjonusta='nyitt', patch 410) vantaði í check-skorðu thjonustu_tengingar — allar NÝTT-tengingar féllu á violates check constraint og reikningur giskaði á ranga vöru (CO₂ 5kg nýtt → 'Notaðir 5kg CO₂ kútar' í stað 'CO₂ 5 kg. Slökkvitæki').**
+  <br>16.11.2026 (Agnar: „nýtt co2 5kg kemur út sem notað, get ekki breytt því í tengingar"). Patch 410-thjonustu-tengingar.js bætti við þriðju þjónustunni Nýtt sama dag (SVAR_KIND lína 45, lykill tegund|staerd|nyitt, auka.thjonusta=p[2] lína 1507) EN DB-skorðan thjonustu_tengingar_thjonusta_check leyfði 
+  <br><sub>2026-11-16 · slokkvitaeki · lota 16.11.2026 / sala-reikningar · sala-reikningar</sub>
+- **pricing_guide.stadfesting_amount skrifar ekkert viðmót. Gerð reikninga rukkar staðfestingu brunaþéttinga sem fasta GR_STADF = 20.000 kr þegar stadfesting_default !== false (líka þegar reiturinn er null), sbr. rateFor() í brunaholf index.html.**
+  <br>Mælt 15.11.2026 við PR #468; drog-timar fylgir sömu reglu.
+  <br><sub>2026-11-15 · brunaholf · claude-code · claude-code</sub>
+- **pricing_guide.eftirvinna_threshold_per_day og eftirvinna_leyfid eru EKKI merki um samningsbundna yfirvinnu: Viðskiptavinir-glugginn skrifar 8 og true við hverja vistun (allar 12 Verðskrár-raðir bera leyfid=true). Samningsbundin yfirvinna = pricing_guide.yfirvinna_samningur (hak „Yfirvinna samkvæmt samningi“ í Verðreglum, sjálfgefið af; 15.11.2026 aðeins Fjallaböðin).**
+  <br>Fundið í yfirferð Lisbeth á PR #468; sql/2026-11-15_pricing_guide_yfirvinna_samningur.sql.
+  <br><sub>2026-11-15 · brunaholf · claude-code · claude-code</sub>
+- **drog-timar STOFNAR drög líðandi mánaðar (frá 15.11.2026) fyrir verk í Verðskrá með dagvinnutaxta (Fjallaböðin, Fjarðagata, Orkureitur). Verk utan Verðskrár (Tindasel The farm, Sidumuli 21) fá EKKI sjálfvirk drög — taxtinn er verðákvörðun Agnars. Eydd drög stofnast aldrei aftur (app_kv drog_timar_stofnud). Áður uppfærði starfið aðeins drög sem voru til, svo 1.–15. nóv. gerði það ekkert.**
+  <br>PR #468 (f3f09ae, birt 15.11). GET /api/drog-timar = áætlun án skrifa; ástæða hvers verks í stofnun[].sleppt. Reglan: brunaholf docs/REIKNINGALOTA.md.
+  <br><sub>2026-11-15 · brunaholf · claude-code · claude-code</sub>
+- **Landspítali/NLSH janúar 2026 er rukkaður: R-247 (1.233.963) kreditfærður R-250, janúar sendur 482.897 kr eftir 751.066 kr geymsluféleiðréttingu (5% af 15.021.314) — R-251 → R-271 á ÞG verktaka, greiddur 04.03.2026. Drag #169 tengt R-271.**
+  <br>Póstur Brunahólfs til ÞG Verk 10.02.2026, samþykkt 11.02. Sama mynstur og 95%-reikningarnir: Payday-upphæð ≠ drögin. Mál #1424.
+  <br><sub>2026-11-11 · brunaholf · Columbo 11.11.2026, mál #1424 · samthykktir</sub>
+- **Þrjár peningasýnir útilokuðu status 'draft' — en gildið í solur er 'drog'. Drög töldust sem raunverulegar sölur**
+  <br>Mælt 08.11.2026. solur.status ber NÁKVÆMLEGA þrjú gildi: final 1022, drog 69, void 56. Gildið 'draft' er hvergi til. Samt útilokuðu v_skeytamidlun_vantar, v_verk_an_reiknings og v_kredit_an_endurgerdar öll ARRAY['void','draft']. 68 ógreidd drög upp á 686.331 kr runnu því í gegn sem raunverulegar söl
+  <br><sub>2026-11-08 · slokkvitaeki · Claude 08.11.2026 — talning á solur.status, pg_get_viewdef á þremur sýnum, fyrir/eftir mæling · bokari</sub>
+- **BID-MERKINGIN virkar nu i gattinni (07.11.2026). Skauta-taknid fremst i solur.krafa_note merkir ad reikningur eigi EKKI ad fara afram - adferd sem Agnar notar thegar (Bill.is 12.10). Gattin las thann reit ALDREI, hann var ekki einu sinni sottur i fyrirspurninni, svo bidmerkingin thagdi. Nu fylgir krafa_note med og stadaAf() skilar engu merki fyrir reikning i bid. TVO MAL SKRAD: (1) CENTER HOTEL er i ENDURSAMNINGA- OG ENDURNYJUNARFERLI - fjorir reikningar R-001082/1084/1085/1107 (1.206.646 kr.) merktir i bid; their eru EKKI vanskil og eiga ekki ad birtast kunnanum sem ogreiddir medan samid er. Aflettist thegar samningar klarast. (2) BILL.IS R-001116 (28.664 kr.): PIPARI A LEIDINNI; bidin var vegna brunaslongu sem fekkst ekki vottud ut af leka, yfirferdin var samt a reikningnum. Thegar piparinn er buinn ma votta og senda.**
+  <br><sub>2026-11-07 · slokkvitaeki · claude-code · claude-code</sub>
+- **SAMRAEMING 07.11.2026: v_krafa_ekki_send var smidud og fekk 9 radir / 662.759 kr, en Vinnusamantektin (js/patches/489-vinnusamantekt.js, kortid osend_sl) MAELDI THETTA THEGAR og fekk 23 / 2,5 m.kr. Badar rettar - 14 af 23 bera kreditnotu og einn er stadgreidsla. Synin notar NU nakvaemlega skilyrdi 489 (greitt_med=reikningur, paid_at null, status=final, ekki kredit, ekki hidden, dk_invoice_id null, krafa_sent_at null) og blaebrigdin eru DALKAR (kreditfaerdur, gengid_inn) i stad siu. Adgerdahaefi hlutinn er v_krafa_ekki_send_adgerd (9 radir) og vordurinn vaktar hana. REGLA: leitadu ad maelingunni sem er til adur en thu smidar nyja - tvaer tolur um sama hlutinn er vandinn sjalfur. ATH LIKA: '1,5 m.kr.' sem Claude fann 07.11 nadi adeins til SLOKKVITAEKJA; Vinnusamantektin syndi samtimis Brunaholf osendar krofur 5,1 m.kr. og ogreitt i Payday 8,4 m.kr. Segid alltaf hvada felag talan naer til. Portal_checklist (3 radir fra Reitum) var PROF fyrir moguleg vidskipti og var eytt.**
+  <br><sub>2026-11-07 · slokkvitaeki · claude-code · claude-code</sub>
+- **Veidisynir i gagnagrunni fra 07.11.2026 - maelingarnar ur rannsoknarlotunum eru nu SYNIR sem endurreiknast, svo enginn thurfi ad leita handvirkt aftur: v_krafa_ekki_send (9 radir, 662.759 kr), v_kredit_an_endurgerdar (22, 992.163 kr), v_verk_an_reiknings (29), v_skodun_gleymd (133 stadir), v_taekjatolur_misraemi (45), v_erindi_osvarad (559 - sia, ekki fundur), v_skeytamidlun_vantar (49). HVER SYN BER comment on view med gildrunum sinum: lestu med select obj_description('<syn>'::regclass). TVAER VILLUR SEM VORU LAGADAR SAMDAEGURS: (1) v_krafa_ekki_send skiladi 0 thvi hun krafdist invoiced_at - sa reitur er TOMUR a reikningum sem bida krofu, retta merkid er greitt_med='reikningur'. (2) v_erindi_osvarad skiladi 1814 thvi hun taldi alla posta og bar svor adeins saman a netfangi - nu adeins is_question og svar a LENI telst svar. Byrjid alltaf a synunum; leitid handvirkt adeins ad thvi sem thaer na ekki.**
+  <br><sub>2026-11-07 · slokkvitaeki · claude-code · claude-code</sub>
+- **YFIRTOKUREIKNINGAR ERU EKKI OKKAR KRAFA (Agnar 07.11.2026). Reikningar i stolpi_reikningar merktir 'opinn vid yfirtoku 07.05.2026' voru GREIDDIR TIL FYRRI EIGANDA. Merkid segir adeins ad reikningurinn hafi stadid opinn I BOKUM FYRRI EIGENDA vid yfirtokuna - ekki ad hann se ogreiddur hja okkur. Their 95 reikningar (4.607.794 kr., thar af 63 an nokkurrar krofu sidan = 3.232.644 kr.) eru THVI EKKI utistandandi tekjur. Claude taldi tha rangt sem fund 07.11.2026 (mal #1527, lokad sem leidrett). HVER SEM TELUR UTISTANDANDI KROFUR VERDUR AD UTILOKA stada/skyring sem inniheldur 'yfirtoku'.**
+  <br><sub>2026-11-07 · slokkvitaeki · claude-code · claude-code</sub>
+- **Regla Agnars 06.11.2026: reikningslína með „Akstur“ eða „Skýrslugerð og vottun“ = úttekt/ársskoðun á staðnum; reikningur með aðeins „Slökkvitæki/Skilti/Hleðsla“ = búðarsala eða hleðsla, ekki úttekt.**
+  <br>Notað til að lesa úttektarár úr reikningslinur (lykill reikningur_nr = 'R-'||stolpi_reikningar.reikn_nr) þegar skýrslu vantar. Gildra: „Aksturflutningur og förgunargjald“ (trjáfellingar) matchar akstur — lesa línuna. Niðurstaða skráð í arsskodun_customers[fid].uttekt_heimild.
+  <br><sub>2026-11-06 · slokkvitaeki · lota 5f2146a4 · fyrirtaeki</sub>
+- **Efnislisti-reikningur þarf handvirka yfirskrift á klst (forfyllt úr Tímaveru), sérlínu (efni/magn/verð), dagsetningatexta, heildarafslætti í % og smáhlutagjaldi.**
+  <br>[preference; agents: bokari] 13.06 Agnar: klst-reitur breytanlegur milli dagvinnu og verðs; ‚Maí 2026‘ í stað langs dagsetningasniðs (gamla Frá/Til haldið, falið nema notað); heildarafsláttur (t.d. 10 %) sýndur sem lína á reikningi; smáhlutagjald má…
+  <br><sub>2026-11-04 · brunaholf · artifact: session-uppskera 2026-10-28: lota 532a8e1d 2026-06-13 · claude-code</sub>
+- **Tilbúnir reikningar vistast sem PDF/snapshot svo gamlir útreikningar endurreiknist ekki; þar á að vera hægt að eyða, raða dálkum, haka við ✓ og opna/breyta.**
+  <br>[rule; agents: bokari, rukkari] 13.06 Agnar: ‚save to pdf, otherwise it can recalculate old calculations‘. Sama hugsun og frosinn NLSH-mánuður.
+  <br><sub>2026-11-04 · brunaholf · artifact: session-uppskera 2026-10-28: lota 532a8e1d 2026-06-13 · claude-code</sub>
+- **Stólpi-innflutningur getur bera ranga upphæð: NR5 R-108161 skráð 56.775 (einingaverð×fjöldi) en raunrukkað 48.250 (afsláttur 20/50 % og vsk hunsað) — röðin stangast á við eigin Stólpa-skýringu; 8 raðir með slíkt innra ósamræmi, 255.025 kr ofmetnar (aðeins NR5 sönnuð; Steypustöðin 209.291 vs 34.766 stærst). Óleiðrétt 16.10.2026.** _(likely)_
+  <br>Lota d677398f 30.09.2026.
+  <br><sub>2026-10-16 · slokkvitaeki · afrit lotu d677398f · claude-code</sub>
+- **Gagnaverðir 05.10.2026 — rakið í lesham og tvennt lagað: (a) customer_documents 10038 (R-001009) vidskiptategund uttekt → brunakerfi (audit-para-tegund grænt); RÓTIN er óleyst: trigger set_vidskiptategund() á solur varpar source=brunakerfi í uttekt, svo R-001076 Arnarhvoll (drög, 347.845 kr) ber þegar ranga tegund. (b) arsskodun_customers.equipment lækkað í prófílfjölda fyrir 408, 695, 716, 722, 1458 (tækjum var eytt á skoðunardegi en afritið lækkar aldrei — 224 hækkar aðeins); gamla gildið geymt í _leidrett_20261005. ÓLEYST, þarf Agnar: (1) Furugrund 66 — Payday-krafa nr. 364 (R-001052, 41.168 kr) er enn SEND með eindaga 06.10.2026 þótt appið hafi kreditfært hana (R-001054 fór aldrei til Payday); (2) fyrirtæki 1488 Iceland Comfort Apartments: 11 tækjum eytt af prófíl 24.09 og tæki leigjenda á jarðhæð sett í staðinn; R-001029 (52.519 kr) ósend síðan 24.09 — hver borgar?; (3) Menja ehf. er tvær raðir (908 og 1531, sama kt) — sameina?; (4) R-000957 og R-000972 (11.966 kr): verk sótt en drögin ógreidd, dottin út úr 14 daga glugga varðarins; R-001069 Davíð og R-001055 Kristinn eru staðgreiðsludrög sem bíða afhendingar, ekki kröfur.**
+  <br><sub>2026-10-05 · slokkvitaeki · claude-code · claude-code</sub>
+- **Stólpa-reikningur stílaður á greiðanda getur verið „Vegna <staður>“ — tækin tilheyra staðnum, ekki greiðandanum. R-108092 (EA Law Practice ehf. → Vegna Freyjugötu 16) bjó til 4 tvítalin léttvatnstæki á #857 08.09.2026 (mál #943). 13 aðrar reikningsstaðreyndir (heimild reikningur-060) eru á höfuðstöðvum/greiðanda meðan skjalið er tengt stað: Heimaleiga HQ #269 ×7, Endurvinnslan Knarrarvogur #605 ×4, Colas Gulhella, O&V (12.09.2026).**
+  <br><sub>2026-09-12 · slokkvitaeki · claude-code · claude-code</sub>
+- **Kostnaðarreikningar til endurrukkunar (06.09.2026): droppa PDF/mynd á Efniskostnaður í hubbinum (brunaholf #efniskostnadur) og velja fyrirtækið → punktur í Drög-stöð með 🧾-færslu, AI les birgi/nr/dags/afhendingarstað/afslátt/línur; listaverð = innkaup ÷ (1 − afsl. okkar), „Setja í körfu“ → Sala. Listinn þar er innkaupabók með hook á endurrukkunaraðilann, „📚 Í bókhald“ merkir það sem fór til bókara. Afhendingarstaður er vísbending, ekki sönnun.**
+  <br><sub>2026-09-06 · slokkvitaeki · claude-code · claude-code</sub>
+- **Útlagður kostnaður/efni sem er endurrukkað á kúnna er rukkað á fullu listaverði; afsláttur birgja (t.d. 30%) er framlegð okkar og kemur aldrei fram á reikningi kúnnans; slíkt er skráð í Drög-stöðina (#drogstod) með PDF-kostnaðarreikningana sem viðhengi þar til allir eru komnir og reikningurinn er kláraður í söluborðinu.**
+  <br>Regla Agnars 06.09.2026, dæmi: Borealis Hotel = Sveitahótelið Brú (Borealis), fyrirtaeki 202, kt 690425-0920, brunakerfisþjónusta reikningsfærð af Slökkvitæki ehf í POS (ekki Brunahólfi). 30% afsláttur á efni frá birgja, kúnninn rukkaður fullt verð. Drög-stöð punktur #27. Skráð af rukkari 🦆 (claude
+  <br><sub>2026-09-06 · baedi · claude-code · rukkari</sub>
+- **Porunar-triggerinn auto_pair_customer_document() skodar EKKI vidskiptategund — 53 por af 1428 bera reikning af rangri thjonustutegund (51 uttekt<-bud), thar af 14 merkt klarad. Budarsala telst thvi klarud uttekt.**
+  <br>Fundid 01.09.2026 tegar Agnar sa 'Uttekt 2026 · reikn. R-108161' a NR5 ehf — R-108161 er stadgreidd budarsala. Reglan var sett i VIDMOTINU 26.08 (patch 187 isUttektInvoiceTeg, patch 199 pushInvByService) en barst aldrei nidur i grunninn. Uppruni paranna: auto_trigger 41, cowork 7, auto_standby 2, ma
+  <br><sub>2026-09-01 · baedi · sannreynt 01.09.2026 · claude-code</sub>
+- **Budarreikningar (vidskiptategund=bud) birtast ALLS EKKI i Stada eftir ari a fyrirtaekjasidunni — patch 199 pushInvByService gerir 'if (knd===bud) return' og hendir theim ur badum thjonustuflokkum. Their eru samt i customer_documents og telja i skjalatolum.**
+  <br>Sama regla i patch 187 isUttektInvoiceTeg: bud og brunakerfi kveikja ekki uttektar-taknid (2026-08-26). Thetta er visvitandi: budarsala og brunakerfisreikningur eiga ekki ad lita ut eins og slokkvitaekjathjonusta. NR5 ehf R-108161 er daemi: stadgreidsla a 3 lettvatn + 1 CO2, engin yfirferd/akstur/sk
+  <br><sub>2026-09-01 · slokkvitaeki · kodi 199/187, sannreynt 01.09.2026 · claude-code</sub>
+- **Reikningur getur verid stiladur a annad felag en stadinn — fotnotan 'Vegna <stadur>' tengir hann. R-108092 er a EA Law Practice ehf. en ber 'Vegna Freyjugotu 16'.**
+  <br>Lika: R-107731 (Gardabaer) ber 'utttekid Steindor, tonlistarstofur Hofstadaskoli' — sveitarfelag med marga stadi. Thar var SLEPPT ad skra taeki: skra upp a 1 taeki hefdi litid ut fyrir ad vera fullbuin og falid vandann. Tom skra er sannari en skokk. R-107753 (Fagkaup): PDF-ith inniheldur adra sidu m
+  <br><sub>2026-09-01 · slokkvitaeki · 10 reikningar lesnir 01.09.2026 · claude-code</sub>
+- **Master-reikningamappan á Drive er nánast fullkomlega samstíga kerfinu**
+  <br>Afstemming 23.08.2026 á öllum 1.303 skjölum möppunnar 1FHHX99LRB_9w_LqwHIY57T4l9mLMID7p: 1.026 skráð með sama drive-id, 259 auka-eintök af þegar skráðum reikningum (tvítakaskrár á Drive, listi reiknanlegur úr stg_drive_invoices_20260823), 12 raunverulega nýir (skráðir, found_by=cowork-drive-invoice-
+  <br><sub>2026-08-23 · slokkvitaeki · cowork 23.08.2026 · cowork</sub>
+- **45 staðir voru rukkaðir fyrir úttekt 2025/26 án þess að úttektarskýrsla sé skráð**
+  <br>35 tilvik 2025 og 10 tilvik 2026 eftir endurflokkun reikninga. Merkt með nótunni „RUKKAÐ ÁN SKÝRSLU" í year_factcheck. Þetta er alvarlegasti flokkurinn — annaðhvort er skýrslan óskráð eða hún var aldrei gerð.
+  <br><sub>2026-08-23 · slokkvitaeki · cowork factcheck 23.08.2026 · cowork</sub>
+- **13 aðfangareikningar (frá birgjum TIL Slökkvitækis) eru ranglega skráðir sem viðskiptavinareikningar**
+  <br>Fundust við flokkun 23.08.2026: Stólpi Viðskiptalausnir (bókhaldskerfi) doc 4912/5933/5934, Málmaendurvinnslan doc 2478/8064, N1 doc 2513, Rögg ehf doc 4909, Hringdu ehf doc 5800, Grimma Bókhaldsþjónusta doc 4906/5936. Þeir eiga ekki heima í customer_documents.
+  <br><sub>2026-08-23 · slokkvitaeki · cowork factcheck 23.08.2026 · cowork</sub>
+- **Rúmlega 100 úttektarreikningar 2025/26 eru án 060-línu (Skýrslugerð og vottun)**
+  <br>Við flokkun 348 óvissra reikninga fundust 83+ reikningar með Yfirferð/Hleðslu en enga 060-línu. Stærstu dæmin: Hagvagnar 58 hleðslur 214.758 kr (doc 9584) og 30 hleðslur 113.728 kr (doc 9585), Teitur Jónasson 19 hleðslur (doc 8212). Þetta þýðir annaðhvort ógerða skýrslu eða órukkaða skýrslugerð.
+  <br><sub>2026-08-23 · slokkvitaeki · cowork factcheck 23.08.2026 · cowork</sub>
 
 ### taeki
 
+- **Tækjatalning SL (Agnar 25.11.2026): seld = „Nýtt ·“ í úttektum + ný SLÖKKVITÆKI úr búð („Bara slökkvitæki“); CO₂-patrónur teljast eftir BYRJUNARGJÖLDUM sölunnar („telja bara byrjunargjaldið“), ekki ein á hverja patrónu né verkbeiðni, og CO₂-magnið sem fer í hleðslur safnast sér í kg.**
+  <br>_unnid-sl.cjs: patrónuverk („CO₂ 100 gr. × N“) telur 0 tæki; byrjunargjold(s) = „CO₂ byrjunargjald“-línur sölunnar → taeki_verkstaedi.hledsla í mánuði fyrsta patrónuverksins; co2Eining → samtals.co2_kg. Mælt 25.11: nóvember 20 patrónuverk (16 án klart_at, á söludegi) en 17 byrjunargjöld — sala sem s
+  <br><sub>2026-11-25 · slokkvitaeki · agnar · claude-code</sub>
 - **uttaeki.last_insp er ekki sönnun um heimsókn þegar tækið var fjöldaskráð: þá er created_at sami dagur og last_insp og raðnúmerið byrjar á TMP-.** _(likely)_
   <br>Kom í ljós við borðyfirferð 16.11.2026: „skoðunardagur“ reyndist stofndagur raðar. Berðu saman við skýrslu (customer_documents / arsskodun_report_facts) eða reikning áður en úttekt er talin unnin.
   <br><sub>2026-11-16 · slokkvitaeki · sql · claude-code</sub>
@@ -740,102 +907,186 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
   <br>Má henda og generata upp á nýtt per stað svo það stemmi við síðustu skoðun.
   <br><sub>2026-08-07 · brunaholf · agnar · chat</sub>
 
-### reikningar
+### arsskodun
 
-- **Heimaleiga skoðanir nóv. 2026 skráðar 20.11.2026 af blöðum: Ice R-001330 (365 hf., 60.636 m. vsk; 13 LV [6 hleðsla] + 1 duft + 1 CO₂ 5 kg), HQ R-001331 (Heimaleiga ehf, 2.976 m. vsk), Máni R-001333 (Laugaverk, 95.210 m. vsk), Midtown R-001334 (IHC, 86.758 m. vsk). Allt final ÓSENT, skýrslur vistaðar. Laugavegur 18: ónýt 1+1 á hvort félag (Agnar, óvissa hvaða tæki), 6 ný tæki (Máni 4, Midtown 2) en blaðið segir 7× ný; akstur 1 ferð á hvort. Lokaathugun gefur ✖ aðeins á verð (sérkjör 30.10 vs verðlisti) — samið, Charlize #2736.**
-  <br><sub>2026-11-20 · slokkvitaeki · claude-code · claude-code</sub>
-- **Vistað reiknings-PDF getur borið GAMLA upphæð ef sölu er breytt eftir að afritið var vistað (mælt 17.11.2026 á R-001295: afrit 41.848 kr, sala 33.478 kr, breytt 7 mín eftir vistun)**
-  <br>Fyrir 517 endurnýjast reiknings-PDF ekki sjálft við breytingu á sölu; parið á fyrirtækjaspjaldinu (document_pairs) getur líka haldið kreditfærðum reikningi sem „reikningi ársins“ (R-001307: par #1627 → R-001101). Lokaathugunin grípur hvort tveggja.
-  <br><sub>2026-11-17 · slokkvitaeki · — · —</sub>
-- **Reikningur er ekki „tilbúinn“ fyrr en node tools/reikningur-lokaathugun.cjs <R-nr> skilar 0 (verkferli efst í sala-reikningar.md, 17.11.2026)**
-  <br>Tólið ber söluna, reiknings-PDF-ið (517-reglan) og úttektarskýrsluna (_skyrsla-solu.cjs) saman og les INNIHALD PDF-skjalanna með pdftotext -raw -enc UTF-8: á reikningi er kt kúnna „kt. …“ (seljandinn 600508-0400 er „Kt.“ í haus), „Reikningur R-…“ og „Til greiðslu : X kr“; í skýrslu „kt: …“, „Fjöldi:
-  <br><sub>2026-11-17 · slokkvitaeki · — · —</sub>
-- **Þegar kúnni er stofnaður eða reikningur gerður: ALLTAF sækja netfangið úr póstþræðinum þar sem tilboðsumræðan fór fram og skrá það á customers_base.netfang OG fyrirtaeki.netfang áður en reikningur er sagður tilbúinn. Aldrei skilja netfang eftir autt og aldrei spyrja Agnar um það sem stendur í póstinum.**
-  <br>Agnar 17.11.2026 („það er netfang í tölvupóstinum, alltaf athuga með það … sem tilboð umræðan er"). Leit: email_digest eftir léni/sendanda kúnnans (INBOX og SENT); netfangið er sá sem tilboðið fór til. payday-push les customers_base.netfang fyrst, síðan netfang staðarins (pickBillingEmail: reikning-
-  <br><sub>2026-11-17 · slokkvitaeki · lota 17.11.2026 · sala-reikningar</sub>
-- **Vinnulag Agnars í Kröfu yfirliti (16.11.2026): hann vill klára reikningana ÞAR; sendur reikningur er verðið (taxti sem var rukkaður gildir fram yfir verðskrá); yfirvinna ræðst af hakinu á verkinu, ekki af reglu („ekki reglu, frekar bara hak"); og þegar INN/ÚT er breytt í tímabók Efnislistans reiknast TÍMAR upp á nýtt.**
-  <br>Óákveðið hjá Agnari sama dag: 9.951 eða 10.951 kr/klst á Áland 6 (R-378) og Kringluna; smáhlutagjald á dagvinnu + yfirvinnu eða aðeins dagvinnu. Ógert: Efnislisti-endurprentun notar enn fasta km/ferðataxta í stað Verðskrár; PDF tímabókar (efnislisti_timabok_pdf-30sx9pa1.pdf) er ekki hengt við R-364.
-  <br><sub>2026-11-16 · brunaholf · Agnar í lotu 16.11.2026 (Claude Code, lota e45dc003) · rukkari</sub>
-- **„Eru allar upplýsingar til um þá sem eiga ósend drög?" er ein skipun frá 16.11.2026: node tools/osent-upplysingar.cjs (brunaholf, les aðeins). Per greiðanda: kennitala, netfang reiknings, skráning í Payday, heimilisfang, taxti verks í verðskrá, tómir reitir á drögunum sjálfum og heimilisfang draga sem stangast á við Payday.**
-  <br>Reglan er N.greidandaGat í netlify/functions/_vk-nytt.js (próf test/vk-nytt.test.js); /api/verkkaupar?name= skilar nú drog[].vantar og drog[].heimilisfang. Mælt 16.11.2026: 11 greiðendur, 7.801.887 kr; kennitala hjá öllum; reikningsnetfang vantar hjá JÁVERK, Nesdekk og Istanbul Market; ekki í Payday
-  <br><sub>2026-11-16 · brunaholf · Claude Code 16.11.2026 (lota e45dc003) · rukkari</sub>
-- **Sölu-ritillinn (142) hefur frá 16.11.2026 takkann „✏️ Leiðrétta“ á LOKUÐUM (sendum eða greiddum) reikningi: hann býr til ný DRÖG með sömu línum, verðum og kúnna, sem notandinn breytir (kennitala, nafn, línur) og klárar; gamli reikningurinn er kreditfærður með takka á drögunum. Ekkert er sent, klárað eða kreditfært sjálfkrafa.**
-  <br>Í loftinu ccd810cc. ÓSENDAN lokaðan reikning (status final, engin krafa, ekkert Payday-auðkenni, ekki invoiced_at, ógreiddur) má breyta BEINT í ritlinum, líka kennitölu — hún vistast (customer_kt) og krafan fer á kt sölunnar (payday-push: sale.customer_kt ræður). Áður þurfti kreditfærslu + heila nýj
-  <br><sub>2026-11-16 · slokkvitaeki · Claude Code 16.11.2026 · sala-reikningar</sub>
-- **v_kredit_an_endurgerdar telur frá 16.11.2026 nýrri reikning á SAMA kúnna (customer_base_id) sem endurgerð, líka þótt kennitalan sé önnur. Áður birtist kennitölubreyting (kredit + nýr reikningur á nýrri kt) ranglega sem „kredit án endurgerðar“.**
-  <br>Tilefni: R-001101 → R-001307 og R-000998 → R-001308 (16.11.2026), 2 raðir / 91.968 kr. ranglega á listanum. Eftir lagfæringu 27 raðir (voru 29). Fyrri skilgreining í app_kv v_kredit_an_endurgerdar_afrit_20261116; sql/2026-11-16_kredit_an_endurgerdar_sami_kunni.sql. Nýju reikningarnir urðu 1.240 kr. 
-  <br><sub>2026-11-16 · slokkvitaeki · Claude Code 16.11.2026 · rukkari</sub>
-- **Úttektartextinn (294) nefnir frá 16.11.2026 ný tæki eftir tegund og stærð og gefur nýjum reykskynjurum sína setningu; gluggi sem hlóð tækjalistann ÁÐUR en tækjum var eytt/endurstofnað geymir úrelt staðbundið ferðareintak.**
-  <br>Birt 16.11.2026 (commit 7259e5e4 + [deploy] 2b3a4789). „18 nýjum 6 L léttvatnstækjum og 3 nýjum 5 kg CO₂ slökkvitækjum bætt við. 21 nýjum samtengjanlegum reykskynjurum bætt við." Óþekkt tegund heldur „Einu nýju slökkvitæki bætt við.". Svar-stöð (447a) og tools/audit-uttektartexti.cjs (13 tilvik) upp
-  <br><sub>2026-11-16 · slokkvitaeki · lota 16.11.2026 / sala-reikningar · sala-reikningar</sub>
-- **NÝTT-þjónustan (thjonusta='nyitt', patch 410) vantaði í check-skorðu thjonustu_tengingar — allar NÝTT-tengingar féllu á violates check constraint og reikningur giskaði á ranga vöru (CO₂ 5kg nýtt → 'Notaðir 5kg CO₂ kútar' í stað 'CO₂ 5 kg. Slökkvitæki').**
-  <br>16.11.2026 (Agnar: „nýtt co2 5kg kemur út sem notað, get ekki breytt því í tengingar"). Patch 410-thjonustu-tengingar.js bætti við þriðju þjónustunni Nýtt sama dag (SVAR_KIND lína 45, lykill tegund|staerd|nyitt, auka.thjonusta=p[2] lína 1507) EN DB-skorðan thjonustu_tengingar_thjonusta_check leyfði 
-  <br><sub>2026-11-16 · slokkvitaeki · lota 16.11.2026 / sala-reikningar · sala-reikningar</sub>
-- **pricing_guide.stadfesting_amount skrifar ekkert viðmót. Gerð reikninga rukkar staðfestingu brunaþéttinga sem fasta GR_STADF = 20.000 kr þegar stadfesting_default !== false (líka þegar reiturinn er null), sbr. rateFor() í brunaholf index.html.**
-  <br>Mælt 15.11.2026 við PR #468; drog-timar fylgir sömu reglu.
-  <br><sub>2026-11-15 · brunaholf · claude-code · claude-code</sub>
-- **pricing_guide.eftirvinna_threshold_per_day og eftirvinna_leyfid eru EKKI merki um samningsbundna yfirvinnu: Viðskiptavinir-glugginn skrifar 8 og true við hverja vistun (allar 12 Verðskrár-raðir bera leyfid=true). Samningsbundin yfirvinna = pricing_guide.yfirvinna_samningur (hak „Yfirvinna samkvæmt samningi“ í Verðreglum, sjálfgefið af; 15.11.2026 aðeins Fjallaböðin).**
-  <br>Fundið í yfirferð Lisbeth á PR #468; sql/2026-11-15_pricing_guide_yfirvinna_samningur.sql.
-  <br><sub>2026-11-15 · brunaholf · claude-code · claude-code</sub>
-- **drog-timar STOFNAR drög líðandi mánaðar (frá 15.11.2026) fyrir verk í Verðskrá með dagvinnutaxta (Fjallaböðin, Fjarðagata, Orkureitur). Verk utan Verðskrár (Tindasel The farm, Sidumuli 21) fá EKKI sjálfvirk drög — taxtinn er verðákvörðun Agnars. Eydd drög stofnast aldrei aftur (app_kv drog_timar_stofnud). Áður uppfærði starfið aðeins drög sem voru til, svo 1.–15. nóv. gerði það ekkert.**
-  <br>PR #468 (f3f09ae, birt 15.11). GET /api/drog-timar = áætlun án skrifa; ástæða hvers verks í stofnun[].sleppt. Reglan: brunaholf docs/REIKNINGALOTA.md.
-  <br><sub>2026-11-15 · brunaholf · claude-code · claude-code</sub>
-- **Landspítali/NLSH janúar 2026 er rukkaður: R-247 (1.233.963) kreditfærður R-250, janúar sendur 482.897 kr eftir 751.066 kr geymsluféleiðréttingu (5% af 15.021.314) — R-251 → R-271 á ÞG verktaka, greiddur 04.03.2026. Drag #169 tengt R-271.**
-  <br>Póstur Brunahólfs til ÞG Verk 10.02.2026, samþykkt 11.02. Sama mynstur og 95%-reikningarnir: Payday-upphæð ≠ drögin. Mál #1424.
-  <br><sub>2026-11-11 · brunaholf · Columbo 11.11.2026, mál #1424 · samthykktir</sub>
-- **Þrjár peningasýnir útilokuðu status 'draft' — en gildið í solur er 'drog'. Drög töldust sem raunverulegar sölur**
-  <br>Mælt 08.11.2026. solur.status ber NÁKVÆMLEGA þrjú gildi: final 1022, drog 69, void 56. Gildið 'draft' er hvergi til. Samt útilokuðu v_skeytamidlun_vantar, v_verk_an_reiknings og v_kredit_an_endurgerdar öll ARRAY['void','draft']. 68 ógreidd drög upp á 686.331 kr runnu því í gegn sem raunverulegar söl
-  <br><sub>2026-11-08 · slokkvitaeki · Claude 08.11.2026 — talning á solur.status, pg_get_viewdef á þremur sýnum, fyrir/eftir mæling · bokari</sub>
-- **BID-MERKINGIN virkar nu i gattinni (07.11.2026). Skauta-taknid fremst i solur.krafa_note merkir ad reikningur eigi EKKI ad fara afram - adferd sem Agnar notar thegar (Bill.is 12.10). Gattin las thann reit ALDREI, hann var ekki einu sinni sottur i fyrirspurninni, svo bidmerkingin thagdi. Nu fylgir krafa_note med og stadaAf() skilar engu merki fyrir reikning i bid. TVO MAL SKRAD: (1) CENTER HOTEL er i ENDURSAMNINGA- OG ENDURNYJUNARFERLI - fjorir reikningar R-001082/1084/1085/1107 (1.206.646 kr.) merktir i bid; their eru EKKI vanskil og eiga ekki ad birtast kunnanum sem ogreiddir medan samid er. Aflettist thegar samningar klarast. (2) BILL.IS R-001116 (28.664 kr.): PIPARI A LEIDINNI; bidin var vegna brunaslongu sem fekkst ekki vottud ut af leka, yfirferdin var samt a reikningnum. Thegar piparinn er buinn ma votta og senda.**
-  <br><sub>2026-11-07 · slokkvitaeki · claude-code · claude-code</sub>
-- **SAMRAEMING 07.11.2026: v_krafa_ekki_send var smidud og fekk 9 radir / 662.759 kr, en Vinnusamantektin (js/patches/489-vinnusamantekt.js, kortid osend_sl) MAELDI THETTA THEGAR og fekk 23 / 2,5 m.kr. Badar rettar - 14 af 23 bera kreditnotu og einn er stadgreidsla. Synin notar NU nakvaemlega skilyrdi 489 (greitt_med=reikningur, paid_at null, status=final, ekki kredit, ekki hidden, dk_invoice_id null, krafa_sent_at null) og blaebrigdin eru DALKAR (kreditfaerdur, gengid_inn) i stad siu. Adgerdahaefi hlutinn er v_krafa_ekki_send_adgerd (9 radir) og vordurinn vaktar hana. REGLA: leitadu ad maelingunni sem er til adur en thu smidar nyja - tvaer tolur um sama hlutinn er vandinn sjalfur. ATH LIKA: '1,5 m.kr.' sem Claude fann 07.11 nadi adeins til SLOKKVITAEKJA; Vinnusamantektin syndi samtimis Brunaholf osendar krofur 5,1 m.kr. og ogreitt i Payday 8,4 m.kr. Segid alltaf hvada felag talan naer til. Portal_checklist (3 radir fra Reitum) var PROF fyrir moguleg vidskipti og var eytt.**
-  <br><sub>2026-11-07 · slokkvitaeki · claude-code · claude-code</sub>
-- **Veidisynir i gagnagrunni fra 07.11.2026 - maelingarnar ur rannsoknarlotunum eru nu SYNIR sem endurreiknast, svo enginn thurfi ad leita handvirkt aftur: v_krafa_ekki_send (9 radir, 662.759 kr), v_kredit_an_endurgerdar (22, 992.163 kr), v_verk_an_reiknings (29), v_skodun_gleymd (133 stadir), v_taekjatolur_misraemi (45), v_erindi_osvarad (559 - sia, ekki fundur), v_skeytamidlun_vantar (49). HVER SYN BER comment on view med gildrunum sinum: lestu med select obj_description('<syn>'::regclass). TVAER VILLUR SEM VORU LAGADAR SAMDAEGURS: (1) v_krafa_ekki_send skiladi 0 thvi hun krafdist invoiced_at - sa reitur er TOMUR a reikningum sem bida krofu, retta merkid er greitt_med='reikningur'. (2) v_erindi_osvarad skiladi 1814 thvi hun taldi alla posta og bar svor adeins saman a netfangi - nu adeins is_question og svar a LENI telst svar. Byrjid alltaf a synunum; leitid handvirkt adeins ad thvi sem thaer na ekki.**
-  <br><sub>2026-11-07 · slokkvitaeki · claude-code · claude-code</sub>
-- **YFIRTOKUREIKNINGAR ERU EKKI OKKAR KRAFA (Agnar 07.11.2026). Reikningar i stolpi_reikningar merktir 'opinn vid yfirtoku 07.05.2026' voru GREIDDIR TIL FYRRI EIGANDA. Merkid segir adeins ad reikningurinn hafi stadid opinn I BOKUM FYRRI EIGENDA vid yfirtokuna - ekki ad hann se ogreiddur hja okkur. Their 95 reikningar (4.607.794 kr., thar af 63 an nokkurrar krofu sidan = 3.232.644 kr.) eru THVI EKKI utistandandi tekjur. Claude taldi tha rangt sem fund 07.11.2026 (mal #1527, lokad sem leidrett). HVER SEM TELUR UTISTANDANDI KROFUR VERDUR AD UTILOKA stada/skyring sem inniheldur 'yfirtoku'.**
-  <br><sub>2026-11-07 · slokkvitaeki · claude-code · claude-code</sub>
-- **Regla Agnars 06.11.2026: reikningslína með „Akstur“ eða „Skýrslugerð og vottun“ = úttekt/ársskoðun á staðnum; reikningur með aðeins „Slökkvitæki/Skilti/Hleðsla“ = búðarsala eða hleðsla, ekki úttekt.**
-  <br>Notað til að lesa úttektarár úr reikningslinur (lykill reikningur_nr = 'R-'||stolpi_reikningar.reikn_nr) þegar skýrslu vantar. Gildra: „Aksturflutningur og förgunargjald“ (trjáfellingar) matchar akstur — lesa línuna. Niðurstaða skráð í arsskodun_customers[fid].uttekt_heimild.
-  <br><sub>2026-11-06 · slokkvitaeki · lota 5f2146a4 · fyrirtaeki</sub>
-- **Efnislisti-reikningur þarf handvirka yfirskrift á klst (forfyllt úr Tímaveru), sérlínu (efni/magn/verð), dagsetningatexta, heildarafslætti í % og smáhlutagjaldi.**
-  <br>[preference; agents: bokari] 13.06 Agnar: klst-reitur breytanlegur milli dagvinnu og verðs; ‚Maí 2026‘ í stað langs dagsetningasniðs (gamla Frá/Til haldið, falið nema notað); heildarafsláttur (t.d. 10 %) sýndur sem lína á reikningi; smáhlutagjald má…
-  <br><sub>2026-11-04 · brunaholf · artifact: session-uppskera 2026-10-28: lota 532a8e1d 2026-06-13 · claude-code</sub>
-- **Tilbúnir reikningar vistast sem PDF/snapshot svo gamlir útreikningar endurreiknist ekki; þar á að vera hægt að eyða, raða dálkum, haka við ✓ og opna/breyta.**
-  <br>[rule; agents: bokari, rukkari] 13.06 Agnar: ‚save to pdf, otherwise it can recalculate old calculations‘. Sama hugsun og frosinn NLSH-mánuður.
-  <br><sub>2026-11-04 · brunaholf · artifact: session-uppskera 2026-10-28: lota 532a8e1d 2026-06-13 · claude-code</sub>
-- **Stólpi-innflutningur getur bera ranga upphæð: NR5 R-108161 skráð 56.775 (einingaverð×fjöldi) en raunrukkað 48.250 (afsláttur 20/50 % og vsk hunsað) — röðin stangast á við eigin Stólpa-skýringu; 8 raðir með slíkt innra ósamræmi, 255.025 kr ofmetnar (aðeins NR5 sönnuð; Steypustöðin 209.291 vs 34.766 stærst). Óleiðrétt 16.10.2026.** _(likely)_
-  <br>Lota d677398f 30.09.2026.
-  <br><sub>2026-10-16 · slokkvitaeki · afrit lotu d677398f · claude-code</sub>
-- **Gagnaverðir 05.10.2026 — rakið í lesham og tvennt lagað: (a) customer_documents 10038 (R-001009) vidskiptategund uttekt → brunakerfi (audit-para-tegund grænt); RÓTIN er óleyst: trigger set_vidskiptategund() á solur varpar source=brunakerfi í uttekt, svo R-001076 Arnarhvoll (drög, 347.845 kr) ber þegar ranga tegund. (b) arsskodun_customers.equipment lækkað í prófílfjölda fyrir 408, 695, 716, 722, 1458 (tækjum var eytt á skoðunardegi en afritið lækkar aldrei — 224 hækkar aðeins); gamla gildið geymt í _leidrett_20261005. ÓLEYST, þarf Agnar: (1) Furugrund 66 — Payday-krafa nr. 364 (R-001052, 41.168 kr) er enn SEND með eindaga 06.10.2026 þótt appið hafi kreditfært hana (R-001054 fór aldrei til Payday); (2) fyrirtæki 1488 Iceland Comfort Apartments: 11 tækjum eytt af prófíl 24.09 og tæki leigjenda á jarðhæð sett í staðinn; R-001029 (52.519 kr) ósend síðan 24.09 — hver borgar?; (3) Menja ehf. er tvær raðir (908 og 1531, sama kt) — sameina?; (4) R-000957 og R-000972 (11.966 kr): verk sótt en drögin ógreidd, dottin út úr 14 daga glugga varðarins; R-001069 Davíð og R-001055 Kristinn eru staðgreiðsludrög sem bíða afhendingar, ekki kröfur.**
-  <br><sub>2026-10-05 · slokkvitaeki · claude-code · claude-code</sub>
-- **Stólpa-reikningur stílaður á greiðanda getur verið „Vegna <staður>“ — tækin tilheyra staðnum, ekki greiðandanum. R-108092 (EA Law Practice ehf. → Vegna Freyjugötu 16) bjó til 4 tvítalin léttvatnstæki á #857 08.09.2026 (mál #943). 13 aðrar reikningsstaðreyndir (heimild reikningur-060) eru á höfuðstöðvum/greiðanda meðan skjalið er tengt stað: Heimaleiga HQ #269 ×7, Endurvinnslan Knarrarvogur #605 ×4, Colas Gulhella, O&V (12.09.2026).**
+- **GAGNALÍKANIÐ (29.11.2026, Agnar: „endurskipuleggja grunninn, hunsa reglur og búa til nýjar"): þjónustutegund er röð í töflunni kerfi (gögn, ekki kóði); hver þjónusta staðar er röð í thjonusta(fyrirtaeki_id, kerfi) með í_þjónustu, frá/til, tíðni og skoðunarmánuði með heimild; staðreyndir eru atburðir í stadur_atburdir (nú með kerfi); staða er reiknuð í v_thjonusta_stada (per staður og kerfi) og v_stadur_stada (per staður). Skrif fara um thjonusta_setja(); kveikjur á fyrirtaeki.er_i_thjonustu og app_settings-blobbunum renna gömlum skrifum inn í thjonusta þar til plástrarnir eru færðir. Átta reglur: slokkvitaeki/docs/GAGNALIKAN.md. Þær ganga framar eldri reglum sem stangast á.**
+  <br>SQL: brunaholf/sql/2026-11-29_gagnalikan_thjonusta.sql (+ 2026-11-29_stadur_stada.sql). Bakfyllt: slökkvitæki 1.309 raðir (644 í þjónustu), brunaviðvörunarkerfi 34, vatnsúðakerfi 2, slökkvikerfi eldhús 1. Prófað á prófastað: blobb→kveikja→thjonusta og RPC→thjonusta+spegill, enginn tvítekinn atburður
+  <br><sub>2026-11-29 · slokkvitaeki · lota 29.11.2026 gagnalíkan · claude-code</sub>
+- **Gagnaleiðréttingar 29.11.2026 með afritum (backup_20261129_samhengi_fyrirtaeki / _uttaeki / _brunakerfi_skyrslur / _customer_documents): 12 eyddar fyrirtaeki-raðir sem voru merktar í þjónustu → merkið tekið af (9 áttu lifandi systkini í þjónustu); 24 uttaeki án customer_base_id → base staðarins (186 tæki með ANNAN base eru greiðandi rekstrarfélags, t.d. Heimaleiga, og ósnert); 18 brunakerfi_skyrslur án base → base staðarins; 11 skjöl án staðar þar sem félagið á einn lifandi stað → sá staður; 8 skjöl fengu stað úr arsskodun_report_facts; 24 fjölstaða-raðir án stadur_nr fengu næsta lausa númer (Brunahólf 16 verkstaðir, Vélrás, Pitstop, BE cars, Akrotiri, Suðurvangur 19, E fasteignafélag, Hótel Laxnes). Sé tvítak í raun sami staður er sameining ákvörðun Agnars (odin regla 15).**
+  <br>skodunar_saga (1.834 raðir, 14.04.–07.05.2026) vísar öll á uttaeki-id sem eru hvergi til, ekki heldur í afritstöflunum frá 14.07. og 23.08. — dauð tafla, ekki lesin í viewið. arsskodun_report_facts: 17 raðir þar sem source_doc hangir nú á öðrum stað en facts (PK er fyrirtaeki_id, svo ekki fært vélræ
+  <br><sub>2026-11-29 · slokkvitaeki · lota 29.11.2026 samhengi · claude-code</sub>
+- **Reikningsmánuður úttektar er að jafnaði mánuðinn EFTIR skoðunarmánuð skýrslunnar: af 192 stöðum í þjónustu þar sem skýrsla og reikningur báru ólíkan mánuð voru 150 nákvæmlega +1 (mælt 29.11.2026). Það er venja, ekki misræmi. v_stadur_stada.manudur_osammala telur því aðeins blob≠skýrsla, eða reikning sem víkur meira en einn mánuð frá skýrslu/blobbi (89 staðir í þjónustu með þeirri reglu).**
+  <br>Mælt með select ... from v_stadur_stada where er_i_thjonustu and manudur_osammala group by blob/skýrsla/reikn. Flutningurinn sem fínstillir fánann (stadur_stada_osammala_regla) beið svars 29.11. — sjá UTTEKT-SAMHENGI-20261129.md.
+  <br><sub>2026-11-29 · slokkvitaeki · lota 29.11.2026 samhengi · claude-code</sub>
+- **EIN HEIMILD UM STÖÐU STAÐAR (29.11.2026, fullnaðarheimild Agnars): DB-viewið v_stadur_stada er ein röð per lifandi stað með skoðunarmánuði og heimild hans (handvirkt > blob > skýrsla > reikningur; tæki aldrei mánuður), ári skýrslu og reiknings, tækjum, brunakerfi, samningi, gátt, samskiptum og osamraemi[]. 312 CanonStadur les það, 153 og 199 lesa mánuðinn úr því, v_next_inspection (gáttin) er endurskilgreint ofan á það. Lagfæringarlistinn er v_stadur_osamraemi, dagleg talning í stadur_osamraemi_saga (cron 05:55), atburðabókin stadur_atburdir bakfyllist 05:45 (8.772 atburðir 29.11.).**
+  <br>Skilgreining: brunaholf/sql/2026-11-29_stadur_stada.sql · leiðarvísir slokkvitaeki/docs/STADUR-STADA.md · úttekt docs/UTTEKT-SAMHENGI-20261129.md. Mælt fyrir breytingu: 238 af 644 stöðum í þjónustu með ólíkan mánuð eftir heimild; 199 las ekki reikningsmánuðinn (166 staðir). Gamla v_next_inspection =
+  <br><sub>2026-11-29 · slokkvitaeki · lota 29.11.2026 samhengi · claude-code</sub>
+- **Í Ársskoðun eru „🔴 Á eftir áætlun“ (cnt.aeftir: óbúið, ekki hafið, skoðunarmánuður LIÐINN, m < núverandi) og „⏳ komin á tíma“ (sy.aTima: mánuður kominn EÐA liðinn, m <= núverandi) tvær ólíkar tölur — sama heiti má aldrei bera hina töluna.**
+  <br>153-arsskodun.js ~l.1710 (aeftir) og ~l.2570 (aTima). Yfirsýnarröndin (523) sýndi aTima undir heitinu „á eftir áætlun“: 79 á móti 59 á Ársskoðun (25.11.2026). Lagað: röndin les aeftir.
+  <br><sub>2026-11-25 · slokkvitaeki · kóði · claude-code</sub>
+- **„Skoðað 2026 án gagna“ er ekki fundur fyrr en Stólpa-reikningar jan–apríl 2026 og vinnublaðsmál á borðinu hafa verið lesin — 12 af 13 slíkum féllu 10.11.2026**
+  <br>Blobbið arsskodun_customers.last_year_inspected=2026 án skýrslu, sölu eða last_insp 2026 gaf 13 félög; 9 áttu Stólpa-reikning jan–apr 2026 (reikningsflæði appsins byrjaði 29.05.2026), 2 áttu vinnublaðsmál (#901, #1032), 1 var þekkt tvítak. Eftir stóð AFL Starfsgreinafélag (mál #1593), þar sem steps_
+  <br><sub>2026-11-10 · slokkvitaeki · sql · claude-code</sub>
+- **Afrit án frumrits (mælt 10.11.2026): úttektarskýrslur þar sem ÖLL eintök félags og árs eru merkt is_duplicate með dup_of tómt eru oftast raunverulega skýrsla ársins (Drive-innflutningur merkti bæði eintökin). Próf sem útilokar is_duplicate segir þá ranglega „engin skýrsla“. 2026: 8 félög leiðrétt eftir PDF-lestur (163, 225, 328, 238, 242, 274, 308, 345). Eftir afmerkingu parar auto_pair_customer_document sjálft en setur vantar_reikning þótt Stólpa-reikningur sé til á félaginu — athuga parið á eftir. Eldri ár: 77 félagsár 2022–2025 óyfirfarin (verkefnalisti a23bf402).**
+  <br><sub>2026-11-10 · slokkvitaeki · claude-code · claude-code</sub>
+- **Reitir-staðirnir tíu (fyrirtaeki 1854–1863, stofnaðir 11.10.2026, óvirkir en í þjónustu) eru prófunargögn — ekki telja þá með í úttektum á tómum félögum**
+  <br>Agnar 04.11.2026: „Reitir var bara test, þarft ekkert að pæla í þeim í bili.“
+  <br><sub>2026-11-10 · slokkvitaeki · agnar · claude-code</sub>
+- **Þjónustuverkstæði (patch 190) frá 10.11.2026: tæki með uttaeki.status=loaned teljast á verkstæði; félagið fer í vinnslu og skrefin Farið og Verkst. leiðast af því sjálf (effSteps, skráð false vinnur), fjöldinn sést á spjaldi og endursækist á 20 s. Útklippur af skönnuðum vinnublöðum eru í töflunni vinnublad_utklippur (fyrirtaeki_id, ar, url, magn, stada) og sjást í samanbrotnum Vinnublað-hluta á spjaldinu.**
+  <br><sub>2026-11-10 · slokkvitaeki · claude-code · claude-code</sub>
+- **year_factcheck 2026 er staðnað: 309 gap · 266 claude · 14 human; ekkert skrifað síðan 24.09.2026 og human_by tómt í öllum 1.991 röðum. 171 gap-raðir bera forsenduna 'Ekki komið að skoðun … (yfirfarið 23.08.2026)' og hjá 125 þeirra er mánuðurinn kominn (ágú–nóv); 97 gap-raðir eiga arsskodun_report_facts.report_year=2026.**
+  <br>isDoneYear (153-arsskodun.js:1475–1485) skilar false á gap nema klaradCur-par sé til, svo '26 getur verið rautt þótt skýrsla sé komin (sama og Charlize #129/#435). 69 af 309 gap eru á fyrirtækjum utan þjónustu. Hreinsun er ákvörðun Agnars.
+  <br><sub>2026-11-04 · slokkvitaeki · artifact: greining-04.11:02-taeki-arsskodun.inbox.json · greining-02</sub>
+- **year_factcheck.status leyfir aðeins claude, human og gap; skýring á gati sem er „ekki komið að“ fer í note-dálkinn.** _(unverified)_
+  <br>Ársskoðun 25/26, 23.08 (fjórða staða var á verkefnalista).
+  <br><sub>2026-11-04 · slokkvitaeki · artifact: https://claude.ai/artifact/WwwZm3HKc4efe4jZdUrjj3 · skjol</sub>
+- **Í reikningaflokkun ársskoðunar teljast kóðar 315/320 til brunakerfis (Brunahólf), Yfirferð/Hleðsla + 060 Skýrslugerð og vottun til úttektar og hrein vörusala til búðar.** _(unverified)_
+  <br>Ársskoðun 25/26, 23.08.
+  <br><sub>2026-11-04 · slokkvitaeki · artifact: https://claude.ai/artifact/WwwZm3HKc4efe4jZdUrjj3 · skjol</sub>
+- **Yfirlit sýnir mánuð síðustu skoðunar svo sjáist hvenær 12 mánuðir eru liðnir; símanúmer má víkja úr yfirlitssíðu fyrir mánuðinn.**
+  <br>[decision; agents: sara-organizer, kunnaskra] 21.07 Agnar: ‚lesid inn hvada mánuđi síđasta skodun var… sja per mánuđ‘; samningur á að sjást á fyrirtækjaprófíl.
+  <br><sub>2026-11-04 · slokkvitaeki · artifact: session-uppskera 2026-10-28: lota f9bb2316 2026-07-21 · claude-code</sub>
+- **Eftir 'LISTI STAÐFESTUR' mega reitirnir NÆSTA SKOÐUN og SÍÐASTA SKOÐUN áfram vera breytanlegir — læsingin má ekki ná til dagsetninga.**
+  <br>[rule; agents: sara-coworker] Agnar: 'stóri grái glugginn á að vera opinn fyrir breytingum… ég á alltaf að geta ýtt á þennan gráa og breytt'. Útfært í patch 224 (.ut-list.locked).
+  <br><sub>2026-11-04 · slokkvitaeki · artifact: session-uppskera 2026-10-28: lota 17c4cd7a 2026-09-26 · claude-code</sub>
+- **Mánuðurinn sem skráður er á úttektarskýrslu (FRAMKVÆMD) ákvarðar næstu skoðun á næsta ári, ekki dagsetningin sem skýrslan er skráð.**
+  <br>[rule; agents: sara-coworker, hype] Agnar gerði skýrslu sem gleymdist í apríl og vildi að apríl réði næsta skoðunarmánuði. Sama hugsun í Afköst (14.10: miða við skoðunarmánuð). Útfærsla var ókláruð þegar lotan endaði — staðfestu í kóða.
+  <br><sub>2026-11-04 · slokkvitaeki · artifact: session-uppskera 2026-10-28: lota 17c4cd7a 2026-09-26 · claude-code</sub>
+- **Aðfangareikningar frá birgjum (t.d. Stólpi, N1, Rögg) eiga ekki heima í customer_documents sem viðskiptavinareikningar því þeir bjaga tölur.** _(unverified)_
+  <br>Ársskoðun 25/26, 23.08 (13 fundust).
+  <br><sub>2026-11-04 · slokkvitaeki · artifact: https://claude.ai/artifact/WwwZm3HKc4efe4jZdUrjj3 · skjol</sub>
+- **render() í 153-arsskodun.js sameinar DOM (sameinaMain/sAdskota) og GEYMIR hnúta sem hafa klasa sem kemur hvergi fyrir í nýja HTML-inu — nýr hluti sem á að hverfa (t.d. „fannst ekki á þessum lista" kassinn) verður að skila földum staðgengli með sama klasa (nv-ars), annars stendur hann eftir.**
+  <br>Mælt í prófun 29.10.2026: kassinn hvarf ekki þegar leitin var tæmd fyrr en arsFelaKassi skilaði alltaf `<div class="nv-ars nv-ars-tom" style="display:none">` í stað tóms strengs. Vaktað af tools/audit-nyskraning-kt.cjs. Ársskoðun-listinn sýnir líka aðeins fyrirtæki í þjónustu (er_i_thjonustu / subsc
+  <br><sub>2026-10-29 · slokkvitaeki · kóði · claude-code</sub>
+- **„Í vinnslu" í Ársskoðun kviknar nú af OPINNI ferð (inspection_trips) með hökum og engum reikningi (ferdVinnsla), slokknar þegar reikningur er til; handvirkt OFF = -1. Áður þýddi „Í vinnslu" að árið væri líðandi (núll skjöl) á fimm stöðum (199, 403, 404). Blátt „á verkstæði" er LEITT (status=loaned), skrifar aldrei uttekt:true. Skýr afskráning (removed_from_service_at eða subscribed=false) trompar tækjatölu í hasArs (TRS 30.09.2026: 649→631). Gleymt-flaggan útilokar endurvirkjuð (36) og afskráð (5) félög: 132→91, „↩ sýna líka 41 undanskilda"; Gleymt-súlan stálgrá nema valin (rautt er valmerki strimilsins).**
+  <br>Lotur d677398f 24.–30.09 og 9896dddc 23.09.2026.
+  <br><sub>2026-10-16 · slokkvitaeki · afrit lotu · claude-code</sub>
+- **Ársskoðun-leiðrétting 09.10.2026 (#1191/#913): Colas Gullhella #218 bar tölur Álfhellu og Óseyrarbrautar → 32 úr eigin skýrslu 5905; Heimaleiga HQ #269 bar Mána → 6 (2025); skjal 656 „Aðalskoðun Hjallahrauni" fært af Pitstop #543 á #1411; 13 Ársskoðunarlistar færðir að lesinni skýrslu. Afrit backup_20261009_arsskodun_1191_913. app_settings_merge þarf ALLA 8 equipment-lykla og uttaeki-raðir verða að fylgja (153 telur _unit_count úr þeim).**
+  <br><sub>2026-10-10 · slokkvitaeki · claude-code · claude-code</sub>
+- **Ársskoðun tækjatölur (02.10.2026): eftir #879 má urMinni aðeins lesa DB.cache.units þegar DB._unitsComplete er satt; fyrstaBordHledsla sækir heildina einu sinni. Prófílsneið og ræsi-skyndiminni án complete-fána eru ekki heild. Live f36020b.**
+  <br>#879 tæmdi backgroundRefresh. Án _unitsComplete urðu SLT/BSL/RS 0 á nánast hverri röð. Teikningaskoðari #887/#888 var þegar á master (1. hæð, 2. hæð, Skýrari veggir, 3D á Fiskislóð 1612). Mergað sem [deploy] Morgunlag: tækjatölur og teikningaskoðari. Aldrei node deploy.js.
+  <br><sub>2026-10-02 · slokkvitaeki · kóði · chat</sub>
+- **Prentsýn Fyrirtæki í þjónustu (153 printList, 01.10.2026): les ársflísar (td[data-yrcell] ._yr klasar + u>i.rep/inv) og stöðuplötu (span._st--*) beint úr tr._ars-row á skjánum svo prent = skjár; Áætl., Akstur, Forg., GÓ, ferðanóta úti að ósk Agnars; tfoot{display:table-row-group} annars endurtekur Chrome fótinn á hverri síðu. audit-hopp-load krefst ?v=20261001hopp á 153 — ekki hækka það merki.**
+  <br><sub>2026-10-01 · slokkvitaeki · claude-code · claude-code</sub>
+- **Reikningur búinn til með beinni SQL-innsetningu kveikir EKKI á Ársskoðunar-þrepinu „reikningur" — ArsWorkflow.markInvoice keyrir bara úr finalizeVisit (patch 165)**
+  <br>Ársskoðunar-staðan býr í app_settings.settings->arsskodun_customers[<fyrirtaeki_id>]: steps_<ár> = {uttekt, skyrsla, send, reikningur}; öll fjögur true → last_year_inspected=<ár> og field_inspected_year=0 („Lokið"). Skýrslan (CompanyInspectionReport.open(coId) í vafra, sjálfvistast idempotent) setur
+  <br><sub>2026-09-12 · slokkvitaeki · kóði · claude-code</sub>
+- **Úttektarplan í Leiðsögn (patch 373, lifandi 12.09.2026): v_uttektarplan gefur 🔋 lánstæki, ✓ úttekt staðfest (Ársskoðun segir ógert en reikningur/sala með yfirferð eða skýrsla sýnir úttekt) og 💰 enginn reikningur á árinu. stolpi_reikningar er með RLS án policy, svo security_invoker-yfirlit sér hana aðeins gegnum uttektarplan_stolpi_kt(date), sem skilar bara kennitölum. Án þess voru 24 af 76 💰-merkjum röng. uttaeki.last_insp ber gagnavinnudaga (01.02/01.03 innflutningur, 07.–09.09 tæki úr prófíl og skýrslur eftir á) og má ekki nota sem skoðunardag: tímaregla gerði 6 af 7 merkjum röng.**
   <br><sub>2026-09-12 · slokkvitaeki · claude-code · claude-code</sub>
-- **Kostnaðarreikningar til endurrukkunar (06.09.2026): droppa PDF/mynd á Efniskostnaður í hubbinum (brunaholf #efniskostnadur) og velja fyrirtækið → punktur í Drög-stöð með 🧾-færslu, AI les birgi/nr/dags/afhendingarstað/afslátt/línur; listaverð = innkaup ÷ (1 − afsl. okkar), „Setja í körfu“ → Sala. Listinn þar er innkaupabók með hook á endurrukkunaraðilann, „📚 Í bókhald“ merkir það sem fór til bókara. Afhendingarstaður er vísbending, ekki sönnun.**
-  <br><sub>2026-09-06 · slokkvitaeki · claude-code · claude-code</sub>
-- **Útlagður kostnaður/efni sem er endurrukkað á kúnna er rukkað á fullu listaverði; afsláttur birgja (t.d. 30%) er framlegð okkar og kemur aldrei fram á reikningi kúnnans; slíkt er skráð í Drög-stöðina (#drogstod) með PDF-kostnaðarreikningana sem viðhengi þar til allir eru komnir og reikningurinn er kláraður í söluborðinu.**
-  <br>Regla Agnars 06.09.2026, dæmi: Borealis Hotel = Sveitahótelið Brú (Borealis), fyrirtaeki 202, kt 690425-0920, brunakerfisþjónusta reikningsfærð af Slökkvitæki ehf í POS (ekki Brunahólfi). 30% afsláttur á efni frá birgja, kúnninn rukkaður fullt verð. Drög-stöð punktur #27. Skráð af rukkari 🦆 (claude
-  <br><sub>2026-09-06 · baedi · claude-code · rukkari</sub>
-- **Porunar-triggerinn auto_pair_customer_document() skodar EKKI vidskiptategund — 53 por af 1428 bera reikning af rangri thjonustutegund (51 uttekt<-bud), thar af 14 merkt klarad. Budarsala telst thvi klarud uttekt.**
-  <br>Fundid 01.09.2026 tegar Agnar sa 'Uttekt 2026 · reikn. R-108161' a NR5 ehf — R-108161 er stadgreidd budarsala. Reglan var sett i VIDMOTINU 26.08 (patch 187 isUttektInvoiceTeg, patch 199 pushInvByService) en barst aldrei nidur i grunninn. Uppruni paranna: auto_trigger 41, cowork 7, auto_standby 2, ma
-  <br><sub>2026-09-01 · baedi · sannreynt 01.09.2026 · claude-code</sub>
-- **Budarreikningar (vidskiptategund=bud) birtast ALLS EKKI i Stada eftir ari a fyrirtaekjasidunni — patch 199 pushInvByService gerir 'if (knd===bud) return' og hendir theim ur badum thjonustuflokkum. Their eru samt i customer_documents og telja i skjalatolum.**
-  <br>Sama regla i patch 187 isUttektInvoiceTeg: bud og brunakerfi kveikja ekki uttektar-taknid (2026-08-26). Thetta er visvitandi: budarsala og brunakerfisreikningur eiga ekki ad lita ut eins og slokkvitaekjathjonusta. NR5 ehf R-108161 er daemi: stadgreidsla a 3 lettvatn + 1 CO2, engin yfirferd/akstur/sk
-  <br><sub>2026-09-01 · slokkvitaeki · kodi 199/187, sannreynt 01.09.2026 · claude-code</sub>
-- **Reikningur getur verid stiladur a annad felag en stadinn — fotnotan 'Vegna <stadur>' tengir hann. R-108092 er a EA Law Practice ehf. en ber 'Vegna Freyjugotu 16'.**
-  <br>Lika: R-107731 (Gardabaer) ber 'utttekid Steindor, tonlistarstofur Hofstadaskoli' — sveitarfelag med marga stadi. Thar var SLEPPT ad skra taeki: skra upp a 1 taeki hefdi litid ut fyrir ad vera fullbuin og falid vandann. Tom skra er sannari en skokk. R-107753 (Fagkaup): PDF-ith inniheldur adra sidu m
-  <br><sub>2026-09-01 · slokkvitaeki · 10 reikningar lesnir 01.09.2026 · claude-code</sub>
-- **Master-reikningamappan á Drive er nánast fullkomlega samstíga kerfinu**
-  <br>Afstemming 23.08.2026 á öllum 1.303 skjölum möppunnar 1FHHX99LRB_9w_LqwHIY57T4l9mLMID7p: 1.026 skráð með sama drive-id, 259 auka-eintök af þegar skráðum reikningum (tvítakaskrár á Drive, listi reiknanlegur úr stg_drive_invoices_20260823), 12 raunverulega nýir (skráðir, found_by=cowork-drive-invoice-
-  <br><sub>2026-08-23 · slokkvitaeki · cowork 23.08.2026 · cowork</sub>
-- **45 staðir voru rukkaðir fyrir úttekt 2025/26 án þess að úttektarskýrsla sé skráð**
-  <br>35 tilvik 2025 og 10 tilvik 2026 eftir endurflokkun reikninga. Merkt með nótunni „RUKKAÐ ÁN SKÝRSLU" í year_factcheck. Þetta er alvarlegasti flokkurinn — annaðhvort er skýrslan óskráð eða hún var aldrei gerð.
-  <br><sub>2026-08-23 · slokkvitaeki · cowork factcheck 23.08.2026 · cowork</sub>
-- **13 aðfangareikningar (frá birgjum TIL Slökkvitækis) eru ranglega skráðir sem viðskiptavinareikningar**
-  <br>Fundust við flokkun 23.08.2026: Stólpi Viðskiptalausnir (bókhaldskerfi) doc 4912/5933/5934, Málmaendurvinnslan doc 2478/8064, N1 doc 2513, Rögg ehf doc 4909, Hringdu ehf doc 5800, Grimma Bókhaldsþjónusta doc 4906/5936. Þeir eiga ekki heima í customer_documents.
-  <br><sub>2026-08-23 · slokkvitaeki · cowork factcheck 23.08.2026 · cowork</sub>
-- **Rúmlega 100 úttektarreikningar 2025/26 eru án 060-línu (Skýrslugerð og vottun)**
-  <br>Við flokkun 348 óvissra reikninga fundust 83+ reikningar með Yfirferð/Hleðslu en enga 060-línu. Stærstu dæmin: Hagvagnar 58 hleðslur 214.758 kr (doc 9584) og 30 hleðslur 113.728 kr (doc 9585), Teitur Jónasson 19 hleðslur (doc 8212). Þetta þýðir annaðhvort ógerða skýrslu eða órukkaða skýrslugerð.
-  <br><sub>2026-08-23 · slokkvitaeki · cowork factcheck 23.08.2026 · cowork</sub>
+- **Afritaðir Ársskoðunarlistar (12.09.2026): sami tækjalisti stendur á öllum stöðum sömu kt hjá Steypustöðinni (29 × 6 = 174, skýrslur segja 123 á fimm), Pizzunni (5 × 8), Endurvinnslunni (listi Austurhrauns × 4) og Aðalskoðun (#261/#612). Rót: master-skýrslu-pörun eftir kt. Tillögur með skýrslu+reikningi á Þjónustuborði #948–#951; Ársskoðun ræður, svo Agnar samþykkir.**
+  <br><sub>2026-09-12 · slokkvitaeki · claude-code · claude-code</sub>
+- **„Búið 2026" hoppaði 386↔338 (08.09.2026): fyrsta bakgrunns-sóknin (show → backgroundRefresh → loadAll) fór af stað áður en DB.sb var stofnað → _loadAllInner skilaði tómu, dataSig óbreytt, engin endurteiknun; gögnin komu svo með loadAll sem 190/304 kveiktu, án teiknunar. Lagað: _loadAllInner bíður eftir client (≤10 s), dataSig telur fcCur/klaradCur/_misraemi, repaintIfChanged() í lok hverrar hleðslu. Greiningartól: console.info „[arsskodun] bg-refresh {changed}".**
+  <br><sub>2026-09-08 · slokkvitaeki · claude-code · claude-code</sub>
+- **Spjöldin þrjú efst á Fyrirtæki í þjónustu (Fjöldi/Búið/Eftir) telja úr SÖMU síu og flögurnar (filteredSorted með mánuði + póstnúmer tekin út, fela-slepptu heldur) og flögurnar bera fjöldann (08.09.2026, Agnar: „Eftir-takkinn gefur 157 en rauði kassinn segir 236"). Rauða spjaldið las áður v_thjonustu_tolur.eftir_2026 = í ársskoðun − 2026-skýrsla skráð (576−340) — önnur skilgreining en ⏳ Eftir. Undirlínan segir hvað er talið.**
+  <br><sub>2026-09-08 · slokkvitaeki · claude-code · claude-code</sub>
+- **Prófíll á að stemma við annaðhvort úttektarskýrslu eða reikning. 08.09.2026: 127 tæki (serial AE20260908-0001…0127, notes „auto-equip 20260908") stofnuð á 14 tómum prófílum úr nýjustu staðreynd (Hólabrú, K Apartments 41, Soffía Jónsdóttir 16, Nesdekk 16 …). Aðferðin er sú sama og fyrri auto-equip-lotur (AE20260626…, AE20260821…): flokkur → gerð/stærð (Léttvatn 6 L, ABC Duft 6 kg, CO2 5/2 kg, Brunaslanga, Reykskynjari). Afturkalla: delete from uttaeki where serial like 'AE20260908-%'.**
+  <br><sub>2026-09-08 · slokkvitaeki · claude-code · claude-code</sub>
+- **TÆKI-dálkurinn á Fyrirtæki í þjónustu (153) telur AÐEINS prófílinn (uttaeki á fyrirtaeki_id, status ≠ urelt) eða handvirka yfirskrift — skýrslu-/reikninga-staðreyndir (arsskodun_report_facts / uttekt_reikningur_facts) yfirskrifa töluna ALDREI (Agnar 08.09.2026, Hólabrú: 5 SLT úr skýrslu vs 0 á fyrirtækjasíðu). Þær eru eftirlit: ⚠ ≠-merki + sían „Stemmir ekki" þegar prófíll stemmir hvorki við skýrslu né reikning (SLT/BSL/RS). Vörður tools/audit-taeki-profill.cjs.**
+  <br><sub>2026-09-08 · slokkvitaeki · claude-code · claude-code</sub>
+- **Ársskoðun 07.09.2026 (Kirkjuvellir #708: '26 RAUTT þótt úttektarskýrsla #9890 og R-000843 væru til — Agnar: „Afhverju er ekki hægt að láta þetta rusl bara virka"): orsökin var vélskrifað year_factcheck gap-flagg frá 23.08 („ekki komið að skoðun") sem 187 lét trompa skýrsluna (gap kemur á undan effRep í yrCls; aðeins klarad-par trompaði gap — parið hjá Kirkjuvöllum var vantar_reikning eftir manual_unlink 30.08). 13 slík tilvik (gap eldra en staðrétt skýrsla): Kirkjuvellir, Center Hótel ×5, Bleksmiðjan, Daggarvellir 4, Fornhagi 11-17, Metal, Mítra, Pumpingiron (2026), Félag ísl atvinnuflugmanna (2024) → status gap→claude með nótu, prev_status=gap, afrit backup_20260907_year_factcheck_gap. 4 rows þar sem skýrslan er ELDRI en flaggið látnar standa (Stjörnu-Oddi 2026, Augnlæknastofan Mjódd/Hannesarholt/Vélafl 2024 — sópurinn sá skjalið og hafnaði). Kóðavörn í 187 (0d8f5ec): staleGap = gap með human_by tómt OG customer_documents.uttektarskyrsla.created_at > year_factcheck.updated_at → skýrslan ræður; loadFc ber nú updated_at/human_by (fcMeta), loadLoc ber created_at (locAt). 153 isDoneYear er ósnert (fc gap → false) — treystir á gagnaleiðréttinguna.**
+  <br><sub>2026-09-07 · slokkvitaeki · claude-code · claude-code</sub>
+- **07.09.2026 kl. 12:30: 36 fyrirtæki „án samnings" með úttektarskýrslu/úttektarreikning 2025–26 sett aftur í þjónustu að ósk Agnars („mátt kannski bara setja fyrirtækin aftur í þjónustu, ég hendi þeim aftur út þegar ég er búinn að skoða þau betur") — fyrirtaeki.er_i_thjonustu=true + arsskodun_customers[id].subscribed=true (AppSettings.save úr appinu) + 36 færslur í override_log (page „claude-code an-samnings-uttekt 2026-09-07"). Afrit: backup_20260907_er_i_thjonustu. Sleppt (5) skv. Agnari: Gára (aukaþjónusta með skipakúta, óregluleg búðarsala), GK-bílar (rútufyrirtæki, slatti á sumrin, ekki í þjónustu), Partýbær (annar greiðandi á heima í þjónustu), Staðgreitt (999999-9999), ICS ehf. (bank-greiðandi). Listi: claude/an-samnings-uttekt-2026-09-07.md. Fyrirtækjaþjónusta 683→719, án samnings 441→405. Status „óvirkur" var látinn standa á 4 (Þemasnyrting, Meistaralagnir, Einar Örn, Stefanía) — sá dálkur felur ekkert í 153/157.**
+  <br><sub>2026-09-07 · slokkvitaeki · claude-code · claude-code</sub>
+- **komid_a_tima_enginn_akstur stekkur vid hver manadamot — thad er dagatalid, ekki afturfor. 01.09.2026: 25 -> 46 (+21) af thvi fyrirtaeki med inspect_month=9 urdu a tima a midnaetti. Sama gerist 1. hvers manadar.**
+  <br>Sannreynt med thvi ad keyra sia maelisins med man=8 og man=9 a somu gognum: 52 -> 73, mismunur nakvaemlega 21. Vidvorunin er RETT — thessi 21 tharf ad komast a aksturslista — en valdurinn er dagatalid. Athuga: 27 faerslur i arsskodun_customers eiga ekkert lifandi fyrirtaeki (maelirinn telur 46 thar 
+  <br><sub>2026-09-01 · slokkvitaeki · sannreynt 01.09.2026 · claude-code</sub>
+- **Dálkar sem „vantar" á síma í Ársskoðun eru oftast VILJANDI faldir í 314-arsskodun-mobile-compact.js, ekki bilaðir**
+  <br>Fannst 28.8.2026 eftir að Agnar spurði margsinnis um heimilisfang og tækjafjölda á síma. Reglan bar athugasemdina „Hide desktop-only columns: heimilisfang, tæki, forgangur" og faldi þá með display:none!important — á meðan póst-dálkurinn (eitt umslag) hélt 26% af skjábreiddinni. Lagað: póstur 7%, naf
+  <br><sub>2026-08-28 · slokkvitaeki · kóði · claude-code</sub>
+- **„Skýrsla vantar" í ársskoðun 2026 er í meirihluta ekki gat heldur ógjaldfallin skoðun**
+  <br>Af 326 gap-röðum fyrir 2026 voru 198 einfaldlega ekki komnar á gjalddaga (skoðunarmánuður sept–des) þegar yfirferð fór fram 23.08.2026. Aðeins 81 var raunverulega gjaldfallið. Skoðunarmánuður kemur úr v_skodunar_manudur (arsskodun_report_facts → uttekt_reikningur_facts) og til vara úr uttaeki.last_i
+  <br><sub>2026-08-23 · kerfi · cowork factcheck 23.08.2026 · cowork</sub>
+- **Ferðanóta á Ársskoðun (fyrirtaeki.plan_note) tapaðist stundum: vistun var aðeins debounced-á-input (600ms) + þögult console.warn, og sjálfvirk endurteikning sópaði reitnum áður en debounce greip.**
+  <br>Lagað #669 (patch 153-arsskodun.js): blur-vistun strax + fókus-varnaglar sem sleppa render() meðan reitur er í ritun + logProblem(plan_note_save_failed) og rauð útlína á bilun. Mynstur að varast: debounce-only vistun + full endurteikning = tapaður innsláttur.
+  <br><sub>2026-08-20 · slokkvitaeki · kóði · claude-code</sub>
+
+### vidmot
+
+- **Agnar 02.12.2026: allar þjónustur eiga að hafa SAMA útlit og verkferli á „Skýrsla og reikningur"-spjaldinu og slökkvitækjaþjónustan er fyrirmyndin: plötur (skýrsla · reikningur m. upphæð og stöðu), Vista óklárað · Endurreikna verð · Búa til skýrslu, reitirnir Skoðunaraðili · Framkvæmd · Dags., Upplýsingar um úttekt · Athugasemdir á skýrslu · Texti á reikning, línur, og „Klára — búa til reikning" neðst.**
+  <br>Orð hans: „Vill fá helst bara sama útlitið að mestu milli allra kerfa, erum að fara bæta við fleiri þjónustum og þetta má ekki vera allt út og suður." Brunakerfi (274) var sett upp þannig 02.12.2026; ný þjónusta á að fylgja sömu uppsetningu frá byrjun.
+  <br><sub>2026-12-02 · slokkvitaeki · agnar · claude-code</sub>
+- **Brunakerfisþjónusta skráð á OPNUM prófíl sýndi aldrei skýrsluvinnusíðuna (🚨, „Ný skoðunarskýrsla") fyrr en eftir endurhleðslu: 386 las aðildina (S.bru) einu sinni per fyrirtæki. Lagað 30.11.2026 (eb5dcbe): 386 hlustar á AppSettings.onChange og kallar endurlesa(fid) þegar brunakerfi_customers[fid] snýst — nær öllum skráningarleiðum (534-röndin, „+ Skrá í brunakerfisþjónustu" í 450, yfirlitin, önnur vél); 500 kallar beint á SlokkvikerfiSkyrsla.veljaFlipa/endurlesa við flipaskipti í stað umboðssmells á falda flís. Mælt í vafra: 450 skrifar stadur_kerfi thjonustuadili=okkar líka á óflokkuðum stað (tilgáta um annað var hrakin). Lærdómur: pappi sem geymir aðild í minni per fyrirtæki verður að hlusta á gagnalagið, ekki einstaka takka.**
+  <br><sub>2026-11-30 · slokkvitaeki · lota 30.11.2026 · —</sub>
+- **Merge-merki (<<<<<<< Updated upstream / >>>>>>> Stashed changes) enduðu í index.html (auto-sync committaði stash-árekstur 29.11 23:50) og urðu að texta-hnútum í body (display:flex) sem tóku ~194 px: ALLAR síður í ~½ breidd á síma (beige autt vinstra megin, efni skorið hægra megin). Greining: view-breidd 196 px í mælingu, body-börn án sýnilegs systkinis = texti. Lærdómur: eftir git pull --rebase/stash pop: git grep -n "<<<<<<<" áður en [deploy]; og „skrýtin mæling í hermi“ er ekki afsökun — breið/þröng .view í mælingu er raunveruleg villa. Lagað í eaa7e2e.**
+  <br><sub>2026-11-30 · slokkvitaeki · lota 30.11.2026 · —</sub>
+- **CSS zoom: inni i zoomudum hnut er vh ÞEGAR skalad. Maelt 27.11.2026 a lifandi sidu (390x844, zoom 0,80): profhnutur med height:100vh fekk offsetHeight 844 — nakvaemlega eins og height:844px — svo height:calc(100vh/var(--app-page-zoom)) i 333 vinnur adeins upp skolunina og synin naer ekki nema 675 af 844 px; afgangurinn (169 px) var body (rgb(245,244,239)) = hviti floturinn sem Agnar hringadi a Vorum. A Krofu yfirliti (zoom 0,90) var gatid 84 px. Thvingad inline height dugdi ekki heldur thvi synin bar max-height sem klippti hana. Lausnin sem maeldist rett: setja height+min-height+max-height i raunpixlum (innerHeight/zoom) → gat 0, scrollHeight obreytt (patch 535-sima-haed-synar.js).**
+  <br><sub>2026-11-27 · slokkvitaeki · — · claude-code</sub>
+- **Papp 149 vefur HVERN input[type=date] í eigin umgjörð (DD/MM/ÁÁÁÁ-textareitur + falinn ISO-reitur) og FÆRIR reitinn í DOM-inu — dagsreitur sem er búinn til og fær fókus strax missir hann og blur-hlustari lokar ritlinum.**
+  <br>Fyrir ritil sem opnast við smell: nota textareit með DD/MM/ÁÁÁÁ-þáttun í stað type=date. Fastur dagsreitur í formi virkar: hlusta á change á ISO-reitnum, stíla .dd-date-text. Mælt 27.11.2026 í 274.
+  <br><sub>2026-11-27 · slokkvitaeki · kóði · claude-code</sub>
+- **Bordinn efst a 390 px er ALVEG fullur — lareltt undanfaersla fyrir flotandi hlut thar er ekki til**
+  <br>Maelt 27.11.2026: hamborgari 10-50, div.bb-logo 59-155, hamtakkar 160-290, birtuskil 300-350, ^ 355-385. Zoom-pillan (531) leitadi ad lareltu plassi og endadi ofan a logoinu (133-183), af thvi merkid er ekki smellanlegt og slapp vid hindranaleitina (button,a[href],input,select,[role=button]). Rett l
+  <br><sub>2026-11-27 · kerfi · lota 27.11.2026, maelt a lifandi sidu · claude-code</sub>
+- **Vistadar Stilstjora-reglur (262, app_settings.page_editor_v1_json, 35 KB) gripa hluti a [style*="..."] og :has() — enginn klasi ber their an haerri servirkni**
+  <br>Maelt 27.11.2026: flokkahausinn i Vorur og thjonusta (solid dokk pilla med hvitum texta i vorur.js) birtist a sima med background horfid, padding 0 (textinn vid skjabrunina) og rgb(17,20,28) letur ofan a dokku. Orsok: thrjar vistadar reglur Agnars — div:has(> span[style*="text-transform:uppercase"])
+  <br><sub>2026-11-27 · kerfi · lota 27.11.2026, maelt a lifandi sidu · claude-code</sub>
+- **flex:1 1 280px a .page-title__lead verdur ad HAED thegar simalagid snyr hausnum i dalk — 224 px af engu efst a hverri .thm-sidu**
+  <br>Maelt 27.11.2026 a #vorur og #krofu-yfirlit (390 px, simahamur). .thm .page-title__lead{flex:1 1 280px} i css/theme-scoped.css er skrifad fyrir ROD. Patch 314-simi-compact-layer setur .page-title{flex-direction:column!important} — tha er flex-basis a adalasnum = haed, svo leadid verdur 280 px (224 e
+  <br><sub>2026-11-27 · kerfi · lota 27.11.2026, maelt med Playwright 390px · claude-code</sub>
+- **Aldrei heil desktop-lína fyrir EINN takka eða EINN textabox sem notar minna en 20% af breidd línunnar — það er sóun á plássinu. Pakka slíkum stökum stjórntækjum saman eða setja hlið við hlið svo breiddin nýtist.**
+  <br>Agnar 26.11.2026, skilaboð til joker-agentsins við rekstrarfélaga-prófíl-sóunina (sama dag: „hræðileg nýting á plássinu, 80% sóun"). Á við allt útlit beggja félaga. Boxuð full-breidd röð með örlitlu innihaldi (label+stutt gildi, einn takki, stuttur reitur) = regla brotin; inline-strimill sem flæðir 
+  <br><sub>2026-11-26 · kerfi · Agnar 2026-11-26 · joker</sub>
+- **Símastærðir hækkaðar 25.11.2026 að beiðni Agnars („Hækka þær verstu"). Fimm síður sem höfðu staðið óbreyttar vikum saman voru hækkaðar í app_settings.settings->simi_sidustaerd->simi. GÖMLU GILDIN til að bakka: brunayfirlit 0,30 -> 0,50 · f:br-jarvis 0,40 -> 0,65 · adalmal 0,48 -> 0,70 · m:_bkc-overlay 0,50 -> 0,65 · greining 0,55 -> 0,70. Hvert er ein stilling í Aa-blaðinu. EKKI SNERT: f:br-krofuyfirlit stendur í 0,50 því hann setti það sjálfur 24.11. Hann hækkaði sjálfur krofu-yfirlit úr 0,50 í 0,90 og vasinn í 1,10 að morgni 25.11 — athuga ALLTAF tímastimpilinn (t) áður en tölu er breytt. MÆLT LIFANDI (tools/simasopur.cjs, 390 px): Aðalmál fór úr 31 „of smátt" í 2 og úr 41 snertifleti undir 36 px í 7 — ein stilling skilaði meiru en öll CSS-vinnan á þeirri síðu. Greining 3 og 11. Tegundarmerkin (.ad-plata) fóru úr 10 í 11,5 px (18645f3). BRUNAKERFI YFIRLIT ER ENN VERST: við 0,50 mælast 64 of smátt og 47 snertifletir; sú síða er breið tafla sem þarf eigin símaframsetningu, ekki meira zoom. ATH: tools/minni.cjs --skra svarar nú 401 (permission denied á charlize_knowledge fyrir anon) — skrá um execute_sql þangað til það er lagað.**
+  <br><sub>2026-11-25 · kerfi · lota 25.11.2026 · claude-code</sub>
+- **SIMASTAERD - AF HVERJU "ALLT OF SMATT" 19.11.2026: ordsokin er EKKI CSS a sidunum heldur per-sidu zoom sem Agnar stillir sjalfur. Patch 333 (beidni hans 04.10.2026: "Er haegt ad setja einhvers konar stillingar svo eg geti stillt hverja sidu af og vistad") setur CSS zoom a .view.active og vistar toluna a thjoninum i app_settings.settings->simi_sidustaerd->simi-><lykill>->s. Aa-takkinn efst til haegri (eda palettan i appham) opnar "Staerd og utlit". MAELT 19.11.2026 i gagnagrunninum - vistud staerd per sidu: brunayfirlit 0,30 · f:br-jarvis 0,40 · adalmal 0,48 · krofu-yfirlit 0,50 (sett 19.11) · m:_bkc-overlay 0,50 · greining 0,55 · brunaskra 0,60 · slokkvikerfi 0,60 · postur 0,65 · f:turbopaint 0,65 · bord 0,70 · company 0,70 · f:3dwork 0,70 · f:br-kerfisheilsa 0,70 · f:br-fjarmalyfirlit 0,70 · thjonustu-verkstaedi 0,70 · m:_bks-overlay 0,70 · f:br-efnisnotkun 0,75 · m:modal-floorplan 0,75 · sala 0,80 · vorur 0,80 · arsskodun 1,00. AFLEIDING, sannreynd med reikningi: a Adalmalum (0,48) er takkinn "A bordid" 39,97 px i CSS og maelist 19 px a skja - nakvaemlega 39,97 x 0,48. 13 px letur a theirri sidu teiknast sem ~6 px. ENGIN CSS-lagfaering innan sidunnar vinnur gegn thessu; hun er oll margfoldud med tolunni. Thess vegna "nadi" min-height:36px reglan sem eg setti i 492 aldrei - hun NADI, en 36 x 0,48 = 17 px. LAERDOMUR FYRIR MAELINGAR: simasopurinn (tools/simasopur.cjs) les computed font-size sem er FYRIR zoom. Sida i 0,48 synir thvi helmingi minna en tolid segir. Lesa alltaf getComputedStyle(view).zoom adur en alyktad er um of smatt letur eda snertifleti a sima. EKKI BREYTT: thetta eru hans eigin stillingar, settar yfir margar vikur (sidasta 19.11), og eg breyti theim ekki an thess ad spyrja. Lagfaeringin er ein smellur per sidu i Aa-blaðinu.**
+  <br><sub>2026-11-20 · slokkvitaeki · claude-code · claude-code</sub>
+- **Sala a sima - leturkvardi flisanna 19.11.2026 (ff2a20a): Agnar valdi staerra letur fram yfir thettinguna fra 30.08.2026. Patch 338 ("Krofu yfirlit a sima - thett yfirlit, chippa-rod, ekki risatakkar") setti voruflisarnar i 11 px heiti og 10 px verdlinu; simasopurinn maeldi 15 tilvik undir golfi a einum skja, minnsta letur appsins. Kvardinn for upp um eitt threp og innbyrdis stigveldi helst: verd 13 -> 14 px, heiti 11 -> 12,5 px, an vsk 10 -> 12 px, flokkahaus i chippa-rodinni (497 .-hop) 10,5 -> 11,5 px. Flisarnar verda haerri - thad er verdid og var valid medvitad. MAELT LIFANDI med tools/simasopur.cjs i 390 px eftir birtingu: #sala for ur 16 "of smatt" i NULL, advaranir ur 19 i 5. Thrjar flisar komast enn i rod. Eitt nytt: chippan "Afylling" naer 6 px ut fyrir i sinni eigin skrunrod (sidan sjalf skrunar ekki) - meinlaust. ATHUGA ef thetta a ad bakka: gildin eru oll i js/patches/338-sala-ars-profil-simi.js (linur 88, 91, 93) og 497-sala-malmhausar.js (lina 108), hvert merkt "19.11.2026: var N px".**
+  <br><sub>2026-11-20 · slokkvitaeki · claude-code · claude-code</sub>
+- **Simasopur 18.-19.11.2026 (tol: slokkvitaeki/tools/simasopur.cjs, f1b97e6): nytt tol sem setur SJALFT data-viewmode=mobile a <html> og sendir slokk-viewmode, thvi sidurnar velja simaUTLIT af theim ham EN EKKI af gluggabreidd (153: "Utlitid raedst af viewmode, EKKI gluggabreidd"). Maelir fernt i 390 px: letur undir golfi (fall < 11 px, advorun 11-12), larett flaedi, texta sem brotnar i mjoum kassa, og snertifleti undir 36 px. TVAER MAELIGILDRUR i tolinu sjalfu adur en thad vard marktaekt: (1) "kreistur dalkur" deildi HAED kassans med linuhaed og taldi 44 px haan takka med 12 px letri "thrjar linur" - maelt a Birgdum voru sex slikir, allir med white-space:nowrap og 44 px hair af INNRA BILI, thad er REETTIR snertifletir en ekki brotinn texti. Linufjoldinn er nu lesinn af textanum sjalfum (Range skilar einum ramma a hverja teiknada linu) og adeins thar sem white-space leyfir brot. Eftir thad: NULL kreistir dalkar a ollum fimm sidunum - "radast leidinlega" matist ekki sem brotinn texti. (2) Snertifletir toldu hvert merki inni i smellanlegri rod; nu er sleppt thvi sem a smellanlegan forfodur. MAELT A FIMM SIDUM (390 px): #bord 0 of smatt en 191 snertifletir undir 36 px i 34 hopum (76 their 22 px); #sala 16 of smatt (15 their verdlinan 10 px) og 19 snertifletir; #birgdir 0 of smatt, 8 snertifletir; #vorur 5 of smatt (9,5-10,5 px) og 31 snertifletir, einn flokkatakki nær ut fyrir i skrunkassa; #adalmal 4 of smatt og 20 snertifletir ("A bordid" 19 px, hausar 22 px). VERDLINAN 10 px I SOLU ER AKVORDUN AGNARS, EKKI SLYS: patch 338 (30.08.2026, "Krofu yfirlit a sima - thett yfirlit, chippa-rod, ekki risatakkar") thvingar hana i 10 px med :not(#id)-sertaekni sem slaer badi inline-stil og 12px-regluna i pos.js. Eg breytti inline-gildinu i 11,5 px (gildir a tolvu/spjaldtolvu) en snerti EKKI 338 - hann a ad spyrja sig hvort thessi thetting fra agust se enn thad sem hann vill, thvi hun stangast a vid "sumt alllt of smatt". OLOKID OG MAELT: snertifletirnir i Adalmalum eru ENN 19/22 px eftir tvaer tilraunir. Fyrri tilraun bar 'html[data-viewmode="mobile"] ' + V thar sem V er thegar 'html body #view-adalmal' - ur thvi vard html inni i html sem getur aldrei passad. Seinni tilraun notadi rett forskeyti (body #VIEW_ID) og tok samt ekki gildi - orsokin er OFUNDIN. Thjonustubordid (191 tilvik) er osnert; thad er thettasti skjarinn og eigid utlit.**
+  <br><sub>2026-11-19 · slokkvitaeki · claude-code · claude-code</sub>
+- **Raunstærð leturs á S26 = CSS-px × vistuð síðustærð s (simi_sidustaerd). Miðgildi 17.11: Kröfu yfirlit 4,5 dp, Ársskoðun 4,6, Svarstöð 5,3, Brunaskrá 6,6, Aðalmál 7,2, Sala 8,8, Rekstrarfélög 9,6; símasíður 446/449 ≈ 13.**
+  <br>„Of smátt letur" (verk a7622ced) stýrist af vistuðum síðustærðum Agnars, ekki CSS-villu — einn leturkvarði krefst ákvörðunar hans. Óvistaðar Brunahólfs-iframe-síður (f:-lyklar) fá virkt zoom 1 = 0,42 á skjá; hans eigin val á f:-síðum er 0,65–0,75 (spurning í powerplan_lotur lota 8).
+  <br><sub>2026-11-17 · slokkvitaeki · lota 8 útlit (17.11.2026) · joker</sub>
+- **CLS (layout-shift) sér EKKI hopp á Þjónustuborðinu, því 368 skiptir öllum hnútum út með innerHTML og nýir hnútar teljast ekki með. Mæla hopp með stöðu staks fyrir neðan (t.d. .modes) fyrir og eftir, eftir kyrrstöðu; rAF-nemi getur lesið á undan leiðréttingu. Skrunleiðrétting þarf FASTA tölu (strax og í rAF), því 368 endurheimtir gamla skrunið í eigin rAF (506, 15.11.2026).**
+  <br><sub>2026-11-15 · slokkvitaeki · claude-code · claude-code</sub>
+- **Töflurnar numerarod og stjornbord_layout eru utan útlits/prentunar: numerarod (forskeyti K2609=7, K2610=5) er talning fyrir next_forskeyti_num (solur/tilbod-númer) og stjornbord_layout (key 'default', mode desktop, zoom mobile 1/desktop 1.6) er skrifuð af kjarni/apps/slokkvitaeki/public/stjornbord.html (Stjórnborð — Ragnarök), ekki slokkvitaeki- eða brunaholf-kóða.** _(unverified)_
+  <br>grep numerarod/stjornbord_layout: 0 hit í slokkvitaeki og brunaholf; stjornbord.html:225/366/371. pg_proc next_forskeyti_num leyfir aðeins p_tafla in ('solur','tilbod').
+  <br><sub>2026-11-04 · kerfi · artifact: greining-04.11:11-utlit-tol.inbox.json · greining-11</sub>
+- **Allir listar og töflur fá raðanlega dálkahausa á öllum dálkum og útprentun á að koma út í sömu röðun og á skjánum.**
+  <br>[rule; agents: framendi, bord-flettur, joker] Beðið aftur og aftur: 13.06 (Tilbúnir reikningar, yfirferðarsíður), 15.07 (aksturslisti: ‚make the print print like it is sorted‘), 20.07 (nýtt brunakerfisyfirlit).
+  <br><sub>2026-11-04 · folk · artifact: session-uppskera 2026-10-28: lotur 532a8e1d, 66624710, 9b70f49c · claude-code</sub>
+- **Agnari þykir mikið af emoji barnalegt og þunnir popup-gluggar ‚ræfilslegir‘ — hann vill faglegra útlit og heilsíðu með góðum lýsingum þegar efnið er mikið.**
+  <br>[preference; agents: thema, joker, framendi, jarvis] 05.08 um stillingasíðuna: ‚þessi emojy voða barnalegir… meira faglegt‘ og ‚popup stillingasíða… frekar full page, með betri lýsingum‘. Á við nýjar síður og glugga.
+  <br><sub>2026-11-04 · folk · artifact: session-uppskera 2026-10-28: lota 1555dbad 2026-08-05 · claude-code</sub>
+- **Agnar vill þétt og nett viðmót: færri takka í röð, undirtakka í stað troðinnar stiku og smáa glugga, því flytja-og-snúa glugginn var crazy large and chunky.**
+  <br>[preference; agents: joker, thema, framendi] 18.09: 3dwork svo crowded, setja frekar auka tabs efst. 22.09: please compact it. Samræmist fyrri mockup-reglu um nett viðmót.
+  <br><sub>2026-11-04 · folk · artifact: session-uppskera 2026-10-28: lota 14b698a2 2026-09-22 · claude-code</sub>
+- **Í Efnislista-glugganum í Brunahólfs-hubbinum og í gatt-admin vill Agnar halda stílnum okkar með gullþemanu og alvöru gulli á völdum stöðum.**
+  <br>[preference; agents: joker, bokari, framendi] 15.10 Efnislisti (deployað 3b8bda2): 'halda aðeins í stílinn okkar með alvöru gull á einhverjum stöðum'. 22.10 gatt-admin: 'notaðu gullþemað sem er í fyrirtækjunum'.
+  <br><sub>2026-11-04 · brunaholf · artifact: session-uppskera 2026-10-28: lota 6db7868a 2026-10-22 · claude-code</sub>
+- **Vinnusvæðið (viewport og hliðarspjöld) á að vera ljóst, aðeins efri stikan dökk gull; Boss-þemað á ekki að vera ofskreytt: rjómalitaður texti og gull aðeins á áherslum.**
+  <br>[rule; agents: joker, thema, jarvis] 18.09: nei ekki svona, vinnusvæðið á að vera ljóst. Samþykkt útlit var Boss-þemað með dökkum gull-ramma og ljósu vinnusvæði.
+  <br><sub>2026-11-04 · brunaholf · artifact: session-uppskera 2026-10-28: lota 14b698a2 2026-09-18 · claude-code</sub>
+- **Takkar á Fjármála-yfirliti og Kröfu yfirliti eiga að vera hægra megin í nokkuð beinni röð niður.**
+  <br>[preference; agents: joker, framendi, rukkari] 03.09 þegar Boss-hönnunin var sett á brunaholf.netlify.app: reyna hafa takkana alla á hægri hliðinni í nokkuð beinni röð niður.
+  <br><sub>2026-11-04 · brunaholf · artifact: session-uppskera 2026-10-28: lota b4e86ba5 2026-09-03 · claude-code</sub>
+- **Beiðnaspjöld hefjast á nafni fyrirtækis (tengill á prófíl) með fyrirsögn beiðninnar á sömu línu hægra megin, og ‚þétt‘ og ‚ítarlegt‘ útlit verða að líta greinilega ólíkt út.**
+  <br>[preference; agents: bord-flettur, joker] 07.08 Agnar: þétt og ítarlegt litu eins út — ítarlegt á að bæta við ~2 línum af texta.
+  <br><sub>2026-11-04 · slokkvitaeki · artifact: session-uppskera 2026-10-28: lota fe668f62 2026-08-07 · claude-code</sub>
+- **data-viewmode er vistuð notendastilling (mobile, table eða desktop) en ekki media query, og hún er þvinguð í mobile í uppsettu appi, svo breyting á stærð vafra breytir ekki útlitinu.** _(likely)_
+  <br>[gotcha; agents: joker, framendi, bord-flettur, thema] Inline !important úr JS vinnur stílblað-!important; 'fake-id' sérhæfni (#view-x#view-x) er notuð til að yfirtaka mobile-lagið. TableLook (patch 319) geymir dálkabreidd og samstillir milli tækja í gegnum AppSettings.
+  <br><sub>2026-11-04 · slokkvitaeki · artifact: session-uppskera 2026-10-28: lota 2b47ca79 2026-08-28 · claude-code</sub>
+- **Myndir eiga að vera aðalatriðið í spjöldum (stórar, 4-5 á breidd) og sýna alla myndina (Heil mynd, hvítt fyllir upp) frekar en zoomaða mynd, og listi er alltaf sjálfgefin sýn.**
+  <br>[preference; agents: joker, thema] Patch 457 (Ársskoðun) og 458 (Brunakerfis/Slökkvikerfis skoðun); stilling í localStorage spj_mynd_heil_v1. Sama regla í gatt-admin ('myndin á að vera mun stærri aðal').
+  <br><sub>2026-11-04 · slokkvitaeki · artifact: session-uppskera 2026-10-28: lota 6db7868a 2026-10-11 · claude-code</sub>
+- **Valstika þýðir hliðar- eða tólastika (vinstri leiðsöguvalmynd í Slökkvitæki, þunn hægri valstika í 3dwork), ekki fellivalmynd.** _(likely)_
+  <br>[terminology; agents: joker, bord-flettur, framendi] 21.09: Fá þunna hægri valstikuna; Drög (38) sem hann sér í valstikunni í Slökkvitæki.
+  <br><sub>2026-11-04 · slokkvitaeki · artifact: session-uppskera 2026-10-28: lota 14b698a2 2026-09-21 · claude-code</sub>
+- **Gögn sem snerta eitt fyrirtæki eiga að birtast sem lítil compact tafla í fyrirtækjakortinu sem sækir beint úr gagnagrunni, ekki á sérstakri lista-síðu.**
+  <br>[preference; agents: joker, thema, framendi] Agnar: 'hvert fyrirtæki myndi bara sækja úr þessum gagnagrunni og verða að lítilli compact töflu inn í company profile'.
+  <br><sub>2026-11-04 · slokkvitaeki · artifact: session-uppskera 2026-10-28: lota 731f63e0 2026-10-14 · claude-code</sub>
+- **Regla Agnars 14.10.2026: ekkert spjald/gluggi má vera blindgata — sýni það gögn sem má breyta verður takki eða hlekkur að vísa þangað sem þeim er breytt (helst efst í horninu á spjaldinu). Fyrsta tilvik: 410 Brunak. verð-glugginn fékk ✎ Breyta verðlista (opnar 273 openPriceEditor); 469 setti sama takka í verkfæraröð Vörur og þjónusta. Yfirferð á öllum spjöldum appsins er í gangi.**
+  <br><sub>2026-10-14 · slokkvitaeki · claude-code · claude-code</sub>
+- **Brunahólf hliðarstika 07.10.2026: sep-hlutir í state.tabs með label = gull ◆-flokkalína (theme.css .tab-sep .sep-label), síður 30 px inndregnar; Breyta-hamur ✎/✕/drag/„Nýr flokkur"; drag færir aðeins línuna. Einskiptis ui._flokkalinurV1 + ui._tiltektV1 (tvítekinn okkarVerkefni, Spurningar faldar). tabs-fylkið fer upp í heilu lagi → save() 1,5 s eftir ræsingu.**
+  <br><sub>2026-10-10 · slokkvitaeki · claude-code · claude-code</sub>
+- **Samþykkja-símasíðan (446) sýnir fylgiskjöl málsins (thjonustubeidni_files, bucket verkbord-files/<id>/<ms>-<nafn>) sem myndaræmu á spjaldinu, líka samanbrotnu; 368 flytur út Samthykkja.skjolMap(ids) (ein fyrirspurn). Regla Agnars 08.10.2026: hvert samþykkismál fær skjáskot af sönnuninni.**
+  <br><sub>2026-10-10 · slokkvitaeki · claude-code · claude-code</sub>
+- **Grai olesanlegi textinn i Brunastals-themanu (kvortun Agnars sidan agust 2026) var ekki einn villa heldur atta CSS-reglur sem gefa ljosgraan ton aetladan hvitu spjaldi: ._devs div.off b/i (--empty #cbd2dc og #d8dde4, 153:3847-48), ._yr grunnur #aab3c0 (153:3825), ._av-yr b #aab3c0 og ._av-yr.none b #c3cad6 (157:1001,1005), ._kt #8a93a5 (157:982), .vkm-num0 #a1a9b6 (390:218), .tbm-sec-n (389:561), _pri-btn med data-pri=0 (175:72). Patch 313 hefur lagad thetta EFTIR A i hverri teikningu. 23.09.2026 fest i stodubladi 313 svo thad se rett vid fyrstu teikningu: skannarinn skrifar nu 0 hluti a 7 af 8 synum (var 261 a arsskodun). REGLA: hver veljari VERDUR ad bera :not() fyrir astandsklasana (.on .now .both .inv-only .penda .ok .prev .old) - an theirra svertir hann lika hvita textann a litudu pillunum; maelt ._av-yr b hittir 100 thar af 44 sem ma ekki snerta.**
+  <br><sub>2026-09-23 · slokkvitaeki · claude-code · claude-code</sub>
+- **16.09.2026 (framhald): Myndamálið leyst án lykils — tóma myndaflísin í patch 367 teiknar nú loftmynd af heimilisfanginu úr Esri World Imagery export-endanum (ein fyrirspurn, bbox um hnitin úr /api/geocode), merkt 🛰 Loftmynd svo hún sé aldrei ruglað við mynd sem Agnar límdi inn. Staðfest lifandi: 600x320 JPEG á Pitstop #543 og Colas #218. Bannerinn sýnir líka 📋 skýrslupunkta úr uttekt_skyrsla_lines (470 staðir, 2023-2026: flokkur, fjöldi, í lagi) með grænni eða gulri flögu — base-lína er þó AÐEINS birt þegar baseið á einn virkan stað, því 1001 af 1078 línum eru aðeins lyklaðar á base og 14 base eiga fleiri staði (Colas #218 sýnir því enga línu, BBÆ Tannlæknastofa #229 sýnir 1x Léttvatn + 1x CO2 allt í lagi). Fasteignaskrá HMS (hæðir, matshlutar, sameign) er á api.hms.is/ords/fasteignaskra og svarar 403 — krefst lykils frá HMS. Landmælingar bjóða ENGA opna staðfangaskrá (aðeins örnefni), svo hnit koma áfram úr Nominatim.**
+  <br><sub>2026-09-16 · slokkvitaeki · claude-code · claude-code</sub>
+- **16.09.2026: Banner fyrirtækjaprófíls (js/features.js) fékk uppflettingar og skráningu. Pinninn og heimilisfangið opna Google Maps á SKRÁÐU heimilisfangi fyrirtækjaskrár þegar það berst, annars okkar. Þrjú merki við kennitöluna: K (Keldan), 1819 og FS (Fyrirtækjaskrá) — Keldan og FS aðeins fyrir félög (kt byrjar á 41+). Skráningarlína sýnir skráð heimilisfang, rekstrarform, stofndag, ÍSAT og forráðamann, gula flögu ef heimilisfang stemmir ekki og RAUÐA flögu ef félagið er gjaldþrota eða afskráð. Skatturinn setur þær línur sem p.highlight undir stofndaginn; kt-lookup skilar þeim í stada og bt_adili. Staðfest lifandi á #1404 Test fyrirtæki (kt Glyms ehf.): Úrskurðað gjaldþrota 23.03.2021, félag afskráð 29.06.2021, skiptastjóri Stefán Bjarni Gunnlaugsson. Fjórar gildrur kostuðu fimm birtingar: fast ?v-merki á stakri skriftu (vörður tools/audit-utgafumerki.cjs), max-age=86400 á kt-lookup svo fyrirspurnin ber &skra=UTGAFA, localStorage-lykill verður að bera sömu útgáfu (ktskra3), og reitir sem voru lesnir en ekki settir í JSON-svarið. Gögn 1819 (opnunartími, vefsíða, netfang, Facebook) eru EKKI sótt sjálfvirkt — sama regla og Já.is.**
+  <br><sub>2026-09-16 · slokkvitaeki · claude-code · claude-code</sub>
 
 ### sweep
 
@@ -938,6 +1189,9 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
 
 ### thjonustubord
 
+- **Þjónustuborðið (patch 368) teiknast inni í Shadow DOM, svo gluggi sem patch festir á document.body fær EKKI stíl borðsins (css() úr patchinum fer inn í skuggann) — slíkur gluggi verður að bera eigin <style> í document.head.**
+  <br>368-thjonustubord5.js l.1877 attachShadow; css patcha sprautast inn um l.1436. Dæmi: 523 opnaKrofur + MODAL_CSS (id yrm-stil), 25.11.2026. data-t5 sem byrjar á „yr-" berst sjálfkrafa í YfirsynRond.smellur (368 l.7061).
+  <br><sub>2026-11-25 · kerfi · kóði · claude-code</sub>
 - **VIP-vakt (513 + /api/vip-postur, 17.11.2026): fyrirtaeki.vip ræður; ósvaraður VIP-póstur efst á Þjónustuborðinu með klukku (grænt→gult 2/3 svartíma→rautt), Tölvupóstar fá hlutann ⚡ VIP**
   <br>Pörun á þjóninum (_vip-postur.cjs): nákvæmt netfang (fyrirtaeki.netfang á VIP-röðum + charlize_contacts approved á kt þeirra) → lén (aldrei almenn lén né eldklar/brunaholf) → kennitala í texta; ALDREI nafn. Lén rekstrarfélags gildir þótt staðurinn hafi annan greiðanda. Ósvarað = sama regla og 448 + 
   <br><sub>2026-11-17 · slokkvitaeki · lota 8 powerplan, grein lota8-vip-vakt · bord-flettur</sub>
@@ -1019,96 +1273,6 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
   <br><sub>2026-09-11 · slokkvitaeki · claude-code · claude-code</sub>
 - **Þjónustuborð 2 (patch 368) er á falinni slóð #bord síðan 11.09.2026 (49d345f): Master = opin mál án starfsmanns EÐA á Charlize (231 claimOldJobs setur óúthlutað eldra en 30 daga á Charlize). Borðið býr í Shadow DOM því Brunastál-þemað þvingar .view .btn og .view h1–h3 með !important. Gamla borðið 231 og spjallið 347 víkja eftir samþykki Agnars.**
   <br><sub>2026-09-11 · slokkvitaeki · claude-code · claude-code</sub>
-
-### oryggi
-
-- **AFagmenn er í loftinu á https://afagmenn.netlify.app (Netlify-verkefni afagmenn, id d4adb1e3-06cd-4ef1-af58-279873de74ec, teymi aggisigurds), birt beint úr möppu 20.11.2026 — EKKI tengt GitHub enn.**
-  <br>Síðan teiknast og föllin svara, en skila „STJORI_DB_URL er ekki sett" þar til þrjár umhverfisbreytur eru settar: STJORI_DB_URL, RITILL_LYKILL, INNLESNING_LYKILL. Tilbúin gildi og SQL-línan fyrir lykilorð stjori_lesari eru í C:\Users\Slokkvitaeki\_vinnuskjol\AFAGMENN-LYKLAR.txt (aldrei í repó né spja
-  <br><sub>2026-11-20 · kerfi · lota 20.11.2026 · oryggi</sub>
-- **Skema stjori (stofnað 20.11.2026) er eigið hólf Annþórs (AKK, uid 3 í hub_adgangar, anninn76@gmail.com): stjori_lesari má stofna og skrifa töflur þar, public er áfram lestur eingöngu; skemað er ekki opið um PostgREST.**
-  <br>Töflur sem hann stofnar sjálfur: stjori.innlesningar (skýrslur lesnar inn um ChatGPT/form), stjori.samantektir, stjori.notur. Síða hans (repo stjori-sida undir hans GitHub, Netlify) les public um fast Netlify-fall gogn.js og skrifar innlesningar um innlesning.js með x-lykill. Mál á hann á Þjónustubo
-  <br><sub>2026-11-20 · kerfi · lota 20.11.2026 · oryggi</sub>
-- **Föll Brunahólfs lokuð með einu hliði 17.11.2026 (Powerplan lota 13): brunaholf/netlify/functions/_vord.js vefur 155 föll neðst í skrá (meginmál óbreytt, _innra = óvarinn handler fyrir bein innri köll). Inn: hub_user-kaka EÐA tíma-tóki x-hub-toki/?_hubtoki= (HMAC session_secret, tilgangur 'hub-api|', 10 mín; myntaður í slokkvitaeki hub-adgangar.cjs hubApiToki()). Hamur í app_kv 'hub_vord' (skraning/lokad + lokud/opin listar; röð vantar = lokað). Brýr: innfelldar BH-síður biðja appið um tóka (js/hub-bru.js ↔ slokkvitaeki plástur 512 + /api/bh-toki); slokkvitaeki-þjónaföll require('./_bh-toki.cjs'); innri BH-fetch fær tókann sjálfkrafa. Í skráningarham er HÆTTULEGT að curla föll (þau keyra); í lokuðum ham svarar hliðið 401 áður en fallið keyrir.**
-  <br><sub>2026-11-17 · slokkvitaeki · claude-code · claude-code</sub>
-- **LÆRDÓMUR 16.11.2026: nýja virknin á /api/verkkaupar (samningsviðræður og meginmál pósta) var fyrst varin með P.requireStaff, sem er ÓVIRKT í loftinu (HUB_STAFF_PASSWORD ekki sett, sjá charlize 2475) — samningsviðræðurnar og allur pósturinn voru opin hverjum sem kunni slóðina frá birtingu ea4d3a2 þar til lokað var. Nú fellur fallið LOKAÐ með hub_user-staðfestingunni (notandi(event) í verkkaupar.js, eins og odin.js/postmoppur.js): ?samningar=1 og samningur/punktur-skrif krefjast innskráningar (401/503/502); detail skilar meginmáli, viðtakendum og viðhengjum aðeins innskráðum (annars postur_lokad:true og útdrátturinn einn). Próf: test/verkkaupar-laest.test.js.**
-  <br>EKKI ÓVARIÐ enn í /api/verkkaupar (eldra en þessi lota, ekki lokað): GET listinn og GET ?name= (kennitölur, taxtar, kröfur, útdrættir pósta), GET ?nytt=1 og POST vistun customer_info. Hver sá sem kann slóðina les þær. Ákvörðun Agnars/oryggi hvort þetta eigi að loka líka (iframe í Slökkvitækis-appinu
-  <br><sub>2026-11-16 · brunaholf · Claude Code 16.11.2026 (lota d2314746) · oryggi</sub>
-- **Á brunaholf.netlify.app er P.requireStaff (_portal.js) ÓVIRKT í loftinu: HUB_STAFF_PASSWORD er ekki sett, svo fallið hleypir ÖLLU í gegn. Nýtt Netlify-fall sem á að vera lokað verður að nota hub_user-staðfestinguna (notandi(event) í netlify/functions/postmoppur.js eða odin.js): undirrituð kaka, virkur notandi, STJORNENDUR = Admin fyrir skrif — og fella lokað (401/503).**
-  <br>Lærdómur 16.11.2026: /api/odin (reglubók Óðins) var birt kl. 20:03 með P.requireStaff og svaraði 200 án innskráningar þar til 20:10 (commit 73f0a3c lokaði). Reglubókin var ósnert (síðasta breyting 19:57, engin skrif í agent_logs, 0 úrskurðir). Eftir birtingu á lokuðu falli: staðfesta með curl að það
-  <br><sub>2026-11-16 · brunaholf · Claude Code 16.11.2026 · odin</sub>
-- **brunaholf /api/gmail-send er LOKAÐ frá 16.11.2026: sendir aðeins fyrir innskráða (hub_user) eða þjón með póst-tóka x-postur-toki. Allur póstur Slökkvitæki-appsins fer um /api/postur-senda (innskráning appsins krafin).**
-  <br>Tókinn: <mínúta>.<HMAC-SHA256(session_secret úr hub_adgangar_stilling, 'postur-senda|'+mínúta)>, gildir 10 mín. Myntaður og staðfestur AÐEINS í hub-adgangar (HUB.posturToki() / HUB.erPosturToki(event)); kallendur: postur-senda.cjs, afgreidsla.cjs, hub-adgangar (aðgangspóstur), daily-health.js. GILDR
-  <br><sub>2026-11-16 · baedi · slokkvitaeki #985 (ea266d5d) + #987 (b1c33e30); brunaholf #475 (afturkallað 3b342f9), #476 (7269f70), #477 (5f95116) · netvordur</sub>
-- **Starfsmannahlið Slökkvitækis LOKAÐ sjálfgefið síðan 15.11.2026 (#982, birt 20e94ff9): gatt-admin, hreyfingaryfirlit, verkbeidni-lokid og skrif vefverslunar krefjast innskráningar appsins (hub_user) — 401 án hennar, 503 ef notendaskráin svarar ekki. Nýju föllin nota H = require('./_starfshlid.cjs'); await H.krefjastStarfsmanns(event). P.requireStaff hleypir engum inn án HUB_STAFF_PASSWORD. Brunahólf (_portal.js requireStaff, 12 föll) er ENN fail-open — bíður ákvörðunar Agnars.**
-  <br>Agnar 15.11.2026: „Já, lokaðu þeim". GILDRA: _portal.cjs má ALDREI krefjast hub-adgangar.cjs (sú krefst _portal.cjs) — hringtengingin gaf föllunum sama skráamengi → sama digest á Netlify → hub-adgangar keyrði búnt _portal og svaraði 500 (deploy-preview #982, innskráning hefði dottið út). Node-próf s
-  <br><sub>2026-11-15 · baedi · PR #982 · commits b7c7003a + [deploy] 20e94ff9 · netvordur</sub>
-- **Kerfisrýni 15.11.2026: .claude/agents/heimaleiga.md og center-hotel.md í opnu slokkvitaeki-repói bera netföng og símanúmer einstaklinga. Það brýtur reglu CLAUDE.md (engin netföng eða símanúmer tengiliða í skrám). Ekki lagað í #978; eigandi er oryggi.**
-  <br><sub>2026-11-15 · baedi · claude-code · claude-code</sub>
-- **Kúnnaminni (scope kunni) má ALDREI fara í skrá sem er committuð: repóin slokkvitaeki, brunaholf og kjarni eru OPINBER á GitHub (mælt 10.11.2026; luna-bridge og verkfaeri eru private). tools/minni.cjs --uppfaera sleppir scope kunni frá 10.11.2026 og segir fjöldann í haus bókarinnar; kúnnaminnið er lesið á skjá með --ferskt eða í hubbnum (Jarvis, Minnið, Kúnnaminni).**
-  <br>Hvort repóin verða gerð private er ákvörðun Agnars — athugasemd við mál 1431 á Þjónustuborðinu (10.11.2026). Sama gildir um aðrar generaðar skrár: prentaðu aldrei scope kunni, tengiliði, netföng eða aðgengi í docs/, commit-skilaboð eða PR.
-  <br><sub>2026-11-10 · baedi · claude-code (eftirfylgni 10.11.2026) · claude-code</sub>
-- **cowork_js_patches er KÓÐI, ekki gögn: forsíður beggja vefja, adgangar.html og verkefnalisti.html sækja code úr töflunni og keyra með new Function() (Netlify-innskot utan git; postsvorun.html:176 í slokkvitaeki ber það í git). Taflan er án RLS og anon má skrifa (mælt 10.11.2026). Raðirnar þrjár eru athugasemdir, óbreyttar síðan 29.07./10.09. Lagfæringin (RLS á + lesregla, engin áhrif á virkni) er fyrsti liður í brunaholf/sql/2026-10-31_loka_anon_skrifum.sql — ÓKEYRT; RLS er ákvörðun Agnars einni (mál #1536, 07.11.2026: „RLS skiptir ekki miklu máli") og athugasemd um þetta eina atriði stendur í málinu.**
-  <br><sub>2026-11-10 · baedi · claude-code (eftirfylgni 10.11.2026) · claude-code</sub>
-- **Síða Annþórs heitir AFagmenn (repo afagmenn, afagmenn.netlify.app í Netlify-aðgangi Agnars) og er byggð á Brunahólf V2 hönnunarkerfinu (brunaholf/vefur/ds/tokens.css + bundle.css, .bh2-* klasar, navy #011f40 / appelsínugult #ff6702 / Poppins).**
-  <br>Útlitið er GÖGN, ekki kóði — sama hugsun og ritillinn í brunaholf/vefur/site/ritill.js: boxin, sidebanninn og titillinn eru JSON í stjori.sida_utlit (ein röð) og því eins á öllum tækjum (regla 15.10.2026). Nýtt box = færsla í SAFN í index.html + fyrirspurn með sama q í netlify/functions/gogn.js. Föl
-  <br><sub>2026-11-04 · kerfi · lota 04.11.2026 · oryggi</sub>
-- **Site Audit 23.08 fann að /api/gatt-admin var án auðkenningar og anon-lykill hafði skrifaðgang; staða lagfæringar óstaðfest.** _(unverified)_
-  <br>Slökkvitæki Site Audit 23.08 — sannreyna áður en samþykkt.
-  <br><sub>2026-11-04 · slokkvitaeki · artifact: https://claude.ai/artifact/WMqHo9Ym7tKdgBKoBthpHC · skjol</sub>
-- **Slökkvitæki-appið sendir anon-lykil í vafrann (js/config.js), svo engin kúnnasíða má keyra á því léni meðan RLS er slökkt.** _(unverified)_
-  <br>Þjónustuvefur — Byggingaráætlun 22.08; Site Audit 23.08.
-  <br><sub>2026-11-04 · slokkvitaeki · artifact: https://claude.ai/artifact/N7mvPuokfwZeyNqtczY7X1 · skjol</sub>
-- **11.10.2026 vildi Agnar hafa Þjónustugáttina (aðgangur Reitir, /gatt/?c=reitir) opna án lykilorðs meðan hann ynni í henni, svo hver sem hafði slóðina gat lesið alvöru gögn.**
-  <br>'Ég vil ekki lykilorðið strax. Þoli ekki að þurfa skrá mig inn 50 sinnum á dag' / 'I will put password later'. Regla í sql/portal_users_open_preview.sql; open_preview-dálkurinn var síðar fjarlægður — staðfestu núverandi stöðu.
-  <br><sub>2026-11-04 · slokkvitaeki · artifact: session-uppskera 2026-10-28: lota 6975db46 2026-10-11 · claude-code</sub>
-- **Fjar-ársskoðunin (brunaholf /skoda.html + /api/skoda) er óvarin: skodun_invites og skodun_submissions eru RLS AF (anon les beint) og skoda.js GET ?list=1 / ?submission= / POST invite hafa enga auðkenningu og CORS * — invite-röðin ber kt, síma og tengilið. Í dag 2 boð + 2 skil, öll 30.06.2026 (prufur, engar undirskriftir), ekkert síðan.** _(unverified)_
-  <br>Mælt 04.11.2026: pg_class.relrowsecurity=false á báðum; `set local role anon; select count(*)` skilaði 2 og 2. brunaholf/netlify/functions/skoda.js:80-160 (engin requireStaff). Skoðanir-flipinn (brunaholf index.html renderSkodanir ~4419) les ?list=1.
-  <br><sub>2026-11-04 · baedi · artifact: greining-04.11:08-thjonustugatt.inbox.json · greining-08</sub>
-- **Brunaholf birtir repo-rót (publish='.') svo skrár þar (CLAUDE.md, sql, _google.js) eru netaðgengilegar — leyndarmál mega aldrei liggja í repo-skrám.** _(likely)_
-  <br>[decision; agents: oryggi, tengingar] 13.06 sagði Agnar ‚there is no exposure risk… I just want it to work‘ og bað um að hætta öryggisrannsókn; 31.07 lak Netlify-tákn í CLAUDE.md sem plain text og var skipt út (NETLIFY_TOKEN er GitHub Actions secret í…
-  <br><sub>2026-11-04 · brunaholf · artifact: session-uppskera 2026-10-28: lotur 532a8e1d 2026-06-13, 8e43dca9 2026-07-31 · claude-code</sub>
-- **teikning_bord er með anon lestur og skrift og company_id (= fyrirtaeki.id) hefur enga FK-tengingu.** _(likely)_
-  <br>[gotcha; agents: oryggi, elon-musk] haedir jsonb geymir hæðir (mynd, merki, crop, veggi).
-  <br><sub>2026-11-04 · slokkvitaeki · artifact: session-uppskera 2026-10-28: lota 6975db46 2026-10-11 · claude-code</sub>
-- **143 af 333 afritstöflum eru án RLS og anon-hlutverkið hefur SELECT og DELETE á þeim — þar á meðal afturköllunarafrit eins og backup_thjonusta_ut_20260908, backup_20261006_rf_leidretting og backup_factcheck_akvardanir_*.**
-  <br>Mælt 04.11.2026 með relrowsecurity + has_table_privilege('anon',…). 118 eru backup_* — allar dagsettar 30.08.2026 eða síðar, því migration enable_rls_on_backup_snapshot_tables (29.08, #279) náði aðeins töflum sem þá voru til; 25 eru cowork_<verk>_<dags>, stg_, trp_, up/downgrade_log og cowork_merge_
-  <br><sub>2026-11-04 · kerfi · artifact: greining-04.11:13-afrit-rambo.inbox.json · greining-13</sub>
-- **charlize_knowledge, charlize_inbox, charlize_artifacts, factcheck_bord, factcheck_akvardanir og verkefnalisti eru með RLS slökkt og anon hefur SELECT/INSERT/UPDATE/DELETE/TRUNCATE — hver sem er með publishable-lykilinn getur skrifað „staðreynd“ sem allir agentar lesa fyrst.**
-  <br>Mælt 04.11.2026: pg_class.relrowsecurity=false og information_schema.role_table_grants (grantee=anon). Til samanburðar eru agent_notes, agent_logs, raddminni og charlize_contacts RLS-á án policy (aðeins service role); artifact_listar hefur aðeins SELECT-policy. Lesendur Charlize eiga að meðhöndla ra
-  <br><sub>2026-11-04 · kerfi · artifact: greining-04.11:12-agentar-minni.inbox.json · greining-12</sub>
-- **Endurskoðunarslóðin sjálf er RLS-laus með anon DELETE: audit_vernd (582 MB, 72.921 raðir), audit_settings_thjappad (74 MB), audit_settings_rod, override_log (8.159) og oryggisnet_keyrslur (89.245). Vafralykillinn getur því eytt sönnunargögnunum sem verja hin gögnin.**
-  <br>has_table_privilege('anon', …,'DELETE') = true og relrowsecurity = false á öllum fimm (04.11.2026). audit_log (3.067) er hins vegar með RLS. Agnar vill ekki missa audit_vernd (lota 1555dbad) — lokun þarf að halda skrifum gikkjanna (service/definer) opnum.
-  <br><sub>2026-11-04 · kerfi · artifact: greining-04.11:10-kerfi-verdir.inbox.json · greining-10</sub>
-- **RLS-staða 04.11.2026: 348 töflur með RLS, 242 án, 590 alls í public. Öll 242 hafa anon INSERT/UPDATE/DELETE. 119 af 242 eru backup-töflur (t.d. backup_20260830_draugataeki) sem fæddust opnar EFTIR RLS-lokun afrita 29.08. Þróunin er aftur í ranga átt: 193 (16.10) → 231 (29.10) → 242 (04.11).**
-  <br>Mælt með pg_tables.rowsecurity og has_table_privilege('anon', oid, …). 770 MB í RLS-lausum töflum. Stærstar: audit_vernd 582 MB, audit_settings_thjappad 74 MB, oryggisnet_keyrslur 34 MB, postfang_tengsl 12 MB, uttaeki 7,2 MB. Ný afritstafla þarf 'alter table … enable row level security' í sama skref
-  <br><sub>2026-11-04 · kerfi · artifact: greining-04.11:10-kerfi-verdir.inbox.json · greining-10</sub>
-- **View-ið skr_ajour_lesid (eigandi postgres, ekki security_invoker, is_updatable=YES) er með INSERT/UPDATE/DELETE-grant til anon, svo anon-lykillinn getur líklega breytt eða eytt ajour_registrations (25 879 raðir) framhjá RLS. Taflan hus_maelingar (32 raðir) er að auki með RLS af og öll anon-réttindi.** _(likely)_
-  <br>Staðfest með information_schema.views (skr_ajour_lesid: is_updatable YES, is_insertable_into YES), information_schema.role_table_grants (anon: DELETE,INSERT,SELECT,TRUNCATE,UPDATE) og pg_class.reloptions (tómt). Skema-skráin skraning.sql veitir aðeins `grant select` — hin réttindin koma úr sjálfgefn
-  <br><sub>2026-11-04 · kerfi · artifact: greining-04.11:09-kjarni.inbox.json · greining-09</sub>
-- **3dwork deilir Supabase-verkefninu með Slökkvitæki og notar töfluna work3d_projects (anon select/insert/update) og bucket work3d, svo öryggisherðing má ekki loka á þau.**
-  <br>[gotcha; agents: oryggi, tengingar] 11.09 kvartaði Agnar þegar storage var læst: then I cant use this stupid thing. Bucket varð einkabucket með slóðaathugun og skjal takmarkað við 1 MB.
-  <br><sub>2026-11-04 · kerfi · artifact: session-uppskera 2026-10-28: lota 14b698a2 2026-09-11 · claude-code</sub>
-- **29.8.2026: RLS kveikt (engar policies) á 182 backup_* / cowork_backup_* / uttaeki_backup_* / _merge_backup_* / app_settings_backup_* afritstöflum. Anon REST á backup_20260829_amount_fill skilar tómu (SQL telur 278 raðir). solur er óbreytt (745).**
-  <br>Migration enable_rls_on_backup_snapshot_tables. Public töflur eftir: 258 RLS on / 107 RLS off (var ~76 on / 289 off). Útilokað af ásetningi: storage_backup_log, cowork_merge_backups, cowork_taeki_sync_backup. Ekki RLS á solur/úttaeki/fyrirtaeki/customers_base.
-  <br><sub>2026-08-29 · kerfi · sql · claude-code</sub>
-- **Live-úttekt 29.8.2026: EDGE_SHARED_KEY er enn ósett á slokkvitaeki.netlify.app — payday-push probe, gatt-admin GET og brunaholf gmail-send eru óvarin**
-  <br>Mælt: GET /api/payday-push?probe=1 skilaði token_obtained=true; GET /api/gatt-admin skilaði access+messages; HSTS til staðar, CSP/X-Frame-Options vantar. RLS-off 289/365 public töflur (var 287 daginn áður). 16/17 buckets public. audit-all 15/15 grænt.
-  <br><sub>2026-08-29 · kerfi · sql · claude-code</sub>
-- **VEL_HEARTBEAT_TOKEN var sett og deployað 28.8.2026 — fjarkeyrslu-hliðið er LOKAÐ. EDGE_SHARED_KEY er enn ósett**
-  <br>Staðfest með prófun eftir deploy: GET ?taka=1 án token -> 401, með röngum token -> 401, POST action=skila án token -> 401. Vefurinn heill á eftir (daily-health, debtors, customer-map, doc-index allir 200). ATH: BER GET á /api/vel-skipun (ÁN taka=1) svarar enn 200 og listar biðröðina — sú leið fer ek
-  <br><sub>2026-08-28 · baedi · kóði · claude-code</sub>
-- **ÓKLÁRAÐ 28.8.2026: skipta þarf um Supabase secret key — brunaholf2 (sb_secret_5hBMm…) lak í skjámynd og á að afturkalla**
-  <br>Nýr lykill brunaholf3 er ÞEGAR til í Supabase (Settings > API Keys > Secret keys). Réttri röð þarf að fylgja svo vefurinn detti ekki: (1) afrita brunaholf3, (2) setja sem SUPABASE_SERVICE_ROLE_KEY í Netlify env fyrir brunaholf-síðuna, (3) redeploy — 20+ functions nota lykilinn, (4) uppfæra luna-brid
-  <br><sub>2026-08-28 · baedi · agnar · claude-code</sub>
-- **RLS er slökkt á 287 opinberum töflum (mælt 28.8.2026) og publishable-lykillinn er borinn fram í _bundle-0.js — hver sem opnar vefinn getur lesið þær beint**
-  <br>Leysir af færslu 21 sem sagði 66 töflur. Supabase-ráðgjafinn skilar 452 athugasemdum alls: 287 rls_disabled_in_public, 43 security_definer_view, 5 töflur MEÐ policy en RLS slökkt (policy-in gera því ekkert). Meðal berskjaldaðra: customers_base, customer_documents, payday_invoices_slokk, invoice_draf
-  <br><sub>2026-08-28 · baedi · sql · claude-code</sub>
-- **Aðgangskóðar berast í tölvupósti frá umsjónaraðilum — þeir mega hvorki fara í Charlize né í nótur**
-  <br>Skráðu "kóði fylgir í pósti frá umsjónaraðila", aldrei kóðann sjálfan.
-  <br><sub>2026-08-07 · baedi · greining · chat</sub>
-- **Engir lyklar eða tokens í nótum, skjölum eða þekkingargrunni — aðeins hvar þeir fást**
-  <br>Netlify PAT rennur út milli lota og sækist í User Settings -> Applications -> Personal access tokens.
-  <br><sub>2026-08-07 · baedi · agnar · chat</sub>
 
 ### bord
 
@@ -1258,83 +1422,84 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
 - **NLSH manadarlok (02.09.2026): brunaholf /api/nlsh-stada?til=YYYY-MM skilar uppsafnadri Done-talningu per verklid (stakar) i lok manadar - reitur 'Stada i lok manadar' a nlsh.html med Afrita-takka. Agnar limir dalkinn i samningsbladid (Google Sheet) sem reiknar heildir/verd sjalft. Talan stemmir EKKI upp a stak vid bladid: ~510 skraningar halfkladar/ekki merktar Done (ekki_done i svarinu) - vitad og i lagi. SQL-fall nlsh_stada (service_role eingongu), VERK-kortlagning deild ur nlsh-uppgjor.js.**
   <br><sub>2026-09-02 · slokkvitaeki · claude-code · claude-code</sub>
 
-### arsskodun
+### kunnaskra
 
-- **„Skoðað 2026 án gagna“ er ekki fundur fyrr en Stólpa-reikningar jan–apríl 2026 og vinnublaðsmál á borðinu hafa verið lesin — 12 af 13 slíkum féllu 10.11.2026**
-  <br>Blobbið arsskodun_customers.last_year_inspected=2026 án skýrslu, sölu eða last_insp 2026 gaf 13 félög; 9 áttu Stólpa-reikning jan–apr 2026 (reikningsflæði appsins byrjaði 29.05.2026), 2 áttu vinnublaðsmál (#901, #1032), 1 var þekkt tvítak. Eftir stóð AFL Starfsgreinafélag (mál #1593), þar sem steps_
-  <br><sub>2026-11-10 · slokkvitaeki · sql · claude-code</sub>
-- **Afrit án frumrits (mælt 10.11.2026): úttektarskýrslur þar sem ÖLL eintök félags og árs eru merkt is_duplicate með dup_of tómt eru oftast raunverulega skýrsla ársins (Drive-innflutningur merkti bæði eintökin). Próf sem útilokar is_duplicate segir þá ranglega „engin skýrsla“. 2026: 8 félög leiðrétt eftir PDF-lestur (163, 225, 328, 238, 242, 274, 308, 345). Eftir afmerkingu parar auto_pair_customer_document sjálft en setur vantar_reikning þótt Stólpa-reikningur sé til á félaginu — athuga parið á eftir. Eldri ár: 77 félagsár 2022–2025 óyfirfarin (verkefnalisti a23bf402).**
-  <br><sub>2026-11-10 · slokkvitaeki · claude-code · claude-code</sub>
-- **Reitir-staðirnir tíu (fyrirtaeki 1854–1863, stofnaðir 11.10.2026, óvirkir en í þjónustu) eru prófunargögn — ekki telja þá með í úttektum á tómum félögum**
-  <br>Agnar 04.11.2026: „Reitir var bara test, þarft ekkert að pæla í þeim í bili.“
-  <br><sub>2026-11-10 · slokkvitaeki · agnar · claude-code</sub>
-- **Þjónustuverkstæði (patch 190) frá 10.11.2026: tæki með uttaeki.status=loaned teljast á verkstæði; félagið fer í vinnslu og skrefin Farið og Verkst. leiðast af því sjálf (effSteps, skráð false vinnur), fjöldinn sést á spjaldi og endursækist á 20 s. Útklippur af skönnuðum vinnublöðum eru í töflunni vinnublad_utklippur (fyrirtaeki_id, ar, url, magn, stada) og sjást í samanbrotnum Vinnublað-hluta á spjaldinu.**
-  <br><sub>2026-11-10 · slokkvitaeki · claude-code · claude-code</sub>
-- **year_factcheck 2026 er staðnað: 309 gap · 266 claude · 14 human; ekkert skrifað síðan 24.09.2026 og human_by tómt í öllum 1.991 röðum. 171 gap-raðir bera forsenduna 'Ekki komið að skoðun … (yfirfarið 23.08.2026)' og hjá 125 þeirra er mánuðurinn kominn (ágú–nóv); 97 gap-raðir eiga arsskodun_report_facts.report_year=2026.**
-  <br>isDoneYear (153-arsskodun.js:1475–1485) skilar false á gap nema klaradCur-par sé til, svo '26 getur verið rautt þótt skýrsla sé komin (sama og Charlize #129/#435). 69 af 309 gap eru á fyrirtækjum utan þjónustu. Hreinsun er ákvörðun Agnars.
-  <br><sub>2026-11-04 · slokkvitaeki · artifact: greining-04.11:02-taeki-arsskodun.inbox.json · greining-02</sub>
-- **year_factcheck.status leyfir aðeins claude, human og gap; skýring á gati sem er „ekki komið að“ fer í note-dálkinn.** _(unverified)_
-  <br>Ársskoðun 25/26, 23.08 (fjórða staða var á verkefnalista).
-  <br><sub>2026-11-04 · slokkvitaeki · artifact: https://claude.ai/artifact/WwwZm3HKc4efe4jZdUrjj3 · skjol</sub>
-- **Í reikningaflokkun ársskoðunar teljast kóðar 315/320 til brunakerfis (Brunahólf), Yfirferð/Hleðsla + 060 Skýrslugerð og vottun til úttektar og hrein vörusala til búðar.** _(unverified)_
-  <br>Ársskoðun 25/26, 23.08.
-  <br><sub>2026-11-04 · slokkvitaeki · artifact: https://claude.ai/artifact/WwwZm3HKc4efe4jZdUrjj3 · skjol</sub>
-- **Yfirlit sýnir mánuð síðustu skoðunar svo sjáist hvenær 12 mánuðir eru liðnir; símanúmer má víkja úr yfirlitssíðu fyrir mánuðinn.**
-  <br>[decision; agents: sara-organizer, kunnaskra] 21.07 Agnar: ‚lesid inn hvada mánuđi síđasta skodun var… sja per mánuđ‘; samningur á að sjást á fyrirtækjaprófíl.
-  <br><sub>2026-11-04 · slokkvitaeki · artifact: session-uppskera 2026-10-28: lota f9bb2316 2026-07-21 · claude-code</sub>
-- **Eftir 'LISTI STAÐFESTUR' mega reitirnir NÆSTA SKOÐUN og SÍÐASTA SKOÐUN áfram vera breytanlegir — læsingin má ekki ná til dagsetninga.**
-  <br>[rule; agents: sara-coworker] Agnar: 'stóri grái glugginn á að vera opinn fyrir breytingum… ég á alltaf að geta ýtt á þennan gráa og breytt'. Útfært í patch 224 (.ut-list.locked).
-  <br><sub>2026-11-04 · slokkvitaeki · artifact: session-uppskera 2026-10-28: lota 17c4cd7a 2026-09-26 · claude-code</sub>
-- **Mánuðurinn sem skráður er á úttektarskýrslu (FRAMKVÆMD) ákvarðar næstu skoðun á næsta ári, ekki dagsetningin sem skýrslan er skráð.**
-  <br>[rule; agents: sara-coworker, hype] Agnar gerði skýrslu sem gleymdist í apríl og vildi að apríl réði næsta skoðunarmánuði. Sama hugsun í Afköst (14.10: miða við skoðunarmánuð). Útfærsla var ókláruð þegar lotan endaði — staðfestu í kóða.
-  <br><sub>2026-11-04 · slokkvitaeki · artifact: session-uppskera 2026-10-28: lota 17c4cd7a 2026-09-26 · claude-code</sub>
-- **Aðfangareikningar frá birgjum (t.d. Stólpi, N1, Rögg) eiga ekki heima í customer_documents sem viðskiptavinareikningar því þeir bjaga tölur.** _(unverified)_
-  <br>Ársskoðun 25/26, 23.08 (13 fundust).
-  <br><sub>2026-11-04 · slokkvitaeki · artifact: https://claude.ai/artifact/WwwZm3HKc4efe4jZdUrjj3 · skjol</sub>
-- **render() í 153-arsskodun.js sameinar DOM (sameinaMain/sAdskota) og GEYMIR hnúta sem hafa klasa sem kemur hvergi fyrir í nýja HTML-inu — nýr hluti sem á að hverfa (t.d. „fannst ekki á þessum lista" kassinn) verður að skila földum staðgengli með sama klasa (nv-ars), annars stendur hann eftir.**
-  <br>Mælt í prófun 29.10.2026: kassinn hvarf ekki þegar leitin var tæmd fyrr en arsFelaKassi skilaði alltaf `<div class="nv-ars nv-ars-tom" style="display:none">` í stað tóms strengs. Vaktað af tools/audit-nyskraning-kt.cjs. Ársskoðun-listinn sýnir líka aðeins fyrirtæki í þjónustu (er_i_thjonustu / subsc
-  <br><sub>2026-10-29 · slokkvitaeki · kóði · claude-code</sub>
-- **„Í vinnslu" í Ársskoðun kviknar nú af OPINNI ferð (inspection_trips) með hökum og engum reikningi (ferdVinnsla), slokknar þegar reikningur er til; handvirkt OFF = -1. Áður þýddi „Í vinnslu" að árið væri líðandi (núll skjöl) á fimm stöðum (199, 403, 404). Blátt „á verkstæði" er LEITT (status=loaned), skrifar aldrei uttekt:true. Skýr afskráning (removed_from_service_at eða subscribed=false) trompar tækjatölu í hasArs (TRS 30.09.2026: 649→631). Gleymt-flaggan útilokar endurvirkjuð (36) og afskráð (5) félög: 132→91, „↩ sýna líka 41 undanskilda"; Gleymt-súlan stálgrá nema valin (rautt er valmerki strimilsins).**
-  <br>Lotur d677398f 24.–30.09 og 9896dddc 23.09.2026.
-  <br><sub>2026-10-16 · slokkvitaeki · afrit lotu · claude-code</sub>
-- **Ársskoðun-leiðrétting 09.10.2026 (#1191/#913): Colas Gullhella #218 bar tölur Álfhellu og Óseyrarbrautar → 32 úr eigin skýrslu 5905; Heimaleiga HQ #269 bar Mána → 6 (2025); skjal 656 „Aðalskoðun Hjallahrauni" fært af Pitstop #543 á #1411; 13 Ársskoðunarlistar færðir að lesinni skýrslu. Afrit backup_20261009_arsskodun_1191_913. app_settings_merge þarf ALLA 8 equipment-lykla og uttaeki-raðir verða að fylgja (153 telur _unit_count úr þeim).**
-  <br><sub>2026-10-10 · slokkvitaeki · claude-code · claude-code</sub>
-- **Ársskoðun tækjatölur (02.10.2026): eftir #879 má urMinni aðeins lesa DB.cache.units þegar DB._unitsComplete er satt; fyrstaBordHledsla sækir heildina einu sinni. Prófílsneið og ræsi-skyndiminni án complete-fána eru ekki heild. Live f36020b.**
-  <br>#879 tæmdi backgroundRefresh. Án _unitsComplete urðu SLT/BSL/RS 0 á nánast hverri röð. Teikningaskoðari #887/#888 var þegar á master (1. hæð, 2. hæð, Skýrari veggir, 3D á Fiskislóð 1612). Mergað sem [deploy] Morgunlag: tækjatölur og teikningaskoðari. Aldrei node deploy.js.
-  <br><sub>2026-10-02 · slokkvitaeki · kóði · chat</sub>
-- **Prentsýn Fyrirtæki í þjónustu (153 printList, 01.10.2026): les ársflísar (td[data-yrcell] ._yr klasar + u>i.rep/inv) og stöðuplötu (span._st--*) beint úr tr._ars-row á skjánum svo prent = skjár; Áætl., Akstur, Forg., GÓ, ferðanóta úti að ósk Agnars; tfoot{display:table-row-group} annars endurtekur Chrome fótinn á hverri síðu. audit-hopp-load krefst ?v=20261001hopp á 153 — ekki hækka það merki.**
-  <br><sub>2026-10-01 · slokkvitaeki · claude-code · claude-code</sub>
-- **Reikningur búinn til með beinni SQL-innsetningu kveikir EKKI á Ársskoðunar-þrepinu „reikningur" — ArsWorkflow.markInvoice keyrir bara úr finalizeVisit (patch 165)**
-  <br>Ársskoðunar-staðan býr í app_settings.settings->arsskodun_customers[<fyrirtaeki_id>]: steps_<ár> = {uttekt, skyrsla, send, reikningur}; öll fjögur true → last_year_inspected=<ár> og field_inspected_year=0 („Lokið"). Skýrslan (CompanyInspectionReport.open(coId) í vafra, sjálfvistast idempotent) setur
-  <br><sub>2026-09-12 · slokkvitaeki · kóði · claude-code</sub>
-- **Úttektarplan í Leiðsögn (patch 373, lifandi 12.09.2026): v_uttektarplan gefur 🔋 lánstæki, ✓ úttekt staðfest (Ársskoðun segir ógert en reikningur/sala með yfirferð eða skýrsla sýnir úttekt) og 💰 enginn reikningur á árinu. stolpi_reikningar er með RLS án policy, svo security_invoker-yfirlit sér hana aðeins gegnum uttektarplan_stolpi_kt(date), sem skilar bara kennitölum. Án þess voru 24 af 76 💰-merkjum röng. uttaeki.last_insp ber gagnavinnudaga (01.02/01.03 innflutningur, 07.–09.09 tæki úr prófíl og skýrslur eftir á) og má ekki nota sem skoðunardag: tímaregla gerði 6 af 7 merkjum röng.**
-  <br><sub>2026-09-12 · slokkvitaeki · claude-code · claude-code</sub>
-- **Afritaðir Ársskoðunarlistar (12.09.2026): sami tækjalisti stendur á öllum stöðum sömu kt hjá Steypustöðinni (29 × 6 = 174, skýrslur segja 123 á fimm), Pizzunni (5 × 8), Endurvinnslunni (listi Austurhrauns × 4) og Aðalskoðun (#261/#612). Rót: master-skýrslu-pörun eftir kt. Tillögur með skýrslu+reikningi á Þjónustuborði #948–#951; Ársskoðun ræður, svo Agnar samþykkir.**
-  <br><sub>2026-09-12 · slokkvitaeki · claude-code · claude-code</sub>
-- **„Búið 2026" hoppaði 386↔338 (08.09.2026): fyrsta bakgrunns-sóknin (show → backgroundRefresh → loadAll) fór af stað áður en DB.sb var stofnað → _loadAllInner skilaði tómu, dataSig óbreytt, engin endurteiknun; gögnin komu svo með loadAll sem 190/304 kveiktu, án teiknunar. Lagað: _loadAllInner bíður eftir client (≤10 s), dataSig telur fcCur/klaradCur/_misraemi, repaintIfChanged() í lok hverrar hleðslu. Greiningartól: console.info „[arsskodun] bg-refresh {changed}".**
+- **Breiðhöfði 13 er frá 25.11.2026 EINN staður: fyrirtæki #219 „Nesdekk - Breiðhöfði“, kt 520402-2410 (Vagneignir ehf., greiðandinn, customers_base 1260), í þjónustu, 18 tæki. Tvískráningin #1947 „Vagneignir ehf. - Nesdekk“ var sameinuð inn í #219 og er mjúk-eydd. Rekstrarfélagið „Bílabúð Benna“ nær því yfir þrjár kennitölur og FJÓRA staði: #532 Krókháls 9 og #1612 Fiskislóð 41 (Bílabúð Benna ehf), #1853 Dalshraun 10 (Nesdekk ehf.) og #219 Breiðhöfði 13 (Vagneignir ehf.). Afsláttarhópur 3 (15%) gildir áfram á öllum fjórum.**
+  <br>Agnar 25.11.2026: „matt. sameina undir Nesdekk - Breiðhöfði“. #219 lifir (teikningar, búnaðargreining, samningur og saga standa óhreyfð); kennitala hans færð úr 420296-2079 (Nesdekk ehf.) á 520402-2410 því vörur og þjónusta á Breiðhöfða 13 fara á Vagneignir (Guðmundur 12.11.2026, sjá #2450). Næsti r
+  <br><sub>2026-11-25 · baedi · Lota 25.11.2026, mælt í gagnagrunni, gátt-API og fyrirtækjaprófíl eftir breytingu · claude-code</sub>
+- **Breytt hnit berast á ALLAR vélar: geocode_cache.updated_at (kveikja hækkar aðeins við breytt lat/lng) + 156 saekjaBreytt() við ræsingu og þegar flipinn birtist (≥ 5 mín.) yfirskrifar staðbundin hnit; stimpill _slokk_gc_stamp. Staðbundið minni (_slokk_gc) vann áður alltaf og gamall pinni sat eftir á hinum vélunum.**
+  <br>Magnupphleðsla 156 syncLocalToShared notar nú ignore-duplicates (merge-duplicates hefði dreift gömlum pinna). Handvirk neyðarleið í vél sem sýnir gamlan pinna: GeocodePrewarm.saekjaBreytt().
+  <br><sub>2026-11-23 · slokkvitaeki · lota 23.11.2026 (mál #1744) · claude-code</sub>
+- **Heimilisfang breytt á HVAÐA LEIÐ SEM ER (SQL, agent, innflutningur) → pinninn fylgir sjálfkrafa á ~1–2 mín.: kveikja trg_zz_pinni_bidrod → pinni_bidrod → pg_cron pinni-bidrod (hver mínúta) → /api/geocode → geocode_cache __co__:<id>. Þú þarft ekki að gera neitt.**
+  <br>Pinni sem er fyrir (geocode_cache eða AppSettings-blobbinn — 757 blobblyklar en aðeins 249 í töflunni; uppruni oftast local-sync) stendur ef nýja hnitið er innan 150 m og víkur annars aðeins fyrir Staðfangaskrá; fyrir Nominatim er hann ekki hreyfður og viðvörun birtist í kt_breyting_log. Stöðu sérðu
+  <br><sub>2026-11-23 · slokkvitaeki · lota 23.11.2026 (mál #1744) · claude-code</sub>
+- **Heimilisfang breytt → geopunktur og hús uppfærast við vistun gegnum Uppfærsluborð (431) „Uppfæra eftir heimilisfangi“; ALDREI eigin fetch á /api/geocode eða hus-upplysingar — 431 skilar tilbúnu 503**
+  <br>Uppfærsluborð (431, __ub431) er fetch-hlið sem stýrir sjálfvirkum sóknum (kennitala, hús, kort) og skilar tilbúnu 503 `{}` (0 ms, engin Netlify-haus) nema skýr aðgerð leyfi (medBeinu eða Endurnýja-smellur). Playwright/vafri sýnir þetta sem „503 á /api/geocode“ — það er hliðið, ekki þjónninn (curl á 
+  <br><sub>2026-11-23 · slokkvitaeki · lota 23.11.2026 (mál #1744) · claude-code</sub>
+- **„Breyta“ á fyrirtækjaspjaldinu opnar gluggann í 00-legacy (openEditModal), EKKI 14-companies-openedit; rétt eftir hleðslu gat .single() skilað fylki og glugginn opnast með öllum reitum tómum**
+  <br>hookBreytaButtons (00-legacy, 1 s tímamælir) tekur yfir „Breyta“ í smell-fasa. .single() á fyrirtaeki gat komið sem FYLKI úr minnislagi rest-samnyting rétt eftir hleðslu (mælt á lifandi vef 23.11: c.nafn undefined → tómir reitir; seinna kom hlutur). Lagað í 00-legacy: Array.isArray(c) → c[0], engin 
+  <br><sub>2026-11-23 · slokkvitaeki · lota 23.11.2026 · claude-code</sub>
+- **Staðfest orsök tvítaksins: sjálfvirk pörun (199 autoSave) skrifar par undir GAMLA greiðandanum þegar vafri heldur gömlu spjaldaröðinni eftir kt-breytingu — vörn á grein par-ekki-undir-gamla-base (LIVE 23.11 með [deploy] 9e54a578)**
+  <br>Par 1742 (2025, base 327) varð til 14:08 með updated_at úr vafranum (savePair), eftir að kt-keðjan hafði fært staðinn á 1295. autoSave spyr nú fyrirtaeki.customer_base_id áður en par er skrifað; óvissa leyfir skrif, handvirk Tengja óbreytt. Parið 1742 stendur enn (eytt EKKI) — kunnaskra/Agnar ákveða
+  <br><sub>2026-11-23 · slokkvitaeki · lota 23.11.2026 · claude-code</sub>
+- **Fyrirtækjaspjald: „Viðskipti <ár>“ (500-profill-i) taldi kreditfærða reikninga með — 78.680 í stað 39.340 eftir bakfærslu; lagað á grein kort-kreditfaerd-ekki-med (LIVE 23.11 með [deploy] 9e54a578)**
+  <br>Talan var lesin úr hreyfingalistanum (403) án þess að sleppa röðum með .kredit; „alls“ (403) og Ársskoðun (153, kreditnótur frádregnar) voru rétt. Eftir lagfæringu: spjald #424 sýnir 39.340 (mælt á lifandi gögnum). Sama grein: „Síðasta úttekt“ velur aldrei kreditfærðan reikning. Próf test/profill-kr
+  <br><sub>2026-11-23 · slokkvitaeki · lota 23.11.2026 · claude-code</sub>
+- **Opinn vefur/vafri með gamlan customer_base_id getur skrifað document_pairs undir GAMLA greiðandanum eftir kt-breytingu (tvítak) — grunnurinn leiðréttir það ekki enn** _(likely)_
+  <br>Mælt 23.11.2026: eftir kt-breytingu á spjaldi 424 (base 327 → 1295) birtist par 1742 (2025, skýrsla 1450 + reikningur 9648) undir base 327 þótt skjölin séu á 1295 (par 775 er þar fyrir). Líkleg orsök: biðminni vafra (Companies.list) heldur gamla base. Eyðið EKKI — skráið og vísið á kunnaskra/Agnar. 
+  <br><sub>2026-11-23 · slokkvitaeki · lota 23.11.2026 · claude-code</sub>
+- **Breyting á kt, nafni eða heimilisfangi fyrirtækis krefst EINNAR aðgerðar starfsfólks (breyta reitnum á spjaldinu): grunnurinn færir allt með customer id og viðvörun segir hvað þarf mannshönd**
+  <br>customer_id = fyrirtaeki.id breytist aldrei. kt → kt_breyting_faera (greiðandi + uttaeki, customer_documents, document_pairs, umsjonarpostur_tengsl, fyrirtaeki_virkni, krofu_verkferli, thjonustubeidni, crm_cache, uttekt_skyrsla_lines) AÐEINS ef staðurinn er eigin greiðandi og enginn annar staður dei
+  <br><sub>2026-11-23 · slokkvitaeki · lota 23.11.2026 (mál #1744, orð Agnars) · claude-code</sub>
+- **Framhald heimilisfangsyfirferðar 18.11.2026 — 'koma í gott stand' eftir kunnaskra-agent: (1) Árakur 5 (fid 145): þrjú skjöl í viðbót (293, 485, 971) könnuð með sömu aðferð. 293 og 485 höfðu sömu kt-sönnun (511281-0409) og 1090 — fluttar á Víðivangur 5 (fid 965), 293 merkt tvítak af 3022. 971 (Foss stéttarfélag, Klapparstígur 5, ekkert kt, ekkert félag fannst) aftengt alveg (fyrirtaeki_id/customer_base_id null). ÞRJÁR stale document_pairs (27, 366, 1558) sem vísuðu á flutt/aftengd skjöl undir 145 voru eyddar. FJÓRAR year_factcheck-raðir (2023-2026) sem sögðu 'tæki passa'/'staðfest' á fölskum forsendum eru nú 'gap' með skýringu — ATH: 2 tæki ERU samt skráð á félaginu (last_insp 2026-05-01, úr horfnu skjali 4026), svo þetta gæti verið alvöru en pappírslaust. Árakur 5 á núna ENGIN skjöl, 0 document_pairs — heiðarlegri staða en falskt grænt. (2) Alta/Krosshólmi kerfisgatið sem kunnaskra-agent fann: skrifaði NÝJA document_pairs-röð (id 1731) fyrir Alta (fid 480) ár 2026 sem vísar beint á Krosshólmis skjal (1684) — leyfilegt því UNIQUE-takmörkunin er aðeins á customer_documents.drive_file_id, ekki document_pairs.report_doc_id. Alta sýnir nú 2026-skoðunina réttilega. Líka: document_pairs 1336 (Víðivangur 5, 2025) vantaði report_doc_id þrátt fyrir að skýrslan (3022) væri til — tengt. Afrit: backup_20261118_arakur5_skjol, backup_20261118_arakur5_yearfactcheck. Almenn regla staðfest: þegar umsjónaraðili fær skýrslu, má skrifa SÉR document_pairs-röð á húsið sjálft með sama report_doc_id — engin UNIQUE-árekstur, aðeins customer_documents sjálft má ekki eiga skjalið tvisvar.**
+  <br><sub>2026-11-18 · slokkvitaeki · claude-code · claude-code</sub>
+- **Sannreynt 18.11.2026: Krosshólmi ehf (fid 344, kt 600815-1560) er umsjónaraðili/leigusali (ISAT 68.20.2) með RÉTT eigið lögheimili Haðalandi 8 (Fyrirtækjaskrá staðfestir) — óháð því að þeir panta/greiða úttektarskýrslur fyrir hús sem þeir sjá um (hér: Alta ehf, Ármúla 32, fid 480 — þegar sannreynt 11.11.2026 án fráviks). customer_documents hefur UNIQUE á drive_file_id, svo sama skjal getur EKKI átt tvær raðir (eina per félag) — því sýnir document_pairs enga 2026-skoðun á Alta (síðasta ár þar er 2025) þótt skoðunin VAR gerð, bara skráð undir Krosshólmi (id 1684, nótu bætt við til skýringar 18.11.2026). Þessi UNIQUE-takmörkun er almenn regla: umsjónaraðila-skýrslur sem þjóna einu húsi birtast ALDREI sjálfkrafa á húsinu sjálfu í document_pairs-yfirliti — athuga þarf umsjónaraðilann handvirkt.**
+  <br><sub>2026-11-18 · kerfi · claude-code · claude-code</sub>
+- **18 Brunahólfs-greiðendur fengu röð í customers_base 18.11.2026 (Agnar: já, bæta við; base-id 1270–1287; nafn staðfest í fyrirtækjaskrá með /api/kt-lookup): Eykt, Mannverk, GG verk, Reitir atvinnuhúsnæði, Eimskip Ísland, Alva fasteignir, Fagraf, Engjavellir 5a-5b húsfélag, Rekstrarfélag Kringlunnar, LL21, Lífland, Karína, Landslagnir, Húsa og lóðaverktakar, HH hús, B-Sól, Össur Iceland, Brauð og co. Ástæða: v_kunni_postur lyklast á customers_base, svo samþykktir tengiliðir greiðenda án raðar þar tengdu engan póst. Samþykkt 100 tengiliðir (aðeins source ‚netfang skráð á fyrirtæki‘ eða ‚lén á skráðu netfangi fyrirtækis‘, ekkert netfang sem er þegar tengt öðru félagi); fyrst mælt að pósturinn sé beinn (nær allt með ≤4 viðtakendur, engin verkfundakeðja eins og hjá AH Pípulögnum). Tengdir póstar 3.612 → 4.039, audit-vidbotarnetfong grænt. EKKI samþykkt: Eimskip (15 raðir, allar ágiskun á léni) og Reitir atvinnuhúsnæði (@reitir.is-netföngin eru þegar tengd móðurfélaginu Reitir hf., base 1211). STÖÐVAÐ vegna rangrar kennitölu: kt sem customer_info hefur á Símann hf. er í fyrirtækjaskrá Ásar hf.; kt á Gunnarsfell Leigufélag er Hamraborg 11 ehf.; Dalvegur 24 ehf. og Hótel Lóa ehf. finnast ekki í fyrirtækjaskrá — leiðrétta customer_info áður en raðir eru stofnaðar. Afrit/afturköllun: app_kv backup_20261118_kunnar_grunnrodir.**
+  <br><sub>2026-11-18 · slokkvitaeki · claude-code · claude-code</sub>
+- **Prófílgögn greiðenda yfirfarin 16.11.2026: 12 prófílar stofnaðir í customer_info (Egilsgata 14 húsfélag, Arnarhvoll, Hagvirki, Lagnaprýði, Landspítali, Mýrargata, Rafís, Salblikk, STV, Tilraunastöð HÍ, Veislan, Vesturgata 22); kt fyllt í pricing_guide fyrir átta greiðendur; taxti úr síðasta SENDA reikningi (9.951 / 14.927) settur á KELDUR, Kringluna, Stórhöfða 29 og Súðavog 7; GG verk helst á 9.951 (Agnar staðfesti 16.11.2026). Reikningsnetfang 10 félaga fyllt úr Payday-greiðendaskránni (payday_vidskiptavinir.netfang = sama netfang og Payday sendir reikninga á).**
+  <br>Enn vantar: taxta hjá Salblikk og STV Verktökum (enginn sendur reikningur til að afrita úr) og Framkvæmdafélaginu Laugavegi (Heklureitur er gata-samningur, ekki klst-taxti — ekki villa); netfang hjá Eimskip (ekkert í Payday né pósti). Reglan „sendur reikningur er verðið“ gildir — aldrei giska á tölu
+  <br><sub>2026-11-16 · brunaholf · Claude Code 16.11.2026 (lota d2314746) · kunnaskra</sub>
+- **Brunahólfs-verkstaður fær teikningaborð með takkanum „＋ Stofna teikningaborð“ í verkstaðaglugga hubbsins (/api/verkstadur action stofna_bord, 11.11.2026, mál #1464): falið félag „Brunahólf - <verkstaður>“ á kt 520417-2300 (grunnur 330, óvirkt, ekki í þjónustu) tengt í verkstadur_info.slokk_company_id. teikning_bord-röðin verður fyrst til þegar Teikningin í Slökkvitæki vistar. Prófið bjó til #1944 Ármúli 25.**
+  <br><sub>2026-11-11 · slokkvitaeki · claude-code · claude-code</sub>
+- **fyrirtaeki.status = 'óvirkur' á félögum stofnuðum 02.06.2026 úr Samningar.xlsx er innflutningsmerki, ekki ákvörðun — það segir ekkert um hvort félagið sé hætt; er_i_thjonustu og viðskipti ráða**
+  <br>Mælt 10.11.2026 í audit_vernd: Garðyrkjufélag Íslands, THG Arkitektar, Þemasnyrting og Stefanía Unnarsdóttir báru „óvirkur“ frá fyrstu skráðu færslu og voru síðar sett í þjónustu með sölu 2026. Leiðrétt í virkur. Handvirk afvirkjun (patch 174) sést sem breyting úr virkur í óvirkur í audit_vernd.
+  <br><sub>2026-11-10 · slokkvitaeki · sql (audit_vernd) · claude-code</sub>
+- **Staða 04.11.2026 á opnu kt-málunum frá 16.10: customers_base á 0 tvíteknar kt; Versa (base 1071) og Pumpingiron (base 1081) eru horfnar og Menja #908 er eytt. Enn opið: Bæjarlind 12 (#601 í þjónustu og #628 ekki, hvor með 20 tæki á sitt hvorri félags-kt) og Akurhús ehf. (ekki til í kerfinu). Ótengd lifandi fyrirtæki eru nú 19 (0 í þjónustu, öll án kt), ekki 221 eins og C#12 segir.**
+  <br>Uppfærir lærdóm 16.10.2026 í brunaholf/.claude/agents/kunnaskra.md:253 og Charlize #12. Sameiningartólið (236) hefur enn „~325 / 23 / 93“ í haus; núna 19 fyrirtaeki, 42 vidskiptavinir og 82 sölur án customer_base_id. 28 base-raðir eru með ógilda kt-lengd og 13 með ranga vartölu (8 eru „(sameinað í #
+  <br><sub>2026-11-04 · baedi · artifact: greining-04.11:01-fyrirtaeki-kunnar.inbox.json · greining-01</sub>
+- **17 raðir „Brunahólf - <verkstaður>“ í fyrirtaeki (stofnaðar 03–04.11.2026, t.d. #1910 Skúlagata 26) hanga á customer_base_id 330 (Brunahólf ehf). Þær eru teikningaborðs-hólf fyrir verkstadur_info.slokk_company_id, ekki þjónustukúnnar (er_i_thjonustu false, 0 tæki). 9 þeirra bera kt verkkaupans ≠ base.**
+  <br>Uppruni: brunaholf/sql/2026-11-03_verkstadur_brunaholfun.sql (HT-02.11). Þær eru 9 af 10 kt-misræmum staður↔base sem mælast 04.11 (8 af 9 kt eiga enga customers_base-röð). Ekki tengja, sameina eða „laga“ kt á þeim eftir base; ekki telja þær sem kúnna.
+  <br><sub>2026-11-04 · baedi · artifact: greining-04.11:01-fyrirtaeki-kunnar.inbox.json · greining-01</sub>
+- **fyrirtaeki_virkni er ein röð per customer_base_id og fyrirtaeki_id er alltaf LÆGSTA lifandi staðar-id félagsins (bh_fyrirtaeki_virkni_uppfaera: order by f.id limit 1). Því eiga 103 af 622 stöðum í þjónustu enga virkni-röð: 61 af því virkni félagsins er máluð á systkinastað, 42 eiga hvorki sölu né skýrslu.**
+  <br>Fyrir rekstrarfélög (20 fjölstaða-base í töflunni) segir virkni-röðin „síðasta sala/skýrsla“ félagsins, ekki staðarins. Notið hana aldrei sem staðarsönnun (sama regla og þekja: alltaf á stað). Lesendur: Þjónustuver póstar 309 (C#769) og 368. Mælt 04.11.2026.
+  <br><sub>2026-11-04 · baedi · artifact: greining-04.11:01-fyrirtaeki-kunnar.inbox.json · greining-01</sub>
+- **charlize_yfirlit(kt) er bilað: PL/pgSQL-breytan `nafn` skyggir á dálkinn í `select max(nafn) from fyrirtaeki` → villa 42702 „column reference nafn is ambiguous“ um leið og kt finnst ekki í charlize_contacts — 381 af 551 kt í þjónustu (04.11.2026), m.a. Berjarimi 10-16 sem á kúnnaminni.**
+  <br>Um anon-REST (POST /rest/v1/rpc/charlize_yfirlit) kastar það ALLTAF, líka fyrir Heimaleigu sem er í charlize_contacts: RLS er á charlize_contacts með 0 policies og fallið er ekki SECURITY DEFINER, svo anon sér 0 tengiliði og lendir í bilaðri greininni. Varaleið þar til lagað: lesa v_charlize_kunni +
+  <br><sub>2026-11-04 · baedi · artifact: greining-04.11:01-fyrirtaeki-kunnar.inbox.json · greining-01</sub>
+- **contact_log (Samskiptasaga-flipinn á fyrirtækjaspjaldinu, js/patches/24-contact-log.js) hefur 0 raðir. Patchinn er hlaðinn en hefur aldrei vistað neitt; samskiptasaga kúnna býr í email_digest, crm_cache og samskipti_tengd.**
+  <br>Taflan hefur athugasemd „skrifuð úr 24-contact-log.js“; RLS slökkt. Enginn agent nefnir hana. Mælt 04.11.2026: select count(*) from contact_log → 0.
+  <br><sub>2026-11-04 · slokkvitaeki · artifact: greining-04.11:01-fyrirtaeki-kunnar.inbox.json · greining-01</sub>
+- **Til að sýna væntanlegum viðskiptavini kerfið eru eignir hans skráðar sem 'í þjónustu en óvirkar' (og sýnidæmi sett í prufuham án þess að snerta tækjaskrá) svo allt appið nái til þeirra.**
+  <br>[how-to; agents: kunnaskra, framendi] Reitir (um 150 eignir) sem viðskiptavinur utan þjónustu; Dalshraun 1 og Hilton Reykjavík með sýnishorn (20 léttvatn, slöngur, brunakerfi). Eignir tengdar á kennitöluprófíl.
+  <br><sub>2026-11-04 · slokkvitaeki · artifact: session-uppskera 2026-10-28: lota 6db7868a 2026-10-11 · claude-code</sub>
+- **Það er engin sérstök eignaeining í gagnagrunninum: customers_base er greiðandinn (ein röð á kennitölu) og fyrirtaeki er staðurinn/byggingin (auðkennd af kt + stadur_nr, innri lykill fyrirtaeki.id); eign jsonb á fyrirtaeki geymir mynd, m2, byggingarár, tegund og hnit.** _(likely)_
+  <br>[how-to; agents: kunnaskra, sara-coworker] Þegar skrifað var: 1.229 staðir, 643 í þjónustu; eign jsonb fyllt á 10 röðum, öllum Reitir. rekstrarfelag er frjáls texti á customers_base.
+  <br><sub>2026-11-04 · slokkvitaeki · artifact: session-uppskera 2026-10-28: lota 6975db46 2026-10-11 · claude-code</sub>
+- **uttaeki er teljari en ekki skrá: raðir eru einnota og allt nema status 'urelt' telst í notkun; location er frjáls texti.** _(likely)_
+  <br>[rule; agents: kunnaskra, sala-reikningar] Samkvæmt skjölum í repóinu; skodunar_saga tengist með unit_id.
+  <br><sub>2026-11-04 · slokkvitaeki · artifact: session-uppskera 2026-10-28: lota 6975db46 2026-10-11 · claude-code</sub>
+- **Sameign hússins (Húsfélag X) og fyrirtækin í sama húsi/á sama heimilisfangi eru ÓLÍKIR viðskiptavinir með eigin tæki, kt og reikninga. Aldrei kalla húsfélag tvítak af fyrirtæki út frá heimilisfangi eða tækjafjölda; tvítak krefst sama nafns/kt/starfsemi.**
+  <br>Agnar 01.11.2026: "Það er stundum sameign hússins og fyrirtækin sér". Mistök mín í rannsókn á 15 félögum 03.06 (docs/FELOG-15-INNFLUTT-3-JUNI-20261101.md).
+  <br><sub>2026-11-01 · slokkvitaeki · claude-code · claude-code</sub>
+- **HIDE MODE fyrir óvissu (Agnar 08.09.2026: 'getur kannski sett þau í hálfgert hide mode. allt sem er smá óvissa með. filter.'). Nýir dálkar á fyrirtaeki: ovisst (boolean), ovisst_astaeda (text — ÁSTÆÐAN ER SKYLDA í reynd, flagg án hennar verður ráðgáta síðar) og ovisst_sett. Sama mynstur og is_bank_only: falið úr venjulegum sýnum, sést í eigin síu '🕶 Óvissir (faldir)' í patch 157, ALDREI eyðing og alltaf afturkræft. Merkt 173 félög sem eiga EKKERT tengt sér — hvorki tæki (talið á BÁÐA vegu), sölu, skjal, skýrslu né úttektarreikning. Þau eru EKKI rusl: komu úr fimm listainnflutningum (70 þann 06.08, 40 þann 02.06 o.fl.), 165 bera gilda kennitölu og 108 eru á höfuðborgarsvæðinu — þetta er markhópalisti fyrir stækkunina, ekki sorp. Allir viðskiptavinir fór úr 1124 í 951.**
   <br><sub>2026-09-08 · slokkvitaeki · claude-code · claude-code</sub>
-- **Spjöldin þrjú efst á Fyrirtæki í þjónustu (Fjöldi/Búið/Eftir) telja úr SÖMU síu og flögurnar (filteredSorted með mánuði + póstnúmer tekin út, fela-slepptu heldur) og flögurnar bera fjöldann (08.09.2026, Agnar: „Eftir-takkinn gefur 157 en rauði kassinn segir 236"). Rauða spjaldið las áður v_thjonustu_tolur.eftir_2026 = í ársskoðun − 2026-skýrsla skráð (576−340) — önnur skilgreining en ⏳ Eftir. Undirlínan segir hvað er talið.**
-  <br><sub>2026-09-08 · slokkvitaeki · claude-code · claude-code</sub>
-- **Prófíll á að stemma við annaðhvort úttektarskýrslu eða reikning. 08.09.2026: 127 tæki (serial AE20260908-0001…0127, notes „auto-equip 20260908") stofnuð á 14 tómum prófílum úr nýjustu staðreynd (Hólabrú, K Apartments 41, Soffía Jónsdóttir 16, Nesdekk 16 …). Aðferðin er sú sama og fyrri auto-equip-lotur (AE20260626…, AE20260821…): flokkur → gerð/stærð (Léttvatn 6 L, ABC Duft 6 kg, CO2 5/2 kg, Brunaslanga, Reykskynjari). Afturkalla: delete from uttaeki where serial like 'AE20260908-%'.**
-  <br><sub>2026-09-08 · slokkvitaeki · claude-code · claude-code</sub>
-- **TÆKI-dálkurinn á Fyrirtæki í þjónustu (153) telur AÐEINS prófílinn (uttaeki á fyrirtaeki_id, status ≠ urelt) eða handvirka yfirskrift — skýrslu-/reikninga-staðreyndir (arsskodun_report_facts / uttekt_reikningur_facts) yfirskrifa töluna ALDREI (Agnar 08.09.2026, Hólabrú: 5 SLT úr skýrslu vs 0 á fyrirtækjasíðu). Þær eru eftirlit: ⚠ ≠-merki + sían „Stemmir ekki" þegar prófíll stemmir hvorki við skýrslu né reikning (SLT/BSL/RS). Vörður tools/audit-taeki-profill.cjs.**
-  <br><sub>2026-09-08 · slokkvitaeki · claude-code · claude-code</sub>
-- **Ársskoðun 07.09.2026 (Kirkjuvellir #708: '26 RAUTT þótt úttektarskýrsla #9890 og R-000843 væru til — Agnar: „Afhverju er ekki hægt að láta þetta rusl bara virka"): orsökin var vélskrifað year_factcheck gap-flagg frá 23.08 („ekki komið að skoðun") sem 187 lét trompa skýrsluna (gap kemur á undan effRep í yrCls; aðeins klarad-par trompaði gap — parið hjá Kirkjuvöllum var vantar_reikning eftir manual_unlink 30.08). 13 slík tilvik (gap eldra en staðrétt skýrsla): Kirkjuvellir, Center Hótel ×5, Bleksmiðjan, Daggarvellir 4, Fornhagi 11-17, Metal, Mítra, Pumpingiron (2026), Félag ísl atvinnuflugmanna (2024) → status gap→claude með nótu, prev_status=gap, afrit backup_20260907_year_factcheck_gap. 4 rows þar sem skýrslan er ELDRI en flaggið látnar standa (Stjörnu-Oddi 2026, Augnlæknastofan Mjódd/Hannesarholt/Vélafl 2024 — sópurinn sá skjalið og hafnaði). Kóðavörn í 187 (0d8f5ec): staleGap = gap með human_by tómt OG customer_documents.uttektarskyrsla.created_at > year_factcheck.updated_at → skýrslan ræður; loadFc ber nú updated_at/human_by (fcMeta), loadLoc ber created_at (locAt). 153 isDoneYear er ósnert (fc gap → false) — treystir á gagnaleiðréttinguna.**
+- **fyrirtaeki.created_at ER EKKI SKRÁNINGARDAGUR — hann er innflutningsdagur. Öll félög bera created_at á bilinu 2026-04 til 2026-09 (þegar appið var byggt): 2026-05 ein og sér ber 496 félög, 2026-06 ber 489. Sía á 'nýskráð eftir dagsetningu X' gefur því merkingarlausa niðurstöðu sem lítur sannfærandi út (mín sía 07.09.2026 gaf 0 kandídata). Notaðu FYRSTU RAUNVERULEGU VIRKNI í staðinn: min(solur.created_at), min(customer_documents.doc_date), min(arsskodun_report_facts.report_year).**
   <br><sub>2026-09-07 · slokkvitaeki · claude-code · claude-code</sub>
-- **07.09.2026 kl. 12:30: 36 fyrirtæki „án samnings" með úttektarskýrslu/úttektarreikning 2025–26 sett aftur í þjónustu að ósk Agnars („mátt kannski bara setja fyrirtækin aftur í þjónustu, ég hendi þeim aftur út þegar ég er búinn að skoða þau betur") — fyrirtaeki.er_i_thjonustu=true + arsskodun_customers[id].subscribed=true (AppSettings.save úr appinu) + 36 færslur í override_log (page „claude-code an-samnings-uttekt 2026-09-07"). Afrit: backup_20260907_er_i_thjonustu. Sleppt (5) skv. Agnari: Gára (aukaþjónusta með skipakúta, óregluleg búðarsala), GK-bílar (rútufyrirtæki, slatti á sumrin, ekki í þjónustu), Partýbær (annar greiðandi á heima í þjónustu), Staðgreitt (999999-9999), ICS ehf. (bank-greiðandi). Listi: claude/an-samnings-uttekt-2026-09-07.md. Fyrirtækjaþjónusta 683→719, án samnings 441→405. Status „óvirkur" var látinn standa á 4 (Þemasnyrting, Meistaralagnir, Einar Örn, Stefanía) — sá dálkur felur ekkert í 153/157.**
+- **Allt fyrir garðinn ehf. var tvískráð: #1761 (í þjónustu, 6 tæki með fyrirtaeki_id, customer_base) er hið rétta; #923 var munaðarlaus tvítaka (0 sölur/skjöl/mál/skýrslur/tæki, engin base) og lét audit-fk-join roðna (nafnasamsvörun án FK). Sett í ruslið (deleted_at) 07.09.2026 með nótu. Regla: þegar audit-fk-join roðnar á „by-name N, by-fid 0" — athuga FYRST hvort tvítaka sé í fyrirtaeki áður en tæki eru endurtengd.**
   <br><sub>2026-09-07 · slokkvitaeki · claude-code · claude-code</sub>
-- **komid_a_tima_enginn_akstur stekkur vid hver manadamot — thad er dagatalid, ekki afturfor. 01.09.2026: 25 -> 46 (+21) af thvi fyrirtaeki med inspect_month=9 urdu a tima a midnaetti. Sama gerist 1. hvers manadar.**
-  <br>Sannreynt med thvi ad keyra sia maelisins med man=8 og man=9 a somu gognum: 52 -> 73, mismunur nakvaemlega 21. Vidvorunin er RETT — thessi 21 tharf ad komast a aksturslista — en valdurinn er dagatalid. Athuga: 27 faerslur i arsskodun_customers eiga ekkert lifandi fyrirtaeki (maelirinn telur 46 thar 
-  <br><sub>2026-09-01 · slokkvitaeki · sannreynt 01.09.2026 · claude-code</sub>
-- **Dálkar sem „vantar" á síma í Ársskoðun eru oftast VILJANDI faldir í 314-arsskodun-mobile-compact.js, ekki bilaðir**
-  <br>Fannst 28.8.2026 eftir að Agnar spurði margsinnis um heimilisfang og tækjafjölda á síma. Reglan bar athugasemdina „Hide desktop-only columns: heimilisfang, tæki, forgangur" og faldi þá með display:none!important — á meðan póst-dálkurinn (eitt umslag) hélt 26% af skjábreiddinni. Lagað: póstur 7%, naf
-  <br><sub>2026-08-28 · slokkvitaeki · kóði · claude-code</sub>
-- **„Skýrsla vantar" í ársskoðun 2026 er í meirihluta ekki gat heldur ógjaldfallin skoðun**
-  <br>Af 326 gap-röðum fyrir 2026 voru 198 einfaldlega ekki komnar á gjalddaga (skoðunarmánuður sept–des) þegar yfirferð fór fram 23.08.2026. Aðeins 81 var raunverulega gjaldfallið. Skoðunarmánuður kemur úr v_skodunar_manudur (arsskodun_report_facts → uttekt_reikningur_facts) og til vara úr uttaeki.last_i
-  <br><sub>2026-08-23 · kerfi · cowork factcheck 23.08.2026 · cowork</sub>
-- **Ferðanóta á Ársskoðun (fyrirtaeki.plan_note) tapaðist stundum: vistun var aðeins debounced-á-input (600ms) + þögult console.warn, og sjálfvirk endurteikning sópaði reitnum áður en debounce greip.**
-  <br>Lagað #669 (patch 153-arsskodun.js): blur-vistun strax + fókus-varnaglar sem sleppa render() meðan reitur er í ritun + logProblem(plan_note_save_failed) og rauð útlína á bilun. Mynstur að varast: debounce-only vistun + full endurteikning = tapaður innsláttur.
-  <br><sub>2026-08-20 · slokkvitaeki · kóði · claude-code</sub>
+- **Tækitegund CO2 samræmd 06.09.2026 (Agnar: „já samræma co2"): 5 tæki (TMP-raðnúmer, Center Hótel Þingholt/Arnarhvoll, Endurskoðun og reikningshald, Stálnaust) voru „CO₂" en 527 „CO2" → öll CO2 í uttaeki.type. Uppsprettur í kóða lagaðar: modal.js option-gildi, 176-unit-type-column TYPES, 00-legacy merkimiði (var CO² með yfirskrift). v9 BASE_TYPES heldur báðum til samsvörunar. vorur.nafn er enn blandað (CO₂/Co2/co2) — ekki snert.**
+  <br><sub>2026-09-06 · slokkvitaeki · claude-code · claude-code</sub>
 
 ### gatt
 
@@ -1405,6 +1570,72 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
 - **Þjónustuvefurinn (/gatt/) taldi ekki Brunaslöngur — framendinn harðkóðaði spjaldið sem þankastrik og API-ið sótti ekki equipment.brunaslongur**
   <br>Sýnishornið (?demo=1 Center Hótel) sýnir 77 slöngur. Lifandi Center Hótel sýndi þankastrik og 245 slökkvitæki (slöngur innifaldar í total_devices). Lagað í PR 799: skýrsla fyrst, v_uttaeki_fid_rollup.bsl sem vara; slökkvitæki = total_devices minus slo. Plaza 44+39, heild 168+77. Heimaleiga 25 slöngu
   <br><sub>2026-08-30 · slokkvitaeki · kóði · chat</sub>
+
+### oryggisnet
+
+- **thjonusta.fyrirtaeki_id er FK á fyrirtaeki með on delete cascade (frá 29.11.2026, gagnalikan_5): hörð eyðing staðar (110 hreinsun göngukúnna, 🗑️ í 00-legacy) tekur þjónusturaðirnar með; stadur_atburdir hefur engan FK og sagan stendur. Opinbera leiðin er áfram soft-delete (160, deleted_at). Án cascade hefði hörð eyðing fallið á 23503.**
+  <br>Netvörður 29.11.2026 (athugasemd a). Lagað sama kvöld með gagnalikan_5_heimild_og_cascade.
+  <br><sub>2026-11-29 · slokkvitaeki · lota 29.11.2026 gagnalíkan (netvörður) · claude-code</sub>
+- **Kveikjur sem vefja allt í `exception when others then return NEW` (trg_thjonusta_fra_blob, trg_thjonusta_fra_fyrirtaeki, 29.11.2026) stöðva aldrei vistun — NEMA við QUERY_CANCELED (statement_timeout), sem PL/pgSQL grípur ekki með OTHERS. Skrif sem breytir skoðunarmánuði á hundruðum staða í EINNI app_settings-vistun kostar ~3 setningar per stað og gæti farið yfir 3 s þak anon-lykils; mæla fyrsta bulk-innflutning. Dagleg skrif (einn staður) kosta < 20 ms.**
+  <br>Netvörður 29.11.2026, úrskurður SAFE á PR slokkvitaeki #1039 / brunaholf #491. Kallleið: AppSettings.save → rpc app_settings_merge → UPDATE app_settings → AFTER UPDATE OF settings.
+  <br><sub>2026-11-29 · slokkvitaeki · lota 29.11.2026 gagnalíkan (netvörður) · claude-code</sub>
+- **anon-lykillinn (publishable, js/config.js) les ekki lengur kjarnatöflurnar né v_stadur_yfirlit (401 permission denied, lokað ~24.11.2026). Vafri innskráðs notanda fer á authenticated-JWT (db.js:34–56, sb_jwt úr innskráningunni). Afleiðing: gagnaverðir með innbyggðum publishable-lykli (audit-canon-stadur) verða rauðir eða tómir án þess að kóði hafi bilað, og REST-samanburður með þeim lykli er ógildur („0 munur" á tómu svari). Nýtt view sem appið á að lesa fær grant til authenticated, ekki anon.**
+  <br>Mælt 29.11.2026 af netverði: fyrirtaeki, uttaeki, solur, app_settings, arsskodun_report_facts, uttekt_reikningur_facts, v_stadur_yfirlit, v_skodunar_manudur, v_thjonustu_tolur, v_stadur_kerfi → 401 fyrir anon. app_problems: canon_stadur_load_failed „permission denied for view v_stadur_yfirlit" 24.11
+  <br><sub>2026-11-29 · slokkvitaeki · lota 29.11.2026 samhengi (netvörður) · claude-code</sub>
+- **Veiði-vaktin virðir lokað mál (lokid_af ≠ veidi-vaktin): raðir þess teljast úrskurðaðar, aðeins nýjar raðir vekja nýtt mál. v_skeytamidlun_vantar er ekki lengur vöktuð.**
+  <br>tools/veidi-vaktin.cjs skrifar lykla raðanna í notes (‹raðir: …›); eldri mál lesin á R-númeri/nafni. Þurrkeyrsla 17.11: gamli kóðinn hefði stofnað 3 mál, nýi 0. Einnig 17.11: audit-ein-heimild-krofur var RAUÐUR í hverju vinnutré sem heitir ekki slokkvitaeki (slóð frá ../<nafn>) — lagað, ekki raunver
+  <br><sub>2026-11-17 · slokkvitaeki · lota 9 (17.11.2026) · kerfisrynir</sub>
+- **audit-agentar telur aðeins COMMITTAÐAR skrár: hann er grænn í vinnutré fyrir commit og getur rauðnað í CI á sömu breytingu (10.11.2026: agentinn samthykktir fór úr 5 í 6 skrár á eftir). Keyrðu audit-all --static aftur EFTIR commit; lagfæringin er raunverulegur lærdómur lotunnar í agentinn með node tools/agent.cjs --skra, ekki tóm snerting.**
+  <br><sub>2026-11-16 · slokkvitaeki · lota 32e6afff (lotuúttekt 16.11.2026) · claude-code</sub>
+- **CI Slökkvitækis (verdir) klónar brunaholf main. Lagfæring sem vörður les í systur-repóinu verður að vera sameinuð í brunaholf Á UNDAN PR-inum í slokkvitaeki, annars er verdir rautt á réttum kóða (10.11.2026: audit-regex-bakstrik á PR 972, lagfæringin beið í brunaholf PR 454).**
+  <br><sub>2026-11-16 · baedi · lota 32e6afff (lotuúttekt 16.11.2026) · claude-code</sub>
+- **audit_vernd-taflan (audit-vörnin) má ekki fjarlægja þótt hún stækki — minnkaðu risa-raðirnar, ekki vörnina.**
+  <br>[rule; agents: oryggi, kerfisheilsa, hradi] 05.08 var taflan 846 MB í 20.441 röðum (~42 kB á röð). Agnar: ‚má ekki taka í burtu þessa vernd‘ og ‚vill bara ekki að mikilvæg gögn detti út‘.
+  <br><sub>2026-11-04 · kerfi · artifact: session-uppskera 2026-10-28: lota 1555dbad 2026-08-05 · claude-code</sub>
+- **Útgangskóði tail eða grep í röri gatar ekki push — lestu niðurstöðu node tools/audit-all.cjs sjálfur; þekkt gagnarauð (ekki kóðavilla): fk-join, para-tegund, payday-samraeming, solu-id, t-s-i.** _(likely)_
+  <br>[gotcha; agents: netvordur] Skrá sem fer yfir verndaðar slóðir (10/233/254, 121/pos.js, payday-push, 153/187) fylgir netvordur-gátlistanum og uppfærir docs/ORYGGISNET.md.
+  <br><sub>2026-11-04 · slokkvitaeki · artifact: session-uppskera 2026-10-28: lota 17c4cd7a 2026-10-05 · claude-code</sub>
+- **Netvörður 31.10.2026 (PR #939): ^-akkerið í payday-push.cjs:454 /^Viðbótarúttekt við (R-\d+)/ er EINA vörnin sem heldur „Viðbót við R-… (ný tæki)“ frá venjulegum kröfum — 17 af 70 krafa_note bera R-númer annars staðar (t.d. R-001109 „Endurútgáfa R-001029 …“). audit-payday-lysing læsir það ekki: stökkbreyting sem fjarlægir ^ eða víkkar í /(R-\d+)/ helst GRÆN. Regex-vörður þarf neikvætt dæmi sem LÍKIST (venjuleg nóta með R-númeri), ekki aðeins nótu án R-númers. Mælt: buildPayload master vs grein á öllum 1120 sölum × 2 = 0 munur.**
+  <br>Harness í vm hleður buildPayload úr báðum útgáfum; gervisala með krafa_note eins og 488:466 skrifar gefur aðeins nýja línu í description, línur/upphæðir óbreyttar.
+  <br><sub>2026-10-31 · slokkvitaeki · claude-code · claude-code</sub>
+- **14.10.2026 — eqGroups (153:873) tekur FORFLOKKUÐU lyklana slt/bsl/rs fram yfir fínflokkana (lettvatn, duft2 …) ef einhver þeirra er != null. Blob-færsla arsskodun_customers[543] (Pitstop, í þjónustu, 4 tæki) ber enn {rs:0,bsl:0,slt:4}. Hver ritari sem leggur fínflokka ofan á (224 markListiStadfest á master, 165 afritEftirUttekt frá lota8) skilur slt:4 eftir: S verður 8 á móti T=4, audit-t-s-i fer RAUTT og summu-lesarar (345 Staðan, ai-context) sýna tvöfalt. Lagfæring: setja gömlu lyklana á null (deep-merge yfirskrifar með null; eqGroups fellur þá á fínflokkana), aldrei 0 (0 != null og eqGroups sýnir þá 0 tæki).**
+  <br>netvordur yfirferð lota8 (165 afritEftirUttekt + vorur.js legsteinn). Mælt með app_settings REST: aðeins EIN færsla (543) ber gömlu lyklana.
+  <br><sub>2026-10-14 · slokkvitaeki · claude-code · claude-code</sub>
+- **Sýnilegi Breyta-takkinn á fyrirtækjaprófíl fer EKKI í Companies.openEdit (14) heldur í 00-legacy openEditModal (00-legacy.js:2836, capture + stopImmediatePropagation, krókur á 1 s fresti) sem sækir ferska röð með select('*') og skrifar 7 reiti. 14 næst aðeins með beinu kalli eða fyrstu ≤1 s eftir teikningu. Mæling á 14 í vafra verður að kalla Companies.openEdit beint og segja það — smellur á takkann mælir legacy-gluggann.**
+  <br><sub>2026-10-14 · slokkvitaeki · claude-code · claude-code</sub>
+- **Full úttekt 07.10.2026 (93 verðir, skráð í oryggisnet_keyrslur): 89 græn, 4 rauð — fk-join (Menja ehf. tvískráð #908/#1531 sama kt, tækin 9 á 1531 → sameina), solu-id (R-001055 Kristinn drög án kúnna), T=S 2 ný brot (fyrirtæki 661 prófíll 14/skýrsla 16, 1488 5/15), payday-samræming (R-001018 Kötlufell 9 og R-001052 Furugrund 66 bakfærð án nýs reiknings).**
+  <br><sub>2026-10-07 · slokkvitaeki · claude-code · claude-code</sub>
+- **16.09.2026 (leiðrétting á staðreynd 585): CARTO-flísarnar sem settar voru inn með 79ef524 prenta „API KEY REQUIRED" þvert yfir kortið — þær krefjast lykils. Kortaflísar eru því á Esri World Street Map: https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x} með höfundarmerkinu Flísar © Esri, HERE, Garmin, © OpenStreetMap contributors (birt a3f1122). Reglan sem þetta kenndi: flísabreyting telst ekki prófuð fyrr en kortið hefur verið SKOÐAÐ á skjámynd, ekki bara talið — bæði OSM-blokkin og CARTO-vatnsmerkið skila stöðu 200. Vörðurinn tools/audit-kort-flisar.cjs fellur nú líka á basemaps.cartocdn.com. Landmælingar Íslands bjóða aðeins EPSG:3057 í WMTS, svo opinbera íslenska kortið krefst Proj4-vörpunar í Leaflet.**
+  <br><sub>2026-09-16 · slokkvitaeki · claude-code · claude-code</sub>
+- **16.09.2026: OpenStreetMap lokaði á Slökkvitækja-appið fyrir kortaflísar og skilar „Access blocked"-mynd með stöðu 200 á hverja flís — ekkert kall fellur og ekkert log sést. Merkið er að sama 6,8 kB myndin komi fyrir öll hnit, líka án undirléns. Sjö kóðastaðir (155, 161 tvisvar, 178, 219, 268 og newfeatures.js) sækja nú flísar á https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png með höfundarmerkinu © OpenStreetMap contributors © CARTO. Staðfest lifandi eftir birtingu 79ef524: 12 af 12 flísum hlóðust frá CARTO í kortinu í Fyrirtæki í Þjónustu. Hnitaleitin (Nominatim gegnum okkar eigið /api/geocode) var ósnert og svaraði 200. Vörður: tools/audit-kort-flisar.cjs, grunnlína 0, kyrrstæður svo hann keyri í pre-push.**
+  <br><sub>2026-09-16 · slokkvitaeki · claude-code · claude-code</sub>
+- **15.09.2026: Reikningsskjal úr appinu (brunaholf uttekt-upload.js) vistaðist án vidskiptategund, svo auto_pair_customer_document paraði búðarsölu sem úttekt (7 pör, Pitstop og Colas-Gullhella merkt klarad; vörðurinn sá aðeins 2). Lagað í DB: trg_customer_documents_erfa_tegund erfir tegund sölunnar (solur.num) við vistun og auto_pair losar reikning úr röngu pari þegar tegundin breytist (+teg_breyting); 34 skjöl stimpluð, 7 pör losuð með UPDATE, afrit í audit_vernd. Vörður audit-para-tegund: T1 notar tegund sölunnar, T2 óstimpluð reikningsskjöl með sölu = 0. ATH: bud er ekki öruggt merki um að reikningur sé ekki úttekt — úttekt þar sem tækin koma í búðina er rukkuð með yfirferðar- og hleðslulínum (Hamraborg ehf R-000577, JDÓ ehf R-000531), svo gleymt-sýnirnar sía búð ekki út. sql/2026-09-15_para_tegund_erfd.sql**
+  <br><sub>2026-09-15 · slokkvitaeki · claude-code · claude-code</sub>
+- **Frá 15.09.2026 ([deploy] 2cdc01f) stofnar payday-push XML-höfnunarmál á Þjónustuborðinu með merkjunum samthykki + spurning og samantekt „Þarf frá þér: …" (pósturinn fór / Vantar netfang á <nafn> / drög / enginn reikningur), svo þau lenda undir „Þarf svar frá þér" í Samþykkja-hamnum (368aa), ekki „Tilbúið — bara samþykkja". Vörðurinn tools/audit-payday-xml-skraning.cjs keyrir skraXmlHofnun á gervineti og synaXmlHofnun (166) í gervi-DOM. Lærdómur fyrir alla verði sem taka fall úr skrá með regex: vörðurinn prófar FYRSTU skilgreininguna en JavaScript keyrir þá SÍÐUSTU — krefjast nákvæmlega einnar skilgreiningar (netvörður 15.09.).**
+  <br><sub>2026-09-15 · slokkvitaeki · claude-code · claude-code</sub>
+- **14.09.2026 (seinni lota): 48-notifications tapaði röðum — tæki á gjalddaga næstu 30 daga eru 2.118 en ópöguð sókn sá 1.000 (bjallan 1055 alls → 2173). solur (832 raðir, +5,5/dag, 1000 um miðjan október) sett í BIG í audit-pagination og 30 ópöguð svör blaðsíðuflett fyrirfram. Vörðurinn hertur: segment endar við næsta .from( (fyrirspurnir í sama Promise.all földu hver aðra) og .in(dálkur, [fastur listi]) telst ekki afmörkun. Athugasemdahreinsirinn er sameiginlegur í tools/_athugasemdir.cjs (fjórir verðir). Gáttin (gatt.js → v_next_inspection) les handvirkan skoðunarmánuð úr app_kv en appið vistar hann í app_settings: 63 staðir sýna viðskiptavinum rangan eða engan mánuð; lagfæring í sql/2026-09-14_v_next_inspection_app_settings.sql bíður beitingar.**
+  <br><sub>2026-09-14 · slokkvitaeki · claude-code · claude-code</sub>
+- **14.09.2026: .limit(N) með N>1000 hnekkir EKKI 1000-raða þaki PostgREST (sama gildra og .range(0,2999): HTTP 200, engin villa). Töpuðu röðum: 153 v_skodunar_manudur 1000 af 1250, 236 customers_base 1000 af 1152, 27 fyrirtaeki 1000 af 1250 og 1000 af 1180. Allar 20 slíkar í js/ blaðsíðuflettar með DB.fetchAll + einkvæmri röðun; FAST-reglan í tools/audit-pagination.cjs gerir .limit(N>1000) RAUTT án grunnlínu. Athugasemda-hreinsirinn þar les nú strengi, sniðmát og regex: sá gamli tók image/* inni í streng sem athugasemd og faldi raunverulegan kóða (úttak hans þýddist ekki í 20 af 369 skrám).**
+  <br><sub>2026-09-14 · slokkvitaeki · claude-code · claude-code</sub>
+- **payday-push.js hreinsar sölunótuna (hreinsaNotu) áður en hún fer í description kröfunnar síðan 12.09.2026 (010e9d6): Sótt-merki (Kt:, [Sótt …], Greiðsla:), Payday #N PAID, (leiðrétt …), Sótt ✓. Vörður tools/audit-payday-lysing.cjs, netvörður SAFE.**
+  <br><sub>2026-09-12 · slokkvitaeki · claude-code · claude-code</sub>
+- **312-canon-stadur.js _sb() skilaði null (enginn fallback-klient) þegar DB.sb/__vdaSB voru ekki enn til við ræsingu → _load() taldi TÓKST-en-tómt og skráði canon_stadur_empty ranglega — 460 atvik 24.08.–01.09.2026 þótt v_stadur_yfirlit beri staðfest >1000 raðir beint úr grunninum.**
+  <br>Sweep 2026-09-01: fix er fallback-klient í _sb() (stíll 03/04/78-skránna) + audit-db-null-guard.cjs framlengt til að verja hann. Í commit 0a7b4b2 á branch claude/mcp-browser-access-wqattt — ÓPUSHAÐ, sjá kerfi-færslu um session án push-aðgangs. Agnar þarf annaðhvort að veita þessari lotu push eða bei
+  <br><sub>2026-09-01 · slokkvitaeki · sql · claude-code</sub>
+- **js_error-flóð (Cannot read properties of null (reading (from)) á pos.js:58) hélt áfram 08-31→09-01 EFTIR að 74119ff lagaði DB.sb null-race í pos.js, af því vísunin í index.html hélt sömu ?v=20260830adrar — netlify.toml /js/* er max-age=3600 stale-while-revalidate=86400 svo gamla brotna skráin sat áfram í cache.**
+  <br>Sweep 2026-09-01 (branch claude/mcp-browser-access-wqattt, commit 0a7b4b2, ÓPUSHAÐ — sjá session-gloppu færslu): bumpaði í ?v=20260901nullguard. Regla staðfest af index.html sjálfu: allar hinar skrárnar sem breyttust 09-01 fengu 20260901-tögg, pos.js gleymdist. Lærdómur: cache-bust ER hluti af fix-i
+  <br><sub>2026-09-01 · slokkvitaeki · sql · claude-code</sub>
+- **Merge-lexía (#728, 2026-08-26): þegar PR og master hafa bæði bætt SÖMU vörn við (master nýrri, öðru nafni — reikMap.byCo vs #728 reikByCo) á merge-upplausn ALLTAF að halda master-hlið vörðu skránna (153/187/199 enduðu bit-fyrir-bit = master). Gildra: merge tvítók const SRC187/SRC199 í tools/audit-rekstrarfelog-sites.cjs → SyntaxError á module-load → ÖLL próf skrárinnar dauð og audit-all rautt — netið fangaði sinn eigin brotna vír. Eftir upplausn: audit source-check verður að miða við master-mynstrið (reikMap = { byCo, byKtOrphan), ekki úrelt PR-nafn. audit-all 13/13 grænt á test-merge-728 @ 6c18edb; netvordur SAFE.**
+  <br><sub>2026-08-26 · slokkvitaeki · — · —</sub>
+- **Regla 0 (docs/ORYGGISNET.md): áður en Claude-session/agent breytir vörðum leiðum í Slökkvitæki VERÐUR hann að fara um kortið, keyra netvörðinn (subagent_type: netvordur) OG audit-all grænt — fyrir OG eftir breytingu. netvordur kveður upp SAFE eða CUTS-A-WIRE.**
+  <br>netvordur er sérfræði-agent (.claude/agents/netvordur.md) sem GÆTIR netsins — les docs/ORYGGISNET.md, athugar hvort vörn tapist (233/254 tóm-reikningur, 121/pos.js kt, payday-push rukkun, 153/187 tilbúið), hvort nýr bilunar-punktur kalli window.logProblem, hvort nýtt invariant fái audit, og keyrir n
+  <br><sub>2026-08-20 · kerfi · agnar · claude-code</sub>
+- **Sjálfvirk heilsu-sópun (Routine trig_013hqjttRBk7TqbrPum2MskF) keyrir 3x á dag (08/13/18) og les v_app_problems_open + automation_runs, lagar smátt+öruggt á draft-PR og lætur Agnar vita AÐEINS ef eitthvað þarf hann.**
+  <br>Registry-taflan app_problems (RLS: anon insert+select, aðeins þjónn/Claude resolve) + view v_app_problems_open. Client-hlið: js/patches/309-problem-registry.js (hlaðið strax á eftir db.js). Fyrstu merkt failure-points: blank_invoice_source (233), blank_invoice_blocked + send_failed (254). Óunnið: se
+  <br><sub>2026-08-20 · slokkvitaeki · kóði · claude-code</sub>
+- **Slökkvitæki hefur öryggisnet (docs/ORYGGISNET.md): varnir á OUT-hlið (blokka slæma útkomu, aldrei vistun), problem-registry (window.logProblem → app_problems), og audits (tools/audit-*.cjs). Keyrðu `node tools/audit-all.cjs` fyrir HVERJA ýtingu — grænt = óhætt að ýta.**
+  <br>Reglurnar (Agnar's „electric cable"-samlíking — ekki klippa aðal-línuna án þess að tengja aftur og keyra enda-í-enda próf): (1) aldrei fjarlægja/veikja vörn án staðgengils + græns audits; (2) breyting á vörðum leiðum (reikninga-OUT 10/233/254, kt 121/pos.js, rukkun payday-push, tilbúið-staða 153/187
+  <br><sub>2026-08-20 · kerfi · kóði · claude-code</sub>
 
 ### bord-flettur
 
@@ -1740,127 +1971,11 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
 - **Ný brunaholf.is vefsíða (12.11.2026): tvær útgáfur liggja sem Claude-artifacts í safni Agnars. (1) Nákvæm eftirmynd lifandi síðunnar, forsíða + verslun með 27 vörum (myndir, verð og flokkar úr WooCommerce): https://claude.ai/artifact/FtcZPxKogRhTBqeW4CWKrA. (2) Sama efni í Brunahólf V2 premium-útlitinu (Design System-artifactið Brunahólf V2, sama útlit og gatt/premium-*.css), að mestu ljóst: https://claude.ai/artifact/DH8jQk8PWFmxf366gy4AHc. Lifandi síðan er WordPress + WooCommerce með Kadence-þema (navy #1b2a4d, appelsínugult #f15a24, Questrial fyrirsagnir, Inter texti). Eldra afhendingarskjal um rautt WordPress block-þema var EKKI notað; Agnar valdi að herma eftir lifandi síðunni. Uppsprettan er artifactið sjálft (index.html + img/): lesa með Artifact read og byggja ofan á, ekki endursmíða. Ekki komið yfir: /brunathettingar/ (Af hverju að brunaþétta?); /slokkvitaeki/ er í vinnslu á lifandi síðu. Verslunarhlutinn heitir Brunahólf slökkvitæki ehf. (Helluhraun 10), skrifstofan Brunahólf ehf. (Hlíðasmári 10).**
   <br><sub>2026-11-12 · baedi · claude-code · claude-code</sub>
 
-### vidmot
-
-- **SIMASTAERD - AF HVERJU "ALLT OF SMATT" 19.11.2026: ordsokin er EKKI CSS a sidunum heldur per-sidu zoom sem Agnar stillir sjalfur. Patch 333 (beidni hans 04.10.2026: "Er haegt ad setja einhvers konar stillingar svo eg geti stillt hverja sidu af og vistad") setur CSS zoom a .view.active og vistar toluna a thjoninum i app_settings.settings->simi_sidustaerd->simi-><lykill>->s. Aa-takkinn efst til haegri (eda palettan i appham) opnar "Staerd og utlit". MAELT 19.11.2026 i gagnagrunninum - vistud staerd per sidu: brunayfirlit 0,30 · f:br-jarvis 0,40 · adalmal 0,48 · krofu-yfirlit 0,50 (sett 19.11) · m:_bkc-overlay 0,50 · greining 0,55 · brunaskra 0,60 · slokkvikerfi 0,60 · postur 0,65 · f:turbopaint 0,65 · bord 0,70 · company 0,70 · f:3dwork 0,70 · f:br-kerfisheilsa 0,70 · f:br-fjarmalyfirlit 0,70 · thjonustu-verkstaedi 0,70 · m:_bks-overlay 0,70 · f:br-efnisnotkun 0,75 · m:modal-floorplan 0,75 · sala 0,80 · vorur 0,80 · arsskodun 1,00. AFLEIDING, sannreynd med reikningi: a Adalmalum (0,48) er takkinn "A bordid" 39,97 px i CSS og maelist 19 px a skja - nakvaemlega 39,97 x 0,48. 13 px letur a theirri sidu teiknast sem ~6 px. ENGIN CSS-lagfaering innan sidunnar vinnur gegn thessu; hun er oll margfoldud med tolunni. Thess vegna "nadi" min-height:36px reglan sem eg setti i 492 aldrei - hun NADI, en 36 x 0,48 = 17 px. LAERDOMUR FYRIR MAELINGAR: simasopurinn (tools/simasopur.cjs) les computed font-size sem er FYRIR zoom. Sida i 0,48 synir thvi helmingi minna en tolid segir. Lesa alltaf getComputedStyle(view).zoom adur en alyktad er um of smatt letur eda snertifleti a sima. EKKI BREYTT: thetta eru hans eigin stillingar, settar yfir margar vikur (sidasta 19.11), og eg breyti theim ekki an thess ad spyrja. Lagfaeringin er ein smellur per sidu i Aa-blaðinu.**
-  <br><sub>2026-11-20 · slokkvitaeki · claude-code · claude-code</sub>
-- **Sala a sima - leturkvardi flisanna 19.11.2026 (ff2a20a): Agnar valdi staerra letur fram yfir thettinguna fra 30.08.2026. Patch 338 ("Krofu yfirlit a sima - thett yfirlit, chippa-rod, ekki risatakkar") setti voruflisarnar i 11 px heiti og 10 px verdlinu; simasopurinn maeldi 15 tilvik undir golfi a einum skja, minnsta letur appsins. Kvardinn for upp um eitt threp og innbyrdis stigveldi helst: verd 13 -> 14 px, heiti 11 -> 12,5 px, an vsk 10 -> 12 px, flokkahaus i chippa-rodinni (497 .-hop) 10,5 -> 11,5 px. Flisarnar verda haerri - thad er verdid og var valid medvitad. MAELT LIFANDI med tools/simasopur.cjs i 390 px eftir birtingu: #sala for ur 16 "of smatt" i NULL, advaranir ur 19 i 5. Thrjar flisar komast enn i rod. Eitt nytt: chippan "Afylling" naer 6 px ut fyrir i sinni eigin skrunrod (sidan sjalf skrunar ekki) - meinlaust. ATHUGA ef thetta a ad bakka: gildin eru oll i js/patches/338-sala-ars-profil-simi.js (linur 88, 91, 93) og 497-sala-malmhausar.js (lina 108), hvert merkt "19.11.2026: var N px".**
-  <br><sub>2026-11-20 · slokkvitaeki · claude-code · claude-code</sub>
-- **Simasopur 18.-19.11.2026 (tol: slokkvitaeki/tools/simasopur.cjs, f1b97e6): nytt tol sem setur SJALFT data-viewmode=mobile a <html> og sendir slokk-viewmode, thvi sidurnar velja simaUTLIT af theim ham EN EKKI af gluggabreidd (153: "Utlitid raedst af viewmode, EKKI gluggabreidd"). Maelir fernt i 390 px: letur undir golfi (fall < 11 px, advorun 11-12), larett flaedi, texta sem brotnar i mjoum kassa, og snertifleti undir 36 px. TVAER MAELIGILDRUR i tolinu sjalfu adur en thad vard marktaekt: (1) "kreistur dalkur" deildi HAED kassans med linuhaed og taldi 44 px haan takka med 12 px letri "thrjar linur" - maelt a Birgdum voru sex slikir, allir med white-space:nowrap og 44 px hair af INNRA BILI, thad er REETTIR snertifletir en ekki brotinn texti. Linufjoldinn er nu lesinn af textanum sjalfum (Range skilar einum ramma a hverja teiknada linu) og adeins thar sem white-space leyfir brot. Eftir thad: NULL kreistir dalkar a ollum fimm sidunum - "radast leidinlega" matist ekki sem brotinn texti. (2) Snertifletir toldu hvert merki inni i smellanlegri rod; nu er sleppt thvi sem a smellanlegan forfodur. MAELT A FIMM SIDUM (390 px): #bord 0 of smatt en 191 snertifletir undir 36 px i 34 hopum (76 their 22 px); #sala 16 of smatt (15 their verdlinan 10 px) og 19 snertifletir; #birgdir 0 of smatt, 8 snertifletir; #vorur 5 of smatt (9,5-10,5 px) og 31 snertifletir, einn flokkatakki nær ut fyrir i skrunkassa; #adalmal 4 of smatt og 20 snertifletir ("A bordid" 19 px, hausar 22 px). VERDLINAN 10 px I SOLU ER AKVORDUN AGNARS, EKKI SLYS: patch 338 (30.08.2026, "Krofu yfirlit a sima - thett yfirlit, chippa-rod, ekki risatakkar") thvingar hana i 10 px med :not(#id)-sertaekni sem slaer badi inline-stil og 12px-regluna i pos.js. Eg breytti inline-gildinu i 11,5 px (gildir a tolvu/spjaldtolvu) en snerti EKKI 338 - hann a ad spyrja sig hvort thessi thetting fra agust se enn thad sem hann vill, thvi hun stangast a vid "sumt alllt of smatt". OLOKID OG MAELT: snertifletirnir i Adalmalum eru ENN 19/22 px eftir tvaer tilraunir. Fyrri tilraun bar 'html[data-viewmode="mobile"] ' + V thar sem V er thegar 'html body #view-adalmal' - ur thvi vard html inni i html sem getur aldrei passad. Seinni tilraun notadi rett forskeyti (body #VIEW_ID) og tok samt ekki gildi - orsokin er OFUNDIN. Thjonustubordid (191 tilvik) er osnert; thad er thettasti skjarinn og eigid utlit.**
-  <br><sub>2026-11-19 · slokkvitaeki · claude-code · claude-code</sub>
-- **Raunstærð leturs á S26 = CSS-px × vistuð síðustærð s (simi_sidustaerd). Miðgildi 17.11: Kröfu yfirlit 4,5 dp, Ársskoðun 4,6, Svarstöð 5,3, Brunaskrá 6,6, Aðalmál 7,2, Sala 8,8, Rekstrarfélög 9,6; símasíður 446/449 ≈ 13.**
-  <br>„Of smátt letur" (verk a7622ced) stýrist af vistuðum síðustærðum Agnars, ekki CSS-villu — einn leturkvarði krefst ákvörðunar hans. Óvistaðar Brunahólfs-iframe-síður (f:-lyklar) fá virkt zoom 1 = 0,42 á skjá; hans eigin val á f:-síðum er 0,65–0,75 (spurning í powerplan_lotur lota 8).
-  <br><sub>2026-11-17 · slokkvitaeki · lota 8 útlit (17.11.2026) · joker</sub>
-- **CLS (layout-shift) sér EKKI hopp á Þjónustuborðinu, því 368 skiptir öllum hnútum út með innerHTML og nýir hnútar teljast ekki með. Mæla hopp með stöðu staks fyrir neðan (t.d. .modes) fyrir og eftir, eftir kyrrstöðu; rAF-nemi getur lesið á undan leiðréttingu. Skrunleiðrétting þarf FASTA tölu (strax og í rAF), því 368 endurheimtir gamla skrunið í eigin rAF (506, 15.11.2026).**
-  <br><sub>2026-11-15 · slokkvitaeki · claude-code · claude-code</sub>
-- **Töflurnar numerarod og stjornbord_layout eru utan útlits/prentunar: numerarod (forskeyti K2609=7, K2610=5) er talning fyrir next_forskeyti_num (solur/tilbod-númer) og stjornbord_layout (key 'default', mode desktop, zoom mobile 1/desktop 1.6) er skrifuð af kjarni/apps/slokkvitaeki/public/stjornbord.html (Stjórnborð — Ragnarök), ekki slokkvitaeki- eða brunaholf-kóða.** _(unverified)_
-  <br>grep numerarod/stjornbord_layout: 0 hit í slokkvitaeki og brunaholf; stjornbord.html:225/366/371. pg_proc next_forskeyti_num leyfir aðeins p_tafla in ('solur','tilbod').
-  <br><sub>2026-11-04 · kerfi · artifact: greining-04.11:11-utlit-tol.inbox.json · greining-11</sub>
-- **Allir listar og töflur fá raðanlega dálkahausa á öllum dálkum og útprentun á að koma út í sömu röðun og á skjánum.**
-  <br>[rule; agents: framendi, bord-flettur, joker] Beðið aftur og aftur: 13.06 (Tilbúnir reikningar, yfirferðarsíður), 15.07 (aksturslisti: ‚make the print print like it is sorted‘), 20.07 (nýtt brunakerfisyfirlit).
-  <br><sub>2026-11-04 · folk · artifact: session-uppskera 2026-10-28: lotur 532a8e1d, 66624710, 9b70f49c · claude-code</sub>
-- **Agnari þykir mikið af emoji barnalegt og þunnir popup-gluggar ‚ræfilslegir‘ — hann vill faglegra útlit og heilsíðu með góðum lýsingum þegar efnið er mikið.**
-  <br>[preference; agents: thema, joker, framendi, jarvis] 05.08 um stillingasíðuna: ‚þessi emojy voða barnalegir… meira faglegt‘ og ‚popup stillingasíða… frekar full page, með betri lýsingum‘. Á við nýjar síður og glugga.
-  <br><sub>2026-11-04 · folk · artifact: session-uppskera 2026-10-28: lota 1555dbad 2026-08-05 · claude-code</sub>
-- **Agnar vill þétt og nett viðmót: færri takka í röð, undirtakka í stað troðinnar stiku og smáa glugga, því flytja-og-snúa glugginn var crazy large and chunky.**
-  <br>[preference; agents: joker, thema, framendi] 18.09: 3dwork svo crowded, setja frekar auka tabs efst. 22.09: please compact it. Samræmist fyrri mockup-reglu um nett viðmót.
-  <br><sub>2026-11-04 · folk · artifact: session-uppskera 2026-10-28: lota 14b698a2 2026-09-22 · claude-code</sub>
-- **Í Efnislista-glugganum í Brunahólfs-hubbinum og í gatt-admin vill Agnar halda stílnum okkar með gullþemanu og alvöru gulli á völdum stöðum.**
-  <br>[preference; agents: joker, bokari, framendi] 15.10 Efnislisti (deployað 3b8bda2): 'halda aðeins í stílinn okkar með alvöru gull á einhverjum stöðum'. 22.10 gatt-admin: 'notaðu gullþemað sem er í fyrirtækjunum'.
-  <br><sub>2026-11-04 · brunaholf · artifact: session-uppskera 2026-10-28: lota 6db7868a 2026-10-22 · claude-code</sub>
-- **Vinnusvæðið (viewport og hliðarspjöld) á að vera ljóst, aðeins efri stikan dökk gull; Boss-þemað á ekki að vera ofskreytt: rjómalitaður texti og gull aðeins á áherslum.**
-  <br>[rule; agents: joker, thema, jarvis] 18.09: nei ekki svona, vinnusvæðið á að vera ljóst. Samþykkt útlit var Boss-þemað með dökkum gull-ramma og ljósu vinnusvæði.
-  <br><sub>2026-11-04 · brunaholf · artifact: session-uppskera 2026-10-28: lota 14b698a2 2026-09-18 · claude-code</sub>
-- **Takkar á Fjármála-yfirliti og Kröfu yfirliti eiga að vera hægra megin í nokkuð beinni röð niður.**
-  <br>[preference; agents: joker, framendi, rukkari] 03.09 þegar Boss-hönnunin var sett á brunaholf.netlify.app: reyna hafa takkana alla á hægri hliðinni í nokkuð beinni röð niður.
-  <br><sub>2026-11-04 · brunaholf · artifact: session-uppskera 2026-10-28: lota b4e86ba5 2026-09-03 · claude-code</sub>
-- **Beiðnaspjöld hefjast á nafni fyrirtækis (tengill á prófíl) með fyrirsögn beiðninnar á sömu línu hægra megin, og ‚þétt‘ og ‚ítarlegt‘ útlit verða að líta greinilega ólíkt út.**
-  <br>[preference; agents: bord-flettur, joker] 07.08 Agnar: þétt og ítarlegt litu eins út — ítarlegt á að bæta við ~2 línum af texta.
-  <br><sub>2026-11-04 · slokkvitaeki · artifact: session-uppskera 2026-10-28: lota fe668f62 2026-08-07 · claude-code</sub>
-- **data-viewmode er vistuð notendastilling (mobile, table eða desktop) en ekki media query, og hún er þvinguð í mobile í uppsettu appi, svo breyting á stærð vafra breytir ekki útlitinu.** _(likely)_
-  <br>[gotcha; agents: joker, framendi, bord-flettur, thema] Inline !important úr JS vinnur stílblað-!important; 'fake-id' sérhæfni (#view-x#view-x) er notuð til að yfirtaka mobile-lagið. TableLook (patch 319) geymir dálkabreidd og samstillir milli tækja í gegnum AppSettings.
-  <br><sub>2026-11-04 · slokkvitaeki · artifact: session-uppskera 2026-10-28: lota 2b47ca79 2026-08-28 · claude-code</sub>
-- **Myndir eiga að vera aðalatriðið í spjöldum (stórar, 4-5 á breidd) og sýna alla myndina (Heil mynd, hvítt fyllir upp) frekar en zoomaða mynd, og listi er alltaf sjálfgefin sýn.**
-  <br>[preference; agents: joker, thema] Patch 457 (Ársskoðun) og 458 (Brunakerfis/Slökkvikerfis skoðun); stilling í localStorage spj_mynd_heil_v1. Sama regla í gatt-admin ('myndin á að vera mun stærri aðal').
-  <br><sub>2026-11-04 · slokkvitaeki · artifact: session-uppskera 2026-10-28: lota 6db7868a 2026-10-11 · claude-code</sub>
-- **Valstika þýðir hliðar- eða tólastika (vinstri leiðsöguvalmynd í Slökkvitæki, þunn hægri valstika í 3dwork), ekki fellivalmynd.** _(likely)_
-  <br>[terminology; agents: joker, bord-flettur, framendi] 21.09: Fá þunna hægri valstikuna; Drög (38) sem hann sér í valstikunni í Slökkvitæki.
-  <br><sub>2026-11-04 · slokkvitaeki · artifact: session-uppskera 2026-10-28: lota 14b698a2 2026-09-21 · claude-code</sub>
-- **Gögn sem snerta eitt fyrirtæki eiga að birtast sem lítil compact tafla í fyrirtækjakortinu sem sækir beint úr gagnagrunni, ekki á sérstakri lista-síðu.**
-  <br>[preference; agents: joker, thema, framendi] Agnar: 'hvert fyrirtæki myndi bara sækja úr þessum gagnagrunni og verða að lítilli compact töflu inn í company profile'.
-  <br><sub>2026-11-04 · slokkvitaeki · artifact: session-uppskera 2026-10-28: lota 731f63e0 2026-10-14 · claude-code</sub>
-- **Regla Agnars 14.10.2026: ekkert spjald/gluggi má vera blindgata — sýni það gögn sem má breyta verður takki eða hlekkur að vísa þangað sem þeim er breytt (helst efst í horninu á spjaldinu). Fyrsta tilvik: 410 Brunak. verð-glugginn fékk ✎ Breyta verðlista (opnar 273 openPriceEditor); 469 setti sama takka í verkfæraröð Vörur og þjónusta. Yfirferð á öllum spjöldum appsins er í gangi.**
-  <br><sub>2026-10-14 · slokkvitaeki · claude-code · claude-code</sub>
-- **Brunahólf hliðarstika 07.10.2026: sep-hlutir í state.tabs með label = gull ◆-flokkalína (theme.css .tab-sep .sep-label), síður 30 px inndregnar; Breyta-hamur ✎/✕/drag/„Nýr flokkur"; drag færir aðeins línuna. Einskiptis ui._flokkalinurV1 + ui._tiltektV1 (tvítekinn okkarVerkefni, Spurningar faldar). tabs-fylkið fer upp í heilu lagi → save() 1,5 s eftir ræsingu.**
-  <br><sub>2026-10-10 · slokkvitaeki · claude-code · claude-code</sub>
-- **Samþykkja-símasíðan (446) sýnir fylgiskjöl málsins (thjonustubeidni_files, bucket verkbord-files/<id>/<ms>-<nafn>) sem myndaræmu á spjaldinu, líka samanbrotnu; 368 flytur út Samthykkja.skjolMap(ids) (ein fyrirspurn). Regla Agnars 08.10.2026: hvert samþykkismál fær skjáskot af sönnuninni.**
-  <br><sub>2026-10-10 · slokkvitaeki · claude-code · claude-code</sub>
-- **Grai olesanlegi textinn i Brunastals-themanu (kvortun Agnars sidan agust 2026) var ekki einn villa heldur atta CSS-reglur sem gefa ljosgraan ton aetladan hvitu spjaldi: ._devs div.off b/i (--empty #cbd2dc og #d8dde4, 153:3847-48), ._yr grunnur #aab3c0 (153:3825), ._av-yr b #aab3c0 og ._av-yr.none b #c3cad6 (157:1001,1005), ._kt #8a93a5 (157:982), .vkm-num0 #a1a9b6 (390:218), .tbm-sec-n (389:561), _pri-btn med data-pri=0 (175:72). Patch 313 hefur lagad thetta EFTIR A i hverri teikningu. 23.09.2026 fest i stodubladi 313 svo thad se rett vid fyrstu teikningu: skannarinn skrifar nu 0 hluti a 7 af 8 synum (var 261 a arsskodun). REGLA: hver veljari VERDUR ad bera :not() fyrir astandsklasana (.on .now .both .inv-only .penda .ok .prev .old) - an theirra svertir hann lika hvita textann a litudu pillunum; maelt ._av-yr b hittir 100 thar af 44 sem ma ekki snerta.**
-  <br><sub>2026-09-23 · slokkvitaeki · claude-code · claude-code</sub>
-- **16.09.2026 (framhald): Myndamálið leyst án lykils — tóma myndaflísin í patch 367 teiknar nú loftmynd af heimilisfanginu úr Esri World Imagery export-endanum (ein fyrirspurn, bbox um hnitin úr /api/geocode), merkt 🛰 Loftmynd svo hún sé aldrei ruglað við mynd sem Agnar límdi inn. Staðfest lifandi: 600x320 JPEG á Pitstop #543 og Colas #218. Bannerinn sýnir líka 📋 skýrslupunkta úr uttekt_skyrsla_lines (470 staðir, 2023-2026: flokkur, fjöldi, í lagi) með grænni eða gulri flögu — base-lína er þó AÐEINS birt þegar baseið á einn virkan stað, því 1001 af 1078 línum eru aðeins lyklaðar á base og 14 base eiga fleiri staði (Colas #218 sýnir því enga línu, BBÆ Tannlæknastofa #229 sýnir 1x Léttvatn + 1x CO2 allt í lagi). Fasteignaskrá HMS (hæðir, matshlutar, sameign) er á api.hms.is/ords/fasteignaskra og svarar 403 — krefst lykils frá HMS. Landmælingar bjóða ENGA opna staðfangaskrá (aðeins örnefni), svo hnit koma áfram úr Nominatim.**
-  <br><sub>2026-09-16 · slokkvitaeki · claude-code · claude-code</sub>
-- **16.09.2026: Banner fyrirtækjaprófíls (js/features.js) fékk uppflettingar og skráningu. Pinninn og heimilisfangið opna Google Maps á SKRÁÐU heimilisfangi fyrirtækjaskrár þegar það berst, annars okkar. Þrjú merki við kennitöluna: K (Keldan), 1819 og FS (Fyrirtækjaskrá) — Keldan og FS aðeins fyrir félög (kt byrjar á 41+). Skráningarlína sýnir skráð heimilisfang, rekstrarform, stofndag, ÍSAT og forráðamann, gula flögu ef heimilisfang stemmir ekki og RAUÐA flögu ef félagið er gjaldþrota eða afskráð. Skatturinn setur þær línur sem p.highlight undir stofndaginn; kt-lookup skilar þeim í stada og bt_adili. Staðfest lifandi á #1404 Test fyrirtæki (kt Glyms ehf.): Úrskurðað gjaldþrota 23.03.2021, félag afskráð 29.06.2021, skiptastjóri Stefán Bjarni Gunnlaugsson. Fjórar gildrur kostuðu fimm birtingar: fast ?v-merki á stakri skriftu (vörður tools/audit-utgafumerki.cjs), max-age=86400 á kt-lookup svo fyrirspurnin ber &skra=UTGAFA, localStorage-lykill verður að bera sömu útgáfu (ktskra3), og reitir sem voru lesnir en ekki settir í JSON-svarið. Gögn 1819 (opnunartími, vefsíða, netfang, Facebook) eru EKKI sótt sjálfvirkt — sama regla og Já.is.**
-  <br><sub>2026-09-16 · slokkvitaeki · claude-code · claude-code</sub>
-
-### oryggisnet
-
-- **Veiði-vaktin virðir lokað mál (lokid_af ≠ veidi-vaktin): raðir þess teljast úrskurðaðar, aðeins nýjar raðir vekja nýtt mál. v_skeytamidlun_vantar er ekki lengur vöktuð.**
-  <br>tools/veidi-vaktin.cjs skrifar lykla raðanna í notes (‹raðir: …›); eldri mál lesin á R-númeri/nafni. Þurrkeyrsla 17.11: gamli kóðinn hefði stofnað 3 mál, nýi 0. Einnig 17.11: audit-ein-heimild-krofur var RAUÐUR í hverju vinnutré sem heitir ekki slokkvitaeki (slóð frá ../<nafn>) — lagað, ekki raunver
-  <br><sub>2026-11-17 · slokkvitaeki · lota 9 (17.11.2026) · kerfisrynir</sub>
-- **audit-agentar telur aðeins COMMITTAÐAR skrár: hann er grænn í vinnutré fyrir commit og getur rauðnað í CI á sömu breytingu (10.11.2026: agentinn samthykktir fór úr 5 í 6 skrár á eftir). Keyrðu audit-all --static aftur EFTIR commit; lagfæringin er raunverulegur lærdómur lotunnar í agentinn með node tools/agent.cjs --skra, ekki tóm snerting.**
-  <br><sub>2026-11-16 · slokkvitaeki · lota 32e6afff (lotuúttekt 16.11.2026) · claude-code</sub>
-- **CI Slökkvitækis (verdir) klónar brunaholf main. Lagfæring sem vörður les í systur-repóinu verður að vera sameinuð í brunaholf Á UNDAN PR-inum í slokkvitaeki, annars er verdir rautt á réttum kóða (10.11.2026: audit-regex-bakstrik á PR 972, lagfæringin beið í brunaholf PR 454).**
-  <br><sub>2026-11-16 · baedi · lota 32e6afff (lotuúttekt 16.11.2026) · claude-code</sub>
-- **audit_vernd-taflan (audit-vörnin) má ekki fjarlægja þótt hún stækki — minnkaðu risa-raðirnar, ekki vörnina.**
-  <br>[rule; agents: oryggi, kerfisheilsa, hradi] 05.08 var taflan 846 MB í 20.441 röðum (~42 kB á röð). Agnar: ‚má ekki taka í burtu þessa vernd‘ og ‚vill bara ekki að mikilvæg gögn detti út‘.
-  <br><sub>2026-11-04 · kerfi · artifact: session-uppskera 2026-10-28: lota 1555dbad 2026-08-05 · claude-code</sub>
-- **Útgangskóði tail eða grep í röri gatar ekki push — lestu niðurstöðu node tools/audit-all.cjs sjálfur; þekkt gagnarauð (ekki kóðavilla): fk-join, para-tegund, payday-samraeming, solu-id, t-s-i.** _(likely)_
-  <br>[gotcha; agents: netvordur] Skrá sem fer yfir verndaðar slóðir (10/233/254, 121/pos.js, payday-push, 153/187) fylgir netvordur-gátlistanum og uppfærir docs/ORYGGISNET.md.
-  <br><sub>2026-11-04 · slokkvitaeki · artifact: session-uppskera 2026-10-28: lota 17c4cd7a 2026-10-05 · claude-code</sub>
-- **Netvörður 31.10.2026 (PR #939): ^-akkerið í payday-push.cjs:454 /^Viðbótarúttekt við (R-\d+)/ er EINA vörnin sem heldur „Viðbót við R-… (ný tæki)“ frá venjulegum kröfum — 17 af 70 krafa_note bera R-númer annars staðar (t.d. R-001109 „Endurútgáfa R-001029 …“). audit-payday-lysing læsir það ekki: stökkbreyting sem fjarlægir ^ eða víkkar í /(R-\d+)/ helst GRÆN. Regex-vörður þarf neikvætt dæmi sem LÍKIST (venjuleg nóta með R-númeri), ekki aðeins nótu án R-númers. Mælt: buildPayload master vs grein á öllum 1120 sölum × 2 = 0 munur.**
-  <br>Harness í vm hleður buildPayload úr báðum útgáfum; gervisala með krafa_note eins og 488:466 skrifar gefur aðeins nýja línu í description, línur/upphæðir óbreyttar.
-  <br><sub>2026-10-31 · slokkvitaeki · claude-code · claude-code</sub>
-- **14.10.2026 — eqGroups (153:873) tekur FORFLOKKUÐU lyklana slt/bsl/rs fram yfir fínflokkana (lettvatn, duft2 …) ef einhver þeirra er != null. Blob-færsla arsskodun_customers[543] (Pitstop, í þjónustu, 4 tæki) ber enn {rs:0,bsl:0,slt:4}. Hver ritari sem leggur fínflokka ofan á (224 markListiStadfest á master, 165 afritEftirUttekt frá lota8) skilur slt:4 eftir: S verður 8 á móti T=4, audit-t-s-i fer RAUTT og summu-lesarar (345 Staðan, ai-context) sýna tvöfalt. Lagfæring: setja gömlu lyklana á null (deep-merge yfirskrifar með null; eqGroups fellur þá á fínflokkana), aldrei 0 (0 != null og eqGroups sýnir þá 0 tæki).**
-  <br>netvordur yfirferð lota8 (165 afritEftirUttekt + vorur.js legsteinn). Mælt með app_settings REST: aðeins EIN færsla (543) ber gömlu lyklana.
-  <br><sub>2026-10-14 · slokkvitaeki · claude-code · claude-code</sub>
-- **Sýnilegi Breyta-takkinn á fyrirtækjaprófíl fer EKKI í Companies.openEdit (14) heldur í 00-legacy openEditModal (00-legacy.js:2836, capture + stopImmediatePropagation, krókur á 1 s fresti) sem sækir ferska röð með select('*') og skrifar 7 reiti. 14 næst aðeins með beinu kalli eða fyrstu ≤1 s eftir teikningu. Mæling á 14 í vafra verður að kalla Companies.openEdit beint og segja það — smellur á takkann mælir legacy-gluggann.**
-  <br><sub>2026-10-14 · slokkvitaeki · claude-code · claude-code</sub>
-- **Full úttekt 07.10.2026 (93 verðir, skráð í oryggisnet_keyrslur): 89 græn, 4 rauð — fk-join (Menja ehf. tvískráð #908/#1531 sama kt, tækin 9 á 1531 → sameina), solu-id (R-001055 Kristinn drög án kúnna), T=S 2 ný brot (fyrirtæki 661 prófíll 14/skýrsla 16, 1488 5/15), payday-samræming (R-001018 Kötlufell 9 og R-001052 Furugrund 66 bakfærð án nýs reiknings).**
-  <br><sub>2026-10-07 · slokkvitaeki · claude-code · claude-code</sub>
-- **16.09.2026 (leiðrétting á staðreynd 585): CARTO-flísarnar sem settar voru inn með 79ef524 prenta „API KEY REQUIRED" þvert yfir kortið — þær krefjast lykils. Kortaflísar eru því á Esri World Street Map: https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x} með höfundarmerkinu Flísar © Esri, HERE, Garmin, © OpenStreetMap contributors (birt a3f1122). Reglan sem þetta kenndi: flísabreyting telst ekki prófuð fyrr en kortið hefur verið SKOÐAÐ á skjámynd, ekki bara talið — bæði OSM-blokkin og CARTO-vatnsmerkið skila stöðu 200. Vörðurinn tools/audit-kort-flisar.cjs fellur nú líka á basemaps.cartocdn.com. Landmælingar Íslands bjóða aðeins EPSG:3057 í WMTS, svo opinbera íslenska kortið krefst Proj4-vörpunar í Leaflet.**
-  <br><sub>2026-09-16 · slokkvitaeki · claude-code · claude-code</sub>
-- **16.09.2026: OpenStreetMap lokaði á Slökkvitækja-appið fyrir kortaflísar og skilar „Access blocked"-mynd með stöðu 200 á hverja flís — ekkert kall fellur og ekkert log sést. Merkið er að sama 6,8 kB myndin komi fyrir öll hnit, líka án undirléns. Sjö kóðastaðir (155, 161 tvisvar, 178, 219, 268 og newfeatures.js) sækja nú flísar á https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png með höfundarmerkinu © OpenStreetMap contributors © CARTO. Staðfest lifandi eftir birtingu 79ef524: 12 af 12 flísum hlóðust frá CARTO í kortinu í Fyrirtæki í Þjónustu. Hnitaleitin (Nominatim gegnum okkar eigið /api/geocode) var ósnert og svaraði 200. Vörður: tools/audit-kort-flisar.cjs, grunnlína 0, kyrrstæður svo hann keyri í pre-push.**
-  <br><sub>2026-09-16 · slokkvitaeki · claude-code · claude-code</sub>
-- **15.09.2026: Reikningsskjal úr appinu (brunaholf uttekt-upload.js) vistaðist án vidskiptategund, svo auto_pair_customer_document paraði búðarsölu sem úttekt (7 pör, Pitstop og Colas-Gullhella merkt klarad; vörðurinn sá aðeins 2). Lagað í DB: trg_customer_documents_erfa_tegund erfir tegund sölunnar (solur.num) við vistun og auto_pair losar reikning úr röngu pari þegar tegundin breytist (+teg_breyting); 34 skjöl stimpluð, 7 pör losuð með UPDATE, afrit í audit_vernd. Vörður audit-para-tegund: T1 notar tegund sölunnar, T2 óstimpluð reikningsskjöl með sölu = 0. ATH: bud er ekki öruggt merki um að reikningur sé ekki úttekt — úttekt þar sem tækin koma í búðina er rukkuð með yfirferðar- og hleðslulínum (Hamraborg ehf R-000577, JDÓ ehf R-000531), svo gleymt-sýnirnar sía búð ekki út. sql/2026-09-15_para_tegund_erfd.sql**
-  <br><sub>2026-09-15 · slokkvitaeki · claude-code · claude-code</sub>
-- **Frá 15.09.2026 ([deploy] 2cdc01f) stofnar payday-push XML-höfnunarmál á Þjónustuborðinu með merkjunum samthykki + spurning og samantekt „Þarf frá þér: …" (pósturinn fór / Vantar netfang á <nafn> / drög / enginn reikningur), svo þau lenda undir „Þarf svar frá þér" í Samþykkja-hamnum (368aa), ekki „Tilbúið — bara samþykkja". Vörðurinn tools/audit-payday-xml-skraning.cjs keyrir skraXmlHofnun á gervineti og synaXmlHofnun (166) í gervi-DOM. Lærdómur fyrir alla verði sem taka fall úr skrá með regex: vörðurinn prófar FYRSTU skilgreininguna en JavaScript keyrir þá SÍÐUSTU — krefjast nákvæmlega einnar skilgreiningar (netvörður 15.09.).**
-  <br><sub>2026-09-15 · slokkvitaeki · claude-code · claude-code</sub>
-- **14.09.2026 (seinni lota): 48-notifications tapaði röðum — tæki á gjalddaga næstu 30 daga eru 2.118 en ópöguð sókn sá 1.000 (bjallan 1055 alls → 2173). solur (832 raðir, +5,5/dag, 1000 um miðjan október) sett í BIG í audit-pagination og 30 ópöguð svör blaðsíðuflett fyrirfram. Vörðurinn hertur: segment endar við næsta .from( (fyrirspurnir í sama Promise.all földu hver aðra) og .in(dálkur, [fastur listi]) telst ekki afmörkun. Athugasemdahreinsirinn er sameiginlegur í tools/_athugasemdir.cjs (fjórir verðir). Gáttin (gatt.js → v_next_inspection) les handvirkan skoðunarmánuð úr app_kv en appið vistar hann í app_settings: 63 staðir sýna viðskiptavinum rangan eða engan mánuð; lagfæring í sql/2026-09-14_v_next_inspection_app_settings.sql bíður beitingar.**
-  <br><sub>2026-09-14 · slokkvitaeki · claude-code · claude-code</sub>
-- **14.09.2026: .limit(N) með N>1000 hnekkir EKKI 1000-raða þaki PostgREST (sama gildra og .range(0,2999): HTTP 200, engin villa). Töpuðu röðum: 153 v_skodunar_manudur 1000 af 1250, 236 customers_base 1000 af 1152, 27 fyrirtaeki 1000 af 1250 og 1000 af 1180. Allar 20 slíkar í js/ blaðsíðuflettar með DB.fetchAll + einkvæmri röðun; FAST-reglan í tools/audit-pagination.cjs gerir .limit(N>1000) RAUTT án grunnlínu. Athugasemda-hreinsirinn þar les nú strengi, sniðmát og regex: sá gamli tók image/* inni í streng sem athugasemd og faldi raunverulegan kóða (úttak hans þýddist ekki í 20 af 369 skrám).**
-  <br><sub>2026-09-14 · slokkvitaeki · claude-code · claude-code</sub>
-- **payday-push.js hreinsar sölunótuna (hreinsaNotu) áður en hún fer í description kröfunnar síðan 12.09.2026 (010e9d6): Sótt-merki (Kt:, [Sótt …], Greiðsla:), Payday #N PAID, (leiðrétt …), Sótt ✓. Vörður tools/audit-payday-lysing.cjs, netvörður SAFE.**
-  <br><sub>2026-09-12 · slokkvitaeki · claude-code · claude-code</sub>
-- **312-canon-stadur.js _sb() skilaði null (enginn fallback-klient) þegar DB.sb/__vdaSB voru ekki enn til við ræsingu → _load() taldi TÓKST-en-tómt og skráði canon_stadur_empty ranglega — 460 atvik 24.08.–01.09.2026 þótt v_stadur_yfirlit beri staðfest >1000 raðir beint úr grunninum.**
-  <br>Sweep 2026-09-01: fix er fallback-klient í _sb() (stíll 03/04/78-skránna) + audit-db-null-guard.cjs framlengt til að verja hann. Í commit 0a7b4b2 á branch claude/mcp-browser-access-wqattt — ÓPUSHAÐ, sjá kerfi-færslu um session án push-aðgangs. Agnar þarf annaðhvort að veita þessari lotu push eða bei
-  <br><sub>2026-09-01 · slokkvitaeki · sql · claude-code</sub>
-- **js_error-flóð (Cannot read properties of null (reading (from)) á pos.js:58) hélt áfram 08-31→09-01 EFTIR að 74119ff lagaði DB.sb null-race í pos.js, af því vísunin í index.html hélt sömu ?v=20260830adrar — netlify.toml /js/* er max-age=3600 stale-while-revalidate=86400 svo gamla brotna skráin sat áfram í cache.**
-  <br>Sweep 2026-09-01 (branch claude/mcp-browser-access-wqattt, commit 0a7b4b2, ÓPUSHAÐ — sjá session-gloppu færslu): bumpaði í ?v=20260901nullguard. Regla staðfest af index.html sjálfu: allar hinar skrárnar sem breyttust 09-01 fengu 20260901-tögg, pos.js gleymdist. Lærdómur: cache-bust ER hluti af fix-i
-  <br><sub>2026-09-01 · slokkvitaeki · sql · claude-code</sub>
-- **Merge-lexía (#728, 2026-08-26): þegar PR og master hafa bæði bætt SÖMU vörn við (master nýrri, öðru nafni — reikMap.byCo vs #728 reikByCo) á merge-upplausn ALLTAF að halda master-hlið vörðu skránna (153/187/199 enduðu bit-fyrir-bit = master). Gildra: merge tvítók const SRC187/SRC199 í tools/audit-rekstrarfelog-sites.cjs → SyntaxError á module-load → ÖLL próf skrárinnar dauð og audit-all rautt — netið fangaði sinn eigin brotna vír. Eftir upplausn: audit source-check verður að miða við master-mynstrið (reikMap = { byCo, byKtOrphan), ekki úrelt PR-nafn. audit-all 13/13 grænt á test-merge-728 @ 6c18edb; netvordur SAFE.**
-  <br><sub>2026-08-26 · slokkvitaeki · — · —</sub>
-- **Regla 0 (docs/ORYGGISNET.md): áður en Claude-session/agent breytir vörðum leiðum í Slökkvitæki VERÐUR hann að fara um kortið, keyra netvörðinn (subagent_type: netvordur) OG audit-all grænt — fyrir OG eftir breytingu. netvordur kveður upp SAFE eða CUTS-A-WIRE.**
-  <br>netvordur er sérfræði-agent (.claude/agents/netvordur.md) sem GÆTIR netsins — les docs/ORYGGISNET.md, athugar hvort vörn tapist (233/254 tóm-reikningur, 121/pos.js kt, payday-push rukkun, 153/187 tilbúið), hvort nýr bilunar-punktur kalli window.logProblem, hvort nýtt invariant fái audit, og keyrir n
-  <br><sub>2026-08-20 · kerfi · agnar · claude-code</sub>
-- **Sjálfvirk heilsu-sópun (Routine trig_013hqjttRBk7TqbrPum2MskF) keyrir 3x á dag (08/13/18) og les v_app_problems_open + automation_runs, lagar smátt+öruggt á draft-PR og lætur Agnar vita AÐEINS ef eitthvað þarf hann.**
-  <br>Registry-taflan app_problems (RLS: anon insert+select, aðeins þjónn/Claude resolve) + view v_app_problems_open. Client-hlið: js/patches/309-problem-registry.js (hlaðið strax á eftir db.js). Fyrstu merkt failure-points: blank_invoice_source (233), blank_invoice_blocked + send_failed (254). Óunnið: se
-  <br><sub>2026-08-20 · slokkvitaeki · kóði · claude-code</sub>
-- **Slökkvitæki hefur öryggisnet (docs/ORYGGISNET.md): varnir á OUT-hlið (blokka slæma útkomu, aldrei vistun), problem-registry (window.logProblem → app_problems), og audits (tools/audit-*.cjs). Keyrðu `node tools/audit-all.cjs` fyrir HVERJA ýtingu — grænt = óhætt að ýta.**
-  <br>Reglurnar (Agnar's „electric cable"-samlíking — ekki klippa aðal-línuna án þess að tengja aftur og keyra enda-í-enda próf): (1) aldrei fjarlægja/veikja vörn án staðgengils + græns audits; (2) breyting á vörðum leiðum (reikninga-OUT 10/233/254, kt 121/pos.js, rukkun payday-push, tilbúið-staða 153/187
-  <br><sub>2026-08-20 · kerfi · kóði · claude-code</sub>
-
 ### uttekt
 
+- **T=S=I: tækjaskrá fyrirtækis (uttaeki), úttektarskýrsla og reikningur eiga að sýna sama — kjarnakrafa Agnars; sannleiksröðin er uttaeki (lifandi) og arsskodun_report_facts (vélrituð skýrsla) á undan arsskodun_customers[fid].equipment sem er gamalt afrit í app_settings.** _(likely)_
+  <br>[rule; agents: sara-coworker, natalie, kunnaskra, sala-reikningar] ÁREKSTUR við C#223,461: Charlize #223 (23.08) segir tækjafjölda ALDREI úr uttaeki heldur úr skýrslu/reikningi; #461 (08.09) og þessi færsla segja uttaeki fyrst. #223 og #461 stangast sjálfar á. Úr samantekt lotu (ekki beint orðalag A
+  <br><sub>2026-11-26 · slokkvitaeki · session-uppskera 2026-10-28: lota 17c4cd7a 2026-09-25 · biðstofa-samþ 26.11.2026 · claude-code</sub>
 - **Skönnuð vinnublöð (10.11.2026): frumritin eru í Documents/Skönnuð invoice/Scan<dags>_<nr>.pdf á skrifstofuvél (myndin er JPEG-straumur í PDF, síður oft á hvolfi). Haus blaðsins: Fyrirtæki · Athugasemdir · Duft h y · Léttvatn h y · Kolsýra h y; breiði dálkurinn ber strik eða stærð, mjóu dálkarnir X. Útklippur í vinnublad_utklippur bera ekki hausinn, svo dálkar eru lesnir af heilu síðunni. Spjaldið á Þjónustuverkstæði sýnir dálkinn magn efst með stöðu (stada); x í fyrirtaeki.plan_note = samþykki Agnars á lestrinum.**
   <br><sub>2026-11-10 · slokkvitaeki · claude-code · claude-code</sub>
 - **Endurgerð vistaðrar úttektarskýrslu: (1) laga inspection_trips[id] í app_settings með nýju _ts svo localStorage-ferðin víki, (2) CompanyInspectionReport.open(id), virkja #_cir-save og smella, (3) customer_documents-röðin uppfærist á sama id en gamla PDF-skráin situr eftir í samningar/company_attachments/id/ og þarf að eyða með storage-API. Forskoðun er í #_cir-modal iframe. Prófað á 421, 422, 423, 737, 1187 þann 10.11.2026.**
@@ -1961,57 +2076,124 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
   <br>Mælt 01.11.2026: R-310, 319, 343, 352, 370, 376 (apríl–sept) eru 95% upp á krónu; R-299 (mars) ±20 kr; fyrir mars 100%. customer_worksite_map.retention_pct segir 10 en raunin er 5 (Agnar: samningurinn segir 5–10%). Afleiðing: drögin (invoice_drafts) hafa upphæð uppgjörsins og krofu-yfirlit-bru.js sj
   <br><sub>2026-11-01 · brunaholf · sql · claude-code</sub>
 
-### kunnaskra
+### agentar
 
-- **Framhald heimilisfangsyfirferðar 18.11.2026 — 'koma í gott stand' eftir kunnaskra-agent: (1) Árakur 5 (fid 145): þrjú skjöl í viðbót (293, 485, 971) könnuð með sömu aðferð. 293 og 485 höfðu sömu kt-sönnun (511281-0409) og 1090 — fluttar á Víðivangur 5 (fid 965), 293 merkt tvítak af 3022. 971 (Foss stéttarfélag, Klapparstígur 5, ekkert kt, ekkert félag fannst) aftengt alveg (fyrirtaeki_id/customer_base_id null). ÞRJÁR stale document_pairs (27, 366, 1558) sem vísuðu á flutt/aftengd skjöl undir 145 voru eyddar. FJÓRAR year_factcheck-raðir (2023-2026) sem sögðu 'tæki passa'/'staðfest' á fölskum forsendum eru nú 'gap' með skýringu — ATH: 2 tæki ERU samt skráð á félaginu (last_insp 2026-05-01, úr horfnu skjali 4026), svo þetta gæti verið alvöru en pappírslaust. Árakur 5 á núna ENGIN skjöl, 0 document_pairs — heiðarlegri staða en falskt grænt. (2) Alta/Krosshólmi kerfisgatið sem kunnaskra-agent fann: skrifaði NÝJA document_pairs-röð (id 1731) fyrir Alta (fid 480) ár 2026 sem vísar beint á Krosshólmis skjal (1684) — leyfilegt því UNIQUE-takmörkunin er aðeins á customer_documents.drive_file_id, ekki document_pairs.report_doc_id. Alta sýnir nú 2026-skoðunina réttilega. Líka: document_pairs 1336 (Víðivangur 5, 2025) vantaði report_doc_id þrátt fyrir að skýrslan (3022) væri til — tengt. Afrit: backup_20261118_arakur5_skjol, backup_20261118_arakur5_yearfactcheck. Almenn regla staðfest: þegar umsjónaraðili fær skýrslu, má skrifa SÉR document_pairs-röð á húsið sjálft með sama report_doc_id — engin UNIQUE-árekstur, aðeins customer_documents sjálft má ekki eiga skjalið tvisvar.**
-  <br><sub>2026-11-18 · slokkvitaeki · claude-code · claude-code</sub>
-- **Sannreynt 18.11.2026: Krosshólmi ehf (fid 344, kt 600815-1560) er umsjónaraðili/leigusali (ISAT 68.20.2) með RÉTT eigið lögheimili Haðalandi 8 (Fyrirtækjaskrá staðfestir) — óháð því að þeir panta/greiða úttektarskýrslur fyrir hús sem þeir sjá um (hér: Alta ehf, Ármúla 32, fid 480 — þegar sannreynt 11.11.2026 án fráviks). customer_documents hefur UNIQUE á drive_file_id, svo sama skjal getur EKKI átt tvær raðir (eina per félag) — því sýnir document_pairs enga 2026-skoðun á Alta (síðasta ár þar er 2025) þótt skoðunin VAR gerð, bara skráð undir Krosshólmi (id 1684, nótu bætt við til skýringar 18.11.2026). Þessi UNIQUE-takmörkun er almenn regla: umsjónaraðila-skýrslur sem þjóna einu húsi birtast ALDREI sjálfkrafa á húsinu sjálfu í document_pairs-yfirliti — athuga þarf umsjónaraðilann handvirkt.**
-  <br><sub>2026-11-18 · kerfi · claude-code · claude-code</sub>
-- **18 Brunahólfs-greiðendur fengu röð í customers_base 18.11.2026 (Agnar: já, bæta við; base-id 1270–1287; nafn staðfest í fyrirtækjaskrá með /api/kt-lookup): Eykt, Mannverk, GG verk, Reitir atvinnuhúsnæði, Eimskip Ísland, Alva fasteignir, Fagraf, Engjavellir 5a-5b húsfélag, Rekstrarfélag Kringlunnar, LL21, Lífland, Karína, Landslagnir, Húsa og lóðaverktakar, HH hús, B-Sól, Össur Iceland, Brauð og co. Ástæða: v_kunni_postur lyklast á customers_base, svo samþykktir tengiliðir greiðenda án raðar þar tengdu engan póst. Samþykkt 100 tengiliðir (aðeins source ‚netfang skráð á fyrirtæki‘ eða ‚lén á skráðu netfangi fyrirtækis‘, ekkert netfang sem er þegar tengt öðru félagi); fyrst mælt að pósturinn sé beinn (nær allt með ≤4 viðtakendur, engin verkfundakeðja eins og hjá AH Pípulögnum). Tengdir póstar 3.612 → 4.039, audit-vidbotarnetfong grænt. EKKI samþykkt: Eimskip (15 raðir, allar ágiskun á léni) og Reitir atvinnuhúsnæði (@reitir.is-netföngin eru þegar tengd móðurfélaginu Reitir hf., base 1211). STÖÐVAÐ vegna rangrar kennitölu: kt sem customer_info hefur á Símann hf. er í fyrirtækjaskrá Ásar hf.; kt á Gunnarsfell Leigufélag er Hamraborg 11 ehf.; Dalvegur 24 ehf. og Hótel Lóa ehf. finnast ekki í fyrirtækjaskrá — leiðrétta customer_info áður en raðir eru stofnaðar. Afrit/afturköllun: app_kv backup_20261118_kunnar_grunnrodir.**
-  <br><sub>2026-11-18 · slokkvitaeki · claude-code · claude-code</sub>
-- **Prófílgögn greiðenda yfirfarin 16.11.2026: 12 prófílar stofnaðir í customer_info (Egilsgata 14 húsfélag, Arnarhvoll, Hagvirki, Lagnaprýði, Landspítali, Mýrargata, Rafís, Salblikk, STV, Tilraunastöð HÍ, Veislan, Vesturgata 22); kt fyllt í pricing_guide fyrir átta greiðendur; taxti úr síðasta SENDA reikningi (9.951 / 14.927) settur á KELDUR, Kringluna, Stórhöfða 29 og Súðavog 7; GG verk helst á 9.951 (Agnar staðfesti 16.11.2026). Reikningsnetfang 10 félaga fyllt úr Payday-greiðendaskránni (payday_vidskiptavinir.netfang = sama netfang og Payday sendir reikninga á).**
-  <br>Enn vantar: taxta hjá Salblikk og STV Verktökum (enginn sendur reikningur til að afrita úr) og Framkvæmdafélaginu Laugavegi (Heklureitur er gata-samningur, ekki klst-taxti — ekki villa); netfang hjá Eimskip (ekkert í Payday né pósti). Reglan „sendur reikningur er verðið“ gildir — aldrei giska á tölu
-  <br><sub>2026-11-16 · brunaholf · Claude Code 16.11.2026 (lota d2314746) · kunnaskra</sub>
-- **Brunahólfs-verkstaður fær teikningaborð með takkanum „＋ Stofna teikningaborð“ í verkstaðaglugga hubbsins (/api/verkstadur action stofna_bord, 11.11.2026, mál #1464): falið félag „Brunahólf - <verkstaður>“ á kt 520417-2300 (grunnur 330, óvirkt, ekki í þjónustu) tengt í verkstadur_info.slokk_company_id. teikning_bord-röðin verður fyrst til þegar Teikningin í Slökkvitæki vistar. Prófið bjó til #1944 Ármúli 25.**
+- **Mælt 02.12.2026 í 14 lotum: leyfisgluggar eru EKKI það sem truflar Agnar (0 mældust; loturnar keyra í bypass eða auto). Það sem truflar er að lotur eru ræstar utan repó-rótar á báðum vinnuvélum, og að 8 af 30 lotum stóðu á spurningu. Stop-hookurinn (brunaholf/tools/_halda-afram.cjs, kallað úr lotu-lok.cjs) gefur nú lotu sem endar á leyfisspurningu eina áminningu og hún heldur áfram.**
+  <br>Tilefni: Agnar 02.12.2026, „Vill losna við allar hömlur og truflanir“. Verðirnir (sidu-vordur, deploy-vordur, router, lotu-lok) blokka ekkert; þeir skrá aðeins. Spurning um póst, SMS, kröfur, reikninga, peninga, eyðingu, sameiningu, kennitölu, verð, starfsmenn eða þjónustustöðu stendur óáreitt. Slök
+  <br><sub>2026-12-02 · kerfi · claude-code · claude-code</sub>
+- **tools/agenta-bendlar.cjs (slokkvitaeki) gerir alla agenta repóanna kallanlega úr hvaða möppu sem lota er ræst í: það skrifar bendil fyrir hvern agent með heimaskrá í ~/.claude/agents (nafn, lýsing, tól og fyrirmælin „lestu heimaskrána“). Keyrt sjálfkrafa við upphaf lotu í báðum repóum og eftir git pull (.githooks/post-merge). Nýir bendlar virka frá næstu lotu.**
+  <br>Smíðað 02.12.2026 að ósk Agnars („láttu þetta virka bara“) eftir að subagent_type arnold féll í lotu sem var ræst ofan við repóið. Prófað með Claude Code 2.1.334: lota ræst í tómri möppu utan allra repóa skráði alla 57 bendlana sem agent-tegundir. Handgerðar skrár í ~/.claude/agents eru aldrei snert
+  <br><sub>2026-12-02 · kerfi · claude-code · claude-code</sub>
+- **Svari Agent-tólið „Agent type … not found“ er lotan ræst utan repó-rótarinnar. Þá hlaðast hvorki agentar repósins, skills þess né SessionStart-hookurinn; aðeins ~/.claude/agents sést. Í lotu sem er ræst í repó-rótinni hleðst allt.**
+  <br>Mælt 02.12.2026 með Claude Code 2.1.334 í einangraðri tilraun (foreldramappa á móti repó-rót, prufuagent, prufuskill og prufuhookur). Sama dag féll subagent_type arnold í lotu sem var ræst í notendamöppunni, einu þrepi ofan við slokkvitaeki: 3 af 37 agentum sáust. Leiðréttir línu í docs/AGENTASKRA.m
+  <br><sub>2026-12-02 · kerfi · claude-code · claude-code</sub>
+- **Agentar samstilltir að hluta 16.11.2026 eftir lotu 5f2146a4: bord-flettur (Forgangsmál eining 28, tóm sía í 448), samthykktir (borðyfirferðin, afturkræf lokun, eitt mál ein útkoma), sala-reikningar og fyrirtaeki (lærdómslínur), bokari í brunaholf (breytingasaga efnislista) og skill bord-uppfaersla (lokun um thjonustubord_lokanir_log).**
+  <br>slokkvitaeki c4f574c3 og brunaholf 6583d54, engin birting. Agentaskráin endurbyggð (build-agents-registry) og kveikjuorðið Forgangsmál ratar á bord-flettur í router --dry. Þetta var EKKI full agenta-samstilling: aðrir agentar voru ekki bornir saman við Charlize og vélar-speglar ekki skoðaðir.
+  <br><sub>2026-11-16 · kerfi · git · claude-code</sub>
+- **Agentinn gatakort (Jackie Chan) á Gatakortið og stöðuskýrsluna í nýja Ajour (Skráning í Kjarna): kortleggur húsnæði, púslar teikningum, stillir af lög, finnur og parar punkta. Heimaskrá brunaholf/.claude/agents/gatakort.md; verkferli fyrir nýtt húsnæði er skill gatakort-nytt-husnaedi; öll NLSH-sagan (11.–14.11.2026) er í NLSH-DAGBOK.md í skill-möppunni.**
+  <br>[decision; agents: gatakort, skraning] Stofnað 14.11.2026 að ósk Agnars („stofna Jackie Chan fyrir nýja Ajour … layer-vinnu, finna punktana, matcha … mappa upp annað húsnæði“, „agent með skill, líklegast í Jarvis brunaholf“). Kóðinn er í Kjarna: apps/slokkvitaeki/tools/skraning-gatakort-* og /kjarni
+  <br><sub>2026-11-14 · kerfi · claude-code · claude-code</sub>
+- **11.11.2026: boxið Verkferli tilbúin til keyrslu (489) sýnir síðast keyrt og tillögu að tíðni per verkferli úr app_settings.verkferli_keyrslur og gulnar þegar ferli er komið á tíma. Lokaskref hvers verkferlis er app_settings_merge með lyklinum og dagsetningu; hálfkláruð keyrsla er ekki skráð. Reglan stendur í brunaholf/.claude/agents/jarvis.md.**
   <br><sub>2026-11-11 · slokkvitaeki · claude-code · claude-code</sub>
-- **fyrirtaeki.status = 'óvirkur' á félögum stofnuðum 02.06.2026 úr Samningar.xlsx er innflutningsmerki, ekki ákvörðun — það segir ekkert um hvort félagið sé hætt; er_i_thjonustu og viðskipti ráða**
-  <br>Mælt 10.11.2026 í audit_vernd: Garðyrkjufélag Íslands, THG Arkitektar, Þemasnyrting og Stefanía Unnarsdóttir báru „óvirkur“ frá fyrstu skráðu færslu og voru síðar sett í þjónustu með sölu 2026. Leiðrétt í virkur. Handvirk afvirkjun (patch 174) sést sem breyting úr virkur í óvirkur í audit_vernd.
-  <br><sub>2026-11-10 · slokkvitaeki · sql (audit_vernd) · claude-code</sub>
-- **Staða 04.11.2026 á opnu kt-málunum frá 16.10: customers_base á 0 tvíteknar kt; Versa (base 1071) og Pumpingiron (base 1081) eru horfnar og Menja #908 er eytt. Enn opið: Bæjarlind 12 (#601 í þjónustu og #628 ekki, hvor með 20 tæki á sitt hvorri félags-kt) og Akurhús ehf. (ekki til í kerfinu). Ótengd lifandi fyrirtæki eru nú 19 (0 í þjónustu, öll án kt), ekki 221 eins og C#12 segir.**
-  <br>Uppfærir lærdóm 16.10.2026 í brunaholf/.claude/agents/kunnaskra.md:253 og Charlize #12. Sameiningartólið (236) hefur enn „~325 / 23 / 93“ í haus; núna 19 fyrirtaeki, 42 vidskiptavinir og 82 sölur án customer_base_id. 28 base-raðir eru með ógilda kt-lengd og 13 með ranga vartölu (8 eru „(sameinað í #
-  <br><sub>2026-11-04 · baedi · artifact: greining-04.11:01-fyrirtaeki-kunnar.inbox.json · greining-01</sub>
-- **17 raðir „Brunahólf - <verkstaður>“ í fyrirtaeki (stofnaðar 03–04.11.2026, t.d. #1910 Skúlagata 26) hanga á customer_base_id 330 (Brunahólf ehf). Þær eru teikningaborðs-hólf fyrir verkstadur_info.slokk_company_id, ekki þjónustukúnnar (er_i_thjonustu false, 0 tæki). 9 þeirra bera kt verkkaupans ≠ base.**
-  <br>Uppruni: brunaholf/sql/2026-11-03_verkstadur_brunaholfun.sql (HT-02.11). Þær eru 9 af 10 kt-misræmum staður↔base sem mælast 04.11 (8 af 9 kt eiga enga customers_base-röð). Ekki tengja, sameina eða „laga“ kt á þeim eftir base; ekki telja þær sem kúnna.
-  <br><sub>2026-11-04 · baedi · artifact: greining-04.11:01-fyrirtaeki-kunnar.inbox.json · greining-01</sub>
-- **fyrirtaeki_virkni er ein röð per customer_base_id og fyrirtaeki_id er alltaf LÆGSTA lifandi staðar-id félagsins (bh_fyrirtaeki_virkni_uppfaera: order by f.id limit 1). Því eiga 103 af 622 stöðum í þjónustu enga virkni-röð: 61 af því virkni félagsins er máluð á systkinastað, 42 eiga hvorki sölu né skýrslu.**
-  <br>Fyrir rekstrarfélög (20 fjölstaða-base í töflunni) segir virkni-röðin „síðasta sala/skýrsla“ félagsins, ekki staðarins. Notið hana aldrei sem staðarsönnun (sama regla og þekja: alltaf á stað). Lesendur: Þjónustuver póstar 309 (C#769) og 368. Mælt 04.11.2026.
-  <br><sub>2026-11-04 · baedi · artifact: greining-04.11:01-fyrirtaeki-kunnar.inbox.json · greining-01</sub>
-- **charlize_yfirlit(kt) er bilað: PL/pgSQL-breytan `nafn` skyggir á dálkinn í `select max(nafn) from fyrirtaeki` → villa 42702 „column reference nafn is ambiguous“ um leið og kt finnst ekki í charlize_contacts — 381 af 551 kt í þjónustu (04.11.2026), m.a. Berjarimi 10-16 sem á kúnnaminni.**
-  <br>Um anon-REST (POST /rest/v1/rpc/charlize_yfirlit) kastar það ALLTAF, líka fyrir Heimaleigu sem er í charlize_contacts: RLS er á charlize_contacts með 0 policies og fallið er ekki SECURITY DEFINER, svo anon sér 0 tengiliði og lendir í bilaðri greininni. Varaleið þar til lagað: lesa v_charlize_kunni +
-  <br><sub>2026-11-04 · baedi · artifact: greining-04.11:01-fyrirtaeki-kunnar.inbox.json · greining-01</sub>
-- **contact_log (Samskiptasaga-flipinn á fyrirtækjaspjaldinu, js/patches/24-contact-log.js) hefur 0 raðir. Patchinn er hlaðinn en hefur aldrei vistað neitt; samskiptasaga kúnna býr í email_digest, crm_cache og samskipti_tengd.**
-  <br>Taflan hefur athugasemd „skrifuð úr 24-contact-log.js“; RLS slökkt. Enginn agent nefnir hana. Mælt 04.11.2026: select count(*) from contact_log → 0.
-  <br><sub>2026-11-04 · slokkvitaeki · artifact: greining-04.11:01-fyrirtaeki-kunnar.inbox.json · greining-01</sub>
-- **Til að sýna væntanlegum viðskiptavini kerfið eru eignir hans skráðar sem 'í þjónustu en óvirkar' (og sýnidæmi sett í prufuham án þess að snerta tækjaskrá) svo allt appið nái til þeirra.**
-  <br>[how-to; agents: kunnaskra, framendi] Reitir (um 150 eignir) sem viðskiptavinur utan þjónustu; Dalshraun 1 og Hilton Reykjavík með sýnishorn (20 léttvatn, slöngur, brunakerfi). Eignir tengdar á kennitöluprófíl.
-  <br><sub>2026-11-04 · slokkvitaeki · artifact: session-uppskera 2026-10-28: lota 6db7868a 2026-10-11 · claude-code</sub>
-- **Það er engin sérstök eignaeining í gagnagrunninum: customers_base er greiðandinn (ein röð á kennitölu) og fyrirtaeki er staðurinn/byggingin (auðkennd af kt + stadur_nr, innri lykill fyrirtaeki.id); eign jsonb á fyrirtaeki geymir mynd, m2, byggingarár, tegund og hnit.** _(likely)_
-  <br>[how-to; agents: kunnaskra, sara-coworker] Þegar skrifað var: 1.229 staðir, 643 í þjónustu; eign jsonb fyllt á 10 röðum, öllum Reitir. rekstrarfelag er frjáls texti á customers_base.
-  <br><sub>2026-11-04 · slokkvitaeki · artifact: session-uppskera 2026-10-28: lota 6975db46 2026-10-11 · claude-code</sub>
-- **uttaeki er teljari en ekki skrá: raðir eru einnota og allt nema status 'urelt' telst í notkun; location er frjáls texti.** _(likely)_
-  <br>[rule; agents: kunnaskra, sala-reikningar] Samkvæmt skjölum í repóinu; skodunar_saga tengist með unit_id.
-  <br><sub>2026-11-04 · slokkvitaeki · artifact: session-uppskera 2026-10-28: lota 6975db46 2026-10-11 · claude-code</sub>
-- **Sameign hússins (Húsfélag X) og fyrirtækin í sama húsi/á sama heimilisfangi eru ÓLÍKIR viðskiptavinir með eigin tæki, kt og reikninga. Aldrei kalla húsfélag tvítak af fyrirtæki út frá heimilisfangi eða tækjafjölda; tvítak krefst sama nafns/kt/starfsemi.**
-  <br>Agnar 01.11.2026: "Það er stundum sameign hússins og fyrirtækin sér". Mistök mín í rannsókn á 15 félögum 03.06 (docs/FELOG-15-INNFLUTT-3-JUNI-20261101.md).
-  <br><sub>2026-11-01 · slokkvitaeki · claude-code · claude-code</sub>
-- **HIDE MODE fyrir óvissu (Agnar 08.09.2026: 'getur kannski sett þau í hálfgert hide mode. allt sem er smá óvissa með. filter.'). Nýir dálkar á fyrirtaeki: ovisst (boolean), ovisst_astaeda (text — ÁSTÆÐAN ER SKYLDA í reynd, flagg án hennar verður ráðgáta síðar) og ovisst_sett. Sama mynstur og is_bank_only: falið úr venjulegum sýnum, sést í eigin síu '🕶 Óvissir (faldir)' í patch 157, ALDREI eyðing og alltaf afturkræft. Merkt 173 félög sem eiga EKKERT tengt sér — hvorki tæki (talið á BÁÐA vegu), sölu, skjal, skýrslu né úttektarreikning. Þau eru EKKI rusl: komu úr fimm listainnflutningum (70 þann 06.08, 40 þann 02.06 o.fl.), 165 bera gilda kennitölu og 108 eru á höfuðborgarsvæðinu — þetta er markhópalisti fyrir stækkunina, ekki sorp. Allir viðskiptavinir fór úr 1124 í 951.**
-  <br><sub>2026-09-08 · slokkvitaeki · claude-code · claude-code</sub>
-- **fyrirtaeki.created_at ER EKKI SKRÁNINGARDAGUR — hann er innflutningsdagur. Öll félög bera created_at á bilinu 2026-04 til 2026-09 (þegar appið var byggt): 2026-05 ein og sér ber 496 félög, 2026-06 ber 489. Sía á 'nýskráð eftir dagsetningu X' gefur því merkingarlausa niðurstöðu sem lítur sannfærandi út (mín sía 07.09.2026 gaf 0 kandídata). Notaðu FYRSTU RAUNVERULEGU VIRKNI í staðinn: min(solur.created_at), min(customer_documents.doc_date), min(arsskodun_report_facts.report_year).**
-  <br><sub>2026-09-07 · slokkvitaeki · claude-code · claude-code</sub>
-- **Allt fyrir garðinn ehf. var tvískráð: #1761 (í þjónustu, 6 tæki með fyrirtaeki_id, customer_base) er hið rétta; #923 var munaðarlaus tvítaka (0 sölur/skjöl/mál/skýrslur/tæki, engin base) og lét audit-fk-join roðna (nafnasamsvörun án FK). Sett í ruslið (deleted_at) 07.09.2026 með nótu. Regla: þegar audit-fk-join roðnar á „by-name N, by-fid 0" — athuga FYRST hvort tvítaka sé í fyrirtaeki áður en tæki eru endurtengd.**
-  <br><sub>2026-09-07 · slokkvitaeki · claude-code · claude-code</sub>
-- **Tækitegund CO2 samræmd 06.09.2026 (Agnar: „já samræma co2"): 5 tæki (TMP-raðnúmer, Center Hótel Þingholt/Arnarhvoll, Endurskoðun og reikningshald, Stálnaust) voru „CO₂" en 527 „CO2" → öll CO2 í uttaeki.type. Uppsprettur í kóða lagaðar: modal.js option-gildi, 176-unit-type-column TYPES, 00-legacy merkimiði (var CO² með yfirskrift). v9 BASE_TYPES heldur báðum til samsvörunar. vorur.nafn er enn blandað (CO₂/Co2/co2) — ekki snert.**
-  <br><sub>2026-09-06 · slokkvitaeki · claude-code · claude-code</sub>
+- **11.11.2026: verkferli eru skráð sem skills og talin upp í boxinu Verkferli tilbúin til keyrslu í Vinnusamantekt (489). Ný: sannreyna-fyrirtaeki (eigandi fyrirtaeki), agenta-samstilling, lotu-uttekt, lista-uttekt (eigandi jarvis). Routerinn les aðeins kveikjuorð AGENTA og þegir á færri en 3 orðum, svo kveikjuorð skills verða líka að standa í lýsingu eiganda-agentsins.**
+  <br><sub>2026-11-11 · slokkvitaeki · claude-code · claude-code</sub>
+- **Lotu-yfirferð („farðu í gegnum allar beiðnir lotunnar og athugaðu hvort það virki í raun"): beiðnirnar fást úr ~/.claude/projects/<verkefni>/<lota>.jsonl (type user, án tool_result og isMeta); algengustu bilanirnar eru úrelt dagsett gögn, hálfkláruð beiðni sem önnur tók við og nótur með gömlum tölum.**
+  <br>Agnar 10.11.2026, sent á margar lotur. Aðferð sem virkaði í lotu 2ef635f0 (59 beiðnir, 15 þræðir): (1) draga beiðnirnar úr afritinu með python; (2) þrír lesaðeins undiragentar samhliða (lifandi app, reikningar/fjármál, listar/póstur), aðeins EINN með vafrann; (3) sannreyna á lifandi gögnum: build.js
+  <br><sub>2026-11-10 · kerfi · claude-code · claude-code</sub>
+- **Skill samthykki-a-bord sem AGENTASKRA.md og tools/agents-meta.json vísa á (~/.claude/skills/samthykki-a-bord) er ekki til, og ~/.claude/agents (rukkari-speglinn) er ekki til heldur á DESKTOP-M5FO3I6.**
+  <br>ls 04.11.2026: ~/.claude/skills hefur 10 möppur (3dJoker, artifacts-builder, debugging-code, frontend-design, luna, parametric-3d-printing, ui-ux-pro-max, using-superpowers, web-artifacts-builder, webapp-testing); ~/.claude/agents er ekki til. AGENTASKRA-taflan hefur 23 línur en agentarnir eru 25 (r
+  <br><sub>2026-11-04 · kerfi · artifact: greining-04.11:12-agentar-minni.inbox.json · greining-12</sub>
+- **Þegar endapunkti er bætt við í brunaholf á að uppfæra viðkomandi sérfræðing í .claude/agents/ í sömu lotu.** _(likely)_
+  <br>[rule; agents: framendi, gagnaleidslur, jarvis, rukkari, bokari] Staðið sem fast regla í brunaholf-repo í lotum 5-6 október 2026. Án þess vita agentarnir ekki af nýja endapunktinum næst.
+  <br><sub>2026-11-04 · brunaholf · artifact: session-uppskera 2026-10-28: lota e9205308 2026-10-06 · claude-code</sub>
+- **Hver agent á eitt frumeintak (merkt í banner) og speglar í öðrum repo-um eru afrit sem úreldast; frumritið ræður.** _(unverified)_
+  <br>Agentaskráin 31.08: 9 af 21 spegli höfðu dregist aftur úr.
+  <br><sub>2026-11-04 · kerfi · artifact: https://claude.ai/artifact/XfdWRVFo44hkvTyQvEX5fe · skjol</sub>
+- **Agent-skrár hlaðast úr <vinnumappa>/.claude/agents/, svo lota þarf að ræsast inni í repo-inu sem á agentana (slokkvitaeki, brunaholf eða kjarni) til að þeir séu tiltækir.** _(unverified)_
+  <br>Agentaskráin 31.08: lota í C:\projects hafði 0 af 23 agentum.
+  <br><sub>2026-11-04 · kerfi · artifact: https://claude.ai/artifact/XfdWRVFo44hkvTyQvEX5fe · skjol</sub>
+- **Agent-skrár í .claude/agents í repo og skills, MCP-þjónar og plugins á claude.ai-reikningnum eru tvö samhliða kerfi sem hafa ítrekað valdið ruglingi.** _(likely)_
+  <br>[gotcha; agents: jarvis, general] Í dag eru 16 agent-skrár í brunaholf og 13 í slokkvitaeki (joker, kunnaskra, natalie, rukkari í báðum); skills eins og charlize, arnold og sara lifa á reikningnum. Agnar bað 30.08.2026 um að 'þjálfa upp hópinn' sem eru skráðir á…
+  <br><sub>2026-11-04 · kerfi · artifact: session-uppskera 2026-10-28: lota 2b47ca79 2026-08-30 · claude-code</sub>
+- **Þekkingu má aldrei týna þegar CLAUDE.md er skipt upp — flytja hana óbreytta á sérfræðinga-agentana eftir flokkum; stórt CLAUDE.md brenndi tokens í hverri lotu.**
+  <br>[decision; agents: general, jarvis] 01.08 Agnar: ‚vill ekki tapa neinni þekkingu… skipta þeim niður á agentana eftir flokkum‘ og ‚tokens eru alveg að brenna upp‘. Hugmynd hans: agentar fyrir kúnnagrunn, pör/bundles, síðuhraða og bókara, minnisskipulag teiknað í…
+  <br><sub>2026-11-04 · folk · artifact: session-uppskera 2026-10-28: lota 8e43dca9 2026-08-01 · claude-code</sub>
+- **Agnar skilur ensku 100 % — ef Sonnet gengur illa á íslensku má skrifa agent-fyrirmæli á ensku.**
+  <br>[preference; agents: general] 01.08 12:13: ‚Sonnet annars bara á ensku ef það gengur illa… við skilum ensku 100%‘.
+  <br><sub>2026-11-04 · folk · artifact: session-uppskera 2026-10-28: lota 8e43dca9 2026-08-01 · claude-code</sub>
+- **Athugasemdir Agnars við agenta og skills (Jarvis → opna agent → „Bæta við upplýsingum“) vistast í agent_notes (status nytt → tekid_inn | hafnad) gegnum /api/agent-notes; skill agent-athugasemdir lýsir hvernig þær eru teknar inn í skrárnar.**
+  <br>Lykill agent = nafn agentsins, skill-<nafn í lágstöfum> fyrir skill, almennt = á við alla. Taflan hefur RLS án policy (aðeins service role). sql/2026-10-28_agent_notes.sql.
+  <br><sub>2026-10-28 · brunaholf · kóði · claude-code</sub>
+- **Kveikjuorð agents eiga heima í description: (síðasta setning „Kveikjuorð: …“) því lýsingarnar birtast í agent-listanum í samhengi hverrar lotu; haltu þeim ≤ ~650 stafir og forðastu almenn orð eins og „er búið“, „laga“, „skoða“.**
+  <br>Reglan sett 28.10.2026 þegar 29 agent-skrár voru endurskrifaðar (25 agentar, 9 skills fengu kveikjuorð). Langt meginmál hleðst aðeins þegar agentinn er kallaður til; lýsingin hleðst alltaf.
+  <br><sub>2026-10-28 · baedi · kóði · claude-code</sub>
+- **Jarvis → Sérfræðingar er teiknað úr js/agents-registry.js, sem node tools/build-agents-registry.cjs býr til úr .claude/agents og .claude/skills í brunaholf og slokkvitaeki; keyra þarf byggjarann eftir hverja breytingu á agent- eða skill-skrá.**
+  <br>Lýsing, kveikjuorð, verkfæri og dagsetning koma úr skránum (dagsetning úr git, mtime ef óskuldbundið); persóna, flokkur, sérhæfing og „aldrei“ úr tools/agents-meta.json. Byggjarinn skrifar líka sjálfvirka kveikjuorðatöflu neðst í docs/TRIGGERS.md. Smíðað 28.10.2026.
+  <br><sub>2026-10-28 · brunaholf · kóði · claude-code</sub>
+- **Sara (sara-organizer í brunaholf / sara-coworker í slokkvitaeki) veit hvaða úttektarskýrslur á eftir að senda almennt — Rukkarinn spyr hana um heildarlistann áður en hann segir hvað er tilbúið að senda**
+  <br>Agnar 05.09.2026. Pörin skýrsla↔reikningur búa í v_bundle_coverage (kind/stada) og Sara á þau; Rukkarinn stjórnar lotunni en finnur ekki upp skýrslulista sjálfur.
+  <br><sub>2026-09-04 · baedi · chat · claude-code</sub>
+- **Beiðnir og vinna sem tengist rukkunum → kalla SJÁLFKRAFA á agentinn rukkari (Rukkarinn 🦆) — ekki bíða eftir að Agnar útskýri félögin, flæðin, afslættina eða póstinn**
+  <br>Heimaskrá brunaholf/.claude/agents/rukkari.md (spegill í slokkvitaeki/.claude/agents og ~/.claude/agents á vinnuvélinni). Hann les docs/REIKNINGALOTA.md, athugar tengingar (/api/data-sources-status), les Drög-stöðina (/api/reikningspunktar?op=stada) og póstinn (eldklar-postur) og kallar á bokari / s
+  <br><sub>2026-09-04 · baedi · chat · claude-code</sub>
+
+### payday
+
+- **Payday-speglarnir eru TVEIR og reikningsnúmerin skarast: payday_invoices_slokk er aðeins Slökkvitæki; Payday Brunahólfs er í töflunni invoices (source = 'payday', dálkar tilvisun, customer_name, upphaed_total, status, gjalddagi, eindagi, greidsla_date). Mælt 25.11.2026: nr. 386 er Sunnan 4 ehf. í Slökkvitæki en Rafís ehf. (2.589.597 kr) í Brunahólfi; nr. 388 er Bílasala Selfoss í Slökkvitæki en ÞG verktakar (4.756.347 kr) í Brunahólfi.**
+  <br>Lota 25.11.2026 skrifaði ranga nótu á tvö mál (#1762, #1682) af því hún leitaði aðeins að töflum með „payday“ í heitinu og las Slökkvitækis-spegilinn; leiðrétt samdægurs. Áður en reikningsnúmer er borið saman við Payday: ákveða fyrst hvort félagið á í hlut. Spegill Brunahólfs var síðast sóttur 25.11
+  <br><sub>2026-11-25 · baedi · claude-code · claude-code</sub>
+- **payday-push man höfnun rafræns reiknings per kt (payday_rafraent_hafnad) og sleppir XML fyrir þær kt — frá 17.11.2026.**
+  <br>Tafla payday_rafraent_hafnad (kt pk, fyrst/sidast_hafnad_at, fjoldi, virkt). Fyllt 17.11 úr 67 kt (app_problems payday_xml_hafnad „does not accept"). Ný höfnun skráist með RPC payday_muna_rafraent_hafnad. Endurstilla kt: virkt=false (afturkræft). Reyna XML samt: POST body force_electronic:true. Dry-
+  <br><sub>2026-11-17 · slokkvitaeki · lota 9 (17.11.2026) · sala-reikningar</sub>
+- **Payday-höfnun á rafrænum reikningi er nær alltaf kúnnans megin: 60 af 61 höfnun mæld 16.11.2026 bar skýringuna að viðtakandi taki ekki við rafrænum reikningum.**
+  <br>Þetta er ekki galli í payday-push. Reikningurinn fer þá aðeins í pósti, og sé ekkert netfang til fer hann aðeins sem bankakrafa. Málið sem payday-push stofnar við hverja höfnun er ákvörðun Agnars frá 14.–15.09.2026 og varið af tools/audit-payday-xml-skraning.cjs: ekki breyta þeirri leið án hans.
+  <br><sub>2026-11-16 · slokkvitaeki · sql + lota 5f2146a4 · claude-code</sub>
+- **Tómt fyrirtaeki.payday_delivery þýðir EKKI að reikningur fari framhjá skeytamiðlun: payday-push setur createElectronicInvoice=true á hverja kröfu síðan 18.08.2026; payday_delivery stýrir aðeins póstafritinu (electronic = ENGINN póstur).**
+  <br>netlify/functions/payday-push.cjs:263-275. Að setja electronic á félag tekur PDF-póstinn af. Raunveruleg „tekur ekki við rafrænum" mæling er app_problems kind=payday_xml_hafnad. v_skeytamidlun_vantar mælir rangt og telur sömu reikninga á hverjum stað sömu kt (Center Hótel 450905-1430 × 12). Mál #153
+  <br><sub>2026-11-11 · slokkvitaeki · Columbo 11.11.2026, mál #1534 · samthykktir</sub>
+- **Fjórar reikningssölur eru merktar greiddar í solur (paid_at) en Payday segir CANCELLED + CREDIT og enginn PAID-arftaki á sama reference: R-000017 (59.520), R-000363 (61.929), R-000407 (50.808), R-000778 (41.382) — 213.639 kr.** _(likely)_
+  <br>Engin þeirra á kreditnótu í solur. R-000778 = Pizzan Njarðvík tvírukkun (C#548), kreditað í Payday nr. 252. Fimm aðrar CANCELLED eru endurútgefnar og PAID (R-000111/247/406/431/944). Óvíst hvort greitt var eftir annarri leið — yfirferð, ekki leiðrétting. Ógreitt stemmir annars: Payday SENT 38 = 2.79
+  <br><sub>2026-11-04 · slokkvitaeki · artifact: greining-04.11:04-sala-reikningar.inbox.json · greining-04</sub>
+- **solur.dk_invoice_id geymir Payday-id (421 raðir); dkPlus-lotuflæðið var aldrei tekið í notkun: invoice_batch_id er aldrei sett (0 raðir) og dk_draft_batch á eina lotu frá 13.06.2026. Payday er eina kröfuleiðin.**
+  <br>bokari.md:559-570 og description sala-reikningar lýsa dkPlus (reikningar-bid.html → /api/solur-mark) sem virkri leið. Memory: dkPlus-samþætting í bið þar til API-lykill fæst.
+  <br><sub>2026-11-04 · baedi · artifact: greining-04.11:04-sala-reikningar.inbox.json · greining-04</sub>
+- **Kennitöluflakk á reikningum á þrjár orsakir: röng kt föst á starfsstöð í grunni, sama R-númer sem vísar á sitthvorn viðskiptavininn í Payday og kerfinu, og prufu- eða staðgengilsgögn í raunreikningum.** _(likely)_
+  <br>[gotcha; agents: rukkari, natalie, kunnaskra, sala-reikningar] Agnar bætti við að krafa geti umbreyst á leiðinni til Payday og komið út á annarri kennitölu. Krafa kreditfærð í Payday og endurgerð á aðra kt skráist í krafa_note (R-000017/R-000528, 22.7).
+  <br><sub>2026-11-04 · slokkvitaeki · artifact: session-uppskera 2026-10-28: lota 2b47ca79 2026-08-30 · claude-code</sub>
+- **Merkt 'sent' í kerfinu sannar ekki að krafa sé í Payday; samanburð við Payday verður að gera á 'raunverulega sent sem krafa og ógreitt', ekki á öllu sem kerfið merkir ógreitt.** _(likely)_
+  <br>[gotcha; agents: rukkari, sala-reikningar, natalie] Mælt 30.08.2026: R-000111 lá sem drög í Payday á rangri kt, R-000247 og R-000402 fundust ekki í Payday þótt merkt sent, R-000704 var greitt í Payday en kerfið sýndi ógreitt. Kerfistalan inniheldur líka aldrei-send drög,…
+  <br><sub>2026-11-04 · slokkvitaeki · artifact: session-uppskera 2026-10-28: lota 2b47ca79 2026-08-30 · claude-code</sub>
+- **Mistakist merking sölu EFTIR að Payday stofnaði reikning skilar payday-push 502 gate:writeback (EKKI senda aftur), skráir í app_problems og gátt stöðvar endursendingu (409) þar til merkingin er leiðrétt handvirkt (21.09.2026).**
+  <br><sub>2026-09-21 · slokkvitaeki · claude-code · claude-code</sub>
+- **payday-push.js tekur sölu FRÁ áður en Payday er kallað (21.09.2026): skilyrt PATCH á solur.krafa_sendir_at (dk_invoice_id og invoiced_at null, frátekt laus eða eldri en 3 mín). 0 raðir = 409 gate:sending. Losuð á öllum villuleiðum og hreinsuð í markSaleInvoiced. Tvær vélar geta því ekki stofnað reikning fyrir sömu sölu. Vörður: tools/audit-payday-tvirukkun.cjs.**
+  <br><sub>2026-09-21 · slokkvitaeki · claude-code · claude-code</sub>
+- **Agnar 14.09.2026: afhending er almennt BÆÐI rafrænt og póstur (sjálfgefið, payday_delivery null/both), NEMA Eignaumsjón sem fær bara rafrænt. 74 staðir með netfang @eignaumsjon.is settir á payday_delivery='electronic' (afrit í audit_vernd); prófíllinn sýnir „📧 Póstafrit: AF". Hafni Payday XML fer póstur samt (öryggisnet).**
+  <br>Agnar skrifaði „Eignarmidlun" — það félag er hvergi í kerfinu; hann staðfesti Eignaumsjón í valglugga. Eignarekstur (eignarekstur.is) og Rekstrarumsjón eru aðrir umsjónaraðilar í umsjonar_len — ekki stilltir.
+  <br><sub>2026-09-14 · slokkvitaeki · claude-code 14.09.2026 · claude-code</sub>
+- **Yfirferð 14.09.2026 á öllum 36 ógreiddum (SENT) Payday-reikningum: 15 fengu ekkert XML, samtals 1.504.935 kr. Plaza 240, Lyngási 272 og Fjörukráin 268 tóku við XML þegar það var sent handvirkt síðar — fyrsta höfnunin var því tímabundin (timeout eða álíka hjá Payday), ekki „tekur ekki við". 8 fóru á borðið sem samþykkismál #1039–#1046 (4 hvorki XML né póstur: Suðurvangur 6, Írabakki 26, Þemasnyrting, Dynsalir 4; 4 póstur en ekkert XML: Norðnorðvestur 627.172, Árskógar 6-8 521.995, Austurberg 20, Reykjavíkurborg).**
+  <br>Aðferð: Saga-flipi hvers reiknings á app.payday.is/is/invoice/<solur.dk_invoice_id>/ (lesið eftir smell á Saga, AJAX) + „Auðkenni" í XML-hlutanum = rafrænn reikningur. Tómur XML-hluti = búinn til án XML.
+  <br><sub>2026-09-14 · slokkvitaeki · claude-code 14.09.2026 · claude-code</sub>
+- **Frá 14.09.2026 (dee4457) skráir payday-push hverja Payday-höfnun á rafrænum reikningi (XML) í app_problems, kind payday_xml_hafnad: warn við „does not accept electronic invoices", annars error. Skráð í 502-greininni ef endurtilraun án XML mistekst, og á eftir markSaleInvoiced ef hún tekst; sendingin sjálf óbreytt (póstur sem öryggisnet). Vörður tools/audit-payday-xml-skraning.cjs; stubbað harness 47/47; netvörður SAFE.**
+  <br>ATH: engin síða les app_problems (hvorugt repó) — merkið sést aðeins í sópuninni eða með SQL: select ts, severity, detail from app_problems where kind = 'payday_xml_hafnad' order by ts desc. Payday-villutextinn er í detail (kt hreinsaðar).
+  <br><sub>2026-09-14 · slokkvitaeki · claude-code 14.09.2026 · claude-code</sub>
+- **payday-push fellur hljóðlaust yfir í reikning án XML (aðeins póstur) þegar Payday skilar villu sem passar við /electronic invoice/i (payday-push.js:246–259), og Payday-villan er hvergi vistuð. Plaza R-000852 (Payday nr. 240) fékk ekkert XML 31.08.2026 kl. 19:44, á meðan 231/228/229/230 á sömu kt fengu XML kl. 02:03 — sami kóði, sömu netföng, jafnstór skýrsla (460 KB), sama sjálfvirka ferli í Saga. Fallbackið er líklegasta skýringin; villan sjálf verður ekki sótt eftir á.**
+  <br>Greining: lesa Saga-flipann á app.payday.is/is/invoice/<solur.dk_invoice_id>/ og leita að „Rafrænn reikningur (XML)“. XML fyrir 240 var sent handvirkt 14.09. kl. 10:45 („Vegna plaza“ í bókunarupplýsingum), frestur til 21.9. Lagfæring (skrá fallback í app_problems og falla aðeins yfir við „does not a
+  <br><sub>2026-09-14 · slokkvitaeki · claude-code 14.09.2026 · claude-code</sub>
+- **Reikninga-póstur fer „offline" þegar Google OAuth refresh-token fyrir sendipósthólfið (eldklar@eldklar.is / bokhald@) rennur út — af því OAuth-appið er í Google „Testing" publishing-stöðu sem lætur refresh-tokens renna út á 7 daga fresti.**
+  <br>Öll „Senda" fara um AppMail.send (254:45) → POST brunaholf /api/gmail-send → _google.js freshAccessTokenFor; 400 invalid_grant → NOT_CONNECTED → allar sendingar falla. google-auth.js:14 segir þetta sjálft. Fallbacks dauðir (Graph configured:false, Resend 403 óstaðfest lén). Fix: (1) tafarlaust /api/
+  <br><sub>2026-08-20 · slokkvitaeki · kóði · claude-code</sub>
+- **Kreditnóta af afsláttaðri sölu má ALDREI bera discount_pct á línunum — verðið er þegar skalað í nettó, svo per-line grein Payday myndi tvöfalda afsláttinn og bankakrafan verður of lág þótt prentun sýni rétta upphæð.**
+  <br>Slice-3 afturför fundin í 4-agenta bug-test yfirferð á #656, staðfest á lifandi gögnum (R-000178: Payday bókaði −8.774 í stað −10.968). Rót: 26-credit-invoice.js hélt discount_pct þegar það negerar qty OG skalar verðið í nettó (tvíkóðuð röð). Tvíþætt lagfæring 2026-08-19: (1) kreditlínur fá discount
+  <br><sub>2026-08-19 · slokkvitaeki · kóði · claude-code</sub>
+- **payday-push.js buildPayload rukkar núna afslátt PER LÍNU (discountPercentage úr linur[].discount_pct) þegar nettó-summa per línu endurgerir upphaed_an_vsk innan ±2 kr — annars fellur það til baka á einn jafnan bakreiknaðan %.**
+  <br>Áður var ALLTAF einn jafn % bakreiknaður úr upphaed_an_vsk, sem smurði "15% á fáar línur" út sem jafnt 13,3% á allar línur. ±2 kr vörðin ver tvíkóðaðar eldri raðir (t.d. R-000461) gegn tvöföldum afslætti þegar bæði er búið að baka lækkað einingaverð OG discount_pct er sett. Payday er löglegi reiknin
+  <br><sub>2026-08-19 · slokkvitaeki · kóði · claude-code</sub>
+- **Brunahólfsmegin er engin payday_invoices tafla — aðeins eldri invoices-feed án Payday-númera** _(likely)_
+  <br>Verkkaupar-mælaborðið sýndi útistandandi upphæðir fyrir reikninga sem Payday taldi greidda (25.7).
+  <br><sub>2026-08-07 · brunaholf · sql · chat</sub>
+- **Payday er API-tengt Slökkvitæki (payday_invoices_slokk); reference-reiturinn geymir innra sölunúmer R-xxx**
+  <br>Pull-hlið aðeins, push var sleppt.
+  <br><sub>2026-08-07 · slokkvitaeki · kodi · chat</sub>
 
 ### thjonustulisti
 
@@ -2125,113 +2307,6 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
 - **Verkefni fara á verkefnalista-töfluna (assigned_agent), lærdómur fer í charlize_knowledge**
   <br>Verkefni klárast og verða úrelt; þekking gerir það ekki.
   <br><sub>2026-08-07 · baedi · agnar · chat</sub>
-
-### payday
-
-- **payday-push man höfnun rafræns reiknings per kt (payday_rafraent_hafnad) og sleppir XML fyrir þær kt — frá 17.11.2026.**
-  <br>Tafla payday_rafraent_hafnad (kt pk, fyrst/sidast_hafnad_at, fjoldi, virkt). Fyllt 17.11 úr 67 kt (app_problems payday_xml_hafnad „does not accept"). Ný höfnun skráist með RPC payday_muna_rafraent_hafnad. Endurstilla kt: virkt=false (afturkræft). Reyna XML samt: POST body force_electronic:true. Dry-
-  <br><sub>2026-11-17 · slokkvitaeki · lota 9 (17.11.2026) · sala-reikningar</sub>
-- **Payday-höfnun á rafrænum reikningi er nær alltaf kúnnans megin: 60 af 61 höfnun mæld 16.11.2026 bar skýringuna að viðtakandi taki ekki við rafrænum reikningum.**
-  <br>Þetta er ekki galli í payday-push. Reikningurinn fer þá aðeins í pósti, og sé ekkert netfang til fer hann aðeins sem bankakrafa. Málið sem payday-push stofnar við hverja höfnun er ákvörðun Agnars frá 14.–15.09.2026 og varið af tools/audit-payday-xml-skraning.cjs: ekki breyta þeirri leið án hans.
-  <br><sub>2026-11-16 · slokkvitaeki · sql + lota 5f2146a4 · claude-code</sub>
-- **Tómt fyrirtaeki.payday_delivery þýðir EKKI að reikningur fari framhjá skeytamiðlun: payday-push setur createElectronicInvoice=true á hverja kröfu síðan 18.08.2026; payday_delivery stýrir aðeins póstafritinu (electronic = ENGINN póstur).**
-  <br>netlify/functions/payday-push.cjs:263-275. Að setja electronic á félag tekur PDF-póstinn af. Raunveruleg „tekur ekki við rafrænum" mæling er app_problems kind=payday_xml_hafnad. v_skeytamidlun_vantar mælir rangt og telur sömu reikninga á hverjum stað sömu kt (Center Hótel 450905-1430 × 12). Mál #153
-  <br><sub>2026-11-11 · slokkvitaeki · Columbo 11.11.2026, mál #1534 · samthykktir</sub>
-- **Fjórar reikningssölur eru merktar greiddar í solur (paid_at) en Payday segir CANCELLED + CREDIT og enginn PAID-arftaki á sama reference: R-000017 (59.520), R-000363 (61.929), R-000407 (50.808), R-000778 (41.382) — 213.639 kr.** _(likely)_
-  <br>Engin þeirra á kreditnótu í solur. R-000778 = Pizzan Njarðvík tvírukkun (C#548), kreditað í Payday nr. 252. Fimm aðrar CANCELLED eru endurútgefnar og PAID (R-000111/247/406/431/944). Óvíst hvort greitt var eftir annarri leið — yfirferð, ekki leiðrétting. Ógreitt stemmir annars: Payday SENT 38 = 2.79
-  <br><sub>2026-11-04 · slokkvitaeki · artifact: greining-04.11:04-sala-reikningar.inbox.json · greining-04</sub>
-- **solur.dk_invoice_id geymir Payday-id (421 raðir); dkPlus-lotuflæðið var aldrei tekið í notkun: invoice_batch_id er aldrei sett (0 raðir) og dk_draft_batch á eina lotu frá 13.06.2026. Payday er eina kröfuleiðin.**
-  <br>bokari.md:559-570 og description sala-reikningar lýsa dkPlus (reikningar-bid.html → /api/solur-mark) sem virkri leið. Memory: dkPlus-samþætting í bið þar til API-lykill fæst.
-  <br><sub>2026-11-04 · baedi · artifact: greining-04.11:04-sala-reikningar.inbox.json · greining-04</sub>
-- **Kennitöluflakk á reikningum á þrjár orsakir: röng kt föst á starfsstöð í grunni, sama R-númer sem vísar á sitthvorn viðskiptavininn í Payday og kerfinu, og prufu- eða staðgengilsgögn í raunreikningum.** _(likely)_
-  <br>[gotcha; agents: rukkari, natalie, kunnaskra, sala-reikningar] Agnar bætti við að krafa geti umbreyst á leiðinni til Payday og komið út á annarri kennitölu. Krafa kreditfærð í Payday og endurgerð á aðra kt skráist í krafa_note (R-000017/R-000528, 22.7).
-  <br><sub>2026-11-04 · slokkvitaeki · artifact: session-uppskera 2026-10-28: lota 2b47ca79 2026-08-30 · claude-code</sub>
-- **Merkt 'sent' í kerfinu sannar ekki að krafa sé í Payday; samanburð við Payday verður að gera á 'raunverulega sent sem krafa og ógreitt', ekki á öllu sem kerfið merkir ógreitt.** _(likely)_
-  <br>[gotcha; agents: rukkari, sala-reikningar, natalie] Mælt 30.08.2026: R-000111 lá sem drög í Payday á rangri kt, R-000247 og R-000402 fundust ekki í Payday þótt merkt sent, R-000704 var greitt í Payday en kerfið sýndi ógreitt. Kerfistalan inniheldur líka aldrei-send drög,…
-  <br><sub>2026-11-04 · slokkvitaeki · artifact: session-uppskera 2026-10-28: lota 2b47ca79 2026-08-30 · claude-code</sub>
-- **Mistakist merking sölu EFTIR að Payday stofnaði reikning skilar payday-push 502 gate:writeback (EKKI senda aftur), skráir í app_problems og gátt stöðvar endursendingu (409) þar til merkingin er leiðrétt handvirkt (21.09.2026).**
-  <br><sub>2026-09-21 · slokkvitaeki · claude-code · claude-code</sub>
-- **payday-push.js tekur sölu FRÁ áður en Payday er kallað (21.09.2026): skilyrt PATCH á solur.krafa_sendir_at (dk_invoice_id og invoiced_at null, frátekt laus eða eldri en 3 mín). 0 raðir = 409 gate:sending. Losuð á öllum villuleiðum og hreinsuð í markSaleInvoiced. Tvær vélar geta því ekki stofnað reikning fyrir sömu sölu. Vörður: tools/audit-payday-tvirukkun.cjs.**
-  <br><sub>2026-09-21 · slokkvitaeki · claude-code · claude-code</sub>
-- **Agnar 14.09.2026: afhending er almennt BÆÐI rafrænt og póstur (sjálfgefið, payday_delivery null/both), NEMA Eignaumsjón sem fær bara rafrænt. 74 staðir með netfang @eignaumsjon.is settir á payday_delivery='electronic' (afrit í audit_vernd); prófíllinn sýnir „📧 Póstafrit: AF". Hafni Payday XML fer póstur samt (öryggisnet).**
-  <br>Agnar skrifaði „Eignarmidlun" — það félag er hvergi í kerfinu; hann staðfesti Eignaumsjón í valglugga. Eignarekstur (eignarekstur.is) og Rekstrarumsjón eru aðrir umsjónaraðilar í umsjonar_len — ekki stilltir.
-  <br><sub>2026-09-14 · slokkvitaeki · claude-code 14.09.2026 · claude-code</sub>
-- **Yfirferð 14.09.2026 á öllum 36 ógreiddum (SENT) Payday-reikningum: 15 fengu ekkert XML, samtals 1.504.935 kr. Plaza 240, Lyngási 272 og Fjörukráin 268 tóku við XML þegar það var sent handvirkt síðar — fyrsta höfnunin var því tímabundin (timeout eða álíka hjá Payday), ekki „tekur ekki við". 8 fóru á borðið sem samþykkismál #1039–#1046 (4 hvorki XML né póstur: Suðurvangur 6, Írabakki 26, Þemasnyrting, Dynsalir 4; 4 póstur en ekkert XML: Norðnorðvestur 627.172, Árskógar 6-8 521.995, Austurberg 20, Reykjavíkurborg).**
-  <br>Aðferð: Saga-flipi hvers reiknings á app.payday.is/is/invoice/<solur.dk_invoice_id>/ (lesið eftir smell á Saga, AJAX) + „Auðkenni" í XML-hlutanum = rafrænn reikningur. Tómur XML-hluti = búinn til án XML.
-  <br><sub>2026-09-14 · slokkvitaeki · claude-code 14.09.2026 · claude-code</sub>
-- **Frá 14.09.2026 (dee4457) skráir payday-push hverja Payday-höfnun á rafrænum reikningi (XML) í app_problems, kind payday_xml_hafnad: warn við „does not accept electronic invoices", annars error. Skráð í 502-greininni ef endurtilraun án XML mistekst, og á eftir markSaleInvoiced ef hún tekst; sendingin sjálf óbreytt (póstur sem öryggisnet). Vörður tools/audit-payday-xml-skraning.cjs; stubbað harness 47/47; netvörður SAFE.**
-  <br>ATH: engin síða les app_problems (hvorugt repó) — merkið sést aðeins í sópuninni eða með SQL: select ts, severity, detail from app_problems where kind = 'payday_xml_hafnad' order by ts desc. Payday-villutextinn er í detail (kt hreinsaðar).
-  <br><sub>2026-09-14 · slokkvitaeki · claude-code 14.09.2026 · claude-code</sub>
-- **payday-push fellur hljóðlaust yfir í reikning án XML (aðeins póstur) þegar Payday skilar villu sem passar við /electronic invoice/i (payday-push.js:246–259), og Payday-villan er hvergi vistuð. Plaza R-000852 (Payday nr. 240) fékk ekkert XML 31.08.2026 kl. 19:44, á meðan 231/228/229/230 á sömu kt fengu XML kl. 02:03 — sami kóði, sömu netföng, jafnstór skýrsla (460 KB), sama sjálfvirka ferli í Saga. Fallbackið er líklegasta skýringin; villan sjálf verður ekki sótt eftir á.**
-  <br>Greining: lesa Saga-flipann á app.payday.is/is/invoice/<solur.dk_invoice_id>/ og leita að „Rafrænn reikningur (XML)“. XML fyrir 240 var sent handvirkt 14.09. kl. 10:45 („Vegna plaza“ í bókunarupplýsingum), frestur til 21.9. Lagfæring (skrá fallback í app_problems og falla aðeins yfir við „does not a
-  <br><sub>2026-09-14 · slokkvitaeki · claude-code 14.09.2026 · claude-code</sub>
-- **Reikninga-póstur fer „offline" þegar Google OAuth refresh-token fyrir sendipósthólfið (eldklar@eldklar.is / bokhald@) rennur út — af því OAuth-appið er í Google „Testing" publishing-stöðu sem lætur refresh-tokens renna út á 7 daga fresti.**
-  <br>Öll „Senda" fara um AppMail.send (254:45) → POST brunaholf /api/gmail-send → _google.js freshAccessTokenFor; 400 invalid_grant → NOT_CONNECTED → allar sendingar falla. google-auth.js:14 segir þetta sjálft. Fallbacks dauðir (Graph configured:false, Resend 403 óstaðfest lén). Fix: (1) tafarlaust /api/
-  <br><sub>2026-08-20 · slokkvitaeki · kóði · claude-code</sub>
-- **Kreditnóta af afsláttaðri sölu má ALDREI bera discount_pct á línunum — verðið er þegar skalað í nettó, svo per-line grein Payday myndi tvöfalda afsláttinn og bankakrafan verður of lág þótt prentun sýni rétta upphæð.**
-  <br>Slice-3 afturför fundin í 4-agenta bug-test yfirferð á #656, staðfest á lifandi gögnum (R-000178: Payday bókaði −8.774 í stað −10.968). Rót: 26-credit-invoice.js hélt discount_pct þegar það negerar qty OG skalar verðið í nettó (tvíkóðuð röð). Tvíþætt lagfæring 2026-08-19: (1) kreditlínur fá discount
-  <br><sub>2026-08-19 · slokkvitaeki · kóði · claude-code</sub>
-- **payday-push.js buildPayload rukkar núna afslátt PER LÍNU (discountPercentage úr linur[].discount_pct) þegar nettó-summa per línu endurgerir upphaed_an_vsk innan ±2 kr — annars fellur það til baka á einn jafnan bakreiknaðan %.**
-  <br>Áður var ALLTAF einn jafn % bakreiknaður úr upphaed_an_vsk, sem smurði "15% á fáar línur" út sem jafnt 13,3% á allar línur. ±2 kr vörðin ver tvíkóðaðar eldri raðir (t.d. R-000461) gegn tvöföldum afslætti þegar bæði er búið að baka lækkað einingaverð OG discount_pct er sett. Payday er löglegi reiknin
-  <br><sub>2026-08-19 · slokkvitaeki · kóði · claude-code</sub>
-- **Brunahólfsmegin er engin payday_invoices tafla — aðeins eldri invoices-feed án Payday-númera** _(likely)_
-  <br>Verkkaupar-mælaborðið sýndi útistandandi upphæðir fyrir reikninga sem Payday taldi greidda (25.7).
-  <br><sub>2026-08-07 · brunaholf · sql · chat</sub>
-- **Payday er API-tengt Slökkvitæki (payday_invoices_slokk); reference-reiturinn geymir innra sölunúmer R-xxx**
-  <br>Pull-hlið aðeins, push var sleppt.
-  <br><sub>2026-08-07 · slokkvitaeki · kodi · chat</sub>
-
-### agentar
-
-- **Agentar samstilltir að hluta 16.11.2026 eftir lotu 5f2146a4: bord-flettur (Forgangsmál eining 28, tóm sía í 448), samthykktir (borðyfirferðin, afturkræf lokun, eitt mál ein útkoma), sala-reikningar og fyrirtaeki (lærdómslínur), bokari í brunaholf (breytingasaga efnislista) og skill bord-uppfaersla (lokun um thjonustubord_lokanir_log).**
-  <br>slokkvitaeki c4f574c3 og brunaholf 6583d54, engin birting. Agentaskráin endurbyggð (build-agents-registry) og kveikjuorðið Forgangsmál ratar á bord-flettur í router --dry. Þetta var EKKI full agenta-samstilling: aðrir agentar voru ekki bornir saman við Charlize og vélar-speglar ekki skoðaðir.
-  <br><sub>2026-11-16 · kerfi · git · claude-code</sub>
-- **Agentinn gatakort (Jackie Chan) á Gatakortið og stöðuskýrsluna í nýja Ajour (Skráning í Kjarna): kortleggur húsnæði, púslar teikningum, stillir af lög, finnur og parar punkta. Heimaskrá brunaholf/.claude/agents/gatakort.md; verkferli fyrir nýtt húsnæði er skill gatakort-nytt-husnaedi; öll NLSH-sagan (11.–14.11.2026) er í NLSH-DAGBOK.md í skill-möppunni.**
-  <br>[decision; agents: gatakort, skraning] Stofnað 14.11.2026 að ósk Agnars („stofna Jackie Chan fyrir nýja Ajour … layer-vinnu, finna punktana, matcha … mappa upp annað húsnæði“, „agent með skill, líklegast í Jarvis brunaholf“). Kóðinn er í Kjarna: apps/slokkvitaeki/tools/skraning-gatakort-* og /kjarni
-  <br><sub>2026-11-14 · kerfi · claude-code · claude-code</sub>
-- **11.11.2026: boxið Verkferli tilbúin til keyrslu (489) sýnir síðast keyrt og tillögu að tíðni per verkferli úr app_settings.verkferli_keyrslur og gulnar þegar ferli er komið á tíma. Lokaskref hvers verkferlis er app_settings_merge með lyklinum og dagsetningu; hálfkláruð keyrsla er ekki skráð. Reglan stendur í brunaholf/.claude/agents/jarvis.md.**
-  <br><sub>2026-11-11 · slokkvitaeki · claude-code · claude-code</sub>
-- **11.11.2026: verkferli eru skráð sem skills og talin upp í boxinu Verkferli tilbúin til keyrslu í Vinnusamantekt (489). Ný: sannreyna-fyrirtaeki (eigandi fyrirtaeki), agenta-samstilling, lotu-uttekt, lista-uttekt (eigandi jarvis). Routerinn les aðeins kveikjuorð AGENTA og þegir á færri en 3 orðum, svo kveikjuorð skills verða líka að standa í lýsingu eiganda-agentsins.**
-  <br><sub>2026-11-11 · slokkvitaeki · claude-code · claude-code</sub>
-- **Lotu-yfirferð („farðu í gegnum allar beiðnir lotunnar og athugaðu hvort það virki í raun"): beiðnirnar fást úr ~/.claude/projects/<verkefni>/<lota>.jsonl (type user, án tool_result og isMeta); algengustu bilanirnar eru úrelt dagsett gögn, hálfkláruð beiðni sem önnur tók við og nótur með gömlum tölum.**
-  <br>Agnar 10.11.2026, sent á margar lotur. Aðferð sem virkaði í lotu 2ef635f0 (59 beiðnir, 15 þræðir): (1) draga beiðnirnar úr afritinu með python; (2) þrír lesaðeins undiragentar samhliða (lifandi app, reikningar/fjármál, listar/póstur), aðeins EINN með vafrann; (3) sannreyna á lifandi gögnum: build.js
-  <br><sub>2026-11-10 · kerfi · claude-code · claude-code</sub>
-- **Skill samthykki-a-bord sem AGENTASKRA.md og tools/agents-meta.json vísa á (~/.claude/skills/samthykki-a-bord) er ekki til, og ~/.claude/agents (rukkari-speglinn) er ekki til heldur á DESKTOP-M5FO3I6.**
-  <br>ls 04.11.2026: ~/.claude/skills hefur 10 möppur (3dJoker, artifacts-builder, debugging-code, frontend-design, luna, parametric-3d-printing, ui-ux-pro-max, using-superpowers, web-artifacts-builder, webapp-testing); ~/.claude/agents er ekki til. AGENTASKRA-taflan hefur 23 línur en agentarnir eru 25 (r
-  <br><sub>2026-11-04 · kerfi · artifact: greining-04.11:12-agentar-minni.inbox.json · greining-12</sub>
-- **Þegar endapunkti er bætt við í brunaholf á að uppfæra viðkomandi sérfræðing í .claude/agents/ í sömu lotu.** _(likely)_
-  <br>[rule; agents: framendi, gagnaleidslur, jarvis, rukkari, bokari] Staðið sem fast regla í brunaholf-repo í lotum 5-6 október 2026. Án þess vita agentarnir ekki af nýja endapunktinum næst.
-  <br><sub>2026-11-04 · brunaholf · artifact: session-uppskera 2026-10-28: lota e9205308 2026-10-06 · claude-code</sub>
-- **Hver agent á eitt frumeintak (merkt í banner) og speglar í öðrum repo-um eru afrit sem úreldast; frumritið ræður.** _(unverified)_
-  <br>Agentaskráin 31.08: 9 af 21 spegli höfðu dregist aftur úr.
-  <br><sub>2026-11-04 · kerfi · artifact: https://claude.ai/artifact/XfdWRVFo44hkvTyQvEX5fe · skjol</sub>
-- **Agent-skrár hlaðast úr <vinnumappa>/.claude/agents/, svo lota þarf að ræsast inni í repo-inu sem á agentana (slokkvitaeki, brunaholf eða kjarni) til að þeir séu tiltækir.** _(unverified)_
-  <br>Agentaskráin 31.08: lota í C:\projects hafði 0 af 23 agentum.
-  <br><sub>2026-11-04 · kerfi · artifact: https://claude.ai/artifact/XfdWRVFo44hkvTyQvEX5fe · skjol</sub>
-- **Agent-skrár í .claude/agents í repo og skills, MCP-þjónar og plugins á claude.ai-reikningnum eru tvö samhliða kerfi sem hafa ítrekað valdið ruglingi.** _(likely)_
-  <br>[gotcha; agents: jarvis, general] Í dag eru 16 agent-skrár í brunaholf og 13 í slokkvitaeki (joker, kunnaskra, natalie, rukkari í báðum); skills eins og charlize, arnold og sara lifa á reikningnum. Agnar bað 30.08.2026 um að 'þjálfa upp hópinn' sem eru skráðir á…
-  <br><sub>2026-11-04 · kerfi · artifact: session-uppskera 2026-10-28: lota 2b47ca79 2026-08-30 · claude-code</sub>
-- **Þekkingu má aldrei týna þegar CLAUDE.md er skipt upp — flytja hana óbreytta á sérfræðinga-agentana eftir flokkum; stórt CLAUDE.md brenndi tokens í hverri lotu.**
-  <br>[decision; agents: general, jarvis] 01.08 Agnar: ‚vill ekki tapa neinni þekkingu… skipta þeim niður á agentana eftir flokkum‘ og ‚tokens eru alveg að brenna upp‘. Hugmynd hans: agentar fyrir kúnnagrunn, pör/bundles, síðuhraða og bókara, minnisskipulag teiknað í…
-  <br><sub>2026-11-04 · folk · artifact: session-uppskera 2026-10-28: lota 8e43dca9 2026-08-01 · claude-code</sub>
-- **Agnar skilur ensku 100 % — ef Sonnet gengur illa á íslensku má skrifa agent-fyrirmæli á ensku.**
-  <br>[preference; agents: general] 01.08 12:13: ‚Sonnet annars bara á ensku ef það gengur illa… við skilum ensku 100%‘.
-  <br><sub>2026-11-04 · folk · artifact: session-uppskera 2026-10-28: lota 8e43dca9 2026-08-01 · claude-code</sub>
-- **Athugasemdir Agnars við agenta og skills (Jarvis → opna agent → „Bæta við upplýsingum“) vistast í agent_notes (status nytt → tekid_inn | hafnad) gegnum /api/agent-notes; skill agent-athugasemdir lýsir hvernig þær eru teknar inn í skrárnar.**
-  <br>Lykill agent = nafn agentsins, skill-<nafn í lágstöfum> fyrir skill, almennt = á við alla. Taflan hefur RLS án policy (aðeins service role). sql/2026-10-28_agent_notes.sql.
-  <br><sub>2026-10-28 · brunaholf · kóði · claude-code</sub>
-- **Kveikjuorð agents eiga heima í description: (síðasta setning „Kveikjuorð: …“) því lýsingarnar birtast í agent-listanum í samhengi hverrar lotu; haltu þeim ≤ ~650 stafir og forðastu almenn orð eins og „er búið“, „laga“, „skoða“.**
-  <br>Reglan sett 28.10.2026 þegar 29 agent-skrár voru endurskrifaðar (25 agentar, 9 skills fengu kveikjuorð). Langt meginmál hleðst aðeins þegar agentinn er kallaður til; lýsingin hleðst alltaf.
-  <br><sub>2026-10-28 · baedi · kóði · claude-code</sub>
-- **Jarvis → Sérfræðingar er teiknað úr js/agents-registry.js, sem node tools/build-agents-registry.cjs býr til úr .claude/agents og .claude/skills í brunaholf og slokkvitaeki; keyra þarf byggjarann eftir hverja breytingu á agent- eða skill-skrá.**
-  <br>Lýsing, kveikjuorð, verkfæri og dagsetning koma úr skránum (dagsetning úr git, mtime ef óskuldbundið); persóna, flokkur, sérhæfing og „aldrei“ úr tools/agents-meta.json. Byggjarinn skrifar líka sjálfvirka kveikjuorðatöflu neðst í docs/TRIGGERS.md. Smíðað 28.10.2026.
-  <br><sub>2026-10-28 · brunaholf · kóði · claude-code</sub>
-- **Sara (sara-organizer í brunaholf / sara-coworker í slokkvitaeki) veit hvaða úttektarskýrslur á eftir að senda almennt — Rukkarinn spyr hana um heildarlistann áður en hann segir hvað er tilbúið að senda**
-  <br>Agnar 05.09.2026. Pörin skýrsla↔reikningur búa í v_bundle_coverage (kind/stada) og Sara á þau; Rukkarinn stjórnar lotunni en finnur ekki upp skýrslulista sjálfur.
-  <br><sub>2026-09-04 · baedi · chat · claude-code</sub>
-- **Beiðnir og vinna sem tengist rukkunum → kalla SJÁLFKRAFA á agentinn rukkari (Rukkarinn 🦆) — ekki bíða eftir að Agnar útskýri félögin, flæðin, afslættina eða póstinn**
-  <br>Heimaskrá brunaholf/.claude/agents/rukkari.md (spegill í slokkvitaeki/.claude/agents og ~/.claude/agents á vinnuvélinni). Hann les docs/REIKNINGALOTA.md, athugar tengingar (/api/data-sources-status), les Drög-stöðina (/api/reikningspunktar?op=stada) og póstinn (eldklar-postur) og kallar á bokari / s
-  <br><sub>2026-09-04 · baedi · chat · claude-code</sub>
 
 ### sameining
 
@@ -2682,6 +2757,37 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
   <br>Measured 29.8.2026: production sent max-age=0 on ~1.1 MB of bundles. Preview #789 serves immutable on _bundle-0..7, 1h SWR on /js/* and /css/*, 1d SWR on /img/*, sw.js still max-age=0.
   <br><sub>2026-08-29 · slokkvitaeki · kóði · cursor</sub>
 
+### automation
+
+- **HELGARÞÖGN Í automation_triggers ER NORMAL — EKKI DAUÐUR ÁÆTLANAVERKI: 0 raðir 21.-22.11.2026 því það eru laugardagur og sunnudagur. Síðasta keyrsla er 20.11 (föstudagur) kl. 10:16, bygging-ocr id 324. Lestu aldrei 1-2 daga þögn yfir helgi sem bilun.**
+  <br>Mælt 22.11.2026. Sama lögmál og færsla 2828 um drög: teldu ekki normal endastöðu sem vandamál. Jobbin eru beiðnadrifin (requested_by) og fylgja vinnuviku. Virk mynd 22.11: engin NÝ app_problems-röð síðan 16.11 (6 dagar) og engin ný automation_triggers-röð síðan 20.11. Rauð jobb eru ÓBREYTT frá 2825,
+  <br><sub>2026-11-22 · kerfi · sql · claude-code</sub>
+- **AUTOMATION-HEILSA MAELD 21.11.2026 ur automation_triggers (322 radir): ajour 19 villur af 38 (50%), bygging-ocr 38 af 117 (32%), arnold-vaktin 6 af 11 (55%), redder 7 af 27, blender 4 af 20, timavera 2 af 11, ajour-yfirlit 2 af 4. GRAENT: merki-ocr 63/63 og email 6/6. Tvaer radir hanga i status='running' fra 5.10 (ajour id 53) og 14.10 (bygging-ocr id 141) og klarast aldrei.**
+  <br>Rikjandi bilunarmynd ajour er mannleg, ekki kodi: 'innskraningargluggi opinn a skrifstofuvelinni - skradu thig inn (5 min)' og svo 'Ajour-innskraning utrunnin'. Jobbid bidur um handvirka innskraningu sem enginn framkvaemir. Engin email-SENDI-heilsuprofa er til i grunninum (workflow 'email' er IMAP-s
+  <br><sub>2026-11-21 · kerfi · sql · claude-code</sub>
+- **luna-bridge á heimavélinni DESKTOP-M5FO3I6 skráir 100% keyrslna sem 'error' (636/636 sl. 7 daga, mælt 04.11.2026) — allt falsboðið 'FÖST PÓSTHÓLF … ekkert nýtt í N klst'. Skrifstofuvélin skráir 671/671 success á sama tíma. Rauðu keyrslurnar eru ekki raunveruleg bilun.**
+  <br>Var 76% 05.10 (kerfisheilsa.md:94). Textinn nefnir bokhald@brunaholf.is, brunaholfehf@gmail.com og bokhald@eldklar.is; 730 slík boð síðan 16.10. automation_jobs.luna-bridge.schedule segir enn 'Task Scheduler á DESKTOP-M5FO3I6' þótt aðalbrúin sé skrifstofuvélin. Ákvörðun Agnars: slökkva á luna-bridge
+  <br><sub>2026-11-04 · kerfi · artifact: greining-04.11:10-kerfi-verdir.inbox.json · greining-10</sub>
+- **Daily-health og Sjálfvirkni-flipinn sjá aðeins störf í automation_jobs (11 raðir). Utan hennar eru 9 pg_cron-störf (refresh_crm_cache, thjb_bidrod_vinna á mínútu, hunter_innsog, bh_postur_inn_a_bord o.fl.) og fjögur verk sem skrifa í automation_runs: redder-bridge, drog-timar, payday-sync-cron og redder-read. Bilun í þeim sést hvergi.**
+  <br>pg_cron sl. 7 d: 0 föll; postsaga_otengd_reikna tekur 22,8 s að meðaltali. automation_jobs-lýsingar eru líka úreltar: timavera-pull og payday-pull segja 'cowork (bridge-vél)' en source er netlify; luna-bridge segir 'DESKTOP-M5FO3I6'. daily-health.js:154 les automation_jobs.
+  <br><sub>2026-11-04 · kerfi · artifact: greining-04.11:10-kerfi-verdir.inbox.json · greining-10</sub>
+- **luna-bridge/watcher.js rennur aðeins út beiðnir í stöðu pending/bida (eldri en 30 mín, OF_GOMUL_MIN) — beiðni sem fer í 'running' og skriftan deyr frá festist að eilífu. Í dag eru tvær fastar: automation_triggers #53 (ajour, síðan 05.10.2026) og #141 (bygging-ocr, síðan 14.10.2026).**
+  <br>#53 result: 'innskráningargluggi opinn á skrifstofuvélinni'; #141 result: 'Les skjal 1 af 6 (Skráningartafla 2006)'. claim() setur running + started_at; patch() í lok runScript setur done/error — ef ferlið deyr (endurræsing vélar, timeout utan execFile) kemur aldrei lokaskrif. Lagfæring þarf skrif m
+  <br><sub>2026-11-04 · kerfi · artifact: greining-04.11:10-kerfi-verdir.inbox.json · greining-10</sub>
+- **SUPABASE_SERVICE_ROLE_KEY er EKKI sett sem GitHub-secret (mælt 18.09.2026: þrepið „Er gagnalykillinn til?" keyrði og gagnaverðirnir voru skipped). Gagnaverðirnir hafa því ALDREI keyrt í CI og ekkert hefur nokkru sinni skrást í oryggisnet_keyrslur þaðan. Aðeins Agnar getur bætt secret-inu við (Settings -> Secrets and variables -> Actions).**
+  <br><sub>2026-09-18 · slokkvitaeki · claude-code · claude-code</sub>
+- **actions/checkout klónar GRUNNT (fetch-depth: 1) sjálfgefið, og þá skilar `git log -1 --format=%cs -- <skrá>` HEAD-dagsetningu fyrir HVERJA skrá. Það felldi audit-utgafumerki í hverri einustu CI-keyrslu (hann ber ?v-merki saman við síðasta commit skrárinnar) og sendi Agnari Run-failed póst á hverja ýtingu. Lagað 18.09.2026 með fetch-depth: 0 auk þess sem vörðurinn þekkir nú grunnan klón (git rev-parse --is-shallow-repository) og sleppir sér með skýringu í stað þess að dæma á röngum gögnum. ALLIR verðir sem lesa git-sögu þurfa fetch-depth: 0.**
+  <br><sub>2026-09-18 · slokkvitaeki · claude-code · claude-code</sub>
+- **GitHub-repoid aggisigurds-dev/slokkvitaeki er OPINBERT (private=false, mælt 18.09.2026). CI-stöðu, keyrslur, verk og ANNOTATIONS má því lesa án nokkurs lykils: GET https://api.github.com/repos/aggisigurds-dev/slokkvitaeki/actions/runs og /check-runs/<job_id>/annotations. gh CLI er EKKI uppsett og enginn GITHUB_TOKEN til - en þeirra þarf ekki. Loggarnir sjálfir (/actions/jobs/<id>/logs) krefjast hins vegar admin-réttinda og skila 403; þess vegna skrifar audit-all nú hverja rauða niðurstöðu sem ::error:: svo hún lendi í annotations sem eru opin.**
+  <br><sub>2026-09-18 · slokkvitaeki · claude-code · claude-code</sub>
+- **automation_triggers ALGJÖRLEGA ÞÖGULT Í 13 DAGA núna (síðasta röð 2026-08-30 11:38 UTC, ajour-villa 'Ajour report UI did not load in time', þekkt luna-bridge-villa). Ekkert email/redder/payday/timavera skráð síðan — stigmagnast frá 6 daga þögn sem flaggað var 05.09 (#355/#356). Síðasta VELHEPPNAÐA keyrsla var email/redder 26.08 — Google-send-token status ÓÞEKKT (ekki staðfest dautt, bara ekkert nýtt prófað í 2 vikur). send_failed=0 opið í v_app_problems_open bendir ekki sérstaklega á bilun, en það er líka ekkert nýtt gagnapunktur. Grunur (frá 05.09) um að luna-bridge-vaktarinn á Agnars vél sé sofnaður/slökktur stendur enn — þarfnast athugunar á vélinni sjálfri, ekki leysanlegt úr Supabase.**
+  <br><sub>2026-09-12 · kerfi · claude-code · claude-code</sub>
+- **automation_triggers þögult í 10 daga (síðasta röð id=38, ajour-villa, 2026-08-30T11:37 UTC til 2026-09-09) — engin ajour/email/redder/tímavera keyrsla skráð síðan, versnar úr 6 daga flöggun 05.09. Bendir til að luna-bridge-vaktin á Agnars vél sé alveg hætt að keyra, ekki bara útrunnin innskráning — vert að athuga hvort tölvan/scheduled task sofni.**
+  <br><sub>2026-09-09 · kerfi · sql · claude-code</sub>
+- **automation_triggers workflow=(ajour) hefur bilað á nánast HVERJU keyrslu síðan a.m.k. 2026-07-07 ("Error: Ajour report UI did not load in time (no Export button)") — 9 af síðustu ~11 ajour-keyrslum rauðar, engin lagfæring milli þeirra.**
+  <br>Sweep 2026-09-01: taflan sem sópunar-fyrirmælin nefna (automation_runs) er TÓM (0 raðir) — raunverulegi keyrslu-loggið er automation_triggers (workflow/status/result). Ajour-villan er í C:\projects\luna-bridge\ajour-fetch.js (browser-automation gegn Ajour-vefviðmóti) — utan þessa repos, ekki snert a
+  <br><sub>2026-09-01 · slokkvitaeki · sql · claude-code</sub>
+
 ### vorur
 
 - **Birgdir - umgjordin fyrir ofan tofluna 18.11.2026 (620f28c, patch 36-stock-management): maelt a lifandi sidu i 1600 px glugga voru FIMM bond og 277 px fra efsta bandi (y 156) ad toflunni (y 433) - titill+flipar 89, lysing 20, Rauntalning 35, leit+stodur 42, flokkar 32, auk bila. Eftir: THRJU bond og 239 px. Ekkert var fjarlaegt. (1) Lysingin og rauntalningin deila nu einni linu (.stk-undir): talningin var 35 px af samfelldum texta og er nu pilla, <details class="stk-tal"> sem segir "Rauntalning 2026-11-16 - 5 vorur" og opnast vid smell (maelt 26 px lokud, 67 px opin, textinn obreyttur inni). (2) Leit, stodusiur og flokkaflisar standa i EINNI sturod (.stk-siur) i stad tveggja banda med sitt hvoru bilinu. A 375 px: engin larett skrun, pillan 222 px. GILDRA I VERKFERLINU (kostadi eitt tomt deploy): `git fetch && git pull --rebase && git add ... && git commit -F - <<EOF ... EOF && git push && git commit --allow-empty -m "[deploy]" && git push` - thegar pull mistokst vegna unstaged changes stodvadist kedjan EKKI eins og vaenst var; [deploy]-commitid for i gegn an thess ad breytingin vaeri committud, svo tomt deploy for i loftid. Heredoc i midri && -kedju breytir hegduninni. Keyra `git add` og `git commit` serstaklega og stadfesta med `git status --porcelain` adur en [deploy] er sent.**
@@ -2773,6 +2879,97 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
 - **3dwork er sjálfsmíðaður STL-bekkur Agnars í kjarni-repo (apps/web, production kjarni-3dwork.vercel.app); skýið er Supabase-taflan work3d_projects og bucket work3d, og deploy er branch, PR, merge, Vercel byggir production.** _(likely)_
   <br>[how-to; agents: 3dJoker, tengingar] Bíða eftir Vercel kjarni-3dwork pass áður en merge. Vercel Agent Review er ekki blokkandi.
   <br><sub>2026-11-04 · kerfi · artifact: session-uppskera 2026-10-28: lota 14b698a2 2026-09-15 · claude-code</sub>
+
+### sopun
+
+- **SÓPUN 03.12.2026 ~13 UTC: allt grænt, engin tilkynning. Aðeins vidbot_uppfaersla_brast (188 raðir, „permission denied for table solur“) frá sama gleymda flipanum #company/192 @330a9ee — merktar resolved_by=sweep.**
+  <br>Aðrar opnar tegundir óbreyttar (engar nýjar síðan 02.12). Automation síðustu 40 keyrslur: allt success/ok, payday-sync-cron OK 10:01. Gleymdi flipinn þagnar ekki fyrr en honum er lokað/hann endurhlaðinn.
+  <br><sub>2026-12-03 · slokkvitaeki · — · —</sub>
+- **SÓPUN 02.12.2026 kvöld (~18 UTC): allt grænt, engin tilkynning. Gleymdi flipinn #company/192 @330a9ee skrifar enn vidbot_uppfaersla_brast („permission denied for table solur“, ~38/klst) — 188 raðir merktar resolved_by=sweep. Hann þagnar ekki fyrr en flipanum er lokað eða hann endurhlaðinn.**
+  <br>Nýtt síðan sópun 3096 (11:47): aðeins 1 localstorage_fullt 12:28 (sjálflagað, 4 skyndiminnislyklar hreinsaðir) — skilið eftir opið. Aðrar opnar tegundir óbreyttar frá 3096. Automation síðustu 24 klst: allt success/ok nema þekkta falsboðið luna-bridge:DESKTOP-M5FO3I6 (brunaholfehf@gmail.com, síðast 1
+  <br><sub>2026-12-02 · kerfi · sweep · claude-sweep</sub>
+- **SÓPUN 02.12.2026 (sjálfvirk, með Supabase-MCP): allt grænt, engin tilkynning send. Skref 5 VIRKAR um MCP: 13.519 raðir merktar resolved_by=sweep (vidbot_uppfaersla_brast 13.479, greining_opin 14, greining_bygg 12, greining_safn 10, js_error 4). Rétt automation-fyrirspurn er select job_name,status,detail,source,started_at from automation_runs order by started_at desc (enginn ran_at-dálkur; taflan er EKKI lengur tóm).**
+  <br>vidbot_uppfaersla_brast („permission denied for table solur“) kom úr tveimur gleymdum, óinnskráðum flipum á gömlum útgáfum (#company/192 @330a9ee og #company/1759 @cdd54c0), ~38 raðir/klst hvor; lykkjan var stöðvuð í a9900a6 (30.11, 488-vidbotar-uttekt.js: skráð einu sinni + hætt við heimildarvillu)
+  <br><sub>2026-12-02 · slokkvitaeki · sweep · sopun</sub>
+- **LEIÐRÉTTING Á 2833 UM REPO-LESTUR: anonymt clone af aggisigurds-dev/slokkvitaeki gefur 2051 skrár (ekki 72) og PÖPPARNIR LIGGJA Í js/patches/, EKKI js/. Sópun sem greppar 'js/448-tolvupostar.js' finnur ekkert og gæti ranglega talið lagfæringuna horfna — rétt slóð er js/patches/448-tolvupostar.js; build-dist.js er í RÓT, ekki tools/.**
+  <br>Mælt 22.11.2026 kl 18:07 UTC (fimmta sópunarkeyrslan, ~5 klst eftir 2833 kl 13:06). ÞRJÁR LAGFÆRINGAR NÚ STAÐFESTAR Í KÓÐA á master 899b7a4 (PR #1000, 22.11) — áður aðeins fullyrtar: (1) js/patches/448-tolvupostar.js 'if (!t) return' með dagsettri 16.11.2026-skýringu á null 'hluti'; (2) js/patches/4
+  <br><sub>2026-11-22 · kerfi · claude-code · sweep</sub>
+- **VIÐBÓT VIÐ 2822 — DÁLKURINN Í automation_triggers HEITIR workflow, EKKI job: 'select job,status from automation_triggers' fellur á 42703 'column automation_triggers.job does not exist'. Rétt fyrirspurn er select id,workflow,status,requested_at,started_at,finished_at order by requested_at.desc. Dálkar: id, workflow, status, requested_by, requested_at, started_at, finished_at, result, gogn.**
+  <br>Mælt 22.11.2026 (fjórða sópunarkeyrslan í röð). Allir þrír stopparar úr 2830 STAÐFESTIR ÓBREYTTIR: (1) automation_runs enn tóm (content-range */0) og enn enginn ran_at-dálkur; (2) gh api 403 'GitHub access to this repository is not enabled for this session' og add_repo EKKI í verkfærasafni lotunnar 
+  <br><sub>2026-11-22 · kerfi · claude-code · sweep</sub>
+- **ÞRIÐJA KEYRSLAN Í RÖÐ MEÐ SÖMU ÞRJÁ STOPPARA (22.11.2026): skref 2 (vitlaus tafla), skref 3 (ekkert push-leyfi) og skref 5 (ekkert UPDATE-leyfi) geta ÖLL EKKI keyrt — sópunin er lestrartól eingöngu. NÝTT Í DAG: gh skilar 403 með skýrri lausn í svarinu ("Use add_repo ... again with access:push"), en add_repo er EKKI í verkfærasafni sópunarlotunnar, svo lotan getur ekki opnað aðganginn sjálf. Agnar þarf að bæta aggisigurds-dev/slokkvitaeki í sources umhverfisins.**
+  <br>Mælt 22.11.2026 (sunnudagur). GH_TOKEN ER til í umhverfinu en er HAFNAÐ (gh api -> 403), sem er harðari bilun en 2827 lýsti. Anonymt clone virkar enn (72 skrár í rótinni). /home/user var TÓMT við ræsingu — enginn repo klónaður sjálfkrafa. PATCH app_problems set resolved=true fyrir bilstjori_vakt_fai
+  <br><sub>2026-11-22 · kerfi · sql · claude-code</sub>
+- **SOPUNAR-LOTAN GETUR EKKI YTT: repoid er ekki i 'authorized repository set' lotunnar, svo git-proxyinn sprautar engu adgangsleyfi - push feller 403 'access denied by the git proxy' og 'gh api repos/aggisigurds-dev/slokkvitaeki' feller 403 an add_repo. Skref 3 i sopuninni (fixa a grein, ytta, opna draft-PR) er thvi OFRAMKVAEMANLEGT eins og umhverfid er stillt, thott lesturinn gangi.**
+  <br>Maelt 21.11.2026. Thad sem VIRKAR: anonymt 'git clone https://github.com/aggisigurds-dev/slokkvitaeki.git' (repoid er opinbert) - thess vegna naest kodinn til yfirlestrar og sannreyningar. Umhverfid klonar hins vegar ENGAN repo sjalfkrafa; /home/user var tomt vid raesingu. Tvo skref af fimm i sopuna
+  <br><sub>2026-11-21 · kerfi · sql · claude-code</sub>
+- **SKREF 5 I SOPUNINNI SKRIFAR ALDREI: 'update app_problems set resolved=true' med publishable-lyklinum skilar HTTP 200 og NULL rodum - RLS a app_problems leyfir SELECT og INSERT (logProblem) en EKKI UPDATE. Sopun sem gengur um PostgREST med publishable-lykli getur thvi ekki merkt radir afgreiddar, og 'heppnadist' er ekki greinanlegt fra 'gerdi ekkert' an thess ad telja radirnar eftir a.**
+  <br>Maelt 21.11.2026: PATCH /rest/v1/app_problems?resolved=eq.false&kind=eq.bilstjori_vakt_failed med Prefer: return=representation skiladi [] og talan 135 oafgreiddar stod obreytt. Til ad merkja radir afgreiddar tharf Supabase MCP eda service_role-lykil. Thetta skyrir hvers vegna staflinn stendur thott
+  <br><sub>2026-11-21 · kerfi · sql · claude-code</sub>
+- **SOPUNAR-FYRIRSKRIFTIN SJALF ER ROeNG UM AUTOMATION: taflan automation_runs ER TOM (0 radir, exact count 21.11.2026) og hefur ENGAN dalk ran_at - fyrirspurnin 'select job_name,status,ran_at from automation_runs' fellur a 42703 'column automation_runs.ran_at does not exist' i HVERRI keyrslu. Retta taflan er automation_triggers (dalkar: id, workflow, status, requested_by, requested_at, started_at, finished_at, result, gogn) og rett rodun er requested_at.desc - ekki ran_at, ekki job_name (heitir workflow).**
+  <br>Maelt 21.11.2026 i sjalfvirku heilsu-sopuninni med publishable-lykli. Skref 2 i sopunar-prompti Agnars tharf ad verda: select workflow,status,requested_at from automation_triggers order by requested_at desc limit 40. Hingad til hefur skref 2 skilad hardri SQL-villu og sopunin hefur thvi ALDREI mælt 
+  <br><sub>2026-11-21 · kerfi · sweep 21.11.2026 (routine) · claude-code</sub>
+- **SOPUN 19.11.2026 (sjalfvirk): engin Supabase-MCP og enginn repo-adgangur i thessari keyrslu - lesid med publishable key. js_error n=4 eru allar ur GOMLUM bundlum (SyntaxError i _bundle-3.7995233575 10.11; TaekiSaga.saekja 14.10) - allir 7 lifandi bundlar standast node --check 19.11, svo villurnar eru urelt. promise_rejection 'hluti' (68) thegar lagad 16.11 (d8393984), engin ny sidan 04.11. Opid og thurfa Agnar: payday_xml_hafnad n=11 (Payday hafnar XML; 5+ reikningar EKKI sendir i posti vegna vantar netfang - adeins krafa), sala_krafa_an_kunna n=2 (sala 1293, 1298 greitt_sidar an kt), localstorage_fullt n=12 (sidast 10.11), sms_send_failed (Twilio KYC Trust Hub), greining_* (HMS stadfang Fossanesi 800). automation_triggers: arnold-vaktin 320 timamork 37 min (Alhella 7) 18.11; verkefna-vaktin 315 'Unknown workflow'. Email-workflow ekki keyrt sidan 26.08. PATCH resolved enn 0 radir (RLS).**
+  <br>sweep
+  <br><sub>2026-11-19 · slokkvitaeki · — · —</sub>
+
+### ui
+
+- **Símaþjöppun 27.11.2026 (55ce0aff + c620ce9d), að beiðni Agnars með símaskjámyndum („þjappa þessu betur saman", „þetta er ömurlegt"). (1) Prófíll 500: í NARROW lægri raðir og minna loft; ný gámaregla TVEIR (@container p2c 500–1100 px): „Húsið" og „Á staðnum" hlið við hlið, „Staður og samband" tveggja dálka grind, kv() merkir Heimilisfang/Netfang .p2-br (full breidd) og gildi „—" .p2-tom (falið í síma). Spjaldið 414 → 264 px við 70 % síðustærð. (2) Brunakerfi 274: .b274-k er gámur (b274k); í símaham/appham og ≤640 px fer hausinn „Skýrsla og reikningur" í tvær raðir (230 → 120 px). Reglan er BUNDIN við símaham því spjaldið er líka ~590 px á 1440 px tölvu og þar á uppsetningin frá 02.10.2026 að standa. (3) Rekstrarfélög 175: ._rf_note var nowrap+overflow:hidden (ein lína) en ber nú löng yfirlit; nú pre-wrap, samanbrotin (108 px í síma, 220 px á tölvu) með takkanum ._rf_note_meira „Sýna allt". (4) Þjónustugátt 537: rofarnir 19 bak við takkann „Kúnninn sér N af 19" (lokað í byrjun í síma, opið á tölvu, staðan í minni síðunnar), „Skjöl og eignir" takki við hliðina; tvær gáttir 1.177 → 311 px. GILDRUR Í PRÓFUN: sími Agnars = 980 px sýnisgluggi × síðustærð; hermir með 412 px og AppPageZoom.prufa(0.7) gefur sömu efnisbreidd (549 px). Dev-þjónninn (5599) hleður ekki lifandi rekstrarfélögum (aðeins 6 föstu), prófað með því að teikna RfGatt.fylla inn í kort. Í appham (?app=fjarmal) sendir síðan sjálf POST á payday-sync-paid / payday-pull-slokk og PATCH á cg_entries við hleðslu; prófun sem stöðvar skrif fær þá „0 byggingar". RfGatt.fylla setur dataset.fyllt ÁÐUR en baseIds eru athuguð: kort opnað áður en byggingar hlaðast fær tóma gátt þar til það er endurteiknað (ólagað).**
+  <br><sub>2026-11-27 · slokkvitaeki · lota 27.11.2026 (símahermir) · —</sub>
+- **Bílstjóri (27.11.2026, 2b22384): tölurnar í mánaðarstrimlinum eru síur (á skoðun · eftir · í vinnslu · búið) og til er önnur sýn, „Myndir“ (rofi Listi | Myndir við leitina, ≥900 px): listinn 520 px og húsmynd félagsins hægra megin í hverju stoppi.**
+  <br>219 ber window.BsListi { seg, velja, manudur } og síurnar m_allt/m_eftir/m_vinnsla/m_buid; manFlokkur() er EINA flokkunin fyrir bæði talningu og síu (mælt á lifandi síðu: flís 67/24/3/40 = stopp í lista 67/24/3/40). „Þessi mánuður“-takkinn sýndi þegar það sem er eftir (24). Sýnin er í Vidmot bilstjo
+  <br><sub>2026-11-27 · slokkvitaeki · lota 27.11.2026 (símahermir) · joker</sub>
+- **Neðri símastikan #_simi-dock (528) birtir hæð sína sem CSS-breytuna --simi-dock-h (0px þegar hún er falin). Yfirlag með EIGIN fastan fót (position:fixed; bottom:0) verður að nota bottom:var(--simi-dock-h,0px), annars liggur stikan ofan á fætinum.**
+  <br>Lagað og birt 27.11.2026 (8a079143): (1) á síma lá stikan (y 780–844) ofan á „Keyra leið dagsins" í Bílstjóra (y 780–832) og smellurinn lenti á „Spyrja sérfræðing" — verið þannig frá 528 (24.11); nú 716–768. (2) Á ≤900 px skjá sem er ekki í símaham (upprétt spjaldtölva 834) var stikan 200 px dálkur 
+  <br><sub>2026-11-27 · slokkvitaeki · lota 27.11.2026 (símahermir) · joker</sub>
+- **Bílstjóri á spjaldtölvu á hlið (396, ≥900 px) er „skjár sem app" síðan 27.11.2026 (ff3a7ae): rótin er jafn há og skjárinn og AÐEINS stoppalistinn skrunar; röð 2 = framvinda | Keyra leið dagsins, röð 3 = leit | allar sjö síur í einni röð yfir kortinu, dagstölur í hausnum á ≥1100 px. Þrjú heil stopp sjást á 1112×834 (var eitt), 2,5 á 1280×720 (var minna en eitt).**
+  <br>Gildrur sem bitu við smíðina: (1) listi sem er flex-dálkur með fasta hæð ÞJAPPAR spjöldunum í 0 px nema börnin fái flex:none; (2) hausinn ber z-index 100, reitur sem skarast við hann í grid þarf hærra; (3) flex-wrap:nowrap á stöðu+tækjalínu sparar 27 px á spjald en klippir mánaðarrofann 📅 ▾ af spjö
+  <br><sub>2026-11-27 · slokkvitaeki · lota 27.11.2026 (símahermir) · joker</sub>
+- **Símahermir (27.11.2026): slokkvitaeki/tools/simahermir.cjs skot|opna sýnir síðu í 360/390/412, tafla (834) og tafla-l (spjaldtölva á hlið, 1112) með alvöru tækjahermun og skilar einni samanburðarmynd sem er send Agnari; skill simahermir í báðum repóum og í joker.md beggja.**
+  <br>Mælt 27.11.2026: innerWidth skilaði sér nákvæmlega á öllum tækjum. Slökkvitæki velur sjálft mobile á símatæki en desktop á spjaldtölvu (tólið þvingar table með ?devframe=tafla|taflaL). Smart App Control lokar á Chromium Playwright í sýnilegum ham (spawn UNKNOWN) — nota channel chrome/msedge. Artifac
+  <br><sub>2026-11-27 · baedi · lota 27.11.2026 (símahermir) · joker</sub>
+- **App-króm í uppsettu appi: #_app-hdr hefur z-index 2.147.481.001 og lá YFIR ✕ Loka á skjalaglugga (100.050) — appið virtist frosið, sést ekki á borðtölvu. Gluggar sem eiga að liggja yfir krómi fá z-index 2.147.482.000 (undir app-ræsara 2.147.483.600); vörður audit-modal-yfir-appkrom les tölu krómsins úr 261. Sama ætt: #toast (9999) lá bak við botnstiku (2.147.481.001) svo „vistað"/villur sáust ekki í appi — 401-fljotandi-rod setur toast 2.147.481.500.**
+  <br>Lotur d677398f 04.10 og 9896dddc 23.09.2026.
+  <br><sub>2026-10-16 · kerfi · afrit lotu · claude-code</sub>
+- **Fyrirtækjasíða (224-uttekt-taeki) 07.09.2026: á S26 í tölvusíðu-ham (980 px) kramdist tækjataflan „Slökkvitæki (34)" í 106 px vinstra megin með autt svæði til hægri. Orsök: @media(max-width:1420px) setur .uttekt-cols í flex-direction:column, en .uttekt-col-l{flex:1 1 0} → flex-basis:0 gildir þá um HÆÐINA og align-items:flex-start lét dálkinn skreppa í fit-content. Lagað með align-items:stretch á .uttekt-cols og .uttekt-col-l{flex:0 0 auto;width:100%} í sama @media (e006c5d). Mælt: 980 px → báðir dálkar 724 px, 1600 px óbreytt (548 + 780). Regla: þegar flex-stefnu er snúið í column verður að endurskoða flex-basis OG align-items á börnunum.**
+  <br><sub>2026-09-07 · slokkvitaeki · claude-code · claude-code</sub>
+- **Í Ársskoðun/úttektarlista er þvingunin SPJALDBREIDDIN, ekki gluggabreiddin — tækjalistinn og Upplýsingar-um-úttekt standa hlið við hlið, svo @media mælir vitlausan hlut á breiðum skjá. Notaðu @container á .ut-list. Fyrsta @container-notkunin í repo-inu (2026-09-01, pappi 224).**
+  <br><sub>2026-09-01 · slokkvitaeki · claude-code · claude-code</sub>
+- **white-space:nowrap á foreldri ERFIST niður allt undirtréð — popup inni í skrun-strimli getur hvorki brotið hausinn sinn né skroppið saman. Í Ársskoðun 2026-09-01 þýddi #_ars-pnr-row>*{white-space:nowrap} að haus Númer-gluggans þurfti 415px í 376px og „Loka"-hnappurinn lá 38px utan gluggans, ósmellanlegur á síma. Lausn: white-space:normal á glugganum + flex-wrap:wrap á hausnum. Sama strimlar-regla olli BÁÐUM göllunum (hin var overflow-x klipping).**
+  <br><sub>2026-09-01 · slokkvitaeki · claude-code · claude-code</sub>
+- **overflow-x:auto á foreldri þvingar overflow-y líka í auto — absolute-staðsettur popup undir því (top:100%) klippist í ekkert. Kom fram sem „Númer-glugginn opnast ekki" í Ársskoðun 2026-09-01: #_ars-pnr-row hefur overflow-x:auto svo strimillinn skrunist, og #_ars-pnr-panel var absolute inni í 28px hárri röð. Lausn: position:fixed + hnit frá getBoundingClientRect. Sama gildra á ._ars-morow og ._ars-statusrow. Klipping breytir EKKI getBoundingClientRect, bara málun/hit-test — elementFromPoint er eina áreiðanlega prófunin.**
+  <br><sub>2026-09-01 · slokkvitaeki · claude-code · claude-code</sub>
+
+### greining
+
+- **EIN MISHEPPNUD HMS-UPPFLETTING SKRIFAR THRJAR app_problems-RADIR: greining_safn + greining_bygg + greining_opin fa allar sama tímastimpil og sömu sidu (t.d. '#greining/Fossanesi 800 Selfoss' 5.11.2026 kl 17:17). 34 radir i skranni eru thvi ~12 uppflettingar, ekki 34 vandamal. Teldu greining_* sem EINA tegund vid pornun.**
+  <br>Maelt 21.11.2026. Textarnir: 'Fann ekki heimilisfangid i Stadfangaskra HMS' (16), 'Fann ekki stadfangid i Stadfangaskra HMS' (12), 'Heimilisfangid er ekki a snidinu Gata 12, 105 Baer' (6). Rotin er ytri: heimilisfangid er ekki i Stadfangaskra HMS eda er a odru sniði - ekki kodagalli. Mognunin gerir 
+  <br><sub>2026-11-21 · slokkvitaeki · sql · claude-code</sub>
+- **Þegar eitt teikniblað sýnir mörg hús eða félög er því skipt þannig að ekkert er talið tvisvar og skiptingin skráð í athugasemdir hverrar greiningar; ósamræmi við tækjaskrá er skráð sem athugasemd en ekki leiðrétt.** _(likely)_
+  <br>[rule; agents: elon-musk, sara-coworker] Dæmi: Plaza (Aðalstræti 6) vs Hlaðvarpinn (Aðalstræti 4), Aðalstræti 8 á ekkert félag; Dalbrekka 4-6 (1621) vs bílageymsla (1645). Nýjasta gildandi blað er notað, úrelt blöð eru merkt í teikn-listi.
+  <br><sub>2026-11-04 · slokkvitaeki · artifact: session-uppskera 2026-10-28: lota 877c9427 2026-10-21 · claude-code</sub>
+- **Búnaðargreining giskar aldrei á tölur: finnist rými viðskiptavinar ekki á teikningu fær verkið stöðuna villa og spurning til Agnars í stað vistaðrar tölu.** _(likely)_
+  <br>[rule; agents: elon-musk, sara-coworker, natalie] EA Law (Skipholt 50D) og Center Hótel Skjaldbreið (Laugavegur 16, borð á gömlum blöðum) stöðvuð með villa 21.10. Skýrslan merkir alltaf 'Óvíst' og 'Agnar þarf að vita'.
+  <br><sub>2026-11-04 · slokkvitaeki · artifact: session-uppskera 2026-10-28: lota 877c9427 2026-10-21 · claude-code</sub>
+- **Eigenda-/leigjendaupplýsingar kosta: HMS fasteignaskrá-áskrift 5.400 kr/mán + 90.300 uppsetning + 32–95 kr/uppflettingu; Creditinfo fasteignaskrá 2.190 kr, hluthafar 1.170, raunverulegir eigendur 2.590; Keldan 5.490/mán + vsk og bannar /Leit; já.is bannar leit í robots; 1819.is hefur innra API án opinberra skilmála (spyrja um áskrift). Eina ókeypis uppflettingin á rekstri á stað er OSM Overpass.**
+  <br>Ákvörðun um HMS-áskrift bíður Agnars (síðan 14.09.2026).
+  <br><sub>2026-10-16 · slokkvitaeki · afrit lotu turboprint 09.10 · claude-code</sub>
+- **Gagnaþekja ytri heimilda er ekki tæmandi: Staðfangaskrá WFS vantar t.d. Nónhæð 10 og Hjallahraun 4; Borgarvefsjá Leit/MapServer/3 (fastanúmer) skilar 0 einingum fyrir Fiskislóð 41; lóðarstærð fæst úr public:Landeignaskra (LANDEIGN_SKRAD_STAERD, Skútuvogur 2 = 13.164 m²); Borgarvefsjá-loftmynd 2018 er úrelt; oldArialPhotos lag 26 = 1954, lag 32 = 2018. Overpass (OSM): User-Agent sem inniheldur netlify.app fær 406 — nota „Slokkvitaeki/1.0 (konnun; slokkvitaeki.is)"; 504/429 tíð; varaþjónn maps.mail.ru/osm/tools/overpass (14–20 s); OSM ekki tæmandi um rekstur á stað.**
+  <br>09.10.2026 undiragent a769e. Esri World_Imagery svarar án lykils (0,31 m) en skilmálar krefjast ArcGIS-lykils (ókeypis þrep); map.is WMS gefur 403 án Referer (Agnar leyfði notkun 09.10); Mapillary þarf client token; KartaView/Panoramax/Wikimedia nær tóm fyrir húsmyndir.
+  <br><sub>2026-10-16 · slokkvitaeki · afrit lotu turboprint 09.10 · claude-code</sub>
+- **Skatturinn: skrap-leiðin kt-lookup á skatturinn.is/fyrirtaekjaskra/leit brýtur robots.txt (Disallow /fyrirtaekjaskra/leit, Crawl-delay 5) og skilmála — því hafnar hann við magn. Opinbert ÓKEYPIS API: GET https://api.skattur.cloud/legalentities/v2.1/{kt} (og /{kt}/overview), haus Ocp-Apim-Subscription-Key, 60 köll/mín og 15.000/mán, skilar VSK-númeri; leitar EKKI eftir heimilisfangi; skráning api.skatturinn.is/signup → SKATTURINN_API_KEY (Netlify env, ósett 16.10.2026).**
+  <br>Heimildakönnun undiragents 09.10.2026. Skilmálar banna fjöldaútdrátt — ⚡ Hlaða-upphitun þarf að temja.
+  <br><sub>2026-10-16 · slokkvitaeki · afrit lotu turboprint 09.10 · claude-code</sub>
+- **Midtown Hotel (fyrirtaeki 1486) = 61 herbergi skv. Agnari 09.10.2026 (lýsing Vegamótastígs 7–9 segir 38/74 gestir; rekið með Laugavegi 18/18B); reitur „Tengdar lóðir" = L205361 + L101424. Aðeins tómir reitir fyllast sjálfsótt, uppruni fylgir.**
+  <br>Berjavellir 6 m²/hæðir EKKI settar (lestur óviss — 5. hæð les ekki, tveggja dálka tafla).
+  <br><sub>2026-10-16 · slokkvitaeki · agnar 09.10 · claude-code</sub>
+- **luna-bridge watcher.js hendir bygging-ocr-beiðni sem enginn tók innan 30 mín (OF_GOMUL_MIN, 'úrelt'): aldrei setja margar í einu — 28 í einu 14.10 → 7 lesnar, 21 úreltar. greina-hop.cjs --dreypa heldur ≤3 beiðnum í röð, sækir bygging-uppl aftur per stað þegar losnar (eign-röð + spjald 468 fá nýjustu tölur) og keyrir aftengt með Start-Process úr worktree-inu slokkvitaeki-wt-hledsla (log %TEMP%\greina-hop-dreypa.log).**
+  <br><sub>2026-10-14 · slokkvitaeki · claude-code · claude-code</sub>
+- **468-bygging-spjald.js: Byggingarupplýsingar á fyrirtækjasíðunni (á eftir #_kt450) — les fasteign_greining 'eign' þar sem gogn.adr = hreinsað heimilisfang staðarins, sýnir stærðir/hæðir/brunavarnir með vissu-ljósum, plötur um lesin skjöl og OCR-stöðu; Greining opnar 451, Uppfæra sækir bygging-uppl og endurskrifar skyndiminnisröðina (eina skrifið). Skyndiminnisröðin úreldist þegar OCR lýkur — greina-hop.cjs endurskrifar allar við keyrslu, annars Uppfæra. Falið á sýndarfyrirtæki 451.**
+  <br><sub>2026-10-14 · slokkvitaeki · claude-code · claude-code</sub>
+- **tools/greina-hop.cjs keyrir Greiningu fasteignar (451) fyrir heilan hóp: bygging-uppl → eign-röð í fasteign_greining → bygging-ocr-beiðni (≤6 skjöl, sleppt ef beiðni bíður fyrir landnúmerið). 14.10 01:33: brunakerfi + Heimaleiga = 39 heimilisföng, 33 eign-raðir, 28 OCR-beiðnir (143 skjöl) í röð á skrifstofutölvunni; staðir með mörg blöð (Seljavegur 2: 39, Bríetartún: 49) þurfa endurkeyrslu þegar röðin tæmist. Fundust ekki: Vegamótastígur 9 (Midtown), 17. júnítorg, Borealis; óviss: Laugavegur 16, Dalbrekka 4-6. PostgREST skilar mest 1000 röðum — fyrirtaeki eru 1.234, alltaf getAll.**
+  <br><sub>2026-10-14 · slokkvitaeki · claude-code · claude-code</sub>
 
 ### thema
 
@@ -2868,6 +3065,81 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
   <br>Sjá verd.md: brunaslanga verður að hafa stærð (30/25/20 m). Þrjú tæki hjá Hagstáli (id 9144-9146) eru með size NULL. Val á stærð á alltaf að segja Agnari frá.
   <br><sub>2026-09-09 · slokkvitaeki · sql · claude-code</sub>
 
+### simi
+
+- **Neðsta stikan á síma (#_simi-dock, 528) fær display:flex!important beint á hnútinn úr lyftaBolu(), svo CSS með display:none nær ekki til hennar**
+  <br>Hún víkur fyrir heilsíðugluggum með klasanum html.gluggi-yfir (haldinn í 440-kyrrd, listinn GLUGGAR) og visibility + pointer-events. Nýr heilsíðugluggi með takka neðst: bæta id hans í GLUGGAR. Mælt í 390 px: „Staðfesta — búa til reikning" lá undir stikunni.
+  <br><sub>2026-12-03 · slokkvitaeki · prófun á lifandi síðu 03.12.2026 · claude-code</sub>
+- **Sidustaerdin fekk alltaf synilega pillu efst til haegri med Vista-takka 25.11.2026 (patch 531): [- 85% + Vista], samanbrotin i eina tolu thar til snert er a henni. - og + syna nyju staerdina strax (AppPageZoom.prufa) en vista ekki; Vista skrifar a thjoninn (setS) og "Vistad" birtist adeins eftir stadfestingu.**
+  <br>Agnar 25.11.2026: "Eg vill allavega geta alltaf breytt efst uppi zoominu. Ytt a vista svo thad haldist thannig naest lika." Stikan er stjorntaeki ofan a 333 - staerdin sjalf er ovreytt og talan opnar gamla bladid (Staerd og utlit) fyrir sledann, forstillingar og festinguna. Enda-i-enda prófad lifand
+  <br><sub>2026-11-25 · slokkvitaeki · Lota 25.11.2026, beidni Agnars um zoom efst med Vista · claude-code</sub>
+- **Thjonustubordid fekk osynileg snertisvaedi a sima 25.11.2026 (patch 530, birt 5969dc9e): ::after-yfirlag sem staekkar smellsvaedi takka an thess ad breyta utliti. A/B-maelt i somu keyrslu: 56 hlutir betri, 0 verri, 79 ohreyfdir; undir 36 px fór ur 121 i 111 af 135 maeldum.**
+  <br>Bordid teiknast gegnum vistadan zoom 0,70, svo takki tharf 51 px i CSS til ad verda 36 px a skja - haerra en heil rod. Thess vegna er ENGRI staerd breytt: ::after med height calc(100% + 18px), min-height 38 px (= 26,6 px a skja). Undanskilid viljandi: .chkx (eydir gatlistalinu), .eyda og allt med da
+  <br><sub>2026-11-25 · slokkvitaeki · Lota 25.11.2026, beidni Agnars "Ju matt profa thad" · claude-code</sub>
+- **Brunakerfi yfirlit (#brunayfirlit) fekk eigin simaframsetningu 25.11.2026 (patch 272, commit c7b84165): kort per felag i stad toflunnar a sima. Zoom einn og ser gat ekki lagad siduna - toflan er min-width 820 px med 9-10 dalka og letur 10,5-12 px.**
+  <br>Maelt med tools/simasopur.cjs a 390 px: vid zoom 0,50 voru 64 of sma textabrot, 47 snertifletir undir 36 px og eitt atridi ut fyrir gluggann. Zoom margfaldar ALLA siduna og getur ekki gefid einum dalki meira plass. Leidin: erSimi() les data-viewmode a <html> (ekki gluggabreidd, sama regla sem annars
+  <br><sub>2026-11-25 · slokkvitaeki · Lota 25.11.2026, beidni Agnars "Ju matt thad" · claude-code</sub>
+- **05.10.2026 BREITT ÚTLIT Á SÍMA (Agnar: vil ekki gráu útgáfuna, það á bara að nota núverandi útgáfu af appinu): öppin eru hönnuð á síma í Tölvusíðu-ham Chrome (layout 980). Sími sem var EKKI í þeim ham (gamli síminn hjá starfsmanni) fékk mjóa varaútlitið — 385 spjöld, engin 418-húð (innerWidth>=901). Nú setur inline-skrift í <head> index.html viewport á 'width=980, user-scalable=yes, viewport-fit=cover' og window.__HUB_VP þegar: app-hamur (/app/<key>/ eða ?app=), ekki bilstjori, snertitæki (pointer:coarse, sama og touchPrimary í 353), styttri skjáhlið <=700, innerWidth<901. Sex viewport-verðir (166, 261, 331, 333, 336, 410) lesa window.__HUB_VP; 336 locked() og 410 vpLaest() undanskilja valið. Af á einu tæki: ?breidd=mjo (localStorage.simi_breidd), á aftur ?breidd=breid. Hermun (breidd-prof.cjs, Playwright isMobile 412 dp): innerWidth 980, króm 2,38, tafla + 418 — sama og Tölvusíðu-hermun á brunaskra/sala/arsskodun/bord; tölva, sími utan apps og Bílstjóri ósnert. ATH: Playwright-hermun gefur maxTouchPoints=1, því dugar ekki maxTouchPoints>1 einn. ÓPRÓFAÐ á alvöru síma og iPhone. Vörður: audit-simi-breidd.cjs.**
+  <br><sub>2026-10-05 · slokkvitaeki · claude-code · claude-code</sub>
+- **05.10.2026 (Agnar: taka hinar tvær útfærslurnar úr umferð): Brunakerfi-appið (261) hafði home/defaults á GAMLA yfirlitinu 'brunayfirlit' (272) — tæki án vistaðs lista lenti þar. Nú home='brunaskra' (Brunakerfis skoðun, 385/418 = aðalútgáfan), 'brunayfirlit' farið úr PAGES og pagesFor vísar eldri vistunum á 'brunaskra'; Þjónustuborðs-hnappurinn 'Brunakerfi ›' (368) líka. ÓGERT: síðurnar sjálfar (#brunayfirlit 272, #brunakerfi 147 Brunakerfisþjónusta) eru enn til í hliðarstiku tölvunnar (faldar hjá Agnari í 171) og þrjú flæði opna inn í 147 (158 viðskiptavinur→Brunakerfi.openCompanyDetail, 153, 150/151 Brunakerfi.show). Venjulegur sími (412 px, ekki Tölvusíðu-hamur) fær spjalda-útlit 385 og enga 418-húð (innerWidth>=901) — það er gráa útgáfan á gamla símanum.**
+  <br><sub>2026-10-05 · slokkvitaeki · claude-code · claude-code</sub>
+- **05.10.2026: klípa út (333, frá 04.10) vistaði síðustærðina í simi_sidustaerd sem er SAMEIGINLEG öllum símum (flokkur simi) — á 25 mín fóru 5 síður beint í 30 % gólfið (audit_vernd 12:28–13:22; Agnar: allt svo smátt og langt á milli). Nú er klípan tímabundin sýn (lifandi) á þeirri síðu: merkið '40 % · ✕ til baka' skilar vistuðu stærðinni, síðuskipti fella hana, aðeins sleðinn í hausnum vistar. Sama dag: 230 neglir height:100vh á .view.active — minnkuð sýn (zoom<1) náði því aðeins zoom×skjáhæð (641 af 915 px á venjulegum síma, autt fyrir neðan); 333 gefur nú 100vh/min(1,zoom). Prófað með alvöru snertiatburðum um CDP (klipa-prof.cjs): gamla byggingin skrifar, nýja ekki.**
+  <br><sub>2026-10-05 · slokkvitaeki · claude-code · claude-code</sub>
+- **Síðustærð í síma (04.10.2026, 333): hver síða og gluggi á sína stærð, vistuð í AppSettings simi_sidustaerd (sér hólf simi/tolva). S26 keyrir í Tölvusíðu-ham (980 px síða) svo @media max-width:760 kviknar aldrei — nota gámafyrirspurnir. S26-hermun: 980x1900 + ?simikrom=2.38, eða S26-snið í símarammanum (320).**
+  <br><sub>2026-10-04 · slokkvitaeki · claude-code · claude-code</sub>
+- **Ársskoðun á síma (382-ars-simi-samraemi.js, 18.09.2026): (1) appskelin 261 'body.appmode .view.active:not(#view-opp){background:grátt !important}' (sérhæfni 1,2,1) vann alltaf bakgrunn úr Hönnunarham (#_pe-overrides '#view-x', 1,0,0) — sama síða varð grá í appi en dökkblá á vefslóð; 382 endurómar PE-bakgrunn síðunnar með hærri sérhæfni í appham. (2) .cb-dot úr 237 lendir sem grid-barn í ._arsm-row (enginn titil-hnútur) → eigin lína + 50px lágmarkshæð takka í appham = sporaskja; nú absolute 14x14 í nafnadálki. (3) css/mobile.css (≤900px) setur '.view table thead,tbody{display:table}' — 325 endurreisir töfluna en ekki thead/tbody, svo colgroup gilti ekki í Skjár/Tafla á síma (th≠td, tafla 2455px utan um 1061px); 382 setur table-header-group/row-group + width:auto undir html.ars-wide-table.**
+  <br><sub>2026-09-18 · slokkvitaeki · claude-code · claude-code</sub>
+
+### vinnublod
+
+- **Skönnuð vinnublöð frá 02.12.2026 (15 skrár) liggja í C:/Users/Slokkvitaeki/_vinnuskjol/vinnublod-2026-12-02 með klippum og afturkollun.sql. Flest blöðin höfðu verið lesin í september (sara_yfirferd) — flettu þar og í thjonustubeidni (ham:vinnublod) ÁÐUR en nýjar línur eru stofnaðar.**
+  <br><sub>2026-12-02 · slokkvitaeki · claude-code · claude-code</sub>
+- **Þjónustuborð: hamurinn Vinnublöð er falinn á borði Agnars (thjonustubord5.by_staff.Agnar.falnir_hamir inniheldur vinnublod, mælt 02.12.2026). Mál með ham:vinnublod sjást eingöngu þar (ekki í Samþykkja), svo þau sjást honum ekki fyrr en kveikt er á hamnum í ⚙ eða borðið Allir valið.**
+  <br><sub>2026-12-02 · slokkvitaeki · claude-code · claude-code</sub>
+- **Vinnublöð (Agnar 10.11.2026): engin stærð skrifuð = 6 kg duft / 6 L léttvatn; reykskynjarar (Reyksk) eru ALLTAF yfirferð; hringað X í H-dálki = tekið á verkstæði (akstur 2); X í Y = yfirferð.**
+  <br><sub>2026-11-10 · slokkvitaeki · claude-code · claude-code</sub>
+- **X í h-dálki vinnublaðs þýðir að tækið hefur verið TEKIÐ Í HLEÐSLU. Hringur utan um X-ið (⊗) þýðir að búið er að SKILA tækinu aftur á sinn stað. Agnar 13.09.2026, orðrétt: „X i H colomn þydir ad buid se ad taka tæki til hledslu og hringurinn i kring þydir ad hann er buinn ad skila tækinu aftur a sinn stad“. Af því leiðir: bert X í h = tækið er enn í hleðslu og skilaferðin eftir, svo heimsókninni er ekki lokið. ⊗ = hleðslu lokið og farið báðar leiðir (akstur 2).**
+  <br><sub>2026-09-13 · slokkvitaeki · claude-code · claude-code</sub>
+- **Vinnublaðið gefur RAUNTÖLUNA — tæki sem eru í kerfinu en ekki á blaðinu má eyða, ekki bara sleppa við rukkun**
+  <br>Agnar staðfesti 21.08.2026 orðrétt: „fara alltaf bara eftir blaðinu, það gefur raun tölu, auka má eyða." Dæmi sama dag: Kirkjuvellir 9 áttu 19 léttvatnstæki í kerfinu frá nóvember 2024 en blaðið gaf 16 — þrjú voru fjarlægð. Þetta gengur lengra en „rukkast ekki": skráin á að enda eins og blaðið. Takt
+  <br><sub>2026-08-21 · slokkvitaeki · agnar · cowork</sub>
+- **X með hring utan um (⊗) á vinnublaði þýðir að tækið var TEKIÐ Á VERKSTÆÐI í hleðslu OG skilað aftur — verkinu er lokið, ekki bara pantað**
+  <br>Bert X = yfirferð á staðnum. ⊗ = hleðsla sem er fullkláruð með ferð báðar leiðir. Af því leiðir beint að akstursreglan á við: hafi eitthvert ⊗ verið á blaðinu fer akstur 2 x 3.000 á reikninginn, ekki 1 (sjá verd.md hjá Söru). ⊗ réttlætir líka orðalagið „endurhlaðin og vottuð í lagi" í skýrslutextanu
+  <br><sub>2026-08-21 · slokkvitaeki · agnar · cowork</sub>
+- **Ómerkt X í duft-dálki vinnublaðs þýðir 6 kg — stærðin er aðeins skrifuð þegar hún víkur frá sjálfgefnu**
+  <br>Þess vegna má ekki lesa ómerkt merki sem „óþekkt stærð" og ekki heldur sleppa því. Dæmi Kirkjuvellir 9 (21.08.2026): duft-dálkurinn hafði 2 kg, ómerkt ⊗, 9 kg og 2 kg — sem er 2x 2 kg + 6 kg hleðsla + 9 kg yfirferð, alls fjögur duft-tæki en ekki þrjú.
+  <br><sub>2026-08-21 · slokkvitaeki · agnar · cowork</sub>
+- **Tölur eins og „403" í léttvatnsdálki eru ÍBÚÐANÚMER, ekki raðnúmer — þau segja hvaðan tækið var tekið í hleðslu**
+  <br>Staðfest með 2024-skýrslu Kirkjuvalla sem orðar það beint: „Endurhlaðin voru slökkvitæki úr íbúðum 104, 302, 303, 404 og 501." Sama ritháttur á blaðinu 2026 með 403. Skrifaðu hleðsluna í skýrslutextann með íbúðarnúmeri, eins og húsmálið gerir.
+  <br><sub>2026-08-21 · slokkvitaeki · drive · cowork</sub>
+- **Á vinnublöðunum afmarka LÁRÉTTU STRIKIN verkin — eitt verk nær yfir margar prentaðar línur og öll merki í tækjadálkunum tilheyra blokkinni, ekki línunni sem fyrirtækisnafnið stendur á**
+  <br>Þetta er lykillinn að því að telja rétt. Dæmi 21.08.2026: Kirkjuvellir 9 náði niður fyrir auðar línur og netfangslínuna, og X-in í léttvatnsdálkinum í allri þeirri blokk voru 15 yfirferðir + 1 hleðsla (íbúð 403) — ekki 1-2 eins og lestur eftir línu gaf. Fornhagi 11-17 er EIN blokk sem spannar fjóra 
+  <br><sub>2026-08-21 · slokkvitaeki · agnar · cowork</sub>
+
+### profill
+
+- **Prófíll (500): LOKIN brunakerfisskýrsla ársins gengur fyrir drögum þegar staða/einingar/skoðunardagur eru valin — sama regla og 274 repNow. Vatnsúðakerfi í þjónustu hjá okkur (stadur_kerfi okkar) fær eigin ljósbláan kassa, KPI-spjald og flipa „Vatnsúðakerfi" með vinnuformi (539).**
+  <br>Fiskislóð 41: hausinn sagði „BRUNAKERFI 2026 óskoðað" þótt 26-0003 væri lokið 29/07/2026 (74 einingar, R-001081) af því drög 26-0006 (01.10) voru nýjasta röðin. Nú: bkSkyrsla sækir raðir ársins, final fyrst; dags = data.meta.dags, einingar = bunadur[].iLagi+ekki. Einingar + skýrslunr í kassa, KPI og
+  <br><sub>2026-11-28 · slokkvitaeki · lota 28.11.2026 · slokkvitaeki 5c3b64a7 · claude-code</sub>
+- **Prófíll 500 hero-plötur (19.11.2026): notar sömu gildi og 414 Ársskoðun (R_GULL/GRAENT/RAUTT/STAL rammar, INNI_*, hnoð .hn x4 með glóð, LED, Playfair 40/44px, innfelldar súlur). Agnar hafnaði eftirlíkingu ('léleg útgáfa, enginn dýpt'). Grind: Búnaður+Brunakerfi ná yfir 2 raðir, litlu plöturnar 2x2 (.p2-kpi.tvaer). Aðeins Búnaður í gulli. Kerfi á staðnum = rönd úr 450 title-texta. Brunakerfi les AppSettings.brunakerfi_customers[fid] + brunakerfi_skyrslur (eingöngu lestur). Joker rýndi lifandi síðu og 8 atriði hans voru útfærð.**
+  <br><sub>2026-11-19 · slokkvitaeki · claude-code · claude-code</sub>
+- **199 _repHafid: '⏳ Í vinnslu' á skýrslulínu fylgir nú IVinnslu.er (476), ekki fcStatus claude/gap (Agnar 19.11.2026: kom á flest félög). Prófíll 500: Búnaðarkassi með slöngum og reykskynjurum (litur eftir tegund eins og tækjalisti), mánuður í horni úttektar- og brunakerfiskassa, Búnaðargreining (477) líka í flipanum Byggingarupplýsingar með stiku #p2-bygg og allar hæðir opnaðar sjálfkrafa.**
+  <br><sub>2026-11-19 · slokkvitaeki · claude-code · claude-code</sub>
+- **Nýi fyrirtækjaprófíllinn (patch 500, hönnun A) er SJÁLFGEFINN fyrir alla síðan 19.11.2026 (Agnar: keyra á allt / allir viðskiptavinir). ?prof=1 = gamla útlitið. VidskDetail.show (158) beinist á _openCompanySafe; gamla viðskiptavinasíðan í ⋯ 'Viðskiptavinasíða (eldri)'.**
+  <br><sub>2026-11-19 · slokkvitaeki · claude-code · claude-code</sub>
+- **Fyrirtækjaprófíll ?prof=2 fékk hönnun A í Brunastáli 19.11.2026 (patch 500 v20261119e): 7 lykiltölukassar #p2-kpi, gluggi Staður/Húsið/Á staðnum + stór mynd með Teikningar-takka (Hreyfingaryfirlit fært í ⋯), athugasemd 2 línur. Heimildir per reit í docs/PROFILL-I-EIGINLEIKAR.md §8.**
+  <br><sub>2026-11-19 · slokkvitaeki · claude-code · claude-code</sub>
+- **Fyrirtækjaprófíll: Agnar valdi 19.11.2026 Hugmynd A (lifandi mælaborð) í Brunastáli, ekki Brunahólf V2. Útlitið er á Design-striganum https://claude.ai/artifact/KifUibJ7RZxGyKXHkLcZGk (borð Hugmynd-A): ein röð lykiltalna (slökkvitæki eftir tegund og stærð, slöngur/reykskynjarar, brunakerfi, síðasta úttekt, viðskipti á ári, skjöl, samskiptastaða), gluggi með stórri mynd + Búnaðargreining/Teikningar, tveggja lína athugasemd, flipar neðst. Ekki enn smíðað í ?prof=2.**
+  <br><sub>2026-11-19 · slokkvitaeki · claude-code · claude-code</sub>
+- **Tækjatölur á prófíl eru sýndar eftir TEGUND: flokkahausar tækjalistans (.ut-grp-h: Léttvatn/Duft/CO₂/Slanga N tæki). 'N slökkvitæki' í haus listans telur slöngur með (207: 62 = 43+1+18 slöngur) — ekki sýna þá tölu sem fjölda slökkvitækja.**
+  <br>Fannst 10.11.2026 við samanburð gamalt/nýtt: 207 Heilsustofnun, 186 Miklatorg (Duft 15 + CO₂ 58), 117 (Léttvatn 1 + CO₂ 1).
+  <br><sub>2026-11-10 · slokkvitaeki · claude-code · claude-code</sub>
+- **Þjónustuflipar á prófíl (274): #_sks-tabs með data-flipi='ars' (slökkvitæki) og 'bru' (brunakerfi); brunakerfis-spjaldið er #_sks-bru, beint barn #companies-main. Texti flipans (._sks-tu) ber 'N einingar' og 'skoðað DD/MM/YYYY' — eina heimildin á prófílnum fyrir brunakerfi í 'Búnaður í þjónustu'.**
+  <br><sub>2026-11-10 · slokkvitaeki · claude-code · claude-code</sub>
+- **Fyrirtækjaprófíll hönnun I = js/patches/500-profill-i.js á bak við ?prof=2 (engin vafra-geymsla). Hreint framsetningarlag: les DOM gamla prófílsins (363/404/403/286/450/274), skrifar ekkert, allir takkar eru umboð (click á upprunalega takkann). Röng tala þar = röng í gamla prófílnum. Skrá yfir hvar hver reitur endaði: docs/PROFILL-I-EIGINLEIKAR.md.**
+  <br>Agnar samþykkti hönnun I 09.11.2026; birt 10.11.2026 (master e0b937a og áfram). Flipar eru CSS-sýnileiki (data-p2t) + flex/order, enginn hnútur fluttur. Nýr kafli í #companies-main sést í öllum flipum þar til hann fær línu í KAFLAR.
+  <br><sub>2026-11-10 · slokkvitaeki · claude-code · claude-code</sub>
+
 ### kjarni
 
 - **Ragnarök-hringurinn (ApocalypseRing) á Stjórnstöð snýst ALLTAF hægt — líka með prefers-reduced-motion (þá 0,6× hraði, aðeins ljósið stöðvast). Agnar vill hægu hreyfinguna; í síma með „Fjarlægja hreyfimyndir" stóð hann kyrr.**
@@ -2927,78 +3199,71 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
   <br>Heitið er reikningstextinn OG Gátt finnur línur á heitinu (regex í netlify/functions/gatt.cjs) — endurnefning sem tekur línu úr Gáttar-hópi spyr fyrst. Hópar: tegund → Akstur og skýrslugerð → Aðrar þjónustulínur. Agnar 09.11.2026: „öll verð og textar eiga að vera breytilegir þarna, þetta er grunnuri
   <br><sub>2026-11-10 · slokkvitaeki · kóði + Agnar 09.11.2026 · claude-code</sub>
 
-### automation
+### brunakerfi
 
-- **luna-bridge á heimavélinni DESKTOP-M5FO3I6 skráir 100% keyrslna sem 'error' (636/636 sl. 7 daga, mælt 04.11.2026) — allt falsboðið 'FÖST PÓSTHÓLF … ekkert nýtt í N klst'. Skrifstofuvélin skráir 671/671 success á sama tíma. Rauðu keyrslurnar eru ekki raunveruleg bilun.**
-  <br>Var 76% 05.10 (kerfisheilsa.md:94). Textinn nefnir bokhald@brunaholf.is, brunaholfehf@gmail.com og bokhald@eldklar.is; 730 slík boð síðan 16.10. automation_jobs.luna-bridge.schedule segir enn 'Task Scheduler á DESKTOP-M5FO3I6' þótt aðalbrúin sé skrifstofuvélin. Ákvörðun Agnars: slökkva á luna-bridge
-  <br><sub>2026-11-04 · kerfi · artifact: greining-04.11:10-kerfi-verdir.inbox.json · greining-10</sub>
-- **Daily-health og Sjálfvirkni-flipinn sjá aðeins störf í automation_jobs (11 raðir). Utan hennar eru 9 pg_cron-störf (refresh_crm_cache, thjb_bidrod_vinna á mínútu, hunter_innsog, bh_postur_inn_a_bord o.fl.) og fjögur verk sem skrifa í automation_runs: redder-bridge, drog-timar, payday-sync-cron og redder-read. Bilun í þeim sést hvergi.**
-  <br>pg_cron sl. 7 d: 0 föll; postsaga_otengd_reikna tekur 22,8 s að meðaltali. automation_jobs-lýsingar eru líka úreltar: timavera-pull og payday-pull segja 'cowork (bridge-vél)' en source er netlify; luna-bridge segir 'DESKTOP-M5FO3I6'. daily-health.js:154 les automation_jobs.
-  <br><sub>2026-11-04 · kerfi · artifact: greining-04.11:10-kerfi-verdir.inbox.json · greining-10</sub>
-- **luna-bridge/watcher.js rennur aðeins út beiðnir í stöðu pending/bida (eldri en 30 mín, OF_GOMUL_MIN) — beiðni sem fer í 'running' og skriftan deyr frá festist að eilífu. Í dag eru tvær fastar: automation_triggers #53 (ajour, síðan 05.10.2026) og #141 (bygging-ocr, síðan 14.10.2026).**
-  <br>#53 result: 'innskráningargluggi opinn á skrifstofuvélinni'; #141 result: 'Les skjal 1 af 6 (Skráningartafla 2006)'. claim() setur running + started_at; patch() í lok runScript setur done/error — ef ferlið deyr (endurræsing vélar, timeout utan execFile) kemur aldrei lokaskrif. Lagfæring þarf skrif m
-  <br><sub>2026-11-04 · kerfi · artifact: greining-04.11:10-kerfi-verdir.inbox.json · greining-10</sub>
-- **SUPABASE_SERVICE_ROLE_KEY er EKKI sett sem GitHub-secret (mælt 18.09.2026: þrepið „Er gagnalykillinn til?" keyrði og gagnaverðirnir voru skipped). Gagnaverðirnir hafa því ALDREI keyrt í CI og ekkert hefur nokkru sinni skrást í oryggisnet_keyrslur þaðan. Aðeins Agnar getur bætt secret-inu við (Settings -> Secrets and variables -> Actions).**
+- **Ósend reikningsdrög brunakerfis (solur status drog, engin krafa send, ógreidd) FYLGJA línum skýrslunnar: 291 uppfaeraDrog uppfærir línur og upphæðir eftir hverja vistun lína í 274 og þegar reikningurinn er opnaður; sendur reikningur er aldrei snertur og tómar línur þurrka drögin ekki.**
+  <br>Áður stóðu drögin kyrr með upphæðina frá lokun skýrslunnar (dæmi 02.12.2026: drög 197.415 kr en línur 40.883 kr). Drög verða að reikningi þegar krafan er send úr Kröfu yfirliti (166 setur status final). Við opnun félags eru aðeins drög rétt af sem enginn hefur breytt (updated_at = created_at).
+  <br><sub>2026-12-02 · slokkvitaeki · kóði · claude-code</sub>
+- **Skoðun ársins úr ELDRA kerfi telst skoðun (30.11.2026, d3c9929): skýrsluskjal ársins (customer_documents doc_type=brunakerfi, engin röð í brunakerfi_skyrslur) og reikningsskjal merkt brunakerfi (t.d. Stólpa-reikningur) sýnast nú sem skoðað á vinnusíðu 274 („Skýrsla ÁÁÁÁ · eldra kerfi", R-númer og upphæð, „Opna skýrsluna") og í brunakerfisboxi 500. Boxið les skyrsla_ar og sidasta_skodun úr v_thjonusta_stada (sama heimild og Rekstrarfélög og gáttin); „Síðast" = dagur lokinnar app-skýrslu, annars það nýrra af áskriftarkorti og sýn. Velta ársins: áskriftarkortið (revenue_ÁÁÁÁ), annars summa reikningsskjala MERKTRA brunakerfi. Mælt 30.11: sýnin sagði 21 stað með skýrslu 2026, áskriftarkortið (last_inspected) aðeins 2 — kortið er ekki heimild um skoðun. Einnig mælt: 38 áskriftarkort, 35 í þjónustu í sýn, 4 kort án þjónusturaðar, 1 þjónusturöð án korts. Yfirlitið 388 les skýrsluskjölin beint (sömu raðir) og var þegar rétt. Orð Agnars: „passar að reyna tengja allt í sama grunninn, svo það sé ekki misræmi neinstaðar".**
+  <br><sub>2026-11-30 · slokkvitaeki · lota 30.11.2026 · —</sub>
+- **Vistun blaðsins í 274 (vistaBlad) les data ferskt og skrifar AÐEINS lykla sem hún telur upp — nýr reitur á blaðinu vistast ekki nema honum sé bætt þar inn (rep._bladLyklar).**
+  <br>Dagsetning, skoðunaraðili og samantekt voru sett í minni og sáust á skjánum en týndust við endurhleðslu (25.–27.11.2026). Lesa til baka úr grunni eftir endurhleðslu, ekki af skjánum.
+  <br><sub>2026-11-27 · slokkvitaeki · kóði · claude-code</sub>
+- **Brunakerfisskýrsla (273/274): verðlínur ólokinna draga fylgja talda búnaðinum sjálfkrafa — tengdur liður í verðlista fær línu, lína hverfur við 0, eydd lína kemur ekki aftur (data.verd.sleppt), handslegið magn stendur; lokin skýrsla fær aðeins magnbreytingu á línu sem er til.**
+  <br>Áður (regla 02.10.2026) var engri línu bætt við né eytt, svo ný skýrsla fékk engar skoðunarlínur nema ýtt væri á ⚡ Reikna út. Drög án nokkurrar línu eru ekki fyllt við opnun eina, aðeins við talningu. Breytt 27.11.2026 að ósk Agnars.
+  <br><sub>2026-11-27 · slokkvitaeki · kóði · claude-code</sub>
+- **Brunakerfisskýrslan (273/274) fékk 25.11.2026: (1) nýjan reit „Samantekt skoðunar" (s.samantekt) sem lýsir úttektinni/hvað var gert — aðskilinn frá athugasemdum per tæki, birtist í vinnusvæði, á blaði (reportInner, aðeins sheet-mode eða með texta) og í PDF; (2) dagsetning skoðunar (meta.dags) nú breytanleg beint á aflæsta blaðinu (274, td[data-meta=dags] → dagsval) ásamt Samantekt ([data-txt=samantekt]); (3) lagað jsPDF-síðuskil.**
+  <br>GILDRA sem beit (buildPdfBlob): hljóð/rafhlöður teiknuð í vinstri dálk og aðalstöð í hægri með HVORN sinni y. Þegar vinstri dálkurinn flæðir yfir síðu (t.d. 12 búnaðarraðir ýta yTop niður) kallar row()→ensure()→newPage() MITT í dálknum, en hægri dálkurinn er svo teiknaður á yTop sem var reiknað á FY
+  <br><sub>2026-11-25 · slokkvitaeki · kóði · claude-code</sub>
+- **Reykskynjaratölur brunaviðvörunarkerfa: 9 staðir með tölu í appinu (Center Laugavegur 206/13 handb./116 bjöllur, NLFÍ 123, Þingholt 121, Arnarhvoll 84, Þingholt Apts 61, Fiskislóð 52, Brú 24, Norðurhella 21, Akrotiri 20), 17 án tölu. Raflagnateikningar gefa oft hærri tölu en skráin (Arnarhvoll 138 vs 84; Grandi 316 skv. rásmynd Mannvits 2017 vs 453 í skrá).** _(likely)_
+  <br>Eldri PDF-skýrslur Miðgarðs/Plaza/Klappar/Granda eru GÁTLISTAR (viðtökupróf/árleg prófun) án búnaðartölu — merktar stadur_kerfi.smaatridi.eldri_skyrsla á 192/193/196/197, ekki lesa aftur. Grandi 2026 og Skjaldbreið (4 skýrslur) aðeins á Drive, ólesnar.
+  <br><sub>2026-10-16 · kerfi · spjall 09.10.2026 (undiragentar turboprint) · claude-code</sub>
+- **Brunakerfi „Þar af nýtt" (273/274, 01.10.2026): verðlista-liður með link 'nytt:<lykill>' fær magn úr bunadur[].nytt (magnTengingar); samraemaNytt tekur yfir línu með sama heiti (lidLykill: orðaröð/broddstafir hunsuð) og merkir sjalfNytt, bætir við á verðlistaverði, eyðir AÐEINS merktri línu við 0. Keyrt við teikningu 274 (lykkjuvörn 60 s), í sömu skrift og blaðið (vistaBlad) og á innsláttarspjaldi. Liðir bera teg (thjonusta/vara; tegAgiskun: Skoðun/Akstur/Vinna/Samantekt/+álag = þjónusta). Tengt 01.10: XP95 → nytt:reykskynjarar, Hurðasegull → nytt:c_skodun_a_segullaesingu. „Vinnuhamur" (var Í skýrslu) við hlið Aflæsa; Skoðunarskýrsla-takki fjarlægður.**
+  <br><sub>2026-10-01 · slokkvitaeki · claude-code · claude-code</sub>
+- **Brunaviðvörunarskýrsla (273, 01.10.2026): bunadur[].nytt = „Þar af nýtt" (hluti af samtals, telst ekki aukalega; eldri skýrslur = 0). Birtist í innsláttarspjaldi, blaði (274 data-bk virkar sjálfkrafa) og PDF milli SAMTALS og Í LAGI. BrunakerfiSkyrsla.pdfBlob(co,row) býr til PDF án þess að vista — nota til að prófa útlit. Úttektarnr 26-0003 er á TVEIMUR skýrslum (fid 1612 Bílabúð Benna, fid 1626 E Fasteignafélag).**
+  <br><sub>2026-10-01 · slokkvitaeki · claude-code · claude-code</sub>
+
+### krofur
+
+- **Kröfusýnir Slökkvitækja v_krafa_ekki_send_adgerd (ósent) og v_krafa_ogreidd (flokkur innheimta / a_bid) bera kúnnanafn í customer_nafn og R-númerið í num, þegar með forskeyti (t.d. R-001374).**
+  <br>Mælt 25.11.2026: ósent 4 raðir 89.618 kr, ógreitt (innheimta) 45 raðir 3.340.637 kr, á bið 4 raðir 1.206.646 kr — allar með nafni. v_krafa_ogreidd: id, num, customer_nafn, customer_kt, customer_base_id, samtals, dags, krafa_sent_at, dagar, kreditfaerdur, payday_stada, i_bid, flokkur.
+  <br><sub>2026-11-25 · slokkvitaeki · sql · claude-code</sub>
+- **Kreditnóta R-000025 (−50.604) tengist R-000008 aðeins með kredit_a (texta), ekki credit_of — eina kreditnótan af 57 án credit_of. R-000008 (final, greitt_sidar, 50.604) telst því 'Til að rukka' í Hreyfingarlista 167.**
+  <br>167 erOgreitt finnur kreditfærslu með credit_of. Sama kúnni, sama upphæð, athugasemd R-000025 'Kreditfærsla á reikning R-000008'. Leiðrétting (credit_of = id R-000008) bíður ákvörðunar — ekki skrifað.
+  <br><sub>2026-11-04 · slokkvitaeki · artifact: greining-04.11:04-sala-reikningar.inbox.json · greining-04</sub>
+- **Agnar bað 03.09 um handvirkan Krafa send-takka í Kröfu yfirliti sem gerir ekkert nema verða grænn þegar ýtt er á hann, og að 👔 Yfirferð-takkinn yrði slökktur um sinn.**
+  <br>[decision; agents: rukkari, framendi] Staða Yfirferðar-takkans í dag er óstaðfest, athuga áður en fullyrt er.
+  <br><sub>2026-11-04 · brunaholf · artifact: session-uppskera 2026-10-28: lota b4e86ba5 2026-09-03 · claude-code</sub>
+- **Rafræn krafa ratar á kennitölu fyrirtækisins í heimabanka; það er kennitalan sem þarf að standast, ekki netfangið.** _(unverified)_
+  <br>Má senda þessar kröfur? 30.08.
+  <br><sub>2026-11-04 · slokkvitaeki · artifact: https://claude.ai/artifact/GTAVwAZW5dUu1uXNp756qD · skjol</sub>
+- **v_uttekt_an_reiknings_grunnur ber ÞEGAR saman fjórar heimildir fyrir árið: customer_documents (doc_type=reikningur), solur (á customer_id eða customer_base_id, sleppir void og kredit), systurstað á sömu kennitölu, og stolpi_reikningar. Ekki biðja Agnar að athuga hvort reikningurinn hafi farið annars staðar - segðu niðurstöðuna. Blindu blettirnir þrír: reikningur á annan greiðanda með ADRA kennitölu, samanlögð bankagreiðsla, og verk yfir áramót (sýnin er læst við yfirstandandi ár).**
   <br><sub>2026-09-18 · slokkvitaeki · claude-code · claude-code</sub>
-- **actions/checkout klónar GRUNNT (fetch-depth: 1) sjálfgefið, og þá skilar `git log -1 --format=%cs -- <skrá>` HEAD-dagsetningu fyrir HVERJA skrá. Það felldi audit-utgafumerki í hverri einustu CI-keyrslu (hann ber ?v-merki saman við síðasta commit skrárinnar) og sendi Agnari Run-failed póst á hverja ýtingu. Lagað 18.09.2026 með fetch-depth: 0 auk þess sem vörðurinn þekkir nú grunnan klón (git rev-parse --is-shallow-repository) og sleppir sér með skýringu í stað þess að dæma á röngum gögnum. ALLIR verðir sem lesa git-sögu þurfa fetch-depth: 0.**
-  <br><sub>2026-09-18 · slokkvitaeki · claude-code · claude-code</sub>
-- **GitHub-repoid aggisigurds-dev/slokkvitaeki er OPINBERT (private=false, mælt 18.09.2026). CI-stöðu, keyrslur, verk og ANNOTATIONS má því lesa án nokkurs lykils: GET https://api.github.com/repos/aggisigurds-dev/slokkvitaeki/actions/runs og /check-runs/<job_id>/annotations. gh CLI er EKKI uppsett og enginn GITHUB_TOKEN til - en þeirra þarf ekki. Loggarnir sjálfir (/actions/jobs/<id>/logs) krefjast hins vegar admin-réttinda og skila 403; þess vegna skrifar audit-all nú hverja rauða niðurstöðu sem ::error:: svo hún lendi í annotations sem eru opin.**
-  <br><sub>2026-09-18 · slokkvitaeki · claude-code · claude-code</sub>
-- **automation_triggers ALGJÖRLEGA ÞÖGULT Í 13 DAGA núna (síðasta röð 2026-08-30 11:38 UTC, ajour-villa 'Ajour report UI did not load in time', þekkt luna-bridge-villa). Ekkert email/redder/payday/timavera skráð síðan — stigmagnast frá 6 daga þögn sem flaggað var 05.09 (#355/#356). Síðasta VELHEPPNAÐA keyrsla var email/redder 26.08 — Google-send-token status ÓÞEKKT (ekki staðfest dautt, bara ekkert nýtt prófað í 2 vikur). send_failed=0 opið í v_app_problems_open bendir ekki sérstaklega á bilun, en það er líka ekkert nýtt gagnapunktur. Grunur (frá 05.09) um að luna-bridge-vaktarinn á Agnars vél sé sofnaður/slökktur stendur enn — þarfnast athugunar á vélinni sjálfri, ekki leysanlegt úr Supabase.**
-  <br><sub>2026-09-12 · kerfi · claude-code · claude-code</sub>
-- **automation_triggers þögult í 10 daga (síðasta röð id=38, ajour-villa, 2026-08-30T11:37 UTC til 2026-09-09) — engin ajour/email/redder/tímavera keyrsla skráð síðan, versnar úr 6 daga flöggun 05.09. Bendir til að luna-bridge-vaktin á Agnars vél sé alveg hætt að keyra, ekki bara útrunnin innskráning — vert að athuga hvort tölvan/scheduled task sofni.**
-  <br><sub>2026-09-09 · kerfi · sql · claude-code</sub>
-- **automation_triggers workflow=(ajour) hefur bilað á nánast HVERJU keyrslu síðan a.m.k. 2026-07-07 ("Error: Ajour report UI did not load in time (no Export button)") — 9 af síðustu ~11 ajour-keyrslum rauðar, engin lagfæring milli þeirra.**
-  <br>Sweep 2026-09-01: taflan sem sópunar-fyrirmælin nefna (automation_runs) er TÓM (0 raðir) — raunverulegi keyrslu-loggið er automation_triggers (workflow/status/result). Ajour-villan er í C:\projects\luna-bridge\ajour-fetch.js (browser-automation gegn Ajour-vefviðmóti) — utan þessa repos, ekki snert a
-  <br><sub>2026-09-01 · slokkvitaeki · sql · claude-code</sub>
+- **Pizzan Njarðvík (#621): R-000740 (12.08, 38.033 kr) og R-000778 (19.08, 41.381 kr) eru sama úttekt með sömu tækjalínum, báðar sendar og greiddar 04.09.2026, enginn kreditreikningur — mál #955 á Þjónustuborði. R-000922 (11.09, 20.726 kr, greitt síðar) er drög á gangandi kt 999999-9999 og vantar kennitölu (audit-solu-id rautt).**
+  <br><sub>2026-09-12 · slokkvitaeki · claude-code · claude-code</sub>
+- **CG-S01 Ógreiddar í Payday, CG-S02 Ósendar, CG-S03 Drög í Payday og CG-S04 ósendar úttektarkröfur skrifast lifandi í cg_entries (manual=false) þegar Kröfuyfirlit hleðst, síðan 12.09.2026 (337e95a). Skýrslur í Brunahólfi lesa þau gegnum /api/cg-entries. Mánaðarháð spjöld fá ekki CG.**
+  <br><sub>2026-09-12 · slokkvitaeki · claude-code · claude-code</sub>
+- **v_krofu_forskodun (12.09.2026): forskoðun ósendra krafna með sömu skilgreiningu og Kröfuyfirlit 166 — rautt (void, 999999-9999, ógild eða óþekkt kt, ótengd sala, tvíýtt úttekt), gult (bíður á borði, ekkert netfang, önnur kt staðar, einstaklingskt, 45+ dagar), grænt. Búðarsala fær aldrei tvítaks-flagg. Merkin sjást í Kröfuyfirliti → Ósendar kröfur.**
+  <br><sub>2026-09-12 · slokkvitaeki · claude-code · claude-code</sub>
 
-### greining
+### samkeppni
 
-- **Þegar eitt teikniblað sýnir mörg hús eða félög er því skipt þannig að ekkert er talið tvisvar og skiptingin skráð í athugasemdir hverrar greiningar; ósamræmi við tækjaskrá er skráð sem athugasemd en ekki leiðrétt.** _(likely)_
-  <br>[rule; agents: elon-musk, sara-coworker] Dæmi: Plaza (Aðalstræti 6) vs Hlaðvarpinn (Aðalstræti 4), Aðalstræti 8 á ekkert félag; Dalbrekka 4-6 (1621) vs bílageymsla (1645). Nýjasta gildandi blað er notað, úrelt blöð eru merkt í teikn-listi.
-  <br><sub>2026-11-04 · slokkvitaeki · artifact: session-uppskera 2026-10-28: lota 877c9427 2026-10-21 · claude-code</sub>
-- **Búnaðargreining giskar aldrei á tölur: finnist rými viðskiptavinar ekki á teikningu fær verkið stöðuna villa og spurning til Agnars í stað vistaðrar tölu.** _(likely)_
-  <br>[rule; agents: elon-musk, sara-coworker, natalie] EA Law (Skipholt 50D) og Center Hótel Skjaldbreið (Laugavegur 16, borð á gömlum blöðum) stöðvuð með villa 21.10. Skýrslan merkir alltaf 'Óvíst' og 'Agnar þarf að vita'.
-  <br><sub>2026-11-04 · slokkvitaeki · artifact: session-uppskera 2026-10-28: lota 877c9427 2026-10-21 · claude-code</sub>
-- **Eigenda-/leigjendaupplýsingar kosta: HMS fasteignaskrá-áskrift 5.400 kr/mán + 90.300 uppsetning + 32–95 kr/uppflettingu; Creditinfo fasteignaskrá 2.190 kr, hluthafar 1.170, raunverulegir eigendur 2.590; Keldan 5.490/mán + vsk og bannar /Leit; já.is bannar leit í robots; 1819.is hefur innra API án opinberra skilmála (spyrja um áskrift). Eina ókeypis uppflettingin á rekstri á stað er OSM Overpass.**
-  <br>Ákvörðun um HMS-áskrift bíður Agnars (síðan 14.09.2026).
-  <br><sub>2026-10-16 · slokkvitaeki · afrit lotu turboprint 09.10 · claude-code</sub>
-- **Gagnaþekja ytri heimilda er ekki tæmandi: Staðfangaskrá WFS vantar t.d. Nónhæð 10 og Hjallahraun 4; Borgarvefsjá Leit/MapServer/3 (fastanúmer) skilar 0 einingum fyrir Fiskislóð 41; lóðarstærð fæst úr public:Landeignaskra (LANDEIGN_SKRAD_STAERD, Skútuvogur 2 = 13.164 m²); Borgarvefsjá-loftmynd 2018 er úrelt; oldArialPhotos lag 26 = 1954, lag 32 = 2018. Overpass (OSM): User-Agent sem inniheldur netlify.app fær 406 — nota „Slokkvitaeki/1.0 (konnun; slokkvitaeki.is)"; 504/429 tíð; varaþjónn maps.mail.ru/osm/tools/overpass (14–20 s); OSM ekki tæmandi um rekstur á stað.**
-  <br>09.10.2026 undiragent a769e. Esri World_Imagery svarar án lykils (0,31 m) en skilmálar krefjast ArcGIS-lykils (ókeypis þrep); map.is WMS gefur 403 án Referer (Agnar leyfði notkun 09.10); Mapillary þarf client token; KartaView/Panoramax/Wikimedia nær tóm fyrir húsmyndir.
-  <br><sub>2026-10-16 · slokkvitaeki · afrit lotu turboprint 09.10 · claude-code</sub>
-- **Skatturinn: skrap-leiðin kt-lookup á skatturinn.is/fyrirtaekjaskra/leit brýtur robots.txt (Disallow /fyrirtaekjaskra/leit, Crawl-delay 5) og skilmála — því hafnar hann við magn. Opinbert ÓKEYPIS API: GET https://api.skattur.cloud/legalentities/v2.1/{kt} (og /{kt}/overview), haus Ocp-Apim-Subscription-Key, 60 köll/mín og 15.000/mán, skilar VSK-númeri; leitar EKKI eftir heimilisfangi; skráning api.skatturinn.is/signup → SKATTURINN_API_KEY (Netlify env, ósett 16.10.2026).**
-  <br>Heimildakönnun undiragents 09.10.2026. Skilmálar banna fjöldaútdrátt — ⚡ Hlaða-upphitun þarf að temja.
-  <br><sub>2026-10-16 · slokkvitaeki · afrit lotu turboprint 09.10 · claude-code</sub>
-- **Midtown Hotel (fyrirtaeki 1486) = 61 herbergi skv. Agnari 09.10.2026 (lýsing Vegamótastígs 7–9 segir 38/74 gestir; rekið með Laugavegi 18/18B); reitur „Tengdar lóðir" = L205361 + L101424. Aðeins tómir reitir fyllast sjálfsótt, uppruni fylgir.**
-  <br>Berjavellir 6 m²/hæðir EKKI settar (lestur óviss — 5. hæð les ekki, tveggja dálka tafla).
-  <br><sub>2026-10-16 · slokkvitaeki · agnar 09.10 · claude-code</sub>
-- **luna-bridge watcher.js hendir bygging-ocr-beiðni sem enginn tók innan 30 mín (OF_GOMUL_MIN, 'úrelt'): aldrei setja margar í einu — 28 í einu 14.10 → 7 lesnar, 21 úreltar. greina-hop.cjs --dreypa heldur ≤3 beiðnum í röð, sækir bygging-uppl aftur per stað þegar losnar (eign-röð + spjald 468 fá nýjustu tölur) og keyrir aftengt með Start-Process úr worktree-inu slokkvitaeki-wt-hledsla (log %TEMP%\greina-hop-dreypa.log).**
-  <br><sub>2026-10-14 · slokkvitaeki · claude-code · claude-code</sub>
-- **468-bygging-spjald.js: Byggingarupplýsingar á fyrirtækjasíðunni (á eftir #_kt450) — les fasteign_greining 'eign' þar sem gogn.adr = hreinsað heimilisfang staðarins, sýnir stærðir/hæðir/brunavarnir með vissu-ljósum, plötur um lesin skjöl og OCR-stöðu; Greining opnar 451, Uppfæra sækir bygging-uppl og endurskrifar skyndiminnisröðina (eina skrifið). Skyndiminnisröðin úreldist þegar OCR lýkur — greina-hop.cjs endurskrifar allar við keyrslu, annars Uppfæra. Falið á sýndarfyrirtæki 451.**
-  <br><sub>2026-10-14 · slokkvitaeki · claude-code · claude-code</sub>
-- **tools/greina-hop.cjs keyrir Greiningu fasteignar (451) fyrir heilan hóp: bygging-uppl → eign-röð í fasteign_greining → bygging-ocr-beiðni (≤6 skjöl, sleppt ef beiðni bíður fyrir landnúmerið). 14.10 01:33: brunakerfi + Heimaleiga = 39 heimilisföng, 33 eign-raðir, 28 OCR-beiðnir (143 skjöl) í röð á skrifstofutölvunni; staðir með mörg blöð (Seljavegur 2: 39, Bríetartún: 49) þurfa endurkeyrslu þegar röðin tæmist. Fundust ekki: Vegamótastígur 9 (Midtown), 17. júnítorg, Borealis; óviss: Laugavegur 16, Dalbrekka 4-6. PostgREST skilar mest 1000 röðum — fyrirtaeki eru 1.234, alltaf getAll.**
-  <br><sub>2026-10-14 · slokkvitaeki · claude-code · claude-code</sub>
-
-### profill
-
-- **Prófíll 500 hero-plötur (19.11.2026): notar sömu gildi og 414 Ársskoðun (R_GULL/GRAENT/RAUTT/STAL rammar, INNI_*, hnoð .hn x4 með glóð, LED, Playfair 40/44px, innfelldar súlur). Agnar hafnaði eftirlíkingu ('léleg útgáfa, enginn dýpt'). Grind: Búnaður+Brunakerfi ná yfir 2 raðir, litlu plöturnar 2x2 (.p2-kpi.tvaer). Aðeins Búnaður í gulli. Kerfi á staðnum = rönd úr 450 title-texta. Brunakerfi les AppSettings.brunakerfi_customers[fid] + brunakerfi_skyrslur (eingöngu lestur). Joker rýndi lifandi síðu og 8 atriði hans voru útfærð.**
-  <br><sub>2026-11-19 · slokkvitaeki · claude-code · claude-code</sub>
-- **199 _repHafid: '⏳ Í vinnslu' á skýrslulínu fylgir nú IVinnslu.er (476), ekki fcStatus claude/gap (Agnar 19.11.2026: kom á flest félög). Prófíll 500: Búnaðarkassi með slöngum og reykskynjurum (litur eftir tegund eins og tækjalisti), mánuður í horni úttektar- og brunakerfiskassa, Búnaðargreining (477) líka í flipanum Byggingarupplýsingar með stiku #p2-bygg og allar hæðir opnaðar sjálfkrafa.**
-  <br><sub>2026-11-19 · slokkvitaeki · claude-code · claude-code</sub>
-- **Nýi fyrirtækjaprófíllinn (patch 500, hönnun A) er SJÁLFGEFINN fyrir alla síðan 19.11.2026 (Agnar: keyra á allt / allir viðskiptavinir). ?prof=1 = gamla útlitið. VidskDetail.show (158) beinist á _openCompanySafe; gamla viðskiptavinasíðan í ⋯ 'Viðskiptavinasíða (eldri)'.**
-  <br><sub>2026-11-19 · slokkvitaeki · claude-code · claude-code</sub>
-- **Fyrirtækjaprófíll ?prof=2 fékk hönnun A í Brunastáli 19.11.2026 (patch 500 v20261119e): 7 lykiltölukassar #p2-kpi, gluggi Staður/Húsið/Á staðnum + stór mynd með Teikningar-takka (Hreyfingaryfirlit fært í ⋯), athugasemd 2 línur. Heimildir per reit í docs/PROFILL-I-EIGINLEIKAR.md §8.**
-  <br><sub>2026-11-19 · slokkvitaeki · claude-code · claude-code</sub>
-- **Fyrirtækjaprófíll: Agnar valdi 19.11.2026 Hugmynd A (lifandi mælaborð) í Brunastáli, ekki Brunahólf V2. Útlitið er á Design-striganum https://claude.ai/artifact/KifUibJ7RZxGyKXHkLcZGk (borð Hugmynd-A): ein röð lykiltalna (slökkvitæki eftir tegund og stærð, slöngur/reykskynjarar, brunakerfi, síðasta úttekt, viðskipti á ári, skjöl, samskiptastaða), gluggi með stórri mynd + Búnaðargreining/Teikningar, tveggja lína athugasemd, flipar neðst. Ekki enn smíðað í ?prof=2.**
-  <br><sub>2026-11-19 · slokkvitaeki · claude-code · claude-code</sub>
-- **Tækjatölur á prófíl eru sýndar eftir TEGUND: flokkahausar tækjalistans (.ut-grp-h: Léttvatn/Duft/CO₂/Slanga N tæki). 'N slökkvitæki' í haus listans telur slöngur með (207: 62 = 43+1+18 slöngur) — ekki sýna þá tölu sem fjölda slökkvitækja.**
-  <br>Fannst 10.11.2026 við samanburð gamalt/nýtt: 207 Heilsustofnun, 186 Miklatorg (Duft 15 + CO₂ 58), 117 (Léttvatn 1 + CO₂ 1).
-  <br><sub>2026-11-10 · slokkvitaeki · claude-code · claude-code</sub>
-- **Þjónustuflipar á prófíl (274): #_sks-tabs með data-flipi='ars' (slökkvitæki) og 'bru' (brunakerfi); brunakerfis-spjaldið er #_sks-bru, beint barn #companies-main. Texti flipans (._sks-tu) ber 'N einingar' og 'skoðað DD/MM/YYYY' — eina heimildin á prófílnum fyrir brunakerfi í 'Búnaður í þjónustu'.**
-  <br><sub>2026-11-10 · slokkvitaeki · claude-code · claude-code</sub>
-- **Fyrirtækjaprófíll hönnun I = js/patches/500-profill-i.js á bak við ?prof=2 (engin vafra-geymsla). Hreint framsetningarlag: les DOM gamla prófílsins (363/404/403/286/450/274), skrifar ekkert, allir takkar eru umboð (click á upprunalega takkann). Röng tala þar = röng í gamla prófílnum. Skrá yfir hvar hver reitur endaði: docs/PROFILL-I-EIGINLEIKAR.md.**
-  <br>Agnar samþykkti hönnun I 09.11.2026; birt 10.11.2026 (master e0b937a og áfram). Flipar eru CSS-sýnileiki (data-p2t) + flex/order, enginn hnútur fluttur. Nýr kafli í #companies-main sést í öllum flipum þar til hann fær línu í KAFLAR.
-  <br><sub>2026-11-10 · slokkvitaeki · claude-code · claude-code</sub>
+- **Samkeppnisverð skráð 20.11.2026 í service_prices (id 19–34): 16 raðir frá Öryggismiðstöðinni (ÖM), Neyðarljósaverkstæðinu, Reykjavíkurborg útboði 2022 og Betri Heimilum. Þjónustur: ársskoðun slökkvitækja, reykskynjarar, neyðarljós, brunaviðvörunarkerfi, brunaþéttingar, sprinkler, eldvarnateppi, brunavörn húsfélaga, slökkvikerfiseftirliti.**
+  <br><sub>2026-11-20 · baedi · — · —</sub>
+- **Útboðsrannsókn 17.11.2026 (3 agentar, TED+fundargerðir+Norðurlönd), allt í Útboð-flipanum (510): (1) Vöktun brunakerfa Reykjavíkur: 14158 (2018, 60 mán+2) Öryggismiðstöð 88,74 m kr m. VSK vs Securitas 129,25 m; 16146 (2025, lægsta verð 100 %) Securitas 109,79 m m. VSK vs Öryggismiðstöð 110,67 m (0,8 % munur), gildir 1.7.2025–30.6.2029, nýtt útboð ætti að opnast ~maí 2029. (2) Slökkvitæki Reykjavíkur: ÓG vann 2019 og 2023, Slökkvitækjaþjónustan ehf vann 2015 (innkauparáð 17.4.2015, fundur 342). SHS 14480 (2019) björgunar- og slökkvibúnaður: ÓG eina tilboðið 13,92 m kr. (3) Ríkið kaupir stofnun fyrir stofnun án útboðs (Opnir reikningar ríkisins 2018–30.10.2026): Slökkvitækjaþjónusta Austurlands 9,4 m kr, Aðgát 11,6 m (HÍ), Eldvarnir ehf 10,7 m (LHG), Slökkvitækjaþjónusta Suðurlands 3,8 m, Slökkvitæki ehf 2,2 m — yfirleitt 1–2 m kr á ári á seljanda, markaður dreifður. (4) Norðurlandaviðmið (TED): 1.400–7.900 kr á tæki á ári (miðgildi ~5.000), verðmæti eru rammahámark/áætlun og ná oft yfir meira en eftirlit; Oslobygg 10.220 tæki 18–25 m NOK á 4 árum. (5) Næstu atburðir: Fjársýslan RK 14.25 nýtt útboð „Q4“ (haust 2026?) rennur út 1.8.2027; ÁTVR úrslit á TED eftir ~29.11.2026; Reykjavík 15727 auglýsing ~mars 2027, opnun ~apríl 2027, lok 13.5.2027 (48 mán án framlengingar, lægsta verð). Enginn kaupandi nema Reykjavík, ÁTVR og Landspítali (brunaboð 2019) hefur birt slökkvitækjaútboð á TED 2015–2026; hjá sveitarfélögum fannst ekkert (aðeins leitarvél, ekki fundargerðagáttir). GILDRA: scratchpad er sameiginlegur milli agenta — einn agent keyrði build.cjs annars og tæmdi samk-F-skynjarar2.json (skaðlaust, vörurnar eru í repo).**
+  <br><sub>2026-11-17 · slokkvitaeki · claude-code · claude-code</sub>
+- **Útboð-flipi í Samkeppnisaðilar–Vörur (patch 510, birt 17.11.2026): 7 útboð (Reykjavík 13381/14413/15727, ÁTVR 3/2026 opnað 16.10.2026 úrslit ókomin — athuga TED eftir ~29.11.2026, Landspítali 20913 brunaboð 2019 Nortek 25,26 m kr, Fjársýslan RK 14.25 öryggisþjónusta gildir til 1.8.2027 nær ekki til slökkvitækja, raflagnir Reykjavíkur 16103–16107 þar sem neyðarlýsing er undirliður). 36 staðir leitað á; ekkert útboð um slökkvitæki fannst hjá Hafnarfirði, Garðabæ, Kópavogi (ekki aðgengilegt: Tendsign), SHS, ríkinu, spítölum né stofnunum — kaupendur kaupa eftirlit stofnun fyrir stofnun. Stærð: aðeins Reykjavík 2019 birti áætlun, um 10 m kr á ári (TED 226028-2019); 2023 (15727) er hún ekki birt. 15727: 48 mánuðir án framlengingar (TED) og lægsta verð ræður, svo nýtt útboð þarf vorið 2027. Gagnaskrá: js/data/samkeppnisvorur.json lyklar utbod, utbod_leit, utbod_vefir; sameiningarskrifta í scratchpad merge-utbod.cjs (ekki í repo). GILDRA: dálkahaus með „staða“/„Niðurstaða“ kveikir tækjastöðu-fellilista úr 00-legacy.js (skrifar í uttaeki).**
+  <br><sub>2026-11-17 · slokkvitaeki · claude-code · claude-code</sub>
+- **LEIÐRÉTTING á id 2620 (17.11.2026, lesið í opinberum skjölum reykjavik.is): (1) Gildistími rammasamnings 15727 ER þekktur: fjögur ár frá því samningur kemst á (samþykkt 27.4.2023, svo lýkur um apríl–maí 2027), uppsegjanlegur með 3 mánaða fyrirvara, í fyrsta lagi 9 mánuðum eftir gildistöku (bréf innkaupaskrifstofu 18.4.2023, FAS23020044). (2) '1.912 kr' er SAMTALS VEGIÐ EININGAVERÐ ÁN VSK yfir verðkörfu með 32 vöruliðum/þjónustuliðum (tilboðsskrá) — viðmið til að raða tilboðum, EKKI verð á einu tæki eða einni þjónustu. Vogtölur og liðalisti eru ekki birt, svo ekki er hægt að sjá hvort yfirferð, hleðsla eða hvort tveggja (nafnið: eftirlit með slökkvitækjum og öðrum eldvarnarbúnaði). (3) 2019 (14413, bréf 17.4.2019, aðeins tvö tilboð, sömu 32 þjónustuliðir): Ólafur Gíslason 2.579 (82 stig af 100), Öryggismiðstöð 3.050 (78 stig); 2023: ÓG 1.912 (−26 % frá 2019), ÖMÍ 2.980. (4) Heildarstærð (velta, magn, kostnaðaráætlun) finnst hvergi opinberlega; innkaupalistar yfir 5 m.kr. nefna ÓG ekki. Næsta skref: biðja innkaupaskrifstofu (utbod@reykjavik.is) um útboðsgögn 15727 með tilboðsskrá og vogtölum.**
+  <br><sub>2026-11-17 · slokkvitaeki · claude-code · claude-code</sub>
+- **Útboð Reykjavíkurborgar á eftirliti með slökkvitækjum (EES), opinber gögn á reykjavik.is, sannreynd 17.11.2026: 2015 (nr. 13381, opnun 30.3.2015) vegið meðalverð Slökkvitækjaþjónustan 1.282, Securitas 2.239, Öryggismiðstöð 2.282, Nortek 2.761 (VSK-staða óstaðfest). 2019 (nr. 14413, innkauparáð 2.5.2019) samið við Ólaf Gíslason & Co, tilboðstölur ekki birtar; samningur gilti til 13.5.2023. 2023 (nr. 15727, opnun 18.4.2023, samþykkt 27.4.2023) samtals vegið einingaverð án VSK: Ólafur Gíslason 1.912, Öryggismiðstöð 2.980, Securitas 5.560, Nortek 6.304. Hringrás ~4 ár (2015, 2019, 2023) svo næsta útboð ætti að koma vorið 2027 EF samningur 15727 er 4 ár — gildistími EKKI staðfestur (útboðsgögn finnast ekki á netinu; spyrja utbod@reykjavik.is). Leit 17.11.2026 í Reykjavík (opnun og niðurstöður 2025/2026), Fjársýslan/Ríkiskaup (403 á island.is), utbodsvefur.is, TED og sveitarfélögum: ekkert nýrra útboð um slökkvitæki fannst.**
+  <br><sub>2026-11-17 · slokkvitaeki · claude-code · claude-code</sub>
+- **Flipinn Samkeppnisaðilar – Vörur fékk síur og röðun 16.11.2026 (commit 06f5322b, patch 510): síuspjald per sýn (verðbil, tegund seljanda, pörun, breyting frá síðustu mælingu, tilboð, uppseldar, staðall, pakkning, afsláttur, tímabil, sending til Íslands …), valmerki sem má taka af, röðunarval per sýn og röðun á dálkahaus. Valið vistast á þjóninn í AppSettings lykli samkeppni_val (einn JSON-strengur, skrifað 500 ms eftir smell) og er eins á öllum vélum. Lærdómur: auto-sync (pull --rebase --autostash) gat stungið óvistuðum breytingum í stash miðja vegu í Edit-röð og skilið eftir hálfa skrá — endurheimt með git show stash@{0}:<skrá>; vinna í lotum og committa oftar.**
+  <br><sub>2026-11-16 · slokkvitaeki · claude-code · claude-code</sub>
+- **Markaðskortið (flipinn Samkeppnisaðilar – Vörur í Birgðum, patch 510) birt 16.11.2026 kl. 21:14 (commit 576920e): 668 verð frá 25 seljendum, 59 birgjar/aðilar, 59 opinber þjónustuverð (gjaldskrár slökkviliða + útboð Reykjavíkur 15727 frá 2023, ÓG vann), innflutningur með komuverði (gengi ECB 136,80 ISK/EUR, toll 0 %, sending MAT). Niðurstöður: ekkert ódýrara en kostnaðarverðið okkar þar sem pörun er sönnuð; enginn erlendur birgir staðfestur sem sendir til Íslands. Nýrra útboð en 2023 fannst ekki (Reykjavík 2024–2026, TED, utbodsvefur) — miðlægur samningur Reykjavíkur um eftirlit slökkvitækja er enn skráður. Ekki náðist: Hagkaup/Heimkaup (404), N1/Bílanaust (verð sést ekki), Würth/Hilpress (innskráning), HMS-listi og FSRE-niðurstöður (varið/403), eldri Bakvakt-reikningar (PDF í pósti). Gagnaskrá: js/data/samkeppnisvorur.json (opinber, ekkert úr ja.is); innkaupaverð okkar aðeins í app_kv samkeppni_innkaup. Endurtekin sópun: sameina nýjar skrár með merge3.cjs-aðferðinni (dedupe á url+nafn).**
+  <br><sub>2026-11-16 · slokkvitaeki · claude-code · claude-code</sub>
+- **Leki 16.11.2026: tmp-innkaup.json (innkaupaverð + afslættir + Drive-auðkenni reikninga, 68 línur) fór á opna repoið í auto-sync commit kl. 18:05 og var eytt kl. 18:20. Saga master var endurskrifuð 16.11 (kvöld) með git filter-branch í einangruðu afriti og force-with-lease; engin tilvísun í repoinu geymir skrána lengur og tré tip-sins er óbreytt. EN: GitHub geymir gamla commitið áfram sótt á SHA-slóð (raw.githubusercontent.com svaraði 200 eftir force-push) þar til GitHub hreinsar það — force-push dugar ekki gegn opnu repo. Raunveruleg lausn: gera repoið private (mál #1431, ákvörðun Agnars) og/eða beiðni til GitHub Support um að fjarlægja cached views og óaðgengileg commit. Lærdómur: tímabundnar skrár með viðskiptagögnum mega aldrei vera í repo-möppunni — auto-sync committar og ýtir á 15 mín fresti; notaðu scratchpad utan repo.**
+  <br><sub>2026-11-16 · slokkvitaeki · claude-code · claude-code</sub>
 
 ### sync
 
@@ -3103,22 +3368,22 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
   <br>Mælt 12.08.2026: 2026 = 206 af 279 skýrslum með reikning tengdan (73,8%). 2025 = 1 af 238, þótt 95 þeirra eigi reikning á sömu kt í customer_documents. Reikningasafn 2025 (326 skjöl) er því nánast ósnert af pöruninni. Bakfylling þarf að keyra pörunina á year=2025 sérstaklega.
   <br><sub>2026-08-12 · brunaholf · sql · cowork</sub>
 
-### samkeppni
+### expendables
 
-- **Útboðsrannsókn 17.11.2026 (3 agentar, TED+fundargerðir+Norðurlönd), allt í Útboð-flipanum (510): (1) Vöktun brunakerfa Reykjavíkur: 14158 (2018, 60 mán+2) Öryggismiðstöð 88,74 m kr m. VSK vs Securitas 129,25 m; 16146 (2025, lægsta verð 100 %) Securitas 109,79 m m. VSK vs Öryggismiðstöð 110,67 m (0,8 % munur), gildir 1.7.2025–30.6.2029, nýtt útboð ætti að opnast ~maí 2029. (2) Slökkvitæki Reykjavíkur: ÓG vann 2019 og 2023, Slökkvitækjaþjónustan ehf vann 2015 (innkauparáð 17.4.2015, fundur 342). SHS 14480 (2019) björgunar- og slökkvibúnaður: ÓG eina tilboðið 13,92 m kr. (3) Ríkið kaupir stofnun fyrir stofnun án útboðs (Opnir reikningar ríkisins 2018–30.10.2026): Slökkvitækjaþjónusta Austurlands 9,4 m kr, Aðgát 11,6 m (HÍ), Eldvarnir ehf 10,7 m (LHG), Slökkvitækjaþjónusta Suðurlands 3,8 m, Slökkvitæki ehf 2,2 m — yfirleitt 1–2 m kr á ári á seljanda, markaður dreifður. (4) Norðurlandaviðmið (TED): 1.400–7.900 kr á tæki á ári (miðgildi ~5.000), verðmæti eru rammahámark/áætlun og ná oft yfir meira en eftirlit; Oslobygg 10.220 tæki 18–25 m NOK á 4 árum. (5) Næstu atburðir: Fjársýslan RK 14.25 nýtt útboð „Q4“ (haust 2026?) rennur út 1.8.2027; ÁTVR úrslit á TED eftir ~29.11.2026; Reykjavík 15727 auglýsing ~mars 2027, opnun ~apríl 2027, lok 13.5.2027 (48 mán án framlengingar, lægsta verð). Enginn kaupandi nema Reykjavík, ÁTVR og Landspítali (brunaboð 2019) hefur birt slökkvitækjaútboð á TED 2015–2026; hjá sveitarfélögum fannst ekkert (aðeins leitarvél, ekki fundargerðagáttir). GILDRA: scratchpad er sameiginlegur milli agenta — einn agent keyrði build.cjs annars og tæmdi samk-F-skynjarar2.json (skaðlaust, vörurnar eru í repo).**
-  <br><sub>2026-11-17 · slokkvitaeki · claude-code · claude-code</sub>
-- **Útboð-flipi í Samkeppnisaðilar–Vörur (patch 510, birt 17.11.2026): 7 útboð (Reykjavík 13381/14413/15727, ÁTVR 3/2026 opnað 16.10.2026 úrslit ókomin — athuga TED eftir ~29.11.2026, Landspítali 20913 brunaboð 2019 Nortek 25,26 m kr, Fjársýslan RK 14.25 öryggisþjónusta gildir til 1.8.2027 nær ekki til slökkvitækja, raflagnir Reykjavíkur 16103–16107 þar sem neyðarlýsing er undirliður). 36 staðir leitað á; ekkert útboð um slökkvitæki fannst hjá Hafnarfirði, Garðabæ, Kópavogi (ekki aðgengilegt: Tendsign), SHS, ríkinu, spítölum né stofnunum — kaupendur kaupa eftirlit stofnun fyrir stofnun. Stærð: aðeins Reykjavík 2019 birti áætlun, um 10 m kr á ári (TED 226028-2019); 2023 (15727) er hún ekki birt. 15727: 48 mánuðir án framlengingar (TED) og lægsta verð ræður, svo nýtt útboð þarf vorið 2027. Gagnaskrá: js/data/samkeppnisvorur.json lyklar utbod, utbod_leit, utbod_vefir; sameiningarskrifta í scratchpad merge-utbod.cjs (ekki í repo). GILDRA: dálkahaus með „staða“/„Niðurstaða“ kveikir tækjastöðu-fellilista úr 00-legacy.js (skrifar í uttaeki).**
-  <br><sub>2026-11-17 · slokkvitaeki · claude-code · claude-code</sub>
-- **LEIÐRÉTTING á id 2620 (17.11.2026, lesið í opinberum skjölum reykjavik.is): (1) Gildistími rammasamnings 15727 ER þekktur: fjögur ár frá því samningur kemst á (samþykkt 27.4.2023, svo lýkur um apríl–maí 2027), uppsegjanlegur með 3 mánaða fyrirvara, í fyrsta lagi 9 mánuðum eftir gildistöku (bréf innkaupaskrifstofu 18.4.2023, FAS23020044). (2) '1.912 kr' er SAMTALS VEGIÐ EININGAVERÐ ÁN VSK yfir verðkörfu með 32 vöruliðum/þjónustuliðum (tilboðsskrá) — viðmið til að raða tilboðum, EKKI verð á einu tæki eða einni þjónustu. Vogtölur og liðalisti eru ekki birt, svo ekki er hægt að sjá hvort yfirferð, hleðsla eða hvort tveggja (nafnið: eftirlit með slökkvitækjum og öðrum eldvarnarbúnaði). (3) 2019 (14413, bréf 17.4.2019, aðeins tvö tilboð, sömu 32 þjónustuliðir): Ólafur Gíslason 2.579 (82 stig af 100), Öryggismiðstöð 3.050 (78 stig); 2023: ÓG 1.912 (−26 % frá 2019), ÖMÍ 2.980. (4) Heildarstærð (velta, magn, kostnaðaráætlun) finnst hvergi opinberlega; innkaupalistar yfir 5 m.kr. nefna ÓG ekki. Næsta skref: biðja innkaupaskrifstofu (utbod@reykjavik.is) um útboðsgögn 15727 með tilboðsskrá og vogtölum.**
-  <br><sub>2026-11-17 · slokkvitaeki · claude-code · claude-code</sub>
-- **Útboð Reykjavíkurborgar á eftirliti með slökkvitækjum (EES), opinber gögn á reykjavik.is, sannreynd 17.11.2026: 2015 (nr. 13381, opnun 30.3.2015) vegið meðalverð Slökkvitækjaþjónustan 1.282, Securitas 2.239, Öryggismiðstöð 2.282, Nortek 2.761 (VSK-staða óstaðfest). 2019 (nr. 14413, innkauparáð 2.5.2019) samið við Ólaf Gíslason & Co, tilboðstölur ekki birtar; samningur gilti til 13.5.2023. 2023 (nr. 15727, opnun 18.4.2023, samþykkt 27.4.2023) samtals vegið einingaverð án VSK: Ólafur Gíslason 1.912, Öryggismiðstöð 2.980, Securitas 5.560, Nortek 6.304. Hringrás ~4 ár (2015, 2019, 2023) svo næsta útboð ætti að koma vorið 2027 EF samningur 15727 er 4 ár — gildistími EKKI staðfestur (útboðsgögn finnast ekki á netinu; spyrja utbod@reykjavik.is). Leit 17.11.2026 í Reykjavík (opnun og niðurstöður 2025/2026), Fjársýslan/Ríkiskaup (403 á island.is), utbodsvefur.is, TED og sveitarfélögum: ekkert nýrra útboð um slökkvitæki fannst.**
-  <br><sub>2026-11-17 · slokkvitaeki · claude-code · claude-code</sub>
-- **Flipinn Samkeppnisaðilar – Vörur fékk síur og röðun 16.11.2026 (commit 06f5322b, patch 510): síuspjald per sýn (verðbil, tegund seljanda, pörun, breyting frá síðustu mælingu, tilboð, uppseldar, staðall, pakkning, afsláttur, tímabil, sending til Íslands …), valmerki sem má taka af, röðunarval per sýn og röðun á dálkahaus. Valið vistast á þjóninn í AppSettings lykli samkeppni_val (einn JSON-strengur, skrifað 500 ms eftir smell) og er eins á öllum vélum. Lærdómur: auto-sync (pull --rebase --autostash) gat stungið óvistuðum breytingum í stash miðja vegu í Edit-röð og skilið eftir hálfa skrá — endurheimt með git show stash@{0}:<skrá>; vinna í lotum og committa oftar.**
-  <br><sub>2026-11-16 · slokkvitaeki · claude-code · claude-code</sub>
-- **Markaðskortið (flipinn Samkeppnisaðilar – Vörur í Birgðum, patch 510) birt 16.11.2026 kl. 21:14 (commit 576920e): 668 verð frá 25 seljendum, 59 birgjar/aðilar, 59 opinber þjónustuverð (gjaldskrár slökkviliða + útboð Reykjavíkur 15727 frá 2023, ÓG vann), innflutningur með komuverði (gengi ECB 136,80 ISK/EUR, toll 0 %, sending MAT). Niðurstöður: ekkert ódýrara en kostnaðarverðið okkar þar sem pörun er sönnuð; enginn erlendur birgir staðfestur sem sendir til Íslands. Nýrra útboð en 2023 fannst ekki (Reykjavík 2024–2026, TED, utbodsvefur) — miðlægur samningur Reykjavíkur um eftirlit slökkvitækja er enn skráður. Ekki náðist: Hagkaup/Heimkaup (404), N1/Bílanaust (verð sést ekki), Würth/Hilpress (innskráning), HMS-listi og FSRE-niðurstöður (varið/403), eldri Bakvakt-reikningar (PDF í pósti). Gagnaskrá: js/data/samkeppnisvorur.json (opinber, ekkert úr ja.is); innkaupaverð okkar aðeins í app_kv samkeppni_innkaup. Endurtekin sópun: sameina nýjar skrár með merge3.cjs-aðferðinni (dedupe á url+nafn).**
-  <br><sub>2026-11-16 · slokkvitaeki · claude-code · claude-code</sub>
-- **Leki 16.11.2026: tmp-innkaup.json (innkaupaverð + afslættir + Drive-auðkenni reikninga, 68 línur) fór á opna repoið í auto-sync commit kl. 18:05 og var eytt kl. 18:20. Saga master var endurskrifuð 16.11 (kvöld) með git filter-branch í einangruðu afriti og force-with-lease; engin tilvísun í repoinu geymir skrána lengur og tré tip-sins er óbreytt. EN: GitHub geymir gamla commitið áfram sótt á SHA-slóð (raw.githubusercontent.com svaraði 200 eftir force-push) þar til GitHub hreinsar það — force-push dugar ekki gegn opnu repo. Raunveruleg lausn: gera repoið private (mál #1431, ákvörðun Agnars) og/eða beiðni til GitHub Support um að fjarlægja cached views og óaðgengileg commit. Lærdómur: tímabundnar skrár með viðskiptagögnum mega aldrei vera í repo-möppunni — auto-sync committar og ýtir á 15 mín fresti; notaðu scratchpad utan repo.**
-  <br><sub>2026-11-16 · slokkvitaeki · claude-code · claude-code</sub>
+- **Delegation-reglur Expendables: þegar Agnar bendir á Arnold um eitthvað sérhæft (t.d. sprinkler-tilboð) vísar Arnold á réttan sérfræðing. Arnold heldur sér við reglur og teikningar. Kveikjuorð per agent: Dolph = brunaviðvörun/EN 54/stöðvar/handboðar; Terry = sprinkler/vatnsúðakerfi/EN 12845/dælur; Wesley = slökkvikerfi/eldhúsháfar/Ansul/EN 16282; Randy = teikning→tilboð/fjölkerfatilboð/v_stadur_kerfi.**
+  <br><sub>2026-11-20 · baedi · — · —</sub>
+- **Expendables-agentarnir eru skráðir í HVER KANN HVAÐ töflunni í CLAUDE.md bæði í slokkvitaeki og kjarni. Arnold er bæði agent og skill (.claude/agents/arnold.md + .claude/skills/arnold/) — skill-möppan geymir references/ með regluverkinu, flokkar.json, turbopaint-stöðu o.fl. Agentarnir fjórir eru aðeins agentar, ekki skills.**
+  <br><sub>2026-11-20 · baedi · — · —</sub>
+- **Randy Couture 🤼 (randy-couture) — teikninga-túlkur Expendables: les teikningar (TurboPaint, Ajour Apex, PDF/aðaluppdráttur) og greinir hvaða kerfi eru á þeim, ákveður hvern sérfræðing (Dolph/Terry/Wesley) á að kalla til og hvaða tækjaskrá er á staðnum. Brúin á milli teikningarinnar og tilboðsins. Agent: .claude/agents/randy-couture.md.**
+  <br><sub>2026-11-20 · baedi · — · —</sub>
+- **Wesley Snipes 🗡️ (wesley-snipes) — sérfræðingur í slökkvikerfi eldhús og kæfikerfi (EN 16282, Ansul): tilboð, verðlistar og kúnnar í slökkvikerfi-þjónustu. 79 kúnnar eru skráðir. Minnst þróaða svæðið — enginn reiknivél og enginn verðlisti enn. Agent: .claude/agents/wesley-snipes.md.**
+  <br><sub>2026-11-20 · baedi · — · —</sub>
+- **Terry Crews 💪 (terry-crews) — sérfræðingur í vatnsúðakerfi / sprinkler (EN 12845): tilboð, þjónustusamningar, byggingavísitala og kúnnar í sprinkler-þjónustu. 246 kúnnar eru skráðir. Stærsti vaxtargapinn í tilboðsgerð — verðlistinn þarf að fyllast. Þjónustusamningur (503) er fyrirmynd. Agent: .claude/agents/terry-crews.md.**
+  <br><sub>2026-11-20 · baedi · — · —</sub>
+- **Dolph Lundgren 🔫 (dolph-lundgren) — sérfræðingur í brunaviðvörunarkerfi (EN 54): tilboð, verðlistar, skoðunaratriði og kúnnar í brunakerfi-þjónustu. 372 kúnnar eru skráðir með brunaviðvörunarkerfi í v_stadur_kerfi. Agent-skráin er .claude/agents/dolph-lundgren.md í slokkvitaeki (og afrit í kjarni).**
+  <br><sub>2026-11-20 · baedi · — · —</sub>
+- **The Expendables er tilboðsteymi Arnolds (💪 Schwarzenegger) — fjórir sérfræðingar sem sjá um tilboð í þrjár tegundir brunavarnakerfa. Arnold er yfirmaðurinn og heldur reglum, teikningum og búnaðargreiningu; hann sendir á sérfræðingana þegar tilboð er beðið um í tilteknu kerfi. Teymið var stofnað 20.11.2026.**
+  <br><sub>2026-11-20 · baedi · — · —</sub>
 
 ### odin
 
@@ -3143,47 +3408,41 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
   <br>Heimild „sjalfur“ veitir AÐEINS Agnar, regla fyrir reglu; „Óðinn: …“ frá honum er ný regla skráð orðrétt í heimildarord. 16.11: 9 virkar reglur úr fyrri ákvörðunum hans + 1 óvirk tillaga (#10, Payday „XML hafnað“: hann lokaði 24 af 26). Agentaskrá: slokkvitaeki/.claude/agents/odin.md (afrit í brunah
   <br><sub>2026-11-16 · baedi · Claude Code 16.11.2026 · odin</sub>
 
-### vinnublod
+### gagnalikan
 
-- **Vinnublöð (Agnar 10.11.2026): engin stærð skrifuð = 6 kg duft / 6 L léttvatn; reykskynjarar (Reyksk) eru ALLTAF yfirferð; hringað X í H-dálki = tekið á verkstæði (akstur 2); X í Y = yfirferð.**
-  <br><sub>2026-11-10 · slokkvitaeki · claude-code · claude-code</sub>
-- **X í h-dálki vinnublaðs þýðir að tækið hefur verið TEKIÐ Í HLEÐSLU. Hringur utan um X-ið (⊗) þýðir að búið er að SKILA tækinu aftur á sinn stað. Agnar 13.09.2026, orðrétt: „X i H colomn þydir ad buid se ad taka tæki til hledslu og hringurinn i kring þydir ad hann er buinn ad skila tækinu aftur a sinn stad“. Af því leiðir: bert X í h = tækið er enn í hleðslu og skilaferðin eftir, svo heimsókninni er ekki lokið. ⊗ = hleðslu lokið og farið báðar leiðir (akstur 2).**
-  <br><sub>2026-09-13 · slokkvitaeki · claude-code · claude-code</sub>
-- **Vinnublaðið gefur RAUNTÖLUNA — tæki sem eru í kerfinu en ekki á blaðinu má eyða, ekki bara sleppa við rukkun**
-  <br>Agnar staðfesti 21.08.2026 orðrétt: „fara alltaf bara eftir blaðinu, það gefur raun tölu, auka má eyða." Dæmi sama dag: Kirkjuvellir 9 áttu 19 léttvatnstæki í kerfinu frá nóvember 2024 en blaðið gaf 16 — þrjú voru fjarlægð. Þetta gengur lengra en „rukkast ekki": skráin á að enda eins og blaðið. Takt
-  <br><sub>2026-08-21 · slokkvitaeki · agnar · cowork</sub>
-- **X með hring utan um (⊗) á vinnublaði þýðir að tækið var TEKIÐ Á VERKSTÆÐI í hleðslu OG skilað aftur — verkinu er lokið, ekki bara pantað**
-  <br>Bert X = yfirferð á staðnum. ⊗ = hleðsla sem er fullkláruð með ferð báðar leiðir. Af því leiðir beint að akstursreglan á við: hafi eitthvert ⊗ verið á blaðinu fer akstur 2 x 3.000 á reikninginn, ekki 1 (sjá verd.md hjá Söru). ⊗ réttlætir líka orðalagið „endurhlaðin og vottuð í lagi" í skýrslutextanu
-  <br><sub>2026-08-21 · slokkvitaeki · agnar · cowork</sub>
-- **Ómerkt X í duft-dálki vinnublaðs þýðir 6 kg — stærðin er aðeins skrifuð þegar hún víkur frá sjálfgefnu**
-  <br>Þess vegna má ekki lesa ómerkt merki sem „óþekkt stærð" og ekki heldur sleppa því. Dæmi Kirkjuvellir 9 (21.08.2026): duft-dálkurinn hafði 2 kg, ómerkt ⊗, 9 kg og 2 kg — sem er 2x 2 kg + 6 kg hleðsla + 9 kg yfirferð, alls fjögur duft-tæki en ekki þrjú.
-  <br><sub>2026-08-21 · slokkvitaeki · agnar · cowork</sub>
-- **Tölur eins og „403" í léttvatnsdálki eru ÍBÚÐANÚMER, ekki raðnúmer — þau segja hvaðan tækið var tekið í hleðslu**
-  <br>Staðfest með 2024-skýrslu Kirkjuvalla sem orðar það beint: „Endurhlaðin voru slökkvitæki úr íbúðum 104, 302, 303, 404 og 501." Sama ritháttur á blaðinu 2026 með 403. Skrifaðu hleðsluna í skýrslutextann með íbúðarnúmeri, eins og húsmálið gerir.
-  <br><sub>2026-08-21 · slokkvitaeki · drive · cowork</sub>
-- **Á vinnublöðunum afmarka LÁRÉTTU STRIKIN verkin — eitt verk nær yfir margar prentaðar línur og öll merki í tækjadálkunum tilheyra blokkinni, ekki línunni sem fyrirtækisnafnið stendur á**
-  <br>Þetta er lykillinn að því að telja rétt. Dæmi 21.08.2026: Kirkjuvellir 9 náði niður fyrir auðar línur og netfangslínuna, og X-in í léttvatnsdálkinum í allri þeirri blokk voru 15 yfirferðir + 1 hleðsla (íbúð 403) — ekki 1-2 eins og lestur eftir línu gaf. Fornhagi 11-17 er EIN blokk sem spannar fjóra 
-  <br><sub>2026-08-21 · slokkvitaeki · agnar · cowork</sub>
+- **stadur_atburdir: skýrslur nýrra þjónustukerfa verða atburðir strax (kveikjan cd_skyrsla_atburdur), en úttektarskýrsla slökkvitækja og allar sölur fyrst í morgunkeyrslunni 05:45 UTC (stadur_atburdir_bakfylla)**
+  <br>v_thjonusta_stada fyrir slökkvitæki er því allt að degi á eftir; v_stadur_stada er strax rétt. Mælt á prófunarfélagi 03.12.2026.
+  <br><sub>2026-12-03 · slokkvitaeki · sql 03.12.2026 · claude-code</sub>
+- **Skýrsla úr appinu verður að atburði STRAX frá 30.11.2026: kveikjan trg_cd_skyrsla_atburdur á customer_documents les kerfi.skyrslutegund og heldur stadur_atburdir samstiga röðinni (ný, breytt, eydd) fyrir allar tegundir nema uttektarskyrsla og brunakerfi (þær halda næturbakfyllingu 05:45). Fyrir þann dag varð skýrsla nýrrar þjónustutegundar ALDREI að atburði (bakfyllingin las aðeins tvær tegundir), svo v_thjonusta_stada sýndi aldrei „skoðað" fyrir úðakerfi. kerfi.skyrslutegund er nú sett fyrir vatnsudakerfi, stigleidsla og slokkvikerfi_eldhus. Ný þjónustutegund með skýrslu: setja kerfi.skyrslutegund og bæta doc_type í CHECK-skorðurnar tvær á customer_documents. SQL með afturköllun: sql/2026-11-30_skyrsla_atburdur_ur_kerfi.sql.**
+  <br><sub>2026-11-30 · kerfi · lota 30.11.2026 · —</sub>
+- **Viðskiptavinur fer í gegnum fjögur stig á sama customer_base_id: sala í vidskiptavinir → „Gera að fyrirtæki“ (fyrirtaeki, er_i_thjonustu=false) → „Setja í þjónustu“ (er_i_thjonustu=true) → áframhaldandi sölur.** _(unverified)_
+  <br>Hvernig viðskiptavinagagnagrunnurinn virkar 06.08.
+  <br><sub>2026-11-04 · slokkvitaeki · artifact: https://claude.ai/artifact/BtKQEhHwmn5xioAtMJD5w3 · skjol</sub>
+- **Síðan Viðskiptavinir les aðeins töfluna vidskiptavinir, Fyrirtæki í þjónustu les fyrirtaeki með er_i_thjonustu=true og Allir viðskiptavinir les fyrirtaeki óháð fánanum; engin síða les báðar töflur.** _(unverified)_
+  <br>Hvernig viðskiptavinagagnagrunnurinn virkar 06.08.
+  <br><sub>2026-11-04 · slokkvitaeki · artifact: https://claude.ai/artifact/BtKQEhHwmn5xioAtMJD5w3 · skjol</sub>
+- **Kennitala er ekki einkvæmur uppflettilykill fyrir stað: margir staðir deila kennitölu (19 kt ná yfir 78 staði) og kt á aðeins að nota til tengingar við Payday/dkPlus.** _(unverified)_
+  <br>Viðskiptavinagrunnurinn 08.08; Pizzan 11 staðir, Center Hótel 10.
+  <br><sub>2026-11-04 · baedi · artifact: https://claude.ai/artifact/SD631u1uvkPSims6GGqTSr · skjol</sub>
+- **customer_base_id auðkennir greiðandann (lögaðilann), fyrirtaeki.id auðkennir staðinn þar sem unnið er; skýrslur, tæki og ársskoðun eiga að tengjast fyrirtaeki.id.** _(unverified)_
+  <br>Viðskiptavinagrunnurinn 08.08.
+  <br><sub>2026-11-04 · baedi · artifact: https://claude.ai/artifact/SD631u1uvkPSims6GGqTSr · skjol</sub>
 
-### krofur
+### kodi
 
-- **Kreditnóta R-000025 (−50.604) tengist R-000008 aðeins með kredit_a (texta), ekki credit_of — eina kreditnótan af 57 án credit_of. R-000008 (final, greitt_sidar, 50.604) telst því 'Til að rukka' í Hreyfingarlista 167.**
-  <br>167 erOgreitt finnur kreditfærslu með credit_of. Sama kúnni, sama upphæð, athugasemd R-000025 'Kreditfærsla á reikning R-000008'. Leiðrétting (credit_of = id R-000008) bíður ákvörðunar — ekki skrifað.
-  <br><sub>2026-11-04 · slokkvitaeki · artifact: greining-04.11:04-sala-reikningar.inbox.json · greining-04</sub>
-- **Agnar bað 03.09 um handvirkan Krafa send-takka í Kröfu yfirliti sem gerir ekkert nema verða grænn þegar ýtt er á hann, og að 👔 Yfirferð-takkinn yrði slökktur um sinn.**
-  <br>[decision; agents: rukkari, framendi] Staða Yfirferðar-takkans í dag er óstaðfest, athuga áður en fullyrt er.
-  <br><sub>2026-11-04 · brunaholf · artifact: session-uppskera 2026-10-28: lota b4e86ba5 2026-09-03 · claude-code</sub>
-- **Rafræn krafa ratar á kennitölu fyrirtækisins í heimabanka; það er kennitalan sem þarf að standast, ekki netfangið.** _(unverified)_
-  <br>Má senda þessar kröfur? 30.08.
-  <br><sub>2026-11-04 · slokkvitaeki · artifact: https://claude.ai/artifact/GTAVwAZW5dUu1uXNp756qD · skjol</sub>
-- **v_uttekt_an_reiknings_grunnur ber ÞEGAR saman fjórar heimildir fyrir árið: customer_documents (doc_type=reikningur), solur (á customer_id eða customer_base_id, sleppir void og kredit), systurstað á sömu kennitölu, og stolpi_reikningar. Ekki biðja Agnar að athuga hvort reikningurinn hafi farið annars staðar - segðu niðurstöðuna. Blindu blettirnir þrír: reikningur á annan greiðanda með ADRA kennitölu, samanlögð bankagreiðsla, og verk yfir áramót (sýnin er læst við yfirstandandi ár).**
-  <br><sub>2026-09-18 · slokkvitaeki · claude-code · claude-code</sub>
-- **Pizzan Njarðvík (#621): R-000740 (12.08, 38.033 kr) og R-000778 (19.08, 41.381 kr) eru sama úttekt með sömu tækjalínum, báðar sendar og greiddar 04.09.2026, enginn kreditreikningur — mál #955 á Þjónustuborði. R-000922 (11.09, 20.726 kr, greitt síðar) er drög á gangandi kt 999999-9999 og vantar kennitölu (audit-solu-id rautt).**
-  <br><sub>2026-09-12 · slokkvitaeki · claude-code · claude-code</sub>
-- **CG-S01 Ógreiddar í Payday, CG-S02 Ósendar, CG-S03 Drög í Payday og CG-S04 ósendar úttektarkröfur skrifast lifandi í cg_entries (manual=false) þegar Kröfuyfirlit hleðst, síðan 12.09.2026 (337e95a). Skýrslur í Brunahólfi lesa þau gegnum /api/cg-entries. Mánaðarháð spjöld fá ekki CG.**
-  <br><sub>2026-09-12 · slokkvitaeki · claude-code · claude-code</sub>
-- **v_krofu_forskodun (12.09.2026): forskoðun ósendra krafna með sömu skilgreiningu og Kröfuyfirlit 166 — rautt (void, 999999-9999, ógild eða óþekkt kt, ótengd sala, tvíýtt úttekt), gult (bíður á borði, ekkert netfang, önnur kt staðar, einstaklingskt, 45+ dagar), grænt. Búðarsala fær aldrei tvítaks-flagg. Merkin sjást í Kröfuyfirliti → Ósendar kröfur.**
-  <br><sub>2026-09-12 · slokkvitaeki · claude-code · claude-code</sub>
+- **audit-kyrrd bannar :has() á html, body og #companies-main í CSS; nota klasa sem 440-kyrrd heldur réttum**
+  <br>setja() í samstilla; vaktin sér bein börn body og klasa á body.
+  <br><sub>2026-12-03 · slokkvitaeki · kóði 03.12.2026 · claude-code</sub>
+- **Maeld skekkja skannads blads ma EKKI vistast a bladid: fyrsta keyrsla laesir gildid og fastir veggir Agnars koma aldrei til alita aftur. uttekt.skekkja er eingongu handvirkt (skekkjaHandvirk), maelingin keyrir i hverri keyrslu. sjalfvirkt.ts:354 (Lisbeth 05.11.2026).**
+  <br><sub>2026-11-05 · slokkvitaeki · claude-code · claude-code</sub>
+- **husKassi almuregla: medalthykkt klasans vegin med lengd >= 0,07*dpm skilur almu fra bladramma og lodarmorkum — skyranleg i cm og tholir kvardabreytingu, oliks hlutfalli af thunga hussins sem felldi 8x6 m sku. Alma tharf lika ~20% af veggjamassa hussins (q.flat >= adal.flat*0.2) svo 6x5 m alma fellur enn ut. veggja-hreinsun.ts:844,848 (Lisbeth 05.11.2026).**
+  <br><sub>2026-11-05 · slokkvitaeki · claude-code · claude-code</sub>
+- **SKEKKJA SKANNADRA BLADA: skjalasafnsblod liggja oft skakkt i skannanum. Maelt 05.11.2026 a Nesdekk Breidhofda 13: 1. haed -0,10 gradur, 2. haed -0,645 gradur (maelt bæði a myndinni med projection-profile og a linunum sjalfum: maelaSkekkju gaf -0,64). Rettingin i veggja-hreinsun snyri ollum veggjum i nakvaemlega 0/90 og tha hættu their ad falla ad teikningunni. Nu maelir maelaSkekkju hallann (midgildi vegid med lengd, krafa ad helmingur lengdar se innan 1 grada) og rettingin fylgir honum; fastir veggir Agnars eru maeldir med svo langir asrettir veggir hans radi. Stillanlegt i vidmoti (Veggir-spjald, Halli bladsins) og med skekkjaGradur i tp_sjalfvirkt_vikmork. Bladinu sjalfu er EKKI snuid: merki og veggir eru vistud i dilum skjalasafnsbladsins og Teikning synir sama blad.**
+  <br><sub>2026-11-05 · slokkvitaeki · claude-code · claude-code</sub>
+- **TEIKNINGAVELIN / husKassi: thungi klasa var veginn med thykktargolfi (Math.max(t, 0.05*dpm)) svo long harlina (titilreitur, asalinur, lodarmork) vo meira en stuttur thykkur veggur. Lagad 05.11.2026 (kjarni PR #284): serstakur thungi an golfs (lengd x (t-2cm)^1.5) og krafa um ad fjarlaegur klasi se a staerd vid husid (thvermal >= 60% af adalklasa). Adur: staersti klasinn + almur >= 20% innan 4 m — tok adeins skrifstofuhornid a 2. haed Nesdekk og 41 af 66 veggjum foru sem utan huss.**
+  <br><sub>2026-11-05 · slokkvitaeki · claude-code · claude-code</sub>
+- **Base64-kóðað JavaScript í spjalli hefur læst heilli lotu — sendu kóða sem kóða**
+  <br><sub>2026-08-07 · slokkvitaeki · agnar · chat</sub>
 
 ### sara
 
@@ -3317,6 +3576,108 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
   <br>Leitaðu bæði á kennitölu og nafnbroti áður en nýr kúnni er stofnaður.
   <br><sub>2026-08-07 · brunaholf · sql · chat</sub>
 
+### krofuyfirlit
+
+- **Kröfu yfirlit (166) finnur skýrslu þjónustukerfis (úðakerfi 539, stigleiðsla 543) eftir doc_type = kóða kerfisins og lyklinum [kóði:tímabil] í solur.krafa_note**
+  <br>Áður þekkti það aðeins uttektarskyrsla/brunakerfi/slokkvikerfi og sagði „Engin úttektarskýrsla". payday-push hengir ENN enga skýrslu við kröfu þessara kerfa (varin leið, ólagað 03.12.2026).
+  <br><sub>2026-12-03 · slokkvitaeki · prófun á lifandi síðu 03.12.2026 · claude-code</sub>
+- **Kröfu yfirlit telur AÐEINS það sem er falið á þjóninum (inv.hidden / hidden_keys úr krofur_yfirlit_meta) síðan 25.11.2026; gamla staðbundna felan (localStorage ky_hidden_v1) felur ekkert lengur, heldur birtir borða „N raðir voru faldar aðeins á þessari vél“ með „Fela á öllum vélum“ (vistaHidden) eða „Sýna þær“ (hreinsar minnið).**
+  <br>Agnar 25.11.2026 („Já, laga það“) eftir að sama síða sýndi ólíkt Ósent á ólíkum vélum (Dalvegur 18, 185.160 kr, falin aðeins á vél Agnars — nú falin á þjóni að ósk hans). Commit f10330f (brunaholf index.html: invHidden, beitaHidden, .kyf-lokal-banner). Prófað án skrifa 8/8 og lifandi. Sama mynstur (
+  <br><sub>2026-11-25 · brunaholf · agnar · claude-code</sub>
+- **Sjálfvirk tenging draga við Payday í Kröfu yfirliti er aðeins reiknuð í svari krofu-yfirlit-bru (sjalfvirk_tenging, haldid_eftir); payday_invoice_id á drögunum helst null, og invoice_drafts.stadfesting er sér dálkur utan materials_jsonb.**
+  <br>Mælt 10.11.2026: drög #343 Heklu reitur (4.798.428) tengjast Payday 387 og #344 Landsspitalinn (5.006.681) Payday 388 (4.756.347 = 95 %, haldið eftir 250.334) án þess að payday_invoice_id sé skrifað. Afleiðing: nlsh-stada frystir ekki mánuðinn sjálft (verkefnalisti 67fa36c2) og Brunaþéttingar-appið 
+  <br><sub>2026-11-10 · brunaholf · sql · claude-code</sub>
+- **Kröfu yfirlit (brunaholf index.html) 10.11.2026: sendur reikningur á þrepi 1 sem er í sjalfvirk_tenging fær tengilinn 'Efnislisti · sundurliðun' ([data-ky-sendpdf]) á PDF-ið úr EFDOCS[verkstaður|mánuður]. Aðeins lestur. PDF sendra Efnislista býr í efnislisti_documents (doc_type efnislisti_pdf, public_url) þótt drögin beri ekki Payday-númer.**
+  <br><sub>2026-11-10 · brunaholf · claude-code · claude-code</sub>
+- **Í Kröfuyfirliti má velja mörg ósend drög (þrep 2) og sameina í eitt þar sem allar tímabækur verða ein tímabók og einn efnislisti.**
+  <br>[decision; agents: rukkari, bokari, kunnaskra] 03.08 Agnar. Aðeins gerð-drög (inv_key draftinv|<verkstaður>|<mán>, invoice_drafts) má sameina. Sama sniðmát vill hann við sameiningu afrita fyrirtækja: haka við bæði og velja ‚Sameina‘ í haus (13.06).
+  <br><sub>2026-11-04 · brunaholf · artifact: session-uppskera 2026-10-28: lotur 177227fe, 532a8e1d · claude-code</sub>
+
+### thjonusta
+
+- **Stigleiðsla er eigin þjónusta með skýrsluformi (30.11.2026): flipinn Stigleiðsla á prófílnum (543) sést þegar staðurinn er í þjónustu (v_thjonusta_stada kerfi=stigleidsla). Yfirferð með skoðunardegi verður að skýrsluröð customer_documents doc_type=stigleidsla (found_by vinnuform-543) með PDF (544) sem gáttin sýnir sem „Stigleiðsla" og telur úttök; án dags er hún undirbúningur. Úttök: „Bæta við hæðum" frá–til (Agnar: Bríetartún 13–17 hæðir); enginn „allt í lagi"-takki (Agnar: „höfum bara bæta við hæðum"). Gátlistinn er drög frá Arnold (112/2012 gr. 9.8.5 og 9.8.7, HMS-leiðbeining); gildi þrýstiprófunar eru EKKI fastsett í kóðanum. Verð og afsláttur stigleiðslu hjá Center Hotels eru ósamin; engin sölutegund (vidskiptategund) er til fyrir stigleiðslu enn.**
+  <br><sub>2026-11-30 · slokkvitaeki · lota 30.11.2026 · —</sub>
+- **Samningar félaga utan þjónustu eru GAMLIR — enginn þeirra 14 sem lesnir voru er frá 2025 eða 2026**
+  <br>Mælt 08.11.2026 með OCR á 14 skönnuðum þjónustusamningum félaga utan þjónustu. Dagsetningar sem lásust: 2015 (×3: Söfnunarsjóður 22.04, Græni hlekkurinn 03.11), 2016 (×4: Gullúrið 17.02, Ásdís 18.02, Fellsmúla 15.04, Ex-merkt 25.07, Bazar 15.11), 2017 (Pure Deli 18.10), 2018 (×4: Orkusetrið 12.06, H
+  <br><sub>2026-11-08 · slokkvitaeki · Claude 08.11.2026 — OCR á 14 skjölum, dagsetningarreitur hvers blaðs lesinn · skjol</sub>
+- **Tuttugu félög utan þjónustu fóru aldrei úr þjónustu — þau voru flutt inn úr Samningar.xlsx 02.06.2026**
+  <br>Mælt 08.11.2026. Flest félögin sem eru utan þjónustu með samning voru stofnuð 02.06.2026 með athugasemdinni „Stofnað 2026-06-02 úr Samningar.xlsx": eitt skjal hvert (skannaður samningur), engin tæki, engin skýrsla, engin sala, enginn póstur, engin override-röð. Þau komu inn sem töflureiknisraðir, ek
+  <br><sub>2026-11-08 · slokkvitaeki · Claude 08.11.2026 — fyrirtaeki.athugasemdir + created_at á 43 félögum · kunnaskra</sub>
+- **Ástæðan fyrir því að staður fer úr þjónustu er skráð í banner_note — ekki í override_log og ekki í pósti**
+  <br>Mælt 08.11.2026. 43 félög eiga þjónustusamning en eru utan þjónustu; 15 þeirra bera merki þjónustu (lifandi tæki, skýrsla eða sala) og NÍU af þeim 15 hafa enga röð í override_log. Pósthólfið er líka þögult: af 6.186 skeytum í email_digest nefna 3 „uppsögn", 3 „segja upp", 2 „afþakka", 7 „rifta", 2 „
+  <br><sub>2026-11-08 · slokkvitaeki · Claude 08.11.2026 — override_log(co_id), email_digest leitarorð, banner_note á 43 félögum · kunnaskra</sub>
+- **Reykskynjara- og slönguþjónusta eiga sér engin sér-flögg — þær eru aðeins hakreitir á þjónustusamningnum (chk_slokkvitaeki, chk_reykskynjarar, chk_brunaslongur, chk_brunavidvorun, chk_slokkvikerfi).** _(likely)_
+  <br>[gotcha; agents: kunnaskra, sala-reikningar, sara-coworker] Úr kóða 25.10.2026; þjónustutegundir í skoðunargrindinni eru fjórar: uttekt (slökkvitæki), brunakerfi, slokkvikerfi og bud (patches/199-doc-year-grid.js:1586).
+  <br><sub>2026-11-04 · slokkvitaeki · artifact: session-uppskera 2026-10-28: kóði (undir-agent í lota 7576079c 2026-10-25/26) · claude-code</sub>
+
+### opp
+
+- **Hermir í appinu + „Benda Claude á" (28.11.2026, commit 34f4c5f): Öpp-síðan (#opp) → kaflinn „Hermir" efst í Stýriborðinu (354) opnar Allt kerfið eða eitt app í tækjarammanum (320) í Sími/Sími á hlið/Spjaldtölva/Spjaldtölva á hlið/S26. Pappi 540-hermir-benda.js setur takkann „Benda Claude á" fremst í stiku rammans: smellur á hlut í rammanum velur hann (virkjar ekki), Agnar skrifar athugasemd, vistast í app_settings.settings.hermir_abendingar.<id> (djúpsameining app_settings_merge; stada opin|lokid|eytt). Claude les með node tools/hermir-abendingar.cjs (þarf HERMIR_KAKA, uid 10: anon-lykillinn fær 401 á app_settings, tólið sækir sb_jwt úr /api/hub-adgangar) og lokar með --lokid <id> "<hvað var gert>"; textinn birtist Agnari undir „Lagað". 320 breytt: slóð sem ber devframe= fylgir tækinu þegar skipt er í stikunni, og stikan brotnar í línur á tölvu (fitScale mælir hæðina; á 1440 px hvarf takki utan stiku áður). App í ramma (?app=) keyrir appham og fær data-viewmode=mobile líka í spjaldtölvuramma; „Allt kerfið" fær table. Númeraárekstur: önnur lota bjó til 539-vatnsudakerfi-vinnuform.js sömu mínútur, því heitir pappinn 540 — git fetch + ls js/patches rétt fyrir commit, ekki í byrjun verks. Vinnulag fyrir lotur: skill simahermir, kaflinn „Ábendingar Agnars úr herminum".**
+  <br><sub>2026-11-28 · slokkvitaeki · lota 28.11.2026 (hermir í appinu) · —</sub>
+- **Útlitsverk á öppum: mæla í S26-hermun áður en lagað er — kyrrstöðulistinn yfir öpp-villur (04.11) stóðst aðeins í 4 af 9 tilvikum í keyrslu.**
+  <br>Aðferð 17.11.2026: Playwright (luna-bridge/node_modules) við staðbundinn þjón á vinnutré, 980×1940 + /app/<key>/?simikrom=2.38 fyrir S26 og 360/390/412 með síma-UA. ÖLL skrif gripin í context.route (Supabase non-GET nema les-rpc, /api non-GET, og GET á lifandi /api — sum föll vinna á GET). Kröfu yfi
+  <br><sub>2026-11-17 · slokkvitaeki · lota 8 útlit (17.11.2026) · opp</sub>
+- **Vasinn í hliðarstikunni (03.11.2026, 013b6f8c): hnappur Vasinn með teljara ólesinna hluta (HEAD-talning úr töflunni vasinn, lesid_at null, deleted_at null; endurreynt þar til DB.sb er tilbúinn) í 491-vasinn.js. Sætið er þekkt í 68-sidebar-reorder ORDER strax á eftir Birgðum svo hann lækni sig á 251 undir vistaðri röð Agnars (Birgðir 250, Öpp 260) og sjáist; hópur Kerfi í 391. Gildra (mæld): þekktur hnappur læknar sig á eftir NÆSTA ÞEKKTA NÁGRANNA Á UNDAN sem vistaða röðin setti — á eftir Reglum hefði Vasinn lent á 431, bak við Sjá meira.**
+  <br><sub>2026-11-03 · slokkvitaeki · claude-code · claude-code</sub>
+- **Firestarters EN (02.11.2026): notenda-búið app xfirestartersen með lang:'en' í custom_apps_json → 261 sýnir enska flipa (PAGES.en) og setur ?lang=en á römmuðu Brunahólfs-síðurnar; brunathettingar.html er með IS/EN-orðabók (bt_lang / ?lang=en) og gr-materials.js fékk en-heiti — ÞÝÐING AÐEINS Í BIRTINGU, allt sem vistast er áfram íslenskt. Ræsigildra löguð: notenda-búið app ræsir skelina seint ef listinn kemur úr skýinu eftir að slóðin var lesin (nýtt tæki).**
+  <br><sub>2026-11-02 · slokkvitaeki · claude-code · claude-code</sub>
+- **Öpp (261) 19.09.2026: innbyggðu öppin fara nú líka um /api/app-manifest?key= (kyrrstætt manifest-*.json = grunnur, app_profiles_overrides_json ofan á; id/scope óbreytt) — áður náði litur/tákn sem Agnar valdi aldrei á heimaskjá/opnunarskjá. Þrír staðir setja manifest-hlekkinn og verða að vera sammála: head-veljarinn í index.html, effectiveApp() í 261, 219-bilstjori. Tákn úr safninu þurfa PNG (tools/app-tokn-png.cjs → img/app-tokn/png/); SVG eitt dugar ekki á Android. Síðan thjonustubord (306) er dauð — ný öpp fá bord, pagesFor() vísar eldri vistunum þangað. Takkinn heitir „Tákn · litur · síður" (var „Þjónustuborð").**
+  <br><sub>2026-09-19 · slokkvitaeki · claude-code · claude-code</sub>
+
+### akvardanir-agnars
+
+- **Agnar 25.11.2026: hann ræður við um 20 mál á dag af Þjónustuborðinu. Forgangsmál-kassinn (eining 28) ber því 20 handvalin mál: 12 í „Þarf að bregðast við“ (merki forgangsmal) og 8 í „Ný skilaboð“ (merki skilabod). Þetta víkur frá þakinu 7 + 5 í CLAUDE.md (11.11.2026), sem er enn óbreytt þar.**
+  <br>Orð Agnars: „reyna einhvernveginn að gera þjónustuborðið hjá mér viðráðanlegra, miðað við að ég geti kannski bara tekið 20 mál á dag. Mátt setja upp 20 mikilvægustu málin … inn í núverandi kassa. Mátt alveg breyta, sameina eitthvað ef þú telur þörf á, vil bara að sé skýrt, hnitmiðað, með sönnunum rö
+  <br><sub>2026-11-25 · baedi · agnar · claude-code</sub>
+- **Rafís ehf. fær EKKI 26 daga greiðslufrest á reikningum framvegis (ákvörðun Agnars 18.11.2026). Eindagi á reikningi 386 (2.589.597 kr.) var hins vegar færður úr 16.11.2026 í 12.12.2026 í þetta eina sinn. Almennir greiðsluskilmálar standa óbreyttir — ekki leggja til almennan frest aftur nema ný staðreynd komi fram.**
+  <br>Beiðni Vöku Sigmarsdóttur (vaka@rafisehf.is) á Brunaholf@brunaholf.is 16.11.2026 kl. 09:44. Heimild: thjonustubeidni #1638 (tvítekningin #1652 lokuð). Svar undirbúið en ósent — Agnar sendir úr Brunaholf@ og færir eindagann í Payday sjálfur.
+  <br><sub>2026-11-18 · baedi · agnar · claude-code</sub>
+- **Agnar 16.11.2026: eitt mál er ein útkoma; mál með ólíkar útkomur (ólíkir kúnnar, ólíkir reikningar) má ekki sameina í eitt, aðeins raunveruleg tvítök.**
+  <br>Orðrétt: „Ekki vera troða öllu í eitt mál sem eru með mismunandi útkomur“ og „vill bara að þú reynir að leysa málin“. Sama rót má standa í nótu hvers máls. Verk fyrir starfsfólk (hringja eftir netfangi, svara kúnna) fer á Master, ekki á borð Agnars. Ekki bjóða geymslu eða sameiningu þegar hann vill 
+  <br><sub>2026-11-16 · baedi · agnar · claude-code</sub>
+- **VERKEFNALISTAÞAK (Agnar 16.11.2026): Verkefnalistinn er listi Agnars fyrir hans beiðnir. Lotur og agentar stofna ekki verk þar nema hann biðji um það — mest EITT á lotu fyrir það sem er utan verksins og of stórt til að laga núna. Villur innan verksins eru lagaðar, ekki skráðar.**
+  <br>Orð hans: „Ég vil geta sett á verkefnalista en ekki að ég fái mörg hundruð atriði á verkefnalistann á móti“ og „setja allt á verkefnalista í stað þess að laga það“. Mælt: 175 biðu, 137 ný á 14 dögum, 21 kláruð. Rótin var grunnregla 3 í agentaskránum („villa/bug/gat → röð í verkefnalisti“); henni var
+  <br><sub>2026-11-16 · baedi · Claude Code 16.11.2026 · jarvis</sub>
+- **FAST UMBOÐ Agnars (16.11.2026, víkkað sama kvöld): lotur mega ÁN þess að spyrja (1) halda áfram milli skrefa, (2) sameina eigin grein þegar próf standast, (3) BIRTA það sem hann bað um — nýja virkni jafnt sem lagfæringu — þegar það er prófað enda á milli, (4) LAGA villu sem þær finna í því sem þær eru að vinna við. Ekki enda umferð á spurningu sem svarið er augljóst já við.**
+  <br>ALLTAF spyrja fyrst: póstur eða SMS út úr húsi, kröfur/reikningar/kredit/peningar, eyðing gagna, verðbreytingar, borð eða stillingar annarra starfsmanna. Mælt 16.11: 19 af 36 umferðum lotna á einni vél enduðu á spurningu („Má ég birta…?“ sjö sinnum) og stóðu kyrrar. Orð hans: „þarf að fara inn á hve
+  <br><sub>2026-11-16 · baedi · Claude Code 16.11.2026 · jarvis</sub>
+
+### sala-reikningar
+
+- **R-001286 (sala 1307, Herbergjaleiga / Smiðsbúð 3, 51.976 kr) bakfærð og endurútgefin á kt Hegra fjárfestinga: kreditsala R-001371 (1389) og nýr ósendur reikningur R-001370 (1388) á 540513-1550. Payday #471 CANCELLED + #491 CREDIT voru þegar til — engin ný Payday-aðgerð.**
+  <br>Málategund ny_kt, sniðmát R-001340→R-001341. fyrirtaeki #737 færð af customers_base 237 yfir á 406; nafn „Hegri fjárfestingar ehf, v/herbergjaleigu í Smiðsbúð 3, 210 Garðabæ“. #687 Granitsmiðjan og #395 Hegri (Ármúli/Hegranesi) óbreytt. kt_breyting_log #19, krofu_verkferli stofnað (stada i_yfirferd_
+  <br><sub>2026-11-24 · slokkvitaeki · lota 24.11.2026 (R-001286 ny_kt) · póstsvörun</sub>
+- **Málategundin „Ný kt félags“ (ny_kt) er í verkferilsglugganum (369): afturkalla → bakfæra → kt færð → ný sala → ný skýrsla → ósend → Agnar sendir; hvert þrep lesið úr gögnunum**
+  <br>Stofna: Kröfur → Vinna ›, eða á sendum reikningi „Önnur úrræði → ⇄ Ný kt félags“ (kt nýs greiðanda + „af hverju“). krofu_verkferli_tegund_check víkkuð (sql/2026-11-23_krofu_verkferli_ny_kt.sql, LIVE) — án hennar neitar grunnurinn að stofna málið. Þrep gefa false þegar gögnin segja nei (gert-merki yf
+  <br><sub>2026-11-23 · slokkvitaeki · lota 23.11.2026 (mál #1744) · claude-code</sub>
+- **Afturköllun SENDS reikningar í Payday býr ALLTAF til kreditskjal: #494 CANCELLED + #495 CREDIT (−upphæð, sama reference) er eðlileg niðurstaða, ekki tvöföld aðgerð**
+  <br>Mælt 23.11.2026 í payday_invoices_slokk: 34 afturkallaðir reikningar, 33 með CREDIT-systkini með sömu upphæð og sama reference, 0 CREDIT án afturkallaðs. payday-push cancel gerir aðeins PUT status=CANCELLED; kreditskjalið býr Payday sjálft til. Eftir ⊘ Afturkalla á R-001340 komu #494 CANCELLED og #4
+  <br><sub>2026-11-23 · slokkvitaeki · lota 23.11.2026 (mál #1744) · claude-code</sub>
+- **Sendur reikningur á rangan greiðanda: ⊘ Afturkalla FYRST (payday-push cancel), ↩ Bakfæra SÍÐAN (kreditsala) — keyrt og sannreynt 23.11.2026**
+  <br>R-001340 (sala 1358): afturkölluð í Kröfuyfirliti (Payday #494 → CANCELLED; dk_invoice_id, invoiced_at, krafa_sent_at tóm) og bakfærð með ↩ (kreditsala R-001342 = sala 1360, is_credit, credit_of 1358, kredit_a R-001340, −39.340 kr). Nýja salan R-001341 (á nýju kt) stóð ósend og final allan tímann. G
+  <br><sub>2026-11-23 · slokkvitaeki · lota 23.11.2026 (mál #1744) · claude-code</sub>
+- **Leiðrétta-drög (142, status drog, greitt_med reikningur) birtast í Ósendar og payday-push hefur enga drog-vörn (166:713, PP:122).**
+  <br>Lesið í kóða 17.11.2026, ekki keyrt; 0 slík drög til. Kreditfæra gamla reikninginn ÁÐUR en sá nýi er sendur.
+  <br><sub>2026-11-17 · kerfi · powerplan-7 · sala-reikningar</sub>
+
+### supabase
+
+- **Beina gagnagrunnslénið db.osfdzskyvisifcwyjkuk.supabase.co ER EKKI LENGUR TIL (getaddrinfo ENOTFOUND, mælt 20.11.2026). Tengjast verður um Supavisor-pooler: aws-0-eu-west-1.pooler.supabase.com:5432, notandi <hlutverk>.osfdzskyvisifcwyjkuk.**
+  <br>Tvær gildrur í röð þegar AFagmenn var tengd: (1) beina lénið svarar ekki DNS; (2) með ?sslmode=require í strengnum hafnar pg >= 8.16 vottorði poolersins („self-signed certificate in certificate chain") því require er túlkað sem verify-full — sleppa sslmode úr strengnum og nota ssl:{rejectUnauthorize
+  <br><sub>2026-11-20 · kerfi · lota 20.11.2026 · oryggi</sub>
+- **PostgREST: JSON-lykill sem er tala (settings->company_attachments->1339) les sem fylkisvísi og skilar null — skrifa ->"1339" (í slóð %22)**
+  <br>Mælt 17.11.2026 með publishable-lyklinum á app_settings: ->1339 og ->'1339' gáfu null, ->"1339" skilaði viðhengjunum. Tómt svar þýðir þá ekki að gögnin vanti.
+  <br><sub>2026-11-17 · baedi · — · —</sub>
+- **Hrunið 01.08 kom frá mælinga-pollun á Supabase (dashboard-flipi á Reports/Advisors eða DB-MCP að lesa pg_stat_statements), ekki úr appkóða — ekki rolla til baka merges.**
+  <br>[gotcha; agents: kerfisheilsa, hradi, oryggi] Lausn: loka dashboard-fliparnir, aftengja DB-MCP, endurræsa. Agnar staðfesti: ‚þetta var bara frá öðru skýja code‘. Hann benti á: ‚kanski að breyta realtime í lengri tíma — olli svipuðu crashi einu sinni‘. Hækka compute-tier ef…
+  <br><sub>2026-11-04 · kerfi · artifact: session-uppskera 2026-10-28: lota 8e43dca9 2026-08-01 · claude-code</sub>
+- **NOT VALID CHECK-skorður á solur endurprófast á UPDATE-uðum röðum (gömlu brotnu raðirnar falla) → bakfylling/normalísering þarf að fara í EINN execute_sql: DROP CONSTRAINT → UPDATE → ADD … NOT VALID. Rollback tók líka afritstöfluna með (14.08.2026).**
+  <br>Lota 9c26b335.
+  <br><sub>2026-10-16 · kerfi · afrit lotu 9c26b335 · claude-code</sub>
+- **Ekki er hægt að eyða storage.objects-röðum með SQL í osfdzskyvisifcwyjkuk — storage.protect_delete() trigger hafnar (42501 „Use the Storage API instead"), og heil CTE-færsla veltur þá til baka.**
+  <br>Kom upp 04.09.2026 við tiltekt eftir 3dwork-smoke-próf: laga þurfti röðina í work3d_projects í sér-færslu; smáu munaðarlausu .bin-hlutirnir í work3d-bucketinu (prj_mtnas4wk_cjej/…, prj_mtnat1cs_igj5/…, prj_mtnapz3e_yrhw/…, prj_mteya2ms_a4qy/ver_mtnantqj_51mty.bin) standa eftir; anon-lykillinn hefur 
+  <br><sub>2026-09-10 · kerfi · sql · claude-code</sub>
+
 ### fyrirtaeki
 
 - **Steypustöðin-Vatnskarðsnámur (fid 414, kt 531093-2409) — rekstrarfelog-parun 18.11.2026: ÞETTA ER EINI STAÐURINN á kt 531093-2409 (renna-rekstrarfelag.cjs staðfestir 'staðir 1'), svo það er EKKI tvískipting við Hólabrú-staðinn (fid 1727, önnur kt 660707-0420 — ólíkt því sem fyrri athugasemd gaf í skyn). Bæði PDF-skýrslur sem lýsa staðnum í texta (2023 og 2024) segja hann vera 'Hólaskarð/Hólabrú malarnáma Hvalfirði', ekki skráða heimilisfangið 'Álfhellu 1, 221 Hafnarfjörður'. Nýrri gögn (2025-2026 reikningar/hleðslusaga) lýsa bílaverkstæði, sem stemmir við Álfhellu-heimilisfangið. EKKERT breytt — spurningin (flutti þjónustan eða er heimilisfangið rangt?) sett sem viðbót við opið mál #1381 á Þjónustuborðinu í stað nýs máls.**
@@ -3380,19 +3741,6 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
   <br><sub>2026-10-14 · slokkvitaeki · claude-code · claude-code</sub>
 - **Verðlisti slökkvitækja 14.10.2026: thjonustu_tengingar eru 32 skráðar línur (lykill = fjölskylda|stærð|yfirferd/hledsla, t.d. 'Léttvatn|6 L|hledsla'); Léttvatn 6 L, Duft 6 kg, CO₂ 2/5 kg, Brunaslanga (allar stærðir → Yfirferð Brunaslanga, líka 'hleðsla'), Reykskynjari án stærðar og Eldvarnateppi 100x100 eru SKRÁÐ — ágiskun kemur ekki við sögu. Duft 1 kg yfirferð (vara 445) og Duft 9 kg hleðsla (vara 446) eru til ÁN verðs (Agnar setur) — 410 sýnir VERÐ VANTAR, 129 sýnir '⚠ Verð vantar · ✎ setja verð' aðeins ef virkt einingarverð er 0 (PER STK og hópverð trompa). uttaeki-stafsetning samræmd við skrána: ABC Duft, CO₂, Reykskynjari Batterís/Langlífis/Samtengjanlegir, Léttvatn 2 L — afrit í backup_20261014_uttaeki_tegundir / _thjonustu_tengingar / _vorur_440. Óleyst (Agnars ákvörðun): Slönguskápur (29) giskar á 'Slöngufesting' 311 kr; ABC Duft án stærðar (10, Ferðafélag) og Óþekkt (69) verðlaus; Duft 1 kg/9 kg verð vantar.**
   <br><sub>2026-10-14 · slokkvitaeki · claude-code · claude-code</sub>
-
-### kodi
-
-- **Maeld skekkja skannads blads ma EKKI vistast a bladid: fyrsta keyrsla laesir gildid og fastir veggir Agnars koma aldrei til alita aftur. uttekt.skekkja er eingongu handvirkt (skekkjaHandvirk), maelingin keyrir i hverri keyrslu. sjalfvirkt.ts:354 (Lisbeth 05.11.2026).**
-  <br><sub>2026-11-05 · slokkvitaeki · claude-code · claude-code</sub>
-- **husKassi almuregla: medalthykkt klasans vegin med lengd >= 0,07*dpm skilur almu fra bladramma og lodarmorkum — skyranleg i cm og tholir kvardabreytingu, oliks hlutfalli af thunga hussins sem felldi 8x6 m sku. Alma tharf lika ~20% af veggjamassa hussins (q.flat >= adal.flat*0.2) svo 6x5 m alma fellur enn ut. veggja-hreinsun.ts:844,848 (Lisbeth 05.11.2026).**
-  <br><sub>2026-11-05 · slokkvitaeki · claude-code · claude-code</sub>
-- **SKEKKJA SKANNADRA BLADA: skjalasafnsblod liggja oft skakkt i skannanum. Maelt 05.11.2026 a Nesdekk Breidhofda 13: 1. haed -0,10 gradur, 2. haed -0,645 gradur (maelt bæði a myndinni med projection-profile og a linunum sjalfum: maelaSkekkju gaf -0,64). Rettingin i veggja-hreinsun snyri ollum veggjum i nakvaemlega 0/90 og tha hættu their ad falla ad teikningunni. Nu maelir maelaSkekkju hallann (midgildi vegid med lengd, krafa ad helmingur lengdar se innan 1 grada) og rettingin fylgir honum; fastir veggir Agnars eru maeldir med svo langir asrettir veggir hans radi. Stillanlegt i vidmoti (Veggir-spjald, Halli bladsins) og med skekkjaGradur i tp_sjalfvirkt_vikmork. Bladinu sjalfu er EKKI snuid: merki og veggir eru vistud i dilum skjalasafnsbladsins og Teikning synir sama blad.**
-  <br><sub>2026-11-05 · slokkvitaeki · claude-code · claude-code</sub>
-- **TEIKNINGAVELIN / husKassi: thungi klasa var veginn med thykktargolfi (Math.max(t, 0.05*dpm)) svo long harlina (titilreitur, asalinur, lodarmork) vo meira en stuttur thykkur veggur. Lagad 05.11.2026 (kjarni PR #284): serstakur thungi an golfs (lengd x (t-2cm)^1.5) og krafa um ad fjarlaegur klasi se a staerd vid husid (thvermal >= 60% af adalklasa). Adur: staersti klasinn + almur >= 20% innan 4 m — tok adeins skrifstofuhornid a 2. haed Nesdekk og 41 af 66 veggjum foru sem utan huss.**
-  <br><sub>2026-11-05 · slokkvitaeki · claude-code · claude-code</sub>
-- **Base64-kóðað JavaScript í spjalli hefur læst heilli lotu — sendu kóða sem kóða**
-  <br><sub>2026-08-07 · slokkvitaeki · agnar · chat</sub>
 
 ### sala
 
@@ -3463,32 +3811,34 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
   <br>Sama branch-nafn var notað í þremur repo-um. 29.7 fór klukkutími í viðvörun um "rangt repo" sem var aldrei til: shallow clone sá ekki gamla commit-ið.
   <br><sub>2026-08-07 · baedi · agnar · chat</sub>
 
-### ui
+### afgreidsla
 
-- **App-króm í uppsettu appi: #_app-hdr hefur z-index 2.147.481.001 og lá YFIR ✕ Loka á skjalaglugga (100.050) — appið virtist frosið, sést ekki á borðtölvu. Gluggar sem eiga að liggja yfir krómi fá z-index 2.147.482.000 (undir app-ræsara 2.147.483.600); vörður audit-modal-yfir-appkrom les tölu krómsins úr 261. Sama ætt: #toast (9999) lá bak við botnstiku (2.147.481.001) svo „vistað"/villur sáust ekki í appi — 401-fljotandi-rod setur toast 2.147.481.500.**
-  <br>Lotur d677398f 04.10 og 9896dddc 23.09.2026.
-  <br><sub>2026-10-16 · kerfi · afrit lotu · claude-code</sub>
-- **Fyrirtækjasíða (224-uttekt-taeki) 07.09.2026: á S26 í tölvusíðu-ham (980 px) kramdist tækjataflan „Slökkvitæki (34)" í 106 px vinstra megin með autt svæði til hægri. Orsök: @media(max-width:1420px) setur .uttekt-cols í flex-direction:column, en .uttekt-col-l{flex:1 1 0} → flex-basis:0 gildir þá um HÆÐINA og align-items:flex-start lét dálkinn skreppa í fit-content. Lagað með align-items:stretch á .uttekt-cols og .uttekt-col-l{flex:0 0 auto;width:100%} í sama @media (e006c5d). Mælt: 980 px → báðir dálkar 724 px, 1600 px óbreytt (548 + 780). Regla: þegar flex-stefnu er snúið í column verður að endurskoða flex-basis OG align-items á börnunum.**
-  <br><sub>2026-09-07 · slokkvitaeki · claude-code · claude-code</sub>
-- **Í Ársskoðun/úttektarlista er þvingunin SPJALDBREIDDIN, ekki gluggabreiddin — tækjalistinn og Upplýsingar-um-úttekt standa hlið við hlið, svo @media mælir vitlausan hlut á breiðum skjá. Notaðu @container á .ut-list. Fyrsta @container-notkunin í repo-inu (2026-09-01, pappi 224).**
-  <br><sub>2026-09-01 · slokkvitaeki · claude-code · claude-code</sub>
-- **white-space:nowrap á foreldri ERFIST niður allt undirtréð — popup inni í skrun-strimli getur hvorki brotið hausinn sinn né skroppið saman. Í Ársskoðun 2026-09-01 þýddi #_ars-pnr-row>*{white-space:nowrap} að haus Númer-gluggans þurfti 415px í 376px og „Loka"-hnappurinn lá 38px utan gluggans, ósmellanlegur á síma. Lausn: white-space:normal á glugganum + flex-wrap:wrap á hausnum. Sama strimlar-regla olli BÁÐUM göllunum (hin var overflow-x klipping).**
-  <br><sub>2026-09-01 · slokkvitaeki · claude-code · claude-code</sub>
-- **overflow-x:auto á foreldri þvingar overflow-y líka í auto — absolute-staðsettur popup undir því (top:100%) klippist í ekkert. Kom fram sem „Númer-glugginn opnast ekki" í Ársskoðun 2026-09-01: #_ars-pnr-row hefur overflow-x:auto svo strimillinn skrunist, og #_ars-pnr-panel var absolute inni í 28px hárri röð. Lausn: position:fixed + hnit frá getBoundingClientRect. Sama gildra á ._ars-morow og ._ars-statusrow. Klipping breytir EKKI getBoundingClientRect, bara málun/hit-test — elementFromPoint er eina áreiðanlega prófunin.**
-  <br><sub>2026-09-01 · slokkvitaeki · claude-code · claude-code</sub>
+- **Sending sem bíður Agnars (skýrsla/reikningur til kúnna) á að enda sem EITT tilbúið Afgreiðsluspjald með PDF í viðhengi (gogn.vidhengi [{url,filename,contentType}]), efst (forgangur 1) — ekki sem mál á borðinu með „EKKI SENDA fyrr en…“ og ófylltum eyðum.**
+  <br>Agnar 27.11.2026: „alltaf sömu spurningarnar út um allt sem ég veit ekki … vantar að senda skýrsluna og reikninginn … 20. tilraunin“. Mælt: #1747 (Fiskislóð) stóð fast síðan 25.11 á ókannaðri skynjaravillu; #1744 (Stigahlíð) sagði „ný skýrsla bíður“ þótt hún væri til síðan 23.11; lota 24.11 bjó til 
+  <br><sub>2026-11-27 · slokkvitaeki · sql · claude-code</sub>
+- **Tilbúin verk (afgreidsla) af tegund verk/simtal endurmælast við hverja opnun í _afgreidsla-ferskleiki.cjs: „Drög #N“ farin í Payday (sama kt + heildarverð) eða nefndur reikningur greiddur (aðeins parað ef upphæðin í textanum passar) → stada urelt.**
+  <br>Agnar 27.11.2026: „Úrelt, heimsk svör, engin hjálp“. 70 af 72 verkum voru frá 16.–19.11 og aldrei endurmæld; aðeins tolvupostur og krafa voru athuguð aftur. Farin drög loka aðeins sínum hluta ef ógreiddur reikningur er á sama spjaldi (Nesdekk #65). Verk sem nefna ekki drög/R-númer með upphæð (t.d. #
+  <br><sub>2026-11-27 · slokkvitaeki · kóði · claude-code</sub>
+- **Afgreiðsla, hamurinn „Bókanir“ (Agnar 19.11.2026: „geturðu sett auka ham fyrir svona“): bókunarpóstar og bókunarsímtöl fá gogn.flokkur = 'bokun' og birtast þá AÐEINS í flokknum „Bókanir“ á Þjónustuborðinu, símasíðunni og /afgreidsla.html — ekki í „Allt“ né tegundaflokkunum. Þjónninn sækir þá sér (eigið þak, 60).**
+  <br>Snið bókunarpósts: tegund 'tolvupostur', lykill 'nyr:boka-arleg-<fyrirtaeki_id>' (eða nyr:boka-uttekt-<id>), gogn { account: 'eldklar@eldklar.is', nytt: true, to: [netfang af spjaldi félagsins], subject, texti, fyrirtaeki_id, flokkur: 'bokun' }. Reglur: (1) ekkert heimilisfang í textann nema sannrey
+  <br><sub>2026-11-19 · kerfi · lota c9a58766 (19.11.2026) · claude-code</sub>
+- **Agnar 18.11.2026 um Afgreiðsluna: „Þetta er bara alls ekki vinnuborð“ · „Þetta á að vera portal, sendir mig þá þangað sem ég get gert eitthvað beint“ · „Ég vil helst geta gert allt beint þaðan af borðinu, að ég þurfi ekki að ýta á hliðarstikuna og leita“. Hver liður VERÐUR að bera auðkenni sem verða að dyrum; liður án þeirra er fyrir honum upplýsingagluggi.**
+  <br>Í LOFTINU (slokkvitaeki master 4abea360, 18.11.2026): hver liður í afgreidsla fær takka efst sem hringja eða opna málið, reikninginn og félagið — á /afgreidsla.html, í einingunni á Þjónustuborðinu (511) og á símasíðunni #tilbuin-verk (515). Þjónninn (netlify/functions/_afgreidsla-dyr.cjs) býr dyrnar
+  <br><sub>2026-11-18 · kerfi · lota c9a58766 (18.11.2026) · claude-code</sub>
 
-### simi
+### teya
 
-- **05.10.2026 BREITT ÚTLIT Á SÍMA (Agnar: vil ekki gráu útgáfuna, það á bara að nota núverandi útgáfu af appinu): öppin eru hönnuð á síma í Tölvusíðu-ham Chrome (layout 980). Sími sem var EKKI í þeim ham (gamli síminn hjá starfsmanni) fékk mjóa varaútlitið — 385 spjöld, engin 418-húð (innerWidth>=901). Nú setur inline-skrift í <head> index.html viewport á 'width=980, user-scalable=yes, viewport-fit=cover' og window.__HUB_VP þegar: app-hamur (/app/<key>/ eða ?app=), ekki bilstjori, snertitæki (pointer:coarse, sama og touchPrimary í 353), styttri skjáhlið <=700, innerWidth<901. Sex viewport-verðir (166, 261, 331, 333, 336, 410) lesa window.__HUB_VP; 336 locked() og 410 vpLaest() undanskilja valið. Af á einu tæki: ?breidd=mjo (localStorage.simi_breidd), á aftur ?breidd=breid. Hermun (breidd-prof.cjs, Playwright isMobile 412 dp): innerWidth 980, króm 2,38, tafla + 418 — sama og Tölvusíðu-hermun á brunaskra/sala/arsskodun/bord; tölva, sími utan apps og Bílstjóri ósnert. ATH: Playwright-hermun gefur maxTouchPoints=1, því dugar ekki maxTouchPoints>1 einn. ÓPRÓFAÐ á alvöru síma og iPhone. Vörður: audit-simi-breidd.cjs.**
-  <br><sub>2026-10-05 · slokkvitaeki · claude-code · claude-code</sub>
-- **05.10.2026 (Agnar: taka hinar tvær útfærslurnar úr umferð): Brunakerfi-appið (261) hafði home/defaults á GAMLA yfirlitinu 'brunayfirlit' (272) — tæki án vistaðs lista lenti þar. Nú home='brunaskra' (Brunakerfis skoðun, 385/418 = aðalútgáfan), 'brunayfirlit' farið úr PAGES og pagesFor vísar eldri vistunum á 'brunaskra'; Þjónustuborðs-hnappurinn 'Brunakerfi ›' (368) líka. ÓGERT: síðurnar sjálfar (#brunayfirlit 272, #brunakerfi 147 Brunakerfisþjónusta) eru enn til í hliðarstiku tölvunnar (faldar hjá Agnari í 171) og þrjú flæði opna inn í 147 (158 viðskiptavinur→Brunakerfi.openCompanyDetail, 153, 150/151 Brunakerfi.show). Venjulegur sími (412 px, ekki Tölvusíðu-hamur) fær spjalda-útlit 385 og enga 418-húð (innerWidth>=901) — það er gráa útgáfan á gamla símanum.**
-  <br><sub>2026-10-05 · slokkvitaeki · claude-code · claude-code</sub>
-- **05.10.2026: klípa út (333, frá 04.10) vistaði síðustærðina í simi_sidustaerd sem er SAMEIGINLEG öllum símum (flokkur simi) — á 25 mín fóru 5 síður beint í 30 % gólfið (audit_vernd 12:28–13:22; Agnar: allt svo smátt og langt á milli). Nú er klípan tímabundin sýn (lifandi) á þeirri síðu: merkið '40 % · ✕ til baka' skilar vistuðu stærðinni, síðuskipti fella hana, aðeins sleðinn í hausnum vistar. Sama dag: 230 neglir height:100vh á .view.active — minnkuð sýn (zoom<1) náði því aðeins zoom×skjáhæð (641 af 915 px á venjulegum síma, autt fyrir neðan); 333 gefur nú 100vh/min(1,zoom). Prófað með alvöru snertiatburðum um CDP (klipa-prof.cjs): gamla byggingin skrifar, nýja ekki.**
-  <br><sub>2026-10-05 · slokkvitaeki · claude-code · claude-code</sub>
-- **Síðustærð í síma (04.10.2026, 333): hver síða og gluggi á sína stærð, vistuð í AppSettings simi_sidustaerd (sér hólf simi/tolva). S26 keyrir í Tölvusíðu-ham (980 px síða) svo @media max-width:760 kviknar aldrei — nota gámafyrirspurnir. S26-hermun: 980x1900 + ?simikrom=2.38, eða S26-snið í símarammanum (320).**
-  <br><sub>2026-10-04 · slokkvitaeki · claude-code · claude-code</sub>
-- **Ársskoðun á síma (382-ars-simi-samraemi.js, 18.09.2026): (1) appskelin 261 'body.appmode .view.active:not(#view-opp){background:grátt !important}' (sérhæfni 1,2,1) vann alltaf bakgrunn úr Hönnunarham (#_pe-overrides '#view-x', 1,0,0) — sama síða varð grá í appi en dökkblá á vefslóð; 382 endurómar PE-bakgrunn síðunnar með hærri sérhæfni í appham. (2) .cb-dot úr 237 lendir sem grid-barn í ._arsm-row (enginn titil-hnútur) → eigin lína + 50px lágmarkshæð takka í appham = sporaskja; nú absolute 14x14 í nafnadálki. (3) css/mobile.css (≤900px) setur '.view table thead,tbody{display:table}' — 325 endurreisir töfluna en ekki thead/tbody, svo colgroup gilti ekki í Skjár/Tafla á síma (th≠td, tafla 2455px utan um 1061px); 382 setur table-header-group/row-group + width:auto undir html.ars-wide-table.**
-  <br><sub>2026-09-18 · slokkvitaeki · claude-code · claude-code</sub>
+- **Teya-kortainngreiðslur má lesa úr email_digest án innskráningar á teya.is: eitt uppgjör á virkan dag frá reporting@teya.com á bokhald@eldklar.is („Uppgjörsskýrslan þín frá Teya"); meginmálið ber „uppgjörsyfirlit fyrir ÁÁÁÁ-MM-DD" og „Heildarupphæð Staða ISK 30.751".**
+  <br>Mælt 25.11.2026: ág 19 uppgjör 754.603, sep 20/609.725, okt 20/505.489, nóv (til 25.) 16/460.966; kortasölur búðar nóv 453.287 — Teya er staðfesting á kortapeningnum, EKKI viðbót við Greitt inn (búðin er þegar talin). teya_faerslur enn tóm. Lesið í netlify/functions/yfirsyn.cjs teyaUppgjor() og sýnt
+  <br><sub>2026-11-25 · slokkvitaeki · sql · claude-code</sub>
+- **teya_faerslur er tóm (0 raðir) 04.11.2026 — engin Teya-kortafærsla hefur verið lesin inn, svo afstemming korta við sölur er ekki til í kerfinu.**
+  <br>Verkefnalisti 12ba9ff2 'Teya kortagreiðslu-uppgjör: lesa dagleg uppgjör inn og stemma af í kröfuyfirliti' stendur í status=beidni síðan 17.07.2026. C#528 (12.09) afstemmdi handvirkt úr Teya-gáttinni.
+  <br><sub>2026-11-04 · slokkvitaeki · artifact: greining-04.11:04-sala-reikningar.inbox.json · greining-04</sub>
+- **Teya-afstemming krefst færslulista úr Teya-gáttinni (CSV). email_digest geymir aðeins heildartölu dagsins og vantar heila daga (engir uppgjörspóstar 06.–17.07.2026). Afstemmt 12.09.2026 fyrir 04.05.–11.09.: Teya 347 samþykktar 3.652.261 kr, app 340 kortasölur 3.693.769 kr; 3 reikningar sendir í Payday sem voru líka greiddir með korti (mál #932, #933), 7 greitt_sidar-drög greidd með korti, 23 kortasölur frá 01.06. án kortafærslu (243.225 kr).**
+  <br><sub>2026-09-12 · slokkvitaeki · claude-code · claude-code</sub>
+- **Teya-uppgjör koma frá reporting@teya.com — matcha á sendanda, ekki möppu**
+  <br>Efni: "Uppgjörsskýrslan þín frá Teya" með viðhengi, á bokhald@eldklar.is. "Reikningur frá Teya" er Teya að rukka, ekki uppgjör.
+  <br><sub>2026-08-07 · slokkvitaeki · agnar · chat</sub>
 
 ### redder
 
@@ -3504,48 +3854,6 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
 - **redder.js las Thunderbird-mbox eftir byte-offset; Thunderbird þjappar skrána reglulega og þá festist keyrslan varanlega á "engin ný skeyti"**
   <br>Þögul villa: keyrslan lítur út fyrir að hafa tekist. IMAP-leiðin (imapflow) rekur UID í staðinn og þarf Thunderbird hvergi. Bætt við 28.8.2026 — valið er sjálfvirkt eftir því hvort IMAP_BOKHALD_* er í .env.
   <br><sub>2026-08-28 · kerfi · kóði · claude-code</sub>
-
-### akvardanir-agnars
-
-- **Rafís ehf. fær EKKI 26 daga greiðslufrest á reikningum framvegis (ákvörðun Agnars 18.11.2026). Eindagi á reikningi 386 (2.589.597 kr.) var hins vegar færður úr 16.11.2026 í 12.12.2026 í þetta eina sinn. Almennir greiðsluskilmálar standa óbreyttir — ekki leggja til almennan frest aftur nema ný staðreynd komi fram.**
-  <br>Beiðni Vöku Sigmarsdóttur (vaka@rafisehf.is) á Brunaholf@brunaholf.is 16.11.2026 kl. 09:44. Heimild: thjonustubeidni #1638 (tvítekningin #1652 lokuð). Svar undirbúið en ósent — Agnar sendir úr Brunaholf@ og færir eindagann í Payday sjálfur.
-  <br><sub>2026-11-18 · baedi · agnar · claude-code</sub>
-- **Agnar 16.11.2026: eitt mál er ein útkoma; mál með ólíkar útkomur (ólíkir kúnnar, ólíkir reikningar) má ekki sameina í eitt, aðeins raunveruleg tvítök.**
-  <br>Orðrétt: „Ekki vera troða öllu í eitt mál sem eru með mismunandi útkomur“ og „vill bara að þú reynir að leysa málin“. Sama rót má standa í nótu hvers máls. Verk fyrir starfsfólk (hringja eftir netfangi, svara kúnna) fer á Master, ekki á borð Agnars. Ekki bjóða geymslu eða sameiningu þegar hann vill 
-  <br><sub>2026-11-16 · baedi · agnar · claude-code</sub>
-- **VERKEFNALISTAÞAK (Agnar 16.11.2026): Verkefnalistinn er listi Agnars fyrir hans beiðnir. Lotur og agentar stofna ekki verk þar nema hann biðji um það — mest EITT á lotu fyrir það sem er utan verksins og of stórt til að laga núna. Villur innan verksins eru lagaðar, ekki skráðar.**
-  <br>Orð hans: „Ég vil geta sett á verkefnalista en ekki að ég fái mörg hundruð atriði á verkefnalistann á móti“ og „setja allt á verkefnalista í stað þess að laga það“. Mælt: 175 biðu, 137 ný á 14 dögum, 21 kláruð. Rótin var grunnregla 3 í agentaskránum („villa/bug/gat → röð í verkefnalisti“); henni var
-  <br><sub>2026-11-16 · baedi · Claude Code 16.11.2026 · jarvis</sub>
-- **FAST UMBOÐ Agnars (16.11.2026, víkkað sama kvöld): lotur mega ÁN þess að spyrja (1) halda áfram milli skrefa, (2) sameina eigin grein þegar próf standast, (3) BIRTA það sem hann bað um — nýja virkni jafnt sem lagfæringu — þegar það er prófað enda á milli, (4) LAGA villu sem þær finna í því sem þær eru að vinna við. Ekki enda umferð á spurningu sem svarið er augljóst já við.**
-  <br>ALLTAF spyrja fyrst: póstur eða SMS út úr húsi, kröfur/reikningar/kredit/peningar, eyðing gagna, verðbreytingar, borð eða stillingar annarra starfsmanna. Mælt 16.11: 19 af 36 umferðum lotna á einni vél enduðu á spurningu („Má ég birta…?“ sjö sinnum) og stóðu kyrrar. Orð hans: „þarf að fara inn á hve
-  <br><sub>2026-11-16 · baedi · Claude Code 16.11.2026 · jarvis</sub>
-
-### supabase
-
-- **PostgREST: JSON-lykill sem er tala (settings->company_attachments->1339) les sem fylkisvísi og skilar null — skrifa ->"1339" (í slóð %22)**
-  <br>Mælt 17.11.2026 með publishable-lyklinum á app_settings: ->1339 og ->'1339' gáfu null, ->"1339" skilaði viðhengjunum. Tómt svar þýðir þá ekki að gögnin vanti.
-  <br><sub>2026-11-17 · baedi · — · —</sub>
-- **Hrunið 01.08 kom frá mælinga-pollun á Supabase (dashboard-flipi á Reports/Advisors eða DB-MCP að lesa pg_stat_statements), ekki úr appkóða — ekki rolla til baka merges.**
-  <br>[gotcha; agents: kerfisheilsa, hradi, oryggi] Lausn: loka dashboard-fliparnir, aftengja DB-MCP, endurræsa. Agnar staðfesti: ‚þetta var bara frá öðru skýja code‘. Hann benti á: ‚kanski að breyta realtime í lengri tíma — olli svipuðu crashi einu sinni‘. Hækka compute-tier ef…
-  <br><sub>2026-11-04 · kerfi · artifact: session-uppskera 2026-10-28: lota 8e43dca9 2026-08-01 · claude-code</sub>
-- **NOT VALID CHECK-skorður á solur endurprófast á UPDATE-uðum röðum (gömlu brotnu raðirnar falla) → bakfylling/normalísering þarf að fara í EINN execute_sql: DROP CONSTRAINT → UPDATE → ADD … NOT VALID. Rollback tók líka afritstöfluna með (14.08.2026).**
-  <br>Lota 9c26b335.
-  <br><sub>2026-10-16 · kerfi · afrit lotu 9c26b335 · claude-code</sub>
-- **Ekki er hægt að eyða storage.objects-röðum með SQL í osfdzskyvisifcwyjkuk — storage.protect_delete() trigger hafnar (42501 „Use the Storage API instead"), og heil CTE-færsla veltur þá til baka.**
-  <br>Kom upp 04.09.2026 við tiltekt eftir 3dwork-smoke-próf: laga þurfti röðina í work3d_projects í sér-færslu; smáu munaðarlausu .bin-hlutirnir í work3d-bucketinu (prj_mtnas4wk_cjej/…, prj_mtnat1cs_igj5/…, prj_mtnapz3e_yrhw/…, prj_mteya2ms_a4qy/ver_mtnantqj_51mty.bin) standa eftir; anon-lykillinn hefur 
-  <br><sub>2026-09-10 · kerfi · sql · claude-code</sub>
-
-### opp
-
-- **Útlitsverk á öppum: mæla í S26-hermun áður en lagað er — kyrrstöðulistinn yfir öpp-villur (04.11) stóðst aðeins í 4 af 9 tilvikum í keyrslu.**
-  <br>Aðferð 17.11.2026: Playwright (luna-bridge/node_modules) við staðbundinn þjón á vinnutré, 980×1940 + /app/<key>/?simikrom=2.38 fyrir S26 og 360/390/412 með síma-UA. ÖLL skrif gripin í context.route (Supabase non-GET nema les-rpc, /api non-GET, og GET á lifandi /api — sum föll vinna á GET). Kröfu yfi
-  <br><sub>2026-11-17 · slokkvitaeki · lota 8 útlit (17.11.2026) · opp</sub>
-- **Vasinn í hliðarstikunni (03.11.2026, 013b6f8c): hnappur Vasinn með teljara ólesinna hluta (HEAD-talning úr töflunni vasinn, lesid_at null, deleted_at null; endurreynt þar til DB.sb er tilbúinn) í 491-vasinn.js. Sætið er þekkt í 68-sidebar-reorder ORDER strax á eftir Birgðum svo hann lækni sig á 251 undir vistaðri röð Agnars (Birgðir 250, Öpp 260) og sjáist; hópur Kerfi í 391. Gildra (mæld): þekktur hnappur læknar sig á eftir NÆSTA ÞEKKTA NÁGRANNA Á UNDAN sem vistaða röðin setti — á eftir Reglum hefði Vasinn lent á 431, bak við Sjá meira.**
-  <br><sub>2026-11-03 · slokkvitaeki · claude-code · claude-code</sub>
-- **Firestarters EN (02.11.2026): notenda-búið app xfirestartersen með lang:'en' í custom_apps_json → 261 sýnir enska flipa (PAGES.en) og setur ?lang=en á römmuðu Brunahólfs-síðurnar; brunathettingar.html er með IS/EN-orðabók (bt_lang / ?lang=en) og gr-materials.js fékk en-heiti — ÞÝÐING AÐEINS Í BIRTINGU, allt sem vistast er áfram íslenskt. Ræsigildra löguð: notenda-búið app ræsir skelina seint ef listinn kemur úr skýinu eftir að slóðin var lesin (nýtt tæki).**
-  <br><sub>2026-11-02 · slokkvitaeki · claude-code · claude-code</sub>
-- **Öpp (261) 19.09.2026: innbyggðu öppin fara nú líka um /api/app-manifest?key= (kyrrstætt manifest-*.json = grunnur, app_profiles_overrides_json ofan á; id/scope óbreytt) — áður náði litur/tákn sem Agnar valdi aldrei á heimaskjá/opnunarskjá. Þrír staðir setja manifest-hlekkinn og verða að vera sammála: head-veljarinn í index.html, effectiveApp() í 261, 219-bilstjori. Tákn úr safninu þurfa PNG (tools/app-tokn-png.cjs → img/app-tokn/png/); SVG eitt dugar ekki á Android. Síðan thjonustubord (306) er dauð — ný öpp fá bord, pagesFor() vísar eldri vistunum þangað. Takkinn heitir „Tákn · litur · síður" (var „Þjónustuborð").**
-  <br><sub>2026-09-19 · slokkvitaeki · claude-code · claude-code</sub>
 
 ### thjonustugatt
 
@@ -3674,21 +3982,6 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
   <br>index.html frá 22. maí les ekki grunninn live. Backend-view v_bakendi_rekstrarfelog skilar öllum hópum rétt.
   <br><sub>2026-08-07 · brunaholf · sql · chat</sub>
 
-### thjonusta
-
-- **Samningar félaga utan þjónustu eru GAMLIR — enginn þeirra 14 sem lesnir voru er frá 2025 eða 2026**
-  <br>Mælt 08.11.2026 með OCR á 14 skönnuðum þjónustusamningum félaga utan þjónustu. Dagsetningar sem lásust: 2015 (×3: Söfnunarsjóður 22.04, Græni hlekkurinn 03.11), 2016 (×4: Gullúrið 17.02, Ásdís 18.02, Fellsmúla 15.04, Ex-merkt 25.07, Bazar 15.11), 2017 (Pure Deli 18.10), 2018 (×4: Orkusetrið 12.06, H
-  <br><sub>2026-11-08 · slokkvitaeki · Claude 08.11.2026 — OCR á 14 skjölum, dagsetningarreitur hvers blaðs lesinn · skjol</sub>
-- **Tuttugu félög utan þjónustu fóru aldrei úr þjónustu — þau voru flutt inn úr Samningar.xlsx 02.06.2026**
-  <br>Mælt 08.11.2026. Flest félögin sem eru utan þjónustu með samning voru stofnuð 02.06.2026 með athugasemdinni „Stofnað 2026-06-02 úr Samningar.xlsx": eitt skjal hvert (skannaður samningur), engin tæki, engin skýrsla, engin sala, enginn póstur, engin override-röð. Þau komu inn sem töflureiknisraðir, ek
-  <br><sub>2026-11-08 · slokkvitaeki · Claude 08.11.2026 — fyrirtaeki.athugasemdir + created_at á 43 félögum · kunnaskra</sub>
-- **Ástæðan fyrir því að staður fer úr þjónustu er skráð í banner_note — ekki í override_log og ekki í pósti**
-  <br>Mælt 08.11.2026. 43 félög eiga þjónustusamning en eru utan þjónustu; 15 þeirra bera merki þjónustu (lifandi tæki, skýrsla eða sala) og NÍU af þeim 15 hafa enga röð í override_log. Pósthólfið er líka þögult: af 6.186 skeytum í email_digest nefna 3 „uppsögn", 3 „segja upp", 2 „afþakka", 7 „rifta", 2 „
-  <br><sub>2026-11-08 · slokkvitaeki · Claude 08.11.2026 — override_log(co_id), email_digest leitarorð, banner_note á 43 félögum · kunnaskra</sub>
-- **Reykskynjara- og slönguþjónusta eiga sér engin sér-flögg — þær eru aðeins hakreitir á þjónustusamningnum (chk_slokkvitaeki, chk_reykskynjarar, chk_brunaslongur, chk_brunavidvorun, chk_slokkvikerfi).** _(likely)_
-  <br>[gotcha; agents: kunnaskra, sala-reikningar, sara-coworker] Úr kóða 25.10.2026; þjónustutegundir í skoðunargrindinni eru fjórar: uttekt (slökkvitæki), brunakerfi, slokkvikerfi og bud (patches/199-doc-year-grid.js:1586).
-  <br><sub>2026-11-04 · slokkvitaeki · artifact: session-uppskera 2026-10-28: kóði (undir-agent í lota 7576079c 2026-10-25/26) · claude-code</sub>
-
 ### samstilling
 
 - **„Krafa send“ í Kröfu yfirliti er geymt á þjóni í krofur_yfirlit_meta.done/done_by/done_at, ekki í vafra.** _(unverified)_
@@ -3703,21 +3996,6 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
 - **Staða gagna má aldrei búa aðeins í vafra (localStorage/sessionStorage/state.ui) því fjórar vélar vinna samtímis; hún á heima á þjóni.** _(unverified)_
   <br>Samstilling 4 véla 06.09, mynstur 1.
   <br><sub>2026-11-04 · baedi · artifact: https://claude.ai/artifact/V1KgLX38ZwtKFpgoGEQwPU · skjol</sub>
-
-### gagnalikan
-
-- **Viðskiptavinur fer í gegnum fjögur stig á sama customer_base_id: sala í vidskiptavinir → „Gera að fyrirtæki“ (fyrirtaeki, er_i_thjonustu=false) → „Setja í þjónustu“ (er_i_thjonustu=true) → áframhaldandi sölur.** _(unverified)_
-  <br>Hvernig viðskiptavinagagnagrunnurinn virkar 06.08.
-  <br><sub>2026-11-04 · slokkvitaeki · artifact: https://claude.ai/artifact/BtKQEhHwmn5xioAtMJD5w3 · skjol</sub>
-- **Síðan Viðskiptavinir les aðeins töfluna vidskiptavinir, Fyrirtæki í þjónustu les fyrirtaeki með er_i_thjonustu=true og Allir viðskiptavinir les fyrirtaeki óháð fánanum; engin síða les báðar töflur.** _(unverified)_
-  <br>Hvernig viðskiptavinagagnagrunnurinn virkar 06.08.
-  <br><sub>2026-11-04 · slokkvitaeki · artifact: https://claude.ai/artifact/BtKQEhHwmn5xioAtMJD5w3 · skjol</sub>
-- **Kennitala er ekki einkvæmur uppflettilykill fyrir stað: margir staðir deila kennitölu (19 kt ná yfir 78 staði) og kt á aðeins að nota til tengingar við Payday/dkPlus.** _(unverified)_
-  <br>Viðskiptavinagrunnurinn 08.08; Pizzan 11 staðir, Center Hótel 10.
-  <br><sub>2026-11-04 · baedi · artifact: https://claude.ai/artifact/SD631u1uvkPSims6GGqTSr · skjol</sub>
-- **customer_base_id auðkennir greiðandann (lögaðilann), fyrirtaeki.id auðkennir staðinn þar sem unnið er; skýrslur, tæki og ársskoðun eiga að tengjast fyrirtaeki.id.** _(unverified)_
-  <br>Viðskiptavinagrunnurinn 08.08.
-  <br><sub>2026-11-04 · baedi · artifact: https://claude.ai/artifact/SD631u1uvkPSims6GGqTSr · skjol</sub>
 
 ### gagnaleidslur
 
@@ -3769,6 +4047,42 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
   <br><sub>2026-10-04 · slokkvitaeki · claude-code · claude-code</sub>
 - **Engin jsdom í Claude Code remote-umhverfinu. Til að prófa render() í patch-skrá: vm.runInThisContext á skrána með smá-DOM stubbum (document.getElementById/createElement/addEventListener, localStorage, getComputedStyle) og lesa el.innerHTML. tools/test-skipulagsbord-radir.cjs er fyrirmyndin — hún prófar líka línumælingu með fölsuðum getBoundingClientRect.**
   <br><sub>2026-09-04 · slokkvitaeki · claude-code · claude-code</sub>
+
+### tekjur
+
+- **Úðaslökkvikerfi (vidskiptategund vatnsudakerfi) er EIGIN tekjuflokkur frá 28.11.2026: Unnið-flokkur vatnsudakerfi, tekjuliður 16 og eigin sölutegund — telst ekki með brunakerfi.**
+  <br>Agnar valdi „Eigin tekjuflokkur“ 28.11.2026 kvöld. _unnid-sl.cjs: SKODUN/SKYRSLA_TEGUND vatnsudakerfi→vatnsudakerfi (eigin skýrslutegund, engin til enn: brunakerfisskýrsla sama kúnna dagsetur aldrei úðakerfissölu → söludagur, flaggað „án skýrslu“). R-001236 (109.893 kr) færðist þannig úr júlí í októ
+  <br><sub>2026-11-28 · slokkvitaeki · lota 28.11.2026 · slokkvitaeki ab9e6784 · brunaholf e13d369 · claude-code</sub>
+- **Tekjuskilgreiningar mældar 15.11.2026 fyrir markmið Tonys: Slökkvitæki = solur status=final, upphaed_an_vsk, kreditnótur DREGNAR FRÁ (neikvæðar), eftir created_at-mánuði (solur hefst 04.05.2026; eldra í stolpi_reikningar). Brunahólf = Payday invoices PAID/SENT, hofudstoll, eftir gjalddaga — BRÁÐABIRGÐA, ekkert borð taldi tekjur Brunahólfs og invoiceDate er ekki vistað úr Payday. Grunnlína (ág–okt 2026) 18.708.725 kr/mán án VSK (SL 5,53 m, BH 13,18 m); markmið nóv. 2027 37,4 m/mán. Hagnaður ómælanlegur (laun utan kerfis, bankagögn til 15.05/15.06, kostnaðarverð á 26 af 143 virkum vörum).**
+  <br>489-borðið telur sölu með VSK og sleppir kreditnótum (tvítelur endurgerða reikninga ~1,2 m í ág og sept) — því EKKI sú tala fyrir markmiðið. Reikningsfærsla Brunahólfs: 24,5 m/mán nóv–apr á móti 14,0 m/mán maí–okt (−43 %); Payday-þekja fyrir mitt ár óstaðfest.
+  <br><sub>2026-11-15 · baedi · Claude Code 15.11.2026 (SQL) · tony-stark</sub>
+- **Legacy Skattskilayfirlit í 00-legacy.js má ekki setja onclick á #_pm_csv_export án null-varnar — tekjur.js eyðir #income-main á fyrsta paint og þá verður unhandledrejection (Cannot set properties of null (setting onclick)).**
+  <br>Lagað 29.8.2026: _tekjurOwnsIncome() + isConnected-endurkast eftir await + if (!csvBtn) return. Sama vörn á backup-btn og sms-save-btn. X-Frame-Options á að vera SAMEORIGIN (ekki DENY) því 320-device-frame.js ramma sama uppruna.
+  <br><sub>2026-08-29 · slokkvitaeki · kóði · claude-code</sub>
+
+### yfirsyn
+
+- **Yfirsýnarröndin ber kröfutölur sínar saman við CG-gildin sem Kröfu yfirlit BH (CG-01/02/04) og SL (CG-S01/S02) skrá sjálf í cg_entries („Samræmi N/N“ í hausnum, frávik fremst í „Þarf athygli“); SL-kröfurnar reiknast eftir reglu 166 loadAll, ekki eftir kröfusýnunum.**
+  <br>Agnar 25.11.2026: „slökkvitækjatölurnar hjá þér eru ekki rétt reiknaðar“ — röndin las v_krafa_ogreidd (aðeins kröfur sendar í banka) = 3,43 m á móti 4,87 m. Regla 166: greitt_med=reikningur, paid_at tómt, ekki kredit/kreditfært; ógreitt = dk_invoice_id og spegill ekki DRAFT; ósent = ekki void, ekker
+  <br><sub>2026-11-25 · slokkvitaeki · agnar · claude-code</sub>
+- **Ársþjónustan á Yfirsýnarröndinni er vistuð af Ársskoðun (153 geymaArs → AppSettings yfirsyn_ars) úr cnt (allt borðið, óháð síu); aðeins LEIT stöðvar vistun. Áður læsti hver virk sía vistuninni, og síur eru samstilltar milli véla, svo röndin stóð föst á gamalli tölu.**
+  <br>d1b434f2, 25.11.2026: röndin sýndi 24.11 (474 búið) meðan Ársskoðun sýndi 475; ástæða: „129 af 659 í þessari síu“. Netvörður SAFE. 153 og 360 verða að bera sama ?v= (audit-taekjatolur).
+  <br><sub>2026-11-25 · slokkvitaeki · kóði · claude-code</sub>
+- **Mætingarflagan í Yfirsýnarröndinni (523) les LIFANDI stöðu úr brunaholf /api/timavera-dagar — sama heimild og Mæting · verkstaðir, sem sækir opnar stimplanir beint úr Tímaveru-API; timavera_entries ber aðeins frágengnar færslur og sýnir því 0 í dag. Veikur = stimplaður á veikindaverkefni.**
+  <br>yfirsyn.cjs maetingLifandi/flokkaDag (25.11.2026, Agnar: „tengst þessu … hvað margir eru mættir“, „7 mættir og 1 veikur“). Fjarvistaverkefnin eru aðeins „!!! Brunahólf Veikindi / Sick Leave“ og „… Veikindi Barns …“. Flagan sýnir aðeins fjölda, aldrei nöfn (heilsufar). Bregðist lifandi staðan: „N skr
+  <br><sub>2026-11-25 · slokkvitaeki · agnar · claude-code</sub>
+
+### villuskra
+
+- **LEIÐRÉTTING Á FÆRSLU 2829: NÍU af 11 payday_xml_hafnad-röðum eru 'EKKI sendur í pósti' — ekki átta. Færslan segir '8 af 11' en listinn hennar sjálfur nefnir níu R-númer, og talning 22.11.2026 gefur 9. Aðeins tveir reikningar fóru í póst: R-001288 (HB búðin) og R-001292 (Bílapartar ehf).**
+  <br>Talið 22.11.2026 á detail-textanum í app_problems. EKKI sendur í pósti (aðeins krafa í netbanka, ekkert netfang): R-001290 Húsfélag Írabakka 34, R-001283 Háholt 9, R-001284 Hörgsholti 27-29, R-001267 Landnám, R-001251 Þúfubarð 13, R-001188 Ilse Jakobs, R-001113 Veghús 1, R-001149 Hárbeitt, R-001141 
+  <br><sub>2026-11-22 · slokkvitaeki · sql · claude-code</sub>
+- **PÖRNUN LOKIÐ Á ÞEIM FJÓRUM TEGUNDUM SEM VANTAÐI (21.11.2026 kl. 18): payday_xml_hafnad (11) var LAGAÐ 17.11.2026 — payday-push man nú höfnun per kt og sleppir XML (færsla 2664) — og allar 11 raðir eru frá 13.10–16.11, ALLAR á undan lagfæringunni. sala_krafa_an_kunna (2): sala 1293 var greidd með korti 13.11 (paid_at sett, status final) og sala 1298 (4.400 kr, 10.11) stendur í normal drögum. sms_send_failed (1, 19.10): Twilio 'Primary compliance profile is not approved' — YTRI reikningsstaða (KYC í Trust Hub), ekki kóðagalli. bilstjori_vakt_failed (1, 14.10): stakt 'ping: TypeError: Failed to fetch'. ÞAR MEÐ eru allar 11 opnar tegundir skýrðar og ENGIN þeirra er ólagaður kóðagalli.**
+  <br>Mælt 21.11.2026. Með þessu er villuskráin fullskýrð: færsla 2824 tók promise_rejection/js_error/localstorage_fullt/sidebar_save_failed, færsla 2826 tók greining_* (ytri HMS-uppfletting), og þessi færsla tekur þær fjórar sem eftir stóðu. UNDIRTILVIK SEM ER EKKI LAGAÐ MEÐ 2664: 8 af 11 payday_xml_hafn
+  <br><sub>2026-11-21 · slokkvitaeki · sql · claude-code</sub>
+- **VILLUSKRAIN ER STAFLI AF LOGUDUM VILLUM, EKKI MYND AF NUINU (maelt 21.11.2026): 87 af 135 oafgreiddum app_problems-rodum eru villur sem ThEGAR eru lagadar med dagsettum lagfaeringum i kodanum. Ekkert i skranni er nyrra en 16.11. Les aldrei fjoldann sem 'fjoldi vandamala' - bara ts > sidasta sopun telur.**
+  <br>Pornun 21.11.2026: promise_rejection (68) klofnar i fjogur: BeforeInstallPromptEvent prompt() an notenda-bendingar 40x (sidast 14.10, lagad 14.10 i 261-app-profiles.js:1027 try/catch), 'Permissions check failed' 19x (sidast 14.10, lagad 14.10 i 219-bilstjori.js:1152 p.catch a requestFullscreen), Tae
+  <br><sub>2026-11-21 · slokkvitaeki · sql · claude-code</sub>
 
 ### lotur
 
@@ -3839,27 +4153,6 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
   <br>Mælt 12.11.2026 sópun. automation_triggers sýndi sl. ~2 vikur grænt nema arnold-vaktin max-snúningar og 2 fastar running (#53 ajour 05.10, #141 bygging-ocr 14.10). Til að sópunin virki að fullu (heilsa email/payday-starfa + fix/PR) þarf scheduled-umhverfið að hafa Supabase-MCP enabledInChat OG repo-
   <br><sub>2026-11-12 · kerfi · sweep · claude-code</sub>
 
-### krofuyfirlit
-
-- **Sjálfvirk tenging draga við Payday í Kröfu yfirliti er aðeins reiknuð í svari krofu-yfirlit-bru (sjalfvirk_tenging, haldid_eftir); payday_invoice_id á drögunum helst null, og invoice_drafts.stadfesting er sér dálkur utan materials_jsonb.**
-  <br>Mælt 10.11.2026: drög #343 Heklu reitur (4.798.428) tengjast Payday 387 og #344 Landsspitalinn (5.006.681) Payday 388 (4.756.347 = 95 %, haldið eftir 250.334) án þess að payday_invoice_id sé skrifað. Afleiðing: nlsh-stada frystir ekki mánuðinn sjálft (verkefnalisti 67fa36c2) og Brunaþéttingar-appið 
-  <br><sub>2026-11-10 · brunaholf · sql · claude-code</sub>
-- **Kröfu yfirlit (brunaholf index.html) 10.11.2026: sendur reikningur á þrepi 1 sem er í sjalfvirk_tenging fær tengilinn 'Efnislisti · sundurliðun' ([data-ky-sendpdf]) á PDF-ið úr EFDOCS[verkstaður|mánuður]. Aðeins lestur. PDF sendra Efnislista býr í efnislisti_documents (doc_type efnislisti_pdf, public_url) þótt drögin beri ekki Payday-númer.**
-  <br><sub>2026-11-10 · brunaholf · claude-code · claude-code</sub>
-- **Í Kröfuyfirliti má velja mörg ósend drög (þrep 2) og sameina í eitt þar sem allar tímabækur verða ein tímabók og einn efnislisti.**
-  <br>[decision; agents: rukkari, bokari, kunnaskra] 03.08 Agnar. Aðeins gerð-drög (inv_key draftinv|<verkstaður>|<mán>, invoice_drafts) má sameina. Sama sniðmát vill hann við sameiningu afrita fyrirtækja: haka við bæði og velja ‚Sameina‘ í haus (13.06).
-  <br><sub>2026-11-04 · brunaholf · artifact: session-uppskera 2026-10-28: lotur 177227fe, 532a8e1d · claude-code</sub>
-
-### afslattur
-
-- **Leiðrétting á #1605 (Agnar 05.11.2026: „Aðeins ný tæki“): almenni 20% afsláttur Bílabúðar Benna (#532, #1612) var tekinn af, svo afslattur_pct er nú 0 á Benna og Nesdekk. Afslátturinn er aðeins 20% á ný tæki og vörur í gegnum afsláttarhóp 3. Hleðsla, yfirferð og önnur þjónusta eru á fullu verði. Prófað á söluborði með Benna: Duft 2 kg ABC fékk 20% (merkt Hópur, 6.800 kr), Duft 2 kg ABC hleðsla fékk 0% (5.200 kr). Fyrra gildi (20) er í backup_20261105_benni_nesdekk_afslattur.**
-  <br><sub>2026-11-05 · slokkvitaeki · claude-code · claude-code</sub>
-- **Bílabúð Benna (kt 711292-2929, #532 Krókháls 9, #1612 Fiskislóð) og Nesdekk (kt 420296-2079, #219 Breiðhöfði, #1853 Dalshraun) eru í afsláttarhópi 3 „Bílabúð Benna og Nesdekk“: ný tæki og vörur −20% (hardware_purchase_pct). Agnar 05.11.2026. Aðrir flokkar auðir, svo almenni afsláttur félagsins gildir á þjónustu: Benni 20%, Nesdekk 0%. Sala (296) og úttekt (129) beita hópnum sjálfkrafa. Sótt (122) og brunakerfi (291) lesa aðeins afslattur_pct. Prófað á söluborði: Duft 2 kg ABC hjá Nesdekk fékk −20% merkt Hópur. Afrit: backup_20261105_benni_nesdekk_afslattur.**
-  <br><sub>2026-11-05 · slokkvitaeki · claude-code · claude-code</sub>
-- **Stólpi-afslátturinn ER til (gagnstætt BEIDNIR B8): frjáls texti „Áminning (Stolpi): …" á 52 félögum, 30 bera prósentu, 23 stemma við sjálfvirka afsláttinn, 7 ekki (Véltindar 30 % vs 25 %, Hlekkir sf 50 % af CO₂ vs 0 %, 5 Center Hótel 20 % úr hópnum); banner 363 sýnir Stólpi-línu með gulu merki, afritar aldrei sjálfkrafa. Afsláttarlög: afslattur_pct (skrifstaðir 255/158/285/03/188) < discount_tier_id (tier vinnur, jafnvel 0 %) < fast tilboðsverð; 129 effectivePct: handvirkt gildi á ferð (líka 0) trompar.**
-  <br>Lota 487c5a12 09.09.2026. Sjá docs/AFSLATTA-YFIRFERD.md.
-  <br><sub>2026-10-16 · slokkvitaeki · afrit lotu 487c5a12 · claude-code</sub>
-
 ### reglugerd
 
 - **Slöngukefli eru skylda í verslun og skrifstofum yfir 500 m² og eftir brunaálagi í gistingu.** _(unverified)_
@@ -3883,17 +4176,6 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
 - **Í afstemmingu kortagreiðslna er posinn (Teya) sannleikurinn um kortapeninginn og solur er okkar skráning; pörun: sama upphæð ±1 kr innan 3 klst, svo innan 4 daga, afhendingardagur og ±20 mín með annarri upphæð.** _(unverified)_
   <br>Teya-afstemming 12.09 og Kortauppgjör 20.08.
   <br><sub>2026-11-04 · slokkvitaeki · artifact: https://claude.ai/artifact/766M2uz8eeon1vaXJyePxm · skjol</sub>
-
-### teya
-
-- **teya_faerslur er tóm (0 raðir) 04.11.2026 — engin Teya-kortafærsla hefur verið lesin inn, svo afstemming korta við sölur er ekki til í kerfinu.**
-  <br>Verkefnalisti 12ba9ff2 'Teya kortagreiðslu-uppgjör: lesa dagleg uppgjör inn og stemma af í kröfuyfirliti' stendur í status=beidni síðan 17.07.2026. C#528 (12.09) afstemmdi handvirkt úr Teya-gáttinni.
-  <br><sub>2026-11-04 · slokkvitaeki · artifact: greining-04.11:04-sala-reikningar.inbox.json · greining-04</sub>
-- **Teya-afstemming krefst færslulista úr Teya-gáttinni (CSV). email_digest geymir aðeins heildartölu dagsins og vantar heila daga (engir uppgjörspóstar 06.–17.07.2026). Afstemmt 12.09.2026 fyrir 04.05.–11.09.: Teya 347 samþykktar 3.652.261 kr, app 340 kortasölur 3.693.769 kr; 3 reikningar sendir í Payday sem voru líka greiddir með korti (mál #932, #933), 7 greitt_sidar-drög greidd með korti, 23 kortasölur frá 01.06. án kortafærslu (243.225 kr).**
-  <br><sub>2026-09-12 · slokkvitaeki · claude-code · claude-code</sub>
-- **Teya-uppgjör koma frá reporting@teya.com — matcha á sendanda, ekki möppu**
-  <br>Efni: "Uppgjörsskýrslan þín frá Teya" með viðhengi, á bokhald@eldklar.is. "Reikningur frá Teya" er Teya að rukka, ekki uppgjör.
-  <br><sub>2026-08-07 · slokkvitaeki · agnar · chat</sub>
 
 ### afslattarhopar
 
@@ -3930,16 +4212,6 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
 - **Þegar fyrsta röð á kt býr til customers_base (trigger fyrirtaeki_autolink_base) fær base-ið aðeins nafn og kt — sími, netfang og tengiliður lifa einungis á fyrirtaeki-röðinni, og sync_cb_heimilisfang skrifar base.heimilisfang aðeins þegar það er tómt eða án þriggja stafa tölu, svo FYRSTA heimilisfangið frýs þar og síðari leiðrétting á stað berst aldrei upp.**
   <br>Prófað 29.10.2026 í færslu sem var rúllað til baka: röð 1 með heimilisfang X, röð 2 (þjónusta) með rétt heimilisfang Y — base.heimilisfang stóð áfram á X. Dæmi: customers_base 1238 (Krókur 77) situr á rangri götu þótt fyrirtaeki 1896 sé rétt. Skoða sync_cb_heimilisfang áður en treyst er á base-heimi
   <br><sub>2026-10-29 · baedi · sql · claude-code</sub>
-
-### brunakerfi
-
-- **Reykskynjaratölur brunaviðvörunarkerfa: 9 staðir með tölu í appinu (Center Laugavegur 206/13 handb./116 bjöllur, NLFÍ 123, Þingholt 121, Arnarhvoll 84, Þingholt Apts 61, Fiskislóð 52, Brú 24, Norðurhella 21, Akrotiri 20), 17 án tölu. Raflagnateikningar gefa oft hærri tölu en skráin (Arnarhvoll 138 vs 84; Grandi 316 skv. rásmynd Mannvits 2017 vs 453 í skrá).** _(likely)_
-  <br>Eldri PDF-skýrslur Miðgarðs/Plaza/Klappar/Granda eru GÁTLISTAR (viðtökupróf/árleg prófun) án búnaðartölu — merktar stadur_kerfi.smaatridi.eldri_skyrsla á 192/193/196/197, ekki lesa aftur. Grandi 2026 og Skjaldbreið (4 skýrslur) aðeins á Drive, ólesnar.
-  <br><sub>2026-10-16 · kerfi · spjall 09.10.2026 (undiragentar turboprint) · claude-code</sub>
-- **Brunakerfi „Þar af nýtt" (273/274, 01.10.2026): verðlista-liður með link 'nytt:<lykill>' fær magn úr bunadur[].nytt (magnTengingar); samraemaNytt tekur yfir línu með sama heiti (lidLykill: orðaröð/broddstafir hunsuð) og merkir sjalfNytt, bætir við á verðlistaverði, eyðir AÐEINS merktri línu við 0. Keyrt við teikningu 274 (lykkjuvörn 60 s), í sömu skrift og blaðið (vistaBlad) og á innsláttarspjaldi. Liðir bera teg (thjonusta/vara; tegAgiskun: Skoðun/Akstur/Vinna/Samantekt/+álag = þjónusta). Tengt 01.10: XP95 → nytt:reykskynjarar, Hurðasegull → nytt:c_skodun_a_segullaesingu. „Vinnuhamur" (var Í skýrslu) við hlið Aflæsa; Skoðunarskýrsla-takki fjarlægður.**
-  <br><sub>2026-10-01 · slokkvitaeki · claude-code · claude-code</sub>
-- **Brunaviðvörunarskýrsla (273, 01.10.2026): bunadur[].nytt = „Þar af nýtt" (hluti af samtals, telst ekki aukalega; eldri skýrslur = 0). Birtist í innsláttarspjaldi, blaði (274 data-bk virkar sjálfkrafa) og PDF milli SAMTALS og Í LAGI. BrunakerfiSkyrsla.pdfBlob(co,row) býr til PDF án þess að vista — nota til að prófa útlit. Úttektarnr 26-0003 er á TVEIMUR skýrslum (fid 1612 Bílabúð Benna, fid 1626 E Fasteignafélag).**
-  <br><sub>2026-10-01 · slokkvitaeki · claude-code · claude-code</sub>
 
 ### companies
 
@@ -3986,21 +4258,45 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
   <br>Aðalskoðun er fjórir staðir á 540994-2269. Staðfestu á HEIMILISFANGI þegar kt á fleiri en einn stað.
   <br><sub>2026-08-07 · baedi · greining · chat</sub>
 
+### profun
+
+- **Próf á lifandi síðu með innsprautuðum patch: gamla eintakið úr búntinu lifir áfram og setur sinn gamla stíl aftur inn undir sama id, og AppSettings geymir afrit í localStorage svo hermd skrif (Uppgerd) lifa yfir endurhleðslu og líta út eins og raunskrif.**
+  <br>Fjarlægðu <style> og kallaðu á útflutta festa() nýja eintaksins í SAMA tifi til að fá nýja stílinn. localStorage.clear() fyrir næsta próf og sannreyndu alltaf í grunninum hvort eitthvað skrifaðist. Mælt 02.12.2026 (539/543/546). tools/minni.cjs --skra skilar 401 (anon má ekki skrifa í charlize_knowl
+  <br><sub>2026-12-02 · kerfi · spjall 02.12.2026 · claude-code</sub>
+- **Viðmótspróf á Þjónustuborði Slökkvitækis (368): borðið er í Shadow DOM — document.querySelector finnur ekkert þótt Playwright waitForSelector finni; nota locator (boundingBox/textContent/screenshot). Borðið endurteiknast fyrstu sekúndurnar, bíða ~6 s. Appið reynir POST á year_factcheck við hleðslu (grípa). Innskráning hermd með /api/hub-adgangar => {gate:true, authed:true, user:{nn:'AS', rola:'Admin'}}. Aðgangsstýring (495) faldi haus-hlekkina undir 820 px (display:none) — lagað 10.11.2026, þeir eru nú í eigin línu.**
+  <br><sub>2026-11-10 · slokkvitaeki · claude-code · claude-code</sub>
+
+### vidskiptategund
+
+- **Reikningstegund fylgir þjónustunni: gikkurinn set_vidskiptategund setur solur.vidskiptategund = source þegar source er kerfi.vidskiptategund einhverrar raðar í töflunni kerfi (02.12.2026). Stigleiðsla ber 'stigleidsla'.**
+  <br>sql/2026-12-02_reikningstegund_ur_kerfi.sql. Ný reikningstegund þarf líka að fara í listana sem undanskilja 'vatnsudakerfi' frá slökkvitækjaúttekt: 187 (2 staðir), 153:431, 190, 199, 253, 311, 175, 11, _adalmal-claude.cjs, gatt.cjs TEG_L, audit-para-tegund, og í grunninum auto_pair_customer_document
+  <br><sub>2026-12-02 · slokkvitaeki · sql · claude-code</sub>
+- **Reikningar deila allir doc_type=reikningur. Málarar (Ársskoðun-🧾, prófílspjöld, ársnet, rekstrarfélaga-merki, gátt) verða að splita á customer_documents.vidskiptategund. Ómerktir/ovisst fara AÐEINS á úttekt, aldrei á bæði. Sleppa aðeins explicit brunakerfi og bud. Ekki DELETE-a document_pairs til að laga útlit. Ekki búa til doc_type=brunakerfi-reikningur.**
+  <br>Reykingarbyssa 2026: par 1295 (service_type=uttekt, status=klarad) á Grandi tengdi úttektarskýrslu við CD 9436 = R-108001 (vidskiptategund=brunakerfi; PDF er Plaza / Aðalstræti 6). R-108001 er EKKI í solur. Display-lagfæring í 187/153/199/175/gatt (isUttektInvoiceTeg, invUtByY/invBrByY). Par 1295 st
+  <br><sub>2026-08-25 · slokkvitaeki · kóði 25.08.2026 · cursor</sub>
+
+### thjonustuverkstaedi
+
+- **Vinnublaða-klippa (vinnublad_utklippur) sést á Þjónustuverkstæði aðeins á spjöldum Í vinnslu í Spjöld/Breitt-ham, ekki í Listi eða Búið. Félag með last_year_inspected = árið kemst aðeins í vinnslu með vistuðum drögum, tæki á verkstæði eða ▶ Í vinnslu (setur last_year_inspected 0). Mælt 02.12.2026.**
+  <br><sub>2026-12-02 · slokkvitaeki · claude-code · claude-code</sub>
+- **Þjónustuverkstæði (patch 190, 10.11.2026): tæki félags á verkstæði (uttaeki.status loaned) → félagið í vinnslu (476), skref 1 Farið + 2 Verkst. kvikna sjálf (afleidd, skýrt afhak vinnur) og kortið sýnir N á verkstæði; talan er sótt aftur eftir 20 sek. Vinnublað-útklippur: tafla vinnublad_utklippur, samanbrotinn hluti á spjaldi.**
+  <br><sub>2026-11-10 · slokkvitaeki · claude-code · claude-code</sub>
+
+### afslattur
+
+- **Agnar 25.11.2026: allt tengt Bílabúð Benna og Nesdekk er með 15% afslátt á nýjum tækjum og þjónustu. Afsláttarhópur 3 „Bílabúð Benna og Nesdekk“ ber nú 15% á ný tæki og vörur, hleðslu, yfirferð, brunaslöngur og reykskynjara. Félög í hópnum: #532 Bílabúð Benna (Krókháls 9), #1612 Fiskislóð, #219 Nesdekk Dekkjalager, #1853 Nesdekk Dalshraun 10 og #1947 Vagneignir ehf. – Nesdekk (bætt við 25.11).**
+  <br>Orð Agnars: „mátt síðan laga afsláttinn,,, allt tengt bílabúð benna, nesdekk, eru með 15% afslátt á nyjum tækjum og þjónustu“. Kemur í stað #1605 og #1609 (05.11.2026: aðeins ný tæki −20%). „Aðrir þjónustuliðir“ (general_service_pct: vinna, akstur, skýrslugerð) voru látnir standa auðir, því reikning
+  <br><sub>2026-11-25 · baedi · agnar · claude-code</sub>
+- **Stólpi-afslátturinn ER til (gagnstætt BEIDNIR B8): frjáls texti „Áminning (Stolpi): …" á 52 félögum, 30 bera prósentu, 23 stemma við sjálfvirka afsláttinn, 7 ekki (Véltindar 30 % vs 25 %, Hlekkir sf 50 % af CO₂ vs 0 %, 5 Center Hótel 20 % úr hópnum); banner 363 sýnir Stólpi-línu með gulu merki, afritar aldrei sjálfkrafa. Afsláttarlög: afslattur_pct (skrifstaðir 255/158/285/03/188) < discount_tier_id (tier vinnur, jafnvel 0 %) < fast tilboðsverð; 129 effectivePct: handvirkt gildi á ferð (líka 0) trompar.**
+  <br>Lota 487c5a12 09.09.2026. Sjá docs/AFSLATTA-YFIRFERD.md.
+  <br><sub>2026-10-16 · slokkvitaeki · afrit lotu 487c5a12 · claude-code</sub>
+
 ### heimaleiga
 
 - **Gáttarverð Heimaleigu (portal_users.stillingar.serkjor, base 293/676/866) sett á samningsverðin 30.10.2026: yfirferð 2.000, hleðsla 4.350, slanga 2.500, akstur 2.400, skýrslugerð 0, ný tæki 25 %. Gáttin sýnir ekki inneign/ofrukkun. Afrit backup_20261120_portal_users_heimaleiga.**
   <br><sub>2026-11-20 · slokkvitaeki · claude-code · claude-code</sub>
 - **Heimaleiga ofrukkað 02.11.2026: einingaverð yfir samningi (2.700/4.400/2.500/3.500/3.000/-25%) á 18 reikningum jún 2025-okt 2026 = 45.519 kr án vsk (56.444 m/vsk) á 8 greiðendur (Heimaleiga ehf 20.703, S30 9.654, Eldsalir 8.539, Aegina 3.300, Mannheimar 1.108, Húsfélagið L42 1.108, EA Law 554, S&H 554). Heimild: reikningslinur + solur.linur; R-107457/R-107909 lesnir af PDF (ekki í reikningslinur). Varnarblað 27.10 (42.009) vantaði R-107457. Yfirlit A/B: slokkvitaeki/ut/heimaleiga-fundur-20261028/yfirlit-ofrukkad-20261102.pdf. Ný kjör Bjarndísar 30.10 (2.000/2.000/2.500/1.500/4.350/2.400/0/-25%) gilda fram í tímann. Ekki í B: R-107909, Bríetartún-tvígreiðsla (banki ÓMÆLT), 80%-skráning.**
   <br><sub>2026-11-02 · slokkvitaeki · claude-code · claude-code</sub>
-
-### afgreidsla
-
-- **Afgreiðsla, hamurinn „Bókanir“ (Agnar 19.11.2026: „geturðu sett auka ham fyrir svona“): bókunarpóstar og bókunarsímtöl fá gogn.flokkur = 'bokun' og birtast þá AÐEINS í flokknum „Bókanir“ á Þjónustuborðinu, símasíðunni og /afgreidsla.html — ekki í „Allt“ né tegundaflokkunum. Þjónninn sækir þá sér (eigið þak, 60).**
-  <br>Snið bókunarpósts: tegund 'tolvupostur', lykill 'nyr:boka-arleg-<fyrirtaeki_id>' (eða nyr:boka-uttekt-<id>), gogn { account: 'eldklar@eldklar.is', nytt: true, to: [netfang af spjaldi félagsins], subject, texti, fyrirtaeki_id, flokkur: 'bokun' }. Reglur: (1) ekkert heimilisfang í textann nema sannrey
-  <br><sub>2026-11-19 · kerfi · lota c9a58766 (19.11.2026) · claude-code</sub>
-- **Agnar 18.11.2026 um Afgreiðsluna: „Þetta er bara alls ekki vinnuborð“ · „Þetta á að vera portal, sendir mig þá þangað sem ég get gert eitthvað beint“ · „Ég vil helst geta gert allt beint þaðan af borðinu, að ég þurfi ekki að ýta á hliðarstikuna og leita“. Hver liður VERÐUR að bera auðkenni sem verða að dyrum; liður án þeirra er fyrir honum upplýsingagluggi.**
-  <br>Í LOFTINU (slokkvitaeki master 4abea360, 18.11.2026): hver liður í afgreidsla fær takka efst sem hringja eða opna málið, reikninginn og félagið — á /afgreidsla.html, í einingunni á Þjónustuborðinu (511) og á símasíðunni #tilbuin-verk (515). Þjónninn (netlify/functions/_afgreidsla-dyr.cjs) býr dyrnar
-  <br><sub>2026-11-18 · kerfi · lota c9a58766 (18.11.2026) · claude-code</sub>
 
 ### birting
 
@@ -4027,15 +4323,6 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
 - **pdf-parse v2 flytur út HLUT, ekki fall — gamla kallið pdf(buf) hrynur og þarf new PDFParse({data}).getText()**
   <br>doc-indexer.js sat á main með v1-kallinu eftir að package.json var uppfært í ^2.4.5; hefði hrunið á fyrsta PDF. Lagað 28.8.2026 eftir mynstrinu sem redder.js notaði þegar.
   <br><sub>2026-08-28 · kerfi · kóði · claude-code</sub>
-
-### tekjur
-
-- **Tekjuskilgreiningar mældar 15.11.2026 fyrir markmið Tonys: Slökkvitæki = solur status=final, upphaed_an_vsk, kreditnótur DREGNAR FRÁ (neikvæðar), eftir created_at-mánuði (solur hefst 04.05.2026; eldra í stolpi_reikningar). Brunahólf = Payday invoices PAID/SENT, hofudstoll, eftir gjalddaga — BRÁÐABIRGÐA, ekkert borð taldi tekjur Brunahólfs og invoiceDate er ekki vistað úr Payday. Grunnlína (ág–okt 2026) 18.708.725 kr/mán án VSK (SL 5,53 m, BH 13,18 m); markmið nóv. 2027 37,4 m/mán. Hagnaður ómælanlegur (laun utan kerfis, bankagögn til 15.05/15.06, kostnaðarverð á 26 af 143 virkum vörum).**
-  <br>489-borðið telur sölu með VSK og sleppir kreditnótum (tvítelur endurgerða reikninga ~1,2 m í ág og sept) — því EKKI sú tala fyrir markmiðið. Reikningsfærsla Brunahólfs: 24,5 m/mán nóv–apr á móti 14,0 m/mán maí–okt (−43 %); Payday-þekja fyrir mitt ár óstaðfest.
-  <br><sub>2026-11-15 · baedi · Claude Code 15.11.2026 (SQL) · tony-stark</sub>
-- **Legacy Skattskilayfirlit í 00-legacy.js má ekki setja onclick á #_pm_csv_export án null-varnar — tekjur.js eyðir #income-main á fyrsta paint og þá verður unhandledrejection (Cannot set properties of null (setting onclick)).**
-  <br>Lagað 29.8.2026: _tekjurOwnsIncome() + isConnected-endurkast eftir await + if (!csvBtn) return. Sama vörn á backup-btn og sms-save-btn. X-Frame-Options á að vera SAMEORIGIN (ekki DENY) því 320-device-frame.js ramma sama uppruna.
-  <br><sub>2026-08-29 · slokkvitaeki · kóði · claude-code</sub>
 
 ### arnold
 
@@ -4208,23 +4495,74 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
   <br>Lausn: merge-a/loka draft-PR-um áður en lagst er á koddann, eða segja sessioninu að hætta að fylgjast með. Vakningar sjást og slökkvast með list_triggers/delete_trigger. Gömul risa-session (500M+ cache-lestrar) eru líka dýr í endurvakningu — nýtt lítið session per verk er ódýrara.
   <br><sub>2026-08-08 · kerfi · claude-code · claude-code</sub>
 
-### sopun
+### verkfaeri
 
-- **SOPUN 19.11.2026 (sjalfvirk): engin Supabase-MCP og enginn repo-adgangur i thessari keyrslu - lesid med publishable key. js_error n=4 eru allar ur GOMLUM bundlum (SyntaxError i _bundle-3.7995233575 10.11; TaekiSaga.saekja 14.10) - allir 7 lifandi bundlar standast node --check 19.11, svo villurnar eru urelt. promise_rejection 'hluti' (68) thegar lagad 16.11 (d8393984), engin ny sidan 04.11. Opid og thurfa Agnar: payday_xml_hafnad n=11 (Payday hafnar XML; 5+ reikningar EKKI sendir i posti vegna vantar netfang - adeins krafa), sala_krafa_an_kunna n=2 (sala 1293, 1298 greitt_sidar an kt), localstorage_fullt n=12 (sidast 10.11), sms_send_failed (Twilio KYC Trust Hub), greining_* (HMS stadfang Fossanesi 800). automation_triggers: arnold-vaktin 320 timamork 37 min (Alhella 7) 18.11; verkefna-vaktin 315 'Unknown workflow'. Email-workflow ekki keyrt sidan 26.08. PATCH resolved enn 0 radir (RLS).**
-  <br>sweep
-  <br><sub>2026-11-19 · slokkvitaeki · — · —</sub>
+- **tools/minni.cjs hrundi 03.12.2026 á Skrifstofutölvu með „Assertion failed: !(handle->flags & UV_HANDLE_CLOSING), src\win\async.c" — bæði --skra og --uppfaera, ekkert skráðist**
+  <br>Varaleið: insert beint í charlize_knowledge um Supabase-tólið. docs/MINNISBOK.md var ekki endurnýjuð í þeirri lotu.
+  <br><sub>2026-12-03 · slokkvitaeki · skel 03.12.2026 · claude-code</sub>
+
+### skyrsla-reikningur
+
+- **Spjaldið „Skýrsla og reikningur" hægra megin í vinnuformum þjónustu er EITT sameiginlegt: js/patches/546-skyrsla-reikningur.js, SkyrslaReikningur.festa(el, cfg). Úðakerfi (539) og stigleiðsla (543) nota það síðan 02.12.2026.**
+  <br>Ný þjónusta festir það á <aside data-sr-host> EFTIR hverja teikningu (aldrei hluti af html-strengnum sem formið ber saman, annars þurrkast óvistaður innsláttur). Verðlínur vistast í skodanir[k].verd með þröngum patch (vistaVerd) og fara aldrei með skoðunarpatchinum. cfg.sjalf segir hvaða verðlistali
+  <br><sub>2026-12-02 · slokkvitaeki · kóði · claude-code</sub>
+
+### afslaettir
+
+- **Sérkjör (prófíll, flipinn Sérkjör) bera frá 30.11.2026 (2104fd5) töfluna „Gildandi kjör" efst í ._afsl-box (307): flokk fyrir flokk hvað gildir (fast verð án vsk · % afsláttur · listaverð) og heimildin (afsláttarhópur / sjálfvirkur afsláttur), reiknað með DiscountEngine (tierFast › tierPct, líka 0 % › sjálfvirkt % › listaverð) — test/afsl-kjor.test.cjs ber töfluna saman við calculateLineItemPrice. Boxin þrjú (296 hópur · 255 sjálfvirkt % · 113 tilboðsverð) eru ÓBREYTT undir „Breyta kjörum"; þau voru ekki sameinuð í eitt (þrjár vistunarleiðir). Hausinn (413) segir hvað ræður í stað „N % sjálfvirkur afsláttur". Tilefni: Agnar: „Afsláttarkjörin þurfa að vera skýrari" — verðin stóðu án heita (heiti aðeins í title). Varúð úr 307: aldrei skrifa sama HTML aftur í kassann (lykkja þar slökkti á peningavörn 271, 18.09.2026).**
+  <br><sub>2026-11-30 · slokkvitaeki · lota 30.11.2026 · —</sub>
+
+### zoom
+
+- **Út-zoom hefur lægsta gildi (333, 29.11.2026): simi_sidustaerd.golf.{simi,tolva}, sjálfgefið 50 %, val 40/50/60/70 í Stærð-blaðinu; sleði, − , vistaðar stærðir og klípa út fara ekki undir; óstillt síða undir gólfi er ekki hækkuð. Teikning Tæki-flipi: samanbrot í patch 542 (AppSettings teikning_samanbrot, 1 = fellt; sjálfgefið allt fellt á síma). Rekstrarfélög Byggingar: Spjöld-ham í 175 (Vidmot rf.spjold; óvalið = spjöld á síma), CSS-umbreyting á sömu töflu. Athugið: headless 390 án farsímahams gefur body display:flex (has-mobnav) og þrönga .view — gildra í prófum, ekki villa.**
+  <br><sub>2026-11-29 · slokkvitaeki · lota 29.11.2026 · —</sub>
+
+### vatnsudakerfi
+
+- **Úðakerfi — vinnuumhverfið (29.11.2026, LIVE ad6d19f4 → 59efa4f5/b13576fd): 540 yfirsýn ársfjórðungsskoðana efst á Brunakerfisþjónustu (#brunakerfi) og Brunakerfi yfirliti (#brunayfirlit); skoðun MEÐ degi í vinnuformi 539 verður að skýrsluröð customer_documents doc_type=vatnsudakerfi (source app, found_by vinnuform-539, lykill skyrsla_vidbot->>k, ein röð per fid+tímabil) sem _unnid-sl/tekjur-beint dagsetja úðakerfissölu á, OG að PDF-ársfjórðungsskýrslu (541) í samningar/udakerfi-skyrslur/<fid>/ sem Þjónustugáttin sýnir kúnnanum sem „Úðaslökkvikerfi" (gatt.cjs REPORT_TYPES, PDF um gatt-doc). Án dags fara röðin og PDF-ið. Dagskrártegund Úðakerfisskoðun í 303/368/420.**
+  <br>Agnar: „það þarf eitthvað vinnuumhverfi í kringum þetta … 4× ári" og „myndi kannski teljast vera ársfjórðungsskýrslur". Reglur: staðan reiknast AÐEINS með UdaVinnuform.vfUr/yfirlit (539) — 540 afritar ekki; ein ræma per hýsil (einn hnútur á tveimur hýslum toguðu MutationObserver-arnir á milli sín); 
+  <br><sub>2026-11-29 · slokkvitaeki · lota 73a72634 · 29.11.2026 · commit ad6d19f4 (2b3dcf52 + c2229fe1) · claude-code</sub>
+
+### flokkun
+
+- **Kerfið „stigleidsla“ (Stigleiðsla) bættist við stadur_kerfi 27.11.2026: check-skorðan, KERFI í 449a, KERFI_ROD/KERFI_HEITI í gatt/portal.js og KERFI_LEYFD í gatt.cjs. Engin röð í flokkar_krofur (krafan ræðst af hæð húss, HMS-leiðb. 9.8.5).**
+  <br>tools/greina-hop.cjs keyrir ekki lengur með anon-lyklinum: app_settings og fyrirtaeki svara 401 (mælt 27.11.2026). bygging-uppl krefst nú innskráningar starfsmanns; með uid-10 kökunni svarar fallið. Hópgreining þarf því annaðhvort service-lykil eða að fara um fallið með köku.
+  <br><sub>2026-11-27 · slokkvitaeki · sql/2026-11-27_stadur_kerfi_stigleidsla.sql · lota 27.11.2026 · claude</sub>
+
+### gatakort
+
+- **Gatakortsverk 9 „Borgarspítalinn Fossvogi · gatakort“ stofnað 25.11.2026 að ósk Agnars: 8 hæðir (0H–7H) sem rastamyndir úr glærum 1–8 af 10 (Frumteikning 28.05.2021), ajour_nafn NULL, 0 skráningar. Tólin -veggir/-nemar/-skr-festa mega EKKI keyrast óbreytt á þessar myndir: rauð, gul og blá MERKI (181 alls: 37 rauð, 125 gul, 19 blá) eru brennd inn í rastann, rauða er ekki EI-veggur.**
+  <br>Engin vörpun, engin deildaskipting, enginn vektor. Glærur 9–10 (líklega litaskýring) vantar. Myndir liggja í opnu fötunni skraning undir verk/9/. Dagbók: brunaholf/.claude/skills/gatakort-nytt-husnaedi/FOSSVOGUR-DAGBOK.md
+  <br><sub>2026-11-25 · kerfi · claude-code · claude-code</sub>
+
+### vidskiptavinir-hreinsun
+
+- **Granítsmiðjan ehf. (kt 480816-0210) hreinsuð 24.11.2026: einn greiðandi customers_base 237 og eitt verkstæði #687 undir nafninu „Granítsmiðjan ehf.“, póstnúmer 210. source_f_id 237 settur 737→687. Soft-eyddur vidskiptavinir 210 óhreyfður. Ekkert Payday-kall og enginn Payday-viðskiptavinur stofnaður.**
+  <br>2024: skýrsla 760 (verkstæði, 2 léttvatn+slanga) var ranglega merkt is_duplicate af 2084; flaggið tekið af. Reikningur R-106004 (2616) færður til baka af #737/base 406 yfir á #687/base 237 og paraður við 760 (nýtt par 1757, klarad). 2084 er úttekt herbergjaleigu (4 léttvatn+slanga, haus Herbergjalei
+  <br><sub>2026-11-24 · slokkvitaeki · lota 24.11.2026 (Granítsmiðjan hreinsun) · póstsvörun</sub>
+
+### arnold-vaktin
+
+- **ARNOLD-VAKTIN BRENNUR PENING ÁN ÚTKOMU (mælt 20.11.2026): 6 villur af 11 keyrslum (55 %) og 37,89 USD samanlagt á MISHEPPNUÐUM lotum. Ríkjandi bilunarmynd er 'hámarki snúninga náð (80) án loka' — lotan snýst 81 snúning, skrifar tokst:false og TÓMA samantekt, og kostar ~7 USD í hvert skipti. Þakið stöðvar lotuna en henni er aldrei skilað hálfnaðri, svo allur kostnaðurinn er tapaður.**
+  <br>Mæld tilvik (automation_triggers, workflow=arnold-vaktin, status=error): 20.11.2026 10:12 verk_id 67, Bílageymslan Blásölum 22-24 — 81 snúningur, 7,28 USD, 1.636 s, pdf 2, greining_id 67; 11.11.2026 verk_id 61, Lækjargata 32 húsfélag — 81 snúningur, 7,04 USD, 959 s; 06.11.2026 verk_id 60, Birkimelur
+  <br><sub>2026-11-20 · kerfi · sjalfvirk heilsu-sopun 20.11.2026 · sopun</sub>
+
+### tengingar
+
+- **MCP-þjónninn @modelcontextprotocol/server-postgres er AFLAGÐUR (npm: „Archived and unmaintained; no security guarantees", mælt 20.11.2026). Ekki mæla með honum fyrir tengingu við osfdzskyvisifcwyjkuk.**
+  <br>Hann var í uppsetningarskjali Annþórs þar til þetta var mælt. Í staðinn kom afagmenn/tools/sql.cjs — 60 línur, enginn þriðji aðili fær tengistrenginn, les STJORI_DB_URL úr umhverfi og strípar sslmode. Prófað: venjuleg fyrirspurn (1.380 fyrirtæki), --toflur, --dalkar, villumeðhöndlun og skýr villa þe
+  <br><sub>2026-11-20 · kerfi · lota 20.11.2026 · tengingar</sub>
+
+### hotel_muli
+
+- **Hótel Múli (fyrirtaeki id 1959) skráð í slökkvitækjaþjónustu 20.11.2026. Þrjár stadur_kerfi raðir: brunaviðvörunarkerfi (Dolph), vatnsúðakerfi/sprinkler (Terry) og reykskynjari/neyðarljós (Arnold). Tvítök 1956 og 1961 eytt. Sprinkler-tilboð á eftir að gera (Terry Crews svæði, vantar verðupplýsingar frá Agnari).**
+  <br><sub>2026-11-20 · baedi · — · —</sub>
 
 ### akvordun
 
 - **Stóreldhúsið 2026: Agnar ákvað 17.11.2026 að rukka EKKI leiguna á slökkvitækjum sem voru lánuð á sýningunni 3.–6.11.2026. Þrjú félög höfðu staðfest pöntun (Ölgerðin kt 680126-0110, Kjarnafæði Norðlenska kt 581289-1899, Fræðslusetur/Iban kt 551203-2980) en engin þeirra voru skráð í kerfið og engir reikningar verða gerðir. Leiguverð sem var í boði: 740 kr/dag léttvatn 6L, 384 kr/dag CO₂ 5kg (m.vsk). Eclipse ehf. (kt 660525-0760) var eina félagið sem fékk leigureikning áður (R-000940, 873.646 kr, greitt 02.10.2026).**
   <br>Póstur á slokkvitaeki@brunaholf.is skoðaður 17.11.2026; 12-pósta þráður um Stóreldhúsið leigumöguleika. Ákvörðunin felur burt borðsmál #1594 (Stóreldhúsið leiga órukkuð) úr yfirferð 10.11.
   <br><sub>2026-11-18 · slokkvitaeki · Póstskoðun Agnar + Claude 17.11.2026 · Claude</sub>
-
-### sala-reikningar
-
-- **Leiðrétta-drög (142, status drog, greitt_med reikningur) birtast í Ósendar og payday-push hefur enga drog-vörn (166:713, PP:122).**
-  <br>Lesið í kóða 17.11.2026, ekki keyrt; 0 slík drög til. Kreditfæra gamla reikninginn ÁÐUR en sá nýi er sendur.
-  <br><sub>2026-11-17 · kerfi · powerplan-7 · sala-reikningar</sub>
 
 ### lotuuttekt
 
@@ -4284,11 +4622,6 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
   <br>Mælt 10.11.2026: field_entries 3 raðir (2 efni, 1 punktur, Skúlagata 26, allar status new). HIDE_NAMES felur sex nöfn (Agnar 01.11) og Marcin (02.11), ALWAYS_NAMES = Agnar. „Dagurinn" (gátlistar per verk) sem Agnar samþykkti 01.11 var aldrei smíðað — ekki bæta við eiginleikum fyrr en appið er notað.
   <br><sub>2026-11-10 · brunaholf · sql · claude-code</sub>
 
-### profun
-
-- **Viðmótspróf á Þjónustuborði Slökkvitækis (368): borðið er í Shadow DOM — document.querySelector finnur ekkert þótt Playwright waitForSelector finni; nota locator (boundingBox/textContent/screenshot). Borðið endurteiknast fyrstu sekúndurnar, bíða ~6 s. Appið reynir POST á year_factcheck við hleðslu (grípa). Innskráning hermd með /api/hub-adgangar => {gate:true, authed:true, user:{nn:'AS', rola:'Admin'}}. Aðgangsstýring (495) faldi haus-hlekkina undir 820 px (display:none) — lagað 10.11.2026, þeir eru nú í eigin línu.**
-  <br><sub>2026-11-10 · slokkvitaeki · claude-code · claude-code</sub>
-
 ### vorumyndir
 
 - **Bakgrunnshreinsun vörumynda keyrir á skrifstofuvélinni: C:\Users\Slokkvitaeki\bakgrunnur\hreinsa.py (ISNet; BiRefNet fellur á minni vélarinnar), ein mynd per keyrslu, úttak í uttak3\.**
@@ -4305,11 +4638,6 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
 - **Í Design-lotu (claude.ai hönnunarflötur) stöðvaðist Artifact-birting á .dc.html skrám úr scratchpad á „Read permission rule"; engin deny-regla fannst í ~/.claude/settings*.json.** _(unverified)_
   <br>09.11.2026. Orsök ófundin. Hjáleið sem virkaði: senda Agnari skrárnar og hann setti þær sjálfur inn í flötinn. Hönnunarskrár með óvistanlegum reitum eru ekki afurð; Agnar vill raunverulega útfærslu í appinu.
   <br><sub>2026-11-10 · kerfi · spjall 09.11 · claude-code</sub>
-
-### thjonustuverkstaedi
-
-- **Þjónustuverkstæði (patch 190, 10.11.2026): tæki félags á verkstæði (uttaeki.status loaned) → félagið í vinnslu (476), skref 1 Farið + 2 Verkst. kvikna sjálf (afleidd, skýrt afhak vinnur) og kortið sýnir N á verkstæði; talan er sótt aftur eftir 20 sek. Vinnublað-útklippur: tafla vinnublad_utklippur, samanbrotinn hluti á spjaldi.**
-  <br><sub>2026-11-10 · slokkvitaeki · claude-code · claude-code</sub>
 
 ### arkitektur
 
@@ -4609,12 +4937,6 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
 - **Allar síðu-/útlitsbreytingar fara gegnum Stílstjóra-breytingakerfið (262/319/320) — joker notar það eða útvíkkar, aldrei partial override með !important á það sem kerfið stýrir**
   <br>Skráð 26.08.2026 að ósk Agnars svo kerfið skemmist ekki við partial override. Kerfið: 262-page-editor (reglur per hlut, Velja marga, hliðardokkun, bakgrunna-/hnappa-/glugga-gallerí, Útgáfur = heildar-snapshot í AppSettings), 319-column-drag (dálkabreiddir/jöfnun/raðhæð/letur/fela dálka/sticky/zebra 
   <br><sub>2026-08-26 · slokkvitaeki · agnar · claude-code</sub>
-
-### vidskiptategund
-
-- **Reikningar deila allir doc_type=reikningur. Málarar (Ársskoðun-🧾, prófílspjöld, ársnet, rekstrarfélaga-merki, gátt) verða að splita á customer_documents.vidskiptategund. Ómerktir/ovisst fara AÐEINS á úttekt, aldrei á bæði. Sleppa aðeins explicit brunakerfi og bud. Ekki DELETE-a document_pairs til að laga útlit. Ekki búa til doc_type=brunakerfi-reikningur.**
-  <br>Reykingarbyssa 2026: par 1295 (service_type=uttekt, status=klarad) á Grandi tengdi úttektarskýrslu við CD 9436 = R-108001 (vidskiptategund=brunakerfi; PDF er Plaza / Aðalstræti 6). R-108001 er EKKI í solur. Display-lagfæring í 187/153/199/175/gatt (isUttektInvoiceTeg, invUtByY/invBrByY). Par 1295 st
-  <br><sub>2026-08-25 · slokkvitaeki · kóði 25.08.2026 · cursor</sub>
 
 ### pwa
 

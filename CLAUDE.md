@@ -88,6 +88,11 @@ node tools/minni.cjs --skra "<staðreynd um EITT félag>" --topic taeki --scope 
 node tools/minni.cjs --uppfaera         # endurskrifa docs/MINNISBOK.md + committa
 ```
 
+**`--ferskt`, `--skra` og `--uppfaera` þurfa innskráningu (lagað 03.12.2026).** Anon-lykillinn missti aðgang að minninu við
+RLS-lokunina 23.11.2026 og þessi þrjú flögg svöruðu 401 á öllum vélum; bókin var ekki endurskrifuð 20.11.–03.12. Tólið reynir
+nú í röð: `SB_JWT` · `HUB_USER=<kaka lotunnar>` (kaflinn „Innskráning lotunnar", uid 10) · `luna-bridge/.env`. Svari það samt
+401 segir villan hvað vantar.
+
 **Þessi regla er nú þvinguð, ekki beðin um.** `SessionStart`-hookur í
 `.claude/settings.json` keyrir `minni.cjs` sjálfkrafa við upphaf hverrar lotu.
 Ástæðan er mæld: þessi regla sagði áður „lestu Charlize ÁÐUR en þú byrjar" með
