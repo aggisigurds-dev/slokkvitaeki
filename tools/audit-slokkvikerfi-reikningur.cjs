@@ -37,11 +37,11 @@ if (!/_kerfisSala = await kerfisSala\(sale\)/.test(pp) || !/attachment = _kerfis
 {
   const ks = fall(pp, 'kerfisSala'), fk = fall(pp, 'findKerfisPdf');
   const ekki = (pp.match(/const EKKI_KERFISSALA = new Set\(\[([^\]]*)\]\)/) || [])[1] || '';
-  for (const s of ['uttekt', 'vinnublad', 'slokkvikerfi', 'brunakerfi', 'pos', 'sala', 'bud']) if (ekki.indexOf("'" + s + "'") < 0) brot.push("payday-push: EKKI_KERFISSALA sleppir '" + s + "' — sú sala gæti fengið skýrslu sem kerfissala");
+  for (const s of ['uttekt', 'vinnublad', 'slokkvikerfi', 'brunakerfi', 'pos', 'sala', 'bud', 'sott']) if (ekki.indexOf("'" + s + "'") < 0) brot.push("payday-push: EKKI_KERFISSALA sleppir '" + s + "' — sú sala gæti fengið skýrslu sem kerfissala");
   if (!ks) brot.push('payday-push: kerfisSala finnst ekki');
   else {
     if (!/EKKI_KERFISSALA\.has\(src\)\) return null/.test(ks)) brot.push('payday-push: kerfisSala hafnar ekki eldri leiðum og búðarsölu (EKKI_KERFISSALA)');
-    if (!/m\[1\]\.toLowerCase\(\) !== src/.test(ks)) brot.push('payday-push: kerfisSala krefst ekki lykilsins [kóði:tímabil] í krafa_note með SAMA kóða og source');
+    if (!/const lyk = \(m && m\[1\]\.toLowerCase\(\) === src\) \? m\[2\]\.trim\(\) : '';\s*if \(!lyk && !KERFIS_SKRAARNOFN\[src\]\) return null;/.test(ks)) brot.push('payday-push: kerfisSala krefst ekki lykilsins [kóði:tímabil] með SAMA kóða og source (nema fyrir þekktu kerfin tvö, eins og 166)');
     if (!/rest\/v1\/kerfi\?kodi=eq\.\$\{encodeURIComponent\(src\)\}&virkt=is\.true/.test(ks)) brot.push('payday-push: kerfisSala staðfestir ekki að source sé kóði VIRKS kerfis í töflunni kerfi');
   }
   if (!fk) brot.push('payday-push: findKerfisPdf finnst ekki');
@@ -49,9 +49,11 @@ if (!/_kerfisSala = await kerfisSala\(sale\)/.test(pp) || !/attachment = _kerfis
     if (/company_attachments|fetchAppSettings|report_storage_path|explicit/i.test(fk)) brot.push('payday-push: findKerfisPdf les fyrirtækjaviðhengi eða slóð frá vafranum — þar eru slökkvitækjaskýrslur');
     if (!/fyrirtaeki_id=eq\.\$\{encodeURIComponent\(sale\.customer_id\)\}&doc_type=eq\.\$\{encodeURIComponent\(ks\.kodi\)\}/.test(fk)) brot.push('payday-push: findKerfisPdf síar ekki á stað sölunnar og doc_type kerfisins');
     if (!/String\(x\.k \|\| ''\) === ks\.k/.test(fk)) brot.push('payday-push: findKerfisPdf velur ekki skýrslu eftir tímabilslykli sölunnar');
+    if (!/sama\.length === 1 && \(!ks\.k \|\| !sama\[0\]\.k\) \? sama\[0\] : null/.test(fk)) brot.push('payday-push: varaleið findKerfisPdf er ekki bundin við EINA skýrslu ársins án lykils — skýrsla annars tímabils gæti farið með');
     if (/\|\|\s*d\[0\]/.test(fk)) brot.push('payday-push: findKerfisPdf grípur „nýjustu" skýrslu kerfisins án lykils (|| d[0])');
   }
-  if (!/gate: 'skyrsla_nidurhal', villa: _kerfisNidurhalVilla/.test(pp)) brot.push('payday-push: kerfisskýrsla sem fannst en náðist ekki úr geymslu stöðvar ekki sendinguna');
+  if (!/\n    if \(!attachment && _kerfisSala && _kerfisNidurhalVilla\) \{\s*return json\(409, \{\s*gate: 'skyrsla_nidurhal', villa: _kerfisNidurhalVilla/.test(pp)) brot.push('payday-push: kerfisskýrsla sem fannst en náðist ekki úr geymslu stöðvar ekki sendinguna');
+  if (!/if \(attachReport\) \{ try \{ _kerfisSala = await kerfisSala\(sale\); \} catch \(_\) \{ _kerfisSala = null; \} \}/.test(pp)) brot.push('payday-push: kast úr kerfisSala er ekki gripið — uppflettivilla felldi þá sendingu sem áður fór');
 }
 // 17.11.2026: úttektar-/vinnublaðssala fer um skyrslaFyrirSolu (ein heimild, _skyrsla-solu.cjs) — slóð úr vafranum er ekki notuð.
 if (!/sale\.source === 'slokkvikerfi'\s*\?\s*await findSlokkvikerfiPdf\(sale\)\s*:\s*sale\.source === 'brunakerfi'\s*\?\s*await findBrunakerfiPdf\(sale\)\s*:[\s\S]{0,600}?_skVal = await skyrslaFyrirSolu\(sale, site, customer,/.test(pp)) brot.push('payday-push: slökkvikerfis-/brunakerfissala sækir ekki skýrslu um sitt eigið fall (findSlokkvikerfiPdf / findBrunakerfiPdf)');
