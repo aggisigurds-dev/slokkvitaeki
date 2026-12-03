@@ -1394,7 +1394,7 @@
     '._bksr ._num{text-align:center}' +
     '._bksr h3{font-size:11px;font-weight:800;letter-spacing:.03em;margin:14px 0 5px;text-transform:uppercase}' +
     '._bksr h4{font-size:11.5px;font-weight:800;margin:0 0 3px}' +
-    '._bksr ._sig{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:26px;margin-top:8px}' +
+    '._bksr ._sig{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:26px;margin-top:8px;align-items:end}' +
     '._bksr ._sig ._ln{border-top:1px solid #444;padding-top:3px;font-size:8px;color:#666}' +
     '._bksr ._sig ._v{font-size:10.5px;font-weight:700;padding-bottom:3px;min-height:15px}' +
     '._bksr ._legal{font-size:7.5px;color:#666;margin-top:7px}' +
@@ -1419,7 +1419,14 @@
       '<div class="_sig">' +
         '<div><div class="_v">' + esc(s.meta.stadur || '') + '</div><div class="_ln">Staður</div></div>' +
         '<div><div class="_v">' + esc(m.dagsFmt) + '</div><div class="_ln">Dags.</div></div>' +
-        '<div><div class="_v">' + esc(s.meta.madur || '') + '</div><div class="_ln">F.h. Brunahólf slökkvitæki ehf.</div></div>' +
+        // 03.12.2026 (Agnar: „vil undirskriftirnar þangað líka"): undirskriftarmynd skoðunarmanns (168 UttektUndirritun, sama mynd og
+        // úttektarskýrslan) situr á línunni og nafnið fer undir hana; eigi nafnið enga mynd stendur það skrifað eins og áður.
+        (function () {
+          let um = ''; try { um = (window.UttektUndirritun && UttektUndirritun.fyrir && UttektUndirritun.fyrir(s.meta.madur)) || ''; } catch (_) {}
+          return um
+            ? '<div><div class="_v" style="padding-bottom:0;line-height:0"><img src="' + um + '" alt="Undirskrift" style="height:30px;display:block;margin:0 auto -2px"></div><div class="_ln">' + esc(s.meta.madur || '') + ' · F.h. Brunahólf slökkvitæki ehf.</div></div>'
+            : '<div><div class="_v">' + esc(s.meta.madur || '') + '</div><div class="_ln">F.h. Brunahólf slökkvitæki ehf.</div></div>';
+        })() +
       '</div>' +
       '<div class="_legal">' + esc(FOOT_1) + '<br>' + esc(FOOT_2) + '</div>' +
       '<div class="_costrip">' + esc(FOOT_CO) + '</div>';
@@ -1558,12 +1565,16 @@
       const cols = [[ML, 140, s.meta.stadur || ''], [ML + 166, 140, m.dagsFmt], [ML + 332, CW - 332, s.meta.madur || '']];
       const labs = ['Staður', 'Dags.', 'F.h. Brunahólf slökkvitæki ehf.'];
       cols.forEach((c, i) => {
+        // 03.12.2026: undirskriftarmynd skoðunarmanns (168 UttektUndirritun) á línunni — 30 pt há, innan 14 pt spássíunnar ofan við
+        // fótinn (LIMIT); nafnið fer þá í skýringarlínuna undir. Án myndar: nafnið skrifað á línuna eins og áður.
+        let mynd = false;
+        if (i === 2 && c[2]) { try { const u = window.UttektUndirritun; mynd = !!(u && u.teiknaPdf && u.teiknaPdf(doc, c[2], c[0], c[1], FOOT_TOP + 15, 30)); } catch (_) {} }
         doc.setFont('helvetica', 'bold'); doc.setFontSize(9);
-        doc.text(String(c[2]), c[0] + c[1] / 2, FOOT_TOP + 10, { align: 'center' });
+        if (!mynd) doc.text(String(c[2]), c[0] + c[1] / 2, FOOT_TOP + 10, { align: 'center' });
         doc.setDrawColor(68, 68, 68); doc.setLineWidth(0.7);
         doc.line(c[0], FOOT_TOP + 15, c[0] + c[1], FOOT_TOP + 15);
         doc.setFont('helvetica', 'normal'); doc.setFontSize(6.5); doc.setTextColor.apply(doc, GRAY);
-        doc.text(labs[i], c[0] + c[1] / 2, FOOT_TOP + 23, { align: 'center' });
+        doc.text(mynd ? String(c[2]) + ' · ' + labs[i] : labs[i], c[0] + c[1] / 2, FOOT_TOP + 23, { align: 'center' });
         doc.setTextColor.apply(doc, INK);
       });
       doc.setFontSize(6.5); doc.setTextColor.apply(doc, GRAY); doc.setFont('helvetica', 'normal');
