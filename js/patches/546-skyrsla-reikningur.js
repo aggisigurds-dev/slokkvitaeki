@@ -559,6 +559,11 @@
   // skolar óvistuðu við brottför (sími: visibilitychange er eini áreiðanlegi atburðurinn)
   document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'hidden') return; _s.forEach((st) => { if (st.ovistad && st.vistT) vistaNu(st, true).catch(() => {}); }); });
 
+  // 03.12.2026 (prófun á lifandi síðu): lína stóð á „verð vantar“ eftir að verðið var skráð í verðlistann, þar til smellt var á
+  // „↻ Endurreikna verð“. Verðlistinn (502) sendir `verdlistar-breytt` við hverja vistun → spjaldið teiknar sig aftur og
+  // samraema() fyllir AÐEINS í tóm verð — verð sem notandinn hefur slegið inn sjálfur stendur.
+  document.addEventListener('verdlistar-breytt', () => { _s.forEach((st) => { try { if (hysill(st)) endurteikna(st, false); } catch (_) {} }); });
+
   window.SkyrslaReikningur = { festa, reikna, samraema, num, fmtKr, version: '546' };
   console.log('[patch-546] Skýrsla og reikningur — sameiginlegt hægra spjald');
 })();

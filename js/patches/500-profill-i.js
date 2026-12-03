@@ -81,6 +81,8 @@
     ['slt', 'Slökkvitækjaþjónusta'],
     ['bk', 'Brunakerfisþjónusta'],
     ['ud', 'Vatnsúðakerfi'],   /* 28.11.2026 (Agnar): eigin þjónustuflipi, ljósblár — sést aðeins þegar kerfið er í þjónustu hjá okkur (stadur_kerfi) */
+    ['sk', 'Slökkvikerfi'],    /* 03.12.2026 (prófun á lifandi síðu): slökkvikerfisblaðið (386, 🍳) átti engan flipa — flísin þess var falin 28.11 og
+                                  blaðið sást aðeins undir „Brunakerfisþjónusta“ eftir komu af síðunni „Slökkvikerfis skoðun“. Sést þegar staðurinn á slökkvikerfi. */
     ['st', 'Stigleiðsla'],     /* 30.11.2026 (Agnar): eigin þjónustuflipi, messing — sést aðeins þegar staðurinn er í stigleiðsluþjónustu (v_thjonusta_stada) */
     ['teikn', 'Teikningar'],
     ['bygg', 'Byggingarupplýsingar'],
@@ -94,7 +96,7 @@
     ['#_hsp-spjald', 'slt'],
     ['#vbu-section', 'slt'],
     ['#_sks-tabs', 'slt bk'],   /* þjónustuflipar 274 (Slökkvitæki / Brunakerfi …) — sýnilegir í báðum, samstilltir við okkar flipa */
-    ['#_sks-host', 'bk'],
+    ['#_sks-host', 'sk'],
     ['#_sks-bru', 'bk'],
     ['#_kt450', 'bk adrar'],
     ['#_ud539', 'ud'],          /* vinnuform vatnsúðakerfis (539) */
@@ -134,6 +136,7 @@
     G + '[data-p2tab="bk"] > [data-p2t]:not([data-p2t~="bk"]),' +
     G + '[data-p2tab="ud"] > [data-p2t]:not([data-p2t~="ud"]),' +
     G + '[data-p2tab="st"] > [data-p2t]:not([data-p2t~="st"]),' +
+    G + '[data-p2tab="sk"] > [data-p2t]:not([data-p2t~="sk"]),' +
     G + '[data-p2tab="teikn"] > [data-p2t]:not([data-p2t~="teikn"]),' +
     G + '[data-p2tab="bygg"] > [data-p2t]:not([data-p2t~="bygg"]),' +
     G + '[data-p2tab="kjor"] > [data-p2t]:not([data-p2t~="kjor"]),' +
@@ -414,6 +417,7 @@
     M + ' .p2-flipar button[data-t="st"]:hover{filter:brightness(1.12)}' +
     M + ' .p2-flipar button[data-t="st"][aria-selected="true"]{background:linear-gradient(180deg,#c98a28,#774a0d);color:#fff;box-shadow:inset 0 3px 0 #ffd999,inset 0 1px 0 rgba(255,255,255,.28),0 -4px 16px rgba(233,189,106,.4)}' +
     M + ' .p2-flipar button[data-t="st"][hidden]{display:none!important}' +
+    M + ' .p2-flipar button[data-t="sk"][hidden]{display:none!important}' +
     M + '[data-p2tab] > .p2-flipar ~ [data-p2t]{border-radius:0 0 14px 14px}' +
     /* Teikningar-flipinn */
     '#companies-main .p2-teikn{background:#fff;border-radius:0 0 14px 14px;padding:16px 18px;color:#11141c;box-shadow:inset 0 1px 0 rgba(20,24,34,.08)}' +
@@ -1197,13 +1201,25 @@
        falið er bull" · Hótel Laxnes: „bara opnað bölvuðu skýrsluna"): BEINT kall á 386 í stað umboðssmells á falda flís. Vanti
        🚨-flísina (staðurinn skráður í þjónustu eftir að prófíllinn opnaðist, eða á annarri vél) er 386 beðið um að lesa aðildina
        aftur — þá byggist vinnusíðan og opnast, því flipinn stendur þegar á „bk". */
-    var vil = t === 'slt' ? 'ars' : (t === 'bk' ? 'bru' : '');
+    var vil = t === 'slt' ? 'ars' : (t === 'bk' ? 'bru' : (t === 'sk' ? 'slokk' : ''));
     if (vil) {
       var SK = window.SlokkvikerfiSkyrsla, fb = sel(m, '#_sks-tabs ._sks-tab[data-flipi="' + vil + '"]');
       if (fb) { if (!fb.classList.contains('on')) { if (SK && SK.veljaFlipa) SK.veljaFlipa(vil); else { m.__p2sks = true; fb.click(); m.__p2sks = false; } } }
       else if (vil === 'bru' && SK && SK.endurlesa && window._currentCompanyId) { try { SK.endurlesa(window._currentCompanyId).catch(function () {}); } catch (_) {} }
     }
   }
+
+  /* 03.12.2026: 386 opnar blað beint (komið af „Slökkvikerfis skoðun“ eða „Brunakerfis skoðun“) → flipinn fylgir. Áður stóð
+     prófíllinn á „Skjöl og reikningar“ og blaðið var byggt en falið. */
+  document.addEventListener('sks:beint', function (e) {
+    var fl = e && e.detail && e.detail.flipi, want = fl === 'slokk' ? 'sk' : (fl === 'bru' ? 'bk' : (fl === 'ars' ? 'slt' : ''));
+    if (!want) return;
+    window.__p2flipi = want;
+    var m = document.getElementById('companies-main');
+    if (!m || !m.getAttribute('data-p2tab') || m.getAttribute('data-p2tab') === want) return;
+    m.setAttribute('data-p2tab', want);
+    allt(m, '#p2-flipar button').forEach(function (x) { x.setAttribute('aria-selected', x.getAttribute('data-t') === want ? 'true' : 'false'); });
+  });
 
   function merkja(m) {
     KAFLAR.forEach(function (k) { var e = sel(m, k[0]); if (e && e.parentNode === m && e.getAttribute('data-p2t') !== k[1]) e.setAttribute('data-p2t', k[1]); });
@@ -1263,6 +1279,14 @@
       var su = stb.querySelector('.u'), sT = sOk ? ['árleg yfirferð', _stS.man || '', _stS.sidast ? 'síðast ' + _stS.sidast : ''].filter(Boolean).join(' · ') : '';
       if (su) { if (su.textContent !== sT) su.textContent = sT; su.hidden = !sT; }
       if (!sOk && m.getAttribute('data-p2tab') === 'st') velja(m, 'skjol');
+    }
+    /* 03.12.2026: slökkvikerfisflipinn — sýnilegur aðeins þegar staðurinn á slökkvikerfi (flís 386 er til); undirlínan er fjöldi kerfa */
+    var skFlis = sel(m, '#_sks-tabs ._sks-tab[data-flipi="slokk"]'), skb = sel(m, '#p2-flipar button[data-t="sk"]');
+    if (skb) {
+      var skOk = !!skFlis; if (skb.hidden !== !skOk) skb.hidden = !skOk;
+      var skU = skb.querySelector('.u'), skTu = skFlis ? skFlis.querySelector('._sks-tu') : null, skT = skTu ? skTu.textContent : '';
+      if (skU) { if (skU.textContent !== skT) skU.textContent = skT; skU.hidden = !skT; }
+      if (!skOk && m.getAttribute('data-p2tab') === 'sk' && window.SlokkvikerfiSkyrsla && document.getElementById('_sks-tabs')) velja(m, 'skjol');
     }
     var c = sel(m, '#p2-flipar button[data-t="slt"] .c');
     if (c) { c.textContent = d.nSlt ? d.nSlt : ''; c.hidden = !d.nSlt; }
@@ -1366,7 +1390,7 @@
   function smellur(e) {
     var m = e.currentTarget;
     var sk = e.target.closest('#_sks-tabs ._sks-tab');
-    if (sk && !m.__p2sks) { var want = sk.getAttribute('data-flipi') === 'ars' ? 'slt' : 'bk'; if (m.getAttribute('data-p2tab') !== want) { m.setAttribute('data-p2tab', want); allt(m, '#p2-flipar button').forEach(function (x) { x.setAttribute('aria-selected', x.getAttribute('data-t') === want ? 'true' : 'false'); }); window.__p2flipi = want; } return; }
+    if (sk && !m.__p2sks) { var want = sk.getAttribute('data-flipi') === 'ars' ? 'slt' : (sk.getAttribute('data-flipi') === 'slokk' ? 'sk' : 'bk'); if (m.getAttribute('data-p2tab') !== want) { m.setAttribute('data-p2tab', want); allt(m, '#p2-flipar button').forEach(function (x) { x.setAttribute('aria-selected', x.getAttribute('data-t') === want ? 'true' : 'false'); }); window.__p2flipi = want; } return; }
     var f = e.target.closest('#p2-flipar button[data-t]');
     if (f) { velja(m, f.getAttribute('data-t')); return; }
     var b = e.target.closest('[data-p2]'); if (!b || !m.contains(b)) return;
