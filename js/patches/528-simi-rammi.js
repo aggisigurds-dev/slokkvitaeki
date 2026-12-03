@@ -191,7 +191,7 @@
     /* 03.12.2026 (mælt í 390 px á lifandi síðu): stikan (64 px, z 2147481500) lá yfir neðstu tökkum heilsíðuglugga — í forskoðun
        reiknings stóð „✓ Staðfesta — búa til reikning“ á y 761–800 en stikan byrjar á y 780, svo smellurinn lenti á stikunni.
        Á meðan slíkur gluggi er opinn víkur stikan. */
-    'html.gluggi-yfir #_simi-dock{display:none!important}',   /* klasinn er haldinn réttum í 440-kyrrd (ekki :has() á <html>) */
+    'html.gluggi-yfir #_simi-dock,html.gluggi-yfir #_simi-dock *{visibility:hidden!important;pointer-events:none!important}',   /* ekki display: lyftaBolu() setur display:flex!important beint á hnútinn */   /* klasinn er haldinn réttum í 440-kyrrd (ekki :has() á <html>) */
     '#_simi-dock > *{position:relative!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;transform:none!important;margin:0!important;flex:none}'
   ].join('');
 
