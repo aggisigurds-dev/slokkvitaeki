@@ -427,9 +427,11 @@
       if (v) {
         const tb = v.closest('.ud-tb'); if (!tb) return;
         const g = safna(tb);
+        // 03.12.2026 (prófun 2): tómt spjald sagði „✓ Skoðun vistuð" þótt ekkert væri skráð — segir nú satt og vistar ekkert
+        if (!g.dags && !g.madur && !g.nota && !Object.values(g.atridi).some(Boolean)) { toast('Ekkert að vista — veldu skoðunardag og hakaðu við atriðin'); return; }
         if (!g.dags && (g.madur || g.nota || Object.values(g.atridi).some(Boolean))) { if (!window.confirm('Enginn skoðunardagur — vista samt sem undirbúning (telst ekki skoðað og engin skýrsla verður til)?')) return; }
         v.disabled = true; const t0 = v.textContent; v.textContent = 'Vistar…';
-        try { await vista(fid, { skodun: { k: tb.dataset.k, g } }); toast('✓ Skoðun vistuð · ' + tb.dataset.k); teikna(sec, fid); }
+        try { await vista(fid, { skodun: { k: tb.dataset.k, g } }); toast(g.dags ? '✓ Skoðun vistuð · ' + tb.dataset.k : '✓ Undirbúningur vistaður · ' + tb.dataset.k + ' (telst ekki skoðað)'); teikna(sec, fid); }
         catch (err) { v.disabled = false; v.textContent = t0; alert('Vistun mistókst: ' + ((err && err.message) || err)); }
       }
     });

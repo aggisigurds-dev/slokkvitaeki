@@ -65,7 +65,7 @@
       let hl = 481 / 214;
       try { const p = doc.getImageProperties(img); if (p && p.width > 0 && p.height > 0) hl = p.width / p.height; } catch (_) {}
       let h = hMax, bw = h * hl; if (bw > w) { bw = w; h = bw / hl; }
-      doc.addImage(img, 'PNG', x + (w - bw) / 2, lineY - h * 0.93, bw, h);
+      doc.addImage(img, 'PNG', x + (w - bw) / 2, lineY - h * 0.93, bw, h, 'undirskrift-' + String(nafn || '').length + '-' + img.length, 'FAST');   // 03.12.2026: þjöppuð — óþjöppuð bætti hún 406 kB við hverja skýrslu (mælt: 17 kB með FAST)
       return true;
     } catch (_) { return false; }
   }

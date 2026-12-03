@@ -2688,7 +2688,10 @@
   function kerfisLykill(s) { const src = String((s && s.source) || '').toLowerCase(); const m = /\[([a-z0-9_]+):([^\]]+)\]/i.exec(String((s && s.krafa_note) || '')); return m && m[1].toLowerCase() === src ? m[2] : ''; }
   function erKerfisSala(s) { const src = String((s && s.source) || '').toLowerCase(); return !EKKI_KERFI[src] && !!(KERFIS_NOFN[src] || kerfisLykill(s)); }
   function kerfisTegundir() { const t = new Set(Object.keys(KERFIS_NOFN)); (_state.all || []).forEach(s => { if (erKerfisSala(s)) t.add(String(s.source).toLowerCase()); }); return Array.from(t); }
-  function skyrslaNafn(s) { const src = String((s && s.source) || '').toLowerCase(); return src === 'slokkvikerfi' ? 'Slökkvikerfisskýrsla' : src === 'brunakerfi' ? 'Brunakerfisskýrsla' : erKerfisSala(s) ? (KERFIS_NOFN[src] || 'Skoðunarskýrsla') : 'Úttektarskýrsla'; }
+  // 03.12.2026 (prófun 2): tvær ársfjórðungsskýrslur sama árs hétu báðar „Vatnsúðakerfisskýrsla 2026" í sendiglugga og sem viðhengi.
+  // Lykill „2026-Q3" → „ Q3"; ársskýrsla (lykill „2026") fær ekkert viðskeyti.
+  function kerfisTimabil(s) { const m = /^\d{4}-(.+)$/.exec(kerfisLykill(s)); return m ? ' ' + m[1] : ''; }
+  function skyrslaNafn(s) { const src = String((s && s.source) || '').toLowerCase(); return src === 'slokkvikerfi' ? 'Slökkvikerfisskýrsla' : src === 'brunakerfi' ? 'Brunakerfisskýrsla' : erKerfisSala(s) ? (KERFIS_NOFN[src] || 'Skoðunarskýrsla') + kerfisTimabil(s) : 'Úttektarskýrsla'; }
   function resolveSkyrsla(s) {
     const yr = String(new Date(s.created_at || Date.now()).getFullYear());
     const candidateIds = [];
