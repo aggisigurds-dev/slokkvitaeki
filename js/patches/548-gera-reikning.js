@@ -95,7 +95,7 @@
     listar: {}, listiVilla: null, busy: false, sidast: null, madur: '',
     // v2 — vinnudrög
     drog: null, dirty: false, vist: '', vistKl: null, arekstur: null, vinna: '', vidhengi: [], upphledsla: 0,
-    nytt: null, nyttOpid: false, drogListi: [], drogVilla: null, drogOll: false, coNofn: {}, _endurheimt: false
+    nytt: null, nyttOpid: false, drogListi: [], drogVilla: null, drogOll: false, coNofn: {}, _endurP: null
   };
   let _nextLid = 1;
 
@@ -393,23 +393,26 @@
     nullstilla(); teikna(); hladaLista(false); hladaDrogLista();
   }
   // opnar síðast opnu drögin aftur eftir endurhleðslu / lokun appsins
-  async function endurheimta() {
-    if (S._endurheimt) return; S._endurheimt = true;
-    let L = null; try { L = JSON.parse(localStorage.getItem(LS_KEY) || 'null'); } catch (_) {}
-    if (!L || !L.gogn) return;
-    const sb = SB();
-    if (L.drog && L.drog.id && sb) {
-      let row = null; try { const r = await sb.from(TAFLA).select('*').eq('id', L.drog.id).maybeSingle(); row = r && r.data; } catch (_) {}
-      if (row && row.solur_id) { try { localStorage.removeItem(LS_KEY); } catch (_) {} return; }
-      if (row && !row.deleted_at && !L.dirty) { hladaIStodu(row, 'thjonn'); if (row.fyrirtaeki_id) await veljaFyrirtaeki(row.fyrirtaeki_id, true); teikna(); hladaLista(false); return; }
-      if (row && row.deleted_at) L.drog = null;   // hent annars staðar — óvistaða útgáfan verður ný drög
-    }
-    hladaIStodu(Object.assign({}, L.gogn, L.drog || {}), 'simi');
-    S.drog = L.drog || null;
-    if (L.gogn.fyrirtaeki_id) await veljaFyrirtaeki(L.gogn.fyrirtaeki_id, true);
-    S.dirty = !!L.dirty || !S.drog;
-    teikna(); hladaLista(false);
-    if (S.dirty && harInnihald()) { setVist('ovistad'); clearTimeout(_vistT); _vistT = setTimeout(vistaNu, 600); }
+  // Eitt loforð fyrir lotuna: annað kall (t.d. GeraReikning.opna) BÍÐUR eftir endurheimtinni sem er á leiðinni
+  function endurheimta() {
+    if (!S._endurP) S._endurP = (async () => {
+      let L = null; try { L = JSON.parse(localStorage.getItem(LS_KEY) || 'null'); } catch (_) {}
+      if (!L || !L.gogn) return;
+      const sb = SB();
+      if (L.drog && L.drog.id && sb) {
+        let row = null; try { const r = await sb.from(TAFLA).select('*').eq('id', L.drog.id).maybeSingle(); row = r && r.data; } catch (_) {}
+        if (row && row.solur_id) { try { localStorage.removeItem(LS_KEY); } catch (_) {} return; }
+        if (row && !row.deleted_at && !L.dirty) { hladaIStodu(row, 'thjonn'); if (row.fyrirtaeki_id) await veljaFyrirtaeki(row.fyrirtaeki_id, true); teikna(); hladaLista(false); return; }
+        if (row && row.deleted_at) L.drog = null;   // hent annars staðar — óvistaða útgáfan verður ný drög
+      }
+      hladaIStodu(Object.assign({}, L.gogn, L.drog || {}), 'simi');
+      S.drog = L.drog || null;
+      if (L.gogn.fyrirtaeki_id) await veljaFyrirtaeki(L.gogn.fyrirtaeki_id, true);
+      S.dirty = !!L.dirty || !S.drog;
+      teikna(); hladaLista(false);
+      if (S.dirty && harInnihald()) { setVist('ovistad'); clearTimeout(_vistT); _vistT = setTimeout(vistaNu, 600); }
+    })().catch((e) => { console.warn('[548] endurheimt', e); });
+    return S._endurP;
   }
 
   /* ── VIÐHENGI: 📷 mynd · 🧾 nóta (fer líka í Vasann) · 📎 skrá ───────────────────────────────────────────── */
@@ -995,8 +998,9 @@
     if (S.teg !== 'uttekt') hladaLista(false);
     hladaDrogLista();
   }
+  // Útskolun óháð .active: switchView-hjúpar annarra patcha geta hafa tekið .active af sýninni á undan þessum
   function hide() {
-    try { if (erVirk()) { clearTimeout(_vistT); _vistT = 0; skola(); } } catch (_) {}
+    try { if (S.dirty) { clearTimeout(_vistT); _vistT = 0; skola(); } } catch (_) {}
     try { const v = document.getElementById(VIEW_ID); if (v) { v.style.display = 'none'; v.classList.remove('active'); } } catch (_) {}
   }
   function navTakki() {
@@ -1034,10 +1038,16 @@
 
   window.GeraReikning = {
     // opna(fid?, { kerfi?, teg? }) — 549 opnar t.d. með { kerfi: 'stigleidsla', teg: 'utkall' }
-    opna: (fid, o) => {
+    opna: async (fid, o) => {
       o = o || {};
-      // Opin drög með efni fyrir ANNAÐ fyrirtæki: geymd (skola) og ný drög byrjuð — aldrei skrifað yfir verk í vinnslu
-      try { if (fid && (harInnihald() || S.drog) && (!S.co || +S.co.id !== +fid)) { clearTimeout(_vistT); _vistT = 0; skola(); nullstilla(); } } catch (_) {}
+      // Opin drög fyrir ANNAÐ fyrirtæki: fyrst endurheimt (fyrsta opnun lotunnar), svo vistuð til enda (kloraOpid bíður
+      // eftir skrifinu á leiðinni) og þá fyrst hreinsað — annars festi skrif á leiðinni gamla drög-númerið á nýja verkið.
+      try {
+        if (fid) {
+          await endurheimta();
+          if ((harInnihald() || S.drog) && (!S.co || +S.co.id !== +fid)) { if (!(await kloraOpid())) return; nullstilla(); }
+        }
+      } catch (_) {}
       if (o.kerfi && KERFI.some((x) => x.k === o.kerfi)) { S.kerfi = o.kerfi; S.listaLeit = ''; }
       if (o.teg && TEG.some((x) => x.k === o.teg)) S.teg = o.teg;
       if (window.App && App.switchView) App.switchView(NAV_KEY); else open();

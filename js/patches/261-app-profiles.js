@@ -297,7 +297,7 @@
     // stigleiðsla, Kröfu yfirlit, borðið hans, Vasinn, Sala og Gera reikning (548). Opnar á borðinu; `bordNafn` stillir
     // Þjónustuborðið á Binna í HANS síma (aðeins sé hann innskráður sem Binni og ekkert borð valið áður — sjá bordEiganda).
     { key: 'binni', emoji: '🔥', name: 'Binni Firestarter', color: '#0b0b0d', dark: '#000000', ikon: '22-eldur-metalraud.svg',
-      manifest: '/manifest-binni.json', home: 'bord', bordNafn: 'Binni',
+      manifest: '/manifest-binni.json', home: 'bord', bordNafn: 'Binni', hausNafn: 'Binni',
       blurb: 'Þjónusta á staðnum: ársskoðun, brunakerfi, slökkvikerfi, úðakerfi, stigleiðsla — og reikningur á staðnum',
       defaults: ['bord', 'gera-rukkun', 'arsskodun', 'brunaskra', 'slokkvikerfi', 'kerfi-vatnsudakerfi', 'kerfi-stigleidsla', 'krofu-yfirlit', 'sala', 'vasinn'] },
     // Bílstjóri er STANDALONE: engin botn-nav-skel (patch 219 á heilan
@@ -778,6 +778,8 @@
     var e = {
       key: a.key, manifest: a.manifest, home: a.home, stjornandaFremst: a.stjornandaFremst || null, standalone: a.standalone, defaults: a.defaults, custom: !!a.custom,
       emoji: ov.emoji || a.emoji, name: ov.name || a.name, blurb: ov.blurb || a.blurb,
+      // 04.12.2026: styttra nafn Í HAUSNUM (sími: „Binni Firestarter" klipptist í „Binni Fi"). Nafn úr ritlinum ræður samt.
+      hausNafn: ov.name ? null : (a.hausNafn || null),
       // 2026-09-08: táknið úr safninu fylgir sömu leið og hitt útlitið, svo það
       // birtist samstundis á spjaldi, haus, splash OG í manifestinu.
       ikon: ov.ikon || a.ikon || null,
@@ -1665,14 +1667,17 @@
   function erStjornandi() { return _rola === 'Admin'; }
   // 04.12.2026 (Binni Firestarter): app með `bordNafn` stillir Þjónustuborðið (350, vb_starfsmadur) á þann starfsmann — AÐEINS
   // sé hann sjálfur innskráður og ekkert borð valið áður á tækinu. Annars óbreytt: borðið er áfram valið í fellivalinu.
-  function bordEiganda(st) {
+  function bordEiganda(st, n) {
     try {
       var a = ACTIVE && APP_BY_KEY[ACTIVE]; if (!a || !a.bordNafn) return;
       var nafn = st && st.authed && st.user && String(st.user.nafn || '').trim();
       if (!nafn || nafn.split(' ')[0] !== a.bordNafn) return;
       if (localStorage.getItem('vb_starfsmadur')) return;
       var B = window.BordStarfsmadur;
-      if (B && B.set && (!B.list || B.list().indexOf(a.bordNafn) !== -1)) B.set(a.bordNafn);
+      // 350 er `defer` og keyrir oft Á EFTIR því að innskráningarstaðan (475, úr skyndiminni) skilar sér — mælt 04.12:
+      // BordStarfsmadur var ekki til við kaldræsingu og borðið varð „Agnar". Reynt aftur í allt að 10 s.
+      if (!B || !B.set) { n = (n || 0) + 1; if (n <= 40) setTimeout(function () { bordEiganda(st, n); }, 250); return; }
+      if (!B.list || B.list().indexOf(a.bordNafn) !== -1) B.set(a.bordNafn);
     } catch (_) {}
   }
   function saekjaRolu() {
@@ -1751,7 +1756,7 @@
     var isBoss = a.key === 'boss';
     var hdr = document.getElementById('_app-hdr') || document.createElement('div');
     hdr.id = '_app-hdr'; hdr.style.display = ''; hdr.style.background = isBoss ? BOSS_BG_CSS.replace('background:', '') : ('linear-gradient(180deg,' + a.color + ',' + a.dark + ')');
-    hdr.innerHTML = '<div class="nm">' + (isBoss ? bossCrownSvg(26) + '<span style="' + BOSS_GOLD_CSS + '">' + esc(a.name) + '</span>' : ikonHtml(a, 22) + ' ' + esc(a.name)) + '</div>' +
+    hdr.innerHTML = '<div class="nm">' + (isBoss ? bossCrownSvg(26) + '<span style="' + BOSS_GOLD_CSS + '">' + esc(a.name) + '</span>' : ikonHtml(a, 22) + ' ' + esc(a.hausNafn || a.name)) + '</div>' +
       // Textinn situr í ._applbl svo 316 geti falið hann og skilið EFTIR
       // táknið eitt í 36px reitnum (sjá athugasemd þar). Áður var klippt á
       // miðjum streng og hausinn sýndi „⚙ Þ" og „⤓ Se".

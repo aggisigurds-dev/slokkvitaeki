@@ -34,6 +34,10 @@
     const n = bordNafn();
     if (!n || !_fornafn || _fornafn !== n) return false;
     if (P('thjonustubord5.by_staff.' + n + '.einfalt') !== true) return false;
+    // Aðeins í persónulega hamnum: sé haminum breytt (t.d. Agnar á borði Binna) birtist fullt borð með hamastikunni,
+    // annars sæti Binni fastur í öðrum ham með stikuna falda.
+    const m = P('thjonustubord5.by_staff.' + n + '.mode');
+    if (m && m !== 'mitt') return false;
     return !fullt();
   }
 
@@ -45,7 +49,8 @@
     ':host([data-einfalt]) section.links,:host([data-einfalt]) .modes,:host([data-einfalt]) .flipar,:host([data-einfalt]) section.nedst,:host([data-einfalt]) .kpis{display:none!important}',
     // Leiðin út — lítil og neðst
     '.be550-ut{display:none}',
-    ':host([data-einfalt]) .be550-ut{display:flex;justify-content:center;margin:18px 0 8px}',
+    // Neðri spássían ber hnappinn upp fyrir botnstiku appsins (mælt 04.12 í 412 px: annars undir stikunni)
+    ':host([data-einfalt]) .be550-ut{display:flex;justify-content:center;margin:18px 0 130px}',
     '.be550-ut button{min-height:44px;padding:8px 16px;border:1px solid #aab2c0;border-radius:10px;background:#fff;color:#3d4452;font:600 14px system-ui,sans-serif;cursor:pointer}'
   ].join('\n');
 
@@ -70,8 +75,14 @@
     if (a !== v.hasAttribute('data-einfalt')) v.toggleAttribute('data-einfalt', a);
     return true;
   }
-  // Skuggarótin verður til við fyrstu opnun borðsins — nokkrar tilraunir eftir síðuskipti, svo hætt
-  function uppfaera() { (function t(n) { if (setja() || n > 12) return; setTimeout(() => t(n + 1), 250); })(0); }
+  // Skuggarótin verður til við fyrstu opnun borðsins (kaldræsing á síma: 5–9 s) — reynt í allt að 20 s, svo hætt.
+  // Ein keðja í einu: nýtt kall á meðan keðja bíður gerir ekkert (keðjan sem bíður sér nýjustu stöðuna).
+  let _bidur = false;
+  function uppfaera() {
+    if (setja() || _bidur) return;
+    _bidur = true;
+    (function t(n) { if (setja() || n > 80) { _bidur = false; return; } setTimeout(() => t(n + 1), 250); })(0);
+  }
 
   function notandi() {
     try {
