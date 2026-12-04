@@ -8,7 +8,9 @@
  *   thjonustubord5.by_staff.<nafn>.mode    = 'mitt'         ← persónulega vinnuborðið (engin mál, enginn Master)
  *   thjonustubord5.by_staff.<nafn>.mitt.first = ['dagskra','checklisti3']
  *   thjonustubord5.by_staff.<nafn>.flipi.mitt = 'dagskra+checklisti3'   ← Dagskráin yfir alla breiddina, listinn undir
- *   thjonustubord5.by_staff.<nafn>.dagskra_syn = '<nafn>'  ← hans verk og hans reitir („punktarnir") undir dögunum
+ *   thjonustubord5.by_staff.<nafn>.dagskra_syn = 'Allir'   ← AÐALDAGATALIÐ: sameiginlegu reitirnir („punktarnir") og verk
+ *                                                              allra. Agnar 04.12.2026: „fínt að dagatalið hans sé tengt við
+ *                                                              aðal dagatalið svo allir sjá það" (var '<nafn>' = aðeins hans).
  *   skipulagsbord.by_staff.<nafn>.chk_opid.checklisti3 = true  ← Checklisti 3 er HANS listi (368 geymir hann per borð)
  *
  * HVENÆR: aðeins þegar borðið sem er opið (350 BordStarfsmadur) ber `einfalt` OG sá sem er innskráður heitir sama
