@@ -318,6 +318,8 @@ fært, orðrétt. Hver þeirra hleðst AÐEINS þegar hann er kallaður til.
 
 Kveikjuorð (copy-paste): [`docs/TRIGGERS.md`](docs/TRIGGERS.md) — `hindra klúður`, `villuleit`, `variant`, `kennitala`, `skýrsla`, `reikningur`, `krafa`, `RLS`, `hraði`, `kort`, `prentun`, … Agentaskrá: [`docs/AGENTASKRA.md`](docs/AGENTASKRA.md).
 
+**Heilt teymi í einni skipun (04.12.2026):** `/landsspitalinn` (NLSH, `dr-house` stjórnar) · `/krofuyfirlit` (Kröfu yfirlit Brunahólfs, `rukkari` stjórnar) · `/ajour` (`gagnaleidslur` stjórnar). Skipunin kallar teymið saman og aðallotan stýrir verkinu til enda. Hún virkar úr hvaða möppu sem er: `agenta-bendlar.cjs` skrifar bendil í `~/.claude/skills` fyrir hvert skill sem ber línuna `<!-- skipun-alls-stadar -->`. Heimaskrár: `brunaholf/.claude/skills/<nafn>/SKILL.md`.
+
 **Notkun:** kallaðu á sérfræðinginn með Agent-tólinu (`subagent_type`), eða lestu skrána
 hans beint þegar þú þarft bara þekkinguna. **Ekki afrita innihald þeirra hingað** — ein
 staðreynd á að eiga sér einn stað, annars rekur hún í sundur.

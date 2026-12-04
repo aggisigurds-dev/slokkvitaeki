@@ -6,6 +6,10 @@
  * Þetta tól skrifar BENDIL fyrir hvern agent þangað: sama nafn, lýsing og tól, en fyrirmælin eru
  * „lestu heimaskrána". Efnið er aldrei afritað, svo ekkert rekur í sundur.
  *
+ * SKIPANIR (04.12.2026): skill sem ber línuna `<!-- skipun-alls-stadar -->` í SKILL.md fær líka bendil, í
+ * ~/.claude/skills/<nafn>/SKILL.md, svo `/<nafn>` virki úr hvaða möppu sem er (t.d. /landsspitalinn, /krofuyfirlit, /ajour).
+ * Í úttakinu bera skipanir skástrik fremst.
+ *
  *   node tools/agenta-bendlar.cjs             staða (skrifar ekkert; exit 1 ef eitthvað vantar eða er úrelt)
  *   node tools/agenta-bendlar.cjs --sync      skrifar og uppfærir bendla
  *   node tools/agenta-bendlar.cjs --hreinsa   eyðir eigin bendlum sem eiga ekki lengur heimaskrá
@@ -19,6 +23,7 @@ const { execFileSync } = require('child_process');
 
 const MERKI = '<!-- agenta-bendill';
 const SYSTUR = ['brunaholf', 'kjarni'];
+const SKIPUN = '<!-- skipun-alls-stadar -->';
 
 // Worktree (slokkvitaeki-wt-…) hverfur þegar lotu lýkur; bendill verður að vísa á aðaleintakið.
 function adalrot() {
@@ -55,6 +60,40 @@ function heimaskrar() {
     }
   }
   return agentar;
+}
+
+// Skills sem eiga að vera kallanleg sem /<nafn> alls staðar: aðeins þau sem bera SKIPUN-merkið.
+function skipanir() {
+  const rot = adalrot();
+  const m = new Map();
+  for (const r of [rot, ...SYSTUR.map((s) => path.join(rot, '..', s))]) {
+    const dir = path.join(r, '.claude', 'skills');
+    if (!fs.existsSync(dir)) continue;
+    for (const d of fs.readdirSync(dir).sort()) {
+      const skra = path.resolve(dir, d, 'SKILL.md');
+      if (!fs.existsSync(skra) || !fs.readFileSync(skra, 'utf8').includes(SKIPUN)) continue;
+      const s = lesa(skra);
+      if (s && !m.has(s.nafn)) m.set(s.nafn, { fm: s.fm, skra, repo: path.basename(path.resolve(r)) });
+    }
+  }
+  return m;
+}
+
+function skipunarbendill(nafn, s) {
+  return [
+    '---', s.fm, '---',
+    `${MERKI} · skipun · búinn til af slokkvitaeki/tools/agenta-bendlar.cjs · breyttu heimaskránni, aldrei þessari skrá -->`,
+    '',
+    `Skipunin \`/${nafn}\` á heima í repóinu \`${s.repo}\`. Þessi skrá er bendill: fyrirmælin standa í heimaskránni.`,
+    '',
+    'Fyrsta verk, á undan öllu öðru: lestu heimaskrána ALLA með Read-tólinu og fylgdu henni. Verkið er textinn sem fylgdi skipuninni.',
+    '',
+    `- ${s.skra}`,
+    '',
+    'Slóðir sem heimaskráin nefnir (tools/…, docs/…, netlify/…, ../<önnur skipun>/SKILL.md) eru miðaðar við hana og rót þess repós.',
+    'Finnist heimaskráin ekki: segðu það í fyrstu línu svarsins og haltu ekki áfram eftir minni.',
+    '',
+  ].join('\n');
 }
 
 function bendill(nafn, a) {
@@ -108,7 +147,36 @@ function samstilla({ skrifa = false, hreinsa = false, yfirtaka = false } = {}) {
       if (hreinsa) { fs.unlinkSync(p); st.eytt.push(nafn); } else st.munadarlaust.push(nafn);
     }
   }
-  return { mark, fjoldi: heim.size, st };
+  // Skipanir: sama regla og um agenta, en skill er mappa með SKILL.md.
+  const sk = skipanir();
+  const skmark = path.join(cfg, 'skills');
+  for (const [nafn, s] of sk) {
+    const p = path.join(skmark, nafn, 'SKILL.md');
+    const vil = skipunarbendill(nafn, s);
+    const er = fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : null;
+    if (er === vil) { st.ok.push('/' + nafn); continue; }
+    if (er !== null && !er.includes(MERKI)) {
+      if (!(skrifa && yfirtaka)) { st.handgert.push('/' + nafn); continue; }
+      const afr = path.join(cfg, 'agenta-bendlar-afrit', 'skills', nafn);
+      fs.mkdirSync(afr, { recursive: true });
+      fs.copyFileSync(p, path.join(afr, 'SKILL.md'));
+    }
+    if (!skrifa) { (er === null ? st.vantar : st.urelt).push('/' + nafn); continue; }
+    fs.mkdirSync(path.dirname(p), { recursive: true });
+    fs.writeFileSync(p, vil);
+    (er === null ? st.nytt : st.uppfaert).push('/' + nafn);
+  }
+  if (fs.existsSync(skmark)) {
+    for (const d of fs.readdirSync(skmark)) {
+      const p = path.join(skmark, d, 'SKILL.md');
+      if (sk.has(d) || !fs.existsSync(p) || !fs.readFileSync(p, 'utf8').includes(MERKI)) continue;
+      if (!hreinsa) { st.munadarlaust.push('/' + d); continue; }
+      fs.unlinkSync(p);
+      try { fs.rmdirSync(path.dirname(p)); } catch (_) { /* annað í möppunni: látið vera */ }
+      st.eytt.push('/' + d);
+    }
+  }
+  return { mark, fjoldi: heim.size, skipanir: sk.size, st };
 }
 
 if (require.main === module) {
@@ -126,7 +194,7 @@ if (require.main === module) {
   const lina = (heiti, l, nofn = true) => (l.length ? `  ${heiti}: ${l.length}${nofn ? ' (' + l.join(', ') + ')' : ''}` : null);
   if (!thogult || st.nytt.length + st.uppfaert.length + st.eytt.length) {
     console.log([
-      `Agenta-bendlar → ${r.mark} (${r.fjoldi} agentar með heimaskrá)`,
+      `Agenta-bendlar → ${r.mark} (${r.fjoldi} agentar með heimaskrá, ${r.skipanir} skipanir)`,
       lina('í lagi', st.ok, false), lina('nýir', st.nytt), lina('uppfærðir', st.uppfaert), lina('vantar', st.vantar),
       lina('úreltir', st.urelt), lina('handgerðir, ósnertir', st.handgert), lina('munaðarlausir', st.munadarlaust),
       lina('eytt', st.eytt),
