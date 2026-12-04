@@ -113,9 +113,10 @@
       R + ' .kt-eb{font:700 11px ' + MONO + ';letter-spacing:.2em;text-transform:uppercase;color:#f0a35a}',
       R + ' .kt-haus h1{font:700 26px/1.15 ' + DISP + ';margin:6px 0;color:#fff}',
       R + ' .kt-haus p{margin:0;font-size:14px;line-height:1.45;color:#d9dee6}',
-      R + ' .kt-endur{margin-top:12px;background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.35)}',
+      // Dökk hálfgegnsæ plata (ekki hvít .1): 313 les rgba(255,255,255,.1) sem hvítan grunn og skrifar dökkt blek á málminn.
+      R + ' .kt-btn.kt-endur{margin-top:12px;background:rgba(6,10,18,.35);color:#fff;border-color:rgba(255,255,255,.45)}',
       // Sími (~412 px): takkinn undir textanum — ofan á titlinum skar hann „Stigleiðsluþjónusta". Breitt: efst til hægri.
-      '@container (min-width:640px){' + R + ' .kt-haus h1{padding-right:150px}' + R + ' .kt-endur{position:absolute;top:14px;right:14px;margin:0}}',
+      '@container (min-width:640px){' + R + ' .kt-haus h1{padding-right:150px}' + R + ' .kt-btn.kt-endur{position:absolute;top:14px;right:14px;margin:0}}',
       R + ' .kt-sam{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}',
       R + ' .kt-sam span{background:#fff;border-radius:10px;padding:8px 12px;box-shadow:inset 0 0 0 1px rgba(20,24,34,.14);font-size:14px;color:#3d4452}',
       R + ' .kt-sam b{font:700 18px ' + MONO + ';color:#11141c;margin-right:4px}',
@@ -131,15 +132,17 @@
       R + ' .kt-pill.g{background:#e3f3e9;color:#0b4a26}',
       R + ' .kt-pill.a{background:#fdeee2;color:#8a2f0a}',
       R + ' .kt-pill.n{background:#eef1f5;color:#3d4452}',
-      R + ' .kt-b{display:flex;gap:6px;flex-wrap:wrap}',
+      R + ' .kt-b{display:flex;gap:10px;flex-wrap:wrap}',
       R + ' .kt-btn{min-height:44px;padding:8px 14px;border:1px solid #aab2c0;border-radius:10px;background:#fff;color:#11141c;font:600 14px ' + SANS + ';cursor:pointer;white-space:nowrap}',
       R + ' .kt-btn:hover{border-color:#11141c}',
+      R + ' .kt-btn.kt-endur:hover{border-color:#fff}',
       R + ' .kt-btn[disabled]{opacity:.55;cursor:default}',
       R + ' .kt-btn-r{background:linear-gradient(145deg,#010d05 0%,#0e5a2e 45%,#16783f 55%,#010f06 100%);color:#fff;border-color:#02160a}',
-      R + ' .kt-fot{margin-top:16px;opacity:.9}',
-      R + ' .kt-lab{font:700 11px ' + MONO + ';letter-spacing:.14em;text-transform:uppercase;color:#3d4452;margin:0 0 8px}',
-      R + ' .kt-mut{color:#4a5160;font-size:14px;padding:8px 2px}',
-      R + ' .kt-villa{color:#9a3412;font-weight:600;display:flex;gap:10px;align-items:center;flex-wrap:wrap}'
+      R + ' .kt-fot{margin-top:16px}',
+      // Joker 04.12: þessir stóðu beint á gráa síðugrunninum (~#9ba1ad) → 2,8–3,8:1. Hvít plata undir, ekki nýr litur.
+      R + ' .kt-lab{display:inline-block;background:#fff;border-radius:6px;padding:4px 8px;font:700 12px ' + MONO + ';letter-spacing:.14em;text-transform:uppercase;color:#3d4452;margin:0 0 8px}',
+      R + ' .kt-mut{color:#4a5160;font-size:14px;background:#fff;border-radius:10px;padding:10px 12px;box-shadow:inset 0 0 0 1px rgba(20,24,34,.14)}',
+      R + ' .kt-villa{color:#9a3412;font-weight:600;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#fff;border-radius:10px;padding:10px 12px;box-shadow:inset 0 0 0 1px rgba(20,24,34,.14);border-left:4px solid #9a3412}'
     ].join('\n');
     document.head.appendChild(st);
   }

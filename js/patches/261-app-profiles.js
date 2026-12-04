@@ -78,7 +78,11 @@
     mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
     shield: '<path d="M12 3l7.5 3v5.5c0 4.5-3.2 8-7.5 9.5-4.3-1.5-7.5-5-7.5-9.5V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
     brush: '<path d="M19 3l-8.5 8.5M14.5 3.5l6 6M10 12c-2.5 0-4 1.5-4 4 0 1.5-1 2.5-3 3 4 1.5 9 .5 9-4z"/>',
-    cube: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>'
+    cube: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>',
+    // 04.12.2026 (Binni Firestarter, Joker): Reikningur/Úðakerfi/Stigleiðsla fengu allar sjálfgefna skjalið
+    receipt: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h4"/>',
+    drop: '<path d="M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z"/>',
+    ladder: '<path d="M8 3v18M16 3v18M8 7h8M8 12h8M8 17h8"/>'
   };
   var B48_PGMAP = {
     'krofu-yfirlit': 'money', income: 'money', 'br-krofur': 'money', 'br-krofuyfirlit': 'money', 'br-skuldunautar': 'money',
@@ -92,7 +96,8 @@
     'br-vinnubok': 'doc', 'br-eydublod': 'doc', 'br-skyrslustod': 'doc', 'br-drogstod': 'inbox',
     'br-maeting': 'clock', 'br-dagurinn': 'sun', 'br-nlsh': 'hospital', 'br-jarvis': 'cpu',
     'br-raddminni': 'mic', 'br-kerfisheilsa': 'shield', 'br-thjonustugatt': 'users', turbopaint: 'brush', '3dwork': 'cube', brunaaaetlun: 'flame',
-    'br-driveleit': 'search', 'br-postleit': 'mail', 'br-efnisnotkun': 'cube', 'br-fra-verkstad': 'wrench', adalmal: 'list'
+    'br-driveleit': 'search', 'br-postleit': 'mail', 'br-efnisnotkun': 'cube', 'br-fra-verkstad': 'wrench', adalmal: 'list',
+    'gera-rukkun': 'receipt', 'kerfi-vatnsudakerfi': 'drop', 'kerfi-stigleidsla': 'ladder'
   };
   function pgIcon(p) {
     var t = (p && B48_PGMAP[p.k]) || (p && p.minarId ? 'grid' : 'doc');
