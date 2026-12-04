@@ -422,7 +422,13 @@
         let row = null; try { const r = await sb.from(TAFLA).select('*').eq('id', L.drog.id).maybeSingle(); row = r && r.data; } catch (_) {}
         if (row && row.solur_id) { try { localStorage.removeItem(LS_KEY); } catch (_) {} return; }
         if (row && !row.deleted_at && !L.dirty) { hladaIStodu(row, 'thjonn'); if (row.fyrirtaeki_id) await veljaFyrirtaeki(row.fyrirtaeki_id, true); teikna(); hladaLista(false); return; }
-        if (row && row.deleted_at) L.drog = null;   // hent annars staðar — óvistaða útgáfan verður ný drög
+        if (row && row.deleted_at) {
+          // Hent annars staðar. Ekkert óvistað í símanum → afritið fellur niður (áður vöknuðu hrein drög upp sem ný
+          // drög við næstu opnun — mælt 04.12, drög #7). Óvistaður texti → verður ný drög, ekkert tapast.
+          if (!L.dirty) { try { localStorage.removeItem(LS_KEY); } catch (_) {} return; }
+          L.drog = null;
+          toast('Drögunum #' + row.id + ' var hent annars staðar — óvistaða útgáfan þín vistast sem ný drög');
+        }
       }
       hladaIStodu(Object.assign({}, L.gogn, L.drog || {}), 'simi');
       S.drog = L.drog || null;
