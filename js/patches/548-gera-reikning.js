@@ -274,12 +274,27 @@
       clearTimeout(_vistT); _vistT = setTimeout(vistaNu, 400); return;
     }
     if (row.solur_id) {
-      S.drog = { id: row.id, updated_at: row.updated_at, status: row.status, solur_id: row.solur_id, solur_num: row.solur_num, hofundur: row.hofundur };
-      S.dirty = false; afrit(); setVist('vistad'); toast('Reikningur ' + (row.solur_num || '') + ' var þegar gerður úr þessum drögum'); teikna(); return;
+      // Reikningur var gerður úr drögunum annars staðar: læstu drögin standa, ÞÍN útgáfa vistast sem ný drög (ekkert tapast)
+      S.drog = null; S.dirty = true; setVist('ovistad');
+      S.nota = (S.nota ? S.nota + ' · ' : '') + '[Afrit: reikningur ' + (row.solur_num || '') + ' var gerður úr drögum #' + row.id + ']';
+      toast('Reikningur ' + (row.solur_num || '') + ' var þegar gerður úr þessum drögum — þín útgáfa vistast sem ný drög');
+      clearTimeout(_vistT); _vistT = setTimeout(vistaNu, 400); teikna(); return;
     }
     S.arekstur = row; setVist('arekstur');
   }
-  function afrit() { try { localStorage.setItem('gr548_afrit_' + Date.now(), JSON.stringify({ drog: S.drog, gogn: drogGogn() })); } catch (_) {} }
+  // Útgáfa notandans geymd sem NÝ drög á þjóninum — sést í „Opin vinnudrög" á öllum tækjum. Áður fór afritið í
+  // localStorage þar sem ekkert las það (vörður vafra-staða: gögn búa á þjóninum). Skilar nýja id eða false.
+  async function afrit(merki) {
+    if (!harInnihald()) return true;
+    const sb = SB(); if (!sb) return false;
+    const g = drogGogn();
+    g.nota = (g.nota ? g.nota + ' · ' : '') + '[Afrit' + (S.drog ? ' af drögum #' + S.drog.id : '') + ': ' + merki + ']';
+    try {
+      const r = await sb.from(TAFLA).insert(Object.assign({ hofundur: S.madur || null }, g)).select('id').single();
+      if (r.error || !r.data) throw (r.error || new Error('ekkert svar'));
+      hladaDrogLista(); return r.data.id;
+    } catch (e) { console.warn('[548] afrit', e); return false; }
+  }
   // útskolun: lokun, app í bakgrunn, farið af síðunni
   function skola() { clearTimeout(_vistT); _vistT = 0; if (S.dirty) { geymaStadbundid(); vistaNu(); } }
   window.addEventListener('pagehide', () => { clearTimeout(_vistT); skola(); });
@@ -354,8 +369,9 @@
     if (_vistar) { try { await _vistar; } catch (_) {} }
     if (S.upphledsla > 0) { toast('Bíddu — mynd er enn að hlaðast upp'); return false; }
     if (S.dirty && harInnihald()) {
-      if (!window.confirm('Drögin hafa ekki vistast á þjón (þau eru geymd í símanum). Halda samt áfram? Afrit verður eftir í símanum.')) return false;
-      afrit();
+      const id = await afrit('óvistað þegar skipt var um drög');
+      if (!id) { toast('Ekkert samband við þjóninn — drögin bíða í símanum. Reyndu aftur þegar netið er komið.'); return false; }
+      if (id !== true) toast('Óvistaða útgáfan var geymd sem ný drög (#' + id + ')');
     }
     return true;
   }
@@ -788,7 +804,18 @@
     else if (a === 'henda') hendaDrog();
     else if (a === 'drogoll') { S.drogOll = !S.drogOll; teiknaDrogLista(); }
     else if (a === 'minutg') { if (S.arekstur && S.drog) { S.drog.updated_at = S.arekstur.updated_at; S.arekstur = null; S.dirty = true; vistaNu(); } }
-    else if (a === 'theirra') { if (S.arekstur) { const row = S.arekstur; afrit(); hladaIStodu(row, 'thjonn'); (row.fyrirtaeki_id ? veljaFyrirtaeki(row.fyrirtaeki_id, true) : Promise.resolve()).then(() => { geymaStadbundid(); teikna(); hladaLista(false); }); toast('Þeirra útgáfa sótt — þín er geymd sem afrit í símanum'); } }
+    else if (a === 'theirra') {
+      if (S.arekstur) {
+        const row = S.arekstur;
+        afrit('þín útgáfa þegar „Sækja þeirra" var valið').then((id) => {
+          if (!id) { toast('Náði ekki að geyma þína útgáfu á þjóninum — engu skipt út. Reyndu aftur.'); return; }
+          if (S.arekstur !== row) return;
+          hladaIStodu(row, 'thjonn');
+          (row.fyrirtaeki_id ? veljaFyrirtaeki(row.fyrirtaeki_id, true) : Promise.resolve()).then(() => { geymaStadbundid(); teikna(); hladaLista(false); });
+          toast('Þeirra útgáfa sótt — þín er geymd sem ný drög' + (id !== true ? ' (#' + id + ')' : ''));
+        });
+      }
+    }
     else if (a === 'opnainvd') { if (S.drog && S.drog.solur_id) opnaReikning(S.drog.solur_id); }
     else if (a === 'frjals') { frjals(); const ls = document.querySelectorAll('#' + ROOT_ID + ' .gr-ln'); const el = ls[ls.length - 1]; if (el) { el.focus(); try { el.scrollIntoView({ block: 'center' }); } catch (_) {} } }
     else if (a === 'breyta') breytaLista();

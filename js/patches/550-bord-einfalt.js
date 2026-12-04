@@ -13,7 +13,7 @@
  *
  * HVENÆR: aðeins þegar borðið sem er opið (350 BordStarfsmadur) ber `einfalt` OG sá sem er innskráður heitir sama
  * fornafni. Agnar sem opnar borð Binna sér því allt borðið (og getur skipt um borð); Binni sjálfur sér bara sitt.
- * „Sýna allt borðið" neðst opnar fullt borð út lotuna (sessionStorage) — ekkert vistast.
+ * „Sýna allt borðið" neðst opnar fullt borð þar til appið er opnað aftur (aðeins í minni — enginn vafralykill, ekkert vistast).
  *
  * HVERNIG: eitt <style> inni í skuggarót 368 (stílar utan rótar ná ekki inn) og eigindið data-einfalt á hýslinum
  * #view-bord → :host([data-einfalt]) felur haus-tengla, „Ég er", flýtileiðir, hamastikuna, flipana og „Annað á
@@ -23,12 +23,13 @@
   if (window.__bordEinfalt550) return;
   window.__bordEinfalt550 = true;
 
-  const VIEW_ID = 'view-bord', STYLE_ID = '_be550-css', FULLT = 'be550_fullt';
+  const VIEW_ID = 'view-bord', STYLE_ID = '_be550-css';
   let _fornafn = null;   // fornafn innskráðs notanda; null = ekki komið
+  let _fullt = false;    // „Sýna allt borðið" smellt — gildir þar til appið er opnað aftur
 
   const P = (p) => { try { return window.AppSettings && AppSettings.path ? AppSettings.path(p) : null; } catch (_) { return null; } };
   const bordNafn = () => { try { return (window.BordStarfsmadur && BordStarfsmadur.get()) || ''; } catch (_) { return ''; } };
-  const fullt = () => { try { return sessionStorage.getItem(FULLT) === '1'; } catch (_) { return false; } };
+  const fullt = () => _fullt;
 
   function virkt() {
     const n = bordNafn();
@@ -67,7 +68,7 @@
       r.appendChild(ut);
       r.addEventListener('click', (e) => {
         const b = e.target && e.target.closest && e.target.closest('[data-be550="fullt"]'); if (!b) return;
-        try { sessionStorage.setItem(FULLT, '1'); } catch (_) {}
+        _fullt = true;
         uppfaera();
       });
     }
