@@ -66,7 +66,8 @@
     { k: 'brunakerfi',    heiti: 'Brunakerfi',   takn: '🚨', listi: 'brunakerfi',  flipi: 'bk' },
     { k: 'slokkvikerfi',  heiti: 'Slökkvikerfi', takn: '🍳', listi: 'havakerfi',   flipi: 'sk' },
     { k: 'vatnsudakerfi', heiti: 'Úðakerfi',     takn: '💦', listi: 'sprinkler',   flipi: 'ud' },
-    { k: 'stigleidsla',   heiti: 'Stigleiðsla',  takn: '🪜', listi: 'stigleidsla', flipi: 'st' },
+    // 🪜 (Emoji 13) er kassi á Windows 10 — teikning í staðinn (sami stigi og 261 B48_PG.ladder); `takn` helst fyrir texta
+    { k: 'stigleidsla',   heiti: 'Stigleiðsla',  takn: '🪜', svg: '<svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="vertical-align:-.15em"><path d="M8 3v18M16 3v18M8 7h8M8 12h8M8 17h8"/></svg>', listi: 'stigleidsla', flipi: 'st' },
     { k: 'annad',         heiti: 'Annað',        takn: '✍️', listi: null,          flipi: null }   // handskrifað, enginn listi
   ];
   const TEG = [
@@ -210,6 +211,8 @@
   const synileg = () => S.vidhengi.filter((v) => !v.eytt_at);
   const harInnihald = () => !!(S.w.linur.length || String(S.vinna || '').trim() || String(S.texti || '').trim() || String(S.nota || '').trim() || synileg().length || harNytt());
   const laest = () => !!(S.drog && S.drog.solur_id);
+  // Afrit-drög (árekstur): sama efni og önnur drög — merkt á spjaldinu og við „Búa til reikningsdrög" svo ekki sé rukkað tvisvar
+  const erAfrit = (n) => /\[Afrit/.test(String(n || ''));
   const coNafn = () => (S.co && S.co.nafn) || (harNytt() ? S.nytt.nafn : '') || 'ótengt';
   function drogGogn() {
     const n = S.nytt && Object.keys(S.nytt).some((k) => String(S.nytt[k] || '').trim()) ? S.nytt : null;
@@ -327,7 +330,7 @@
   async function hladaDrogLista() {
     const sb = SB(); if (!sb) return;
     try {
-      const r = await sb.from(TAFLA).select('id,updated_at,hofundur,breytt_af,fyrirtaeki_id,nytt,teg,kerfi,linur,vidhengi,texti').is('deleted_at', null).eq('status', 'opid').order('updated_at', { ascending: false }).limit(40);
+      const r = await sb.from(TAFLA).select('id,updated_at,hofundur,breytt_af,fyrirtaeki_id,nytt,teg,kerfi,linur,vidhengi,texti,nota').is('deleted_at', null).eq('status', 'opid').order('updated_at', { ascending: false }).limit(40);
       if (r.error) throw r.error;
       S.drogListi = r.data || []; S.drogVilla = null;
       const vant = [...new Set(S.drogListi.map((d) => d.fyrirtaeki_id).filter((x) => x && !S.coNofn[x]))];
@@ -348,7 +351,7 @@
         const bitar = [tegAf(d.teg).heiti + ' · ' + kerfiAf(d.kerfi).heiti, ln ? ln + (ln === 1 ? ' lína' : ' línur') : '', mn ? mn + (mn === 1 ? ' mynd' : ' myndir') : '', d.texti ? '📝' : ''].filter(Boolean).join(' · ');
         const nu = S.drog && S.drog.id === d.id;
         return '<button type="button" class="gr-dr' + (nu ? ' nu' : '') + '" data-gr-drog-id="' + d.id + '"><span class="gr-dr-n"><b>' + esc(nafn) + '</b>' +
-          (!d.fyrirtaeki_id ? '<i class="gr-otengt">' + (d.nytt && d.nytt.nafn ? '🆕 ótengt' : 'ótengt') + '</i>' : '') + (nu ? '<i class="gr-nu">opið</i>' : '') + '</span>' +
+          (!d.fyrirtaeki_id ? '<i class="gr-otengt">' + (d.nytt && d.nytt.nafn ? '🆕 ótengt' : 'ótengt') + '</i>' : '') + (erAfrit(d.nota) ? '<i class="gr-otengt">afrit</i>' : '') + (nu ? '<i class="gr-nu">opið</i>' : '') + '</span>' +
           '<span class="gr-dr-m">' + esc(bitar) + '</span><span class="gr-dr-m">#' + d.id + ' · ' + esc(d.breytt_af || d.hofundur || '') + ' · ' + esc(dagSnid(d.updated_at)) + '</span></button>';
       }).join('') + (L.length > 4 ? '<button type="button" class="gr-b2 gr-breidd" data-gr="drogoll">' + (S.drogOll ? 'Sýna færri' : 'Sýna öll opin drög (' + L.length + ')') + '</button>' : '');
     }
@@ -627,7 +630,7 @@
     return '<div class="gr-kafli"><div class="gr-lab">3 · Tegund</div><div class="gr-chips gr-chips3">' +
       TEG.map((t) => '<button type="button" class="gr-chip' + (S.teg === t.k ? ' on' : '') + '" data-gr-teg="' + t.k + '" aria-pressed="' + (S.teg === t.k) + '"><b>' + esc(t.heiti) + '</b><small>' + esc(t.lysing) + '</small></button>').join('') +
       '</div></div><div class="gr-kafli"><div class="gr-lab">4 · Kerfi</div><div class="gr-chips gr-chips5">' +
-      KERFI.map((k) => '<button type="button" class="gr-chip gr-chip-k' + (S.kerfi === k.k ? ' on' : '') + '" data-gr-kerfi="' + k.k + '" aria-pressed="' + (S.kerfi === k.k) + '"><span class="gr-takn">' + k.takn + '</span><b>' + esc(k.heiti) + '</b></button>').join('') +
+      KERFI.map((k) => '<button type="button" class="gr-chip gr-chip-k' + (S.kerfi === k.k ? ' on' : '') + '" data-gr-kerfi="' + k.k + '" aria-pressed="' + (S.kerfi === k.k) + '"><span class="gr-takn">' + (k.svg || k.takn) + '</span><b>' + esc(k.heiti) + '</b></button>').join('') +
       '</div></div>';
   }
   function listiHtml() {
@@ -656,7 +659,7 @@
         innihald = h.join('') + (radir.length > 150 ? '<div class="gr-mut">… ' + (radir.length - 150) + ' fleiri — þrengdu leitina</div>' : '');
       }
     }
-    return '<div class="gr-kafli"><div class="gr-lab">5 · ' + esc(K.takn + ' ' + K.heiti) + ' — vörur og þjónusta</div>' +
+    return '<div class="gr-kafli"><div class="gr-lab">5 · ' + (K.svg || esc(K.takn)) + ' ' + esc(K.heiti) +' — vörur og þjónusta</div>' +
       '<div class="gr-raud"><input class="gr-inn" data-gr="listaleit" type="search" autocomplete="off" placeholder="Leita í listanum" value="' + esc(S.listaLeit) + '">' +
       '<button type="button" class="gr-b2" data-gr="breyta" title="Opnar ritil listans — þar er bætt varanlega í hann">✎ Breyta lista</button></div>' +
       '<div class="gr-listi">' + innihald + '</div>' +
@@ -695,7 +698,8 @@
       '<p class="gr-ath gr-skyr">Tengdu drögin við fyrirtæki í kerfinu (efst) til að búa til reikning. Drögin geymast á meðan.</p>';
     const r = utreikningur();
     const ok = !!(S.co && r && r.linur.length && r.to > 0) && !S.busy;
-    return '<button type="button" class="gr-adal" data-gr="buatil"' + (ok ? '' : ' disabled') + '>' + (S.busy ? 'Stofna drög…' : '🧾 Búa til reikningsdrög') + '</button>' +
+    return (erAfrit(S.nota) ? '<p class="gr-ath gr-skyr">⚠ Þetta eru <b>afrit-drög</b> (' + esc(String(S.nota).match(/\[Afrit[^\]]*\]/)[0].slice(1, -1)) + '). Athugaðu að ekki sé þegar búið að rukka fyrir sama verk.</p>' : '') +
+      '<button type="button" class="gr-adal" data-gr="buatil"' + (ok ? '' : ' disabled') + '>' + (S.busy ? 'Stofna drög…' : '🧾 Búa til reikningsdrög') + '</button>' +
       '<p class="gr-mut gr-skyr">Drögin fara í <b>Drög</b> og <b>Kröfu yfirlit</b>. Ekkert er sent héðan — krafan er send úr Kröfu yfirliti.</p>';
   }
   function teiknaTakka() { const t = document.querySelector('#' + ROOT_ID + ' [data-gr-takki]'); if (t) t.innerHTML = takkiHtml(); }
@@ -805,9 +809,11 @@
     else if (a === 'drogoll') { S.drogOll = !S.drogOll; teiknaDrogLista(); }
     else if (a === 'minutg') { if (S.arekstur && S.drog) { S.drog.updated_at = S.arekstur.updated_at; S.arekstur = null; S.dirty = true; vistaNu(); } }
     else if (a === 'theirra') {
-      if (S.arekstur) {
+      if (S.arekstur && !S._afritBid) {
         const row = S.arekstur;
+        S._afritBid = true; b.disabled = true;
         afrit('þín útgáfa þegar „Sækja þeirra" var valið').then((id) => {
+          S._afritBid = false; try { b.disabled = false; } catch (_) {}
           if (!id) { toast('Náði ekki að geyma þína útgáfu á þjóninum — engu skipt út. Reyndu aftur.'); return; }
           if (S.arekstur !== row) return;
           hladaIStodu(row, 'thjonn');

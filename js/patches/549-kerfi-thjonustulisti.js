@@ -22,7 +22,7 @@
   const METAL = 'linear-gradient(145deg,#08080a 0%,#26262c 26%,#3a3a41 50%,#19191d 74%,#070709 100%)';
   const KERFI = {
     vatnsudakerfi: { heiti: 'Úðakerfisþjónusta', stutt: 'Úðakerfi', takn: '💦', flipi: 'ud', lysing: 'Vatnsúðakerfi (sprinkler) í þjónustu hjá okkur' },
-    stigleidsla:   { heiti: 'Stigleiðsluþjónusta', stutt: 'Stigleiðsla', takn: '🪜', flipi: 'st', lysing: 'Stigleiðslur í þjónustu hjá okkur' }
+    stigleidsla:   { heiti: 'Stigleiðsluþjónusta', stutt: 'Stigleiðsla', /* 🪜 er kassi á Windows 10 — teikning (sami stigi og 261 B48_PG.ladder) */ takn: '<svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="vertical-align:-.15em"><path d="M8 3v18M16 3v18M8 7h8M8 12h8M8 17h8"/></svg>', flipi: 'st', lysing: 'Stigleiðslur í þjónustu hjá okkur' }
   };
   const lykill = (k) => 'kerfi-' + k;
   const kerfiUrLykli = (v) => { const m = /^kerfi-(.+)$/.exec(String(v || '')); return m && KERFI[m[1]] ? m[1] : null; };
