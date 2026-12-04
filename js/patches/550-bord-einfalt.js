@@ -48,6 +48,12 @@
     ':host([data-einfalt]) .head{min-height:0!important;padding-bottom:4px!important}',
     // Flýtileiðir, hamastikan (+ Hamur, Velja einingar), flipastikan og „Annað á borðinu"
     ':host([data-einfalt]) section.links,:host([data-einfalt]) .modes,:host([data-einfalt]) .flipar,:host([data-einfalt]) section.nedst,:host([data-einfalt]) .kpis{display:none!important}',
+    // Snertifletir og letur (Joker 04.12, mælt í 412 px: „+" 16 dp, takkar 22 dp, letur 8,6–12 dp undir síðustærð 0,75).
+    // Aðeins í einföldu sýninni — borð annarra eru ósnert. Reiturinn í dag-röðinni var grátt á gráu (~1,2:1).
+    ':host([data-einfalt]) .dplus{width:34px;height:34px;font-size:19px}',
+    ':host([data-einfalt]) .btn.sm{height:auto;min-height:40px;font-size:15px}',
+    ':host([data-einfalt]) .dnota textarea{min-height:46px;font-size:15px;background:#fffdf7;border-color:rgba(58,55,50,.45)}',
+    ':host([data-einfalt]) .dnota textarea::placeholder{opacity:.8;color:#5b5a55}',
     // Leiðin út — lítil og neðst
     '.be550-ut{display:none}',
     // Neðri spássían ber hnappinn upp fyrir botnstiku appsins (mælt 04.12 í 412 px: annars undir stikunni)

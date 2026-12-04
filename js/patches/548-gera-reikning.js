@@ -250,7 +250,7 @@
           S.drog = r.data;
           hladaDrogLista();
         } else {
-          const r = await sb.from(TAFLA).update(g).eq('id', S.drog.id).eq('updated_at', S.drog.updated_at).is('solur_id', null).select(DROG_DALKAR).maybeSingle();
+          const r = await sb.from(TAFLA).update(g).eq('id', S.drog.id).eq('updated_at', S.drog.updated_at).is('solur_id', null).is('deleted_at', null).select(DROG_DALKAR).maybeSingle();
           if (r.error) throw r.error;
           if (!r.data) { S.dirty = true; await arekstur(); return; }
           S.drog = r.data;
@@ -720,7 +720,7 @@
       '<label class="gr-lab" for="_gr548-texti">Texti á reikning (prentast)</label>' +
       '<textarea id="_gr548-texti" class="gr-inn gr-ta" data-gr="texti" rows="2" placeholder="t.d. Skipt um reykskynjara í stigagangi">' + esc(S.texti) + '</textarea>' +
       '<label class="gr-lab" for="_gr548-nota">Innri nóta (sést í Kröfu yfirliti, ekki á reikningi)</label>' +
-      '<input id="_gr548-nota" class="gr-inn" data-gr="nota" value="' + esc(S.nota) + '" placeholder="valfrjálst">' +
+      '<textarea id="_gr548-nota" class="gr-inn gr-ta gr-nota" data-gr="nota" rows="2" placeholder="valfrjálst">' + esc(S.nota) + '</textarea>' +
       samtolHtml() + '<div data-gr-takki>' + takkiHtml() + '</div></div></div>';
   }
   function sidastHtml() {
@@ -906,7 +906,7 @@
       R + ' .gr-vara{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;align-items:center;gap:8px;min-height:48px;padding:4px 4px 4px 12px;border:1px solid #e1e5ec;border-radius:10px;background:#fff;text-align:left;cursor:pointer;font-family:' + SANS + '}',
       R + ' .gr-vara.valin{border-color:#16783f;background:#f0f8f3}',
       R + ' .gr-vn{font-size:15px;line-height:1.3;color:#11141c}',
-      R + ' .gr-vv{font:500 13px ' + MONO + ';color:#3d4452;white-space:nowrap}',
+      R + ' .gr-vv{font:600 15px ' + MONO + ';color:#2b313c;white-space:nowrap}',
       R + ' .gr-vv i{font-style:normal;color:#9a3412}',
       R + ' .gr-plus{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:8px;background:#eef1f5;font:700 15px ' + MONO + ';color:#11141c}',
       R + ' .gr-vara.valin .gr-plus{background:#16783f;color:#fff}',
@@ -931,6 +931,7 @@
       R + ' .gr-x{width:44px;height:44px;border:0;border-radius:10px;background:transparent;color:#4a5160;font-size:24px;cursor:pointer}',
       R + ' .gr-x:hover{background:#fdecec;color:#9b1c1c}',
       R + ' .gr-ta{min-height:60px;resize:vertical}',
+      R + ' .gr-nota{min-height:48px}',
       R + ' .gr-sum{background:#fff;border-radius:10px;padding:10px 12px;margin-top:8px;box-shadow:inset 0 0 0 1px rgba(20,24,34,.12);display:flex;flex-direction:column;gap:4px}',
       R + ' .gr-sum>div{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:15px}',
       R + ' .gr-sum b{font:600 15px ' + MONO + '}',
@@ -977,7 +978,7 @@
       R + ' .gr-th-f{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:100%;padding:6px;font-size:26px;text-align:center}',
       R + ' .gr-th-f small{font-size:12px;line-height:1.2;word-break:break-word;color:#3d4452}',
       R + ' .gr-th-m{position:absolute;left:4px;bottom:4px;background:#11141c;color:#fff;font:600 12px ' + SANS + ';padding:2px 6px;border-radius:6px}',
-      R + ' .gr-th-x{position:absolute;top:2px;right:2px;width:36px;height:36px;border:0;border-radius:8px;background:rgba(8,12,20,.72);color:#fff;font-size:22px;line-height:1;cursor:pointer}',
+      R + ' .gr-th-x{position:absolute;top:0;right:0;width:44px;height:44px;border:0;border-radius:8px;background:rgba(8,12,20,.72);color:#fff;font-size:22px;line-height:1;cursor:pointer}',
       R + ' .gr-th-hl{display:flex;align-items:center;justify-content:center;font-size:13px;color:#3d4452}',
       R + ' .gr-nytt{display:flex;flex-direction:column;gap:8px}',
       R + ' .gr-nytt-t{font:700 16px ' + SANS + ';color:#8a2f0a}',
@@ -1023,6 +1024,10 @@
     const v = document.getElementById(VIEW_ID);
     v.style.display = 'block'; v.classList.add('active');
     document.querySelectorAll('.vnav-btn').forEach((b) => b.classList.toggle('active', b.getAttribute('data-view') === NAV_KEY));
+    // Í öppunum (261): switchView-hjúpurinn hér skammhleypir 261, sem annars felur iframe-rammann og kveikir á flipanum.
+    // Án þessa logar „Borð" áfram og ramminn getur legið yfir þegar 549/djúptengill opnar Gera reikning (Joker 04.12).
+    try { const f = document.getElementById('_app-frame'); if (f) f.style.display = 'none'; } catch (_) {}
+    document.querySelectorAll('#_app-nav ._app-tab').forEach((b) => b.classList.toggle('on', b.dataset.k === NAV_KEY));
     try { localStorage.setItem('lastView', NAV_KEY); } catch (_) {}
     try { if ((location.hash || '').replace(/^#/, '') !== NAV_KEY) history.replaceState(null, '', '#' + NAV_KEY); } catch (_) {}
     madurinn();
