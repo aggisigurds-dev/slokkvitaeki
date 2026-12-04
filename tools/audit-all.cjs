@@ -32,7 +32,9 @@ if (!adeinsStatic) {
   require(PRELOAD);
   console.log('🔑 Innskráning: ' + (process.env.SB_JWT ? (process.env.SB_UPPRUNI || 'SB_JWT') : 'ENGIN — anon (lokaðar töflur skila 401)'));
   vordaEnv = Object.assign({}, process.env, {
-    NODE_OPTIONS: ((process.env.NODE_OPTIONS || '') + ' --require "' + PRELOAD + '"').trim(),
+    // Skástrik fram á við: NODE_OPTIONS les \ sem lausnarstaf innan gæsalappa, svo á Windows fannst
+    // C:\…\_sb-preload.cjs ekki og hver vörður hrundi (141/141 RAUTT staðbundið 04.12). Linux/CI óbreytt.
+    NODE_OPTIONS: ((process.env.NODE_OPTIONS || '') + ' --require "' + PRELOAD.split(path.sep).join('/') + '"').trim(),
   });
 }
 
