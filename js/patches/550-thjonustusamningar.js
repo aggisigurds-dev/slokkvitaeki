@@ -112,7 +112,7 @@
       M + '._sm-g{display:grid;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr))}',
       M + '._sm-g+._sm-g{margin-top:10px}',
       M + '._sm-2{grid-column:span 2}' + M + '._sm-allt{grid-column:1 / -1}',
-      M + '._sm-l{display:block;min-width:0;font-size:11px;font-weight:700;color:#525b6b}',
+      M + '._sm-l{display:flex;flex-direction:column;align-items:stretch;min-width:0;font-size:11px;font-weight:700;color:#525b6b}',
       M + '._sm-l input,' + M + '._sm-l select,' + M + '._sm-l textarea{display:block;width:100%;box-sizing:border-box;margin:3px 0 0;padding:9px 11px;min-height:40px;border:1px solid rgba(20,24,34,.16);border-radius:8px;background:#fbfcfd;box-shadow:inset 0 1px 3px rgba(0,0,0,.08);font:400 13px "IBM Plex Sans",system-ui,sans-serif;color:#141822}',
       M + '._sm-l textarea{resize:vertical;line-height:1.5}',
       M + '._sm-hok{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}',
@@ -152,7 +152,7 @@
       '</div>' +
       gr(1, 'Umfang') +
       '<p style="' + P + '">' + esc(v.nafn || K.verktaki) + ' og ' + eda(c.nafn, 160) + ' gera með sér þjónustusamning þess efnis að verktaki ' + esc(o.umfang || K.umfang) + (o.stadur ? ' Þjónustustaður: <b>' + esc(o.stadur) + '</b>.' : '') + '</p>' +
-      '<div style="margin:4px 0 2px;font-size:12px;font-weight:700">Umsjón með:</div><div style="columns:2;column-gap:24px">' + HOK.map(hakLina).join('') + '</div>' +
+      '<div style="margin:4px 0 2px;font-size:12px;font-weight:700">Umsjón með:</div><div style="display:grid;grid-template-columns:1fr 1fr;column-gap:24px">' + HOK.map(hakLina).join('') + '</div>' +
       (o.annad ? '<p style="' + P + ';margin-top:6px">Annað: ' + esc(o.annad) + '</p>' : '') +
       gr(2, 'Skoðun og verð') +
       '<table style="width:100%;border-collapse:collapse;border-top:1px solid #e2e8f0">' +
@@ -172,7 +172,8 @@
 
   // ───────────────────────────── gögn ─────────────────────────────
   async function nyttForm(fid, k) {
-    const K = KINDS[k], h = vf(), b = (h && h.branding()) || {}, sb = SB();
+    const K = KINDS[k], h = vf(), b = (h && h.branding()) || {};
+    const sb = SB();
     let f = {}, st = {};
     if (sb && fid) {
       const [a, s] = await Promise.all([
@@ -264,6 +265,8 @@
 
     const m = h.modal(esc(K.heiti), body, h.footBtns);
     const ov = m.ov;
+    // Í síma og appham situr botnstikan ofan á glugganum — fóturinn (Loka · Prenta · Vista) lyftist upp fyrir hana.
+    if (window.innerWidth < 700 || document.body.classList.contains('appmode') || document.documentElement.dataset.viewmode === 'mobile') ov.style.paddingBottom = '96px';
     const g = id => ov.querySelector('#' + id);
     const gildi = id => ((g(id) || {}).value || '').trim();
     const verdNu = () => { const t = gildi('_sm-verd'); return t === '' ? null : h.pn(t); };
