@@ -17,6 +17,7 @@
   if (window.__teiknSamanbrot542) return;
   window.__teiknSamanbrot542 = true;
 
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const KEY = 'teikning_samanbrot';
   const HLUTAR = [
     { k: 'staerd', id: '_sb-staerd', nafn: 'Stærð tækis', fyrir: 'fp-stimpil-staerd-wrap', adeinsTaeki: false },
