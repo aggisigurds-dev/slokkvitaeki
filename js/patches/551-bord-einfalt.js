@@ -13,8 +13,10 @@
  *                                                              aðal dagatalið svo allir sjá það" (var '<nafn>' = aðeins hans).
  *   skipulagsbord.by_staff.<nafn>.chk_opid.checklisti3 = true  ← Checklisti 3 er HANS listi (368 geymir hann per borð)
  *
- * HVENÆR: aðeins þegar borðið sem er opið (350 BordStarfsmadur) ber `einfalt` OG sá sem er innskráður heitir sama
- * fornafni. Agnar sem opnar borð Binna sér því allt borðið (og getur skipt um borð); Binni sjálfur sér bara sitt.
+ * HVENÆR: þegar borðið sem er opið (350 BordStarfsmadur) ber `einfalt` OG annaðhvort er síðan í appi (body.appmode)
+ * eða sá sem er innskráður heitir sama fornafni. Á skrifstofuvefnum sér Agnar því allt borð Binna; í appinu sér hann
+ * það eins og Binni (04.12.2026: „Má taka þetta útaf hans þjónustuborði") og skiptir um borð með „Ég er".
+ * APP BINNA: sama skrá felur samningstakkana (550) og 💬-bóluna (#_ad-fab) undir body[data-app="binni"] — sjá appStill().
  * „Sýna allt borðið" neðst opnar fullt borð þar til appið er opnað aftur (aðeins í minni — enginn vafralykill, ekkert vistast).
  *
  * HVERNIG: eitt <style> inni í skuggarót 368 (stílar utan rótar ná ekki inn) og eigindið data-einfalt á hýslinum
@@ -35,7 +37,12 @@
 
   function virkt() {
     const n = bordNafn();
-    if (!n || !_fornafn || _fornafn !== n) return false;
+    if (!n) return false;
+    // 04.12.2026 (Agnar, skjáskot af borði Binna í appinu, innskráður sem hann sjálfur: „Má taka þetta útaf hans
+    // þjónustuborði"): í appi gildir einfalda sýnin hver sem er innskráður. Á skrifstofuvefnum aðeins Binni sjálfur.
+    // „Ég er" stendur áfram svo hægt sé að skipta aftur á eigið borð; „Sýna allt borðið" er neðst.
+    const iApp = !!(document.body && document.body.classList.contains('appmode'));
+    if (!iApp && (!_fornafn || _fornafn !== n)) return false;
     if (P('thjonustubord5.by_staff.' + n + '.einfalt') !== true) return false;
     // Aðeins í persónulega hamnum: sé haminum breytt (t.d. Agnar á borði Binna) birtist fullt borð með hamastikunni,
     // annars sæti Binni fastur í öðrum ham með stikuna falda.
@@ -48,6 +55,8 @@
     // Haus: aðeins titillinn og dagsetningin standa
     ':host([data-einfalt]) .head .t5-hl,:host([data-einfalt]) .head .meta,:host([data-einfalt]) .head .acts{display:none!important}',
     ':host([data-einfalt]) .head{min-height:0!important;padding-bottom:4px!important}',
+    ':host([data-einfalt][data-gestur]) .head .acts{display:flex!important}',
+    ':host([data-einfalt][data-gestur]) .head .acts>:not(.who){display:none!important}',
     // Flýtileiðir, hamastikan (+ Hamur, Velja einingar), flipastikan og „Annað á borðinu"
     ':host([data-einfalt]) section.links,:host([data-einfalt]) .modes,:host([data-einfalt]) .flipar,:host([data-einfalt]) section.nedst,:host([data-einfalt]) .kpis{display:none!important}',
     // Snertifletir og letur (Joker 04.12, mælt í 412 px: „+" 16 dp, takkar 22 dp, letur 8,6–12 dp undir síðustærð 0,75).
@@ -62,6 +71,22 @@
     ':host([data-einfalt]) .be551-ut{display:flex;justify-content:center;margin:18px 0 130px}',
     '.be551-ut button{min-height:44px;padding:8px 16px;border:1px solid #aab2c0;border-radius:10px;background:#fff;color:#3d4452;font:600 14px system-ui,sans-serif;cursor:pointer}'
   ].join('\n');
+
+  // ── App Binna (body[data-app="binni"], sett af 261) — utan skuggarótar, gildir á öllum síðum appsins ──
+  // 04.12.2026 (Agnar strikaði yfir á skjáskotum úr appi Binna):
+  //  • Samningstakkarnir (550, „+ Samningur" / „Samningur · drög") í Brunaskoðun og Þjónustu — skrifstofuvefurinn
+  //    heldur þeim (Agnar bað um þá þar sama dag). :not()-keðjan slær 550 (`html body button._sm-tk` + 4 × :not(#)).
+  //  • Aðstoðarmanns-bólan (#_ad-fab, 💬) sem flaut yfir efninu neðst til vinstri.
+  const APP_STYLE_ID = '_be551-app-css';
+  const APP_CSS = [
+    'html body[data-app="binni"] button[data-thjsamn]:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5){display:none!important}',
+    'html body[data-app="binni"] #_ad-fab:not(#_b1){display:none!important}'
+  ].join('\n');
+  function appStill() {
+    if (document.getElementById(APP_STYLE_ID)) return;
+    const st = document.createElement('style'); st.id = APP_STYLE_ID; st.textContent = APP_CSS;
+    (document.head || document.documentElement).appendChild(st);
+  }
 
   function rot() { const v = document.getElementById(VIEW_ID); return v && v.shadowRoot ? v : null; }
 
@@ -82,6 +107,9 @@
     }
     const a = virkt();
     if (a !== v.hasAttribute('data-einfalt')) v.toggleAttribute('data-einfalt', a);
+    // Gestur (t.d. Agnar í appi Binna) heldur „Ég er" svo hann komist aftur á eigið borð; Binni sjálfur sér það ekki.
+    const g = a && _fornafn !== bordNafn();
+    if (g !== v.hasAttribute('data-gestur')) v.toggleAttribute('data-gestur', g);
     return true;
   }
   // Skuggarótin verður til við fyrstu opnun borðsins (kaldræsing á síma: 5–9 s) — reynt í allt að 20 s, svo hætt.
@@ -115,6 +143,7 @@
   }
 
   function boot() {
+    appStill();
     patchSwitchView();
     notandi();
     try { if (window.BordStarfsmadur && BordStarfsmadur.onChange) BordStarfsmadur.onChange(uppfaera); } catch (_) {}

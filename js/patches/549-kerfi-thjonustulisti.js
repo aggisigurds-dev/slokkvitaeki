@@ -41,7 +41,9 @@
     try {
       const r = await sb.from('v_thjonusta_stada').select('fyrirtaeki_id,nafn,kennitala,i_thjonustu,tidni_man,manudur,sidasta_skodun,naesta_skodun,stada_ars,skyrsla_ar,reikningur_ar,osamraemi').eq('kerfi', k).limit(500);
       if (r.error) throw r.error;
-      const radir = r.data || [];
+      // 04.12.2026: prófunarfélögin (1404 Test fyrirtæki, 1988 PRÓFUN B) sjást ekki í öppunum — sama regla og 385.
+      const iApp = !!(document.body && document.body.classList.contains('appmode'));
+      const radir = (r.data || []).filter((x) => !iApp || [1404, 1988].indexOf(+x.fyrirtaeki_id) < 0);
       const ids = Array.from(new Set(radir.map((x) => x.fyrirtaeki_id).filter(Boolean)));
       const heim = {};
       if (ids.length) {

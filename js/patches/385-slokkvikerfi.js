@@ -52,6 +52,9 @@
   // gildir aðeins þar til síðan er endurhlaðin (mjór gluggi ≤ 900 px fær spjöld eins og áður, sjá utlit()).
   delete state.utlit;
   let _rows = null, _loading = false, _villa = '';
+  // Prófunarfélögin: 1404 „Test fyrirtæki" (fastur prófari lotnanna) og 1988 „PRÓFUN B - NewEmpire ehf." (03.12.2026).
+  const PROF_FID = [1404, 1988];
+  const erIApp = () => !!(document.body && document.body.classList.contains('appmode'));
   let _loadGen = 0, _lastLoad = 0;
   const CACHE_MS = 60000;
 
@@ -175,7 +178,9 @@
     try {
       const rows = await load();
       if (gen !== _loadGen) return;
-      _rows = rows;
+      // 04.12.2026 (Agnar strikaði yfir prófraðirnar í Slökkvikerfi í appi Binna): í öppunum sjást prófunarfélögin
+      // ekki — hvorki í listanum né í talningunum. Skrifstofuvefurinn sýnir þau áfram (lotur prófa þar). Ekkert eytt.
+      _rows = erIApp() ? rows.filter(r => PROF_FID.indexOf(+r.fyrirtaeki_id) < 0) : rows;
       _lastLoad = Date.now();
     } catch (e) {
       if (gen !== _loadGen) return;
