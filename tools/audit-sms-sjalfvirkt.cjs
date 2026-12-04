@@ -224,7 +224,7 @@ const enginTvo = (g) => { const t = g.saga.filter(r => r.uppruni === 'sjalfvirkt
   athuga(tilb33texti === K.SJALFGILDI_TILBUID, '12b. „tilbúið“-textinn er sá sami í 33 og í kjarnanum');
   const toml = fs.readFileSync(path.join(rot, 'netlify.toml'), 'utf8');
   athuga(/\[functions\."sms-sjalfvirkt-cron"\]\s*\n\s*schedule\s*=/.test(toml), '12c. cron er skráð í netlify.toml');
-  athuga(/_sms-sjalfvirkt\.cjs/.test((toml.match(/included_files\s*=\s*\[[^\]]*\]/) || [''])[0]), '12d. kjarninn er í included_files');
+  athuga((toml.match(/included_files\s*=\s*\[[^\]]*\]/g) || []).some(b => /_sms-sjalfvirkt\.cjs/.test(b)), '12d. kjarninn er í included_files');
   const http = fs.readFileSync(path.join(rot, 'netlify/functions/sms-sjalfvirkt.js'), 'utf8');
   athuga(/req\.method !== 'GET'/.test(http) && /commit:\s*false/.test(http) && !/commit:\s*true/.test(http), '12e. HTTP-fallið er GET-eingöngu og alltaf þurrt');
   const cron = fs.readFileSync(path.join(rot, 'netlify/functions/sms-sjalfvirkt-cron.cjs'), 'utf8');

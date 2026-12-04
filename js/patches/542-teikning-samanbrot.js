@@ -17,6 +17,7 @@
   if (window.__teiknSamanbrot542) return;
   window.__teiknSamanbrot542 = true;
 
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const KEY = 'teikning_samanbrot';
   const HLUTAR = [
     { k: 'staerd', id: '_sb-staerd', nafn: 'Stærð tækis', fyrir: 'fp-stimpil-staerd-wrap', adeinsTaeki: false },
@@ -74,7 +75,7 @@
       if (!hd) {
         hd = document.createElement('button');
         hd.type = 'button'; hd.id = h.id; hd.className = 'sb-hd'; hd.dataset.sb = h.k;
-        hd.innerHTML = '<i></i><span>' + h.nafn + '</span><small></small>';
+        hd.innerHTML = '<i></i><span>' + esc(h.nafn) + '</span><small></small>';
       }
       if (hd.nextElementSibling !== mark) mark.parentNode.insertBefore(hd, mark);
       const f = lokad(h.k, simi);
