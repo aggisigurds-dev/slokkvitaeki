@@ -1,4 +1,4 @@
-/* === 550 · EINFALT ÞJÓNUSTUBORÐ (Binni Firestarter, 04.12.2026) ===========================================
+/* === 551 · EINFALT ÞJÓNUSTUBORÐ (Binni Firestarter, 04.12.2026) ===========================================
  *
  * Agnar 04.12.2026: „Hann þarf ekkert að hafa yfirsýn á sínu þjónustuborði.. bara dagatalið og punktarnir undir
  * því. Síðan checklist nr 3. Eða eitthvað checklisti sem virkar bara á hans account borði."
@@ -20,10 +20,10 @@
  * borðinu". Engin MutationObserver (regla 87): athugað við síðuskipti á borðið, borðaskipti og nýjar stillingar.
  * ============================================================================================================ */
 (() => {
-  if (window.__bordEinfalt550) return;
-  window.__bordEinfalt550 = true;
+  if (window.__bordEinfalt551) return;
+  window.__bordEinfalt551 = true;
 
-  const VIEW_ID = 'view-bord', STYLE_ID = '_be550-css';
+  const VIEW_ID = 'view-bord', STYLE_ID = '_be551-css';
   let _fornafn = null;   // fornafn innskráðs notanda; null = ekki komið
   let _fullt = false;    // „Sýna allt borðið" smellt — gildir þar til appið er opnað aftur
 
@@ -55,10 +55,10 @@
     ':host([data-einfalt]) .dnota textarea{min-height:46px;font-size:15px;background:#fffdf7;border-color:rgba(58,55,50,.45)}',
     ':host([data-einfalt]) .dnota textarea::placeholder{opacity:.8;color:#5b5a55}',
     // Leiðin út — lítil og neðst
-    '.be550-ut{display:none}',
+    '.be551-ut{display:none}',
     // Neðri spássían ber hnappinn upp fyrir botnstiku appsins (mælt 04.12 í 412 px: annars undir stikunni)
-    ':host([data-einfalt]) .be550-ut{display:flex;justify-content:center;margin:18px 0 130px}',
-    '.be550-ut button{min-height:44px;padding:8px 16px;border:1px solid #aab2c0;border-radius:10px;background:#fff;color:#3d4452;font:600 14px system-ui,sans-serif;cursor:pointer}'
+    ':host([data-einfalt]) .be551-ut{display:flex;justify-content:center;margin:18px 0 130px}',
+    '.be551-ut button{min-height:44px;padding:8px 16px;border:1px solid #aab2c0;border-radius:10px;background:#fff;color:#3d4452;font:600 14px system-ui,sans-serif;cursor:pointer}'
   ].join('\n');
 
   function rot() { const v = document.getElementById(VIEW_ID); return v && v.shadowRoot ? v : null; }
@@ -69,11 +69,11 @@
     if (!r.getElementById(STYLE_ID)) {
       const st = document.createElement('style'); st.id = STYLE_ID; st.textContent = CSS;
       r.appendChild(st);
-      const ut = document.createElement('div'); ut.className = 'be550-ut';
-      ut.innerHTML = '<button type="button" data-be550="fullt">Sýna allt borðið</button>';
+      const ut = document.createElement('div'); ut.className = 'be551-ut';
+      ut.innerHTML = '<button type="button" data-be551="fullt">Sýna allt borðið</button>';
       r.appendChild(ut);
       r.addEventListener('click', (e) => {
-        const b = e.target && e.target.closest && e.target.closest('[data-be550="fullt"]'); if (!b) return;
+        const b = e.target && e.target.closest && e.target.closest('[data-be551="fullt"]'); if (!b) return;
         _fullt = true;
         uppfaera();
       });
@@ -101,7 +101,7 @@
 
   function patchSwitchView() {
     if (!window.App || !App.switchView) { setTimeout(patchSwitchView, 200); return; }
-    if (App._be550Patched) return;
+    if (App._be551Patched) return;
     const orig = App.switchView;
     App.switchView = function (view) {
       const r = orig.apply(this, arguments);
@@ -109,7 +109,7 @@
       return r;
     };
     for (const k in orig) { try { App.switchView[k] = orig[k]; } catch (_) {} }
-    App._be550Patched = true;
+    App._be551Patched = true;
   }
 
   function boot() {
@@ -121,5 +121,5 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 
-  window.BordEinfalt = { virkt, uppfaera, version: '550' };
+  window.BordEinfalt = { virkt, uppfaera, version: '551' };
 })();
