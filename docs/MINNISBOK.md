@@ -5,7 +5,7 @@
 > Breyting hér tapast við næstu uppfærslu. Til að bæta við staðreynd:
 > `node tools/minni.cjs --skra "..." --topic <efni>`
 
-Sótt 2026-12-04 06:02 · 2923 virkar staðreyndir — 1631 prentaðar hér
+Sótt 2026-12-04 08:46 · 2924 virkar staðreyndir — 1632 prentaðar hér
 
 > ⚠ **Bókin er ekki allt minnið:** 169 eldri staðreyndum er sleppt (mest 40 í hverju efni) og kúnnaminnið (1123 færslur) er aldrei skrifað hingað.
 > Finnist ekkert hér er það ekki sönnun um að ekkert sé skráð — leitaðu í allri töflunni:
@@ -2331,6 +2331,8 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
 
 ### rukkun
 
+- **Brunahólf, Efnislisti · göt: seinkomin göt fyrri mánaðar sem eiga að fara á opin Heklureits-drög eru skráð með því að hækka magn sömu stærðar OG setja fjöldann í reitinn flutt á gatalínunni (og nefna þau í notes). Án þess getur sjálfvirka talningin gleypt þau þegar ókláruð göt mánaðarins klárast (brunaholf a60f01d, 04.12.2026).**
+  <br><sub>2026-12-04 · brunaholf · claude-code · claude-code</sub>
 - **Brunahólf: ósend Heklureits-drög telja sjálf kláruð göt mánaðarins úr Ajour þar til þau eru send (drog-timar-background → _gata-drog.js og _gata-magn.js, á 2 tíma fresti, 04.12.2026). Handvirk leiðrétting á magni og staðfestingarhak haldast; send, reikningsfærð, falin og 🔒-merkt drög eru ósnert. Göt sem klárast eftir að mánuður var reikningsfærður teljast EKKI sjálf. luna-bridge ajour-yfirlit.js flytur nú líka breyttan flokk (gatastærð).**
   <br><sub>2026-12-04 · brunaholf · claude-code · claude-code</sub>
 - **arsskodun_report_facts.raw_month_txt er ótraust: Klúbburinn Geysir (skjal 6669) og ABC Barnahjálp (9226) bera „júlí 2025“/„desember 2023“ en PDF-in segja „júlí 2026“. Lesið PDF-ið (public storage + pdftotext) áður en ár skýrslu er fullyrt.**
