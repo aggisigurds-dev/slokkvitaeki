@@ -76,7 +76,7 @@ const BANN = [
 function saekja(slod) {
   const https = require('https');
   return new Promise((ok, nei) => {
-    const q = https.get(slod, { headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, Connection: 'close' } }, res => {
+    const q = https.get(slod, { headers: { apikey: KEY, Authorization: 'Bearer ' + (process.env.SB_JWT || KEY), Connection: 'close' }  /* SB_JWT: _sb-preload nær ekki til node:https (04.12.2026) */ }, res => {
       let b = '';
       res.setEncoding('utf8');
       res.on('data', d => { b += d; });
@@ -160,7 +160,8 @@ function saekja(slod) {
  * nafn vélarinnar, saga eða kennitala annarra félaga. */
 const FARID_UT = {
   '126': 'prufureikningur 14.07.2026 (Agnar Sigurðsson, PRUFA) — CANCELLED, fór aldrei á viðskiptavin',
-  '127': 'kreditnóta á sama prufureikning — CANCELLED',  '393': 'Eldsalir ehf., R-001109, 09.10.2026: „Endurútgáfa R-001029 á réttan greiðanda (Eldsalir ehf.) skv. beiðni Heimaleigu 06.10.2026." Innra reikningsnúmer OG nafn annars félags á blaði Eldsala. Mál #1184.',
+  '127': 'kreditnóta á sama prufureikning — CANCELLED',
+  '393': 'Eldsalir ehf., R-001109, 09.10.2026: „Endurútgáfa R-001029 á réttan greiðanda (Eldsalir ehf.) skv. beiðni Heimaleigu 06.10.2026." Innra reikningsnúmer OG nafn annars félags á blaði Eldsala. Mál #1184.',
   '394': 'Sjúkraþjálfun Selfoss ehf., R-001117, 09.10.2026: „Endurútgefinn 09.10.2026 (Claude) í stað R-001097 sem fór á ranga kennitölu (420197-2179, fyrri eigendur)…" Versta tilvikið: nafn vélarinnar, kennitala annars félags og saga þeirra. Þetta var reikningurinn sem Agnar sá.',
 };
 
