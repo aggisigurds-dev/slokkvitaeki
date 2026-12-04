@@ -79,16 +79,19 @@
     const s = stada[k].get(+fid);
     return s === 'virkur' ? { t: 'Samningur ✓', c: 'virkur' } : s === 'drog' ? { t: 'Samningur · drög', c: 'drog' } : { t: '+ Samningur', c: 'ny' };
   }
-  function takki(fid, k) {
+  // lang = takkinn nefnir þjónustuna (prófíllinn, þar sem tveir geta staðið hlið við hlið).
+  const texti = (fid, k, lang) => merki(fid, k).t + (lang ? ' · ' + KINDS[k].stutt : '');
+  function takki(fid, k, lang) {
     if (!KINDS[k] || !+fid) return '';
     if (!sottAt) saekjaStodu();
     const m = merki(fid, k);
-    return '<button type="button" class="_sm-tk _sm-' + m.c + '" data-thjsamn="' + k + '" data-fid="' + (+fid) + '" title="' + esc(KINDS[k].heiti) + ' — fylla út, vista og prenta">' + m.t + '</button>';
+    return '<button type="button" class="_sm-tk _sm-' + m.c + '" data-thjsamn="' + k + '" data-fid="' + (+fid) + '"' + (lang ? ' data-lang="1"' : '') + ' title="' + esc(KINDS[k].heiti) + ' — fylla út, vista og prenta">' + texti(fid, k, lang) + '</button>';
   }
   function uppfaeraTakka() {
     document.querySelectorAll('button[data-thjsamn]').forEach(b => {
       const m = merki(b.dataset.fid, b.dataset.thjsamn);
-      if (b.textContent !== m.t) b.textContent = m.t;
+      const t = texti(b.dataset.fid, b.dataset.thjsamn, b.dataset.lang);
+      if (b.textContent !== t) b.textContent = t;
       const kl = '_sm-tk _sm-' + m.c; if (b.className !== kl) b.className = kl;
     });
   }

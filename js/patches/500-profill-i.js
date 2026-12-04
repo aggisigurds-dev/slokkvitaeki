@@ -142,7 +142,7 @@
     G + '[data-p2tab="kjor"] > [data-p2t]:not([data-p2t~="kjor"]),' +
     G + '[data-p2tab="adrar"] > [data-p2t]:not([data-p2t~="adrar"]){display:none!important}' +
     /* haus + gluggi */
-    '#companies-main .p2-haus{display:flex;align-items:center;gap:14px;padding:12px 16px;color:#fff;border-radius:14px 14px 0 0;background:' + METAL + ';box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}' +
+    '#companies-main .p2-haus{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:12px 16px;color:#fff;border-radius:14px 14px 0 0;background:' + METAL + ';box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}' +
     '#companies-main .p2-til{height:36px;border-radius:9px;border:0;cursor:pointer;font:600 13px "IBM Plex Sans",system-ui,sans-serif;padding:0 12px;color:#eef1f4;background:linear-gradient(180deg,#3d4048,#1c1e23);outline:1px solid #000;display:inline-flex;align-items:center;gap:6px}' +
     '#companies-main .p2-til.p2-silf{color:#11141c;background:linear-gradient(180deg,#fdfdfe,#e3e7ee);outline:1px solid rgba(20,24,34,.16)}' +
     '#companies-main .p2-til.p2-gr{color:#fff;background:' + GRAENN + ';outline:1px solid rgba(52,168,98,.55)}' +
@@ -720,6 +720,15 @@
   function kv(k, v, bekkur) { return v ? '<div class="p2-kv' + (KV_BREID[k] ? ' p2-br' : '') + (v === '—' ? ' p2-tom' : '') + '"><span class="k">' + esc(k) + '</span><span class="v' + (bekkur || '') + '">' + v + '</span></div>' : ''; }
   var HAK = '<span class="p2-ck"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span>';
 
+  /* 04.12.2026 (Agnar: „I went in center hotels Arnarhvoll but I see no button under the name"): sömu samningstakkar og í
+     listunum (550), undir nafninu — einn á hverja þjónustu staðarins. Án þekktrar þjónustu stendur slökkvitækjatakkinn. */
+  function samningsTakkar(d) {
+    var S = window.ThjSamningur, fid = window._currentCompanyId; if (!S || !fid) return '';
+    var brk = !!bkStada(d), slk = !!(d.naest || d.sidast) || !brk;
+    try { if (window.ThjonustuTakkar && ThjonustuTakkar.erOkkar && ThjonustuTakkar.erOkkar(fid, 'slokkvitaeki') === true) slk = true; } catch (_) {}
+    return '<div class="p2-samn" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">' + (slk ? S.takki(fid, 'slk', true) : '') + (brk ? S.takki(fid, 'brk', true) : '') + '</div>';
+  }
+
   function haus(d) {
     var skS = d.naest ? (d.utrunnin ? 'rd' : 'ok') : '';
     var skTxt = d.utrunnin ? d.utrunnin + ' útrunnin' : 'Í lagi';
@@ -730,11 +739,11 @@
       ? '<div class="p2-skod" data-s="' + skS + '"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#7fe0a8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg><div><div class="t">SLÖKKVITÆKJAÞJÓNUSTA</div><b>' + esc(d.naest ? skTxt : 'Skoðun') + '</b><small>' + (d.sidast ? 'síðast ' + esc(d.sidast) : '') + (d.sidast && d.naest ? ', ' : '') + (d.naest ? 'næst ' + esc(d.naest) : '') + '</small></div></div>' : '';
     var lh = '<button type="button" class="p2-til" data-p2="til" aria-label="Til baka">‹ Til baka</button>' +
       '<div class="p2-mono">' + esc(d.mono || (d.nafn || '?').slice(0, 2).toUpperCase()) + '</div>' +
-      '<div class="p2-nm" style="min-width:0;flex:1"><h1 class="p2-nafn">' + esc(d.nafn) + '</h1><div class="p2-ktlina">' +
+      '<div class="p2-nm" style="min-width:min(320px,50%);flex:1 1 320px"><h1 class="p2-nafn">' + esc(d.nafn) + '</h1><div class="p2-ktlina">' +
       (d.kt ? '<span>kt. ' + esc(d.kt) + '</span>' : '') +
       d.tenglar.map(function (a) { return '<a class="p2-merki" href="' + esc(a.href) + '" target="_blank" rel="noopener" title="' + esc(a.title) + '">' + esc(a.t) + '</a>'; }).join('') +
       (d.gatt && d.gatt.href ? '<a class="p2-merki" href="' + esc(d.gatt.href) + '" target="_blank" rel="noopener" title="Opna gáttina á þessa eign">' + esc(d.gatt.t) + '</a>' : '') +
-      (d.plata ? '<span class="p2-plata" data-st="' + esc(d.plata.st) + '">' + esc(d.plata.t) + '</span>' : '') + '</div></div>' +
+      (d.plata ? '<span class="p2-plata" data-st="' + esc(d.plata.st) + '">' + esc(d.plata.t) + '</span>' : '') + '</div>' + samningsTakkar(d) + '</div>' +
       skod + bkMerki(d) + udMerki(d) + stMerki(d) + '<button type="button" class="p2-til" data-p2="breyta">Breyta</button><button type="button" class="p2-til" data-p2="meira" aria-label="Fleiri aðgerðir" aria-haspopup="menu">⋯</button>';
     return lh;
   }
