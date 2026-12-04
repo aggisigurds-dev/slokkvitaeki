@@ -22,7 +22,7 @@
  * eina síðu per flokk. Raðirnar bera alltaf SÖMU dálkanöfn og v_slokkvikerfi_yfirlit; flokkur sem á ekki þá
  * sýn gefur `saekja()` sem skilar röðum í því sniði (sjá 388-brunakerfi-skra.js). Valkvæmt per flokk:
  *   saekja() · vista(rod, patch) → {ok, villa} · opna(rod) · nytt (false = enginn takki) · skref ·
- *   navEftir · felaSjalfgefid · verdHaus · verdTomt · verdKpi (false = ekkert „Verð vantar"-spjald) · tomt
+ *   rodTakki(rod) → HTML (aukatakki undir nafninu, 04.12.2026) · navEftir · felaSjalfgefid · verdHaus · verdTomt · verdKpi (false = ekkert „Verð vantar"-spjald) · tomt
  * Valkvæmt per röð: ar_slod {ár: slóð} (ár-reitur verður hlekkur) · verd_fast (upphæð í Verð-dálki) ·
  *   utan_lista (ekki á áskriftarlista flokksins).
  */
@@ -304,9 +304,9 @@
       // 392 á breiddirnar í Brunastáli — dálkanúmerin þar (col:nth-child) fylgja þessari röð.
       '<div class="_sk-tblwrap"><table class="_sk-tbl" data-_pm-status-done="1"><colgroup><col style="width:240px"><col style="width:' + (FLOKKUR.einingar ? 210 : 250) + 'px"><col style="width:190px"><col style="width:' + (FLOKKUR.einingar ? 196 : 214) + 'px"><col style="width:86px"><col style="width:132px">' + (FLOKKUR.einingar ? '<col style="width:70px">' : '') + '<col style="width:100px"><col></colgroup>' +
         '<thead><tr>' + th('nafn', 'Fyrirtæki · kerfi') + th('nota', 'Nóta') + th('heim', 'Heimilisfang') + th('ar', 'Ár', ' style="text-align:center"') + th('man', 'Skoðun') + th('skref', 'Skref ' + arNu) + (FLOKKUR.einingar ? th('ein', 'Einingar', ' style="text-align:right"') : '') + th('verd', FLOKKUR.verdHaus || 'Verð') + th('stada', 'Staða') + '</tr></thead><tbody>' +
-        (sia.map(x => { const r = x.r; return '<tr class="_sk-row' + (r.i_thjonustu ? '' : ' ur') + '" data-fid="' + r.fyrirtaeki_id + '" data-kid="' + r.kerfi_id + '">' +
+        (sia.map(x => { const r = x.r; const aukaTk = FLOKKUR.rodTakki ? FLOKKUR.rodTakki(r) : ''; return '<tr class="_sk-row' + (r.i_thjonustu ? '' : ' ur') + '" data-fid="' + r.fyrirtaeki_id + '" data-kid="' + r.kerfi_id + '">' +
           '<td><span class="_sk-co">' + esc(r.nafn) + (r.i_arsskodun ? ' <span class="_sk-svc" title="Líka í ársskoðun slökkvitækja">🧯</span>' : '') + '</span>' +
-            '<span class="_sk-undir">' + (r.kennitala ? '<span class="_sk-kt">kt. ' + esc(fmtKt(r.kennitala)) + '</span>' : '') + '<span class="_sk-kerfi">' + esc(r.heiti) + (r.tegund ? ' · ' + esc(r.tegund) : '') + '</span></span></td>' +
+            '<span class="_sk-undir">' + (r.kennitala ? '<span class="_sk-kt">kt. ' + esc(fmtKt(r.kennitala)) + '</span>' : '') + '<span class="_sk-kerfi">' + esc(r.heiti) + (r.tegund ? ' · ' + esc(r.tegund) : '') + '</span></span>' + aukaTk + '</td>' +
           '<td class="_sk-notacell"><textarea class="_sk-nota" rows="1" data-kid="' + r.kerfi_id + '" title="' + esc(r.nota || '') + '" placeholder="· · · · · · · ·">' + esc(r.nota || '') + '</textarea><span class="_sk-notast" data-st="' + r.kerfi_id + '"></span></td>' +
           '<td><span class="_sk-addr">' + (r.postnumer ? '<span class="_sk-post">' + esc(r.postnumer) + '</span> ' : '') + esc(r.heimilisfang || '') + '</span></td>' +
           '<td style="text-align:center">' + arHtml(r) + '<span class="_sk-sidast">síðast ' + dm(sidast(r)) + '</span></td>' +
@@ -319,7 +319,7 @@
       '<div class="_sk-cards">' + sia.map(x => { const r = x.r; return '<div class="_sk-card _sk-row' + (r.i_thjonustu ? '' : ' ur') + '" data-fid="' + r.fyrirtaeki_id + '" data-kid="' + r.kerfi_id + '">' +
         '<div class="_sk-cardhd"><div class="_sk-cardnafn"><span class="_sk-co">' + esc(r.nafn) + (r.i_arsskodun ? ' <span class="_sk-svc" title="Líka í ársskoðun slökkvitækja">🧯</span>' : '') + '</span>' +
           '<span class="_sk-kerfi">' + esc(r.postnumer || '') + (r.heimilisfang ? ' · ' + esc(r.heimilisfang) : '') + '</span>' +
-          '<span class="_sk-kerfi">' + esc(r.heiti) + (r.tegund ? ' · ' + esc(r.tegund) : '') + '</span></div>' +
+          '<span class="_sk-kerfi">' + esc(r.heiti) + (r.tegund ? ' · ' + esc(r.tegund) : '') + '</span>' + (FLOKKUR.rodTakki ? FLOKKUR.rodTakki(r) : '') + '</div>' +
           '<span class="_sk-stcell">' + vinnslaHak(r, x.s) + '<span class="_sk-st _sk-st--' + x.s.c + '">' + esc(x.s.t) + '</span></span></div>' +
         '<div class="_sk-cardlina"><label>Skoðun</label><select class="_sk-man" data-kid="' + r.kerfi_id + '" title="Skoðunarmánuður"><option value="">— mánuð vantar —</option>' + MON_FULL.map((m, i) => '<option value="' + (i + 1) + '"' + (r.skodunarmanudur === i + 1 ? ' selected' : '') + '>' + m + '</option>').join('') + '</select>' +
           '<span class="_sk-cardsidast">síðast ' + dm(sidast(r)) + '</span></div>' +
