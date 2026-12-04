@@ -8,6 +8,9 @@
    GÖGN:  formið: app_settings.tilbod_hub (tegundir 'brksamn' og 'slksamn'), eitt form á félag og tegund.
           samningaskráin: thjonustusamningar — röð 'drög' er uppfærð eða stofnuð. Undirritaður (hak) → 'virkur'
           + signed_at. Eldri virk/undirrituð röð sem þetta form á ekki er ALDREI yfirskrifuð.
+   04.12.2026: „Staðfest undirritun með tölvupósti“ (hak) → 'virkur' + signed_at + email_confirm; eldri óundirrituð
+          röð er aðeins merkt staðfest. 📧 vistar, teiknar PDF og opnar póstgluggann (254, SV-07) — ekkert fer fyrr
+          en ýtt er þar.
    TEXTI: samningsorðalagið er tekið óbreytt úr sniðunum í 94. Verð er aldrei fundið upp: tómt = auð lína.
    API:   window.ThjSamningur = { opna(fid, 'brk'|'slk'), takki(fid, 'brk'|'slk'), html(form) }
 */
@@ -42,8 +45,12 @@
   const iDag = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); };
   const arSidar = iso => { const m = /^(\d{4})(-\d{2}-\d{2})/.exec(iso || ''); return m ? (+m[1] + 1) + (m[2] === '-02-29' ? '-02-28' : m[2]) : null; };
 
+  // Gildistími er fylltur út sem mánuður og ár (04.12.2026): geymt 'áááá-mm'.
+  const manAr = v => { const m = /^(\d{4})-(\d{2})/.exec(String(v || '')); return m && MAN[+m[2] - 1] ? MAN[+m[2] - 1] + ' ' + m[1] : ''; };
+
   // ───────────────────────────── staða takkanna ─────────────────────────────
-  const stada = { brk: new Map(), slk: new Map() };   // fid → 'virkur' | 'drog'
+  const stada = { brk: new Map(), slk: new Map() };   // fid → 'ok' | 'sent' | 'ostadfest' | 'drog'
+  const VAEGI = { ok: 4, sent: 3, ostadfest: 2, drog: 1 };
   let sottAt = 0, saekir = null;
 
   // Hvaða tegund(ir) röð í samningaskránni tilheyrir.
@@ -62,22 +69,28 @@
     const sb = SB(); if (!sb) return Promise.resolve();
     saekir = (async () => {
       const { data, error } = await sb.from('thjonustusamningar')
-        .select('company_id,thjonusta,status,umsjon_annad,umsjon_slokkvitaeki,umsjon_reykskynjarar').not('company_id', 'is', null).limit(5000);
+        .select('company_id,thjonusta,status,signed_at,email_confirm,umsjon_annad,umsjon_slokkvitaeki,umsjon_reykskynjarar').not('company_id', 'is', null).limit(5000);
       if (error) throw error;
+      try { if (window.AppSettings && AppSettings.load) await AppSettings.load(); } catch (_) {}
       const nytt = { brk: new Map(), slk: new Map() };
       (data || []).forEach(r => {
         if (r.status === 'template' || r.status === 'tilbod' || r.status === 'hættur') return;
-        const s = r.status === 'drög' ? 'drog' : 'virkur';
-        tegundirRadar(r).forEach(k => { if (nytt[k].get(+r.company_id) !== 'virkur') nytt[k].set(+r.company_id, s); });
+        const s = (r.signed_at || r.email_confirm) ? 'ok' : r.status === 'drög' ? 'drog' : 'ostadfest';
+        tegundirRadar(r).forEach(k => setja(nytt[k], r.company_id, s));
       });
+      // „Sent, bíður staðfestingar“ býr á vistaða forminu (sent_at), ekki í samningaskránni.
+      const hub = (window.AppSettings && AppSettings.path && AppSettings.path('tilbod_hub')) || [];
+      (Array.isArray(hub) ? hub : []).forEach(f => { if (f && KINDS[f.kind] && +f.fid && f.sent_at && !f.undirritadur) setja(nytt[f.kind], f.fid, 'sent'); });
       stada.brk = nytt.brk; stada.slk = nytt.slk; sottAt = Date.now();
       uppfaeraTakka();
     })().catch(e => { console.warn('[550] náði ekki í samningaskrána', e); }).finally(() => { saekir = null; });
     return saekir;
   }
+  function setja(kort, fid, s) { if (VAEGI[s] > (VAEGI[kort.get(+fid)] || 0)) kort.set(+fid, s); }
+  const MERKI = { ok: 'Samningur ✓', sent: 'Samningur · sent', ostadfest: 'Samningur · óstaðfest', drog: 'Samningur · drög' };
   function merki(fid, k) {
     const s = stada[k].get(+fid);
-    return s === 'virkur' ? { t: 'Samningur ✓', c: 'virkur' } : s === 'drog' ? { t: 'Samningur · drög', c: 'drog' } : { t: '+ Samningur', c: 'ny' };
+    return s ? { t: MERKI[s], c: s } : { t: '+ Samningur', c: 'ny' };
   }
   // lang = takkinn nefnir þjónustuna (prófíllinn, þar sem tveir geta staðið hlið við hlið).
   const texti = (fid, k, lang) => merki(fid, k).t + (lang ? ' · ' + KINDS[k].stutt : '');
@@ -106,7 +119,13 @@
       T + '{all:unset;box-sizing:border-box!important;display:inline-flex!important;align-items:center;justify-content:center;width:auto!important;min-width:118px!important;height:26px!important;min-height:26px!important;padding:0 10px!important;margin:3px 0 0!important;border-radius:6px!important;border:1px solid rgba(20,24,34,.22)!important;background:linear-gradient(180deg,#fff 0%,#e9ecf2 55%,#d3d8e1 100%)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 1px 2px rgba(0,0,0,.14)!important;font:700 11px/1 "IBM Plex Sans",system-ui,sans-serif!important;color:#1b1f27!important;cursor:pointer;white-space:nowrap}',
       T + ':hover{border-color:rgba(20,24,34,.45)!important}',
       T + ':focus-visible{outline:2px solid #b0201b!important;outline-offset:1px}',
-      T + '._sm-virkur{background:linear-gradient(180deg,#eefbf1,#cdeed6)!important;border-color:#4b9a62!important;color:#0f4d25!important}',
+      T + '._sm-sent{background:linear-gradient(180deg,#eef4ff,#cfdcf5)!important;border-color:#51689b!important;color:#1c2b52!important}',
+      T + '._sm-ostadfest{background:linear-gradient(180deg,#fdf0ee,#f3d3cd)!important;border-color:#a8503f!important;color:#5e1a0f!important}',
+      M + '._sm-stadf{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin:0 0 14px;padding:12px 14px;border:2px solid #b98a17;border-radius:12px;background:#fff8e6}',
+      M + '._sm-stadf._sm-ja{border-color:#2f7d4a;background:#eefbf1}',
+      M + '._sm-stadf ._sm-l{width:190px}',
+      M + '._sm-stadf ._sm-stada{flex:1 1 100%;margin:0;font-size:12px;color:#3a4250}',
+      T + '._sm-ok{background:linear-gradient(180deg,#eefbf1,#cdeed6)!important;border-color:#4b9a62!important;color:#0f4d25!important}',
       T + '._sm-drog{background:linear-gradient(180deg,#fff8e6,#f6e2ab)!important;border-color:#b98a17!important;color:#5c4204!important}',
       'html[data-viewmode="mobile"] body button._sm-tk' + N + ',body.appmode button._sm-tk' + N + '{height:40px!important;min-height:40px!important;min-width:150px!important;font-size:13px!important}',
       M + '._sm-k{border:1px solid #b9bfca;border-radius:12px;overflow:hidden;margin:0 0 14px;box-shadow:0 6px 16px -8px rgba(10,14,22,.35)}',
@@ -118,6 +137,7 @@
       M + '._sm-l{display:flex;flex-direction:column;align-items:stretch;min-width:0;font-size:11px;font-weight:700;color:#525b6b}',
       M + '._sm-l input,' + M + '._sm-l select,' + M + '._sm-l textarea{display:block;width:100%;box-sizing:border-box;margin:3px 0 0;padding:9px 11px;min-height:40px;border:1px solid rgba(20,24,34,.16);border-radius:8px;background:#fbfcfd;box-shadow:inset 0 1px 3px rgba(0,0,0,.08);font:400 13px "IBM Plex Sans",system-ui,sans-serif;color:#141822}',
       M + '._sm-l textarea{resize:vertical;line-height:1.5}',
+      M + '._sm-l>div>select{min-width:0}',
       M + '._sm-hok{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}',
       M + '._sm-hak{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 13px;border:1px solid rgba(20,24,34,.18);border-radius:8px;background:#fff;font-size:13px;font-weight:600;color:#141822;cursor:pointer}',
       M + '._sm-hak input{width:17px;height:17px;margin:0;flex:none}',
@@ -164,11 +184,12 @@
         vr('Árlegt verð án vsk', verd == null ? 'kr. ' + autt(90) : h.fmtKr(verd)) +
         (verd == null ? '' : vr('Árlegt verð með 24% vsk', h.fmtKr(Math.round(verd * (1 + h.VSK))))) +
       '</table>' +
-      gr(3, 'Gildistími og uppsögn') +
-      '<p style="' + P + '">Samningurinn gildir frá og með ' + (o.gildir_fra ? '<b>' + dags(o.gildir_fra) + '</b>' : autt(80)) + '. Samningi þessum skal segja upp með minnst ' + eda(o.uppsogn, 70) + ' fyrirvara á netfangið ' + NETFANG + (b.phone ? ' eða í síma ' + esc(b.phone) : '') + '.</p>' +
+      gr(3, 'Gildistími samnings og uppsögn') +
+      '<p style="' + P + '">Gildistími samnings: frá ' + (manAr(o.gildir_fra) ? '<b>' + manAr(o.gildir_fra) + '</b>' : autt(80)) + (manAr(o.gildir_til) ? ' til og með <b>' + manAr(o.gildir_til) + '</b>' : '') + '. Samningi þessum skal segja upp með minnst ' + eda(o.uppsogn, 70) + ' fyrirvara á netfangið ' + NETFANG + (b.phone ? ' eða í síma ' + esc(b.phone) : '') + '.</p>' +
       (o.serakvaedi ? gr(4, 'Sérákvæði') + '<p style="' + P + ';white-space:pre-wrap">' + esc(o.serakvaedi) + '</p>' : '') +
       '<div style="break-inside:avoid"><div style="margin-top:20px;font-size:12px">' + esc([o.stadur_undir, dags(o.date)].filter(Boolean).join(', ')) + '</div>' +
         '<div style="display:flex;gap:44px">' + undir(v.nafn, v.undirritar) + undir(c.nafn, c.undirritar) + '</div>' +
+        '<div style="margin-top:16px;padding:9px 12px;border:1px solid #cbd5e1;border-radius:8px;display:flex;align-items:center;gap:9px;font-size:12px"><span style="display:inline-block;width:14px;height:14px;border:1.5px solid ' + t.dark + ';border-radius:3px;text-align:center;line-height:13px;font-weight:800">' + (o.undirritadur ? '✓' : '&nbsp;') + '</span><span><b>Staðfest undirritun með tölvupósti</b> (' + NETFANG + ')' + (o.undirritadur && o.undirritad_dags ? ' · ' + dags(o.undirritad_dags) : '') + '</span></div>' +
         '<div style="margin-top:16px;text-align:center;font-size:11.5px;font-style:italic;color:#475569">Við leggjum áherslu á persónulega og vandaða þjónustu.</div></div>';
     return h.docShell('Þjónustusamningur', dags(o.date), '', inner, h.skjalNafn([K.heiti, c.nafn]), '');
   }
@@ -187,36 +208,83 @@
       f = a.data || {}; st = (s.data && s.data[0]) || {};
     }
     const hok = {}; K.hok.forEach(x => { hok[x] = true; });
+    let stadf = null;
+    if (sb && fid) {
+      const r = await sb.from('thjonustusamningar').select('thjonusta,status,signed_at,email_confirm,umsjon_annad,umsjon_slokkvitaeki,umsjon_reykskynjarar').eq('company_id', fid);
+      stadf = (r.data || []).filter(x => x.status !== 'template' && x.status !== 'tilbod' && x.status !== 'hættur' && (x.signed_at || x.email_confirm) && tegundirRadar(x).indexOf(k) >= 0)[0] || null;
+    }
     return {
       id: 'K' + k + '-' + fid, type: K.teg, kind: k, fid: +fid, rodId: null, date: iDag(),
       customer: { nafn: f.nafn || '', kennitala: f.kennitala || '', heimilisfang: f.heimilisfang || '', netfang: f.netfang || '', tengilidur: f.tengilidur || '', fnr: '', undirritar: '' },
       verktaki: { nafn: K.verktaki, kennitala: b.kennitala || '600508-0400', heimilisfang: [b.address1, b.address2].filter(Boolean).join(', ') || 'Helluhrauni 10, 220 Hafnarfirði', undirritar: '' },
       umfang: K.umfang, stadur: '', hok: hok, annad: '', tidni: 'Árlega', manudur: st.manudur || null,
       verd: Number(st.verd_ar) > 0 ? Number(st.verd_ar) : null,
-      gildir_fra: iDag(), uppsogn: 'tveggja mánaða', serakvaedi: '', stadur_undir: 'Hafnarfirði', undirritadur: false, undirritad_dags: ''
+      gildir_fra: iDag().slice(0, 7), gildir_til: '', uppsogn: 'tveggja mánaða', serakvaedi: '', stadur_undir: 'Hafnarfirði', undirritadur: !!stadf, undirritad_dags: (stadf && stadf.signed_at) || '', sent_at: '', sent_til: ''
     };
   }
 
   // Skrifar samningaskrána. Skilar { rodId, athugasemd }.
-  async function skraSamning(o) {
+  async function skraSamning(o, varStadfest) {
     const sb = SB(), K = KINDS[o.kind]; if (!sb || !o.fid) return { rodId: o.rodId, athugasemd: 'Samningaskráin var ekki uppfærð (engin tenging).' };
-    const r = await sb.from('thjonustusamningar').select('id,thjonusta,status,signed_at,umsjon_annad,umsjon_slokkvitaeki,umsjon_reykskynjarar').eq('company_id', o.fid);
+    const r = await sb.from('thjonustusamningar').select('id,thjonusta,status,signed_at,email_confirm,umsjon_annad,umsjon_slokkvitaeki,umsjon_reykskynjarar').eq('company_id', o.fid);
     if (r.error) throw r.error;
     const minar = (r.data || []).filter(x => x.status !== 'template' && x.status !== 'tilbod' && tegundirRadar(x).indexOf(o.kind) >= 0);
     const rod = minar.find(x => x.id === o.rodId) || minar.find(x => x.status === 'drög') || null;
-    if (!rod && minar.length) return { rodId: null, athugasemd: 'Eldri samningur er þegar skráður á félagið í samningaskránni — hann stendur óbreyttur.' };
+    if (!rod && minar.length) {
+      // Eldri óundirrituð röð: hakið merkir HANA staðfesta, ekkert annað breytist.
+      const oStadf = minar.find(x => x.status !== 'hættur' && !x.signed_at && !x.email_confirm);
+      if (o.undirritadur && oStadf && !minar.some(x => x.signed_at || x.email_confirm)) {
+        const u = await sb.from('thjonustusamningar').update({ signed_at: o.undirritad_dags || iDag(), email_confirm: true }).eq('id', oStadf.id).select('id').single();
+        if (u.error) throw u.error;
+        return { rodId: oStadf.id, athugasemd: '' };
+      }
+      return { rodId: null, athugasemd: 'Eldri samningur er þegar skráður á félagið í samningaskránni — hann stendur óbreyttur.' };
+    }
     const annad = [o.hok.brunaslongur && 'Brunaslöngur', o.hok.brunavidvorun && 'Brunaviðvörunarkerfi', o.hok.slokkvikerfi && 'Slökkvikerfi', o.annad].filter(Boolean).join(' · ');
     const data = {
       company_id: o.fid, company_nafn: o.customer.nafn, kennitala: o.customer.kennitala, heimilisfang: o.customer.heimilisfang,
       thjonusta: K.tafla, tidni_man: 12, umsjon_slokkvitaeki: !!o.hok.slokkvitaeki, umsjon_reykskynjarar: !!o.hok.reykskynjarar, umsjon_annad: annad
     };
     if (o.verd != null) data.upphaed_an_vsk = o.verd;
-    if (o.undirritadur) { data.status = 'virkur'; data.signed_at = o.undirritad_dags || o.date; data.next_due = arSidar(data.signed_at); }
+    if (o.undirritadur) { data.status = 'virkur'; data.signed_at = o.undirritad_dags || o.date; data.email_confirm = true; data.next_due = arSidar(data.signed_at); }
     else if (!rod) { data.status = 'drög'; data.notes = 'Fyllt út í samningsforminu (550). Óundirritað.'; }
+    else if (varStadfest) { data.status = 'drög'; data.signed_at = null; data.email_confirm = false; }   // hakið tekið af aftur
     const sv = rod ? await sb.from('thjonustusamningar').update(data).eq('id', rod.id).select('id,status').single()
       : await sb.from('thjonustusamningar').insert(data).select('id,status').single();
     if (sv.error) throw sv.error;
     return { rodId: sv.data.id, athugasemd: '' };
+  }
+
+  async function vistaForm(f) {
+    const h = vf();
+    try { if (window.AppSettings && AppSettings.load) await AppSettings.load(); } catch (_) {}
+    const arr = h.getHub(); const i = arr.findIndex(x => x.id === f.id); if (i >= 0) arr[i] = f; else arr.unshift(f);
+    return h.saveHub(arr);
+  }
+
+  // Póstglugginn (254) — notandinn sér viðtakanda og texta og ýtir sjálfur á Senda.
+  async function senda(f) {
+    const h = vf(), K = KINDS[f.kind], c = f.customer || {};
+    let til = c.netfang || '';
+    try { if (window.Vidtakandi && f.fid) { const v = await Vidtakandi.fyrir({ coId: f.fid, netfang: til }); if (v) til = v.to || ''; } } catch (_) {}
+    const skra = h.skjalNafn([K.heiti, c.nafn]) + '.pdf';
+    let sentTil = '';
+    const lofa = ReceiptSender.compose({
+      kodi: 'SV-07', title: 'Senda samning — ' + (c.nafn || ''), to: til, subject: K.heiti + ' — ' + (c.nafn || ''),
+      bodyText: 'Góðan daginn,\n\nMeðfylgjandi er ' + K.heiti.charAt(0).toLowerCase() + K.heiti.slice(1) + '.\n\nVinsamlegast staðfestið undirritun með því að svara þessum tölvupósti.\n\nKær kveðja,\nBrunahólf Slökkvitæki ehf.\nkt. 600508-0400\nsími 565-4080',
+      attachmentChoices: [{ label: skra, checked: true, build: async () => {
+        const blad = html(f).replace(/<div class="no-print"[\s\S]*?<\/div>/, '');
+        const b64 = await Promise.race([CompanyReportEmail.htmlToPdfBase64(blad, skra), new Promise((_, n) => setTimeout(() => n(new Error('PDF-teikning tók of langan tíma')), 30000))]);
+        return b64 ? { filename: skra, content: b64 } : null;
+      } }]
+    });
+    const reitur = document.getElementById('_rs-to'), go = document.getElementById('_rs-go');
+    if (go && reitur) go.addEventListener('click', () => { sentTil = (reitur.value || '').trim(); });
+    if (!(await lofa)) { h.toast('Ekkert sent — samningurinn er vistaður'); return; }
+    f.sent_at = new Date().toISOString(); f.sent_til = sentTil; f.updated_at = f.sent_at;
+    if ((await vistaForm(f)) === false) { alert('Pósturinn fór, en ekki tókst að merkja samninginn sendan.'); return; }
+    await saekjaStodu(true);
+    try { window.TilbodHub.render(); } catch (_) {}
   }
 
   // ───────────────────────────── formið ─────────────────────────────
@@ -244,7 +312,18 @@
     const svaedi = (m, id, g, rows, ph) => '<label class="_sm-l _sm-allt">' + m + '<textarea id="' + id + '" rows="' + rows + '" placeholder="' + esc(ph || '') + '">' + esc(g || '') + '</textarea></label>';
     const hak = (id, m, a) => '<label class="_sm-hak"><input type="checkbox" id="' + id + '"' + (a ? ' checked' : '') + '>' + m + '</label>';
     const kafli = (heiti, innihald) => '<div class="_sm-k"><h3>' + heiti + '</h3><div class="_sm-in">' + innihald + '</div></div>';
+    // Mánuður + ár í tveimur fellilistum; autt = ekki útfyllt.
+    const manArReitur = (merki, id, gildi) => {
+      const x = /^(\d{4})-(\d{2})/.exec(String(gildi || '')), ar = x ? +x[1] : 0, man = x ? +x[2] : 0, nu = new Date().getFullYear();
+      const arin = []; for (let y = Math.min(ar || nu, nu - 2); y <= Math.max(ar, nu + 10); y++) arin.push(y);
+      return '<div class="_sm-l">' + merki + '<div style="display:flex;gap:6px">' +
+        '<select id="' + id + '-m" aria-label="' + merki + ' — mánuður" style="flex:1.4"><option value="">Mánuður</option>' + MAN.map((n, i) => '<option value="' + (i + 1) + '"' + (man === i + 1 ? ' selected' : '') + '>' + n + '</option>').join('') + '</select>' +
+        '<select id="' + id + '-a" aria-label="' + merki + ' — ár" style="flex:1"><option value="">Ár</option>' + arin.map(y => '<option' + (ar === y ? ' selected' : '') + '>' + y + '</option>').join('') + '</select>' +
+      '</div></div>';
+    };
     const body =
+      '<div class="_sm-stadf" id="_sm-stadf">' + hak('_sm-und', 'Staðfest undirritun með tölvupósti', o.undirritadur) + txt('Staðfest dags.', '_sm-ud', o.undirritad_dags, '', '', 'date') +
+        '<p class="_sm-stada">' + (o.sent_at ? 'Sent ' + dags(o.sent_at) + (o.sent_til ? ' á ' + esc(o.sent_til) : '') + (o.undirritadur ? '.' : ' — hakaðu við þegar staðfesting berst og ýttu á Vista.') : 'Ekki sent úr forminu enn.') + '</p></div>' +
       kafli('Verkkaupi',
         '<div class="_sm-g">' + txt('Nafn', '_th-nafn', c.nafn, '') + txt('Kennitala', '_th-kt', c.kennitala, '000000-0000') + txt('Heimilisfang', '_th-addr', c.heimilisfang, '') + '</div>' +
         '<div class="_sm-g">' + txt('Netfang', '_sm-netf', c.netfang, '') + txt('Tengiliður', '_sm-teng', c.tengilidur, '') + txt('Fasteignanúmer (valfrjálst)', '_sm-fnr', c.fnr, '') + '</div>') +
@@ -257,14 +336,13 @@
           '<label class="_sm-l">Skoðunarmánuður<select id="_sm-man"><option value="">—</option>' + MAN.map((m, i) => '<option value="' + (i + 1) + '"' + (+o.manudur === i + 1 ? ' selected' : '') + '>' + m + '</option>').join('') + '</select></label>' +
           txt('Árlegt verð án vsk (kr.)', '_sm-verd', o.verd == null ? '' : h.grp(o.verd), 'autt = auð lína á blaðinu') + '</div>' +
         '<p class="_sm-hint" id="_sm-vsk"></p>') +
-      kafli('3. gr. · Gildistími og uppsögn',
-        '<div class="_sm-g">' + txt('Gildir frá', '_sm-fra', o.gildir_fra, '', '', 'date') + txt('Uppsagnarfrestur', '_sm-upps', o.uppsogn, 'tveggja mánaða') + '<span></span></div>' +
+      kafli('3. gr. · Gildistími samnings og uppsögn',
+        '<div class="_sm-g">' + manArReitur('Gildir frá', '_sm-fra', o.gildir_fra) + manArReitur('Gildir til (má vera autt)', '_sm-til', o.gildir_til) + txt('Uppsagnarfrestur', '_sm-upps', o.uppsogn, 'tveggja mánaða') + '</div>' +
         '<div class="_sm-g">' + svaedi('Sérákvæði (valfrjálst — prentast sem 4. gr.)', '_sm-ser', o.serakvaedi, 2, '') + '</div>') +
       kafli('Undirritun',
         '<div class="_sm-g">' + txt('Verktaki', '_sm-vnafn', v.nafn, '') + txt('Kennitala verktaka', '_sm-vkt', v.kennitala, '') + txt('Undirritar f.h. verktaka', '_sm-vu', v.undirritar, 'Nafn') + '</div>' +
         '<div class="_sm-g">' + txt('Undirritar f.h. verkkaupa', '_sm-cu', c.undirritar, 'Nafn') + txt('Staður', '_sm-su', o.stadur_undir, '') + txt('Dagsetning samnings', '_th-date', o.date, '', '', 'date') + '</div>' +
-        '<div class="_sm-g" style="align-items:end"><div>' + hak('_sm-und', 'Samningurinn er undirritaður', o.undirritadur) + '</div>' + txt('Undirritaður dags.', '_sm-ud', o.undirritad_dags, '', '', 'date') + '<span></span></div>' +
-        '<p class="_sm-hint">Vistun sendir ekkert til viðskiptavinarins. Óhakaður samningur geymist sem drög.</p>');
+        '<p class="_sm-hint">Vista sendir ekkert. „Vista og senda“ opnar póstgluggann — ekkert fer fyrr en ýtt er á Senda þar.</p>');
 
     const m = h.modal(esc(K.heiti), body, h.footBtns);
     const ov = m.ov;
@@ -272,22 +350,24 @@
     if (window.innerWidth < 700 || document.body.classList.contains('appmode') || document.documentElement.dataset.viewmode === 'mobile') ov.style.paddingBottom = '96px';
     const g = id => ov.querySelector('#' + id);
     const gildi = id => ((g(id) || {}).value || '').trim();
+    const manArNu = id => { const m = gildi(id + '-m'), a = gildi(id + '-a'); return m && a ? a + '-' + String(m).padStart(2, '0') : ''; };
     const verdNu = () => { const t = gildi('_sm-verd'); return t === '' ? null : h.pn(t); };
     let breytt = false;
     function reikna() {
       const n = verdNu();
       g('_sm-vsk').textContent = n == null ? 'Ekkert verð skráð.' : 'Með 24% vsk: ' + h.fmtKr(Math.round(n * (1 + h.VSK))) + ' á ári.';
       g('_sm-ud').disabled = !g('_sm-und').checked;
+      g('_sm-stadf').classList.toggle('_sm-ja', g('_sm-und').checked);
     }
     function smida() {
       const hok = {}; HOK.forEach(x => { hok[x[0]] = g('_sm-h-' + x[0]).checked; });
       const nu = new Date().toISOString();
       return {
-        id: o.id, type: K.teg, kind: o.kind, fid: o.fid, rodId: o.rodId || null, created_at: o.created_at || nu, updated_at: nu, date: gildi('_th-date') || iDag(),
+        id: o.id, type: K.teg, kind: o.kind, fid: o.fid, rodId: o.rodId || null, sent_at: o.sent_at || '', sent_til: o.sent_til || '', created_at: o.created_at || nu, updated_at: nu, date: gildi('_th-date') || iDag(),
         customer: { nafn: gildi('_th-nafn'), kennitala: gildi('_th-kt'), heimilisfang: gildi('_th-addr'), netfang: gildi('_sm-netf'), tengilidur: gildi('_sm-teng'), fnr: gildi('_sm-fnr'), undirritar: gildi('_sm-cu') },
         verktaki: { nafn: gildi('_sm-vnafn'), kennitala: gildi('_sm-vkt'), heimilisfang: v.heimilisfang || '', undirritar: gildi('_sm-vu') },
         umfang: gildi('_sm-umf'), stadur: gildi('_sm-stadur'), hok: hok, annad: gildi('_sm-annad'), tidni: gildi('_sm-tidni'), manudur: +gildi('_sm-man') || null,
-        verd: verdNu(), gildir_fra: gildi('_sm-fra'), uppsogn: gildi('_sm-upps'), serakvaedi: gildi('_sm-ser'), stadur_undir: gildi('_sm-su'),
+        verd: verdNu(), gildir_fra: manArNu('_sm-fra'), gildir_til: manArNu('_sm-til'), uppsogn: gildi('_sm-upps'), serakvaedi: gildi('_sm-ser'), stadur_undir: gildi('_sm-su'),
         undirritadur: g('_sm-und').checked, undirritad_dags: g('_sm-und').checked ? (gildi('_sm-ud') || iDag()) : '',
         an_vsk: Math.round(verdNu() || 0), vsk: Math.round((verdNu() || 0) * h.VSK), m_vsk: Math.round((verdNu() || 0) * (1 + h.VSK))
       };
@@ -304,21 +384,45 @@
       if (x && breytt && !confirm('Loka án þess að vista samninginn?')) { e.stopImmediatePropagation(); e.preventDefault(); }
     }, true);
     g('_th-print').onclick = () => h.printDoc(html(smida()));
+    // Vistar formið og samningaskrána. Skilar { f, athugasemd } eða null.
+    async function vista() {
+      const f = smida();
+      if (!f.customer.nafn) { alert('Sláðu inn nafn verkkaupa.'); return null; }
+      for (const [id, merki] of [['_sm-fra', 'Gildir frá'], ['_sm-til', 'Gildir til']]) if (!!gildi(id + '-m') !== !!gildi(id + '-a')) { alert(merki + ': veldu bæði mánuð og ár.'); return null; }
+      if (f.gildir_fra && f.gildir_til && f.gildir_til < f.gildir_fra) { alert('„Gildir til“ er á undan „Gildir frá“.'); return null; }
+      const sk = await skraSamning(f, !!(o.undirritadur && o.rodId));
+      f.rodId = sk.rodId;
+      if ((await vistaForm(f)) === false) { alert('Vistun formsins tókst ekki — reyndu aftur.'); return null; }
+      o = f; breytt = false;
+      return { f: f, athugasemd: sk.athugasemd };
+    }
+    const sendaTk = document.createElement('button');
+    sendaTk.type = 'button'; sendaTk.id = '_sm-send'; sendaTk.textContent = '📧 Vista og senda';
+    sendaTk.style.cssText = 'padding:10px 14px;border:1px solid #1b1d22;border-radius:8px;background:linear-gradient(180deg,#3a3d45,#1b1d22);color:#fff;cursor:pointer;font:inherit;font-size:13px;font-weight:700';
+    g('_th-save').parentNode.insertBefore(sendaTk, g('_th-save'));
+    g('_th-save').parentNode.style.flexWrap = 'wrap';
     g('_th-save').onclick = async () => {
       const hn = g('_th-save'); if (hn.disabled) return; hn.disabled = true;
       try {
-        const f = smida();
-        if (!f.customer.nafn) { alert('Sláðu inn nafn verkkaupa.'); return; }
-        const sk = await skraSamning(f);
-        f.rodId = sk.rodId;
-        const arr = h.getHub(); const i = arr.findIndex(x => x.id === f.id); if (i >= 0) arr[i] = f; else arr.unshift(f);
-        if ((await h.saveHub(arr)) === false) { alert('Vistun formsins tókst ekki — reyndu aftur.'); return; }
-        o = f; breytt = false; m.close();
+        const sv = await vista(); if (!sv) return;
+        m.close();
         await saekjaStodu(true);
         try { window.TilbodHub.render(); } catch (_) {}
-        h.toast(sk.athugasemd ? '✓ Formið vistað. ' + sk.athugasemd : (f.undirritadur ? '✓ Undirritaður samningur skráður' : '✓ Samningurinn vistaður sem drög'));
+        h.toast(sv.athugasemd ? '✓ Formið vistað. ' + sv.athugasemd : (sv.f.undirritadur ? '✓ Staðfestur samningur skráður' : '✓ Samningurinn vistaður'));
       } catch (e) { alert('Vistun tókst ekki: ' + ((e && e.message) || e)); }
       finally { if (hn.isConnected) hn.disabled = false; }
+    };
+    sendaTk.onclick = async () => {
+      if (sendaTk.disabled) return;
+      if (!(window.ReceiptSender && ReceiptSender.compose) || !(window.CompanyReportEmail && CompanyReportEmail.htmlToPdfBase64)) { alert('Póstglugginn er ekki hlaðinn — endurhladdu síðuna.'); return; }
+      sendaTk.disabled = true;
+      try {
+        const sv = await vista(); if (!sv) return;
+        m.close();
+        await saekjaStodu(true);
+        await senda(sv.f);
+      } catch (e) { alert('Ekki tókst að opna sendingu: ' + ((e && e.message) || e)); }
+      finally { if (sendaTk.isConnected) sendaTk.disabled = false; }
     };
     reikna();
   }
@@ -343,7 +447,7 @@
         label: K.heiti, stutt: 'Samningar', plata: 'gull', flokkur: 'samningur',
         takki: K.heiti, titill: K.heiti + ' — útfyllanlegt form',
         opna: f => { if (f && f.fid) return opna(f.fid, k); segjaListann(k); }, html: html,
-        undir: f => (f.undirritadur ? 'Undirritaður' : 'Drög') + ((f.customer && f.customer.heimilisfang) ? ' · ' + f.customer.heimilisfang : '')
+        undir: f => (f.undirritadur ? 'Staðfestur ✓' : f.sent_at ? 'Sent, bíður staðfestingar' : 'Drög') + ((f.customer && f.customer.heimilisfang) ? ' · ' + f.customer.heimilisfang : '')
       });
     });
   }
