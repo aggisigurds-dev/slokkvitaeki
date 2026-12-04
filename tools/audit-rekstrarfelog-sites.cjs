@@ -118,7 +118,9 @@ async function pageAll(pathAndQuery) {
   const center = await pageAll('fyrirtaeki?kennitala=eq.450905-1430&deleted_at=is.null&select=id,nafn,stadur_nr');
   const s30 = await pageAll('fyrirtaeki?kennitala=eq.711096-2059&deleted_at=is.null&select=id,nafn');
 
-  const HEIM_MIN = 8;     // 10 sites as of 2026-08-25; floor leaves room for a closed site
+  // 04.12.2026 (Agnar: „nýbúið að breyta greiðendunum, mátt samræma"): Máni (Laugaverk ehf.), Midtown, Ice Apartments
+  // og Freyjugata 16 voru færð á eigin greiðendur. 6 staðir eftir á kt Heimaleigu ehf; hópurinn (rekstrarfélagið) er óbreyttur, 19.
+  const HEIM_MIN = 5;     // 6 sites as of 2026-12-04 (10 on 2026-08-25); floor leaves room for a closed site
   const CENTER_MIN = 8;   // 11 hotels as of 2026-08-25
   if (heim.length < HEIM_MIN) {
     fail(`Heimaleiga ehf (510117-0690) has ${heim.length} sites — expected ≥${HEIM_MIN}. Sites were merged or deleted.`);
@@ -130,16 +132,6 @@ async function pageAll(pathAndQuery) {
   if (ids.size !== heim.length) fail('Heimaleiga ehf has duplicate fyrirtaeki.id — impossible PK, check query.');
 
   const fold = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  const hasMani = heim.some(x => /mani/.test(fold(x.nafn)));
-  const hasMidtown = heim.some(x => /midtown/.test(fold(x.nafn)));
-  if (!hasMani || !hasMidtown) {
-    fail('Laugavegur 18 missing Máni or Midtown as separate Heimaleiga sites — do not merge the floors.');
-  }
-  const mani = heim.find(x => /mani/.test(fold(x.nafn)));
-  const mid = heim.find(x => /midtown/.test(fold(x.nafn)));
-  if (mani && mid && mani.id === mid.id) {
-    fail('Máni and Midtown share a fyrirtaeki.id — the two jobs were merged.');
-  }
 
   if (!s30.length) {
     fail('S30 ehf / Ármúli 13A (711096-2059) missing — that property is its own kennitala, not Heimaleiga ehf.');
@@ -150,6 +142,15 @@ async function pageAll(pathAndQuery) {
   const group = rfIds
     ? await pageAll('fyrirtaeki?customer_base_id=in.(' + rfIds + ')&deleted_at=is.null&select=id,nafn,kennitala,stadur_nr,heimilisfang')
     : [];
+  // Máni og Midtown (Laugavegur 18) eru í rekstrarfélaginu en á eigin greiðendum síðan 04.12.2026 — leitað í hópnum, ekki á kt.
+  const mani = group.find(x => /mani/.test(fold(x.nafn)));
+  const mid = group.find(x => /midtown/.test(fold(x.nafn)));
+  if (!mani || !mid) {
+    fail('Laugavegur 18 missing Máni or Midtown as separate Heimaleiga sites — do not merge the floors.');
+  }
+  if (mani && mid && mani.id === mid.id) {
+    fail('Máni and Midtown share a fyrirtaeki.id — the two jobs were merged.');
+  }
   const GROUP_MIN = 15; // 10 on 510117-0690 + S30, S&H, Mannheimar, EA Law, Aegina/Icelandic
   if (group.length < GROUP_MIN) {
     fail('Heimaleiga rekstrarfélag list has ' + group.length + ' sites — expected ≥' + GROUP_MIN + '. Query/join dropped properties.');

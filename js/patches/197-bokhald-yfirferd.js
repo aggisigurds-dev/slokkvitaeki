@@ -436,7 +436,7 @@
   async function loadVerk() {
     const SB = getSB(); if (!SB) return;
     _verkLoaded = true;
-    const r = await SB.from('verkbeidnir').select('id,num,customer,phone,dropoff,pickup,status,verd').order('dropoff', { ascending: false });
+    let r; try { r = { data: await DB.fetchAll((from, to) => SB.from('verkbeidnir').select('id,num,customer,phone,dropoff,pickup,status,verd').order('dropoff', { ascending: false }).order('id').range(from, to)) }; } catch (e) { r = { error: e }; }  // >1000 raðir — blaðsíðuflett (04.12.2026)
     const appV = document.getElementById('bky-appV');
     if (r.error) { if (appV) { synaStiku(appV); appV.innerHTML = '<div class="skel" style="color:#dc2626">Villa: ' + esc(r.error.message) + '</div>'; } return; }
     VROWS = (r.data || []).map(v => {

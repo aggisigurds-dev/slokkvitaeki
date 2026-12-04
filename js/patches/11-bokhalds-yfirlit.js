@@ -450,7 +450,7 @@
       SB.from('vorur').select('id,nafn,flokkur'),
       // Pickup status for greitt_sidar / reikningur sales: read verkbeidnir
       // status per parent sale-number so the row can show 🏪 Hjá þér / ✅ Sótt.
-      SB.from('verkbeidnir').select('num,status').like('num', 'R-%-V%'),
+      DB.fetchAll((from, to) => SB.from('verkbeidnir').select('num,status').like('num', 'R-%-V%').order('id').range(from, to)).then(rows => ({ data: rows })),  // >1000 raðir — blaðsíðuflett (04.12.2026)
       // 2026-07-01: also fetch fyrirtaeki — COMPANY sales link customer_id to
       // fyrirtaeki (not vidskiptavinir), so their kt lived nowhere in this view.
       // 2026-07-20: 1.340 fyrirtæki → stök .select() skilaði 1000, svo kt vantaði

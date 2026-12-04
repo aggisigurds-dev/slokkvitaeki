@@ -30,7 +30,9 @@ const fs = require('fs'), path = require('path');
 // 14.09.2026: solur sett hér ÁÐUR en hún fer yfir — 832 raðir, +5,5 á dag, 1000 um miðjan október.
 // Allar ópöguðu solur-fyrirspurnirnar voru blaðsíðuflettar sama dag, svo BASELINE helst 0.
 const BIG = ['email_digest', 'ajour_registrations', 'uttaeki', 'timavera_entries',
-             'customer_documents', 'geocode_cache', 'fyrirtaeki', 'customers_base', 'thjonustubeidni', 'solur'];
+             'customer_documents', 'geocode_cache', 'fyrirtaeki', 'customers_base', 'thjonustubeidni', 'solur',
+             // 04.12.2026: verkbeidnir 1.046 raðir — audit-rodafjoldi rauður. Átta fyrirspurnir blaðsíðuflettar sama dag.
+             'verkbeidnir'];
 
 /* NÆSTU Í RÖÐINNI — mælt 10.09.2026, ALLAR UNDIR ÞAKINU ENN:
  *     thjonustubeidni          854   (146 raðir eftir)

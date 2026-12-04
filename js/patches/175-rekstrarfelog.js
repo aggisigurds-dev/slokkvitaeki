@@ -2561,8 +2561,7 @@
         });
         // Ársreitirnir (Leiðslur / Úðakerfi …): skýrsla og reikningur per ár úr atburðabókinni (R4). Aðeins sótt ef einhver staður er í slíkri þjónustu.
         if (Object.keys(adrarThj).length) {
-          var atq = await DB.sb.from('stadur_atburdir').select('fyrirtaeki_id,kerfi,ar,tegund').in('fyrirtaeki_id', Object.keys(adrarThj)).not('kerfi', 'in', '(slokkvitaeki,brunavidvorunarkerfi)').not('kerfi', 'is', null).limit(3000);
-          if (atq.error) throw atq.error;
+          var atq = { data: await DB.fetchAll(function(from, to){ return DB.sb.from('stadur_atburdir').select('fyrirtaeki_id,kerfi,ar,tegund').in('fyrirtaeki_id', Object.keys(adrarThj)).not('kerfi', 'in', '(slokkvitaeki,brunavidvorunarkerfi)').not('kerfi', 'is', null).order('id').range(from, to); }) };  // blaðsíðuflett í stað .limit(3000) (04.12.2026)
           (atq.data||[]).forEach(function(a){
             var rep = /^(skyrsla|skodun)/.test(String(a.tegund||'')), inv = a.tegund==='reikningur' || a.tegund==='sala';
             if (!rep && !inv) return;
@@ -2576,12 +2575,12 @@
     // hjá stöðum/félögum sem byrjuðu fyrst 2026.
     try {
       if (coIds.length && window.DB && DB.sb) {
-        var ir = await DB.sb.from('customer_documents')
+        var ir = { data: await DB.fetchAll(function (from, to) { return DB.sb.from('customer_documents')
           .select('fyrirtaeki_id,year,amount,vidskiptategund,is_duplicate')
           .in('fyrirtaeki_id', coIds)
           .eq('doc_type', 'reikningur')
           .in('year', [+PREVY, +CURY])
-          .limit(3000);
+          .order('id').range(from, to); }) };  // blaðsíðuflett í stað .limit(3000) (04.12.2026)
         (ir.data || []).forEach(function (d) {
           if (!d || d.is_duplicate || d.fyrirtaeki_id == null || !d.year) return;
           var yy = String(d.year);
