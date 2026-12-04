@@ -15,7 +15,7 @@ function fmtDate(d){if(!d)return '—';var dt=new Date(d);if(isNaN(dt))return '�
 function escHtml(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 
 async function loadIndividuals(){
-  var r=await DB.sb.from('verkbeidnir').select('id,num,customer,phone,notes,dropoff,pickup,created_at').order('created_at',{ascending:false});
+  var r={data:await DB.fetchAll(function(from,to){ return DB.sb.from('verkbeidnir').select('id,num,customer,phone,notes,dropoff,pickup,created_at').order('created_at',{ascending:false}).order('id').range(from,to); })};  // >1000 raðir — blaðsíðuflett (04.12.2026)
   var byKt={};
   (r.data||[]).forEach(function(j){
     if(!j.notes)return;

@@ -68,9 +68,9 @@
     if (!thvinga && sottAt && Date.now() - sottAt < 5 * 60e3) return Promise.resolve();
     const sb = SB(); if (!sb) return Promise.resolve();
     saekir = (async () => {
-      const { data, error } = await sb.from('thjonustusamningar')
-        .select('company_id,thjonusta,status,signed_at,email_confirm,umsjon_annad,umsjon_slokkvitaeki,umsjon_reykskynjarar').not('company_id', 'is', null).limit(5000);
-      if (error) throw error;
+      // Blaðsíðuflett í stað .limit(5000) — PostgREST skilar aldrei fleiri en 1000 í einu kalli (04.12.2026).
+      const data = await window.DB.fetchAll((from, to) => sb.from('thjonustusamningar')
+        .select('company_id,thjonusta,status,signed_at,email_confirm,umsjon_annad,umsjon_slokkvitaeki,umsjon_reykskynjarar').not('company_id', 'is', null).order('id').range(from, to));
       try { if (window.AppSettings && AppSettings.load) await AppSettings.load(); } catch (_) {}
       const nytt = { brk: new Map(), slk: new Map() };
       (data || []).forEach(r => {

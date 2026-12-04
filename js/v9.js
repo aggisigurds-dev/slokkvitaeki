@@ -220,7 +220,7 @@
     });
 
     // Load revenue
-    DB.sb.from('verkbeidnir').select('verd,status').then(function(r){
+    DB.fetchAll(function(from,to){ return DB.sb.from('verkbeidnir').select('verd,status').order('id').range(from,to); }).then(function(rows){ return { data: rows }; }).then(function(r){  // 1.046+ raðir — blaðsíðuflett gegnum 1000-raða þakið (04.12.2026)
       var el = document.getElementById('_dash_rev');
       if (!el) return;
       var total = (r.data||[]).reduce(function(s,j){ return s+(parseFloat(j.verd)||0); },0);
