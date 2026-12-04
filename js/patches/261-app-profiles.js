@@ -131,6 +131,10 @@
     // 21.09.2026: þriðji þjónustuflokkurinn (385). Hér svo hægt sé að haka síðuna inn í app — annars vísar app-hamur henni frá.
     { k: 'slokkvikerfi',     label: 'Slökkvikerfis skoðun',  short: 'Slökkvikerfi', emoji: '🍳' },
     { k: 'brunaskra',        label: 'Brunakerfis skoðun',    short: 'Brunaskoðun', emoji: '🚨' },
+    // 04.12.2026 (Agnar: Binni Firestarter — „úðakerfisþjónusta, Stigaleiðsluþjónusta … gera reikning"): 549 og 548.
+    { k: 'kerfi-vatnsudakerfi', label: 'Úðakerfisþjónusta',   short: 'Úðakerfi',   emoji: '💦' },
+    { k: 'kerfi-stigleidsla',   label: 'Stigleiðsluþjónusta', short: 'Stigleiðsla', emoji: '🪜' },
+    { k: 'gera-rukkun',    label: 'Gera reikning · útkall, búðarsala, úttekt', short: 'Reikningur', emoji: '🧾' },
     { k: 'rekstrarfelog',    label: 'Rekstrarfélög',         short: 'Rekstrarf.', emoji: '🏢' },
     // 08.10.2026 (Agnar: „hægt að bæta þessu inn sem page í öpp-valsíðunum“): Bílstjóri sem síða í hvaða appi sem er —
     // 219 leggst undir app-hausinn og botnstikuna (sjá 219 CSS body.appmode #view-bilstjori). Læsta /app/bilstjori/ er óbreytt.
@@ -284,6 +288,13 @@
       manifest: '/manifest-brunakerfi.json', home: 'brunaskra',
       blurb: 'Skoðunarmanna-app: fyrirtækin, skoðunarskýrslur og verð — skráð á staðnum',
       defaults: ['brunaskra', 'slokkvikerfi', 'arsskodun', 'sala', 'turbopaint', 'brunaaaetlun'] },
+    // Binni Firestarter (Agnar 04.12.2026): þjónustuapp Binna — ársskoðun slökkvitækja, brunakerfi, slökkvikerfi, úðakerfi,
+    // stigleiðsla, Kröfu yfirlit, borðið hans, Vasinn, Sala og Gera reikning (548). Opnar á borðinu; `bordNafn` stillir
+    // Þjónustuborðið á Binna í HANS síma (aðeins sé hann innskráður sem Binni og ekkert borð valið áður — sjá bordEiganda).
+    { key: 'binni', emoji: '🔥', name: 'Binni Firestarter', color: '#0b0b0d', dark: '#000000', ikon: '22-eldur-metalraud.svg',
+      manifest: '/manifest-binni.json', home: 'bord', bordNafn: 'Binni',
+      blurb: 'Þjónusta á staðnum: ársskoðun, brunakerfi, slökkvikerfi, úðakerfi, stigleiðsla — og reikningur á staðnum',
+      defaults: ['bord', 'gera-rukkun', 'arsskodun', 'brunaskra', 'slokkvikerfi', 'kerfi-vatnsudakerfi', 'kerfi-stigleidsla', 'krofu-yfirlit', 'sala', 'vasinn'] },
     // Bílstjóri er STANDALONE: engin botn-nav-skel (patch 219 á heilan
     // læstan fullskjá). Kortið gefur bara Opna / Setja upp / Afrita hlekk —
     // engin „Síður í appinu"-listi. ?app=bilstjori ræsir læsta Bílstjórann.
@@ -1647,11 +1658,23 @@
   var _rola;          // undefined = ekki komin · '' = ekki stjórnandi · annars rolan
   var _rolaT0 = Date.now();
   function erStjornandi() { return _rola === 'Admin'; }
+  // 04.12.2026 (Binni Firestarter): app með `bordNafn` stillir Þjónustuborðið (350, vb_starfsmadur) á þann starfsmann — AÐEINS
+  // sé hann sjálfur innskráður og ekkert borð valið áður á tækinu. Annars óbreytt: borðið er áfram valið í fellivalinu.
+  function bordEiganda(st) {
+    try {
+      var a = ACTIVE && APP_BY_KEY[ACTIVE]; if (!a || !a.bordNafn) return;
+      var nafn = st && st.authed && st.user && String(st.user.nafn || '').trim();
+      if (!nafn || nafn.split(' ')[0] !== a.bordNafn) return;
+      if (localStorage.getItem('vb_starfsmadur')) return;
+      var B = window.BordStarfsmadur;
+      if (B && B.set && (!B.list || B.list().indexOf(a.bordNafn) !== -1)) B.set(a.bordNafn);
+    } catch (_) {}
+  }
   function saekjaRolu() {
     if (_rola !== undefined || saekjaRolu.b) return;
     var p = window.__hubNotandiP; if (!p || typeof p.then !== 'function') return;
     saekjaRolu.b = true;
-    p.then(function (st) { _rola = st && st.authed && st.user && st.user.rola ? String(st.user.rola) : ''; }, function () { _rola = ''; })
+    p.then(function (st) { _rola = st && st.authed && st.user && st.user.rola ? String(st.user.rola) : ''; bordEiganda(st); }, function () { _rola = ''; })
       .then(function () {
         // Kom rólan eftir að skelin var byggð (hægt net): byggja aftur. Stjórnandi sem var enn á fyrstu síðunni fer á sína.
         try {

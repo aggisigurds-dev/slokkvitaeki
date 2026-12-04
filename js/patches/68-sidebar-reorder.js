@@ -135,6 +135,7 @@
     ['Stjórnstöð', 'Stjórnborð'],
     SEP,
     ['Sala'],
+    ['Gera reikning'],       // 548 (04.12.2026) — útkall, búðarsala, úttekt
     ['Afgreiðsla'],
     ['Verkstæði'],
     ['Vörur og þjónusta'],   // 2026-05-26: moved up — Aggi flýtt sögurefli

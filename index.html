@@ -140,7 +140,7 @@
    app from the path /app/<key>/ (new) or ?app=<key> / ?driver (legacy links). */
 (function(){
   try{
-    var MAN={fjarmal:'/manifest-fjarmal.json',verkefni:'/manifest-verkefni.json',bilstjori:'/manifest-bilstjori.json',brunaholf:'/manifest-brunaholf.json',brunakerfi:'/manifest-brunakerfi.json',boss:'/manifest-boss.json',jarvis:'/manifest-jarvis.json',verkstjorar:'/manifest-verkstjorar.json',skyrslustod:'/manifest-skyrslustod.json',threedwork:'/manifest-threedwork.json'};
+    var MAN={fjarmal:'/manifest-fjarmal.json',verkefni:'/manifest-verkefni.json',bilstjori:'/manifest-bilstjori.json',brunaholf:'/manifest-brunaholf.json',brunakerfi:'/manifest-brunakerfi.json',boss:'/manifest-boss.json',jarvis:'/manifest-jarvis.json',verkstjorar:'/manifest-verkstjorar.json',skyrslustod:'/manifest-skyrslustod.json',threedwork:'/manifest-threedwork.json',binni:'/manifest-binni.json'};
     var pm=(location.pathname||'').match(/^\/app\/([a-z]+)\/?/);
     var key=pm?pm[1]:'';
     if(!key){ var sp=new URLSearchParams(location.search); key=sp.get('app')||''; if(!key&&sp.has('driver')) key='bilstjori'; }
@@ -158,7 +158,7 @@
       if(l) l.setAttribute('href','/api/app-manifest?key='+key);
       var tc=document.querySelector('meta[name="theme-color"]');
       if(tc&&key==='bilstjori') tc.setAttribute('content','#0a0b0d');
-      var TITLES={fjarmal:'Fjármál',verkefni:'Þjónustuborð',bilstjori:'Bílstjóri',brunaholf:'Brunahólf',brunakerfi:'Brunakerfi',boss:'The Big Boss',jarvis:'J.A.R.V.I.S.',verkstjorar:'Verkstjórar',skyrslustod:'Skýrslu-stöð',threedwork:'3dwork'};
+      var TITLES={fjarmal:'Fjármál',verkefni:'Þjónustuborð',bilstjori:'Bílstjóri',brunaholf:'Brunahólf',brunakerfi:'Brunakerfi',boss:'The Big Boss',jarvis:'J.A.R.V.I.S.',verkstjorar:'Verkstjórar',skyrslustod:'Skýrslu-stöð',threedwork:'3dwork',binni:'Binni Firestarter'};
       var at=document.querySelector('meta[name="apple-mobile-web-app-title"]');
       if(at) at.setAttribute('content', TITLES[key]||key);
       try{ document.title=(TITLES[key]||key)+' — Slökkvitæki'; }catch(_){}
@@ -706,7 +706,7 @@ html[data-bh="1"],html[data-bh="1"] body{overflow-x:hidden}
 <!-- hibernated 2026-06-21 (unused, hidden in sidebar): 65-refill-log.js -->
 <script defer src="/js/patches/66-pricelist-seed.js?v=20260921e"></script>
 <script defer src="/js/patches/67-data-reset.js?v=20261119snz"></script>
-<script defer src="/js/patches/68-sidebar-reorder.js?v=20261116vefur"></script>
+<script defer src="/js/patches/68-sidebar-reorder.js?v=20261204gr"></script>
 <script defer src="/js/patches/71-tilbod-photos.js?v=20261119snz"></script>
 <script defer src="/js/patches/72-customer-import.js?v=20260914pg"></script>
 <script defer src="/js/patches/73-bulk-add-units.js?v=20261119snz"></script>
@@ -1348,7 +1348,7 @@ var Lanstaeki = {
 <script defer src="/js/patches/254-receipt-sender.js?v=20261120a"></script>
 <script defer src="/js/patches/255-auto-discount.js?v=20261119snz"></script>
 <!-- hibernated 2026-07-09 (rangur dökkur titil-bar úr #260, ekki í comps): 260-global-titlebar.js -->
-<script defer src="/js/patches/261-app-profiles.js?v=20261126a"></script>
+<script defer src="/js/patches/261-app-profiles.js?v=20261204binni"></script>
 <script defer src="/js/patches/262-sidebar-polish.js?v=20260705c"></script>
 <script defer src="/js/patches/262-page-editor.js?v=20261123a"></script>
 <script defer src="/js/patches/319-column-drag.js?v=20261119snz"></script>
@@ -1378,7 +1378,7 @@ var Lanstaeki = {
 <script defer src="/js/patches/332-honnunarhamur-ritill.js?v=20260906c"></script>
 <script defer src="/js/patches/330-ars-simi-fullwidth.js?v=20261124b"></script>
 <script defer src="/js/patches/331-ars-phone-skjar.js?v=20261124b"></script>
-<script defer src="/js/patches/333-app-page-zoom.js?v=20261129golf"></script>
+<script defer src="/js/patches/333-app-page-zoom.js?v=20261204binni"></script>
 <script defer src="/js/patches/334-simi-skjar-zoom-compact.js?v=20260830b"></script>
 <script defer src="/js/patches/336-viewport-brunaholf-zoom.js?v=20261124b"></script>
 <script defer src="/js/patches/340-krofu-acts-zoom-scroll.js?v=20260830m2"></script>
@@ -1524,7 +1524,7 @@ var Lanstaeki = {
 <script defer src="/js/patches/382-ars-simi-samraemi.js?v=20260919b"></script>
 <script defer src="/js/patches/389-tilbuin-midar.js?v=20260922b"></script>
 <script defer src="/js/patches/390-verkstaedi-midar.js?v=20261004breidd"></script>
-<script defer src="/js/patches/391-hlidarstika-midar.js?v=20261123enginlina"></script>
+<script defer src="/js/patches/391-hlidarstika-midar.js?v=20261204gr"></script>
 <script defer src="/js/patches/475-notandi-innskraning.js?v=20261123a"></script>
 <script defer src="/js/patches/392-skodun-midar.js?v=20261119snz"></script>
 <script defer src="/js/patches/393-ars-midar.js?v=20261119snz"></script>
@@ -1596,6 +1596,8 @@ var Lanstaeki = {
 <script defer src="/js/patches/536-krofu-simi.js?v=20261127a"></script><!-- Krofu yfirlit a sima: samantektarkortin threngri, upphaed a einni linu, staerri hokunarreitir --><!-- Vörur og þjónusta á síma: flokkahaus læsilegur (ber vistaðar Stílstjóra-reglur), ritilgluggi fullbreiður, stærri vörukort --><!-- Staðfanga-tillögur á #nf-heimilisfang (stofna/breyta fyrirtæki): Landnr.search HMS + póstnúmer fylgir + mjúk vörn; tilefni Völuteigur 29 (25/27/29 deila L190052) -->
 <script defer src="/js/patches/534-thjonustu-takkar.js?v=20261130merki"></script>
 <script defer src="/js/patches/547-vidvaranir.js?v=20261203w"></script><!-- 03.12.2026: sameiginlegar viðvaranir áður en skýrsla eða reikningur verður til — rammi um reitina sem vantar eða stangast á, „Laga fyrst" eða „Hunsa og halda áfram" (aldrei læsing) -->
+<script defer src="/js/patches/548-gera-reikning.js?v=20261204a"></script><!-- 04.12.2026: Gera reikning — útkall/búðarsala/úttekt × 5 kerfi, hvert með sinn vörulista; verður að drögum, ekkert sent -->
+<script defer src="/js/patches/549-kerfi-thjonustulisti.js?v=20261204b"></script><!-- 04.12.2026: Úðakerfis- og stigleiðsluþjónusta sem síður (Binni Firestarter) -->
 <script defer src="/js/patches/546-skyrsla-reikningur.js?v=20261203v"></script><!-- 02.12.2026: „Skýrsla og reikningur" hægra megin í vinnuformum þjónustu (úðakerfi 539, stigleiðsla 543) — verðlínur úr verðlista sem fylgja því sem er talið, samtala, reikningsdrög; sama líkan og í slökkvitækjaþjónustunni -->
 <script defer src="/js/patches/539-vatnsudakerfi-vinnuform.js?v=20261203v"></script><!-- 28.11.2026: Vatnsúðakerfi sem eigin þjónustuflipi á prófílnum (ljósblár) með ársfjórðungslegu vinnuformi; gögn í AppSettings.vatnsudakerfi_vinnuform · 29.11: skoðun með degi verður að skýrsluröð (customer_documents doc_type vatnsudakerfi) sem tekjurnar lesa, með PDF (541) sem gáttin sýnir -->
 <script defer src="/js/patches/540-uda-yfirsyn.js?v=20261129a"></script><!-- 29.11.2026: 💦 Yfirsýn yfir ársfjórðungsskoðanir allra vatnsúðakerfa í þjónustu — ræma efst á Brunakerfisþjónustu (147) og Brunakerfi yfirliti (272); Opna 💦 / 📅 Á dagskrá (303, tegund Úðakerfisskoðun) -->

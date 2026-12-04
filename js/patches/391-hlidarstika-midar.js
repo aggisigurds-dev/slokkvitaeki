@@ -23,7 +23,7 @@
   // Hlutarnir. Hópur fær heiti þess hluta sem flestar síður hans tilheyra;
   // sama heiti og hópurinn á undan → bara dauf lína (t.d. Sala → Afgreiðsla).
   const SEC = [
-    ['Sala',           ['sala', 'counter', 'workshop', 'vorur', 'opp', 'turbopaint']],
+    ['Sala',           ['sala', 'gera-rukkun', 'counter', 'workshop', 'vorur', 'opp', 'turbopaint']],
     ['Viðskiptavinir', ['arsskodun', 'rekstrarfelog', 'brunayfirlit', 'allir-vidsk', 'vidskiptavinir', 'companies', 'tengilidir']],
     ['Fjármál',        ['krofu-yfirlit', 'hreyfingarlisti', 'drog', 'kostnadur', 'payrev', 'income', 'bokhalds-yfirlit', 'reikninga-postur', 'aging-report']],
     ['Vettvangur',     ['thjonustu-verkstaedi', 'leidsogn', 'bilstjori', 'aksturslisti', 'mottaka', 'vertid', 'field']],
