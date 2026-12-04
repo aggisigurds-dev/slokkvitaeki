@@ -61,6 +61,14 @@ jobs:
     env:
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
 
+    # 04.12.2026 — id-token: write lætur GitHub gefa keyrslunni undirritað OIDC-tákn. tools/_innskraning.cjs skiptir því
+    # í /api/ci-toki fyrir 15 mín. starfsmannatákn (aðeins audit.yml í aggisigurds-dev fær það). Án þess lásu gagnaverðirnir
+    # með anon-lyklinum, fengu 401 á öllu síðan RLS-lokunina 23.11 og ekkert skráðist í oryggisnet_keyrslur — 11 dagar blindir.
+    # Ekkert leyndarmál er geymt í repóinu fyrir þetta.
+    permissions:
+      contents: read
+      id-token: write
+
     steps:
       # fetch-depth: 0 — ÓMISSANDI. Sjálfgefinn grunnur klón (depth 1) skilar
       # HEAD-dagsetningu úr `git log -1 -- <skrá>` fyrir HVERJA skrá, og þá sér
@@ -112,7 +120,7 @@ jobs:
       - name: Skráðist keyrslan í öryggisnetið?
         if: always()
         run: |
-          node -e '
+          node --require ./tools/_sb-preload.cjs -e '
             const fs = require("fs");
             const cfg = fs.readFileSync("js/config.js", "utf8");
             const url = (cfg.match(/SUPABASE_URL\s*=\s*["\x27]([^"\x27]+)/) || [])[1];

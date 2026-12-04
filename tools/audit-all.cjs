@@ -21,6 +21,21 @@ const path = require('path');
 // nýr vörður flokkist sjálfkrafa rétt.
 const adeinsStatic = process.argv.includes('--static');
 
+// 04.12.2026 — INNSKRÁNING. Síðan RLS-lokunina 23.11.2026 skila allar anon-fyrirspurnir 401 og gagnaverðirnir voru
+// blindir í 11 daga (ekkert skráðist í oryggisnet_keyrslur, sem tekur aðeins við `authenticated`). _sb-preload.cjs
+// sækir EITT starfsmannatákn (SB_JWT · þjónustulykill · HUB_USER · GitHub OIDC → /api/ci-toki · luna-bridge) og skiptir
+// anon-Bearer út fyrir það á hverju fetch-kalli á *.supabase.co — hér og í hverjum verði (NODE_OPTIONS hér að neðan).
+// --static þarf ekkert net og sleppir þessu.
+const PRELOAD = path.join(__dirname, '_sb-preload.cjs');
+let vordaEnv = process.env;
+if (!adeinsStatic) {
+  require(PRELOAD);
+  console.log('🔑 Innskráning: ' + (process.env.SB_JWT ? (process.env.SB_UPPRUNI || 'SB_JWT') : 'ENGIN — anon (lokaðar töflur skila 401)'));
+  vordaEnv = Object.assign({}, process.env, {
+    NODE_OPTIONS: ((process.env.NODE_OPTIONS || '') + ' --require "' + PRELOAD + '"').trim(),
+  });
+}
+
 const dir = __dirname;
 let audits = fs.readdirSync(dir)
   .filter(f => /^audit-.*\.cjs$/.test(f) && f !== 'audit-all.cjs')
@@ -102,7 +117,7 @@ const merkja = (teg, titill, texti) => {
 // út fær EITT endurkall með 3× fresti. Standist hann þá er hann grænn, merktur „eftir tímaút“; tímist hann aftur út
 // er það skráð sem villa (ekki rautt) svo flökt og raunveruleg bilun aðgreinist í sögunni.
 const FRESTUR = +process.env.AUDIT_FRESTUR_MS || 60000;   // umhverfisbreytan aðeins fyrir test/audit-all-static.test.cjs
-const keyraVord = (a, ms) => execFileSync('node', [path.join(dir, a)], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: ms });
+const keyraVord = (a, ms) => execFileSync('node', [path.join(dir, a)], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: ms, env: vordaEnv });
 const erTimaut = (e) => !!e && (e.code === 'ETIMEDOUT' || /ETIMEDOUT/.test(String(e.message || '')));
 for (const a of audits) {
   process.stdout.write('  ' + a.padEnd(30) + ' ');

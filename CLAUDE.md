@@ -93,6 +93,11 @@ RLS-lokunina 23.11.2026 og þessi þrjú flögg svöruðu 401 á öllum vélum; 
 nú í röð: `SB_JWT` · `HUB_USER=<kaka lotunnar>` (kaflinn „Innskráning lotunnar", uid 10) · `luna-bridge/.env`. Svari það samt
 401 segir villan hvað vantar.
 
+**Öll önnur tól sem lesa Supabase (04.12.2026):** `node --require ./tools/_sb-preload.cjs tools/<tól>.cjs` lætur anon-köll tólsins
+bera starfsmannatákn (röðin í `tools/_innskraning.cjs`: `SB_JWT` · `SUPABASE_SERVICE_ROLE_KEY` · `HUB_USER` · GitHub OIDC → `/api/ci-toki`
+· `luna-bridge/.env`). Í lotu: `HUB_USER=<kaka> node --require …` í SAMA skipanakalli (umhverfi Bash lifir ekki milli kalla; kakan fer
+aldrei í skrá). `audit-all.cjs` gerir þetta sjálft fyrir alla verði, og CI fær táknið án geymds leyndarmáls (`id-token: write` í audit.yml).
+
 **Þessi regla er nú þvinguð, ekki beðin um.** `SessionStart`-hookur í
 `.claude/settings.json` keyrir `minni.cjs` sjálfkrafa við upphaf hverrar lotu.
 Ástæðan er mæld: þessi regla sagði áður „lestu Charlize ÁÐUR en þú byrjar" með
