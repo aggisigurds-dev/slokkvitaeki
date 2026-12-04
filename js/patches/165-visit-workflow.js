@@ -369,7 +369,30 @@
     return linur;
   }
 
+  // 03.12.2026 (547): „Klára heimsókn" keyrir aðeins einu sinni í einu (tvísmellur opnaði tvær forskoðanir) og bendir fyrst á
+  // það sem óreyndur starfsmaður gæti gleymt — með ramma um reitina og „Klára samt". Aldrei læsing.
+  let _vwKeyrir = false;
   async function runVisitWorkflow() {
+    if (_vwKeyrir) return;
+    _vwKeyrir = true;
+    try { await runVisitWorkflowNu(); } finally { _vwKeyrir = false; }
+  }
+  async function vidvaranirHeimsoknar(coId) {
+    const vv = [];
+    const q = (sel) => () => document.querySelector(sel);
+    const tala = (sel) => { const e = document.querySelector(sel); const x = e ? parseFloat(String(e.value || '').replace(',', '.')) : NaN; return isFinite(x) ? x : 0; };
+    let trip = {}; try { trip = loadTrip(coId) || {}; } catch (_) {}
+    if (!String(trip.skodunaradili || '').trim() && !String((document.querySelector('#_ctc-skodun') || {}).value || '').trim()) vv.push({ t: 'Skoðunaraðila vantar', el: q('#_ctc-skodun') });
+    if (document.querySelector('#_ctc-skyrslu') && document.querySelector('#_ctc-drive-qty') && !(tala('#_ctc-skyrslu') > 0) && !(tala('#_ctc-drive-qty') * (document.querySelector('#_ctc-drive') ? tala('#_ctc-drive') : 1) > 0))
+      vv.push({ t: 'Hvorki akstur né skýrslugerð er á reikningnum', nanar: 'Úttekt ber að jafnaði annað hvort eða bæði.', el: () => [document.querySelector('#_ctc-skyrslu'), document.querySelector('#_ctc-drive-qty')].filter(Boolean) });
+    try {
+      const ar = new Date().getFullYear();
+      const r = await window.DB.sb.from('customer_documents').select('id').eq('fyrirtaeki_id', coId).eq('doc_type', 'uttektarskyrsla').eq('year', ar).limit(1);
+      if (r && !r.error && !(r.data || []).length) vv.push({ t: 'Úttektarskýrsla ' + ar + ' er ekki vistuð enn', nanar: 'Krafan fer ekki út án skýrslu — búðu hana til á undan eða strax á eftir.', el: q('#_ctc-skyrsla') });
+    } catch (_) { /* lesturinn má aldrei stöðva heimsóknina */ }
+    return vv;
+  }
+  async function runVisitWorkflowNu() {
     const coId = getCompanyId();
     let coNafn = getCompanyName();
     if (!coNafn && coId) coNafn = await fetchCompanyName(coId);
@@ -395,6 +418,8 @@
       alert('Veldu hver undirritar f.h. Slökkvitækis (efst hægra megin) áður en heimsókn er kláruð — annars verður skýrslan ógild.');
       return;
     }
+
+    if (window.Vidvaranir && !(await Vidvaranir.spyrja('vw:' + coId, await vidvaranirHeimsoknar(coId), { titill: 'Áður en heimsókn er kláruð', afram: 'Klára samt' }))) return;
 
     const today = todayIso();
     const next = addMonthsIso(today, 12);

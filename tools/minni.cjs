@@ -60,21 +60,56 @@ const path = require('path');
 const rot = path.join(__dirname, '..');
 const BOK = path.join(rot, 'docs', 'MINNISBOK.md');
 
-/* ── Lyklar: sama uppspretta og allt annað í repóinu ────────────────────── */
-function keys() {
-  const cfg = fs.readFileSync(path.join(rot, 'js/config.js'), 'utf8');
-  const url = (cfg.match(/SUPABASE_URL\s*=\s*["']([^"']+)/) || [])[1];
-  const key = (cfg.match(/SUPABASE_KEY\s*=\s*["']([^"']+)/) || [])[1];
-  if (!url || !key) throw new Error('Fann ekki SUPABASE_URL/KEY í js/config.js');
-  return { url, key, h: { apikey: key, Authorization: 'Bearer ' + key, 'content-type': 'application/json' } };
+/* ── Lyklar ──────────────────────────────────────────────────────────────
+   Síðan RLS-lokunina 23.11.2026 hefur anon-lykillinn í js/config.js engin réttindi á charlize_knowledge né
+   v_charlize_active. Mælt 03.12.2026: --ferskt, --skra og --uppfaera svöruðu 401 og bókin hafði ekki verið
+   endurskrifuð síðan 20.11. Tólið auðkennir sig því eins og önnur tól hússins, í þessari röð:
+   SB_JWT · HUB_USER (kaka lotunnar → sb_jwt úr /api/hub-adgangar) · SUPABASE_SERVICE_ROLE_KEY úr luna-bridge/.env.
+   Lyklar eru aldrei prentaðir. Lestur úr git-eintakinu (engin flögg) kallar aldrei á keys(). */
+const APP = 'https://slokkvitaeki.netlify.app';
+const LOKAD = ' — minnið er lokað fyrir anon-lykilinn síðan 23.11.2026. Keyrðu með HUB_USER=<kaka lotunnar> '
+  + '(CLAUDE.md, „Innskráning lotunnar") eða á vél með luna-bridge/.env.';
+
+function thjonustulykill() {
+  const heima = process.env.USERPROFILE || process.env.HOME || '';
+  for (const p of [path.join(heima, 'luna-bridge', '.env'), path.join(rot, '..', 'luna-bridge', '.env')]) {
+    try {
+      const m = fs.readFileSync(p, 'utf8').match(/^SUPABASE_SERVICE_ROLE_KEY\s*=\s*["']?([^"'\r\n]+)/m);
+      if (m) return m[1].trim();
+    } catch (_) { /* skráin er ekki á þessari vél */ }
+  }
+  return null;
 }
+
+let _keysP = null;
+function keys() {
+  if (!_keysP) _keysP = (async () => {
+    const cfg = fs.readFileSync(path.join(rot, 'js/config.js'), 'utf8');
+    const url = (cfg.match(/SUPABASE_URL\s*=\s*["']([^"']+)/) || [])[1];
+    const key = (cfg.match(/SUPABASE_KEY\s*=\s*["']([^"']+)/) || [])[1];
+    if (!url || !key) throw new Error('Fann ekki SUPABASE_URL/KEY í js/config.js');
+    const ut = (apikey, toki, audkenni) => ({ url, key, audkenni,
+      h: { apikey, Authorization: 'Bearer ' + toki, 'content-type': 'application/json' } });
+    if (process.env.SB_JWT) return ut(key, process.env.SB_JWT, 'SB_JWT');
+    if (process.env.HUB_USER) {
+      const r = await fetch(APP + '/api/hub-adgangar', { headers: { Cookie: 'hub_user=' + process.env.HUB_USER }, cache: 'no-store' });
+      const j = r.ok ? await r.json() : null;
+      if (!j || !j.sb_jwt) throw new Error(`Innskráning mistókst: /api/hub-adgangar HTTP ${r.status} — er HUB_USER-kakan útrunnin?`);
+      return ut(key, j.sb_jwt, 'HUB_USER');
+    }
+    const sr = process.env.SUPABASE_SERVICE_ROLE_KEY || thjonustulykill();
+    return sr ? ut(sr, sr, 'luna-bridge') : ut(key, key, 'anon');
+  })();
+  return _keysP;
+}
+const lokad = (status, audkenni) => ((status === 401 || status === 403) && audkenni === 'anon' ? LOKAD : '');
 
 /* Kastar við villu. Skilar ALDREI tómu fylki við bilun — tómt minni lítur út
    eins og „ekkert að vita", sem er hættulegasta lygin í þessu kerfi. */
 async function sbGet(q) {
-  const { url, h } = keys();
+  const { url, h, audkenni } = await keys();
   const r = await fetch(`${url}/rest/v1/${q}`, { headers: h });
-  if (!r.ok) throw new Error(`Supabase ${r.status}: ${(await r.text()).slice(0, 200)}`);
+  if (!r.ok) throw new Error(`Supabase ${r.status}: ${(await r.text()).slice(0, 200)}${lokad(r.status, audkenni)}`);
   return r.json();
 }
 
@@ -86,14 +121,14 @@ async function sbGet(q) {
    efni heitir". Nú er flett 1000 í senn með fastri röð og fjöldinn borinn við talningu þjónsins: vanti raðir er
    KASTAÐ, ekki skrifuð hálf bók. (MAELINGAR kafli 22.) */
 async function saekja() {
-  const { url, h } = keys();
+  const { url, h, audkenni } = await keys();
   const sed = new Set();
   const stadr = [];
   let alls = null;                                  // heildin þegar lesturinn HÓFST
   for (let fra = 0; ; fra += 1000) {
     const r = await fetch(`${url}/rest/v1/v_charlize_active?select=*&order=created_at.desc,id.desc&limit=1000&offset=${fra}`,
       { headers: Object.assign({}, h, { Prefer: 'count=exact' }) });
-    if (!r.ok) throw new Error(`Supabase ${r.status}: ${(await r.text()).slice(0, 200)}`);
+    if (!r.ok) throw new Error(`Supabase ${r.status}: ${(await r.text()).slice(0, 200)}${lokad(r.status, audkenni)}`);
     const m = String(r.headers.get('content-range') || '').match(/\/(\d+)$/);
     if (m && alls == null) alls = +m[1];
     const sida = await r.json();
@@ -352,7 +387,7 @@ function leita(md, ord, ferskt) {
       console.error('Vantar: --skra "<staðreynd>" --topic <efni>');
       process.exit(1);
     }
-    const { url, h } = keys();
+    const { url, h, audkenni } = await keys();
     const rad = {
       scope: flagg('--scope') || 'slokkvitaeki',
       topic, fact,
@@ -408,7 +443,7 @@ function leita(md, ord, ferskt) {
     const r = await fetch(`${url}/rest/v1/charlize_knowledge`, {
       method: 'POST', headers: { ...h, Prefer: 'return=representation' }, body: JSON.stringify(rad),
     });
-    if (!r.ok) { console.error('VILLA', r.status, (await r.text()).slice(0, 300)); process.exit(1); }
+    if (!r.ok) { console.error('VILLA', r.status, (await r.text()).slice(0, 300) + lokad(r.status, audkenni)); process.exit(1); }
     const [ny] = await r.json();
     console.log(`✅ Skráð (id ${ny.id}) í ${rad.topic}${rad.scope === 'kunni' ? ' · kúnnaminni ' + (rad.kennitala || 'fid ' + rad.fyrirtaeki_id) : ''}: ${fact}`);
     console.log('   Keyrðu `node tools/minni.cjs --uppfaera` til að koma því í git-eintakið.');

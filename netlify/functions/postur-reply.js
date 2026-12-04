@@ -70,6 +70,12 @@ export default async (req) => {
     '- "requested": hlutur sem lýsir hvaða SKJAL (ef eitthvað) er beðið um: ' +
     '{"kind":"reikningur"|"skyrsla"|"annad"|"ekkert","invoice_ref": "R-000123" eða null, "note":"stutt"}. ' +
     'Ef beðið er um afrit/reikning → kind "reikningur". Ef beðið er um úttektarskýrslu → "skyrsla". Ef ekkert skjal → "ekkert".\n' +
+    // 02.12.2026 (Agnar, um drög sem staðfestu móttöku á reikningi frá Stólpa: „henda burtu einhverjum bölvuðum svörum
+    // við ekki andskotans neinu sem þarf að svara"). Póstur sem þarf EKKERT svar fær SVARA: nei og fer ekki á spjald.
+    '- "SVARA": já EÐA nei. „nei" þegar pósturinn krefst ekki svars frá okkur: reikningur, kvittun eða greiðsluseðill TIL okkar ' +
+    'frá birgja, sjálfvirk staðfesting/málsnúmer/tilkynning (sending, tollur, þjónustumál móttekið), fréttabréf, auglýsing, ' +
+    'áframsending innanhúss, „takk"/„móttekið"/staðfesting sem lokar máli, eða afrit sem við vorum aðeins í. ' +
+    '„já" aðeins þegar sendandinn spyr, biður um eitthvað eða bíður eftir viðbrögðum frá okkur. Í vafa: já.\n' +
     // 21.09.2026: AFMARKAÐ SNIÐ, EKKI JSON. Svarið á að bera gæsalappir, og
     // ein óescape-uð gæsalöpp inni í JSON-streng felldi parse-ið — sjá haus
     // skriftunnar. Hér er meginmálið einfaldlega allt á eftir ---SVAR---, svo
@@ -77,6 +83,7 @@ export default async (req) => {
     'SNIÐ SVARSINS — nákvæmlega þetta, engir bakgrunnstextar og engin kóðagirðing:\n' +
     'EFNI: Re: <upprunalegt efni>\n' +
     'YFIRLIT: <ein setning, hámark 16 orð>\n' +
+    'SVARA: já|nei\n' +
     'BEÐIÐ: reikningur|skyrsla|annad|ekkert\n' +
     'TILVISUN: <R-000123 eða ->\n' +
     'ATHUGASEMD: <stutt eða ->\n' +
@@ -124,6 +131,8 @@ export default async (req) => {
     subject: String(out.subject || ('Re: ' + (em.subject || ''))).slice(0, 200),
     body: String(out.body || '').slice(0, 4000),
     summary: out.summary ? String(out.summary).slice(0, 240) : '',
+    // false AÐEINS þegar módelið sagði berum orðum „nei"; vanti reitinn eða sé hann óljós telst svar þurfa (óbreytt hegðun).
+    svara_tharf: !/^nei\b/i.test(String(out.svara || '').trim()),
     requested: {
       kind: String(reqDoc.kind || 'ekkert').slice(0, 20),
       invoice_ref: reqDoc.invoice_ref ? String(reqDoc.invoice_ref).slice(0, 20) : null,
@@ -159,6 +168,7 @@ function lesaAfmarkad(text) {
     subject: reitur('EFNI'),
     body: body,
     summary: reitur('YFIRLIT'),
+    svara: reitur('SVARA'),
     requested: { kind: reitur('BEÐIÐ') || reitur('BEDID'), invoice_ref: reitur('TILVISUN') || null, note: reitur('ATHUGASEMD') },
   };
 }

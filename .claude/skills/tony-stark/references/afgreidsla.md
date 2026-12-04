@@ -30,6 +30,24 @@ gerist strax — engin millistig.
 | `lykill` | Einkvæmur: `svar:<message_id>`, `krafa:<sale_id>` o.s.frv. |
 | `virdi_kr` | Upphæð ef á við |
 
+## Hver liður ber dyr (Agnar 18.11.2026)
+
+Afgreiðslan er gátt, ekki vinnuborð: Agnar á að geta gert allt beint af spjaldinu án þess að leita í hliðarstikunni.
+Liður án auðkenna er fyrir honum upplýsingagluggi [C#2769].
+
+- Settu auðkennin Í liðinn: R-númer eða „mál #N“ í titil, og `gogn.mal_id`, `gogn.fyrirtaeki_id`, `gogn.simi` þegar þau eru til.
+  Þjónninn (`netlify/functions/_afgreidsla-dyr.cjs`) býr takkana til úr auðkennum sem STANDA í liðnum og FINNAST í grunni;
+  hann giskar aldrei á nafn [C#2769]
+- **Bókanir** eru sér hamur: bókunarpóstar og bókunarsímtöl fá `gogn.flokkur = 'bokun'` og birtast þá aðeins í flokknum
+  „Bókanir“ (`/afgreidsla.html?f=bokun`), ekki í „Allt“. Ekkert heimilisfang í textann nema sannreynt sé að tækin séu þar [C#2775]
+- **Sending sem bíður Agnars** (skýrsla eða reikningur til kúnna) er EITT spjald með PDF í `gogn.vidhengi`
+  (`[{url, filename, contentType}]`), forgangur 1. Ekki mál á borðinu með „EKKI SENDA fyrr en …“ og ófylltum eyðum [C#3046]
+- **Verk og símtöl endurmælast** við hverja opnun (`_afgreidsla-ferskleiki.cjs`) og verða `urelt` þegar drögin eru farin í Payday
+  eða reikningurinn greiddur. Það grípur aðeins verk sem nefna auðkennið: skrifaðu „Drög #N“ og „R-xxx (upphæð kr.)“ í titil
+  eða lýsingu þegar verk er stofnað [C#3044]
+
+(Bætt við 03.12.2026 við samstillingu við Charlize.)
+
 ## Athuganir
 
 Keyra við birtingu OG aftur rétt fyrir framkvæmd:

@@ -101,6 +101,21 @@
       #view-vorur #vorur-search,
       #view-vorur #vorur-birgdir { min-height: 44px !important; }
     }
+    /* 03.12.2026 (Agnar, skjáskot af síma): „Allir flokkar" röðin vafðist í allt að 4–5 línur
+       á 390px og ýtti vörukortunum niður fyrir fold. Á þröngum skjá verður röðin EIN lárétt
+       skrunanleg lína í staðinn fyrir að vefjast — .vorur-cat er þegar flex:0 0 auto (vorur.js)
+       svo hvert merki heldur sinni breidd og skrunast, án þess að brotna. */
+    @media (max-width: 600px) {
+      #view-vorur .vorur-categories {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding-bottom: 2px;
+      }
+      #view-vorur .vorur-categories::-webkit-scrollbar { display: none; }
+    }
   `;
 
   const AUKA = [

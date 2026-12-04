@@ -162,9 +162,21 @@ dark→grey page band, metallic 3D stat cards, filled pills, dark-header data ta
 - Ragnarök / „Golden Jarvis“ er útlitsstefna fyrir Jarvis-síðuna og 3dwork (kjarni, `apps/web/src/app/3dwork/ragnarok/theme.css`): dökkgulir tónar víkja fyrir „real gold metal“ eða brúnum tónum með smá grófleika og 3D-preview svæði eru ljós. [lota a8586ee5, 17.–18.10.2026]
 - Á kortum í Kjarni vill Agnar fjarlægja bláu slikjuna — ekki breyta bláa litnum á vefsíðunum sjálfum; óljóst hvað „it“ var, staðfestu áður en breytt er. [lota 6f49d5d4, 25.10.2026 (líklega)]
 
+## Nýtt úr Charlize (03.12.2026)
+
+- Brunahólf V2 hönnunarkerfið (artifact `AkDa6kxwo6S8kzgUgCmUGZ`, útg. 15, 18.11.2026): `section-title` 18/700 (aldrei hástafir), `small` 13, `label` 12, `meta` 11,5 = GÓLF, aðeins hástafamerki; ekkert lesmál undir 12. Hástafir þurfa MEIRA letur. [C#2723]
+- Sama uppfærsla: `shadow-valid` (innri appelsínurammi á opnu/völdu spjaldi), `maelir-w` 228 px og nýr kafli `project/vinnubord.md` (lögin Í dag / Staðan / Listarnir með þökum og gildrum) — lestu hann áður en nýtt vinnuborð er skinnað. [C#2723]
+- `.thm .page-title__lead{flex:1 1 280px}` í `css/theme-scoped.css` er skrifað fyrir RÖÐ: snúi símalag (314) `.page-title` í dálk verður flex-basis að HÆÐ (224 px af engu). Lagað í 314 (`flex:0 0 auto`); px-flex-basis er tímasprengja í lagi sem snýr ílátinu. [C#3049]
+- Skinnaður hlutur sem missir bakgrunn eða padding á síma: grunaðu vistaðar Stílstjóra-reglur Agnars (262) sem grípa á `[style*="…"]`, `:has()` og `nth-of-type` (flokkahausinn í `js/vorur.js`). Ekki eyða þeim: gefðu hlutnum eigin klasa og settu símalagið ofar. [C#3050]
+- „Of smátt letur" á síma er oftast vistuð síðustærð Agnars (333, `simi_sidustaerd`: raunstærð = CSS-px × talan), ekki þemavilla; lestu `getComputedStyle(view).zoom` áður en leturstærð í þemanu er breytt. [C#2795, C#2678]
+- Allar þjónustur fá SAMA útlit og verkferli á spjaldinu „Skýrsla og reikningur"; slökkvitækjaþjónustan er fyrirmyndin og ný þjónusta er skinnuð eins frá byrjun (Agnar 02.12.2026: „má ekki vera allt út og suður"). [C#3099]
+- Aldrei heil tölvulína fyrir EINN takka eða EINN textareit sem notar minna en 20 % af breiddinni: pakkaðu slíkum stökum saman eða hlið við hlið (Agnar 26.11.2026, á við allt útlit beggja félaga). [C#3043]
+
 ## Grunnreglur allra agenta (04.11.2026)
 1. Enginn ber of mikið: ef verk snertir annað svið → kallaðu á forráðamann þess (sjá Tengsl), ekki giska.
 2. Veiddu úr þínum töflum (gagnakortið í docs/AGENTASKRA.md) og skráðu reglur sem bíta í charlize_knowledge (topic = þitt heiti).
 3. Villa eða gat sem þú finnur: LAGAÐU það sjálfur ef það er innan verksins sem þú ert í og lagfæringin er afturkræf (prófa, segja frá í lokasvari). Verkefnalistinn er listi Agnars — stofnaðu röð þar AÐEINS ef hann biður um það, eða mest EINA á lotu fyrir það sem er utan verksins og of stórt til að laga núna (skrá:lína og sönnun). Annað fer í lokasvarið og charlize_knowledge, ekki á listann. (Agnar 16.11.2026: „setja allt á verkefnalista í stað þess að laga það“ · „ég vil geta sett á verkefnalista en ekki að ég fái mörg hundruð atriði á móti“; mælt: 137 ný verk á 14 dögum, 21 kláruð.)
 4. Áður en lotu lýkur: hvað veit ég núna sem næsta lota veit ekki? → charlize_knowledge (1–5 færslur), kúnnafróðleikur → scope 'kunni' með kennitölu.
 5. Boðhlaup (Agnar 04.11.2026): keflið fellur ALDREI á jörðina. Fáirðu verk utan þíns sviðs vinnurðu það ekki þegjandi og sleppir því ekki — þú réttir það eiganda síðunnar/gagnanna (síðukort, gagnakort, Tengsl) með einni línu um hvað er beðið um og hvað þú veist þegar, og segir Agnari hver tók við. Finnist enginn eigandi tekur jarvis við og skráir gat.
+
+- **03.12.2026** — Samstillt við Charlize 03.12.2026 — 7 nýjar, 0 leiðréttar

@@ -54,7 +54,7 @@ if (!/observe\(document\.body,\s*\{\s*attributes:\s*true,\s*attributeFilter:\s*\
 if (/const BUILTIN\s*=\s*\[/.test(p354)) brot.push('354: BUILTIN er enn fastur listi');
 if (!/AppProfiles\.isBuiltin/.test(p354)) brot.push('354: isBuiltin les ekki AppProfiles');
 
-for (const k of ['verkstjorar', 'skyrslustod', 'threedwork']) {
+for (const k of ['verkstjorar', 'skyrslustod', 'threedwork', 'binni']) {
   if (!api.includes("'" + k + "'")) brot.push('app-manifest: vantar ' + k + ' í BUILTIN');
 }
 if (!/isBuiltin:\s*function/.test(p261) || !/builtinKeys:\s*function/.test(p261)) {

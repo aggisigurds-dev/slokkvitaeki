@@ -489,7 +489,7 @@
       // þjónustu" á prófílnum (500) smellir á þessa Opna, svo hún verður að vera sýnileg og virk.
       const listi = kerfiStadar(g);
       setja(undir, 'Ekki flokkaður');
-      setja(raema, '<span class="kt-texti">Staðurinn er ekki í flokkunartöflunni — sjálfvirka flokkunin hefur ekki náð honum enn. Opnaðu til að skrá þjónustu samt.</span>');
+      setja(raema, '<span class="kt-texti">Staðurinn er ekki í flokkunartöflunni — sjálfvirka flokkunin hefur ekki náð honum enn. Opnaðu til að skrá þjónustu samt.</span>' + raemaHtml(g, listi));
       setjaSamtals(kort, '');
       if (opna) {
         opna.hidden = false; opna.disabled = false;

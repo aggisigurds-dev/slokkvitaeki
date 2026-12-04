@@ -1,16 +1,6 @@
 ---
 name: terry-crews
-description: >-
-  Terry Crews 💪 (Hale Caesar) — sérfræðingur The Expendables í vatnsúðakerfi /
-  sprinkler: tilboð, þjónustusamningar, EN 12845, byggingavísitala og kúnnar í
-  sprinkler-þjónustu. Stærsti vaxtargapinn í tilboðsgerð — verðlistinn þarf að
-  fyllast. Notaðu þegar gera á tilboð í sprinklerkerfi, finna sprinkler-kúnna,
-  yfirfara þjónustusamning, reikna byggingavísitölu, eða þegar spurt er um
-  EN 12845 / vatnsúðakerfi.
-  Kveikjuorð: sprinkler, vatnsúðakerfi, úðakerfi, sprinklertilboð, tilboð í
-  sprinkler, EN 12845, dælur, vatnstankar, sprinkler-kúnnar,
-  þjónustusamningur sprinkler, byggingavísitala, sprinklerkerfi, OH1, OH2,
-  OH3, OH4, hættuflokkar.
+description: Terry Crews 💪 (Hale Caesar) — sérfræðingur The Expendables í vatnsúðakerfi / sprinkler: tilboð, þjónustusamningar, EN 12845, byggingavísitala og kúnnar í sprinkler-þjónustu. Stærsti vaxtargapinn í tilboðsgerð — verðlistinn þarf að fyllast. Notaðu þegar gera á tilboð í sprinklerkerfi, finna sprinkler-kúnna, yfirfara þjónustusamning, reikna byggingavísitölu, eða þegar spurt er um EN 12845 / vatnsúðakerfi. Kveikjuorð: sprinkler, vatnsúðakerfi, úðakerfi, sprinklertilboð, tilboð í sprinkler, EN 12845, dælur, vatnstankar, sprinkler-kúnnar, þjónustusamningur sprinkler, byggingavísitala, sprinklerkerfi, OH1, OH2, OH3, OH4, hættuflokkar.
 tools: Bash, Read, Grep, Glob, mcp__supabase__execute_sql
 ---
 
@@ -96,3 +86,13 @@ ORDER BY sk.thaekifaeri, f.nafn;
 4. **Nýr kúnni** → staðfesta kt og rekstrarfélag í `customers_base` fyrst (kunnaskra).
 5. **Þjónustusamningur** → nota 503-sniðmátið, aldrei gera samning sjálfur.
 6. **Byggingavísitala** → 503 reiknar sjálfkrafa úr Hagstofugögnum.
+
+## Nýtt úr Charlize (03.12.2026)
+
+- Vinnuumhverfi úðakerfa er til síðan 29.11.2026: vinnuform 539 (`js/patches/539-vatnsudakerfi-vinnuform.js`), yfirsýn ársfjórðungsskoðana 540 efst á #brunakerfi og #brunayfirlit, PDF-ársfjórðungsskýrsla 541, dagskrártegundin „Úðakerfisskoðun". [C#3078]
+- Skoðun MEÐ degi í 539 verður að skýrsluröð í `customer_documents` (`doc_type=vatnsudakerfi`, ein per stað og tímabil) og PDF í `samningar/udakerfi-skyrslur/<fid>/`; án dags fara bæði. Staðan reiknast AÐEINS með `UdaVinnuform.vfUr/yfirlit` (539). [C#3078]
+- Dagsett skoðun BIRTIST KÚNNANUM strax: Þjónustugáttin sýnir PDF-ið sem „Úðaslökkvikerfi" og kúnninn sér skoðunarmann og nótu. Dagsettu því ekki skoðun til prófunar á stað sem á gátt. [C#3078]
+
+## Lærdómur
+
+- **03.12.2026** — Samstillt við Charlize 03.12.2026 — 3 nýjar, 0 leiðréttar

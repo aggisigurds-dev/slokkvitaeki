@@ -1396,7 +1396,7 @@ exports.handler = async (event) => {
     // 18.11.2026 (Agnar: „ekkert tómt að óþörfu"): „ovisst" er líka tegund — reitur sem segir „Óvíst" er sannari en auður reitur.
     // 28.11.2026 (Agnar, R-001236 „vegna Úðaslökkvikerfi"): NÝR flokkur `vatnsudakerfi` = Úðaslökkvikerfi — sami lykill og kerfið
     // í stadur_kerfi. Brunakerfi stendur óbreytt (brunaviðvörunarkerfi er önnur þjónusta).
-    const TEG_L = { uttekt: 'Úttekt', brunakerfi: 'Brunakerfi', vatnsudakerfi: 'Úðaslökkvikerfi', bud: 'Verslun', ovisst: 'Óvíst' };   // 25.11.2026 (Agnar): búðarkaup heita Verslun   // 25.11.2026 (Agnar): búðarkaup heita Verslun
+    const TEG_L = { uttekt: 'Úttekt', brunakerfi: 'Brunakerfi', vatnsudakerfi: 'Úðaslökkvikerfi', stigleidsla: 'Stigleiðsla', bud: 'Verslun', ovisst: 'Óvíst' };   // 25.11.2026 (Agnar): búðarkaup heita Verslun   // 25.11.2026 (Agnar): búðarkaup heita Verslun
     invoices.forEach((i) => { if (!i.lysing && i.tegund && TEG_L[i.tegund]) i.lysing = TEG_L[i.tegund]; });
     // 26.10.2026 (hraði): solur-fyllingin hér að neðan fer af stað NÚNA, samhliða reikningslestrinum. Mengið er
     //    yfirmengi þess sem stæði eftir (lesturinn fyllir aðeins lýsingu/byggingu, fyllingin aðeins tóma reiti) → sama svar.

@@ -26,6 +26,15 @@
 [functions]
   directory = "netlify/functions"
 
+# 02.12.2026: götuheitaskrá Staðfangaskrár fyrir leiðréttingu heimilisfanga (_heimilisfang-leidretting.cjs) —
+# tekin með beint svo hún fylgi örugglega, hvaða bundler sem rekur require-kallið.
+[functions.landnr]
+  included_files = ["netlify/functions/_gotuheiti.json", "netlify/functions/_heimilisfang-leidretting.cjs"]
+[functions."teikn-listi"]
+  included_files = ["netlify/functions/_gotuheiti.json", "netlify/functions/_heimilisfang-leidretting.cjs"]
+[functions."hus-upplysingar"]
+  included_files = ["netlify/functions/_gotuheiti.json", "netlify/functions/_heimilisfang-leidretting.cjs"]
+
 # 26.10.2026 (Agnar: gáttin opnast hægt): Supabase er í eu-west-1 (Írland) en föllin keyrðu í us-east-1 — hver
 # raðbundin fyrirspurn ~250 ms yfir hafið. Svæðisstillingin í Netlify-viðmótinu skilaði sér ekki (deploy sýndi
 # functions_region "iad" áfram), svo svæðið er sett hér per fall („dub" = EU Ireland) fyrir gáttarföllin.

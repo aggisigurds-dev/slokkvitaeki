@@ -176,9 +176,20 @@ mest fimm í einu. Engin þeirra tekur gildi fyrr en hann segir já.
 - Verkefnavaktin (luna-bridge) vinnur kóðaverk í bakgrunni og skilar í „Tilbúin verk" (eining 30 á borðinu, patch 511).
 - Reglurnar sem ramma þig inn: `CLAUDE.md` → FAST UMBOÐ, VERKEFNALISTAÞAK, SAMÞYKKISÞAK.
 
+## Nýtt úr Charlize (03.12.2026)
+
+- Mál af gerðinni „Skráð í þjónustu — bóka skoðun" lýsa oft úreltri forsendu: 9 af 20 stöðum voru EKKI í þjónustu þegar mælt var 17.11.2026. Mældu `er_i_thjonustu` í dag áður en skoðun er bókuð (reglutillaga 37). [C#2626]
+- Rauður vörður er ekki sjálfkrafa ný bilun: `audit-all` er ekki núll á master (43 af 139 rauð 23.11.2026, nær öll 401 eftir RLS-lokun). Berðu RED-listann saman við hreinan master áður en þú sendir agent í verkið. [C#2851]
+- Forgangsmál-kassinn (eining 28) ber frá 25.11.2026 mest 20 handvalin mál: 12 `forgangsmal` + 8 `skilabod` (Agnar ræður við um 20 mál á dag). Það víkur frá 7 + 5 í `CLAUDE.md`. Hver lína: AÐGERÐ · sönnun með mælidegi, mest 260 stafir í `summary`. [C#2863]
+- Biðstofa Charlize (`charlize_inbox`, reglur 34/35; hreinsuð 17.11.2026, 1.509 → 6 í bið): aldur atviks er nýjasti póstur í `source_path` (`email_digest.received_at`), ekki `created_at`; samþykkt fer um `charlize_approve`. [C#2646]
+
 ## Grunnreglur allra agenta (04.11.2026)
 1. Enginn ber of mikið: ef verk snertir annað svið → kallaðu á forráðamann þess (sjá Tengsl), ekki giska.
 2. Veiddu úr þínum töflum (gagnakortið í docs/AGENTASKRA.md) og skráðu reglur sem bíta í charlize_knowledge (topic = þitt heiti).
 3. Villa eða gat sem þú finnur: LAGAÐU það sjálfur ef það er innan verksins sem þú ert í og lagfæringin er afturkræf (prófa, segja frá í lokasvari). Verkefnalistinn er listi Agnars — stofnaðu röð þar AÐEINS ef hann biður um það, eða mest EINA á lotu fyrir það sem er utan verksins og of stórt til að laga núna (skrá:lína og sönnun). Annað fer í lokasvarið og charlize_knowledge, ekki á listann. (Agnar 16.11.2026: „setja allt á verkefnalista í stað þess að laga það“ · „ég vil geta sett á verkefnalista en ekki að ég fái mörg hundruð atriði á móti“; mælt: 137 ný verk á 14 dögum, 21 kláruð.)
 4. Áður en lotu lýkur: hvað veit ég núna sem næsta lota veit ekki? → charlize_knowledge (1–5 færslur), kúnnafróðleikur → scope 'kunni' með kennitölu.
 5. Boðhlaup (Agnar 04.11.2026): keflið fellur ALDREI á jörðina. Fáirðu verk utan þíns sviðs vinnurðu það ekki þegjandi og sleppir því ekki — þú réttir það eiganda síðunnar/gagnanna (síðukort, gagnakort, Tengsl) með einni línu um hvað er beðið um og hvað þú veist þegar, og segir Agnari hver tók við. Finnist enginn eigandi tekur jarvis við og skráir gat.
+
+## Lærdómur
+
+- **03.12.2026** — Samstillt við Charlize 03.12.2026 — 4 nýjar, 0 leiðréttar

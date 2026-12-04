@@ -220,13 +220,18 @@ exports.handler = async (event) => {
     // skoðunin vísar á (findSlokkvikerfiPdf), aldrei slökkvitækjaskýrsla staðarins og aldrei slóð frá vafranum.
     const attachReport = body.attach_report !== false; // default on
     let attachment = null, attachSkipReason = null, _skVal = null, _skNidurhalVilla = null;
+    // 03.12.2026 (prófun á lifandi síðu, Agnar: „já" við að krafa úðakerfis og stigleiðslu fari með skýrslu): sala úr vinnuformi
+    // þjónustukerfis (546 „Skýrsla og reikningur") ber source = kóða kerfisins og lykilinn „[kóði:tímabil]" í krafa_note. Hún fær
+    // AÐEINS skýrslu SÍNS kerfis, staðar og tímabils (findKerfisPdf) — aldrei slökkvitækjaskýrslu, aldrei slóð frá vafranum.
+    let _kerfisSala = null, _kerfisNidurhalVilla = null;
+    if (attachReport) { try { _kerfisSala = await kerfisSala(sale); } catch (_) { _kerfisSala = null; } }
     if (attachReport) {
       // 05.10.2026 (Agnar: „skýrslurnar haldast við reikningana úr sínu kerfi"): source 'brunakerfi' (273/291) fær
       // AÐEINS brunakerfisskýrsluna sem úttektin vísar á (findBrunakerfiPdf) — áður fór hann án skýrslu.
       // 20.10.2026 (Agnar: „vantaði skýrslurnar við einhverjar“): sala úr samþykktu vinnublaði (source 'vinnublad', SARA-drög,
       // vidskiptategund 'uttekt') ER úttektarreikningur — hún fór til Payday ÁN skýrslu þótt skýrslan væri til og Kröfu yfirlit segði
       // „fylgir kröfunni“. Fær nú úttektarskýrsluna eins og 'uttekt' (skyrslaFyrirSolu: viðhengi staðar og árs). 'pos' fær hana enn aldrei.
-      if (sale.source !== 'uttekt' && sale.source !== 'slokkvikerfi' && sale.source !== 'brunakerfi' && sale.source !== 'vinnublad') {
+      if (sale.source !== 'uttekt' && sale.source !== 'slokkvikerfi' && sale.source !== 'brunakerfi' && sale.source !== 'vinnublad' && !_kerfisSala) {
         attachSkipReason = 'sale.source er ekki uttekt (' + (sale.source || 'null') + ') — engin skýrsla fest';
       } else if (site && site.skyrsla_med_krofu === false) {
         // Per-fyrirtæki hak í prófílnum (patch 14): sum félög vilja EKKI
@@ -234,7 +239,9 @@ exports.handler = async (event) => {
         attachSkipReason = 'fyrirtækið er stillt á að fá EKKI úttektarskýrslu með kröfu';
       } else {
         try {
-          attachment = sale.source === 'slokkvikerfi'
+          attachment = _kerfisSala
+            ? await findKerfisPdf(sale, _kerfisSala)
+            : sale.source === 'slokkvikerfi'
             ? await findSlokkvikerfiPdf(sale)
             : sale.source === 'brunakerfi'
               ? await findBrunakerfiPdf(sale)
@@ -250,15 +257,30 @@ exports.handler = async (event) => {
                 try { return await downloadReport(v.path || v.storage_path); }
                 catch (e) { _skNidurhalVilla = String((e && e.message) || e); return null; }
               })();
-          if (!attachment) attachSkipReason = sale.source === 'slokkvikerfi'
+          if (!attachment) attachSkipReason = _kerfisSala
+            ? 'engin skýrsla úr kerfinu „' + _kerfisSala.heiti + '" fannst fyrir ' + (_kerfisSala.k ? 'tímabilið ' + _kerfisSala.k : 'árið (lykil vantar í nótu sölunnar)')
+            : sale.source === 'slokkvikerfi'
             ? 'engin slökkvikerfisskýrsla fannst fyrir þennan reikning/ár'
             : sale.source === 'brunakerfi'
               ? 'engin brunakerfisskýrsla fannst fyrir þennan reikning/ár'
               : 'engin úttektarskýrsla fannst fyrir þennan reikning/ár';
-        } catch (e) { attachSkipReason = 'skýrslu-sókn brást: ' + String(e.message || e); }
+        } catch (e) {
+          attachSkipReason = 'skýrslu-sókn brást: ' + String(e.message || e);
+          if (_kerfisSala && e && e.nidurhal) _kerfisNidurhalVilla = String(e.message || e);
+        }
       }
     } else {
       attachSkipReason = 'attach_report=false';
+    }
+
+    // Skýrsla þjónustukerfis FANNST en náðist ekki úr geymslu: krafan fer ekki þegjandi án hennar (sama regla og úttektarskýrslan
+    // hér að neðan). Leiðir áfram: reyna aftur, vista skýrsluna aftur í vinnuforminu, eða senda „án skýrslu" (attach_report:false).
+    if (!attachment && _kerfisSala && _kerfisNidurhalVilla) {
+      return json(409, {
+        gate: 'skyrsla_nidurhal', villa: _kerfisNidurhalVilla.slice(0, 300),
+        error: 'Skýrslan sem á að fylgja kröfunni (' + [_kerfisSala.heiti, _kerfisSala.k].filter(Boolean).join(', ') + ') náðist ekki úr geymslunni (' + _kerfisNidurhalVilla.slice(0, 120) + '). ' +
+          'Krafan var EKKI send. Reyndu aftur eftir smá stund, vistaðu skýrsluna aftur í vinnuforminu, eða sendu kröfuna án skýrslu.',
+      });
     }
 
     // ── Valin skýrsla náðist ekki úr geymslu (óháð rýni 17.11.2026) ───────────────────────────────
@@ -443,6 +465,8 @@ exports.handler = async (event) => {
     // Agnar 14.09.: villan sprettur líka upp á skjánum (166 les xml_villa + bord_mal_id) og
     // fer á Þjónustuborðið (skraXmlHofnun stofnar málið).
     let bord_mal_id = null;
+    // Agnar 02.12.2026: „Payday hafnaði aðeins XML … vill þetta ekki lengur á borðið hjá mér.“
+    const bord_sleppt = !!(fellBackToNonElectronic && erBaraXmlHofnun(xmlVilla, { created, drog: mode === 'draft' }));
     if (fellBackToNonElectronic) {
       bord_mal_id = await skraXmlHofnun(event, sale, xmlVilla,
         'reikningur' + ((created && (created.number || created.invoiceNumber)) ? ' ' + (created.number || created.invoiceNumber) : '') + ' búinn til ÁN XML'
@@ -455,6 +479,7 @@ exports.handler = async (event) => {
       ok: true, mode, fellBackToNonElectronic, payload, created, customerId,
       xml_villa: fellBackToNonElectronic ? xmlVilla.slice(0, 500) : null,
       bord_mal_id,
+      bord_sleppt,
       rafraent_sleppt: rafraentSleppt,
       // Hvað var raunverulega afhent + á hvaða netfang — svo UI og log sýni það.
       delivery: deliveryLabel(),
@@ -777,6 +802,15 @@ async function clearSaleInvoiced(saleId) {
 // endurtekin tilraun stofnar ekki annað). Skráningin fellir ALDREI kröfusendinguna: villur
 // gleyptar, bæði skrif samhliða undir sameiginlegu 3 s þaki. Engin kt (netvörður: aldrei
 // persónu-kt í log) — kt-líkar tölur hreinsaðar úr öllum texta. Skilar id málsins, eða null.
+// Agnar 02.12.2026: „Payday hafnaði aðeins XML,,, vill þetta ekki lengur á borðið hjá mér.“
+// „Bara XML“ = Payday sagði „does not accept electronic invoices“ OG reikningurinn varð samt til og fór
+// út (í pósti eða sem krafa í netbanka), ekki sem drög. Þá skráist höfnunin aðeins í app_problems; ekkert
+// mál á Þjónustuborðið. Aðrar XML-villur, drög og „enginn reikningur“ fara á borðið eins og áður.
+// Sama regla stendur í odin_reglur #10 (heimild sjalfur).
+function erBaraXmlHofnun(villa, auka) {
+  return !!(auka && auka.created && !auka.drog && /does not accept electronic invoices/i.test(String(villa || '')));
+}
+
 async function skraXmlHofnun(event, sale, paydayVilla, nidurstada, auka) {
   const fela_kt = s => String(s || '').replace(/(?<!\d)\d{6}[-\s_]?\d{4}(?!\d)/g, '[kt]');
   const ctl = new AbortController();
@@ -865,7 +899,7 @@ async function skraXmlHofnun(event, sale, paydayVilla, nidurstada, auka) {
   };
 
   try {
-    const [v, m] = await Promise.allSettled([skraVillu(), stofnaMal()]);
+    const [v, m] = await Promise.allSettled([skraVillu(), erBaraXmlHofnun(villa, auka) ? Promise.resolve(null) : stofnaMal()]);
     if (v.status === 'rejected') console.error('[payday-push] XML-höfnun náðist ekki í app_problems:', String((v.reason && v.reason.message) || v.reason));
     if (m.status === 'rejected') console.error('[payday-push] mál á Þjónustuborði náðist ekki:', String((m.reason && m.reason.message) || m.reason));
     return m.status === 'fulfilled' ? m.value : null;
@@ -1123,6 +1157,47 @@ async function findSlokkvikerfiPdf(sale) {
   const skjal = await downloadReport(path);
   // geymsluheitið (2026_2_1791207520678.pdf) segir viðtakandanum ekkert
   skjal.name = 'Slokkvikerfisskyrsla-' + String(new Date(sale.created_at).getFullYear()) + '.pdf';
+  return skjal;
+}
+
+// Sala úr vinnuformi þjónustukerfis (546: úðakerfi 539, stigleiðsla 543, næsta kerfi) — 03.12.2026.
+// Skilyrðin ÖLL: source er kóði VIRKS kerfis í töflunni `kerfi`, er ekki ein af eldri leiðunum (þær eiga sín föll) né búðarsala,
+// og krafa_note ber lykilinn „[kóði:tímabil]" sem 546 skrifar. Skilar { kodi, k, heiti } eða null. Nýtt kerfi = röð í `kerfi`, engin kóðabreyting.
+// Þekktu kerfin tvö (KERFIS_SKRAARNOFN) teljast kerfissala þótt lykillinn hafi verið strokaður úr nótunni (k = '') — sama regla og
+// skjárinn notar (166 erKerfisSala), svo Kröfu yfirlit og sendingin segja það sama; þá fylgir aðeins EINA skýrsla kerfisins það ár.
+const EKKI_KERFISSALA = new Set(['', 'uttekt', 'vinnublad', 'slokkvikerfi', 'brunakerfi', 'pos', 'sala', 'bud', 'sott']);
+const KERFIS_SKRAARNOFN = { vatnsudakerfi: 'Vatnsudakerfisskyrsla', stigleidsla: 'Stigleidsluskyrsla' };
+async function kerfisSala(sale) {
+  const src = String((sale && sale.source) || '').toLowerCase();
+  if (!/^[a-z0-9_]{2,40}$/.test(src) || EKKI_KERFISSALA.has(src)) return null;
+  const m = /\[([a-z0-9_]+):([^\]]{1,40})\]/i.exec(String(sale.krafa_note || ''));
+  const lyk = (m && m[1].toLowerCase() === src) ? m[2].trim() : '';
+  if (!lyk && !KERFIS_SKRAARNOFN[src]) return null;
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/kerfi?kodi=eq.${encodeURIComponent(src)}&virkt=is.true&select=kodi,heiti&limit=1`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` } });
+  if (!r.ok) return null;
+  const j = await r.json().catch(() => []);
+  if (!Array.isArray(j) || !j[0]) return null;
+  return { kodi: src, k: lyk, heiti: String(j[0].heiti || src) };
+}
+// Skýrslan: customer_documents SAMA staðar með doc_type = kóði kerfisins og skyrsla_vidbot.k = tímabil sölunnar. Varaleið aðeins þegar
+// kerfið á EINA skýrslu það ár og hún ber engan lykil — sama val og Kröfu yfirlit sýnir (166 resolveSkyrsla), svo skjárinn og sendingin
+// segja það sama. Engin fyrirtækjaviðhengi (þar eru slökkvitækjaskýrslur) og engin slóð frá vafranum. Kallari hefur staðfest kerfisSala().
+async function findKerfisPdf(sale, ks) {
+  if (!sale.customer_id || !ks || !ks.kodi) return null;
+  const h = { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` };
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/customer_documents?fyrirtaeki_id=eq.${encodeURIComponent(sale.customer_id)}&doc_type=eq.${encodeURIComponent(ks.kodi)}&storage_path=not.is.null&select=id,storage_path,year,k:skyrsla_vidbot->>k&order=id.desc&limit=100`, { headers: h });
+  if (!r.ok) throw new Error('customer_documents ' + r.status);
+  const d = await r.json().catch(() => []);
+  if (!Array.isArray(d) || !d.length) return null;
+  const year = String(new Date(sale.created_at).getFullYear());
+  const sama = d.filter(x => String(x.year || '') === year);
+  const hitt = (ks.k && d.find(x => String(x.k || '') === ks.k)) || (sama.length === 1 && (!ks.k || !sama[0].k) ? sama[0] : null);
+  if (!hitt || !hitt.storage_path) return null;
+  let skjal;
+  try { skjal = await downloadReport(hitt.storage_path); }
+  catch (e) { const v = new Error(String((e && e.message) || e)); v.nidurhal = true; throw v; }
+  // geymsluheitið (2026-Q4_94438d21….pdf) segir viðtakandanum ekkert
+  skjal.name = (KERFIS_SKRAARNOFN[ks.kodi] || 'Skodunarskyrsla') + '-' + (String(ks.k).replace(/[^0-9A-Za-z_-]+/g, '') || year) + '.pdf';
   return skjal;
 }
 

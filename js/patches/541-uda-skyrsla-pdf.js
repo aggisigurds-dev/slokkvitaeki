@@ -86,6 +86,11 @@
   }
 
   /* ── TEIKNING (jsPDF, pt, A4) ───────────────────────────────────────────────────────────────────────────── */
+  // 03.12.2026: undirskriftarmynd skoðunarmanns (sama mynd og úttektarskýrslan, 168 UttektUndirritun) situr á undirskriftarlínunni;
+  // nafnið fer þá undir línuna. Engin mynd skráð á nafnið → nafnið eitt á línunni, eins og áður. 544 notar sömu föll (tol).
+  const hefurUndirskrift = (nafn) => { try { const u = window.UttektUndirritun; return !!(u && u.fyrir && u.fyrir(nafn)); } catch (_) { return false; } };
+  const teiknaUndirskrift = (doc, nafn, x, w, lineY, h) => { try { const u = window.UttektUndirritun; return !!(u && u.teiknaPdf && u.teiknaPdf(doc, nafn, x, w, lineY, h || 34)); } catch (_) { return false; } };
+
   function teikna(doc, e, logo) {
     const W = 595.28, H = 841.89, M = 34, GAP = 14, LINE = [154, 163, 176], GRAY = [85, 85, 85], BLATT = [23, 106, 158];
     const f = (st, sz, col) => { doc.setFont('helvetica', st || 'normal'); doc.setFontSize(sz || 9); doc.setTextColor.apply(doc, col || [0, 0, 0]); };
@@ -149,9 +154,11 @@
     const sy = Math.max(y + 56, H - 78), sw = (W - 2 * M - 40) / 3.4;
     const sx = [M, M + sw + 20, M + 2 * sw + 40], swd = [sw, sw, W - M - (M + 2 * sw + 40)];
     e.undirskrift.forEach((r, i) => {
-      f('normal', 10); T(passa(r[1], swd[i]), sx[i] + swd[i] / 2, sy - 4, { align: 'center' });
+      const mynd = r[0] === 'Skoðunarmaður' && teiknaUndirskrift(doc, r[1], sx[i], swd[i], sy);
+      if (!mynd) { f('normal', 10); T(passa(r[1], swd[i]), sx[i] + swd[i] / 2, sy - 4, { align: 'center' }); }
       doc.setDrawColor(0, 0, 0); doc.setLineWidth(0.7); doc.line(sx[i], sy, sx[i] + swd[i], sy);
-      f('normal', 7.2, GRAY); T(r[0], sx[i], sy + 9);
+      f('normal', 7.2, GRAY); T(mynd ? r[0] + ':' : r[0], sx[i], sy + 9);
+      if (mynd) { const lw = doc.getTextWidth(txt(r[0] + ':')) + 4; f('normal', 8.2); T(passa(r[1], swd[i] - lw), sx[i] + lw, sy + 9); }
     });
     f('bold', 7.8); T('F.h. ' + e.felag, sx[2], sy + 19);
     doc.setDrawColor.apply(doc, LINE); doc.setLineWidth(0.6); doc.line(M, H - 30, W - M, H - 30);
@@ -228,6 +235,6 @@
   }
 
   // tol: sameiginleg verkfæri fyrir aðrar skýrslur úr vinnuformum (544 stigleiðsla) — jsPDF, merki, Latin-1-texti, branding, slembi
-  window.UdaSkyrslaPdf = { efni, teikna, bua, vista, eyda, slod, erOkkarSlod, BUCKET, FOLDER, tol: { ensureJsPdf, logoData, txt, branding, slembi, dmy }, version: '541' };
+  window.UdaSkyrslaPdf = { efni, teikna, bua, vista, eyda, slod, erOkkarSlod, BUCKET, FOLDER, tol: { ensureJsPdf, logoData, txt, branding, slembi, dmy, hefurUndirskrift, teiknaUndirskrift }, version: '541' };
   console.log('[patch-541] úðakerfisskýrsla sem PDF');
 })();

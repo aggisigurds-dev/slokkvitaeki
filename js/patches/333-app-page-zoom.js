@@ -63,6 +63,8 @@
     tolvupostar: 1,  // 449 — símasíða, teiknuð fyrir 375 px
     'tilbuin-verk': 1,  // 515 — símasíða, teiknuð fyrir 375 px
     erindi: 1,       // 449c — símasíða, teiknuð fyrir 375 px
+    // 04.12.2026 (Binni Firestarter): 548 Gera reikning og 549 Úðakerfi/Stigleiðsla — símasíður (container query, einn dálkur < 860 px)
+    'gera-rukkun': 1, 'kerfi-vatnsudakerfi': 1, 'kerfi-stigleidsla': 1,
     hreyfingarlisti: 0.85, thjonustuverk: 0.85, sala: 0.85,
     'thjonustu-verkstaedi': 0.6, kostnadur: 0.75
   };

@@ -2727,9 +2727,9 @@ console.log('[patch-master] loaded with all fixes');
         '<label>S\u00edmi</label><input id="_ed_simi" value="'+_e(c.simi||'')+'">'+
         '<label>Netfang (t\u00f6lvup\u00f3stur)</label><input id="_ed_email" value="'+_e(c.netfang||'')+'">'+
         '<label>Heimilisfang</label><input id="_ed_addr" value="'+_e(c.heimilisfang||'')+'">'+
-        '<label>Tengilid\u00f0ur</label><input id="_ed_contact" value="'+_e(c.tengiliður||'')+'">'+
+        '<label>Tengili\u00f0ur</label><input id="_ed_contact" value="'+_e(c.tengiliður||'')+'">'+
         '<label>Athugasemdir</label><textarea id="_ed_notes">'+_e(c.athugasemdir||'')+'</textarea>'+
-        '<div class="_pm_modal_btns"><button class="_pm_cancel">H\u00e6tta vid</button><button class="_pm_save">Vista</button></div></div>';
+        '<div class="_pm_modal_btns"><button class="_pm_cancel">H\u00e6tta vi\u00f0</button><button class="_pm_save">Vista</button></div></div>';
       document.body.appendChild(m);
       m.querySelector('._pm_cancel').onclick=function(){m.remove();};
       m.onclick=function(e){if(e.target===m)m.remove();};
@@ -3402,7 +3402,7 @@ console.log('[patch-master] loaded with all fixes');
         if(!r.data) return;var c=r.data;
         box.style.cssText='display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;margin:0 0 16px;font-size:13px;background:#fff';
         box.className='info-grid _pm_info_enhanced';
-        var fields=[['Kennitala',c.kennitala],['S\u00edmi',c.simi],['Heimilisfang',c.heimilisfang],['Netfang',c.netfang],['Tengilid\u00f0ur',c.tengili\u00f0ur],['Athugasemdir',(c.athugasemdir||'').substring(0,60)]];
+        var fields=[['Kennitala',c.kennitala],['S\u00edmi',c.simi],['Heimilisfang',c.heimilisfang],['Netfang',c.netfang],['Tengili\u00f0ur',c.tengili\u00f0ur],['Athugasemdir',(c.athugasemdir||'').substring(0,60)]];
         box.innerHTML='';
         fields.forEach(function(f,i){
           var d=document.createElement('div');

@@ -1,4 +1,5 @@
 import Hlid from './_starfshlid.cjs';
+import Leidretting from './_heimilisfang-leidretting.cjs';
 /**
  * Húsupplýsingar úr opinberum skrám — fyrir fyrirtækjabannerinn (patch 363).
  *
@@ -107,7 +108,7 @@ const minni = new Map();
 const SB_URL = 'https://osfdzskyvisifcwyjkuk.supabase.co';
 const SB_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 const SB_HAUS = { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` };
-const UTGAFA = '2026-10-19b';   // Mosfellsbær bættist við (bein kortasjá); tóm 270/271-svör frá 2026-10-02 detta út
+const UTGAFA = '2026-12-02';    // götuheitaleiðrétting (broddstafir/innsláttarvillur); eldri óviss svör endurmetin
 
 function hefurBlod(svar) {
   if (!svar || typeof svar !== 'object') return false;
@@ -506,6 +507,10 @@ export async function husUpplysingar(heimilisfang, frestMs = FRESTUR_MS) {
   if (altGata) await reynaStadfang(() => naekvaemtStadfang({ ...h, gata: altGata }, deadline));
   await reynaStadfang(() => finnaStadfang(h, deadline));
   if (altGata) await reynaStadfang(() => finnaStadfang({ ...h, gata: altGata }, deadline));
+  // 02.12.2026: götuheitið leiðrétt á móti Staðfangaskrá áður en lausa (óvissa) leitin tekur við — broddstafir
+  // („Raudararstigur"), innsláttarvillur og fall sem WFS-samanburðurinn (nákvæmt ILIKE) nær ekki.
+  const leidr = !st ? Leidretting.finnaGotu(h.gata, h.postnr) : null;
+  if (leidr && leidr.nf !== h.gata) await reynaStadfang(() => finnaStadfang({ ...h, gata: leidr.nf }, deadline));
   await reynaStadfang(() => landeignLeit(`${h.gata} ${h.husnr}${h.bokst ? h.bokst : ''}`, h.postnr, h.husnr, deadline, h.gata));
   if (altGata) await reynaStadfang(() => landeignLeit(`${altGata} ${h.husnr}${h.bokst ? h.bokst : ''}`, h.postnr, h.husnr, deadline, altGata));
   if (!st) {

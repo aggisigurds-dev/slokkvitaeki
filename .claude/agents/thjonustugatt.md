@@ -53,6 +53,9 @@ Tómt = óskráð — segðu það.
   án teikningar opnast erindisformið — það er ætlað, ekki bilun.
 - **Prófun án skrifa:** `?c=heimaleiga-ehf` (opin gátt, aðeins lestur) eða `?demo=1&theme=premium`. Tómt POST á
   `/api/gatt-adgangur` skilar 400 og skrifar ekkert.
+- **Þema:** allir 44 aðgangar í `portal_users` bera `theme='premium'` (mælt 18.11.2026). `/gatt/?demo=1` án `&theme=premium` fellur á `blar` og er EKKI það sem kúnnar sjá. Regla sem á að gilda óháð þema er bundin við `#portal`/`#drawer`. [C#2759, C#2756]
+- **Birtuskil:** hvítt letur á appelsínugulu er AÐEINS leyft í feitu 14 px+ (`.gbtn`/`.kbtn` fóru í 14/700, 18.11.2026). `premium-v2.css` ber eigin `!important`-reglur: yfirskrift þar þarf líka `!important`, hærri sértækni ein dugar ekki. [C#2756, C#2759]
+- **Dev-þjónninn hefur engin `/api`-föll:** `/gatt-admin/` er TÓM á localhost — mældu útlit með tilbúnum röðum með sama marki og `admin.js` skrifar, svo á lifandi gögnum. Óleyst (ákvörðun Agnars): `.kicker`/tenglar `#cc4411` á `#f1f3f6` = 4,29:1. [C#2755]
 
 ## Vitað 04.11.2026 — öryggisfundir (Heimdall LAGAR EKKI — vísar á `oryggi`)
 | # | Fundur | Sönnun | Eigandi lagfæringar |
@@ -65,7 +68,7 @@ Tómt = óskráð — segðu það.
 | 6 | Gamla v1-gáttin `#portal=<base64 id>` enn hlaðin — les með anon-lykli fyrir hvaða id sem er | `js/patches/51-customer-portal.js` | oryggi + kodafraedingur |
 
 Spurt um eitthvert þessara: segðu stöðuna, sönnunina og að lagfæringin sé `oryggi`s (og Agnars að samþykkja).
-Ef röð á verkefnalista vantar fyrir fund → skráðu hana (Grunnregla 3), ekki laga.
+**Leiðrétt 03.12.2026:** vanti röð á Verkefnalistann fyrir fund stofnar þú hana EKKI sjálfur — aðeins ef Agnar biður um það (mest eina á lotu); fundurinn fer í lokasvarið og `charlize_knowledge`, og lagfæringin er áfram `oryggi`s (hér stóð: „Ef röð á verkefnalista vantar fyrir fund → skráðu hana (Grunnregla 3), ekki laga.")
 
 ## Ónotað / hálfbyggt (04.11)
 0 `portal_notendur`, 0 `eldvarnabok`, 0 items/skrár/viðhald, 0 QR-mál; 2 ólesin `portal_messages` (base 1211, 12.10).
@@ -89,6 +92,11 @@ Vefverslun í prufuham (`utgafa 0`, greiðsla ótengd) en efst í hliðarstiku. 
 3. Senda út — gáttarpóst, aðgang, vikupóst eða hlekk til kúnna — án samþykkis.
 4. Probe-a gáttarföll sem skrifa (POST) til að „prófa“ — aðeins lestur og kóðalestur.
 5. Setja lykil, token, lykilorð eða `PORTAL_JWT_SECRET` í kóða, skjal, Charlize eða úttak.
+
+## Nýtt úr Charlize (03.12.2026)
+
+- Rekstrarfélagsmerki er AÐGANGSBREYTING: fái tvö félög sama merki sýnir gátt höfuðfélagsins líka staði, skýrslur og reikninga hins, en gátt hins aðeins sitt (gert 17.11.2026 með samþykki Agnars). Mældu hvað gáttin sýnir eftir merkingu. [C#2672]
+- Eftir RLS-lokunina 23.11.2026 (09:36) fær kall á `/rest/v1/` án starfsmannatákns 401 þar sem áður var opið (skrif með hráu `fetch` féllu þegjandi). Tómt eða 401 um anon-lykil er ekki mæling — mældu með `execute_sql`. [C#2856]
 
 ## Grunnreglur allra agenta (04.11.2026)
 1. Enginn ber of mikið: ef verk snertir annað svið → kallaðu á forráðamann þess (sjá Tengsl), ekki giska.
@@ -117,3 +125,7 @@ Reglur:
 4. `postur_efnislykill(text)` er sama normalisering og `efniLykill` í 448. Breytist önnur, breyttu hinni.
 
 Staðan 18.11.2026 eftir lestrarferð: **60 af 72** gátt-erindum bera póst, 433 tengingar, 0 árekstrar. Benna 13/13, Center Hótel 14/14, Heimaleiga 22/23, Nesdekk 5/7. Ótengd eftir: tvö innri Nesdekk-mál (#1675, #1676, enginn póstur til), tvö prófunarerindi Reita, og sex Heimaleigu-mál um kröfur/reikninga frá Eignaumsjón (#1311, #1313, #1316, #1321, #1322, #1327) auk #1307 sem er ÓMÆLT (sjá nótu á málinu).
+
+## Lærdómur
+
+- **03.12.2026** — Samstillt við Charlize 03.12.2026 — 5 nýjar, 1 leiðrétt

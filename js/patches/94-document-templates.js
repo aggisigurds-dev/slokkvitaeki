@@ -41,7 +41,7 @@
   function buildSeedTemplates() { return [
     {
       id: 'seed_thjonustusamningur',
-      name: 'Þjónustusamningur',
+      name: 'Samningur um slökkvitækjaþjónustu',
       type: 'thjonusta',
       _seed: true,
       html: `
@@ -53,7 +53,7 @@
   <div style="text-align:right;font-size:13px;color:#0f172a;margin:0 0 6px">Dags: {{dagsetning}}</div>
 
   <div style="text-align:center;margin:0 0 16px">
-    <div style="font-size:24px;font-weight:800;letter-spacing:0.3px">Þjónustusamningur</div>
+    <div style="font-size:24px;font-weight:800;letter-spacing:0.3px">Samningur um slökkvitækjaþjónustu</div>
   </div>
 
   <div style="font-size:13.5px;line-height:1.5;margin-bottom:12px">
@@ -112,7 +112,7 @@
     },
     {
       id: 'seed_thjonustusamningur_brunakerfi',
-      name: 'Þjónustusamningur brunakerfi',
+      name: 'Samningur um brunakerfisþjónustu',
       type: 'thjonusta_brunakerfi',
       _seed: true,
       html: `
@@ -124,7 +124,7 @@
   <div style="text-align:right;font-size:13px;color:#475569;margin:0 0 6px">Dagsetning: {{dagsetning}}</div>
 
   <div style="text-align:center;margin:0 0 14px">
-    <div style="font-size:24px;font-weight:800;letter-spacing:0.5px">Þjónustusamningur</div>
+    <div style="font-size:24px;font-weight:800;letter-spacing:0.5px">Samningur um brunakerfisþjónustu</div>
     <div style="font-size:14px;font-weight:600;margin-top:4px;color:#0f172a">Hleðsla — Sala — Þjónusta</div>
     <div style="font-size:13px;color:#475569;margin-top:2px">Sími: 565-4080</div>
   </div>

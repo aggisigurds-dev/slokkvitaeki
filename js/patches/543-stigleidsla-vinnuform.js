@@ -219,8 +219,11 @@
       // Skýrsluröðin (með PDF) fyrst, svo stillingarnar með doc_id + pdf. Bregðist röðin vistast yfirferðin samt (ALLTAF LEYFA VISTUN).
       try { const s = await samstillaSkjal(fid, g, vf, k, sk); sk.doc_id = s ? s.id : null; sk.pdf = s ? s.pdf : null; if (s && s.villa) pdfVilla = s.villa; }
       catch (e) { skjalVilla = (e && e.message) || String(e); }
-      vf.skodanir = Object.assign({}, vf.skodanir, { [k]: sk });
+      // verðlínur spjaldsins (546) vistast sér (vistaVerd): skUr ber þær ekki, svo þær fara aldrei í þennan patch — en þær verða að
+      // lifa í eintakinu sem formið heldur á, annars sýndi hægra spjaldið tómar línur þar til stillingarnar væru lesnar aftur
+      const fv = (vf.skodanir[k] || {}).verd;
       patch.skodanir = { [k]: sk };
+      vf.skodanir = Object.assign({}, vf.skodanir, { [k]: fv ? Object.assign({}, sk, { verd: fv }) : sk });
     }
     if (!Object.keys(patch).length) return { ok: true };
     let ok; try { ok = (await AS().save({ [KEY]: { [String(fid)]: patch } })) !== false; } catch (e) { throw new Error((e && e.message) || String(e)); }
@@ -235,13 +238,72 @@
     return { ok: true, skjalVilla, pdfVilla };
   }
 
+  /* ── SKÝRSLA OG REIKNINGUR (546) ─────────────────────────────────────────────────────────────────────────── */
+  // 02.12.2026 (Agnar: „herma eftir slökkvitækja útreiknilíkaninu hægra megin yfir í … stigleiðsluskýrslugerðina"): yfirferð ársins á
+  // sínar verðlínur og sinn reikning (skodanir[ár].verd). Þröngur patch — aðeins `verd`; fylki skrifast heil.
+  async function vistaVerd(fid, k, verd) {
+    if (!AS() || !AS().save) throw new Error('Stillingar appsins eru ekki tilbúnar — endurhlaðið síðuna');
+    const ok = (await AS().save({ [KEY]: { [String(fid)]: { skodanir: { [String(k)]: { verd } } } } })) !== false;
+    if (!ok) throw new Error('Vistun í stillingar mistókst — reyndu aftur');
+    const g = _m.get(fid);
+    if (g) g.vf.skodanir = Object.assign({}, g.vf.skodanir, { [String(k)]: Object.assign({}, g.vf.skodanir[String(k)] || {}, { verd }) });
+    return true;
+  }
+  // Hreint: það sem er TALIÐ í yfirferðinni → liðir verðlistans Stigleiðsla (502). Árleg yfirferð á hverja stigleiðslu, yfirferð
+  // tengja á hvert úttak, þrýstiprófun aðeins í 5 ára yfirferð; akstur og skýrslugerð aðeins þegar verðlistinn á verð fyrir þau.
+  function sjalfLinur(kerfi, sk) {
+    const n = kerfi && kerfi.fjoldi != null && +kerfi.fjoldi > 0 ? +kerfi.fjoldi : 1;
+    return [
+      { lid: 'st-a', qty: n, nafn: 'Árleg yfirferð stigleiðslu' },
+      { lid: 'st-tengi', qty: ((sk && sk.uttok) || []).length, nafn: 'Yfirferð inntaks og slöngutengja' },
+      { lid: 'st-thryst', qty: sk && sk.teg === '5ara' ? n : 0, nafn: 'Þrýstiprófun þurrar stigleiðslu' },
+      { lid: 'st-akstur', qty: 1, nafn: 'Akstur', adeinsMedVerdi: true },
+      { lid: 'st-skyrsla', qty: 1, nafn: 'Skýrslugerð', adeinsMedVerdi: true },
+    ];
+  }
+  function cfgSR(fid, g) {
+    const vf = g.vf, Y = arAf(fid), k = String(Y);
+    const sk = syna(fid, Y, vf).sk, vistud = vf.skodanir[k] || {};
+    return { kerfi: KERFI, kerfisheiti: 'Stigleiðsla', fid, k, heiti: 'Yfirferð ' + Y, listi: 'stigleidsla', verd: vistud.verd || null, sjalf: sjalfLinur(vf.kerfi, sk), nafn: (g.co && g.co.nafn) || '', madur: sk.madur || '',
+      skyrsla: { til: !!vistud.doc_id, slod: vistud.pdf && window.StiglSkyrslaPdf ? StiglSkyrslaPdf.slod(vistud.pdf) : null, texti: 'Skoðunarskýrsla', vantarTxt: 'Skýrslan verður til þegar yfirferðin er vistuð með skoðunardegi.' },
+      vista: (verd) => vistaVerd(fid, k, verd),
+      vidvaranir: () => (arAf(fid) === Y ? athuga(fid) : []),
+      // „Klára skoðun": óvistaðar breytingar á yfirferðinni vistast fyrst (skýrslan verður til sé skoðunardagur skráður)
+      klara: async () => { const sec = document.getElementById(ID); if (!sec || arAf(fid) !== Y || !_drog.has(fid + '|' + Y)) return; await vistaKort(sec, fid, null); } };
+  }
+  // Eftir hverja teikningu er hægra spjaldið fest — það er ekki hluti af html(), svo staða reikningsins endurteiknar formið aldrei
+  function eftirTeikn(sec, fid) {
+    const g = _m.get(fid); if (!g) return;
+    const el = sec.querySelector('.st-sr'), SR = window.SkyrslaReikningur;
+    if (el && SR && SR.festa) SR.festa(el, cfgSR(fid, g));
+  }
+  // Vistar yfirferðina sem stendur í forminu (takkinn „Vista yfirferð" og „Klára skoðun" í hægra spjaldinu)
+  async function vistaKort(sec, fid, b) {
+    const kort = sec.querySelector('.st-kort'); if (!kort) return false;
+    const Y = +kort.dataset.k, d = geymaDrog(sec, fid) || safna(kort);
+    let t0 = ''; if (b) { b.disabled = true; t0 = b.textContent; b.textContent = 'Vistar…'; }
+    try {
+      await vista(fid, { skodun: { k: Y, g: d } });
+      _drog.delete(fid + '|' + Y);
+      toast(d.dags ? '✓ Yfirferð ' + Y + ' vistuð — skýrslan er komin í gáttina' : '✓ Vistað sem undirbúningur — engin skýrsla fyrr en skoðunardagur er skráður');
+      teikna(sec, fid, true);
+      return true;
+    } catch (err) { if (b) { b.disabled = false; b.textContent = t0; } throw err; }
+  }
+
   /* ── CSS ────────────────────────────────────────────────────────────────────────────────────────────────── */
   function css() {
     if (document.getElementById(ID + '-css')) return;
     const st = document.createElement('style'); st.id = ID + '-css';
     const R = '#' + ID;
     st.textContent = [
-      R + '{background:#fff;border-radius:0 0 14px 14px;color:#11141c;font-family:' + SANS + ';box-shadow:inset 0 1px 0 rgba(20,24,34,.08);overflow:hidden}',
+      R + '{background:#fff;border-radius:0 0 14px 14px;color:#11141c;font-family:' + SANS + ';box-shadow:inset 0 1px 0 rgba(20,24,34,.08);overflow:hidden;container-type:inline-size}',
+      // 02.12.2026 (546): yfirferðin vinstra megin, „Skýrsla og reikningur" hægra megin — sama röð og í slökkvitækjaþjónustunni
+      R + ' .st-tvo{display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,440px);gap:14px;align-items:start;padding:12px 18px 14px}',
+      R + ' .st-tvo > .st-kort{margin:0;min-width:0}',
+      R + ' .st-sr{min-width:0}',
+      '@container (max-width:900px){' + R + ' .st-tvo{grid-template-columns:1fr}}',
+      '@media (max-width:640px){' + R + ' .st-tvo{padding-left:10px;padding-right:10px}}',
       R + ' .st-haus{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 18px;color:#fff;background:' + MESSING + '}',
       R + ' .st-haus h3{margin:0 6px 0 0;font:700 20px/1.1 ' + SERIF + ';display:flex;align-items:baseline;gap:10px}',
       R + ' .st-haus h3 small{font:500 11px ' + MONO + ';letter-spacing:.14em;text-transform:uppercase;color:#f1dcb4}',
@@ -336,7 +398,7 @@
     const stT = drog ? 'Óvistað' : (sk.dags ? 'Skoðað ' + dmy(sk.dags) : (sk.vistad ? 'Undirbúningur' : 'Óskráð'));
     h += '<div class="st-ar"><button type="button" data-st="ar" data-d="-1" aria-label="Fyrra ár">‹</button><b>' + Y + '</b><button type="button" data-st="ar" data-d="1" aria-label="Næsta ár">›</button>' +
       '<span class="st-samt">ein yfirferð á ári · þurr stigleiðsla þrýstiprófuð á 5 ára fresti</span></div>';
-    h += '<div class="st-kort" data-k="' + Y + '"><div class="hd"><b>Yfirferð ' + Y + '</b>' + val('teg', sk.teg, [['arleg', 'Árleg'], ['5ara', '5 ára']]) + '<span class="stm ' + stm + '">' + esc(stT) + '</span></div><div class="st-bd">' +
+    h += '<div class="st-tvo"><div class="st-kort" data-k="' + Y + '"><div class="hd"><b>Yfirferð ' + Y + '</b>' + val('teg', sk.teg, [['arleg', 'Árleg'], ['5ara', '5 ára']]) + '<span class="stm ' + stm + '">' + esc(stT) + '</span></div><div class="st-bd">' +
       '<div class="st-rod"><label>Skoðunardagur<input type="date" data-f="dags" value="' + esc(sk.dags) + '"></label>' +
       '<label>Skoðunarmaður<input type="text" data-f="madur" value="' + esc(sk.madur) + '" placeholder="nafn" autocomplete="off"></label></div>';
     let flokkur = '';
@@ -372,10 +434,10 @@
         (drog ? '<span class="ovist">óvistaðar breytingar</span>' + (sk.vistad ? ' · síðast vistað ' + esc(dmy(sk.vistad)) : '') :
           (sk.vistad ? 'vistað ' + esc(dmy(sk.vistad)) + (sk.af ? ' · ' + esc(sk.af) : '') +
             (sk.doc_id ? ' · skýrsla #' + esc(sk.doc_id) + (sk.pdf && window.StiglSkyrslaPdf ? ' · <a href="' + esc(StiglSkyrslaPdf.slod(sk.pdf)) + '" target="_blank" rel="noopener" title="Skýrslan eins og kúnninn sér hana í gáttinni">Opna PDF</a>' : ' · PDF vantar') : (sk.dags ? ' · engin skýrsluröð' : ' · undirbúningur, engin skýrsla')) : 'óvistað')) +
-      '</small></div></div></div>';
+      '</small></div></div></div><aside class="st-sr" data-sr-host></aside></div>';
     h += '<div class="st-fot"><b>Yfirferð með skoðunardegi verður að skýrslu (PDF) sem viðskiptavinurinn sér í Þjónustugáttinni</b> — skoðunarmaður og athugasemdir fara með; ómetinn liður prentast „ekki metið". ' +
       'Án skoðunardags vistast hún sem undirbúningur. Gátlistinn er drög skv. byggingarreglugerð 112/2012 (gr. 9.8.5 og 9.8.7) og leiðbeiningu HMS við 9.8.5; ' +
-      'gildi þrýstiprófunar eru skráð eins og mælt var. Ekkert fer á reikning héðan.</div>';
+      'gildi þrýstiprófunar eru skráð eins og mælt var. Verðlínur og reikningur yfirferðarinnar eru hægra megin; reikningurinn verður drög og krafan er send úr Kröfu yfirliti.</div>';
     return h;
   }
 
@@ -399,6 +461,57 @@
     if (!d.prof && fyrri.prof) d.prof = fyrri.prof;
     _drog.set(fid + '|' + Y, d);
     return d;
+  }
+
+  // 03.12.2026 (547): það sem óreyndur starfsmaður gæti gleymt eða sett í mótsögn í yfirferðinni. Reitirnir fá ramma og glugginn
+  // býður „Laga fyrst" eða að halda áfram samt — aldrei læsing. Notað af „Vista yfirferð" og „Klára skoðun — búa til reikning" (546).
+  function athuga(fid) {
+    const kortAf = () => { const sec = document.getElementById(ID); return sec ? sec.querySelector('.st-kort') : null; };
+    const kort = kortAf(); if (!kort) return [];
+    const q = (sel) => () => { const c = kortAf(); return c && c.querySelector(sel); };
+    const qa = (sel) => () => { const c = kortAf(); return c ? c.querySelectorAll(sel) : []; };
+    const g = safna(kort), L = [], Y = +kort.dataset.k;
+    const kerfi = ((_m.get(fid) || {}).vf || {}).kerfi || {};
+    const n = new Date(), nu = n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0');
+    const tala = (s) => { const x = parseFloat(String(s == null ? '' : s).replace(',', '.')); return isFinite(x) ? x : null; };
+    if (!g.dags) L.push({ t: 'Skoðunardag vantar', nanar: 'Án hans vistast yfirferðin sem undirbúningur og engin skýrsla verður til.', el: q('[data-f="dags"]') });
+    else {
+      if (g.dags > nu) L.push({ t: 'Skoðunardagur ' + dmy(g.dags) + ' er fram í tímann', el: q('[data-f="dags"]') });
+      if (+g.dags.slice(0, 4) !== Y) L.push({ t: 'Skoðunardagur ' + dmy(g.dags) + ' er ekki á árinu ' + Y, nanar: 'Yfirferðin er skráð á ' + Y + '. Er rétt ár opið?', el: q('[data-f="dags"]') });
+    }
+    if (!g.madur.trim()) L.push({ t: 'Skoðunarmann vantar', nanar: 'Nafnið prentast á skýrsluna.', el: q('[data-f="madur"]') });
+    if (!kerfi.tegund) L.push({ t: 'Tegund stigleiðslu er óskráð (þurr / blaut)', el: () => { const s = document.getElementById(ID); return s && s.querySelector('.st-kerfi [data-k="tegund"]'); } });
+    const ometid = ATRIDI.filter((a) => !g.atridi[a[0]]).map((a) => a[0]);
+    if (ometid.length) L.push({ t: ometid.length === ATRIDI.length ? 'Ekkert atriði á gátlistanum er metið' : ometid.length + ' af ' + ATRIDI.length + ' atriðum á gátlistanum eru ómetin', nanar: 'Ómetinn liður prentast „ekki metið" í skýrslunni.', el: qa(ometid.map((a) => '.st-a[data-a="' + a + '"]').join(',')) });
+    if (!g.uttok.length) L.push({ t: 'Ekkert úttak er skráð', nanar: 'Ein lína á hvert úttak — „Bæta við hæðum" fyllir listann.', el: q('.st-fylla') });
+    else {
+      const an = g.uttok.map((u, i) => (u.v ? -1 : i)).filter((i) => i >= 0);
+      if (an.length) L.push({ t: an.length + ' af ' + g.uttok.length + ' úttökum eru ómetin', el: qa(an.map((i) => '.st-u[data-i="' + i + '"]').join(',')) });
+      const anSt = g.uttok.map((u, i) => (String(u.st).trim() ? -1 : i)).filter((i) => i >= 0);
+      if (anSt.length) L.push({ t: anSt.length + (anSt.length === 1 ? ' úttak er án staðsetningar (hæð / stigahús)' : ' úttök eru án staðsetningar (hæð / stigahús)'), el: qa(anSt.map((i) => '.st-u[data-i="' + i + '"] [data-u="st"]').join(',')) });
+      const athAn = g.uttok.map((u, i) => (u.v === 'ath' && !String(u.nota).trim() ? i : -1)).filter((i) => i >= 0);
+      if (athAn.length) L.push({ t: athAn.length + (athAn.length === 1 ? ' úttak er merkt ATH án athugasemdar' : ' úttök eru merkt ATH án athugasemdar'), el: qa(athAn.map((i) => '.st-u[data-i="' + i + '"] [data-u="nota"]').join(',')) });
+    }
+    const nAth = ATRIDI.filter((a) => g.atridi[a[0]] === 'ath').length + g.uttok.filter((u) => u.v === 'ath').length;
+    if (!g.nid) L.push({ t: 'Niðurstöðu yfirferðar vantar', el: q('[data-nid]') });
+    else if (g.nid === 'ok' && nAth) L.push({ t: 'Niðurstaðan er „Í lagi" en ' + nAth + (nAth === 1 ? ' liður er merktur ATH' : ' liðir eru merktir ATH'), el: q('[data-nid]') });
+    else if (g.nid !== 'ok' && !nAth && !g.nota.trim()) L.push({ t: 'Niðurstaðan er „' + (g.nid === 'ath' ? 'Athugasemdir' : 'Ónothæf') + '" en enginn liður er merktur ATH og engin athugasemd skrifuð', el: q('[data-f="nota"]') });
+    if (nAth && !g.nota.trim() && g.nid) L.push({ t: 'Liðir eru merktir ATH en „Athugasemdir og úrbætur" er autt', el: q('[data-f="nota"]') });
+    if (g.nid && g.nid !== 'ok' && !g.urbot) L.push({ t: 'Dagsetningu „Úrbótum lokið fyrir" vantar', el: q('[data-f="urbot"]') });
+    if (g.urbot && g.dags && g.urbot < g.dags) L.push({ t: 'Úrbótadagur ' + dmy(g.urbot) + ' er á undan skoðunardegi', el: q('[data-f="urbot"]') });
+    if (g.teg === '5ara') {
+      const p = g.prof || {};
+      if (kerfi.tegund === 'blaut') L.push({ t: '5 ára þrýstiprófun er valin en stigleiðslan er skráð blaut', nanar: 'Þrýstiprófun á 5 ára fresti á við þurra stigleiðslu.', el: q('.hd [data-val="teg"]') });
+      const vantar = [['thr', 'prófunarþrýsting'], ['timi', 'tíma'], ['upphaf', 'þrýsting í upphafi'], ['lok', 'þrýsting í lok']].filter((x) => !String(p[x[0]] || '').trim());
+      if (vantar.length) L.push({ t: 'Þrýstiprófun: vantar ' + vantar.map((x) => x[1]).join(', '), el: qa(vantar.map((x) => '[data-p="' + x[0] + '"]').join(',')) });
+      if (!p.leki) L.push({ t: 'Þrýstiprófun: ekki merkt hvort lak á samskeytum', el: q('[data-leki]') });
+      if (p.leki === 'ja' && !String(p.hvar || '').trim()) L.push({ t: 'Leki er merktur „Já" en ekki skráð hvar lak', el: q('[data-p="hvar"]') });
+      const u = tala(p.upphaf), l = tala(p.lok);
+      if (u != null && l != null && l < u && p.leki === 'nei') L.push({ t: 'Þrýstingur féll (' + p.upphaf + ' → ' + p.lok + ' bör) en leki er merktur „Nei"', el: qa('[data-p="lok"],[data-leki]') });
+      if (u != null && l != null && l > u) L.push({ t: 'Þrýstingur í lok (' + p.lok + ') er hærri en í upphafi (' + p.upphaf + ')', el: qa('[data-p="upphaf"],[data-p="lok"]') });
+      if (!String(p.pipari || '').trim()) L.push({ t: 'Pípulagningameistara vantar á þrýstiprófunina', el: q('[data-p="pipari"]') });
+    }
+    return L;
   }
 
   function tengja(sec) {
@@ -438,15 +551,10 @@
         return;
       }
       if (hvad === 'vista') {
-        const kort = b.closest('.st-kort'); if (!kort) return;
-        const Y = +kort.dataset.k, d = geymaDrog(sec, fid) || safna(kort);
-        b.disabled = true; const t0 = b.textContent; b.textContent = 'Vistar…';
-        try {
-          await vista(fid, { skodun: { k: Y, g: d } });
-          _drog.delete(fid + '|' + Y);
-          toast(d.dags ? '✓ Yfirferð ' + Y + ' vistuð — skýrslan er komin í gáttina' : '✓ Vistað sem undirbúningur — engin skýrsla fyrr en skoðunardagur er skráður');
-          teikna(sec, fid, true);
-        } catch (err) { b.disabled = false; b.textContent = t0; alert('Vistun mistókst: ' + ((err && err.message) || err)); }
+        if (b.disabled) return;
+        if (window.Vidvaranir && !(await Vidvaranir.spyrja('st:' + fid + ':' + arAf(fid), athuga(fid), { titill: 'Áður en yfirferðin er vistuð', afram: 'Vista samt' }))) return;
+        try { await vistaKort(sec, fid, b); }
+        catch (err) { alert('Vistun mistókst: ' + ((err && err.message) || err)); }
       }
     });
     sec.addEventListener('change', async (e) => {
@@ -454,7 +562,7 @@
       const el = e.target.closest('.st-kerfi [data-k]'); if (!el) return;
       const k = el.dataset.k, v = k === 'fjoldi' ? (el.value === '' ? null : +el.value) : el.value;
       geymaDrogEfBreytt(sec, fid);
-      try { await vista(fid, { kerfi: { [k]: v } }); toast('✓ Vistað'); }
+      try { await vista(fid, { kerfi: { [k]: v } }); toast('✓ Vistað'); eftirTeikn(sec, fid); }   // fjöldi stigleiðslna ræður magni í verðlínunum
       catch (err) { alert('Vistun mistókst: ' + ((err && err.message) || err)); }
     });
   }
@@ -467,9 +575,10 @@
     const virkt = document.activeElement && sec.contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
     if (virkt && !thvinga) return;   // aldrei teikna yfir reit sem verið er að skrifa í
     const h = html(fid, g);
-    if (sec._h === h) return;
+    if (sec._h === h) { eftirTeikn(sec, fid); return; }
     const aftur = (window.Stodugt && Stodugt.vernda) ? Stodugt.vernda(sec) : null;   // regla 23.09.2026: skrun og fókus lifa teikninguna
     sec._h = h; sec.innerHTML = h;
+    eftirTeikn(sec, fid);
     if (aftur) aftur();
   }
 
@@ -514,10 +623,12 @@
     festa().catch(() => {});
   }
   // 534 kveikir/slekkur á þjónustunni → lesa stöðuna aftur strax (annars allt að 60 s gömul)
-  document.addEventListener('st543:endurlesa', (e) => { const fid = e && e.detail && +e.detail.fid; if (fid) { const g = _m.get(fid); if (g) g.t = 0; } festa().catch(() => {}); });
+  const endurlesa = (e) => { if (e && e.detail && e.detail.lesid) return; const fid = e && e.detail && +e.detail.fid; if (fid) { const g = _m.get(fid); if (g) g.t = 0; } festa().catch(() => {}); };
+  document.addEventListener('st543:endurlesa', endurlesa);
+  document.addEventListener('ud539:uppfaert', endurlesa);   // 03.12.2026: 534 sendir þennan atburð við hak — flipinn beið annars eftir endurhleðslu
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', vakta); else vakta();
 
-  window.StiglVinnuform = { stada, festa, lesa: (fid) => lesa(+fid, true), skjalRod, vfUr, skUr, haedir, ATRIDI, NID, TEG, KEY, FOUND_BY, version: '543' };
+  window.StiglVinnuform = { stada, festa, lesa: (fid) => lesa(+fid, true), skjalRod, vfUr, skUr, haedir, sjalfLinur, ATRIDI, NID, TEG, KEY, FOUND_BY, version: '543' };
   console.log('[patch-543] stigleiðsla: þjónustuflipi + skýrsluform');
 })();
 /* === END 543 === */

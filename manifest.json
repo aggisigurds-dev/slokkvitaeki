@@ -115,6 +115,11 @@
     },
     {
       "platform": "webapp",
+      "url": "https://slokkvitaeki.netlify.app/manifest-binni.json",
+      "id": "/app/binni/"
+    },
+    {
+      "platform": "webapp",
       "url": "https://slokkvitaeki.netlify.app/manifest-threedwork.json",
       "id": "/app/threedwork/"
     }

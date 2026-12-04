@@ -397,7 +397,11 @@ async function synilegt(row, visir, V) {
   } else if (row.tegund === 'simtal') {
     o.simtal = { hverjum: g.hverjum || '', simi: g.simi || '', handrit: g.handrit || '' };
   } else if (row.tegund === 'verk') {
-    o.verk = { lysing: g.lysing || '' };
+    // 03.12.2026 (Agnar: „screenshot af vinnublaðinu eg geti yfirfarið"): mynd af vinnublaði fylgir verkinu.
+    // Aðeins https á traustan hýsil (eigin Supabase-geymsla o.s.frv.), sama sía og viðhengin.
+    o.verk = { lysing: g.lysing || '', myndir: (Array.isArray(g.myndir) ? g.myndir : []).slice(0, 4)
+      .map((m) => ({ url: vidhengiSlod({ url: m && m.url }), nafn: String((m && m.nafn) || 'Vinnublað').slice(0, 120) }))
+      .filter((m) => m.url) };
   } else if (row.tegund === 'krafa') {
     o.krafa = { sale_id: g.sale_id, r_numer: g.r_numer || '', slod: g.sale_id ? leysa({ tegund: 'sala', id: g.sale_id }) : null };
   } else if (row.tegund === 'sameina') {

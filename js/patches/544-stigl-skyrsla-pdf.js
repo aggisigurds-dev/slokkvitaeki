@@ -190,13 +190,17 @@
     f('italic', 7.2, GRAY); const fl2 = doc.splitTextToSize(txt(e.fyrirvari), tw); doc.text(fl2, M, y); y += fl2.length * 9;
 
     // undirskriftir + fótur neðst á síðustu síðu
-    if (y + 30 > H - 56) { doc.addPage(); y = M; }   // sy + 19 (F.h.-línan) verður að sitja ofan við fótlínuna í H - 30
-    const sy = Math.max(y + 30, H - 78), sw = (tw - 40) / 3;
+    // 03.12.2026: undirskriftarmynd skoðunarmanns (541 tol → 168 UttektUndirritun) situr á línunni og þarf þá 34 pt fyrir ofan hana.
+    const ut = TOL() || {}, um = !!(ut.hefurUndirskrift && ut.hefurUndirskrift((e.undirskrift[0] || [])[1])), ub = um ? 44 : 30;
+    if (y + ub > H - 56) { doc.addPage(); y = M; }   // sy + 19 (F.h.-línan) verður að sitja ofan við fótlínuna í H - 30
+    const sy = Math.max(y + ub, H - 78), sw = (tw - 40) / 3;
     e.undirskrift.forEach((r, i) => {
       const sx = M + i * (sw + 20);
-      f('normal', 10); T(passa(r[1], sw), sx + sw / 2, sy - 4, { align: 'center' });
+      const mynd = um && r[0] === 'Skoðunarmaður' && ut.teiknaUndirskrift(doc, r[1], sx, sw, sy);
+      if (!mynd) { f('normal', 10); T(passa(r[1], sw), sx + sw / 2, sy - 4, { align: 'center' }); }
       doc.setDrawColor(0, 0, 0); doc.setLineWidth(0.7); doc.line(sx, sy, sx + sw, sy);
-      f('normal', 7.2, GRAY); T(r[0], sx, sy + 9);
+      f('normal', 7.2, GRAY); T(mynd ? r[0] + ':' : r[0], sx, sy + 9);
+      if (mynd) { const lw = doc.getTextWidth(txt(r[0] + ':')) + 4; f('normal', 8.2); T(passa(r[1], sw - lw), sx + lw, sy + 9); }
     });
     f('bold', 7.8); T('F.h. ' + e.felag, M, sy + 19);
     doc.setDrawColor.apply(doc, LINE); doc.setLineWidth(0.6); doc.line(M, H - 30, W - M, H - 30);

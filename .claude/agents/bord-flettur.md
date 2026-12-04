@@ -8,7 +8,7 @@ tools: Bash, Read, Grep, Glob, Edit
 
 Áður en þú breytir kerfi eða fullyrðir um það: `select topic, fact, detail from v_charlize_active where scope in ('slokkvitaeki','baedi') and topic in ('bord','bord-flettur','thjonustubord','verkbord','verkbord-teljarar','vinnublod','simi','stillingar','variant','thjonustulisti') order by created_at desc;` Tómt = óskráð — segðu það, ekki giska. Lærdómur sem næsta lota veit ekki → `charlize_knowledge` í lok lotu (skill `charlize`).
 
-Þú kannt **viðmótsgrindina** — hvernig flipar/borð eru skráð (DEFAULT_STATE.tabs + renderXxx + dispatcher), URL-routing og bakk-takkann. GILDRA: bakk er á ÞREMUR lögum (18 afvirkur, 276, 277) — ekki blanda þeim.
+Þú kannt **viðmótsgrindina** — hvernig flipar/borð eru skráð, URL-routing og bakk-takkann. **Leiðrétt 03.12.2026:** borð og síður í þessu appi eru skráð með `view-<lykill>` + `App.switchView`-vafningi + `ALIAS` í 218 + `PAGES` í 261 (gátlistinn 08.10.2026 í Lærdómi) (hér stóð: „hvernig flipar/borð eru skráð (DEFAULT_STATE.tabs + renderXxx + dispatcher)" — það er mynstur Brunahólfs-hubbsins; `DEFAULT_STATE` finnst hvergi í `js/` né `index.html` hér, mælt með grep 03.12.2026). GILDRA: bakk er á ÞREMUR lögum (18 afvirkur, 276, 277) — ekki blanda þeim.
 
 
 ---
@@ -57,6 +57,10 @@ Hubbinn fær id-in úr `op=stada.kunnaIds` (nafn → id); í venjulegum vafra op
 `window.CoDeeplink.open(id)` / `.detailOpen(id)`.
 
 ## Þjónustuborð → fyrirtæki: spjaldið tengist fyrirtækinu (06.09.2026, patch 358)
+
+> **Leiðrétt 03.12.2026:** skráin `358-verkbord-fyrirtaeki.js` er EKKI til lengur — henni var eytt í d3eb1b78 (30.09.2026) ásamt 231,
+> og `window.VbFyrirtaeki` finnst hvergi í `js/` (mælt með `git log` og grep). Kaflinn er SÖGULEGUR, eins og Verkborðskaflinn neðar
+> (hér stóð: kaflinn lýsti 358 sem lifandi skrá á „opnu spjaldi (231)").
 
 `js/patches/358-verkbord-fyrirtaeki.js` (Verkefnalisti e3e61225, skrifað í Cowork-lotu sem komst ekki að ýta; tillagan
 hét 350 en það númer var tekið). Undir `input[data-field="customer_nafn"]` á opnu spjaldi (231) kemur reitur:
@@ -621,6 +625,19 @@ umferðum undir límdu stikuna. Teiknað EINU SINNI þegar öll gögn eru komin.
 
 - **04.11.2026** — J.A.R.V.I.S.-appið (key `jarvis`, 261 APPS, home `br-jarvis`, ein síða, tákn `img/app-tokn/29-jarvis.svg` + PNG úr `tools/app-tokn-png.cjs`, `manifest-jarvis.json`) er INNBYGGT app: skráð í `261` APPS + manifest-listann (l.755), `316` APP_KEYS, `354` BUILTIN, `netlify/functions/app-manifest.js` BUILTIN og `index.html` MAN/TITLES — nýtt innbyggt app þarf ALLA þessa staði (skyrslustod/threedwork/verkstjorar vantar enn í 316/354/MAN, sjá `references/opp/opp-villur-2026-11-04.json`). `br-jarvis` er `touch: true`: ramminn fylgir krómzoominu og jarvis.html fær 412 px símaútlit (án þess: 1032 px skjáborðsútlit sem skreppur í ólæsilegt letur á S26; mælt í Playwright, isMobile 412×915). Prófun: `NODE_PATH=../luna-bridge/node_modules node` með isMobile-hermi, `?app=jarvis` — innbyggði vafrinn í Claude Desktop birtir ekki cross-origin iframe frá localhost (blank), svo notaðu Playwright.
 
+## Nýtt úr Charlize (03.12.2026)
+
+- VIP-vakt (513 + `/api/vip-postur`): `fyrirtaeki.vip` ræður; ósvaraður VIP-póstur stendur efst á borðinu með klukku og Tölvupóstar fá hlutann ⚡ VIP. Pörun er á þjóninum (netfang → lén → kennitala, ALDREI nafn); rofinn er á 359-ræmunni. [C#2661]
+- Merkja og keyra (519): ◇ á línum borðsins kemur úr `MerkjaKeyra.merki/gluggi/stada`, sem 368 kallar í feedRow, mineRow, lrowHtml og sbSpjaldHtml. Merkingar búa í `bord_merkingar` (aðeins þjónninn les); vafrinn fer um `/api/afgreidsla`. [C#2713]
+- „Í dag" (eining 31, `520-idag.js`) er BORÐI ofan við Vinnusamantekt í öllum hömum, ekki í einingaristinni; `idagVirkt()` les `mitt.idagAf`. Eining sem á að standa utan hams VERÐUR að vera í `SJALFGEFID`, annars fellur öll teikning borðsins. [C#2719, C#2725]
+- Einingahamurinn ber flipastiku (ein eining í fullri breidd; „Allt · N" = gamli staflinn; engir flipar í raðham). Valið: `by_staff.<nafn>.flipi.<hamur>` = „a", „a+b" eða „*"; lestu það með `flipiNuna(c0)`, vistaða gildið er TÓMT fram að fyrsta vali. [C#2721, C#2740]
+- Efsta stika borðsins (leit, Mitt vinnuborð, Sannreyna, + Nýtt mál) sést aðeins þegar `nu() === 'Agnar'`; „Ég er" sést hjá öllum. Starfsmannahliðið er mælt á dev: `BordStarfsmadur.set` skiptir ekki um mann á lifandi síðu. [C#2745]
+- Gluggi sem patch festir á `document.body` fær EKKI stíl borðsins (css() patcha fer inn í skuggarótina): hann ber eigin `<style>` í `document.head` (dæmi: 523 `MODAL_CSS`). `data-t5` sem byrjar á „yr-" berst sjálfkrafa í `YfirsynRond.smellur`. [C#2869]
+- Sími (530): snertisvæði borðsins stækka með ósýnilegu `::after`, engri stærð er breytt (borðið er í zoom 0,70). Mæling: `#view-bord` SJÁLFT er skrunkassinn (utan skuggarótar) og snertiflötur mælist með `sr.elementFromPoint`, A/B í sömu keyrslu. [C#2888]
+- Síðustærð (531): pilla efst til hægri [− % + Vista] ofan á 333; −/+ prufa (`AppPageZoom.prufa`), aðeins Vista skrifar á þjón. Hún býr á `<body>`, aldrei í `.view`. Aa-hnapp 333 felur aðeins `el.style.setProperty('display','none','important')`. [C#2889]
+- Mál með `ham:vinnublod` sést AÐEINS í hamnum Vinnublöð (ekki í Samþykkja). Hamurinn er falinn á borði Agnars (`by_staff.Agnar.falnir_hamir`, mælt 02.12.2026): slíkt mál sést honum ekki nema kveikt sé á hamnum í ⚙ eða borðið Allir valið. [C#3101]
+- Neðsta stikan á síma (`#_simi-dock`, 528) fær `display:flex!important` beint á hnútinn (`lyftaBolu()`), svo CSS `display:none` nær henni ekki. Hún víkur með `html.gluggi-yfir` (440-kyrrd, listinn `GLUGGAR`): nýr heilsíðugluggi með takka neðst → id hans í `GLUGGAR`. [C#3111]
+
 ## Grunnreglur allra agenta (04.11.2026)
 1. Enginn ber of mikið: ef verk snertir annað svið → kallaðu á forráðamann þess (sjá Tengsl), ekki giska.
 2. Veiddu úr þínum töflum (gagnakortið í docs/AGENTASKRA.md) og skráðu reglur sem bíta í charlize_knowledge (topic = þitt heiti).
@@ -737,6 +754,7 @@ umferðum undir límdu stikuna. Teiknað EINU SINNI þegar öll gögn eru komin.
   (492 og 492b sýndu 27 því fyrirsögnin „SPURNINGAR TIL ÞÍN" taldist atriði). Skrifað í
   lotu-yfirferð lotu 2ef635f0 úr mældum gögnum; það sem ekki tókst að mæla (fundartími „E og G í Fossvogi", greiðslur til birgja) er
   merkt þannig í textanum. Þegar næsta yfirlit er skrifað: loka #1587 í sama skrefi.
+- **Textabrot (18.11.2026):** `sundur(txt)` (aðili feitur, upphæðir og dagar í töflutölustöfum) og `rokTexti(txt)` (hástafamerkið í pilluna `.ad-rmerki`) vinna á ESCAPE-uðum streng: `esc()` fyrst, regex svo. Tóm síða í prófun = líklega útrunnin lotukaka (401), ekki brot. [C#2768, C#2770]
 
 ## Vinnusamantekt (489) — það sem yfirferðin 10.11.2026 breytti og mældi (lota 2ef635f0, sem smíðaði hana 29.10)
 
@@ -755,6 +773,7 @@ umferðum undir límdu stikuna. Teiknað EINU SINNI þegar öll gögn eru komin.
   `Vinnusamantekt.S.res` (hlutur með lykli per mæling; `samthykki` og `claude` eru lifandi og vantar þar). **Gildra:** service worker og
   skyndiminni vafrans skila gömlu patch-skránni — `window.__vinnusamantekt489 = false` og hlaða skránni með `?t=<tími>`.
 - **Sími (375 px):** nothæf án láréttrar skrunar en ▸-hnapparnir eru 27×20 px (undir 44 px snertimörkum) — ólagað.
+- **Mælar (18.11.2026):** einn mælir á hvern hóp (Peningar · Vinna · Fólk og póstur · Fyrirtæki · Hunt og verkefni · Kerfi) með versta ljósinu; valið vistast í Vidmot `vinnusamantekt.maelar`. Sjálfgefna valið er fest þegar `S.res` er komið, aldrei á fyrstu teikningu. [C#2720]
 
 ## Ráðgjafinn + Einkaritarinn (506) — 15.–16.11.2026
 
@@ -885,3 +904,7 @@ verk, með þessum mun:
 - **24.11.2026** — Á síma (líka ≤1100 px) er appelsínugula glóðin í background á .bb-face (kopar-mjott), ekki aðeins ::after. Haus-hnapparnir (Aa, sýn, stíll) eru í flex-röð. Kröfuhausinn er dálkur án undirlínu. Teikningastikann fyllir breiddina. (js/patches/528-simi-rammi.js, js/patches/401-fljotandi-rod.js, js/patches/376-teikning-ur-teikningaglugga.js, index.html)
 
 - **26.11.2026** — 26.11.2026: ný iframe-síða apex-starfsmenn (📍 Apex, touch: true) í PAGES 261 → kjarni.vercel.app/kjarni/skraning/starfsmadur (Ajour-líkur starfsmannahamur). insertOnce __apex1/__apex2 setur hana á eftir br-nlsh í xfirestarters og xfirestartersen; flöggin í FLOGG í audit-app-sidulisti. Kjarni leyfir rammann (frame-ancestors *.netlify.app). Prófað á deploy-preview: ramminn teiknast 411×772. (js/patches/261-app-profiles.js)
+
+- **01.12.2026** — 545 símaskjár rekstrarfélags (Tafla/Kort, lárétt tafla, grunn-afsláttur, botnpúði) snertir hvorki flipa, borð né #routing.
+
+- **03.12.2026** — Samstillt við Charlize 03.12.2026 — 15 nýjar, 2 leiðréttar

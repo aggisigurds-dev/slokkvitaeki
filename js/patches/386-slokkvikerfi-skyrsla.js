@@ -43,7 +43,16 @@
   window.__slokkvikerfiSkyrslaInstalled = true;
 
   const FELAG = 'Brunahólf slökkvitæki ehf';
-  const FOTUR = FELAG + ' · Hlíðasmári 10, 201 Kópavogur · sími 547-0100';
+  const FOTUR_GAMALL = FELAG + ' · Hlíðasmári 10, 201 Kópavogur · sími 547-0100';
+  // 03.12.2026 (prófun 2): fóturinn bar úrelt heimilisfang og síma á meðan úðakerfis- og stigleiðsluskýrslan lásu AppSettings.branding.
+  // Sama heimild núna (541 tol.branding); gamli textinn stendur aðeins ef stillingin næst ekki.
+  function fotur() {
+    try {
+      const br = window.UdaSkyrslaPdf && UdaSkyrslaPdf.tol && UdaSkyrslaPdf.tol.branding && UdaSkyrslaPdf.tol.branding();
+      if (br && br.heimili) return [br.felag, br.heimili, br.simi ? 'sími ' + br.simi : '', br.netfang].filter(Boolean).join(' · ');
+    } catch (_) {}
+    return FOTUR_GAMALL;
+  }
   const LOGO = '/img/brunaholf-logo.png';
   const BUNADUR = ['Slökkvimiðill / fj. kerfa', 'Hylki', 'Þrýstiprófunartími hylkja', 'Hylkjaþrýstingur', 'Hæðarmæling', 'Dreifilögn', 'Dreifistútar', 'Tengigrein', 'Festingar', 'Þrýstislöngur', 'Stýrislöngur', 'Deililokar', 'Afhleypivír', 'Afhleypihylki', 'Stjórnstöð', 'Handboðar f. afhl.', 'Bræðivör f. afhl.'];
   const VOKTUN = ['Þjónustubók í vasa', 'Þjónustusamningur', 'Handvirk afhleyping — neyðar', 'Sjálfvirk afhleyping', 'Fjarvöktun (boð um bruna og bilun)'];
@@ -204,7 +213,7 @@
       '<div class="grp">Athugasemdir / úrbætur</div><div class="athbox"><b>Athugasemdir:</b><div id="_sks-ath"></div><b>Annað:</b> <input class="ci annad" id="_sks-annad" value="' + esc(d.annad || '') + '"' + dis + '></div>' +
       '<div class="disc">Afrit af skoðunarskýrslunni verður sent eldvarnareftirliti slökkviliðs ef kallað er eftir því.</div>' +
       '<div class="sig"><div>' + hi('stadur') + 'Staður</div><div><input class="ci" disabled id="_sks-sigdags" value="' + esc(dm(h.dags)) + '">Dagsetning</div><div><input class="ci" disabled id="_sks-sigmadur" value="' + esc(h.madur || '') + '">Nafn skoðunarmanns — starfsmannsnúmer<br><b>F.h. ' + esc(FELAG) + '</b></div></div>' +
-      '<div class="ft">' + esc(FOTUR) + '</div>';
+      '<div class="ft">' + esc(fotur()) + '</div>';
   }
   function uppfaeraAth() {
     const d = S.data, nr = athNr(d), ro = lokad();
@@ -264,6 +273,35 @@
     return v;
   }
 
+  // 03.12.2026 (547): sömu atriði og vantar() — en sem viðvaranir með ramma um reitina og „Ljúka samt". Agnar: „engar læsingar",
+  // „leyfa okkur að hunsa ef reglan er of ströng". Bætt við: mótsagnir (lína merkt bæði í lagi og ekki í lagi), dagsetning á
+  // öðru ári en skýrslan, dagsetning fram í tímann, úrbótadagur á undan skoðunardegi.
+  function athuga() {
+    const d = S.data, L = [], r = radir(d);
+    const H = () => document.getElementById('_sks-host');
+    const q = (sel) => () => { const h = H(); return h && h.querySelector(sel); };
+    const qa = (sel) => () => { const h = H(); return h ? h.querySelectorAll(sel) : []; };
+    const rs = (x, f) => '[data-f="' + f + '"][data-hop="' + x.hop + '"][data-i="' + x.i + '"]';
+    const n = new Date(), nu = n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0');
+    if (!(d.haus.madur || '').trim()) L.push({ t: 'Nafn skoðunarmanns vantar', el: q('[data-haus="madur"]') });
+    if (!d.haus.dags) L.push({ t: 'Dagsetningu skoðunar vantar', el: q('[data-dagur="dags"]') });
+    else {
+      if (String(d.haus.dags) > nu) L.push({ t: 'Dagsetning skoðunar ' + dm(d.haus.dags) + ' er fram í tímann', el: q('[data-dagur="dags"]') });
+      if (+String(d.haus.dags).slice(0, 4) !== arNu()) L.push({ t: 'Dagsetning skoðunar ' + dm(d.haus.dags) + ' er ekki á árinu ' + arNu(), nanar: 'Skýrslan er skráð á ' + arNu() + '.', el: q('[data-dagur="dags"]') });
+      if (d.haus.dagsurb && String(d.haus.dagsurb) < String(d.haus.dags)) L.push({ t: 'Dagsetning úrbóta er á undan skoðunardegi', el: q('[data-dagur="dagsurb"]') });
+    }
+    if (!r.some(x => x.r.il || x.r.ek)) L.push({ t: 'Engin lína er merkt „Í lagi" eða „Ekki í lagi"', el: q('.sh-cols') });
+    const baedi = r.filter(x => x.r.il && x.r.ek);
+    if (baedi.length) L.push({ t: baedi.length + (baedi.length === 1 ? ' lína er merkt bæði „Í lagi" og „Ekki í lagi"' : ' línur eru merktar bæði „Í lagi" og „Ekki í lagi"'), el: qa(baedi.map(x => rs(x, 'il') + ',' + rs(x, 'ek')).join(',')) });
+    const oa = r.filter(x => x.r.ath && !(x.r.athTxt || '').trim());
+    if (oa.length) L.push({ t: oa.length + (oa.length === 1 ? ' athugasemd er án texta' : ' athugasemdir eru án texta'), el: () => { const h = H(); return h ? [...h.querySelectorAll('[data-athtxt]')].filter(i => !i.value.trim()) : []; } });
+    const oe = r.filter(x => x.r.ek && !x.r.ath);
+    if (oe.length) L.push({ t: oe.length + (oe.length === 1 ? ' lína „Ekki í lagi" er án athugasemdar' : ' línur „Ekki í lagi" eru án athugasemdar'), nanar: 'Smelltu á „Sjá ath." í línunni og skrifaðu hvað er að.', el: qa(oe.map(x => rs(x, 'ek')).join(',')) });
+    const nafnlaus = r.filter(x => (x.hop === 'auk' || x.hop === 'eld') && (x.r.il || x.r.ek) && !String(x.r.heiti || '').trim());
+    if (nafnlaus.length) L.push({ t: nafnlaus.length + (nafnlaus.length === 1 ? ' merkt lína er án heitis' : ' merktar línur eru án heitis'), el: qa(nafnlaus.map(x => rs(x, 'heiti')).join(',')) });
+    return L;
+  }
+
   function syna() {
     const host = document.getElementById('_sks-host'); if (!host) return;
     const k = S.k, ro = lokad();
@@ -309,8 +347,10 @@
         '<div class="grp">Uppsetning eldhústækja miðað við dreifistúta</div><table><colgroup><col style="width:58%"><col style="width:14%"><col style="width:14%"><col style="width:14%"></colgroup><tr><th class="l">Eldhústæki</th><th>Í lagi</th><th>Ekki í lagi</th><th>Sjá ath.</th></tr>' + d.eld.map((r, i) => lina(r.heiti || '', r, false, 'eld:' + i)).join('') + '</table></div></div>' +
       '<div class="grp">Athugasemdir / úrbætur</div><div class="athbox"><b>Athugasemdir:</b>' + (ath.length ? '<ol>' + ath.map(x => '<li>' + esc(x.r.athTxt || '') + '</li>').join('') + '</ol>' : '<div style="margin:6px 0 10px">Engar.</div>') + '<b>Annað:</b> ' + esc(d.annad || '') + '</div>' +
       '<div class="disc">Afrit af skoðunarskýrslunni verður sent eldvarnareftirliti slökkviliðs ef kallað er eftir því.</div>' +
-      '<div class="sig"><div><span>' + esc(h.stadur || '') + '</span>Staður</div><div><span>' + esc(dm(h.dags)) + '</span>Dagsetning</div><div><span>' + esc(h.madur || '') + '</span>Nafn skoðunarmanns — starfsmannsnúmer<br><b>F.h. ' + esc(FELAG) + '</b></div></div>' +
-      '<div class="ft">' + esc(FOTUR) + '</div><script>window.onload=function(){setTimeout(function(){window.print()},250)}<\/script></body></html>');
+      '<div class="sig"><div><span>' + esc(h.stadur || '') + '</span>Staður</div><div><span>' + esc(dm(h.dags)) + '</span>Dagsetning</div><div>' + (function () { var um = ''; try { um = (window.UttektUndirritun && UttektUndirritun.fyrir && UttektUndirritun.fyrir(h.madur)) || ''; } catch (_) {}
+        return um ? '<span style="margin-top:-38px;height:36px"><img src="' + um + '" alt="" style="height:36px"></span>Skoðunarmaður: ' + esc(h.madur || '') : '<span>' + esc(h.madur || '') + '</span>Nafn skoðunarmanns — starfsmannsnúmer'; })() +
+        '<br><b>F.h. ' + esc(FELAG) + '</b></div></div>' +
+      '<div class="ft">' + esc(fotur()) + '</div><script>window.onload=function(){setTimeout(function(){window.print()},250)}<\/script></body></html>');
     win.document.close();
   }
 
@@ -416,14 +456,18 @@
 
     // undirskrift + fótur (neðst á síðustu síðu)
     const sy = Math.max(y + 46, H - 78), sw = (W - 2 * M - 40) / 3.4;
-    [[M, sw, h.stadur, 'Staður'], [M + sw + 20, sw, dm(h.dags), 'Dagsetning'], [M + 2 * sw + 40, W - M - (M + 2 * sw + 40), h.madur, 'Nafn skoðunarmanns — starfsmannsnúmer']].forEach(r => {
-      f('normal', 10); doc.text(passa(r[2], r[1]), r[0] + r[1] / 2, sy - 4, { align: 'center' });
+    [[M, sw, h.stadur, 'Staður'], [M + sw + 20, sw, dm(h.dags), 'Dagsetning'], [M + 2 * sw + 40, W - M - (M + 2 * sw + 40), h.madur, 'Nafn skoðunarmanns — starfsmannsnúmer']].forEach((r, i) => {
+      // 03.12.2026: undirskriftarmynd skoðunarmanns (168 UttektUndirritun, sama mynd og úttektarskýrslan) situr á línunni; nafnið fer þá undir hana
+      let mynd = false;
+      if (i === 2) { try { const u = window.UttektUndirritun; mynd = !!(u && u.teiknaPdf && u.teiknaPdf(doc, r[2], r[0], r[1], sy, 34)); } catch (_) {} }
+      if (!mynd) { f('normal', 10); doc.text(passa(r[2], r[1]), r[0] + r[1] / 2, sy - 4, { align: 'center' }); }
       doc.setDrawColor(0, 0, 0); doc.setLineWidth(0.7); doc.line(r[0], sy, r[0] + r[1], sy);
-      f('normal', 7.2, GRAY); doc.text(r[3], r[0], sy + 9);
+      if (mynd) { f('normal', 7.2, GRAY); doc.text('Skoðunarmaður:', r[0], sy + 9); const lw = doc.getTextWidth('Skoðunarmaður:') + 4; f('normal', 8.2); doc.text(passa(r[2], r[1] - lw), r[0] + lw, sy + 9); }
+      else { f('normal', 7.2, GRAY); doc.text(r[3], r[0], sy + 9); }
     });
     f('bold', 7.8); doc.text('F.h. ' + FELAG, M + 2 * sw + 40, sy + 19);
     doc.setDrawColor.apply(doc, LINE); doc.setLineWidth(0.6); doc.line(M, H - 30, W - M, H - 30);
-    f('normal', 7.2, GRAY); doc.text(FOTUR, W / 2, H - 20, { align: 'center' });
+    f('normal', 7.2, GRAY); doc.text(fotur(), W / 2, H - 20, { align: 'center' });
     return doc.output('blob');
   }
   function skraarnafn() {
@@ -476,9 +520,20 @@
 
   // ── ljúka / opna aftur ──────────────────────────────────────────────────────
   async function ljuka() {
+    if (S.lykur) return;                                // tvísmellur: önnur lok bíða ekki í röð
     const err = $('#_sks-err'); const v = vantar();
-    if (v.length) { if (err) err.textContent = 'Ekki hægt að ljúka: ' + v.join(' · '); const h = document.getElementById('_sks-host'); if (h) h.querySelectorAll('[data-athtxt]').forEach(i => i.classList.toggle('miss', !i.value.trim())); return; }
+    if (window.Vidvaranir) {
+      const vv = athuga();
+      if (vv.length) {
+        const afram = await Vidvaranir.spyrja('sks:' + S.fid, vv, { titill: 'Áður en skoðun er lokið', afram: 'Ljúka samt' });
+        if (!afram) { if (err) err.textContent = vv.length + (vv.length === 1 ? ' atriði óklárað — merkt með ramma' : ' atriði ókláruð — merkt með ramma'); return; }
+      }
+    } else if (v.length) { if (err) err.textContent = 'Ekki hægt að ljúka: ' + v.join(' · '); const h = document.getElementById('_sks-host'); if (h) h.querySelectorAll('[data-athtxt]').forEach(i => i.classList.toggle('miss', !i.value.trim())); return; }
     if (err) err.textContent = '';
+    S.lykur = true;
+    try { await ljukaNu(); } finally { S.lykur = false; }
+  }
+  async function ljukaNu() {
     clearTimeout(S.timer);
     if (!(await vista())) return;                       // allt verður að vera komið á þjón fyrst
     const sb = SB(); if (!sb) return;
@@ -721,9 +776,14 @@
       if (t.dataset.kx != null) { S.kost.annad.splice(+t.dataset.kx, 1); $('.kost-in').innerHTML = kostHtml(); uppfaeraSummur(); return merkjaBreytt(); }
     });
     // Smellur í tóman reit fyllir eins og á pappírnum: Í lagi = Stk. (eða x), Ekki í lagi = x + athugasemd.
+    // AÐEINS smellur/snerting fyllir. Tab eða „Næsta" á símalyklaborði færir fókusinn úr „Í lagi" yfir í „Ekki í lagi" og merkti
+    // þá línuna báðum megin (mælt 03.12.2026) — fókus sem kemur af lyklaborði fyllir því ekkert.
+    let _bendill = null, _bendillT = 0;
+    host.addEventListener('pointerdown', e => { _bendill = e.target; _bendillT = Date.now(); }, true);
     host.addEventListener('focusin', e => {
       const t = e.target, f = t.dataset && t.dataset.f;
       if ((f !== 'il' && f !== 'ek') || t.value || t.disabled || S.stoppad) return;
+      if (_bendill !== t || Date.now() - _bendillT > 1500) return;
       const r = rad(t);
       if (f === 'il') { t.value = r.stk || 'x'; r.il = t.value; }
       else { t.value = 'x'; r.ek = 'x'; if (!r.ath) { r.ath = true; uppfaeraAth(); } }
@@ -961,6 +1021,7 @@
       const o = window.__slokkvikerfiOpna; const beint = o && o.fid === fid && (Date.now() - o.at) < 15000;
       if (beint) window.__slokkvikerfiOpna = null;
       setjaFlipa(beint ? (o.flipi || 'slokk') : S.flipi);   // 388 biður um flipi:'bru'
+      if (beint) { try { document.dispatchEvent(new CustomEvent('sks:beint', { detail: { fid, flipi: S.flipi } })); } catch (_) {} }   // 03.12.2026: prófíllinn (500) fylgir á réttan flipa
       _reyna = 0;
     } catch (e) { console.warn('[slokkvikerfi-skyrsla] mount — reyni aftur', e); reynaAftur(); }
     finally { _mounting = false; }

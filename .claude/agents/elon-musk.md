@@ -113,6 +113,8 @@ brunakerfi, samningur, gátt, samskipti, `osamraemi[]`). 312 CanonStadur les þa
 `v_stadur_osamraemi`; dagleg talning í `stadur_osamraemi_saga` (cron 05:55). Skilgreining: `../brunaholf/sql/2026-11-29_stadur_stada.sql`,
 leiðarvísir `docs/STADUR-STADA.md`. Bili viewið (0 raðir) stendur gamla keðjan sem varaleið í 153 og 199.
 
+Reikningsmánuður úttektar er að jafnaði mánuðinn EFTIR skoðunarmánuð skýrslunnar (150 af 192 frávikum voru nákvæmlega +1, mælt 29.11.2026): venja, ekki misræmi. `manudur_osammala` telur aðeins blob≠skýrsla eða reikning sem víkur meira en einn mánuð. [C#3076]
+
 Vírarnir:
 - 153 SKOÐUN-dálkur `._mo` — SOURCE pera
 - 153 `._ars-mo` — FILTER (Ágú 32 = `monthCounts[8]`)
@@ -128,6 +130,7 @@ Vírarnir:
 - FULLBÚIÐ = `hasRep && hasInv` á **fid** + ári + þjónustutegund.
 - Afsláttur 307: Tilboðsverð > hópur > `afslattur_pct`.
 - Lykill skjala: **`fyrirtaeki_id`**, ekki kennitala-vítt.
+- Tækjatalning SL (`netlify/functions/_unnid-sl.cjs`, Agnar 25.11.2026): seld = „Nýtt ·" í úttektum + ný slökkvitæki úr búð; CO₂-patrónur teljast eftir BYRJUNARGJÖLDUM sölunnar (ekki per patrónu né verkbeiðni); CO₂ í hleðslur safnast sér í kg. [C#2874]
 
 ---
 
@@ -350,6 +353,19 @@ Teikningar-aðgerðin, búnaðargreining og TurboPaint eru hjá **Arnold** (skil
 - „Í vinnslu" í Ársskoðun kviknar af OPINNI ferð (`inspection_trips`) með hökum og engum reikningi, slokknar þegar reikningur er til; handvirkt OFF = -1. Blátt „á verkstæði" er LEITT (`status=loaned`) og skrifar aldrei `uttaeki`. [C#886]
 - Reikningur búinn til með beinni SQL-innsetningu kveikir EKKI á Ársskoðunar-þrepinu „reikningur" — `ArsWorkflow.markInvoice` keyrir aðeins úr `finalizeVisit` (patch 165). [C#559]
 
+## Nýtt úr Charlize (03.12.2026)
+
+- **Gagnalíkanið (29.11.2026, `docs/GAGNALIKAN.md`, framar eldri reglum):** þjónustutegund = röð í `kerfi`; þjónusta staðar = röð í `thjonusta(fyrirtaeki_id, kerfi)`; staða reiknuð í `v_thjonusta_stada` / `v_stadur_stada`; skrif um `thjonusta_setja()`. [C#3080]
+- Gömul skrif (`fyrirtaeki.er_i_thjonustu`, app_settings-blobbin) renna inn í `thjonusta` um kveikjur þar til plástrarnir eru færðir. Ný þjónustutegund = ein röð í `kerfi` + `thjonusta_setja()`, aldrei nýr boolean eða blobb. [C#3080]
+- Skýrsla úr appinu verður atburður í `stadur_atburdir` STRAX (kveikjan `trg_cd_skyrsla_atburdur` á `customer_documents`, les `kerfi.skyrslutegund`), nema `uttektarskyrsla` og `brunakerfi` og allar sölur: þær koma í bakfyllingunni 05:45 UTC. [C#3086][C#3113]
+- Því er `v_thjonusta_stada` fyrir slökkvitæki allt að degi á eftir en `v_stadur_stada` strax rétt. Ný þjónustutegund með skýrslu þarf `kerfi.skyrslutegund` og `doc_type` í CHECK-skorðurnar tvær á `customer_documents`. [C#3086][C#3113]
+- Stigleiðsla er eigin þjónusta (30.11.2026): flipinn (543) sést þegar `v_thjonusta_stada` ber `kerfi=stigleidsla`; yfirferð MEÐ skoðunardegi verður skýrsluröð `doc_type=stigleidsla` + PDF (544), annars undirbúningur. Engin `vidskiptategund` er til enn. [C#3085]
+- Í Ársskoðun eru „🔴 Á eftir áætlun" (`cnt.aeftir`: óbúið, ekki hafið, mánuður LIÐINN) og „⏳ komin á tíma" (`sy.aTima`: mánuður kominn EÐA liðinn) tvær ólíkar tölur. Sama heiti má aldrei bera hina; yfirsýnarröndin (523) les `aeftir`. [C#2877]
+- `uttaeki.status='loaned'` er staðan sem takkinn „Á verkstæði" setur (tæki í hleðslu; „taka af verkstæðinu" setur `active` aftur). Það er EKKI lánstæki: aldrei álykta „lánstæki, ekki rukka" af henni. [C#2741]
+- `skodunar_saga` (1.834 raðir) er DAUÐ tafla: vísar á `uttaeki`-id sem eru hvergi til og er ekki lesin í viewið. `arsskodun_report_facts` 29.11.2026: 17 raðir með `source_doc` á öðrum stað og 37 með horfið `source_doc` þurfa endurlestur (270). [C#3077]
+- Ársreitur í „Fyrirtæki í þjónustu" stendur áfram GRÆNN eftir bakfærslu án endurgerðar: hann les reikningsskjalið, ekki kreditið (neikvæða salan ber `is_credit` / `credit_of`). Mælt 03.12.2026, ólagað; varin leið 153/187 → `netvordur` fyrst. [C#3114]
+- `arsskodun_report_facts.raw_month_txt` er ótraust (taflan sagði „júlí 2025" þar sem PDF-ið segir „júlí 2026"). Lestu PDF-ið áður en ár skýrslu er fullyrt: línan „Tæki voru yfirfarin af Slökkvitæki ehf í <mánuður> <ár>" ræður. [C#2631]
+
 ## Grunnreglur allra agenta (04.11.2026)
 1. Enginn ber of mikið: ef verk snertir annað svið → kallaðu á forráðamann þess (sjá Tengsl), ekki giska.
 2. Veiddu úr þínum töflum (gagnakortið í docs/AGENTASKRA.md) og skráðu reglur sem bíta í charlize_knowledge (topic = þitt heiti).
@@ -423,3 +439,5 @@ brunakerfisskjal né -reikning á neinu ári og er ekki á `brunakerfi_customers
 - „Í vinnslu" (476 IVinnslu) = ekki `sv_force_unstarted` OG (`field_inspected_year`=árið og `last_year_inspected`≠árið, EÐA tæki á verkstæði, EÐA vistuð drög). Þjónustuverkstæði og „Í vinnslu"-flipinn í Ársskoðun eiga að telja eins; muni einum er sía oftast á (Agnar 10.11: „var með einhverja síu á óvart"). Rentur Fagraberg 18 (1637) vantaði í Ársskoðun 10.11 — orsök ÓMÆLD.
 - Samanbrotinn „Vinnublað"-hluti á spjaldi les `vinnublad_utklippur` (`.sv-vb`); mynd er `loading=lazy`.
 - Mælingagildra: Chrome-gluggi í lágmarki gefur `innerWidth=0` og öll breidd mælist 0–2 px — það er glugginn, ekki útlitið.
+
+- **03.12.2026** — Samstillt við Charlize 03.12.2026 — 11 nýjar, 0 leiðréttar
