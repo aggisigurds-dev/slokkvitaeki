@@ -78,6 +78,6 @@ jobs:
       # `node deploy.js` never did, so every push silently wiped them.
       - name: Deploy to Netlify (static + functions)
         if: steps.gate.outputs.run == 'true'
-        run: npx --yes netlify-cli@27.23.0 deploy --prod --dir=dist --functions=netlify/functions --site=d22039b2-75f2-4206-b543-7c6176f2d181
+        run: npx --yes netlify-cli@27.20.1 deploy --prod --dir=dist --functions=netlify/functions --site=d22039b2-75f2-4206-b543-7c6176f2d181
         env:
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_TOKEN }}
