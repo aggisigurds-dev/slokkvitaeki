@@ -74,7 +74,7 @@
       if (!hd) {
         hd = document.createElement('button');
         hd.type = 'button'; hd.id = h.id; hd.className = 'sb-hd'; hd.dataset.sb = h.k;
-        hd.innerHTML = '<i></i><span>' + h.nafn + '</span><small></small>';
+        hd.innerHTML = '<i></i><span>' + esc(h.nafn) + '</span><small></small>';
       }
       if (hd.nextElementSibling !== mark) mark.parentNode.insertBefore(hd, mark);
       const f = lokad(h.k, simi);
