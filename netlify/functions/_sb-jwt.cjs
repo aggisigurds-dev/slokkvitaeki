@@ -16,10 +16,11 @@ function unb64url(s) {
   return Buffer.from(s, 'base64');
 }
 
-function staffJwt(user) {
+function staffJwt(user, lifirSek) {
   const secret = process.env.SUPABASE_JWT_SECRET;
   if (!secret || !user || user.id == null) return null;
   if (ROLUR.indexOf(user.rola) < 0) return null;
+  const LIFIR_SEK = lifirSek > 0 && lifirSek < 10 * 60 * 60 ? lifirSek : 10 * 60 * 60;
   const now = Math.floor(Date.now() / 1000);
   const header = b64url(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
   const payload = b64url(JSON.stringify({
