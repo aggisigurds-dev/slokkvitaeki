@@ -61,7 +61,10 @@
     ':host([data-einfalt]) section.links,:host([data-einfalt]) .modes,:host([data-einfalt]) .flipar,:host([data-einfalt]) section.nedst,:host([data-einfalt]) .kpis{display:none!important}',
     // Snertifletir og letur (Joker 04.12, mælt í 412 px: „+" 16 dp, takkar 22 dp, letur 8,6–12 dp undir síðustærð 0,75).
     // Aðeins í einföldu sýninni — borð annarra eru ósnert. Reiturinn í dag-röðinni var grátt á gráu (~1,2:1).
-    ':host([data-einfalt]) .dplus{width:34px;height:34px;font-size:19px}',
+    // min-width (ekki width): í V2/V4 ber hnappurinn „+ Bæta við" (.dpt) — föst 34 px breidd lét textann flæða
+    // yfir nótureitinn (mælt 04.12 í loftinu, dökka þemað á borði Binna). Boss felur .dpt og hnappurinn er 34 px.
+    ':host([data-einfalt]) .dplus{min-width:34px;height:34px;font-size:19px}',
+    ':host([data-einfalt]) .dplus .dpt{font-size:13px}',
     ':host([data-einfalt]) .btn.sm{height:auto;min-height:40px;font-size:15px}',
     ':host([data-einfalt]) .dnota textarea{min-height:46px;font-size:15px;background:#fffdf7;border-color:rgba(58,55,50,.45)}',
     ':host([data-einfalt]) .dnota textarea::placeholder{opacity:.8;color:#5b5a55}',
