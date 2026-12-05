@@ -16,7 +16,7 @@
  * HVENÆR: þegar borðið sem er opið (350 BordStarfsmadur) ber `einfalt` OG annaðhvort er síðan í appi (body.appmode)
  * eða sá sem er innskráður heitir sama fornafni. Á skrifstofuvefnum sér Agnar því allt borð Binna; í appinu sér hann
  * það eins og Binni (04.12.2026: „Má taka þetta útaf hans þjónustuborði") og skiptir um borð með „Ég er".
- * APP BINNA: sama skrá felur samningstakkana (550) og 💬-bóluna (#_ad-fab) undir body[data-app="binni"] — sjá appStill().
+ * ÖPPIN: sama skrá felur samningstakkana (550) og 💬-bóluna (#_ad-fab) í öllum öppum (body[data-app], 05.12.2026) — sjá appStill().
  * „Sýna allt borðið" neðst opnar fullt borð þar til appið er opnað aftur (aðeins í minni — enginn vafralykill, ekkert vistast).
  *
  * HVERNIG: eitt <style> inni í skuggarót 368 (stílar utan rótar ná ekki inn) og eigindið data-einfalt á hýslinum
@@ -81,9 +81,11 @@
   //    heldur þeim (Agnar bað um þá þar sama dag). :not()-keðjan slær 550 (`html body button._sm-tk` + 4 × :not(#)).
   //  • Aðstoðarmanns-bólan (#_ad-fab, 💬) sem flaut yfir efninu neðst til vinstri.
   const APP_STYLE_ID = '_be551-app-css';
+  // 05.12.2026 (Agnar, skjáskot úr Ársskoðun í sínu eigin appi: „Remove this"): gildir nú í ÖLLUM öppum
+  // (body[data-app] / body.appmode), ekki bara appi Binna. Skrifstofuvefurinn (ekkert app) heldur takkanum.
   const APP_CSS = [
-    'html body[data-app="binni"] button[data-thjsamn]:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5){display:none!important}',
-    'html body[data-app="binni"] #_ad-fab:not(#_b1){display:none!important}'
+    'html body[data-app] button[data-thjsamn]:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5),html body.appmode button[data-thjsamn]:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5){display:none!important}',
+    'html body[data-app] #_ad-fab:not(#_b1),html body.appmode #_ad-fab:not(#_b1){display:none!important}'
   ].join('\n');
   function appStill() {
     if (document.getElementById(APP_STYLE_ID)) return;
