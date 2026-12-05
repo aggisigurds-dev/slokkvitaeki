@@ -1041,7 +1041,8 @@
     // fylgja völdu tímabili, flísarnar ekki.
     try { if (window.TekjurBeint) window.TekjurBeint.mount(document.getElementById('tekjur-beint-bokhald')); } catch (_) {}
     try {
-      await loadAllSales();
+      // 05.12.2026: posatengingar (552) sóttar samhliða svo ✓ birtist í fyrstu teikningu.
+      await Promise.all([loadAllSales(), window.salaPosi && window.salaPosi.hladaTengsl ? window.salaPosi.hladaTengsl().catch(() => null) : null]);
     } catch (e) {
       const tbody = document.getElementById('by-tbody');
       if (tbody) tbody.innerHTML = '<tr><td colspan="10"><div class="by-empty" style="color:#dc2626;">Villa við að sækja sölur: ' + esc(e.message) + '</div></td></tr>';
