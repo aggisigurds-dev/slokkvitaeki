@@ -88,6 +88,30 @@
     sott = Date.now(); ibid = false; teikna();
   }
 
+  /* 05.12.2026 (Agnar: „merkt við báðum megin með litlu grænu checkmark sem staðfestir tengingu“): hver sala sem
+   * posafærsla er pöruð eða staðfest við fær ✓ í Bókhaldsyfirliti (11). Allar tengdar raðir, ekki aðeins 14 dagar. */
+  let tengsl = new Map(), tengslSott = 0, tengslP = null;
+  function hladaTengsl() {
+    if (Date.now() - tengslSott < 5 * 60000) return Promise.resolve(tengsl);
+    if (tengslP) return tengslP;
+    const c = sb(); if (!c) return Promise.resolve(tengsl);
+    const sok = (fra, til) => c.from('bok_posafaerslur').select('id,matched_sala_id,stada,faersludagur,timi,upphaed,tegund')
+      .in('stada', ['parad', 'stadfest']).not('matched_sala_id', 'is', null).order('id').range(fra, til);
+    tengslP = (async () => {
+      const r = (window.DB && DB.fetchAll) ? await DB.fetchAll(sok) : await sok(0, 4999);
+      const radir = Array.isArray(r) ? r : (r && r.data) || [];
+      const m = new Map(); radir.forEach((t) => m.set(String(t.matched_sala_id), t));
+      tengsl = m; tengslSott = Date.now(); return m;
+    })().catch(() => tengsl).finally(() => { tengslP = null; });
+    return tengslP;
+  }
+  function merki(saleId) {
+    const t = tengsl.get(String(saleId)); if (!t) return '';
+    const upph = (t.tegund === 'REFUND' ? -1 : 1) * t.upphaed;
+    const tit = (t.stada === 'stadfest' ? 'Staðfest' : 'Pöruð') + ' við posafærslu Teya ' + t.faersludagur.slice(8, 10) + '.' + t.faersludagur.slice(5, 7) + '.' + t.faersludagur.slice(0, 4) + ' kl. ' + String(t.timi).slice(0, 5) + ', ' + kr(upph);
+    return '<span class="sala-posi-ok" title="' + esc(tit) + '" aria-label="' + esc(tit) + '" style="display:inline-block;margin-left:5px;color:#15803d;font-weight:800;font-size:13px;line-height:1;vertical-align:middle">✓</span>';
+  }
+
   setInterval(() => { if (!document.hidden) tryggja(); }, 2000);
-  window.salaPosi = { taka, endurhlada: () => { sott = 0; gogn = null; return tryggja(); } };
+  window.salaPosi = { taka, hladaTengsl, merki, endurhlada: () => { sott = 0; gogn = null; tengslSott = 0; return tryggja(); } };
 })();
