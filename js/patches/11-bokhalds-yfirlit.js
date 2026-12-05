@@ -403,7 +403,8 @@
   async function reloadForCurrentRange() {
     const { from, to } = getRangeFromInputs();
     const range = (from || to) ? { from, to } : (activePreset === 'all' ? 'all' : undefined);
-    await loadAllSales(range);
+    // 05.12.2026: posatengingar (552) sóttar samhliða svo ✓ birtist í fyrstu teikningu.
+    await Promise.all([loadAllSales(range), window.salaPosi && window.salaPosi.hladaTengsl ? window.salaPosi.hladaTengsl().catch(() => null) : null]);
     populateFilterDropdowns();
     applyFilters();
     renderAll();
@@ -763,6 +764,7 @@
         + '<td class="by-teg-cell" style="white-space:nowrap"><span class="by-teg-icon" style="margin-right:7px;font-size:15px">' + _vtIcon + '</span>'
           + '<span style="display:inline-flex;gap:8px;align-items:center;font-size:13px">' + _vtBox('uttekt', '🧯', 'Slökkvitæki') + _vtBox('brunakerfi', '🔥', 'Brunakerfi') + _vtBox('vatnsudakerfi', '💦', 'Úðaslökkvikerfi (vatnsúðakerfi)') + _vtBox('stigleidsla', '🚒', 'Stigleiðsla') + _vtBox('bud', '🏪', 'Verslun (keypt eða afgreitt á staðnum)') + '</span></td>'
         + '<td class="by-pay-cell"><span class="by-payment-pill ' + payClass(s.payment) + '">' + esc(s.payment || '—') + '</span>'
+        + (window.salaPosi && window.salaPosi.merki ? window.salaPosi.merki(s.id) : '')
         + (
           // For unpaid greitt_sidar / reikningur, show a tiny pickup-status
           // chip so the user knows at a glance whether to bill the customer
