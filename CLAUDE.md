@@ -685,6 +685,13 @@ The 4-machine deploy rule still holds: pull the default branch first, push to de
 
 ## Innskráning lotunnar — notaðu aðganginn „Lota (Claude)“, uid 10 (18.11.2026)
 
+**REGLA 06.12.2026 — frjáls aðgangur (Agnar: „Claude, agient eiga að hafa frjálsann aðgang til að vinna í vefsíðunum.
+New rule").** Lotur og agentar skrá sig inn sjálf (uid 10 hér að neðan) og vinna í öllum vefjunum — slokkvitaeki, brunaholf,
+Kjarni, Jarvis og innfelldu síðurnar — án þess að spyrja um aðgang og án þess að stoppa á innskráningarvegg: opna síður,
+prófa, mæla, laga og birta (FAST UMBOÐ). Rekist lota á vegg sem læsir HANA úti (fall sem tekur hvorki kökuna né tóka
+appsins) lagar hún hliðið svo innskráður starfsmaður komist inn — hún opnar það ekki fyrir óinnskráða. Reglan breytir
+ENGU um það sem fer út úr húsi: póstur, SMS, krafa, reikningur, kredit, eyðing og verð þurfa enn ýtingu Agnars.
+
 **Þetta er standandi heimild frá Agnari og þú þarft ekki að spyrja hann aftur.** Hans orð 18.11.2026:
 „já ég vill að claude geti unnið við kerfið sem það er að byggja … annars er þetta bara blind bygging
 og bara 100 % líkur á mistökum og tjóni.“ Og 17.11: „ef ég er að vinna gegnum símann, þá kemst ég
