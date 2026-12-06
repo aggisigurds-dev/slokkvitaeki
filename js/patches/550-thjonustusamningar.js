@@ -2,7 +2,8 @@
    Agnar: „put inside Brunakerfis skoðun so that all these companies get an extra button where we can make
    Þjónustusamning um Brunakerfi and the same for service in Slökkvitæki … a good looking Samning to fill out."
 
-   HVAR:  • Brunakerfis skoðun (385/388): takki í hverri röð og á hverju spjaldi.
+   HVAR (06.12.2026): aðeins á fyrirtækjaprófílnum (500). Listatakkarnir hér fyrir neðan voru teknir út að beiðni Agnars.
+          • Brunakerfis skoðun (385/388): takki í hverri röð og á hverju spjaldi.
           • Ársskoðun slökkvitækja (153): takki undir nafni félagsins (tafla, sími, spjöld).
           • Tilboð & samningar (201): vistuð form birtast þar og teljast með „Samningar".
    GÖGN:  formið: app_settings.tilbod_hub (tegundir 'brksamn' og 'slksamn'), eitt form á félag og tegund.
@@ -96,6 +97,9 @@
   const texti = (fid, k, lang) => merki(fid, k).t + (lang ? ' · ' + KINDS[k].stutt : '');
   function takki(fid, k, lang) {
     if (!KINDS[k] || !+fid) return '';
+    // 06.12.2026 (Agnar strikaði yfir „+ Samningur" á Staðalistanum: „fjarlægja þetta. Allstaðar"): enginn takki í
+    // listunum (Ársskoðun 153, Brunakerfis skoðun 388) á neinum vef eða appi. Prófíllinn (500, lang) heldur sínum.
+    if (!lang) return '';
     if (!sottAt) saekjaStodu();
     const m = merki(fid, k);
     return '<button type="button" class="_sm-tk _sm-' + m.c + '" data-thjsamn="' + k + '" data-fid="' + (+fid) + '"' + (lang ? ' data-lang="1"' : '') + ' title="' + esc(KINDS[k].heiti) + ' — fylla út, vista og prenta">' + texti(fid, k, lang) + '</button>';
