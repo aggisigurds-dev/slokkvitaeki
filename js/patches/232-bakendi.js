@@ -472,7 +472,7 @@
   function render() {
     const main = document.getElementById('_bk-main'); if (!main) return;
     if (state.loading && !state.overview) {
-      main.innerHTML = '<div class="bk-wrap"><div style="padding:40px;color:var(--ink3,#94a3b8)">Hleð gögnum…</div></div>';
+      main.innerHTML = '<div class="bk-wrap"><div style="padding:28px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;color:#1e293b;font-weight:600;box-shadow:0 2px 10px rgba(15,23,42,.08)">Hleð gögnum…</div></div>';
       return;
     }
     let body;

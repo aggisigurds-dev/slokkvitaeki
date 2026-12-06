@@ -718,7 +718,7 @@
       // (html[data-theme="dark"], patch 66) svo dekktu gráirnir snúist við
       // þegar patch 66 flippar flötunum sjálfum yfir í dökkt.
       "#" + VIEW_ID + "{color:var(--ink1,#0f172a)}" +
-      ".tbord-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:16px 18px 12px}" +
+      ".tbord-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 16px;margin:14px 18px 10px;background:rgba(255,255,255,.94);border:1px solid var(--brd,#e2e8f0);border-radius:12px}" +
       ".tbord-title{margin:0;font-size:19px;font-weight:800}" +
       ".tbord-note{color:var(--ink2,#525b6b);font-size:12.5px}" +
       ".tbord-btn{border:1px solid var(--brd,#cbd5e1);background:#fff;color:#334155;border-radius:9px;padding:6px 12px;font-size:14px;font-weight:700;cursor:pointer}" +
@@ -759,7 +759,7 @@
       ".tbord-mailsubj{font-weight:600;font-size:13px;color:#0f172a}" +
       ".tbord-mailsnip{font-size:12px;color:#525b6b}" +
       ".tbord-via{background:#eef2ff;border:1px solid #c7d2fe;color:#4338ca;border-radius:99px;padding:1px 8px;font-size:10.5px;font-weight:700;white-space:nowrap}" +
-      ".tbord-summary{padding:0 18px 4px;font-size:13.5px;font-weight:600}" +
+      ".tbord-summary{padding:4px 18px 8px;font-size:13.5px;font-weight:600;color:#f1f5f9}" +
       ".tbord-filters{display:flex;gap:7px;flex-wrap:wrap;padding:4px 18px 10px}" +
       ".tbord-fchip{border:1px solid var(--brd,#cbd5e1);background:#fff;color:#475569;border-radius:99px;padding:5px 13px;font-size:12.5px;font-weight:700;cursor:pointer}" +
       ".tbord-fchip.on{background:#0f172a;border-color:#0f172a;color:#fff}" +

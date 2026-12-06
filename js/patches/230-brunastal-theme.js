@@ -237,7 +237,7 @@
       P+'.view .rf-ava svg{stroke:#fff!important}',
       P+'.view ._rf_modebtn[style*="var(--surface)"],'+P+'.view ._rf_fchip[style*="var(--surface)"]{background:linear-gradient(180deg,#fdfdfe,#e3e7ee)!important;border:1px solid rgba(20,24,34,.14)!important;color:#3a4250!important}',
       /* empty / loading / error states readable on the grey backdrop */
-      P+'.view .loading-state,'+P+'.view .empty-state,'+P+'.view .empty{color:#3a4250!important}',
+      P+'.view .loading-state,'+P+'.view .empty-state,'+P+'.view .empty{background:rgba(255,255,255,.92)!important;color:#1f2530!important;border-radius:10px!important;padding:16px 20px!important}',
       /* hero metallic-blue total card (opt-in: add class .bstal-hero) */
       P+'.view .bstal-hero,'+P+'.view .hero-stat,'+P+'.view .stat-card.total{background:linear-gradient(150deg,#6f97ff 0%,#2f5fe0 34%,#1c3d8c 60%,#0b1838 100%)!important;color:#fff!important;border:none!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 14px 34px -18px rgba(0,0,0,.7)!important}',
       P+'.view .bstal-hero *{color:#fff!important}',
@@ -310,7 +310,7 @@
         +'margin-top:6px;white-space:nowrap;text-shadow:0 2px 6px rgba(0,0,0,.85)}',
       '#bstal-banner .bb-word b{font-weight:500;color:rgba(255,255,255,.7)}',
       /* right cluster: theme-swatch box + recessed LED clock (per bannerexport.html) */
-      '#bstal-banner .bb-rightwrap{position:relative;z-index:5;margin-left:auto;display:flex;align-items:center;gap:12px}',
+      '#bstal-banner .bb-rightwrap{position:relative;z-index:5;margin-left:auto;padding-right:34px;display:flex;align-items:center;gap:12px}',
       '#bstal-banner .bb-clockbox{text-align:right;padding:8px 16px;border-radius:12px;background:#050607;border:1px solid #000;box-shadow:inset 0 2px 10px #000,inset 0 0 30px rgba(255,160,40,.06)}',
       '#bstal-banner .bb-eyebrow{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.22em;color:rgba(255,178,77,.55)}',
       '#bstal-banner .bb-clock{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:28px;font-weight:700;line-height:1.05;color:#ffb24d;font-variant-numeric:tabular-nums;letter-spacing:.5px;text-shadow:0 0 14px rgba(255,160,40,.85);contain:layout style}',

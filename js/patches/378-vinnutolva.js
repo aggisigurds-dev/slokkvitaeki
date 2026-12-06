@@ -179,14 +179,20 @@
   function merki() {
     let el = document.getElementById('_vt-merki');
     if (!a()) { if (el) el.remove(); return; }
+    if (!document.getElementById('_vt-css')) {
+      const st = document.createElement('style');
+      st.id = '_vt-css';
+      st.textContent =
+        '#_vt-merki{position:fixed;right:10px;bottom:10px;z-index:99998;border:1px solid #16a34a;background:#f0fdf4;color:#15803d;border-radius:999px;padding:4px 11px;font:600 11px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12)}'
+        + 'html.syn-sala #_vt-merki{right:auto;left:50%;transform:translateX(-50%);bottom:8px;white-space:nowrap}'
+        + '@media (max-width:900px){#_vt-merki{display:none!important}}';
+      document.head.appendChild(st);
+    }
     if (!el) {
       el = document.createElement('button');
       el.id = '_vt-merki';
       el.type = 'button';
       el.title = 'Vinnutölva: lesin gögn geymd og sýnd strax, ferskt sótt í bakgrunni. Smelltu til að slökkva.';
-      el.style.cssText = 'position:fixed;right:10px;bottom:10px;z-index:99998;border:1px solid #16a34a;'
-        + 'background:#f0fdf4;color:#15803d;border-radius:999px;padding:4px 11px;font:600 11px/1 system-ui,sans-serif;'
-        + 'cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12)';
       el.onclick = () => { kveikja(false); };
       document.body.appendChild(el);
     }

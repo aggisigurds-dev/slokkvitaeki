@@ -131,7 +131,7 @@
     btn.type = 'button';
     btn.title = 'Senda tölu úr þessari síðu í Brunahólf sem CG';
     btn.textContent = '🎯 CG';
-    btn.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:99900;border:1px solid #2f5fe0;background:#fff;color:#2f5fe0;border-radius:20px;padding:8px 14px;font:700 12px system-ui,-apple-system,sans-serif;box-shadow:0 6px 18px -6px rgba(0,0,0,.3);cursor:pointer';
+    btn.style.cssText = 'position:fixed;left:12px;bottom:48px;z-index:99900;border:1px solid #2f5fe0;background:#fff;color:#2f5fe0;border-radius:20px;padding:7px 13px;font:700 12px system-ui,-apple-system,sans-serif;box-shadow:0 6px 18px -6px rgba(0,0,0,.3);cursor:pointer';
     btn.addEventListener('click', () => { setActive(!active()); syncBanner(); });
     document.body.appendChild(btn);
   }

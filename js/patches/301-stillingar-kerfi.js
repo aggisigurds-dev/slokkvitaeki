@@ -141,8 +141,8 @@
 
     async function fall(nafn) {
       try {
-        const r = await fetch('/api/' + nafn, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
-        return r.status < 500;                       // 400 = fallið svarar, bara vantar inntak
+        const r = await fetch('/api/' + nafn + '?stada=1');
+        return r.status < 500;
       } catch (_) { return false; }
     }
     const [ktOk, ocrOk] = await Promise.all([fall('kt-lookup'), fall('ocr-scan')]);
