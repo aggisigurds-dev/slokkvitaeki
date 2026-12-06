@@ -129,12 +129,21 @@
     if (sl && sl.sidast_lesid && Date.now() - ts(sl.sidast_lesid) > 864e5) bits.push('⚠ slokkvitaeki@ ólesið síðan ' + dk(sl.sidast_lesid));
     return bits.length ? '<span class="vip-inn" title="Klukkan sér aðeins póst sem er kominn inn í kerfið">' + esc(bits.join(' · ')) + '</span>' : '';
   }
+  /* 06.12.2026 (Agnar: „sést illa hérna"): pósturinn sjálfur, ekki ein klippt lína. Tilvitnaður eldri póstur
+   * („On … wrote:", „Frá:", „-----Original") er klipptur af; CSS sýnir allt að fimm línur. */
+  const TILVITNUN = /(?:\bOn\s[^\n]{0,90}?(?:wrote|skrifaði)\s*:|\b(?:Á|Þann)\s[^\n]{0,90}?skrifaði[^:]{0,40}:|-{3,}\s*(?:Original|Upprunaleg|Forwarded)|\n\s*(?:From|Frá|Sent|Til|To)\s*:)/i;
+  function meginmal(t) {
+    let x = String(t.texti || t.snippet || '');
+    const m = TILVITNUN.exec(x); if (m) x = x.slice(0, m.index);
+    x = x.replace(/\s+/g, ' ').trim();
+    return x.length > 600 ? x.slice(0, 600) + '…' : x;
+  }
   function rodHtml(t) {
     const b = !!S.busy[t.k], v = S.vopnad === 'svarad:' + t.k && Date.now() - S.vopnTimi < 6000, opid = S.opid === t.k;
     return '<li class="vip-rod' + (t.ovisst ? ' _ovisst' : '') + '">' +
       '<div class="vip-l1">' + klukkaHtml(t) + '<b class="vip-fel">' + esc(t.felag) + '</b><span class="vip-fra">' + esc(t.fra_nafn) + '</span>' +
         '<span class="vip-holf">' + esc(String(t.account).split('@')[0]) + '@</span><time>' + esc(dk(t.mottekid)) + '</time></div>' +
-      '<div class="vip-efni"><b>' + esc(t.efni) + '</b> <span>' + esc(t.snippet) + '</span></div>' +
+      '<div class="vip-efni"><b>' + esc(t.efni) + '</b></div>' + (meginmal(t) ? '<div class="vip-texti">' + esc(meginmal(t)) + '</div>' : '') +
       (t.ovisst ? '<div class="vip-ov">⚠ Óvíst hvort svarað: ' + esc(t.ovisst) + '</div>' : '') +
       '<div class="vip-takkar">' +
         (t.gmail ? '<button type="button" class="btn iv sm vip-svara" data-vip="svara" data-k="' + esc(t.k) + '">↩ Svara</button>'
@@ -182,7 +191,8 @@
       '.vip .vip-l1{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:12.5px}.vip .vip-l1 time{margin-left:auto;font-family:var(--mono,monospace);font-size:10.5px;color:var(--mute,#667)}',
       '.vip .vip-fra{color:var(--ink2,#334)}.vip .vip-holf{font-family:var(--mono,monospace);font-size:10px;letter-spacing:.06em;color:var(--mute,#667)}',
       '.vip-kl{display:inline-block;padding:1px 7px;border-radius:10px;font:700 11px/1.5 var(--mono,monospace);color:#fff;background:var(--vk,#2f7a4a);white-space:nowrap}',
-      '.vip .vip-efni{margin-top:3px;font-size:13px;line-height:1.45;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vip .vip-efni span{color:var(--mute,#667)}',
+      '.vip .vip-efni{margin-top:3px;font-size:13.5px;line-height:1.45;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+      '.vip .vip-texti{margin:4px 0 2px;padding:6px 10px;border-left:3px solid #cbd5e1;background:#f8fafc;border-radius:4px;font-size:13.5px;line-height:1.5;color:#1e293b;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}',
       '.vip .vip-ov{margin-top:4px;font-size:11.5px;color:#8a6218}',
       '.vip .vip-takkar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}.vip .vip-mal{font-family:var(--mono,monospace);font-size:10.5px;color:var(--mute,#667)}',
       '.vip .btn.vip-svara{background:linear-gradient(180deg,#2d8a4e,#1f6b3c);color:#fff;border-color:#0b3519}.vip .btn.vip-vopn{background:#c0392b;color:#fff;border-color:#7a1f14}',
