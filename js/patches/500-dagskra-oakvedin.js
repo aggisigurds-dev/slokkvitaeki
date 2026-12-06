@@ -86,6 +86,28 @@
     });
     dialog.addEventListener('cancel', event => { if (saving) event.preventDefault(); });
 
+    /* Tengingin vistast STRAX við smell — ekkert bið-tímamælir stendur á milli. Tímamælirinn í queueSearch
+     * tefur aðeins leitina (lestur); hann var áður skrifaður utan um þennan meðhöndlara og
+     * audit-vistun-timarar las vistunina sem tafða (06.12.2026). */
+    async function velja(company) {
+      if (saving) return;
+      saving = true;
+      search.disabled = close.disabled = true;
+      results.querySelectorAll('button').forEach(choice => { choice.disabled = true; });
+      status.textContent = 'Vista tengingu…';
+      let ok = false;
+      try {
+        ok = !!(await AppSettings.save({ skipulagsbord: { by_staff: {
+          [eig]: { oakvedinFyrirtaeki: { [r]: { id: company.id, nafn: company.nafn } } }
+        } } }));
+      } catch (_) {}
+      saving = false;
+      if (ok) { dialog.close(); tools.render(); return; }
+      search.disabled = close.disabled = false;
+      results.querySelectorAll('button').forEach(choice => { choice.disabled = false; });
+      status.textContent = 'Tengingin vistaðist ekki. Reyndu aftur.';
+    }
+
     function queueSearch() {
       const id = ++seq;
       const query = search.value.trim();
@@ -106,24 +128,7 @@
           const item = document.createElement('button');
           item.type = 'button';
           item.textContent = [company.nafn, company.heim, company.kt].filter(Boolean).join(' · ');
-          item.onclick = async () => {
-            if (saving) return;
-            saving = true;
-            search.disabled = close.disabled = true;
-            results.querySelectorAll('button').forEach(choice => { choice.disabled = true; });
-            status.textContent = 'Vista tengingu…';
-            let ok = false;
-            try {
-              ok = !!(await AppSettings.save({ skipulagsbord: { by_staff: {
-                [eig]: { oakvedinFyrirtaeki: { [r]: { id: company.id, nafn: company.nafn } } }
-              } } }));
-            } catch (_) {}
-            saving = false;
-            if (ok) { dialog.close(); tools.render(); return; }
-            search.disabled = close.disabled = false;
-            results.querySelectorAll('button').forEach(choice => { choice.disabled = false; });
-            status.textContent = 'Tengingin vistaðist ekki. Reyndu aftur.';
-          };
+          item.onclick = () => velja(company);
           results.appendChild(item);
         }
       }, query ? 160 : 0);

@@ -56,7 +56,10 @@ const VIDVORUN = Math.round(GRENS * 0.9);
 // .in) eða í fetchAll, og ai-context.js blaðsíðuflettir (allar). Því tekin út héðan.
 // 14.09.2026: solur fór í BIG í audit-pagination ÁÐUR en hún náði þakinu (832 raðir) og allar ópöguðu
 // fyrirspurnirnar á hana voru lagaðar; kóðahliðin er því varin þar og taflan tekin út héðan.
-const VAKTA = ['arsskodun_report_facts', 'verkbeidnir'];
+// 06.12.2026: verkbeidnir fór yfir (1.046 raðir) — rauður 04.12 eins og til var ætlast. Hún er í BIG í
+// audit-pagination síðan 04.12 og hann flaggar ekkert á hana: hver `.from('verkbeidnir')` í js/ er afmörkuð
+// (id / num / customer / vikugluggi / .limit ≤ 600) eða í fetchAll, og föllin blaðsíðufletta (sbOll/allar). Því tekin út héðan.
+const VAKTA = ['arsskodun_report_facts'];
 
 // ALLOW-færslur í tools/audit-pagination.cjs sem hvíla á tölu sem VEX. `slod` er
 // nákvæmlega sú afmörkun sem undanþágan lofar að haldist undir þakinu.

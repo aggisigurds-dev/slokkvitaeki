@@ -3872,13 +3872,14 @@
     if (r.error) throw r.error;
     const butar = r.data || [], fids = [...new Set(butar.map(b => b.fyrirtaeki_id))];
     if (!fids.length) return { butar: [], solur: [], skyrslur: [], nofn: [] };
-    const [so, sk, fy] = await Promise.all([
-      c.from('solur').select('id,num,customer_id,status,krafa_sent_at,is_credit,credit_of,created_at').in('customer_id', fids).gte('created_at', AR + '-01-01').eq('status', 'final').limit(2000),
-      c.from('customer_documents').select('fyrirtaeki_id,doc_type').in('fyrirtaeki_id', fids).eq('year', AR).ilike('doc_type', '%skyrsl%').limit(2000),
+    /* solur og customer_documents eru yfir 1000 röðum: .limit(2000) skilaði 1000 og þagði (audit-pagination 06.12.2026),
+     * svo reikningur eða skýrsla gat vantað og búturinn sýnt „Enginn reikningur" ranglega. Blaðsíðuflett með einkvæmri röðun. */
+    const [solur, skyrslur, fy] = await Promise.all([
+      DB.fetchAll((from, to) => c.from('solur').select('id,num,customer_id,status,krafa_sent_at,is_credit,credit_of,created_at').in('customer_id', fids).gte('created_at', AR + '-01-01').eq('status', 'final').order('id').range(from, to)),
+      DB.fetchAll((from, to) => c.from('customer_documents').select('id,fyrirtaeki_id,doc_type').in('fyrirtaeki_id', fids).eq('year', AR).ilike('doc_type', '%skyrsl%').order('id').range(from, to)).catch(() => []),
       c.from('fyrirtaeki').select('id,nafn').in('id', fids).limit(1000),
     ]);
-    if (so.error) throw so.error;
-    return { butar, solur: so.data || [], skyrslur: (sk && sk.data) || [], nofn: (fy && fy.data) || [] };
+    return { butar, solur: solur || [], skyrslur: skyrslur || [], nofn: (fy && fy.data) || [] };
   }
   function butaStada(b, D) {
     const kred = new Set(D.solur.filter(x => x.is_credit && x.credit_of).map(x => String(x.credit_of)));
