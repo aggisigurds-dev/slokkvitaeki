@@ -719,8 +719,8 @@
       // þegar patch 66 flippar flötunum sjálfum yfir í dökkt.
       "#" + VIEW_ID + "{color:var(--ink1,#0f172a)}" +
       ".tbord-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 16px;margin:14px 18px 10px;background:rgba(255,255,255,.94);border:1px solid var(--brd,#e2e8f0);border-radius:12px}" +
-      ".tbord-title{margin:0;font-size:19px;font-weight:800}" +
-      ".tbord-note{color:var(--ink2,#525b6b);font-size:12.5px}" +
+      ".tbord-top .tbord-title{margin:0;font-size:19px;font-weight:800;color:#0f172a!important}" +
+      ".tbord-top .tbord-note{color:#475569!important;font-size:12.5px}" +
       ".tbord-btn{border:1px solid var(--brd,#cbd5e1);background:#fff;color:#334155;border-radius:9px;padding:6px 12px;font-size:14px;font-weight:700;cursor:pointer}" +
       "#tbord-q{flex:1;min-width:200px;border:1px solid var(--brd,#cbd5e1);border-radius:10px;padding:8px 12px;font-size:13.5px;background:#fff;color:#0f172a}" +
       ".tbord-seg{display:flex;border:1px solid var(--brd,#cbd5e1);border-radius:10px;overflow:hidden}" +
