@@ -53,6 +53,14 @@ function ovisstHolf(lesarar, holfin, nuna) {
   return ut;
 }
 
+function lesidAfKeyrslum(holfin, keyrslur) {
+  holfin.forEach((h) => {
+    const k = keyrslur.find((r) => (r.status === 'success' || r.status === 'ok') && String(r.detail || '').toLowerCase().includes(h.holf.toLowerCase()));
+    if (k && (!h.sidast_lesid || Date.parse(k.started_at) > Date.parse(h.sidast_lesid))) h.sidast_lesid = k.started_at;
+  });
+  return holfin;
+}
+
 async function reikna(nu) {
   const nuna = nu instanceof Date ? nu : new Date();
   const fra = new Date(nuna.getTime() - DAGAR * 864e5).toISOString();
@@ -89,6 +97,9 @@ async function reikna(nu) {
   ]);
   const lesarar = {};
   keyrslur.forEach((k) => { const l = k.job_name + '|' + k.source; if (!lesarar[l]) lesarar[l] = { lesari: k.job_name, vel: String(k.source || '').replace(/^luna-bridge:/, ''), sidast: k.started_at, stada: k.status, skilabod: String(k.detail || '').slice(0, 160) }; });
+  // 06.12.2026: „lesið“ = síðasta heppnaða keyrsla lesarans sem NEFNIR hólfið („slokkvitaeki@brunaholf.is:0“ = lesið, ekkert
+  // nýtt), ekki fetched_at síðasta skeytis. Áður stóð „ólesið síðan 04.12“ yfir rólega helgi þótt brúin læsi á 15 mín. fresti.
+  lesidAfKeyrslum(holfin, keyrslur);
   const ovisst = ovisstHolf(Object.values(lesarar), holfin, nuna);
 
   const ctx = { activity: new Set(act.map((x) => x.message_id)), falid: new Set(fal.map((x) => x.message_id)), mal: malMap, ovisst };
@@ -121,3 +132,4 @@ exports.handler = async (event) => {
 };
 exports._reikna = reikna;
 exports._ovisstHolf = ovisstHolf;
+exports._lesidAfKeyrslum = lesidAfKeyrslum;

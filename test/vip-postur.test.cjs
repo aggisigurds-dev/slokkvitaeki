@@ -115,3 +115,17 @@ test('óvíst hólf: lesari segir slokkvitaeki@ fast → merkt óvíst, Gmail í
   const engin = F._ovisstHolf([], [], nu);
   assert.ok(engin['eldklar@eldklar.is'], 'enginn gmail-ingest í 3 klst. → Gmail-hólfin óviss');
 });
+
+test('lesið = síðasta keyrsla brúarinnar sem nefnir hólfið, ekki síðasta skeyti (06.12.2026)', () => {
+  const nu = new Date('2026-12-06T03:00:00Z');
+  const holfin = [{ holf: 'slokkvitaeki@brunaholf.is', sidast_lesid: '2026-12-04T16:09:59Z' }];
+  F._lesidAfKeyrslum(holfin, [
+    { job_name: 'luna-bridge', status: 'success', started_at: '2026-12-06T02:44:00Z', detail: '0 ný í þessari keyrslu (bokhald@brunaholf.is:0, slokkvitaeki@brunaholf.is:0).' },
+  ]);
+  assert.equal(holfin[0].sidast_lesid, '2026-12-06T02:44:00Z');
+  assert.equal(F._ovisstHolf([], holfin, nu)['slokkvitaeki@brunaholf.is'], undefined);
+  // Keyrsla sem nefnir ekki hólfið, eða brást, telst ekki lestur.
+  const h2 = [{ holf: 'slokkvitaeki@brunaholf.is', sidast_lesid: '2026-12-04T16:09:59Z' }];
+  F._lesidAfKeyrslum(h2, [{ status: 'villa', started_at: '2026-12-06T02:44:00Z', detail: 'slokkvitaeki@brunaholf.is:0' }, { status: 'success', started_at: '2026-12-06T02:40:00Z', detail: 'eldklar@eldklar.is:0' }]);
+  assert.equal(h2[0].sidast_lesid, '2026-12-04T16:09:59Z');
+});
