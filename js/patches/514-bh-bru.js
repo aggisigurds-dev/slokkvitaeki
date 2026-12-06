@@ -91,5 +91,19 @@
     });
   });
 
+  // 06.12.2026 (Agnar: „já opnaðu hann fyrir innskráða"): innfelld Brunahólfs-síða (t.d. Jarvis) biður um gagnagrunns-
+  // tákn INNSKRÁÐA notandans: { type:'sb-toki', id } → { type:'sb-toki-svar', id, sb_jwt }. Táknið er hans eigið (sama
+  // hlutverk og RLS-réttindi og appið sjálft notar, window.__sbToki úr <head>) — óinnskráður fær tómt svar. Aðeins til
+  // Brunahólfs-uppruna. Móttakandinn er brunaholf/js/sb-starfstok.js.
+  window.addEventListener('message', function (e) {
+    if (e.origin !== BH || !e.source) return;
+    var d = e.data || {};
+    if (d.type !== 'sb-toki' || typeof d.id !== 'string' || d.id.length > 80) return;
+    var p = typeof window.__sbToki === 'function' ? window.__sbToki() : Promise.resolve(null);
+    Promise.resolve(p).catch(function () { return null; }).then(function (t) {
+      try { e.source.postMessage({ type: 'sb-toki-svar', id: d.id, sb_jwt: typeof t === 'string' ? t : '' }, BH); } catch (_) {}
+    });
+  });
+
   window.bhSlodMedToka = function (url) { return saekja().then(function (t) { return t ? medToka(url, t) : String(url); }); };
 })();
