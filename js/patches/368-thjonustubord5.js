@@ -3862,6 +3862,54 @@
   }
   /* ── einingar sem sækja gögn: latar, geymdar í 5 mín (engin sókn við hverja 60 s könnun) ── */
   const G = {};
+  /* ── BÚTAR AF VINNUBLÖÐUNUM (06.12.2026, Agnar: „sé ekki neinstaðar þessi vinnublöð búta, hvað var eftir að senda
+   *    samkvæmt þeim, vill sjá bútana"). Útklippurnar (vinnublad_utklippur) sáust aðeins samanbrotnar inni á spjaldi hvers
+   *    félags í Þjónustuverkstæði (190). Hér standa þær allar efst í Vinnublöðum, hver með myndinni, magninu og stöðunni
+   *    reiknaðri úr gögnunum: ósendur reikningur ársins, enginn reikningur, skýrslu vantar, eða sent. Aðeins LESIÐ. */
+  async function saekjaButa() {
+    const c = sb(), AR = new Date().getFullYear();
+    const r = await c.from('vinnublad_utklippur').select('id,fyrirtaeki_id,titill,url,magn,stada,created_at').eq('ar', AR).not('fyrirtaeki_id', 'is', null).order('id').limit(1000);
+    if (r.error) throw r.error;
+    const butar = r.data || [], fids = [...new Set(butar.map(b => b.fyrirtaeki_id))];
+    if (!fids.length) return { butar: [], solur: [], skyrslur: [], nofn: [] };
+    const [so, sk, fy] = await Promise.all([
+      c.from('solur').select('id,num,customer_id,status,krafa_sent_at,is_credit,credit_of,created_at').in('customer_id', fids).gte('created_at', AR + '-01-01').eq('status', 'final').limit(2000),
+      c.from('customer_documents').select('fyrirtaeki_id,doc_type').in('fyrirtaeki_id', fids).eq('year', AR).ilike('doc_type', '%skyrsl%').limit(2000),
+      c.from('fyrirtaeki').select('id,nafn').in('id', fids).limit(1000),
+    ]);
+    if (so.error) throw so.error;
+    return { butar, solur: so.data || [], skyrslur: (sk && sk.data) || [], nofn: (fy && fy.data) || [] };
+  }
+  function butaStada(b, D) {
+    const kred = new Set(D.solur.filter(x => x.is_credit && x.credit_of).map(x => String(x.credit_of)));
+    const rk = D.solur.filter(x => +x.customer_id === +b.fyrirtaeki_id && !x.is_credit && !kred.has(String(x.num)) && !kred.has(String(x.id)));
+    const osent = rk.filter(x => !x.krafa_sent_at), sk = D.skyrslur.some(x => +x.fyrirtaeki_id === +b.fyrirtaeki_id);
+    const vantar = [];
+    if (osent.length) vantar.push('Ósendur reikningur ' + osent.map(x => x.num).join(', '));
+    else if (!rk.length) vantar.push('Enginn reikningur ' + new Date().getFullYear());
+    if (!sk) vantar.push('skýrslu vantar');
+    return vantar.length ? { eftir: true, t: vantar.join(' · ') } : { eftir: false, t: 'Sent: ' + rk.map(x => x.num).join(', ') };
+  }
+  function butarHtml(g) {
+    if (!g) return '';
+    if (g.villa) return '<p class="err">Náði ekki í bútana: ' + esc(g.villa) + '</p>';
+    if (!g.data) return '<div class="more">Sæki bútana af vinnublöðunum…</div>';
+    const D = g.data; if (!D.butar.length) return '';
+    const nafn = new Map(D.nofn.map(f => [+f.id, f.nafn]));
+    const L = D.butar.map(b => Object.assign({ b, nafn: nafn.get(+b.fyrirtaeki_id) || '#' + b.fyrirtaeki_id }, butaStada(b, D)))
+      .sort((a, b) => (b.eftir - a.eftir) || String(a.nafn).localeCompare(String(b.nafn), 'is'));
+    const n = L.filter(x => x.eftir).length;
+    return '<div class="sect">Bútar af vinnublöðunum (' + L.length + ') · <b style="color:' + (n ? '#b42318' : '#166534') + '">' + (n ? n + ' eftir að senda' : 'allt sent') + '</b></div>' +
+      '<div style="display:flex;flex-direction:column;gap:8px;margin:0 0 14px">' + L.map(x =>
+        '<div style="display:flex;gap:12px;align-items:flex-start;padding:8px 10px;border:1px solid ' + (x.eftir ? '#f1b5ae' : '#d6dbe3') + ';border-left:4px solid ' + (x.eftir ? '#b42318' : '#2f7d4a') + ';border-radius:8px;background:#fff">' +
+          (x.b.url ? '<a href="' + esc(x.b.url) + '" target="_blank" rel="noopener" title="Opna bútinn í fullri stærð" style="flex:0 0 auto"><img src="' + esc(x.b.url) + '" alt="Bútur af vinnublaði: ' + esc(x.nafn) + '" loading="lazy" decoding="async" style="display:block;width:220px;max-width:38vw;max-height:140px;object-fit:contain;border:1px solid #d6dbe3;border-radius:4px;background:#f8fafc"></a>' : '') +
+          '<div style="min-width:0;flex:1">' +
+            '<a class="clink" href="#company/' + x.b.fyrirtaeki_id + '" data-t5="fyr-id" data-fid="' + x.b.fyrirtaeki_id + '" style="font-weight:700">' + esc(x.nafn) + '</a>' +
+            '<div style="margin:3px 0;font-size:13.5px;font-weight:700;color:' + (x.eftir ? '#b42318' : '#166534') + '">' + (x.eftir ? '⚠ ' : '✓ ') + esc(x.t) + '</div>' +
+            (x.b.magn ? '<div style="font-size:13px;line-height:1.45;color:#1e293b">' + esc(x.b.magn) + '</div>' : '') +
+            (x.b.titill ? '<div style="font-size:12px;color:#475569;margin-top:2px">' + esc(x.b.titill) + '</div>' : '') +
+          '</div></div>').join('') + '</div>';
+  }
   function gogn(lykill, saekja, maxAldur) {
     const g = G[lykill] || (G[lykill] = {});
     // Engin sókn fyrr en tengingin er til: djúptengill (#bord) teiknar borðið á undan DB.sb, og þá geymdist „Engin tenging"
@@ -5471,7 +5519,8 @@
       }
       const sum = g && g.data ? g.data.blod.filter(b => b.stada === 'bidur').length + ' bíða · ' + g.data.blod.filter(b => b.stada === 'samthykkt').length + ' samþykkt · ' + vbListi(g.data).filter(x => x.buid).length + ' líklega búin'
         : c0 ? (c0.bidur || 0) + ' bíða yfirferðar · ' + (c0.samthykkt || 0) + ' samþykkt' : 'vinnublöð';
-      return modPanel(k, sum, body, uppfTakki('skyrslur'));
+      const bt = isOpen(k) ? gogn('vbbutar', saekjaButa, 300000) : null;
+      return modPanel(k, sum, butarHtml(bt) + body, uppfTakki('skyrslur'));
     }
     if (k === 'ivinnslu') {
       const g = isOpen(k) ? gogn('skyrslur', saekjaSkyrslur) : null;
