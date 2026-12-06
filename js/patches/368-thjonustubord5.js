@@ -5218,7 +5218,19 @@
       const lyk = r => 'vipmal:mal:' + r.id;
       const allFalin = [];
       hopar.forEach(h => { const X = fela(h.mal, lyk); h.synd = X.synd; allFalin.push(...X.falin); });
-      const rod = (r, falinn) => lrowHtml(r, '', { l: lyk(r), e: k, d: r.title, falinn }, '');
+      /* 06.12.2026 (Agnar: „hvernig á ég að geta svarað þessu þegar það stendur ekkert um hvað er verið að tala um"):
+       * hver lína ber samantekt málsins (eða byrjun póstsins) og, á AI-tillögu, hvað gerist ef hún er samþykkt. */
+      const vipLina = r => {
+        const sam = samantekt(r);
+        let h = '';
+        if (sam) h = '<span class="pprev" title="' + esc(sam.slice(0, 600)) + '">' + esc(sam.slice(0, 260)) + (sam.length > 260 ? '…' : '') + '</span>';
+        else if (isPost(r)) h = postForskodun(r);
+        else { const t = (String(r.notes || '').split('\n').find(x => x.trim()) || '').trim(); if (t) h = '<span class="pprev">' + esc(t.slice(0, 260)) + (t.length > 260 ? '…' : '') + '</span>'; }
+        const ef = /^Ef þú samþykkir:\s*(.+)$/m.exec(String(r.notes || ''));
+        if (ef) h += '<span class="pprev" style="color:#166534;font-weight:600">✓ Ef samþykkt: ' + esc(ef[1].trim().slice(0, 200)) + '</span>';
+        return h;
+      };
+      const rod = (r, falinn) => lrowHtml(r, '', { l: lyk(r), e: k, d: r.title, falinn }, vipLina(r));
       const listi = [...hopar.values()].sort((a, b) => b.synd.length - a.synd.length || a.nafn.localeCompare(b.nafn, 'is'));
       const allsOpin = listi.reduce((s, h) => s + h.synd.length, 0);
       // Talan í hausnum = raðirnar sem sjást (regla V2): allt að 25 á félag, eins og Mín mál.
