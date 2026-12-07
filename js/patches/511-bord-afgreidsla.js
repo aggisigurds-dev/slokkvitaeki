@@ -843,7 +843,9 @@
   var snid = { titill: titill, bid: bid, timalina: timalina, gerist: gerist, handrit: handrit, hverjum: hverjum, aherslur: aherslur, merktHtml: merktHtml,
     hausHtml: hausHtml, linaHtml: linaHtml, dyrHtml: dyrHtml, dyrCss: function () { return DYR_CSS; }, timalinaHtml: timalinaHtml, geristHtml: geristHtml, handritHtml: handritHtml, handritKafli: handritKafli,
     afrita: afrita, css: bCss };
-  var api = { version: '2026-11-17b', snid: snid, samantekt: samantekt, listi: listi, takkar: takkar, festa: festa, opna: opna,
+  var api = { version: '2026-12-07', snid: snid, samantekt: samantekt, listi: listi, takkar: takkar, festa: festa, opna: opna,
+    // 553 Stjórnstöð: opið verk sem eitt spjald (sama HTML og undir línunni í Tilbúnum verkum — ein útgáfa af gögnum og aðgerðum).
+    opidHtml: opidHtml, radHtml: radHtml,
     uppfaera: function () { S.at = 0; return hlada(); }, smellur: smellur, innslattur: innslattur, ur_reit: ur_reit, S: S,
     // Fyrir símasíðuna (515): sömu hjálparföll og borðið teiknar með — engin önnur útgáfa af gögnunum eða aðgerðunum.
     vakta: function (f) { if (typeof f === 'function' && vaktar.indexOf(f) < 0) vaktar.push(f); },

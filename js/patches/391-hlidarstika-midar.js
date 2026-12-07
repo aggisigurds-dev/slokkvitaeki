@@ -162,10 +162,8 @@
       P + ' > #notif-bell:hover{filter:brightness(1.15)!important;color:#fff!important}',
       P + ' > #notif-bell .notif-badge{position:absolute!important;top:-7px!important;right:-7px!important;left:auto!important;bottom:auto!important;min-width:0!important;height:18px!important;box-sizing:border-box!important;padding:0 5px!important;border:0!important;border-radius:4px!important;background:' + RED_METAL + '!important;color:#fff!important;font:700 11.5px/18px ' + MONO + '!important;box-shadow:0 2px 5px -2px #000!important}',
       P + ' > #notif-bell .notif-badge:empty{display:none!important}',
-      // CG-hnappurinn (fastur neðst til vinstri) fær eigin rönd svo hann hylji ekki notandann
-      // HT-3.10 (03.10.2026): var body:has(#cg-sk-trigger). :has() á <body> ógilti stíl ALLRAR hliðarstikunnar við hverja
-      // DOM-breytingu hvar sem er á síðunni (--sbm-tray erfist niður í hvern hnapp). 440 setur klasann hefur-cg á <html>.
-      'html.hefur-cg body:not(.appmode):not(#_h) .topbar{--sbm-tray:44px;padding-bottom:44px!important}',
+      // Neðsti verkfæraröndin í hliðarstiku (Spyrja sérfræðing) fær eigin 44px rönd svo hún hylji ekki notandann.
+      'body:not(.appmode):not(#_h) .topbar{--sbm-tray:44px;padding-bottom:44px!important}',
     ].join('\n');
     const st = document.createElement('style');
     st.id = '_sbm-css';

@@ -52,21 +52,20 @@
   var M = 'html body #companies-main.p2' + F;
   var FX = ':not(#_p2d):not(#_p2e):not(#_p2f):not(#_p2g):not(#_p2h):not(#_p2i):not(#_p2j)';
   var G = M + FX;
-  var METAL = 'linear-gradient(145deg,#08080a 0%,#26262c 26%,#3a3a41 50%,#19191d 74%,#070709 100%)';
+  var GRAIN = 'url("data:image/svg+xml,%3Csvg viewBox=\'0 0 120 120\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cfilter id=\'n\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'0.85\' numOctaves=\'2\' stitchTiles=\'stitch\'/%3E%3C/filter%3E%3Crect width=\'100%25\' height=\'100%25\' filter=\'url(%23n)\'/%3E%3C/svg%3E")';
+  var METAL = 'radial-gradient(90% 80% at 12% 0%,rgba(148,163,184,.16) 0%,rgba(15,23,42,0) 60%),radial-gradient(70% 70% at 92% 100%,rgba(59,130,246,.08) 0%,transparent 65%),linear-gradient(180deg,#121621 0%,#0b0e15 58%,#080a0f 100%)';
   var GRAENN = 'linear-gradient(145deg,#010d05 0%,#06331a 20%,#0e5a2e 43%,#16783f 53%,#073a1d 74%,#010f06 100%)';
   var MONO = '"JetBrains Mono",ui-monospace,monospace';
   var SERIF = '"Playfair Display",Georgia,serif';
   var SANS = '"IBM Plex Sans",system-ui,-apple-system,sans-serif';
-  /* Brunastál C — gildi hetjuspjalda Ársskoðunar (414) */
-  // 23.11.2026 (Agnar: „taka línurnar burtu úr öllum fyrirtækjaprofilum, bara sama bakgrunn og fyrir ofan, gráa"): skálínu-áferðin
-  // (repeating-linear-gradient 108°) er farin úr hetjuspjöldunum — sami sléttur málmgrár halli og hausinn fyrir ofan (.p2-haus).
-  var INNI_STAL = 'linear-gradient(145deg,#08080a 0%,#26262c 26%,#3a3a41 50%,#19191d 74%,#070709 100%)';
-  var INNI_RAUTT = 'linear-gradient(145deg,#130506 0%,#331214 26%,#4a1a1d 50%,#240b0d 74%,#0e0405 100%)';
-  var INNI_GRAENT = 'linear-gradient(145deg,#06120a 0%,#132a1c 26%,#1b3a26 50%,#0e2216 74%,#050b07 100%)';
-  var R_STAL = 'linear-gradient(145deg,#0a0a0c 0%,#4a4e57 20%,#1d1f24 45%,#6a6f79 62%,#15161a 85%,#0a0a0c 100%)';
-  var R_GULL = 'linear-gradient(145deg,#3d2b05 0%,#d3ab4e 20%,#ffe9b0 35%,#a67f22 52%,#ffe9b0 68%,#d3ab4e 82%,#3d2b05 100%)';
-  var R_GRAENT = 'linear-gradient(145deg,#010d05 0%,#0e5a2e 25%,#16783f 50%,#0e5a2e 75%,#010f06 100%)';
-  var R_RAUTT = 'linear-gradient(145deg,#0d0102 0%,#380506 18%,#6c0d10 38%,#971515 50%,#6c0d10 62%,#380506 82%,#0d0102 100%)';
+  /* Brunastál C — Djúpt Skarp-Stál (07.12.2026) */
+  var INNI_STAL = METAL;
+  var INNI_RAUTT = 'radial-gradient(95% 85% at 8% 0%,rgba(239,68,68,.34) 0%,rgba(127,29,29,.12) 42%,transparent 72%),radial-gradient(65% 75% at 95% 100%,rgba(185,28,28,.16) 0%,transparent 65%),linear-gradient(180deg,#1c0a0d 0%,#100507 62%,#0a0305 100%)';
+  var INNI_GRAENT = 'radial-gradient(95% 85% at 8% 0%,rgba(16,185,129,.34) 0%,rgba(6,78,59,.10) 42%,transparent 72%),radial-gradient(65% 75% at 95% 100%,rgba(5,150,105,.16) 0%,transparent 65%),linear-gradient(180deg,#081912 0%,#040e0a 62%,#030907 100%)';
+  var R_STAL = 'linear-gradient(160deg,rgba(255,255,255,.32) 0%,rgba(148,163,184,.14) 35%,rgba(255,255,255,.06) 70%,rgba(255,255,255,.18) 100%)';
+  var R_GULL = 'linear-gradient(160deg,rgba(253,230,138,.85) 0%,rgba(245,158,11,.34) 40%,rgba(120,53,15,.22) 75%,rgba(251,191,36,.48) 100%)';
+  var R_GRAENT = 'linear-gradient(160deg,rgba(110,231,183,.78) 0%,rgba(16,185,129,.30) 40%,rgba(6,78,59,.22) 75%,rgba(52,211,153,.42) 100%)';
+  var R_RAUTT = 'linear-gradient(160deg,rgba(252,165,165,.78) 0%,rgba(239,68,68,.30) 40%,rgba(127,29,29,.22) 75%,rgba(248,113,113,.42) 100%)';
   var HN_STAL = 'radial-gradient(circle at 35% 30%,#f4f6f8 0%,#aab1bb 40%,#3b3f46 100%)';
   var HN_GULL = 'radial-gradient(circle at 40% 35%,#fff3c4 0%,#f0a83c 45%,#7a4a08 100%)';
   var HN_GRAENT = 'radial-gradient(circle at 40% 35%,#d8ffe6 0%,#23a35a 45%,#073a1d 100%)';
@@ -74,7 +73,7 @@
   var GR = 'linear-gradient(180deg,#63b88c 0%,#1f6f42 35%,#0c3d22 60%,#1a5a35 100%)';
   var GU = 'linear-gradient(180deg,#e2c67a 0%,#9c7c2c 35%,#5c4412 60%,#8c6c24 100%)';
   var RA = 'linear-gradient(180deg,#d97878 0%,#8a2020 35%,#4a0d0d 60%,#7a1a1a 100%)';
-  var HNODIN = '<span class="hn" style="top:9px;left:9px" aria-hidden="true"></span><span class="hn" style="top:9px;right:26px" aria-hidden="true"></span><span class="hn" style="bottom:9px;left:26px" aria-hidden="true"></span><span class="hn" style="bottom:9px;right:9px" aria-hidden="true"></span>';
+  var HNODIN = '<span class="hn" style="top:6px;left:6px" aria-hidden="true"></span><span class="hn" style="top:7px;right:24px" aria-hidden="true"></span><span class="hn" style="bottom:7px;left:24px" aria-hidden="true"></span><span class="hn" style="bottom:6px;right:6px" aria-hidden="true"></span>';
 
   var TABS = [
     ['skjol', 'Skjöl og reikningar'],
@@ -142,17 +141,17 @@
     G + '[data-p2tab="kjor"] > [data-p2t]:not([data-p2t~="kjor"]),' +
     G + '[data-p2tab="adrar"] > [data-p2t]:not([data-p2t~="adrar"]){display:none!important}' +
     /* haus + gluggi */
-    '#companies-main .p2-haus{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:12px 16px;color:#fff;border-radius:14px 14px 0 0;background:' + METAL + ';box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}' +
+    '#companies-main .p2-haus{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:9px 14px;color:#fff;border-radius:14px 14px 0 0;background:' + METAL + ';box-shadow:inset 0 1px 0 rgba(255,255,255,.15);border-bottom:1px solid rgba(255,255,255,.08);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}' +
     '#companies-main .p2-til{height:36px;border-radius:9px;border:0;cursor:pointer;font:600 13px "IBM Plex Sans",system-ui,sans-serif;padding:0 12px;color:#eef1f4;background:linear-gradient(180deg,#3d4048,#1c1e23);outline:1px solid #000;display:inline-flex;align-items:center;gap:6px}' +
     '#companies-main .p2-til.p2-silf{color:#11141c;background:linear-gradient(180deg,#fdfdfe,#e3e7ee);outline:1px solid rgba(20,24,34,.16)}' +
     '#companies-main .p2-til.p2-gr{color:#fff;background:' + GRAENN + ';outline:1px solid rgba(52,168,98,.55)}' +
     '#companies-main .p2-til:hover{filter:brightness(1.1)}' +
-    '#companies-main .p2-mono{width:48px;height:48px;border-radius:10px;flex:none;display:flex;align-items:center;justify-content:center;font:800 20px ' + SERIF + ';background:linear-gradient(145deg,#0d0102 0%,#380506 20%,#6c0d10 43%,#971515 53%,#420607 74%,#100102 100%)}' +
-    '#companies-main .p2-nafn{margin:0;font:800 25px/1.1 ' + SERIF + ';letter-spacing:-.005em;overflow-wrap:anywhere}' +
-    '#companies-main .p2-ktlina{display:flex;align-items:center;gap:6px;margin-top:5px;flex-wrap:wrap;font:12.5px ' + MONO + ';color:#d9dee6}' +
-    '#companies-main .p2-merki{font:700 11.5px ' + MONO + ';background:#eceff4;color:#11141c;border-radius:5px;padding:1px 7px;text-decoration:none}' +
+    '#companies-main .p2-mono{width:42px;height:42px;border-radius:10px;flex:none;display:flex;align-items:center;justify-content:center;font:800 18px ' + SERIF + ';background:linear-gradient(145deg,#0d0102 0%,#380506 20%,#6c0d10 43%,#971515 53%,#420607 74%,#100102 100%)}' +
+    '#companies-main .p2-haus .p2-nafn,#companies-main .p2-haus h1{margin:0;font:800 22px/1.1 ' + SERIF + ';letter-spacing:-.005em;overflow-wrap:anywhere;color:#fff!important;-webkit-text-fill-color:#fff!important;text-shadow:0 2px 6px rgba(0,0,0,.55)!important}' +
+    '#companies-main .p2-haus .p2-ktlina{display:flex;align-items:center;gap:6px;margin-top:4px;flex-wrap:wrap;font:12px ' + MONO + ';color:#d9dee6!important;-webkit-text-fill-color:#d9dee6!important}' +
+    '#companies-main .p2-merki,#companies-main .p2-haus .p2-merki{font:700 11.5px ' + MONO + ';background:#eceff4;color:#11141c!important;-webkit-text-fill-color:#11141c!important;border-radius:5px;padding:1px 7px;text-decoration:none}' +
     /* 24.11.2026: Úr þjónustu (405 setur data-st="stal") var grænt því aðeins ut/af voru rautt — dark metal red eins og .p2-mono */
-    '#companies-main .p2-plata{font:700 11px ' + MONO + ';letter-spacing:.1em;border-radius:5px;padding:1px 7px;color:#fff;background:linear-gradient(145deg,#06331a,#16783f);text-transform:uppercase}' +
+    '#companies-main .p2-plata,#companies-main .p2-haus .p2-plata{font:700 11px ' + MONO + ';letter-spacing:.1em;border-radius:5px;padding:1px 7px;color:#fff!important;-webkit-text-fill-color:#fff!important;background:linear-gradient(145deg,#06331a,#16783f);text-transform:uppercase}' +
     '#companies-main .p2-plata[data-st="ut"],#companies-main .p2-plata[data-st="af"],#companies-main .p2-plata[data-st="stal"]{background:' + R_RAUTT + '}' +
     '#companies-main .p2-skod{display:flex;align-items:center;gap:10px;border-radius:10px;padding:6px 12px;color:#fff;background:' + GRAENN + '}' +
     '#companies-main .p2-skod[data-s="am"]{background:linear-gradient(150deg,#5a3f08,#9a6a14)}' +
@@ -162,12 +161,12 @@
     /* hvítur texti á lituðu merki, líka þegar annað þema litar <b>/<small> (Agnar 19.11: „texti sést ekki") */
     G + ' .p2-skod b,' + G + ' .p2-merkid b{color:#fff!important}' + G + ' .p2-skod small,' + G + ' .p2-merkid small,' + G + ' .p2-merkid .t{color:#e6e9ee!important}' +
     '#companies-main .p2-skod small{font:11.5px ' + MONO + ';color:#d9dee6;margin-top:2px;display:block}' +
-    '#companies-main .p2-glugg{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.8fr) minmax(0,1.1fr) 520px;grid-template-rows:auto auto;gap:0;padding:14px 0 0;background:linear-gradient(180deg,#e8ebf0,#dce1e8);border-radius:0 0 14px 14px;color:#11141c;box-shadow:0 22px 40px -22px rgba(0,0,0,.75),0 0 0 1px rgba(20,24,34,.35)}' +
-    '#companies-main .p2-dalk{padding:0 18px;border-right:1px solid #c3cad5;min-width:0}' +
-    '#companies-main .p2-sec{font:500 10.5px ' + MONO + ';letter-spacing:.2em;text-transform:uppercase;color:#3a4250;display:flex;align-items:center;gap:8px;padding:2px 0 7px;border-bottom:1px solid #c3cad5;margin-bottom:4px}' +
+    '#companies-main .p2-glugg{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.75fr) minmax(0,1.05fr) clamp(260px,32%,440px);grid-template-rows:auto auto;gap:0;padding:10px 0 0;background:linear-gradient(180deg,#e8ebf0,#dce1e8);border-radius:0 0 14px 14px;color:#11141c;box-shadow:0 22px 40px -22px rgba(0,0,0,.75),0 0 0 1px rgba(20,24,34,.35)}' +
+    '#companies-main .p2-dalk{padding:0 14px;border-right:1px solid #c3cad5;min-width:0}' +
+    '#companies-main .p2-sec{font:500 10px ' + MONO + ';letter-spacing:.18em;text-transform:uppercase;color:#3a4250;display:flex;align-items:center;gap:7px;padding:1px 0 5px;border-bottom:1px solid #c3cad5;margin-bottom:3px}' +
     '#companies-main .p2-sec:before{content:"";width:6px;height:6px;background:#c92a2a;transform:rotate(45deg);flex:none;box-shadow:0 0 6px rgba(201,42,42,.5)}' +
-    '#companies-main .p2-sec.p2-næsta{margin-top:10px}' +
-    '#companies-main .p2-kv{display:flex;align-items:baseline;gap:8px;font-size:14px;line-height:1.25;padding:5px 0;border-bottom:1px solid rgba(20,24,34,.06)}' +
+    '#companies-main .p2-sec.p2-næsta{margin-top:8px}' +
+    '#companies-main .p2-kv{display:flex;align-items:baseline;gap:8px;font-size:13px;line-height:1.25;padding:3.5px 0;border-bottom:1px solid rgba(20,24,34,.06)}' +
     '#companies-main .p2-kv:last-child{border-bottom:0}' +
     '#companies-main .p2-kv .k{flex:none;width:104px;color:#4a5363;font-size:12.5px}' +
     '#companies-main .p2-kv .v{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}' +
@@ -179,15 +178,15 @@
     '#companies-main .p2-gl-a{display:contents}' +
     '#companies-main .p2-msimi{display:none}' +
     '#companies-main .p2-d1{grid-column:1;grid-row:1}#companies-main .p2-d2{grid-column:2;grid-row:1}#companies-main .p2-d3{grid-column:3;grid-row:1}' +
-    '#companies-main .p2-mynd{grid-column:4;grid-row:1/span 2;display:flex;flex-direction:column;gap:10px;padding:0 14px 14px}' +
-    '#companies-main .p2-mynd .ram{position:relative;flex:1;min-height:300px;border-radius:10px;background:#c3cad5 center/cover no-repeat;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25),0 10px 20px -12px rgba(0,0,0,.6)}' +
+    '#companies-main .p2-mynd{grid-column:4;grid-row:1/span 2;display:flex;flex-direction:column;gap:8px;padding:0 12px 10px}' +
+    '#companies-main .p2-mynd .ram{position:relative;flex:1;min-height:205px;border-radius:10px;background:#c3cad5 center/cover no-repeat;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25),0 10px 20px -12px rgba(0,0,0,.6)}' +
     '#companies-main .p2-mynd .tak{display:flex;gap:6px}' +
     '#companies-main .p2-mynd .tak .p2-til{flex:1;justify-content:center}' +
     '#companies-main .p2-bæta{grid-column:1/-1;padding:10px 18px 0;font-size:12.5px;color:#525b6b}' +
     '#companies-main .p2-bæta button{border:0;background:none;cursor:pointer;font:600 12.5px "IBM Plex Sans",system-ui,sans-serif;color:#3a4250;text-decoration:underline}' +
-    '#companies-main .p2-athug{grid-column:1/span 3;grid-row:2;align-self:end;display:flex;align-items:flex-start;gap:8px;padding:10px 18px 14px;margin-top:10px;border-top:1px solid #c3cad5}' +
-    '#companies-main .p2-athug .alt{border:0;background:none;cursor:pointer;font:600 12.5px "IBM Plex Sans",system-ui,sans-serif;color:#3a4250;text-decoration:underline;white-space:nowrap;margin-top:8px}' +
-    '#companies-main .p2-athug textarea{flex:1;min-width:0;height:52px;min-height:52px;max-height:120px;resize:none;line-height:20px;padding-top:5px!important;padding-bottom:5px!important;overflow-y:auto;border:0;border-radius:8px;background:#eef1f6;box-shadow:inset 0 2px 4px rgba(0,0,0,.18);padding:0 10px;font:13.5px "IBM Plex Sans",system-ui,sans-serif;color:#141822}' +
+    '#companies-main .p2-athug{grid-column:1/span 3;grid-row:2;align-self:end;display:flex;align-items:flex-start;gap:8px;padding:8px 14px 10px;margin-top:6px;border-top:1px solid #c3cad5}' +
+    '#companies-main .p2-athug .alt{border:0;background:none;cursor:pointer;font:600 12px "IBM Plex Sans",system-ui,sans-serif;color:#3a4250;text-decoration:underline;white-space:nowrap;margin-top:6px}' +
+    '#companies-main .p2-athug textarea{flex:1;min-width:0;height:38px;min-height:38px;max-height:110px;resize:none;line-height:19px;padding-top:5px!important;padding-bottom:5px!important;overflow-y:auto;border:0;border-radius:8px;background:#eef1f6;box-shadow:inset 0 2px 4px rgba(0,0,0,.18);padding:0 10px;font:13px "IBM Plex Sans",system-ui,sans-serif;color:#141822}' +
     '#companies-main .p2-athug textarea::placeholder{color:#525b6b}' +
     /* lykiltölur (hönnun A, 19.11.2026): ein röð kassa með lituðum toppi */
     '#companies-main .p2-kpi{display:grid;gap:12px;padding:16px;background:linear-gradient(180deg,#e8ebf0,#d6dbe3);border-top:1px solid #000;color:#11141c}' +
@@ -215,17 +214,17 @@
        Agnar 19.11.2026: „ekki rétta hönnunin … léleg útgáfa, lítill punktur, enginn dýpt“ → engin eftirlíking, heldur
        gildin úr 414: 2 px málmrammi (gull/grænt/rautt/stál), tvö skorin horn (18/16 px), burstuð innri plata, 3 px
        ljósrönd efst, fjögur hnoð með glóð, LED með geislabaug, Playfair 40–44 px með skugga, innfelldar málmsúlur. */
-    '#companies-main .p2-kpi{background:linear-gradient(180deg,#e8ebf0,#d6dbe3)!important;padding:16px!important;gap:14px!important}' +
-    G + ' .p2-kp{--fr:' + R_STAL + ';--in:' + INNI_STAL + ';--tl:linear-gradient(90deg,#3b3f46,#e2e6ec 50%,#3b3f46);--hn:' + HN_STAL + ';--hg:0 1px 1px rgba(0,0,0,.7);--led:#8f98a8;--ledg:none;' +
-      'background:var(--fr)!important;background-color:#0a0a0c!important;padding:2px!important;border-radius:0!important;overflow:visible!important;box-shadow:none!important;' +
-      'clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px));filter:drop-shadow(0 14px 24px rgba(10,14,22,.45));color:#fff}' +
+    '#companies-main .p2-kpi{background:linear-gradient(180deg,#e8ebf0,#d6dbe3)!important;padding:11px 14px!important;gap:10px!important}' +
+    G + ' .p2-kp{--fr:' + R_STAL + ';--in:' + INNI_STAL + ';--tl:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);--hn:' + HN_STAL + ';--hg:0 1px 1px rgba(0,0,0,.85),inset 0 0.5px 0 rgba(255,255,255,.55);--led:#8f98a8;--ledg:none;' +
+      'background:var(--fr)!important;background-color:#07090e!important;padding:1.5px!important;border-radius:0!important;overflow:visible!important;box-shadow:none!important;' +
+      'clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px));filter:drop-shadow(0 12px 24px rgba(0,0,0,.55));color:#fff}' +
     G + ' .p2-kp:has(> .cap.g),' + G + ' .p2-kp.ramm-g{--led:#3cc47c;--ledg:0 0 0 3px rgba(60,196,124,.16),0 0 10px rgba(60,196,124,.8)}' +
     G + ' .p2-kp:has(> .cap.r){--led:#f0584c;--ledg:0 0 0 3px rgba(240,88,76,.18),0 0 10px rgba(240,88,76,.85)}' +
     G + ' .p2-kp:has(> .cap.y),' + G + ' .p2-kp.ramm-a{--led:#e0a93e;--ledg:0 0 0 3px rgba(246,181,69,.18),0 0 10px rgba(246,181,69,.85)}' +
     /* ── GLUGGINN SEM HLUTI AF HEILDINNI (Agnar 19.11.2026: „láta næsta hluta með myndinni og upplýsingunum svolítið vera
        part af hinu, meiri heild“) — sama beð og plöturnar, og glugginn sjálfur er stór stálplata í Brunastáli C: 2 px
        málmrammi og skorin horn (::before), burstuð innri plata með hnoðum (::after), ljós texti. Engin hnút færður. */
-    G + ' .p2-glugg{position:relative;isolation:isolate;background:linear-gradient(180deg,#d6dbe3,#cdd3dc)!important;padding:22px 20px 36px!important;border:0!important;box-shadow:none!important;color:#fff}' +
+    G + ' .p2-glugg{position:relative;isolation:isolate;background:linear-gradient(180deg,#d6dbe3,#cdd3dc)!important;padding:16px 16px 26px!important;border:0!important;box-shadow:none!important;color:#fff}' +
     G + ' .p2-glugg::before{content:"";position:absolute;z-index:-2;left:16px;right:16px;top:0;bottom:16px;background:' + R_STAL + ';clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px))}' +
     G + ' .p2-glugg::after{content:"";position:absolute;z-index:-1;left:18px;right:18px;top:2px;bottom:18px;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px));' +
       'background:linear-gradient(90deg,#3b3f46,#e2e6ec 50%,#3b3f46) top/100% 3px no-repeat,radial-gradient(circle,#eef1f5 0 1.2px,#8a919c 1.6px,#2a2d33 2.6px,transparent 3px) left 7px top 8px/6px 6px no-repeat,radial-gradient(circle,#eef1f5 0 1.2px,#8a919c 1.6px,#2a2d33 2.6px,transparent 3px) right 24px top 8px/6px 6px no-repeat,radial-gradient(circle,#eef1f5 0 1.2px,#8a919c 1.6px,#2a2d33 2.6px,transparent 3px) left 24px bottom 7px/6px 6px no-repeat,radial-gradient(circle,#eef1f5 0 1.2px,#8a919c 1.6px,#2a2d33 2.6px,transparent 3px) right 7px bottom 7px/6px 6px no-repeat,' + INNI_STAL + '}' +
@@ -242,17 +241,19 @@
     G + ' .p2-athug textarea::placeholder{color:#8e97a6!important}' +
     G + ' .p2-athug .alt{color:#d9dee6!important}' +
     G + ' .p2-mynd .ram{box-shadow:0 0 0 1px rgba(255,255,255,.2),0 12px 24px -10px rgba(0,0,0,.9)!important;border-radius:6px!important}' +
-    G + ' .p2-kpi{padding-bottom:16px!important}' +
-    G + ' .p2-kp > .in{position:relative;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px));background-image:var(--in)!important;background-color:#0a0a0c;padding:12px 18px 12px!important;gap:7px!important;height:100%;box-sizing:border-box;color:#fff}' +
-    G + ' .p2-kp > .in::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--tl);pointer-events:none}' +
-    G + ' .p2-kp .hn{position:absolute;width:6px;height:6px;border-radius:50%;z-index:2;pointer-events:none;background:var(--hn);box-shadow:var(--hg)}' +
+    G + ' .p2-kpi{padding-bottom:12px!important}' +
+    G + ' .p2-kp > .in{position:relative;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px));background-image:var(--in)!important;background-color:#080a0f;box-shadow:inset 0 1px 0 rgba(255,255,255,.15),inset 0 -1px 0 rgba(0,0,0,.55);padding:9px 14px 9px!important;gap:5px!important;height:100%;box-sizing:border-box;color:#fff;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}' +
+    G + ' .p2-kp > .in::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:var(--tl);pointer-events:none}' +
+    G + ' .p2-kp > .in::after{content:"";position:absolute;inset:0;background-image:' + GRAIN + ';background-size:120px 120px;opacity:.045;mix-blend-mode:overlay;pointer-events:none;z-index:0}' +
+    G + ' .p2-kp .hn{position:absolute;width:5px;height:5px;border-radius:50%;z-index:2;pointer-events:none;background:var(--hn);box-shadow:var(--hg);opacity:.85}' +
     G + ' .p2-kp .cap{display:none!important}' +
     G + ' .p2-kp .in > div:has(> .big){white-space:nowrap;display:flex;align-items:baseline;gap:2px}' +
     /* merki með LED */
     G + ' .p2-kp .lb{display:flex!important;align-items:center;gap:9px;white-space:nowrap;font:700 10.5px ' + MONO + '!important;letter-spacing:.18em!important;text-transform:uppercase;color:#d9dee6!important;min-width:0}' +
     G + ' .p2-kp .lb::before{content:"";width:7px;height:7px;border-radius:50%;flex:none;background:var(--led);box-shadow:var(--ledg)}' +
     /* talan */
-    G + ' .p2-kp .big{font-family:' + SERIF + '!important;font-size:34px!important;font-weight:800;line-height:1;letter-spacing:-.02em;color:#fff!important;text-shadow:0 1px 0 rgba(0,0,0,.6),0 2px 6px rgba(0,0,0,.35);white-space:nowrap}' +
+    G + ' .p2-kp .big{font-family:' + SERIF + '!important;font-size:28px!important;font-weight:800;line-height:1;letter-spacing:-.02em;color:#fff!important;text-shadow:0 1px 2px rgba(0,0,0,.45);white-space:nowrap}' +
+    '@media (max-width:1180px){#companies-main .p2-glugg{grid-template-columns:repeat(2,minmax(0,1fr))!important}#companies-main .p2-d1{grid-column:1;grid-row:1}#companies-main .p2-d2{grid-column:2;grid-row:1}#companies-main .p2-d3{grid-column:1;grid-row:2}#companies-main .p2-mynd{grid-column:2;grid-row:2}#companies-main .p2-athug{grid-column:1/-1;grid-row:3}}' +
     G + ' .p2-kp .bigl{font-family:' + SERIF + ';font-size:16px!important;font-weight:700;color:#d9dee6!important;margin-left:4px}' +
     /* línur og skýringar í letri plötunnar */
     G + ' .p2-kp .sm{font:400 12.5px ' + MONO + '!important;color:#d5dbe6!important;line-height:1.5}' +

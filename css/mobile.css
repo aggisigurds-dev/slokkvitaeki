@@ -204,16 +204,17 @@
   #bstal-ember{ display:none !important; }
   html[data-bstal-banner="on"] #bstal-banner{ display:block !important; left:8px !important; right:8px !important; height:66px !important; }
   #bstal-banner .bb-rightwrap{ display:none !important; }
-  #bstal-banner .bb-logo{ padding-left:52px !important; }
+  #bstal-banner .bb-logo{ padding-left:0 !important; padding-right:0 !important; }
 
   /* (3) Hard stop on any sideways bleed at every mobile width (was ≤480 only). */
-  html, body{ overflow-x:auto !important; }
+  html, body{ overflow-x:hidden !important; }
 
   /* (4) Sala POS: stack products over the cart + stack the banner across the
      whole mobile range (these fixes were ≤480-only, so they missed larger
      phones, leaving the cart beside the grid → sideways scroll / cut-off). */
   .pos-banner{ flex-direction:column !important; min-height:0 !important; }
-  #view-sala > div:nth-child(2){ grid-template-columns:1fr !important; gap:8px !important; }
+  #view-sala > div:nth-child(2){ grid-template-columns:minmax(0,1fr) !important; gap:8px !important; }
+  #view-sala > div:nth-child(2) > div{ min-width:0 !important; max-width:100% !important; }
   #view-sala > div:nth-child(2) > div:last-child > div{ position:static !important; max-height:none !important; }
 
   /* (5) "Not full screen" / dead gutter: <body> is display:flex (sidebar +

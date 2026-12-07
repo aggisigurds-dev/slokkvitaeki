@@ -72,21 +72,21 @@
 
       // ── dálkahausarnir verða röðunarflísar
       r(T + 'thead', 'display:block;position:static;background:transparent;box-shadow:none;border:0'),
-      r(T + 'thead tr', 'display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:0 0 14px;background:transparent;box-shadow:none;border:0;height:auto'),
+      r(T + 'thead tr', 'display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:0 0 8px;background:transparent;box-shadow:none;border:0;height:auto'),
       r(T + 'thead tr::before', 'content:"Raða eftir";font:700 10px/1 ' + MONO + ';letter-spacing:.14em;text-transform:uppercase;color:#8e97a6;margin-right:4px'),
       r(T + 'thead th', 'display:none'),
       r(T + 'thead th._ars-sort,' + T + 'thead th._ars-mailsort',
-        'display:inline-flex;align-items:center;gap:5px;position:static;top:auto;height:30px;width:auto;min-width:0;padding:0 11px;' +
+        'display:inline-flex;align-items:center;gap:4px;position:static;top:auto;height:26px;width:auto;min-width:0;padding:0 9px;' +
         'border-radius:3px;border:1px solid rgba(20,24,34,.16);background:' + SILVER + ';box-shadow:' + SILVER_SH + ';' +
         'font:700 10px/1 ' + MONO + ';letter-spacing:.12em;text-transform:uppercase;color:#1f2530;cursor:pointer;white-space:nowrap'),
       r(T + 'thead th._ars-sort:hover,' + T + 'thead th._ars-mailsort:hover', 'border-color:rgba(20,24,34,.4)'),
       r(T + 'thead th .sort-ar', 'color:#5b6472;margin-left:2px'),
 
       // ── spjaldagrindin
-      r(T + 'tbody', 'display:grid;grid-template-columns:repeat(auto-fill,minmax(248px,1fr));gap:14px;padding:2px 0 18px;background:transparent'),
+      r(T + 'tbody', 'display:grid;grid-template-columns:repeat(auto-fill,minmax(225px,1fr));gap:10px;padding:2px 0 14px;background:transparent'),
       r(T + 'tbody tr._ars-row',
-        'display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:150px auto auto 1fr auto auto 50px;' +
-        'column-gap:6px;row-gap:0;position:relative;padding:0 12px;height:auto;min-height:0;background:#fff;' +
+        'display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:112px auto auto auto auto auto 40px;' +
+        'column-gap:5px;row-gap:0;position:relative;padding:0 10px;height:auto;min-height:0;background:#fff;' +
         'border:1px solid #000;border-radius:12px;overflow:hidden;cursor:pointer;' +
         'box-shadow:0 18px 40px -12px rgba(10,14,22,.5),0 2px 6px rgba(10,14,22,.12)'),
       r(T + 'tbody tr._ars-row:hover', 'box-shadow:0 0 0 1px #000,0 18px 40px -12px rgba(10,14,22,.55),0 2px 6px rgba(10,14,22,.14)'),
@@ -94,7 +94,7 @@
       // MYNDIN — gervistak í grindinni (röð 1), teygt út yfir fyllinguna. --spj-mynd kemur úr stílblaði myndanna;
       // vanti hana stendur hústáknið á málmi. Skygging efst og neðst svo merkin ofan á lesist á hvaða mynd sem er.
       r(T + 'tbody tr._ars-row::before',
-        'content:"";display:block;grid-row:1;grid-column:1/-1;margin:0 -12px;border-bottom:1px solid #000;' +
+        'content:"";display:block;grid-row:1;grid-column:1/-1;margin:0 -10px;border-bottom:1px solid #000;' +
         'background-color:#1c1d21;background-image:' + SKYGGING + ',var(--spj-mynd,' + HUS + '),' + METAL + ';' +
         'background-size:100% 100%,var(--spj-str,52px 52px),100% 100%;background-position:center,center,center;background-repeat:no-repeat'),
       r(T + 'tbody tr._ars-row.overdue::before', 'border-bottom:3px solid #b0201b'),
@@ -104,7 +104,7 @@
         'background-size:100% 100%,var(--spj-heil-str,52px 52px),100% 100%!important}',
       // fóturinn (röð 7): ljós stubbur með línu að ofan
       r(T + 'tbody tr._ars-row::after',
-        'content:"";display:block;grid-row:7;grid-column:1/-1;margin:0 -12px;background:linear-gradient(180deg,#f6f8fb,#eef1f6);border-top:1px solid #e3e7ee'),
+        'content:"";display:block;grid-row:7;grid-column:1/-1;margin:0 -10px;background:linear-gradient(180deg,#f6f8fb,#eef1f6);border-top:1px solid #e3e7ee'),
 
       // ── reitirnir: enginn sebralitur, engin föst hæð, engar línur
       r(T + 'tbody tr._ars-row > td',

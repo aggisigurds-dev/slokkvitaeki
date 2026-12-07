@@ -1012,12 +1012,12 @@
       '.bw-prog{flex:1;height:5px;border-radius:3px;background:#e6e9ef;overflow:hidden}' +
       '.bw-prog>div{height:100%;background:linear-gradient(90deg,#e0a020,#c77a16)}' +
       '.bw-prog.full>div{background:linear-gradient(90deg,#7aa0ff,#2f5fe0)}' +
-      '.bw-send{flex:none;height:32px;padding:0 13px;border-radius:9px;border:1px solid #0a0b0d;cursor:pointer;font-weight:700;font-size:12px;color:#fff;white-space:nowrap;background:linear-gradient(145deg,#08080a,#26262c 26%,#3a3a41 50%,#19191d 74%,#070709)}' +
+      '.bw-send{flex:none;height:32px;padding:0 13px;border-radius:9px;border:1px solid rgba(255,255,255,.12);cursor:pointer;font-weight:700;font-size:12px;color:#fff;white-space:nowrap;background:linear-gradient(180deg,#161b28,#0b0e15)}' +
       '.bw-send.ready{background:linear-gradient(145deg,#0d0102,#380506 20%,#6c0d10 43%,#971515 53%,#420607 74%,#100102);border-color:#971515;box-shadow:0 0 14px -4px rgba(160,16,16,.55)}' +
       // Tæki modal
       '.bw-ov{position:fixed;inset:0;background:rgba(8,10,14,.55);display:flex;align-items:center;justify-content:center;padding:20px;z-index:9000}' +
       '.bw-modal{width:520px;max-width:100%;max-height:92vh;overflow:auto;background:#fff;border-radius:16px;box-shadow:0 30px 80px -20px #000}' +
-      '.bw-mh{background:linear-gradient(145deg,#08080a,#26262c 26%,#3a3a41 50%,#19191d 74%,#070709);color:#fff;padding:15px 20px;display:flex;align-items:center;gap:12px}' +
+      '.bw-mh{background:radial-gradient(90% 80% at 12% 0%,rgba(148,163,184,.16) 0%,rgba(15,23,42,0) 60%),linear-gradient(180deg,#121621 0%,#0b0e15 58%,#080a0f 100%);color:#fff;padding:15px 20px;display:flex;align-items:center;gap:12px;border-bottom:1px solid rgba(255,255,255,.08)}' +
       '.bw-mh .ser{font-family:"JetBrains Mono",var(--mono,monospace);font-size:15px;font-weight:700}' +
       '.bw-mh .ty{font-size:12px;color:rgba(255,255,255,.6);margin-top:2px}' +
       '.bw-mh .x{margin-left:auto;background:rgba(255,255,255,.1);border:none;color:#fff;width:32px;height:32px;border-radius:8px;cursor:pointer;font-size:16px}' +

@@ -340,7 +340,7 @@
       V + '.mb-note{margin-top:14px;font-size:11.5px;color:#5c646e;line-height:1.6;'
         + 'border-top:1px solid #1e2126;padding-top:12px}',
       V + '.mb-note code{color:#8c949e}',
-      V + '.mb-bid{padding:56px 0;text-align:center;color:#6d757f;font-size:13px}',
+      V + '.mb-bid{padding:40px 16px;text-align:center;color:#cbd5e1;font-size:13.5px;font-weight:500}',
       V + '.mb-villa{padding:16px;border:1px solid #7d2b26;background:#1d1113;color:#f0c3bd;'
         + 'border-radius:3px;font-size:13px;line-height:1.6}',
 
@@ -625,8 +625,10 @@
   }
 
   async function saekja() {
+    const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    const t = ctrl ? setTimeout(() => ctrl.abort(), 12000) : null;
     try {
-      const r = await fetch('/api/ai-context', { headers: { accept: 'application/json' } });
+      const r = await fetch('/api/ai-context', { headers: { accept: 'application/json' }, signal: ctrl ? ctrl.signal : undefined });
       const d = await r.json().catch(() => null);
       if (!r.ok || !d) { _d = { villa: 'HTTP ' + r.status }; return; }
       _d = d;
@@ -634,7 +636,9 @@
       const til = (d.saga && d.saga.hreyfing) || [];
       if (!til.some(h => h.maelikvardi === _valinn) && til[0]) _valinn = til[0].maelikvardi;
     } catch (e) {
-      _d = { villa: String((e && e.message) || e) };
+      _d = { villa: e && e.name === 'AbortError' ? 'Fyrirspurnin tók of langan tíma (12s)' : String((e && e.message) || e) };
+    } finally {
+      if (t) clearTimeout(t);
     }
   }
 

@@ -1532,7 +1532,7 @@
     const V = 'html body #view-krofu-yfirlit ';
     const MONO = '"JetBrains Mono",ui-monospace,monospace';
     const DISPLAY = '"Playfair Display",Georgia,serif';
-    const METAL = 'linear-gradient(145deg,#08080a 0%,#26262c 26%,#3a3a41 50%,#19191d 74%,#070709 100%)';
+    const METAL = 'radial-gradient(90% 80% at 12% 0%,rgba(148,163,184,.16) 0%,rgba(15,23,42,0) 60%),radial-gradient(70% 70% at 92% 100%,rgba(59,130,246,.08) 0%,transparent 65%),linear-gradient(180deg,#121621 0%,#0b0e15 58%,#080a0f 100%)';
     const METAL_BTN = 'linear-gradient(180deg,#3d4048 0%,#1c1e23 100%)';
     const SILVER = 'linear-gradient(180deg,#fdfdfe 0%,#e3e7ee 100%)';
     const GREEN = 'linear-gradient(145deg,#010d05 0%,#06331a 20%,#0e5a2e 43%,#16783f 53%,#073a1d 74%,#010f06 100%)';
@@ -1563,7 +1563,7 @@
       // lykiltölur
       V + '.kym-kpis{display:grid;grid-template-columns:minmax(0,2fr) repeat(2,minmax(0,1fr));gap:12px;margin-bottom:14px}',
       V + '.kym-kpis--3{grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr))}',
-      V + '.kym-hero{display:flex;flex-direction:column;gap:12px;padding:18px 22px;background:' + METAL + ';border-top:3px solid #f0584c;border-radius:2px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 14px 30px -14px rgba(0,0,0,.7);-webkit-font-smoothing:antialiased}',
+      V + '.kym-hero{display:flex;flex-direction:column;gap:12px;padding:18px 22px;background:' + METAL + ';border:1px solid rgba(255,255,255,.10);border-top:3px solid #f0584c;border-radius:4px;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 14px 30px -14px rgba(0,0,0,.8);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}',
       V + '.kym-lbl{font-family:' + MONO + ';font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}',
       V + '.kym-hero .kym-lbl{color:#f0584c}',
       V + '.kym-big{font-family:' + DISPLAY + ';font-size:46px;font-weight:800;line-height:1;letter-spacing:-.02em;color:#fff;text-shadow:0 1px 0 rgba(0,0,0,.6)}',

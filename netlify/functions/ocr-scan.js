@@ -37,6 +37,9 @@ const DEFAULT_PROMPT =
 export default async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors() });
   const _hlid = await Hlid.vefHlid(req); if (_hlid) return _hlid;
+  if (req.method === 'GET' && new URL(req.url).searchParams.get('stada') === '1') {
+    return j(200, { ok: true, api_key_stillt: !!process.env.ANTHROPIC_API_KEY });
+  }
   if (req.method !== 'POST') return j(405, { error: 'POST only' });
 
   // Default-open shared-secret gate: enforced AÐEINS þegar EDGE_SHARED_KEY er sett.

@@ -40,6 +40,8 @@ function isPhoneDevice(){
 // Sími view-mode, or a genuinely narrow viewport. Do NOT use innerWidth alone
 // — that was why the S26 showed the full desktop sidebar (white labels on grey).
 function isMobile(){
+  if (window.innerWidth<=900) return true;
+  if (isPhoneDevice()) return true;
   try {
     var vm = document.documentElement.getAttribute('data-viewmode');
     if (vm === 'mobile') return true;
@@ -47,8 +49,7 @@ function isMobile(){
     // símaþjöppun á breiðu viewporti (taflan límd vinstra megin).
     if (vm === 'desktop' || vm === 'table') return false;
   } catch (e) {}
-  if (isPhoneDevice()) return true;
-  return window.innerWidth<=900;
+  return false;
 }
 
 // ── Hamburger button ────────────────────────────────────────────────────

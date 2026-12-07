@@ -280,6 +280,7 @@
     if (_rows == null) { root.innerHTML = '<div class="_sk-tomt">Sæki…</div>'; return; }
     const allt = (_rows || []).map(r => ({ r, s: stada(r) }));
     const virk = allt.filter(x => x.r.i_thjonustu);
+    const grunnur = state.felaUr ? allt.filter(x => x.r.i_thjonustu || erOrukkad(x.s)) : allt;
     const tel = f => virk.filter(f).length;
     const arNu = (_rows[0] && _rows[0].ar_nu) || new Date().getFullYear();
     const th = (k, t, extra) => '<th data-sort="' + k + '"' + (extra || '') + '>' + t + (state.sort === k ? '<span class="_sk-sa">' + (state.dir > 0 ? '▲' : '▼') + '</span>' : '') + '</th>';
@@ -296,7 +297,7 @@
         kpi('Á gjalddaga / fram yfir', tel(x => x.s.k === 'nu' || x.s.k === 'fram'), true) +
         kpi('Skoðað en órukkað', allt.filter(x => erOrukkad(x.s)).length, true) + (FLOKKUR.verdKpi === false ? '' : kpi('Verð vantar', tel(x => verd(x.r) == null), true)) +
       '</div>' +
-      '<div class="_sk-sia">' + ST.map(s => { const n = s[0] === 'allt' ? virk.length : tel(x => x.s.k === s[0] || (s[0] === 'orukkad' && x.s.orukkad)); return '<button class="_sk-chip' + (state.stada === s[0] ? ' on' : '') + '" data-st="' + s[0] + '">' + s[1] + '<b>' + n + '</b></button>'; }).join('') + '</div>' +
+      '<div class="_sk-sia">' + ST.map(s => { const n = s[0] === 'allt' ? grunnur.length : s[0] === 'orukkad' ? allt.filter(x => erOrukkad(x.s)).length : grunnur.filter(x => x.s.k === s[0]).length; return '<button class="_sk-chip' + (state.stada === s[0] ? ' on' : '') + '" data-st="' + s[0] + '">' + s[1] + '<b>' + n + '</b></button>'; }).join('') + '</div>' +
       '<div class="_sk-sia"><button class="_sk-chip' + (state.man === 0 ? ' on' : '') + '" data-m="0">Allir mánuðir</button>' +
         MON.map((m, i) => { const n = tel(x => x.r.skodunarmanudur === i + 1); return '<button class="_sk-chip' + (state.man === i + 1 ? ' on' : '') + (n ? '' : ' tom') + '" data-m="' + (i + 1) + '">' + m + (n ? '<b>' + n + '</b>' : '') + '</button>'; }).join('') + '</div>' +
       '<div class="_sk-sia"><input id="_sk-leit" class="_sk-inp" placeholder="Leita að fyrirtæki, kerfi eða nótu" value="' + esc(state.leit) + '">' +
@@ -516,7 +517,8 @@
       // Sérhæfnin: þemareglan `html[data-bstal-banner][data-thm-preset] body.appmode .view.active:not(#view-field):not(#view-counter):not(#view-workshop)`
       // neglir width:100vw!important með ÞRJÚ auðkenni (mælt 21.09) — auðkenni sýnarinnar er því endurtekið fjórum sinnum.
       'html.app-page-zoomed body.appmode ' + '#' + VIEW_ID + '#' + VIEW_ID + '#' + VIEW_ID + '#' + VIEW_ID + '.view.active,html.app-page-zoomed[data-viewmode="mobile"] ' + '#' + VIEW_ID + '#' + VIEW_ID + '#' + VIEW_ID + '#' + VIEW_ID + '.view.active{width:calc(100vw / var(--app-page-zoom))!important;max-width:calc(100vw / var(--app-page-zoom))!important}',
-      V + '._sk-root{max-width:1500px;margin:0 auto;padding:18px 18px 60px;font-family:var(--ui,system-ui,sans-serif);color:var(--ink,#0f172a)}',
+      '#' + VIEW_ID + '{min-width:0;max-width:100%;box-sizing:border-box}',
+      V + '._sk-root{width:100%;max-width:min(1500px,100%);min-width:0;box-sizing:border-box;margin:0 auto;padding:18px 18px 60px;font-family:var(--ui,system-ui,sans-serif);color:var(--ink,#0f172a)}',
       V + '._sk-hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}',
       V + '._sk-hd h1{margin:0;font-size:20px;font-weight:800;letter-spacing:-.01em;color:#0f172a!important;background:rgba(255,255,255,.92);border-radius:8px;padding:5px 12px}' + V + '._sk-hd small{font-weight:500;color:#64748b;font-size:13px}',
       V + '._sk-sp{flex:1}',
@@ -536,7 +538,7 @@
       V + '._sk-chip.tom{opacity:.4}',
       V + '._sk-inp{border:1px solid #d8dde6;border-radius:8px;padding:8px 10px;font:13px var(--ui,system-ui);background:#fff;color:#0f172a;max-width:280px;width:100%;box-sizing:border-box}',
       V + '._sk-lbl{font-size:12px;color:#64748b;display:inline-flex;gap:5px;align-items:center}',
-      V + '._sk-tblwrap{overflow-x:auto;background:#fff;border:1px solid #e2e6ee;border-radius:10px}',
+      V + '._sk-tblwrap{width:100%;max-width:100%;overflow-x:auto;background:#fff;border:1px solid #e2e6ee;border-radius:10px}',
       // sama málmband og Ársskoðun; 245 málar `.view table th` ljósgrátt með !important
       V + 'table._sk-tbl{display:table!important;width:100%;min-width:1170px!important;border-collapse:collapse;table-layout:fixed}',
       V + 'table._sk-tbl thead{display:table-header-group!important}' + V + 'table._sk-tbl tbody{display:table-row-group!important}' + V + 'table._sk-tbl tr{display:table-row!important}',

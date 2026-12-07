@@ -25,7 +25,7 @@
   const SANS = '"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif';
   const DISPLAY = '"Playfair Display",Georgia,serif';
   const STRIPE = 'repeating-linear-gradient(108deg,rgba(255,255,255,.05) 0 1px,transparent 1px 5px),';
-  const METAL = 'linear-gradient(145deg,#08080a 0%,#26262c 26%,#3a3a41 50%,#19191d 74%,#070709 100%)';
+  const METAL = 'radial-gradient(90% 80% at 12% 0%,rgba(148,163,184,.16) 0%,rgba(15,23,42,0) 60%),radial-gradient(70% 70% at 92% 100%,rgba(59,130,246,.08) 0%,transparent 65%),linear-gradient(180deg,#121621 0%,#0b0e15 58%,#080a0f 100%)';
   const GRAPHITE = 'linear-gradient(180deg,#3d4048 0%,#1c1e23 100%)';
   const SILVER = 'linear-gradient(180deg,#fdfdfe 0%,#e3e7ee 100%)';
   const GREEN = 'linear-gradient(145deg,#010d05 0%,#06331a 20%,#0e5a2e 43%,#16783f 53%,#073a1d 74%,#010f06 100%)';
@@ -156,7 +156,7 @@
       R('._sk-villa,' + '._sk-kpis,' + '._sk-tblwrap,' + '._sk-cards', 'margin-left:12px!important;margin-right:12px!important'),
       R('._sk-kpi', 'border-radius:10px!important;border:1px solid #000!important;border-top-width:3px!important'),
       // síuraðirnar þrjár = eitt hvítt spjald; merki fremst í hverri röð (Staða · Mánuður · Leit)
-      R('._sk-sia', 'margin:0 12px!important;padding:8px 12px 8px 12px;background:#fff;box-shadow:inset 0 0 0 1px rgba(20,24,34,.12);gap:6px!important'),
+      R('._sk-sia', 'margin:0 12px!important;padding:8px 12px 8px 12px;background:#fff;box-shadow:inset 0 0 0 1px rgba(20,24,34,.12);gap:6px!important;max-width:calc(100% - 24px);box-sizing:border-box'),
       R('._sk-sia::before', 'content:"";flex:none;width:84px;font-family:' + MONO + ';font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#525b6b'),
       R('._sk-kpis + ._sk-sia', 'border-radius:8px 8px 0 0;box-shadow:inset 0 0 0 1px rgba(20,24,34,.12),0 2px 4px rgba(10,14,22,.14)'),
       R('._sk-kpis + ._sk-sia::before', 'content:"Staða"'),
@@ -169,8 +169,8 @@
       R('._sk-chip.on b', 'background:rgba(255,255,255,.16)!important;color:#fff!important'),
       R('._sk-chip[data-st="fram"]:not(.on) b', 'background:#fde3e0!important;color:#b42318!important'),
       R('._sk-chip[data-st="orukkad"]:not(.on) b', 'background:#fbeac6!important;color:#7a4f06!important'),
-      R('._sk-inp', 'border-radius:8px!important'),
-      R('._sk-sia ._sk-sp + ._sk-lbl', 'height:24px;padding:0 9px;border-radius:3px;border:1px solid rgba(20,24,34,.12);background:' + SILVER + ';box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 1px 2px rgba(0,0,0,.12);font:700 10.5px ' + MONO + '!important;letter-spacing:.06em;text-transform:uppercase;color:#11141c!important'),
+      R('._sk-inp', 'border-radius:8px!important;min-width:140px;flex:1 1 180px'),
+      R('._sk-sia ._sk-sp + ._sk-lbl', 'flex:none;white-space:nowrap;box-sizing:border-box;height:24px;padding:0 9px;border-radius:3px;border:1px solid rgba(20,24,34,.12);background:' + SILVER + ';box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 1px 2px rgba(0,0,0,.12);font:700 10.5px ' + MONO + '!important;letter-spacing:.06em;text-transform:uppercase;color:#11141c!important'),
       R('._sk-tblwrap', 'border-top:0!important;border-radius:8px!important;box-shadow:inset 0 0 0 1px rgba(20,24,34,.12),0 2px 4px rgba(10,14,22,.14)!important'),
       R('table._sk-tbl th', 'height:38px;color:#eef1f4!important;letter-spacing:.14em!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)'),
       R('._sk-co', 'font-size:13.5px!important'),

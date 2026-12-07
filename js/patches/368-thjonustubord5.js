@@ -1434,6 +1434,7 @@
       '@container t5 (max-width: 760px){.lk-skil{display:none}}',
       (window.ThbOakvedin ? ThbOakvedin.css() : ''),   // 500: „Þarf að gera í vikunni" (óákveðin verk)
       (window.YfirsynRond ? YfirsynRond.css() : ''),   // 523: Yfirsýnarröndin (Agnar og Anni)
+      (window.Stjornstod ? Stjornstod.css() : ''),     // 553: Stjórnstöð Agnars (aðeins undir :host([data-stjornstod]))
       '.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;padding:12px 14px}',
       '.pcard{display:flex;flex-direction:column;gap:4px;padding:10px 11px;border:1px solid var(--rule);border-bottom-color:var(--edge);border-radius:4px;background:linear-gradient(180deg,#fff,#fbf9f5);box-shadow:var(--keysh);min-width:0}',
       '.pcard b{font-size:14px;line-height:1.3;overflow-wrap:anywhere}.pcard span{font-size:13px;color:var(--ink2);line-height:1.4;overflow-wrap:anywhere}',
@@ -3872,13 +3873,14 @@
     if (r.error) throw r.error;
     const butar = r.data || [], fids = [...new Set(butar.map(b => b.fyrirtaeki_id))];
     if (!fids.length) return { butar: [], solur: [], skyrslur: [], nofn: [] };
-    const [so, sk, fy] = await Promise.all([
-      c.from('solur').select('id,num,customer_id,status,krafa_sent_at,is_credit,credit_of,created_at').in('customer_id', fids).gte('created_at', AR + '-01-01').eq('status', 'final').limit(2000),
-      c.from('customer_documents').select('fyrirtaeki_id,doc_type').in('fyrirtaeki_id', fids).eq('year', AR).ilike('doc_type', '%skyrsl%').limit(2000),
+    /* solur og customer_documents eru yfir 1000 röðum: .limit(2000) skilaði 1000 og þagði (audit-pagination 06.12.2026),
+     * svo reikningur eða skýrsla gat vantað og búturinn sýnt „Enginn reikningur" ranglega. Blaðsíðuflett með einkvæmri röðun. */
+    const [solur, skyrslur, fy] = await Promise.all([
+      DB.fetchAll((from, to) => c.from('solur').select('id,num,customer_id,status,krafa_sent_at,is_credit,credit_of,created_at').in('customer_id', fids).gte('created_at', AR + '-01-01').eq('status', 'final').order('id').range(from, to)),
+      DB.fetchAll((from, to) => c.from('customer_documents').select('id,fyrirtaeki_id,doc_type').in('fyrirtaeki_id', fids).eq('year', AR).ilike('doc_type', '%skyrsl%').order('id').range(from, to)).catch(() => []),
       c.from('fyrirtaeki').select('id,nafn').in('id', fids).limit(1000),
     ]);
-    if (so.error) throw so.error;
-    return { butar, solur: so.data || [], skyrslur: (sk && sk.data) || [], nofn: (fy && fy.data) || [] };
+    return { butar, solur: solur || [], skyrslur: skyrslur || [], nofn: (fy && fy.data) || [] };
   }
   function butaStada(b, D) {
     const kred = new Set(D.solur.filter(x => x.is_credit && x.credit_of).map(x => String(x.credit_of)));
@@ -6036,6 +6038,7 @@
     S.chkTvinga = 0;
     const n = nu(), c = cfg();
     if (window.ThbThemaBh2) ThbThemaBh2.stilla(v, n);   // 507: data-thema="bh2" á hýslinum ef sá sem er við borðið valdi V2
+    if (window.Stjornstod) Stjornstod.stilla(v, n);     // 553: data-stjornstod + V2-litir á EFTIR 507 (aðeins Agnar)
     // Hamur sem var falinn í ⚙ (eða opnaður úr öðru, t.d. vinnublaði) er ekki sýndur — lent á sýnilegum ham.
     if (hamFalinnHja(n, c.mode)) { c.mode = lendingarHamur(n, ''); S.filter = (M(c.mode) || MODES.thjonusta).filter || 'allt'; }
     const mode = M(c.mode) || MODES.thjonusta;
@@ -6056,6 +6059,7 @@
     const ppl = folk();
     // Efsta stikan (leit, Mitt vinnuborð, Sannreyna, + Nýtt mál) er verkfæri eigandans — sjá hausinn hér að neðan.
     const stjornStika = n === 'Agnar';
+    const sj = !!(window.Stjornstod && Stjornstod.virkt(n));   // 553: ný Stjórnstöð (Agnar) — stóru Claude-spjöldin neðst eru ekki teiknuð
 
     // „Bara mitt borð" = tómt vinnusvæði (Agnar 11.09.2026: „Þegar bara starfsmannaborð er valið, þá á allt að vera
     // tómt"): engar einingar og engin KPI-spjöld — aðeins borðið manns sjálfs. Einingarnar eru þá heldur ekki teiknaðar,
@@ -6084,7 +6088,8 @@
      * burtu." Borðinn stóð efst í öllum hömum og varð ekki lokað. Einingin sjálf (520) stendur óbreytt og kemur aftur
      * með einni línu hér, sé hún tekin upp aftur. `idagVirkt` og `mitt.idagAf` eru hér áfram af sömu ástæðu. */
     void idagVirkt;
-    const idagBordi = '';
+    // 07.12.2026 (553 Stjórnstöð): flipastikan + Afgreiðsla/Gamli halinn standa hér, beint undir Flýtileiðum. Tóm hjá öllum nema Agnari.
+    const idagBordi = (() => { try { return window.Stjornstod ? Stjornstod.html(n) : ''; } catch (_) { return ''; } })();
     /* 18.11.2026 — FLIPAR Í STAÐ STAFLA (lag 3 af hönnunartillögunni). Einingarnar lágu hver undir annarri: átta
      * einingar = átta skjáir og það sem var neðst sást aldrei. Nú ber einingahamurinn flipa — ein eining í einu í
      * fullri breidd — og síðasti flipinn „Allt" sýnir gamla staflann óbreyttan fyrir þá sem vilja hann. Valið er
@@ -6347,10 +6352,10 @@
         // 21.11.2026 — „Annað á borðinu": það sem Agnar merkti blátt (færa neðst, samanbrotið) — ekkert hent.
         nedstHtml(n, stjornStika, nedstEiningar.map(einingHtml).join(''), hlidDalkur) +
         // Yfirlitsspjöldin færð hingað niður 18.11.2026 (sjá athugasemd ofar) — fyrir neðan hamaröðina og einingarnar.
-        (window.Vinnusamantekt ? Vinnusamantekt.html(n) : '') +
-        (window.Einkaritari ? Einkaritari.html(n) : '') +
-        (window.Radgjafinn ? Radgjafinn.html(n) : '') +
-        (window.AgentanetTengill ? AgentanetTengill.html(n) : '') +
+        (!sj && window.Vinnusamantekt ? Vinnusamantekt.html(n) : '') +
+        (!sj && window.Einkaritari ? Einkaritari.html(n) : '') +
+        (!sj && window.Radgjafinn ? Radgjafinn.html(n) : '') +
+        (!sj && window.AgentanetTengill ? AgentanetTengill.html(n) : '') +
       '</div></div>';
 
     // Hálfskrifaður texti (nýtt mál, flýtileið) og fókus lifa endurteikningu af.
@@ -7120,6 +7125,7 @@
     if (a && a.indexOf('er-') === 0 && window.ErindiSimi) { if (ErindiSimi.smellurT5(el)) return; }   // 449c Erindi
     if (a && a.indexOf('mk-') === 0 && window.MerkjaKeyra) { if (MerkjaKeyra.smellur(el, e)) return; }   // 519 Merkja og keyra
     if (a && a.indexOf('yr-') === 0 && window.YfirsynRond) { if (YfirsynRond.smellur(el, e)) return; }   // 523 Yfirsýnarröndin
+    if (a && a.indexOf('sj-') === 0 && window.Stjornstod) { if (Stjornstod.smellur(el, e)) return; }   // 553 Stjórnstöð
     const c = cfg();
     const krefstStillinga = () => { if (stillingarTilbunar()) return true; toast('Stillingarnar eru enn að hlaðast — reyndu aftur eftir augnablik.', true); return false; };
     const nyttId = () => 'lk' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
@@ -7957,6 +7963,17 @@
     // 513 VIP-vakt: „↩ Svara" opnar Tölvupósta-haminn. false ef hamurinn er ekki til eða falinn hjá þeim sem situr við borðið.
     opnaHam: k => { const n = nu(); if (!M(k) || hamFalinnHja(n, k)) return false; const c = cfg(); c.mode = k; S.filter = (M(k) || MODES.thjonusta).filter || 'allt'; S.synd = PAGE; S.view = 'master'; valIHam(); render(); vistaCfg({ mode: c.mode }); return true; },
     opnaMal: id => { const c = cfg(); c.mode = 'thjonusta'; S.filter = MODES.thjonusta.filter || 'allt'; S.synd = PAGE; S.view = 'master'; S.sel[nu()] = id; render(); vistaCfg({ mode: c.mode }); },
+    // 553 Stjórnstöð: gögnin í Afgreiðslu (forgangsmál + skilaboð, sama og eining 28/31) og „Dagskrá & vikan" = Mitt vinnuborð með Dagskrána eina í flipa.
+    idagMal,
+    dagskraFlipi: () => {
+      if (mittHamur().first.indexOf('dagskra') < 0) return false;
+      const c = cfg();
+      c.mode = MITT_HAM; S.filter = 'allt';
+      c.flipi = Object.assign({}, c.flipi || {}, { [MITT_HAM]: 'dagskra' });
+      vistaCfg({ mode: c.mode, flipi: { [MITT_HAM]: 'dagskra' } });
+      render();
+      return true;
+    },
     // 56 Alheimsleitin: heiti ALLRA eininga og hama, líka þeirra sem eru ekki á skjánum. Væri lesið
     // úr skugga-rótinni fyndist aðeins það sem er þegar teiknað — og á ferskri hleðslu er rótin ekki
     // einu sinni tengd (rot() kallast fyrst úr render()), svo leitin væri tóm þar til borðið er opnað.

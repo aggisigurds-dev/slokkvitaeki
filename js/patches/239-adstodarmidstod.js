@@ -368,8 +368,9 @@
     const css = `
 .am-wrap{padding:14px 16px 60px;max-width:1100px;margin:0 auto;color:var(--ink1,#0f172a)}
 .am-h{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;margin-bottom:14px;flex-wrap:wrap}
-.am-h h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-.01em}
-.am-h .sub{font-size:13px;color:var(--ink3,#94a3b8);margin-top:2px}
+.am-h > div:first-child{background:rgba(255,255,255,.94);border:1px solid var(--brd,#e6eaf0);border-radius:12px;padding:10px 14px}
+.am-h h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-.01em;color:#0f172a}
+.am-h .sub{font-size:13px;color:#475569;margin-top:2px}
 .am-counts{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
 .am-count{padding:6px 11px;background:var(--surface,#fff);border:1px solid var(--brd,#e6eaf0);border-radius:99px;font-size:12.5px;color:var(--ink2,#475569);font-weight:600}
 .am-count b{color:var(--ink1,#0f172a)}
@@ -389,7 +390,7 @@
 .am-btn.alt:hover{background:var(--brd,#e6eaf0)}
 .am-btn.go{background:var(--brand,#0d6efd);color:#fff}
 .am-btn.go:hover{filter:brightness(1.07)}
-.am-empty{padding:24px;text-align:center;color:var(--ink3,#94a3b8);font-size:13px;font-style:italic}
+.am-empty{padding:24px;text-align:center;color:#475569;background:var(--surface,#fff);border:1px solid var(--brd,#e6eaf0);border-radius:12px;font-size:13px;font-style:italic}
 .am-err{padding:14px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:9px}
 .am-spin{display:inline-block;width:12px;height:12px;border:2px solid #cbd5e1;border-top-color:var(--brand,#0d6efd);border-radius:50%;animation:am-rot .7s linear infinite;vertical-align:middle;margin-right:6px}
 @keyframes am-rot{to{transform:rotate(360deg)}}
