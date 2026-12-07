@@ -128,6 +128,13 @@
     G + ' #p2-glugg > .co-banner.p2-open .co-bupp-reitur,' + G + ' #p2-glugg > .co-banner.p2-open .co-banner-note,' + G + ' #p2-glugg > .co-banner.p2-open input,' + G + ' #p2-glugg > .co-banner.p2-open textarea{background:rgba(0,0,0,.28)!important;color:#e8eaee!important;border-color:rgba(255,255,255,.14)!important}' +
     G + ' #p2-glugg > .co-banner.p2-open .btn-outline,' + G + ' #p2-glugg > .co-banner.p2-open ._bupp-flis,' + G + ' #p2-glugg > .co-banner.p2-open ._anf-takki,' + G + ' #p2-glugg > .co-banner.p2-open ._bupp-vixl,' + G + ' #p2-glugg > .co-banner.p2-open .co-mynd-upp{background-image:none!important;background:rgba(255,255,255,.08)!important;color:#e8eaee!important;border-color:rgba(255,255,255,.24)!important}' +
     G + ' #p2-glugg > .co-banner.p2-open .b405-facts span{background:rgba(255,255,255,.08)!important;color:#eef1f5!important;border:1px solid rgba(255,255,255,.16)!important}' +
+    /* 07.12.2026 (Agnar, skjáskot með örvum: „grey on grey … hard to see"): spanið að ofan fékk ljósan lit, en
+       ::before-merkið (STAÐUR/SÍMI/NETFANG) og gildin í <a>/<b> eiga sínar EIGIN litareglur úr 402 (#2b313c/
+       #1f2530 — dökkt, hannað fyrir hvítan bakgrunn) sem vinna alltaf á arf úr foreldri, !important eða ekki.
+       Mælt: #d6dce7 á merki og #eef1f5 á gildi gefa ≥5.6:1 á móti þessum dökka bakgrunni (WCAG AA 4.5:1 lágmark). */
+    G + ' #p2-glugg > .co-banner.p2-open .b405-facts .co-banner-facts>span::before{color:#d6dce7!important}' +
+    G + ' #p2-glugg > .co-banner.p2-open .b405-facts .co-banner-facts a,' + G + ' #p2-glugg > .co-banner.p2-open .b405-facts .co-banner-facts b{color:#eef1f5!important}' +
+    G + ' #p2-glugg > .co-banner.p2-open .b405-facts .co-banner-facts>span:has(a[data-adr-maps]) a::after{color:#ff9d8a!important}' +
     G + ' #p2-glugg > .co-banner.p2-open .co-mynd-vefja,' + G + ' #p2-glugg > .co-banner.p2-open .co-mynd-flis{background:#0d0d10!important;border-color:rgba(255,255,255,.12)!important}' +
     G + ' > [data-p2t]{margin-top:10px!important}' +
     G + '[data-p2tab="skjol"] > [data-p2t]:not([data-p2t~="skjol"]),' +
@@ -574,7 +581,10 @@
     allt(m, '.co-banner-facts > span').forEach(function (sp) {
       var a = sel(sp, 'a'); var t = txt(a || sp).replace(/^[^A-Za-zÁ-ÿ0-9+@]+/, '');
       if (/@/.test(t)) { d.netfang = t; var b = sel(sp, '._anf-takki'); d.fleiri = b ? txt(b) : ''; }
-      else if (/^[+\d][\d\s\-+]{5,}$/.test(t)) d.simi = t;
+      /* 07.12.2026 (Agnar, skjáskot): sími datt út úr efra boxinu þegar reiturinn bar meira en töluna sjálfa
+         (t.d. "4994949 — heimaleiga") — gamla reglan krafðist þess að ALLUR textinn væri tölustafir (^…$) og
+         féll þá í gegn án þess að neitt vistaðist. Tekur nú bara LEIÐANDI símanúmerið, hendir restinni. */
+      else if (/^[+\d][\d\s\-+]{5,}/.test(t)) d.simi = (t.match(/^[+\d][\d\s\-+]{4,}/) || [''])[0].replace(/[\s\-]+$/, '');
       else if (t && !d.heimilisfang) d.heimilisfang = t;
     });
     /* 26.11.2026 (Agnar: „komin öll upplýsingar og virkni úr gráa boxinu upp í svarta") — allt LESIÐ, ekkert skrifað:
