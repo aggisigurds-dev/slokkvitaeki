@@ -908,3 +908,5 @@ verk, með þessum mun:
 - **01.12.2026** — 545 símaskjár rekstrarfélags (Tafla/Kort, lárétt tafla, grunn-afsláttur, botnpúði) snertir hvorki flipa, borð né #routing.
 
 - **03.12.2026** — Samstillt við Charlize 03.12.2026 — 15 nýjar, 2 leiðréttar
+
+- **07.12.2026** — 549 (07.12.2026): Úðakerfisþjónusta (#kerfi-vatnsudakerfi) og Stigleiðsluþjónusta (#kerfi-stigleidsla) eru nú síður á ársskoðunarsniði — Thjonustuskra.buaTil úr 385, gögn úr v_thjonusta_stada, skrif um thjonusta_setja. Hnapparnir standa í hliðarstikunni á eftir Slökkvikerfis skoðun: 68 ORDER þekkir þjónustusíðurnar fjórar (vistaða röðin sidebar_order á þær ekki), 391 telur þær í Viðskiptavini svo hópheitið veltist ekki í Skoðanir, 244 gefur dropa og stiga. Sömu lyklar og áður, svo Binni-appið (261 PAGES) opnar nýja sniðið. (js/patches/549-kerfi-thjonustulisti.js, js/patches/68-sidebar-reorder.js, js/patches/391-hlidarstika-midar.js, js/patches/244-sidebar-svg-icons.js)

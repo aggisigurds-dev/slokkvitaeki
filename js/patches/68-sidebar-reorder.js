@@ -143,6 +143,13 @@
     ['Þjónustutæki'],
     ['Leiðsögn'],  // 2026-05-19: placed above Fyrirtæki í Þjónustu — driver workflow starts on map
     ['Fyrirtæki í Þjónustu', 'Fyrirtækjaþjónusta', 'Fyrirtæki'],  // patch 153 hijacks this slot — old Fyrirtæki (view-companies) is hidden
+    // 07.12.2026 (Agnar: „2 aðrar þjónustusíður þarna"): þjónustusíðurnar fjórar standa saman undir Fyrirtæki í þjónustu.
+    // Úðakerfis- og stigleiðsluþjónusta (549) eru ekki í vistuðu röðinni (sidebar_order) — hér eru þær ÞEKKTAR, svo
+    // sjálfsviðgerðin að neðan setur þær strax á eftir Slökkvikerfis skoðun í stað þess að senda þær aftast (9000).
+    ['Brunakerfis skoðun'],
+    ['Slökkvikerfis skoðun'],
+    ['Úðakerfisþjónusta'],
+    ['Stigleiðsluþjónusta'],
     ['Brunakerfisþjónusta'],
     ['Viðskiptavinir'],
     ['Allir'],  // "Allir Viðskiptavinir" (patch 157) — substring "Allir" is unique
