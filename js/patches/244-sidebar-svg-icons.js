@@ -45,7 +45,10 @@
     'Vörur og þjónusta':     { d: '<path d="M21 16V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>' },
     'Fyrirtæki í Þjónustu':  { d: '<path d="M3 21h18"/><path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16"/><path d="M19 21v-8a2 2 0 0 0-2-2h-2"/><path d="M8 7h2M8 11h2M8 15h2"/>', color: '#5b86ff', sw: 2 },
     'Brunakerfisþjónusta':   { d: '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>' },
-    'Allir Viðskiptavinir':  { d: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9"/>' },
+    // 07.12.2026: þjónustusíður 549 — dropi (úðakerfi) og stigi (stigleiðsla, sami stigi og 261 B48_PG.ladder)
+    'Úðakerfisþjónusta':     { d: '<path d="M12 2.7l5.7 5.6a8 8 0 1 1-11.4 0z"/>' },
+    'Stigleiðsluþjónusta':   { d: '<path d="M8 3v18M16 3v18M8 7h8M8 12h8M8 17h8"/>' },
+    'Allir Viðskiptavinir':  { d:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9"/>' },
     // 02.10.2026: hliðarstikan sýnir táknin aftur (391) — þessir fimm höfðu ekkert tákn og stóðu skakkir í línunni
     'Þjónustuborð':          { d: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>' },
     // 23.11.2026: Markmið var EINI sýnilegi hnappurinn án data-sb-svg (mælt í loftinu,

@@ -1,211 +1,162 @@
-/* === 549 — KERFISÞJÓNUSTA: ÚÐAKERFI OG STIGLEIÐSLA SEM SÍÐUR (Binni Firestarter) — 04.12.2026 ========================
+/* === 549 — ÚÐAKERFISÞJÓNUSTA OG STIGLEIÐSLUÞJÓNUSTA Á ÁRSSKOÐUNARSNIÐI — 07.12.2026 =================================
  *
- * Agnar 04.12.2026: appið Binni Firestarter á að hafa „úðakerfisþjónusta, Stigaleiðsluþjónusta". Bæði kerfin búa sem flipar á
- * prófíl fyrirtækis (539 / 543) og úðakerfið sem ræma á brunakerfissíðunni (540) — en hvorugt átti síðu sem app getur sýnt.
- * Þessi patch gefur hvoru kerfi eina þétta síðu: kerfin í þjónustu hjá okkur, staða ársins, síðasta og næsta skoðun, og tveir
- * takkar: „Opna" (prófíllinn á flipa kerfisins — þar er skoðunin og úttektarreikningurinn) og „🧾 Reikningur" (548 Gera reikning,
- * forstillt á fyrirtækið og kerfið — fyrir útkall eða sölu).
+ * Agnar 07.12.2026 (skjáskot af hliðarstikunni, hornklofi utan um Fyrirtæki í þjónustu · Brunakerfis skoðun · Slökkvikerfis
+ * skoðun, og tveir krossar neðan við): „Geturðu búið til 2 aðrar þjónustusíður þarna fyrir úðakerfisþjónustu og
+ * Stigaleiðaraþjónustu og látið fyrirtækin birtast þar, notast við sama snið og ársskoðun".
  *
- * GÖGN (aðeins lesið): v_thjonusta_stada (GAGNALÍKAN R1–R8 — ein staða per fyrirtæki × kerfi) + fyrirtaeki (heimilisfang).
- * Engin rökfærsla um stöðu er afrituð hér: stada_ars / sidasta_skodun / naesta_skodun / reikningur_ar koma beint úr sýninni.
- * Ekkert er skrifað.
+ * Áður (04.12.2026) var 549 þéttur spjaldalisti fyrir appið Binni Firestarter, með eigið útlit og án hnapps í hliðarstikunni.
+ * Nú eru síðurnar tvær smíðaðar á SÖMU verksmiðju og Brunakerfis skoðun (388) og Slökkvikerfis skoðun (385):
+ * window.Thjonustuskra.buaTil — málmband, KPI-spjöld, stöðuflísar, mánaðarsía, ár-reitir með skýrsluhlekk, Skref-dálkur,
+ * nóta á línu, skoðunarmánuður, „Í vinnslu"-hak, tafla/spjöld og prentun. Þessi skrá er AÐEINS gagnamillistykkið.
+ * Síðulyklarnir eru óbreyttir ('kerfi-vatnsudakerfi', 'kerfi-stigleidsla'), svo öppin (261 PAGES), #hash-hlekkir og
+ * KerfiThjonustulisti.opna() opna nýja sniðið. Hnapparnir lenda á eftir Slökkvikerfis skoðun (navEftir + 68 ORDER).
  *
- * Síðulyklar: 'kerfi-vatnsudakerfi' og 'kerfi-stigleidsla' (App.switchView + #hash). Þær eru í PAGES í 261.
+ * GÖGN (GAGNALÍKAN R1–R8, docs/GAGNALIKAN.md) — aðeins lesið nema nóta og mánuður:
+ *   · v_thjonusta_stada  ein röð per stað × kerfi: í þjónustu, mánuður, síðasta skoðun, athugasemd (R5/R6)
+ *   · fyrirtaeki         heimilisfang, póstnúmer
+ *   · customer_documents skýrslur kerfisins (doc_type = kerfiskóðinn, PDF í opinni geymslu) → ár-reitir og hlekkir
+ *   · stadur_atburdir    reikningur/sala kerfisins á árinu (sama heimild og reikningur_ar í viewinu) → Reikningur-skrefið
+ * SKRIFAR (R7): aðeins um thjonusta_setja() — nóta → p_athugasemd, skoðunarmánuður → p_manudur + p_handvirkt. Svarið (röðin)
+ *   er lesið og borið saman við það sem var sent áður en „vistað" er sagt. „Í vinnslu"-hakið er sjálfgefin geymsla 385
+ *   (AppSettings[<lykill>_vinnsla]). Ekkert er skrifað í stadur_kerfi, customer_documents né solur.
+ *
+ * Úðakerfið er skoðað oftar en árlega (539: tíðni í vatnsudakerfi_vinnuform, sjálfgefið 4×). Ársreitirnir sýna ár með
+ * skýrslu; tíðnin stendur við kerfisheitið. Ársfjórðungarnir sjálfir búa í flipa kerfisins á prófílnum (539) og ræmunni 540.
+ *
  * API: window.KerfiThjonustulisti = { opna(kerfi), endurhlada(), version }
  * ================================================================================================================ */
 (() => {
   if (window.KerfiThjonustulisti) return;
 
-  const SANS = '"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif';
-  const MONO = '"JetBrains Mono",ui-monospace,monospace';
-  const DISP = '"Playfair Display",Georgia,serif';
-  const METAL = 'linear-gradient(145deg,#08080a 0%,#26262c 26%,#3a3a41 50%,#19191d 74%,#070709 100%)';
   const KERFI = {
-    vatnsudakerfi: { heiti: 'Úðakerfisþjónusta', stutt: 'Úðakerfi', takn: '💦', flipi: 'ud', lysing: 'Vatnsúðakerfi (sprinkler) í þjónustu hjá okkur' },
-    stigleidsla:   { heiti: 'Stigleiðsluþjónusta', stutt: 'Stigleiðsla', /* 🪜 er kassi á Windows 10 — teikning (sami stigi og 261 B48_PG.ladder) */ takn: '<svg viewBox="0 0 24 24" width="1.1em" height="1.1em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="vertical-align:-.15em"><path d="M8 3v18M16 3v18M8 7h8M8 12h8M8 17h8"/></svg>', flipi: 'st', lysing: 'Stigleiðslur í þjónustu hjá okkur' }
+    vatnsudakerfi: { key: 'kerfi-vatnsudakerfi', titill: 'Úðakerfisþjónusta', heiti: 'Vatnsúðakerfi', flipi: 'ud', navEftir: 'slokkvikerfi',
+      tomt: 'Ekkert vatnsúðakerfi er skráð í þjónustu hjá okkur. Kerfi fer í þjónustu á prófíl fyrirtækis (Kerfi og þjónusta).' },
+    stigleidsla:   { key: 'kerfi-stigleidsla', titill: 'Stigleiðsluþjónusta', heiti: 'Stigleiðsla', flipi: 'st', navEftir: 'kerfi-vatnsudakerfi',
+      tomt: 'Engin stigleiðsla er skráð í þjónustu hjá okkur. Kerfi fer í þjónustu á prófíl fyrirtækis (Kerfi og þjónusta).' }
   };
-  const lykill = (k) => 'kerfi-' + k;
-  const kerfiUrLykli = (v) => { const m = /^kerfi-(.+)$/.exec(String(v || '')); return m && KERFI[m[1]] ? m[1] : null; };
-  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-  const SB = () => (window.DB && window.DB.sb) || null;
-  const toast = (m) => { try { if (window.Toast && Toast.show) return Toast.show(m); } catch (_) {} console.log('[549] ' + m); };
-  const MAN = ['jan', 'feb', 'mar', 'apr', 'maí', 'jún', 'júl', 'ágú', 'sep', 'okt', 'nóv', 'des'];
-  const dags = (d) => { if (!d) return '—'; const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d)); return m ? (+m[3]) + '. ' + MAN[+m[2] - 1] + ' ' + m[1] : String(d); };
-  const ktSnid = (kt) => { const d = String(kt || '').replace(/\D/g, ''); return d.length === 10 ? d.slice(0, 6) + '-' + d.slice(6) : (kt || ''); };
+  const SIDUR = {};
 
-  const S = { gogn: {}, villa: {}, hladur: {} };
+  const SB = () => (window.DB && window.DB.sb) || null;
+  async function allt(mk) {
+    if (window.DB && DB.fetchAll) return DB.fetchAll(mk, 1000);
+    const ut = []; let fra = 0;
+    for (;;) { const r = await mk(fra, fra + 999); if (r && r.error) throw r.error; const d = (r && r.data) || []; ut.push(...d); if (d.length < 1000) break; fra += 1000; }
+    return ut;
+  }
+  function pdfSlod(p) {
+    if (!p || /\.html?(\b|$)/i.test(String(p))) return '';
+    const base = String(window.SUPABASE_URL || '').replace(/\/+$/, ''); if (!base) return '';
+    const s = String(p).replace(/^\/+/, ''), i = s.indexOf('/'); if (i < 1) return '';
+    return base + '/storage/v1/object/public/' + s.slice(0, i) + '/' + s.slice(i + 1).split('/').map(encodeURIComponent).join('/');
+  }
+  const erDags = (s) => /^\d{4}-\d{2}-\d{2}/.test(String(s || ''));
+  const iSneid = (arr, n) => { const ut = []; for (let i = 0; i < arr.length; i += n) ut.push(arr.slice(i, i + n)); return ut; };
+
+  // Tíðni úðakerfisins (539 geymir hana á staðnum; sjálfgefið 4× á ári). Stigleiðsla: tidni_man úr viewinu.
+  function tidniTexti(k, x) {
+    let n = 0;
+    if (k === 'vatnsudakerfi') {
+      try { const v = window.AppSettings && AppSettings.path && AppSettings.path('vatnsudakerfi_vinnuform'); n = +(v && v[String(x.fyrirtaeki_id)] && v[String(x.fyrirtaeki_id)].tidni) || 4; } catch (_) { n = 4; }
+    } else n = x.tidni_man > 0 ? Math.max(1, Math.round(12 / x.tidni_man)) : 0;
+    return n ? n + '× á ári' : '';
+  }
 
   async function saekja(k) {
-    const sb = SB(); if (!sb) { S.villa[k] = 'Ekkert samband við grunninn'; return; }
-    S.hladur[k] = true; S.villa[k] = null; teikna(k);
-    try {
-      const r = await sb.from('v_thjonusta_stada').select('fyrirtaeki_id,nafn,kennitala,i_thjonustu,tidni_man,manudur,sidasta_skodun,naesta_skodun,stada_ars,skyrsla_ar,reikningur_ar,osamraemi').eq('kerfi', k).limit(500);
-      if (r.error) throw r.error;
-      // 04.12.2026: prófunarfélögin (1404 Test fyrirtæki, 1988 PRÓFUN B) sjást ekki í öppunum — sama regla og 385.
-      const iApp = !!(document.body && document.body.classList.contains('appmode'));
-      const radir = (r.data || []).filter((x) => !iApp || [1404, 1988].indexOf(+x.fyrirtaeki_id) < 0);
-      const ids = Array.from(new Set(radir.map((x) => x.fyrirtaeki_id).filter(Boolean)));
-      const heim = {};
-      if (ids.length) {
-        const f = await sb.from('fyrirtaeki').select('id,heimilisfang').in('id', ids);
-        ((f && f.data) || []).forEach((x) => { heim[x.id] = x.heimilisfang || ''; });
-      }
-      radir.forEach((x) => { x.heimilisfang = heim[x.fyrirtaeki_id] || ''; });
-      const rod = (x) => (x.stada_ars === 'skodad' ? 1 : 0);
-      radir.sort((a, b) => rod(a) - rod(b) || String(a.naesta_skodun || '9999').localeCompare(String(b.naesta_skodun || '9999')) || String(a.nafn || '').localeCompare(String(b.nafn || ''), 'is'));
-      S.gogn[k] = { t: Date.now(), radir };
-    } catch (e) { S.villa[k] = (e && e.message) || String(e); }
-    S.hladur[k] = false; teikna(k);
-  }
-
-  function radHtml(x, k) {
-    const skodad = x.stada_ars === 'skodad';
-    const ar = new Date().getFullYear();
-    const reikn = x.reikningur_ar === ar;
-    const ath = (x.osamraemi || []).indexOf('manudur_vantar') >= 0 ? 'Skoðunarmánuð vantar' : '';
-    return '<div class="kt-r' + (skodad ? ' ok' : '') + '">' +
-      '<div class="kt-t"><b>' + esc(x.nafn || ('Fyrirtæki ' + x.fyrirtaeki_id)) + '</b>' +
-        '<span class="kt-m">' + esc([x.heimilisfang, ktSnid(x.kennitala)].filter(Boolean).join(' · ')) + '</span>' +
-        '<span class="kt-st"><i class="kt-pill ' + (skodad ? 'g' : 'a') + '">' + (skodad ? 'Skoðað ' + ar : 'Eftir ' + ar) + '</i>' +
-          '<i class="kt-pill ' + (reikn ? 'g' : 'n') + '">' + (reikn ? 'Reikningur ' + ar + ' ✓' : 'Enginn reikningur ' + ar) + '</i></span>' +
-        '<span class="kt-d">Síðast: ' + dags(x.sidasta_skodun) + ' · Næst: ' + dags(x.naesta_skodun) + (ath ? ' · <em>' + esc(ath) + '</em>' : '') + '</span>' +
-      '</div>' +
-      '<div class="kt-b"><button type="button" class="kt-btn" data-kt-opna="' + x.fyrirtaeki_id + '">Opna ' + KERFI[k].takn + '</button>' +
-        '<button type="button" class="kt-btn kt-btn-r" data-kt-reikn="' + x.fyrirtaeki_id + '">🧾 Reikningur</button></div></div>';
-  }
-
-  function teikna(k) {
-    const root = document.getElementById('_kt549-' + k); if (!root) return;
-    const K = KERFI[k], g = S.gogn[k];
-    let meg;
-    if (S.villa[k]) meg = '<div class="kt-villa">Listinn hlóðst ekki: ' + esc(S.villa[k]) + ' <button type="button" class="kt-btn" data-kt="endur">Reyna aftur</button></div>';
-    else if (!g) meg = '<div class="kt-mut">Sæki kerfin…</div>';
-    else {
-      const i = g.radir.filter((x) => x.i_thjonustu), u = g.radir.filter((x) => !x.i_thjonustu);
-      const eftir = i.filter((x) => x.stada_ars !== 'skodad').length;
-      meg = '<div class="kt-sam"><span><b>' + i.length + '</b> í þjónustu</span><span><b>' + eftir + '</b> eftir í ár</span><span><b>' + (i.length - eftir) + '</b> skoðuð</span></div>' +
-        (i.length ? i.map((x) => radHtml(x, k)).join('') : '<div class="kt-mut">Ekkert ' + esc(K.stutt.toLowerCase()) + ' er skráð í þjónustu hjá okkur.</div>') +
-        (u.length ? '<div class="kt-fot"><div class="kt-lab">Til staðar en ekki í þjónustu hjá okkur (' + u.length + ')</div>' + u.map((x) => radHtml(x, k)).join('') + '</div>' : '');
+    const sb = SB(); if (!sb) throw new Error('Engin tenging við gagnagrunn');
+    const arNu = new Date().getFullYear();
+    const stada = await allt((a, b) => sb.from('v_thjonusta_stada')
+      .select('thjonusta_id,fyrirtaeki_id,nafn,kennitala,i_thjonustu,tidni_man,manudur,sidasta_skodun,skyrsla_ar,reikningur_ar,athugasemd')
+      .eq('kerfi', k).order('thjonusta_id').range(a, b));
+    const ids = [...new Set(stada.map((x) => +x.fyrirtaeki_id).filter(Boolean))];
+    const fyr = {}, docs = [], atb = [];
+    for (const hluti of iSneid(ids, 300)) {
+      const [f, d, e] = await Promise.all([
+        sb.from('fyrirtaeki').select('id,heimilisfang,postnumer').in('id', hluti),
+        sb.from('customer_documents').select('id,fyrirtaeki_id,year,doc_date,storage_path,is_duplicate').eq('doc_type', k).in('fyrirtaeki_id', hluti),
+        sb.from('stadur_atburdir').select('fyrirtaeki_id,tegund,ar,dags,gogn').eq('kerfi', k).in('tegund', ['reikningur', 'sala']).eq('ar', arNu).in('fyrirtaeki_id', hluti)
+      ]);
+      if (f.error) throw f.error; if (d.error) throw d.error; if (e.error) throw e.error;
+      (f.data || []).forEach((x) => { fyr[x.id] = x; });
+      docs.push(...(d.data || []).filter((x) => !x.is_duplicate));
+      // Sama sía og reikningur_ar í v_thjonusta_stada: tvítök og kreditfærslur teljast ekki.
+      atb.push(...(e.data || []).filter((x) => { const g = x.gogn || {}; return !(g.is_duplicate === true || g.is_duplicate === 'true' || g.is_credit === true || g.is_credit === 'true'); }));
     }
-    root.innerHTML =
-      '<header class="kt-haus"><div class="kt-eb">' + K.takn + ' Kerfisþjónusta</div><h1>' + esc(K.heiti) + '</h1><p>' + esc(K.lysing) + '. „Opna" fer á flipa kerfisins á prófílnum (skoðun + úttektarreikningur); „🧾 Reikningur" fyrir útkall eða sölu.</p>' +
-      '<button type="button" class="kt-btn kt-endur" data-kt="endur"' + (S.hladur[k] ? ' disabled' : '') + '>' + (S.hladur[k] ? 'Sæki…' : '↻ Endurhlaða') + '</button></header>' + meg;
+    return stada.map((x) => {
+      const fid = +x.fyrirtaeki_id, f = fyr[fid] || {};
+      const min = docs.filter((d) => +d.fyrirtaeki_id === fid && d.year).sort((a, b) => String(a.doc_date || '').localeCompare(String(b.doc_date || '')));
+      const arSlod = {}; min.forEach((d) => { const u = pdfSlod(d.storage_path); if (u) arSlod[+d.year] = u; });   // nýjasta skýrsla ársins ræður hlekknum
+      const iAr = min.filter((d) => +d.year === arNu).map((d) => d.doc_date).filter(erDags).pop() || null;
+      const rk = atb.filter((a) => +a.fyrirtaeki_id === fid).map((a) => a.dags).filter(erDags).sort().pop() || null;
+      return {
+        kerfi_id: fid, fyrirtaeki_id: fid, thjonusta_id: x.thjonusta_id,
+        nafn: x.nafn || '', kennitala: x.kennitala || '', heimilisfang: f.heimilisfang || '', postnumer: f.postnumer || '',
+        heiti: KERFI[k].heiti, tegund: tidniTexti(k, x),
+        skodunarmanudur: +x.manudur >= 1 && +x.manudur <= 12 ? +x.manudur : null,
+        nota: x.athugasemd || '', i_thjonustu: !!x.i_thjonustu, utan_lista: false, ar_nu: arNu,
+        fyrri_adili: null, fyrri_skodun: null,
+        sidast_okkar: erDags(x.sidasta_skodun) ? String(x.sidasta_skodun).slice(0, 10) : null,
+        ar_med_skyrslu: [...new Set(min.map((d) => +d.year))].sort(), ar_slod: arSlod,
+        skodun_id: null, skodun_status: iAr ? 'final' : null,
+        skodad_at: iAr, skyrsla_at: iAr, send_at: null,
+        reikningur_at: rk || (+x.reikningur_ar === arNu ? arNu + '-01-01' : null),
+        verd_fast: null, kostnadur: {}
+      };
+    });
   }
 
-  async function opnaProfil(fid, k) {
-    fid = +fid; if (!fid) return;
+  // nota / skodunarmanudur → thjonusta_setja (R7). '' hreinsar nótuna (fallið les null sem „óbreytt").
+  async function vista(k, rod, patch) {
+    const sb = SB(); if (!sb) return { ok: false, villa: 'Engin tenging við gagnagrunn' };
+    if (!rod) return { ok: false, villa: 'Röðin fannst ekki' };
+    const args = { p_fid: +rod.fyrirtaeki_id, p_kerfi: k, p_af: ((window.CurrentUser && CurrentUser.name) || 'app') + ' · ' + KERFI[k].titill + ' (549)' };
+    if ('nota' in patch) args.p_athugasemd = patch.nota == null ? '' : String(patch.nota);
+    if ('skodunarmanudur' in patch) { args.p_manudur = +patch.skodunarmanudur || null; args.p_handvirkt = true; }
+    if (!('p_athugasemd' in args) && !('p_handvirkt' in args)) return { ok: false, villa: 'Ekkert til að vista' };
+    const { data, error } = await sb.rpc('thjonusta_setja', args);
+    if (error) return { ok: false, villa: error.message || String(error) };
+    const r = Array.isArray(data) ? data[0] : data;
+    if (!r) return { ok: false, villa: 'Þjónninn skilaði engri röð' };
+    if ('p_athugasemd' in args && String(r.athugasemd || '') !== args.p_athugasemd) return { ok: false, villa: 'Nótan á þjóninum stemmir ekki við það sem var sent' };
+    if ('p_handvirkt' in args && String(r.manudur == null ? '' : r.manudur) !== String(args.p_manudur == null ? '' : args.p_manudur)) return { ok: false, villa: 'Mánuðurinn á þjóninum stemmir ekki við það sem var sent' };
+    return { ok: true };
+  }
+
+  // Röð → prófíllinn á flipa kerfisins (539 / 543), sama leið og 540. Staðan er lesin fyrst, annars fellur 500 á Skjöl.
+  async function opna(k, rod) {
+    const fid = +(rod && rod.fyrirtaeki_id); if (!fid) return;
     try {
       if (k === 'vatnsudakerfi' && window.UdaVinnuform && UdaVinnuform.lesa) await UdaVinnuform.lesa(fid);
       if (k === 'stigleidsla' && window.StiglVinnuform && StiglVinnuform.lesa) await StiglVinnuform.lesa(fid);
     } catch (_) {}
-    window.__p2flipi = KERFI[k].flipi;   // 500 velur flipann þegar prófíllinn teiknast (sama leið og 540)
+    window.__p2flipi = KERFI[k].flipi;
     if (typeof window._openCompanySafe === 'function') { window._openCompanySafe(fid); return; }
     if (window.App && App.switchView) App.switchView('companies');
     setTimeout(() => { if (window.Companies && Companies.openDetail) Companies.openDetail(fid); }, 150);
   }
 
-  function css() {
-    if (document.getElementById('_kt549-css')) return;
-    const R = '.kt549';
-    const st = document.createElement('style'); st.id = '_kt549-css';
-    st.textContent = [
-      R + '{font-family:' + SANS + ';color:#11141c;max-width:980px;margin:0 auto;padding:14px 12px 110px;container-type:inline-size}',
-      R + ' *{box-sizing:border-box}',
-      R + ' .kt-haus{position:relative;background:' + METAL + ';color:#fff;border-radius:14px;padding:16px 18px 14px;margin-bottom:12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 3px 10px rgba(10,14,22,.18)}',
-      R + ' .kt-eb{font:700 11px ' + MONO + ';letter-spacing:.2em;text-transform:uppercase;color:#f0a35a}',
-      R + ' .kt-haus h1{font:700 26px/1.15 ' + DISP + ';margin:6px 0;color:#fff}',
-      R + ' .kt-haus p{margin:0;font-size:14px;line-height:1.45;color:#d9dee6}',
-      // Dökk hálfgegnsæ plata (ekki hvít .1): 313 les rgba(255,255,255,.1) sem hvítan grunn og skrifar dökkt blek á málminn.
-      R + ' .kt-btn.kt-endur{margin-top:12px;background:rgba(6,10,18,.35);color:#fff;border-color:rgba(255,255,255,.45)}',
-      // Sími (~412 px): takkinn undir textanum — ofan á titlinum skar hann „Stigleiðsluþjónusta". Breitt: efst til hægri.
-      '@container (min-width:640px){' + R + ' .kt-haus h1{padding-right:150px}' + R + ' .kt-btn.kt-endur{position:absolute;top:14px;right:14px;margin:0}}',
-      R + ' .kt-sam{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}',
-      R + ' .kt-sam span{background:#fff;border-radius:10px;padding:8px 12px;box-shadow:inset 0 0 0 1px rgba(20,24,34,.14);font-size:14px;color:#3d4452}',
-      R + ' .kt-sam b{font:700 18px ' + MONO + ';color:#11141c;margin-right:4px}',
-      R + ' .kt-r{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:#fff;border-radius:12px;padding:10px 12px;margin-bottom:8px;box-shadow:inset 0 0 0 1px rgba(20,24,34,.14);border-left:4px solid #c2410c}',
-      R + ' .kt-r.ok{border-left-color:#16783f}',
-      R + ' .kt-t{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1 1 260px}',
-      R + ' .kt-t b{font:700 17px/1.25 ' + DISP + '}',
-      R + ' .kt-m{font:400 13px ' + MONO + ';color:#4a5160}',
-      R + ' .kt-d{font-size:13.5px;color:#3d4452}',
-      R + ' .kt-d em{font-style:normal;color:#9a3412;font-weight:600}',
-      R + ' .kt-st{display:flex;flex-wrap:wrap;gap:6px}',
-      R + ' .kt-pill{font:600 12px ' + SANS + ';font-style:normal;padding:3px 9px;border-radius:999px}',
-      R + ' .kt-pill.g{background:#e3f3e9;color:#0b4a26}',
-      R + ' .kt-pill.a{background:#fdeee2;color:#8a2f0a}',
-      R + ' .kt-pill.n{background:#eef1f5;color:#3d4452}',
-      R + ' .kt-b{display:flex;gap:10px;flex-wrap:wrap}',
-      R + ' .kt-btn{min-height:44px;padding:8px 14px;border:1px solid #aab2c0;border-radius:10px;background:#fff;color:#11141c;font:600 14px ' + SANS + ';cursor:pointer;white-space:nowrap}',
-      R + ' .kt-btn:hover{border-color:#11141c}',
-      R + ' .kt-btn.kt-endur:hover{border-color:#fff}',
-      R + ' .kt-btn[disabled]{opacity:.55;cursor:default}',
-      R + ' .kt-btn-r{background:linear-gradient(145deg,#010d05 0%,#0e5a2e 45%,#16783f 55%,#010f06 100%);color:#fff;border-color:#02160a}',
-      R + ' .kt-fot{margin-top:16px}',
-      // Joker 04.12: þessir stóðu beint á gráa síðugrunninum (~#9ba1ad) → 2,8–3,8:1. Hvít plata undir, ekki nýr litur.
-      R + ' .kt-lab{display:inline-block;background:#fff;border-radius:6px;padding:4px 8px;font:700 12px ' + MONO + ';letter-spacing:.14em;text-transform:uppercase;color:#3d4452;margin:0 0 8px}',
-      R + ' .kt-mut{color:#4a5160;font-size:14px;background:#fff;border-radius:10px;padding:10px 12px;box-shadow:inset 0 0 0 1px rgba(20,24,34,.14)}',
-      R + ' .kt-villa{color:#9a3412;font-weight:600;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#fff;border-radius:10px;padding:10px 12px;box-shadow:inset 0 0 0 1px rgba(20,24,34,.14);border-left:4px solid #9a3412}'
-    ].join('\n');
-    document.head.appendChild(st);
-  }
-
-  function ensureView(k) {
-    const id = 'view-' + lykill(k);
-    let v = document.getElementById(id);
-    if (v) return v;
-    v = document.createElement('div'); v.id = id; v.className = 'view';
-    v.innerHTML = '<div class="kt549" id="_kt549-' + k + '"></div>';
-    v.addEventListener('click', (e) => {
-      const o = e.target.closest('[data-kt-opna]'); if (o) { opnaProfil(o.getAttribute('data-kt-opna'), k); return; }
-      const r = e.target.closest('[data-kt-reikn]'); if (r) {
-        if (window.GeraReikning && GeraReikning.opna) GeraReikning.opna(+r.getAttribute('data-kt-reikn'), { kerfi: k, teg: 'utkall' });
-        else toast('Gera reikning (548) er ekki hlaðið');
-        return;
-      }
-      if (e.target.closest('[data-kt="endur"]')) saekja(k);
-    });
-    document.body.appendChild(v);
-    return v;
-  }
-  function open(k) {
-    css(); ensureView(k);
-    const id = 'view-' + lykill(k);
-    document.querySelectorAll('.view,[id^="view-"]').forEach((x) => { if (x.id !== id) { x.style.display = 'none'; x.classList.remove('active'); } });
-    const v = document.getElementById(id); v.style.display = 'block'; v.classList.add('active');
-    document.querySelectorAll('.vnav-btn').forEach((b) => b.classList.toggle('active', b.getAttribute('data-view') === lykill(k)));
-    try { localStorage.setItem('lastView', lykill(k)); } catch (_) {}
-    try { if ((location.hash || '').replace(/^#/, '') !== lykill(k)) history.replaceState(null, '', '#' + lykill(k)); } catch (_) {}
-    teikna(k);
-    const g = S.gogn[k];
-    if (!g || Date.now() - g.t > 60000) saekja(k);
-  }
-  function hideAll() { Object.keys(KERFI).forEach((k) => { const v = document.getElementById('view-' + lykill(k)); if (v) { v.style.display = 'none'; v.classList.remove('active'); } }); }
-  function patchSwitchView() {
-    if (!window.App) { setTimeout(patchSwitchView, 150); return; }
-    if (window.App._kt549Patched) return;
-    const orig = window.App.switchView;
-    window.App.switchView = function (view) {
-      const k = kerfiUrLykli(view);
-      if (k) { open(k); return; }
-      const r = orig ? orig.apply(this, arguments) : undefined;
-      hideAll();
-      return r;
-    };
-    for (const p in orig) { try { window.App.switchView[p] = orig[p]; } catch (_) {} }
-    window.App._kt549Patched = true;
-  }
   function boot() {
-    patchSwitchView();
-    const fra = () => kerfiUrLykli((location.hash || '').replace(/^#/, ''));
-    if (fra()) setTimeout(() => { const k = fra(); if (k) { if (window.App && App.switchView) App.switchView(lykill(k)); else open(k); } }, 300);
-    window.addEventListener('hashchange', () => { const k = fra(); if (k) { const v = document.getElementById('view-' + lykill(k)); if (!(v && v.classList.contains('active'))) open(k); } });
+    if (!window.Thjonustuskra || !Thjonustuskra.buaTil) { setTimeout(boot, 300); return; }
+    Object.keys(KERFI).forEach((k) => {
+      const K = KERFI[k];
+      SIDUR[k] = Thjonustuskra.buaTil({
+        key: K.key, titill: K.titill, takn: '', navEftir: K.navEftir,
+        saekja: () => saekja(k), vista: (rod, patch) => vista(k, rod, patch), opna: (rod) => opna(k, rod),
+        nytt: false, felaSjalfgefid: true, verdHaus: 'Verð', verdTomt: '—', verdKpi: false,
+        skref: [['skodad_at', 'Skoðað'], ['skyrsla_at', 'Skýrsla'], ['reikningur_at', 'Reikningur']],
+        tomt: K.tomt
+      });
+    });
+    // Vistun í vinnuformi (539 / 543) breytir stöðunni — endurlesa síðuna sem er opin.
+    ['ud539:uppfaert', 'st543:uppfaert'].forEach((ev) => document.addEventListener(ev, () => {
+      Object.keys(SIDUR).forEach((k) => { const v = document.getElementById('view-' + KERFI[k].key); if (v && v.classList.contains('active')) SIDUR[k].reload(); });
+    }));
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 
   window.KerfiThjonustulisti = {
-    opna: (k) => { if (!KERFI[k]) return; if (window.App && App.switchView) App.switchView(lykill(k)); else open(k); },
-    endurhlada: () => Object.keys(KERFI).forEach((k) => { if (S.gogn[k]) saekja(k); }),
-    version: '549'
+    opna: (k) => { if (!KERFI[k]) return; if (window.App && App.switchView) App.switchView(KERFI[k].key); else if (SIDUR[k]) SIDUR[k].open(); },
+    endurhlada: () => Object.keys(SIDUR).forEach((k) => SIDUR[k].reload()),
+    version: '549b'
   };
-  console.log('[549] Kerfisþjónusta — úðakerfi og stigleiðsla');
+  console.log('[549] Úðakerfis- og stigleiðsluþjónusta á ársskoðunarsniði (385)');
 })();

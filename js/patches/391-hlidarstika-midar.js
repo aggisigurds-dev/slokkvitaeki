@@ -24,7 +24,9 @@
   // sama heiti og hópurinn á undan → bara dauf lína (t.d. Sala → Afgreiðsla).
   const SEC = [
     ['Sala',           ['sala', 'gera-rukkun', 'counter', 'workshop', 'vorur', 'opp', 'turbopaint']],
-    ['Viðskiptavinir', ['arsskodun', 'rekstrarfelog', 'brunayfirlit', 'allir-vidsk', 'vidskiptavinir', 'companies', 'tengilidir']],
+    // 07.12.2026: úðakerfis- og stigleiðsluþjónusta (549) í Viðskiptavini — í Skoðunum hefðu þær velt hópheitinu
+    // (fjórar skoðunarsíður á móti þremur viðskiptavinasíðum) og hausinn VIÐSKIPTAVINIR orðið SKOÐANIR.
+    ['Viðskiptavinir', ['arsskodun', 'rekstrarfelog', 'brunayfirlit', 'allir-vidsk', 'vidskiptavinir', 'companies', 'tengilidir', 'kerfi-vatnsudakerfi', 'kerfi-stigleidsla']],
     ['Fjármál',        ['krofu-yfirlit', 'hreyfingarlisti', 'drog', 'kostnadur', 'payrev', 'income', 'bokhalds-yfirlit', 'reikninga-postur', 'aging-report']],
     ['Vettvangur',     ['thjonustu-verkstaedi', 'leidsogn', 'bilstjori', 'aksturslisti', 'mottaka', 'vertid', 'field']],
     ['Tilboð',         ['tilbod', 'samningar', 'tilbodhub']],
