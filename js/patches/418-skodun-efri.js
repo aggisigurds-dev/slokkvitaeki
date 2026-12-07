@@ -417,6 +417,84 @@
     return grid + strim;
   }
 
+  // ── Ársskoðunarspjöldin (414) fyrir Úðakerfis- og Stigleiðsluþjónustu (549) ──────────────────────────────────────────
+  // Agnar 07.12.2026: „Notadu sömu heroboxes og mánudi utlit" — sömu fjögur spjöld og Fyrirtæki í þjónustu (Virði ársþjónustu ·
+  // Búið · Eftir · Fjöldi) og sami strimill. Tölurnar eru reiknaðar úr röðum 549 (v_thjonusta_stada + síðasti reikningur), ekki
+  // lesnar úr KPI-hólfum 385; mánaðasmellir kalla áfram á mánaðarflísar 385 svo sían er ein og sú sama.
+  function mkrA(n, deil) { return isFinite(n) ? (Math.round(n / deil * 10) / 10).toFixed(1).replace('.', ',') : '—'; }
+  function htmlArs(d, rows, root) {
+    var nuM = new Date().getMonth() + 1;
+    var bord = rows.filter(function (r) { return r.i_thjonustu; });
+    var buidR = bord.filter(function (r) { return !!r.skodad_at; }), eftirR = bord.filter(function (r) { return !r.skodad_at; });
+    var buid = buidR.length, eftir = eftirR.length, alls = bord.length;
+    var komin = eftirR.filter(function (r) { return r.skodunarmanudur && r.skodunarmanudur <= nuM; }).length;
+    var anMan = eftirR.filter(function (r) { return !r.skodunarmanudur; }).length;
+    var framundan = eftirR.filter(function (r) { return r.skodunarmanudur && r.skodunarmanudur > nuM; }).length;
+    var summa = function (rr) { return rr.reduce(function (a, r) { return a + (r.verd_fast != null && isFinite(+r.verd_fast) ? +r.verd_fast : 0); }, 0); };
+    var medVerd = bord.filter(function (r) { return r.verd_fast != null; }).length, vantar = alls - medVerd;
+    var total = summa(bord), buidM = summa(buidR), eftirM = summa(eftirR);
+    var deil = total >= 1e6 ? 1e6 : 1e3, ein = total >= 1e6 ? 'm.kr' : 'þ.kr';
+    var medal = medVerd ? total / medVerd : NaN;
+    var iTofl = root.querySelectorAll('table._sk-tbl tbody tr._sk-row').length || root.querySelectorAll('._sk-card').length;
+    var pctBord = alls ? Math.round(buid / alls * 100) : NaN;
+    var eftirMax = Math.max(1, eftir);
+    var manN = []; for (var i = 1; i <= 12; i++) manN[i] = bord.filter(function (r) { return r.skodunarmanudur === i; }).length;
+    var medMan = manN.reduce(function (a, n) { return a + (n || 0); }, 0);
+    var maxH = Math.max(1, Math.max.apply(null, manN.slice(1)));
+    var grid = '' +
+      '<div class="b418-undir"><b>' + isk(alls) + '</b> staðir á borðinu · <b>' + isk(buid) + '</b> búið ' + esc(d.ar) + ' · <b>' + isk(eftir) + '</b> eftir</div>' +
+      '<div class="b418-grid">' +
+        // Virði
+        '<div class="b418-k gull"><div class="b418-i">' + HN +
+          '<div class="b418-m"><span class="led" aria-hidden="true"></span>Virði ársþjónustu ' + esc(d.ar) + '<span class="b418-p">' + isk(alls) + ' staðir</span></div>' +
+          '<div style="display:flex;align-items:flex-end;gap:14px;min-width:0"><div class="b418-t gull">' + esc(mkrA(total, deil)) + '<small>' + ein + '</small></div>' +
+            '<span class="b418-l" style="padding-bottom:5px"><span><i class="gr" aria-hidden="true"></i>Búið <b>' + esc(mkrA(buidM, deil)) + ' ' + ein + '</b><small>' + isk(buid) + ' staðir</small></span><span><i class="gu" aria-hidden="true"></i>Eftir <b>' + esc(mkrA(eftirM, deil)) + ' ' + ein + '</b><small>' + isk(eftir) + ' staðir</small></span></span></div>' +
+          '<div class="b418-s stor" role="img" aria-label="Búið og eftir af virðinu"><span class="gr" style="width:' + w(buidM, total) + '"></span><span class="gu" style="width:' + w(eftirM, total) + '"></span></div>' +
+          '<div class="b418-f3">' +
+            '<div class="b418-f"><span class="l">Meðalstaður</span><span class="v">' + isk(medal) + '<small>kr</small></span></div>' +
+            '<div class="b418-f"><span class="l">' + esc(MAN[nuM - 1]) + '</span><span class="v">' + isk(manN[nuM]) + '<small>staðir</small></span></div>' +
+            '<div class="b418-f" title="Virðið er síðasti reikningur staðarins fyrir kerfið (án vsk)"><span class="l">Verð vantar</span><span class="v">' + isk(vantar) + '<small>staðir</small></span></div>' +
+          '</div>' +
+        '</div></div>' +
+        // Búið
+        '<div class="b418-k graent"><div class="b418-i">' + HN +
+          '<div class="b418-m"><span class="led" aria-hidden="true"></span>Búið ' + esc(d.ar) + '</div>' +
+          '<div class="b418-t">' + isk(buid) + '<small>staðir</small></div>' +
+          '<div class="b418-s" role="img" aria-label="' + (isFinite(pctBord) ? pctBord + '% af borðinu' : '') + '"><span class="gr" style="width:' + w(buid, alls) + '"></span></div>' +
+          '<div class="b418-l"><span><b>' + (isFinite(pctBord) ? pctBord + '%' : '—') + '</b> af borðinu</span><span>af <b>' + isk(alls) + '</b> á borðinu</span></div>' +
+        '</div></div>' +
+        // Eftir
+        '<div class="b418-k rautt"><div class="b418-i">' + HN +
+          '<div class="b418-m"><span class="led" aria-hidden="true"></span>Eftir ' + esc(d.ar) + '</div>' +
+          '<div class="b418-t">' + isk(eftir) + '<small>staðir</small></div>' +
+          '<div class="b418-tikk">' +
+            '<div class="r"><span>Komin á tíma</span><div class="bar"><span class="ra" style="width:' + w(komin, eftirMax) + '"></span></div><b>' + isk(komin) + '</b></div>' +
+            '<div class="r"><span>Framundan</span><div class="bar"><span class="gu" style="width:' + w(framundan, eftirMax) + '"></span></div><b>' + isk(framundan) + '</b></div>' +
+            '<div class="r"><span>Án mánaðar</span><div class="bar"><span class="st" style="width:' + w(anMan, eftirMax) + '"></span></div><b>' + isk(anMan) + '</b></div>' +
+          '</div>' +
+        '</div></div>' +
+        // Fjöldi
+        '<div class="b418-k stal"><div class="b418-i">' + HN +
+          '<div class="b418-m"><span class="led" aria-hidden="true"></span>Fjöldi</div>' +
+          '<div class="b418-t">' + isk(iTofl) + '<small>í töflunni</small></div>' +
+          '<div class="b418-s" role="img" aria-label="' + isk(buid) + ' búið, ' + isk(eftir) + ' eftir"><span class="gr" style="width:' + w(buid, alls) + '"></span><span class="gu" style="width:' + w(eftir, alls) + '"></span></div>' +
+          '<div class="b418-l"><span><i class="gr" aria-hidden="true"></i><b>' + isk(buid) + '</b> búið</span><span><i class="gu" aria-hidden="true"></i><b>' + isk(eftir) + '</b> eftir</span><span class="b418-p ghost" style="height:20px;font-size:10px">af ' + isk(alls) + ' á borðinu</span></div>' +
+        '</div></div>' +
+      '</div>';
+    var strim = '<div class="b418-strim">' +
+      '<div class="hd"><span class="dl" aria-hidden="true"></span>Skoðunarmánuður · ' + esc(d.ar) +
+        '<span class="r"><b>' + isk(medMan) + '</b> með mánuð' + (anMan ? ' · <b>' + isk(alls - medMan) + '</b> án mánaðar' : '') + ' · ' + esc(MAN[nuM - 1]) + ' <b>' + isk(manN[nuM]) + '</b> í dag</span></div>' +
+      '<div class="b418-man" role="group" aria-label="Skoðunarmánuður">' + d.man.map(function (m, i) {
+        var all = /^Allir/i.test(m.nafn), idx = MAN.indexOf(m.nafn) + 1;
+        var n = all ? alls : (idx ? manN[idx] : 0);
+        var cls = (all ? 'all' : '') + (m.on ? ' on' : '') + (!all && idx === nuM ? ' nu' : '');
+        var h = all ? 56 : Math.max(6, Math.round(n / maxH * 52));
+        return '<button type="button" class="' + cls.trim() + '" data-b418="man" data-i="' + i + '" aria-pressed="' + (m.on ? 'true' : 'false') + '" title="' + esc(m.nafn) + ' · ' + isk(n) + '"><i style="height:' + h + 'px"></i><em>' + esc(all ? 'Allir' : m.nafn) + '</em><u>' + isk(n) + '</u></button>';
+      }).join('') + '</div>' +
+    '</div>';
+    return grid + strim;
+  }
+
   // ── tik ──────────────────────────────────────────────────────────────────────────────────────────────────────
   var sidast = {};
   function scope(id) { var h = document.documentElement; return h.getAttribute('data-thm-preset') === 'brunastal' && (innerWidth >= 901 || ALLTAF.indexOf(id) >= 0); }
@@ -448,7 +526,9 @@
     // hólfin teiknast STRAX með „—" þegar 385 hefur teiknað KPI-hólfin en tölurnar eru ókomnar — mældist annars 390 ms
     // gat (kpis 98 px sýnileg, svo okkar 380) og taflan hoppaði 482 → 718
     var d = lesa(root); if (!d) return;
-    var out = html(d) + sius(d, id);
+    var kk = ALLTAF.indexOf(id) >= 0 && window.KerfiThjonustulisti && KerfiThjonustulisti.erKerfisSyn ? KerfiThjonustulisti.erKerfisSyn(id) : null;
+    var kg = kk && KerfiThjonustulisti.gogn ? KerfiThjonustulisti.gogn(kk) : null;
+    var out = (kg ? htmlArs(d, kg, root) : html(d)) + sius(d, id);
     var top = root.querySelector('.b418-top');
     // 26.09.2026: 385 endurteiknar ._sk-root við hverja heimsókn og hólfið okkar hverfur með — nýtt hólf er TÓMT, svo
     // minnið um síðasta streng má ekki segja „óbreytt" (mælt: .b418-top 0 px á annarri heimsókn, spjöldin komu seint/aldrei).
