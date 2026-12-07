@@ -64,14 +64,30 @@
   const aldurTxt = (d) => (d == null ? 'Nýtt' : d <= 0 ? 'Í dag' : d === 1 ? '1 dagur' : d + ' dagar');
 
   function idagMal() { try { const b = B(); return b && b.idagMal ? b.idagMal() : null; } catch (_) { return null; } }
+  function samtMal(skipIds) {
+    try {
+      const sa = window.Samthykkja;
+      if (!sa || !sa.listi || !sa.erSamthykki) return [];
+      return sa.listi().filter((r) => r && sa.erSamthykki(r) && !skipIds.has(r.id)).map((r) => ({
+        id: r.id, teg: 'samthykki', titill: String(r.title || 'Mál #' + r.id).slice(0, 200),
+        lina: sa.aiLine ? sa.aiLine(r) : '', dagar: sa.ageDays ? sa.ageDays(r) : dagar(r)
+      }));
+    } catch (_) { return []; }
+  }
   function bunki() {
-    const l = [], im = idagMal();
-    if (im) (im.forgang || []).concat(im.skilabod || []).forEach((m) => l.push({ k: 'm', id: m.id, m }));
+    const l = [], seen = new Set(), im = idagMal();
+    if (im) (im.forgang || []).concat(im.skilabod || []).forEach((m) => { seen.add(m.id); l.push({ k: 'm', id: m.id, m }); });
+    samtMal(seen).forEach((m) => { seen.add(m.id); l.push({ k: 'm', id: m.id, m }); });
     const ba = BA();
     if (ba && ba.S && Array.isArray(ba.S.tilbuin)) ba.S.tilbuin.forEach((v) => l.push({ k: 'v', id: v.id, v }));
     return l;
   }
-  const afgFjoldi = () => { const ba = BA(), im = idagMal(); return (im ? (im.forgang || []).length + (im.skilabod || []).length : 0) + (ba && ba.S && Array.isArray(ba.S.tilbuin) ? ba.S.tilbuin.length : 0); };
+  const afgFjoldi = () => {
+    const seen = new Set(), im = idagMal(), ba = BA();
+    if (im) (im.forgang || []).concat(im.skilabod || []).forEach((m) => seen.add(m.id));
+    samtMal(seen).forEach((m) => seen.add(m.id));
+    return seen.size + (ba && ba.S && Array.isArray(ba.S.tilbuin) ? ba.S.tilbuin.length : 0);
+  };
   const afgBidur = () => { const ba = BA(); return !ba || !ba.S || !Array.isArray(ba.S.tilbuin); };
 
   // Gamli halinn: opin mál eldri en 14 daga. Mál sem standa þegar í Afgreiðslu (forgangsmál/skilaboð/samþykki) eru EKKI hér —
@@ -143,7 +159,7 @@
       const virkur = sel && sel.k === x.k && sel.id === x.id;
       let teg, tx, hr = '';
       if (x.k === 'm') {
-        teg = x.m.teg === 'skilabod' ? 'Skilaboð' : 'Forgangsmál';
+        teg = x.m.teg === 'skilabod' ? 'Skilaboð' : x.m.teg === 'samthykki' ? 'Samþykki' : 'Forgangsmál';
         tx = '<span class="sj-qx">' + esc(String(x.m.titill || '').slice(0, 120)) + '</span>';
         hr = esc(aldurTxt(x.m.dagar));
       } else {
@@ -160,11 +176,49 @@
   function smatt(sel) {
     if (!sel) return '';
     if (sel.k === 'm') {
-      const m = sel.m, sk = m.teg === 'skilabod';
-      return '<div class="sj-card"><div class="sj-ch"><span class="sj-kick">' + (sk ? 'Ný skilaboð' : 'Þarf að bregðast við') + '</span><span class="sj-age">Á borðinu: ' + esc(aldurTxt(m.dagar)) + '</span></div>' +
-        '<h2 class="sj-h2">' + esc(m.titill) + '</h2>' + (m.lina ? '<p class="sj-p">' + esc(m.lina) + '</p>' : '') +
-        '<div class="sj-act"><button type="button" class="sj-go" data-t5="sj-mal" data-id="' + esc(m.id) + '">Opna málið ›</button>' +
-        '<button type="button" class="sj-sec" data-t5="done" data-id="' + esc(m.id) + '">✓ Lokið</button></div></div>';
+      const m = sel.m, b = B(), sa = window.Samthykkja;
+      const r = rader().find((x) => x.id === m.id) || null;
+      const kick = m.teg === 'skilabod' ? 'Ný skilaboð' : m.teg === 'samthykki' ? 'Bíður samþykkis' : 'Þarf að bregðast við';
+      const co = r && r.fyrirtaeki_id ? '<a class="sj-co" href="#company/' + esc(r.fyrirtaeki_id) + '" data-t5="fyr-id" data-fid="' + esc(r.fyrirtaeki_id) + '">' +
+        esc(r.customer_nafn || ('Fyrirtæki #' + r.fyrirtaeki_id)) + ' ›</a>' : (r && r.customer_nafn ? '<span class="sj-co-txt">' + esc(r.customer_nafn) + '</span>' : '');
+      const sam = r && r.summary && !/^DRAFT\|/.test(String(r.summary).trim()) ? String(r.summary).trim() : (m.lina || '');
+      const notur = r && r.notes ? String(r.notes).trim() : '';
+      let postHtml = '';
+      if (r && b && b.isPost && b.isPost(r)) {
+        const p = b.postOf ? b.postOf(r) : null;
+        if (p === undefined && b.loadPost) { b.loadPost(r); postHtml = '<div class="sj-post"><span class="sj-age">Sæki póst…</span></div>'; }
+        else if (p) {
+          const efni = String(p.body_preview || p.snippet || '').trim();
+          postHtml = '<div class="sj-post"><div class="sj-ph"><b>' + esc(p.sender_name || p.sender_email || 'Sendandi') + '</b>' +
+            (p.subject ? ' · <span>' + esc(p.subject) + '</span>' : '') + '</div>' +
+            (efni ? '<div class="sj-pb">' + esc(efni.slice(0, 800)) + (efni.length > 800 ? '…' : '') + '</div>' : '') + '</div>';
+        }
+      }
+      const erSamt = !!(r && sa && sa.erSamthykki && sa.erSamthykki(r));
+      const samtHtml = !erSamt ? '' : '<div class="sj-samt"><div class="sj-act">' +
+        '<button type="button" class="sj-go" data-t5="sj-samt" data-id="' + esc(m.id) + '" data-svar="samthykkt">✓ Samþykkja</button>' +
+        '<button type="button" class="sj-sec" data-t5="sj-samt" data-id="' + esc(m.id) + '" data-svar="vinnsla">▶ Í vinnslu</button>' +
+        '<button type="button" class="sj-sec" data-t5="sj-samt" data-id="' + esc(m.id) + '" data-svar="hafnad">✕ Hafna</button></div>' +
+        '<div class="sj-sky"><input type="text" class="sj-inp" data-sj-sky="' + esc(m.id) + '" placeholder="Skýring til Claude (ef þarf að endurmeta)…">' +
+        '<button type="button" class="sj-sec" data-t5="sj-samt" data-id="' + esc(m.id) + '" data-svar="endurmeta">💬 Senda til Claude</button></div></div>';
+      const svarTakki = (r && b && b.isPost && b.isPost(r))
+        ? '<button type="button" class="sj-go" data-t5="sj-reply" data-id="' + esc(m.id) + '">✉️ Svara pósti</button>' : '';
+      const dskTakki = (r && b && b.dagskrarTakki) ? b.dagskrarTakki(r) : '';
+      return '<div class="sj-card"><div class="sj-ch"><span class="sj-kick">' + esc(kick) + '</span>' + co +
+        '<span class="sj-age">Á borðinu: ' + esc(aldurTxt(m.dagar)) + '</span></div>' +
+        '<h2 class="sj-h2">' + esc(m.titill) + '</h2>' +
+        (sam ? '<p class="sj-p"><b>' + esc(sam) + '</b></p>' : '') +
+        (notur && notur !== sam ? '<div class="sj-notes">' + esc(notur.slice(0, 1400)) + (notur.length > 1400 ? '…' : '') + '</div>' : '') +
+        postHtml + samtHtml +
+        '<div class="sj-act">' + svarTakki +
+        '<button type="button" class="' + (svarTakki || erSamt ? 'sj-sec' : 'sj-go') + '" data-t5="done" data-id="' + esc(m.id) + '">✓ Lokið</button>' +
+        dskTakki +
+        '<button type="button" class="sj-sec" data-t5="sj-snooze" data-id="' + esc(m.id) + '">💤 Fresta 7 d.</button>' +
+        '<button type="button" class="sj-sec" data-t5="fela" data-fl="forgangsmal:mal:' + esc(m.id) + '" data-fe="forgangsmal" data-fd="' + esc(m.titill) + '">✕ Fela</button>' +
+        '<button type="button" class="sj-sec" data-t5="sj-mal" data-id="' + esc(m.id) + '">Opna fullt mál ›</button></div>' +
+        '<div class="sj-assign"><span>Færa af mínu borði:</span>' +
+        ['Bjarndís', 'Anni', 'Binni', ''].map((w) => '<button type="button" class="sj-chip" data-t5="sj-assign" data-id="' + esc(m.id) + '" data-w="' + esc(w) + '">' + (w ? '→ ' + esc(w) : '→ Master') + '</button>').join('') +
+        '</div></div>';
     }
     const ba = BA();
     return ba && ba.opidHtml ? '<div class="baf sj-baf">' + ba.opidHtml(sel.v) + '</div>' : '';
@@ -253,6 +307,22 @@
       }
       case 'sj-gamla': stjornstodVista(false); return true;
       case 'sj-nytt': stjornstodVista(true); return true;
+      case 'sj-reply': if (b && b.reply) b.reply(Number(el.dataset.id)); return true;
+      case 'sj-assign': if (b && b.setjaA) b.setjaA(Number(el.dataset.id), el.dataset.w || null); return true;
+      case 'sj-snooze': {
+        const id = Number(el.dataset.id), sa = window.Samthykkja;
+        if (sa && sa.snooza) sa.snooza(id, 7).then((ok) => toast(ok ? 'Frestað um 7 daga' : 'Frestun vistaðist ekki', !ok));
+        return true;
+      }
+      case 'sj-samt': {
+        const id = Number(el.dataset.id), sv = el.dataset.svar, sa = window.Samthykkja;
+        const root = b && b.root ? b.root() : null;
+        const inp = root && root.querySelector('[data-sj-sky="' + id + '"]');
+        const sky = sv === 'endurmeta' && inp ? inp.value.trim() : '';
+        if (sv === 'endurmeta' && !sky) { toast('Skrifaðu stutta skýringu fyrst.', true); if (inp) inp.focus(); return true; }
+        if (sa && sa.svara) sa.svara(id, sv, sky);
+        return true;
+      }
       default: return false;
     }
   }
@@ -266,9 +336,9 @@
     const NOT = ':host([data-stjornstod]:not([data-sj-fleira]))';
     const AF = ':host([data-stjornstod][data-sj-flipi="afgreidsla"])', HA = ':host([data-stjornstod][data-sj-flipi="halinn"])';
     return [
-      // Það sem fer: KPI-spjöld, hamastika og einingaflipar (nema „Fleira" sé opið).
+      // Það sem fer: KPI-spjöld, hamastika, einingaflipar og Merkja-og-keyra-stikan (nema „Fleira" sé opið).
       H + ' .kpis{display:none}',
-      NOT + ' .modes,' + NOT + ' .flipar{display:none}',
+      NOT + ' .modes,' + NOT + ' .flipar,' + NOT + ' .mk-bar{display:none!important}',
       // Afgreiðsla og Gamli halinn eru eigin sýn: dagskrárhluti borðsins bíður á meðan.
       AF + ' .layout,' + AF + ' section.nedst,' + HA + ' .layout,' + HA + ' section.nedst{display:none}',
       // Hetjan þjöppuð (V2 var 214 px á hæð) — fyrsti skjárinn er vinnusvæði, ekki auglýsing.
@@ -326,6 +396,15 @@
       '.sj-go,.sj-sec{min-height:44px;padding:0 20px;border:0;border-radius:10px;font:600 14px Poppins,system-ui,sans-serif;cursor:pointer}',
       '.sj-go{background:' + APP + ';color:#fff;box-shadow:0 6px 16px rgba(255,103,2,.35)}',
       '.sj-sec{background:#fff;color:' + INK + ';box-shadow:inset 0 0 0 1px ' + LINE + '}.sj-sec:hover{background:#f6f9fd}',
+      '.sj-co{font:600 13px Poppins,system-ui,sans-serif;color:#c2410c;text-decoration:none}.sj-co:hover{text-decoration:underline}',
+      '.sj-co-txt{font:600 13px Poppins,system-ui,sans-serif;color:' + INK2 + '}',
+      '.sj-notes,.sj-post{padding:12px 14px;border-radius:10px;background:' + SOFT + ';border:1px solid ' + LINE + ';font:13.5px/1.55 Poppins,system-ui,sans-serif;color:' + INK + ';white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto}',
+      '.sj-ph{font:13px Poppins,system-ui,sans-serif;color:' + INK2 + ';margin-bottom:6px;white-space:normal}.sj-pb{color:' + INK + '}',
+      '.sj-samt{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:10px;background:#fff7ed;border:1px solid #fed7aa}',
+      '.sj-sky{display:flex;flex-wrap:wrap;gap:8px}',
+      '.sj-inp{flex:1 1 220px;min-height:40px;padding:0 12px;border:1px solid ' + LINE + ';border-radius:8px;background:#fff;color:' + INK + ';font:13.5px Poppins,system-ui,sans-serif}',
+      '.sj-assign{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding-top:10px;border-top:1px solid #e7ecf3;font:500 12.5px Poppins,system-ui,sans-serif;color:' + MUTED + '}',
+      '.sj-chip{min-height:32px;padding:0 10px;border:1px solid ' + LINE + ';border-radius:8px;background:#fff;color:' + INK + ';font:500 12.5px Poppins,system-ui,sans-serif;cursor:pointer}.sj-chip:hover{background:#f6f9fd}',
       // Gamli halinn.
       '.sj-bks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}',
       '.sj-bk{padding:0 0 10px;border-right:1px solid ' + LINE + ';min-width:0}.sj-bk:last-child{border-right:0}',
@@ -342,5 +421,5 @@
     ].join('\n');
   }
 
-  window.Stjornstod = { virkt, stilla, css, html, smellur, S, version: '553' };
+  window.Stjornstod = { virkt, stilla, css, html, smellur, flipi, fleira: () => S.fleira, S, version: '553b' };
 })();

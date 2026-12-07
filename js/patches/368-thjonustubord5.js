@@ -6041,7 +6041,9 @@
     if (window.Stjornstod) Stjornstod.stilla(v, n);     // 553: data-stjornstod + V2-litir á EFTIR 507 (aðeins Agnar)
     // Hamur sem var falinn í ⚙ (eða opnaður úr öðru, t.d. vinnublaði) er ekki sýndur — lent á sýnilegum ham.
     if (hamFalinnHja(n, c.mode)) { c.mode = lendingarHamur(n, ''); S.filter = (M(c.mode) || MODES.thjonusta).filter || 'allt'; }
-    const mode = M(c.mode) || MODES.thjonusta;
+    const sj = !!(window.Stjornstod && Stjornstod.virkt(n));   // 553: ný Stjórnstöð (Agnar) — stóru Claude-spjöldin neðst eru ekki teiknuð
+    const sjFokus = sj && !(Stjornstod.fleira && Stjornstod.fleira()) && (Stjornstod.flipi && Stjornstod.flipi()) === 'dagskra';
+    const mode = sjFokus ? Object.assign({}, M(MITT_HAM) || MODES.mitt, { first: ['dagskra'] }) : (M(c.mode) || MODES.thjonusta);
     const master = masterRows(), mine = mineRows(), baraMitt = !!c.baraMitt;
     // 368y: vinnusvæðis-hamur (rymi) fær alla breiddina — engar einingar til hliðar, engin KPI-spjöld. 368aa: einingahamur
     // (board:false án rymi) teiknar aðeins sínar einingar; mál opnað úr einingu birtist hægra megin.
@@ -6059,7 +6061,6 @@
     const ppl = folk();
     // Efsta stikan (leit, Mitt vinnuborð, Sannreyna, + Nýtt mál) er verkfæri eigandans — sjá hausinn hér að neðan.
     const stjornStika = n === 'Agnar';
-    const sj = !!(window.Stjornstod && Stjornstod.virkt(n));   // 553: ný Stjórnstöð (Agnar) — stóru Claude-spjöldin neðst eru ekki teiknuð
 
     // „Bara mitt borð" = tómt vinnusvæði (Agnar 11.09.2026: „Þegar bara starfsmannaborð er valið, þá á allt að vera
     // tómt"): engar einingar og engin KPI-spjöld — aðeins borðið manns sjálfs. Einingarnar eru þá heldur ekki teiknaðar,
@@ -7965,6 +7966,7 @@
     opnaMal: id => { const c = cfg(); c.mode = 'thjonusta'; S.filter = MODES.thjonusta.filter || 'allt'; S.synd = PAGE; S.view = 'master'; S.sel[nu()] = id; render(); vistaCfg({ mode: c.mode }); },
     // 553 Stjórnstöð: gögnin í Afgreiðslu (forgangsmál + skilaboð, sama og eining 28/31) og „Dagskrá & vikan" = Mitt vinnuborð með Dagskrána eina í flipa.
     idagMal,
+    isPost, postOf, loadPost, reply, setjaA, dagskrarTakki,
     dagskraFlipi: () => {
       if (mittHamur().first.indexOf('dagskra') < 0) return false;
       const c = cfg();

@@ -47,8 +47,19 @@ function hlada(opts = {}) {
   };
   const Bord368 = {
     render() { kallad.push('render'); }, toast(t, v) { tost.push({ t, v: !!v }); },
-    root: () => ({}), idagMal: () => opts.idag || { forgang: [], skilabod: [] },
+    root: () => ({ querySelector: () => null }), idagMal: () => opts.idag || { forgang: [], skilabod: [] },
     opnaMal(id) { kallad.push('opnaMal:' + id); }, dagskraFlipi() { kallad.push('dagskraFlipi'); return true; },
+    isPost: (r) => !!(r && r.source === 'email'), postOf: (r) => (opts.postMap && r ? opts.postMap[r.id] : false),
+    loadPost(r) { kallad.push('loadPost:' + r.id); }, reply(id) { kallad.push('reply:' + id); },
+    setjaA(id, w) { kallad.push('setjaA:' + id + ':' + (w || '')); },
+    dagskrarTakki: (r) => '<button type="button" data-t5="vd-add" data-id="' + r.id + '">🗓 Á dagskrá</button>',
+  };
+  const Samthykkja = opts.samt === false ? undefined : {
+    listi: () => (opts.samtList || []),
+    erSamthykki: (r) => !!(r && Array.isArray(r.tags) && r.tags.includes('samthykki')),
+    svara(id, sv, sky) { kallad.push('samt:' + id + ':' + sv + ':' + (sky || '')); },
+    snooza(id, d) { kallad.push('snooze:' + id + ':' + d); return Promise.resolve(true); },
+    ageDays: () => 5, aiLine: (r) => r.summary || '',
   };
   const verk = opts.verk;
   const BordAfgreidsla = verk === undefined ? undefined : {
@@ -59,7 +70,7 @@ function hlada(opts = {}) {
   const vidmot = {};
   const Vidmot = { lesa: (k, d) => (k in vidmot ? vidmot[k] : d), setja: (k, v) => { vidmot[k] = v; } };
   const document = { addEventListener() {}, getElementById: () => ({}), createElement: () => ({}), head: { appendChild() {} } };
-  const ctx = { AppSettings, Bord368, BordAfgreidsla, Vidmot, document, console, Thjonustubord5: { rows: () => opts.rows || [] } };
+  const ctx = { AppSettings, Bord368, BordAfgreidsla, Samthykkja, Vidmot, document, console, Thjonustubord5: { rows: () => opts.rows || [] } };
   ctx.window = ctx;
   vm.runInNewContext(KODI, ctx, { filename: SKRA });
   return { SJ: ctx.Stjornstod, vistanir, tost, kallad, geymt, vidmot };
@@ -246,7 +257,36 @@ test('CSS: hver regla er undir :host([data-stjornstod…]) eða er .sj-* / @cont
     assert.ok(ok, 'regla utan afmörkunar: ' + r.slice(0, 80));
   }
   assert.match(css, /\.kpis\{display:none\}/);
+  assert.match(css, /\.mk-bar\{display:none!important\}/);
   assert.match(css, /\.layout/);
+});
+
+test('bein-afgreiðsla á forgangsmáli: póstur, samþykki, úthlutun, fresta og fela', async () => {
+  const rows = [
+    { id: 9, status: 'nytt', title: 'Eva: spurning', source: 'email', fyrirtaeki_id: 42, customer_nafn: 'Heimaleiga', notes: 'Full lýsing á máli', tags: ['forgangsmal', 'samthykki'] },
+  ];
+  const postMap = { 9: { sender_name: 'Eva', subject: 'Ný íbúð', body_preview: 'Getið þið skoðað?' } };
+  const { SJ, kallad } = hlada({
+    rows, postMap,
+    idag: { forgang: [{ id: 9, teg: 'forgang', titill: 'Eva: spurning', lina: 'Mikilvægt', dagar: 2 }], skilabod: [] },
+  });
+  smella(SJ, 'sj-flipi', { v: 'afgreidsla' });
+  const h = SJ.html('Agnar');
+  assert.match(h, /data-t5="fyr-id" data-fid="42"/);
+  assert.match(h, /Full lýsing á máli/);
+  assert.match(h, /Getið þið skoðað\?/);
+  assert.match(h, /data-t5="sj-reply" data-id="9"/);
+  assert.match(h, /data-t5="sj-samt" data-id="9" data-svar="samthykkt"/);
+  assert.match(h, /data-t5="sj-assign" data-id="9" data-w="Bjarndís"/);
+  assert.match(h, /data-t5="fela" data-fl="forgangsmal:mal:9"/);
+  smella(SJ, 'sj-reply', { id: '9' });
+  smella(SJ, 'sj-assign', { id: '9', w: 'Bjarndís' });
+  smella(SJ, 'sj-snooze', { id: '9' }); await bida();
+  smella(SJ, 'sj-samt', { id: '9', svar: 'samthykkt' });
+  assert.ok(kallad.includes('reply:9'));
+  assert.ok(kallad.includes('setjaA:9:Bjarndís'));
+  assert.ok(kallad.includes('snooze:9:7'));
+  assert.ok(kallad.includes('samt:9:samthykkt:'));
 });
 
 test('tengingar: 368 kallar á 553 á réttum stöðum og index.html hleður skrána', () => {
@@ -254,6 +294,7 @@ test('tengingar: 368 kallar á 553 á réttum stöðum og index.html hleður skr
   assert.match(bord, /Stjornstod\.stilla\(v, n\)/);
   assert.match(bord, /Stjornstod\.html\(n\)/);
   assert.match(bord, /Stjornstod\.css\(\)/);
+  assert.match(bord, /sjFokus/);
   assert.match(bord, /a\.indexOf\('sj-'\) === 0 && window\.Stjornstod/);
   assert.ok(bord.indexOf('ThbThemaBh2.stilla(v, n)') < bord.indexOf('Stjornstod.stilla(v, n)'), '553 stillir á EFTIR 507 (annars tæki 507 data-thema af)');
   assert.match(bord, /dagskraFlipi/);
