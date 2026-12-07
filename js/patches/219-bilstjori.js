@@ -708,6 +708,13 @@
 .bt .seg__btn{flex:1;height:42px;border-radius:11px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;border:1px solid rgba(20,24,34,.14);background:#fff;color:var(--ink-2);box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
 .bt .seg__btn.is-active{border:1px solid #0c5e30;background:var(--green);color:#fff;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.4),0 4px 10px -4px rgba(12,80,40,.5)}
 .bt .icon-btn.is-on{background:var(--green);color:#fff}
+.bt .bs-cardimg{display:none}
+@media (max-width:899px){
+  #view-bilstjori .bt .stop__body{align-items:stretch!important}
+  #view-bilstjori .bt .bs-cardimg{display:block;flex:none;width:84px;align-self:stretch;object-fit:cover;border-radius:12px;background:#dfe3ea;border:1px solid rgba(20,24,34,.12)}
+  #view-bilstjori .bt .bs-cardimg._tom{background:repeating-linear-gradient(135deg,#eef1f5 0 8px,#e7ebf1 8px 16px);border:1px dashed rgba(20,24,34,.18)}
+  #view-bilstjori #_bs-vakt{display:none!important}
+}
 .bt .field{width:100%;resize:none;padding:11px 13px;border-radius:11px;border:1px solid rgba(20,24,34,.14);background:#f6f8fb;color:#141822;font-family:inherit;font-size:13.5px;outline:none}
 .bt .card--alert{border:1px solid #f3c6c4;background:linear-gradient(180deg,#fff,#fdf1f1)}
 .bt .card--alert .field{background:#fff}
@@ -1143,6 +1150,13 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
       + (monthName ? ' · 📅 ' + monthName : '')
       + ' · ' + (insYear ? 'síðast ' + insYear : 'óskoðað');
     const ph = phoneOf(c);
+    // 07.12.2026 (Agnar: „helst að koma inn húsamyndinni inn í mobile view"): húsamyndin (367 ByggingMynd) á spjaldið.
+    // Sýnd aðeins á síma (<900px) um CSS; á spjaldtölvu sér 396 um Myndir-sýnina.
+    const _bm = (window.ByggingMynd && ByggingMynd.lesaMynd) ? ByggingMynd.lesaMynd(c.id) : null;
+    const myndUrl = (_bm && _bm.url && !_bm.engin) ? String(_bm.url) : '';
+    const myndHtml = myndUrl
+      ? '<img class="bs-cardimg" src="' + esc(myndUrl) + '" loading="lazy" alt="" referrerpolicy="no-referrer">'
+      : '<div class="bs-cardimg _tom" aria-hidden="true"></div>';
     return (
       '<div class="stop' + (done ? ' is-done' : '') + '" role="button" tabindex="0" data-id="' + c.id + '" data-co-id="' + c.id + '">' +
         '<span class="stop__rail stop__rail--' + variant + '"></span>' +
@@ -1157,6 +1171,7 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
               '<span class="stop__meta">🧯 ' + nUnits + ' tæki · <button class="_bs-man" type="button" data-id="' + c.id + '" data-m="' + m + '" title="Skoðunarmánuður — smelltu til að breyta áætluninni">📅 ' + (monthName || 'enginn mánuður') + ' ▾</button> · ' + (insYear ? 'síðast ' + insYear : 'óskoðað') + '</span>' +
             '</div>' +
           '</div>' +
+          myndHtml +
         '</div>' +
         '<div class="stop__actions">' +
           '<button class="act act--maps" type="button" data-maps data-id="' + c.id + '"' + (x.coord ? '' : ' disabled') + '>↗ Keyra þangað</button>' +
