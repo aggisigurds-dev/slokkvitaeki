@@ -24,7 +24,11 @@
   if (window.__skodunEfri418) return;
   window.__skodunEfri418 = true;
 
-  var VIEWS = ['view-brunaskra', 'view-slokkvikerfi'];
+  var VIEWS = ['view-brunaskra', 'view-slokkvikerfi', 'view-kerfi-vatnsudakerfi', 'view-kerfi-stigleidsla'];
+  // 549 (07.12.2026, Agnar: „Helst bara copy paste med ödrum filterum“ · „Þetta er ömulega ljótt“): Úðakerfis- og
+  // Stigleiðsluþjónusta fá spjöldin á ÖLLUM breiddum, líka í síma (hinar tvær halda sínu: tölva ≥ 901 px eingöngu).
+  var ALLTAF = ['view-kerfi-vatnsudakerfi', 'view-kerfi-stigleidsla'];
+  var VR = VIEWS;   // sýnirnar sem r()/rv() skrifa reglur fyrir — skipt tímabundið við smíði símablokkarinnar
   var MONO = '"JetBrains Mono",ui-monospace,monospace';
   var SANS = '"IBM Plex Sans",system-ui,-apple-system,sans-serif';
   var DISPLAY = '"Playfair Display",Georgia,serif';
@@ -53,11 +57,11 @@
   function blek(css) { return css.replace(/(^|;)color:([^;!]+)(?=;|$)/g, '$1color:$2!important'); }
   // ein regla fyrir báðar sýnirnar; `sel` með '::before/::after' fær gervi-auðkennin á undan
   function r(sel, css) {
-    return VIEWS.map(function (id) {
+    return VR.map(function (id) {
       return sel.split(',').map(function (s) { var m = s.trim().match(/^(.*?)(::?(?:before|after))$/); var S = 'html[data-thm-preset="brunastal"] body #' + id + ' '; return S + (m ? m[1] + F + m[2] : s.trim() + F); }).join(',');
     }).join(',') + '{' + blek(css) + '}';
   }
-  function rv(sel, css) { return VIEWS.map(function (id) { return 'html[data-thm-preset="brunastal"] body #' + id + sel + F; }).join(',') + '{' + blek(css) + '}'; }
+  function rv(sel, css) { return VR.map(function (id) { return 'html[data-thm-preset="brunastal"] body #' + id + sel + F; }).join(',') + '{' + blek(css) + '}'; }
   function rammi(cls, frame, inni) {
     return [
       r('.b418-k.' + cls, 'background:' + frame + ';background-color:#07090e;padding:1.5px;position:relative;clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px));filter:drop-shadow(0 12px 24px rgba(0,0,0,.6));min-width:0'),
@@ -68,7 +72,7 @@
     ].join('\n');
   }
 
-  var rules = [
+  function reglur() { return [
     // ── síðan: djúpt skarp-stál út í kanta ─────────────────────────────────────────────
     rv('', 'background-color:#080a0f!important;background-image:radial-gradient(ellipse at 17% 0%,#1f150c 0%,transparent 38%),linear-gradient(180deg,#0c1018 0%,#07090e 65%)!important;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility'),
     r('.main-panel', 'padding:0!important;max-width:none!important'),
@@ -266,8 +270,21 @@
     r('table._sk-tbl tbody td', 'height:58px!important;padding:6px 10px!important;border-top:1px solid #edf0f4!important;color:#1f2530;vertical-align:middle!important'),
     r('table._sk-tbl tbody tr._sk-row:nth-child(odd) td', 'background:#fafbfd'),
     r('table._sk-tbl tbody tr._sk-row:hover td', 'background:#f3f5f9!important')
-  ];
-  var css = '@media (min-width:901px){' + rules.join('\n') + '}';
+  ]; }
+  var css = '@media (min-width:901px){' + reglur().join('\n') + '}';
+  // Síminn (549): sömu reglur fyrir ALLTAF-sýnirnar + símalagið — hetjan og Fjöldi í fullri breidd, Búið/Eftir hlið við hlið (eins og 414/417)
+  VR = ALLTAF;
+  css += '\n@media (max-width:900px){' + reglur().concat([
+    r('._sk-root', 'padding:14px 12px 24px!important'),
+    r('.b418-grid', 'grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important'),
+    r('.b418-k.gull,.b418-k.stal', 'grid-column:1 / -1'),
+    r('.b418-t', 'font-size:30px!important'),
+    r('._sk-hd h1', 'font-size:30px!important'),
+    r('.b418-man', 'grid-template-columns:40px repeat(12,minmax(0,1fr))!important;gap:3px!important'),
+    r('.b418-man button em', 'font-size:9.5px!important;letter-spacing:0!important'),
+    rv('.b418-on #_sk-leit', 'flex:1 1 100%!important;min-width:0!important')
+  ]).join('\n') + '}';
+  VR = VIEWS;
   var st = document.getElementById('_skodun-efri-418-css');
   if (!st) { st = document.createElement('style'); st.id = '_skodun-efri-418-css'; document.head.appendChild(st); }
   st.textContent = css;
@@ -402,7 +419,7 @@
 
   // ── tik ──────────────────────────────────────────────────────────────────────────────────────────────────────
   var sidast = {};
-  function scope() { var h = document.documentElement; return h.getAttribute('data-thm-preset') === 'brunastal' && innerWidth >= 901; }
+  function scope(id) { var h = document.documentElement; return h.getAttribute('data-thm-preset') === 'brunastal' && (innerWidth >= 901 || ALLTAF.indexOf(id) >= 0); }
   function smellur(e) {
     var root = e.target.closest('._sk-root'); if (!root) return;
     var fl = e.target.closest('[data-b418="fleiri"]');
@@ -427,7 +444,7 @@
     var view = document.getElementById(id); if (!view) return;
     var root = view.querySelector('._sk-root'); if (!root) return;
     var kpis = root.querySelector('._sk-kpis');
-    if (!scope() || !kpis) { window.__b418dbg.early.push(id + ':' + (kpis ? 'scope' : 'kpis')); if (view.classList.contains('b418-on')) view.classList.remove('b418-on'); var g = root.querySelector('.b418-top'); if (g) g.remove(); sidast[id] = ''; return; }
+    if (!scope(id) || !kpis) { window.__b418dbg.early.push(id + ':' + (kpis ? 'scope' : 'kpis')); if (view.classList.contains('b418-on')) view.classList.remove('b418-on'); var g = root.querySelector('.b418-top'); if (g) g.remove(); sidast[id] = ''; return; }
     // hólfin teiknast STRAX með „—" þegar 385 hefur teiknað KPI-hólfin en tölurnar eru ókomnar — mældist annars 390 ms
     // gat (kpis 98 px sýnileg, svo okkar 380) og taflan hoppaði 482 → 718
     var d = lesa(root); if (!d) return;
