@@ -150,9 +150,9 @@
     '#companies-main .p2-mono{width:42px;height:42px;border-radius:10px;flex:none;display:flex;align-items:center;justify-content:center;font:800 18px ' + SERIF + ';background:linear-gradient(145deg,#0d0102 0%,#380506 20%,#6c0d10 43%,#971515 53%,#420607 74%,#100102 100%)}' +
     '#companies-main .p2-haus .p2-nafn,#companies-main .p2-haus h1{margin:0;font:800 22px/1.1 ' + SERIF + ';letter-spacing:-.005em;overflow-wrap:anywhere;color:#fff!important;-webkit-text-fill-color:#fff!important;text-shadow:0 2px 6px rgba(0,0,0,.55)!important}' +
     '#companies-main .p2-haus .p2-ktlina{display:flex;align-items:center;gap:6px;margin-top:4px;flex-wrap:wrap;font:12px ' + MONO + ';color:#d9dee6!important;-webkit-text-fill-color:#d9dee6!important}' +
-    '#companies-main .p2-merki{font:700 11.5px ' + MONO + ';background:#eceff4;color:#11141c;border-radius:5px;padding:1px 7px;text-decoration:none}' +
+    '#companies-main .p2-merki,#companies-main .p2-haus .p2-merki{font:700 11.5px ' + MONO + ';background:#eceff4;color:#11141c!important;-webkit-text-fill-color:#11141c!important;border-radius:5px;padding:1px 7px;text-decoration:none}' +
     /* 24.11.2026: Úr þjónustu (405 setur data-st="stal") var grænt því aðeins ut/af voru rautt — dark metal red eins og .p2-mono */
-    '#companies-main .p2-plata{font:700 11px ' + MONO + ';letter-spacing:.1em;border-radius:5px;padding:1px 7px;color:#fff;background:linear-gradient(145deg,#06331a,#16783f);text-transform:uppercase}' +
+    '#companies-main .p2-plata,#companies-main .p2-haus .p2-plata{font:700 11px ' + MONO + ';letter-spacing:.1em;border-radius:5px;padding:1px 7px;color:#fff!important;-webkit-text-fill-color:#fff!important;background:linear-gradient(145deg,#06331a,#16783f);text-transform:uppercase}' +
     '#companies-main .p2-plata[data-st="ut"],#companies-main .p2-plata[data-st="af"],#companies-main .p2-plata[data-st="stal"]{background:' + R_RAUTT + '}' +
     '#companies-main .p2-skod{display:flex;align-items:center;gap:10px;border-radius:10px;padding:6px 12px;color:#fff;background:' + GRAENN + '}' +
     '#companies-main .p2-skod[data-s="am"]{background:linear-gradient(150deg,#5a3f08,#9a6a14)}' +
