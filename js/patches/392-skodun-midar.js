@@ -20,7 +20,9 @@
   if (window.__skodunMidarInstalled) return;
   window.__skodunMidarInstalled = true;
 
-  const VIEWS = ['view-slokkvikerfi', 'view-brunaskra'];
+  const VIEWS = ['view-slokkvikerfi', 'view-brunaskra', 'view-kerfi-vatnsudakerfi', 'view-kerfi-stigleidsla'];
+  // 549 (07.12.2026, Agnar: „Helst bara copy paste med ödrum filterum“): Úðakerfis- og Stigleiðsluþjónusta fá útlitið á ÖLLUM breiddum
+  const ALLTAF = ['view-kerfi-vatnsudakerfi', 'view-kerfi-stigleidsla'];
   const MONO = '"JetBrains Mono",ui-monospace,monospace';
   const SANS = '"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif';
   const DISPLAY = '"Playfair Display",Georgia,serif';
@@ -36,10 +38,11 @@
   const REDP = 'linear-gradient(145deg,#100203 0%,#330607 30%,#6b1114 55%,#2a0506 80%,#0c0102 100%)';
   const GOLDP = 'linear-gradient(145deg,#120c02 0%,#2f2105 30%,#7a5a0e 55%,#2a1e05 80%,#0f0a01 100%)';
 
-  function css() {
+  function css(V) {
+    V = V || VIEWS;
     // Eitt regluspjald fyrir báðar sýnirnar: hver regla er skrifuð fyrir bæði auðkennin.
-    const R = (sel, body) => VIEWS.map(id => 'html body #' + id + ' ' + sel).join(',') + '{' + body + '}';
-    const SELF = (body) => VIEWS.map(id => 'html body #' + id).join(',') + '{' + body + '}';
+    const R = (sel, body) => V.map(id => 'html body #' + id + ' ' + sel).join(',') + '{' + body + '}';
+    const SELF = (body) => V.map(id => 'html body #' + id).join(',') + '{' + body + '}';
     return [
       // Flöturinn: sami halli og aðrir skjáir (385 setur inline #eef1f5 á sýnina)
       SELF('background-color:#9ba1ad!important;background-image:' + STRIPE + 'linear-gradient(180deg,#0b0c0e 0px,#1c1e22 120px,#8f96a1 360px,#9ba1ad 100%)!important'),
@@ -178,7 +181,7 @@
       // fótur: litaskýring (eina viðbótin sem er ekki í markupi 385 — texti einn)
       R('._sk-tblwrap::after', 'content:none'),
       R('._sk-root::after', 'content:"Grænt = skýrsla ársins til · Gull = skoðað en órukkað · Rautt = skoðun vantar / fram yfir · Blátt = þennan mánuð — Skref: Sk skoðað · Sk skýrsla · Re reikningur — smellur á röð opnar síðu fyrirtækisins";display:block;margin:10px 16px 0;font-family:' + MONO + ';font-size:11.5px;color:#525b6b'),
-      VIEWS.map(id => 'html body #' + id + '._sk-spjold ._sk-root::after').join(',') + '{content:none}',
+      V.map(id => 'html body #' + id + '._sk-spjold ._sk-root::after').join(',') + '{content:none}',
       // 26.09.2026 (hopp): meðan aðeins „Sæki…" stendur í rótinni sat skýringin rétt undir því og var ýtt ~590 px niður
       // þegar síðan kom (0,02 við hverja fyrstu opnun). Hún birtist fyrst þegar raunverulegt efni er komið.
       R('._sk-root:has(> ._sk-tomt:only-child)::after', 'content:none'),
@@ -216,7 +219,7 @@
     }
     const st = document.createElement('style');
     st.id = '_skm-css';
-    st.textContent = flotur() + '\n@media (min-width: 901px){\n' + css() + '\n}';
+    st.textContent = flotur() + '\n@media (min-width: 901px){\n' + css() + '\n}\n@media (max-width: 900px){\n' + css(ALLTAF) + '\n}';
     (document.head || document.documentElement).appendChild(st);
   }
 
