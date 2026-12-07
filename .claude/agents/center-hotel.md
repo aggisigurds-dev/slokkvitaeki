@@ -173,7 +173,30 @@ slóðin er afhent; 1bls: fjarlægja Þverholts-línuna. Saga 2023–2026 skrá�
   - Spurningarnar standa efst í athugasemd rekstrarfélagsins (Rekstrarfélög → Center Hótel). Svarið er Agnars; ekkert var sent.
   - Heimild: email_digest 95959 (slokkvitaeki@brunaholf.is, 27.11.2026 kl. 15:30).
 
-Síðast uppfært: 27.11.2026
+- 07.12.2026 · **Afsláttarhópurinn „Center Hotels" (discount_tiers id 2) — brunakerfisverðin eiga EKKI heima þar.**
+  Mælt með anon-lykli (discount_tiers er lesanleg; fyrirtaeki/customer_documents/thjonustubeidni 401; email_digest
+  sýnir aðeins eldklar@, ekki slokkvitaeki@brunaholf.is). Center-röðin: hleðsla **4.100**, yfirferð **2.600**,
+  brunaslanga **2.500**, ný tæki/vörur **−20 %**; **detector_service_verd (Reykskynjarar) OG general_service_verd
+  (Aðrir þjónustuliðir) eru BÆÐI tóm (null)** — nákvæmlega eins og skjáskot Agnars 07.12. Nóta: „FÖST SAMNINGSVERÐ án
+  vsk úr pósti Melissu 30.03.2026"; skýrsla 3.500 úr póstinum vísvitandi EKKI skráð (general_service næði líka yfir
+  akstur/vinnu). Uppfært síðast 29.11.2026.
+  - **Afsláttarvélin (`js/discount-engine.js` l.104–108) sendir brunakerfi í „Aðra þjónustuliði", ekki Reykskynjara:**
+    RE_SYSTEM (`brunakerf|viðvörunarkerf|kerfis`) → `general_service`; RE_DETECTOR (`skynjar`) → `detector_service` á
+    STAKA reykskynjara í slökkvitækjaþjónustu. Það er því ekkert sérstakt „brunakerfisverð"-sæti í hópnum.
+  - **Niðurstaða á spurningu Agnars:** verðin „vantar" ekki í hópinn — þau eiga ekki heima þar. Tómt general_service =
+    enginn afsláttur = fullt verð = **„brunakerfi utan afsláttar" (Agnar 05.12.2026).** Að setja brunakerfisverð inn
+    gæfi því afslátt, öfugt við regluna. Reglan 05.12 stóð á Benna-hópnum en er almennt orðuð („skoðun aðalstöðvar og
+    skynjara í brunakerfi").
+  - **Brunakerfisverðið sjálft (heimild, ekki giskað):** 968 kr/eining án vsk (2026), úr brunakerfissamningi
+    09.11.2022 (968–1.036; einingaverð lækkaði 1.036→968 2025→2026). 2026 heild 4 reikninga **973.101** (2025 726.794).
+    Reikningarnir fjórir á bið beittu **−20 %** (Arnarhvoll, Þingholt) / **−15 %** (Þingholt Apts, Laugavegur) á
+    brunakerfi — það STANGAST á við „utan afsláttar" 05.12; ákvörðun Agnars hvort afsláttur á brunakerfi falli niður.
+  - **Nýju tilboðsverðin (Tilboð í brunaviðvörunarkerfi 09.11.2026) eru ÓMÆLD héðan:** tilboðið er hvorki í `tilbod`
+    (4 raðir, engin Center) né lesanlegt — pósturinn (email_digest 95959) fór frá slokkvitaeki@brunaholf.is (RLS lokar)
+    og tilboðs-PDF er í customer_documents (401). Lotan hafði EKKI Supabase-MCP til að mynta uid-10 köku. Heimild:
+    discount_tiers (anon), discount-engine.js, agent-skrá („Samningar og verð" + „Verðhækkun 2025→2026").
+
+Síðast uppfært: 07.12.2026
 
 ## Lærdómur
 
