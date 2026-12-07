@@ -544,21 +544,22 @@
     const V = 'html body #' + VIEW_ID + '#' + VIEW_ID;
     const S = V + ' ';
     const MONO = '"JetBrains Mono",ui-monospace,monospace', SANS = '"IBM Plex Sans",system-ui,-apple-system,sans-serif', DISPLAY = '"Playfair Display",Georgia,serif';
-    const METAL = 'linear-gradient(145deg,#08080a 0%,#26262c 26%,#3a3a41 50%,#19191d 74%,#070709 100%)';
-    const STRIPE = 'repeating-linear-gradient(108deg,rgba(255,255,255,.05) 0 1px,transparent 1px 5px)';
+    const GRAIN = 'url("data:image/svg+xml,%3Csvg viewBox=\'0 0 120 120\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cfilter id=\'n\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'0.85\' numOctaves=\'2\' stitchTiles=\'stitch\'/%3E%3C/filter%3E%3Crect width=\'100%25\' height=\'100%25\' filter=\'url(%23n)\'/%3E%3C/svg%3E")';
+    const METAL = 'radial-gradient(90% 80% at 12% 0%,rgba(148,163,184,.16) 0%,rgba(15,23,42,0) 60%),radial-gradient(70% 70% at 92% 100%,rgba(59,130,246,.08) 0%,transparent 65%),linear-gradient(180deg,#121621 0%,#0b0e15 58%,#080a0f 100%)';
     const SILVER = 'linear-gradient(180deg,#fdfdfe 0%,#e3e7ee 100%)';
+    const RIV_SH = '0 1px 1px rgba(0,0,0,.85),inset 0 0.5px 0 rgba(255,255,255,.55)';
     const K = {
-      gull:   { f: 'linear-gradient(145deg,#3d2b05 0%,#d3ab4e 20%,#ffe9b0 35%,#a67f22 52%,#ffe9b0 68%,#d3ab4e 82%,#3d2b05 100%)', i: METAL, t: 'linear-gradient(90deg,#3d2b05,#ffe9b0 50%,#3d2b05)', h: 'radial-gradient(circle at 40% 35%,#fff3c4 0%,#f0a83c 45%,#7a4a08 100%)', g: '0 0 6px 1px rgba(240,168,60,.7)', led: '#e0a93e' },
-      blatt:  { f: 'linear-gradient(145deg,#040d18 0%,#0b2440 25%,#2f7fc9 50%,#0b2440 75%,#040d18 100%)', i: 'linear-gradient(145deg,#050a12 0%,#0f1d33 26%,#162a47 50%,#0b1628 74%,#04080e 100%)', t: 'linear-gradient(90deg,#0b2440,#9fd0ff 50%,#0b2440)', h: 'radial-gradient(circle at 40% 35%,#d6e8ff 0%,#3b82f6 45%,#0a2350 100%)', g: '0 0 6px 1px rgba(59,130,246,.6)', led: '#5aa2ff' },
-      rautt:  { f: 'linear-gradient(145deg,#0d0102 0%,#380506 18%,#6c0d10 38%,#971515 50%,#6c0d10 62%,#380506 82%,#0d0102 100%)', i: 'linear-gradient(145deg,#130506 0%,#331214 26%,#4a1a1d 50%,#240b0d 74%,#0e0405 100%)', t: 'linear-gradient(90deg,#380506,#ff9d95 50%,#380506)', h: 'radial-gradient(circle at 40% 35%,#ffd6d0 0%,#e25555 45%,#5a0a0a 100%)', g: '0 0 6px 1px rgba(226,85,85,.6)', led: '#f0584c' },
-      graent: { f: 'linear-gradient(145deg,#010d05 0%,#0e5a2e 25%,#16783f 50%,#0e5a2e 75%,#010f06 100%)', i: 'linear-gradient(145deg,#06120a 0%,#132a1c 26%,#1b3a26 50%,#0e2216 74%,#050b07 100%)', t: 'linear-gradient(90deg,#06331a,#7fe0a8 50%,#06331a)', h: 'radial-gradient(circle at 40% 35%,#d8ffe6 0%,#23a35a 45%,#073a1d 100%)', g: '0 0 6px 1px rgba(35,163,90,.6)', led: '#3cc47c' }
+      gull:   { f: 'linear-gradient(160deg,rgba(253,230,138,.85) 0%,rgba(245,158,11,.34) 40%,rgba(120,53,15,.22) 75%,rgba(251,191,36,.48) 100%)', i: METAL, t: 'linear-gradient(90deg,#3d2b05,#ffe9b0 50%,#3d2b05)', h: 'radial-gradient(circle at 40% 35%,#fff3c4 0%,#f0a83c 45%,#7a4a08 100%)', g: RIV_SH, led: '#e0a93e' },
+      blatt:  { f: 'linear-gradient(160deg,rgba(147,197,253,.80) 0%,rgba(59,130,246,.32) 40%,rgba(30,58,138,.24) 75%,rgba(96,165,250,.44) 100%)', i: 'radial-gradient(95% 85% at 8% 0%,rgba(59,130,246,.34) 0%,rgba(30,58,138,.12) 42%,transparent 72%),radial-gradient(65% 75% at 95% 100%,rgba(37,99,235,.16) 0%,transparent 65%),linear-gradient(180deg,#091426 0%,#060d18 62%,#040810 100%)', t: 'linear-gradient(90deg,#0b2440,#9fd0ff 50%,#0b2440)', h: 'radial-gradient(circle at 40% 35%,#d6e8ff 0%,#3b82f6 45%,#0a2350 100%)', g: RIV_SH, led: '#5aa2ff' },
+      rautt:  { f: 'linear-gradient(160deg,rgba(252,165,165,.78) 0%,rgba(239,68,68,.30) 40%,rgba(127,29,29,.22) 75%,rgba(248,113,113,.42) 100%)', i: 'radial-gradient(95% 85% at 8% 0%,rgba(239,68,68,.34) 0%,rgba(127,29,29,.12) 42%,transparent 72%),radial-gradient(65% 75% at 95% 100%,rgba(185,28,28,.16) 0%,transparent 65%),linear-gradient(180deg,#1c0a0d 0%,#100507 62%,#0a0305 100%)', t: 'linear-gradient(90deg,#380506,#ff9d95 50%,#380506)', h: 'radial-gradient(circle at 40% 35%,#ffd6d0 0%,#e25555 45%,#5a0a0a 100%)', g: RIV_SH, led: '#f0584c' },
+      graent: { f: 'linear-gradient(160deg,rgba(110,231,183,.78) 0%,rgba(16,185,129,.30) 40%,rgba(6,78,59,.22) 75%,rgba(52,211,153,.42) 100%)', i: 'radial-gradient(95% 85% at 8% 0%,rgba(16,185,129,.34) 0%,rgba(6,78,59,.10) 42%,transparent 72%),radial-gradient(65% 75% at 95% 100%,rgba(5,150,105,.16) 0%,transparent 65%),linear-gradient(180deg,#081912 0%,#040e0a 62%,#030907 100%)', t: 'linear-gradient(90deg,#06331a,#7fe0a8 50%,#06331a)', h: 'radial-gradient(circle at 40% 35%,#d8ffe6 0%,#23a35a 45%,#073a1d 100%)', g: RIV_SH, led: '#3cc47c' }
     };
     const BAR = { bl: 'linear-gradient(180deg,#8fb8ff 0%,#2f5fb0 35%,#122a55 60%,#244a8a 100%)', ra: 'linear-gradient(180deg,#d97878 0%,#8a2020 35%,#4a0d0d 60%,#7a1a1a 100%)', gu: 'linear-gradient(180deg,#e2c67a 0%,#9c7c2c 35%,#5c4412 60%,#8c6c24 100%)', gr: 'linear-gradient(180deg,#63b88c 0%,#1f6f42 35%,#0c3d22 60%,#1a5a35 100%)' };
     const blek = c => c.replace(/(^|;)color:([^;!]+)(?=;|$)/g, '$1color:$2!important');
     const r = (sel, css) => sel.split(',').map(x => S + x.trim()).join(',') + '{' + blek(css) + '}';
     const out = [
-      // síðan: kolið út í kanta, eins og Ársskoðun (416)
-      V + '.view{background-color:#25272c!important;background-image:linear-gradient(180deg,#1d1f24 0%,#30333a 320px,#2a2c31 100%)!important}',
+      // síðan: djúpt skarp-stál út í kanta
+      V + '.view{background-color:#080a0f!important;background-image:radial-gradient(ellipse at 17% 0%,#1f150c 0%,transparent 38%),linear-gradient(180deg,#0c1018 0%,#07090e 65%)!important;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}',
       r('.b190-sida', 'max-width:none;margin:0;width:100%;box-sizing:border-box;padding:6px 10px 34px;font-family:' + SANS),
       r('.b190-top', 'container-type:inline-size;container-name:b190;display:flex;flex-direction:column;gap:12px;margin:0 0 16px'),
       // haus
@@ -577,15 +578,16 @@
       r('.b190-verk .sv-search', 'height:36px;width:170px;box-sizing:border-box;padding:0 12px;border-radius:9px;background:#eef1f6!important;border:1px solid rgba(20,24,34,.14)!important;box-shadow:inset 0 2px 5px rgba(0,0,0,.18);color:#1f2530;font:400 13px ' + SANS + ';outline:none'),
       // spjöldin
       r('.b190-grid', 'display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:12px;align-items:stretch'),
-      r('.b190-k', 'padding:2px;position:relative;clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px));filter:drop-shadow(0 14px 24px rgba(10,14,22,.45));min-width:0;background-color:#0a0a0c'),
-      r('.b190-i', 'position:relative;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px));color:#fff;background-color:#0a0a0c;padding:14px 18px 14px;display:flex;flex-direction:column;gap:10px;height:100%;box-sizing:border-box;min-height:176px'),
-      r('.b190-i::before', 'content:"";position:absolute;left:0;right:0;top:0;height:3px;pointer-events:none'),
-      r('.b190-k .hn', 'position:absolute;width:6px;height:6px;border-radius:50%;z-index:1;pointer-events:none')
+      r('.b190-k', 'padding:1.5px;position:relative;clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px));filter:drop-shadow(0 12px 24px rgba(0,0,0,.6));min-width:0;background-color:#07090e'),
+      r('.b190-i', 'position:relative;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px));color:#fff;background-color:#080a0f;box-shadow:inset 0 1px 0 rgba(255,255,255,.15),inset 0 -1px 0 rgba(0,0,0,.55);padding:12px 16px 12px;display:flex;flex-direction:column;gap:8px;height:100%;box-sizing:border-box;min-height:162px;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility'),
+      r('.b190-i::before', 'content:"";position:absolute;left:0;right:0;top:0;height:2px;pointer-events:none'),
+      r('.b190-i::after', 'content:"";position:absolute;inset:0;background-image:' + GRAIN + ';background-size:120px 120px;opacity:.045;mix-blend-mode:overlay;pointer-events:none;z-index:0'),
+      r('.b190-k .hn', 'position:absolute;width:5px;height:5px;border-radius:50%;z-index:2;pointer-events:none;opacity:.85')
     ];
     Object.keys(K).forEach(c => {
       const k = K[c];
       out.push(r('.b190-k.' + c, 'background:' + k.f));
-      out.push(r('.b190-k.' + c + ' > .b190-i', 'background-image:' + STRIPE + ',' + k.i));
+      out.push(r('.b190-k.' + c + ' > .b190-i', 'background-image:' + k.i));
       out.push(S + '.b190-k.' + c + ' > .b190-i::before{background:' + k.t + '}');
       out.push(r('.b190-k.' + c + ' .hn', 'background:' + k.h + ';box-shadow:' + k.g));
       out.push(r('.b190-k.' + c + ' .led', 'background:' + k.led + ';box-shadow:0 0 0 3px rgba(255,255,255,.08),0 0 10px ' + k.led));
@@ -603,7 +605,7 @@
       // 23.11.2026 (Agnar: „breyta líka kössunum í Þjónustuverkstæði" — húsið/fyrsti kassinn frá Fyrirtæki í þjónustu á að vera á öllum
       // hero-kössunum): sama hetjumynd og á Ársskoðun (414) á gull-spjaldið, dofnar í kolið til vinstri. Myndin er :root-breytan
       // --ars-hero-img sem 414 setur; varagildið heldur málmhallanum óbreyttum ef 414 hefur ekki hlaðið. Talan í sama lit og þar.
-      r('.b190-k.gull > .b190-i', 'background-image:linear-gradient(90deg,#111519 8%,#111519ed 33%,#11151920 100%),var(--ars-hero-img,linear-gradient(#0000,#0000));background-size:auto,cover;background-position:0 0,right center;background-repeat:no-repeat;background-color:#111519'),
+      r('.b190-k.gull > .b190-i', 'background-image:linear-gradient(90deg,#090b10 8%,#090b10ef 35%,#090b1024 100%),var(--ars-hero-img,linear-gradient(#0000,#0000));background-size:auto,cover;background-position:0 0,right center;background-repeat:no-repeat;background-color:#090b10'),
       r('.b190-k.gull .b190-f', 'background:#1d2325de;border-color:#ffffff1a'),
       r('.b190-t.gull', 'color:#ffca7c;text-shadow:none'),
       r('.b190-s', 'height:9px;border-radius:5px;background:#131316;box-shadow:inset 0 1px 2px rgba(0,0,0,.7);display:flex;overflow:hidden;gap:2px;flex:none'),

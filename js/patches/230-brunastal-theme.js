@@ -58,7 +58,7 @@
   // eitt val fyrir allar vélar (regla Agnars 15.10.2026).
   const MINI = 'html[data-bstal-banner="on"][data-bstal-mini="1"][data-thm-preset="'+PRESET+'"] ';
   const MQ   = 'html[data-bstal-mini="1"] ';
-  const METAL_BLACK = 'linear-gradient(145deg,#08080a 0%,#26262c 26%,#3a3a41 50%,#19191d 74%,#070709 100%)';
+  const METAL_BLACK = 'radial-gradient(90% 80% at 12% 0%,rgba(148,163,184,.14) 0%,rgba(15,23,42,0) 60%),linear-gradient(180deg,#121621 0%,#0b0e15 58%,#080a0f 100%)';
   const PLATE_IMG   = 'linear-gradient(180deg,rgba(255,255,255,.9),rgba(20,30,60,.05)),repeating-linear-gradient(108deg,rgba(255,255,255,.5) 0 1px,transparent 1px 4px)';
 
   function styles() {
@@ -72,7 +72,7 @@
       +'}',
 
       /* ── fonts ──────────────────────────────────────────────────────────── */
-      P+'body, '+P+'.view, '+P+'.topbar, '+P+'.vnav-btn, '+P+'#bstal-banner{font-family:"IBM Plex Sans",system-ui,-apple-system,sans-serif}',
+      P+'body, '+P+'.view, '+P+'.topbar, '+P+'.vnav-btn, '+P+'#bstal-banner{font-family:"IBM Plex Sans",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}',
 
       /* ── page backdrop: UNIFORM brushed steel-grey (no dark zone around the
        *    content/products — the fixed banner supplies the black at the top). */
@@ -81,7 +81,7 @@
       P+'.pos-banner{display:none!important}',
 
       /* ── SIDEBAR → near-black brushed metal ─────────────────────────────── */
-      P+'.topbar{background:linear-gradient(180deg,#141519,#0c0d10)!important;border-right:1px solid #050506!important;box-shadow:6px 0 24px -14px #000}',
+      P+'.topbar{background:linear-gradient(180deg,#11151e,#090b10)!important;border-right:1px solid rgba(255,255,255,.07)!important;box-shadow:6px 0 24px -14px #000}',
       P+'.brand{border-bottom:1px solid #060708!important}',
       P+'.brand-logo{width:40px!important;height:40px!important;flex:none!important;border-radius:12px!important;background:#0a0b0d!important;border:1px solid #060708!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 4px 10px -4px #000!important;display:flex!important;align-items:center!important;justify-content:center!important}',
       // top sidebar logo → flame mark with the design's gradient (yellow→orange→red)
