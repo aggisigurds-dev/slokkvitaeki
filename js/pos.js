@@ -1899,11 +1899,11 @@
           '<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #f1f5f9"><span style="color:#64748b">Greitt með:</span><span style="font-weight:600">' + esc(info.methodLabel || ((window.Counter && Counter._payLabel) ? Counter._payLabel(info.method) : info.method))+ '</span></div>' +
           '<div style="display:flex;justify-content:space-between;padding:6px 0"><span style="color:#64748b">Verkstæði:</span><span style="font-weight:600;color:#1e40af">' + esc(info.verkMsg) + '</span></div>' +
         '</div>' +
-        // 07.12.2026: sala á reikning fer EKKI í Payday af sjálfu sér — án þessa skrefs bíður krafan
-        // þögul í Kröfu yfirliti → Ósendar (13 slíkar fundust, sú elsta frá júní). Sjá KrofuYfirlit.opnaOsenda (166).
+        // 07.12.2026 (Agnar: „það á ekkert að geyma neinar kröfur, þegar þær eru kláraðar"): sala á reikning fer í Payday
+        // strax — KrofuYfirlit.sendaIReit (166) sendir og skrifar útkomuna í þennan reit; stoppi hlið kemur ástæðan og
+        // „Opna í Kröfu yfirliti". Áður beið krafan þögul í Ósendar (11 slíkar, 488.822 kr, mælt 07.12.2026).
         (String(info.method || '') === 'reikningur'
-          ? '<div style="margin:0 22px 4px;background:#fef3c7;border:1px solid #f59e0b;border-radius:10px;padding:10px 12px;font-size:13px;color:#78350f;line-height:1.45"><b>📤 Krafan er ósend.</b> Hún fer ekki í Payday af sjálfu sér — sendu hana núna, annars bíður hún í Kröfu yfirliti → Ósendar.' +
-            '<button id="_ps-krafa" type="button" style="display:block;width:100%;margin-top:8px;background:#b45309;color:#fff;border:none;border-radius:8px;padding:10px 14px;font-size:14px;cursor:pointer;font-weight:700">📤 Senda kröfu ' + esc(info.num) + '</button></div>'
+          ? '<div id="_ps-krafa" style="margin:0 22px 4px;background:#fef3c7;border:1px solid #f59e0b;border-radius:10px;padding:10px 12px;font-size:13px;color:#78350f;line-height:1.45"><b>📤 Krafa ' + esc(info.num) + ' er ósend.</b></div>'
           : '') +
         '<div style="padding:12px 22px 18px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">' +
           '<button id="_ps-reprint" type="button" style="background:#f1f5f9;color:#0f172a;border:1px solid #cbd5e1;border-radius:8px;padding:9px 14px;font-size:13px;cursor:pointer;font-weight:600">🖨 Prenta reikning</button>' +
@@ -1917,17 +1917,10 @@
     ov.addEventListener('click', function(e){ if (e.target === ov) closeOv(); });
     document.getElementById('_ps-close').onclick = closeOv;
     var _psKrafa = document.getElementById('_ps-krafa');
-    if (_psKrafa) _psKrafa.onclick = function(){
-      closeOv();
-      if (window.KrofuYfirlit && typeof KrofuYfirlit.opnaOsenda === 'function') {
-        KrofuYfirlit.opnaOsenda(info.num).catch(function(e){
-          console.warn('[pos] opnaOsenda', e);
-          alert('Kröfu yfirlit opnaðist ekki. Krafan ' + (info.num || '') + ' bíður í Kröfu yfirliti → Ósendar.');
-        });
-        return;
-      }
-      alert('Kröfu yfirlit opnaðist ekki. Krafan ' + (info.num || '') + ' bíður í Kröfu yfirliti → Ósendar.');
-    };
+    if (_psKrafa) {
+      if (window.KrofuYfirlit && typeof KrofuYfirlit.sendaIReit === 'function') KrofuYfirlit.sendaIReit(_psKrafa, info.num, null, closeOv);
+      else _psKrafa.insertAdjacentHTML('beforeend', ' Hún bíður í Kröfu yfirliti → Ósendar.');
+    }
     document.getElementById('_ps-view').onclick = function(){
       closeOv();
       if (window.App && App.switchView) App.switchView('reikningar');

@@ -3354,6 +3354,69 @@
     return !!s;
   }
 
+  // 07.12.2026 (Agnar: „það á ekkert að geyma neinar kröfur, þegar þær eru kláraðar"): sala á reikning fer í Payday
+  // um leið og henni lýkur (söluborð pos.js, afhending 121). Sama sending og „Krafa send" í röðinni hér að ofan og sömu
+  // hlið í payday-push (tvítak, skýrsla, rafrænt). Stoppi hlið er EKKERT sent og ástæðan kemur til baka — kallandinn
+  // sýnir hana og „Opna í Kröfu yfirliti" (opnaOsenda). Krafan festist þá aldrei þegjandi.
+  // Reiturinn í „Sala kláruð" (pos.js) og „Sótt og selt" (121): sendir strax og sýnir útkomuna í `reitur`.
+  // `loka` lokar glugganum áður en Kröfu yfirlit opnast.
+  function sendaIReit(reitur, num, id, loka) {
+    if (!reitur) return Promise.resolve(null);
+    const stilla = (bg, bd, fg) => { reitur.style.background = bg; reitur.style.borderColor = bd; reitur.style.color = fg; };
+    stilla('#eff6ff', '#93c5fd', '#1e3a8a');
+    reitur.innerHTML = '<b>⏳ Sendi kröfu ' + esc(num || '') + ' í Payday…</b>';
+    return sendaStrax(num, id).then((res) => {
+      if (res && res.ok) {
+        stilla('#ecfdf5', '#6ee7b7', '#065f46');
+        reitur.innerHTML = '<b>🏦 ✓ Krafa ' + esc(res.num || num || '') + ' send í Payday</b>' + esc(res.afhent || '');
+        if (window.Toast && Toast.show) Toast.show('🏦 ✓ Krafa ' + (res.num || num || '') + ' send í Payday' + (res.afhent || ''), 'success');
+        return res;
+      }
+      if (res && res.skip) { reitur.remove(); return res; }
+      stilla('#fef2f2', '#fca5a5', '#7f1d1d');
+      reitur.innerHTML = '<b>⚠ Krafa ' + esc((res && res.num) || num || '') + ' fór EKKI í Payday:</b> ' + esc((res && res.af) || 'óþekkt villa') +
+        '<button type="button" data-ky-opna style="display:block;width:100%;margin-top:8px;background:#b91c1c;color:#fff;border:none;border-radius:8px;padding:10px 14px;font-size:14px;cursor:pointer;font-weight:700">Opna í Kröfu yfirliti og laga</button>';
+      const takki = reitur.querySelector('[data-ky-opna]');
+      if (takki) takki.addEventListener('click', () => { try { if (loka) loka(); } catch (_) {} opnaOsenda((res && res.num) || num, (res && res.id) != null ? res.id : id); });
+      return res;
+    });
+  }
+
+  async function sendaStrax(num, id) {
+    const SB = getSB();
+    if (!SB) return { ok: false, af: 'gagnagrunnurinn svarar ekki' };
+    let q = SB.from('solur').select('*').limit(1);
+    q = id != null ? q.eq('id', id) : q.eq('num', String(num || ''));
+    const { data, error } = await q;
+    const sale = data && data[0];
+    if (error || !sale) return { ok: false, af: 'salan fannst ekki' + (error ? ' (' + error.message + ')' : '') };
+    if (!erOsend(sale)) return { ok: false, skip: true, af: 'krafan er þegar send eða greidd' };
+    try {
+      if (!sale.customer_kt) {
+        const ke = await ensureKtForSale(sale);
+        if (!ke.ok) return { ok: false, num: sale.num, id: sale.id, af: 'kennitölu vantar á söluna' };
+      }
+      const r = await fetch('/api/payday-push', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sale_id: sale.id }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.ok) {
+        if (j && j.retriedWithoutElectronic) synaXmlHofnun(sale, j);
+        const af = (j && j.gate === 'duplicate') ? 'möguleg tvírukkun við ' + ((j.twin && j.twin.num) || '?') + ' (sömu línur, sama upphæð)'
+          : (j && /^skyrsla/.test(String(j.gate || ''))) ? 'skýrslan: ' + String(j.error || j.gate)
+          : String((j && j.error) || ('HTTP ' + r.status));
+        return { ok: false, num: sale.num, id: sale.id, af };
+      }
+      markWorkflowSent(sale, j);
+      if (j.fellBackToNonElectronic) synaXmlHofnun(sale, j);
+      try { refreshBadge(); } catch (_) {}
+      return { ok: true, num: sale.num, id: sale.id, afhent: deliveryNote(j) };
+    } catch (e) {
+      return { ok: false, num: sale.num, id: sale.id, af: e.message || String(e) };
+    }
+  }
+
   // 2026-06-13: keep the nav button alive. It must never be in sidebar_hidden
   // for it to "shut off" — but to be bulletproof against ANY patch removing it,
   // re-inject if it ever goes missing (injectNav is idempotent — it no-ops when
@@ -3859,7 +3922,7 @@
 
   // erOsend: sala á reikning sem er hvorki send, greidd, kredit né ógild — sama regla og isSendable (07.12.2026, 121 les hana)
   const erOsend = (s) => !!s && String(s.greitt_med || '') === 'reikningur' && isSendable(s) && !s.is_credit && s.status !== 'void';
-  window.KrofuYfirlit = { show, load, refreshBadge, opnaOsenda, erOsend, getViewMode, setViewMode: (m) => applyViewMode(m, true, true), synaXmlHofnun };
+  window.KrofuYfirlit = { show, load, refreshBadge, opnaOsenda, erOsend, sendaStrax, sendaIReit, getViewMode, setViewMode: (m) => applyViewMode(m, true, true), synaXmlHofnun };
   console.log('[patch-166] Kröfu yfirlit installed — krafa í heimabanka per fyrirtæki');
 })();
 /* === END KRÖFU YFIRLIT === */
