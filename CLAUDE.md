@@ -281,6 +281,28 @@ merkinu BÆTT VIÐ það mál — ekki stofna tvítak og ekki færa það af Mas
 
 ---
 
+## 🧱 STJÓRNSTÖÐ — endurskipulagt Þjónustuborð Agnars (07.12.2026, patch 553)
+
+Agnar 07.12.2026: „allt of mikið chaos … kemst enganvegin í gegnum allt og finna það sem skiptir mestu máli" · „vill halda
+yfirlitsglugganum, þjappa flýtitenglunum … dagatalið og punktarnir fyrir neðan er svoldið heilagt, svo má ekki taka það" ·
+„halda samt brunaholf v2 litunum" · „Já hjá Agnari bara, síðan deploy". **Aðeins Agnar** (`Stjornstod.virkt(n)` → `n === 'Agnar'`).
+
+- **Þrír flipar í stað hamastiku + 12 einingaflipa:** *Dagskrá & vikan* (368 teiknar óbreytt: Dagskráin, 4×3 punktarnir, Checklisti,
+  VIP-mál — HEILÖG, ekki snerta) · *Afgreiðsla* (eitt mál í einu: forgangsmál + skilaboð úr `idagMal()` og Tilbúin verk úr 511 —
+  `BordAfgreidsla.opidHtml`, sama /api/afgreidsla, sömu athuganir og tveggja smella framkvæmd) · *Gamli halinn* (opin mál > 14 daga í
+  bunkum, aðeins lesið; mál sem eru þegar í Afgreiðslu eru ekki hér — hver hlutur á EINN stað). „Fleira ▾" kallar gömlu hamina fram.
+- **Yfirsýnarröndin (523) stendur efst óbreytt; Flýtileiðir þjappaðar í eina línu með CSS** (sama virkni). KPI-spjöld og stóru
+  Claude-spjöldin neðst (489/506/493) eru ekki teiknuð hjá Agnari.
+- **Neyðarrofi:** `thjonustubord5.by_staff.Agnar.stjornstod = false` (hnappurinn „Gamla borðið", vistast á þjón) skilar gamla borðinu
+  óbreyttu; „Prófa nýju Stjórnstöðina" kveikir aftur. Flipavalið er Vidmot `stjornstod.flipi`. Útlit: Brunahólf V2 (data-thema="bh2").
+- **Tengipunktar í 368** (allir varðir með `window.Stjornstod &&`): `cssText` (css) · `render` (stilla, á eftir 507) · `idagBordi` (html) ·
+  smellur `sj-*` · `Bord368.idagMal` + `Bord368.dagskraFlipi`. 511 flytur út `opidHtml`/`radHtml`. Próf: `test/stjornstod.test.cjs`.
+- **Bjarndís og aðrir starfsmenn:** EKKERT breytt (Agnar bað um Agnar fyrst). Þegar hann vill það: einfalda sýnin (551, `einfalt`)
+  er til fyrir Dagatal + Checklista, og ⚙ „Velja einingar" slekkur/kveikir hami per starfsmann — stillingar annarra starfsmanna
+  krefjast leyfis hans fyrst.
+
+---
+
 ## 🧭 HVER KANN HVAÐ — byrjaðu hér
 
 Þekkingin sem áður var í þessu skjali (~15.000 tokens sem hlóðust í **hverri einustu
