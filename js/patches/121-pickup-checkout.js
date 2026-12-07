@@ -1499,6 +1499,11 @@
     if (!window.SalaInvoice || typeof SalaInvoice.renderFromSale !== 'function') return;
 
     document.getElementById('_pkc-print-prompt')?.remove();
+    // 07.12.2026: sala á reikning sem er ekki komin í Payday — sjá KrofuYfirlit.opnaOsenda (166)
+    // „Er krafan ósend?" svarar 166 (ein heimild — audit-ein-heimild-krofur); án hennar dugar greiðslumátinn.
+    const osendKrafa = (window.KrofuYfirlit && typeof KrofuYfirlit.erOsend === 'function')
+      ? KrofuYfirlit.erOsend(sale)
+      : String(sale.greitt_med || '') === 'reikningur';
     const dlg = document.createElement('div');
     dlg.id = '_pkc-print-prompt';
     dlg.style.cssText = 'position:fixed;inset:0;z-index:100050;background:rgba(15,23,42,0.55);display:flex;align-items:center;justify-content:center;padding:16px;font-family:inherit';
@@ -1506,6 +1511,12 @@
       '<div style="background:#fff;border-radius:14px;padding:22px 26px;max-width:380px;width:100%;box-shadow:0 20px 60px rgba(15,23,42,.3);">' +
         '<h2 style="margin:0 0 6px;font-size:17px;color:#0f172a;">✓ Sótt og selt</h2>' +
         '<div style="font-size:13px;color:#64748b;margin-bottom:16px;">Salnúmer ' + esc(saleNum) + ' · ' + fmtKr(sale.samtals || 0) + '</div>' +
+        (osendKrafa
+          ? '<div style="background:#fef3c7;border:1px solid #f59e0b;border-radius:10px;padding:10px 12px;margin:0 0 14px;font-size:13px;color:#78350f;line-height:1.45">' +
+              '<b>📤 Krafan er ósend.</b> Hún fer ekki í Payday af sjálfu sér — sendu hana núna, annars bíður hún í Kröfu yfirliti → Ósendar.' +
+              '<button id="_pkc-krafa-go" type="button" style="display:block;width:100%;margin-top:9px;padding:10px 14px;background:#b45309;color:#fff;border:none;border-radius:8px;cursor:pointer;font:inherit;font-size:14px;font-weight:700">📤 Senda kröfu ' + esc(saleNum) + '</button>' +
+            '</div>'
+          : '') +
         '<div style="display:flex;gap:8px;justify-content:flex-end">' +
           '<button id="_pkc-print-skip" type="button" style="padding:9px 16px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;cursor:pointer;font:inherit;font-size:13px;color:#475569">Sleppa</button>' +
           '<button id="_pkc-print-go" type="button" style="padding:9px 18px;background:#2563eb;color:#fff;border:none;border-radius:8px;cursor:pointer;font:inherit;font-size:13px;font-weight:700">🖨 Prenta kvittun</button>' +
@@ -1544,6 +1555,14 @@
       closePrompt();
     }
     dlg.querySelector('#_pkc-print-go').addEventListener('click', doPrint);
+    const kg = dlg.querySelector('#_pkc-krafa-go');
+    if (kg) kg.addEventListener('click', async () => {
+      closePrompt();
+      if (window.KrofuYfirlit && typeof KrofuYfirlit.opnaOsenda === 'function') {
+        try { await KrofuYfirlit.opnaOsenda(sale.num, sale.id); return; } catch (e) { console.warn('[pickup-checkout] opnaOsenda', e); }
+      }
+      alert('Kröfu yfirlit opnaðist ekki. Krafan ' + (sale.num || '') + ' bíður í Kröfu yfirliti → Ósendar.');
+    });
     // Auto-focus the print button — Enter prints, Escape skips
     setTimeout(() => dlg.querySelector('#_pkc-print-go')?.focus(), 30);
   }

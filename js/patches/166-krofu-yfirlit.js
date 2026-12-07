@@ -3337,7 +3337,21 @@
           b.classList.toggle('active', b.getAttribute('data-view') === NAV_KEY));
       } catch (_) {}
     }
-    load();
+    return load();
+  }
+
+  // 07.12.2026 (Agnar: „ég var að afhenda … setja í reikning en ég finn hann ekki" · „það á að gerast þegar ég klára
+  // sölu"): sala á reikning sem er kláruð í afhendingu (121) eða á kassa fer ALDREI sjálf í Payday — hún beið í Ósendar
+  // og gleymdist (13 ósendar 07.12, sú elsta frá júní). Afhendingarglugginn opnar nú Ósendar með sölunni leitaðri og
+  // VALINNI, svo „Senda valdar" sendir hana um sömu leið og sömu varnir (tvítakagátt, rafrænn reikningur, fylgiskjal).
+  async function opnaOsenda(num, id) {
+    _state.viewFilter = 'osendar';
+    _state.search = String(num || '');
+    _state.selected = new Set();
+    await show();
+    const s = (_state.all || []).find((x) => (id != null && String(x.id) === String(id)) || (num && x.num === num));
+    if (s && isSendable(s)) { _state.selected.add(String(s.id)); render(); }
+    return !!s;
   }
 
   // 2026-06-13: keep the nav button alive. It must never be in sidebar_hidden
@@ -3843,7 +3857,9 @@
     }
   }
 
-  window.KrofuYfirlit = { show, load, refreshBadge, getViewMode, setViewMode: (m) => applyViewMode(m, true, true), synaXmlHofnun };
+  // erOsend: sala á reikning sem er hvorki send, greidd, kredit né ógild — sama regla og isSendable (07.12.2026, 121 les hana)
+  const erOsend = (s) => !!s && String(s.greitt_med || '') === 'reikningur' && isSendable(s) && !s.is_credit && s.status !== 'void';
+  window.KrofuYfirlit = { show, load, refreshBadge, opnaOsenda, erOsend, getViewMode, setViewMode: (m) => applyViewMode(m, true, true), synaXmlHofnun };
   console.log('[patch-166] Kröfu yfirlit installed — krafa í heimabanka per fyrirtæki');
 })();
 /* === END KRÖFU YFIRLIT === */
