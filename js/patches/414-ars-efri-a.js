@@ -25,14 +25,15 @@
   var MONO = '"JetBrains Mono",ui-monospace,monospace';
   var SANS = '"IBM Plex Sans",system-ui,-apple-system,sans-serif';
   var DISPLAY = '"Playfair Display",Georgia,serif';
-  var METAL = 'linear-gradient(145deg,#08080a 0%,#26262c 26%,#3a3a41 50%,#19191d 74%,#070709 100%)';
+  var GRAIN = 'url("data:image/svg+xml,%3Csvg viewBox=\'0 0 120 120\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cfilter id=\'n\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'0.85\' numOctaves=\'2\' stitchTiles=\'stitch\'/%3E%3C/filter%3E%3Crect width=\'100%25\' height=\'100%25\' filter=\'url(%23n)\'/%3E%3C/svg%3E")';
+  var METAL = 'radial-gradient(90% 80% at 12% 0%,rgba(148,163,184,.16) 0%,rgba(15,23,42,0) 60%),radial-gradient(70% 70% at 92% 100%,rgba(59,130,246,.08) 0%,transparent 65%),linear-gradient(180deg,#121621 0%,#0b0e15 58%,#080a0f 100%)';
   var INNI = METAL;
-  var INNI_RAUTT = 'linear-gradient(145deg,#130506 0%,#331214 26%,#4a1a1d 50%,#240b0d 74%,#0e0405 100%)';
-  var INNI_GRAENT = 'linear-gradient(145deg,#06120a 0%,#132a1c 26%,#1b3a26 50%,#0e2216 74%,#050b07 100%)';
-  var R_STAL = 'linear-gradient(145deg,#0a0a0c 0%,#4a4e57 20%,#1d1f24 45%,#6a6f79 62%,#15161a 85%,#0a0a0c 100%)';
-  var R_GULL = 'linear-gradient(145deg,#3d2b05 0%,#d3ab4e 20%,#ffe9b0 35%,#a67f22 52%,#ffe9b0 68%,#d3ab4e 82%,#3d2b05 100%)';
-  var R_GRAENT = 'linear-gradient(145deg,#010d05 0%,#0e5a2e 25%,#16783f 50%,#0e5a2e 75%,#010f06 100%)';
-  var R_RAUTT = 'linear-gradient(145deg,#0d0102 0%,#380506 18%,#6c0d10 38%,#971515 50%,#6c0d10 62%,#380506 82%,#0d0102 100%)';
+  var INNI_RAUTT = 'radial-gradient(95% 85% at 8% 0%,rgba(239,68,68,.34) 0%,rgba(127,29,29,.12) 42%,transparent 72%),radial-gradient(65% 75% at 95% 100%,rgba(185,28,28,.16) 0%,transparent 65%),linear-gradient(180deg,#1c0a0d 0%,#100507 62%,#0a0305 100%)';
+  var INNI_GRAENT = 'radial-gradient(95% 85% at 8% 0%,rgba(16,185,129,.34) 0%,rgba(6,78,59,.10) 42%,transparent 72%),radial-gradient(65% 75% at 95% 100%,rgba(5,150,105,.16) 0%,transparent 65%),linear-gradient(180deg,#081912 0%,#040e0a 62%,#030907 100%)';
+  var R_STAL = 'linear-gradient(160deg,rgba(255,255,255,.32) 0%,rgba(148,163,184,.14) 35%,rgba(255,255,255,.06) 70%,rgba(255,255,255,.18) 100%)';
+  var R_GULL = 'linear-gradient(160deg,rgba(253,230,138,.85) 0%,rgba(245,158,11,.34) 40%,rgba(120,53,15,.22) 75%,rgba(251,191,36,.48) 100%)';
+  var R_GRAENT = 'linear-gradient(160deg,rgba(110,231,183,.78) 0%,rgba(16,185,129,.30) 40%,rgba(6,78,59,.22) 75%,rgba(52,211,153,.42) 100%)';
+  var R_RAUTT = 'linear-gradient(160deg,rgba(252,165,165,.78) 0%,rgba(239,68,68,.30) 40%,rgba(127,29,29,.22) 75%,rgba(248,113,113,.42) 100%)';
   var GR = 'linear-gradient(180deg,#63b88c 0%,#1f6f42 35%,#0c3d22 60%,#1a5a35 100%)';
   var GU = 'linear-gradient(180deg,#e2c67a 0%,#9c7c2c 35%,#5c4412 60%,#8c6c24 100%)';
   var RA = 'linear-gradient(180deg,#d97878 0%,#8a2020 35%,#4a0d0d 60%,#7a1a1a 100%)';
@@ -61,16 +62,17 @@
   // ENGAR teiknaðar skálínur, hnoðin eru hnútar (.hn) með box-shadow-glóð í lit spjaldsins, og 3 px ljósrönd efst (::before).
   function rammi(cls, frame, inni) {
     return [
-      r('.b414-k.' + cls, 'background:' + frame + ';background-color:#0a0a0c;padding:2px;position:relative;clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px));filter:drop-shadow(0 14px 24px rgba(10,14,22,.45));min-width:0'),
-      r('.b414-k.' + cls + ' > .b414-i', 'position:relative;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px));color:#fff;background-image:' + inni + ';background-color:#0a0a0c;padding:10px 14px 10px;display:flex;flex-direction:column;gap:6px;height:100%;box-sizing:border-box'),
-      r('.b414-k.' + cls + ' > .b414-i::before', 'content:"";position:absolute;left:0;right:0;top:0;height:3px;background:' + toppLina(cls) + ';pointer-events:none'),
+      r('.b414-k.' + cls, 'background:' + frame + ';background-color:#07090e;padding:1.5px;position:relative;clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px));filter:drop-shadow(0 12px 24px rgba(0,0,0,.6));min-width:0'),
+      r('.b414-k.' + cls + ' > .b414-i', 'position:relative;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px));color:#fff;background-image:' + inni + ';background-color:#080a0f;box-shadow:inset 0 1px 0 rgba(255,255,255,.15),inset 0 -1px 0 rgba(0,0,0,.55);padding:10px 14px 10px;display:flex;flex-direction:column;gap:6px;height:100%;box-sizing:border-box;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility'),
+      r('.b414-k.' + cls + ' > .b414-i::before', 'content:"";position:absolute;left:0;right:0;top:0;height:2px;background:' + toppLina(cls) + ';pointer-events:none'),
+      r('.b414-k.' + cls + ' > .b414-i::after', 'content:"";position:absolute;inset:0;background-image:' + GRAIN + ';background-size:120px 120px;opacity:.045;mix-blend-mode:overlay;pointer-events:none;z-index:0'),
       r('.b414-k.' + cls + ' .hn', 'background:' + hnod(cls) + ';box-shadow:' + hnodGlod(cls))
     ].join('\n');
   }
   function toppLina(cls) { return cls === 'gull' ? 'linear-gradient(90deg,#3d2b05,#ffe9b0 50%,#3d2b05)' : cls === 'graent' ? 'linear-gradient(90deg,#06331a,#7fe0a8 50%,#06331a)' : cls === 'rautt' ? 'linear-gradient(90deg,#380506,#ff9d95 50%,#380506)' : 'linear-gradient(90deg,#3b3f46,#e2e6ec 50%,#3b3f46)'; }
   function hnod(cls) { return cls === 'gull' ? RIVET_GULL : cls === 'graent' ? RIVET_GRAENT : cls === 'rautt' ? RIVET_RAUTT : RIVET_STAL; }
-  function hnodGlod(cls) { return cls === 'gull' ? '0 0 6px 1px rgba(240,168,60,.7)' : cls === 'graent' ? '0 0 6px 1px rgba(35,163,90,.6)' : cls === 'rautt' ? '0 0 6px 1px rgba(226,85,85,.6)' : '0 1px 1px rgba(0,0,0,.7)'; }
-  var HN = '<span class="hn" style="top:9px;left:9px" aria-hidden="true"></span><span class="hn" style="top:9px;right:26px" aria-hidden="true"></span><span class="hn" style="bottom:9px;left:26px" aria-hidden="true"></span><span class="hn" style="bottom:9px;right:9px" aria-hidden="true"></span>';
+  function hnodGlod() { return '0 1px 1px rgba(0,0,0,.85),inset 0 0.5px 0 rgba(255,255,255,.55)'; }
+  var HN = '<span class="hn" style="top:6px;left:6px" aria-hidden="true"></span><span class="hn" style="top:7px;right:24px" aria-hidden="true"></span><span class="hn" style="bottom:7px;left:24px" aria-hidden="true"></span><span class="hn" style="bottom:6px;right:6px" aria-hidden="true"></span>';
 
   var SW = 'html.ars-wide-table[data-thm-preset="brunastal"] body #view-arsskodun ';   // síminn í Skjár/Tafla (331)
   function vitt(inni) { return inni.split(S).join(SW).split(S.replace(/\s+$/, '')).join(SW.replace(/\s+$/, '')); }
@@ -99,7 +101,7 @@
     rammi('graent', R_GRAENT, INNI_GRAENT),
     rammi('rautt', R_RAUTT, INNI_RAUTT),
     rammi('stal', R_STAL, INNI),
-    r('.b414-k .hn', 'position:absolute;width:6px;height:6px;border-radius:50%;z-index:1;pointer-events:none'),
+    r('.b414-k .hn', 'position:absolute;width:5px;height:5px;border-radius:50%;z-index:2;pointer-events:none;opacity:.85'),
     // rönd efst í lit merkingarinnar
     r('.b414-i::before', 'content:"";position:absolute;left:0;right:0;top:0;height:3px'),
     r('.b414-k.gull > .b414-i::before', 'background:linear-gradient(90deg,#3d2b05,#ffe9b0 50%,#3d2b05)'),
@@ -188,9 +190,9 @@
   ];
   // Sléttir málmfletir, skorin horn og tölur í stað framvindulína.
   var yfirbragd = [
-    rv('.b414-scope', 'background:radial-gradient(ellipse at 17% 0%,#21170f 0%,transparent 38%),linear-gradient(150deg,#15171b,#0c0e10 65%);color:#edf2f7'),
+    rv('.b414-scope', 'background:radial-gradient(ellipse at 17% 0%,#1f150c 0%,transparent 38%),linear-gradient(180deg,#0c1018,#07090e 65%);color:#edf2f7;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility'),
     r('.b414-grid', 'gap:12px;grid-template-columns:minmax(0,1.55fr) repeat(3,minmax(0,1fr))'),
-    r('.b414-k.gull > .b414-i', 'background:linear-gradient(90deg,#111519 8%,#111519ed 33%,#11151920 100%),var(--ars-hero-img) right center/cover no-repeat,#111519'),
+    r('.b414-k.gull > .b414-i', 'background:linear-gradient(90deg,#090b10 8%,#090b10ef 35%,#090b1024 100%),var(--ars-hero-img) right center/cover no-repeat,#090b10'),
     r('.b414-k > .b414-i::before', 'display:none'),
     r('.b414-f3', 'margin-top:auto'),
     r('.b414-m', 'font-family:' + SANS + ';text-transform:none;letter-spacing:0;font-size:13px;color:#f6f8fb;white-space:normal'),
@@ -208,7 +210,7 @@
     r('.arsm-seg button.is-on,.arsm-seg button.is-on:hover', 'background:linear-gradient(180deg,#ffc46c,#ff8a30)!important;color:#221409!important;text-shadow:none!important'),
     r('.arsm-seg button.is-on span', 'color:#40220b!important'),
     r('#_ars-search', 'background:#e8eef4!important;color:#152437!important;border:1px solid #a3b1c1!important;border-radius:8px!important'),
-    r('.b414-strim', 'position:relative;isolation:isolate;background:linear-gradient(170deg,#171a1f,#101216);border:1px solid #4b5663;border-radius:10px'),
+    r('.b414-strim', 'position:relative;isolation:isolate;background:' + METAL + ';border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.12);border-radius:10px'),
     r('.b414-strim .hd', 'height:auto;min-height:17px;flex-wrap:wrap;font-family:' + SANS + ';text-transform:none;letter-spacing:0;color:#f2f5fc;font-size:13px'),
     r('.b414-man button i', 'border-radius:5px 5px 0 0;background:linear-gradient(180deg,#778795,#34404b 45%,#151b22);box-shadow:inset 0 1px 0 #ffffff55'),
     // 23.11.2026 (Agnar: „enginn gull kassi yfir núverandi mánuð, sést ekki þegar hann er valinn — gera hann dekkri appelsínugulan"):
