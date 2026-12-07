@@ -1,0 +1,45 @@
+<!doctype html><html lang="is"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BS harness</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const _MON = new Date().getMonth() + 1;
+localStorage.setItem('bs_employee','Agnar');
+localStorage.setItem('_slokk_gc', JSON.stringify({}));
+const _cos = [
+  { id:1, nafn:'Bolasmiðjan Ísbjörninn',  heimilisfang:'Laugavegi 18, 101 Reykjavík', postnumer:'101', kennitala:'5001010010', er_i_thjonustu:true },
+  { id:2, nafn:'Rainbow street souvenirs', heimilisfang:'Skólavörðustíg 18, 101 Reykjavík', postnumer:'101', kennitala:'5001010020', er_i_thjonustu:true },
+  { id:3, nafn:'Kópavogsbúð',             heimilisfang:'Hamraborg 1, 200 Kópavogur',  postnumer:'200', kennitala:'5001010030', er_i_thjonustu:true },
+  { id:4, nafn:'Hafnarbúð',               heimilisfang:'Strandgata 5, 220 Hafnarfjörður', postnumer:'220', kennitala:'5001010040', er_i_thjonustu:true },
+  { id:5, nafn:'Akureyrarbúð',            heimilisfang:'Hafnarstræti 90, 600 Akureyri', postnumer:'600', kennitala:'5001010050', er_i_thjonustu:true }
+];
+const _ars = {}; _cos.forEach((c,i) => { _ars[String(c.id)] = { inspect_month:_MON, priority: i===2?3:0, equipment:{duft:3} }; });
+const _S = { arsskodun_customers:_ars };   // AppSettings-blob (eins og þjónninn)
+const _listeners = [];
+window.Companies = { list:_cos, load(){}, openDetail(){} };
+window.AppSettings = {
+  path(d){ return String(d).split('.').reduce((a,k)=>a==null?a:a[k], _S); },
+  get(s){ return s?_S[s]:_S; },
+  save(patch){ Object.assign(_S, patch); _listeners.forEach(f=>{try{f(_S);}catch(_){}}); return Promise.resolve(true); },
+  onChange(f){ if (typeof f==='function') _listeners.push(f); },
+  isLoaded(){ return true; }
+};
+window.DB = { sb:null, cache:{}, online:true, fetchAll(){return Promise.resolve([]);}, addInspection(){} };
+window.BordStarfsmadur = { list(){ return ['Agnar','Bjarndís']; } };
+window.Leidsogn = { addToRoute(){}, launchNav(){}, clearRoute(){} };
+window.App = { switchView(){} };
+window._S = _S;   // fyrir prófun
+</script>
+<style>html,body{margin:0;background:#15171c}</style>
+</head><body>
+<script src="http://localhost:5599/js/patches/219-bilstjori.js"></script>
+<script>
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    try { window.Bilstjori && Bilstjori.show(); } catch(e){ document.title = 'ERR:'+e.message; }
+    setTimeout(() => { const v = document.getElementById('view-bilstjori'); if (v) v.style.display=''; }, 200);
+  }, 150);
+});
+</script>
+</body></html>

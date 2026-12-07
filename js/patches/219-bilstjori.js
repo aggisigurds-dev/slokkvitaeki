@@ -345,7 +345,7 @@
   let _seg = 'month';   // 07.12.2026 (Agnar): „Þessi mánuður" sjálfgefin sía. 'today' | 'month' | 'overdue' | 'all' | 'a1' | 'a2' | 'a3'
   // 07.12.2026 (Agnar: „bæta við sort abilities, by póstnúmer frá lægsta efst"): röðun bílstjóralistans.
   //   'postnr' = lægsta póstnúmer efst (sjálfgefið) · 'auto' = snjöll röðun (forgangur → skoðunarstaða → nafn).
-  //   Ephemeral breyta eins og _seg/_synaBuin — SAMSTILLT-reglan (15.10) bannar localStorage fyrir útlitsval.
+  //   Vistað á þjóninn (AppSettings.bilstjori_prefs) svo það haldist milli endurhleðslna — SAMSTILLT-reglan (15.10).
   let _sort = 'postnr';
   let _synaBuin = false;   // 07.10.2026 (Agnar: „taka allt þetta græna út“): búin/tekin út falin á Dagsins verk og Akstur-listum nema beðið sé um þau
   let _search = '';
@@ -708,6 +708,7 @@
 .bt .seg__btn{flex:1;height:42px;border-radius:11px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;border:1px solid rgba(20,24,34,.14);background:#fff;color:var(--ink-2);box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
 .bt .seg__btn.is-active{border:1px solid #0c5e30;background:var(--green);color:#fff;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.4),0 4px 10px -4px rgba(12,80,40,.5)}
 .bt .icon-btn.is-on{background:var(--green);color:#fff}
+html body #view-bilstjori ._bs-root.bs-mapoff{grid-template-columns:1fr!important}
 .bt .field{width:100%;resize:none;padding:11px 13px;border-radius:11px;border:1px solid rgba(20,24,34,.14);background:#f6f8fb;color:#141822;font-family:inherit;font-size:13.5px;outline:none}
 .bt .card--alert{border:1px solid #f3c6c4;background:linear-gradient(180deg,#fff,#fdf1f1)}
 .bt .card--alert .field{background:#fff}
@@ -796,19 +797,48 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
   }
   let _map = null, _markers = [], _driverMarkers = [];
   // 07.12.2026 (Agnar: „collapse the map svo það sjáist betur á spjöldin"): fela/sýna kortið.
-  // Ephemeral útlitsstaða eins og _seg — ekki í localStorage (SAMSTILLT-reglan 15.10).
+  // Vistað á þjóninn (AppSettings.bilstjori_prefs) svo það haldist milli endurhleðslna og samstillist milli véla.
   let _mapCollapsed = false;
   function applyMapCollapsed() {
     const wrap = document.getElementById('_bs-mapwrap');
     const btn = document.getElementById('_bs-mapcol');
+    const root = document.getElementById('_bs-root');
+    // Á spjaldtölvu (≥900px) breytir 396 rótinni í tveggja dálka grid (listi | kort). Þá dugar ekki að fela
+    // kortið eitt — hægri dálkurinn stæði tómur. .bs-mapoff fletur gridið í einn dálk svo spjöldin fái plássið.
+    if (root) root.classList.toggle('bs-mapoff', _mapCollapsed);
     if (wrap) wrap.style.display = _mapCollapsed ? 'none' : '';
     if (btn) { btn.classList.toggle('is-on', _mapCollapsed); btn.title = _mapCollapsed ? 'Sýna kort' : 'Fela kort — meira pláss fyrir spjöldin'; }
     if (!_mapCollapsed && _map) setTimeout(() => { try { _map.invalidateSize(); } catch (_) {} renderPins(); }, 60);
   }
   function setMapCollapsed(v) {
     _mapCollapsed = !!v;
+    persistPrefs();
     applyMapCollapsed();
   }
+  // Vistun sýnastillinga bílstjórans (röðun + kort-samanbrot) á þjóninn (AppSettings.bilstjori_prefs) svo þær
+  // haldist milli endurhleðslna og samstillist milli véla (SAMSTILLT-reglan 15.10 — útlitsval fer á þjón, ekki
+  // localStorage). _prefsSaving ver bjartsýnu stöðuna fyrir því að óskyld AppSettings-breyting (t.d. branding)
+  // endur-lesi hana af þjóninum meðan vistunin er enn á lofti.
+  let _prefsSaving = 0;
+  function hydratePrefs() {
+    if (_prefsSaving) return;
+    const p = (window.AppSettings && AppSettings.path && AppSettings.path('bilstjori_prefs')) || {};
+    _sort = p.sort === 'auto' ? 'auto' : 'postnr';
+    _mapCollapsed = !!p.map_collapsed;
+  }
+  function persistPrefs() {
+    if (!(window.AppSettings && AppSettings.save)) return;
+    _prefsSaving++;
+    Promise.resolve(AppSettings.save({ bilstjori_prefs: { sort: _sort, map_collapsed: _mapCollapsed } }))
+      .catch(() => {})
+      .then(() => { _prefsSaving = Math.max(0, _prefsSaving - 1); });
+  }
+  // Samstilling milli véla: önnur vél breytir → endur-les og teikna (aðeins ef sýnin er opin).
+  try { if (window.AppSettings && AppSettings.onChange) AppSettings.onChange(() => {
+    hydratePrefs();
+    const v = document.getElementById('view-bilstjori');
+    if (v && v.style.display !== 'none') { try { renderList(); applyMapCollapsed(); } catch (_) {} }
+  }); } catch (_) {}
   // Theme's numbered teardrop pin (.pin.pin--done|overdue|pending). The marker
   // lands inside .bt (map > _bs-mapcanvas > .bt), so the scoped .bt .pin styles
   // apply; the number shows in the <span> (rotated upright), colour by status.
@@ -948,13 +978,14 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
         renderList(); renderPins();
       }));
       root.querySelectorAll('._bs-sort button').forEach(b => b.addEventListener('click', () => {
-        _sort = b.dataset.sort;
+        _sort = b.dataset.sort; persistPrefs();
         renderList(); renderPins();
       }));
       const mapColBtn = root.querySelector('#_bs-mapcol');
       if (mapColBtn) mapColBtn.addEventListener('click', () => setMapCollapsed(!_mapCollapsed));
       root.querySelector('#_bs-drive').addEventListener('click', () => driveDay(currentList().list));
     }
+    hydratePrefs();        // les vistaða röðun + kort-samanbrot af þjóninum
     applyMapCollapsed();   // speglar vistaða samanbrotsstöðu kortsins við hverja opnun
 
     // (re)build the map
