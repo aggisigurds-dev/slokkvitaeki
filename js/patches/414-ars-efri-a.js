@@ -62,7 +62,7 @@
   function rammi(cls, frame, inni) {
     return [
       r('.b414-k.' + cls, 'background:' + frame + ';background-color:#0a0a0c;padding:2px;position:relative;clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px));filter:drop-shadow(0 14px 24px rgba(10,14,22,.45));min-width:0'),
-      r('.b414-k.' + cls + ' > .b414-i', 'position:relative;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px));color:#fff;background-image:' + inni + ';background-color:#0a0a0c;padding:14px 18px 14px;display:flex;flex-direction:column;gap:10px;height:100%;box-sizing:border-box'),
+      r('.b414-k.' + cls + ' > .b414-i', 'position:relative;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px));color:#fff;background-image:' + inni + ';background-color:#0a0a0c;padding:10px 14px 10px;display:flex;flex-direction:column;gap:6px;height:100%;box-sizing:border-box'),
       r('.b414-k.' + cls + ' > .b414-i::before', 'content:"";position:absolute;left:0;right:0;top:0;height:3px;background:' + toppLina(cls) + ';pointer-events:none'),
       r('.b414-k.' + cls + ' .hn', 'background:' + hnod(cls) + ';box-shadow:' + hnodGlod(cls))
     ].join('\n');
@@ -93,7 +93,8 @@
     rv('.b414-scope ._ars-morow', 'display:none!important'),   // síminn: strimillinn okkar leysir gömlu mánaðaröð 153 af
     // umgjörðin okkar
     r('.b414-top', 'display:flex;flex-direction:column;gap:12px;margin:0 0 14px;font-family:' + SANS),
-    r('.b414-grid', 'display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:12px;align-items:stretch'),
+    r('.b414-grid', 'display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:10px;align-items:stretch'),
+    '@media (max-width:1180px){html[data-thm-preset="brunastal"] body #view-arsskodun .b414-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}',
     rammi('gull', R_GULL, INNI),
     rammi('graent', R_GRAENT, INNI_GRAENT),
     rammi('rautt', R_RAUTT, INNI_RAUTT),
@@ -118,7 +119,7 @@
     r('.b414-p.ghost.gull', 'border-color:rgba(211,171,78,.7);color:#f3d98a;letter-spacing:.1em'),
     r('.b414-p.gull', 'background:linear-gradient(145deg,#171001 0%,#3d2b05 20%,#8a6410 43%,#d3ab4e 53%,#5a3f07 74%,#171001 100%);border-color:rgba(190,150,60,.5);color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.5)'),
     // talan
-    r('.b414-t', 'font-family:' + DISPLAY + ';font-size:44px;font-weight:800;line-height:1;letter-spacing:-.02em;color:#fff;text-shadow:0 1px 0 rgba(0,0,0,.6),0 2px 6px rgba(0,0,0,.35);white-space:nowrap'),
+    r('.b414-t', 'font-family:' + DISPLAY + ';font-size:36px;font-weight:800;line-height:1;letter-spacing:-.02em;color:#fff;text-shadow:0 1px 0 rgba(0,0,0,.6),0 2px 6px rgba(0,0,0,.35);white-space:nowrap'),
     r('.b414-t small', 'font-size:16px;font-weight:700;color:#d9dee6;margin-left:6px;letter-spacing:0'),
     r('.b414-t.gull', 'color:#f3d98a;text-shadow:0 0 18px rgba(230,190,90,.35),0 1px 0 rgba(0,0,0,.7)'),
     r('.b414-t.gull small', 'color:#d3ab4e'),
@@ -142,7 +143,7 @@
     r('.b414-tikk .bar span', 'display:block;height:100%;border-radius:3px'),
     // flísar (Virði)
     r('.b414-f3', 'display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px'),
-    r('.b414-f', 'display:flex;flex-direction:column;justify-content:center;gap:2px;height:50px;box-sizing:border-box;padding:6px 10px;border-radius:6px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);min-width:0;overflow:hidden'),
+    r('.b414-f', 'display:flex;flex-direction:column;justify-content:center;gap:1px;height:42px;box-sizing:border-box;padding:4px 8px;border-radius:6px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);min-width:0;overflow:hidden'),
     r('.b414-f .l,.b414-f .v', 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block'),
     r('.b414-f .l', 'font-family:' + MONO + ';font-size:9.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#a9b1bf;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'),
     r('.b414-f .v', 'font-family:' + MONO + ';font-size:13px;font-weight:700;color:#fff;white-space:nowrap'),
@@ -155,7 +156,7 @@
     r('.b414-strim .hd .dl', 'width:7px;height:7px;background:#e0a93e;transform:rotate(45deg);display:inline-block;flex:none'),
     r('.b414-strim .hd .r', 'margin-left:auto;color:#d5dbe6;letter-spacing:.04em;text-transform:none;font-weight:400;font-size:11.5px'),
     r('.b414-strim .hd .r b', 'color:#fff;font-weight:700'),
-    r('.b414-man', 'display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:6px;align-items:end;height:92px'),
+    r('.b414-man', 'display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:5px;align-items:end;height:72px'),
     r('.b414-man button', 'all:unset;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;height:100%;cursor:pointer;min-width:0;box-sizing:border-box'),
     r('.b414-man button i', 'display:block;width:100%;border-radius:3px 3px 0 0;background:' + DARK + ';box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 1px 2px rgba(0,0,0,.5);transition:filter .12s'),
     r('.b414-man button:hover i', 'filter:brightness(1.15)'),
