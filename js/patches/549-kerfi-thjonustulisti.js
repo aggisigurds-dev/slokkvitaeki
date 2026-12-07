@@ -35,6 +35,7 @@
       tomt: 'Engin stigleiðsla er skráð í þjónustu hjá okkur. Kerfi fer í þjónustu á prófíl fyrirtækis (Kerfi og þjónusta).' }
   };
   const SIDUR = {};
+  const GOGN = {};   // síðustu raðir hvers kerfis — 418 reiknar spjöldin (Virði · Búið · Eftir · Fjöldi) úr þeim
 
   const SB = () => (window.DB && window.DB.sb) || null;
   async function allt(mk) {
@@ -73,7 +74,8 @@
       const [f, d, e] = await Promise.all([
         sb.from('fyrirtaeki').select('id,heimilisfang,postnumer').in('id', hluti),
         sb.from('customer_documents').select('id,fyrirtaeki_id,year,doc_date,storage_path,is_duplicate').eq('doc_type', k).in('fyrirtaeki_id', hluti),
-        sb.from('stadur_atburdir').select('fyrirtaeki_id,tegund,ar,dags,gogn').eq('kerfi', k).in('tegund', ['reikningur', 'sala']).eq('ar', arNu).in('fyrirtaeki_id', hluti)
+        // öll ár: Reikningur-skrefið les árið, Virði (418) les SÍÐASTA reikning staðarins (07.12.2026)
+        sb.from('stadur_atburdir').select('fyrirtaeki_id,tegund,ar,dags,gogn').eq('kerfi', k).in('tegund', ['reikningur', 'sala']).in('fyrirtaeki_id', hluti)
       ]);
       if (f.error) throw f.error; if (d.error) throw d.error; if (e.error) throw e.error;
       (f.data || []).forEach((x) => { fyr[x.id] = x; });
@@ -81,12 +83,21 @@
       // Sama sía og reikningur_ar í v_thjonusta_stada: tvítök og kreditfærslur teljast ekki.
       atb.push(...(e.data || []).filter((x) => { const g = x.gogn || {}; return !(g.is_duplicate === true || g.is_duplicate === 'true' || g.is_credit === true || g.is_credit === 'true'); }));
     }
-    return stada.map((x) => {
+    // Virði staðar = upphæð án vsk á síðasta reikningi kerfisins (solur.num úr atburðinum). Ekkert verð er skráð á þjónustuna sjálfa.
+    const sidastaNr = {};
+    atb.slice().sort((a, b) => String(a.dags || '').localeCompare(String(b.dags || ''))).forEach((a) => { const g = a.gogn || {}, n = g.num || g.invoice_number; if (n) sidastaNr[+a.fyrirtaeki_id] = String(n); });
+    const upph = {}, nrList = [...new Set(Object.values(sidastaNr))];
+    for (const hluti of iSneid(nrList, 200)) {
+      const { data, error } = await sb.from('solur').select('num,upphaed_an_vsk,is_credit').in('num', hluti);
+      if (error) throw error;
+      (data || []).forEach((r) => { if (!r.is_credit && isFinite(+r.upphaed_an_vsk)) upph[r.num] = Math.round(+r.upphaed_an_vsk); });
+    }
+    const rodir = stada.map((x) => {
       const fid = +x.fyrirtaeki_id, f = fyr[fid] || {};
       const min = docs.filter((d) => +d.fyrirtaeki_id === fid && d.year).sort((a, b) => String(a.doc_date || '').localeCompare(String(b.doc_date || '')));
       const arSlod = {}; min.forEach((d) => { const u = pdfSlod(d.storage_path); if (u) arSlod[+d.year] = u; });   // nýjasta skýrsla ársins ræður hlekknum
       const iAr = min.filter((d) => +d.year === arNu).map((d) => d.doc_date).filter(erDags).pop() || null;
-      const rk = atb.filter((a) => +a.fyrirtaeki_id === fid).map((a) => a.dags).filter(erDags).sort().pop() || null;
+      const rk = atb.filter((a) => +a.fyrirtaeki_id === fid && +a.ar === arNu).map((a) => a.dags).filter(erDags).sort().pop() || null;
       return {
         kerfi_id: fid, fyrirtaeki_id: fid, thjonusta_id: x.thjonusta_id,
         nafn: x.nafn || '', kennitala: x.kennitala || '', heimilisfang: f.heimilisfang || '', postnumer: f.postnumer || '',
@@ -99,9 +110,11 @@
         skodun_id: null, skodun_status: iAr ? 'final' : null,
         skodad_at: iAr, skyrsla_at: iAr, send_at: null,
         reikningur_at: rk || (+x.reikningur_ar === arNu ? arNu + '-01-01' : null),
-        verd_fast: null, kostnadur: {}
+        verd_fast: sidastaNr[fid] && upph[sidastaNr[fid]] != null ? upph[sidastaNr[fid]] : null, kostnadur: {}
       };
     });
+    GOGN[k] = rodir;
+    return rodir;
   }
 
   // nota / skodunarmanudur → thjonusta_setja (R7). '' hreinsar nótuna (fallið les null sem „óbreytt").
@@ -156,7 +169,9 @@
   window.KerfiThjonustulisti = {
     opna: (k) => { if (!KERFI[k]) return; if (window.App && App.switchView) App.switchView(KERFI[k].key); else if (SIDUR[k]) SIDUR[k].open(); },
     endurhlada: () => Object.keys(SIDUR).forEach((k) => SIDUR[k].reload()),
-    version: '549b'
+    gogn: (k) => GOGN[k] || null,
+    erKerfisSyn: (id) => Object.keys(KERFI).find((k) => 'view-' + KERFI[k].key === id) || null,
+    version: '549c'
   };
   console.log('[549] Úðakerfis- og stigleiðsluþjónusta á ársskoðunarsniði (385)');
 })();
