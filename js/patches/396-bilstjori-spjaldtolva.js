@@ -420,13 +420,17 @@
     set(dokk, '2', '2', 'keyra');
     set(leit, '1', '3', 'leit');
     set(siur, '2', '3', 'siur');
+    // 07.12.2026 (Agnar: „collapse the map svo það sjáist betur á spjöldin"): þegar kortið er falið (.bs-mapoff,
+    // sett af 219) spannar stoppalistinn báða dálkana svo spjöldin fái fulla breidd; stýringarnar sitja áfram efst.
+    const rot = document.getElementById('_bs-root');
+    const mapoff = !!(rot && rot.classList.contains('bs-mapoff'));
     // Dagstölurnar (mánaðarstrimill + nafnarofi) fara UPP Í HAUSINN þegar breiddin leyfir (≥1100 px): reitir í grid mega
     // skarast, og hausinn er auður milli titils og takkanna. Sparar ~105 px ofan við listann. Mjórri skjár (t.d. 1024):
     // eigin röð ofan við listann eins og áður.
     const ihaus = innerWidth >= 1100;
     set(vakt, ihaus ? '1 / 3' : '1', ihaus ? '1' : '4', ihaus ? 'vakt-haus' : 'vakt');
-    set(listi, '1', '5', 'listi');
-    set(kort, '2', '4 / 6', 'kort');
+    set(listi, mapoff ? '1 / -1' : '1', '5', 'listi');
+    set(kort, '2', '4 / 6', 'kort');   // falið af 219 (#_bs-mapwrap display:none) þegar mapoff
     merkja();
     try { synRofi(leit); myndir(); } catch (e) { console.warn('[396] sýn', e); }
   }

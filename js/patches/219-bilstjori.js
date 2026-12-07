@@ -708,7 +708,6 @@
 .bt .seg__btn{flex:1;height:42px;border-radius:11px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;border:1px solid rgba(20,24,34,.14);background:#fff;color:var(--ink-2);box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
 .bt .seg__btn.is-active{border:1px solid #0c5e30;background:var(--green);color:#fff;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.4),0 4px 10px -4px rgba(12,80,40,.5)}
 .bt .icon-btn.is-on{background:var(--green);color:#fff}
-html body #view-bilstjori ._bs-root.bs-mapoff{grid-template-columns:1fr!important}
 .bt .field{width:100%;resize:none;padding:11px 13px;border-radius:11px;border:1px solid rgba(20,24,34,.14);background:#f6f8fb;color:#141822;font-family:inherit;font-size:13.5px;outline:none}
 .bt .card--alert{border:1px solid #f3c6c4;background:linear-gradient(180deg,#fff,#fdf1f1)}
 .bt .card--alert .field{background:#fff}
@@ -814,6 +813,8 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
     _mapCollapsed = !!v;
     persistPrefs();
     applyMapCollapsed();
+    // Á spjaldtölvu endurraðar 396 gridið út frá .bs-mapoff við næstu teikningu listans — knýjum hana fram.
+    try { renderList(); renderPins(); } catch (_) {}
   }
   // Vistun sýnastillinga bílstjórans (röðun + kort-samanbrot) á þjóninn (AppSettings.bilstjori_prefs) svo þær
   // haldist milli endurhleðslna og samstillist milli véla (SAMSTILLT-reglan 15.10 — útlitsval fer á þjón, ekki
