@@ -711,7 +711,7 @@
 .bt .bs-cardimg{display:none}
 @media (max-width:899px){
   #view-bilstjori .bt .stop__body{align-items:stretch!important}
-  #view-bilstjori .bt .bs-cardimg{display:block;flex:none;width:84px;align-self:stretch;object-fit:cover;border-radius:12px;background:#dfe3ea;border:1px solid rgba(20,24,34,.12)}
+  #view-bilstjori .bt .bs-cardimg{display:block;order:3;flex:none;width:84px;align-self:stretch;object-fit:cover;border-radius:12px;background:#dfe3ea;border:1px solid rgba(20,24,34,.12)}
   #view-bilstjori .bt .bs-cardimg._tom{background:repeating-linear-gradient(135deg,#eef1f5 0 8px,#e7ebf1 8px 16px);border:1px dashed rgba(20,24,34,.18)}
   #view-bilstjori #_bs-vakt{display:none!important}
 }
@@ -1162,6 +1162,9 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
         '<span class="stop__rail stop__rail--' + variant + '"></span>' +
         '<div class="stop__body">' +
           '<div class="badge ' + (done ? 'badge--done' : 'badge--todo') + '">' + esc(String(seq)) + '</div>' +
+          // Húsamyndin fer FYRIR textadálkinn í DOM svo textadálkurinn haldist `div:last-child` (397 setur ferðanótuna
+          // þangað); CSS `order:3` færir myndina sjónrænt lengst til hægri. Annars braut 397-nótan spjaldið.
+          myndHtml +
           '<div style="flex:1;min-width:0">' +
             '<div class="stop__name">' + esc(c.nafn || '—') + '</div>' +
             '<div class="stop__addr">' + (c.heimilisfang ? '📍 ' + esc(c.heimilisfang) : '<span style="color:#e2555f">⚠ Ekkert heimilisfang</span>') + '</div>' +
@@ -1171,7 +1174,6 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
               '<span class="stop__meta">🧯 ' + nUnits + ' tæki · <button class="_bs-man" type="button" data-id="' + c.id + '" data-m="' + m + '" title="Skoðunarmánuður — smelltu til að breyta áætluninni">📅 ' + (monthName || 'enginn mánuður') + ' ▾</button> · ' + (insYear ? 'síðast ' + insYear : 'óskoðað') + '</span>' +
             '</div>' +
           '</div>' +
-          myndHtml +
         '</div>' +
         '<div class="stop__actions">' +
           '<button class="act act--maps" type="button" data-maps data-id="' + c.id + '"' + (x.coord ? '' : ' disabled') + '>↗ Keyra þangað</button>' +
