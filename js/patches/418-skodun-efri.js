@@ -107,7 +107,7 @@
     // 23.11.2026 (Agnar: „húsið og/eða fyrsti kassinn frá Fyrirtæki í þjónustu á að vera líka á hinum hero boxes"): sama hetjumynd
     // (bygging hægra megin, dofnar í kolið til vinstri) og á Fyrirtæki í þjónustu (414). Myndin er :root-breytan --ars-hero-img
     // sem 414 setur; varagildið heldur málmhallanum óbreyttum ef 414 hefur ekki hlaðið. Flísarnar og talan eins og þar.
-    r('.b418-k.gull > .b418-i', 'background-image:linear-gradient(90deg,#111519 8%,#111519ed 33%,#11151920 100%),var(--ars-hero-img,linear-gradient(#0000,#0000));background-size:auto,cover;background-position:0 0,right center;background-repeat:no-repeat;background-color:#111519'),
+    r('.b418-k.gull > .b418-i', 'background-image:linear-gradient(90deg,#090b10 8%,#090b10f2 48%,#090b1080 78%,#090b1024 100%),var(--ars-hero-img,linear-gradient(#0000,#0000));background-size:auto,cover;background-position:0 0,right center;background-repeat:no-repeat;background-color:#090b10'),
     r('.b418-k.gull .b418-f', 'background:#1d2325de;border-color:#ffffff1a'),
     r('.b418-t.gull', 'color:#ffca7c;text-shadow:none'),
     r('.b418-s', 'height:9px;border-radius:5px;background:#131316;box-shadow:inset 0 1px 2px rgba(0,0,0,.7);display:flex;overflow:hidden;gap:2px;flex:none'),
