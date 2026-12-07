@@ -342,7 +342,11 @@
     return { cls: 'annad', emoji: '🧯' };
   }
 
-  let _seg = 'today';   // 'today' | 'month' | 'overdue' | 'all' | 'a1' | 'a2' | 'a3'
+  let _seg = 'month';   // 07.12.2026 (Agnar): „Þessi mánuður" sjálfgefin sía. 'today' | 'month' | 'overdue' | 'all' | 'a1' | 'a2' | 'a3'
+  // 07.12.2026 (Agnar: „bæta við sort abilities, by póstnúmer frá lægsta efst"): röðun bílstjóralistans.
+  //   'postnr' = lægsta póstnúmer efst (sjálfgefið) · 'auto' = snjöll röðun (forgangur → skoðunarstaða → nafn).
+  //   Ephemeral breyta eins og _seg/_synaBuin — SAMSTILLT-reglan (15.10) bannar localStorage fyrir útlitsval.
+  let _sort = 'postnr';
   let _synaBuin = false;   // 07.10.2026 (Agnar: „taka allt þetta græna út“): búin/tekin út falin á Dagsins verk og Akstur-listum nema beðið sé um þau
   let _search = '';
   const DUE = { overdue:0, duenow:1, scheduled:2, in_progress:3, done:4, unknown:5 };
@@ -382,14 +386,17 @@
       (x.co.nafn || '').toLowerCase().includes(q) ||
       (x.co.heimilisfang || '').toLowerCase().includes(q) ||
       (qKt && String(x.co.kennitala || '').replace(/\D/g,'').includes(qKt)));
-    // 07.10.2026 (Agnar: „Þessi mánuður sorted by póstnúmer — 100 efst og síðan upp“): mánaðarlistinn raðast eftir
-    // póstnúmeri (dálkurinn, annars 3 tölustafir úr heimilisfanginu), án póstnúmers aftast; nafn innan sama númers.
+    // 07.10.2026 (Agnar: „Þessi mánuður sorted by póstnúmer — 100 efst og síðan upp“): póstnúmer-röðun (dálkurinn,
+    // annars 3 tölustafir úr heimilisfanginu), án póstnúmers aftast; nafn innan sama númers.
     const postnr = x => { const c = x.co || {}; const m = String(c.postnumer || '').match(/\d{3}/) || String(c.heimilisfang || '').match(/\b(\d{3})\b/); return m ? +m[0] : 9999; };
-    if (_seg === 'month' || _seg.indexOf('m_') === 0) list.sort((a, b) => (postnr(a) - postnr(b)) || String(a.co.nafn).localeCompare(b.co.nafn, 'is'));
-    else list.sort((a, b) =>
+    const byPost = (a, b) => (postnr(a) - postnr(b)) || String(a.co.nafn).localeCompare(b.co.nafn, 'is');
+    const bySmart = (a, b) =>
       ((+b.priority || 0) - (+a.priority || 0)) ||   // higher forgangur first (3→2→1→0)
       ((DUE[a.status.key] ?? 9) - (DUE[b.status.key] ?? 9)) ||
-      String(a.co.nafn).localeCompare(b.co.nafn, 'is'));
+      String(a.co.nafn).localeCompare(b.co.nafn, 'is');
+    // 07.12.2026: sort-stýringin (_sort) ræður öllum sýnum. Sjálfgefið er póstnúmer (lægst efst), svo mánaðarsýnin
+    // raðast eftir póstnúmeri eins og áður (ósk Agnars 07.10) — en bílstjórinn getur nú valið snjalla röðun líka.
+    list.sort(_sort === 'postnr' ? byPost : bySmart);
     return { ready:true, list, buinFalin };
   }
 
@@ -700,6 +707,7 @@
 .bt ._bs-seg{flex-wrap:wrap}.bt ._bs-seg .seg__btn{flex:1 1 calc(50% - 4px)}
 .bt .seg__btn{flex:1;height:42px;border-radius:11px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;border:1px solid rgba(20,24,34,.14);background:#fff;color:var(--ink-2);box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
 .bt .seg__btn.is-active{border:1px solid #0c5e30;background:var(--green);color:#fff;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.4),0 4px 10px -4px rgba(12,80,40,.5)}
+.bt .icon-btn.is-on{background:var(--green);color:#fff}
 .bt .field{width:100%;resize:none;padding:11px 13px;border-radius:11px;border:1px solid rgba(20,24,34,.14);background:#f6f8fb;color:#141822;font-family:inherit;font-size:13.5px;outline:none}
 .bt .card--alert{border:1px solid #f3c6c4;background:linear-gradient(180deg,#fff,#fdf1f1)}
 .bt .card--alert .field{background:#fff}
@@ -787,6 +795,20 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
     return _leafletLP;
   }
   let _map = null, _markers = [], _driverMarkers = [];
+  // 07.12.2026 (Agnar: „collapse the map svo það sjáist betur á spjöldin"): fela/sýna kortið.
+  // Ephemeral útlitsstaða eins og _seg — ekki í localStorage (SAMSTILLT-reglan 15.10).
+  let _mapCollapsed = false;
+  function applyMapCollapsed() {
+    const wrap = document.getElementById('_bs-mapwrap');
+    const btn = document.getElementById('_bs-mapcol');
+    if (wrap) wrap.style.display = _mapCollapsed ? 'none' : '';
+    if (btn) { btn.classList.toggle('is-on', _mapCollapsed); btn.title = _mapCollapsed ? 'Sýna kort' : 'Fela kort — meira pláss fyrir spjöldin'; }
+    if (!_mapCollapsed && _map) setTimeout(() => { try { _map.invalidateSize(); } catch (_) {} renderPins(); }, 60);
+  }
+  function setMapCollapsed(v) {
+    _mapCollapsed = !!v;
+    applyMapCollapsed();
+  }
   // Theme's numbered teardrop pin (.pin.pin--done|overdue|pending). The marker
   // lands inside .bt (map > _bs-mapcanvas > .bt), so the scoped .bt .pin styles
   // apply; the number shows in the <span> (rotated upright), colour by status.
@@ -871,12 +893,13 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
             '<div class="topbar__title">Bílstjóri · Leið dagsins</div>' +
             '<div class="topbar__sub">' + esc(dateStr) + '</div>' +
           '</div>' +
+          '<button id="_bs-mapcol" class="icon-btn" type="button" title="Fela kort — meira pláss fyrir spjöldin">🗺️</button>' +
           '<button id="_bs-full" class="icon-btn" type="button" title="Allur skjár (fela vafra)">⛶</button>' +
           '<button id="_bs-share" class="icon-btn" type="button" title="Afrita hlekk til að senda á bílstjóra">🔗</button>' +
           (LOCKED ? '' : '<button id="_bs-exit" class="icon-btn" type="button" title="Til baka í forritið / vefsíðu">✕</button>') +
         '</header>' +
         '<div id="_bs-prog2" style="display:none"></div>' +
-        '<div style="padding:12px 12px 0"><div class="map"><div id="_bs-mapcanvas"></div></div></div>' +
+        '<div id="_bs-mapwrap" style="padding:12px 12px 0"><div class="map"><div id="_bs-mapcanvas"></div></div></div>' +
         '<div style="padding:12px 12px 4px"><div class="search">' +
           '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#9aa3b5" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3"></path></svg>' +
           '<input id="_bs-q" type="search" inputmode="search" placeholder="Leita að fyrirtæki, heimilisfangi, kt…">' +
@@ -894,6 +917,11 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
             '<button class="seg__btn" data-seg="a1" type="button">🚗 Akstur 1</button>' +
             '<button class="seg__btn" data-seg="a2" type="button">🚗 Akstur 2</button>' +
             '<button class="seg__btn" data-seg="a3" type="button">🚗 Akstur 3</button>' +
+          '</div>' +
+          // 07.12.2026 (Agnar): röðunarstýring — póstnúmer (lægst efst) eða snjöll röðun.
+          '<div class="seg _bs-sort">' +
+            '<button class="seg__btn" data-sort="postnr" type="button">🔢 Póstnúmer</button>' +
+            '<button class="seg__btn" data-sort="auto" type="button">⭐ Snjöll röðun</button>' +
           '</div>' +
         '</div>' +
         '<div id="_bs-vakt" style="padding:10px 12px 0"></div>' +
@@ -919,8 +947,15 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
         _seg = (_seg === b.dataset.seg) ? 'all' : b.dataset.seg;   // tappa aftur → slökkva síu
         renderList(); renderPins();
       }));
+      root.querySelectorAll('._bs-sort button').forEach(b => b.addEventListener('click', () => {
+        _sort = b.dataset.sort;
+        renderList(); renderPins();
+      }));
+      const mapColBtn = root.querySelector('#_bs-mapcol');
+      if (mapColBtn) mapColBtn.addEventListener('click', () => setMapCollapsed(!_mapCollapsed));
       root.querySelector('#_bs-drive').addEventListener('click', () => driveDay(currentList().list));
     }
+    applyMapCollapsed();   // speglar vistaða samanbrotsstöðu kortsins við hverja opnun
 
     // (re)build the map
     const canvas = document.getElementById('_bs-mapcanvas');
@@ -955,6 +990,7 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
     // reflect segment / aksturslisti buttons (theme .seg__btn.is-active)
     document.querySelectorAll('._bs-seg .seg__btn').forEach(b => b.classList.toggle('is-active', b.dataset.seg === _seg));
     document.querySelectorAll('._bs-akstur .seg__btn').forEach(b => b.classList.toggle('is-active', b.dataset.seg === _seg));
+    document.querySelectorAll('._bs-sort .seg__btn').forEach(b => b.classList.toggle('is-active', b.dataset.sort === _sort));
     const qEl = document.getElementById('_bs-q');
     if (qEl && qEl.value !== _search) qEl.value = _search;
 
