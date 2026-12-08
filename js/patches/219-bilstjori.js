@@ -710,9 +710,13 @@
 .bt .icon-btn.is-on{background:var(--green);color:#fff}
 .bt .bs-cardimg{display:none}
 @media (max-width:899px){
-  #view-bilstjori .bt .stop__body{align-items:stretch!important}
-  #view-bilstjori .bt .bs-cardimg{display:block;order:3;flex:none;width:84px;align-self:stretch;object-fit:cover;border-radius:12px;background:#dfe3ea;border:1px solid rgba(20,24,34,.12)}
+  /* 08.12.2026 (Agnar: „lélegt layout, mynd of kramin, pláss vinstra megin, mánuður í hægra horn"): efni þétt til
+     vinstri, breiðari ókramin húsamynd hægra megin, mánaðartakki í hægra hornið yfir myndinni. */
+  #view-bilstjori .bt .stop__body{align-items:stretch!important;padding:12px 12px 12px 12px!important;gap:11px!important}
+  #view-bilstjori .bt .bs-cardimg{display:block;order:3;flex:none;width:120px;align-self:stretch;object-fit:cover;border-radius:12px;background:#dfe3ea;border:1px solid rgba(20,24,34,.12)}
   #view-bilstjori .bt .bs-cardimg._tom{background:repeating-linear-gradient(135deg,#eef1f5 0 8px,#e7ebf1 8px 16px);border:1px dashed rgba(20,24,34,.18)}
+  #view-bilstjori .bt ._bs-man{position:absolute!important;top:9px;right:9px;z-index:3;height:24px;background:rgba(255,255,255,.96);box-shadow:0 2px 8px rgba(0,0,0,.3);border-color:rgba(20,24,34,.22)}
+  #view-bilstjori .bt .stop__name{padding-right:2px}
   #view-bilstjori #_bs-vakt{display:none!important}
 }
 .bt .field{width:100%;resize:none;padding:11px 13px;border-radius:11px;border:1px solid rgba(20,24,34,.14);background:#f6f8fb;color:#141822;font-family:inherit;font-size:13.5px;outline:none}
@@ -1171,7 +1175,10 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
             '<div style="display:flex;align-items:center;gap:8px;margin-top:9px;flex-wrap:wrap">' +
               '<span class="pill pill--' + variant + '">' + esc(x.status.label) + '</span>' +
               (x.urgent ? '<span class="pill pill--overdue">🚨 Skilaboð</span>' : '') +
-              '<span class="stop__meta">🧯 ' + nUnits + ' tæki · <button class="_bs-man" type="button" data-id="' + c.id + '" data-m="' + m + '" title="Skoðunarmánuður — smelltu til að breyta áætluninni">📅 ' + (monthName || 'enginn mánuður') + ' ▾</button> · ' + (insYear ? 'síðast ' + insYear : 'óskoðað') + '</span>' +
+              // 08.12.2026 (Agnar: „færa mánuðinn upp í hægra horn"): mánaðartakkinn er nú aftast — á síma færir CSS
+              // hann í hægra hornið; á spjaldtölvu/tölvu stendur hann aftan við metann.
+              '<span class="stop__meta">🧯 ' + nUnits + ' tæki · ' + (insYear ? 'síðast ' + insYear : 'óskoðað') + '</span>' +
+              '<button class="_bs-man" type="button" data-id="' + c.id + '" data-m="' + m + '" title="Skoðunarmánuður — smelltu til að breyta áætluninni">📅 ' + (monthName || 'enginn mánuður') + ' ▾</button>' +
             '</div>' +
           '</div>' +
         '</div>' +
