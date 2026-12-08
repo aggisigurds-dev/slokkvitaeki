@@ -558,6 +558,11 @@
           `<div class="bw-page-sub"><b>${_hdrVerk}</b> verk í vinnslu · <b>${_hdrTaeki}</b> tæki</div>` +
         '</div>' +
         '<div class="bw-hdr-actions">' +
+          // 08.12.2026 (Agnar: „setja flettara svo ég geti séð sækja inn úr fyrirtæki"):
+          // „Sækja inn úr fyrirtæki" (122) var AÐEINS í hausnum á Samningshafar-dálknum,
+          // sem í síma stendur neðst — undir öllum verk-kortunum. Settum beinan takka í
+          // síðuhausinn (opnar SamningshafarReceive-gluggann) svo hann sést og næst í efst.
+          '<button class="bw-scan" onclick="window.SamningshafarReceive&&SamningshafarReceive.open()" title="Sækja tæki inn úr fyrirtæki á verkstæði"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg> Sækja inn</button>' +
           '<button class="bw-scan" onclick="Field.openScan()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><path d="M4 6V4h2"/><path d="M4 18v2h2"/><path d="M20 6V4h-2"/><path d="M20 18v2h-2"/><line x1="4" y1="12" x2="20" y2="12"/></svg> Skanna tæki</button>' +
         '</div>' +
       '</div>' +
@@ -1164,9 +1169,15 @@
     // jump upp the list and have to go back down"): innerHTML-endurteiknunin
     // núllstillti scroll-stöðu dálkanna svo listinn stökk efst við að opna hóp,
     // refresh o.fl. Geymum scrollTop hvers dálks (eftir röð) yfir hverja render.
+    // 08.12.2026 (Agnar: „láta skjáinn haldast þó ég ýti á tilbúið — núna hoppar
+    // alltaf beint upp skjáinn"): Verkröð (view-workshop) skrunar á .bw-flow, EKKI
+    // .cw-col-scroll (sem er aðeins í Afgreiðslu). workshopRender byggir allt
+    // #view-workshop upp á nýtt (innerHTML) svo .bw-flow verður nýr hnútur og
+    // scrollTop núllast við hvert Tilbúið-tapp (Workshop.toggleUnit → render).
+    // Bætum .bw-flow við selectorinn svo skrunið haldist í báðum borðum.
     function preserveColScroll(viewId, renderFn) {
       return function () {
-        const sel = '#' + viewId + ' .cw-col .cw-col-scroll';
+        const sel = '#' + viewId + ' .cw-col .cw-col-scroll, #' + viewId + ' .bw-flow';
         const pos = Array.from(document.querySelectorAll(sel)).map(el => el.scrollTop || 0);
         const r = renderFn.apply(this, arguments);
         document.querySelectorAll(sel).forEach((el, i) => { if (pos[i]) el.scrollTop = pos[i]; });
