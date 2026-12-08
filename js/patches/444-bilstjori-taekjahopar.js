@@ -39,7 +39,7 @@
       'html body ._bs-sheet._hopar-on #_bs-units{display:none!important}',
       'html body ._bs-sheet._hopar-on._hopar-opin #_bs-units{display:block!important}',
       'html body ._bs-sheet._hopar-opin #_bs-units .dev:not(._hop-syna){display:none!important}',
-      'html body ._bs-sheet._bs-locked #_bs-hopar button[data-hp]:not([data-hp="syn"]):not([data-hp="opna"]){pointer-events:none;opacity:.5}',
+      'html body ._bs-sheet._bs-locked #_bs-hopar button[data-hp]:not([data-hp="syn"]):not([data-hp="opna"]),html body ._bs-sheet._bs-locked ._bs-delunit{pointer-events:none;opacity:.5}',
       H + '{display:flex;flex-direction:column;gap:8px;padding:10px 10px 6px;font-family:' + SANS + ';touch-action:pan-y}',
       H + ' .hp-modes{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#0f172a;padding:4px;border-radius:10px}',
       H + ' .hp-modes button{border:0;background:transparent;color:#94a3b8;padding:8px 4px;border-radius:7px;font:700 12px ' + SANS + ';cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
@@ -54,7 +54,7 @@
       H + ' .hp-oll:disabled{opacity:.55;cursor:default}',
       H + ' .hp{position:relative;border-radius:11px;background:linear-gradient(180deg,#ffffff,#f7f9fc);border:1px solid rgba(15,23,42,.18);border-left:4px solid var(--hp-bar,#334155);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 4px 12px -6px rgba(15,23,42,.28);overflow:hidden}',
       H + ' .hp._ok{border-color:rgba(22,163,74,.55);border-left-color:#16a34a;box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 0 0 1px rgba(22,163,74,.2),0 6px 14px -6px rgba(21,128,61,.25)}',
-      H + ' .hp-r{display:grid;grid-template-columns:38px minmax(0,1fr) 120px auto auto;align-items:center;gap:10px;padding:10px 11px}',
+      H + ' .hp-r{display:grid;grid-template-columns:26px 38px minmax(0,1fr) 120px auto auto;align-items:center;gap:8px;padding:10px 11px}',
       H + ' .hp-ik{width:38px;height:38px;border-radius:9px;display:flex;align-items:center;justify-content:center;flex:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(0,0,0,.45),0 3px 8px -2px rgba(0,0,0,.45)}',
       H + ' .hp-nm{font-weight:700;font-size:14.5px;line-height:1.15;color:#0f172a}',
       H + ' .hp-nm span{font-weight:600;color:#475569;font-family:' + MONO + ';font-size:13px}',
@@ -93,7 +93,9 @@
       H + ' .vb-head .vb-nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:' + SANS + ';font-size:12.5px;font-weight:700;text-shadow:0 1px 2px rgba(0,0,0,.5)}',
       H + ' .vb-yall{margin-left:auto;border:1px solid rgba(110,231,183,.55);background:linear-gradient(145deg,#041f10,#15753e);color:#fff;border-radius:6px;padding:3px 8px;font:700 10.5px ' + SANS + ';cursor:pointer;white-space:nowrap;flex:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}',
       H + ' .vb-yall:disabled{opacity:.48;cursor:default}',
-      H + ' .vb-row{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px 44px;align-items:center;gap:4px;padding:5.5px 10px;border-top:1px solid #e2e8f0}',
+      H + ' .vb-del,.hp-del{width:26px;height:26px;padding:0;border-radius:7px;border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;font:800 12px ' + SANS + ';cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex:none}',
+      H + ' .vb-del:hover,.hp-del:hover{background:#fee2e2}',
+      H + ' .vb-row{display:grid;grid-template-columns:26px minmax(0,1fr) 44px 44px 44px;align-items:center;gap:5px;padding:5.5px 10px;border-top:1px solid #e2e8f0}',
       H + ' .vb-row:nth-child(even){background:#f8fafc}',
       H + ' .vb-id{font:700 12.5px ' + MONO + ';color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
       H + ' .vb-sub{font:500 10.5px ' + SANS + ';color:#64748b}',
@@ -103,7 +105,7 @@
       H + ' .vb-chk.v.on{background:linear-gradient(145deg,#241502,#b45309);border-color:#fbbf24;color:#fff;box-shadow:inset 0 1px 0 rgba(253,230,138,.35)}',
       '@media (max-width:899px){' +
         H + ' .hp-ars{display:none!important}' +
-        H + ' .hp-r{grid-template-columns:34px minmax(0,1fr) auto;gap:8px}' +
+        H + ' .hp-r{grid-template-columns:26px 38px minmax(0,1fr);gap:8px}' +
         H + ' .hp-fr{grid-column:1 / -1}' +
         H + ' .hp-ok{grid-column:1 / span 2;width:100%}' +
         H + ' .hp-tel{grid-template-columns:1fr;gap:5px}' +
@@ -134,11 +136,12 @@
       const yf = d.querySelector('._bs-uact[data-act="yfirfarid"]');
       const vs = d.querySelector('._bs-uact[data-act="verkstaedi"]');
       const on = d.querySelector('._bs-uonytt');
+      const del = d.querySelector('._bs-delunit');
       const svcOn = d.querySelector('._bs-usvc.is-on');
       return { el: d, id: (yf && yf.dataset.id) || '', key: key, name: gName, size: gSize, serial: serial || (isSlang || isReyk ? rawSize.trim() : ''),
         yf: !!(yf && yf.classList.contains('is-on')), vs: !!(vs && vs.classList.contains('is-on')),
         onytt: !!(on && on.classList.contains('is-on')), svc: svcOn ? svcOn.dataset.v : 'yfirferd',
-        btnYf: yf, btnVs: vs, btnOn: on, btnSvc: v => d.querySelector('._bs-usvc[data-v="' + v + '"]') };
+        btnYf: yf, btnVs: vs, btnOn: on, btnDel: del, btnSvc: v => d.querySelector('._bs-usvc[data-v="' + v + '"]') };
     });
   }
   function litur(name) {
@@ -282,7 +285,9 @@
         h.t.forEach((t, idx) => {
           const idTxt = t.serial ? ('#' + t.serial) : ('Tæki ' + (idx + 1));
           const hlOn = !t.onytt && t.svc === 'hledsla';
-          html += '<div class="vb-row"><div><div class="vb-id">' + esc(idTxt) + (t.onytt ? ' <span style="color:#b91c1c">(Ónýtt)</span>' : '') + '</div>' +
+          html += '<div class="vb-row">' +
+            '<button type="button" class="vb-del" data-hp="vbdel" data-uid="' + esc(t.id) + '" title="Eyða tæki" aria-label="Eyða tæki">✕</button>' +
+            '<div><div class="vb-id">' + esc(idTxt) + (t.onytt ? ' <span style="color:#b91c1c">(Ónýtt)</span>' : '') + '</div>' +
             (t.size ? '<div class="vb-sub">' + esc(t.size) + '</div>' : '') + '</div>' +
             '<button type="button" class="vb-chk y' + (t.yf ? ' on' : '') + '" data-hp="vby" data-uid="' + esc(t.id) + '" aria-label="Yfirfarið">' + (t.yf ? '✓' : 'Y') + '</button>' +
             '<button type="button" class="vb-chk h' + (hlOn ? ' on' : '') + '" data-hp="vbh" data-uid="' + esc(t.id) + '" aria-label="Hleðsla">H</button>' +
@@ -314,7 +319,9 @@
         '<button type="button" data-hp="' + k + '-" data-key="' + esc(h.key) + '"' + (minus ? '' : ' disabled') + '>−</button><b>' + v + '</b>' +
         '<button type="button" data-hp="' + k + '+" data-key="' + esc(h.key) + '"' + (plus ? '' : ' disabled') + '>+</button></div>';
       html += '<div class="hp' + (afgr === n ? ' _ok' : '') + '" style="--hp-bar:' + litur(h.name).bar + '">' +
-        '<div class="hp-r">' + ikon(h.name) +
+        '<div class="hp-r">' +
+          '<button type="button" class="hp-del" data-hp="hpdel" data-key="' + esc(h.key) + '" title="' + (n === 1 ? 'Eyða tæki' : 'Opna og eyða tæki') + '" aria-label="Eyða tæki">✕</button>' +
+          ikon(h.name) +
           '<div style="min-width:0"><div class="hp-nm">' + esc(h.name) + (h.size ? ' ' + esc(h.size) : '') + ' <span>× ' + n + '</span></div><div class="hp-su">' + esc(sub) + '</div>' +
             (vs ? '<span class="hp-verk">🔧 ' + vs + ' á verkstæði</span>' : '') + '</div>' +
           '<div class="hp-fr"><span class="t"><b>' + yf + '</b> / ' + n + ' yfirfarin</span><span class="hp-stika"><i style="width:' + Math.round(yf / n * 100) + '%"></i></span></div>' +
@@ -368,6 +375,20 @@
     e.stopPropagation();
     const a = b.dataset.hp, key = b.dataset.key;
     if (a === 'syn') { syna = b.dataset.v; try { localStorage.setItem('sk_bs_syna', syna); } catch (_) {} teikna(); return; }
+    if (a === 'vbdel') {
+      const units = document.getElementById('_bs-units');
+      const t = lesa(units).find(x => x.id && x.id === b.dataset.uid);
+      if (t && t.btnDel) t.btnDel.click();
+      return;
+    }
+    if (a === 'hpdel') {
+      const units = document.getElementById('_bs-units');
+      const h = lesa(units).filter(x => x.key === key);
+      if (h.length === 1 && h[0].btnDel) { h[0].btnDel.click(); return; }
+      if (opnir.has(key)) opnir.delete(key); else opnir.add(key);
+      teikna();
+      return;
+    }
     if (a === 'vby' || a === 'vbh' || a === 'vbv') {
       const units = document.getElementById('_bs-units');
       const t = lesa(units).find(x => x.id && x.id === b.dataset.uid);

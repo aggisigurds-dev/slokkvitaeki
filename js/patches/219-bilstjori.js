@@ -698,7 +698,7 @@
 .bt .dev__name{font-size:14px;font-weight:600;color:var(--ink)}
 .bt .dev__meta{font-family:var(--mono);font-size:11.5px;color:#9098a6;margin-top:2px}
 .bt .chk{flex:none;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:10px;border:1px solid rgba(20,24,34,.16);background:linear-gradient(180deg,#fff,#e3e7ee);color:#8a93a5;font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
-.bt ._bs-delunit{flex:none;width:34px;height:36px;margin-left:8px;border-radius:10px;border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;font-size:15px;cursor:pointer;opacity:.88;transition:opacity .12s,background .12s}
+.bt ._bs-delunit{flex:none;width:28px;height:28px;margin-right:4px;border-radius:8px;border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;font-size:13px;font-weight:800;cursor:pointer;opacity:.92;transition:opacity .12s,background .12s;display:inline-flex;align-items:center;justify-content:center}
 .bt ._bs-delunit:hover{opacity:1;background:#fee2e2}
 .bt .chk.is-done{background:var(--green);color:#fff;border-color:#0c5e30}
 .bt .chk.chk--vs{background:linear-gradient(180deg,#8fb0ff,#2f5fe0);color:#fff;border-color:#2f5fe0}
@@ -1729,12 +1729,12 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
         const cust = (st === 'verkstaedi' && CUSTODY_LBL[u.custody_status]) ? CUSTODY_LBL[u.custody_status] : '';
         return '<div class="dev dev--form' + (onytt ? ' dev--onytt' : '') + '">' +
           '<div class="dev__top">' +
+            '<button class="_bs-delunit" data-id="' + u.id + '" type="button" title="Eyða tæki (t.d. mistalið úr skýrslu)" aria-label="Eyða tæki">✕</button>' +
             '<span class="dev__ic dev__ic--' + col + '">' + ic.emoji + '</span>' +
             '<div class="dev__id">' +
               '<div class="dev__name">' + esc(u.type || 'Tæki') + '</div>' +
               (sub ? '<div class="dev__meta">' + sub + '</div>' : '') +
             '</div>' +
-            '<button class="_bs-delunit" data-id="' + u.id + '" type="button" title="Eyða tæki (t.d. mistalið úr skýrslu)" aria-label="Eyða tæki">🗑</button>' +
           '</div>' +
           (cust ? '<div><span class="dev__cust">🔧 ' + esc(cust) + '</span></div>' : '') +
           // 1) STAÐA — skrifar í uttaeki (sömu þrjú gildi og gamli rúllu-chippinn)
