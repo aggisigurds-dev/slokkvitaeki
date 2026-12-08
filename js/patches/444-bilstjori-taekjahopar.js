@@ -23,7 +23,15 @@
 
   const MONO = '"JetBrains Mono",ui-monospace,monospace';
   const SANS = '"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif';
-  const LITIR = { duft: '#dc2626', co2: '#1f2530', vatn: '#dc2626', froda: '#dc2626', slang: '#6b7483', teppi: '#6b7483', annad: '#c99a3a' };
+  const LITIR = {
+    duft:   { bg: 'linear-gradient(145deg,#1d4ed8,#0a193d)', bd: 'rgba(96,165,250,.45)' },
+    co2:    { bg: 'linear-gradient(145deg,#b91c1c,#450a0a)', bd: 'rgba(248,113,113,.45)' },
+    vatn:   { bg: 'linear-gradient(145deg,#0d9488,#042f2e)', bd: 'rgba(45,212,191,.45)' },
+    slang:  { bg: 'linear-gradient(145deg,#334155,#0f172a)', bd: 'rgba(248,113,113,.4)' },
+    reyk:   { bg: 'linear-gradient(145deg,#334155,#0f172a)', bd: 'rgba(251,191,36,.45)' },
+    teppi:  { bg: 'linear-gradient(145deg,#7f1d1d,#1f0707)', bd: 'rgba(252,165,165,.4)' },
+    annad:  { bg: 'linear-gradient(145deg,#854d0e,#271704)', bd: 'rgba(253,224,71,.4)' }
+  };
 
   function css() {
     const H = 'html body ._bs-sheet #_bs-hopar';
@@ -47,7 +55,7 @@
       H + ' .hp{border-radius:10px;background:#fff;border:1px solid rgba(20,24,34,.14);box-shadow:0 1px 2px rgba(0,0,0,.05);overflow:hidden}',
       H + ' .hp._ok{border-color:#9bd7b2}',
       H + ' .hp-r{display:grid;grid-template-columns:34px minmax(0,1fr) 120px auto auto;align-items:center;gap:10px;padding:9px 10px}',
-      H + ' .hp-ik{width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;background:#f3f5f8;border:1px solid rgba(20,24,34,.12)}',
+      H + ' .hp-ik{width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;flex:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 2px 5px rgba(0,0,0,.22)}',
       H + ' .hp-nm{font-weight:700;font-size:14.5px;line-height:1.15;color:#11141c}',
       H + ' .hp-nm span{font-weight:500;color:#525b6b}',
       H + ' .hp-su{font-family:' + MONO + ';font-size:11px;color:#525b6b;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
@@ -59,7 +67,7 @@
       H + ' .hp-ok._bu{background:linear-gradient(180deg,#fdfdfe,#e3e7ee);color:#0f5c33;border-color:#9bd7b2}',
       H + ' .hp-ok:disabled{opacity:.5;cursor:default}',
       H + ' .hp-opna{width:38px;height:42px;border-radius:9px;border:1px solid rgba(20,24,34,.2);background:#fff;font-size:15px;color:#3a4250;cursor:pointer}',
-      H + ' .hp-tel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:0 10px 10px}',
+      H + ' .hp-tel{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:6px;padding:0 10px 10px}',
       H + ' .tel{display:flex;align-items:center;height:42px;border-radius:9px;border:1px solid rgba(20,24,34,.18);background:#f7f8fa;overflow:hidden}',
       H + ' .tel .l{flex:1;padding:0 8px;font-size:12px;font-weight:700;color:#3a4250;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}',
       H + ' .tel .l small{display:block;font-weight:500;font-size:9.5px;color:#6b7483}',
@@ -115,13 +123,18 @@
     return Array.from(units.querySelectorAll('.dev')).map(d => {
       const name = (d.querySelector('.dev__name') || {}).textContent || 'Tæki';
       const meta = (d.querySelector('.dev__meta') || {}).textContent || '';
-      const size = meta.split(' · ')[0] || '';
+      const rawSize = meta.split(' · ')[0] || '';
       const serial = (meta.split(' · ')[1] || '').trim();
+      const isSlang = /slang|kefli/i.test(name);
+      const isReyk = /reyk|skynjar/i.test(name);
+      const gName = isSlang ? 'Brunaslanga' : isReyk ? 'Reykskynjari' : name.trim();
+      const gSize = (isSlang || isReyk) ? '' : rawSize.trim();
+      const key = (isSlang || isReyk) ? ('GRP|' + gName) : (gName + '|' + gSize);
       const yf = d.querySelector('._bs-uact[data-act="yfirfarid"]');
       const vs = d.querySelector('._bs-uact[data-act="verkstaedi"]');
       const on = d.querySelector('._bs-uonytt');
       const svcOn = d.querySelector('._bs-usvc.is-on');
-      return { el: d, id: (yf && yf.dataset.id) || '', key: name.trim() + '|' + size.trim(), name: name.trim(), size: size.trim(), serial: serial,
+      return { el: d, id: (yf && yf.dataset.id) || '', key: key, name: gName, size: gSize, serial: serial || (isSlang || isReyk ? rawSize.trim() : ''),
         yf: !!(yf && yf.classList.contains('is-on')), vs: !!(vs && vs.classList.contains('is-on')),
         onytt: !!(on && on.classList.contains('is-on')), svc: svcOn ? svcOn.dataset.v : 'yfirferd',
         btnYf: yf, btnVs: vs, btnOn: on, btnSvc: v => d.querySelector('._bs-usvc[data-v="' + v + '"]') };
@@ -130,12 +143,51 @@
   function litur(name) {
     const n = name.toLowerCase();
     if (/co2|co₂|kolsýr/.test(n)) return LITIR.co2;
+    if (/vatn|froð|frod/.test(n)) return LITIR.vatn;
     if (/slang|kefli/.test(n)) return LITIR.slang;
+    if (/reyk|skynjar/.test(n)) return LITIR.reyk;
     if (/teppi/.test(n)) return LITIR.teppi;
-    if (/duft|vatn|froð|frod/.test(n)) return LITIR.duft;
+    if (/duft/.test(n)) return LITIR.duft;
     return LITIR.annad;
   }
-  const ikon = name => '<svg width="18" height="26" viewBox="0 0 20 28" aria-hidden="true"><path d="M7 3h6M10 3v3" stroke="#1f2530" stroke-width="2" stroke-linecap="round"/><rect x="4" y="6" width="12" height="20" rx="4" fill="' + litur(name) + '" stroke="#5a1212" stroke-width="1"/><rect x="6" y="12" width="8" height="6" rx="1" fill="#fff" opacity=".85"/></svg>';
+  function ikonSvg(name) {
+    const n = name.toLowerCase();
+    if (/slang|kefli/.test(n)) {
+      return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">' +
+        '<circle cx="12" cy="12" r="8" stroke="#f87171" stroke-width="2.6"/>' +
+        '<circle cx="12" cy="12" r="4.3" stroke="#fca5a5" stroke-width="1.8"/>' +
+        '<circle cx="12" cy="12" r="1.6" fill="#fff"/>' +
+        '<path d="M18 16v4h3" stroke="#e2e8f0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '</svg>';
+    }
+    if (/reyk|skynjar/.test(n)) {
+      return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">' +
+        '<ellipse cx="12" cy="11" rx="9" ry="4.5" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.2"/>' +
+        '<ellipse cx="12" cy="14" rx="6.5" ry="2.6" fill="#cbd5e1"/>' +
+        '<circle cx="15" cy="11" r="1.3" fill="#ef4444"/>' +
+        '<path d="M8 18c0-1 1-1.5 1-2.5M12 19c0-1 1-1.5 1-2.5M16 18c0-1 1-1.5 1-2.5" stroke="#94a3b8" stroke-width="1.4" stroke-linecap="round"/>' +
+      '</svg>';
+    }
+    if (/teppi/.test(n)) {
+      return '<svg width="20" height="22" viewBox="0 0 20 24" fill="none" aria-hidden="true">' +
+        '<rect x="3" y="3" width="14" height="18" rx="2.5" fill="#ef4444" stroke="#fecaca" stroke-width="1.2"/>' +
+        '<path d="M7 9h6M7 13h6M10 17v3" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>' +
+      '</svg>';
+    }
+    const isCo2 = /co2|co₂|kolsýr/.test(n);
+    return '<svg width="22" height="24" viewBox="0 0 24 26" fill="none" aria-hidden="true">' +
+      '<path d="M9 3h5l2-1.5M11.5 3v3" stroke="#e2e8f0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>' +
+      (isCo2
+        ? '<path d="M9 5.5 4.5 7.5v3L9 8.5Z" fill="#0f172a" stroke="#e2e8f0" stroke-width="1"/>'
+        : '<path d="M9 6 5 9.5" stroke="#e2e8f0" stroke-width="1.8" stroke-linecap="round"/>') +
+      '<rect x="7" y="7" width="9" height="15" rx="3.5" fill="rgba(0,0,0,.62)" stroke="rgba(255,255,255,.75)" stroke-width="1.3"/>' +
+      '<path d="M16.5 12c1.2 1.8 1.2 4.2 0 6" stroke="#fb923c" stroke-width="1.6" stroke-linecap="round"/>' +
+    '</svg>';
+  }
+  function ikon(name) {
+    const l = litur(name);
+    return '<span class="hp-ik" style="background:' + l.bg + ';border:1px solid ' + l.bd + '">' + ikonSvg(name) + '</span>';
+  }
 
   /* Félagið á spjaldinu: 219 skrifar kt. í haus spjaldsins — sama kt. finnur félagið í Companies.list. */
   function felag() {
@@ -217,8 +269,9 @@
         '<button class="hp-oll" type="button" data-hp="oll"' + (bid || yfA === taeki.length ? ' disabled' : '') + '>' + (bid ? '⏳…' : '✓ Öll Y') + '</button></div>';
       hopar.forEach(h => {
         const allOk = h.t.every(t => t.yf);
-        html += '<div class="vb-tbl"><div class="vb-head">' +
-          '<span class="vb-t"><span class="vb-nm">' + esc(h.name) + (h.size ? ' ' + esc(h.size) : '') + ' (' + h.t.length + ')</span>' +
+        const l = litur(h.name);
+        html += '<div class="vb-tbl"><div class="vb-head" style="background:' + l.bg + '">' +
+          '<span class="vb-t">' + ikonSvg(h.name) + '<span class="vb-nm">' + esc(h.name) + (h.size ? ' ' + esc(h.size) : '') + ' (' + h.t.length + ')</span>' +
           '<button type="button" class="vb-yall" data-hp="ok" data-key="' + esc(h.key) + '"' + (bid || allOk ? ' disabled' : '') + '>✓ Öll Y</button></span>' +
           '<span title="Yfirfarið">Y</span><span title="Hleðsla">H</span><span title="Á verkstæði">V</span></div>';
         h.t.forEach((t, idx) => {
@@ -256,13 +309,14 @@
         '<button type="button" data-hp="' + k + '-" data-key="' + esc(h.key) + '"' + (minus ? '' : ' disabled') + '>−</button><b>' + v + '</b>' +
         '<button type="button" data-hp="' + k + '+" data-key="' + esc(h.key) + '"' + (plus ? '' : ' disabled') + '>+</button></div>';
       html += '<div class="hp' + (afgr === n ? ' _ok' : '') + '">' +
-        '<div class="hp-r"><span class="hp-ik">' + ikon(h.name) + '</span>' +
+        '<div class="hp-r">' + ikon(h.name) +
           '<div style="min-width:0"><div class="hp-nm">' + esc(h.name) + (h.size ? ' ' + esc(h.size) : '') + ' <span>× ' + n + '</span></div><div class="hp-su">' + esc(sub) + '</div>' +
             (vs ? '<span class="hp-verk">🔧 ' + vs + ' á verkstæði</span>' : '') + '</div>' +
           '<div class="hp-fr"><span class="t"><b>' + yf + '</b> / ' + n + ' yfirfarin</span><span class="hp-stika"><i style="width:' + Math.round(yf / n * 100) + '%"></i></span></div>' +
           '<button class="hp-ok' + (allOk ? ' _bu' : '') + '" type="button" data-hp="ok" data-key="' + esc(h.key) + '"' + (bid ? ' disabled' : '') + '>' + (allOk ? '✓ Öll yfirfarin' : '✓ Haka við öll ' + n) + '</button>' +
           '<button class="hp-opna" type="button" data-hp="opna" data-key="' + esc(h.key) + '" title="Sýna hvert tæki">' + (opinn ? '▴' : '▾') + '</button></div>' +
         '<div class="hp-tel">' +
+          tel('yfirfarid', yf, 'Yfirfarið', 'merkt yfirfarið', yf > 0, yf < n) +
           tel('hledsla', hl, 'Hleðsla', 'fara með í hleðslu', hl > 0, hl + ny + on < n) +
           tel('nytt', ny, 'Nýtt', 'selt í staðinn', ny > 0, hl + ny + on < n) +
           tel('onytt', on, 'Ónýtt', 'tekið úr umferð', on > 0, hl + ny + on < n) +
@@ -345,7 +399,10 @@
     }
     const units = document.getElementById('_bs-units'); const h = lesa(units).filter(x => x.key === key);
     const k = a.slice(0, -1), d = a.slice(-1);
-    if (k === 'onytt') {
+    if (k === 'yfirfarid') {
+      const t = d === '+' ? h.find(x => !x.yf && !x.vs && x.btnYf) || h.find(x => !x.yf && x.btnYf) : h.slice().reverse().find(x => x.yf && x.btnYf);
+      if (t && t.btnYf) t.btnYf.click();
+    } else if (k === 'onytt') {
       const t = d === '+' ? h.find(x => !x.onytt && x.svc === 'yfirferd') || h.find(x => !x.onytt) : h.slice().reverse().find(x => x.onytt);
       if (t && t.btnOn) t.btnOn.click();
     } else {
