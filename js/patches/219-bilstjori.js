@@ -803,6 +803,17 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
 .bt .act[disabled]{color:#c0c6cf;cursor:default}
 .bt ._bs-empty{padding:36px 22px;text-align:center;color:#e6e8ec;font-size:14px}
 .bt ._bs-err{margin:10px 0;padding:14px;border-radius:12px;background:#fdecea;border:1px solid #f3c6c4;color:#8a1010;font-size:13.5px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+._bs-sheet ._bs-eign{background:radial-gradient(90% 80% at 12% 0%,rgba(148,163,184,.14) 0%,transparent 60%),linear-gradient(180deg,#121621 0%,#0b0e15 100%);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:10px;color:#eef1f4;display:flex;flex-direction:column;gap:8px}
+._bs-sheet ._bs-eign-mynd{position:relative;border-radius:10px;overflow:hidden;height:142px;background:#080a0f;border:1px solid rgba(255,255,255,.12)}
+._bs-sheet ._bs-eign-mynd img{width:100%;height:100%;object-fit:cover;display:block}
+._bs-sheet ._bs-eign-badge{position:absolute;left:8px;bottom:8px;background:rgba(8,10,15,.84);color:#fff;border:1px solid rgba(255,255,255,.18);padding:2px 8px;border-radius:5px;font:700 10.5px var(--mono)}
+._bs-sheet ._bs-eign-ja{position:absolute;right:8px;top:8px;background:rgba(8,10,15,.82);color:#eef1f4;border:1px solid rgba(255,255,255,.22);padding:3px 9px;border-radius:6px;font:600 11px var(--font);text-decoration:none}
+._bs-sheet ._bs-eign-chips{display:flex;flex-wrap:wrap;gap:5px}
+._bs-sheet ._bs-eign-chip{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:6px;padding:4px 8px;font:600 11.5px var(--mono);color:#d9dee6;display:inline-flex;align-items:center;gap:5px}
+._bs-sheet ._bs-eign-chip b{color:#fff;font-weight:700}
+._bs-sheet ._bs-eign-note{background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:7px 10px;font:500 12px/1.4 var(--mono);color:#f3d98a;white-space:pre-wrap;word-break:break-word}
+._bs-sheet ._bs-eign-acts{display:flex;gap:6px;flex-wrap:wrap}
+._bs-sheet ._bs-eign-btn{height:34px;padding:0 11px;border-radius:7px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;font:600 12px var(--font);cursor:pointer;display:inline-flex;align-items:center;gap:5px;text-decoration:none}
 `;
 
   function injectStyles() {
@@ -1338,6 +1349,43 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
     const st = statusFor(a);
     const coord = coordOf(c);
     const phone = phoneOf(c);
+    const _bm = (window.ByggingMynd && ByggingMynd.lesaMynd) ? ByggingMynd.lesaMynd(c.id) : null;
+    const _myndUrl = (_bm && _bm.url && !_bm.engin) ? String(_bm.url) : '';
+    const _bupp = ((window.AppSettings && AppSettings.path) ? (AppSettings.path('banner_upplysingar') || {}) : {})[String(coId)] || {};
+    const _chips = [];
+    if (_bupp.haedir) _chips.push('<span>Hæðir <b>' + esc(_bupp.haedir) + '</b></span>');
+    if (_bupp.m2) _chips.push('<span><b>' + esc(_bupp.m2) + '</b> m²</span>');
+    if (_bupp.byggar) _chips.push('<span>Byggt <b>' + esc(_bupp.byggar) + '</b></span>');
+    if (_bupp.stiga) _chips.push('<span>Stigag. <b>' + esc(_bupp.stiga) + '</b></span>');
+    if (_bupp.ibudir) _chips.push('<span>Íbúðir <b>' + esc(_bupp.ibudir) + '</b></span>');
+    if (_bupp.herbergi) _chips.push('<span>Herb. <b>' + esc(_bupp.herbergi) + '</b></span>');
+    if (_bupp.stadsetning === 'sameign') _chips.push('<span>Tæki <b>Sameign</b></span>');
+    else if (_bupp.stadsetning === 'inni') _chips.push('<span>Tæki <b>Inni í rýmum</b></span>');
+    else if (_bupp.stadsetning === 'blandad') _chips.push('<span>Tæki <b>Sameign + inni</b></span>');
+    if (_bupp.adkoma === 'hringja_boka') _chips.push('<span>Aðkoma <b>Bóka tíma</b></span>');
+    else if (_bupp.adkoma === 'fastur_timi') _chips.push('<span>Aðkoma <b>Fastur tími</b></span>');
+    const _coNote = String(c.athugasemd || c.notes || c.athugasemdir || '').trim();
+    const _jaUrl = c.heimilisfang ? ('https://ja.is/kort/?q=' + encodeURIComponent(c.heimilisfang)) : '';
+    const _hasTeikn = !!(window.FloorPlan && typeof FloorPlan.open === 'function');
+    const _eignHtml = (_myndUrl || _chips.length || _coNote || _hasTeikn) ? (
+      '<div class="_bs-eign">' +
+        (_myndUrl ? (
+          '<div class="_bs-eign-mynd">' +
+            '<img src="' + esc(_myndUrl) + '" loading="lazy" alt="" referrerpolicy="no-referrer">' +
+            (_bupp.haedir ? '<span class="_bs-eign-badge">' + esc(_bupp.haedir) + ' HÆÐIR</span>' : '') +
+            (_jaUrl ? '<a class="_bs-eign-ja" href="' + esc(_jaUrl) + '" target="_blank" rel="noopener">Já-kort ↗</a>' : '') +
+          '</div>'
+        ) : '') +
+        (_chips.length ? '<div class="_bs-eign-chips">' + _chips.map(ch => '<span class="_bs-eign-chip">' + ch + '</span>').join('') + '</div>' : '') +
+        (_coNote ? '<div class="_bs-eign-note">' + esc(_coNote) + '</div>' : '') +
+        ((!_myndUrl && _jaUrl) || _hasTeikn ? (
+          '<div class="_bs-eign-acts">' +
+            (!_myndUrl && _jaUrl ? '<a class="_bs-eign-btn" href="' + esc(_jaUrl) + '" target="_blank" rel="noopener">🗺 Já-kort</a>' : '') +
+            (_hasTeikn ? '<button type="button" class="_bs-eign-btn" id="_bs-teikn-btn">📐 Teikningar</button>' : '') +
+          '</div>'
+        ) : '') +
+      '</div>'
+    ) : '';
 
     const sheet = document.createElement('div');
     sheet.className = '_bs-sheet bt screen screen--wide';
@@ -1363,6 +1411,7 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
           (LOCKED ? '' : '<button class="btn btn--light" id="_bs-open-co" type="button" style="flex:1">📖 Opna fyrirtæki</button>') +
           (LOCKED ? '' : '<button class="btn btn--light" id="_bs-verkst" type="button" style="flex:1">🧾 Verkstæði</button>') +
         '</div>' +
+        _eignHtml +
         '<div class="card pad">' +
           '<div class="sec-label" style="margin-bottom:11px">🚚 AKSTURSLISTI</div>' +
           '<div class="seg _bs-ak-row">' +
@@ -1437,6 +1486,10 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
     sheet.querySelector('#_bs-add-route').addEventListener('click', () => {
       if (coord && window.Leidsogn && Leidsogn.addToRoute) { Leidsogn.addToRoute(c.id, c.nafn, c.heimilisfang || '', coord.lat, coord.lng); toast('➕ Bætt á leið'); }
       else toast('⚠ Vantar staðsetningu');
+    });
+    const _teiknBtn = sheet.querySelector('#_bs-teikn-btn');
+    if (_teiknBtn) _teiknBtn.addEventListener('click', () => {
+      try { if (window.FloorPlan && typeof FloorPlan.open === 'function') FloorPlan.open(coId); } catch (_) {}
     });
     const _urgSave = sheet.querySelector('#_bs-urgent-save');
     if (_urgSave) _urgSave.addEventListener('click', async e => {
