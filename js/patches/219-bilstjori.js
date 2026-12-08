@@ -698,8 +698,8 @@
 .bt .dev__name{font-size:14px;font-weight:600;color:var(--ink)}
 .bt .dev__meta{font-family:var(--mono);font-size:11.5px;color:#9098a6;margin-top:2px}
 .bt .chk{flex:none;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:10px;border:1px solid rgba(20,24,34,.16);background:linear-gradient(180deg,#fff,#e3e7ee);color:#8a93a5;font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
-.bt ._bs-delunit{flex:none;width:34px;height:36px;margin-left:8px;border-radius:10px;border:1px solid rgba(20,24,34,.1);background:transparent;color:#b9414a;font-size:15px;cursor:pointer;opacity:.55;transition:opacity .12s,background .12s}
-.bt ._bs-delunit:hover{opacity:1;background:rgba(201,60,29,.1)}
+.bt ._bs-delunit{flex:none;width:34px;height:36px;margin-left:8px;border-radius:10px;border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;font-size:15px;cursor:pointer;opacity:.88;transition:opacity .12s,background .12s}
+.bt ._bs-delunit:hover{opacity:1;background:#fee2e2}
 .bt .chk.is-done{background:var(--green);color:#fff;border-color:#0c5e30}
 .bt .chk.chk--vs{background:linear-gradient(180deg,#8fb0ff,#2f5fe0);color:#fff;border-color:#2f5fe0}
 /* ── Tækja-form (2026-07-30) — sama form og fyrirtækjasíðan (patch 224):
@@ -721,7 +721,7 @@
 .bt .uact.is-on[data-act="verkstaedi"]{background:linear-gradient(180deg,#8fb0ff,#2f5fe0);color:#fff;border-color:#2f5fe0;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.35),0 4px 10px -4px rgba(30,64,175,.5)}
 .bt .usvc{flex:1;min-width:0;min-height:46px;padding:0 4px;border-radius:11px;border:1px solid rgba(20,24,34,.14);background:#fff;color:var(--ink-2);font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
 .bt .usvc.is-on{border-color:#1e3a8a;background:linear-gradient(180deg,#60a5fa,#2563eb 48%,#1e40af);color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.32),0 2px 6px -2px rgba(0,0,0,.35)}
-.bt .uonytt{flex:0 0 60px;min-height:46px;border-radius:11px;border:1px solid rgba(20,24,34,.14);background:#fff;color:#8a93a5;font-size:20px;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
+.bt .uonytt{flex:0 0 auto;min-height:46px;padding:0 10px;border-radius:11px;border:1px solid rgba(20,24,34,.14);background:#fff;color:#5b6472;font-size:12.5px;font-weight:700;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.9);display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap}
 .bt .uonytt.is-on{background:#fff0ed;color:#c0341d;border-color:#fca5a5}
 .bt .dev--onytt .dev__name{text-decoration:line-through}
 .bt .dev--onytt .usvc{opacity:.42}
@@ -740,7 +740,8 @@
   #view-bilstjori .bt .bs-cardimg._tom{height:96px;background:repeating-linear-gradient(135deg,#eef1f5 0 10px,#e7ebf1 10px 20px);border:1px dashed rgba(20,24,34,.18)}
   #view-bilstjori .bt .stop__nameline{padding-right:102px}
   #view-bilstjori .bt ._bs-man{position:absolute!important;top:10px;right:10px;z-index:3;height:24px;background:rgba(255,255,255,.96);box-shadow:0 2px 8px rgba(0,0,0,.28);border-color:rgba(20,24,34,.22)}
-  #view-bilstjori #_bs-vakt{display:none!important}
+  #view-bilstjori #_bs-vakt,#view-bilstjori #_bs-syn{display:none!important}
+  #view-bilstjori #_bs-mapwrap{overflow:hidden}
 }
 .bt .field{width:100%;resize:none;padding:11px 13px;border-radius:11px;border:1px solid rgba(20,24,34,.14);background:#f6f8fb;color:#141822;font-family:inherit;font-size:13.5px;outline:none}
 .bt .card--alert{border:1px solid #f3c6c4;background:linear-gradient(180deg,#fff,#fdf1f1)}
@@ -792,7 +793,7 @@ body.bs-active #_mnav_drawer,body.bs-active #_mnav_scrim,body.bs-active #_mobnav
 /* fljótandi 🤖/🎨-takkar (238/230) sitja á z-index >9000 og gægðust yfir yfirlagið */
 body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore{display:none!important}
 /* the app's .topbar IS the sidebar (position:fixed/width/min-height/flex-direction:column !important) — neutralise that hijack of OUR nested topbars */
-#${VIEW_ID} .topbar,._bs-sheet .topbar{position:sticky!important;top:0!important;left:auto!important;right:auto!important;bottom:auto!important;width:auto!important;min-height:0!important;height:auto!important;flex-direction:row!important;display:flex!important}
+#${VIEW_ID} .topbar,._bs-sheet .topbar{position:sticky!important;top:0!important;left:auto!important;right:auto!important;bottom:auto!important;width:auto!important;min-height:0!important;height:auto!important;flex-direction:row!important;display:flex!important;transform:none!important;z-index:25!important}
 ._bs-sheet{position:fixed;inset:0;bottom:var(--simi-dock-h,0px);z-index:1100;overflow-y:auto;-webkit-overflow-scrolling:touch;transform:translateX(100%);transition:transform .24s cubic-bezier(.32,.72,0,1);background:#41454d}
 ._bs-sheet.in{transform:translateX(0)}
 .bt .map #_bs-mapcanvas{position:absolute;inset:0;width:100%;height:100%}
@@ -1383,7 +1384,7 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
         '</div>' +
         '<div class="card pad">' +
           '<div class="sec-label" style="margin-bottom:10px">✍️ ATHUGASEMDIR Í SKÝRSLU</div>' +
-          '<textarea class="field" id="_bs-skyrsla-ta" style="height:58px" placeholder="Það sem á að koma fram í úttektarskýrslunni (ástand, ábendingar)…"></textarea>' +
+          '<textarea class="field" id="_bs-skyrsla-ta" style="height:68px" placeholder="Það sem á að koma fram í úttektarskýrslunni (ástand, ábendingar)…"></textarea>' +
           '<button class="btn btn--dark btn--sm" id="_bs-skyrsla-save" type="button" style="margin-top:11px">💾 Vista í skýrslu</button>' +
         '</div>' +
         '<div class="card" style="padding:0;overflow:hidden">' +
@@ -1621,7 +1622,7 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
           '<div class="usvc-row">' +
             SVC.map(s => '<button class="usvc _bs-usvc' + ((!onytt && svc === s[0]) ? ' is-on' : '') +
               '" data-v="' + s[0] + '" data-id="' + u.id + '" type="button">' + s[1] + '</button>').join('') +
-            '<button class="uonytt _bs-uonytt' + (onytt ? ' is-on' : '') + '" data-id="' + u.id + '" type="button" title="Ónýtt — rukkast á yfirferðarverði (vinnan var unnin)" aria-label="Ónýtt">🚫</button>' +
+            '<button class="uonytt _bs-uonytt' + (onytt ? ' is-on' : '') + '" data-id="' + u.id + '" type="button" title="Ónýtt — rukkast á yfirferðarverði (vinnan var unnin)" aria-label="Ónýtt">🚫 Ónýtt</button>' +
           '</div>' +
         '</div>';
       }).join('');

@@ -38,7 +38,13 @@
     '._bs-hledsla .teg[data-teg="lettvatn"]{--t:#2f7fd4}._bs-hledsla .teg[data-teg="duft"]{--t:#c9372c}._bs-hledsla .teg[data-teg="co2"]{--t:#3a3a41}',
     '._bs-hledsla .saga{margin-top:9px;font-family:var(--mono);font-size:11.5px;color:var(--muted);line-height:1.5}',
     '._bs-hledsla .saga b{color:var(--ink)}',
-    '._bs-hledsla .ath{margin-top:6px;font-family:var(--mono);font-size:11px;color:var(--faint)}'
+    '._bs-hledsla .ath{margin-top:6px;font-family:var(--mono);font-size:11px;color:var(--faint)}',
+    '._bs-hledsla details{width:100%}',
+    '._bs-hledsla summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;user-select:none}',
+    '._bs-hledsla summary::-webkit-details-marker{display:none}',
+    '._bs-hledsla summary .sum-r{font-family:var(--mono);font-size:11.5px;color:var(--muted);display:inline-flex;align-items:center;gap:6px}',
+    '._bs-hledsla summary .sum-r b{color:var(--ink);font-weight:700}',
+    '._bs-hledsla details[open] summary{margin-bottom:10px}'
   ].join('\n');
   (document.head || document.documentElement).appendChild(st);
 
@@ -105,14 +111,25 @@
     const title = ((sheet.querySelector('.topbar__title') || {}).textContent || '').trim();
     const kt = ((sheet.querySelector('.topbar__sub') || {}).textContent || '').replace(/\D/g, '');
     const card = document.createElement('div'); card.className = 'card pad _bs-hledsla';
-    card.innerHTML = '<div class="sec-label" style="margin-bottom:10px">HLEÐSLUSPÁ</div><div class="_bs-hledsla-b" style="min-height:150px"><div class="ath">Sæki…</div></div>';
+    card.innerHTML = '<details><summary><span class="sec-label">HLEÐSLUSPÁ</span><span class="sum-r"><span>Sæki…</span> <span>▾</span></span></summary><div class="_bs-hledsla-b"><div class="ath">Sæki…</div></div></details>';
     const fyrsta = stack.firstElementChild; if (fyrsta) fyrsta.insertAdjacentElement('afterend', card); else stack.appendChild(card);
     const body = card.querySelector('._bs-hledsla-b');
+    const sumR = card.querySelector('summary .sum-r');
     (async () => {
       const fid = await finnaFid(title, kt);
-      if (!fid) { body.innerHTML = '<div class="ath">Fann ekki staðinn ótvírætt í hleðsluspánni — opnaðu fyrirtækið í appinu.</div>'; return; }
+      if (!fid) {
+        if (sumR) sumR.innerHTML = '<span>engin gögn</span> <span>▾</span>';
+        body.innerHTML = '<div class="ath">Fann ekki staðinn ótvírætt í hleðsluspánni — opnaðu fyrirtækið í appinu.</div>';
+        return;
+      }
       const r = await H.saekja(fid);
       if (!card.isConnected) return;
+      if (sumR) {
+        const s = r && r.spa;
+        sumR.innerHTML = s
+          ? '<span><b>' + (efri(s) ? '≤ ' : '') + s.til_hledslu + '</b> til hleðslu</span> <span>▾</span>'
+          : '<span>óþekkt</span> <span>▾</span>';
+      }
       body.innerHTML = (r && !r.villa) ? spjaldHtml(r) : '<div class="ath">Engin tenging við hleðsluspána.</div>';
     })();
   }
