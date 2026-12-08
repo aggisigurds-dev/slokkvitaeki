@@ -793,7 +793,7 @@ body.bs-active #_mnav_drawer,body.bs-active #_mnav_scrim,body.bs-active #_mobnav
 /* fljótandi 🤖/🎨-takkar (238/230) sitja á z-index >9000 og gægðust yfir yfirlagið */
 body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore{display:none!important}
 /* the app's .topbar IS the sidebar (position:fixed/width/min-height/flex-direction:column !important) — neutralise that hijack of OUR nested topbars */
-#${VIEW_ID} .topbar,._bs-sheet .topbar{position:sticky!important;top:0!important;left:auto!important;right:auto!important;bottom:auto!important;width:auto!important;min-height:0!important;height:auto!important;flex-direction:row!important;display:flex!important;transform:none!important;z-index:25!important}
+#${VIEW_ID} .topbar,._bs-sheet .topbar{position:sticky!important;top:0!important;left:auto!important;right:auto!important;bottom:auto!important;width:100%!important;max-width:none!important;box-sizing:border-box!important;min-height:0!important;height:auto!important;flex-direction:row!important;display:flex!important;transform:none!important;z-index:25!important}
 ._bs-sheet{position:fixed;inset:0;bottom:var(--simi-dock-h,0px);z-index:1100;overflow-y:auto;-webkit-overflow-scrolling:touch;transform:translateX(100%);transition:transform .24s cubic-bezier(.32,.72,0,1);background:#41454d}
 ._bs-sheet.in{transform:translateX(0)}
 .bt .map #_bs-mapcanvas{position:absolute;inset:0;width:100%;height:100%}
@@ -1372,11 +1372,6 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
             '<button class="seg__btn _bs-ak-set" data-ak="3" type="button">Akstur 3</button>' +
           '</div>' +
         '</div>' +
-        '<div class="card card--alert pad">' +
-          '<div class="sec-label" style="color:#c0241f;margin-bottom:10px">⚠ ÁRÍÐANDI SKILABOÐ</div>' +
-          '<textarea class="field" id="_bs-urgent-ta" style="height:58px" placeholder="Brýn skilaboð fyrir bílstjóra / skrifstofu (sést á forsíðu listans)…">' + esc(a.urgent || '') + '</textarea>' +
-          '<button class="btn btn--dark btn--sm" id="_bs-urgent-save" type="button" style="margin-top:11px">💾 Vista skilaboð</button>' +
-        '</div>' +
         '<div class="card pad">' +
           '<div style="display:flex;align-items:center;margin-bottom:10px"><span class="sec-label">📝 MINNISPUNKTAR</span><span style="margin-left:auto;font-size:11px;color:#aeb4be">deilt með Leiðsögn</span></div>' +
           '<textarea class="field" id="_bs-note-ta" style="height:58px" placeholder="Áminningar: hringja á undan, lykill hjá húsverði, bílastæði í bakgarði…">' + esc(a.notes || '') + '</textarea>' +
@@ -1443,7 +1438,8 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
       if (coord && window.Leidsogn && Leidsogn.addToRoute) { Leidsogn.addToRoute(c.id, c.nafn, c.heimilisfang || '', coord.lat, coord.lng); toast('➕ Bætt á leið'); }
       else toast('⚠ Vantar staðsetningu');
     });
-    sheet.querySelector('#_bs-urgent-save').addEventListener('click', async e => {
+    const _urgSave = sheet.querySelector('#_bs-urgent-save');
+    if (_urgSave) _urgSave.addEventListener('click', async e => {
       const val = sheet.querySelector('#_bs-urgent-ta').value;
       e.target.textContent = '… vista'; e.target.disabled = true;
       const ok = await arsSave(coId, { urgent: val });
