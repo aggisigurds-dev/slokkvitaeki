@@ -165,7 +165,11 @@
       const dk = overlay.querySelector('#_df-dock');
       if (dk) { dk.style.display = ''; dk.textContent = docked ? '⇥ Fylla skjá' : '⇤ Til hliðar'; }
     }
-    if (scaler) scaler.style.transform = 'scale(' + sc + ')';
+    // 08.12.2026 (Agnar: „næ ekki að scrolla niður … skuggi eins og eitthvað liggi yfir"): `zoom` í stað
+    // `transform:scale`. transform minnkar EKKI layout-stærð, svo #_devframe-stage hélt fullri hæð rammans (phantom
+    // skrun) — skrun lenti á stage í stað efnis og dökka bakið undir sást. zoom minnkar layout-stærðina líka → ekkert
+    // phantom-skrun, skrun fer í efnið (iframe). Mælt: stage 868→459px, stageScrollable satt→ósatt.
+    if (scaler) { scaler.style.zoom = sc; scaler.style.transform = ''; }
     const lbl = overlay.querySelector('#_df-pct');
     if (lbl) lbl.textContent = Math.round(sc * 100) + '%' + (zoom == null ? ' · passa' : '');
     document.documentElement.style.setProperty('--devframe-dock', docked ? '1' : '0');
@@ -295,7 +299,7 @@
       '<button id="_df-refresh" style="all:unset;cursor:pointer;font:700 12.5px sans-serif;color:#e5e9f0;background:rgba(255,255,255,.12);padding:8px 12px;border-radius:9px" title="Endurhlaða rammann (sækir nýjustu stíla)">↻</button>' +
       '<button id="_df-close" title="Loka rammanum (Esc)" style="all:unset;cursor:pointer;position:sticky;right:0;flex:0 0 auto;white-space:nowrap;margin-left:auto;box-shadow:-10px 0 14px -6px rgba(8,10,14,.9);font:700 12.5px sans-serif;color:#fff;background:#c9403a;padding:8px 14px;border-radius:9px">✕ Loka</button>';
     scaler = document.createElement('div');
-    scaler.style.cssText = 'flex:none;transform:scale(' + scale + ');transform-origin:top center';
+    scaler.style.cssText = 'flex:none;zoom:' + scale;   // zoom (ekki transform:scale) svo layout-stærð fylgi — sjá applyView
     const bezel = document.createElement('div');
     bezel.style.cssText = 'padding:12px;background:linear-gradient(160deg,#2b2f36,#101216);border-radius:' + (d.radius + 12) + 'px;box-shadow:0 24px 70px -20px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.14)';
     iframe = document.createElement('iframe');
