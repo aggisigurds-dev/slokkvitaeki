@@ -42,6 +42,10 @@
   // Tákn úr js/ui-icons.js — engin emoji (osk Agnars 2026-08-05).
   const ic = (n, sz) => (window.UIIcons ? UIIcons.svg(n, { size: sz || 14 }) : '');
   const icc = (key, sz) => (window.UIIcons ? UIIcons.categorySvg(key, { size: sz || 14 }) : '');
+  // Sérflokkar hafa eigin emoji-íkon (UIIcons þekkir þá ekki); innbyggðir nota svg.
+  const catIcon = (cat, sz) => (cat && cat.extra)
+    ? ('<span style="font-size:' + (sz || 14) + 'px;line-height:1">' + esc(cat.icon || '🏷️') + '</span>')
+    : icc((cat && cat.key) || cat, sz);
 
   // ── Hópa-geymsla (discount_tiers) ─────────────────────────────────────────
   let _tiers = [], _tiersTs = 0, _inflight = null, _tableMissing = false;
@@ -85,6 +89,33 @@
     // aðrar vélar breyttu á meðan glugginn var opinn (sama regla og patch 113).
     return await AppSettings.save({ [OVR_KEY]: { [String(id)]: key || null } });
   }
+
+  // ── Sérflokkar (app_kv.discount_cats) → DiscountEngine (08.12.2026) ─────────
+  // Agnar bætir við eigin afsláttarflokkum í viðmótinu; þeir eru geymdir sem
+  // gögn (ein JSON-röð í app_kv) og lesnir inn í vélina svo Sala/úttekt flokki
+  // eins. Innbyggðu flokkarnir sex haldast; þessir bætast við.
+  let _catsLoaded = false;
+  async function loadExtraCats(force) {
+    if (!E() || !E().setExtraCategories) return;
+    if (_catsLoaded && !force) return;
+    const sb = SB();
+    if (!sb) return;
+    try {
+      const r = await sb.from('app_kv').select('value').eq('key', 'discount_cats').maybeSingle();
+      const arr = (r && r.data && Array.isArray(r.data.value)) ? r.data.value : [];
+      E().setExtraCategories(arr);
+      _catsLoaded = true;
+    } catch (_) { /* engir sérflokkar enn — í lagi */ }
+  }
+  async function saveExtraCats(arr) {
+    const sb = SB();
+    if (!sb) throw new Error('Engin gagnabankatenging.');
+    const r = await sb.from('app_kv').upsert({ key: 'discount_cats', value: arr, updated_at: new Date().toISOString() }, { onConflict: 'key' });
+    if (r.error) throw r.error;
+    E().setExtraCategories(arr);
+    _catsLoaded = true;
+  }
+  const extraCats = () => (E() && E().extraCategories) ? E().extraCategories() : [];
 
   function ktPatterns(kt) {
     const d = digits(kt);
@@ -302,6 +333,14 @@
   }
   attachPos();
 
+  // Hlaða sérflokkum snemma svo Sala/úttekt flokki rétt. Reynt aftur ef vélin
+  // er ekki enn tilbúin (sama mynstur og injectSection). fast_service-varnarnetið
+  // tryggir að akstur/vinna séu örugg á meðan.
+  (function tryCats(n) {
+    if (E() && E().setExtraCategories) { loadExtraCats().then(() => { try { applyCart(); } catch (_) {} }); return; }
+    if (n > 0) setTimeout(() => tryCats(n - 1), 400);
+  })(12);
+
   // ── Fyrirtækisspjald: 🏷️ Afsláttarhópur ──────────────────────────────────
   function getCompanyId() {
     const main = document.getElementById('companies-main');
@@ -483,22 +522,29 @@
   let _editing = null;   // tier-hlutur í vinnslu, eða null
 
   function pctInput(cat, tier) {
-    const v = tier ? E().parsePct(tier[cat.col]) : null;
+    const isX = !!cat.extra;
+    const ex = (isX && tier && tier.extra) ? tier.extra[cat.key] : null;
     // 2026-08-17 (Center Hótel): fast verð (kr ÁN vsk) per línu í flokknum —
-    // gengur framar prósentunni. Tómt = ekkert fast verð.
-    const fv = tier && E().parseVerd ? E().parseVerd(tier[cat.colVerd]) : null;
+    // gengur framar prósentunni. Tómt = ekkert fast verð. Sérflokkar (08.12.2026)
+    // geyma gildin í tier.extra[key] í stað dálks.
+    const v  = isX ? (ex ? E().parsePct(ex.pct) : null)  : (tier ? E().parsePct(tier[cat.col]) : null);
+    const fv = isX ? (ex ? E().parseVerd(ex.verd) : null) : (tier && E().parseVerd ? E().parseVerd(tier[cat.colVerd]) : null);
+    const idA = isX ? ('data-xkey="' + esc(cat.key) + '"') : ('data-col="' + cat.col + '"');
+    const idV = isX ? ('data-xkey="' + esc(cat.key) + '"') : ('data-col="' + cat.colVerd + '"');
     return '<label style="display:flex;align-items:center;gap:8px;padding:7px 9px;border:1px solid var(--brd);border-radius:9px;background:var(--surface)">' +
-      '<span style="display:flex;justify-content:center;width:22px;color:var(--ink2)">' + icc(cat.key, 16) + '</span>' +
-      '<span style="flex:1;min-width:0;font-size:12.5px;font-weight:600;color:var(--ink1)">' + esc(cat.label) + '</span>' +
-      '<input class="_ahop-pct" data-col="' + cat.col + '" type="text" inputmode="decimal" placeholder="—" ' +
+      '<span style="display:flex;justify-content:center;width:22px;color:var(--ink2)">' + catIcon(cat, 16) + '</span>' +
+      '<span style="flex:1;min-width:0;font-size:12.5px;font-weight:600;color:var(--ink1)">' + esc(cat.label) +
+        (isX ? ' <span style="font-size:9px;color:var(--ink4);font-weight:700">· sérflokkur</span>' : '') + '</span>' +
+      '<input class="_ahop-pct" ' + idA + ' type="text" inputmode="decimal" placeholder="—" ' +
         'value="' + (v === null ? '' : E().fmtPct(v)) + '" ' +
         'style="width:58px;padding:5px 7px;border:1px solid var(--brd2);border-radius:7px;font:inherit;font-size:13px;text-align:right;font-variant-numeric:tabular-nums">' +
       '<span style="font-size:12px;color:var(--ink2);font-weight:700">%</span>' +
-      '<input class="_ahop-verd" data-col="' + cat.colVerd + '" type="text" inputmode="decimal" placeholder="fast kr" ' +
+      '<input class="_ahop-verd" ' + idV + ' type="text" inputmode="decimal" placeholder="fast kr" ' +
         'title="Fast verð ÁN VSK á hverja línu í flokknum — gengur framar prósentunni (t.d. Center: yfirferð 2600)" ' +
         'value="' + (fv === null ? '' : String(fv).replace('.', ',')) + '" ' +
         'style="width:72px;padding:5px 7px;border:1px solid var(--brd2);border-radius:7px;font:inherit;font-size:13px;text-align:right;font-variant-numeric:tabular-nums">' +
       '<span style="font-size:12px;color:var(--ink2);font-weight:700">kr</span>' +
+      (isX ? '<button class="_ahop-delcat" data-xkey="' + esc(cat.key) + '" type="button" title="Eyða þessum sérflokki" style="border:none;background:transparent;color:var(--ink4);cursor:pointer;font-size:13px;line-height:1;padding:2px 3px">✕</button>' : '') +
     '</label>';
   }
 
@@ -523,11 +569,22 @@
         '<input id="_ahop-name" type="text" placeholder="Nafn hóps — t.d. Stórnotendur 2026" value="' + esc((t && t.tier_name) || '') + '" ' +
           'style="width:100%;padding:9px 11px;border:1px solid var(--brd2);border-radius:8px;font:inherit;font-size:14px;box-sizing:border-box;margin-bottom:9px">' +
         '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(255px,1fr));gap:7px">' +
-          E().CATEGORIES.map(c => pctInput(c, t)).join('') +
+          E().allCategories().map(c => pctInput(c, t)).join('') +
         '</div>' +
-        '<div style="margin-top:7px;font-size:10.5px;color:var(--ink3)">' +
-          'Auður reitur = <b>almenni afslátturinn</b> gildir á þann flokk. Talan <b>0</b> = enginn afsláttur (hópurinn gengur samt framar). ' +
-          '<b>Fast kr</b> = samningsverð ÁN VSK á hverja línu í flokknum — gengur framar prósentunni og lækkar aðeins (hækkar aldrei verð).' +
+        '<div style="margin-top:8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px;border:1px dashed var(--brd2);border-radius:9px;background:var(--surface)">' +
+          '<span style="display:inline-flex;align-items:center;color:var(--brand)">' + ic('plus', 13) + '</span>' +
+          '<input id="_ahop-newcat-name" type="text" placeholder="Nýr flokkur — t.d. Neyðarlýsing" ' +
+            'style="flex:1;min-width:150px;padding:6px 9px;border:1px solid var(--brd2);border-radius:7px;font:inherit;font-size:12.5px">' +
+          '<input id="_ahop-newcat-kw" type="text" placeholder="leitarorð: neyðarlýs|útljós" ' +
+            'title="Línur sem innihalda eitthvað þessara orða lenda sjálfkrafa í flokknum (aðskildu með |). Þú mátt líka draga vörur í hann í Flokkun vara." ' +
+            'style="flex:1;min-width:150px;padding:6px 9px;border:1px solid var(--brd2);border-radius:7px;font:inherit;font-size:12.5px">' +
+          '<button class="_ahop-newcat" type="button" style="padding:6px 12px;background:var(--surface2);border:1px solid var(--brand);color:var(--brand);border-radius:7px;cursor:pointer;font-size:12.5px;font-weight:700">Bæta við flokki</button>' +
+        '</div>' +
+        '<div style="margin-top:7px;font-size:10.5px;color:var(--ink3);line-height:1.5">' +
+          '<b>Hvað er þetta?</b> Afsláttarhópur geymir kjörin fyrir eitt rekstrarfélag — sömu kjör gilda sjálfkrafa á alla staði þess. ' +
+          'Settu á hvern flokk <b>%</b> afslátt EÐA <b>fast kr</b> samningsverð (án vsk). Auður reitur = <b>almenni afslátturinn</b> gildir. ' +
+          'Talan <b>0</b> = enginn afsláttur (hópurinn gengur samt framar). <b>Fast kr</b> gengur framar prósentunni og lækkar aðeins (hækkar aldrei verð). ' +
+          '<b>Sérflokkar</b> (t.d. Brunakerfi, Akstur og vinna) bætast við hér og gilda á öll félög — t.d. tímagjaldið sett sem fast kr í „Akstur og vinna".' +
         '</div>' +
         '<input id="_ahop-note" type="text" placeholder="Athugasemd (valkvætt)" value="' + esc((t && t.athugasemd) || '') + '" ' +
           'style="width:100%;margin-top:9px;padding:8px 11px;border:1px solid var(--brd2);border-radius:8px;font:inherit;font-size:13px;box-sizing:border-box">' +
@@ -562,7 +619,7 @@
     _editing = null;
 
     const draw = () => { panel.innerHTML = managerHTML(); };
-    loadTiers(true).then(draw);
+    Promise.all([loadTiers(true), loadExtraCats(true)]).then(draw);
     draw();
 
     ov.addEventListener('click', async e => {
@@ -639,12 +696,21 @@
         const name = (panel.querySelector('#_ahop-name').value || '').trim();
         if (!name) { alert('Sláðu inn nafn á hópnum.'); return; }
         const row = { tier_name: name, athugasemd: (panel.querySelector('#_ahop-note').value || '').trim() || null };
-        panel.querySelectorAll('._ahop-pct').forEach(inp => {
+        panel.querySelectorAll('._ahop-pct[data-col]').forEach(inp => {
           row[inp.dataset.col] = E().parsePct(inp.value);   // tómt → null
         });
-        panel.querySelectorAll('._ahop-verd').forEach(inp => {
+        panel.querySelectorAll('._ahop-verd[data-col]').forEach(inp => {
           row[inp.dataset.col] = E().parseVerd(inp.value);  // tómt → null (fast verð án vsk)
         });
+        // Sérflokkar → extra jsonb { "<key>": { pct, verd } }
+        const _extra = {};
+        panel.querySelectorAll('._ahop-pct[data-xkey]').forEach(inp => {
+          const k = inp.dataset.xkey; (_extra[k] = _extra[k] || {}).pct = E().parsePct(inp.value);
+        });
+        panel.querySelectorAll('._ahop-verd[data-xkey]').forEach(inp => {
+          const k = inp.dataset.xkey; (_extra[k] = _extra[k] || {}).verd = E().parseVerd(inp.value);
+        });
+        row.extra = _extra;
         try {
           const sb = SB();
           let r;
@@ -666,6 +732,32 @@
           alert('Villa við vistun: ' + (err.message || err) +
             (/does not exist/i.test(err.message || '') ? '\n\nKeyrðu sql/2026-08-05_afslattarhopar.sql í Supabase fyrst.' : ''));
         }
+      }
+
+      // „+ Bæta við flokki" — nýr sérflokkur (geymdur í app_kv.discount_cats).
+      const newcat = e.target.closest('._ahop-newcat');
+      if (newcat) {
+        const nm = (panel.querySelector('#_ahop-newcat-name').value || '').trim();
+        const kw = (panel.querySelector('#_ahop-newcat-kw').value || '').trim();
+        if (!nm) { alert('Sláðu inn nafn á flokknum.'); return; }
+        const key = 'x_' + nm.toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 14) + '_' + String(Date.now()).slice(-5);
+        const cur = extraCats().map(c => ({ key: c.key, label: c.label, stutt: c.stutt, icon: c.icon, kw: c.kw, sort: c.sort, hidden: c.hidden }));
+        cur.push({ key: key, label: nm, stutt: nm, icon: '🏷️', kw: kw || nm.toLowerCase(), sort: 50 });
+        try { await saveExtraCats(cur); draw(); toast('Flokkur bættur við: ' + nm); }
+        catch (err) { alert('Villa: ' + (err.message || err)); }
+        return;
+      }
+      // ✕ á sérflokki — eyða honum.
+      const delcat = e.target.closest('._ahop-delcat');
+      if (delcat) {
+        const k = delcat.dataset.xkey;
+        const c0 = extraCats().find(c => c.key === k);
+        if (!c0) return;
+        if (!confirm('Eyða sérflokknum „' + c0.label + '"?\n\nLínur sem lentu í honum fara aftur í sjálfvirka flokkun.')) return;
+        const cur = extraCats().filter(c => c.key !== k).map(c => ({ key: c.key, label: c.label, stutt: c.stutt, icon: c.icon, kw: c.kw, sort: c.sort, hidden: c.hidden }));
+        try { await saveExtraCats(cur); draw(); applyCart(); toast('Flokki eytt.'); }
+        catch (err) { alert('Villa: ' + (err.message || err)); }
+        return;
       }
     });
 
@@ -705,7 +797,7 @@
   }
 
   function allBuckets() {
-    return E().CATEGORIES.concat([
+    return E().allCategories().concat([
       { key: E().NONE, label: 'Utan flokka — enginn hópsafsláttur', stutt: 'Utan flokka' }
     ]);
   }
@@ -754,7 +846,7 @@
         '<div style="margin-bottom:8px;padding:9px 11px;border:1px solid var(--brd);border-radius:10px;background:' +
             (c.key === E().NONE ? 'var(--surface2)' : 'var(--surface)') + '">' +
           '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">' +
-            '<span style="display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:700;color:var(--ink1)">' + icc(c.key, 15) + esc(c.label) + '</span>' +
+            '<span style="display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:700;color:var(--ink1)">' + catIcon(c, 15) + esc(c.label) + '</span>' +
             '<span style="font-size:11px;color:var(--ink3);font-weight:600">(' + buckets[c.key].length + ')</span>' +
             '<button class="_ahop-addvara" data-cat="' + c.key + '" type="button" ' +
               'style="margin-left:auto;display:inline-flex;align-items:center;gap:5px;padding:4px 10px;background:var(--surface2);border:1px solid var(--brd);color:var(--brand);border-radius:7px;cursor:pointer;font-size:11px;font-weight:700">' + ic('plus', 12) + 'Bæta við vöru</button>' +

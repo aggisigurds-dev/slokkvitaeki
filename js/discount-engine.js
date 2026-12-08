@@ -90,6 +90,44 @@
     return (BY_KEY[v] || v === NONE) ? v : null;
   }
 
+  // ── Sérflokkar (gagnastýrðir, Agnar 08.12.2026) ────────────────────────────
+  // Agnar bætir við eigin flokkum í viðmótinu (geymt í app_kv `discount_cats`);
+  // appið kallar DiscountEngine.setExtraCategories() við ræsingu. Hver flokkur:
+  // { key, label, stutt, icon, kw (leitarorð aðskilin með |), sort, hidden }.
+  // Þeir standa UTAN innbyggðu CATEGORIES og fá gildi úr tier.extra[key]
+  // ({pct, verd}) í stað dálks. Innbyggðu lyklana má ekki yfirskrifa.
+  var EXTRA = [];
+  function _reserved(k) {
+    if (k === NONE || k === FAST) return true;
+    for (var i = 0; i < CATEGORIES.length; i++) if (CATEGORIES[i].key === k) return true;
+    return false;
+  }
+  function compileKw(s) {
+    s = String(s == null ? '' : s).trim().toLowerCase();
+    if (!s) return null;
+    try { return new RegExp(s); } catch (e) { return null; }
+  }
+  function setExtraCategories(arr) {
+    EXTRA.forEach(function (c) { if (BY_KEY[c.key] === c) delete BY_KEY[c.key]; });
+    EXTRA = [];
+    (Array.isArray(arr) ? arr : []).forEach(function (c) {
+      if (!c || c.key == null) return;
+      var key = String(c.key).trim();
+      if (!key || _reserved(key)) return;
+      var cat = {
+        key: key, label: c.label || key, stutt: c.stutt || c.label || key,
+        icon: c.icon || '🏷️', extra: true, kw: c.kw || '', _re: compileKw(c.kw),
+        sort: (+c.sort || 0), hidden: !!c.hidden
+      };
+      EXTRA.push(cat); BY_KEY[key] = cat;
+    });
+    EXTRA.sort(function (a, b) { return a.sort - b.sort; });
+    return EXTRA.slice();
+  }
+  function allCategories() {
+    return CATEGORIES.concat(EXTRA.filter(function (c) { return !c.hidden; }));
+  }
+
   /**
    * classifyItem({ id, nafn|desc, flokkur, type }[, overrides]) → category key
    * Handvirk stilling fyrst, svo sértækasti sjálfvirki flokkurinn; allt sem er
@@ -102,6 +140,12 @@
     if (ov) return ov;
     var name = norm(item.nafn || item.desc || item.name);
     var flokkur = norm(item.flokkur);
+
+    // Sérflokkar fyrst (gagnastýrðir): leitarorð flokksins finnst í heitinu.
+    // Þeir ganga framar bæði innbyggðum flokkum og fasta-liða-varnarnetinu.
+    for (var _x = 0; _x < EXTRA.length; _x++) {
+      if (EXTRA[_x]._re && EXTRA[_x]._re.test(name)) return EXTRA[_x].key;
+    }
 
     // Fastir þjónustuliðir (akstur, vinna, uppsetning, skýrslugerð/vottun) — sér-
     // flokkur sem fær ALDREI afslátt, á undan öllu öðru (líka á undan vöru-/
@@ -147,6 +191,7 @@
     var cat = BY_KEY[categoryKey];
     if (!cat) return null;
     if (tier.virkt === false) return null;
+    if (cat.extra) { var ep = tier.extra && tier.extra[cat.key]; return ep ? parsePct(ep.pct) : null; }
     return parsePct(tier[cat.col]);
   }
 
@@ -164,17 +209,23 @@
   function tierFast(tier, categoryKey) {
     if (!tier) return null;
     var cat = BY_KEY[categoryKey];
-    if (!cat || !cat.colVerd) return null;
+    if (!cat) return null;
     if (tier.virkt === false) return null;
+    if (cat.extra) { var ev = tier.extra && tier.extra[cat.key]; return ev ? parseVerd(ev.verd) : null; }
+    if (!cat.colVerd) return null;
     return parseVerd(tier[cat.colVerd]);
   }
 
   /** Ber hópurinn yfirhöfuð einhverja prósentu eða fast verð? */
   function tierHasAny(tier) {
-    return CATEGORIES.some(function (c) {
+    var builtin = CATEGORIES.some(function (c) {
       return parsePct(tier && tier[c.col]) !== null ||
              parseVerd(tier && tier[c.colVerd]) !== null;
     });
+    if (builtin) return true;
+    var ex = tier && tier.extra;
+    if (ex) for (var k in ex) { if (ex[k] && (parsePct(ex[k].pct) !== null || parseVerd(ex[k].verd) !== null)) return true; }
+    return false;
   }
 
   function tierOf(clientRow, opts) {
@@ -304,6 +355,9 @@
   return {
     CATEGORIES: CATEGORIES,
     NONE: NONE,
+    setExtraCategories: setExtraCategories,
+    allCategories: allCategories,
+    extraCategories: function () { return EXTRA.slice(); },
     byKey: function (k) { return BY_KEY[k] || null; },
     classifyItem: classifyItem,
     parsePct: parsePct,
