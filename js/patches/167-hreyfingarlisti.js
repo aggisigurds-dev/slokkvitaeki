@@ -141,6 +141,7 @@
       V + '.hl2-sidasta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:10px 20px;background:#f4f6f9;border-bottom:1px solid #e3e7ee}',
       V + '.hl2-sid-nafn{min-width:0;max-width:340px;font-size:14px;font-weight:600;color:#11141c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
       V + '.hl2-sidasta .hl2-adg{margin-left:auto}',
+      V + '.hl2-sidasta>.hl2-merki{min-width:150px}' + V + '.hl2-sidasta+.hl2-sidasta{padding-top:6px;padding-bottom:6px}',
       V + '.hl2-sidasta .hl2-silfur' + K + '{height:36px!important;padding:0 12px!important}',
       // taflan
       V + '.hl2-skrun{overflow-x:auto;-webkit-overflow-scrolling:touch}',
@@ -726,9 +727,14 @@
     const greittLabel = (_state.mode === 'kt' || _state.scope !== 'month') ? 'Greitt' : 'Greitt í mán.';
     // 05.10.2026 (Agnar: „helst að sjá default alveg síðustu afgreiðslu frá söluborðinu"): nýjasta kláraða sala af
     // söluborði (pos) eða úr afgreiðslu (sott), fest efst svo hún finnist strax ef þarf að breyta henni.
-    const sidasta = _state.mode === 'kt' ? null : all.reduce((a, s) =>
-      (!s.is_credit && String(s.status || '') === 'final' && (s.source === 'pos' || s.source === 'sott') &&
-       (!a || String(s.created_at || '') > String(a.created_at || ''))) ? s : a, null);
+    // 08.12.2026 (Agnar: „ýtti á greitt með korti óvart … finn þetta ekki til að breyta"): drög sem eru afhent úr
+    // afgreiðslu (121) bera stofndag dragsins (R-001260 stofnuð 05.11, afhent 08.12), svo sú afhending varð aldrei
+    // „síðasta afgreiðsla". Afgreiðslutíminn er nú sá síðasti af stofnun, greiðslu og afhendingu (afgTimi).
+    // Þrjár síðustu, svo afhending sem kom rétt á undan annarri sjáist líka.
+    const sidustu = _state.mode === 'kt' ? [] : all
+      .filter((s) => !s.is_credit && String(s.status || '') === 'final' && (s.source === 'pos' || s.source === 'sott'))
+      .sort((a, b) => afgTimi(b).localeCompare(afgTimi(a)) || (b.id - a.id))
+      .slice(0, 3);
     const kt = _state.mode === 'kt' && _state.ktInfo;
     const H4 = '<span class="hl2-hnod a" aria-hidden="true"></span><span class="hl2-hnod b" aria-hidden="true"></span><span class="hl2-hnod c" aria-hidden="true"></span><span class="hl2-hnod d" aria-hidden="true"></span>';
     // STÖÐUGT VIÐMÓT (CLAUDE.md, 23.09.2026): `main.innerHTML = …` hendir öllu sem hékk í gamla trénu — skrunstöðunni
@@ -780,7 +786,7 @@ ${''/* 08.10.2026 (Agnar: „i dont think i need a sumary of kreditfært"): Kred
             </div>
             <label class="hl2-reitur">${IKON.leit}<input class="_hr-search" type="text" placeholder="Sía lista — nafn, R-númer, upphæð …" aria-label="Sía lista" value="${esc(_state.search)}"></label>
           </div>
-          ${sidasta ? sidastaHtml(sidasta) : ''}
+          ${sidustu.map((x, i) => sidastaHtml(x, i)).join('')}
           ${listHtml(rows.slice(0, _state.syn || 150))}
           ${rows.length > (_state.syn || 150) ? '<button type="button" class="hl2-silfur hl2-fleiri" style="display:block;margin:10px auto 4px">Sýna fleiri · ' + Math.min(150, rows.length - (_state.syn || 150)) + ' af ' + (rows.length - (_state.syn || 150)) + ' eftir</button>' : ''}
           <div class="hl2-fot"><span>${esc(rows.length === all.length ? ft(all.length, 'færsla', 'færslur') : 'Sýni ' + rows.length + ' af ' + all.length + ' færslum')}</span>${_state.uppr ? '<span>Uppruni: ' + esc((UPPRUNI.find(u => u.k === _state.uppr) || {}).heiti || '') + '</span>' : ''}</div>
@@ -980,12 +986,21 @@ ${''/* 08.10.2026 (Agnar: „i dont think i need a sumary of kreditfært"): Kred
       '<span class="hl2-tala">' + fmtTala(net) + '</span>' +
       '<span class="hl2-skyr">' + (tomt ? 'Engin sala skráð' : esc(ft(d.n, 'sala', 'sölur')) + (d.kredit ? ' · kredit ' + esc(fmtKr(-d.kredit)) : '')) + '</span></button>';
   }
-  function sidastaHtml(s) {
-    return '<div class="hl2-sidasta" role="group" aria-label="Síðasta afgreiðsla á söluborði">' +
-      '<span class="hl2-merki"><span class="hl2-led graent" aria-hidden="true"></span>Síðasta afgreiðsla</span>' +
+  // Hvenær sala var afgreidd: stofnun (söluborð), greiðsla, eða afhending úr afgreiðslu („[Sótt <dags>]" sem 121
+  // skrifar í athugasemdir — updated_at telur aðeins sé hann sama dag, annars gæti seinni breyting lyft gamalli sölu).
+  function afgTimi(s) {
+    // paid_at telur aðeins við afgreiðsluborð (kort/reiðufé); greiðsla reiknings úr banka er ekki afgreiðsla.
+    const t = [s.created_at, String(s.greitt_med || '') === 'reikningur' ? null : s.paid_at];
+    const u = String(s.updated_at || '');
+    if (u && String(s.athugasemdir || '').indexOf('[Sótt ' + u.slice(0, 10) + ']') >= 0) t.push(u);
+    return t.filter(Boolean).map(String).sort().pop() || '';
+  }
+  function sidastaHtml(s, i) {
+    return '<div class="hl2-sidasta" role="group" aria-label="' + (i ? 'Afgreiðsla á undan' : 'Síðasta afgreiðsla á söluborði') + '">' +
+      '<span class="hl2-merki"><span class="hl2-led' + (i ? '' : ' graent') + '" aria-hidden="true"></span>' + (i ? 'Á undan' : 'Síðasta afgreiðsla') + '</span>' +
       numHtml(s.num) +
       '<span class="hl2-sid-nafn">' + custNameHtml(s) + '</span>' +
-      '<span class="hl2-d inl">' + esc(fmtDate(s.created_at)) + ' · ' + esc(fmtTime(s.created_at)) + '</span>' +
+      '<span class="hl2-d inl">' + esc(fmtDate(afgTimi(s))) + ' · ' + esc(fmtTime(afgTimi(s))) + '</span>' +
       methodBtn(s.greitt_med) +
       amountHtml(s) +
       '<span class="hl2-adg">' +
