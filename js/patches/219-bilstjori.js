@@ -1539,7 +1539,8 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
           const title = d.doc_type === 'reikningur' && d.invoice_number
             ? (t[1] + ' ' + d.invoice_number)
             : (d.file_name || (t[1] + (d.year ? ' ' + d.year : '')));
-          const meta = [d.year || '', d.doc_date ? String(d.doc_date).slice(0, 10) : '', d.amount ? fmtKr(d.amount) : ''].filter(Boolean).join(' · ');
+          const amt = (d.amount != null && isFinite(+d.amount) && +d.amount > 0) ? (Math.round(+d.amount).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' kr') : '';
+          const meta = [d.year || '', d.doc_date ? String(d.doc_date).slice(0, 10) : '', amt].filter(Boolean).join(' · ');
           const hasLink = !!(d.storage_path || d.drive_file_id);
           return '<button type="button" class="_bs-doc-row" data-doc-idx="' + idx + '"' + (hasLink ? '' : ' disabled') + '>' +
             '<span class="_bs-doc-ic">' + t[0] + '</span>' +
@@ -1565,7 +1566,8 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
           } catch (_) { toast('Villa við að opna skjal'); }
           finally { if (lbl) lbl.textContent = 'Opna ↗'; }
         }));
-      } catch (_) {
+      } catch (err) {
+        console.warn('[219] docs', err);
         if (sumR) sumR.innerHTML = '<span>villa</span> <span>▾</span>';
       }
     })();
