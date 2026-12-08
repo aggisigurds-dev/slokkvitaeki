@@ -72,12 +72,20 @@
   </div>
 
   <div style="margin-bottom:8px;font-size:13.5px;font-weight:700">Umsjón með:</div>
+  <!-- 08.12.2026 (Agnar): sex liðir til viðbótar. Hver röð ber data-dt-row svo augað í forminu
+       geti falið óhakaða röð á samningnum (sjá radSynd / fillTemplate). -->
   <div style="font-size:13.5px;line-height:2.15">
-    {{chk_slokkvitaeki}} &nbsp;Handslökkvitæki<br>
-    {{chk_reykskynjarar}} &nbsp;Reykskynjarar<br>
-    {{chk_brunaslongur}} &nbsp;Brunaslöngur<br>
-    {{chk_brunavidvorun}} &nbsp;Brunaviðvörunarkerfi<br>
-    {{chk_slokkvikerfi}} &nbsp;Slökkvikerfi
+    <div data-dt-row="chk_slokkvitaeki">{{chk_slokkvitaeki}} &nbsp;Handslökkvitæki</div>
+    <div data-dt-row="chk_reykskynjarar">{{chk_reykskynjarar}} &nbsp;Reykskynjarar</div>
+    <div data-dt-row="chk_brunaslongur">{{chk_brunaslongur}} &nbsp;Brunaslöngur</div>
+    <div data-dt-row="chk_brunavidvorun">{{chk_brunavidvorun}} &nbsp;Brunaviðvörunarkerfi</div>
+    <div data-dt-row="chk_slokkvikerfi">{{chk_slokkvikerfi}} &nbsp;Slökkvikerfi</div>
+    <div data-dt-row="chk_stigleidsla">{{chk_stigleidsla}} &nbsp;Stigleiðslur</div>
+    <div data-dt-row="chk_udakerfi">{{chk_udakerfi}} &nbsp;Úðakerfi</div>
+    <div data-dt-row="chk_neydarlysing">{{chk_neydarlysing}} &nbsp;Neyðarlýsing</div>
+    <div data-dt-row="chk_reyklugur">{{chk_reyklugur}} &nbsp;Brunakerfi / reyklúgur</div>
+    <div data-dt-row="chk_utljos">{{chk_utljos}} &nbsp;Útljós / leiðamerkingar</div>
+    <div data-dt-row="chk_eldvarnaeftirlit">{{chk_eldvarnaeftirlit}} &nbsp;Eldvarnaeftirlit</div>
   </div>
 
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:48px;margin-top:auto;padding-top:24px">
@@ -576,6 +584,12 @@
     chk_brunaslongur: 'Brunaslöngur',
     chk_brunavidvorun: 'Brunaviðvörunarkerfi',
     chk_slokkvikerfi: 'Slökkvikerfi',
+    chk_stigleidsla: 'Stigleiðslur',
+    chk_udakerfi: 'Úðakerfi',
+    chk_neydarlysing: 'Neyðarlýsing',
+    chk_reyklugur: 'Brunakerfi / reyklúgur',
+    chk_utljos: 'Útljós / leiðamerkingar',
+    chk_eldvarnaeftirlit: 'Eldvarnaeftirlit',
     netfang: 'Netfang viðskiptavinar (samþykki)',
     sig_slokkvitaeki: 'Undirritun (Slökkvitæki ehf)',
     sig_vidskiptavinur: 'Undirritun (viðskiptavinur)',
@@ -669,12 +683,24 @@
     return fields;
   }
 
+  // 08.12.2026 (Agnar: „auga icon í hverri röð … hvort það eigi að sýna tómu valmöguleikana eða ekki").
+  // Röð með data-dt-row="<chk-lykill>" sést á skjalinu ef hakað er við hana EÐA augað er opið.
+  // Augað býr í values['syna_<lykill>']; án gildis gildir sjálfgefið: eldri fimm liðirnir sjást
+  // (óbreytt útlit eldri samninga), nýju sex eru faldir þar til hakað er við þá.
+  const RAD_FALIN_SJALFGEFID = { chk_stigleidsla: 1, chk_udakerfi: 1, chk_neydarlysing: 1, chk_reyklugur: 1, chk_utljos: 1, chk_eldvarnaeftirlit: 1 };
+  function augaOpid(key, values) {
+    const s = values ? values['syna_' + key] : null;
+    return s == null ? !RAD_FALIN_SJALFGEFID[key] : !!s;
+  }
+  function radSynd(key, values) { return !!(values && values[key]) || augaOpid(key, values); }
+
   function fillTemplate(html, values, opts) {
     // 2026-05-13: `opts.forPrint=true` renders empty fields as truly empty
     // (no helper `[Label]` placeholder text). Use this when printing or
     // saving — the helper text belongs only in the on-screen editor preview
     // so the user knows which boxes to fill.
     const forPrint = !!(opts && opts.forPrint);
+    html = html.replace(/<div data-dt-row="([^"]+)"[^>]*>[\s\S]*?<\/div>/g, (rod, key) => radSynd(key, values || {}) ? rod : '');
     return html.replace(/\{\{([^}]+)\}\}/g, (_, key) => {
       const k = key.trim();
       const t = fieldType(k);
@@ -1175,6 +1201,17 @@
     const formEl = dlg.querySelector('#_dt-form');
     const previewEl = dlg.querySelector('#_dt-preview');
 
+    let augaHintKomid = false;
+    const augaSvg = opid => '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="' + (opid ? '#0f172a' : '#94a3b8') + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>' + (opid ? '' : '<path d="M4 4l16 16"/>') + '</svg>';
+    const augaStilla = hn => {
+      const k = hn.dataset.auga, opid = augaOpid(k, values);
+      hn.innerHTML = augaSvg(opid);
+      hn.setAttribute('aria-pressed', opid ? 'true' : 'false');
+      hn.title = opid ? 'Sést á samningnum þótt óhakað — smelltu til að fela' : 'Falið á samningnum meðan óhakað — smelltu til að sýna';
+      hn.setAttribute('aria-label', (FIELD_LABELS[k] || k) + ': ' + hn.title);
+    };
+
     if (!fields.length) {
       formEl.innerHTML = '<div style="color:#64748b;font-size:13px;padding:12px">Engir reitir í þessu sniðmáti — beint að prenta.</div>';
     } else {
@@ -1182,11 +1219,16 @@
         fields.map(f => {
           const v = values[f.key] || '';
           if (f.type === 'checkbox') {
-            return '<div style="margin-bottom:8px">' +
-              '<label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#0f172a;cursor:pointer;padding:8px 10px;background:#fff;border:1px solid #e2e8f0;border-radius:6px">' +
+            // Röð sem sniðmátið merkir með data-dt-row fær auga: sýna óhakaða röð á samningnum eða ekki.
+            const medAuga = t.html.indexOf('data-dt-row="' + f.key + '"') >= 0;
+            const hint = (medAuga && !augaHintKomid) ? '<div style="font-size:11.5px;font-style:italic;color:#94a3b8;margin:0 0 6px">Augað ræður hvort óhakaður liður sést á samningnum. Hakaður liður sést alltaf.</div>' : '';
+            if (medAuga) augaHintKomid = true;
+            return hint + '<div style="margin-bottom:8px;display:flex;align-items:stretch;gap:6px">' +
+              '<label style="flex:1;min-width:0;display:flex;align-items:center;gap:8px;font-size:13px;color:#0f172a;cursor:pointer;padding:8px 10px;background:#fff;border:1px solid #e2e8f0;border-radius:6px">' +
                 '<input type="checkbox" data-field="' + esc(f.key) + '" data-type="checkbox" ' + (v ? 'checked' : '') + ' style="width:18px;height:18px;cursor:pointer;flex-shrink:0">' +
                 '<span>' + esc(f.label) + '</span>' +
               '</label>' +
+              (medAuga ? '<button type="button" data-auga="' + esc(f.key) + '" style="flex:none;width:42px;min-height:40px;display:flex;align-items:center;justify-content:center;background:#fff;border:1px solid #e2e8f0;border-radius:6px;cursor:pointer;padding:0">' + augaSvg(augaOpid(f.key, values)) + '</button>' : '') +
             '</div>';
           }
           if (f.type === 'signature') {
@@ -1243,6 +1285,16 @@
       formEl.querySelectorAll('input[data-type="checkbox"]').forEach(cb => {
         cb.addEventListener('change', () => {
           values[cb.dataset.field] = cb.checked;
+          updatePreview();
+        });
+      });
+
+      // Augað: sýna/fela óhakaða röð á samningnum (vistast með skjalinu í values.syna_<lykill>)
+      formEl.querySelectorAll('button[data-auga]').forEach(hn => {
+        augaStilla(hn);
+        hn.addEventListener('click', () => {
+          values['syna_' + hn.dataset.auga] = !augaOpid(hn.dataset.auga, values);
+          augaStilla(hn);
           updatePreview();
         });
       });
@@ -1575,6 +1627,9 @@
     if (values.chk_brunaslongur) annadParts.push('Brunaslöngur');
     if (values.chk_brunavidvorun || template.type === 'thjonusta_brunakerfi') annadParts.push('Brunaviðvörunarkerfi');
     if (values.chk_slokkvikerfi) annadParts.push('Slökkvikerfi');
+    // 08.12.2026: nýju liðirnir sex eiga engan dálk — þeir fara í umsjon_annad eins og í 550.
+    [['chk_stigleidsla', 'Stigleiðslur'], ['chk_udakerfi', 'Úðakerfi'], ['chk_neydarlysing', 'Neyðarlýsing'], ['chk_reyklugur', 'Brunakerfi / reyklúgur'],
+     ['chk_utljos', 'Útljós / leiðamerkingar'], ['chk_eldvarnaeftirlit', 'Eldvarnaeftirlit']].forEach(x => { if (values[x[0]]) annadParts.push(x[1]); });
 
     const rec = {
       company_nafn: (values.vidskiptavinur_nafn || '').trim(),
