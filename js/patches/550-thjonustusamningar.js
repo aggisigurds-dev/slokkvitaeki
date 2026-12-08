@@ -171,7 +171,7 @@
       '<div style="font-size:9.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#64748b">' + hlutverk + '</div>' +
       '<div style="font-size:14px;font-weight:800;margin-top:3px">' + eda(nafn, 150) + '</div>' +
       '<div style="font-size:11.5px;line-height:1.65;color:#334155;margin-top:2px">kt. ' + eda(kt, 90) + linur.filter(Boolean).map(x => '<br>' + esc(x)).join('') + '</div></div>';
-    const hakLina = k => { const a = !!(o.hok && o.hok[k[0]]); return '<div style="display:flex;align-items:center;gap:8px;font-size:12.5px;padding:3px 0;color:' + (a ? '#0f172a' : '#64748b') + '"><span style="display:inline-block;width:13px;height:13px;border:1.5px solid ' + (a ? t.dark : '#94a3b8') + ';border-radius:3px;font-size:12px;line-height:12px;text-align:center;font-weight:800">' + (a ? '✓' : '&nbsp;') + '</span>' + k[1] + '</div>'; };
+    const hakLina = k => { const a = !!(o.hok && o.hok[k[0]]); return '<div style="display:flex;align-items:center;gap:8px;font-size:12.5px;padding:3px 0;color:' + (a ? '#0f172a' : '#64748b') + '"><span style="flex:none;display:inline-block;width:13px;height:13px;border:1.5px solid ' + (a ? t.dark : '#94a3b8') + ';border-radius:3px;font-size:12px;line-height:12px;text-align:center;font-weight:800">' + (a ? '✓' : '&nbsp;') + '</span>' + k[1] + '</div>'; };
     const vr = (merki, gildi) => '<tr><td style="padding:6px 10px;font-size:12px;color:#475569;border-bottom:1px solid #e2e8f0;width:46%">' + merki + '</td><td style="padding:6px 10px;font-size:12.5px;font-weight:700;border-bottom:1px solid #e2e8f0">' + gildi + '</td></tr>';
     const verd = o.verd == null ? null : Number(o.verd);
     const undir = (felag, nafn) => '<div style="flex:1;min-width:0"><div style="height:46px"></div><div style="border-top:1px solid ' + t.dark + ';padding-top:6px;font-size:11px;color:#475569">F.h. ' + eda(felag, 130) +
@@ -184,18 +184,19 @@
       '</div>' +
       gr(1, 'Umfang') +
       '<p style="' + P + '">' + esc(v.nafn || K.verktaki) + ' og ' + eda(c.nafn, 160) + ' gera með sér þjónustusamning þess efnis að verktaki ' + esc(o.umfang || K.umfang) + (o.stadur ? ' Þjónustustaður: <b>' + esc(o.stadur) + '</b>.' : '') + '</p>' +
-      '<div style="margin:4px 0 2px;font-size:12px;font-weight:700">Umsjón með:</div><div style="display:grid;grid-template-columns:1fr 1fr;column-gap:24px">' + HOK.map(hakLina).join('') + '</div>' +
+      '<div style="margin:4px 0 2px;font-size:12px;font-weight:700">Umsjón með:</div><div style="display:grid;grid-template-columns:1fr 1fr 1fr;column-gap:18px">' + HOK.map(hakLina).join('') + '</div>' +
       (o.annad ? '<p style="' + P + ';margin-top:6px">Annað: ' + esc(o.annad) + '</p>' : '') +
-      gr(2, 'Skoðun og verð') +
+      // 08.12.2026 (Agnar): 2. gr. má sleppa (hak í forminu) — greinarnar á eftir færast þá upp um eitt númer.
+      (o.an_2gr ? '' : gr(2, 'Skoðun og verð') +
       '<table style="width:100%;border-collapse:collapse;border-top:1px solid #e2e8f0">' +
         vr('Tíðni þjónustu', eda(o.tidni, 120)) +
         vr('Skoðunarmánuður', o.manudur ? esc(MAN[o.manudur - 1]) : autt(100)) +
         vr('Árlegt verð án vsk', verd == null ? 'kr. ' + autt(90) : h.fmtKr(verd)) +
         (verd == null ? '' : vr('Árlegt verð með 24% vsk', h.fmtKr(Math.round(verd * (1 + h.VSK))))) +
-      '</table>' +
-      gr(3, 'Gildistími samnings og uppsögn') +
+      '</table>') +
+      gr(o.an_2gr ? 2 : 3, 'Gildistími samnings og uppsögn') +
       '<p style="' + P + '">Gildistími samnings: frá ' + (manAr(o.gildir_fra) ? '<b>' + manAr(o.gildir_fra) + '</b>' : autt(80)) + (manAr(o.gildir_til) ? ' til og með <b>' + manAr(o.gildir_til) + '</b>' : '') + '. Samningi þessum skal segja upp með minnst ' + eda(o.uppsogn, 70) + ' fyrirvara á netfangið ' + NETFANG + (b.phone ? ' eða í síma ' + esc(b.phone) : '') + '.</p>' +
-      (o.serakvaedi ? gr(4, 'Sérákvæði') + '<p style="' + P + ';white-space:pre-wrap">' + esc(o.serakvaedi) + '</p>' : '') +
+      (o.serakvaedi ? gr(o.an_2gr ? 3 : 4, 'Sérákvæði') + '<p style="' + P + ';white-space:pre-wrap">' + esc(o.serakvaedi) + '</p>' : '') +
       '<div style="break-inside:avoid"><div style="margin-top:20px;font-size:12px">' + esc([o.stadur_undir, dags(o.date)].filter(Boolean).join(', ')) + '</div>' +
         '<div style="display:flex;gap:44px">' + undir(v.nafn, v.undirritar) + undir(c.nafn, c.undirritar) + '</div>' +
         '<div style="margin-top:16px;padding:9px 12px;border:1px solid #cbd5e1;border-radius:8px;display:flex;align-items:center;gap:9px;font-size:12px"><span style="display:inline-block;width:14px;height:14px;border:1.5px solid ' + t.dark + ';border-radius:3px;text-align:center;line-height:13px;font-weight:800">' + (o.undirritadur ? '✓' : '&nbsp;') + '</span><span><b>Staðfest undirritun með tölvupósti</b> (' + NETFANG + ')' + (o.undirritadur && o.undirritad_dags ? ' · ' + dags(o.undirritad_dags) : '') + '</span></div>' +
@@ -226,7 +227,7 @@
       id: 'K' + k + '-' + fid, type: K.teg, kind: k, fid: +fid, rodId: null, date: iDag(),
       customer: { nafn: f.nafn || '', kennitala: f.kennitala || '', heimilisfang: f.heimilisfang || '', netfang: f.netfang || '', tengilidur: f.tengilidur || '', fnr: '', undirritar: '' },
       verktaki: { nafn: K.verktaki, kennitala: b.kennitala || '600508-0400', heimilisfang: [b.address1, b.address2].filter(Boolean).join(', ') || 'Helluhrauni 10, 220 Hafnarfirði', undirritar: '' },
-      umfang: K.umfang, stadur: '', hok: hok, annad: '', tidni: 'Árlega', manudur: st.manudur || null,
+      umfang: K.umfang, stadur: '', hok: hok, annad: '', an_2gr: true, tidni: 'Árlega', manudur: st.manudur || null,   // 2. gr. er óhökuð sjálfgefið (Agnar 08.12.2026)
       verd: Number(st.verd_ar) > 0 ? Number(st.verd_ar) : null,
       gildir_fra: iDag().slice(0, 7), gildir_til: '', uppsogn: 'tveggja mánaða', serakvaedi: '', stadur_undir: 'Hafnarfirði', undirritadur: !!stadf, undirritad_dags: (stadf && stadf.signed_at) || '', sent_at: '', sent_til: ''
     };
@@ -254,7 +255,7 @@
       company_id: o.fid, company_nafn: o.customer.nafn, kennitala: o.customer.kennitala, heimilisfang: o.customer.heimilisfang,
       thjonusta: K.tafla, tidni_man: 12, umsjon_slokkvitaeki: !!o.hok.slokkvitaeki, umsjon_reykskynjarar: !!o.hok.reykskynjarar, umsjon_annad: annad
     };
-    if (o.verd != null) data.upphaed_an_vsk = o.verd;
+    if (o.verd != null && !o.an_2gr) data.upphaed_an_vsk = o.verd;   // án 2. gr. er verðið ekki hluti samningsins
     if (o.undirritadur) { data.status = 'virkur'; data.signed_at = o.undirritad_dags || o.date; data.email_confirm = true; data.next_due = arSidar(data.signed_at); }
     else if (!rod) { data.status = 'drög'; data.notes = 'Fyllt út í samningsforminu (550). Óundirritað.'; }
     else if (varStadfest) { data.status = 'drög'; data.signed_at = null; data.email_confirm = false; }   // hakið tekið af aftur
@@ -317,10 +318,12 @@
   function teikna(o) {
     const h = vf(), K = KINDS[o.kind]; stilar();
     const c = o.customer || {}, v = o.verktaki || {};
+    // 2. gr. er óhökuð sjálfgefið. Eldra vistað form (án lykilsins) heldur henni aðeins ef það var sent, staðfest eða ber verð.
+    const med2gr = o.an_2gr == null ? !!(o.sent_at || o.undirritadur || o.verd != null) : !o.an_2gr;
     const txt = (m, id, g, ph, kl, teg) => '<label class="_sm-l' + (kl ? ' ' + kl : '') + '">' + m + '<input id="' + id + '" type="' + (teg || 'text') + '" value="' + esc(g == null ? '' : g) + '" placeholder="' + esc(ph || '') + '"></label>';
     const svaedi = (m, id, g, rows, ph) => '<label class="_sm-l _sm-allt">' + m + '<textarea id="' + id + '" rows="' + rows + '" placeholder="' + esc(ph || '') + '">' + esc(g || '') + '</textarea></label>';
     const hak = (id, m, a) => '<label class="_sm-hak"><input type="checkbox" id="' + id + '"' + (a ? ' checked' : '') + '>' + m + '</label>';
-    const kafli = (heiti, innihald) => '<div class="_sm-k"><h3>' + heiti + '</h3><div class="_sm-in">' + innihald + '</div></div>';
+    const kafli = (heiti, innihald, id) => '<div class="_sm-k"><h3' + (id ? ' id="' + id + '"' : '') + '>' + heiti + '</h3><div class="_sm-in">' + innihald + '</div></div>';
     // Mánuður + ár í tveimur fellilistum; autt = ekki útfyllt.
     const manArReitur = (merki, id, gildi) => {
       const x = /^(\d{4})-(\d{2})/.exec(String(gildi || '')), ar = x ? +x[1] : 0, man = x ? +x[2] : 0, nu = new Date().getFullYear();
@@ -341,13 +344,14 @@
         '<div class="_sm-g">' + svaedi('Verktaki … (setningin í samningnum)', '_sm-umf', o.umfang, 2, '') + '</div>' +
         '<div class="_sm-g">' + txt('Þjónustustaður (ef annar en heimilisfang)', '_sm-stadur', o.stadur, '', '_sm-2') + txt('Annað', '_sm-annad', o.annad, '') + '</div>') +
       kafli('2. gr. · Skoðun og verð',
-        '<div class="_sm-g">' + txt('Tíðni þjónustu', '_sm-tidni', o.tidni, 'Árlega') +
+        '<div class="_sm-hok">' + hak('_sm-2gr', 'Hafa 2. gr. með í samningnum', med2gr) + '</div>' +
+        '<div class="_sm-g" id="_sm-2gr-reitir">' + txt('Tíðni þjónustu', '_sm-tidni', o.tidni, 'Árlega') +
           '<label class="_sm-l">Skoðunarmánuður<select id="_sm-man"><option value="">—</option>' + MAN.map((m, i) => '<option value="' + (i + 1) + '"' + (+o.manudur === i + 1 ? ' selected' : '') + '>' + m + '</option>').join('') + '</select></label>' +
           txt('Árlegt verð án vsk (kr.)', '_sm-verd', o.verd == null ? '' : h.grp(o.verd), 'autt = auð lína á blaðinu') + '</div>' +
         '<p class="_sm-hint" id="_sm-vsk"></p>') +
       kafli('3. gr. · Gildistími samnings og uppsögn',
         '<div class="_sm-g">' + manArReitur('Gildir frá', '_sm-fra', o.gildir_fra) + manArReitur('Gildir til (má vera autt)', '_sm-til', o.gildir_til) + txt('Uppsagnarfrestur', '_sm-upps', o.uppsogn, 'tveggja mánaða') + '</div>' +
-        '<div class="_sm-g">' + svaedi('Sérákvæði (valfrjálst — prentast sem 4. gr.)', '_sm-ser', o.serakvaedi, 2, '') + '</div>') +
+        '<div class="_sm-g">' + svaedi('Sérákvæði (valfrjálst — prentast sem sér grein aftast)', '_sm-ser', o.serakvaedi, 2, '') + '</div>', '_sm-3gr-h') +
       kafli('Undirritun',
         '<div class="_sm-g">' + txt('Verktaki', '_sm-vnafn', v.nafn, '') + txt('Kennitala verktaka', '_sm-vkt', v.kennitala, '') + txt('Undirritar f.h. verktaka', '_sm-vu', v.undirritar, 'Nafn') + '</div>' +
         '<div class="_sm-g">' + txt('Undirritar f.h. verkkaupa', '_sm-cu', c.undirritar, 'Nafn') + txt('Staður', '_sm-su', o.stadur_undir, '') + txt('Dagsetning samnings', '_th-date', o.date, '', '', 'date') + '</div>' +
@@ -364,7 +368,10 @@
     let breytt = false;
     function reikna() {
       const n = verdNu();
-      g('_sm-vsk').textContent = n == null ? 'Ekkert verð skráð.' : 'Með 24% vsk: ' + h.fmtKr(Math.round(n * (1 + h.VSK))) + ' á ári.';
+      const med2 = g('_sm-2gr').checked;
+      g('_sm-vsk').textContent = !med2 ? '2. gr. prentast ekki á samninginn.' : n == null ? 'Ekkert verð skráð.' : 'Með 24% vsk: ' + h.fmtKr(Math.round(n * (1 + h.VSK))) + ' á ári.';
+      g('_sm-2gr-reitir').style.opacity = med2 ? '' : '.45';
+      g('_sm-3gr-h').textContent = (med2 ? '3' : '2') + '. gr. · Gildistími samnings og uppsögn';
       g('_sm-ud').disabled = !g('_sm-und').checked;
       g('_sm-stadf').classList.toggle('_sm-ja', g('_sm-und').checked);
     }
@@ -375,7 +382,7 @@
         id: o.id, type: K.teg, kind: o.kind, fid: o.fid, rodId: o.rodId || null, sent_at: o.sent_at || '', sent_til: o.sent_til || '', created_at: o.created_at || nu, updated_at: nu, date: gildi('_th-date') || iDag(),
         customer: { nafn: gildi('_th-nafn'), kennitala: gildi('_th-kt'), heimilisfang: gildi('_th-addr'), netfang: gildi('_sm-netf'), tengilidur: gildi('_sm-teng'), fnr: gildi('_sm-fnr'), undirritar: gildi('_sm-cu') },
         verktaki: { nafn: gildi('_sm-vnafn'), kennitala: gildi('_sm-vkt'), heimilisfang: v.heimilisfang || '', undirritar: gildi('_sm-vu') },
-        umfang: gildi('_sm-umf'), stadur: gildi('_sm-stadur'), hok: hok, annad: gildi('_sm-annad'), tidni: gildi('_sm-tidni'), manudur: +gildi('_sm-man') || null,
+        umfang: gildi('_sm-umf'), stadur: gildi('_sm-stadur'), hok: hok, annad: gildi('_sm-annad'), an_2gr: !g('_sm-2gr').checked, tidni: gildi('_sm-tidni'), manudur: +gildi('_sm-man') || null,
         verd: verdNu(), gildir_fra: manArNu('_sm-fra'), gildir_til: manArNu('_sm-til'), uppsogn: gildi('_sm-upps'), serakvaedi: gildi('_sm-ser'), stadur_undir: gildi('_sm-su'),
         undirritadur: g('_sm-und').checked, undirritad_dags: g('_sm-und').checked ? (gildi('_sm-ud') || iDag()) : '',
         an_vsk: Math.round(verdNu() || 0), vsk: Math.round((verdNu() || 0) * h.VSK), m_vsk: Math.round((verdNu() || 0) * (1 + h.VSK))
