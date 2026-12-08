@@ -34,8 +34,13 @@
   };
   const HOK = [
     ['slokkvitaeki', 'Handslökkvitæki'], ['reykskynjarar', 'Reykskynjarar'], ['brunaslongur', 'Brunaslöngur'],
-    ['brunavidvorun', 'Brunaviðvörunarkerfi'], ['slokkvikerfi', 'Slökkvikerfi']
+    ['brunavidvorun', 'Brunaviðvörunarkerfi'], ['slokkvikerfi', 'Slökkvikerfi'],
+    // 08.12.2026 (Agnar): sex þjónustuliðir til viðbótar. Eldri vistuð form bera ekki lyklana → óhakað.
+    ['stigleidsla', 'Stigleiðslur'], ['udakerfi', 'Úðakerfi'], ['neydarlysing', 'Neyðarlýsing'],
+    ['reyklugur', 'Brunakerfi / reyklúgur'], ['utljos', 'Útljós / leiðamerkingar'], ['eldvarnaeftirlit', 'Eldvarnaeftirlit']
   ];
+  // Liðir sem eiga sér dálk í samningaskránni; hinir fara í umsjon_annad sem texti.
+  const HOK_DALKUR = { slokkvitaeki: 1, reykskynjarar: 1 };
   const MAN = ['janúar', 'febrúar', 'mars', 'apríl', 'maí', 'júní', 'júlí', 'ágúst', 'september', 'október', 'nóvember', 'desember'];
   const NETFANG = 'slokkvitaeki@brunaholf.is';
 
@@ -244,7 +249,7 @@
       }
       return { rodId: null, athugasemd: 'Eldri samningur er þegar skráður á félagið í samningaskránni — hann stendur óbreyttur.' };
     }
-    const annad = [o.hok.brunaslongur && 'Brunaslöngur', o.hok.brunavidvorun && 'Brunaviðvörunarkerfi', o.hok.slokkvikerfi && 'Slökkvikerfi', o.annad].filter(Boolean).join(' · ');
+    const annad = HOK.filter(x => !HOK_DALKUR[x[0]] && o.hok[x[0]]).map(x => x[1]).concat(o.annad).filter(Boolean).join(' · ');
     const data = {
       company_id: o.fid, company_nafn: o.customer.nafn, kennitala: o.customer.kennitala, heimilisfang: o.customer.heimilisfang,
       thjonusta: K.tafla, tidni_man: 12, umsjon_slokkvitaeki: !!o.hok.slokkvitaeki, umsjon_reykskynjarar: !!o.hok.reykskynjarar, umsjon_annad: annad
