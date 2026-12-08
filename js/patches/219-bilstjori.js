@@ -731,14 +731,15 @@
 .bt .seg__btn.is-active{border:1px solid #0c5e30;background:var(--green);color:#fff;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.4),0 4px 10px -4px rgba(12,80,40,.5)}
 .bt .icon-btn.is-on{background:var(--green);color:#fff}
 .bt .bs-cardimg{display:none}
+.bt .stop__nameline{display:flex;align-items:flex-start;gap:9px}
 @media (max-width:899px){
-  /* 08.12.2026 (Agnar: „lélegt layout, mynd of kramin, pláss vinstra megin, mánuður í hægra horn"): efni þétt til
-     vinstri, breiðari ókramin húsamynd hægra megin, mánaðartakki í hægra hornið yfir myndinni. */
-  #view-bilstjori .bt .stop__body{align-items:stretch!important;padding:12px 12px 12px 12px!important;gap:11px!important}
-  #view-bilstjori .bt .bs-cardimg{display:block;order:3;flex:none;width:120px;align-self:stretch;object-fit:cover;border-radius:12px;background:#dfe3ea;border:1px solid rgba(20,24,34,.12)}
-  #view-bilstjori .bt .bs-cardimg._tom{background:repeating-linear-gradient(135deg,#eef1f5 0 8px,#e7ebf1 8px 16px);border:1px dashed rgba(20,24,34,.18)}
-  #view-bilstjori .bt ._bs-man{position:absolute!important;top:9px;right:9px;z-index:3;height:24px;background:rgba(255,255,255,.96);box-shadow:0 2px 8px rgba(0,0,0,.3);border-color:rgba(20,24,34,.22)}
-  #view-bilstjori .bt .stop__name{padding-right:2px}
+  /* 08.12.2026 (Agnar: „ná textanum alveg til hægri, breikka myndina, lækka myndina fyrir mánuðina og nafnið"):
+     einn dálkur — texti fullbreiður, mánuður í hægra horni, húsamynd breiður banner neðst á spjaldinu. */
+  #view-bilstjori .bt .stop__body{display:block!important;padding:12px!important}
+  #view-bilstjori .bt .bs-cardimg{display:block;width:100%;height:132px;margin-top:11px;object-fit:cover;border-radius:12px;background:#dfe3ea;border:1px solid rgba(20,24,34,.1)}
+  #view-bilstjori .bt .bs-cardimg._tom{height:96px;background:repeating-linear-gradient(135deg,#eef1f5 0 10px,#e7ebf1 10px 20px);border:1px dashed rgba(20,24,34,.18)}
+  #view-bilstjori .bt .stop__nameline{padding-right:102px}
+  #view-bilstjori .bt ._bs-man{position:absolute!important;top:10px;right:10px;z-index:3;height:24px;background:rgba(255,255,255,.96);box-shadow:0 2px 8px rgba(0,0,0,.28);border-color:rgba(20,24,34,.22)}
   #view-bilstjori #_bs-vakt{display:none!important}
 }
 .bt .field{width:100%;resize:none;padding:11px 13px;border-radius:11px;border:1px solid rgba(20,24,34,.14);background:#f6f8fb;color:#141822;font-family:inherit;font-size:13.5px;outline:none}
@@ -1199,21 +1200,20 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
       '<div class="stop' + (done ? ' is-done' : '') + '" role="button" tabindex="0" data-id="' + c.id + '" data-co-id="' + c.id + '">' +
         '<span class="stop__rail stop__rail--' + variant + '"></span>' +
         '<div class="stop__body">' +
-          '<div class="badge ' + (done ? 'badge--done' : 'badge--todo') + '">' + esc(String(seq)) + '</div>' +
-          // Húsamyndin fer FYRIR textadálkinn í DOM svo textadálkurinn haldist `div:last-child` (397 setur ferðanótuna
-          // þangað); CSS `order:3` færir myndina sjónrænt lengst til hægri. Annars braut 397-nótan spjaldið.
-          myndHtml +
-          '<div style="flex:1;min-width:0">' +
-            '<div class="stop__name">' + esc(c.nafn || '—') + '</div>' +
+          '<div class="stop__main" style="flex:1;min-width:0">' +
+            // 08.12.2026 (Agnar: „ná textanum alveg til hægri … lækka myndina fyrir mánuðina og nafnið"): badge er nú INNI
+            // á nafnlínunni svo textinn sé fullbreiður, mánaðartakkinn í hægra horni, og húsamyndin BREIÐUR BANNER neðst
+            // (ekki hægri dálkur). myndHtml er síðast → textadálkurinn (stop__main) helst div:last-child fyrir 397-ferðanótu,
+            // sem bætist þá við NEÐAN við myndina.
+            '<div class="stop__nameline"><span class="badge ' + (done ? 'badge--done' : 'badge--todo') + '">' + esc(String(seq)) + '</span><span class="stop__name">' + esc(c.nafn || '—') + '</span></div>' +
+            '<button class="_bs-man" type="button" data-id="' + c.id + '" data-m="' + m + '" title="Skoðunarmánuður — smelltu til að breyta áætluninni">📅 ' + (monthName || 'enginn mánuður') + ' ▾</button>' +
             '<div class="stop__addr">' + (c.heimilisfang ? '📍 ' + esc(c.heimilisfang) : '<span style="color:#e2555f">⚠ Ekkert heimilisfang</span>') + '</div>' +
-            '<div style="display:flex;align-items:center;gap:8px;margin-top:9px;flex-wrap:wrap">' +
+            '<div class="stop__pillrow" style="display:flex;align-items:center;gap:8px;margin-top:9px;flex-wrap:wrap">' +
               '<span class="pill pill--' + variant + '">' + esc(x.status.label) + '</span>' +
               (x.urgent ? '<span class="pill pill--overdue">🚨 Skilaboð</span>' : '') +
-              // 08.12.2026 (Agnar: „færa mánuðinn upp í hægra horn"): mánaðartakkinn er nú aftast — á síma færir CSS
-              // hann í hægra hornið; á spjaldtölvu/tölvu stendur hann aftan við metann.
               '<span class="stop__meta">🧯 ' + nUnits + ' tæki · ' + (insYear ? 'síðast ' + insYear : 'óskoðað') + '</span>' +
-              '<button class="_bs-man" type="button" data-id="' + c.id + '" data-m="' + m + '" title="Skoðunarmánuður — smelltu til að breyta áætluninni">📅 ' + (monthName || 'enginn mánuður') + ' ▾</button>' +
             '</div>' +
+            myndHtml +
           '</div>' +
         '</div>' +
         '<div class="stop__actions">' +
