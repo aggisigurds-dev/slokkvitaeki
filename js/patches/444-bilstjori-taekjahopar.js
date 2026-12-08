@@ -325,7 +325,7 @@
           '<div style="min-width:0"><div class="hp-nm">' + esc(h.name) + (h.size ? ' ' + esc(h.size) : '') + ' <span>× ' + n + '</span></div><div class="hp-su">' + esc(sub) + '</div>' +
             (vs ? '<span class="hp-verk">🔧 ' + vs + ' á verkstæði</span>' : '') + '</div>' +
           '<div class="hp-fr"><span class="t"><b>' + yf + '</b> / ' + n + ' yfirfarin</span><span class="hp-stika"><i style="width:' + Math.round(yf / n * 100) + '%"></i></span></div>' +
-          '<button class="hp-ok' + (allOk ? ' _bu' : '') + '" type="button" data-hp="ok" data-key="' + esc(h.key) + '"' + (bid ? ' disabled' : '') + '>' + (allOk ? '✓ Öll yfirfarin' : '✓ Haka við öll ' + n) + '</button>' +
+          '<button class="hp-ok' + (allOk ? ' _bu' : '') + '" type="button" data-hp="ok" data-key="' + esc(h.key) + '"' + (bid ? ' disabled' : '') + '>' + (allOk ? '✓ Öll yfirfarin' : '✓ Öll ' + n) + '</button>' +
           '<button class="hp-opna" type="button" data-hp="opna" data-key="' + esc(h.key) + '" title="Sýna hvert tæki">' + (opinn ? '▴' : '▾') + '</button></div>' +
         '<div class="hp-tel">' +
           tel('yfirfarid', yf, 'Yfirfarið', 'merkt yfirfarið', yf > 0, yf < n) +

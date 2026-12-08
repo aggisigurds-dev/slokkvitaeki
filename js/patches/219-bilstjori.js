@@ -578,6 +578,42 @@
   function getTripSkyrsla(coId) {
     try { return (JSON.parse(localStorage.getItem('slokk_trip_' + coId) || '{}')).athugasemdir_skyrsla || ''; } catch (_) { return ''; }
   }
+  // Sjálfvirk skráning í vinnslu + vistun heimsóknardagsetningar um leið og bílstjóri staðfestir tæki/lista
+  const _vinnslaSent = new Set();
+  async function autoVinnslaOgDagsetning(coId, forceReopen) {
+    if (coId == null) return;
+    const key = String(coId);
+    const today = new Date().toISOString().slice(0, 10);
+    const nowIso = new Date().toISOString();
+    const cur = (arsAll() || {})[key] || {};
+    const cy = curYear();
+    const alreadyDone = +cur.last_year_inspected === cy;
+    const alreadyVinnsla = +cur.field_inspected_year === cy;
+    const hasDateToday = cur.field_inspected_at === today;
+    if (!forceReopen && _vinnslaSent.has(key) && (alreadyVinnsla || alreadyDone) && hasDateToday) return;
+    _vinnslaSent.add(key);
+    try {
+      const emp = (() => { try { return localStorage.getItem('bs_employee') || ''; } catch (_) { return ''; } })();
+      const metaKey = 'steps_meta_' + cy;
+      const patch = { field_inspected_at: today, farid_at: nowIso };
+      const curMeta = (cur && cur[metaKey]) || {};
+      const nextMeta = {};
+      if (!curMeta.farid || !curMeta.farid.at) nextMeta.farid = { by: emp || 'Bílstjóri', at: nowIso };
+      if (!curMeta.uttekt || !curMeta.uttekt.at) nextMeta.uttekt = { by: emp || 'Bílstjóri', at: nowIso };
+      if (Object.keys(nextMeta).length) patch[metaKey] = nextMeta;
+      if (forceReopen || (!alreadyDone && !alreadyVinnsla)) {
+        if (window.ArsWorkflow && ArsWorkflow.markInVinnsla) await ArsWorkflow.markInVinnsla(coId);
+        else patch.field_inspected_year = cy;
+      }
+      await arsSave(coId, patch);
+      try { if (window.Leidsogn && Leidsogn.refresh) Leidsogn.refresh(); } catch (_) {}
+      renderList(); renderPins();
+    } catch (e) {
+      _vinnslaSent.delete(key);
+      console.warn('[219] autoVinnslaOgDagsetning', e);
+    }
+  }
+
   function setTripSkyrsla(coId, val) {
     try {
       const k = 'slokk_trip_' + coId;
@@ -1652,12 +1688,7 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
       e.target.textContent = '… vinn'; e.target.disabled = true;
       logAct('company_done', { co_id: coId, co_nafn: c.nafn });   // vakt: fyrirtæki klárað
       if (window.ArsWorkflow && ArsWorkflow.markInVinnsla) { await ArsWorkflow.markInVinnsla(coId); }
-      else {
-        const okv = await arsSave(coId, { field_inspected_year: curYear() });
-        if (!okv) errBar('⚠ Vistun mistókst — „í vinnslu" ekki skráð. Reyndu aftur.', null);
-      }
-      try { if (window.Leidsogn && Leidsogn.refresh) Leidsogn.refresh(); } catch (_) {}
-      renderList(); renderPins();
+      await autoVinnslaOgDagsetning(coId, true);
       close();
       toast('✅ Skráð í vinnslu');
     });
@@ -1678,6 +1709,7 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
       let on = false; try { on = localStorage.getItem(lockKey) === '1'; } catch (_) {}
       try { on ? localStorage.removeItem(lockKey) : localStorage.setItem(lockKey, '1'); } catch (_) {}
       applyLock();
+      if (!on) autoVinnslaOgDagsetning(coId, false);
     });
     applyLock();
     if (!document.getElementById('sk-bslock-css')) {
@@ -1781,7 +1813,10 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
         try {
           await saveUnitState(u.id, next);
           // vakt: sömu aðgerðaheiti og áður (268 Aksturslisti telur þau)
-          if (next === 'yfirfarid' || next === 'verkstaedi') logAct(next, { co_id: c.id, co_nafn: c.nafn, uttaeki_id: u.id });
+          if (next === 'yfirfarid' || next === 'verkstaedi') {
+            logAct(next, { co_id: c.id, co_nafn: c.nafn, uttaeki_id: u.id });
+            autoVinnslaOgDagsetning(coId, false);
+          }
         } catch (_) {
           Object.assign(u, prev); draw();   // roll UI back to the true (unsaved) state
           errBar('⚠ Vistun mistókst — ' + (u.type || 'tæki') + ' ekki uppfært. Reyndu aftur.', () => {
@@ -1794,6 +1829,7 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
         const u = units.find(x => String(x.id) === String(btn.dataset.id));
         if (!u) return;
         svcSet(coId, u.id, btn.dataset.v);
+        autoVinnslaOgDagsetning(coId, false);
         draw();
       }));
       // 🚫 Ónýtt — sami víxl-hnappur og á skrifstofusíðunni (224): onytt ⇄ yfirferd.
