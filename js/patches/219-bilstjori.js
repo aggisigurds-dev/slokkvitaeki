@@ -1465,7 +1465,7 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
         // — þumal-svæðið, sama aðgerð og ‹ Til baka efst.
         '<button class="_bs-back btn btn--light" type="button" aria-label="Til baka" style="flex:0 0 auto;min-width:64px;padding:0 16px;font-size:22px;font-weight:800">‹</button>' +
         '<button class="btn btn--light" id="_bs-add-route" type="button" style="flex:1">✚ Á leið</button>' +
-        '<button class="btn btn--accent" id="_bs-done" type="button" style="flex:2">✓ Klára úttekt</button>' +
+        '<button class="btn btn--accent" id="_bs-done" type="button" style="flex:2">✓ Í vinnslu</button>' +
       '</div>';
 
     document.body.appendChild(sheet);
@@ -1659,12 +1659,7 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
       try { if (window.Leidsogn && Leidsogn.refresh) Leidsogn.refresh(); } catch (_) {}
       renderList(); renderPins();
       close();
-      if (window.CompanyInspectionReport && CompanyInspectionReport.open) {
-        toast('📄 Bý til úttektarskýrslu…');
-        setTimeout(() => { try { CompanyInspectionReport.open(coId); } catch (_) { toast('⚠ Gat ekki búið til skýrslu'); } }, 140);
-      } else {
-        toast('✅ Skráð í vinnslu (skýrslu-eining ekki hlaðin)');
-      }
+      toast('✅ Skráð í vinnslu');
     });
     // Side link: jump to the Þjónustuverkstæði (ársskoðun) office list.
     const verkBtn = sheet.querySelector('#_bs-verkst');
