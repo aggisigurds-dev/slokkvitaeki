@@ -88,17 +88,24 @@
       H + ' .hp-ars .vinnsla._on{background:linear-gradient(180deg,#1f9d5a,#0f6e3a);color:#fff;border-color:#0c5e30;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}',
       /* Vinnublað (pappírshamur — dark metallic) */
       H + ' .vb-tbl{background:#fff;border:1px solid rgba(15,23,42,.22);border-radius:11px;overflow:hidden;box-shadow:0 4px 12px -6px rgba(15,23,42,.28)}',
-      H + ' .vb-head{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 44px 44px 44px;align-items:center;gap:4px;background:#0b0e15;color:#fff;padding:8px 10px;font:700 10.5px ' + MONO + ';text-align:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(0,0,0,.55)}',
+      H + ' .vb-head{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 40px 40px 40px;align-items:center;gap:4px;background:#0b0e15;color:#fff;padding:8px 9px;font:700 10.5px ' + MONO + ';text-align:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(0,0,0,.55)}',
       H + ' .vb-head .vb-t{text-align:left;display:flex;align-items:center;gap:7px;min-width:0}',
       H + ' .vb-head .vb-nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:' + SANS + ';font-size:12.5px;font-weight:700;text-shadow:0 1px 2px rgba(0,0,0,.5)}',
       H + ' .vb-yall{margin-left:auto;border:1px solid rgba(110,231,183,.55);background:linear-gradient(145deg,#041f10,#15753e);color:#fff;border-radius:6px;padding:3px 8px;font:700 10.5px ' + SANS + ';cursor:pointer;white-space:nowrap;flex:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}',
       H + ' .vb-yall:disabled{opacity:.48;cursor:default}',
       H + ' .vb-del,.hp-del{width:26px;height:26px;padding:0;border-radius:7px;border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;font:800 12px ' + SANS + ';cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex:none}',
       H + ' .vb-del:hover,.hp-del:hover{background:#fee2e2}',
-      H + ' .vb-row{display:grid;grid-template-columns:26px minmax(0,1fr) 44px 44px 44px;align-items:center;gap:5px;padding:5.5px 10px;border-top:1px solid #e2e8f0}',
+      H + ' .vb-row{display:grid;grid-template-columns:26px minmax(0,1fr) 40px 40px 40px;align-items:center;gap:5px;padding:6px 9px;border-top:1px solid #e2e8f0}',
       H + ' .vb-row:nth-child(even){background:#f8fafc}',
-      H + ' .vb-id{font:700 12.5px ' + MONO + ';color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-      H + ' .vb-sub{font:500 10.5px ' + SANS + ';color:#64748b}',
+      H + ' .vb-mid{min-width:0;display:flex;flex-direction:column;gap:3px}',
+      H + ' .vb-top{display:flex;align-items:center;gap:5px;min-width:0}',
+      H + ' .vb-num{font:700 11px ' + MONO + ';color:#334155;flex:none}',
+      H + ' .vb-id{font:500 10.5px ' + MONO + ';color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}',
+      H + ' .vb-note{width:100%;box-sizing:border-box;height:28px;padding:0 7px;border-radius:6px;border:1px solid #cbd5e1;background:#fff;font:500 12px ' + SANS + ';color:#0f172a;outline:none;transition:border-color .15s,background-color .15s}',
+      H + ' .vb-note::placeholder{color:#94a3b8;font-size:11px}',
+      H + ' .vb-note:focus{border-color:#2563eb;box-shadow:0 0 0 2px rgba(37,99,235,.15)}',
+      H + ' .vb-note.saved{border-color:#16a34a;background:#f0fdf4}',
+      H + ' .vb-note.err{border-color:#dc2626;background:#fef2f2}',
       H + ' .vb-chk{height:34px;border-radius:7px;border:1.5px solid #cbd5e1;background:linear-gradient(180deg,#fff,#f1f5f9);font:800 12.5px ' + MONO + ';color:#64748b;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 1px 0 #fff}',
       H + ' .vb-chk.y.on{background:linear-gradient(145deg,#041f10,#15753e);border-color:#22c55e;color:#fff;box-shadow:inset 0 1px 0 rgba(167,243,208,.35)}',
       H + ' .vb-chk.h.on{background:linear-gradient(145deg,#040d1f,#1d4ed8);border-color:#60a5fa;color:#fff;box-shadow:inset 0 1px 0 rgba(191,219,254,.35)}',
@@ -138,7 +145,7 @@
       const on = d.querySelector('._bs-uonytt');
       const del = d.querySelector('._bs-delunit');
       const svcOn = d.querySelector('._bs-usvc.is-on');
-      return { el: d, id: (yf && yf.dataset.id) || '', key: key, name: gName, size: gSize, serial: serial || (isSlang || isReyk ? rawSize.trim() : ''),
+      return { el: d, id: (yf && yf.dataset.id) || '', key: key, name: gName, size: gSize, serial: serial || (isSlang || isReyk ? rawSize.trim() : ''), loc: d.dataset.loc || '',
         yf: !!(yf && yf.classList.contains('is-on')), vs: !!(vs && vs.classList.contains('is-on')),
         onytt: !!(on && on.classList.contains('is-on')), svc: svcOn ? svcOn.dataset.v : 'yfirferd',
         btnYf: yf, btnVs: vs, btnOn: on, btnDel: del, btnSvc: v => d.querySelector('._bs-usvc[data-v="' + v + '"]') };
@@ -235,10 +242,35 @@
       box.id = '_bs-hopar';
       units.parentNode.insertBefore(box, units);
       box.addEventListener('click', smellur);
+      box.addEventListener('change', async e => {
+        const inp = e.target.closest('.vb-note');
+        if (!inp) return;
+        const uid = inp.dataset.uid || '';
+        const val = inp.value.trim();
+        inp.classList.remove('saved', 'err');
+        const unitsEl = document.getElementById('_bs-units');
+        if (unitsEl && uid) {
+          const dev = unitsEl.querySelector('.dev[data-uid="' + uid + '"]');
+          if (dev) dev.dataset.loc = val;
+        }
+        try {
+          if (window.BsUnitLoc && typeof window.BsUnitLoc.save === 'function' && uid) {
+            await window.BsUnitLoc.save(uid, val);
+          }
+          inp.classList.add('saved');
+          setTimeout(() => inp.classList.remove('saved'), 1200);
+        } catch (err) {
+          console.error('[bilstjori] vista staðsetningu brást', err);
+          inp.classList.add('err');
+        }
+      });
       // Strjúka vinstri / hægri til að skipta um skráningarham
       const card = units.parentNode;
       let sx = 0, sy = 0, drag = false;
-      card.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; drag = true; }, { passive: true });
+      card.addEventListener('pointerdown', e => {
+        if (e.target && e.target.closest('input,button,textarea')) { drag = false; return; }
+        sx = e.clientX; sy = e.clientY; drag = true;
+      }, { passive: true });
       card.addEventListener('pointerup', e => {
         if (!drag) return; drag = false;
         const dx = e.clientX - sx, dy = e.clientY - sy;
@@ -253,6 +285,8 @@
   }
 
   function teikna() {
+    const ae = document.activeElement;
+    if (ae && ae.classList && ae.classList.contains('vb-note')) return;
     const sheet = document.querySelector('._bs-sheet');
     const units = document.getElementById('_bs-units');
     if (!sheet || !units) return;
@@ -283,12 +317,13 @@
           '<button type="button" class="vb-yall" data-hp="ok" data-key="' + esc(h.key) + '"' + (bid || allOk ? ' disabled' : '') + '>✓ Öll Y</button></span>' +
           '<span title="Yfirfarið">Y</span><span title="Hleðsla">H</span><span title="Á verkstæði">V</span></div>';
         h.t.forEach((t, idx) => {
-          const idTxt = t.serial ? ('#' + t.serial) : ('Tæki ' + (idx + 1));
           const hlOn = !t.onytt && t.svc === 'hledsla';
           html += '<div class="vb-row">' +
             '<button type="button" class="vb-del" data-hp="vbdel" data-uid="' + esc(t.id) + '" title="Eyða tæki" aria-label="Eyða tæki">✕</button>' +
-            '<div><div class="vb-id">' + esc(idTxt) + (t.onytt ? ' <span style="color:#b91c1c">(Ónýtt)</span>' : '') + '</div>' +
-            (t.size ? '<div class="vb-sub">' + esc(t.size) + '</div>' : '') + '</div>' +
+            '<div class="vb-mid"><div class="vb-top"><span class="vb-num">#' + (idx + 1) + '</span>' +
+              (t.serial ? '<span class="vb-id" title="' + esc(t.serial) + '">' + esc(t.serial) + '</span>' : '') +
+              (t.onytt ? '<span style="color:#b91c1c;font-size:10px;font-weight:700">(Ónýtt)</span>' : '') + '</div>' +
+              '<input type="text" class="vb-note" data-uid="' + esc(t.id) + '" value="' + esc(t.loc) + '" placeholder="Staðsetning / aths…" aria-label="Staðsetning eða athugasemd"></div>' +
             '<button type="button" class="vb-chk y' + (t.yf ? ' on' : '') + '" data-hp="vby" data-uid="' + esc(t.id) + '" aria-label="Yfirfarið">' + (t.yf ? '✓' : 'Y') + '</button>' +
             '<button type="button" class="vb-chk h' + (hlOn ? ' on' : '') + '" data-hp="vbh" data-uid="' + esc(t.id) + '" aria-label="Hleðsla">H</button>' +
             '<button type="button" class="vb-chk v' + (t.vs ? ' on' : '') + '" data-hp="vbv" data-uid="' + esc(t.id) + '" aria-label="Á verkstæði">V</button>' +

@@ -533,6 +533,21 @@
     if (Array.isArray(cache.units)) return cache.units.filter(u => (u.client || '') === name);
     return [];
   }
+  async function saveUnitLocation(unitId, locText) {
+    const val = String(locText || '').trim();
+    if (window.DB && DB.sb) {
+      const r = await DB.sb.from('uttaeki').update({ location: val }).eq('id', unitId);
+      if (r && r.error) throw new Error(r.error.message || 'update villa');
+    }
+    try {
+      const cache = (window.DB && DB.cache) || {};
+      const u = (cache.units || []).find(x => String(x.id) === String(unitId));
+      if (u) u.location = val;
+    } catch (_) {}
+    return true;
+  }
+  window.BsUnitLoc = { save: saveUnitLocation };
+
   async function saveUnitState(unitId, nextState) {
     const upd = updateForState(nextState);
     if (window.DB && DB.sb) {
@@ -1759,7 +1774,7 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
         const col = (ic.cls === 'co2' || ic.cls === 'vatn' || ic.cls === 'slang') ? 'blue' : 'red';
         // Verkstæðis-þrepið (sett af verkstæðinu í 268/269) — les-merking.
         const cust = (st === 'verkstaedi' && CUSTODY_LBL[u.custody_status]) ? CUSTODY_LBL[u.custody_status] : '';
-        return '<div class="dev dev--form' + (onytt ? ' dev--onytt' : '') + '">' +
+        return '<div class="dev dev--form' + (onytt ? ' dev--onytt' : '') + '" data-uid="' + u.id + '" data-loc="' + esc(u.location || '') + '">' +
           '<div class="dev__top">' +
             '<button class="_bs-delunit" data-id="' + u.id + '" type="button" title="Eyða tæki (t.d. mistalið úr skýrslu)" aria-label="Eyða tæki">✕</button>' +
             '<span class="dev__ic dev__ic--' + col + '">' + ic.emoji + '</span>' +
