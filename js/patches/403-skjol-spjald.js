@@ -650,6 +650,12 @@
       r('.b403-nafn', 'position:relative;display:flex;align-items:center;gap:8px;background:' + METAL + ';color:#fff;min-height:38px;padding:4px 10px 4px 18px;border-bottom:1px solid #000;border-radius:11px 11px 0 0;box-shadow:inset 0 1px 0 rgba(255,255,255,.1)'),
       r('.b403-nafn > svg', 'color:#eef1f4;flex:none'),
       r('.b403-nafn h3', 'margin:0;font-family:' + SANS + ';font-size:15px;font-weight:600;line-height:1.25;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.5)'),
+      // 08.12.2026 (Agnar: „text er ekki að sýna sig, dökkgrár á svörtu" + skjámynd): profíl-skinnið setur
+      // #companies-main h3{color dökkt !important} sem vinnur á ljósa .b403-nafn h3. 313-birtuskilavörðurinn
+      // hvítar nafnið venjulega inline, en nær því EKKI alltaf þegar 403 endurteiknar á eftir honum (kapphlaup)
+      // → þjónustunafnið verður dökkgrátt á málmhausnum. Festum ljósan lit með id-sértækni svo hann vinnur óháð
+      // 313. Auð spjöld (.tomt, gegnsær haus) undanskilin svo grái liturinn þeirra standi.
+      r('.b403-spjald:not(.tomt) .b403-nafn h3', 'color:#fff!important'),
       r('.b403-spjald.tomt .b403-nafn', 'background:transparent;border-bottom:0;box-shadow:none;color:#525b6b'), r('.b403-spjald.tomt .b403-nafn::before,.b403-spjald.tomt .b403-nafn::after', 'display:none'), r('.b403-spjald.tomt .b403-nafn h3,.b403-spjald.tomt .b403-nafn > svg', 'color:#525b6b;text-shadow:none'),
       r('.b403-frac', 'font-family:' + MONO + ';font-size:13px;font-weight:700;letter-spacing:-.02em;color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.5);flex:none'), r('.b403-frac span', 'color:#b2bbc9'),
       r('.b403-stimpill', 'font-family:' + MONO + ';font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;display:inline-flex;align-items:center;gap:5px;flex:none;margin-right:2px;position:relative'),
