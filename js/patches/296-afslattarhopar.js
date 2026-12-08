@@ -211,20 +211,10 @@
 
     st.lines.forEach(l => {
       const cat = E().classifyItem(lineItem(l, st), ovr);
-      const _cx = E().byKey(cat);
-      if (_cx && _cx.exempt) {
-        // Fastir þjónustuliðir (akstur, vinna, uppsetning, skýrslugerð/vottun) —
-        // aldrei afsláttur. Sér-flokkur utan hópanna (Agnar 08.12.2026). Núllum
-        // OKKAR gildi (ekki handvirkt gildi afgreiðslumanns) og höldum línunni
-        // utan vigtaða körfu-afsláttarins (_hopurPct != null).
-        const mine0 = (l._hopurPct == null) ? null : +l._hopurPct;
-        const cur0 = Math.max(0, parseFloat(l.disc_pct) || 0);
-        if (cur0 === 0 || (mine0 != null && near(cur0, mine0))) {
-          if (!near(cur0, 0)) { l.disc_pct = 0; changed = true; }
-          l._hopurPct = 0; l._hopur = (_cx.stutt || 'Fastur liður') + ' · fullt verð';
-        }
-        return;
-      }
+      // Fastir þjónustuliðir (fast_service) → tierPct/tierFast skila null, svo
+      // pct verður null hér á eftir og línan fær ENGAN hópsafslátt — en hún
+      // helst í vigtaða körfu-afslættinum (_hopurPct null) svo almennur „af öllu"
+      // afsláttur gildir áfram á hana (Agnar 08.12.2026).
       // 2026-08-17: fast hópsverð (kr án vsk) gengur framar prósentunni —
       // þýtt yfir í nákvæma línuprósentu svo endanlega línuverðið lendi upp á
       // krónu á samningsverðinu (t.d. Center: 3.150 → 2.600 = 17,4603%).

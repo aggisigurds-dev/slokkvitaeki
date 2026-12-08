@@ -205,21 +205,12 @@
     var cat = BY_KEY[category] ||
       { key: NONE, col: null, label: 'Utan hópsflokka', stutt: 'Utan flokka', icon: '🚫' };
 
-    // Fastir þjónustuliðir fá aldrei afslátt — hvorki hóps-prósentu/fast verð
-    // né almenna afsláttinn. Gengur framar öllu.
-    if (cat && cat.exempt) {
-      return {
-        category: category,
-        category_label: cat.label,
-        discount_pct: 0,
-        discount_source: 'exempt',
-        discount_desc: cat.label + ' — alltaf fullt verð',
-        base_price: base,
-        final_price: Math.round(base),
-        saved: 0
-      };
-    }
-
+    // Fastir þjónustuliðir (fast_service) hafa col/colVerd = null, svo hvorki
+    // hóps-prósenta né fast hópsverð næst á þá (tierPct/tierFast skila null) —
+    // þeir fá því ENGAN hóps-/flokka-afslátt (t.d. ekki brunakerfi −20% á akstur).
+    // EN almennur „af öllu" afsláttur (afslattur_pct) gengur framar og gildir
+    // líka á þá, svo enginn missi afsláttinn sinn (Agnar 08.12.2026). Það gerist
+    // sjálfkrafa hér fyrir neðan af því fromTier verður null → flat-leiðin tekur við.
     var tier = tierOf(clientRow, opts);
 
     // Fast verð hópsins gengur framar ÖLLU (líka prósentu hópsins) — en aðeins
@@ -300,7 +291,7 @@
       var s = r.qty * r.final_price;
       tot += s;
       // Línur með hóps-afslátt EÐA fast hópsverð fá ekki körfu-afsláttinn ofan á.
-      if (r.discount_source !== 'tier' && r.discount_source !== 'tier_fast' && r.discount_source !== 'exempt') open += s;
+      if (r.discount_source !== 'tier' && r.discount_source !== 'tier_fast') open += s;
     });
     return {
       lines: out,
