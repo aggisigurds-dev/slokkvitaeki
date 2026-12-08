@@ -46,6 +46,13 @@
   var BY_KEY = {};
   CATEGORIES.forEach(function (c) { BY_KEY[c.key] = c; });
 
+  // Fastir þjónustuliðir (akstur, vinna, uppsetning, skýrslugerð/vottun) — sér-
+  // flokkur UTAN hópanna sem fær ALDREI afslátt (Agnar 08.12.2026: „hafðu þetta
+  // bara í sér afsláttarflokk … ekki inní centerhotels og heimaleigu og benna").
+  // Ekki í CATEGORIES (enginn reitur í hópunum), en þekktur svo byKey/label virki.
+  var FAST = 'fast_service';
+  BY_KEY[FAST] = { key: FAST, col: null, colVerd: null, label: 'Fastir þjónustuliðir', stutt: 'Fastur liður', icon: '🚗', exempt: true };
+
   // ── Flokkun ───────────────────────────────────────────────────────────────
   // Vöruskráin (`vorur`) er ekki merkt þessum sex flokkum, svo við lesum úr
   // `flokkur` + `nafn`. Raunveruleg dæmi úr skránni eru í prófunum neðst í
@@ -62,6 +69,8 @@
   var RE_SYSTEM   = /(brunakerf|viðvörunarkerf|vidvorunarkerf|kerfis)/;
   var RE_CO2      = /(co₂|co2|kolsýr|kolsyr)/;
   var RE_GRAMM    = /\d+\s*(gr|g)\b/;
+  // Fastir þjónustuliðir — alltaf fullt verð, í öllum þjónustum.
+  var RE_FAST     = /(akstur|uppsetning|rafvirkjavinn|tímavinn|timavinn|dagvinn|yfirvinn|skýrslugerð|skyrslugerd|vottun|\bvinna\b)/;
 
   function norm(s) {
     return String(s == null ? '' : s).toLowerCase().trim();
@@ -93,6 +102,11 @@
     if (ov) return ov;
     var name = norm(item.nafn || item.desc || item.name);
     var flokkur = norm(item.flokkur);
+
+    // Fastir þjónustuliðir (akstur, vinna, uppsetning, skýrslugerð/vottun) — sér-
+    // flokkur sem fær ALDREI afslátt, á undan öllu öðru (líka á undan vöru-/
+    // þjónustugreiningu, svo t.d. flokkur „akstur" lendi hér þótt heitið þegi).
+    if (RE_FAST.test(name) || flokkur === 'akstur' || flokkur === 'vinna' || flokkur === 'vinna og akstur') return FAST;
 
     var isService =
       SERVICE_FLOKKAR.indexOf(flokkur) >= 0 ||
@@ -191,6 +205,21 @@
     var cat = BY_KEY[category] ||
       { key: NONE, col: null, label: 'Utan hópsflokka', stutt: 'Utan flokka', icon: '🚫' };
 
+    // Fastir þjónustuliðir fá aldrei afslátt — hvorki hóps-prósentu/fast verð
+    // né almenna afsláttinn. Gengur framar öllu.
+    if (cat && cat.exempt) {
+      return {
+        category: category,
+        category_label: cat.label,
+        discount_pct: 0,
+        discount_source: 'exempt',
+        discount_desc: cat.label + ' — alltaf fullt verð',
+        base_price: base,
+        final_price: Math.round(base),
+        saved: 0
+      };
+    }
+
     var tier = tierOf(clientRow, opts);
 
     // Fast verð hópsins gengur framar ÖLLU (líka prósentu hópsins) — en aðeins
@@ -271,7 +300,7 @@
       var s = r.qty * r.final_price;
       tot += s;
       // Línur með hóps-afslátt EÐA fast hópsverð fá ekki körfu-afsláttinn ofan á.
-      if (r.discount_source !== 'tier' && r.discount_source !== 'tier_fast') open += s;
+      if (r.discount_source !== 'tier' && r.discount_source !== 'tier_fast' && r.discount_source !== 'exempt') open += s;
     });
     return {
       lines: out,
