@@ -567,6 +567,14 @@
         '</div>' +
       '</div>' +
       '<div style="display:none"><div id="workshop-queue"></div></div>' +
+      // 08.12.2026 (Agnar: „þarf líka að geta séð hvað er inni hjá fyrirtækjum" + skjámynd sem hringaði
+      // Samningshafar-dálkinn): í síma-/öpp-ham (data-viewmode=mobile) staflast .bw-sh-col NEÐST, undir
+      // öllum verk-kortunum, svo Samningshafar / Komið úr þjónustu / Sækja inn sést ekki. Flettari sýnir
+      // einn dálk í einu; í skjá-ham (dálkar hlið við hlið) er hann falinn.
+      '<div class="bw-shtabs" role="tablist">' +
+        '<button type="button" class="bw-shtab" role="tab" data-shtab-btn="verk" onclick="Workshop.setShTab(\'verk\')">Verk</button>' +
+        '<button type="button" class="bw-shtab" role="tab" data-shtab-btn="sh" onclick="Workshop.setShTab(\'sh\')">Samningshafar</button>' +
+      '</div>' +
       '<div class="bw-flow">' +
         '<div class="bw-card">' +
           `<div class="bw-chd"><b>VERK</b><span class="bw-cnum">${_hdrVerk} verk</span></div>` +
@@ -590,6 +598,12 @@
       '</div>' +
       archiveBar();
     container.innerHTML = html;
+    // flettari: sýna virka dálkinn í síma-ham (CSS felur hinn eftir data-shtab)
+    try {
+      const _tab = (Workshop.shTab === 'sh') ? 'sh' : 'verk';
+      container.dataset.shtab = _tab;
+      container.querySelectorAll('.bw-shtab').forEach(b => b.classList.toggle('on', b.getAttribute('data-shtab-btn') === _tab));
+    } catch (_) {}
 
     if (Workshop.sel) {
       const job = DB.getJob(Workshop.sel);
@@ -1062,6 +1076,13 @@
       '.bw-hdr-actions{margin-left:auto;display:flex;align-items:center;gap:10px}' +
       '.bw-scan{display:flex;align-items:center;gap:7px;height:40px;padding:0 16px;border-radius:11px;border:1px solid #cbd5e1;background:#fff;color:#11141c;cursor:pointer;font:600 13px/1 inherit;white-space:nowrap}' +
       '.bw-scan:hover{background:#f1f5f9}' +
+      /* Samningshafar-flettari (workshopRender) — aðeins í síma-/öpp-ham þar sem dálkarnir stafla */
+      '.bw-shtabs{display:none;gap:6px;padding:6px 14px 2px}' +
+      '.bw-shtab{flex:1;height:40px;border-radius:10px;border:1px solid rgba(20,24,34,.16);background:#fff;color:#2b313c;font:600 13.5px/1 inherit;cursor:pointer}' +
+      '.bw-shtab.on{background:#1a1f2e;border-color:#000;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}' +
+      'html[data-viewmode="mobile"] #view-workshop .bw-shtabs{display:flex}' +
+      'html[data-viewmode="mobile"] #view-workshop[data-shtab="verk"] .bw-sh-col{display:none}' +
+      'html[data-viewmode="mobile"] #view-workshop[data-shtab="sh"] .bw-card{display:none}' +
       /* VERK card + Samningshafar panel side by side (panel docked right) */
       '.bw-flow{flex:1;overflow-y:auto;padding:2px 22px 76px;min-height:0;display:flex;align-items:flex-start;gap:14px}' +
       '.bw-card{flex:2 1 0;min-width:0;background:#fff;border:1px solid rgba(20,24,34,.08);border-radius:16px;box-shadow:0 10px 28px -16px rgba(25,35,60,.18);padding:16px 18px 18px}' +
@@ -1403,6 +1424,21 @@
 
     Workshop.expandedCos = Workshop.expandedCos || {};
     Workshop.render = preserveColScroll('view-workshop', workshopRender);
+    // Samningshafar-flettari (08.12.2026): hvaða dálkur er sýndur í síma-ham. Tímabundin útlitsstaða
+    // eins vafra (opinn flipi) → localStorage er leyfilegt (SAMSTILLT-reglan undanskilur „opinn flipi").
+    if (Workshop.shTab == null) {
+      try { Workshop.shTab = localStorage.getItem('slokk_workshop_shtab') === 'sh' ? 'sh' : 'verk'; } catch (_) { Workshop.shTab = 'verk'; }
+    }
+    Workshop.setShTab = function (tab) {
+      tab = (tab === 'sh') ? 'sh' : 'verk';
+      Workshop.shTab = tab;
+      try { localStorage.setItem('slokk_workshop_shtab', tab); } catch (_) {}
+      const c = document.getElementById('view-workshop');
+      if (!c) return;
+      c.dataset.shtab = tab;                                  // CSS skiptir dálkunum — engin endurteikning
+      c.querySelectorAll('.bw-shtab').forEach(b => b.classList.toggle('on', b.getAttribute('data-shtab-btn') === tab));
+      const f = c.querySelector('.bw-flow'); if (f) f.scrollTop = 0;
+    };
     Workshop.toggleCo   = function(key) { Workshop.expandedCos[key] = !Workshop.expandedCos[key]; Workshop.render(); };
     Workshop.openDetail = function() { const m = document.getElementById('workshop-detail-modal'); if (m) m.style.display = 'flex'; };
     Workshop.closeDetail= function() { const m = document.getElementById('workshop-detail-modal'); if (m) m.style.display = 'none'; Workshop.sel = null; };
