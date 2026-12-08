@@ -341,7 +341,11 @@
        Silfurplöturnar og hvítu samningsspjöldin voru þegar gerð fyrir málm, svo þau flytjast óbreytt;
        aðeins merkimiðarnir (.b403-merki) þurftu ljósan lit, sbr. CSS neðar. */
     var htop = el('div', 'b403-haus-top');
-    htop.appendChild(hl); htop.appendChild(hr);
+    // 08.12.2026 (Agnar: „ennþá of mikið autt svæði … þétt betur"): takkarnir + ársröðin fara í hægri dálk
+    // sem fyllir auða svæðið hægra megin; yfirlitið (talning + stika + skýring) stendur vinstra megin.
+    var hrw = el('div', 'b403-haus-rw');
+    hrw.appendChild(hr);
+    htop.appendChild(hl); htop.appendChild(hrw);
     head.appendChild(htop);
     root.appendChild(head);
 
@@ -359,8 +363,8 @@
     });
     var addYr = section.querySelector('[data-add-yr-svc]'); if (addYr) { addYr.classList.add('b403-btn-litill'); addYr.innerHTML = ICON.plus + 'Ár / þjónusta'; arrod.appendChild(addYr); }
     if (month) arrod.appendChild(month);   // skoðunarmánuðurinn — sami takki og áður (199 vistar í arsskodun_customers)
-    var yrAdd = section.querySelector('.sk-yr-add'); var sub = yrAdd && yrAdd.querySelector('.sk-sub'); if (sub) { sub.classList.add('b403-hint'); arrod.appendChild(sub); }
-    head.appendChild(arrod);   // 30.11.2026: ársröðin býr nú í dökka hausnum
+    var yrAdd = section.querySelector('.sk-yr-add'); var sub = yrAdd && yrAdd.querySelector('.sk-sub');
+    hrw.appendChild(arrod);   // 08.12.2026: ársröðin fer í hægra hornið við hlið yfirlitsins (var head.appendChild)
 
     // ── samningar ──
     var samnGrid = section.querySelector('.sk-samn-grid');
@@ -369,6 +373,7 @@
       Array.prototype.slice.call(samnGrid.querySelectorAll('.sk-samn-card')).forEach(function (c) { samn.appendChild(composeSamn(c)); });
       head.appendChild(samn);   // 30.11.2026: samningarnir líka
     }
+    if (sub) { sub.classList.add('b403-hint', 'b403-hint-bottom'); head.appendChild(sub); }   // 08.12.2026: hjálpartextinn daufur, neðst í hausnum
 
     // ── árin ──
     section.querySelectorAll('.sk-yrblock').forEach(function (blk) {
@@ -759,6 +764,30 @@
     ].join('\n');
     // display:flex á valmyndinni vann UA-regluna [hidden]{display:none} — lokaðar valmyndir sáust opnar
     css += '\n' + P + '.b403-menu[hidden]{display:none!important}';
+    // 08.12.2026 — þjappaður haus (Agnar: „gríðarlega illa skipulagt … þétt betur"): þéttari bil, minni
+    // mánaðarbox, hægri dálkur (b403-haus-rw) fyllir auða svæðið, hjálpartextinn daufur neðst.
+    css += '\n' + [
+      P + '.b403-haus{padding:11px 18px 11px;gap:5px}',
+      P + '.b403-haus-top{gap:24px;align-items:flex-start}',
+      P + '.b403-talning{margin-top:1px;gap:7px}',
+      P + '.b403-talning .tala{font-size:34px}',
+      P + '.b403-talning .tlabel{font-size:14px}',
+      P + '.b403-stika{margin-top:6px;width:100%;max-width:440px}',
+      P + '.b403-skyring{margin-top:5px;font-size:10.5px;gap:12px}',
+      P + '.b403-haus-rw{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:9px;min-width:0}',
+      P + '.b403-haus-rw .b403-arrod{border-top:none;padding-top:0;margin-top:0;gap:6px 8px;justify-content:flex-end}',
+      P + '.b403-manudur{height:26px;padding:0 8px;margin-left:4px}',
+      P + '.b403-manudur .mlabel{font-size:9px}',
+      P + '.b403-manudur b{font-size:11px}',
+      P + '.b403-manudur svg{width:11px;height:11px}',
+      P + '.b403-arplata{height:26px}',
+      P + '.b403-btn-litill{height:28px}',
+      P + '.b403-haus .b403-samn-rod{gap:6px 14px;margin-top:2px}',
+      P + '.b403-samn{min-height:34px;padding:5px 9px 5px 7px}',
+      P + '.b403-stal{padding-top:6px}',
+      P + '.b403-hint-bottom{margin:2px 10px 0;font-size:10px;opacity:.5;color:#d5dbe6;flex-basis:auto}',
+      '@media(max-width:900px){' + P + '.b403-haus-top{flex-wrap:wrap}' + P + '.b403-haus-rw{margin-left:0;align-items:stretch;width:100%}' + P + '.b403-haus-rw .b403-arrod{justify-content:flex-start}' + P + '.b403-stika{max-width:100%}}'
+    ].join('\n');
     var st = document.createElement('style'); st.id = 'skjol-403'; st.textContent = css; document.head.appendChild(st);
   }
 })();
