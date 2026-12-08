@@ -90,8 +90,10 @@
 
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:48px;margin-top:auto;padding-top:24px">
     <div style="text-align:center">
-      <div style="font-size:12.5px;font-weight:700;color:#b91c1c">Samþykki staðfest með tölvupósti</div>
-      <div style="font-size:13px;font-weight:700;margin:4px 0 2px">slokkvitaeki@brunaholf.is</div>
+      <!-- 08.12.2026 (Agnar): þegar undirskriftarmynd starfsmanns er valin dettur
+           „Samþykki staðfest með tölvupósti" út — óþarfi þegar búið er að skrifa undir. -->
+      <div data-dt-hide-if-sig="sig_slokkvitaeki" style="font-size:12.5px;font-weight:700;color:#b91c1c">Samþykki staðfest með tölvupósti</div>
+      <div data-dt-hide-if-sig="sig_slokkvitaeki" style="font-size:13px;font-weight:700;margin:4px 0 2px">slokkvitaeki@brunaholf.is</div>
       <div style="height:38px;display:flex;align-items:flex-end;justify-content:center;font-weight:700;font-size:13px">{{sig_slokkvitaeki}}{{starfsmadur}}</div>
       <!-- 19.11.2026 (Agnar: "má færa fyrir hönd textann aðeins meira til hægri
            svo hún sé akkurat fyrir miðju"): text-align:left skildi línuna eftir
@@ -694,6 +696,15 @@
   }
   function radSynd(key, values) { return !!(values && values[key]) || augaOpid(key, values); }
 
+  // 08.12.2026: raunveruleg undirskriftarmynd starfsmanns — annaðhvort teiknuð (data:image)
+  // eða nafn úr starfsmannalistanum sem á vistaða mynd (app_settings.undirskriftir). Nafn eitt
+  // án myndar telst EKKI undirskrift (þá stendur nafnið áfram og tölvupóststaðfestingin gildir).
+  function sigMynd(v) {
+    if (!v || typeof v !== 'string') return '';
+    if (v.startsWith('data:image/')) return v;
+    return (window.UttektUndirritun && UttektUndirritun.mynd) ? (UttektUndirritun.mynd(v) || '') : '';
+  }
+
   function fillTemplate(html, values, opts) {
     // 2026-05-13: `opts.forPrint=true` renders empty fields as truly empty
     // (no helper `[Label]` placeholder text). Use this when printing or
@@ -701,10 +712,15 @@
     // so the user knows which boxes to fill.
     const forPrint = !!(opts && opts.forPrint);
     html = html.replace(/<div data-dt-row="([^"]+)"[^>]*>[\s\S]*?<\/div>/g, (rod, key) => radSynd(key, values || {}) ? rod : '');
+    // 08.12.2026: lína merkt data-dt-hide-if-sig="<sig-lykill>" hverfur þegar sú undirskrift á raunverulega mynd.
+    html = html.replace(/<div data-dt-hide-if-sig="([^"]+)"[^>]*>[\s\S]*?<\/div>/g, (lina, key) => sigMynd(values && values[key]) ? '' : lina);
     return html.replace(/\{\{([^}]+)\}\}/g, (_, key) => {
       const k = key.trim();
       const t = fieldType(k);
       const v = values[k];
+
+      // Þegar undirskriftarmynd starfsmanns er valin á nafnið ekki að cramast aftan við hana — reiturinn tómur.
+      if (k === 'starfsmadur' && sigMynd(values.sig_slokkvitaeki)) return '';
 
       if (t === 'checkbox') {
         const glyph = v ? '☒' : '☐';
@@ -1361,9 +1377,12 @@
           const key = sel.dataset.sigSelect;
           values[key] = sel.value;
           if (key === 'sig_slokkvitaeki' && fields.some(ff => ff.key === 'starfsmadur')) {
-            values.starfsmadur = sel.value;
+            // Nafn aðeins í starfsmanns-reitinn ef engin undirskriftarmynd er til — annars er myndin
+            // ein á blaðinu og reiturinn tómur (Agnar 08.12.2026: „starfsmaður kassinn tómur").
+            const nafnUtanMyndar = sel.value && !sigMynd(sel.value) ? sel.value : '';
+            values.starfsmadur = nafnUtanMyndar;
             const nameInp = formEl.querySelector('input[data-field="starfsmadur"]');
-            if (nameInp) nameInp.value = sel.value;
+            if (nameInp) nameInp.value = nafnUtanMyndar;
           }
           updatePreview();
         });
