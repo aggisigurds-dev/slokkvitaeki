@@ -263,8 +263,11 @@
       const availW = Math.max(160, window.innerWidth - 24);
       const availH = Math.max(140, window.innerHeight * 0.50);
       const sc = Math.min(1, availW / (w + 24), availH / (h + 24));
-      scEl.style.transform = 'scale(' + sc + ')';
-      scEl.style.transformOrigin = 'top center';
+      // 08.12.2026: zoom (ekki transform:scale) svo layout-stærð fylgi og #_devframe-stage fái ekki phantom-skrun
+      // (sama og 320). transform + zoom saman tvöfaldaði skölun → ramminn helmingi of lítill. Sjá 320 applyView.
+      scEl.style.zoom = sc;
+      scEl.style.transform = '';
+      scEl.style.transformOrigin = '';
     }
   }
 
