@@ -811,9 +811,23 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
 ._bs-sheet ._bs-eign-chips{display:flex;flex-wrap:wrap;gap:5px}
 ._bs-sheet ._bs-eign-chip{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:6px;padding:4px 8px;font:600 11.5px var(--mono);color:#d9dee6;display:inline-flex;align-items:center;gap:5px}
 ._bs-sheet ._bs-eign-chip b{color:#fff;font-weight:700}
-._bs-sheet ._bs-eign-note{background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:7px 10px;font:500 12px/1.4 var(--mono);color:#f3d98a;white-space:pre-wrap;word-break:break-word}
+._bs-sheet ._bs-eign-note{background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:7px 10px;font:500 11.5px/1.38 var(--mono);color:#f3d98a;white-space:pre-wrap;word-break:break-word;max-height:112px;overflow-y:auto}
 ._bs-sheet ._bs-eign-acts{display:flex;gap:6px;flex-wrap:wrap}
 ._bs-sheet ._bs-eign-btn{height:34px;padding:0 11px;border-radius:7px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;font:600 12px var(--font);cursor:pointer;display:inline-flex;align-items:center;gap:5px;text-decoration:none}
+._bs-sheet ._bs-docs details{width:100%}
+._bs-sheet ._bs-docs summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;user-select:none}
+._bs-sheet ._bs-docs summary::-webkit-details-marker{display:none}
+._bs-sheet ._bs-docs summary .sum-r{font-family:var(--mono);font-size:11.5px;color:#5b6472;display:inline-flex;align-items:center;gap:6px}
+._bs-sheet ._bs-docs summary .sum-r b{color:#11141c;font-weight:700}
+._bs-sheet ._bs-docs details[open] summary{margin-bottom:10px}
+._bs-sheet ._bs-doc-list{display:flex;flex-direction:column;gap:6px}
+._bs-sheet ._bs-doc-row{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:9px;border:1px solid rgba(20,24,34,.12);background:#f7f8fa;cursor:pointer;text-align:left;width:100%;font-family:inherit}
+._bs-sheet ._bs-doc-row:hover{background:#eef2f7}
+._bs-sheet ._bs-doc-ic{width:28px;height:28px;border-radius:7px;background:#0f172a;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:13px;flex:none}
+._bs-sheet ._bs-doc-main{flex:1;min-width:0}
+._bs-sheet ._bs-doc-t{font:700 12.5px var(--font);color:#11141c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+._bs-sheet ._bs-doc-s{font:600 11px var(--mono);color:#64748b;margin-top:1px}
+._bs-sheet ._bs-doc-opna{font:700 11.5px var(--mono);color:#1d4ed8;flex:none}
 `;
 
   function injectStyles() {
@@ -1412,6 +1426,11 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
           (LOCKED ? '' : '<button class="btn btn--light" id="_bs-verkst" type="button" style="flex:1">🧾 Verkstæði</button>') +
         '</div>' +
         _eignHtml +
+        '<div class="card pad _bs-docs" id="_bs-docs">' +
+          '<details><summary><span class="sec-label">📄 SÍÐUSTU SKJÖL</span><span class="sum-r"><span>Sæki…</span> <span>▾</span></span></summary>' +
+            '<div class="_bs-doc-list"><div style="font:500 12px var(--mono);color:#64748b">Sæki skýrslur og reikninga…</div></div>' +
+          '</details>' +
+        '</div>' +
         '<div class="card pad">' +
           '<div class="sec-label" style="margin-bottom:11px">🚚 AKSTURSLISTI</div>' +
           '<div class="seg _bs-ak-row">' +
@@ -1491,6 +1510,65 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
     if (_teiknBtn) _teiknBtn.addEventListener('click', () => {
       try { if (window.FloorPlan && typeof FloorPlan.open === 'function') FloorPlan.open(coId); } catch (_) {}
     });
+    // Sækja síðustu ársskýrslur & reikninga (collapsed sjálfgefið, opnast í nýjum flipa við smell)
+    (async () => {
+      const box = sheet.querySelector('#_bs-docs');
+      if (!box || !(window.DB && DB.sb)) return;
+      const sumR = box.querySelector('summary .sum-r');
+      const listEl = box.querySelector('._bs-doc-list');
+      try {
+        const r = await DB.sb.from('customer_documents')
+          .select('id,doc_type,year,drive_file_id,storage_path,invoice_number,amount,doc_date,file_name')
+          .eq('fyrirtaeki_id', coId)
+          .in('doc_type', ['skyrsla', 'reikningur', 'brunakerfi', 'slokkvikerfi'])
+          .order('year', { ascending: false })
+          .order('doc_date', { ascending: false })
+          .limit(8);
+        if (!box.isConnected) return;
+        const rows = (r && r.data) || [];
+        if (!rows.length) {
+          if (sumR) sumR.innerHTML = '<span>engin skjöl</span> <span>▾</span>';
+          if (listEl) listEl.innerHTML = '<div style="font:500 12px var(--mono);color:#64748b">Engar skráðar skýrslur eða reikningar.</div>';
+          return;
+        }
+        const yrs = [...new Set(rows.map(x => x.year).filter(Boolean))].slice(0, 2);
+        if (sumR) sumR.innerHTML = '<span><b>' + rows.length + '</b> skjöl' + (yrs.length ? ' · ' + yrs.join('–') : '') + '</span> <span>▾</span>';
+        const TYP = { skyrsla: ['📄', 'Skýrsla'], reikningur: ['🧾', 'Reikningur'], brunakerfi: ['🔥', 'Brunakerfi'], slokkvikerfi: ['💧', 'Slökkvikerfi'] };
+        listEl.innerHTML = rows.map((d, idx) => {
+          const t = TYP[d.doc_type] || ['📄', d.doc_type || 'Skjal'];
+          const title = d.doc_type === 'reikningur' && d.invoice_number
+            ? (t[1] + ' ' + d.invoice_number)
+            : (d.file_name || (t[1] + (d.year ? ' ' + d.year : '')));
+          const meta = [d.year || '', d.doc_date ? String(d.doc_date).slice(0, 10) : '', d.amount ? fmtKr(d.amount) : ''].filter(Boolean).join(' · ');
+          const hasLink = !!(d.storage_path || d.drive_file_id);
+          return '<button type="button" class="_bs-doc-row" data-doc-idx="' + idx + '"' + (hasLink ? '' : ' disabled') + '>' +
+            '<span class="_bs-doc-ic">' + t[0] + '</span>' +
+            '<span class="_bs-doc-main"><div class="_bs-doc-t">' + esc(title) + '</div>' +
+            (meta ? '<div class="_bs-doc-s">' + esc(meta) + '</div>' : '') + '</span>' +
+            '<span class="_bs-doc-opna">' + (hasLink ? 'Opna ↗' : '—') + '</span>' +
+          '</button>';
+        }).join('');
+        listEl.querySelectorAll('._bs-doc-row').forEach(btn => btn.addEventListener('click', async () => {
+          const d = rows[+btn.dataset.docIdx];
+          if (!d) return;
+          const lbl = btn.querySelector('._bs-doc-opna');
+          if (lbl) lbl.textContent = '…';
+          try {
+            let url = '';
+            if (d.storage_path && window.CompanyAttachments && CompanyAttachments.getPublicUrl) {
+              const sp = String(d.storage_path).replace(/^samningar\//, '');
+              url = await CompanyAttachments.getPublicUrl(sp);
+            }
+            if (!url && d.drive_file_id) url = 'https://drive.google.com/file/d/' + encodeURIComponent(d.drive_file_id) + '/view';
+            if (url) window.open(url, '_blank', 'noopener');
+            else toast('Ekki tókst að opna skjal');
+          } catch (_) { toast('Villa við að opna skjal'); }
+          finally { if (lbl) lbl.textContent = 'Opna ↗'; }
+        }));
+      } catch (_) {
+        if (sumR) sumR.innerHTML = '<span>villa</span> <span>▾</span>';
+      }
+    })();
     const _urgSave = sheet.querySelector('#_bs-urgent-save');
     if (_urgSave) _urgSave.addEventListener('click', async e => {
       const val = sheet.querySelector('#_bs-urgent-ta').value;
