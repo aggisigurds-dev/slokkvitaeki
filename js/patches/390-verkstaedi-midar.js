@@ -151,17 +151,20 @@
         // ein lína — nafn · tæki · framvinda + Senda — í stað þriggja raða.
         '<div class="vkm-main">' +
           '<div class="bw-cinfo">' +
+            // 08.12.2026 (Agnar: „þjappa Verkröð í öpp mode"): verkfæratakkarnir (✏️➕📝) voru inni í .bw-cmeta og
+            // vöfðust á EIGIN 40px línu í staflaða miðanum (app-blásnir í 40px) → +40px á hvert kort. Færðir upp
+            // við hliðina á nafninu (eins og 78 .bw-row gerir) → info-röðin 86→60px, kortið 255→216px (mælt 375px).
             '<div class="bw-cname-row">' +
               '<div class="bw-cname">' + esc(co.name || '—') + '</div>' +
               (jobs.length > 1 ? '<span class="vkm-chip">' + jobs.length + ' verk</span>' : '') +
-            '</div>' +
-            '<div class="bw-cmeta"><span class="vkm-done">' + co.doneUnits + '/' + co.totalUnits + ' lokið</span>' +
-              (phone ? '<span class="vkm-phone" title="Sími">' + ICON.phone + esc(phone) + '</span>' : '') +
               '<span class="vkm-tools">' +
                 '<button type="button" class="bw-edit-verk vkm-ic" title="Breyta verki (nafn / sími)" aria-label="Breyta verki" onclick="event.stopPropagation();Workshop.editVerk(\'' + jobIds + '\')">' + ICON.pencil + '</button>' +
                 '<button type="button" class="bw-edit-verk vkm-ic" title="Bæta við tæki" aria-label="Bæta við tæki" onclick="event.stopPropagation();Workshop.addUnit(' + (first.id || 0) + ')">' + ICON.plus + '</button>' +
                 '<button type="button" class="bw-edit-verk vkm-ic" title="Opna Drög (breyta / eyða reikningi)" aria-label="Opna Drög" onclick="event.stopPropagation();Workshop.openDrog(\'' + esc(first.num || '') + '\')">' + ICON.file + '</button>' +
               '</span>' +
+            '</div>' +
+            '<div class="bw-cmeta"><span class="vkm-done">' + co.doneUnits + '/' + co.totalUnits + ' lokið</span>' +
+              (phone ? '<span class="vkm-phone" title="Sími">' + ICON.phone + esc(phone) + '</span>' : '') +
             '</div>' +
           '</div>' +
           t.html +
@@ -197,7 +200,7 @@
       'html body ' + V + '.bw-page-sub b{color:#fff!important;font-weight:700}',
       // spjöldin tvö: málmhaus + stálplata (sama og dálkarnir í Afgreiðslu)
       V + '.bw-card{padding:0!important;overflow:hidden;border-radius:14px!important;border:1px solid rgba(20,24,34,.22)!important;background:#fff!important;box-shadow:0 14px 32px -16px rgba(0,0,0,.6)!important}',
-      V + '.bw-card>div:not(.bw-chd){background:' + STEEL + ';padding:10px 12px 14px;gap:8px!important}',
+      V + '.bw-card>div:not(.bw-chd){background:' + STEEL + ';padding:8px 10px 10px;gap:6px!important}',
       V + '.bw-chd,' + V + '.bw-shd{position:relative;margin:0!important;padding:15px 18px 14px!important;background:' + METAL + '!important;border-bottom:1px solid #000;-webkit-font-smoothing:antialiased}',
       V + '.bw-chd b,' + V + '.bw-shd-t{display:inline-flex;align-items:center;gap:9px;font-family:' + MONO + '!important;font-size:11.5px!important;font-weight:700!important;letter-spacing:.2em!important;text-transform:uppercase;color:#f6b545!important}',
       V + '.bw-chd b::before,' + V + '.bw-shd-t::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:#f6b545;box-shadow:0 0 0 3px rgba(246,181,69,.18),0 0 12px rgba(246,181,69,.8)}',
@@ -210,7 +213,7 @@
       // þjónustu 1/3 → 2/5 (Verk 3/5). Aðeins á breiðum skjá — undir 900 px staflast dálkarnir (78) og flex þar má ekki breytast.
       '@media (min-width:901px){' + V + '.bw-card{flex:3 1 0!important}' + V + '.bw-sh-col{flex:2 1 0!important;min-width:300px}}',
       // miðinn (viðskiptavinur)
-      V + '.vkm-wrap{position:relative;margin-bottom:8px;filter:drop-shadow(0 1px 1px rgba(15,20,30,.22)) drop-shadow(0 6px 12px rgba(15,20,30,.12))}',
+      V + '.vkm-wrap{position:relative;margin-bottom:5px;filter:drop-shadow(0 1px 1px rgba(15,20,30,.22)) drop-shadow(0 6px 12px rgba(15,20,30,.12))}',
       V + '.bw-row.vkm-row{--vkm-stub:88px;display:grid;grid-template-columns:var(--vkm-stub) minmax(0,1fr);margin:0!important;padding:0!important;border:0!important;border-radius:12px!important;overflow:hidden;background:#fff!important;box-shadow:inset 0 0 0 1px rgba(20,24,34,.07)!important;' +
         '-webkit-mask:radial-gradient(circle at var(--vkm-stub) 0,transparent 7px,#000 7.5px) top/100% 51% no-repeat,radial-gradient(circle at var(--vkm-stub) 100%,transparent 7px,#000 7.5px) bottom/100% 51% no-repeat;' +
         'mask:radial-gradient(circle at var(--vkm-stub) 0,transparent 7px,#000 7.5px) top/100% 51% no-repeat,radial-gradient(circle at var(--vkm-stub) 100%,transparent 7px,#000 7.5px) bottom/100% 51% no-repeat}',
@@ -225,7 +228,7 @@
       V + '.vkm-age--vika{color:#4a5363}' + V + '.vkm-age--vika i{background:#8a93a3}',
       V + '.vkm-age--tvaer{color:#845400}' + V + '.vkm-age--tvaer i{background:#e0a93e}',
       V + '.vkm-age--lengi{color:#b42318}' + V + '.vkm-age--lengi i{background:#c92a2a}',
-      V + '.vkm-main{min-width:0;padding:9px 12px 9px 14px;display:grid;grid-template-columns:minmax(210px,1.25fr) minmax(0,2fr) auto;grid-template-areas:"info tiles acts" "note note note";align-items:center;column-gap:16px;row-gap:8px}',
+      V + '.vkm-main{min-width:0;padding:7px 12px 7px 14px;display:grid;grid-template-columns:minmax(210px,1.25fr) minmax(0,2fr) auto;grid-template-areas:"info tiles acts" "note note note";align-items:center;column-gap:16px;row-gap:6px}',
       V + '.bw-card,' + V + '.bw-sh-col{container-type:inline-size;container-name:vkm}',
       V + '.vkm-main>.bw-cinfo{grid-area:info;width:auto;min-width:0}' + V + '.vkm-main>.bw-tiles{grid-area:tiles;min-width:0}' + V + '.vkm-main>.bw-cnote{grid-area:note}',
       V + '.bw-cname{font-size:14.5px!important;font-weight:600!important;color:#11141c!important}',
@@ -273,7 +276,7 @@
       V + '._vsd-del::before{content:"";width:16px;height:16px;background:currentColor;-webkit-mask:' + TRASH + ' center/contain no-repeat;mask:' + TRASH + ' center/contain no-repeat}',
       V + '._vsd-del:hover{border-color:rgba(201,42,42,.5)!important}',
       // mjór skjár: rifflipinn mjórri
-      '@media (max-width:640px){' + V + '.bw-row.vkm-row{--vkm-stub:74px}' + V + '.vkm-num{font-size:12px}' + V + '.vkm-main{padding:10px 10px 10px 12px}}',
+      '@media (max-width:640px){' + V + '.bw-row.vkm-row{--vkm-stub:74px}' + V + '.vkm-num{font-size:12px}' + V + '.vkm-main{padding:7px 10px 7px 12px}}',
       '@container vkm (max-width: 720px){' + V + '.vkm-main{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"info acts" "tiles tiles" "note note"}}',
       '@container vkm (max-width: 470px){' + V + '.vkm-main{grid-template-columns:minmax(0,1fr);grid-template-areas:"info" "tiles" "acts" "note"}' + V + '.vkm-main>.bw-prow{width:auto;justify-content:flex-start}}',
     ].join('\n');
