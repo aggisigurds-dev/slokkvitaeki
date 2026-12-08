@@ -146,6 +146,15 @@
     return 'pending';
   }
   function phoneOf(c) { return c.simi || c['sími'] || c.phone || c.telefon || ''; }
+  // 08.12.2026 (Agnar: „litla græna peru ef númer er tengt … ef mörg númer poppa upp val með númerum og nöfn við"):
+  // öll símanúmer félagsins með merkimiða. Félagsnúmer bera TEGUND (Sími/Farsími/Bókun) — persónunöfn eru ekki í
+  // Companies.list, svo tegundin er merkið. Dedup á tölustöfum.
+  function phonesOf(c) {
+    const out = [];
+    const add = (v, label) => { const d = String(v || '').replace(/\D/g, ''); if (d.length >= 5 && !out.some(o => o._d === d)) out.push({ num: String(v).trim(), label: label, _d: d }); };
+    add(c.simi, 'Sími'); add(c['sími'], 'Sími'); add(c.farsimi, 'Farsími'); add(c.bokunarnumer, 'Bókun'); add(c.phone, 'Sími'); add(c.telefon, 'Sími');
+    return out;
+  }
   function coordOf(c, gc) { gc = gc || readGc(); return gc['__co__:' + c.id] || gc[c.heimilisfang] || gc[c.nafn] || null; }
 
   // ── VAKT: starfsmanna-nafn + dagleg virkni + staðsetning ───────────────────
@@ -668,6 +677,19 @@
 .bt .act--done{flex:1.3;border-right:0;background:#eef7f0;color:#1f7a45}
 .bt .act--done.is-done{background:var(--green);color:#fff}
 .bt .stop.is-done{opacity:.62}
+/* 08.12.2026: græn pera á Hringja þegar númer er tengt + val-blað fyrir mörg númer */
+.bt ._bs-pdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#28c76f;box-shadow:0 0 0 2px rgba(40,199,111,.28);margin-right:6px;flex:none}
+.bt .act--call.has-num{color:#15873f}
+.bt ._bs-callwrap{position:fixed;inset:0;z-index:1400;background:rgba(10,11,13,.55);display:flex;align-items:flex-end;justify-content:center;animation:bscallfade .14s ease}
+.bt ._bs-callsheet{width:100%;max-width:460px;background:#fff;border-radius:18px 18px 0 0;padding:10px 12px calc(14px + env(safe-area-inset-bottom,0px));box-shadow:0 -18px 50px -16px rgba(0,0,0,.5)}
+.bt ._bs-callhead{font-size:13px;font-weight:700;color:var(--ink-2);padding:8px 6px 10px}
+.bt ._bs-callopt{display:flex;align-items:center;gap:11px;min-height:56px;padding:10px 14px;border-radius:12px;border:1px solid rgba(20,24,34,.12);background:#f6f8fb;margin-bottom:8px;text-decoration:none;color:var(--ink)}
+.bt ._bs-callopt:active{background:#eef2f7}
+.bt ._bs-calllbl{font-family:var(--mono);font-size:11px;color:var(--faint);min-width:64px}
+.bt ._bs-callnum{flex:1;font-size:17px;font-weight:700;letter-spacing:.3px}
+.bt ._bs-callgo{color:#15873f;font-size:18px}
+.bt ._bs-callcancel{width:100%;height:48px;border-radius:12px;border:1px solid rgba(20,24,34,.14);background:#fff;font-family:inherit;font-size:14px;font-weight:700;color:var(--ink-2);cursor:pointer;margin-top:2px}
+@keyframes bscallfade{from{opacity:0}to{opacity:1}}
 .bt .dev{display:flex;align-items:center;gap:13px;padding:13px 16px;border-top:1px solid rgba(20,24,34,.06);transition:background .12s}
 .bt .dev:hover{background:#f6f8fc}
 .bt .dev__ic{width:34px;height:34px;flex:none;border-radius:10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.4);display:flex;align-items:center;justify-content:center;font-size:15px}
@@ -1057,6 +1079,12 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
       const x = list.find(y => String(y.co.id) === String(btn.dataset.id));
       if (x) navTo(x.co, x.coord && x.coord.lat, x.coord && x.coord.lng);
     }));
+    // 08.12.2026: Hringja með fleiri en eitt númer → opna val.
+    box.querySelectorAll('[data-call]').forEach(btn => btn.addEventListener('click', e => {
+      e.stopPropagation();
+      const x = list.find(y => String(y.co.id) === String(btn.dataset.id));
+      if (x) openCallPicker(x.co);
+    }));
     // Framvindu-stika: N af M kláruð + km/mín áætlun (haversine milli hnita í röð).
     const pb = document.getElementById('_bs-prog2');
     if (pb) {
@@ -1153,7 +1181,13 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
     const extra = '🧯 ' + nUnits + ' tæki'
       + (monthName ? ' · 📅 ' + monthName : '')
       + ' · ' + (insYear ? 'síðast ' + insYear : 'óskoðað');
-    const ph = phoneOf(c);
+    const phones = phonesOf(c);
+    // Hringja: engin númer → óvirkur; eitt → beint tel:-hringing með grænni peru; mörg → grænt + opnar val.
+    const callHtml = phones.length === 0
+      ? '<button class="act act--call" type="button" disabled>📞 Hringja</button>'
+      : phones.length === 1
+        ? '<a class="act act--call has-num" href="tel:' + esc(phones[0].num.replace(/\s/g, '')) + '"><span class="_bs-pdot" aria-hidden="true"></span>📞 Hringja</a>'
+        : '<button class="act act--call has-num" type="button" data-call data-id="' + c.id + '" title="' + phones.length + ' númer — veldu"><span class="_bs-pdot" aria-hidden="true"></span>📞 Hringja (' + phones.length + ')</button>';
     // 07.12.2026 (Agnar: „helst að koma inn húsamyndinni inn í mobile view"): húsamyndin (367 ByggingMynd) á spjaldið.
     // Sýnd aðeins á síma (<900px) um CSS; á spjaldtölvu sér 396 um Myndir-sýnina.
     const _bm = (window.ByggingMynd && ByggingMynd.lesaMynd) ? ByggingMynd.lesaMynd(c.id) : null;
@@ -1184,8 +1218,7 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
         '</div>' +
         '<div class="stop__actions">' +
           '<button class="act act--maps" type="button" data-maps data-id="' + c.id + '"' + (x.coord ? '' : ' disabled') + '>↗ Keyra þangað</button>' +
-          (ph ? '<a class="act act--call" href="tel:' + esc(String(ph).replace(/\s/g,'')) + '">📞 Hringja</a>'
-              : '<button class="act act--call" type="button" disabled>📞 Hringja</button>') +
+          callHtml +
           // 07.10.2026 (Agnar: „setja við hliðina á Merkja búið „Í vinnslu“ — nota það eiginlega meira, það er tengt á
           // nokkra staði eins og Ársskoðun Staða og Þjónustuverkstæði“): sama leið og blái takkinn í Ársskoðun —
           // ArsWorkflow.markInVinnsla (266): field_inspected_year + uttekt-þrepið á borðinu + árið opnað aftur.
@@ -1222,6 +1255,23 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
     if (lat != null && lng != null) url = 'https://www.google.com/maps/dir/?api=1&destination=' + lat + ',' + lng + '&travelmode=driving';
     else url = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent([co.nafn, co.heimilisfang].filter(Boolean).join(', ')) + '&travelmode=driving';
     window.open(url, '_blank');
+  }
+
+  // Hringja-val þegar félagið hefur fleiri en eitt númer (08.12.2026). Lítið blað neðst með hverju númeri + merki.
+  function openCallPicker(co) {
+    const phones = phonesOf(co);
+    if (!phones.length) return;
+    if (phones.length === 1) { try { location.href = 'tel:' + phones[0].num.replace(/\s/g, ''); } catch (_) {} return; }
+    const prev = document.querySelector('._bs-callwrap'); if (prev) prev.remove();
+    const wrap = document.createElement('div');
+    wrap.className = '_bs-callwrap';
+    wrap.innerHTML = '<div class="_bs-callsheet bt" role="dialog" aria-label="Veldu númer">' +
+      '<div class="_bs-callhead">📞 Hringja í ' + esc(co.nafn || '') + '</div>' +
+      phones.map(p => '<a class="_bs-callopt" href="tel:' + esc(p.num.replace(/\s/g, '')) + '"><span class="_bs-calllbl">' + esc(p.label) + '</span><span class="_bs-callnum">' + esc(p.num) + '</span><span class="_bs-callgo">📞</span></a>').join('') +
+      '<button class="_bs-callcancel" type="button">Hætta við</button>' +
+    '</div>';
+    wrap.addEventListener('click', e => { if (e.target === wrap || e.target.closest('._bs-callcancel') || e.target.closest('._bs-callopt')) wrap.remove(); });
+    (document.getElementById('_bs-root') || document.body).appendChild(wrap);
   }
 
   function copyText(t) {

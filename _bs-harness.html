@@ -1,0 +1,44 @@
+<!doctype html><html lang="is"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BS harness</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const _MON = new Date().getMonth() + 1;
+localStorage.setItem('bs_employee','Agnar');
+localStorage.setItem('_slokk_gc', JSON.stringify({}));
+const _cos = [
+  { id:1, nafn:'Eitt númer ehf.',  heimilisfang:'Týsgötu 1, 101 Reykjavík', postnumer:'101', kennitala:'5001010010', er_i_thjonustu:true, simi:'551 1234' },
+  { id:2, nafn:'Mörg númer ehf. - Reykjavík',  heimilisfang:'Laugavegi 39, 101 Reykjavík', postnumer:'101', kennitala:'5001010020', er_i_thjonustu:true, simi:'552 2000', farsimi:'699 8888', bokunarnumer:'800 1000' },
+  { id:3, nafn:'Ekkert númer ehf.', heimilisfang:'Þingholtsstræti 2, 101 Reykjavík', postnumer:'101', kennitala:'5001010030', er_i_thjonustu:true }
+];
+const _ars = {}; _cos.forEach((c,i) => { _ars[String(c.id)] = { inspect_month:_MON, priority:0, equipment:{} }; });
+const _S = { arsskodun_customers:_ars };
+const _listeners = [];
+const _img = n => 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="400"><rect width="300" height="400" fill="hsl('+(n*60+180)+',35%,60%)"/><text x="150" y="200" font-size="40" text-anchor="middle" fill="white">hús '+n+'</text></svg>');
+window.Companies = { list:_cos, load(){}, openDetail(){} };
+window.AppSettings = {
+  path(d){ return String(d).split('.').reduce((a,k)=>a==null?a:a[k], _S); },
+  get(s){ return s?_S[s]:_S; }, save(patch){ Object.assign(_S, patch); _listeners.forEach(f=>{try{f(_S);}catch(_){}}); return Promise.resolve(true); },
+  onChange(f){ if (typeof f==='function') _listeners.push(f); }, isLoaded(){ return true; }
+};
+window.ByggingMynd = { lesaMynd(id){ return { url:_img(id) }; } };
+window.DB = { sb:null, cache:{}, online:true, fetchAll(){return Promise.resolve([]);}, addInspection(){} };
+window.BordStarfsmadur = { list(){ return ['Agnar','Bjarndís']; } };
+window.Leidsogn = { addToRoute(){}, launchNav(){}, clearRoute(){} };
+window.App = { switchView(){} };
+window.Vidmot = { lesa(k,d){ return d; }, setja(){} };
+</script>
+<style>html,body{margin:0;background:#15171c}</style>
+</head><body>
+<script src="http://localhost:5599/js/patches/219-bilstjori.js"></script>
+<script src="http://localhost:5599/js/patches/397-bilstjori-ferdanota.js"></script>
+<script>
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    try { window.Bilstjori && Bilstjori.show(); } catch(e){ document.title = 'ERR:'+e.message; }
+    setTimeout(() => { const v = document.getElementById('view-bilstjori'); if (v){ v.style.display=''; v.classList.add('active'); } }, 150);
+  }, 120);
+});
+</script>
+</body></html>
