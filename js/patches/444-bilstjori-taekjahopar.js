@@ -77,7 +77,7 @@
       H + ' .tel._yfirfarid._on{border-color:#15803d;background:linear-gradient(145deg,#041f10,#0b4a26);box-shadow:inset 0 1px 0 rgba(167,243,208,.25)}' + H + ' .tel._yfirfarid._on .l,' + H + ' .tel._yfirfarid._on .l small{color:#ecfdf5}' + H + ' .tel._yfirfarid._on b{color:#15803d;background:#ecfdf5}',
       H + ' .tel._hledsla._on{border-color:#b45309;background:linear-gradient(145deg,#241502,#6b3f06);box-shadow:inset 0 1px 0 rgba(253,230,138,.25)}' + H + ' .tel._hledsla._on .l,' + H + ' .tel._hledsla._on .l small{color:#fef3c7}' + H + ' .tel._hledsla._on b{color:#b45309;background:#fffbeb}',
       H + ' .tel._nytt._on{border-color:#1d4ed8;background:linear-gradient(145deg,#040d1f,#123273);box-shadow:inset 0 1px 0 rgba(147,197,253,.28)}' + H + ' .tel._nytt._on .l,' + H + ' .tel._nytt._on .l small{color:#eff6ff}' + H + ' .tel._nytt._on b{color:#1d4ed8;background:#eff6ff}',
-      H + ' .tel._onytt._on{border-color:#b91c1c;background:linear-gradient(145deg,#180305,#6e0f17);box-shadow:inset 0 1px 0 rgba(252,165,165,.28)}' + H + ' .tel._onytt._on .l,' + H + ' .tel._onytt._on .l small{color:#fef2f2}' + H + ' .tel._onytt._on b{color:#b91c1c;background:#fef2f2}',
+      H + ' .tel._verkstaedi._on{border-color:#d97706;background:linear-gradient(145deg,#241502,#7c2d12);box-shadow:inset 0 1px 0 rgba(253,230,138,.28)}' + H + ' .tel._verkstaedi._on .l,' + H + ' .tel._verkstaedi._on .l small{color:#ffedd5}' + H + ' .tel._verkstaedi._on b{color:#b45309;background:#fff7ed}',
       H + ' .hp-verk{display:inline-flex;align-items:center;gap:5px;margin-top:3px;font-family:' + MONO + ';font-size:10.5px;color:#1d4ed8}',
       H + ' .hp-ars{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 10px;border-radius:10px;background:#fff;border:1px solid rgba(20,24,34,.14)}',
       H + ' .hp-ars .k{font-family:' + MONO + ';font-size:10px;letter-spacing:.16em;color:#6b7483;margin-right:4px}',
@@ -331,7 +331,7 @@
           tel('yfirfarid', yf, 'Yfirfarið', 'merkt yfirfarið', yf > 0, yf < n) +
           tel('hledsla', hl, 'Hleðsla', 'fara með í hleðslu', hl > 0, hl + ny + on < n) +
           tel('nytt', ny, 'Nýtt', 'selt í staðinn', ny > 0, hl + ny + on < n) +
-          tel('onytt', on, 'Ónýtt', 'tekið úr umferð', on > 0, hl + ny + on < n) +
+          tel('verkstaedi', vs, 'Verkstæði', 'farið með á verkstæði', vs > 0, vs < n) +
         '</div></div>';
     });
     const box = ensureBox(units);
@@ -428,6 +428,9 @@
     if (k === 'yfirfarid') {
       const t = d === '+' ? h.find(x => !x.yf && !x.vs && x.btnYf) || h.find(x => !x.yf && x.btnYf) : h.slice().reverse().find(x => x.yf && x.btnYf);
       if (t && t.btnYf) t.btnYf.click();
+    } else if (k === 'verkstaedi') {
+      const t = d === '+' ? h.find(x => !x.vs && !x.yf && x.btnVs) || h.find(x => !x.vs && x.btnVs) : h.slice().reverse().find(x => x.vs && x.btnVs);
+      if (t && t.btnVs) t.btnVs.click();
     } else if (k === 'onytt') {
       const t = d === '+' ? h.find(x => !x.onytt && x.svc === 'yfirferd') || h.find(x => !x.onytt) : h.slice().reverse().find(x => x.onytt);
       if (t && t.btnOn) t.btnOn.click();
