@@ -27,17 +27,22 @@
 
   function css() {
     const H = 'html body ._bs-sheet #_bs-hopar';
-    return '@media (min-width:900px){' + [
+    return [
       'html body ._bs-sheet._hopar-on #_bs-units{display:none!important}',
       'html body ._bs-sheet._hopar-on._hopar-opin #_bs-units{display:block!important}',
       'html body ._bs-sheet._hopar-opin #_bs-units .dev:not(._hop-syna){display:none!important}',
-      H + '{display:flex;flex-direction:column;gap:8px;padding:10px 12px;font-family:' + SANS + '}',
-      H + ' .hp-haus{display:flex;align-items:center;gap:12px;padding:4px 2px 6px}',
+      'html body ._bs-sheet._bs-locked #_bs-hopar button[data-hp]:not([data-hp="syn"]):not([data-hp="opna"]){pointer-events:none;opacity:.5}',
+      H + '{display:flex;flex-direction:column;gap:8px;padding:10px 10px 6px;font-family:' + SANS + ';touch-action:pan-y}',
+      H + ' .hp-modes{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#0f172a;padding:4px;border-radius:10px}',
+      H + ' .hp-modes button{border:0;background:transparent;color:#94a3b8;padding:8px 4px;border-radius:7px;font:700 12px ' + SANS + ';cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+      H + ' .hp-modes button._on{background:#fff;color:#0f172a;box-shadow:0 2px 6px rgba(0,0,0,.35)}',
+      H + ' .hp-swipe-hint{text-align:center;font:600 10.5px ' + MONO + ';color:#64748b;margin:-2px 0 2px}',
+      H + ' .hp-haus{display:flex;align-items:center;gap:10px;padding:4px 2px 6px;flex-wrap:wrap}',
       H + ' .hp-haus .k{font-family:' + MONO + ';font-size:10px;letter-spacing:.16em;color:#6b7483}',
       H + ' .hp-haus .fr{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#11141c}',
-      H + ' .hp-stika{width:140px;height:8px;border-radius:4px;background:#e4e8ee;overflow:hidden}',
+      H + ' .hp-stika{width:110px;height:8px;border-radius:4px;background:#e4e8ee;overflow:hidden}',
       H + ' .hp-stika i{display:block;height:100%;background:linear-gradient(90deg,#23a35a,#7fe0a8)}',
-      H + ' .hp-oll{margin-left:auto;height:38px;padding:0 14px;border-radius:8px;border:1px solid #0c5e30;background:linear-gradient(180deg,#1f9d5a,#0f6e3a);color:#fff;font:700 13px ' + SANS + ';cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}',
+      H + ' .hp-oll{margin-left:auto;height:38px;padding:0 12px;border-radius:8px;border:1px solid #0c5e30;background:linear-gradient(180deg,#1f9d5a,#0f6e3a);color:#fff;font:700 12.5px ' + SANS + ';cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}',
       H + ' .hp-oll:disabled{opacity:.55;cursor:default}',
       H + ' .hp{border-radius:10px;background:#fff;border:1px solid rgba(20,24,34,.14);box-shadow:0 1px 2px rgba(0,0,0,.05);overflow:hidden}',
       H + ' .hp._ok{border-color:#9bd7b2}',
@@ -50,17 +55,17 @@
       H + ' .hp-fr .t{font-family:' + MONO + ';font-size:11px;color:#1f2530}',
       H + ' .hp-fr .t b{font-size:13px}',
       H + ' .hp-fr .hp-stika{width:auto;height:6px}',
-      H + ' .hp-ok{height:44px;padding:0 14px;border-radius:9px;border:1px solid #0c5e30;background:linear-gradient(180deg,#1f9d5a,#0f6e3a);color:#fff;font:700 13.5px ' + SANS + ';cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}',
+      H + ' .hp-ok{height:42px;padding:0 12px;border-radius:9px;border:1px solid #0c5e30;background:linear-gradient(180deg,#1f9d5a,#0f6e3a);color:#fff;font:700 13px ' + SANS + ';cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}',
       H + ' .hp-ok._bu{background:linear-gradient(180deg,#fdfdfe,#e3e7ee);color:#0f5c33;border-color:#9bd7b2}',
       H + ' .hp-ok:disabled{opacity:.5;cursor:default}',
-      H + ' .hp-opna{width:38px;height:44px;border-radius:9px;border:1px solid rgba(20,24,34,.2);background:#fff;font-size:15px;color:#3a4250;cursor:pointer}',
-      H + ' .hp-tel{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 10px 10px}',
+      H + ' .hp-opna{width:38px;height:42px;border-radius:9px;border:1px solid rgba(20,24,34,.2);background:#fff;font-size:15px;color:#3a4250;cursor:pointer}',
+      H + ' .hp-tel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:0 10px 10px}',
       H + ' .tel{display:flex;align-items:center;height:42px;border-radius:9px;border:1px solid rgba(20,24,34,.18);background:#f7f8fa;overflow:hidden}',
-      H + ' .tel .l{flex:1;padding:0 10px;font-size:12.5px;font-weight:700;color:#3a4250;white-space:nowrap}',
-      H + ' .tel .l small{display:block;font-weight:500;font-size:10px;color:#6b7483}',
-      H + ' .tel button{width:40px;height:42px;border:0;border-left:1px solid rgba(20,24,34,.14);background:#fff;font:700 18px ' + SANS + ';color:#1f2530;cursor:pointer}',
+      H + ' .tel .l{flex:1;padding:0 8px;font-size:12px;font-weight:700;color:#3a4250;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}',
+      H + ' .tel .l small{display:block;font-weight:500;font-size:9.5px;color:#6b7483}',
+      H + ' .tel button{width:36px;height:42px;border:0;border-left:1px solid rgba(20,24,34,.14);background:#fff;font:700 18px ' + SANS + ';color:#1f2530;cursor:pointer;flex:none}',
       H + ' .tel button:disabled{color:#c3cad6;cursor:default}',
-      H + ' .tel b{width:32px;text-align:center;font-family:' + MONO + ';font-size:15px;border-left:1px solid rgba(20,24,34,.14);height:42px;display:inline-flex;align-items:center;justify-content:center;background:#fff}',
+      H + ' .tel b{width:28px;text-align:center;font-family:' + MONO + ';font-size:14px;border-left:1px solid rgba(20,24,34,.14);height:42px;display:inline-flex;align-items:center;justify-content:center;background:#fff;flex:none}',
       H + ' .tel._on{border-color:#c99a3a;background:#fff8e8}' + H + ' .tel._on b{color:#8a5a0c}',
       H + ' .tel._nytt._on{border-color:#2563eb;background:#eef3ff}' + H + ' .tel._nytt._on b{color:#1d4ed8}',
       H + ' .tel._onytt._on{border-color:#c92a2a;background:#fff1f1}' + H + ' .tel._onytt._on b{color:#b42318}',
@@ -70,14 +75,31 @@
       H + ' .hp-ars .yr{display:inline-flex;align-items:center;gap:5px;height:36px;padding:0 11px;border-radius:7px;border:1px solid rgba(20,24,34,.2);background:linear-gradient(180deg,#fdfdfe,#e3e7ee);font-family:' + MONO + ';font-size:12.5px;font-weight:700;color:#3a4250;cursor:pointer}',
       H + ' .hp-ars .yr::before{content:"";width:7px;height:7px;border-radius:50%;background:rgba(0,0,0,.14)}',
       H + ' .hp-ars .yr._lit{background:linear-gradient(180deg,#1f9d5a,#0f6e3a);color:#fff;border-color:#0c5e30}' + H + ' .hp-ars .yr._lit::before{background:#7df0b4;box-shadow:0 0 5px rgba(125,240,180,.9)}',
-      H + ' .hp-ars .vinnsla{margin-left:auto;height:36px;padding:0 12px;border-radius:7px;border:1px solid rgba(20,24,34,.2);background:linear-gradient(180deg,#fdfdfe,#e3e7ee);font:700 12.5px ' + SANS + ';color:#1f2530;cursor:pointer}',
-      // 07.10.2026 (Agnar: „✓ flippable — merkja í vinnslu/búið og síðan aftur á gráa ef maður ýtir aftur“)
-      H + ' .hp-ars .vinnsla{height:44px;padding:0 16px;font-size:13.5px;color:#525b6b}',
+      H + ' .hp-ars .vinnsla{margin-left:auto;height:40px;padding:0 14px;border-radius:7px;border:1px solid rgba(20,24,34,.2);background:linear-gradient(180deg,#fdfdfe,#e3e7ee);font:700 13px ' + SANS + ';color:#525b6b;cursor:pointer}',
       H + ' .hp-ars .vinnsla._on{background:linear-gradient(180deg,#1f9d5a,#0f6e3a);color:#fff;border-color:#0c5e30;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}',
-      H + ' .hp-allt{display:flex;align-items:center;gap:8px;padding:4px 2px 0;font-size:12px;color:#525b6b}',
-      H + ' .hp-allt button{height:30px;padding:0 10px;border-radius:7px;border:1px solid rgba(20,24,34,.2);background:linear-gradient(180deg,#fdfdfe,#e3e7ee);font:700 12px ' + SANS + ';color:#1f2530;cursor:pointer}',
-      H + ' .hp-allt button._on{background:linear-gradient(180deg,#3d4048 0%,#1c1e23 100%);color:#fff;border-color:#000}',
-    ].join('\n') + '}';
+      /* Vinnublað (pappírshamur) */
+      H + ' .vb-tbl{background:#fff;border:1px solid rgba(15,23,42,.16);border-radius:10px;overflow:hidden;box-shadow:0 1px 3px rgba(15,23,42,.06)}',
+      H + ' .vb-head{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px 44px;align-items:center;gap:4px;background:#1e293b;color:#fff;padding:7px 10px;font:700 10.5px ' + MONO + ';text-align:center}',
+      H + ' .vb-head .vb-t{text-align:left;display:flex;align-items:center;gap:6px;min-width:0}',
+      H + ' .vb-head .vb-nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:' + SANS + ';font-size:12px}',
+      H + ' .vb-yall{margin-left:auto;border:1px solid rgba(74,222,128,.55);background:#15803d;color:#fff;border-radius:5px;padding:3px 7px;font:700 10.5px ' + SANS + ';cursor:pointer;white-space:nowrap;flex:none}',
+      H + ' .vb-yall:disabled{opacity:.5;cursor:default}',
+      H + ' .vb-row{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px 44px;align-items:center;gap:4px;padding:5px 10px;border-top:1px solid #e2e8f0}',
+      H + ' .vb-row:nth-child(even){background:#f8fafc}',
+      H + ' .vb-id{font:700 12.5px ' + MONO + ';color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+      H + ' .vb-sub{font:500 10.5px ' + SANS + ';color:#64748b}',
+      H + ' .vb-chk{height:34px;border-radius:7px;border:1.5px solid #cbd5e1;background:#fff;font:800 12.5px ' + MONO + ';color:#94a3b8;cursor:pointer;display:flex;align-items:center;justify-content:center}',
+      H + ' .vb-chk.y.on{background:#16a34a;border-color:#15803d;color:#fff}',
+      H + ' .vb-chk.h.on{background:#2563eb;border-color:#1d4ed8;color:#fff}',
+      H + ' .vb-chk.v.on{background:#d97706;border-color:#b45309;color:#fff}',
+      '@media (max-width:899px){' +
+        H + ' .hp-ars{display:none!important}' +
+        H + ' .hp-r{grid-template-columns:34px minmax(0,1fr) auto;gap:8px}' +
+        H + ' .hp-fr{grid-column:1 / -1}' +
+        H + ' .hp-ok{grid-column:1 / span 2;width:100%}' +
+        H + ' .hp-tel{grid-template-columns:1fr;gap:5px}' +
+      '}',
+    ].join('\n');
   }
   function injectCss() {
     if (document.getElementById('_bshopar-css')) return;
@@ -94,14 +116,15 @@
       const name = (d.querySelector('.dev__name') || {}).textContent || 'Tæki';
       const meta = (d.querySelector('.dev__meta') || {}).textContent || '';
       const size = meta.split(' · ')[0] || '';
+      const serial = (meta.split(' · ')[1] || '').trim();
       const yf = d.querySelector('._bs-uact[data-act="yfirfarid"]');
       const vs = d.querySelector('._bs-uact[data-act="verkstaedi"]');
       const on = d.querySelector('._bs-uonytt');
       const svcOn = d.querySelector('._bs-usvc.is-on');
-      return { el: d, key: name.trim() + '|' + size.trim(), name: name.trim(), size: size.trim(),
+      return { el: d, id: (yf && yf.dataset.id) || '', key: name.trim() + '|' + size.trim(), name: name.trim(), size: size.trim(), serial: serial,
         yf: !!(yf && yf.classList.contains('is-on')), vs: !!(vs && vs.classList.contains('is-on')),
         onytt: !!(on && on.classList.contains('is-on')), svc: svcOn ? svcOn.dataset.v : 'yfirferd',
-        btnYf: yf, btnOn: on, btnSvc: v => d.querySelector('._bs-usvc[data-v="' + v + '"]') };
+        btnYf: yf, btnVs: vs, btnOn: on, btnSvc: v => d.querySelector('._bs-usvc[data-v="' + v + '"]') };
     });
   }
   function litur(name) {
@@ -138,25 +161,86 @@
   }
 
   let opnir = new Set();     // hópar sem sýna tækin sín (lifir milli endurteikninga)
-  let syna = 'hopar';        // 'hopar' | 'taeki' — Agnar getur alltaf skipt í gamla listann
+  const MODES = ['vinnublad', 'hopar', 'taeki'];
+  let syna = (() => {
+    try { const s = localStorage.getItem('sk_bs_syna'); if (MODES.includes(s)) return s; } catch (_) {}
+    return innerWidth < 900 ? 'vinnublad' : 'hopar';
+  })();
   let bid = false;           // „Haka við öll“ í gangi
+
+  function ensureBox(units) {
+    let box = document.getElementById('_bs-hopar');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = '_bs-hopar';
+      units.parentNode.insertBefore(box, units);
+      box.addEventListener('click', smellur);
+      // Strjúka vinstri / hægri til að skipta um skráningarham
+      const card = units.parentNode;
+      let sx = 0, sy = 0, drag = false;
+      card.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; drag = true; }, { passive: true });
+      card.addEventListener('pointerup', e => {
+        if (!drag) return; drag = false;
+        const dx = e.clientX - sx, dy = e.clientY - sy;
+        if (Math.abs(dx) > 52 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+          const i = MODES.indexOf(syna);
+          const ni = Math.max(0, Math.min(MODES.length - 1, i + (dx < 0 ? 1 : -1)));
+          if (ni !== i) { syna = MODES[ni]; try { localStorage.setItem('sk_bs_syna', syna); } catch (_) {} teikna(); }
+        }
+      }, { passive: true });
+    }
+    return box;
+  }
 
   function teikna() {
     const sheet = document.querySelector('._bs-sheet');
     const units = document.getElementById('_bs-units');
     if (!sheet || !units) return;
-    if (innerWidth < 900 || syna === 'taeki') {
-      sheet.classList.remove('_hopar-on', '_hopar-opin');
-      const g = document.getElementById('_bs-hopar'); if (g && syna !== 'taeki') g.remove();
-      if (syna === 'taeki' && g) g.innerHTML = alltHtml(lesa(units));
-      return;
-    }
     const taeki = lesa(units);
-    if (!taeki.length) { sheet.classList.remove('_hopar-on'); const g = document.getElementById('_bs-hopar'); if (g) g.remove(); return; }
+    if (!taeki.length) { sheet.classList.remove('_hopar-on', '_hopar-opin'); const g = document.getElementById('_bs-hopar'); if (g) g.remove(); return; }
+
     const hopar = [];
     taeki.forEach(t => { let h = hopar.find(x => x.key === t.key); if (!h) { h = { key: t.key, name: t.name, size: t.size, t: [] }; hopar.push(h); } h.t.push(t); });
     const yfA = taeki.filter(t => t.yf).length;
-    let html = arsHtml() + '<div class="hp-haus"><span class="k">TÆKJALISTI</span><span class="fr">Yfirfarin ' + yfA + ' / ' + taeki.length +
+    let html = alltHtml(taeki);
+
+    if (syna === 'taeki') {
+      const box = ensureBox(units);
+      if (box._h !== html) { box.innerHTML = html; box._h = html; }
+      sheet.classList.remove('_hopar-on', '_hopar-opin');
+      return;
+    }
+
+    if (syna === 'vinnublad') {
+      html += '<div class="hp-haus"><span class="k">VINNUBLAÐ</span><span class="fr">Yfirfarin ' + yfA + ' / ' + taeki.length +
+        '<span class="hp-stika"><i style="width:' + Math.round(yfA / taeki.length * 100) + '%"></i></span></span>' +
+        '<button class="hp-oll" type="button" data-hp="oll"' + (bid || yfA === taeki.length ? ' disabled' : '') + '>' + (bid ? '⏳…' : '✓ Öll Y') + '</button></div>';
+      hopar.forEach(h => {
+        const allOk = h.t.every(t => t.yf);
+        html += '<div class="vb-tbl"><div class="vb-head">' +
+          '<span class="vb-t"><span class="vb-nm">' + esc(h.name) + (h.size ? ' ' + esc(h.size) : '') + ' (' + h.t.length + ')</span>' +
+          '<button type="button" class="vb-yall" data-hp="ok" data-key="' + esc(h.key) + '"' + (bid || allOk ? ' disabled' : '') + '>✓ Öll Y</button></span>' +
+          '<span title="Yfirfarið">Y</span><span title="Hleðsla">H</span><span title="Á verkstæði">V</span></div>';
+        h.t.forEach((t, idx) => {
+          const idTxt = t.serial ? ('#' + t.serial) : ('Tæki ' + (idx + 1));
+          const hlOn = !t.onytt && t.svc === 'hledsla';
+          html += '<div class="vb-row"><div><div class="vb-id">' + esc(idTxt) + (t.onytt ? ' <span style="color:#b91c1c">(Ónýtt)</span>' : '') + '</div>' +
+            (t.size ? '<div class="vb-sub">' + esc(t.size) + '</div>' : '') + '</div>' +
+            '<button type="button" class="vb-chk y' + (t.yf ? ' on' : '') + '" data-hp="vby" data-uid="' + esc(t.id) + '" aria-label="Yfirfarið">' + (t.yf ? '✓' : 'Y') + '</button>' +
+            '<button type="button" class="vb-chk h' + (hlOn ? ' on' : '') + '" data-hp="vbh" data-uid="' + esc(t.id) + '" aria-label="Hleðsla">H</button>' +
+            '<button type="button" class="vb-chk v' + (t.vs ? ' on' : '') + '" data-hp="vbv" data-uid="' + esc(t.id) + '" aria-label="Á verkstæði">V</button>' +
+          '</div>';
+        });
+        html += '</div>';
+      });
+      const box = ensureBox(units);
+      if (box._h !== html) { box.innerHTML = html; box._h = html; }
+      sheet.classList.add('_hopar-on');
+      sheet.classList.remove('_hopar-opin');
+      return;
+    }
+
+    html += arsHtml() + '<div class="hp-haus"><span class="k">TÆKJALISTI</span><span class="fr">Yfirfarin ' + yfA + ' / ' + taeki.length +
       '<span class="hp-stika"><i style="width:' + Math.round(yfA / taeki.length * 100) + '%"></i></span></span>' +
       '<button class="hp-oll" type="button" data-hp="oll"' + (bid || yfA === taeki.length ? ' disabled' : '') + '>' + (bid ? '⏳ Haka við…' : 'Haka við öll sem yfirfarin') + '</button></div>';
     hopar.forEach(h => {
@@ -184,16 +268,17 @@
           tel('onytt', on, 'Ónýtt', 'tekið úr umferð', on > 0, hl + ny + on < n) +
         '</div></div>';
     });
-    html += alltHtml(taeki);
-    let box = document.getElementById('_bs-hopar');
-    if (!box) { box = document.createElement('div'); box.id = '_bs-hopar'; units.parentNode.insertBefore(box, units); box.addEventListener('click', smellur); }
+    const box = ensureBox(units);
     if (box._h !== html) { box.innerHTML = html; box._h = html; }
     sheet.classList.add('_hopar-on');
     sheet.classList.toggle('_hopar-opin', opnir.size > 0);
   }
   function alltHtml(taeki) {
-    return '<div class="hp-allt">Sýn: <button type="button" data-hp="syn" data-v="hopar"' + (syna === 'hopar' ? ' class="_on"' : '') + '>Hópar</button>' +
-      '<button type="button" data-hp="syn" data-v="taeki"' + (syna === 'taeki' ? ' class="_on"' : '') + '>Hvert tæki (' + taeki.length + ')</button></div>';
+    return '<div class="hp-modes" role="tablist" aria-label="Skráningarhamur">' +
+      '<button type="button" data-hp="syn" data-v="vinnublad"' + (syna === 'vinnublad' ? ' class="_on"' : '') + '>📋 Vinnublað</button>' +
+      '<button type="button" data-hp="syn" data-v="hopar"' + (syna === 'hopar' ? ' class="_on"' : '') + '>📦 Hópar</button>' +
+      '<button type="button" data-hp="syn" data-v="taeki"' + (syna === 'taeki' ? ' class="_on"' : '') + '>🔍 Eitt (' + taeki.length + ')</button>' +
+      '</div><div class="hp-swipe-hint">⇄ Strjúktu til hliðar til að skipta um form</div>';
   }
 
   /* Bíða eftir að 219 endurteikni #_bs-units (draw() skiptir um innerHTML). */
@@ -223,7 +308,20 @@
     const b = e.target.closest('[data-hp]'); if (!b) return;
     e.stopPropagation();
     const a = b.dataset.hp, key = b.dataset.key;
-    if (a === 'syn') { syna = b.dataset.v; teikna(); return; }
+    if (a === 'syn') { syna = b.dataset.v; try { localStorage.setItem('sk_bs_syna', syna); } catch (_) {} teikna(); return; }
+    if (a === 'vby' || a === 'vbh' || a === 'vbv') {
+      const units = document.getElementById('_bs-units');
+      const t = lesa(units).find(x => x.id && x.id === b.dataset.uid);
+      if (!t) return;
+      if (a === 'vby' && t.btnYf) t.btnYf.click();
+      else if (a === 'vbv' && t.btnVs) t.btnVs.click();
+      else if (a === 'vbh') {
+        const nextSvc = (!t.onytt && t.svc === 'hledsla') ? 'yfirferd' : 'hledsla';
+        const btn = t.btnSvc(nextSvc);
+        if (btn) btn.click();
+      }
+      return;
+    }
     if (a === 'ar' || a === 'vinnsla') {
       const c = felag(); if (!c) return;
       const cur = ars(c), cy = new Date().getFullYear();
