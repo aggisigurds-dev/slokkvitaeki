@@ -105,7 +105,7 @@
     const lyk = String(coId);
     const til = _tierSokn.get(lyk);
     if (til) return til;
-    const p = sb.from('fyrirtaeki').select('discount_tier_id').eq('id', coId).single()
+    const p = sb.from('fyrirtaeki').select('discount_tier_id,afslattur_pct').eq('id', coId).single()
       .then(r => { setTimeout(() => _tierSokn.delete(lyk), 3000); return r; },
             e => { _tierSokn.delete(lyk); throw e; });
     _tierSokn.set(lyk, p);
@@ -335,6 +335,13 @@
         esc(t.tier_name) + '</option>')
     ).join('');
     const tier = tierId ? tierById(tierId) : null;
+    // Skörun-viðvörun: félag með BÆÐI almennan „af öllu" afslátt OG afsláttarhóp
+    // (Agnar 08.12.2026). Hópurinn gengur framar per flokk, almenni afslátturinn
+    // gildir á það sem hann nær ekki yfir — ekkert tvítelst, en látum það sjást.
+    const flatPct = Math.max(0, +(sec.dataset.flatPct || 0));
+    const skorunWarn = (tier && flatPct > 0)
+      ? '<div style="margin-top:8px;font-size:11px;color:#b45309;line-height:1.45">⚠ Skörun: félagið er með bæði almennan ' + ('' + flatPct).replace('.', ',') + '% afslátt OG afsláttarhópinn „' + esc(tier.tier_name) + '". Hópurinn gengur framar í hverjum flokki; almenni afslátturinn gildir á línur sem hópurinn nær ekki yfir (og á fasta þjónustuliði). Ekkert tvítelst — yfirfarðu samt að rétt verð komi fram.</div>'
+      : '';
     const warn = _tableMissing
       ? '<div style="margin-top:8px;font-size:11px;color:#b45309">⚠ Taflan <code>discount_tiers</code> er ekki til — keyrðu <code>sql/2026-08-05_afslattarhopar.sql</code> í Supabase.</div>'
       : '';
@@ -349,6 +356,7 @@
       '</div>' +
       (tier ? '<div class="_ahop-chips" style="margin-top:8px;display:flex;gap:5px;flex-wrap:wrap">' + chipsFor(tier) +
         '<span style="font-size:10.5px;color:var(--ink3);align-self:center">· auðir flokkar → almennur afsláttur</span></div>' : '') +
+      skorunWarn +
       warn;
   }
 
@@ -411,6 +419,7 @@
       .then(([, r]) => {
         const id = (r && r.data && r.data.discount_tier_id) || null;
         sec.dataset.tierId = id || '';
+        sec.dataset.flatPct = String((r && r.data && r.data.afslattur_pct) || 0);
         renderSection(sec, coId, id, false);
       })
       .catch(() => renderSection(sec, coId, null, false));
