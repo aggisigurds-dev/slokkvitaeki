@@ -1083,6 +1083,10 @@
       'html[data-viewmode="mobile"] #view-workshop .bw-shtabs{display:flex}' +
       'html[data-viewmode="mobile"] #view-workshop[data-shtab="verk"] .bw-sh-col{display:none}' +
       'html[data-viewmode="mobile"] #view-workshop[data-shtab="sh"] .bw-card{display:none}' +
+      // 314 setur .bw-sh-col{width:auto!important} í síma-ham → dálkurinn hrynur í ~2px þegar hann er einn eftir
+      // (.bw-flow er column + align-items:flex-start). Þvingum fulla breidd á virka dálkinn (hærri sértækni en 314).
+      'html[data-viewmode="mobile"] #view-workshop[data-shtab="sh"] .bw-sh-col{width:100%!important;align-self:stretch!important}' +
+      'html[data-viewmode="mobile"] #view-workshop[data-shtab="verk"] .bw-card{width:100%!important;align-self:stretch!important}' +
       /* VERK card + Samningshafar panel side by side (panel docked right) */
       '.bw-flow{flex:1;overflow-y:auto;padding:2px 22px 76px;min-height:0;display:flex;align-items:flex-start;gap:14px}' +
       '.bw-card{flex:2 1 0;min-width:0;background:#fff;border:1px solid rgba(20,24,34,.08);border-radius:16px;box-shadow:0 10px 28px -16px rgba(25,35,60,.18);padding:16px 18px 18px}' +
