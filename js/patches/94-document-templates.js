@@ -88,25 +88,27 @@
     <div data-dt-row="chk_eldvarnaeftirlit">{{chk_eldvarnaeftirlit}} &nbsp;Eldvarnaeftirlit</div>
   </div>
 
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:48px;margin-top:auto;padding-top:24px">
-    <div style="text-align:center">
-      <!-- 08.12.2026 (Agnar): þegar undirskriftarmynd starfsmanns er valin dettur
-           „Samþykki staðfest með tölvupósti" út — óþarfi þegar búið er að skrifa undir. -->
-      <div data-dt-hide-if-sig="sig_slokkvitaeki" style="font-size:12.5px;font-weight:700;color:#b91c1c">Samþykki staðfest með tölvupósti</div>
-      <div data-dt-hide-if-sig="sig_slokkvitaeki" style="font-size:13px;font-weight:700;margin:4px 0 2px">slokkvitaeki@brunaholf.is</div>
-      <div style="height:38px;display:flex;align-items:flex-end;justify-content:center;font-weight:700;font-size:13px">{{sig_slokkvitaeki}}{{starfsmadur}}</div>
-      <!-- 19.11.2026 (Agnar: "má færa fyrir hönd textann aðeins meira til hægri
-           svo hún sé akkurat fyrir miðju"): text-align:left skildi línuna eftir
-           vinstrijafnaða undir miðjaðri undirskriftinni fyrir ofan — center hér
-           miðjar hana undir sömu línu í stað þess að ýta henni til hægri með
-           handahófskenndu letri. -->
-      <div style="border-top:1px solid #0f172a;padding-top:6px;font-size:12.5px;font-weight:700;text-align:center">Fyrir hönd Brunahólf Slökkvitæki ehf.:</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:48px;margin-top:auto;padding-top:24px;align-items:stretch">
+    <!-- 08.12.2026 (Agnar): hvor dálkur er flex-súla og undirritunarblokkin botnjöfnuð
+         (margin-top:auto) svo línurnar tvær standist á þótt vinstri hliðin missi tölvu-
+         póststaðfestinguna þegar undirskrift er valin. Tölvupósturinn stendur beint fyrir
+         ofan nafnið/undirskriftina. -->
+    <div style="text-align:center;display:flex;flex-direction:column">
+      <div style="margin-top:auto">
+        <!-- Þegar undirskriftarmynd starfsmanns er valin dettur „Samþykki staðfest" út. -->
+        <div data-dt-hide-if-sig="sig_slokkvitaeki" style="font-size:12.5px;font-weight:700;color:#b91c1c">Samþykki staðfest með tölvupósti</div>
+        <div data-dt-hide-if-sig="sig_slokkvitaeki" style="font-size:13px;font-weight:700;margin:4px 0 2px">slokkvitaeki@brunaholf.is</div>
+        <div style="height:38px;display:flex;align-items:flex-end;justify-content:center;font-weight:700;font-size:13px">{{sig_slokkvitaeki}}{{starfsmadur}}</div>
+        <div style="border-top:1px solid #0f172a;padding-top:6px;font-size:12.5px;font-weight:700;text-align:center">Fyrir hönd Brunahólf Slökkvitæki ehf.:</div>
+      </div>
     </div>
-    <div style="text-align:center">
-      <div style="font-size:12.5px;font-weight:700;color:#b91c1c">Samþykki staðfest með tölvupósti</div>
-      <div style="font-size:13px;font-weight:700;margin:4px 0 2px">{{netfang}}</div>
-      <div style="height:38px;display:flex;align-items:flex-end;justify-content:center">{{sig_vidskiptavinur}}</div>
-      <div style="border-top:1px solid #0f172a;padding-top:6px;font-size:12.5px;font-weight:700;text-align:center">Fyrir hönd fyrirtækis/húsfélags:</div>
+    <div style="text-align:center;display:flex;flex-direction:column">
+      <div style="margin-top:auto">
+        <div style="font-size:12.5px;font-weight:700;color:#b91c1c">Samþykki staðfest með tölvupósti</div>
+        <div style="font-size:13px;font-weight:700;margin:4px 0 2px">{{netfang}}</div>
+        <div style="height:38px;display:flex;align-items:flex-end;justify-content:center">{{sig_vidskiptavinur}}</div>
+        <div style="border-top:1px solid #0f172a;padding-top:6px;font-size:12.5px;font-weight:700;text-align:center">Fyrir hönd fyrirtækis/húsfélags:</div>
+      </div>
     </div>
   </div>
 
