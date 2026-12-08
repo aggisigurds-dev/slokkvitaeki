@@ -444,7 +444,10 @@
   // að breyta afgreiðslunni"): sjálfgefið er nú SKRÁÐ, nýjast efst — greiðslur sem lesnar eru inn úr banka (paid_at
   // 00:00) ýttu áður nýjustu afgreiðslunni niður. Nýjasta afgreiðslan er líka fest efst (sidastaHtml). Smellur á
   // „Greitt · síðast" gefur gömlu röðina.
-  let _state = { month: null, all: [], filter: 'all', search: '', sortKey: 'created_at', sortDir: 'desc', mode: 'month', ktInfo: null, scope: 'all', req: 0, uppr: null };
+  // 08.12.2026 (Agnar: „vill að nýjast afgreiddu hreyfingar séu efst, sýnir hvað var gert síðast. Hvort það sé úr
+  // afgreiðslu eða söluborði"): sjálfgefið er nú AFGREITT (afgTimi) — drög sem eru afhent í dag fara efst þótt þau hafi
+  // verið stofnuð í síðasta mánuði. Bankagreiðsla reiknings lyftir ekki röð (sbr. 05.10 hér að ofan), afgTimi sleppir henni.
+  let _state = { month: null, all: [], filter: 'all', search: '', sortKey: 'afgreitt', sortDir: 'desc', mode: 'month', ktInfo: null, scope: 'all', req: 0, uppr: null };
   let _hlCreditedIds = new Set();  // 2026-08-19: id upprunareikninga sem hafa verið kreditfærðir (fyllt í render())
   // 05.10.2026: samhengið sem „Ógreitt" og uppruni kreditnóta þurfa, sótt fyrir ALLT tímabilið svo Mán/Ár-sýnin fái
   // það líka (kreditnóta í október á reikning úr september). Aðeins lesið — engu skrifað.
@@ -645,6 +648,7 @@
         case 'stada':          return s.is_credit ? 2 : (s.paid_at ? 0 : 1);
         case 'samtals':        return s.is_credit ? -Math.abs(+s.samtals || 0) : (+s.samtals || 0);
         case 'greitt':         return lastAct(s);   // greitt/breytt/skráð — nýjast fyrst
+        case 'afgreitt':       return afgTimi(s);   // stofnun / greiðsla við borð / afhending
         case 'uppruni':        return uppruni(s).heiti;
         default:               return String(s.created_at || '');
       }
@@ -654,7 +658,7 @@
       if (va < vb) return -dir;
       if (va > vb) return dir;
       // tiebreak: newest first (keeps "skjal most recent on top" intuitive)
-      return String(b.created_at || '').localeCompare(String(a.created_at || ''));
+      return String(b.created_at || '').localeCompare(String(a.created_at || '')) || ((+b.id || 0) - (+a.id || 0));
     });
   }
   function sortArrow(key) {
@@ -820,14 +824,14 @@ ${''/* 08.10.2026 (Agnar: „i dont think i need a sumary of kreditfært"): Kred
       h.addEventListener('click', () => {
         const k = h.dataset.k;
         if (_state.sortKey === k) _state.sortDir = _state.sortDir === 'asc' ? 'desc' : 'asc';
-        else { _state.sortKey = k; _state.sortDir = (k === 'created_at' || k === 'greitt' || k === 'samtals') ? 'desc' : 'asc'; }
+        else { _state.sortKey = k; _state.sortDir = (k === 'created_at' || k === 'afgreitt' || k === 'greitt' || k === 'samtals') ? 'desc' : 'asc'; }
         render();
       });
     });
     // 23.10.2026 (mál #1127): „Raða eftir“ í símalistanum — sama staða og dálkahausarnir.
     main.querySelector('._hr-rada')?.addEventListener('change', e => {
       const k = e.target.value;
-      _state.sortKey = k; _state.sortDir = (k === 'created_at' || k === 'greitt' || k === 'samtals') ? 'desc' : 'asc';
+      _state.sortKey = k; _state.sortDir = (k === 'created_at' || k === 'afgreitt' || k === 'greitt' || k === 'samtals') ? 'desc' : 'asc';
       render();
     });
     main.querySelector('._hr-rada-att')?.addEventListener('click', () => {
@@ -988,6 +992,12 @@ ${''/* 08.10.2026 (Agnar: „i dont think i need a sumary of kreditfært"): Kred
   }
   // Hvenær sala var afgreidd: stofnun (söluborð), greiðsla, eða afhending úr afgreiðslu („[Sótt <dags>]" sem 121
   // skrifar í athugasemdir — updated_at telur aðeins sé hann sama dag, annars gæti seinni breyting lyft gamalli sölu).
+  // „skráð dd/mm" undir afgreiðslutímanum þegar salan var stofnuð annan dag (drög afhent seinna).
+  function skradAnnan(s) {
+    const a = afgTimi(s);
+    if (!a || !s.created_at || fmtDate(a) === fmtDate(s.created_at)) return '';
+    return '<span class="hl2-t" style="display:block;opacity:.75">skráð ' + esc(fmtDate(s.created_at)) + '</span>';
+  }
   function afgTimi(s) {
     // paid_at telur aðeins við afgreiðsluborð (kort/reiðufé); greiðsla reiknings úr banka er ekki afgreiðsla.
     const t = [s.created_at, String(s.greitt_med || '') === 'reikningur' ? null : s.paid_at];
@@ -1076,7 +1086,7 @@ ${''/* 08.10.2026 (Agnar: „i dont think i need a sumary of kreditfært"): Kred
   // 🖥 Skjár (PDF + ⋯) og ▦ Tafla (þétt, allar aðgerðir sem tákn) — sama tafla, sömu raðanlegu dálkar.
   function tafla(rows, thett) {
     const head = '<thead><tr>' +
-      thS('created_at', 'Skráð', 'c-d') + thS('num', 'Skjal', 'c-n') + thS('customer_nafn', 'Viðskiptavinur') +
+      thS('afgreitt', 'Afgreitt', 'c-d') + thS('num', 'Skjal', 'c-n') + thS('customer_nafn', 'Viðskiptavinur') +
       thS('uppruni', 'Uppruni', 'c-u') + thS('greitt', 'Greitt · síðast', 'c-g') + thS('greitt_med', 'Greiðslumáti', 'c-m') +
       thS('stada', 'Staða', 'c-s') + thS('samtals', 'Upphæð', 'r c-k') + '<th class="r c-a">Aðgerðir</th></tr></thead>';
     const body = rows.length ? rows.map(s => rodHtml(s, thett)).join('')
@@ -1089,7 +1099,7 @@ ${''/* 08.10.2026 (Agnar: „i dont think i need a sumary of kreditfært"): Kred
       : '<button class="_hr-view hl2-ib" data-id="' + s.id + '" type="button" title="Skoða / prenta / vista PDF" aria-label="PDF fyrir ' + esc(s.num || '') + '">' + IKON.pdf + '</button>' +
         '<button class="hl2-ib hl2-meira" data-id="' + s.id + '" type="button" title="Fleiri aðgerðir" aria-haspopup="menu" aria-expanded="false" aria-label="Aðgerðir fyrir ' + esc(s.num || '') + '">' + IKON.meira + '</button>';
     return '<tr>' +
-      '<td><span class="hl2-d">' + esc(fmtDate(s.created_at)) + '</span><span class="hl2-t">' + esc(fmtTime(s.created_at)) + '</span></td>' +
+      '<td><span class="hl2-d">' + esc(fmtDate(afgTimi(s))) + '</span><span class="hl2-t">' + esc(fmtTime(afgTimi(s))) + '</span>' + skradAnnan(s) + '</td>' +
       '<td>' + numHtml(s.num) + typeBtnFor(s) + '</td>' +
       '<td><span class="hl2-nafn">' + custNameHtml(s) + '</span>' + ktCell(s.customer_kt) + '</td>' +
       '<td><span class="hl2-upp">' + esc(uppruni(s).stutt) + '</span></td>' +
@@ -1104,7 +1114,7 @@ ${''/* 08.10.2026 (Agnar: „i dont think i need a sumary of kreditfært"): Kred
   // 📱 Sími — spjöld á stálplötu, ≥40px takkar, allar aðgerðir sýnilegar (lárétt skrun).
   // 23.10.2026 (mál #1127): í símanum eru engir dálkahausar, svo röðunin kemur sem val efst — sömu lyklar og dálkarnir í
   // tölvunni (sortRows). Sama staða (_state.sortKey/sortDir) og dálkahausarnir nota, svo valið fylgir yfir í töfluna.
-  const RADA_VAL = [['created_at', 'Skráð'], ['greitt', 'Greitt síðast'], ['samtals', 'Upphæð'], ['customer_nafn', 'Viðskiptavinur'], ['stada', 'Staða'], ['uppruni', 'Uppruni']];
+  const RADA_VAL = [['afgreitt', 'Afgreitt síðast'], ['created_at', 'Skráð'], ['greitt', 'Greitt síðast'], ['samtals', 'Upphæð'], ['customer_nafn', 'Viðskiptavinur'], ['stada', 'Staða'], ['uppruni', 'Uppruni']];
   const RADA_AUKA = { num: 'Skjal', greitt_med: 'Greiðslumáti', tegund: 'Tegund' };
   function radaBarHtml() {
     const val = RADA_VAL.slice();
@@ -1123,7 +1133,7 @@ ${''/* 08.10.2026 (Agnar: „i dont think i need a sumary of kreditfært"): Kred
     const k = ktCell(s.customer_kt);
     const greittAnnan = s.paid_at && fmtDate(s.paid_at) !== fmtDate(s.created_at);
     return '<div class="hl2-mcard">' +
-      '<div class="hl2-mtop">' + numHtml(s.num) + '<span class="hl2-t inl">' + esc(fmtDate(s.created_at)) + (fmtTime(s.created_at) ? ' · ' + esc(fmtTime(s.created_at)) : '') + '</span>' + amountHtml(s) + '</div>' +
+      '<div class="hl2-mtop">' + numHtml(s.num) + '<span class="hl2-t inl">' + esc(fmtDate(afgTimi(s))) + (fmtTime(afgTimi(s)) ? ' · ' + esc(fmtTime(afgTimi(s))) : '') + '</span>' + skradAnnan(s) + amountHtml(s) + '</div>' +
       '<div class="hl2-mnafn">' + custNameHtml(s) + '</div>' +
       (k ? '<div class="hl2-mkt">' + k + '</div>' : '') +
       '<div class="hl2-mtags">' + typeBtnFor(s) + methodBtn(s.greitt_med) + kMark(s, statusBtnFor(s), 'ribbon') +
