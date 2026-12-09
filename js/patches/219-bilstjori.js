@@ -58,6 +58,43 @@
     }
   })();
   const DRIVER_LINK = () => location.origin + '/app/bilstjori/';
+  const ZOOM_KEY = 'sk_bs_zoom';
+  function getBsZoom() {
+    try {
+      const n = parseInt(localStorage.getItem(ZOOM_KEY) || '100', 10);
+      return Number.isFinite(n) ? Math.max(70, Math.min(150, n)) : 100;
+    } catch (_) { return 100; }
+  }
+  function applyBsZoom(pct) {
+    const z = Math.max(70, Math.min(150, Math.round(pct / 5) * 5));
+    try { localStorage.setItem(ZOOM_KEY, String(z)); } catch (_) {}
+    if (document.body.classList.contains('bs-active') || LOCKED) {
+      document.documentElement.style.zoom = z === 100 ? '' : String(z / 100);
+    }
+    document.querySelectorAll('._bs-zpct').forEach(el => { el.textContent = z + '%'; });
+    document.querySelectorAll('._bs-zbtn[data-dz="-5"]').forEach(b => { b.disabled = z <= 70; });
+    document.querySelectorAll('._bs-zbtn[data-dz="5"]').forEach(b => { b.disabled = z >= 150; });
+    return z;
+  }
+  function zoomBarHtml() {
+    const z = getBsZoom();
+    return '<div class="_bs-zbar" aria-label="Skjáskali">' +
+      '<span class="_bs-zlbl">🔍 Stærð</span>' +
+      '<button type="button" class="_bs-zbtn" data-dz="-5" aria-label="Minnka"' + (z <= 70 ? ' disabled' : '') + '>−</button>' +
+      '<button type="button" class="_bs-zpct" data-dz="0" title="Endurstilla í 100%">' + z + '%</button>' +
+      '<button type="button" class="_bs-zbtn" data-dz="5" aria-label="Stækka"' + (z >= 150 ? ' disabled' : '') + '>+</button>' +
+    '</div>';
+  }
+  function bindZoomBar(scope) {
+    if (!scope) return;
+    scope.querySelectorAll('._bs-zbtn, ._bs-zpct').forEach(btn => {
+      if (btn._zBound) return; btn._zBound = true;
+      btn.addEventListener('click', () => {
+        const dz = parseInt(btn.dataset.dz || '0', 10);
+        applyBsZoom(dz === 0 ? 100 : getBsZoom() + dz);
+      });
+    });
+  }
 
   // In locked driver mode, swap the PWA manifest to the dedicated Bílstjóri
   // one so Android/iOS "Install app" captures a clean "Bílstjóri" home-screen
@@ -678,6 +715,13 @@
 .bt .screen--wide{max-width:900px}
 @media (min-width:1100px){ .bt .screen{max-width:440px} }
 .bt .topbar{position:sticky;top:0;z-index:20;background:var(--metb);border-bottom:1px solid #000;box-shadow:0 6px 18px -8px #000;display:flex;align-items:center;gap:13px;padding:13px 16px;color:#eef1f4}
+.bt ._bs-zbar{display:flex;align-items:center;justify-content:flex-end;gap:5px;padding:4px 12px;background:#10131a;border-bottom:1px solid rgba(255,255,255,.08)}
+.bt ._bs-zlbl{margin-right:auto;font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#94a3b8}
+.bt ._bs-zbtn,.bt ._bs-zpct{height:24px;border-radius:6px;border:1px solid rgba(255,255,255,.16);background:linear-gradient(180deg,#1e2430,#141820);color:#f1f5f9;font-family:var(--mono);font-size:12px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.bt ._bs-zbtn{width:28px;font-size:15px;line-height:1}
+.bt ._bs-zbtn:disabled{opacity:.35;cursor:default}
+.bt ._bs-zpct{min-width:46px;padding:0 7px;font-size:11px;color:#cbd5e1}
+.bt ._bs-zbtn:active,.bt ._bs-zpct:active{background:#283040}
 .bt .topbar__title{font-size:16px;font-weight:700}
 .bt .topbar__sub{font-family:var(--mono);font-size:11.5px;color:rgba(255,255,255,.5)}
 .bt .card{border-radius:16px;background:#fff;border:1px solid rgba(20,24,34,.08);box-shadow:0 12px 30px -18px rgba(15,23,42,.4)}
@@ -1017,6 +1061,7 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
     const v = document.getElementById(VIEW_ID);
     if (v) { v.style.display='block'; v.classList.add('active'); }
     document.body.classList.add('bs-active');   // hides the sidebar (see CSS)
+    applyBsZoom(getBsZoom());
     maelaNav();
     if (LOCKED) armBack();   // læst app: tryggja history-state svo back loki ekki appinu
     document.querySelectorAll('.vnav-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-view') === NAV_KEY));
@@ -1040,6 +1085,7 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
           '<button id="_bs-share" class="icon-btn" type="button" title="Afrita hlekk til að senda á bílstjóra">🔗</button>' +
           (LOCKED ? '' : '<button id="_bs-exit" class="icon-btn" type="button" title="Til baka í forritið / vefsíðu">✕</button>') +
         '</header>' +
+        zoomBarHtml() +
         '<div id="_bs-prog2" style="display:none"></div>' +
         '<div id="_bs-mapwrap" style="padding:12px 12px 0"><div class="map"><div id="_bs-mapcanvas"></div></div></div>' +
         '<div style="padding:12px 12px 4px"><div class="search">' +
@@ -1075,6 +1121,8 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
         if (window.App && App.switchView) App.switchView('leidsogn');
       });
       root.querySelector('#_bs-full').addEventListener('click', toggleFullscreen);
+      bindZoomBar(root);
+      applyBsZoom(getBsZoom());
       armAutoFullscreen();   // þéttur hamur sjálfgefinn — virkjast við fyrstu snertingu
       root.querySelector('#_bs-share').addEventListener('click', () => {
         const url = DRIVER_LINK();   // the locked driver link to send out
@@ -1470,6 +1518,7 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
         (phone ? '<a class="icon-btn" href="' + telHref + '" style="border-color:var(--ring);background:var(--btn-grad);text-decoration:none" title="Hringja">🚚</a>'
                : '<button class="icon-btn" type="button" style="border-color:var(--ring);background:var(--btn-grad)" title="Bílstjóri">🚚</button>') +
       '</header>' +
+      zoomBarHtml() +
       '<div class="stack">' +
         '<div style="display:flex;gap:10px">' +
           '<button class="btn btn--accent" id="_bs-nav" type="button" style="flex:1.4">🧭 Keyra þangað</button>' +
@@ -1536,6 +1585,8 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
     };
     // ‹ takki OG síma-back → history.back() → popstate loki efsta spjaldi.
     sheet.querySelectorAll('._bs-back').forEach(b => b.addEventListener('click', () => { try { history.back(); } catch (_) { close(); } }));
+    bindZoomBar(sheet);
+    applyBsZoom(getBsZoom());
     sheet.querySelector('#_bs-nav').addEventListener('click', () => navTo(c, coord && coord.lat, coord && coord.lng));
     const mapBtn = sheet.querySelector('._bs-mapbtn');   // 🗺 topbar → keyra þangað
     if (mapBtn) mapBtn.addEventListener('click', () => navTo(c, coord && coord.lat, coord && coord.lng));
@@ -1975,6 +2026,7 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
       const v = document.getElementById(VIEW_ID);
       if (v) { v.style.display = 'none'; v.classList.remove('active'); }
       document.body.classList.remove('bs-active');
+      document.documentElement.style.zoom = '';
     } catch (_) {}
   }
   // NB: a boot-lander steal gets MIRRORED into the hash via replaceState
