@@ -1170,7 +1170,11 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
       root.querySelector('#_bs-full').addEventListener('click', toggleFullscreen);
       bindZoomBar(root);
       applyBsZoom(getBsZoom());
-      armAutoFullscreen();   // þéttur hamur sjálfgefinn — virkjast við fyrstu snertingu
+      // 09.12.2026 (Agnar: „Hafdu bara default full screen"): reyna STRAX — smellurinn sem opnaði Bílstjóra er gild
+      // notenda-bending, svo fullur skjár kviknar við opnun í stað þess að bíða fyrstu snertingar (sem skildi eftir
+      // „truflun" fyrst). enterFs() gleypir höfnun; sé engin bending (deep-link) grípur armAutoFullscreen næstu snertingu.
+      try { if (fsWanted() && !isFs()) enterFs(); } catch (_) {}
+      armAutoFullscreen();   // vara: virkjast við fyrstu snertingu ef opnunin var ekki bending
       root.querySelector('#_bs-share').addEventListener('click', () => {
         const url = DRIVER_LINK();   // the locked driver link to send out
         copyText(url).then(ok => toast(ok ? '✓ Hlekkur afritaður — sendu á bílstjóra' : url));
