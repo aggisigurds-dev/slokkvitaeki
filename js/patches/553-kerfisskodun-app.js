@@ -160,7 +160,8 @@
     const st = document.createElement('style'); st.id = '_ks-css';
     st.textContent = [
       'body.ks-active{overflow-x:hidden;background:#0b0e14}',
-      'html body.ks-active > .topbar,html body.ks-active nav.view-nav,html body.ks-active .sidebar,html body.ks-active #bstal-banner,html body.ks-active #_simi-dock,html body.ks-active #_simi-dock *,html body.ks-active .simi-dock,html body.ks-active #qr-fab,html body.ks-active #_slokk_langbtn,html body.ks-active #_mnav_btn,html body.ks-active #_mobnav_btn,html body.ks-active #_slokk_hamb,html body.ks-active .mobile-nav-toggle,html body.ks-active .mobile-nav-backdrop,html body.ks-active .mobile-nav-drawer,html body.ks-active #_mnav_drawer,html body.ks-active #_mnav_scrim,html body.ks-active #_mobnav_drawer,html body.ks-active #_ad-aibtn,html body.ks-active .ad-panel,html body.ks-active #bstal-restore,html body.ks-active #_app-hdr,html body.ks-active #_app-nav{display:none!important;visibility:hidden!important;pointer-events:none!important}',
+      'html body.ks-active > .topbar,html body.ks-active nav.view-nav,html body.ks-active .sidebar,html body.ks-active #bstal-banner,html body.ks-active #_simi-dock,html body.ks-active #_simi-dock *,html body.ks-active .simi-dock,html body.ks-active #pat-launch,html body.ks-active #cg-sk-trigger,html body.ks-active #_dst-btn,html body.ks-active #qr-fab,html body.ks-active #_slokk_langbtn,html body.ks-active #_mnav_btn,html body.ks-active #_mobnav_btn,html body.ks-active #_slokk_hamb,html body.ks-active .mobile-nav-toggle,html body.ks-active .mobile-nav-backdrop,html body.ks-active .mobile-nav-drawer,html body.ks-active #_mnav_drawer,html body.ks-active #_mnav_scrim,html body.ks-active #_mobnav_drawer,html body.ks-active #_ad-aibtn,html body.ks-active .ad-panel,html body.ks-active #bstal-restore,html body.ks-active #_app-hdr,html body.ks-active #_app-nav{display:none!important;visibility:hidden!important;pointer-events:none!important}',
+      'html body.ks-active #modal-floorplan{z-index:3000!important}',
       '#view-kerfisskodun{display:none;min-height:100vh;background:#0b0e14;color:#0f172a;font-family:' + SANS + ';padding-bottom:82px}',
       '#view-kerfisskodun.active{display:block}',
       '._ks-topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:10px;padding:11px 14px;background:linear-gradient(145deg,#07090d,#181c26 55%,#090b10);color:#f8fafc;border-bottom:1px solid rgba(255,255,255,.12);box-shadow:0 6px 18px -8px #000}',
@@ -179,16 +180,39 @@
       '._ks-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}',
       '._ks-seg button{height:36px;border-radius:9px;border:1px solid rgba(255,255,255,.14);background:#171c26;color:#cbd5e1;font:700 11.5px ' + SANS + ';cursor:pointer}',
       '._ks-seg button._on{background:linear-gradient(145deg,#041f10,#15753e);color:#fff;border-color:#22c55e}',
-      '._ks-card{border-radius:12px;background:#fff;border:1px solid rgba(15,23,42,.18);border-left:5px solid var(--kc,#334155);box-shadow:0 6px 16px -8px rgba(0,0,0,.45);overflow:hidden}',
-      '._ks-card__top{display:flex;align-items:flex-start;gap:10px;padding:12px 13px 10px;cursor:pointer}',
-      '._ks-ktag{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:99px;font:700 10.5px ' + MONO + ';margin-bottom:4px}',
+      '._ks-card{border-radius:12px;background:#fff;border:1px solid rgba(15,23,42,.22);box-shadow:0 8px 20px -10px rgba(0,0,0,.55);overflow:hidden}',
+      '._ks-cbanner{position:relative;height:112px;background:radial-gradient(80% 90% at 50% 25%,#232938 0%,#0f131c 100%);overflow:hidden;cursor:pointer;border-bottom:3px solid var(--kc,#334155)}',
+      '._ks-cbanner img{width:100%;height:100%;object-fit:cover;display:block}',
+      '._ks-cbanner::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,10,15,.45) 0%,transparent 38%,rgba(8,10,15,.72) 100%);pointer-events:none}',
+      '._ks-cph{width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:rgba(148,163,184,.38)}',
+      '._ks-cb-top{position:absolute;top:8px;left:9px;right:9px;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:6px;pointer-events:none}',
+      '._ks-cb-pill{padding:3px 8px;border-radius:6px;background:rgba(10,13,20,.78);backdrop-filter:blur(4px);border:1px solid rgba(255,255,255,.16);color:#f1f5f9;font:700 10px ' + MONO + ';letter-spacing:.05em}',
+      '._ks-cb-bot{position:absolute;bottom:8px;left:9px;right:9px;z-index:2;display:flex;align-items:center;gap:6px;pointer-events:none}',
+      '._ks-card__top{display:flex;align-items:flex-start;gap:10px;padding:10px 13px 10px;cursor:pointer}',
+      '._ks-ktag{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:99px;font:700 10.5px ' + MONO + ';box-shadow:0 2px 8px rgba(0,0,0,.35)}',
       '._ks-cname{font:700 15px ' + SANS + ';color:#0f172a;line-height:1.2}',
       '._ks-cmeta{font:500 12px ' + SANS + ';color:#64748b;margin-top:2px}',
       '._ks-cact{display:flex;border-top:1px solid #e2e8f0;background:#f8fafc}',
-      '._ks-cact a,._ks-cact button{flex:1;height:40px;border:0;border-right:1px solid #e2e8f0;background:transparent;font:700 12.5px ' + SANS + ';color:#1e293b;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;text-decoration:none}',
+      '._ks-cact a,._ks-cact button{flex:1;height:40px;padding:0 4px;border:0;border-right:1px solid #e2e8f0;background:transparent;font:700 11.5px ' + SANS + ';color:#1e293b;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;text-decoration:none;white-space:nowrap}',
       '._ks-cact :last-child{border-right:0}',
-      '._ks-cact ._go{background:linear-gradient(145deg,#090d16,#1e293b);color:#fff}',
-      '._ks-sheet{position:fixed;inset:0;z-index:2147482000;background:#eef2f7;overflow-y:auto;padding-bottom:90px;font-family:' + SANS + '}',
+      '._ks-cact ._go{flex:1.25;background:linear-gradient(145deg,#090d16,#1e293b);color:#fff}',
+      '._ks-sheet{position:fixed;inset:0;z-index:1100;background:#eef2f7;overflow-y:auto;padding-bottom:90px;font-family:' + SANS + '}',
+      '._ks-eign{background:radial-gradient(90% 80% at 12% 0%,rgba(148,163,184,.14) 0%,transparent 60%),linear-gradient(180deg,#121621 0%,#0b0e15 100%);border:1px solid rgba(255,255,255,.12);border-radius:13px;padding:10px;color:#eef1f4;display:flex;flex-direction:column;gap:8px}',
+      '._ks-eign-mynd{position:relative;border-radius:10px;overflow:hidden;height:146px;background:#080a0f;border:1px solid rgba(255,255,255,.12);cursor:pointer}',
+      '._ks-eign-mynd img{width:100%;height:100%;object-fit:cover;display:block}',
+      '._ks-eign-badge{position:absolute;top:8px;left:8px;padding:3px 8px;border-radius:6px;background:rgba(10,13,20,.8);border:1px solid rgba(255,255,255,.18);font:700 10px ' + MONO + ';color:#f8fafc}',
+      '._ks-eign-ja{position:absolute;bottom:8px;right:8px;padding:4px 9px;border-radius:7px;background:rgba(15,23,42,.85);border:1px solid rgba(255,255,255,.22);color:#fff;font:700 11px ' + SANS + ';text-decoration:none}',
+      '._ks-eign-chips{display:flex;flex-wrap:wrap;gap:5px}',
+      '._ks-eign-chip{padding:3px 8px;border-radius:6px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.1);font:500 11px ' + SANS + ';color:#cbd5e1}',
+      '._ks-eign-chip b{color:#fff}',
+      '._ks-eign-acts{display:flex;gap:7px}',
+      '._ks-eign-btn{flex:1;height:38px;border-radius:9px;border:1px solid rgba(255,255,255,.18);background:linear-gradient(180deg,#232938,#141822);color:#f8fafc;font:700 12.5px ' + SANS + ';cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}',
+      '._ks-docs summary{list-style:none;display:flex;align-items:center;justify-content:space-between;padding:11px 12px;cursor:pointer;font:700 11.5px ' + MONO + ';color:#334155}',
+      '._ks-docs summary::-webkit-details-marker{display:none}',
+      '._ks-doc-list{border-top:1px solid #e2e8f0;display:flex;flex-direction:column}',
+      '._ks-doc-row{display:flex;align-items:center;gap:9px;padding:9px 12px;border:0;border-bottom:1px solid #f1f5f9;background:#fff;text-align:left;cursor:pointer;font-family:' + SANS + '}',
+      '._ks-doc-row:last-child{border-bottom:0}',
+      '._ks-doc-row:disabled{opacity:.5;cursor:default}',
       '._ks-sbody{max-width:720px;margin:0 auto;padding:10px 12px;display:flex;flex-direction:column;gap:10px}',
       '._ks-box{background:#fff;border-radius:12px;border:1px solid rgba(15,23,42,.16);box-shadow:0 4px 12px -6px rgba(15,23,42,.2);overflow:hidden}',
       '._ks-bhdr{display:flex;align-items:center;gap:8px;padding:9px 12px;color:#fff;font:700 13px ' + SANS + ';box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}',
@@ -209,7 +233,7 @@
       '._ks-cnt{display:inline-flex;align-items:center;border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;background:#fff}',
       '._ks-cnt button{width:36px;height:36px;border:0;background:#f1f5f9;font:800 18px ' + SANS + ';color:#0f172a;cursor:pointer}',
       '._ks-cnt b{min-width:34px;text-align:center;font:700 14px ' + MONO + ';color:#0f172a}',
-      '._ks-dock{position:fixed;left:0;right:0;bottom:0;z-index:2147482100;display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));background:rgba(11,14,20,.94);backdrop-filter:blur(10px);border-top:1px solid rgba(255,255,255,.12)}',
+      '._ks-dock{position:fixed;left:0;right:0;bottom:0;z-index:1150;display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));background:rgba(11,14,20,.94);backdrop-filter:blur(10px);border-top:1px solid rgba(255,255,255,.12)}',
       '._ks-dock button{flex:1;height:46px;border-radius:11px;border:1px solid rgba(255,255,255,.18);font:700 14px ' + SANS + ';cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}',
       '._ks-dock ._save{background:linear-gradient(180deg,#f8fafc,#e2e8f0);color:#0f172a}',
       '._ks-dock ._vinn{background:linear-gradient(145deg,#35060b,#7b101b 55%,#4a0910);color:#fff;border-color:rgba(248,113,113,.45)}',
@@ -219,18 +243,47 @@
     (document.head || document.documentElement).appendChild(st);
   }
 
+  let _asCache = {};
+  function asPath(key) {
+    const p = (window.AppSettings && AppSettings.path) ? AppSettings.path(key) : null;
+    if (p && typeof p === 'object' && Object.keys(p).length) return p;
+    return (_asCache && _asCache[key] && typeof _asCache[key] === 'object') ? _asCache[key] : {};
+  }
+  function myndUrlOf(fid) {
+    const bm = (window.ByggingMynd && ByggingMynd.lesaMynd) ? ByggingMynd.lesaMynd(fid) : null;
+    if (bm && bm.url && !bm.engin) return String(bm.url);
+    const map = asPath('co_bygging_mynd');
+    const rec = map[String(fid)];
+    return (rec && rec.url && !rec.engin) ? String(rec.url) : '';
+  }
+  function fmtSidast(iso) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
+    return m ? (m[3] + '/' + m[2] + '/' + m[1]) : '';
+  }
+  function opnaTeikningar(fid, nafn) {
+    if (window.FloorPlan && typeof FloorPlan.open === 'function') {
+      try { if (typeof FloorPlan.load === 'function') FloorPlan.load(fid); } catch (_) {}
+      try { FloorPlan.open(fid, nafn || '', []); return; } catch (_) {}
+    }
+    toast('⚠ Teikningakerfi ekki tilbúið');
+  }
+  const BLDG_SVG = '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5l8-2v18M12 9h8v12M7 8h2M7 12h2M7 16h2M15 13h2M15 17h2"/></svg>';
+
   /* ── SÆKJA ÖLL 4 KERFIN ─────────────────────────────────────────────────── */
   async function loadAllItems() {
     const sb = SB();
     if (!sb) throw new Error('Supabase ekki tilbúið');
     const [coRes, asRes, thjRes, slokkRes] = await Promise.all([
       sb.from('fyrirtaeki').select('id,nafn,kennitala,heimilisfang,postnumer,simi,farsimi,netfang,tengilidur,er_i_thjonustu,customer_base_id'),
-      window.AppSettings && AppSettings.get ? Promise.resolve(null) : sb.from('app_settings').select('brunakerfi_customers,vatnsudakerfi_vinnuform,stigleidsla_vinnuform').limit(1).maybeSingle(),
+      sb.from('app_settings').select('settings').eq('id', 1).maybeSingle(),
       sb.from('v_thjonusta_stada').select('*').in('kerfi', ['vatnsudakerfi', 'stigleidsla']),
       sb.from('v_slokkvikerfi_yfirlit').select('*')
     ]);
+    if (asRes && asRes.data && asRes.data.settings && typeof asRes.data.settings === 'object') {
+      _asCache = asRes.data.settings;
+    }
     const cos = new Map((coRes.data || []).map(c => [Number(c.id), c]));
-    const bkMap = (window.AppSettings && AppSettings.path && AppSettings.path('brunakerfi_customers')) || (asRes && asRes.data && asRes.data.brunakerfi_customers) || {};
+    const bkMap = asPath('brunakerfi_customers');
     const cy = arNu();
     const items = [];
 
@@ -260,7 +313,7 @@
       const kid = r.kerfi === 'vatnsudakerfi' ? 'uda' : 'stigl';
       const lastYr = r.sidasta_skodun ? Number(String(r.sidasta_skodun).slice(0, 4)) : 0;
       const vfKey = kid === 'uda' ? 'vatnsudakerfi_vinnuform' : 'stigleidsla_vinnuform';
-      const vfAll = (window.AppSettings && AppSettings.path && AppSettings.path(vfKey)) || (asRes && asRes.data && asRes.data[vfKey]) || {};
+      const vfAll = asPath(vfKey);
       const vf = vfAll[String(fid)] || {};
       items.push({
         uid: kid + ':' + fid, kerfi: kid, fid, co,
@@ -316,16 +369,29 @@
       return;
     }
 
+    const MAN_FULL = ['JANÚAR', 'FEBRÚAR', 'MARS', 'APRÍL', 'MAÍ', 'JÚNÍ', 'JÚLÍ', 'ÁGÚST', 'SEPTEMBER', 'OKTÓBER', 'NÓVEMBER', 'DESEMBER'];
     listEl.innerHTML = fil.map(it => {
       const km = KERFI_META[it.kerfi];
       const addr = [it.co.heimilisfang, it.co.postnumer].filter(Boolean).join(', ');
       const tel = it.co.farsimi || it.co.simi || '';
       const mapHref = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(addr || it.co.nafn || '');
-      const stTxt = it.buid ? '✓ Búið í ár' : it.vinnsla ? '🔧 Í vinnslu' : (it.manudur ? MAN[it.manudur - 1] : 'Ótímabundið');
+      const stTxt = it.buid ? '✓ Búið í ár' : it.vinnsla ? '🔧 Í vinnslu' : (it.manudur === mNu ? '● Þessi mánuður' : (it.manudur ? MAN[it.manudur - 1] : 'Ótímabundið'));
+      const myndUrl = myndUrlOf(it.fid);
+      const manLbl = it.manudur ? MAN_FULL[it.manudur - 1] : 'ÓSKRÁÐ';
+      const sidLbl = fmtSidast(it.sidast);
       return '<div class="_ks-card" style="--kc:' + km.bar + '">' +
+        '<div class="_ks-cbanner" data-open="' + esc(it.uid) + '">' +
+          (myndUrl ? '<img src="' + esc(myndUrl) + '" loading="lazy" alt="" referrerpolicy="no-referrer">' : '<div class="_ks-cph">' + BLDG_SVG + '</div>') +
+          '<div class="_ks-cb-top">' +
+            '<span class="_ks-cb-pill">' + esc(manLbl) + '</span>' +
+            (sidLbl ? '<span class="_ks-cb-pill">síðast ' + esc(sidLbl) + '</span>' : '') +
+          '</div>' +
+          '<div class="_ks-cb-bot">' +
+            '<span class="_ks-ktag" style="background:' + km.pillBg + ';color:' + km.pillFg + '">' + km.icon + ' ' + km.label + ' · ' + esc(stTxt) + '</span>' +
+          '</div>' +
+        '</div>' +
         '<div class="_ks-card__top" data-open="' + esc(it.uid) + '">' +
           '<div style="flex:1;min-width:0">' +
-            '<span class="_ks-ktag" style="background:' + km.pillBg + ';color:' + km.pillFg + '">' + km.icon + ' ' + km.label + ' · ' + esc(stTxt) + '</span>' +
             '<div class="_ks-cname">' + esc(it.co.nafn || '—') + '</div>' +
             (addr ? '<div class="_ks-cmeta">📍 ' + esc(addr) + '</div>' : '') +
             (it.sub ? '<div class="_ks-cmeta">' + esc(it.sub) + '</div>' : '') +
@@ -333,8 +399,9 @@
         '</div>' +
         '<div class="_ks-cact">' +
           '<a href="' + mapHref + '" target="_blank" rel="noopener">🗺️ Kort</a>' +
-          (tel ? '<a href="tel:' + esc(tel.replace(/\s/g, '')) + '">📞 Hringja</a>' : '<button type="button" disabled style="opacity:.4">📞 —</button>') +
-          '<button type="button" class="_go" data-open="' + esc(it.uid) + '">📋 Opna skoðun</button>' +
+          '<button type="button" data-teikn="' + it.fid + '" data-nafn="' + esc(it.co.nafn || '') + '">📐 Teikn.</button>' +
+          (tel ? '<a href="tel:' + esc(tel.replace(/\s/g, '')) + '">📞 Sími</a>' : '<button type="button" disabled style="opacity:.4">📞 —</button>') +
+          '<button type="button" class="_go" data-open="' + esc(it.uid) + '">📋 Skoða</button>' +
         '</div>' +
       '</div>';
     }).join('');
@@ -342,6 +409,10 @@
     listEl.querySelectorAll('[data-open]').forEach(el => el.addEventListener('click', () => {
       const it = _items.find(x => x.uid === el.dataset.open);
       if (it) openSheet(it);
+    }));
+    listEl.querySelectorAll('[data-teikn]').forEach(el => el.addEventListener('click', e => {
+      e.stopPropagation();
+      opnaTeikningar(Number(el.dataset.teikn), el.dataset.nafn || '');
     }));
   }
 
@@ -352,6 +423,37 @@
     const addr = [co.heimilisfang, co.postnumer].filter(Boolean).join(', ');
     const tel = co.farsimi || co.simi || '';
     const mapHref = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(addr || co.nafn || '');
+
+    const myndUrl = myndUrlOf(it.fid);
+    const bupp = (asPath('banner_upplysingar'))[String(it.fid)] || {};
+    const chips = [];
+    if (bupp.haedir) chips.push('Hæðir <b>' + esc(bupp.haedir) + '</b>');
+    if (bupp.m2) chips.push('<b>' + esc(bupp.m2) + '</b> m²');
+    if (bupp.byggar) chips.push('Byggt <b>' + esc(bupp.byggar) + '</b>');
+    if (bupp.stiga) chips.push('Stigag. <b>' + esc(bupp.stiga) + '</b>');
+    if (bupp.ibudir) chips.push('Íbúðir <b>' + esc(bupp.ibudir) + '</b>');
+    if (bupp.herbergi) chips.push('Herb. <b>' + esc(bupp.herbergi) + '</b>');
+    const jaUrl = co.heimilisfang ? ('https://ja.is/kort/?q=' + encodeURIComponent(co.heimilisfang)) : '';
+    const hasTeikn = !!(window.FloorPlan && typeof FloorPlan.open === 'function');
+    const eignCard = '<div class="_ks-eign">' +
+      (myndUrl ? (
+        '<div class="_ks-eign-mynd" id="_ks-mynd-open">' +
+          '<img src="' + esc(myndUrl) + '" loading="lazy" alt="" referrerpolicy="no-referrer">' +
+          (bupp.haedir ? '<span class="_ks-eign-badge">' + esc(bupp.haedir) + ' HÆÐIR</span>' : '') +
+          (jaUrl ? '<a class="_ks-eign-ja" href="' + esc(jaUrl) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()">Já-kort ↗</a>' : '') +
+        '</div>'
+      ) : '') +
+      (chips.length ? '<div class="_ks-eign-chips">' + chips.map(c => '<span class="_ks-eign-chip">' + c + '</span>').join('') + '</div>' : '') +
+      '<div class="_ks-eign-acts">' +
+        (hasTeikn ? '<button type="button" class="_ks-eign-btn" id="_ks-teikn-btn">📐 Teikningar</button>' : '') +
+        (jaUrl ? '<a class="_ks-eign-btn" href="' + esc(jaUrl) + '" target="_blank" rel="noopener">🗺 Já-kort</a>' : '') +
+      '</div>' +
+    '</div>';
+    const docsCard = '<div class="_ks-box _ks-docs" id="_ks-docs">' +
+      '<details><summary><span>📄 SÍÐUSTU SKJÖL</span><span class="_ks-doc-sum">Sæki… ▾</span></summary>' +
+        '<div class="_ks-doc-list"><div style="padding:10px 12px;font:500 12px ' + MONO + ';color:#64748b">Sæki skýrslur og reikninga…</div></div>' +
+      '</details>' +
+    '</div>';
 
     const sheet = document.createElement('div');
     sheet.className = '_ks-sheet';
@@ -366,7 +468,11 @@
         (tel ? '<a class="_ks-icbtn" href="tel:' + esc(tel.replace(/\s/g, '')) + '" title="Hringja">📞</a>' : '') +
       '</header>' +
       zoomBarHtml() +
-      '<div class="_ks-sbody" id="_ks-sbody"><div style="padding:24px;text-align:center;color:#64748b">Sæki skoðunargögn…</div></div>' +
+      '<div class="_ks-sbody">' +
+        eignCard +
+        docsCard +
+        '<div id="_ks-sbody" style="display:flex;flex-direction:column;gap:10px"><div style="padding:24px;text-align:center;color:#64748b">Sæki skoðunargögn…</div></div>' +
+      '</div>' +
       '<div class="_ks-dock">' +
         '<button type="button" class="_save" id="_ks-save">💾 Vista drög</button>' +
         '<button type="button" class="_vinn' + (it.vinnsla ? ' is-on' : '') + '" id="_ks-vinn">' + (it.vinnsla ? '✓ Í vinnslu ' + arNu() : '✓ Merkja í vinnslu') + '</button>' +
@@ -376,6 +482,62 @@
     bindZoomBar(sheet);
     applyZoom(getZoom());
     sheet.querySelector('._ks-back').addEventListener('click', () => sheet.remove());
+    const teiknBtn = sheet.querySelector('#_ks-teikn-btn');
+    if (teiknBtn) teiknBtn.addEventListener('click', () => opnaTeikningar(it.fid, co.nafn || ''));
+    const myndOpen = sheet.querySelector('#_ks-mynd-open');
+    if (myndOpen && myndUrl) myndOpen.addEventListener('click', () => {
+      if (window.ByggingMynd && typeof ByggingMynd.opnaLjos === 'function') { try { ByggingMynd.opnaLjos(it.fid); return; } catch (_) {} }
+      window.open(myndUrl, '_blank', 'noopener');
+    });
+
+    // Hlaða síðustu skjölum í bakgrunni
+    (async () => {
+      const box = sheet.querySelector('#_ks-docs');
+      const sb0 = SB();
+      if (!box || !sb0) return;
+      const sumEl = box.querySelector('._ks-doc-sum');
+      const listEl = box.querySelector('._ks-doc-list');
+      try {
+        const r = await sb0.from('customer_documents')
+          .select('id,doc_type,year,drive_file_id,storage_path,invoice_number,amount,doc_date,file_name')
+          .eq('fyrirtaeki_id', it.fid)
+          .in('doc_type', ['skyrsla', 'reikningur', 'brunakerfi', 'vatnsudakerfi', 'stigleidsla', 'slokkvikerfi'])
+          .order('year', { ascending: false }).order('doc_date', { ascending: false }).limit(8);
+        if (!box.isConnected) return;
+        const rows = (r && r.data) || [];
+        if (!rows.length) {
+          if (sumEl) sumEl.textContent = 'engin skjöl ▾';
+          if (listEl) listEl.innerHTML = '<div style="padding:10px 12px;font:500 12px ' + MONO + ';color:#64748b">Engar skráðar skýrslur eða reikningar.</div>';
+          return;
+        }
+        const yrs = [...new Set(rows.map(x => x.year).filter(Boolean))].slice(0, 2);
+        if (sumEl) sumEl.textContent = rows.length + ' skjöl' + (yrs.length ? ' · ' + yrs.join('–') : '') + ' ▾';
+        const TYP = { skyrsla: ['📄', 'Skýrsla'], reikningur: ['🧾', 'Reikningur'], brunakerfi: ['🔥', 'Brunakerfi'], vatnsudakerfi: ['💧', 'Úðakerfi'], stigleidsla: ['🚒', 'Stigleiðsla'], slokkvikerfi: ['🛡️', 'Slökkvikerfi'] };
+        listEl.innerHTML = rows.map((d, idx) => {
+          const t = TYP[d.doc_type] || ['📄', d.doc_type || 'Skjal'];
+          const title = d.doc_type === 'reikningur' && d.invoice_number ? (t[1] + ' ' + d.invoice_number) : (d.file_name || (t[1] + (d.year ? ' ' + d.year : '')));
+          const meta = [d.year || '', d.doc_date ? String(d.doc_date).slice(0, 10) : ''].filter(Boolean).join(' · ');
+          const hasLink = !!(d.storage_path || d.drive_file_id);
+          return '<button type="button" class="_ks-doc-row" data-didx="' + idx + '"' + (hasLink ? '' : ' disabled') + '>' +
+            '<span style="font-size:16px">' + t[0] + '</span>' +
+            '<span style="flex:1;min-width:0"><div style="font:700 12.5px ' + SANS + ';color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(title) + '</div>' +
+            (meta ? '<div style="font:500 10.5px ' + MONO + ';color:#64748b">' + esc(meta) + '</div>' : '') + '</span>' +
+            '<span style="font:700 11px ' + MONO + ';color:#2563eb">' + (hasLink ? 'Opna ↗' : '—') + '</span></button>';
+        }).join('');
+        listEl.querySelectorAll('._ks-doc-row').forEach(btn => btn.addEventListener('click', async () => {
+          const d = rows[+btn.dataset.didx]; if (!d) return;
+          try {
+            let url = '';
+            if (d.storage_path && window.CompanyAttachments && CompanyAttachments.getPublicUrl) {
+              url = await CompanyAttachments.getPublicUrl(String(d.storage_path).replace(/^samningar\//, ''));
+            }
+            if (!url && d.drive_file_id) url = 'https://drive.google.com/file/d/' + encodeURIComponent(d.drive_file_id) + '/view';
+            if (url) window.open(url, '_blank', 'noopener');
+            else toast('Ekki tókst að opna skjal');
+          } catch (_) { toast('Villa við að opna skjal'); }
+        }));
+      } catch (_) { if (sumEl) sumEl.textContent = 'villa ▾'; }
+    })();
 
     const bodyEl = sheet.querySelector('#_ks-sbody');
     const sb = SB();
@@ -400,7 +562,7 @@
         state = { row, d };
         renderBruna(bodyEl, km, state);
       } else if (it.kerfi === 'uda') {
-        const all = (window.AppSettings && AppSettings.path && AppSettings.path('vatnsudakerfi_vinnuform')) || {};
+        const all = asPath('vatnsudakerfi_vinnuform');
         const vf = JSON.parse(JSON.stringify(all[String(it.fid)] || { tidni: 4, einingar: null, fra: '', skodanir: {} }));
         if (!vf.skodanir) vf.skodanir = {};
         const q = Math.floor(new Date().getMonth() / 3) + 1;
@@ -409,7 +571,7 @@
         state = { vf, k: defK };
         renderUda(bodyEl, km, state);
       } else if (it.kerfi === 'stigl') {
-        const all = (window.AppSettings && AppSettings.path && AppSettings.path('stigleidsla_vinnuform')) || {};
+        const all = asPath('stigleidsla_vinnuform');
         const vf = JSON.parse(JSON.stringify(all[String(it.fid)] || { kerfi: { tegund: 'thurr' }, skodanir: {} }));
         if (!vf.skodanir) vf.skodanir = {};
         if (!vf.skodanir[String(cy)]) vf.skodanir[String(cy)] = { dags: idag(), madur: madur(), teg: 'arleg', atridi: {}, uttok: [], prof: {}, nid: '', nota: '' };
