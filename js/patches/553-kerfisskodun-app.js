@@ -31,6 +31,7 @@
   })();
 
   if (LOCKED) {
+    window.__salaLendingSkyrd = true;
     try {
       let link = document.querySelector('link[rel="manifest"]');
       if (!link) { link = document.createElement('link'); link.rel = 'manifest'; document.head.appendChild(link); }
@@ -44,7 +45,7 @@
   const KERFI_META = {
     bruna: { id: 'bruna', label: 'Brunaviðvörun', icon: '🔥', bg: 'linear-gradient(145deg,#1a0406 0%,#590b12 45%,#8c1420 75%,#120204 100%)', bar: '#dc2626', pillBg: '#fef2f2', pillFg: '#b91c1c' },
     uda:   { id: 'uda',   label: 'Úðakerfi',      icon: '💧', bg: 'linear-gradient(145deg,#031617 0%,#093d3f 45%,#126b6e 75%,#021011 100%)', bar: '#0d9488', pillBg: '#f0fdfa', pillFg: '#0f766e' },
-    stigl: { id: 'stigl', label: 'Stigleiðslur',  icon: '🪜', bg: 'linear-gradient(145deg,#171204 0%,#473308 45%,#78560f 75%,#0f0b03 100%)', bar: '#d97706', pillBg: '#fffbeb', pillFg: '#b45309' },
+    stigl: { id: 'stigl', label: 'Stigleiðslur',  icon: '🚒', bg: 'linear-gradient(145deg,#171204 0%,#473308 45%,#78560f 75%,#0f0b03 100%)', bar: '#d97706', pillBg: '#fffbeb', pillFg: '#b45309' },
     slokk: { id: 'slokk', label: 'Slökkvikerfi',  icon: '🛡️', bg: 'linear-gradient(145deg,#04160d 0%,#0b4225 45%,#156b3d 75%,#031009 100%)', bar: '#16a34a', pillBg: '#f0fdf4', pillFg: '#15803d' }
   };
 
@@ -159,7 +160,7 @@
     const st = document.createElement('style'); st.id = '_ks-css';
     st.textContent = [
       'body.ks-active{overflow-x:hidden;background:#0b0e14}',
-      'body.ks-active .sidebar,body.ks-active .topbar:not(._ks-topbar),body.ks-active #_app-hdr,body.ks-active #_app-nav{display:none!important}',
+      'body.ks-active > .topbar,body.ks-active nav.view-nav,body.ks-active .sidebar,body.ks-active #bstal-banner,body.ks-active #_simi-dock,body.ks-active .simi-dock,body.ks-active #qr-fab,body.ks-active #_slokk_langbtn,body.ks-active #_mnav_btn,body.ks-active #_mobnav_btn,body.ks-active #_slokk_hamb,body.ks-active .mobile-nav-toggle,body.ks-active .mobile-nav-backdrop,body.ks-active .mobile-nav-drawer,body.ks-active #_mnav_drawer,body.ks-active #_mnav_scrim,body.ks-active #_mobnav_drawer,body.ks-active #_ad-aibtn,body.ks-active .ad-panel,body.ks-active #bstal-restore,body.ks-active #_app-hdr,body.ks-active #_app-nav{display:none!important}',
       '#view-kerfisskodun{display:none;min-height:100vh;background:#0b0e14;color:#0f172a;font-family:' + SANS + ';padding-bottom:82px}',
       '#view-kerfisskodun.active{display:block}',
       '._ks-topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:10px;padding:11px 14px;background:linear-gradient(145deg,#07090d,#181c26 55%,#090b10);color:#f8fafc;border-bottom:1px solid rgba(255,255,255,.12);box-shadow:0 6px 18px -8px #000}',
@@ -187,7 +188,7 @@
       '._ks-cact a,._ks-cact button{flex:1;height:40px;border:0;border-right:1px solid #e2e8f0;background:transparent;font:700 12.5px ' + SANS + ';color:#1e293b;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;text-decoration:none}',
       '._ks-cact :last-child{border-right:0}',
       '._ks-cact ._go{background:linear-gradient(145deg,#090d16,#1e293b);color:#fff}',
-      '._ks-sheet{position:fixed;inset:0;z-index:1200;background:#eef2f7;overflow-y:auto;padding-bottom:90px;font-family:' + SANS + '}',
+      '._ks-sheet{position:fixed;inset:0;z-index:2500;background:#eef2f7;overflow-y:auto;padding-bottom:90px;font-family:' + SANS + '}',
       '._ks-sbody{max-width:720px;margin:0 auto;padding:10px 12px;display:flex;flex-direction:column;gap:10px}',
       '._ks-box{background:#fff;border-radius:12px;border:1px solid rgba(15,23,42,.16);box-shadow:0 4px 12px -6px rgba(15,23,42,.2);overflow:hidden}',
       '._ks-bhdr{display:flex;align-items:center;gap:8px;padding:9px 12px;color:#fff;font:700 13px ' + SANS + ';box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}',
@@ -208,7 +209,7 @@
       '._ks-cnt{display:inline-flex;align-items:center;border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;background:#fff}',
       '._ks-cnt button{width:36px;height:36px;border:0;background:#f1f5f9;font:800 18px ' + SANS + ';color:#0f172a;cursor:pointer}',
       '._ks-cnt b{min-width:34px;text-align:center;font:700 14px ' + MONO + ';color:#0f172a}',
-      '._ks-dock{position:fixed;left:0;right:0;bottom:0;z-index:1250;display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));background:rgba(11,14,20,.94);backdrop-filter:blur(10px);border-top:1px solid rgba(255,255,255,.12)}',
+      '._ks-dock{position:fixed;left:0;right:0;bottom:0;z-index:2550;display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));background:rgba(11,14,20,.94);backdrop-filter:blur(10px);border-top:1px solid rgba(255,255,255,.12)}',
       '._ks-dock button{flex:1;height:46px;border-radius:11px;border:1px solid rgba(255,255,255,.18);font:700 14px ' + SANS + ';cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}',
       '._ks-dock ._save{background:linear-gradient(180deg,#f8fafc,#e2e8f0);color:#0f172a}',
       '._ks-dock ._vinn{background:linear-gradient(145deg,#35060b,#7b101b 55%,#4a0910);color:#fff;border-color:rgba(248,113,113,.45)}',
@@ -504,9 +505,9 @@
 
   /* ── 4 FORM-SMÍÐAR ──────────────────────────────────────────────────────── */
   function metaCardHtml(dags, skodunarmadur) {
-    return '<div class="_ks-box" style="padding:10px 12px;display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
-      '<div><div style="font:700 10px ' + MONO + ';color:#64748b;margin-bottom:3px">DAGSETNING</div><input id="_ks-dags" type="date" class="_ks-field" value="' + esc(dags || idag()) + '"></div>' +
-      '<div><div style="font:700 10px ' + MONO + ';color:#64748b;margin-bottom:3px">SKOÐUNARMAÐUR</div><input id="_ks-madur" type="text" class="_ks-field" value="' + esc(skodunarmadur || madur()) + '" placeholder="Nafn"></div>' +
+    return '<div class="_ks-box" style="padding:10px 12px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px">' +
+      '<div style="min-width:0"><div style="font:700 10px ' + MONO + ';color:#64748b;margin-bottom:3px">DAGSETNING</div><input id="_ks-dags" type="date" class="_ks-field" style="min-width:0" value="' + esc(dags || idag()) + '"></div>' +
+      '<div style="min-width:0"><div style="font:700 10px ' + MONO + ';color:#64748b;margin-bottom:3px">SKOÐUNARMAÐUR</div><input id="_ks-madur" type="text" class="_ks-field" style="min-width:0" value="' + esc(skodunarmadur || madur()) + '" placeholder="Nafn"></div>' +
     '</div>';
   }
 
@@ -582,7 +583,7 @@
         '<button type="button" class="_ks-b ok' + (sk.teg !== '5ara' ? ' on' : '') + '" style="flex:1" data-teg="arleg">Árleg yfirferð</button>' +
         '<button type="button" class="_ks-b ath' + (sk.teg === '5ara' ? ' on' : '') + '" style="flex:1" data-teg="5ara">5 ára þrýstiprófun</button>' +
       '</div>' +
-      '<div class="_ks-box"><div class="_ks-bhdr" style="background:' + km.bg + '">🪜 Gátlisti stigleiðslu (' + esc(st.k) + ')<button type="button" id="_ks-sall">✓ Öll í lagi</button></div>' +
+      '<div class="_ks-box"><div class="_ks-bhdr" style="background:' + km.bg + '">🚒 Gátlisti stigleiðslu (' + esc(st.k) + ')<button type="button" id="_ks-sall">✓ Öll í lagi</button></div>' +
         STIGL_ATRIDI.map((a, i) => {
           const v = sk.atridi[a[0]] || '';
           return '<div class="_ks-chkrow"><div class="lbl"><small>' + esc(a[1]) + '</small>' + (i + 1) + '. ' + esc(a[2]) + '</div><div class="_ks-btns">' +
@@ -711,7 +712,7 @@
             '<button type="button" class="_ks-ktab _on" data-kt="all"><b>📋</b>Allt</button>' +
             '<button type="button" class="_ks-ktab" data-kt="bruna"><b>🔥</b>Bruna</button>' +
             '<button type="button" class="_ks-ktab" data-kt="uda"><b>💧</b>Úða</button>' +
-            '<button type="button" class="_ks-ktab" data-kt="stigl"><b>🪜</b>Stigl.</button>' +
+            '<button type="button" class="_ks-ktab" data-kt="stigl"><b>🚒</b>Stigl.</button>' +
             '<button type="button" class="_ks-ktab" data-kt="slokk"><b>🛡️</b>Slökkv.</button>' +
           '</div>' +
           '<div class="_ks-search"><span>🔎</span><input id="_ks-q" type="search" placeholder="Leita að fyrirtæki, heimilisfangi…"></div>' +
