@@ -29,6 +29,28 @@
   const METAL = 'linear-gradient(145deg,#08080a 0%,#26262c 26%,#3a3a41 50%,#19191d 74%,#070709 100%)';
   const STRIPE = 'repeating-linear-gradient(108deg,rgba(255,255,255,.05) 0 1px,transparent 1px 5px),';
 
+  // 09.12.2026 (Agnar: „festa síðuna í Mobile/Tablet view … hoppar á milli þegar maður opnar fyrirtæki og til baka"):
+  // spjaldtölvu-útlitið fylgir nú data-viewmode (Sími/Tafla/Skjár) en EKKI hreinni breidd — svo sími Agnars í
+  // tölvuútgáfu (~1230px) sýni samt síma-útlit. Pin-takkar í 219 setja viewmode (SlokkViewMode.apply). html.bs-tafla
+  // merkir að spjaldtölvu-útlit sé virkt; 219 gátar síma-reglur á html:not(.bs-tafla).
+  function erTafla() {
+    try {
+      const vm = document.documentElement.getAttribute('data-viewmode');
+      if (vm === 'mobile') return false;
+      if (vm === 'table' || vm === 'desktop') return true;
+    } catch (_) {}
+    return window.innerWidth >= 900;
+  }
+  function setMode() {
+    try { document.documentElement.classList.toggle('bs-tafla', erTafla()); } catch (_) {}
+  }
+  // Gátar hverja CSS-reglu (línu) á html.bs-tafla í stað @media breiddar; höndlar komma-aðgreind sértæki og html.<klasa>.
+  function gate(rule) {
+    const i = rule.indexOf('{'); if (i < 0) return rule;
+    const sels = rule.slice(0, i).split(',').map(s => s.trim().replace(/^html((?:\.[\w-]+)*)/, 'html$1.bs-tafla'));
+    return sels.join(',') + rule.slice(i);
+  }
+
   function css() {
     const R = 'html body #view-bilstjori ._bs-root';
     return [
@@ -231,7 +253,8 @@
       st.id = '_bsspjald-css';
       (document.head || document.documentElement).appendChild(st);
     }
-    st.textContent = '@media (min-width: 900px){\n' + css() + '\n}';
+    setMode();
+    st.textContent = css().split('\n').map(gate).join('\n');
   }
 
   /* Hver hluti fær sinn reit — greindur á innihaldi svo röðin í 219 megi breytast.
@@ -243,7 +266,7 @@
   function manudur() {
     const vakt = document.getElementById('_bs-vakt');
     if (!vakt) return;
-    if (innerWidth < 900) { const g = document.getElementById('_bs-manudur'); if (g) g.remove(); return; }
+    if (!erTafla()) { const g = document.getElementById('_bs-manudur'); if (g) g.remove(); return; }
     const cos = (window.Companies && Companies.list) || [];
     const ars = (window.AppSettings && AppSettings.path && AppSettings.path('arsskodun_customers')) || {};
     const bru = (window.AppSettings && AppSettings.path && AppSettings.path('brunakerfi_customers')) || {};
@@ -380,7 +403,7 @@
   }
 
   function raða() {
-    if (innerWidth < 900) { hreinsa(); merkja(); synHreinsa(); return; }
+    if (!erTafla()) { hreinsa(); merkja(); synHreinsa(); setMode(); return; }
     const root = document.querySelector('#view-bilstjori ._bs-root');
     if (!root) return;
     const born = Array.from(root.children);
@@ -439,7 +462,7 @@
    * vinstri) lá ofan á stoppalistanum; með klasanum færist hann yfir kortið. Klasi á <html>, ekki :has() (audit-kyrrd). */
   function merkja() {
     const v = document.getElementById('view-bilstjori');
-    const a = !!(v && v.classList.contains('active') && innerWidth >= 900);
+    const a = !!(v && v.classList.contains('active') && erTafla());
     const h = document.documentElement;
     if (h.classList.contains('bs-spjald') !== a) h.classList.toggle('bs-spjald', a);
   }
@@ -521,6 +544,10 @@
       const kort = document.querySelector('#view-bilstjori ._bs-root .map'); if (kort && kort.scrollIntoView) kort.scrollIntoView({ block: 'nearest' });
     }, true);
   }
+
+  // 09.12.2026: útlit fylgir viewmode — endurmeta þegar notandinn skiptir um sýn (Sími/Tafla/Skjár eða pin í 219).
+  document.addEventListener('slokk-viewmode', () => { try { setMode(); puls(); } catch (_) {} });
+  window.addEventListener('resize', () => { try { setMode(); } catch (_) {} });
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(start, 1000));
   else setTimeout(start, 1000);

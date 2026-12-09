@@ -842,17 +842,17 @@
 .bt .icon-btn.is-on{background:var(--green);color:#fff}
 .bt .bs-cardimg{display:none}
 .bt .stop__nameline{display:flex;align-items:flex-start;gap:9px}
-@media (max-width:899px){
-  /* 08.12.2026 (Agnar: „ná textanum alveg til hægri, breikka myndina, lækka myndina fyrir mánuðina og nafnið"):
-     einn dálkur — texti fullbreiður, mánuður í hægra horni, húsamynd breiður banner neðst á spjaldinu. */
-  #view-bilstjori .bt .stop__body{display:block!important;padding:12px!important}
-  #view-bilstjori .bt .bs-cardimg{display:block;width:100%;height:132px;margin-top:11px;object-fit:cover;border-radius:12px;background:#dfe3ea;border:1px solid rgba(20,24,34,.1)}
-  #view-bilstjori .bt .bs-cardimg._tom{height:96px;background:repeating-linear-gradient(135deg,#eef1f5 0 10px,#e7ebf1 10px 20px);border:1px dashed rgba(20,24,34,.18)}
-  #view-bilstjori .bt .stop__nameline{padding-right:102px}
-  #view-bilstjori .bt ._bs-man{position:absolute!important;top:10px;right:10px;z-index:3;height:24px;background:rgba(255,255,255,.96);box-shadow:0 2px 8px rgba(0,0,0,.28);border-color:rgba(20,24,34,.22)}
-  #view-bilstjori #_bs-vakt,#view-bilstjori #_bs-syn{display:none!important}
-  #view-bilstjori #_bs-mapwrap{overflow:hidden}
-}
+/* 08.12.2026 (texti fullbreiður, banner-mynd neðst) + 09.12.2026 (Agnar: útlit á að FYLGJA viewmode, ekki breidd —
+   svo sími í tölvuútgáfu ~1230px sýni samt síma-útlit): síma-reglurnar gilda þegar html er EKKI .bs-tafla.
+   396 setur/fjarlægir .bs-tafla af data-viewmode (Sími/Tafla/Skjár) eða pin-tökkunum. */
+html:not(.bs-tafla) #view-bilstjori .bt.screen,html:not(.bs-tafla) #view-bilstjori #_bs-root.bt.screen{max-width:100%!important}
+html:not(.bs-tafla) #view-bilstjori .bt .stop__body{display:block!important;padding:12px!important}
+html:not(.bs-tafla) #view-bilstjori .bt .bs-cardimg{display:block;width:100%;height:132px;margin-top:11px;object-fit:cover;border-radius:12px;background:#dfe3ea;border:1px solid rgba(20,24,34,.1)}
+html:not(.bs-tafla) #view-bilstjori .bt .bs-cardimg._tom{height:96px;background:repeating-linear-gradient(135deg,#eef1f5 0 10px,#e7ebf1 10px 20px);border:1px dashed rgba(20,24,34,.18)}
+html:not(.bs-tafla) #view-bilstjori .bt .stop__nameline{padding-right:102px}
+html:not(.bs-tafla) #view-bilstjori .bt ._bs-man{position:absolute!important;top:10px;right:10px;z-index:3;height:24px;background:rgba(255,255,255,.96);box-shadow:0 2px 8px rgba(0,0,0,.28);border-color:rgba(20,24,34,.22)}
+html:not(.bs-tafla) #view-bilstjori #_bs-vakt,html:not(.bs-tafla) #view-bilstjori #_bs-syn{display:none!important}
+html:not(.bs-tafla) #view-bilstjori #_bs-mapwrap{overflow:hidden}
 .bt .field{width:100%;resize:none;padding:11px 13px;border-radius:11px;border:1px solid rgba(20,24,34,.14);background:#f6f8fb;color:#141822;font-family:inherit;font-size:13.5px;outline:none}
 .bt .card--alert{border:1px solid #f3c6c4;background:linear-gradient(180deg,#fff,#fdf1f1)}
 .bt .card--alert .field{background:#fff}
