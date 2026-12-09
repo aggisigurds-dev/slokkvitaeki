@@ -196,7 +196,24 @@ slóðin er afhent; 1bls: fjarlægja Þverholts-línuna. Saga 2023–2026 skrá�
     og tilboðs-PDF er í customer_documents (401). Lotan hafði EKKI Supabase-MCP til að mynta uid-10 köku. Heimild:
     discount_tiers (anon), discount-engine.js, agent-skrá („Samningar og verð" + „Verðhækkun 2025→2026").
 
-Síðast uppfært: 07.12.2026
+- 09.12.2026 · **Samningsverðin mæld og hópurinn réttur af — leiðréttir 07.12-færsluna hér að ofan.** Center samþykkti
+  nýju kjörin 03.–04.12.2026 (Charlize #3181, kúnnaminni; tölurnar standa AÐEINS í `discount_tiers` id 2, ekki hér).
+  Hópur 2 stemmir við samþykkta tilboðið og ber sérflokk fyrir brunakerfi — „utan afsláttar 05.12" í 07.12-færslunni
+  átti EKKI við Center. Hópurinn er skráður á rekstrarfélagið og nær nú til allra 11 eigna: Hlaðvarpinn (fid 1750) var
+  án hóps til 09.12 (afrit `backup_20261209_center_hladvarpinn_tier`). Heimild: `rekstrarfelag_afslattur`,
+  `fyrirtaeki.discount_tier_id`, email_digest, Thunderbird (Sendur póstur).
+  - **Vörðurinn (patch 554, í loftinu 09.12.2026):** brunakerfisreikningar lásu aldrei hópinn — afsláttur var handsleginn
+    í línur. Nú sýnir verðspjaldið hvaða línur vantar hópafsláttinn, býður fyllitakka (aðeins auðir reitir) og varar við
+    áður en reikningur eða drög verða til. Aldrei lás. Almenn lýsing: Charlize #3188.
+  - **Í vinnslu 09.12:** Klöpp (fid 196), skoðunarmánuður nóvember, drög 26-0019 með tíu verðlínur ÁN afsláttar
+    (Charlize #3185) — vörðurinn flaggar níu þeirra; lotan fyllti EKKI í (verð á reikningi er Agnars/starfsmanns, einn
+    smellur á takkann). Plaza er skráð í desember og á enga 2026-skýrslu enn; Miðgarður stendur „í vinnslu" án skýrslu;
+    Hlaðvarpinn er án skoðunarmánaðar; Skjaldbreið lokuð eftir bruna. Heimild: `brunakerfi_skyrslur`,
+    `app_settings.brunakerfi_customers`.
+  - **Opið (Agnar):** liðurinn „Samantekt og gerð skoðunarskýrslu" er á tveimur verðum í kerfinu (verðlisti „Gera
+    reikning" og eldri sjálfgildi skýrslunnar) — hvor gildir fyrir Center er óákveðið.
+
+Síðast uppfært: 09.12.2026
 
 ## Lærdómur
 

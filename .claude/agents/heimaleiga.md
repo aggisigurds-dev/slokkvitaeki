@@ -284,7 +284,20 @@ Framkvæmd: skoðanir Máni, Midtown, HQ, Ice, Bríetartún; lykilorð á gátti
 
 - 20.11.2026 · **Gáttin les nú samningsverðin 30.10.** `portal_users.stillingar.serkjor` á base 293, 676 og 866 (einu opnu Heimaleigu-aðgangarnir) sýndi 2.700/4.400/akstur 3.000/skýrslugerð 3.500; nú yfirferð 2.000, hleðsla 4.350, slanga 2.500, akstur 2.400, skýrslugerð 0, ný tæki 25 %, heimildartexti uppfærður (CO₂ 2.000 og reykskynjari 1.500 í texta). `falin_reikningar` á 293 óbreytt. Afrit: `backup_20261120_portal_users_heimaleiga`. Ekki sannreynt í gáttinni sjálfri. Gáttin sýnir hvorki inneign né ofrukkun (greiningin er í Charlize #944 og PDF-i, ekki í gátt). Engin gáttaraðgangur er til fyrir Laugaverk, IHC, 365 hf. né Sirius.
 
-Síðast uppfært: 20.11.2026
+- 09.12.2026 · **Afsláttarhópurinn „Heimaleiga" (discount_tiers id 4) skráður á rekstrarfélagið og allar eignir** (fyrirmæli
+  Agnars 09.12: „samningsverðin … í rekstrarfélög"). Fram að því bar ENGIN eign hópinn — samningsverðin héngu á
+  `company_pricing`-lyklum og flötum afslætti. Nú: `rekstrarfelag_afslattur` 'Heimaleiga' → 4, allar 19 eignir hópsins
+  og Svala Apartments (fid 1992) beint. Afrit: `backup_20261209_heimaleiga_tier`, `backup_20261209_discount_tiers_4`.
+  Hópurinn var borinn saman við tilboðið 30.10 (email_digest 69968, samþykkt 04.11) lið fyrir lið og stemmir.
+  Smáatriði og tölur: Charlize #3186 (kúnnaminni).
+  - **Enn handsett í hverri úttekt:** skýrslugerð og samningsakstur — úttektin les ferðasjálfgildi, ekki hópinn
+    (Charlize #3189). Á við um næstu reikninga (Svala skoðuð 08.12, enginn reikningur enn).
+  - **Opið (Agnar):** flati afslátturinn stendur enn á 11 eignum og leggst á línur utan hópsins; Svala er ekki í
+    rekstrarfélaginu sjálfu (gáttin les þann reit, svo hún birtist þá í gátt Heimaleigu); sameign Bríetartúns (fid 1487,
+    greiðandi húsfélagið) ber hópinn; tilboð í brunakerfi, neyðarlýsingu og sprinkler eru ósamþykkt, svo vörðurinn (554)
+    þegir þar; innsláttarvillan í vöru 439 („Helðsla") fer framhjá hópnum.
+
+Síðast uppfært: 09.12.2026
 
 ## Lærdómur
 
