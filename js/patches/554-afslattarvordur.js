@@ -30,7 +30,7 @@
 (() => {
   'use strict';
   if (typeof window !== 'undefined' && window.AfslattarVordur) return;
-  const VERSION = '20261209a';
+  const VERSION = '20261209b';
   const GEYMT_MS = 60000;
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -178,7 +178,7 @@
   async function vidvorun(fid, kerfi, linur, opts) {
     const m = await athuga(fid, kerfi, linur, opts);
     if (m.stada !== 'vantar' && m.stada !== 'ovist') return [];
-    return [{ t: m.lina, nanar: m.stada === 'vantar' ? ('Settu afsláttinn á línurnar (takkinn í verðspjaldinu) eða haltu áfram án hans. ' + m.nanar).trim() : m.nanar, el: opts && opts.el }];
+    return [{ t: m.lina, nanar: m.stada === 'vantar' ? ((opts && opts.anTakka ? 'Settu afsláttinn á línurnar eða haltu áfram án hans. ' : 'Settu afsláttinn á línurnar (takkinn í verðspjaldinu) eða haltu áfram án hans. ') + m.nanar).trim() : m.nanar, el: opts && opts.el }];
   }
 
   // ── línan í verðspjaldinu ───────────────────────────────────────────────────

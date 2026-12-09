@@ -510,7 +510,7 @@
     if (!S.co.customer_base_id) vv.push({ t: 'Greiðanda vantar', nanar: 'Fyrirtækið er ekki tengt greiðanda — krafa verður ekki send fyrr en hann er tengdur.', el: root && root.querySelector('[data-gr-co]') });
     // 09.12.2026 (554): beri hópurinn afslátt á þessu kerfi segir vörðurinn nákvæmlega hvaða línur vantar hann; annars stendur almenna ábendingin
     let vvHopur = [];
-    try { if (window.AfslattarVordur && S.kerfi !== 'slokkvitaeki') vvHopur = await AfslattarVordur.vidvorun(S.co.id, S.kerfi, S.w.linur, { el: () => (root ? root.querySelectorAll('[data-gr="afsl"]') : null) }); }
+    try { if (window.AfslattarVordur && S.kerfi !== 'slokkvitaeki') vvHopur = await AfslattarVordur.vidvorun(S.co.id, S.kerfi, S.w.linur, { anTakka: true, el: () => (root ? root.querySelectorAll('[data-gr="afsl"]') : null) }); }
     catch (_) { vvHopur = [{ t: 'Afsláttarhópur félagsins var ekki sannreyndur', nanar: 'Athugaðu afsláttinn á línunum.' }]; }
     if (vvHopur.length) vv.push(...vvHopur);
     else if (S.hopur && !S.w.linur.some((l) => num(l.afsl) > 0)) vv.push({ t: 'Fyrirtækið er í afsláttarhópnum „' + S.hopur + '"', nanar: 'Hópverð eru ekki sett sjálfkrafa á þessa síðu og engin lína ber afslátt.', el: root && root.querySelector('[data-gr-co]') });
