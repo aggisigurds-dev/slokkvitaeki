@@ -79,6 +79,21 @@
       '._anf-skyring{font:400 11.5px/1.45 ' + SANS + ';color:#525b6b}',
       '._anf-villa{font:500 12px/1.4 ' + SANS + ';color:#b42318;min-height:0}',
       '._anf-bidur{font:400 12px/1 ' + SANS + ';color:#69717f;height:44px;display:flex;align-items:center;padding:0 10px}',
+      // Tengiliðaspjöld (nafn/netfang/sími/hlutverk + aðal-hök) — 09.12.2026
+      '._anf-kort{background:#fff;border-radius:8px;box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 0 0 1px rgba(20,24,34,.12),0 2px 5px rgba(10,14,22,.13);padding:9px 10px;display:flex;flex-direction:column;gap:6px}',
+      '._anf-khaus{display:flex;align-items:center;gap:6px;flex-wrap:wrap}',
+      '._anf-in{height:33px;box-sizing:border-box;padding:0 10px;background:#f3f5f9;border:1px solid rgba(20,24,34,.14);border-radius:7px;font:400 12.5px/1 ' + SANS + ';color:#141822;outline:none;min-width:0}',
+      '._anf-in._mono{font:500 12px/1 ' + MONO + '}',
+      '._anf-in:focus{border-color:#f0584c;background:#fff}',
+      '._anf-in[readonly]{background:#edf0f4;color:#3a4250}',
+      '._anf-grid2{display:flex;gap:6px}._anf-grid2 ._anf-in{flex:1 1 0}',
+      '._anf-nyr{display:flex;flex-direction:column;gap:6px}',
+      '._anf-flags{display:flex;gap:6px;flex-wrap:wrap;align-items:center}',
+      '._anf-flag{position:relative;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 11px;border-radius:7px;cursor:pointer;border:1px solid rgba(20,24,34,.16);background:' + SILVER + ';font:600 11px/1 ' + SANS + ';color:#525b6b;white-space:nowrap;user-select:none}',
+      '._anf-flag input{position:absolute;opacity:0;width:0;height:0}',
+      '._anf-flag::before{content:"";width:13px;height:13px;border-radius:50%;border:2px solid #aab1bb;flex:none;box-sizing:border-box}',
+      '._anf-flag._on{color:#0b6b3a;border-color:#0b6b3a;background:#eaf6ef}._anf-flag._on::before{border-color:#0b6b3a;background:radial-gradient(circle,#0b6b3a 0 42%,transparent 46%)}',
+      '._anf-flag._rk._on{color:#1f5fae;border-color:#1f5fae;background:#eaf1fb}._anf-flag._rk._on::before{border-color:#1f5fae;background:radial-gradient(circle,#1f5fae 0 42%,transparent 46%)}',
       '@media (prefers-reduced-motion:no-preference){._anf-spjald{animation:_anf-inn .12s ease-out}}',
       '@keyframes _anf-inn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}',
     ].join('');
@@ -138,7 +153,13 @@
     var fid = +m[1];
     var c = ((window.Companies && Companies.list) || []).find(function (x) { return x && +x.id === fid; }) || {};
     var kt = c.kennitala || ((bn.querySelector('.co-banner-kt') || {}).textContent || '').replace(/^kt\.\s*/, '').slice(0, 11);
-    return { fid: fid, kt: kt, nafn: c.nafn || '', netfang: String(c.netfang || '').trim().toLowerCase(), bn: bn, main: main };
+    return {
+      fid: fid, kt: kt, nafn: c.nafn || '',
+      netfang: String(c.netfang || '').trim().toLowerCase(),
+      tengilidur: String(c['tengiliður'] || c.tengilidur || '').trim(),
+      simi: String(c.simi || c.farsimi || '').trim(),
+      bn: bn, main: main
+    };
   }
 
   function aukaFjoldi(contacts, adal) {
@@ -150,6 +171,25 @@
     if (btn.dataset.anfN !== String(n)) { btn.innerHTML = nyr; btn.dataset.anfN = String(n); }
     btn.title = n > 0 ? (n === 1 ? '1 netfang í viðbót' : n + ' netföng í viðbót') + ' — tengja pósta við félagið' : 'Bæta við netfangi — tengir pósta við félagið';
     btn.setAttribute('aria-label', btn.title);
+  }
+
+  // Nafn + sími aðaltengiliðar birtist undir netfangslínunni á prófílnum (09.12.2026).
+  function syncTenglLina(f, span) {
+    var facts = f.main.querySelector('.co-banner-facts'); if (!facts) return;
+    var nafn = (f.tengilidur || '').trim(), simi = (f.simi || '').trim();
+    var lina = facts.querySelector('._anf-tengl-lina');
+    if (!nafn && !simi) { if (lina) lina.remove(); return; }
+    if (!lina) {
+      lina = document.createElement('span');
+      lina.className = '_anf-tengl-lina';
+      lina.style.cssText = 'flex-basis:100%;width:100%;display:block;font:400 12px/1.45 ' + SANS + ';color:inherit;opacity:.92;margin-top:2px';
+      if (span && span.parentNode) span.parentNode.insertBefore(lina, span.nextSibling);
+      else facts.appendChild(lina);
+    }
+    var bitar = [];
+    if (nafn) bitar.push('👤 ' + esc(nafn));
+    if (simi) bitar.push('<a href="tel:' + esc(simi.replace(/\s+/g, '')) + '" style="color:inherit;text-decoration:underline">📞 ' + esc(simi) + '</a>');
+    lina.innerHTML = bitar.join(' &nbsp;·&nbsp; ');
   }
 
   // Platan teiknast strax (sama tif og borðinn); talan fyllist á sama hnút þegar svarið kemur.
@@ -176,6 +216,7 @@
     }
     btn.dataset.anfFid = String(f.fid);
     merkjaTakka(btn, 0);
+    syncTenglLina(f, span);
     if (!ktTolur(f.kt)) return;
     saekja(f.kt).then(function (c) {
       if (btn.isConnected && btn.dataset.anfFid === String(f.fid)) merkjaTakka(btn, aukaFjoldi(c, f.netfang));
@@ -205,9 +246,14 @@
       '<button type="button" class="_anf-loka" title="Loka" aria-label="Loka">' + IKON.loka + '</button></div>' +
       '<div class="_anf-buk">' +
         '<div data-anf-listi><div class="_anf-bidur">Sæki netföng…</div></div>' +
-        '<div class="_anf-merki">Bæta við netfangi</div>' +
-        '<div class="_anf-nytt"><input class="_anf-reitur" type="email" inputmode="email" autocomplete="off" spellcheck="false" placeholder="jon@felag.is" aria-label="Nýtt netfang">' +
-          '<button type="button" class="_anf-btn _anf-vista">Vista</button></div>' +
+        '<div class="_anf-merki">Bæta við tengilið</div>' +
+        '<div class="_anf-nyr">' +
+          '<input class="_anf-in _anf-n-heiti" autocomplete="off" placeholder="Nafn" aria-label="Nafn">' +
+          '<input class="_anf-in _mono _anf-reitur _anf-n-addr" type="email" inputmode="email" autocomplete="off" spellcheck="false" placeholder="netfang@felag.is" aria-label="Netfang">' +
+          '<div class="_anf-grid2"><input class="_anf-in _anf-n-simi" inputmode="tel" autocomplete="off" placeholder="Sími" aria-label="Sími">' +
+            '<input class="_anf-in _anf-n-hlutverk" autocomplete="off" placeholder="Hlutverk" aria-label="Hlutverk"></div>' +
+          '<button type="button" class="_anf-btn _anf-vista">Bæta við</button>' +
+        '</div>' +
         '<div class="_anf-villa" data-anf-villa role="status"></div>' +
         '<div class="_anf-skyring">Póstar frá og til netfanganna birtast í Samskiptum félagsins, allt aftur í tímann. ' +
           'Netfang sem er líka tengt öðru félagi tengist hvorugu, og netföng umsjónaraðila og banka tengjast eftir götu hússins, ekki hér. ' +
@@ -237,11 +283,13 @@
     // ALLTAF LEYFA VISTUN: takkinn er aldrei óvirkur nema á meðan vistað er; þjónninn segir til ef eitthvað vantar.
     vista.addEventListener('click', function () {
       var v = reitur.value.trim();
-      if (!v) { villa.textContent = 'Skrifaðu netfang í reitinn.'; reitur.focus(); return; }
-      villa.textContent = ''; vista.disabled = true; vista.textContent = 'Vista…';
-      post({ action: 'add', netfang: v, kennitala: f.kt, fyrirtaeki: f.nafn })
+      if (!v) { villa.textContent = 'Skrifaðu netfang tengiliðarins.'; reitur.focus(); return; }
+      var reitgildi = function (sel) { var n = el.querySelector(sel); return n ? n.value.trim() : ''; };
+      villa.textContent = ''; vista.disabled = true; vista.textContent = 'Bæti við…';
+      post({ action: 'add', netfang: v, kennitala: f.kt, fyrirtaeki: f.nafn,
+             heiti: reitgildi('._anf-n-heiti'), simi: reitgildi('._anf-n-simi'), hlutverk: reitgildi('._anf-n-hlutverk') })
         .then(function (j) {
-          reitur.value = '';
+          ['._anf-n-heiti', '._anf-n-addr', '._anf-n-simi', '._anf-n-hlutverk'].forEach(function (s) { var n = el.querySelector(s); if (n) n.value = ''; });
           var addr = (j.contact && j.contact.netfang) || v.toLowerCase();
           toast(j.onnur && j.onnur.length
             ? addr + ' vistað — en það er líka tengt ' + j.onnur.map(function (o) { return o.fyrirtaeki || o.kennitala; }).join(', ') + ', svo póstar þess tengjast hvorugu'
@@ -249,7 +297,7 @@
           return eftirBreytingu(f);
         })
         .catch(function (e) { villa.textContent = 'Vistaðist ekki: ' + ((e && e.message) || e); })
-        .finally(function () { vista.disabled = false; vista.textContent = 'Vista'; });
+        .finally(function () { vista.disabled = false; vista.textContent = 'Bæta við'; });
     });
     teiknaLista(f, false);
     setTimeout(function () { try { reitur.focus({ preventScroll: true }); } catch (_) {} }, 0);
@@ -283,17 +331,27 @@
     return Promise.all([saekja(f.kt, ferskt), baseFyrir(f.fid)]).then(function (res) {
       var contacts = res[0] || [], baseId = res[1];
       if (!_opid || _opid.el !== o.el) return contacts;
-      var lina = [];
-      if (f.netfang) lina.push({ adal: true, netfang: f.netfang });
-      contacts.forEach(function (x) { if (x.netfang && x.netfang !== f.netfang) lina.push(x); });
+      var lina = [], adalC = null;
+      contacts.forEach(function (x) { if (x.netfang && x.netfang === f.netfang) adalC = x; else if (x.netfang) lina.push(x); });
+      if (f.netfang) lina.unshift(Object.assign({}, adalC || {}, { adal: true, netfang: f.netfang }));
       var alls = lina.length;
-      plata.textContent = alls === 1 ? '1 netfang' : alls + ' netföng';
-      if (!alls) { host.innerHTML = '<div class="_anf-lina"><span class="_anf-skyr">Ekkert netfang skráð á félagið.</span></div>'; return contacts; }
+      plata.textContent = alls === 1 ? '1 tengiliður' : alls + ' tengiliðir';
+      if (!alls) { host.innerHTML = '<div class="_anf-lina"><span class="_anf-skyr">Enginn tengiliður skráður á félagið.</span></div>'; return contacts; }
       return tengingar(lina.map(function (x) { return x.netfang; }), baseId).then(function (t) {
         if (!_opid || _opid.el !== o.el) return contacts;
-        host.innerHTML = lina.map(function (x) { return linaHtml(x, t ? t[x.netfang] : undefined, baseId); }).join('');
+        host.innerHTML = lina.map(function (x) { return linaHtml(x, t ? t[x.netfang] : undefined, baseId, f); }).join('');
         host.querySelectorAll('[data-anf-aftengja]').forEach(function (b) { b.addEventListener('click', function () { aftengja(f, +b.dataset.anfAftengja, b.dataset.anfAddr, b); }); });
         host.querySelectorAll('[data-anf-samthykkja]').forEach(function (b) { b.addEventListener('click', function () { samthykkja(f, +b.dataset.anfSamthykkja, b); }); });
+        host.querySelectorAll('._anf-kort').forEach(function (kort) {
+          kort.querySelectorAll('._anf-f-heiti,._anf-f-simi,._anf-f-hlutverk').forEach(function (inp) {
+            inp.addEventListener('input', function () { inp._anfD = true; });
+            inp.addEventListener('blur', function () { if (inp._anfD) { inp._anfD = false; vistaTengilid(f, kort); } });
+          });
+          var rk = kort.querySelector('[data-anf-adalnetfang] input');
+          if (rk) rk.addEventListener('change', function () { if (rk.checked) setjaAdalNetfang(f, kort); });
+          var tg = kort.querySelector('[data-anf-adaltengl] input');
+          if (tg) tg.addEventListener('change', function () { if (tg.checked) setjaAdalTengl(f, kort); });
+        });
         return contacts;
       });
     }, function (e) {
@@ -302,34 +360,42 @@
     });
   }
 
-  function linaHtml(x, t, baseId) {
-    var plata, skyr = [];
+  function linaHtml(x, t, baseId, f) {
     var tengt = t && t.tengt;
-    if (x.adal) skyr.push('<b>Aðalnetfang</b> — breytist með Breyta');
-    else if (x.source) skyr.push(esc(String(x.source).replace(/\s*\(\d{4}-\d{2}-\d{2}\)\s*$/, '')));
-    if (x.heiti && !x.adal) skyr.unshift('<b>' + esc(x.heiti) + '</b>');
-    if (x.status === 'pending') {
-      plata = plataHtml('Bíður', '#845400');
-      skyr.push('Bíður samþykkis — tengist ekki fyrr en það er samþykkt');
-    } else if (tengt) {
-      plata = plataHtml(t.via === 'len' ? 'Tengt · lén' : 'Tengt', '#0b6b3a');
-    } else {
-      plata = plataHtml('Tengist ekki', '#b42318');
-      if (x.onnur && x.onnur.length) skyr.push('Líka tengt <b>' + esc(x.onnur.map(function (o) { return o.fyrirtaeki || o.kennitala; }).join(', ')) + '</b> — póstar þess tengjast hvorugu');
-      else if (t && t.annad) skyr.push('Netfangið eða lénið tilheyrir öðru félagi');
-      else if (baseId == null) skyr.push('Félagið er ekki tengt kúnnagrunni (customers_base) — póstsagan les ekki netföng þess');
-      else if (t === undefined) skyr.push('Tenging ekki staðfest — reyndu aftur');
-      // 16.10.2026 (mælt á lifandi Heimaleigu): aðalnetfangið er skráð á tveimur félögum (Heimaleiga +
-      // Mannheimar) og fellur því úr viewinu — „sameiginlegt lén" eitt og sér var röng skýring þar.
-      else skyr.push(x.adal
-        ? 'Netfangið er líka skráð á öðru félagi (t.d. systurfélagi), svo pósturinn er ekki eignaður neinu þeirra — viðbótarnetföngin tengjast samt'
-        : 'Netfangið eða lén þess er skráð á fleiri en eitt félag, eða er lén umsjónaraðila eða banka — pósturinn er ekki eignaður neinu þeirra');
+    var adal = !!x.adal;
+    var heiti = x.heiti || (adal ? f.tengilidur : '') || '';
+    var simi = x.simi || (adal ? f.simi : '') || '';
+    var hlutverk = x.hlutverk || '';
+    var erAdalTengl = !!(f.tengilidur && heiti && f.tengilidur.trim().toLowerCase() === heiti.trim().toLowerCase());
+    // Staða-plata
+    var plata;
+    if (x.status === 'pending') plata = plataHtml('Bíður', '#845400');
+    else if (tengt) plata = plataHtml(t.via === 'len' ? 'Tengt · lén' : 'Tengt', '#0b6b3a');
+    else if (adal) plata = plataHtml('Aðalnetfang', '#1f5fae');
+    else plata = plataHtml('Tengist ekki', '#b42318');
+    // Skýring aðeins þegar netfang tengist ekki
+    var skyr = '';
+    if (!tengt && !adal) {
+      if (x.onnur && x.onnur.length) skyr = 'Líka tengt <b>' + esc(x.onnur.map(function (o) { return o.fyrirtaeki || o.kennitala; }).join(', ')) + '</b> — póstar þess tengjast hvorugu';
+      else if (x.status === 'pending') skyr = 'Bíður samþykkis — tengist ekki fyrr en samþykkt';
+      else if (baseId == null) skyr = 'Félagið er ekki tengt kúnnagrunni — póstsagan les ekki netföng þess';
     }
     var takkar = '';
-    if (!x.adal && x.status === 'pending' && x.id) takkar += '<button type="button" class="_anf-btn" data-anf-samthykkja="' + x.id + '">Samþykkja</button>';
-    if (!x.adal && x.id) takkar += '<button type="button" class="_anf-btn" data-anf-aftengja="' + x.id + '" data-anf-addr="' + esc(x.netfang) + '">Aftengja</button>';
-    return '<div class="_anf-lina"><span class="_anf-addr">' + esc(x.netfang) + '</span>' + plata + '<span style="display:inline-flex;gap:6px">' + takkar + '</span>' +
-      (skyr.length ? '<span class="_anf-skyr">' + skyr.join(' · ') + '</span>' : '') + '</div>';
+    if (!adal && x.status === 'pending' && x.id) takkar += '<button type="button" class="_anf-btn" data-anf-samthykkja="' + x.id + '">Samþykkja</button>';
+    if (!adal && x.id) takkar += '<button type="button" class="_anf-btn" data-anf-aftengja="' + x.id + '" data-anf-addr="' + esc(x.netfang) + '">Aftengja</button>';
+    var da = 'data-anf-addr="' + esc(x.netfang) + '"' + (x.id ? ' data-anf-id="' + x.id + '"' : '');
+    return '<div class="_anf-kort" ' + da + '>' +
+      '<div class="_anf-khaus"><input class="_anf-in _mono" value="' + esc(x.netfang) + '" readonly aria-label="Netfang" style="flex:1 1 auto">' + plata + '</div>' +
+      '<input class="_anf-in _anf-f-heiti" value="' + esc(heiti) + '" placeholder="Nafn tengiliðar" aria-label="Nafn">' +
+      '<div class="_anf-grid2"><input class="_anf-in _anf-f-simi" value="' + esc(simi) + '" placeholder="Símanúmer" inputmode="tel" aria-label="Sími">' +
+        '<input class="_anf-in _anf-f-hlutverk" value="' + esc(hlutverk) + '" placeholder="Hlutverk" aria-label="Hlutverk"></div>' +
+      '<div class="_anf-flags">' +
+        '<label class="_anf-flag _rk' + (adal ? ' _on' : '') + '" data-anf-adalnetfang><input type="radio" name="_anf-rk"' + (adal ? ' checked' : '') + '>Reikningsnetfang</label>' +
+        '<label class="_anf-flag' + (erAdalTengl ? ' _on' : '') + '" data-anf-adaltengl><input type="radio" name="_anf-tg"' + (erAdalTengl ? ' checked' : '') + '>Aðaltengiliður</label>' +
+        (takkar ? '<span style="margin-left:auto;display:inline-flex;gap:6px">' + takkar + '</span>' : '') +
+      '</div>' +
+      (skyr ? '<div class="_anf-skyr">' + skyr + '</div>' : '') +
+      '</div>';
   }
   function plataHtml(txt, litur) { return '<span class="_anf-plata"><i style="background:' + litur + '"></i>' + esc(txt) + '</span>'; }
 
@@ -351,6 +417,49 @@
     post({ action: 'approve', id: id })
       .then(function () { toast('Samþykkt — Samskipti uppfærast'); return eftirBreytingu(f); })
       .catch(function (e) { b.disabled = false; b.textContent = 'Samþykkja'; toast('Tókst ekki: ' + ((e && e.message) || e)); });
+  }
+  // Skrifar beint í fyrirtaeki (netfang / tengiliður / sími) — fyrirtaeki er RLS-opin, eins og Breyta-glugginn.
+  function skrifaFyrirtaeki(f, patch) {
+    var c = sb(); if (!c) return Promise.reject(new Error('enginn gagnagrunnur'));
+    return c.from('fyrirtaeki').update(patch).eq('id', f.fid).then(function (r) {
+      if (r.error) throw new Error(r.error.message || 'vistun mistókst');
+      try {
+        var co = ((window.Companies && Companies.list) || []).find(function (x) { return x && +x.id === f.fid; });
+        if (co) Object.keys(patch).forEach(function (k) { co[k] = patch[k]; });
+      } catch (_) {}
+      if ('netfang' in patch) f.netfang = String(patch.netfang || '').trim().toLowerCase();
+      if ('tengiliður' in patch) f.tengilidur = String(patch['tengiliður'] || '').trim();
+      if ('simi' in patch) f.simi = String(patch.simi || '').trim();
+      try { setja(); } catch (_) {}
+      return true;
+    });
+  }
+  function kortGildi(kort, sel) { var n = kort.querySelector(sel); return n ? n.value.trim() : ''; }
+  // Vistar nafn/síma/hlutverk tengiliðarins. Spjald með id → uppfæra; aðalnetfangsröð án id → add (býr til tengilið).
+  function vistaTengilid(f, kort) {
+    var heiti = kortGildi(kort, '._anf-f-heiti'), simi = kortGildi(kort, '._anf-f-simi'), hlutverk = kortGildi(kort, '._anf-f-hlutverk');
+    var id = kort.getAttribute('data-anf-id'), addr = kort.getAttribute('data-anf-addr');
+    var p = id
+      ? post({ action: 'uppfaera', id: +id, heiti: heiti, simi: simi, hlutverk: hlutverk })
+      : post({ action: 'add', netfang: addr, kennitala: f.kt, fyrirtaeki: f.nafn, heiti: heiti, simi: simi, hlutverk: hlutverk });
+    return p.then(function () {
+      var tg = kort.querySelector('[data-anf-adaltengl]');
+      if (tg && tg.classList.contains('_on')) return skrifaFyrirtaeki(f, { 'tengiliður': heiti || null, simi: simi || null });
+    }).then(function () { toast('Tengiliður vistaður'); })
+      .catch(function (e) { toast('Vistaðist ekki: ' + ((e && e.message) || e)); });
+  }
+  function setjaAdalNetfang(f, kort) {
+    var addr = kort.getAttribute('data-anf-addr');
+    if (!addr || addr === f.netfang) return;
+    skrifaFyrirtaeki(f, { netfang: addr })
+      .then(function () { toast(addr + ' er nú reikningsnetfang félagsins'); return eftirBreytingu(f); })
+      .catch(function (e) { toast('Tókst ekki: ' + ((e && e.message) || e)); });
+  }
+  function setjaAdalTengl(f, kort) {
+    var heiti = kortGildi(kort, '._anf-f-heiti'), simi = kortGildi(kort, '._anf-f-simi');
+    skrifaFyrirtaeki(f, { 'tengiliður': heiti || null, simi: simi || null })
+      .then(function () { toast('Aðaltengiliður settur' + (heiti ? ': ' + heiti : '')); return eftirBreytingu(f); })
+      .catch(function (e) { toast('Tókst ekki: ' + ((e && e.message) || e)); });
   }
   function toast(m) {
     try { if (window.Toast && Toast.show) return Toast.show(m); } catch (_) {}
