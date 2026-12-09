@@ -368,7 +368,7 @@
     mountCss();
     const p = document.createElement('div');
     p.id = ID; p.className = 'op-card';
-    const sub = main.querySelector('.op-sub');
+    const sub = main.querySelector('.op-vett') || main.querySelector('.op-sub');
     if (sub && sub.parentNode === main) sub.insertAdjacentElement('afterend', p); else main.insertAdjacentElement('afterbegin', p);
     wire(p);
     render();
