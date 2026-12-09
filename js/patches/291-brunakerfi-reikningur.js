@@ -167,19 +167,32 @@
         return ex;
       }
       let coPct = 0;
+      let afslLesVilla = '';   // 09.12.2026: brostinn lestur á afslætti félagsins má ALDREI lesast þegjandi sem „enginn afsláttur"
       try {
         const cr = await sb.from('fyrirtaeki').select('afslattur_pct,discount_tier_id').eq('id', ctx.co.id).maybeSingle();
+        if (cr && cr.error) afslLesVilla = cr.error.message || 'lestur brást';
         if (cr && cr.data) {
           coPct = Math.max(0, Math.min(100, +(cr.data.afslattur_pct) || 0));
           if (cr.data.discount_tier_id != null) {
             try {
               const tr = await sb.from('discount_tiers').select('*').eq('id', cr.data.discount_tier_id).maybeSingle();
+              if (tr && tr.error) afslLesVilla = tr.error.message || 'lestur brást';
               if (tr && tr.data && tr.data.virkt !== false) { const tp = +(tr.data.afslattur_pct || 0); if (tp > coPct) coPct = tp; }
-            } catch (_) {}
+            } catch (e) { afslLesVilla = (e && e.message) || 'lestur brást'; }
           }
         }
-      } catch (_) {}
+      } catch (e) { afslLesVilla = (e && e.message) || 'lestur brást'; }
       const b = buildDraftBody(ctx.co, ctx.year, ctx, coPct);
+      // 09.12.2026 (554): afsláttarhópur félagsins sannreyndur ÁÐUR en drögin verða til. Enginn gluggi er á þessari leið
+      // (formin spyrja sjálf í 547 áður en þau kalla hingað) — beri línurnar ekki hópafsláttinn er það sagt í tilkynningunni
+      // og skráð, svo drög á fullu verði verði aldrei til þegjandi. Drögin stofnast SAMT (ALLTAF LEYFA VISTUN).
+      let vordur = null;
+      try {
+        if (window.AfslattarVordur) vordur = await AfslattarVordur.athuga(ctx.co.id, 'brunakerfi', (ctx.linur && ctx.linur.length) ? ctx.linur : (ctx.autoLinur || []),
+          { teg: l => l.teg || ((window.BrunakerfiSkyrsla && BrunakerfiSkyrsla.tegAgiskun) ? BrunakerfiSkyrsla.tegAgiskun(l.name) : 'thjonusta') });
+      } catch (_) {}
+      vordur = vordur || { stada: 'ovist', lina: 'Afsláttarhópur félagsins var ekki sannreyndur.' };
+      if (afslLesVilla && vordur.stada !== 'vantar') vordur = { stada: 'ovist', lina: 'Afsláttur félagsins las ekki (' + afslLesVilla + ') — drögin geta verið án afsláttar.' };
       const ins = await sb.from('solur').insert(b.row).select('id,num,status,samtals').single();
       if (ins.error) {
         console.warn('[bkr] draft insert', ins.error);
@@ -189,6 +202,10 @@
       if (ctx.linkSale) { try { await ctx.linkSale(ins.data, b.fraAuto); } catch (e) { console.warn('[bkr] linkSale', e); } }
       toast('🧾 Reikningsdrög ' + ins.data.num + ' stofnuð sjálfkrafa' +
         (b.missingPrice ? ' — verð vantar, stilla fyrir útgáfu' : ' · ' + fmtKr(b.row.samtals) + ' m. vsk'));
+      if (vordur.stada === 'vantar' || vordur.stada === 'ovist') {
+        toast('Athuga drög ' + ins.data.num + ': ' + vordur.lina, true);
+        try { if (window.logProblem) window.logProblem('afslattarhopur-vantar-a-drog', 'drög ' + ins.data.num + ' · fyrirtaeki ' + ctx.co.id + ' · ' + vordur.stada); } catch (_) {}
+      }
       return ins.data;
     } catch (e) { console.warn('[bkr] onFinal', e); return null; }
   }
@@ -460,6 +477,17 @@
           '<button type="button" id="_bkr-make" style="padding:5px 12px;border-radius:8px;border:0;background:#1f8a4c;color:#fff;font:inherit;font-size:12px;font-weight:700;cursor:pointer">＋ Stofna drög</button> ' + LINKBTN;
         const b = span.querySelector('#_bkr-make');
         if (b) b.addEventListener('click', async () => {
+          // 09.12.2026 (554): sama viðvörun um afsláttarhópinn og á „Klára skoðun — búa til reikning" (274)
+          if (window.Vidvaranir && Vidvaranir.spyrja) {
+            let vv;
+            try {
+              vv = window.AfslattarVordur
+                ? await AfslattarVordur.vidvorun(C.co.id, 'brunakerfi', (finalRep.data && finalRep.data.verd && finalRep.data.verd.linur) || [],
+                    { teg: l => l.teg || ((window.BrunakerfiSkyrsla && BrunakerfiSkyrsla.tegAgiskun) ? BrunakerfiSkyrsla.tegAgiskun(l.name) : 'thjonusta'), el: () => w.querySelectorAll('[data-vrep="' + finalRep.id + '"] [data-vk="afsl"]') })
+                : [{ t: 'Afsláttarhópur félagsins var ekki sannreyndur', nanar: 'Afsláttarvörðurinn er ekki hlaðinn — athugaðu afsláttinn á línunum.' }];
+            } catch (_) { vv = [{ t: 'Afsláttarhópur félagsins var ekki sannreyndur', nanar: 'Athugaðu afsláttinn á línunum.' }]; }
+            if (vv.length && !(await Vidvaranir.spyrja('bkr-afsl:' + C.co.id, vv, { titill: 'Áður en reikningsdrög verða til', afram: 'Stofna drög samt' }))) return;
+          }
           b.disabled = true; b.textContent = '⏳ Stofna…';
           const ctx = optsFromReport(C.co, finalRep);
           ctx.linkSale = row => linkSaleToReport(finalRep, row);

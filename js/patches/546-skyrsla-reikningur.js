@@ -412,6 +412,7 @@
         (c.listi && window.Verdlistar && Verdlistar.opna ? '<button type="button" class="sr-tengill" data-sr="verdlisti" title="Opna verðlistann — þar eru verðin sett">Verðlisti</button>' : '') +
       '</div></div>';
     h += '<div class="sr-vantar" data-sr-vantar' + (r.vantar ? '' : ' hidden') + '>' + vantarTxt(r.vantar) + '</div>';
+    h += '<div data-sr-vordur></div>';   // 09.12.2026: afsláttarhópur félagsins (554) — fylltur eftir teikningu
     h += '<div class="sr-reikn"><div class="sr-undir"><span>Án vsk <b data-sr-se>' + fmtKr(r.se) + '</b></span><span>Vsk ' + VSK + '% <b data-sr-vs>' + fmtKr(r.vs) + '</b></span>' +
       (st.coPct > 0 ? '<span><label title="Afsláttur félagsins af heildinni. Taktu hakið af til að sleppa honum á þessum reikningi."><input type="checkbox" data-sr="afsl"' + (w.an_afsl ? '' : ' checked') + '>Afsláttur félagsins ' + String(st.coPct).replace('.', ',') + ' % <b data-sr-af>' + (r.afsl ? '−' + fmtKr(r.afsl) : '') + '</b></label></span>' : '') +
       '</div><div class="sr-big"><span>Samtals með vsk</span><span data-sr-to>' + fmtKr(r.to) + '</span></div></div>';
@@ -448,6 +449,14 @@
     return L;
   }
 
+  // 09.12.2026 (554): afsláttarhópur félagsins sést í spjaldinu; takkinn fyllir AÐEINS auða afsláttarreiti. Ekkert skrifað við opnun.
+  function vordurTeikna(st, el) {
+    const n = el && el.querySelector('[data-sr-vordur]'); if (!n || !st || !st.cfg) return;
+    if (!window.AfslattarVordur) { n.textContent = 'Afsláttarvörðurinn er ekki hlaðinn — sannreyndu afsláttinn á línunum.'; return; }
+    AfslattarVordur.festa(n, { fid: st.cfg.fid, kerfi: st.cfg.kerfi, linur: () => st.w.linur,
+      eftirFyllingu: () => { st.ovistad = true; endurteikna(st, true); vistaSidar(st); } });
+  }
+
   // Tölurnar uppfærðar Á STAÐNUM meðan skrifað er (enginn reitur endurteiknaður)
   function tolur(st, el) {
     const r = reikna(st.w, st.coPct);
@@ -461,6 +470,7 @@
       const pr = row.querySelector('[data-srk="price"]'); if (pr) pr.classList.toggle('tom', !!vv);
       const sj = row.querySelector('.sr-sj'); if (sj && !(l.sjalfMagn != null && String(l.qty) === String(l.sjalfMagn))) sj.remove();
     });
+    vordurTeikna(st, el);
   }
 
   const hysill = (st) => { const els = document.querySelectorAll('[data-sr-host]'); for (const e of els) if (e.dataset.lyk === lykill(st.cfg)) return e; return null; };
@@ -471,9 +481,10 @@
     if (virkt && !thvinga) { tolur(st, el); return; }
     if (maFylgja(st)) samraema(st.w, st.cfg.sjalf, lidir(st.cfg.listi));
     const h = html(st);
-    if (el._h === h) return;
+    if (el._h === h) { vordurTeikna(st, el); return; }
     const aftur = (window.Stodugt && Stodugt.vernda) ? Stodugt.vernda(el) : null;
     el._h = h; el.innerHTML = '<section class="sr546">' + h + '</section>';
+    vordurTeikna(st, el);
     if (aftur) aftur();
   }
 
@@ -532,7 +543,15 @@
       if (b.disabled) return;
       b.disabled = true;
       try {
-        if (hvad === 'klara' && window.Vidvaranir && !(await Vidvaranir.spyrja('sr:' + lykill(st.cfg), vidvaranir(st), { titill: 'Áður en reikningur er búinn til', afram: 'Búa til reikning samt' }))) return;
+        if (hvad === 'klara' && window.Vidvaranir) {
+          // 09.12.2026 (554): afsláttarhópur félagsins sannreyndur áður en reikningsdrögin verða til — ábending, aldrei læsing
+          const vvK = vidvaranir(st);
+          try {
+            if (window.AfslattarVordur) vvK.push(...(await AfslattarVordur.vidvorun(st.cfg.fid, st.cfg.kerfi, st.w.linur, { el: () => { const hh = hysill(st); return hh ? hh.querySelectorAll('[data-srk="afsl"]') : null; } })));
+            else vvK.push({ t: 'Afsláttarhópur félagsins var ekki sannreyndur', nanar: 'Afsláttarvörðurinn er ekki hlaðinn — athugaðu afsláttinn á línunum.' });
+          } catch (_) { vvK.push({ t: 'Afsláttarhópur félagsins var ekki sannreyndur', nanar: 'Athugaðu afsláttinn á línunum.' }); }
+          if (!(await Vidvaranir.spyrja('sr:' + lykill(st.cfg), vvK, { titill: 'Áður en reikningur er búinn til', afram: 'Búa til reikning samt' }))) return;
+        }
         if (hvad === 'klara') { const t0 = b.textContent; b.textContent = 'Klára skoðun…'; try { await vistaNu(st, true); await buaTil(st, b); } finally { b.textContent = t0; } }
         else if (hvad === 'uppf') {
           st.ovistad = true; clearTimeout(st.vistT);

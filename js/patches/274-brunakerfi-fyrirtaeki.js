@@ -1143,6 +1143,7 @@
           esc(x.r.uttekt_nr || '—') + ' · ' + esc(x.r.year || '') +
           (x.r.status === 'final' ? '' : ' <span style="color:#8a6100">(drög)</span>') +
         '</div>' +
+        '<div data-avrep="' + esc(x.r.id) + '"></div>' +   // 09.12.2026: afsláttarhópur félagsins (554)
         '<div class="_bkc-vh"><span>Liður</span><span style="text-align:right">Fj.</span><span>Tegund</span><span style="text-align:right">Per stk</span><span style="text-align:right">Vsk</span><span style="text-align:right">Afsl.</span><span style="text-align:right">Samtals</span><span></span></div>' +
         linurOf(x.r).map((l, i) =>
           '<div class="_bkc-vr">' +
@@ -1453,9 +1454,20 @@
     // víring
     // Ritillinn: innsláttur uppfærir línuna og heildartölurnar Á STAÐNUM (enginn
     // endurteikning meðan skrifað er — Stöðugt viðmót), og vistast 0,9 sek síðar.
+    const vordurTeg = (l) => l.teg || ((window.BrunakerfiSkyrsla && BrunakerfiSkyrsla.tegAgiskun) ? BrunakerfiSkyrsla.tegAgiskun(l.name) : 'thjonusta');
     const viraLinur = () => w.querySelectorAll('[data-vrep]').forEach(blokk => {
       const rep = C.reports.find(r => String(r.id) === blokk.dataset.vrep); if (!rep) return;
       const linur = () => ((rep.data && rep.data.verd && rep.data.verd.linur) || []);
+      // 09.12.2026 (554): afsláttarhópur félagsins sést í spjaldinu; takkinn fyllir AÐEINS auða afsláttarreiti á skoðunarlínum.
+      // Ekkert er skrifað við opnun — aðeins þegar smellt er á takkann.
+      const vordurEl = blokk.querySelector('[data-avrep]');
+      const vordurTeikna = () => {
+        if (!vordurEl) return;
+        if (!window.AfslattarVordur) { vordurEl.textContent = 'Afsláttarvörðurinn er ekki hlaðinn — sannreyndu afsláttinn á línunum.'; return; }
+        AfslattarVordur.festa(vordurEl, { fid: co.id, kerfi: 'brunakerfi', linur: linur, teg: vordurTeg,
+          eftirFyllingu: (n, vm) => { render(); vistaSidar(rep); toast('Afsláttur ' + String(vm.pct).replace('.', ',') + ' % settur á ' + n + (n === 1 ? ' línu' : ' línur')); } });
+      };
+      vordurTeikna();
       const uppfaeraTolur = () => {
         blokk.querySelectorAll('[data-vsum]').forEach(sp => {
           const l = linur()[+sp.dataset.vsum]; if (l) sp.textContent = fmtKr(vLina(l));
@@ -1474,7 +1486,7 @@
       blokk.querySelectorAll('[data-vk]').forEach(inp => inp.addEventListener('input', () => {
         const l = linur()[+inp.dataset.vi]; if (!l) return;
         l[inp.dataset.vk] = (inp.dataset.vk === 'name' || num(inp.value) == null) ? inp.value : String(num(inp.value));   // geymt hreint, birt með punkti
-        uppfaeraTolur(); vistaSidar(rep);
+        uppfaeraTolur(); vordurTeikna(); vistaSidar(rep);
       }));
       // 05.10.2026: `change` endursneið AÐEINS töluna (þúsundapunkt) og vistaði ekki — og af því
       // vistunin hékk eingöngu á `input` með 900 ms töf átti papp 365 (sem sendir blur/change/
@@ -1647,7 +1659,14 @@
     const klara = w.querySelector('#_bkc-klara');
     if (klara && repNow) klara.addEventListener('click', async () => {
       if (klara.disabled) return;
-      if (window.Vidvaranir && !(await Vidvaranir.spyrja('bk:' + co.id, athugaBk(repNow, true), { titill: 'Áður en skoðun er kláruð', afram: 'Klára samt' }))) return;
+      // 09.12.2026 (554): afsláttarhópur félagsins er sannreyndur áður en reikningsdrögin verða til — ábending, aldrei læsing
+      const vvKlara = athugaBk(repNow, true);
+      try {
+        const afslEl = () => w.querySelectorAll('[data-vrep="' + repNow.id + '"] [data-vk="afsl"]');
+        if (window.AfslattarVordur) vvKlara.push(...(await AfslattarVordur.vidvorun(co.id, 'brunakerfi', (repNow.data && repNow.data.verd && repNow.data.verd.linur) || [], { teg: vordurTeg, el: afslEl })));
+        else vvKlara.push({ t: 'Afsláttarhópur félagsins var ekki sannreyndur', nanar: 'Afsláttarvörðurinn er ekki hlaðinn — athugaðu afsláttinn á línunum.' });
+      } catch (_) { vvKlara.push({ t: 'Afsláttarhópur félagsins var ekki sannreyndur', nanar: 'Athugaðu afsláttinn á línunum.' }); }
+      if (window.Vidvaranir && !(await Vidvaranir.spyrja('bk:' + co.id, vvKlara, { titill: 'Áður en skoðun er kláruð', afram: 'Klára samt' }))) return;
       const heiti = klara.textContent; klara.disabled = true; klara.textContent = 'Klára skoðun…';
       try {
         if (_vistT) { clearTimeout(_vistT); _vistT = null; const bb = _vistBid; _vistBid = {}; await Promise.all(Object.keys(bb).map(k => vistaVerdlinur(bb[k]))); }

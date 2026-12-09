@@ -508,7 +508,12 @@
     const ktd = String(S.co.kennitala || '').replace(/\D/g, '');
     if (ktd.length !== 10) vv.push({ t: 'Kennitölu vantar á fyrirtækið', nanar: 'Reikningurinn verður til án kennitölu — skráðu hana á prófílnum áður en krafa er send.', el: root && root.querySelector('[data-gr-co]') });
     if (!S.co.customer_base_id) vv.push({ t: 'Greiðanda vantar', nanar: 'Fyrirtækið er ekki tengt greiðanda — krafa verður ekki send fyrr en hann er tengdur.', el: root && root.querySelector('[data-gr-co]') });
-    if (S.hopur && !S.w.linur.some((l) => num(l.afsl) > 0)) vv.push({ t: 'Fyrirtækið er í afsláttarhópnum „' + S.hopur + '"', nanar: 'Hópverð eru ekki sett sjálfkrafa á þessa síðu og engin lína ber afslátt.', el: root && root.querySelector('[data-gr-co]') });
+    // 09.12.2026 (554): beri hópurinn afslátt á þessu kerfi segir vörðurinn nákvæmlega hvaða línur vantar hann; annars stendur almenna ábendingin
+    let vvHopur = [];
+    try { if (window.AfslattarVordur && S.kerfi !== 'slokkvitaeki') vvHopur = await AfslattarVordur.vidvorun(S.co.id, S.kerfi, S.w.linur, { el: () => (root ? root.querySelectorAll('[data-gr="afsl"]') : null) }); }
+    catch (_) { vvHopur = [{ t: 'Afsláttarhópur félagsins var ekki sannreyndur', nanar: 'Athugaðu afsláttinn á línunum.' }]; }
+    if (vvHopur.length) vv.push(...vvHopur);
+    else if (S.hopur && !S.w.linur.some((l) => num(l.afsl) > 0)) vv.push({ t: 'Fyrirtækið er í afsláttarhópnum „' + S.hopur + '"', nanar: 'Hópverð eru ekki sett sjálfkrafa á þessa síðu og engin lína ber afslátt.', el: root && root.querySelector('[data-gr-co]') });
     if (r.vantar) vv.push({ t: r.vantar === 1 ? 'Ein lína er án verðs' : r.vantar + ' línur eru án verðs', nanar: 'Lína án verðs fer ekki á reikninginn.', el: root && root.querySelector('[data-gr-price=""]') });
     if (S.teg === 'utkall' && !S.w.linur.some((l) => /akstur|útkall|utkall/i.test(l.name))) vv.push({ t: 'Enginn akstur eða útkallsgjald', nanar: 'Útkall ber yfirleitt akstur — bættu honum við ef hann á að fara á reikninginn.', el: root && root.querySelector('[data-gr="listaleit"]') });
     // tvísmellur / endurhleðsla: eins drög á sama fyrirtæki síðustu 3 mín.

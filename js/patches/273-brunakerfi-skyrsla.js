@@ -705,6 +705,7 @@
       '<button type="button" class="_bks-hb" id="_bks-v-edit" style="background:#fff;border:1px solid #d0d4da;color:#334155;min-height:37px;border-radius:8px;padding:8px 12px;font-size:12.5px;font-weight:700;cursor:pointer">🏷 Breyta verðlista</button>' +
     '</div>' +
     (m.linur.length ?
+      '<div id="_bks-v-vordur"></div>' +   // 09.12.2026: afsláttarhópur félagsins (554) — sést áður en reikningur verður til
       '<div class="_bks-vhead"><span>Liður</span><span style="text-align:center">Magn</span><span style="text-align:right">Einingaverð</span><span style="text-align:center">Afsl.%</span><span style="text-align:right">Samtals án vsk</span><span></span></div>' +
       m.linur.map((l, i) =>
         '<div class="_bks-vrow">' +
@@ -1035,6 +1036,16 @@
     const m = model();
     if (!m.linur.length) { toast('Engar verðlínur — reiknaðu (⚡) eða bættu við línum fyrst.', true); return; }
     const prev = S.data.verd.sale_num;
+    // 09.12.2026 (554): afsláttarhópur félagsins er sannreyndur ÁÐUR en reikningurinn verður til — ábending, aldrei læsing
+    if (window.Vidvaranir && Vidvaranir.spyrja) {
+      let vv;
+      try {
+        vv = window.AfslattarVordur
+          ? await AfslattarVordur.vidvorun(S.co.id, 'brunakerfi', S.data.verd.linur, { teg: l => l.teg || tegAgiskun(l.name), el: () => document.querySelectorAll('#_bks-verd [data-vk="afsl"]') })
+          : [{ t: 'Afsláttarhópur félagsins var ekki sannreyndur', nanar: 'Afsláttarvörðurinn er ekki hlaðinn — athugaðu afsláttinn á línunum.' }];
+      } catch (_) { vv = [{ t: 'Afsláttarhópur félagsins var ekki sannreyndur', nanar: 'Athugaðu afsláttinn á línunum.' }]; }
+      if (vv.length && !(await Vidvaranir.spyrja('bks-afsl:' + S.co.id, vv, { titill: 'Áður en reikningur er búinn til', afram: 'Búa til reikning samt' }))) return;
+    }
     if (!confirm((prev ? 'Reikningur ' + prev + ' er þegar til fyrir þessa skýrslu.\nBúa til ANNAN reikning?\n\n' : '') +
       'Búa til reikning upp á ' + fmtKr(m.verdTotal) + ' m. vsk fyrir ' + (S.co.nafn || '') + ' og setja í Kröfu yfirlit?')) return;
     // Línu-afslátturinn er BAKAÐUR inn í einingaverðið og merktur í lýsingunni
@@ -1070,6 +1081,15 @@
   function wireVerd(w) {
     const box = w.querySelector('#_bks-verd'); if (!box) return;
     const rerender = () => { box.innerHTML = verdBodyHtml(); wireVerd(w); };
+    // 09.12.2026 (554): afsláttarhópur félagsins sést í spjaldinu; takkinn fyllir AÐEINS auða afsláttarreiti á skoðunarlínum
+    const vordurEl = box.querySelector('#_bks-v-vordur');
+    const vordurTeikna = () => {
+      if (!vordurEl || !S.co || S.co.id == null) return;
+      if (!window.AfslattarVordur) { vordurEl.textContent = 'Afsláttarvörðurinn er ekki hlaðinn — sannreyndu afsláttinn á línunum.'; return; }
+      AfslattarVordur.festa(vordurEl, { fid: S.co.id, kerfi: 'brunakerfi', linur: () => S.data.verd.linur, teg: l => l.teg || tegAgiskun(l.name),
+        eftirFyllingu: (n, vm) => { markDirty(); rerender(); toast('Afsláttur ' + String(vm.pct).replace('.', ',') + ' % settur á ' + n + (n === 1 ? ' línu' : ' línur')); } });
+    };
+    vordurTeikna();
     const inv = box.querySelector('#_bks-v-invoice');
     if (inv) inv.addEventListener('click', () => { inv.disabled = true; createInvoice(rerender).finally(() => { inv.disabled = false; }); });
     const auto = box.querySelector('#_bks-v-auto');
@@ -1141,6 +1161,7 @@
         if (kids[1]) { const b = kids[1].querySelector('b'); if (b) b.textContent = fmtKr(m.verdVsk); }
         const big = tot.querySelector('._big span:last-child'); if (big) big.textContent = fmtKr(m.verdTotal);
       }
+      vordurTeikna();   // línan um afsláttarhópinn fylgir innslættinum (annar hnútur — fókusinn í reitnum stendur)
     }));
   }
 
