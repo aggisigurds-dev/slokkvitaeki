@@ -456,6 +456,133 @@
   let _hlAfgrNum = new Set();      // num draga sem bíða í afgreiðslu (verkbeiðni „ready", engin á verkstæði — 143)
   //   ALLAR verkbeiðnir, ekki bara „R-…-V1": sumar heita sama nafni og salan (R-001002) — 143 les þær líka.
   let _hlById = new Map();         // id → sala í gagnasafninu sem er teiknað
+
+  // ── Posinn (Teya) í tímalínunni (09.12.2026) ─────────────────────────────────────────────────────────────────────
+  // Agnar: „látið merkjast við í bókhald út frá sala það sem er staðfest, jafnvel bæta við í tímalínuna kl. 17:05
+  // kortafærsla 3.990 kr sem hefur gleymst að skrá inn, svo maður geti kanski skráð inn hvað það var þeir sem muna".
+  //   • ✓ posi   — kortasala sem posinn tók við (pörun Brunahólf → Bókhald → Teya: stada parad/stadfest).
+  //   • ✗ ekki í posa — skráð á kort, innan tímabils posagagnanna, en engin pöruð posafærsla.
+  //   • Óskráð kortagreiðsla — samþykkt posafærsla sem engin sala fannst fyrir: eigin röð í tímaröð, og starfsmaður
+  //     skrifar hvað þetta var (bok_posafaerslur.starfs_nota; grunnurinn stimplar hver og hvenær, sjá
+  //     brunaholf/sql/2026-12-09_posi_starfs_nota.sql). Pörunin sjálf er skrifuð af þjóninum, aldrei héðan.
+  // Sömu reglur og 552 (posastaðfesting á Sölusíðu). Engin röð verður til í `solur` héðan.
+  const POSI_FRA = '2026-05-04';   // fyrsta kortasala kerfisins (yfirlit.kerfiFra, mælt 09.12.2026) — eldri posafærslur eiga enga sölu
+  let _posi = null;                // { bySala: Map(sölu-id → posafærsla), ansolu: [posafærsla], til: 'YYYY-MM-DD' }
+  async function saekjaPosi(SB) {
+    try {
+      const radir = await DB.fetchAll((from, to) => SB.from('bok_posafaerslur')
+        .select('id,tegund,faersludagur,timi,upphaed,teya_stada,stada,matched_sala_id,starfs_nota,starfs_nota_af,starfs_nota_tima')
+        .gte('faersludagur', POSI_FRA).order('faersludagur', { ascending: false }).order('id').range(from, to));
+      if (!radir || !radir.length) { _posi = null; return; }   // ekkert lesið (t.d. ekki innskráður) → engin merki, ekkert ✗
+      const bySala = new Map(), ansolu = [];
+      let til = '';
+      radir.forEach(t => {
+        if (t.faersludagur > til) til = t.faersludagur;
+        if ((t.stada === 'parad' || t.stada === 'stadfest') && t.matched_sala_id) bySala.set(String(t.matched_sala_id), t);
+        else if (t.teya_stada === 'SAMÞYKKT' && t.stada !== 'hunsad') ansolu.push(t);
+      });
+      _posi = { bySala, ansolu, til };
+    } catch (_) { _posi = null; }
+  }
+  const posiIso = t => t.faersludagur + 'T' + String(t.timi || '00:00:00').slice(0, 8) + 'Z';   // Ísland = UTC
+  const posiKr = t => (t.tegund === 'REFUND' ? -1 : 1) * (+t.upphaed || 0);
+  const POSI_MERKI = 'display:block;width:fit-content;margin-top:3px;padding:1px 6px;border-radius:4px;font:700 10px/1.5 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.02em;';
+  function posiMerki(s) {
+    if (!_posi || !s || s._posi || s.is_credit) return '';
+    const t = _posi.bySala.get(String(s.id));
+    if (t) return '<span class="hl2-posi ok" style="' + POSI_MERKI + 'color:#166534;background:#dcfce7;border:1px solid #86efac" title="Posinn (Teya) tók við ' + esc(fmtDate(posiIso(t)) + ' ' + fmtTime(posiIso(t))) + '">✓ posi</span>';
+    if (String(s.greitt_med || '').toLowerCase() === 'kort' && String(s.status || '') === 'final' && Math.round(+s.samtals || 0) !== 0) {
+      const d = String(s.paid_at || s.created_at || '').slice(0, 10);
+      if (d >= POSI_FRA && d <= _posi.til) return '<span class="hl2-posi nei" style="' + POSI_MERKI + 'color:#991b1b;background:#fee2e2;border:1px solid #fca5a5" title="Skráð á kort en posinn (Teya) hefur enga pöraða færslu fyrir þessa sölu">✗ ekki í posa</span>';
+    }
+    return '';
+  }
+  // Óskráðar kortagreiðslur sem raðir í listanum — aðeins í „Allt", utan kennitölusýnar og uppruna-síu, innan tímabilsins.
+  function posiRadir(q) {
+    if (!_posi || !_posi.ansolu.length || _state.mode === 'kt' || _state.filter !== 'all' || _state.uppr) return [];
+    const m = _state.month || new Date();
+    let fra = POSI_FRA, til = '9999-12-31';
+    if (_state.scope === 'month') { const { start, end } = monthBounds(m); fra = start.toISOString().slice(0, 10); til = new Date(end - 1).toISOString().slice(0, 10); }
+    else if (_state.scope === 'year') { fra = m.getFullYear() + '-01-01'; til = m.getFullYear() + '-12-31'; }
+    return _posi.ansolu.filter(t => t.faersludagur >= fra && t.faersludagur <= til).filter(t => {
+      if (!q) return true;
+      return ['posi', 'kort', 'óskráð', String(Math.round(+t.upphaed)), t.starfs_nota || ''].join(' ').toLowerCase().includes(q);
+    }).map(t => {
+      const iso = posiIso(t);
+      return { _posi: t, id: 'posi-' + t.id, num: 'POSI', customer_nafn: 'Óskráð kortagreiðsla', created_at: iso, paid_at: iso, updated_at: iso,
+        samtals: posiKr(t), greitt_med: 'kort', is_credit: false, source: 'posi' };   // engin `status`: þetta er ekki sala (aldrei skrifað)
+    });
+  }
+  function posiNotaHtml(t) {
+    if (!t.starfs_nota) return '<span class="hl2-dauft" style="display:block;font-size:12px;margin-top:2px">Hver man hvað þetta var?</span>';
+    return '<span style="display:block;font-size:12px;margin-top:2px;color:#334155">„' + esc(t.starfs_nota) + '“ <i style="color:#64748b">— ' +
+      esc(t.starfs_nota_af || '') + (t.starfs_nota_tima ? ' ' + esc(fmtDate(t.starfs_nota_tima)) : '') + '</i></span>';
+  }
+  function posiTakki(t) {
+    return '<button class="_hr-posi-nota hl2-silfur" data-pid="' + esc(t.id) + '" type="button" title="Skrifa hvað þessi kortagreiðsla var — sá sem man">' +
+      IKON.edit + (t.starfs_nota ? 'Breyta' : 'Hvað var þetta?') + '</button>';
+  }
+  function posiRodHtml(r) {
+    const t = r._posi, refund = t.tegund === 'REFUND';
+    return '<tr class="hl2-posi-rod" style="background:#fffbeb">' +
+      '<td><span class="hl2-d">' + esc(fmtDate(r.created_at)) + '</span><span class="hl2-t">' + esc(fmtTime(r.created_at)) + '</span></td>' +
+      '<td><span class="hl2-num">POSI</span>' + '<span class="hl2-tag">Teya</span></td>' +
+      '<td><span class="hl2-nafn">' + (refund ? 'Endurgreiðsla á posa án sölu' : 'Kortagreiðsla án sölu') + '</span>' + posiNotaHtml(t) + '</td>' +
+      '<td><span class="hl2-upp">Posi</span></td>' +
+      '<td><span class="hl2-d grn">' + esc(fmtDate(r.created_at)) + '</span><span class="hl2-t">' + esc(fmtTime(r.created_at)) + '</span></td>' +
+      '<td>' + methodBtn('kort') + '</td>' +
+      '<td>' + plata('Óskráð', 'gull') + '</td>' +
+      '<td class="r">' + amountHtml(r) + '</td>' +
+      '<td class="r"><span class="hl2-adg">' + posiTakki(t) + '</span></td>' +
+    '</tr>';
+  }
+  function posiKortHtml(r) {
+    const t = r._posi;
+    return '<div class="hl2-mcard" style="background:#fffbeb">' +
+      '<div class="hl2-mtop"><span class="hl2-num">POSI</span><span class="hl2-t inl">' + esc(fmtDate(r.created_at)) + ' · ' + esc(fmtTime(r.created_at)) + '</span>' + amountHtml(r) + '</div>' +
+      '<div class="hl2-mnafn">' + (t.tegund === 'REFUND' ? 'Endurgreiðsla á posa án sölu' : 'Kortagreiðsla án sölu') + posiNotaHtml(t) + '</div>' +
+      '<div class="hl2-mtags">' + methodBtn('kort') + plata('Óskráð', 'gull') + '<span class="hl2-upp">Posi</span></div>' +
+      '<div class="hl2-macts">' + posiTakki(t) + '</div>' +
+    '</div>';
+  }
+  // Lítill gluggi: textareitur + Vista/Hætta. Skilar texta (tómur = hreinsa) eða null ef hætt var við.
+  function posiSpyrja(titill, lysing, gildi) {
+    return new Promise(resolve => {
+      const bak = document.createElement('div');
+      bak.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(10,14,22,.55);display:flex;align-items:center;justify-content:center;padding:16px';
+      bak.innerHTML = '<div role="dialog" aria-modal="true" aria-label="' + esc(titill) + '" style="background:#fff;color:#141822;border-radius:12px;max-width:460px;width:100%;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.35);font-family:system-ui,sans-serif">' +
+        '<div style="font-weight:700;font-size:16px;margin-bottom:4px">' + esc(titill) + '</div>' +
+        '<div style="color:#475569;font-size:13px;margin-bottom:10px">' + esc(lysing) + '</div>' +
+        '<textarea maxlength="500" rows="3" style="width:100%;box-sizing:border-box;font:inherit;font-size:14px;padding:8px;border:1px solid #cbd5e1;border-radius:8px;resize:vertical" placeholder="t.d. 2 kg dufttæki, Jón á Selfossi — gleymdist að skrá">' + esc(gildi || '') + '</textarea>' +
+        '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">' +
+          '<button type="button" data-h style="min-height:44px;padding:0 16px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;cursor:pointer">Hætta við</button>' +
+          '<button type="button" data-v style="min-height:44px;padding:0 16px;border-radius:8px;border:0;background:#1f2937;color:#fff;font-weight:700;cursor:pointer">Vista</button>' +
+        '</div></div>';
+      const ta = bak.querySelector('textarea');
+      const loka = v => { bak.remove(); document.removeEventListener('keydown', lykill, true); resolve(v); };
+      const lykill = e => { if (e.key === 'Escape') { e.preventDefault(); loka(null); } };
+      bak.addEventListener('click', e => { if (e.target === bak) loka(null); });
+      bak.querySelector('[data-h]').addEventListener('click', () => loka(null));
+      bak.querySelector('[data-v]').addEventListener('click', () => loka(ta.value));
+      document.addEventListener('keydown', lykill, true);
+      document.body.appendChild(bak);
+      ta.focus();
+    });
+  }
+  async function posiNota(pid) {
+    const t = _posi && _posi.ansolu.find(x => String(x.id) === String(pid));
+    if (!t) return;
+    const lysing = 'Posinn tók við ' + fmtKr(posiKr(t)) + ' ' + fmtDate(posiIso(t)) + ' kl. ' + fmtTime(posiIso(t)) +
+      ' en engin sala fannst. Skrifaðu hvað þetta var. Sala sem er síðan skráð parast sjálf og röðin hverfur.';
+    const svar = await posiSpyrja('Hvað var þessi kortagreiðsla?', lysing, t.starfs_nota || '');
+    if (svar == null) return;
+    const SB = getSB(); if (!SB) return;
+    const r = await SB.from('bok_posafaerslur').update({ starfs_nota: svar }).eq('id', t.id).select('starfs_nota,starfs_nota_af,starfs_nota_tima');
+    if (r.error || !r.data || !r.data.length) { alert('Athugasemdin vistaðist ekki' + (r.error ? ': ' + r.error.message : ' (enginn aðgangur).')); return; }
+    Object.assign(t, r.data[0]);
+    render();
+  }
+
   async function saekjaOgreittSamhengi(SB) {
     try {
       const [kr, vb] = await Promise.all([
@@ -596,6 +723,7 @@
     // blaðsíðufletta nú; `id` raðar sölum sem deila created_at.
     const scope = _state.scope;
     const samhengi = saekjaOgreittSamhengi(SB);   // 05.10.2026: Ógreitt + uppruni kreditnóta, samhliða aðalsókninni
+    const posiSokn = saekjaPosi(SB);              // 09.12.2026: Teya-posinn (✓ á kortasölur + óskráðar kortagreiðslur)
     let rows;
     try {
       rows = await DB.fetchAll((from, to) => {
@@ -613,6 +741,7 @@
       });
     } catch (e) { if (rid !== _state.req) return; main.innerHTML = '<div style="padding:32px;color:#dc2626">Villa: ' + esc((e && e.message) || e) + '</div>'; return; }
     await samhengi;
+    await posiSokn;
     if (rid !== _state.req) return;
     _state.all = rows;
 
@@ -684,7 +813,9 @@
     _hlCreditedIds = new Set(all.filter(r => r.is_credit && r.credit_of != null).map(r => r.credit_of));
     _hlById = new Map(all.map(r => [String(r.id), r]));
     const q = String(_state.search || '').trim().toLowerCase();
-    const rows = sortRows(applyFilter(all).filter(r => searchMatch(r, q)));
+    // 09.12.2026: óskráðar kortagreiðslur (posi án sölu) raðast inn í tímaröðina — aðeins í sýndu röðinni, aldrei í
+    // `all`, svo þær snerta hvorki tölurnar efst, CSV né síurnar.
+    const rows = sortRows(applyFilter(all).filter(r => searchMatch(r, q)).concat(posiRadir(q)));
 
     // Totals computed against the FULL month, not the filter — gives a stable
     // picture of the month while the chips slice the visible list.
@@ -860,6 +991,9 @@ ${''/* 08.10.2026 (Agnar: „i dont think i need a sumary of kreditfært"): Kred
     });
     main.querySelectorAll('._hr-edit').forEach(b => {
       b.addEventListener('click', () => breytaSolu(b.dataset.id));
+    });
+    main.querySelectorAll('._hr-posi-nota').forEach(b => {
+      b.addEventListener('click', () => posiNota(b.dataset.pid));
     });
     main.querySelectorAll('._hr-bakfaera-nyjan').forEach(b => {
       b.addEventListener('click', () => bakfaeraOgNytt(b.dataset.id));
@@ -1094,6 +1228,7 @@ ${''/* 08.10.2026 (Agnar: „i dont think i need a sumary of kreditfært"): Kred
     return '<div class="hl2-skrun"><table class="hl2-tafla' + (thett ? ' thett' : '') + '">' + head + '<tbody>' + body + '</tbody></table></div>';
   }
   function rodHtml(s, thett) {
+    if (s._posi) return posiRodHtml(s);
     const adg = thett
       ? actionDefs(s).map(iconBtn).join('')
       : '<button class="_hr-view hl2-ib" data-id="' + s.id + '" type="button" title="Skoða / prenta / vista PDF" aria-label="PDF fyrir ' + esc(s.num || '') + '">' + IKON.pdf + '</button>' +
@@ -1103,7 +1238,7 @@ ${''/* 08.10.2026 (Agnar: „i dont think i need a sumary of kreditfært"): Kred
       '<td>' + numHtml(s.num) + typeBtnFor(s) + '</td>' +
       '<td><span class="hl2-nafn">' + custNameHtml(s) + '</span>' + ktCell(s.customer_kt) + '</td>' +
       '<td><span class="hl2-upp">' + esc(uppruni(s).stutt) + '</span></td>' +
-      '<td>' + greittCell(s) + '</td>' +
+      '<td>' + greittCell(s) + posiMerki(s) + '</td>' +
       '<td>' + methodBtn(s.greitt_med) + '</td>' +
       '<td>' + kMark(s, statusBtnFor(s), 'ribbon') + '</td>' +
       '<td class="r">' + amountHtml(s) + '</td>' +
@@ -1130,6 +1265,7 @@ ${''/* 08.10.2026 (Agnar: „i dont think i need a sumary of kreditfært"): Kred
     return '<div class="hl2-mlist">' + radaBarHtml() + rows.map(cardMobileHtml).join('') + '</div>';
   }
   function cardMobileHtml(s) {
+    if (s._posi) return posiKortHtml(s);
     const k = ktCell(s.customer_kt);
     const greittAnnan = s.paid_at && fmtDate(s.paid_at) !== fmtDate(s.created_at);
     return '<div class="hl2-mcard">' +
@@ -1138,7 +1274,7 @@ ${''/* 08.10.2026 (Agnar: „i dont think i need a sumary of kreditfært"): Kred
       (k ? '<div class="hl2-mkt">' + k + '</div>' : '') +
       '<div class="hl2-mtags">' + typeBtnFor(s) + methodBtn(s.greitt_med) + kMark(s, statusBtnFor(s), 'ribbon') +
         '<span class="hl2-upp">' + esc(uppruni(s).stutt) + '</span>' +
-        (greittAnnan ? '<span class="hl2-d grn inl">Greitt ' + esc(fmtDate(s.paid_at)) + '</span>' : '') + '</div>' +
+        (greittAnnan ? '<span class="hl2-d grn inl">Greitt ' + esc(fmtDate(s.paid_at)) + '</span>' : '') + posiMerki(s).replace('display:block;', 'display:inline-block;') + '</div>' +
       '<div class="hl2-macts">' + actsAbtn(s) + '</div>' +
     '</div>';
   }

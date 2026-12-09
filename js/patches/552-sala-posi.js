@@ -38,7 +38,7 @@
     const til = sidast.data[0].faersludagur;
     const fra = new Date(Date.parse(til) - (DAGAR - 1) * 86400000).toISOString().slice(0, 10);
     const [t, s] = await Promise.all([
-      c.from('bok_posafaerslur').select('id,tegund,faersludagur,timi,upphaed,teya_stada,stada,matched_sala_id,nota').gte('faersludagur', fra).limit(1000),
+      c.from('bok_posafaerslur').select('id,tegund,faersludagur,timi,upphaed,teya_stada,stada,matched_sala_id,nota,starfs_nota,starfs_nota_af').gte('faersludagur', fra).limit(1000),
       c.from('solur').select('id,num,customer_nafn,samtals,greitt_med,paid_method,paid_at,created_at').eq('status', 'final').or('created_at.gte.' + fra + ',paid_at.gte.' + fra).limit(1000),
     ]);
     if (t.error || s.error) return null;
@@ -60,7 +60,7 @@
       + (g.ansolu.length ? '<span style="color:#92400e;font-weight:700">? ' + g.ansolu.length + ' posafærslur án sölu</span>' : '') + '</button>';
     if (opid) {
       h += '<div style="max-height:50vh;overflow:auto">'
-        + g.ansolu.map((t) => rod('?', '#92400e', 'Posinn tók við ' + d(t.faersludagur) + ' ' + String(t.timi).slice(0, 5) + (t.tegund === 'REFUND' ? ' (endurgreiðsla)' : ''), kr((t.tegund === 'REFUND' ? -1 : 1) * t.upphaed), esc(t.nota || 'engin sala fannst'))).join('')
+        + g.ansolu.map((t) => rod('?', '#92400e', 'Posinn tók við ' + d(t.faersludagur) + ' ' + String(t.timi).slice(0, 5) + (t.tegund === 'REFUND' ? ' (endurgreiðsla)' : ''), kr((t.tegund === 'REFUND' ? -1 : 1) * t.upphaed), (t.starfs_nota ? '📝 „' + esc(t.starfs_nota) + '“ — ' + esc(t.starfs_nota_af || '') : esc(t.nota || 'engin sala fannst')))).join('')
         + g.kort.map((x) => {
           const nyrri = x.at.slice(0, 10) > g.til, nafn = esc((x.s.num || 'sala ' + x.s.id) + ' · ' + (x.s.customer_nafn || '—') + ' · ' + dags(x.at));
           return x.t ? rod('✓', '#166534', nafn, kr(x.s.samtals), 'posi ' + d(x.t.faersludagur) + ' ' + String(x.t.timi).slice(0, 5))
