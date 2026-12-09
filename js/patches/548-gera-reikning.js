@@ -190,9 +190,20 @@
   function baetaVid(lidur) {
     const til = S.w.linur.find((l) => l.src === lidur.id);
     if (til) { til.qty = fmtInn(num(til.qty) + 1); }
-    else S.w.linur.push({ lid: 'g' + (_nextLid++), src: lidur.id, name: lidur.nafn, qty: '1', price: lidur.verd != null ? fmtInn(lidur.verd) : '', afsl: '', ein: lidur.eining || '', pid: lidur.pid || null });
+    else S.w.linur.push({ lid: 'g' + (_nextLid++), src: lidur.id, name: lidur.nafn, qty: '1', price: lidur.verd != null ? fmtInn(lidur.verd) : '', afsl: '', ein: lidur.eining || '', pid: lidur.pid || null, teg: tegAfLid(lidur) });
     breytt(); teikna();
   }
+  // 09.12.2026 (554): tegund línu fyrir afsláttarvörðinn — vara úr vöruskrá (pid) og varahlutir/efni bera ekki hópafslátt
+  // þjónustunnar, vinna og akstur ekki heldur. Eldri drög bera ekki `teg`: pid segir þá til um vöru, annað telst þjónusta.
+  function tegAfLid(lidur) {
+    if (!lidur) return 'thjonusta';
+    if (lidur.pid) return 'vara';
+    const h = String(lidur.hopur || '').toLowerCase();
+    if (/varahlut|efni|vörur|vorur/.test(h)) return 'vara';
+    if (/vinna|akstur/.test(h)) return 'vinna';
+    return 'thjonusta';
+  }
+  const tegAfLinu = (l) => (l && (l.teg || (l.pid ? 'vara' : ''))) || 'thjonusta';
   function frjals() { S.w.linur.push({ lid: 'g' + (_nextLid++), src: null, name: '', qty: '1', price: '', afsl: '', ein: '', pid: null, ny: true }); breytt(); teikna(); }
   // SAMA sían og í 546 reikna(): magn > 0, heiti, verð > 0 — notuð til að para vörunúmer við línurnar sem reikna skilar
   const gild = (l) => num(l.qty) > 0 && String(l.name || '').trim() && num(l.price) > 0;
@@ -510,7 +521,9 @@
     if (!S.co.customer_base_id) vv.push({ t: 'Greiðanda vantar', nanar: 'Fyrirtækið er ekki tengt greiðanda — krafa verður ekki send fyrr en hann er tengdur.', el: root && root.querySelector('[data-gr-co]') });
     // 09.12.2026 (554): beri hópurinn afslátt á þessu kerfi segir vörðurinn nákvæmlega hvaða línur vantar hann; annars stendur almenna ábendingin
     let vvHopur = [];
-    try { if (window.AfslattarVordur && S.kerfi !== 'slokkvitaeki') vvHopur = await AfslattarVordur.vidvorun(S.co.id, S.kerfi, S.w.linur, { anTakka: true, el: () => (root ? root.querySelectorAll('[data-gr="afsl"]') : null) }); }
+    // Búðarsala er utan varðarins (vörur bera ekki hópafslátt þjónustunnar). Ramminn fer á afsláttarreiti LÍNANNA ([data-gr-f]) —
+    // ekki á hakið „Afsláttur félagsins" ([data-gr]), þar sem smellur tæki almenna afsláttinn af.
+    try { if (window.AfslattarVordur && S.kerfi !== 'slokkvitaeki' && S.teg !== 'bud') vvHopur = await AfslattarVordur.vidvorun(S.co.id, S.kerfi, S.w.linur, { anTakka: true, teg: tegAfLinu, el: (nr) => (root ? Array.from(root.querySelectorAll('[data-gr-f="afsl"]')).filter((e, i) => !nr || nr.indexOf(i) >= 0) : null) }); }
     catch (_) { vvHopur = [{ t: 'Afsláttarhópur félagsins var ekki sannreyndur', nanar: 'Athugaðu afsláttinn á línunum.' }]; }
     if (vvHopur.length) vv.push(...vvHopur);
     else if (S.hopur && !S.w.linur.some((l) => num(l.afsl) > 0)) vv.push({ t: 'Fyrirtækið er í afsláttarhópnum „' + S.hopur + '"', nanar: 'Hópverð eru ekki sett sjálfkrafa á þessa síðu og engin lína ber afslátt.', el: root && root.querySelector('[data-gr-co]') });

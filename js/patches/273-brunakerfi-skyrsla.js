@@ -518,7 +518,25 @@
       if (act === 'report') return setMode('report');
       if (act === 'print') { setMode('report'); setTimeout(() => window.print(), 500); return; }
       if (act === 'save') { try { await saveDraft(); toast('Drög vistuð ✓'); } catch (err) { toast('Villa við vistun: ' + (err.message || err), true); } return; }
-      if (act === 'final') { await finalize(b); return; }
+      if (act === 'final') {
+        // 09.12.2026 (554): lokun skýrslunnar stofnar reikningsdrög (291) — afsláttarhópur félagsins er sannreyndur áður, í sama
+        // glugga og á hinum leiðunum. Lásinn er tekinn Á UNDAN lestrinum (netkall) svo tvísmellur ljúki ekki skýrslunni tvisvar.
+        // Beri skýrslan þegar reikning verða engin ný drög til og þá er ekki spurt. Ábending, aldrei læsing.
+        if (b.disabled) return;
+        b.disabled = true;
+        let afram = true;
+        try {
+          const tilReikn = !!(S && S.data && S.data.verd && S.data.verd.sale_id);
+          if (!tilReikn && window.Vidvaranir && Vidvaranir.spyrja && window.AfslattarVordur && S && S.co && S.co.id != null) {
+            const vv = await AfslattarVordur.vidvorun(S.co.id, 'brunakerfi', (S.data.verd && S.data.verd.linur) || [],
+              { teg: l => l.teg || tegAgiskun(l.name), el: (nr) => Array.from(document.querySelectorAll('#_bks-verd [data-vk="afsl"]')).filter(e => !nr || nr.indexOf(+e.dataset.vi) >= 0) });
+            if (vv.length) afram = await Vidvaranir.spyrja('bks-final:' + S.co.id, vv, { titill: 'Áður en skýrslunni er lokið og reikningsdrög verða til', afram: 'Ljúka samt' });
+          }
+        } catch (_) { afram = true; }
+        if (!afram) { b.disabled = false; return; }   // „Laga fyrst": takkinn opnast aftur
+        try { await finalize(b); } finally { b.disabled = false; }   // finalize opnar takkann sjálft nema það hætti snemma
+        return;
+      }
     });
     window.addEventListener('beforeunload', e => { if (_dirty && S) { e.preventDefault(); e.returnValue = ''; } });
     return ov;
@@ -1041,7 +1059,7 @@
       let vv;
       try {
         vv = window.AfslattarVordur
-          ? await AfslattarVordur.vidvorun(S.co.id, 'brunakerfi', S.data.verd.linur, { teg: l => l.teg || tegAgiskun(l.name), el: () => document.querySelectorAll('#_bks-verd [data-vk="afsl"]') })
+          ? await AfslattarVordur.vidvorun(S.co.id, 'brunakerfi', S.data.verd.linur, { teg: l => l.teg || tegAgiskun(l.name), el: (nr) => Array.from(document.querySelectorAll('#_bks-verd [data-vk="afsl"]')).filter(e => !nr || nr.indexOf(+e.dataset.vi) >= 0) })
           : [{ t: 'Afsláttarhópur félagsins var ekki sannreyndur', nanar: 'Afsláttarvörðurinn er ekki hlaðinn — athugaðu afsláttinn á línunum.' }];
       } catch (_) { vv = [{ t: 'Afsláttarhópur félagsins var ekki sannreyndur', nanar: 'Athugaðu afsláttinn á línunum.' }]; }
       if (vv.length && !(await Vidvaranir.spyrja('bks-afsl:' + S.co.id, vv, { titill: 'Áður en reikningur er búinn til', afram: 'Búa til reikning samt' }))) return;

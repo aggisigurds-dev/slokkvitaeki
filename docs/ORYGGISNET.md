@@ -751,3 +751,17 @@ baseline rows and lowering the constant is how the net tightens over time.
 ## Vörður: vafra-staða (06.09.2026)
 
 `tools/audit-vafrastada.cjs` — staða gagna má ekki búa aðeins í vafra (localStorage/sessionStorage/state.ui) og lagaði kóðinn frá 05.–06.09.2026 (Krafa send / hub_state heilt) má ekki koma aftur. Bannmynstur = RAUTT strax; fjöldi vafra-lykla má ekki vaxa yfir grunnlínu (nýr lykill = meðvituð ákvörðun). Keyrir á báðum repóum. Regla: CLAUDE.md „SAMSTILLT MILLI VÉLA". Úttekt: brunaholf/docs/UTTEKT-VAFRASTADA-20260905.txt.
+
+## Vörður: afsláttarhópur fyrir reikning (09.12.2026)
+
+**Varin útkoma:** reikningsdrög verða aldrei til þegjandi án hópafsláttar félagsins, og hnapparnir sem stofna þau taka lásinn
+á undan öllum netlestri.
+
+- **Kóði:** `554-afslattarvordur.js` (`AfslattarVordur.meta / vidvorun / festa`) — les aðeins, 4 s þak á lestrinum. Kallað úr
+  `273` (Búa til reikning + lokahnappur), `274` (Klára skoðun), `291` (＋ Stofna drög, `onFinal`), `546` og `548`.
+- **Regla sem beit 09.12.2026:** `await` á undan `b.disabled = true` á hnappi sem stofnar drög opnar tvísmellsglugga. Fyrsta útgáfa
+  varðarins fór þannig í loftið (291 og 274): tvísmellur á kalt minni stofnaði tvenn drög. Lásinn er nú fyrsta skipun hlustarans.
+- **Vörður:** `tools/audit-afslattarvordur.cjs` keyrir `test/afslattarvordur.test.cjs` (raunverulegur texti smellihlustaranna gegn
+  hermdu neti). `tools/audit-rekstrarfelag-hopur.cjs` mælir í gögnunum að hver eign undir rekstrarfélagi með hóp beri hópinn.
+- **Utan varðarins, meðvitað:** vörur, varahlutir og efni, akstur og vinna, búðarsala; skýrsla sem ber þegar stofnaðan, sendan eða
+  greiddan reikning fær hvorki borða né fyllitakka.

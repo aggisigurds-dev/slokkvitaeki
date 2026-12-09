@@ -59,6 +59,24 @@
 
   /* ── VERÐLISTINN (502) ───────────────────────────────────────────────────────────────────────────────────── */
   const lidir = (listi) => { try { return (window.Verdlistar && Verdlistar.lidir && Verdlistar.lidir(listi)) || []; } catch (_) { return []; } };
+  // 09.12.2026 (554): tegund línu fyrir afsláttarvörðinn — varahlutir og efni bera ekki hópafslátt þjónustunnar, vinna og akstur
+  // ekki heldur. Lesið úr hópi liðarins í verðlistanum (id hópsins, og heiti hans ef hópurinn var búinn til í viðmótinu).
+  // Línur úr eldri vinnudrögum bera ekki `teg`: þá er flett upp á lið (lid) eða heiti. Óþekkt lína telst þjónusta.
+  function tegAfHop(id, heiti) {
+    const t = String(id || '') + ' ' + String(heiti || '').toLowerCase();
+    if (/varahlut|efni|vörur|vorur/.test(t)) return 'vara';
+    if (/vinna|akstur/.test(t)) return 'vinna';
+    return 'thjonusta';
+  }
+  function tegFall(listi) {
+    const afId = {}, afNafni = {};
+    try {
+      const L = window.Verdlistar && Verdlistar.get && Verdlistar.get(listi);
+      const hopar = {}; ((L && L.hopar) || []).forEach((h) => { hopar[h.id] = h.heiti; });
+      ((L && L.lidir) || []).forEach((x) => { const t = tegAfHop(x.hopur, hopar[x.hopur]); afId[x.id] = t; afNafni[String(x.nafn || '').trim().toLowerCase()] = t; });
+    } catch (_) {}
+    return (l) => (l && (l.teg || afId[l.lid] || afNafni[String(l.name || '').trim().toLowerCase()])) || 'thjonusta';
+  }
 
   /* ── HREINT: línurnar fylgja talningunni ────────────────────────────────────────────────────────────────── */
   // w = { linur, sleppt }; sjalf = [{ lid, qty, nafn, adeinsMedVerdi }]; L = liðir verðlistans. Skilar true ef eitthvað breyttist.
@@ -453,7 +471,7 @@
   function vordurTeikna(st, el) {
     const n = el && el.querySelector('[data-sr-vordur]'); if (!n || !st || !st.cfg) return;
     if (!window.AfslattarVordur) { n.textContent = 'Afsláttarvörðurinn er ekki hlaðinn — sannreyndu afsláttinn á línunum.'; return; }
-    AfslattarVordur.festa(n, { fid: st.cfg.fid, kerfi: st.cfg.kerfi, linur: () => st.w.linur,
+    AfslattarVordur.festa(n, { fid: st.cfg.fid, kerfi: st.cfg.kerfi, linur: () => st.w.linur, teg: tegFall(st.cfg.listi),
       eftirFyllingu: () => { st.ovistad = true; endurteikna(st, true); vistaSidar(st); } });
   }
 
@@ -547,7 +565,7 @@
           // 09.12.2026 (554): afsláttarhópur félagsins sannreyndur áður en reikningsdrögin verða til — ábending, aldrei læsing
           const vvK = vidvaranir(st);
           try {
-            if (window.AfslattarVordur) vvK.push(...(await AfslattarVordur.vidvorun(st.cfg.fid, st.cfg.kerfi, st.w.linur, { el: () => { const hh = hysill(st); return hh ? hh.querySelectorAll('[data-srk="afsl"]') : null; } })));
+            if (window.AfslattarVordur) vvK.push(...(await AfslattarVordur.vidvorun(st.cfg.fid, st.cfg.kerfi, st.w.linur, { teg: tegFall(st.cfg.listi), el: (nr) => { const hh = hysill(st); return hh ? Array.from(hh.querySelectorAll('.sr-vr')).filter((r) => !nr || nr.indexOf(+r.dataset.i) >= 0).map((r) => r.querySelector('[data-srk="afsl"]')).filter(Boolean) : null; } })));
             else vvK.push({ t: 'Afsláttarhópur félagsins var ekki sannreyndur', nanar: 'Afsláttarvörðurinn er ekki hlaðinn — athugaðu afsláttinn á línunum.' });
           } catch (_) { vvK.push({ t: 'Afsláttarhópur félagsins var ekki sannreyndur', nanar: 'Athugaðu afsláttinn á línunum.' }); }
           if (!(await Vidvaranir.spyrja('sr:' + lykill(st.cfg), vvK, { titill: 'Áður en reikningur er búinn til', afram: 'Búa til reikning samt' }))) return;

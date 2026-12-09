@@ -1461,8 +1461,13 @@
       // 09.12.2026 (554): afsláttarhópur félagsins sést í spjaldinu; takkinn fyllir AÐEINS auða afsláttarreiti á skoðunarlínum.
       // Ekkert er skrifað við opnun — aðeins þegar smellt er á takkann.
       const vordurEl = blokk.querySelector('[data-avrep]');
+      // Aðeins þar sem línurnar eiga enn eftir að verða að reikningi: skýrsla þessa árs sem ber engan reikning eða ósend drög.
+      // Lokin skýrsla með stofnaðan, sendan eða greiddan reikning fær hvorki borða né takka — takkinn breytti þá línum
+      // skýrslu sem stemmdi ekki lengur við útgefinn reikning.
+      const reiknLaest = (i) => !!(i && (i.status !== 'drog' || i.invoiced_at || i.krafa_sent_at || i.paid_at));
+      const vordurVirkur = +rep.year === NOW && !reiknLaest(rep._inv);
       const vordurTeikna = () => {
-        if (!vordurEl) return;
+        if (!vordurEl || !vordurVirkur) return;
         if (!window.AfslattarVordur) { vordurEl.textContent = 'Afsláttarvörðurinn er ekki hlaðinn — sannreyndu afsláttinn á línunum.'; return; }
         AfslattarVordur.festa(vordurEl, { fid: co.id, kerfi: 'brunakerfi', linur: linur, teg: vordurTeg,
           eftirFyllingu: (n, vm) => { render(); vistaSidar(rep); toast('Afsláttur ' + String(vm.pct).replace('.', ',') + ' % settur á ' + n + (n === 1 ? ' línu' : ' línur')); } });
@@ -1659,15 +1664,19 @@
     const klara = w.querySelector('#_bkc-klara');
     if (klara && repNow) klara.addEventListener('click', async () => {
       if (klara.disabled) return;
+      // Lásinn er tekinn Á UNDAN fyrsta await: lesturinn á afsláttarhópnum er netkall og tvísmellur á meðan kláraði skoðunina tvisvar
+      const heiti = klara.textContent; klara.disabled = true;
       // 09.12.2026 (554): afsláttarhópur félagsins er sannreyndur áður en reikningsdrögin verða til — ábending, aldrei læsing
       const vvKlara = athugaBk(repNow, true);
       try {
-        const afslEl = () => w.querySelectorAll('[data-vrep="' + repNow.id + '"] [data-vk="afsl"]');
+        const afslEl = (nr) => Array.from(w.querySelectorAll('[data-vrep="' + repNow.id + '"] [data-vk="afsl"]')).filter(e => !nr || nr.indexOf(+e.dataset.vi) >= 0);
         if (window.AfslattarVordur) vvKlara.push(...(await AfslattarVordur.vidvorun(co.id, 'brunakerfi', (repNow.data && repNow.data.verd && repNow.data.verd.linur) || [], { teg: vordurTeg, el: afslEl })));
         else vvKlara.push({ t: 'Afsláttarhópur félagsins var ekki sannreyndur', nanar: 'Afsláttarvörðurinn er ekki hlaðinn — athugaðu afsláttinn á línunum.' });
       } catch (_) { vvKlara.push({ t: 'Afsláttarhópur félagsins var ekki sannreyndur', nanar: 'Athugaðu afsláttinn á línunum.' }); }
-      if (window.Vidvaranir && !(await Vidvaranir.spyrja('bk:' + co.id, vvKlara, { titill: 'Áður en skoðun er kláruð', afram: 'Klára samt' }))) return;
-      const heiti = klara.textContent; klara.disabled = true; klara.textContent = 'Klára skoðun…';
+      let aframKlara = true;
+      try { aframKlara = !window.Vidvaranir || await Vidvaranir.spyrja('bk:' + co.id, vvKlara, { titill: 'Áður en skoðun er kláruð', afram: 'Klára samt' }); } catch (_) { aframKlara = true; }
+      if (!aframKlara) { klara.disabled = false; return; }   // „Laga fyrst": takkinn opnast aftur
+      klara.textContent = 'Klára skoðun…';
       try {
         if (_vistT) { clearTimeout(_vistT); _vistT = null; const bb = _vistBid; _vistBid = {}; await Promise.all(Object.keys(bb).map(k => vistaVerdlinur(bb[k]))); }
         if (_bladT) { clearTimeout(_bladT); _bladT = null; }

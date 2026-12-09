@@ -30,8 +30,10 @@
 (() => {
   'use strict';
   if (typeof window !== 'undefined' && window.AfslattarVordur) return;
-  const VERSION = '20261209b';
+  const VERSION = '20261209c';
   const GEYMT_MS = 60000;
+  const THAK_MS = 4000;     // lestur sem hangir lengur telst „ekki sannreynt" — takkinn sem bíður má aldrei standa dauður
+  const BRAST_MS = 5000;    // brostinn lestur er ekki endursóttur við hvern áslátt
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   // sama talnalestur og 273/274/291: 16.670 = 16670 (þúsundapunktur), 1,5 = 1.5
@@ -86,7 +88,7 @@
       const verd = num(l.price), magn = num(l.qty);
       if (!(verd > 0) || !(magn > 0)) return;                       // lína án verðs eða magns fer ekki á reikning
       const teg = inn.teg ? inn.teg(l) : l.teg;
-      if (teg === 'vara') return;                                    // vörur eru utan varðarins
+      if (teg === 'vara' || teg === 'efni') return;                  // vörur og varahlutir eru utan varðarins
       if (erUndan(l.name, teg, inn.E)) { ut.undan.push(i); return; }
       ut.taldar++;
       const a = num(l.afsl) || 0;
@@ -141,30 +143,44 @@
   const _geymt = new Map();   // fid → { t, v }
   const _iGangi = new Map();  // fid → Promise
   function ferskt(fid) { const g = _geymt.get(String(fid)); return g && (Date.now() - g.t) < GEYMT_MS ? g.v : null; }
+  const _brast = new Map();   // fid → tími síðasta brostna lesturs
+  async function lesa(fid) {
+    let v = { viss: false, tier: null, coPct: 0 };
+    try {
+      const sb = SB();
+      if (sb && fid != null && fid !== '') {
+        const cr = await sb.from('fyrirtaeki').select('id,afslattur_pct,discount_tier_id').eq('id', fid).maybeSingle();
+        if (cr && !cr.error && cr.data) {
+          const coPct = Math.max(0, Math.min(100, +(cr.data.afslattur_pct) || 0));
+          if (cr.data.discount_tier_id == null) v = { viss: true, tier: null, coPct: coPct };
+          else {
+            const tr = await sb.from('discount_tiers').select('*').eq('id', cr.data.discount_tier_id).maybeSingle();
+            if (tr && !tr.error && tr.data) v = { viss: true, tier: tr.data.virkt === false ? null : tr.data, coPct: coPct };
+          }
+        }
+      }
+    } catch (e) { try { console.warn('[554] afsláttarhópur', e); } catch (_) {} }
+    if (v.viss) _geymt.set(String(fid), { t: Date.now(), v: v });   // svar sem berst eftir þakið nýtist næsta kalli
+    return v;
+  }
   async function saekja(fid, opts) {
     const k = String(fid);
     if (!(opts && opts.nytt)) { const g = ferskt(k); if (g) return g; }
     if (_iGangi.has(k)) return _iGangi.get(k);
+    const OVIST = { viss: false, tier: null, coPct: 0 };
+    if (!(opts && (opts.nytt || opts.reynaAftur))) { const bt = _brast.get(k); if (bt && (Date.now() - bt) < BRAST_MS) return OVIST; }
+    // Kapphlaup við þak: _iGangi geymir KAPPHLAUPIÐ, ekki lesturinn — annars biði hver sem kemur á eftir á hangandi lestri.
     const p = (async () => {
-      let v = { viss: false, tier: null, coPct: 0 };
-      try {
-        const sb = SB();
-        if (sb && fid != null && fid !== '') {
-          const cr = await sb.from('fyrirtaeki').select('id,afslattur_pct,discount_tier_id').eq('id', fid).maybeSingle();
-          if (cr && !cr.error && cr.data) {
-            const coPct = Math.max(0, Math.min(100, +(cr.data.afslattur_pct) || 0));
-            if (cr.data.discount_tier_id == null) v = { viss: true, tier: null, coPct: coPct };
-            else {
-              const tr = await sb.from('discount_tiers').select('*').eq('id', cr.data.discount_tier_id).maybeSingle();
-              if (tr && !tr.error && tr.data) v = { viss: true, tier: tr.data.virkt === false ? null : tr.data, coPct: coPct };
-            }
-          }
-        }
-      } catch (e) { try { console.warn('[554] afsláttarhópur', e); } catch (_) {} }
-      if (v.viss) _geymt.set(k, { t: Date.now(), v: v });            // bilun er aldrei geymd — næsta kall reynir aftur
-      else { try { if (window.logProblem) window.logProblem('afslattarvordur-lestur-brast', 'fyrirtaeki ' + fid + ': afsláttarhópur náðist ekki'); } catch (_) {} }
+      let timi = null;
+      const thak = new Promise((res) => { timi = setTimeout(() => res(null), THAK_MS); });
+      let v = null;
+      try { v = await Promise.race([lesa(fid), thak]); } catch (_) { v = null; }
+      if (timi) clearTimeout(timi);
       _iGangi.delete(k);
-      return v;
+      if (v && v.viss) { _brast.delete(k); return v; }
+      _brast.set(k, Date.now());
+      try { if (window.logProblem) window.logProblem('afslattarvordur-lestur-brast', 'fyrirtaeki ' + fid + ': afsláttarhópur náðist ekki' + (v ? '' : ' (yfir ' + THAK_MS + ' ms)')); } catch (_) {}
+      return OVIST;
     })();
     _iGangi.set(k, p);
     return p;
@@ -176,9 +192,17 @@
   }
   // Atriði í sameiginlega viðvörunargluggann (547). Tómt fylki = ekkert að.
   async function vidvorun(fid, kerfi, linur, opts) {
-    const m = await athuga(fid, kerfi, linur, opts);
+    // Rétt áður en reikningur verður til er lesturinn reyndur aftur þótt hann hafi brostið rétt áðan.
+    const m = await athuga(fid, kerfi, linur, Object.assign({}, opts || {}, { reynaAftur: true }));
     if (m.stada !== 'vantar' && m.stada !== 'ovist') return [];
-    return [{ t: m.lina, nanar: m.stada === 'vantar' ? ((opts && opts.anTakka ? 'Settu afsláttinn á línurnar eða haltu áfram án hans. ' : 'Settu afsláttinn á línurnar (takkinn í verðspjaldinu) eða haltu áfram án hans. ') + m.nanar).trim() : m.nanar, el: opts && opts.el }];
+    if (m.stada === 'ovist') return [{ t: m.lina, nanar: m.nanar, el: opts && opts.el }];
+    // Takkinn í verðspjaldinu fyllir aðeins AUÐA reiti — hann er ekki til þar sem allar línurnar bera þegar (lægri) afslátt.
+    const leid = (opts && opts.anTakka) || !m.vantar.length
+      ? (m.vantar.length ? 'Settu afsláttinn á línurnar eða haltu áfram án hans. ' : 'Hækkaðu afsláttinn á línunum eða haltu áfram óbreytt. ')
+      : 'Settu afsláttinn á línurnar (takkinn í verðspjaldinu) eða haltu áfram án hans. ';
+    // Aðeins línurnar sem vantar afslátt eru merktar: opts.el fær númer þeirra (í röð línanna sem voru sendar inn).
+    const numer = m.vantar.concat(m.laegri);
+    return [{ t: m.lina, nanar: (leid + m.nanar).trim(), el: opts && opts.el ? (typeof opts.el === 'function' ? () => opts.el(numer) : opts.el) : undefined, linur: numer }];
   }
 
   // ── línan í verðspjaldinu ───────────────────────────────────────────────────
