@@ -334,7 +334,7 @@
     });
   }
   function myndir() {
-    const a = innerWidth >= 900 && synNu() === 'myndir';
+    const a = erTafla() && synNu() === 'myndir';   // 09.12.2026: var innerWidth>=900 — virti ekki síma-festingu. Á 1230px síma Agnars (mobile-festur) var .bs-mynd sett inn EN .bs-tafla-stíllinn (gate) náði ekki til hennar → óstíluð, náttúruleg hæð = risamynd fyrst, lagaðist við fullscreen (resize). erTafla() virðir festinguna.
     const h = document.documentElement;
     if (h.classList.contains('bs-myndir') !== a) h.classList.toggle('bs-myndir', a);
     const listi = document.getElementById('_bs-list');
@@ -349,6 +349,7 @@
       if (url) {
         const i = document.createElement('img');
         i.loading = 'lazy'; i.decoding = 'async'; i.alt = '';
+        i.style.cssText = 'width:100%;height:100%;max-height:132px;object-fit:cover;display:block';   // 09.12.2026: innbyggt þak — myndin má ALDREI verða náttúruleg hæð (risa) þótt .bs-tafla-stíllinn nái ekki til hennar
         i.addEventListener('error', () => { d.classList.add('_tom'); i.remove(); });
         i.src = url;
         d.appendChild(i);
