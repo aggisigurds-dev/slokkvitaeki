@@ -31,6 +31,9 @@ const BH = 'https://brunaholf.netlify.app';
 const HOLF = [
   { holf: 'eldklar@eldklar.is', stytt: 'eldklar@', hlutverk: 'Aðalhólf Slökkvitækja', lesari: 'gmail-ingest', bil_min: 120, endurlestur: true },
   { holf: 'bokhald@eldklar.is', stytt: 'bokhald@eldklar', hlutverk: 'Bókhald Slökkvitækja', lesari: 'gmail-ingest', bil_min: 120, endurlestur: true },
+  // 09.12.2026: beina Microsoft Graph-tengingin (brunaholf /api/ms-ingest) er tilbúin en ÓVIRK þar til
+  // Azure-appið + env eru komin. Flettu þá þessari línu á: lesari:'ms-ingest', endap:'ms-ingest',
+  // bil_min:120, endurlestur:true — og kveiktu á ms-ingest-background í netlify.toml. Þangað til les luna-bridge.
   { holf: 'slokkvitaeki@brunaholf.is', stytt: 'slokkvitaeki@', hlutverk: 'Útköll og þjónusta', lesari: 'luna-bridge', bil_min: 15, endurlestur: false },
   { holf: 'Brunaholf@brunaholf.is', stytt: 'Brunaholf@', hlutverk: 'Aðalhólf Brunahólfs', lesari: 'luna-bridge', bil_min: 15, endurlestur: false },
   { holf: 'bokhald@brunaholf.is', stytt: 'bokhald@bh', hlutverk: 'Bókhald Brunahólfs', lesari: 'luna-bridge', bil_min: 15, endurlestur: false },
@@ -60,7 +63,7 @@ function lesidUr(keyrslur, h) {
 async function stada(nuna) {
   const fra = new Date(nuna.getTime() - 36 * 36e5).toISOString();   // 36 klst. aftur — nóg fyrir hvaða bil sem er
   const [keyrslur, ...gogn] = await Promise.all([
-    lesa('automation_runs?select=job_name,source,status,started_at,detail&job_name=in.(luna-bridge,gmail-ingest)&started_at=gte.' + encodeURIComponent(fra) + '&order=started_at.desc&limit=600'),
+    lesa('automation_runs?select=job_name,source,status,started_at,detail&job_name=in.(luna-bridge,gmail-ingest,ms-ingest)&started_at=gte.' + encodeURIComponent(fra) + '&order=started_at.desc&limit=600'),
     ...HOLF.map((h) => lesa(`email_digest?select=received_at&account=ilike.${encodeURIComponent(h.holf)}&order=received_at.desc.nullslast&limit=1`)),
     ...HOLF.map((h) => lesa(`email_digest?select=id&account=ilike.${encodeURIComponent(h.holf)}&received_at=gte.${encodeURIComponent(new Date(nuna.getTime() - 24 * 36e5).toISOString())}&limit=200`)),
   ]);
@@ -94,7 +97,7 @@ async function keyra(holfNafn) {
   if (!h) return P.json(400, { error: 'Óþekkt pósthólf' });
   if (!h.endurlestur) return P.json(400, { error: h.stytt + ' er lesið af luna-bridge á vélunum þínum — ekki hægt að kalla á það héðan.' });
   const sakja = async (mappa) => {
-    const slod = BH + '/api/gmail-ingest?account=' + encodeURIComponent(h.holf) + '&days=2' + (mappa ? '&folder=' + mappa : '');
+    const slod = BH + '/api/' + (h.endap || 'gmail-ingest') + '?account=' + encodeURIComponent(h.holf) + '&days=2' + (mappa ? '&folder=' + mappa : '');
     const r = await fetch(slod, { headers: { accept: 'application/json' } });
     const j = await r.json().catch(() => ({}));
     if (!r.ok || j.error) throw new Error(String(j.error || ('svar ' + r.status)).slice(0, 200));
