@@ -30,8 +30,21 @@
   function hreinsaNafn(s) {
     return decodeURIComponent(String(s || '')).replace(/\.(pdf|jpe?g|png|tiff?|webp)$/i, '').replace(/[^A-Za-z0-9._-]+/g, '_').slice(0, 120);
   }
-  function thumbPath(url) {
+  // Fleiri hæðir geta deilt SÖMU aðaluppdráttarslóð en haft ólíkan skurð (Bríetartún: 15 hæðir, 9 slóðir) — þá
+  // mega smámyndirnar ekki lenda á sömu geymsluslóð og yfirskrifa hvor aðra. Skurðurinn (sem skilgreinir myndina)
+  // fer því í stuttan hash í slóðinni. Hæð án skurðar (heilt blað) heldur hreinni slóð óbreyttri.
+  function skHash(h) {
     try {
+      var s = h && h.skurdur;
+      if (!s || !(s.w > 8 && s.h > 8)) return '';
+      var str = [Math.round(s.x || 0), Math.round(s.y || 0), Math.round(s.w || 0), Math.round(s.h || 0)].join(',');
+      var a = 0x811c9dc5; for (var i = 0; i < str.length; i++) { a ^= str.charCodeAt(i); a = (a * 0x01000193) >>> 0; }
+      return '-c' + a.toString(36);
+    } catch (_) { return ''; }
+  }
+  function thumbPath(h) {
+    try {
+      var url = (h && typeof h === 'object') ? h.image_url : h;
       if (!url || /^(blob|data):/i.test(url) || !window.SUPABASE_URL) return '';
       var u = new URL(String(url).replace(/^pdf:/, ''), location.href);
       var innRaw = u.searchParams.get('url'), basis, sida = 1;
@@ -44,7 +57,8 @@
       var nafn = hreinsaNafn(basis.pathname.split('/').pop() || '');
       var host = basis.hostname.replace(/[^a-z0-9]+/gi, '-');
       if (!nafn) return '';
-      return PREFIX + host + '/' + nafn + (sida > 1 ? '-s' + sida : '') + '-' + HLID + '.jpg';
+      var sk = (h && typeof h === 'object') ? skHash(h) : '';
+      return PREFIX + host + '/' + nafn + (sida > 1 ? '-s' + sida : '') + sk + '-' + HLID + '.jpg';
     } catch (_) { return ''; }
   }
   var lesUrl = function (p) { return window.SUPABASE_URL + '/storage/v1/object/public/' + GEYMSLA + '/' + p; };
@@ -60,10 +74,10 @@
       .catch(function () { head[p] = 'nei'; return ''; });   // 404 eða net-villa: ekki reyna aftur í þessari lotu
     return headP[p];
   }
-  function thumbUrl(h) { return ursGeymslu(thumbPath(h && h.image_url)); }
+  function thumbUrl(h) { return ursGeymslu(thumbPath(h)); }
   // samstillt (án nets) fyrir birtingu: ræsir HEAD ef óþekkt, skilar lesslóð aðeins þegar staðfest
   function thumbUrlStrax(h) {
-    var p = thumbPath(h && h.image_url);
+    var p = thumbPath(h);
     if (!p) return '';
     if (!headP[p]) ursGeymslu(p);
     return (head[p] && head[p] !== 'nei') ? head[p] : '';
@@ -102,7 +116,7 @@
   function byggja(cid, h, img) {
     try {
       if (!h || !img || img.tagName !== 'IMG' || !img.complete || !img.naturalWidth) return;
-      var p = thumbPath(h.image_url); if (!p) return;
+      var p = thumbPath(h); if (!p) return;
       var fk = flykill(cid, h);
       if (reynt[fk]) return;
       ursGeymslu(p).then(function (u) {
