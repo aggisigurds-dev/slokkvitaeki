@@ -101,11 +101,10 @@
       H + ' .vb-top{display:flex;align-items:center;gap:5px;min-width:0}',
       H + ' .vb-num{font:700 11px ' + MONO + ';color:#334155;flex:none}',
       H + ' .vb-id{font:500 10.5px ' + MONO + ';color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}',
-      H + ' .vb-note{width:100%;box-sizing:border-box;height:28px;padding:0 7px;border-radius:6px;border:1px solid #cbd5e1;background:#fff;font:500 12px ' + SANS + ';color:#0f172a;outline:none;transition:border-color .15s,background-color .15s}',
-      H + ' .vb-note::placeholder{color:#94a3b8;font-size:11px}',
-      H + ' .vb-note:focus{border-color:#2563eb;box-shadow:0 0 0 2px rgba(37,99,235,.15)}',
-      H + ' .vb-note.saved{border-color:#16a34a;background:#f0fdf4}',
-      H + ' .vb-note.err{border-color:#dc2626;background:#fef2f2}',
+      H + ' .vb-note{width:100%;box-sizing:border-box;height:22px;padding:0 2px;border:0;border-bottom:1.5px dotted #cbd5e1;border-radius:0;background:transparent;font:500 12px ' + SANS + ';color:#0f172a;outline:none;transition:border-color .15s,background-color .15s}',
+      H + ' .vb-note:focus{border-bottom:1.5px solid #2563eb;background:rgba(239,246,255,.45)}',
+      H + ' .vb-note.saved{border-bottom-color:#16a34a;background:rgba(240,253,244,.65)}',
+      H + ' .vb-note.err{border-bottom-color:#dc2626;background:rgba(254,242,242,.65)}',
       H + ' .vb-chk{height:34px;border-radius:7px;border:1.5px solid #cbd5e1;background:linear-gradient(180deg,#fff,#f1f5f9);font:800 12.5px ' + MONO + ';color:#64748b;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 1px 0 #fff}',
       H + ' .vb-chk.y.on{background:linear-gradient(145deg,#041f10,#15753e);border-color:#22c55e;color:#fff;box-shadow:inset 0 1px 0 rgba(167,243,208,.35)}',
       H + ' .vb-chk.h.on{background:linear-gradient(145deg,#040d1f,#1d4ed8);border-color:#60a5fa;color:#fff;box-shadow:inset 0 1px 0 rgba(191,219,254,.35)}',
@@ -318,12 +317,13 @@
           '<span title="Yfirfarið">Y</span><span title="Hleðsla">H</span><span title="Á verkstæði">V</span></div>';
         h.t.forEach((t, idx) => {
           const hlOn = !t.onytt && t.svc === 'hledsla';
+          const noteVal = /,\s*\d{3}\b/.test(t.loc) ? '' : t.loc;
           html += '<div class="vb-row">' +
             '<button type="button" class="vb-del" data-hp="vbdel" data-uid="' + esc(t.id) + '" title="Eyða tæki" aria-label="Eyða tæki">✕</button>' +
             '<div class="vb-mid"><div class="vb-top"><span class="vb-num">#' + (idx + 1) + '</span>' +
               (t.serial ? '<span class="vb-id" title="' + esc(t.serial) + '">' + esc(t.serial) + '</span>' : '') +
               (t.onytt ? '<span style="color:#b91c1c;font-size:10px;font-weight:700">(Ónýtt)</span>' : '') + '</div>' +
-              '<input type="text" class="vb-note" data-uid="' + esc(t.id) + '" value="' + esc(t.loc) + '" placeholder="Staðsetning / aths…" aria-label="Staðsetning eða athugasemd"></div>' +
+              '<input type="text" class="vb-note" data-uid="' + esc(t.id) + '" value="' + esc(noteVal) + '" aria-label="Athugasemd"></div>' +
             '<button type="button" class="vb-chk y' + (t.yf ? ' on' : '') + '" data-hp="vby" data-uid="' + esc(t.id) + '" aria-label="Yfirfarið">' + (t.yf ? '✓' : 'Y') + '</button>' +
             '<button type="button" class="vb-chk h' + (hlOn ? ' on' : '') + '" data-hp="vbh" data-uid="' + esc(t.id) + '" aria-label="Hleðsla">H</button>' +
             '<button type="button" class="vb-chk v' + (t.vs ? ' on' : '') + '" data-hp="vbv" data-uid="' + esc(t.id) + '" aria-label="Á verkstæði">V</button>' +
