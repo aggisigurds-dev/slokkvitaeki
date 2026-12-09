@@ -801,23 +801,38 @@
    ✓ Yfirfarið · 🔧 Á verkstæði  /  Yfirferð | Hleðsla | Nýtt · 🚫 Ónýtt.
    Stórir hnappar (≥46px) sem STAFLAST í stað þess að minnka — símaskjár
    fyrst (Agnar: takkarnir verða að vera nógu stórir til að sjást). */
-.bt .dev--form{display:block;padding:12px 14px 14px}
-.bt .dev--form:hover{background:transparent}
-.bt .dev__top{display:flex;align-items:center;gap:12px}
+.bt .dev--form{display:block;padding:0 0 12px;margin:0 10px 10px;border-radius:11px;background:#fff;border:1px solid rgba(15,23,42,.18);border-left:4px solid var(--dev-bar,#334155);box-shadow:0 4px 12px -6px rgba(15,23,42,.24);overflow:hidden}
+.bt .dev--form:first-child{margin-top:10px}
+.bt .dev--form.dev--done{border-color:rgba(22,163,74,.45);border-left-color:#16a34a}
+.bt .dev--form.dev--verk{border-color:rgba(217,119,6,.45);border-left-color:#d97706}
+.bt .dev--form.dev--onytt{border-color:rgba(220,38,38,.45);border-left-color:#dc2626;background:#fffafa}
+.bt .dev--form:hover{background:#fff}
+.bt .dev__hdr{display:flex;align-items:center;gap:9px;padding:9px 11px;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(0,0,0,.5)}
+.bt .dev__hdr .dev__name{color:#fff;font-size:14px;font-weight:700;line-height:1.15;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.bt .dev__hdr .dev__meta{color:rgba(226,232,240,.72);font-size:10.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bt .dev__hdr ._bs-delunit{margin-right:0;width:25px;height:25px;border-radius:7px;background:rgba(254,242,242,.92);border-color:rgba(254,202,202,.8)}
+.bt .dev__st{flex:none;padding:3px 8px;border-radius:99px;font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.03em;background:rgba(255,255,255,.14);color:#e2e8f0;border:1px solid rgba(255,255,255,.18);white-space:nowrap}
+.bt .dev__st--done{background:rgba(21,128,61,.92);color:#ecfdf5;border-color:rgba(134,239,172,.55)}
+.bt .dev__st--verk{background:rgba(180,83,9,.92);color:#fef3c7;border-color:rgba(253,230,138,.55)}
+.bt .dev__st--onytt{background:rgba(185,28,28,.92);color:#fee2e2;border-color:rgba(252,165,165,.55)}
+.bt .dev__body{padding:8px 12px 0}
+.bt .dev__note{width:100%;box-sizing:border-box;height:22px;padding:0 2px;margin-bottom:6px;border:0;border-bottom:1.5px dotted #cbd5e1;border-radius:0;background:transparent;font:500 12px inherit;color:#0f172a;outline:none}
+.bt .dev__note:focus{border-bottom:1.5px solid #2563eb;background:rgba(239,246,255,.45)}
+.bt .dev__note.saved{border-bottom-color:#16a34a;background:rgba(240,253,244,.65)}
+.bt .dev__sec{font-family:var(--mono);font-size:9.5px;font-weight:700;letter-spacing:.12em;color:#64748b;margin:8px 0 4px}
 .bt .dev__id{flex:1;min-width:0}
-.bt .dev--form .dev__meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* Verkstæðis-þrepið á EIGIN línu (ekki inni í nafnalínunni — þar kramdi það
    stærð/raðnúmer í þrjár línur á 360px síma). */
-.bt .dev__cust{display:inline-block;margin-top:9px;font-size:12px;font-weight:700;color:#fff;background:linear-gradient(180deg,#8fb0ff,#2f5fe0);border:1px solid #2f5fe0;border-radius:9px;padding:5px 11px}
-.bt .uact-row,.bt .usvc-row{display:flex;gap:7px;margin-top:8px}
-.bt .uact{flex:1;min-height:50px;padding:0 6px;border-radius:12px;border:1px solid rgba(20,24,34,.16);background:linear-gradient(180deg,#fff,#e3e7ee);color:#5b6472;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.9);display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1.15}
+.bt .dev__cust{display:inline-block;margin-top:6px;font-size:11.5px;font-weight:700;color:#fff;background:linear-gradient(145deg,#241502,#b45309);border:1px solid #d97706;border-radius:8px;padding:4px 10px}
+.bt .uact-row,.bt .usvc-row{display:flex;gap:6px;margin-top:0}
+.bt .uact{flex:1;min-height:44px;padding:0 6px;border-radius:10px;border:1px solid rgba(20,24,34,.16);background:linear-gradient(180deg,#fff,#e3e7ee);color:#475569;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.9);display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1.15}
 .bt .uact:active,.bt .usvc:active,.bt .uonytt:active{transform:translateY(1px)}
-.bt .uact.is-on[data-act="yfirfarid"]{background:var(--green);color:#fff;border-color:#0c5e30;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.4),0 4px 10px -4px rgba(12,80,40,.5)}
-.bt .uact.is-on[data-act="verkstaedi"]{background:linear-gradient(180deg,#8fb0ff,#2f5fe0);color:#fff;border-color:#2f5fe0;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.35),0 4px 10px -4px rgba(30,64,175,.5)}
-.bt .usvc{flex:1;min-width:0;min-height:46px;padding:0 4px;border-radius:11px;border:1px solid rgba(20,24,34,.14);background:#fff;color:var(--ink-2);font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
-.bt .usvc.is-on{border-color:#1e3a8a;background:linear-gradient(180deg,#60a5fa,#2563eb 48%,#1e40af);color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.32),0 2px 6px -2px rgba(0,0,0,.35)}
-.bt .uonytt{flex:0 0 auto;min-height:46px;padding:0 10px;border-radius:11px;border:1px solid rgba(20,24,34,.14);background:#fff;color:#5b6472;font-size:12.5px;font-weight:700;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.9);display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap}
-.bt .uonytt.is-on{background:#fff0ed;color:#c0341d;border-color:#fca5a5}
+.bt .uact.is-on[data-act="yfirfarid"]{background:linear-gradient(145deg,#041f10 0%,#0b4a26 42%,#15753e 55%,#073018 100%);color:#fff;border-color:#22c55e;box-shadow:inset 0 1px 0 rgba(167,243,208,.35),0 4px 10px -4px rgba(5,46,22,.5)}
+.bt .uact.is-on[data-act="verkstaedi"]{background:linear-gradient(145deg,#241502 0%,#78350f 45%,#b45309 65%,#451a03 100%);color:#fff;border-color:#fbbf24;box-shadow:inset 0 1px 0 rgba(253,230,138,.35),0 4px 10px -4px rgba(120,53,15,.5)}
+.bt .usvc{flex:1;min-width:0;min-height:42px;padding:0 4px;border-radius:10px;border:1px solid rgba(20,24,34,.14);background:#fff;color:var(--ink-2);font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
+.bt .usvc.is-on{border-color:#60a5fa;background:linear-gradient(145deg,#040d1f,#1d4ed8);color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.35);box-shadow:inset 0 1px 0 rgba(191,219,254,.35),0 2px 6px -2px rgba(0,0,0,.35)}
+.bt .uonytt{flex:0 0 auto;min-height:42px;padding:0 10px;border-radius:10px;border:1px solid rgba(20,24,34,.14);background:#fff;color:#5b6472;font-size:12.5px;font-weight:700;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.9);display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap}
+.bt .uonytt.is-on{background:#fef2f2;color:#b91c1c;border-color:#fca5a5}
 .bt .dev--onytt .dev__name{text-decoration:line-through}
 .bt .dev--onytt .usvc{opacity:.42}
 .bt .seg{display:flex;gap:8px}
@@ -1821,33 +1836,55 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
         // Sleppa staðsetningu/heimilisfangi á tækinu (Agnar) — bara stærð + serial.
         const sub = [u.size, u.serial].filter(Boolean).map(esc).join(' · ');
         const ic = unitIcon(u.type);
-        // theme dev__ic--red for warm (duft/reyk/annad), --blue for cool (co2/vatn/slang)
-        const col = (ic.cls === 'co2' || ic.cls === 'vatn' || ic.cls === 'slang') ? 'blue' : 'red';
+        const th = (window.BsTaekiTheme && window.BsTaekiTheme.litur)
+          ? window.BsTaekiTheme.litur(u.type || '')
+          : { bg: 'linear-gradient(145deg,#0d0f14,#1f2533)', bar: '#334155' };
+        const thSvg = (window.BsTaekiTheme && window.BsTaekiTheme.ikonSvg)
+          ? window.BsTaekiTheme.ikonSvg(u.type || '')
+          : ic.emoji;
+        const stCls = onytt ? ' dev--onytt' : st === 'yfirfarid' ? ' dev--done' : st === 'verkstaedi' ? ' dev--verk' : '';
+        const stLbl = onytt ? '🚫 Ónýtt' : st === 'yfirfarid' ? '✓ Yfirfarið' : st === 'verkstaedi' ? '🔧 Verkstæði' : 'Óskoðað';
+        const stPillCls = onytt ? 'dev__st--onytt' : st === 'yfirfarid' ? 'dev__st--done' : st === 'verkstaedi' ? 'dev__st--verk' : '';
+        const noteVal = /,\s*\d{3}\b/.test(u.location || '') ? '' : (u.location || '');
         // Verkstæðis-þrepið (sett af verkstæðinu í 268/269) — les-merking.
         const cust = (st === 'verkstaedi' && CUSTODY_LBL[u.custody_status]) ? CUSTODY_LBL[u.custody_status] : '';
-        return '<div class="dev dev--form' + (onytt ? ' dev--onytt' : '') + '" data-uid="' + u.id + '" data-loc="' + esc(u.location || '') + '">' +
-          '<div class="dev__top">' +
+        return '<div class="dev dev--form' + stCls + '" style="--dev-bar:' + th.bar + '" data-uid="' + u.id + '" data-loc="' + esc(u.location || '') + '">' +
+          '<div class="dev__hdr" style="background:' + th.bg + '">' +
             '<button class="_bs-delunit" data-id="' + u.id + '" type="button" title="Eyða tæki (t.d. mistalið úr skýrslu)" aria-label="Eyða tæki">✕</button>' +
-            '<span class="dev__ic dev__ic--' + col + '">' + ic.emoji + '</span>' +
+            thSvg +
             '<div class="dev__id">' +
               '<div class="dev__name">' + esc(u.type || 'Tæki') + '</div>' +
               (sub ? '<div class="dev__meta">' + sub + '</div>' : '') +
             '</div>' +
+            '<span class="dev__st ' + stPillCls + '">' + stLbl + '</span>' +
           '</div>' +
-          (cust ? '<div><span class="dev__cust">🔧 ' + esc(cust) + '</span></div>' : '') +
-          // 1) STAÐA — skrifar í uttaeki (sömu þrjú gildi og gamli rúllu-chippinn)
-          '<div class="uact-row">' +
-            '<button class="uact _bs-uact' + (st === 'yfirfarid' ? ' is-on' : '') + '" data-act="yfirfarid" data-id="' + u.id + '" type="button" title="Merkja yfirfarið">✓ Yfirfarið</button>' +
-            '<button class="uact _bs-uact' + (st === 'verkstaedi' ? ' is-on' : '') + '" data-act="verkstaedi" data-id="' + u.id + '" type="button" title="Tekið með á verkstæðið">🔧 Á verkstæði</button>' +
-          '</div>' +
-          // 2) ÞJÓNUSTUVAL — skrifar í trip-state (sama og skrifstofuformið 224)
-          '<div class="usvc-row">' +
-            SVC.map(s => '<button class="usvc _bs-usvc' + ((!onytt && svc === s[0]) ? ' is-on' : '') +
-              '" data-v="' + s[0] + '" data-id="' + u.id + '" type="button">' + s[1] + '</button>').join('') +
-            '<button class="uonytt _bs-uonytt' + (onytt ? ' is-on' : '') + '" data-id="' + u.id + '" type="button" title="Ónýtt — rukkast á yfirferðarverði (vinnan var unnin)" aria-label="Ónýtt">🚫 Ónýtt</button>' +
+          '<div class="dev__body">' +
+            '<input type="text" class="dev__note" data-uid="' + u.id + '" value="' + esc(noteVal) + '" aria-label="Athugasemd">' +
+            (cust ? '<div><span class="dev__cust">🔧 ' + esc(cust) + '</span></div>' : '') +
+            // 1) STAÐA — skrifar í uttaeki (sömu þrjú gildi og gamli rúllu-chippinn)
+            '<div class="dev__sec">1. STAÐA TÆKIS</div>' +
+            '<div class="uact-row">' +
+              '<button class="uact _bs-uact' + (st === 'yfirfarid' ? ' is-on' : '') + '" data-act="yfirfarid" data-id="' + u.id + '" type="button" title="Merkja yfirfarið">✓ Yfirfarið</button>' +
+              '<button class="uact _bs-uact' + (st === 'verkstaedi' ? ' is-on' : '') + '" data-act="verkstaedi" data-id="' + u.id + '" type="button" title="Tekið með á verkstæðið">🔧 Á verkstæði</button>' +
+            '</div>' +
+            // 2) ÞJÓNUSTUVAL — skrifar í trip-state (sama og skrifstofuformið 224)
+            '<div class="dev__sec">2. HVAÐ VAR GERT?</div>' +
+            '<div class="usvc-row">' +
+              SVC.map(s => '<button class="usvc _bs-usvc' + ((!onytt && svc === s[0]) ? ' is-on' : '') +
+                '" data-v="' + s[0] + '" data-id="' + u.id + '" type="button">' + s[1] + '</button>').join('') +
+              '<button class="uonytt _bs-uonytt' + (onytt ? ' is-on' : '') + '" data-id="' + u.id + '" type="button" title="Ónýtt — rukkast á yfirferðarverði (vinnan var unnin)" aria-label="Ónýtt">🚫 Ónýtt</button>' +
+            '</div>' +
           '</div>' +
         '</div>';
       }).join('');
+      box.querySelectorAll('.dev__note').forEach(inp => inp.addEventListener('change', async () => {
+        const uid = inp.dataset.uid || '';
+        const val = inp.value.trim();
+        const dev = inp.closest('.dev');
+        if (dev) dev.dataset.loc = val;
+        try { await saveUnitLocation(uid, val); inp.classList.add('saved'); setTimeout(() => inp.classList.remove('saved'), 1200); }
+        catch (err) { toast('⚠ Villa: ' + (err.message || err)); }
+      }));
       // ── STAÐA: ✓ Yfirfarið / 🔧 Á verkstæði (tapp á virkan takka → ⚪ Óskoðað) ──
       box.querySelectorAll('._bs-uact').forEach(btn => btn.addEventListener('click', async () => {
         const u = units.find(x => String(x.id) === String(btn.dataset.id));

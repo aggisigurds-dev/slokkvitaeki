@@ -203,6 +203,7 @@
     const l = litur(name);
     return '<span class="hp-ik" style="background:' + l.bg + ';border:1px solid ' + l.bd + '">' + ikonSvg(name) + '</span>';
   }
+  window.BsTaekiTheme = { litur, ikonSvg };
 
   /* Félagið á spjaldinu: 219 skrifar kt. í haus spjaldsins — sama kt. finnur félagið í Companies.list. */
   function felag() {
