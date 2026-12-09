@@ -769,7 +769,11 @@
             matches = (r && r.data) || [];
           }
           const norm = (s) => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
-          const exact = matches.find(m => norm(m.nafn) === norm(nafn));
+          // 09.12.2026: sama nafn en ANNAÐ heimilisfang er nýr staður (t.d. Karl Mikli ehf. á Sölkugötu vs Grensásvegi 12),
+          // ekki sami staðurinn — þá er spurt (glugginn hér að neðan) í stað þess að tengja brunakerfið þegjandi við fyrri staðinn.
+          const gotuhluti = (s) => norm(s).split(',')[0].replace(/[^a-z0-9áðéíóúýþæö ]/g, '').trim();
+          const annadHeimili = (m) => !!(addr && m.heimilisfang && gotuhluti(m.heimilisfang) !== gotuhluti(addr));
+          const exact = matches.find(m => norm(m.nafn) === norm(nafn) && !annadHeimili(m));
           if (exact) {
             // Same kt + same name → just hook the existing row into brunakerfi
             if (getList()[String(exact.id)]) { showErr('Þeir eru þegar á brunakerfis-listanum.'); return; }
