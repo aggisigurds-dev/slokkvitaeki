@@ -323,8 +323,6 @@
       '.hfv-pmerki.laga,.hfv-pmerki.finnst{cursor:pointer}',
       '.hfv-landnr-lina{display:block;margin-top:4px;font-size:12.5px;line-height:1.35;color:#475569}',
       '.hfv-landnr-lina b{color:#141822;font-weight:800}',
-      '.hfv-landnr-lina a,.hfv-landnr-lina button.hfv-ln-teikn{all:unset;cursor:pointer;color:#1d4ed8;font-weight:700;text-decoration:underline}',
-      '.hfv-landnr-lina a:hover,.hfv-landnr-lina button.hfv-ln-teikn:hover{color:#1e40af}',
     ].join('');
     document.head.appendChild(s);
   }
@@ -406,18 +404,14 @@
     });
   }
   // Landnúmer-lína beint undir heimilisfanginu í prófílnum (Agnar 09.12.2026: „settu landnúmerið fyrir neðan
-  // heimilsfangið, þá allavega veit ég að ég geti sótt teikningarnar"). Landnúmerið kemur úr sömu HMS-uppflettingu
-  // og ✓-merkið (skoda → r.landnr), svo engin aukaköll. Birtist aðeins þegar staðfangið er staðfest í HMS.
+  // heimilsfangið"; „sækja teikningar" tekið út — rauði Teikningar-hnappurinn sér um það). Landnúmerið kemur úr
+  // sömu HMS-uppflettingu og ✓-merkið (skoda → r.landnr), svo engin aukaköll. Birtist aðeins þegar HMS staðfestir.
   function syncLandnrLina(el, r) {
     const hys = el.parentNode; if (!hys) return;
     let lina = hys.querySelector(':scope > .hfv-landnr-lina');
     if (!r || !r.landnr) { if (lina) lina.remove(); return; }
     if (!lina) { lina = document.createElement('div'); lina.className = 'hfv-landnr-lina'; hys.appendChild(lina); }
-    lina.dataset.stadur = el.getAttribute('data-adr') || '';
-    lina.innerHTML = '📐 Landnúmer <b>L' + esc(r.landnr) + '</b> · ' +
-      (window.TeikningaForskodun
-        ? '<button type="button" class="hfv-ln-teikn" data-ln="' + esc(r.landnr) + '">sækja teikningar</button>'
-        : '<a href="https://geo.fasteignaskra.is/landeignaskra/' + esc(r.landnr) + '" target="_blank" rel="noopener">skoða í Landeignaskrá</a>');
+    lina.innerHTML = '📐 Landnúmer <b>L' + esc(r.landnr) + '</b>';
   }
   document.addEventListener('click', (e) => {
     const el = e.target.closest && e.target.closest('.hfv-pmerki.laga, .hfv-pmerki.finnst');
@@ -425,16 +419,6 @@
     e.preventDefault(); e.stopPropagation();
     const fid = window._currentCompanyId, C = window.Companies;
     if (C && C.openEdit && fid) { const r = C.openEdit(+fid); if (r && r.then) r.then(() => setTimeout(athugaOpinnGlugga, 200)); }
-  }, true);
-  // „sækja teikningar" í landnúmer-línunni → opna teikningaforskoðun á landnúmerinu (sama og 363/451 nota).
-  document.addEventListener('click', (e) => {
-    const b = e.target.closest && e.target.closest('.hfv-ln-teikn[data-ln]');
-    if (!b) return;
-    e.preventDefault(); e.stopPropagation();
-    const ln = b.getAttribute('data-ln');
-    const lina = b.closest('.hfv-landnr-lina');
-    const stadur = lina ? (lina.dataset.stadur || '') : '';
-    if (window.TeikningaForskodun && ln) { try { TeikningaForskodun.opna(ln, stadur, null, { sia: 'grunn' }); } catch (_) {} }
   }, true);
   window.HeimilisfangVal = { skoda, skanna, athugaReit };
 
