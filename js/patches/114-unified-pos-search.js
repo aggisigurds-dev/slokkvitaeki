@@ -34,6 +34,18 @@
       ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   }
 
+  // 09.12.2026 (Agnar: „Brunaþjónusta virðist enda sem ekki í þjónustu"): er_i_thjonustu segir aðeins til um
+  // slökkvitæki. Staður í annarri þjónustu (brunakerfi, úðakerfi …) sýndist „Í viðskiptum". Lesið úr
+  // v_stadur_stada.thjonustur gegnum CanonStadur (312) — sama heimild og prófíllinn (GAGNALIKAN R6).
+  const _KERFI_STUTT = { brunavidvorunarkerfi: 'Brunakerfi', vatnsudakerfi: 'Úðakerfi', slokkvikerfi_eldhus: 'Eldhúskerfi',
+    stigleidsla: 'Stigleiðsla', neydarlysing: 'Neyðarlýsing', reyklosun: 'Reyklosun', brunathettingar: 'Brunaþéttingar' };
+  function onnurThjonusta(m) {
+    if (!m || m.id == null || !window.CanonStadur || !CanonStadur.thjonusturOf) return '';
+    const t = (CanonStadur.thjonusturOf(m.id) || []).filter(k => k !== 'slokkvitaeki');
+    return t.map(k => _KERFI_STUTT[k] || k).join(' · ');
+  }
+  try { if (window.CanonStadur && CanonStadur.ready) CanonStadur.ready(); } catch (_) {}
+
   function getCompanies() {
     return (window.Companies && Array.isArray(Companies.list)) ? Companies.list : [];
   }
@@ -970,9 +982,12 @@
         // þrjú stig, ekki tvö — fyrirtaeki er annaðhvort í árlegri þjónustu
         // eða bara í viðskiptum, og það er sitthvor síðan (Fyrirtæki í
         // þjónustu vs. Allir viðskiptavinir).
+        const _onnur = (m.source === 'fyrirtaeki' && !m.er_i_thjonustu) ? onnurThjonusta(m) : '';
         const sourceBadge = m.source === 'fyrirtaeki'
           ? (m.er_i_thjonustu
               ? '<span style="font-size:9px;background:#dcfce7;color:#166534;padding:1px 6px;border-radius:99px;font-weight:700;margin-left:6px">🧯 Þjónusta</span>'
+              : _onnur
+              ? '<span style="font-size:9px;background:#dcfce7;color:#166534;padding:1px 6px;border-radius:99px;font-weight:700;margin-left:6px">🔔 Þjónusta · ' + esc(_onnur) + '</span>'
               : '<span style="font-size:9px;background:#fef3c7;color:#92400e;padding:1px 6px;border-radius:99px;font-weight:700;margin-left:6px">🏢 Viðskipti</span>')
           : '<span style="font-size:9px;background:#dbeafe;color:#1e40af;padding:1px 6px;border-radius:99px;font-weight:700;margin-left:6px">👤 Viðsk.</span>';
         const discBadge = m.afslattur_pct > 0
@@ -1183,10 +1198,15 @@
     const notesTextEl = document.getElementById('_ups-sel-notes-text');
 
     if (srcEl) {
+      const _onnur = (source === 'fyrirtaeki' && !m.er_i_thjonustu) ? onnurThjonusta(m) : '';
       if (source === 'fyrirtaeki' && m.er_i_thjonustu) {
         srcEl.style.background = '#dcfce7';
         srcEl.style.color = '#166534';
         srcEl.textContent = '🧯 Í ÞJÓNUSTU';
+      } else if (_onnur) {
+        srcEl.style.background = '#dcfce7';
+        srcEl.style.color = '#166534';
+        srcEl.textContent = '🔔 Í ÞJÓNUSTU · ' + _onnur.toUpperCase();
       } else if (source === 'fyrirtaeki') {
         srcEl.style.background = '#fef3c7';
         srcEl.style.color = '#92400e';

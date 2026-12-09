@@ -696,6 +696,7 @@
         const bkEntry = {
           unit_count: 0,
           inspect_month: monthFinal,
+          inspect_month_manual: false,   // úr skjali, ekki valið af notanda (09.12.2026)
           last_inspected: null,
           notes: tegund ? 'Tegund: ' + tegund : ''
         };

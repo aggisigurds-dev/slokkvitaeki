@@ -66,7 +66,7 @@
   async function _load(){
     var SB = _sb() || await _waitSb();
     if(!SB) throw new Error('Supabase-biðlari ekki tilbúinn eftir ' + (WAIT_SB_MS/1000) + ' s');
-    var cols = 'fyrirtaeki_id,er_i_thjonustu,manudur,manudur_heimild,manudur_agiskun,manudur_osammala,skyrsla_ar,reikningur_ar,skyrslufacts_ar,reikningsfacts_ar,taeki_count,count_source,osamraemi';
+    var cols = 'fyrirtaeki_id,er_i_thjonustu,manudur,manudur_heimild,manudur_agiskun,manudur_osammala,skyrsla_ar,reikningur_ar,skyrslufacts_ar,reikningsfacts_ar,taeki_count,count_source,osamraemi,thjonustur';
     var rows = [];
     if(window.DB && DB.fetchAll){
       rows = await DB.fetchAll(function(from,to){
@@ -143,6 +143,9 @@
   function heimildOf(id){ var c = rowOf(id); return c ? (c.manudur_heimild || null) : null; }
   function osamraemiOf(id){ var c = rowOf(id); return (c && Array.isArray(c.osamraemi)) ? c.osamraemi : []; }
   // Ágiskun: mánuðurinn, eða næsta skoðun tækjanna sé enginn mánuður til (merkt sem ágiskun, aldrei sem mánuður).
+  // 09.12.2026: kerfin sem staðurinn er í þjónustu í (v_stadur_stada.thjonustur, úr töflunni thjonusta).
+  // er_i_thjonustu er aðeins slökkvitæki; staður í brunakerfisþjónustu einni sýndist annars „í viðskiptum".
+  function thjonusturOf(id){ var c = rowOf(id); return (c && Array.isArray(c.thjonustur)) ? c.thjonustur : null; }
   function agiskunOf(id){ var c = rowOf(id); var mm = c ? (+c.manudur_agiskun || 0) : 0; return (mm>=1 && mm<=12) ? mm : null; }
 
   window.CanonStadur = {
@@ -156,6 +159,7 @@
     heimildOf: heimildOf,
     osamraemiOf: osamraemiOf,
     agiskunOf: agiskunOf,
+    thjonusturOf: thjonusturOf,
     invalidate: function(){ _map = null; _at = 0; }
   };
   console.log('[CanonStadur] 312 loaded — ein uppspretta skoðunarmánaðar (v_stadur_stada)');
