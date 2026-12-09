@@ -160,7 +160,7 @@
     const st = document.createElement('style'); st.id = '_ks-css';
     st.textContent = [
       'body.ks-active{overflow-x:hidden;background:#0b0e14}',
-      'body.ks-active > .topbar,body.ks-active nav.view-nav,body.ks-active .sidebar,body.ks-active #bstal-banner,body.ks-active #_simi-dock,body.ks-active .simi-dock,body.ks-active #qr-fab,body.ks-active #_slokk_langbtn,body.ks-active #_mnav_btn,body.ks-active #_mobnav_btn,body.ks-active #_slokk_hamb,body.ks-active .mobile-nav-toggle,body.ks-active .mobile-nav-backdrop,body.ks-active .mobile-nav-drawer,body.ks-active #_mnav_drawer,body.ks-active #_mnav_scrim,body.ks-active #_mobnav_drawer,body.ks-active #_ad-aibtn,body.ks-active .ad-panel,body.ks-active #bstal-restore,body.ks-active #_app-hdr,body.ks-active #_app-nav{display:none!important}',
+      'html body.ks-active > .topbar,html body.ks-active nav.view-nav,html body.ks-active .sidebar,html body.ks-active #bstal-banner,html body.ks-active #_simi-dock,html body.ks-active #_simi-dock *,html body.ks-active .simi-dock,html body.ks-active #qr-fab,html body.ks-active #_slokk_langbtn,html body.ks-active #_mnav_btn,html body.ks-active #_mobnav_btn,html body.ks-active #_slokk_hamb,html body.ks-active .mobile-nav-toggle,html body.ks-active .mobile-nav-backdrop,html body.ks-active .mobile-nav-drawer,html body.ks-active #_mnav_drawer,html body.ks-active #_mnav_scrim,html body.ks-active #_mobnav_drawer,html body.ks-active #_ad-aibtn,html body.ks-active .ad-panel,html body.ks-active #bstal-restore,html body.ks-active #_app-hdr,html body.ks-active #_app-nav{display:none!important;visibility:hidden!important;pointer-events:none!important}',
       '#view-kerfisskodun{display:none;min-height:100vh;background:#0b0e14;color:#0f172a;font-family:' + SANS + ';padding-bottom:82px}',
       '#view-kerfisskodun.active{display:block}',
       '._ks-topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:10px;padding:11px 14px;background:linear-gradient(145deg,#07090d,#181c26 55%,#090b10);color:#f8fafc;border-bottom:1px solid rgba(255,255,255,.12);box-shadow:0 6px 18px -8px #000}',
@@ -188,7 +188,7 @@
       '._ks-cact a,._ks-cact button{flex:1;height:40px;border:0;border-right:1px solid #e2e8f0;background:transparent;font:700 12.5px ' + SANS + ';color:#1e293b;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;text-decoration:none}',
       '._ks-cact :last-child{border-right:0}',
       '._ks-cact ._go{background:linear-gradient(145deg,#090d16,#1e293b);color:#fff}',
-      '._ks-sheet{position:fixed;inset:0;z-index:2500;background:#eef2f7;overflow-y:auto;padding-bottom:90px;font-family:' + SANS + '}',
+      '._ks-sheet{position:fixed;inset:0;z-index:2147482000;background:#eef2f7;overflow-y:auto;padding-bottom:90px;font-family:' + SANS + '}',
       '._ks-sbody{max-width:720px;margin:0 auto;padding:10px 12px;display:flex;flex-direction:column;gap:10px}',
       '._ks-box{background:#fff;border-radius:12px;border:1px solid rgba(15,23,42,.16);box-shadow:0 4px 12px -6px rgba(15,23,42,.2);overflow:hidden}',
       '._ks-bhdr{display:flex;align-items:center;gap:8px;padding:9px 12px;color:#fff;font:700 13px ' + SANS + ';box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}',
@@ -209,7 +209,7 @@
       '._ks-cnt{display:inline-flex;align-items:center;border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;background:#fff}',
       '._ks-cnt button{width:36px;height:36px;border:0;background:#f1f5f9;font:800 18px ' + SANS + ';color:#0f172a;cursor:pointer}',
       '._ks-cnt b{min-width:34px;text-align:center;font:700 14px ' + MONO + ';color:#0f172a}',
-      '._ks-dock{position:fixed;left:0;right:0;bottom:0;z-index:2550;display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));background:rgba(11,14,20,.94);backdrop-filter:blur(10px);border-top:1px solid rgba(255,255,255,.12)}',
+      '._ks-dock{position:fixed;left:0;right:0;bottom:0;z-index:2147482100;display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));background:rgba(11,14,20,.94);backdrop-filter:blur(10px);border-top:1px solid rgba(255,255,255,.12)}',
       '._ks-dock button{flex:1;height:46px;border-radius:11px;border:1px solid rgba(255,255,255,.18);font:700 14px ' + SANS + ';cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}',
       '._ks-dock ._save{background:linear-gradient(180deg,#f8fafc,#e2e8f0);color:#0f172a}',
       '._ks-dock ._vinn{background:linear-gradient(145deg,#35060b,#7b101b 55%,#4a0910);color:#fff;border-color:rgba(248,113,113,.45)}',
