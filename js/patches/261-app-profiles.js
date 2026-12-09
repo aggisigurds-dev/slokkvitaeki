@@ -308,7 +308,7 @@
       blurb: 'Ökumanns-app: leið dagsins, tækjaúttekt og skýrslur í símanum',
       defaults: [] },
     { key: 'kerfisskodun', emoji: '🔥', name: 'Kerfisskoðun', color: '#111318', dark: '#000000',
-      manifest: '/api/app-manifest?key=kerfisskodun', standalone: true,
+      manifest: '/manifest-kerfisskodun.json', standalone: true,
       blurb: 'Skoðunarapp: brunaviðvörunar-, úða-, stigleiðslu- og slökkvikerfi',
       defaults: [] },
     // Framkvæmda-yfirlit fyrir Agnar (ósk 8.8.): sama efni og Fjármál-appið að
@@ -1228,6 +1228,20 @@
       '#' + VIEW_ID + ' .op-ic{width:52px;height:52px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:28px;flex:none;color:#fff;border:1px solid #000;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 2px 6px rgba(0,0,0,.5)}',
       '#' + VIEW_ID + ' .op-nm{font-family:' + B48_DISP + ';font-size:21px;font-weight:800;color:#fff;line-height:1.1;text-shadow:0 1px 0 rgba(0,0,0,.6)}',
       '#' + VIEW_ID + ' .op-bl{font-family:' + B48_SANS + ';font-size:12.5px;color:#c9ced6;margin-top:3px}',
+      '#' + VIEW_ID + ' .op-urlbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:9px 0 0;padding:7px 10px;border-radius:7px;background:rgba(15,18,26,.07);border:1px solid rgba(20,24,34,.14);font-family:' + B48_MONO + ';font-size:11.5px}',
+      '#' + VIEW_ID + ' .op-urlbar a{color:#8a1414;font-weight:700;text-decoration:none;word-break:break-all;display:inline-flex;align-items:center;gap:4px}',
+      '#' + VIEW_ID + ' .op-urlbar a:hover{text-decoration:underline;color:#b3261e}',
+      '#' + VIEW_ID + ' .op-urlbar a svg{width:13px;height:13px;flex:none}',
+      '#' + VIEW_ID + ' .op-vett{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px;margin:0 0 18px}',
+      '#' + VIEW_ID + ' .op-vcard{background:' + B48_METAL + ';border:1px solid #000;border-radius:10px;padding:13px 14px;color:#eef1f4;box-shadow:0 16px 36px -20px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.14);display:flex;flex-direction:column;gap:8px}',
+      '#' + VIEW_ID + ' .op-vhead{display:flex;align-items:center;justify-content:space-between;gap:10px}',
+      '#' + VIEW_ID + ' .op-vtitle{font-family:' + B48_DISP + ';font-size:19px;font-weight:800;color:#fff;line-height:1.15}',
+      '#' + VIEW_ID + ' .op-vsub{font-family:' + B48_SANS + ';font-size:12px;color:#c9ced6}',
+      '#' + VIEW_ID + ' .op-vlinks{display:flex;flex-direction:column;gap:5px;padding:8px 10px;border-radius:7px;background:rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.1)}',
+      '#' + VIEW_ID + ' .op-vlink{display:flex;align-items:center;justify-content:space-between;gap:8px;font-family:' + B48_MONO + ';font-size:11.5px}',
+      '#' + VIEW_ID + ' .op-vlink a{color:#93c5fd;font-weight:600;text-decoration:none;word-break:break-all}',
+      '#' + VIEW_ID + ' .op-vlink a:hover{text-decoration:underline;color:#bfdbfe}',
+      '#' + VIEW_ID + ' .op-vcopy{flex:none;height:26px;padding:0 9px;border-radius:5px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.1);color:#f1f5f9;font-family:' + B48_MONO + ';font-size:10.5px;font-weight:700;cursor:pointer}',
       '#' + VIEW_ID + ' .op-acts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}',
       '#' + VIEW_ID + ' .op-btn{font-family:' + B48_SANS + ' !important;font-size:13px;font-weight:600;padding:0 14px;border-radius:7px !important;border:1px solid rgba(20,24,34,.28) !important;background:' + B48_SILVER + ' !important;color:#1c2028 !important;box-shadow:inset 0 1px 0 #fff,0 1px 2px rgba(0,0,0,.12) !important;text-shadow:none !important;cursor:pointer;min-height:40px;display:inline-flex;align-items:center;justify-content:center;gap:7px;line-height:1.1}',
       '#' + VIEW_ID + ' .op-btn svg{width:15px;height:15px;flex:none;color:#525b6b}',
@@ -1536,9 +1550,16 @@
           '<span class="op-pgcount" data-app="' + a.key + '">' + sel.length + ' valdar</span>' +
           '<span class="op-pgchev">' + B48_IK.chev + '</span>' +
         '</summary><div class="op-pages">' + pageRows + '</div></details>');
+      var fullUrl = appLink(a.key);
+      var aliasUrl = a.key === 'bilstjori' ? (location.origin + '/?driver') : (a.key === 'kerfisskodun' ? (location.origin + '/?kerfi') : '');
+      var urlBar = '<div class="op-urlbar">' +
+        '<a href="' + esc(fullUrl) + '" target="_blank" rel="noopener">' + B48_IK.hlekkur + esc(fullUrl) + ' ' + B48_IK.ut + '</a>' +
+        (aliasUrl ? '<span style="color:#7a828e">·</span><a href="' + esc(aliasUrl) + '" target="_blank" rel="noopener">' + esc(aliasUrl) + ' ' + B48_IK.ut + '</a>' : '') +
+      '</div>';
       return '<div class="op-card">' +
         '<div class="op-top"><div class="op-ic" style="' + (a.key === 'boss' ? BOSS_BG_CSS : ('background:linear-gradient(180deg,' + esc(a.color) + ',' + esc(a.dark) + ')')) + '">' + (a.key === 'boss' ? bossCrownSvg(30) : ikonHtml(a, 30)) + '</div>' +
           '<div><div class="op-nm">' + esc(a.name) + '</div><div class="op-bl">' + esc(a.blurb) + '</div></div></div>' +
+        urlBar +
         '<div class="op-acts">' +
           '<button class="op-btn prim _op-open" data-app="' + a.key + '" type="button">' + B48_IK.opna + 'Opna</button>' +
           '<button class="op-btn _app-install _op-install" data-app="' + a.key + '" data-always="1" type="button">' + B48_IK.nidur + 'Setja upp í síma</button>' +
@@ -1570,8 +1591,31 @@
         '</div>'
       : '';
     var ver = versionLine();
+    var org = location.origin;
+    var vettvangsHtml =
+      '<div class="op-vett">' +
+        '<div class="op-vcard">' +
+          '<div class="op-vhead"><div><div class="op-kick" style="margin:0">Símaapp · Slökkvitæki</div><div class="op-vtitle">Bílstjóri</div></div>' +
+            '<a class="op-btn prim" href="' + esc(org + '/?driver') + '" target="_blank" rel="noopener" style="text-decoration:none">' + B48_IK.opna + 'Opna</a></div>' +
+          '<div class="op-vsub">Leið dagsins, tækjaúttekt (Vinnublað · Hópar · Eitt) og skýrslutenging.</div>' +
+          '<div class="op-vlinks">' +
+            '<div class="op-vlink"><a href="' + esc(org + '/?driver') + '" target="_blank" rel="noopener">' + esc(org + '/?driver') + '</a><button type="button" class="op-vcopy" data-copy="' + esc(org + '/?driver') + '">Afrita</button></div>' +
+            '<div class="op-vlink"><a href="' + esc(org + '/app/bilstjori/') + '" target="_blank" rel="noopener">' + esc(org + '/app/bilstjori/') + '</a><button type="button" class="op-vcopy" data-copy="' + esc(org + '/app/bilstjori/') + '">Afrita</button></div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="op-vcard">' +
+          '<div class="op-vhead"><div><div class="op-kick" style="margin:0">Símaapp · Öll 4 kerfin</div><div class="op-vtitle">Kerfisskoðun</div></div>' +
+            '<a class="op-btn prim" href="' + esc(org + '/?kerfi') + '" target="_blank" rel="noopener" style="text-decoration:none">' + B48_IK.opna + 'Opna</a></div>' +
+          '<div class="op-vsub">Brunaviðvörunarkerfi, úðakerfi, stigleiðslur og slökkvikerfi.</div>' +
+          '<div class="op-vlinks">' +
+            '<div class="op-vlink"><a href="' + esc(org + '/?kerfi') + '" target="_blank" rel="noopener">' + esc(org + '/?kerfi') + '</a><button type="button" class="op-vcopy" data-copy="' + esc(org + '/?kerfi') + '">Afrita</button></div>' +
+            '<div class="op-vlink"><a href="' + esc(org + '/app/kerfisskodun/') + '" target="_blank" rel="noopener">' + esc(org + '/app/kerfisskodun/') + '</a><button type="button" class="op-vcopy" data-copy="' + esc(org + '/app/kerfisskodun/') + '">Afrita</button></div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
     v.innerHTML = '<div class="op-main"><div class="op-kick">Slökkvitæki · ræsir</div><h1 class="op-h1">Öpp</h1>' +
       '<p class="op-sub">Léttar, símavænar útgáfur með völdum síðum — hver með eigin hlekk og hægt að setja upp í símann.</p>' +
+      vettvangsHtml +
       matrixHtml() +
       falinLina +
       cards +
@@ -1612,6 +1656,10 @@
     }); });
     v.querySelectorAll('._op-link').forEach(function (b) { b.addEventListener('click', function () {
       var url = appLink(b.dataset.app);
+      try { navigator.clipboard.writeText(url); toast('Hlekkur afritaður'); } catch (_) { toast(url); }
+    }); });
+    v.querySelectorAll('.op-vcopy').forEach(function (b) { b.addEventListener('click', function () {
+      var url = b.getAttribute('data-copy') || '';
       try { navigator.clipboard.writeText(url); toast('Hlekkur afritaður'); } catch (_) { toast(url); }
     }); });
     v.querySelectorAll('._op-panel').forEach(function (b) { b.addEventListener('click', function () { openControlPanel(b.dataset.app); }); });
