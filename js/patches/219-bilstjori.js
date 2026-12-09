@@ -842,6 +842,9 @@
 .bt .icon-btn.is-on{background:var(--green);color:#fff}
 .bt .bs-cardimg{display:none}
 .bt .stop__nameline{display:flex;align-items:flex-start;gap:9px}
+.bt ._bs-viewpin{display:flex;gap:2px;flex:none;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:11px;padding:2px}
+.bt ._bs-vpbtn{height:38px;min-width:40px;border:0;background:transparent;color:#cdd3dd;font-size:17px;border-radius:9px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.bt ._bs-vpbtn.is-on{background:var(--green);color:#fff}
 /* 08.12.2026 (texti fullbreiður, banner-mynd neðst) + 09.12.2026 (Agnar: útlit á að FYLGJA viewmode, ekki breidd —
    svo sími í tölvuútgáfu ~1230px sýni samt síma-útlit): síma-reglurnar gilda þegar html er EKKI .bs-tafla.
    396 setur/fjarlægir .bs-tafla af data-viewmode (Sími/Tafla/Skjár) eða pin-tökkunum. */
@@ -986,6 +989,23 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
     // Á spjaldtölvu endurraðar 396 gridið út frá .bs-mapoff við næstu teikningu listans — knýjum hana fram.
     try { renderList(); renderPins(); } catch (_) {}
   }
+
+  // 09.12.2026 (Agnar: „festa síðuna í Mobile/Tablet view"): pin-takkarnir setja app-viewmode (Sími/Tafla/Skjár).
+  // 396 les data-viewmode og setur html.bs-tafla; 219 gátar síma-reglurnar á html:not(.bs-tafla). Þetta festir
+  // útlitið svo það hoppi ekki milli síma/spjaldtölvu þegar fyrirtæki er opnað og lokað (breidd breytist þá stundum).
+  function pinView(mode) {
+    try {
+      if (window.SlokkViewMode && SlokkViewMode.apply) SlokkViewMode.apply(mode, true, true);
+      else { document.documentElement.dataset.viewmode = mode; document.dispatchEvent(new CustomEvent('slokk-viewmode', { detail: mode })); }
+    } catch (_) {}
+    reflectViewPin();
+  }
+  function reflectViewPin() {
+    const vm = document.documentElement.getAttribute('data-viewmode');
+    const s = document.getElementById('_bs-vp-sim'), t = document.getElementById('_bs-vp-tafla');
+    if (s) s.classList.toggle('is-on', vm === 'mobile');
+    if (t) t.classList.toggle('is-on', vm === 'table' || vm === 'desktop');
+  }
   // Vistun sýnastillinga bílstjórans (röðun + kort-samanbrot) á þjóninn (AppSettings.bilstjori_prefs) svo þær
   // haldist milli endurhleðslna og samstillist milli véla (SAMSTILLT-reglan 15.10 — útlitsval fer á þjón, ekki
   // localStorage). _prefsSaving ver bjartsýnu stöðuna fyrir því að óskyld AppSettings-breyting (t.d. branding)
@@ -1095,6 +1115,12 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
             '<div class="topbar__title">Bílstjóri · Leið dagsins</div>' +
             '<div class="topbar__sub">' + esc(dateStr) + '</div>' +
           '</div>' +
+          // 09.12.2026 (Agnar: „festa síðuna í Mobile view og síðan tablet view … hoppar á milli"): fastsetur útlitið
+          // (data-viewmode) svo það sveiflist ekki milli síma/spjaldtölvu þegar fyrirtæki er opnað og lokað.
+          '<div class="_bs-viewpin" role="group" aria-label="Fastsetja útlit">' +
+            '<button id="_bs-vp-sim" class="_bs-vpbtn" type="button" title="Festa í símaútlit">📱</button>' +
+            '<button id="_bs-vp-tafla" class="_bs-vpbtn" type="button" title="Festa í spjaldtölvuútlit">📲</button>' +
+          '</div>' +
           '<button id="_bs-mapcol" class="icon-btn" type="button" title="Fela kort — meira pláss fyrir spjöldin">🗺️</button>' +
           '<button id="_bs-full" class="icon-btn" type="button" title="Allur skjár (fela vafra)">⛶</button>' +
           '<button id="_bs-share" class="icon-btn" type="button" title="Afrita hlekk til að senda á bílstjóra">🔗</button>' +
@@ -1158,10 +1184,14 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
       }));
       const mapColBtn = root.querySelector('#_bs-mapcol');
       if (mapColBtn) mapColBtn.addEventListener('click', () => setMapCollapsed(!_mapCollapsed));
+      const vpSim = root.querySelector('#_bs-vp-sim'); if (vpSim) vpSim.addEventListener('click', () => pinView('mobile'));
+      const vpTafla = root.querySelector('#_bs-vp-tafla'); if (vpTafla) vpTafla.addEventListener('click', () => pinView('table'));
+      document.addEventListener('slokk-viewmode', reflectViewPin);   // haldast í takt ef viewmode breytist annars staðar
       root.querySelector('#_bs-drive').addEventListener('click', () => driveDay(currentList().list));
     }
     hydratePrefs();        // les vistaða röðun + kort-samanbrot af þjóninum
     applyMapCollapsed();   // speglar vistaða samanbrotsstöðu kortsins við hverja opnun
+    reflectViewPin();      // lýsir upp virkt útlit (Sími/Spjaldtölva) á pin-tökkunum
 
     // (re)build the map
     const canvas = document.getElementById('_bs-mapcanvas');
