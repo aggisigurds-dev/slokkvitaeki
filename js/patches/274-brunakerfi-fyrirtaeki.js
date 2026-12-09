@@ -1465,7 +1465,9 @@
       // Lokin skýrsla með stofnaðan, sendan eða greiddan reikning fær hvorki borða né takka — takkinn breytti þá línum
       // skýrslu sem stemmdi ekki lengur við útgefinn reikning.
       const reiknLaest = (i) => !!(i && (i.status !== 'drog' || i.invoiced_at || i.krafa_sent_at || i.paid_at));
-      const vordurVirkur = +rep.year === NOW && !reiknLaest(rep._inv);
+      // Lokin skýrsla sem ber sale_id en reikningurinn fannst ekki (leitin brást) telst líka læst — „fannst ekki" er ekki „enginn reikningur"
+      const reiknOviss = rep.status === 'final' && !!(rep.data && rep.data.verd && rep.data.verd.sale_id) && !rep._inv;
+      const vordurVirkur = +rep.year === NOW && !reiknLaest(rep._inv) && !reiknOviss;
       const vordurTeikna = () => {
         if (!vordurEl || !vordurVirkur) return;
         if (!window.AfslattarVordur) { vordurEl.textContent = 'Afsláttarvörðurinn er ekki hlaðinn — sannreyndu afsláttinn á línunum.'; return; }
