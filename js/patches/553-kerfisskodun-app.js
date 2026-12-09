@@ -162,7 +162,7 @@
       'body.ks-active{overflow-x:hidden;background:#0b0e14}',
       'html body.ks-active > .topbar,html body.ks-active nav.view-nav,html body.ks-active .sidebar,html body.ks-active #bstal-banner,html body.ks-active #_simi-dock,html body.ks-active #_simi-dock *,html body.ks-active .simi-dock,html body.ks-active #pat-launch,html body.ks-active #cg-sk-trigger,html body.ks-active #_dst-btn,html body.ks-active #qr-fab,html body.ks-active #_slokk_langbtn,html body.ks-active #_mnav_btn,html body.ks-active #_mobnav_btn,html body.ks-active #_slokk_hamb,html body.ks-active .mobile-nav-toggle,html body.ks-active .mobile-nav-backdrop,html body.ks-active .mobile-nav-drawer,html body.ks-active #_mnav_drawer,html body.ks-active #_mnav_scrim,html body.ks-active #_mobnav_drawer,html body.ks-active #_ad-aibtn,html body.ks-active .ad-panel,html body.ks-active #bstal-restore,html body.ks-active #_app-hdr,html body.ks-active #_app-nav{display:none!important;visibility:hidden!important;pointer-events:none!important}',
       'html body.ks-active #modal-floorplan{z-index:3000!important}',
-      '#view-kerfisskodun{display:none;min-height:100vh;background:#0b0e14;color:#0f172a;font-family:' + SANS + ';padding-bottom:82px}',
+      '#view-kerfisskodun{display:none;position:fixed;inset:0;z-index:1000;width:100%;box-sizing:border-box;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#0b0e14;color:#0f172a;font-family:' + SANS + ';padding-bottom:82px}',
       '#view-kerfisskodun.active{display:block}',
       '._ks-topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:10px;padding:11px 14px;background:linear-gradient(145deg,#07090d,#181c26 55%,#090b10);color:#f8fafc;border-bottom:1px solid rgba(255,255,255,.12);box-shadow:0 6px 18px -8px #000}',
       '._ks-icbtn{height:36px;min-width:36px;padding:0 10px;border-radius:9px;border:1px solid rgba(255,255,255,.16);background:linear-gradient(180deg,#252b38,#141821);color:#f8fafc;font:700 13px ' + SANS + ';cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;text-decoration:none;flex:none}',
@@ -177,8 +177,8 @@
       '._ks-ktab._on{background:#fff;color:#0f172a;box-shadow:0 2px 8px rgba(0,0,0,.35)}',
       '._ks-search{display:flex;align-items:center;gap:8px;height:42px;padding:0 12px;border-radius:11px;background:#fff;border:1px solid rgba(15,23,42,.14)}',
       '._ks-search input{flex:1;min-width:0;border:0;background:transparent;font:500 14px ' + SANS + ';color:#0f172a;outline:none}',
-      '._ks-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}',
-      '._ks-seg button{height:36px;border-radius:9px;border:1px solid rgba(255,255,255,.14);background:#171c26;color:#cbd5e1;font:700 11.5px ' + SANS + ';cursor:pointer}',
+      '._ks-seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}',
+      '._ks-seg button{height:36px;padding:0 4px;border-radius:9px;border:1px solid rgba(255,255,255,.14);background:#171c26;color:#cbd5e1;font:700 11px ' + SANS + ';cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
       '._ks-seg button._on{background:linear-gradient(145deg,#041f10,#15753e);color:#fff;border-color:#22c55e}',
       '._ks-card{border-radius:12px;background:#fff;border:1px solid rgba(15,23,42,.22);box-shadow:0 8px 20px -10px rgba(0,0,0,.55);overflow:hidden}',
       '._ks-cbanner{position:relative;height:112px;background:radial-gradient(80% 90% at 50% 25%,#232938 0%,#0f131c 100%);overflow:hidden;cursor:pointer;border-bottom:3px solid var(--kc,#334155)}',
@@ -269,10 +269,18 @@
   }
   const BLDG_SVG = '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5l8-2v18M12 9h8v12M7 8h2M7 12h2M7 16h2M15 13h2M15 17h2"/></svg>';
 
+  async function waitForSb() {
+    for (let i = 0; i < 45; i++) {
+      const sb = SB();
+      if (sb) return sb;
+      await new Promise(r => setTimeout(r, 150));
+    }
+    throw new Error('Supabase ekki tilbúið');
+  }
+
   /* ── SÆKJA ÖLL 4 KERFIN ─────────────────────────────────────────────────── */
   async function loadAllItems() {
-    const sb = SB();
-    if (!sb) throw new Error('Supabase ekki tilbúið');
+    const sb = await waitForSb();
     const [coRes, asRes, thjRes, slokkRes] = await Promise.all([
       sb.from('fyrirtaeki').select('id,nafn,kennitala,heimilisfang,postnumer,simi,farsimi,netfang,tengilidur,er_i_thjonustu,customer_base_id'),
       sb.from('app_settings').select('settings').eq('id', 1).maybeSingle(),
@@ -824,7 +832,7 @@
       v = document.createElement('div');
       v.id = VIEW_ID;
       v.innerHTML = '<div id="_ks-root"></div>';
-      (document.querySelector('.main') || document.body).appendChild(v);
+      document.body.appendChild(v);
     }
     return v;
   }
@@ -853,6 +861,13 @@
     document.querySelectorAll('[id^="view-"]').forEach(el => { el.style.display = 'none'; el.classList.remove('active'); });
     v.style.display = 'block'; v.classList.add('active');
     document.body.classList.add('ks-active');
+    if (LOCKED) {
+      try {
+        if ((location.hash || '').replace(/^#/, '') !== NAV_KEY) {
+          history.replaceState(null, '', location.pathname + location.search + '#' + NAV_KEY);
+        }
+      } catch (_) {}
+    }
     applyZoom(getZoom());
 
     const root = v.querySelector('#_ks-root');
@@ -915,7 +930,11 @@
       renderList(root);
     } catch (e) {
       const l = root.querySelector('#_ks-list');
-      if (l) l.innerHTML = '<div style="padding:20px;text-align:center;color:#f87171">⚠ Villa við að sækja lista: ' + esc((e && e.message) || e) + '</div>';
+      if (l) {
+        l.innerHTML = '<div style="padding:20px;text-align:center;color:#f87171">⚠ Villa við að sækja lista: ' + esc((e && e.message) || e) + '<div style="margin-top:10px"><button type="button" id="_ks-retry" class="_ks-icbtn">↻ Reyna aftur</button></div></div>';
+        const rb = l.querySelector('#_ks-retry');
+        if (rb) rb.addEventListener('click', () => show());
+      }
     }
   }
 
