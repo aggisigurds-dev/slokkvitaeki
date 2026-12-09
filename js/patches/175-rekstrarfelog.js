@@ -2268,6 +2268,26 @@
       if (!ha && hc) return 1;
       return String(a.nafn||'').localeCompare(String(c.nafn||''),'is');
     });
+    // 09.12.2026 (Agnar: „heimaleigu bríetartún saman hitt fyrir neðan hitt … og
+    // sama með dalbrekka 4-6 að þau komi niður í röð"): byggingar sem deila sama
+    // grunn-heiti (sama heimilisfang, aðgreindar aðeins með sviga — t.d. „(íbúðir)"
+    // vs „(húsfélag, sameign)", eða „(bílskúr)") eiga að standa SAMAN í röðinni.
+    // Grunn-röðunin að ofan (stadur_nr, svo nafn) heldur sér; hér er aðeins klasað
+    // í kringum hana: hver klasi festist við staðsetningu FYRSTA meðlims síns, svo
+    // einstök heimilisföng hreyfast ekki og aðeins tvítekna heitið dregst upp að
+    // hinu. Snertir ekki önnur rekstrarfélög (þar er grunn-heitið einstakt per
+    // byggingu, svo klösun hefur engin áhrif).
+    (function klasaTengdarEignir(){
+      function grunnHeiti(b){
+        return String((b&&b.nafn)||'')
+          .replace(/\([^)]*\)/g,'')          // fella sviga-aðgreininn ("(íbúðir)"…)
+          .replace(/\s+/g,' ').trim().toLowerCase();
+      }
+      var grp={}, rod=[];
+      blds.forEach(function(b){ var k=grunnHeiti(b); if(!grp[k]){grp[k]=[];rod.push(k);} grp[k].push(b); });
+      var flat=[]; rod.forEach(function(k){ flat.push.apply(flat, grp[k]); });
+      blds.length=0; blds.push.apply(blds, flat);
+    })();
     var equip=await getEquipIndex();
     // 02.12.2026: ef SB var ekki tilbúið fékkst stub án grpOf — bídum stutt og
     // sækjum aftur svo fyrsta opnun Center Hótel fái 🧯 38 í stað „–".

@@ -1075,7 +1075,11 @@
       if (bases.length && client) {
         const { data, error } = await client.from("felag_samskipti")
           .select("received_at,sender_name,sender_email,subject,snippet,is_question,fra_okkur,fyrirtaeki_nafn")
-          .in("customer_base_id", bases).order("received_at", { ascending: false }).limit(12);
+          // 09.12.2026 (Agnar: „það mætti síðan alveg setja inn öll samskiptin
+          // þarna inn"): rekstrarfélaga-spjaldið á að sýna ALLA póstsöguna, ekki
+          // bara 12 nýjustu (Heimaleiga ein átti 179 raðir). Listinn undir „Opna"
+          // er skrunanlegur svo hann tekur ekki yfir síðuna.
+          .in("customer_base_id", bases).order("received_at", { ascending: false }).limit(300);
         if (error) throw new Error(error.message);
         m = asArray(data);
       } else if (dom) {
@@ -1213,7 +1217,7 @@
       (openQ > 0 && coids.length
         ? '<button type="button" class="_ssk-rf-mark ssp-btn malm">✓ Merkja afgreitt</button>'
         : (handled && !openQ ? '<span class="ssp-plata"><i class="ssp-led graent"></i>Afgreitt</span>' : "")) +
-      '<button type="button" class="_ssk-rf-toggle ssp-btn">Opna ▾</button>';
+      '<button type="button" class="_ssk-rf-toggle ssp-btn">Opna ▾' + (mails.length ? ' (' + mails.length + ')' : '') + '</button>';
     card.innerHTML = haus(hlid, subLabel) +
       '<div class="ssp-buk">' +
         '<div class="ssp-reitir">' +
@@ -1226,12 +1230,12 @@
         '<div class="_ssk-rf-warn">' +
           (openQ ? '<div class="ssp-mal" style="margin-top:8px"><span class="ssp-gildi feitt" style="color:#b42318">' + openQ + " ósvöruð spurning" + (openQ > 1 ? "ar" : "") + " í pósti</span></div>" : "") +
         '</div>' +
-        '<div class="_ssk-rf-full" style="display:none;margin-top:10px">' + mailsHtml + "</div>" +
+        '<div class="_ssk-rf-full" style="display:none;margin-top:10px;max-height:60vh;overflow:auto">' + mailsHtml + "</div>" +
       '</div>';
     card.querySelector("._ssk-rf-toggle").addEventListener("click", e => {
       const full = card.querySelector("._ssk-rf-full"), open = full.style.display === "none";
       full.style.display = open ? "" : "none";
-      e.target.textContent = open ? "Loka ▴" : "Opna ▾";
+      e.target.textContent = open ? "Loka ▴" : ("Opna ▾" + (mails.length ? " (" + mails.length + ")" : ""));
     });
     const rfMk = card.querySelector("._ssk-rf-mark");
     if (rfMk) rfMk.addEventListener("click", async e => {
