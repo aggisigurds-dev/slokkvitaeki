@@ -583,6 +583,27 @@
     render();
   }
 
+  // ↻ Para posa (09.12.2026, Agnar: „refresh button í bókhald við teya match"): keyrir pörunina á Brunahólfi aftur
+  // (/api/bok-teya action para — aðeins endurreikningur, engin upphæð eða sala breytist; brú 514 setur tókann á kallið)
+  // og sækir svo listann og posann upp á nýtt, svo gleymd sala sem var skráð fái ✓ og „óskráða" röðin hverfi.
+  let _posiParar = false;
+  async function posiPara(btn) {
+    if (_posiParar) return;
+    _posiParar = true;
+    const upph = btn ? btn.innerHTML : '';
+    if (btn) { btn.disabled = true; btn.textContent = 'Para …'; }
+    try {
+      const r = await fetch('https://brunaholf.netlify.app/api/bok-teya', { method: 'POST', headers: { 'content-type': 'text/plain;charset=UTF-8' }, body: JSON.stringify({ action: 'para' }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || ('Villa ' + r.status));
+      _state.posiBod = 'Posinn paraður aftur kl. ' + fmtTime(new Date().toISOString()) + ' · ' + (j.breytt || 0) + ' breytingar';
+      await load(_state.month || new Date());
+    } catch (e) {
+      alert('Pörunin tókst ekki: ' + ((e && e.message) || e));
+      if (btn && document.contains(btn)) { btn.disabled = false; btn.innerHTML = upph; }
+    } finally { _posiParar = false; }
+  }
+
   async function saekjaOgreittSamhengi(SB) {
     try {
       const [kr, vb] = await Promise.all([
@@ -920,6 +941,8 @@ ${''/* 08.10.2026 (Agnar: „i dont think i need a sumary of kreditfært"): Kred
               ${chipDef.map(([k, label, n]) => `<button class="_hr-chip${_state.filter === k ? ' is-active' : ''}" data-k="${k}" type="button" aria-pressed="${_state.filter === k}">${esc(label)}<span>${n}</span></button>`).join('')}
             </div>
             <label class="hl2-reitur">${IKON.leit}<input class="_hr-search" type="text" placeholder="Sía lista — nafn, R-númer, upphæð …" aria-label="Sía lista" value="${esc(_state.search)}"></label>
+            ${_posi && _state.mode !== 'kt' ? '<button type="button" class="_hr-posi-para hl2-silfur" title="Para posann (Teya) aftur við sölurnar — t.d. eftir að gleymd sala er skráð — og sækja listann upp á nýtt">↻ Para posa</button>' +
+              (_state.posiBod ? '<span class="hl2-dauft" style="font-size:12px">' + esc(_state.posiBod) + '</span>' : '') : ''}
           </div>
           ${sidustu.map((x, i) => sidastaHtml(x, i)).join('')}
           ${listHtml(rows.slice(0, _state.syn || 150))}
@@ -995,6 +1018,7 @@ ${''/* 08.10.2026 (Agnar: „i dont think i need a sumary of kreditfært"): Kred
     main.querySelectorAll('._hr-posi-nota').forEach(b => {
       b.addEventListener('click', () => posiNota(b.dataset.pid));
     });
+    main.querySelector('._hr-posi-para')?.addEventListener('click', e => posiPara(e.currentTarget));
     main.querySelectorAll('._hr-bakfaera-nyjan').forEach(b => {
       b.addEventListener('click', () => bakfaeraOgNytt(b.dataset.id));
     });
