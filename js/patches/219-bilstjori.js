@@ -722,8 +722,14 @@
 .bt ._bs-zbtn:disabled{opacity:.35;cursor:default}
 .bt ._bs-zpct{min-width:46px;padding:0 7px;font-size:11px;color:#cbd5e1}
 .bt ._bs-zbtn:active,.bt ._bs-zpct:active{background:#283040}
-.bt .topbar__title{font-size:16px;font-weight:700}
-.bt .topbar__sub{font-family:var(--mono);font-size:11.5px;color:rgba(255,255,255,.5)}
+.bt .topbar__title{font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bt .topbar__sub{font-family:var(--mono);font-size:11.5px;color:rgba(255,255,255,.5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 09.12.2026: pin-takkarnir + hinir hnapparnir yfirfylltu hausinn á mjóum skjá og textinn flæddi yfir þá. Þéttum. */
+html:not(.bs-tafla) #view-bilstjori .bt .topbar{gap:6px!important;padding:11px 12px!important}
+html:not(.bs-tafla) #view-bilstjori .bt .topbar>.icon-btn:first-child{display:none}   /* 🚚-tákn falið á síma — pláss fyrir titil */
+#view-bilstjori .bt .topbar .icon-btn{width:36px;height:36px;flex:none}
+#view-bilstjori .bt ._bs-viewpin{gap:1px;padding:2px}
+#view-bilstjori .bt ._bs-vpbtn{min-width:33px;height:34px;font-size:14px}
 .bt .card{border-radius:16px;background:#fff;border:1px solid rgba(20,24,34,.08);box-shadow:0 12px 30px -18px rgba(15,23,42,.4)}
 .bt .pad{padding:14px 16px}
 .bt .stack{display:flex;flex-direction:column;gap:14px;padding:14px 14px 0}
