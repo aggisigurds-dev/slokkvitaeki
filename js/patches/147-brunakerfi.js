@@ -1005,6 +1005,11 @@
         revenue_2025: parseInt(dlg.querySelector('#_bk-rev25').value, 10) || 0,
         revenue_2026: parseInt(dlg.querySelector('#_bk-rev26').value, 10) || 0
       };
+      // Mánuður sem notandi VELUR er handvirkur (09.12.2026): án merkisins færði kveikjan thjonusta_fra_blob
+      // heimildina aftur í 'blob'. Óbreyttur mánuður heldur fyrra merki (t.d. mánuður úr skjalainnflutningi).
+      entry.inspect_month_manual = entry.inspect_month !== (+bk.inspect_month || 0)
+        ? entry.inspect_month > 0
+        : (bk.inspect_month_manual === true && entry.inspect_month > 0);
       await saveOne(coId, entry);
 
       if (window.Toast && Toast.show) Toast.show('✓ Vistað');
