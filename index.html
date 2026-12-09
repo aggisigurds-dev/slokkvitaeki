@@ -1349,7 +1349,7 @@ var Lanstaeki = {
 <script defer src="/js/patches/254-receipt-sender.js?v=20261120a"></script>
 <script defer src="/js/patches/255-auto-discount.js?v=20261119snz"></script>
 <!-- hibernated 2026-07-09 (rangur dökkur titil-bar úr #260, ekki í comps): 260-global-titlebar.js -->
-<script defer src="/js/patches/261-app-profiles.js?v=20261204f"></script>
+<script defer src="/js/patches/261-app-profiles.js?v=20261209a"></script>
 <script defer src="/js/patches/262-sidebar-polish.js?v=20260705c"></script>
 <script defer src="/js/patches/262-page-editor.js?v=20261123a"></script>
 <script defer src="/js/patches/319-column-drag.js?v=20261119snz"></script>
@@ -1407,9 +1407,9 @@ var Lanstaeki = {
 <script defer src="/js/patches/270-report-facts-sync.js?v=20260921a"></script>
 <script defer src="/js/patches/271-visit-year-lock.js?v=20261023a"></script>
 <script defer src="/js/patches/272-brunakerfi-yfirlit.js?v=20261125a"></script>
-<script defer src="/js/patches/273-brunakerfi-skyrsla.js?v=20261203u"></script>
-<script defer src="/js/patches/274-brunakerfi-fyrirtaeki.js?v=20261203w"></script>
-<script defer src="/js/patches/291-brunakerfi-reikningur.js?v=20261202drog"></script>
+<script defer src="/js/patches/273-brunakerfi-skyrsla.js?v=20261209av"></script>
+<script defer src="/js/patches/274-brunakerfi-fyrirtaeki.js?v=20261209av"></script>
+<script defer src="/js/patches/291-brunakerfi-reikningur.js?v=20261209av"></script>
 <script defer src="/js/patches/292-build-stamp.js?v=20260730a"></script>
 <script defer src="/js/patches/293-utgafu-vakt.js?v=20261206a"></script>
 <script defer src="/js/patches/294-uttektartexti.js?v=20261116nyteg"></script>
@@ -1418,6 +1418,7 @@ var Lanstaeki = {
 <script defer src="/js/patches/298-rekstrarfelag-badge.js?v=20261130beint1"></script>
 <script defer src="/js/discount-engine.js?v=20261208serflokkar"></script>
 <script defer src="/js/patches/296-afslattarhopar.js?v=20261208serflokkar"></script>
+<script defer src="/js/patches/554-afslattarvordur.js?v=20261209a"></script><!-- 09.12.2026: afsláttarvörður — afsláttarhópur félagsins sést í verðspjaldi brunakerfis/úðakerfis/stigleiðslu og er sannreyndur (547) áður en reikningur verður til; breytir aldrei verði sjálfur -->
 <script defer src="/js/patches/299-sala-vorulisti-beta.js?v=20261105a"></script>
 <!-- 03.11.2026: Raða — draga flísar Söluborðsins í röð (vorur.rodun), takki við Flísar/Listi (299). 05.11.2026: vistast sjálf (engin Vista-takki) -->
 <script defer src="/js/patches/496-sala-rodun.js?v=20261105a"></script>
@@ -1597,12 +1598,12 @@ var Lanstaeki = {
 <script defer src="/js/patches/536-krofu-simi.js?v=20261127a"></script><!-- Krofu yfirlit a sima: samantektarkortin threngri, upphaed a einni linu, staerri hokunarreitir --><!-- Vörur og þjónusta á síma: flokkahaus læsilegur (ber vistaðar Stílstjóra-reglur), ritilgluggi fullbreiður, stærri vörukort --><!-- Staðfanga-tillögur á #nf-heimilisfang (stofna/breyta fyrirtæki): Landnr.search HMS + póstnúmer fylgir + mjúk vörn; tilefni Völuteigur 29 (25/27/29 deila L190052) -->
 <script defer src="/js/patches/534-thjonustu-takkar.js?v=20261130merki"></script>
 <script defer src="/js/patches/547-vidvaranir.js?v=20261203w"></script><!-- 03.12.2026: sameiginlegar viðvaranir áður en skýrsla eða reikningur verður til — rammi um reitina sem vantar eða stangast á, „Laga fyrst" eða „Hunsa og halda áfram" (aldrei læsing) -->
-<script defer src="/js/patches/548-gera-reikning.js?v=20261204v2g"></script><!-- 04.12.2026: Gera reikning — útkall/búðarsala/úttekt × 5 kerfi, hvert með sinn vörulista; verður að drögum, ekkert sent -->
+<script defer src="/js/patches/548-gera-reikning.js?v=20261209av"></script><!-- 04.12.2026: Gera reikning — útkall/búðarsala/úttekt × 5 kerfi, hvert með sinn vörulista; verður að drögum, ekkert sent -->
 <script defer src="/js/patches/549-kerfi-thjonustulisti.js?v=20261207m"></script><!-- 07.12.2026: Úðakerfis- og stigleiðsluþjónusta á ársskoðunarsniði (385), í hliðarstikunni -->
 <script defer src="/js/patches/553-stjornstod.js?v=20261207b"></script><!-- 07.12.2026: Stjórnstöð — endurskipulagt Þjónustuborð, aðeins Agnar (by_staff.Agnar.stjornstod !== false); Brunahólf V2 -->
 <script defer src="/js/patches/551-bord-einfalt.js?v=20261205a"></script><!-- 04.12.2026: einfalt Þjónustuborð (Dagskrá + Checklisti 3) fyrir starfsmann með by_staff.<nafn>.einfalt — Binni -->
 <script defer src="/js/patches/552-sala-posi.js?v=20261205b"></script><!-- 05.12.2026: posastaðfesting á Sölusíðu (les bok_posafaerslur) -->
-<script defer src="/js/patches/546-skyrsla-reikningur.js?v=20261203v"></script><!-- 02.12.2026: „Skýrsla og reikningur" hægra megin í vinnuformum þjónustu (úðakerfi 539, stigleiðsla 543) — verðlínur úr verðlista sem fylgja því sem er talið, samtala, reikningsdrög; sama líkan og í slökkvitækjaþjónustunni -->
+<script defer src="/js/patches/546-skyrsla-reikningur.js?v=20261209av"></script><!-- 02.12.2026: „Skýrsla og reikningur" hægra megin í vinnuformum þjónustu (úðakerfi 539, stigleiðsla 543) — verðlínur úr verðlista sem fylgja því sem er talið, samtala, reikningsdrög; sama líkan og í slökkvitækjaþjónustunni -->
 <script defer src="/js/patches/539-vatnsudakerfi-vinnuform.js?v=20261203v"></script><!-- 28.11.2026: Vatnsúðakerfi sem eigin þjónustuflipi á prófílnum (ljósblár) með ársfjórðungslegu vinnuformi; gögn í AppSettings.vatnsudakerfi_vinnuform · 29.11: skoðun með degi verður að skýrsluröð (customer_documents doc_type vatnsudakerfi) sem tekjurnar lesa, með PDF (541) sem gáttin sýnir -->
 <script defer src="/js/patches/540-uda-yfirsyn.js?v=20261129a"></script><!-- 29.11.2026: 💦 Yfirsýn yfir ársfjórðungsskoðanir allra vatnsúðakerfa í þjónustu — ræma efst á Brunakerfisþjónustu (147) og Brunakerfi yfirliti (272); Opna 💦 / 📅 Á dagskrá (303, tegund Úðakerfisskoðun) -->
 <script defer src="/js/patches/543-stigleidsla-vinnuform.js?v=20261203v"></script><!-- 30.11.2026: Stigleiðsla sem eigin þjónustuflipi á prófílnum (messing) með skýrsluformi árlegrar / 5 ára yfirferðar; aðild lesin úr v_thjonusta_stada, gögn í AppSettings.stigleidsla_vinnuform; yfirferð með degi verður að skýrsluröð (customer_documents doc_type stigleidsla) sem kveikja gerir að atburði -->
@@ -1714,5 +1715,6 @@ var Lanstaeki = {
 <script defer src="/js/patches/526-einn-virkur-hnappur.js?v=20261123a"></script>
 <script defer src="/js/patches/528-simi-rammi.js?v=20261206a"></script>
 <script defer src="/js/patches/545-rekstrarfelog-simi.js?v=20261202tekjur"></script>
+<script defer src="/js/patches/553-kerfisskodun-app.js?v=20261209a"></script>
 </body>
 </html>

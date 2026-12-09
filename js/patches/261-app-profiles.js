@@ -307,6 +307,10 @@
       manifest: '/manifest-bilstjori.json', standalone: true,
       blurb: 'Ökumanns-app: leið dagsins, tækjaúttekt og skýrslur í símanum',
       defaults: [] },
+    { key: 'kerfisskodun', emoji: '🔥', name: 'Kerfisskoðun', color: '#111318', dark: '#000000',
+      manifest: '/api/app-manifest?key=kerfisskodun', standalone: true,
+      blurb: 'Skoðunarapp: brunaviðvörunar-, úða-, stigleiðslu- og slökkvikerfi',
+      defaults: [] },
     // Framkvæmda-yfirlit fyrir Agnar (ósk 8.8.): sama efni og Fjármál-appið að
     // hluta en breiðara — tekur líka Tekjur/Bókhald/Verkefnalisti/Rekstrarfélög
     // svo öll stóru KPI-in eru á einum stað án þess að velja Fjármál-undirmengið.
