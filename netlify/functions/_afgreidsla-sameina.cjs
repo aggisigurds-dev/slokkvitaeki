@@ -9,6 +9,8 @@
 // „Hafna" -> feedback á verkefnalistann og verkið aftur í `beidni`.
 'use strict';
 
+const { efnisHash } = require('./_vakt-hash.cjs');
+
 const GREIN_RE = /^vakt\/[A-Za-z0-9._\-\/]{1,80}$/;        // aðeins greinar vaktarinnar — aldrei master/main
 const HTTPS_RE = /^https:\/\/[^\s"'<>]+$/;                 // skjáskot-slóð verður að vera https (opna í vafra)
 const VEFIR = ['slokkvitaeki', 'brunaholf'];
@@ -66,15 +68,19 @@ function triggerBody(gogn, hver, afgreidslaId) {
     gogn: { verk_id: g.verk_id, grein: g.grein, vefur: g.vefur, afgreidsla_id: afgreidslaId || null } };
 }
 
-// Höfnun: athugasemd Agnars bætist (tímastimpluð) við feedback verksins og verkið fer aftur í `beidni` (assigned_agent
-// áfram 'vakt' svo vaktin taki það aftur og lesi feedback fyrst). Skilar { feedback, patch } — patch er það sem fer á röðina.
+// Höfnun: athugasemd Agnars bætist (tímastimpluð) við feedback verksins og verkið fer aftur í `beidni`. Stóð samþykkið
+// til vaktarinnar enn við efni verksins (`cur.vakt.hash`) er það endurnýjað með athugasemdinni — höfnunin kemur frá
+// innskráðum stjórnanda — og vaktin tekur verkið aftur. Annars er samþykkið tekið af og ýta þarf á „Hefja" á listanum.
+// Skilar { feedback, patch } — patch er það sem fer á röðina.
 function hafnaFeedback(cur, athugasemd, hver, nu) {
   const d = nu instanceof Date ? nu : new Date();
   const stamp = d.toISOString().slice(0, 16).replace('T', ' ');
   const ath = String(athugasemd || '').trim() || '(engin athugasemd)';
   const line = '[' + stamp + '] Hafnað á borðinu (' + (hver || '?') + '): ' + ath;
   const feedback = ((cur && cur.feedback) ? cur.feedback + '\n' : '') + line;
-  return { feedback, patch: { feedback, status: 'beidni', assigned_agent: 'vakt' } };
+  const enn = !!(cur && cur.vakt && cur.vakt.hash && cur.vakt.hash === efnisHash(cur));
+  return { feedback, patch: { feedback, status: 'beidni', assigned_agent: enn ? 'vakt' : null,
+    vakt: enn ? { hash: efnisHash(Object.assign({}, cur, { feedback })), af: String(hver || '?').slice(0, 40), at: d.toISOString() } : null } };
 }
 
 module.exports = { sameinaAthuganir, synilegt, triggerBody, hafnaFeedback, adalgrein, GREIN_RE, HTTPS_RE, VEFIR };

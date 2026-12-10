@@ -942,7 +942,7 @@ exports.handler = async (event) => {
       let stada = b.varanlegt ? 'ekki_thess_virdi' : 'sleppt', astaedaRod = astaeda;
       if (r0.tegund === 'sameina' && r0.gogn && r0.gogn.verk_id) {
         const vid = r0.gogn.verk_id;
-        const cur = (await lesa(`verkefnalisti?select=feedback,status&id=eq.${encodeURIComponent(vid)}&limit=1`))[0];
+        const cur = (await lesa(`verkefnalisti?select=feedback,status,title,description,vefur,request_image_url,request_image_urls,vakt&id=eq.${encodeURIComponent(vid)}&limit=1`))[0];
         if (cur && cur.status !== 'klarad') {
           const hf = SAM.hafnaFeedback(cur, astaeda, hver, new Date());
           await breyta(`verkefnalisti?id=eq.${encodeURIComponent(vid)}`, hf.patch);

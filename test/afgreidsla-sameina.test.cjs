@@ -72,13 +72,31 @@ test('triggerBody: réttur workflow + gögn fyrir sameininguna', () => {
   assert.match(b.requested_by, /^afgreidsla:Agnar/);
 });
 
-test('hafnaFeedback: feedback bætist tímastimplað, verk aftur í beidni á assigned_agent vakt', () => {
+test('hafnaFeedback: feedback bætist tímastimplað, verk aftur í beidni', () => {
   const nu = new Date('2026-11-16T19:30:00Z');
   const r = SAM.hafnaFeedback({ feedback: '[eldra] gamalt' }, 'Verðið á að vera 120.000', 'Agnar', nu);
   assert.match(r.feedback, /\[eldra\] gamalt\n\[2026-11-16 19:30\] Hafnað á borðinu \(Agnar\): Verðið á að vera 120\.000/);
-  assert.deepStrictEqual(r.patch, { feedback: r.feedback, status: 'beidni', assigned_agent: 'vakt' });
+  assert.deepStrictEqual(r.patch, { feedback: r.feedback, status: 'beidni', assigned_agent: null, vakt: null });   // ekkert samþykki var til
   // tóm athugasemd fær skiljanlegan texta, ekki tómt
   assert.match(SAM.hafnaFeedback({}, '', 'Agnar', nu).feedback, /\(engin athugasemd\)/);
+});
+
+test('hafnaFeedback: gilt samþykki er endurnýjað með athugasemdinni; breytt efni fær ekki nýtt', () => {
+  const H = require('../netlify/functions/_vakt-hash.cjs');
+  // Sama fasta gildi og í brunaholf (_vakt.js) og luna-bridge (vakt-hash.js).
+  assert.strictEqual(H.efnisHash({ title: 'Prófverk', description: 'Lýsing', feedback: null, vefur: 'slokkvitaeki', request_image_urls: ['https://x.example/y.png'] }),
+    'db52ed7f0efe2691dc9f2024200fdfe9099330a3fbaaa993791fbdc4a9e37e08');
+  const nu = new Date('2026-12-10T12:00:00Z');
+  const verk = { title: 'T', description: 'L', feedback: null, vefur: 'slokkvitaeki' };
+  verk.vakt = { hash: H.efnisHash(verk), grein: 'vakt/abc' };
+  const r = SAM.hafnaFeedback(verk, 'Aftur', 'Agnar', nu);
+  assert.strictEqual(r.patch.assigned_agent, 'vakt');
+  assert.strictEqual(r.patch.vakt.hash, H.efnisHash(Object.assign({}, verk, { feedback: r.feedback })));
+  assert.ok(!r.patch.vakt.grein, 'gamla greinin bíður ekki birtingar');
+  // Lýsingunni breytt eftir samþykkið → höfnun á borðinu samþykkir EKKI nýja textann.
+  const breytt = SAM.hafnaFeedback(Object.assign({}, verk, { description: 'annað' }), 'Aftur', 'Agnar', nu);
+  assert.strictEqual(breytt.patch.vakt, null);
+  assert.strictEqual(breytt.patch.assigned_agent, null);
 });
 
 test('adalgrein: brunaholf→main, annars master', () => {
