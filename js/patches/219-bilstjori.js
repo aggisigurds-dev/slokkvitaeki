@@ -424,7 +424,7 @@
     else if (seg.indexOf('m_') === 0) { const k = seg.slice(2); list = list.filter(x => { const f = manFlokkur(x); return f && (k === 'allt' || f === k); }); }
     // Búin (🔵 tekið út í ár / 🟢 í lagi) eru á listanum aðeins undir „Allir í þjónustu“ eða með „Sýna búin“.
     let buinFalin = 0;
-    if (seg !== 'all' && seg.indexOf('m_') !== 0 && !_synaBuin) { const n = list.length; list = list.filter(x => !(x.status.key === 'done' || x.status.key === 'in_progress')); buinFalin = n - list.length; }
+    if (seg !== 'all' && seg.indexOf('m_') !== 0 && !_synaBuin) { const n = list.length; list = list.filter(x => x.status.key !== 'done'); buinFalin = n - list.length; }   // 10.12.2026 (Agnar): „í vinnslu" (tekið út, á eftir að skila tækjunum/skjöl eftir) felst EKKI lengur — annars týnir bílstjórinn félaginu. Aðeins 'done' (búið) felst; in_progress fær bláa rönd hægra megin.
     return { list, buinFalin };
   }
   function talningar() {
@@ -778,6 +778,8 @@ html:not(.bs-tafla) #view-bilstjori .bt .topbar>.icon-btn:first-child{display:no
 .bt .stop:active{transform:scale(.995)}
 .bt .stop__rail{position:absolute;left:0;top:0;bottom:0;width:5px}
 .bt .stop__rail--done{background:#1f9d57}.bt .stop__rail--overdue{background:#e23232}.bt .stop__rail--pending{background:#e0a93e}
+.bt .stop__railR{position:absolute;right:0;top:0;bottom:0;width:6px;background:#2563eb;z-index:1}   /* 10.12.2026: „í vinnslu" rönd hægra megin (blá) — stopp sem bílstjóri á eftir að klára/skila */
+.bt .stop.is-vinnsla,.bt ._bs-rad.is-vinnsla{opacity:1}   /* í vinnslu er EKKI dofið eins og búið — bílstjóri þarf að sjá það og klára */
 .bt .stop__body{display:flex;gap:13px;padding:14px 14px 14px 18px}
 .bt .badge{width:34px;height:34px;flex:none;border-radius:50%;border:2px solid #fff;box-shadow:0 3px 7px -2px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:14px;font-weight:700;color:#fff}
 .bt .badge--done{background:radial-gradient(circle at 35% 30%,#4fd08a,#0f6e3a)}
@@ -1430,8 +1432,9 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
       ? '<img class="bs-cardimg" src="' + esc(myndUrl) + '" loading="lazy" alt="" referrerpolicy="no-referrer">'
       : '<div class="bs-cardimg _tom" aria-hidden="true"></div>';
     return (
-      '<div class="stop' + (done ? ' is-done' : '') + '" role="button" tabindex="0" data-id="' + c.id + '" data-co-id="' + c.id + '">' +
+      '<div class="stop' + (x.status.key === 'done' ? ' is-done' : (x.status.key === 'in_progress' ? ' is-vinnsla' : '')) + '" role="button" tabindex="0" data-id="' + c.id + '" data-co-id="' + c.id + '">' +
         '<span class="stop__rail stop__rail--' + variant + '"></span>' +
+        (x.status.key === 'in_progress' ? '<span class="stop__railR" aria-hidden="true" title="Í vinnslu — á eftir að skila/klára"></span>' : '') +   // 10.12.2026: blá rönd hægra megin fyrir „í vinnslu"; spjaldið helst sýnilegt (ekki dofið) svo bílstjóri klári það
         '<div class="stop__body">' +
           '<div class="stop__main" style="flex:1;min-width:0">' +
             // 08.12.2026 (Agnar: „ná textanum alveg til hægri … lækka myndina fyrir mánuðina og nafnið"): badge er nú INNI
@@ -1470,8 +1473,9 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
     const variant = variantFor(x.status.key);
     const done = (+((x.ars || {}).field_inspected_year) === curYear()) || x.status.key === 'done';
     return (
-      '<div class="_bs-rad' + (done ? ' is-done' : '') + '" role="button" tabindex="0" data-id="' + c.id + '">' +
+      '<div class="_bs-rad' + (x.status.key === 'done' ? ' is-done' : (x.status.key === 'in_progress' ? ' is-vinnsla' : '')) + '" role="button" tabindex="0" data-id="' + c.id + '">' +
         '<span class="stop__rail stop__rail--' + variant + '"></span>' +
+        (x.status.key === 'in_progress' ? '<span class="stop__railR" aria-hidden="true"></span>' : '') +
         '<span class="_bs-rad-nr">' + esc(String(seq)) + '</span>' +
         '<span class="_bs-rad-m">' +
           '<span class="_bs-rad-n">' + (x.urgent ? '🚨 ' : '') + esc(c.nafn || '—') + '</span>' +
