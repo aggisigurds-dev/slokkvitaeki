@@ -97,6 +97,8 @@
       X + '.rf-pill--bru .rf-e::before{' + maski(IC_BJALLA, '#f87171') + '}',
       X + '.rf-pill--overdue .rf-e::before{' + maski(IC_VIDV, '#f87171') + '}',
       X + '._rf_akstur{font-size:0!important;min-width:0!important;width:auto!important;opacity:1!important}',
+      // 10.12.2026: 175 setur nú eigin SVG-tákn í pillurnar og bílinn — án þessa sást hvert tákn TVISVAR í V2/V4.
+      X + '.rfa__pills .rf-e>svg,' + X + '._rf_akstur>*{display:none!important}',
       X + '._rf_akstur::before{' + maski(IC_BILL, '#fff', 22) + '}',
       X + '._rf_akstur:not([data-ak="0"])::after{content:attr(data-ak);font-size:14px;font-weight:600;color:#fff;margin-left:7px}',
       X + '.rfa__chev{font-size:0!important;width:auto!important;height:34px!important;padding:0 6px 0 18px!important;border-radius:0!important;display:inline-flex!important;align-items:center}',
