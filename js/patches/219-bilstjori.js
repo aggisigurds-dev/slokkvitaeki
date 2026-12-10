@@ -787,6 +787,24 @@ html:not(.bs-tafla) #view-bilstjori .bt .topbar>.icon-btn:first-child{display:no
 .bt .stop__name{font-size:15.5px;font-weight:700;color:var(--ink);line-height:1.2}
 .bt .stop__addr{font-size:12.5px;color:var(--muted);margin-top:2px}
 .bt .stop__meta{font-family:var(--mono);font-size:11.5px;color:var(--faint)}
+/* 10.12.2026: Ársskoðunar-sundurliðun á spjaldinu — ár-reitir + SLT/BSL/RS strimill í dökkum málmi (sömu CSS-breytur og Ársskoðun). */
+.bt .bs-ars{display:flex;align-items:center;gap:11px;flex-wrap:wrap;margin-top:9px}
+.bt .bs-arsyrs{display:flex;gap:4px}
+.bt .bs-yrcol{display:flex;flex-direction:column;align-items:center;gap:3px}
+.bt .bs-yr{min-width:30px;height:22px;border-radius:6px;color:#9aa3b2;font:700 11px var(--mono);display:flex;align-items:center;justify-content:center;gap:4px;background:#eef1f5;border:1px solid #e1e5ec}
+.bt .bs-yr.skyrsla{color:#fff;background:var(--ars-yr-both-bg,linear-gradient(145deg,#1c7a45,#0f4f2b 42%,#062815 72%,#0c3f22));border-color:#041c0e;text-shadow:0 1px 1px rgba(0,0,0,.35);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.2),inset 0 -2px 4px rgba(0,0,0,.26)}
+.bt .bs-yr.skodad{color:#fff8e6;background:var(--ars-yr-penda-bg,linear-gradient(150deg,#8a6410,#c99a1e 44%,#5a3f08));border-color:rgba(255,220,130,.45);text-shadow:0 1px 1px rgba(0,0,0,.35);box-shadow:inset 0 1px 0 rgba(255,240,190,.28),inset 0 -2px 4px rgba(0,0,0,.25)}
+.bt .bs-led{width:5px;height:5px;border-radius:50%;background:#ccd2da;flex:none}
+.bt .bs-yr.stadfest .bs-led{background:var(--ars-led-on,#34d17a);box-shadow:0 0 5px rgba(52,209,122,.8)}
+.bt .bs-dots{display:flex;gap:3px}
+.bt .bs-dots i{width:5px;height:5px;border-radius:50%;background:#dfe3ea}
+.bt .bs-dots i.on{background:var(--ars-dot-skyrsla,#1f9d57)}
+.bt .bs-dots i.inv{background:var(--ars-dot-reik,#2f5fe0)}
+.bt .bs-arseq{display:inline-flex;align-items:stretch;border-radius:9px;overflow:hidden;background:linear-gradient(145deg,#2c3346 0%,#1b2130 55%,#141926 100%);border:1px solid rgba(0,0,0,.4);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 2px 6px -3px rgba(0,0,0,.4)}
+.bt .bs-arseq span{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3px 11px;line-height:1.04;border-right:1px solid rgba(255,255,255,.08)}
+.bt .bs-arseq span:last-child{border-right:0}
+.bt .bs-arseq b{font:800 14px var(--font);color:#eef1f4}
+.bt .bs-arseq u{font:700 8px var(--mono);letter-spacing:.09em;color:rgba(255,255,255,.52);text-decoration:none;margin-top:1px}
 .bt ._bs-man{display:inline-flex;align-items:center;height:22px;padding:0 7px;border-radius:6px;border:1px solid rgba(20,24,34,.18);background:#fff;color:var(--ink-2);font-family:var(--mono);font-size:11px;font-weight:700;cursor:pointer;vertical-align:middle}
 .bt ._bs-man:hover{border-color:#1f2530}
 .bt ._bs-man-sel{margin-left:6px;height:26px;border-radius:6px;border:1px solid #1f2530;font-family:inherit;font-size:12px;vertical-align:middle}
@@ -1423,6 +1441,34 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
     const extra = '🧯 ' + nUnits + ' tæki'
       + (monthName ? ' · 📅 ' + monthName : '')
       + ' · ' + (insYear ? 'síðast ' + insYear : 'óskoðað');
+    // 10.12.2026 (Agnar: „skipta út textanum … setja það sem er í ársskoðun frekar" + „nota dark metal litina"):
+    // Ársskoðunar-sundurliðun á spjaldið í stað „N tæki · síðast / Hleðsla …" (sem lesið var framhjá). Ár-reitir
+    // (skýrsla = grænn málmur, skoðað = gull — sömu CSS-breytur og Ársskoðun) + SLT/BSL/RS strimill í dökkum málmi.
+    // SAMA formúla og Ársskoðun: Arsskodun.eqGroups/arsPerur + InserviceRowReports.yearInfo (ekkert afrit). Án stop__meta
+    // → 466 setur ekki lengur „Hleðsla"-línuna inn (hún keyrir á .stop__meta). Hleðslan er áfram í spjaldinu (467/466).
+    const arsBlokk = (() => {
+      const eq = (window.Arsskodun && Arsskodun.eqGroups) ? Arsskodun.eqGroups((x.ars || {}).equipment || {}) : null;
+      const AR = curYear();
+      const years = [AR - 3, AR - 2, AR - 1, AR];
+      let invByY = {}; try { if (window.InserviceRowReports && InserviceRowReports.yearInfo) invByY = InserviceRowReports.yearInfo(c) || {}; } catch (_) {}
+      let yrsHtml = '';
+      try {
+        if (window.Arsskodun && Arsskodun.arsPerur) {
+          const p = Arsskodun.arsPerur(c, years, AR, new Date().getMonth() + 1);
+          yrsHtml = '<div class="bs-arsyrs">' + years.map((y, i) => {
+            const stda = (p.arStada && p.arStada[i] && p.arStada[i] !== 'ekkert') ? p.arStada[i] : '';
+            const rec = invByY[String(y)] || {};
+            const d1 = rec.has ? ' on' : ''; const d2 = rec.reik ? ' inv' : '';
+            const led = (rec.klarad || rec.confirmed) ? ' stadfest' : '';
+            return '<span class="bs-yrcol"><span class="bs-yr ' + stda + led + '"><i class="bs-led"></i>' + String(y).slice(-2) + '</span><span class="bs-dots"><i class="' + d1 + '"></i><i class="' + d2 + '"></i></span></span>';
+          }).join('') + '</div>';
+        }
+      } catch (_) {}
+      const eqHtml = eq ? ('<div class="bs-arseq"><span><b>' + eq.slt + '</b><u>SLT</u></span><span><b>' + eq.bsl + '</b><u>BSL</u></span><span><b>' + eq.rs + '</b><u>RS</u></span></div>') : '';
+      return (yrsHtml || eqHtml)
+        ? ('<div class="bs-ars">' + yrsHtml + eqHtml + '</div>')
+        : ('<span class="stop__meta">🧯 ' + nUnits + ' tæki · ' + (insYear ? 'síðast ' + insYear : 'óskoðað') + '</span>');   // varaleið ef ársskoðunargögn vantar
+    })();
     const phones = phonesOf(c);
     // Hringja: engin númer → óvirkur; eitt → beint tel:-hringing með grænni peru; mörg → grænt + opnar val.
     const callHtml = phones.length === 0
@@ -1453,8 +1499,8 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
             '<div class="stop__pillrow" style="display:flex;align-items:center;gap:8px;margin-top:9px;flex-wrap:wrap">' +
               '<span class="pill pill--' + variant + '">' + esc(x.status.label) + '</span>' +
               (x.urgent ? '<span class="pill pill--overdue">🚨 Skilaboð</span>' : '') +
-              '<span class="stop__meta">🧯 ' + nUnits + ' tæki · ' + (insYear ? 'síðast ' + insYear : 'óskoðað') + '</span>' +
             '</div>' +
+            arsBlokk +
             myndHtml +
           '</div>' +
         '</div>' +
