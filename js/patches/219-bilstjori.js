@@ -1459,8 +1459,11 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
           // nokkra staði eins og Ársskoðun Staða og Þjónustuverkstæði“): sama leið og blái takkinn í Ársskoðun —
           // ArsWorkflow.markInVinnsla (266): field_inspected_year + uttekt-þrepið á borðinu + árið opnað aftur.
           '<button class="act act--vinnsla' + (inVinnsla ? ' is-on' : '') + '" type="button" data-vinnsla data-id="' + c.id + '" title="Í vinnslu — sama og blái takkinn í Ársskoðun; ýta aftur tekur úr">' + (inVinnsla ? '● Í vinnslu' : '○ Í vinnslu') + '</button>' +
-          '<button class="act act--done' + (inVinnsla ? ' is-done' : '') + '" type="button" data-check data-id="' + c.id + '">' +
-            (inVinnsla ? '✓ Búið' : '✓ Merkja búið') + '</button>' +
+          // 10.12.2026 (Agnar: „ef ég ýti á vinnslu þá kemur upp búið í leiðinni"): „Merkja búið" verður grænt „✓ Búið"
+          // AÐEINS þegar staðurinn er raunverulega búinn (status.key==='done'), ekki við það eitt að fara í vinnslu — annars
+          // leit stoppið út fyrir að vera klárað um leið og tækin voru tekin út. Vinnsla = blár takki; búið = sér aðgerð.
+          '<button class="act act--done' + (x.status.key === 'done' ? ' is-done' : '') + '" type="button" data-check data-id="' + c.id + '">' +
+            (x.status.key === 'done' ? '✓ Búið' : '✓ Merkja búið') + '</button>' +
         '</div>' +
       '</div>'
     );
