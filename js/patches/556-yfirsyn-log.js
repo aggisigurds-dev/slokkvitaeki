@@ -72,7 +72,7 @@
   // Rauð atriði undirlaganna fyrir „Þarf athygli" á forsíðulaginu (523 athygli()).
   function athygli() {
     const a = S.d && Array.isArray(S.d.athygli) ? S.d.athygli : [];
-    return a.map(x => ({ lit: x.lit, t5: 'yr-lag', v: x.lag, t: '<b>' + esc(x.t) + '</b> ' + esc(x.u || ''), titill: (x.titill ? x.titill + '. ' : '') + 'Smelltu til að opna lagið.' }));
+    return a.map(x => ({ lit: x.lit, t5: 'yr-lag', v: x.lag, t: '<b>' + esc(x.t) + '</b> ' + esc(x.u || ''), titill: (x.titill ? String(x.titill).replace(/\.+$/, '') + '. ' : '') + 'Smelltu til að opna lagið.' }));
   }
 
   /* ── smáhlutir ─────────────────────────────────────────────────────────────── */
@@ -105,7 +105,7 @@
     const lind = k => L ? L.find(x => x.key === k) : null;
     const K = Array.isArray(g.keyrslur) ? g.keyrslur : null;
     const keyr = j => K ? K.find(x => x.job === j) : null;
-    const keyrLina = (j, takki, id) => { const k = keyr(j); if (!k) return ''; const u = esc(k.aetlun) + (k.stada && !/^(success|ok)$/i.test(k.stada) ? ' · <u class="yr-lv">' + esc(k.stada) + '</u>' : ''); return lina(k.lit, esc(k.heiti), id ? samUndir(id, u) : u, hve(k.sidast), takki || ''); };
+    const keyrLina = (j, takki, id) => { const k = keyr(j); if (!k) return ''; const u = (id === 'payday-greitt' ? 'greiddar kröfur merktar · ' : '') + esc(k.aetlun) + (k.stada && !/^(success|ok)$/i.test(k.stada) ? ' · <u class="yr-lv">' + esc(k.stada) + '</u>' : ''); return lina(k.lit, id === 'payday-greitt' ? 'Payday greitt · Slökkvitæki' : esc(k.heiti), id ? samUndir(id, u) : u, hve(k.sidast), takki || ''); };
     const lindirKort = (titill, inni, fotur) => L ? kort(titill, '', '<div class="yr-ll">' + inni + '</div>', fotur) : omaeltKort(titill, g.lindir);
 
     const timar = lindirKort('Tímar og verk',
@@ -280,10 +280,10 @@
       '@container yr (max-width: 1500px){.yr-grid.yr-lg5{grid-template-columns:repeat(3,minmax(0,1fr))}}',
       '@container yr (max-width: 1150px){.yr-grid.yr-lg,.yr-grid.yr-lg5{grid-template-columns:repeat(2,minmax(0,1fr))}}',
       // sími: einn dálkur og takkar með raunverulegri stærð (530 stækkar ekki .yr-* snertifleti)
-      '@container yr (max-width: 760px){.yr-act{flex-wrap:wrap}.yr-seg button{height:40px}.yr-grid.yr-lg,.yr-grid.yr-lg5{grid-template-columns:minmax(0,1fr)}.yr-li{min-height:56px;gap:10px}.yr-lb{height:48px;padding:0 16px;font-size:14px}.yr-kf .yr-lb{height:40px;font-size:13px}' +
+      '@container yr (max-width: 760px){.yr-act{flex-wrap:wrap}.yr-seg button{height:40px}.yr-grid.yr-lg,.yr-grid.yr-lg5{grid-template-columns:minmax(0,1fr)}.yr-li{min-height:56px;gap:2px 10px;grid-template-columns:auto minmax(0,1fr) auto}.yr-li .yr-lh{grid-column:2;grid-row:2;text-align:left}.yr-li .yr-lb{grid-column:3;grid-row:1 / span 2}.yr-lt b{white-space:normal}.yr-lb{height:48px;padding:0 16px;font-size:14px}.yr-kf .yr-lb{height:40px;font-size:13px}' +
         '.yr-lt b{font-size:14px}.yr-lt i,.yr-lh{font-size:12.5px}.yr-lt i{white-space:normal}.yr-ll-t{max-height:none}.yr-lf{grid-template-columns:minmax(0,1fr)}.yr-lf .yr-fl+.yr-fl{display:flex}.yr-lb-s{width:100%;height:52px}}',
     ].join('\n');
   }
 
-  window.YfirsynLog = { html, css, smellur, load, ljos, athygli, S, version: '2026-12-10a' };
+  window.YfirsynLog = { html, css, smellur, load, ljos, athygli, S, version: '2026-12-10b' };
 })();
