@@ -784,8 +784,24 @@
       P + '.b403-btn-litill{height:28px}',
       P + '.b403-haus .b403-samn-rod{gap:6px 14px;margin-top:2px}',
       P + '.b403-samn{min-height:34px;padding:5px 9px 5px 7px}',
+      // 10.12.2026 (Agnar, Verkefnalisti: „taka stóra hvíta bakgrunninn burtu, gera hann gegnsæjan, samningstextann hvítan,
+      // í gildi grænt … fallegra og meira compact"): röndin liggur gegnsæ á dökka hausnum; staðan ber litinn.
+      P + '.b403-haus .b403-samn{background:transparent;border:1px solid rgba(255,255,255,.14);box-shadow:none;color:#fff;border-radius:8px;min-height:32px;padding:2px 4px 2px 5px;gap:8px}',
+      P + '.b403-haus .b403-samn > svg{width:22px;height:22px;padding:4px;background:rgba(255,255,255,.08);box-shadow:none}',
+      P + '.b403-haus .b403-samn .b403-samn-nafn{color:#fff!important}',
+      P + '.b403-haus .b403-samn .b403-samn-nafn .lys{color:rgba(255,255,255,.62)!important}',
+      P + '.b403-haus .b403-samn .sk-doc.rep,' + P + '.b403-haus .b403-samn .b403-yrs{color:#c9d1dd!important}',
+      P + '.b403-haus .b403-samn .b403-plata{background:rgba(255,255,255,.08)!important;box-shadow:none!important;text-shadow:none!important;height:20px}',
+      P + '.b403-haus .b403-samn .b403-plata.ok{border-color:rgba(94,229,154,.55)!important;background:rgba(31,157,87,.24)!important;color:#7bedb0!important}',
+      P + '.b403-haus .b403-samn .b403-plata.ok i{background:#5ee59a!important}',
+      P + '.b403-haus .b403-samn .b403-plata.vantar{border-color:rgba(255,140,130,.55)!important;background:rgba(226,85,85,.2)!important;color:#ffa49b!important}',
+      P + '.b403-haus .b403-samn .b403-plata.gull{border-color:rgba(255,210,122,.55)!important;background:rgba(224,169,62,.2)!important;color:#ffd27a!important}',
+      P + '.b403-haus .b403-samn .sk-samn-send,' + P + '.b403-haus .b403-samn .b403-meira,' + P + '.b403-haus .b403-samn .b403-btn-litill{height:26px!important;min-height:0!important;box-sizing:border-box!important;padding:0 9px!important;background:transparent!important;border:1px solid rgba(255,255,255,.2)!important;color:#eef1f4!important;box-shadow:none!important;text-shadow:none!important}',
+      P + '.b403-haus .b403-samn .b403-btn-litill::before{display:none!important}',
       P + '.b403-stal{padding-top:6px}',
       P + '.b403-hint-bottom{margin:2px 10px 0;font-size:10px;opacity:.5;color:#d5dbe6;flex-basis:auto}',
+      // Sími: heitið á einni línu, skjalið og takkarnir í línu fyrir neðan (heitið braut sig í þrjár línur, mælt 390 px 10.12).
+      '@media(max-width:600px){' + P + '.b403-haus .b403-samn{flex-wrap:wrap;padding:5px 6px}' + P + '.b403-haus .b403-samn .b403-samn-nafn{white-space:nowrap}' + P + '.b403-haus .b403-samn .b403-samn-h{margin-left:0;width:100%;justify-content:flex-start;gap:6px}' + P + '.b403-haus .b403-samn .b403-skjal{flex:1 1 100%;min-width:0;overflow:hidden}' + P + '.b403-haus .b403-samn .sk-doc.rep{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}}',
       '@media(max-width:900px){' + P + '.b403-haus-top{flex-wrap:wrap}' + P + '.b403-haus-rw{margin-left:0;align-items:stretch;width:100%}' + P + '.b403-haus-rw .b403-arrod{justify-content:flex-start}' + P + '.b403-stika{max-width:100%}}'
     ].join('\n');
     var st = document.createElement('style'); st.id = 'skjol-403'; st.textContent = css; document.head.appendChild(st);
