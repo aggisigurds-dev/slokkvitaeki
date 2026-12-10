@@ -27,6 +27,12 @@
   // 26.11.2026 (Agnar: „Geturðu látið þetta yfirlit líka vera á borðinu hjá Bjarndísi“) — Bjarndís bætist við (hub_adgangar id 6, Admin).
   const EIGENDUR = ['Agnar', 'Anni', 'Bjarndís'];
   const HAM_LYKILL = 'bord.yfirsyn';
+  // 10.12.2026 (Agnar: „takka svo það sé eins og hún snúist við eða opni á undirlagið“): lögin Rekstur | Gögn | Kerfi.
+  // Undirlögin teiknar 556-yfirsyn-log.js (window.YfirsynLog); án hennar sést enginn rofi og allt er sem áður.
+  const LAG_LYKILL = 'bord.yfirsyn.lag';
+  const YL = () => window.YfirsynLog || null;
+  const lagNu = () => { const v = vmLesa(LAG_LYKILL, 'rekstur'); return YL() && (v === 'gogn' || v === 'kerfi') ? v : 'rekstur'; };
+  let _snua = false;                    // snúningurinn spilast aðeins í fyrstu teikningu eftir smell á rofann
   const NYTT = 10 * 60000;              // sótt aftur eftir 10 mín. þegar borðið teiknast
   const REKSTUR_URL = 'https://brunaholf.netlify.app/rekstur';
   const S = { d: null, villa: null, loading: false, at: 0, bannad: false, r: null, rVilla: null, rLoading: false, rAt: 0 };
@@ -518,6 +524,8 @@
     if (ok(sl) && sl.a_bid.n) l.push({ lit: 'gy', til: 'kSl', t: '<b>' + sl.a_bid.n + ' á bið</b> SL · ' + mkr(sl.a_bid.kr) + ' m', titill: 'Kröfur Slökkvitækja á bið' });
     if (ok(bh) && bh.likleg_greidd && bh.likleg_greidd.n) l.push({ lit: 'bl', til: 'kBh', t: '<b>' + bh.likleg_greidd.n + ' líklega greidd</b> BH', titill: 'Fannst greitt í banka en enn ógreitt í Payday' });
     heimildir(rek).filter(h => h.lit === 'rd').forEach(h => l.push({ lit: 'rd', t: '<b>' + esc(h.n) + '</b> úrelt', titill: h.t }));
+    // rauð atriði undirlaganna (Gögn, Kerfi): stopp á að sjást hér þótt enginn opni lögin; smellur opnar lagið
+    try { if (YL()) YL().athygli().forEach(a => l.push(a)); } catch (_) {}
     return l;
   }
 
@@ -584,17 +592,24 @@
         (hm.length ? '<span class="yr-chip" title="' + esc(hm.map(h => h.n + ': ' + h.t).join(' · ')) + '">Heimildir ' + hm.map(h => led(h.lit)).join('') + '</span>' : '') +
         samraemiChip() +
       '</div>' +
-      '<div class="yr-act">' + hamRofi('rond') + rfTakki() +
+      '<div class="yr-act">' + lagRofi() + hamRofi('rond') + rfTakki() +
         '<a class="yr-go" href="' + REKSTUR_URL + '" target="_blank" rel="noopener" title="Rekstrarskýrsla dagsins — allar tölurnar og sundurliðun">Stækka' + ic('nidur') + '</a>' +
       '</div>' +
     '</header>';
+  }
+  function lagRofi() {
+    if (!YL()) return '';
+    const nu = lagNu();
+    const b = (v, t, titill) => '<button type="button" data-t5="yr-lag" data-v="' + v + '" aria-pressed="' + (nu === v) + '" title="' + esc(titill) + '">' + (v === 'rekstur' ? '' : led(YL().ljos(v))) + t + '</button>';
+    return '<div class="yr-seg yr-seg-lag" role="group" aria-label="Lag yfirsýnar">' + b('rekstur', 'Rekstur', 'Tölur rekstursins') +
+      b('gogn', 'Gögn', 'Gögn og innsog: hvenær hver gagnalind og hvert pósthólf var síðast lesið, með tökkum') + b('kerfi', 'Kerfi', 'Kerfið: tengingar, vélar, gagnagrunnur, kúnnaminni, útgáfa') + '</div>';
   }
   const hamRofi = virkur => '<div class="yr-seg" role="group" aria-label="Stærð yfirsýnar">' +
     '<button type="button" data-t5="yr-ham" data-v="lina" aria-pressed="' + (virkur === 'lina') + '">Lína</button>' +
     '<button type="button" data-t5="yr-ham" data-v="rond" aria-pressed="' + (virkur === 'rond') + '">Rönd</button></div>';
   // ↻ Allsherjar endurnýjun (Agnar 25.11.2026: „hafu alsherjar refresh takka á honum"): snýst meðan heimildirnar eru sóttar.
   const rfTakki = () => {
-    const snyst = S.loading || S.rLoading;
+    const snyst = S.loading || S.rLoading || !!(YL() && lagNu() !== 'rekstur' && YL().S.loading);
     return '<button type="button" class="yr-rf' + (snyst ? ' yr-rf-spin' : '') + '" data-t5="yr-refresh"' + (snyst ? ' aria-busy="true"' : '') +
       ' title="Sækja allar tölur beggja félaga upp á nýtt — kröfur, unnið, virði, greitt inn, ársþjónusta, Tímavera, ósótt" aria-label="Endurnýja allar tölur">' + ic('refresh') + '</button>';
   };
@@ -606,7 +621,7 @@
     return '<div class="yr-foot">' +
       '<div class="yr-fl"><span class="yr-kl yr-fk">' + ic('vidv', 'color:#f87171') + 'Þarf athygli' + (at.length ? ' <span class="yr-cnt">' + at.length + '</span>' : '') + '</span>' +
         '<div class="yr-rail">' + (at.length ? at.map(a => a.t5
-          ? '<button type="button" class="yr-ach yr-ach-b" data-t5="' + esc(a.t5) + '" title="' + esc(a.titill || '') + '">' + led(a.lit) + a.t + '</button>'
+          ? '<button type="button" class="yr-ach yr-ach-b" data-t5="' + esc(a.t5) + '"' + (a.v ? ' data-v="' + esc(a.v) + '"' : '') + ' title="' + esc(a.titill || '') + '">' + led(a.lit) + a.t + '</button>'
           : a.til ? lk(a.til, led(a.lit) + a.t, 'yr-ach', a.titill || '')
           : '<span class="yr-ach" title="' + esc(a.titill || '') + '">' + led(a.lit) + a.t + '</span>').join('') : '<span class="yr-ks">Ekkert sem stendur upp úr</span>') + '</div></div>' +
       '<div class="yr-fl"><span class="yr-kl yr-fk">' + ic('greitt', 'color:#4ade80') + 'Síðast greitt</span>' + pi('SL', ssl) + pi('BH', sbh) + '</div>' +
@@ -640,7 +655,7 @@
         unnidChip() +
         (at.length ? '<span class="yr-chip">' + led('rd') + at.length + ' þarf athygli</span>' : '') +
       '</div>' +
-      '<div class="yr-act">' + hamRofi('lina') + rfTakki() + '</div>' +
+      '<div class="yr-act">' + lagRofi() + hamRofi('lina') + rfTakki() + '</div>' +
     '</div>';
   }
 
@@ -658,6 +673,11 @@
     if (!S.loading && (!S.at || Date.now() - S.at > NYTT)) setTimeout(() => load(), 0);
     const ham = vmLesa(HAM_LYKILL, 'rond') === 'lina' ? 'lina' : 'rond';
     const D = S.d, rek = D && D.rekstur;
+    const lag = lagNu();
+    if (lag !== 'rekstur') {            // undirlag: sami rammi og haus, innihaldið úr 556. Sést líka í Línu-ham (smellur á lag opnar það).
+      const snua = _snua; _snua = false;
+      return '<div class="yr-fr">' + DEFS + '<section class="yr-mb" aria-label="Yfirsýn · ' + (lag === 'gogn' ? 'gögn og innsog' : 'kerfi') + '">' + topHtml(n, ctx, rek, D && D.timavera) + YL().html(lag, snua) + '</section></div>';
+    }
     if (ham === 'lina') return '<div class="yr-fr yr-fr-l"><section class="yr-mb" aria-label="Yfirsýn">' + linaHtml(ctx, D, rek) + '</section></div>';
     let midja;
     if (!D) midja = '<div class="yr-tomt">' + (S.villa ? led('or') + esc(S.villa) : 'Sæki tölur beggja félaga…') + '</div>';
@@ -678,6 +698,7 @@
     S.at = 0; S.rAt = 0;
     try { if (window.AppSettings && typeof AppSettings.load === 'function') Promise.resolve(AppSettings.load()).then(notify, () => {}); } catch (_) {}
     load(true);
+    try { if (YL()) YL().load(true); } catch (_) {}      // undirlögin mæld upp á nýtt með sama takka
     notify();               // takkinn snýst strax meðan sótt er
   }
 
@@ -766,6 +787,8 @@
   function smellur(el) {
     const a = el && el.dataset && el.dataset.t5;
     if (a === 'yr-ham') { vmSetja(HAM_LYKILL, el.dataset.v === 'lina' ? 'lina' : 'rond'); notify(); return true; }
+    if (a === 'yr-lag') { const v = el.dataset.v; if (v !== lagNu()) _snua = true; vmSetja(LAG_LYKILL, v === 'gogn' || v === 'kerfi' ? v : 'rekstur'); notify(); return true; }
+    if (a === 'yr-sam' || a === 'yr-sam-allt' || a === 'yr-prof') return !!(YL() && YL().smellur(el));
     if (a === 'yr-fara') { try { location.hash = '#' + (el.dataset.to || ''); } catch (_) {} return true; }
     if (a === 'yr-refresh') { allsherjar(); return true; }
     if (a === 'yr-krofur') { opnaKrofur(el.dataset.felag === 'bh' ? 'bh' : 'sl'); return true; }
@@ -969,8 +992,8 @@
       '@container yr (max-width: 1150px){.yr-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.yr-chips{display:none}}',
       '@container yr (max-width: 760px){.yr-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.yr-k{min-width:0}' +
         '.yr-foot{grid-template-columns:minmax(0,1fr)}.yr-fl+.yr-fl{display:none}.yr-top,.yr-line{flex-wrap:wrap;gap:10px}.yr-act{margin-left:0}.yr-mark{font-size:16px}.yr-kn{font-size:26px}}',
-    ].join('\n');
+    ].join('\n') + (YL() ? '\n' + YL().css() : '');
   }
 
-  window.YfirsynRond = { html, css, smellur, geymaArs, load, allsherjar, opnaKrofur, S, version: '2026-11-26c' };
+  window.YfirsynRond = { html, css, smellur, geymaArs, load, allsherjar, opnaKrofur, S, version: '2026-12-10a' };
 })();

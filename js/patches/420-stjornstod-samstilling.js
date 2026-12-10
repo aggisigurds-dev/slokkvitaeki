@@ -764,6 +764,7 @@
   // Sýnin er virkjuð með klasa (61 patchSwitch) — lesa stöðuna upp á nýtt þegar hún opnast, mest á 30 sek fresti.
   document.addEventListener('view-shown', (e) => { if (e && e.detail && e.detail.name === 'stjornstod') setTimeout(vakta, 0); });
 
-  window.Samstilling = { keyra, keyraAllt, lesaStodu, version: 'v1' };
+  // RADIR og ST flutt út 10.12.2026: lagið „Gögn“ á Yfirsýn (556) notar sömu innsog og sömu stöðu, enga aðra leið.
+  window.Samstilling = { keyra, keyraAllt, lesaStodu, RADIR, ST, version: 'v2' };
 })();
 /* === END STJÓRNSTÖÐ — SAMSTILLING GAGNA === */
