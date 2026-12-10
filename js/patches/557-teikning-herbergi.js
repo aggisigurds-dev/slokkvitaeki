@@ -48,9 +48,12 @@
     _mal.font = thyngd + ' 100px system-ui,Segoe UI,Arial,sans-serif';
     return _mal.measureText(String(t)).width / 100;      // á hverja einingu leturstærðar
   }
+  // Stærð kassanna (Agnar 10.12.2026: „of stórt … væri fínt að geta líka minkað stærð"): sjálfgefið ~25 % minna en fyrst,
+  // og kvarði `hk` á hverjum kassa — gluggaval breytir öllum kössum hússins í einu, svo þeir haldast jafnstórir.
+  const kvardi = m => { const k = +(m && m.hk); return k > 0 ? Math.min(3, Math.max(0.3, k)) : 1; };
   function maal(m, s) {
     const st = STODUR[m.stada] || STODUR.eftir, nr = String(m.nr || '?');
-    const h = Math.max(10, s * 0.5), fNr = h * 0.6, fSt = h * 0.4, pad = h * 0.32, bil = h * 0.28;
+    const h = Math.max(8, s * 0.38 * kvardi(m)), fNr = h * 0.6, fSt = h * 0.4, pad = h * 0.32, bil = h * 0.28;
     const wNr = breiddTexta(nr, 800) * fNr, wSt = breiddTexta(st.nafn, 600) * fSt;
     return { st, nr, h, fNr, fSt, pad, bil, wNr, wSt, w: pad + wNr + bil + wSt + pad };
   }
@@ -94,6 +97,22 @@
       if (dx <= g.w / 2 + slak && dy <= g.h / 2 + slak) { const d = Math.hypot(dx, dy); if (d <= bd) { bd = d; best = m; } }
     });
     return best;
+  }
+
+  /* ── ALLIR KASSAR HÚSSINS (virka hæðin úr plan.markers, hinar úr haedir[]) ── */
+  function allirKassar() {
+    const p = plan(); if (!p) return [];
+    const v = window.TeiknBord && typeof TeiknBord.virk === 'function' ? TeiknBord.virk() : 0;
+    const hs = Array.isArray(p.haedir) && p.haedir.length ? p.haedir : null;
+    return (hs ? hs.reduce((a, h, i) => a.concat(i === v ? (p.markers || []) : (h && h.markers) || []), []) : (p.markers || [])).filter(erHerbergi);
+  }
+  function husKvardi() { const m = allirKassar().find(x => +x.hk > 0); return m ? kvardi(m) : 1; }
+  function setjaKvarda(k) {
+    k = Math.round(Math.min(3, Math.max(0.3, k)) * 100) / 100;
+    allirKassar().forEach(m => { if (k === 1) delete m.hk; else m.hk = k; });
+    try { if (window.TeiknBord && TeiknBord.samstilla) TeiknBord.samstilla(); } catch (_) {}
+    endurteikna(); vistaSeinna();
+    return k;
   }
 
   /* ── STAÐA, VISTUN, ENDURTEIKNUN ── */
@@ -198,6 +217,7 @@
     const m = e && e.detail;
     if (!erHerbergi(m)) return;
     if (!m.stada) m.stada = 'eftir';
+    const k = husKvardi(); if (k !== 1) m.hk = k;
     setTimeout(() => opnaGlugga(m, true), 30);
   });
 
@@ -214,6 +234,7 @@
       '<input id="hb557-nr" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" value="' + esc(tillaga) + '" placeholder="t.d. 09-01">' +
       '<div class="hb-st" role="group" aria-label="Staða">' + ['eftir', 'yfirfarid', 'verkstaedi', 'lokad'].map(k =>
         '<button type="button" data-st="' + k + '" aria-pressed="' + ((m.stada || 'eftir') === k) + '" style="--b:' + STODUR[k].bg + ';--f:' + STODUR[k].fg + ';--r:' + STODUR[k].rammi + '">' + STODUR[k].nafn + '</button>').join('') + '</div>' +
+      '<div class="hb-sz"><span>Stærð allra kassa</span><button type="button" data-a="minni" aria-label="Minnka alla kassa">−</button><b>' + Math.round(husKvardi() * 100) + ' %</b><button type="button" data-a="staerri" aria-label="Stækka alla kassa">+</button></div>' +
       '<div class="hb-ad">' +
         (ny ? '<button type="button" data-a="haetta" class="hb-x">Hætta við</button>' : '<button type="button" data-a="eyda" class="hb-x">Eyða kassa</button><button type="button" data-a="loka">Loka</button>') +
         '<i></i>' +
@@ -243,6 +264,11 @@
       if (st) { stada = st.getAttribute('data-st'); el.querySelectorAll('[data-st]').forEach(b => b.setAttribute('aria-pressed', String(b === st))); return; }
       const b = ev.target.closest('[data-a]'); if (!b) return;
       const a = b.getAttribute('data-a');
+      if (a === 'minni' || a === 'staerri') {
+        const k = setjaKvarda(husKvardi() * (a === 'minni' ? 0.85 : 1 / 0.85));
+        const t = el.querySelector('.hb-sz b'); if (t) t.textContent = Math.round(k * 100) + ' %';
+        return;
+      }
       if (a === 'vista') ljuka(false);
       else if (a === 'naesta') ljuka(true);
       else if (a === 'loka') lokaGlugga();
@@ -303,6 +329,9 @@
       '#hb557 .hb-st{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:12px 0}' +
       '#hb557 .hb-st button{min-height:48px;padding:0 4px;border-radius:10px;border:2px solid var(--r);background:var(--b);color:var(--f);font:700 13px system-ui,sans-serif;cursor:pointer;opacity:.72}' +
       '#hb557 .hb-st button[aria-pressed="true"]{opacity:1;box-shadow:0 0 0 3px #d9b45a}' +
+      '#hb557 .hb-sz{display:flex;align-items:center;gap:8px;margin:0 0 12px}#hb557 .hb-sz span{flex:1;font:700 12px system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:rgba(241,237,228,.7)}' +
+      '#hb557 .hb-sz button{width:48px;height:44px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#f1ede4;font:800 22px system-ui,sans-serif;cursor:pointer}' +
+      '#hb557 .hb-sz b{min-width:58px;text-align:center;font:800 15px system-ui,sans-serif}' +
       '#hb557 .hb-ad{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#hb557 .hb-ad i{flex:1}' +
       '#hb557 .hb-ad button{min-height:48px;padding:0 14px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:#f1ede4;font:700 14px system-ui,sans-serif;cursor:pointer}' +
       '#hb557 .hb-ad .hb-x{color:#fecaca;border-color:rgba(254,202,202,.35)}' +
@@ -340,7 +369,7 @@
   // Lykill sem 383 setur í fingrafar yfirlagsins: staða/númer kassanna og hvaða kassi er losaður — breyting teiknar upp á nýtt.
   function lykill() {
     const p = plan(); let s = H.losad || '';
-    ((p && p.markers) || []).forEach(m => { if (erHerbergi(m)) s += '|' + (m.nr || '') + (m.stada || ''); });
+    ((p && p.markers) || []).forEach(m => { if (erHerbergi(m)) s += '|' + (m.nr || '') + (m.stada || '') + (m.hk || ''); });
     return s;
   }
 
