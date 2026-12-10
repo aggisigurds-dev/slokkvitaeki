@@ -107,6 +107,10 @@ SELECT * FROM service_prices WHERE service_kind = '<kerfi>' ORDER BY vendor, pro
   hæðirnar sóttar í bakgrunni. 456 forskoðun (spjöld 474) notar eintakið á öllum tækjum; í síma eitt í einu og bíður meðan Teikning er opin.
 - 438 sækir TIF/PDF-frumrit í síma fyrst við djúpa þysjun (> 1,6 skjádílar á mynddíl), áður við ~1,4×.
 - Tölva er óbreytt, en smíðar eintak sem vantar (vinnuþráður, x-upsert:false). 294 af 296 forsmíðuð 10.12.2026; 2 náðust ekki úr skjalasafni.
+- 374: „Veldu teikningu" opnast sjálft fyrst eftir 30 s án raðar þjónsins (var 10 s — spratt upp yfir teikningu í síma).
+  375: í síma hleðst sama myndin ekki aftur við röð þjónsins (`skerpist` ósatt þegar 558 á við).
+- Eftir stendur (mælt, CPU-snið 4× hægt): fyrsta opnun 8–18 s er aðalþráðurinn, ekki myndirnar — _renderCanvas (floorplanfix)
+  teiknar allan strigann (~0,9 s), 383/433 lesa getBoundingClientRect í rammalykkjum (~0,7 s), birtuskilaskanni rennir yfir allt DOM (~0,4 s).
 
 ## Lærdómur
 

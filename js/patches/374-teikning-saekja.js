@@ -554,8 +554,10 @@
       var plan = FloorPlan.plans[cid];
       if (plan && (plan.imageUrl || (plan.haedir || []).some(function (h) { return h && h.image_url; }))) return;
       if (!document.getElementById('modal-floorplan') || !document.getElementById('modal-floorplan').classList.contains('open')) return;
-      // Röð þjónsins enn á leiðinni (375 setur __soknLokid): bíða, í mesta lagi 10 s.
-      if (FloorPlan.__soknLokid !== cid && Date.now() - byrjun < 10000) { setTimeout(athuga, 300); return; }
+      // Röð þjónsins enn á leiðinni (375 setur __soknLokid, líka við villu): bíða, í mesta lagi 30 s.
+      // 10.12.2026 (558): þakið var 10 s — í síma (mælt í hermi, 4G + hægur örgjörvi) kom röðin stundum seinna og
+      // „Veldu teikningu" spratt upp yfir teikningu sem var þegar til (Bríetartún 9-11).
+      if (FloorPlan.__soknLokid !== cid && Date.now() - byrjun < 30000) { setTimeout(athuga, 300); return; }
       saekja(cid);
     })();
   }

@@ -212,6 +212,8 @@
     return false;
   }
   function skerpist(url) {   // 436 (og 435 „fullt") teikna PDF-ið að baki teikn-mynd í skarpari mynd á sömu <img>
+    // 558: í síma er PDF-ið ekki teiknað ofan á (létta eintakið stendur) — annars hlóðst sama myndin aftur við röð þjónsins
+    try { if (window.TeiknLett && TeiknLett.simi && TeiknLett.simi() && TeiknLett.slod && TeiknLett.slod(url)) return false; } catch (_) {}
     try { return !!(window.TeiknSja && TeiknSja.pdfSlodUrMynd && TeiknSja.pdfSlodUrMynd(url)); } catch (_) { return false; }
   }
 
