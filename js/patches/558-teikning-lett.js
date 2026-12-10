@@ -11,7 +11,13 @@
  * pixlastærð (~0,7 MB í stað ~2,4), svo öll hnit (merki, skurður, veggir, herbergiskassar) standa óbreytt. Mælt á
  * Bríetartúni 2. hæð: munurinn sést ekki í 2× aðdrætti (texti, mál, nafnreitur).
  *  · Sími/spjaldtölva: bindSrc (435) sækir eintakið fyrst; vanti það fer JPEG-ið beint (án vigur-endurteikningar ofan á,
- *    sem tók pdf.js + PDF + 26 MP JPEG-þjöppun í símanum). Á tölvu er allt óbreytt.
+ *    sem tók pdf.js + PDF + 26 MP JPEG-þjöppun í símanum).
+ *  · Tölva (Agnar 10.12.2026: „vill top gæði í tölvunni … ég vill bara hraða og gæði"): FULL GÆÐI beint, eins og áður
+ *    (435/436: JPEG skjalasafnsins, og vigur-PDF í „Full gæði"). Prófað og hafnað 10.12.2026: létta eintakið fyrst og full
+ *    gæði á eftir á sama <img> — mælt á 100 Mbps: fyrsta hæð 2,8 s → 3,5 s, full gæði 1,4 s síðar. Í tölvu tekur
+ *    niðurhalið ~0,2 s; tíminn fer í afkóðun og skurð 26 MP myndar, og létt-fyrst bætir einni slíkri umferð við.
+ *    Hýsing mæld sama dag frá Íslandi: Supabase-geymslan svarar af Cloudflare í Keflavík (fyrsta bæti 0,07–0,16 s),
+ *    teikn-mynd af Netlify í Frankfurt (0,22–0,55 s) — munurinn skiptir máli í síma, varla í tölvu.
  *  · Þegar hæð sést eru léttu eintök hinna hæðanna sótt í bakgrunni, næstu hæðir fyrst, eitt í einu — flett án biðar.
  *  · Tölva sem opnar teikningu án eintaks smíðar það í vinnuþræði (OffscreenCanvas → WebP) og hleður upp með
  *    x-upsert:false: eitt skipti per teikningu, kveikt af raunverulegri myndhleðslu, aldrei í lykkju.

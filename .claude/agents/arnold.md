@@ -104,9 +104,12 @@ SELECT * FROM service_prices WHERE service_kind = '<kerfi>' ORDER BY vendor, pro
 - Hver teikn-mynd `.info`-slóð á WebP q70 eintak í SÖMU pixlastærð: `turbopaint/teikningar-mynd/<host>/<skráarnafn án .info>-l70.webp`
   (0,4–1 MB í stað 2,3–3,2 MB). Hnit (merki, skurður, veggir, kassar) standa því óbreytt. Regla slóðarinnar: `TeiknLett.slod(url)`.
 - Sími/spjaldtölva (`TeiknLett.simi()`): 435 bindSrc sækir eintakið, JPEG-ið til vara; vigur-PDF ekki endurteiknað ofan á. Hinar
-  hæðirnar sóttar í bakgrunni. 456 forskoðun (spjöld 474) notar eintakið á öllum tækjum; í síma eitt í einu og bíður meðan Teikning er opin.
+  hæðirnar sóttar í bakgrunni. 456 forskoðun (spjöld 474) notar eintakið aðeins í síma, eitt í einu og bíður meðan Teikning er opin.
 - 438 sækir TIF/PDF-frumrit í síma fyrst við djúpa þysjun (> 1,6 skjádílar á mynddíl), áður við ~1,4×.
-- Tölva er óbreytt, en smíðar eintak sem vantar (vinnuþráður, x-upsert:false). 294 af 296 forsmíðuð 10.12.2026; 2 náðust ekki úr skjalasafni.
+- TÖLVA = FULL GÆÐI alls staðar (Agnar: „vill top gæði í tölvunni"), líka forskoðun og útprentun. Létt-fyrst-og-svo-full var
+  prófað og HAFNAÐ: á 100 Mbps fyrsta hæð 2,8 → 3,5 s; tölvan bíður eftir afkóðun 26 MP, ekki niðurhali (~0,2 s).
+  Tölvan smíðar eintak sem vantar (vinnuþráður, x-upsert:false). 294 af 296 forsmíðuð 10.12.2026; 2 náðust ekki úr skjalasafni.
+- Hýsing mæld frá Íslandi: Supabase-geymsla = Cloudflare í Keflavík (fyrsta bæti 0,07–0,16 s); teikn-mynd = Netlify Frankfurt (0,22–0,55 s).
 - 374: „Veldu teikningu" opnast sjálft fyrst eftir 30 s án raðar þjónsins (var 10 s — spratt upp yfir teikningu í síma).
   375: í síma hleðst sama myndin ekki aftur við röð þjónsins (`skerpist` ósatt þegar 558 á við).
 - Eftir stendur (mælt, CPU-snið 4× hægt): fyrsta opnun 8–18 s er aðalþráðurinn, ekki myndirnar — _renderCanvas (floorplanfix)

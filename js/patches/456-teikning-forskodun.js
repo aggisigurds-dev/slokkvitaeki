@@ -109,10 +109,11 @@
   }
   // 10.12.2026 (558, Agnar: „hræðilega hægt"): forskoðunarspjöld Búnaðargreiningar (474 .bgr-k) sóttu 7 frummyndir Bríetartúns
   // í einu (17 MB, 2,5 MB hver) til að sýna þær 1100 px — í símanum á sama tíma og Teikning-glugginn beið eftir sinni hæð.
-  // Nú: LÉTTA eintakið (558, WebP í sömu pixlastærð, ~0,6 MB) fyrst og frummyndin til vara; í síma eitt í einu og hlé
-  // meðan Teikning-glugginn er opinn (sama biðröð og PDF-blöðin hér að ofan).
+  // Nú, Í SÍMA: LÉTTA eintakið (558, WebP í sömu pixlastærð, ~0,6 MB) fyrst og frummyndin til vara, eitt í einu og hlé
+  // meðan Teikning-glugginn er opinn (sama biðröð og PDF-blöðin hér að ofan). Tölva: frummyndin, full gæði í forskoðun
+  // og útprentun (Agnar 10.12.2026: „vill top gæði í tölvunni").
   function lettSlod(url) {
-    try { var L = window.TeiknLett, p = L && L.slod ? L.slod(url) : ''; return p && L.til[p] !== false ? L.lesUrl(p) : ''; } catch (_) { return ''; }
+    try { var L = window.TeiknLett, p = L && L.slod && L.simi && L.simi() ? L.slod(url) : ''; return p && L.til[p] !== false ? L.lesUrl(p) : ''; } catch (_) { return ''; }
   }
   function simi() { try { return !!(window.TeiknLett && TeiknLett.simi && TeiknLett.simi()); } catch (_) { return false; } }
   function hladaMynd(url) {
