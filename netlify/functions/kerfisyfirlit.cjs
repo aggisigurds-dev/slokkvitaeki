@@ -7,7 +7,8 @@
 //   GET /api/kerfisyfirlit → { gogn{lindir,postholf,keyrslur}, kerfi{tengingar,velar,grunnur,minni,utgafur,agentar},
 //                              ljos{gogn,kerfi}, athygli[], maelt_at }
 //
-// Aðeins STJÓRNANDI og sami hópur og Yfirsýnin (yfirsyn.cjs). AÐEINS LESTUR — ekkert innsog er ræst héðan og
+// Aðeins STJÓRNANDI og sami hópur og Yfirsýnin (yfirsyn.cjs). AÐEINS LESTUR á rekstrargögnum — ekkert innsog er ræst héðan
+// (eina skrifið er dagleg mæling á gangi bókhaldsins í app_kv['yfirsyn_bokhald_saga'], sjá bokhald()) og
 // /api/kerfisheilsa er ALDREI kallað með ?test (það kallar út úr húsi). Engar nýjar reglur um ferskleika: staða hverrar
 // gagnalindar er sú sem /api/data-sources-status reiknar (ein regla, einn staður), tengingar úr /api/kerfisheilsa.
 // Náist heimild ekki er hún `{ omaelt: ástæða }` — aldrei 0 og aldrei grænt.
@@ -47,6 +48,13 @@ async function sbFjoldi(slod) {
 const ok = (x) => x && !x.omaelt;
 const klstFra = (iso) => (iso ? (Date.now() - Date.parse(iso)) / KLST : null);
 const dagarFra = (iso) => (iso ? Math.floor((Date.now() - Date.parse(iso)) / DAGUR) : null);
+// Heilir dagar (UTC = íslenskur tími), elsti fyrst; síðasti er dagurinn í dag (ókláraður — framendinn teiknar hann sem slíkan).
+function dagar(n) {
+  const nu = new Date(), ut = [];
+  for (let i = n - 1; i >= 0; i--) { const d = new Date(Date.UTC(nu.getUTCFullYear(), nu.getUTCMonth(), nu.getUTCDate() - i)); ut.push(d.toISOString().slice(0, 10)); }
+  return ut;
+}
+const naesti = (d) => new Date(Date.parse(d + 'T00:00:00Z') + DAGUR).toISOString().slice(0, 10);
 const LIT = { fresh: 'gr', aging: 'or', stale: 'rd', unknown: 'gy', graent: 'gr', gult: 'or', raudt: 'rd', graat: 'gy' };
 const PROFANLEG = ['payday', 'timavera', 'claude-status'];   // id sem ?test=<id> í kerfisheilsu Brunahólfs þekkir (auk tengdra google:-hólfa)
 const ROD = { rd: 3, or: 2, gy: 1, gr: 0 };
@@ -90,7 +98,8 @@ const HOLF = [
 ];   // brunaholfehf@gmail.com er sleppt viljandi (Agnar 10.12.2026: „sleppa því“)
 
 async function gogn() {
-  const [dss, ss, pdSl, lesid] = await Promise.all([
+  const D7 = dagar(7);
+  const [dss, ss, pdSl, lesid, keyrDag, postDag] = await Promise.all([
     mael('Staða gagnalinda', () => bh('/api/data-sources-status')),
     mael('Keyrsluskrá', () => bh('/api/stjornstod-stada')),
     mael('Payday SL', async () => { const r = await sb('payday_invoices_slokk?select=updated_at&order=updated_at.desc&limit=1'); return { samstillt: r[0] ? r[0].updated_at : null }; }),
@@ -101,6 +110,26 @@ async function gogn() {
         ut[h.netfang] = r[0] ? r[0].fetched_at : null;
       }));
       return ut;
+    }),
+    // Keyrslur á dag í 7 daga: EIN talning á dag (2.000+ raðir á viku — aldrei sóttar, 1000 raða þakið myndi ljúga).
+    // Villurnar eru fáar og sóttar sem raðir; nái þær þakinu er villutalan ómæld, ekki lág.
+    mael('Keyrslur á dag', async () => {
+      const [n, v] = await Promise.all([
+        Promise.all(D7.map((d) => sbFjoldi(`automation_runs?started_at=gte.${d}&started_at=lt.${naesti(d)}&select=id`))),
+        sb(`automation_runs?started_at=gte.${D7[0]}&status=not.in.(success,ok,running,started)&select=started_at,job_name&order=started_at.desc&limit=500`),
+      ]);
+      const full = v.length >= 500;
+      return D7.map((d, i) => ({ d, n: n[i], villur: full ? null : v.filter((x) => String(x.started_at).slice(0, 10) === d).length }));
+    }),
+    // Póstur á dag í 7 daga, per hólf. ~250 raðir á viku; nái svarið þakinu er röðin ómæld.
+    mael('Póstur á dag', async () => {
+      const inn = HOLF.map((h) => `"${h.netfang}"`).join(',');
+      const r = await sb(`email_digest?account=in.(${encodeURIComponent(inn)})&received_at=gte.${D7[0]}&select=account,received_at&order=received_at.desc&limit=1000`);
+      if (r.length >= 1000) throw new Error('fleiri en 1000 póstar á 7 dögum');
+      const ut = {};
+      HOLF.forEach((h) => { ut[h.netfang] = D7.map(() => 0); });
+      r.forEach((x) => { const i = D7.indexOf(String(x.received_at).slice(0, 10)), k = HOLF.find((h) => h.netfang.toLowerCase() === String(x.account).toLowerCase()); if (i >= 0 && k) ut[k.netfang][i]++; });
+      return { dagar: D7, holf: ut };
     }),
   ]);
   const keyr = ok(ss) ? (ss.keyrslur || {}) : null;
@@ -139,6 +168,7 @@ async function gogn() {
       netfang: h.netfang, leid, merki: h.merki || null, sam: h.sam || null, nyjast, aldur, lit,
       lesid: sl, tengt: leid === 'gmail' ? (t ? !!t.tengt : null) : null,
       bru_sidast: leid === 'bru' && bru ? bru.sidast : null,
+      dag: ok(postDag) ? postDag.holf[h.netfang] : null,
     };
   });
 
@@ -147,29 +177,84 @@ async function gogn() {
     return { job: k.job, heiti: k.heiti, aetlun: k.aetlun, hvar: k.hvar, sidast: r ? r.sidast : null, stada: r ? r.stada : null, lit: keyrslulitur(k, r) };
   }) : { omaelt: ss.omaelt };
 
-  return { lindir, postholf, keyrslur };
+  return { lindir, postholf, keyrslur, keyrslur_dag: keyrDag, dagar: D7 };
 }
 
 async function minni() {
-  const vika = new Date(Date.now() - 7 * DAGUR).toISOString(), tvaer = new Date(Date.now() - 14 * DAGUR).toISOString();
-  const [st, elsti, sidast, nyV, fyrriV] = await Promise.all([
+  // 8 vikur, elsta fyrst; hver vika er talning (1.100+ færslur á tímabilinu — aldrei sóttar sem raðir)
+  const VIKUR = 8, mork = []; for (let i = VIKUR; i >= 0; i--) mork.push(new Date(Date.now() - i * 7 * DAGUR).toISOString());
+  const [st, elsti, sidast, vikur] = await Promise.all([
     bh('/api/charlize-stada'),
     sb('charlize_inbox?status=eq.pending&select=created_at&order=created_at.asc&limit=1'),
     // Biðstofan skráir ekki hvenær samþykkt var; nýjasta færslan sem kom úr pósti inn í kúnnaminnið er sú stund.
     sb('charlize_knowledge?scope=eq.kunni&agent=eq.postur&select=created_at&order=created_at.desc&limit=1'),
-    sbFjoldi(`charlize_knowledge?scope=eq.kunni&created_at=gte.${vika}&select=id`),
-    sbFjoldi(`charlize_knowledge?scope=eq.kunni&created_at=gte.${tvaer}&created_at=lt.${vika}&select=id`),
+    Promise.all(mork.slice(0, VIKUR).map((fra, i) => sbFjoldi(`charlize_knowledge?scope=eq.kunni&created_at=gte.${fra}&created_at=lt.${mork[i + 1]}&select=id`))),
   ]);
+  const nyV = vikur[VIKUR - 1], fyrriV = vikur[VIKUR - 2];
   const k = st.knowledge || {}, ku = st.kunni || {}, bid = (st.inbox && st.inbox.pending) || 0;
   const elstiD = elsti[0] ? dagarFra(elsti[0].created_at) : null, sidastD = sidast[0] ? dagarFra(sidast[0].created_at) : null;
   const lit = !bid ? 'gr' : (elstiD > 14 || sidastD > 14) ? 'rd' : (elstiD > 7 || sidastD > 7) ? 'or' : 'gr';
   return { virkar: k.active, ureltar: k.superseded, rangar: k.wrong, svid: k.per_scope || {}, faerslur: ku.faerslur, felog: ku.felog, af: ku.af,
     bid, elsti_bid: elsti[0] ? elsti[0].created_at : null, elsti_dagar: elstiD, sidast_ur_bid: sidast[0] ? sidast[0].created_at : null, sidast_dagar: sidastD,
-    ny_vika: nyV, fyrri_vika: fyrriV, lit };
+    ny_vika: nyV, fyrri_vika: fyrriV, vikur, lit };
 }
 
-async function kerfi() {
-  const [th, vl, gr, vi, mi, ut, ag, lo] = await Promise.all([
+// Hunter-sölulistinn: hve mikið er fyllt út og hvar aðilarnir standa. AÐEINS TALNINGAR fara í svarið — engin nöfn,
+// netföng né símanúmer. Tóm lesning (0 raðir) er ómæld, ekki „0 aðilar": RLS á töflunni skilar tómu án villu.
+async function hunter() {
+  const r = await sb('hunter_adilar?fjarlaegt_at=is.null&select=netfang,tengilidur,simi,kennitala,naesta_skref,fyrirtaeki_id,fyrst_sent_at,sidast_fra_theim_at,stada&limit=1000');
+  if (!r.length) throw new Error('hunter_adilar skilaði engri röð');
+  if (r.length >= 1000) throw new Error('fleiri en 1000 aðilar');
+  const fyllt = (k) => r.filter((x) => x[k] != null && String(x[k]).trim() !== '').length;
+  const stada = {}; r.forEach((x) => { const s = x.stada || 'óskráð'; stada[s] = (stada[s] || 0) + 1; });
+  return { alls: r.length, netfang: fyllt('netfang'), tengilidur: fyllt('tengilidur'), simi: fyllt('simi'), kennitala: fyllt('kennitala'),
+    naesta_skref: fyllt('naesta_skref'), tengt: fyllt('fyrirtaeki_id'), sent: fyllt('fyrst_sent_at'), svar: fyllt('sidast_fra_theim_at'), stada };
+}
+
+// Gangur bókhaldsins (Agnar 10.12.2026: „samantektir af stöðunni af bókhaldsvinnunni … svo maður sjái hvernig gangurinn
+// er að þróast frá 0 punktinum í dag"). Tölurnar eru þær sömu og „Gangurinn" í Bókhaldi Brunahólfs: /api/bok-stada.
+// Það fall krefst Admin-KÖKU (þjónstókinn dugar ekki), svo kaka þess sem spyr er send áfram — sami notandi, sami réttur.
+// Sagan: ein mæling á dag í app_kv (síðasta mæling dagsins stendur); fyrsti dagurinn í sögunni er núllpunkturinn.
+const SAGA_LYKILL = 'yfirsyn_bokhald_saga';
+async function bokhald(event) {
+  const m = /(?:^|;\s*)hub_user=([^;]+)/.exec(String((event.headers && (event.headers.cookie || event.headers.Cookie)) || ''));
+  if (!m) throw new Error('kaka fylgdi ekki');
+  const ar = new Date().getUTCFullYear();
+  const r = await fetch(`${BH}/api/bok-stada?ar=${ar}`, { // tómur x-hub-toki: _bh-toki bætir þá EKKI þjónstókanum við — tóki gengur framar köku í Brunahólfi og er ekki stjórnandi
+    headers: { accept: 'application/json', cookie: `hub_user=${m[1]}`, 'x-hub-toki': '' }, signal: AbortSignal.timeout(9000) });
+  if (!r.ok) throw new Error(`bok-stada svaraði ${r.status}`);
+  const j = await r.json();
+  const felog = (j.felog || []).map((f) => {
+    const t = f.stada || {}, par = (x) => ({ n: (x && x.n) || 0, kr: Math.round((x && x.kr) || 0) });
+    return { felag: f.felag, heiti: f.heiti, faerslur: f.faerslur_n || 0, pct_kr: t.pct_kr == null ? null : t.pct_kr, pct_n: t.pct_n == null ? null : t.pct_n,
+      stadfest: t.stadfest_n || 0, alls: par(t.alls), parad: par(t.parad), tillaga: par(t.tillaga), skyring: par(t.skyring), vantar: par(t.vantar),
+      kort_n: (f.kort && f.kort.n) || 0, redder_pct: f.redder ? f.redder.pct_kr : null };
+  });
+  if (!felog.length) throw new Error('bok-stada skilaði engu félagi');
+  // dagleg mæling — bili lestur eða skrif sögunnar er staðan samt sýnd, sagan merkt ómæld
+  let saga = null;
+  try {
+    const kv = await sb(`app_kv?key=eq.${SAGA_LYKILL}&select=value&limit=1`);
+    const v = (kv[0] && kv[0].value && typeof kv[0].value === 'object') ? kv[0].value : {};
+    const dag = v.dagar && typeof v.dagar === 'object' ? v.dagar : {};
+    const idag = new Date().toISOString().slice(0, 10), nu = {};
+    felog.filter((f) => f.faerslur).forEach((f) => { nu[f.felag] = { pct_kr: f.pct_kr, parad_n: f.parad.n, parad_kr: f.parad.kr, vantar_n: f.vantar.n, skyring_n: f.skyring.n, tillaga_n: f.tillaga.n, alls_n: f.alls.n, alls_kr: f.alls.kr }; });
+    if (Object.keys(nu).length && JSON.stringify(dag[idag]) !== JSON.stringify(nu)) {
+      dag[idag] = nu;
+      Object.keys(dag).sort().slice(0, -400).forEach((d) => delete dag[d]);
+      const w = await fetch(`${P.SUPABASE_URL}/rest/v1/app_kv?on_conflict=key`, { method: 'POST', signal: AbortSignal.timeout(TIMI),
+        headers: sbHausar({ 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }),
+        body: JSON.stringify({ key: SAGA_LYKILL, value: { dagar: dag }, updated_at: new Date().toISOString() }) });
+      if (!w.ok) throw new Error(`saga vistaðist ekki (${w.status})`);
+    }
+    saga = Object.keys(dag).sort().map((d) => Object.assign({ d }, dag[d]));
+  } catch (e) { console.error('[kerfisyfirlit] bókhaldssaga', String((e && e.message) || e).slice(0, 200)); saga = { omaelt: 'sagan náðist ekki' }; }
+  return { ar, felog, saga };
+}
+
+async function kerfi(event) {
+  const D7 = dagar(7);
+  const [th, vl, gr, vi, mi, ut, ag, lo, hu, bo] = await Promise.all([
     mael('Tengingar', async () => {
       const j = await bh('/api/kerfisheilsa');
       // lyklaskráin (id „l:…“) er ekki tenging: rauð lyklafærsla á ekki að teljast „tenging niðri“
@@ -190,12 +275,15 @@ async function kerfi() {
     mael('Agentaskrá', async () => {
       const j = await bh('/data/agentar-stada.json'), a = j.atridi || [];
       const tel = (t) => a.filter((x) => x.tegund === t).length;
-      return { agentar: tel('agent'), skills: tel('skill'), gulir: a.filter((x) => x.merki === '🟡').length, raudir: a.filter((x) => x.merki === '🔴').length, nyjast: j.nyjast };
+      return { alls: a.length, agentar: tel('agent'), skills: tel('skill'), gulir: a.filter((x) => x.merki === '🟡').length, raudir: a.filter((x) => x.merki === '🔴').length, nyjast: j.nyjast };
     }),
-    mael('Lotur', async () => { const j = await bh('/api/lotur'), r = j.rows || []; return { lotur: r.length, olokid: r.filter((x) => x.olokid).length, sidast: r[0] ? r[0].last_at : null, fra: j.since }; }),
+    mael('Lotur', async () => { const j = await bh('/api/lotur'), r = j.rows || []; return { lotur: r.length, olokid: r.filter((x) => x.olokid).length, sidast: r[0] ? r[0].last_at : null, fra: j.since,
+      dag: D7.map((d) => r.filter((x) => String(x.last_at || '').slice(0, 10) === d).length), dagar: D7 }; }),
+    mael('Hunter-listinn', hunter),
+    mael('Bókhaldsstaðan', () => bokhald(event)),
   ]);
   return { tengingar: th, velar: vl, grunnur: ok(gr) ? Object.assign(gr, { afrit: null, villur: vi }) : gr,
-    minni: mi, utgafur: { bh: ut }, agentar: ag, lotur: lo };
+    minni: mi, utgafur: { bh: ut }, agentar: ag, lotur: lo, hunter: hu, bokhald: bo };
 }
 
 // Rauðu atriðin fara í „Þarf athygli" á forsíðulaginu, svo stopp sjáist án þess að opna undirlögin.
@@ -219,7 +307,7 @@ exports.handler = async (event) => {
   if (!LEYFT.includes(fornafn)) return P.json(403, { error: 'Kerfisyfirlitið fylgir Yfirsýninni', bannad: true });
 
   // lögin tvö sótt SAMTÍMIS: í röð gæti hægt Brunahólf farið yfir tímamörk fallsins
-  const [g, k] = await Promise.all([gogn(), kerfi()]);
+  const [g, k] = await Promise.all([gogn(), kerfi(event)]);
   const afrit = Array.isArray(g.keyrslur) ? g.keyrslur.find((x) => x.job === 'storage-backup') : null;
   if (ok(k.grunnur) && afrit) k.grunnur.afrit = { sidast: afrit.sidast, lit: afrit.lit };
   const litG = [].concat(Array.isArray(g.lindir) ? g.lindir.map((x) => x.lit) : ['gy'], g.postholf.map((x) => x.lit), Array.isArray(g.keyrslur) ? g.keyrslur.map((x) => x.lit) : ['gy']);

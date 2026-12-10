@@ -867,7 +867,9 @@
       '.yr-ars{display:flex;align-items:center;gap:12px;min-width:0;padding:6px 8px 4px;border-radius:12px;background:radial-gradient(70% 90% at 30% 60%,rgba(34,197,94,.14),transparent 70%),rgba(0,8,22,.38);box-shadow:inset 0 2px 6px rgba(0,0,0,.65),inset 0 0 0 1px rgba(255,255,255,.04),0 1px 0 rgba(255,255,255,.1)}',
       '.yr-gauge{flex:none;position:relative;width:112px}.yr-gauge svg{display:block;width:112px;height:64px;overflow:visible}',
       '.yr-fg{filter:drop-shadow(0 0 6px rgba(34,197,94,.8))}.yr-ar{filter:drop-shadow(0 0 3px #ffffff)}',
-      '.yr-gv{position:absolute;left:0;right:0;top:28px;text-align:center;font-size:24px;font-weight:600;line-height:1;text-shadow:0 1px 0 rgba(0,0,0,.6),0 0 14px rgba(74,222,128,.35)}.yr-gv small{font-size:13px;color:#b8c6dd}',
+      // 10.12.2026: valið á .yr-gauge — „.yr-gv" er líka „vantar:"-línan í Greitt inn (neðar) og sú regla vann: talan í mælinum
+      // varð 10,5 px og lenti vinstra megin við bogann.
+      '.yr-gauge .yr-gv{position:absolute;display:block;left:0;right:0;top:28px;text-align:center;font-size:24px;font-weight:600;line-height:1;color:#fff;text-shadow:0 1px 0 rgba(0,0,0,.6),0 0 14px rgba(74,222,128,.35)}.yr-gauge .yr-gv small{font-size:13px;color:#b8c6dd}',
       '.yr-gs{position:absolute;left:0;right:0;top:53px;text-align:center;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#a9b8d0}',
       '.yr-gcap{display:flex;align-items:center;justify-content:center;gap:5px;width:112px;margin-top:5px;font-size:11px;color:#a9b8d0;white-space:nowrap}.yr-gcap i{width:10px;height:3px;border-radius:2px;background:#fff;box-shadow:0 0 4px #fff}',
       '.yr-rt{display:flex;flex-direction:column;gap:7px;min-width:0;flex:1}',
@@ -998,5 +1000,5 @@
     ].join('\n') + (YL() ? '\n' + YL().css() : '');
   }
 
-  window.YfirsynRond = { html, css, smellur, geymaArs, load, allsherjar, opnaKrofur, S, version: '2026-12-10a' };
+  window.YfirsynRond = { html, css, smellur, geymaArs, load, allsherjar, opnaKrofur, S, version: '2026-12-10b' };
 })();
