@@ -211,6 +211,9 @@ slokkvitæki theme"): **dramatískt, dökkt, iðnaðarlegt — eldur + stál.**
 - **`simahermir`** — SJÁ símaútlitið: skot í 360/390/412 px á eina samanburðarmynd í síma
   Agnars, eða smellanlegur símagluggi á tölvunni. Fyrir og eftir HVERJA símabreytingu, og
   mockup fer gegnum hann áður en það er sýnt. Segðu „prófað í hermi", ekki „virkar í símanum".
+- **`utlitsvel`** — Agnar DREGUR TIL sjálfur: lifandi síða fönguð í lausa ramma á strigann „Útlitsvinnustofa“, hann færir,
+  stækkar og litar, og `tools/utlitsvel/bera-saman.cjs` skilar breytingunum sem lista á slóðir stakanna. Aðeins listinn er
+  framkvæmdur; síða er aldrei endurbyggð eftir mockupi. Vinnulagið: `docs/UTLITSVEL.md`.
 - **`mockup-i-sidu`** — venjulega leiðin: ChatGPT-mockup af hluta → skurðaðgerð
   á síðunni. SKIPUN (BREYTA/HALDA/HUNSA) + `tools/mockup-i-sidu.cjs`.
 - **`mobile-design`** — mobile-first, touch-first mynstur. Fyrsta stopp á farsíma-verki.
