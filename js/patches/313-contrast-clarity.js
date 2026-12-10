@@ -140,11 +140,12 @@
       prefixed('.view .cw-col-sub') + '{color:rgba(255,255,255,.82)!important}',
       prefixed('.view .cw-archive span') + '{color:#e7eaf0!important}',
 
+      /* 10.12.2026 (Agnar, Verkefnalisti: „Gera sýnitexta ljósari, varla sýnilegan“): var #475569, jafndökkt og innsleginn texti. */
       prefixed('.view input::placeholder,.view textarea::placeholder,.view select::placeholder'),
-      '{color:#475569!important;opacity:1!important}',
-      'input::placeholder,textarea::placeholder{color:#475569!important;opacity:1!important}',
+      '{color:#b3bbc8!important;opacity:1!important}',
+      'input::placeholder,textarea::placeholder{color:#b3bbc8!important;opacity:1!important}',
       prefixed('.view .field-dark::placeholder,.view .darkfield::placeholder'),
-      '{color:#475569!important;opacity:1!important}',
+      '{color:#b3bbc8!important;opacity:1!important}',
 
       prefixed('.view .page-title input,.view .page-title select,.view .field-dark,.view input.darkfield,' +
         '.view .page-title__tools input,.view .page-title__tools select'),

@@ -192,9 +192,9 @@
       R + '>[data-bs-svaedi="siur"] .seg__btn{flex:1 1 0!important;min-width:0!important;height:44px!important;padding:0 4px!important;font-size:12px!important;line-height:1.15!important;white-space:normal!important;overflow:hidden!important}',
       // Dagstölur þéttar; listinn skrunar einn og endar ofan við fljótandi „Spyrja sérfræðing“
       R + '>[data-bs-svaedi="vakt"]{padding:2px 0 0 12px!important}',
-      // Dagstölur í hausnum (≥1100 px): ein ljós flís hægra megin við titilinn, vinstra megin við takkana þrjá (176 px)
-      R + '>[data-bs-svaedi="vakt-haus"]{z-index:120!important;align-self:center!important;justify-self:end!important;margin:0 176px 0 300px!important;padding:3px 6px 3px 10px!important;' +
-        'display:flex!important;flex-direction:row-reverse!important;align-items:center!important;gap:10px!important;min-width:0!important;max-width:calc(100% - 476px)!important;' +
+      // Dagstölur í hausnum (≥1100 px): ein ljós flís hægra megin við titilinn, vinstra megin við haustakkana (312 px; útlitsrofinn bættist við 09.12 og flísin lá yfir honum, mælt 10.12)
+      R + '>[data-bs-svaedi="vakt-haus"]{z-index:120!important;align-self:center!important;justify-self:end!important;margin:0 312px 0 300px!important;padding:3px 6px 3px 10px!important;' +
+        'display:flex!important;flex-direction:row-reverse!important;align-items:center!important;gap:10px!important;min-width:0!important;max-width:calc(100% - 612px)!important;' +
         'border-radius:10px!important;background:linear-gradient(180deg,#fdfdfe,#e3e7ee)!important;border:1px solid #000!important;overflow:hidden!important}',
       R + '>[data-bs-svaedi="vakt-haus"]>div:first-child{margin:0!important;flex:none!important}',
       R + '>[data-bs-svaedi="vakt-haus"]>div:first-child>span{display:none!important}',

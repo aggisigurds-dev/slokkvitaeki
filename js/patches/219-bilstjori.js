@@ -395,6 +395,10 @@
   let _sort = 'postnr';
   let _synaBuin = false;   // 07.10.2026 (Agnar: „taka allt þetta græna út“): búin/tekin út falin á Dagsins verk og Akstur-listum nema beðið sé um þau
   let _search = '';
+  // 10.12.2026 (Agnar, Verkefnalisti: „bæta við switch sem sýnir bara nokkuð þéttan lista, en hafa card view default"
+  // og „collapse" skrifað við Aksturslistann): bæði valin vistast í bilstjori_prefs. Sjálfgefið: spjöld og samanbrotið.
+  let _thett = false;
+  let _akOpid = false;
   const DUE = { overdue:0, duenow:1, scheduled:2, in_progress:3, done:4, unknown:5 };
   // Mánaðarskoðunin: félag með skoðunarmánuð = núverandi mánuður fellur í EINN flokk — buid (í lagi í ár), vinnsla
   // (tekið út, skjöl eftir) eða eftir. Annað → null. Ein skilgreining fyrir talninguna í strimlinum OG síuna á
@@ -408,19 +412,33 @@
     velja: s => { _seg = s; renderList(); renderPins(); },
     manudur: () => { const t = { eftir: 0, vinnsla: 0, buid: 0 }; buildList().forEach(x => { const f = manFlokkur(x); if (f) t[f]++; }); t.alls = t.eftir + t.vinnsla + t.buid; return t; }
   };
-  function currentList() {
-    if (!(window.Companies && Companies.list)) return { ready:false, list:[] };
-    let list = buildList();
-    if (_seg === 'a1' || _seg === 'a2' || _seg === 'a3') { const n = +_seg.slice(1); list = list.filter(x => aksturOf(x.ars) === n); }
-    else if (_seg === 'today') list = list.filter(x => x.status.key === 'overdue' || x.status.key === 'duenow' || x.priority);
-    else if (_seg === 'month') { const cm = new Date().getMonth() + 1; list = list.filter(x => +((x.ars || {}).inspect_month) === cm && x.status.key !== 'done'); }
-    else if (_seg === 'overdue') list = list.filter(x => x.status.key === 'overdue');
+  // 10.12.2026: segment-sían í EINU falli — listinn og talan á takkanum nota sama kóða, svo talan er alltaf
+  // fjöldinn sem birtist þegar ýtt er (leitarreiturinn er ekki talinn með).
+  function siaSeg(list, seg) {
+    if (seg === 'a1' || seg === 'a2' || seg === 'a3') { const n = +seg.slice(1); list = list.filter(x => aksturOf(x.ars) === n); }
+    else if (seg === 'today') list = list.filter(x => x.status.key === 'overdue' || x.status.key === 'duenow' || x.priority);
+    else if (seg === 'month') { const cm = new Date().getMonth() + 1; list = list.filter(x => +((x.ars || {}).inspect_month) === cm && x.status.key !== 'done'); }
+    else if (seg === 'overdue') list = list.filter(x => x.status.key === 'overdue');
     // 27.11.2026 (Agnar: „vantar alveg filterinn til að geta valið það sem er t.d. eftir í mánuðinum“): tölurnar í
     // mánaðarstrimlinum (396) eru síur — m_allt · m_eftir · m_vinnsla · m_buid. Sama flokkun og manFlokkur() telur.
-    else if (_seg.indexOf('m_') === 0) { const k = _seg.slice(2); list = list.filter(x => { const f = manFlokkur(x); return f && (k === 'allt' || f === k); }); }
+    else if (seg.indexOf('m_') === 0) { const k = seg.slice(2); list = list.filter(x => { const f = manFlokkur(x); return f && (k === 'allt' || f === k); }); }
     // Búin (🔵 tekið út í ár / 🟢 í lagi) eru á listanum aðeins undir „Allir í þjónustu“ eða með „Sýna búin“.
     let buinFalin = 0;
-    if (_seg !== 'all' && _seg.indexOf('m_') !== 0 && !_synaBuin) { const n = list.length; list = list.filter(x => !(x.status.key === 'done' || x.status.key === 'in_progress')); buinFalin = n - list.length; }
+    if (seg !== 'all' && seg.indexOf('m_') !== 0 && !_synaBuin) { const n = list.length; list = list.filter(x => !(x.status.key === 'done' || x.status.key === 'in_progress')); buinFalin = n - list.length; }
+    return { list, buinFalin };
+  }
+  function talningar() {
+    const t = {};
+    if (!(window.Companies && Companies.list && Companies.list.length)) return t;
+    const allt = buildList();
+    ['today','month','overdue','all','a1','a2','a3'].forEach(k => { t[k] = siaSeg(allt, k).list.length; });
+    return t;
+  }
+  function currentList() {
+    if (!(window.Companies && Companies.list)) return { ready:false, list:[] };
+    const sia = siaSeg(buildList(), _seg);
+    let list = sia.list;
+    const buinFalin = sia.buinFalin;
     const q = _search.trim().toLowerCase();
     // 30.09.2026: kennitölu-greinin var óvarin. Bókstafaleit („hraun") verður ''
     // þegar tölustafir eru strípaðir, og `"6602190480".includes("")` er alltaf
@@ -846,6 +864,26 @@ html:not(.bs-tafla) #view-bilstjori .bt .topbar>.icon-btn:first-child{display:no
 .bt .seg__btn{flex:1;height:42px;border-radius:11px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;border:1px solid rgba(20,24,34,.14);background:#fff;color:var(--ink-2);box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
 .bt .seg__btn.is-active{border:1px solid #0c5e30;background:var(--green);color:#fff;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.4),0 4px 10px -4px rgba(12,80,40,.5)}
 .bt .icon-btn.is-on{background:var(--green);color:#fff}
+.bt ._bs-fj{font-family:var(--mono);font-size:12px;font-weight:700;margin-left:3px;opacity:.72}
+.bt .seg__btn.is-active ._bs-fj{opacity:1}
+.bt ._bs-sort ._bs-thett{flex:0 0 auto;padding:0 12px;white-space:nowrap}
+.bt ._bs-emo{font-style:normal}
+html.bs-tafla #view-bilstjori ._bs-thett{display:none!important}
+html.bs-tafla #view-bilstjori [data-bs-svaedi="siur"] ._bs-emo{display:none!important}
+html.bs-tafla #view-bilstjori [data-bs-svaedi="siur"] ._bs-fj{display:block;margin:0;font-size:11px;line-height:1.1}
+/* 10.12.2026: undir 1150 px urðu síurnar 33 px breiðar í einni röð og nöfnin klipptust (mælt 1024 px, líka fyrir tölurnar). */
+@media (max-width:1150px){html.bs-tafla body #view-bilstjori #_bs-root [data-bs-svaedi="siur"]{flex-wrap:wrap!important}html.bs-tafla body #view-bilstjori #_bs-root [data-bs-svaedi="siur"] ._bs-seg{flex:1 1 100%!important}html.bs-tafla body #view-bilstjori #_bs-root [data-bs-svaedi="siur"] ._bs-akstur{flex:3 1 0!important}}
+html body #view-bilstjori #_bs-list._bs-thettur{gap:6px!important}
+.bt ._bs-rad{position:relative;display:flex;align-items:center;gap:10px;min-height:52px;flex:none;padding:3px 4px 3px 13px;border-radius:10px;background:#fff;border:1px solid rgba(20,24,34,.12);overflow:hidden;cursor:pointer}
+.bt ._bs-rad:active{background:#eef2f7}
+.bt ._bs-rad.is-done{opacity:.62}
+.bt ._bs-rad-nr{flex:none;min-width:24px;text-align:right;font-family:var(--mono);font-size:12px;font-weight:700;color:var(--muted)}
+.bt ._bs-rad-m{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.bt ._bs-rad-n,.bt ._bs-rad-a{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bt ._bs-rad-n{font-size:14px;font-weight:700;color:var(--ink);line-height:1.25}
+.bt ._bs-rad-a{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.bt ._bs-rad-b{flex:none;width:44px;height:44px;border-radius:9px;border:1px solid rgba(20,24,34,.12);background:#f6f8fb;color:#2f5fe0;font-size:18px;font-weight:700;cursor:pointer}
+.bt ._bs-rad-b:disabled{opacity:.35;cursor:default}
 .bt .bs-cardimg{display:none}
 .bt .stop__nameline{display:flex;align-items:flex-start;gap:9px}
 .bt ._bs-viewpin{display:flex;gap:2px;flex:none;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:11px;padding:2px}
@@ -1022,11 +1060,13 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
     const p = (window.AppSettings && AppSettings.path && AppSettings.path('bilstjori_prefs')) || {};
     _sort = p.sort === 'auto' ? 'auto' : 'postnr';
     _mapCollapsed = !!p.map_collapsed;
+    _thett = !!p.thett;
+    _akOpid = !!p.ak_opid;
   }
   function persistPrefs() {
     if (!(window.AppSettings && AppSettings.save)) return;
     _prefsSaving++;
-    Promise.resolve(AppSettings.save({ bilstjori_prefs: { sort: _sort, map_collapsed: _mapCollapsed } }))
+    Promise.resolve(AppSettings.save({ bilstjori_prefs: { sort: _sort, map_collapsed: _mapCollapsed, thett: _thett, ak_opid: _akOpid } }))
       .catch(() => {})
       .then(() => { _prefsSaving = Math.max(0, _prefsSaving - 1); });
   }
@@ -1141,22 +1181,23 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
         '</div></div>' +
         '<div style="padding:4px 12px 0;display:flex;flex-direction:column;gap:9px">' +
           '<div class="seg _bs-seg">' +
-            '<button class="seg__btn" data-seg="today" type="button">📋 Dagsins verk</button>' +
+            '<button class="seg__btn" data-seg="today" type="button"><i class="_bs-emo">📋</i> Dagsins verk <b class="_bs-fj"></b></button>' +
             // 07.10.2026 (Agnar: „fínt að hafa núverandi mánuð … og síðan annan sem sýnir alla sem eru á eftir áætlun“ — eitthvað
             // meira en aksturslistinn, minna en Allir í þjónustu).
-            '<button class="seg__btn" data-seg="month" type="button">📅 Þessi mánuður</button>' +
-            '<button class="seg__btn" data-seg="overdue" type="button">⏰ Eftir áætlun</button>' +
-            '<button class="seg__btn" data-seg="all" type="button">🏢 Allir í þjónustu</button>' +
+            '<button class="seg__btn" data-seg="month" type="button"><i class="_bs-emo">📅</i> Þessi mánuður <b class="_bs-fj"></b></button>' +
+            '<button class="seg__btn" data-seg="overdue" type="button"><i class="_bs-emo">⏰</i> Eftir áætlun <b class="_bs-fj"></b></button>' +
+            '<button class="seg__btn" data-seg="all" type="button"><i class="_bs-emo">🏢</i> Allir í þjónustu <b class="_bs-fj"></b></button>' +
           '</div>' +
           '<div class="seg _bs-akstur">' +
-            '<button class="seg__btn" data-seg="a1" type="button">🚗 Akstur 1</button>' +
-            '<button class="seg__btn" data-seg="a2" type="button">🚗 Akstur 2</button>' +
-            '<button class="seg__btn" data-seg="a3" type="button">🚗 Akstur 3</button>' +
+            '<button class="seg__btn" data-seg="a1" type="button"><i class="_bs-emo">🚗</i> Akstur 1 <b class="_bs-fj"></b></button>' +
+            '<button class="seg__btn" data-seg="a2" type="button"><i class="_bs-emo">🚗</i> Akstur 2 <b class="_bs-fj"></b></button>' +
+            '<button class="seg__btn" data-seg="a3" type="button"><i class="_bs-emo">🚗</i> Akstur 3 <b class="_bs-fj"></b></button>' +
           '</div>' +
           // 07.12.2026 (Agnar): röðunarstýring — póstnúmer (lægst efst) eða snjöll röðun.
           '<div class="seg _bs-sort">' +
             '<button class="seg__btn" data-sort="postnr" type="button">🔢 Póstnúmer</button>' +
             '<button class="seg__btn" data-sort="auto" type="button">⭐ Snjöll röðun</button>' +
+            '<button class="seg__btn _bs-thett" type="button" aria-pressed="false" title="Þéttur listi í stað spjalda">☰ Listi</button>' +
           '</div>' +
         '</div>' +
         '<div id="_bs-vakt" style="padding:10px 12px 0"></div>' +
@@ -1188,14 +1229,17 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
         _seg = (_seg === b.dataset.seg) ? 'all' : b.dataset.seg;   // tappa aftur → slökkva síu
         renderList(); renderPins();
       }));
-      root.querySelectorAll('._bs-sort button').forEach(b => b.addEventListener('click', () => {
+      root.querySelectorAll('._bs-sort button[data-sort]').forEach(b => b.addEventListener('click', () => {
         _sort = b.dataset.sort; persistPrefs();
         renderList(); renderPins();
       }));
+      const thettBtn = root.querySelector('._bs-thett');
+      if (thettBtn) thettBtn.addEventListener('click', () => { _thett = !_thett; persistPrefs(); renderList(); });
       const mapColBtn = root.querySelector('#_bs-mapcol');
       if (mapColBtn) mapColBtn.addEventListener('click', () => setMapCollapsed(!_mapCollapsed));
       const vpSim = root.querySelector('#_bs-vp-sim'); if (vpSim) vpSim.addEventListener('click', () => pinView('mobile'));
       const vpTafla = root.querySelector('#_bs-vp-tafla'); if (vpTafla) vpTafla.addEventListener('click', () => pinView('table'));
+      document.addEventListener('slokk-viewmode', () => setTimeout(() => { if (_thett) renderList(); }, 60));   // eftir að 396 hefur sett .bs-tafla
       document.addEventListener('slokk-viewmode', reflectViewPin);   // haldast í takt ef viewmode breytist annars staðar
       root.querySelector('#_bs-drive').addEventListener('click', () => driveDay(currentList().list));
     }
@@ -1236,22 +1280,31 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
     // reflect segment / aksturslisti buttons (theme .seg__btn.is-active)
     document.querySelectorAll('._bs-seg .seg__btn').forEach(b => b.classList.toggle('is-active', b.dataset.seg === _seg));
     document.querySelectorAll('._bs-akstur .seg__btn').forEach(b => b.classList.toggle('is-active', b.dataset.seg === _seg));
-    document.querySelectorAll('._bs-sort .seg__btn').forEach(b => b.classList.toggle('is-active', b.dataset.sort === _sort));
+    document.querySelectorAll('._bs-sort .seg__btn[data-sort]').forEach(b => b.classList.toggle('is-active', b.dataset.sort === _sort));
+    document.querySelectorAll('._bs-thett').forEach(b => { b.classList.toggle('is-active', _thett); b.setAttribute('aria-pressed', _thett ? 'true' : 'false'); });
+    const tolur = talningar();
+    document.querySelectorAll('._bs-seg .seg__btn, ._bs-akstur .seg__btn').forEach(b => {
+      const fj = b.querySelector('._bs-fj'); if (!fj) return;
+      const v = tolur[b.dataset.seg] == null ? '' : String(tolur[b.dataset.seg]);
+      if (fj.textContent !== v) fj.textContent = v;
+    });
     const qEl = document.getElementById('_bs-q');
     if (qEl && qEl.value !== _search) qEl.value = _search;
 
     const { ready, list, buinFalin } = currentList();
     if (!ready) { box.innerHTML = '<div class="_bs-empty">⏳ Sæki gögn…</div>'; return; }
+    const thett = _thett && !document.documentElement.classList.contains('bs-tafla');
+    box.classList.toggle('_bs-thettur', thett);
     box.innerHTML = list.length
-      ? list.map((x, i) => cardHtml(x, i + 1)).join('')
+      ? list.map((x, i) => (thett ? radHtml : cardHtml)(x, i + 1)).join('')
       : '<div class="_bs-empty">' + (_seg === 'today' ? '✅ Ekkert áríðandi eftir í dag.' : 'Engin fyrirtæki fundust.') + '</div>';
     if (buinFalin || _synaBuin) {
       box.insertAdjacentHTML('beforeend', '<button class="_bs-buin" type="button" style="margin:4px 0 8px;height:38px;border-radius:9px;border:1px dashed rgba(20,24,34,.3);background:transparent;color:#525b6b;font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer">' +
         (_synaBuin ? '✓ Búin sýnd — fela aftur' : '✓ ' + buinFalin + ' búin falin — sýna') + '</button>');
       box.querySelector('._bs-buin').addEventListener('click', () => { _synaBuin = !_synaBuin; renderList(); renderPins(); });
     }
-    box.querySelectorAll('.stop').forEach(card => card.addEventListener('click', e => {
-      if (e.target.closest('.act')) return;   // action buttons handled below
+    box.querySelectorAll('.stop, ._bs-rad').forEach(card => card.addEventListener('click', e => {
+      if (e.target.closest('.act, [data-maps]')) return;   // action buttons handled below
       openCompany(+card.dataset.id);
     }));
     // Maps-takki á korti → opna leiðsögn í Google Maps.
@@ -1406,6 +1459,25 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
           '<button class="act act--done' + (inVinnsla ? ' is-done' : '') + '" type="button" data-check data-id="' + c.id + '">' +
             (inVinnsla ? '✓ Búið' : '✓ Merkja búið') + '</button>' +
         '</div>' +
+      '</div>'
+    );
+  }
+
+  // 10.12.2026: þétti listinn — ein lína á stað (númer, nafn, heimilisfang, tæki) og „Keyra þangað". Ýtt á línuna
+  // opnar félagið eins og spjaldið gerir. Eigin klasi (ekki .stop) svo ferðanóta (397) og mynd bætist ekki við.
+  function radHtml(x, seq) {
+    const c = x.co;
+    const variant = variantFor(x.status.key);
+    const done = (+((x.ars || {}).field_inspected_year) === curYear()) || x.status.key === 'done';
+    return (
+      '<div class="_bs-rad' + (done ? ' is-done' : '') + '" role="button" tabindex="0" data-id="' + c.id + '">' +
+        '<span class="stop__rail stop__rail--' + variant + '"></span>' +
+        '<span class="_bs-rad-nr">' + esc(String(seq)) + '</span>' +
+        '<span class="_bs-rad-m">' +
+          '<span class="_bs-rad-n">' + (x.urgent ? '🚨 ' : '') + esc(c.nafn || '—') + '</span>' +
+          '<span class="_bs-rad-a">' + (c.heimilisfang ? esc(c.heimilisfang) : '⚠ Ekkert heimilisfang') + ' · ' + unitCount(x) + ' tæki</span>' +
+        '</span>' +
+        '<button class="_bs-rad-b" type="button" data-maps data-id="' + c.id + '"' + (x.coord ? '' : ' disabled') + ' aria-label="Keyra þangað">↗</button>' +
       '</div>'
     );
   }
@@ -1586,14 +1658,15 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
             '<div class="_bs-doc-list"><div style="font:500 12px var(--mono);color:#64748b">Sæki skýrslur og reikninga…</div></div>' +
           '</details>' +
         '</div>' +
-        '<div class="card pad">' +
-          '<div class="sec-label" style="margin-bottom:11px">🚚 AKSTURSLISTI</div>' +
+        '<div class="card pad _bs-docs _bs-akbox">' +
+          '<details' + (_akOpid ? ' open' : '') + '><summary><span class="sec-label">🚚 AKSTURSLISTI</span><span class="sum-r"><b class="_bs-ak-nu"></b> <span>▾</span></span></summary>' +
           '<div class="seg _bs-ak-row">' +
             '<button class="seg__btn _bs-ak-set" data-ak="0" type="button">Enginn</button>' +
             '<button class="seg__btn _bs-ak-set" data-ak="1" type="button">Akstur 1</button>' +
             '<button class="seg__btn _bs-ak-set" data-ak="2" type="button">Akstur 2</button>' +
             '<button class="seg__btn _bs-ak-set" data-ak="3" type="button">Akstur 3</button>' +
           '</div>' +
+          '</details>' +
         '</div>' +
         '<div class="card pad">' +
           '<div style="display:flex;align-items:center;margin-bottom:10px"><span class="sec-label">📝 MINNISPUNKTAR</span><span style="margin-left:auto;font-size:11px;color:#aeb4be">deilt með Leiðsögn</span></div>' +
@@ -1744,8 +1817,14 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
     });
     // Aksturslisti-val: velur 0/1/2/3, samstillist (arsskodun_customers[id].akstur).
     const akSetBtns = sheet.querySelectorAll('._bs-ak-set');
-    const reflectAk = () => { const cur = aksturOf(arsAll()[String(coId)]); akSetBtns.forEach(b => b.classList.toggle('is-active', +b.dataset.ak === cur)); };
+    const reflectAk = () => {
+      const cur = aksturOf(arsAll()[String(coId)]);
+      akSetBtns.forEach(b => b.classList.toggle('is-active', +b.dataset.ak === cur));
+      const nu = sheet.querySelector('._bs-ak-nu'); if (nu) nu.textContent = cur ? 'Akstur ' + cur : 'Enginn';
+    };
     reflectAk();
+    const akSum = sheet.querySelector('._bs-akbox summary');   // click kemur á undan toggle → nýja staðan er !open
+    if (akSum) akSum.addEventListener('click', () => { _akOpid = !akSum.parentElement.open; persistPrefs(); });
     akSetBtns.forEach(b => b.addEventListener('click', async () => {
       const v = +b.dataset.ak || 0;
       const ok = await arsSave(coId, { akstur: v });
