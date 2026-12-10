@@ -174,7 +174,11 @@
     const hakLina = k => { const a = !!(o.hok && o.hok[k[0]]); return '<div style="display:flex;align-items:center;gap:8px;font-size:12.5px;padding:3px 0;color:' + (a ? '#0f172a' : '#64748b') + '"><span style="flex:none;display:inline-block;width:13px;height:13px;border:1.5px solid ' + (a ? t.dark : '#94a3b8') + ';border-radius:3px;font-size:12px;line-height:12px;text-align:center;font-weight:800">' + (a ? '✓' : '&nbsp;') + '</span>' + k[1] + '</div>'; };
     const vr = (merki, gildi) => '<tr><td style="padding:6px 10px;font-size:12px;color:#475569;border-bottom:1px solid #e2e8f0;width:46%">' + merki + '</td><td style="padding:6px 10px;font-size:12.5px;font-weight:700;border-bottom:1px solid #e2e8f0">' + gildi + '</td></tr>';
     const verd = o.verd == null ? null : Number(o.verd);
-    const undir = (felag, nafn) => '<div style="flex:1;min-width:0"><div style="height:46px"></div><div style="border-top:1px solid ' + t.dark + ';padding-top:6px;font-size:11px;color:#475569">F.h. ' + eda(felag, 130) +
+    // 10.12.2026 (Agnar: „velja hver af okkar starfsfólki er að gera samninginn og undirskriftin komi þar eins og í eldri
+    // þjónustusamningnum"): undirritun verktaka (okkar) fær vistuðu undirskriftarmyndina sjálfkrafa — sama og á úttektarskýrslum
+    // (UttektUndirritun.fyrir → app_settings.undirskriftir[nafn]). Verkkaupi er áfram handskrifaður (sig tómt).
+    const sigFor = n => { try { return (window.UttektUndirritun && UttektUndirritun.fyrir && UttektUndirritun.fyrir(n)) || ''; } catch (_) { return ''; } };
+    const undir = (felag, nafn, sig) => '<div style="flex:1;min-width:0"><div style="height:46px' + (sig ? ';display:flex;align-items:flex-end;justify-content:center' : '') + '">' + (sig ? '<img src="' + sig + '" alt="" style="max-height:44px;max-width:92%;object-fit:contain">' : '') + '</div><div style="border-top:1px solid ' + t.dark + ';padding-top:6px;font-size:11px;color:#475569">F.h. ' + eda(felag, 130) +
       (nafn ? '<div style="font-size:12.5px;font-weight:700;color:#0f172a;margin-top:2px">' + esc(nafn) + '</div>' : '') + '</div></div>';
     const inner =
       '<div style="text-align:center;margin:2px 0 14px"><div style="font-size:21px;font-weight:800;color:' + t.dark + '">' + esc(K.heiti) + '</div></div>' +
@@ -198,7 +202,7 @@
       '<p style="' + P + '">Gildistími samnings: frá ' + (manAr(o.gildir_fra) ? '<b>' + manAr(o.gildir_fra) + '</b>' : autt(80)) + (manAr(o.gildir_til) ? ' til og með <b>' + manAr(o.gildir_til) + '</b>' : '') + '. Samningi þessum skal segja upp með minnst ' + eda(o.uppsogn, 70) + ' fyrirvara á netfangið ' + NETFANG + (b.phone ? ' eða í síma ' + esc(b.phone) : '') + '.</p>' +
       (o.serakvaedi ? gr(o.an_2gr ? 3 : 4, 'Sérákvæði') + '<p style="' + P + ';white-space:pre-wrap">' + esc(o.serakvaedi) + '</p>' : '') +
       '<div style="break-inside:avoid"><div style="margin-top:20px;font-size:12px">' + esc([o.stadur_undir, dags(o.date)].filter(Boolean).join(', ')) + '</div>' +
-        '<div style="display:flex;gap:44px">' + undir(v.nafn, v.undirritar) + undir(c.nafn, c.undirritar) + '</div>' +
+        '<div style="display:flex;gap:44px">' + undir(v.nafn, v.undirritar, sigFor(v.undirritar)) + undir(c.nafn, c.undirritar) + '</div>' +
         '<div style="margin-top:16px;padding:9px 12px;border:1px solid #cbd5e1;border-radius:8px;display:flex;align-items:center;gap:9px;font-size:12px"><span style="display:inline-block;width:14px;height:14px;border:1.5px solid ' + t.dark + ';border-radius:3px;text-align:center;line-height:13px;font-weight:800">' + (o.undirritadur ? '✓' : '&nbsp;') + '</span><span><b>Staðfest undirritun með tölvupósti</b> (' + NETFANG + ')' + (o.undirritadur && o.undirritad_dags ? ' · ' + dags(o.undirritad_dags) : '') + '</span></div>' +
         '<div style="margin-top:16px;text-align:center;font-size:11.5px;font-style:italic;color:#475569">Við leggjum áherslu á persónulega og vandaða þjónustu.</div></div>';
     return h.docShell('Þjónustusamningur', dags(o.date), '', inner, h.skjalNafn([K.heiti, c.nafn]), '');
@@ -321,6 +325,10 @@
     // 2. gr. er óhökuð sjálfgefið. Eldra vistað form (án lykilsins) heldur henni aðeins ef það var sent, staðfest eða ber verð.
     const med2gr = o.an_2gr == null ? !!(o.sent_at || o.undirritadur || o.verd != null) : !o.an_2gr;
     const txt = (m, id, g, ph, kl, teg) => '<label class="_sm-l' + (kl ? ' ' + kl : '') + '">' + m + '<input id="' + id + '" type="' + (teg || 'text') + '" value="' + esc(g == null ? '' : g) + '" placeholder="' + esc(ph || '') + '"></label>';
+    // 10.12.2026: verktaki (við) er fastur — kennitöluleitin „Fletta upp" (patch 19) átti ekkert erindi á okkar eigin kt.
+    // Í stað hennar velur maður starfsmann okkar úr sama lista og Ársskoðun (UttektUndirritun.listi); undirskriftin kemur sjálf.
+    const STAFF = (window.UttektUndirritun && Array.isArray(UttektUndirritun.listi) && UttektUndirritun.listi) || ['Agnar Sigurðsson', 'Bjarndís Helenudóttir', 'Brynjar'];
+    const vuSelect = (val) => { const opts = STAFF.slice(); if (val && opts.indexOf(val) < 0) opts.unshift(val); return '<label class="_sm-l">Undirritar f.h. verktaka<select id="_sm-vu">' + '<option value="">— veldu —</option>' + opts.map(n => '<option value="' + esc(n) + '"' + (n === val ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</select></label>'; };
     const svaedi = (m, id, g, rows, ph) => '<label class="_sm-l _sm-allt">' + m + '<textarea id="' + id + '" rows="' + rows + '" placeholder="' + esc(ph || '') + '">' + esc(g || '') + '</textarea></label>';
     const hak = (id, m, a) => '<label class="_sm-hak"><input type="checkbox" id="' + id + '"' + (a ? ' checked' : '') + '>' + m + '</label>';
     const kafli = (heiti, innihald, id) => '<div class="_sm-k"><h3' + (id ? ' id="' + id + '"' : '') + '>' + heiti + '</h3><div class="_sm-in">' + innihald + '</div></div>';
@@ -353,7 +361,8 @@
         '<div class="_sm-g">' + manArReitur('Gildir frá', '_sm-fra', o.gildir_fra) + manArReitur('Gildir til (má vera autt)', '_sm-til', o.gildir_til) + txt('Uppsagnarfrestur', '_sm-upps', o.uppsogn, 'tveggja mánaða') + '</div>' +
         '<div class="_sm-g">' + svaedi('Sérákvæði (valfrjálst — prentast sem sér grein aftast)', '_sm-ser', o.serakvaedi, 2, '') + '</div>', '_sm-3gr-h') +
       kafli('Undirritun',
-        '<div class="_sm-g">' + txt('Verktaki', '_sm-vnafn', v.nafn, '') + txt('Kennitala verktaka', '_sm-vkt', v.kennitala, '') + txt('Undirritar f.h. verktaka', '_sm-vu', v.undirritar, 'Nafn') + '</div>' +
+        '<div class="_sm-g">' + txt('Verktaki', '_sm-vnafn', v.nafn, '') + vuSelect(v.undirritar) + '</div>' +
+        '<p class="_sm-hint">Veldu starfsmann okkar sem gerir samninginn — undirskriftin hans kemur sjálfkrafa á prentaða samninginn (sama og á úttektarskýrslum).</p>' +
         '<div class="_sm-g">' + txt('Undirritar f.h. verkkaupa', '_sm-cu', c.undirritar, 'Nafn') + txt('Staður', '_sm-su', o.stadur_undir, '') + txt('Dagsetning samnings', '_th-date', o.date, '', '', 'date') + '</div>' +
         '<p class="_sm-hint">Vista sendir ekkert. „Vista og senda“ opnar póstgluggann — ekkert fer fyrr en ýtt er á Senda þar.</p>');
 
@@ -381,7 +390,7 @@
       return {
         id: o.id, type: K.teg, kind: o.kind, fid: o.fid, rodId: o.rodId || null, sent_at: o.sent_at || '', sent_til: o.sent_til || '', created_at: o.created_at || nu, updated_at: nu, date: gildi('_th-date') || iDag(),
         customer: { nafn: gildi('_th-nafn'), kennitala: gildi('_th-kt'), heimilisfang: gildi('_th-addr'), netfang: gildi('_sm-netf'), tengilidur: gildi('_sm-teng'), fnr: gildi('_sm-fnr'), undirritar: gildi('_sm-cu') },
-        verktaki: { nafn: gildi('_sm-vnafn'), kennitala: gildi('_sm-vkt'), heimilisfang: v.heimilisfang || '', undirritar: gildi('_sm-vu') },
+        verktaki: { nafn: gildi('_sm-vnafn'), kennitala: v.kennitala || '', heimilisfang: v.heimilisfang || '', undirritar: gildi('_sm-vu') },
         umfang: gildi('_sm-umf'), stadur: gildi('_sm-stadur'), hok: hok, annad: gildi('_sm-annad'), an_2gr: !g('_sm-2gr').checked, tidni: gildi('_sm-tidni'), manudur: +gildi('_sm-man') || null,
         verd: verdNu(), gildir_fra: manArNu('_sm-fra'), gildir_til: manArNu('_sm-til'), uppsogn: gildi('_sm-upps'), serakvaedi: gildi('_sm-ser'), stadur_undir: gildi('_sm-su'),
         undirritadur: g('_sm-und').checked, undirritad_dags: g('_sm-und').checked ? (gildi('_sm-ud') || iDag()) : '',
