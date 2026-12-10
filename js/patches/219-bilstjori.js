@@ -987,6 +987,12 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
 ._bs-sheet ._bs-doc-t{font:700 12.5px var(--font);color:#11141c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 ._bs-sheet ._bs-doc-s{font:600 11px var(--mono);color:#64748b;margin-top:1px}
 ._bs-sheet ._bs-doc-opna{font:700 11.5px var(--mono);color:#1d4ed8;flex:none}
+/* 10.12.2026 (Agnar: „reikningur og skýrslan séu hlið við hlið"): skýrslur vinstra megin, reikningar hægra megin, hópað eftir ári. */
+._bs-sheet ._bs-doc-hd{display:grid;grid-template-columns:1fr 1fr;gap:7px;font:700 10px var(--mono);letter-spacing:.07em;color:#64748b;margin-bottom:3px}
+._bs-sheet ._bs-doc-yr{font:700 11px var(--mono);color:#94a3b8;margin:7px 0 3px}
+._bs-sheet ._bs-doc-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;align-items:start}
+._bs-sheet ._bs-doc-col{display:flex;flex-direction:column;gap:6px;min-width:0}
+._bs-sheet ._bs-doc-empty{font:600 11px var(--mono);color:#c2c8d0;padding:9px 8px;border:1px dashed rgba(20,24,34,.12);border-radius:9px;text-align:center}
 `;
 
   function injectStyles() {
@@ -1771,20 +1777,32 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
         const yrs = [...new Set(rows.map(x => x.year).filter(Boolean))].slice(0, 2);
         if (sumR) sumR.innerHTML = '<span><b>' + rows.length + '</b> skjöl' + (yrs.length ? ' · ' + yrs.join('–') : '') + '</span> <span>▾</span>';
         const TYP = { uttektarskyrsla: ['📄', 'Skýrsla'], skyrsla: ['📄', 'Skýrsla'], reikningur: ['🧾', 'Reikningur'], brunakerfi: ['🔥', 'Brunakerfi'], slokkvikerfi: ['💧', 'Slökkvikerfi'] };
-        listEl.innerHTML = rows.map((d, idx) => {
+        const erReikn = d => d.doc_type === 'reikningur';   // reikningur hægra megin; allt annað (skýrslur/kerfi) vinstra megin
+        const docBtn = (d, idx) => {
           const t = TYP[d.doc_type] || ['📄', d.doc_type || 'Skjal'];
           const title = (d.doc_type === 'reikningur' && d.invoice_number)
             ? (t[1] + ' ' + d.invoice_number)
-            : (t[1] + (d.year ? ' ' + d.year : ''));   // 10.12.2026: hreinn merkimiði (t.d. „Skýrsla 2024") í stað langa file_name úttektarskýrslunnar
+            : (t[1] + (d.year ? ' ' + d.year : ''));
           const amt = (d.amount != null && isFinite(+d.amount) && +d.amount > 0) ? (Math.round(+d.amount).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' kr') : '';
-          const meta = [d.year || '', d.doc_date ? String(d.doc_date).slice(0, 10) : '', amt].filter(Boolean).join(' · ');
+          const meta = [d.doc_date ? String(d.doc_date).slice(0, 10) : '', amt].filter(Boolean).join(' · ');   // ártalið er hópsmerkið → sleppt hér
           const hasLink = !!(d.storage_path || d.drive_file_id);
           return '<button type="button" class="_bs-doc-row" data-doc-idx="' + idx + '"' + (hasLink ? '' : ' disabled') + '>' +
             '<span class="_bs-doc-ic">' + t[0] + '</span>' +
             '<span class="_bs-doc-main"><div class="_bs-doc-t">' + esc(title) + '</div>' +
             (meta ? '<div class="_bs-doc-s">' + esc(meta) + '</div>' : '') + '</span>' +
-            '<span class="_bs-doc-opna">' + (hasLink ? 'Opna ↗' : '—') + '</span>' +
+            '<span class="_bs-doc-opna">' + (hasLink ? '↗' : '—') + '</span>' +
           '</button>';
+        };
+        // 10.12.2026: hópa eftir ári (nýjast efst) og setja skýrslur | reikninga hlið við hlið.
+        const byYear = new Map();
+        rows.forEach((d, idx) => { const y = +d.year || 0; if (!byYear.has(y)) byYear.set(y, []); byYear.get(y).push({ d, idx }); });
+        const years = [...byYear.keys()].sort((a, b) => b - a);
+        const col = arr => arr.length ? arr.map(x => docBtn(x.d, x.idx)).join('') : '<div class="_bs-doc-empty">—</div>';
+        listEl.innerHTML = '<div class="_bs-doc-hd"><span>📄 Skýrslur</span><span>🧾 Reikningar</span></div>' + years.map(y => {
+          const grp = byYear.get(y);
+          const sk = grp.filter(x => !erReikn(x.d)), re = grp.filter(x => erReikn(x.d));
+          return (y ? '<div class="_bs-doc-yr">' + y + '</div>' : '') +
+            '<div class="_bs-doc-grid"><div class="_bs-doc-col">' + col(sk) + '</div><div class="_bs-doc-col">' + col(re) + '</div></div>';
         }).join('');
         listEl.querySelectorAll('._bs-doc-row').forEach(btn => btn.addEventListener('click', async () => {
           const d = rows[+btn.dataset.docIdx];
