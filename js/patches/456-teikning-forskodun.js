@@ -107,19 +107,35 @@
     pdfRod = r.catch(function () {});
     return r;
   }
+  // 10.12.2026 (558, Agnar: „hræðilega hægt"): forskoðunarspjöld Búnaðargreiningar (474 .bgr-k) sóttu 7 frummyndir Bríetartúns
+  // í einu (17 MB, 2,5 MB hver) til að sýna þær 1100 px — í símanum á sama tíma og Teikning-glugginn beið eftir sinni hæð.
+  // Nú: LÉTTA eintakið (558, WebP í sömu pixlastærð, ~0,6 MB) fyrst og frummyndin til vara; í síma eitt í einu og hlé
+  // meðan Teikning-glugginn er opinn (sama biðröð og PDF-blöðin hér að ofan).
+  function lettSlod(url) {
+    try { var L = window.TeiknLett, p = L && L.slod ? L.slod(url) : ''; return p && L.til[p] !== false ? L.lesUrl(p) : ''; } catch (_) { return ''; }
+  }
+  function simi() { try { return !!(window.TeiknLett && TeiknLett.simi && TeiknLett.simi()); } catch (_) { return false; } }
   function hladaMynd(url) {
     if (!myndir.has(url)) {
       var p;
       if (hreintPdf(url) && window.TeiknGaedi && TeiknGaedi.rasterPdf && pdfSlod(url)) p = pdfBid(function () { return TeiknGaedi.rasterPdf(pdfSlod(url), 2200); });
-      else p = new Promise(function (res, rej) {
-        var i = new Image();
-        // opinberar myndir í Supabase-geymslu (blöð Búnaðargreiningar, 474) leyfa CORS — án þessa verður striginn
-        // „tainted" og prentun (toDataURL) bregst
-        if (/\.supabase\.co\/storage\//.test(url)) i.crossOrigin = 'anonymous';
-        i.onload = function () { res(i); };
-        i.onerror = function () { rej(new Error('mynd fannst ekki')); };
-        i.src = url;
-      });
+      else {
+        var hlada = function () {
+          return new Promise(function (res, rej) {
+            var i = new Image(), lu = lettSlod(url);
+            var reyna = function (s, vara) {
+              // opinberar myndir í Supabase-geymslu (blöð Búnaðargreiningar, 474; létt eintök 558) leyfa CORS — án þessa
+              // verður striginn „tainted" og prentun (toDataURL) bregst
+              if (/\.supabase\.co\/storage\//.test(s)) i.crossOrigin = 'anonymous';
+              i.onload = function () { res(i); };
+              i.onerror = vara ? function () { reyna(vara, ''); } : function () { rej(new Error('mynd fannst ekki')); };
+              i.src = s;
+            };
+            reyna(lu || url, lu ? url : '');
+          });
+        };
+        p = simi() ? pdfBid(hlada) : hlada();
+      }
       myndir.set(url, p.catch(function (e) { myndir.delete(url); throw e; }));
     }
     return myndir.get(url);

@@ -301,8 +301,10 @@ Framkvæmd: skoðanir Máni, Midtown, HQ, Ice, Bríetartún; lykilorð á gátti
   ber aðeins kjallara og jarðhæð. Allar 15 hæðir Teikningar: Búnaðargreining → „Prenta · 3 hæðir á blaði" (474), líka frá 1487.
   Kjallari -2 og 13. hæð eru ólesnar. Charlize #3225.
 - 10.12.2026 · **Íbúðaskoðun á síma.** Herbergiskassar á Teikningu (557): númer íbúðar + staða (Eftir / Yfirfarið / Verkstæði /
-  Lokað), bank breytir stöðu. Teikningar 443 eru EKKI í Supabase: hvert blað er 2–2,7 MB heilt blað úr Netlify-skyndiminni
-  (frumrit í skjalasafni Reykjavíkur) — hraðamæling á síma óklárð (beiðni Agnars opin).
+  Lokað), bank breytir stöðu.
+- 10.12.2026 · **Teikningar hraðari á síma (558).** Agnar: „hræðilega hægt". Hvert blað 443 var 2,3–3,2 MB JPEG (Netlify-CDN, frumrit
+  í skjalasafni Reykjavíkur). Nú á hvert blað létt WebP-eintak í Supabase (`turbopaint/teikningar-mynd/…-l70.webp`, 0,4–0,8 MB, sama
+  pixlastærð); síminn sækir það og hinar hæðirnar í bakgrunni. Mælt í hermdum síma: hæð 3,8–4,3 s → 1,4–2,2 s, prófíllinn 17 MB → 4 MB.
 
 Síðast uppfært: 10.12.2026
 

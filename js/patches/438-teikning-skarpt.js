@@ -409,7 +409,12 @@
     const tilbuid = !!(S.blad && sv && S.blad.lykill === sv.lykill);
     // ekki reyna aftur í hverjum ramma eftir villu — 30 s bið
     // TIF-frumrit er 10–15 MB: í síma (farsímagögn) sótt fyrst þegar þysjað er inn, í tölvu strax.
-    const biduTif = st.tif && !naer && window.matchMedia && matchMedia('(max-width: 900px)').matches;
+    // 10.12.2026 (558, Agnar: „hræðilega hægt"): „inn" var > 0,45 díll á mynddíl — í síma náðist það við ~1,4× aðdrátt, og
+    // TIF-ið (Bríetartún 9933×7112) eða vigur-PDF + pdf.js sóttust og afkóðuðust á meðan næsta hæð beið (mælt 20 s). Í síma
+    // nú fyrst þegar 6006 px myndin er sjálf farin að stækka í díla (> 1,6 skjádílar á mynddíl), bæði TIF og PDF.
+    const simiN = window.matchMedia && matchMedia('(max-width: 900px)').matches;
+    const djup = (st.cr.width / st.c.width) * (window.devicePixelRatio || 1) > 1.6;
+    const biduTif = simiN && !djup;
     if (!tilbuid && !biduTif && !S.bladBid && !S.bilad[st.slod] && (S.pdf || !S.pdfBid) && Date.now() - (S.villaTimi || 0) > 30000) forteikna(st);
     const lykill = [st.slod, Math.round(st.cr.left), Math.round(st.cr.top), Math.round(st.cr.width), st.c.width,
       st.rymi.x, st.rymi.y, Math.round(st.mr.width), Math.round(st.mr.height), upp, tilbuid, !!(st.h.syn && st.h.syn.a)].join('|');
