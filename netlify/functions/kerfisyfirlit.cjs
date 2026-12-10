@@ -167,7 +167,7 @@ async function minni() {
     ny_vika: nyV, fyrri_vika: fyrriV, lit };
 }
 
-async function kerfi(keyrslur) {
+async function kerfi() {
   const [th, vl, gr, vi, mi, ut, ag, lo] = await Promise.all([
     mael('Tengingar', async () => {
       const j = await bh('/api/kerfisheilsa');
@@ -192,8 +192,7 @@ async function kerfi(keyrslur) {
     }),
     mael('Lotur', async () => { const j = await bh('/api/lotur'), r = j.rows || []; return { lotur: r.length, olokid: r.filter((x) => x.olokid).length, sidast: r[0] ? r[0].last_at : null, fra: j.since }; }),
   ]);
-  const afrit = Array.isArray(keyrslur) ? keyrslur.find((k) => k.job === 'storage-backup') : null;
-  return { tengingar: th, velar: vl, grunnur: ok(gr) ? Object.assign(gr, { afrit: afrit ? { sidast: afrit.sidast, lit: afrit.lit } : null, villur: vi }) : gr,
+  return { tengingar: th, velar: vl, grunnur: ok(gr) ? Object.assign(gr, { afrit: null, villur: vi }) : gr,
     minni: mi, utgafur: { bh: ut }, agentar: ag, lotur: lo };
 }
 
@@ -217,8 +216,10 @@ exports.handler = async (event) => {
   const fornafn = String(hver.nafn || '').trim().split(/\s+/)[0];
   if (!LEYFT.includes(fornafn)) return P.json(403, { error: 'Kerfisyfirlitið fylgir Yfirsýninni', bannad: true });
 
-  const g = await gogn();
-  const k = await kerfi(g.keyrslur);
+  // lögin tvö sótt SAMTÍMIS: í röð gæti hægt Brunahólf farið yfir tímamörk fallsins
+  const [g, k] = await Promise.all([gogn(), kerfi()]);
+  const afrit = Array.isArray(g.keyrslur) ? g.keyrslur.find((x) => x.job === 'storage-backup') : null;
+  if (ok(k.grunnur) && afrit) k.grunnur.afrit = { sidast: afrit.sidast, lit: afrit.lit };
   const litG = [].concat(Array.isArray(g.lindir) ? g.lindir.map((x) => x.lit) : ['gy'], g.postholf.map((x) => x.lit), Array.isArray(g.keyrslur) ? g.keyrslur.map((x) => x.lit) : ['gy']);
   // vélar teljast ekki í ljós lagsins: lotuvélar (Cursor, VM) eru rauðar þegar þær eru einfaldlega ekki í notkun
   const litK = [ok(k.tengingar) ? (k.tengingar.nidri ? 'rd' : k.tengingar.athuga ? 'or' : 'gr') : 'gy', ok(k.minni) ? k.minni.lit : 'gy', ok(k.grunnur) ? 'gr' : 'rd',

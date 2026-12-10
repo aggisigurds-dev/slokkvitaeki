@@ -31,7 +31,9 @@
   // Undirlögin teiknar 556-yfirsyn-log.js (window.YfirsynLog); án hennar sést enginn rofi og allt er sem áður.
   const LAG_LYKILL = 'bord.yfirsyn.lag';
   const YL = () => window.YfirsynLog || null;
-  const lagNu = () => { const v = vmLesa(LAG_LYKILL, 'rekstur'); return YL() && (v === 'gogn' || v === 'kerfi') ? v : 'rekstur'; };
+  let _hver = '';                        // nafn þess sem borðið er teiknað fyrir (html(n)); lagið er val hvers og eins, Vidmot er sameiginlegt
+  const lagLykill = () => LAG_LYKILL + (_hver ? '.' + _hver : '');
+  const lagNu = () => { const v = vmLesa(lagLykill(), 'rekstur'); return YL() && (v === 'gogn' || v === 'kerfi') ? v : 'rekstur'; };
   let _snua = false;                    // snúningurinn spilast aðeins í fyrstu teikningu eftir smell á rofann
   const NYTT = 10 * 60000;              // sótt aftur eftir 10 mín. þegar borðið teiknast
   const REKSTUR_URL = 'https://brunaholf.netlify.app/rekstur';
@@ -592,7 +594,7 @@
         (hm.length ? '<span class="yr-chip" title="' + esc(hm.map(h => h.n + ': ' + h.t).join(' · ')) + '">Heimildir ' + hm.map(h => led(h.lit)).join('') + '</span>' : '') +
         samraemiChip() +
       '</div>' +
-      '<div class="yr-act">' + lagRofi() + hamRofi('rond') + rfTakki() +
+      '<div class="yr-act">' + lagRofi() + (lagNu() === 'rekstur' ? hamRofi('rond') : '') + rfTakki() +
         '<a class="yr-go" href="' + REKSTUR_URL + '" target="_blank" rel="noopener" title="Rekstrarskýrsla dagsins — allar tölurnar og sundurliðun">Stækka' + ic('nidur') + '</a>' +
       '</div>' +
     '</header>';
@@ -670,6 +672,7 @@
 
   function html(n, ctx) {
     if (EIGENDUR.indexOf(n) < 0 || S.bannad) return '';
+    _hver = n;
     if (!S.loading && (!S.at || Date.now() - S.at > NYTT)) setTimeout(() => load(), 0);
     const ham = vmLesa(HAM_LYKILL, 'rond') === 'lina' ? 'lina' : 'rond';
     const D = S.d, rek = D && D.rekstur;
@@ -787,7 +790,7 @@
   function smellur(el) {
     const a = el && el.dataset && el.dataset.t5;
     if (a === 'yr-ham') { vmSetja(HAM_LYKILL, el.dataset.v === 'lina' ? 'lina' : 'rond'); notify(); return true; }
-    if (a === 'yr-lag') { const v = el.dataset.v; if (v !== lagNu()) _snua = true; vmSetja(LAG_LYKILL, v === 'gogn' || v === 'kerfi' ? v : 'rekstur'); notify(); return true; }
+    if (a === 'yr-lag') { const v = el.dataset.v; const nytt = v === 'gogn' || v === 'kerfi' ? v : 'rekstur'; _snua = nytt !== 'rekstur' && nytt !== lagNu(); vmSetja(lagLykill(), nytt); notify(); return true; }
     if (a === 'yr-sam' || a === 'yr-sam-allt' || a === 'yr-prof') return !!(YL() && YL().smellur(el));
     if (a === 'yr-fara') { try { location.hash = '#' + (el.dataset.to || ''); } catch (_) {} return true; }
     if (a === 'yr-refresh') { allsherjar(); return true; }

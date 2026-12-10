@@ -22,7 +22,7 @@
   const NYTT = 10 * 60000;
   const BHS = 'https://brunaholf.netlify.app';
   const SAEKJA_ALLT = ['timavera', 'payday-bh', 'payday-slokk', 'postur-eldklar', 'postur-bokhald'];
-  const S = { d: null, villa: null, loading: false, at: 0, bannad: false, allt: false, prof: {} };
+  const S = { d: null, villa: null, loading: false, at: 0, bannad: false, allt: false, prof: {}, aftur: false };
 
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fin = x => typeof x === 'number' && isFinite(x);
@@ -50,7 +50,8 @@
   const samSt = id => (sam() && sam().ST && sam().ST[id]) || {};
 
   async function load(force) {
-    if (S.loading || S.bannad) return;
+    if (S.bannad) return;
+    if (S.loading) { if (force) S.aftur = true; return; }   // mæling á lofti: mælt aftur þegar hún klárast
     if (!force && S.at && Date.now() - S.at < NYTT) return;
     S.loading = true;
     try {
@@ -62,6 +63,7 @@
     } catch (e) { S.villa = 'Kerfisyfirlitið náðist ekki — netið?'; vandi('kerfisyfirlit-net', String((e && e.message) || e).slice(0, 120)); }
     S.loading = false; S.at = Date.now();
     notify();
+    if (S.aftur) { S.aftur = false; load(true); }
   }
   const kikja = () => { if (!S.loading && !S.bannad && (!S.at || Date.now() - S.at > NYTT)) setTimeout(() => load(), 0); };
 
@@ -92,27 +94,27 @@
   const hlekkur = (slod, texti, titill) => '<a class="yr-lb yr-lb-h" href="' + esc(slod) + '" target="_blank" rel="noopener" title="' + esc(titill || '') + '">' + esc(texti) + ' ↗</a>';
 
   /* ── LAG 2: GÖGN OG INNSOG ─────────────────────────────────────────────────── */
-  function lindLina(l, takki) {
+  function lindLina(l, takki, id) {
     if (!l) return lina('gy', 'ómælt', 'heimild vantar í svarið', '', '');
     if (l.omaelt) return lina('gy', esc(l.heiti), esc(l.omaelt), 'ómælt', takki);
     const undir = (l.nyjast ? 'nýjustu gögn ' + hve(l.nyjast) + ' · ' : '') + 'samstillt ' + hve(l.samstillt);
-    return lina(l.lit, esc(l.heiti), undir, fin(l.aldur) ? l.aldur + ' d.' : '', takki, l.skyring);
+    return lina(l.lit, esc(l.heiti), id ? samUndir(id, undir) : undir, fin(l.aldur) ? l.aldur + ' d.' : '', takki, l.skyring);
   }
   function gognHtml(g) {
     const L = Array.isArray(g.lindir) ? g.lindir : null;
     const lind = k => L ? L.find(x => x.key === k) : null;
     const K = Array.isArray(g.keyrslur) ? g.keyrslur : null;
     const keyr = j => K ? K.find(x => x.job === j) : null;
-    const keyrLina = (j, takki) => { const k = keyr(j); return k ? lina(k.lit, esc(k.heiti), esc(k.aetlun) + (k.stada && !/^(success|ok)$/i.test(k.stada) ? ' · <u class="yr-lv">' + esc(k.stada) + '</u>' : ''), hve(k.sidast), takki || '') : ''; };
+    const keyrLina = (j, takki, id) => { const k = keyr(j); if (!k) return ''; const u = esc(k.aetlun) + (k.stada && !/^(success|ok)$/i.test(k.stada) ? ' · <u class="yr-lv">' + esc(k.stada) + '</u>' : ''); return lina(k.lit, esc(k.heiti), id ? samUndir(id, u) : u, hve(k.sidast), takki || ''); };
     const lindirKort = (titill, inni, fotur) => L ? kort(titill, '', '<div class="yr-ll">' + inni + '</div>', fotur) : omaeltKort(titill, g.lindir);
 
     const timar = lindirKort('Tímar og verk',
-      lindLina(lind('timavera'), samTakki('timavera')) + lindLina(lind('ajour'), hlekkur(BHS + '/#ajour', 'Opna', 'Ajour á ekkert API: brúartölvan sækir. Opna Ajour-síðuna í Brunahólfi.')),
+      lindLina(lind('timavera'), samTakki('timavera'), 'timavera') + lindLina(lind('ajour'), hlekkur(BHS + '/#ajour', 'Opna', 'Ajour á ekkert API: brúartölvan sækir. Opna Ajour-síðuna í Brunahólfi.')),
       led('gr') + 'Tímavera: skýið á 2 klst. fresti<s>|</s>Ajour: brúartölva 06:45');
     const st = samSt('kostnadur');
     const reikn = lindirKort('Reikningar og kröfur',
-      lindLina(lind('invoices'), samTakki('payday-bh')) + lindLina(lind('payday-sl'), samTakki('payday-slokk')) +
-      keyrLina('payday-sync-cron', samTakki('payday-greitt', 'Merkja')) +
+      lindLina(lind('invoices'), samTakki('payday-bh'), 'payday-bh') + lindLina(lind('payday-sl'), samTakki('payday-slokk'), 'payday-slokk') +
+      keyrLina('payday-sync-cron', samTakki('payday-greitt', 'Merkja'), 'payday-greitt') +
       (sam() ? lina(st.villa ? 'rd' : 'gy', 'Kostnaður úr pósti', samUndir('kostnadur', 'viðhengi úr eldklar@ lesin og flokkuð'), st.tima ? hve(st.tima) : '', samTakki('kostnadur', 'Lesa')) : ''),
       'Payday greitt og Kostnaður eru ekki í „Sækja allt"');
     const banki = lindirKort('Banki og kort',
@@ -134,7 +136,7 @@
       : omaeltKort('Sjálfvirkar keyrslur', g.keyrslur);
 
     const gamalt = [].concat(L ? L.filter(x => x.lit === 'rd' || x.lit === 'or') : []).map(x => '<span class="yr-ach">' + led(x.lit) + '<b>' + esc(x.heiti) + '</b> ' + (fin(x.aldur) ? x.aldur + ' d.' : '') + '</span>').join('');
-    const allt = sam() ? '<button type="button" class="yr-lb yr-lb-s' + (S.allt ? ' yr-lb-a' : '') + '" data-t5="yr-sam-allt"' + (S.allt ? ' disabled' : '') +
+    const allt = sam() ? '<button type="button" class="yr-lb yr-lb-s' + (S.allt ? ' yr-lb-a' : '') + '" data-t5="yr-sam-allt"' + (S.allt || SAEKJA_ALLT.some(id => samSt(id).keyrir) ? ' disabled' : '') +
       ' title="Tímavera (30 d.), Payday Brunahólfs, Payday Slökkvitækja og Gmail-hólfin tvö — eitt í einu. Ekki banki, Teya, Redder, Ajour, kostnaður né greiðslumerking.">' + (S.allt ? 'Sæki allt…' : 'Sækja allt') + '</button>' : '';
     return '<div class="yr-grid yr-lg">' + timar + reikn + banki + efni + postur + keyrslur + '</div>' +
       '<div class="yr-foot yr-lf"><div class="yr-fl"><span class="yr-kl yr-fk">Gamalt eða úrelt</span><div class="yr-rail">' + (gamalt || '<span class="yr-ks">Allar gagnalindir ferskar</span>') + '</div></div>' +
@@ -214,7 +216,7 @@
 
   /* ── aðgerðir ──────────────────────────────────────────────────────────────── */
   async function keyra(id) {
-    const s = sam(); if (!s || !s.keyra) return;
+    const s = sam(); if (!s || !s.keyra || samSt(id).keyrir) return;      // sama innsog keyrir aldrei tvisvar í einu
     const p = s.keyra(id);          // setur ST[id].keyrir strax
     notify();
     try { await p; } catch (e) { vandi('kerfisyfirlit-saekja', id + ': ' + String((e && e.message) || e).slice(0, 120)); }
@@ -277,7 +279,7 @@
       '@container yr (max-width: 1500px){.yr-grid.yr-lg5{grid-template-columns:repeat(3,minmax(0,1fr))}}',
       '@container yr (max-width: 1150px){.yr-grid.yr-lg,.yr-grid.yr-lg5{grid-template-columns:repeat(2,minmax(0,1fr))}}',
       // sími: einn dálkur og takkar með raunverulegri stærð (530 stækkar ekki .yr-* snertifleti)
-      '@container yr (max-width: 760px){.yr-grid.yr-lg,.yr-grid.yr-lg5{grid-template-columns:minmax(0,1fr)}.yr-li{min-height:56px;gap:10px}.yr-lb{height:48px;padding:0 16px;font-size:14px}.yr-kf .yr-lb{height:40px;font-size:13px}' +
+      '@container yr (max-width: 760px){.yr-act{flex-wrap:wrap}.yr-seg button{height:40px}.yr-grid.yr-lg,.yr-grid.yr-lg5{grid-template-columns:minmax(0,1fr)}.yr-li{min-height:56px;gap:10px}.yr-lb{height:48px;padding:0 16px;font-size:14px}.yr-kf .yr-lb{height:40px;font-size:13px}' +
         '.yr-lt b{font-size:14px}.yr-lt i,.yr-lh{font-size:12.5px}.yr-lt i{white-space:normal}.yr-ll-t{max-height:none}.yr-lf{grid-template-columns:minmax(0,1fr)}.yr-lf .yr-fl+.yr-fl{display:flex}.yr-lb-s{width:100%;height:52px}}',
     ].join('\n');
   }
