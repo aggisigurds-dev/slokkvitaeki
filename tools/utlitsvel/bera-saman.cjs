@@ -76,11 +76,18 @@ function beraHtml(g, nuHtml) {
     new Set([...Object.keys(x.stil), ...Object.keys(y.stil)]).forEach((p) => {
       if (STADA.has(p)) return;
       if (hlutlaus(p, x.stil[p], y.stil[p])) return;
+      if (p === 'line-height') { const f0 = U.pxTala(x.stil['font-size']), f1 = U.pxTala(y.stil['font-size']), l0 = U.pxTala(x.stil[p]), l1 = U.pxTala(y.stil[p]); if (f0 && f1 && l0 && l1 && f0 !== f1 && Math.abs(l1 / l0 - f1 / f0) < 0.06) return; }
       if (p === 'transform' && !x.oviss && !y.oviss && U.jafna(String(x.stil[p] || '').replace(/translate(3d)?\([^)]*\)/g, '')) === U.jafna(String(y.stil[p] || '').replace(/translate(3d)?\([^)]*\)/g, ''))) return;
       if (U.jafna(x.stil[p]) !== U.jafna(y.stil[p])) br.atridi.push({ teg: 'stil', eig: p, fyrir: x.stil[p] || null, eftir: y.stil[p] || null, lysing: p + ': ' + (x.stil[p] || '—') + ' → ' + (y.stil[p] || '(tekið af)') });
     });
     if (x.texti !== y.texti && x.tag !== 'svg') br.atridi.push({ teg: 'texti', fyrir: x.texti, eftir: y.texti, lysing: 'texti: „' + x.texti + '“ → „' + y.texti + '“' });
-    if (x.svg !== y.svg) br.atridi.push({ teg: 'takn', lysing: 'tákninu sjálfu var breytt (innihald SVG)' });
+    if (x.svg !== y.svg) {
+      const LIT = /#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)/g, an = (t) => String(t || '').replace(LIT, '§');
+      const l0 = String(x.svg || '').match(LIT) || [], l1 = String(y.svg || '').match(LIT) || [];
+      const i = l0.findIndex((c, n) => U.jafna(c) !== U.jafna(l1[n]));
+      if (an(x.svg) === an(y.svg) && i >= 0) br.atridi.push({ teg: 'stil', eig: 'litur tákns', fyrir: l0[i], eftir: l1[i], lysing: 'litur tákns: ' + l0[i] + ' → ' + l1[i] });
+      else if (an(x.svg) !== an(y.svg)) br.atridi.push({ teg: 'takn', lysing: 'tákninu sjálfu var breytt (innihald SVG)' });
+    }
     if (x.eig !== y.eig) br.atridi.push({ teg: 'eigindi', fyrir: x.eig, eftir: y.eig, lysing: 'eigindi: „' + x.eig + '“ → „' + y.eig + '“' });
     if (br.atridi.length) ut.breytt.push(br);
   });
@@ -126,20 +133,23 @@ function beraFanga(g, snap, vik) {
   return ut;
 }
 
-function prentaHtml(ut, g) {
+function linurHtml(ut, g) {
+  const L = [], log = (x) => L.push(x);
   const n = ut.breytt.length + ut.eytt.length + ut.ny.length + ut.afrit.length + ut.rod.length;
-  console.log('ÚTLITSVÉL — breytingar á striganum miðað við skyndimyndina „' + (g.titill || g.nafn) + '“');
-  console.log('Skyndimynd: ' + (g.slod || '?') + ' · ' + String(g.timi || '').slice(0, 16).replace('T', ' ') + ' · þema ' + (g.thema || '—') + ' · gluggi ' + (g.gluggi ? g.gluggi.w + 'px' : '?') + ' · build ' + (g.build || '?'));
-  if (!n) { console.log('\nEngar breytingar: striginn er eins og skyndimyndin (' + ut.fjoldi.nu + ' rammar).'); return; }
-  console.log('\n' + ut.breytt.length + ' breytt · ' + ut.ny.length + ' ný · ' + ut.afrit.length + ' afrituð · ' + ut.eytt.length + ' eytt · ' + ut.rod.length + ' endurraðað\n');
+  log('ÚTLITSVÉL — breytingar á striganum miðað við skyndimyndina „' + (g.titill || g.nafn) + '“');
+  log('Skyndimynd: ' + (g.slod || '?') + ' · ' + String(g.timi || '').slice(0, 16).replace('T', ' ') + ' · þema ' + (g.thema || '—') + ' · gluggi ' + (g.gluggi ? g.gluggi.w + 'px' : '?') + ' · build ' + (g.build || '?'));
+  if (!n) { log('\nEngar breytingar: striginn er eins og skyndimyndin (' + ut.fjoldi.nu + ' rammar).'); return L; }
+  log('\n' + ut.breytt.length + ' breytt · ' + ut.ny.length + ' ný · ' + ut.afrit.length + ' afrituð · ' + ut.eytt.length + ' eytt · ' + ut.rod.length + ' endurraðað\n');
   let i = 0;
-  ut.breytt.forEach((b) => { console.log(++i + '. ' + b.src + '   [' + b.heiti + ']'); b.atridi.forEach((x) => console.log('     ' + x.lysing)); });
-  ut.eytt.forEach((e) => console.log(++i + '. EYTT: ' + e.src + '   [' + e.heiti + ']' + (e.ifaldir ? ' ásamt ' + e.ifaldir + ' römmum innan í' : '')));
-  ut.afrit.forEach((e) => console.log(++i + '. AFRITAÐ: ' + e.src + '   [' + e.heiti + '] — afrit stendur á (' + e.ax + ', ' + e.ay + ')' + (e.texti ? ' með textann „' + e.texti + '“' : '')));
-  ut.ny.forEach((e) => console.log(++i + '. NÝTT: ' + e.lysing + (e.i ? '   inni í „' + e.i + '“' : '') + (e.ax != null ? ' á (' + e.ax + ', ' + e.ay + ')' + (e.oviss ? ' (staða óviss)' : '') : '') + '\n     stíll: ' + (U.stillStrengur(e.stil) || '—')));
-  ut.rod.forEach((e) => console.log(++i + '. RÖÐ BREYTT í „' + e.i + '“:\n     fyrir: ' + e.fyrir.join(' · ') + '\n     eftir: ' + e.eftir.join(' · ')));
-  console.log('\nFramkvæmdu AÐEINS þessar línur í kóðanum (þema ' + (g.thema || '—') + '). Sannreyndu svo með ham B (--fanga) að annað hafi staðið kyrrt.');
+  ut.breytt.forEach((b) => { log(++i + '. ' + b.src + '   [' + b.heiti + ']'); b.atridi.forEach((x) => log('     ' + x.lysing)); });
+  ut.eytt.forEach((e) => log(++i + '. EYTT: ' + e.src + '   [' + e.heiti + ']' + (e.ifaldir ? ' ásamt ' + e.ifaldir + ' römmum innan í' : '')));
+  ut.afrit.forEach((e) => log(++i + '. AFRITAÐ: ' + e.src + '   [' + e.heiti + '] — afrit stendur á (' + e.ax + ', ' + e.ay + ')' + (e.texti ? ' með textann „' + e.texti + '“' : '')));
+  ut.ny.forEach((e) => log(++i + '. NÝTT: ' + e.lysing + (e.i ? '   inni í „' + e.i + '“' : '') + (e.ax != null ? ' á (' + e.ax + ', ' + e.ay + ')' + (e.oviss ? ' (staða óviss)' : '') : '') + '\n     stíll: ' + (U.stillStrengur(e.stil) || '—')));
+  ut.rod.forEach((e) => log(++i + '. RÖÐ BREYTT í „' + e.i + '“:\n     fyrir: ' + e.fyrir.join(' · ') + '\n     eftir: ' + e.eftir.join(' · ')));
+  log('\nFramkvæmdu AÐEINS þessar línur í kóðanum (þema ' + (g.thema || '—') + '). Sannreyndu svo með ham B (--fanga) að annað hafi staðið kyrrt.');
+  return L;
 }
+function prentaHtml(ut, g) { console.log(linurHtml(ut, g).join('\n')); }
 function prentaFanga(ut, g, vik) {
   console.log('ÚTLITSVÉL — ný skyndimynd borin við grunnlínuna „' + (g.titill || g.nafn) + '“ (vik ' + vik + 'px) · build ' + (ut.build[0] || '?') + ' → ' + (ut.build[1] || '?'));
   if (!ut.breytt.length && !ut.horfid.length && !ut.nytt.length) { console.log('\nAllt stendur kyrrt: ' + ut.fjoldi.nu + ' rammar eins og í grunnlínunni.'); return; }
@@ -167,4 +177,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { beraHtml, beraFanga };
+module.exports = { beraHtml, beraFanga, linurHtml };

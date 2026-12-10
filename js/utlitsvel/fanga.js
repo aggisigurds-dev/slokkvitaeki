@@ -8,7 +8,7 @@
  * smida.cjs breytir trénu í Design-striga; bera-saman.cjs les breytingar Agnars til baka sem lista á þessar sömu slóðir.
  *
  * Notkun (Playwright):
- *   await page.addScriptTag({ path: '<repo>/tools/utlitsvel/fanga.js' });
+ *   await page.addScriptTag({ path: '<repo>/js/utlitsvel/fanga.js' });
  *   const snap = await page.evaluate(() => UVFanga.fanga({ raetur: ['._rf_card.is-open .rfa__head', ...], thema: 'bh2' }));
  *
  * Reglur:
@@ -147,6 +147,8 @@
       right: Math.max.apply(null, kassar.map(function (b) { return b.right; })),
       bottom: Math.max.apply(null, kassar.map(function (b) { return b.bottom; }))
     };
+    // klippa: 'gluggi' → aðeins það sem sést í glugganum (heil síða getur verið þúsundir ramma og margir skjáir á hæð).
+    if (opts.klippa === 'gluggi') O = { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight };
     var urls = [], letur = {}, lyklar = {}, ath = [];
 
     function lykill(grunnur) { lyklar[grunnur] = (lyklar[grunnur] || 0) + 1; return lyklar[grunnur] === 1 ? grunnur : grunnur + '~' + lyklar[grunnur]; }
@@ -231,6 +233,20 @@
         k[i].removeAttribute('class'); k[i].removeAttribute('style');
         Object.keys(v).forEach(function (p) { if (!i || !rs || rs[p] !== v[p]) k[i].setAttribute(p, v[p]); });
         if (!i) rs = v;
+      }
+      // Tákn með fyllingu (padding), ramma eða bakgrunni (t.d. hliðarstikan: 12 px tákn í 22×26 px lituðum reit):
+      // teikningin fyllir aðeins INNRA boxið. Reiturinn sjálfur verður sér kassi á bak við, annars yrði táknið of stórt.
+      var bl = parseFloat(cs.borderLeftWidth) || 0, bt = parseFloat(cs.borderTopWidth) || 0, br = parseFloat(cs.borderRightWidth) || 0, bb = parseFloat(cs.borderBottomWidth) || 0;
+      var pl = parseFloat(cs.paddingLeft) || 0, pt = parseFloat(cs.paddingTop) || 0, pr = parseFloat(cs.paddingRight) || 0, pb = parseFloat(cs.paddingBottom) || 0;
+      var heill = b;
+      if (bl + bt + br + bb + pl + pt + pr + pb > 0.5 && b.width - bl - br - pl - pr > 0 && b.height - bt - bb - pt - pb > 0) {
+        b = { left: heill.left + bl + pl, top: heill.top + bt + pt, width: heill.width - bl - br - pl - pr, height: heill.height - bt - bb - pt - pb };
+      }
+      if (malad(cs)) {
+        var bak = rammi('box', el, rotI, rot, ' /bak', heill);
+        kassaStill(cs, bak.st, urls);
+        delete bak.st.filter;
+        foreldri.born.push(bak);
       }
       kl.setAttribute('width', r2(b.width)); kl.setAttribute('height', r2(b.height));
       kl.setAttribute('aria-hidden', 'true');
@@ -338,7 +354,9 @@
         mark = rammi('box', el, rotI, rot, '', b);
         kassaStill(cs, mark.st, urls);
         if (cs.overflowX !== 'visible' || cs.overflowY !== 'visible') mark.st.overflow = 'hidden';
-        mark.bl = parseFloat(cs.borderLeftWidth) || 0; mark.bt = parseFloat(cs.borderTopWidth) || 0;
+        // Gegnsær rammi (t.d. 1px solid transparent á hliðarstikuhnöppum) er ekki skrifaður í stílinn — þá má hann
+        // ekki heldur hliðra börnunum, annars lenda þau 1 px of langt til hægri og niður.
+        mark.bl = hlid(cs, 'Left') ? parseFloat(cs.borderLeftWidth) || 0 : 0; mark.bt = hlid(cs, 'Top') ? parseFloat(cs.borderTopWidth) || 0 : 0;
         foreldri.born.push(mark);
       }
       gervi(el, '::before', mark, b, cs, rotI, rot);
@@ -369,8 +387,11 @@
         }
       } else {
         var nr = 0;
-        for (var n = el.firstChild; n; n = n.nextSibling) {
-          if (n.nodeType === 3) { texti(n, el, cs, mark, rotI, rot, nr); if (/\S/.test(n.nodeValue)) nr++; }
+        // Skuggarót (t.d. Þjónustuborðið): það sem sést býr þar, ekki í ljósu börnunum. <slot> vísar á úthlutuð börn.
+        var kn = el.shadowRoot ? el.shadowRoot.childNodes : (tag === 'slot' && el.assignedNodes ? el.assignedNodes({ flatten: true }) : el.childNodes);
+        for (var ni = 0; ni < kn.length; ni++) {
+          var n = kn[ni];
+          if (n.nodeType === 3) { texti(n, n.parentElement || el, n.parentElement ? getComputedStyle(n.parentElement) : cs, mark, rotI, rot, nr); if (/\S/.test(n.nodeValue)) nr++; }
           else if (n.nodeType === 1) ganga(n, mark, rotI, rot);
         }
       }
@@ -393,7 +414,8 @@
       timi: new Date().toISOString(),
       gluggi: { w: window.innerWidth, h: window.innerHeight, dpr: window.devicePixelRatio },
       thema: opts.thema || '',
-      raetur: opts.raetur.filter(function (s) { return typeof s === 'string'; }),
+      raetur: opts.raetur.map(function (s) { return typeof s === 'string' ? s : slod(s, null, null).sel; }),
+      klippa: opts.klippa || '',
       w: r2(O.right - O.left), h: r2(O.bottom - O.top),
       bakgrunnur: bak || 'rgb(255, 255, 255)',
       letur: Object.keys(letur).map(function (f) { return { nafn: f, thyngdir: Object.keys(letur[f]).sort() }; }),

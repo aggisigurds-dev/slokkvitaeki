@@ -114,7 +114,8 @@ function smida(snap, o) {
     utgafa: 1, nafn: o.nafn, titill: o.titill || o.nafn, slod: snap.slod, timi: snap.timi, gluggi: snap.gluggi, thema: snap.thema, build: snap.build, raetur: snap.raetur,
     w: snap.w, h: snap.h, rammar: U.fletja(snap.born), html: artboard
   };
-  return { artboard, forskodun, grunnur, vantar: [...vantar], oleyst, W, H };
+  // stig: sama rammatré sem hrátt markup með upprunaslóðum mynda — Útlitsvinnustofan (js/utlitsvel/vinnustofa.js) teiknar það beint.
+  return { artboard, forskodun, grunnur, vantar: [...vantar], oleyst, W, H, stig: { markup: f.markup, reglur: f.reglur }, leturSlod };
 }
 
 function main() {

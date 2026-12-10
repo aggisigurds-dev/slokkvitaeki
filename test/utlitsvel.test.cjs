@@ -176,3 +176,33 @@ test('bera-saman A: það sem ritill strigans skrifar sjálfur er ekki breyting 
   assert.deepEqual(b.breytt.map((x) => x.k), ['r0 (rót)']);
   assert.deepEqual(b.breytt[0].atridi.map((x) => x.teg), ['faert'], 'aðeins 1px færslan er breyting: ' + JSON.stringify(b.breytt[0].atridi.map((x) => x.lysing)));
 });
+
+// ── Útlitsvinnustofan (utlitsvinnustofa.html) reiknar listann í vafranum með js/utlitsvel/kjarni.js ──────────────
+test("pakka: js/utlitsvel/kjarni.js er eins og nýsmíðuð úr tólunum (vafrinn og lotan reikna sama listann)", () => {
+  const { execFileSync } = require("node:child_process");
+  execFileSync(process.execPath, [path.join(__dirname, "..", "tools", "utlitsvel", "pakka.cjs"), "--athuga"], { stdio: "pipe" });
+});
+
+test("kjarni.js eins og vinnustofan notar hann: fryst án breytinga = tómur listi; leturstærð dregur línuhæðina með sér sem EINA breytingu", () => {
+  const fs = require("node:fs");
+  const window = {};
+  new Function("window", fs.readFileSync(path.join(__dirname, "..", "js", "utlitsvel", "kjarni.js"), "utf8"))(window);
+  const K = window.UVKjarni;
+  assert.ok(K && K.smida && K.beraHtml && K.linurHtml, "UVKjarni vantar föll");
+  const ut = K.smida(snap(), { nafn: "Skyndimynd", titill: "Skyndimynd", eignir: {} });
+  const vefja = (inni) => "<x-dc><helmet><style>" + ut.stig.reglur.join("\n") + "</style></helmet>" + inni + "</x-dc>";
+  const g = Object.assign({}, ut.grunnur, { html: vefja(ut.stig.markup) });
+  const b0 = K.beraHtml(g, vefja(ut.stig.markup));
+  assert.deepEqual([b0.breytt.length, b0.eytt.length, b0.ny.length, b0.afrit.length, b0.rod.length], [0, 0, 0, 0, 0]);
+  let h = ut.stig.markup;
+  assert.ok(h.includes("font-size: 21px") && h.includes("line-height: 29px"), "prófgögn: nafnið á að vera 21px/29px");
+  h = h.replace("font-size: 21px", "font-size: 28px").replace("line-height: 29px", "line-height: 38.7px");
+  const b = K.beraHtml(g, vefja(h));
+  assert.equal(b.breytt.length, 1);
+  assert.deepEqual(b.breytt[0].atridi.map((x) => x.lysing), ["font-size: 21px → 28px"]);
+  const L = K.linurHtml(b, g);
+  assert.ok(Array.isArray(L) && /Framkvæmdu AÐEINS/.test(L[L.length - 1]), "lokalínan á að standa síðust: vinnustofan skiptir henni út fyrir skjámyndir");
+  // línuhæð sem breytist EIN er hins vegar breyting
+  const b2 = K.beraHtml(g, vefja(ut.stig.markup.replace("line-height: 29px", "line-height: 40px")));
+  assert.deepEqual(b2.breytt[0].atridi.map((x) => x.lysing), ["line-height: 29px → 40px"]);
+});

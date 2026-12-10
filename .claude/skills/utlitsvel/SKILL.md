@@ -10,12 +10,18 @@ sizes, change fonts color, and then you would make the code changes according to
 
 Allt vinnulagið er í **`docs/UTLITSVEL.md`** (slokkvitaeki). Lestu það áður en þú byrjar. Í stuttu máli:
 
-1. **Fanga** lifandi síðu: `tools/utlitsvel/fanga.js` í vafranum → rammatré (JSON á disk, ekki í samtalið).
+1. **Fanga** lifandi síðu: `js/utlitsvel/fanga.js` í vafranum → rammatré (JSON á disk, ekki í samtalið).
 2. **Smíða** strigaskrá og grunnlínu: `node tools/utlitsvel/smida.cjs …`, sannreyna eftirmyndina innan 1 px, birta á
    strigann <https://claude.ai/artifact/31VZHtiP4mizYGUtLNAbQc> (síðan Útlitsvinnustofa).
 3. **Agnar breytir** á striganum.
 4. **Lesa** breytingarnar: `node tools/utlitsvel/bera-saman.cjs --grunnur … --nu …` → listi.
 5. **Framkvæma aðeins listann**, og sanna með `--fanga` að ekkert annað hreyfðist.
+
+**Agnar getur gert skref 1–3 sjálfur** í Útlitsvinnustofunni: <https://slokkvitaeki.netlify.app/utlitsvinnustofa.html>
+(og sama slóð á brunaholf.netlify.app). Hann frystir síðu eða límir skjámynd, dregur til og ýtir á „Afrita fyrir
+Claude". Komi hann með lista sem byrjar á „ÚTLITSVERK úr Útlitsvinnustofunni": það ER breytingalistinn úr skrefi 4.
+Fangaðu sömu síðu sjálf sem grunnlínu, framkvæmdu aðeins línurnar og sannaðu með `--fanga`. Sé listinn úr skjámynd
+vísar hann í hnit á myndinni: finndu fyrst stakið í kóðanum.
 
 Úr brunaholf eða kjarna: `node ../slokkvitaeki/tools/utlitsvel/…`. Fangið virkar á hvaða síðu sem er.
 

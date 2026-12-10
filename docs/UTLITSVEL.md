@@ -13,14 +13,43 @@ mælt að ekkert annað hafi hreyfst.
 
 | Skrá | Hvar keyrt | Hvað |
 |---|---|---|
-| `tools/utlitsvel/fanga.js` | í vafra, á lifandi síðu | les stök → rammatré: hver kassi, texti og tákn með stöðu, stærð, lit, letri og slóð (CSS-veljara) |
+| `js/utlitsvel/fanga.js` | í vafra, á lifandi síðu | les stök → rammatré: hver kassi, texti og tákn með stöðu, stærð, lit, letri og slóð (CSS-veljara) |
 | `tools/utlitsvel/smida.cjs` | Node | rammatré → `<Nafn>.dc.html` (strigaskrá), `uv/<Nafn>.grunnur.json` (grunnlína) og forskoðun |
 | `tools/utlitsvel/bera-saman.cjs` | Node | hamur A: strigi borinn við grunnlínu → breytingalisti. Hamur B: ný skyndimynd borin við grunnlínu → hvað hreyfðist |
 | `test/utlitsvel.test.cjs` | `node --test` | tilbúin gögn; ver að listinn týni ekki breytingu og finni ekki upp breytingu |
+| `utlitsvinnustofa.html` + `js/utlitsvel/vinnustofa.js` | í vafra | **Útlitsvinnustofan**: Agnar frystir síðu sjálfur, dregur til og afritar listann (sjá næsta kafla) |
+| `js/utlitsvel/kjarni.js` | í vafra | `_uv`, `smida` og `bera-saman` pakkað óbreytt af `tools/utlitsvel/pakka.cjs`. EKKI handbreyta: breyttu tólunum og keyrðu `node tools/utlitsvel/pakka.cjs` (prófið fellur ef skráin rekur) |
+| `js/utlitsvel/honnunarkerfi.js` | í vafra | litir, skuggar og horn hönnunarkerfanna; smíðað með `tools/utlitsvel/honnunarkerfi.cjs --inn tokens.json --id … --nafn …` |
 
 Striginn er Design-strigi Agnars: <https://claude.ai/artifact/31VZHtiP4mizYGUtLNAbQc>, síðan **Útlitsvinnustofa**.
 Hver skyndimynd er eitt artboard þar; grunnlínan liggur við hlið þess í `project/uv/`. Hönnunarkerfin Brunahólf V2,
 Brunahólf V4 (Dökkt) og Miðakerfið eru uppsett á striganum, svo litir þeirra bjóðast í ritlinum.
+
+## Útlitsvinnustofan — síðan sem Agnar notar sjálfur
+
+Agnar 10.12.2026: „perhaps make a page … where I can paste a screenshot or put in url on some page, push freeze,
+analyse, breaks it apart." Síðan er til á báðum vefjum og þarf enga lotu til að frysta:
+
+- <https://slokkvitaeki.netlify.app/utlitsvinnustofa.html> og <https://brunaholf.netlify.app/utlitsvinnustofa.html>
+  (`?slod=/#rekstrarfelog` opnar beint á síðu). Brunahólfs-síðan er þunn skel sem hleður sömu skriftum héðan.
+- **Slóð:** síðan opnast lifandi í ramma, innskráð eins og hann. „Frysta" brýtur allt sem sést í lausa ramma; „Velja
+  svæði" tekur næsta málaða kassa utan um það sem smellt er á og „Stærra svæði" víkkar um einn kassa í einu. „Sími"
+  þrengir lifandi síðuna í 390 px svo símaútlitið frystist á tölvu.
+- **Skjámynd:** Ctrl+V, draga skrá inn eða takkinn „Skjámynd". Flöt mynd verður ekki brotin upp sjálfkrafa: „Ramma
+  inn" losar bút sem má draga, og fylling í miðgildislit situr eftir undir honum. Listinn vísar þá í hnit á myndinni.
+- **Breyta:** draga, stærðarhandföng, tvísmellur á texta, spjaldið (letur, litir, horn, rammi, skuggi, gegnsæi,
+  X/Y/B/H), litir úr hönnunarkerfi, afrita, eyða, fremst/aftast, afturkalla. Allt er inline style, eins og á striganum.
+- **Til baka:** „Afrita fyrir Claude" setur listann á klippiborðið með slóð síðunnar, þema, gluggabreidd og build.
+  Listinn er reiknaður með `kjarni.js`, þ.e. SAMA kóða og `bera-saman.cjs`. Agnar límir hann í spjall; lotan vinnur
+  hann eftir köflum 5 hér að neðan (fangar fyrst sömu síðu sjálf sem grunnlínu fyrir ham B).
+
+Mælt 10.12.2026 á `/#rekstrarfelog` (V2, 1232 px): 248 rammar, 246 innan 0,51 px frá lifandi síðunni (hinir tveir eru
+`::after`-textar með fasta breidd, sjónrænt eins); fryst án breytinga gefur tóman lista.
+
+Reglur síðunnar: **engin vistun** (hvorki tafla, fall né localStorage: allt lifir í flipanum og hverfur við lokun),
+ekkert sent neitt, og aðeins síður á eigin léni verða lesnar (vafrinn bannar annað; slóð á systurvefinn flyst
+þangað). Sjálfvirk uppbrot límdrar skjámyndar með gervigreind er EKKI smíðað: það kostar kall á hverja mynd og er
+ákvörðun Agnars.
 
 ## 1. Fanga (lota, innskráð sem uid 10)
 
@@ -28,7 +57,7 @@ Opnaðu síðuna í Playwright í því ástandi sem á að breyta (rétt þema,
 beðið um), og:
 
 ```js
-await page.addScriptTag({ path: '<repo>/tools/utlitsvel/fanga.js' });
+await page.addScriptTag({ path: '<repo>/js/utlitsvel/fanga.js' });
 await page.evaluate(async () => { window.__uvSnap = await UVFanga.fanga({ raetur: ['<veljari>', …], thema: 'bh2' }); });
 ```
 
@@ -102,6 +131,10 @@ Fyrsta skyndimyndin (haus félags í Rekstrarfélögum, V2, 69 rammar) er á str
 - **„Fremst"** færir stakið aftast meðal systkina (listinn segir „röð breytt").
 - **Suð sem er EKKI breyting** og tólið síar: ritillinn endurskrifar `<path/>` sem `<path></path>`, færir klasagildi
   (myndbakgrunn úr `<helmet>`) inn í inline style á staki sem hann snertir, og bætir við `margin: 0px`.
+
+Lesarinn lærði þrennt af fyrstu heilu síðunni: tákn með fyllingu og bakgrunni (hliðarstikan) verður kassi + tákn í
+innra boxinu, gegnsær rammi hliðrar ekki börnum, og skuggarætur (Þjónustuborðið) eru lesnar. Línuhæð sem fylgir
+leturstærð hlutfallslega telst ekki sér breyting.
 
 Komi eitthvað nýtt sem tólið les ekki eða telur ranglega breytingu: bættu því við `rammarUrHtml` í `_uv.cjs` eða
 `HLUTLAUST` í `bera-saman.cjs`, og prófi í `test/utlitsvel.test.cjs`. Prófbreytingar Agnars frá 10.12. standa enn á
