@@ -93,6 +93,13 @@ SELECT * FROM service_prices WHERE service_kind = '<kerfi>' ORDER BY vendor, pro
   þar sem heitið passar, annars teikningin sjálf). Hakið „Útgangar (ÚT)" ræður teikningum, yfirliti og prentun (Vidmot
   `bunadargreining.sja_ut`). Agnar vill engan textalista yfir útganga í útprentun.
 
+## Herbergiskassar á Teikningu (557, 10.12.2026)
+- Merki-ræman: „Herbergi / íbúð" (sign `herbergi`). Á merkinu: `nr`, `stada` (eftir / yfirfarid / verkstaedi / lokad), `stadaKl`.
+- Bank breytir stöðu (Eftir → Yfirfarið → Verkstæði → Lokað → Eftir), hald (0,55 s) = gluggi fyrir númer og stöðu,
+  tvíbank = losar kassann til að draga hann. Læstur kassi færist aldrei; dráttur á honum færir teikninguna.
+- Vistast í `teikning_bord.haedir[].markers` um 433 vistaAdThjoni. Talning hæðar og húss neðst til vinstri.
+- Prentun búnaðargreiningar (474) sýnir kassana aðeins á hæðum án greiningarblaðs (blöð greiningarinnar bera eigin merki).
+
 ## Lærdómur
 
 - **03.12.2026** — Samstillt við Charlize 03.12.2026 — 1 ný, 0 leiðréttar

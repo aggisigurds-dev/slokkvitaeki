@@ -52,7 +52,9 @@
     { id: 'bjalla', nafn: 'Viðvörunarbjalla', stutt: 'BJ', litur: '#c93c1d', glyff: 'alarm' },
     { id: 'segull', nafn: 'Segulloki', stutt: 'SG', litur: '#c93c1d', glyff: 'magnet' },
     // Agnar 15.10.2026 (skýringar Trönuhrauns 10): BO = björgunarop — opnanlegur gluggi sem flóttaleið.
-    { id: 'bjorgunarop', nafn: 'Björgunarop', stutt: 'BO', litur: '#15803d', glyff: 'window' }
+    { id: 'bjorgunarop', nafn: 'Björgunarop', stutt: 'BO', litur: '#15803d', glyff: 'window' },
+    // Agnar 10.12.2026 (Bríetartún, 45 íbúðir): herbergi/íbúð með stöðu — bank breytir stöðu, hald = númer (557)
+    { id: 'herbergi', nafn: 'Herbergi / íbúð', stutt: 'HB', litur: '#15803d', glyff: 'pin' }
   ];
   const DEF_TAEKI_TAKN = [
     { id: 'lettvatn', nafn: 'Léttvatn', stutt: 'LÉ', litur: '#e11d2e', glyff: 'extinguisher' },
@@ -332,6 +334,7 @@
     if (m.audkenni || m.stadur) return [m.audkenni, m.stadur].filter(Boolean).join(' — ') + ' · ' + nafnMerkis(Object.assign({}, m, { audkenni: null, stadur: null }));
     if (erNytt(m)) return 'Nýtt · ' + (m.tegund || 'tæki') + ' (í bið — bíður samþykkis eiganda)';
     if (erStimpil(m)) {
+      if (m.sign === 'herbergi') return 'Herbergi ' + (m.nr || '') + ' · ' + ((window.TeiknHerbergi && TeiknHerbergi.stodur[m.stada || 'eftir'] || {}).nafn || 'Eftir');
       const def = STIMPLAR.find(s => s.id === m.sign);
       return (def && def.nafn) || 'Merki';
     }
@@ -370,7 +373,10 @@
     // Sérsmíðað merki (532): ber sitt glyff beint svo það teiknist rétt (434). AÐEINS á merki sem er EKKI innbyggt —
     // innbyggð merki (reykskynjari o.fl.) halda sinni sérmeðferð (punktur/raunsætt) gegnum lykilinn í 434.
     if (def.glyff && !DEF_STIMPLAR.some(d => d.id === def.id)) m.glyff = def.glyff;
+    if (def.id === 'herbergi') m.stada = 'eftir';
     p.markers.push(m);
+    // nýr herbergiskassi: 557 spyr strax um númerið
+    if (def.id === 'herbergi') { try { document.dispatchEvent(new CustomEvent('teikn-herbergi-nytt', { detail: m })); } catch (_) {} }
     skraUndo({ teg: 'stimpill', merki: afritMerki(m) });
     try { if (window.TeiknBord && TeiknBord.samstilla) TeiknBord.samstilla(); } catch (_) {}
     endurteikna();
@@ -1126,7 +1132,7 @@
       if (!panel) return;
       let box = document.getElementById('fp-merki-adgerd');
       const m = S.valinnMerki;
-      const lyk = (m ? String(m.unitId) + ':' + (m.sign || '') + ':' + (m.takn || '') + ':' + (m.rot || 0) + ':' + (m.vantar ? 'v' : '') + ':' + (m.staerd || '') + ':' + (erStimpil(m) ? 's' : erNytt(m) ? 'n' + ((FP() && FP().units) || []).length : 't') : '') + '|' + (S.valinn || '');
+      const lyk = (m ? String(m.unitId) + ':' + (m.sign || '') + ':' + (m.takn || '') + ':' + (m.rot || 0) + ':' + (m.vantar ? 'v' : '') + ':' + (m.staerd || '') + ':' + (m.sign === 'herbergi' ? (m.nr || '') + (m.stada || '') : '') + ':' + (erStimpil(m) ? 's' : erNytt(m) ? 'n' + ((FP() && FP().units) || []).length : 't') : '') + '|' + (S.valinn || '');
       if (!m) {
         if (box && !box.hidden) { box.hidden = true; box.dataset.ok = lyk; }
         return;
@@ -1396,6 +1402,8 @@
     velja: m => { S.valinnMerki = m || null; stikaValid(); },
     // Vinnumyndin (445): hvaða stimpill er vopnaður á ræmunni, hvaða merki er valið, og frágangur færslu.
     vopn: () => S.valinn,
+    // 557: „Vista + næsta" heldur Herbergi vopnuðu svo næsta bank setji næsta kassa
+    vopna: id => { S.valinn = id || null; S.valinnMerki = null; stikaValid(); },
     valid: () => S.valinnMerki,
     faert,
     // Táknasafn-ritillinn (532): sjálfgefnu listarnir (til að bera saman við yfirlög) og endurteiknun eftir vistun.
