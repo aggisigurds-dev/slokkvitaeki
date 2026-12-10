@@ -297,7 +297,11 @@ Framkvæmd: skoðanir Máni, Midtown, HQ, Ice, Bríetartún; lykilorð á gátti
     greiðandi húsfélagið) ber hópinn; tilboð í brunakerfi, neyðarlýsingu og sprinkler eru ósamþykkt, svo vörðurinn (554)
     þegir þar; innsláttarvillan í vöru 439 („Helðsla") fer framhjá hópnum.
 
-Síðast uppfært: 09.12.2026
+- 10.12.2026 · **Vinnublað Bríetartún 9–11.** Búnaðargreiningin á íbúðunum (443) nær yfir kjallara og 1.–12. hæð; sameignin (1487)
+  ber aðeins kjallara og jarðhæð. Allar 15 hæðir Teikningar: Búnaðargreining → „Prenta · 3 hæðir á blaði" (474), líka frá 1487.
+  Kjallari -2 og 13. hæð eru ólesnar. Charlize #3225.
+
+Síðast uppfært: 10.12.2026
 
 ## Lærdómur
 

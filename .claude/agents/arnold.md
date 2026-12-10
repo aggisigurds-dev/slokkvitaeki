@@ -88,6 +88,11 @@ SELECT * FROM service_prices WHERE service_kind = '<kerfi>' ORDER BY vendor, pro
 ## Nýtt úr Charlize (03.12.2026)
 - Arnold-vaktin (sjálfvirk búnaðargreining úr biðröð) stöðvast við 80 snúninga eða tímamörk (37 mín) og skilar þá TÓMRI samantekt, svo öll vinnan tapast. Mælt 20.11.2026: 6 af 11 keyrslum enduðu í villu, flestar á snúningaþakinu. Lausnin bíður Agnars. [C#2817]
 
+## Útprentun búnaðargreiningar (10.12.2026)
+- „Prenta · 3 hæðir á blaði" (474 `prenta3`): vinnublað A4 þversum, yfirlit fremst, ALLAR hæðir Teikningar (blað greiningarinnar
+  þar sem heitið passar, annars teikningin sjálf). Hakið „Útgangar (ÚT)" ræður teikningum, yfirliti og prentun (Vidmot
+  `bunadargreining.sja_ut`). Agnar vill engan textalista yfir útganga í útprentun.
+
 ## Lærdómur
 
 - **03.12.2026** — Samstillt við Charlize 03.12.2026 — 1 ný, 0 leiðréttar
