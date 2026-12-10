@@ -98,19 +98,34 @@ function lesaHtml(html) {
 const allurTexti = (hn) => hn.texti + hn.born.map(allurTexti).join('');
 const hreinsaTexta = (s) => String(s).split('\n').map((l) => l.replace(/[ \t\r]+/g, ' ').trim()).join('\n').replace(/^\n+|\n+$/g, '');
 
+// SVG í föstu formi: ritill strigans endurskrifar <path/> sem <path></path> og má raða eigindum að vild —
+// það er ekki breyting á tákninu (mælt á fyrstu raunbreytingu Agnars 10.12.2026: fimm tákn sögð „breytt" að ósekju).
+function fastSvg(innra) {
+  const ut = (hn) => hn.born.map((b) => '<' + b.tag + Object.keys(b.attrs).sort().map((a) => ' ' + a + '="' + String(b.attrs[a]).replace(/\s+/g, ' ').trim() + '"').join('') + '>' + ut(b) + '</' + b.tag + '>').join('') + hn.texti.replace(/\s+/g, ' ').trim();
+  return ut(lesaHtml(innra));
+}
+
 // Les ramma úr strigaskrá (.dc.html): hvert stak með data-uv, plús stök sem hafa bæst við án þess.
 // Staða (ax, ay) er lögð saman niður tréð úr left/top (og translate) — `oviss` ef einhver hlekkur er ekki í px.
+// Stíll ramma = klasareglur úr <helmet><style> (myndbakgrunnur býr þar) með inline-stílnum ofan á: ritillinn færir
+// klasagildið stundum inn í inline style þegar hann snertir stak, og það má ekki teljast breyting.
 function rammarUrHtml(html) {
   const tre = lesaHtml(html);
   const rammar = [], ny = [];
   const sed = {};
+  const reglur = {};
+  (function finnaStil(hn) {
+    if (hn.tag === 'style') html.slice(hn.inn, hn.lok).replace(/\.([A-Za-z_][\w-]*)\s*\{([^}]*)\}/g, (m, k, b) => { reglur[k] = Object.assign(reglur[k] || {}, lesaStil(b)); return m; });
+    hn.born.forEach(finnaStil);
+  })(tre);
+  const stillStaks = (hn) => Object.assign({}, ...String(hn.attrs.class || '').split(/\s+/).filter(Boolean).map((k) => reglur[k] || {}), lesaStil(hn.attrs.style));
   function ganga(hn, fk, ax, ay, oviss, iSvg, nyrForeldri) {
     if (hn.tag === 'helmet' || hn.tag === 'script' || hn.tag === 'style' || hn.tag === 'head') return;
     const k = hn.attrs['data-uv'];
     let minnFk = fk, mittAx = ax, mittAy = ay, minOviss = oviss, erNytt = nyrForeldri;
     const stak = hn.tag !== '#rot' && hn.tag !== 'html' && hn.tag !== 'body' && hn.tag !== 'x-dc';
     if (stak && !iSvg) {
-      const st = lesaStil(hn.attrs.style);
+      const st = stillStaks(hn);
       const l = pxTala(st.left), t = pxTala(st.top);
       let tx = 0, ty = 0;
       const tr = (st.transform || '').match(/translate(?:3d)?\(\s*(-?[\d.]+)px(?:\s*,\s*(-?[\d.]+)px)?/);
@@ -126,7 +141,7 @@ function rammarUrHtml(html) {
         const r = { k, src: hn.attrs['data-uv-src'] || '', tag: hn.tag, stil: st, fk, ax: r2(mittAx), ay: r2(mittAy), oviss: !!minOviss, afrit, rod: rammar.length,
           texti: hn.tag === 'svg' ? '' : (hn.born.some((b) => b.attrs && b.attrs['data-uv'] != null) ? hreinsaTexta(hn.texti) : hreinsaTexta(allurTexti(hn))),
           eig: Object.keys(hn.attrs).filter((a) => a !== 'style' && a !== 'data-uv' && a !== 'data-uv-src').sort().map((a) => a + '=' + hn.attrs[a]).join(' ') };
-        if (hn.tag === 'svg') r.svg = html.slice(hn.inn, hn.lok).replace(/\s+/g, ' ').trim();
+        if (hn.tag === 'svg') r.svg = fastSvg(html.slice(hn.inn, hn.lok));
         rammar.push(r);
         minnFk = k; erNytt = false;
       } else if (!nyrForeldri) {

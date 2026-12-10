@@ -95,6 +95,14 @@ ritillinn skrifar: það ber saman alla inline-stíla, texta, foreldri, röð, n
 ## Staðan 10.12.2026
 
 Fyrsta skyndimyndin (haus félags í Rekstrarfélögum, V2, 69 rammar) er á striganum; eftirmyndin mældist innan 1 px á
-öllum römmum. Hamur A er prófaður með tilbúnum og hermdum breytingum. **Óprófað:** hvað ritill strigans skrifar í
-raun þegar Agnar dregur. Fyrsta raunverulega breytingin hans sker úr um það; komi eitthvað sem tólið les ekki,
-bættu því við `rammarUrHtml` í `_uv.cjs` og prófi í `test/utlitsvel.test.cjs`.
+öllum römmum. Agnar prófaði ritilinn sama kvöld („It works") og leiðin til baka er mæld á þeim raunbreytingum:
+
+- **Dráttur** skrifar nýtt `left`/`top` í px á rammann. Barn sem er dregið út úr foreldri færist í DOM-inu og fær stöðu
+  innan nýja foreldrisins (listinn segir „fært í annan ramma").
+- **„Fremst"** færir stakið aftast meðal systkina (listinn segir „röð breytt").
+- **Suð sem er EKKI breyting** og tólið síar: ritillinn endurskrifar `<path/>` sem `<path></path>`, færir klasagildi
+  (myndbakgrunn úr `<helmet>`) inn í inline style á staki sem hann snertir, og bætir við `margin: 0px`.
+
+Komi eitthvað nýtt sem tólið les ekki eða telur ranglega breytingu: bættu því við `rammarUrHtml` í `_uv.cjs` eða
+`HLUTLAUST` í `bera-saman.cjs`, og prófi í `test/utlitsvel.test.cjs`. Prófbreytingar Agnars frá 10.12. standa enn á
+artboardinu: fangaðu nýja skyndimynd áður en raunveruleg breyting er unnin.

@@ -18,6 +18,10 @@ const fs = require('node:fs');
 const U = require('./_uv.cjs');
 
 const STADA = new Set(['position', 'left', 'top', 'right', 'bottom', 'inset', 'width', 'height']);
+// Gildi sem ritill strigans bætir við stak sem hann snertir án þess að útlitið breytist (mælt 10.12.2026: `margin: 0px`
+// á ramma sem Agnar færði). Eiginleiki sem VAR ekki til og fær hlutlaust gildi er ekki breyting.
+const HLUTLAUST = { margin: ['0'], translate: ['none'], rotate: ['none'], scale: ['none'], transform: ['none'], opacity: ['1'], 'z-index': ['auto'], float: ['none'] };
+const hlutlaus = (p, fyrir, eftir) => fyrir == null && HLUTLAUST[p] && HLUTLAUST[p].indexOf(U.jafna(eftir)) >= 0;
 const att = (dx, dy) => [dx ? Math.abs(U.r2(dx)) + 'px til ' + (dx > 0 ? 'hægri' : 'vinstri') : '', dy ? Math.abs(U.r2(dy)) + 'px ' + (dy > 0 ? 'niður' : 'upp') : ''].filter(Boolean).join(', ');
 
 function heitaSmidur(g) {
@@ -71,6 +75,7 @@ function beraHtml(g, nuHtml) {
     ['width', 'height'].forEach((p) => { if ((U.pxTala(x.stil[p]) == null || U.pxTala(y.stil[p]) == null) && U.jafna(x.stil[p]) !== U.jafna(y.stil[p])) br.atridi.push({ teg: 'stil', eig: p, fyrir: x.stil[p] || null, eftir: y.stil[p] || null, lysing: p + ': ' + (x.stil[p] || '—') + ' → ' + (y.stil[p] || '—') }); });
     new Set([...Object.keys(x.stil), ...Object.keys(y.stil)]).forEach((p) => {
       if (STADA.has(p)) return;
+      if (hlutlaus(p, x.stil[p], y.stil[p])) return;
       if (p === 'transform' && !x.oviss && !y.oviss && U.jafna(String(x.stil[p] || '').replace(/translate(3d)?\([^)]*\)/g, '')) === U.jafna(String(y.stil[p] || '').replace(/translate(3d)?\([^)]*\)/g, ''))) return;
       if (U.jafna(x.stil[p]) !== U.jafna(y.stil[p])) br.atridi.push({ teg: 'stil', eig: p, fyrir: x.stil[p] || null, eftir: y.stil[p] || null, lysing: p + ': ' + (x.stil[p] || '—') + ' → ' + (y.stil[p] || '(tekið af)') });
     });

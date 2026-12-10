@@ -162,3 +162,17 @@ test('bera-saman B: ný skyndimynd — aðeins það sem hreyfðist umfram vikm�
   assert.deepEqual(b.horfid.map((x) => x.k), ['r0 .lina']);
   assert.deepEqual(b.build, ['abc1234', 'def5678']);
 });
+
+test('bera-saman A: það sem ritill strigans skrifar sjálfur er ekki breyting (mælt á fyrstu raunbreytingu 10.12.2026)', () => {
+  const ut = smidad();
+  let h = ut.artboard;
+  // 1) ritillinn endurskrifar sjálflokuð SVG-stök og má raða eigindum að vild
+  assert.ok(h.includes('<circle cx="12" cy="12" r="3"></circle>'));
+  h = h.replace('<circle cx="12" cy="12" r="3"></circle>', '<circle r="3" cy="12" cx="12"/>');
+  // 2) hann færir klasagildi (myndbakgrunn) inn í inline style þegar hann snertir stak, og bætir við margin: 0px
+  const regla = h.match(/\.uvb-1\{background-image:([^}]*)\}/)[1];
+  h = h.replace('data-uv="r0 (rót)" data-uv-src=".haus" class="uvb-1" style="position: absolute; left: 0px;', 'data-uv="r0 (rót)" data-uv-src=".haus" class="uvb-1" style="margin: 0px; background-image: ' + regla.replace(/"/g, '&quot;') + '; position: absolute; left: -1px;');
+  const b = beraHtml(ut.grunnur, h);
+  assert.deepEqual(b.breytt.map((x) => x.k), ['r0 (rót)']);
+  assert.deepEqual(b.breytt[0].atridi.map((x) => x.teg), ['faert'], 'aðeins 1px færslan er breyting: ' + JSON.stringify(b.breytt[0].atridi.map((x) => x.lysing)));
+});
