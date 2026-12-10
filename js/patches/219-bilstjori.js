@@ -1750,7 +1750,7 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
         const r = await DB.sb.from('customer_documents')
           .select('id,doc_type,year,drive_file_id,storage_path,invoice_number,amount,doc_date,file_name')
           .eq('fyrirtaeki_id', coId)
-          .in('doc_type', ['skyrsla', 'reikningur', 'brunakerfi', 'slokkvikerfi'])
+          .in('doc_type', ['uttektarskyrsla', 'skyrsla', 'reikningur', 'brunakerfi', 'slokkvikerfi'])   // 10.12.2026: úttektarskýrslur eru geymdar sem 'uttektarskyrsla' (1992 raðir í customer_documents), ekki 'skyrsla' (0) — þær vantaði í SÍÐUSTU SKJÖL við hlið reikninganna
           .order('year', { ascending: false })
           .order('doc_date', { ascending: false })
           .limit(8);
@@ -1763,12 +1763,12 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
         }
         const yrs = [...new Set(rows.map(x => x.year).filter(Boolean))].slice(0, 2);
         if (sumR) sumR.innerHTML = '<span><b>' + rows.length + '</b> skjöl' + (yrs.length ? ' · ' + yrs.join('–') : '') + '</span> <span>▾</span>';
-        const TYP = { skyrsla: ['📄', 'Skýrsla'], reikningur: ['🧾', 'Reikningur'], brunakerfi: ['🔥', 'Brunakerfi'], slokkvikerfi: ['💧', 'Slökkvikerfi'] };
+        const TYP = { uttektarskyrsla: ['📄', 'Skýrsla'], skyrsla: ['📄', 'Skýrsla'], reikningur: ['🧾', 'Reikningur'], brunakerfi: ['🔥', 'Brunakerfi'], slokkvikerfi: ['💧', 'Slökkvikerfi'] };
         listEl.innerHTML = rows.map((d, idx) => {
           const t = TYP[d.doc_type] || ['📄', d.doc_type || 'Skjal'];
-          const title = d.doc_type === 'reikningur' && d.invoice_number
+          const title = (d.doc_type === 'reikningur' && d.invoice_number)
             ? (t[1] + ' ' + d.invoice_number)
-            : (d.file_name || (t[1] + (d.year ? ' ' + d.year : '')));
+            : (t[1] + (d.year ? ' ' + d.year : ''));   // 10.12.2026: hreinn merkimiði (t.d. „Skýrsla 2024") í stað langa file_name úttektarskýrslunnar
           const amt = (d.amount != null && isFinite(+d.amount) && +d.amount > 0) ? (Math.round(+d.amount).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' kr') : '';
           const meta = [d.year || '', d.doc_date ? String(d.doc_date).slice(0, 10) : '', amt].filter(Boolean).join(' · ');
           const hasLink = !!(d.storage_path || d.drive_file_id);
