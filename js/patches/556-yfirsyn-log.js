@@ -220,6 +220,7 @@
     const p = s.keyra(id);          // setur ST[id].keyrir strax
     notify();
     try { await p; } catch (e) { vandi('kerfisyfirlit-saekja', id + ': ' + String((e && e.message) || e).slice(0, 120)); }
+    if (samSt(id).villa) vandi('kerfisyfirlit-saekja', id + ': ' + samSt(id).villa);     // 420 gleypir villuna í ST.villa — hún sést á línunni og fer í villuskrá
     notify();
   }
   async function keyraAllt() {

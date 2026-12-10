@@ -48,6 +48,7 @@ const ok = (x) => x && !x.omaelt;
 const klstFra = (iso) => (iso ? (Date.now() - Date.parse(iso)) / KLST : null);
 const dagarFra = (iso) => (iso ? Math.floor((Date.now() - Date.parse(iso)) / DAGUR) : null);
 const LIT = { fresh: 'gr', aging: 'or', stale: 'rd', unknown: 'gy', graent: 'gr', gult: 'or', raudt: 'rd', graat: 'gy' };
+const PROFANLEG = ['payday', 'timavera', 'claude-status'];   // id sem ?test=<id> í kerfisheilsu Brunahólfs þekkir (auk tengdra google:-hólfa)
 const ROD = { rd: 3, or: 2, gy: 1, gr: 0 };
 const verst = (litir) => litir.reduce((a, b) => (ROD[b] > ROD[a] ? b : a), 'gr');
 
@@ -171,9 +172,10 @@ async function kerfi() {
   const [th, vl, gr, vi, mi, ut, ag, lo] = await Promise.all([
     mael('Tengingar', async () => {
       const j = await bh('/api/kerfisheilsa');
-      const s = (j.services || []).filter((x) => !EINKA.test(JSON.stringify([x.id, x.heiti, x.undir])));
+      // lyklaskráin (id „l:…“) er ekki tenging: rauð lyklafærsla á ekki að teljast „tenging niðri“
+      const s = (j.services || []).filter((x) => !/^l:/.test(String(x.id)) && !EINKA.test(JSON.stringify([x.id, x.heiti, x.undir])));
       const c = { gr: 0, or: 0, rd: 0, gy: 0 };
-      const thj = s.map((x) => { const lit = LIT[x.status] || 'gy'; c[lit]++; return { id: x.id, hopur: x.hopur, heiti: x.heiti, lit, profad: x.profad || null, skyring: String(x.detail || '').slice(0, 140), prof: /^(google:|payday|timavera|claude)/i.test(String(x.id)) }; });
+      const thj = s.map((x) => { const lit = LIT[x.status] || 'gy'; c[lit]++; return { id: x.id, hopur: x.hopur, heiti: x.heiti, lit, profad: x.profad || null, skyring: String(x.detail || '').slice(0, 140), prof: PROFANLEG.includes(String(x.id)) || (/^google:/.test(String(x.id)) && x.status !== 'graat') }; });
       return { thjonustur: thj, i_lagi: c.gr, athuga: c.or, nidri: c.rd, a_ekki_vid: c.gy, skodad: j.checked_at };
     }),
     mael('Vélar', async () => {
