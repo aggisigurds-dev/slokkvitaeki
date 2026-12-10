@@ -213,7 +213,13 @@ slóðin er afhent; 1bls: fjarlægja Þverholts-línuna. Saga 2023–2026 skrá�
   - **Opið (Agnar):** liðurinn „Samantekt og gerð skoðunarskýrslu" er á tveimur verðum í kerfinu (verðlisti „Gera
     reikning" og eldri sjálfgildi skýrslunnar) — hvor gildir fyrir Center er óákveðið.
 
-Síðast uppfært: 09.12.2026
+- **10.12.2026 · Stólpa-reikningar 2024 í Drive.** Allir 18 reikningar ársins 2024 (allir greiddir, 3.306.044 kr m. vsk: slökkvitæki
+  9 = 855.831, brunakerfi 9 = 2.450.213) eru endurnefndir og flokkaðir í „Slokkvitaeki - Stolpi/Stolpi 2024/2024 stolpi allt/2024/
+  Úttektir/…“. Línur lesnar í `reikningar_rename_log` (kt 450905-1430). R-105885 (23.10.24, 386.880) er EKKI tvírukkun á R-105773
+  (Laugavegur 95-99, 20.09.24): textinn segir „hátt í 500 einingar en tekið á sama verði og Laugavegur 95-99“ — annað hús, hótelið ónefnt.
+  Fimm slökkvitækjareikningar nefna ekki hótel (R-104631, R-105528, R-105676, R-106102, R-106103). Heimild: reikningar_rename_log.texti.
+
+Síðast uppfært: 10.12.2026
 
 ## Lærdómur
 
