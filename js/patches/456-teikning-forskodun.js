@@ -159,7 +159,7 @@
   }
 
   // Teikning hæðarinnar á striga: skurður (frumdílar → dílar myndarinnar) og tækin sem punktar
-  function teiknaTeikningu(h, c, hamark) {
+  function teiknaTeikningu(h, c, hamark, merkiK) {   // merkiK: stækkun merkjanna í útprentun (474, 3 hæðir á blaði)
     return hladaMynd(h.image_url).then(function (img) {
       var nb = img.naturalWidth || img.width, nh = img.naturalHeight || img.height;
       var f = h.frum && h.frum.b > 0 ? nb / h.frum.b : 1;
@@ -171,7 +171,7 @@
       var x = c.getContext('2d');
       x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
       if (!skarpMinnka(x, img, sx, sy, sw, sh, c.width, c.height)) x.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
-      var r = Math.max(3.5, c.width / 140);
+      var r = Math.max(3.5, c.width / 140) * (merkiK || 1);
       (h.markers || []).forEach(function (m) {
         var mx = +m.x, my = +m.y;
         if (!isFinite(mx) || !isFinite(my)) return;
