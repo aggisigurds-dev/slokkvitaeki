@@ -300,6 +300,9 @@ Framkvæmd: skoðanir Máni, Midtown, HQ, Ice, Bríetartún; lykilorð á gátti
 - 10.12.2026 · **Vinnublað Bríetartún 9–11.** Búnaðargreiningin á íbúðunum (443) nær yfir kjallara og 1.–12. hæð; sameignin (1487)
   ber aðeins kjallara og jarðhæð. Allar 15 hæðir Teikningar: Búnaðargreining → „Prenta · 3 hæðir á blaði" (474), líka frá 1487.
   Kjallari -2 og 13. hæð eru ólesnar. Charlize #3225.
+- 10.12.2026 · **Íbúðaskoðun á síma.** Herbergiskassar á Teikningu (557): númer íbúðar + staða (Eftir / Yfirfarið / Verkstæði /
+  Lokað), bank breytir stöðu. Teikningar 443 eru EKKI í Supabase: hvert blað er 2–2,7 MB heilt blað úr Netlify-skyndiminni
+  (frumrit í skjalasafni Reykjavíkur) — hraðamæling á síma óklárð (beiðni Agnars opin).
 
 Síðast uppfært: 10.12.2026
 
