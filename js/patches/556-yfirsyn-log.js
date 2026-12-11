@@ -318,8 +318,11 @@
       if (A.length) {
         daudir = A.reduce((s, x) => s + (x.hlekkir_daudir || 0), 0);
         const ex = A.reduce((s, x) => s + (x.excel_reikn || 0), 0), kk = A.reduce((s, x) => s + (x.kerfi_reikn || 0), 0);
-        const vantar = A.reduce((s, x) => s + (x.vantar_i_kerfi || 0), 0);
-        if (ex) B.push({ key: 'reikn', heiti: 'Reikningar í kerfið', bu: kk, alls: ex, eftir: vantar, v: 3 });
+        // 100%-línan = heildarfjöldi reikninga úr Stólpa (incl. kredit), Agnar 11.12.2026 #45. „eftir" = aðeins
+        // þjónustureikningar (búðarsölur/Staðgreitt sleppt, #47): markmið (Stólpi − Staðgreitt) − þjónusta komin, gólf 0 per ár.
+        const sa = A.reduce((s, x) => s + (x.stolpi_alls || 0), 0);
+        const sEftir = A.reduce((s, x) => s + Math.max(0, ((x.stolpi_alls || 0) - (x.stolpi_stadgreitt || 0)) - Math.max(0, (x.kerfi_reikn || 0) - (x.k_bud || 0))), 0);
+        if (ex) B.push({ key: 'reikn', heiti: 'Reikningar í kerfið', bu: kk, alls: sa || ex, eftir: sEftir, v: 3 });
       }
     }
     const m = k.minni;
@@ -368,17 +371,34 @@
     let cardB;
     if (!r || !A) cardB = '<div class="yr-lbreid">' + omaeltKort('Reikningar í kerfið — aðalverkið', k.gagnagrunnur) + '</div>';
     else {
-      const tP = r.alls ? Math.round(r.bu / r.alls * 100) : null, rlit = tP == null ? 'gy' : tP >= 90 ? 'gr' : tP >= 70 ? 'or' : 'rd';
-      const fv = A.map(x => framv(String(x.ar), x.kerfi_reikn, x.excel_reikn,
-        x.ar + ': ' + x.kerfi_reikn + ' af ' + x.excel_reikn + ' Excel-reikningum komnir í kerfið · ' + x.vantar_i_kerfi + ' eftir')).join('');
-      cardB = '<div class="yr-lbreid">' + kort('Reikningar í kerfið — aðalverkið', 'Excel → kerfi',
-        '<div class="yr-lb2"><div class="yr-lbf"><span class="yr-lbh">Komið inn<em>' + tala(r.bu) + ' af ' + tala(r.alls) + '</em></span>' +
+      // 100%-línan = heildarfjöldi reikninga úr Stólpa (#45). Gerðaskipting komins inn (#46) og búðarsölur sér (#47).
+      const SA = A.reduce((s, x) => s + (x.stolpi_alls || 0), 0);        // Stólpi alls (incl. kredit)
+      const SG = A.reduce((s, x) => s + (x.stolpi_stadgreitt || 0), 0);  // Staðgreitt-búðarsölur í Stólpa
+      const KK = A.reduce((s, x) => s + (x.kerfi_reikn || 0), 0);        // komið inn í kerfið
+      const uU = A.reduce((s, x) => s + (x.k_uttekt || 0), 0);           // slökkvitækjaþjónusta (úttekt)
+      const uB = A.reduce((s, x) => s + (x.k_brunak || 0), 0);           // brunakerfisþjónusta
+      const uD = A.reduce((s, x) => s + (x.k_bud || 0), 0);              // búðarsölur
+      const uO = A.reduce((s, x) => s + (x.k_ovisst || 0), 0);          // óvíst
+      const tP = SA ? Math.round(KK / SA * 100) : null, rlit = tP == null ? 'gy' : tP >= 90 ? 'gr' : tP >= 70 ? 'or' : 'rd';
+      const teg = stafli([
+        { n: uU, kl: 'yr-s-gr', t: 'Slökkvitækjaþjónusta (úttekt)' },
+        { n: uB, kl: 'yr-s-b2', t: 'Brunakerfisþjónusta' },
+        { n: uD, kl: 'yr-s-am', t: 'Búðarsölur' },
+        { n: uO, kl: 'yr-s-gy', t: 'Óvíst' },
+      ], 'Komið inn eftir þjónustutegund');
+      const fv = A.map(x => framv(String(x.ar), x.kerfi_reikn, x.stolpi_alls,
+        x.ar + ': ' + x.kerfi_reikn + ' af ' + x.stolpi_alls + ' Stólpa-reikningum komnir í kerfið · ' + x.stolpi_stadgreitt + ' þar af Staðgreitt-búðarsölur')).join('');
+      cardB = '<div class="yr-lbreid">' + kort('Reikningar í kerfið — aðalverkið', 'Stólpi → kerfi',
+        '<div class="yr-lb2"><div class="yr-lbf"><span class="yr-lbh">Komið inn<em>' + tala(KK) + ' af ' + tala(SA) + ' í Stólpa</em></span>' +
           brunnur(bogi(tP == null ? null : tP / 100, rlit, tP == null ? '—' : tP + '<small>%</small>', 'komið inn'),
-            '<span class="yr-kn">' + tala(r.eftir) + '<small>reikningar vantar í kerfið</small></span>' +
+            '<span class="yr-kn">' + tala(r.eftir) + '<small>þjónustureikningar eftir að tengja</small></span>' +
+            '<span class="yr-kp yr-gy" title="Staðgreitt-búðarsölur í Stólpa 2023–26 — þarf ekki að tengja 2023–24 (Agnar 11.12.2026)">' + tala(SG) + ' búðarsölur — sleppum 23–24</span>' +
             (fin(daudir) ? '<span class="yr-kp ' + (daudir ? 'yr-r' : 'yr-g') + '" title="Hlekkir á skjöl sem svara ekki lengur — þarf að endurtengja">' + (daudir ? tala(daudir) + ' dauðir hlekkir' : 'engir dauðir hlekkir') + '</span>' : '')) +
+          '<span class="yr-lyf">Komið inn eftir þjónustutegund</span>' + teg +
+          skyring([{ led: 'gr', t: 'Slökkvitæki', n: uU }, { led: 'bl', t: 'Brunakerfi', n: uB }, { led: 'am', t: 'Búðarsala', n: uD }, { led: 'gy', t: 'Óvíst', n: uO }]) +
           '</div>' +
-          '<div class="yr-lbf"><span class="yr-lbh">Eftir ári<em>Excel-reikningar komnir inn</em></span><div class="yr-fvs">' + fv + '</div></div></div>',
-        led(rlit) + 'gloppan er að mestu búðarsala sem var aldrei lesin inn — úttektir eru ~89 % inni' +
+          '<div class="yr-lbf"><span class="yr-lbh">Eftir ári<em>komið inn af Stólpa alls</em></span><div class="yr-fvs">' + fv + '</div></div></div>',
+        led(rlit) + '100%-línan = heildarfjöldi reikninga úr Stólpa · gloppan er að mestu Staðgreitt-búðarsölur sem þarf ekki að tengja — þjónustureikningar 2023–24 eru eftir' +
         '<a class="yr-lnk" href="' + BHS + '/#gagnagrunnur" target="_blank" rel="noopener">Opna Gagnagrunn ↗</a>') + '</div>';
     }
     return '<div class="yr-grid yr-lg yr-lgs">' + cardA + heilleikiKort(k) + cardB + minniKort(k, maelt) + hunterKort(k) + agentarLoturKort(k) + '</div>';

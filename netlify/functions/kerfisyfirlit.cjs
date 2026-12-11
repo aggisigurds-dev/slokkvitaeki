@@ -262,6 +262,7 @@ async function gagnagrunnur() {
   const n = (x) => (x == null ? 0 : +x || 0);
   const ar = rows.map((r) => ({
     ar: +r.ar, excel_reikn: n(r.excel_reikn), excel_kredit: n(r.excel_kredit),
+    stolpi_alls: n(r.stolpi_alls), stolpi_stadgreitt: n(r.stolpi_stadgreitt),
     kerfi_reikn: n(r.kerfi_reikn), kerfi_tengt: n(r.kerfi_tengt),
     k_uttekt: n(r.k_uttekt), k_bud: n(r.k_bud), k_brunak: n(r.k_brunak), k_ovisst: n(r.k_ovisst),
     skyrslur: n(r.skyrslur), hlekkir_daudir: n(r.hlekkir_daudir), hlekkir_lifandi: n(r.hlekkir_lifandi),
