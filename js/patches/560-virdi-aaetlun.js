@@ -72,7 +72,7 @@
       (f && n ? '\nSkráð ' + String(f.at || '').slice(0, 10) + (f.af ? ' af ' + f.af : '') + (f.heimild ? ' · ' + f.heimild : '') : '');
     return '<span class="sk-svc-amt sk-aaetl' + (n ? ' med' : '') + '" data-aaetl="' + esc(fid + '|' + ar + '|' + teg) + '" title="' + esc(t) + '">' +
       '<span class="sk-aaetl-l" aria-hidden="true">≈</span>' +
-      '<input class="sk-aaetl-in" type="text" inputmode="numeric" autocomplete="off" placeholder="áætlun kr" value="' + (n ? isk(n) : '') + '" aria-label="Gróf áætlun reiknings ' + esc(ar) + ' í krónum með vsk">' +
+      '<input class="sk-aaetl-in" type="text" inputmode="numeric" autocomplete="off" placeholder="≈ áætlun" value="' + (n ? isk(n) : '') + '" aria-label="Gróf áætlun reiknings ' + esc(ar) + ' í krónum með vsk">' +
       '<i class="sk-aaetl-st" aria-live="polite"></i></span>';
   }
 
@@ -110,20 +110,18 @@
   (function css() {
     if (document.getElementById('_sk-aaetl-css')) return;
     var s = document.createElement('style'); s.id = '_sk-aaetl-css';
+    // 11.12.2026 (Agnar: „ekki svona klunnalegan og ljótan, bara mjög lítinn, hvítan, óáberandi"): lítill hvítur reitur, enginn rammi um.
     s.textContent = [
-      '.sk-aaetl{display:inline-flex!important;align-items:center;gap:3px;margin-left:auto;padding:2px 3px 2px 7px;border-radius:7px;',
-      'border:1px dashed rgba(196,150,40,.75);background:rgba(250,236,200,.55);color:#6b4a06!important;font-size:11px!important;font-weight:700;white-space:nowrap;flex:0 0 auto}',
-      '.sk-aaetl.med{border-style:solid;background:linear-gradient(160deg,#fff4d6,#f6e2a8)}',
-      '.sk-aaetl-l{font-weight:800;font-size:13px;color:#7a5408}',
-      '.sk-aaetl .sk-aaetl-in{width:84px;min-height:26px;padding:2px 6px;border:1px solid rgba(160,120,30,.5)!important;border-radius:5px;background:#fffdf6!important;',
-      'color:#2a1d02!important;font:inherit;font-size:12px;font-weight:800;text-align:right;font-variant-numeric:tabular-nums;box-shadow:none}',
-      '.b403-rod:has(> .sk-aaetl) > .b403-val{flex:1 0 auto}',
+      '.sk-aaetl{display:inline-flex!important;align-items:center;margin-left:auto;padding:0!important;border:0!important;background:none!important;flex:0 0 auto}',
+      '.sk-aaetl-l{display:none}',
+      '.sk-aaetl .sk-aaetl-in{width:62px;height:20px;min-height:0;padding:0 5px;border:1px solid rgba(20,24,34,.14)!important;border-radius:4px;background:#fff!important;',
+      'color:#3b4252!important;font:inherit;font-size:10.5px;font-weight:600;text-align:right;font-variant-numeric:tabular-nums;box-shadow:none}',
+      '.sk-aaetl .sk-aaetl-in::placeholder{color:#b4bac6;font-weight:500}',
+      '.sk-aaetl .sk-aaetl-in:focus{outline:1px solid #8a94a6;outline-offset:0}',
+      '.sk-aaetl-st{font-style:normal;font-size:10px;margin-left:2px;color:#1f7a43}',
+      '.sk-aaetl.villa .sk-aaetl-in{border-color:#c0392b!important}.sk-aaetl.villa .sk-aaetl-st{color:#c0392b}',
+      '.sk-aaetl.vistar{opacity:.6}',
       '.b403-rod:has(> .sk-aaetl) .b403-slot-btn{white-space:nowrap}',
-      '.sk-aaetl-in:focus{outline:2px solid #c99a2e;outline-offset:1px}',
-      '.sk-aaetl-in::placeholder{color:#a8925c;font-weight:600}',
-            '.sk-aaetl-st{font-style:normal;min-width:10px;color:#1f7a43}',
-      '.sk-aaetl.villa{border-color:#c0392b}.sk-aaetl.villa .sk-aaetl-st{color:#c0392b}',
-      '.sk-aaetl.vistar{opacity:.7}',
       '@media (max-width:560px){.sk-aaetl{margin-left:0}}'
     ].join('');
     (document.head || document.documentElement).appendChild(s);
