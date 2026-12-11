@@ -381,7 +381,41 @@
         led(rlit) + 'gloppan er að mestu búðarsala sem var aldrei lesin inn — úttektir eru ~89 % inni' +
         '<a class="yr-lnk" href="' + BHS + '/#gagnagrunnur" target="_blank" rel="noopener">Opna Gagnagrunn ↗</a>') + '</div>';
     }
-    return '<div class="yr-grid yr-lg yr-lgs">' + cardA + cardB + minniKort(k, maelt) + hunterKort(k) + agentarLoturKort(k) + '</div>';
+    return '<div class="yr-grid yr-lg yr-lgs">' + cardA + heilleikiKort(k) + cardB + minniKort(k, maelt) + hunterKort(k) + agentarLoturKort(k) + '</div>';
+  }
+
+  // Heilleiki kúnnaskrár (Agnar 11.12.2026, #42–#44): hve margir af fyrirtækjunum í þjónustu hafa hvert atriði fyllt —
+  // netfang, sími, landnúmer, skýrsla+reikningur, tæki, skjöl, teikningar, gátt, samskipti. Ekki einn langur listi (#44):
+  // bogamælir (meðalfylling) + stöplastika „mest ófyllt" + hópaðir framvindustikur í tveimur dálkum. Lifandi úr
+  // v_heilleiki_kunnaskra gegnum /api/kerfisyfirlit (D.kerfi.heilleiki). Grunnur = fyrirtæki í þjónustu (650).
+  const HL_ATR = [
+    ['Netfang', 'netfang', 't'], ['Sími', 'simi', 't'], ['Landnúmer tengt', 'landnr_tengt', 't'],
+    ['Tæki skráð', 'taeki', 's'], ['Skýrsla til', 'skyrsla', 's'], ['Par klárað', 'par', 's'], ['Reikningur ársins', 'reikningur', 's'], ['Skýrsla=Reikn=Tæki', 'srt', 's'],
+    ['Skjöl tengd', 'skjal_tengt', 'd'], ['Hlekkur í lagi', 'skjal_link_ok', 'd'], ['Reikningsskjal', 'reikningdoc', 'd'], ['Skýrsluskjal', 'skyrsludoc', 'd'], ['Bæði skjöl', 'badir_skjol', 'd'], ['Skjöl yfirfarin', 'skjal_yfirfarin', 'd'],
+    ['Teikningar m/ hæðum', 'teikningar_haedir', 'f'], ['Byggingarupplýsingar', 'byggingarupplysingar', 'f'], ['Búnaðargreining', 'bunadargreining', 'f'],
+    ['Osamræmislaust', 'osamraemislaus', 'a'], ['Samskipti', 'samskipti', 'a'], ['Í þjónustugátt', 'gatt', 'a'], ['Virkur samningur', 'samningur', 'a'],
+  ];
+  const HL_SK = ['yr-s-rd', 'yr-s-am', 'yr-s-b2', 'yr-s-gy', 'yr-s-gr'], HL_LED = ['rd', 'am', 'bl', 'gy', 'gr'];
+  function heilleikiKort(k) {
+    const H = k.heilleiki;
+    if (!ok(H)) return '<div class="yr-lbreid">' + omaeltKort('Heilleiki kúnnaskrár', H) + '</div>';
+    const d = H.denom || 0, litP = (p) => p == null ? 'gy' : p >= 0.8 ? 'gr' : p >= 0.5 ? 'or' : 'rd';
+    const avg = d ? HL_ATR.reduce((s, a) => s + (H[a[1]] || 0), 0) / (HL_ATR.length * d) : null;
+    const bar = (a) => framv(a[0], H[a[1]] || 0, d, a[0] + ': ' + tala(H[a[1]] || 0) + ' af ' + tala(d) + ' (' + (d ? Math.round((H[a[1]] || 0) / d * 100) : 0) + '%)');
+    const grp = (heiti, fl) => '<span class="yr-lbh">' + heiti + '</span><div class="yr-fvs">' + HL_ATR.filter((a) => a[2] === fl).map(bar).join('') + '</div>';
+    const gaps = HL_ATR.map((a) => ({ t: a[0], n: Math.max(0, d - (H[a[1]] || 0)) })).sort((x, y) => y.n - x.n).slice(0, 5)
+      .map((x, i) => ({ n: x.n, kl: HL_SK[i], led: HL_LED[i], t: x.t }));
+    const hero = '<span class="yr-lbh">Heilleiki<em>meðalfylling</em></span>' +
+      brunnur(bogi(avg, litP(avg), avg == null ? '—' : Math.round(avg * 100) + '<small>%</small>', 'fyllt'),
+        '<span class="yr-kn">' + tala(d) + '<small>fyrirtæki í þjónustu</small></span>' +
+        '<span class="yr-ks">hve margir hafa hvert atriði fyllt</span>') +
+      '<span class="yr-lyf">Mest ófyllt — hér er klára-vinnan</span>' + stafli(gaps, 'Stærstu gloppurnar — fjöldi fyrirtækja sem vantar atriðið') +
+      skyring(gaps.map((x) => ({ led: x.led, t: x.t, n: x.n })));
+    const vinstri = '<div class="yr-lbf">' + hero + grp('Tengiliður', 't') + grp('Fasteign og teikningar', 'f') + '</div>';
+    const haegri = '<div class="yr-lbf">' + grp('Þjónustuskrá (árið)', 's') + grp('Skjöl (Drive)', 'd') + grp('Annað', 'a') + '</div>';
+    return '<div class="yr-lbreid">' + kort('Heilleiki kúnnaskrár', tala(d) + ' í þjónustu',
+      '<div class="yr-lb2">' + vinstri + haegri + '</div>',
+      led(litP(avg)) + 'hve margir af ' + tala(d) + ' fyrirtækjum í þjónustu hafa hvert atriði fyllt · mælt lifandi') + '</div>';
   }
 
   // Kúnnaminni, Hunter og Agentar&lotur búa núna á Klára-laginu (allt sem verið er að fylla inn til að klára kerfið) í stað

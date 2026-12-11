@@ -272,9 +272,18 @@ async function gagnagrunnur() {
   return { ar };
 }
 
+// Heilleiki kúnnaskrárinnar (Agnar 11.12.2026, beiðni #42/#43: „nokkur önnur atriði með svona markmiðið að klára" — hve
+// margir af fyrirtækjunum í þjónustu hafa netfang, síma, landnúmer, skýrslu+reikning, tæki, skjöl, teikningar, gátt,
+// samskipti). Ein röð úr view v_heilleiki_kunnaskra (grunnur = fyrirtæki í þjónustu, 650). AÐEINS talningar, engin kúnnagögn.
+async function heilleiki() {
+  const r = await sb('v_heilleiki_kunnaskra?select=*&limit=1');
+  if (!r.length) throw new Error('v_heilleiki_kunnaskra skilaði engri röð');
+  return r[0];
+}
+
 async function kerfi(event) {
   const D7 = dagar(7);
-  const [th, vl, gr, vi, mi, ut, ag, lo, hu, bo, gg] = await Promise.all([
+  const [th, vl, gr, vi, mi, ut, ag, lo, hu, bo, gg, hl] = await Promise.all([
     mael('Tengingar', async () => {
       const j = await bh('/api/kerfisheilsa');
       // lyklaskráin (id „l:…“) er ekki tenging: rauð lyklafærsla á ekki að teljast „tenging niðri“
@@ -302,9 +311,10 @@ async function kerfi(event) {
     mael('Hunter-listinn', hunter),
     mael('Bókhaldsstaðan', () => bokhald(event)),
     mael('Gagnagrunnur · gangurinn', gagnagrunnur),
+    mael('Heilleiki kúnnaskrár', heilleiki),
   ]);
   return { tengingar: th, velar: vl, grunnur: ok(gr) ? Object.assign(gr, { afrit: null, villur: vi }) : gr,
-    minni: mi, utgafur: { bh: ut }, agentar: ag, lotur: lo, hunter: hu, bokhald: bo, gagnagrunnur: gg };
+    minni: mi, utgafur: { bh: ut }, agentar: ag, lotur: lo, hunter: hu, bokhald: bo, gagnagrunnur: gg, heilleiki: hl };
 }
 
 // Rauðu atriðin fara í „Þarf athygli" á forsíðulaginu, svo stopp sjáist án þess að opna undirlögin.
