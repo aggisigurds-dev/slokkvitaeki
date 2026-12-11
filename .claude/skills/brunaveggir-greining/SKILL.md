@@ -184,3 +184,7 @@ Lestur niðurstöðunnar:
     (≤ 15 px) á hverju blaði. Hoppi talan, eru nýju veggirnir rangir, ekki valið. Á K −1 fór hún 70 → 12 eftir styttinguna;
     þau 12 sem eftir eru eru hurðaop í léttum vegg alveg við brunavegg.
   - Veggjasafnið í matinu verður að innihalda `hurdalinur` líka. Án þeirra færast um 20 göt á A1001 b úr „á vegg“ í „nærri“.
+  - **Breyttu aldrei hnitum bútar sem er þegar á kortinu, heldur ekki til að stytta hann.** Agnar getur verið að fela
+    sama bút á sama tíma. Það gerðist hér: hann faldi gömlu bútana 76 og 90 meðan styttingin fór í loftið, felunin hætti að
+    passa og bútunum var skilað í upprunaleg hnit (#370). Rangan bút á kortinu lagar Agnar með strokleðrinu. Bentu honum á
+    bútinn og láttu hnitin vera.
