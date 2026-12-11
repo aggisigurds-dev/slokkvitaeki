@@ -114,12 +114,13 @@
     s.textContent = [
       '.sk-aaetl{display:inline-flex!important;align-items:center;margin-left:auto;padding:0!important;border:0!important;background:none!important;flex:0 0 auto}',
       '.sk-aaetl-l{display:none}',
-      '.sk-aaetl .sk-aaetl-in{width:62px;height:20px;min-height:0;padding:0 5px;border:1px solid rgba(20,24,34,.14)!important;border-radius:4px;background:#fff!important;',
-      'color:#3b4252!important;font:inherit;font-size:10.5px;font-weight:600;text-align:right;font-variant-numeric:tabular-nums;box-shadow:none}',
-      '.sk-aaetl .sk-aaetl-in::placeholder{color:#b4bac6;font-weight:500}',
-      '.sk-aaetl .sk-aaetl-in:focus{outline:1px solid #8a94a6;outline-offset:0}',
-      '.sk-aaetl-st{font-style:normal;font-size:10px;margin-left:2px;color:#1f7a43}',
-      '.sk-aaetl.villa .sk-aaetl-in{border-color:#c0392b!important}.sk-aaetl.villa .sk-aaetl-st{color:#c0392b}',
+      // 11.12.2026 (Agnar: „ekkert rammað inn, bara óljósar punktalínur og varla sjáanlegan texta"): engin umgjörð — dauf punktalína undir.
+      '.sk-aaetl .sk-aaetl-in{width:58px;height:18px;min-height:0;padding:0 2px;border:0!important;border-bottom:1px dotted rgba(140,150,168,.45)!important;border-radius:0;background:transparent!important;',
+      'color:#a3abb9!important;font:inherit;font-size:10px;font-weight:500;text-align:right;font-variant-numeric:tabular-nums;box-shadow:none!important;outline:0}',
+      '.sk-aaetl .sk-aaetl-in::placeholder{color:rgba(150,160,176,.45);font-weight:400}',
+      '.sk-aaetl .sk-aaetl-in:focus{color:#5b6475!important;border-bottom-color:rgba(110,120,140,.8)!important}',
+      '.sk-aaetl-st{font-style:normal;font-size:9px;margin-left:2px;color:#7fb596}',
+      '.sk-aaetl.villa .sk-aaetl-in{border-bottom-color:#c0392b!important}.sk-aaetl.villa .sk-aaetl-st{color:#c0392b}',
       '.sk-aaetl.vistar{opacity:.6}',
       '.b403-rod:has(> .sk-aaetl) .b403-slot-btn{white-space:nowrap}',
       '@media (max-width:560px){.sk-aaetl{margin-left:0}}'
