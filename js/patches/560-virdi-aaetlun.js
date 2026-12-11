@@ -112,15 +112,16 @@
     var s = document.createElement('style'); s.id = '_sk-aaetl-css';
     // 11.12.2026 (Agnar: „ekki svona klunnalegan og ljótan, bara mjög lítinn, hvítan, óáberandi"): lítill hvítur reitur, enginn rammi um.
     s.textContent = [
-      '.sk-aaetl{display:inline-flex!important;align-items:center;margin-left:auto;padding:0!important;border:0!important;background:none!important;flex:0 0 auto}',
+      'html body .sk-aaetl.sk-aaetl{display:inline-flex!important;align-items:center;margin-left:auto;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;height:auto!important;flex:0 0 auto}',
       '.sk-aaetl-l{display:none}',
       // 11.12.2026 (Agnar: „ekkert rammað inn, bara óljósar punktalínur og varla sjáanlegan texta"): engin umgjörð — dauf punktalína undir.
-      '.sk-aaetl .sk-aaetl-in{width:58px;height:18px;min-height:0;padding:0 2px;border:0!important;border-bottom:1px dotted rgba(140,150,168,.45)!important;border-radius:0;background:transparent!important;',
-      'color:#a3abb9!important;font:inherit;font-size:10px;font-weight:500;text-align:right;font-variant-numeric:tabular-nums;box-shadow:none!important;outline:0}',
-      '.sk-aaetl .sk-aaetl-in::placeholder{color:rgba(150,160,176,.45);font-weight:400}',
-      '.sk-aaetl .sk-aaetl-in:focus{color:#5b6475!important;border-bottom-color:rgba(110,120,140,.8)!important}',
+      // Þemað (bstal-content-skin: .view input {height:42px;border-radius:11px … !important}) vann áður — sértækari veljari hér.
+      'html body .sk-aaetl input.sk-aaetl-in.sk-aaetl-in.sk-aaetl-in{width:58px!important;height:18px!important;min-height:0!important;padding:0 2px!important;margin:0!important;border:0!important;border-bottom:1px dotted rgba(140,150,168,.45)!important;border-radius:0!important;background:transparent!important;',
+      'color:#a3abb9!important;font:inherit;font-size:10px!important;font-weight:500!important;line-height:18px!important;text-align:right;font-variant-numeric:tabular-nums;box-shadow:none!important;outline:0!important}',
+      'html body .sk-aaetl input.sk-aaetl-in.sk-aaetl-in.sk-aaetl-in::placeholder{color:rgba(150,160,176,.45)!important;font-weight:400}',
+      'html body .sk-aaetl input.sk-aaetl-in.sk-aaetl-in.sk-aaetl-in:focus{color:#5b6475!important;border-bottom-color:rgba(110,120,140,.8)!important}',
       '.sk-aaetl-st{font-style:normal;font-size:9px;margin-left:2px;color:#7fb596}',
-      '.sk-aaetl.villa .sk-aaetl-in{border-bottom-color:#c0392b!important}.sk-aaetl.villa .sk-aaetl-st{color:#c0392b}',
+      'html body .sk-aaetl.villa input.sk-aaetl-in.sk-aaetl-in.sk-aaetl-in{border-bottom-color:#c0392b!important}.sk-aaetl.villa .sk-aaetl-st{color:#c0392b}',
       '.sk-aaetl.vistar{opacity:.6}',
       '.b403-rod:has(> .sk-aaetl) .b403-slot-btn{white-space:nowrap}',
       '@media (max-width:560px){.sk-aaetl{margin-left:0}}'
