@@ -321,7 +321,7 @@
           '<td>' + skrefHtml(r) + '</td>' + (FLOKKUR.einingar ? '<td style="text-align:right">' + einHtml(r) + '</td>' : '') + '<td>' + verdHtml(r) + '</td>' +
           '<td><span class="_sk-stcell">' + vinnslaHak(r, x.s) + '<span class="_sk-st _sk-st--' + x.s.c + '">' + esc(x.s.t) + '</span></span></td></tr>'; }).join('') ||
           '<tr><td colspan="' + (FLOKKUR.einingar ? 9 : 8) + '" class="_sk-tomt">' + (allt.length ? 'Ekkert kerfi passar við síuna.' : (FLOKKUR.tomt || 'Ekkert slökkvikerfi skráð enn — smelltu á „＋ Nýtt kerfi".')) + '</td></tr>') +
-        '</tbody></table></div>' +
+        '</tbody>' + samtolHtml(sia) + '</table></div>' +
       '<div class="_sk-cards">' + sia.map(x => { const r = x.r; return '<div class="_sk-card _sk-row' + (r.i_thjonustu ? '' : ' ur') + '" data-fid="' + r.fyrirtaeki_id + '" data-kid="' + r.kerfi_id + '">' +
         '<div class="_sk-cardhd"><div class="_sk-cardnafn"><span class="_sk-co">' + esc(r.nafn) + (r.i_arsskodun ? ' <span class="_sk-svc" title="Líka í ársskoðun slökkvitækja">🧯</span>' : '') + '</span>' +
           '<span class="_sk-kerfi">' + esc(r.postnumer || '') + (r.heimilisfang ? ' · ' + esc(r.heimilisfang) : '') + '</span>' +
@@ -331,7 +331,31 @@
           '<span class="_sk-cardsidast">síðast ' + dm(sidast(r)) + '</span></div>' +
         '<div class="_sk-cardlina">' + arHtml(r).replace('<span class="_sk-sidast">', '<span class="_sk-sidast" style="display:none">') + skrefHtml(r) + (FLOKKUR.einingar ? '<span class="_sk-sp"></span><span class="_sk-ein-k">' + einHtml(r) + ' ein.</span>' : '') + '<span class="_sk-sp"></span>' + verdHtml(r) + '</div>' +
         '<div class="_sk-notacell"><textarea class="_sk-nota" rows="2" data-kid="' + r.kerfi_id + '" placeholder="Nóta…">' + esc(r.nota || '') + '</textarea><span class="_sk-notast"></span></div>' +
-        '</div>'; }).join('') + '</div>');
+        '</div>'; }).join('') + samtolKort(sia) + '</div>');
+  }
+  // 11.12.2026 (Agnar, Brunakerfis skoðun: „og setja líka samtölur á brunakerfisþjónustuna"): samtölur neðst í töflunni fyrir
+  // raðirnar í síunni — fjöldi kerfa, einingar og verð/reikningar (aðeins raðir sem hafa tölu; hinar taldar sér).
+  function samtol(sia) {
+    let ein = 0, einN = 0, kr = 0, krN = 0;
+    sia.forEach(x => { const r = x.r; if (r.einingar != null && isFinite(+r.einingar)) { ein += +r.einingar; einN++; } const v = verd(r); if (v != null && isFinite(v)) { kr += v; krN++; } });
+    return { n: sia.length, ein, einN, kr: Math.round(kr), krN };
+  }
+  const iskS = n => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  function samtolHtml(sia) {
+    if (!sia.length) return '';
+    const t = samtol(sia), vsk = FLOKKUR.verdVsk ? ' ' + FLOKKUR.verdVsk : '';
+    const tt = 'Samtals fyrir ' + t.n + ' kerfi í síunni · ' + (FLOKKUR.verdHaus || 'Verð') + ': ' + iskS(t.kr) + ' kr' + vsk + ' á ' + t.krN + ' kerfum (' + (t.n - t.krN) + ' án tölu)' + (FLOKKUR.einingar ? ' · einingar ' + t.ein + ' á ' + t.einN + ' kerfum' : '');
+    return '<tfoot><tr class="_sk-samtals" title="' + esc(tt) + '" style="font-weight:700">' +
+      '<td colspan="6" style="text-align:right;padding-right:12px">Samtals · ' + t.n + ' kerfi í síunni</td>' +
+      (FLOKKUR.einingar ? '<td style="text-align:right"><span class="_sk-mono">' + iskS(t.ein) + '</span></td>' : '') +
+      '<td><span class="_sk-mono">' + iskS(t.kr) + ' kr</span>' + (vsk ? '<small style="display:block;font-weight:500;opacity:.75">' + esc(vsk.trim()) + ' · ' + t.krN + ' af ' + t.n + '</small>' : '') + '</td><td></td></tr></tfoot>';
+  }
+  function samtolKort(sia) {
+    if (!sia.length) return '';
+    const t = samtol(sia), vsk = FLOKKUR.verdVsk ? ' ' + FLOKKUR.verdVsk : '';
+    return '<div class="_sk-card _sk-samtals" style="font-weight:700"><div class="_sk-cardlina"><span>Samtals · ' + t.n + ' kerfi</span><span class="_sk-sp"></span>' +
+      (FLOKKUR.einingar ? '<span class="_sk-mono">' + iskS(t.ein) + ' ein.</span><span class="_sk-sp"></span>' : '') +
+      '<span class="_sk-mono">' + iskS(t.kr) + ' kr' + esc(vsk) + '</span></div></div>';
   }
   // ── sameina: í stað root.innerHTML = … (24.09.2026, Agnar: „þegar ég ýti á filter-mánuðina hoppar allt út um allt“)
   //   Hver smellur á síu endurskrifaði alla rótina: haus, KPI, síuraðir, tafla og spjöld — nýir hnútar, skrunstaða
