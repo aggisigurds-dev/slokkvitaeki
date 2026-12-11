@@ -1806,7 +1806,10 @@
                 : _hafid ? '<span class="sk-svc-st prog" title="Úttekt skráð gerð — skýrsla og reikningur eiga eftir að berast">⏳ Í VINNSLU</span>'
                 : '<span class="sk-svc-st part" title="Hvorki skýrsla né reikningur er kominn fyrir '+y+'">2 AF 2 VANTAR</span>';
       var repRow='<div class="sk-svc-row"><span class="sk-dot '+(hasRep?'ok':'miss')+'"></span>'+svcRepHtml(y,svc)+'<span class="sk-svc-tag">skýrsla</span></div>';
-      var invRow='<div class="sk-svc-row"><span class="sk-dot '+(hasInv?'ok':'miss')+'"></span>'+svcInvHtml(y,svc,false)+'<span class="sk-svc-tag inv">reikningur</span></div>';
+      // 11.12.2026 (Agnar: „auka glugga við hlið seinasta reiknings … gróf áætlun sem síðan hverfur um leið og reikningur er
+      // fundinn eða gerður"): áætlunarreitur 560 meðan reikning líðandi árs vantar. Reikningur ársins → reiturinn hverfur.
+      var _aaetl=(!hasInv && y===NOW && (svc.kind==='uttekt'||svc.kind==='brunakerfi') && window.VirdiAaetlun) ? VirdiAaetlun.chip(coId,y,svc.kind) : '';
+      var invRow='<div class="sk-svc-row"><span class="sk-dot '+(hasInv?'ok':'miss')+'"></span>'+svcInvHtml(y,svc,false)+_aaetl+'<span class="sk-svc-tag inv">reikningur</span></div>';
       return '<div class="sk-svc-card"><div class="sk-svc-hd">'+svc.icon+' <b>'+esc(svc.label)+'</b>'+badge+svcSendBtn(y,svc)+wsLink+'</div>'+repRow+invRow+'</div>';
     }
     var yearBlocks=YEARS.map(function(y){
