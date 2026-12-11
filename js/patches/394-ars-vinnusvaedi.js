@@ -731,7 +731,9 @@
       hlut.dataset.arsmS = '1';
       const sumLina = hs.find(e => /\+/.test(e.textContent || '')) || hs[hs.length - 1];
       const tolur = String(sumLina.textContent || '').match(/\d[\d.]*/g) || [];
-      const ovist = tolur.length >= 3 ? +tolur[2].replace(/\./g, '') : NaN;
+      // 153 skrifar „✅ a + 🗓️ b + ❓ c = d“, en sleppir ❓-liðnum þegar óvíst er 0 („✅ a + 🗓️ b = d“).
+      // Þá er þriðja talan samtalan, ekki óvíst — lesa hana sem óvíst gaf t.d. „55 óvíst“ í stað 0.
+      const ovist = tolur.length >= 4 ? +tolur[2].replace(/\./g, '') : (tolur.length === 3 ? 0 : NaN);
       if (isFinite(buid) && isFinite(eftir) && isFinite(ovist)) {
         sumLina.textContent = buid + ' búið + ' + eftir + ' eftir + ' + ovist + ' óvíst';
       } else {
