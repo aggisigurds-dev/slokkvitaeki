@@ -52,7 +52,7 @@
   // (króm > 1,2). Valið með yfirferð í S26-hermun (42/60/80/100 %): miðgildi leturs ≈ 10–11 dp án útflæðis.
   // Kröfuyfirlit („nokkuð fínt"), Ársskoðun (eigin Sími-hamur) og Brunahólf-iframe-síður halda gömlu stærðinni.
   const BYRJUN = {
-    company: 0.7, 'm:modal-floorplan': 0.7, 'm:_bks-overlay': 0.75, 'm:_bkc-overlay': 0.75, 'm:p410-bak': 0.8,
+    company: 0.7, 'm:_bks-overlay': 0.75, 'm:_bkc-overlay': 0.75, 'm:p410-bak': 0.8,
     // 05.10.2026 (yfirferð appa): miðgildi leturs ~7 dp á gömlu stærðinni — of smátt
     brunaskra: 0.8, slokkvikerfi: 0.8, rekstrarfelog: 0.8,
     // 06.10.2026 (öpp-prófun): Pósthólfið í Verkefni-appinu var án stærðar — letur ~5 dp, 13 takkar undir 30 px.
