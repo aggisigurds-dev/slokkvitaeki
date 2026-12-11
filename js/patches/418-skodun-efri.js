@@ -360,6 +360,7 @@
     var deil = v.total >= 1e6 ? 1e6 : 1e3, ein = v.total >= 1e6 ? 'm.kr' : 'þ.kr', eftirKr = v.total - v.buid;
     var medVerd = v.kerfi - v.vantar, medal = medVerd > 0 ? v.total / medVerd : NaN;
     var tt = 'Virði brunakerfisþjónustu ' + v.ar + ' m. vsk: ' + isk(v.total) + ' kr á ' + isk(medVerd) + ' kerfum. ' + isk(v.raunN) + ' kerfi eftir reikningum ársins (' + isk(v.raunKr) + ' kr), ' +
+      (v.handvirkN ? isk(v.handvirkN) + ' eftir handvirkri áætlun, ' : '') + (v.drogN ? isk(v.drogN) + ' eftir verði skýrslu ársins, ' : '') +
       isk(v.aaetlunN) + ' eftir síðasta reikningi fyrri ára' + (v.vantar ? ', ' + isk(v.vantar) + ' kerfi án reiknings — ekki í tölunni' : '') + '. Búið = skoðað ' + v.ar + '.';
     return '<div class="b418-k gull" title="' + esc(tt) + '"><div class="b418-i">' + HN +
       '<div class="b418-m"><span class="led" aria-hidden="true"></span>Virði brunakerfisþjónustu ' + esc(v.ar) + '<span class="vsk-merki" style="display:inline;margin-left:6px;font-size:10px;font-weight:600;letter-spacing:.02em;text-transform:none;color:#f3dfa6">m. vsk</span><span class="b418-p">' + isk(v.kerfi) + ' kerfi</span>' + (d.taln ? '<span class="b418-p ghost" style="margin-left:auto">' + esc(d.taln) + '</span>' : '') + '</div>' +

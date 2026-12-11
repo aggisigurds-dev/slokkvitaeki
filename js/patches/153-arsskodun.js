@@ -1643,9 +1643,14 @@
   // ÁKVEÐIÐ (rýni 22.11): raun TROMPAR líka núllstillinguna „0 tæki mega aldrei bera áætlun" (:706–709).
   // Hún var sett til að tómur prófíll gæti ekki búið til áætlaðar krónur; raun-talan er hins vegar ekki
   // áætlun heldur reikningur sem var sannarlega gefinn út. Mælt 22.11: 2 staðir, 243.970 kr. Viljandi.
+  // 11.12.2026 (Agnar: „gróf áætlun sem síðan hverfur um leið og reikningur er fundinn eða gerður, og reiknast þá líka inn í
+  // virði"): handvirk áætlun (560, reiturinn við reikningsröðina á fyrirtækjasíðunni) kemur á eftir raun og á undan
+  // reiknuðu áætluninni. Hún gildir líka á stað með 0 tæki (:706) — hún er tala sem manneskja sló inn, ekki reiknuð úr tómum prófíl.
   function virdiOf(c) {
     if (!c) return 0;
     if (c._raunHeim) return +c._raun || 0;
+    const hv = window.VirdiAaetlun ? VirdiAaetlun.kr(c.id, new Date().getFullYear(), 'uttekt') : 0;
+    if (hv > 0) return hv;
     return +((c._ars || {}).estimated_yearly) || 0;
   }
   function erRaun(c) { return !!(c && c._raunHeim); }

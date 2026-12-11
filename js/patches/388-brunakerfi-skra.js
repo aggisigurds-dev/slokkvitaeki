@@ -68,7 +68,7 @@
         .eq('doc_type', 'brunakerfi').not('fyrirtaeki_id', 'is', null).order('id').range(a, b)),
       fetchAll((a, b) => sb.from('customer_documents').select('id,fyrirtaeki_id,year,doc_date,amount,invoice_number,is_duplicate')
         .eq('doc_type', 'reikningur').eq('vidskiptategund', 'brunakerfi').eq('year', arNu).not('fyrirtaeki_id', 'is', null).order('id').range(a, b)),
-      fetchAll((a, b) => sb.from('brunakerfi_skyrslur').select('id,fyrirtaeki_id,year,status,updated_at').eq('year', arNu).order('id').range(a, b)),
+      fetchAll((a, b) => sb.from('brunakerfi_skyrslur').select('id,fyrirtaeki_id,year,status,updated_at,verd:data->verd').eq('year', arNu).order('id').range(a, b)),
       fetchAll((a, b) => sb.from('solur').select('id,customer_id,created_at,status,samtals,is_credit,num').eq('source', 'brunakerfi').order('id').range(a, b)),
       askriftarkort(),
       fetchAll((a, b) => sb.from('brunakerfi_skyrslur').select('id,fyrirtaeki_id,year,status,bunadur:data->bunadur').order('year', { ascending: false }).order('id', { ascending: false }).range(a, b)).catch(() => []),
@@ -82,6 +82,20 @@
     // annars „verð vantar". customer_documents.amount og solur.samtals eru bæði m. vsk.
     const nrK = x => String(x == null ? '' : x).replace(/\D/g, '');
     const arAf = x => +x.year || +String(x.doc_date || '').slice(0, 4) || 0;
+    // Verð skýrslu ársins m. vsk — sama regla og 274 verdOf (línur × (1 − afsl%) × 1,24 − afsláttur í kr m. vsk).
+    function drogVerd(fid) {
+      const sk = drog.filter(x => +x.fyrirtaeki_id === fid && x.status !== 'void' && x.verd && Array.isArray(x.verd.linur) && x.verd.linur.length)
+        .sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')))[0];
+      if (!sk) return 0;
+      const V = window.BrunakerfiVerd, nm = v => { const n = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isFinite(n) ? n : 0; };
+      const sum = sk.verd.linur.reduce((t, l) => {
+        if (V && V.lina) return t + (+V.lina(l) || 0);
+        const a = nm(l && l.afsl), pc = a > 0 ? Math.min(a, 100) : 0;
+        return t + nm(l && l.qty) * nm(l && l.price) * (1 - pc / 100);
+      }, 0);
+      const gross = sum * 1.24; let af = nm(sk.verd.afslattur); if (af < 0) af = 0; if (af > gross) af = gross;
+      return Math.round(gross - af);
+    }
     function virdiKerfis(fid) {
       const seen = new Set(); let raun = 0, n = 0;
       reiknAllt.forEach(x => {
@@ -93,12 +107,19 @@
         const k = nrK(x.num) || ('s' + x.id); if (seen.has(k)) return; seen.add(k); raun += +x.samtals || 0; n++;
       });
       if (n) return { virdi: Math.max(0, Math.round(raun)), heimild: 'raun' };
+      // 11.12.2026 (Agnar: „gróf áætlun … reiknast þá líka inn í virði … brunakerfisþjónustu"): handvirk áætlun (560) kemur
+      // næst á eftir reikningi ársins; svo síðasti reikningur fyrri ára; verð skýrslu ársins (drög) fyllir AÐEINS „verð vantar"
+      // — mælt 11.12: drög ofar fyrri reikningi færðu Center Hótel Klöpp úr reikningi á óklárað drag.
+      const hv = window.VirdiAaetlun ? VirdiAaetlun.kr(fid, arNu, 'brunakerfi') : 0;
+      if (hv > 0) return { virdi: hv, heimild: 'handvirk' };
       const fyrri = reiknAllt.filter(x => +x.fyrirtaeki_id === fid && !x.is_duplicate && +x.amount > 0 && arAf(x) && arAf(x) < arNu)
         .map(x => ({ d: String(x.doc_date || (arAf(x) + '-01-01')), kr: +x.amount }))
         .concat(solur.filter(x => +x.customer_id === fid && x.status === 'final' && !x.is_credit && +x.samtals > 0 && String(x.created_at || '').slice(0, 4) < String(arNu))
           .map(x => ({ d: String(x.created_at || ''), kr: +x.samtals })))
         .sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0))[0];
-      return fyrri ? { virdi: Math.round(fyrri.kr), heimild: 'aaetlun' } : { virdi: null, heimild: '' };
+      if (fyrri) return { virdi: Math.round(fyrri.kr), heimild: 'aaetlun' };
+      const dv = drogVerd(fid);
+      return dv > 0 ? { virdi: dv, heimild: 'drog' } : { virdi: null, heimild: '' };
     }
     const einMap = {};
     (bunAllt || []).forEach(s => {
@@ -167,6 +188,7 @@
       _virdi = {
         ar: arNu, total, buid, kerfi: virk.length, buidKerfi: buidR.length, eftirKerfi: virk.length - buidR.length,
         raunN: virk.filter(r => r.virdi_heimild === 'raun').length, aaetlunN: virk.filter(r => r.virdi_heimild === 'aaetlun').length,
+        handvirkN: virk.filter(r => r.virdi_heimild === 'handvirk').length, drogN: virk.filter(r => r.virdi_heimild === 'drog').length,
         vantar: virk.filter(r => r.virdi == null).length,
         raunKr: virk.filter(r => r.virdi_heimild === 'raun').reduce((t, r) => t + (+r.virdi || 0), 0)
       };
@@ -240,7 +262,8 @@
   }
 
   // 418 (Virði brunakerfisþjónustu) les raðirnar héðan — sama sókn og taflan, ekkert sótt tvisvar.
-  window.BrunakerfiSkraGogn = { rows: () => _saekjaRows, virdi: () => _virdi };
+  // endurreikna: 560 kallar eftir að áætlun er vistuð, svo virðið (og yfirsyn_bru á Yfirsýninni) fylgi strax.
+  window.BrunakerfiSkraGogn = { rows: () => _saekjaRows, virdi: () => _virdi, endurreikna: () => { _saekjaAt = 0; _saekjaRows = null; return saekja(); } };
 
   function boot() {
     if (!window.Thjonustuskra || !Thjonustuskra.buaTil) { setTimeout(boot, 300); return; }
