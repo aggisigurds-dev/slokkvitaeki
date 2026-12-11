@@ -21,6 +21,9 @@
 
   const R = '#' + ID + '[data-rf-thema="bh2"] ';
   const D = '#' + ID + '[data-rf-thema="v4"] ';
+  // 11.12.2026: síðutitillinn og undirlínan fá líka klasana _s409-titill/_s409-undir (409), og sú regla ber þrjú gervi-auðkenni og
+  // -webkit-text-fill-color:#fff. Titillinn stóð því HVÍTUR á ljósa V2-fletinum (mælt 1,15:1). Fjögur gervi-auðkenni hér vinna hana.
+  const B4 = ':not(#_p538a):not(#_p538b):not(#_p538c):not(#_p538d)';
 
   // ── V2 tókenar (507) ──────────────────────────────────────────────────────────────────────────────────────────
   const SH = '0 1px 2px rgba(2,25,60,.06),0 8px 24px rgba(2,25,60,.08)';
@@ -111,8 +114,8 @@
       // ════════════════════════════════ V2 (ljóst: navy + appelsínugult) ════════════════════════════════
       R + '{background:#e9f0fa!important;background-image:none!important}',
       R + '.rf-page,' + R + '.rf-page *:not(svg):not(path):not(circle):not(rect):not(i){font-family:' + FONT + '!important}',
-      R + '.rf-ptitle{color:#101e43!important;font-weight:700!important;letter-spacing:-.01em!important;text-shadow:none!important}',
-      R + '.rf-psub{color:#5a6882!important}',
+      R + '.rf-ptitle' + B4 + '{color:#101e43!important;-webkit-text-fill-color:#101e43!important;font-family:' + FONT + '!important;font-weight:700!important;letter-spacing:-.01em!important;text-shadow:none!important}',
+      R + '.rf-psub' + B4 + '{color:#5a6882!important;-webkit-text-fill-color:#5a6882!important;font-family:' + FONT + '!important;letter-spacing:0!important;text-shadow:none!important}',
       R + '.rf-btn{background:#fff!important;background-image:none!important;color:#101e43!important;border:0!important;border-radius:10px!important;box-shadow:' + RING + ',0 1px 2px rgba(2,25,60,.06)!important;text-shadow:none!important;font-weight:600!important}',
       R + '.rf-btn:hover{background:#f6f9fd!important}',
       R + '.rf-btn.is-on{background:#0b2d5f!important;color:#fff!important;box-shadow:none!important}',
@@ -178,8 +181,8 @@
       // ════════════════════════════════ V4 (dökkt: navy-gler + appelsínugult) ════════════════════════════════
       D + '{background:radial-gradient(90% 40% at 50% 0%,rgba(70,130,210,.28),transparent 70%),#07152f!important}',
       D + '.rf-page,' + D + '.rf-page *:not(svg):not(path):not(circle):not(rect):not(i){font-family:' + FONT + '!important}',
-      D + '.rf-ptitle{color:#fff!important;font-weight:700!important;text-shadow:none!important}',
-      D + '.rf-psub{color:#a9b8d0!important}',
+      D + '.rf-ptitle' + B4 + '{color:#fff!important;-webkit-text-fill-color:#fff!important;font-family:' + FONT + '!important;font-weight:700!important;text-shadow:none!important}',
+      D + '.rf-psub' + B4 + '{color:#a9b8d0!important;-webkit-text-fill-color:#a9b8d0!important;font-family:' + FONT + '!important;letter-spacing:0!important;text-shadow:none!important}',
       D + '.rf-btn{background:' + GLER + '!important;color:#dbe6f6!important;border:0!important;border-radius:10px!important;box-shadow:' + SH4 + '!important;text-shadow:0 1px 0 rgba(0,0,0,.5)!important;font-weight:600!important}',
       D + '.rf-btn:hover{color:#fff!important;filter:brightness(1.12)}',
       D + '.rf-btn.is-on{background:rgba(255,103,2,.18)!important;color:#ffb37a!important;box-shadow:inset 0 0 0 1px rgba(255,138,31,.6)!important}',
