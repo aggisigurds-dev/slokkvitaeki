@@ -1032,7 +1032,7 @@
       // mjórri gluggi: þrír dálkar; sími: flísarnar strjúkast til hliðar, flögurnar fara
       '@container yr (max-width: 1150px){.yr-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.yr-chips{display:none}}',
       // sundurliðun Ársþjónustu: í mjóum reit fer talan í línu undir heitinu í stað þess að skerast
-      '@container yr (max-width: 760px){.yr-sund{flex-wrap:wrap;white-space:normal;row-gap:0}.yr-sund span:last-child{overflow:visible}}',
+      '@container yr (max-width: 760px){.yr-sund{flex-wrap:wrap;white-space:normal;row-gap:0}.yr-sund span:last-child{overflow:visible}.yr-yspa-l{white-space:normal}}',
       '@container yr (max-width: 760px){.yr-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.yr-k{min-width:0}' +
         '.yr-foot{grid-template-columns:minmax(0,1fr)}.yr-fl+.yr-fl{display:none}.yr-top,.yr-line{flex-wrap:wrap;gap:10px}.yr-act{margin-left:0}.yr-mark{font-size:16px}.yr-kn{font-size:26px}}',
     ].join('\n') + (YL() ? '\n' + YL().css() : '');
