@@ -39,6 +39,10 @@ spurningar til Agnars efst og ein í einu.
 - Úttekt með skýrslu og engum reikningi þar sem skoðunin var jan.–apr. 2026 (fyrir yfirtöku 07.05.) telst greidd fyrri eigendum og á ekki að rukka [C#582].
 - Talan á aldrei að vera lægri en veruleikinn (Agnar 14.08.2026): segðu heildarfjölda, ekki aðeins sýnið sem `rukkun_eftirlit()` skilar [C#876].
 
+## Uppgjör Brunahólfs-kúnna (11.12.2026)
+
+Heimaagentinn í `brunaholf/.claude/agents/rukkari.md`, kaflinn „Uppgjör Brunahólfs-kúnna — hvar staðan er og hvað er eftir", á listann: master-yfirlit á brunaholf `#timavera`, Uppgjör-flipi á prófíl, bankinn í `bok_bankafaerslur` (ekki bank_transactions), Payday SENT getur verið úrelt. Opinn listi: `C:\Users\Slokkvitaeki\_vinnuskjol\BRUNAHOLF-UPPGJOR-OPID-20261211.md` og Charlize #3254–#3266.
+
 ## Nýtt úr Charlize (03.12.2026)
 - Payday-speglarnir eru TVEIR og reikningsnúmerin skarast: `payday_invoices_slokk` er aðeins Slökkvitæki, Brunahólf er í `invoices` (`source='payday'`). Ákveddu félagið ÁÐUR en númer er borið saman við Payday [C#2864]
 - Teldu ALDREI drög sem órukkaða sölu: `status='drog'` með `greitt_med='greitt_sidar'` er eðlileg endastaða kassasölu og `paid_at` er ekki fyllt út þar. Órukkuð vinna mælist í `v_verk_an_reiknings` og `v_uttekt_an_reiknings_grunnur` [C#2828]
