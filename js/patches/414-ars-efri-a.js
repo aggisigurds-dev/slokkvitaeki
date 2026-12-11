@@ -330,7 +330,7 @@
       '<div class="b414-grid">' +
         // Virði
         '<div class="b414-k gull"><div class="b414-i">' + HN +
-          '<div class="b414-m"><span class="led" aria-hidden="true"></span>Virði ársþjónustu ' + esc(d.ar) +
+          '<div class="b414-m"><span class="led" aria-hidden="true"></span>Virði ársþjónustu ' + esc(d.ar) + '<small style="margin-left:5px;font-size:.82em;opacity:.72;letter-spacing:0;text-transform:none">m. vsk</small>' +
             (isFinite(stadir) ? '<span class="b414-p">' + isk(stadir) + ' staðir</span>' : '') +
             (isFinite(d.raun) ? '<span class="b414-p ghost raun" style="margin-left:auto"' + (d.stolpiN > 0 ? ' title="Þar af ' + isk(d.stolpiN) + ' rukkaðir af Stólpa (fyrri eiganda) fyrir yfirtökuna"' : '') + '>' + isk(d.raun) + ' raunreiknuð</span>' : '<span style="margin-left:auto"></span>') +
             '<button type="button" class="b414-refresh" data-b414="refresh" title="Endurreikna út frá reiknivélinni inni í fyrirtækjunum — keyrist aðeins þegar ýtt er á hana">↻</button>' +

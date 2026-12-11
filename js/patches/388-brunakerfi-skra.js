@@ -54,7 +54,7 @@
     return m || {};
   }
   const erDags = s => /^\d{4}-\d{2}-\d{2}/.test(String(s || ''));
-  let _saekjaAt = 0, _saekjaRows = null;
+  let _saekjaAt = 0, _saekjaRows = null, _virdi = null;
 
   async function saekja() {
     if (_saekjaRows && (Date.now() - _saekjaAt) < 60000) return _saekjaRows;
@@ -63,7 +63,7 @@
     // 09.10.2026 (Agnar: „sýna einingafjöldann … þessa tölu þarna“ = „66 einingar í kerfinu“ úr haus 274): summa búnaðar
     // (í lagi + ekki í lagi) í NÝJUSTU skýrslu kerfisins, hvaða ár sem er — sama reikniregla og 274 (bun.reduce). Aðeins
     // data->bunadur er sótt, ekki öll skýrslan.
-    const [docs, reikn, drog, solur, kort, bunAllt] = await Promise.all([
+    const [docs, reikn, drog, solur, kort, bunAllt, reiknAllt] = await Promise.all([
       fetchAll((a, b) => sb.from('customer_documents').select('id,fyrirtaeki_id,year,drive_file_id,storage_path,doc_date')
         .eq('doc_type', 'brunakerfi').not('fyrirtaeki_id', 'is', null).order('id').range(a, b)),
       fetchAll((a, b) => sb.from('customer_documents').select('id,fyrirtaeki_id,year,doc_date,amount,invoice_number,is_duplicate')
@@ -71,8 +71,35 @@
       fetchAll((a, b) => sb.from('brunakerfi_skyrslur').select('id,fyrirtaeki_id,year,status,updated_at').eq('year', arNu).order('id').range(a, b)),
       fetchAll((a, b) => sb.from('solur').select('id,customer_id,created_at,status,samtals,is_credit,num').eq('source', 'brunakerfi').order('id').range(a, b)),
       askriftarkort(),
-      fetchAll((a, b) => sb.from('brunakerfi_skyrslur').select('id,fyrirtaeki_id,year,status,bunadur:data->bunadur').order('year', { ascending: false }).order('id', { ascending: false }).range(a, b)).catch(() => [])
+      fetchAll((a, b) => sb.from('brunakerfi_skyrslur').select('id,fyrirtaeki_id,year,status,bunadur:data->bunadur').order('year', { ascending: false }).order('id', { ascending: false }).range(a, b)).catch(() => []),
+      // 11.12.2026 VIRÐI (Agnar: „setja líka svona fyrir brunakerfisþjónustu eins og virði ársskoðunar“): brunakerfisreikningar
+      // ALLRA ára — síðasti reikningur fyrri ára er áætlun kerfisins þar til reikningur ársins kemur.
+      fetchAll((a, b) => sb.from('customer_documents').select('id,fyrirtaeki_id,year,doc_date,amount,invoice_number,is_duplicate')
+        .eq('doc_type', 'reikningur').eq('vidskiptategund', 'brunakerfi').not('fyrirtaeki_id', 'is', null).order('id').range(a, b)).catch(() => [])
     ]);
+    // VIRÐI KERFIS (m. vsk, sami grunnur og Virði ársþjónustu á Fyrirtæki í þjónustu): raun = allir brunakerfisreikningar ársins
+    // (skjöl + sölur appsins, hvert númer einu sinni, kreditnótur dragast frá); annars áætlun = síðasti reikningur fyrri ára;
+    // annars „verð vantar". customer_documents.amount og solur.samtals eru bæði m. vsk.
+    const nrK = x => String(x == null ? '' : x).replace(/\D/g, '');
+    const arAf = x => +x.year || +String(x.doc_date || '').slice(0, 4) || 0;
+    function virdiKerfis(fid) {
+      const seen = new Set(); let raun = 0, n = 0;
+      reiknAllt.forEach(x => {
+        if (+x.fyrirtaeki_id !== fid || x.is_duplicate || x.amount == null || arAf(x) !== arNu) return;
+        const k = nrK(x.invoice_number) || ('d' + x.id); if (seen.has(k)) return; seen.add(k); raun += +x.amount || 0; n++;
+      });
+      solur.forEach(x => {
+        if (+x.customer_id !== fid || x.status !== 'final' || x.is_credit || x.samtals == null || String(x.created_at || '').slice(0, 4) !== String(arNu)) return;
+        const k = nrK(x.num) || ('s' + x.id); if (seen.has(k)) return; seen.add(k); raun += +x.samtals || 0; n++;
+      });
+      if (n) return { virdi: Math.max(0, Math.round(raun)), heimild: 'raun' };
+      const fyrri = reiknAllt.filter(x => +x.fyrirtaeki_id === fid && !x.is_duplicate && +x.amount > 0 && arAf(x) && arAf(x) < arNu)
+        .map(x => ({ d: String(x.doc_date || (arAf(x) + '-01-01')), kr: +x.amount }))
+        .concat(solur.filter(x => +x.customer_id === fid && x.status === 'final' && !x.is_credit && +x.samtals > 0 && String(x.created_at || '').slice(0, 4) < String(arNu))
+          .map(x => ({ d: String(x.created_at || ''), kr: +x.samtals })))
+        .sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0))[0];
+      return fyrri ? { virdi: Math.round(fyrri.kr), heimild: 'aaetlun' } : { virdi: null, heimild: '' };
+    }
     const einMap = {};
     (bunAllt || []).forEach(s => {
       if (!s || !s.fyrirtaeki_id) return;
@@ -109,6 +136,7 @@
       const rk = reikn.filter(x => +x.fyrirtaeki_id === c.id && !x.is_duplicate)[0] || null;
       const sl = solur.filter(x => +x.customer_id === c.id && !x.is_credit && x.status === 'final' && String(x.created_at || '').slice(0, 4) === String(arNu))[0] || null;
       const n = a && +a.unit_count ? +a.unit_count : 0;
+      const vk = virdiKerfis(c.id);
       return {
         kerfi_id: c.id, fyrirtaeki_id: c.id, nafn: c.nafn || '', kennitala: c.kennitala || '', heimilisfang: c.heimilisfang || '', postnumer: c.postnumer || '',
         heiti: 'Brunaviðvörunarkerfi', tegund: n ? n + (n === 1 ? ' eining' : ' einingar') : '',
@@ -124,11 +152,25 @@
         reikningur_at: rk ? (rk.doc_date || arNu + '-01-01') : sl ? sl.created_at : null,
         verd_fast: rk && rk.amount != null ? +rk.amount : sl && sl.samtals != null ? +sl.samtals : null,
         einingar: einMap[c.id] ? einMap[c.id].n : (n || null), einingar_ar: einMap[c.id] ? einMap[c.id].year : null, einingar_askrift: n || null,
-        kostnadur: {}
+        kostnadur: {}, virdi: vk.virdi, virdi_heimild: vk.heimild
       };
     });
     _saekjaRows = rows;
     _saekjaAt = Date.now();
+    // Virði brunakerfisþjónustu ársins: kerfin á áskriftarlistanum (sama og „Kerfi í þjónustu" í 385), búið = skoðað á árinu
+    // (sama regla og „Skoðað"-talan í 385). Reiknað hér, ekki í 418, svo Yfirsýnin fái töluna líka þegar síðan er opnuð í síma.
+    try {
+      const virk = rows.filter(r => r.i_thjonustu), buidR = virk.filter(r => r.skodad_at || r.skyrsla_at);
+      const sum = rr => rr.reduce((t, r) => t + (r.virdi != null ? +r.virdi || 0 : 0), 0);
+      const total = sum(virk), buid = sum(buidR);
+      _virdi = {
+        ar: arNu, total, buid, kerfi: virk.length, buidKerfi: buidR.length, eftirKerfi: virk.length - buidR.length,
+        raunN: virk.filter(r => r.virdi_heimild === 'raun').length, aaetlunN: virk.filter(r => r.virdi_heimild === 'aaetlun').length,
+        vantar: virk.filter(r => r.virdi == null).length,
+        raunKr: virk.filter(r => r.virdi_heimild === 'raun').reduce((t, r) => t + (+r.virdi || 0), 0)
+      };
+      if (window.YfirsynRond && YfirsynRond.geymaBru) YfirsynRond.geymaBru(_virdi);
+    } catch (e) { try { console.warn('[388] virði féll', e && e.message); } catch (_) {} }
     return rows;
   }
 
@@ -195,6 +237,9 @@
     }
     if (window._openCompanySafe) window._openCompanySafe(fid);
   }
+
+  // 418 (Virði brunakerfisþjónustu) les raðirnar héðan — sama sókn og taflan, ekkert sótt tvisvar.
+  window.BrunakerfiSkraGogn = { rows: () => _saekjaRows, virdi: () => _virdi };
 
   function boot() {
     if (!window.Thjonustuskra || !Thjonustuskra.buaTil) { setTimeout(boot, 300); return; }
