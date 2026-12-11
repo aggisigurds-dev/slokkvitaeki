@@ -222,13 +222,22 @@
   function arTekjurHtml(ta) {
     if (!ok(ta) || !Array.isArray(ta.manudir) || ta.manudir.length !== 12) return '<span class="yr-ks">' + led('or') + 'Tekjur ársins ómældar' + (ta && ta.omaelt ? ' — ' + esc(ta.omaelt) : '') + '</span>';
     const M = ta.manudir, H = 40, W = 20, BW = 13;
-    const mx = Math.max(1, ...M.map(m => (m.sl || 0) + (m.bh || 0)));
+    // 11.12.2026 (Agnar: „finna út hvað heildartekjur ársins eru og verða"): SPÁ um árslok. Líðandi mánuður framreiknaður
+    // eftir dögum (til dags ÷ liðnir dagar × dagar mánaðarins); mánuðir sem eftir eru = sami mánuður í fyrra (BH + SL/Stólpi).
+    const nuR = M.find(m => m.til_dags), dNu = new Date(), dLid = dNu.getDate(), dMan = new Date(dNu.getFullYear(), dNu.getMonth() + 1, 0).getDate();
+    const spaNu = nuR ? Math.round(((nuR.sl || 0) + (nuR.bh || 0)) / Math.max(1, dLid) * dMan) : 0;
+    const spaFram = M.filter(m => m.framtid).reduce((t, m) => t + (m.fyrra || 0), 0);
+    const spa = nuR ? ta.alls - ((nuR.sl || 0) + (nuR.bh || 0)) + spaNu + spaFram : null;
+    const spaSl = nuR ? ta.sl_alls - (nuR.sl || 0) + Math.round((nuR.sl || 0) / Math.max(1, dLid) * dMan) + M.filter(m => m.framtid).reduce((t, m) => t + (m.fyrra_sl || 0), 0) : null;
+    const spaBh = spa != null ? spa - spaSl : null;
+    const mx = Math.max(1, spaNu, ...M.map(m => (m.sl || 0) + (m.bh || 0)));
     let s = '';
     M.forEach((m, i) => {
       const x = (i * W + (W - BW) / 2).toFixed(1), mi = +String(m.man).slice(5, 7) - 1;
       if (m.framtid) { s += '<rect x="' + x + '" y="' + (H - 1.5) + '" width="' + BW + '" height="1.5" rx=".7" class="yr-yf"/>'; return; }
       const sl = m.sl || 0, st = Math.min(sl, m.stolpi || 0), bh = m.bh || 0;
       const hb = bh / mx * H, hs = (sl - st) / mx * H, hst = st / mx * H;
+      if (m.til_dags && spaNu > (m.sl || 0) + (m.bh || 0)) s += '<rect x="' + x + '" y="' + (H - spaNu / mx * H).toFixed(1) + '" width="' + BW + '" height="' + (spaNu / mx * H).toFixed(1) + '" rx="1.2" class="yr-yspa"><title>' + esc(MANUDUR[mi] || m.man) + ' spá: ' + isk(spaNu) + ' kr (til dags framreiknað á ' + dMan + ' daga)</title></rect>';
       s += '<g><title>' + esc(MANUDUR[mi] || m.man) + (m.til_dags ? ' til dags' : '') + ': ' + isk(sl + bh) + ' kr ' + (ta.vsk ? 'm.' : 'án') + ' vsk · SL ' + isk(sl) + (st ? ' (þar af Stólpi ' + isk(st) + ')' : '') + ' · BH ' + isk(bh) + '</title>';
       let y = H;
       if (hb > .3) { y -= hb; s += '<rect x="' + x + '" y="' + y.toFixed(1) + '" width="' + BW + '" height="' + hb.toFixed(1) + '" rx="1.2" class="yr-cb"/>'; }
@@ -236,8 +245,10 @@
       if (hst > .3) { y -= hst; s += '<rect x="' + x + '" y="' + y.toFixed(1) + '" width="' + BW + '" height="' + hst.toFixed(1) + '" rx="1.2" class="yr-cs yr-cst"/>'; }
       s += '</g>';
     });
-    return '<a class="yr-lk yr-yr" href="' + SIDA.tekjur.h + '" title="' + esc('Tekjur ' + ta.ar + ' per mánuð: ' + (ta.regla || '') + '\nOpna ' + SIDA.tekjur.t) + '">' +
+    const spaT = spa != null ? '\nSpá um árslok: ' + isk(spa) + ' kr (SL ' + isk(spaSl) + ' · BH ' + isk(spaBh) + '). ' + (MANUDUR[+String(nuR.man).slice(5, 7) - 1] || 'Mánuðurinn') + ' til dags ' + isk((nuR.sl || 0) + (nuR.bh || 0)) + ' kr á ' + dLid + ' dögum, framreiknað á ' + dMan + ' daga = ' + isk(spaNu) + ' kr' + (spaFram ? '; mánuðir sem eftir eru eins og í fyrra: ' + isk(spaFram) + ' kr' : '') + '. Félögin eru sýnd hvort fyrir sig.' : '';
+    return '<a class="yr-lk yr-yr" href="' + SIDA.tekjur.h + '" title="' + esc('Tekjur ' + ta.ar + ' per mánuð: ' + (ta.regla || '') + spaT + '\nOpna ' + SIDA.tekjur.t) + '">' +
       '<span class="yr-yh">Tekjur ' + esc(ta.ar) + '<b>' + mkr(ta.alls, 1) + ' m</b></span>' +
+      (spa != null ? '<span class="yr-yspa-l">Spá árslok <b>' + mkr(spa, 1) + ' m</b> · SL ' + mkr(spaSl, 1) + ' · BH ' + mkr(spaBh, 1) + '</span>' : '') +
       '<svg viewBox="0 0 240 ' + H + '" aria-hidden="true">' + s + '</svg>' +
       '<span class="yr-ym">' + M.map(m => { const mi = +String(m.man).slice(5, 7) - 1; return '<span' + (m.til_dags ? ' class="yr-nu"' : '') + '>' + esc((MAN[mi] || '?').charAt(0).toUpperCase()) + '</span>'; }).join('') + '</span>' +
       '<span class="yr-yl"><i class="yr-ldsl"></i>SL <b>' + mkr(ta.sl_alls, 1) + '</b><i class="yr-ldbh"></i>BH <b>' + mkr(ta.bh_alls, 1) + '</b></span>' +
@@ -308,43 +319,15 @@
     const fra = T[3].fra, til = T[3].til, mi = manOf(fra);
     const ar = +String(fra).slice(0, 4), dim = new Date(ar, mi + 1, 0).getDate();
     const dagurNu = +String(til).slice(8, 10);
-    const rod = (rek.rod || []).filter(r => r.d >= fra && r.d <= til).map(r => ({ d: r.d, sl: mv(r.sl || 0), bh: mv(r.bh || 0) }));
-    const vmax = Math.max(fyrr || 0, v || 0) * 1.04 || 1;
-    const B = 66, H = 60, x = i => ((i + 0.5) / dim * 240);
-    const y = val => (B - val / vmax * H).toFixed(1);
-    let cum = 0; const pts = ['0,' + B];
-    const dagMax = Math.max(1, ...rod.map(r => (r.sl || 0) + (r.bh || 0)));
-    let bars = '', helgar = '';
-    for (let i = 0; i < dim; i++) {
-      const wd = new Date(ar, mi, i + 1).getDay();
-      if (wd === 0 || wd === 6) helgar += '<rect x="' + (i / dim * 240).toFixed(1) + '" y="0" width="' + (240 / dim).toFixed(1) + '" height="' + B + '" class="yr-we"/>';
-    }
-    rod.forEach(r => {
-      const i = +String(r.d).slice(8, 10) - 1;
-      cum += (r.sl || 0) + (r.bh || 0);
-      pts.push(x(i).toFixed(1) + ',' + y(cum));
-      const hb = (r.bh || 0) / dagMax * 20, hs = (r.sl || 0) / dagMax * 20, bx = (x(i) - 2.4).toFixed(1);
-      if (hb > .2) bars += '<rect x="' + bx + '" y="' + (B - hb).toFixed(1) + '" width="4.8" height="' + hb.toFixed(1) + '" rx="1" class="yr-cb"/>';
-      if (hs > .2) bars += '<rect x="' + bx + '" y="' + (B - hb - hs).toFixed(1) + '" width="4.8" height="' + hs.toFixed(1) + '" rx="1" class="yr-cs"/>';
-    });
-    const ex = x(dagurNu - 1).toFixed(1), ey = y(cum);
-    const fyrrY = y(fyrr || 0);
+    // 11.12.2026 (Agnar, rautt X yfir „nóvember allur"-gröfið → „Já, gera það"): dag-fyrir-dag gröfið er farið úr reitnum;
+    // það er áfram í Rekstrarskýrslunni. Talan, prósentan af fyrri mánuði og SL/BH standa.
     const p = pct(v, fyrr), lidid = Math.round(dagurNu / dim * 100);
     const fyrriNafn = MANUDUR[manOf(T[4].fra)] || 'fyrri mánuður';
-    return '<div class="yr-k" title="Virði ' + esc(MANUDUR[mi] || '') + ' MEÐ VSK (Rekstrarskýrslan × 1,24), uppsafnað dag fyrir dag: SL tekjur ' + isk(sl) + ' kr + BH áunnið ' + isk(bh) + ' kr. Strikalína = allur ' + esc(fyrriNafn) + ' (' + isk(fyrr) + ' kr). ' + lidid + ' % af mánuðinum liðið.">' +
+    return '<div class="yr-k" title="Virði ' + esc(MANUDUR[mi] || '') + ' MEÐ VSK (Rekstrarskýrslan × 1,24), uppsafnað dag fyrir dag: SL tekjur ' + isk(sl) + ' kr + BH áunnið ' + isk(bh) + ' kr. Allur ' + esc(fyrriNafn) + ': ' + isk(fyrr) + ' kr. ' + lidid + ' % af mánuðinum liðið.">' +
       // stutt mánaðarheiti (25.11: „VIRÐI NÓVEMBER án vsk" var skorið í „án vsl", 148/184 px) — fullt heiti í title flísarinnar
       '<span class="yr-kl">' + ic('virdi') + 'Virði ' + esc(MAN[mi] ? MAN[mi] + '.' : '') + '<em>m. vsk</em></span>' +
       '<span class="yr-row">' + lk('rekstur', mkr(v) + '<small>m</small>', 'yr-kn', 'Virði ' + (MANUDUR[mi] || '') + ' til dags: ' + isk(v) + ' kr m. vsk') + (p != null ? '<span class="yr-kp ' + (p >= lidid ? 'yr-g' : 'yr-o') + '" style="margin-left:auto">' + p + ' % af ' + esc(MAN[manOf(T[4].fra)] || '') + '.</span>' : '') + '</span>' +
       '<span class="yr-ks" title="SL = tekjur eftir söludegi (önnur regla en „Unnið í mánuðinum“, sem miðar við skoðunarmánuð/klart_at). BH = unnið, sama tala og í „Unnið í mánuðinum“.">' + lk('tekjur', 'SL sala <b>' + mkr(sl) + '</b>', '', 'SL sala ' + isk(sl) + ' kr m. vsk') + ' · ' + lk('rekstur', 'BH <b>' + mkr(bh) + '</b>', '', 'BH unnið ' + isk(bh) + ' kr m. vsk') + '</span>' +
-      '<a class="yr-lk yr-scr" href="' + REKSTUR_URL + '" target="_blank" rel="noopener" title="Dag fyrir dag í Rekstrarskýrslu Brunahólfs ↗"><svg viewBox="0 0 240 66" aria-hidden="true">' + helgar +
-        '<rect x="' + (dagurNu / dim * 240).toFixed(1) + '" y="0" width="' + (240 - dagurNu / dim * 240).toFixed(1) + '" height="' + B + '" fill="url(#yrFut)"/>' +
-        '<line x1="0" y1="' + fyrrY + '" x2="240" y2="' + fyrrY + '" stroke="#9fb0cc" stroke-width="1" stroke-dasharray="4 3" opacity=".8"/>' + bars +
-        '<path d="M' + pts.join(' L') + ' L' + ex + ',' + B + ' Z" fill="url(#yrArea)"/>' +
-        '<path class="yr-ln" d="M' + pts.join(' L') + '" fill="none" stroke="#ffb066" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"/>' +
-        '<circle cx="' + ex + '" cy="' + ey + '" r="3.8" fill="url(#yrKnob)" stroke="#ff8a1f" stroke-width="1.6"/>' +
-      '</svg>' +
-      '<span class="yr-cl" style="left:8px;top:' + Math.max(2, (fyrrY / B * 100 - 2)).toFixed(0) + '%">' + esc(fyrriNafn) + ' allur ' + mkr(fyrr) + '</span>' +
-      '<div class="yr-ax"><span style="left:5%">1.' + (mi + 1) + '</span><span class="yr-nu" style="left:' + ((dagurNu - .5) / dim * 100).toFixed(1) + '%">í dag</span><span style="left:93%">' + dim + '.' + (mi + 1) + '</span></div></a>' +
       (D ? arTekjurHtml(D.tekjur_ar) : '') +
       '<span class="yr-kf">' + heimildLed(rek, 'Payday SL') + 'Payday SL<s>|</s>' + heimildLed(rek, 'Tímavera') + 'Tímavera ' + dd(rek.ferskleiki && rek.ferskleiki.timavera && rek.ferskleiki.timavera.nyjast) + '</span>' +
     '</div>';
@@ -913,6 +896,7 @@
       // 25.11: „474 af 614 stöðum" var skorið (88/114 px í 1700 px glugga) — brotnar heldur; mælt: hvorki flís né rönd hækka
       '.yr-rt .yr-ks{white-space:normal;overflow:visible}',
       '.yr-bl{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#b8c6dd;white-space:nowrap}.yr-bl span{display:inline-flex;align-items:center;gap:6px}.yr-bl b{font-weight:600;color:#fff}',
+      '.yr-yspa{fill:none;stroke:#f2c14e;stroke-width:1;stroke-dasharray:2 2;opacity:.85}.yr-yspa-l{display:block;font-size:11px;color:#b8c6dd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:1px 0 3px}.yr-yspa-l b{color:#f8d98d;font-weight:600}',
       '.yr-sl{display:flex;flex-direction:column;gap:3px;padding:5px 8px;border-radius:9px;background:rgba(0,8,22,.35);box-shadow:inset 0 1px 3px rgba(0,0,0,.6)}.yr-sund{font-size:11.5px}.yr-sund span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis}',
       // virði — innfelldur skjár
       '.yr-scr{position:relative;padding:6px 6px 0;border-radius:10px;background:linear-gradient(180deg,rgba(0,6,20,.6),rgba(0,6,20,.35));box-shadow:inset 0 2px 6px rgba(0,0,0,.75),0 1px 0 rgba(255,255,255,.09)}',

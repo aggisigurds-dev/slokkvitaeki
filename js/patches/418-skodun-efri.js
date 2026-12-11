@@ -454,7 +454,7 @@
     var total = summa(bord), buidM = summa(buidR), eftirM = summa(eftirR);
     var deil = total >= 1e6 ? 1e6 : 1e3, ein = total >= 1e6 ? 'm.kr' : 'þ.kr';
     var medal = medVerd ? total / medVerd : NaN;
-    var iTofl = root.querySelectorAll('table._sk-tbl tbody tr._sk-row').length || root.querySelectorAll('._sk-card').length;
+    var iTofl = root.querySelectorAll('table._sk-tbl tbody tr._sk-row').length || root.querySelectorAll('._sk-card:not(._sk-samtals)').length;
     var pctBord = alls ? Math.round(buid / alls * 100) : NaN;
     var eftirMax = Math.max(1, eftir);
     var manN = []; for (var i = 1; i <= 12; i++) manN[i] = bord.filter(function (r) { return r.skodunarmanudur === i; }).length;
