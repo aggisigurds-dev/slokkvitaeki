@@ -391,14 +391,14 @@
       cardB = '<div class="yr-lbreid">' + kort('Reikningar í kerfið — aðalverkið', 'Stólpi → kerfi',
         '<div class="yr-lb2"><div class="yr-lbf"><span class="yr-lbh">Komið inn<em>' + tala(KK) + ' af ' + tala(SA) + ' í Stólpa</em></span>' +
           brunnur(bogi(tP == null ? null : tP / 100, rlit, tP == null ? '—' : tP + '<small>%</small>', 'komið inn'),
-            '<span class="yr-kn">' + tala(r.eftir) + '<small>þjónustureikningar eftir að tengja</small></span>' +
-            '<span class="yr-kp yr-ks" title="Staðgreitt-búðarsölur í Stólpa 2023–26 — þarf ekki að tengja 2023–24 (Agnar 11.12.2026)">' + tala(SG) + ' búðarsölur — sleppum 23–24</span>' +
+            '<span class="yr-kn">' + tala(SA - KK) + '<small>reikningar eftir í Stólpa</small></span>' +
+            '<span class="yr-kp yr-ks" title="Staðgreitt-búðarsölur í Stólpa 2023–26 — þarf ekki að tengja 2023–24 (Agnar 11.12.2026); gloppan er að mestu þessar">' + tala(SG) + ' búðarsölur — sleppum 23–24</span>' +
             (fin(daudir) ? '<span class="yr-kp ' + (daudir ? 'yr-r' : 'yr-g') + '" title="Hlekkir á skjöl sem svara ekki lengur — þarf að endurtengja">' + (daudir ? tala(daudir) + ' dauðir hlekkir' : 'engir dauðir hlekkir') + '</span>' : '')) +
           '<span class="yr-lyf">Komið inn eftir þjónustutegund</span>' + teg +
           skyring([{ led: 'gr', t: 'Slökkvitæki', n: uU }, { led: 'bl', t: 'Brunakerfi', n: uB }, { led: 'am', t: 'Búðarsala', n: uD }, { led: 'gy', t: 'Óvíst', n: uO }]) +
           '</div>' +
           '<div class="yr-lbf"><span class="yr-lbh">Eftir ári<em>komið inn af Stólpa alls</em></span><div class="yr-fvs">' + fv + '</div></div></div>',
-        led(rlit) + '100%-línan = heildarfjöldi reikninga úr Stólpa · gloppan er að mestu Staðgreitt-búðarsölur sem þarf ekki að tengja — þjónustureikningar 2023–24 eru eftir' +
+        led(rlit) + '100%-línan = heildarfjöldi reikninga úr Stólpa · úttektarreikningar 2023–24 eru tengdir — gloppan er að mestu búðarsölur sem þarf ekki að tengja' +
         '<a class="yr-lnk" href="' + BHS + '/#gagnagrunnur" target="_blank" rel="noopener">Opna Gagnagrunn ↗</a>') + '</div>';
     }
     return '<div class="yr-grid yr-lg yr-lgs">' + cardA + heilleikiKort(k) + cardB + minniKort(k, maelt) + hunterKort(k) + agentarLoturKort(k) + '</div>';
