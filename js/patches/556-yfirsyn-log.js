@@ -269,7 +269,7 @@
   const kassiGG = (lit, heiti, n) => '<span class="yr-lbk">' + led(lit) + '<i>' + esc(heiti) + '</i><b>' + tala(n) + '</b></span>';
   function gagnagrunnurHtml(gg) {
     if (!ok(gg) || !Array.isArray(gg.ar)) return '<div class="yr-lbreid">' + omaeltKort('Gagnagrunnur · gangurinn', gg) + '</div>';
-    const A = gg.ar.filter(x => x.excel_reikn || x.kerfi_reikn);
+    const A = gg.ar.filter(x => x.excel_reikn > 0);   // fela ár án Excel-reikninga (2020–2022: „6/0", „31/0", „41/0") — Agnar 11.12.2026 „jú fela 2020-2022"
     if (!A.length) return '<div class="yr-lbreid">' + omaeltKort('Gagnagrunnur · gangurinn', { omaelt: 'engin ár með gögnum' }) + '</div>';
     const p = (a, b) => b > 0 ? Math.round(a / b * 100) : null;
     const v = A[A.length - 1];                                 // nýjasta árið með gögnum (2026 í dag)
@@ -314,9 +314,9 @@
     let daudir = null, A = null;
     const gg = k.gagnagrunnur;
     if (ok(gg) && Array.isArray(gg.ar)) {
-      A = gg.ar.filter(x => x.excel_reikn || x.kerfi_reikn);
-      daudir = gg.ar.reduce((s, x) => s + (x.hlekkir_daudir || 0), 0);
+      A = gg.ar.filter(x => x.excel_reikn > 0);   // sömu síun og gagnagrunnurHtml: fela ár án Excel-reikninga (2020–2022) úr línum OG summum
       if (A.length) {
+        daudir = A.reduce((s, x) => s + (x.hlekkir_daudir || 0), 0);
         const ex = A.reduce((s, x) => s + (x.excel_reikn || 0), 0), kk = A.reduce((s, x) => s + (x.kerfi_reikn || 0), 0);
         const vantar = A.reduce((s, x) => s + (x.vantar_i_kerfi || 0), 0);
         if (ex) B.push({ key: 'reikn', heiti: 'Reikningar í kerfið', bu: kk, alls: ex, eftir: vantar, v: 3 });
@@ -597,5 +597,5 @@
     ].join('\n');
   }
 
-  window.YfirsynLog = { html, css, smellur, load, ljos, athygli, S, version: '2026-12-11b' };
+  window.YfirsynLog = { html, css, smellur, load, ljos, athygli, S, version: '2026-12-11c' };
 })();
