@@ -451,9 +451,11 @@
     const lnk = REKSTUR_URL + '#tekjulidir', fjarm = 'https://brunaholf.netlify.app/#fjarmalyfirlit';
     const nm = r ? (MANUDUR[manOf(r.idag)] || 'mánuðinum') : 'mánuðinum';
     const aj = rek && rek.ferskleiki && rek.ferskleiki.ajour && rek.ferskleiki.ajour.nyjast;
+    // 11.12.2026 (Agnar): + Gagnagrunnur-flipinn (brunaholf #gagnagrunnur).
     // 11.12.2026 (Agnar): tengill á Rekstrarskýrsluna (Þetta ár / Síðasta ár, tekjuliðir) við hlið Fjármála-yfirlits.
     const kf = '<span class="yr-fms"><a class="yr-fm" href="' + REKSTUR_URL + '" target="_blank" rel="noopener" title="Rekstrarskýrsla: tekjur dagsins, mánaðarins og ársins (þetta ár og síðasta ár) ↗">Rekstrarskýrsla →</a>' +
-      '<a class="yr-fm" href="' + fjarm + '" target="_blank" rel="noopener" title="Fjármála-yfirlit: ógreitt, ósent og unnið en ekki gefið út">Fjármála-yfirlit →</a></span>' +
+      '<a class="yr-fm" href="' + fjarm + '" target="_blank" rel="noopener" title="Fjármála-yfirlit: ógreitt, ósent og unnið en ekki gefið út">Fjármála-yfirlit →</a>' +
+      '<a class="yr-fm" href="https://brunaholf.netlify.app/#gagnagrunnur" target="_blank" rel="noopener" title="Gagnagrunnur: Excel-reikningsyfirlit borið saman við kerfið, ár fyrir ár ↗">Gagnagrunnur →</a></span>' +
       '<span class="yr-kf">' + heimildLed(rek, 'Tímavera') + 'Tímavera<s>|</s>' + heimildLed(rek, 'Ajour (göt)') + 'göt: Ajour ' + esc(dd(aj)) + '</span>';
     const om = (nafn, astaeda) => '<div class="yr-well"><span class="yr-v">' + esc(nafn) + ' <span class="yr-e">ómælt</span></span><span class="yr-n" title="' + esc(astaeda) + '">' + esc(astaeda) + '</span></div>';
     let wells;
