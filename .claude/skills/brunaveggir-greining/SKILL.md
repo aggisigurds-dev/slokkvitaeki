@@ -47,7 +47,8 @@ EI-merki (`EI60`, `EI90`, `R120/EI60` …) á vegg þýðir alltaf brunaveggur. 
 
 ## Aðferðin sem virkar (aðferð 2, 11.12.2026)
 
-Á vigur-PDF úr Ajour (pymupdf `get_drawings()`):
+Á vigur-PDF úr Ajour (pymupdf `get_drawings()`). Skref 1–6 ná aðeins láréttum og lóðréttum veggjum; skref 7 nær
+veggjum á ská.
 
 1. **Línugerðir.**
 
@@ -59,7 +60,9 @@ EI-merki (`EI60`, `EI90`, `R120/EI60` …) á vegg þýðir alltaf brunaveggur. 
    | 0,99 pt | Málsetningar |
    | 0,28 / 0,34 pt | Smáatriði |
 
-   Hlutfallið getur verið annað hjá öðrum hönnuði. Mældu línuþykktirnar á nýju blaði áður en þú treystir þeim.
+   **Þykktin er ekki sú sama á öllum blöðum, jafnvel í sama verki:** léttir veggir eru 0,51 pt á A1001 b en 0,43 pt á
+   L170-blöðunum. Tólið les 0,40–0,55 pt. Mældu þykktirnar við nokkur göt á nýju blaði (`get_drawings()` innan 8 pt)
+   áður en þú treystir mörkunum.
 2. **Veggbútar.** Tvær samsíða línur sömu gerðar eru einn veggur. Fjarlægðin milli þeirra er þykktin: 3–14 pt fyrir steypu
    og 1,5–8 pt fyrir léttan vegg. Bútar á sömu línu (miðja ±2,5 pt) sameinast yfir bil allt að 37 pt (≈ 1,3 m, hurðaop).
 3. **Útveggir út.** Teiknaðu alla bútana á raster og lokaðu með 5 m morfólógískri lokun. Ytri útlína stærsta flatar
@@ -75,6 +78,13 @@ EI-merki (`EI60`, `EI90`, `R120/EI60` …) á vegg þýðir alltaf brunaveggur. 
    - Léttir veggir koma aðeins inn ef EI- eða hurðarmerki er við þá.
 6. **Sameina við aðferð 1** (EI-merki → næsta veggflötur). Aðferð 1 heldur sér öll. Úr aðferð 2 bætast við þeir hlutar
    sem eru > 10 px frá aðferð 1 og ≥ 20 px langir.
+
+7. **EI-merki í allar áttir** (Agnar: „EI60 EI30 EI90 lestur frá öllum áttum til að finna veggina“). Lestu
+   merkin með `get_text('dict')`, þar sem hver lína hefur stefnu (`dir`), svo merki á ská lesast líka. Merki sem hefur
+   engan brunavegg innan 40 px smellur á næstu svörtu veggjarlínu (0,40–0,9 pt) **í sömu stefnu og textinn** (±10°,
+   innan 25 pt). Merkið smellur líka á miðlínu grárrar steypufyllingar án útlínu. Tól: `tools/skraning-brunaveggir-smella.py`.
+   Þannig fundust 45° veggir brunastúkna á L170 K0. Merki í skýringarreit (hægri jaðar) og lyftuhurðir (`EI2 60-C`)
+   standa eftir og eru í lagi.
 
 **Skannað blað (engin vigurgögn), til dæmis 1. hæð:** arkitektinn litar oft brunaveggi rauða. Tólið les þá með `--rautt`:
 
@@ -138,6 +148,8 @@ Lestur niðurstöðunnar:
 
 ## Aldrei
 
+- **Bættu aldrei inn með því að endurgera blað. Settu nýja búta aftast í `seg`.** Um leið og Agnar felur bút á blaði
+  (sjá `brunaveggirFaldir`) eru hnit bútanna frosin. Sannreyndu eftir birtingu að hvert falið hnit sé enn í skránni.
 - **Aldrei endurgera blað sem Agnar hefur yfirfarið.** `brunaveggirFaldir` vísar í nákvæm hnit bútanna, svo ný hnit láta
   falda bútana birtast aftur. A1001 b (t93) er frosið.
 - **Aldrei skrifa `ekkiBv`** (valið „Ekki brunaveggur“) eða færa göt án orða Agnars. Það breytir kreditinu. Skilaðu
@@ -155,3 +167,10 @@ Lestur niðurstöðunnar:
   - Skannaða 1. hæðin hafði rauða brunaveggi arkitektsins, sem var fljótlegast og nákvæmast.
 - **11.12.2026, litir í hliðarstiku.** Lög með lituðum hringjum þurfa `skr_log.litur`. Eitt lag: `#hex`. Fleiri: `#hex Skýring|#hex Skýring`.
   Án þess sýnir hliðarstikan bara gráan fagkassa.
+- **11.12.2026, seinni umferð.**
+  - Á L170 K −1 voru um 100 göt í „léttum EI-vegg“ fjarri brunaveggjum. Orsökin var 0,43 pt línuþykkt, ekki aðferðin.
+    Með 0,40–0,55 pt bættust 23 bútar við og 68 af götunum lentu á vegg. Á A1001 b var árangurinn óbreyttur.
+  - Mæling sem virkar: telja EI-merki án brunaveggjar innan 40 px. Fá munaðarlaus merki þýða að kortið er nær fullt.
+  - Vercel-bygging getur fallið á `next/font` (Google-letur, `Cannot read properties of null`). Það er ekki kóðinn:
+    tómt commit endurkeyrir bygginguna.
+
