@@ -108,17 +108,18 @@
       });
       if (n) return { virdi: Math.max(0, Math.round(raun)), heimild: 'raun' };
       // 11.12.2026 (Agnar: „gróf áætlun … reiknast þá líka inn í virði … brunakerfisþjónustu"): handvirk áætlun (560) kemur
-      // næst á eftir reikningi ársins; svo verðlögð skýrsla ársins (drög eða lokin, án reiknings); svo síðasti reikningur fyrri ára.
+      // næst á eftir reikningi ársins; svo síðasti reikningur fyrri ára; verð skýrslu ársins (drög) fyllir AÐEINS „verð vantar"
+      // — mælt 11.12: drög ofar fyrri reikningi færðu Center Hótel Klöpp úr reikningi á óklárað drag.
       const hv = window.VirdiAaetlun ? VirdiAaetlun.kr(fid, arNu, 'brunakerfi') : 0;
       if (hv > 0) return { virdi: hv, heimild: 'handvirk' };
-      const dv = drogVerd(fid);
-      if (dv > 0) return { virdi: dv, heimild: 'drog' };
       const fyrri = reiknAllt.filter(x => +x.fyrirtaeki_id === fid && !x.is_duplicate && +x.amount > 0 && arAf(x) && arAf(x) < arNu)
         .map(x => ({ d: String(x.doc_date || (arAf(x) + '-01-01')), kr: +x.amount }))
         .concat(solur.filter(x => +x.customer_id === fid && x.status === 'final' && !x.is_credit && +x.samtals > 0 && String(x.created_at || '').slice(0, 4) < String(arNu))
           .map(x => ({ d: String(x.created_at || ''), kr: +x.samtals })))
         .sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0))[0];
-      return fyrri ? { virdi: Math.round(fyrri.kr), heimild: 'aaetlun' } : { virdi: null, heimild: '' };
+      if (fyrri) return { virdi: Math.round(fyrri.kr), heimild: 'aaetlun' };
+      const dv = drogVerd(fid);
+      return dv > 0 ? { virdi: dv, heimild: 'drog' } : { virdi: null, heimild: '' };
     }
     const einMap = {};
     (bunAllt || []).forEach(s => {
