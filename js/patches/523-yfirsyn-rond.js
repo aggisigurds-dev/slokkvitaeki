@@ -33,7 +33,7 @@
   const YL = () => window.YfirsynLog || null;
   let _hver = '';                        // nafn þess sem borðið er teiknað fyrir (html(n)); lagið er val hvers og eins, Vidmot er sameiginlegt
   const lagLykill = () => LAG_LYKILL + (_hver ? '.' + _hver : '');
-  const lagNu = () => { const v = vmLesa(lagLykill(), 'rekstur'); return YL() && (v === 'gogn' || v === 'kerfi') ? v : 'rekstur'; };
+  const lagNu = () => { const v = vmLesa(lagLykill(), 'rekstur'); return YL() && (v === 'gogn' || v === 'kerfi' || v === 'klara') ? v : 'rekstur'; };
   let _snua = false;                    // snúningurinn spilast aðeins í fyrstu teikningu eftir smell á rofann
   const NYTT = 10 * 60000;              // sótt aftur eftir 10 mín. þegar borðið teiknast
   const REKSTUR_URL = 'https://brunaholf.netlify.app/rekstur';
@@ -639,7 +639,8 @@
     const nu = lagNu();
     const b = (v, t, titill) => '<button type="button" data-t5="yr-lag" data-v="' + v + '" aria-pressed="' + (nu === v) + '" title="' + esc(titill) + '">' + (v === 'rekstur' ? '' : led(YL().ljos(v))) + t + '</button>';
     return '<div class="yr-seg yr-seg-lag" role="group" aria-label="Lag yfirsýnar">' + b('rekstur', 'Rekstur', 'Tölur rekstursins') +
-      b('gogn', 'Gögn', 'Gögn og innsog: hvenær hver gagnalind og hvert pósthólf var síðast lesið, með tökkum') + b('kerfi', 'Kerfi', 'Kerfið: tengingar, vélar, gagnagrunnur, kúnnaminni, útgáfa') + '</div>';
+      b('gogn', 'Gögn', 'Gögn og innsog: hvenær hver gagnalind og hvert pósthólf var síðast lesið, með tökkum') + b('kerfi', 'Kerfi', 'Kerfið: tengingar, vélar, gagnagrunnur, kúnnaminni, útgáfa') +
+      b('klara', 'Klára', 'Allt sem á eftir að fylla inn til að klára kerfið — reikningar, kúnnaminni, sölulisti og lotur í einu yfirliti') + '</div>';
   }
   const hamRofi = virkur => '<div class="yr-seg" role="group" aria-label="Stærð yfirsýnar">' +
     '<button type="button" data-t5="yr-ham" data-v="lina" aria-pressed="' + (virkur === 'lina') + '">Lína</button>' +
@@ -714,7 +715,7 @@
     const lag = lagNu();
     if (lag !== 'rekstur') {            // undirlag: sami rammi og haus, innihaldið úr 556. Sést líka í Línu-ham (smellur á lag opnar það).
       const snua = _snua; _snua = false;
-      return '<div class="yr-fr">' + DEFS + '<section class="yr-mb" aria-label="Yfirsýn · ' + (lag === 'gogn' ? 'gögn og innsog' : 'kerfi') + '">' + topHtml(n, ctx, rek, D && D.timavera) + YL().html(lag, snua) + '</section></div>';
+      return '<div class="yr-fr">' + DEFS + '<section class="yr-mb" aria-label="Yfirsýn · ' + (lag === 'gogn' ? 'gögn og innsog' : lag === 'klara' ? 'að klára kerfið' : 'kerfi') + '">' + topHtml(n, ctx, rek, D && D.timavera) + YL().html(lag, snua) + '</section></div>';
     }
     if (ham === 'lina') return '<div class="yr-fr yr-fr-l"><section class="yr-mb" aria-label="Yfirsýn">' + linaHtml(ctx, D, rek) + '</section></div>';
     let midja;
@@ -825,7 +826,7 @@
   function smellur(el) {
     const a = el && el.dataset && el.dataset.t5;
     if (a === 'yr-ham') { vmSetja(HAM_LYKILL, el.dataset.v === 'lina' ? 'lina' : 'rond'); notify(); return true; }
-    if (a === 'yr-lag') { const v = el.dataset.v; const nytt = v === 'gogn' || v === 'kerfi' ? v : 'rekstur'; _snua = nytt !== 'rekstur' && nytt !== lagNu(); vmSetja(lagLykill(), nytt); notify(); return true; }
+    if (a === 'yr-lag') { const v = el.dataset.v; const nytt = v === 'gogn' || v === 'kerfi' || v === 'klara' ? v : 'rekstur'; _snua = nytt !== 'rekstur' && nytt !== lagNu(); vmSetja(lagLykill(), nytt); notify(); return true; }
     if (a === 'yr-sam' || a === 'yr-sam-allt' || a === 'yr-prof') return !!(YL() && YL().smellur(el));
     if (a === 'yr-fara') { try { location.hash = '#' + (el.dataset.to || ''); } catch (_) {} return true; }
     if (a === 'yr-refresh') { allsherjar(); return true; }

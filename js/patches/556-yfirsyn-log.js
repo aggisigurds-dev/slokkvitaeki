@@ -70,7 +70,16 @@
   const kikja = () => { if (!S.loading && !S.bannad && (!S.at || Date.now() - S.at > NYTT)) setTimeout(() => load(), 0); };
 
   // Ljós lagsins á rofanum: versta staða þess. Grátt þar til mælt er eða ef kallið brást.
-  function ljos(lag) { kikja(); return S.d && S.d.ljos && S.d.ljos[lag] ? S.d.ljos[lag] : 'gy'; }
+  // 'klara' er reiknað CLIENT-megin úr D.kerfi (þjónninn gefur ekki ljos.klara) — sama vegna heildarprósenta og klaraHtml notar.
+  function ljos(lag) {
+    kikja();
+    if (lag === 'klara') {
+      if (!S.d || !S.d.kerfi) return 'gy';
+      const p = klaraMal(S.d.kerfi).pct;
+      return p == null ? 'gy' : p >= 0.9 ? 'gr' : p >= 0.6 ? 'or' : 'rd';
+    }
+    return S.d && S.d.ljos && S.d.ljos[lag] ? S.d.ljos[lag] : 'gy';
+  }
   // Rauð atriði undirlaganna fyrir „Þarf athygli" á forsíðulaginu (523 athygli()).
   function athygli() {
     const a = S.d && Array.isArray(S.d.athygli) ? S.d.athygli : [];
@@ -291,6 +300,90 @@
       '<a class="yr-lnk" href="' + BHS + '/#gagnagrunnur" target="_blank" rel="noopener">Opna Gagnagrunn ↗</a>') + '</div>';
   }
 
+  /* ── LAG 4: KLÁRA — allt sem á eftir að fylla inn til að klára kerfið ────────── */
+  // Agnar 11.12.2026 (beiðni #34): „4. flipann þarna sem samantekt yfir allt sem ég er að reyna að filla inn til að klára
+  // kerfið almennilega." SAMSETNING úr gögnum sem eru ÞEGAR í D.kerfi (gagnagrunnur, minni, hunter, lotur) — engin ný SQL.
+  // Hver braut: búið / alls + hve mikið er eftir. Heildarprósentan er VEGIN — gagnagrunnurinn (reikningar í kerfið) er
+  // aðalverkið (×3), kúnnaminni ×2, sölulisti ×1, lotur ×1. „atriði eftir" = vantandi reikningar + dauðir hlekkir + félög án
+  // færslu + óútfylltir sölulista-reitir + lotur án skráningar. Hver braut varin: ómæld braut telur hvorki í prósentu né
+  // fjölda (sést ekki, hrynur ekki). Þetta er roll-up af því sem Gögn/Kerfi sýna þegar — athygli() á forsíðunni er ósnert.
+  const KL_BRAUT = { reikn: { kl: 'yr-s-am', led: 'am' }, daudir: { kl: 'yr-s-rd', led: 'rd' }, minni: { kl: 'yr-s-b2', led: 'bl' }, hunter: { kl: 'yr-s-gy', led: 'gy' }, lotur: { kl: 'yr-s-gr', led: 'gr' } };
+  function klaraMal(k) {
+    k = k || {};
+    const B = [];
+    let daudir = null, A = null;
+    const gg = k.gagnagrunnur;
+    if (ok(gg) && Array.isArray(gg.ar)) {
+      A = gg.ar.filter(x => x.excel_reikn || x.kerfi_reikn);
+      daudir = gg.ar.reduce((s, x) => s + (x.hlekkir_daudir || 0), 0);
+      if (A.length) {
+        const ex = A.reduce((s, x) => s + (x.excel_reikn || 0), 0), kk = A.reduce((s, x) => s + (x.kerfi_reikn || 0), 0);
+        const vantar = A.reduce((s, x) => s + (x.vantar_i_kerfi || 0), 0);
+        if (ex) B.push({ key: 'reikn', heiti: 'Reikningar í kerfið', bu: kk, alls: ex, eftir: vantar, v: 3 });
+      }
+    }
+    const m = k.minni;
+    if (ok(m) && fin(m.felog) && m.af) B.push({ key: 'minni', heiti: 'Kúnnaminni — þekja félaga', bu: m.felog, alls: m.af, eftir: Math.max(0, m.af - m.felog), v: 2 });
+    const h = k.hunter;
+    if (ok(h) && h.alls) {
+      const reitir = [h.netfang, h.tengilidur, h.naesta_skref, h.simi, h.kennitala, h.tengt];
+      const bu = reitir.reduce((x, y) => x + (y || 0), 0), alls = reitir.length * h.alls;
+      B.push({ key: 'hunter', heiti: 'Sölulisti — reitir fylltir', bu: bu, alls: alls, eftir: Math.max(0, alls - bu), v: 1 });
+    }
+    const lo = k.lotur;
+    if (ok(lo) && fin(lo.lotur) && lo.lotur) B.push({ key: 'lotur', heiti: 'Lotur sem skrá í kúnnaminni', bu: lo.lotur - (lo.olokid || 0), alls: lo.lotur, eftir: lo.olokid || 0, v: 1 });
+    B.forEach(b => { b.pct = b.alls ? b.bu / b.alls : null; });
+    const vigt = B.filter(b => b.pct != null);
+    const pct = vigt.length ? vigt.reduce((s, b) => s + b.pct * b.v, 0) / vigt.reduce((s, b) => s + b.v, 0) : null;
+    const eftirAlls = B.reduce((s, b) => s + (fin(b.eftir) ? b.eftir : 0), 0) + (fin(daudir) ? daudir : 0);
+    return { B: B, daudir: daudir, A: A, pct: pct, eftirAlls: eftirAlls };
+  }
+  function klaraHtml(k, maelt) {
+    const mal = klaraMal(k || {}), B = mal.B, daudir = mal.daudir, A = mal.A, pct = mal.pct, eftirAlls = mal.eftirAlls;
+    if (!B.length && !fin(daudir)) return '<div class="yr-lbreid">' + omaeltKort('Að klára kerfið', { omaelt: 'engin af brautunum mældist' }) + '</div>';
+    const plit = pct == null ? 'gy' : pct >= 0.9 ? 'gr' : pct >= 0.6 ? 'or' : 'rd';
+
+    // brautir raðaðar eftir því sem MEST er eftir (mest áberandi efst); mest 5 sýndar
+    const radad = B.slice().sort((a, b) => (b.eftir || 0) - (a.eftir || 0)).slice(0, 5);
+    const hlutar = radad.filter(b => b.eftir > 0).map(b => ({ n: b.eftir, kl: KL_BRAUT[b.key].kl, led: KL_BRAUT[b.key].led, t: b.heiti }));
+    if (fin(daudir) && daudir > 0) hlutar.push({ n: daudir, kl: KL_BRAUT.daudir.kl, led: KL_BRAUT.daudir.led, t: 'Dauðir hlekkir' });
+
+    const hero = '<div class="yr-lbf"><span class="yr-lbh">Að klára kerfið<em>vegið yfirlit</em></span>' +
+      brunnur(bogi(pct, plit, pct == null ? '—' : Math.round(pct * 100) + '<small>%</small>', 'fyllt'),
+        '<span class="yr-kn">' + tala(eftirAlls) + '<small>atriði eftir</small></span>' +
+        '<span class="yr-ks">að fylla inn til að klára kerfið</span>') +
+      (hlutar.length ? '<span class="yr-lyf">Hvaðan það sem eftir er kemur</span>' + stafli(hlutar, 'Atriði eftir að fylla inn, eftir uppruna') +
+        skyring(hlutar.map(x => ({ led: x.led, t: x.t, n: x.n }))) : '') + '</div>';
+
+    const brautLina = b => framv(b.heiti, b.bu, b.alls, b.heiti + ': ' + tala(b.bu) + ' af ' + tala(b.alls) + ' komið · ' + tala(b.eftir) + ' eftir að fylla inn');
+    const listi = '<div class="yr-lbf"><span class="yr-lbh">Brautirnar<em>mest eftir efst</em></span>' +
+      '<div class="yr-fvs">' + radad.map(brautLina).join('') + '</div></div>';
+
+    const cardA = '<div class="yr-lbreid">' + kort('Að klára kerfið', 'roll-up af Gögnum og Kerfi',
+      '<div class="yr-lb2">' + hero + listi + '</div>',
+      led(plit) + 'allt sem á eftir að fylla inn til að klára kerfið · samsett úr gögnum sem eru þegar mæld') + '</div>';
+
+    // aðalbrautin fær stærsta spjaldið: reikningar í kerfið, per ár eins og Gagnagrunnur · gangurinn
+    const r = B.find(x => x.key === 'reikn');
+    let cardB;
+    if (!r || !A) cardB = '<div class="yr-lbreid">' + omaeltKort('Reikningar í kerfið — aðalverkið', k.gagnagrunnur) + '</div>';
+    else {
+      const tP = r.alls ? Math.round(r.bu / r.alls * 100) : null, rlit = tP == null ? 'gy' : tP >= 90 ? 'gr' : tP >= 70 ? 'or' : 'rd';
+      const fv = A.map(x => framv(String(x.ar), x.kerfi_reikn, x.excel_reikn,
+        x.ar + ': ' + x.kerfi_reikn + ' af ' + x.excel_reikn + ' Excel-reikningum komnir í kerfið · ' + x.vantar_i_kerfi + ' eftir')).join('');
+      cardB = '<div class="yr-lbreid">' + kort('Reikningar í kerfið — aðalverkið', 'Excel → kerfi',
+        '<div class="yr-lb2"><div class="yr-lbf"><span class="yr-lbh">Komið inn<em>' + tala(r.bu) + ' af ' + tala(r.alls) + '</em></span>' +
+          brunnur(bogi(tP == null ? null : tP / 100, rlit, tP == null ? '—' : tP + '<small>%</small>', 'komið inn'),
+            '<span class="yr-kn">' + tala(r.eftir) + '<small>reikningar vantar í kerfið</small></span>' +
+            (fin(daudir) ? '<span class="yr-kp ' + (daudir ? 'yr-r' : 'yr-g') + '" title="Hlekkir á skjöl sem svara ekki lengur — þarf að endurtengja">' + (daudir ? tala(daudir) + ' dauðir hlekkir' : 'engir dauðir hlekkir') + '</span>' : '')) +
+          '</div>' +
+          '<div class="yr-lbf"><span class="yr-lbh">Eftir ári<em>Excel-reikningar komnir inn</em></span><div class="yr-fvs">' + fv + '</div></div></div>',
+        led(rlit) + 'gloppan er að mestu búðarsala sem var aldrei lesin inn — úttektir eru ~89 % inni' +
+        '<a class="yr-lnk" href="' + BHS + '/#gagnagrunnur" target="_blank" rel="noopener">Opna Gagnagrunn ↗</a>') + '</div>';
+    }
+    return '<div class="yr-grid yr-lg">' + cardA + cardB + '</div>';
+  }
+
   function kerfiHtml(k, maelt) {
     // Tengingar: bogamælir + þjónusturnar sem ljós
     let teng;
@@ -392,7 +485,7 @@
     let inni;
     if (!D) inni = '<div class="yr-tomt">' + (S.villa ? led('or') + esc(S.villa) : 'Sæki stöðu kerfisins…') + '</div>';
     else inni = (S.villa ? '<div class="yr-villa">' + led('or') + esc(S.villa) + ' — sýni stöðuna frá kl. ' + esc(klukka(D.maelt_at)) + '</div>' : '') +
-      (lag === 'kerfi' ? kerfiHtml(D.kerfi || {}, D.maelt_at) : gognHtml(D.gogn || {})) +
+      (lag === 'klara' ? klaraHtml(D.kerfi || {}, D.maelt_at) : lag === 'kerfi' ? kerfiHtml(D.kerfi || {}, D.maelt_at) : gognHtml(D.gogn || {})) +
       '<div class="yr-lm">' + led(S.loading ? 'or' : 'gr') + (S.loading ? 'Mæli aftur…' : 'Mælt kl. ' + esc(klukka(D.maelt_at))) + ' · ↻ efst mælir allt upp á nýtt</div>';
     return '<div class="yr-lw' + (snua ? ' yr-lw-snu' : '') + '">' + inni + '</div>';
   }
@@ -504,5 +597,5 @@
     ].join('\n');
   }
 
-  window.YfirsynLog = { html, css, smellur, load, ljos, athygli, S, version: '2026-12-11a' };
+  window.YfirsynLog = { html, css, smellur, load, ljos, athygli, S, version: '2026-12-11b' };
 })();
