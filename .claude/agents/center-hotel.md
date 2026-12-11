@@ -219,7 +219,13 @@ slóðin er afhent; 1bls: fjarlægja Þverholts-línuna. Saga 2023–2026 skrá�
   (Laugavegur 95-99, 20.09.24): textinn segir „hátt í 500 einingar en tekið á sama verði og Laugavegur 95-99“ — annað hús, hótelið ónefnt.
   Fimm slökkvitækjareikningar nefna ekki hótel (R-104631, R-105528, R-105676, R-106102, R-106103). Heimild: reikningar_rename_log.texti.
 
-Síðast uppfært: 10.12.2026
+- **11.12.2026 · Klöpp-drögin bera hópafsláttinn.** Agnar: „settu center hotel hópsins verðin". Drög 26-0019 (fid 196) fengu
+  hópafslátt Center Hotels á allar níu skoðunarlínurnar með fyllitakka varðarins (554) á lifandi síðunni; akstur ber engan
+  afslátt og einingaverðin eru óbreytt. Skýrslan er enn drög og enginn reikningur til — „Klára skoðun — búa til reikning"
+  stofnar hann. Tölurnar: Charlize #3286. Leiðréttir „Í vinnslu 09.12" hér að ofan (drögin voru þá án afsláttar).
+  Liðurinn „Samantekt og gerð skoðunarskýrslu" er enn opinn hjá Agnari (sama færsla).
+
+Síðast uppfært: 11.12.2026
 
 ## Lærdómur
 
