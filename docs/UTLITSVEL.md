@@ -52,6 +52,15 @@ ekkert sent neitt (síðan spyr áður en óafrituðum breytingum er fargað), o
 þangað). Sjálfvirk uppbrot límdrar skjámyndar með gervigreind er EKKI smíðað: það kostar kall á hverja mynd og er
 ákvörðun Agnars.
 
+**Tenglar í Stílstjóranum (11.12.2026):** í haus Stílstjórans (262, `uvTenglar()`) er tvískiptur takki
+„Vinnustofa ↗ | Brunahólf ↗". Sá fyrri opnar síðuna sem er opin þá stundina (`?slod=`, endurreiknað við smell),
+sá seinni Brunahólfs-síðuna. Í mjórri hliðardokkun fer takkinn í eigin línu undir titilröðinni; í síma er hann
+aðeins undir „Stillingar", því botnspjaldið þar rúmar ekki aukalínu í haus.
+
+**Útgáfumerki:** þegar skrift í `js/utlitsvel/` breytist þarf að hækka `UTGAFA` í `hlada.js` OG `?v=` á `hlada.js` í
+`utlitsvinnustofa.html` hér, saman. Brunahólfs-skelin hleður `hlada.js` án merkis og getur því verið allt að
+klukkustund á eftir (`/js/*` er með `max-age=3600`).
+
 ## 1. Fanga (lota, innskráð sem uid 10)
 
 Opnaðu síðuna í Playwright í því ástandi sem á að breyta (rétt þema, rétt spjald opið, 1500 px gluggi nema annað sé

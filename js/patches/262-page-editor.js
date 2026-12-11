@@ -57,6 +57,8 @@
   const KEY = 'page_editor_v1_json';
   const BTN_ID = '_pe-btn';
   const PANEL_ID = '_pe-panel';
+  // Minnsta hausbreidd (px) þar sem tenglarnir á Útlitsvinnustofuna komast fyrir í titilröðinni.
+  const UV_BREITT = 540;
   const STYLE_ID = '_pe-overrides';
   const HL_ID = '_pe-highlight';
 
@@ -965,6 +967,25 @@
       'html body #' + PANEL_ID + '.pe-full{inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;overflow:hidden!important;padding:12px clamp(12px,4vw,50px)!important}',
       '#' + PANEL_ID + '.pe-full .pe-content{flex:1}',
       '#' + PANEL_ID + ' .pe-titlerow{display:flex;align-items:flex-start;gap:12px}',
+      // Tenglar á Útlitsvinnustofuna — tvískiptur takki. Sjálfgefið (þröngur haus: mjó
+      // hliðardokkun) er hann í eigin línu undir titilröðinni, sem helst þá óbreytt. Í breiðum
+      // haus sést í staðinn eintakið strax á eftir titlinum. Vafri án @container fær þrönga lagið.
+      // Þriðja eintakið er spjald undir „Stillingar" (sjá síma-regluna neðar).
+      '#' + PANEL_ID + ' .pe-hd{container-type:inline-size}',
+      '#' + PANEL_ID + ' .pe-uv{display:flex}',
+      '#' + PANEL_ID + ' .pe-uv a.pe-btn{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;text-decoration:none;white-space:nowrap;border-radius:9px 0 0 9px}',
+      '#' + PANEL_ID + ' .pe-uv a.pe-btn+a.pe-btn{border-radius:0 9px 9px 0;margin-left:-1px}',
+      '#' + PANEL_ID + ' .pe-uv a.pe-btn:focus-visible{outline:2px solid #2563eb;outline-offset:-2px}',
+      '#' + PANEL_ID + ' .pe-titill>.pe-uv{display:none}',
+      '#' + PANEL_ID + ' .pe-hd>.pe-uv a.pe-btn{flex:1}',
+      'html.slokk-phone-dev #' + PANEL_ID + ':not(.pe-framed) .pe-uv a.pe-btn,body.appmode #' + PANEL_ID + ':not(.pe-framed) .pe-uv a.pe-btn{min-height:44px}',
+      // Sími: botn-sheet er aðeins 52vh og hausinn tekur mest af því. Þar eru tenglarnir því
+      // EKKI í hausnum heldur aðeins undir „Stillingar".
+      'html.slokk-phone-dev #' + PANEL_ID + ':not(.pe-framed) .pe-hd .pe-uv,body.appmode #' + PANEL_ID + ':not(.pe-framed) .pe-hd .pe-uv{display:none}',
+      '@container (min-width:' + UV_BREITT + 'px){' +
+        '#' + PANEL_ID + ' .pe-titill{display:flex;align-items:flex-start;gap:12px;min-width:0}' +
+        '#' + PANEL_ID + ' .pe-titill>.pe-uv{display:flex;min-width:0;overflow:hidden}' +
+        '#' + PANEL_ID + ' .pe-hd>.pe-uv{display:none}}',
       '#' + PANEL_ID + ' .pe-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}',
       // Merktir takkahópar — hver hópur er ein rönd með lítilli yfirskrift til
       // vinstri, svo augað sjái strax HVAÐ hver takki tilheyrir.
@@ -2170,6 +2191,17 @@
   ];
   let panelGroup = 'backgrounds';
   let panelFull = false;
+  // Útlitsvinnustofan (frysta síðu → draga til → breytingalisti). Fyrri tengillinn opnar
+  // síðuna sem er opin NÚNA (?slod= les vinnustofa.js); slóðin er endurreiknuð við smell.
+  function uvSlod() {
+    return '/utlitsvinnustofa.html?slod=' + encodeURIComponent(location.pathname + location.search + location.hash);
+  }
+  function uvTenglar() {
+    return '<span class="pe-uv">' +
+      '<a class="pe-btn pe-uv-her" href="' + esc(uvSlod()) + '" target="_blank" rel="noopener" title="Opna þessa síðu í Útlitsvinnustofunni: frysta, draga til og afrita breytingalista">Vinnustofa ↗</a>' +
+      '<a class="pe-btn" href="https://brunaholf.netlify.app/utlitsvinnustofa.html" target="_blank" rel="noopener" title="Sama Útlitsvinnustofa á Brunahólfs-vefnum">Brunahólf ↗</a>' +
+      '</span>';
+  }
   let pendingKitPart = null;
 
   function renderPanel() {
@@ -2190,11 +2222,12 @@
     // Other editor patches append their tools to .pe-toolbar.
     const head = '<div class="pe-hd">' +
       '<div class="pe-titlerow">' +
-        '<div style="flex:1"><h3 class="pe-h">Stílstjóri</h3></div>' +
+        '<div style="flex:1" class="pe-titill"><h3 class="pe-h">Stílstjóri</h3>' + uvTenglar() + '</div>' +
         '<button type="button" class="pe-btn" id="pe-full" aria-pressed="' + panelFull + '">' + (panelFull ? 'Minnka' : 'Heildarskjár') + '</button>' +
         '<button class="pe-btn" id="pe-dock" title="Færa stjórnborðið milli hliðar og botns">' + (dock === 'side' ? '⇓ Botn' : '⇥ Hlið') + '</button>' +
         '<button class="pe-btn" id="pe-close">✕ Loka</button>' +
       '</div>' +
+      uvTenglar() +
       scopeSeg +
       '<nav class="pe-groups" aria-label="Flokkar Stílstjóra">' + groupButtons + '</nav>' +
       '</div>';
@@ -2299,6 +2332,7 @@
           '<a class="pe-btn" id="pe-backend-settings" href="#bakendi">Opna Bakenda</a></div>' +
         '<div><h4>Aðgangar</h4><p class="pe-sub">Notendur og heimildir í Stjórnstöð.</p>' +
           '<a class="pe-btn" href="https://brunaholf.netlify.app/adgangar.html" target="_blank" rel="noopener">Opna Aðganga ↗</a></div>' +
+        '<div><h4>Útlitsvinnustofa</h4><p class="pe-sub">Frystu síðu, dragðu til og afritaðu breytingalista.</p>' + uvTenglar() + '</div>' +
       '</div>'
     };
     p.dataset.group = panelGroup;
@@ -3199,6 +3233,7 @@
       else renderPanel();
       q('#pe-full')?.focus();
     };
+    qa('.pe-uv-her').forEach(a => a.onpointerdown = a.onclick = () => { a.href = uvSlod(); });
     const sidebar = q('#pe-sidebar-settings');
     if (sidebar) sidebar.onclick = () => {
       if (!window.SidebarCustomizer || typeof window.SidebarCustomizer.open !== 'function') {

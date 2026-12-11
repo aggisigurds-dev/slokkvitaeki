@@ -455,7 +455,9 @@
     const lnk = REKSTUR_URL + '#tekjulidir', fjarm = 'https://brunaholf.netlify.app/#fjarmalyfirlit';
     const nm = r ? (MANUDUR[manOf(r.idag)] || 'mánuðinum') : 'mánuðinum';
     const aj = rek && rek.ferskleiki && rek.ferskleiki.ajour && rek.ferskleiki.ajour.nyjast;
-    const kf = '<a class="yr-fm" href="' + fjarm + '" target="_blank" rel="noopener" title="Fjármála-yfirlit: ógreitt, ósent og unnið en ekki gefið út">Fjármála-yfirlit →</a>' +
+    // 11.12.2026 (Agnar): tengill á Rekstrarskýrsluna (Þetta ár / Síðasta ár, tekjuliðir) við hlið Fjármála-yfirlits.
+    const kf = '<span class="yr-fms"><a class="yr-fm" href="' + REKSTUR_URL + '" target="_blank" rel="noopener" title="Rekstrarskýrsla: tekjur dagsins, mánaðarins og ársins (þetta ár og síðasta ár) ↗">Rekstrarskýrsla →</a>' +
+      '<a class="yr-fm" href="' + fjarm + '" target="_blank" rel="noopener" title="Fjármála-yfirlit: ógreitt, ósent og unnið en ekki gefið út">Fjármála-yfirlit →</a></span>' +
       '<span class="yr-kf">' + heimildLed(rek, 'Tímavera') + 'Tímavera<s>|</s>' + heimildLed(rek, 'Ajour (göt)') + 'göt: Ajour ' + esc(dd(aj)) + '</span>';
     const om = (nafn, astaeda) => '<div class="yr-well"><span class="yr-v">' + esc(nafn) + ' <span class="yr-e">ómælt</span></span><span class="yr-n" title="' + esc(astaeda) + '">' + esc(astaeda) + '</span></div>';
     let wells;
@@ -985,6 +987,7 @@
       '.yr-vk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.yr-vk1{grid-template-columns:minmax(0,1fr)}',
       '.yr-samlnk{display:flex;flex-direction:column;gap:7px;min-width:0;color:inherit;text-decoration:none!important;border-radius:12px;cursor:pointer}.yr-samlnk:hover .yr-well{box-shadow:inset 0 1px 3px rgba(0,0,0,.7),0 0 0 1px rgba(255,176,102,.45)}',
       '.yr-samlnk:focus-visible,.yr-fm:focus-visible{outline:2px solid #ffb066;outline-offset:2px}',
+      '.yr-fms{align-self:flex-end;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px 14px}',
       '.yr-fm{align-self:flex-end;border-radius:6px;color:#ffb37a;font:600 11px Poppins,system-ui,sans-serif;text-decoration:none!important;white-space:nowrap}.yr-fm:hover{color:#ffd0a6}',
       '.yr-n b{font-weight:600;color:#fff}',
       '.yr-v .yr-e{font-size:11px;font-weight:500;color:#b8c6dd;margin-left:-2px}.yr-n .yr-e{font-size:10.5px;font-weight:500;color:#a9b8d0}',
