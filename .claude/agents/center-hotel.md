@@ -220,10 +220,19 @@ slóðin er afhent; 1bls: fjarlægja Þverholts-línuna. Saga 2023–2026 skrá�
   Fimm slökkvitækjareikningar nefna ekki hótel (R-104631, R-105528, R-105676, R-106102, R-106103). Heimild: reikningar_rename_log.texti.
 
 - **11.12.2026 · Klöpp-drögin bera hópafsláttinn.** Agnar: „settu center hotel hópsins verðin". Drög 26-0019 (fid 196) fengu
-  hópafslátt Center Hotels á allar níu skoðunarlínurnar með fyllitakka varðarins (554) á lifandi síðunni; akstur ber engan
-  afslátt og einingaverðin eru óbreytt. Skýrslan er enn drög og enginn reikningur til — „Klára skoðun — búa til reikning"
-  stofnar hann. Tölurnar: Charlize #3286. Leiðréttir „Í vinnslu 09.12" hér að ofan (drögin voru þá án afsláttar).
-  Liðurinn „Samantekt og gerð skoðunarskýrslu" er enn opinn hjá Agnari (sama færsla).
+  BRUNAKERFISFLOKK afsláttarhópsins á allar níu skoðunarlínurnar með fyllitakka varðarins (554) á lifandi síðunni; akstur er
+  utan afsláttar og einingaverðin eru óbreytt. Skýrslan er enn drög og enginn reikningur til — „Klára skoðun — búa til
+  reikning" stofnar hann. Tölurnar: Charlize #3317 (kemur í stað #3286). Leiðréttir „Í vinnslu 09.12" hér að ofan.
+  - **Hópurinn er EFTIR FLOKKUM, ekki ein flöt prósenta** (Agnar sama dag: „center er ekki með flatann … stendur í
+    rekstrarfélög undir center hotel"). Lestu flokkana af prófíl rekstrarfélagsins (`discount_tiers` id 2) og segðu hvaða
+    flokkur á við línurnar; talan „allt að" í haus prófílsins er hæsti flokkurinn, ekki brunakerfið.
+  - **Samanburður við tilboðið (02.11.2026), gerður 11.12:** skoðunarlínurnar níu og akstur stemma við nettóverð tilboðsins.
+    Liðurinn „Samantekt og gerð skoðunarskýrslu" stendur á GILDANDI verðlista, sem var lækkaður fyrir alla eftir að tilboðið
+    var gert (allir brunakerfisreikningar frá 27.11.2026 bera nýja verðið; októberreikningar Center báru það gamla). Hvort
+    Center greiðir eftir tilboðinu eða gildandi lista á þeim lið hefur Agnar ekki úrskurðað — drögin bera gildandi lista.
+  - **Regla frá sama degi:** þegar kjör koma við sögu er farið yfir ÖLL drög (`sala-reikningar.md`, kafli K).
+  - Útkallsdrög nr. 9 á Klöpp („Gera reikning", höfundur „Lota", 09.12.2026, tvær skoðunarlínur) eru líklega prufuleifar
+    lotu; ósnert, Agnar ákveður hvort þeim er hent.
 
 Síðast uppfært: 11.12.2026
 

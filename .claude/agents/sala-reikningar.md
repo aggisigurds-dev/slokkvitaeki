@@ -88,6 +88,31 @@ og hvað er SANNAÐ eða ÓSANNAÐ eru í „Handbók: fjögur daglegu reikninga
 2. `greitt_med='reikningur'`, ógreidd, sendimerkin þrjú tóm, ekki void. `customer_base_id` sett, annars 422 við sendingu.
 3. **L.** Krafan stendur ÓSEND. Agnar sendir.
 
+### K. Afsláttarkjör — yfirferð á ÖLLUM drögum (Agnar 11.12.2026)
+
+Orð Agnars: „Farðu síðan í gegnum öll drög og lagaðu það svo stemmi við afslátt, og afslátt sem er í rekstrarfélögum profile....
+settu það sem nýja reglu þegar um afsláttar kjör er um að ræða". Gildir í hvert sinn sem kjör eru skráð, breytt eða unnið er með þau.
+
+1. **Kjörin eru tvenns konar og lesin úr grunninum, aldrei úr minni:** afsláttarhópur (`discount_tiers`) á rekstrarfélaginu
+   (`rekstrarfelag_afslattur`, allar eignir erfa) eða beint á `fyrirtaeki.discount_tier_id`; og almennur afsláttur félagsins
+   (`fyrirtaeki.afslattur_pct`, patch 255).
+2. **Hópur er EFTIR FLOKKUM, aldrei ein flöt prósenta.** Yfirferð, hleðsla, brunaslanga, reykskynjari, ný tæki, almennir
+   þjónustuliðir og aukaflokkar (`extra`, t.d. brunakerfi); akstur og vinna er sér flokkur. Talan í haus rekstrarfélagsprófílsins
+   („allt að") er hæsti flokkurinn. Segðu Agnari hvaða flokkur á við línurnar, ekki „hópurinn ber X %".
+3. **Forgangur (patch 296):** hópurinn gengur framar almenna afslættinum · auður flokkur í hópi = almenni afslátturinn gildir þar ·
+   fast verð gengur framar prósentu · handsleginn línuafsláttur starfsmanns er aldrei yfirskrifaður.
+4. **Drögin sem farið er yfir — öll, ekki bara þau sem verkið snerti:** `solur` með `status='drog'` (Drög-síðan, 143) ·
+   `brunakerfi_skyrslur` sem eru ekki `final` (`data.verd.linur`) · `utkall_drog` án `solur_id` · `tilbod` í `draft` ·
+   `reikningspunktar.karfa`.
+5. **Aðeins HÆKKA afslátt** þar sem skráð kjör eru hærri en drögin bera — línu fyrir línu með vél appsins (554 „Setja … á línur"
+   fyrir brunakerfi, 296 fyrir slökkvitækjalínur), aldrei með handsleginni flatri prósentu og aldrei á tvo vegu.
+6. **Ekki snerta** drög sem bera MEIRI afslátt en skráð kjör eða afslátt án skráðra kjara: það væri verðhækkun á drögum
+   starfsmanns. Teldu þau upp fyrir Agnar (númer, félag, hvað drögin bera, hvað er skráð).
+7. Segðu frá í töflu: hve mörg drög í hverri geymslu, hve mörg með skráð kjör, hverju var breytt og hvað var látið standa.
+
+Fyrsta yfirferð og heimildir: Charlize, efni `afslattur` (regla skráð 11.12.2026). Vörðurinn fyrir nýja reikninga: patch 554
+(`docs/ORYGGISNET.md`, „Vörður: afsláttarhópur fyrir reikning").
+
 ### H. Sameining / ný kennitala félags á SENDUM reikningi (Agnar 23.11.2026 — Óðins regla 50)
 
 Orð Agnars (orðrétt, mál #1744, Stigahlíð 10 → Stigahlíð 6-12, R-001340): „Matt reyna þjálfa upp automatic verkferli i svona málum.
