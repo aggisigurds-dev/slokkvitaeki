@@ -267,6 +267,10 @@
     var gs = txt(g.querySelector('._kpi--graent ._kpi-s'));        // „58% af borðinu · 375 með 2026-skýrslu skjalfesta" | síað: „79% af borðinu · af 366 á borðinu"
     var medSkyrslu = heil((gs.match(/(\d[\d.]*)\s+með\s+\S*\s*skýrslu/) || [])[1]);
     var buidAf = heil((gs.match(/af\s+(\d[\d.]*)\s+á borðinu/) || [])[1]);
+    // 11.12.2026 (Agnar): Búið = lokið + í vinnslu — 153 skrifar skiptinguna í ._kpi-iv („1 lokið · 3 í vinnslu").
+    var ivs = txt(g.querySelector('._kpi--graent ._kpi-iv'));
+    var lokid = heil((ivs.match(/(\d[\d.]*)\s*lokið/) || [])[1]);
+    var ivN = heil((ivs.match(/(\d[\d.]*)\s*í vinnslu/) || [])[1]);
     var rs = txt(g.querySelector('._kpi--rautt ._kpi-s'));         // „95 komin á tíma · 6 án mánaðar · 161 eiga mánuð framundan"
     var komin = heil((rs.match(/(\d[\d.]*)\s+komin/) || [])[1]);          // merkin ráða, ekki staðan í setningunni
     var anMan = heil((rs.match(/(\d[\d.]*)\s+án mánaðar/) || [])[1]);
@@ -278,6 +282,10 @@
     var st = sum ? (txt(sum).match(/\d[\d.]*/g) || []).map(function (x) { return parseInt(x.replace(/\./g, ''), 10); }) : [];
     // 27.09.2026: „✅ 0 + 🗓️ 63 = 63" — án ❓-liðar er ÞRIÐJA talan summan, ekki óvíst (sýndi „63 óvíst").
     var ovist = st.length >= 4 ? st[2] : (st.length === 3 ? 0 : NaN);
+    // 11.12.2026: 394 endurskrifar línuna sem „495 búið + 126 eftir + 40 óvíst" (engin summa) — þá er
+    // óvíst-talan sú sem stendur við orðið, ekki 0 (spjaldið sýndi „0 óvíst" meðan 40 voru óvís).
+    var ovM = sum ? txt(sum).match(/(\d[\d.]*)\s*óvíst/) : null;
+    if (ovM) ovist = parseInt(ovM[1].replace(/\./g, ''), 10);
     var anTaekja = heil(txt(g.querySelector('.arsm-hlut-extra')));
     var sub = txt(root.querySelector('._ars-sub'));
     var medTaeki = heil((sub.match(/(\d[\d.]*)\s*með skráð/) || [])[1]);
@@ -298,7 +306,7 @@
       man.forEach(function (m) { if (/is-all/.test(m.cls)) { m.n = summa; m.h = 52; } });
     }
     var ar = (txt(strip && strip.querySelector('.arsm-head b')).match(/\d{4}/) || [String(new Date().getFullYear())])[0];
-    return { buidAf: buidAf, eftirAf: eftirAf, radir: radir, fjoldiAf: fjoldiAf, buidStadir: buidStadir, eftirStadir: eftirStadir, siad: isFinite(fjoldiAf) || isFinite(buidAf) || isFinite(eftirAf), total: total, eining: eining, buidM: buidM, eftirM: (isFinite(total) && isFinite(buidM)) ? total - buidM : NaN, raun: raun, fjoldi: fjoldi, buid: buid, eftir: eftir, medSkyrslu: medSkyrslu, komin: komin, anMan: anMan, framundan: framundan, ovist: ovist, anTaekja: anTaekja, medTaeki: medTaeki, man: man, ar: ar, curYear: ar };
+    return { buidAf: buidAf, eftirAf: eftirAf, radir: radir, fjoldiAf: fjoldiAf, buidStadir: buidStadir, eftirStadir: eftirStadir, lokid: lokid, ivN: ivN, siad: isFinite(fjoldiAf) || isFinite(buidAf) || isFinite(eftirAf), total: total, eining: eining, buidM: buidM, eftirM: (isFinite(total) && isFinite(buidM)) ? total - buidM : NaN, raun: raun, fjoldi: fjoldi, buid: buid, eftir: eftir, medSkyrslu: medSkyrslu, komin: komin, anMan: anMan, framundan: framundan, ovist: ovist, anTaekja: anTaekja, medTaeki: medTaeki, man: man, ar: ar, curYear: ar };
   }
 
   // ── teikning ─────────────────────────────────────────────────────────────
@@ -339,7 +347,7 @@
           '<div class="b414-m"><span class="led" aria-hidden="true"></span>Búið ' + esc(d.ar) + '</div>' +
           '<div class="b414-t">' + isk(d.buid) + '<small>staðir</small></div>' +
           '<div class="b414-s" role="img" aria-label="' + (isFinite(pctBord) ? pctBord + '% af borðinu' : '') + '"><span class="gr" style="width:' + w(d.buid, d.fjoldi) + '"></span></div>' +
-          '<div class="b414-l"><span><b>' + (isFinite(pctBord) ? pctBord + '%' : '—') + '</b> af borðinu</span>' + (isFinite(d.medSkyrslu) ? '<span><b>' + isk(d.medSkyrslu) + '</b> með ' + esc(d.ar) + '-skýrslu<small>skjalfesta</small></span>' : (isFinite(d.buidAf) ? '<span>af <b>' + isk(d.buidAf) + '</b> á borðinu</span>' : '')) + '</div>' +
+          '<div class="b414-l"><span><b>' + (isFinite(pctBord) ? pctBord + '%' : '—') + '</b> af borðinu</span>' + (isFinite(d.lokid) && isFinite(d.ivN) ? '<span class="b414-iv" title="Búið = lokið (merkt Skoðað) + í vinnslu (úttekt hafin, drög eða tæki á verkstæði)"><b>' + isk(d.lokid) + '</b> lokið · <b>' + isk(d.ivN) + '</b> í vinnslu</span>' : '') + (isFinite(d.medSkyrslu) ? '<span><b>' + isk(d.medSkyrslu) + '</b> með ' + esc(d.ar) + '-skýrslu<small>skjalfesta</small></span>' : (isFinite(d.buidAf) ? '<span>af <b>' + isk(d.buidAf) + '</b> á borðinu</span>' : '')) + '</div>' +
         '</div></div>' +
         // Eftir
         '<div class="b414-k rautt"><div class="b414-i">' + HN +

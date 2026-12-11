@@ -2520,6 +2520,22 @@
       // Verkstæðis-mengið (476) er forsenda þess að talan hér að neðan sé rétt.
     // Ein fyrirspurn, aðeins meðan hún er ófersk; svarið vekur endurteikningu.
     try { if (window.IVinnslu) IVinnslu.hlada(); } catch (_) {}
+  /* 11.12.2026 — Agnar (skjáskot af græna Búið-spjaldinu, „vinnsl" krotað inn): „Teldu í vinnslu
+   * status fyrirtækin og bættu þeim við sem búið". Spjöldin Búið/Eftir/Óvíst (og virðið í hetjunni)
+   * telja nú félag sem er Í VINNSLU sem búið — sama regla og 🔧 Í vinnslu-flagan (476 IVinnslu.er),
+   * aðeins þau sem eru EKKI þegar merkt Skoðað (annars teldust þau tvisvar). Síurnar sjálfar
+   * (✅ Búið-flagan, 🗓️ Eftir-flagan, isDoneYear, árs-perurnar) eru ÓBREYTTAR: „X lokið" á spjaldinu
+   * = ✅ Búið-flagan, „Y í vinnslu" = opna hluta 🔧-flögunnar. Búið + Eftir + Óvíst = Fjöldi stendur. */
+  const _erIVopid = (c) => !!c && !isDoneYear(c, curYear) && ((window.IVinnslu && IVinnslu.er)
+    ? !!IVinnslu.er(c.id)
+    : (+((c._ars || {}).field_inspected_year || 0) === curYear));
+  const listByStatus = (v) => {
+      const keepS = state.status, keepQ = state.search;
+      state.status = v; state.search = '';
+      try { return filteredSorted({ ignoreMonths: true, ignorePostnr: true }); }
+      catch (_) { return []; }
+      finally { state.status = keepS; state.search = keepQ; }
+    };
   const countByStatus = (v) => {
       const keepS = state.status, keepQ = state.search;
       state.status = v; state.search = '';
@@ -2544,6 +2560,10 @@
        * ósýnilegur hópur. countByStatus keyrir SÖMU síu og flagan sjálf, svo
        * talan og listinn geta ekki sagt sitt hvað. */
       ivinnslu: countByStatus('ivinnslu') };
+    // 11.12.2026: borð-tölurnar fyrir „af N á borðinu" á Búið/Eftir — sama regla og spjöldin (_erIVopid).
+    const ivOpidBord = listByStatus('ivinnslu').filter(_erIVopid).length;
+    const buidMedIVBord = cnt.done + ivOpidBord;
+    const eftirAnIVBord = listByStatus('pending2026').filter(c => !_erIVopid(c)).length;
     /* 21.10.2026 — MÆLT: flagan sagði 31 og ÞjónustuVerkstæðið 32 á sama
      * augnabliki, og reglan var þó sú SAMA á báðum stöðum (476). Munurinn var
      * eitt falið félag: Rentur Fagraberg 18. Faldir (🕶) hverfa úr öllum sýnum
@@ -2581,18 +2601,22 @@
     const _curMon = today.getMonth() + 1;   // curMonth er lokal í filteredSorted
     const sy = {
       all: filtered.length,
-      done: filtered.filter(c => isDoneYear(c, curYear)).length,
-      pending2026: filtered.filter(c => !isDoneYear(c, curYear) && !_erOvist(c, curYear)).length,
+      // 11.12.2026: done = lokið (✅ Búið-flagan) + í vinnslu (opið, sjá _erIVopid). Eftir/Óvíst án þeirra.
+      lokid: filtered.filter(c => isDoneYear(c, curYear)).length,
+      iv: filtered.filter(_erIVopid).length,
+      done: filtered.filter(c => isDoneYear(c, curYear) || _erIVopid(c)).length,
+      pending2026: filtered.filter(c => !isDoneYear(c, curYear) && !_erOvist(c, curYear) && !_erIVopid(c)).length,
       // 10.09.2026 (Agnar: „dettur alltaf aftur í rugl"): ÞRIÐJI hópurinn. Búið + Eftir
       // ná ekki borðinu því pending2026 sigtar ❓ Óvíst burt — 12 félög sem voru hvorki
       // talin né sýnd neins staðar. Talan er hér svo reikningsdæmið gangi upp á skjánum.
-      ovist: filtered.filter(c => !isDoneYear(c, curYear) && _erOvist(c, curYear)).length,
+      ovist: filtered.filter(c => !isDoneYear(c, curYear) && _erOvist(c, curYear) && !_erIVopid(c)).length,
       // 2026-09-08 (Agnar: „sýna líka fjöldann sem er svona kominn á tíma… eins og
       // núna í sept er um 110 eftir"): ⏳ Eftir-flagan telur LÍKA þá sem var sleppt
       // í fyrra, óháð mánuði — þess vegna bar hún 178 þótt aðeins 116 væru með
       // liðinn mánuð. Hér er talan hrein: óbúið OG skoðunarmánuðurinn kominn.
       aTima: filtered.filter(c => {
         if (isDoneYear(c, curYear)) return false;
+        if (_erIVopid(c)) return false;
         if (+(c._ars.field_inspected_year || 0) === curYear) return false;
         const m = +c._ars.inspect_month || 0;
         return m > 0 && m <= _curMon;
@@ -2601,6 +2625,7 @@
       // bíða seinni hluta árs; þau eru einfaldlega óskipulögð.
       anManadar: filtered.filter(c => {
         if (isDoneYear(c, curYear)) return false;
+        if (_erIVopid(c)) return false;
         if (_erOvist(c, curYear)) return false;
         return !(+c._ars.inspect_month > 0);
       }).length,
@@ -2693,7 +2718,10 @@
     // nú það sem er mælt og ekkert umfram það.
     const bunirAnRaunMedSkyrslu = bunirAnRaunL
       .filter(c => ((c._ars || {})._docYears || []).map(Number).includes(curYear)).length;
-    const estDoneThisYear = bunirStadir.reduce((s, c) => s + virdiOf(c), 0);
+    // 11.12.2026: „búið"-hluti virðisins telur í vinnslu með (sama regla og spjöldin, _erIVopid).
+    // bunirStadir/bunirAnRaun hér að ofan standa óbreytt — þau lýsa merktum Skoðað-stöðum án sölu.
+    const estDoneThisYear = bunirStadir.reduce((s, c) => s + virdiOf(c), 0)
+      + arsAll.filter(_erIVopid).reduce((s, c) => s + virdiOf(c), 0);
     // 21.11.2026 — Yfirsýnarröndin efst á Þjónustuborði Agnars og Annþórs (523) sýnir virði ársþjónustunnar. EIN
     // skilgreining: sömu tölur og síðan sýnir — virðið úr hetjunni (arsAll) og staðafjöldinn úr spjöldunum Búið/Eftir
     // (sy: 459 búið + 162 eftir, 91 komin á tíma 21.11). Geymt AÐEINS þegar engin sía né leit er virk (siaVirk), því þá
@@ -2710,7 +2738,7 @@
         YfirsynRond.geymaArs({
           fela_slepptu: !!state.hideSkipped,
           ar: curYear, total: Math.round(totalEstimate), buid: Math.round(estDoneThisYear),
-          buidStadir: cnt.done, eftirStadir: cnt.pending2026, stadir: cnt.done + cnt.pending2026,
+          buidStadir: buidMedIVBord, eftirStadir: eftirAnIVBord, stadir: buidMedIVBord + eftirAnIVBord,
           aeftir: cnt.aeftir,
           raun: raunFjoldi,
         });
@@ -2816,15 +2844,16 @@
             <div class="_kpi-s">${siaVirk ? 'raðir í töflunni' : '= Allt-flagan'}${afBordi(cnt.all)}</div>
             <div class="_kpi-s" style="margin-top:1px;font-variant-numeric:tabular-nums">✅ ${sy.done} + 🗓️ ${sy.pending2026}${sy.ovist ? ` + ❓ ${sy.ovist}` : ''} = ${sy.done + sy.pending2026 + sy.ovist}</div>
           </div>
-          <div class="_kpi _kpi--graent" title="Stóra talan = merkt Skoðað ${curYear} — sama tala og listinn sýnir. Neðri talan = ${curYear}-skýrsla skráð í skjalagrunninn. Munurinn = skoðaðir staðir sem vantar skráða skýrslu.">
+          <div class="_kpi _kpi--graent" title="Stóra talan = lokið (merkt Skoðað ${curYear}, sama tala og ✅ Búið-flagan) + í vinnslu (úttekt hafin, drög vistuð eða tæki á verkstæði — opni hluti 🔧-flögunnar). Skýrslutalan = ${curYear}-skýrsla skráð í skjalagrunninn.">
             <div class="_kpi-h">Búið ${curYear}</div>
             <div class="_kpi-n">${sy.done}</div>
-            <div class="_kpi-s">${siaVirk ? 'búið í töflunni' : `= ✅ Búið-flagan · ${tv('buid_2026')} með ${curYear}-skýrslu skjalfesta`}${afBordi(cnt.done)}</div>
+            <div class="_kpi-s">${siaVirk ? 'búið í töflunni' : `lokið + í vinnslu · ${tv('buid_2026')} með ${curYear}-skýrslu skjalfesta`}${afBordi(buidMedIVBord)}</div>
+            <div class="_kpi-s _kpi-iv">${sy.lokid} lokið · ${sy.iv} í vinnslu</div>
           </div>
           <div class="_kpi _kpi--rautt">
             <div class="_kpi-h">Eftir ${curYear}</div>
             <div class="_kpi-n">${sy.pending2026}</div>
-            <div class="_kpi-s" title="⏳ Komið á tíma = óbúið og skoðunarmánuðurinn er kominn eða liðinn (t.o.m. ${MAN_IS[_curMon - 1]}). Án mánaðar = óbúið en enginn mánuður skráður. Það sem eftir stendur bíður seinni hluta ársins.">⏳ ${sy.aTima} komin á tíma${sy.anManadar ? ` · ${sy.anManadar} án mánaðar` : ''}${afBordi(cnt.pending2026)}</div>
+            <div class="_kpi-s" title="⏳ Komið á tíma = óbúið og skoðunarmánuðurinn er kominn eða liðinn (t.o.m. ${MAN_IS[_curMon - 1]}). Án mánaðar = óbúið en enginn mánuður skráður. Það sem eftir stendur bíður seinni hluta ársins.">⏳ ${sy.aTima} komin á tíma${sy.anManadar ? ` · ${sy.anManadar} án mánaðar` : ''}${afBordi(eftirAnIVBord)}</div>
           </div>
           <div class="bstal-hero" style="background:var(--thm-sumh);color:#fff;border:1px solid var(--brand);border-radius:10px;padding:11px 13px">
             <!-- 2026-09-08 (Agnar): talan er nú í ÞÚSUNDUM og byggir á RAUN-tölum
