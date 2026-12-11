@@ -400,6 +400,54 @@
       m._utan = utan;
       return m;
     })();
+    // 11.12.2026 (Agnar: „Já, merkta sér") — ÞRIÐJA HEIMILDIN: RUKKAÐ AF STÓLPA. Úttektir jan.–maí 2026 rukkaði Stólpi
+    // (fyrri eigandi) fyrir yfirtökuna; fyrsta úttektarsala appsins er 11.06.2026, svo þær eignir báru enga raun-tölu
+    // (mælt 11.12: 113 eignir með Stólpa-reikning sem stemmir upp á krónu við bókhald Stólpa). Talin hér AÐEINS þegar
+    // reikningurinn er STAÐFESTUR (customer_documents.reviewed — Skýrslu-stöð) og PARAÐUR við eignina (document_pairs
+    // klarad, úttekt, árið) og frá Stólpa (dagsettur fyrir STOLPI_TIL eða Stólpa-númer). Salan og opin heimsókn trompa hana alltaf, svo enginn
+    // reikningur telst tvisvar. customer_documents.amount er m. vsk (545/562 stemma við solur.samtals) — sami grunnur
+    // og reiturinn. Merkt sér ('stolpi') svo tekjur fyrri eiganda blandist aldrei þegjandi við okkar.
+    const STOLPI_TIL = '2026-06-11';
+    const stolpiRaunP = (async () => {
+      const m = {};
+      try {
+        const pq = (from, to) => SB.from('document_pairs').select('id,fyrirtaeki_id,invoice_doc_id')
+          .eq('year', CUR_YEAR).eq('service_type', 'uttekt').eq('status', 'klarad')
+          .not('invoice_doc_id', 'is', null).not('fyrirtaeki_id', 'is', null)
+          .order('id').range(from, to);
+        const pairs = (window.DB && DB.fetchAll) ? (await DB.fetchAll(pq)) || []
+          : ((((await pq(0, 4999)) || {}).data) || []);
+        const docIds = Array.from(new Set(pairs.map(p => p.invoice_doc_id)));
+        const docs = {};
+        for (let i = 0; i < docIds.length; i += 200) {
+          const r = await SB.from('customer_documents')
+            .select('id,fyrirtaeki_id,amount,invoice_number,doc_date,reviewed,is_duplicate,doc_type,vidskiptategund')
+            .in('id', docIds.slice(i, i + 200));
+          ((r && r.data) || []).forEach(d => { docs[String(d.id)] = d; });
+        }
+        const seen = {};
+        pairs.forEach(p => {
+          const d = docs[String(p.invoice_doc_id)];
+          if (!d || !d.reviewed || d.is_duplicate || d.amount == null) return;
+          if (d.doc_type !== 'reikningur' || d.vidskiptategund !== 'uttekt') return;
+          if (String(d.fyrirtaeki_id) !== String(p.fyrirtaeki_id)) return;
+          // Stólpa-reikningur: dagsettur fyrir STOLPI_TIL, EÐA (48 af 113 bera enga dagsetningu, mælt 11.12) sex stafa Stólpa-
+          // númer 1xxxxx. Appið og Payday nota R-000xxx/R-001xxx og K26xxxxx — engin skörun (mælt 11.12: 0 sölur á 100000–199999).
+          const nrStolpi = /^1\d{5}$/.test(String(d.invoice_number || '').replace(/\D/g, ''));
+          if (!nrStolpi && !(d.doc_date && String(d.doc_date) < STOLPI_TIL)) return;
+          const k = String(p.fyrirtaeki_id);
+          const nr = String(d.invoice_number || ('doc' + d.id));
+          const sn = seen[k] || (seen[k] = new Set());
+          if (sn.has(nr)) return;
+          sn.add(nr);
+          const e = m[k] || (m[k] = { kr: 0, n: 0, num: '' });
+          e.kr += (+d.amount || 0);
+          e.n++;
+          if (!e.num) e.num = d.invoice_number || '';
+        });
+      } catch (_) {}
+      return m;
+    })();
     // 2026-08-17 (Agnar — Pizzan: „everything yellow but still Skoðað 2026 …
     // link that also to the 26 label color"): fact-check staða yfirstandandi
     // árs (year_factcheck, sama tafla og árs-merkin í 187/199) TROMPAR
@@ -517,6 +565,7 @@
     // Við notum raun þegar hún er til og merkjum hana; annars áætlun.
     const tripMap = (window.AppSettings && window.AppSettings.path && window.AppSettings.path('inspection_trips')) || {};
     const uttektSalur = await uttektSalurP;   // fyrirtaeki_id → { kr, n, sidast, num } úr sölum ársins
+    const stolpiRaun = await stolpiRaunP;     // fyrirtaeki_id → { kr, n, num } staðfestir Stólpa-reikningar ársins
     _cache.salaUtan = uttektSalur._utan || { n: 0, kr: 0 };   // úttektarsölur ársins sem hanga ekki á stað
     const bruMap = (window.AppSettings && window.AppSettings.path && window.AppSettings.path('brunakerfi_customers')) || {};
 
@@ -894,8 +943,12 @@
           ? Math.round(+_trip.computed.total) : 0;
         // `n > 0` ræður, ekki `kr > 0`: fullkreditfærður staður nettast í 0 og NÚLL er raun-talan hans.
         const _sala = uttektSalur[String(c.id)];
-        const _raun = (_sala && _sala.n > 0) ? Math.max(0, Math.round(_sala.kr)) : _ferd;
-        const _raunHeim = (_sala && _sala.n > 0) ? 'sala' : (_ferd > 0 ? 'ferd' : '');
+        // 11.12.2026: þriðja heimildin, á eftir sölunni og opinni heimsókn — staðfestur Stólpa-reikningur (sjá stolpiRaunP).
+        const _stolpi = stolpiRaun[String(c.id)];
+        const _erStolpi = !(_sala && _sala.n > 0) && !(_ferd > 0) && !!(_stolpi && _stolpi.n > 0);
+        const _raun = (_sala && _sala.n > 0) ? Math.max(0, Math.round(_sala.kr))
+          : (_ferd > 0 ? _ferd : (_erStolpi ? Math.max(0, Math.round(_stolpi.kr)) : 0));
+        const _raunHeim = (_sala && _sala.n > 0) ? 'sala' : (_ferd > 0 ? 'ferd' : (_erStolpi ? 'stolpi' : ''));
         return {
           ...c,
           _ars,
@@ -2707,6 +2760,8 @@
     // 22.11.2026: hvaðan raun-talan kemur — kláruð úttekt (salan) eða opin heimsókn (reiknivélin).
     const raunSala = arsAll.filter(c => c._raunHeim === 'sala').length;
     const raunFerd = arsAll.filter(c => c._raunHeim === 'ferd').length;
+    const raunStolpi = arsAll.filter(c => c._raunHeim === 'stolpi').length;
+    const raunStolpiKr = arsAll.reduce((s, c) => s + (c._raunHeim === 'stolpi' ? (+c._raun || 0) : 0), 0);
     const raunKr = arsAll.reduce((s, c) => s + (erRaun(c) ? virdiOf(c) : 0), 0);
     const bunirStadir = arsAll.filter(c => isDoneYear(c, curYear));
     const bunirAnRaunL = bunirStadir.filter(c => !erRaun(c));
@@ -2762,6 +2817,7 @@
       .reduce((s, c) => s + virdiOf(c), 0);
     const filteredRemain = Math.max(0, filteredTotal - filteredDone);
     const filteredRaunN = filteredAars.filter(erRaun).length;
+    const filteredStolpiL = filteredAars.filter(c => c._raunHeim === 'stolpi' && ((c._ars || {})._docYears || []).map(Number).includes(curYear));
     const filteredRaunKr = filteredAars.reduce((s, c) => s + (erRaun(c) ? virdiOf(c) : 0), 0);
     // 22.11.2026 (Agnar: „Ætti að vera jafnt fjölda skoðaðra eigna. Ekki kennitalna"):
     // viðmiðið er EIGNIN sem var skoðuð, ekki greiðandinn og ekki borðið. Skoðuð eign = á úttektarskýrslu
@@ -2866,7 +2922,7 @@
               <button id="_ars-virdi-refresh" type="button" title="Endurreikna út frá reiknivélinni inni í fyrirtækjunum (úttektarskýrslu/reikningi). Keyrist AÐEINS þegar ýtt er á hana." style="border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;border-radius:7px;width:24px;height:24px;line-height:1;cursor:pointer;font-size:13px;padding:0;flex:0 0 auto">↻</button>
             </div>
             <div style="font-size:22px;font-weight:800;color:#fff;line-height:1.1;margin-top:2px;font-variant-numeric:tabular-nums">${fmtKrShort(totalEstimate)}</div>
-            <div style="font-size:10.5px;color:#86efac">þar af ${fmtKrShort(estDoneThisYear)} búið${raunFjoldi ? ` · <span title="Raunreiknuð = staðir sem bera töluna úr reitnum SAMTALS M. VSK neðst á úttektinni sjálfri: ${raunSala} úr sölunni sem varð til þegar heimsóknin var kláruð, ${raunFerd} úr reiknivélinni í opinni heimsókn. Samtals ${fmtKr(raunKr)} raunreiknað, M. VSK (Tekju-flísarnar telja án vsk — tölurnar eiga ekki að stemma). Talan er öll úttekt ársins á staðnum, kreditnótur frádregnar; eigi staðurinn tvo úttektarreikninga á árinu telst árstalan hans öll á skoðunarmánuðinn sem er skráður á hann. Fullkreditfærður staður ber 0 — ekkert var rukkað. Hinir bera áætlun (Σ tæki × verð + skýrslugerð + einn akstur)${bunirAnRaun ? ` — þar af ${bunirAnRaun} merktir búnir ${curYear} sem eiga ENGA sölu merkta „úttekt“ hjá okkur, og ${bunirAnRaunMedSkyrslu} af þeim eiga samt úttektarskýrslu ársins. Kerfið veit ekki hver rukkaði þá: skýrslurnar eru nær allar ódagsettar, svo hvorki fyrri eigandi né við verðum staðfest. Þetta er óuppgerður hópur, ekki tala sem vantar` : ''}.${(_cache.salaUtan && _cache.salaUtan.n) ? ` ⚠ ${_cache.salaUtan.n} úttektarsölur ársins (${fmtKr(_cache.salaUtan.kr)}) hanga ekki á stað og eru hvergi taldar hér.` : ''}" style="border-bottom:1px dotted #86efac;cursor:help">${raunFjoldi} raunreiknuð</span>` : ''}</div>
+            <div style="font-size:10.5px;color:#86efac">þar af ${fmtKrShort(estDoneThisYear)} búið${raunFjoldi ? ` · <span title="Raunreiknuð = staðir sem bera töluna úr reitnum SAMTALS M. VSK neðst á úttektinni sjálfri: ${raunSala} úr sölunni sem varð til þegar heimsóknin var kláruð, ${raunFerd} úr reiknivélinni í opinni heimsókn${raunStolpi ? `, ${raunStolpi} rukkaðir af Stólpa (fyrri eiganda) fyrir yfirtökuna — staðfestur reikningur paraður við eignina` : ''}. Samtals ${fmtKr(raunKr)} raunreiknað, M. VSK (Tekju-flísarnar telja án vsk — tölurnar eiga ekki að stemma). Talan er öll úttekt ársins á staðnum, kreditnótur frádregnar; eigi staðurinn tvo úttektarreikninga á árinu telst árstalan hans öll á skoðunarmánuðinn sem er skráður á hann. Fullkreditfærður staður ber 0 — ekkert var rukkað. Hinir bera áætlun (Σ tæki × verð + skýrslugerð + einn akstur)${bunirAnRaun ? ` — þar af ${bunirAnRaun} merktir búnir ${curYear} sem eiga ENGA sölu merkta „úttekt“ hjá okkur, og ${bunirAnRaunMedSkyrslu} af þeim eiga samt úttektarskýrslu ársins. Kerfið veit ekki hver rukkaði þá: skýrslurnar eru nær allar ódagsettar, svo hvorki fyrri eigandi né við verðum staðfest. Þetta er óuppgerður hópur, ekki tala sem vantar` : ''}.${(_cache.salaUtan && _cache.salaUtan.n) ? ` ⚠ ${_cache.salaUtan.n} úttektarsölur ársins (${fmtKr(_cache.salaUtan.kr)}) hanga ekki á stað og eru hvergi taldar hér.` : ''}" style="border-bottom:1px dotted #86efac;cursor:help">${raunFjoldi} raunreiknuð</span>` : ''}<span class="_ars-stolpi" data-n="${raunStolpi}" data-kr="${Math.round(raunStolpiKr)}" hidden></span></div>
           </div>
         </div>
 
@@ -3015,7 +3071,7 @@
           <div>
             <div style="font-size:10.5px;font-weight:700;color:var(--ink3);text-transform:uppercase;letter-spacing:.05em">Samantekt — ${esc(effFilterLabel)}</div>
             <div style="font-size:13px;color:var(--ink2);margin-top:3px" title="Virðið að neðan er summa þessara — þau í sýninni sem eiga skráð tæki. Fjöldinn í sýninni sjálfri stendur fyrir ofan listann („Sýni N af …").">${filteredAars.length} af ${filtered.length} í sýninni með skráð tæki</div>
-            <div style="font-size:11.5px;color:var(--ink3);margin-top:2px" title="Viðmiðið er EIGNIN sem var skoðuð, ekki kennitalan: skoðuð eign = á úttektarskýrslu ${curYear}. Raunreiknað = reiturinn SAMTALS M. VSK neðst á úttektinni (salan þegar heimsóknin er kláruð, reiknivélin meðan hún er opin), m. vsk og kreditnótur frádregnar. Þetta er árstala hverrar eignar í sýninni — ekki það sem var reikningsfært í þessum mánuði. Eign sem var skoðuð en ber engan úttektarreikning hjá okkur er ÓUPPGERÐ, ekki núll: hún ber áætlun (Σ tæki × verð + skýrslugerð + einn akstur) þar til reikningur finnst.">${filteredSkodud ? `🧮 <b>${filteredRaunAfSkodudum} af ${filteredSkodud}</b> skoðuðum eignum raunreiknaðar${filteredSkodud > filteredRaunAfSkodudum ? ` · <b>${filteredSkodud - filteredRaunAfSkodudum}</b> skoðaðar eignir bera engan úttektarreikning hjá okkur` : ''}` : '🧮 engin skoðuð eign í þessari sýn'}${filteredRaunKr ? ` · ${fmtKr(filteredRaunKr)} raunreiknað` : ''}</div>
+            <div style="font-size:11.5px;color:var(--ink3);margin-top:2px" title="Viðmiðið er EIGNIN sem var skoðuð, ekki kennitalan: skoðuð eign = á úttektarskýrslu ${curYear}. Raunreiknað = reiturinn SAMTALS M. VSK neðst á úttektinni (salan þegar heimsóknin er kláruð, reiknivélin meðan hún er opin), m. vsk og kreditnótur frádregnar. Þetta er árstala hverrar eignar í sýninni — ekki það sem var reikningsfært í þessum mánuði. Eign sem var skoðuð en ber engan úttektarreikning hjá okkur er ÓUPPGERÐ, ekki núll: hún ber áætlun (Σ tæki × verð + skýrslugerð + einn akstur) þar til reikningur finnst.">${filteredSkodud ? `🧮 <b>${filteredRaunAfSkodudum} af ${filteredSkodud}</b> skoðuðum eignum raunreiknaðar${filteredStolpiL.length ? ` <span style="color:#c4b5fd" title="Rukkað af Stólpa (fyrri eiganda) jan.–maí ${curYear}, fyrir yfirtökuna: staðfestur úttektarreikningur paraður við eignina. Tekjur fyrri eiganda — ekki okkar sala.">(þar af <b>${filteredStolpiL.length}</b> rukkaðar af Stólpa · ${fmtKr(filteredStolpiL.reduce((t, c) => t + (+c._raun || 0), 0))})</span>` : ''}${filteredSkodud > filteredRaunAfSkodudum ? ` · <b>${filteredSkodud - filteredRaunAfSkodudum}</b> skoðaðar eignir bera engan úttektarreikning hjá okkur` : ''}` : '🧮 engin skoðuð eign í þessari sýn'}${filteredRaunKr ? ` · ${fmtKr(filteredRaunKr)} raunreiknað` : ''}</div>
           </div>
           <div style="display:flex;gap:22px;flex-wrap:wrap">
             <div style="text-align:right">
