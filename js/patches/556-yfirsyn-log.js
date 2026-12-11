@@ -254,6 +254,43 @@
       '<a class="yr-lnk" href="' + BHS + '/#bokhald" target="_blank" rel="noopener">Opna Bókhald ↗</a>') + '</div>';
   }
 
+  // Gangur gagnagrunnsins (Agnar 11.12.2026: „gagnagrunnsflipann í þjónustuborð yfirlit … sýna ganginn á því að vinna
+  // upp allt í kerfinu"). Systir „Bókhald · gangurinn" — sama hugmynd (framvindu-bogamælir yfir hve mikið er tengt),
+  // sami stíll, spannar alla röðina. Gögn: kerfisyfirlit.cjs gagnagrunnur() → v_gagnagrunnur. Aðeins talningar.
+  const kassiGG = (lit, heiti, n) => '<span class="yr-lbk">' + led(lit) + '<i>' + esc(heiti) + '</i><b>' + tala(n) + '</b></span>';
+  function gagnagrunnurHtml(gg) {
+    if (!ok(gg) || !Array.isArray(gg.ar)) return '<div class="yr-lbreid">' + omaeltKort('Gagnagrunnur · gangurinn', gg) + '</div>';
+    const A = gg.ar.filter(x => x.excel_reikn || x.kerfi_reikn);
+    if (!A.length) return '<div class="yr-lbreid">' + omaeltKort('Gagnagrunnur · gangurinn', { omaelt: 'engin ár með gögnum' }) + '</div>';
+    const p = (a, b) => b > 0 ? Math.round(a / b * 100) : null;
+    const v = A[A.length - 1];                                 // nýjasta árið með gögnum (2026 í dag)
+    const tP = p(v.kerfi_tengt, v.kerfi_reikn);
+    const exAlls = A.reduce((s, x) => s + x.excel_reikn, 0), kAlls = A.reduce((s, x) => s + x.kerfi_reikn, 0);
+    const vantarAlls = A.reduce((s, x) => s + x.vantar_i_kerfi, 0), daudir = A.reduce((s, x) => s + x.hlekkir_daudir, 0);
+
+    // vinstri: valda árið — tengt % á bogamæli, kerfisreikningarnir eftir tegund
+    const vinstri = '<div class="yr-lbf"><span class="yr-lbh">Árið ' + esc(v.ar) + '<em>' + tala(v.kerfi_tengt) + ' af ' + tala(v.kerfi_reikn) + ' tengd í kerfinu</em></span>' +
+      brunnur(bogi(tP == null ? null : tP / 100, tP == null ? 'gy' : tP >= 90 ? 'gr' : tP >= 70 ? 'or' : 'rd', tP == null ? '—' : tP + '<small>%</small>', 'tengt'),
+        '<span class="yr-kn">' + tala(v.kerfi_reikn) + '<small>reikningar í kerfinu</small></span>' +
+        (v.vantar_i_kerfi ? '<span class="yr-kp yr-r" title="Excel-reikningar ' + esc(v.ar) + ' sem eru ekki komnir inn í kerfið — að mestu búðarsala sem var aldrei lesin inn">' + tala(v.vantar_i_kerfi) + ' vantar í kerfið</span>' : '<span class="yr-kp yr-g">allt komið inn</span>')) +
+      stafli([{ n: v.k_uttekt, kl: 'yr-s-gr', t: 'Úttektir' }, { n: v.k_brunak, kl: 'yr-s-b2', t: 'Brunakerfi' }, { n: v.k_bud, kl: 'yr-s-am', t: 'Búðarsala' }, { n: v.k_ovisst, kl: 'yr-s-gy', t: 'Óvíst' }], 'Reikningar ' + v.ar + ' í kerfinu eftir tegund') +
+      '<div class="yr-lbks">' + kassiGG('gr', 'Úttektir', v.k_uttekt) + kassiGG('bl', 'Brunakerfi', v.k_brunak) + kassiGG('am', 'Búðarsala', v.k_bud) + kassiGG('gy', 'Óvíst', v.k_ovisst) + '</div></div>';
+
+    // hægri: gangurinn per ár — framvindulínur (Excel → kerfi) og það sem vantar
+    const fv = A.map(x => framv(String(x.ar), x.kerfi_reikn, x.excel_reikn,
+      x.ar + ': ' + x.kerfi_reikn + ' af ' + x.excel_reikn + ' Excel-reikningum komnir í kerfið' + (x.excel_kredit ? ' (+' + x.excel_kredit + ' kreditnótur í Excel)' : '') + ' · ' + x.vantar_i_kerfi + ' vantar')).join('');
+    const haegri = '<div class="yr-lbf"><span class="yr-lbh">Excel → kerfi<em>' + tala(kAlls) + ' af ' + tala(exAlls) + ' reikningum</em></span>' +
+      '<div class="yr-row"><span class="yr-kn">' + tala(vantarAlls) + '<small>reikningar vantar alls</small></span>' +
+        (daudir ? '<span class="yr-kp yr-r" title="Hlekkir á skjöl sem svara ekki lengur — þarf að endurtengja">' + tala(daudir) + ' dauðir hlekkir</span>' : '<span class="yr-kp yr-g">engir dauðir hlekkir</span>') + '</div>' +
+      '<span class="yr-lyf">Excel-reikningar komnir í kerfið, eftir ári</span>' +
+      '<div class="yr-fvs">' + fv + '</div></div>';
+
+    return '<div class="yr-lbreid">' + kort('Gagnagrunnur · gangurinn', 'Stólpi → kerfi',
+      '<div class="yr-lb2">' + vinstri + haegri + '</div>',
+      led(tP != null && tP >= 90 ? 'gr' : 'or') + 'tengt = reikningur í kerfinu með skjal eða tæki tengt<s>|</s>gloppan er að mestu búðarsala sem var aldrei lesin inn — úttektir eru ~89 % inni' +
+      '<a class="yr-lnk" href="' + BHS + '/#gagnagrunnur" target="_blank" rel="noopener">Opna Gagnagrunn ↗</a>') + '</div>';
+  }
+
   function kerfiHtml(k, maelt) {
     // Tengingar: bogamælir + þjónusturnar sem ljós
     let teng;
@@ -344,7 +381,7 @@
         Object.keys(h.stada || {}).sort((x, y) => h.stada[y] - h.stada[x]).map(s => esc(NAFN[s] || s) + ' ' + h.stada[s]).join(' · ') +
         '<button type="button" class="yr-lnk" data-t5="yr-fara" data-to="hunter">Opna ›</button>');
     }
-    return '<div class="yr-grid yr-lg">' + bokhaldHtml(k.bokhald) + teng + gr + vel + mi + utg + hu + '</div>';
+    return '<div class="yr-grid yr-lg">' + bokhaldHtml(k.bokhald) + gagnagrunnurHtml(k.gagnagrunnur) + teng + gr + vel + mi + utg + hu + '</div>';
   }
 
   function html(lag, snua) {
@@ -467,5 +504,5 @@
     ].join('\n');
   }
 
-  window.YfirsynLog = { html, css, smellur, load, ljos, athygli, S, version: '2026-12-10c' };
+  window.YfirsynLog = { html, css, smellur, load, ljos, athygli, S, version: '2026-12-11a' };
 })();

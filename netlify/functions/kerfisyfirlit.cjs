@@ -252,9 +252,29 @@ async function bokhald(event) {
   return { ar, felog, saga };
 }
 
+// Gangur gagnagrunnsins (Agnar 11.12.2026: „gera gagnagrunnsflipann í þjónustuborð yfirlit … sýna ganginn á því að
+// vinna upp allt í kerfinu"). Systir „Bókhald · gangurinn": hve mikið af Stólpa-reikningunum (Excel-yfirlitinu) er
+// komið inn í kerfið og tengt, per ár. Sömu samtölur og Gagnagrunnur-flipinn í Brunahólfi — view v_gagnagrunnur
+// (bæði félög deila sama grunni, svo þetta fall les það beint með service-role). AÐEINS talningar, engin kúnnagögn.
+async function gagnagrunnur() {
+  const rows = await sb('v_gagnagrunnur?select=*&order=ar.asc');
+  if (!Array.isArray(rows) || !rows.length) throw new Error('v_gagnagrunnur skilaði engri röð');
+  const n = (x) => (x == null ? 0 : +x || 0);
+  const ar = rows.map((r) => ({
+    ar: +r.ar, excel_reikn: n(r.excel_reikn), excel_kredit: n(r.excel_kredit),
+    kerfi_reikn: n(r.kerfi_reikn), kerfi_tengt: n(r.kerfi_tengt),
+    k_uttekt: n(r.k_uttekt), k_bud: n(r.k_bud), k_brunak: n(r.k_brunak), k_ovisst: n(r.k_ovisst),
+    skyrslur: n(r.skyrslur), hlekkir_daudir: n(r.hlekkir_daudir), hlekkir_lifandi: n(r.hlekkir_lifandi),
+    hlekkir_oprofad: n(r.hlekkir_oprofad), alls_skjol: n(r.alls_skjol),
+    full_par: n(r.full_par), par_med_taekjatolu: n(r.par_med_taekjatolu), samraemi_taeki: n(r.samraemi_taeki),
+    vantar_i_kerfi: n(r.vantar_i_kerfi),
+  }));
+  return { ar };
+}
+
 async function kerfi(event) {
   const D7 = dagar(7);
-  const [th, vl, gr, vi, mi, ut, ag, lo, hu, bo] = await Promise.all([
+  const [th, vl, gr, vi, mi, ut, ag, lo, hu, bo, gg] = await Promise.all([
     mael('Tengingar', async () => {
       const j = await bh('/api/kerfisheilsa');
       // lyklaskráin (id „l:…“) er ekki tenging: rauð lyklafærsla á ekki að teljast „tenging niðri“
@@ -281,9 +301,10 @@ async function kerfi(event) {
       dag: D7.map((d) => r.filter((x) => String(x.last_at || '').slice(0, 10) === d).length), dagar: D7 }; }),
     mael('Hunter-listinn', hunter),
     mael('Bókhaldsstaðan', () => bokhald(event)),
+    mael('Gagnagrunnur · gangurinn', gagnagrunnur),
   ]);
   return { tengingar: th, velar: vl, grunnur: ok(gr) ? Object.assign(gr, { afrit: null, villur: vi }) : gr,
-    minni: mi, utgafur: { bh: ut }, agentar: ag, lotur: lo, hunter: hu, bokhald: bo };
+    minni: mi, utgafur: { bh: ut }, agentar: ag, lotur: lo, hunter: hu, bokhald: bo, gagnagrunnur: gg };
 }
 
 // Rauðu atriðin fara í „Þarf athygli" á forsíðulaginu, svo stopp sjáist án þess að opna undirlögin.
