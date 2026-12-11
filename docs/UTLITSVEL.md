@@ -18,6 +18,7 @@ mælt að ekkert annað hafi hreyfst.
 | `tools/utlitsvel/bera-saman.cjs` | Node | hamur A: strigi borinn við grunnlínu → breytingalisti. Hamur B: ný skyndimynd borin við grunnlínu → hvað hreyfðist |
 | `test/utlitsvel.test.cjs` | `node --test` | tilbúin gögn; ver að listinn týni ekki breytingu og finni ekki upp breytingu |
 | `utlitsvinnustofa.html` + `js/utlitsvel/vinnustofa.js` | í vafra | **Útlitsvinnustofan**: Agnar frystir síðu sjálfur, dregur til og afritar listann (sjá næsta kafla) |
+| `js/utlitsvel/hlada.js` + `skel.js` | í vafra | `utlitsvinnustofa.html` á BÁÐUM vefjum er þunn skel sem hleður `hlada.js` héðan; hún hleður `skel.js` (útlit og beinagrind), `honnunarkerfi.js`, `kjarni.js` og `vinnustofa.js`. Breyting er því gerð og birt EINU sinni, hér: hækkaðu `UTGAFA` í `hlada.js` |
 | `js/utlitsvel/kjarni.js` | í vafra | `_uv`, `smida` og `bera-saman` pakkað óbreytt af `tools/utlitsvel/pakka.cjs`. EKKI handbreyta: breyttu tólunum og keyrðu `node tools/utlitsvel/pakka.cjs` (prófið fellur ef skráin rekur) |
 | `js/utlitsvel/honnunarkerfi.js` | í vafra | litir, skuggar og horn hönnunarkerfanna; smíðað með `tools/utlitsvel/honnunarkerfi.cjs --inn tokens.json --id … --nafn …` |
 
@@ -47,7 +48,7 @@ Mælt 10.12.2026 á `/#rekstrarfelog` (V2, 1232 px): 248 rammar, 246 innan 0,51 
 `::after`-textar með fasta breidd, sjónrænt eins); fryst án breytinga gefur tóman lista.
 
 Reglur síðunnar: **engin vistun** (hvorki tafla, fall né localStorage: allt lifir í flipanum og hverfur við lokun),
-ekkert sent neitt, og aðeins síður á eigin léni verða lesnar (vafrinn bannar annað; slóð á systurvefinn flyst
+ekkert sent neitt (síðan spyr áður en óafrituðum breytingum er fargað), og aðeins síður á eigin léni verða lesnar (vafrinn bannar annað; slóð á systurvefinn flyst
 þangað). Sjálfvirk uppbrot límdrar skjámyndar með gervigreind er EKKI smíðað: það kostar kall á hverja mynd og er
 ákvörðun Agnars.
 

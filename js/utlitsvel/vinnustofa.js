@@ -45,6 +45,7 @@
     }
     if (/\/utlitsvinnustofa\.html$/.test(u.pathname)) { bod('Þetta er vinnustofan sjálf. Sláðu inn slóð á síðuna sem þú vilt breyta.', 1); return; }
     var rel = u.pathname + u.search + u.hash;
+    if (!farga()) return;
     benda(false); velja(null); S.rotEl = null; hamur('lifandi');
     $('uv-slod').value = rel;
     $('uv-ramma').src = rel;
@@ -100,6 +101,7 @@
   }
   function staerra() {
     var b = barn(), el = S.rotEl;
+    if (!farga()) return;
     if (!b || !el || !el.isConnected) { bod('Svæðið er ekki lengur á síðunni. Veldu það aftur með Velja svæði.', 1); return; }
     var r0 = el.getBoundingClientRect(), e = el.parentElement;
     while (e && e !== b.doc.body && e !== b.doc.documentElement) {
@@ -153,6 +155,8 @@
     stig().innerHTML = res.stig.markup;
     jafnaStila(stig());
     S.W = snap.w; S.H = snap.h; S.butar = 0;
+    // Sviðið er nákvæmlega jafnstórt og það sem var fryst: rammar sem ná út fyrir (t.d. faldar skúffur) klippast eins og í glugganum.
+    stig().style.width = S.W + 'px'; stig().style.height = S.H + 'px';
     S.grunnEl = stig().cloneNode(true);
     S.grunnur = { nafn: 'Skyndimynd', titill: erMynd ? 'límd skjámynd' : snap.slod, slod: snap.slod, timi: snap.timi, gluggi: snap.gluggi, thema: snap.thema, build: snap.build, rammar: res.grunnur.rammar, html: '' };
     S.saga = []; S.sagaI = -1; S.valid = null; S.ut = null; S.ramma = false;
@@ -295,6 +299,14 @@
     $('uv-aftur').disabled = S.sagaI <= 0;
     $('uv-fram').disabled = S.sagaI >= S.saga.length - 1;
   }
+  // Ekkert er vistað: breytingar sem ekki er búið að afrita hverfa við nýja frystingu. Spyrja áður en þeim er fargað.
+  function farga() {
+    var n = S.hamur === 'lifandi' ? 0 : fjoldi(S.ut);
+    if (!n) return true;
+    return window.confirm(n === 1
+      ? 'Þú ert með 1 breytingu sem hverfur ef þú heldur áfram. Afritaðu listann fyrst ef þú vilt halda henni.\n\nHalda áfram?'
+      : 'Þú ert með ' + n + ' breytingar sem hverfa ef þú heldur áfram. Afritaðu listann fyrst ef þú vilt halda þeim.\n\nHalda áfram?');
+  }
   function fjoldi(ut) { return ut ? ut.breytt.length + ut.eytt.length + ut.ny.length + ut.afrit.length + ut.rod.length : 0; }
   function reikna() {
     if (!S.grunnur || !S.grunnEl || S.ritar) return;
@@ -420,6 +432,7 @@
   // ── 6. Límd skjámynd: ramma inn búta ───────────────────────────────────────────────────────────────────────
   function takaMynd(blob) {
     if (!blob || !/^image\//.test(blob.type || '')) { bod('Þetta er ekki mynd.', 1); return; }
+    if (!farga()) return;
     var url = URL.createObjectURL(blob), im = new Image();
     im.onload = function () {
       var w = im.naturalWidth, h = im.naturalHeight;
@@ -498,10 +511,10 @@
   function tengja() {
     $('uv-form').addEventListener('submit', function (e) { e.preventDefault(); opna($('uv-slod').value); });
     $('uv-frysta').addEventListener('click', function () { benda(false); frysta(null); });
-    $('uv-velja').addEventListener('click', function () { if (S.hamur !== 'lifandi') { hamur('lifandi'); velja(null); } benda(!S.benda); });
+    $('uv-velja').addEventListener('click', function () { if (S.hamur !== 'lifandi') { if (!farga()) return; hamur('lifandi'); velja(null); } benda(!S.benda); });
     $('uv-staerra').addEventListener('click', staerra);
     $('uv-simi').addEventListener('click', function () { var a = this.getAttribute('aria-pressed') !== 'true'; this.setAttribute('aria-pressed', a ? 'true' : 'false'); document.body.setAttribute('data-breidd', a ? 'simi' : 'full'); bod(a ? 'Síðan er nú í símabreidd (390 px). Frysting tekur símaútlitið.' : 'Síðan er aftur í fullri breidd.'); });
-    $('uv-lifandi').addEventListener('click', function () { velja(null); hamur('lifandi'); bod('Síðan er lifandi aftur. Frysting á ný byrjar með hreint borð.'); teiknaSpjald(); });
+    $('uv-lifandi').addEventListener('click', function () { if (!farga()) return; velja(null); hamur('lifandi'); bod('Síðan er lifandi aftur. Frysting á ný byrjar með hreint borð.'); teiknaSpjald(); });
     $('uv-lima').addEventListener('click', function () { $('uv-skra').click(); });
     $('uv-skra').addEventListener('change', function () { if (this.files && this.files[0]) takaMynd(this.files[0]); this.value = ''; });
     $('uv-rammainn').addEventListener('click', function () { S.ramma = !S.ramma; this.setAttribute('aria-pressed', S.ramma ? 'true' : 'false'); $('uv-kvardi').classList.toggle('rammar', S.ramma); if (S.ramma) { velja(null); bod('Dragðu kassa utan um hlutinn á myndinni.'); } });
@@ -514,6 +527,8 @@
     // Slóðarreiturinn fylgir því sem er í rammanum, líka þegar flett er inni í síðunni sjálfri.
     $('uv-ramma').addEventListener('load', function () { var b = barn(); if (!b) return; slodUrRamma(); try { b.win.addEventListener('hashchange', slodUrRamma); b.win.addEventListener('popstate', slodUrRamma); } catch (e) {} });
     window.addEventListener('resize', function () { if (S.passar) passa(); else teiknaVal(); });
+    // Flöturinn breytist líka þegar skilaboðalínan eða spjaldið stækkar: þá á „Passa" að halda (scrollbar-gutter:stable ver gegn lykkju).
+    if (window.ResizeObserver) new ResizeObserver(function () { if (S.passar && S.hamur !== 'lifandi') passa(); }).observe($('uv-hylki'));
     $('uv-hylki').addEventListener('scroll', teiknaVal);
 
     var kv = $('uv-kvardi');
@@ -551,6 +566,7 @@
       var d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
       if (d) { e.preventDefault(); var n = e.shiftKey ? 10 : 1; el.style.left = Math.round(tala(el.style.left) + d[0] * n) + 'px'; el.style.top = Math.round(tala(el.style.top) + d[1] * n) + 'px'; teiknaVal(); clearTimeout(tengja.t); tengja.t = setTimeout(function () { festa(); teiknaSpjald(); }, 350); }
     });
+    window.addEventListener('beforeunload', function (e) { if (S.hamur !== 'lifandi' && fjoldi(S.ut)) { e.preventDefault(); e.returnValue = ''; } });
     document.addEventListener('paste', function (e) {
       var it = (e.clipboardData && e.clipboardData.items) || [];
       for (var i = 0; i < it.length; i++) if (it[i].kind === 'file' && /^image\//.test(it[i].type)) { e.preventDefault(); takaMynd(it[i].getAsFile()); return; }

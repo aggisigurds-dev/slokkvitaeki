@@ -206,3 +206,16 @@ test("kjarni.js eins og vinnustofan notar hann: fryst án breytinga = tómur lis
   const b2 = K.beraHtml(g, vefja(ut.stig.markup.replace("line-height: 29px", "line-height: 40px")));
   assert.deepEqual(b2.breytt[0].atridi.map((x) => x.lysing), ["line-height: 29px → 40px"]);
 });
+
+test("skel.js hefur öll auðkenni sem vinnustofa.js notar (sama eintak þjónar slokkvitaeki og brunaholf)", () => {
+  const fs = require("node:fs");
+  const lesa = (n) => fs.readFileSync(path.join(__dirname, "..", "js", "utlitsvel", n), "utf8");
+  const v = lesa("vinnustofa.js"), s = lesa("skel.js"), h = lesa("hlada.js");
+  const ids = [...new Set([...v.matchAll(/\$\(\x27(uv-[a-z0-9-]+)\x27\)/g)].map((m) => m[1]))];
+  assert.ok(ids.length > 15, "fann of fá auðkenni í vinnustofa.js: " + ids.length);
+  const vantar = ids.filter((id) => !s.includes('id="' + id + '"') && !s.includes("'" + id + "'"));
+  assert.deepEqual(vantar, [], "vinnustofa.js notar auðkenni sem skel.js býr ekki til");
+  for (const n of ["skel.js", "honnunarkerfi.js", "kjarni.js", "vinnustofa.js"]) assert.ok(h.includes("'" + n + "'"), "hlada.js hleður ekki " + n);
+  const skel = fs.readFileSync(path.join(__dirname, "..", "utlitsvinnustofa.html"), "utf8");
+  assert.match(skel, /js\/utlitsvel\/hlada\.js/, "utlitsvinnustofa.html á að vera þunn skel sem hleður hlada.js");
+});
