@@ -63,6 +63,11 @@
     return { ok: true, kr: n };
   }
 
+  // Þemað málar öll .view input með !important (bstal: bakgrunnur, rammi, 42 px hæð) — innbyggður stíll með !important
+  // er það eina sem vinnur það örugglega. Agnar 11.12: „ekkert rammað inn, bara óljósar punktalínur og varla sjáanlegan texta".
+  var INL = 'background:transparent!important;border:0!important;border-bottom:1px dotted rgba(140,150,168,.45)!important;border-radius:0!important;' +
+    'box-shadow:none!important;height:18px!important;min-height:0!important;padding:0 2px!important;margin:0!important;width:58px!important;' +
+    'font-size:10px!important;font-weight:500!important;line-height:18px!important;color:#a3abb9!important;outline:0!important';
   // Reiturinn í reikningsröðinni. Klasinn sk-svc-amt lætur 403 setja hann beint á undan VANTAR-plötunni.
   function chip(fid, ar, teg) {
     if (!fid || +ar !== NOW || (teg !== 'uttekt' && teg !== 'brunakerfi')) return '';
@@ -72,7 +77,7 @@
       (f && n ? '\nSkráð ' + String(f.at || '').slice(0, 10) + (f.af ? ' af ' + f.af : '') + (f.heimild ? ' · ' + f.heimild : '') : '');
     return '<span class="sk-svc-amt sk-aaetl' + (n ? ' med' : '') + '" data-aaetl="' + esc(fid + '|' + ar + '|' + teg) + '" title="' + esc(t) + '">' +
       '<span class="sk-aaetl-l" aria-hidden="true">≈</span>' +
-      '<input class="sk-aaetl-in" type="text" inputmode="numeric" autocomplete="off" placeholder="≈ áætlun" value="' + (n ? isk(n) : '') + '" aria-label="Gróf áætlun reiknings ' + esc(ar) + ' í krónum með vsk">' +
+      '<input class="sk-aaetl-in" style="' + INL + '" type="text" inputmode="numeric" autocomplete="off" placeholder="≈ áætlun" value="' + (n ? isk(n) : '') + '" aria-label="Gróf áætlun reiknings ' + esc(ar) + ' í krónum með vsk">' +
       '<i class="sk-aaetl-st" aria-live="polite"></i></span>';
   }
 
