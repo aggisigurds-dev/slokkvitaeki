@@ -222,14 +222,17 @@ slóðin er afhent; 1bls: fjarlægja Þverholts-línuna. Saga 2023–2026 skrá�
 - **11.12.2026 · Klöpp-drögin bera hópafsláttinn.** Agnar: „settu center hotel hópsins verðin". Drög 26-0019 (fid 196) fengu
   BRUNAKERFISFLOKK afsláttarhópsins á allar níu skoðunarlínurnar með fyllitakka varðarins (554) á lifandi síðunni; akstur er
   utan afsláttar og einingaverðin eru óbreytt. Skýrslan er enn drög og enginn reikningur til — „Klára skoðun — búa til
-  reikning" stofnar hann. Tölurnar: Charlize #3317 (kemur í stað #3286). Leiðréttir „Í vinnslu 09.12" hér að ofan.
+  reikning" stofnar hann. Tölurnar: Charlize #3321. Leiðréttir „Í vinnslu 09.12" hér að ofan.
   - **Hópurinn er EFTIR FLOKKUM, ekki ein flöt prósenta** (Agnar sama dag: „center er ekki með flatann … stendur í
     rekstrarfélög undir center hotel"). Lestu flokkana af prófíl rekstrarfélagsins (`discount_tiers` id 2) og segðu hvaða
     flokkur á við línurnar; talan „allt að" í haus prófílsins er hæsti flokkurinn, ekki brunakerfið.
   - **Samanburður við tilboðið (02.11.2026), gerður 11.12:** skoðunarlínurnar níu og akstur stemma við nettóverð tilboðsins.
-    Liðurinn „Samantekt og gerð skoðunarskýrslu" stendur á GILDANDI verðlista, sem var lækkaður fyrir alla eftir að tilboðið
-    var gert (allir brunakerfisreikningar frá 27.11.2026 bera nýja verðið; októberreikningar Center báru það gamla). Hvort
-    Center greiðir eftir tilboðinu eða gildandi lista á þeim lið hefur Agnar ekki úrskurðað — drögin bera gildandi lista.
+  - **Skýrslugerðin er handsett fast verð að fyrirmælum Agnars sama dag** („settu skýrslugerð í …, en mögulega eru þau í
+    samningspóstunum") — án afsláttar, aðeins á þessum drögum; ekki skráð í hópinn né verðlistann. Leitað í póstunum:
+    meginmálið nefnir ekkert verð á skýrslugerð, verðin eru aðeins í tilboðs-PDF-unum og þau segja annað (brunakerfi og
+    slökkvitæki hvort sitt). Tölurnar og hvað er óúrskurðað: Charlize #3321 (kemur í stað #3317). Vörðurinn (554) flaggar
+    línuna sem „án afsláttar" — ekki ýta á fyllitakkann, hann lækkar handsetta verðið.
+  - **Skýrslugerð er tveir liðir** (brunakerfi / slökkvitæki) og tegund skýrslunnar segir hvor á við: Charlize #3319.
   - **Regla frá sama degi:** þegar kjör koma við sögu er farið yfir ÖLL drög (`sala-reikningar.md`, kafli K).
   - Útkallsdrög nr. 9 á Klöpp („Gera reikning", höfundur „Lota", 09.12.2026, tvær skoðunarlínur) eru líklega prufuleifar
     lotu; ósnert, Agnar ákveður hvort þeim er hent.
