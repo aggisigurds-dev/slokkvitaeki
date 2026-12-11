@@ -254,6 +254,10 @@
     var buidTxt = hk[2] ? txt(hk[2]) : '';
     var buidM = tala((buidTxt.match(/þar af\s*([\d.,]+\s*[Mþ]?)/) || [])[1] || '');
     var raun = heil(txt(hero.querySelector('.arsm-raun')) || (buidTxt.match(/(\d[\d.]*)\s*raunreiknu/) || [])[1]);
+    // 11.12.2026: staðir sem bera Stólpa-reikning (rukkað af fyrri eiganda fyrir yfirtökuna) — 153 merkir þá sér.
+    var stEl = hero.querySelector('._ars-stolpi');
+    var stolpiN = stEl ? +stEl.getAttribute('data-n') : NaN;
+    var stolpiKr = stEl ? +stEl.getAttribute('data-kr') : NaN;
     var fjoldi = heil(txt(g.querySelector('._kpi--hlut ._kpi-n')));
     var hlutS = txt(g.querySelector('._kpi--hlut ._kpi-s'));         // síað: „77 raðir í töflunni · af 636 á borðinu"
     var radir = /raðir í töflunni/.test(hlutS) ? heil(hlutS) : NaN;
@@ -306,7 +310,7 @@
       man.forEach(function (m) { if (/is-all/.test(m.cls)) { m.n = summa; m.h = 52; } });
     }
     var ar = (txt(strip && strip.querySelector('.arsm-head b')).match(/\d{4}/) || [String(new Date().getFullYear())])[0];
-    return { buidAf: buidAf, eftirAf: eftirAf, radir: radir, fjoldiAf: fjoldiAf, buidStadir: buidStadir, eftirStadir: eftirStadir, lokid: lokid, ivN: ivN, siad: isFinite(fjoldiAf) || isFinite(buidAf) || isFinite(eftirAf), total: total, eining: eining, buidM: buidM, eftirM: (isFinite(total) && isFinite(buidM)) ? total - buidM : NaN, raun: raun, fjoldi: fjoldi, buid: buid, eftir: eftir, medSkyrslu: medSkyrslu, komin: komin, anMan: anMan, framundan: framundan, ovist: ovist, anTaekja: anTaekja, medTaeki: medTaeki, man: man, ar: ar, curYear: ar };
+    return { buidAf: buidAf, eftirAf: eftirAf, radir: radir, fjoldiAf: fjoldiAf, buidStadir: buidStadir, eftirStadir: eftirStadir, lokid: lokid, ivN: ivN, siad: isFinite(fjoldiAf) || isFinite(buidAf) || isFinite(eftirAf), total: total, eining: eining, buidM: buidM, eftirM: (isFinite(total) && isFinite(buidM)) ? total - buidM : NaN, raun: raun, stolpiN: stolpiN, stolpiKr: stolpiKr, fjoldi: fjoldi, buid: buid, eftir: eftir, medSkyrslu: medSkyrslu, komin: komin, anMan: anMan, framundan: framundan, ovist: ovist, anTaekja: anTaekja, medTaeki: medTaeki, man: man, ar: ar, curYear: ar };
   }
 
   // ── teikning ─────────────────────────────────────────────────────────────
@@ -328,7 +332,7 @@
         '<div class="b414-k gull"><div class="b414-i">' + HN +
           '<div class="b414-m"><span class="led" aria-hidden="true"></span>Virði ársþjónustu ' + esc(d.ar) +
             (isFinite(stadir) ? '<span class="b414-p">' + isk(stadir) + ' staðir</span>' : '') +
-            (isFinite(d.raun) ? '<span class="b414-p ghost raun" style="margin-left:auto">' + isk(d.raun) + ' raunreiknuð</span>' : '<span style="margin-left:auto"></span>') +
+            (isFinite(d.raun) ? '<span class="b414-p ghost raun" style="margin-left:auto"' + (d.stolpiN > 0 ? ' title="Þar af ' + isk(d.stolpiN) + ' rukkaðir af Stólpa (fyrri eiganda) fyrir yfirtökuna"' : '') + '>' + isk(d.raun) + ' raunreiknuð</span>' : '<span style="margin-left:auto"></span>') +
             '<button type="button" class="b414-refresh" data-b414="refresh" title="Endurreikna út frá reiknivélinni inni í fyrirtækjunum — keyrist aðeins þegar ýtt er á hana">↻</button>' +
           '</div>' +
           '<div style="display:flex;align-items:flex-end;gap:14px;min-width:0">' +
@@ -336,6 +340,10 @@
             '<span class="b414-l" style="padding-bottom:5px"><span><i class="gr" aria-hidden="true"></i>Búið <b>' + esc(mkr(d.buidM)) + ' ' + esc(d.eining) + '</b><small>' + isk(isFinite(d.buidStadir) ? d.buidStadir : d.buid) + ' staðir</small></span><span><i class="gu" aria-hidden="true"></i>Eftir <b>' + esc(mkr(d.eftirM)) + ' ' + esc(d.eining) + '</b><small>' + isk(isFinite(d.eftirStadir) ? d.eftirStadir : d.eftir) + ' staðir</small></span></span>' +
           '</div>' +
           '<div class="b414-s stor" role="img" aria-label="' + (isFinite(pctBuid) ? pctBuid + '% af virðinu búið' : '') + '"><span class="gr" style="width:' + w(d.buidM, d.total) + '"></span><span class="gu" style="width:' + w(d.eftirM, d.total) + '"></span></div>' +
+          // 11.12.2026 (Agnar: „viljum sjá hvað allt er virði, og þá getum við áætlað söluna fyrir næsta ár"):
+          // virðið ER heilt ár af þjónustu (raun þar sem hún er til, annars áætlun), svo það er sala næsta árs ef sama kemur inn.
+          (isFinite(d.total) ? '<div class="b414-naesta" style="font-size:11.5px;opacity:.88;margin:4px 0 2px">≈ Sala ' + (parseInt(d.ar, 10) + 1) + ': <b>' + esc(mkr(d.total)) + ' ' + esc(d.eining) + '</b> ef sama kemur inn' +
+            (d.stolpiN > 0 ? ' · þar af <b>' + isk(d.stolpiN) + '</b> staðir rukkaðir af Stólpa ' + esc(d.ar) + (isFinite(d.stolpiKr) ? ' (' + isk(d.stolpiKr) + ' kr)' : '') : '') + '</div>' : '') +
           '<div class="b414-f3">' +
             '<div class="b414-f"><span class="l">Meðalstaður</span><span class="v">' + isk(medal) + '<small>kr</small></span></div>' +
             '<div class="b414-f"><span class="l">' + esc(nu ? nu.nafn : 'Mánuðurinn') + '</span><span class="v">' + (nu && isFinite(nu.n) ? isk(nu.n) + ' staðir' : '—') + '</span></div>' +
