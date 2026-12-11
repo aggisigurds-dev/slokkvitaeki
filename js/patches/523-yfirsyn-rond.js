@@ -222,14 +222,24 @@
   function arTekjurHtml(ta) {
     if (!ok(ta) || !Array.isArray(ta.manudir) || ta.manudir.length !== 12) return '<span class="yr-ks">' + led('or') + 'Tekjur ársins ómældar' + (ta && ta.omaelt ? ' — ' + esc(ta.omaelt) : '') + '</span>';
     const M = ta.manudir, H = 40, W = 20, BW = 13;
-    // 11.12.2026 (Agnar: „finna út hvað heildartekjur ársins eru og verða"): SPÁ um árslok. Líðandi mánuður framreiknaður
-    // eftir dögum (til dags ÷ liðnir dagar × dagar mánaðarins); mánuðir sem eftir eru = sami mánuður í fyrra (BH + SL/Stólpi).
-    const nuR = M.find(m => m.til_dags), dNu = new Date(), dLid = dNu.getDate(), dMan = new Date(dNu.getFullYear(), dNu.getMonth() + 1, 0).getDate();
-    const spaNu = nuR ? Math.round(((nuR.sl || 0) + (nuR.bh || 0)) / Math.max(1, dLid) * dMan) : 0;
-    const spaFram = M.filter(m => m.framtid).reduce((t, m) => t + (m.fyrra || 0), 0);
-    const spa = nuR ? ta.alls - ((nuR.sl || 0) + (nuR.bh || 0)) + spaNu + spaFram : null;
-    const spaSl = nuR ? ta.sl_alls - (nuR.sl || 0) + Math.round((nuR.sl || 0) / Math.max(1, dLid) * dMan) + M.filter(m => m.framtid).reduce((t, m) => t + (m.fyrra_sl || 0), 0) : null;
-    const spaBh = spa != null ? spa - spaSl : null;
+    // 11.12.2026 (Agnar: „finna út hvað heildartekjur ársins eru og verða"): SPÁ um árslok, hvort félag fyrir sig.
+    //   SL: líðandi mánuður framreiknaður eftir dögum (sölur dreifast jafnt á mánuðinn).
+    //   BH: reikningar fara mest út í mánaðarlok, svo framreikningur eftir dögum vanmetur — tekið er það hærra af honum og
+    //       meðaltali þriggja síðustu heilu mánaða.
+    //   Mánuðir sem eftir eru (ef einhverjir) = sami mánuður í fyrra.
+    const nuI = M.findIndex(m => m.til_dags), nuR = nuI >= 0 ? M[nuI] : null;
+    const dNu = new Date(), dLid = dNu.getDate(), dMan = new Date(dNu.getFullYear(), dNu.getMonth() + 1, 0).getDate();
+    const fyrri3 = nuI >= 3 ? M.slice(nuI - 3, nuI) : [];
+    const bhMedal = fyrri3.length === 3 ? fyrri3.reduce((t, m) => t + (m.bh || 0), 0) / 3 : 0;
+    const spaNuSl = nuR ? Math.round((nuR.sl || 0) / Math.max(1, dLid) * dMan) : 0;
+    const bhDagar = nuR ? Math.round((nuR.bh || 0) / Math.max(1, dLid) * dMan) : 0;
+    const spaNuBh = nuR ? Math.max(nuR.bh || 0, bhDagar, Math.round(bhMedal)) : 0;
+    const spaNu = spaNuSl + spaNuBh;
+    const framSl = M.filter(m => m.framtid).reduce((t, m) => t + (m.fyrra_sl || 0), 0), framBh = M.filter(m => m.framtid).reduce((t, m) => t + (m.fyrra_bh || 0), 0);
+    const spaFram = framSl + framBh;
+    const spaSl = nuR ? ta.sl_alls - (nuR.sl || 0) + spaNuSl + framSl : null;
+    const spaBh = nuR ? ta.bh_alls - (nuR.bh || 0) + spaNuBh + framBh : null;
+    const spa = nuR ? spaSl + spaBh : null;
     const mx = Math.max(1, spaNu, ...M.map(m => (m.sl || 0) + (m.bh || 0)));
     let s = '';
     M.forEach((m, i) => {
@@ -245,7 +255,10 @@
       if (hst > .3) { y -= hst; s += '<rect x="' + x + '" y="' + y.toFixed(1) + '" width="' + BW + '" height="' + hst.toFixed(1) + '" rx="1.2" class="yr-cs yr-cst"/>'; }
       s += '</g>';
     });
-    const spaT = spa != null ? '\nSpá um árslok: ' + isk(spa) + ' kr (SL ' + isk(spaSl) + ' · BH ' + isk(spaBh) + '). ' + (MANUDUR[+String(nuR.man).slice(5, 7) - 1] || 'Mánuðurinn') + ' til dags ' + isk((nuR.sl || 0) + (nuR.bh || 0)) + ' kr á ' + dLid + ' dögum, framreiknað á ' + dMan + ' daga = ' + isk(spaNu) + ' kr' + (spaFram ? '; mánuðir sem eftir eru eins og í fyrra: ' + isk(spaFram) + ' kr' : '') + '. Félögin eru sýnd hvort fyrir sig.' : '';
+    const spaT = spa != null ? '\nSpá um árslok: ' + isk(spa) + ' kr (SL ' + isk(spaSl) + ' · BH ' + isk(spaBh) + ').' +
+      '\nSL ' + (MANUDUR[+String(nuR.man).slice(5, 7) - 1] || 'mánuðurinn') + ': ' + isk(nuR.sl || 0) + ' kr á ' + dLid + ' dögum, framreiknað á ' + dMan + ' daga = ' + isk(spaNuSl) + ' kr.' +
+      '\nBH ' + (MANUDUR[+String(nuR.man).slice(5, 7) - 1] || 'mánuðurinn') + ': ' + isk(nuR.bh || 0) + ' kr til dags; spá ' + isk(spaNuBh) + ' kr = hæst af framreikningi (' + isk(bhDagar) + ') og meðaltali 3 síðustu mánaða (' + isk(Math.round(bhMedal)) + '), því reikningar BH fara mest út í mánaðarlok.' +
+      (spaFram ? '\nMánuðir sem eftir eru eins og í fyrra: ' + isk(spaFram) + ' kr.' : '') : '';
     return '<a class="yr-lk yr-yr" href="' + SIDA.tekjur.h + '" title="' + esc('Tekjur ' + ta.ar + ' per mánuð: ' + (ta.regla || '') + spaT + '\nOpna ' + SIDA.tekjur.t) + '">' +
       '<span class="yr-yh">Tekjur ' + esc(ta.ar) + '<b>' + mkr(ta.alls, 1) + ' m</b></span>' +
       (spa != null ? '<span class="yr-yspa-l">Spá árslok <b>' + mkr(spa, 1) + ' m</b> · SL ' + mkr(spaSl, 1) + ' · BH ' + mkr(spaBh, 1) + '</span>' : '') +
