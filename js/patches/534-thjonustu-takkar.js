@@ -281,12 +281,15 @@
     const main = document.getElementById('companies-main');
     if (!main) { if (++_tilraunir < 60) setTimeout(vakta, 500); return; }
     const MO = window.__NativeMutationObserver || MutationObserver;
+    // 11.12.2026: `endurteikna()` í 500 skrifar ekki beint í #companies-main heldur í .p2-gl-a langt niðri í
+    // trénu (síðgögn — mynd, tæki — koma ~2 sek eftir opnun). Án `subtree` sá vaktin það aldrei, svo takkarnir
+    // tveir sem þessi skrá bætir við hurfu þegjandi við þá endurteikningu (Agnar: „Teikningar remains" eftir 2s).
     new MO((ms) => {
       for (const m of ms) {
         const breytt = [...m.addedNodes, ...m.removedNodes].some((n) => n.nodeType === 1 && n.id !== ID && n.id !== '_svc534p' && n.id !== '_svc534a');
         if (breytt) { try { festa(); } catch (err) { console.warn('[534]', err); } setTimeout(() => { try { festa(); } catch (_) {} }, 120); return; }
       }
-    }).observe(main, { childList: true });
+    }).observe(main, { childList: true, subtree: true });
     try { festa(); } catch (_) {}
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', vakta);
