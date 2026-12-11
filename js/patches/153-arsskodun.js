@@ -404,7 +404,7 @@
     // (fyrri eigandi) fyrir yfirtökuna; fyrsta úttektarsala appsins er 11.06.2026, svo þær eignir báru enga raun-tölu
     // (mælt 11.12: 113 eignir með Stólpa-reikning sem stemmir upp á krónu við bókhald Stólpa). Talin hér AÐEINS þegar
     // reikningurinn er STAÐFESTUR (customer_documents.reviewed — Skýrslu-stöð) og PARAÐUR við eignina (document_pairs
-    // klarad, úttekt, árið) og dagsettur fyrir STOLPI_TIL. Salan og opin heimsókn trompa hana alltaf, svo enginn
+    // klarad, úttekt, árið) og frá Stólpa (dagsettur fyrir STOLPI_TIL eða Stólpa-númer). Salan og opin heimsókn trompa hana alltaf, svo enginn
     // reikningur telst tvisvar. customer_documents.amount er m. vsk (545/562 stemma við solur.samtals) — sami grunnur
     // og reiturinn. Merkt sér ('stolpi') svo tekjur fyrri eiganda blandist aldrei þegjandi við okkar.
     const STOLPI_TIL = '2026-06-11';
@@ -431,7 +431,10 @@
           if (!d || !d.reviewed || d.is_duplicate || d.amount == null) return;
           if (d.doc_type !== 'reikningur' || d.vidskiptategund !== 'uttekt') return;
           if (String(d.fyrirtaeki_id) !== String(p.fyrirtaeki_id)) return;
-          if (!d.doc_date || String(d.doc_date) >= STOLPI_TIL) return;
+          // Stólpa-reikningur: dagsettur fyrir STOLPI_TIL, EÐA (48 af 113 bera enga dagsetningu, mælt 11.12) sex stafa Stólpa-
+          // númer 1xxxxx. Appið og Payday nota R-000xxx/R-001xxx og K26xxxxx — engin skörun (mælt 11.12: 0 sölur á 100000–199999).
+          const nrStolpi = /^1\d{5}$/.test(String(d.invoice_number || '').replace(/\D/g, ''));
+          if (!nrStolpi && !(d.doc_date && String(d.doc_date) < STOLPI_TIL)) return;
           const k = String(p.fyrirtaeki_id);
           const nr = String(d.invoice_number || ('doc' + d.id));
           const sn = seen[k] || (seen[k] = new Set());
