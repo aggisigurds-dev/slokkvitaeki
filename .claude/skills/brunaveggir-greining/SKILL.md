@@ -174,3 +174,13 @@ Lestur niðurstöðunnar:
   - Vercel-bygging getur fallið á `next/font` (Google-letur, `Cannot read properties of null`). Það er ekki kóðinn:
     tómt commit endurkeyrir bygginguna.
 
+- **11.12.2026, þriðja umferð (villa sem ég gerði sjálf).**
+  - Eitt EI-merki gildir ekki um alla línuna sem það snertir. Á L170 K −1 voru tveir léttir bútar, 1092 px og 401 px,
+    merktir brunaveggir vegna merkis við annan endann. Restin lá meðfram geymslugangi, og 69 göt sem Agnar setti í
+    „Ekki brunaveggur“ lentu allt í einu á „brunavegg“.
+  - Áður en EI-merki gerir léttan bút að brunavegg: brjóttu bútinn við þverlínur úr PDF-inu (`get_drawings`, lóðrétt
+    lína sem sker láréttan bút og öfugt) og haltu aðeins bilinu milli þverlínanna sem umlykja merkið.
+  - **Prófið sem náði villunni:** eftir hverja breytingu á veggjum, teldu göt sem eru **í valinu en á brunavegg**
+    (≤ 15 px) á hverju blaði. Hoppi talan, eru nýju veggirnir rangir, ekki valið. Á K −1 fór hún 70 → 12 eftir styttinguna;
+    þau 12 sem eftir eru eru hurðaop í léttum vegg alveg við brunavegg.
+  - Veggjasafnið í matinu verður að innihalda `hurdalinur` líka. Án þeirra færast um 20 göt á A1001 b úr „á vegg“ í „nærri“.
