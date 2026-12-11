@@ -106,6 +106,27 @@
     } catch (_) {}
   }
 
+  // 11.12.2026 (Agnar: „uppfæra slökkvitækja ársþjónustuvirðið, og brunakerfisþjónustuna og uppfæra síðan sundurliðun og heildina"):
+  // 388 (Brunakerfis skoðun) kallar þetta með virði brunakerfisþjónustunnar → AppSettings `yfirsyn_bru`. Brunakerfisreikningar eru
+  // reikningar Slökkvitækja (solur / R-númer), svo heildin Ársþjónusta = slökkvitæki + brunakerfi er EITT félag — ekki SL + BH.
+  let bruSent = '';
+  function geymaBru(v) {
+    try {
+      if (!v || !fin(v.total) || v.total <= 0 || !window.AppSettings || !AppSettings.save) return;
+      const k = x => [x.ar, x.total, x.buid, x.kerfi, x.buidKerfi, x.eftirKerfi, x.raunN, x.aaetlunN, x.vantar].join('|');
+      const nu = AppSettings.path ? AppSettings.path('yfirsyn_bru') : null;
+      const lykill = k(v);
+      if ((nu && k(nu) === lykill) || lykill === bruSent) return;
+      bruSent = lykill;
+      AppSettings.save({ yfirsyn_bru: Object.assign({}, v, { reiknad_at: new Date().toISOString() }) });
+    } catch (_) {}
+  }
+  // Brunakerfisvirðið sem leggst við — aðeins sama ár og slökkvitækjavirðið, annars null (og tíglarnir segja „ómælt", aldrei 0)
+  function bruAf(a) {
+    const b = (window.AppSettings && AppSettings.path) ? AppSettings.path('yfirsyn_bru') : null;
+    return (a && b && fin(b.total) && b.total > 0 && fin(b.buid) && String(b.ar) === String(a.ar)) ? b : null;
+  }
+
   /* ── smáhlutir ───────────────────────────────────────────────────────────── */
   const ICON = {
     ars: '<rect x="2" y="3" width="12" height="11" rx="2"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3M5.6 10.1l1.7 1.7 3.2-3.3"/>',
@@ -232,15 +253,24 @@
       return '<div class="yr-k"><span class="yr-kl">' + ic('ars') + 'Ársþjónusta</span><span class="yr-ks">Virðið reiknast á Ársskoðun.</span>' +
         '<button type="button" class="yr-kp yr-o" data-t5="yr-fara" data-to="arsskodun">Opna Ársskoðun</button></div>';
     }
-    const p = Math.max(0, Math.min(1, a.buid / a.total));
+    const b = bruAf(a);
+    const T = a.total + (b ? b.total : 0), B = a.buid + (b ? b.buid : 0);
+    const p = Math.max(0, Math.min(1, B / T));
     const nu = new Date(), upph = new Date(nu.getFullYear(), 0, 1), naest = new Date(nu.getFullYear() + 1, 0, 1);
     const arP = Math.max(0, Math.min(1, (nu - upph) / (naest - upph)));
     const punkt = (f, r) => { const h = Math.PI * (1 - f); return [(58 + r * Math.cos(h)).toFixed(1), (58 - r * Math.sin(h)).toFixed(1)]; };
     const [kx, ky] = punkt(p, 46), [y1x, y1y] = punkt(arP, 37), [y2x, y2y] = punkt(arP, 57);
-    const eftir = a.total - a.buid, eftirSt = fin(a.eftirStadir) ? a.eftirStadir : (a.stadir || 0) - (a.buidStadir || 0);
+    const eftir = T - B, eftirSl = a.total - a.buid, eftirSt = fin(a.eftirStadir) ? a.eftirStadir : (a.stadir || 0) - (a.buidStadir || 0);
     const gamalt = a.reiknad_at ? dagarSidan(a.reiknad_at) : null;
-    return '<div class="yr-k yr-hero" title="Virði ársþjónustu ' + esc(a.ar) + ' (Ársskoðun): ' + isk(a.total) + ' kr · búið ' + isk(a.buid) + ' kr á ' + isk(a.buidStadir) + ' stöðum · eftir ' + isk(eftir) + ' kr á ' + isk(eftirSt) + ' stöðum. Hvíta strikið = hve mikið er liðið af árinu.">' +
-      '<span class="yr-kl">' + ic('ars') + 'Ársþjónusta ' + esc(a.ar) + '</span>' +
+    const tt = 'Virði ársþjónustu ' + a.ar + ', m. vsk: ' + isk(T) + ' kr · búið ' + isk(B) + ' kr · eftir ' + isk(eftir) + ' kr.' +
+      '\nSlökkvitæki (Ársskoðun): ' + isk(a.total) + ' kr · búið ' + isk(a.buid) + ' kr á ' + isk(a.buidStadir) + ' stöðum · eftir ' + isk(eftirSl) + ' kr á ' + isk(eftirSt) + ' stöðum.' +
+      (b ? '\nBrunakerfi (Brunakerfis skoðun): ' + isk(b.total) + ' kr · búið ' + isk(b.buid) + ' kr á ' + isk(b.buidKerfi) + ' kerfum · eftir ' + isk(b.total - b.buid) + ' kr á ' + isk(b.eftirKerfi) + ' kerfum' + (b.vantar ? ' · ' + isk(b.vantar) + ' kerfi án verðs, ekki í tölunni' : '') + '.'
+        : '\nBrunakerfi ómælt — virðið reiknast þegar Brunakerfis skoðun er opnuð.') +
+      '\nHvíta strikið = hve mikið er liðið af árinu.';
+    const sund = (k, heiti, bu, alls, eft, ein, cls) => lk(k, '<span>' + led(cls) + heiti + '</span><span><b>' + mkr(bu, 1) + '</b> af ' + mkr(alls, 1) + ' m · ' + isk(eft) + ' ' + ein + ' eftir</span>', 'yr-bl yr-sund',
+      heiti + ': búið ' + isk(bu) + ' kr af ' + isk(alls) + ' kr · ' + isk(eft) + ' ' + ein + ' eftir');
+    return '<div class="yr-k yr-hero" title="' + esc(tt) + '">' +
+      '<span class="yr-kl">' + ic('ars') + 'Ársþjónusta ' + esc(a.ar) + '<em>m. vsk</em></span>' +
       '<a class="yr-lk yr-ars" href="' + SIDA.ars.h + '" title="Opna ' + SIDA.ars.t + '"><div><div class="yr-gauge">' +
         '<svg viewBox="0 0 116 66" aria-hidden="true">' +
           '<path d="M5.0 58.0L0.0 58.0M7.6 41.6L4.7 40.7M15.1 26.8L12.7 25.1M26.8 15.1L25.1 12.7M41.6 7.6L40.7 4.7M58.0 5.0L58.0 0.0M74.4 7.6L75.3 4.7M89.2 15.1L90.9 12.7M100.9 26.8L103.3 25.1M108.4 41.6L111.3 40.7M111.0 58.0L116.0 58.0" stroke="rgba(200,215,240,.45)" stroke-width="1.2" stroke-linecap="round"/>' +
@@ -252,16 +282,21 @@
           '<path d="M' + y1x + ' ' + y1y + 'L' + y2x + ' ' + y2y + '" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" class="yr-ar"/>' +
         '</svg><span class="yr-gv">' + Math.round(p * 100) + '<small>%</small></span><span class="yr-gs">búið</span></div>' +
         '<div class="yr-gcap"><i></i>árið ' + Math.round(arP * 100) + ' % liðið</div></div>' +
-        '<div class="yr-rt"><span class="yr-kn">' + mkr(a.total, 1) + '<small>m.kr</small></span>' +
-          '<span class="yr-ks"><b>' + isk(a.buidStadir) + '</b> af ' + isk(a.stadir) + ' stöðum</span>' +
+        '<div class="yr-rt"><span class="yr-kn">' + mkr(T, 1) + '<small>m.kr</small></span>' +
+          '<span class="yr-ks"><b>' + isk(a.buidStadir) + '</b> af ' + isk(a.stadir) + ' stöðum' + (b ? ' · <b>' + isk(b.buidKerfi) + '</b> af ' + isk(b.kerfi) + ' kerfum' : '') + '</span>' +
+          (b ? '' : '<span class="yr-ks">' + led('or') + 'Brunakerfi ómælt</span>') +
           // 25.11.2026: SAMA tala og „🔴 Á eftir áætlun"-flagan í Ársskoðun (aeftir: mánuðurinn liðinn, óbúið, ekki hafið).
           // Eldri vistun bar aðeins „komin" (⏳ komin á tíma — önnur tala) og þá er pillan ekki sýnd frekar en að bera rangt heiti.
           (fin(a.aeftir) && a.aeftir > 0 ? '<span class="yr-kp yr-r" title="Sama og „🔴 Á eftir áætlun" í Ársskoðun: skoðunarmánuðurinn liðinn, óbúið og úttekt ekki hafin">' + isk(a.aeftir) + ' á eftir áætlun</span>' : '') +
         '</div></a>' +
       '<span class="yr-sb yr-sb-l" role="img" aria-label="Búið ' + mkr(a.buid, 1) + ' m, eftir ' + mkr(eftir, 1) + ' m"><i class="yr-s-gr" style="width:' + (p * 100).toFixed(1) + '%"></i><i class="yr-s-am" style="width:' + ((1 - p) * 100).toFixed(1) + '%"></i></span>' +
-      lk('ars', '<span>' + led('gr') + 'Búið <b>' + mkr(a.buid, 1) + ' m</b></span><span>' + led('am') + 'Eftir <b>' + mkr(eftir, 1) + ' m</b> · ' + isk(eftirSt) + ' st.</span>', 'yr-bl', 'Búið ' + isk(a.buid) + ' kr · eftir ' + isk(eftir) + ' kr á ' + isk(eftirSt) + ' stöðum') +
+      lk('ars', '<span>' + led('gr') + 'Búið <b>' + mkr(B, 1) + ' m</b></span><span>' + led('am') + 'Eftir <b>' + mkr(eftir, 1) + ' m</b></span>', 'yr-bl', 'Búið ' + isk(B) + ' kr · eftir ' + isk(eftir) + ' kr') +
+      // Sundurliðunin: hvor þjónusta með búið af alls og hve margt er eftir
+      '<div class="yr-sl">' + sund('ars', 'Slökkvitæki', a.buid, a.total, eftirSt, 'st.', 'or') +
+        (b ? sund('brunask', 'Brunakerfi', b.buid, b.total, b.eftirKerfi, 'kerfi', 'rd') : '') + '</div>' +
       (D ? manudurHtml(D.manudurinn) : '') +
       '<span class="yr-kf">' + led(gamalt == null || gamalt <= 7 ? 'gr' : 'or') + 'Ársskoðun' + (a.reiknad_at ? ' · reiknað ' + dd(a.reiknad_at) : '') +
+        (b && b.reiknad_at ? '<s>·</s>Brunakerfi ' + dd(b.reiknad_at) : '') +
         '<button type="button" class="yr-lnk" data-t5="yr-fara" data-to="arsskodun">Opna ›</button></span>' +
     '</div>';
   }
@@ -652,7 +687,7 @@
     return '<div class="yr-line">' +
       '<div class="yr-brand"><span class="yr-mark">Yfirsýn</span><span class="yr-upd">' + led(S.villa ? 'or' : 'gr') + (S.d ? klukka(S.d.maelt_at) : '') + '</span></div>' +
       '<div class="yr-chips">' +
-        (a && fin(a.total) ? chip('Ársþjónusta', pct(a.buid, a.total) + ' %', 'ars') : '') +
+        (a && fin(a.total) ? (() => { const b = bruAf(a); return chip('Ársþjónusta', pct(a.buid + (b ? b.buid : 0), a.total + (b ? b.total : 0)) + ' %', 'ars'); })() : '') +
         (D && (ok(sl) || ok(bh)) ? chip('Á leiðinni inn', mkr(leid) + ' m', 'fjarm') : '') +
         (ok(rek) ? chip('Virði ' + esc(MAN[manOf(rek.timabil[3].fra)] || '') + '.', mkr(mv(rek.badir.tekjur[3])) + ' m', 'rekstur') : '') +
         (D && ok(D.greitt) && D.greitt.manudir && D.greitt.manudir[3] ? chip('Greitt inn', mkr(D.greitt.manudir[3].alls) + ' m', 'rekstur') : '') +
@@ -878,6 +913,7 @@
       // 25.11: „474 af 614 stöðum" var skorið (88/114 px í 1700 px glugga) — brotnar heldur; mælt: hvorki flís né rönd hækka
       '.yr-rt .yr-ks{white-space:normal;overflow:visible}',
       '.yr-bl{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#b8c6dd;white-space:nowrap}.yr-bl span{display:inline-flex;align-items:center;gap:6px}.yr-bl b{font-weight:600;color:#fff}',
+      '.yr-sl{display:flex;flex-direction:column;gap:3px;padding:5px 8px;border-radius:9px;background:rgba(0,8,22,.35);box-shadow:inset 0 1px 3px rgba(0,0,0,.6)}.yr-sund{font-size:11.5px}.yr-sund span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis}',
       // virði — innfelldur skjár
       '.yr-scr{position:relative;padding:6px 6px 0;border-radius:10px;background:linear-gradient(180deg,rgba(0,6,20,.6),rgba(0,6,20,.35));box-shadow:inset 0 2px 6px rgba(0,0,0,.75),0 1px 0 rgba(255,255,255,.09)}',
       '.yr-scr svg{display:block;width:100%;height:auto;overflow:visible}.yr-we{fill:rgba(255,255,255,.035)}.yr-cb{fill:url(#yrBH)}.yr-cs{fill:url(#yrSL)}',
@@ -998,10 +1034,12 @@
       '.yr-tn{display:flex;align-items:center;gap:6px}.yr-tn .yr-led{width:6px;height:6px}',
       // mjórri gluggi: þrír dálkar; sími: flísarnar strjúkast til hliðar, flögurnar fara
       '@container yr (max-width: 1150px){.yr-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.yr-chips{display:none}}',
+      // sundurliðun Ársþjónustu: í mjóum reit fer talan í línu undir heitinu í stað þess að skerast
+      '@container yr (max-width: 760px){.yr-sund{flex-wrap:wrap;white-space:normal;row-gap:0}.yr-sund span:last-child{overflow:visible}}',
       '@container yr (max-width: 760px){.yr-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.yr-k{min-width:0}' +
         '.yr-foot{grid-template-columns:minmax(0,1fr)}.yr-fl+.yr-fl{display:none}.yr-top,.yr-line{flex-wrap:wrap;gap:10px}.yr-act{margin-left:0}.yr-mark{font-size:16px}.yr-kn{font-size:26px}}',
     ].join('\n') + (YL() ? '\n' + YL().css() : '');
   }
 
-  window.YfirsynRond = { html, css, smellur, geymaArs, load, allsherjar, opnaKrofur, S, version: '2026-12-10b' };
+  window.YfirsynRond = { html, css, smellur, geymaArs, geymaBru, load, allsherjar, opnaKrofur, S, version: '2026-12-11a' };
 })();

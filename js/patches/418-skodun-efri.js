@@ -354,7 +354,26 @@
     return fleiri + tags + sec;
   }
 
-  function html(d) {
+  // 11.12.2026 (Agnar: „reyna setja líka svona fyrir brunakerfisþjónustu eins og virði ársskoðunar"): gull-spjaldið á Brunakerfis
+  // skoðun sýnir VIRÐIÐ (388 reiknar: reikningar ársins, annars síðasti reikningur fyrri ára) — kerfafjöldinn stendur áfram í því.
+  function virdiKort(d, v) {
+    var deil = v.total >= 1e6 ? 1e6 : 1e3, ein = v.total >= 1e6 ? 'm.kr' : 'þ.kr', eftirKr = v.total - v.buid;
+    var medVerd = v.kerfi - v.vantar, medal = medVerd > 0 ? v.total / medVerd : NaN;
+    var tt = 'Virði brunakerfisþjónustu ' + v.ar + ' m. vsk: ' + isk(v.total) + ' kr á ' + isk(medVerd) + ' kerfum. ' + isk(v.raunN) + ' kerfi eftir reikningum ársins (' + isk(v.raunKr) + ' kr), ' +
+      isk(v.aaetlunN) + ' eftir síðasta reikningi fyrri ára' + (v.vantar ? ', ' + isk(v.vantar) + ' kerfi án reiknings — ekki í tölunni' : '') + '. Búið = skoðað ' + v.ar + '.';
+    return '<div class="b418-k gull" title="' + esc(tt) + '"><div class="b418-i">' + HN +
+      '<div class="b418-m"><span class="led" aria-hidden="true"></span>Virði brunakerfisþjónustu ' + esc(v.ar) + '<span class="vsk-merki" style="display:inline;margin-left:6px;font-size:10px;font-weight:600;letter-spacing:.02em;text-transform:none;color:#f3dfa6">m. vsk</span><span class="b418-p">' + isk(v.kerfi) + ' kerfi</span>' + (d.taln ? '<span class="b418-p ghost" style="margin-left:auto">' + esc(d.taln) + '</span>' : '') + '</div>' +
+      '<div style="display:flex;align-items:flex-end;gap:14px;min-width:0"><div class="b418-t gull">' + esc(mkrA(v.total, deil)) + '<small>' + ein + '</small></div>' +
+        '<span class="b418-l" style="padding-bottom:5px"><span><i class="gr" aria-hidden="true"></i>Búið <b>' + esc(mkrA(v.buid, deil)) + ' ' + ein + '</b><small>' + isk(v.buidKerfi) + ' kerfi</small></span><span><i class="gu" aria-hidden="true"></i>Eftir <b>' + esc(mkrA(eftirKr, deil)) + ' ' + ein + '</b><small>' + isk(v.eftirKerfi) + ' kerfi</small></span></span></div>' +
+      '<div class="b418-s stor" role="img" aria-label="Búið og eftir af virðinu"><span class="gr" style="width:' + w(v.buid, v.total) + '"></span><span class="gu" style="width:' + w(eftirKr, v.total) + '"></span></div>' +
+      '<div class="b418-f3">' +
+        '<div class="b418-f"><span class="l">Meðalkerfi</span><span class="v">' + isk(medal) + '<small>kr</small></span></div>' +
+        '<div class="b418-f"><span class="l">Eftir reikningi ' + esc(v.ar) + '</span><span class="v">' + isk(v.raunN) + '<small>kerfi</small></span></div>' +
+        '<div class="b418-f"><span class="l">Verð vantar</span><span class="v">' + isk(v.vantar) + '<small>kerfi</small></span></div>' +
+      '</div>' +
+    '</div></div>';
+  }
+  function html(d, v) {
     var eftir = (isFinite(d.kerfi) && isFinite(d.skodad)) ? d.kerfi - d.skodad : NaN;
     var pct = (isFinite(d.kerfi) && d.kerfi > 0 && isFinite(d.skodad)) ? Math.round(d.skodad / d.kerfi * 100) : NaN;
     var tikkMax = Math.max(1, d.cFram || 0, d.cMan || 0, d.cFramundan || 0);
@@ -366,8 +385,8 @@
     var grid = '' +
       '<div class="b418-undir"><b>' + isk(d.kerfi) + '</b> kerfi í þjónustu · <b>' + isk(d.skodad) + '</b> skoðuð ' + esc(d.ar) + ' · <b>' + isk(d.framYfir) + '</b> á gjalddaga eða fram yfir — árið gert upp kerfi fyrir kerfi</div>' +
       '<div class="b418-grid">' +
-        // Hetjan: kerfi í þjónustu
-        '<div class="b418-k gull"><div class="b418-i">' + HN +
+        // Hetjan: virði brunakerfisþjónustu (Brunakerfis skoðun) eða kerfi í þjónustu
+        (v ? virdiKort(d, v) : '<div class="b418-k gull"><div class="b418-i">' + HN +
           '<div class="b418-m"><span class="led" aria-hidden="true"></span>Kerfi í þjónustu ' + esc(d.ar) + '<span class="b418-p">' + isk(d.kerfi) + ' kerfi</span>' + (d.taln ? '<span class="b418-p ghost" style="margin-left:auto">' + esc(d.taln) + '</span>' : '') + '</div>' +
           '<div style="display:flex;align-items:flex-end;gap:14px;min-width:0"><div class="b418-t gull">' + isk(d.kerfi) + '<small>kerfi</small></div>' +
             '<span class="b418-l" style="padding-bottom:5px"><span><i class="gr" aria-hidden="true"></i>Skoðað <b>' + isk(d.skodad) + '</b><small>' + (isFinite(pct) ? pct + '%' : '—') + '</small></span><span><i class="gu" aria-hidden="true"></i>Eftir <b>' + isk(eftir) + '</b><small>' + (isFinite(d.framYfir) ? isk(d.framYfir) + ' fram yfir' : '') + '</small></span></span></div>' +
@@ -377,7 +396,7 @@
             '<div class="b418-f"><span class="l">Framundan</span><span class="v">' + isk(d.cFramundan) + '<small>kerfi</small></span></div>' +
             '<div class="b418-f"><span class="l">Búið</span><span class="v">' + isk(d.cBuid) + '<small>kerfi</small></span></div>' +
           '</div>' +
-        '</div></div>' +
+        '</div></div>') +
         // Skoðað
         '<div class="b418-k graent"><div class="b418-i">' + HN +
           '<div class="b418-m"><span class="led" aria-hidden="true"></span>Skoðað ' + esc(d.ar) + '</div>' +
@@ -528,7 +547,8 @@
     var d = lesa(root); if (!d) return;
     var kk = ALLTAF.indexOf(id) >= 0 && window.KerfiThjonustulisti && KerfiThjonustulisti.erKerfisSyn ? KerfiThjonustulisti.erKerfisSyn(id) : null;
     var kg = kk && KerfiThjonustulisti.gogn ? KerfiThjonustulisti.gogn(kk) : null;
-    var out = (kg ? htmlArs(d, kg, root) : html(d)) + sius(d, id);
+    var bv = id === 'view-brunaskra' && window.BrunakerfiSkraGogn && BrunakerfiSkraGogn.virdi ? BrunakerfiSkraGogn.virdi() : null;
+    var out = (kg ? htmlArs(d, kg, root) : html(d, bv && bv.total > 0 ? bv : null)) + sius(d, id);
     var top = root.querySelector('.b418-top');
     // 26.09.2026: 385 endurteiknar ._sk-root við hverja heimsókn og hólfið okkar hverfur með — nýtt hólf er TÓMT, svo
     // minnið um síðasta streng má ekki segja „óbreytt" (mælt: .b418-top 0 px á annarri heimsókn, spjöldin komu seint/aldrei).
