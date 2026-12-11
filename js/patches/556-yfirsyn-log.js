@@ -457,7 +457,7 @@
       const lif = k.velar.filter(v => v.lit === 'gr').length;
       const aldur = m => !fin(m) ? '—' : m < 90 ? m + ' mín.' : m < 2880 ? Math.round(m / 60) + ' klst.' : Math.round(m / 1440) + ' d.';
       const MAXM = 43200, lf = m => Math.log(1 + Math.max(0, m)) / Math.log(1 + MAXM);
-      vel = kort('Vélar', lif + ' / ' + k.velar.length + ' í sambandi', '<div class="yr-ll">' + k.velar.map(v => lina(v.lit, esc(v.vel), esc(v.heimild === 'heartbeat' ? (v.athugasemd || 'lífsmark') : 'sést aðeins í lotuskrá'),
+      vel = kort('Vélar', lif + ' / ' + k.velar.length + ' í sambandi', '<div class="yr-ll yr-ll2">' + k.velar.map(v => lina(v.lit, esc(v.vel), esc(v.heimild === 'heartbeat' ? (v.athugasemd || 'lífsmark') : 'sést aðeins í lotuskrá'),
         fin(v.aldur_min) ? kvLina(aldur(v.aldur_min), lf(v.aldur_min), v.lit, [lf(90), lf(1440)], 'Tími frá síðasta lífsmarki. Grænt að 90 mín., gult að sólarhring.') : '—', '')).join('') + '</div>',
         'Kvarði: tími frá lífsmarki<s>|</s>grænt ≤ 90 mín. · gult ≤ sólarhringur');
     }
@@ -537,6 +537,7 @@
       '@media (prefers-reduced-motion: reduce){.yr-lw-snu{animation:none}}',
       '.yr-lk6{gap:9px}.yr-lk6 .yr-kn{font-size:27px}',
       '.yr-ll{display:flex;flex-direction:column;gap:5px;min-width:0}',
+      '.yr-ll.yr-ll2{display:grid;grid-template-columns:1fr 1fr;gap:5px 16px;align-items:start}',   /* Vélar: 2 dálkar svo háa spjaldið verði ekki hærra en Tengingar/Gagnagrunnur — drepur dauða bilið (Agnar #41) */
       '.yr-ll-t{max-height:268px;overflow:auto;padding-right:2px}',
       '.yr-li{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:9px;min-height:40px;padding:5px 8px 5px 10px;border-radius:10px;background:rgba(0,8,22,.45);box-shadow:inset 0 1px 3px rgba(0,0,0,.7),0 1px 0 rgba(255,255,255,.08)}',
       '.yr-lt{display:flex;flex-direction:column;min-width:0}',
