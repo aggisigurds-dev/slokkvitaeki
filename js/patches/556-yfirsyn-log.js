@@ -381,7 +381,58 @@
         led(rlit) + 'gloppan er að mestu búðarsala sem var aldrei lesin inn — úttektir eru ~89 % inni' +
         '<a class="yr-lnk" href="' + BHS + '/#gagnagrunnur" target="_blank" rel="noopener">Opna Gagnagrunn ↗</a>') + '</div>';
     }
-    return '<div class="yr-grid yr-lg">' + cardA + cardB + '</div>';
+    return '<div class="yr-grid yr-lg yr-lgs">' + cardA + cardB + minniKort(k, maelt) + hunterKort(k) + agentarLoturKort(k) + '</div>';
+  }
+
+  // Kúnnaminni, Hunter og Agentar&lotur búa núna á Klára-laginu (allt sem verið er að fylla inn til að klára kerfið) í stað
+  // Kerfi — Agnar 11.12.2026 (#38–#40): „sumt fór á 3. flipann, hann er of stór — raðaðu flipunum tveimur, of mikið dautt
+  // svæði." Kerfi heldur innviðunum (tengingar · gagnagrunnur · vélar · gangur); Klára heldur fylla-inn-verkinu. Bæði lögin
+  // enda á 2 breiðum röðum + 1 fullri 3-dálka röð (5 spjöld hvort), og yr-lgs (align-items:start) sker burt teygða svæðið.
+  function minniKort(k, maelt) {
+    if (!ok(k.minni)) return omaeltKort('Kúnnaminni', k.minni);
+    const m = k.minni, hl = fin(m.felog) && m.af ? m.felog / m.af : null;
+    const V = Array.isArray(m.vikur) ? m.vikur : null, t0 = Date.parse(maelt) || Date.now();
+    const vm = V ? V.map((_, i) => i === V.length - 1 ? 'nú' : dags(new Date(t0 - (V.length - i) * 7 * 864e5).toISOString()).replace(/\.$/, '')) : [];
+    return kort('Kúnnaminni', tala(m.virkar) + ' færslur alls',
+      brunnur(bogi(hl, 'gr', hl == null ? '—' : Math.round(hl * 100) + '<small>%</small>', 'þekja'),
+        '<span class="yr-kn">' + tala(m.felog) + '<small>/ ' + tala(m.af) + '</small></span><span class="yr-ks">félög með færslu í minninu</span>') +
+      (V ? '<span class="yr-lyf">Nýjar færslur á viku</span>' + sulur(V, vm, { eining: 'færslur', nuna: 'síðustu 7 dagar', titlar: vm.map((x, i) => i === V.length - 1 ? 'Síðustu 7 dagar' : 'Vikan frá ' + x + '.') }) : '') +
+      '<div class="yr-ll">' +
+      lina(m.lit, 'Biðstofa', m.bid ? tala(m.bid) + ' í bið · samþykkt síðast ' + (dags(m.sidast_ur_bid) || '—') : 'ekkert bíður',
+        m.bid && fin(m.elsti_dagar) ? kvLina(m.elsti_dagar + ' d.', m.elsti_dagar / 21, m.lit, [7 / 21, 14 / 21], 'Elsti kandídatinn hefur beðið í ' + m.elsti_dagar + ' daga. Gult eftir 7 daga, rautt eftir 14.') : '',
+        hlekkur(BHS + '/jarvis.html', 'Samþykkja', 'Biðstofan er á Jarvis-síðunni: Minnið — Charlize')) +
+      '</div>', tala(m.faerslur) + ' kúnnafærslur<s>|</s>' + tala(m.ureltar) + ' úreltar · ' + tala(m.rangar) + ' rangar');
+  }
+  function hunterKort(k) {
+    const h = k.hunter;
+    if (!ok(h)) return omaeltKort('Hunter · sölulisti', h);
+    const unnid = (h.stada && h.stada.unnid) || 0, reitir = [h.netfang, h.tengilidur, h.naesta_skref, h.simi, h.kennitala, h.tengt];
+    const fyllt = reitir.reduce((x, y) => x + (y || 0), 0) / (reitir.length * h.alls);
+    const tr = (heiti, n, kl) => '<div class="yr-tr ' + kl + '" style="width:' + Math.max(8, Math.round(n / (h.sent || h.alls || 1) * 100)) + '%" title="' + esc(heiti + ': ' + n + ' af ' + h.alls) + '"><b>' + tala(n) + '</b>' + esc(heiti) + '</div>';
+    const NAFN = { bidur: 'bíður', svar: 'svar', sidar: 'síðar', hafnad: 'hafnað', rangt: 'rangt', unnid: 'unnið' };
+    return kort('Hunter · sölulisti', h.alls + ' aðilar',
+      brunnur(bogi(fyllt, 'or', Math.round(fyllt * 100) + '<small>%</small>', 'fyllt út'),
+        '<div class="yr-trk">' + tr('póstur sendur', h.sent, 'yr-tr1') + tr('svar borist', h.svar, 'yr-tr2') + tr('unnið', unnid, 'yr-tr3') + '</div>') +
+      '<div class="yr-fvs">' + framv('Netfang', h.netfang, h.alls) + framv('Tengiliður', h.tengilidur, h.alls) + framv('Næsta skref', h.naesta_skref, h.alls) +
+        framv('Sími', h.simi, h.alls) + framv('Kennitala', h.kennitala, h.alls) + framv('Tengt félagi', h.tengt, h.alls, 'Aðilar sem eru tengdir við fyrirtæki í Bakendanum') + '</div>',
+      Object.keys(h.stada || {}).sort((x, y) => h.stada[y] - h.stada[x]).map(s => esc(NAFN[s] || s) + ' ' + h.stada[s]).join(' · ') +
+      '<button type="button" class="yr-lnk" data-t5="yr-fara" data-to="hunter">Opna ›</button>');
+  }
+  function agentarLoturKort(k) {
+    const u = k.utgafur && k.utgafur.bh, a = k.agentar, lo = k.lotur;
+    const aAlls = ok(a) ? (fin(a.alls) ? a.alls : a.agentar + a.skills) : 0, aGr = ok(a) ? Math.max(0, aAlls - a.gulir - a.raudir) : 0;
+    const LD = ok(lo) && Array.isArray(lo.dag) && Array.isArray(lo.dagar) ? lo : null;
+    return kort('Agentar og lotur', ok(a) ? a.agentar + ' agentar · ' + a.skills + ' skills' : '',
+      (ok(a) ? stafli([{ n: aGr, kl: 'yr-s-gr', t: 'Í lagi' }, { n: a.gulir, kl: 'yr-s-am', t: 'Gulir' }, { n: a.raudir, kl: 'yr-s-rd', t: 'Rauðir' }], 'Staða agentaskrárinnar') +
+          skyring([{ led: 'gr', t: 'í lagi', n: aGr }, { led: 'am', t: 'gulir', n: a.gulir }, { led: 'rd', t: 'rauðir', n: a.raudir }])
+        : '<span class="yr-ks">' + led('gy') + 'Agentaskrá: ' + esc((a && a.omaelt) || 'ómælt') + '</span>') +
+      (LD ? '<span class="yr-lyf">Lotur á dag</span>' + sulur(LD.dag, LD.dagar.map(vikud), { eining: 'lotur', nuna: 'dagurinn ekki búinn', titlar: LD.dagar.map(d => vikud(d) + ' ' + dags(d + 'T12:00:00Z')) }) : '') +
+      '<div class="yr-ll">' +
+      (ok(lo) ? lina(lo.olokid ? 'or' : 'gr', tala(lo.lotur) + ' lotur á 7 dögum', lo.olokid ? lo.olokid + ' án skráningar í kúnnaminni' : 'allar skráðu það sem þær lærðu', '', hlekkur(BHS + '/jarvis.html', 'Opna', 'Agentaskráin, Agentanetið og lotuskráin á Jarvis'), lo.olokid ? lo.olokid + ' lotur snertu kúnna án þess að skrá í kúnnaminni' : '')
+        : lina('gy', 'Lotur', esc((lo && lo.omaelt) || 'náðist ekki'), 'ómælt', '')) +
+      (ok(u) ? lina('gr', 'Brunahólf í loftinu', 'commit ' + esc(u.commit || '?'), hve(u.time), '') : lina('gy', 'Brunahólf í loftinu', esc((u && u.omaelt) || 'náðist ekki'), 'ómælt', '')) +
+      '</div>', (ok(a) ? 'agentaskráin uppfærð ' + hve(a.nyjast) : '') +
+      '<a class="yr-lnk" href="' + BHS + '/#jarvis" target="_blank" rel="noopener" title="J.A.R.V.I.S. í Brunahólfi: Agentanetið, skipanahólfið, lotur, göt og Biðstofan">Agentanetið ↗</a>');
   }
 
   function kerfiHtml(k, maelt) {
@@ -425,56 +476,7 @@
           : lina('gy', 'Villuvakt', esc((v && v.omaelt) || 'náðist ekki'), 'ómælt', '')) +
         '</div>', led(glit) + 'mælt frá þjóni kl. ' + esc(klukka(maelt)));
     }
-    // Kúnnaminni: þekja félaga á bogamæli, nýjar færslur á viku í 8 vikur, aldur elsta í Biðstofu á kvarða 0–21 d.
-    let mi;
-    if (!ok(k.minni)) mi = omaeltKort('Kúnnaminni', k.minni);
-    else {
-      const m = k.minni, hl = fin(m.felog) && m.af ? m.felog / m.af : null;
-      const V = Array.isArray(m.vikur) ? m.vikur : null, t0 = Date.parse(maelt) || Date.now();
-      const vm = V ? V.map((_, i) => i === V.length - 1 ? 'nú' : dags(new Date(t0 - (V.length - i) * 7 * 864e5).toISOString()).replace(/\.$/, '')) : [];
-      mi = kort('Kúnnaminni', tala(m.virkar) + ' færslur alls',
-        brunnur(bogi(hl, 'gr', hl == null ? '—' : Math.round(hl * 100) + '<small>%</small>', 'þekja'),
-          '<span class="yr-kn">' + tala(m.felog) + '<small>/ ' + tala(m.af) + '</small></span><span class="yr-ks">félög með færslu í minninu</span>') +
-        (V ? '<span class="yr-lyf">Nýjar færslur á viku</span>' + sulur(V, vm, { eining: 'færslur', nuna: 'síðustu 7 dagar', titlar: vm.map((x, i) => i === V.length - 1 ? 'Síðustu 7 dagar' : 'Vikan frá ' + x + '.') }) : '') +
-        '<div class="yr-ll">' +
-        lina(m.lit, 'Biðstofa', m.bid ? tala(m.bid) + ' í bið · samþykkt síðast ' + (dags(m.sidast_ur_bid) || '—') : 'ekkert bíður',
-          m.bid && fin(m.elsti_dagar) ? kvLina(m.elsti_dagar + ' d.', m.elsti_dagar / 21, m.lit, [7 / 21, 14 / 21], 'Elsti kandídatinn hefur beðið í ' + m.elsti_dagar + ' daga. Gult eftir 7 daga, rautt eftir 14.') : '',
-          hlekkur(BHS + '/jarvis.html', 'Samþykkja', 'Biðstofan er á Jarvis-síðunni: Minnið — Charlize')) +
-        '</div>', tala(m.faerslur) + ' kúnnafærslur<s>|</s>' + tala(m.ureltar) + ' úreltar · ' + tala(m.rangar) + ' rangar');
-    }
-    // Agentar og lotur: staflastika yfir agentaskrána + lotur á dag
-    const u = k.utgafur && k.utgafur.bh, a = k.agentar, lo = k.lotur;
-    const aAlls = ok(a) ? (fin(a.alls) ? a.alls : a.agentar + a.skills) : 0, aGr = ok(a) ? Math.max(0, aAlls - a.gulir - a.raudir) : 0;
-    const LD = ok(lo) && Array.isArray(lo.dag) && Array.isArray(lo.dagar) ? lo : null;
-    const utg = kort('Agentar og lotur', ok(a) ? a.agentar + ' agentar · ' + a.skills + ' skills' : '',
-      (ok(a) ? stafli([{ n: aGr, kl: 'yr-s-gr', t: 'Í lagi' }, { n: a.gulir, kl: 'yr-s-am', t: 'Gulir' }, { n: a.raudir, kl: 'yr-s-rd', t: 'Rauðir' }], 'Staða agentaskrárinnar') +
-          skyring([{ led: 'gr', t: 'í lagi', n: aGr }, { led: 'am', t: 'gulir', n: a.gulir }, { led: 'rd', t: 'rauðir', n: a.raudir }])
-        : '<span class="yr-ks">' + led('gy') + 'Agentaskrá: ' + esc((a && a.omaelt) || 'ómælt') + '</span>') +
-      (LD ? '<span class="yr-lyf">Lotur á dag</span>' + sulur(LD.dag, LD.dagar.map(vikud), { eining: 'lotur', nuna: 'dagurinn ekki búinn', titlar: LD.dagar.map(d => vikud(d) + ' ' + dags(d + 'T12:00:00Z')) }) : '') +
-      '<div class="yr-ll">' +
-      (ok(lo) ? lina(lo.olokid ? 'or' : 'gr', tala(lo.lotur) + ' lotur á 7 dögum', lo.olokid ? lo.olokid + ' án skráningar í kúnnaminni' : 'allar skráðu það sem þær lærðu', '', hlekkur(BHS + '/jarvis.html', 'Opna', 'Agentaskráin, Agentanetið og lotuskráin á Jarvis'), lo.olokid ? lo.olokid + ' lotur snertu kúnna án þess að skrá í kúnnaminni' : '')
-        : lina('gy', 'Lotur', esc((lo && lo.omaelt) || 'náðist ekki'), 'ómælt', '')) +
-      (ok(u) ? lina('gr', 'Brunahólf í loftinu', 'commit ' + esc(u.commit || '?'), hve(u.time), '') : lina('gy', 'Brunahólf í loftinu', esc((u && u.omaelt) || 'náðist ekki'), 'ómælt', '')) +
-      '</div>', (ok(a) ? 'agentaskráin uppfærð ' + hve(a.nyjast) : '') +
-      '<a class="yr-lnk" href="' + BHS + '/#jarvis" target="_blank" rel="noopener" title="J.A.R.V.I.S. í Brunahólfi: Agentanetið, skipanahólfið, lotur, göt og Biðstofan">Agentanetið ↗</a>');
-    // Hunter-sölulistinn: trekt (sent → svar → unnið) og hve mikið er fyllt út per reit
-    let hu;
-    const h = k.hunter;
-    if (!ok(h)) hu = omaeltKort('Hunter · sölulisti', h);
-    else {
-      const unnid = (h.stada && h.stada.unnid) || 0, reitir = [h.netfang, h.tengilidur, h.naesta_skref, h.simi, h.kennitala, h.tengt];
-      const fyllt = reitir.reduce((x, y) => x + (y || 0), 0) / (reitir.length * h.alls);
-      const tr = (heiti, n, kl) => '<div class="yr-tr ' + kl + '" style="width:' + Math.max(8, Math.round(n / (h.sent || h.alls || 1) * 100)) + '%" title="' + esc(heiti + ': ' + n + ' af ' + h.alls) + '"><b>' + tala(n) + '</b>' + esc(heiti) + '</div>';
-      const NAFN = { bidur: 'bíður', svar: 'svar', sidar: 'síðar', hafnad: 'hafnað', rangt: 'rangt', unnid: 'unnið' };
-      hu = kort('Hunter · sölulisti', h.alls + ' aðilar',
-        brunnur(bogi(fyllt, 'or', Math.round(fyllt * 100) + '<small>%</small>', 'fyllt út'),
-          '<div class="yr-trk">' + tr('póstur sendur', h.sent, 'yr-tr1') + tr('svar borist', h.svar, 'yr-tr2') + tr('unnið', unnid, 'yr-tr3') + '</div>') +
-        '<div class="yr-fvs">' + framv('Netfang', h.netfang, h.alls) + framv('Tengiliður', h.tengilidur, h.alls) + framv('Næsta skref', h.naesta_skref, h.alls) +
-          framv('Sími', h.simi, h.alls) + framv('Kennitala', h.kennitala, h.alls) + framv('Tengt félagi', h.tengt, h.alls, 'Aðilar sem eru tengdir við fyrirtæki í Bakendanum') + '</div>',
-        Object.keys(h.stada || {}).sort((x, y) => h.stada[y] - h.stada[x]).map(s => esc(NAFN[s] || s) + ' ' + h.stada[s]).join(' · ') +
-        '<button type="button" class="yr-lnk" data-t5="yr-fara" data-to="hunter">Opna ›</button>');
-    }
-    return '<div class="yr-grid yr-lg">' + bokhaldHtml(k.bokhald) + gagnagrunnurHtml(k.gagnagrunnur) + teng + gr + vel + mi + utg + hu + '</div>';
+    return '<div class="yr-grid yr-lg yr-lgs">' + bokhaldHtml(k.bokhald) + gagnagrunnurHtml(k.gagnagrunnur) + teng + gr + vel + '</div>';
   }
 
   function html(lag, snua) {
@@ -528,6 +530,7 @@
     return [
       // þrír dálkar á tölvu (listar þurfa breidd), tveir á spjaldtölvu, einn á síma
       '.yr-grid.yr-lg{grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}',
+      '.yr-grid.yr-lgs{align-items:start}',   /* Kerfi + Klára: spjöld teygjast ekki — ekkert dautt svæði undir stuttu spjaldi (Agnar #39) */
       '.yr-grid.yr-lg5{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,.9fr) minmax(0,1.15fr) minmax(0,1.2fr)}',
       '.yr-lw{transform-origin:50% 0}',
       '.yr-lw-snu{animation:yr-lag-snu .26s ease-out both}@keyframes yr-lag-snu{from{transform:perspective(1400px) rotateX(-70deg);opacity:0}to{transform:none;opacity:1}}',
