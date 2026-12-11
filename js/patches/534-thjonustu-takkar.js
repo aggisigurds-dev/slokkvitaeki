@@ -164,7 +164,7 @@
       /* ── 2. AÐGERÐIR Í GRÁA KASSANUM ──
          Agnar: „færa búnaðargreiningu, og greininga fasteignar niður í gráa kassann, einhvernstaðar á góðann stað."
          Þær fara í takkaröndina undir myndinni, við hlið Teikninga — sami staður, sama stærð. */
-      '#companies-main .p2-mynd .tak #_svc534a{display:contents}',
+      '#companies-main .p2-mynd .tak [data-534a]{display:contents}',
       '#companies-main .p2-mynd .tak .svc-a{flex:1;justify-content:center;cursor:pointer;border-radius:9px;padding:9px 12px;font:700 13px ' + SANS + ';border:1.5px solid;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}',
       '#companies-main .p2-mynd .tak .svc-a.bgr{background:linear-gradient(180deg,#3d4048,#1c1e23);color:#eef1f4;border-color:#000;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 2px 6px rgba(0,0,0,.35)}',
       '#companies-main .p2-mynd .tak .svc-a.gr{background:#fff;color:#2b4a6b;border-color:#c0d2e4;box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 1px 3px rgba(10,14,22,.12)}',
@@ -268,13 +268,16 @@
       if (p._h !== h) { p._h = h; p.innerHTML = h; }
     }
 
-    const tak = main.querySelector('.p2-mynd .tak');
-    if (tak) {
-      let a = document.getElementById('_svc534a');
-      if (!a || a.parentNode !== tak) { if (a) a.remove(); a = document.createElement('span'); a.id = '_svc534a'; tak.appendChild(a); }
+    // 11.12.2026: TVEIR `.tak` eru í DOM-inu samtímis — sá sýnilegi (#p2-glugg, tölva) og síma-spegillinn
+    // (#p2-msimi, 1276 afritar .p2-mynd þangað óbreytt). Eitt `#_svc534a`-auðkenni náði aðeins því FYRSTA sem
+    // querySelector fann (síma-spegillinn, fyrr í trénu) — á tölvu stóðu hnapparnir tveir því ALDREI í sýnilega
+    // kassanum. Hvert `.tak` fær nú sinn eigin hnöðul.
+    main.querySelectorAll('.p2-mynd .tak').forEach((tak) => {
+      let a = tak.querySelector(':scope > [data-534a]');
+      if (!a) { a = document.createElement('span'); a.setAttribute('data-534a', ''); tak.appendChild(a); }
       const ah = aHtml(fid);
       if (a._h !== ah) { a._h = ah; a.innerHTML = ah; }
-    }
+    });
   }
   let _tilraunir = 0;
   function vakta() {
@@ -286,7 +289,7 @@
     // tveir sem þessi skrá bætir við hurfu þegjandi við þá endurteikningu (Agnar: „Teikningar remains" eftir 2s).
     new MO((ms) => {
       for (const m of ms) {
-        const breytt = [...m.addedNodes, ...m.removedNodes].some((n) => n.nodeType === 1 && n.id !== ID && n.id !== '_svc534p' && n.id !== '_svc534a');
+        const breytt = [...m.addedNodes, ...m.removedNodes].some((n) => n.nodeType === 1 && n.id !== ID && n.id !== '_svc534p' && !n.hasAttribute('data-534a'));
         if (breytt) { try { festa(); } catch (err) { console.warn('[534]', err); } setTimeout(() => { try { festa(); } catch (_) {} }, 120); return; }
       }
     }).observe(main, { childList: true, subtree: true });
