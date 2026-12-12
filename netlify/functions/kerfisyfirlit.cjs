@@ -270,6 +270,19 @@ async function gagnagrunnur() {
     full_par: n(r.full_par), par_med_taekjatolu: n(r.par_med_taekjatolu), samraemi_taeki: n(r.samraemi_taeki),
     vantar_i_kerfi: n(r.vantar_i_kerfi),
   }));
+  // Raunveruleg flokkun Stólpa-reikninga (12.12.2026, Agnar: „þetta eru allt búðarsölur … það á alltaf að standa akstur
+  // eða skýrslugerð á ársskoðunarreikningum"): v_stolpi_flokkun les flokk hvers reiknings úr reikningar_rename_log
+  // (Akstur/Skýrslugerð = úttekt) í stað áætlunarinnar „allt ekki-staðgreitt er þjónusta". Náist viewið ekki standa
+  // reitirnir óskilgreindir og spjaldið sýnir áætlunina, merkta sem slíka.
+  try {
+    const fl = await sb('v_stolpi_flokkun?select=*');
+    if (Array.isArray(fl)) {
+      const eftirAri = {}; fl.forEach((f) => { eftirAri[+f.ar] = f; });
+      ar.forEach((x) => { const f = eftirAri[x.ar]; if (!f) return;
+        x.flokkad = n(f.flokkad); x.thj_alls = n(f.thj_alls); x.thj_tengt = n(f.thj_tengt); x.thj_an_stadar = n(f.thj_an_stadar);
+        x.thj_utan_kerfis = n(f.thj_utan_kerfis); x.verslun_alls = n(f.verslun_alls); x.verslun_utan_kerfis = n(f.verslun_utan_kerfis); });
+    }
+  } catch (_) { /* áætlunin stendur */ }
   return { ar };
 }
 
