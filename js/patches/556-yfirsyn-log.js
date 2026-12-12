@@ -371,10 +371,17 @@
     let cardB;
     if (!r || !A) cardB = '<div class="yr-lbreid">' + omaeltKort('Reikningar í kerfið — aðalverkið', k.gagnagrunnur) + '</div>';
     else {
-      // 100%-línan = heildarfjöldi reikninga úr Stólpa (#45). Gerðaskipting komins inn (#46) og búðarsölur sér (#47).
-      const SA = A.reduce((s, x) => s + (x.stolpi_alls || 0), 0);        // Stólpi alls (incl. kredit)
-      const SG = A.reduce((s, x) => s + (x.stolpi_stadgreitt || 0), 0);  // Staðgreitt-búðarsölur í Stólpa
-      const KK = A.reduce((s, x) => s + (x.kerfi_reikn || 0), 0);        // komið inn í kerfið
+      // 100%-línan = heildarfjöldi reikninga úr Stólpa (#45). kerfi_reikn getur verið HÆRRA en stolpi_alls (2026: reikningar
+      // búnir til beint í kerfinu, aldrei í Stólpa) — því er „komið inn af Stólpa" ÞAKAÐ per ári (min), annars sýndi borðið
+      // 898/612 = >100% og undirtaldi gloppuna um 286 (Agnar 12.12.2026, #51). Yfirmagnið (nýir í kerfinu) er talið sér.
+      const SA = A.reduce((s, x) => s + (x.stolpi_alls || 0), 0);                                          // Stólpi alls (incl. kredit) = 5095
+      const SG = A.reduce((s, x) => s + (x.stolpi_stadgreitt || 0), 0);                                    // Staðgreitt-búðarsölur í Stólpa alls = 1308
+      const KKin = A.reduce((s, x) => s + (x.kerfi_reikn || 0), 0);                                        // alls í kerfinu (incl. nýir) = 2808
+      const KK = A.reduce((s, x) => s + Math.min(x.kerfi_reikn || 0, x.stolpi_alls || 0), 0);              // komið inn AF STÓLPA (þakað) = 2522
+      const NY = Math.max(0, KKin - KK);                                                                   // nýir í kerfinu, aldrei í Stólpa (2026) = 286
+      const EFTIR = A.reduce((s, x) => s + Math.max(0, (x.stolpi_alls || 0) - (x.kerfi_reikn || 0)), 0);   // eftir í Stólpa = 2573
+      const EFTIRbud = A.reduce((s, x) => s + Math.max(0, (x.stolpi_stadgreitt || 0) - (x.k_bud || 0)), 0); // þar af búðarsölur (sleppum) = 889
+      const EFTIRthj = Math.max(0, EFTIR - EFTIRbud);                                                      // þjónustureikningar eftir að tengja = 1684
       const uU = A.reduce((s, x) => s + (x.k_uttekt || 0), 0);           // slökkvitækjaþjónusta (úttekt)
       const uB = A.reduce((s, x) => s + (x.k_brunak || 0), 0);           // brunakerfisþjónusta
       const uD = A.reduce((s, x) => s + (x.k_bud || 0), 0);              // búðarsölur
@@ -385,20 +392,25 @@
         { n: uB, kl: 'yr-s-b2', t: 'Brunakerfisþjónusta' },
         { n: uD, kl: 'yr-s-am', t: 'Búðarsölur' },
         { n: uO, kl: 'yr-s-gy', t: 'Óvíst' },
-      ], 'Komið inn eftir þjónustutegund');
-      const fv = A.map(x => framv(String(x.ar), x.kerfi_reikn, x.stolpi_alls,
-        x.ar + ': ' + x.kerfi_reikn + ' af ' + x.stolpi_alls + ' Stólpa-reikningum komnir í kerfið · ' + x.stolpi_stadgreitt + ' þar af Staðgreitt-búðarsölur')).join('');
+      ], 'Í kerfinu eftir þjónustutegund — alls ' + tala(KKin) + ' (þ.m.t. ' + tala(NY) + ' nýir 2026)');
+      // Eftir ári: komið inn af Stólpa (þakað), bar aldrei yfir 100%. Ár þar sem kerfið á fleiri en Stólpi (2026) sýnir „+N nýir".
+      const fv = A.map(x => {
+        const bu = x.kerfi_reikn || 0, af = x.stolpi_alls || 0, ny = Math.max(0, bu - af), synt = Math.min(bu, af), pct = af ? Math.round(synt / af * 100) : (bu ? 100 : 0);
+        const titill = x.ar + ': ' + synt + ' af ' + af + ' Stólpa-reikningum komnir í kerfið' + (ny ? ' · ' + ny + ' nýir búnir til beint í kerfinu (aldrei í Stólpa)' : '') + ' · ' + (x.stolpi_stadgreitt || 0) + ' þar af Staðgreitt-búðarsölur';
+        return '<div class="yr-fv" title="' + esc(titill) + '"><span>' + esc(String(x.ar)) + '</span><span class="yr-bar' + (af && bu >= af ? ' yr-bar-gr' : '') + '"><i style="width:' + pct + '%"></i></span><b>' + tala(synt) + '<small> / ' + tala(af) + (ny ? ' <u style="color:#ff9a3d">+' + tala(ny) + '</u>' : '') + '</small></b></div>';
+      }).join('');
       cardB = '<div class="yr-lbreid">' + kort('Reikningar í kerfið — aðalverkið', 'Stólpi → kerfi',
         '<div class="yr-lb2"><div class="yr-lbf"><span class="yr-lbh">Komið inn<em>' + tala(KK) + ' af ' + tala(SA) + ' í Stólpa</em></span>' +
           brunnur(bogi(tP == null ? null : tP / 100, rlit, tP == null ? '—' : tP + '<small>%</small>', 'komið inn'),
-            '<span class="yr-kn">' + tala(SA - KK) + '<small>reikningar eftir í Stólpa</small></span>' +
-            '<span class="yr-kp yr-ks" title="Staðgreitt-búðarsölur í Stólpa 2023–26 — þarf ekki að tengja 2023–24 (Agnar 11.12.2026); gloppan er að mestu þessar">' + tala(SG) + ' búðarsölur — sleppum 23–24</span>' +
+            '<span class="yr-kn">' + tala(EFTIR) + '<small>reikningar eftir í Stólpa</small></span>' +
+            '<span class="yr-kp yr-ks" title="Af þessum ' + tala(EFTIR) + ' sem eru eftir eru ' + tala(EFTIRthj) + ' þjónustureikningar (þarf að tengja) og ' + tala(EFTIRbud) + ' búðarsölur (sleppum, #47)">' + tala(EFTIRthj) + ' þjónusta · ' + tala(EFTIRbud) + ' búðarsala</span>' +
+            (NY ? '<span class="yr-kp yr-g" title="Reikningar 2026 búnir til beint í kerfinu — voru aldrei í Stólpa, því gat 2026 litið út fyrir >100%">+' + tala(NY) + ' nýir 2026 í kerfinu</span>' : '') +
             (fin(daudir) ? '<span class="yr-kp ' + (daudir ? 'yr-r' : 'yr-g') + '" title="Hlekkir á skjöl sem svara ekki lengur — þarf að endurtengja">' + (daudir ? tala(daudir) + ' dauðir hlekkir' : 'engir dauðir hlekkir') + '</span>' : '')) +
-          '<span class="yr-lyf">Komið inn eftir þjónustutegund</span>' + teg +
+          '<span class="yr-lyf">Í kerfinu eftir þjónustutegund</span>' + teg +
           skyring([{ led: 'gr', t: 'Slökkvitæki', n: uU }, { led: 'bl', t: 'Brunakerfi', n: uB }, { led: 'am', t: 'Búðarsala', n: uD }, { led: 'gy', t: 'Óvíst', n: uO }]) +
           '</div>' +
-          '<div class="yr-lbf"><span class="yr-lbh">Eftir ári<em>komið inn af Stólpa alls</em></span><div class="yr-fvs">' + fv + '</div></div></div>',
-        led(rlit) + '100%-línan = heildarfjöldi reikninga úr Stólpa · úttektarreikningar 2023–24 eru tengdir — gloppan er að mestu búðarsölur sem þarf ekki að tengja' +
+          '<div class="yr-lbf"><span class="yr-lbh">Eftir ári<em>komið inn af Stólpa (þakað)</em></span><div class="yr-fvs">' + fv + '</div></div></div>',
+        led(rlit) + '100%-línan = reikningar úr Stólpa (' + tala(SA) + ') · komið inn ' + tala(KK) + ' · eftir ' + tala(EFTIR) + ' = ' + tala(EFTIRthj) + ' þjónusta + ' + tala(EFTIRbud) + ' búðarsölur (sleppum) · 2026: ' + tala(NY) + ' reikningar búnir til beint í kerfinu, aldrei í Stólpa' +
         '<a class="yr-lnk" href="' + BHS + '/#gagnagrunnur" target="_blank" rel="noopener">Opna Gagnagrunn ↗</a>') + '</div>';
     }
     return '<div class="yr-grid yr-lg yr-lgs">' + cardA + heilleikiKort(k) + cardB + minniKort(k, maelt) + hunterKort(k) + agentarLoturKort(k) + '</div>';
