@@ -92,20 +92,21 @@ function skjalLinur(linur, samtals) {
 function arsthjonusta(linur) {
   const l = (Array.isArray(linur) ? linur : []).map((x) => ({ d: String((x && x.desc) || '').trim(), qty: Number((x && x.qty) || 0) }));
   const yf = l.filter((x) => /^yfirfer[ðd]\s*·/i.test(x.d));
-  if (!yf.length || !l.some((x) => /^(akstur|sk[ýy]rsluger[ðd])/i.test(x.d))) return '';
+  if (!yf.length || !l.some((x) => /^(akstur|sk[ýy]rsluger[ðd])/i.test(x.d))) return [];
   const laegri = (s) => (/^.[a-záðéíóúýþæö]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);
-  const taeki = yf.map((x) => (x.qty || 1) + ' × ' + laegri(x.d.replace(/^yfirfer[ðd]\s*·\s*/i, '').replace(/\.?\s*yfirfer[ðd]$/i, '').replace(/\.$/, ''))).join(', ');
-  const hitt = l.filter((x) => !yf.some((y) => y.d === x.d)).map((x) => laegri(x.d.replace(/\s*·\s*[−-]\s?\d+\s?%\s*afsl\.?/gi, '')));
-  const allt = ['yfirferð á tækjunum (' + taeki + ')'].concat(hitt).slice(0, 6);
-  return allt.length === 1 ? allt[0] : allt.slice(0, -1).join(', ') + ' og ' + allt[allt.length - 1];
+  const taeki = yf.map((x) => 'yfirferð, ' + (x.qty || 1) + ' × ' + laegri(x.d.replace(/^yfirfer[ðd]\s*·\s*/i, '').replace(/\.?\s*yfirfer[ðd]$/i, '').replace(/\.$/, '')));
+  const hitt = l.filter((x) => !yf.some((y) => y.d === x.d)).map((x) => (x.qty > 1 ? x.qty + ' × ' : '') + laegri(x.d.replace(/\s*·\s*[−-]\s?\d+\s?%\s*afsl\.?/gi, '')));
+  return taeki.concat(hitt).slice(0, 8);   // einn punktur á línu reikningsins
 }
 
 const UNDIRSKRIFT = 'Kveðja,\nSlökkvitæki ehf\nslokkvitaeki@brunaholf.is';
+// Skýrt sett upp (Agnar 12.12.2026): hvað þetta er, einn punktur á hvern lið, svo reikningurinn sem fylgir.
 function drogTexti(r) {
-  const vegna = r.arsthjonusta ? 'Reikningurinn er vegna árlegrar þjónustu slökkvitækja hjá ykkur: ' + r.arsthjonusta + '.'
+  const punktar = Array.isArray(r.arsthjonusta) && r.arsthjonusta.length ? r.arsthjonusta : null;
+  const vegna = punktar ? 'Reikningurinn er fyrir árlega þjónustu slökkvitækjanna hjá ykkur:\n' + punktar.map((p) => '• ' + p).join('\n')
     : r.lysing ? 'Reikningurinn er vegna: ' + r.lysing + '.' : '';
   return 'Góðan daginn,\n\n' + (vegna
-    ? vegna + '\n\nHann fylgir hér með (' + r.num + ', ' + krona(r.kr) + ' kr).'
+    ? vegna + '\n\nReikningurinn ' + r.num + ' (' + krona(r.kr) + ' kr) fylgir hér með.'
     : 'Meðfylgjandi er reikningur ' + r.num + (r.dags ? ' frá ' + dagsIs(r.dags) : '') + ', ' + krona(r.kr) + ' kr.') + '\n\n' + UNDIRSKRIFT;
 }
 

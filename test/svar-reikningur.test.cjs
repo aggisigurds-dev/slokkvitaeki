@@ -36,7 +36,7 @@ test('svartextinn segir hvað reikningurinn er fyrir', () => {
   assert.strictEqual(lysing, 'yfirferð 3 × léttvatnstæki 6L, skýrslugerð og akstur');
   const t = R.drogTexti({ num: 'R-000002', kr: 21886, dags: '2026-12-11', lysing });
   assert.ok(t.startsWith('Góðan daginn,\n\nReikningurinn er vegna: '));
-  assert.ok(t.includes('Hann fylgir hér með (R-000002, 21.886 kr).'));
+  assert.ok(t.includes('Reikningurinn R-000002 (21.886 kr) fylgir hér með.'));
   assert.ok(!R.afneitar(t));
   assert.ok(R.drogTexti({ num: 'R-000003', kr: 100, dags: '2026-05-05' }).includes('Meðfylgjandi er reikningur R-000003 frá 05.05.2026, 100 kr.'));
 });
@@ -44,11 +44,14 @@ test('svartextinn segir hvað reikningurinn er fyrir', () => {
 test('ársþjónusta: svarið segir það berum orðum og línurnar stemma við samtöluna', () => {
   const linur = [{ qty: 3, desc: 'Yfirferð · Léttvatnstæki 6L. yfirferð', vsk_pct: 24, unit_price_ex_vat: 3150 }, { qty: 1, desc: 'Skýrslugerð', vsk_pct: 24, unit_price_ex_vat: 4600 }, { qty: 1, desc: 'Akstur', vsk_pct: 24, unit_price_ex_vat: 3600 }];
   const a = R.arsthjonusta(linur);
-  assert.strictEqual(a, 'yfirferð á tækjunum (3 × léttvatnstæki 6L), skýrslugerð og akstur');
-  assert.ok(R.drogTexti({ num: 'R-000004', kr: 21886, arsthjonusta: a }).includes('vegna árlegrar þjónustu slökkvitækja hjá ykkur: yfirferð á tækjunum'));
+  assert.deepStrictEqual(a, ['yfirferð, 3 × léttvatnstæki 6L', 'skýrslugerð', 'akstur']);
+  const t = R.drogTexti({ num: 'R-000004', kr: 21886, arsthjonusta: a });
+  assert.ok(t.includes('fyrir árlega þjónustu slökkvitækjanna hjá ykkur:\n• yfirferð, 3 × léttvatnstæki 6L\n• skýrslugerð\n• akstur\n\n'));
+  assert.ok(t.includes('Reikningurinn R-000004 (21.886 kr) fylgir hér með.'));
+  assert.ok(!R.afneitar(t));
   assert.deepStrictEqual(R.skjalLinur(linur, 21886).map((x) => x.kr), [11718, 5704, 4464]);
   assert.deepStrictEqual(R.skjalLinur(linur, 15000).map((x) => x.kr), [null, null, null], 'afsláttur: engar línuupphæðir frekar en rangar');
-  assert.strictEqual(R.arsthjonusta([{ qty: 1, desc: 'Yfirferð · Duft 6 kg. ABC' }]), '', 'búðarsala án aksturs eða skýrslu er ekki ársþjónusta');
+  assert.deepStrictEqual(R.arsthjonusta([{ qty: 1, desc: 'Yfirferð · Duft 6 kg. ABC' }]), [], 'búðarsala án aksturs eða skýrslu er ekki ársþjónusta');
 });
 
 test('drög sem neita reikningnum eða biðja um sönnun eru stöðvuð', () => {

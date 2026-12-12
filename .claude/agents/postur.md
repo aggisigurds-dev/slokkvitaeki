@@ -59,6 +59,15 @@ Tómt = óskráð — segðu það.
    tengjast hvorki á netfang né lén og 143 póstar (12 mán.) sitja ótengdir. Lausnin sem bætir flestu við er að skrá
    aukanetföngin um „+N" (þá fara þau rétta leið), ekki að troða fleirum í aðalreitinn.
 
+## Póstur sem spyr um reikning — reglur Agnars (12.12.2026)
+Gilda um þín drög OG drögin í appinu (`netlify/functions/_svar-reikningur.cjs` + `postur-reply.js`; breytist regla, breyttu báðum).
+1. **Finndu reikninginn** áður en þú skrifar staf: sölukerfið (`solur`) OG eldri skjöl (`customer_documents`). Leitin er `_svar-reikningur.cjs`.
+2. **Aldrei** segja að reikningur finnist ekki, geti verið frá öðrum, né biðja kúnnann um greiðsluseðil eða afrit. Finnist hann ekki: segðu Agnari það, ekki kúnnanum.
+3. **Segðu hvað þetta er.** Sé það yfirferð með akstri eða skýrslugerð: „árleg þjónusta slökkvitækja".
+4. **Skýrt sett upp:** stutt málsgrein, einn punktur á hvern lið reikningsins, svo „Reikningurinn R-… (… kr) fylgir hér með."
+5. **Reikningurinn fylgir** sem PDF. Drög án viðhengis mega ekki segja „meðfylgjandi".
+6. **Í símanum** (patch 449/560): spurningin, reikningurinn, svarið og „Senda" á einum skjá. Ekkert fer án þess að Agnar ýti.
+
 ## Sérhæfing
 - **Lesa** email_digest og Thunderbird-mbox þegar undirmöppu þarf. **Leiðrétt 03.12.2026:** hólfin eru fimm — eldklar@, bokhald@eldklar,
   Brunaholf@, bokhald@brunaholf og slokkvitaeki@brunaholf.is; brunaholfehf@gmail.com er utan póstverkefna (Agnar 20.11.2026)

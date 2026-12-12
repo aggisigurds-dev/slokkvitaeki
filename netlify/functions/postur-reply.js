@@ -68,6 +68,7 @@ export default async (req) => {
     'Sé reikningurinn ekki á listanum hér að neðan skrifarðu aðeins að við sendum honum reikninginn.\n' +
     '- Undirskrift: „Kveðja,\\nSlökkvitæki ehf\\nslokkvitaeki@brunaholf.is".\n' +
     '- Haltu því undir ~120 orðum.\n' +
+    '- Settu svarið skýrt upp: stuttar málsgreinar með auðri línu á milli; séu atriðin fleiri en tvö, punktalisti með „• ".\n' +
     '- ÍSLENSKAN VERÐUR AÐ VERA RÉTT — réttar beygingar og engin orð sem eru ekki til. Þetta fer beint á viðskiptavin.\n' +
     'Auk svarsins skaltu greina póstinn:\n' +
     '- "summary": EIN stutt íslensk setning (hámark 16 orð) sem segir hvað sendandinn vill.\n' +
