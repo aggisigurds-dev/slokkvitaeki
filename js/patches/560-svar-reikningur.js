@@ -26,7 +26,7 @@
     sott.set(id, rec);
     const co = t.kunni && t.kunni.coId ? '&fyrirtaeki_id=' + encodeURIComponent(t.kunni.coId) : '';
     fetch('/api/svar-reikningar?digest_id=' + encodeURIComponent(id) + co, { credentials: 'same-origin' })
-      .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status)); rec.stada = 'klar'; rec.gogn = j; })
+      .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status)); rec.stada = 'klar'; rec.gogn = j; undirbua(t, j); })
       .catch(e => { rec.stada = 'villa'; rec.villa = (e && e.message) || String(e); })
       .finally(() => { rec.kl = Date.now(); teikna(); });
     return rec;
@@ -34,19 +34,18 @@
 
   const slodAf = r => r.pdf || (r.driveId ? 'https://drive.google.com/file/d/' + encodeURIComponent(r.driveId) + '/view' : '');
   // `bord` = hamurinn á tölvuborðinu (data-t5="tp-…"), annars símasíðan (data-tp).
-  const takki = (bord, a, k, num, texti, klasi) => '<button type="button" ' + (bord ? 'data-t5="tp-' + a + '" class="btn iv sm' + (klasi ? ' tp-' + klasi.slice(1) : '') + '"' : 'data-tp="' + a + '" class="' + (klasi || '') + '"') +
+  const takki = (bord, a, k, num, texti, klasi) => '<button type="button" class="' + (bord ? 'btn iv sm ' : '') + (klasi || '') + '" data-' + (bord ? 't5="tp-' : 'tp="') + a + '"' +
     ' data-v="' + esc(k) + '" data-k="' + esc(k) + '" data-num="' + esc(num || '') + '">' + texti + '</button>';
+  const pdfTakki = (t, r, bord) => { const slod = slodAf(r); return slod ? '<a class="' + (bord ? 'btn iv sm' : '') + '" href="' + esc(slod) + '" target="_blank" rel="noopener">PDF</a>' : takki(bord, 'rk-skoda', t.k, r.num, 'PDF'); };
 
+  // Ein lína á reikning (Agnar 12.12.2026: „Of stort"): númer · upphæð, takkarnir til hliðar, skýringin undir.
   function rod(t, r, bord) {
-    const merki = r.passar === 'numer' ? 'númerið er nefnt í póstinum' : r.passar === 'upphaed' ? 'sama upphæð' : r.passar === 'naerri' ? 'upphæðinni munar ' + r.munur + ' kr' : r.passar === 'laegri' ? r.munur + ' kr lægri en upphæðin í póstinum' : '';
-    const slod = slodAf(r);
-    return '<div class="rk-rod' + (r.passar ? ' _passar' : '') + '"><div class="rk-haus"><strong>' + esc(r.num) + '</strong><strong>' + krona(r.kr) + ' kr</strong></div>' +
-      '<small>' + esc(dags(r.dags)) + (r.greitt ? ' · greitt' : '') + (merki ? ' · ' + esc(merki) : '') + '</small>' +
-      (r.lysing ? '<small>' + esc(r.lysing) + '</small>' : '') +
-      '<div class="tp-takkar">' +
-        (slod ? '<a ' + (bord ? 'class="btn iv sm" ' : '') + 'href="' + esc(slod) + '" target="_blank" rel="noopener">Skoða PDF</a>' : takki(bord, 'rk-skoda', t.k, r.num, 'Skoða PDF')) +
-        takki(bord, 'rk-svara', t.k, r.num, 'Svara með reikningnum', '_graen') +
-      '</div></div>';
+    const merki = r.passar === 'naerri' ? 'munar ' + r.munur + ' kr' : r.passar === 'laegri' ? r.munur + ' kr lægri en í póstinum' : '';
+    const v = valid.get(t.k), fylgir = !!v && v.num === r.num;
+    const undir = [dags(r.dags), r.greitt ? 'greitt' : '', merki, r.lysing].filter(Boolean).join(' · ');
+    return '<div class="rk-rod' + (r.passar ? ' _passar' : '') + '"><div class="rk-l1"><span><strong>' + esc(r.num) + '</strong> ' + krona(r.kr) + ' kr</span>' +
+      '<span class="rk-tk">' + pdfTakki(t, r, bord) + (fylgir ? '' : takki(bord, 'rk-svara', t.k, r.num, 'Velja', '_graen')) + '</span></div>' +
+      (undir ? '<small>' + esc(undir) + (fylgir ? ' · fylgir svarinu' : '') + '</small>' : '') + '</div>';
   }
 
   function blokk(t, bord) {
@@ -54,22 +53,24 @@
     const rec = saekja(t);
     const kassi = (haus, inni) => '<div class="tp-kassi rk"><b>' + haus + '</b>' + inni + '</div>';
     if (!rec.gogn) {
-      if (rec.stada === 'villa') return kassi('Reikningar', '<small>' + esc(rec.villa) + '</small><div class="tp-takkar">' + takki(bord, 'rk-aftur', t.k, '', 'Reyna aftur') + '</div>');
+      if (rec.stada === 'villa') return kassi('Reikningar', '<small>' + esc(rec.villa) + '</small> ' + takki(bord, 'rk-aftur', t.k, '', 'Reyna aftur', 'rk-meira'));
       return kassi('Reikningar', '<small>Leita að reikningnum…</small>');
     }
     const allir = rec.gogn.reikningar || [];
     if (!allir.length) return kassi('Reikningar', '<small>Enginn reikningur fannst á ' + esc((rec.gogn.kts || []).join(', ') || 'þennan sendanda') + '.</small>');
     const passa = allir.filter(r => r.passar);
-    const syna = fleiri.has(t.k) ? allir : (passa.length ? passa : allir.slice(0, 3));
-    return kassi(passa.length ? 'Reikningurinn sem spurt er um' : 'Enginn passar við póstinn · nýjustu reikningar',
-      syna.map(r => rod(t, r, bord)).join('') +
-      (allir.length > syna.length ? '<div class="tp-takkar">' + takki(bord, 'rk-fleiri', t.k, '', 'Sýna fleiri (' + (allir.length - syna.length) + ')', '_breid') + '</div>' : ''));
+    const fremst = passa.length ? passa : allir.slice(0, 3);
+    const hinir = allir.filter(r => fremst.indexOf(r) < 0);
+    const opid = fleiri.has(t.k);
+    return kassi(passa.length ? 'Reikningurinn sem spurt er um' : 'Enginn passar · nýjustu reikningar',
+      fremst.map(r => rod(t, r, bord)).join('') +
+      (hinir.length ? takki(bord, 'rk-fleiri', t.k, '', (opid ? 'Fela aðra' : 'Aðrir reikningar (' + hinir.length + ')'), 'rk-meira') + (opid ? hinir.map(r => rod(t, r, bord)).join('') : '') : ''));
   }
 
   function valinHtml(k, bord) {
     const v = valid.get(k);
     if (!v) return '';
-    return '<div class="tp-vidh-box rk"><b>Reikningurinn fylgir svarinu</b><div class="rk-valinn"><span>' + esc(v.att.filename) + '</span>' +
+    return '<div class="tp-vidh-box rk"><div class="rk-valinn"><span>📎 ' + esc(v.num) + '.pdf fylgir</span>' +
       (v.slod ? '<a href="' + esc(v.slod) + '" target="_blank" rel="noopener">Skoða</a>' : '') +
       takki(bord, 'rk-taka', k, v.num, 'Taka út') + '</div></div>';
   }
@@ -88,12 +89,31 @@
 
   const finnaRod = (t, num) => { const rec = sott.get(t.sidastaInn.id); return rec && rec.gogn && (rec.gogn.reikningar || []).find(r => r.num === num); };
 
+  // Staðlaða skjalanafnið (233 Skjalanafn): félag - kt - ár - R-númer - #staður.
+  function skjalNafn(t, r) {
+    const k = t.kunni || {};
+    return window.Skjalanafn ? window.Skjalanafn.hreinsa(window.Skjalanafn.buaTil(k.nafn || 'Reikningur', k.kt || '', String(r.dags || '').slice(0, 4), r.num, k.coId)) : r.num + '.pdf';
+  }
+  // Festir reikninginn við svarið og fyllir textann. Eigin texti er aldrei yfirskrifaður.
+  function festa(t, r, att) {
+    const B = A(), fyrri = valid.get(t.k), nu = String(B.S.drog[t.k] || '').trim();
+    valid.set(t.k, { num: r.num, att, slod: slodAf(r), texti: r.texti });
+    if (!nu || (fyrri && nu === String(fyrri.texti).trim())) B.S.drog[t.k] = r.texti;
+  }
+  // Agnar 12.12.2026: „vantar svar" — sé reikningurinn ótvíræður stendur svarið tilbúið um leið og pósturinn er opnaður.
+  function undirbua(t, gogn) {
+    const B = A();
+    if (!B || !gogn.sjalfval || t.svarad || !B.erGmail(t.account) || valid.has(t.k) || B.S.svarLokad[t.k] || String(B.S.drog[t.k] || '').trim()) return;
+    const r = (gogn.reikningar || []).find(x => x.num === gogn.sjalfval);
+    if (!r || (!r.pdf && !r.driveId)) return;
+    const filename = skjalNafn(t, r);
+    festa(t, r, r.pdf ? { filename, url: r.pdf } : { filename, driveId: r.driveId });
+  }
+
   async function svara(t, num) {
     const B = A(), r = finnaRod(t, num);
     if (!B || !r) throw new Error('Reikningurinn fannst ekki — opnaðu póstinn aftur');
-    // Staðlaða skjalanafnið (233 Skjalanafn): félag - kt - ár - R-númer - #staður.
-    const k = t.kunni || {};
-    const filename = window.Skjalanafn ? window.Skjalanafn.hreinsa(window.Skjalanafn.buaTil(k.nafn || 'Reikningur', k.kt || '', String(r.dags || '').slice(0, 4), r.num, k.coId)) : r.num + '.pdf';
+    const filename = skjalNafn(t, r);
     let att;
     if (r.pdf) att = { filename, url: r.pdf };
     else if (r.driveId) att = { filename, driveId: r.driveId };
@@ -102,10 +122,8 @@
       if (content.length < 256) throw new Error('PDF-ið teiknaðist tómt — ekkert hengt við');
       att = { filename, content };
     }
-    const fyrri = valid.get(t.k), nu = String(B.S.drog[t.k] || '').trim();
-    valid.set(t.k, { num: r.num, att, slod: slodAf(r), texti: r.texti });
-    if (!nu || (fyrri && nu === String(fyrri.texti).trim())) B.S.drog[t.k] = r.texti;   // eigin texti er aldrei yfirskrifaður
-    B.S.svarOpid = t.k; B.S.claudeOpid = null;
+    festa(t, r, att);
+    B.S.svarOpid = t.k; B.S.claudeOpid = null; delete B.S.svarLokad[t.k];
   }
 
   async function skoda(t, num) {
@@ -121,7 +139,7 @@
     const B = A(), t = B && B.finna(k);
     if (!/^rk-/.test(a)) return false;
     if (!t) return true;
-    if (a === 'rk-fleiri') fleiri.add(k);
+    if (a === 'rk-fleiri') { if (fleiri.has(k)) fleiri.delete(k); else fleiri.add(k); }
     else if (a === 'rk-taka') valid.delete(k);
     else if (a === 'rk-aftur') sott.delete(t.sidastaInn.id);
     else if (a === 'rk-skoda') { skoda(t, num); return true; }
@@ -144,18 +162,24 @@
   function css() {
     if (document.getElementById('_rk560-css')) return;
     const st = document.createElement('style'); st.id = '_rk560-css';
-    st.textContent = '.tp-kassi.rk .rk-rod{margin-top:8px;padding:9px 10px;border-radius:8px;border:1px solid rgba(20,24,34,.18);background:#fff;color:#1f2530}' +
+    st.textContent = '.tp-kassi.rk{padding:8px 9px}' +
+      '.tp-kassi.rk .rk-rod{margin-top:6px;padding:6px 8px;border-radius:7px;border:1px solid rgba(20,24,34,.18);background:#fff;color:#1f2530}' +
       '.tp-kassi.rk .rk-rod._passar{border-color:#8a6218;background:#fbf3dd}' +
-      '.tp-kassi.rk .rk-haus{display:flex;justify-content:space-between;gap:8px;font-size:16px}' +
-      '.tp-kassi.rk small{display:block;font-size:12.5px;line-height:1.45;color:#3a4250;margin-top:2px}' +
-      '.tp-kassi.rk .tp-takkar{margin-top:8px}' +
-      '.tp-vidh-box.rk .rk-valinn{display:flex;flex-wrap:wrap;align-items:center;gap:8px}' +
-      '.tp-vidh-box.rk .rk-valinn span{flex:1 1 100%;overflow-wrap:anywhere;font-weight:600}' +
-      '.tp-vidh-box.rk a{color:#1f6b3c;font-weight:700;padding:10px 4px}' +
-      '.tp-vidh-box.rk button{margin-left:auto;min-height:44px;padding:0 12px;border-radius:8px;border:1px solid rgba(20,24,34,.3);background:#fff;color:#1f2530;font-weight:700}';
+      '.tp-kassi.rk .rk-l1{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:14px;line-height:1.3}' +
+      '.tp-kassi.rk .rk-l1 strong{display:inline-block}' +
+      '.tp-kassi.rk .rk-tk{display:flex;gap:6px;margin-left:auto}' +
+      '.tp-kassi.rk .rk-tk a,.tp-kassi.rk .rk-tk button,.tp-kassi.rk .rk-meira{display:inline-flex;align-items:center;justify-content:center;min-height:40px;min-width:56px;padding:0 10px;border-radius:7px;border:1px solid rgba(20,24,34,.3);background:linear-gradient(180deg,#fdfdfe,#e3e7ee);color:#1f2530;font-size:13px;font-weight:700;line-height:1;text-decoration:none;cursor:pointer;white-space:nowrap}' +
+      '.tp-kassi.rk .rk-tk button._graen{background:linear-gradient(180deg,#2d8a4e,#1f6b3c);border-color:#0b3519;color:#fff}' +
+      '.tp-kassi.rk .rk-meira{margin-top:6px}' +
+      '.tp-kassi.rk small{display:block;font-size:12px;line-height:1.35;color:#3a4250;margin-top:3px}' +
+      '.tp-vidh-box.rk{margin:6px 0 0;padding:4px 8px}' +
+      '.tp-vidh-box.rk .rk-valinn{display:flex;align-items:center;gap:10px}' +
+      '.tp-vidh-box.rk .rk-valinn span{flex:1 1 auto;min-width:0;font-size:13px;font-weight:600;overflow-wrap:anywhere}' +
+      '.tp-vidh-box.rk a{color:#1f6b3c;font-weight:700;font-size:13px;padding:11px 2px}' +
+      '.tp-vidh-box.rk button{min-height:40px;padding:0 10px;border-radius:7px;border:1px solid rgba(20,24,34,.3);background:#fff;color:#1f2530;font-size:13px;font-weight:700;white-space:nowrap}';
     document.head.appendChild(st);
   }
   css();
 
-  window.SvarReikningur = { blokk, valinHtml, vidhengi, hreinsa, fyrirDrog, smellur, spyr, version: '560' };
+  window.SvarReikningur = { tilbuid: k => valid.has(k), blokk, valinHtml, vidhengi, hreinsa, fyrirDrog, smellur, spyr, version: '560' };
 })();

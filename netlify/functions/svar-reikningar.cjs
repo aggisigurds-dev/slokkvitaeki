@@ -25,6 +25,7 @@ exports.handler = async (event) => {
     const post = (await lesa(`email_digest?select=id,sender_email,subject,snippet,body_preview&id=eq.${id}&limit=1`))[0];
     if (!post) return P.json(404, { error: 'Pósturinn fannst ekki' });
     const svar = await R.finnaFyrirPost(lesa, post, { fyrirtaekiId: Number(p.fyrirtaeki_id) || null, grunnslod: P.SUPABASE_URL });
+    svar.sjalfval = (R.sjalfvalinn(svar) || {}).num || null;   // ótvíræður: svarið má standa tilbúið
     return P.json(200, svar);
   } catch (e) {
     return P.json(502, { error: 'Náði ekki í reikningana: ' + String((e && e.message) || e).slice(0, 160) });

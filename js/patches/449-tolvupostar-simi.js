@@ -48,6 +48,7 @@
       V + ' .tp-inni{padding:0 14px 14px;border-top:1px solid rgba(20,24,34,.1)}',
       V + ' .tp-takkar{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}' + V + ' .tp-takkar button,' + V + ' .tp-takkar a{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:6px 10px;border-radius:9px;border:1px solid rgba(20,24,34,.3);background:linear-gradient(180deg,#fdfdfe,#e3e7ee);color:#1f2530;font:700 14px ' + SANS + ';cursor:pointer;text-decoration:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}',
       V + ' .tp-takkar ._gull{background:linear-gradient(180deg,#e8cb7a,#c9a24a);border-color:#8a6218;color:#1c1608}' + V + ' .tp-takkar ._graen{background:linear-gradient(180deg,#2d8a4e,#1f6b3c);border-color:#0b3519;color:#fff}' + V + ' .tp-takkar ._on{background:#1f2530;color:#fff;border-color:#000}' + V + ' .tp-takkar ._breid{grid-column:1 / -1}' + V + ' .tp-takkar button:disabled{opacity:.5}',
+      V + ' .tp-takkar._sm{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}' + V + ' .tp-takkar._sm button,' + V + ' .tp-takkar._sm a{min-height:44px;padding:3px 4px;font-size:12.5px;line-height:1.15;white-space:nowrap}' + V + ' .tp-svarkassi .tp-ta,' + V + ' .tp-svarkassi .tp-inp{font-size:14px;line-height:1.4;padding:8px 10px;margin-top:6px}' + V + ' .tp-svarkassi .tp-takkar{margin-top:8px}',
       V + ' .tp-ta,' + V + ' .tp-inp{display:block;width:100%;box-sizing:border-box;margin:8px 0 0;padding:10px 12px;border:1px solid rgba(20,24,34,.3);border-radius:9px;background:#fff;color:#1f2530;font:15px/1.5 ' + SANS + '}' + V + ' .tp-vidh-box{margin:8px 0;padding:8px 10px;border:1px solid #d8d2c4;border-radius:4px;background:rgba(0,0,0,.03);font-size:14px}.tp-vidh-box>b{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#5b5648;margin-bottom:6px}.tp-vidh-box .s{color:#5b5648;font-size:12px}.tp-vidh-l{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 0}.tp-vidh-l input{width:20px;height:20px;margin:0}.tp-vidh-l._ekki{opacity:.6}.tp-vidh-l a{color:#1f6b3c;font-weight:600}.tp-vidh-vantar{margin-top:6px;padding:6px 8px;border-left:3px solid #c0392b;background:rgba(192,57,43,.08);color:#7a1f14;line-height:1.45}' + V + ' .tp-ta{min-height:120px;resize:vertical}',
       V + ' .tp-kassi{margin-top:12px;padding:10px 12px;border-radius:9px;border:1px solid rgba(20,24,34,.16);background:#f7f8fa}' + V + ' .tp-kassi b{display:block;font:700 10.5px ' + MONO + ';letter-spacing:.1em;text-transform:uppercase;color:#525b6b;margin-bottom:4px}' + V + ' .tp-kassi .s{font-size:12px;color:#5b6577}',
       V + ' .tp-uppk{border-left:3px solid #c9a24a;background:#fbf3dd}' + V + ' .tp-nota{white-space:pre-wrap;font-size:13px;line-height:1.5;color:#3a4250;max-height:220px;overflow:auto}',
@@ -73,24 +74,28 @@
     const op = opin.has(t.k), b = !!A.S.busy[t.k], stj = t.tags.indexOf('undirbuid') >= 0;
     let inni = '';
     if (op) {
-      const svarOp = A.S.svarOpid === t.k, clOp = A.S.claudeOpid === t.k;
-      // 560: reikningurinn sem spurt er um stendur efst í spjaldinu (aðeins hólf sem senda héðan).
-      inni = '<div class="tp-inni">' + (window.SvarReikningur && A.erGmail(t.account) ? SvarReikningur.blokk(t) : '') + '<div class="tp-takkar">' +
+      // Reikningur festur við svarið (560) → svarið stendur opið strax (Agnar 12.12.2026: „vantar svar").
+      const rk = !!(window.SvarReikningur && SvarReikningur.tilbuid(t.k));
+      const svarOp = A.S.svarOpid === t.k || (rk && !A.S.svarLokad[t.k]), clOp = A.S.claudeOpid === t.k;
+      // 560: reikningurinn sem spurt er um efst, svarið beint undir honum, aðrar aðgerðir þéttar þar fyrir neðan.
+      inni = '<div class="tp-inni">' + (window.SvarReikningur && A.erGmail(t.account) ? SvarReikningur.blokk(t) : '');
+      if (svarOp) inni += '<div class="tp-kassi tp-svarkassi"><b>↩ Svar · til ' + esc(t.netfang) + '</b>' +
+        (rk ? '' : '<input class="tp-inp" data-tp-in="efni" data-v="' + esc(t.k) + '" value="' + esc(A.svarEfni(t)) + '" aria-label="Efni">') +
+        '<textarea class="tp-ta" data-tp-in="drog" data-v="' + esc(t.k) + '" rows="' + (rk ? 6 : 8) + '" placeholder="Svarið — yfirfarðu áður en þú sendir. ✨ Semja sækir uppkast.">' + esc(A.svarTexti(t)) + '</textarea>' +
+        (window.SvarReikningur ? SvarReikningur.valinHtml(t.k) : '') + (A.vidhHtml && (t.mal || !rk) ? A.vidhHtml(t) : '') +
+        (rk ? '' : '<input class="tp-inp" data-tp-in="sky" data-v="' + esc(t.k) + '" value="' + esc(A.S.sky[t.k] || '') + '" placeholder="Stýring á uppkastið (valfrjálst)">') +
+        '<div class="tp-takkar">' + (rk ? '' : '<button type="button" data-tp="semja" data-v="' + esc(t.k) + '"' + (b ? ' disabled' : '') + '>✨ Semja uppkast</button>') +
+        '<button type="button" class="_graen' + (rk ? ' _breid' : '') + '" data-tp="senda" data-v="' + esc(t.k) + '"' + (b ? ' disabled' : '') + '>📤 Senda svar</button></div></div>';
+      inni += '<div class="tp-takkar _sm">' +
         '<button type="button" data-tp="svara" data-v="' + esc(t.k) + '" class="' + (svarOp ? '_on' : '') + '">↩ Svara</button>' +
-        '<button type="button" data-tp="claude-opna" data-v="' + esc(t.k) + '" class="' + (clOp ? '_on' : '') + '">🤖 Til Claude</button>' +
-        '<button type="button" data-tp="stjarna" data-v="' + esc(t.k) + '" class="' + (stj ? '_gull' : '') + '"' + (b ? ' disabled' : '') + '>' + (stj ? '★ Tilbúið' : '☆ Merkja tilbúið') + '</button>' +
-        (t.mal ? '<button type="button" data-tp="bord" data-v="' + esc(t.k) + '">📋 Málið á borðinu</button>' : (t.hluti === 'bidur' ? '<button type="button" data-tp="svarad" data-v="' + esc(t.k) + '"' + (b ? ' disabled' : '') + '>✓ Merkja svarað</button>' : '<span></span>')) +
-        '<a href="' + esc(A.gmailSlod(t)) + '" target="_blank" rel="noopener">Opna í Gmail ↗</a>' +
+        '<button type="button" data-tp="claude-opna" data-v="' + esc(t.k) + '" class="' + (clOp ? '_on' : '') + '">🤖 Claude</button>' +
+        '<button type="button" data-tp="stjarna" data-v="' + esc(t.k) + '" class="' + (stj ? '_gull' : '') + '"' + (b ? ' disabled' : '') + '>' + (stj ? '★ Tilbúið' : '☆ Tilbúið') + '</button>' +
+        (t.mal ? '<button type="button" data-tp="bord" data-v="' + esc(t.k) + '">📋 Málið</button>' : (t.hluti === 'bidur' ? '<button type="button" data-tp="svarad" data-v="' + esc(t.k) + '"' + (b ? ' disabled' : '') + '>✓ Svarað</button>' : '')) +
+        '<a href="' + esc(A.gmailSlod(t)) + '" target="_blank" rel="noopener">Gmail ↗</a>' +
         '<button type="button" data-tp="' + (t.falid ? 'afhylja' : 'fela') + '" data-v="' + esc(t.k) + '"' + (b ? ' disabled' : '') + '>' + (t.falid ? 'Sýna aftur' : '✕ Fela') + '</button></div>';
       if (clOp) inni += '<div class="tp-kassi"><b>Til Claude — hvað á að gera?</b><span class="s">Claude vinnur verkið, setur ★ þegar svarið er tilbúið, og þú sendir það héðan.</span>' +
         '<textarea class="tp-ta" data-tp-in="sky" data-v="' + esc(t.k) + '" rows="3" placeholder="T.d. „finna úttektarskýrsluna og semja svar“ — má vera autt">' + esc(A.S.sky[t.k] || '') + '</textarea>' +
         '<div class="tp-takkar"><button type="button" data-tp="claude" data-v="vinnsla" data-k="' + esc(t.k) + '"' + (b ? ' disabled' : '') + '>▶ Í vinnslu</button><button type="button" class="_gull" data-tp="claude" data-v="samthykkt" data-k="' + esc(t.k) + '"' + (b ? ' disabled' : '') + '>✓ Samþykkt</button></div></div>';
-      if (svarOp) inni += '<div class="tp-kassi"><b>↩ Svar · frá ' + esc(t.account) + ' · til ' + esc(t.netfang) + '</b>' +
-        '<input class="tp-inp" data-tp-in="efni" data-v="' + esc(t.k) + '" value="' + esc(A.svarEfni(t)) + '" aria-label="Efni">' +
-        '<textarea class="tp-ta" data-tp-in="drog" data-v="' + esc(t.k) + '" rows="8" placeholder="Svarið — yfirfarðu áður en þú sendir. ✨ Semja sækir uppkast.">' + esc(A.svarTexti(t)) + '</textarea>' +
-        (window.SvarReikningur ? SvarReikningur.valinHtml(t.k) : '') + (A.vidhHtml && (t.mal || !window.SvarReikningur || !SvarReikningur.vidhengi(t.k).length) ? A.vidhHtml(t) : '') +
-        '<input class="tp-inp" data-tp-in="sky" data-v="' + esc(t.k) + '" value="' + esc(A.S.sky[t.k] || '') + '" placeholder="Stýring á uppkastið (valfrjálst)">' +
-        '<div class="tp-takkar"><button type="button" data-tp="semja" data-v="' + esc(t.k) + '"' + (b ? ' disabled' : '') + '>✨ Semja uppkast</button><button type="button" class="_graen" data-tp="senda" data-v="' + esc(t.k) + '"' + (b ? ' disabled' : '') + '>📤 Senda svar</button></div></div>';
       if (t.mal) {
         const n = A.notaAnUppkasts(t.mal), u = A.uppkastUrNotu(t.mal);
         inni += '<div class="tp-kassi"><b>📋 Mál #' + t.mal.id + ' · ' + esc(t.mal.status || '') + (t.mal.assigned_to ? ' · ' + esc(t.mal.assigned_to) : '') + '</b>' + (n ? '<div class="tp-nota">' + esc(n.slice(0, 1200)) + '</div>' : '') + '</div>';
@@ -155,7 +160,11 @@
       case 'syna-falid': A.S.synaFalid = v === '1'; R(); return;
       case 'hoppa': { const h = document.getElementById('_tp-h-' + v); if (h) h.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
       case 'uppf': A.saekjaNyjan().then(R, R); R(); return;
-      case 'svara': A.S.svarOpid = A.S.svarOpid === v ? null : v; A.S.claudeOpid = null; R(); return;
+      case 'svara': {
+        const opid = A.S.svarOpid === v || (!!(window.SvarReikningur && SvarReikningur.tilbuid(v)) && !A.S.svarLokad[v]);
+        if (opid) { A.S.svarOpid = null; A.S.svarLokad[v] = 1; } else { A.S.svarOpid = v; delete A.S.svarLokad[v]; }
+        A.S.claudeOpid = null; R(); return;
+      }
       case 'claude-opna': A.S.claudeOpid = A.S.claudeOpid === v ? null : v; A.S.svarOpid = null; R(); return;
       case 'claude': A.tilClaude(k, v, A.S.sky[k] || '').then(() => { A.S.claudeOpid = null; render(); }); R(); return;
       case 'stjarna': A.stjarna(v); R(); return;
