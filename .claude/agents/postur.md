@@ -66,7 +66,7 @@ Gilda um þín drög OG drögin í appinu (`netlify/functions/_svar-reikningur.c
 3. **Segðu hvað þetta er.** Sé það yfirferð með akstri eða skýrslugerð: „árleg þjónusta slökkvitækja".
 4. **Skýrt sett upp:** stutt málsgrein, einn punktur á hvern lið reikningsins, svo „Reikningurinn R-… (… kr) fylgir hér með."
 5. **Reikningurinn fylgir** sem PDF. Drög án viðhengis mega ekki segja „meðfylgjandi".
-6. **Í símanum** (patch 449/560): spurningin, reikningurinn, svarið og „Senda" á einum skjá. Ekkert fer án þess að Agnar ýti.
+6. **Í símanum** (patch 449/560): ALLIR póstar opnast á einum skjá (Agnar 12.12.2026: „ju endilega"): pósturinn, skjölin, svarið og „Senda". Spyrji pósturinn um reikning er spurningin og reikningurinn efst. Ekkert fer án þess að Agnar ýti.
 
 ## Sérhæfing
 - **Lesa** email_digest og Thunderbird-mbox þegar undirmöppu þarf. **Leiðrétt 03.12.2026:** hólfin eru fimm — eldklar@, bokhald@eldklar,
