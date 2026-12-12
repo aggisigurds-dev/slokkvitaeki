@@ -74,7 +74,8 @@
     let inni = '';
     if (op) {
       const svarOp = A.S.svarOpid === t.k, clOp = A.S.claudeOpid === t.k;
-      inni = '<div class="tp-inni"><div class="tp-takkar">' +
+      // 560: reikningurinn sem spurt er um stendur efst í spjaldinu (aðeins hólf sem senda héðan).
+      inni = '<div class="tp-inni">' + (window.SvarReikningur && A.erGmail(t.account) ? SvarReikningur.blokk(t) : '') + '<div class="tp-takkar">' +
         '<button type="button" data-tp="svara" data-v="' + esc(t.k) + '" class="' + (svarOp ? '_on' : '') + '">↩ Svara</button>' +
         '<button type="button" data-tp="claude-opna" data-v="' + esc(t.k) + '" class="' + (clOp ? '_on' : '') + '">🤖 Til Claude</button>' +
         '<button type="button" data-tp="stjarna" data-v="' + esc(t.k) + '" class="' + (stj ? '_gull' : '') + '"' + (b ? ' disabled' : '') + '>' + (stj ? '★ Tilbúið' : '☆ Merkja tilbúið') + '</button>' +
@@ -87,7 +88,7 @@
       if (svarOp) inni += '<div class="tp-kassi"><b>↩ Svar · frá ' + esc(t.account) + ' · til ' + esc(t.netfang) + '</b>' +
         '<input class="tp-inp" data-tp-in="efni" data-v="' + esc(t.k) + '" value="' + esc(A.svarEfni(t)) + '" aria-label="Efni">' +
         '<textarea class="tp-ta" data-tp-in="drog" data-v="' + esc(t.k) + '" rows="8" placeholder="Svarið — yfirfarðu áður en þú sendir. ✨ Semja sækir uppkast.">' + esc(A.svarTexti(t)) + '</textarea>' +
-        (A.vidhHtml ? A.vidhHtml(t) : '') +
+        (window.SvarReikningur ? SvarReikningur.valinHtml(t.k) : '') + (A.vidhHtml && (t.mal || !window.SvarReikningur || !SvarReikningur.vidhengi(t.k).length) ? A.vidhHtml(t) : '') +
         '<input class="tp-inp" data-tp-in="sky" data-v="' + esc(t.k) + '" value="' + esc(A.S.sky[t.k] || '') + '" placeholder="Stýring á uppkastið (valfrjálst)">' +
         '<div class="tp-takkar"><button type="button" data-tp="semja" data-v="' + esc(t.k) + '"' + (b ? ' disabled' : '') + '>✨ Semja uppkast</button><button type="button" class="_graen" data-tp="senda" data-v="' + esc(t.k) + '"' + (b ? ' disabled' : '') + '>📤 Senda svar</button></div></div>';
       if (t.mal) {
@@ -143,6 +144,7 @@
     const A = API(); if (!A) return;
     const a = b.dataset.tp, v = b.dataset.v || '', k = b.dataset.k || v;
     const R = () => render();
+    if (window.SvarReikningur && SvarReikningur.smellur(a, k, b.dataset.num)) return;
     switch (a) {
       case 'opna': if (opin.has(v)) opin.delete(v); else opin.add(v); R(); return;
       case 'holf': A.S.sia.holf = v; A.vistaSiu(); R(); return;

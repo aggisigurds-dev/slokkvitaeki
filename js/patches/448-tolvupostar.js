@@ -288,7 +288,7 @@
     else if (t.tags.indexOf('undirbuid') >= 0) skjol.filter(sendanlegt).forEach(sk => sett.add(sk.id));
     S.vidh[t.k] = sett; return sett;
   }
-  const vidhengiSvars = t => { const v = valinVidh(t); return skjolMals(t).filter(sk => v.has(sk.id) && sendanlegt(sk)).map(sk => sk.driveId ? { filename: sk.name, driveId: sk.driveId } : { filename: sk.name, url: sk.url }); };
+  const vidhengiSvars = t => { const v = valinVidh(t); return skjolMals(t).filter(sk => v.has(sk.id) && sendanlegt(sk)).map(sk => sk.driveId ? { filename: sk.name, driveId: sk.driveId } : { filename: sk.name, url: sk.url }).concat(window.SvarReikningur ? SvarReikningur.vidhengi(t.k) : []); };
   function vidhHtml(t) {
     const skjol = skjolMals(t), v = valinVidh(t), bb = hengjaBeidnir(svarTexti(t)), vantar = bb.filter(b => !skjalFyrir(b, skjol));
     let h = '<div class="tp-vidh-box"><b>📎 Viðhengi með svarinu' + (t.mal ? ' · fylgiskjöl máls #' + t.mal.id : '') + '</b>';
@@ -377,7 +377,7 @@
     const m = t.sidastaInn;
     const res = await fetch('/api/postur-reply', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
       email: { sender_name: m.sender_name || '', sender_email: m.sender_email || '', subject: m.subject || '', body: m.body_preview || m.snippet || '' },
-      customer: t.kunni ? { name: t.kunni.nafn || '', kt: t.kunni.kt || '' } : null, invoices: [], instruction: S.sky[t.k] || '' }) });
+      customer: t.kunni ? { name: t.kunni.nafn || '', kt: t.kunni.kt || '' } : null, invoices: window.SvarReikningur ? SvarReikningur.fyrirDrog(t) : [], instruction: S.sky[t.k] || '' }) });
     const j = await res.json().catch(() => ({}));
     if (!res.ok || !j || !j.body) throw new Error((j && (j.error || j.detail)) || ('Uppkastið kom ekki (' + res.status + ')'));
     S.drog[t.k] = String(j.body); if (j.subject) S.efni[t.k] = String(j.subject);
@@ -412,6 +412,7 @@
     if (j && Array.isArray(j.warnings) && j.warnings.length) toast('⚠️ ' + j.warnings.join(' · '), true);
     await merkjaSvarad(t);
     delete S.drog[t.k]; delete S.efni[t.k]; delete S.vidh[t.k]; S.svarOpid = null;
+    if (window.SvarReikningur) SvarReikningur.hreinsa(t.k);
     toast('Svar sent til ' + t.netfang + (atts.length ? ' · ' + atts.length + ' viðhengi' : '') + (j && j.threaded ? ' · í sama þræði' : ''));
   }
   async function saekjaNyjan() {
@@ -466,7 +467,7 @@
     return '<section class="tp-svar"><header><b>↩ Svar · fer frá ' + esc(t.account) + ' · til ' + esc(t.netfang) + '</b></header>' +
       '<input class="tp-inp" data-tp-in="efni" data-v="' + esc(t.k) + '" value="' + esc(svarEfni(t)) + '" aria-label="Efni">' +
       '<textarea class="tp-ta" data-tp-in="drog" data-v="' + esc(t.k) + '" rows="9" placeholder="Svarið — yfirfarðu áður en þú sendir. ✨ Semja sækir uppkast; skýringin hér að neðan stýrir því.">' + esc(svarTexti(t)) + '</textarea>' +
-      vidhHtml(t) +
+      (window.SvarReikningur ? SvarReikningur.valinHtml(t.k, true) : '') + vidhHtml(t) +
       '<input class="tp-inp" data-tp-in="sky" data-v="' + esc(t.k) + '" value="' + esc(S.sky[t.k] || '') + '" placeholder="Stýring á uppkastið (valfrjálst): t.d. „segðu að skýrslan fylgi á morgun“">' +
       '<div class="tp-takkar"><button type="button" class="btn iv sm" data-t5="tp-semja" data-v="' + esc(t.k) + '"' + (b ? ' disabled' : '') + '>✨ Semja uppkast</button>' +
       '<button type="button" class="btn iv sm tp-graen" data-t5="tp-senda" data-v="' + esc(t.k) + '"' + (b ? ' disabled' : '') + '>📤 Senda svar</button>' +
@@ -499,7 +500,7 @@
         (t.hluti === 'bidur' || t.hluti === 'omaelt' || t.hluti === 'vip' ? '<button type="button" class="btn iv sm" data-t5="tp-svarad" data-v="' + esc(t.k) + '"' + (b ? ' disabled' : '') + ' title="Svarað annars staðar (t.d. í Gmail)">✓ Merkja svarað</button>' : '') +
         (erGmail(t.account) ? '<a class="btn iv sm" href="' + esc(gmailSlod(t)) + '" target="_blank" rel="noopener">Opna í Gmail ↗</a>' : '') +
         '<button type="button" class="btn iv sm" data-t5="' + (t.falid ? 'tp-afhylja' : 'tp-fela') + '" data-v="' + esc(t.k) + '"' + (b ? ' disabled' : '') + '>' + (t.falid ? 'Sýna aftur' : '✕ Fela') + '</button>' +
-      '</div>' + claudeHtml(t) + svarHtml(t) + malHtml(t) +
+      '</div>' + (window.SvarReikningur && erGmail(t.account) ? SvarReikningur.blokk(t, true) : '') + claudeHtml(t) + svarHtml(t) + malHtml(t) +
       '<div class="tp-skeytin">' + t.msgs.slice().reverse().map(skeytiHtml).join('') + '</div>';
   }
   function rymiHtml() {
@@ -574,6 +575,7 @@
   function smellur(el, e) {
     const a = String(el.dataset.t5 || '').slice(3), v = el.dataset.v || '', t = finna(el.dataset.k || v);
     const R = () => notify();
+    if (window.SvarReikningur && SvarReikningur.smellur(a, el.dataset.k || v, el.dataset.num)) return true;
     switch (a) {
       case 'velja': S.valinn = v; S.svarOpid = null; S.claudeOpid = null; R(); return true;
       case 'holf': S.sia.holf = v; vistaSiu(); R(); return true;
@@ -617,6 +619,6 @@
     fela: (k, af) => { const t = finna(k); return t ? adgerd(t, () => fela(t, !!af)) : Promise.resolve(); },
     semja: k => { const t = finna(k); return t ? adgerd(t, () => semja(t)) : Promise.resolve(); },
     senda: k => { const t = finna(k); return t ? adgerd(t, () => senda(t)) : Promise.resolve(); },
-    svarEfni, svarTexti, uppkastUrNotu, notaAnUppkasts, gmailSlod, vidhHtml, valinVidh, vidhengiSvars, hengjaBeidnir, anHengja, skjolMals, merkiHtml, dags, kl, dagarSidan, stuttHolf, esc, STJORNUR, STJ_LITUR, LOKID, EKKI_BIDA, fraOkkur, version: '2026-11-11'
+    teikna: notify, svarEfni, svarTexti, uppkastUrNotu, notaAnUppkasts, gmailSlod, vidhHtml, valinVidh, vidhengiSvars, hengjaBeidnir, anHengja, skjolMals, merkiHtml, dags, kl, dagarSidan, stuttHolf, esc, STJORNUR, STJ_LITUR, LOKID, EKKI_BIDA, fraOkkur, version: '2026-11-11'
   };
 })();

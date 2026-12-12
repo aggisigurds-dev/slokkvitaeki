@@ -1,4 +1,5 @@
 import Hlid from './_starfshlid.cjs';
+import Svar from './_svar-reikningur.cjs';
 /**
  * Reikninga-póstur — AI-drafted reply for an incoming invoice email.
  *
@@ -62,6 +63,9 @@ export default async (req) => {
     '- Svaraðu beint því sem spurt er um. Ef beðið er um reikning/afrit, staðfestu að við sendum hann.\n' +
     '- EKKI finna upp upphæðir, reikningsnúmer eða dagsetningar — notaðu aðeins það sem kemur fram í samhenginu. Ef upplýsingar vantar, biddu kurteislega um þær.\n' +
     '- Ekki lofa neinu sem þú veist ekki (t.d. nákvæmri dagsetningu leiðréttingar).\n' +
+    // Agnar 12.12.2026 („Aldrei"): drög sögðu kúnnanum að reikningurinn fyndist ekki hjá okkur og gæti verið frá öðrum.
+    '- ALDREI segja að við finnum ekki reikning, að hann gæti verið frá öðrum aðila, eða biðja kúnnann um greiðsluseðil, kvittun eða afrit. ' +
+    'Sé reikningurinn ekki á listanum hér að neðan skrifarðu aðeins að við sendum honum reikninginn.\n' +
     '- Undirskrift: „Kveðja,\\nSlökkvitæki ehf\\nslokkvitaeki@brunaholf.is".\n' +
     '- Haltu því undir ~120 orðum.\n' +
     '- ÍSLENSKAN VERÐUR AÐ VERA RÉTT — réttar beygingar og engin orð sem eru ekki til. Þetta fer beint á viðskiptavin.\n' +
@@ -125,6 +129,10 @@ export default async (req) => {
     // Segja HVAÐ kom — annars kostar næsta bilun annan hring af ágiskunum.
     return j(502, { error: 'Svarið kom á sniði sem ekki tókst að lesa. Reyndu aftur.',
       detail: text ? text.slice(0, 300) : ('tómt svar · blokkir: ' + JSON.stringify((data && data.content || []).map(b => b && b.type)).slice(0, 120)) });
+  }
+  // Vörður á niðurstöðunni, óháð því hvort módelið hlýddi: slík drög fara aldrei á skjá.
+  if (Svar.afneitar(out.body)) {
+    return j(422, { error: 'Uppkastinu var hafnað: það sagði reikninginn ekki finnast. Veldu reikninginn undir „Reikningar kúnnans" og svaraðu með honum.', afneitun: true });
   }
   const reqDoc = (out && out.requested) || {};
   return j(200, {

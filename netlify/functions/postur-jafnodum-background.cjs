@@ -25,6 +25,7 @@
 const P = require('./_portal.cjs');
 const PSV = require('./_postsvar-rod.cjs');        // bua(t, afh, createdBy) → röð í afgreidsla (dedup + pósthólf-/þráðar-krafa)
 const CL = require('./_adalmal-claude.cjs');        // erSjalfvirkt(netfang)
+const SV = require('./_svar-reikningur.cjs');        // hvaða reikning spyr pósturinn um (sama leit og póstspjaldið)
 const HUB = require('./hub-adgangar.cjs');          // innriHausar() → { 'x-sl-toki': <tóki> } fyrir /api/postur-reply
 
 const POSTHOLF = /^(eldklar|bokhald)@eldklar\.is$/i;
@@ -129,32 +130,27 @@ async function kunni(netfang) {
   } catch (_) { return null; }
 }
 
-// 27.11.2026 (Agnar: „heimsk svör, engin hjálp"): drögin fengu `invoices: []` og gátu því aðeins skrifað „við skoðum
-// málið" — Bílabúð Benna spurði um reikning á kt. 520402-2410 með eindaga 2/12, og R-001367 (78.750 kr, krafa send
-// 24.11) stóð í grunninum. Nú fylgja reikningar á kennitölurnar sem nefndar eru í póstinum (og kt sendanda) með.
-const KT_RE = /\b(\d{6})-?(\d{4})\b/g;
-function ktIPosti(e) {
-  const t = [e.subject, e.body_preview, e.snippet].filter(Boolean).join('\n');
-  return [...new Set([...t.matchAll(KT_RE)].map((m) => m[1] + '-' + m[2]))].slice(0, 4);
-}
-async function reikningarFyrir(kts) {
-  if (!kts.length) return [];
-  try {
-    const fra = new Date(Date.now() - 400 * 864e5).toISOString();
-    const s = await lesa(`solur?select=num,created_at,samtals,paid_at,krafa_sent_at,customer_nafn,status,is_credit` +
-      `&customer_kt=in.(${kts.map(q).join(',')})&created_at=gt.${q(fra)}&status=eq.final&order=created_at.desc&limit=12`);
-    return s.filter((x) => !x.is_credit && x.num).map((x) => ({
-      num: x.num, date: dagsIs(x.created_at), samtals: x.samtals, paid: !!x.paid_at,
-      sent: x.krafa_sent_at ? dagsIs(x.krafa_sent_at) : null, nafn: x.customer_nafn || '',
-    }));
-  } catch (_) { return []; }
+// 27.11.2026 (Agnar: „heimsk svör, engin hjálp"): drögin fengu `invoices: []` og gátu því aðeins skrifað „við skoðum málið".
+// 12.12.2026 (Agnar: „Þarf ad sja reikninginn og senda" · „Aldrei" við drög sem sögðu reikninginn ekki finnast): reikningarnir
+// koma nú úr sömu leit og póstspjaldið (_svar-reikningur.cjs — sölukerfið OG eldri skjöl). Sé reikningurinn ótvíræður fylgir
+// hann drögunum sem viðhengi með föstum texta (engin ágiskun, ekkert AI-kall).
+async function reikningarPosts(e) {
+  try { return await SV.finnaFyrirPost(lesa, e, { grunnslod: P.SUPABASE_URL, mest: 10 }); }
+  catch (err) { try { console.error('postur-jafnodum: reikningaleit brást — ' + String((err && err.message) || err).slice(0, 160)); } catch (_) {} return null; }
 }
 
 // Semja drög með sömu vél og „Reikninga-póstur" (/api/postur-reply) — innri tóki í stað köku. Skilar { subject, body, summary }.
 async function semjaDrog(e) {
+  const leit = await reikningarPosts(e);
+  const valinn = SV.sjalfvalinn(leit);
+  if (valinn) {
+    const munur = valinn.passar === 'naerri' ? ' (upphæðinni í póstinum munar ' + valinn.munur + ' kr)' : '';
+    return { subject: '', body: valinn.texti, svara_tharf: true, vidhengi: [SV.vidhengiFyrir(valinn)],
+      summary: 'Spyr um reikning. ' + valinn.num + ', ' + SV.krona(valinn.kr) + ' kr, fannst' + munur + ' og fylgir með.' };
+  }
   const hausar = Object.assign({ 'Content-Type': 'application/json' }, await HUB.innriHausar());
   let customer = await kunni(e.sender_email);
-  const kts = ktIPosti(e);
+  const kts = (leit && leit.kts) ? leit.kts.slice() : [];
   if (customer && customer.kt && !kts.includes(customer.kt)) kts.push(customer.kt);
   // 27.11.2026: samþykktur tengiliður ber kennitölu félagsins (t.d. sigga@hraun.is → Hraunbær 36 húsfélag) — þá fylgja
   // reikningar þess félags, svo drögin finni reikninginn í stað þess að biðja kúnnann um númerið.
@@ -170,10 +166,12 @@ async function semjaDrog(e) {
     method: 'POST', headers: hausar, signal: AbortSignal.timeout(22000),
     body: JSON.stringify({
       email: { sender_name: e.sender_name || '', sender_email: e.sender_email || '', subject: e.subject || '', body: e.body_preview || e.snippet || '' },
-      customer, invoices: await reikningarFyrir(kts),
+      customer,
+      invoices: ((leit && leit.reikningar) || []).map((x) => ({ num: x.num, date: x.dags ? dagsIs(x.dags) : '', samtals: x.kr, paid: x.greitt })),
     }),
   });
   const j = await r.json().catch(() => ({}));
+  if (j && j.afneitun) return { hafnad: true, svara_tharf: true, summary: 'Drögunum var hafnað því þau sögðu reikninginn ekki finnast. Veldu reikninginn í póstinum.' };
   if (!r.ok || !j || !String(j.body || '').trim()) throw new Error('postur-reply: ' + (j && (j.error || j.detail) || ('HTTP ' + r.status)));
   return { subject: j.subject || '', body: String(j.body), summary: j.summary || '', svara_tharf: j.svara_tharf !== false };
 }
@@ -204,7 +202,15 @@ async function vinna({ budget = NY_I_KEYRSLU } = {}) {
         s.sleppt.ekkert_svar = (s.sleppt.ekkert_svar || 0) + 1;
         continue;
       }
-      const id = await PSV.bua({ tegund: 'tolvupostur', texti: drog.body, post: { digest_id: e.id } }, afHverju(e, drog.summary), CREATED_BY);
+      if (drog.hafnad) {   // lykillinn geymdur svo sami póstur kosti ekki nýtt AI-kall; pósturinn bíður áfram í Tölvupóstum
+        const r = await P.sbPost('afgreidsla', { lykill: 'svar:' + e.message_id, tegund: 'tolvupostur', stada: 'ekki_thess_virdi',
+          titill: ('Veldu reikninginn: ' + (e.sender_name || e.sender_email || '') + ': ' + (e.subject || '')).slice(0, 200),
+          astaeda: drog.summary, af_hverju: afHverju(e, drog.summary), gogn: { digest_id: e.id }, created_by: CREATED_BY });
+        if (!r.ok && r.status !== 409) throw new Error('afgreidsla ' + r.status + ': ' + (await r.text()).slice(0, 120));
+        s.sleppt.afneitun = (s.sleppt.afneitun || 0) + 1;
+        continue;
+      }
+      const id = await PSV.bua({ tegund: 'tolvupostur', texti: drog.body, vidhengi: drog.vidhengi, post: { digest_id: e.id } }, afHverju(e, drog.summary), CREATED_BY);
       bjo_til.push({ afgreidsla_id: id, digest_id: e.id, fra: e.sender_email, efni: e.subject });
     } catch (err) {
       if (err && err.kodi === 409) { s.sleppt.spjald++; continue; }   // varð til hjá annarri keyrslu á milli — allt í lagi
