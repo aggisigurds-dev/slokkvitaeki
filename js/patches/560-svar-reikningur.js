@@ -67,6 +67,24 @@
       (hinir.length ? takki(bord, 'rk-fleiri', t.k, '', (opid ? 'Fela aðra' : 'Aðrir reikningar (' + hinir.length + ')'), 'rk-meira') + (opid ? hinir.map(r => rod(t, r, bord)).join('') : '') : ''));
   }
 
+  // Reikningurinn sem skjal: línur og samtala, svo sjá megi hvað var rukkað án þess að opna PDF-ið.
+  function skjal(t) {
+    const v = valid.get(t.k), r = v && finnaRod(t, v.num);
+    if (!r) return '';
+    const l = (r.linur || []).map(x => '<div class="rk-s-l"><span>' + (x.qty > 1 ? x.qty + ' × ' : '') + esc(x.texti) + '</span><span>' + (x.kr == null ? '' : krona(x.kr) + ' kr') + '</span></div>').join('');
+    return '<div class="rk-skjal"><div class="rk-s-haus"><span><strong>Reikningur ' + esc(r.num) + '</strong><small>' + esc(dags(r.dags)) + (r.greitt ? ' · greitt' : '') + '</small></span>' +
+      '<span class="rk-tk">' + pdfTakki(t, r, false) + takki(false, 'rk-taka', t.k, r.num, 'Taka út') + '</span></div>' + l +
+      '<div class="rk-s-l rk-s-samt"><span>Samtals með vsk</span><span>' + krona(r.kr) + ' kr</span></div>' +
+      (r.passar === 'naerri' ? '<small>Upphæðinni í póstinum munar ' + r.munur + ' kr.</small>' : '') + '</div>';
+  }
+  // Á pósturinn heima á einum heilum skjá? Já þegar hann spyr um reikning og einhver finnst (eða er enn verið að leita).
+  function einnSkjar(t) {
+    if (!t || !t.sidastaInn || !t.sidastaInn.id || !spyr(t)) return false;
+    if (valid.has(t.k)) return true;
+    const rec = saekja(t);
+    return !rec.gogn ? rec.stada === 'saeki' : (rec.gogn.reikningar || []).some(r => r.passar);
+  }
+
   function valinHtml(k, bord) {
     const v = valid.get(k);
     if (!v) return '';
@@ -172,6 +190,14 @@
       '.tp-kassi.rk .rk-tk button._graen{background:linear-gradient(180deg,#2d8a4e,#1f6b3c);border-color:#0b3519;color:#fff}' +
       '.tp-kassi.rk .rk-meira{margin-top:6px}' +
       '.tp-kassi.rk small{display:block;font-size:12px;line-height:1.35;color:#3a4250;margin-top:3px}' +
+      '#view-tolvupostar .rk-skjal{background:#fff;border:1px solid #8a6218;border-radius:9px;padding:6px 10px;color:#1f2530}' +
+      '#view-tolvupostar .rk-s-haus{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px}' +
+      '#view-tolvupostar .rk-s-haus strong{display:block}#view-tolvupostar .rk-skjal small{display:block;font-size:11.5px;line-height:1.35;color:#3a4250}' +
+      '#view-tolvupostar .rk-skjal .rk-tk{display:flex;gap:6px}' +
+      '#view-tolvupostar .rk-skjal .rk-tk a,#view-tolvupostar .rk-skjal .rk-tk button{display:inline-flex;align-items:center;justify-content:center;min-height:40px;min-width:52px;padding:0 10px;border-radius:7px;border:1px solid rgba(20,24,34,.3);background:linear-gradient(180deg,#fdfdfe,#e3e7ee);color:#1f2530;font-size:12.5px;font-weight:700;text-decoration:none;white-space:nowrap}' +
+      '#view-tolvupostar .rk-s-l{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;line-height:1.35;padding:2px 0;border-top:1px solid rgba(20,24,34,.08)}' +
+      '#view-tolvupostar .rk-s-l span:last-child{white-space:nowrap}' +
+      '#view-tolvupostar .rk-s-samt{font-weight:700;font-size:14px;border-top:1px solid rgba(20,24,34,.35)}' +
       '.tp-vidh-box.rk{margin:6px 0 0;padding:4px 8px}' +
       '.tp-vidh-box.rk .rk-valinn{display:flex;align-items:center;gap:10px}' +
       '.tp-vidh-box.rk .rk-valinn span{flex:1 1 auto;min-width:0;font-size:13px;font-weight:600;overflow-wrap:anywhere}' +
@@ -181,5 +207,5 @@
   }
   css();
 
-  window.SvarReikningur = { tilbuid: k => valid.has(k), blokk, valinHtml, vidhengi, hreinsa, fyrirDrog, smellur, spyr, version: '560' };
+  window.SvarReikningur = { tilbuid: k => valid.has(k), skjal, einnSkjar, blokk, valinHtml, vidhengi, hreinsa, fyrirDrog, smellur, spyr, version: '560' };
 })();

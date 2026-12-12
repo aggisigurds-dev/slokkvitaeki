@@ -17,6 +17,15 @@
   const API = () => window.Tolvupostar || null;
   const opin = new Set();          // opnuð spjöld — lifir milli teikninga, ekki í DOM
   let _poll = 0;
+  let einnK = null;                // þráðurinn sem er á heilum skjá (560)
+  const venjulegt = new Set();     // „Fleiri aðgerðir": þessir sýnast sem venjulegt spjald
+  let tilk = null;                 // síðasta tilkynning („Svar sent til …", villur) — sést á skjánum sjálfum
+  const tilkHtml = () => (tilk && Date.now() - tilk.kl < 20000 ? '<div class="tp-stada' + (tilk.w ? ' _villa' : '') + '" role="status">' + esc(tilk.m) + '</div>' : '');
+  document.addEventListener('tp-tilkynning', e => {
+    tilk = { m: e.detail.m, w: e.detail.w, kl: Date.now() };
+    if (/^Svar sent/.test(tilk.m) && einnK) { opin.delete(einnK); einnK = null; }   // sent → aftur í listann, staðfestingin efst
+    render();
+  });
 
   function css() {
     const V = 'html body #' + VIEW_ID;
@@ -48,6 +57,14 @@
       V + ' .tp-inni{padding:0 14px 14px;border-top:1px solid rgba(20,24,34,.1)}',
       V + ' .tp-takkar{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}' + V + ' .tp-takkar button,' + V + ' .tp-takkar a{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:6px 10px;border-radius:9px;border:1px solid rgba(20,24,34,.3);background:linear-gradient(180deg,#fdfdfe,#e3e7ee);color:#1f2530;font:700 14px ' + SANS + ';cursor:pointer;text-decoration:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}',
       V + ' .tp-takkar ._gull{background:linear-gradient(180deg,#e8cb7a,#c9a24a);border-color:#8a6218;color:#1c1608}' + V + ' .tp-takkar ._graen{background:linear-gradient(180deg,#2d8a4e,#1f6b3c);border-color:#0b3519;color:#fff}' + V + ' .tp-takkar ._on{background:#1f2530;color:#fff;border-color:#000}' + V + ' .tp-takkar ._breid{grid-column:1 / -1}' + V + ' .tp-takkar button:disabled{opacity:.5}',
+      V + ' .tp-einn{position:fixed;top:0;right:0;bottom:0;left:0;z-index:2147482000;display:flex;flex-direction:column;background:#e2e6ec;color:#1f2530;text-align:left}',
+      V + ' .tp-einn header{flex:none;display:flex;align-items:center;gap:10px;padding:6px 10px;background:linear-gradient(180deg,#2b2e35 0%,#191b20 100%);color:#fff}' + V + ' .tp-einn header button{flex:none;min-height:42px;padding:0 12px;border-radius:8px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;font:700 13px ' + SANS + '}' + V + ' .tp-einn header span{min-width:0;display:block;font-size:13px;line-height:1.3}' + V + ' .tp-einn header b,' + V + ' .tp-einn header small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff}' + V + ' .tp-einn header small{font-size:11px;opacity:.85}',
+      V + ' .tp-e-body{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:7px;padding:8px 9px;overflow-y:auto}',
+      V + ' .tp-e-q{flex:none;max-height:19%;overflow-y:auto;background:#fff;border:1px solid rgba(20,24,34,.16);border-radius:9px;padding:7px 10px;font-size:13px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}',
+      V + ' .tp-stada{margin:0 0 7px;padding:8px 10px;border-radius:8px;background:#1f6b3c;color:#fff;font:700 13px ' + SANS + ';line-height:1.35}' + V + ' .tp-stada._villa{background:#7a1f14}',
+      V + ' .tp-e-doc{flex:none}' + V + ' .tp-e-doc .tp-kassi{margin:0}',
+      V + ' .tp-einn .tp-e-ta{flex:1 0 150px;min-height:150px;margin:0;padding:7px 10px;font-size:13px;line-height:1.35;resize:none}',
+      V + ' .tp-einn footer{flex:none;padding:7px 9px calc(8px + env(safe-area-inset-bottom,0px));background:#fff;border-top:1px solid rgba(20,24,34,.2)}' + V + ' .tp-einn footer button{border-radius:9px;border:1px solid rgba(20,24,34,.3);background:linear-gradient(180deg,#fdfdfe,#e3e7ee);color:#1f2530;font:700 12.5px ' + SANS + ';min-height:40px}' + V + ' .tp-einn footer button.tp-e-senda{display:block;width:100%;min-height:48px;font-size:15px;background:linear-gradient(180deg,#2d8a4e,#1f6b3c);border-color:#0b3519;color:#fff}' + V + ' .tp-einn footer button:disabled{opacity:.5}' + V + ' .tp-e-meira{display:flex;gap:8px;margin-top:6px}' + V + ' .tp-e-meira button{flex:1 1 0}',
       V + ' .tp-takkar._sm{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}' + V + ' .tp-takkar._sm button,' + V + ' .tp-takkar._sm a{min-height:44px;padding:3px 4px;font-size:12.5px;line-height:1.15;white-space:nowrap}' + V + ' .tp-svarkassi .tp-ta,' + V + ' .tp-svarkassi .tp-inp{font-size:14px;line-height:1.4;padding:8px 10px;margin-top:6px}' + V + ' .tp-svarkassi .tp-takkar{margin-top:8px}',
       V + ' .tp-ta,' + V + ' .tp-inp{display:block;width:100%;box-sizing:border-box;margin:8px 0 0;padding:10px 12px;border:1px solid rgba(20,24,34,.3);border-radius:9px;background:#fff;color:#1f2530;font:15px/1.5 ' + SANS + '}' + V + ' .tp-vidh-box{margin:8px 0;padding:8px 10px;border:1px solid #d8d2c4;border-radius:4px;background:rgba(0,0,0,.03);font-size:14px}.tp-vidh-box>b{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#5b5648;margin-bottom:6px}.tp-vidh-box .s{color:#5b5648;font-size:12px}.tp-vidh-l{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 0}.tp-vidh-l input{width:20px;height:20px;margin:0}.tp-vidh-l._ekki{opacity:.6}.tp-vidh-l a{color:#1f6b3c;font-weight:600}.tp-vidh-vantar{margin-top:6px;padding:6px 8px;border-left:3px solid #c0392b;background:rgba(192,57,43,.08);color:#7a1f14;line-height:1.45}' + V + ' .tp-ta{min-height:120px;resize:vertical}',
       V + ' .tp-kassi{margin-top:12px;padding:10px 12px;border-radius:9px;border:1px solid rgba(20,24,34,.16);background:#f7f8fa}' + V + ' .tp-kassi b{display:block;font:700 10.5px ' + MONO + ';letter-spacing:.1em;text-transform:uppercase;color:#525b6b;margin-bottom:4px}' + V + ' .tp-kassi .s{font-size:12px;color:#5b6577}',
@@ -70,10 +87,25 @@
   }
 
   const chip = (a, v, on, texti) => '<button type="button" data-tp="' + a + '" data-v="' + esc(v) + '" aria-pressed="' + !!on + '">' + texti + '</button>';
+  // Agnar 12.12.2026: „Þarf ad fitta a einn skja, spurningun, skjal og betra svar". Póstur sem spyr um reikning fyllir skjáinn:
+  // spurningin, reikningurinn, svarið og „Senda svar" — ekkert annað. Aðrar aðgerðir eru á bak við „Fleiri aðgerðir".
+  function einnSkjarHtml(t, A, b) {
+    const R = window.SvarReikningur, rk = R.tilbuid(t.k);
+    const spurning = String(t.sidastaInn.body_preview || t.sidastaInn.snippet || '').replace(/[ \t]+\n/g, '\n').replace(/\n{2,}/g, '\n').trim();
+    return '<div class="tp-einn" id="_tp-einn" role="dialog" aria-label="Svara pósti">' +
+      '<header><button type="button" data-tp="til-baka" data-v="' + esc(t.k) + '">‹ Til baka</button><span><b>' + esc(t.nafn) + '</b><small>' + esc(t.netfang) + ' · ' + esc(A.dags(t.timi).slice(0, 5)) + '</small></span></header>' +
+      '<div class="tp-e-body"><div class="tp-e-q">' + esc(spurning) + '</div>' +
+      '<div class="tp-e-doc">' + (rk ? R.skjal(t) : R.blokk(t)) + '</div>' +
+      '<textarea class="tp-ta tp-e-ta" data-tp-in="drog" data-v="' + esc(t.k) + '" aria-label="Svarið" placeholder="Svarið — veldu reikninginn hér að ofan eða skrifaðu.">' + esc(A.svarTexti(t)) + '</textarea></div>' +
+      '<footer>' + tilkHtml() + '<button type="button" class="tp-e-senda" data-tp="senda" data-v="' + esc(t.k) + '"' + (b ? ' disabled' : '') + '>📤 Senda svar' + (rk ? ' með reikningnum' : '') + '</button>' +
+      '<div class="tp-e-meira"><button type="button" data-tp="semja" data-v="' + esc(t.k) + '"' + (b ? ' disabled' : '') + '>✨ Nýtt uppkast</button><button type="button" data-tp="meira" data-v="' + esc(t.k) + '">Fleiri aðgerðir</button></div></footer></div>';
+  }
   function spjald(t, A) {
     const op = opin.has(t.k), b = !!A.S.busy[t.k], stj = t.tags.indexOf('undirbuid') >= 0;
     let inni = '';
-    if (op) {
+    const einn = op && einnK === t.k && !venjulegt.has(t.k) && t.hluti !== 'buid' && window.SvarReikningur && A.erGmail(t.account) && SvarReikningur.einnSkjar(t);
+    if (einn) inni = einnSkjarHtml(t, A, b);
+    if (op && !einn) {
       // Reikningur festur við svarið (560) → svarið stendur opið strax (Agnar 12.12.2026: „vantar svar").
       const rk = !!(window.SvarReikningur && SvarReikningur.tilbuid(t.k));
       const svarOp = A.S.svarOpid === t.k || (rk && !A.S.svarLokad[t.k]), clOp = A.S.claudeOpid === t.k;
@@ -138,7 +170,7 @@
         body += '<div class="tp-hluti">' + (A.S.synaFalid ? '<button type="button" data-tp="syna-falid" data-v="0" style="margin-left:0">‹ aftur í póstinn</button>' : (faldir ? '<button type="button" data-tp="syna-falid" data-v="1" style="margin-left:0">' + faldir + ' faldir · sýna</button>' : '')) + '</div>';
       }
     }
-    const html = '<div class="tp-haus"><div><div class="tt">Tölvupóstar</div><div class="st">' + esc(st) + '</div></div><button type="button" class="uppf" data-tp="uppf" title="Sækja nýjan póst">↻</button></div>' + body;
+    const html = '<div class="tp-haus"><div><div class="tt">Tölvupóstar</div><div class="st">' + esc(st) + '</div></div><button type="button" class="uppf" data-tp="uppf" title="Sækja nýjan póst">↻</button></div>' + (einnK ? '' : tilkHtml()) + body;
     const aftur = (window.Stodugt && Stodugt.vernda) ? Stodugt.vernda(root) : null;
     if (root._h !== html) { root.innerHTML = html; root._h = html; }
     if (aftur) aftur();
@@ -151,7 +183,9 @@
     const R = () => render();
     if (window.SvarReikningur && SvarReikningur.smellur(a, k, b.dataset.num)) return;
     switch (a) {
-      case 'opna': if (opin.has(v)) opin.delete(v); else opin.add(v); R(); return;
+      case 'opna': if (opin.has(v)) { opin.delete(v); einnK = null; } else { opin.add(v); einnK = v; venjulegt.delete(v); } R(); return;
+      case 'til-baka': opin.delete(v); einnK = null; R(); return;
+      case 'meira': venjulegt.add(v); R(); return;
       case 'holf': A.S.sia.holf = v; A.vistaSiu(); R(); return;
       case 'rod': A.S.sia.rodun = v; A.vistaSiu(); R(); return;
       case 'sia': A.S.sia[v] = !A.S.sia[v]; R(); return;

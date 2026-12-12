@@ -45,6 +45,9 @@
   };
   // ── þekkt lög, efsta fyrst ──────────────────────────────────────────────────
   const LAYERS = [
+    // Póstur á heilum skjá (449/560): bakk fer aftur í póstlistann. Falinn skjár (önnur síða virk) telst ekki opinn.
+    { find: () => { const e = document.getElementById('_tp-einn'); return (e && e.offsetParent !== null) || (e && e.getClientRects().length) ? e : null; },
+      close: el => { const b = el.querySelector('[data-tp="til-baka"]'); if (b) b.click(); else el.remove(); } },
     // Forskoðun teikninga (384) liggur ofan á öllu.
     { find: () => document.getElementById('tfs'),
       close: el => { try { window.TeikningaForskodun.loka(); } catch (_) { el.remove(); } } },

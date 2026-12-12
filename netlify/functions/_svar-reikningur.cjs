@@ -77,10 +77,36 @@ function lysing(linur) {
   return hlutar.length === 1 ? hlutar[0] : hlutar.slice(0, -1).join(', ') + ' og ' + hlutar[hlutar.length - 1];
 }
 
+// Línur reikningsins eins og þær sjást í spjaldinu. Upphæð per línu aðeins þegar summan stemmir við söluna (afslættir o.fl.).
+function skjalLinur(linur, samtals) {
+  const l = (Array.isArray(linur) ? linur : []).map((x) => ({
+    texti: String((x && x.desc) || '').replace(/\s*·\s*[−-]\s?\d+\s?%\s*afsl\.?/gi, '').replace(/\.\s*yfirfer[ðd]$/i, '').trim(),
+    qty: Number((x && x.qty) || 0),
+    kr: Math.round(Number((x && x.qty) || 0) * Number((x && x.unit_price_ex_vat) || 0) * (1 + Number(x && x.vsk_pct != null ? x.vsk_pct : 24) / 100)),
+  })).filter((x) => x.texti);
+  const stemmir = Math.abs(l.reduce((a, x) => a + x.kr, 0) - Number(samtals || 0)) <= 2;
+  return stemmir ? l : l.map((x) => Object.assign(x, { kr: null }));
+}
+
+// Ársþjónusta = yfirferð tækja ásamt akstri eða skýrslugerð. Þá segir svarið það berum orðum (Agnar 12.12.2026).
+function arsthjonusta(linur) {
+  const l = (Array.isArray(linur) ? linur : []).map((x) => ({ d: String((x && x.desc) || '').trim(), qty: Number((x && x.qty) || 0) }));
+  const yf = l.filter((x) => /^yfirfer[ðd]\s*·/i.test(x.d));
+  if (!yf.length || !l.some((x) => /^(akstur|sk[ýy]rsluger[ðd])/i.test(x.d))) return '';
+  const laegri = (s) => (/^.[a-záðéíóúýþæö]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);
+  const taeki = yf.map((x) => (x.qty || 1) + ' × ' + laegri(x.d.replace(/^yfirfer[ðd]\s*·\s*/i, '').replace(/\.?\s*yfirfer[ðd]$/i, '').replace(/\.$/, ''))).join(', ');
+  const hitt = l.filter((x) => !yf.some((y) => y.d === x.d)).map((x) => laegri(x.d.replace(/\s*·\s*[−-]\s?\d+\s?%\s*afsl\.?/gi, '')));
+  const allt = ['yfirferð á tækjunum (' + taeki + ')'].concat(hitt).slice(0, 6);
+  return allt.length === 1 ? allt[0] : allt.slice(0, -1).join(', ') + ' og ' + allt[allt.length - 1];
+}
+
 const UNDIRSKRIFT = 'Kveðja,\nSlökkvitæki ehf\nslokkvitaeki@brunaholf.is';
 function drogTexti(r) {
-  return 'Góðan daginn,\n\nMeðfylgjandi er reikningur ' + r.num + (r.dags ? ' frá ' + dagsIs(r.dags) : '') + ', ' + krona(r.kr) + ' kr.' +
-    (r.lysing ? '\nHann er vegna: ' + r.lysing + '.' : '') + '\n\n' + UNDIRSKRIFT;
+  const vegna = r.arsthjonusta ? 'Reikningurinn er vegna árlegrar þjónustu slökkvitækja hjá ykkur: ' + r.arsthjonusta + '.'
+    : r.lysing ? 'Reikningurinn er vegna: ' + r.lysing + '.' : '';
+  return 'Góðan daginn,\n\n' + (vegna
+    ? vegna + '\n\nHann fylgir hér með (' + r.num + ', ' + krona(r.kr) + ' kr).'
+    : 'Meðfylgjandi er reikningur ' + r.num + (r.dags ? ' frá ' + dagsIs(r.dags) : '') + ', ' + krona(r.kr) + ' kr.') + '\n\n' + UNDIRSKRIFT;
 }
 
 // Reikningurinn sem má velja ÁN manns (sjálfvirk drög): nákvæmlega ein upphæðar-samsvörun, eða nefnt númer þegar engin upphæð
@@ -162,6 +188,7 @@ async function saekjaReikninga(lesa, felog, grunnslod) {
   };
   solur.filter((s) => !s.is_credit && Number(s.samtals) > 0).forEach((s) => baeta(s.num, {
     kr: Math.round(Number(s.samtals)), dags: String(s.created_at || '').slice(0, 10), greitt: !!s.paid_at, saleId: s.id, lysing: lysing(s.linur),
+    linur: skjalLinur(s.linur, s.samtals), arsthjonusta: arsthjonusta(s.linur),
   }, s));
   // Reikningar sem eru aðeins til sem skjal (Stólpi og eldri). Númer sölu sem er kreditfærð eða ógild fær ekki far hingað.
   const solNum = new Set(solur.map((s) => s.num));
@@ -184,4 +211,4 @@ async function finnaFyrirPost(lesa, post, { fyrirtaekiId, grunnslod, mest = 6 } 
   return { spyr: spyrUmReikning(texti), leit, kts: felog.kts.map(strik), reikningar: valid.map((r) => { const { stig, ...x } = r; return Object.assign(x, { texti: drogTexti(x) }); }) };
 }
 
-module.exports = { sjalfvalinn, vidhengiFyrir, spyrUmReikning, ktIPosti, upphaedirIPosti, numerIPosti, rada, lysing, drogTexti, afneitar, finnaFelog, saekjaReikninga, finnaFyrirPost, krona };
+module.exports = { skjalLinur, arsthjonusta, sjalfvalinn, vidhengiFyrir, spyrUmReikning, ktIPosti, upphaedirIPosti, numerIPosti, rada, lysing, drogTexti, afneitar, finnaFelog, saekjaReikninga, finnaFyrirPost, krona };

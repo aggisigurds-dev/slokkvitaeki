@@ -63,7 +63,7 @@
   const kl = iso => { const d = new Date(iso); return isNaN(d) ? '' : p2(d.getHours()) + ':' + p2(d.getMinutes()); };
   const dagarSidan = iso => Math.max(0, Math.floor((Date.now() - ts(iso)) / 864e5));
   const stuttHolf = a => String(a || '').split('@')[0];
-  const toast = (m, w) => { try { if (window.Bord368 && Bord368.toast) return Bord368.toast(m, w); } catch (_) {} try { if (window.App && App.toast) return App.toast(m); } catch (_) {} console[w ? 'warn' : 'log']('[448] ' + m); };
+  const toast = (m, w) => { try { document.dispatchEvent(new CustomEvent('tp-tilkynning', { detail: { m: String(m), w: !!w } })); } catch (_) {} try { if (window.Bord368 && Bord368.toast) return Bord368.toast(m, w); } catch (_) {} try { if (window.App && App.toast) return App.toast(m); } catch (_) {} console[w ? 'warn' : 'log']('[448] ' + m); };
   // Það sem lítur út eins og beiðni um skjal — MERKI, ekki sía (21.09: sía sem fellir póst þegjandi er verri en langur listi).
   const BEIDNI_RE = /reikning|sk[ýy]rsl|sta[ðd]festing|[úu]ttekt|tilbo[ðd]|kvittun|yfirlit|vottor[ðd]|senda m[ée]r|geti[ðd] [þt]i[ðd] sent|sendi[ðd] m[ée]r|afrit/i;
   // Sjálfvirkur sendandi / tilkynning — sömu hugmynd og regla 3–4 í bh_postur_inn_a_bord (11.09): sést, en telst ekki „bíða svars“.
