@@ -357,6 +357,9 @@
       ':host([data-stjornstod][data-thema="bh2"]) .head>div:first-child{min-height:0!important;padding:18px 28px 46px!important}',
       ':host([data-stjornstod][data-thema="bh2"]) .h1{font-size:30px!important}',
       ':host([data-stjornstod][data-thema="bh2"]) .kicker{margin:0 0 4px!important}',
+      // 13.12.2026: þjappaða hetjan lét „Ég er" lenda ofan á „Þjónustugátt" (tölva) og ofan á Hamur-línunni (sími).
+      '@container t5 (min-width:761px){:host([data-stjornstod][data-thema="bh2"]) .acts>.who{margin-bottom:6px}}',
+      '@container t5 (max-width:760px){:host([data-stjornstod][data-thema="bh2"]) .head>div:first-child{padding-bottom:92px!important}}',
       // Flýtileiðir þjappaðar í EINA línu (sama virkni, sömu takkar).
       H + ' section.links{flex-wrap:nowrap!important;overflow-x:auto;gap:6px!important;padding:6px 10px!important;border-radius:12px!important}',
       H + ' section.links>.lbl,' + H + ' section.links .lk-tomt,' + H + ' section.links .lk-m{display:none!important}',
@@ -365,6 +368,20 @@
       H + ' section.links .lk-ic{width:20px!important;height:20px!important;font-size:11px!important}',
       H + ' section.links .btn{height:30px!important;min-height:30px!important;padding:0 11px!important;font-size:12.5px!important;white-space:nowrap}',
       H + ' section.links .grow{flex:1 0 8px}',
+      // 13.12.2026: á tölvu engin skrunstika — komist ekki allt í eina línu fara takkarnir í næstu (mældist á 1600 px:
+      // skrunstika og „+ Nýtt mál" ofan í annarri línu). Á síma/appi ein skrunlína þar sem „+ Nýtt mál" sést alltaf.
+      '@container t5 (min-width:900px){' + H + ' section.links{flex-wrap:wrap!important;overflow-x:visible!important}}',
+      '@container t5 (max-width:899px){' + H + ' section.links .lk-akt{position:sticky;right:0;flex:none;flex-wrap:nowrap;gap:6px;padding-left:8px;background:#fff;box-shadow:-10px 0 10px -8px rgba(2,25,60,.35)}}',
+      // Yfirsýnin: textar skárust af spjöldunum (mælt 13.12 á 1600 px og á síma: „70 á eftir áætlun", „Opna",
+      // „37 % af nóv.", „m. vsk"). Fótur, talnalína og merki brotna í stað þess að skerast; á síma fer mælirinn
+      // ofan á töluna.
+      H + ' .yr-row{flex-wrap:wrap}',
+      H + ' .yr-kf{flex-wrap:wrap;white-space:normal;overflow:visible;row-gap:2px}',
+      H + ' .yr-hero .yr-kp{white-space:normal;height:auto;min-height:23px;padding:3px 10px;line-height:1.25;border-radius:10px}',
+      H + ' .yr-seg button{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}',   // punktarnir sátu ofan á „Gögn/Kerfi/Klára"
+      '@container yr (min-width:1151px) and (max-width:1500px){' + H + ' .yr-kl{letter-spacing:.02em;gap:5px;font-size:11px}' + H + ' .yr-kl em{font-size:10px}}',
+      '@container yr (max-width:560px){' + H + ' .yr-hero .yr-ars{flex-direction:column;align-items:center;gap:4px;text-align:center}' +
+        H + ' .yr-kl{letter-spacing:.02em;gap:5px;font-size:11px}' + H + ' .yr-kl em{font-size:10px}}',
       // Flipastikan.
       '.sj{margin:14px 0 12px}',
       '.sj-tabs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px;border-radius:14px;background:#fff;box-shadow:' + SH + '}',
@@ -434,4 +451,6 @@
   }
 
   window.Stjornstod = { virkt, stilla, css, html, smellur, flipi, fleira: () => S.fleira, S, version: '553b' };
+  // 13.12.2026 — þessi skrá hlaðst á eftir 368: standi borðið þegar opið (beint #bord) er teiknað aftur strax.
+  if (window.Thjonustubord5) window.Thjonustubord5.render();
 })();
