@@ -106,3 +106,22 @@ test('föst uppsetning svars: eitt ávarp, punktar með •, ein undirskrift Sl�
   assert.match(A.svarSnid('Við komum á þriðjudag.'), /^Góðan daginn,\n\nVið komum á þriðjudag\.\n\nKveðja,\nSlökkvitæki ehf\nslokkvitaeki@brunaholf\.is$/);
   assert.deepStrictEqual(A.HOLF, ['eldklar@eldklar.is', 'bokhald@eldklar.is', 'slokkvitaeki@brunaholf.is']);
 });
+
+test('tilvitnaður þráður (Outlook-hausar á mörgum línum, „On … wrote:“ sem brotnar) ræður hvorki flokki né reikningaleit', () => {
+  const geir = 'takk fyrir skjót viðbrögð.\n\nFrom: Slökkvitæki <slokkvitaeki@brunaholf.is>\nSent: mánudagur, 23. nóvember 2026 15:04\nTo: Geir <geir@example.is>\nSubject: Re: x\n\nMeðfylgjandi er reikningur nr. 0280426';
+  assert.strictEqual(A.nyrTexti(geir), 'takk fyrir skjót viðbrögð.');
+  assert.strictEqual(A.nyrTexti('Við könnumst ekki við þetta.\n\nKv. Jón\n\nOn Fri, Dec 11, 2026 at 11:38 AM Brunahólf Slökkvitæki ehf. <\ndelivery@example.is> wrote:\n> Kæri'), 'Við könnumst ekki við þetta.\n\nKv. Jón');
+  const fl = [{ lykill: 'greidsla_krafa', rod: 50, svara: true, monstur: { ord: ['gjaldþrot', 'reikning'] } },
+    { lykill: 'takk_ekkert_svar', rod: 200, svara: false, monstur: { ord: ['takk fyrir skjót viðbrögð', 'takk fyrir', 'hentar bara fínt'] } }];
+  assert.strictEqual(A.flokka({ subject: 'RE: Gjaldþrotaskipti þb. HH Húsa', body_preview: geir }, fl).flokkur, 'takk_ekkert_svar', 'stutt takk ræður af textanum, ekki efnislínu þráðarins');
+  assert.strictEqual(A.flokka({ subject: 'x', body_preview: 'Takk fyrir, getið þið sent reikninginn' }, fl).flokkur, 'greidsla_krafa', 'takk með beiðni er ekki bara takk');
+  assert.strictEqual(A.flokka({ subject: 'x', body_preview: 'Takk fyrir. Hvenær komið þið?' }, fl).flokkur, 'annad', 'spurning er aldrei bara takk');
+});
+
+test('dagar eru almanaksdagar; „Fljótt“ er heiti forgangsins; viðbrögð í Gmail eru ekki erindi', () => {
+  const nu = Date.parse('2026-12-13T02:55:00Z');
+  assert.strictEqual(A.liggurA({ subject: 'a', body_preview: 'b', received_at: '2026-11-23T14:00:00Z' }, { liggur_a: 'i_dag', heiti: 'G' }, { nu }).dagar, 20);
+  assert.strictEqual(A.liggurA({ subject: 'a', body_preview: 'b', received_at: '2026-12-12T23:50:00Z' }, { liggur_a: 'i_dag', heiti: 'G' }, { nu }).dagar, 1);
+  assert.strictEqual(A.liggurA({ subject: 'a', body_preview: 'b', received_at: '2026-12-13T01:00:00Z' }, { liggur_a: 'i_dag', heiti: 'G' }, { nu }).heiti, 'Fljótt');
+  assert.ok(A.ekkiKunni({ sender_email: 'b@example.is', subject: 'Re: reikn', body_preview: '❤️ Birna brást við í gegnum Gmail' }, new Set()));
+});

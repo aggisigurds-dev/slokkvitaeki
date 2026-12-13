@@ -44,7 +44,7 @@ test('spjöld: texti úr pósti er afmáður; flokkur, forgangur og þekktur kú
   const { A } = hlada(); A.S.gogn = GOGN(); A.S.kl = Date.now();
   const h = A.html();
   assert.ok(!/<img src=x|<script>x|<b>mjög/.test(h), 'ótraustur texti má ekki fara hrár í HTML');
-  assert.match(h, /2 bíða svars · 1 strax · 1 í dag/);
+  assert.match(h, /2 bíða svars · 1 strax · 1 fljótt/);
   assert.match(h, /ana-m-strax[\s\S]*Kvörtun eða óánægja/);
   assert.match(h, /Dæmi ehf/);
   assert.match(h, /óþekktur sendandi/);
@@ -102,7 +102,7 @@ test('sía og flísar', () => {
   const { A } = hlada(); const g = GOGN();
   assert.deepEqual(A.sia(g.postar, 'strax').map((p) => p.digest_id), [1]);
   assert.deepEqual(A.sia(g.postar, 'hreyfingarlisti').map((p) => p.digest_id), [2]);
-  assert.deepEqual(A.flisar(g).map((x) => x[0]), ['allt', 'strax', 'i_dag', 'kvortun', 'hreyfingarlisti']);
+  assert.deepEqual(A.flisar(g).map((x) => x[0]), ['allt', 'strax', 'i_dag', 'nytt', 'kvortun', 'hreyfingarlisti']);
 });
 
 test('kenna: reglan fer orðrétt á þjóninn með flokki og dæmipósti', async () => {
@@ -120,4 +120,36 @@ test('fremst í appinu og sér flipi í Stjórnstöð', () => {
   assert.match(S553, /FLIPAR = \['dagskra', 'afgreidsla', 'anastasia', 'halinn'\]/);
   const h = fs.readFileSync(path.join(ROT, 'index.html'), 'utf8');
   assert.ok(h.indexOf('562-anastasia.js') > 0 && h.indexOf('562-anastasia.js') < h.indexOf('553-stjornstod.js'), '562 hlaðist á undan 553');
+});
+
+test('dagsetningar: „Í dag“ er póstur sem barst í dag, „Fljótt“ er forgangur; spjaldið sýnir raunverulega dagsetningu', () => {
+  const { A } = hlada(); const g = GOGN(); const nu = Date.parse('2026-12-13T08:00:00Z');
+  g.postar[0].barst = '2026-12-13T07:12:00Z'; g.postar[0].liggur.dagar = 0;
+  g.postar[1].barst = '2026-11-23T14:00:00Z'; g.postar[1].liggur.dagar = 20;
+  assert.equal(A.erIDag(g.postar[0], nu), true); assert.equal(A.erIDag(g.postar[1], nu), false);
+  assert.equal(A.dagsKort(g.postar[0]), 'í dag 07:12'); assert.equal(A.dagsKort(g.postar[1]), '23.11. · 20 d');
+  g.postar[1].liggur.dagar = 1; assert.equal(A.dagsKort(g.postar[1]).slice(0, 5), 'í gær');
+  const t = A.flisar(g).map((x) => x[1]); assert.ok(t.includes('Fljótt') && t.includes('Í dag'));
+});
+
+test('skýrslan með reikningnum: til taks, fylgir aðeins þegar valin; takkinn breytir textanum á skjánum', async () => {
+  const { A, kollud } = hlada(); A.S.gogn = GOGN(); A.S.opid = 1;
+  const g = EINN(); g.skjal.reikningar[0].skyrsla = { ar: 2026, dags: '2026-12-11', skjalnafn: 'Úttektarskýrsla 2026.pdf', slod: 'https://example.is/sk.pdf' };
+  A.S.einn[1] = { stada: 'klar', gogn: g, kl: Date.now() };
+  let h = A.html();
+  assert.match(h, /Úttektarskýrsla 11\.12\.2026/); assert.match(h, /til taks/);
+  assert.match(h, /data-ana="velja" data-id="1" data-num="R-000001" data-skyrsla="1">Láta fylgja</);
+  assert.match(h, />Senda svar með reikningnum</);
+  g.svar.vidhengi = ['R-000001.pdf', 'Úttektarskýrsla 2026.pdf'];
+  h = A.html();
+  assert.match(h, /fylgir svarinu/); assert.match(h, /data-skyrsla="0">Taka út</); assert.match(h, />Senda svar með reikningi og skýrslu</);
+  A.smellur({ getAttribute: (k) => ({ 'data-ana': 'velja', 'data-id': '1', 'data-num': 'R-000001', 'data-skyrsla': '1' })[k] || null });
+  assert.deepEqual(kollud[0].body, { adgerd: 'velja', digest_id: 1, num: 'R-000001', skyrsla: true });
+});
+
+test('greiðslumál sýnir ekki reikningalista nema pósturinn spyrji um reikning', () => {
+  const { A } = hlada(); const g = GOGN(); g.postar[0].flokkur = 'kvortun';
+  A.S.gogn = g; A.S.opid = 1; const e = EINN(); e.skjal.spyr = false; A.S.einn[1] = { stada: 'klar', gogn: e, kl: Date.now() };
+  const f = g.flokkar.concat([{ lykill: 'greidsla_krafa', heiti: 'Greiðsla', liggur_a: 'i_dag', verkferli: [] }]); g.flokkar = f; g.postar[0].flokkur = 'greidsla_krafa';
+  assert.ok(!/Reikningurinn sem spurt er um|Enginn passar/.test(A.html()), 'enginn listi þegar spyr=false í greiðslumáli');
 });
