@@ -1,4 +1,4 @@
-// anastasia.cjs — ANASTASIA (12.12.2026): póstsvör til viðskiptavina úr hólfunum fimm.
+// anastasia.cjs — ANASTASIA (12.12.2026): póstsvör til viðskiptavina Slökkvitækis (þrjú hólf).
 //
 // Agnar 12.12.2026: „setja upp póstsvör út frá póstum sem berast okkur úr öllum pósthólfunum, lærir að þekkja hvað liggur
 // á að svara, að ég geti kennt hvernig eigi að svara, hvaða verkferli fari í gang við hvern flokk … einbeitir sér aðeins
@@ -22,6 +22,7 @@ const H = require('./_radgjafinn-hlid.cjs');
 const HUB = require('./hub-adgangar.cjs');
 const A = require('./_anastasia.cjs');
 const PSV = require('./_postsvar-rod.cjs');
+const SV = require('./_svar-reikningur.cjs');
 
 const DAGAR = 21;
 const STODUR = ['bidur', 'svarad', 'sleppt'];
@@ -137,7 +138,7 @@ async function yfirlit(nu = Date.now()) {
 
 async function semja(digestId, hver) {
   const e = (await lesa('email_digest?select=id,account,folder,sender_name,sender_email,subject,body_preview,snippet,received_at,thread_id,message_id&id=eq.' + Number(digestId) + '&limit=1'))[0];
-  if (!e || A.HOLF.indexOf(e.account) < 0 || /sent/i.test(String(e.folder || ''))) return P.json(404, { error: 'Pósturinn fannst ekki í hólfunum fimm' });
+  if (!e || A.HOLF.indexOf(e.account) < 0 || /sent/i.test(String(e.folder || ''))) return P.json(404, { error: 'Pósturinn fannst ekki í hólfum Slökkvitækis' });
   const k = await A.kennslaFyrirPost(e);
   const afh = [
     { texti: 'Anastasia samdi drögin' + (k.heiti ? ' (flokkur: ' + k.heiti + ')' : '') + '. Lestu og lagaðu áður en þú sendir.', heimild: 'anastasia · ' + hver },
@@ -162,13 +163,82 @@ async function semja(digestId, hver) {
     body: JSON.stringify({
       email: { sender_name: e.sender_name || '', sender_email: e.sender_email || '', subject: e.subject || '', body: e.body_preview || e.snippet || '' },
       customer: null, invoices: [], kennsla: k.kennsla, svarsnid: k.svarsnid,
-      felag: /^(brunaholf|bokhald)@brunaholf\.is$/i.test(e.account) ? 'brunaholf' : 'slokkvitaeki',
     }),
   });
   const j = await r.json().catch(() => ({}));
   if (!r.ok || !String((j && j.body) || '').trim()) return P.json(200, { ok: false, astaeda: (j && (j.error || j.detail)) || ('Drögin urðu ekki til (HTTP ' + r.status + ')') });
-  await postarSetja(e.id, { drog: String(j.body).slice(0, 6000) }, hver);
-  return P.json(200, { ok: true, hvar: 'spjald', texti: String(j.body) });
+  const texti = A.svarSnid(j.body).slice(0, 6000);
+  await postarSetja(e.id, { drog: texti }, hver);
+  return P.json(200, { ok: true, hvar: 'spjald', texti });
+}
+
+const POSTUR_SVID = 'id,account,folder,sender_name,sender_email,subject,body_preview,snippet,received_at,thread_id,message_id';
+async function posturinn(digestId) {
+  const e = (await lesa('email_digest?select=' + POSTUR_SVID + '&id=eq.' + Number(digestId) + '&limit=1'))[0];
+  return e && A.HOLF.indexOf(e.account) >= 0 && !/sent/i.test(String(e.folder || '')) ? e : null;
+}
+const drogRod = async (e) => (e.message_id ? (await lesa('afgreidsla?select=id,stada,gogn,astaeda&lykill=eq.' + q('svar:' + e.message_id) + '&limit=1'))[0] : null) || null;
+const slodAf = (r) => r.pdf || (r.driveId ? 'https://drive.google.com/file/d/' + encodeURIComponent(r.driveId) + '/view' : '');
+
+// Einn skjár (fyrirmynd Agnars 13.12.2026): skjalið sem svarið byggir á og svarið sjálft, fyrir einn póst. Les aðeins.
+async function einn(digestId) {
+  const e = await posturinn(digestId);
+  if (!e) return P.json(404, { error: 'Pósturinn fannst ekki í hólfum Slökkvitækis' });
+  let skjal;
+  try {
+    const s = await SV.finnaFyrirPost(lesa, e, { grunnslod: P.SUPABASE_URL });
+    const sj = SV.sjalfvalinn(s);
+    skjal = { spyr: !!s.spyr, kts: s.kts || [], sjalfval: sj ? sj.num : null, reikningar: (s.reikningar || []).map((r) => ({
+      num: r.num, kr: r.kr, dags: r.dags, greitt: !!r.greitt, passar: r.passar || null, munur: r.munur == null ? null : r.munur,
+      lysing: r.lysing || '', linur: r.linur || [], slod: slodAf(r), sendanlegt: !!(r.pdf || r.driveId) })) };
+  } catch (err) { skjal = { villa: String((err && err.message) || err).slice(0, 160), reikningar: [] }; }
+  const a = await drogRod(e);
+  let svar = null;
+  if (a) {
+    const g = a.gogn || {};
+    svar = { hvar: 'afgreidsla', id: a.id, stada: a.stada, texti: g.texti || '', vidhengi: (g.vidhengi || []).filter(Boolean).map((v) => v.filename),
+      til: g.to || [], fra: g.account || '', sidasta_tilraun: /^Tilraun kl\./.test(String(a.astaeda || '')) ? a.astaeda : null };
+  } else {
+    const y = (await lesa('anastasia_postar?select=drog&digest_id=eq.' + Number(e.id) + '&limit=1'))[0];
+    if (y && y.drog) svar = { hvar: 'spjald', texti: y.drog, vidhengi: [] };
+  }
+  return P.json(200, { ok: true, digest_id: Number(e.id), sendist: PSV.POSTHOLF.test(String(e.account || '')), skjal, svar });
+}
+
+// Velja reikninginn sem fylgir svarinu (eða taka hann út með num = null). Breytir aðeins drögunum; sendir ekkert.
+async function velja(digestId, num, hver) {
+  const e = await posturinn(digestId);
+  if (!e) return P.json(404, { error: 'Pósturinn fannst ekki í hólfum Slökkvitækis' });
+  const a = await drogRod(e);
+  if (a && a.stada !== 'tilbuid') return P.json(409, { error: 'Svarið er ekki lengur opið (' + a.stada + ')' });
+  let texti = null, vidhengi = [];
+  if (num) {
+    const s = await SV.finnaFyrirPost(lesa, e, { grunnslod: P.SUPABASE_URL });
+    const r = (s.reikningar || []).find((x) => x.num === String(num));
+    if (!r) return P.json(404, { error: 'Reikningurinn ' + num + ' fannst ekki á þennan sendanda' });
+    const att = SV.vidhengiFyrir(r);
+    if (!att) return P.json(409, { error: 'PDF-ið af ' + r.num + ' er ekki vistað. Opnaðu póstinn í Póstur-flipanum og veldu reikninginn þar.' });
+    texti = r.texti; vidhengi = [att];
+  }
+  if (!PSV.POSTHOLF.test(String(e.account || ''))) {
+    if (texti) await postarSetja(e.id, { drog: texti }, hver);
+    return P.json(200, { ok: true, hvar: 'spjald' });
+  }
+  if (!a) {
+    if (!texti) return P.json(200, { ok: true });
+    try {
+      const rod = await PSV.bua({ tegund: 'tolvupostur', texti, vidhengi, post: { digest_id: e.id } },
+        [{ texti: 'Reikningurinn ' + num + ' valinn í Anastasiu.', heimild: 'anastasia · ' + hver }], 'anastasia');
+      return P.json(200, { ok: true, hvar: 'afgreidsla', id: rod && rod.id });
+    } catch (err) { if (err && err.kodi === 409) return P.json(409, { error: err.message }); throw err; }
+  }
+  const g = Object.assign({}, a.gogn);
+  if (texti) g.texti = texti;
+  if (vidhengi.length) g.vidhengi = vidhengi; else delete g.vidhengi;
+  const hvad = 'Svar fer frá ' + g.account + ' til ' + (g.to || [])[0] + ', í sama þræði („' + g.subject + '“)' + (g.vidhengi ? ', með viðhenginu ' + g.vidhengi.map((v) => v.filename).join(' og ') : '') + '.';
+  const r = await P.sbPatch('afgreidsla?id=eq.' + Number(a.id) + '&stada=eq.tilbuid', { gogn: g, hvad_gerist: hvad });
+  if (!r.ok) throw new Error('afgreidsla ' + r.status);
+  return P.json(200, { ok: true, hvar: 'afgreidsla', id: a.id });
 }
 
 exports.handler = async (event) => {
@@ -176,7 +246,10 @@ exports.handler = async (event) => {
   if (!P.dbReady()) return P.json(500, { error: 'Supabase env vantar' });
   const g = await H.hlid(event); if (g) return g;
   try {
-    if (event.httpMethod === 'GET') return P.json(200, await yfirlit());
+    if (event.httpMethod === 'GET') {
+      const did = Number((event.queryStringParameters || {}).digest_id);
+      return did > 0 ? await einn(did) : P.json(200, await yfirlit());
+    }
     if (event.httpMethod !== 'POST') return P.json(405, { error: 'GET eða POST' });
     let b; try { b = JSON.parse(event.body || '{}'); } catch (_) { return P.json(400, { error: 'Ógilt JSON' }); }
     const hver = await notandi(event);
@@ -220,6 +293,10 @@ exports.handler = async (event) => {
       case 'semja': {
         if (!(id > 0)) return P.json(400, { error: 'Póst vantar' });
         return await semja(id, hver);
+      }
+      case 'velja': {
+        if (!(id > 0)) return P.json(400, { error: 'Póst vantar' });
+        return await velja(id, b.num ? String(b.num) : null, hver);
       }
       default: return P.json(400, { error: 'Óþekkt aðgerð' });
     }

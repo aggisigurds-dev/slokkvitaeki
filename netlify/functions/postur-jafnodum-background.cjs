@@ -175,7 +175,8 @@ async function semjaDrog(e) {
   const j = await r.json().catch(() => ({}));
   if (j && j.afneitun) return { hafnad: true, svara_tharf: true, summary: 'Drögunum var hafnað því þau sögðu reikninginn ekki finnast. Veldu reikninginn í póstinum.' };
   if (!r.ok || !j || !String(j.body || '').trim()) throw new Error('postur-reply: ' + (j && (j.error || j.detail) || ('HTTP ' + r.status)));
-  return { subject: j.subject || '', body: String(j.body), summary: j.summary || '', svara_tharf: j.svara_tharf !== false };
+  // 13.12.2026: öll svör í sömu uppsetningu (ávarp · kjarni · punktar · undirskrift Slökkvitækis).
+  return { subject: j.subject || '', body: require('./_anastasia.cjs').svarSnid(j.body), summary: j.summary || '', svara_tharf: j.svara_tharf !== false };
 }
 
 function afHverju(e, summary) {

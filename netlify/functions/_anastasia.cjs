@@ -8,7 +8,12 @@
 // Neðst: kennslaFyrirPost(e) sem drögin (postur-jafnodum, /api/anastasia) kalla á svo kennslan skili sér í svörin.
 'use strict';
 
-const HOLF = ['eldklar@eldklar.is', 'bokhald@eldklar.is', 'Brunaholf@brunaholf.is', 'bokhald@brunaholf.is', 'slokkvitaeki@brunaholf.is'];
+// Agnar 13.12.2026: „Við þurfum ekki að svara frá brunaholf@brunaholf.is … erum bara að svara fyrir Slökkvitæki ehf."
+// Anastasia les því aðeins hólf Slökkvitækis; Brunaholf@ og bokhald@brunaholf eru ekki hennar.
+const HOLF = ['eldklar@eldklar.is', 'bokhald@eldklar.is', 'slokkvitaeki@brunaholf.is'];
+const UNDIRSKRIFT = 'Kveðja,\nSlökkvitæki ehf\nslokkvitaeki@brunaholf.is';
+// Uppsetning hvers svars (fyrirmynd Agnars 13.12.2026): ávarp · kjarni · punktar · hvað fylgir · undirskrift.
+const SNID = 'Svarið er stutt: 1) ein eða tvær setningar sem svara spurningunni beint, 2) séu atriðin fleiri en eitt koma þau sem punktalisti, hver lína byrjar á „• “ (mest 5), 3) ein lína um hvað fylgir með ef eitthvað fylgir. Enginn inngangur og engar afsakanir.';
 const OKKAR_LEN = /@(brunaholf\.is|eldklar\.is)$/i;
 const SJALFVIRKT = /(^|[._+-])(no-?reply|do-?not-?reply|noreply|mailer-daemon|postmaster|notifications?|newsletter|frettabref|news|info-noreply|bounce)([._+-]|@)|@(.*\.)?(zendesk\.com|atlassian\.net|mailchimp\.com|sendgrid\.net)$/i;
 const SJALFV_EFNI = /^\s*(automatic reply|sjálfvirkt svar|sjalfvirkt svar|ekki hægt að afhenda|undeliverable|delivery status|out of office|accepted:|declined:|takk fyrir að hafa samband|við höfum móttekið)/i;
@@ -111,6 +116,21 @@ function kennslaTexti(kennsla, flokkur, hamark) {
   return t;
 }
 
+// Fasta uppsetningin: sama ávarp, punktar með „• “, ein undirskrift. Innihaldinu er ekki breytt.
+function svarSnid(texti) {
+  let l = String(texti == null ? '' : texti).replace(/\r/g, '').split('\n').map((x) => x.replace(/[ \t]+$/, ''));
+  while (l.length && !l[0].trim()) l.shift();
+  // Ávarp efst (ein lína sem endar á kommu eða er hrein kveðja) víkur fyrir fasta ávarpinu.
+  if (l.length && /^(góðan dag(inn)?|góðan og blessaðan daginn|sæl(l|ir|ar)?|hæ(hæ)?|halló|komdu sæl(l)?|komið þið sæl|blessuð|blessaður|daginn)\b[^.!?]{0,40}[,!.]?$/i.test(l[0].trim())) l.shift();
+  // Undirskrift neðst: frá síðustu kveðjulínu í síðustu 8 línunum og út.
+  for (let i = l.length - 1; i >= Math.max(0, l.length - 8); i--) {
+    if (/^(með (bestu |vinsemd og )?kveðju|bestu kveðjur|kær kveðja|kærar kveðjur|kveðja|kv\.?|mbk\.?|virðingarfyllst)[,.]?$/i.test(l[i].trim())) { l = l.slice(0, i); break; }
+  }
+  l = l.map((x) => x.replace(/^\s*[-*–]\s+/, '• ').replace(/^\s*•\s*/, '• '));
+  const kjarni = l.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  return 'Góðan daginn,\n\n' + (kjarni ? kjarni + '\n\n' : '') + UNDIRSKRIFT;
+}
+
 // Svarað? SENT-skeyti seinna en pósturinn, í sama þræði eða til sama sendanda með sama efniskjarna.
 function svarad(e, sent) {
   const nf = netfang(e.sender_email), kj = efniKjarni(e.subject), t0 = new Date(e.received_at).getTime();
@@ -137,8 +157,8 @@ async function kennslaFyrirPost(e) {
     ]);
     const lyk = (yfir[0] && yfir[0].flokkur) || flokka(e, flokkar).flokkur;
     const f = flokkar.find((x) => x.lykill === lyk) || null;
-    return { flokkur: lyk, heiti: f ? f.heiti : '', kennsla: kennslaTexti(kennsla, lyk), svarsnid: (f && f.svarsnid) || '', verkferli: (f && f.verkferli) || [] };
+    return { flokkur: lyk, heiti: f ? f.heiti : '', kennsla: kennslaTexti(kennsla, lyk), svarsnid: SNID + ((f && f.svarsnid) ? ' Í þessum flokki: ' + f.svarsnid : ''), verkferli: (f && f.verkferli) || [] };
   } catch (_) { return { flokkur: null, heiti: '', kennsla: '', svarsnid: '', verkferli: [] }; }
 }
 
-module.exports = { HOLF, lag, netfang, len, lenIMengi, efniKjarni, nyrTexti, ekkiKunni, flokka, liggurA, kennslaTexti, svarad, kennslaFyrirPost, lesa, MERKI_HEITI, GRUNNSTIG };
+module.exports = { HOLF, UNDIRSKRIFT, SNID, svarSnid, lag, netfang, len, lenIMengi, efniKjarni, nyrTexti, ekkiKunni, flokka, liggurA, kennslaTexti, svarad, kennslaFyrirPost, lesa, MERKI_HEITI, GRUNNSTIG };
