@@ -15,11 +15,13 @@ const { lesaSolugogn } = require('./_sl-lestur.cjs');
 const { stolpiSynduSolur, tekjulidirStolpi, sameinaStolpa } = require('./_tekjulidir-stolpi.cjs');
 
 async function lesa(nu) {
-  // 13.12.2026 (kóðayfirferð): solur-lesturinn OG Stólpi-lesturinn hvor um sig bera 7s/6s tímamörk, en Netlify
-  // föll hér eru SAMHLIÐA (sync), ekki bakgrunnsföll — 10s hörð mörk. Hefðu þeir keyrt í röð (sá fyrri svo sá
-  // seinni) hefði versta tilfellið orðið allt að 13s og sprengt 10s mörkin með 502 í stað snyrtilegrar niðurstöðu.
-  // Sóttir SAMHLIÐA (Promise.allSettled) svo heildarbiðin verði mest ≈ lengri lesturinn (≈7s), ekki summa þeirra.
-  const [gRes, stolpiRes] = await Promise.allSettled([lesaSolugogn({ vorur: true }), stolpiSynduSolur()]);
+  // GREININGARSKREF 13.12.2026: Stólpa-sóknin tímist út (>7s) gegnum PostgREST í hvert sinn sem hún keyrir
+  // SAMHLIÐA lesaSolugogn()-kallinu (sem sjálft gerir 6+ samhliða sóknir á sama Supabase-hýsil) — en sama
+  // fyrirspurn keyrir á 58ms í beinu SQL. Grunur: tengjasafn/pípulagning Node-fetch á sama hýsil mettast af
+  // solur-lestrinum. Prófað hér: Stólpi SÓTT FYRST, EINN OG SÉR, áður en lesaSolugogn fær að keyra — mælt
+  // hvort það losar um tengingu og klárast innan markanna.
+  const stolpiRes = await stolpiSynduSolur().then((v) => ({ status: 'fulfilled', value: v }), (e) => ({ status: 'rejected', reason: e }));
+  const gRes = await lesaSolugogn({ vorur: true }).then((v) => ({ status: 'fulfilled', value: v }), (e) => ({ status: 'rejected', reason: e }));
   if (gRes.status === 'rejected') throw gRes.reason;
   const g = gRes.value;
   const nuIso = nu.toISOString();
