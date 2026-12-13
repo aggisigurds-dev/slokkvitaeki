@@ -222,6 +222,9 @@
   // við hverja teikningu; skrifað aðeins við smell á flís/ham.
   const VM_SIA = 'birgdir.sia';
   let _catFilter = '', _stada = '', _hamur = 'slokkvitaeki', _bidDB = 0;
+  // Giskuð kaupverð (13.12.2026, Agnar #92: "hvað eru mörg gisk í vinnslu. Vinnum það síðan niður") —
+  // sían er tækjabundin (einfalt sjónrænt val, ekki gagnastaða), þarf því ekki Vidmot-samstillingu.
+  let _giskFilter = false;
   let _siaLesin = '';
   const lesaSiu = () => {
     try {
@@ -288,12 +291,12 @@
       if (!rs.error) (rs.data || []).forEach(x => { selt[x.vara_id] = x; });
     } catch (_) {}
     try {
-      const r = await SB.from('vorur').select('id,nafn,flokkur,birgdir,kostnadarverd,kostnadarverd_heimild,listaverd,verd_an_vsk,vsk_prosenta,birgi,lysing,virkt').order('nafn');
+      const r = await SB.from('vorur').select('id,nafn,flokkur,birgdir,kostnadarverd,kostnadarverd_heimild,kostnadarverd_aaetlun,listaverd,verd_an_vsk,vsk_prosenta,birgi,lysing,virkt').order('nafn');
       if (!r.error) vorur = (r.data || [])
         .filter(v => (v.virkt || v.flokkur === BRUNAKERFI) && ENGAR_BIRGDIR.indexOf(v.flokkur || '') < 0)
         .map(v => ({ k: 'v:' + v.id, uppruni: 'vorur', id: v.id, nafn: v.nafn, flokkur: v.flokkur || 'Annað',
           magn: v.birgdir == null ? null : Number(v.birgdir), lagmark: null, eining: 'stk',
-          verd_an_vsk: v.kostnadarverd, kvHeimild: v.kostnadarverd_heimild || null, birgi: v.birgi, notes: v.lysing, sala: !!v.virkt,
+          verd_an_vsk: v.kostnadarverd, kvHeimild: v.kostnadarverd_heimild || null, kvAaetlun: v.kostnadarverd_aaetlun || null, birgi: v.birgi, notes: v.lysing, sala: !!v.virkt,
           sv: v.verd_an_vsk == null ? null : Number(v.verd_an_vsk), vsk: v.vsk_prosenta == null ? 24 : Number(v.vsk_prosenta),
           lv: v.listaverd == null ? null : Number(v.listaverd),
           selt: selt[v.id] ? Number(selt[v.id].selt) || 0 : 0, selt30: selt[v.id] ? Number(selt[v.id].selt_30d) || 0 : 0,
@@ -320,6 +323,7 @@
   const talningaMeta = () => { try { return (window.AppSettings && AppSettings.path && AppSettings.path('birgdir_talning')) || null; } catch (_) { return null; } };
   const meta = k => Object.assign({}, metaAll()[k] || {}, _metaLocal[k] || {});
   const erPanta = i => !!meta(i.k).panta;
+  const erGiskad = i => i.uppruni === 'vorur' && i.verd_an_vsk != null && !!i.kvAaetlun;
   async function vistaMeta(k, patch) {
     _metaLocal[k] = Object.assign({}, _metaLocal[k] || {}, patch);
     let ok = false;
@@ -378,6 +382,7 @@
     const leitad = iHam.filter(passarLeit);
     let items = leitad.filter(passarStodu);
     if (_catFilter) items = items.filter(i => (i.flokkur || 'almennt') === _catFilter);
+    if (_giskFilter) items = items.filter(erGiskad);
 
     const lowCount = iHam.filter(erLagt).length;
     const nPanta = _items.filter(erPanta).length;
@@ -396,6 +401,11 @@
     const nyr = _hamur === 'nyjar' ? '+ Ný hugmynd' : _hamur === 'verkstaedi' ? '+ Ný vara' : '+ Ný söluvara';
     const nPantaLeit = q ? _items.filter(i => erPanta(i) && passarLeit(i)).length : nPanta;
     const pantaFlis = `<button type="button" class="stk-ham stk-ham-panta${iPanta && !q ? ' on' : ''}" onclick="window.Stock._setHam('${PANTA_HAM}')" title="Allt stjörnumerkt úr öllum hömum">${ik('stjarna', 13, true)}Þarf að panta <span class="stk-ham-n">${nPantaLeit}</span></button>`;
+    // Giskuð kaupverð (13.12.2026, Agnar #92) — hversu mörg kaupverð eru okkar eigin ágiskun (flokks-
+    // meðalverð, ekki raunreikningur) svo það sjáist hvað er í vinnslu við að staðfesta. Ekki hamur
+    // (guessed vörur geta verið í hvaða ham sem er) — einföld síðuvíð sía.
+    const nGisk = _items.filter(erGiskad).length;
+    const giskFlis = nGisk ? `<button type="button" class="stk-ham${_giskFilter ? ' on' : ''}" onclick="window.Stock._setGisk(${!_giskFilter})" title="Kaupverð sem ER OKKAR ágiskun (flokksmeðalverð) — smelltu til að sía og vinna niður">${ik('giskad', 13)}Giskuð kaupverð <span class="stk-ham-n">${nGisk}</span></button>` : '';
 
     // Innflutningur (507): flipinn á sinn eigin hnút, #innf-rot. Hér er aðeins hausinn teiknaður; hnúturinn lifir
     // endurteikningar 36 (leit, Stock.load eftir færslu) svo reitir, fókus og skrun innflutningsins haldast.
@@ -411,6 +421,7 @@
         <div style="font-size:19px;font-weight:600">Birgðir</div>
         <div class="stk-hamar">${HAMIR.map(hamFlis).join('')}</div>
         <div class="stk-hamar stk-hamar-panta">${pantaFlis}</div>
+        <div class="stk-hamar">${giskFlis}</div>
         <div class="stk-hamar">${innflFlis}</div>
         <div class="stk-hamar">${samkFlis}</div>
       </div>
@@ -833,7 +844,11 @@
     const g = REITIR.kv.gildi(i);
     if (g == null) return '';
     if (i.kvHeimild) return `<span title="Staðfest: ${esc(i.kvHeimild)}" style="color:#16a34a;margin-left:4px;cursor:help;display:inline-flex">${ik('stadfest', 12)}</span>`;
-    return `<span title="Áætlað — ekki staðfest með reikningi" style="color:#b45309;margin-left:4px;cursor:help;display:inline-flex">${ik('giskad', 12)}</span>`;
+    // kvAaetlun = við giskuðum sjálf og skráðum HVERNIG (13.12.2026) — ekkert merki á eldri, handskráð
+    // verð sem bera enga heimild EÐA áætlun; við vitum ekki hvort þau voru raunveruleg eða ágiskun í fortíð,
+    // og eigum ekki að dæma það afturvirkt.
+    if (i.kvAaetlun) return `<span title="${esc(i.kvAaetlun)}" style="color:#b45309;margin-left:4px;cursor:help;display:inline-flex">${ik('giskad', 12)}</span>`;
+    return '';
   }
   function reiturHtml(i, r) {
     const g = REITIR[r].gildi(i);
@@ -854,15 +869,16 @@
     if (nytt != null && !(nytt >= 0)) { Toast.show('⚠ Ógilt verð'); inp.value = fyrir == null ? '' : fyrir; return; }
     const SB = getSB(); if (!SB) { Toast.show('⚠ Ekki tengt gagnagrunni — ekkert vistað'); return; }
     inp.disabled = true;
-    // Kaupverð slegið inn hér hefur enga heimild (engin reikningstilvísun) — merkist "giskað" (⚠), ekki
-    // staðfest, jafnvel ef talan er rétt. Heimild kemur aðeins með action:'kostnadarverd-heimild' frá
-    // raunverulegri reikningsyfirferð (sjá þá leið); hún yfirskrifast hér vísvitandi.
-    const upd = r === 'kv' ? { [R.dalkur]: nytt, kostnadarverd_heimild: null } : { [R.dalkur]: nytt };
-    const r2 = await SB.from('vorur').update(upd).eq('id', item.id).select('id,' + R.dalkur + (r === 'kv' ? ',kostnadarverd_heimild' : '')).maybeSingle();
+    // Kaupverð slegið inn hér beint hefur enga skráða heimild og er ekki okkar sjálfvirka ágiskun — hvorki
+    // ✓ né ⚠ merki (sama og eldri, handskráð verð: óvitað hvort það var raunveruleg vitneskja eða ágiskun,
+    // dæmum það ekki afturvirkt). Heimild/áætlun koma aðeins frá raunverulegri reikningsyfirferð eða
+    // sjálfvirkri fyllingu — hvort tveggja yfirskrifast hér vísvitandi við handvirka breytingu.
+    const upd = r === 'kv' ? { [R.dalkur]: nytt, kostnadarverd_heimild: null, kostnadarverd_aaetlun: null } : { [R.dalkur]: nytt };
+    const r2 = await SB.from('vorur').update(upd).eq('id', item.id).select('id,' + R.dalkur + (r === 'kv' ? ',kostnadarverd_heimild,kostnadarverd_aaetlun' : '')).maybeSingle();
     inp.disabled = false;
     if (r2.error || !r2.data) { Toast.show('⚠ ' + R.heiti + ' vistaðist EKKI: ' + ((r2.error && r2.error.message) || 'engin röð uppfærð')); inp.value = fyrir == null ? '' : fyrir; return; }
     R.setja(item, r2.data[R.dalkur] == null ? null : Number(r2.data[R.dalkur]));
-    if (r === 'kv') item.kvHeimild = r2.data.kostnadarverd_heimild || null;
+    if (r === 'kv') { item.kvHeimild = r2.data.kostnadarverd_heimild || null; item.kvAaetlun = r2.data.kostnadarverd_aaetlun || null; }
     uppfaeraVerdReiti(item);
     Toast.show(nytt == null ? '✓ ' + R.heiti + ' tekið af' : '✓ ' + R.heiti + ' vistað: ' + fmtKr(nytt) + ' án vsk');
   }
@@ -1166,6 +1182,7 @@
     load, render, openNew, openEdit, saveItem, deleteItem, openNota, confirmNota, exportCsv, togglePanta, setjaSlod,
     _setFilter(v) { _filter=v; render(); },
     _setCat(v)    { _catFilter=v; geymaSiu(); render(); },
+    _setGisk(v)   { _giskFilter=!!v; render(); },
     _setHam(v)    { if (!HAMIR.some(h => h[0] === v) && v !== PANTA_HAM && v !== INNFL_HAM && v !== SAMK_HAM) return; _hamur=v; _catFilter=''; geymaSiu(); render(); },
     _hamurIGlugga() { hamurIGlugga(document.getElementById('be-flokkur')?.value); },
     _setStada(v)  { _stada=v; geymaSiu(); render(); },
