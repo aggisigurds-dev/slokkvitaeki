@@ -153,3 +153,12 @@ test('greiðslumál sýnir ekki reikningalista nema pósturinn spyrji um reiknin
   const f = g.flokkar.concat([{ lykill: 'greidsla_krafa', heiti: 'Greiðsla', liggur_a: 'i_dag', verkferli: [] }]); g.flokkar = f; g.postar[0].flokkur = 'greidsla_krafa';
   assert.ok(!/Reikningurinn sem spurt er um|Enginn passar/.test(A.html()), 'enginn listi þegar spyr=false í greiðslumáli');
 });
+
+test('hreyfingarlisti: yfirlit með fjölda, ógreiddu og stöðu hvers reiknings', () => {
+  const { A } = hlada(); const g = GOGN(); g.postar[1].flokkur = 'hreyfingarlisti'; A.S.gogn = g; A.S.opid = 2;
+  const e = EINN(); e.skjal.reikningar[0].greitt = false; e.skjal.reikningar[1].greitt = true; e.skjal.reikningar[1].kr = 5000;
+  A.S.einn[2] = { stada: 'klar', gogn: Object.assign(e, { svar: null }), kl: Date.now() };
+  const h = A.html();
+  assert.match(h, /Yfirlit · 2 nýjustu reikningar/); assert.match(h, /Ógreitt: 1 \(21\.886 kr\)/);
+  assert.match(h, /R-000002<\/strong> 5\.000 kr/); assert.match(h, /greitt/);
+});

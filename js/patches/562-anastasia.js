@@ -155,6 +155,13 @@
       '<a class="ana-b" href="' + esc(k.slod) + '" target="_blank" rel="noopener">PDF</a>' +
       takki('velja', fy ? 'Taka út' : 'Láta fylgja', ' data-id="' + p.digest_id + '" data-num="' + esc(r.num) + '" data-skyrsla="' + (fy ? '0' : '1') + '"' + (S.bidur['velja:' + p.digest_id] ? ' disabled' : ''), fy ? '' : 'ana-graen') + '</span></div>';
   }
+  // Hreyfingarlisti: yfirlit í stað þriggja valinna reikninga (Agnar 13.12.2026). Reiknað úr reikningunum sem þjónninn skilar.
+  function yfirlitHtml(p, sk) {
+    var allir = sk.reikningar || [], ogr = allir.filter(function (x) { return !x.greitt; }), sum = ogr.reduce(function (a, x) { return a + (Number(x.kr) || 0); }, 0);
+    return '<div class="ana-skjal _listi"><strong>Yfirlit · ' + allir.length + ' nýjustu reikningar</strong>' +
+      '<small>' + (ogr.length ? 'Ógreitt: ' + ogr.length + ' (' + krona(sum) + ' kr)' : 'Allt greitt') + '</small>' +
+      allir.map(function (x) { return reiknRod(p, x); }).join('') + '</div>';
+  }
   function skjalHtml(p, g) {
     var sk = g.skjal || { reikningar: [] }, r = fylgir(g);
     if (r) {
@@ -165,6 +172,7 @@
         (r.passar === 'naerri' ? '<small>Upphæðinni í póstinum munar ' + r.munur + ' kr.</small>' : '') + skyrslaRod(p, g, r) + '</div>';
     }
     if (!(sk.spyr || REIKN_FLOKKAR[p.flokkur])) return '';
+    if (p.flokkur === 'hreyfingarlisti' && !sk.villa && (sk.reikningar || []).length) return yfirlitHtml(p, sk);
     if (sk.villa) return '<div class="ana-skjal"><strong>Reikningar</strong><small>Náði ekki í reikningana: ' + esc(sk.villa) + '</small></div>';
     var allir = sk.reikningar || [];
     if (!allir.length) return '<div class="ana-skjal"><strong>Reikningar</strong><small>Enginn reikningur fannst á ' + esc((sk.kts || []).join(', ') || 'þennan sendanda') + '.</small></div>';
@@ -556,7 +564,7 @@
     rot.addEventListener('hashchange', function () { if ((location.hash || '').replace(/^#/, '') === NAV_KEY) open(); });
   }
 
-  rot.Anastasia = { version: '562d', erIDag: erIDag, dagsKort: dagsKort, postSlod: postSlod, einnHtml: einnHtml, fylgir: fylgir, S: S, html: html, css: css, smellur: smellur, festa: festa, tryggja: tryggja, saekja: saekja, open: open,
+  rot.Anastasia = { version: '562e', erIDag: erIDag, dagsKort: dagsKort, postSlod: postSlod, einnHtml: einnHtml, fylgir: fylgir, S: S, html: html, css: css, smellur: smellur, festa: festa, tryggja: tryggja, saekja: saekja, open: open,
     vakta: function (f) { if (typeof f === 'function' && hlustarar.indexOf(f) < 0) hlustarar.push(f); },
     fjoldi: function () { return S.gogn ? (S.gogn.taln.strax || 0) + (S.gogn.taln.i_dag || 0) : null; }, sia: sia, flisar: flisar };
   if (typeof document === 'undefined') return;

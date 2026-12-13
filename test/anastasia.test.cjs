@@ -135,3 +135,8 @@ test('stakt „Takk“ og tímastaðfesting eru takk-flokkur; staðfesting með 
   assert.strictEqual(f('Skoðun', 'Miðvikudagurinn hentar bara fínt. Hvenær komið þið?'), 'boka_skodun');
   assert.notStrictEqual(f('Skoðun', 'Takk, vinsamlegast sendið mér skýrsluna'), 'takk_ekkert_svar');
 });
+
+test('undirskrift farsíma („Sent from Outlook …“) er ekki hluti af erindinu', () => {
+  assert.strictEqual(A.nyrTexti('Sent from Outlook for Android<https://aka.ms/AAb9ysg>'), 'Sent from Outlook for Android<https://aka.ms/AAb9ysg>', 'eina línan er ekki klippt (index 0)');
+  assert.strictEqual(A.nyrTexti('Getið þið komið á þriðjudag?\n\nSent from Outlook for Android<https://aka.ms/x>'), 'Getið þið komið á þriðjudag?');
+});
