@@ -432,7 +432,7 @@
           '<span class="yr-lyf">Í kerfinu eftir þjónustutegund</span>' + teg +
           skyring([{ led: 'gr', t: 'Slökkvitæki', n: uU }, { led: 'bl', t: 'Brunakerfi', n: uB }, { led: 'am', t: 'Búðarsala', n: uD }, { led: 'gy', t: 'Óvíst', n: uO }]) +
           '</div>' +
-          '<div class="yr-lbf"><span class="yr-lbh">Eftir ári<em>komið inn af Stólpa (þakað)</em></span><div class="yr-fvs">' + fv + '</div></div></div>',
+          '<div class="yr-lbf"><span class="yr-lbh">Eftir ári<em>komið inn af Stólpa (þakað)</em></span><div class="yr-fvs yr-fvs-w">' + fv + '</div></div></div>',
         led(rlit) + '100%-línan = reikningar úr Stólpa (' + tala(SA) + ') · komið inn ' + tala(KK) + ' · eftir ' + tala(EFTIR) +
           (FL ? ' — að mestu búðarsölur (' + tala(FL.bud) + ', sleppum); úttektir eftir: ' + tala(FL.thj) + (FL.ofl ? ' · ' + tala(FL.ofl) + ' óflokkað ' + esc(FL.oflAr.join(', ')) : '') + ' · úttekt = lína Akstur eða Skýrslugerð'
               : ' (áætlað ' + tala(EFTIRthj) + ' þjónusta + ' + tala(EFTIRbud) + ' búðarsölur — flokkun náðist ekki)') +
@@ -690,6 +690,7 @@
       // 13.12.2026: „Gamalt eða úrelt" stendur efst í Gögnum — allt sést (brotnar í línur, ekkert dofnar út)
       '.yr-lf{padding-bottom:10px}.yr-lf .yr-fl{height:auto;min-height:44px;padding-top:6px;padding-bottom:6px}.yr-lf .yr-rail{flex-wrap:wrap;overflow:visible;-webkit-mask-image:none;mask-image:none}',
       '.yr-fvs-l .yr-fv{grid-template-columns:clamp(112px,36%,168px) minmax(0,1fr) 66px}.yr-fvs-l .yr-fv>span:first-child{white-space:normal;overflow-wrap:anywhere;line-height:1.25}',
+      '.yr-fvs-w .yr-fv{grid-template-columns:44px minmax(0,1fr) 112px}',
       '.yr-lb2.yr-lb3{grid-template-columns:repeat(3,minmax(0,1fr))}',
       '@container yr (max-width: 1150px){.yr-lb2.yr-lb3{grid-template-columns:repeat(2,minmax(0,1fr))}}',
       '@container yr (max-width: 760px){.yr-lb2.yr-lb3{grid-template-columns:minmax(0,1fr)}}',
