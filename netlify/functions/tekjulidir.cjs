@@ -25,12 +25,13 @@ async function lesa(nu) {
   let stolpiVilla = null;
   try { sameinaStolpa(r, tekjulidirStolpi(await stolpiSynduSolur())); }
   catch (e) { stolpiVilla = String((e && e.message) || e).slice(0, 200); }
-  // 13.12.2026: Stólpa-línurnar (Jan-Apr 2026) koma úr hleðsluáætlun-lestrinum, sem les línu fyrir línu — talan
-  // getur hækkað lítillega eftir því sem hann vinnur sig áfram og má um tíma vera LÆGRI en Rekstrarskýrsla
-  // Brunahólfs sýnir fyrir sömu mánuði (hún les alla stolpi_reikningar.upphaed beint, óháð lestrarstöðu). Ekki
-  // villa — fyrirvari. Orðalagið nefnir ekki „þar til lesturinn er búinn": engin leið að vita héðan hvort honum
-  // er lokið, og sú fullyrðing yrði úrelt (en skaðlaus) texti eftir að hann klárast (kóðayfirferð 13.12.2026).
-  const stolpiFyrirvari = 'Jan-Apr 2026 koma úr Stólpa-reikningum, lesnir línu fyrir línu af hleðsluáætlun-vélinni — talan getur hækkað lítillega eftir því sem lesturinn vinnur sig áfram og má um tíma vera lægri en á Rekstrarskýrslu.';
+  // 13.12.2026: mánuðirnir FYRIR T.SL_FRA (öll ár, ekki bara 2026 — breikkað sama dag eftir að hleðsluáætlun-
+  // lesturinn kláraði 2020-2026, 4.407/4.420 reikninga) koma úr Stólpa-reikningum, lesnir línu fyrir línu. Talan
+  // getur hækkað lítillega eftir því sem lesturinn vinnur sig áfram (13 PDF eftir, lesast ekki sjálfvirkt) og má
+  // um tíma vera LÆGRI en Rekstrarskýrsla Brunahólfs sýnir fyrir sömu mánuði (hún les alla stolpi_reikningar.upphaed
+  // beint, óháð lestrarstöðu). Ekki villa — fyrirvari. Orðalagið nefnir ekki „þar til lesturinn er búinn": engin
+  // leið að vita héðan hvort honum er lokið, og sú fullyrðing yrði úrelt (en skaðlaus) texti eftir að hann klárast.
+  const stolpiFyrirvari = 'Mánuðir fyrir maí 2026 koma úr Stólpa-reikningum, lesnir línu fyrir línu af hleðsluáætlun-vélinni — talan getur hækkað lítillega eftir því sem lesturinn vinnur sig áfram og má um tíma vera lægri en á Rekstrarskýrslu.';
   return { maelt_at: nuIso, ...r, skilgreining: TL.SKILGREINING, hopar_heiti: TL.HOPAR, stolpi_villa: stolpiVilla, stolpi_fyrirvari: stolpiVilla ? null : stolpiFyrirvari };
 }
 
