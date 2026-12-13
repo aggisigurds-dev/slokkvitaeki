@@ -58,6 +58,7 @@ function ekkiKunni(e, ekkiSet) {
   return null;
 }
 
+const TIMASTADFESTING = /(works (well|perfectly)|hentar (bara )?(vel|fínt)|passar (bara )?(vel|fínt))/i;
 const BEIDNI = /(getið þið|gætuð|gætir þú|vinsamlegast|sendið|senda mér|sendu mér|vantar|óska eftir|hvenær|hvernig|hvaða|hver |can you|could you|please send)/i;
 
 // Flokkun: hvert orð úr monstur.ord sem finnst gefur stig (tvöfalt í efnislínu). Jafnt → lægri `rod` vinnur.
@@ -66,9 +67,12 @@ function flokka(e, flokkar) {
   // Stutt þakkar-/staðfestingarskeyti án spurningar eða beiðni ræður flokknum af TEXTANUM einum: efnislína eldri
   // þráðar („Gjaldþrotaskipti“, „Brunakerfisskýrsla“) á ekki að gera „takk“ að greiðslu- eða skýrslumáli.
   const takk = (flokkar || []).find((f) => f.svara === false && f.virkur !== false);
-  if (takk && texti.length <= 220 && !/\?/.test(texti) && !BEIDNI.test(texti)) {
+  if (takk && !/\?/.test(texti) && !BEIDNI.test(texti)) {
     const ord = (takk.monstur && Array.isArray(takk.monstur.ord)) ? takk.monstur.ord : [];
-    const fann = ord.map((o) => lag(o).trim()).filter((k) => k && texti.indexOf(k) >= 0);
+    const fann = texti.length <= 220 ? ord.map((o) => lag(o).trim()).filter((k) => k && texti.indexOf(k) >= 0) : [];
+    // Stakt „Takk“ (≤ 40 stafir) og staðfesting á tíma („hentar bara fínt“, „works well“) allt að 500 stöfum.
+    if (!fann.length && texti.trim().length <= 40 && /^\s*(takk|þakka|þökk|thanks|thank you)\b/.test(texti)) fann.push('takk');
+    if (!fann.length && texti.length <= 500) { const m = TIMASTADFESTING.exec(texti); if (m) fann.push(m[0]); }
     if (fann.length) return { flokkur: takk.lykill, ord: fann.slice(0, 4), stig: 9 };
   }
   let best = null;
