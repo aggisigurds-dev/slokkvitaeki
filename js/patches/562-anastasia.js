@@ -112,6 +112,11 @@
       saekjaEinn(id, true);
     }).catch(function (e) { delete S.bidur['semja:' + id]; skilabod('Drög urðu ekki til: ' + (e && e.message || e), true); tilkynna(); });
   }
+  // mailto-slóð svarsins: viðtakandi, „RE: efni" og textinn. Viðhengi komast ekki með í slíkri slóð.
+  function postSlod(p, texti) {
+    var efni = /^\s*(re|sv)\s*:/i.test(p.efni || '') ? p.efni : 'RE: ' + (p.efni || '');
+    return 'mailto:' + encodeURIComponent(p.netfang || '').replace(/%40/g, '@') + '?subject=' + encodeURIComponent(efni) + '&body=' + encodeURIComponent(String(texti || '').replace(/\r?\n/g, '\r\n'));
+  }
   function svarTexti(id) {
     var k = 's' + id, rec = einnRec(id), sv = rec && rec.gogn && rec.gogn.svar;
     return S.texti[k] != null ? S.texti[k] : ((sv && sv.texti) || '');
@@ -180,8 +185,13 @@
     } else if (g && sv && sv.hvar === 'afgreidsla') {
       fot = '<p class="ana-e-note">Þetta svar er ' + esc(sv.stada === 'i_vinnslu' ? 'í sendingu' : sv.stada) + '.</p>';
     } else if (g && !g.sendist) {
-      fot = '<p class="ana-e-note">Hólfið ' + esc(HOLF[p.holf] || p.holf) + ' sendist ekki úr kerfinu. Afritaðu svarið og sendu úr pósthólfinu.</p>' +
-        '<button type="button" class="ana-e-senda _afrita"' + T5 + ' data-ana="afrita" data-id="' + id + '">Afrita svarið</button>';
+      // Agnar 13.12.2026: „náum ekki að svara til baka á slokkvitaeki@brunaholf.is svo ég þarf að kópera það yfir í hólfið".
+      // Póstforritið opnast með viðtakanda, efni og texta útfyllt; hann velur hólfið þar og sendir sjálfur.
+      var rf = g && fylgir(g);
+      fot = '<p class="ana-e-note">Hólfið ' + esc(HOLF[p.holf] || p.holf) + ' sendist ekki úr kerfinu. Svarið opnast útfyllt í póstforritinu og þú sendir þaðan' +
+        (rf ? '. Reikningurinn fylgir ekki sjálfkrafa: sæktu PDF-ið hér að ofan og hengdu það við.' : '.') + '</p>' +
+        '<button type="button" class="ana-e-senda"' + T5 + ' data-ana="postforrit" data-id="' + id + '">Opna svarið í póstforriti</button>' +
+        '<div class="ana-rod ana-e-auka">' + takki('afrita', 'Afrita svarið', ' data-id="' + id + '"') + takki('stada', 'Búið að svara', ' data-id="' + id + '" data-stada="svarad"') + '</div>';
     } else if (g && !semur) {
       fot = '<button type="button" class="ana-e-senda _afrita"' + T5 + ' data-ana="semja" data-id="' + id + '">Semja svar</button>';
     }
@@ -309,6 +319,13 @@
         return true;
       }
       case 'semja': S.reynt[id] = true; semja(id); return true;
+      case 'postforrit': {
+        var pf = postur(id), tx = String(svarTexti(id) || '');
+        if (!pf) return true;
+        if (!tx.trim()) { skilabod('Svarið er tómt.', true); tilkynna(); return true; }
+        rot.location.href = postSlod(pf, tx);
+        return true;
+      }
       case 'afrita': {
         var t = svarTexti(id);
         if (t && navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function () { toast('Svarið er afritað'); }, function () { toast('Náði ekki að afrita', true); });
@@ -444,6 +461,8 @@
       A + ' .ana-e-senda{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;padding:6px 12px;border-radius:10px;border:1px solid #0b3519;background:linear-gradient(180deg,#2d8a4e,#1f6b3c);color:#fff;font:700 16px ' + SANS + ';cursor:pointer}',
       A + ' .ana-e-senda._vopn{background:linear-gradient(180deg,#c0392b,#8a1c12);border-color:#5c0f08}',
       A + ' .ana-e-senda._afrita{background:linear-gradient(180deg,#3d4048 0%,#1c1e23 100%);border-color:#000}',
+      A + ' .ana-e-auka{margin-top:8px}',
+      A + ' .ana-e-auka .ana-b{flex:1 1 0}',
       A + ' .ana-e-senda:disabled,' + A + ' .ana-b:disabled{opacity:.5}',
       A + ' button:focus-visible,' + A + ' a:focus-visible,' + A + ' select:focus-visible,' + A + ' textarea:focus-visible,' + A + ' summary:focus-visible{outline:2px solid #b42318;outline-offset:2px}',
     ].join('\n');
@@ -514,7 +533,7 @@
     rot.addEventListener('hashchange', function () { if ((location.hash || '').replace(/^#/, '') === NAV_KEY) open(); });
   }
 
-  rot.Anastasia = { version: '562b', einnHtml: einnHtml, fylgir: fylgir, S: S, html: html, css: css, smellur: smellur, festa: festa, tryggja: tryggja, saekja: saekja, open: open,
+  rot.Anastasia = { version: '562c', postSlod: postSlod, einnHtml: einnHtml, fylgir: fylgir, S: S, html: html, css: css, smellur: smellur, festa: festa, tryggja: tryggja, saekja: saekja, open: open,
     vakta: function (f) { if (typeof f === 'function' && hlustarar.indexOf(f) < 0) hlustarar.push(f); },
     fjoldi: function () { return S.gogn ? (S.gogn.taln.strax || 0) + (S.gogn.taln.i_dag || 0) : null; }, sia: sia, flisar: flisar };
   if (typeof document === 'undefined') return;
