@@ -84,6 +84,9 @@ SELECT * FROM service_prices WHERE service_kind = '<kerfi>' ORDER BY vendor, pro
 3. Reiknaðu kröfuna eftir formúlunum í `bunadur.md`.
 4. Skilaðu töflu: búnaður · fjöldi · staðsetning · rökstuðningur · heimild.
 5. Ef tilboð er beðið um: sendu á rétt teymismeðlim.
+6. **Sannreyndu í appinu sjálfu, ekki aðeins í gögnunum** (13.12.2026): eftir að hæðir, teikningar eða merki fara inn,
+   opnaðu staðinn með skill `run-slokkvitaeki` (`.claude/skills/run-slokkvitaeki/driver.cjs`, öll skrif stöðvuð) og
+   lestu skjámyndina. Þannig fannst „Grunnmynd 3 .hæð" (Hafnarfjörður), sem las enga hæð þótt einingapróf stæðust.
 
 ## Nýtt úr Charlize (03.12.2026)
 - Arnold-vaktin (sjálfvirk búnaðargreining úr biðröð) stöðvast við 80 snúninga eða tímamörk (37 mín) og skilar þá TÓMRI samantekt, svo öll vinnan tapast. Mælt 20.11.2026: 6 af 11 keyrslum enduðu í villu, flestar á snúningaþakinu. Lausnin bíður Agnars. [C#2817]
