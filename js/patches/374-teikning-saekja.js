@@ -83,14 +83,15 @@
     // „2Á4 hæð": Hafnarfjarðarskráin skilar bandstriki milli talna sem „Á" (Berjavellir 6, 08.10.2026) — lágstafað hér
     // 13.12.2026 (Arnold, 50 nóvemberstaðir): „4. til 7. hæðar" og „1 hæð" (án punkts) lásust ekki. „til" telst bil, punktur
     // á eftir tölu er valfrjáls, en „3 hæðir"/„á 3 hæðum" (fjöldi, ekki hæð) og tala sem er hluti af ártali/blaðnúmeri teljast ekki.
-    var bilM = tl.match(/(?<!\d)(\d{1,2})\.?\s*(?:[-–á]|til)\s*(\d{1,2})\.?\s*h(æ|ae)ð(?!ir|um)/);
+    // 13.12.2026 (síðar, keyrsla á Hjallabraut 43): Hafnarfjörður skrifar „Grunnmynd 3 .hæð" — bil Á UNDAN punktinum leyft líka.
+    var bilM = tl.match(/(?<!\d)(\d{1,2})\s*\.?\s*(?:[-–á]|til)\s*(\d{1,2})\s*\.?\s*h(æ|ae)ð(?!ir|um)/);
     // úr titlinum ef APIið gaf engar hæðir: „2.-7. hæð", „1. hæð, 2. hæð, 3. hæð"
     if (!haed.length) {
       if (bilM) { for (var k = +bilM[1]; k <= +bilM[2] && k - +bilM[1] < 30; k++) haed.push(k); }
       else {
         // 18.11.2026 (Álhella 7: „grunnmynd 1. og 2. hæð" gaf aðeins 2. hæð og 1. hæð stóð tóm): upptalning á undan
         // síðustu tölunni telst með — „1. og 2. hæð", „1., 2. og 3. hæð", „1 og 2. hæð".
-        var r = /(?<!\d)((?:\d{1,2}\.?\s*(?:,|og|&|\+)\s*)*)(\d{1,2})\.?\s*h(æ|ae)ð(?!ir|um)/g, q;
+        var r = /(?<!\d)((?:\d{1,2}\s*\.?\s*(?:,|og|&|\+)\s*)*)(\d{1,2})\s*\.?\s*h(æ|ae)ð(?!ir|um)/g, q;
         while ((q = r.exec(tl))) {
           (q[1].match(/\d{1,2}/g) || []).concat([q[2]]).forEach(function (n) { if (haed.indexOf(+n) < 0) haed.push(+n); });
         }
