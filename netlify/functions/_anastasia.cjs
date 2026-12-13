@@ -30,7 +30,7 @@ const efniKjarni = (t) => lag(t).replace(/^(\s*(re|fw|fwd|sv|vs|aw|svar)\s*:\s*)
 // Tilvitnaður þráður neðan við nýja textann má ekki ráða flokkun („On … wrote:", „Þann … skrifaði", „-----Original").
 function nyrTexti(t) {
   const s = String(t == null ? '' : t);
-  const m = /(\bOn [\s\S]{5,160}?\bwrote:|(?:^|\n)\s*(?:From|Frá):[^\n]{3,140}\n\s*(?:Sent|Sendt|Dags|Date):|(?:^|\n)\s*>\s|\bÞann [^\n]{5,80} skrifaði|-{3,}\s*Original message|-{3,}\s*Forwarded message|\bFrom: [^\n]{3,80}\bSent: |\b(mán|þri|mið|fim|fös|lau|sun)\.?, \d{1,2}\. [a-zþæöáéíóúý]{3,4}\.? \d{4} kl\. )/i.exec(s);
+  const m = /(\bOn [\s\S]{5,160}?\bwrote:|(?:^|\n)\s*(?:From|Frá):[^\n]{3,140}\n\s*(?:Sent|Sendt|Dags|Date):|(?:^|\n)\s*>\s|(?:^|\n)\s*(?:Sent from|Sent with|Get Outlook for|Sent frá)\b|\bÞann [^\n]{5,80} skrifaði|-{3,}\s*Original message|-{3,}\s*Forwarded message|\bFrom: [^\n]{3,80}\bSent: |\b(mán|þri|mið|fim|fös|lau|sun)\.?, \d{1,2}\. [a-zþæöáéíóúý]{3,4}\.? \d{4} kl\. )/i.exec(s);
   return (m && m.index > 0 ? s.slice(0, m.index) : s).trim();
 }
 
