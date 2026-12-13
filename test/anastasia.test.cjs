@@ -125,3 +125,13 @@ test('dagar eru almanaksdagar; „Fljótt“ er heiti forgangsins; viðbrögð �
   assert.strictEqual(A.liggurA({ subject: 'a', body_preview: 'b', received_at: '2026-12-13T01:00:00Z' }, { liggur_a: 'i_dag', heiti: 'G' }, { nu }).heiti, 'Fljótt');
   assert.ok(A.ekkiKunni({ sender_email: 'b@example.is', subject: 'Re: reikn', body_preview: '❤️ Birna brást við í gegnum Gmail' }, new Set()));
 });
+
+test('stakt „Takk“ og tímastaðfesting eru takk-flokkur; staðfesting með spurningu eða beiðni er það ekki', () => {
+  const fl = [{ lykill: 'skyrsla_stadfesting', rod: 50, svara: true, monstur: { ord: ['skýrsla'] } }, { lykill: 'boka_skodun', rod: 60, svara: true, monstur: { ord: ['skoðun', 'inspection'] } },
+    { lykill: 'takk_ekkert_svar', rod: 200, svara: false, monstur: { ord: ['takk fyrir það'] } }];
+  const f = (subject, body) => A.flokka({ subject, body_preview: body }, fl).flokkur;
+  assert.strictEqual(f('RE: Brunakerfisskýrsla 2026', 'Takk'), 'takk_ekkert_svar');
+  assert.strictEqual(f('Fire extinguisher inspection', 'Hello,\n\nTuesday 8 December at 10:00 works well for us, thank you.\n\nBilling details: X'), 'takk_ekkert_svar');
+  assert.strictEqual(f('Skoðun', 'Miðvikudagurinn hentar bara fínt. Hvenær komið þið?'), 'boka_skodun');
+  assert.notStrictEqual(f('Skoðun', 'Takk, vinsamlegast sendið mér skýrsluna'), 'takk_ekkert_svar');
+});
