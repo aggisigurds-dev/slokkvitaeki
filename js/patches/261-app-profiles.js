@@ -88,7 +88,7 @@
     'krofu-yfirlit': 'money', income: 'money', 'br-krofur': 'money', 'br-krofuyfirlit': 'money', 'br-skuldunautar': 'money',
     'br-fjarmalyfirlit': 'money', 'br-gerdreikninga': 'money', 'br-reikningagerd': 'money',
     'bokhalds-yfirlit': 'chart', kostnadur: 'chart', 'br-efniskostnadur': 'chart',
-    'tilbuin-verk': 'check', 'reikninga-postur': 'mail', tolvupostar: 'mail', erindi: 'inbox', vasinn: 'inbox', hreyfingarlisti: 'list', 'br-hreyfingar': 'list',
+    'tilbuin-verk': 'check', anastasia: 'mail', 'reikninga-postur': 'mail', tolvupostar: 'mail', erindi: 'inbox', vasinn: 'inbox', hreyfingarlisti: 'list', 'br-hreyfingar': 'list',
     companies: 'building', rekstrarfelog: 'building', 'br-verkkaupar': 'building', vidskiptavinir: 'users',
     sala: 'cart', bord: 'grid', 'minar-sidur': 'grid', arsskodun: 'check', 'br-yfirferd': 'check',
     thjonustuverk: 'wrench', 'thjonustu-verkstaedi': 'wrench', 'br-verkstadir': 'wrench',
@@ -116,6 +116,7 @@
     { k: 'vidskiptavinir',   label: 'Viðskiptavinir',        short: 'Kúnnar',     emoji: '👤' },
     { k: 'sala',             label: 'Sala',                  emoji: '💵' },
     { k: 'bord',             label: 'Þjónustuborð',          short: 'Borð',       emoji: '🔧' },   // Þjónustuborð 2 (368), kveikt 11.09.2026
+    { k: 'anastasia',        label: 'Anastasia · póstsvör til viðskiptavina', short: 'Anastasia', emoji: '✉️' },   // 562 (12.12.2026) — ósvaraður kúnnapóstur úr hólfunum fimm, flokkar, verkferli, kennsla
     { k: 'tilbuin-verk',     label: 'Tilbúin verk · afgreiða í símanum', short: 'Tilbúin', emoji: '⚡' },   // 515 (17.11.2026) — símasíða Afgreiðslu (forunnin verk, takkinn framkvæmir)
     { k: 'samthykkja',       label: 'Samþykkja',             short: 'Samþykkja',  emoji: '✅' },   // 446 (08.10.2026) — símasíða Samþykkja-hamsins
     { k: 'tolvupostar',      label: 'Tölvupóstar',           short: 'Póstar',     emoji: '✉️' },   // 449 (09.10.2026) — símasíða Tölvupósta-hamsins
@@ -253,7 +254,8 @@
       // 17.11.2026 (Agnar: „símaview sér öpp síðu … í þjónustuver öpp og sé fremst þar"; kóðarýni sama dag): Tilbúin verk
       // (515) fremst — AÐEINS hjá stjórnanda, ákveðið við keyrslu (sjá STJORNANDA_SIDUR / skelSidur). Síðuvalið er
       // sameiginlegt öllum, svo það er ekki snert; aðrir opna á borðinu eins og áður og sjá ekki flipann.
-      stjornandaFremst: 'tilbuin-verk',
+      // 12.12.2026 (Agnar: „Vantar sem fyrsti flipi inn í þjónustuver app"): Anastasia (562) fremst, Tilbúin verk næst.
+      stjornandaFremst: 'anastasia', stjornandaLika: ['tilbuin-verk'],
       blurb: 'Þjónustuborð — Master borð, mitt borð og eftirfylgni',
       defaults: ['bord', 'adalmal', 'samthykkja', 'tolvupostar', 'erindi', 'arsskodun', 'reikninga-postur', 'br-thjonustugatt'] },
     { key: 'brunaholf', emoji: '🔥', name: 'Brunahólf', color: '#0b0b0d', dark: '#000000',
@@ -780,7 +782,7 @@
     var a = APP_BY_KEY[key]; if (!a) return null;
     var ov = loadOverrides()[key] || {};
     var e = {
-      key: a.key, manifest: a.manifest, home: a.home, stjornandaFremst: a.stjornandaFremst || null, standalone: a.standalone, defaults: a.defaults, custom: !!a.custom,
+      key: a.key, manifest: a.manifest, home: a.home, stjornandaFremst: a.stjornandaFremst || null, stjornandaLika: a.stjornandaLika || null, standalone: a.standalone, defaults: a.defaults, custom: !!a.custom,
       emoji: ov.emoji || a.emoji, name: ov.name || a.name, blurb: ov.blurb || a.blurb,
       // 04.12.2026: styttra nafn Í HAUSNUM (sími: „Binni Firestarter" klipptist í „Binni Fi"). Nafn úr ritlinum ræður samt.
       hausNafn: ov.name ? null : (a.hausNafn || null),
@@ -1713,7 +1715,7 @@
   // Síðuvalið (app_profiles_json) er SAMEIGINLEGT öllum, svo ekkert er vistað: rólan ræður við keyrslu hvort síðan sést
   // og hvort hún er fremst. Rólan kemur úr innskráningarstöðunni sem 475 sækir einu sinni (window.__hubNotandiP).
   // Óþekkt róla (stöðuna vantar, net, óinnskráður) = EKKI stjórnandi: síðan sést þá ekki og enginn fær 403-skilaboð.
-  var STJORNANDA_SIDUR = { 'tilbuin-verk': 1 };
+  var STJORNANDA_SIDUR = { 'tilbuin-verk': 1, anastasia: 1 };
   var _rola;          // undefined = ekki komin · '' = ekki stjórnandi · annars rolan
   var _rolaT0 = Date.now();
   function erStjornandi() { return _rola === 'Admin'; }
@@ -1772,7 +1774,10 @@
       pages = [a.home].concat(pages.filter(function (k) { return k !== a.home; }));
     }
     var fr = a.stjornandaFremst;
-    if (fr && erStjornandi() && pageByKey(fr)) pages = [fr].concat(pages.filter(function (k) { return k !== fr; }));
+    if (fr && erStjornandi() && pageByKey(fr)) {
+      var fremst = [fr].concat((a.stjornandaLika || []).filter(function (k) { return k !== fr && pageByKey(k); }));
+      pages = fremst.concat(pages.filter(function (k) { return fremst.indexOf(k) < 0; }));
+    }
     return pages;
   }
   // Síðurnar sem appið leyfir þessum notanda (fókuslásinn og ?page= nota sama lista og skelin, svo síða stjórnandans

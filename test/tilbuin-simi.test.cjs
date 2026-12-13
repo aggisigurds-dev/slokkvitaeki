@@ -219,7 +219,8 @@ test('óþekkt róla (óinnskráður / staðan ekki komin) = ekki stjórnandi', 
 
 test('ekkert í sameiginlega síðuvalinu breytist: heimasíðan er borðið, engin flutningur/innsetning fyrir Tilbúin verk', () => {
   assert.match(S261, /manifest: '\/manifest-verkefni\.json', home: 'bord',/);
-  assert.match(S261, /stjornandaFremst: 'tilbuin-verk',/);
+  // 12.12.2026: Anastasia (562) er fremst hjá stjórnanda og Tilbúin verk næst (stjornandaLika) — enn ekkert vistað í síðuvalið.
+  assert.match(S261, /stjornandaFremst: 'anastasia', stjornandaLika: \['tilbuin-verk'\],/);
   assert.ok(!/defaults: \['tilbuin-verk'/.test(S261), 'Tilbúin verk mega ekki vera í defaults');
   assert.ok(!/__tlb1/.test(S261), 'enginn flutningur (insertOnce) sem skrifar í app_settings');
   const pf = bita('  function pagesFor(key) {', '  function saveCfg(');

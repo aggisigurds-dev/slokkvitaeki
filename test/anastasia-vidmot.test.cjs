@@ -1,0 +1,87 @@
+// Próf: Anastasia — viðmótið (562, 12.12.2026). Keyrsla: node --test test/anastasia-vidmot.test.cjs
+// Það sem má ekki bila: (1) EIN heimild — allt um /api/anastasia og ekkert sent héðan; (2) texti úr pósti er afmáður
+// (póstur er ótraustur); (3) spjöldin bera flokk, forgang, verkferli og kennslu; (4) Anastasia er fremst í appinu hjá
+// stjórnanda og Tilbúin verk næst; (5) hún er sér flipi í Stjórnstöðinni. Öll gögn tilbúin (example.is).
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const ROT = path.join(__dirname, '..');
+const K = fs.readFileSync(path.join(ROT, 'js/patches/562-anastasia.js'), 'utf8');
+const S261 = fs.readFileSync(path.join(ROT, 'js/patches/261-app-profiles.js'), 'utf8');
+const S553 = fs.readFileSync(path.join(ROT, 'js/patches/553-stjornstod.js'), 'utf8');
+
+function hlada() {
+  const kollud = [];
+  const w = { setTimeout, clearTimeout, console, Date, JSON, encodeURIComponent, navigator: {}, location: { hash: '' } };
+  w.fetch = (url, o) => { kollud.push({ url, body: o && o.body ? JSON.parse(o.body) : null }); return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ ok: true, postar: [], taln: { alls: 0, flokkar: {} }, flokkar: [], kennsla: [] }) }); };
+  w.window = w; w.globalThis = w;
+  vm.runInNewContext(K, w);
+  return { A: w.Anastasia, kollud };
+}
+const GOGN = () => ({
+  dagar: 21, taln: { alls: 2, strax: 1, i_dag: 1, flokkar: { kvortun: 1, hreyfingarlisti: 1 } }, sleppt: { alls: 10, ekki_kunni: { 'sjálfvirkt': 5 }, svarad: 3, afgreitt: 0 },
+  flokkar: [
+    { lykill: 'kvortun', heiti: 'Kvörtun eða óánægja', liggur_a: 'strax', verkferli: ['Lesa þráðinn', 'Mæla'], svarsnid: '', agent: 'fyrirtaeki' },
+    { lykill: 'hreyfingarlisti', heiti: 'Hreyfingarlisti eða viðskiptayfirlit', liggur_a: 'i_dag', verkferli: ['Opna Hreyfingarlista', 'Hengja PDF við'], svarsnid: 'Stutt.', agent: 'sala-reikningar' },
+  ],
+  kennsla: [{ id: 7, flokkur: null, regla: 'Byrja á Góðan daginn', kennt_af: 'Agnar' }, { id: 8, flokkur: 'hreyfingarlisti', regla: 'Listinn fylgir sem PDF', kennt_af: 'Agnar' }],
+  postar: [
+    { digest_id: 1, holf: 'eldklar@eldklar.is', fra: '<img src=x onerror=alert(1)>Jón', netfang: 'jon@example.is', efni: 'Ósátt <b>mjög</b>', texti: '<script>x</script>', barst: '2026-12-11T10:00:00Z', fjoldi: 1, flokkur: 'kvortun', flokkad_af: 'regla', flokk_ord: ['ósátt'], svara: true, sendist: true, kunni: null, drog: null, liggur: { stig: 95, merki: 'strax', heiti: 'Strax', astaedur: ['flokkur: Kvörtun'], dagar: 1 } },
+    { digest_id: 2, holf: 'Brunaholf@brunaholf.is', fra: 'Anna', netfang: 'anna@example.is', efni: 'Yfirlit', texti: 'Vantar hreyfingarlista', barst: '2026-12-12T10:00:00Z', fjoldi: 1, flokkur: 'hreyfingarlisti', flokkad_af: 'regla', flokk_ord: [], svara: true, sendist: false, kunni: { nafn: 'Dæmi ehf', kt: '000000-0000' }, drog: null, liggur: { stig: 65, merki: 'i_dag', heiti: 'Í dag', astaedur: [], dagar: 0 } },
+  ],
+});
+
+test('ein heimild: aðeins /api/anastasia, engin sendileið í skránni', () => {
+  assert.deepEqual([...new Set([...K.matchAll(/fetch\(([A-Za-z'"\/-]+)/g)].map((m) => m[1]))], ['API']);
+  assert.match(K, /API = '\/api\/anastasia'/);
+  assert.ok(!/gmail-send|email-send|postur-senda|adgerd: 'framkvaema'/.test(K), 'Anastasia sendir aldrei póst');
+});
+
+test('spjöld: texti úr pósti er afmáður; flokkur, forgangur og þekktur kúnni sjást', () => {
+  const { A } = hlada(); A.S.gogn = GOGN(); A.S.kl = Date.now();
+  const h = A.html();
+  assert.ok(!/<img src=x|<script>x|<b>mjög/.test(h), 'ótraustur texti má ekki fara hrár í HTML');
+  assert.match(h, /2 bíða svars · 1 strax · 1 í dag/);
+  assert.match(h, /ana-m-strax[\s\S]*Kvörtun eða óánægja/);
+  assert.match(h, /Dæmi ehf/);
+  assert.match(h, /óþekktur sendandi/);
+  assert.ok(h.indexOf('data-id="1"') < h.indexOf('data-id="2"'), 'röðin er röð þjónsins (mest liggur á efst)');
+});
+
+test('opið spjald: verkferli, kennsla flokksins + almenn, kennslureitur, flokkaval, engin sending', () => {
+  const { A } = hlada(); A.S.gogn = GOGN(); A.S.opid = 2;
+  const h = A.html();
+  assert.match(h, /<ol class="ana-vf"><li>Opna Hreyfingarlista<\/li><li>Hengja PDF við<\/li><\/ol>/);
+  assert.match(h, /Listinn fylgir sem PDF/); assert.match(h, /Byrja á Góðan daginn/);
+  assert.match(h, /data-ana="kenna" data-lykill="p2" data-flokkur="hreyfingarlisti"/);
+  assert.match(h, /data-ana-sel="flokka" data-id="2"/);
+  assert.match(h, /sendist ekki úr kerfinu/);
+  assert.match(h, /data-ana="ekki_kunni" data-id="2"/);
+});
+
+test('sía og flísar', () => {
+  const { A } = hlada(); const g = GOGN();
+  assert.deepEqual(A.sia(g.postar, 'strax').map((p) => p.digest_id), [1]);
+  assert.deepEqual(A.sia(g.postar, 'hreyfingarlisti').map((p) => p.digest_id), [2]);
+  assert.deepEqual(A.flisar(g).map((x) => x[0]), ['allt', 'strax', 'i_dag', 'kvortun', 'hreyfingarlisti']);
+});
+
+test('kenna: reglan fer orðrétt á þjóninn með flokki og dæmipósti', async () => {
+  const { A, kollud } = hlada(); A.S.gogn = GOGN(); A.S.texti.p2 = '  Alltaf nefna tímabilið  ';
+  A.smellur({ getAttribute: (k) => ({ 'data-ana': 'kenna', 'data-lykill': 'p2', 'data-flokkur': 'hreyfingarlisti' })[k] || null });
+  await new Promise((r) => setTimeout(r, 5));
+  const k = kollud.find((x) => x.body && x.body.adgerd === 'kenna');
+  assert.deepEqual(k.body, { adgerd: 'kenna', regla: 'Alltaf nefna tímabilið', flokkur: 'hreyfingarlisti', digest_id: 2 });
+});
+
+test('fremst í appinu og sér flipi í Stjórnstöð', () => {
+  assert.match(S261, /\{ k: 'anastasia',/);
+  assert.match(S261, /stjornandaFremst: 'anastasia', stjornandaLika: \['tilbuin-verk'\]/);
+  assert.match(S261, /STJORNANDA_SIDUR = \{ 'tilbuin-verk': 1, anastasia: 1 \}/);
+  assert.match(S553, /FLIPAR = \['dagskra', 'afgreidsla', 'anastasia', 'halinn'\]/);
+  const h = fs.readFileSync(path.join(ROT, 'index.html'), 'utf8');
+  assert.ok(h.indexOf('562-anastasia.js') > 0 && h.indexOf('562-anastasia.js') < h.indexOf('553-stjornstod.js'), '562 hlaðist á undan 553');
+});

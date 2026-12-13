@@ -39,6 +39,10 @@ export default async (req) => {
   const cust = body.customer || null;
   const invoices = Array.isArray(body.invoices) ? body.invoices.slice(0, 12) : [];
   const instruction = String(body.instruction || '').slice(0, 400);
+  // 12.12.2026 (Anastasia): reglur sem Agnar hefur kennt fyrir flokk póstsins, og uppsetning svarsins í þeim flokki.
+  const kennsla = String(body.kennsla || '').slice(0, 2000);
+  const svarsnid = String(body.svarsnid || '').slice(0, 400);
+  const brunaholf = body.felag === 'brunaholf';
 
   const fmtKr = (n) => (Math.round(Number(n) || 0)).toLocaleString('is-IS') + ' kr';
   const invLines = invoices.map(v =>
@@ -52,11 +56,15 @@ export default async (req) => {
     `Frá: ${em.sender_name || ''} <${em.sender_email || ''}>\n` +
     `Efni: ${em.subject || ''}\n` +
     `Texti:\n${String(em.body || '').replace(/\s+\n/g, '\n').slice(0, 2500)}\n` +
-    (instruction ? `\nLEIÐBEINING FRÁ SKRIFSTOFU (hafðu þetta að leiðarljósi): ${instruction}\n` : '');
+    (instruction ? `\nLEIÐBEINING FRÁ SKRIFSTOFU (hafðu þetta að leiðarljósi): ${instruction}\n` : '') +
+    (svarsnid ? `\nUPPSETNING SVARS Í ÞESSUM FLOKKI: ${svarsnid}\n` : '') +
+    (kennsla ? `\nREGLUR SEM AGNAR HEFUR KENNT (fylgdu þeim nákvæmlega; stangist þær á ræður sú neðsta):\n${kennsla}\n` : '');
 
   const prompt =
-    'Þú ert kurteis þjónustufulltrúi hjá Slökkvitæki ehf (íslenskt fyrirtæki sem selur og ' +
-    'þjónustar slökkvitæki og brunakerfi). Netfang okkar er slokkvitaeki@brunaholf.is, kt 600508-0400. ' +
+    (brunaholf
+      ? 'Þú ert kurteis þjónustufulltrúi hjá Brunahólfi ehf (íslenskt fyrirtæki í brunaþéttingum og brunavörnum í byggingum). Netfang okkar er brunaholf@brunaholf.is. '
+      : 'Þú ert kurteis þjónustufulltrúi hjá Slökkvitæki ehf (íslenskt fyrirtæki sem selur og ' +
+        'þjónustar slökkvitæki og brunakerfi). Netfang okkar er slokkvitaeki@brunaholf.is, kt 600508-0400. ') +
     'Semdu STUTT, hlýlegt og fagmannlegt SVAR á íslensku við póstinum hér að neðan. ' +
     'Reglur:\n' +
     '- Byrjaðu ALLTAF á „Góðan daginn,“ — aldrei „Sæl/l“ eða „Sæl(l)“ — og ekki á nafni viðtakanda.\n' +
@@ -66,7 +74,7 @@ export default async (req) => {
     // Agnar 12.12.2026 („Aldrei"): drög sögðu kúnnanum að reikningurinn fyndist ekki hjá okkur og gæti verið frá öðrum.
     '- ALDREI segja að við finnum ekki reikning, að hann gæti verið frá öðrum aðila, eða biðja kúnnann um greiðsluseðil, kvittun eða afrit. ' +
     'Sé reikningurinn ekki á listanum hér að neðan skrifarðu aðeins að við sendum honum reikninginn.\n' +
-    '- Undirskrift: „Kveðja,\\nSlökkvitæki ehf\\nslokkvitaeki@brunaholf.is".\n' +
+    (brunaholf ? '- Undirskrift: „Kveðja,\\nBrunahólf ehf\\nbrunaholf@brunaholf.is".\n' : '- Undirskrift: „Kveðja,\\nSlökkvitæki ehf\\nslokkvitaeki@brunaholf.is".\n') +
     '- Haltu því undir ~120 orðum.\n' +
     '- Settu svarið skýrt upp: stuttar málsgreinar með auðri línu á milli; séu atriðin fleiri en tvö, punktalisti með „• ".\n' +
     '- ÍSLENSKAN VERÐUR AÐ VERA RÉTT — réttar beygingar og engin orð sem eru ekki til. Þetta fer beint á viðskiptavin.\n' +

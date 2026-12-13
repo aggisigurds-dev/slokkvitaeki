@@ -150,6 +150,7 @@ async function semjaDrog(e) {
   }
   const hausar = Object.assign({ 'Content-Type': 'application/json' }, await HUB.innriHausar());
   let customer = await kunni(e.sender_email);
+  const ana = await require('./_anastasia.cjs').kennslaFyrirPost(e);
   const kts = (leit && leit.kts) ? leit.kts.slice() : [];
   if (customer && customer.kt && !kts.includes(customer.kt)) kts.push(customer.kt);
   // 27.11.2026: samþykktur tengiliður ber kennitölu félagsins (t.d. sigga@hraun.is → Hraunbær 36 húsfélag) — þá fylgja
@@ -168,6 +169,7 @@ async function semjaDrog(e) {
       email: { sender_name: e.sender_name || '', sender_email: e.sender_email || '', subject: e.subject || '', body: e.body_preview || e.snippet || '' },
       customer,
       invoices: ((leit && leit.reikningar) || []).map((x) => ({ num: x.num, date: x.dags ? dagsIs(x.dags) : '', samtals: x.kr, paid: x.greitt })),
+      kennsla: ana.kennsla, svarsnid: ana.svarsnid,   // 12.12.2026: það sem Agnar hefur kennt Anastasiu fyrir flokk póstsins
     }),
   });
   const j = await r.json().catch(() => ({}));

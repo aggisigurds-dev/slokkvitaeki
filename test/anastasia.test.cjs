@@ -1,0 +1,87 @@
+// Próf: Anastasia — flokkun pósts frá viðskiptavinum, hvað liggur á og kennsla (12.12.2026).
+// Keyrsla: node --test test/anastasia.test.cjs
+// Það sem má ekki bila: (1) póstur sem er EKKI frá viðskiptavini fer aldrei á spjald, (2) flokkarnir sem Agnar nefndi
+// (finna/senda reikning, hreyfingarlisti, önnur kennitala) þekkjast, (3) tilvitnaður þráður ræður ekki flokkun,
+// (4) ítrekun og biðtími hækka forganginn, (5) kennsla flokksins og almenna kennslan skila sér í drögin, (6) svarað = ekki á lista.
+// Öll gögn tilbúin (example.is).
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const A = require('../netlify/functions/_anastasia.cjs');
+
+const F = [
+  { lykill: 'kvortun', heiti: 'Kvörtun', rod: 10, liggur_a: 'strax', monstur: { ord: ['kvört', 'ósátt'] } },
+  { lykill: 'reikningur_spurt', heiti: 'Spurt um reikning', rod: 20, liggur_a: 'i_dag', monstur: { ord: ['fyrir hvað er', 'könnumst ekki við'] } },
+  { lykill: 'reikningur_afrit', heiti: 'Senda reikning', rod: 30, liggur_a: 'i_dag', monstur: { ord: ['afrit af reikn', 'vantar reikning', 'vanti reikning'] } },
+  { lykill: 'hreyfingarlisti', heiti: 'Hreyfingarlisti', rod: 40, liggur_a: 'i_dag', monstur: { ord: ['hreyfingarlist', 'viðskiptayfirlit'] } },
+  { lykill: 'onnur_kennitala', heiti: 'Önnur kennitala', rod: 50, liggur_a: 'i_dag', monstur: { ord: ['aðra kennitölu', 'billing details'] } },
+  { lykill: 'boka_skodun', heiti: 'Bóka skoðun', rod: 80, liggur_a: 'i_dag', monstur: { ord: ['skoðun', 'inspection'] } },
+  { lykill: 'tilbod_verd', heiti: 'Tilboð', rod: 100, liggur_a: 'venjulegt', monstur: { ord: ['tilboð'] } },
+  { lykill: 'takk_ekkert_svar', heiti: 'Takk', rod: 200, liggur_a: 'ma_bida', svara: false, monstur: { ord: ['takk fyrir það', 'glæsilegt'] } },
+  { lykill: 'annad', heiti: 'Annað', rod: 900, liggur_a: 'venjulegt', monstur: { ord: [] } },
+];
+const p = (o) => Object.assign({ id: 1, sender_email: 'jon@example.is', subject: '', body_preview: '', received_at: '2026-12-10T10:00:00Z' }, o);
+
+test('ekki viðskiptavinur: innanhúss, sjálfvirkt, birgjareikningur, fréttabréf, kennt', () => {
+  assert.equal(A.ekkiKunni(p({ sender_email: 'x@brunaholf.is' })), 'innanhúss');
+  assert.equal(A.ekkiKunni(p({ sender_email: 'noreply@example.is' })), 'sjálfvirkt');
+  assert.equal(A.ekkiKunni(p({ subject: 'Automatic reply: Tilboð' })), 'sjálfvirkt');
+  assert.ok(A.ekkiKunni(p({ subject: 'Sölureikningur 148866' })));
+  assert.ok(A.ekkiKunni(p({ subject: 'Fréttabréf desember' })));
+  assert.equal(A.ekkiKunni(p({ sender_email: 'sali@example.is' }), new Set(['sali@example.is'])), 'kennt: ekki kúnni');
+  assert.equal(A.ekkiKunni(p({ sender_email: 'einhver@birgir.example' }), new Set(['birgir.example'])), 'kennt: ekki kúnni');
+  assert.equal(A.ekkiKunni(p({ subject: 'Húsfélag kt. 000000-0000', body_preview: 'Fyrir hvað er þessi reikningur?' })), null);
+});
+
+test('flokkarnir þrír sem Agnar nefndi þekkjast', () => {
+  assert.equal(A.flokka(p({ subject: 'Afrit af reikningi', body_preview: 'Getið þið sent mér afrit af reikningi frá í vor?' }), F).flokkur, 'reikningur_afrit');
+  assert.equal(A.flokka(p({ subject: 'Yfirlit', body_preview: 'Mig vantar hreyfingarlista fyrir 2026.' }), F).flokkur, 'hreyfingarlisti');
+  assert.equal(A.flokka(p({ subject: 'Reikningur', body_preview: 'Reikningurinn á að fara á aðra kennitölu.' }), F).flokkur, 'onnur_kennitala');
+  assert.equal(A.flokka(p({ subject: 'Húsfélag', body_preview: 'Ég sá reikning í heimabanka. Fyrir hvað er þessi reikningur?' }), F).flokkur, 'reikningur_spurt');
+  assert.equal(A.flokka(p({ subject: 'Halló', body_preview: 'Bara að heilsa.' }), F).flokkur, 'annad');
+});
+
+test('tilvitnaður þráður ræður ekki flokkun', () => {
+  const e = p({ subject: 'Re: Fire extinguisher inspection', body_preview: 'Glæsilegt, takk fyrir það :) On Wed, Dec 2, 2026 at 10:33 AM Slökkvitæki <x@example.is> wrote: > vantar reikning og tilboð' });
+  assert.equal(A.nyrTexti(e.body_preview), 'Glæsilegt, takk fyrir það :)');
+  const f = A.flokka(e, F);
+  assert.notEqual(f.flokkur, 'reikningur_afrit');
+  assert.notEqual(f.flokkur, 'tilbod_verd');
+});
+
+test('„takk" vinnur aðeins þegar skeytið er stutt og spyr einskis', () => {
+  assert.equal(A.flokka(p({ subject: 'Re: Sundurliðun', body_preview: 'Glæsilegt, takk fyrir það' }), F).flokkur, 'takk_ekkert_svar');
+  assert.notEqual(A.flokka(p({ subject: 'Re: Sundurliðun', body_preview: 'Glæsilegt, en hvenær komið þið?' }), F).flokkur, 'takk_ekkert_svar');
+});
+
+test('hvað liggur á: flokkur, ítrekun, biðtími, takk', () => {
+  const nu = new Date('2026-12-12T10:00:00Z').getTime();
+  const kv = A.liggurA(p({ body_preview: 'Ég er ósátt' }), F[0], { nu });
+  assert.equal(kv.merki, 'strax');
+  const til = A.liggurA(p({ received_at: '2026-12-12T09:00:00Z', body_preview: 'Tilboð í tæki' }), F[6], { nu });
+  assert.equal(til.merki, 'venjulegt');
+  const itr = A.liggurA(p({ received_at: '2026-12-12T09:00:00Z', body_preview: 'Ætlaði bara að fylgja þessu eftir, varstu komin með tíma?' }), F[6], { nu });
+  assert.ok(itr.stig > til.stig && itr.merki === 'i_dag');
+  const gam = A.liggurA(p({ received_at: '2026-12-05T09:00:00Z', body_preview: 'Tilboð í tæki' }), F[6], { nu });
+  assert.ok(gam.stig > til.stig && gam.dagar === 7);
+  assert.equal(A.liggurA(p({ body_preview: 'takk' }), F[7], { nu }).merki, 'ma_bida');
+});
+
+test('kennsla: almennar reglur og reglur flokksins, ekki annarra flokka', () => {
+  const K = [
+    { flokkur: null, regla: 'Byrja á Góðan daginn', kennt_at: '2026-12-01' },
+    { flokkur: 'hreyfingarlisti', regla: 'Listinn fylgir sem PDF', kennt_at: '2026-12-02' },
+    { flokkur: 'tilbod_verd', regla: 'Aldrei verð í pósti', kennt_at: '2026-12-03' },
+    { flokkur: 'hreyfingarlisti', regla: 'Óvirk', kennt_at: '2026-12-04', virk: false },
+  ];
+  const t = A.kennslaTexti(K, 'hreyfingarlisti');
+  assert.equal(t, '- Byrja á Góðan daginn\n- Listinn fylgir sem PDF');
+});
+
+test('svarað: sami þráður eða sami viðtakandi og efni, aðeins EFTIR póstinn; plús-netföng', () => {
+  const e = p({ sender_email: 'Gjaldkeri+12@example.is', subject: 'Reikningur', thread_id: 't1' });
+  assert.equal(A.svarad(e, [{ to_addresses: 'annar@example.is', subject: 'x', thread_id: 't1', received_at: '2026-12-10T11:00:00Z' }]), true);
+  assert.equal(A.svarad(e, [{ to_addresses: 'gjaldkeri@example.is', subject: 'RE: Reikningur', thread_id: 't9', received_at: '2026-12-10T11:00:00Z' }]), true);
+  assert.equal(A.svarad(e, [{ to_addresses: 'gjaldkeri@example.is', subject: 'RE: Reikningur', thread_id: 't9', received_at: '2026-12-09T11:00:00Z' }]), false);
+  assert.equal(A.svarad(e, [{ to_addresses: 'gjaldkeri@example.is', subject: 'Allt annað mál', thread_id: 't9', received_at: '2026-12-10T11:00:00Z' }]), false);
+});

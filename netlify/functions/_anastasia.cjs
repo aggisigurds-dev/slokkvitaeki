@@ -1,0 +1,133 @@
+// _anastasia.cjs — heili Anastasiu (12.12.2026): flokkun pósts frá viðskiptavinum, hvað liggur á, og kennsla Agnars.
+//
+// Agnar 12.12.2026: „lærir að þekkja hvað liggur á að svara, að ég geti kennt hvernig eigi að svara, hvaða verkferli fari
+// í gang við hvern flokk … einbeitir sér aðeins að svörum til viðskiptavina."
+//
+// HREIN FÖLL efst (prófuð í test/anastasia.test.cjs, engin nettenging). Flokkarnir, mynstrin og kennslan eru GÖGN í
+// anastasia_flokkar / anastasia_kennsla / anastasia_ekki_kunnar: nýr flokkur er ný röð, ekki nýr kóði.
+// Neðst: kennslaFyrirPost(e) sem drögin (postur-jafnodum, /api/anastasia) kalla á svo kennslan skili sér í svörin.
+'use strict';
+
+const HOLF = ['eldklar@eldklar.is', 'bokhald@eldklar.is', 'Brunaholf@brunaholf.is', 'bokhald@brunaholf.is', 'slokkvitaeki@brunaholf.is'];
+const OKKAR_LEN = /@(brunaholf\.is|eldklar\.is)$/i;
+const SJALFVIRKT = /(^|[._+-])(no-?reply|do-?not-?reply|noreply|mailer-daemon|postmaster|notifications?|newsletter|frettabref|news|info-noreply|bounce)([._+-]|@)|@(.*\.)?(zendesk\.com|atlassian\.net|mailchimp\.com|sendgrid\.net)$/i;
+const SJALFV_EFNI = /^\s*(automatic reply|sjálfvirkt svar|sjalfvirkt svar|ekki hægt að afhenda|undeliverable|delivery status|out of office|accepted:|declined:|takk fyrir að hafa samband|við höfum móttekið)/i;
+// Reikningur, pöntun eða yfirlit TIL okkar frá birgja — ekki erindi frá kúnna.
+const BIRGIR_EFNI = /(sölureikningur|solureikningur|söluafhending|sölupöntun|reikningur frá|reikningsyfirlit sent|uppgjörsskýrsl|^invoice \d|^reikningur \d+\s*$|kreditreikningur|verðbreytingar á|hefur veitt þér aðgang|security alert|öryggisviðvörun)/i;
+const FRETTABREF = /(fréttabréf|frettabref|unsubscribe|afskrá þig|afskráning|view in browser|black friday|cyber monday|jólagjöf|jólatilboð|desembertilboð|tilboð mánaðarins|þjónustukönnun|viðhorfskönnun|könnun)/i;
+const SOLUMENNSKA = /(hugmynd að nýrri vefsíðu|stuttur fundur\?|hver sér um markaðsmálin|introduction from|introduction meeting|reyndur undirverktaki|viltu senda jólakveðju|auglýsing í|urgent inquiry|quotation on|we are a (leading )?manufacturer)/i;
+
+const lag = (t) => String(t == null ? '' : t).toLowerCase();
+const netfang = (t) => lag(t).trim().replace(/\+[^@]*@/, '@');   // gjaldkeri+123@x.is → gjaldkeri@x.is
+const len = (t) => { const m = /@([^@\s>]+)$/.exec(netfang(t)); return m ? m[1] : ''; };
+const efniKjarni = (t) => lag(t).replace(/^(\s*(re|fw|fwd|sv|vs|aw|svar)\s*:\s*)+/i, '').replace(/\s+/g, ' ').trim();
+
+// Tilvitnaður þráður neðan við nýja textann má ekki ráða flokkun („On … wrote:", „Þann … skrifaði", „-----Original").
+function nyrTexti(t) {
+  const s = String(t == null ? '' : t);
+  const m = /(\bOn [^\n]{5,80} wrote:|\bÞann [^\n]{5,80} skrifaði|-{3,}\s*Original message|-{3,}\s*Forwarded message|\bFrom: [^\n]{3,80}\bSent: |\b(mán|þri|mið|fim|fös|lau|sun)\.?, \d{1,2}\. [a-zþæöáéíóúý]{3,4}\.? \d{4} kl\. )/i.exec(s);
+  return (m && m.index > 0 ? s.slice(0, m.index) : s).trim();
+}
+
+// Skilar ástæðu (streng) ef pósturinn er EKKI erindi frá viðskiptavini, annars null.
+function ekkiKunni(e, ekkiSet) {
+  const nf = netfang(e && e.sender_email), l = len(nf), efni = String((e && e.subject) || '');
+  if (!nf) return 'enginn sendandi';
+  if (OKKAR_LEN.test(nf)) return 'innanhúss';
+  if (ekkiSet && (ekkiSet.has(nf) || (l && ekkiSet.has(l)))) return 'kennt: ekki kúnni';
+  if (SJALFVIRKT.test(nf) || SJALFV_EFNI.test(efni)) return 'sjálfvirkt';
+  if (BIRGIR_EFNI.test(efni)) return 'reikningur eða tilkynning til okkar';
+  const texti = efni + ' ' + String((e && (e.body_preview || e.snippet)) || '').slice(0, 600);
+  if (FRETTABREF.test(texti)) return 'fréttabréf eða auglýsing';
+  if (SOLUMENNSKA.test(texti)) return 'sölumennska';
+  return null;
+}
+
+// Flokkun: hvert orð úr monstur.ord sem finnst gefur stig (tvöfalt í efnislínu). Jafnt → lægri `rod` vinnur.
+function flokka(e, flokkar) {
+  const efni = efniKjarni(e && e.subject), texti = lag(nyrTexti((e && (e.body_preview || e.snippet)) || '')).slice(0, 1500);
+  let best = null;
+  for (const f of (flokkar || [])) {
+    if (f.virkur === false || f.lykill === 'annad') continue;
+    const ord = (f.monstur && Array.isArray(f.monstur.ord)) ? f.monstur.ord : [];
+    let stig = 0; const fann = [];
+    for (const o of ord) {
+      const k = lag(o).trim(); if (!k) continue;
+      const iEfni = efni.indexOf(k) >= 0, iTexta = texti.indexOf(k) >= 0;
+      if (iEfni || iTexta) { stig += (iEfni ? 2 : 0) + (iTexta ? 1 : 0); fann.push(k); }
+    }
+    if (!stig) continue;
+    // „Takk" vinnur aðeins þegar skeytið er stutt og ekkert annað er beðið um.
+    if (f.svara === false && (texti.length > 220 || /\?/.test(texti))) continue;
+    if (!best || stig > best.stig || (stig === best.stig && Number(f.rod || 100) < Number(best.f.rod || 100))) best = { f, stig, fann };
+  }
+  if (!best) return { flokkur: 'annad', ord: [], stig: 0 };
+  return { flokkur: best.f.lykill, ord: best.fann.slice(0, 4), stig: best.stig };
+}
+
+const GRUNNSTIG = { strax: 90, i_dag: 60, venjulegt: 35, ma_bida: 5 };
+const BRAD = /(áríðandi|aríðandi|sem fyrst|sem allra fyrst|strax|í dag|fyrir helgi|fyrir hádegi|urgent|asap|as soon as possible|liggur á|bráðvantar|fyrir \d{1,2}\. ?(des|jan|feb|mar|apr|maí|jún|júl|ágú|sep|okt|nóv))/i;
+const ITREKUN = /(ítrek|ætlaði bara að fylgja|fylgja þessu eftir|varstu komin|hef ekki fengið svar|ekkert svar|bíð enn|enn að bíða|any update|following up|follow up|reminder)/i;
+const merkiFyrir = (s) => s >= 90 ? 'strax' : s >= 60 ? 'i_dag' : s >= 30 ? 'venjulegt' : 'ma_bida';
+const MERKI_HEITI = { strax: 'Strax', i_dag: 'Í dag', venjulegt: 'Í vikunni', ma_bida: 'Má bíða' };
+
+// Hvað liggur á: grunnstig flokksins + bráðaorð + ítrekun + fleiri skeyti í þræði + biðtími + þekktur kúnni.
+function liggurA(e, f, opt) {
+  const o = opt || {};
+  const texti = String((e && e.subject) || '') + ' ' + nyrTexti((e && (e.body_preview || e.snippet)) || '').slice(0, 1200);
+  let stig = GRUNNSTIG[(o.handvirkt) || (f && f.liggur_a) || 'venjulegt'] || 35;
+  const ast = [];
+  if (f && f.heiti) ast.push('flokkur: ' + f.heiti);
+  if (BRAD.test(texti)) { stig += 20; ast.push('kúnninn segir að það liggi á'); }
+  if (ITREKUN.test(texti)) { stig += 25; ast.push('kúnninn ítrekar'); }
+  const fj = Number(o.fjoldi || 1);
+  if (fj > 1) { stig += Math.min(20, (fj - 1) * 10); ast.push(fj + ' skeyti ósvöruð í þræðinum'); }
+  const dagar = Math.max(0, Math.floor(((o.nu || Date.now()) - new Date(e && e.received_at).getTime()) / 86400000) || 0);
+  if (dagar >= 1) { stig += Math.min(30, dagar * 4); ast.push('beðið í ' + dagar + (dagar === 1 ? ' dag' : ' daga')); }
+  if (o.kunni) { stig += 5; ast.push('þekktur viðskiptavinur'); }
+  if (f && f.svara === false) stig = Math.min(stig, 25);
+  const merki = merkiFyrir(stig);
+  return { stig, merki, heiti: MERKI_HEITI[merki], astaedur: ast, dagar };
+}
+
+// Kennslan sem á við einn flokk: almennar reglur fyrst, svo reglur flokksins. Nýjasta síðast (hún ræður ef þær stangast á).
+function kennslaTexti(kennsla, flokkur, hamark) {
+  const l = (kennsla || []).filter((k) => k.virk !== false && (!k.flokkur || k.flokkur === flokkur))
+    .sort((a, b) => (a.flokkur ? 1 : 0) - (b.flokkur ? 1 : 0) || String(a.kennt_at || '').localeCompare(String(b.kennt_at || '')));
+  let t = l.map((k) => '- ' + String(k.regla || '').replace(/\s+/g, ' ').trim()).filter((x) => x.length > 2).join('\n');
+  const h = hamark || 1800;
+  if (t.length > h) t = t.slice(t.length - h).replace(/^[^\n]*\n/, '');   // nýjustu reglurnar halda sér
+  return t;
+}
+
+// Svarað? SENT-skeyti seinna en pósturinn, í sama þræði eða til sama sendanda með sama efniskjarna.
+function svarad(e, sent) {
+  const nf = netfang(e.sender_email), kj = efniKjarni(e.subject), t0 = new Date(e.received_at).getTime();
+  for (const s of (sent || [])) {
+    if (new Date(s.received_at).getTime() <= t0) continue;
+    if (e.thread_id && s.thread_id && e.thread_id === s.thread_id) return true;
+    const til = lag(s.to_addresses).replace(/\+[^@\s,;>]*@/g, '@');
+    if (nf && til.indexOf(nf) >= 0 && (efniKjarni(s.subject) === kj || !kj)) return true;
+  }
+  return false;
+}
+
+/* ── gagnalestur (þjónustulykill) ─────────────────────────────────────────────────────────────────────────── */
+async function lesa(P, qs) { const r = await P.sbGet(qs); if (!r.ok) throw new Error('Supabase ' + r.status + ': ' + (await r.text()).slice(0, 160)); return r.json(); }
+
+// Fyrir drögin: { flokkur, heiti, kennsla, svarsnid, verkferli } fyrir einn póst. Bregst aldrei — án kennslu er betra en engin drög.
+async function kennslaFyrirPost(e) {
+  try {
+    const P = require('./_portal.cjs');
+    const [flokkar, kennsla, yfir] = await Promise.all([
+      lesa(P, 'anastasia_flokkar?select=lykill,heiti,rod,liggur_a,svara,monstur,verkferli,svarsnid,virkur&virkur=is.true&order=rod'),
+      lesa(P, 'anastasia_kennsla?select=flokkur,regla,kennt_at,virk&virk=is.true&order=kennt_at'),
+      e && e.id ? lesa(P, 'anastasia_postar?select=flokkur&digest_id=eq.' + Number(e.id) + '&limit=1') : Promise.resolve([]),
+    ]);
+    const lyk = (yfir[0] && yfir[0].flokkur) || flokka(e, flokkar).flokkur;
+    const f = flokkar.find((x) => x.lykill === lyk) || null;
+    return { flokkur: lyk, heiti: f ? f.heiti : '', kennsla: kennslaTexti(kennsla, lyk), svarsnid: (f && f.svarsnid) || '', verkferli: (f && f.verkferli) || [] };
+  } catch (_) { return { flokkur: null, heiti: '', kennsla: '', svarsnid: '', verkferli: [] }; }
+}
+
+module.exports = { HOLF, lag, netfang, len, efniKjarni, nyrTexti, ekkiKunni, flokka, liggurA, kennslaTexti, svarad, kennslaFyrirPost, lesa, MERKI_HEITI, GRUNNSTIG };
