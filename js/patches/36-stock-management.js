@@ -45,7 +45,9 @@
     rusl: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
     kassi: '<path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/>',
     tafla: '<path d="M3 5h18v14H3zM3 10h18M3 15h18M9 5v14"/>',
-    spjold: '<path d="M3 4h8v7H3zM13 4h8v7h-8zM3 13h8v7H3zM13 13h8v7h-8z"/>'
+    spjold: '<path d="M3 4h8v7H3zM13 4h8v7h-8zM3 13h8v7H3zM13 13h8v7h-8z"/>',
+    stadfest: '<path d="M5 12l5 5L20 7"/>',
+    giskad: '<path d="M12 3L2 20h20L12 3z"/><path d="M12 9.5v4.5M12 17h.01"/>'
   };
   const ik = (n, st, fyllt) => `<svg class="stk-ik" viewBox="0 0 24 24" width="${st || 14}" height="${st || 14}" fill="${fyllt ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${IKONAR[n] || ''}</svg>`;
 
@@ -286,12 +288,12 @@
       if (!rs.error) (rs.data || []).forEach(x => { selt[x.vara_id] = x; });
     } catch (_) {}
     try {
-      const r = await SB.from('vorur').select('id,nafn,flokkur,birgdir,kostnadarverd,listaverd,verd_an_vsk,vsk_prosenta,birgi,lysing,virkt').order('nafn');
+      const r = await SB.from('vorur').select('id,nafn,flokkur,birgdir,kostnadarverd,kostnadarverd_heimild,listaverd,verd_an_vsk,vsk_prosenta,birgi,lysing,virkt').order('nafn');
       if (!r.error) vorur = (r.data || [])
         .filter(v => (v.virkt || v.flokkur === BRUNAKERFI) && ENGAR_BIRGDIR.indexOf(v.flokkur || '') < 0)
         .map(v => ({ k: 'v:' + v.id, uppruni: 'vorur', id: v.id, nafn: v.nafn, flokkur: v.flokkur || 'Annað',
           magn: v.birgdir == null ? null : Number(v.birgdir), lagmark: null, eining: 'stk',
-          verd_an_vsk: v.kostnadarverd, birgi: v.birgi, notes: v.lysing, sala: !!v.virkt,
+          verd_an_vsk: v.kostnadarverd, kvHeimild: v.kostnadarverd_heimild || null, birgi: v.birgi, notes: v.lysing, sala: !!v.virkt,
           sv: v.verd_an_vsk == null ? null : Number(v.verd_an_vsk), vsk: v.vsk_prosenta == null ? 24 : Number(v.vsk_prosenta),
           lv: v.listaverd == null ? null : Number(v.listaverd),
           selt: selt[v.id] ? Number(selt[v.id].selt) || 0 : 0, selt30: selt[v.id] ? Number(selt[v.id].selt_30d) || 0 : 0,
@@ -823,11 +825,23 @@
     ].join('');
     document.head.appendChild(st);
   }
+  // Heimildarmerki á kaupverði (13.12.2026, Agnar #91: "pínkulítið merki þar sem þú þarft að giska og tiny
+  // grænt check mark sem er með sönnun"). vorur.kostnadarverd_heimild: sett = staðfest úr alvöru reikningi
+  // (✓ grænt, tooltip = heimildin) · tómt en kaupverð sjálft er sett = áætlað/giskað (⚠, daufgult).
+  // Bara „kv" (kaupverð) ber þetta — listaverð er slegið inn handvirkt, ekkert að giska þar.
+  function heimildarMerkiHtml(i) {
+    const g = REITIR.kv.gildi(i);
+    if (g == null) return '';
+    if (i.kvHeimild) return `<span title="Staðfest: ${esc(i.kvHeimild)}" style="color:#16a34a;margin-left:4px;cursor:help;display:inline-flex">${ik('stadfest', 12)}</span>`;
+    return `<span title="Áætlað — ekki staðfest með reikningi" style="color:#b45309;margin-left:4px;cursor:help;display:inline-flex">${ik('giskad', 12)}</span>`;
+  }
   function reiturHtml(i, r) {
     const g = REITIR[r].gildi(i);
     const undir = r === 'kv' ? afslTexti(i) : (i.lv != null && i.sv != null && Math.abs(i.lv - i.sv) < 1 ? '= söluverð' : '');
-    return `<input type="number" min="0" step="1" class="stk-reitur" data-reitur="${r}" data-k="${esc(i.k)}" value="${g == null ? '' : Math.round(g)}" placeholder="—"
+    return `<span style="display:inline-flex;align-items:center">
+      <input type="number" min="0" step="1" class="stk-reitur" data-reitur="${r}" data-k="${esc(i.k)}" value="${g == null ? '' : Math.round(g)}" placeholder="—"
         title="${REITIR[r].heiti} án VSK — Enter eða smelltu út til að vista" style="width:86px;padding:5px 7px;border:1px solid var(--brd);border-radius:6px;font-size:13px;background:var(--bg1);color:var(--ink1)">
+      ${r === 'kv' ? `<span data-kv-merki="${esc(i.k)}">${heimildarMerkiHtml(i)}</span>` : ''}</span>
       <div data-undir style="font-size:10px;color:var(--ink3);margin-top:2px">${undir}</div>`;
   }
   async function vistaReit(inp) {
@@ -840,10 +854,15 @@
     if (nytt != null && !(nytt >= 0)) { Toast.show('⚠ Ógilt verð'); inp.value = fyrir == null ? '' : fyrir; return; }
     const SB = getSB(); if (!SB) { Toast.show('⚠ Ekki tengt gagnagrunni — ekkert vistað'); return; }
     inp.disabled = true;
-    const r2 = await SB.from('vorur').update({ [R.dalkur]: nytt }).eq('id', item.id).select('id,' + R.dalkur).maybeSingle();
+    // Kaupverð slegið inn hér hefur enga heimild (engin reikningstilvísun) — merkist "giskað" (⚠), ekki
+    // staðfest, jafnvel ef talan er rétt. Heimild kemur aðeins með action:'kostnadarverd-heimild' frá
+    // raunverulegri reikningsyfirferð (sjá þá leið); hún yfirskrifast hér vísvitandi.
+    const upd = r === 'kv' ? { [R.dalkur]: nytt, kostnadarverd_heimild: null } : { [R.dalkur]: nytt };
+    const r2 = await SB.from('vorur').update(upd).eq('id', item.id).select('id,' + R.dalkur + (r === 'kv' ? ',kostnadarverd_heimild' : '')).maybeSingle();
     inp.disabled = false;
     if (r2.error || !r2.data) { Toast.show('⚠ ' + R.heiti + ' vistaðist EKKI: ' + ((r2.error && r2.error.message) || 'engin röð uppfærð')); inp.value = fyrir == null ? '' : fyrir; return; }
     R.setja(item, r2.data[R.dalkur] == null ? null : Number(r2.data[R.dalkur]));
+    if (r === 'kv') item.kvHeimild = r2.data.kostnadarverd_heimild || null;
     uppfaeraVerdReiti(item);
     Toast.show(nytt == null ? '✓ ' + R.heiti + ' tekið af' : '✓ ' + R.heiti + ' vistað: ' + fmtKr(nytt) + ' án vsk');
   }
@@ -854,6 +873,7 @@
     u('data-stk-kv', afslTexti(item));
     u('data-stk-lv', item.lv != null && item.sv != null && Math.abs(item.lv - item.sv) < 1 ? '= söluverð' : '');
     const tAl = document.querySelector('#birgdir-main [data-stk-al="' + k + '"]'); if (tAl) tAl.innerHTML = alagningHtml(item);
+    const tKv = document.querySelector('#birgdir-main [data-kv-merki="' + k + '"]'); if (tKv) tKv.innerHTML = heimildarMerkiHtml(item);
   }
 
   function alagningHtml(i) {
