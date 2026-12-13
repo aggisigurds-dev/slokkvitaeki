@@ -29,12 +29,22 @@ function nyrTexti(t) {
   return (m && m.index > 0 ? s.slice(0, m.index) : s).trim();
 }
 
+const STARFSMANNAMAL = /(launaseð|launase[dð]l|greiðslu launa|uppsagnarfrest|orlofs|skilagrein|christmas bonus|jólabónus|entitlements|payslip|salary|ráðningarsamning|veikindavottorð)/i;
+// Lén í menginu nær líka yfir undirlén þess: „teya.com" á við info.teya.com.
+function lenIMengi(l, mengi) {
+  let x = String(l || '');
+  while (x && x.indexOf('.') > 0) { if (mengi.has(x)) return true; x = x.slice(x.indexOf('.') + 1); }
+  return false;
+}
+
 // Skilar ástæðu (streng) ef pósturinn er EKKI erindi frá viðskiptavini, annars null.
 function ekkiKunni(e, ekkiSet) {
   const nf = netfang(e && e.sender_email), l = len(nf), efni = String((e && e.subject) || '');
   if (!nf) return 'enginn sendandi';
   if (OKKAR_LEN.test(nf)) return 'innanhúss';
-  if (ekkiSet && (ekkiSet.has(nf) || (l && ekkiSet.has(l)))) return 'kennt: ekki kúnni';
+  if (ekkiSet && (ekkiSet.has(nf) || lenIMengi(l, ekkiSet))) return 'kennt: ekki kúnni';
+  // Starfsmannamál (laun, orlof, uppsögn) eru aldrei erindi frá kúnna og eiga ekki heima á borði sem allir sjá.
+  if (STARFSMANNAMAL.test(efni)) return 'starfsmannamál';
   if (SJALFVIRKT.test(nf) || SJALFV_EFNI.test(efni)) return 'sjálfvirkt';
   if (BIRGIR_EFNI.test(efni)) return 'reikningur eða tilkynning til okkar';
   const texti = efni + ' ' + String((e && (e.body_preview || e.snippet)) || '').slice(0, 600);
@@ -83,7 +93,8 @@ function liggurA(e, f, opt) {
   const fj = Number(o.fjoldi || 1);
   if (fj > 1) { stig += Math.min(20, (fj - 1) * 10); ast.push(fj + ' skeyti ósvöruð í þræðinum'); }
   const dagar = Math.max(0, Math.floor(((o.nu || Date.now()) - new Date(e && e.received_at).getTime()) / 86400000) || 0);
-  if (dagar >= 1) { stig += Math.min(30, dagar * 4); ast.push('beðið í ' + dagar + (dagar === 1 ? ' dag' : ' daga')); }
+  // Bið ein og sér lyftir erindi ekki í „Strax": til þess þarf kvörtun, bráðaorð eða ítrekun (mælt 13.12.2026: 38 af 119 „Strax").
+  if (dagar >= 1) { stig += Math.min(16, dagar * 2); ast.push('beðið í ' + dagar + (dagar === 1 ? ' dag' : ' daga')); }
   if (o.kunni) { stig += 5; ast.push('þekktur viðskiptavinur'); }
   if (f && f.svara === false) stig = Math.min(stig, 25);
   const merki = merkiFyrir(stig);
@@ -130,4 +141,4 @@ async function kennslaFyrirPost(e) {
   } catch (_) { return { flokkur: null, heiti: '', kennsla: '', svarsnid: '', verkferli: [] }; }
 }
 
-module.exports = { HOLF, lag, netfang, len, efniKjarni, nyrTexti, ekkiKunni, flokka, liggurA, kennslaTexti, svarad, kennslaFyrirPost, lesa, MERKI_HEITI, GRUNNSTIG };
+module.exports = { HOLF, lag, netfang, len, lenIMengi, efniKjarni, nyrTexti, ekkiKunni, flokka, liggurA, kennslaTexti, svarad, kennslaFyrirPost, lesa, MERKI_HEITI, GRUNNSTIG };
