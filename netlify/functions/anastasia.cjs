@@ -178,6 +178,35 @@ async function posturinn(digestId) {
   return e && A.HOLF.indexOf(e.account) >= 0 && !/sent/i.test(String(e.folder || '')) ? e : null;
 }
 const drogRod = async (e) => (e.message_id ? (await lesa('afgreidsla?select=id,stada,gogn,astaeda&lykill=eq.' + q('svar:' + e.message_id) + '&limit=1'))[0] : null) || null;
+// Úttektarskýrslan sem á heima með reikningnum (Agnar 13.12.2026: „ef einhver býður um reikning, hafa skýrsluna til taks líka“).
+// Sama félag (fyrirtæki/grunnur), skýrsla með skjalsdagsetningu innan 45 daga frá reikningnum; án dagsetningar aðeins sama ár.
+const SKYRSLA_DAGAR = 45;
+const dagaMunur = (a, b) => Math.abs(Math.floor(new Date(a).getTime() / 86400000) - Math.floor(new Date(b).getTime() / 86400000));
+async function skyrslurFyrir(svar) {
+  const ids = svar.ids || [], basar = svar.basar || [], eda = [];
+  if (ids.length) eda.push('fyrirtaeki_id.in.(' + ids.join(',') + ')');
+  if (basar.length) eda.push('customer_base_id.in.(' + basar.join(',') + ')');
+  if (!eda.length || !(svar.reikningar || []).length) return {};
+  const d = await lesa('customer_documents?select=id,year,doc_date,file_name,storage_path,drive_file_id&doc_type=eq.uttektarskyrsla&is_duplicate=not.is.true&or=(' + eda.join(',') + ')&order=doc_date.desc.nullslast&limit=80');
+  const nothaef = d.filter((x) => x.storage_path || x.drive_file_id);
+  const grunn = String(P.SUPABASE_URL || '').replace(/\/+$/, '');
+  const ut = {};
+  for (const r of svar.reikningar) {
+    if (!r.dags) continue;
+    let best = null, bd = Infinity;
+    for (const x of nothaef) {
+      const dd = x.doc_date ? dagaMunur(x.doc_date, r.dags) : (Number(x.year) === Number(String(r.dags).slice(0, 4)) ? 200 : Infinity);
+      if (dd < bd && (dd <= SKYRSLA_DAGAR || dd === 200)) { best = x; bd = dd; }
+    }
+    if (!best) continue;
+    const ar = best.year || String(best.doc_date || r.dags).slice(0, 4);
+    const skjalnafn = (/\.pdf$/i.test(String(best.file_name || '')) ? String(best.file_name) : 'Úttektarskýrsla ' + ar + '.pdf').replace(/[\\/:*?"<>|]/g, '-');
+    const slod = best.storage_path ? grunn + '/storage/v1/object/public/samningar/' + encodeURI(String(best.storage_path).replace(/^samningar\//, '')) : 'https://drive.google.com/file/d/' + encodeURIComponent(best.drive_file_id) + '/view';
+    ut[r.num] = { id: best.id, ar, dags: best.doc_date || null, skjalnafn, slod,
+      vidhengi: best.storage_path ? { filename: skjalnafn, url: slod } : { filename: skjalnafn, driveId: best.drive_file_id } };
+  }
+  return ut;
+}
 const slodAf = (r) => r.pdf || (r.driveId ? 'https://drive.google.com/file/d/' + encodeURIComponent(r.driveId) + '/view' : '');
 
 // Einn skjár (fyrirmynd Agnars 13.12.2026): skjalið sem svarið byggir á og svarið sjálft, fyrir einn póst. Les aðeins.
@@ -186,11 +215,15 @@ async function einn(digestId) {
   if (!e) return P.json(404, { error: 'Pósturinn fannst ekki í hólfum Slökkvitækis' });
   let skjal;
   try {
-    const s = await SV.finnaFyrirPost(lesa, e, { grunnslod: P.SUPABASE_URL });
+    // Aðeins nýi textinn ræður hvort spurt er um reikning: tilvitnaður þráður („Meðfylgjandi er reikningur nr. …“) gerir það ekki.
+    const nyr = Object.assign({}, e, { body_preview: A.nyrTexti(e.body_preview || e.snippet || ''), snippet: '' });
+    const s = await SV.finnaFyrirPost(lesa, nyr, { grunnslod: P.SUPABASE_URL });
     const sj = SV.sjalfvalinn(s);
+    const sky = await skyrslurFyrir(s).catch(() => ({}));
     skjal = { spyr: !!s.spyr, kts: s.kts || [], sjalfval: sj ? sj.num : null, reikningar: (s.reikningar || []).map((r) => ({
       num: r.num, kr: r.kr, dags: r.dags, greitt: !!r.greitt, passar: r.passar || null, munur: r.munur == null ? null : r.munur,
-      lysing: r.lysing || '', linur: r.linur || [], slod: slodAf(r), sendanlegt: !!(r.pdf || r.driveId) })) };
+      lysing: r.lysing || '', linur: r.linur || [], slod: slodAf(r), sendanlegt: !!(r.pdf || r.driveId),
+      skyrsla: sky[r.num] ? { ar: sky[r.num].ar, dags: sky[r.num].dags, skjalnafn: sky[r.num].skjalnafn, slod: sky[r.num].slod } : null })) };
   } catch (err) { skjal = { villa: String((err && err.message) || err).slice(0, 160), reikningar: [] }; }
   const a = await drogRod(e);
   let svar = null;
@@ -206,19 +239,30 @@ async function einn(digestId) {
 }
 
 // Velja reikninginn sem fylgir svarinu (eða taka hann út með num = null). Breytir aðeins drögunum; sendir ekkert.
-async function velja(digestId, num, hver) {
+async function velja(digestId, num, hver, medSkyrslu) {
   const e = await posturinn(digestId);
   if (!e) return P.json(404, { error: 'Pósturinn fannst ekki í hólfum Slökkvitækis' });
   const a = await drogRod(e);
   if (a && a.stada !== 'tilbuid') return P.json(409, { error: 'Svarið er ekki lengur opið (' + a.stada + ')' });
   let texti = null, vidhengi = [];
   if (num) {
-    const s = await SV.finnaFyrirPost(lesa, e, { grunnslod: P.SUPABASE_URL });
+    const s = await SV.finnaFyrirPost(lesa, Object.assign({}, e, { body_preview: A.nyrTexti(e.body_preview || e.snippet || ''), snippet: '' }), { grunnslod: P.SUPABASE_URL });
     const r = (s.reikningar || []).find((x) => x.num === String(num));
     if (!r) return P.json(404, { error: 'Reikningurinn ' + num + ' fannst ekki á þennan sendanda' });
     const att = SV.vidhengiFyrir(r);
     if (!att) return P.json(409, { error: 'PDF-ið af ' + r.num + ' er ekki vistað. Opnaðu póstinn í Póstur-flipanum og veldu reikninginn þar.' });
-    texti = r.texti; vidhengi = [att];
+    vidhengi = [att];
+    if (medSkyrslu) {
+      const sk = (await skyrslurFyrir(s).catch(() => ({})))[r.num];
+      if (!sk) return P.json(409, { error: 'Úttektarskýrsla fannst ekki með ' + r.num });
+      vidhengi.push(sk.vidhengi);
+    }
+    // Sami reikningur og þegar fylgir: textinn sem Agnar hefur breytt stendur, aðeins setningin um viðhengin breytist.
+    const sami = a && (((a.gogn || {}).vidhengi) || []).some((v) => v && String(v.filename || '').indexOf(r.num) >= 0);
+    texti = sami ? String((a.gogn || {}).texti || r.texti) : r.texti;
+    texti = medSkyrslu
+      ? texti.replace(/(\(\d[\d.]* kr\)) fylgir hér með\./, '$1 og skýrslan fylgja hér með.')
+      : texti.replace(/(\(\d[\d.]* kr\)) og skýrslan fylgja hér með\./, '$1 fylgir hér með.');
   }
   if (!PSV.POSTHOLF.test(String(e.account || ''))) {
     if (texti) await postarSetja(e.id, { drog: texti }, hver);
@@ -296,7 +340,7 @@ exports.handler = async (event) => {
       }
       case 'velja': {
         if (!(id > 0)) return P.json(400, { error: 'Póst vantar' });
-        return await velja(id, b.num ? String(b.num) : null, hver);
+        return await velja(id, b.num ? String(b.num) : null, hver, b.skyrsla === true);
       }
       default: return P.json(400, { error: 'Óþekkt aðgerð' });
     }

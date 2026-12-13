@@ -209,7 +209,7 @@ async function finnaFyrirPost(lesa, post, { fyrirtaekiId, grunnslod, mest = 6 } 
   const radad = rada(await saekjaReikninga(lesa, felog, grunnslod), leit);
   const passa = radad.filter((r) => r.stig > 0);
   const valid = passa.concat(radad.filter((r) => !r.stig)).slice(0, Math.max(mest, passa.length));
-  return { spyr: spyrUmReikning(texti), leit, kts: felog.kts.map(strik), reikningar: valid.map((r) => { const { stig, ...x } = r; return Object.assign(x, { texti: drogTexti(x) }); }) };
+  return { spyr: spyrUmReikning(texti), leit, kts: felog.kts.map(strik), ids: felog.ids, basar: felog.basar, reikningar: valid.map((r) => { const { stig, ...x } = r; return Object.assign(x, { texti: drogTexti(x) }); }) };
 }
 
 module.exports = { skjalLinur, arsthjonusta, sjalfvalinn, vidhengiFyrir, spyrUmReikning, ktIPosti, upphaedirIPosti, numerIPosti, rada, lysing, drogTexti, afneitar, finnaFelog, saekjaReikninga, finnaFyrirPost, krona };

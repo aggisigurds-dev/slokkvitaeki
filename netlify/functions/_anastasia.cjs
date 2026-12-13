@@ -18,8 +18,8 @@ const OKKAR_LEN = /@(brunaholf\.is|eldklar\.is)$/i;
 const SJALFVIRKT = /(^|[._+-])(no-?reply|do-?not-?reply|noreply|mailer-daemon|postmaster|notifications?|newsletter|frettabref|news|info-noreply|bounce)([._+-]|@)|@(.*\.)?(zendesk\.com|atlassian\.net|mailchimp\.com|sendgrid\.net)$/i;
 const SJALFV_EFNI = /^\s*(automatic reply|sjálfvirkt svar|sjalfvirkt svar|ekki hægt að afhenda|undeliverable|delivery status|out of office|accepted:|declined:|takk fyrir að hafa samband|við höfum móttekið)/i;
 // Reikningur, pöntun eða yfirlit TIL okkar frá birgja — ekki erindi frá kúnna.
-const BIRGIR_EFNI = /(sölureikningur|solureikningur|söluafhending|sölupöntun|reikningur frá|reikningsyfirlit sent|uppgjörsskýrsl|^invoice \d|^reikningur \d+\s*$|kreditreikningur|verðbreytingar á|hefur veitt þér aðgang|security alert|öryggisviðvörun)/i;
-const FRETTABREF = /(fréttabréf|frettabref|unsubscribe|afskrá þig|afskráning|view in browser|black friday|cyber monday|jólagjöf|jólatilboð|desembertilboð|tilboð mánaðarins|þjónustukönnun|viðhorfskönnun|könnun)/i;
+const BIRGIR_EFNI = /(^reikningur [\w-]+ frá |sölureikningur|solureikningur|söluafhending|sölupöntun|reikningur frá|reikningsyfirlit sent|uppgjörsskýrsl|^invoice \d|^reikningur \d+\s*$|kreditreikningur|verðbreytingar á|hefur veitt þér aðgang|security alert|öryggisviðvörun)/i;
+const FRETTABREF = /(brást við í gegnum gmail|reacted to your message|fréttabréf|frettabref|unsubscribe|afskrá þig|afskráning|view in browser|black friday|cyber monday|jólagjöf|jólatilboð|desembertilboð|tilboð mánaðarins|þjónustukönnun|viðhorfskönnun|könnun)/i;
 const SOLUMENNSKA = /(hugmynd að nýrri vefsíðu|stuttur fundur\?|hver sér um markaðsmálin|introduction from|introduction meeting|reyndur undirverktaki|viltu senda jólakveðju|auglýsing í|urgent inquiry|quotation on|we are a (leading )?manufacturer)/i;
 
 const lag = (t) => String(t == null ? '' : t).toLowerCase();
@@ -30,7 +30,7 @@ const efniKjarni = (t) => lag(t).replace(/^(\s*(re|fw|fwd|sv|vs|aw|svar)\s*:\s*)
 // Tilvitnaður þráður neðan við nýja textann má ekki ráða flokkun („On … wrote:", „Þann … skrifaði", „-----Original").
 function nyrTexti(t) {
   const s = String(t == null ? '' : t);
-  const m = /(\bOn [^\n]{5,80} wrote:|\bÞann [^\n]{5,80} skrifaði|-{3,}\s*Original message|-{3,}\s*Forwarded message|\bFrom: [^\n]{3,80}\bSent: |\b(mán|þri|mið|fim|fös|lau|sun)\.?, \d{1,2}\. [a-zþæöáéíóúý]{3,4}\.? \d{4} kl\. )/i.exec(s);
+  const m = /(\bOn [\s\S]{5,160}?\bwrote:|(?:^|\n)\s*(?:From|Frá):[^\n]{3,140}\n\s*(?:Sent|Sendt|Dags|Date):|(?:^|\n)\s*>\s|\bÞann [^\n]{5,80} skrifaði|-{3,}\s*Original message|-{3,}\s*Forwarded message|\bFrom: [^\n]{3,80}\bSent: |\b(mán|þri|mið|fim|fös|lau|sun)\.?, \d{1,2}\. [a-zþæöáéíóúý]{3,4}\.? \d{4} kl\. )/i.exec(s);
   return (m && m.index > 0 ? s.slice(0, m.index) : s).trim();
 }
 
@@ -58,9 +58,19 @@ function ekkiKunni(e, ekkiSet) {
   return null;
 }
 
+const BEIDNI = /(getið þið|gætuð|gætir þú|vinsamlegast|sendið|senda mér|sendu mér|vantar|óska eftir|hvenær|hvernig|hvaða|hver |can you|could you|please send)/i;
+
 // Flokkun: hvert orð úr monstur.ord sem finnst gefur stig (tvöfalt í efnislínu). Jafnt → lægri `rod` vinnur.
 function flokka(e, flokkar) {
   const efni = efniKjarni(e && e.subject), texti = lag(nyrTexti((e && (e.body_preview || e.snippet)) || '')).slice(0, 1500);
+  // Stutt þakkar-/staðfestingarskeyti án spurningar eða beiðni ræður flokknum af TEXTANUM einum: efnislína eldri
+  // þráðar („Gjaldþrotaskipti“, „Brunakerfisskýrsla“) á ekki að gera „takk“ að greiðslu- eða skýrslumáli.
+  const takk = (flokkar || []).find((f) => f.svara === false && f.virkur !== false);
+  if (takk && texti.length <= 220 && !/\?/.test(texti) && !BEIDNI.test(texti)) {
+    const ord = (takk.monstur && Array.isArray(takk.monstur.ord)) ? takk.monstur.ord : [];
+    const fann = ord.map((o) => lag(o).trim()).filter((k) => k && texti.indexOf(k) >= 0);
+    if (fann.length) return { flokkur: takk.lykill, ord: fann.slice(0, 4), stig: 9 };
+  }
   let best = null;
   for (const f of (flokkar || [])) {
     if (f.virkur === false || f.lykill === 'annad') continue;
@@ -84,7 +94,7 @@ const GRUNNSTIG = { strax: 90, i_dag: 60, venjulegt: 35, ma_bida: 5 };
 const BRAD = /(áríðandi|aríðandi|sem fyrst|sem allra fyrst|strax|í dag|fyrir helgi|fyrir hádegi|urgent|asap|as soon as possible|liggur á|bráðvantar|fyrir \d{1,2}\. ?(des|jan|feb|mar|apr|maí|jún|júl|ágú|sep|okt|nóv))/i;
 const ITREKUN = /(ítrek|ætlaði bara að fylgja|fylgja þessu eftir|varstu komin|hef ekki fengið svar|ekkert svar|bíð enn|enn að bíða|any update|following up|follow up|reminder)/i;
 const merkiFyrir = (s) => s >= 90 ? 'strax' : s >= 60 ? 'i_dag' : s >= 30 ? 'venjulegt' : 'ma_bida';
-const MERKI_HEITI = { strax: 'Strax', i_dag: 'Í dag', venjulegt: 'Í vikunni', ma_bida: 'Má bíða' };
+const MERKI_HEITI = { strax: 'Strax', i_dag: 'Fljótt', venjulegt: 'Í vikunni', ma_bida: 'Má bíða' };
 
 // Hvað liggur á: grunnstig flokksins + bráðaorð + ítrekun + fleiri skeyti í þræði + biðtími + þekktur kúnni.
 function liggurA(e, f, opt) {
@@ -97,7 +107,8 @@ function liggurA(e, f, opt) {
   if (ITREKUN.test(texti)) { stig += 25; ast.push('kúnninn ítrekar'); }
   const fj = Number(o.fjoldi || 1);
   if (fj > 1) { stig += Math.min(20, (fj - 1) * 10); ast.push(fj + ' skeyti ósvöruð í þræðinum'); }
-  const dagar = Math.max(0, Math.floor(((o.nu || Date.now()) - new Date(e && e.received_at).getTime()) / 86400000) || 0);
+  // Almanaksdagar (Ísland = UTC): skeyti frá 23.11. er 20 daga gamalt 13.12., ekki „19 d“ vegna klukkutíma.
+  const dagar = Math.max(0, (Math.floor((o.nu || Date.now()) / 86400000) - Math.floor(new Date(e && e.received_at).getTime() / 86400000)) || 0);
   // Bið ein og sér lyftir erindi ekki í „Strax": til þess þarf kvörtun, bráðaorð eða ítrekun (mælt 13.12.2026: 38 af 119 „Strax").
   if (dagar >= 1) { stig += Math.min(16, dagar * 2); ast.push('beðið í ' + dagar + (dagar === 1 ? ' dag' : ' daga')); }
   if (o.kunni) { stig += 5; ast.push('þekktur viðskiptavinur'); }
