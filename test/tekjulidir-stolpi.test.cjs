@@ -6,6 +6,8 @@ const assert = require('node:assert');
 process.env.SUPABASE_URL = 'https://dummy.supabase.co'; process.env.SUPABASE_SERVICE_ROLE_KEY = 'x';
 const ST = require('../netlify/functions/_tekjulidir-stolpi.cjs');
 const TL = require('../netlify/functions/_tekjulidir.cjs');
+const TF = require('../netlify/functions/tekjulidir.cjs');
+const NU = new Date('2026-12-13T10:00:00Z');
 
 test('stolpiDesc: sama forskeyti og flokkaLinu þekkir fyrir alvöru sölulínur', () => {
   assert.strictEqual(ST.stolpiDesc({ thjonusta: 'yfirferd', lysing: 'Yfirferð Léttvatn 6-9 ltr.' }), 'Yfirferð · Léttvatn 6-9 ltr.');
@@ -73,4 +75,36 @@ test('tekjulidir() + sameinaStolpa(): mars 2026 bætist við þótt hann sé fyr
   assert.strictEqual(fl08.man['2026-03'] || 0, 0);
   const hopurBrunakerfi = r.hopar.find((h) => h.id === 'brunakerfi');
   assert.strictEqual(hopurBrunakerfi.man['2026-03'], 53000);
+});
+
+// Kóðayfirferð 13.12.2026: engin önnur próf kalla á tekjulidir.cjs sjálft (lesa()/_lesa) með BÁÐA
+// lestrana (solur OG v_tekjulidir_stolpi_linur) stimplaða sem heppnaða samtímis — tekjulidir-fall.test.cjs
+// lætur v_tekjulidir_stolpi_linur ósvarað (lendir alltaf í catch-greininni), og prófin hér fyrir ofan sleppa
+// lesa() með öllu. Þessi raðar bæði svörin upp svo stolpi_villa/stolpi_fyrirvari fáist raunverulega prófuð.
+test('tekjulidir.cjs _lesa(): báðir lestrar heppnast saman — stolpi_villa null, nýir mánuðir og fyrirvari fylgja', async () => {
+  global.fetch = async (url) => {
+    const u = new URL(url);
+    const t = u.pathname.split('/').pop(), q = u.searchParams;
+    const svar = (d) => ({ ok: true, status: 200, text: async () => JSON.stringify(d), json: async () => d });
+    if (Number(q.get('offset') || 0) > 0) return svar([]);
+    if (t === 'v_tekjulidir_stolpi_linur') return svar([
+      { reikn_nr: '107950', dags: '2026-03-01', lysing: 'Akstur', magn: 1, einingaverd: 3000, upphaed: 3000, vorunumer: '200', thjonusta: 'annad', tegund: null, tegund_solu: 'oflokkad' },
+    ]);
+    if (t === 'solur' && q.get('status') === 'eq.void') return svar([]);
+    if (t === 'solur' && (q.get('id') || '').startsWith('in.')) return svar([]);
+    if (t === 'solur') return svar([
+      { id: 1, num: 'R-000001', status: 'final', vidskiptategund: 'bud', credit_of: null, upphaed_an_vsk: 1000, created_at: '2026-10-10T00:00:00Z', linur: [{ desc: 'Akstur', qty: 1, unit_price_ex_vat: 1000 }] },
+    ]);
+    if (t === 'customer_documents') return svar([{ id: 1, doc_type: 'uttektarskyrsla', doc_date: '2026-10-03', customer_base_id: 7, fyrirtaeki_id: 70, is_duplicate: false, notes: 'x' }]);
+    if (t === 'verkbeidnir') return svar([{ id: 51, num: 'R-009999-V1', status: 'collected', verd: 1240, klart_at: null, eytt_at: null }]);
+    if (t === 'verklidur') return svar([{ job_id: 51, service: 'Duft 2 kg. ABC hleðsla', status: 'done', eytt_at: null }]);
+    if (t === 'vorur') return svar([{ id: 1, nafn: 'Léttvatn', flokkur: 'Slökkvitæki', virkt: true }]);
+    throw new Error('óvænt slóð ' + url);
+  };
+  const d = await TF._lesa(NU);
+  assert.strictEqual(d.stolpi_villa, null);
+  assert.ok(d.stolpi_fyrirvari, 'fyrirvari fylgir þegar samruninn heppnast');
+  assert.ok(d.manudir.includes('2026-03'), 'mars (fyrir SL_FRA) er kominn inn úr Stólpa');
+  assert.strictEqual(d.heild_solur, 4000);                    // 1000 (solur, október) + 3000 (stólpi, mars)
+  assert.strictEqual(d.stemmir, true);
 });

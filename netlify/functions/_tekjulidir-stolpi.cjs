@@ -24,24 +24,10 @@
 // regla og kreditnóta á dag frumsölu annars staðar) — og `tekjulidir.cjs` leggur niðurstöðuna OFAN Á appsins, sjá
 // `sameinaStolpa()`.
 'use strict';
-const P = require('./_portal.cjs');
 const TL = require('./_tekjulidir.cjs');
-
-async function sb(slod) {
-  const r = await fetch(`${P.SUPABASE_URL}/rest/v1/${slod}`, { headers: { apikey: P.SUPABASE_KEY, Authorization: `Bearer ${P.SUPABASE_KEY}` } });
-  const t = await r.text();
-  if (!r.ok) throw new Error(`${r.status} v_tekjulidir_stolpi_linur: ${t.slice(0, 160)}`);
-  return t ? JSON.parse(t) : [];
-}
-async function sbOll(slod) {
-  const ut = [];
-  for (let off = 0; off < 50000; off += 1000) {
-    const r = await sb(`${slod}&limit=1000&offset=${off}`);
-    ut.push(...r);
-    if (r.length < 1000) break;
-  }
-  return ut;
-}
+// sb/timeoutInit endurnotuð úr _sl-lestur.cjs (kóðayfirferð 13.12.2026): eigin afrit þessara falla skorti
+// 7s-tímamörkin sem allir aðrir lestrar hér fá — endurnotkun fær þau sjálfkrafa, engin tvöföld útfærsla.
+const { sb, timeoutInit } = require('./_sl-lestur.cjs');
 
 // Sama forskeyti-regla og flokkaLinu (_tekjulidir.cjs) þekkir nú þegar fyrir alvöru sölulínur — sjá þar.
 function stolpiDesc(l) {
@@ -54,8 +40,12 @@ function stolpiDesc(l) {
 
 // → [{ id, status, credit_of:null, vidskiptategund, upphaed_an_vsk, created_at, linur, … }] — sama snið og `solur`,
 // tilbúið til að skeyta við g.solur ÁÐUR en tekjulidir(g, nuIso) er kölluð (ekkert annað í _tekjulidir.cjs breytist).
+// EIN afmörkuð sókn, ekki síðuskipt: viewið er bundið við [2026-01-01, 2026-05-01) í SQL, svo það ber í hæsta falli
+// fáein þúsund línur — og `reikn_nr` er EKKI einkvæmt (margar línur per reikningur), svo síðuskipting með
+// limit/offset á þeim dálki er ótraust meðan hleðsluáætlun-lesturinn skrifar samtímis (kóðayfirferð 13.12.2026:
+// röð gæti færst milli síðna og lína dottið út eða tvítekist). Eitt, nógu stórt limit sneiðir þá áhættu af.
 async function stolpiSynduSolur() {
-  const rows = await sbOll('v_tekjulidir_stolpi_linur?select=reikn_nr,dags,lysing,magn,einingaverd,upphaed,vorunumer,thjonusta,tegund,tegund_solu&order=reikn_nr.asc');
+  const rows = await sb('v_tekjulidir_stolpi_linur?select=reikn_nr,dags,lysing,magn,einingaverd,upphaed,vorunumer,thjonusta,tegund,tegund_solu&order=reikn_nr.asc&limit=20000', timeoutInit(7000));
   const perReikn = new Map();
   for (const r of rows) {
     if (!perReikn.has(r.reikn_nr)) perReikn.set(r.reikn_nr, { dags: r.dags, tegund_solu: r.tegund_solu, linur: [] });
@@ -67,8 +57,11 @@ async function stolpiSynduSolur() {
   const ut = [];
   for (const [reikn_nr, g] of perReikn) {
     const upphaed_an_vsk = g.linur.reduce((a, l) => a + l.upphaed, 0);
-    // Brunakerfi-sölur: ÖLL salan fer í 05 (sama regla og alvöru brunakerfi-sölur — skoðunarlínur bera ekki
-    // tegund tækis). Önnur sölutegund ræður ekki flokkun hér — línurnar sjálfar flokka sig eftir texta.
+    // Brunakerfi-þvingunin hér (vidskiptategund:'brunakerfi' → öll salan í 05) er ÓVIRK EINS OG STENDUR:
+    // v_tekjulidir_stolpi_linur (brunaholf) var einfaldað 13.12.2026 (fjarlægði join á v_stolpi_tegund, sem
+    // olli statement timeout) og skilar nú alltaf tegund_solu='oflokkad', svo greinin hér að neðan slær aldrei
+    // til. Línurnar flokka sig því núna aðeins eftir eigin texta (stolpiDesc → flokkaLinu), sem er nákvæmt fyrir
+    // heildartöluna en grófara fyrir þessa einu undirtegund — sjá fyrirvarann efst í skránni.
     ut.push({
       id: 'stolpi-' + reikn_nr, num: null, status: 'final', credit_of: null, is_credit: upphaed_an_vsk < 0,
       vidskiptategund: g.tegund_solu === 'kerfi' ? 'brunakerfi' : null,
@@ -142,7 +135,10 @@ function sameinaStolpa(r, stolpi) {
   const heild_solur = Math.round((r.heild_solur || 0) + stolpi.heild);
   const heild = samtals + (r.i_vinnslu || 0) + (r.fyrir_yfirtoku || 0);
   r.manudir = manudir; r.samtals_man = samtals_man; r.samtals = samtals; r.heild = heild; r.heild_solur = heild_solur;
-  r.stemmir = Math.abs(heild - heild_solur) <= 30 * Math.max(manudir.length, 1);
+  // sama fasti og _tekjulidir.cjs notar (30 kr, óháð fjölda mánaða — rúnun á hverjum reit er bundin, hún vex ekki
+  // með mánaðafjöldanum). Kóðayfirferð 13.12.2026: fyrri útgáfan skalaði þennan fasta með mánaðafjölda, sem veikti
+  // sjálfstjárnið fyrir ALLA mánuði í samrunanum, ekki bara Stólpa-mánuðina — leiðrétt aftur í fastann.
+  r.stemmir = Math.abs(heild - heild_solur) <= 30;
   return r;
 }
 
