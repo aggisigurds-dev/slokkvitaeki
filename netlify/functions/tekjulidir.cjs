@@ -15,13 +15,16 @@ const { lesaSolugogn } = require('./_sl-lestur.cjs');
 const { stolpiSynduSolur, tekjulidirStolpi, sameinaStolpa } = require('./_tekjulidir-stolpi.cjs');
 
 async function lesa(nu) {
-  // GREININGARSKREF 13.12.2026: Stólpa-sóknin tímist út (>7s) gegnum PostgREST í hvert sinn sem hún keyrir
-  // SAMHLIÐA lesaSolugogn()-kallinu (sem sjálft gerir 6+ samhliða sóknir á sama Supabase-hýsil) — en sama
-  // fyrirspurn keyrir á 58ms í beinu SQL. Grunur: tengjasafn/pípulagning Node-fetch á sama hýsil mettast af
-  // solur-lestrinum. Prófað hér: Stólpi SÓTT FYRST, EINN OG SÉR, áður en lesaSolugogn fær að keyra — mælt
-  // hvort það losar um tengingu og klárast innan markanna.
-  const stolpiRes = await stolpiSynduSolur().then((v) => ({ status: 'fulfilled', value: v }), (e) => ({ status: 'rejected', reason: e }));
-  const gRes = await lesaSolugogn({ vorur: true }).then((v) => ({ status: 'fulfilled', value: v }), (e) => ({ status: 'rejected', reason: e }));
+  // GREINT 13.12.2026 (kóðayfirferð): Stólpa-sóknin (v_tekjulidir_stolpi_linur) tímist oft út (>7s) gegnum
+  // PostgREST, bæði samhliða OG eftir að hafa fengið að keyra fyrst og eina — en sama fyrirspurn, sama
+  // fyrirspurnarplan, keyrt AS service_role, tekur 49 ms í beinu SQL (sannreynt með `set role service_role`).
+  // Þrjár skýringar útilokaðar með mælingu: ekki tengjasafns-mettun (brást líka eina og sér), ekki RLS
+  // (service_role er bypassrls=true), ekki fjarlægð (Netlify "dub" og Supabase "eu-west-1" eru sama svæði).
+  // Orsökin er því í Supabase-hliðinni á PostgREST/tengslasafninu sjálfu (Supavisor) undir álagi frá ÖLLU
+  // kerfinu, ekki í þessari fyrirspurn — utan seilingar þessa falls að laga. Lesnir SAMHLIÐA (öruggara en röð:
+  // versta tilfellið verður max(≈7s,≈7s), ekki summa þeirra sem hefði sprengt Netlify-fallsins 10s mörk).
+  // Niðurstaðan er ÁFRAM rétt og skaðlaus þótt þetta gerist: `stolpi_villa` fyllist, restin af svarinu stendur.
+  const [gRes, stolpiRes] = await Promise.allSettled([lesaSolugogn({ vorur: true }), stolpiSynduSolur()]);
   if (gRes.status === 'rejected') throw gRes.reason;
   const g = gRes.value;
   const nuIso = nu.toISOString();
