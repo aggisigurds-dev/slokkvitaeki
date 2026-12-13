@@ -5,7 +5,7 @@
  * gang við hvern flokk … einbeitir sér aðeins að svörum til viðskiptavina. Vantar sem fyrsti flipi inn í þjónustuver
  * app … og inn í þjónustuborð í sér lið."
  *
- *   · Ósvaraður póstur FRÁ VIÐSKIPTAVINUM úr hólfunum fimm, raðaður eftir því hvað liggur á (þjónninn reiknar).
+ *   · Ósvaraður póstur FRÁ VIÐSKIPTAVINUM úr hólfum Slökkvitækis, raðaður eftir því hvað liggur á (þjónninn reiknar).
  *   · Hvert spjald: flokkur, af hverju það liggur á, verkferlið sem flokkurinn setur af stað, það sem Agnar hefur kennt,
  *     og drögin (í Tilbúnum verkum þegar hólfið sendist þaðan; annars texti til afritunar).
  *   · KENNA: Agnar skrifar reglu í eigin orðum — fyrir flokkinn eða öll svör. Hún fer í næstu drög (postur-reply).
@@ -21,7 +21,7 @@
   if (rot.Anastasia) return;
 
   var VIEW_ID = 'view-anastasia', NAV_KEY = 'anastasia', API = '/api/anastasia';
-  var S = { gogn: null, busy: false, villa: null, sia: 'allt', opid: null, texti: {}, kennslaOpin: false, bidur: {}, skilabod: null, kl: 0 };
+  var S = { gogn: null, busy: false, villa: null, sia: 'allt', opid: null, texti: {}, kennslaOpin: false, bidur: {}, skilabod: null, kl: 0, einn: {}, reynt: {}, fleiri: false, vopnad: null, sendi: null };
   var hlustarar = [];
   var HOLF = { 'eldklar@eldklar.is': 'eldklar@', 'bokhald@eldklar.is': 'bókhald@eldklar', 'Brunaholf@brunaholf.is': 'brunaholf@', 'bokhald@brunaholf.is': 'bókhald@brunaholf', 'slokkvitaeki@brunaholf.is': 'slokkvitaeki@' };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); };
@@ -83,36 +83,109 @@
       '<div class="ana-rod">' + (lyk ? takki('kenna', 'Kenna fyrir þennan flokk', ' data-lykill="' + esc(lykill) + '" data-flokkur="' + esc(lyk) + '"', 'ana-adal') : '') +
       takki('kenna', 'Kenna fyrir öll svör', ' data-lykill="' + esc(lykill) + '"') + '</div>';
   }
-  function drogHtml(p) {
-    var b = S.bidur['semja:' + p.digest_id];
-    if (b) return '<p class="ana-bid">Anastasia semur drög…</p>';
-    if (p.drog && p.drog.hvar === 'afgreidsla') {
-      return '<p class="ana-ok">Drög eru tilbúin í Tilbúnum verkum (' + esc(p.drog.stada === 'tilbuid' ? 'bíða sendingar' : p.drog.stada) + ').</p>' +
-        '<div class="ana-rod"><a class="ana-b ana-adal" href="#tilbuin-verk"' + T5 + ' data-ana="opna_tilbuin">Opna í Tilbúnum verkum</a></div>';
-    }
-    if (p.drog && p.drog.texti) {
-      return '<pre class="ana-pre">' + esc(p.drog.texti) + '</pre><p class="ana-sm">Þetta hólf (' + esc(HOLF[p.holf] || p.holf) + ') sendist ekki úr kerfinu. Afritaðu textann og svaraðu úr pósthólfinu.</p>' +
-        '<div class="ana-rod">' + takki('afrita', 'Afrita svarið', ' data-id="' + p.digest_id + '"', 'ana-adal') + takki('semja', 'Semja aftur', ' data-id="' + p.digest_id + '"') + '</div>';
-    }
-    return '<div class="ana-rod">' + takki('semja', p.svara ? 'Semja svar' : 'Semja svar samt', ' data-id="' + p.digest_id + '"', 'ana-adal') + '</div>' +
-      (p.sendist ? '' : '<p class="ana-sm">Hólfið ' + esc(HOLF[p.holf] || p.holf) + ' sendist ekki úr kerfinu: drögin birtast hér til afritunar.</p>');
+  /* ── EINN SKJÁR (fyrirmynd Agnars 13.12.2026): Spurningin · Skjalið · Svarið · einn grænn takki ───────────── */
+  var REIKN_FLOKKAR = { reikningur_spurt: 1, reikningur_afrit: 1, greidsla_krafa: 1, hreyfingarlisti: 1, onnur_kennitala: 1 };
+  var krona = function (n) { return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); };
+  var dagsStutt = function (d) { var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(d || '')); return m ? m[3] + '.' + m[2] + '.' + m[1] : ''; };
+  function einnRec(id) { return S.einn[id] || null; }
+  function saekjaEinn(id, afl) {
+    var fyrir = S.einn[id];
+    if (fyrir && (fyrir.stada === 'saeki' || (!afl && fyrir.gogn && Date.now() - fyrir.kl < 120000))) return;
+    var rec = S.einn[id] = { stada: 'saeki', gogn: fyrir && fyrir.gogn, kl: Date.now() };
+    fetch(API + '?digest_id=' + encodeURIComponent(id), { credentials: 'same-origin', cache: 'no-store' })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || !j.ok) throw new Error((j && j.error) || ('HTTP ' + r.status)); rec.gogn = j; rec.stada = 'klar'; }); })
+      .catch(function (e) { rec.stada = 'villa'; rec.villa = (e && e.message) || String(e); })
+      .then(function () {
+        rec.kl = Date.now();
+        // Svarið stendur tilbúið um leið og erindið er opnað: samið einu sinni, aldrei í lykkju.
+        var p = postur(id);
+        if (rec.stada === 'klar' && !rec.gogn.svar && p && p.svara && !S.reynt[id] && !S.bidur['semja:' + id]) { S.reynt[id] = true; semja(id); }
+        tilkynna();
+      });
   }
-  function opidHtml(p) {
+  function semja(id) {
+    S.bidur['semja:' + id] = true; skilabod(null); tilkynna();
+    senda({ adgerd: 'semja', digest_id: id }).then(function (j) {
+      delete S.bidur['semja:' + id];
+      if (!j.ok) { skilabod('Drög urðu ekki til: ' + (j.astaeda || 'óþekkt ástæða'), true); tilkynna(); return; }
+      delete S.texti['s' + id];
+      saekjaEinn(id, true);
+    }).catch(function (e) { delete S.bidur['semja:' + id]; skilabod('Drög urðu ekki til: ' + (e && e.message || e), true); tilkynna(); });
+  }
+  function svarTexti(id) {
+    var k = 's' + id, rec = einnRec(id), sv = rec && rec.gogn && rec.gogn.svar;
+    return S.texti[k] != null ? S.texti[k] : ((sv && sv.texti) || '');
+  }
+  // Reikningurinn sem fylgir svarinu: skráarnafn viðhengisins ber númerið.
+  function fylgir(g) {
+    var v = (g.svar && g.svar.vidhengi) || [], r = (g.skjal && g.skjal.reikningar) || [];
+    for (var i = 0; i < r.length; i++) for (var j = 0; j < v.length; j++) if (String(v[j]).indexOf(r[i].num) >= 0) return r[i];
+    return null;
+  }
+  function reiknRod(p, r) {
+    var merki = r.passar === 'naerri' ? 'munar ' + r.munur + ' kr' : r.passar === 'laegri' ? r.munur + ' kr lægri en í póstinum' : '';
+    var undir = [dagsStutt(r.dags), r.greitt ? 'greitt' : '', merki, r.lysing].filter(Boolean).join(' · ');
+    return '<div class="ana-rk-rod' + (r.passar ? ' _passar' : '') + '"><div class="ana-rk-l1"><span><strong>' + esc(r.num) + '</strong> ' + krona(r.kr) + ' kr</span><span class="ana-rk-tk">' +
+      (r.slod ? '<a class="ana-b" href="' + esc(r.slod) + '" target="_blank" rel="noopener">PDF</a>' : '') +
+      takki('velja', 'Velja', ' data-id="' + p.digest_id + '" data-num="' + esc(r.num) + '"' + (S.bidur['velja:' + p.digest_id] ? ' disabled' : ''), 'ana-graen') + '</span></div>' +
+      (undir ? '<small>' + esc(undir) + '</small>' : '') + '</div>';
+  }
+  function skjalHtml(p, g) {
+    var sk = g.skjal || { reikningar: [] }, r = fylgir(g);
+    if (r) {
+      var l = (r.linur || []).map(function (x) { return '<div class="ana-rk-l"><span>' + (x.qty > 1 ? x.qty + ' × ' : '') + esc(x.texti) + '</span><span>' + (x.kr == null ? '' : krona(x.kr) + ' kr') + '</span></div>'; }).join('');
+      return '<div class="ana-skjal"><div class="ana-rk-haus"><span><strong>Reikningur ' + esc(r.num) + '</strong><small>' + esc(dagsStutt(r.dags)) + (r.greitt ? ' · greitt' : '') + '</small></span><span class="ana-rk-tk">' +
+        (r.slod ? '<a class="ana-b" href="' + esc(r.slod) + '" target="_blank" rel="noopener">PDF</a>' : '') + takki('velja', 'Taka út', ' data-id="' + p.digest_id + '" data-num=""') + '</span></div>' + l +
+        '<div class="ana-rk-l ana-rk-samt"><span>Samtals með vsk</span><span>' + krona(r.kr) + ' kr</span></div>' +
+        (r.passar === 'naerri' ? '<small>Upphæðinni í póstinum munar ' + r.munur + ' kr.</small>' : '') + '</div>';
+    }
+    if (!(sk.spyr || REIKN_FLOKKAR[p.flokkur])) return '';
+    if (sk.villa) return '<div class="ana-skjal"><strong>Reikningar</strong><small>Náði ekki í reikningana: ' + esc(sk.villa) + '</small></div>';
+    var allir = sk.reikningar || [];
+    if (!allir.length) return '<div class="ana-skjal"><strong>Reikningar</strong><small>Enginn reikningur fannst á ' + esc((sk.kts || []).join(', ') || 'þennan sendanda') + '.</small></div>';
+    var passa = allir.filter(function (x) { return x.passar; }), synd = passa.length ? passa : allir.slice(0, 3);
+    return '<div class="ana-skjal _listi"><strong>' + (passa.length ? 'Reikningurinn sem spurt er um' : 'Enginn passar · nýjustu reikningar') + '</strong>' + synd.map(function (x) { return reiknRod(p, x); }).join('') + '</div>';
+  }
+  function fleiriHtml(p) {
     var f = flokkur(p.flokkur) || { heiti: p.flokkur, verkferli: [] }, fl = (S.gogn && S.gogn.flokkar) || [];
     var val = '<label class="ana-lb">Flokkur<select class="ana-sel" data-ana-sel="flokka" data-id="' + p.digest_id + '">' + fl.map(function (x) {
       return '<option value="' + esc(x.lykill) + '"' + (x.lykill === p.flokkur ? ' selected' : '') + '>' + esc(x.heiti) + '</option>';
     }).join('') + '</select></label>';
-    return '<div class="ana-op">' +
-      '<div class="ana-skeyti"><div class="ana-sm">' + esc(p.netfang) + ' → ' + esc(HOLF[p.holf] || p.holf) + ' · ' + esc(dagsIs(p.barst)) + (p.fjoldi > 1 ? ' · ' + p.fjoldi + ' skeyti ósvöruð' : '') + (p.vidhengi ? ' · með viðhengi' : '') + '</div>' +
-      '<pre>' + esc(p.texti || '(enginn texti)') + '</pre></div>' +
+    return '<div class="ana-fleiri">' +
       '<h4>Af hverju ' + esc(p.liggur.heiti.toLowerCase()) + '</h4><p class="ana-ast">' + esc(p.liggur.astaedur.join(' · ') || 'engin sérstök ástæða') + '</p>' +
       val + (p.flokkad_af === 'agnar' ? '<p class="ana-sm">Þú valdir þennan flokk.</p>' : (p.flokk_ord && p.flokk_ord.length ? '<p class="ana-sm">Þekkt á: ' + esc(p.flokk_ord.join(', ')) + '</p>' : '')) +
       '<h4>Verkferlið</h4>' + ((f.verkferli || []).length ? '<ol class="ana-vf">' + f.verkferli.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol>' : '<p class="ana-tom">Ekkert verkferli skráð.</p>') +
       (f.agent ? '<p class="ana-sm">Verkið á bak við svarið: ' + esc(f.agent) + '</p>' : '') +
-      '<h4>Svarið</h4>' + drogHtml(p) +
       '<h4>Kennt um þennan flokk</h4>' + kennsluListi(kennslaFyrir(p.flokkur)) + kennaReitur('p' + p.digest_id, p.flokkur) +
-      '<div class="ana-rod ana-lok">' + takki('stada', 'Búið að svara', ' data-id="' + p.digest_id + '" data-stada="svarad"') + takki('stada', 'Þarf ekkert svar', ' data-id="' + p.digest_id + '" data-stada="sleppt"') +
-      takki('ekki_kunni', 'Ekki viðskiptavinur', ' data-id="' + p.digest_id + '"', 'ana-vara') + '</div></div>';
+      '<div class="ana-rod ana-lok">' + takki('semja', 'Semja svarið aftur', ' data-id="' + p.digest_id + '"') + takki('stada', 'Búið að svara', ' data-id="' + p.digest_id + '" data-stada="svarad"') +
+      takki('stada', 'Þarf ekkert svar', ' data-id="' + p.digest_id + '" data-stada="sleppt"') + takki('ekki_kunni', 'Ekki viðskiptavinur', ' data-id="' + p.digest_id + '"', 'ana-vara') + '</div></div>';
+  }
+  function einnHtml(p) {
+    var id = p.digest_id, rec = einnRec(id), g = (rec && rec.gogn) || null, sv = g && g.svar, semur = !!S.bidur['semja:' + id];
+    var spurning = String(p.texti || '').split(/\n(?=\s*(?:kv\.?|kveðja|með (?:bestu )?kveðju|bestu kveðjur|best regards|mvh)(?=[\s,]|$))/i)[0].trim() || p.texti || '(enginn texti)';
+    var haus = '<header class="ana-e-h">' + takki('til_baka', '‹ Til baka') + '<span><b>' + esc(p.kunni ? p.kunni.nafn : p.fra) + '</b><small>' + esc(p.netfang) + ' · ' + esc(dagsIs(p.barst).slice(0, 5)) + '</small></span>' +
+      '<button type="button" class="ana-b"' + T5 + ' data-ana="fleiri" aria-expanded="' + !!S.fleiri + '">' + (S.fleiri ? 'Loka' : 'Fleiri') + '</button></header>';
+    var midja = '<h4 class="ana-e-t">Spurningin</h4><div class="ana-e-q"><strong>' + esc(p.efni) + '</strong>' + esc(spurning) + '</div>';
+    if (!g) midja += rec && rec.stada === 'villa' ? '<div class="ana-msg">Náði ekki í svarið (' + esc(rec.villa) + ').</div>' : '<div class="ana-skjal _listi"><small>Leita að skjalinu og svarinu…</small></div>';
+    else midja += skjalHtml(p, g);
+    var leidb = semur ? 'Anastasia semur svarið…' : (g && !sv ? 'Skrifaðu svarið hér.' : '');
+    midja += '<h4 class="ana-e-t">Svarið' + (semur ? ' · í smíðum' : '') + '</h4><textarea class="ana-ta ana-e-ta" data-ana-texti="s' + id + '" aria-label="Svarið" placeholder="' + esc(leidb) + '">' + esc(svarTexti(id)) + '</textarea>';
+    if (S.fleiri) midja += fleiriHtml(p);
+    var fot = '', tilr = sv && sv.sidasta_tilraun ? '<p class="ana-e-note _villa">' + esc(sv.sidasta_tilraun) + '</p>' : '';
+    var skb = S.skilabod ? '<p class="ana-e-note' + (S.skilabod.villa ? ' _villa' : '') + '">' + esc(S.skilabod.texti) + '</p>' : '';
+    if (g && sv && sv.hvar === 'afgreidsla' && sv.stada === 'tilbuid') {
+      var vopn = S.vopnad === id, upptekid = S.sendi === id;
+      fot = tilr + '<button type="button" class="ana-e-senda' + (vopn ? ' _vopn' : '') + '"' + T5 + ' data-ana="senda" data-id="' + id + '"' + (upptekid || semur ? ' disabled' : '') + '>' +
+        esc(upptekid ? 'Sendi…' : vopn ? 'Ýttu aftur til að senda til ' + ((sv.til || [])[0] || p.netfang) : (fylgir(g) ? 'Senda svar með reikningnum' : 'Senda svar')) + '</button>';
+    } else if (g && sv && sv.hvar === 'afgreidsla') {
+      fot = '<p class="ana-e-note">Þetta svar er ' + esc(sv.stada === 'i_vinnslu' ? 'í sendingu' : sv.stada) + '.</p>';
+    } else if (g && !g.sendist) {
+      fot = '<p class="ana-e-note">Hólfið ' + esc(HOLF[p.holf] || p.holf) + ' sendist ekki úr kerfinu. Afritaðu svarið og sendu úr pósthólfinu.</p>' +
+        '<button type="button" class="ana-e-senda _afrita"' + T5 + ' data-ana="afrita" data-id="' + id + '">Afrita svarið</button>';
+    } else if (g && !semur) {
+      fot = '<button type="button" class="ana-e-senda _afrita"' + T5 + ' data-ana="semja" data-id="' + id + '">Semja svar</button>';
+    }
+    return '<div class="ana-einn" role="dialog" aria-label="Svara pósti">' + haus + '<div class="ana-e-body">' + midja + '</div><footer class="ana-e-f">' + skb + fot + '</footer></div>';
   }
   function spjald(p) {
     var opid = S.opid === p.digest_id, f = flokkur(p.flokkur);
@@ -123,7 +196,7 @@
       '<span class="ana-fra">' + esc(p.kunni ? p.kunni.nafn : p.fra) + (p.kunni && p.fra && p.kunni.nafn !== p.fra ? ' <small>· ' + esc(p.fra) + '</small>' : '') + (p.kunni ? '' : ' <small>· óþekktur sendandi</small>') + '</span>' +
       '<span class="ana-efni">' + esc(p.efni) + '</span>' +
       (opid ? '' : '<span class="ana-stutt">' + esc(String(p.texti || '').replace(/\s+/g, ' ').slice(0, 140)) + '</span>') +
-      '</button>' + (opid ? opidHtml(p) : '') + '</article>';
+      '</button></article>';
   }
   function kennsluSpjald() {
     var g = S.gogn, alm = (g.kennsla || []).filter(function (k) { return !k.flokkur; });
@@ -143,12 +216,15 @@
       '</div></div><button type="button" class="ana-uppf"' + T5 + ' data-ana="uppfaera" aria-label="Sækja aftur"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? '…' : 'Sækja') + '</button></header>';
     if (S.villa) return '<div class="ana">' + haus + '<div class="ana-msg">' + esc(S.villa.texti) + (S.villa.inn ? ' <a href="/innskraning.html?next=' + encodeURIComponent('/#' + NAV_KEY) + '">Skrá inn</a>' : '') + '</div></div>';
     if (!g) return '<div class="ana">' + haus + '<div class="ana-beina"></div><div class="ana-beina"></div><div class="ana-beina"></div></div>';
+    var opinn = S.opid != null ? postur(S.opid) : null;
+    if (S.opid != null && !opinn) S.opid = null;
+    if (opinn) return '<div class="ana">' + einnHtml(opinn) + '</div>';
     var l = sia(g.postar, S.sia);
     var fl = '<div class="ana-flis" role="toolbar" aria-label="Sía">' + flisar(g).map(function (x) {
       return '<button type="button"' + T5 + ' data-ana="sia" data-v="' + esc(x[0]) + '" aria-pressed="' + (S.sia === x[0]) + '">' + esc(x[1]) + ' <b>' + x[2] + '</b></button>';
     }).join('') + '<button type="button"' + T5 + ' data-ana="kennsla" aria-pressed="' + S.kennslaOpin + '">Flokkar og kennsla</button></div>';
     var sl = g.sleppt || {}, ek = sl.ekki_kunni || {}, ekN = Object.keys(ek).reduce(function (a, k) { return a + ek[k]; }, 0);
-    var fot = '<p class="ana-fot">Síðustu ' + g.dagar + ' dagar, fimm hólf: ' + (sl.alls || 0) + ' póstar komu inn. ' + ekN + ' eru ekki frá viðskiptavinum, ' + (sl.svarad || 0) + ' er búið að svara, ' +
+    var fot = '<p class="ana-fot">Síðustu ' + g.dagar + ' dagar, hólf Slökkvitækis: ' + (sl.alls || 0) + ' póstar komu inn. ' + ekN + ' eru ekki frá viðskiptavinum, ' + (sl.svarad || 0) + ' er búið að svara, ' +
       (sl.afgreitt || 0) + ' afgreiddir hér eða í Tilbúnum verkum.</p>';
     return '<div class="ana">' + haus + fl + (S.skilabod ? '<div class="ana-msg ' + (S.skilabod.villa ? '' : 'ana-okm') + '">' + esc(S.skilabod.texti) + '</div>' : '') +
       (S.kennslaOpin ? kennsluSpjald() : '') +
@@ -168,7 +244,45 @@
       case 'uppfaera': skilabod(null); saekja(); return true;
       case 'sia': S.sia = el.getAttribute('data-v') || 'allt'; S.opid = null; tilkynna(); return true;
       case 'kennsla': S.kennslaOpin = !S.kennslaOpin; tilkynna(); return true;
-      case 'opna': S.opid = S.opid === id ? null : id; tilkynna(); return true;
+      case 'opna': S.opid = id; S.fleiri = false; S.vopnad = null; skilabod(null); saekjaEinn(id); tilkynna(); return true;
+      case 'til_baka': S.opid = null; S.fleiri = false; S.vopnad = null; skilabod(null); tilkynna(); return true;
+      case 'fleiri': S.fleiri = !S.fleiri; tilkynna(); return true;
+      case 'velja': {
+        var num = el.getAttribute('data-num') || null, fyrri = (einnRec(id) && einnRec(id).gogn && einnRec(id).gogn.svar && einnRec(id).gogn.svar.texti) || '';
+        S.bidur['velja:' + id] = true; skilabod(null); tilkynna();
+        senda({ adgerd: 'velja', digest_id: id, num: num }).then(function () {
+          delete S.bidur['velja:' + id];
+          // Eigin texti er aldrei yfirskrifaður: reiturinn fylgir nýja svarinu aðeins ef honum var ekki breytt.
+          if (S.texti['s' + id] == null || String(S.texti['s' + id]).trim() === String(fyrri).trim()) delete S.texti['s' + id];
+          saekjaEinn(id, true);
+        }).catch(function (e) { delete S.bidur['velja:' + id]; skilabod('Tókst ekki: ' + (e && e.message || e), true); tilkynna(); });
+        return true;
+      }
+      case 'senda': {
+        var rc = einnRec(id), sv = rc && rc.gogn && rc.gogn.svar;
+        if (!sv || sv.hvar !== 'afgreidsla' || S.sendi) return true;
+        if (!String(svarTexti(id)).trim()) { skilabod('Svarið er tómt. Ekkert sent.', true); tilkynna(); return true; }
+        if (S.vopnad !== id) { S.vopnad = id; clearTimeout(S._vt); S._vt = setTimeout(function () { if (S.vopnad === id) { S.vopnad = null; tilkynna(); } }, 6000); tilkynna(); return true; }
+        S.vopnad = null; S.sendi = id; skilabod(null); tilkynna();
+        var til = (sv.til || [])[0] || '';
+        fetch('/api/afgreidsla', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: sv.id, adgerd: 'framkvaema', texti: svarTexti(id) }) })
+          .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { j._status = r.status; return j; }); })
+          .then(function (j) {
+            S.sendi = null;
+            if (j._status === 200 && j.ok) {
+              if (S.gogn) S.gogn.postar = S.gogn.postar.filter(function (x) { return x.digest_id !== id; });
+              delete S.texti['s' + id]; delete S.einn[id]; S.opid = null;
+              skilabod('Sent' + (til ? ' til ' + til : '') + ' kl. ' + klukka(Date.now()) + '.'); tilkynna(); saekja();
+            } else if (j.urelt) { S.opid = null; delete S.einn[id]; skilabod((j.error || 'Svarið á ekki lengur við') + ' Ekkert sent.', true); tilkynna(); saekja(); }
+            else { skilabod(j.error || ('Villa ' + j._status + '. Ekkert sent.'), true); saekjaEinn(id, true); tilkynna(); }
+          })
+          .catch(function (e) {
+            // Svarið barst ekki: óvíst hvort þjónninn sendi. Aldrei segja „ekkert gerðist“; staðan er sótt.
+            S.sendi = null; skilabod('Netvilla: óvíst hvort svarið fór. Staðan er sótt aftur; ýttu ekki aftur fyrr en hún er komin. (' + String((e && e.message) || e) + ')', true);
+            saekjaEinn(id, true); tilkynna();
+          });
+        return true;
+      }
       case 'opna_tilbuin':
         try { if (rot.App && rot.App.switchView && document.body.classList.contains('_app-mode')) { rot.App.switchView('tilbuin-verk'); } else location.hash = '#tilbuin-verk'; } catch (_) { location.hash = '#tilbuin-verk'; }
         return true;
@@ -194,18 +308,9 @@
         eftir(senda({ adgerd: 'ekki_kunni', digest_id: id }), (p ? p.netfang : 'Sendandinn') + ' er ekki viðskiptavinur: póstur þaðan kemur ekki hingað aftur.');
         return true;
       }
-      case 'semja': {
-        S.bidur['semja:' + id] = true; skilabod(null); tilkynna();
-        senda({ adgerd: 'semja', digest_id: id }).then(function (j) {
-          delete S.bidur['semja:' + id];
-          if (!j.ok) { skilabod('Drög urðu ekki til: ' + (j.astaeda || 'óþekkt ástæða'), true); tilkynna(); return; }
-          skilabod(j.hvar === 'afgreidsla' ? 'Drögin eru komin í Tilbúin verk. Þú sendir þaðan.' : 'Drögin eru komin á spjaldið.');
-          return saekja();
-        }).catch(function (e) { delete S.bidur['semja:' + id]; skilabod('Drög urðu ekki til: ' + (e && e.message || e), true); tilkynna(); });
-        return true;
-      }
+      case 'semja': S.reynt[id] = true; semja(id); return true;
       case 'afrita': {
-        var pp = postur(id), t = pp && pp.drog && pp.drog.texti;
+        var t = svarTexti(id);
         if (t && navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function () { toast('Svarið er afritað'); }, function () { toast('Náði ekki að afrita', true); });
         return true;
       }
@@ -221,7 +326,17 @@
       var t = e.target; if (!t || !t.getAttribute || t.getAttribute('data-ana-sel') !== 'flokka') return;
       eftir(senda({ adgerd: 'flokka', digest_id: Number(t.getAttribute('data-id')), flokkur: t.value }), 'Flokkurinn er leiðréttur.');
     });
-    rotin.addEventListener('focusout', function () { setTimeout(function () { if (S._bidTeikn && !ritad()) { S._bidTeikn = false; tilkynna(); } }, 0); });
+    rotin.addEventListener('focusout', function (e) {
+      // Breytt svar vistast á þjóninn þegar farið er úr reitnum (sama á öllum vélum).
+      var t = e.target, k = t && t.getAttribute && t.getAttribute('data-ana-texti'), m = k && /^s(\d+)$/.exec(k);
+      if (m) {
+        var rc = einnRec(Number(m[1])), sv = rc && rc.gogn && rc.gogn.svar;
+        if (sv && sv.hvar === 'afgreidsla' && sv.stada === 'tilbuid' && String(t.value) !== String(sv.texti || '')) {
+          var nyr = String(t.value);
+          fetch('/api/afgreidsla', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: sv.id, adgerd: 'vista', texti: nyr }) })
+            .then(function (r) { if (r.ok) sv.texti = nyr; }).catch(function () {});
+        }
+      } setTimeout(function () { if (S._bidTeikn && !ritad()) { S._bidTeikn = false; tilkynna(); } }, 0); });
   }
   function ritad() {
     var a = document.activeElement;
@@ -296,6 +411,40 @@
       A + ' .ana-bid{margin:4px 0;font-weight:700;color:#3a4250}',
       A + ' .ana-fot{margin:14px 14px 24px;font-size:13px;color:#4a5361}',
       A + ' .ana-beina{height:96px;margin:10px 12px;border-radius:12px;background:rgba(255,255,255,.6);border:1px solid rgba(20,24,34,.1)}',
+      A + ' .ana-einn{display:flex;flex-direction:column;min-height:620px;background:#e2e6ec;border-radius:12px;overflow:hidden;border:1px solid rgba(20,24,34,.16)}',
+      A + ' .ana-e-h{flex:none;display:flex;align-items:center;gap:10px;padding:8px 10px;background:linear-gradient(180deg,#2b2e35 0%,#191b20 100%);color:#fff}',
+      A + ' .ana-e-h .ana-b{flex:none;background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.3);color:#fff}',
+      A + ' .ana-e-h>span{flex:1 1 auto;min-width:0}',
+      A + ' .ana-e-h b,' + A + ' .ana-e-h small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff}',
+      A + ' .ana-e-h b{font-size:15px}',
+      A + ' .ana-e-h small{font:12px ' + MONO + ';color:#c3cad6}',
+      A + ' .ana-e-body{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:8px;padding:10px;overflow-y:auto}',
+      A + ' .ana-e-t{flex:none;margin:2px 2px -3px;font:700 11px ' + MONO + ';letter-spacing:.12em;text-transform:uppercase;color:#3a4250}',
+      A + ' .ana-e-q{flex:none;max-height:20vh;overflow-y:auto;background:#fff;border:1px solid rgba(20,24,34,.16);border-radius:9px;padding:9px 12px;font-size:15px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}',
+      A + ' .ana-e-q strong{display:block;margin-bottom:4px}',
+      A + ' .ana-skjal{flex:none;background:#fff;border:1px solid #8a6218;border-radius:9px;padding:8px 12px;color:#1f2530}',
+      A + ' .ana-skjal._listi{border-color:rgba(20,24,34,.2)}',
+      A + ' .ana-skjal small{display:block;font-size:13px;line-height:1.4;color:#3a4250;margin-top:3px}',
+      A + ' .ana-rk-haus,' + A + ' .ana-rk-l1{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:15px}',
+      A + ' .ana-rk-haus strong{display:block}',
+      A + ' .ana-rk-tk{display:flex;gap:6px;margin-left:auto}',
+      A + ' .ana-rk-tk .ana-b{min-width:56px}',
+      A + ' .ana-b.ana-graen{background:linear-gradient(180deg,#2d8a4e,#1f6b3c);border-color:#0b3519;color:#fff}',
+      A + ' .ana-rk-rod{margin-top:8px;padding:8px 10px;border-radius:8px;border:1px solid rgba(20,24,34,.18)}',
+      A + ' .ana-rk-rod._passar{border-color:#8a6218;background:#fbf3dd}',
+      A + ' .ana-rk-l{display:flex;justify-content:space-between;gap:10px;font-size:14px;line-height:1.4;padding:4px 0;border-top:1px solid rgba(20,24,34,.08)}',
+      A + ' .ana-rk-l span:last-child{white-space:nowrap}',
+      A + ' .ana-rk-samt{font-weight:700;font-size:15px;border-top:1px solid rgba(20,24,34,.35)}',
+      A + ' .ana-e-ta{flex:1 0 230px;min-height:230px;margin:0;resize:none;font-size:15px;line-height:1.38;padding:8px 12px}',
+      A + ' .ana-fleiri{flex:none;background:#fff;border:1px solid rgba(20,24,34,.16);border-radius:9px;padding:2px 12px 12px}',
+      A + ' .ana-fleiri h4{margin:14px 0 4px;font:800 12px ' + SANS + ';letter-spacing:.08em;text-transform:uppercase;color:#3a4250}',
+      A + ' .ana-e-f{flex:none;padding:8px 10px calc(10px + env(safe-area-inset-bottom,0px));background:#fff;border-top:1px solid rgba(20,24,34,.2)}',
+      A + ' .ana-e-note{margin:0 0 8px;font-size:14px;line-height:1.4;color:#135c2e;font-weight:600}',
+      A + ' .ana-e-note._villa{color:#8a1c12}',
+      A + ' .ana-e-senda{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;padding:6px 12px;border-radius:10px;border:1px solid #0b3519;background:linear-gradient(180deg,#2d8a4e,#1f6b3c);color:#fff;font:700 16px ' + SANS + ';cursor:pointer}',
+      A + ' .ana-e-senda._vopn{background:linear-gradient(180deg,#c0392b,#8a1c12);border-color:#5c0f08}',
+      A + ' .ana-e-senda._afrita{background:linear-gradient(180deg,#3d4048 0%,#1c1e23 100%);border-color:#000}',
+      A + ' .ana-e-senda:disabled,' + A + ' .ana-b:disabled{opacity:.5}',
       A + ' button:focus-visible,' + A + ' a:focus-visible,' + A + ' select:focus-visible,' + A + ' textarea:focus-visible,' + A + ' summary:focus-visible{outline:2px solid #b42318;outline-offset:2px}',
     ].join('\n');
   }
@@ -305,6 +454,7 @@
     if (document.getElementById('_ana562-css')) return;
     var st = document.createElement('style'); st.id = '_ana562-css';
     st.textContent = 'html body #' + VIEW_ID + '{display:none;min-height:100vh;padding-bottom:96px;background:#e2e6ec;background-image:linear-gradient(180deg,#e8ebf0 0%,#dce1e8 100%)}html body #' + VIEW_ID + '.active{display:block}' +
+      '#' + VIEW_ID + ' .ana-einn{position:fixed;top:0;right:0;bottom:0;left:0;z-index:2147482000;border:0;border-radius:0;min-height:0}' +
       '#_app-nav ._app-tab[data-k="' + NAV_KEY + '"]{position:relative}#_app-nav ._app-tab[data-k="' + NAV_KEY + '"][data-ana-n]::after{content:attr(data-ana-n);position:absolute;top:4px;right:6px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#a1161a;color:#fff;font:700 11px/18px "JetBrains Mono",monospace;text-align:center}\n' + css();
     (document.head || document.documentElement).appendChild(st);
   }
@@ -364,7 +514,7 @@
     rot.addEventListener('hashchange', function () { if ((location.hash || '').replace(/^#/, '') === NAV_KEY) open(); });
   }
 
-  rot.Anastasia = { version: '562', S: S, html: html, css: css, smellur: smellur, festa: festa, tryggja: tryggja, saekja: saekja, open: open,
+  rot.Anastasia = { version: '562b', einnHtml: einnHtml, fylgir: fylgir, S: S, html: html, css: css, smellur: smellur, festa: festa, tryggja: tryggja, saekja: saekja, open: open,
     vakta: function (f) { if (typeof f === 'function' && hlustarar.indexOf(f) < 0) hlustarar.push(f); },
     fjoldi: function () { return S.gogn ? (S.gogn.taln.strax || 0) + (S.gogn.taln.i_dag || 0) : null; }, sia: sia, flisar: flisar };
   if (typeof document === 'undefined') return;

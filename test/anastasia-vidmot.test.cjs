@@ -30,14 +30,14 @@ const GOGN = () => ({
   kennsla: [{ id: 7, flokkur: null, regla: 'Byrja á Góðan daginn', kennt_af: 'Agnar' }, { id: 8, flokkur: 'hreyfingarlisti', regla: 'Listinn fylgir sem PDF', kennt_af: 'Agnar' }],
   postar: [
     { digest_id: 1, holf: 'eldklar@eldklar.is', fra: '<img src=x onerror=alert(1)>Jón', netfang: 'jon@example.is', efni: 'Ósátt <b>mjög</b>', texti: '<script>x</script>', barst: '2026-12-11T10:00:00Z', fjoldi: 1, flokkur: 'kvortun', flokkad_af: 'regla', flokk_ord: ['ósátt'], svara: true, sendist: true, kunni: null, drog: null, liggur: { stig: 95, merki: 'strax', heiti: 'Strax', astaedur: ['flokkur: Kvörtun'], dagar: 1 } },
-    { digest_id: 2, holf: 'Brunaholf@brunaholf.is', fra: 'Anna', netfang: 'anna@example.is', efni: 'Yfirlit', texti: 'Vantar hreyfingarlista', barst: '2026-12-12T10:00:00Z', fjoldi: 1, flokkur: 'hreyfingarlisti', flokkad_af: 'regla', flokk_ord: [], svara: true, sendist: false, kunni: { nafn: 'Dæmi ehf', kt: '000000-0000' }, drog: null, liggur: { stig: 65, merki: 'i_dag', heiti: 'Í dag', astaedur: [], dagar: 0 } },
+    { digest_id: 2, holf: 'slokkvitaeki@brunaholf.is', fra: 'Anna', netfang: 'anna@example.is', efni: 'Yfirlit', texti: 'Vantar hreyfingarlista', barst: '2026-12-12T10:00:00Z', fjoldi: 1, flokkur: 'hreyfingarlisti', flokkad_af: 'regla', flokk_ord: [], svara: true, sendist: false, kunni: { nafn: 'Dæmi ehf', kt: '000000-0000' }, drog: null, liggur: { stig: 65, merki: 'i_dag', heiti: 'Í dag', astaedur: [], dagar: 0 } },
   ],
 });
 
-test('ein heimild: aðeins /api/anastasia, engin sendileið í skránni', () => {
-  assert.deepEqual([...new Set([...K.matchAll(/fetch\(([A-Za-z'"\/-]+)/g)].map((m) => m[1]))], ['API']);
+test('tvær heimildir og ekki fleiri: /api/anastasia, og sendingin um /api/afgreidsla (athuganir þjónsins)', () => {
+  assert.deepEqual([...new Set([...K.matchAll(/fetch\(([A-Za-z'"\/-]+)/g)].map((m) => m[1]))].sort(), ["'/api/afgreidsla'", 'API']);
   assert.match(K, /API = '\/api\/anastasia'/);
-  assert.ok(!/gmail-send|email-send|postur-senda|adgerd: 'framkvaema'/.test(K), 'Anastasia sendir aldrei póst');
+  assert.ok(!/gmail-send|email-send|postur-senda/.test(K), 'Anastasia sendir aldrei framhjá Afgreiðslunni');
 });
 
 test('spjöld: texti úr pósti er afmáður; flokkur, forgangur og þekktur kúnni sjást', () => {
@@ -51,15 +51,48 @@ test('spjöld: texti úr pósti er afmáður; flokkur, forgangur og þekktur kú
   assert.ok(h.indexOf('data-id="1"') < h.indexOf('data-id="2"'), 'röðin er röð þjónsins (mest liggur á efst)');
 });
 
-test('opið spjald: verkferli, kennsla flokksins + almenn, kennslureitur, flokkaval, engin sending', () => {
-  const { A } = hlada(); A.S.gogn = GOGN(); A.S.opid = 2;
+const EINN = () => ({ ok: true, digest_id: 1, sendist: true,
+  skjal: { spyr: true, kts: ['000000-0000'], sjalfval: 'R-000001', reikningar: [
+    { num: 'R-000001', kr: 21886, dags: '2026-11-20', greitt: false, passar: 'naerri', munur: 20, lysing: '', slod: 'https://example.is/r1.pdf', sendanlegt: true, linur: [{ texti: 'Yfirferð <i>tækja</i>', qty: 3, kr: 15000 }, { texti: 'Akstur', qty: 1, kr: 6886 }] },
+    { num: 'R-000002', kr: 5000, dags: '2026-10-01', greitt: true, passar: null, munur: null, lysing: 'Vara', slod: '', sendanlegt: false, linur: [] }] },
+  svar: { hvar: 'afgreidsla', id: 77, stada: 'tilbuid', texti: 'Góðan daginn,\n\nReikningurinn fylgir.\n\nKveðja,\nSlökkvitæki ehf\nslokkvitaeki@brunaholf.is', vidhengi: ['R-000001.pdf'], til: ['jon@example.is'], fra: 'eldklar@eldklar.is' } });
+
+test('einn skjár: Spurningin, Skjalið með línum og misræmi, Svarið og einn grænn takki', () => {
+  const { A } = hlada(); A.S.gogn = GOGN(); A.S.opid = 1; A.S.einn[1] = { stada: 'klar', gogn: EINN(), kl: Date.now() };
+  const h = A.html();
+  assert.ok(h.indexOf('Spurningin') < h.indexOf('Reikningur R-000001') && h.indexOf('Reikningur R-000001') < h.indexOf('>Svarið<'), 'röðin er spurning, skjal, svar');
+  assert.match(h, /3 × Yfirferð &lt;i&gt;tækja&lt;\/i&gt;/); assert.match(h, /Samtals með vsk<\/span><span>21\.886 kr/);
+  assert.match(h, /Upphæðinni í póstinum munar 20 kr\./);
+  assert.match(h, /<textarea[^>]*data-ana-texti="s1"[^>]*>Góðan daginn,/);
+  assert.match(h, /class="ana-e-senda"[^>]*data-ana="senda" data-id="1">Senda svar með reikningnum</);
+  assert.ok(!/ana-fleiri|ana-flis/.test(h), 'flokkar, verkferli og kennsla eru á bak við „Fleiri“');
+  assert.ok(!/<script>x|<img src=x/.test(h));
+});
+
+test('„Fleiri“ opnar verkferli, kennslu, flokkaval og merkingar', () => {
+  const { A } = hlada(); A.S.gogn = GOGN(); A.S.opid = 2; A.S.fleiri = true; A.S.einn[2] = { stada: 'klar', gogn: { ok: true, sendist: false, skjal: { spyr: false, reikningar: [] }, svar: { hvar: 'spjald', texti: 'Góðan daginn,', vidhengi: [] } }, kl: Date.now() };
   const h = A.html();
   assert.match(h, /<ol class="ana-vf"><li>Opna Hreyfingarlista<\/li><li>Hengja PDF við<\/li><\/ol>/);
   assert.match(h, /Listinn fylgir sem PDF/); assert.match(h, /Byrja á Góðan daginn/);
   assert.match(h, /data-ana="kenna" data-lykill="p2" data-flokkur="hreyfingarlisti"/);
   assert.match(h, /data-ana-sel="flokka" data-id="2"/);
-  assert.match(h, /sendist ekki úr kerfinu/);
   assert.match(h, /data-ana="ekki_kunni" data-id="2"/);
+  assert.match(h, /sendist ekki úr kerfinu/); assert.match(h, /data-ana="afrita" data-id="2">Afrita svarið</);
+  assert.match(h, /Enginn reikningur fannst/);   // flokkurinn hreyfingarlisti sýnir alltaf skjalið, líka þegar ekkert finnst
+});
+
+test('senda: fyrsti smellur vopnar aðeins, annar kallar á Afgreiðsluna með textanum á skjánum; tómt svar fer aldrei', async () => {
+  const { A, kollud } = hlada(); A.S.gogn = GOGN(); A.S.opid = 1; A.S.einn[1] = { stada: 'klar', gogn: EINN(), kl: Date.now() };
+  const el = { getAttribute: (k) => ({ 'data-ana': 'senda', 'data-id': '1' })[k] || null };
+  A.smellur(el);
+  assert.equal(kollud.length, 0, 'einn smellur sendir ekkert');
+  assert.match(A.html(), /Ýttu aftur til að senda til jon@example\.is/);
+  A.S.texti.s1 = 'Góðan daginn,\n\nBreytt svar.';
+  A.smellur(el);
+  assert.deepEqual(kollud[0], { url: '/api/afgreidsla', body: { id: 77, adgerd: 'framkvaema', texti: 'Góðan daginn,\n\nBreytt svar.' } });
+  const B = hlada(); B.A.S.gogn = GOGN(); B.A.S.opid = 1; B.A.S.einn[1] = { stada: 'klar', gogn: EINN(), kl: Date.now() }; B.A.S.texti.s1 = '   ';
+  B.A.smellur(el); B.A.smellur(el);
+  assert.equal(B.kollud.length, 0);
 });
 
 test('sía og flísar', () => {

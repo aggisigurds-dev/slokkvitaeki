@@ -97,3 +97,12 @@ test('starfsmannamál og undirlén kenndra léna eru ekki erindi frá kúnna; bi
   const itrekad = A.liggurA({ subject: 'Bóka skoðun', body_preview: 'Hef ekki fengið svar, þetta liggur á', received_at: '2026-12-10T12:00:00Z' }, { liggur_a: 'i_dag', heiti: 'Bóka' }, { nu });
   assert.strictEqual(itrekad.merki, 'strax');
 });
+
+test('föst uppsetning svars: eitt ávarp, punktar með •, ein undirskrift Slökkvitækis; hólfin eru þrjú', () => {
+  const A = require('../netlify/functions/_anastasia.cjs');
+  const t = A.svarSnid('Sæl Stína,\n\nReikningurinn er fyrir þetta:\n- yfirferð\n* akstur\n\n\n\nMeð kveðju,\nJón\nBrunahólf ehf');
+  assert.strictEqual(t, 'Góðan daginn,\n\nReikningurinn er fyrir þetta:\n• yfirferð\n• akstur\n\nKveðja,\nSlökkvitæki ehf\nslokkvitaeki@brunaholf.is');
+  assert.strictEqual(A.svarSnid(t), t, 'tvisvar gefur sama texta');
+  assert.match(A.svarSnid('Við komum á þriðjudag.'), /^Góðan daginn,\n\nVið komum á þriðjudag\.\n\nKveðja,\nSlökkvitæki ehf\nslokkvitaeki@brunaholf\.is$/);
+  assert.deepStrictEqual(A.HOLF, ['eldklar@eldklar.is', 'bokhald@eldklar.is', 'slokkvitaeki@brunaholf.is']);
+});

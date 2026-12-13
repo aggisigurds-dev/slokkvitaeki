@@ -41,7 +41,7 @@ export default async (req) => {
   const instruction = String(body.instruction || '').slice(0, 400);
   // 12.12.2026 (Anastasia): reglur sem Agnar hefur kennt fyrir flokk póstsins, og uppsetning svarsins í þeim flokki.
   const kennsla = String(body.kennsla || '').slice(0, 2000);
-  const svarsnid = String(body.svarsnid || '').slice(0, 400);
+  const svarsnid = String(body.svarsnid || '').slice(0, 900);
   const brunaholf = body.felag === 'brunaholf';
 
   const fmtKr = (n) => (Math.round(Number(n) || 0)).toLocaleString('is-IS') + ' kr';

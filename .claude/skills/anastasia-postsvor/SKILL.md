@@ -1,6 +1,6 @@
 ---
 name: anastasia-postsvor
-description: Verklag Anastasiu — hvernig póstsvör til viðskiptavina eru sett upp út frá pósti hólfanna fimm. Hvað telst erindi frá viðskiptavini, hvernig það er flokkað, hvað liggur á, hvaða verkferli hver flokkur setur af stað (finna og senda reikning, hreyfingarlisti, reikningur á aðra kennitölu, krafa, skoðun, tilboð, skýrsla, samningur, kvörtun), hvernig drög eru samin og sett í Tilbúin verk, og hvernig Agnar kennir. Notaðu þegar svara á kúnnapósti, þegar Agnar kennir svar eða leiðréttir flokk, eða þegar bæta á við flokki. Kveikjuorð: Anastasia, póstsvör, svara kúnna, kenna svar, svarflokkur, hvað liggur á, drög að svari, senda reikning, hreyfingarlisti, önnur kennitala.
+description: Verklag Anastasiu — hvernig póstsvör til viðskiptavina eru sett upp út frá pósti hólfa Slökkvitækis ehf (þrjú hólf). Hvað telst erindi frá viðskiptavini, hvernig það er flokkað, hvað liggur á, hvaða verkferli hver flokkur setur af stað (finna og senda reikning, hreyfingarlisti, reikningur á aðra kennitölu, krafa, skoðun, tilboð, skýrsla, samningur, kvörtun), hvernig drög eru samin og sett í Tilbúin verk, og hvernig Agnar kennir. Notaðu þegar svara á kúnnapósti, þegar Agnar kennir svar eða leiðréttir flokk, eða þegar bæta á við flokki. Kveikjuorð: Anastasia, póstsvör, svara kúnna, kenna svar, svarflokkur, hvað liggur á, drög að svari, senda reikning, hreyfingarlisti, önnur kennitala.
 ---
 
 # Anastasia — póstsvör til viðskiptavina
@@ -8,9 +8,28 @@ description: Verklag Anastasiu — hvernig póstsvör til viðskiptavina eru set
 Smíðað 12.12.2026 að beiðni Agnars. Flokkarnir voru lesnir úr innkomnum pósti hólfanna fimm 31.10.–12.12.2026
 (um 770 póstar; rúmur helmingur reyndist ekki vera frá viðskiptavinum).
 
+
+## Uppsetning svars og hólfin (Agnar 13.12.2026)
+
+Agnar: „Við þurfum ekki að svara frá brunaholf@brunaholf.is … erum bara að svara fyrir Slökkvitæki ehf." Anastasia les því
+aðeins `eldklar@eldklar.is`, `bokhald@eldklar.is` og `slokkvitaeki@brunaholf.is`. `Brunaholf@` og `bokhald@brunaholf` eru
+ekki hennar, hvað sem eldri línur í þessu skjali segja.
+
+Hvert svar er sett upp eins og fyrirmyndin sem hann sendi (svarið um R-001528), og kóðinn þvingar það (`svarSnid` í
+`_anastasia.cjs`):
+
+1. `Góðan daginn,`
+2. ein eða tvær setningar sem svara spurningunni beint
+3. atriðin sem punktalisti, hver lína byrjar á `• ` (mest 5)
+4. ein lína um hvað fylgir með
+5. `Kveðja,` / `Slökkvitæki ehf` / `slokkvitaeki@brunaholf.is`
+
+Á skjánum er erindið einn heill skjár: Spurningin, Skjalið (reikningurinn með línum, samtölu og misræmi), Svarið og einn
+grænn takki. Flokkur, verkferli, kennsla og merkingar eru á bak við „Fleiri". Sendingin fer um `/api/afgreidsla` með
+athugunum þjónsins og tveimur smellum; `slokkvitaeki@brunaholf.is` sendist ekki úr kerfinu og fær „Afrita svarið".
+
 ## 1. Hvaða póstur er þinn
-Hólfin fimm: `eldklar@eldklar.is`, `bokhald@eldklar.is`, `Brunaholf@brunaholf.is`, `bokhald@brunaholf.is`,
-`slokkvitaeki@brunaholf.is`. Aðeins `folder='INBOX'`. Aldrei einkapóstur Agnars og aldrei `brunaholfehf@gmail.com`.
+Hólfin þrjú (Slökkvitæki ehf): `eldklar@eldklar.is`, `bokhald@eldklar.is`, `slokkvitaeki@brunaholf.is`. Aðeins `folder='INBOX'`. Aldrei einkapóstur Agnars og aldrei `brunaholfehf@gmail.com`.
 
 Póstur er **ekki** frá viðskiptavini (reglurnar eru `ekkiKunni()` í `_anastasia.cjs`) þegar hann er:
 innanhúss (`@brunaholf.is`, `@eldklar.is`) · sjálfvirkur (noreply, sjálfvirkt svar, málsnúmer) · reikningur, pöntun
@@ -80,7 +99,7 @@ berðu `taln.alls` og `sleppt` saman við beina talningu í `email_digest`. Tóm
 ```sql
 select e.id, e.account, e.sender_email, e.subject, e.received_at
 from email_digest e
-where e.account in ('eldklar@eldklar.is','bokhald@eldklar.is','Brunaholf@brunaholf.is','bokhald@brunaholf.is','slokkvitaeki@brunaholf.is')
+where e.account in ('eldklar@eldklar.is','bokhald@eldklar.is','slokkvitaeki@brunaholf.is')
   and e.folder = 'INBOX' and e.received_at > now() - interval '21 days'
   and not exists (select 1 from email_digest s where s.folder = 'SENT' and s.received_at > e.received_at
                   and (s.thread_id = e.thread_id or s.to_addresses ilike '%' || e.sender_email || '%'))
