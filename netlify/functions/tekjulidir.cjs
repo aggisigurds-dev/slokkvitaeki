@@ -12,12 +12,20 @@ const P = require('./_portal.cjs');
 const H = require('./_starfshlid.cjs');
 const TL = require('./_tekjulidir.cjs');
 const { lesaSolugogn } = require('./_sl-lestur.cjs');
+const { stolpiSynduSolur, tekjulidirStolpi, sameinaStolpa } = require('./_tekjulidir-stolpi.cjs');
 
 async function lesa(nu) {
   const g = await lesaSolugogn({ vorur: true });
   const nuIso = nu.toISOString();
   const r = TL.tekjulidir(g, nuIso);
-  return { maelt_at: nuIso, ...r, skilgreining: TL.SKILGREINING, hopar_heiti: TL.HOPAR };
+  // 13.12.2026 (Agnar: „tól sem getur lesið fyrri hluta ársins 2026 … til að fá skiptinguna"): mánuðir FYRIR
+  // T.SL_FRA eiga enga línu í `solur` (appið var ekki í notkun) — lagt OFAN Á r úr Stólpa-reikningum sem þegar eru
+  // lesnir (reikningslinur). Valkvætt: vantar lesturinn (t.d. net-villa) stendur r óbreytt, eins og fyrir þessa
+  // breytingu — aldrei fellt fyrir það, aldrei tölur sem líta út eins og 0.
+  let stolpiVilla = null;
+  try { sameinaStolpa(r, tekjulidirStolpi(await stolpiSynduSolur())); }
+  catch (e) { stolpiVilla = String((e && e.message) || e).slice(0, 200); }
+  return { maelt_at: nuIso, ...r, skilgreining: TL.SKILGREINING, hopar_heiti: TL.HOPAR, stolpi_villa: stolpiVilla };
 }
 
 exports.handler = async (event) => {
