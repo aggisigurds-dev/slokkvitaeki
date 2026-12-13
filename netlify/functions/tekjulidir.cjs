@@ -25,7 +25,11 @@ async function lesa(nu) {
   let stolpiVilla = null;
   try { sameinaStolpa(r, tekjulidirStolpi(await stolpiSynduSolur())); }
   catch (e) { stolpiVilla = String((e && e.message) || e).slice(0, 200); }
-  return { maelt_at: nuIso, ...r, skilgreining: TL.SKILGREINING, hopar_heiti: TL.HOPAR, stolpi_villa: stolpiVilla };
+  // 13.12.2026: Stólpa-línurnar (Jan-Apr 2026) koma úr hleðsluáætlun-lestrinum, sem er ENN Í GANGI — talan hér
+  // hækkar þar til hann er búinn og má um tíma vera LÆGRI en Rekstrarskýrsla Brunahólfs sýnir fyrir sömu mánuði
+  // (hún les alla stolpi_reikningar.upphaed beint, óháð því hvort reikningslinur er lesið). Ekki villa — fyrirvari.
+  const stolpiFyrirvari = 'Jan-Apr 2026 koma úr Stólpa-reikningum sem hleðsluáætlun-vélin er að lesa línu fyrir línu — talan hækkar þar til lesturinn er búinn og getur um tíma verið lægri en á Rekstrarskýrslu.';
+  return { maelt_at: nuIso, ...r, skilgreining: TL.SKILGREINING, hopar_heiti: TL.HOPAR, stolpi_villa: stolpiVilla, stolpi_fyrirvari: stolpiVilla ? null : stolpiFyrirvari };
 }
 
 exports.handler = async (event) => {
