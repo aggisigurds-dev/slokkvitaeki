@@ -373,15 +373,12 @@
       '@container t5 (min-width:900px){' + H + ' section.links{flex-wrap:wrap!important;overflow-x:visible!important}}',
       '@container t5 (max-width:899px){' + H + ' section.links .lk-akt{position:sticky;right:0;flex:none;flex-wrap:nowrap;gap:6px;padding-left:8px;background:#fff;box-shadow:-10px 0 10px -8px rgba(2,25,60,.35)}}',
       // Yfirsýnin: textar skárust af spjöldunum (mælt 13.12 á 1600 px og á síma: „70 á eftir áætlun", „Opna",
-      // „37 % af nóv.", „m. vsk"). Fótur, talnalína og merki brotna í stað þess að skerast; á síma fer mælirinn
-      // ofan á töluna.
+      // „37 % af nóv.", „m. vsk"). Fótur og talnalína brotna í stað þess að skerast. Ársþjónustuspjaldið sjálft er í 523.
       H + ' .yr-row{flex-wrap:wrap}',
       H + ' .yr-kf{flex-wrap:wrap;white-space:normal;overflow:visible;row-gap:2px}',
-      H + ' .yr-hero .yr-kp{white-space:normal;height:auto;min-height:23px;padding:3px 10px;line-height:1.25;border-radius:10px}',
       H + ' .yr-seg button{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}',   // punktarnir sátu ofan á „Gögn/Kerfi/Klára"
       '@container yr (min-width:1151px) and (max-width:1500px){' + H + ' .yr-kl{letter-spacing:.02em;gap:5px;font-size:11px}' + H + ' .yr-kl em{font-size:10px}}',
-      '@container yr (max-width:560px){' + H + ' .yr-hero .yr-ars{flex-direction:column;align-items:center;gap:4px;text-align:center}' +
-        H + ' .yr-kl{letter-spacing:.02em;gap:5px;font-size:11px}' + H + ' .yr-kl em{font-size:10px}}',
+      '@container yr (max-width:560px){' + H + ' .yr-kl{letter-spacing:.02em;gap:5px;font-size:11px}' + H + ' .yr-kl em{font-size:10px}}',
       // Flipastikan.
       '.sj{margin:14px 0 12px}',
       '.sj-tabs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px;border-radius:14px;background:#fff;box-shadow:' + SH + '}',
