@@ -85,3 +85,15 @@ test('svarað: sami þráður eða sami viðtakandi og efni, aðeins EFTIR póst
   assert.equal(A.svarad(e, [{ to_addresses: 'gjaldkeri@example.is', subject: 'RE: Reikningur', thread_id: 't9', received_at: '2026-12-09T11:00:00Z' }]), false);
   assert.equal(A.svarad(e, [{ to_addresses: 'gjaldkeri@example.is', subject: 'Allt annað mál', thread_id: 't9', received_at: '2026-12-10T11:00:00Z' }]), false);
 });
+
+test('starfsmannamál og undirlén kenndra léna eru ekki erindi frá kúnna; bið ein lyftir ekki í Strax', () => {
+  const A = require('../netlify/functions/_anastasia.cjs');
+  assert.strictEqual(A.ekkiKunni({ sender_email: 'jon@stettarfelag.is', subject: 'RE: Krafa um greiðslu launa í uppsagnarfresti' }, new Set()), 'starfsmannamál');
+  assert.strictEqual(A.ekkiKunni({ sender_email: 'x@info.teya.com', subject: 'Hæ' }, new Set(['teya.com'])), 'kennt: ekki kúnni');
+  assert.strictEqual(A.ekkiKunni({ sender_email: 'x@ekkiteya.com', subject: 'Hæ' }, new Set(['teya.com'])), null);
+  const nu = Date.parse('2026-12-13T12:00:00Z');
+  const gamalt = A.liggurA({ subject: 'Bóka skoðun', body_preview: 'Getið þið komið?', received_at: '2026-11-25T12:00:00Z' }, { liggur_a: 'i_dag', heiti: 'Bóka' }, { nu, kunni: true });
+  assert.strictEqual(gamalt.merki, 'i_dag');
+  const itrekad = A.liggurA({ subject: 'Bóka skoðun', body_preview: 'Hef ekki fengið svar, þetta liggur á', received_at: '2026-12-10T12:00:00Z' }, { liggur_a: 'i_dag', heiti: 'Bóka' }, { nu });
+  assert.strictEqual(itrekad.merki, 'strax');
+});
