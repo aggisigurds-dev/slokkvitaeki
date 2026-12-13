@@ -357,6 +357,9 @@
       ':host([data-stjornstod][data-thema="bh2"]) .head>div:first-child{min-height:0!important;padding:18px 28px 46px!important}',
       ':host([data-stjornstod][data-thema="bh2"]) .h1{font-size:30px!important}',
       ':host([data-stjornstod][data-thema="bh2"]) .kicker{margin:0 0 4px!important}',
+      // 13.12.2026: þjappaða hetjan lét „Ég er" lenda ofan á „Þjónustugátt" (tölva) og ofan á Hamur-línunni (sími).
+      '@container t5 (min-width:761px){:host([data-stjornstod][data-thema="bh2"]) .acts>.who{margin-bottom:6px}}',
+      '@container t5 (max-width:760px){:host([data-stjornstod][data-thema="bh2"]) .head>div:first-child{padding-bottom:92px!important}}',
       // Flýtileiðir þjappaðar í EINA línu (sama virkni, sömu takkar).
       H + ' section.links{flex-wrap:nowrap!important;overflow-x:auto;gap:6px!important;padding:6px 10px!important;border-radius:12px!important}',
       H + ' section.links>.lbl,' + H + ' section.links .lk-tomt,' + H + ' section.links .lk-m{display:none!important}',
