@@ -24,7 +24,7 @@
   if (window.Stjornstod) return;
 
   const EIGANDI = 'Agnar', CFG = 'thjonustubord5', FLIPI_LYKILL = 'stjornstod.flipi';
-  const FLIPAR = ['dagskra', 'afgreidsla', 'halinn'];
+  const FLIPAR = ['dagskra', 'afgreidsla', 'anastasia', 'halinn'];   // 12.12.2026: Anastasia (562) — póstsvör til viðskiptavina í sér lið
   const GAMALT_DAGAR = 14, NYTT_KLST = 48, HALI_THAK = 6;
   const FORGANGS_TAG = ['forgangsmal', 'skilabod', 'samthykki'];
   const S = { flipi: null, fleira: false, val: null, allt: {}, vistar: false };
@@ -119,6 +119,7 @@
     const f = flipi();
     if (host.getAttribute('data-sj-flipi') !== f) host.setAttribute('data-sj-flipi', f);
     if (S.fleira !== host.hasAttribute('data-sj-fleira')) host.toggleAttribute('data-sj-fleira', S.fleira);
+    try { if (ANA() && host.shadowRoot) ANA().festa(host.shadowRoot); } catch (_) {}   // innsláttur í kennslureitina (562)
     // Brunahólf V2 litirnir (Agnar: „halda samt brunaholf v2 litunum"). V4 (data-v4) helst ef það er valið.
     if (host.getAttribute('data-thema') !== 'bh2') {
       host.setAttribute('data-thema', 'bh2');
@@ -134,12 +135,21 @@
   }
 
   /* ── HTML ──────────────────────────────────────────────────────────────────────────────────────────────── */
+  // 562: Anastasia teiknar sig sjálf (window.Anastasia.html); hér er aðeins flipinn, talan og tengingin við skuggatréð.
+  const ANA = () => window.Anastasia || null;
+  function anaFjoldi() { const a = ANA(), n = a ? a.fjoldi() : null; return n == null ? '' : n; }
+  function anastasiaHtml() {
+    const a = ANA();
+    if (!a) return '<section class="sj-hal"><p>Anastasia er ekki hlaðin. Endurhlaðið síðuna.</p></section>';
+    a.vakta(teikna); a.tryggja();
+    return '<section class="sj-ana" aria-label="Anastasia">' + a.html() + '</section>';
+  }
   function flipaStika(f) {
     const afg = afgBidur() ? '' : afgFjoldi(), hal = halaFjoldi(halinn());
     const tab = (k, t, tala) => '<button type="button" class="sj-tab" role="tab" data-t5="sj-flipi" data-v="' + k + '" aria-selected="' + (f === k) + '">' + esc(t) +
       (tala === '' || tala == null ? '' : '<span class="sj-c">' + esc(tala) + '</span>') + '</button>';
     return '<div class="sj-tabs" role="tablist" aria-label="Stjórnstöð">' +
-      tab('dagskra', 'Dagskrá & vikan', '') + tab('afgreidsla', 'Afgreiðsla', afg) + tab('halinn', 'Gamli halinn', hal) +
+      tab('dagskra', 'Dagskrá & vikan', '') + tab('afgreidsla', 'Afgreiðsla', afg) + tab('anastasia', 'Anastasia', anaFjoldi()) + tab('halinn', 'Gamli halinn', hal) +
       '<span class="sj-grow"></span>' +
       '<button type="button" class="sj-lit" data-t5="sj-fleira" aria-pressed="' + S.fleira + '" title="Hamir, einingar og aðrar síður borðsins">Fleira ' + (S.fleira ? '▴' : '▾') + '</button>' +
       '<button type="button" class="sj-lit" data-t5="sj-gamla" title="Fara aftur á gamla borðið (vistast á þjóni)">Gamla borðið</button>' +
@@ -266,7 +276,7 @@
     if (!virkt(n)) return '<div class="sj-opt"><button type="button" class="btn iv sm" data-t5="sj-nytt">Prófa nýju Stjórnstöðina</button></div>';
     const f = flipi();
     return '<section class="sj" aria-label="Stjórnstöð">' + flipaStika(f) +
-      (f === 'afgreidsla' ? afgreidslaHtml() : f === 'halinn' ? halinnHtml() : nyttStrik()) + '</section>';
+      (f === 'afgreidsla' ? afgreidslaHtml() : f === 'anastasia' ? anastasiaHtml() : f === 'halinn' ? halinnHtml() : nyttStrik()) + '</section>';
   }
 
   /* ── smellir ───────────────────────────────────────────────────────────────────────────────────────────── */
@@ -281,11 +291,12 @@
     if (gildi === false) { S.fleira = false; }
     teikna();
   }
-  function smellur(el) {
+  function smellur(el, e) {
     const a = el && el.dataset && el.dataset.t5;
     if (!a || a.indexOf('sj-') !== 0) return false;
     const b = B();
     switch (a) {
+      case 'sj-ana': { const an = ANA(); if (an) { if (an.smellur(el) && e && el.tagName === 'A') e.preventDefault(); } return true; }
       case 'sj-flipi': {
         const v = el.dataset.v;
         if (FLIPAR.indexOf(v) < 0) return true;
@@ -334,13 +345,14 @@
     const SH = '0 1px 2px rgba(2,25,60,.06),0 8px 24px rgba(2,25,60,.08)';
     const APP = 'linear-gradient(180deg,#ff8a1f,#ff6702 55%,#ec5300)';
     const NOT = ':host([data-stjornstod]:not([data-sj-fleira]))';
-    const AF = ':host([data-stjornstod][data-sj-flipi="afgreidsla"])', HA = ':host([data-stjornstod][data-sj-flipi="halinn"])';
+    const AF = ':host([data-stjornstod][data-sj-flipi="afgreidsla"])', HA = ':host([data-stjornstod][data-sj-flipi="halinn"])', AN = ':host([data-stjornstod][data-sj-flipi="anastasia"])';
     return [
       // Það sem fer: KPI-spjöld, hamastika, einingaflipar og Merkja-og-keyra-stikan (nema „Fleira" sé opið).
       H + ' .kpis{display:none}',
       NOT + ' .modes,' + NOT + ' .flipar,' + NOT + ' .mk-bar{display:none!important}',
       // Afgreiðsla og Gamli halinn eru eigin sýn: dagskrárhluti borðsins bíður á meðan.
-      AF + ' .layout,' + AF + ' section.nedst,' + HA + ' .layout,' + HA + ' section.nedst{display:none}',
+      AF + ' .layout,' + AF + ' section.nedst,' + HA + ' .layout,' + HA + ' section.nedst,' + AN + ' .layout,' + AN + ' section.nedst{display:none}',
+      (window.Anastasia ? Anastasia.css() : ''),   // 562: spjöld Anastasiu (allt undir .ana)
       // Hetjan þjöppuð (V2 var 214 px á hæð) — fyrsti skjárinn er vinnusvæði, ekki auglýsing.
       ':host([data-stjornstod][data-thema="bh2"]) .head>div:first-child{min-height:0!important;padding:18px 28px 46px!important}',
       ':host([data-stjornstod][data-thema="bh2"]) .h1{font-size:30px!important}',

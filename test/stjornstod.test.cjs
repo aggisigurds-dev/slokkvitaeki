@@ -113,14 +113,14 @@ test('hýsillinn fær data-stjornstod, flipann og V2-litina — V4 helst ef þa�
   assert.equal(v4.hasAttribute('data-v4'), true, 'V4 er ekki tekið af');
 });
 
-test('flipastikan: þrír flipar, Fleira og Gamla borðið; talningar úr gögnunum', () => {
+test('flipastikan: fjórir flipar (Anastasia 12.12.2026), Fleira og Gamla borðið; talningar úr gögnunum', () => {
   const { SJ } = hlada({
     verk: [{ id: 1, tegund: 'tolvupostur', titill: 'Eva: svara', virdi_kr: 1000 }, { id: 2, tegund: 'krafa', titill: 'Geysir: rukka?', virdi_kr: 39999 }],
     idag: { forgang: [{ id: 9, teg: 'forgang', titill: 'Mál', lina: 'L', dagar: 3 }], skilabod: [] },
     rows: [{ id: 50, status: 'nytt', created_at: fyrir(30), title: 'Gamalt', tags: [] }],
   });
   const h = SJ.html('Agnar');
-  assert.deepEqual([...h.matchAll(/data-t5="sj-flipi" data-v="([a-z]+)" aria-selected="(true|false)"/g)].map((m) => m[1] + ':' + m[2]), ['dagskra:true', 'afgreidsla:false', 'halinn:false']);
+  assert.deepEqual([...h.matchAll(/data-t5="sj-flipi" data-v="([a-z]+)" aria-selected="(true|false)"/g)].map((m) => m[1] + ':' + m[2]), ['dagskra:true', 'afgreidsla:false', 'anastasia:false', 'halinn:false']);
   assert.match(h, /Afgreiðsla<span class="sj-c">3<\/span>/, '2 verk + 1 forgangsmál');
   assert.match(h, /Gamli halinn<span class="sj-c">1<\/span>/);
   assert.match(h, /data-t5="sj-fleira"/);
