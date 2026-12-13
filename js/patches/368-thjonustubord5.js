@@ -1096,6 +1096,9 @@
   }
 
   /* ── útlit (inni í skuggarótinni) ── */
+  // Stílblað borðsins og hvaða valfrjálsu stílskrár voru komnar þegar það var smíðað (sjá render()).
+  let _stEl = null, _cssSafn = '';
+  const cssSafn = () => ['ThbOakvedin', 'YfirsynRond', 'Stjornstod', 'Anastasia', 'ThbThemaBh2'].map(k => (window[k] ? '1' : '0')).join('');
   function cssText() {
     return [
       ':host{display:block;--ink:#161513;--ink2:#4a463f;--mute:#6f685c;--on:#f4f1ea;--on2:#c8c1b1;--on3:#8f8776;--rule:#d9d3c6;--rule2:#e6e1d6;--rule3:#cfc8b9;--edge:#c9c2b3;--edge2:#a89f8c;--terra:#b5522a;--green:#2f7a4a;--gink:#8a6a1c;--g5:#c9a54a;--g6:#b8892e;--g8:#8f6a1c;',
@@ -1881,6 +1884,7 @@
       ThbOakvedin.fyrirtaeki = { leita: finnaFyrirtaeki, opna: openCompany, render };
     }
     const st = document.createElement('style');
+    _stEl = st; _cssSafn = cssSafn();
     st.textContent = cssText();
     const mount = document.createElement('div');
     mount.className = 't5-mount';
@@ -6018,12 +6022,17 @@
   }
 
   let _frestad = 0;
+  // 13.12.2026 — valfrjálsir stílar koma úr skrám sem geta hlaðist Á EFTIR þessari (553 og 562 standa neðar í
+  // index.html). Opnist appið beint á #bord er borðið smíðað áður en þær eru til og stílblaðið varð þá varanlega án
+  // þeirra: flipaslá Stjórnstöðvar birtist sem hráir gráir takkar og hamastikan stóð eftir (frá 07.12). Blaðið er
+  // því endursmíðað þegar safnið breytist — og aðeins þá, það er stórt.
   function render() {
     try { ((window.Samthykkja && Samthykkja._eftir) || []).forEach(f => f()); } catch (_) {}   // 446 teiknar með
     const v = document.getElementById(VIEW_ID);
     if (!v || !v.classList.contains('active')) return;
     const root = rot();
     if (!root) return;
+    if (_stEl && cssSafn() !== _cssSafn) { _cssSafn = cssSafn(); _stEl.textContent = cssText(); }
     const mount = root.querySelector('.t5-mount');
     // Opinn fellilisti lokast ef teiknað er undir honum — bíða þar til hann er frá.
     const ae = root.activeElement;
