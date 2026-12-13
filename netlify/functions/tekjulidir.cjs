@@ -15,16 +15,21 @@ const { lesaSolugogn } = require('./_sl-lestur.cjs');
 const { stolpiSynduSolur, tekjulidirStolpi, sameinaStolpa } = require('./_tekjulidir-stolpi.cjs');
 
 async function lesa(nu) {
-  const g = await lesaSolugogn({ vorur: true });
+  // 13.12.2026 (kóðayfirferð): solur-lesturinn OG Stólpi-lesturinn hvor um sig bera 7s/6s tímamörk, en Netlify
+  // föll hér eru SAMHLIÐA (sync), ekki bakgrunnsföll — 10s hörð mörk. Hefðu þeir keyrt í röð (sá fyrri svo sá
+  // seinni) hefði versta tilfellið orðið allt að 13s og sprengt 10s mörkin með 502 í stað snyrtilegrar niðurstöðu.
+  // Sóttir SAMHLIÐA (Promise.allSettled) svo heildarbiðin verði mest ≈ lengri lesturinn (≈7s), ekki summa þeirra.
+  const [gRes, stolpiRes] = await Promise.allSettled([lesaSolugogn({ vorur: true }), stolpiSynduSolur()]);
+  if (gRes.status === 'rejected') throw gRes.reason;
+  const g = gRes.value;
   const nuIso = nu.toISOString();
   const r = TL.tekjulidir(g, nuIso);
-  // 13.12.2026 (Agnar: „tól sem getur lesið fyrri hluta ársins 2026 … til að fá skiptinguna"): mánuðir FYRIR
-  // T.SL_FRA eiga enga línu í `solur` (appið var ekki í notkun) — lagt OFAN Á r úr Stólpa-reikningum sem þegar eru
-  // lesnir (reikningslinur). Valkvætt: vantar lesturinn (t.d. net-villa) stendur r óbreytt, eins og fyrir þessa
-  // breytingu — aldrei fellt fyrir það, aldrei tölur sem líta út eins og 0.
+  // Mánuðir FYRIR T.SL_FRA eiga enga línu í `solur` (appið var ekki í notkun) — lagt OFAN Á r úr Stólpa-
+  // reikningum sem þegar eru lesnir (reikningslinur). Valkvætt: vantar lesturinn (t.d. net-villa eða tímamörk)
+  // stendur r óbreytt, eins og fyrir þessa breytingu — aldrei fellt fyrir það, aldrei tölur sem líta út eins og 0.
   let stolpiVilla = null;
-  try { sameinaStolpa(r, tekjulidirStolpi(await stolpiSynduSolur())); }
-  catch (e) { stolpiVilla = String((e && e.message) || e).slice(0, 200); }
+  if (stolpiRes.status === 'rejected') stolpiVilla = String((stolpiRes.reason && stolpiRes.reason.message) || stolpiRes.reason).slice(0, 200);
+  else { try { sameinaStolpa(r, tekjulidirStolpi(stolpiRes.value)); } catch (e) { stolpiVilla = String((e && e.message) || e).slice(0, 200); } }
   // 13.12.2026: mánuðirnir FYRIR T.SL_FRA (öll ár, ekki bara 2026 — breikkað sama dag eftir að hleðsluáætlun-
   // lesturinn kláraði 2020-2026, 4.407/4.420 reikninga) koma úr Stólpa-reikningum, lesnir línu fyrir línu. Talan
   // getur hækkað lítillega eftir því sem lesturinn vinnur sig áfram (13 PDF eftir, lesast ekki sjálfvirkt) og má
