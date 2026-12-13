@@ -78,6 +78,9 @@ test('„Fleiri“ opnar verkferli, kennslu, flokkaval og merkingar', () => {
   assert.match(h, /data-ana-sel="flokka" data-id="2"/);
   assert.match(h, /data-ana="ekki_kunni" data-id="2"/);
   assert.match(h, /sendist ekki úr kerfinu/); assert.match(h, /data-ana="afrita" data-id="2">Afrita svarið</);
+  assert.match(h, /class="ana-e-senda"[^>]*data-ana="postforrit" data-id="2">Opna svarið í póstforriti</);
+  assert.equal(A.postSlod({ netfang: 'anna@example.is', efni: 'Yfirlit & fleira' }, 'Góðan daginn,\n\nSvar.'), 'mailto:anna@example.is?subject=RE%3A%20Yfirlit%20%26%20fleira&body=G%C3%B3%C3%B0an%20daginn%2C%0D%0A%0D%0ASvar.');
+  assert.match(A.postSlod({ netfang: 'a@example.is', efni: 'Re: Skoðun' }, 'x'), /subject=Re%3A%20Sko/);
   assert.match(h, /Enginn reikningur fannst/);   // flokkurinn hreyfingarlisti sýnir alltaf skjalið, líka þegar ekkert finnst
 });
 
