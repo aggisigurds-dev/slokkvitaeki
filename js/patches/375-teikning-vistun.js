@@ -45,7 +45,10 @@
       if (!f && !sed && l.image_url) f = ferskar.filter(function (q) { return q && q.id && !notad[q.id] && !minar.some(function (o) { return o && o.id === q.id; }) && q.image_url === l.image_url; })[0];   // 10.11.2026: aldrei para tvær myndlausar hæðir (null === null)
       if (!f) return l;                                                   // ný hæð hér
       notad[f.id] = 1;
-      if ((l.image_url || null) !== (f.image_url || null)) return l;     // önnur mynd hér: hæðin er ný að efni
+      var samaMynd = (l.image_url || null) === (f.image_url || null);
+      var festHjaMer = !!l.image_url && !!f.image_url && l.source_image_url === f.image_url;
+      var festAThjoni = !!l.image_url && f.source_image_url === l.image_url;
+      if (!samaMynd && !festHjaMer && !festAThjoni) return l;
       var n = {}; Object.keys(f).forEach(function (k) { n[k] = f[k]; });  // stillingar þjónsins
       var sedHer = (sed && sed.merki && sed.merki[f.id]) || null, herna = {};
       (l.markers || []).forEach(function (m) { var k = lyk(m); if (k) herna[k] = 1; });
@@ -54,6 +57,13 @@
         if (!k || herna[k] || minMerki[k]) return false;                  // er hér þegar (þessi hæð eða önnur)
         return !(sedHer && sedHer.indexOf(k) >= 0);                       // var séð hér áður og vantar nú → eytt hér
       }));
+      if (festHjaMer) {
+        n.image_url = l.image_url;
+        n.source_image_url = l.source_image_url;
+        n.source_storage_image_url = l.source_storage_image_url;
+        n.source_pdf_url = l.source_pdf_url;
+        n.source_tiff_url = l.source_tiff_url;
+      }
       n.nafn = l.nafn;
       if (l.frum) n.frum = l.frum;
       if (l.stimpilStaerd !== undefined) n.stimpilStaerd = l.stimpilStaerd;

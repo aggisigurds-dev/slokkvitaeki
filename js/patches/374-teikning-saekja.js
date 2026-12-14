@@ -548,23 +548,6 @@
     dm.addEventListener('click', function () { saekja(FloorPlan.companyId); });
   }
 
-  function saekjaEfTomt(cid) {
-    var byrjun = Date.now();
-    if (FloorPlan.__soknLokid === cid) FloorPlan.__soknLokid = 0;   // ný opnun — bíða eftir NÝRRI sókn
-    (function athuga() {
-      if (FloorPlan.companyId !== cid) return;
-      if (FloorPlan.bgImage) return;
-      var plan = FloorPlan.plans[cid];
-      if (plan && (plan.imageUrl || (plan.haedir || []).some(function (h) { return h && h.image_url; }))) return;
-      if (!document.getElementById('modal-floorplan') || !document.getElementById('modal-floorplan').classList.contains('open')) return;
-      // Röð þjónsins enn á leiðinni (375 setur __soknLokid, líka við villu): bíða, í mesta lagi 30 s.
-      // 10.12.2026 (558): þakið var 10 s — í síma (mælt í hermi, 4G + hægur örgjörvi) kom röðin stundum seinna og
-      // „Veldu teikningu" spratt upp yfir teikningu sem var þegar til (Bríetartún 9-11).
-      if (FloorPlan.__soknLokid !== cid && Date.now() - byrjun < 30000) { setTimeout(athuga, 300); return; }
-      saekja(cid);
-    })();
-  }
-
   function skreyta() {
     if (!window.FloorPlan) return false;
     if (FloorPlan.__saekjaSkreytt) return true;
@@ -574,7 +557,6 @@
       var r = uppruni.apply(this, arguments);
       try { baetaHnappi(); } catch (_) {}
       try { undirbuaDrop(); } catch (_) {}
-      try { saekjaEfTomt(this.companyId); } catch (_) {}
       return r;
     };
     FloorPlan.__saekjaSkreytt = true;

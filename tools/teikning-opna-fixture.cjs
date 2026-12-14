@@ -60,6 +60,9 @@ async function main() {
     };
   });
 
+  await page.click('#fp-drop-msg .fp-drop-cta');
+  await page.waitForFunction(() => window.__fetches.some(u => /teikn-listi/.test(u)), null, { timeout: 5000 });
+
   await page.evaluate(() => {
     const m = document.getElementById('modal-floorplan');
     if (m) { m.classList.remove('open'); m.style.display = 'none'; }
@@ -108,8 +111,8 @@ async function main() {
   if (!/Hlað upp/.test(tomur.dropText)) villur.push('drop-skilaboð vantar');
   if (!tomur.cta) villur.push('Sækja teikningu hússins vantar á tóma borðið');
   if (tomur.canvasOn) villur.push('canvas á ekki að vera sýnilegur án myndar');
-  if (!yfir.yfir && !yfir.fetches.some(u => /teikn-listi/.test(u))) {
-    villur.push('tómt borð átti að sækja teikningar hússins');
+  if (yfir.yfir || yfir.fetches.some(u => /teikn-listi/.test(u))) {
+    villur.push('tómt borð leitaði áður en ýtt var á Sækja teikningu');
   }
   if (!forskodun.tfs) villur.push('1. hæð opnaði ekki #tfs');
   if (!forskodun.synilegt) villur.push('#tfs er falið');

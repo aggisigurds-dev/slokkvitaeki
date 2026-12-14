@@ -4273,6 +4273,10 @@
   }
   // image_url hæðar er '/.netlify/functions/teikn-mynd?url=<permalink>' — permalinkurinn segir hvort frumritið er PDF.
   function pdfSlod(h) {
+    if (h && h.source_pdf_url && h.source_storage_image_url === h.image_url) {
+      const sid = new URL(h.source_image_url || h.image_url, location.href).searchParams.get('sida');
+      if (!(Number(sid) > 1)) return h.source_pdf_url;
+    }
     try {
       const u = new URL(h.image_url, location.href), inn = u.searchParams.get('url') || '';
       return /\.pdf(\.info)?$/i.test(new URL(inn).pathname) ? '/.netlify/functions/teikn-pdf?url=' + encodeURIComponent(inn) : '';
@@ -7121,11 +7125,74 @@
 
   // Bakk-takkinn lokar glugganum (og 3D-sýninni fyrst): skráð sem lög í almennu reglunni, patch 276.
   /* ── skreyta FloorPlan ── */
-  async function blobIDataUrl(slod) {
-    const img = await hladaMynd(slod), cv = document.createElement('canvas');
-    const w = Math.min(img.naturalWidth, 1600), hh = Math.round(img.naturalHeight * w / img.naturalWidth);
-    cv.width = w; cv.height = hh; cv.getContext('2d').drawImage(img, 0, 0, w, hh);
-    return { slod: cv.toDataURL('image/jpeg', 0.75), kvardi: w / img.naturalWidth };
+  const MYNDSNID = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
+  const vistunIGangi = new WeakSet();
+
+  async function festaSkrá(cid, blob, endir) {
+    const hash = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer());
+    const id = Array.from(new Uint8Array(hash), n => n.toString(16).padStart(2, '0')).join('');
+    const storage = DB.sb.storage.from('turbopaint');
+    const lykill = 'teikning/' + cid + '/' + id + '.' + endir;
+    const upp = await storage.upload(lykill, blob, { contentType: blob.type, upsert: false, cacheControl: '31536000' });
+    if (upp.error && String(upp.error.statusCode) !== '409' && upp.error.error !== 'Duplicate') throw upp.error;
+    const slod = storage.getPublicUrl(lykill).data.publicUrl;
+    if (!slod) throw new Error('Engin slóð fékkst úr geymslunni');
+    return slod;
+  }
+
+  function þarfEintak(slod) {
+    if (!slod) return false;
+    const u = new URL(slod, location.href);
+    return u.origin === location.origin && u.pathname === '/.netlify/functions/teikn-mynd';
+  }
+
+  async function festaFrummynd(cid, h, mynd) {
+    const uppruni = h.image_url;
+    // Nota óskorna frummynd í sömu pixlum og merkin. PNG-vistun minnkar hvorki mynd né gæði.
+    const archive = new URL(uppruni, location.href).searchParams.get('url') || '';
+    const forskodun = window.TeikningaForskodun;
+    const skjal = { infoUrl: archive };
+    const sida = Number(new URL(uppruni, location.href).searchParams.get('sida')) || 1;
+    const slod = !mynd && sida === 1 && archive && forskodun && (forskodun.beintPdf(skjal) || forskodun.beintTif(skjal))
+      ? await forskodun.myndSlod(skjal)
+      : uppruni;
+    const frum = mynd && mynd.naturalWidth ? mynd : await hladaMynd(slod);
+    const b = frum.naturalWidth, hh = frum.naturalHeight;
+    if (!b || !hh || (h.frum && (h.frum.b !== b || h.frum.h !== hh))) {
+      throw new Error('Stærð frummyndar breyttist — opnaðu hæðina aftur áður en þú vistar.');
+    }
+    const r = await fetch(frum.src || uppruni, { signal: AbortSignal.timeout(90000) });
+    if (!r.ok) throw new Error('Frummynd fékkst ekki (' + r.status + ')');
+    let blob = await r.blob();
+    if (!MYNDSNID[blob.type]) {
+      const cv = document.createElement('canvas');
+      cv.width = b; cv.height = hh;
+      cv.getContext('2d').drawImage(frum, 0, 0);
+      blob = await new Promise(res => cv.toBlob(res, 'image/png'));
+      if (!blob) throw new Error('Gat ekki afritað myndina í fullri upplausn');
+    }
+    const image_url = await festaSkrá(cid, blob, MYNDSNID[blob.type]);
+    let source_pdf_url = null, source_tiff_url = null, frumritVantar = false;
+    const pdf = pdfSlod(h);
+    const tiff = archive && /\.tiff?(\.info)?$/i.test(new URL(archive).pathname);
+    const original = pdf || (tiff ? '/.netlify/functions/teikn-pdf?url=' + encodeURIComponent(archive) : '');
+    if (original) {
+      try {
+        const svar = await fetch(original, { signal: AbortSignal.timeout(90000) });
+        if (!svar.ok) throw new Error('Frumrit fékkst ekki (' + svar.status + ')');
+        const skjal = await svar.blob();
+        if (pdf) {
+          if ((await skjal.slice(0, 5).text()) !== '%PDF-') throw new Error('Skjalið er ekki PDF');
+          source_pdf_url = await festaSkrá(cid, new Blob([skjal], { type: 'application/pdf' }), 'pdf');
+        } else {
+          const header = new Uint8Array(await skjal.slice(0, 4).arrayBuffer());
+          if (!((header[0] === 73 && header[1] === 73 && header[2] === 42 && header[3] === 0)
+             || (header[0] === 77 && header[1] === 77 && header[2] === 0 && header[3] === 42))) throw new Error('Skjalið er ekki TIFF');
+          source_tiff_url = await festaSkrá(cid, new Blob([skjal], { type: 'image/tiff' }), 'tif');
+        }
+      } catch (e) { frumritVantar = true; console.warn('[383] Vistun frumrits', e); }
+    }
+    return { image_url, frum: { b, h: hh }, source_image_url: uppruni, source_storage_image_url: image_url, source_pdf_url, source_tiff_url, frumritVantar };
   }
 
   function skreyta() {
@@ -7134,7 +7201,7 @@
     if (FP.__hreinsaSkreytt) return true;
     // Á EFTIR 375 (vistun á þjón): save-vefjan okkar verður að vera YST svo gögnin séu samstillt áður en 375 les þau.
     if (typeof FP.open !== 'function' || typeof FP.save !== 'function' || !FP.__vistunSkreytt) return false;
-    const opna = FP.open, vista = FP.save;
+    const opna = FP.open;
 
     FP.open = function () {
       loka3d(); cancelAnimationFrame(G.raf);
@@ -7179,35 +7246,60 @@
     };
 
     FP.save = function () {
-      const self = this, p = plan();
+      const self = this, cid = self.companyId, p = plan();
+      if (vistunIGangi.has(p)) return;
       loka3d(); G.hamur = null;
       samstillaVirka();
-      const hs = haedir(); hs.forEach(h => { delete h.pdfReynt; });
-      (async () => {
-        // Upphlaðnar myndir eru blob: — þær deyja við endurhleðslu. Sama smækkun og 375 notar; hnit hæðarinnar skalast með.
-        for (const h of hs) {
-          if (typeof h.image_url === 'string' && h.image_url.indexOf('blob:') === 0) {
-            try {
-              const b = await blobIDataUrl(h.image_url), k = b.kvardi;
-              h.image_url = b.slod;
-              if (k !== 1) {
-                h.markers.forEach(m => { if (erPx(m)) { m.x *= k; m.y *= k; } });
-                h.veggir = h.veggir.map(v => v.map(n => Math.round(n * k))); h.pdfVeggir = h.pdfVeggir.map(v => v.map(n => Math.round(n * k)));
-                if (h.skurdur) h.skurdur = { x: Math.round(h.skurdur.x * k), y: Math.round(h.skurdur.y * k), w: Math.round(h.skurdur.w * k), h: Math.round(h.skurdur.h * k) };
-              }
-            } catch (_) { segja('⚠ Náði ekki að geyma upphlaðna mynd hæðarinnar „' + h.nafn + '".'); }
-          }
+      const hs = haedir(), virk = hs[G.virk], mynd = G.frum, modal = fpGluggi();
+      const skipti = G.skipti;
+      const inert = modal && modal.inert;
+      if (modal) modal.inert = true;
+      vistunIGangi.add(p);
+      function opinSamaTeikning() {
+        return self.companyId === cid && G.skipti === skipti && fpGluggi() === modal && modalSynnilegt();
+      }
+      return (async () => {
+        if (hs.some(h => /^(blob|data):/i.test(h.image_url || ''))) {
+          throw new Error('Upphlaðin mynd þarf geymslu með aðgangsstýringu áður en hægt er að vista hana á milli tækja.');
         }
-        // Gömlu reitirnir (og localStorage) spegla FYRSTU hæð í frummyndarhnitum.
-        p.markers = hs[0].markers.map(m => Object.assign({}, m)); p.imageUrl = hs[0].image_url || null;
-        G.rymi = { x: 0, y: 0 }; G.virk = 0;
-        vista.call(self);
-        // „Vista" = vista OG loka (scanner.js kallar Modal.close). Modal.close tekur aðeins .open af, en FloorPlan.open og
-        // 437 setja display:flex beint á gluggann — hann sat eftir hálflokaður (z-index 1000, engin yfirbreiðsla) og,
-        // eftir G.virk = 0 hér að ofan, sýndi hann teikningu 2. hæðar með merkjum 1. hæðar (lifandi próf 07.10.2026, 1404).
-        // closeFP lokar honum í alvöru; næsta opnun les hæðirnar upp á nýtt.
-        try { const m = document.getElementById('modal-floorplan'); if (m && !m.classList.contains('open') && m.style.display !== 'none' && typeof window.closeFP === 'function') window.closeFP(); } catch (_) {}
-      })();
+        const eintok = [];
+        for (const h of hs) {
+          if (!þarfEintak(h.image_url)) continue;
+          const slod = h.image_url;
+          try {
+            segja('Geymi „' + h.nafn + '“ í Supabase…');
+            const myndir = await festaFrummynd(cid, h, h === virk ? mynd : null);
+            eintok.push({ h, slod, myndir });
+          } catch (e) {
+            throw new Error(h.nafn + ': ' + (e.message || e));
+          }
+          if (!opinSamaTeikning()) return;
+        }
+        if (eintok.some(({ h, slod }) => !hs.includes(h) || h.image_url !== slod)) {
+          throw new Error('Teikningunni var breytt á meðan vistun stóð. Ýttu aftur á Vista.');
+        }
+        samstillaVirka();
+        const eftirHaed = new Map(eintok.map(({ h, myndir: { frumritVantar, ...eintak } }) => [h, eintak]));
+        const gogn = hs.map(h => {
+          const n = { ...h, ...eftirHaed.get(h) };
+          delete n.pdfReynt;
+          return n;
+        });
+        const fyrst = gogn[0];
+        const row = { company_id: cid, markers: fyrst.markers, image_url: fyrst.image_url || null, haedir: gogn, updated_at: new Date().toISOString() };
+        const r = await TeiknVistun.skrifa(cid, row);
+        if (!r || r.error) throw (r && r.error) || new Error('Þjónninn staðfesti ekki vistun');
+        try { localStorage.setItem('fp_' + cid, JSON.stringify({ markers: row.markers, imageUrl: row.image_url, haedir: row.haedir })); } catch (_) {}
+        const vantar = eintok.filter(x => x.myndir.frumritVantar).map(x => x.h.nafn);
+        segja('✓ Vistuð í Supabase' + (vantar.length ? '. Upprunaskjal fékkst ekki fyrir: ' + vantar.join(', ') : ''));
+        if (opinSamaTeikning()) {
+          if (typeof window.closeFP === 'function') window.closeFP();
+          else Modal.close('modal-floorplan');
+        }
+      })().catch(e => segja('⚠ Gat ekki vistað teikninguna: ' + (e.message || e))).finally(() => {
+        if (modal) modal.inert = inert;
+        vistunIGangi.delete(p);
+      });
     };
     FP.__hreinsaSkreytt = true;
     return true;
