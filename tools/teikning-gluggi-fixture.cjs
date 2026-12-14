@@ -93,7 +93,7 @@ async function main() {
   krefst(desk.mainW >= desk.vw * 0.7, 'teikningin á að vera ≥70% af skjábreidd, var ' + desk.mainW + '/' + desk.vw);
   krefst(desk.mainH >= desk.vh * 0.55, 'teikningin á að vera ≥55% af skjáhæð, var ' + desk.mainH + '/' + desk.vh);
   krefst(desk.canvasW >= 400 && desk.canvasH >= 300, 'striginn á að stækka með glugganum: ' + desk.canvasW + 'x' + desk.canvasH);
-  krefst(desk.panelW > 80 && desk.panelW <= 190, 'ræman á að vera þröng en sýnileg, var ' + desk.panelW);
+  krefst(desk.panelW >= 280 && desk.panelW <= 310, 'sjálfgefin tækjaræma á að vera um 300 px, var ' + desk.panelW);
   krefst(breidd.drag, 'vantar #fp-panel-drag handfang');
   krefst(breidd.wLive >= 300 && breidd.wLive <= 340, 'draga átti ræmuna í ~320 px, var ' + breidd.wLive);
   krefst(breidd.remembered === 320, 'breidd átti að vistast, var ' + breidd.remembered);
