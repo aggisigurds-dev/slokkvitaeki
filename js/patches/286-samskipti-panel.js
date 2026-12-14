@@ -1058,11 +1058,18 @@
       allir.forEach(id => { if (!(id in BASEMAP)) BASEMAP[id] = null; });
     } catch (e) { console.warn("[samskipti-rf] basemap:", e && e.message || e); }
   }
+  const rfPending = {};
+  const rfLykill = (dom, coids) => (coids && coids.length) ? "co:" + coids.slice().sort((a, b) => a - b).join(",") : "dom:" + dom;
   async function rfMails(dom, coids) {
     // 5 mín skyndiminni — síðan endurteiknast ört (realtime-refresh) og spjaldið
     // þarf að birtast SAMSTUNDIS aftur, ekki bíða eftir nýrri póstsókn í hvert sinn.
-    const key = (coids && coids.length) ? "co:" + coids.slice().sort((a, b) => a - b).join(",") : "dom:" + dom;
+    const key = rfLykill(dom, coids);
     if (rfCache[key] && Date.now() - rfCache[key]._ts < 300000) return rfCache[key].m;
+    // Sama sókn fer aldrei tvisvar af stað samtímis (Eignaumsjón: 439 köll á tveimur mínútum án þessa).
+    if (!rfPending[key]) rfPending[key] = rfSaekja(dom, coids, key).finally(() => { delete rfPending[key]; });
+    return rfPending[key];
+  }
+  async function rfSaekja(dom, coids, key) {
     const asArray = x => Array.isArray(x) ? x : [];
     let m = [];
     let mistokst = 0;
@@ -1073,7 +1080,10 @@
         await fyllaBasemap(coids);
         bases = [...new Set(coids.map(id => BASEMAP[id]).filter(Boolean))];
       }
-      if (bases.length && client) {
+      // Yfir 15 kennitölur gengur ekki að sækja hús fyrir hús (mínútur og mikið álag á grunninn) —
+      // þá er leitað á léni félagsins, sem tekur brot úr sekúndu.
+      const stort = bases.length > 15 && !!dom;
+      if (bases.length && client && !stort) {
         // 14.12.2026 (Agnar, skjáskot „Engir póstar fundust á @heimaleiga.is“): EIN fyrirspurn um öll húsin rann
         // út á tíma (8 s, 57014) sem innskráður starfsmaður og villan birtist sem „engir póstar“. Eitt félag í
         // einu tekur 0,1–5 s, svo þau eru sótt hvert fyrir sig, þrjú samhliða, og reynt aftur einu sinni.
@@ -1106,14 +1116,16 @@
         // hlutur kasti ekki heldur skili tómum lista með skýrri console-línu.
         const r = await fetch(RU + "/rest/v1/email_digest?select=received_at,sender_name,sender_email,subject,snippet,is_question" +
           "&or=(sender_email.ilike.*%40" + encodeURIComponent(dom) + ",to_addresses.ilike.*" + encodeURIComponent(dom) + "*)" +
-          "&order=received_at.desc&limit=8", { headers: { apikey: RK, Authorization: "Bearer " + RK } });
+          "&order=received_at.desc&limit=300", { headers: { apikey: RK, Authorization: "Bearer " + RK } });
         const j = await r.json();
+        if (!Array.isArray(j)) mistokst++;
         if (!Array.isArray(j)) console.warn("[samskipti-rf] lén-leit skilaði ekki fylki:", j && (j.message || j.code || j));
         m = asArray(j).map(x => ({ ...x, fra_okkur: /eldklar/i.test(x.sender_email || "") }));
+        m.stort = stort;
       }
     } catch (e) { mistokst++; console.warn("[samskipti-rf] póstsókn:", e && e.message || e); }
-    // Ófullkomin sókn fer ekki í skyndiminnið — næsta teiknun reynir aftur.
-    if (!mistokst) rfCache[key] = { _ts: Date.now(), m };
+    // Ófullkomin sókn geymist aðeins í mínútu, svo endurteikning hamri ekki á grunninum.
+    rfCache[key] = { _ts: Date.now() - (mistokst ? 240000 : 0), m };
     m.mistokst = mistokst;
     return m;
   }
@@ -1138,6 +1150,9 @@
     // úr trénu (parentNode verður null). Aldrei skrifa í laust tré: næsta tif
     // finnur nýja kassann og býr spjaldið til aftur.
     if (!info || !info.parentNode || !document.contains(info)) return;
+    // Spjaldið sést aðeins á Samskipti-flipanum (175 felur það annars) — ekkert sótt fyrr en hann er opinn.
+    const flipakort = info.closest("._rf_card[data-rftab]");
+    if (flipakort && flipakort.getAttribute("data-rftab") !== "samskipti") return;
     // Netföng: bæði mailto-hlekkir OG hreinn texti (mismunandi útgáfur spjaldsins)
     let emails = [...info.querySelectorAll('a[href^="mailto:"]')].map(a => a.getAttribute("href").slice(7));
     if (!emails.length) {
@@ -1169,7 +1184,7 @@
       // endurtilraunum að eilífu. Byggingalykillinn er því hluti af „same":
       // fjölgi byggingunum (eða komi þær loksins) er teiknað upp á nýtt.
       const same = card.dataset.dom === (dom || "") && card.dataset.coids === coidKey && document.contains(card);
-      const busy = card.dataset.state === "loading" && Date.now() - (+card.dataset.ts || 0) < 15000;
+      const busy = card.dataset.state === "loading" && (card._saekir || Date.now() - (+card.dataset.ts || 0) < 15000);
       if (same && (card.dataset.state === "done" || busy)) return;
       card.remove(); card = null;
     }
@@ -1195,6 +1210,7 @@
     card.innerHTML = haus('') + '<div class="ssp-buk"><span class="ssp-gildi ssp-daufur">Sæki póstsögu…</span></div>';
     // Póstsagan og ✓-staðan eru ÓHÁÐAR — sóttar SAMHLIÐA. Áður beið
     // ✓-fyrirspurnin eftir póstinum að óþörfu (ein ferð í viðbót í röð).
+    card._saekir = true;
     const [mails, handled] = await Promise.all([
       rfMails(dom, coids),
       (async () => {
@@ -1207,6 +1223,7 @@
         } catch (e) { console.warn("[samskipti-rf] handled", e); return ""; }
       })()
     ]);
+    card._saekir = false;
     // 175 gæti hafa endurteiknað á meðan sótt var — þá er þetta spjald laust
     // og næsta tif býr til nýtt (annars skrifuðum við í ósýnilegt tré).
     if (!document.contains(card)) return;
@@ -1244,6 +1261,7 @@
     card.innerHTML = haus(hlid, subLabel) +
       '<div class="ssp-buk">' +
         '<div class="ssp-reitir">' +
+          (mails.stort ? '<div class="ssp-lina heil"><span class="ssp-gildi ssp-daufur">Aðeins póstur á @' + esc(dom) + " — of mörg hús til að rekja hvert fyrir sig.</span></div>" : "") +
           (top
             ? '<div class="ssp-lina heil efst"><span class="ssp-merki">Nýjast<small>' + fmtD(top.received_at) + '</small></span>' +
                 '<span class="ssp-gildi">' + esc(top.subject || "(ekkert efni)") +
@@ -1257,7 +1275,7 @@
         '<div class="_ssk-rf-full" style="display:none;margin-top:10px;max-height:60vh;overflow:auto">' + mailsHtml + "</div>" +
       '</div>';
     const aftur = card.querySelector("._ssk-rf-aftur");
-    if (aftur) aftur.addEventListener("click", () => { card.remove(); decorateRFone(info).catch(e => console.warn("[samskipti-rf]", e)); });
+    if (aftur) aftur.addEventListener("click", () => { delete rfCache[rfLykill(dom, coids)]; card.remove(); decorateRFone(info).catch(e => console.warn("[samskipti-rf]", e)); });
     card.querySelector("._ssk-rf-toggle").addEventListener("click", e => {
       const full = card.querySelector("._ssk-rf-full"), open = full.style.display === "none";
       full.style.display = open ? "" : "none";
@@ -1323,6 +1341,10 @@
   function schedule() { if (_timer) return; _timer = setTimeout(runNow, 250); }
   new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
   setInterval(schedule, 3000);            // öryggisnet ef ekkert hreyfist
+  // Flipaskipti breyta aðeins eigindum (sjást ekki í MutationObserver-num) — ýtt við strax.
+  document.addEventListener("click", e => {
+    if (e.target && e.target.closest && e.target.closest("#view-rekstrarfelog ._rf_tabs button[data-rft]")) setTimeout(schedule, 80);
+  }, true);
   schedule();
   console.log("[samskipti-panel] v3 installed (prófílar + rekstrarfélög · þrot-varið tif)");
 })();
