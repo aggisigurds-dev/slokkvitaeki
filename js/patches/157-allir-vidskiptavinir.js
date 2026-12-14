@@ -351,6 +351,13 @@
           ars.subscribed === true ||
           (ars.equipment && Object.values(ars.equipment).some(v => +v > 0))
         ))),
+        // 14.12.2026 (Agnar: „einhver fyrirtæki þarna sem eiga að vera skráð í þjónustu …
+        // skýrt utan þjónustu … en eiga ekki að teljast með í öðrum talningum"): SKÝR
+        // afskráning sem eigin flokkur, ekki falin inni í „Án samnings" með óvirkuðum
+        // prospectum. Sama heimild og _hasArs notar til að hafna (línu 350), bara sem
+        // jákvæð sía í stað útilokunar. Skjöl/ferðanóta haldast sýnileg — þetta er AÐEINS
+        // sían, ekkert er falið eða eytt.
+        _utanThjonustu: c.er_i_thjonustu === false || !!(ars && (ars.removed_from_service_at || ars.subscribed === false)),
         _hasBru: !!bru,
         _hasFerda: !!ferda,
         _ars: ars || {},
@@ -384,7 +391,8 @@
       if (state.filter === 'fyrirt') result = result.filter(c => c._hasArs);
       else if (state.filter === 'brunak') result = result.filter(c => c._hasBru);
       else if (state.filter === 'ferda') result = result.filter(c => c._hasFerda);
-      else if (state.filter === 'onei') result = result.filter(c => !c._hasArs && !c._hasBru && !c._hasFerda);
+      else if (state.filter === 'utan') result = result.filter(c => c._utanThjonustu);
+      else if (state.filter === 'onei') result = result.filter(c => !c._hasArs && !c._hasBru && !c._hasFerda && !c._utanThjonustu);
     }
 
     // Secondary filters (xfilter) — additive AND
@@ -610,7 +618,8 @@
     const cntArs = nonBank.filter(c => c._hasArs).length;
     const cntBru = nonBank.filter(c => c._hasBru).length;
     const cntFerda = nonBank.filter(c => c._hasFerda).length;
-    const cntOne = nonBank.filter(c => !c._hasArs && !c._hasBru && !c._hasFerda).length;
+    const cntUtan = nonBank.filter(c => c._utanThjonustu).length;
+    const cntOne = nonBank.filter(c => !c._hasArs && !c._hasBru && !c._hasFerda && !c._utanThjonustu).length;
 
     // Counts for the secondary (xfilter) chips
     const cntWithEmail   = nonBank.filter(c => !!c.netfang).length;
@@ -695,6 +704,7 @@
               ['fyrirt', 'Fyrirtækjaþjónusta', cntArs],
               ['brunak', 'Brunakerfi',         cntBru],
               ['ferda',  'Ferðaþjónusta',      cntFerda],
+              ['utan',   'Utan þjónustu',      cntUtan],
               ['onei',   'Án samnings',        cntOne]
             ].concat(cntBank ? [['bank', 'Greiðendur (banki)', cntBank]] : [])
              .concat(cntOvisst ? [['ovisst', 'Óvissir (faldir)', cntOvisst]] : []).map(([key, lbl, n]) => {
