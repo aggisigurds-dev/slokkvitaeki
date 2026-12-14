@@ -6846,7 +6846,9 @@
    * (eða mjór): það er það sem skiptir máli fyrir þetta útlit, ekki punktafjöldinn. */
   function simaKlasi() {
     const m = document.getElementById('modal-floorplan'); if (!m) return;
-    const simi = window.innerWidth <= 760 || window.innerHeight > window.innerWidth * 1.1;
+    const b = document.body;
+    const simi = window.innerWidth <= 860 || window.innerHeight > window.innerWidth * 1.05 ||
+      !!(b && (b.classList.contains('ks-active') || b.classList.contains('driver-mode') || b.classList.contains('appmode')));
     if (m.classList.contains('fp-simi') !== simi) { m.classList.toggle('fp-simi', simi); G.teiknad = ''; try { FPx()._renderCanvas(); } catch (_) {} }
   }
   function simaStill() {

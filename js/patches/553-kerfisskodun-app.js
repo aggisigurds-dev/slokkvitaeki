@@ -18,7 +18,7 @@
   const MONO = '"JetBrains Mono",ui-monospace,monospace';
   const SANS = '"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif';
   const ZOOM_KEY = 'sk_ks_zoom';
-  const EMP_KEY = 'bs_employee';
+  const EMP_KEY = 'ks_employee';
 
   const LOCKED = (() => {
     try {
@@ -119,14 +119,29 @@
   };
 
   function madur() {
-    try { return localStorage.getItem(EMP_KEY) || (window.Auth && Auth.user && Auth.user.name) || ''; } catch (_) { return ''; }
+    try {
+      const saved = localStorage.getItem(EMP_KEY);
+      if (saved && saved !== 'Elías') return saved;
+      return 'Brynjar';
+    } catch (_) { return 'Brynjar'; }
   }
   function setMadur(n) { try { if (n) localStorage.setItem(EMP_KEY, n); else localStorage.removeItem(EMP_KEY); } catch (_) {} }
   function folkid() {
-    const f = ['Elías', 'Binni', 'Agnar', 'Kiddi', 'Jón', 'Guðmundur'];
+    const f = ['Brynjar', 'Hákon', 'Agnar', 'Bjarndís', 'Binni', 'Kiddi'];
     const cur = madur();
     if (cur && !f.includes(cur)) f.unshift(cur);
     return f;
+  }
+  function isCol(st, key) {
+    return !!(st && st.collapsed && st.collapsed.has(key));
+  }
+  function secHdr(titleHtml, bg, rightHtml) {
+    const isLight = bg === 'light';
+    return '<div class="_ks-bhdr' + (isLight ? ' _light' : '') + '" data-sectog="1"' + (!isLight && bg ? ' style="background:' + bg + '"' : '') + '>' +
+      '<span class="_ks-btitle">' + titleHtml + '</span>' +
+      (rightHtml || '') +
+      '<span class="_ks-chev" aria-hidden="true">▾</span>' +
+    '</div>';
   }
 
   function getZoom() {
@@ -146,10 +161,11 @@
     document.querySelectorAll('._ks-zbtn[data-dz="5"]').forEach(b => { b.disabled = z >= 150; });
     return z;
   }
-  function zoomBarHtml() {
+  function zoomBarHtml(withFold) {
     const z = getZoom();
     return '<div class="_ks-zbar" aria-label="Skjáskali">' +
       '<span class="_ks-zlbl">🔍 Stærð</span>' +
+      (withFold ? '<button type="button" class="_ks-zpct" id="_ks-foldall" style="margin-right:4px" title="Fella saman eða opna alla reiti">⊟ Fella allt</button>' : '') +
       '<button type="button" class="_ks-zbtn" data-dz="-5" aria-label="Minnka"' + (z <= 70 ? ' disabled' : '') + '>−</button>' +
       '<button type="button" class="_ks-zpct" data-dz="0" title="Endurstilla í 100%">' + z + '%</button>' +
       '<button type="button" class="_ks-zbtn" data-dz="5" aria-label="Stækka"' + (z >= 150 ? ' disabled' : '') + '>+</button>' +
@@ -171,9 +187,14 @@
     const st = document.createElement('style'); st.id = '_ks-css';
     st.textContent = [
       'body.ks-active{overflow-x:hidden;background:#0b0e14}',
-      'html body.ks-active > .topbar,html body.ks-active nav.view-nav,html body.ks-active .sidebar,html body.ks-active #bstal-banner,html body.ks-active #_simi-dock,html body.ks-active #_simi-dock *,html body.ks-active .simi-dock,html body.ks-active #pat-launch,html body.ks-active #cg-sk-trigger,html body.ks-active #_dst-btn,html body.ks-active #qr-fab,html body.ks-active #_slokk_langbtn,html body.ks-active #_mnav_btn,html body.ks-active #_mobnav_btn,html body.ks-active #_slokk_hamb,html body.ks-active .mobile-nav-toggle,html body.ks-active .mobile-nav-backdrop,html body.ks-active .mobile-nav-drawer,html body.ks-active #_mnav_drawer,html body.ks-active #_mnav_scrim,html body.ks-active #_mobnav_drawer,html body.ks-active #_ad-aibtn,html body.ks-active .ad-panel,html body.ks-active #bstal-restore,html body.ks-active #_app-hdr,html body.ks-active #_app-nav{display:none!important;visibility:hidden!important;pointer-events:none!important}',
+      'html body.ks-active > .topbar,html body.ks-active nav.view-nav,html body.ks-active .sidebar,html body.ks-active #bstal-banner,html body.ks-active #_simi-dock,html body.ks-active #_simi-dock *,html body.ks-active .simi-dock,html body.ks-active .sa494,html body.ks-active #pat-launch,html body.ks-active #cg-sk-trigger,html body.ks-active #_dst-btn,html body.ks-active #qr-fab,html body.ks-active #_slokk_langbtn,html body.ks-active #_mnav_btn,html body.ks-active #_mobnav_btn,html body.ks-active #_slokk_hamb,html body.ks-active .mobile-nav-toggle,html body.ks-active .mobile-nav-backdrop,html body.ks-active .mobile-nav-drawer,html body.ks-active #_mnav_drawer,html body.ks-active #_mnav_scrim,html body.ks-active #_mobnav_drawer,html body.ks-active #_ad-aibtn,html body.ks-active .ad-panel,html body.ks-active #bstal-restore,html body.ks-active:not(.appmode) #_app-hdr,html body.ks-active:not(.appmode) #_app-nav,html body.ks-active[data-app="kerfisskodun"] #_app-hdr,html body.ks-active[data-app="kerfisskodun"] #_app-nav{display:none!important;visibility:hidden!important;pointer-events:none!important}',
       'html body.ks-active #modal-floorplan{z-index:3000!important}',
       '#view-kerfisskodun{display:none;position:fixed;inset:0;z-index:1000;width:100%;box-sizing:border-box;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#0b0e14;color:#0f172a;font-family:' + SANS + ';padding-bottom:82px}',
+      'body.appmode:not([data-app="kerfisskodun"]) #view-kerfisskodun{top:50px!important}',
+      'body.appmode:not(.appmode-nonav):not([data-app="kerfisskodun"]) #view-kerfisskodun{bottom:74px!important}',
+      'body.appmode:not([data-app="kerfisskodun"]) ._ks-sheet{top:50px!important}',
+      'body.appmode:not(.appmode-nonav):not([data-app="kerfisskodun"]) ._ks-sheet{bottom:74px!important}',
+      'body.appmode:not(.appmode-nonav):not([data-app="kerfisskodun"]) ._ks-dock{bottom:74px!important}',
       '#view-kerfisskodun.active{display:block}',
       '._ks-topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:10px;padding:11px 14px;background:linear-gradient(145deg,#07090d,#181c26 55%,#090b10);color:#f8fafc;border-bottom:1px solid rgba(255,255,255,.12);box-shadow:0 6px 18px -8px #000}',
       '._ks-icbtn{height:36px;min-width:36px;padding:0 10px;border-radius:9px;border:1px solid rgba(255,255,255,.16);background:linear-gradient(180deg,#252b38,#141821);color:#f8fafc;font:700 13px ' + SANS + ';cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;text-decoration:none;flex:none}',
@@ -208,7 +229,8 @@
       '._ks-cact :last-child{border-right:0}',
       '._ks-cact ._go{flex:1.25;background:linear-gradient(145deg,#090d16,#1e293b);color:#fff}',
       '._ks-sheet{position:fixed;inset:0;z-index:1100;background:#eef2f7;overflow-y:auto;padding-bottom:96px;font-family:' + SANS + '}',
-      '._ks-eign{background:radial-gradient(90% 80% at 12% 0%,rgba(148,163,184,.14) 0%,transparent 60%),linear-gradient(180deg,#121621 0%,#0b0e15 100%);border:1px solid rgba(255,255,255,.12);border-radius:13px;padding:10px;color:#eef1f4;display:flex;flex-direction:column;gap:8px}',
+      '._ks-eign{background:radial-gradient(90% 80% at 12% 0%,rgba(148,163,184,.14) 0%,transparent 60%),linear-gradient(180deg,#121621 0%,#0b0e15 100%);border:1px solid rgba(255,255,255,.12);border-radius:13px;padding:0;overflow:hidden;color:#eef1f4;display:flex;flex-direction:column}',
+      '._ks-eign > ._ks-bbody{padding:2px 10px 10px;display:flex;flex-direction:column;gap:8px}',
       '._ks-eign-mynd{position:relative;border-radius:10px;overflow:hidden;height:146px;background:#080a0f;border:1px solid rgba(255,255,255,.12);cursor:pointer}',
       '._ks-eign-mynd img{width:100%;height:100%;object-fit:cover;display:block}',
       '._ks-eign-badge{position:absolute;top:8px;left:8px;padding:3px 8px;border-radius:6px;background:rgba(10,13,20,.8);border:1px solid rgba(255,255,255,.18);font:700 10px ' + MONO + ';color:#f8fafc}',
@@ -226,8 +248,16 @@
       '._ks-doc-row:disabled{opacity:.5;cursor:default}',
       '._ks-sbody{max-width:720px;margin:0 auto;padding:10px 12px;display:flex;flex-direction:column;gap:10px}',
       '._ks-box{background:#fff;border-radius:12px;border:1px solid rgba(15,23,42,.16);box-shadow:0 4px 12px -6px rgba(15,23,42,.2);overflow:hidden}',
-      '._ks-bhdr{display:flex;align-items:center;gap:8px;padding:9px 12px;color:#fff;font:700 13px ' + SANS + ';box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}',
-      '._ks-bhdr button{margin-left:auto;border:1px solid rgba(110,231,183,.5);background:linear-gradient(145deg,#041f10,#15753e);color:#fff;border-radius:7px;padding:4px 9px;font:700 11px ' + SANS + ';cursor:pointer}',
+      '._ks-bhdr{display:flex;align-items:center;gap:7px;padding:9px 11px;color:#fff;font:700 12.5px ' + SANS + ';box-shadow:inset 0 1px 0 rgba(255,255,255,.2);cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}',
+      '._ks-bhdr._light{background:linear-gradient(180deg,#ffffff,#f1f5f9);color:#1e293b;box-shadow:none;border-bottom:1px solid #e2e8f0;font-size:12px}',
+      '._ks-btitle{flex:1;min-width:0;display:flex;align-items:center;gap:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+      '._ks-bhdr button{margin-left:0;flex:none;border:1px solid rgba(110,231,183,.5);background:linear-gradient(145deg,#041f10,#15753e);color:#fff;border-radius:7px;padding:4px 9px;font:700 11px ' + SANS + ';cursor:pointer}',
+      '._ks-bhdr._light button{border-color:#cbd5e1;background:linear-gradient(180deg,#fff,#f1f5f9);color:#0f172a}',
+      '._ks-chev{width:24px;height:24px;border-radius:6px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.24);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:13px;line-height:1;flex:none;transition:transform .16s ease}',
+      '._ks-bhdr._light ._ks-chev{background:#e2e8f0;border-color:#cbd5e1;color:#334155}',
+      '[data-sec]._collapsed > ._ks-bbody{display:none!important}',
+      '[data-sec]._collapsed > ._ks-bhdr ._ks-chev{transform:rotate(-90deg)}',
+      '[data-sec]._collapsed > ._ks-bhdr._light{border-bottom-color:transparent}',
       '._ks-chkrow{display:flex;align-items:center;gap:8px;padding:9px 11px;border-top:1px solid #e2e8f0}',
       '._ks-chkrow:nth-child(even){background:#f8fafc}',
       '._ks-chkrow .lbl{flex:1;min-width:0;font:600 12.5px ' + SANS + ';color:#0f172a;line-height:1.25}',
@@ -795,10 +825,10 @@
       const tagStyle = t => t === 'Vara' ? 'background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe'
         : t === 'Vinna' ? 'background:#fef3c7;color:#b45309;border:1px solid #fde68a'
         : 'background:#f1f5f9;color:#334155;border:1px solid #cbd5e1';
-      return '<div class="_ks-box" style="margin-top:10px">' +
-        '<div class="_ks-bhdr" style="background:linear-gradient(145deg,#071318,#0f2937)">📊 Útreikningstafla (Línur reiknings)' +
-          '<button type="button" id="_ks-recalc" title="Uppfæra sjálfvirkar línur úr talningu og verðlista">↻ Endurreikna</button>' +
-        '</div>' +
+      return '<div class="_ks-box' + (isCol(state, 'bill_tbl') ? ' _collapsed' : '') + '" data-sec="bill_tbl" style="margin-top:10px">' +
+        secHdr('📊 Útreikningstafla' + (ct.totalInc > 0 ? ' <small style="font-family:' + MONO + ';font-size:11px;color:#86efac;font-weight:700">· ' + fmtKr(ct.totalInc) + '</small>' : ''), 'linear-gradient(145deg,#071318,#0f2937)',
+          '<button type="button" id="_ks-recalc" title="Uppfæra sjálfvirkar línur úr talningu og verðlista">↻ Endurreikna</button>') +
+        '<div class="_ks-bbody">' +
         (ct.rows.length ? (
           '<div>' +
             '<div style="display:grid;grid-template-columns:minmax(0,1fr) 74px 82px;gap:6px;padding:6px 11px;background:#f1f5f9;font:700 9.5px ' + MONO + ';color:#64748b;border-bottom:1px solid #e2e8f0">' +
@@ -836,6 +866,7 @@
             '</div>' +
           '</div>'
         ) : '<div style="padding:14px 12px;color:#64748b;font:500 12.5px ' + SANS + '">Engar reikningslínur komnar enn — skráðu búnað, vörur eða vinnutíma, eða ýttu á „↻ Endurreikna“.</div>') +
+        '</div>' +
       '</div>';
     };
 
@@ -866,10 +897,11 @@
     };
 
     const draw = () => {
+      const billExtra = (b.vorur.length ? b.vorur.length + ' vörur' : '') + (parseNum(b.vinnaKlst) > 0 ? ((b.vorur.length ? ' · ' : '') + b.vinnaKlst + ' klst') : '');
       hostEl.innerHTML =
-        '<div class="_ks-box">' +
-          '<div class="_ks-bhdr" style="background:linear-gradient(145deg,#0b1324,#1e293b)">🧾 Vörur, innkaup & vinnutími (handvirkt)</div>' +
-          '<div style="padding:10px 11px;display:flex;flex-direction:column;gap:10px">' +
+        '<div class="_ks-box' + (isCol(state, 'bill_in') ? ' _collapsed' : '') + '" data-sec="bill_in">' +
+          secHdr('🧾 Vörur, innkaup & vinnutími' + (billExtra ? ' <small style="font-family:' + MONO + ';font-size:10.5px;color:#93c5fd;font-weight:600">· ' + esc(billExtra) + '</small>' : ''), 'linear-gradient(145deg,#0b1324,#1e293b)') +
+          '<div class="_ks-bbody" style="padding:10px 11px;display:flex;flex-direction:column;gap:10px">' +
             // 1. Vinnutími
             '<div style="padding:9px 10px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0">' +
               '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">' +
@@ -989,24 +1021,27 @@
     if (bupp.herbergi) chips.push('Herb. <b>' + esc(bupp.herbergi) + '</b>');
     const jaUrl = co.heimilisfang ? ('https://ja.is/kort/?q=' + encodeURIComponent(co.heimilisfang)) : '';
     const hasTeikn = !!(window.FloorPlan && typeof FloorPlan.open === 'function');
-    const eignCard = '<div class="_ks-eign">' +
-      (myndUrl ? (
-        '<div class="_ks-eign-mynd" id="_ks-mynd-open">' +
-          '<img src="' + esc(myndUrl) + '" loading="lazy" alt="" referrerpolicy="no-referrer">' +
-          (bupp.haedir ? '<span class="_ks-eign-badge">' + esc(bupp.haedir) + ' HÆÐIR</span>' : '') +
-          (jaUrl ? '<a class="_ks-eign-ja" href="' + esc(jaUrl) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()">Já-kort ↗</a>' : '') +
-        '</div>'
-      ) : '') +
-      (chips.length ? '<div class="_ks-eign-chips">' + chips.map(c => '<span class="_ks-eign-chip">' + c + '</span>').join('') + '</div>' : '') +
-      '<div class="_ks-eign-acts">' +
-        (hasTeikn ? '<button type="button" class="_ks-eign-btn" id="_ks-teikn-btn">📐 Teikningar</button>' : '') +
-        (jaUrl ? '<a class="_ks-eign-btn" href="' + esc(jaUrl) + '" target="_blank" rel="noopener">🗺 Já-kort</a>' : '') +
+    const collapsed = new Set(['docs', 'br_raf', 'br_hljod', 'st_kerfi']);
+    const eignCard = '<div class="_ks-eign" data-sec="eign">' +
+      secHdr('🏢 Húsamynd & teikningar' + (bupp.haedir ? ' <small style="opacity:.7;font-weight:500">· ' + esc(bupp.haedir) + ' hæðir</small>' : ''), 'transparent') +
+      '<div class="_ks-bbody">' +
+        (myndUrl ? (
+          '<div class="_ks-eign-mynd" id="_ks-mynd-open">' +
+            '<img src="' + esc(myndUrl) + '" loading="lazy" alt="" referrerpolicy="no-referrer">' +
+            (bupp.haedir ? '<span class="_ks-eign-badge">' + esc(bupp.haedir) + ' HÆÐIR</span>' : '') +
+            (jaUrl ? '<a class="_ks-eign-ja" href="' + esc(jaUrl) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()">Já-kort ↗</a>' : '') +
+          '</div>'
+        ) : '') +
+        (chips.length ? '<div class="_ks-eign-chips">' + chips.map(c => '<span class="_ks-eign-chip">' + c + '</span>').join('') + '</div>' : '') +
+        '<div class="_ks-eign-acts">' +
+          (hasTeikn ? '<button type="button" class="_ks-eign-btn" id="_ks-teikn-btn">📐 Teikningar</button>' : '') +
+          (jaUrl ? '<a class="_ks-eign-btn" href="' + esc(jaUrl) + '" target="_blank" rel="noopener">🗺 Já-kort</a>' : '') +
+        '</div>' +
       '</div>' +
     '</div>';
-    const docsCard = '<div class="_ks-box _ks-docs" id="_ks-docs">' +
-      '<details><summary><span>📄 SÍÐUSTU SKJÖL</span><span class="_ks-doc-sum">Sæki… ▾</span></summary>' +
-        '<div class="_ks-doc-list"><div style="padding:10px 12px;font:500 12px ' + MONO + ';color:#64748b">Sæki skýrslur og reikninga…</div></div>' +
-      '</details>' +
+    const docsCard = '<div class="_ks-box _ks-docs _collapsed" id="_ks-docs" data-sec="docs">' +
+      secHdr('📄 SÍÐUSTU SKJÖL', 'light', '<span class="_ks-doc-sum" style="font:600 11px ' + MONO + ';color:#64748b">Sæki…</span>') +
+      '<div class="_ks-bbody"><div class="_ks-doc-list"><div style="padding:10px 12px;font:500 12px ' + MONO + ';color:#64748b">Sæki skýrslur og reikninga…</div></div></div>' +
     '</div>';
 
     const sheet = document.createElement('div');
@@ -1021,7 +1056,7 @@
         '<a class="_ks-icbtn" href="' + mapHref + '" target="_blank" rel="noopener" title="Kort">🗺</a>' +
         (tel ? '<a class="_ks-icbtn" href="tel:' + esc(tel.replace(/\s/g, '')) + '" title="Hringja">📞</a>' : '') +
       '</header>' +
-      zoomBarHtml() +
+      zoomBarHtml(true) +
       '<div class="_ks-sbody">' +
         eignCard +
         docsCard +
@@ -1060,12 +1095,12 @@
         if (!box.isConnected) return;
         const rows = (r && r.data) || [];
         if (!rows.length) {
-          if (sumEl) sumEl.textContent = 'engin skjöl ▾';
+          if (sumEl) sumEl.textContent = 'engin skjöl';
           if (listEl) listEl.innerHTML = '<div style="padding:10px 12px;font:500 12px ' + MONO + ';color:#64748b">Engar skráðar skýrslur eða reikningar.</div>';
           return;
         }
         const yrs = [...new Set(rows.map(x => x.year).filter(Boolean))].slice(0, 2);
-        if (sumEl) sumEl.textContent = rows.length + ' skjöl' + (yrs.length ? ' · ' + yrs.join('–') : '') + ' ▾';
+        if (sumEl) sumEl.textContent = rows.length + ' skjöl' + (yrs.length ? ' · ' + yrs.join('–') : '');
         const TYP = { skyrsla: ['📄', 'Skýrsla'], reikningur: ['🧾', 'Reikningur'], brunakerfi: ['🔥', 'Brunakerfi'], vatnsudakerfi: ['💧', 'Úðakerfi'], stigleidsla: ['🚒', 'Stigleiðsla'], slokkvikerfi: ['🛡️', 'Slökkvikerfi'] };
         listEl.innerHTML = rows.map((d, idx) => {
           const t = TYP[d.doc_type] || ['📄', d.doc_type || 'Skjal'];
@@ -1090,22 +1125,70 @@
             else toast('Ekki tókst að opna skjal');
           } catch (_) { toast('Villa við að opna skjal'); }
         }));
-      } catch (_) { if (sumEl) sumEl.textContent = 'villa ▾'; }
+      } catch (_) { if (sumEl) sumEl.textContent = 'villa'; }
     })();
 
     const bodyEl = sheet.querySelector('#_ks-sbody');
     const billEl = sheet.querySelector('#_ks-bill');
+    const foldBtn = sheet.querySelector('#_ks-foldall');
+    let state = { collapsed };
+    const syncFoldBtn = () => {
+      if (!foldBtn) return;
+      const secs = Array.from(sheet.querySelectorAll('[data-sec]'));
+      const anyOpen = secs.some(el => !el.classList.contains('_collapsed'));
+      foldBtn.textContent = anyOpen ? '⊟ Fella allt' : '⊞ Opna allt';
+    };
+    sheet.addEventListener('click', e => {
+      const hdr = e.target.closest('._ks-bhdr[data-sectog]');
+      if (!hdr) return;
+      const act = e.target.closest('button, a, input, select');
+      if (act && !act.hasAttribute('data-sectog')) return;
+      const box = hdr.closest('[data-sec]');
+      if (!box) return;
+      const key = box.dataset.sec;
+      const nowCol = box.classList.toggle('_collapsed');
+      if (state.collapsed) {
+        if (nowCol) state.collapsed.add(key);
+        else state.collapsed.delete(key);
+      }
+      syncFoldBtn();
+    });
+    if (foldBtn) foldBtn.addEventListener('click', () => {
+      const secs = Array.from(sheet.querySelectorAll('[data-sec]'));
+      const anyOpen = secs.some(el => !el.classList.contains('_collapsed'));
+      secs.forEach(el => {
+        el.classList.toggle('_collapsed', anyOpen);
+        if (state.collapsed) {
+          if (anyOpen) state.collapsed.add(el.dataset.sec);
+          else state.collapsed.delete(el.dataset.sec);
+        }
+      });
+      syncFoldBtn();
+    });
+    sheet.addEventListener('input', e => {
+      if (e.target && (e.target.id === '_ks-madur' || e.target.id === '_ks-dags')) {
+        const dg = (sheet.querySelector('#_ks-dags') || {}).value || '';
+        const md = (sheet.querySelector('#_ks-madur') || {}).value || '';
+        const ms = sheet.querySelector('#_ks-meta-sum');
+        if (ms) ms.textContent = [fmtSidast(dg) || dg, md].filter(Boolean).join(' · ');
+        if (e.target.id === '_ks-madur' && md.trim()) {
+          setMadur(md.trim());
+          const chip = document.getElementById('_ks-emp');
+          if (chip) chip.textContent = '👤 ' + md.trim();
+        }
+      }
+    });
+
     const sb = await waitForSb();
     const cy = arNu();
 
-    let state = {};
     try {
       if (it.kerfi === 'bruna') {
         const { data } = await sb.from('brunakerfi_skyrslur').select('*').eq('fyrirtaeki_id', it.fid).eq('year', cy).order('updated_at', { ascending: false }).limit(1);
         const row = (data && data[0]) || null;
         const customRows = ((asPath('brunakerfi_verdlisti').custom_bunadur) || []).filter(c => c && c.dflt).map(c => ({ label: c.label, iLagi: 0, ekki: 0, vantar: 0, nytt: 0, custom: true, key: c.key }));
         const d = (row && row.data && typeof row.data === 'object') ? JSON.parse(JSON.stringify(row.data)) : {
-          meta: { nr: '', dags: idag(), stadur: 'Hafnarfjörður', madur: madur() || 'Elías' },
+          meta: { nr: '', dags: idag(), stadur: 'Hafnarfjörður', madur: madur() },
           customer: { nafn: co.nafn || '', kt: fmtKt(co.kennitala), heimili: co.heimilisfang || '', umbedid: '', tengi: co.tengilidur || '' },
           bunadur: BRUNA_BUN_LABELS.map(label => ({ label, iLagi: 0, ekki: 0, vantar: 0, nytt: 0 })).concat(customRows),
           hljod: BRUNA_HLJOD_LABELS.map(label => ({ label, db: '', st: '' })),
@@ -1114,6 +1197,7 @@
           aths: [], cNew: { fl: 'Reykskynjarar', numer: '', svaedi: '', teg: 'Vantar', lysing: '' },
           abend: '', samantekt: '', verd: { linur: [] }
         };
+        if ((!row || row.status !== 'final') && d.meta && (!d.meta.madur || d.meta.madur === 'Elías')) d.meta.madur = madur();
         if (!Array.isArray(d.bunadur) || !d.bunadur.length) d.bunadur = BRUNA_BUN_LABELS.map(label => ({ label, iLagi: 0, ekki: 0, vantar: 0, nytt: 0 }));
         if (!Array.isArray(d.hljod) || !d.hljod.length) d.hljod = BRUNA_HLJOD_LABELS.map(label => ({ label, db: '', st: '' }));
         if (!d.stod) d.stod = { gerd: 'Rása', fjoldi: '', fjargaesla: '', tegund: '', teiknud: '', checks: [] };
@@ -1121,7 +1205,9 @@
         if (!d.raf) d.raf = { staerd: '', rymd: '', pct: '100', argerd: '', spenna: '', i1: '', i2: '', ending: '12' };
         if (!Array.isArray(d.aths)) d.aths = [];
         if (!d.verd) d.verd = { linur: [] };
-        state = { row, d, openBun: new Set(), onBillSync: () => renderBillingCard(billEl, it, km, state) };
+        if (d.raf.staerd || d.raf.spenna) collapsed.delete('br_raf');
+        if (d.hljod.some(h => h.db || h.st)) collapsed.delete('br_hljod');
+        state = { collapsed, row, d, openBun: new Set(), onBillSync: () => renderBillingCard(billEl, it, km, state) };
         renderBruna(bodyEl, km, state);
         renderBillingCard(billEl, it, km, state);
       } else if (it.kerfi === 'uda') {
@@ -1132,7 +1218,8 @@
         const h = new Date().getMonth() < 6 ? 1 : 2;
         const defK = vf.tidni === 1 ? String(cy) : vf.tidni === 2 ? (cy + '-H' + h) : vf.tidni === 12 ? (cy + '-M' + String(manNu()).padStart(2, '0')) : (cy + '-Q' + q);
         if (!vf.skodanir[defK]) vf.skodanir[defK] = { dags: idag(), madur: madur(), atridi: {}, nota: '' };
-        state = { vf, k: defK, billEl, rawAth: (it.raw && it.raw.athugasemd) ? String(it.raw.athugasemd) : '' };
+        else if (!vf.skodanir[defK].madur || vf.skodanir[defK].madur === 'Elías') vf.skodanir[defK].madur = madur();
+        state = { collapsed, vf, k: defK, billEl, rawAth: (it.raw && it.raw.athugasemd) ? String(it.raw.athugasemd) : '' };
         renderUda(bodyEl, km, state, () => { state.bill = null; renderBillingCard(billEl, it, km, state); });
         renderBillingCard(billEl, it, km, state);
       } else if (it.kerfi === 'stigl') {
@@ -1143,8 +1230,10 @@
         if (!vf.skodanir[String(cy)]) {
           const defUttok = Array.isArray(vf.kerfi.uttok_stadir) ? vf.kerfi.uttok_stadir.map(s => ({ st: s, v: '', nota: '' })) : [];
           vf.skodanir[String(cy)] = { dags: idag(), madur: madur(), teg: 'arleg', atridi: {}, uttok: defUttok, prof: {}, nid: '', urbot: '', nota: '' };
+        } else if (!vf.skodanir[String(cy)].madur || vf.skodanir[String(cy)].madur === 'Elías') {
+          vf.skodanir[String(cy)].madur = madur();
         }
-        state = { vf, k: String(cy), onBillSync: () => renderBillingCard(billEl, it, km, state) };
+        state = { collapsed, vf, k: String(cy), onBillSync: () => renderBillingCard(billEl, it, km, state) };
         renderStigl(bodyEl, km, state);
         renderBillingCard(billEl, it, km, state);
       } else if (it.kerfi === 'slokk') {
@@ -1160,6 +1249,7 @@
           bun: SLOKK_BUNADUR.map((_, i) => ({ teg: (grunn[i] && grunn[i].teg) || '', stk: (grunn[i] && grunn[i].stk) || '', il: '', ek: '', ath: false, athTxt: '' })),
           auk: [{}, {}], vok: SLOKK_VOKTUN.map(() => ({ il: '', ek: '', ath: false, athTxt: '' })), eld: [{}, {}, {}, {}], annad: ''
         };
+        if ((!row || row.status !== 'final') && d.haus && (!d.haus.madur || d.haus.madur === 'Elías')) d.haus.madur = madur();
         if (!Array.isArray(d.bun) || d.bun.length < SLOKK_BUNADUR.length) d.bun = SLOKK_BUNADUR.map((_, i) => (d.bun && d.bun[i]) || {});
         if (!Array.isArray(d.vok) || d.vok.length < SLOKK_VOKTUN.length) d.vok = SLOKK_VOKTUN.map((_, i) => (d.vok && d.vok[i]) || {});
         if (!Array.isArray(d.auk)) d.auk = [{}, {}];
@@ -1167,10 +1257,11 @@
         const kost = (row && row.kostnadur && typeof row.kostnadur === 'object') ? JSON.parse(JSON.stringify(row.kostnadur)) : {
           glosur: '', vegna: '', skodun: { magn: '1', verd: '', afsl: '' }, vinna: { magn: '', verd: '', afsl: '' }, annad: [], skyrsla: { verd: '' }, akstur: { magn: '1', verd: '' }, afslattur: ''
         };
-        state = { row, d, kost };
+        state = { collapsed, row, d, kost };
         renderSlokk(bodyEl, km, state);
         renderBillingCard(billEl, it, km, state);
       }
+      syncFoldBtn();
     } catch (e) {
       bodyEl.innerHTML = '<div class="_ks-box" style="padding:16px;color:#b91c1c">⚠ Villa við að sækja gögn: ' + esc((e && e.message) || e) + '</div>';
     }
@@ -1275,10 +1366,18 @@
   }
 
   /* ── 4 FORM-SMÍÐAR (FULLUR VINNUHAMUR) ──────────────────────────────────── */
-  function metaCardHtml(dags, skodunarmadur) {
-    return '<div class="_ks-box" style="padding:10px 12px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px">' +
-      '<div style="min-width:0"><div class="_ks-lbl">DAGSETNING</div><input id="_ks-dags" type="date" class="_ks-field" style="min-width:0" value="' + esc(dags || idag()) + '"></div>' +
-      '<div style="min-width:0"><div class="_ks-lbl">SKOÐUNARMAÐUR</div><input id="_ks-madur" type="text" class="_ks-field" style="min-width:0" value="' + esc(skodunarmadur || madur()) + '" placeholder="Nafn"></div>' +
+  function metaCardHtml(st, dags, skodunarmadur) {
+    const dg = dags || idag();
+    const md = (skodunarmadur && skodunarmadur !== 'Elías') ? skodunarmadur : madur();
+    const sum = [fmtSidast(dg) || dg, md].filter(Boolean).join(' · ');
+    return '<div class="_ks-box' + (isCol(st, 'meta') ? ' _collapsed' : '') + '" data-sec="meta">' +
+      secHdr('📅 DAGSETNING & SKOÐUNARMAÐUR', 'light', '<span id="_ks-meta-sum" style="font:600 11px ' + MONO + ';color:#64748b">' + esc(sum) + '</span>') +
+      '<div class="_ks-bbody" style="padding:10px 12px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px">' +
+        '<div style="min-width:0"><div class="_ks-lbl">DAGSETNING</div><input id="_ks-dags" type="date" class="_ks-field" style="min-width:0" value="' + esc(dg) + '"></div>' +
+        '<div style="min-width:0"><div class="_ks-lbl">SKOÐUNARMAÐUR</div><input id="_ks-madur" type="text" list="_ks-emp-dl" class="_ks-field" style="min-width:0" value="' + esc(md) + '" placeholder="Brynjar">' +
+          '<datalist id="_ks-emp-dl">' + folkid().map(n => '<option value="' + esc(n) + '">').join('') + '</datalist>' +
+        '</div>' +
+      '</div>' +
     '</div>';
   }
 
@@ -1290,10 +1389,14 @@
     const raf = d.raf || (d.raf = {});
     const hljod = d.hljod || (d.hljod = []);
     const aths = d.aths || (d.aths = []);
+    const bunTot = d.bunadur.reduce((s, r) => s + (r.hidden ? 0 : (+r.iLagi || 0)), 0);
+    const stDone = stod.checks.filter(c => !!c.st).length;
 
-    bodyEl.innerHTML = metaCardHtml(d.meta && d.meta.dags, d.meta && d.meta.madur) +
+    bodyEl.innerHTML = metaCardHtml(st, d.meta && d.meta.dags, d.meta && d.meta.madur) +
       // Búnaður (iLagi + ekki / vantar / nytt)
-      '<div class="_ks-box"><div class="_ks-bhdr" style="background:' + km.bg + '">🔥 Búnaður (Í lagi · Gallar · Nýtt)</div>' +
+      '<div class="_ks-box' + (isCol(st, 'br_bun') ? ' _collapsed' : '') + '" data-sec="br_bun">' +
+        secHdr('🔥 Búnaður (Í lagi · Gallar · Nýtt)' + (bunTot > 0 ? ' <small style="font-family:' + MONO + ';font-size:11px;opacity:.85">· ' + bunTot + ' stk</small>' : ''), km.bg) +
+        '<div class="_ks-bbody">' +
         d.bunadur.map((r, i) => {
           if (r.hidden) return '';
           const hasExtra = (+r.ekki || 0) > 0 || (+r.vantar || 0) > 0 || (+r.nytt || 0) > 0;
@@ -1314,10 +1417,13 @@
             (isOpen ? '<div class="_ks-substep">' + subStep('ekki', 'EKKI Í LAGI', '#b91c1c') + subStep('vantar', 'VANTAR', '#b45309') + subStep('nytt', 'ÞAR AF NÝTT', '#1d4ed8') + '</div>' : '') +
           '</div>';
         }).join('') +
+        '</div>' +
       '</div>' +
 
       // Stjórnstöð (7 tékk + upplýsingar um stöð)
-      '<div class="_ks-box"><div class="_ks-bhdr" style="background:' + km.bg + '">⚡ Stjórnstöð<button type="button" id="_ks-ball">✓ Öll</button></div>' +
+      '<div class="_ks-box' + (isCol(st, 'br_stod') ? ' _collapsed' : '') + '" data-sec="br_stod">' +
+        secHdr('⚡ Stjórnstöð (' + stDone + '/' + stod.checks.length + ')', km.bg, '<button type="button" id="_ks-ball">✓ Öll</button>') +
+        '<div class="_ks-bbody">' +
         '<div style="padding:8px 11px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:#f8fafc;border-bottom:1px solid #e2e8f0">' +
           '<div><div class="_ks-lbl">Gerð</div><select id="_ks-st-gerd" class="_ks-field" style="height:32px;padding:0 6px;font-size:12px"><option value="Rása"' + (stod.gerd !== 'Slaufu' ? ' selected' : '') + '>Rása</option><option value="Slaufu"' + (stod.gerd === 'Slaufu' ? ' selected' : '') + '>Slaufu</option></select></div>' +
           '<div><div class="_ks-lbl">Fjöldi rása/sl.</div><input type="text" id="_ks-st-fj" class="_ks-field" style="height:32px" value="' + esc(stod.fjoldi || '') + '"></div>' +
@@ -1328,48 +1434,54 @@
           '<button type="button" class="_ks-b ok' + (c.st === 'ok' ? ' on' : '') + '" data-sci="' + i + '" data-v="ok">✓</button>' +
           '<button type="button" class="_ks-b ath' + (c.st === 'fail' ? ' on' : '') + '" data-sci="' + i + '" data-v="fail">⚠</button></div></div>'
         ).join('') +
+        '</div>' +
       '</div>' +
 
-      // Rafhlöður & Hljóðstyrksmælingar (collapsible Vinnuhamur hlutar)
-      '<div class="_ks-box _ks-det"><details' + ((raf.staerd || raf.spenna) ? ' open' : '') + '><summary><span>🔋 RAFHLÖÐUR Í STÖÐ</span><span style="font:600 11px ' + MONO + ';color:#64748b">' + esc(raf.staerd ? (raf.staerd + ' Ah') : 'Opna ▾') + '</span></summary>' +
-        '<div style="padding:10px 11px;border-top:1px solid #e2e8f0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px">' +
+      // Rafhlöður & Hljóðstyrksmælingar
+      '<div class="_ks-box' + (isCol(st, 'br_raf') ? ' _collapsed' : '') + '" data-sec="br_raf">' +
+        secHdr('🔋 RAFHLÖÐUR Í STÖÐ', 'light', raf.staerd ? '<span style="font:600 11px ' + MONO + ';color:#64748b">' + esc(raf.staerd + ' Ah') + '</span>' : '') +
+        '<div class="_ks-bbody" style="padding:10px 11px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px">' +
           '<div><div class="_ks-lbl">Stærð (Ah)</div><input type="text" class="_ks-field" data-raf="staerd" value="' + esc(raf.staerd || '') + '"></div>' +
           '<div><div class="_ks-lbl">Árgerð</div><input type="text" class="_ks-field" data-raf="argerd" value="' + esc(raf.argerd || '') + '"></div>' +
           '<div><div class="_ks-lbl">Spenna (V)</div><input type="text" class="_ks-field" data-raf="spenna" value="' + esc(raf.spenna || '') + '"></div>' +
           '<div><div class="_ks-lbl">Hleðsla (%)</div><input type="text" class="_ks-field" data-raf="pct" value="' + esc(raf.pct ?? '100') + '"></div>' +
           '<div><div class="_ks-lbl">Straumur I1 / I2</div><input type="text" class="_ks-field" data-raf="i1" placeholder="I1" value="' + esc(raf.i1 || '') + '"></div>' +
           '<div><div class="_ks-lbl">Áætl. ending (mán)</div><input type="text" class="_ks-field" data-raf="ending" value="' + esc(raf.ending ?? '12') + '"></div>' +
-        '</div></details></div>' +
+        '</div>' +
+      '</div>' +
 
-      '<div class="_ks-box _ks-det"><details' + (hljod.some(h => h.db || h.st) ? ' open' : '') + '><summary><span>🔊 HLJÓÐSTYRKSMÆLINGAR (dB)</span><span style="font:600 11px ' + MONO + ';color:#64748b">Opna ▾</span></summary>' +
-        '<div>' + hljod.map((h, i) =>
+      '<div class="_ks-box' + (isCol(st, 'br_hljod') ? ' _collapsed' : '') + '" data-sec="br_hljod">' +
+        secHdr('🔊 HLJÓÐSTYRKSMÆLINGAR (dB)', 'light') +
+        '<div class="_ks-bbody">' + hljod.map((h, i) =>
           '<div class="_ks-chkrow"><div class="lbl">' + esc(h.label) + '</div>' +
           '<input type="text" inputmode="decimal" class="_ks-field" style="width:58px;height:34px;text-align:center" placeholder="dB" data-hdb="' + i + '" value="' + esc(h.db || '') + '">' +
           '<div class="_ks-btns"><button type="button" class="_ks-b ok' + (h.st === 'ok' ? ' on' : '') + '" data-hst="' + i + '" data-v="ok">✓</button>' +
           '<button type="button" class="_ks-b ath' + (h.st === 'fail' ? ' on' : '') + '" data-hst="' + i + '" data-v="fail">⚠</button></div></div>'
-        ).join('') + '</div></details></div>' +
+        ).join('') + '</div>' +
+      '</div>' +
 
       // Sundurliðaðar athugasemdir (aths[]) + Ábendingar & Samantekt
-      '<div class="_ks-box" style="padding:10px 11px;display:flex;flex-direction:column;gap:8px">' +
-        '<div style="display:flex;align-items:center;justify-content:space-between"><span class="_ks-lbl" style="margin:0">⚠️ SUNDURLIÐAÐAR ATHUGASEMDIR (' + aths.length + ')</span>' +
-          '<button type="button" class="_ks-pillbtn" style="height:28px;font-size:11.5px" id="_ks-add-ath">＋ Athugasemd</button></div>' +
-        (aths.length ? aths.map((a, idx) =>
-          '<div style="padding:8px;border-radius:9px;background:#fffbeb;border:1px solid #fde68a;display:flex;flex-direction:column;gap:5px">' +
-            '<div style="display:grid;grid-template-columns:26px minmax(0,1fr) minmax(0,1fr);gap:5px;align-items:center">' +
-              '<button type="button" class="_ks-bdel" data-adel="' + idx + '">✕</button>' +
-              '<select class="_ks-field" style="height:31px;font-size:12px" data-af="fl" data-ai="' + idx + '">' + BRUNA_FL_SELECT.map(f => '<option' + (a.fl === f ? ' selected' : '') + '>' + esc(f) + '</option>').join('') + '</select>' +
-              '<select class="_ks-field" style="height:31px;font-size:12px" data-af="teg" data-ai="' + idx + '">' + BRUNA_TEG_LIST.map(t => '<option' + (a.teg === t ? ' selected' : '') + '>' + esc(t) + '</option>').join('') + '</select>' +
-            '</div>' +
-            '<div style="display:grid;grid-template-columns:80px minmax(0,1fr);gap:5px">' +
-              '<input type="text" class="_ks-field" style="height:31px;font-size:12px" placeholder="Nr./rás" data-af="numer" data-ai="' + idx + '" value="' + esc(a.numer || '') + '">' +
-              '<input type="text" class="_ks-field" style="height:31px;font-size:12px" placeholder="Svæði / rými" data-af="svaedi" data-ai="' + idx + '" value="' + esc(a.svaedi || '') + '">' +
-            '</div>' +
-            '<input type="text" class="_ks-note" placeholder="Nánari lýsing…" data-af="lysing" data-ai="' + idx + '" value="' + esc(a.lysing || '') + '">' +
-          '</div>'
-        ).join('') : '') +
-        '<div class="_ks-lbl" style="margin-top:4px">ÁBENDINGAR & SAMANTEKT</div>' +
-        '<textarea id="_ks-abend" class="_ks-ta" placeholder="Ábendingar sem eiga að koma fram…">' + esc(d.abend || '') + '</textarea>' +
-        '<textarea id="_ks-sam" class="_ks-ta" placeholder="Samantekt skoðunar…">' + esc(d.samantekt || '') + '</textarea>' +
+      '<div class="_ks-box' + (isCol(st, 'br_ath') ? ' _collapsed' : '') + '" data-sec="br_ath">' +
+        secHdr('⚠️ ATHUGASEMDIR & ÁBENDINGAR (' + aths.length + ')', 'light', '<button type="button" id="_ks-add-ath">＋ Athugasemd</button>') +
+        '<div class="_ks-bbody" style="padding:10px 11px;display:flex;flex-direction:column;gap:8px">' +
+          (aths.length ? aths.map((a, idx) =>
+            '<div style="padding:8px;border-radius:9px;background:#fffbeb;border:1px solid #fde68a;display:flex;flex-direction:column;gap:5px">' +
+              '<div style="display:grid;grid-template-columns:26px minmax(0,1fr) minmax(0,1fr);gap:5px;align-items:center">' +
+                '<button type="button" class="_ks-bdel" data-adel="' + idx + '">✕</button>' +
+                '<select class="_ks-field" style="height:31px;font-size:12px" data-af="fl" data-ai="' + idx + '">' + BRUNA_FL_SELECT.map(f => '<option' + (a.fl === f ? ' selected' : '') + '>' + esc(f) + '</option>').join('') + '</select>' +
+                '<select class="_ks-field" style="height:31px;font-size:12px" data-af="teg" data-ai="' + idx + '">' + BRUNA_TEG_LIST.map(t => '<option' + (a.teg === t ? ' selected' : '') + '>' + esc(t) + '</option>').join('') + '</select>' +
+              '</div>' +
+              '<div style="display:grid;grid-template-columns:80px minmax(0,1fr);gap:5px">' +
+                '<input type="text" class="_ks-field" style="height:31px;font-size:12px" placeholder="Nr./rás" data-af="numer" data-ai="' + idx + '" value="' + esc(a.numer || '') + '">' +
+                '<input type="text" class="_ks-field" style="height:31px;font-size:12px" placeholder="Svæði / rými" data-af="svaedi" data-ai="' + idx + '" value="' + esc(a.svaedi || '') + '">' +
+              '</div>' +
+              '<input type="text" class="_ks-note" placeholder="Nánari lýsing…" data-af="lysing" data-ai="' + idx + '" value="' + esc(a.lysing || '') + '">' +
+            '</div>'
+          ).join('') : '') +
+          '<div class="_ks-lbl" style="margin-top:2px">ÁBENDINGAR & SAMANTEKT</div>' +
+          '<textarea id="_ks-abend" class="_ks-ta" placeholder="Ábendingar sem eiga að koma fram…">' + esc(d.abend || '') + '</textarea>' +
+          '<textarea id="_ks-sam" class="_ks-ta" placeholder="Samantekt skoðunar…">' + esc(d.samantekt || '') + '</textarea>' +
+        '</div>' +
       '</div>';
 
     const keepMeta = () => {
@@ -1406,6 +1518,7 @@
     }));
     bodyEl.querySelector('#_ks-ball').addEventListener('click', () => {
       keepMeta();
+      if (st.collapsed) st.collapsed.delete('br_stod');
       stod.checks.forEach(c => { c.st = 'ok'; });
       renderBruna(bodyEl, km, st);
     });
@@ -1419,6 +1532,7 @@
     }));
     bodyEl.querySelector('#_ks-add-ath').addEventListener('click', () => {
       keepMeta();
+      if (st.collapsed) st.collapsed.delete('br_ath');
       aths.push({ fl: 'Reykskynjarar', numer: '', svaedi: '', teg: 'Vantar', lysing: '' });
       renderBruna(bodyEl, km, st);
     });
@@ -1446,28 +1560,38 @@
     const periods = periodsFor(tidni);
     const doneCnt = UDA_ATRIDI.filter(a => sk.atridi[a[0]] === 'ok' || sk.atridi[a[0]] === 'ath').length;
 
-    bodyEl.innerHTML = metaCardHtml(sk.dags, sk.madur) +
-      (st.rawAth ? '<div class="_ks-box" style="padding:9px 12px;background:#f0fdfa;border-color:#99f6e4;font:600 12px ' + SANS + ';color:#0f766e">💧 <b>Kerfi:</b> ' + esc(st.rawAth) + '</div>' : '') +
-      '<div class="_ks-box" style="padding:10px 12px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px">' +
-        '<div><div class="_ks-lbl">TÍÐNI</div><select id="_ks-u-tid" class="_ks-field" style="padding:0 6px;font-size:12px">' +
-          [[1, '1× á ári'], [2, '2× á ári'], [4, '4× ársfj.'], [12, '12× mán.']].map(t => '<option value="' + t[0] + '"' + (t[0] === tidni ? ' selected' : '') + '>' + t[1] + '</option>').join('') +
-        '</select></div>' +
-        '<div><div class="_ks-lbl">TÍMABIL</div><select id="_ks-u-per" class="_ks-field" style="padding:0 6px;font-size:12px">' +
-          periods.map(p => '<option value="' + esc(p) + '"' + (p === st.k ? ' selected' : '') + '>' + esc(p) + '</option>').join('') +
-        '</select></div>' +
-        '<div><div class="_ks-lbl">ÚÐASTÚTAR</div><input id="_ks-u-ein" type="number" inputmode="numeric" class="_ks-field" value="' + esc(vf.einingar ?? '') + '" placeholder="Stk"></div>' +
+    bodyEl.innerHTML = metaCardHtml(st, sk.dags, sk.madur) +
+      '<div class="_ks-box' + (isCol(st, 'ud_cfg') ? ' _collapsed' : '') + '" data-sec="ud_cfg">' +
+        secHdr('⚙️ TÍÐNI, TÍMABIL & ÚÐASTÚTAR', 'light', '<span style="font:600 11px ' + MONO + ';color:#64748b">' + esc(st.k) + (vf.einingar ? ' · ' + esc(vf.einingar) + ' stútar' : '') + '</span>') +
+        '<div class="_ks-bbody" style="padding:10px 12px;display:flex;flex-direction:column;gap:8px">' +
+          (st.rawAth ? '<div style="padding:8px 10px;border-radius:8px;background:#f0fdfa;border:1px solid #99f6e4;font:600 12px ' + SANS + ';color:#0f766e">💧 <b>Kerfi:</b> ' + esc(st.rawAth) + '</div>' : '') +
+          '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px">' +
+            '<div><div class="_ks-lbl">TÍÐNI</div><select id="_ks-u-tid" class="_ks-field" style="padding:0 6px;font-size:12px">' +
+              [[1, '1× á ári'], [2, '2× á ári'], [4, '4× ársfj.'], [12, '12× mán.']].map(t => '<option value="' + t[0] + '"' + (t[0] === tidni ? ' selected' : '') + '>' + t[1] + '</option>').join('') +
+            '</select></div>' +
+            '<div><div class="_ks-lbl">TÍMABIL</div><select id="_ks-u-per" class="_ks-field" style="padding:0 6px;font-size:12px">' +
+              periods.map(p => '<option value="' + esc(p) + '"' + (p === st.k ? ' selected' : '') + '>' + esc(p) + '</option>').join('') +
+            '</select></div>' +
+            '<div><div class="_ks-lbl">ÚÐASTÚTAR</div><input id="_ks-u-ein" type="number" inputmode="numeric" class="_ks-field" value="' + esc(vf.einingar ?? '') + '" placeholder="Stk"></div>' +
+          '</div>' +
+        '</div>' +
       '</div>' +
-      '<div class="_ks-box"><div class="_ks-bhdr" style="background:' + km.bg + '">💧 Gátlisti (' + esc(st.k) + ' · ' + doneCnt + '/' + UDA_ATRIDI.length + ')<button type="button" id="_ks-uall">✓ Öll í lagi</button></div>' +
+      '<div class="_ks-box' + (isCol(st, 'ud_gat') ? ' _collapsed' : '') + '" data-sec="ud_gat">' +
+        secHdr('💧 Gátlisti (' + esc(st.k) + ' · ' + doneCnt + '/' + UDA_ATRIDI.length + ')', km.bg, '<button type="button" id="_ks-uall">✓ Öll í lagi</button>') +
+        '<div class="_ks-bbody">' +
         UDA_ATRIDI.map((a, i) => {
           const v = sk.atridi[a[0]] || '';
           return '<div class="_ks-chkrow"><div class="lbl">' + (i + 1) + '. ' + esc(a[1]) + '</div><div class="_ks-btns">' +
             '<button type="button" class="_ks-b ok' + (v === 'ok' ? ' on' : '') + '" data-ua="' + a[0] + '" data-v="ok">✓</button>' +
             '<button type="button" class="_ks-b ath' + (v === 'ath' ? ' on' : '') + '" data-ua="' + a[0] + '" data-v="ath">⚠</button></div></div>';
         }).join('') +
+        '</div>' +
       '</div>' +
-      '<div class="_ks-box" style="padding:10px 12px">' +
-        '<div class="_ks-lbl">ATHUGASEMD / ÚRBÆTUR</div>' +
-        '<textarea id="_ks-nota" class="_ks-ta" placeholder="Athugasemdir, úrbætur, varahlutir…">' + esc(sk.nota || '') + '</textarea>' +
+      '<div class="_ks-box' + (isCol(st, 'ud_ath') ? ' _collapsed' : '') + '" data-sec="ud_ath">' +
+        secHdr('📝 ATHUGASEMD / ÚRBÆTUR', 'light') +
+        '<div class="_ks-bbody" style="padding:10px 12px">' +
+          '<textarea id="_ks-nota" class="_ks-ta" placeholder="Athugasemdir, úrbætur, varahlutir…">' + esc(sk.nota || '') + '</textarea>' +
+        '</div>' +
       '</div>';
 
     const keep = () => {
@@ -1517,22 +1641,29 @@
     if (!sk.prof) sk.prof = {};
     const doneCnt = STIGL_ATRIDI.filter(a => !!sk.atridi[a[0]]).length;
 
-    bodyEl.innerHTML = metaCardHtml(sk.dags, sk.madur) +
-      '<div class="_ks-box" style="padding:8px 12px;display:flex;gap:6px">' +
-        '<button type="button" class="_ks-b ok' + (sk.teg !== '5ara' ? ' on' : '') + '" style="flex:1" data-teg="arleg">Árleg yfirferð</button>' +
-        '<button type="button" class="_ks-b ath' + (sk.teg === '5ara' ? ' on' : '') + '" style="flex:1" data-teg="5ara">5 ára þrýstiprófun</button>' +
+    bodyEl.innerHTML = metaCardHtml(st, sk.dags, sk.madur) +
+      '<div class="_ks-box' + (isCol(st, 'st_teg') ? ' _collapsed' : '') + '" data-sec="st_teg">' +
+        secHdr('🚒 TEGUND SKOÐUNAR', 'light', '<span style="font:600 11px ' + MONO + ';color:#64748b">' + (sk.teg === '5ara' ? '5 ára þrýstiprófun' : 'Árleg yfirferð') + '</span>') +
+        '<div class="_ks-bbody" style="padding:8px 12px;display:flex;gap:6px">' +
+          '<button type="button" class="_ks-b ok' + (sk.teg !== '5ara' ? ' on' : '') + '" style="flex:1" data-teg="arleg">Árleg yfirferð</button>' +
+          '<button type="button" class="_ks-b ath' + (sk.teg === '5ara' ? ' on' : '') + '" style="flex:1" data-teg="5ara">5 ára þrýstiprófun</button>' +
+        '</div>' +
       '</div>' +
-      '<div class="_ks-box _ks-det"><details><summary><span>⚙️ UPPLÝSINGAR UM KERFI</span><span style="font:600 11px ' + MONO + ';color:#64748b">' + (kf.tegund === 'blaut' ? 'Blaut' : 'Þurr') + ' · ' + (kf.fjoldi ?? 1) + ' stk ▾</span></summary>' +
-        '<div style="padding:10px 11px;border-top:1px solid #e2e8f0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px">' +
+      '<div class="_ks-box' + (isCol(st, 'st_kerfi') ? ' _collapsed' : '') + '" data-sec="st_kerfi">' +
+        secHdr('⚙️ UPPLÝSINGAR UM KERFI', 'light', '<span style="font:600 11px ' + MONO + ';color:#64748b">' + (kf.tegund === 'blaut' ? 'Blaut' : 'Þurr') + ' · ' + (kf.fjoldi ?? 1) + ' stk</span>') +
+        '<div class="_ks-bbody" style="padding:10px 11px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px">' +
           '<div><div class="_ks-lbl">Tegund</div><select id="_ks-st-k" class="_ks-field"><option value="thurr"' + (kf.tegund !== 'blaut' ? ' selected' : '') + '>Þurr stigleiðsla</option><option value="blaut"' + (kf.tegund === 'blaut' ? ' selected' : '') + '>Blaut stigleiðsla</option></select></div>' +
           '<div><div class="_ks-lbl">Fjöldi stigleiðslna</div><input type="number" class="_ks-field" data-kf="fjoldi" value="' + esc(kf.fjoldi ?? 1) + '"></div>' +
           '<div style="grid-column:1 / -1"><div class="_ks-lbl">Staðsetning inntaks og tæmingar</div><input type="text" class="_ks-field" data-kf="inntak" value="' + esc(kf.inntak || '') + '"></div>' +
           '<div><div class="_ks-lbl">Þvermál / tengigerð</div><input type="text" class="_ks-field" data-kf="tengi" value="' + esc(kf.tengi || '') + '"></div>' +
           '<div><div class="_ks-lbl">Þrýstingur á skilti (bör)</div><input type="text" class="_ks-field" data-kf="thrystingur" value="' + esc(kf.thrystingur || '') + '"></div>' +
           '<div style="grid-column:1 / -1"><div class="_ks-lbl">Síðasta þrýstiprófun</div><input type="date" class="_ks-field" data-kf="sidasta_prof" value="' + esc(kf.sidasta_prof || '') + '"></div>' +
-        '</div></details></div>' +
+        '</div>' +
+      '</div>' +
 
-      '<div class="_ks-box"><div class="_ks-bhdr" style="background:' + km.bg + '">🚒 Gátlisti (' + doneCnt + '/' + STIGL_ATRIDI.length + ')<button type="button" id="_ks-sall">✓ Öll í lagi</button></div>' +
+      '<div class="_ks-box' + (isCol(st, 'st_gat') ? ' _collapsed' : '') + '" data-sec="st_gat">' +
+        secHdr('🚒 Gátlisti (' + doneCnt + '/' + STIGL_ATRIDI.length + ')', km.bg, '<button type="button" id="_ks-sall">✓ Öll í lagi</button>') +
+        '<div class="_ks-bbody">' +
         STIGL_ATRIDI.map((a, i) => {
           const v = sk.atridi[a[0]] || '';
           return '<div class="_ks-chkrow"><div class="lbl"><small>' + esc(a[1]) + '</small>' + (i + 1) + '. ' + esc(a[2]) + '</div><div class="_ks-btns">' +
@@ -1540,12 +1671,15 @@
             '<button type="button" class="_ks-b ath' + (v === 'ath' ? ' on' : '') + '" data-sa="' + a[0] + '" data-v="ath">⚠</button>' +
             '<button type="button" class="_ks-b na' + (v === 'na' ? ' on' : '') + '" data-sa="' + a[0] + '" data-v="na">—</button></div></div>';
         }).join('') +
+        '</div>' +
       '</div>' +
 
       // Úttök á hæðum + fjöldaskráning hæða
-      '<div class="_ks-box"><div class="_ks-bhdr" style="background:' + km.bg + '">🚪 Úttök á hæðum (' + sk.uttok.length + ')' +
-        (sk.uttok.length ? '<button type="button" id="_ks-u-allok" style="margin-left:auto;margin-right:5px">✓ Öll OK</button>' : '') +
-        '<button type="button" id="_ks-u-add"' + (sk.uttok.length ? ' style="margin-left:0"' : '') + '>＋ Úttak</button></div>' +
+      '<div class="_ks-box' + (isCol(st, 'st_uttok') ? ' _collapsed' : '') + '" data-sec="st_uttok">' +
+        secHdr('🚪 Úttök á hæðum (' + sk.uttok.length + ')', km.bg,
+          (sk.uttok.length ? '<button type="button" id="_ks-u-allok">✓ Öll OK</button>' : '') +
+          '<button type="button" id="_ks-u-add">＋ Úttak</button>') +
+        '<div class="_ks-bbody">' +
         '<div style="padding:8px 11px;background:#f8fafc;border-bottom:1px solid #e2e8f0;display:flex;align-items:center;gap:6px;flex-wrap:wrap">' +
           '<span style="font:700 10px ' + MONO + ';color:#64748b">HÆÐIR:</span>' +
           '<input type="number" inputmode="numeric" id="_ks-h-fra" class="_ks-field" style="width:54px;height:31px;text-align:center" value="1" aria-label="Frá hæð">' +
@@ -1564,13 +1698,14 @@
             '<input type="text" class="_ks-note" style="flex-basis:100%" placeholder="" data-uf="nota" data-ui="' + idx + '" value="' + esc(u.nota || '') + '">' +
           '</div>'
         ).join('') : '<div style="padding:10px 12px;color:#64748b;font:500 12px ' + SANS + '">Engin úttök skráð — sláðu inn hæðir (0 = jarðhæð, -1 = kjallari) eða ýttu á „＋ Úttak“.</div>') +
+        '</div>' +
       '</div>' +
 
       // 5 ára þrýstiprófun
       (sk.teg === '5ara' ? (
-        '<div class="_ks-box" style="padding:10px 12px;display:flex;flex-direction:column;gap:7px">' +
-          '<div class="_ks-lbl">🧪 5 ÁRA ÞRÝSTIPRÓFUN</div>' +
-          '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px">' +
+        '<div class="_ks-box' + (isCol(st, 'st_prof') ? ' _collapsed' : '') + '" data-sec="st_prof">' +
+          secHdr('🧪 5 ÁRA ÞRÝSTIPRÓFUN', 'light') +
+          '<div class="_ks-bbody" style="padding:10px 12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px">' +
             '<div><div class="_ks-lbl">Prófþrýstingur (bör)</div><input type="text" inputmode="decimal" class="_ks-field" data-pf="thr" value="' + esc(sk.prof.thr || '') + '"></div>' +
             '<div><div class="_ks-lbl">Tími (klst)</div><input type="text" inputmode="decimal" class="_ks-field" data-pf="timi" value="' + esc(sk.prof.timi || '') + '"></div>' +
             '<div><div class="_ks-lbl">Upphaf (bör)</div><input type="text" inputmode="decimal" class="_ks-field" data-pf="upphaf" value="' + esc(sk.prof.upphaf || '') + '"></div>' +
@@ -1582,18 +1717,20 @@
         '</div>'
       ) : '') +
 
-      '<div class="_ks-box" style="padding:10px 12px;display:flex;flex-direction:column;gap:8px">' +
-        '<div class="_ks-lbl">NIÐURSTAÐA</div>' +
-        '<div style="display:flex;gap:6px">' +
-          '<button type="button" class="_ks-b ok' + (sk.nid === 'ok' ? ' on' : '') + '" style="flex:1" data-nid="ok">✓ Í lagi</button>' +
-          '<button type="button" class="_ks-b ath' + (sk.nid === 'ath' ? ' on' : '') + '" style="flex:1" data-nid="ath">⚠ Athugasemdir</button>' +
-          '<button type="button" class="_ks-b na' + (sk.nid === 'onothaef' ? ' on' : '') + '" style="flex:1" data-nid="onothaef">🚫 Ónothæf</button>' +
+      '<div class="_ks-box' + (isCol(st, 'st_nid') ? ' _collapsed' : '') + '" data-sec="st_nid">' +
+        secHdr('📋 NIÐURSTAÐA & ATHUGASEMDIR', 'light') +
+        '<div class="_ks-bbody" style="padding:10px 12px;display:flex;flex-direction:column;gap:8px">' +
+          '<div style="display:flex;gap:6px">' +
+            '<button type="button" class="_ks-b ok' + (sk.nid === 'ok' ? ' on' : '') + '" style="flex:1" data-nid="ok">✓ Í lagi</button>' +
+            '<button type="button" class="_ks-b ath' + (sk.nid === 'ath' ? ' on' : '') + '" style="flex:1" data-nid="ath">⚠ Athugasemdir</button>' +
+            '<button type="button" class="_ks-b na' + (sk.nid === 'onothaef' ? ' on' : '') + '" style="flex:1" data-nid="onothaef">🚫 Ónothæf</button>' +
+          '</div>' +
+          '<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end">' +
+            '<div><div class="_ks-lbl">ÚRBÓTUM LOKIÐ FYRIR</div><input type="date" id="_ks-st-urbot" class="_ks-field" value="' + esc(sk.urbot || '') + '"></div>' +
+            '<label style="display:flex;align-items:center;gap:6px;height:36px;font:600 12px ' + SANS + ';color:#334155;cursor:pointer"><input type="checkbox" id="_ks-st-afrit"' + (sk.afrit ? ' checked' : '') + '>Afrit til slökkviliðs</label>' +
+          '</div>' +
+          '<textarea id="_ks-nota" class="_ks-ta" placeholder="Athugasemd / úrbætur…">' + esc(sk.nota || '') + '</textarea>' +
         '</div>' +
-        '<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end">' +
-          '<div><div class="_ks-lbl">ÚRBÓTUM LOKIÐ FYRIR</div><input type="date" id="_ks-st-urbot" class="_ks-field" value="' + esc(sk.urbot || '') + '"></div>' +
-          '<label style="display:flex;align-items:center;gap:6px;height:36px;font:600 12px ' + SANS + ';color:#334155;cursor:pointer"><input type="checkbox" id="_ks-st-afrit"' + (sk.afrit ? ' checked' : '') + '>Afrit til slökkviliðs</label>' +
-        '</div>' +
-        '<textarea id="_ks-nota" class="_ks-ta" placeholder="Athugasemd / úrbætur…">' + esc(sk.nota || '') + '</textarea>' +
       '</div>';
 
     const keep = () => {
@@ -1619,6 +1756,7 @@
     }));
     bodyEl.querySelector('#_ks-u-add').addEventListener('click', () => {
       keep();
+      if (st.collapsed) st.collapsed.delete('st_uttok');
       sk.uttok.push({ st: (sk.uttok.length + 1) + '. hæð', v: 'ok', nota: '' });
       renderStigl(bodyEl, km, st);
       if (st.onBillSync) st.onBillSync();
@@ -1687,18 +1825,25 @@
         '</div></div>';
     };
 
-    bodyEl.innerHTML = metaCardHtml(d.haus && d.haus.dags, d.haus && d.haus.madur) +
-      '<div class="_ks-box"><div class="_ks-bhdr" style="background:' + km.bg + '">🛡️ Búnaður slökkvikerfis<button type="button" id="_ks-slall">✓ Öll í lagi</button></div>' +
-        SLOKK_BUNADUR.map((lbl, i) => rowHtml('bun', i, lbl, d.bun[i] || {}, true)).join('') +
+    const slDone = SLOKK_BUNADUR.filter((_, i) => !!(d.bun[i] && (d.bun[i].il || d.bun[i].ek))).length;
+    const vkDone = SLOKK_VOKTUN.filter((_, i) => !!(d.vok[i] && (d.vok[i].il || d.vok[i].ek))).length;
+    bodyEl.innerHTML = metaCardHtml(st, d.haus && d.haus.dags, d.haus && d.haus.madur) +
+      '<div class="_ks-box' + (isCol(st, 'sl_bun') ? ' _collapsed' : '') + '" data-sec="sl_bun">' +
+        secHdr('🛡️ Búnaður slökkvikerfis (' + slDone + '/' + SLOKK_BUNADUR.length + ')', km.bg, '<button type="button" id="_ks-slall">✓ Öll í lagi</button>') +
+        '<div class="_ks-bbody">' + SLOKK_BUNADUR.map((lbl, i) => rowHtml('bun', i, lbl, d.bun[i] || {}, true)).join('') + '</div>' +
       '</div>' +
-      '<div class="_ks-box"><div class="_ks-bhdr" style="background:' + km.bg + '">🔔 Vöktun & virkni</div>' +
-        SLOKK_VOKTUN.map((lbl, i) => rowHtml('vok', i, lbl, d.vok[i] || {}, false)).join('') +
+      '<div class="_ks-box' + (isCol(st, 'sl_vok') ? ' _collapsed' : '') + '" data-sec="sl_vok">' +
+        secHdr('🔔 Vöktun & virkni (' + vkDone + '/' + SLOKK_VOKTUN.length + ')', km.bg) +
+        '<div class="_ks-bbody">' + SLOKK_VOKTUN.map((lbl, i) => rowHtml('vok', i, lbl, d.vok[i] || {}, false)).join('') + '</div>' +
       '</div>' +
-      '<div class="_ks-box" style="padding:10px 12px;display:flex;flex-direction:column;gap:8px">' +
-        '<div class="_ks-lbl">ATHUGASEMDIR / ÚRBÆTUR (Í SKÝRSLU)</div>' +
-        '<textarea id="_ks-nota" class="_ks-ta" placeholder="Aðrar athugasemdir á skýrslu…">' + esc(d.annad || '') + '</textarea>' +
-        '<div class="_ks-lbl">INNRI GLÓSUR (AÐEINS FYRIR SKRIFSTOFU)</div>' +
-        '<textarea id="_ks-glosur" class="_ks-ta" style="min-height:48px" placeholder="Innri minnispunktar…">' + esc(kost.glosur || '') + '</textarea>' +
+      '<div class="_ks-box' + (isCol(st, 'sl_ath') ? ' _collapsed' : '') + '" data-sec="sl_ath">' +
+        secHdr('📝 ATHUGASEMDIR & INNRI GLÓSUR', 'light') +
+        '<div class="_ks-bbody" style="padding:10px 12px;display:flex;flex-direction:column;gap:8px">' +
+          '<div class="_ks-lbl">ATHUGASEMDIR / ÚRBÆTUR (Í SKÝRSLU)</div>' +
+          '<textarea id="_ks-nota" class="_ks-ta" placeholder="Aðrar athugasemdir á skýrslu…">' + esc(d.annad || '') + '</textarea>' +
+          '<div class="_ks-lbl">INNRI GLÓSUR (AÐEINS FYRIR SKRIFSTOFU)</div>' +
+          '<textarea id="_ks-glosur" class="_ks-ta" style="min-height:48px" placeholder="Innri minnispunktar…">' + esc(kost.glosur || '') + '</textarea>' +
+        '</div>' +
       '</div>';
 
     const keep = () => {
