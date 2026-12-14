@@ -376,7 +376,7 @@
           '<div class="b414-l"><span><i class="gr" aria-hidden="true"></i><b>' + isk(d.buid) + '</b> búið</span><span><i class="gu" aria-hidden="true"></i><b>' + isk(d.eftir) + '</b> eftir</span>' + (isFinite(d.ovist) ? '<span><i class="st" aria-hidden="true"></i><b>' + isk(d.ovist) + '</b> óvíst</span>' : '') + (isFinite(d.fjoldiAf) ? '<span class="b414-p ghost" style="height:20px;font-size:10px">af ' + isk(d.fjoldiAf) + ' á borðinu</span>' : (isFinite(d.anTaekja) ? '<span class="b414-p ghost" style="height:20px;font-size:10px">' + isk(d.anTaekja) + ' án tækja</span>' : '')) + '</div>' +
         '</div></div>' +
       // sími (14.12.2026): takkinn sést aðeins þar (CSS í 563); opið/lokað er klasi á #view-arsskodun og vistast ekki
-      '<button type="button" class="b414-allt" data-b414="allt"><span class="o">Sýna allt ▾</span><span class="l">Sýna minna ▴</span></button>' +
+      '<button type="button" class="b414-allt" data-b414="allt"><span class="o">Sýna meira ▾</span><span class="l">Sýna minna ▴</span></button>' +
       '</div>', strim:
       // strimillinn (smellir kalla á .arsm-b takkana sem 394 á)
       '<div class="b414-strim' + (d.man.length ? '' : ' b414-strim--bid') + '">' +

@@ -176,10 +176,25 @@
     // Felld spjöld eru lægri: neðri hnoðin lentu undir stóru tölunni (útlitsrýni 14.12).
     S + '#view-arsskodun:not(.b414-opid) .b414-k>.b414-i' + P + P + P + '{padding-bottom:18px!important}',
 
+    // Fyrsta fyrirtækið á fyrsta skjá (útlitsrýni 14.12): endurtekningar og mánaðastrimillinn bíða á bak við „Sýna meira".
+    // Strimillinn stendur áfram sé mánuður eða „Gleymt" valið, svo virk sía felist aldrei.
+    S + '#view-arsskodun:not(.b414-opid) .b414-k.stal' + P + P + P + ',' + S + '#view-arsskodun:not(.b414-opid) ._ars-sub' + P + P + P + ',' + S + '#view-arsskodun:not(.b414-opid) .arsm-sec h2' + P + P + P + '{display:none!important}',
+    S + '#view-arsskodun:not(.b414-opid) .b414-top--strim:not(:has(.b414-man button.on:not(.all)))' + P + P + P + '{display:none!important}',
+
     /* ── Snertiflötur þriggja lítilla takka (rýnin 14.12): aðeins flöturinn stækkar, útlitið er eins. Eyða-takkar óbreyttir. ── */
     S + '#view-sala ._pip-btn' + P + '::after{content:"";position:absolute;inset:-18px}',
-    S + '#view-workshop .bw-edit-verk' + P + '{position:relative}',
-    S + '#view-workshop .bw-edit-verk' + P + '::after{content:"";position:absolute;inset:-14px -3px}',
+    // Verkstæðistakkarnir voru 28px af 980 (um 12 punktar á skjá). Þeir fá eigin dálk við nafnið, 108×96.
+    S + '#view-workshop .vkm-main' + P + '{grid-template-columns:minmax(0,1fr) auto!important;row-gap:14px!important}',
+    S + '#view-workshop .vkm-main>.bw-cinfo' + P + '{grid-column:1/-1!important;grid-row:1!important;width:100%!important;max-width:none!important}',
+    S + '#view-workshop .vkm-main>.bw-tiles' + P + '{grid-column:1!important;grid-row:2!important}',
+    S + '#view-workshop .vkm-main>.bw-prow' + P + '{grid-column:2!important;grid-row:2!important;align-self:center}',
+    S + '#view-workshop .bw-cname-row' + P + '{width:100%!important;max-width:none!important;gap:12px;overflow:visible!important}',
+    S + '#view-workshop .bw-cname' + P + '{font-size:28px!important}',
+    S + '#view-workshop .bw-cmeta' + P + '{margin-top:-24px!important}',
+    S + '#view-workshop .bw-cmeta>*' + P + '{font-size:21px!important}',
+    S + '#view-workshop .vkm-tools' + P + '{gap:14px!important;margin:0 0 0 auto!important}',
+    S + '#view-workshop .bw-edit-verk.vkm-ic' + P + '{width:108px!important;height:106px!important;min-height:106px!important}',
+    S + '#view-workshop .bw-edit-verk.vkm-ic svg' + P + '{width:42px!important;height:42px!important}',
 
     /* ── Söluyfirlit: topp-10 taflan passar í breiddina ─────────────────── */
     [M + '#view-soluyfirlit table' + P + '{display:table!important;width:100%!important}',
