@@ -101,7 +101,7 @@ function buildAllRows(){if(_allRowsCache)return _allRowsCache;var v=document.get
    row clicks dispatched .click() on detached buttons that did nothing. */
 function findLiveCard(name){var v=document.getElementById('view-companies');if(!v)return null;var cards=v.querySelectorAll('.company-card');for(var i=0;i<cards.length;i++){if(getCardName(cards[i])===name)return cards[i];}return null;}
 function renderTbody(){var v=document.getElementById('view-companies');var tbody=v.querySelector('._cl_table tbody');var sub=v.querySelector('._cl_subtitle');if(!tbody)return;var rows=buildAllRows();var visible=applySort(applySearch(rows));tbody.innerHTML='';if(sub)sub.textContent='Listi · '+visible.length+' / '+rows.length+' fyrirtæki';
-  visible.forEach(function(row){var d=row.data;var total=d.ext+d.hose+d.smoke+d.other;var dl=daysUntil(d.nextInsp);var dueColor=dl===null?'#9ca3af':dl<0?'#dc2626':dl<30?'#f59e0b':'#10b981';var dueText=dl===null?'—':dl<0?(Math.abs(dl)+' dögum framyfir'):(dl+' dögum');var tr=document.createElement('tr');
+  visible.forEach(function(row){var d=row.data;var total=d.ext+d.hose+d.smoke+d.other;var dl=daysUntil(d.nextInsp);var dueColor=dl===null?'#9ca3af':dl<0?'#dc2626':dl<30?'#b45309':'#047857';var dueText=dl===null?'—':dl<0?(Math.abs(dl)+' dögum framyfir'):(dl+' dögum');var tr=document.createElement('tr');
   /* 14.12.2026: merki fyrir símaspjöldin (563) — engin tæki / engin skoðun */
   if(!total)tr.classList.add('_cl-tomt');if(dl===null)tr.classList.add('_cl-odags');
   /* 237: surface co-id so CustomerBrief (ℹ︎) can decorate this row */

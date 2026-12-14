@@ -47,6 +47,8 @@
     'html body .view ._s409-undir' + P + '{color:#c9d0da!important;-webkit-text-fill-color:#c9d0da!important;font-family:' + MONO + '!important;font-size:12px!important;letter-spacing:.04em!important;text-shadow:0 1px 1px rgba(0,0,0,.5)}',
     // 14.12.2026: tveir undirtitlar sem 313 litar dökka á dökka bandinu. text-fill nær í gegnum inline color !important.
     'html body #companies-main div:has(> button[onclick*="Companies.openNew"]) > div > ._s409-titill + div' + P + ',html body #view-leidsogn div[style*="space-between"] > div > div[style*="12.5px"]' + P + '{color:#c9d0da!important;-webkit-text-fill-color:#c9d0da!important}',
+    'html[data-viewmode="mobile"][data-dlg-zoom] body .view ._s409-titill._s409-nidri' + P + '{color:#11141c!important;-webkit-text-fill-color:#11141c!important;text-shadow:none!important}',
+    'html[data-viewmode="mobile"][data-dlg-zoom] body .view ._s409-nidri + ._s409-undir' + P + '{color:#2a303c!important;-webkit-text-fill-color:#2a303c!important;text-shadow:none!important}',
     // 2) bláir takkar → málmur (grænir/rauðir ósnertir)
     blueSel + '{background:' + METAL_BTN + '!important;border:1px solid #000!important;color:#eef1f4!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 2px 6px rgba(0,0,0,.45)!important;text-shadow:0 1px 1px rgba(0,0,0,.5)!important;font-family:' + SANS + '!important;font-weight:600!important}',
     blueSel.split(',').map(s => s + ':hover').join(',') + '{filter:brightness(1.18)}',
@@ -138,13 +140,21 @@
     const cur = view.querySelector('._s409-titill');
     const nu = performance.now();
     let cand;
+    let metid = false;   // hraðbrautin (cand = cur) veit ekkert um staðsetninguna og má ekki hreyfa _s409-nidri
     if (cur && nu - sidastMat < 300) cand = cur;
-    else { cand = finnaTitil(view); sidastMat = nu; }
+    else { cand = finnaTitil(view); sidastMat = nu; metid = true; }
     let t = cur;
     if (cand && cand !== cur) {
       if (cur) { cur.classList.remove('_s409-titill'); const cu = cur.nextElementSibling; if (cu) cu.classList.remove('_s409-undir'); }
       t = cand; t.classList.add('_s409-titill');
     }
+    // 14.12.2026: spjald sem hleðst fyrir ofan (Brunakerfi í síma) ýtir titlinum niður af dökka bandinu; hvítt á ljósgráu
+    // sást ekki. Merkið helst (engin stærðarhopp, engin ný leit), aðeins liturinn verður dökkur.
+    else if (!cand && cur) {
+      const r = cur.getBoundingClientRect();
+      if (r.height) { let sy = 0, pe = cur.parentElement; while (pe && pe !== view.parentElement) { sy += pe.scrollTop || 0; pe = pe.parentElement; } cur.classList.toggle('_s409-nidri', r.top - view.getBoundingClientRect().top + sy > 320); }
+    }
+    if (metid && cand && cand === cur) cur.classList.remove('_s409-nidri');
     if (!t) return;
     if (!done.has(t)) {
       done.add(t); stripEmoji(t);

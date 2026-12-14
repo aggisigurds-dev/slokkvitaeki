@@ -3,7 +3,7 @@
  * sáust ekki án þess að skruna til hliðar). Hver röð verður að þéttu tveggja–þriggja lína spjaldi:
  * nafnið til vinstri, talan sem máli skiptir til hægri, smáatriðin fyrir neðan.
  *
- *   Fyrirtæki (#view-companies) · Viðskiptavinir · Yfirferð greiðslna · Brunakerfi
+ *   Fyrirtæki (#view-companies) · Viðskiptavinir · Yfirferð greiðslna · Brunakerfi · gluggar (neðst)
  *
  * Aðeins html[data-viewmode="mobile"]. Tölvu- og töflusýn ósnertar. Aðeins útlit: sömu frumur,
  * sömu takkar og sömu atburðir og áður.
@@ -58,6 +58,14 @@
     T + ' thead th:last-child' + P + '{display:none!important}'
   ];
   const enginnHaus = T => [T + ' thead' + P + '{display:none!important}'];
+  // Yfirlög sem eru ekki .modal: zoom og mörk í einni reglu. Z kemur frá 333 (1 utan síma í Tölvusíðu-ham).
+  const Z = 'var(--app-dlg-zoom,1)';
+  const BR = 'calc((100vw - 16px) / ' + Z + ')', HA = 'calc((100vh - 32px) / ' + Z + ')';
+  // Stærðar- og uppröðunarreglurnar gilda aðeins þar sem glugginn er í raun stækkaður (sími í Tölvusíðu-ham);
+  // venjulegur 412 px sími heldur fyrra útliti, annars færu neðstu takkarnir undir botnstikuna.
+  const S = 'html[data-viewmode="mobile"][data-dlg-zoom] ';
+  const gl = (sel, breidd, haed, mest) => S + sel + P + '{zoom:' + Z + '!important;max-height:' + haed + '!important'
+    + (breidd ? ';width:' + breidd + '!important' : '') + (mest ? ';max-width:' + mest + '!important' : '') + '}';
 
   const css = [].concat(
     /* ── Fyrirtæki: nafn · næsta skoðun / 🧯 🚒 🚨 alls ─────────────────── */
@@ -108,6 +116,30 @@
 
     /* ── Sniðmátsglugginn (147) stækkar með 333; hæðin má ekki stækka með, þá færi ✕ út fyrir skjáinn ── */
     [M + '#_bk-tplpick._sz-m > div' + P + '{max-height:calc(80vh / var(--app-modal-zoom,1))!important}'],
+
+    /* ── Gluggar: hæð og breidd mega ekki stækka með zoominu, þá færu ✕ og Vista út fyrir skjáinn ── */
+    /* ── Dauft letur á miðgráa bandinu efst í listasíðunum (2,2 : 1) ───────── */
+    [S + '#view-vidskiptavinir ._cl_subtitle:not(._s409-undir)' + P + ',' + S + '#view-companies ._stada-filter > span:first-child' + P
+      + '{color:#eef1f5!important;-webkit-text-fill-color:#eef1f5!important}'],
+
+    // Fljótandi valmyndarhnappurinn (z 9999) lá ofan á titli gluggans (z 9000) og opnaði valmyndina ef ýtt var á titilinn.
+    // Birgðagluggarnir tveir bætast við eftir hnappinn, svo systkinareglan nær þeim ekki: þeim er lyft yfir hann.
+    [M + '#modal-birgdir-edit.open' + P + ',' + M + '#modal-birgdir-nota.open' + P + '{z-index:10000!important}'],
+    [M + '.modal.open ~ #_mnav_btn' + P + '{visibility:hidden!important}'],
+    [S + '.modal.open._sz-m > .modal-bd' + P
+      + '{max-height:min(calc(92vh - 130px), calc((100vh - var(--sz-top,0px) - var(--sz-bot,0px)) / var(--app-modal-zoom,1) - 160px))!important}',
+      gl('#_se-dlg > div', 'min(1080px, ' + BR + ')', HA),
+      // Sölubreyting í síma: nafnið fær eigin línu (kennitölureiturinn krumpaðist saman) og töludálkarnir þrengjast svo lýsingin sjáist.
+      S + '#_se-dlg div[style*="2fr 1fr 1fr"]' + P + '{grid-template-columns:1fr 1fr!important}',
+      S + '#_se-dlg div[style*="2fr 1fr 1fr"] > div:first-child' + P + '{grid-column:1/-1!important}',
+      S + '#_se-lines th' + P + ',' + S + '#_se-lines td' + P + '{padding-left:3px!important;padding-right:3px!important}',
+      S + '#_se-lines td:nth-child(2)' + P + ',' + S + '#_se-lines td:nth-child(4)' + P + ',' + S + '#_se-lines td:nth-child(5)' + P + '{width:42px!important}',
+      S + '#_se-lines td:nth-child(3)' + P + '{width:72px!important}',
+      gl('#_se-cl-ov > div', 'min(480px, ' + BR + ')', 'calc((100vh - 110px) / ' + Z + ')'),
+      gl('#_sr-dialog .b49-kassi', 'min(720px, ' + BR + ')', HA),
+      gl('.sm-overlay > .sm-modal', '', HA, 'min(720px, ' + BR + ')'),
+      gl('._pm_modal > ._pm_modal_box', '', HA, 'min(500px, ' + BR + ')'),
+      gl('#bw-verk-ov > .bw-modal', '', HA, BR)],
 
     /* ── Söluyfirlit: topp-10 taflan passar í breiddina ─────────────────── */
     [M + '#view-soluyfirlit table' + P + '{display:table!important;width:100%!important}',

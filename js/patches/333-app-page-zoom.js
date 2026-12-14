@@ -70,7 +70,10 @@
     // 14.12.2026: sjö listasíður höfðu enga stærð og sýndust í 42 % (letur ≈ 6 dp) í síma Agnars. Lykillinn er slóðin (hash),
     // annars auðkenni sýnarinnar — því standa bæði 'fyrirtaeki' og 'companies'. Vistuð stærð hans ræður alltaf yfir þessu.
     fyrirtaeki: 0.8, companies: 0.8, vidskiptavinir: 0.8, drog: 0.8, soluyfirlit: 0.8, reikningar: 0.8, payrev: 0.8, greidslur: 0.8,
-    leidsogn: 0.75, brunakerfi: 0.8, 'm:_bk-tplpick': 0.7
+    leidsogn: 0.75, brunakerfi: 0.8, 'm:_bk-tplpick': 0.7,
+    // 14.12.2026: innsláttargluggar forritsins sýndust í zoom 1 (letur ≈ 5 dp). Teikningar og skanna-gluggar eru EKKI hér (hnit á striga/myndavél).
+    'm:modal-nyfyrirtaeki': 0.7, 'm:modal-addunit': 0.7, 'm:modal-newjob': 0.7, 'm:modal-inspect': 0.7, 'm:modal-geymsla': 0.7,
+    'm:modal-lanstaeki-new': 0.7, 'm:modal-lanstaeki-lana': 0.7, 'm:modal-print': 0.7, 'm:modal-birgdir-edit': 0.7, 'm:modal-birgdir-nota': 0.7
   };
   // 06.10.2026 (öpp-prófun, tools/opp-profun.cjs): Ársskoðun á sinn EIGIN Sími-ham (331, html.ars-simi-phone) sem er
   // hannaður fyrir 980 px. Síðustærð ofan á hann þrengir síðuna (60 % → 624 px, 100 % → 374 px) og efri hlutinn (414)
@@ -272,6 +275,9 @@
     sidustaerd = ve;
     try {
       setVar('--app-page-zoom', String(ve));
+      // Sjálfstæð yfirlög (sölubreyting, nýr viðskiptavinur …) stækka með CSS í 563 — án þess að blikka í lítilli stærð fyrst.
+      setVar('--app-dlg-zoom', String(on && c >= 1.2 ? r2(c * 0.7) : 1));
+      html.toggleAttribute('data-dlg-zoom', on && c >= 1.2);
       if (html.classList.contains('app-page-zoomed') !== (ve !== 1)) html.classList.toggle('app-page-zoomed', ve !== 1);
     } catch (_) {}
 
