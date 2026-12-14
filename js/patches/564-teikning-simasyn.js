@@ -66,9 +66,10 @@
     st.id = 't564-css';
     st.textContent = [
       'html.fp-simi-opid .sa494,body.driver-mode .sa494{display:none!important}',
-      // Haus: dökkur málmur, skýr hvítur titill og hreinn ✕-hnappur án hvíts skugga
+      // Haus: dökkur málmur, skýr hvítur titill (-webkit-text-fill-color yfirskrifar 245) og hreinn ✕-hnappur
+      'html body #modal-floorplan.modal.open > .modal-hd h2,html body #modal-floorplan.modal.open > .modal-hd h2 *,html body #modal-floorplan.modal.open > .modal-hd .modal-x,html body #modal-floorplan.modal.open > .modal-hd .modal-x *{color:#f8fafc!important;-webkit-text-fill-color:#f8fafc!important}',
       'html body #modal-floorplan.fp-simi > .modal-hd{background:linear-gradient(145deg,#07090e,#171c28 55%,#090b10)!important;border-bottom:1px solid rgba(255,255,255,.14)!important;padding:8px 12px!important;min-height:46px!important}',
-      'html body #modal-floorplan.fp-simi > .modal-hd h2{color:#f8fafc!important;font:700 14.5px ' + SANS + '!important;letter-spacing:-.01em!important;margin:0!important}',
+      'html body #modal-floorplan.fp-simi > .modal-hd h2{color:#f8fafc!important;-webkit-text-fill-color:#f8fafc!important;font:700 14.5px ' + SANS + '!important;letter-spacing:-.01em!important;margin:0!important}',
       'body.ks-active #modal-floorplan.fp-simi .modal-hd h2,body.driver-mode #modal-floorplan.fp-simi .modal-hd h2,body.appmode #modal-floorplan.fp-simi .modal-hd h2{padding-left:0!important}',
       'html body #modal-floorplan.fp-simi .fp-hd-grp .modal-x{width:34px!important;height:34px!important;border-radius:9px!important;background:linear-gradient(180deg,#252b38,#141821)!important;color:#f8fafc!important;border:1px solid rgba(255,255,255,.26)!important;box-shadow:0 2px 8px rgba(0,0,0,.45)!important;font-size:16px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important}',
 
@@ -182,10 +183,14 @@
 
   function enforceReadableHeader(m) {
     const h2 = m.querySelector(':scope > .modal-hd h2');
-    if (h2) h2.style.setProperty('color', '#f8fafc', 'important');
+    if (h2) {
+      h2.style.setProperty('color', '#f8fafc', 'important');
+      h2.style.setProperty('-webkit-text-fill-color', '#f8fafc', 'important');
+    }
     const mx = m.querySelector('.fp-hd-grp .modal-x');
     if (mx) {
       mx.style.setProperty('color', '#f8fafc', 'important');
+      mx.style.setProperty('-webkit-text-fill-color', '#f8fafc', 'important');
       mx.style.setProperty('background', 'linear-gradient(180deg,#283040,#141821)', 'important');
       mx.style.setProperty('border-color', 'rgba(255,255,255,.28)', 'important');
     }
