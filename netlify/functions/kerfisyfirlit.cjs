@@ -288,11 +288,39 @@ async function gagnagrunnur() {
 
 // Heilleiki kúnnaskrárinnar (Agnar 11.12.2026, beiðni #42/#43: „nokkur önnur atriði með svona markmiðið að klára" — hve
 // margir af fyrirtækjunum í þjónustu hafa netfang, síma, landnúmer, skýrslu+reikning, tæki, skjöl, teikningar, gátt,
-// samskipti). Ein röð úr view v_heilleiki_kunnaskra (grunnur = fyrirtæki í þjónustu, 650). AÐEINS talningar, engin kúnnagögn.
+// samskipti). Ein röð úr view v_heilleiki_kunnaskra (grunnur = fyrirtæki í þjónustu). AÐEINS talningar í yfirlitinu.
+// Listinn „hverjir vantar" (14.12.2026) er GET ?heilleiki=<dálkur> úr v_heilleiki_kunnaskra_radir — sama rökfræði, stjórnandi.
+const HL_SULUR = {
+  netfang: 'Netfang', simi: 'Sími', landnr_tengt: 'Landnúmer tengt',
+  taeki: 'Tæki skráð', skyrsla: 'Skýrsla til', par: 'Par klárað',
+  reikningur: 'Reikningur ársins', srt: 'Skýrsla=Reikn=Tæki',
+  skjal_tengt: 'Skjöl tengd', skjal_link_ok: 'Hlekkur í lagi',
+  reikningdoc: 'Reikningsskjöl', skyrsludoc: 'Skýrsluskjal',
+  badir_skjol: 'Bæði skjöl', skjal_yfirfarin: 'Skjöl yfirfarin',
+  teikningar_haedir: 'Teikningar m/ hæðum',
+  byggingarupplysingar: 'Byggingarupplýsingar', bunadargreining: 'Búnaðargreining',
+  osamraemislaus: 'Ósamræmislaust', samskipti: 'Samskipti',
+  gatt: 'Í þjónustugátt', samningur: 'Virkur samningur',
+};
 async function heilleiki() {
   const r = await sb('v_heilleiki_kunnaskra?select=*&limit=1');
   if (!r.length) throw new Error('v_heilleiki_kunnaskra skilaði engri röð');
   return r[0];
+}
+async function heilleikiLista(dalkur) {
+  if (!Object.prototype.hasOwnProperty.call(HL_SULUR, dalkur)) {
+    return { error: 'Óþekkt atriði', atriði: dalkur };
+  }
+  const q = 'v_heilleiki_kunnaskra_radir?select=id,nafn,heimilisfang&' + encodeURIComponent(dalkur) + '=eq.false&order=nafn.asc&limit=800';
+  const [vantar, denom] = await Promise.all([
+    sb(q),
+    sbFjoldi('v_heilleiki_kunnaskra_radir?select=id'),
+  ]);
+  return {
+    atriði: dalkur, heiti: HL_SULUR[dalkur],
+    vantar: (vantar || []).map((x) => ({ id: x.id, nafn: x.nafn || '', heimilisfang: x.heimilisfang || '' })),
+    n: (vantar || []).length, denom,
+  };
 }
 
 async function kerfi(event) {
@@ -351,6 +379,13 @@ exports.handler = async (event) => {
   const fornafn = String(hver.nafn || '').trim().split(/\s+/)[0];
   if (!LEYFT.includes(fornafn)) return P.json(403, { error: 'Kerfisyfirlitið fylgir Yfirsýninni', bannad: true });
 
+  const hl = ((event.queryStringParameters || {}).heilleiki || '').trim();
+  if (hl) {
+    const r = await heilleikiLista(hl);
+    if (r.error) return P.json(400, r);
+    return P.json(200, r);
+  }
+
   // lögin tvö sótt SAMTÍMIS: í röð gæti hægt Brunahólf farið yfir tímamörk fallsins
   const [g, k] = await Promise.all([gogn(), kerfi(event)]);
   const afrit = Array.isArray(g.keyrslur) ? g.keyrslur.find((x) => x.job === 'storage-backup') : null;
@@ -361,4 +396,4 @@ exports.handler = async (event) => {
     ok(k.grunnur) && k.grunnur.afrit ? k.grunnur.afrit.lit : 'gy'];
   return P.json(200, { gogn: g, kerfi: k, ljos: { gogn: verst(litG), kerfi: verst(litK) }, athygli: athygli(g, k), maelt_at: new Date().toISOString() });
 };
-exports._prof = { keyrslulitur, verst, athygli, KEYRSLUR, HOLF };
+exports._prof = { keyrslulitur, verst, athygli, KEYRSLUR, HOLF, HL_SULUR, heilleikiLista };

@@ -847,7 +847,7 @@
     if (a === 'yr-allt') { _simiAllt = !_simiAllt; notify(); return true; }
     if (a === 'yr-ham') { vmSetja(HAM_LYKILL, el.dataset.v === 'lina' ? 'lina' : 'rond'); notify(); return true; }
     if (a === 'yr-lag') { const v = el.dataset.v; const nytt = v === 'gogn' || v === 'kerfi' || v === 'klara' ? v : 'rekstur'; _snua = nytt !== 'rekstur' && nytt !== lagNu(); vmSetja(lagLykill(), nytt); notify(); return true; }
-    if (a === 'yr-sam' || a === 'yr-sam-allt' || a === 'yr-prof') return !!(YL() && YL().smellur(el));
+    if (a === 'yr-sam' || a === 'yr-sam-allt' || a === 'yr-prof' || a === 'yr-hl' || a === 'yr-hl-loka' || a === 'yr-fyr') return !!(YL() && YL().smellur(el));
     if (a === 'yr-fara') { try { location.hash = '#' + (el.dataset.to || ''); } catch (_) {} return true; }
     if (a === 'yr-refresh') { allsherjar(); return true; }
     if (a === 'yr-krofur') { opnaKrofur(el.dataset.felag === 'bh' ? 'bh' : 'sl'); return true; }
@@ -1082,5 +1082,5 @@
     ].join('\n') + (YL() ? '\n' + YL().css() : '');
   }
 
-  window.YfirsynRond = { html, css, smellur, geymaArs, geymaBru, load, allsherjar, opnaKrofur, S, version: '2026-12-11a' };
+  window.YfirsynRond = { html, css, smellur, geymaArs, geymaBru, load, allsherjar, opnaKrofur, S, version: '2026-12-14a' };
 })();

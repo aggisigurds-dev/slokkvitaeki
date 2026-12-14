@@ -163,6 +163,15 @@
 # Aðalappið á scope /pwa/ — EKKI "/" — svo /app/<key>/ falli ekki innan þess.
 # Annars grípur uppsetta Slökkvitæki-appið alla undirslóðina og Android setur
 # hin öppin upp sem flýtileið, ekki sem eigið WebAPK.
+#
+# /pwa/img/* ÁÐUR en /pwa/*: hlutfallslegar myndslóðir (img/…) úr /pwa/ lentu
+# annars á index.html (text/html) og villuvaktin skráði „Náði ekki í img"
+# hundruð sinnum af #arsskodun (icon-192, brunaholf-mark). 14.12.2026.
+[[redirects]]
+  from = "/pwa/img/*"
+  to = "/img/:splat"
+  status = 200
+
 [[redirects]]
   from = "/pwa"
   to = "/index.html"
