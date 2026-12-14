@@ -10,11 +10,14 @@ if (!+CID || !fs.existsSync(SKRA) || !NAFN || /\b20[2-3]\d\b/.test(NAFN)) { cons
   const b = await chromium.launch({ headless: true });
   const ctx = await b.newContext();
   const leyft = [], hafnad = [];
+  // 14.12.2026: skrif og lestur krefjast innskráningar (RLS) — lotan eða vaktin gefur köku sína í HUB_USER (hvergi geymd).
+  const KAKA = process.env.HUB_USER;
+  if (KAKA) await ctx.addCookies([{ name: 'hub_user', value: KAKA, url: 'https://slokkvitaeki.netlify.app' }]);
   await ctx.route('**/*', (route) => {
     const r = route.request(), u = r.url();
     // Innskráningarhliðið sendir hausalausan vafra á innskraning.html og appið hleðst aldrei (mælt 17.11.2026: beðið árangurslaust
-    // eftir window.CompanyAttachments í 90 s). 404 á hub-adgangar = sama leið og teikningaprófin nota; engin innskráning.
-    if (/\/(api|\.netlify\/functions)\/hub-adgangar/.test(u)) return route.fulfill({ status: 404, body: '{}', contentType: 'application/json' });
+    // eftir window.CompanyAttachments í 90 s). Án köku: 404 á hub-adgangar, sama leið og teikningaprófin nota.
+    if (!KAKA && /\/(api|\.netlify\/functions)\/hub-adgangar/.test(u)) return route.fulfill({ status: 404, body: '{}', contentType: 'application/json' });
     if (['GET', 'HEAD', 'OPTIONS'].includes(r.method()) || !/supabase\.co/.test(u)) return route.continue();
     const body = r.postData() || '';
     let ok = u.includes('/storage/v1/object/samningar/company_attachments/' + CID + '/');
