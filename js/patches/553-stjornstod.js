@@ -24,7 +24,11 @@
   if (window.Stjornstod) return;
 
   const EIGANDI = 'Agnar', CFG = 'thjonustubord5', FLIPI_LYKILL = 'stjornstod.flipi';
-  const FLIPAR = ['dagskra', 'afgreidsla', 'anastasia', 'halinn'];   // 12.12.2026: Anastasia (562) — póstsvör til viðskiptavina í sér lið
+  const FLIPAR = ['dagskra', 'afgreidsla', 'anastasia', 'halinn', 'krofur'];   // 12.12.2026: Anastasia (562) — póstsvör til viðskiptavina í sér lið
+  // 14.12.2026 (Agnar: „gert nýjan lið þarna 'Kröfur' og setja inn svona punkta frá Stólpa, link á skýrslu og skýringu"):
+  // mál merkt tagginu 'stolpi-2026-gloppa' — fyrirtæki með samfellt Stólpa-mynstur 2023–2025 sem vantar í 2026 (gloppuleit
+  // Claude 14.12.2026). Aðeins LESIÐ og tengill á málið/fyrirtækið — sjálf málin eru venjuleg samþykki (✓/▶/✕/💬).
+  const KROFUR_TAG = 'stolpi-2026-gloppa';
   const GAMALT_DAGAR = 14, NYTT_KLST = 48, HALI_THAK = 6;
   const FORGANGS_TAG = ['forgangsmal', 'skilabod', 'samthykki'];
   const S = { flipi: null, fleira: false, val: null, allt: {}, vistar: false };
@@ -104,6 +108,9 @@
     return g;
   }
   const halaFjoldi = (g) => g.peningar.length + g.vinnublod.length + g.annad.length;
+  // 14.12.2026: Kröfur — Stólpa-gloppurnar, óháð aldri (öfugt við Gamla halann sem bíður 14 daga).
+  const krofur = () => rader().filter((r) => opid(r) && tl(r).indexOf(KROFUR_TAG) >= 0).sort((a, b) => dagar(b) - dagar(a));
+  const krofurFjoldi = () => krofur().length;
   function nytt48(n) {
     const lim = Date.now() - NYTT_KLST * 36e5;
     return rader().filter((r) => opid(r) && erAgnars(r) && tStamp(r.created_at) >= lim && tl(r).indexOf('forgangsmal') < 0)
@@ -150,6 +157,7 @@
       (tala === '' || tala == null ? '' : '<span class="sj-c">' + esc(tala) + '</span>') + '</button>';
     return '<div class="sj-tabs" role="tablist" aria-label="Stjórnstöð">' +
       tab('dagskra', 'Dagskrá & vikan', '') + tab('afgreidsla', 'Afgreiðsla', afg) + tab('anastasia', 'Anastasia', anaFjoldi()) + tab('halinn', 'Gamli halinn', hal) +
+      tab('krofur', 'Kröfur', krofurFjoldi()) +
       '<span class="sj-grow"></span>' +
       '<button type="button" class="sj-lit" data-t5="sj-fleira" aria-pressed="' + S.fleira + '" title="Hamir, einingar og aðrar síður borðsins">Fleira ' + (S.fleira ? '▴' : '▾') + '</button>' +
       '<button type="button" class="sj-lit" data-t5="sj-gamla" title="Fara aftur á gamla borðið (vistast á þjóni)">Gamla borðið</button>' +
@@ -271,12 +279,25 @@
       bunkiHtml('Annað', 'Allt annað sem hefur legið lengur en tvær vikur.', g.annad, 'annad') + '</div></section>';
   }
 
+  // 14.12.2026: sama bunkiHtml-stílinn og Gamli halinn (sj-hal/sj-bks/sj-bk/sj-hl) — engin ný CSS þarf.
+  function krofurHtml() {
+    const l = krofur();
+    const tillaga = (r) => { const m = /Tillaga:\s*([^\n]+)/.exec(String(r.notes || '')); return m ? m[1].trim() : String(r.title || ''); };
+    return '<section class="sj-hal" aria-label="Kröfur"><div class="sj-bar"><b>Kröfur — Stólpa-gloppur</b><span>' + l.length +
+      ' fyrirtæki með samfellt Stólpa-mynstur 2023–2025 sem vantar 2026 · ýtt á opnar málið, sönnunina og svarhnappana</span></div><div class="sj-bks">' +
+      '<div class="sj-bk"><div class="sj-bkh"><b>Órukkað eða óstaðfest</b><span class="sj-c">' + l.length + '</span></div>' +
+      (l.length ? l.map((r) => '<button type="button" class="sj-hl" data-t5="sj-mal" data-id="' + esc(r.id) + '" title="' + esc(r.title || '') + '">' +
+        '<span class="sj-hx"><b>' + esc(r.customer_nafn || ('Fyrirtæki #' + r.fyrirtaeki_id)) + '</b><small>' + esc(tillaga(r)) + '</small></span>' +
+        '<span class="sj-ha">' + esc(dagar(r)) + ' d.</span></button>').join('') : '<div class="sj-tomt">Engar gloppur skráðar.</div>') +
+      '</div></div></section>';
+  }
+
   function html(n) {
     if (n !== EIGANDI) return '';
     if (!virkt(n)) return '<div class="sj-opt"><button type="button" class="btn iv sm" data-t5="sj-nytt">Prófa nýju Stjórnstöðina</button></div>';
     const f = flipi();
     return '<section class="sj" aria-label="Stjórnstöð">' + flipaStika(f) +
-      (f === 'afgreidsla' ? afgreidslaHtml() : f === 'anastasia' ? anastasiaHtml() : f === 'halinn' ? halinnHtml() : nyttStrik()) + '</section>';
+      (f === 'afgreidsla' ? afgreidslaHtml() : f === 'anastasia' ? anastasiaHtml() : f === 'halinn' ? halinnHtml() : f === 'krofur' ? krofurHtml() : nyttStrik()) + '</section>';
   }
 
   /* ── smellir ───────────────────────────────────────────────────────────────────────────────────────────── */
