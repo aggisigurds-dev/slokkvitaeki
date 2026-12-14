@@ -1371,7 +1371,7 @@
     const md = (skodunarmadur && skodunarmadur !== 'Elías') ? skodunarmadur : madur();
     const sum = [fmtSidast(dg) || dg, md].filter(Boolean).join(' · ');
     return '<div class="_ks-box' + (isCol(st, 'meta') ? ' _collapsed' : '') + '" data-sec="meta">' +
-      secHdr('📅 DAGSETNING & SKOÐUNARMAÐUR', 'light', '<span id="_ks-meta-sum" style="font:600 11px ' + MONO + ';color:#64748b">' + esc(sum) + '</span>') +
+      secHdr('📅 DAGS. & SKOÐUNARMAÐUR', 'light', '<span id="_ks-meta-sum" style="font:600 11px ' + MONO + ';color:#64748b">' + esc(sum) + '</span>') +
       '<div class="_ks-bbody" style="padding:10px 12px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px">' +
         '<div style="min-width:0"><div class="_ks-lbl">DAGSETNING</div><input id="_ks-dags" type="date" class="_ks-field" style="min-width:0" value="' + esc(dg) + '"></div>' +
         '<div style="min-width:0"><div class="_ks-lbl">SKOÐUNARMAÐUR</div><input id="_ks-madur" type="text" list="_ks-emp-dl" class="_ks-field" style="min-width:0" value="' + esc(md) + '" placeholder="Brynjar">' +

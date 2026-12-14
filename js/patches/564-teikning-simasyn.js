@@ -5,31 +5,32 @@
  *     titil á dökkum grunni og hvítan skugga við ✕-takkann).
  *  2. Sjálfgefið opnast í „👁 Skoða"-ham úr Kerfisskoðun svo teikningin fylli
  *     ~90% af skjánum strax án þess að tækjalistinn taki helminginn.
- *  3. Hæðaflipar þéttir í einni skrunröð (án „· sjálfvirkt" og breytingahnappa
- *     nema í Verkfæra-ham).
+ *  3. Hæðaflipar þéttir í einni skrunröð (án „· sjálfvirkt", breytingahnappa
+ *     og #fp-thumbs smámyndaræmu sem lá undir botnstikunni).
  *  4. Allar fljótandi síur (Sía + Búnaðargreining, 10+ hnappar sem lágu yfir
- *     miðri teikningu) fara inn í einn „🎛 Síur"-fellihólf neðst til vinstri.
- *  5. Táknstærð á síma minnkuð sjálfkrafa í 58% (stillanleg − / + í símarammanum
- *     án þess að breyta 52 px skjáborðsstærð á þjóni) og „Nýtt · …" textamiðar
- *     birtast aðeins við aðdrátt eða þegar smellt er á tæki.
+ *     miðri teikningu) fara inn í eitt „🎛 Síur"-fellihólf neðst til vinstri.
+ *  5. Táknstærð á síma minnkuð sjálfkrafa í 46% (stillanleg − / + í símarammanum
+ *     án þess að breyta 52 px skjáborðsstærð á þjóni) í bæði 2D og Vinnumynd, og
+ *     „Nýtt · …" textamiðar birtast aðeins í miklum aðdrætti eða þegar tæki er valið.
  * ========================================================================== */
 (() => {
   'use strict';
   if (window.__teiknSimasyn564) return;
   window.__teiknSimasyn564 = true;
 
-  const LS_SCALE = 'fp_s564_scale';
+  const LS_SCALE = 'fp_s564_scale_v2';
+  const DEF_SCALE = 0.46;
   const SANS = '"IBM Plex Sans",system-ui,-apple-system,sans-serif';
   const MONO = '"JetBrains Mono",ui-monospace,monospace';
 
   function getScale() {
     try {
-      const n = parseFloat(localStorage.getItem(LS_SCALE) || '0.58');
-      return Number.isFinite(n) ? Math.max(0.35, Math.min(1.15, n)) : 0.58;
-    } catch (_) { return 0.58; }
+      const n = parseFloat(localStorage.getItem(LS_SCALE) || String(DEF_SCALE));
+      return Number.isFinite(n) ? Math.max(0.25, Math.min(1.15, n)) : DEF_SCALE;
+    } catch (_) { return DEF_SCALE; }
   }
   function setScale(v) {
-    const c = Math.round(Math.max(0.35, Math.min(1.15, v)) * 100) / 100;
+    const c = Math.round(Math.max(0.25, Math.min(1.15, v)) * 100) / 100;
     try { localStorage.setItem(LS_SCALE, String(c)); } catch (_) {}
     updateBarUi();
     redrawPlan();
@@ -49,6 +50,10 @@
 
   function redrawPlan() {
     try {
+      const y = document.getElementById('fp-yfirlag');
+      if (y) y._t433 = '';
+    } catch (_) {}
+    try {
       const F = window.FloorPlan;
       if (F && typeof F._renderCanvas === 'function') F._renderCanvas();
     } catch (_) {}
@@ -62,32 +67,34 @@
     st.textContent = [
       'html.fp-simi-opid .sa494,body.driver-mode .sa494{display:none!important}',
       // Haus: dökkur málmur, skýr hvítur titill og hreinn ✕-hnappur án hvíts skugga
-      '#modal-floorplan.fp-simi > .modal-hd{background:linear-gradient(145deg,#07090e,#171c28 55%,#090b10)!important;border-bottom:1px solid rgba(255,255,255,.14)!important;padding:8px 12px!important;min-height:46px!important}',
-      '#modal-floorplan.fp-simi > .modal-hd h2{color:#f8fafc!important;font:700 14.5px ' + SANS + '!important;letter-spacing:-.01em!important;margin:0!important}',
+      'html body #modal-floorplan.fp-simi > .modal-hd{background:linear-gradient(145deg,#07090e,#171c28 55%,#090b10)!important;border-bottom:1px solid rgba(255,255,255,.14)!important;padding:8px 12px!important;min-height:46px!important}',
+      'html body #modal-floorplan.fp-simi > .modal-hd h2{color:#f8fafc!important;font:700 14.5px ' + SANS + '!important;letter-spacing:-.01em!important;margin:0!important}',
       'body.ks-active #modal-floorplan.fp-simi .modal-hd h2,body.driver-mode #modal-floorplan.fp-simi .modal-hd h2,body.appmode #modal-floorplan.fp-simi .modal-hd h2{padding-left:0!important}',
-      '#modal-floorplan.fp-simi .fp-hd-grp .modal-x{width:34px!important;height:34px!important;border-radius:9px!important;background:linear-gradient(180deg,#252b38,#141821)!important;color:#f8fafc!important;border:1px solid rgba(255,255,255,.22)!important;box-shadow:0 2px 8px rgba(0,0,0,.45)!important;font-size:16px!important}',
+      'html body #modal-floorplan.fp-simi .fp-hd-grp .modal-x{width:34px!important;height:34px!important;border-radius:9px!important;background:linear-gradient(180deg,#252b38,#141821)!important;color:#f8fafc!important;border:1px solid rgba(255,255,255,.26)!important;box-shadow:0 2px 8px rgba(0,0,0,.45)!important;font-size:16px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important}',
 
       // Hamalína: dökk-málmkenndir flipar, „Skoða" fremst
       '#modal-floorplan.fp-simi #t442-hamir{margin:6px 8px 4px!important;padding:3px!important;gap:4px!important;border-radius:11px!important;background:#0e121a!important;border:1px solid rgba(255,255,255,.14)!important}',
       '#modal-floorplan.fp-simi #t442-hamir button{height:34px!important;border-radius:8px!important;border:0!important;background:transparent!important;color:#94a3b8!important;font:700 12px ' + SANS + '!important}',
-      '#modal-floorplan.fp-simi #t442-hamir button[data-ham="skoda"]{order:-1}',
+      '#modal-floorplan.fp-simi #t442-hamir button[data-ham="skoda"]{order:-2}',
+      '#modal-floorplan.fp-simi #t442-hamir button[data-ham="taeki"]{order:-1}',
       '#modal-floorplan.fp-simi #t442-hamir button[aria-pressed="true"]{background:linear-gradient(180deg,#fdfdfe,#e2e8f0)!important;color:#0f172a!important;box-shadow:0 2px 6px rgba(0,0,0,.35)!important}',
 
-      // Hæðaflipar: þéttir, fela „· sjálfvirkt" og breytingahnappa nema í Teikning-ham
+      // Hæðaflipar: þéttir, fela „· sjálfvirkt", breytingahnappa og smámyndaræmu neðst
+      '#modal-floorplan.fp-simi #fp-thumbs{display:none!important}',
       '#modal-floorplan.fp-simi #fp-main > #fp-haedir{top:8px!important;left:8px!important;max-width:calc(100% - 156px)!important;gap:4px!important}',
       '#modal-floorplan.fp-simi #fp-main > #fp-haedir > button{height:31px!important;padding:0 10px!important;border-radius:8px!important;font:700 11.5px ' + SANS + '!important;box-shadow:0 2px 8px rgba(0,0,0,.28)!important}',
       '#modal-floorplan.fp-simi #fp-haedir button[data-h] > span[title]{display:none!important}',
       '#modal-floorplan.fp-simi:not(.t442-h-teikn) #fp-haedir button[data-h="nafn"],#modal-floorplan.fp-simi:not(.t442-h-teikn) #fp-haedir button[data-h="eyda"],#modal-floorplan.fp-simi:not(.t442-h-teikn) #fp-haedir button[data-h="ny"],#modal-floorplan.fp-simi:not(.t442-h-teikn) #fp-haedir button[data-h="saekja"]{display:none!important}',
 
-      // Þysjun efst til hægri: nettur 31 px hópur
-      '#modal-floorplan.fp-simi #fp-main > #fp-zoom,#modal-floorplan.fp-simi #fp-vinnusyn > #fp-vm-zoom{top:8px!important;right:8px!important;gap:3px!important}',
-      '#modal-floorplan.fp-simi #fp-zoom button,#modal-floorplan.fp-simi #fp-vm-zoom button{width:31px!important;height:31px!important;border-radius:8px!important;font-size:15px!important}',
-      '#modal-floorplan.fp-simi #fp-zoom span,#modal-floorplan.fp-simi #fp-vm-zoom span{height:31px!important;line-height:31px!important;min-width:42px!important;font:700 11px ' + MONO + '!important;border-radius:8px!important}',
+      // Þysjun efst til hægri: nettur 31 px hópur með miðjuðu 100% merki
+      '#modal-floorplan.fp-simi #fp-main > #fp-zoom,#modal-floorplan.fp-simi #fp-vinnusyn > #fp-vm-zoom{top:8px!important;right:8px!important;gap:3px!important;align-items:center!important}',
+      '#modal-floorplan.fp-simi #fp-zoom button,#modal-floorplan.fp-simi #fp-vm-zoom button{width:31px!important;height:31px!important;min-height:0!important;padding:0!important;border-radius:8px!important;font-size:15px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important}',
+      '#modal-floorplan.fp-simi #fp-zoom span,#modal-floorplan.fp-simi #fp-vm-zoom span{height:31px!important;min-height:0!important;line-height:1!important;padding:0 6px!important;min-width:42px!important;font:700 11px ' + MONO + '!important;border-radius:8px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important}',
 
       // Sýnarval neðst til hægri: þétt og án tvítekins „Vista mynd" hnapps
       '#modal-floorplan.fp-simi #fp-synval{right:8px!important;bottom:8px!important}',
       '#modal-floorplan.fp-simi #fp-vm-vista,#modal-floorplan.fp-simi #fp-vm-hint{display:none!important}',
-      '#modal-floorplan.fp-simi #fp-synval button{height:31px!important;padding:0 10px!important;font:700 11.5px ' + SANS + '!important}',
+      '#modal-floorplan.fp-simi #fp-synval button{height:31px!important;min-height:0!important;padding:0 10px!important;font:700 11.5px ' + SANS + '!important}',
 
       // Fela fljótandi Sía + Búnaðargreining yfir kortinu nema þegar „🎛 Síur" glugginn er opinn
       '#modal-floorplan.fp-simi:not(.fp-s564-siur) #fp-sia,#modal-floorplan.fp-simi:not(.fp-s564-siur) #fp-vm-gr{display:none!important}',
@@ -96,10 +103,10 @@
 
       // Ný netta stýristikan neðst til vinstri (🎛 Síur + Táknstærð − / +)
       '#fp-s564-bar{display:none}',
-      '#modal-floorplan.fp-simi #fp-s564-bar{position:absolute;left:8px;bottom:8px;z-index:18;display:inline-flex;align-items:center;gap:4px;padding:3px 4px;border-radius:10px;background:rgba(12,16,24,.88);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.18);box-shadow:0 4px 14px rgba(0,0,0,.38)}',
-      '#fp-s564-bar button{height:27px;padding:0 8px;border-radius:7px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#f1f5f9;font:700 11px ' + SANS + ';cursor:pointer;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}',
-      '#fp-s564-bar button._on{background:#c9a54a;color:#14120f;border-color:#c9a54a}',
-      '#fp-s564-bar ._sc{min-width:36px;text-align:center;font:700 10.5px ' + MONO + ';color:#cbd5e1;padding:0 2px}',
+      '#modal-floorplan.fp-simi #fp-s564-bar{position:absolute;left:8px;bottom:8px;z-index:18;display:inline-flex;align-items:center;gap:4px;padding:3px 4px;border-radius:10px;background:rgba(12,16,24,.9);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.18);box-shadow:0 4px 14px rgba(0,0,0,.38)}',
+      'html body #modal-floorplan.fp-simi #fp-s564-bar button{height:26px!important;min-height:0!important;padding:0 8px!important;border-radius:7px!important;border:1px solid rgba(255,255,255,.16)!important;background:rgba(255,255,255,.08)!important;color:#f8fafc!important;font:700 11px ' + SANS + '!important;cursor:pointer;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:4px;white-space:nowrap}',
+      'html body #modal-floorplan.fp-simi #fp-s564-bar button._on{background:#c9a54a!important;color:#14120f!important;border-color:#c9a54a!important}',
+      '#fp-s564-bar ._sc{min-width:34px;text-align:center;font:700 10.5px ' + MONO + ';color:#e2e8f0;padding:0 2px}',
 
       // Fótur: falinn í Skoða-ham (meira pláss fyrir teikninguna), nettur í hinum hömunum
       '#modal-floorplan.fp-simi.t442-h-skoda > .modal-ft{display:none!important}',
@@ -110,28 +117,45 @@
     (document.head || document.documentElement).appendChild(st);
   }
 
-  // Vefja TeiknTakn svo tákn á síma séu í hreinni hlutfallsstærð og án „Nýtt · …" textahrúgu í yfirliti
+  // Vefja TeiknMerking (stimpilPx + sjalfStaerd) OG TeiknTakn (nyttMidi + fingrafar)
+  let _wrappedMerking = false;
   let _wrappedTakn = false;
+
+  function wrapMerking() {
+    if (_wrappedMerking) return true;
+    const TM = window.TeiknMerking;
+    if (!TM || typeof TM.sjalfStaerd !== 'function') return false;
+    _wrappedMerking = true;
+
+    const origSjalf = TM.sjalfStaerd;
+    TM.sjalfStaerd = function (grunnBreidd) {
+      const base = origSjalf.apply(this, arguments);
+      return isSimiModal() ? Math.max(12, Math.round(base * getScale())) : base;
+    };
+
+    if (typeof TM.stimpilPx === 'function') {
+      const origPx = TM.stimpilPx;
+      TM.stimpilPx = function (mk, cssWidth) {
+        const base = origPx.apply(this, arguments);
+        return (isSimiModal() && base) ? Math.max(12, base * getScale()) : base;
+      };
+    }
+    return true;
+  }
+
   function wrapTakn() {
     if (_wrappedTakn) return true;
     const TT = window.TeiknTakn;
     if (!TT || typeof TT.teiknaMerki !== 'function') return false;
     _wrappedTakn = true;
 
-    const origTeikna = TT.teiknaMerki;
-    TT.teiknaMerki = function (ctx, m, mx, my, s, units) {
-      const effS = isSimiModal() ? Math.max(14, s * getScale()) : s;
-      return origTeikna.call(this, ctx, m, mx, my, effS, units);
-    };
-
     if (typeof TT.nyttMidi === 'function') {
       const origMidi = TT.nyttMidi;
       TT.nyttMidi = function (ctx, m, mx, my, s) {
         if (isSimiModal()) {
-          const effS = s * getScale();
           const sel = window.TeiknMerking && TeiknMerking.valid && TeiknMerking.valid();
-          if (sel !== m && effS < 42) return; // Sýna textamiða aðeins í aðdrætti eða þegar valið
-          return origMidi.call(this, ctx, m, mx, my, effS);
+          // Sýna „Nýtt · …" textaborða aðeins ef smellt var á merkið (annars hreint tákn án textahrúgu)
+          if (sel !== m) return;
         }
         return origMidi.call(this, ctx, m, mx, my, s);
       };
@@ -156,6 +180,24 @@
     if (scEl) scEl.textContent = Math.round(getScale() * 100) + '%';
   }
 
+  function enforceReadableHeader(m) {
+    const h2 = m.querySelector(':scope > .modal-hd h2');
+    if (h2) h2.style.setProperty('color', '#f8fafc', 'important');
+    const mx = m.querySelector('.fp-hd-grp .modal-x');
+    if (mx) {
+      mx.style.setProperty('color', '#f8fafc', 'important');
+      mx.style.setProperty('background', 'linear-gradient(180deg,#283040,#141821)', 'important');
+      mx.style.setProperty('border-color', 'rgba(255,255,255,.28)', 'important');
+    }
+    ['#fp-zoom span', '#fp-vm-zoom span'].forEach(sel => {
+      const sp = m.querySelector(sel);
+      if (sp) {
+        sp.style.setProperty('color', '#f8fafc', 'important');
+        sp.style.setProperty('background', 'rgba(15,19,28,.9)', 'important');
+      }
+    });
+  }
+
   function polishHamButtons(m) {
     const h = m.querySelector('#t442-hamir');
     if (!h) return;
@@ -169,6 +211,7 @@
   let _wasOpen = false;
   function ensure() {
     injectCss();
+    wrapMerking();
     wrapTakn();
     const m = document.getElementById('modal-floorplan');
     if (!m) return;
@@ -183,7 +226,6 @@
       m.classList.add('fp-simi');
     }
 
-    // Þegar opnað úr Kerfisskoðun (eða í fyrsta sinn á síma): byrja í hreinni Skoða-sýn
     if (!_wasOpen) {
       _wasOpen = true;
       if (document.body && document.body.classList.contains('ks-active')) {
@@ -196,6 +238,7 @@
     }
 
     if (!m.classList.contains('fp-simi')) return;
+    enforceReadableHeader(m);
     polishHamButtons(m);
 
     const main = m.querySelector('#fp-main');
@@ -218,9 +261,9 @@
           m.classList.toggle('fp-s564-siur');
           updateBarUi();
         } else if (act === 'dn') {
-          setScale(getScale() - 0.1);
+          setScale(getScale() - 0.08);
         } else if (act === 'up') {
-          setScale(getScale() + 0.1);
+          setScale(getScale() + 0.08);
         }
       });
       main.appendChild(bar);
