@@ -233,8 +233,13 @@
       (p.drog ? '<span class="ana-dr">Drög til</span>' : '') + '<span class="ana-ald">' + esc(dagsKort(p)) + '</span></span>' +
       '<span class="ana-fra">' + esc(p.kunni ? p.kunni.nafn : p.fra) + (p.kunni && p.fra && p.kunni.nafn !== p.fra ? ' <small>· ' + esc(p.fra) + '</small>' : '') + (p.kunni ? '' : ' <small>· óþekktur sendandi</small>') + '</span>' +
       '<span class="ana-efni">' + esc(p.efni) + '</span>' +
-      (opid ? '' : '<span class="ana-stutt">' + esc(String(p.texti || '').replace(/\s+/g, ' ').slice(0, 140)) + '</span>') +
+      (opid ? '' : '<span class="ana-stutt">' + esc(stytta(p.texti)) + '</span>') +
       '</button></article>';
+  }
+  // 14.12.2026: brotið var skorið við 140 stafi í miðju orði („öllum hé“). Nú endar það á heilu orði og „…“.
+  function stytta(t) {
+    t = String(t || '').replace(/\s+/g, ' ').trim();
+    return t.length > 240 ? t.slice(0, 240).replace(/\s+\S*$/, '') + '…' : t;
   }
   function kennsluSpjald() {
     var g = S.gogn, alm = (g.kennsla || []).filter(function (k) { return !k.flokkur; });

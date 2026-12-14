@@ -141,6 +141,32 @@
       gl('._pm_modal > ._pm_modal_box', '', HA, 'min(500px, ' + BR + ')'),
       gl('#bw-verk-ov > .bw-modal', '', HA, BR)],
 
+    /* ── Klipptur texti (útlitsrýni 14.12): nótur, yfirlit og vöruheiti sjást í síma ── */
+    [M + '#view-drog .dr2-l3' + P + '{align-items:flex-start!important;color:#4a5361!important}',
+      M + '#view-drog .dr2-l3t' + P + '{display:-webkit-box!important;-webkit-line-clamp:6!important;-webkit-box-orient:vertical!important;white-space:normal!important}',
+      M + '#view-drog .dr2-l1' + P + '{flex-wrap:wrap!important}',
+      M + '#view-drog .dr2-nafn' + P + '{white-space:normal!important;min-width:min(100%,10em)!important}',
+      M + '#view-drog .dr2-yfirl' + P + '{flex:1 1 100%!important;max-width:100%!important;white-space:normal!important}',
+      M + '#view-drog .dr2-l2 .dr2-pk' + P + '{display:none!important}',
+      M + '#view-arsskodun ._ars-nota3' + P + ':not(#_s563g):not(#_s563h):not(#_s563i){-webkit-line-clamp:6!important}',
+      M + '#view-arsskodun ._ars-sub' + P + '{white-space:normal!important}',
+      M + '#view-sala .pos-tile-name' + P + '{display:block!important;-webkit-line-clamp:unset!important;max-height:none!important;overflow:visible!important;overflow-wrap:anywhere!important}',
+      M + '#view-workshop .bw-tile' + P + '{width:118px!important}',
+      M + '#view-leidsogn ._lds-due-row [style*="text-overflow"]' + P + '{white-space:normal!important}'],
+
+    /* ── Ársskoðun í töflu: ferðanótan náði út fyrir hægri brún. Nafn- og nótudálkur þrengdir svo hún sjáist öll án
+          þess að draga; spjaldasýnin (html.ars-spjold) og lárétta skrunið eru óbreytt. ── */
+    (() => {
+      const A = 'html[data-viewmode="mobile"][data-dlg-zoom]:not(.ars-spjold) body #view-arsskodun ';
+      const dalkur = (nr, klasi, px) => A + 'table.data-table colgroup col:nth-child(' + nr + ')' + P + ',' + A + 'table.data-table thead th:nth-child(' + nr + ')' + P + ',' + A + 'td.' + klasi + P
+        + '{width:' + px + 'px!important;min-width:' + px + 'px!important;max-width:' + px + 'px!important}';
+      return [
+        dalkur(2, '_ars-namecell', 168),
+        dalkur(3, '_ars-notacell', 188),
+        A + '._ars-nota3' + P + ':not(#_s563g):not(#_s563h):not(#_s563i){width:176px!important;max-width:176px!important;-webkit-line-clamp:8!important}',
+      ];
+    })(),
+
     /* ── Söluyfirlit: topp-10 taflan passar í breiddina ─────────────────── */
     [M + '#view-soluyfirlit table' + P + '{display:table!important;width:100%!important}',
       M + '#view-soluyfirlit table th' + P + ',' + M + '#view-soluyfirlit table td' + P

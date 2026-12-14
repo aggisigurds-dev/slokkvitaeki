@@ -372,6 +372,8 @@
       // skrunstika og „+ Nýtt mál" ofan í annarri línu). Á síma/appi ein skrunlína þar sem „+ Nýtt mál" sést alltaf.
       '@container t5 (min-width:900px){' + H + ' section.links{flex-wrap:wrap!important;overflow-x:visible!important}}',
       '@container t5 (max-width:899px){' + H + ' section.links .lk-akt{position:sticky;right:0;flex:none;flex-wrap:nowrap;gap:6px;padding-left:8px;background:#fff;box-shadow:-10px 0 10px -8px rgba(2,25,60,.35)}}',
+      // 14.12.2026: takkinn festist innan við hægri fyllinguna og næsti takki gægðist fram hjá honum.
+      '@container t5 (max-width:899px){' + H + ' section.links{padding-right:0!important}' + H + ' section.links .lk-akt{padding-right:10px!important}}',
       // Yfirsýnin: textar skárust af spjöldunum (mælt 13.12 á 1600 px og á síma: „70 á eftir áætlun", „Opna",
       // „37 % af nóv.", „m. vsk"). Fótur og talnalína brotna í stað þess að skerast. Ársþjónustuspjaldið sjálft er í 523.
       H + ' .yr-row{flex-wrap:wrap}',
