@@ -806,6 +806,7 @@
             '</div>' +
             ct.rows.map(r => {
               const editableSlokk = r.slokkKey && r.slokkKey !== 'vinna';
+              const editableLin = !editableSlokk && r.idx != null && (r.autoLid || (it.kerfi === 'bruna' && r.tag === 'Skoðun'));
               return '<div style="display:grid;grid-template-columns:minmax(0,1fr) 74px 82px;gap:6px;align-items:center;padding:8px 11px;border-bottom:1px solid #f1f5f9">' +
                 '<div style="min-width:0">' +
                   '<div style="font:600 12.5px ' + SANS + ';color:#0f172a;line-height:1.25">' + esc(r.name) + '</div>' +
@@ -817,7 +818,9 @@
                 '<div style="text-align:right;font:600 11.5px ' + MONO + ';color:#475569">' +
                   (editableSlokk
                     ? '<input type="text" inputmode="numeric" class="_ks-field" style="height:28px;padding:0 5px;font-size:11.5px;text-align:right" placeholder="Verð" data-slp="' + r.slokkKey + '" value="' + esc(r.rawPrice) + '">'
-                    : (r.price > 0 ? fmtKr(r.price) : '<span style="color:#d97706">vantar</span>')) +
+                    : editableLin
+                      ? '<input type="text" inputmode="numeric" class="_ks-field" style="height:28px;padding:0 5px;font-size:11.5px;text-align:right" placeholder="Verð" data-ulp="' + r.idx + '" value="' + esc(r.rawPrice) + '">'
+                      : (r.price > 0 ? fmtKr(r.price) : '<span style="color:#d97706">vantar</span>')) +
                 '</div>' +
                 '<div style="text-align:right;font:700 12px ' + MONO + ';color:' + (r.price > 0 ? '#0f172a' : '#94a3b8') + '">' +
                   (r.price > 0 ? fmtKr(r.sum) : '—') +
@@ -848,6 +851,17 @@
         const key = inp.dataset.slp;
         state.kost[key] = Object.assign({}, state.kost[key], { verd: inp.value.replace(/\./g, '').trim() });
         draw();
+      }));
+      hostEl.querySelectorAll('[data-ulp]').forEach(inp => inp.addEventListener('change', () => {
+        const idx = +inp.dataset.ulp;
+        const val = inp.value.replace(/\./g, '').trim();
+        const linur = it.kerfi === 'bruna'
+          ? (state.d.verd && state.d.verd.linur)
+          : (state.vf && state.vf.skodanir && state.vf.skodanir[state.k] && state.vf.skodanir[state.k].verd && state.vf.skodanir[state.k].verd.linur);
+        if (Array.isArray(linur) && linur[idx]) {
+          linur[idx].price = val;
+          draw();
+        }
       }));
     };
 
