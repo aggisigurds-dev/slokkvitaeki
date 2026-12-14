@@ -77,7 +77,8 @@
     const u = utgafa(nafn);
     const takki = (v, a, titill, texti) =>
       '<button type="button" data-t5="thema" data-v="' + v + '" aria-pressed="' + a + '" title="' + titill + '">' + texti + '</button>';
-    return '<span class="seg sm t5-thema" role="group" aria-label="Útlit borðsins">' +
+    const simi = document.documentElement.hasAttribute('data-dlg-zoom') && document.documentElement.getAttribute('data-viewmode') === 'mobile';
+    return '<span class="seg sm t5-thema' + (simi ? ' t5-simi' : '') + '" role="group" aria-label="Útlit borðsins">' +
       takki('boss', !u, 'Boss-útlitið (svart stál og gull)', 'Boss') +
       takki('bh2', u === 'bh2', 'Brunahólf V2 (ljóst: navy og appelsínugult)', 'V2') +
       takki('v4', u === 'v4', 'Brunahólf V4 (dökkt: navy-gler og appelsínugult)', 'V4') +
@@ -463,6 +464,9 @@
       // Rofinn [Boss | V2] í meta-línunni.
       '.t5-thema{vertical-align:middle;margin-left:10px;text-transform:none;letter-spacing:0}',
       H + ' .t5-thema{margin-left:0}',
+      '.t5-thema.t5-simi{overflow:visible}',
+      '.t5-thema.t5-simi button{position:relative}',
+      '.t5-thema.t5-simi button::after{content:"";position:absolute;left:0;right:0;top:-20px;bottom:-20px}',
 
       // Mjór skjár: grindin í þrjá jafna dálka — leit í heilli línu, takkarnir þrír undir.
       /* ── 21.11.2026 — MILLIVEGURINN (Agnar, skjáskot: rautt út, blátt neðst samanbrotið, grænt stendur) ────────

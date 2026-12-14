@@ -167,6 +167,18 @@
       ];
     })(),
 
+    /* ── Ársskoðun: virðiskortin í símanum sýna titil og stóru töluna; aukalínurnar koma með „Sýna allt" (414). ── */
+    'html body #view-arsskodun .b414-allt{display:none}',
+    S + '#view-arsskodun .b414-grid>.b414-allt' + P + '{display:flex!important;grid-column:1/-1;align-self:start;align-items:center;justify-content:center;height:46px!important;min-height:0!important;border-radius:8px;border:1px solid #6a7589;background:#2b313c;color:#fff;font-size:15px;font-weight:600;cursor:pointer}',
+    S + '#view-arsskodun .b414-allt .l' + P + ',' + S + '#view-arsskodun.b414-opid .b414-allt .o' + P + '{display:none!important}',
+    S + '#view-arsskodun.b414-opid .b414-allt .l' + P + '{display:inline!important}',
+    S + '#view-arsskodun:not(.b414-opid) .b414-k.gull :is(.b414-naesta,.b414-f3)' + P + ',' + S + '#view-arsskodun:not(.b414-opid) .b414-k:not(.gull) .b414-i>:not(.b414-m):not(.b414-t):not(.hn):not(.b414-s)' + P + '{display:none!important}',
+
+    /* ── Snertiflötur þriggja lítilla takka (rýnin 14.12): aðeins flöturinn stækkar, útlitið er eins. Eyða-takkar óbreyttir. ── */
+    S + '#view-sala ._pip-btn' + P + '::after{content:"";position:absolute;inset:-18px}',
+    S + '#view-workshop .bw-edit-verk' + P + '{position:relative}',
+    S + '#view-workshop .bw-edit-verk' + P + '::after{content:"";position:absolute;inset:-14px -3px}',
+
     /* ── Söluyfirlit: topp-10 taflan passar í breiddina ─────────────────── */
     [M + '#view-soluyfirlit table' + P + '{display:table!important;width:100%!important}',
       M + '#view-soluyfirlit table th' + P + ',' + M + '#view-soluyfirlit table td' + P

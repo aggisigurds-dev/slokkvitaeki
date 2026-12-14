@@ -375,6 +375,8 @@
           '<div class="b414-s" role="img" aria-label="' + isk(d.buid) + ' búið, ' + isk(d.eftir) + ' eftir, ' + isk(d.ovist) + ' óvíst"><span class="gr" style="width:' + w(d.buid, d.fjoldi) + '"></span><span class="gu" style="width:' + w(d.eftir, d.fjoldi) + '"></span><span class="st" style="width:' + w(d.ovist, d.fjoldi) + '"></span></div>' +
           '<div class="b414-l"><span><i class="gr" aria-hidden="true"></i><b>' + isk(d.buid) + '</b> búið</span><span><i class="gu" aria-hidden="true"></i><b>' + isk(d.eftir) + '</b> eftir</span>' + (isFinite(d.ovist) ? '<span><i class="st" aria-hidden="true"></i><b>' + isk(d.ovist) + '</b> óvíst</span>' : '') + (isFinite(d.fjoldiAf) ? '<span class="b414-p ghost" style="height:20px;font-size:10px">af ' + isk(d.fjoldiAf) + ' á borðinu</span>' : (isFinite(d.anTaekja) ? '<span class="b414-p ghost" style="height:20px;font-size:10px">' + isk(d.anTaekja) + ' án tækja</span>' : '')) + '</div>' +
         '</div></div>' +
+      // sími (14.12.2026): takkinn sést aðeins þar (CSS í 563); opið/lokað er klasi á #view-arsskodun og vistast ekki
+      '<button type="button" class="b414-allt" data-b414="allt"><span class="o">Sýna allt ▾</span><span class="l">Sýna minna ▴</span></button>' +
       '</div>', strim:
       // strimillinn (smellir kalla á .arsm-b takkana sem 394 á)
       '<div class="b414-strim' + (d.man.length ? '' : ' b414-strim--bid') + '">' +
@@ -393,6 +395,7 @@
   function smellur(e) {
     var main = document.getElementById('ars-main');
     var b = e.target.closest('[data-b414]'); if (!b || !main) return;
+    if (b.dataset.b414 === 'allt') { var v = document.getElementById('view-arsskodun'); if (v) v.classList.toggle('b414-opid'); return; }
     if (b.dataset.b414 === 'refresh') { var o = document.getElementById('_ars-virdi-refresh'); if (o) o.click(); return; }
     if (b.dataset.b414 === 'man') { var m = (lesa(main) || { man: [] }).man[+b.dataset.i]; if (m && m.el) m.el.click(); }
   }

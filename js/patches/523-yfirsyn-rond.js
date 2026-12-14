@@ -717,6 +717,13 @@
     '<pattern id="yrFut" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="rgba(255,255,255,.07)" stroke-width="2"/></pattern>' +
     '</defs></svg>';
 
+  // 14.12.2026 — sími (Tölvusíðu-hamur, 333 merkir html[data-dlg-zoom]): undirlögin (Gögn · Kerfi · Klára) voru rúm þrír
+  // skjáir af dökkum spjöldum á undan vinnunni. Þar sést nú fyrsta spjaldið með stóru tölunni; „Sýna allt" opnar hin.
+  // Valið lifir aðeins meðan síðan er opin — ekkert vistast og tölvan er óbreytt.
+  let _simiAllt = false;
+  const simi = () => { const h = document.documentElement; return h.hasAttribute('data-dlg-zoom') && h.getAttribute('data-viewmode') === 'mobile'; };
+  const alltTakki = () => '<button type="button" class="yr-allt" data-t5="yr-allt" aria-expanded="' + _simiAllt + '">' + (_simiAllt ? 'Sýna minna ▴' : 'Sýna allt ▾') + '</button>';
+
   function html(n, ctx) {
     if (EIGENDUR.indexOf(n) < 0 || S.bannad) return '';
     _hver = n;
@@ -726,7 +733,8 @@
     const lag = lagNu();
     if (lag !== 'rekstur') {            // undirlag: sami rammi og haus, innihaldið úr 556. Sést líka í Línu-ham (smellur á lag opnar það).
       const snua = _snua; _snua = false;
-      return '<div class="yr-fr">' + DEFS + '<section class="yr-mb" aria-label="Yfirsýn · ' + (lag === 'gogn' ? 'gögn og innsog' : lag === 'klara' ? 'að klára kerfið' : 'kerfi') + '">' + topHtml(n, ctx, rek, D && D.timavera) + YL().html(lag, snua) + '</section></div>';
+      const s_ = simi();
+      return '<div class="yr-fr' + (s_ && !_simiAllt ? ' yr-fellt' : '') + '">' + DEFS + '<section class="yr-mb" aria-label="Yfirsýn · ' + (lag === 'gogn' ? 'gögn og innsog' : lag === 'klara' ? 'að klára kerfið' : 'kerfi') + '">' + topHtml(n, ctx, rek, D && D.timavera) + YL().html(lag, snua) + (s_ ? alltTakki() : '') + '</section></div>';
     }
     if (ham === 'lina') return '<div class="yr-fr yr-fr-l"><section class="yr-mb" aria-label="Yfirsýn">' + linaHtml(ctx, D, rek) + '</section></div>';
     let midja;
@@ -836,6 +844,7 @@
 
   function smellur(el) {
     const a = el && el.dataset && el.dataset.t5;
+    if (a === 'yr-allt') { _simiAllt = !_simiAllt; notify(); return true; }
     if (a === 'yr-ham') { vmSetja(HAM_LYKILL, el.dataset.v === 'lina' ? 'lina' : 'rond'); notify(); return true; }
     if (a === 'yr-lag') { const v = el.dataset.v; const nytt = v === 'gogn' || v === 'kerfi' || v === 'klara' ? v : 'rekstur'; _snua = nytt !== 'rekstur' && nytt !== lagNu(); vmSetja(lagLykill(), nytt); notify(); return true; }
     if (a === 'yr-sam' || a === 'yr-sam-allt' || a === 'yr-prof') return !!(YL() && YL().smellur(el));
@@ -850,6 +859,8 @@
     return [
       '.yr-fr{container:yr / inline-size;margin:0 0 14px;padding:2px;border-radius:22px;background:linear-gradient(180deg,#a7b8d3 0%,#3c5884 12%,#0a1a33 50%,#13284a 86%,#5d78a2 100%);box-shadow:0 30px 56px -26px rgba(1,20,45,.9),0 12px 22px -14px rgba(1,20,45,.6)}',
       '.yr-fr-l{border-radius:18px}.yr-fr-l .yr-mb{border-radius:16px}',
+      '.yr-fellt .yr-lg>*:not(:first-child),.yr-fellt .yr-lm{display:none}',
+      '.yr-allt{display:block;width:calc(100% - 28px);min-height:60px;margin:2px 14px 14px;border-radius:12px;border:1px solid rgba(190,210,245,.45);background:rgba(255,255,255,.1);color:#fff;font-size:18px;font-weight:600;font-family:inherit;cursor:pointer}',
       // burstaður navy-málmur: fínar láréttar rákir, ljós að ofan, dökk brún að neðan
       '.yr-mb{position:relative;isolation:isolate;overflow:hidden;border-radius:20px;color:#fff;font-family:Poppins,system-ui,sans-serif;font-variant-numeric:tabular-nums;line-height:1.35;text-align:left;' +
         'background:radial-gradient(70% 150% at 50% -35%,rgba(120,170,240,.26),transparent 60%),repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 1px,transparent 1px 2px),repeating-linear-gradient(0deg,rgba(0,0,0,.08) 0 1px,transparent 1px 4px),linear-gradient(180deg,#183a6c 0%,#0e2a54 30%,#08193a 72%,#050f24 100%);' +
