@@ -1577,8 +1577,28 @@
         map[String(coId)] = Object.assign({}, map[String(coId)] || {}, {
           equipment: (map[String(coId)] && map[String(coId)].equipment) || {},
           inspect_month: (map[String(coId)] && map[String(coId)].inspect_month) || 0,
-          last_year_inspected: (map[String(coId)] && map[String(coId)].last_year_inspected) || 0
+          last_year_inspected: (map[String(coId)] && map[String(coId)].last_year_inspected) || 0,
+          subscribed: true
         });
+        // 14.12.2026 (Agnar — vill geta tekið fyrirtæki ÚR þjónustu OG AFTUR Í hana úr sama
+        // Utan þjónustu-flokki, einum smelli í hvora átt): þessi '+' takki keyrði áður AÐEINS
+        // ofangreinda blob-ritun. Fyrir _utanThjonustu fyrirtæki dugir það ekki — _afskrad
+        // (takeOutOfService, 153:4007) stimplar BÆÐI removed_from_service_at OG subscribed:false,
+        // og _hasArs/_afskrad (lína 350) lesa removed_from_service_at sem varanlegt nei óháð
+        // subscribed hér. EINA örugga leiðin til baka er sama og patch 280 notar: skrifa
+        // fyrirtaeki.er_i_thjonustu=true BEINT — það er FYRSTA OR-greinin í bæði _hasArs (157)
+        // og inService() (153) og vinnur óháð removed_from_service_at/_afskrad. Mælt 14.12.2026:
+        // án þessa biður takkinn 'tókst' en röðin er áfram í Utan þjónustu við næstu teiknun.
+        try {
+          const SB = window.DB && window.DB.sb;
+          if (SB) {
+            const rUpd = await SB.from('fyrirtaeki').update({ er_i_thjonustu: true }).eq('id', coId);
+            if (rUpd && rUpd.error) throw rUpd.error;
+            if (company) company.er_i_thjonustu = true;
+          }
+        } catch (e) {
+          if (window.logProblem) window.logProblem('allir-vidsk-virkja-aftur-brast', 'co ' + coId + ': ' + String((e && e.message) || e));
+        }
       } else if (svc === 'ferda') {
         // Ferðaþjónusta: no contract, flexible drop-offs. Any truthy entry
         // flags _hasFerda; serviced units route through seasonal_job (§4).
