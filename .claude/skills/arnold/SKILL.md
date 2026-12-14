@@ -117,13 +117,14 @@ Sami texti birtist á Reglur-síðunni í appinu (`#reglur`, patch 449), svo bre
 ## Teikningaverkröð eftir póstnúmeri
 
 - **Eitt nefnt hús:** taktu það strax. Fyrir lotu skaltu keyra lesfyrirspurnina
-  `tools/arnold-teikningaverkrod.sql` í rót Slökkvitækja. Settu póstnúmerin í þeirri
-  röð sem Agnar bað um. Byrjaðu á 221 og 220 ef röðin er frjáls, allt að átta
+  `tools/arnold-teikningaverkrod.sql` í rót Slökkvitækja. Veldu `sveitarfelag`
+  þegar Agnar nefnir bæ, t.d. Selfoss, Hveragerði, Akranes, Keflavík eða Njarðvík. Settu í staðinn `postnumer` í tilgreindri röð þegar hann
+  nefnir póstnúmer. Taktu Hafnarfjörð (221, síðan 220) ef röðin er frjáls, allt að átta
   þjónustustöðum í senn. Innan póstnúmers fara staðir án ársskýrslu fremst.
   Skortur á skýrslu er vísbending um að heimsókn sé eftir. Settu fyrirtækisauðkenni
   opinna speglunar- og handvirkra verka í `i_eftirfylgni` áður en þú myndar næstu
   lotu, svo þau haldi ekki uppi röðinni.
-- **Hver staður:** staðfestu heimilisfang, landnúmer og rétta byggingu. Athugaðu
+- **Hver staður:** staðfestu heimilisfang, sveitarfélagsnúmer, landnúmer og rétta byggingu í staðfangaleit. Póstsvæði raða vinnunni. Athugaðu
   fyrst `teikning_bord.haedir` og Supabase Storage. Ef myndin vísar enn á
   sveitarfélagið skaltu fyrst leita að sama frumriti í fyrirliggjandi spegli.
   Þegar engin mynd er til, leitaðu að nýjustu staðfestu grunnmynd fyrir hverja

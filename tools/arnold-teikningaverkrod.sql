@@ -1,6 +1,34 @@
--- Lesaðgerð. Breyttu 'postnumer' fyrir næstu lotu; tómt fylki sýnir öll póstnúmer.
+-- Lesaðgerð. Veldu sveitarfélag eða settu póstnúmer í forgangsröð.
+-- Tóm póstnúmer ásamt NULL sveitarfélagi sýna landið allt.
+-- Póstsvæði samkvæmt https://posturinn.is/einstaklingar/ymsar-upplysingar/verdskra/svaedaskipting-postnumera/
 with stillingar as (
-  select array[221, 220]::int[] as postnumer, array[]::bigint[] as i_eftirfylgni, 8 as hamark
+  select 'Hafnarfjörður'::text as sveitarfelag, array[]::int[] as postnumer,
+         array[]::bigint[] as i_eftirfylgni, 8 as hamark
+),
+postssvaedi(sveitarfelag, postnumer) as (
+  values
+    ('Hafnarfjörður', array[221, 220]),
+    ('Garðabær', array[210, 212, 225]),
+    ('Reykjavík', array(select generate_series(101, 116)) || array[161, 162]),
+    ('Kópavogur', array(select generate_series(200, 206))),
+    ('Seltjarnarnes', array[170]),
+    ('Mosfellsbær', array[270, 271, 276]),
+    ('Reykjanesbær', array[230, 260, 262, 232, 233, 235]),
+    ('Akranes', array[300, 301]),
+    ('Hveragerði', array[810]),
+    ('Selfoss', array(select generate_series(800, 806)))
+),
+leitarsvaedi as (
+  select sveitarfelag, postnumer from postssvaedi
+  union all
+  values ('Keflavík', array[230]), ('Njarðvík', array[260])
+),
+valin as (
+  select s.hamark, s.i_eftirfylgni,
+         case when cardinality(s.postnumer) > 0 then s.postnumer else p.postnumer end as postnumer,
+         s.sveitarfelag is null and cardinality(s.postnumer) = 0 as allt_land
+    from stillingar s
+    left join leitarsvaedi p on lower(p.sveitarfelag) = lower(trim(s.sveitarfelag))
 ),
 stadir as (
   select v.id, v.nafn, trim(v.heimilisfang) as heimilisfang, v.skyrsla,
@@ -29,12 +57,13 @@ verk as (
          end as stada
     from myndir m
 )
-select v.postnumer, v.id as fyrirtaeki_id, v.nafn, v.heimilisfang, v.stada,
+select v.postnumer, p.sveitarfelag as postsvaedi, v.id as fyrirtaeki_id, v.nafn, v.heimilisfang, v.stada,
        v.haedir_med_mynd, v.haedir_i_geymslu, v.haedir_an_myndar, v.skyrsla as skyrsla_til
-  from verk v cross join stillingar s
+  from verk v cross join valin s
+  left join postssvaedi p on v.postnumer = any(p.postnumer)
  where v.stada is not null
    and not (v.id = any(s.i_eftirfylgni))
-   and (cardinality(s.postnumer) = 0 or v.postnumer = any(s.postnumer))
+   and (s.allt_land or v.postnumer = any(s.postnumer))
  order by array_position(s.postnumer, v.postnumer) nulls last,
           v.postnumer nulls last, coalesce(v.skyrsla, false), v.id
  limit (select hamark from stillingar);
