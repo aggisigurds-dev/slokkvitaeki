@@ -66,7 +66,11 @@
     // 04.12.2026 (Binni Firestarter): 548 Gera reikning og 549 Úðakerfi/Stigleiðsla — símasíður (container query, einn dálkur < 860 px)
     'gera-rukkun': 1, 'kerfi-vatnsudakerfi': 0.8, 'kerfi-stigleidsla': 0.8,   // 07.12.2026: sama ársskoðunarsnið og brunaskra (385)
     hreyfingarlisti: 0.85, thjonustuverk: 0.85, sala: 0.85,
-    'thjonustu-verkstaedi': 0.6, kostnadur: 0.75
+    'thjonustu-verkstaedi': 0.6, kostnadur: 0.75,
+    // 14.12.2026: sjö listasíður höfðu enga stærð og sýndust í 42 % (letur ≈ 6 dp) í síma Agnars. Lykillinn er slóðin (hash),
+    // annars auðkenni sýnarinnar — því standa bæði 'fyrirtaeki' og 'companies'. Vistuð stærð hans ræður alltaf yfir þessu.
+    fyrirtaeki: 0.8, companies: 0.8, vidskiptavinir: 0.8, drog: 0.8, soluyfirlit: 0.8, reikningar: 0.8, payrev: 0.8, greidslur: 0.8,
+    leidsogn: 0.75, brunakerfi: 0.8
   };
   // 06.10.2026 (öpp-prófun, tools/opp-profun.cjs): Ársskoðun á sinn EIGIN Sími-ham (331, html.ars-simi-phone) sem er
   // hannaður fyrir 980 px. Síðustærð ofan á hann þrengir síðuna (60 % → 624 px, 100 % → 374 px) og efri hlutinn (414)

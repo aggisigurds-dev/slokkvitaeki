@@ -134,7 +134,7 @@
       done.add(t); stripEmoji(t);
       if (t.hasAttribute('data-cc313')) { t.style.removeProperty('color'); t.removeAttribute('data-cc313'); }   // 313 taldi flötinn ljósan
       const u = t.nextElementSibling;
-      if (u && !u.matches('button,a,[onclick],[role=button],input,select') && !u.querySelector('button,input,select,a') && (u.textContent || '').trim().length < 160 && parseFloat(getComputedStyle(u).fontSize) <= 15 && lum(getComputedStyle(u).color) < .6 && !onLightSurface(u, view)) u.classList.add('_s409-undir');
+      if (u && !u.matches('button,a,[onclick],[role=button],input,select') && !u.querySelector('button,input,select,a,.sa-card') && (u.textContent || '').trim().length < 160 && parseFloat(getComputedStyle(u).fontSize) <= 15 && lum(getComputedStyle(u).color) < .6 && !onLightSurface(u, view)) u.classList.add('_s409-undir');
     }
   }
   // 25.09.2026 (hopp): 120 ms debounce lét titilinn fá Playfair-stærðina EFTIR málun — sama 14 px hopp og var lagað

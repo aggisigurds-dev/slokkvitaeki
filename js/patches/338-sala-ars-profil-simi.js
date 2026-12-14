@@ -147,7 +147,7 @@
         + 'padding:0 10px!important;font-size:13px!important;white-space:nowrap!important;transition:none!important}',
       // 06.09.2026: [data-co-id] er lika a spjoldum 111/199/311/307 (Skjol, Stada eftir ari, Samningur) - thau urdu
       // nowrap-flex-rod med 3.500px innihaldi (tomt spjald + Samningur ut fyrir brun a sima). Adeins adgerdastikan.
-      both('#companies-main [data-co-id]' + NOTSEC + P)
+      both('#companies-main [data-co-id]:not(tr)' + NOTSEC + P)   // tr: listataflan (563), ekki aðgerðastika
         + strip.slice(0, -1) + ';margin-bottom:10px!important;padding:2px 0 6px!important}',
       both('#companies-main [data-co-id] .btn:not(._co-edit-anchor)' + P) + ','
         + both('#companies-main [data-co-id] button:not(._co-edit-anchor)' + P) + ','
