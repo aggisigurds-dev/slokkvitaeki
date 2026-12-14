@@ -326,6 +326,27 @@
   }
   let _arsLoadKicked = false;
 
+  // 14.12.2026 (Agnar: „þetta er ekkert komið ennþá" — hann vinnur oftast úr síma/Kort-sýn, og
+  // árskassarnir voru fyrst aðeins settir í renderList/töfluna. „Kort" (renderCards) er ALVEG
+  // sér teikning með eigin <div>, ekki töflu-raðir — state.view man valið milli véla (Vidmot),
+  // svo hvor sýnin sem er valin verður að bera sömu árskassana. Flutt hér á EININGARSVIГ svo
+  // BÁÐAR teikningarnar kalli á NÁKVÆMLEGA sömu rökfærð, ekki tvö eintök sem reka í sundur.
+  function arsCellHtml(c) {
+    const bud = isBudOnly(c);
+    const budBadge = bud ? '<span title="Líklega bara búðarsala — kt 999999-9999 eða reikningar bera hvorki Akstur né Skýrslugerð, aldrei alvöru úttekt" style="font-size:11px;line-height:1;opacity:.8;flex:none">🛒</span>' : '';
+    const curYear = new Date().getFullYear();
+    const _arsYears = [curYear - 3, curYear - 2, curYear - 1, curYear];
+    if (!arsReady()) return '<div style="display:flex;align-items:center;gap:4px"><div class="_arsm-yr" style="width:68px;opacity:.35">' + _arsYears.map(() => '<i></i>').join('') + '</div>' + budBadge + '</div>';
+    try {
+      if (window.Arsskodun && Arsskodun._ensureArsMrowCss) { try { Arsskodun._ensureArsMrowCss(); } catch (_) {} }
+      const enriched = Arsskodun._cache.buildArs(c);
+      const _p = Arsskodun.arsPerur(enriched, _arsYears, curYear, new Date().getMonth() + 1);
+      return '<div style="display:flex;align-items:center;gap:4px"><div class="_arsm-yr" style="width:68px" title="Úttektarskýrslur ' + _arsYears[0] + '–' + _arsYears[3] + '">' + _p.yrHtml + '</div>' + budBadge + '</div>';
+    } catch (e) {
+      return '<span style="color:#cbd2dc;font-size:11px">—</span>' + budBadge;
+    }
+  }
+
   function getAll() {
     const companies = (window.Companies && Companies.list) || [];
     const arsMap = (window.AppSettings && window.AppSettings.path && window.AppSettings.path('arsskodun_customers')) || {};
@@ -1054,6 +1075,7 @@
                 ${c.netfang ? `<div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">✉️ ${esc(c.netfang)}</div>` : ''}
                 ${c.tengiliður ? `<div>👤 ${esc(c.tengiliður)}</div>` : ''}
               </div>
+              <div style="margin-top:2px">${arsCellHtml(c)}</div>
               <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:2px">${arsBtn}${bruBtn}${ferdaBtn}</div>
             </div>
           `;
@@ -1172,11 +1194,8 @@
     // AÐEINS fyrir sýnilegu síðuna (pageArr, allt að 50 félög) — EKKI öll 1357+, annars hægir á
     // síðunni að óþörfu. _ensureArsMrowCss tryggir að _arsm-yr stíllinn (153) sé í <head> þótt
     // Ársskoðun hafi aldrei teiknað mobile-röð í þessari setu (sjá 153 export, 14.12.2026).
-    const _arsOk = arsReady();
-    if (_arsOk && Arsskodun._ensureArsMrowCss) { try { Arsskodun._ensureArsMrowCss(); } catch (_) {} }
-    const _curMonth = new Date().getMonth() + 1;
-    const _arsYears = [curYear - 3, curYear - 2, curYear - 1, curYear];
-    const arsCell = (c) => {
+    const arsCell = (c) => arsCellHtml(c);
+    const arsCellOLD_UNUSED = (c) => {
       const bud = isBudOnly(c);
       const budBadge = bud ? '<span title="Líklega bara búðarsala — kt 999999-9999 eða reikningar bera hvorki Akstur né Skýrslugerð, aldrei alvöru úttekt" style="font-size:11px;line-height:1;opacity:.8;flex:none">\uD83D\uDED2</span>' : '';
       if (!_arsOk) return '<div style="display:flex;align-items:center;gap:4px;justify-content:center"><div class="_arsm-yr" style="width:68px;opacity:.35">' + _arsYears.map(() => '<i></i>').join('') + '</div>' + budBadge + '</div>';
