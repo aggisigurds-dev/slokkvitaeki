@@ -40,12 +40,17 @@ function stolpiDesc(l) {
 
 // → [{ id, status, credit_of:null, vidskiptategund, upphaed_an_vsk, created_at, linur, … }] — sama snið og `solur`,
 // tilbúið til að skeyta við g.solur ÁÐUR en tekjulidir(g, nuIso) er kölluð (ekkert annað í _tekjulidir.cjs breytist).
-// EIN afmörkuð sókn, ekki síðuskipt: viewið er bundið við [2026-01-01, 2026-05-01) í SQL, svo það ber í hæsta falli
-// fáein þúsund línur — og `reikn_nr` er EKKI einkvæmt (margar línur per reikningur), svo síðuskipting með
-// limit/offset á þeim dálki er ótraust meðan hleðsluáætlun-lesturinn skrifar samtímis (kóðayfirferð 13.12.2026:
-// röð gæti færst milli síðna og lína dottið út eða tvítekist). Eitt, nógu stórt limit sneiðir þá áhættu af.
+// EFNISLEGT VIEW (14.12.2026, Agnar: „það vantar ennþá fyrri mánuðina"): hið venjulega view
+// v_tekjulidir_stolpi_linur mældist á 49-58 ms í beinu SQL en tímdi ÍTREKAÐ út (>7s) gegnum PostgREST í
+// lifandi köllum — orsökin reyndist liggja í PostgREST/Supavisor-laginu sjálfu, ekki fyrirspurninni (sjá
+// endurskodandi/tekjutengingar-kort-2026.md). mv_tekjulidir_stolpi_linur er sama fyrirspurn, FYRIRFRAM
+// REIKNUÐ — lesturinn hér verður flöt röð-skönnun, engin sameining við lestur. Endurnýjast sjálfkrafa úr
+// reikningslestur_skra() eftir hverja línuskrift á tímabilinu [—, 2026-05-01); má líka keyra handvirkt:
+// `select public.refresh_tekjulidir_stolpi();`. EIN afmörkuð sókn, ekki síðuskipt: `reikn_nr` er EKKI
+// einkvæmt (margar línur per reikningur) — limit/offset-síðuskipting á þeim dálki væri ótraust ef viewið
+// breyttist milli síðna. Eitt, nógu stórt limit sneiðir þá áhættu af.
 async function stolpiSynduSolur() {
-  const rows = await sb('v_tekjulidir_stolpi_linur?select=reikn_nr,dags,lysing,magn,einingaverd,upphaed,vorunumer,thjonusta,tegund,tegund_solu&order=reikn_nr.asc&limit=20000', timeoutInit(7000));
+  const rows = await sb('mv_tekjulidir_stolpi_linur?select=reikn_nr,dags,lysing,magn,einingaverd,upphaed,vorunumer,thjonusta,tegund,tegund_solu&order=reikn_nr.asc&limit=20000', timeoutInit(7000));
   const perReikn = new Map();
   for (const r of rows) {
     if (!perReikn.has(r.reikn_nr)) perReikn.set(r.reikn_nr, { dags: r.dags, tegund_solu: r.tegund_solu, linur: [] });

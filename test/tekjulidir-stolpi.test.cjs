@@ -28,7 +28,7 @@ function stubView(rows) {
     const u = new URL(url);
     const t = u.pathname.split('/').pop();
     const svar = (d) => ({ ok: true, status: 200, text: async () => JSON.stringify(d), json: async () => d });
-    if (t !== 'v_tekjulidir_stolpi_linur') throw new Error('óvænt slóð ' + url);
+    if (t !== 'mv_tekjulidir_stolpi_linur') throw new Error('óvænt slóð ' + url);
     return svar(Number(u.searchParams.get('offset') || 0) > 0 ? [] : rows);
   };
 }
@@ -78,8 +78,8 @@ test('tekjulidir() + sameinaStolpa(): mars 2026 bætist við þótt hann sé fyr
 });
 
 // Kóðayfirferð 13.12.2026: engin önnur próf kalla á tekjulidir.cjs sjálft (lesa()/_lesa) með BÁÐA
-// lestrana (solur OG v_tekjulidir_stolpi_linur) stimplaða sem heppnaða samtímis — tekjulidir-fall.test.cjs
-// lætur v_tekjulidir_stolpi_linur ósvarað (lendir alltaf í catch-greininni), og prófin hér fyrir ofan sleppa
+// lestrana (solur OG mv_tekjulidir_stolpi_linur) stimplaða sem heppnaða samtímis — tekjulidir-fall.test.cjs
+// lætur mv_tekjulidir_stolpi_linur ósvarað (lendir alltaf í catch-greininni), og prófin hér fyrir ofan sleppa
 // lesa() með öllu. Þessi raðar bæði svörin upp svo stolpi_villa/stolpi_fyrirvari fáist raunverulega prófuð.
 test('tekjulidir.cjs _lesa(): báðir lestrar heppnast saman — stolpi_villa null, nýir mánuðir og fyrirvari fylgja', async () => {
   global.fetch = async (url) => {
@@ -87,7 +87,7 @@ test('tekjulidir.cjs _lesa(): báðir lestrar heppnast saman — stolpi_villa nu
     const t = u.pathname.split('/').pop(), q = u.searchParams;
     const svar = (d) => ({ ok: true, status: 200, text: async () => JSON.stringify(d), json: async () => d });
     if (Number(q.get('offset') || 0) > 0) return svar([]);
-    if (t === 'v_tekjulidir_stolpi_linur') return svar([
+    if (t === 'mv_tekjulidir_stolpi_linur') return svar([
       { reikn_nr: '107950', dags: '2026-03-01', lysing: 'Akstur', magn: 1, einingaverd: 3000, upphaed: 3000, vorunumer: '200', thjonusta: 'annad', tegund: null, tegund_solu: 'oflokkad' },
     ]);
     if (t === 'solur' && q.get('status') === 'eq.void') return svar([]);
