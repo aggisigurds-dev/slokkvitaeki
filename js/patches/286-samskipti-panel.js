@@ -1065,6 +1065,7 @@
     if (rfCache[key] && Date.now() - rfCache[key]._ts < 300000) return rfCache[key].m;
     const asArray = x => Array.isArray(x) ? x : [];
     let m = [];
+    let mistokst = 0;
     try {
       const client = sb();
       let bases = [];
@@ -1073,15 +1074,33 @@
         bases = [...new Set(coids.map(id => BASEMAP[id]).filter(Boolean))];
       }
       if (bases.length && client) {
-        const { data, error } = await client.from("felag_samskipti")
-          .select("received_at,sender_name,sender_email,subject,snippet,is_question,fra_okkur,fyrirtaeki_nafn")
-          // 09.12.2026 (Agnar: „það mætti síðan alveg setja inn öll samskiptin
-          // þarna inn"): rekstrarfélaga-spjaldið á að sýna ALLA póstsöguna, ekki
-          // bara 12 nýjustu (Heimaleiga ein átti 179 raðir). Listinn undir „Opna"
-          // er skrunanlegur svo hann tekur ekki yfir síðuna.
-          .in("customer_base_id", bases).order("received_at", { ascending: false }).limit(300);
-        if (error) throw new Error(error.message);
-        m = asArray(data);
+        // 14.12.2026 (Agnar, skjáskot „Engir póstar fundust á @heimaleiga.is“): EIN fyrirspurn um öll húsin rann
+        // út á tíma (8 s, 57014) sem innskráður starfsmaður og villan birtist sem „engir póstar“. Eitt félag í
+        // einu tekur 0,1–5 s, svo þau eru sótt hvert fyrir sig, þrjú samhliða, og reynt aftur einu sinni.
+        const einn = async (b) => {
+          const { data, error } = await client.from("felag_samskipti")
+            .select("received_at,sender_name,sender_email,subject,snippet,is_question,fra_okkur,fyrirtaeki_nafn")
+            // 09.12.2026 (Agnar: „það mætti síðan alveg setja inn öll samskiptin þarna inn"): ALLA póstsöguna,
+            // ekki bara 12 nýjustu. Listinn undir „Opna" er skrunanlegur.
+            .eq("customer_base_id", b).order("received_at", { ascending: false }).limit(300);
+          if (error) throw new Error(error.message);
+          return asArray(data);
+        };
+        const allt = []; let naest = 0;
+        await Promise.all([0, 1, 2].map(async () => {
+          while (naest < bases.length) {
+            const b = bases[naest++];
+            try { allt.push(...await einn(b)); }
+            catch (_) {
+              try { allt.push(...await einn(b)); }
+              catch (e) { mistokst++; console.warn("[samskipti-rf] póstsókn:", b, e && e.message || e); }
+            }
+          }
+        }));
+        const sed = new Set();
+        m = allt.sort((x, y) => String(y.received_at).localeCompare(String(x.received_at)))
+          .filter(x => { const k = x.received_at + "|" + x.sender_email + "|" + x.subject; if (sed.has(k)) return false; sed.add(k); return true; })
+          .slice(0, 300);
       } else if (dom) {
         // Fallback: félag án base — lénleit, en NÚ með fylkis-vörn svo villu-
         // hlutur kasti ekki heldur skili tómum lista með skýrri console-línu.
@@ -1092,8 +1111,10 @@
         if (!Array.isArray(j)) console.warn("[samskipti-rf] lén-leit skilaði ekki fylki:", j && (j.message || j.code || j));
         m = asArray(j).map(x => ({ ...x, fra_okkur: /eldklar/i.test(x.sender_email || "") }));
       }
-    } catch (e) { console.warn("[samskipti-rf] póstsókn:", e && e.message || e); }
-    rfCache[key] = { _ts: Date.now(), m };
+    } catch (e) { mistokst++; console.warn("[samskipti-rf] póstsókn:", e && e.message || e); }
+    // Ófullkomin sókn fer ekki í skyndiminnið — næsta teiknun reynir aftur.
+    if (!mistokst) rfCache[key] = { _ts: Date.now(), m };
+    m.mistokst = mistokst;
     return m;
   }
   async function decorateRF() {
@@ -1203,6 +1224,8 @@
     });
     const _topFra = Object.keys(_fra).map(k => _fra[k]).sort((a, b) => b.n - a.n)[0];
     const subLabel = _topFra ? esc(_topFra.email) : (dom ? '@' + esc(dom) : '');
+    // „Engir póstar" má aðeins standa þegar sóknin tókst.
+    const tomt = mails.mistokst ? "Póstsagan hlóðst ekki." : "Engir póstar fundust" + (dom ? " á @" + esc(dom) : "") + ".";
     const mailsHtml = mails.map(m => {
       const spurn = m.is_question && !m.fra_okkur;
       return '<div class="ssp-lina heil" style="display:block;margin:0 0 6px">' +
@@ -1212,7 +1235,7 @@
         '<div class="ssp-gildi feitt">' + esc(m.subject || "(ekkert efni)") + "</div>" +
         '<div class="ssp-gildi ssp-daufur" style="font-size:12.5px">' + esc((m.snippet || "").slice(0, 180)) + "</div></div>";
     }).join("") ||
-      '<span class="ssp-gildi ssp-daufur">Engir póstar fundust' + (dom ? " á @" + esc(dom) : "") + ".</span>";
+      '<span class="ssp-gildi ssp-daufur">' + tomt + "</span>";
     const hlid =
       (openQ > 0 && coids.length
         ? '<button type="button" class="_ssk-rf-mark ssp-btn malm">✓ Merkja afgreitt</button>'
@@ -1225,13 +1248,16 @@
             ? '<div class="ssp-lina heil efst"><span class="ssp-merki">Nýjast<small>' + fmtD(top.received_at) + '</small></span>' +
                 '<span class="ssp-gildi">' + esc(top.subject || "(ekkert efni)") +
                 ' <span class="ssp-daufur">· ' + (top.fra_okkur ? "frá okkur" : "frá " + esc(top.sender_name || top.sender_email)) + '</span></span></div>'
-            : '<div class="ssp-lina heil"><span class="ssp-merki">Póstar</span><span class="ssp-gildi ssp-daufur">Engir póstar fundust' + (dom ? " á @" + esc(dom) : "") + ".</span></div>") +
+            : '<div class="ssp-lina heil"><span class="ssp-merki">Póstar</span><span class="ssp-gildi ssp-daufur">' + tomt + "</span></div>") +
+          (mails.mistokst ? '<div class="ssp-lina heil"><span class="ssp-gildi" style="color:#b42318">' + (mails.length ? "Hluti póstsögunnar hlóðst ekki. " : "") + '<button type="button" class="_ssk-rf-aftur ssp-btn">Reyna aftur</button></span></div>' : "") +
         '</div>' +
         '<div class="_ssk-rf-warn">' +
           (openQ ? '<div class="ssp-mal" style="margin-top:8px"><span class="ssp-gildi feitt" style="color:#b42318">' + openQ + " ósvöruð spurning" + (openQ > 1 ? "ar" : "") + " í pósti</span></div>" : "") +
         '</div>' +
         '<div class="_ssk-rf-full" style="display:none;margin-top:10px;max-height:60vh;overflow:auto">' + mailsHtml + "</div>" +
       '</div>';
+    const aftur = card.querySelector("._ssk-rf-aftur");
+    if (aftur) aftur.addEventListener("click", () => { card.remove(); decorateRFone(info).catch(e => console.warn("[samskipti-rf]", e)); });
     card.querySelector("._ssk-rf-toggle").addEventListener("click", e => {
       const full = card.querySelector("._ssk-rf-full"), open = full.style.display === "none";
       full.style.display = open ? "" : "none";
