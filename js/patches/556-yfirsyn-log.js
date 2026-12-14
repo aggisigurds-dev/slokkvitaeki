@@ -230,9 +230,11 @@
     const gamalt = [].concat(L ? L.filter(x => x.lit === 'rd' || x.lit === 'or') : []).map(x => '<span class="yr-ach">' + led(x.lit) + '<b>' + esc(x.heiti) + '</b> ' + (fin(x.aldur) ? x.aldur + ' d.' : '') + '</span>').join('');
     const allt = sam() ? '<button type="button" class="yr-lb yr-lb-s' + (S.allt ? ' yr-lb-a' : '') + '" data-t5="yr-sam-allt"' + (S.allt || SAEKJA_ALLT.some(id => samSt(id).keyrir) ? ' disabled' : '') +
       ' title="Tímavera (30 d.), Payday Brunahólfs, Payday Slökkvitækja og Gmail-hólfin tvö — eitt í einu. Ekki banki, Teya, Redder, Ajour, kostnaður né greiðslumerking.">' + (S.allt ? 'Sæki allt…' : 'Sækja allt') + '</button>' : '';
-    return '<div class="yr-grid yr-lg">' + stada + keyrslur + postur + timar + reikn + banki + '</div>' +
-      '<div class="yr-foot yr-lf"><div class="yr-fl"><span class="yr-kl yr-fk">Gamalt eða úrelt</span><div class="yr-rail">' + (gamalt || '<span class="yr-ks">Allar gagnalindir ferskar</span>') + '</div></div>' +
-      '<div class="yr-fl yr-lfh">' + allt + '</div></div>';
+    // 13.12.2026 (Agnar: „færa til að skipuleggja betur"): það sem þarf að gera (gamalt eða úrelt + Sækja allt) efst, síðan
+    // staðan, reikningar og banki; keyrslurnar og pósthólfin (skrár til uppflettingar) neðar.
+    return '<div class="yr-foot yr-lf"><div class="yr-fl"><span class="yr-kl yr-fk">Gamalt eða úrelt</span><div class="yr-rail">' + (gamalt || '<span class="yr-ks">Allar gagnalindir ferskar</span>') + '</div></div>' +
+      '<div class="yr-fl yr-lfh">' + allt + '</div></div>' +
+      '<div class="yr-grid yr-lg">' + stada + reikn + banki + timar + postur + keyrslur + '</div>';
   }
 
   /* ── LAG 3: KERFI ──────────────────────────────────────────────────────────── */
@@ -377,7 +379,7 @@
 
     const brautLina = b => framv(b.heiti, b.bu, b.alls, b.heiti + ': ' + tala(b.bu) + ' af ' + tala(b.alls) + ' komið · ' + tala(b.eftir) + ' eftir að fylla inn');
     const listi = '<div class="yr-lbf"><span class="yr-lbh">Brautirnar<em>mest eftir efst</em></span>' +
-      '<div class="yr-fvs">' + radad.map(brautLina).join('') + '</div></div>';
+      '<div class="yr-fvs yr-fvs-l">' + radad.map(brautLina).join('') + '</div></div>';
 
     const cardA = '<div class="yr-lbreid">' + kort('Að klára kerfið', 'roll-up af Gögnum og Kerfi',
       '<div class="yr-lb2">' + hero + listi + '</div>',
@@ -430,14 +432,14 @@
           '<span class="yr-lyf">Í kerfinu eftir þjónustutegund</span>' + teg +
           skyring([{ led: 'gr', t: 'Slökkvitæki', n: uU }, { led: 'bl', t: 'Brunakerfi', n: uB }, { led: 'am', t: 'Búðarsala', n: uD }, { led: 'gy', t: 'Óvíst', n: uO }]) +
           '</div>' +
-          '<div class="yr-lbf"><span class="yr-lbh">Eftir ári<em>komið inn af Stólpa (þakað)</em></span><div class="yr-fvs">' + fv + '</div></div></div>',
+          '<div class="yr-lbf"><span class="yr-lbh">Eftir ári<em>komið inn af Stólpa (þakað)</em></span><div class="yr-fvs yr-fvs-w">' + fv + '</div></div></div>',
         led(rlit) + '100%-línan = reikningar úr Stólpa (' + tala(SA) + ') · komið inn ' + tala(KK) + ' · eftir ' + tala(EFTIR) +
           (FL ? ' — að mestu búðarsölur (' + tala(FL.bud) + ', sleppum); úttektir eftir: ' + tala(FL.thj) + (FL.ofl ? ' · ' + tala(FL.ofl) + ' óflokkað ' + esc(FL.oflAr.join(', ')) : '') + ' · úttekt = lína Akstur eða Skýrslugerð'
               : ' (áætlað ' + tala(EFTIRthj) + ' þjónusta + ' + tala(EFTIRbud) + ' búðarsölur — flokkun náðist ekki)') +
           ' · 2026: ' + tala(NY) + ' búnir til beint í kerfinu' +
         '<a class="yr-lnk" href="' + BHS + '/#gagnagrunnur" target="_blank" rel="noopener">Opna Gagnagrunn ↗</a>') + '</div>';
     }
-    return '<div class="yr-grid yr-lg yr-lgs">' + cardA + heilleikiKort(k) + cardB + minniKort(k, maelt) + hunterKort(k) + agentarLoturKort(k) + '</div>';
+    return '<div class="yr-grid yr-lg yr-lgs">' + cardA + cardB + heilleikiKort(k) + minniKort(k, maelt) + hunterKort(k) + agentarLoturKort(k) + '</div>';
   }
 
   // Heilleiki kúnnaskrár (Agnar 11.12.2026, #42–#44): hve margir af fyrirtækjunum í þjónustu hafa hvert atriði fyllt —
@@ -458,7 +460,7 @@
     const d = H.denom || 0, litP = (p) => p == null ? 'gy' : p >= 0.8 ? 'gr' : p >= 0.5 ? 'or' : 'rd';
     const avg = d ? HL_ATR.reduce((s, a) => s + (H[a[1]] || 0), 0) / (HL_ATR.length * d) : null;
     const bar = (a) => framv(a[0], H[a[1]] || 0, d, a[0] + ': ' + tala(H[a[1]] || 0) + ' af ' + tala(d) + ' (' + (d ? Math.round((H[a[1]] || 0) / d * 100) : 0) + '%)');
-    const grp = (heiti, fl) => '<span class="yr-lbh">' + heiti + '</span><div class="yr-fvs">' + HL_ATR.filter((a) => a[2] === fl).map(bar).join('') + '</div>';
+    const grp = (heiti, fl) => '<span class="yr-lbh">' + heiti + '</span><div class="yr-fvs yr-fvs-l">' + HL_ATR.filter((a) => a[2] === fl).map(bar).join('') + '</div>';
     const gaps = HL_ATR.map((a) => ({ t: a[0], n: Math.max(0, d - (H[a[1]] || 0)) })).sort((x, y) => y.n - x.n).slice(0, 5)
       .map((x, i) => ({ n: x.n, kl: HL_SK[i], led: HL_LED[i], t: x.t }));
     const hero = '<span class="yr-lbh">Heilleiki<em>meðalfylling</em></span>' +
@@ -468,9 +470,10 @@
       '<span class="yr-lyf">Mest ófyllt — hér er klára-vinnan</span>' + stafli(gaps, 'Stærstu gloppurnar — fjöldi fyrirtækja sem vantar atriðið') +
       skyring(gaps.map((x) => ({ led: x.led, t: x.t, n: x.n })));
     const vinstri = '<div class="yr-lbf">' + hero + grp('Tengiliður', 't') + grp('Fasteign og teikningar', 'f') + '</div>';
-    const haegri = '<div class="yr-lbf">' + grp('Þjónustuskrá (árið)', 's') + grp('Skjöl (Drive)', 'd') + grp('Annað', 'a') + '</div>';
+    const midju = '<div class="yr-lbf">' + grp('Þjónustuskrá (árið)', 's') + grp('Annað', 'a') + '</div>';
+    const haegri = '<div class="yr-lbf">' + grp('Skjöl (Drive)', 'd') + '</div>';
     return '<div class="yr-lbreid">' + kort('Heilleiki kúnnaskrár', tala(d) + ' í þjónustu',
-      '<div class="yr-lb2">' + vinstri + haegri + '</div>',
+      '<div class="yr-lb2 yr-lb3">' + vinstri + midju + haegri + '</div>',
       led(litP(avg)) + 'hve margir af ' + tala(d) + ' fyrirtækjum í þjónustu hafa hvert atriði fyllt · mælt lifandi') + '</div>';
   }
 
@@ -569,7 +572,8 @@
           : lina('gy', 'Villuvakt', esc((v && v.omaelt) || 'náðist ekki'), 'ómælt', '')) +
         '</div>', led(glit) + 'mælt frá þjóni kl. ' + esc(klukka(maelt)));
     }
-    return '<div class="yr-grid yr-lg yr-lgs">' + bokhaldHtml(k.bokhald) + gagnagrunnurHtml(k.gagnagrunnur) + teng + gr + vel + '</div>';
+    // 13.12.2026: „er kerfið í lagi" fyrst (tengingar, gagnagrunnur, vélar), framvinduspjöldin (gangurinn) á eftir.
+    return '<div class="yr-grid yr-lg yr-lgs">' + teng + gr + vel + bokhaldHtml(k.bokhald) + gagnagrunnurHtml(k.gagnagrunnur) + '</div>';
   }
 
   function html(lag, snua) {
@@ -683,6 +687,14 @@
       '@container yr (max-width: 1150px){.yr-lbks{grid-template-columns:repeat(2,minmax(0,1fr))}}',
       '.yr-lf{grid-template-columns:minmax(0,1fr) auto}.yr-lfh{justify-content:flex-end}',
       '.yr-lm{display:flex;align-items:center;gap:8px;padding:0 18px 12px;font-size:11.5px;color:#a9b8d0}',
+      // 13.12.2026: „Gamalt eða úrelt" stendur efst í Gögnum — allt sést (brotnar í línur, ekkert dofnar út)
+      '.yr-lf{padding-bottom:10px}.yr-lf .yr-fl{height:auto;min-height:44px;padding-top:6px;padding-bottom:6px}.yr-lf .yr-rail{flex-wrap:wrap;overflow:visible;-webkit-mask-image:none;mask-image:none}',
+      '.yr-fvs-l .yr-fv{grid-template-columns:clamp(112px,36%,168px) minmax(0,1fr) 66px}.yr-fvs-l .yr-fv>span:first-child{white-space:normal;overflow-wrap:anywhere;line-height:1.25}',
+      '.yr-fvs-w .yr-fv{grid-template-columns:44px minmax(0,1fr) 112px}',
+      '.yr-lb2.yr-lb3{grid-template-columns:repeat(3,minmax(0,1fr))}',
+      '@container yr (max-width: 1150px){.yr-lb2.yr-lb3{grid-template-columns:repeat(2,minmax(0,1fr))}}',
+      '@container yr (max-width: 760px){.yr-lb2.yr-lb3{grid-template-columns:minmax(0,1fr)}}',
+      '@container yr (max-width: 760px){.yr-lf .yr-fl{flex-wrap:wrap;padding-left:10px}.yr-lf .yr-rail{flex:1 1 100%}.yr-lf .yr-lfh{padding:0;border:0;background:none;box-shadow:none}}',
       // ljós á rofanum Rekstur | Gögn | Kerfi (523 lagRofi)
       '.yr-seg button .yr-led{width:7px;height:7px;margin-right:6px;vertical-align:1px}',
       '@container yr (max-width: 1500px){.yr-grid.yr-lg5{grid-template-columns:repeat(3,minmax(0,1fr))}}',
