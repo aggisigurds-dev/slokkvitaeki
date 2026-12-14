@@ -190,7 +190,7 @@
     S + '#view-workshop .vkm-main>.bw-prow' + P + '{grid-column:2!important;grid-row:2!important;align-self:center}',
     S + '#view-workshop .bw-cname-row' + P + '{width:100%!important;max-width:none!important;gap:12px;overflow:visible!important}',
     S + '#view-workshop .bw-cname' + P + '{font-size:28px!important}',
-    S + '#view-workshop .bw-cmeta' + P + '{margin-top:-24px!important}',
+    S + '#view-workshop .bw-cmeta' + P + '{margin-top:-24px!important;width:max-content!important;max-width:100%!important}',
     S + '#view-workshop .bw-cmeta>*' + P + '{font-size:21px!important}',
     S + '#view-workshop .vkm-tools' + P + '{gap:14px!important;margin:0 0 0 auto!important}',
     S + '#view-workshop .bw-edit-verk.vkm-ic' + P + '{width:108px!important;height:106px!important;min-height:106px!important}',
