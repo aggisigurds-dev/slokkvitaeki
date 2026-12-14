@@ -779,6 +779,7 @@
           return tf.teikna(h, c, 2200, 1.7).then(function () { x.src = c.toDataURL('image/jpeg', 0.85); c.width = c.height = 1; }, function () {});
         });
       }, Promise.resolve()).then(function () {
+        if (!haedir.some(function (h) { return !!h.src; })) throw new Error('Engin teikning hlóðst. Reyndu aftur þegar teikningin er tiltæk.');
         w.document.open(); w.document.write(vinnubladHtml(r, haedir, rs[2], rs[1].error ? '' : skradTaeki(rs[1].data))); w.document.close();
         setTimeout(function () { try { w.focus(); w.print(); } catch (_) {} }, 600);
       });
@@ -1223,12 +1224,25 @@
    * opnast glugginn með þessu og maður getur prentað út"). Takkinn situr fyrir framan Teikning-takkann; Þjónustusamningur
    * er kominn í ⋯-valmyndina (405). Glugginn hýsir sama spjald og undir hæðunum (Skýrsla · Brunavarnatexti · Prenta · Greina aftur). */
   var TAKKI = 'bgr-takki', GLUGGI = 'bgr-glugga';
+  var merktVinna = {};
   var vitad = {};   // cid → true/false: er virk greining til (fyllist þegar spjaldið eða takkinn hefur spurt)
   // 29.11.2026 (Agnar: „að opna í gegnum gamalt falið er bull“): glugginn er gefinn út svo nýi prófíllinn (500)
   // kalli beint á hann í stað þess að smella á #bgr-takki í földu gamla-prófíls-DOM-i.
-  window.BunadargreiningGluggi = { opna: function (cid) { return glugga(String(cid)); } };
+  window.BunadargreiningGluggi = {
+    opna: function (cid) { return glugga(String(cid)); },
+    prentanlegt: function (r, bord) {
+      return !!r && Array.isArray(r.tki) && (r.tki.length > 0 || r.stada === 'yfirfarin') &&
+        allarHaedir(r, bord).some(function (x) { return /^(https?:\/\/|\/(?!\/))/i.test(x.h.image_url || ''); });
+    }
+  };
   function merkjaTakka(cid, r) {
+    const kennt = vitad[String(cid)];
+    const lykill = r && (r.id || (r.stada || '') + '|' + (r.teikningar || []).length + '|' + (r.tki || []).length);
     vitad[String(cid)] = !!r;
+    if (!Object.prototype.hasOwnProperty.call(merktVinna, cid) || merktVinna[cid] !== lykill || kennt !== !!r) {
+      merktVinna[cid] = lykill;
+      document.dispatchEvent(new CustomEvent('profill:verk-vistad', { detail: { companyId: cid } }));
+    }
     var b = document.getElementById(TAKKI);
     if (b && b._cid === String(cid)) stillaTakka(b);
   }
