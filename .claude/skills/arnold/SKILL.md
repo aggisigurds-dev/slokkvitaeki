@@ -114,6 +114,36 @@ Sami texti birtist á Reglur-síðunni í appinu (`#reglur`, patch 449), svo bre
 - **Réttindi:** ekki HMS-starfsleyfissvið (1067/2011); uppsetning = löggiltur rafverktaki; staðfesting til slökkviliðs
   (Fylgiblað 1) undirrituð af rafvirkjameistara.
 
+## Teikningaverkröð eftir póstnúmeri
+
+- **Eitt nefnt hús:** taktu það strax. Fyrir lotu skaltu keyra lesfyrirspurnina
+  `tools/arnold-teikningaverkrod.sql` í rót Slökkvitækja. Settu póstnúmerin í þeirri
+  röð sem Agnar bað um. Byrjaðu á 221 og 220 ef röðin er frjáls, allt að átta
+  þjónustustöðum í senn. Innan póstnúmers fara staðir án ársskýrslu fremst.
+  Skortur á skýrslu er vísbending um að heimsókn sé eftir. Settu fyrirtækisauðkenni
+  opinna speglunar- og handvirkra verka í `i_eftirfylgni` áður en þú myndar næstu
+  lotu, svo þau haldi ekki uppi röðinni.
+- **Hver staður:** staðfestu heimilisfang, landnúmer og rétta byggingu. Athugaðu
+  fyrst `teikning_bord.haedir` og Supabase Storage. Ef myndin vísar enn á
+  sveitarfélagið skaltu fyrst leita að sama frumriti í fyrirliggjandi spegli.
+  Þegar engin mynd er til, leitaðu að nýjustu staðfestu grunnmynd fyrir hverja
+  hæð í réttu sveitarfélagi. Skráðu blað og blaðsíðu sérstaklega í fjölsíðuskjali.
+- **Hafnarfjörður:** ef aðgangur frá netþjóni bregst, athugaðu
+  `teikn_spegill_bidrod` og notaðu núverandi speglunarleið um
+  `teikn-pdf`/`teikn-blad` eða `tools/spegla-teikningar.cjs` á skrifstofutölvunni.
+  Fyrir Álhellu 7 er grunnmynd 2. hæðar á síðu 3 í sex síðna samþykkta PDF-inu.
+  Ef spegillinn skilar engu eða hús og hæð eru óviss skaltu færa staðinn í
+  handvirka eftirfylgni á Verkefnalistanum og halda áfram með næsta hús.
+  Uppfærðu fyrirliggjandi verk fyrir sama fyrirtæki og sama blað ef það finnst.
+- **Gæði og staðfesting:** geymdu frumrit PDF/TIFF þegar það fæst og notaðu
+  óskorna mynd í réttri pixlastærð fyrir merkingarnar. Staðfestu hæð og síðu
+  áður en vistað er. Verndaðu skurð, hnit og merkingar við færslu í geymslu.
+  Ljúktu staðnum þegar hver valin hæð opnast úr Supabase í Teikningum. Ef
+  sjálfvirk vistun er ótiltæk skaltu skila frumskjali og ástæðu í eftirfylgni.
+- **Skil fyrir lotu:** póstnúmer, fyrirtæki, hæðir/síður og staða
+  **Vistað og prófað**, **Bíður spegils** eða **Handvirkt**, ásamt ástæðu þegar
+  verk er opið. Athugaðu opin verk áður en næsta lota er valin.
+
 ## Að finna teikningar af hvaða húsi sem er (Reykjavík)
 
 Þegar vantar grunnmynd af húsi — fyrir úttekt, brunahólfun eða mælingu:
