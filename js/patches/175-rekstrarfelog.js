@@ -143,6 +143,9 @@
   // #view-rekstrarfelog — theme.css is intentionally NOT loaded globally
   // (its .btn/.pill/.chip names collide with the app), so the needed
   // classes are inlined here with an rf-/rfa- prefix.
+  // 14.12.2026 (Agnar: „Rekstrarfélögin layoutið er bara hræðilegt“): síminn hans keyrir appið í „Tölvusíðu“-ham
+  // (~980 px breið síða á 412 px skjá), svo @media(max-width:…) kveikti ALDREI hjá honum. Seinni hlutinn á
+  // hverri símareglu („snertitæki með skjá ≤700 px“, sama skilgreining og isPhoneDevice) nær honum líka.
   function injectStyles(){
     // 02.12.2026: v11 — Kerfi úr v_thjonusta_stada + tekjur lóðréttar við þjónustulínur.
     if(document.getElementById('_rf-styles-v11')) return;
@@ -270,7 +273,7 @@
       P+'.rf-bmynd{flex:none;width:224px;height:148px;box-sizing:border-box;margin:3px 6px 3px 0;border-radius:6px;border:1px solid rgba(20,24,34,.16);background:#fff;overflow:hidden;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 2px rgba(10,14,22,.1)}',
       P+'.rf-bmynd img{display:block;width:100%;height:100%;object-fit:contain}',
       P+'.rf-bmynd--tom{background:#eef1f6;border-style:dashed;border-color:#c3cad5;color:#8a93a3}',
-      '@media(max-width:900px){'+P+'.rf-bmynd{width:168px;height:112px}}',
+      '@media(max-width:900px),(pointer:coarse) and (max-device-width:700px){'+P+'.rf-bmynd{width:168px;height:112px}}',
       P+'.rf-rail--done{background:#1f9d57}',
       P+'.rf-rail--overdue{background:#e23232}',
       P+'.rf-rail--none{background:#dbe0e9}',
@@ -432,7 +435,7 @@
       P+'.rf-gold__v{font-size:15px!important}',
       P+'.rf-gold__s{font-size:9px!important}',
       // á síma: enn þéttara spjalda-innmál + minna bil, svo meira sjáist án skruns
-      '@media(max-width:640px){'+
+      '@media(max-width:640px),(pointer:coarse) and (max-device-width:700px){'+
         P+'.ssp-haus{min-height:30px!important;padding:2px 12px 2px 16px!important}'+
         P+'.ssp-buk{padding:6px 8px 7px!important}'+
         P+'.ssp-lina{min-height:24px!important;padding:3px 8px!important;grid-template-columns:70px minmax(0,1fr)!important}'+
@@ -484,7 +487,7 @@
       P+'._rf_fv.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12.5px;color:#1d2330}',
       P+'._rf_samband ._rf_vantar{font-size:12.5px}',
       P+'._rf_samband .ssp-plotur{gap:4px}',
-      '@media(max-width:640px){'+
+      '@media(max-width:640px),(pointer:coarse) and (max-device-width:700px){'+
         P+'.ssp-haus{padding:4px 12px!important;min-height:28px!important}'+
         P+'.ssp-buk{padding:8px 12px 9px!important}'+
         P+'._rf_note{padding:8px 12px!important}'+
@@ -642,7 +645,7 @@
       B+'.rf-build-key{margin-top:9px;color:#526983;font-size:12px}',
       B+'.rf-build-key summary{cursor:pointer;font-weight:600;width:fit-content}',
       B+'.rf-build-key ul{margin:6px 0 0;padding-inline-start:19px;line-height:1.55}',
-      '@media(max-width:760px){'+B+'.rf-stats{grid-template-columns:repeat(2,minmax(0,1fr))}'+B+'.rf-bsearch{flex-basis:100%;margin-left:0}'+B+'.rf-goldrow,'+B+'.rf-gold{margin-left:0}}',
+      '@media(max-width:760px),(pointer:coarse) and (max-device-width:700px){'+B+'.rf-stats{grid-template-columns:repeat(2,minmax(0,1fr))}'+B+'.rf-bsearch{flex-basis:100%;margin-left:0}'+B+'.rf-goldrow,'+B+'.rf-gold{margin-left:0}}',
       B+'.rf-tek__v{color:#193659}',
       B+'.rf-tek__lines>span{color:#526680}',
       // ── SPJÖLD (29.11.2026, Agnar: „bæta við card view með hverri eign"): sama tafla, ein bygging á hverju spjaldi.
@@ -666,12 +669,12 @@
       'html body #view-rekstrarfelog .rf-tblwrap.rf-spjold .rf-baddr{display:block;font-size:13.5px;white-space:normal}',
       'html body #view-rekstrarfelog .rf-tblwrap.rf-spjold .rf-bldsum-cell{white-space:normal}',
       'html body #view-rekstrarfelog .rf-tblwrap.rf-spjold .rf-bldrow.is-collapsed>td.rf-bldsum-cell{display:block}',
-      'html body #view-rekstrarfelog .rf-tblwrap.rf-spjold .rf-bldrow.is-collapsed>td.rf-notacell,html body #view-rekstrarfelog .rf-tblwrap.rf-spjold .rf-bldrow.is-collapsed>td.rf-cnt-cell,html body #view-rekstrarfelog .rf-tblwrap.rf-spjold .rf-bldrow.is-collapsed>td.rf-yh-cell,html body #view-rekstrarfelog .rf-tblwrap.rf-spjold .rf-bldrow.is-collapsed>td.rf-tekjur-cell,html body #view-rekstrarfelog .rf-tblwrap.rf-spjold .rf-bldrow.is-collapsed>td._rf_akcell,html body #view-rekstrarfelog .rf-tblwrap.rf-spjold .rf-bldrow.is-collapsed>td.rf-nextcell,html body #view-rekstrarfelog .rf-tblwrap.rf-spjold .rf-bldrow.is-collapsed>td.rf-actionscell{display:none!important}',
+      'html body #view-rekstrarfelog .rf-tblwrap.rf-spjold .rf-bldrow.is-collapsed>td.rf-notacell,html body #view-rekstrarfelog .rf-tblwrap.rf-spjold .rf-bldrow.is-collapsed>td.rf-cnt-cell,html body #view-rekstrarfelog .rf-tblwrap.rf-spjold .rf-bldrow.is-collapsed>td.rf-tekjur-cell,html body #view-rekstrarfelog .rf-tblwrap.rf-spjold .rf-bldrow.is-collapsed>td._rf_akcell,html body #view-rekstrarfelog .rf-tblwrap.rf-spjold .rf-bldrow.is-collapsed>td.rf-nextcell,html body #view-rekstrarfelog .rf-tblwrap.rf-spjold .rf-bldrow.is-collapsed>td.rf-actionscell{display:none!important}',
       'html body #view-rekstrarfelog .rf-tblwrap.rf-spjold .rf-bldrow:not(.is-collapsed)>td.rf-bldsum-cell{display:none}',
       'html body #view-rekstrarfelog .rf-tblwrap.rf-spjold .rf-bldrow>td.rf-actionscell{white-space:nowrap}',
       'html body #view-rekstrarfelog .rf-tblwrap.rf-spjold .rf-bldrow>td.rf-yh-cell{overflow-x:auto}',
       // mobile
-      '@media(max-width:640px){'+
+      '@media(max-width:640px),(pointer:coarse) and (max-device-width:700px){'+
         P+'.rf-search{width:100%;margin-left:0}'+
         P+'.rf-page{padding:16px 12px 50px}'+
         P+'.rf-bsearch{margin-left:0;width:100%}'+
@@ -703,7 +706,7 @@
       // nöfnin ólæsileg á síma. Pillurnar vefjast nú og víkja fyrir nafninu.
       // #_rf_add (haus-hnappurinn) stóð 67 px út fyrir skjáinn — hausinn fær
       // wrap og hnapparnir fulla breidd í röðinni.
-      '@media(max-width:560px){'+
+      '@media(max-width:560px),(pointer:coarse) and (max-device-width:700px){'+
         P+'.rfa__pills{flex:0 1 auto;flex-wrap:wrap;justify-content:flex-end;max-width:55%}'+
         // 22.10.2026 (verk a125f4ba, mælt 21.10 á 390 px: nafnið nær að 178 px en pillurnar byrja 85–135 px á öllum 16
         // félögum): min-width sat á .rfa__name, en foreldrið .rfa__id er flex:1;min-width:0 og minnkaði samt — nafnið
@@ -756,7 +759,7 @@
       'body.appmode #view-rekstrarfelog .rf-bname{font-size:16px!important}',
       'body.appmode #view-rekstrarfelog .rf-btn{min-height:44px!important;height:44px!important;font-size:16px!important;padding-top:0!important;padding-bottom:0!important}',
       'body.appmode #view-rekstrarfelog .rf-tbl .rf-bldtoggle{min-width:44px!important;min-height:44px!important;height:44px!important;padding:0!important}',
-      '@media(max-width:560px){'+
+      '@media(max-width:560px),(pointer:coarse) and (max-device-width:700px){'+
         P+'.rf-btn{min-height:44px!important;height:44px!important;font-size:16px!important;padding-top:0!important;padding-bottom:0!important}'+
         P+'.rf-bname{font-size:16px!important}'+
         P+'.rfa__name{font-size:16px!important}'+
@@ -766,7 +769,7 @@
       //    🚨+⚠) fá pillurnar á aðra línu svo félagsnafnið haldist heilt; 3) navy-prófílhausinn (._rfh_*) fær
       //    min-width:0 svo nafn/samband flæði ekki út (flæddi 51px). Mælt á 375px, uid-10: 0 skörun, 14 kort ein
       //    lína, 3 þétt í tvær, 0 lárétt skrun. Kemur Á EFTIR eldri 560-blokkinni svo það trompi max-width:55%.
-      '@media(max-width:560px){'+
+      '@media(max-width:560px),(pointer:coarse) and (max-device-width:700px){'+
         P+'.rfa__head{gap:10px}'+
         P+'.rfa__id{min-width:96px}'+
         P+'.rfa__name{font-size:16px}'+
@@ -778,7 +781,7 @@
         P+'._rfh_name{overflow:hidden;text-overflow:ellipsis}'+
         P+'._rfh_contact{min-width:0}'+
         P+'._rfh_c{min-width:0}'+
-        P+'._rfh_c>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'+
+        P+'._rfh_c>span{white-space:normal;overflow-wrap:anywhere}'+
       '}'
     ].join('\n');
     document.head.appendChild(s);
@@ -2388,7 +2391,7 @@
     function _ymEl(state, tip, year, url, file, rep, inv){
       var t = esc(tip);
       var inner = '<b>'+YM_GLYPH[state]+'</b><u><i class="'+(rep?'rep':'')+'"></i><i class="'+(inv?'inv':'')+'"></i></u>';
-      var at = ' data-year="'+esc(year)+'" title="'+t+'"';
+      var at = ' data-year="'+esc(year)+'" data-y2="'+esc(String(year).slice(-2))+'" title="'+t+'"';
       var cls = 'rf-ym rf-ym--'+state;
       if(url) return '<a href="'+esc(url)+'" target="_blank" rel="noopener" onclick="event.stopPropagation()" class="'+cls+'"'+at+'>'+inner+'</a>';
       if(file){
@@ -2924,7 +2927,7 @@
         var tip = isCur
           ? (CURY+' = komnir reikningar'+ (komid?(' '+fmtAmt(komid)+' kr'):'') + (aaetlun?(' + áætlun úr '+PREVY+' '+fmtAmt(aaetlun)+' kr'):'') + (tot?'':'. Tómt ef hvorki reikningur né '+PREVY+'.'))
           : ('Reikningar '+y+' m. vsk. Tómt ef enginn reikningur / byrjaði '+CURY+'.');
-        return '<td class="rf-tekjur-cell" title="'+esc(tip)+'">'+
+        return '<td class="rf-tekjur-cell" data-y="'+esc(y)+'" title="'+esc(tip)+'">'+
           '<div class="rf-tek">'+
             '<span class="rf-tek__v'+(tot?'':' is-zero')+(aaetlun?' is-mix':'')+'">'+(tot?fmtAmt(tot)+' kr':'—')+'</span>'+
             '<div class="rf-tek__lines">'+lines.join('')+'</div>'+

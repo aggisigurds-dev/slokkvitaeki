@@ -36,6 +36,11 @@
       + 'gap:6px!important;overflow-x:auto!important;overflow-y:hidden!important;'
       + 'height:auto!important;max-height:none!important;'
       + '-webkit-overflow-scrolling:touch}';
+    /* 14.12.2026 (Agnar: „Rekstrarfélög layoutið er bara hræðilegt“): raðirnar á Rekstrarfélögum brotna í stað
+       þess að skruna lárétt — takkar og tölur sáust aðeins til hálfs. */
+    const brot =
+      '{display:flex!important;flex-wrap:wrap!important;align-items:center!important;'
+      + 'gap:6px!important;overflow:visible!important;height:auto!important;max-height:none!important}';
     const fill =
       '{width:100%!important;max-width:none!important;box-sizing:border-box!important}';
     const pan =
@@ -54,9 +59,7 @@
       both(RF + ' .rf-page' + P)
         + '{padding:8px 8px 48px!important;max-width:none!important}',
       both(RF + ' .rf-phead' + P)
-        + '{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;'
-        + 'gap:6px!important;margin-bottom:8px!important;overflow-x:auto!important;'
-        + '-webkit-overflow-scrolling:touch}',
+        + brot.slice(0, -1) + ';margin-bottom:8px!important}',
       both(RF + ' .rf-ptitle' + P)
         + '{font-size:18px!important;line-height:1.15!important}',
       /* 17.11.2026 (verk a125f4ba, mælt 390 px): titilhólfið ber inline min-width:0 og minnkaði niður í ~90 px —
@@ -77,7 +80,7 @@
       both(RF + ' .rf-phead .rf-btn' + P) + ','
         + both(RF + ' .rf-phead>span' + P)
         + '{flex:0 0 auto!important;margin-left:0!important}',
-      both(RF + ' .rf-phead>span' + P) + strip,
+      both(RF + ' .rf-phead>span' + P) + brot.slice(0, -1) + ';flex:1 1 100%!important}',
       both(RF + ' .rf-btn' + P)
         + '{flex:0 0 auto!important;min-height:36px!important;height:36px!important;'
         + 'padding:0 10px!important;font-size:13px!important;white-space:nowrap!important}',
@@ -95,7 +98,7 @@
 
       both(RF + ' .rf-svcbar' + P)
         + '{padding:8px 8px!important;margin-bottom:8px!important}',
-      both(RF + ' .rf-svcrow' + P) + strip,
+      both(RF + ' .rf-svcrow' + P) + brot,
       both(RF + ' .rf-svcbtn' + P) + chip,
       both(RF + ' .rf-bsearch' + P)
         + '{margin-left:0!important;min-width:140px!important;height:36px!important;'
@@ -103,7 +106,7 @@
       both(RF + ' .rf-leg' + P)
         + '{flex:0 0 auto!important;white-space:nowrap!important}',
 
-      both(RF + ' .rf-chiprow' + P) + strip.slice(0, -1) + ';margin-bottom:8px!important}',
+      both(RF + ' .rf-chiprow' + P) + brot.slice(0, -1) + ';margin-bottom:8px!important}',
       both(RF + ' .rf-pill' + P)
         + '{flex:0 0 auto!important;min-height:0!important;padding:3px 8px!important;'
         + 'font-size:11px!important;white-space:nowrap!important}',
