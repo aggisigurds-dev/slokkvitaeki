@@ -733,7 +733,7 @@
     const lag = lagNu();
     if (lag !== 'rekstur') {            // undirlag: sami rammi og haus, innihaldið úr 556. Sést líka í Línu-ham (smellur á lag opnar það).
       const snua = _snua; _snua = false;
-      const s_ = simi();
+      const s_ = simi() && n === 'Agnar';   // aðeins borð Agnars — borð Anna og Bjarndísar ósnert
       return '<div class="yr-fr' + (s_ && !_simiAllt ? ' yr-fellt' : '') + '">' + DEFS + '<section class="yr-mb" aria-label="Yfirsýn · ' + (lag === 'gogn' ? 'gögn og innsog' : lag === 'klara' ? 'að klára kerfið' : 'kerfi') + '">' + topHtml(n, ctx, rek, D && D.timavera) + YL().html(lag, snua) + (s_ ? alltTakki() : '') + '</section></div>';
     }
     if (ham === 'lina') return '<div class="yr-fr yr-fr-l"><section class="yr-mb" aria-label="Yfirsýn">' + linaHtml(ctx, D, rek) + '</section></div>';

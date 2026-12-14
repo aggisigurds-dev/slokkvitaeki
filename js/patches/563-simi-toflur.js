@@ -173,6 +173,8 @@
     S + '#view-arsskodun .b414-allt .l' + P + ',' + S + '#view-arsskodun.b414-opid .b414-allt .o' + P + '{display:none!important}',
     S + '#view-arsskodun.b414-opid .b414-allt .l' + P + '{display:inline!important}',
     S + '#view-arsskodun:not(.b414-opid) .b414-k.gull :is(.b414-naesta,.b414-f3)' + P + ',' + S + '#view-arsskodun:not(.b414-opid) .b414-k:not(.gull) .b414-i>:not(.b414-m):not(.b414-t):not(.hn):not(.b414-s)' + P + '{display:none!important}',
+    // Felld spjöld eru lægri: neðri hnoðin lentu undir stóru tölunni (útlitsrýni 14.12).
+    S + '#view-arsskodun:not(.b414-opid) .b414-k>.b414-i' + P + P + P + '{padding-bottom:18px!important}',
 
     /* ── Snertiflötur þriggja lítilla takka (rýnin 14.12): aðeins flöturinn stækkar, útlitið er eins. Eyða-takkar óbreyttir. ── */
     S + '#view-sala ._pip-btn' + P + '::after{content:"";position:absolute;inset:-18px}',
