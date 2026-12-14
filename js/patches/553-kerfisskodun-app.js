@@ -1118,7 +1118,7 @@
         const h = new Date().getMonth() < 6 ? 1 : 2;
         const defK = vf.tidni === 1 ? String(cy) : vf.tidni === 2 ? (cy + '-H' + h) : vf.tidni === 12 ? (cy + '-M' + String(manNu()).padStart(2, '0')) : (cy + '-Q' + q);
         if (!vf.skodanir[defK]) vf.skodanir[defK] = { dags: idag(), madur: madur(), atridi: {}, nota: '' };
-        state = { vf, k: defK, billEl };
+        state = { vf, k: defK, billEl, rawAth: (it.raw && it.raw.athugasemd) ? String(it.raw.athugasemd) : '' };
         renderUda(bodyEl, km, state, () => { state.bill = null; renderBillingCard(billEl, it, km, state); });
         renderBillingCard(billEl, it, km, state);
       } else if (it.kerfi === 'stigl') {
@@ -1424,19 +1424,26 @@
     const vf = st.vf;
     const sk = vf.skodanir[st.k]; if (!sk.atridi) sk.atridi = {};
     const cy = arNu();
-    const periods = vf.tidni === 1 ? [String(cy)]
-      : vf.tidni === 2 ? [cy + '-H1', cy + '-H2']
-      : vf.tidni === 12 ? Array.from({ length: 12 }, (_, i) => cy + '-M' + String(i + 1).padStart(2, '0'))
+    const tidni = Number(vf.tidni) || 4;
+    const periodsFor = t => t === 1 ? [String(cy)]
+      : t === 2 ? [cy + '-H1', cy + '-H2']
+      : t === 12 ? Array.from({ length: 12 }, (_, i) => cy + '-M' + String(i + 1).padStart(2, '0'))
       : [cy + '-Q1', cy + '-Q2', cy + '-Q3', cy + '-Q4'];
+    const periods = periodsFor(tidni);
+    const doneCnt = UDA_ATRIDI.filter(a => sk.atridi[a[0]] === 'ok' || sk.atridi[a[0]] === 'ath').length;
 
     bodyEl.innerHTML = metaCardHtml(sk.dags, sk.madur) +
-      '<div class="_ks-box" style="padding:10px 12px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:8px">' +
-        '<div><div class="_ks-lbl">TÍMABIL</div><select id="_ks-u-per" class="_ks-field">' +
+      (st.rawAth ? '<div class="_ks-box" style="padding:9px 12px;background:#f0fdfa;border-color:#99f6e4;font:600 12px ' + SANS + ';color:#0f766e">💧 <b>Kerfi:</b> ' + esc(st.rawAth) + '</div>' : '') +
+      '<div class="_ks-box" style="padding:10px 12px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px">' +
+        '<div><div class="_ks-lbl">TÍÐNI</div><select id="_ks-u-tid" class="_ks-field" style="padding:0 6px;font-size:12px">' +
+          [[1, '1× á ári'], [2, '2× á ári'], [4, '4× ársfj.'], [12, '12× mán.']].map(t => '<option value="' + t[0] + '"' + (t[0] === tidni ? ' selected' : '') + '>' + t[1] + '</option>').join('') +
+        '</select></div>' +
+        '<div><div class="_ks-lbl">TÍMABIL</div><select id="_ks-u-per" class="_ks-field" style="padding:0 6px;font-size:12px">' +
           periods.map(p => '<option value="' + esc(p) + '"' + (p === st.k ? ' selected' : '') + '>' + esc(p) + '</option>').join('') +
         '</select></div>' +
-        '<div><div class="_ks-lbl">ÚÐASTÚTAR / EININGAR</div><input id="_ks-u-ein" type="number" inputmode="numeric" class="_ks-field" value="' + esc(vf.einingar ?? '') + '" placeholder="Fjöldi"></div>' +
+        '<div><div class="_ks-lbl">ÚÐASTÚTAR</div><input id="_ks-u-ein" type="number" inputmode="numeric" class="_ks-field" value="' + esc(vf.einingar ?? '') + '" placeholder="Stk"></div>' +
       '</div>' +
-      '<div class="_ks-box"><div class="_ks-bhdr" style="background:' + km.bg + '">💧 Gátlisti (' + esc(st.k) + ')<button type="button" id="_ks-uall">✓ Öll í lagi</button></div>' +
+      '<div class="_ks-box"><div class="_ks-bhdr" style="background:' + km.bg + '">💧 Gátlisti (' + esc(st.k) + ' · ' + doneCnt + '/' + UDA_ATRIDI.length + ')<button type="button" id="_ks-uall">✓ Öll í lagi</button></div>' +
         UDA_ATRIDI.map((a, i) => {
           const v = sk.atridi[a[0]] || '';
           return '<div class="_ks-chkrow"><div class="lbl">' + (i + 1) + '. ' + esc(a[1]) + '</div><div class="_ks-btns">' +
@@ -1445,8 +1452,8 @@
         }).join('') +
       '</div>' +
       '<div class="_ks-box" style="padding:10px 12px">' +
-        '<div class="_ks-lbl">ATHUGASEMD</div>' +
-        '<textarea id="_ks-nota" class="_ks-ta" placeholder="Athugasemdir um úðakerfi…">' + esc(sk.nota || '') + '</textarea>' +
+        '<div class="_ks-lbl">ATHUGASEMD / ÚRBÆTUR</div>' +
+        '<textarea id="_ks-nota" class="_ks-ta" placeholder="Athugasemdir, úrbætur, varahlutir…">' + esc(sk.nota || '') + '</textarea>' +
       '</div>';
 
     const keep = () => {
@@ -1455,6 +1462,18 @@
       sk.nota = (bodyEl.querySelector('#_ks-nota') || {}).value || '';
     };
     bodyEl.querySelector('#_ks-u-ein').addEventListener('input', e => { vf.einingar = e.target.value ? Number(e.target.value) : null; });
+    bodyEl.querySelector('#_ks-u-tid').addEventListener('change', e => {
+      keep();
+      vf.tidni = Number(e.target.value) || 4;
+      const ps = periodsFor(vf.tidni);
+      const q = Math.floor(new Date().getMonth() / 3) + 1;
+      const h = new Date().getMonth() < 6 ? 1 : 2;
+      const def = vf.tidni === 1 ? String(cy) : vf.tidni === 2 ? (cy + '-H' + h) : vf.tidni === 12 ? (cy + '-M' + String(manNu()).padStart(2, '0')) : (cy + '-Q' + q);
+      st.k = ps.includes(def) ? def : ps[0];
+      if (!vf.skodanir[st.k]) vf.skodanir[st.k] = { dags: idag(), madur: madur(), atridi: {}, nota: '' };
+      renderUda(bodyEl, km, st, onPeriodChange);
+      if (onPeriodChange) onPeriodChange();
+    });
     bodyEl.querySelector('#_ks-u-per').addEventListener('change', e => {
       keep();
       st.k = e.target.value;
@@ -1475,28 +1494,31 @@
     });
   }
 
-  // 3. 🚒 STIGLEIÐSLUR — 100% Vinnuform (543: kerfi + 12 atriði + úttök á hæðum + 5 ára þrýstiprófun)
+  // 3. 🚒 STIGLEIÐSLUR — 100% Vinnuform (543: kerfi + 12 atriði + úttök á hæðum + fjöldaskrá hæða + 5 ára þrýstiprófun)
   function renderStigl(bodyEl, km, st) {
     const kf = st.vf.kerfi || (st.vf.kerfi = { tegund: 'thurr' });
     const sk = st.vf.skodanir[st.k];
     if (!sk.atridi) sk.atridi = {};
     if (!Array.isArray(sk.uttok)) sk.uttok = [];
     if (!sk.prof) sk.prof = {};
+    const doneCnt = STIGL_ATRIDI.filter(a => !!sk.atridi[a[0]]).length;
 
     bodyEl.innerHTML = metaCardHtml(sk.dags, sk.madur) +
       '<div class="_ks-box" style="padding:8px 12px;display:flex;gap:6px">' +
         '<button type="button" class="_ks-b ok' + (sk.teg !== '5ara' ? ' on' : '') + '" style="flex:1" data-teg="arleg">Árleg yfirferð</button>' +
         '<button type="button" class="_ks-b ath' + (sk.teg === '5ara' ? ' on' : '') + '" style="flex:1" data-teg="5ara">5 ára þrýstiprófun</button>' +
       '</div>' +
-      '<div class="_ks-box _ks-det"><details><summary><span>⚙️ UPPLÝSINGAR UM KERFI</span><span style="font:600 11px ' + MONO + ';color:#64748b">' + (kf.tegund === 'blaut' ? 'Blaut' : 'Þurr') + ' ▾</span></summary>' +
+      '<div class="_ks-box _ks-det"><details><summary><span>⚙️ UPPLÝSINGAR UM KERFI</span><span style="font:600 11px ' + MONO + ';color:#64748b">' + (kf.tegund === 'blaut' ? 'Blaut' : 'Þurr') + ' · ' + (kf.fjoldi ?? 1) + ' stk ▾</span></summary>' +
         '<div style="padding:10px 11px;border-top:1px solid #e2e8f0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px">' +
           '<div><div class="_ks-lbl">Tegund</div><select id="_ks-st-k" class="_ks-field"><option value="thurr"' + (kf.tegund !== 'blaut' ? ' selected' : '') + '>Þurr stigleiðsla</option><option value="blaut"' + (kf.tegund === 'blaut' ? ' selected' : '') + '>Blaut stigleiðsla</option></select></div>' +
           '<div><div class="_ks-lbl">Fjöldi stigleiðslna</div><input type="number" class="_ks-field" data-kf="fjoldi" value="' + esc(kf.fjoldi ?? 1) + '"></div>' +
-          '<div><div class="_ks-lbl">Staðsetning inntaks</div><input type="text" class="_ks-field" data-kf="inntak" value="' + esc(kf.inntak || '') + '"></div>' +
+          '<div style="grid-column:1 / -1"><div class="_ks-lbl">Staðsetning inntaks og tæmingar</div><input type="text" class="_ks-field" data-kf="inntak" value="' + esc(kf.inntak || '') + '"></div>' +
+          '<div><div class="_ks-lbl">Þvermál / tengigerð</div><input type="text" class="_ks-field" data-kf="tengi" value="' + esc(kf.tengi || '') + '"></div>' +
           '<div><div class="_ks-lbl">Þrýstingur á skilti (bör)</div><input type="text" class="_ks-field" data-kf="thrystingur" value="' + esc(kf.thrystingur || '') + '"></div>' +
+          '<div style="grid-column:1 / -1"><div class="_ks-lbl">Síðasta þrýstiprófun</div><input type="date" class="_ks-field" data-kf="sidasta_prof" value="' + esc(kf.sidasta_prof || '') + '"></div>' +
         '</div></details></div>' +
 
-      '<div class="_ks-box"><div class="_ks-bhdr" style="background:' + km.bg + '">🚒 Gátlisti stigleiðslu (' + esc(st.k) + ')<button type="button" id="_ks-sall">✓ Öll í lagi</button></div>' +
+      '<div class="_ks-box"><div class="_ks-bhdr" style="background:' + km.bg + '">🚒 Gátlisti (' + doneCnt + '/' + STIGL_ATRIDI.length + ')<button type="button" id="_ks-sall">✓ Öll í lagi</button></div>' +
         STIGL_ATRIDI.map((a, i) => {
           const v = sk.atridi[a[0]] || '';
           return '<div class="_ks-chkrow"><div class="lbl"><small>' + esc(a[1]) + '</small>' + (i + 1) + '. ' + esc(a[2]) + '</div><div class="_ks-btns">' +
@@ -1506,8 +1528,17 @@
         }).join('') +
       '</div>' +
 
-      // Úttök á hæðum
-      '<div class="_ks-box"><div class="_ks-bhdr" style="background:' + km.bg + '">🚪 Úttök á hæðum (' + sk.uttok.length + ')<button type="button" id="_ks-u-add">＋ Hæð / úttak</button></div>' +
+      // Úttök á hæðum + fjöldaskráning hæða
+      '<div class="_ks-box"><div class="_ks-bhdr" style="background:' + km.bg + '">🚪 Úttök á hæðum (' + sk.uttok.length + ')' +
+        (sk.uttok.length ? '<button type="button" id="_ks-u-allok" style="margin-left:auto;margin-right:5px">✓ Öll OK</button>' : '') +
+        '<button type="button" id="_ks-u-add"' + (sk.uttok.length ? ' style="margin-left:0"' : '') + '>＋ Úttak</button></div>' +
+        '<div style="padding:8px 11px;background:#f8fafc;border-bottom:1px solid #e2e8f0;display:flex;align-items:center;gap:6px;flex-wrap:wrap">' +
+          '<span style="font:700 10px ' + MONO + ';color:#64748b">HÆÐIR:</span>' +
+          '<input type="number" inputmode="numeric" id="_ks-h-fra" class="_ks-field" style="width:54px;height:31px;text-align:center" value="1" aria-label="Frá hæð">' +
+          '<span style="color:#64748b;font-weight:700">–</span>' +
+          '<input type="number" inputmode="numeric" id="_ks-h-til" class="_ks-field" style="width:58px;height:31px;text-align:center" placeholder="t.d. 6" aria-label="Til hæðar">' +
+          '<button type="button" class="_ks-pillbtn" id="_ks-h-fill" style="height:31px;font-size:11.5px">＋ Bæta við hæðum</button>' +
+        '</div>' +
         (sk.uttok.length ? sk.uttok.map((u, idx) =>
           '<div class="_ks-chkrow" style="flex-wrap:wrap">' +
             '<button type="button" class="_ks-bdel" data-udel="' + idx + '">✕</button>' +
@@ -1518,7 +1549,7 @@
             '</div>' +
             '<input type="text" class="_ks-note" style="flex-basis:100%" placeholder="" data-uf="nota" data-ui="' + idx + '" value="' + esc(u.nota || '') + '">' +
           '</div>'
-        ).join('') : '<div style="padding:10px 12px;color:#64748b;font:500 12px ' + SANS + '">Engin úttök skráð — ýttu á „＋ Hæð / úttak“.</div>') +
+        ).join('') : '<div style="padding:10px 12px;color:#64748b;font:500 12px ' + SANS + '">Engin úttök skráð — sláðu inn hæðir (0 = jarðhæð, -1 = kjallari) eða ýttu á „＋ Úttak“.</div>') +
       '</div>' +
 
       // 5 ára þrýstiprófun
@@ -1526,12 +1557,13 @@
         '<div class="_ks-box" style="padding:10px 12px;display:flex;flex-direction:column;gap:7px">' +
           '<div class="_ks-lbl">🧪 5 ÁRA ÞRÝSTIPRÓFUN</div>' +
           '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px">' +
-            '<div><div class="_ks-lbl">Prófþrýstingur (bör)</div><input type="text" class="_ks-field" data-pf="thr" value="' + esc(sk.prof.thr || '') + '"></div>' +
-            '<div><div class="_ks-lbl">Tími (klst)</div><input type="text" class="_ks-field" data-pf="timi" value="' + esc(sk.prof.timi || '') + '"></div>' +
-            '<div><div class="_ks-lbl">Upphaf (bör)</div><input type="text" class="_ks-field" data-pf="upphaf" value="' + esc(sk.prof.upphaf || '') + '"></div>' +
-            '<div><div class="_ks-lbl">Lok (bör)</div><input type="text" class="_ks-field" data-pf="lok" value="' + esc(sk.prof.lok || '') + '"></div>' +
+            '<div><div class="_ks-lbl">Prófþrýstingur (bör)</div><input type="text" inputmode="decimal" class="_ks-field" data-pf="thr" value="' + esc(sk.prof.thr || '') + '"></div>' +
+            '<div><div class="_ks-lbl">Tími (klst)</div><input type="text" inputmode="decimal" class="_ks-field" data-pf="timi" value="' + esc(sk.prof.timi || '') + '"></div>' +
+            '<div><div class="_ks-lbl">Upphaf (bör)</div><input type="text" inputmode="decimal" class="_ks-field" data-pf="upphaf" value="' + esc(sk.prof.upphaf || '') + '"></div>' +
+            '<div><div class="_ks-lbl">Lok (bör)</div><input type="text" inputmode="decimal" class="_ks-field" data-pf="lok" value="' + esc(sk.prof.lok || '') + '"></div>' +
             '<div><div class="_ks-lbl">Leki?</div><select class="_ks-field" data-pf="leki"><option value="">—</option><option value="nei"' + (sk.prof.leki === 'nei' ? ' selected' : '') + '>Nei</option><option value="ja"' + (sk.prof.leki === 'ja' ? ' selected' : '') + '>Já</option></select></div>' +
             '<div><div class="_ks-lbl">Pípulagningameistari</div><input type="text" class="_ks-field" data-pf="pipari" value="' + esc(sk.prof.pipari || '') + '"></div>' +
+            '<div style="grid-column:1 / -1"><div class="_ks-lbl">Hvar lak (ef já)</div><input type="text" class="_ks-field" data-pf="hvar" value="' + esc(sk.prof.hvar || '') + '"></div>' +
           '</div>' +
         '</div>'
       ) : '') +
@@ -1543,6 +1575,10 @@
           '<button type="button" class="_ks-b ath' + (sk.nid === 'ath' ? ' on' : '') + '" style="flex:1" data-nid="ath">⚠ Athugasemdir</button>' +
           '<button type="button" class="_ks-b na' + (sk.nid === 'onothaef' ? ' on' : '') + '" style="flex:1" data-nid="onothaef">🚫 Ónothæf</button>' +
         '</div>' +
+        '<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end">' +
+          '<div><div class="_ks-lbl">ÚRBÓTUM LOKIÐ FYRIR</div><input type="date" id="_ks-st-urbot" class="_ks-field" value="' + esc(sk.urbot || '') + '"></div>' +
+          '<label style="display:flex;align-items:center;gap:6px;height:36px;font:600 12px ' + SANS + ';color:#334155;cursor:pointer"><input type="checkbox" id="_ks-st-afrit"' + (sk.afrit ? ' checked' : '') + '>Afrit til slökkviliðs</label>' +
+        '</div>' +
         '<textarea id="_ks-nota" class="_ks-ta" placeholder="Athugasemd / úrbætur…">' + esc(sk.nota || '') + '</textarea>' +
       '</div>';
 
@@ -1550,8 +1586,12 @@
       sk.dags = (bodyEl.querySelector('#_ks-dags') || {}).value || sk.dags;
       sk.madur = (bodyEl.querySelector('#_ks-madur') || {}).value || sk.madur;
       sk.nota = (bodyEl.querySelector('#_ks-nota') || {}).value || '';
+      const ub = bodyEl.querySelector('#_ks-st-urbot'); if (ub) sk.urbot = ub.value;
+      const af = bodyEl.querySelector('#_ks-st-afrit'); if (af) sk.afrit = !!af.checked;
     };
     bodyEl.querySelector('#_ks-st-k').addEventListener('change', e => { kf.tegund = e.target.value; });
+    bodyEl.querySelector('#_ks-st-urbot').addEventListener('change', e => { sk.urbot = e.target.value; });
+    bodyEl.querySelector('#_ks-st-afrit').addEventListener('change', e => { sk.afrit = !!e.target.checked; });
     bodyEl.querySelectorAll('[data-kf]').forEach(inp => inp.addEventListener('input', () => {
       kf[inp.dataset.kf] = inp.dataset.kf === 'fjoldi' ? (inp.value ? Number(inp.value) : 1) : inp.value;
       if (inp.dataset.kf === 'fjoldi' && st.onBillSync) st.onBillSync();
@@ -1566,6 +1606,26 @@
     bodyEl.querySelector('#_ks-u-add').addEventListener('click', () => {
       keep();
       sk.uttok.push({ st: (sk.uttok.length + 1) + '. hæð', v: 'ok', nota: '' });
+      renderStigl(bodyEl, km, st);
+      if (st.onBillSync) st.onBillSync();
+    });
+    const allOkBtn = bodyEl.querySelector('#_ks-u-allok');
+    if (allOkBtn) allOkBtn.addEventListener('click', () => {
+      keep();
+      sk.uttok.forEach(u => { u.v = 'ok'; });
+      renderStigl(bodyEl, km, st);
+    });
+    bodyEl.querySelector('#_ks-h-fill').addEventListener('click', () => {
+      keep();
+      const fra = parseInt((bodyEl.querySelector('#_ks-h-fra') || {}).value, 10);
+      const til = parseInt((bodyEl.querySelector('#_ks-h-til') || {}).value, 10);
+      if (!Number.isFinite(fra) || !Number.isFinite(til)) { toast('⚠ Sláðu inn Frá og Til hæð'); return; }
+      const lo = Math.max(-5, Math.min(fra, til)), hi = Math.min(40, Math.max(fra, til));
+      const existing = new Set(sk.uttok.map(u => String(u.st || '').trim().toLowerCase()));
+      for (let h = lo; h <= hi; h++) {
+        const lbl = h === 0 ? 'Jarðhæð' : h < 0 ? ('Kjallari ' + Math.abs(h)) : (h + '. hæð');
+        if (!existing.has(lbl.toLowerCase())) sk.uttok.push({ st: lbl, v: 'ok', nota: '' });
+      }
       renderStigl(bodyEl, km, st);
       if (st.onBillSync) st.onBillSync();
     });
