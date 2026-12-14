@@ -70,7 +70,7 @@
     // 14.12.2026: sjö listasíður höfðu enga stærð og sýndust í 42 % (letur ≈ 6 dp) í síma Agnars. Lykillinn er slóðin (hash),
     // annars auðkenni sýnarinnar — því standa bæði 'fyrirtaeki' og 'companies'. Vistuð stærð hans ræður alltaf yfir þessu.
     fyrirtaeki: 0.8, companies: 0.8, vidskiptavinir: 0.8, drog: 0.8, soluyfirlit: 0.8, reikningar: 0.8, payrev: 0.8, greidslur: 0.8,
-    leidsogn: 0.75, brunakerfi: 0.8
+    leidsogn: 0.75, brunakerfi: 0.8, 'm:_bk-tplpick': 0.7
   };
   // 06.10.2026 (öpp-prófun, tools/opp-profun.cjs): Ársskoðun á sinn EIGIN Sími-ham (331, html.ars-simi-phone) sem er
   // hannaður fyrir 980 px. Síðustærð ofan á hann þrengir síðuna (60 % → 624 px, 100 % → 374 px) og efri hlutinn (414)
@@ -133,7 +133,8 @@
   // 14.10.2026 (Agnar, The Box › Vörur: „Brunakerfi verð of lítið, virkar ekki að stækka" · „Kemst ekki úr því heldur"):
   // verðlistagluggi 410 er settur í <body> aðeins meðan hann er opinn (engin inline display) — án zooms var letrið
   // örsmátt og app-hausinn lá yfir ✕. Hér fær hann eigin stærð og ramma milli króms eins og hin yfirlögin.
-  const YFIRLOG_OPIN = ['p410-bak'];
+  // 14.12.2026: sniðmátsveljari brunakerfa (147) var örsmár í síma (zoom 1 ≈ 6 dp letur).
+  const YFIRLOG_OPIN = ['p410-bak', '_bk-tplpick'];
   function zVisir(el) { const z = parseInt(getComputedStyle(el).zIndex, 10); return isFinite(z) ? z : 0; }
   function gluggi() {
     try {

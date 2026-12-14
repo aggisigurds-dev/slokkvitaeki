@@ -45,6 +45,8 @@
     'html body .view ._s409-titill' + P + ',' + TITILL_STRAX + '{font-family:' + DISPLAY + '!important;font-weight:800!important;color:#fff!important;' + TS + '!important;letter-spacing:-.01em!important;background:transparent!important;-webkit-text-fill-color:#fff!important}',
     'html body .view ._s409-titill' + P + ',' + TITILL_STRAX + '{font-size:max(26px,1em)!important;line-height:1.1!important}',
     'html body .view ._s409-undir' + P + '{color:#c9d0da!important;-webkit-text-fill-color:#c9d0da!important;font-family:' + MONO + '!important;font-size:12px!important;letter-spacing:.04em!important;text-shadow:0 1px 1px rgba(0,0,0,.5)}',
+    // 14.12.2026: tveir undirtitlar sem 313 litar dökka á dökka bandinu. text-fill nær í gegnum inline color !important.
+    'html body #companies-main div:has(> button[onclick*="Companies.openNew"]) > div > ._s409-titill + div' + P + ',html body #view-leidsogn div[style*="space-between"] > div > div[style*="12.5px"]' + P + '{color:#c9d0da!important;-webkit-text-fill-color:#c9d0da!important}',
     // 2) bláir takkar → málmur (grænir/rauðir ósnertir)
     blueSel + '{background:' + METAL_BTN + '!important;border:1px solid #000!important;color:#eef1f4!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 2px 6px rgba(0,0,0,.45)!important;text-shadow:0 1px 1px rgba(0,0,0,.5)!important;font-family:' + SANS + '!important;font-weight:600!important}',
     blueSel.split(',').map(s => s + ':hover').join(',') + '{filter:brightness(1.18)}',
@@ -58,6 +60,20 @@
     'html body .dd-date-wrap input.dd-date-iso' + P + '{position:absolute!important;left:0!important;top:0!important;width:1px!important;height:1px!important;min-width:0!important;max-width:1px!important;opacity:0!important;pointer-events:none!important;margin:0!important;padding:0!important;border:0!important}',
     'html body #view-tengilidir .tgl-wrap' + P + '{max-width:100%!important;box-sizing:border-box!important}'
   ].join('\n');
+  // 14.12.2026: síðuritillinn (262, page_editor_v1_json) vistaði óvart bláan bakgrunn á hvert fyrsta div í Yfirferð
+  // greiðslna — hann málaði titilinn, flipana og neðstu línuna yfir málmhausinn hér að ofan. Hreinsað af skjánum;
+  // stillingin sjálf stendur óbreytt.
+  const BLATT = /#view-payrev\b[^{]*\{background:linear-gradient\([^{}]*#3b82f6\) !important\}/;
+  const hreinsaBlatt = el => { const a = el.textContent, b = a.split('\n').filter(l => !BLATT.test(l)).join('\n'); if (a !== b) el.textContent = b; };
+  const vaktaBlatt = () => {
+    const el = document.getElementById('_pe-overrides');
+    if (!el || el.__s409blatt) return;
+    el.__s409blatt = true;
+    new MutationObserver(() => hreinsaBlatt(el)).observe(el, { childList: true, characterData: true, subtree: true });
+    hreinsaBlatt(el);
+  };
+  if (document.head) new MutationObserver(vaktaBlatt).observe(document.head, { childList: true });
+  vaktaBlatt();
   const st = document.createElement('style'); st.id = 'samraeming-409'; st.textContent = css;
   (document.head || document.documentElement).appendChild(st);
 

@@ -184,10 +184,10 @@
                     : '—';
                   return '<tr data-vk-name="' + esc(c.nafn) + '" style="cursor:pointer;">' +
                     '<td><strong>' + esc(c.nafn) + '</strong></td>' +
-                    '<td>' + esc(c.kennitala || '—') + '</td>' +
-                    '<td>' + esc(c.simi || '—') + '</td>' +
-                    '<td>' + cnt + '</td>' +
-                    '<td>' + lastTxt + '</td>' +
+                    '<td' + (c.kennitala ? '' : ' class="_tomt"') + '>' + esc(c.kennitala || '—') + '</td>' +
+                    '<td' + (c.simi ? '' : ' class="_tomt"') + '>' + esc(c.simi || '—') + '</td>' +
+                    '<td' + (cnt ? '' : ' class="_tomt"') + '>' + cnt + '</td>' +
+                    '<td' + (last ? '' : ' class="_tomt"') + '>' + lastTxt + '</td>' +
                     '<td style="color:#888;">›</td>' +
                   '</tr>';
                 }).join('')

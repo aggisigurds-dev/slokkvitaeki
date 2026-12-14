@@ -102,6 +102,8 @@ function buildAllRows(){if(_allRowsCache)return _allRowsCache;var v=document.get
 function findLiveCard(name){var v=document.getElementById('view-companies');if(!v)return null;var cards=v.querySelectorAll('.company-card');for(var i=0;i<cards.length;i++){if(getCardName(cards[i])===name)return cards[i];}return null;}
 function renderTbody(){var v=document.getElementById('view-companies');var tbody=v.querySelector('._cl_table tbody');var sub=v.querySelector('._cl_subtitle');if(!tbody)return;var rows=buildAllRows();var visible=applySort(applySearch(rows));tbody.innerHTML='';if(sub)sub.textContent='Listi · '+visible.length+' / '+rows.length+' fyrirtæki';
   visible.forEach(function(row){var d=row.data;var total=d.ext+d.hose+d.smoke+d.other;var dl=daysUntil(d.nextInsp);var dueColor=dl===null?'#9ca3af':dl<0?'#dc2626':dl<30?'#f59e0b':'#10b981';var dueText=dl===null?'—':dl<0?(Math.abs(dl)+' dögum framyfir'):(dl+' dögum');var tr=document.createElement('tr');
+  /* 14.12.2026: merki fyrir símaspjöldin (563) — engin tæki / engin skoðun */
+  if(!total)tr.classList.add('_cl-tomt');if(dl===null)tr.classList.add('_cl-odags');
   /* 237: surface co-id so CustomerBrief (ℹ︎) can decorate this row */
   var __co=window.Companies&&Companies.list&&Companies.list.find(function(c){return c.nafn===row.name;});
   if(__co&&__co.id!=null)tr.setAttribute('data-co-id',__co.id);
@@ -120,7 +122,7 @@ function renderTbody(){var v=document.getElementById('view-companies');var tbody
   var btns=card.querySelectorAll('button,a');
   for(var i=0;i<btns.length;i++){if(/Skoða|view/i.test(btns[i].textContent)){btns[i].click();return;}}
   if(btns[0])btns[0].click();
-};tbody.appendChild(tr);});}
+};[d.ext,d.hose,d.smoke].forEach(function(n,i){if(!n&&tr.cells[i+1])tr.cells[i+1].classList.add('_cl-null');});tbody.appendChild(tr);});}
 function setSort(key){if(_state.sortBy===key){_state.sortDir=_state.sortDir==='asc'?'desc':'asc';}else{_state.sortBy=key;_state.sortDir=key==='name'?'asc':'desc';}updateSortIndicators();renderTbody();}
 function updateSortIndicators(){var v=document.getElementById('view-companies');if(!v)return;var ths=v.querySelectorAll('._cl_table th[data-sort]');Array.prototype.forEach.call(ths,function(th){var k=th.dataset.sort;var arrow=th.querySelector('._cl_arrow');if(!arrow)return;if(_state.sortBy===k){arrow.textContent=_state.sortDir==='asc'?' ▲':' ▼';arrow.style.color='#2563eb';th.style.color='#2563eb';}else{arrow.textContent=' ⇅';arrow.style.color='#cbd5e1';th.style.color='#6b7280';}});}
 async function decorate(){if(_pending)return;_pending=true;try{var v=document.getElementById('view-companies');if(!v)return;var grid=v.querySelector('.company-grid');if(!grid)return;if(grid.dataset._listShown==='1')return;await loadData();grid.style.display='none';var existing=v.querySelector('._cl_wrap');if(existing)existing.remove();var wrap=document.createElement('div');wrap.className='_cl_wrap';

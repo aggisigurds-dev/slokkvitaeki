@@ -65,14 +65,19 @@
     [nafn(F, 'tr', 1), haegri(F, 'tr', 6), fela(F, 'tr', 7),
       merki(F, 'tr', 2, '🧯 '), merki(F, 'tr', 3, '🚒 '), merki(F, 'tr', 4, '🚨 '), merki(F, 'tr', 5, 'alls '),
       F + ' tbody tr > td:nth-child(6) > *' + P + '{display:inline!important;margin-left:6px!important}',
-      F + ' tbody tr > td:nth-child(6) br' + P + '{display:none!important}'],
+      F + ' tbody tr > td:nth-child(6) br' + P + '{display:none!important}',
+      // Tóm gildi taka ekkert pláss: núll-teljarar faldir; staður án tækja verður ein lína.
+      F + ' tbody tr > td._cl-null' + P + '{display:none!important}',
+      F + ' tbody tr._cl-tomt > td:nth-child(n+2):nth-child(-n+5)' + P + ',' + F + ' tbody tr._cl-odags > td:nth-child(6)' + P + '{display:none!important}',
+      F + ' tbody tr._cl-tomt' + P + '::after{display:none!important}'],
 
     /* ── Viðskiptavinir: nafn · síðasta heimsókn / kt · sími · tæki ─────── */
     grunnur(V, 'tr'), radaHaus(V),
     [nafn(V, 'tr', 1), haegri(V, 'tr', 5), fela(V, 'tr', 6),
       merki(V, 'tr', 3, '☎ '), merki(V, 'tr', 4, '', ' tæki'),
       V + ' tbody tr > td:nth-child(5) > *' + P + '{display:inline!important;margin-left:6px!important}',
-      V + ' tbody tr > td:nth-child(5) br' + P + '{display:none!important}'],
+      V + ' tbody tr > td:nth-child(5) br' + P + '{display:none!important}',
+      V + ' tbody tr > td._tomt' + P + '{display:none!important}'],
 
     /* ── Yfirferð greiðslna: nafn · upphæð / númer · dags / máti + takkar ── */
     grunnur(G, 'tr[data-id]'), enginnHaus(G),
@@ -85,7 +90,9 @@
       G + ' tbody tr[data-id] > td:nth-child(4)' + P + '{order:5!important;flex:1 1 130px!important}',
       G + ' tbody tr[data-id] select' + P + '{width:100%!important;min-height:40px!important;font-size:14px!important}',
       G + ' tbody tr[data-id] > td:nth-child(6)' + P + '{order:6!important;display:flex!important;gap:5px!important;flex:0 0 auto!important}',
-      G + ' tbody tr[data-id] button' + P + '{min-height:40px!important;min-width:40px!important;margin:0!important}'],
+      G + ' tbody tr[data-id] button' + P + '{min-height:40px!important;min-width:40px!important;margin:0!important}',
+      // Eyða stendur sér svo þumallinn lendi ekki á henni þegar ýtt er á „Fela".
+      G + ' tbody tr[data-id] button[data-act="void"]' + P + '{margin-left:14px!important}'],
 
     /* ── Brunakerfi: nafn · tekjur / heimili / skoðun · síðast · takkar ──── */
     grunnur(B, 'tr._bk-row'), enginnHaus(B),
@@ -96,7 +103,11 @@
       B + ' tbody tr._bk-row' + P + '::before{content:""!important;order:6;flex:0 0 100%;height:0}',
       rod(B, 'tr._bk-row', 4, 7), rod(B, 'tr._bk-row', 5, 8), rod(B, 'tr._bk-row', 3, 9), rod(B, 'tr._bk-row', 7, 10),
       merki(B, 'tr._bk-row', 4, 'Skoðun: '), merki(B, 'tr._bk-row', 5, 'síðast '), merki(B, 'tr._bk-row', 3, '', ' ein.'),
-      B + ' tbody tr._bk-row button' + P + '{min-height:38px!important;min-width:40px!important;margin:0!important}'],
+      B + ' tbody tr._bk-row button' + P + '{min-height:38px!important;min-width:40px!important;margin:0!important}',
+      B + ' tbody tr._bk-row button:last-child' + P + '{margin-left:12px!important}'],
+
+    /* ── Sniðmátsglugginn (147) stækkar með 333; hæðin má ekki stækka með, þá færi ✕ út fyrir skjáinn ── */
+    [M + '#_bk-tplpick._sz-m > div' + P + '{max-height:calc(80vh / var(--app-modal-zoom,1))!important}'],
 
     /* ── Söluyfirlit: topp-10 taflan passar í breiddina ─────────────────── */
     [M + '#view-soluyfirlit table' + P + '{display:table!important;width:100%!important}',
