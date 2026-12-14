@@ -77,6 +77,31 @@
   const vLesa = (k, d) => { try { return window.Vidmot ? Vidmot.lesa(k, d) : d; } catch (_) { return d; } };
   const vSetja = (k, v) => { try { if (window.Vidmot) Vidmot.setja(k, v); } catch (_) {} };
 
+  // 14.12.2026 (Agnar — „það sem ég andskotans var að biðja um“): 95 fyrirtæki sem áttu samfellda
+  // úttektarsögu í Stólpa 2023–2026 (reikningur lesinn inn í reikningar_rename_log/customer_documents)
+  // en bera í dag EKKI fyrirtaeki.er_i_thjonustu=true. Þau detta algjörlega út úr inService() og sjást
+  // því HVERGI á þessari síðu í dag — hvorki á Allir-listanum né í Gleymt. Agnar vill GETA SÉÐ
+  // þau HÉR (árskassar, skjöl, mánaðardálkur — sömu reitir og restin af borðinu), ekki á Allir viðskiptavinir
+  // (sem sýnir hvorki úttektarskýrslur né reikninga né ársreiti — ónýtt fyrir þessa yfirferð).
+  //
+  // Mælt BEINT í Supabase 14.12.2026 (SQL til endurmælingar: öll reikningar_rename_log.ar milli 2023
+  // og 2026 með flokkur in ('slokkvitaeki','brunakerfi'), pöruð við customer_documents.invoice_number →
+  // fyrirtaeki_id, síuð á fyrirtaeki.er_i_thjonustu is not true).
+  //
+  // FÖST SNAPMYND, EKKI lifandi endurreikningur: joinið að ofan er þungt að endurgera í vafranum við
+  // hverja opnun (margra-þrepa pörun, engin ein tafla/view ber svarið í dag) og á EKKI að hægja á venjulegu
+  // loadAll()-hleðslunni sem öll síðan byggir á. Í staðinn er sjálft ID-settið (þessi 95) fast hér — en
+  // HVERT FÉLAG er lesið LIFANDI úr `allCompanies`/`buildArs()` (sjá ensureExService neðar), svo tæki,
+  // skjöl og mánuður uppfærast eins og hjá hverju öðru fyrirtæki. Talan sjálf (95) endurnýjast ekki
+  // sjálfkrafa þegar fleiri Stólpa-reikningar bætast við — næsta endurmæling uppfærir þennan lista.
+  const EXSERVICE_FIDS = new Set([
+    133, 146, 150, 169, 194, 352, 504, 511, 518, 522, 526, 576, 579, 586, 588, 589, 591, 593, 595, 596,
+    656, 683, 690, 691, 705, 749, 791, 796, 800, 804, 808, 809, 815, 820, 833, 853, 1054, 1057, 1105, 1107,
+    1119, 1124, 1126, 1133, 1148, 1149, 1152, 1182, 1201, 1206, 1224, 1227, 1331, 1333, 1344, 1379, 1380, 1388,
+    1549, 1573, 1634, 1649, 1650, 1682, 1703, 1736, 1750, 1849, 1933, 2003, 2004, 2005, 2006, 2007, 2008, 2009,
+    2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026, 2027, 2028
+  ]);
+
   function getSB() { return (window.DB && window.DB.sb) || null; }
   // 25.09.2026 (Agnar: „sami texti á báðum stöðum, samstillt, vistast alltaf"): ferðanótan ER athugasemd fyrirtækisins
   // (banner_note) — gagnagrunns-kveikjan trg_fyrirtaeki_nota_samstilling heldur plan_note = banner_note. Athugasemdin getur
@@ -242,6 +267,7 @@
   // hin. Nú deila samtíma kallarar EINNI sókn; sá sem kallar EFTIR að henni lauk fær ferska hleðslu eins og áður.
   let _loadP = null;
   let _loadGen = 0;
+  let _exServiceLoading = null;   // 14.12.2026: löt-sótt (aðeins þegar flipinn opnast), sjá ensureExService
   function loadAll() {
     if (_loadP) return _loadP;
     const gen = ++_loadGen;
@@ -690,9 +716,10 @@
       return { taeki: stadir.reduce((s, x) => s + x.u, 0), stadir: stadir.map(x => x.nafn + ' (' + x.u + ')') };
     }
 
-    _cache.list = allCompanies
-      .filter(inService)
-      .map(c => {
+    // 14.12.2026: útdregið í nefnt fall svo „📥 Átti sögu, dottin úr þjónustu“ (EXSERVICE_FIDS, ensureExService
+    // neðar) geti endurnýtt NÁKVÆMLEGA sömu auðgun (árskassar/._yr, eqGroups, mánuður, skjöl) á fyrirtæki sem
+    // inService() hafnar — án þess að breyta inService() eða _cache.list sjálfu. Engin breyting á rökunum.
+    function buildArs(c) {
         const manual = arsMap[String(c.id)] || {};
         const _ars = Object.assign({}, manual);
         // Sjálfvirkt „Í vinnslu": sett HÉR, á einum stað, svo allar tíu lestrarleiðir
@@ -957,7 +984,9 @@
           _ovisst: _ovissSet.has(+c.id),
           _bru: bruMap[String(c.id)] || null
         };
-      })
+    }
+    _cache.buildArs = buildArs;   // 14.12.2026: ensureExService() endurnýtir þetta á félögum utan inService()
+    _cache.list = allCompanies.filter(inService).map(buildArs)
       .sort((a, b) => String(a.nafn || '').localeCompare(String(b.nafn || ''), 'is'));
     // 23.09.2026 (Agnar: „sumir vilja ekkert virkjast aftur eða óvirkjast") — RÓTIN.
     // `_cache.byId` var byggt ofar (:397) úr `allCompanies`, en línan hér að ofan skilar
@@ -979,6 +1008,37 @@
     // og gögnin breytt, teiknum við. Áður teiknaði aðeins backgroundRefresh, og hleðsla sem
     // annar kveikti skildi spjöldin eftir á gamla eintakinu (386 ↔ 338).
     repaintIfChanged();
+  }
+
+  // 14.12.2026 — „📥 Átti sögu, dottin úr þjónustu“ (sjá EXSERVICE_FIDS að ofan). Lesið AÐEINS þegar
+  // notandinn opnar flipann sjálfan (state.status==='exservice', sjá filteredSorted) — ekki við upphafshleðslu
+  // síðunnar, svo þessi 95-félaga yfirferð bæti engu við þann tíma sem ALLIR aðrir notendur sjá á hverri opnun.
+  // Krefst þess að loadAll() hafi klárað a.m.k. einu sinni (buildArs/byId til) — bíður eftir henni ef þörf er.
+  async function ensureExService() {
+    if (_cache.exServiceAll) return _cache.exServiceAll;
+    if (_exServiceLoading) return _exServiceLoading;
+    _exServiceLoading = (async () => {
+      try {
+        if (!_cache.buildArs) await loadAll();
+        const build = _cache.buildArs;
+        const byId = _cache.byId || {};
+        if (!build) { return (_cache.exServiceAll = []); }
+        const rows = [];
+        EXSERVICE_FIDS.forEach(fid => {
+          const raw = byId[fid] || (_cache.allCompanies || []).find(x => +x.id === fid);
+          if (raw) rows.push(build(raw));
+        });
+        rows.sort((a, b) => String(a.nafn || '').localeCompare(String(b.nafn || ''), 'is'));
+        _cache.exServiceAll = rows;
+        return rows;
+      } catch (e) {
+        try { if (window.logProblem) window.logProblem('arsskodun', 'exservice_load_failed', { detail: String((e && e.message) || e).slice(0, 200) }); } catch (_) {}
+        return (_cache.exServiceAll = _cache.exServiceAll || []);
+      } finally {
+        _exServiceLoading = null;
+      }
+    })();
+    return _exServiceLoading;
   }
 
   // ── Live-equipment helpers (2026-06-01) ───────────────────────────────────
@@ -1725,7 +1785,10 @@
     const today = new Date();
     const curYear = today.getFullYear();
     const curMonth = today.getMonth() + 1;
-    let arr = _cache.list.slice();
+    // 14.12.2026: „📥 Átti sögu, dottin úr þjónustu“ er EKKI hluti af _cache.list (það er allCompanies.filter(inService)
+    // — þessi 95 falla viljandi á þeirri síu). Sér-uppspretta, sama lögun (_ars þegar reiknað af buildArs), svo restin
+    // af þessu falli (leit, röðun) virkar óbreytt ofan á hana. Sjá ensureExService.
+    let arr = (state.status === 'exservice' ? (_cache.exServiceAll || []) : _cache.list).slice();
 
     // 2026-06-10: a free-text search always looks across the WHOLE customer
     // base — it ignores the month chips so you can find any company by name/kt/
@@ -1857,6 +1920,13 @@
       const _AKof = c => ((window.ArsAkstur && ArsAkstur.of) ? (+ArsAkstur.of(c.id) || 0) : (+(c._ars || {}).akstur || 0));
       const _only = +state._akOnly || 0;
       arr = arr.filter(c => { const v = _AKof(c); return (_only >= 1 && _only <= 3) ? (v === _only) : (v > 0); });
+    } else if (state.status === 'exservice') {
+      // 14.12.2026: arr er þegar _cache.exServiceAll (sjá upphaf fallsins) — ekkert í viðbót að sía.
+      // Sækir hana í bakgrunni ef hún er ekki þegar til (fyrsta opnun flipans / endurhlaðin síða með
+      // geymdri stöðu); kallar render() þegar hún lendir svo taflan fyllist án þess að notandinn geri neitt.
+      if (!_cache.exServiceAll && !_exServiceLoading) {
+        ensureExService().then(() => { try { if (state.status === 'exservice' && arsSynVirk()) render(); } catch (_) {} });
+      }
     }
     // 2026-09-08: faldir (🕶) hverfa úr ÖLLUM sýnum nema sinni eigin. Leitin sér
     // þá áfram — sama regla og gildir um slepptu: kúnni má aldrei „hverfa" úr
@@ -1869,7 +1939,7 @@
     // 2026-08-11: fela slepptu. Gildir EKKI á „🟡 Slepptir í fyrra" sjálfri (þar
     // eru þeir efnið) og ekki meðan leitað er (leitin fer alltaf yfir allt, sbr.
     // hasSearch að ofan) — annars myndi kúnni „hverfa" úr leit án skýringar.
-    if (state.hideSkipped && !hasSearch && state.status !== 'skipped2025') {
+    if (state.hideSkipped && !hasSearch && state.status !== 'skipped2025' && state.status !== 'exservice') {
       arr = arr.filter(c => !isSkippedLastYear(c, curYear));
     }
     // Akstursleiðin röðuð 1 → 2 → 3 svo listinn lesist eins og keyrsludagurinn.
@@ -2965,9 +3035,15 @@
                      + ' ÞjónustuVerkstæðið telur þau með, svo talan þar er ' + (cnt.ivinnslu + ivinnsluFalid) + '.') : '') },
               { v: 'akstur', label: '🚗 Aksturslisti' },
               // 2026-09-08: faldir — endurskoðunarhólfið. Sama merki og 157.
-              { v: 'ovisst', label: '♻️ Endurheimt' + (endurCount ? ' ' + endurCount : '') }
+              { v: 'ovisst', label: '♻️ Endurheimt' + (endurCount ? ' ' + endurCount : '') },
+              // 14.12.2026 (Agnar — „það sem ég andskotans var að biðja um“): 95 fyrirtæki með samfellda
+              // úttektarsögu í Stólpa 2023–2026 sem detta út úr inService() og sjást því HVERGI á síðunni —
+              // ekki á Allir-listanum, ekki í Gleymt. Sér-uppspretta (EXSERVICE_FIDS/ensureExService), löt-sótt
+              // AÐEINS þegar flipinn opnast — hleður ekki fyrir neinn annan.
+              { v: 'exservice', label: '📥 Átti sögu, hætt · ' + (_cache.exServiceAll ? _cache.exServiceAll.length : EXSERVICE_FIDS.size),
+                t: 'Átti samfellda úttektarsögu í Stólpa 2023–2026 (reikningur á kennitöluna, lesinn inn í kerfið) en ber í dag ekki fyrirtaeki.er_i_thjonustu=true. Föst yfirferð frá 14.12.2026 — ekki hluti af neinum öðrum tölum á síðunni. Virkjaðu aftur (✚) eða staðfestu Utan þjónustu (⛔) beint héðan.' }
             ].map(s => `
-              <button data-status="${s.v}" class="_ars-st"${s.t ? ` title="${esc(s.t)}"` : ''} style="padding:7px 11px;border:none;background:${state.status===s.v?'var(--brand)':'var(--surface)'};color:${state.status===s.v?'#fff':'var(--ink2)'};cursor:pointer;font:inherit;font-size:11.5px;font-weight:600">${esc(s.label)}</button>
+              <button data-status="${s.v}" class="_ars-st"${s.t ? ` title="${esc(s.t)}"` : ''} style="padding:7px 11px;border:none;${s.v==='exservice' && state.status!==s.v ? 'border-left:3px solid #7c3aed;' : ''}background:${state.status===s.v?(s.v==='exservice'?'#7c3aed':'var(--brand)'):'var(--surface)'};color:${state.status===s.v?'#fff':'var(--ink2)'};cursor:pointer;font:inherit;font-size:11.5px;font-weight:600">${esc(s.label)}</button>
               ${s.v !== 'skipped2025' ? '' : `
               <span id="_ars-skiphide" role="checkbox" tabindex="0" aria-checked="${state.hideSkipped ? 'true' : 'false'}"
                 title="${state.hideSkipped
@@ -3057,7 +3133,7 @@
         </div>
 
         ${nvKassi}
-        ${filtered.length === 0 ? (all.length === 0 && _loadingAll ? `
+        ${filtered.length === 0 ? ((all.length === 0 && _loadingAll) || (state.status === 'exservice' && !_cache.exServiceAll) ? `
           <div style="background:var(--surface);border:2px dashed var(--brd2);border-radius:12px;padding:38px;text-align:center;color:var(--ink3)">
             <div style="font-size:30px;margin-bottom:8px">⏳</div>
             <div style="font-size:14px;font-weight:600;color:var(--ink1);margin-bottom:3px">Hleður gögnum…</div>
@@ -3471,6 +3547,11 @@
     main.querySelectorAll('._ars-unsvc').forEach(b => b.addEventListener('click', e => {
       e.stopPropagation();
       takeOutOfService(+b.dataset.coId, b);
+    }));
+    // 14.12.2026: ✚ Í þjónustu á „📥 Átti sögu, hætt“ — sjá setBackInService() við hlið takeOutOfService().
+    main.querySelectorAll('._ars-insvc').forEach(b => b.addEventListener('click', e => {
+      e.stopPropagation();
+      setBackInService(+b.dataset.coId, b);
     }));
     main.querySelectorAll('._ars-open-map').forEach(b => b.addEventListener('click', e => {
       e.stopPropagation();
@@ -4022,11 +4103,53 @@
         try { if (window.logProblem) window.logProblem('override_log_failed', 'arsskodun-ovist co ' + coId + ': ' + String((e && e.message) || e), { severity: 'warn' }); } catch (_) {}
       }
       _cache.list = (_cache.list || []).filter(x => String(x.id) !== String(coId));
+      // 14.12.2026: sami smellur af „📥 Átti sögu, hætt“ fjarlægir röðina þaðan líka — hvort heldur hún var
+      // í _cache.list (Gleymt/Óvíst o.fl.) eða í _cache.exServiceAll (nýi flokkurinn) er hún nú afgreidd.
+      if (_cache.exServiceAll) _cache.exServiceAll = _cache.exServiceAll.filter(x => String(x.id) !== String(coId));
       render();
       if (window.Toast && Toast.show) Toast.show('⬇ ' + name + ' tekið úr þjónustu');
     } catch (e) {
       alert('Villa: ' + (e && e.message || e));
       if (btn) { btn.disabled = false; btn.textContent = '⬇ Úr þjónustu'; }
+    }
+  }
+  // 14.12.2026 — andhverfa takeOutOfService(), fyrir „📥 Átti sögu, hætt“: skrifar fyrirtaeki.er_i_thjonustu=true
+  // BEINT (sama leið og 157 „+ Fyrirtækjaþj.“ frá í dag, sjá 81af5f79 — fyrsta OR-greinin í inService() vinnur
+  // óháð removed_from_service_at/_afskrad) + hreinsar blobbið (subscribed:true, removed_from_service_at:null) svo
+  // hvorug heimildin togi í sitt hvora áttina. Birtir félagið STRAX í _cache.list (buildArs endurnýtt, engin ný
+  // network-sókn) svo Agnar þarf ekki að endurhlaða síðuna til að sjá það aftur á venjulegu borði.
+  async function setBackInService(coId, btn) {
+    const c = (_cache.byId || {})[coId] || (_cache.exServiceAll || []).find(x => String(x.id) === String(coId));
+    const name = c ? c.nafn : ('#' + coId);
+    if (!confirm('Setja „' + name + '" aftur í fyrirtækjaþjónustu?\n\nFyrirtækið birtist þá eins og hvert annað virkt fyrirtæki á þessari síðu.')) return;
+    if (btn) { btn.disabled = true; btn.textContent = '…'; }
+    try {
+      const SB = window.DB && DB.sb;
+      const rUpd = await SB.from('fyrirtaeki').update({ er_i_thjonustu: true }).eq('id', coId);
+      if (rUpd && rUpd.error) throw rUpd.error;
+      if (window.AppSettings && AppSettings.save) {
+        const ok = await AppSettings.save({ [STORAGE_KEY]: { [String(coId)]: { subscribed: true, removed_from_service_at: null } } });
+        if (!ok) { try { if (window.logProblem) window.logProblem('arsskodun_exservice_blob_save_failed', 'co ' + coId); } catch (_) {} }
+      }
+      try {
+        const rLog = await SB.from('override_log').insert({ co_id: +coId, co_nafn: name, field: 'er_i_thjonustu', old_value: 'false', new_value: 'true', page: 'arsskodun-exservice' });
+        if (rLog && rLog.error) throw rLog.error;
+      } catch (e) {
+        try { if (window.logProblem) window.logProblem('override_log_failed', 'arsskodun-exservice co ' + coId + ': ' + String((e && e.message) || e), { severity: 'warn' }); } catch (_) {}
+      }
+      _cache.exServiceAll = (_cache.exServiceAll || []).filter(x => String(x.id) !== String(coId));
+      if (c && _cache.buildArs) {
+        c.er_i_thjonustu = true;
+        const enriched = _cache.buildArs(c);
+        _cache.list = (_cache.list || []).filter(x => String(x.id) !== String(coId)).concat([enriched])
+          .sort((a, b) => String(a.nafn || '').localeCompare(String(b.nafn || ''), 'is'));
+        _cache.byId = Object.assign({}, _cache.byId, { [coId]: enriched });
+      }
+      render();
+      if (window.Toast && Toast.show) Toast.show('✚ ' + name + ' sett aftur í þjónustu');
+    } catch (e) {
+      alert('Villa: ' + (e && e.message || e));
+      if (btn) { btn.disabled = false; btn.textContent = '✚ Í þjónustu'; }
     }
   }
 
@@ -4760,6 +4883,9 @@ V+'._arsm-yr i{flex:1;height:17px;border-radius:3px;background:var(--ars-yr-empt
               // „Virkja aftur" á fyrirtækjum sem eru ekki sleppt. Takkinn birtist nú AÐEINS á röð sem
               // uppfyllir sömu hráu reglu og sían sjálf (síðast skoðað fyrir curYear-1). Engin gögn breytast.
               const rodSleppt = state.status === 'skipped2025' && lastYr > 0 && lastYr < curYear - 1;
+              // 14.12.2026: „📥 Átti sögu, hætt“ sýnir ✚/⛔ á HVERRI röð (ekki skilyrt eins og rodSleppt — öll
+              // 95 félögin eiga að fá valið, ekki bara undirmengi).
+              const rodExSvc = state.status === 'exservice';
               const est = (typeof virdiOf === 'function' && typeof c !== 'undefined') ? virdiOf(c) : (+ars.estimated_yearly || 0);
               const stState = isDone ? 'done' : isFieldOnly ? 'work' : isSkipped ? 'skip' : isOverdue ? 'over' : 'queue';
               const stLabel = isDone ? ('Skoðað ' + curYear)
@@ -4782,7 +4908,7 @@ V+'._arsm-yr i{flex:1;height:17px;border-radius:3px;background:var(--ars-yr-empt
                     <span class="_co">${esc(c.nafn || '—')}</span>
                     ${c.kennitala ? `<span class="_kt">${esc(fmtKt(c.kennitala))}</span>` : ''}
                     ${window.ThjSamningur ? ThjSamningur.takki(c.id, 'slk') : ''}
-                    ${((window.NyttBadge && NyttBadge.is(c.id) && !isDoneYear(c, new Date().getFullYear())) || (window.RekstrarfelagBadge && (c.customer_base_id != null || c.kennitala) && RekstrarfelagBadge.html(c.kennitala, c.customer_base_id)) || rodSleppt) ? `<span style="display:flex;gap:4px;flex-wrap:wrap;margin-top:2px;align-items:center">${(window.NyttBadge && NyttBadge.is(c.id)) ? NyttBadge.badgeHtml() : ''}${(window.RekstrarfelagBadge && (c.customer_base_id != null || c.kennitala)) ? RekstrarfelagBadge.html(c.kennitala, c.customer_base_id) : ''}${rodSleppt ? ((ars.ekki_sleppt
+                    ${((window.NyttBadge && NyttBadge.is(c.id) && !isDoneYear(c, new Date().getFullYear())) || (window.RekstrarfelagBadge && (c.customer_base_id != null || c.kennitala) && RekstrarfelagBadge.html(c.kennitala, c.customer_base_id)) || rodSleppt || rodExSvc) ? `<span style="display:flex;gap:4px;flex-wrap:wrap;margin-top:2px;align-items:center">${(window.NyttBadge && NyttBadge.is(c.id)) ? NyttBadge.badgeHtml() : ''}${(window.RekstrarfelagBadge && (c.customer_base_id != null || c.kennitala)) ? RekstrarfelagBadge.html(c.kennitala, c.customer_base_id) : ''}${rodSleppt ? ((ars.ekki_sleppt
                       ? `<button class="_ars-unskip" data-co-id="${c.id}" type="button" title="Handvirkt virkjaður aftur — smelltu til að merkja aftur sem sleppt" style="font-size:9.5px;padding:2px 8px;border-radius:99px;border:1px solid #86efac;background:#f0fdf4;color:#15803d;cursor:pointer;font-weight:700">✓ virkur · ↩ aftur í sleppt</button>`
                       : `<button class="_ars-unskip" data-co-id="${c.id}" type="button" title="Virkja aftur — telst þá ekki lengur sleppt og birtist í öllum sýnum og tölum" style="font-size:9.5px;padding:2px 8px;border-radius:99px;border:1px solid #fde68a;background:#fef3c7;color:#a16207;cursor:pointer;font-weight:700">↩ Virkja aftur</button>`) +
                       // 14.12.2026 (Agnar, skjáskot af Gleymt-flipanum: einhver fyrirtæki þarna eiga að vera
@@ -4797,7 +4923,14 @@ V+'._arsm-yr i{flex:1;height:17px;border-radius:3px;background:var(--ars-yr-empt
                       // ÖLLUM talningum á síðunni í sama smelli (cnt.*, allCount, skippedCount lesa allar
                       // sama _cache.list). Skjöl/ferðanóta ósnert — þau búa á prófílnum, ekki hér. Til baka:
                       // Allir viðskiptavinir -> Utan þjónustu, eða fyrirtækjasíðan (280).
-                      `<button class="_ars-unsvc" data-co-id="${c.id}" type="button" title="Skýrt utan þjónustu — fer í Allir viðskiptavinir · Utan þjónustu, telst ekki með í tölum hér. Skjöl og ferðanóta haldast. Afturkræft á fyrirtækjasíðunni." style="font-size:9.5px;padding:2px 8px;border-radius:99px;border:1px solid #fca5a5;background:#fff;color:#b91c1c;cursor:pointer;font-weight:700;margin-left:4px">⛔ Utan þjónustu</button>`) : ''}</span>` : ''}
+                      `<button class="_ars-unsvc" data-co-id="${c.id}" type="button" title="Skýrt utan þjónustu — fer í Allir viðskiptavinir · Utan þjónustu, telst ekki með í tölum hér. Skjöl og ferðanóta haldast. Afturkræft á fyrirtækjasíðunni." style="font-size:9.5px;padding:2px 8px;border-radius:99px;border:1px solid #fca5a5;background:#fff;color:#b91c1c;cursor:pointer;font-weight:700;margin-left:4px">⛔ Utan þjónustu</button>`) : ''}${rodExSvc ? (
+                      // 14.12.2026 — „📥 Átti sögu, hætt“: tvíátta. ✚ virkjar aftur (setBackInService, skrifar
+                      // fyrirtaeki.er_i_thjonustu=true — sama leið og 157 „+ Fyrirtækjaþj.“ frá í dag) EÐA ⛔
+                      // staðfestir þetta félag formlega Utan þjónustu (sama _ars-unsvc/takeOutOfService og Gleymt
+                      // notar) — hvort heldur fjarlægir röðina úr þessum yfirferðarlista (_cache.exServiceAll).
+                      `<button class="_ars-insvc" data-co-id="${c.id}" type="button" title="Setja aftur í fyrirtækjaþjónustu — fyrirtaeki.er_i_thjonustu=true, birtist strax í venjulegu Ársskoðunar-sýninni eins og hvert annað virkt fyrirtæki." style="font-size:9.5px;padding:2px 8px;border-radius:99px;border:1px solid #86efac;background:#f0fdf4;color:#15803d;cursor:pointer;font-weight:700">✚ Í þjónustu</button>` +
+                      `<button class="_ars-unsvc" data-co-id="${c.id}" type="button" title="Skýrt utan þjónustu — fer í Allir viðskiptavinir · Utan þjónustu, telst ekki með í tölum hér. Skjöl og ferðanóta haldast. Afturkræft á fyrirtækjasíðunni." style="font-size:9.5px;padding:2px 8px;border-radius:99px;border:1px solid #fca5a5;background:#fff;color:#b91c1c;cursor:pointer;font-weight:700;margin-left:4px">⛔ Utan þjónustu</button>`
+                      ) : ''}</span>` : ''}
                     <input class="_note _ars-plannote _ars-note-under" data-co-id="${c.id}" value="${esc(notaSyn(c.plan_note))}" placeholder="···" title="Sameiginlegur minnispunktur — sami texti og ✍ Athugasemd á fyrirtækjasíðunni og Minnispunktur á Verkstæði. Vistast á fyrirtækinu og fylgir öllum vélum." maxlength="2000">
                   </td>
                   <td class="_ars-notacell"><input class="_note _ars-plannote" data-co-id="${c.id}" value="${esc(notaSyn(c.plan_note))}" placeholder="···" title="Sameiginlegur minnispunktur — sami texti og ✍ Athugasemd á fyrirtækjasíðunni og Minnispunktur á Verkstæði. Vistast á fyrirtækinu og fylgir öllum vélum." maxlength="2000"></td>
