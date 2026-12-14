@@ -299,6 +299,33 @@
       reik + '</span>';
   }
 
+  // 14.12.2026 (Agnar, beiðni #109 — ný viðbót: "árskassarnir … eða eitthvað svipað sem greinir
+  // kannski búðarsölur líka"). Reglan hans staðfest fyrr í þessari lotu (08.–09.09): ársskoðunar-/
+  // úttektarreikningur ber ALLTAF línu Akstur eða Skýrslugerð — raun-kt reikningar án þeirra eru
+  // búðarsölur; kt 999999-9999 = staðgreitt/búðarsala. c._reik (reikCntFor, úr customer_documents.
+  // vidskiptategund — SÖMU Akstur/Skýrslugerð-flokkun og docBadge notar, sjá :144) segir nú þegar
+  // hvort reikningar félagsins eru úttektar- (u), búðar- (b) eða óvissir (o); engin ný sókn. „Líklega
+  // bara búðarsala" = kt-kóðinn, EÐA á reikning á skrá en ALDREI einn flokkaðan sem úttekt (u=0).
+  // Upplýsingamerki við hliðina á árskössunum — ENGU er falið/breytt (sjá arsYrCell, renderList).
+  function isBudOnly(c) {
+    if (_normKt(c.kennitala) === '9999999999') return true;
+    const rc = c._reik;
+    if (!rc) return false;
+    const total = (+rc.u || 0) + (+rc.b || 0) + (+rc.o || 0);
+    return total > 0 && (+rc.u || 0) === 0;
+  }
+
+  // Árskassarnir (._yr í 153 Fyrirtæki í þjónustu) á ÞESSARI síðu líka (beiðni #109, frestað —
+  // Agnar núna 14.12.2026: "settu þá bara þetta ársgreiningar kassa inn á allir viðskiptavinir").
+  // Arsskodun.arsPerur()/._cache.buildArs() ERU rökfærslan (sjá 153:4268 — "renderMobileRows og
+  // patch 317 kalla bæði hingað"; 157 er nú þriðji kallarinn). Ekki endurgera hana hér. buildArs
+  // er AÐEINS tilbúið eftir að Arsskodun.loadAll() hefur keyrt a.m.k. einu sinni í þessari setu —
+  // sama löt-sótt mynstur og ensureExService() (153:1017) notar.
+  function arsReady() {
+    return !!(window.Arsskodun && Arsskodun._cache && typeof Arsskodun._cache.buildArs === 'function' && typeof Arsskodun.arsPerur === 'function');
+  }
+  let _arsLoadKicked = false;
+
   function getAll() {
     const companies = (window.Companies && Companies.list) || [];
     const arsMap = (window.AppSettings && window.AppSettings.path && window.AppSettings.path('arsskodun_customers')) || {};
@@ -590,6 +617,18 @@
       const m = document.getElementById('_av-main');
       if (m) render(m);
     });
+    // 14.12.2026 (Árs-dálkurinn): Arsskodun._cache.buildArs er AÐEINS tilbúið eftir að
+    // Arsskodun.loadAll() hefur keyrt — sama löt-sótt mynstur og hinir þrír hleðslararnir hér
+    // að ofan. 153 sækir þetta hvort eð er sjálft á sinni síðu, svo þetta bætir engu við FYRIR
+    // 153 — aðeins fyrir notendur sem opna Allir viðskiptavinir ÁN þess að hafa opnað Ársskoðun
+    // fyrst í þessari setu. Kveikt EINU SINNI (_arsLoadKicked); engin endurtekin sókn.
+    if (window.Arsskodun && !arsReady() && typeof Arsskodun.loadAll === 'function' && !_arsLoadKicked) {
+      _arsLoadKicked = true;
+      Arsskodun.loadAll().then(() => {
+        const m = document.getElementById('_av-main');
+        if (m) render(m);
+      }).catch(() => {});
+    }
   }
 
   // „Fleiri síur"-hólfið (02.10.2026): opið/lokað lifir í breytu — render() skrifar innerHTML og DOM-klasi týndist.
@@ -1128,6 +1167,27 @@
       return `<i class="_av-yr ${cls}${via === 'kt' ? ' kt' : ''}" title="${what} ${y}${via === 'kt' ? ' (skráð á kennitölu, ekki þennan stað)' : ''}">${ico}<b>’${String(y).slice(2)}</b></i>`;
     };
     const pill = (txt, bg, fg, bd, title) => `<span title="${esc(title)}" style="background:${bg};color:${fg};font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:7px;border:1px solid ${bd}">${txt}</span>`;
+    // 14.12.2026 — "Árs" dálkurinn (beiðni #109, frestað → Agnar núna: "settu þá bara þetta
+    // ársgreiningar kassa inn á allir viðskiptavinir"). Arsskodun.arsPerur()/.buildArs() reiknuð
+    // AÐEINS fyrir sýnilegu síðuna (pageArr, allt að 50 félög) — EKKI öll 1357+, annars hægir á
+    // síðunni að óþörfu. _ensureArsMrowCss tryggir að _arsm-yr stíllinn (153) sé í <head> þótt
+    // Ársskoðun hafi aldrei teiknað mobile-röð í þessari setu (sjá 153 export, 14.12.2026).
+    const _arsOk = arsReady();
+    if (_arsOk && Arsskodun._ensureArsMrowCss) { try { Arsskodun._ensureArsMrowCss(); } catch (_) {} }
+    const _curMonth = new Date().getMonth() + 1;
+    const _arsYears = [curYear - 3, curYear - 2, curYear - 1, curYear];
+    const arsCell = (c) => {
+      const bud = isBudOnly(c);
+      const budBadge = bud ? '<span title="Líklega bara búðarsala — kt 999999-9999 eða reikningar bera hvorki Akstur né Skýrslugerð, aldrei alvöru úttekt" style="font-size:11px;line-height:1;opacity:.8;flex:none">\uD83D\uDED2</span>' : '';
+      if (!_arsOk) return '<div style="display:flex;align-items:center;gap:4px;justify-content:center"><div class="_arsm-yr" style="width:68px;opacity:.35">' + _arsYears.map(() => '<i></i>').join('') + '</div>' + budBadge + '</div>';
+      try {
+        const enriched = Arsskodun._cache.buildArs(c);
+        const _p = Arsskodun.arsPerur(enriched, _arsYears, curYear, _curMonth);
+        return '<div style="display:flex;align-items:center;gap:4px;justify-content:center"><div class="_arsm-yr" style="width:68px" title="Úttektarskýrslur ' + _arsYears[0] + '\u2013' + _arsYears[3] + '">' + _p.yrHtml + '</div>' + budBadge + '</div>';
+      } catch (e) {
+        return '<span style="color:#cbd2dc;font-size:11px">\u2014</span>' + budBadge;
+      }
+    };
 
     return `
       <div class="data-table-wrap">
@@ -1143,6 +1203,7 @@
           <colgroup>
             <col style="width:210px"><col style="width:176px"><col style="width:96px">
             <col style="width:52px"><col style="width:84px"><col style="width:124px">
+            <col style="width:92px">
             <col style="width:128px"><col style="width:172px"><col style="width:240px">
           </colgroup>
           <thead>
@@ -1153,6 +1214,7 @@
               ${sortTh('Tæki', 'units', 'center')}
               <th>Þjónusta</th>
               ${sortTh('Skjöl', 'docs')}
+              <th class="center" title="Síðustu fjögur ár — sama auðgun og Fyrirtæki í þjónustu (Arsskodun.buildArs/arsPerur). 🛒 = líklega bara búðarsala, ekki árleg þjónusta.">Árs</th>
               ${sortTh('Síðast', 'last', 'center')}
               <th class="right">Aðgerð</th>
               <th>Athugasemd</th>
@@ -1184,6 +1246,7 @@
                   <td class="num${c._unitCount > 0 ? '' : ' tom'}">${c._unitCount || '·'}</td>
                   <td><span class="_av-svc">${svc.join('')}</span></td>
                   <td>${docBadge(c)}</td>
+                  <td class="center">${arsCell(c)}</td>
                   <td class="center"><span class="_av-last">${yTag('📝', (c._last || {}).rep, (c._last || {}).repVia, 'Síðasta úttektarskýrsla')}${yTag('🧾', (c._last || {}).inv, (c._last || {}).invVia, 'Síðasti úttektarreikningur')}</span></td>
                   <td class="right" onclick="event.stopPropagation()"><span class="_av-act">
                     ${editing ? `

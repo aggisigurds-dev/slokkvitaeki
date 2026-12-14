@@ -4176,6 +4176,15 @@
     s.id = '_ars-mrow-css';
     const V = '#view-arsskodun ';
     const A = 'body.appmode #view-arsskodun ';   // app-ham yfirlög (beat patch 261 .view button)
+    // 14.12.2026 (Agnar: árskassarnir líka á Allir viðskiptavinir — js/patches/157): ÁÐEINS þessi EINA
+    // stílblokk (grunnkassi + i.rep + i.gap, 4 línur hér fyrir neðan) þarf að ná líka yfir
+    // #view-allir-vidsk, því 157 endurnotar Arsskodun.arsPerur().yrHtml BEINT (reglan "Ekki afrita
+    // þessa rökfærslu") í stað þess að endurgera pilluna. V2 er sér-breyta fyrir ÞESSAR fjórar línur
+    // eingöngu — restin af fallinu (._arsm-row, ._arsm-st, ._arsm-ak o.fl.) heldur áfram að nota V og
+    // er ósnert, eins og Agnars regla um þetta verk segir ("ekki annars staðar sem V er notað í öðrum
+    // tilgangi"). ENGIN lit-/stærðar-/gradient-tala breytt — aðeins HVAR selectorinn á við, með :is()
+    // svo bæði svæðin fái sama CSS-regluna án þess að tvöfalda hana.
+    const V2 = ':is(#view-arsskodun, #view-allir-vidsk) ';
     s.textContent = [
       // hvítt spjald sem poppar á steel-gráa app-bakgrunninum
       V+'._arsm-tbl{background:#fff;border:1px solid var(--ars-rammi,#e3e1dc);border-radius:14px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;box-shadow:0 1px 2px rgba(20,30,25,.05),0 14px 30px -24px rgba(20,30,25,.45);margin-top:4px;font-family:var(--ars-letur,\'IBM Plex Sans\',-apple-system,\'Segoe UI\',system-ui,sans-serif)}',
@@ -4229,10 +4238,10 @@
       V+'._arsm-sub{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:var(--ars-undirtexti,9.5px);color:var(--ars-texti-merki,#6f6b63);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}',
       V+'._arsm-addr{font-size:11px;color:var(--ars-texti-mjukur,#5d5a54);white-space:normal;overflow-wrap:break-word;word-break:normal;hyphens:manual;line-height:1.25;margin-top:2px}',
       // 4-ára reitir — sömu málm-gljáar og skjáborð ._yr.both / .penda (Agnar viðmið)
-      V+'._arsm-yr{display:flex;gap:2px}',
-V+'._arsm-yr i{flex:1;height:17px;border-radius:3px;background:var(--ars-yr-empty-bg,#f4f6f9);border:1px solid var(--ars-yr-empty-bd,#e7eaf0);display:flex;align-items:center;justify-content:center;font-size:8px;color:var(--ars-yr-empty-fg,#aab3c0);font-style:normal;font-weight:700;line-height:1;box-sizing:border-box}',
-      V+'._arsm-yr i.rep{color:#fff;background:var(--ars-yr-both-bg,linear-gradient(145deg,#1c7a45 0%,#0f4f2b 42%,#062815 72%,#0c3f22 100%));border-color:var(--ars-yr-both-bd,#041c0e);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 -1px 2px rgba(0,0,0,.26)}',
-      V+'._arsm-yr i.gap{color:var(--ars-yr-penda-fg,#fff8e6);background:var(--ars-yr-penda-bg,linear-gradient(150deg,#8a6410,#c99a1e 44%,#5a3f08));border-color:var(--ars-yr-penda-bd,rgba(255,220,130,.45));box-shadow:inset 0 1px 0 rgba(255,240,190,.28),inset 0 -1px 2px rgba(0,0,0,.25)}',
+      V2+'._arsm-yr{display:flex;gap:2px}',
+V2+'._arsm-yr i{flex:1;height:17px;border-radius:3px;background:var(--ars-yr-empty-bg,#f4f6f9);border:1px solid var(--ars-yr-empty-bd,#e7eaf0);display:flex;align-items:center;justify-content:center;font-size:8px;color:var(--ars-yr-empty-fg,#aab3c0);font-style:normal;font-weight:700;line-height:1;box-sizing:border-box}',
+      V2+'._arsm-yr i.rep{color:#fff;background:var(--ars-yr-both-bg,linear-gradient(145deg,#1c7a45 0%,#0f4f2b 42%,#062815 72%,#0c3f22 100%));border-color:var(--ars-yr-both-bd,#041c0e);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 -1px 2px rgba(0,0,0,.26)}',
+      V2+'._arsm-yr i.gap{color:var(--ars-yr-penda-fg,#fff8e6);background:var(--ars-yr-penda-bg,linear-gradient(150deg,#8a6410,#c99a1e 44%,#5a3f08));border-color:var(--ars-yr-penda-bd,rgba(255,220,130,.45));box-shadow:inset 0 1px 0 rgba(255,240,190,.28),inset 0 -1px 2px rgba(0,0,0,.25)}',
       // mánuður (rautt ef núverandi mánuður · grátt „—" ef enginn)
       V+'._arsm-mo{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;font-weight:700;color:var(--ars-texti,#16181c);text-align:center;line-height:1.1;white-space:nowrap}',
       V+'._arsm-mo.none{color:var(--ars-texti-merki,#6f6b63);font-weight:400}',
@@ -6015,7 +6024,7 @@ V+'._arsm-yr i{flex:1;height:17px;border-radius:3px;background:var(--ars-yr-empt
     } finally { state.status = keepS; state.search = keepQ; }
     return out;
   }
-  window.Arsskodun = { show, openDetail, openOnMap, _cache, render, loadAll, cleanAminning, eqGroups, eqTrioHtml, arsPerur, arsViewMode, talningar, state, saveState, openNewCompanyDialog, categoryOf, version: 'v1' };
+  window.Arsskodun = { show, openDetail, openOnMap, _cache, render, loadAll, cleanAminning, eqGroups, eqTrioHtml, arsPerur, arsViewMode, talningar, state, saveState, openNewCompanyDialog, categoryOf, _ensureArsMrowCss, version: 'v1' };
 
   // Keep the cached priority in sync when the ❗ control is cycled (patch 175),
   // so sorting by ❗ stays correct. The ❗ button updates itself in place — no
