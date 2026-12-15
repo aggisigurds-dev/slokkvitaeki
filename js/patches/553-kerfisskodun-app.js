@@ -32,6 +32,7 @@
 
   if (LOCKED) {
     window.__salaLendingSkyrd = true;
+    try { delete window.__HUB_VP; } catch (_) { window.__HUB_VP = ''; }
     try {
       let link = document.querySelector('link[rel="manifest"]');
       if (!link) { link = document.createElement('link'); link.rel = 'manifest'; document.head.appendChild(link); }
