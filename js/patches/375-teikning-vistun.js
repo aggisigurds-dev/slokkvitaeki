@@ -152,6 +152,7 @@
           if (!villa) {
             if (Array.isArray(row.haedir)) sja(cid, row.updated_at, row.haedir); else if (_sed[cid]) _sed[cid].t = timi(row.updated_at);
             if (sameinad) uppfaeraRitil(cid, row);
+            document.dispatchEvent(new CustomEvent('profill:verk-vistad', { detail: { companyId: cid } }));
           }
           res({ error: villa || null, sameinad: !!sameinad });
         }, function (e) { res({ error: e || new Error('náði ekki í þjóninn') }); });

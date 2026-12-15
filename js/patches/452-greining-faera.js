@@ -115,6 +115,7 @@
       } else ut.push({ a, ok: false, villa: 'vistaðist ekki — bíður í vistunarbiðröð' });
     }
     try { if (B.haldaVid) B.haldaVid(); } catch (_) {}
+    if (ut.some(x => x.ok)) document.dispatchEvent(new CustomEvent('profill:verk-vistad', { detail: { companyId: coId } }));
     return ut;
   }
 

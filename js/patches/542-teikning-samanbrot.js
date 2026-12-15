@@ -21,7 +21,7 @@
   const KEY = 'teikning_samanbrot';
   const HLUTAR = [
     { k: 'staerd', id: '_sb-staerd', nafn: 'Stærð tækis', fyrir: 'fp-stimpil-staerd-wrap', adeinsTaeki: false },
-    { k: 'nytt', id: '_sb-nytt', nafn: 'Nýtt óskráð og talning', fyrir: 'fp-bunadur', adeinsTaeki: true }
+    { k: 'nytt', id: '_sb-nytt', nafn: '+ Merkja nýtt tæki', fyrir: 'fp-bunadur', adeinsTaeki: true }
   ];
   const stada = {};   // val sem er á leiðinni til þjónsins: { staerd: 1, … }
 

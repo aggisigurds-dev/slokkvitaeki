@@ -150,7 +150,7 @@
   function blank(co, nr) {
     return {
       meta: { nr: nr || '', dags: new Date().toISOString().slice(0, 10), stadur: 'Hafnarfjörður',
-        madur: (function () { try { return localStorage.getItem('bs_employee') || 'Elías'; } catch (_) { return 'Elías'; } })() },
+        madur: (function () { try { return localStorage.getItem('ks_employee') || localStorage.getItem('bs_employee') || 'Brynjar'; } catch (_) { return 'Brynjar'; } })() },
       customer: { nafn: co.nafn || '', kt: fmtKt(co.kennitala), heimili: co.heimilisfang || '',
         umbedid: '', tengi: co['tengiliður'] || co.tengilidur || '' },
       bunadur: BUN_LABELS.map(label => ({ label, iLagi: 0, ekki: 0, vantar: 0, nytt: 0 })).concat(defaultBunadurRows()),
