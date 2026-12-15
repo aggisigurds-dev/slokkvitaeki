@@ -99,7 +99,7 @@
     else if (b === 'breid') localStorage.removeItem('simi_breidd');
     var m = (location.pathname || '').match(/^\/app\/([a-z]+)\/?/);
     var app = m ? m[1] : q.get('app');
-    if (!app || app === 'bilstjori') return;
+    if (!app || app === 'bilstjori' || app === 'kerfisskodun') return;
     if (localStorage.getItem('simi_breidd') === 'mjo') return;
     var stutt = Math.min(screen.width || 0, screen.height || 0);
     // snertitæki = sama skilgreining og touchPrimary í 353 (króm-skalinn) — þær verða að vera sammála
@@ -140,10 +140,10 @@
    app from the path /app/<key>/ (new) or ?app=<key> / ?driver (legacy links). */
 (function(){
   try{
-    var MAN={fjarmal:'/manifest-fjarmal.json',verkefni:'/manifest-verkefni.json',bilstjori:'/manifest-bilstjori.json',brunaholf:'/manifest-brunaholf.json',brunakerfi:'/manifest-brunakerfi.json',boss:'/manifest-boss.json',jarvis:'/manifest-jarvis.json',verkstjorar:'/manifest-verkstjorar.json',skyrslustod:'/manifest-skyrslustod.json',threedwork:'/manifest-threedwork.json',binni:'/manifest-binni.json'};
+    var MAN={fjarmal:'/manifest-fjarmal.json',verkefni:'/manifest-verkefni.json',bilstjori:'/manifest-bilstjori.json',kerfisskodun:'/manifest-kerfisskodun.json',brunaholf:'/manifest-brunaholf.json',brunakerfi:'/manifest-brunakerfi.json',boss:'/manifest-boss.json',jarvis:'/manifest-jarvis.json',verkstjorar:'/manifest-verkstjorar.json',skyrslustod:'/manifest-skyrslustod.json',threedwork:'/manifest-threedwork.json',binni:'/manifest-binni.json'};
     var pm=(location.pathname||'').match(/^\/app\/([a-z]+)\/?/);
     var key=pm?pm[1]:'';
-    if(!key){ var sp=new URLSearchParams(location.search); key=sp.get('app')||''; if(!key&&sp.has('driver')) key='bilstjori'; }
+    if(!key){ var sp=new URLSearchParams(location.search); key=sp.get('app')||''; if(!key&&sp.has('driver')) key='bilstjori'; if(!key&&sp.has('kerfi')) key='kerfisskodun'; }
     // Notenda-búin öpp (261 saveAsApp, lykill byrjar á x): manifestið kemur úr
     // /api/app-manifest?key= — SAMSTUNDIS hér, ekki eftir ræsingu (annars sótti Chrome
     // aðal-manifestið, id "/", og fyrsta uppsetta appið „vann" — 06.09.2026).
@@ -157,13 +157,13 @@
       // 19.09.2026: fallið leggur tákn/liti úr „🎨 Tákn · litur · síður" ofan á kyrrstæða manifestið (sama id/scope).
       if(l) l.setAttribute('href','/api/app-manifest?key='+key);
       var tc=document.querySelector('meta[name="theme-color"]');
-      if(tc&&key==='bilstjori') tc.setAttribute('content','#0a0b0d');
-      var TITLES={fjarmal:'Fjármál',verkefni:'Þjónustuborð',bilstjori:'Bílstjóri',brunaholf:'Brunahólf',brunakerfi:'Brunakerfi',boss:'The Big Boss',jarvis:'J.A.R.V.I.S.',verkstjorar:'Verkstjórar',skyrslustod:'Skýrslu-stöð',threedwork:'3dwork',binni:'Binni Firestarter'};
+      if(tc&&(key==='bilstjori'||key==='kerfisskodun')) tc.setAttribute('content','#0a0b0d');
+      var TITLES={fjarmal:'Fjármál',verkefni:'Þjónustuborð',bilstjori:'Bílstjóri',kerfisskodun:'Kerfisskoðun',brunaholf:'Brunahólf',brunakerfi:'Brunakerfi',boss:'The Big Boss',jarvis:'J.A.R.V.I.S.',verkstjorar:'Verkstjórar',skyrslustod:'Skýrslu-stöð',threedwork:'3dwork',binni:'Binni Firestarter'};
       var at=document.querySelector('meta[name="apple-mobile-web-app-title"]');
       if(at) at.setAttribute('content', TITLES[key]||key);
       try{ document.title=(TITLES[key]||key)+' — Slökkvitæki'; }catch(_){}
       // Sér-merki hvers mini-apps líka á iOS heimaskjá
-      var APPLE={fjarmal:'/img/app-fjarmal-apple.png',verkefni:'/img/app-verkefni-apple.png',bilstjori:'/img/app-bilstjori-apple.png',brunaholf:'/img/app-brunaholf-apple.png',brunakerfi:'/img/app-brunakerfi-apple.png',boss:'/img/app-boss-apple.png'};
+      var APPLE={fjarmal:'/img/app-fjarmal-apple.png',verkefni:'/img/app-verkefni-apple.png',bilstjori:'/img/app-bilstjori-apple.png',kerfisskodun:'/img/app-kerfisskodun-apple.png',brunaholf:'/img/app-brunaholf-apple.png',brunakerfi:'/img/app-brunakerfi-apple.png',boss:'/img/app-boss-apple.png'};
       if(APPLE[key]) document.querySelectorAll('link[rel="apple-touch-icon"],link[rel="apple-touch-icon-precomposed"]').forEach(function(a){a.setAttribute('href',APPLE[key]+'?v=1');});
     }
     // verkstjorar / skyrslustod / threedwork eru í MAN (24.11.2026). Engin iOS-tákn-skrá
@@ -1350,7 +1350,7 @@ var Lanstaeki = {
 <script defer src="/js/patches/254-receipt-sender.js?v=20261120a"></script>
 <script defer src="/js/patches/255-auto-discount.js?v=20261119snz"></script>
 <!-- hibernated 2026-07-09 (rangur dökkur titil-bar úr #260, ekki í comps): 260-global-titlebar.js -->
-<script defer src="/js/patches/261-app-profiles.js?v=20261214a"></script>
+<script defer src="/js/patches/261-app-profiles.js?v=20261214b"></script>
 <script defer src="/js/patches/262-sidebar-polish.js?v=20260705c"></script>
 <script defer src="/js/patches/262-page-editor.js?v=20261211uv"></script>
 <script defer src="/js/patches/319-column-drag.js?v=20261119snz"></script>
@@ -1408,7 +1408,7 @@ var Lanstaeki = {
 <script defer src="/js/patches/270-report-facts-sync.js?v=20260921a"></script>
 <script defer src="/js/patches/271-visit-year-lock.js?v=20261023a"></script>
 <script defer src="/js/patches/272-brunakerfi-yfirlit.js?v=20261125a"></script>
-<script defer src="/js/patches/273-brunakerfi-skyrsla.js?v=20261209ax"></script>
+<script defer src="/js/patches/273-brunakerfi-skyrsla.js?v=20261214a"></script>
 <script defer src="/js/patches/274-brunakerfi-fyrirtaeki.js?v=20261209ax"></script>
 <script defer src="/js/patches/291-brunakerfi-reikningur.js?v=20261209ax"></script>
 <script defer src="/js/patches/292-build-stamp.js?v=20260730a"></script>
@@ -1504,9 +1504,9 @@ var Lanstaeki = {
 <script defer src="/js/patches/371-opna-solu.js?v=20260911a"></script>
 <script defer src="/js/patches/374-teikning-saekja.js?v=20261213c"></script>
 <script defer src="/js/patches/375-teikning-vistun.js?v=20261210lett2"></script>
-<script defer src="/js/patches/383-teikning-hreinsa-3d.js?v=20261210hb1"></script>
+<script defer src="/js/patches/383-teikning-hreinsa-3d.js?v=20261214a"></script>
 <script defer src="/js/patches/433-teikning-merking.js?v=20261210hb1"></script>
-<script defer src="/js/patches/434-teikning-takn.js?v=20261126stb"></script>
+<script defer src="/js/patches/434-teikning-takn.js?v=20261214a"></script>
 <script defer src="/js/patches/436-teikning-sja.js?v=20261119snz"></script>
 <script defer src="/js/patches/435-teikning-gaedi.js?v=20261119snz"></script>
 <script defer src="/js/patches/437-teikning-gluggi.js?v=20261214v3"></script>
@@ -1727,6 +1727,7 @@ var Lanstaeki = {
 <script defer src="/js/patches/526-einn-virkur-hnappur.js?v=20261123a"></script>
 <script defer src="/js/patches/528-simi-rammi.js?v=20261206a"></script>
 <script defer src="/js/patches/545-rekstrarfelog-simi.js?v=20261214simi"></script>
-<script defer src="/js/patches/553-kerfisskodun-app.js?v=20261214c"></script>
+<script defer src="/js/patches/553-kerfisskodun-app.js?v=20261215a"></script>
+<script defer src="/js/patches/564-teikning-simasyn.js?v=20261214c"></script>
 </body>
 </html>
