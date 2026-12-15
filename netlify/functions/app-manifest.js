@@ -49,7 +49,7 @@ export default async (req) => {
     scope: path,
     display: 'standalone',
     // 14.10.2026 (Agnar: „öppin virka ekki í landscape spjaldtölvu, virka bara í portrait"): snúningurinn er opinn.
-    // Aðeins Bílstjóri (manifest-bilstjori.json) læsir í landscape — hann er spjaldtölvuapp í bílnum.
+    // 15.12.2026: Bílstjóri (manifest-bilstjori.json) notar líka „any" svo hann festist ekki á hlið í síma.
     orientation: 'any',
     background_color: dark,
     // Kerfisrammi (stöðustika og Android-hnappar) er svartur. Haus appsins
