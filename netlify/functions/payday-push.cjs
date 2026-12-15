@@ -500,6 +500,17 @@ exports.handler = async (event) => {
 
 // ---- payload builder --------------------------------------------------------
 
+// Greiðslufrestur kúnna (Center Hótel, 15.12.2026: samið um 22 daga). Skilmálinn „Krafa í banka 22 dagar" á staðnum eða félaginu ræður:
+// eindagi = N dagar frá útgáfu, gjalddagi 3 dögum fyrr (sama 3 daga bil og áður). Enginn fjöldi („Staðgreiðsla") eða N < 10 = óbreytt
+// 7 + 3 = 10 dagar, svo „Krafa í banka 10 dagar" (190 félög) og „Staðgreiðsla" (260) fá nákvæmlega sömu daga og áður. Þak 90 daga.
+function greidslufrestDagar(...skilmalar) {
+  for (const t of skilmalar) {
+    const m = /(\d{1,3})\s*dag/i.exec(String(t == null ? '' : t));
+    if (m) { const n = +m[1]; if (n >= 10 && n <= 90) return n; }
+  }
+  return 10;
+}
+
 function buildPayload(sale, customer, opts) {
   const mode = (opts && opts.mode) || 'send'; // 'send' = SENT+afhent · 'draft' = aðeins drög í Payday
   const linur = Array.isArray(sale.linur) ? sale.linur : tryParseJson(sale.linur) || [];
@@ -523,6 +534,12 @@ function buildPayload(sale, customer, opts) {
   // AÐEINS ef kennitala hans passar við kt sölunnar; annars nafn af sölunni.
   const _ktDigits = x => String(x || '').replace(/\D/g, '');
   const _siteOk = !!(_site && _ktDigits(_site.kennitala) && _ktDigits(_site.kennitala) === _ktDigits(ktRaw));
+  // Greiðslufrestur úr skilmála staðarins (aðeins ef kt passar, sama vörn og _siteOk) eða félagsins; 10 dagar = óbreytt 7+3 hér að ofan.
+  const _frDagar = greidslufrestDagar(_siteOk ? _site.greidsluskilmali : '', customer && customer.greidsluskilmali);
+  if (_frDagar !== 10) {
+    due.setTime(today.getTime()); due.setDate(due.getDate() + _frDagar - 3);
+    final.setTime(due.getTime()); final.setDate(final.getDate() + 3);
+  }
   // Netfang getur verið margar tölvupóstföng aðskilin með kommu/semíkommu
   // (t.d. "reikningar@x.is, bokhald@x.is") — Payday hafnar því á kúnna-stofnun.
   // Bókhaldslegt netfang (reikning-/bokhald-/billing-) tekur forgang fram yfir
@@ -685,7 +702,7 @@ async function findBilledTwin(sale) {
   } catch (_) { return null; }
 }
 async function fetchFyrirtaeki(id) {
-  const r = await fetch(`${SUPABASE_URL}/rest/v1/fyrirtaeki?id=eq.${encodeURIComponent(id)}&select=id,nafn,kennitala,netfang,heimilisfang,payday_delivery,skyrsla_med_krofu,bokunarnumer,stadur_nr`, {
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/fyrirtaeki?id=eq.${encodeURIComponent(id)}&select=id,nafn,kennitala,netfang,heimilisfang,payday_delivery,skyrsla_med_krofu,bokunarnumer,stadur_nr,greidsluskilmali`, {
     headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
   });
   if (!r.ok) return null;
@@ -693,7 +710,7 @@ async function fetchFyrirtaeki(id) {
   return rows[0] || null;
 }
 async function fetchCustomerBase(id) {
-  const r = await fetch(`${SUPABASE_URL}/rest/v1/customers_base?id=eq.${encodeURIComponent(id)}&select=id,nafn,kennitala,netfang,heimilisfang,simi`, {
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/customers_base?id=eq.${encodeURIComponent(id)}&select=id,nafn,kennitala,netfang,heimilisfang,simi,greidsluskilmali`, {
     headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
   });
   if (!r.ok) return null;

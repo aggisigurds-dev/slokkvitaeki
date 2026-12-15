@@ -36,7 +36,19 @@ SQL-lestur: Supabase MCP execute_sql (lesaðeins). Kúnnaminnið: `select charli
 (reikningspóstur), Ólafur (fasteignir, Framkvæmdafélagið Skjaldbreið), Pedro (hótelstjóri Þingholts), Steingrímur (hótelstjóri
 Miðgarðs). Guðbjörg (2019–2020) stendur enn sem tengiliður á öllum stöðum í grunni — úrelt.
 
-## Samningar og verð
+## SAMNINGURINN SEM GILDIR (samþykktur í pósti 30.11.–04.12.2026, skráð 15.12.2026) — LESA FYRST
+
+Heimildir: tilboðs-PDF „Tilboð - Center Hótel - Brunaviðvörunarkerfi“ (dags. 02.11., sent 09.11.), slökkvitækjatilboð 13.11. (sent 30.11. með auknum afslætti), póstar Melissu 03.12. og 04.12.2026 (email_digest 99532, 99842). Sami texti stendur efst í Rekstrarfélög → Center Hótel; það er sá sem Agnar les. Agnar 15.12.2026: „farðu eftir skjalinu“ = tilboðs-PDF-ið ræður þegar annað stangast á.
+- **Brunaviðvörunarkerfi:** −20 % af listaverði á ALLAR skoðunarlínur, líka „Samantekt og gerð skoðunarskýrslu“ (16.670 → 13.336). Enginn afsláttur á Akstur (3.000) og Vinnu rafvirkja (14.500/klst.; ekki „Vinna pr. klst.“ 13.200). Hæðarlínur: „+ 6–9 m“ 800, „+ 9 m“ 2.800. Allar línur sama prósenta — engin 22 %. Verð án vsk.
+- **Slökkvitæki:** yfirferð −20 %, hleðsla −25 %, brunaslanga −35 %, reykskynjari −20 %, ný tæki −20 % (afsláttarhópur „Center Hotels“, `discount_tiers` id 2, engin föst verð). Akstur/vinna/uppsetning/„Skýrslugerð og vottun“ 0 %.
+- **Stigleiðsla og sprinkler:** tímavinna án vsk — dagv. 15.870, yfirv. 26.979, akstur 4.890; utan afsláttarhóps.
+- **Greiðslufrestur 22 dagar** (eindagi 22, gjalddagi 19). Skilmálinn „Krafa í banka 22 dagar“ er á customers_base 146, vidskiptavinir 95 og fyrirtaeki 192–201 (nema 1627 og 1750, sem hafa engan). `payday-push.cjs` les hann frá 15.12.2026 (áður fast 7+3 fyrir alla).
+- **Umfang (Melissa 04.12.):** brunakerfi og slökkvitæki öll hótel · stigleiðslur Skjaldbreið, Klöpp, Þingholt, Arnarhvoll, Plaza, Miðgarður, Grandi, Þingholt Apartments · sprinkler Miðgarður + Þingholt Apartments · Skjaldbreið tímabundið lokað.
+- **Skriflegur þjónustusamningur:** ósendur og óundirritaður 15.12.2026 (Melissa bað um hann 03.12.). Verð og afslættir eru trúnaðarmál að ósk Bjarndísar.
+- **Gildra:** gildandi brunakerfisverðlisti („Gera reikning“, `app_settings.brunakerfi_verdlisti`) ber „Samantekt og gerð skoðunarskýrslu“ á 4.990 fyrir ALLA kúnna; tilboð Center segir 16.670 −20 %. Ný Center-skýrsla fær því 4.990 þar til línan er löguð í höndunum. Verðlistanum er EKKI breytt fyrir Center (hann er sameiginlegur).
+- Allt hér að neðan um „föst samningsverð“ (2.600/4.100/2.500), „tvíborgun“, reikningana fjóra á bið, stöðu 27.11. og færslurnar 07.12.–11.12. um brunakerfi „utan afsláttar“ og handsetta skýrslugerð Klappar (3.600) er SAGA, ekki núgildandi verð.
+
+## Samningar og verð (SAGA fram að 04.12.2026 — gildir ekki lengur, sjá kaflann hér að ofan)
 
 - Móðursamningur 16.01.2018 (slökkvitæki/slöngur öll hótel), Grandi 12.01.2021, **brunakerfissamningur 09.11.2022 með 14 mánaða hámarki**
   milli prófana (968–1.036 kr/eining). Rammasamningur 25.03.2026 sendur, **óundirritaður af Center**; Melissa svaraði 30.03 með mynd af
@@ -237,7 +249,11 @@ slóðin er afhent; 1bls: fjarlægja Þverholts-línuna. Saga 2023–2026 skrá�
   - Útkallsdrög nr. 9 á Klöpp („Gera reikning", höfundur „Lota", 09.12.2026, tvær skoðunarlínur) eru líklega prufuleifar
     lotu; ósnert, Agnar ákveður hvort þeim er hent.
 
-Síðast uppfært: 11.12.2026
+- 15.12.2026 · **Samningurinn staðfestur með tilboðs-PDF-inu og allt samræmt.** Skýrslurnar Miðgarður 26-0021 og Klöpp 26-0019 (drög) báru villur sem tilboðið sýndi: skýrslugerð 4.990 (Miðgarður — úr gildandi verðlista) og 3.600 án afsláttar (Klöpp — handsett að fyrirmælum Agnars 11.12), 22 % á bjöllum og skynjurum, stýrieiningar 800 í stað 2.020, „Vinna pr. klst.“ 13.200 í stað „Vinna rafvirkja“ 14.500. Lagað eftir PDF-inu að beiðni Agnars („farðu eftir skjalinu“): skýrslugerð 16.670 −20 %, allar línur 20 %, Miðgarður nú 602.148 án vsk / 746.664 með vsk, Klöpp 177.032 / 219.520. Handsetta 3.600 Klappar (11.12) er því úr gildi. Afrit: `backup_20261215_center_bk_verd`. Textinn efst í Rekstrarfélögum skrifaður upp, spjaldið `rekstrarfelag_notes` leiðrétt, athugasemd afsláttarhópsins og `stadur_kerfi` (stigleiðsla/sprinkler) samræmd; gamli textinn í `backup_20261215_center_texti`. Heimild: Agnar í lotu 15.12.2026.
+  - **Lexía:** verð í skýrslum voru slegin inn/afrituð handvirkt og aldrei borin saman við tilboðið; berðu ALLTAF línur við PDF-ið. „Fastir liðir“ í afsláttarvélinni (akstur, vinna, uppsetning, „skýrslugerð/vottun“) eru EKKI „Samantekt og gerð skoðunarskýrslu“ — hún fær hópafsláttinn.
+  - Ósvarað: F-slökkvitæki fyrir hótelstjórann á Laugavegi 95-99 (beðið 30.11., ítrekað 07.12.); pípari (undirverktaki) spurði um kennitölu fyrir brunaslöngureikninga 08.12.; Þingholt Apartments sprinkler er ekki skráð í `stadur_kerfi`.
+
+Síðast uppfært: 15.12.2026
 
 ## Lærdómur
 
