@@ -154,6 +154,13 @@
     '#companies-main .p2-haus{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:9px 14px;color:#fff;border-radius:14px 14px 0 0;background:' + METAL + ';box-shadow:inset 0 1px 0 rgba(255,255,255,.15);border-bottom:1px solid rgba(255,255,255,.08);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}' +
     '#companies-main .p2-til{height:36px;border-radius:9px;border:0;cursor:pointer;font:600 13px "IBM Plex Sans",system-ui,sans-serif;padding:0 12px;color:#eef1f4;background:linear-gradient(180deg,#3d4048,#1c1e23);outline:1px solid #000;display:inline-flex;align-items:center;gap:6px}' +
     '#companies-main .p2-til.p2-silf{color:#11141c;background:linear-gradient(180deg,#fdfdfe,#e3e7ee);outline:1px solid rgba(20,24,34,.16)}' +
+    '#companies-main .p2-haus .p2-nm{flex:1 1 230px;min-width:0}' +
+    '#companies-main .p2-haus .p2-haus-adgerdir{display:flex;gap:6px;align-items:center;flex:none;margin-left:auto}' +
+    '#companies-main .p2-haus .p2-thjonustustada{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:6px;flex:1 0 100%}' +
+    '#companies-main .p2-haus .p2-thjonustustada :is(.p2-skod,.p2-merkid){padding:7px 10px;gap:6px;min-width:0}' +
+    '#companies-main .p2-haus .p2-thjonustustada :is(.p2-skod,.p2-merkid) b{font-size:15px}' +
+    '#companies-main .p2-haus .p2-thjonustustada small{overflow-wrap:anywhere}' +
+    '#companies-main .p2-haus .p2-samn ._svc-sam{max-width:100%}' +
     '#companies-main .p2-til.p2-gr{color:#fff;background:' + GRAENN + ';outline:1px solid rgba(52,168,98,.55)}' +
     '#companies-main .p2-til:hover{filter:brightness(1.1)}' +
     '#companies-main .p2-mono{width:42px;height:42px;border-radius:10px;flex:none;display:flex;align-items:center;justify-content:center;font:800 18px ' + SERIF + ';background:linear-gradient(145deg,#0d0102 0%,#380506 20%,#6c0d10 43%,#971515 53%,#420607 74%,#100102 100%)}' +
@@ -483,8 +490,11 @@
   var NARROW =
     '#companies-main .p2-haus{flex-wrap:wrap;gap:10px;padding:10px 12px}' +
     '#companies-main .p2-nafn{font-size:20px}' +
-    '#companies-main .p2-nm{flex:1 1 55%!important}' +
-    '#companies-main .p2-skod{order:5;flex:1 0 100%}' +
+    '#companies-main .p2-haus .p2-nm{flex:1 0 100%;order:1}' +
+    '#companies-main .p2-haus .p2-mono{display:none}' +
+    '#companies-main .p2-haus .p2-haus-adgerdir{min-width:0}' +
+    '#companies-main .p2-haus .p2-til{min-height:36px;padding-inline:9px}' +
+    '#companies-main .p2-haus .p2-thjonustustada{order:2;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))}' +
     '#companies-main .p2-glugg{grid-template-columns:1fr;grid-template-rows:none;padding:10px 0}' +
     '#companies-main .p2-mynd,#companies-main .p2-athug,#companies-main .p2-d1,#companies-main .p2-d2,#companies-main .p2-d3{grid-column:1!important;grid-row:auto!important}' +
     '#companies-main .p2-mynd{order:4}#companies-main .p2-athug{order:5;margin-top:0;padding:10px 14px 14px}' +
@@ -751,14 +761,16 @@
          aðeins „Í lagi" og ekkert um HVAÐA þjónustu það á við. Hvert merki ber nú heiti þjónustunnar efst, eins og
          brunakerfismerkið gerði, og stigleiðslan fékk sitt eigið merki (hún var hvergi í hausnum). */
       ? '<div class="p2-skod" data-s="' + skS + '"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#7fe0a8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg><div><div class="t">SLÖKKVITÆKJAÞJÓNUSTA</div><b>' + esc(d.naest ? skTxt : 'Skoðun') + '</b><small>' + (d.sidast ? 'síðast ' + esc(d.sidast) : '') + (d.sidast && d.naest ? ', ' : '') + (d.naest ? 'næst ' + esc(d.naest) : '') + '</small></div></div>' : '';
+    var stodur = skod + bkMerki(d) + udMerki(d) + stMerki(d);
     var lh = '<button type="button" class="p2-til" data-p2="til" aria-label="Til baka">‹ Til baka</button>' +
       '<div class="p2-mono">' + esc(d.mono || (d.nafn || '?').slice(0, 2).toUpperCase()) + '</div>' +
-      '<div class="p2-nm" style="min-width:min(320px,50%);flex:1 1 320px"><h1 class="p2-nafn">' + esc(d.nafn) + '</h1><div class="p2-ktlina">' +
+      '<div class="p2-nm"><h1 class="p2-nafn">' + esc(d.nafn) + '</h1><div class="p2-ktlina">' +
       (d.kt ? '<span>kt. ' + esc(d.kt) + '</span>' : '') +
       d.tenglar.map(function (a) { return '<a class="p2-merki" href="' + esc(a.href) + '" target="_blank" rel="noopener" title="' + esc(a.title) + '">' + esc(a.t) + '</a>'; }).join('') +
       (d.gatt && d.gatt.href ? '<a class="p2-merki" href="' + esc(d.gatt.href) + '" target="_blank" rel="noopener" title="Opna gáttina á þessa eign">' + esc(d.gatt.t) + '</a>' : '') +
       (d.plata ? '<span class="p2-plata" data-st="' + esc(d.plata.st) + '">' + esc(d.plata.t) + '</span>' : '') + '</div>' + samningsTakkar(d) + '</div>' +
-      skod + bkMerki(d) + udMerki(d) + stMerki(d) + '<button type="button" class="p2-til" data-p2="breyta">Breyta</button><button type="button" class="p2-til" data-p2="meira" aria-label="Fleiri aðgerðir" aria-haspopup="menu">⋯</button>';
+      '<div class="p2-haus-adgerdir"><button type="button" class="p2-til" data-p2="breyta">Breyta</button><button type="button" class="p2-til" data-p2="meira" aria-label="Fleiri aðgerðir" aria-haspopup="menu">⋯</button></div>' +
+      (stodur ? '<div class="p2-thjonustustada">' + stodur + '</div>' : '');
     return lh;
   }
 

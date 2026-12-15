@@ -169,6 +169,9 @@
       '#companies-main .p2-mynd .tak .svc-a.bgr{background:linear-gradient(180deg,#3d4048,#1c1e23);color:#eef1f4;border-color:#000;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 2px 6px rgba(0,0,0,.35)}',
       '#companies-main .p2-mynd .tak .svc-a.gr{background:#fff;color:#2b4a6b;border-color:#c0d2e4;box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 1px 3px rgba(10,14,22,.12)}',
       '#companies-main .p2-mynd .tak .svc-a:hover{filter:brightness(1.07)}',
+      '#companies-main .p2-mynd .tak > :is(button,[data-534a]){min-width:0}',
+      '#companies-main .p2-mynd .tak :is(button,.svc-a){min-height:44px;white-space:normal;text-align:center;line-height:1.15;padding-inline:6px}',
+      '#companies-main .p2-mynd .tak [data-tilbuid="1"]::after{content:"";width:8px;height:8px;flex:none;border-radius:50%;background:#35d384;box-shadow:0 0 0 2px #125a3a,0 0 7px #35d38488;margin-inline-start:4px}',
       '#companies-main .p2-mynd .tak .svc-a svg{opacity:.85;flex:none}',
     ].join('\n');
     (document.head || document.documentElement).appendChild(st);
@@ -239,6 +242,83 @@
     } catch (e) { console.warn('[534] ' + kodi, e); return false; }
   }
 
+  const vinnustada = new Map();
+  const ADGERDIR = [
+    ['[data-p2="opna-teikn"]', 'Teikningar', 'Vistaðar teikningar'],
+    ['[data-p2="bgr"]', 'Búnaðargreining', 'Vinnublað með teikningu tiltækt'],
+    ['._greining-takki', 'Greining fasteignar', 'Ítarlegar fasteignaupplýsingar tiltækar']
+  ];
+
+  function merkiVinnustodu(main, stodur) {
+    main.querySelectorAll('.p2-mynd .tak').forEach(tak => {
+      ADGERDIR.forEach(([selector, texti, skyring], i) => {
+        const takki = tak.querySelector(selector);
+        if (!takki) return;
+        if (stodur[i]) {
+          takki.dataset.tilbuid = '1';
+          takki.setAttribute('aria-description', skyring);
+          takki.title = texti + ' — ' + skyring;
+        } else {
+          delete takki.dataset.tilbuid;
+          takki.removeAttribute('aria-description');
+          if (takki.title === texti + ' — ' + skyring) takki.removeAttribute('title');
+        }
+      });
+    });
+  }
+
+  function giltMyndarslod(h) {
+    return !!h && typeof h.image_url === 'string' && /^(https?:\/\/|\/(?!\/))/i.test(h.image_url.trim());
+  }
+
+  function greiningFyllt(x, adr) {
+    const g = x && x.gogn, bygg = g && g.bygg;
+    const lykill = a => String(a || '').normalize('NFC').toLocaleLowerCase('is').replace(/\s+/g, ' ').trim();
+    // Póstnúmer fylgir vistuðu greiningunni þegar það var tiltækt. Forðast samnefnd hús á öðru póstsvæði.
+    const pnr = a => String(a || '').match(/(?:[, ]\s*)([1-9]\d{2})(?:\s|$)/)?.[1];
+    return !!(bygg && bygg.eign && !bygg.oviss && !bygg.eign.oviss &&
+      bygg.skraningartafla && +bygg.m2 > 0 && +bygg.haedir?.ofanjardar > 0 &&
+      lykill(String(g.adr || x.heimilisfang).split(',')[0]) === lykill(adr.split(',')[0]) &&
+      (!pnr(adr) || pnr(adr) === (pnr(g.adr) || String(bygg.eign.postnr || ''))));
+  }
+
+  function lesaVinnustodu(main, fid) {
+    const sb = window.DB && DB.sb;
+    if (!sb) return;
+    const adr = String(company(fid)?.heimilisfang || '').trim();
+    const gata = adr.split(',')[0].trim();
+    const skyndi = vinnustada.get(fid);
+    if (skyndi && skyndi.adr === adr && (skyndi.bidur || Date.now() - skyndi.kl < 60000)) {
+      merkiVinnustodu(main, skyndi.stodur || []);
+      return;
+    }
+    const lota = { adr, bidur: true, kl: Date.now(), stodur: [] };
+    vinnustada.set(fid, lota);
+    merkiVinnustodu(main, []);
+    Promise.allSettled([
+      sb.from('teikning_bord').select('image_url,haedir').eq('company_id', fid).limit(1),
+      sb.from('bunadargreining').select('stada,tki,teikningar').eq('company_id', fid).is('fjarlaegt_at', null).order('id', { ascending: false }).limit(1),
+      gata ? sb.from('fasteign_greining').select('heimilisfang,gogn').eq('tegund', 'eign').ilike('heimilisfang', gata.replace(/[%_]/g, '')).limit(12) : null
+    ]).then(rs => {
+      const radir = x => x.status === 'fulfilled' && x.value && !x.value.error ? x.value.data || [] : [];
+      const t = radir(rs[0])[0], b = radir(rs[1])[0];
+      const haedir = t && Array.isArray(t.haedir) && t.haedir.length ? t.haedir : (t ? [{ nafn: '1. hæð', image_url: t.image_url }] : []);
+      const gluggi = window.BunadargreiningGluggi;
+      const st = [haedir.some(giltMyndarslod), !!gluggi?.prentanlegt(b, haedir), radir(rs[2]).some(x => greiningFyllt(x, adr))];
+      Object.assign(lota, { bidur: false, stodur: st, kl: Date.now() });
+      if (vinnustada.get(fid) === lota && opidFid() === fid && main.querySelector('#p2-haus')) merkiVinnustodu(main, st);
+    });
+  }
+
+  function endurlesaVinnustodu(e) {
+    const fid = opidFid();
+    if (!fid || (e?.detail?.companyId != null && +e.detail.companyId !== fid)) return;
+    vinnustada.delete(fid);
+    festa();
+  }
+  window.addEventListener('focus', endurlesaVinnustodu);
+  document.addEventListener('profill:verk-vistad', endurlesaVinnustodu);
+
   /* ── FESTING Á PRÓFÍLINN ────────────────────────────────────────────────────────────────────────────────
      30.11.2026: engin sjálfstæð rönd lengur (hún var `order:1` beint í #companies-main). Þess í stað tvö lítil
      hreiður inni í því sem 500 teiknar: merkin í kennitölulínunni og aðgerðirnar í takkaröndinni undir myndinni.
@@ -248,7 +328,7 @@
     const main = document.getElementById('companies-main');
     if (!main) return;
     const banner = main.querySelector(':scope > .co-banner');
-    if (!banner) return;                       // ekki prófíll (listinn) — hreiðrin eiga ekki heima þar
+    if (!banner && !main.querySelector('#p2-haus')) return; // ekki prófíll (listinn) — hreiðrin eiga ekki heima þar
     const fid = opidFid();
     if (!fid) return;
     injectCss();
@@ -278,6 +358,7 @@
       const ah = aHtml(fid);
       if (a._h !== ah) { a._h = ah; a.innerHTML = ah; }
     });
+    if (main.querySelector('.p2-mynd .tak')) lesaVinnustodu(main, fid);
   }
   let _tilraunir = 0;
   function vakta() {
