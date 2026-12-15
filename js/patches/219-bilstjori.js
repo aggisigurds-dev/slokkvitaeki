@@ -62,17 +62,17 @@
   function getBsZoom() {
     try {
       const n = parseInt(localStorage.getItem(ZOOM_KEY) || '100', 10);
-      return Number.isFinite(n) ? Math.max(70, Math.min(150, n)) : 100;
+      return Number.isFinite(n) ? Math.max(85, Math.min(150, n)) : 100;
     } catch (_) { return 100; }
   }
   function applyBsZoom(pct) {
-    const z = Math.max(70, Math.min(150, Math.round(pct / 5) * 5));
+    const z = Math.max(85, Math.min(150, Math.round(pct / 5) * 5));
     try { localStorage.setItem(ZOOM_KEY, String(z)); } catch (_) {}
     if (document.body.classList.contains('bs-active') || LOCKED) {
       document.documentElement.style.zoom = z === 100 ? '' : String(z / 100);
     }
     document.querySelectorAll('._bs-zpct').forEach(el => { el.textContent = z + '%'; });
-    document.querySelectorAll('._bs-zbtn[data-dz="-5"]').forEach(b => { b.disabled = z <= 70; });
+    document.querySelectorAll('._bs-zbtn[data-dz="-5"]').forEach(b => { b.disabled = z <= 85; });
     document.querySelectorAll('._bs-zbtn[data-dz="5"]').forEach(b => { b.disabled = z >= 150; });
     return z;
   }
@@ -80,7 +80,7 @@
     const z = getBsZoom();
     return '<div class="_bs-zbar" aria-label="Skjáskali">' +
       '<span class="_bs-zlbl">🔍 Stærð</span>' +
-      '<button type="button" class="_bs-zbtn" data-dz="-5" aria-label="Minnka"' + (z <= 70 ? ' disabled' : '') + '>−</button>' +
+      '<button type="button" class="_bs-zbtn" data-dz="-5" aria-label="Minnka"' + (z <= 85 ? ' disabled' : '') + '>−</button>' +
       '<button type="button" class="_bs-zpct" data-dz="0" title="Endurstilla í 100%">' + z + '%</button>' +
       '<button type="button" class="_bs-zbtn" data-dz="5" aria-label="Stækka"' + (z >= 150 ? ' disabled' : '') + '>+</button>' +
     '</div>';
@@ -744,6 +744,7 @@
 .bt .topbar__sub{font-family:var(--mono);font-size:11.5px;color:rgba(255,255,255,.5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* 09.12.2026: pin-takkarnir + hinir hnapparnir yfirfylltu hausinn á mjóum skjá og textinn flæddi yfir þá. Þéttum. */
 html:not(.bs-tafla) #view-bilstjori .bt .topbar{gap:6px!important;padding:11px 12px!important}
+html:not(.bs-tafla) #view-bilstjori .bt .topbar__title{font-size:14.5px}
 html:not(.bs-tafla) #view-bilstjori .bt .topbar>.icon-btn:first-child{display:none}   /* 🚚-tákn falið á síma — pláss fyrir titil */
 #view-bilstjori .bt .topbar .icon-btn{width:36px;height:36px;flex:none}
 #view-bilstjori .bt ._bs-viewpin{gap:1px;padding:2px}
@@ -920,6 +921,7 @@ html:not(.bs-tafla) #view-bilstjori .bt .stop__nameline{padding-right:102px}
 html:not(.bs-tafla) #view-bilstjori .bt ._bs-man{position:absolute!important;top:10px;right:10px;z-index:3;height:24px;background:rgba(255,255,255,.96);box-shadow:0 2px 8px rgba(0,0,0,.28);border-color:rgba(20,24,34,.22)}
 html:not(.bs-tafla) #view-bilstjori #_bs-vakt,html:not(.bs-tafla) #view-bilstjori #_bs-syn{display:none!important}
 html:not(.bs-tafla) #view-bilstjori #_bs-mapwrap{overflow:hidden}
+html:not(.bs-tafla) #view-bilstjori .map{height:190px!important;max-height:190px!important}
 .bt .field{width:100%;resize:none;padding:11px 13px;border-radius:11px;border:1px solid rgba(20,24,34,.14);background:#f6f8fb;color:#141822;font-family:inherit;font-size:13.5px;outline:none}
 .bt .card--alert{border:1px solid #f3c6c4;background:linear-gradient(180deg,#fff,#fdf1f1)}
 .bt .card--alert .field{background:#fff}
@@ -936,8 +938,9 @@ html:not(.bs-tafla) #view-bilstjori #_bs-mapwrap{overflow:hidden}
    að síðustu línur listans hverfi aldrei undir dokkinn. */
 ._bs-sheet .dock{position:fixed!important;left:0!important;right:0!important;bottom:var(--simi-dock-h,0px)!important;max-width:100%!important;margin:0!important;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))!important;z-index:40}
 ._bs-sheet{padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))!important}
+._bs-sheet ._bs-zbar{position:sticky;top:60px;z-index:24}
 /* ‹ Til baka: skýr, ≥44px snertiflötur efst til vinstri á spjaldinu */
-._bs-sheet ._bs-back{width:auto;min-width:44px;min-height:44px;padding:0 12px;font-size:15px;font-weight:700;gap:2px;white-space:nowrap}
+._bs-sheet ._bs-back{width:auto;min-width:44px;min-height:44px;padding:0 12px;margin-left:2px;font-size:15px;font-weight:700;gap:2px;white-space:nowrap}
 
 /* ── overlay mechanics + gap-fillers (not part of the theme) ── */
 /* .screen / .screen--wide sit ON the .bt root itself, so the descendant form
@@ -945,7 +948,7 @@ html:not(.bs-tafla) #view-bilstjori #_bs-mapwrap{overflow:hidden}
 .bt.screen{max-width:100%;margin:0 auto;min-height:100vh;background:var(--page);padding-bottom:96px}
 .bt.screen--wide{max-width:900px}
 @media (min-width:1100px){ .bt.screen{max-width:440px} }
-#${VIEW_ID}{position:fixed!important;inset:0!important;bottom:var(--simi-dock-h,0px)!important;z-index:1000;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#41454d}
+#${VIEW_ID}{position:fixed!important;inset:0!important;bottom:var(--simi-dock-h,0px)!important;z-index:1000;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;background:#41454d}
 /* 03.11.2026 (útlitsúttekt): ?app=bilstjori er standalone (261) — engin #_app-hdr og engin #_app-nav, en 316 setur samt body.appmode.
    Reglurnar hér miðuðu við 50 px haus og 84 px botnstiku → 50 px tóm ræma efst og 84 px neðst (mælt 375×812: view top 50, bottom 728).
    Þær gilda því ekki í data-app="bilstjori". */
@@ -958,6 +961,9 @@ body.appmode:not(.appmode-nonav):not([data-app="bilstjori"]) #${VIEW_ID}{bottom:
 body.appmode:not(.appmode-nonav):not([data-app="bilstjori"]) #${VIEW_ID} .bt .dock,body.appmode:not(.appmode-nonav):not([data-app="bilstjori"]) #${VIEW_ID} .dock{bottom:var(--bs-navh,84px)!important}
 body.appmode:not(.appmode-nonav):not([data-app="bilstjori"]) ._bs-sheet{top:var(--bs-hdrh,50px)!important;bottom:var(--bs-navh,84px)!important}
 body.appmode:not(.appmode-nonav):not([data-app="bilstjori"]) ._bs-sheet .dock{bottom:var(--bs-navh,84px)!important}
+body.driver-mode{--simi-dock-h:0px!important}
+body.driver-mode #_simi-dock,body.driver-mode #_simi-dock *,
+body.bs-active #_simi-dock,body.bs-active #_simi-dock *{display:none!important;visibility:hidden!important;pointer-events:none!important;height:0!important}
 body.bs-active{overflow:hidden}
 body.bs-active > .topbar,body.bs-active nav.view-nav,body.bs-active .sidebar{display:none!important}
 /* Hide the app's global floating chrome so it never leaks OVER the locked
@@ -971,7 +977,7 @@ body.bs-active #_mnav_drawer,body.bs-active #_mnav_scrim,body.bs-active #_mobnav
 body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore{display:none!important}
 /* the app's .topbar IS the sidebar (position:fixed/width/min-height/flex-direction:column !important) — neutralise that hijack of OUR nested topbars */
 #${VIEW_ID} .topbar,._bs-sheet .topbar{position:sticky!important;top:0!important;left:auto!important;right:auto!important;bottom:auto!important;width:100%!important;max-width:none!important;box-sizing:border-box!important;min-height:0!important;height:auto!important;flex-direction:row!important;display:flex!important;transform:none!important;z-index:25!important}
-._bs-sheet{position:fixed;inset:0;bottom:var(--simi-dock-h,0px);z-index:1100;overflow-y:auto;-webkit-overflow-scrolling:touch;transform:translateX(100%);transition:transform .24s cubic-bezier(.32,.72,0,1);background:#41454d}
+._bs-sheet{position:fixed;inset:0;bottom:var(--simi-dock-h,0px);z-index:1100;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;transform:translateX(100%);transition:transform .24s cubic-bezier(.32,.72,0,1);background:#41454d}
 ._bs-sheet.in{transform:translateX(0)}
 .bt .map #_bs-mapcanvas{position:absolute;inset:0;width:100%;height:100%}
 .bt .leaflet-container{background:#e9eaee;font-family:var(--font)}
@@ -1071,10 +1077,10 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
     reflectViewPin();
   }
   function reflectViewPin() {
-    const vm = document.documentElement.getAttribute('data-viewmode');
+    const isTafla = document.documentElement.classList.contains('bs-tafla');
     const s = document.getElementById('_bs-vp-sim'), t = document.getElementById('_bs-vp-tafla');
-    if (s) s.classList.toggle('is-on', vm === 'mobile');
-    if (t) t.classList.toggle('is-on', vm === 'table' || vm === 'desktop');
+    if (s) s.classList.toggle('is-on', !isTafla);
+    if (t) t.classList.toggle('is-on', isTafla);
   }
   // Vistun sýnastillinga bílstjórans (röðun + kort-samanbrot) á þjóninn (AppSettings.bilstjori_prefs) svo þær
   // haldist milli endurhleðslna og samstillist milli véla (SAMSTILLT-reglan 15.10 — útlitsval fer á þjón, ekki

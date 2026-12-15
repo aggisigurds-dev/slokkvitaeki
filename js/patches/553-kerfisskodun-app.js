@@ -148,17 +148,17 @@
   function getZoom() {
     try {
       const n = parseInt(localStorage.getItem(ZOOM_KEY) || '100', 10);
-      return Number.isFinite(n) ? Math.max(70, Math.min(150, n)) : 100;
+      return Number.isFinite(n) ? Math.max(85, Math.min(150, n)) : 100;
     } catch (_) { return 100; }
   }
   function applyZoom(pct) {
-    const z = Math.max(70, Math.min(150, Math.round(pct / 5) * 5));
+    const z = Math.max(85, Math.min(150, Math.round(pct / 5) * 5));
     try { localStorage.setItem(ZOOM_KEY, String(z)); } catch (_) {}
     if (document.body.classList.contains('ks-active') || LOCKED) {
       document.documentElement.style.zoom = z === 100 ? '' : String(z / 100);
     }
     document.querySelectorAll('._ks-zpct').forEach(el => { el.textContent = z + '%'; });
-    document.querySelectorAll('._ks-zbtn[data-dz="-5"]').forEach(b => { b.disabled = z <= 70; });
+    document.querySelectorAll('._ks-zbtn[data-dz="-5"]').forEach(b => { b.disabled = z <= 85; });
     document.querySelectorAll('._ks-zbtn[data-dz="5"]').forEach(b => { b.disabled = z >= 150; });
     return z;
   }
@@ -167,7 +167,7 @@
     return '<div class="_ks-zbar" aria-label="Skjáskali">' +
       '<span class="_ks-zlbl">🔍 Stærð</span>' +
       (withFold ? '<button type="button" class="_ks-zpct" id="_ks-foldall" style="margin-right:4px" title="Fella saman eða opna alla reiti">⊟ Fella allt</button>' : '') +
-      '<button type="button" class="_ks-zbtn" data-dz="-5" aria-label="Minnka"' + (z <= 70 ? ' disabled' : '') + '>−</button>' +
+      '<button type="button" class="_ks-zbtn" data-dz="-5" aria-label="Minnka"' + (z <= 85 ? ' disabled' : '') + '>−</button>' +
       '<button type="button" class="_ks-zpct" data-dz="0" title="Endurstilla í 100%">' + z + '%</button>' +
       '<button type="button" class="_ks-zbtn" data-dz="5" aria-label="Stækka"' + (z >= 150 ? ' disabled' : '') + '>+</button>' +
     '</div>';
@@ -190,7 +190,7 @@
       'body.ks-active{overflow-x:hidden;background:#0b0e14}',
       'html body.ks-active > .topbar,html body.ks-active nav.view-nav,html body.ks-active .sidebar,html body.ks-active #bstal-banner,html body.ks-active #_simi-dock,html body.ks-active #_simi-dock *,html body.ks-active .simi-dock,html body.ks-active .sa494,html body.ks-active #pat-launch,html body.ks-active #cg-sk-trigger,html body.ks-active #_dst-btn,html body.ks-active #qr-fab,html body.ks-active #_slokk_langbtn,html body.ks-active #_mnav_btn,html body.ks-active #_mobnav_btn,html body.ks-active #_slokk_hamb,html body.ks-active .mobile-nav-toggle,html body.ks-active .mobile-nav-backdrop,html body.ks-active .mobile-nav-drawer,html body.ks-active #_mnav_drawer,html body.ks-active #_mnav_scrim,html body.ks-active #_mobnav_drawer,html body.ks-active #_ad-aibtn,html body.ks-active .ad-panel,html body.ks-active #bstal-restore,html body.ks-active:not(.appmode) #_app-hdr,html body.ks-active:not(.appmode) #_app-nav,html body.ks-active[data-app="kerfisskodun"] #_app-hdr,html body.ks-active[data-app="kerfisskodun"] #_app-nav{display:none!important;visibility:hidden!important;pointer-events:none!important}',
       'html body.ks-active #modal-floorplan{z-index:3000!important}',
-      '#view-kerfisskodun{display:none;position:fixed;inset:0;z-index:1000;width:100%;box-sizing:border-box;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#0b0e14;color:#0f172a;font-family:' + SANS + ';padding-bottom:82px}',
+      '#view-kerfisskodun{display:none;position:fixed;inset:0;z-index:1000;width:100%;box-sizing:border-box;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;background:#0b0e14;color:#0f172a;font-family:' + SANS + ';padding-bottom:82px}',
       'body.appmode:not([data-app="kerfisskodun"]) #view-kerfisskodun{top:50px!important}',
       'body.appmode:not(.appmode-nonav):not([data-app="kerfisskodun"]) #view-kerfisskodun{bottom:74px!important}',
       'body.appmode:not([data-app="kerfisskodun"]) ._ks-sheet{top:50px!important}',
@@ -229,7 +229,7 @@
       '._ks-cact a,._ks-cact button{flex:1;height:40px;padding:0 4px;border:0;border-right:1px solid #e2e8f0;background:transparent;font:700 11.5px ' + SANS + ';color:#1e293b;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;text-decoration:none;white-space:nowrap}',
       '._ks-cact :last-child{border-right:0}',
       '._ks-cact ._go{flex:1.25;background:linear-gradient(145deg,#090d16,#1e293b);color:#fff}',
-      '._ks-sheet{position:fixed;inset:0;z-index:1100;background:#eef2f7;overflow-y:auto;padding-bottom:96px;font-family:' + SANS + '}',
+      '._ks-sheet{position:fixed;inset:0;z-index:1100;background:#eef2f7;overflow-y:auto;touch-action:pan-x pan-y;padding-bottom:96px;font-family:' + SANS + '}',
       '._ks-eign{background:radial-gradient(90% 80% at 12% 0%,rgba(148,163,184,.14) 0%,transparent 60%),linear-gradient(180deg,#121621 0%,#0b0e15 100%);border:1px solid rgba(255,255,255,.12);border-radius:13px;padding:0;overflow:hidden;color:#eef1f4;display:flex;flex-direction:column}',
       '._ks-eign > ._ks-bbody{padding:2px 10px 10px;display:flex;flex-direction:column;gap:8px}',
       '._ks-eign-mynd{position:relative;border-radius:10px;overflow:hidden;height:146px;background:#080a0f;border:1px solid rgba(255,255,255,.12);cursor:pointer}',
@@ -247,7 +247,8 @@
       '._ks-doc-row{display:flex;align-items:center;gap:9px;padding:9px 12px;border:0;border-bottom:1px solid #f1f5f9;background:#fff;text-align:left;cursor:pointer;font-family:' + SANS + '}',
       '._ks-doc-row:last-child{border-bottom:0}',
       '._ks-doc-row:disabled{opacity:.5;cursor:default}',
-      '._ks-sbody{max-width:720px;margin:0 auto;padding:10px 12px;display:flex;flex-direction:column;gap:10px}',
+      '._ks-sbody{max-width:720px;margin:0 auto;padding:10px 12px;display:flex;flex-direction:column;gap:10px;overflow-x:hidden;box-sizing:border-box}',
+      '._ks-sbody>*{min-width:0;max-width:100%}',
       '._ks-box{background:#fff;border-radius:12px;border:1px solid rgba(15,23,42,.16);box-shadow:0 4px 12px -6px rgba(15,23,42,.2);overflow:hidden}',
       '._ks-bhdr{display:flex;align-items:center;gap:7px;padding:9px 11px;color:#fff;font:700 12.5px ' + SANS + ';box-shadow:inset 0 1px 0 rgba(255,255,255,.2);cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}',
       '._ks-bhdr._light{background:linear-gradient(180deg,#ffffff,#f1f5f9);color:#1e293b;box-shadow:none;border-bottom:1px solid #e2e8f0;font-size:12px}',
@@ -283,7 +284,7 @@
       '._ks-dock ._vinn.is-on{background:linear-gradient(145deg,#041f10,#15753e);border-color:#4ade80}',
       '._ks-field{width:100%;box-sizing:border-box;height:36px;padding:0 9px;border-radius:8px;border:1px solid #cbd5e1;font:500 13px ' + SANS + ';color:#0f172a;background:#fff}',
       '._ks-lbl{font:700 9.5px ' + MONO + ';letter-spacing:.08em;text-transform:uppercase;color:#64748b;margin-bottom:3px}',
-      '._ks-bline{display:grid;grid-template-columns:26px minmax(0,1fr) 54px 86px;gap:5px;align-items:center;padding:7px 10px;border-top:1px solid #e2e8f0}',
+      '._ks-bline{display:grid;grid-template-columns:24px minmax(0,1fr) 48px 74px;gap:5px;align-items:center;padding:7px 8px;border-top:1px solid #e2e8f0}',
       '._ks-bdel{width:25px;height:25px;padding:0;border-radius:7px;border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;font:800 12px ' + SANS + ';cursor:pointer;display:inline-flex;align-items:center;justify-content:center}',
       '._ks-pillbtn{height:34px;padding:0 10px;border-radius:8px;border:1px solid #cbd5e1;background:linear-gradient(180deg,#fff,#f1f5f9);color:#0f172a;font:700 12px ' + SANS + ';cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}'
     ].join('\n');
@@ -1372,7 +1373,7 @@
     const md = (skodunarmadur && skodunarmadur !== 'Elías') ? skodunarmadur : madur();
     const sum = [fmtSidast(dg) || dg, md].filter(Boolean).join(' · ');
     return '<div class="_ks-box' + (isCol(st, 'meta') ? ' _collapsed' : '') + '" data-sec="meta">' +
-      secHdr('📅 DAGS. & SKOÐUNARMAÐUR', 'light', '<span id="_ks-meta-sum" style="font:600 11px ' + MONO + ';color:#64748b">' + esc(sum) + '</span>') +
+      secHdr('📅 SKOÐUN', 'light', '<span id="_ks-meta-sum" style="font:600 11px ' + MONO + ';color:#64748b;white-space:nowrap">' + esc(sum) + '</span>') +
       '<div class="_ks-bbody" style="padding:10px 12px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px">' +
         '<div style="min-width:0"><div class="_ks-lbl">DAGSETNING</div><input id="_ks-dags" type="date" class="_ks-field" style="min-width:0" value="' + esc(dg) + '"></div>' +
         '<div style="min-width:0"><div class="_ks-lbl">SKOÐUNARMAÐUR</div><input id="_ks-madur" type="text" list="_ks-emp-dl" class="_ks-field" style="min-width:0" value="' + esc(md) + '" placeholder="Brynjar">' +

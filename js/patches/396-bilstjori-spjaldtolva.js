@@ -34,6 +34,7 @@
   // tölvuútgáfu (~1230px) sýni samt síma-útlit. Pin-takkar í 219 setja viewmode (SlokkViewMode.apply). html.bs-tafla
   // merkir að spjaldtölvu-útlit sé virkt; 219 gátar síma-reglur á html:not(.bs-tafla).
   function erTafla() {
+    if (window.innerWidth < 760) return false;
     try {
       const vm = document.documentElement.getAttribute('data-viewmode');
       if (vm === 'mobile') return false;

@@ -88,7 +88,7 @@
      zoom"): gólfið var fast 30 % og klípa út fór þangað í einu vetfangi. Nú er til EIN lægsta stærð fyrir síma og eina fyrir tölvu
      (vistuð á þjóninum í simi_sidustaerd.golf.{simi,tolva}, sjálfgefið 50 %), valin í Stærð-blaðinu. Sleðinn, −, vistaðar stærðir og
      klípa út fara aldrei neðar. Stærð sem er þegar undir gólfinu (óstillt síða) minnkar ekki frekar við klípu — gólfið hækkar hana ekki. */
-  const GOLF_SJALFG = 0.5, GOLF_VAL = [0.4, 0.5, 0.6, 0.7];
+  const GOLF_SJALFG = 0.75, GOLF_VAL = [0.65, 0.75, 0.85, 1.0];
   const golfBida = {};     // vistun á leið til þjónsins: { simi:0.6 }
   function golf() {
     const fl = flokkur();
@@ -425,6 +425,7 @@
         + 'min-width:38px;height:30px;padding:0 9px;border-radius:8px;border:1px solid #000;background:' + MALMUR + ';color:' + GULL + ';'
         + 'font:700 13px/28px ' + DISP + ';letter-spacing:.02em;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 4px 12px -6px rgba(0,0,0,.6);touch-action:manipulation}',
       '#' + AA_ID + '.synt{display:block}',
+      'body.appmode #' + AA_ID + '{display:none!important}',
 
       /* ── BLAÐIÐ ── */
       P + '{position:fixed;right:8px;top:var(--sz-pnl-top,56px);z-index:2147483601;box-sizing:border-box;'
