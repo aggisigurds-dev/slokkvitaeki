@@ -922,6 +922,7 @@ html:not(.bs-tafla) #view-bilstjori .bt ._bs-man{position:absolute!important;top
 html:not(.bs-tafla) #view-bilstjori #_bs-vakt,html:not(.bs-tafla) #view-bilstjori #_bs-syn{display:none!important}
 html:not(.bs-tafla) #view-bilstjori #_bs-mapwrap{overflow:hidden}
 html:not(.bs-tafla) #view-bilstjori .map{height:190px!important;max-height:190px!important}
+html:not(.bs-tafla) #view-bilstjori #_bs-mapcanvas{min-height:0!important;height:100%!important}
 .bt .field{width:100%;resize:none;padding:11px 13px;border-radius:11px;border:1px solid rgba(20,24,34,.14);background:#f6f8fb;color:#141822;font-family:inherit;font-size:13.5px;outline:none}
 .bt .card--alert{border:1px solid #f3c6c4;background:linear-gradient(180deg,#fff,#fdf1f1)}
 .bt .card--alert .field{background:#fff}
