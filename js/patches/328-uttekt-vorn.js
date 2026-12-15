@@ -172,7 +172,12 @@
     const c = { hlutlaust: ['rgba(246,181,69,.14)', '#f6b545'],
                 gult:      ['#fde68a', '#7c4a03'],
                 raudt:     ['#fecaca', '#7f1d1d'],
-                graent:    ['#bbf7d0', '#14532d'] }[tone] || ['rgba(255,255,255,.12)', '#e7ebf2'];
+                graent:    ['#bbf7d0', '#14532d'],
+                // 15.12.2026 (Agnar, skjámynd: „mættu verða bara svona dark green metal eins og fyrir neðan,, þetta
+                // lýtur frekar út eins og það eigi eftir að útbúa bæði" — skýrsla TIL og reikningur gerður litu út eins
+                // og þau vantaði enn): fallback-litur hér er aðeins fyrir utan Brunastál; málmblærinn sjálfur (gradient,
+                // umgjörð) er í 412-skyrsla-samantekt.js á [data-tone="malmur"], sama máni og „Búa til úttektarskýrslu".
+                malmur:    ['#16783f', '#fff'] }[tone] || ['rgba(255,255,255,.12)', '#e7ebf2'];
     // 02.10.2026 (Agnar: efri hlutinn eins og á brunakerfi — plöturnar hvítar með lituðum punkti uppi í horninu):
     // data-tone segir 412 hvaða punkt platan fær, og táknið fremst fer í eigin span (._uv-tk) svo Brunastáls-hausinn
     // geti falið það án þess að snerta textann. Utan Brunastáls lítur pillan út eins og áður.
@@ -185,10 +190,12 @@
   function stripHtml(st, year) {
     if (!st) return pill('⏳ athuga stöðu ' + year + '…', 'hlutlaust');
     const parts = [];
-    // 24.09 (Agnar: „þegar ég bý til úttektarskýrslu getuðu látið merkið verða grænt"):
-    // skýrsla sem er TIL er græn, ekki gul — gult er fyrir reikning sem bíður.
+    // 24.09 (Agnar: „þegar ég bý til úttektarskýrslu getuðu látið merkið verða grænt"): skýrsla sem er TIL er lituð,
+    // ekki hlutlaus — hlutlaust er fyrir það sem vantar enn.
+    // 15.12.2026 (Agnar): bæði merkin verða „malmur" (dökkgrænn málmblær, sama og búinn-takkinn) um leið og skýrslan
+    // er TIL og reikningur er til — áður litu þau út eins og enn ætti eftir að útbúa þau (grænt/hvítt og gult/rautt).
     parts.push(st.skyrsla
-      ? pill('📄 Úttektarskýrsla ' + year + ' — TIL' + (dmy(st.skyrsla.dags) ? ' (' + dmy(st.skyrsla.dags) + ')' : ''), 'graent')
+      ? pill('📄 Úttektarskýrsla ' + year + ' — TIL' + (dmy(st.skyrsla.dags) ? ' (' + dmy(st.skyrsla.dags) + ')' : ''), 'malmur')
       : pill('📄 Úttektarskýrsla ' + year + ' — vantar', 'hlutlaust'));
     if (st.reikningur) {
       const r = st.reikningur;
@@ -198,14 +205,14 @@
         const sp = r.skjal.stolpi;
         const st2 = sp === 'greitt' ? 'Stólpi · greitt' : sp === 'opid_vid_yfirtoku' ? 'Stólpi · fyrri eig.' : 'skráður';
         parts.push(pill('🧾 Reikningur ' + year + ' — ' + esc(r.num) + (r.samtals != null ? ' · ' + kr(r.samtals) : '') + ' · ' + st2,
-                        sp === 'greitt' ? 'raudt' : 'gult'));
+                        'malmur'));
         return parts.concat(ktPills(st)).join(' ');
       }
       const stada = greitt ? 'GREITT' + (dmy(r.greitt) ? ' ' + dmy(r.greitt) : '')
                   : (r.krafa_sent || pd === 'SENT') ? 'krafa send' + (dmy(r.krafa_sent) ? ' ' + dmy(r.krafa_sent) : '')
                   : 'krafa ekki send';
       parts.push(pill('🧾 Reikningur ' + year + ' — ' + esc(r.num) + ' · ' + kr(r.samtals) + ' · ' + stada,
-                      greitt ? 'raudt' : 'gult'));
+                      'malmur'));
     } else {
       parts.push(pill('🧾 Reikningur ' + year + ' — enginn', 'hlutlaust'));
     }
