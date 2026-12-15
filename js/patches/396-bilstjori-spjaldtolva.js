@@ -76,7 +76,7 @@
       // Hæðin verður að fara á `.map`-umgjörðina: 219 setur
       // `.bt .map #_bs-mapcanvas{position:absolute;inset:0}` svo striginn fylgir
       // henni. Fyrsta atlagan setti hæð á strigann sjálfan og kortið stóð tómt.
-      'html body #view-bilstjori ._bs-root .map{height:calc(100vh - 268px)!important;min-height:420px!important;border-radius:2px!important;overflow:hidden!important}',
+      'html.bs-tafla body #view-bilstjori ._bs-root .map{height:calc(100vh - 268px)!important;min-height:420px!important;border-radius:2px!important;overflow:hidden!important}',
       'html body #view-bilstjori #_bs-mapcanvas{border-radius:2px!important}',
 
       // ── 07.10.2026 (Agnar: „taka út Agnar og Hákon kassana, hafa bara nafnið í þessu rauða, lækka hæðina á

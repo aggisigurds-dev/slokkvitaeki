@@ -72,6 +72,7 @@
       '#' + ID + '{position:fixed;right:8px;top:var(--zs-top,8px);z-index:2147483599;display:none;',
       'align-items:center;gap:6px;font-family:' + SANS + ';-webkit-tap-highlight-color:transparent}',
       '#' + ID + '.synt{display:flex}',
+      'body.appmode #' + ID + '{display:none!important}',
       '#' + ID + ' .zs-pilla{min-width:46px;height:30px;padding:0 10px;border-radius:8px;border:1px solid #000;',
       'background:' + MALMUR + ';color:#f6e7b8;font:800 13px/28px ' + DISP + ';',
       'font-variant-numeric:lining-nums tabular-nums;position:relative;',
