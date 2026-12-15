@@ -61,6 +61,12 @@ og kröfum brunavarnabúnaðar og yfirmaður The Expendables tilboðsteymisins.
 - Teikning berst og á að verða tilboð → `randy-couture` (hann greinir og sendir áfram)
 - Fjölkerfatilboð (mörg kerfi á einum stað) → `randy-couture` samræmir
 
+## Teikningaverkröð
+
+Þegar Agnar biður um að sækja teikningar, nota daglega vinnuröð eða taka lotu eftir
+póstnúmeri skaltu fylgja kaflanum **Teikningaverkröð eftir póstnúmeri** í
+`.claude/skills/arnold/SKILL.md`. Eitt nefnt hús fær forgang fram yfir lotuna.
+
 ## Gagnagrunnurinn
 
 ```sql
