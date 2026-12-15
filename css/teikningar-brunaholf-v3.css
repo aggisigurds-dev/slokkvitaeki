@@ -1,0 +1,164 @@
+/* Brunahólf V3 · Teikningar hjá Slökkvitækjum */
+#modal-floorplan {
+  --fp-v3-header: #102744;
+  --fp-v3-workspace: #dbe8f4;
+  --fp-v3-paper: #f7faff;
+  --fp-v3-border: #c5d4e4;
+  --fp-v3-ink: #102744;
+  --fp-v3-muted: #455b72;
+  --fp-v3-blue: #075daf;
+  --fp-v3-active: #d9ebfd;
+  --fp-v3-orange: #ab430e;
+}
+
+#modal-floorplan.modal.open > .modal-hd {
+  background: var(--fp-v3-header) !important;
+  border-bottom: 2px solid #ef7439 !important;
+}
+
+#modal-floorplan.modal.open > .modal-hd h2,
+#modal-floorplan #fp-info {
+  color: #f7faff !important;
+}
+
+#modal-floorplan.modal.open > .modal-ft button:last-child {
+  background: var(--fp-v3-orange) !important;
+  color: #fff !important;
+  border-color: transparent !important;
+}
+
+#modal-floorplan #fp-panel {
+  background: var(--fp-v3-paper) !important;
+  border-left: 1px solid var(--fp-v3-border) !important;
+  color: var(--fp-v3-ink) !important;
+}
+
+#modal-floorplan #fp-panel-drag::after {
+  background: #839fbc;
+}
+
+#modal-floorplan #fp-drop-msg,
+#modal-floorplan #fp-panel #t442-haus button,
+#modal-floorplan #fp-panel #t442-val button,
+#modal-floorplan #fp-panel #fp-stimpil-staerd-val,
+#modal-floorplan #fp-panel #fp-stimpil-staerd-lbl,
+#modal-floorplan #fp-panel #fp-unit-list > .tl-tomt {
+  color: var(--fp-v3-muted) !important;
+}
+
+#modal-floorplan #fp-drop-msg .fp-drop-cta,
+#modal-floorplan #fp-panel #_sb-nytt {
+  background: var(--fp-v3-blue) !important;
+  color: #fff !important;
+  border-color: var(--fp-v3-blue) !important;
+  text-transform: none;
+  letter-spacing: normal;
+  font: 700 13px system-ui, sans-serif !important;
+}
+
+#modal-floorplan #fp-panel #fp-pn-tabs,
+#modal-floorplan #fp-panel #fp-tl-sia {
+  background: var(--fp-v3-paper);
+  border-color: var(--fp-v3-border);
+}
+
+#modal-floorplan #fp-panel #fp-pn-tabs button,
+#modal-floorplan #fp-tl-sia .tl-fl button,
+#modal-floorplan #fp-panel #fp-tl-sia input,
+#modal-floorplan #fp-panel #fp-tl-sia select,
+#modal-floorplan #fp-panel .sb-hd,
+#modal-floorplan #fp-panel .fp-stimpill,
+#modal-floorplan #fp-panel #fp-unit-list > div:not(.tl-tomt),
+#modal-floorplan #fp-panel #fp-merki-adgerd,
+#modal-floorplan #fp-panel #fp-merki-adgerd button {
+  background-color: #fff !important;
+  border-color: var(--fp-v3-border) !important;
+  color: var(--fp-v3-ink) !important;
+  box-shadow: none !important;
+}
+
+#modal-floorplan #fp-panel #fp-pn-tabs button[aria-pressed="true"],
+#modal-floorplan.modal.fp-simi #t442-hamir button[aria-pressed="true"],
+#modal-floorplan #fp-synval button[aria-pressed="true"] {
+  background: var(--fp-v3-blue) !important;
+  color: #fff !important;
+}
+
+#modal-floorplan #fp-tl-sia .tl-fl button.on,
+#modal-floorplan #fp-panel #fp-unit-list > div:hover,
+#modal-floorplan #fp-panel .fp-stimpill:hover {
+  background-color: var(--fp-v3-active) !important;
+  border-color: #8aafd4 !important;
+}
+
+#modal-floorplan #fp-haedir button,
+#modal-floorplan #fp-zoom button,
+#modal-floorplan #fp-vm-zoom button,
+#modal-floorplan #fp-synval button:not([aria-pressed="true"]),
+#modal-floorplan #fp-zoom-pct,
+#modal-floorplan #fp-vm-pct {
+  background: var(--fp-v3-paper) !important;
+  color: var(--fp-v3-ink) !important;
+  border-color: var(--fp-v3-border) !important;
+}
+
+#modal-floorplan #fp-panel #fp-unit-list > div > div:nth-child(1):not([style*="ff6b4a"]),
+#modal-floorplan #fp-panel #fp-unit-list > div > div:nth-child(3)[style*="255,255,255,.3"],
+#modal-floorplan #fp-panel .sb-hd small,
+#modal-floorplan #fp-panel #fp-tl-sia input::placeholder {
+  color: var(--fp-v3-muted) !important;
+}
+
+#modal-floorplan #fp-panel #fp-unit-list > div > div:nth-child(2),
+#modal-floorplan #fp-panel .fp-stimpil-lbl,
+#modal-floorplan #fp-panel #fp-bunadur > .fp-stimpil-lbl::before {
+  color: var(--fp-v3-ink) !important;
+}
+
+#modal-floorplan #fp-panel #fp-unit-list > div > div:nth-child(3)[style*="3fb87e"] {
+  color: #13643d !important;
+}
+
+#modal-floorplan #fp-panel #fp-pn-oskrad {
+  background: #fff6e2;
+  border: 1px dashed #aa6a0f;
+}
+
+#modal-floorplan #fp-panel #fp-pn-oskrad :is(.hd, .r, small, button) {
+  color: #603a0b;
+  border-color: #e8cea3;
+}
+
+#modal-floorplan #fp-panel #fp-pn-oskrad .r:hover {
+  background: #fbe8c0;
+}
+
+#modal-floorplan :is(button, input, select):focus-visible {
+  outline: 2px solid #3f97e5 !important;
+  outline-offset: 2px;
+}
+
+#modal-floorplan #fp-haedir button[aria-pressed="true"] {
+  background: var(--fp-v3-blue) !important;
+  color: #fff !important;
+}
+
+#modal-floorplan #fp-panel #fp-unit-list > div[data-selected="true"] {
+  background-color: var(--fp-v3-active) !important;
+  border-color: var(--fp-v3-blue) !important;
+}
+
+#modal-floorplan #fp-panel :is(#fp-pn-tolur, #fp-stimpil-staerd-wrap) {
+  background-color: #edf4fc !important;
+  border-color: var(--fp-v3-border) !important;
+}
+
+#modal-floorplan #fp-panel #fp-tl-sia :is(.tl-tal, .tl-x) {
+  color: var(--fp-v3-muted) !important;
+}
+
+#modal-floorplan #fp-panel #fp-nytt {
+  color: #603a0b !important;
+  background: #fff6e2 !important;
+  border-color: #aa6a0f !important;
+}

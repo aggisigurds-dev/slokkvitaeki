@@ -43,6 +43,8 @@ async function main() {
       vw, vh,
       bdW: Math.round(br.width),
       bdBg: bd ? getComputedStyle(bd).backgroundColor : '',
+      hdBg: getComputedStyle(m.querySelector('.modal-hd')).backgroundColor,
+      panelBg: getComputedStyle(panel).backgroundColor,
       mainW: Math.round(mr.width),
       mainH: Math.round(mr.height),
       canvasW: Math.round(cr.width),
@@ -68,7 +70,7 @@ async function main() {
   });
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.waitForTimeout(200);
+  await page.waitForFunction(() => document.getElementById('modal-floorplan')?.classList.contains('fp-simi'));
   await page.evaluate(() => { if (window.TeiknGluggi) TeiknGluggi.beita(); FloorPlan._renderCanvas(); });
   await page.waitForTimeout(80);
   const simi = await page.evaluate(() => {
@@ -89,11 +91,13 @@ async function main() {
   const villur = [];
   const krefst = (ok, msg) => { if (!ok) villur.push(msg); };
   krefst(desk.bdW >= desk.vw * 0.9, 'bolurinn á að vera ≥90% af skjábreidd, var ' + desk.bdW + '/' + desk.vw);
-  krefst(/26,\s*24,\s*20/.test(desk.bdBg || ''), 'modal-bd á að vera dokkkað gegn app.css #fff, var ' + desk.bdBg);
+  krefst(desk.bdBg === 'rgb(219, 232, 244)', 'vinnusvæði á að vera ljósblátt, var ' + desk.bdBg);
+  krefst(desk.hdBg === 'rgb(16, 39, 68)', 'hausinn á að vera dökkblár, var ' + desk.hdBg);
+  krefst(desk.panelBg === 'rgb(247, 250, 255)', 'tækjaræman á að vera ljós, var ' + desk.panelBg);
   krefst(desk.mainW >= desk.vw * 0.7, 'teikningin á að vera ≥70% af skjábreidd, var ' + desk.mainW + '/' + desk.vw);
   krefst(desk.mainH >= desk.vh * 0.55, 'teikningin á að vera ≥55% af skjáhæð, var ' + desk.mainH + '/' + desk.vh);
   krefst(desk.canvasW >= 400 && desk.canvasH >= 300, 'striginn á að stækka með glugganum: ' + desk.canvasW + 'x' + desk.canvasH);
-  krefst(desk.panelW > 80 && desk.panelW <= 190, 'ræman á að vera þröng en sýnileg, var ' + desk.panelW);
+  krefst(desk.panelW >= 280 && desk.panelW <= 310, 'sjálfgefin tækjaræma á að vera um 300 px, var ' + desk.panelW);
   krefst(breidd.drag, 'vantar #fp-panel-drag handfang');
   krefst(breidd.wLive >= 300 && breidd.wLive <= 340, 'draga átti ræmuna í ~320 px, var ' + breidd.wLive);
   krefst(breidd.remembered === 320, 'breidd átti að vistast, var ' + breidd.remembered);

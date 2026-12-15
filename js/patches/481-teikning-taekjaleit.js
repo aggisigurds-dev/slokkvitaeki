@@ -14,7 +14,7 @@
 
   const KEY = 'teikning.taekjalisti';
   const FP = () => window.FloorPlan;
-  const STODUR = [['', 'Öll'], ['ekki', 'Ekki merkt'], ['her', 'Merkt hér'], ['annars', 'Á annarri hæð'], ['vantar', 'Vantar']];
+  const STODUR = [['', 'Öll'], ['ekki', 'Óstaðsett'], ['her', 'Á þessari hæð'], ['annars', 'Á annarri hæð'], ['vantar', 'Vantar']];
   let leit = '';                                  // tímabundið — ekki vistað
   let beinn = 0;
 
@@ -84,7 +84,7 @@
     if (bar && bar.isConnected && bar.nextElementSibling === el) return bar;
     if (bar) bar.remove();
     bar = document.createElement('div'); bar.id = 'fp-tl-sia';
-    bar.innerHTML = '<div class="tl-leit"><input type="text" id="fp-tl-leit" placeholder="Leita: raðnúmer eða tegund" autocomplete="off" spellcheck="false" aria-label="Leita í tækjum"><button type="button" class="tl-x" aria-label="Hreinsa leit">×</button></div>' +
+    bar.innerHTML = '<div class="tl-leit"><input type="text" id="fp-tl-leit" placeholder="Leita að tæki…" autocomplete="off" spellcheck="false" aria-label="Leita í tækjum"><button type="button" class="tl-x" aria-label="Hreinsa leit">×</button></div>' +
       '<div class="tl-fl" data-r="stada"></div><select id="fp-tl-teg" aria-label="Tegund tækis"></select><div class="tl-tal"></div>';
     el.parentNode.insertBefore(bar, el);
     const inp = bar.querySelector('input'), x = bar.querySelector('.tl-x');
@@ -137,6 +137,8 @@
     kort.forEach((rod, i) => {
       const o = eftirTegund[i]; if (!o) return;
       const tt = ikon(o.u); if (rod.getAttribute('data-tt') !== tt) rod.setAttribute('data-tt', tt);
+      const valin = String(o.u.id === valid);
+      if (rod.dataset.selected !== valin) rod.dataset.selected = valin;
       const sja = o.u.id === valid || (o.passar && (!v.s || (v.s === 'vantar' ? o.vantar : o.st === v.s)) && (!v.t || o.teg === v.t));
       const d = sja ? '' : 'none';
       if (rod.style.display !== d) rod.style.display = d;

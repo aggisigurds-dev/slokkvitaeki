@@ -178,7 +178,7 @@
     const html = rada('g', 'Greining', k => (gr ? gr[k] : '–')) + rada('s', 'Skráð', k => skr[k]) + rada('m', 'Merkt inn', k => mk[k]) + rada('v', 'Vantar', k => vt[k]);
     if (tolur._h !== html) { tolur._h = html; tolur.innerHTML = html; }
     const o = oskrad(), sydd = alltOskrad ? o : o.slice(0, 6);
-    const oh = !o.length ? '' : '<div class="hd"><span>Óskráð · ' + o.length + '</span>' + (o.length > 6 ? '<button type="button" data-all="1">' + (alltOskrad ? 'Færri' : 'Öll ' + o.length) + '</button>' : '') + '</div>' +
+    const oh = !o.length ? '' : '<div class="hd"><span>Tillögur að nýjum tækjum · ' + o.length + '</span>' + (o.length > 6 ? '<button type="button" data-all="1">' + (alltOskrad ? 'Færri' : 'Öll ' + o.length) + '</button>' : '') + '</div>' +
       sydd.map((m, i) => '<div class="r" data-ix="' + i + '"><img src="/img/taeki/' + ikonTegund(m.tegund) + '.png" alt="">Nýtt · ' + esc(m.tegund || 'tæki') + (typeof m.unitId === 'string' && /:g/.test(m.unitId) ? '<small>greining</small>' : '') + '</div>').join('');
     if (osk._h !== oh) { osk._h = oh; osk.innerHTML = oh; }
     osk.style.display = o.length ? '' : 'none';
