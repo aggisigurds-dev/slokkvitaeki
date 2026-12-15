@@ -1831,6 +1831,12 @@
     // „❓ Óvíst" flipanum og ÚTILOKUÐ úr báðum Eftir-listunum svo þeir sýni
     // bara alvöru þjónustukúnna. Tekin úr þjónustu inni á fyrirtækjasíðunni.
     const isSuspect = (c) => _erOvist(c, curYear);
+    // 15.12.2026 (Agnar, skjáskot — „Í vinnslu"-flipinn sýndi raðir sem báru ALLT ANNAÐ staða-merki, t.d. „Á eftir"
+    // eða „Sleppt"): hér notuðu pending/aeftir/pending2026 ÞRENGRI regluna (aðeins geymda flaggið,
+    // field_inspected_year) til að ÚTILOKA í-vinnslu, á meðan „Í vinnslu"-sían sjálf (hér neðar) og KPI-talan
+    // (_erIVopid, render()) nota VÍÐARI regluna (476 IVinnslu.er — telur líka tæki á verkstæðinu). Mismunur milli
+    // tveggja heimilda fyrir sömu spurningu — nákvæmlega gildran sem MAELINGAR.md varar við. Ein regla, endurnýtt.
+    const erIVinnslu = (c) => (window.IVinnslu && IVinnslu.er) ? !!IVinnslu.er(c.id) : (+(c._ars.field_inspected_year || 0) === curYear);
     // 2026-07-28 (ósk Agnars — „leitin virðist biluð"): mánaðarsían vék þegar
     // fyrir leit (sjá að ofan) EN stöðusían gerði það ekki. Stöðuflipinn geymist
     // milli heimsókna, svo t.d. „Eftir"-flipinn tæmdi leitarniðurstöðurnar og
@@ -1859,7 +1865,7 @@
       // „Í vinnslu" — það á heima í nýja „Eftir 2026" flipanum.
       arr = arr.filter(c => {
         if (isDoneYear(c, curYear)) return false;
-        if (+(c._ars.field_inspected_year || 0) === curYear) return false;   // Í vinnslu
+        if (erIVinnslu(c)) return false;   // Í vinnslu á sinn eigin flipa
         const skipped = isSkippedLastYear(c, curYear);
         const m = +c._ars.inspect_month || 0;
         return skipped || (m > 0 && m <= curMonth);
@@ -1870,14 +1876,24 @@
       // flipa) og skoðunarmánuðurinn LIÐINN — strangt fyrir neðan núverandi mánuð.
       arr = arr.filter(c => {
         if (isDoneYear(c, curYear)) return false;
-        if (+(c._ars.field_inspected_year || 0) === curYear) return false;   // Í vinnslu
+        if (erIVinnslu(c)) return false;   // Í vinnslu á sinn eigin flipa
         const m = +c._ars.inspect_month || 0;
         return m > 0 && m < curMonth;
       });
     } else if (state.status === 'pending2026') {
-      // Allt sem er óbúið á árinu: Eftir + Sleppt + Á dagskrá + Í vinnslu —
-      // en ÁN „❓ Óvíst" (líklega óvart í þjónustu, sjá isSuspect).
-      arr = arr.filter(c => !isDoneYear(c, curYear) && !isSuspect(c));
+      // 15.12.2026 (Agnar, skjáskot: „eftir [á] ekki að sýna í vinnslu badges, bara eftir og
+      // gleymt og líðandi mánuð" — flipinn bar áður ALLT óbúið á árinu, Í vinnslu og framtíðarmánuði
+      // meðtalda, svo raðir birtust hér með merki sem ekkert átti skylt við „eftir"). Sama regla og
+      // gamla „Á eftir + sleppt" (pending) — mánuðurinn kominn/liðinn EÐA sleppt í fyrra — en ÁN
+      // „❓ Óvíst" (isSuspect) og ÁN Í vinnslu (sinn eigin flipi).
+      arr = arr.filter(c => {
+        if (isDoneYear(c, curYear)) return false;
+        if (isSuspect(c)) return false;
+        if (erIVinnslu(c)) return false;   // Í vinnslu á sinn eigin flipa
+        const skipped = isSkippedLastYear(c, curYear);
+        const m = +c._ars.inspect_month || 0;
+        return skipped || (m > 0 && m <= curMonth);
+      });
     } else if (state.status === 'nytt') {
       // Handvirkt merkt NÝTT á fyrirtækjaprófílnum (patch 281).
       // 29.10.2026 (Agnar): NÝTT hverfur þegar félagið er komið með skoðun á yfirstandandi ári.
@@ -1920,9 +1936,7 @@
        * prófílnum en vantað í þessa síu. Nú les hún sama fall og þau — 476.
        * Flagan efst telur með countByStatus, sem keyrir ÞESSA síu, svo talan og
        * listinn geta ekki sagt sitt hvað. */
-      arr = arr.filter(c => (window.IVinnslu && IVinnslu.er)
-        ? IVinnslu.er(c.id)
-        : (+(c._ars.field_inspected_year || 0) === curYear && !isDoneYear(c, curYear)));
+      arr = arr.filter(c => erIVinnslu(c) && !isDoneYear(c, curYear));
     } else if (state.status === 'akstur') {
       // Allir sem eru á akstursleið (1/2/3). Lesið gegnum ArsAkstur eins og
       // 🚗-chippinn í töflunni — ekki beint úr blobbinu, svo leiðin sem patch
@@ -2017,10 +2031,10 @@
         const score = c => {
           const ars = c._ars || {};
           const lastYr = +ars.last_year_inspected || 0;
-          const fieldYr = +ars.field_inspected_year || 0;
           const m = +ars.inspect_month || 0;
           if (isDoneYear(c, curYear)) return 0;
-          if (fieldYr === curYear) return 1;
+          // 15.12.2026: sama víðari Í vinnslu-regla og flipinn sjálfur (476 IVinnslu.er) — ekki aðeins geymda flaggið.
+          if ((window.IVinnslu && IVinnslu.er) ? IVinnslu.er(c.id) : (+ars.field_inspected_year || 0) === curYear) return 1;
           if (isSkippedLastYear(c, curYear)) return 3;
           if (m > 0 && m <= curMonth) return 2;
           return 4;
@@ -3813,7 +3827,8 @@
       // Mirror the on-screen "${curYear}" status dot exactly (same flags,
       // colours and meaning) so the printed list matches what's on screen.
       const isDone = isDoneYear(c, curYear);
-      const isFieldOnly = !isDone && fieldYr === curYear;
+      // 15.12.2026: sama víðari Í vinnslu-regla og flipinn sjálfur (476 IVinnslu.er) — ekki aðeins geymda flaggið.
+      const isFieldOnly = !isDone && ((window.IVinnslu && IVinnslu.er) ? !!IVinnslu.er(c.id) : fieldYr === curYear);
       const isSkipped = !isDone && !isFieldOnly && isSkippedLastYear(c, curYear);
       const isOverdue = !isDone && !isFieldOnly && !isSkipped && (m > 0 && m <= curMonth);
       const statusLabel = isDone ? ('Skoðað ' + curYear)
@@ -4303,7 +4318,8 @@ V2+'._arsm-yr i{flex:1;height:17px;border-radius:3px;background:var(--ars-yr-emp
       return `<i title="Engin skoðun skráð ${y}"></i>`;
     }).join('');
     const isDone = isDoneYear(c, curYear);
-    const isFieldOnly = !isDone && fieldYr === curYear;
+    // 15.12.2026: sama víðari Í vinnslu-regla og flipinn sjálfur (476 IVinnslu.er) — ekki aðeins geymda flaggið.
+    const isFieldOnly = !isDone && ((window.IVinnslu && IVinnslu.er) ? !!IVinnslu.er(c.id) : fieldYr === curYear);
     const isSkipped = !isDone && !isFieldOnly && isSkippedLastYear(c, curYear);
     const isOverdue = !isDone && !isFieldOnly && !isSkipped && (m > 0 && m <= curMonth);
     const stState = isDone ? 'done' : isFieldOnly ? 'work' : isSkipped ? 'skip' : isOverdue ? 'over' : 'queue';
@@ -4429,7 +4445,8 @@ V2+'._arsm-yr i{flex:1;height:17px;border-radius:3px;background:var(--ars-yr-emp
           const lastYr = +ars.last_year_inspected || 0;
           const fieldYr = +ars.field_inspected_year || 0;     // 2026-05-25: physical inspection done, paperwork pending
           const isDone = isDoneYear(c, curYear);
-          const isFieldOnly = !isDone && fieldYr === curYear; // Tekið út — skjöl eftir
+          // 15.12.2026: sama víðari Í vinnslu-regla og flipinn sjálfur (476 IVinnslu.er) — ekki aðeins geymda flaggið.
+          const isFieldOnly = !isDone && ((window.IVinnslu && IVinnslu.er) ? !!IVinnslu.er(c.id) : fieldYr === curYear); // Tekið út — skjöl eftir
           // 2026-05-26: "skipped last year" — last inspection was 2024 (or older)
           // even though curYear-1 (2025) should have happened. Coworker reported
           // 2025 was a chaotic year and several locations never got visited.
@@ -4899,7 +4916,10 @@ V2+'._arsm-yr i{flex:1;height:17px;border-radius:3px;background:var(--ars-yr-emp
               const lastYr = +ars.last_year_inspected || 0;
               const fieldYr = +ars.field_inspected_year || 0;
               const isDone = isDoneYear(c, curYear);
-              const isFieldOnly = !isDone && fieldYr === curYear;
+              // 15.12.2026 (Agnar, skjáskot — „Í vinnslu" síaði 24 félög en raðirnar báru önnur staða-merki): sama
+              // víðari Í vinnslu-regla og flipinn sjálfur (476 IVinnslu.er — telur líka tæki á verkstæðinu), ekki
+              // bara geymda flaggið. Áður gat félag lenda í „Í vinnslu"-síunni en bera merkið „Á eftir"/„Sleppt" hér.
+              const isFieldOnly = !isDone && ((window.IVinnslu && IVinnslu.er) ? !!IVinnslu.er(c.id) : fieldYr === curYear);
               const isSkipped = !isDone && !isFieldOnly && isSkippedLastYear(c, curYear);
               const isOverdue = !isDone && !isFieldOnly && !isSkipped && (m > 0 && m <= curMonth);
               // 30.09.2026 (Agnar: „stendur rosalega oft virkja aftur … það er búið að fara víst í ágúst",
