@@ -501,12 +501,16 @@ exports.handler = async (event) => {
 // ---- payload builder --------------------------------------------------------
 
 // Greiðslufrestur kúnna (Center Hótel, 15.12.2026: samið um 22 daga). Skilmálinn „Krafa í banka 22 dagar" á staðnum eða félaginu ræður:
-// eindagi = N dagar frá útgáfu, gjalddagi 3 dögum fyrr (sama 3 daga bil og áður). Enginn fjöldi („Staðgreiðsla") eða N < 10 = óbreytt
-// 7 + 3 = 10 dagar, svo „Krafa í banka 10 dagar" (190 félög) og „Staðgreiðsla" (260) fá nákvæmlega sömu daga og áður. Þak 90 daga.
+// eindagi = N dagar frá útgáfu, gjalddagi 3 dögum fyrr (sama 3 daga bil og áður). FYRSTI skilmálinn sem hefur texta ræður (staður á undan
+// félagi, svo „Staðgreiðsla" á stað erfir ekki 22 daga félagsins). Enginn fjöldi („Staðgreiðsla"), N < 10 eða N > 90 = óbreytt 7 + 3 = 10 dagar,
+// svo „Krafa í banka 10 dagar" (190 félög) og „Staðgreiðsla" (260) fá nákvæmlega sömu daga og áður. Vörður: tools/audit-payday-greidslufrestur.cjs.
 function greidslufrestDagar(...skilmalar) {
   for (const t of skilmalar) {
-    const m = /(\d{1,3})\s*dag/i.exec(String(t == null ? '' : t));
-    if (m) { const n = +m[1]; if (n >= 10 && n <= 90) return n; }
+    const s = String(t == null ? '' : t).trim();
+    if (!s) continue;
+    const m = /(\d{1,3})\s*dag/i.exec(s);
+    const n = m ? +m[1] : 0;
+    return n >= 10 && n <= 90 ? n : 10;
   }
   return 10;
 }
@@ -535,7 +539,9 @@ function buildPayload(sale, customer, opts) {
   const _ktDigits = x => String(x || '').replace(/\D/g, '');
   const _siteOk = !!(_site && _ktDigits(_site.kennitala) && _ktDigits(_site.kennitala) === _ktDigits(ktRaw));
   // Greiðslufrestur úr skilmála staðarins (aðeins ef kt passar, sama vörn og _siteOk) eða félagsins; 10 dagar = óbreytt 7+3 hér að ofan.
-  const _frDagar = greidslufrestDagar(_siteOk ? _site.greidsluskilmali : '', customer && customer.greidsluskilmali);
+  // Skilmáli félagsins gildir aðeins ef kt þess passar við söluna (customer getur verið fyrirtaeki-röð með PK-skörun, sbr. _siteOk).
+  const _custOk = !!customer && (!_ktDigits(sale.customer_kt) || _ktDigits(customer.kennitala) === _ktDigits(sale.customer_kt));
+  const _frDagar = greidslufrestDagar(_siteOk ? _site.greidsluskilmali : '', _custOk ? customer.greidsluskilmali : '');
   if (_frDagar !== 10) {
     due.setTime(today.getTime()); due.setDate(due.getDate() + _frDagar - 3);
     final.setTime(due.getTime()); final.setDate(final.getDate() + 3);
