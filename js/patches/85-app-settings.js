@@ -141,7 +141,20 @@
     } catch (_) { return null; }
   }
   function writeCache(s) {
-    try { localStorage.setItem(CACHE_KEY, JSON.stringify({ s, at: Date.now() })); } catch (_) {}
+    // 14.12.2026: slokk_app_settings_v1 át 3–5 MB (company_attachments, arsskodun_customers, …)
+    // og fyllti 10 MB kvótann — AppSettings.save skilaði false og 461 hreinsaði svo
+    // skyndiminnið sem var skrifað aftur næsta ræsingu. Fyrsta málun þarf aðeins
+    // branding/útlit; stóru blobbarnir koma úr DB.
+    try {
+      const slim = {};
+      Object.keys(s || {}).forEach((k) => {
+        let n = 0;
+        try { n = JSON.stringify(s[k]).length; } catch (_) { return; }
+        if (n > 16384) return;
+        slim[k] = s[k];
+      });
+      localStorage.setItem(CACHE_KEY, JSON.stringify({ s: slim, at: Date.now() }));
+    } catch (_) {}
   }
   function clearCache() { try { localStorage.removeItem(CACHE_KEY); } catch (_) {} }
 

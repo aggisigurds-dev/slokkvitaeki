@@ -22,7 +22,7 @@
   const NYTT = 10 * 60000;
   const BHS = 'https://brunaholf.netlify.app';
   const SAEKJA_ALLT = ['timavera', 'payday-bh', 'payday-slokk', 'postur-eldklar', 'postur-bokhald'];
-  const S = { d: null, villa: null, loading: false, at: 0, bannad: false, allt: false, prof: {}, aftur: false };
+  const S = { d: null, villa: null, loading: false, at: 0, bannad: false, allt: false, prof: {}, aftur: false, hl: null };
 
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fin = x => typeof x === 'number' && isFinite(x);
@@ -150,8 +150,13 @@
     return '<span class="yr-sb yr-sb-l" role="img" aria-label="' + esc(aria || '') + '">' + hlutar.filter(x => x.n > 0).map(x => '<i class="' + x.kl + '" style="width:' + (x.n / alls * 100).toFixed(1) + '%" title="' + esc(x.t + ': ' + x.n) + '"></i>').join('') + '</span>';
   }
   const skyring = hlutar => '<div class="yr-lsk">' + hlutar.map(x => '<span>' + led(x.led) + esc(x.t) + ' <b>' + tala(x.n) + '</b></span>').join('') + '</div>';
-  // Framvindulína: heiti · stika · n / af
-  const framv = (heiti, n, af, titill) => '<div class="yr-fv"' + (titill ? ' title="' + esc(titill) + '"' : '') + '><span>' + esc(heiti) + '</span><span class="yr-bar' + (af && n >= af ? ' yr-bar-gr' : '') + '"><i style="width:' + (af ? Math.round(n / af * 100) : 0) + '%"></i></span><b>' + tala(n) + '<small> / ' + tala(af) + '</small></b></div>';
+  // Framvindulína: heiti · stika · n / af. Smellur (hl) opnar listann yfir þá sem vantar atriðið.
+  const framv = (heiti, n, af, titill, hl) => {
+    const inn = '<span>' + esc(heiti) + '</span><span class="yr-bar' + (af && n >= af ? ' yr-bar-gr' : '') + '"><i style="width:' + (af ? Math.round(n / af * 100) : 0) + '%"></i></span><b>' + tala(n) + '<small> / ' + tala(af) + '</small></b>';
+    const opid = S.hl && S.hl.atriði === hl;
+    if (!hl) return '<div class="yr-fv"' + (titill ? ' title="' + esc(titill) + '"' : '') + '>' + inn + '</div>';
+    return '<button type="button" class="yr-fv yr-fv-hn' + (opid ? ' yr-fv-on' : '') + '" data-t5="yr-hl" data-hl="' + esc(hl) + '" title="' + esc(titill || heiti) + ' — smelltu til að sjá hverjir vantar">' + inn + '</button>';
+  };
   // Ljósaröð: eitt ljós per atriði (gagnalind, hólf, keyrsla)
   const ljosarod = (heiti, atr) => { const gr = atr.filter(x => x.lit === 'gr').length; return '<div class="yr-lr2"><span>' + esc(heiti) + '</span><span class="yr-lrd">' + atr.map(x => '<i class="yr-led yr-led-' + (x.lit || 'gy') + '" title="' + esc(x.t + ' — ' + LITNAFN[x.lit || 'gy']) + '"></i>').join('') + '</span><b>' + gr + '<small> / ' + atr.length + '</small></b></div>'; };
   const VIKUD = ['sun', 'mán', 'þri', 'mið', 'fim', 'fös', 'lau'];
@@ -459,22 +464,44 @@
     if (!ok(H)) return '<div class="yr-lbreid">' + omaeltKort('Heilleiki kúnnaskrár', H) + '</div>';
     const d = H.denom || 0, litP = (p) => p == null ? 'gy' : p >= 0.8 ? 'gr' : p >= 0.5 ? 'or' : 'rd';
     const avg = d ? HL_ATR.reduce((s, a) => s + (H[a[1]] || 0), 0) / (HL_ATR.length * d) : null;
-    const bar = (a) => framv(a[0], H[a[1]] || 0, d, a[0] + ': ' + tala(H[a[1]] || 0) + ' af ' + tala(d) + ' (' + (d ? Math.round((H[a[1]] || 0) / d * 100) : 0) + '%)');
+    const bar = (a) => framv(a[0], H[a[1]] || 0, d, a[0] + ': ' + tala(H[a[1]] || 0) + ' af ' + tala(d) + ' (' + (d ? Math.round((H[a[1]] || 0) / d * 100) : 0) + '%)', a[1]);
     const grp = (heiti, fl) => '<span class="yr-lbh">' + heiti + '</span><div class="yr-fvs yr-fvs-l">' + HL_ATR.filter((a) => a[2] === fl).map(bar).join('') + '</div>';
-    const gaps = HL_ATR.map((a) => ({ t: a[0], n: Math.max(0, d - (H[a[1]] || 0)) })).sort((x, y) => y.n - x.n).slice(0, 5)
-      .map((x, i) => ({ n: x.n, kl: HL_SK[i], led: HL_LED[i], t: x.t }));
+    const gaps = HL_ATR.map((a) => ({ t: a[0], k: a[1], n: Math.max(0, d - (H[a[1]] || 0)) })).sort((x, y) => y.n - x.n).slice(0, 5)
+      .map((x, i) => ({ n: x.n, kl: HL_SK[i], led: HL_LED[i], t: x.t, k: x.k }));
+    const gapSk = gaps.map((x) => '<button type="button" class="yr-hlg" data-t5="yr-hl" data-hl="' + esc(x.k) + '" title="Sjá fyrirtækin sem vantar: ' + esc(x.t) + '">' + led(x.led) + esc(x.t) + ' <b>' + tala(x.n) + '</b></button>').join('');
     const hero = '<span class="yr-lbh">Heilleiki<em>meðalfylling</em></span>' +
       brunnur(bogi(avg, litP(avg), avg == null ? '—' : Math.round(avg * 100) + '<small>%</small>', 'fyllt'),
         '<span class="yr-kn">' + tala(d) + '<small>fyrirtæki í þjónustu</small></span>' +
         '<span class="yr-ks">hve margir hafa hvert atriði fyllt</span>') +
-      '<span class="yr-lyf">Mest ófyllt — hér er klára-vinnan</span>' + stafli(gaps, 'Stærstu gloppurnar — fjöldi fyrirtækja sem vantar atriðið') +
-      skyring(gaps.map((x) => ({ led: x.led, t: x.t, n: x.n })));
+      '<span class="yr-lyf">Mest ófyllt — smelltu til að sjá listann</span>' + stafli(gaps, 'Stærstu gloppurnar — fjöldi fyrirtækja sem vantar atriðið') +
+      '<div class="yr-lsk">' + gapSk + '</div>';
     const vinstri = '<div class="yr-lbf">' + hero + grp('Tengiliður', 't') + grp('Fasteign og teikningar', 'f') + '</div>';
     const midju = '<div class="yr-lbf">' + grp('Þjónustuskrá (árið)', 's') + grp('Annað', 'a') + '</div>';
     const haegri = '<div class="yr-lbf">' + grp('Skjöl (Drive)', 'd') + '</div>';
     return '<div class="yr-lbreid">' + kort('Heilleiki kúnnaskrár', tala(d) + ' í þjónustu',
-      '<div class="yr-lb2 yr-lb3">' + vinstri + midju + haegri + '</div>',
-      led(litP(avg)) + 'hve margir af ' + tala(d) + ' fyrirtækjum í þjónustu hafa hvert atriði fyllt · mælt lifandi') + '</div>';
+      '<div class="yr-lb2 yr-lb3">' + vinstri + midju + haegri + '</div>' + heilleikiListiHtml(),
+      led(litP(avg)) + 'hve margir af ' + tala(d) + ' fyrirtækjum í þjónustu hafa hvert atriði fyllt · smelltu á stiku til að sjá hverjir vantar') + '</div>';
+  }
+  function heilleikiListiHtml() {
+    const h = S.hl;
+    if (!h) return '';
+    const heiti = h.heiti || (HL_ATR.find(a => a[1] === h.atriði) || ['Atriði'])[0];
+    if (h.loading) {
+      return '<div class="yr-hlp" role="status"><span class="yr-lbh">' + esc(heiti) + '<em>sæki listann…</em></span></div>';
+    }
+    if (h.villa) {
+      return '<div class="yr-hlp"><span class="yr-lbh">' + esc(heiti) + '</span><span class="yr-ks">' + led('or') + esc(h.villa) + '</span>' +
+        '<button type="button" class="yr-lb" data-t5="yr-hl-loka">Loka</button></div>';
+    }
+    const n = Array.isArray(h.vantar) ? h.vantar.length : 0;
+    const radir = (h.vantar || []).map(x =>
+      '<a class="yr-hlr" href="#company/' + encodeURIComponent(x.id) + '" data-t5="yr-fyr" data-fid="' + esc(x.id) + '">' +
+        '<b>' + esc(x.nafn || '(ónefnt)') + '</b><i>' + esc(x.heimilisfang || '') + '</i></a>').join('');
+    return '<div class="yr-hlp">' +
+      '<span class="yr-lbh">' + esc(heiti) + '<em>' + tala(n) + (h.denom ? ' af ' + tala(h.denom) : '') + ' vantar</em></span>' +
+      '<div class="yr-hlact"><input type="search" class="yr-hli" data-hl-leit="1" placeholder="Leita í listanum…" autocomplete="off">' +
+      '<button type="button" class="yr-lb" data-t5="yr-hl-loka">Loka lista</button></div>' +
+      '<div class="yr-hll">' + (radir || '<span class="yr-ks">Ekkert vantar — þetta atriði er fyllt.</span>') + '</div></div>';
   }
 
   // Kúnnaminni, Hunter og Agentar&lotur búa núna á Klára-laginu (allt sem verið er að fylla inn til að klára kerfið) í stað
@@ -615,13 +642,47 @@
     delete S.prof[id];
     await load(true);
   }
+  async function opnaHeilleiki(dalkur) {
+    if (!dalkur) return;
+    if (S.hl && S.hl.atriði === dalkur && !S.hl.loading) { S.hl = null; notify(); return; }
+    const heiti = (HL_ATR.find(a => a[1] === dalkur) || [dalkur])[0];
+    S.hl = { atriði: dalkur, heiti, loading: true, vantar: null, villa: null };
+    notify();
+    try {
+      const r = await fetch('/api/kerfisyfirlit?heilleiki=' + encodeURIComponent(dalkur), { credentials: 'same-origin', cache: 'no-store' });
+      if (r.status === 401) throw new Error('Innskráning vantar');
+      if (r.status === 403) throw new Error('Þetta lag er aðeins fyrir stjórnanda');
+      if (!r.ok) throw new Error('Listinn svaraði ' + r.status);
+      const j = await r.json();
+      if (!S.hl || S.hl.atriði !== dalkur) return;
+      S.hl = { atriði: dalkur, heiti: j.heiti || heiti, loading: false, vantar: j.vantar || [], n: j.n, denom: j.denom, villa: null };
+    } catch (e) {
+      if (!S.hl || S.hl.atriði !== dalkur) return;
+      S.hl = { atriði: dalkur, heiti, loading: false, vantar: null, villa: String((e && e.message) || e).slice(0, 160) };
+      vandi('heilleiki-listi', dalkur + ': ' + String((e && e.message) || e).slice(0, 120));
+    }
+    notify();
+  }
   function smellur(el) {
     const a = el && el.dataset && el.dataset.t5;
     if (a === 'yr-sam') { keyra(el.dataset.id).then(() => load(true)); return true; }
     if (a === 'yr-sam-allt') { keyraAllt(); return true; }
     if (a === 'yr-prof') { profa(el.dataset.id); return true; }
+    if (a === 'yr-hl') { opnaHeilleiki(el.dataset.hl); return true; }
+    if (a === 'yr-hl-loka') { S.hl = null; notify(); return true; }
+    if (a === 'yr-fyr') { try { location.hash = '#company/' + (el.dataset.fid || ''); } catch (_) {} return true; }
     return false;
   }
+  document.addEventListener('input', function (e) {
+    const path = e.composedPath ? e.composedPath() : [e.target];
+    const t = path.find(n => n && n.getAttribute && n.getAttribute('data-hl-leit'));
+    if (!t) return;
+    const q = String(t.value || '').toLowerCase();
+    const box = t.closest && t.closest('.yr-hlp');
+    const list = box && box.querySelector('.yr-hll');
+    if (!list) return;
+    list.querySelectorAll('a.yr-hlr').forEach(a => { a.hidden = !!(q && a.textContent.toLowerCase().indexOf(q) < 0); });
+  }, true);
 
   function css() {
     return [
@@ -671,6 +732,17 @@
       '.yr-kt b{font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.yr-kt em{font-style:normal;color:#a9b8d0;white-space:nowrap}.yr-kt .yr-led{width:7px;height:7px}',
       '.yr-fvs{display:flex;flex-direction:column;gap:6px}.yr-fv{display:grid;grid-template-columns:86px minmax(0,1fr) 58px;align-items:center;gap:9px;font-size:12px;color:#b8c6dd}.yr-fv b{font-weight:600;color:#fff;text-align:right;white-space:nowrap}',
       '.yr-fv .yr-bar{height:8px}.yr-bar-gr i{background:linear-gradient(90deg,#16a34a,#86efac)}',
+      '.yr-fv-hn{width:100%;margin:0;padding:4px 0;border:0;background:transparent;font:inherit;color:inherit;text-align:left;cursor:pointer;border-radius:8px}',
+      '.yr-fv-hn:hover .yr-bar,.yr-fv-on .yr-bar{box-shadow:0 0 0 1px rgba(255,176,102,.7)}',
+      '.yr-fv-hn:focus-visible{outline:2px solid #ffb066;outline-offset:2px}',
+      '.yr-hlg{display:inline-flex;align-items:center;gap:6px;margin:0;padding:0;border:0;background:none;color:#b8c6dd;font:inherit;cursor:pointer;white-space:nowrap}.yr-hlg b{font-weight:600;color:#fff}.yr-hlg:hover{color:#fff}',
+      '.yr-hlp{display:flex;flex-direction:column;gap:8px;margin-top:12px;padding:12px;border-radius:12px;background:rgba(0,8,22,.45);box-shadow:inset 0 1px 3px rgba(0,0,0,.7),0 1px 0 rgba(255,255,255,.08)}',
+      '.yr-hlact{display:flex;gap:8px;align-items:center;flex-wrap:wrap}',
+      '.yr-hli{flex:1;min-width:140px;height:36px;padding:0 12px;border-radius:9px;border:1px solid rgba(160,190,235,.35);background:rgba(0,8,22,.55);color:#fff;font:13px Poppins,system-ui,sans-serif}',
+      '.yr-hll{display:flex;flex-direction:column;gap:4px;max-height:min(52vh,420px);overflow:auto;padding-right:2px}',
+      '.yr-hlr{display:flex;flex-direction:column;gap:1px;padding:8px 10px;border-radius:9px;background:rgba(0,8,22,.45);box-shadow:inset 0 1px 3px rgba(0,0,0,.7),0 1px 0 rgba(255,255,255,.08);text-decoration:none!important;color:#fff}',
+      '.yr-hlr b{font-size:13.5px;font-weight:600;color:#fff}.yr-hlr i{font-style:normal;font-size:12px;color:#a9b8d0}',
+      '.yr-hlr:hover{border:0;box-shadow:inset 0 1px 3px rgba(0,0,0,.7),0 0 0 1px rgba(255,176,102,.7)}',
       '.yr-trk{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0}',
       '.yr-tr{min-width:max-content;display:flex;align-items:baseline;gap:6px;height:22px;padding:0 9px;border-radius:6px;font-size:11px;line-height:22px;color:#eaf0fa;white-space:nowrap;overflow:hidden;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 2px 5px -2px rgba(0,0,0,.7)}.yr-tr b{font-size:13.5px;font-weight:600;color:#fff}',
       '.yr-tr1{background:linear-gradient(180deg,#5d77a3,#33496d)}.yr-tr2{background:linear-gradient(180deg,#ff9a3d,#c94400)}.yr-tr3{background:linear-gradient(180deg,#34c36b,#15803d)}',
@@ -702,9 +774,10 @@
       // sími: einn dálkur og takkar með raunverulegri stærð (530 stækkar ekki .yr-* snertifleti)
       '@container yr (max-width: 760px){.yr-act{flex-wrap:wrap}.yr-seg button{height:40px}.yr-grid.yr-lg,.yr-grid.yr-lg5{grid-template-columns:minmax(0,1fr)}.yr-li{min-height:56px;gap:2px 10px;grid-template-columns:auto minmax(0,1fr) auto}.yr-li .yr-lh{grid-column:2;grid-row:2;text-align:left}.yr-li .yr-lb{grid-column:3;grid-row:1 / span 2}.yr-lt b{white-space:normal}.yr-lb{height:48px;padding:0 16px;font-size:14px}.yr-kf .yr-lb{height:40px;font-size:13px}' +
         '.yr-lb2{grid-template-columns:minmax(0,1fr)}.yr-lbh{flex-wrap:wrap}.yr-lk6 .yr-kf{flex-wrap:wrap;white-space:normal;overflow:visible;gap:4px 6px}.yr-lk6 .yr-kf .yr-lnk{font-size:13px;padding:6px 0}.yr-kt{grid-template-columns:minmax(0,1fr)}.yr-kt span{min-height:34px;font-size:13px}.yr-lq .yr-kv{width:84px}.yr-fv,.yr-lr2,.yr-lsk{font-size:13px}.yr-tr{height:26px;line-height:26px;font-size:12px}' +
-        '.yr-lt b{font-size:14px}.yr-lt i,.yr-lh{font-size:12.5px}.yr-lt i{white-space:normal}.yr-ll-t{max-height:none}.yr-lf{grid-template-columns:minmax(0,1fr)}.yr-lf .yr-fl+.yr-fl{display:flex}.yr-lb-s{width:100%;height:52px}}',
+        '.yr-lt b{font-size:14px}.yr-lt i,.yr-lh{font-size:12.5px}.yr-lt i{white-space:normal}.yr-ll-t{max-height:none}.yr-lf{grid-template-columns:minmax(0,1fr)}.yr-lf .yr-fl+.yr-fl{display:flex}.yr-lb-s{width:100%;height:52px}' +
+        '.yr-fv-hn{min-height:44px;padding:6px 0}.yr-hli{height:44px;font-size:16px}.yr-hlr{min-height:48px;padding:10px 12px}.yr-hlr b{font-size:15px}}',
     ].join('\n');
   }
 
-  window.YfirsynLog = { html, css, smellur, load, ljos, athygli, S, version: '2026-12-11c' };
+  window.YfirsynLog = { html, css, smellur, load, ljos, athygli, S, version: '2026-12-14a' };
 })();

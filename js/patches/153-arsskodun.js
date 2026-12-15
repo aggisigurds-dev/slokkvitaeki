@@ -253,11 +253,23 @@
         var fyrri = readSnapshot();
         if (fyrri && listiMedTaeki(fyrri.list)) return;
       }
-      localStorage.setItem(SNAP_KEY, JSON.stringify({
-        t: Date.now(), list: _cache.list, tolur: _cache.tolur || null,
+      // 14.12.2026: _units per félag fyllti ars_snapshot_v1 (~5 MB) og kvótann —
+      // 461 hreinsaði, loadAll skrifaði aftur, AppSettings.save skilaði false.
+      // Talningin (_unit_count) dugar fyrstu málun; tækin koma með ferskri sókn.
+      var list = (_cache.list || []).map(function (c) {
+        if (!c || !c._ars || !c._ars._units) return c;
+        var x = Object.assign({}, c);
+        x._ars = Object.assign({}, c._ars);
+        delete x._ars._units;
+        return x;
+      });
+      var payload = JSON.stringify({
+        t: Date.now(), list: list, tolur: _cache.tolur || null,
         fc: _cache.fcCur || null,
         kl: _cache.klaradCur ? Array.from(_cache.klaradCur) : null,
-      }));
+      });
+      if (payload.length > 900000) return;   // ~1,8 MB UTF-16 — láta 461/kvóta um rest
+      localStorage.setItem(SNAP_KEY, payload);
     }
     catch (_) {}   // t.d. QuotaExceeded — snapshot er bara hraðabót
   }
@@ -1152,7 +1164,7 @@
   // geti ekki sagt sitt hvað. Þagnar þegar „⚠ afrit N" er þegar á röðinni (sama saga).
   function enginTaekiMark(ars, c) {
     if (!ars || ars._blobMisraemi) return '';
-    if (((ars._units) || []).length) return '';
+    if (((ars._units) || []).length || +ars._unit_count > 0) return '';
     if (Object.values(ars.equipment || {}).reduce((s, v) => s + (+v || 0), 0) !== 0) return '';
     const st = 'display:inline-flex;align-items:center;margin-left:5px;padding:1px 6px;border-radius:6px;font-size:10px;font-weight:800;white-space:nowrap;vertical-align:top;line-height:1.5;';
     const sysT = +(ars._sysTaeki || 0);
@@ -1660,7 +1672,7 @@
   // Talan sem sýnd er í TÆKI-dálknum er 0 OG prófíllinn (uttaeki) er tómur.
   function _enginTaeki(c) {
     const a = (c && c._ars) || {};
-    if (((a._units) || []).length) return false;
+    if (((a._units) || []).length || +a._unit_count > 0) return false;
     return Object.values(a.equipment || {}).reduce((s, v) => s + (+v || 0), 0) === 0;
   }
   // ── SJÁLFVIRKT „Í vinnslu" (24.09.2026) ─────────────────────────────────
@@ -3991,7 +4003,7 @@
   function suspectVerdict(c) {
     const yrs = (c._ars && c._ars._docYears) || [];
     const maxYr = yrs.length ? Math.max(...yrs) : 0;
-    const units = ((c._ars && c._ars._units) || []).length;
+    const units = ((c._ars && c._ars._units) || []).length || +((c._ars && c._ars._unit_count) || 0);
     const isNew = c.created_at && String(c.created_at) >= '2026-01-01';
     // 10.09.2026 (Agnar: „dettur alltaf aftur í rugl") — SYSTURSTAÐUR FYRST.
     // Félag án tækja er ekki sjálfkrafa gat. Beri systurstaður (sama rekstrarfélag

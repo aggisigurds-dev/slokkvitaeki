@@ -287,6 +287,24 @@
       return;
     }
     if (!h.image_url) { m.innerHTML = '<div class="cfh-t">Engin teikning á hæðinni</div>'; return; }
+    // Smápreview á spjaldi (Agnar 15.12.2026, Center Hótel / Heimaleiga): FotoWeb thumb/stor
+    // eða létt WebP, svo spjöldin bíði ekki eftir 26 MP raster. Stóra sýnin (hamark ≥ 1600) teiknar áfram
+    // skurð og merki af frummyndinni.
+    var forskSrc = h.thumb || h.stor;
+    var forsk = forskSrc && !(hamark >= 1600);
+    if (forsk) {
+      m.innerHTML = '<img alt="' + esc(h.nafn || 'Teikning') + '" src="' + esc(forskSrc) + '">';
+      m.firstChild.onerror = function () {
+        if (!m.isConnected) return;
+        m.innerHTML = '<div class="cfh-t">Sæki teikningu…</div>';
+        var c = document.createElement('canvas');
+        teiknaTeikningu(h, c, hamark).then(function () {
+          if (!m.isConnected) return;
+          m.innerHTML = ''; m.appendChild(c);
+        }, function () { if (m.isConnected) m.innerHTML = '<div class="cfh-t">Teikningin náðist ekki</div>'; });
+      };
+      return;
+    }
     m.innerHTML = '<div class="cfh-t">Sæki teikningu…</div>';
     var c = document.createElement('canvas');
     teiknaTeikningu(h, c, hamark).then(function () {
