@@ -3144,7 +3144,6 @@
           ` : ''}
         </div>
 
-        ${nvKassi}
         ${filtered.length === 0 ? ((all.length === 0 && _loadingAll) || (state.status === 'exservice' && !_cache.exServiceAll) ? `
           <div style="background:var(--surface);border:2px dashed var(--brd2);border-radius:12px;padding:38px;text-align:center;color:var(--ink3)">
             <div style="font-size:30px;margin-bottom:8px">⏳</div>
@@ -3189,6 +3188,11 @@
         <div style="margin-top:18px;font-size:11px;color:var(--ink4);text-align:center">
           Sýni <strong style="color:var(--ink2)">${filtered.length}</strong> af ${allCount} viðskiptavinum${skipHidden ? ` · <span class="_ars-goskip" title="Opna listann yfir slepptu" style="cursor:pointer;text-decoration:underline dotted">${skippedCount} slepptir faldir</span>` : ''}
         </div>
+
+        <!-- 15.12.2026 (Agnar: „færa suggested fyrirtæki ekki í þjónustu fyrir neðan töfluna svo hún sjáist bara þegar
+             lítið eða ekkert er að koma upp á aðaltöflunni"): kassinn (patch 490) stóð áður strax fyrir ofan töfluna og
+             truflaði hverja leit sem átti marga treffi — hann sést núna fyrst eftir að taflan og samantektin eru búnar. -->
+        <div style="margin-top:14px">${nvKassi}</div>
       </div>
     `);
     // 24.09.2026: 187 (árs-reitir) hlustar — setur reitina inn í sama tifi, fyrir málun (sjá 187).
