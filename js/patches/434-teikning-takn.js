@@ -429,8 +429,9 @@
         const css = TeiknMerking.stimpilPx(mk, cr.width);
         if (css && sc > 0) size = css / sc;
       }
-      teiknaMerki(ctx, mk, mx, my, size, units);
-      if (erNytt(mk)) nyttMidi(ctx, mk, mx, my, size);
+      const TT = window.TeiknTakn;
+      (TT && TT.teiknaMerki ? TT.teiknaMerki : teiknaMerki)(ctx, mk, mx, my, size, units);
+      if (erNytt(mk)) (TT && TT.nyttMidi ? TT.nyttMidi : nyttMidi)(ctx, mk, mx, my, size);
     });
   }
 

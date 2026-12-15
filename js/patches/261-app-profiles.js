@@ -92,7 +92,7 @@
     companies: 'building', rekstrarfelog: 'building', 'br-verkkaupar': 'building', vidskiptavinir: 'users',
     sala: 'cart', bord: 'grid', 'minar-sidur': 'grid', arsskodun: 'check', 'br-yfirferd': 'check',
     thjonustuverk: 'wrench', 'thjonustu-verkstaedi': 'wrench', 'br-verkstadir': 'wrench',
-    brunayfirlit: 'flame', brunaskra: 'flame', slokkvikerfi: 'bell',
+    brunayfirlit: 'flame', brunaskra: 'flame', kerfisskodun: 'flame', slokkvikerfi: 'bell',
     'br-vinnubok': 'doc', 'br-eydublod': 'doc', 'br-skyrslustod': 'doc', 'br-drogstod': 'inbox',
     'br-maeting': 'clock', 'br-dagurinn': 'sun', 'br-nlsh': 'hospital', 'br-jarvis': 'cpu',
     'br-raddminni': 'mic', 'br-kerfisheilsa': 'shield', 'br-thjonustugatt': 'users', turbopaint: 'brush', '3dwork': 'cube', brunaaaetlun: 'flame',
@@ -145,6 +145,7 @@
     // 08.10.2026 (Agnar: „hægt að bæta þessu inn sem page í öpp-valsíðunum“): Bílstjóri sem síða í hvaða appi sem er —
     // 219 leggst undir app-hausinn og botnstikuna (sjá 219 CSS body.appmode #view-bilstjori). Læsta /app/bilstjori/ er óbreytt.
     { k: 'bilstjori',        label: 'Bílstjóri · leið dagsins', short: 'Bílstjóri', emoji: '🚚' },
+    { k: 'kerfisskodun',     label: 'Kerfisskoðun · öll 4 kerfin (símaapp)', short: 'Kerfisskoðun', emoji: '🔥' },
     // 08.10.2026 (Agnar: „gera öpp-útfærslur á þessum sem ég get valið inn í öpp“): þrjár skrifstofusíður í valið.
     { k: 'birgdir',          label: 'Birgðir',               short: 'Birgðir',    emoji: '📦' },
     { k: 'aksturslisti',     label: 'Aksturslisti',          short: 'Akstur',     emoji: '🚗' },
