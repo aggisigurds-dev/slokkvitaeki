@@ -38,7 +38,7 @@ krefst(p384, /tfs-bid\[hidden\]\{display:none!important\}/, '384 á að fela Sæ
 krefst(p384, /if \(nyr == null\) return S\.coId/, '384 nyskra má ekki loka forskoðun á tómu id');
 krefst(p384, /heimiliFyrir/, '384 á að falla á heimilisfang þegar cache er án lista');
 
-krefst(p374, /function saekjaEfTomt/, '374 á að sækja teikningar hússins þegar borðið er tómt');
+if (/saekjaEfTomt/.test(p374)) villur.push('374 á að bíða eftir því að notandi velji Sækja teikningu');
 krefst(p374, /function undirbuaDrop/, '374 á að gera drop-skilaboðin smellanleg');
 krefst(p374, /Sækja teikningu hússins/, '374 vantar CTA á tóma borðið');
 
@@ -47,5 +47,5 @@ if (villur.length) {
   villur.forEach(v => console.log('  · ' + v));
   process.exit(1);
 }
-console.log('TEIKNING-OPNA GRÆNT — tómur gluggi er dokkkaður, hæða-takkar bera landnr, Sækja opnast af sjálfu sér.');
+console.log('TEIKNING-OPNA GRÆNT — tómur gluggi er dokkkaður, hæða-takkar bera landnr, sveitarfélagaleit hefst við Sækja.');
 process.exit(0);

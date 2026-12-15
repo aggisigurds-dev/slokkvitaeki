@@ -71,6 +71,18 @@ if (sam) {
     const ut = sam([H('a', 'ny', [M(1, 1, 1)])], [H('a', 'gomul', [M(5, 5, 5)], { skurdur: { x: 1, y: 1, w: 9, h: 9 } })], sed);
     if (ut.length !== 1 || ut[0].image_url !== 'ny' || ut[0].skurdur || lyklar(ut[0]) !== '1') villur.push('sameining 6: hæð sem fékk nýja mynd hér má ekki erfa skurð eða merki gömlu myndarinnar');
   }
+  // Færsla í Storage breytir geymsluslóð en ekki frummyndarhnitum eða merkjum frá hinni vélinni.
+  {
+    const sed = { ids: ['a'], merki: { a: ['1'] } };
+    const proxy = '/.netlify/functions/teikn-mynd?url=safn';
+    const storage = 'https://example.test/storage/v1/object/public/turbopaint/teikning/a.png';
+    const lokal = H('a', storage, [M(1, 10, 10)], { source_image_url: proxy });
+    const remote = H('a', proxy, [M(1, 5, 5), M(2, 15, 15)], { skurdur: { x: 5, y: 5, w: 50, h: 50 } });
+    const ut = sam([lokal], [remote], sed)[0];
+    if (ut.image_url !== storage || lyklar(ut) !== '1,2' || ut.skurdur?.w !== 50) villur.push('Storage-flutningur týndi slóð, skurði eða merki frá hinni vélinni');
+    const aftur = sam([remote], [lokal], sed)[0];
+    if (aftur.image_url !== storage) villur.push('eldra borð má ekki skipta Storage-eintaki aftur fyrir skjalasafnsslóð');
+  }
   // engin fersk röð → það sem er hér fer óbreytt
   if (sam([H('a', 'm1', [])], [], null).length !== 1) villur.push('sameining: án ferskrar raðar á röðin héðan að fara óbreytt');
 }
@@ -99,5 +111,5 @@ krefst(sFix, /canvas\.dataset\.fpfixCoid !== String\(currentCoId\) && canvas\.da
 krefst(s434, /lettvatn: \{ bg: '#e11d2e', fg: '#fff', band: '#14b8a6' \},\s+duft: \{ bg: '#e11d2e', fg: '#fff', band: '#2563eb' \},\s+co2: \{ bg: '#e11d2e', fg: '#fff', band: '#111827', horn: true \},/, '434: slökkvitækin eiga að bera borða í lit tegundar (léttvatn sægrænt, duft blátt, CO₂ svart með trekt)');
 krefst(s434, /teiknaGlyff\(ctx, glyffId, litur\.fg, litur\.outline, litur\);/, '434: táknið verður að fá litina (borða / trekt) — annars eru öll slökkvitæki eins');
 if (villur.length) { console.log('RED  TEIKNING-VISTUN — ' + villur.length + ' brot:\n  · ' + villur.join('\n  · ')); process.exit(1); }
-console.log('TEIKNING-VISTUN GRÆNT — öll skrif á teikning_bord fara um eina leið sem les röðina ferska og sameinar (6 tilvik prófuð); borðinn á prófílnum kemur af þjóninum, skorinn.');
+console.log('TEIKNING-VISTUN GRÆNT — öll skrif á teikning_bord fara um eina leið sem les röðina ferska og sameinar (7 tilvik prófuð); borðinn á prófílnum kemur af þjóninum, skorinn.');
 process.exit(0);

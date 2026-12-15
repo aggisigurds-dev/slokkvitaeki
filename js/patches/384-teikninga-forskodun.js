@@ -659,11 +659,13 @@
           segja('📌 ' + (d.lysing || 'Teikningin') + ' er komin í úttektarteikninguna — merktu tækin og ýttu á Vista.');
         };
         im.onerror = () => segja('⚠ Náði ekki í teikninguna fyrir úttektina.');
-        // Beint PDF / TIF: blob-slóðin lifir aðeins í þessum flipa og má EKKI vistast sem imageUrl á þjóninn — þar fer gagnaslóð.
-        myndSlod(d).then(async u => {
-          if (beintPdf(d) || beintTif(d)) { try { const b = await (await fetch(u)).blob(); u = await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(b); }); } catch (_) {} }
-          url = u;
-          if (window.TeiknGaedi && TeiknGaedi.bindSrc) TeiknGaedi.bindSrc(im, u);
+        myndSlod(d).then(u => {
+          // Forskoðunin getur verið blob, en uppruninn fyrir vistun er opinbera skjalasafnið.
+          url = MYND + '?url=' + encodeURIComponent(d.infoUrl);
+          if (u !== url && (beintPdf(d) || beintTif(d))) {
+            im._sja = url;
+            im.src = u;
+          } else if (window.TeiknGaedi && TeiknGaedi.bindSrc) TeiknGaedi.bindSrc(im, u);
           else if (window.TeiknSja && TeiknSja.bindSrc) TeiknSja.bindSrc(im, u);
           else im.src = u;
         }).catch(() => segja('⚠ Náði ekki í teikninguna fyrir úttektina.'));
