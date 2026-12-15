@@ -85,7 +85,8 @@
       '#modal-floorplan.fp-simi #fp-main > #fp-haedir{top:8px!important;left:8px!important;max-width:calc(100% - 156px)!important;gap:4px!important}',
       '#modal-floorplan.fp-simi #fp-main > #fp-haedir > button{height:31px!important;padding:0 10px!important;border-radius:8px!important;font:700 11.5px ' + SANS + '!important;box-shadow:0 2px 8px rgba(0,0,0,.28)!important}',
       '#modal-floorplan.fp-simi #fp-haedir button[data-h] > span[title]{display:none!important}',
-      '#modal-floorplan.fp-simi:not(.t442-h-teikn) #fp-haedir button[data-h="nafn"],#modal-floorplan.fp-simi:not(.t442-h-teikn) #fp-haedir button[data-h="eyda"],#modal-floorplan.fp-simi:not(.t442-h-teikn) #fp-haedir button[data-h="ny"],#modal-floorplan.fp-simi:not(.t442-h-teikn) #fp-haedir button[data-h="saekja"]{display:none!important}',
+      // „+ Hæð“ stendur í öllum hömum (565) — síminn gat annars ekki bætt við hæð nema í Verkfærum. Endurnefna / eyða / sækja eru í + valmyndinni.
+      '#modal-floorplan.fp-simi:not(.t442-h-teikn) #fp-haedir button[data-h="nafn"],#modal-floorplan.fp-simi:not(.t442-h-teikn) #fp-haedir button[data-h="eyda"],#modal-floorplan.fp-simi:not(.t442-h-teikn) #fp-haedir button[data-h="saekja"]{display:none!important}',
 
       // Þysjun efst til hægri: nettur 31 px hópur með miðjuðu 100% merki
       '#modal-floorplan.fp-simi #fp-main > #fp-zoom,#modal-floorplan.fp-simi #fp-vinnusyn > #fp-vm-zoom{top:8px!important;right:8px!important;gap:3px!important;align-items:center!important}',
