@@ -1327,9 +1327,16 @@
     var c = sel(m, '#p2-flipar button[data-t="slt"] .c');
     if (c) { c.textContent = d.nSlt ? d.nSlt : ''; c.hidden = !d.nSlt; }
     /* 03.12.2026 (prófun í símasýn): tækjalistinn segir „ýttu á + Bæta við tæki“ en takkinn var aðeins neðst á flipanum „Aðrar
-       þjónustur“. Sami takki (umboðssmellur á þann upprunalega) stendur nú efst í tækjalistanum. */
+       þjónustur“. Sami takki (umboðssmellur á þann upprunalega) stendur nú efst í tækjalistanum.
+       15.12.2026 (Agnar, skjámynd: „auka takki sem er bæta við tæki þarna að ofan“): 404-taeki-spjald.js byggir SJÁLFT
+       sinn eigin umboðstakka (.b404-umbod) inni í haus „ÚTTEKT 2026“-kortsins — sama heimild, sama smellur. Kassinn hér
+       var þá orðinn tvítekning sem flaut fyrir ofan, aðskilinn frá kortinu sem hann á við. Hann er því AÐEINS smíðaður
+       þegar 404 á ekki (enn) sinn eigin umboðstakka — t.d. utan brunastal-borðskops (404.scope() krefst þess) — annars
+       er hann tekinn burt ef hann stendur þegar. */
     var uc = sel(m, '.uttekt-cols'), bt = document.getElementById('p2-baeta-taeki'), upp = sel(m, '._bulkadd_btn');
-    if (uc && upp && (!bt || bt.parentNode !== uc.parentNode)) {   /* aðeins þegar hnúturinn er EKKI til á réttum stað — aldrei togast á um röðina */
+    var b404umb = uc && uc.querySelector('.b404-umbod');
+    if (b404umb && bt && bt.parentNode) { bt.parentNode.removeChild(bt); bt = null; }
+    if (uc && upp && !b404umb && (!bt || bt.parentNode !== uc.parentNode)) {   /* aðeins þegar hnúturinn er EKKI til á réttum stað — aldrei togast á um röðina */
       if (bt && bt.parentNode) bt.parentNode.removeChild(bt);
       bt = document.createElement('div'); bt.id = 'p2-baeta-taeki'; bt.className = 'p2-nytt'; bt.setAttribute('data-p2t', 'slt');
       bt.style.cssText = 'display:flex;justify-content:flex-end;padding:8px 12px;background:#fff';
