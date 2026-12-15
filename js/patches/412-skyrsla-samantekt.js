@@ -59,12 +59,20 @@
     // 02.10.2026 (Agnar: „the upper part is better in brunakerfi"): hausinn eins og 274 — titill og tala vinstra megin,
     // plöturnar staflaðar uppi í hægra horninu, takkarnir neðst til hægri. #_ctc-slot er grid: hausinn fyllir línu 1,
     // #_uv-strip (328) leggst ofan á hægri endann á sömu línu, takkarnir línu 2; allt annað fullbreitt þar fyrir neðan.
+    //
+    // 15.12.2026 (Agnar, skjámynd: „overlappar þetta í vinnslumerkið"): sú yfirlögn virkaði meðan #_uv-strip bar
+    // mest eina mjóa plötu — um leið og bæði „Úttektarskýrsla … TIL“ OG „Reikningur …“ eru til staðar stendur platan
+    // yfir tveimur röðum og rakst beint á „Í VINNSLU“-vísinn (165), sem situr í SÖMU línu hausins (hægra megin við
+    // upphæðina). Mælt: ._vw-topbtn x 1156–1259 / #_uv-strip (reikningspilla) x 1169–1565, sama y — alvöru skörun, ekki
+    // bara sjónræn. Lausnin er EIGIN lína fyrir #_uv-strip (grid-row 2, fullbreið) í stað þess að liggja OFAN á hausnum —
+    // takkaröðin (4) færist niður um eina línu (grid-row 3). Platan heldur sínum eigin málmfleti svo hann lesist sem
+    // áframhald hausins, ekki hvít glufa.
     r('#_ctc-slot > *,#_ctc-section > *', 'grid-column:1 / -1'),
     r('#_ctc-slot::before,#_ctc-slot::after', 'content:"";position:absolute;top:8px;width:6px;height:6px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f4f6f8 0%,#aab1bb 40%,#3b3f46 100%);z-index:2;pointer-events:none'),
     r('#_ctc-slot::before', 'left:8px'), r('#_ctc-slot::after', 'right:8px'),
     r('#_ctc-notes', 'order:5!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:0 12px 4px!important;margin:0!important;display:flex!important;flex-direction:column!important;gap:6px!important'),
     // röðin
-    r(D(1), 'order:1!important;grid-column:1 / -1!important;grid-row:1!important'), r('#_uv-strip', 'order:2!important;grid-column:2!important;grid-row:1!important'), r(D(4), 'order:3!important;grid-column:1 / -1!important;grid-row:2!important'), r(D(3), 'order:4!important'),
+    r(D(1), 'order:1!important;grid-column:1 / -1!important;grid-row:1!important'), r('#_uv-strip', 'order:2!important;grid-column:1 / -1!important;grid-row:2!important'), r(D(4), 'order:3!important;grid-column:1 / -1!important;grid-row:3!important'), r(D(3), 'order:4!important'),
     r(D(5), 'order:6!important'), r(D(6), 'order:7!important'), r(D(7), 'order:8!important'), r(D(8), 'order:9!important'), r(SEC + '._vw-bar', 'order:10!important'),
     // ── dökki hausinn (1) + plötur (2) + takkar (4): einn málmflötur ──
     r(D(1), 'margin:0!important;padding:14px 18px 8px!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:' + METAL + '!important;display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:6px 14px!important;position:relative;justify-content:flex-start!important'),   // 129 skrifar space-between inline — vísirinn lenti undir plötunum
@@ -75,9 +83,10 @@
     r(D(1) + ' .b412-tala,' + D(1) + ' .b412-tala > span', 'font-family:' + DISPLAY + '!important;font-size:38px!important;font-weight:800!important;line-height:1!important;letter-spacing:-.02em!important;color:#fff!important;text-shadow:0 1px 0 rgba(0,0,0,.6),0 2px 6px rgba(0,0,0,.35)'),   // !important: 402 setur div:last-child í hausnum 11,5 px
     r(D(1) + ' .b412-tala', 'order:1!important;flex:none!important;display:flex!important;align-items:baseline!important;gap:8px!important;margin:0!important;opacity:1!important'),
     r(D(1) + ' .b412-tala small', 'font-family:' + DISPLAY + '!important;font-size:16px!important;font-weight:700!important;color:#d9dee6!important;letter-spacing:-.005em!important'),
-    // plöturnar (328): staflaðar uppi í hægra horninu OFAN Á hausnum (gegnsætt — málmur hausins skín í gegn), hvítar
-    // silfurplötur með lituðum punkti eins og .b274-plata; táknið (._uv-tk) falið, data-tone ræður punktinum.
-    r('#_uv-strip', 'margin:0!important;padding:16px 20px 8px 8px!important;background:transparent!important;display:flex!important;flex-direction:column!important;align-items:flex-end!important;justify-content:flex-start!important;gap:6px!important;flex-wrap:nowrap!important;align-self:start!important;position:relative!important;z-index:1!important'),
+    // plöturnar (328): eigin málmlína undir hausnum (15.12.2026 — áður OFAN Á hausnum, rakst á „Í VINNSLU"), hvítar
+    // silfurplötur með lituðum punkti eins og .b274-plata; táknið (._uv-tk) falið, data-tone ræður punktinum. Platan
+    // raðast í röð og vefur sig (flex-wrap) svo margar plötur komist fyrir á breiðum skjá en falla í dálk á mjóum.
+    r('#_uv-strip', 'margin:0!important;padding:7px 18px!important;background:' + METAL + '!important;border-bottom:1px solid #000!important;display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;align-items:center!important;justify-content:flex-end!important;gap:6px 8px!important;position:relative!important;z-index:1!important'),
     r('#_uv-strip > span', 'height:22px!important;padding:0 8px!important;border-radius:3px!important;border:1px solid rgba(20,24,34,.12)!important;background:linear-gradient(180deg,#fdfdfe 0%,#e3e7ee 100%)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.9)!important;color:#1f2530!important;font-family:' + MONO + '!important;font-size:10.5px!important;font-weight:700!important;letter-spacing:.06em!important;text-transform:uppercase!important;display:inline-flex!important;align-items:center!important;gap:6px!important;white-space:nowrap'),
     r('#_uv-strip > span::before', 'content:"";width:5px;height:5px;border-radius:50%;flex:none;background:#8f98a8'),
     r('#_uv-strip > span[data-tone="graent"]::before', 'background:#1f9d57'),
@@ -85,6 +94,11 @@
     r('#_uv-strip > span[data-tone="hlutlaust"]::before,#_uv-strip > span[data-tone="raudt"]::before', 'background:#e25555'),
     r('#_uv-strip > span[data-tone="gult"]', 'color:#7a4f06!important'),
     r('#_uv-strip > span[data-tone="gult"]::before', 'background:#b8912f'),
+    // 15.12.2026 (Agnar, skjámynd: „mættu verða bara svona dark green metal eins og fyrir neðan" — skýrsla TIL og
+    // reikningur gerður litu út eins og hvítu/gulu pillurnar sem enn vantaði): sami málmblær og „Búa til
+    // úttektarskýrslu ✓2026"-takkinn (._uv-til hér að ofan), svo platan les strax sem BÚIÐ en ekki sem VIÐVÖRUN.
+    r('#_uv-strip > span[data-tone="malmur"]', 'background:linear-gradient(145deg,#010d05 0%,#06331a 20%,#0e5a2e 43%,#16783f 53%,#073a1d 74%,#010f06 100%)!important;border:1px solid rgba(52,168,98,.55)!important;color:#fff!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 0 10px -5px rgba(22,140,72,.65)!important'),
+    r('#_uv-strip > span[data-tone="malmur"]::before', 'background:#4ade80!important;box-shadow:0 0 6px rgba(74,222,128,.8)!important'),
     r('#_uv-strip ._uv-tk', 'display:none!important'),
     r(D(4), 'margin:0!important;padding:4px 18px 14px!important;background:' + METAL + '!important;border-bottom:1px solid #000!important;display:flex!important;gap:8px!important;flex-wrap:wrap!important;align-items:center!important;justify-content:flex-end!important'),
     r(D(4) + ' button', 'height:36px!important;border-radius:9px!important;font-family:' + SANS + '!important;font-weight:600!important;font-size:12.5px!important;padding:0 14px!important'),
@@ -190,6 +204,13 @@
     r(D(8) + ' > div:has(input):nth-of-type(n+3) input', 'width:44px!important;max-width:44px!important;height:24px!important;padding:0 4px!important;font-size:11.5px!important'),
     // neðsta röðin: „Drög þar til heimsókn er kláruð." · Vista (málmur) · Klára (grænn, full breidd)
     r(SEC + '._vw-bar::before', 'content:"Drög þar til heimsókn er kláruð.";font-family:' + MONO + ';font-size:11.5px;color:#525b6b;margin-right:auto;align-self:center'),
+    // 15.12.2026 (Agnar, skjámynd: „textinn villandi, hvort maður sé búinn að klára heimsókn eða ekki"): textinn hér
+    // sagði ALLTAF „Drög þar til heimsókn er kláruð" — líka eftir að skýrslan og reikningurinn voru bæði TIL (sama
+    // merki og #_uv-strip notar nú, data-tone=malmur). Sérhæfari regla (meiri sértækni, þarf ekkert !important) vinnur
+    // sjálfkrafa þegar bæði eru til: viðvörun gegn tvöföldum reikningi (sbr. höfuð þessarar skrár um Stóragerði 20) í
+    // stað setningar sem lýgur að verkinu sé ekki lokið.
+    r('#_ctc-section:has(> #_uv-strip > span[data-tone="malmur"] ~ span[data-tone="malmur"]) > ._vw-bar::before',
+      'content:"Heimsókn þegar kláruð — annar smellur býr til NÝJAN reikning.";color:#92400e;font-weight:700'),
     r('#_vw-invinnsla', 'height:36px!important;padding:0 14px!important;font-size:12.5px!important;flex:none!important;max-width:100%!important;white-space:nowrap!important'),
     r('#_vw-finish', 'flex:1 1 100%!important;height:44px!important;font-size:13.5px!important'),
     r('#_vw-finish', 'background:linear-gradient(145deg,#010d05 0%,#06331a 20%,#0e5a2e 43%,#16783f 53%,#073a1d 74%,#010f06 100%)!important;border:1px solid rgba(52,168,98,.55)!important;border-radius:10px!important;color:#fff!important;font-family:' + SANS + '!important;font-weight:700!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 2px 8px rgba(0,0,0,.45)!important;flex:1 1 auto!important')
