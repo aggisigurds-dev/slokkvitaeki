@@ -191,8 +191,8 @@
       attachments: [{ filename, content: base64 }]
     };
     // 2026-07-20: Gmail (AppMail → /api/gmail-send) í stað Resend.
-    const r = await (window.AppMail ? AppMail.send(payload)
-      : fetch('/api/email-send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }));
+    if (!(window.AppMail && AppMail.send)) throw new Error('Póstleiðin (AppMail) hefur ekki hlaðist — endurhlaðið síðuna. Ekkert var sent.');
+    const r = await AppMail.send(payload);
     if (!r.ok) {
       const err = await r.json().catch(() => ({ message: 'Sending mistókst' }));
       throw new Error(err.message || err.error || ('HTTP ' + r.status));
