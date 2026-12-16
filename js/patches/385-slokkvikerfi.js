@@ -254,10 +254,13 @@
       const hasSkyrsla = medSkyrslu.indexOf(y) >= 0;
       const hasReikn = medReikn.indexOf(y) >= 0;
       const nemurTal = (r.ar_nemur && r.ar_nemur[y] != null) ? +r.ar_nemur[y] : null;
-      const stemmir = nemurTal != null && askrift > 0 ? nemurTal === askrift : null;
+      // 16.12.2026 (code review): askrift er NÚVERANDI áskriftarstærð — 388 geymir enga sögu um hana. Að bera
+      // eldri ár saman við hana myndi merkja ár sem stemmdu fullkomlega á sínum tíma sem „stemmir ekki" ef
+      // kerfið hefur stækkað/minnkað síðan. Samanburðurinn á því aðeins við hjá ári ársins sjálfs.
+      const stemmir = y === r.ar_nu && nemurTal != null && askrift > 0 ? nemurTal === askrift : null;
       const nemurCls = nemurTal == null ? '' : (stemmir === false ? ' warn' : ' on');
-      const nemurTt = nemurTal == null ? 'Nemur — engin skýrsla ' + y
-        : 'Nemur ' + nemurTal + (askrift > 0 ? ' af ' + askrift + ' á áskrift' : '') + (stemmir === false ? ' — stemmir EKKI við áskrift' : stemmir === true ? ' — stemmir við áskrift' : '');
+      const nemurTt = nemurTal == null ? 'Nemur — gögn vantar ' + y
+        : 'Nemur ' + nemurTal + (y === r.ar_nu && askrift > 0 ? ' af ' + askrift + ' á áskrift' : '') + (stemmir === false ? ' — stemmir EKKI við áskrift' : stemmir === true ? ' — stemmir við áskrift' : '');
       const erStadfest = stadfest.indexOf(y) >= 0;
       const slod = r.ar_slod && r.ar_slod[y];
       const tt = y + (erStadfest ? ' · staðfest par' : '') + ' — ' + nemurTt + ' · skýrsla ' + (hasSkyrsla ? 'já' : 'nei') + ' · reikningur ' + (hasReikn ? 'já' : 'nei');
