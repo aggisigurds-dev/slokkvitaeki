@@ -85,9 +85,10 @@ form{padding:22px 24px 18px;display:flex;flex-direction:column;gap:20px}
   var ARR = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
   var WARN = '<svg viewBox="0 0 24 24" aria-hidden="true" width="16" height="16" style="flex:none;margin-top:1px" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg>';
 
-  function api(method, body) {
+  function api(method, body, signal) {
     var opt = { method: method, headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', cache: 'no-store' };
     if (body) opt.body = JSON.stringify(body);
+    if (signal) opt.signal = signal;
     return fetch('/api/hub-adgangar', opt).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { j._status = r.status; return j; }); });
   }
   // endurvarp: aðeins slóð á þessum vef (byrjar á /, ekki //)
@@ -122,21 +123,52 @@ form{padding:22px 24px 18px;display:flex;flex-direction:column;gap:20px}
     });
   }
 
+  // Gleymt lykilorð: „sent" birtist AÐEINS þegar þjónninn svaraði 200 + ok. Annars villa sem skjálesari les og takkinn opnast aftur.
+  var SVARTIMI = 30000;
   function gleymt() {
     setTitle('Gleymt lykilorð');
     $('#inni').innerHTML =
       '<form id="f" novalidate><p class="meta">Sláðu inn póstfangið þitt. Við sendum þér notandanafnið og lykilorðið í tölvupósti.</p>' +
-      '<div class="fld"><label class="lbl" for="pf">' + MAIL + 'Póstfang</label><div class="reitur">' + MAIL + '<input id="pf" type="email" autocomplete="email" placeholder="Póstfang"></div></div>' +
+      '<div class="fld"><label class="lbl" for="pf">' + MAIL + 'Póstfang</label><div class="reitur" id="rpf">' + MAIL + '<input id="pf" type="email" autocomplete="email" placeholder="Póstfang"></div><div id="e"></div></div>' +
       '<button class="go" type="submit">Senda í tölvupósti ' + ARR + '</button></form>' +
       '<div class="fot"><button class="lnk" id="bk" type="button">Til baka í innskráningu</button></div>';
+    var f = $('#f'), reitur = $('#pf'), b = $('#f .go');
+    function hreinsa() { $('#e').innerHTML = ''; $('#rpf').classList.remove('villa'); reitur.removeAttribute('aria-invalid'); reitur.removeAttribute('aria-describedby'); }
+    function villa(texti, iReit) {
+      b.disabled = false;
+      if (iReit) { $('#rpf').classList.add('villa'); reitur.setAttribute('aria-invalid', 'true'); }
+      reitur.setAttribute('aria-describedby', 'e');
+      $('#e').innerHTML = '<div class="villa-texti" role="alert">' + WARN + esc(texti) + '</div>';
+      (iReit ? reitur : b).focus();
+    }
     $('#bk').addEventListener('click', function () { innskraning(); });
-    $('#f').addEventListener('submit', function (ev) {
-      ev.preventDefault(); var pf = $('#pf').value.trim(); if (!pf) return;
-      var b = $('#f .go'); b.disabled = true;
-      api('POST', { action: 'gleymt', postfang: pf }).then(function (j) {
+    reitur.addEventListener('input', hreinsa);
+    f.addEventListener('submit', function (ev) {
+      ev.preventDefault(); if (b.disabled) return;
+      var pf = reitur.value.trim();
+      hreinsa();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(pf) || pf.length > 120) { villa('Sláðu inn gilt póstfang.', true); return; }
+      b.disabled = true;
+      var stopp = new AbortController(), timi = setTimeout(function () { stopp.abort(); }, SVARTIMI);
+      api('POST', { action: 'gleymt', postfang: pf }, stopp.signal).then(function (j) {
+        if (stopp.signal.aborted) throw new Error('timi');
+        clearTimeout(timi);
+        if (!f.isConnected) return; // notandinn er farinn til baka
+        if (j._status !== 200 || !j.ok) {
+          villa(j._status === 429 ? 'Of margar tilraunir á stuttum tíma. Bíddu í nokkrar mínútur og reyndu aftur.'
+            : j._status === 400 ? 'Beiðnin var ekki tekin gild. Athugaðu póstfangið og reyndu aftur.'
+            : 'Ekki tókst að senda. Reyndu aftur eftir augnablik.');
+          return;
+        }
         $('#inni').innerHTML = '<div class="sent"><div class="kv"><span aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span>Tölvupóstur sendur</div>' +
-          '<p class="meta">' + esc((j && j.skilabod) || 'Ef póstfangið er skráð sendum við notandanafn og lykilorð þangað.') + ' Athugaðu líka ruslpóstinn.</p><button class="alt" id="bk2" type="button">Til baka í innskráningu</button></div>';
+          '<p class="meta">' + esc(j.skilabod || 'Ef póstfangið er skráð sendum við notandanafn og lykilorð þangað.') + ' Athugaðu líka ruslpóstinn.</p><button class="alt" id="bk2" type="button">Til baka í innskráningu</button></div>';
         $('#bk2').addEventListener('click', function () { innskraning(); });
+      }).catch(function () {
+        clearTimeout(timi);
+        if (!f.isConnected) return;
+        villa(stopp.signal.aborted ? 'Svar barst ekki. Athugaðu tölvupóstinn áður en þú reynir aftur.'
+          : navigator.onLine === false ? 'Ekkert netsamband. Athugaðu tenginguna og reyndu aftur.'
+          : 'Næ ekki sambandi við þjóninn. Reyndu aftur.');
       });
     });
   }
