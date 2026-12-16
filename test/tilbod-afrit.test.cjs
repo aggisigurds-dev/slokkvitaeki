@@ -117,7 +117,10 @@ test('tilServerd: slökkvitækjatilboð varpast á vöru eftir heiti (v:<id>), �
 // ── afrit ───────────────────────────────────────────────────────────────────
 function umhverfi(rf) {
   const uploads = [], lista = {};
-  const sb = { from: (t) => ({ select: () => ({ in: () => ({ limit: async () => ({ data: t === 'customers_base' ? (rf ? [{ id: 1, rekstrarfelag: rf }] : []) : [], error: null }) }) }) }) };
+  const sb = { from: (t) => ({ select: () => ({
+    in: () => ({ limit: async () => ({ data: t === 'customers_base' ? (rf && rf.kt ? [{ id: 1, rekstrarfelag: rf.felag }] : []) : [], error: null }) }),
+    not: () => ({ limit: async () => ({ data: t === 'customers_base' && rf ? [{ rekstrarfelag: rf.felag }, { rekstrarfelag: 'Colas' }] : [], error: null }) }),
+  }) }) };
   const CompanyAttachments = {
     list: (k) => lista[k] || [],
     upload: async (k, file, opts) => { const m = Object.assign({ name: file.name, kind: opts.kind }, opts.extra); (lista[k] = lista[k] || []).unshift(m); uploads.push({ k, file, opts }); return m; },
@@ -128,7 +131,7 @@ function umhverfi(rf) {
 const O = { id: 'T9', date: '2026-11-02', type: 'brunakerfi', customer: { nafn: 'Center Hótel', kennitala: '450905-1430' }, lines: [{ n: 'X', verd: 1, magn: 1 }] };
 
 test('afrita: afrit fer á Skjöl rekstrarfélagsins, ber tilbod_id + hash og nafn sem endar á .tilbod.json', async () => {
-  const { w, uploads } = umhverfi('Center Hótel');
+  const { w, uploads } = umhverfi({ felag: 'Center Hótel', kt: true });
   const m = await w.TilbodAfrit.afrita('brunakerfi', O, '<html>TILBOÐ</html>');
   assert.ok(m);
   assert.equal(uploads.length, 1);
@@ -140,7 +143,7 @@ test('afrita: afrit fer á Skjöl rekstrarfélagsins, ber tilbod_id + hash og na
 });
 
 test('afrita: sama innihald tvisvar býr ekki til nýtt afrit; breytt innihald gerir það', async () => {
-  const { w, uploads } = umhverfi('Center Hótel');
+  const { w, uploads } = umhverfi({ felag: 'Center Hótel', kt: true });
   await w.TilbodAfrit.afrita('brunakerfi', O, 'h');
   assert.equal(await w.TilbodAfrit.afrita('brunakerfi', Object.assign({}, O, { updated_at: 'annað' }), 'h'), null);
   await w.TilbodAfrit.afrita('brunakerfi', Object.assign({}, O, { total_disc: 5 }), 'h');
@@ -148,19 +151,36 @@ test('afrita: sama innihald tvisvar býr ekki til nýtt afrit; breytt innihald g
 });
 
 test('afrita: kúnni án rekstrarfélags og án kennitölu → tilbod:<nafn> (ekki glatað)', async () => {
-  const { w, uploads } = umhverfi(null);
+  const { w, uploads } = umhverfi(null);   // ekkert rekstrarfélag til
   await w.TilbodAfrit.afrita('slokkvitaeki', { id: 'S1', date: '2026-12-01', customer: { nafn: 'Nýr Kúnni' }, lines: [] }, '');
   assert.match(uploads[0].k, /^tilbod:nyrkunni$/);   // Nýr Kúnni → ASCII-lykill
 });
 
+test('lykill: tilboð án kennitölu finnur rekstrarfélag eftir nafni (án broddstafa), líka þegar nafnið hefst á félagsnafninu', async () => {
+  const { w } = umhverfi({ felag: 'Center Hótel', kt: false });
+  const k1 = await w.TilbodAfrit.lykill({ nafn: 'Center Hotel' });
+  assert.equal(k1.key, 'rf:Center Hótel'); assert.equal(k1.felag, 'Center Hótel');
+  const k2 = await w.TilbodAfrit.lykill({ nafn: 'Center Hótel - Miðgarður' });
+  assert.equal(k2.felag, 'Center Hótel');
+  const k3 = await w.TilbodAfrit.lykill({ nafn: 'Centerinn ehf' });
+  assert.equal(k3.felag, null, 'orðamörk: „centerinn" er ekki „center hotel"');
+  const k4 = await w.TilbodAfrit.lykill({ nafn: 'Colas Ísland' });
+  assert.equal(k4.felag, 'Colas');
+});
+test('felagAfNafni: lengsta félagsnafn vinnur og hlutar úr orði teljast ekki', () => {
+  assert.equal(T.felagAfNafni('Heimaleiga Bríetartún', ['Heimaleiga', 'Heim']), 'Heimaleiga');
+  assert.equal(T.felagAfNafni('Heimaleigan', ['Heimaleiga']), null);
+  assert.equal(T.felagAfNafni('', ['X']), null);
+});
+
 test('afrita: bilun kastar aldrei (vistun tilboðs má ekki stöðvast)', async () => {
-  const { w } = umhverfi('X');
+  const { w } = umhverfi({ felag: 'X', kt: true });
   w.CompanyAttachments.upload = async () => { throw new Error('geymsla niðri'); };
   assert.equal(await w.TilbodAfrit.afrita('brunakerfi', O, 'h'), null);
 });
 
 test('eftirVistun: afrit í röð fyrir hverja breytta færslu og tilkynning þegar tilboð var vistað sem nýtt', async () => {
-  const { w, uploads } = umhverfi('Center Hótel');
+  const { w, uploads } = umhverfi({ felag: 'Center Hótel', kt: true });
   const raunv = [];
   w.TilbodAfrit.eftirVistun('brunakerfi', { breytt: [O, Object.assign({}, O, { id: 'T10' })], forkad: [] }, (t, o) => { raunv.push(o.id); return 'h'; });
   await new Promise((r) => setImmediate(r)); await new Promise((r) => setImmediate(r));

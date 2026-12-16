@@ -73,6 +73,25 @@
   function hash(s) { var h = 5381; s = String(s); for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
   var SB = function () { return (window.DB && DB.sb) || null; };
 
+  // Nafnasamanburður án hástafa, broddstafa og greinarmerkja: „Center Hotel" = „Center Hótel", „Center Hótel - Miðgarður" hefst á „Center Hótel"
+  function mjukt(s) { return String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9þæðö]+/g, ' ').trim(); }
+  // Hreint: rekstrarfélagið sem nafn kúnnans tilheyrir (jafnt nafn, eða nafnið hefst á félagsnafninu og orðamörk á eftir) — lengsta félagsnafn vinnur
+  function felagAfNafni(nafn, felog) {
+    var n = mjukt(nafn), best = null, bl = 0;
+    (felog || []).forEach(function (f) {
+      var m = mjukt(f); if (!m) return;
+      if ((n === m || n.indexOf(m + ' ') === 0) && m.length > bl) { best = f; bl = m.length; }
+    });
+    return best;
+  }
+  var _felog = null, _felogTs = 0;
+  async function felagsnofn(sb) {
+    if (_felog && Date.now() - _felogTs < 300000) return _felog;
+    var r = await sb.from('customers_base').select('rekstrarfelag').not('rekstrarfelag', 'is', null).limit(3000);
+    var m = {}; ((r && r.data) || []).forEach(function (x) { if (x.rekstrarfelag) m[x.rekstrarfelag] = 1; });
+    _felog = Object.keys(m); _felogTs = Date.now(); return _felog;
+  }
+
   // Hvaða Skjöl fá afritið: rekstrarfélag (customers_base.rekstrarfelag á kennitölunni) · eitt fyrirtæki á kennitölunni · tilbod:<kt>
   async function lykill(customer) {
     customer = customer || {};
@@ -85,8 +104,15 @@
         var rf = r && r.data && r.data.filter(function (x) { return x.rekstrarfelag; })[0];
         if (rf) return { key: 'rf:' + rf.rekstrarfelag, felag: rf.rekstrarfelag, kt: kt };
       } catch (_) { /* næsta leið */ }
+    }
+    // Tilboð án kennitölu (eða kennitala sem finnst ekki): nafn kúnnans á móti rekstrarfélögum („Center Hotel" → „Center Hótel")
+    if (sb && customer.nafn) {
+      try { var b = felagAfNafni(customer.nafn, await felagsnofn(sb)); if (b) return { key: 'rf:' + b, felag: b, kt: kt }; } catch (_) { /* næsta leið */ }
+    }
+    if (kt.length === 10 && sb) {
+      var fm2 = [kt.slice(0, 6) + '-' + kt.slice(6), kt];
       try {
-        var f = await sb.from('fyrirtaeki').select('id').in('kennitala', fm).limit(3);
+        var f = await sb.from('fyrirtaeki').select('id').in('kennitala', fm2).limit(3);
         if (f && f.data && f.data.length === 1) return { key: String(f.data[0].id), felag: null, kt: kt };
       } catch (_) { /* næsta leið */ }
     }
@@ -260,5 +286,5 @@
   setTimeout(tengjaOpnun, 3000);
 
   window.TilbodAfrit = { annarKunni: annarKunni, vernda: vernda, afrita: afrita, eftirVistun: eftirVistun, opna: opna, listaModal: listaModal,
-    serverdModal: serverdModal, tilServerd: tilServerd, lykill: lykill, erAfrit: erAfrit };
+    serverdModal: serverdModal, tilServerd: tilServerd, lykill: lykill, erAfrit: erAfrit, felagAfNafni: felagAfNafni };
 })();
