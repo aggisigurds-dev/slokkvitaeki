@@ -80,7 +80,7 @@
       // hvort sé staðfest par“): document_pairs.status='klarad' fyrir service_type='brunakerfi' er nákvæmlega
       // sama „staðfest par“-hugtak og 187-inservice-row-reports.js notar fyrir slökkvitækja-úttektir (isKlaradYear).
       fetchAll((a, b) => sb.from('document_pairs').select('fyrirtaeki_id,year,status')
-        .eq('service_type', 'brunakerfi').eq('status', 'klarad').not('fyrirtaeki_id', 'is', null).range(a, b)).catch(() => [])
+        .eq('service_type', 'brunakerfi').eq('status', 'klarad').not('fyrirtaeki_id', 'is', null).order('id').range(a, b)).catch(() => [])
     ]);
     // VIRÐI KERFIS (m. vsk, sami grunnur og Virði ársþjónustu á Fyrirtæki í þjónustu): raun = allir brunakerfisreikningar ársins
     // (skjöl + sölur appsins, hvert númer einu sinni, kreditnótur dragast frá); annars áætlun = síðasti reikningur fyrri ára;
