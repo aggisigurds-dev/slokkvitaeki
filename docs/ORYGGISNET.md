@@ -210,6 +210,7 @@ baseline rows and lowering the constant is how the net tightens over time.
 
 ## Session log — what was made bulletproof
 
+- **2026-12-16 (afhending: þjónustuskipti áður en krafan uppgötvast — `121` VÖRÐUÐ skrá, aðeins birting)** — ferska röðin felldi línubreytingarnar út en tækjaröðin sagði enn „verðið fylgir valinu“ og línuritillinn teiknaði gömlu línurnar. Nú teiknað aftur úr fersku röðinni. Próf: `sott-send-sala`.
 - **2026-12-16 („Klára heimsókn“ á eldri kúnnasíðunni, `158`)** — stimplaði alltaf daginn í dag og +1 ár. Notar nú `SlokkVisitDate.skodun` eins og 165, sýnir dagsetningarnar í staðfestingunni, skráir söguna og ársskoðunarárið eftir sama degi (árið aldrei lækkað) og sleppir ónýtum tækjum og tækjum í geymslu. Próf: `klara-heimsokn-eldri-sida`.
 - **2026-12-16 (sending án netfangs, `166`)** — hafnaði Payday rafrænum reikningi og ekkert netfang var til stóð „sent í pósti“ (og í stakri sendingu með `bord_sleppt` kom ekkert). Nú segir stök sending, fjöldasending og söluglugginn: aðeins krafa stofnuð, reikningurinn fór ekki, biddu um netfang. Próf: `krofusending-ekkert-netfang`.
 - **2026-12-16 („Senda“ í árayfirlitinu, `199`)** — vistað reiknings-PDF var hengt beint við án samanburðar við söluna. Eigi reikningurinn sölu fer hann nú um `ReceiptSender.invoiceAttachment` eins og 253/311; vistaða skráin fer beint aðeins þegar engin sala er til. Próf: `aryfirlit-senda-reikning`.

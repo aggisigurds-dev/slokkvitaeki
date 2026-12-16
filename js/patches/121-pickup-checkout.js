@@ -275,7 +275,7 @@
     }));
 
     // Lines from existing sale, if any
-    const saleLinur = (sale && Array.isArray(sale.linur)) ? sale.linur : [];
+    let saleLinur = (sale && Array.isArray(sale.linur)) ? sale.linur : [];   // sett aftur fari krafan á meðan glugginn er opinn
 
     // 26.10.2026 (ósk Agnars): sölu-afslátturinn sýnist í reitunum sjálfum. solur
     // geymir aðeins kr-töluna (afslattur, m. vsk) og samtals = brúttó − afslattur,
@@ -394,7 +394,7 @@
             s.ath = 'verðið fylgir valinu';
           } else if (erSendSala(sale) === true) {
             if (!s.upph) s.upph = { teg: d.teg };
-            s.ath = 'salan er komin í Payday, reikningurinn breytist ekki';
+            s.ath = ATH_SEND;
           } else if (sale && Array.isArray(sale.linur) && sale.linur.length) {
             const i = T.finnaLinu(sale.linur, gamla, d);
             if (i < 0) {
@@ -975,7 +975,10 @@
           // Krafan fór á meðan glugginn var opinn: ekkert var vistað. Glugginn uppfærist og upphæðin er sögð áður en
           // nokkuð er tekið af korti.
           Object.assign(sale, e.sendIKrofu);
-          renderTotals();
+          // Línubreytingar í minni (þjónustuskipti, verð) falla út með fersku röðinni: teiknað aftur úr henni.
+          saleLinur = Array.isArray(sale.linur) ? sale.linur : [];
+          athEftirKrofu(unitState, pickupExtras);
+          endurteikna();
           const nu = greidaNu();
           alert('⚠ ' + (sale.num || 'Salan') + ' fór í kröfu meðan glugginn var opinn. Ekkert var vistað.\n\n' + (aReikningValid() ? 'Á REIKNING: ' : 'GREIÐIST NÚNA: ') + fmtKr(nu) +
             (!nu ? ' — ekkert á að taka af korti.' : aReikningValid() ? ' (aðeins viðbótin) — ekkert tekið af korti.' : ' (aðeins viðbótin).') + '\n\nAthugaðu greiðsluna og ýttu svo aftur á „' + btnTexti.replace(/^[^A-Za-zÁ-þ]+/, '') + '".');
@@ -1104,6 +1107,12 @@
     const factor = (ex + vsk) > 0 ? samtals / (ex + vsk) : 1;
     const anVsk = Math.round(ex * factor);
     return { linur, upphaed_an_vsk: anVsk, vsk_upphaed: samtals - anVsk, afslattur, samtals };
+  }
+  const ATH_SEND = 'salan er komin í Payday, reikningurinn breytist ekki';
+  // Þjónustuskipti sem fóru á sölulínu gilda ekki þegar salan er komin í kröfu; þau sem eiga viðbótarlínu (_thj) fara á
+  // nýju söluna og halda sínum texta.
+  function athEftirKrofu(unitState, extras) {
+    unitState.forEach(s => { if (s.nafn != null && !extras.some(x => x && x._thj && x._unitId === s.unit.id)) s.ath = ATH_SEND; });
   }
   // Hvernig viðbótin var gerð upp: „Setja í reikning" er ekki greiðsla.
   function greittTexti(vidbot) {
@@ -1649,7 +1658,7 @@
   // Public API
   window.PickupCheckout = {
     open: openPickupModal,
-    _sendSala: { erSendSala, vidbotarSala, finalizePickup, sendSamantekt, greittTexti },   // fyrir próf/greiningu (17.11.2026)
+    _sendSala: { erSendSala, vidbotarSala, finalizePickup, sendSamantekt, greittTexti, athEftirKrofu },   // fyrir próf/greiningu (17.11.2026)
     _thj: { linurAnOafhentra, vidbotAfhent, erThjTaekis }       // rofinn Yfirferð | Hleðsla | Ónýtt (17.11.2026)
   };
 

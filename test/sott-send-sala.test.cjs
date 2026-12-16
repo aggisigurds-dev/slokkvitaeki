@@ -154,6 +154,18 @@ test('afhendingarglugginn varar við sendri sölu og sýnir aðeins viðbótina 
   assert.match(S.sendSamantekt({ num: 'R-000041', samtals: 10319 }, 0, true, false), /Ekkert á að rukka hér/);
 });
 
+test('þjónustuskipti gerð áður en krafan uppgötvast: röðin hættir að segja „verðið fylgir valinu" og teiknað er upp á nýtt', () => {
+  const { SB } = hermdurSB(); const S = hlada(SB);
+  const rod = (id, nafn) => ({ unit: { id }, nafn, ath: nafn == null ? undefined : 'verðið fylgir valinu' });
+  const rodir = [rod('lina', 'Hleðsla 6 kg'), rod('vidbot', 'Hleðsla 6 kg'), rod('obreytt', null)];
+  S.athEftirKrofu(rodir, [{ _thj: true, _unitId: 'vidbot' }]);
+  assert.match(rodir[0].ath, /reikningurinn breytist ekki/);
+  assert.equal(rodir[1].ath, 'verðið fylgir valinu', 'viðbótarlínan fer á nýju söluna');
+  assert.equal(rodir[2].ath, undefined);
+  const grein = SRC.slice(SRC.indexOf('if (e && e.sendIKrofu) {'), SRC.indexOf("alert('⚠ ' + (sale.num"));
+  assert.match(grein, /Object\.assign\(sale, e\.sendIKrofu\);[\s\S]*saleLinur = Array\.isArray\(sale\.linur\)[\s\S]*athEftirKrofu\(unitState, pickupExtras\);\s*endurteikna\(\);/);
+});
+
 test('„Setja í reikning": viðbótin er ekki sögð greidd', () => {
   const { SB } = hermdurSB(); const S = hlada(SB);
   const h = S.sendSamantekt({ num: 'R-000041', samtals: 10319 }, 998, false, true, true);
