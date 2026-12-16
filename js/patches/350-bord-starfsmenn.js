@@ -29,7 +29,11 @@
  * flyst á „Agnar" við fyrstu keyrslu — hann átti þau. Gömlu lyklarnir eru
  * SKILDIR EFTIR ósnertir sem afrit; ekkert er eytt.
  *
- * API: window.BordStarfsmadur = { get, set, list, onChange, bordLykill }
+ * INNSKRÁNINGIN (16.12.2026, verk 6d43937e): sé ekkert valið á vélinni ræður INNSKRÁÐI notandinn (hub_user),
+ * ekki fyrsta nafnið á listanum. Valið sjálft er áfram frjálst („Ég er"), líka á sameiginlegri vél. Við
+ * útskráningu (475) gleymist valið AÐEINS ef það er eigið borð þess sem skráir sig út.
+ *
+ * API: window.BordStarfsmadur = { get, set, list, onChange, bordLykill, baetaVid, gleymaVali }
  */
 (() => {
   if (window.__bordStarfsmennInstalled) return;
@@ -51,8 +55,40 @@
     let v = null;
     try { v = localStorage.getItem(LS_KEY); } catch (_) {}
     if (v && String(v).trim()) return String(v).trim();
-    // Enginn valinn enn á þessari vél → fyrsta nafnið, ALDREI „allir".
-    return list()[0] || 'Agnar';
+    // Enginn valinn á þessari vél → borð innskráða notandans; óþekkt innskráning → fyrsta nafnið eins og áður.
+    return bordNotanda(_notandi) || list()[0] || 'Agnar';
+  }
+
+  // ── hver er innskráður (sama svar og 475/495 sækja, window.__hubNotandiP) ──
+  let _notandi = null;
+  const GAELUNOFN = { 'Annþór': 'Anni' };
+  function bordNotanda(u) {
+    const fornafn = String((u && u.nafn) || '').trim().split(/\s+/)[0];
+    // „Lota (Claude)" heldur því sem loturnar hafa alltaf séð.
+    if (!fornafn || fornafn === 'Lota') return '';
+    const nafn = (GAELUNOFN[fornafn] || fornafn).toLowerCase();
+    const l = list();
+    // Starfsmaður sem á ekkert eigið borð fær sameiginlegu sýnina, ekki borð annars manns.
+    return l.find(x => x.toLowerCase() === nafn) || l.find(x => x === 'Allir') || '';
+  }
+  let _notandaSott = false, _notandaTilraunir = 0;
+  function saekjaNotanda() {
+    const p = window.__hubNotandiP;
+    if (!p || typeof p.then !== 'function') { if (++_notandaTilraunir < 40) setTimeout(saekjaNotanda, 250); return; }
+    p.then(st => {
+      const fyrir = get();
+      _notandi = (st && st.authed && st.user) || null;
+      const eftir = get();
+      if (eftir !== fyrir) { tilkynna(eftir); render(); }
+    }, () => {});
+  }
+  function gleymaVali() {
+    const eigid = bordNotanda(_notandi);
+    if (!eigid) return;
+    try {
+      const v = localStorage.getItem(LS_KEY);
+      if (v && v.trim().toLowerCase() === eigid.toLowerCase()) localStorage.removeItem(LS_KEY);
+    } catch (_) {}
   }
   function set(nafn) {
     const n = String(nafn || '').trim();
@@ -195,6 +231,7 @@
   const mo = new MutationObserver(() => { setja(); });
   let _raesaTilraunir = 0;
   function ræsa() {
+    if (!_notandaSott) { _notandaSott = true; saekjaNotanda(); }
     const v = document.getElementById('view-verkbord');
     // Gamla verkborðið (231) er farið 11.09.2026 — hætta eftir 20 tilraunir (lykkjan snerist annars endalaust).
     if (!v) { if (++_raesaTilraunir < 20) setTimeout(ræsa, 600); else flytjaGomul(); return; }
@@ -212,5 +249,5 @@
 
   if (window.AppSettings && AppSettings.onChange) AppSettings.onChange(() => { flytjaGomul(); render(); });
 
-  window.BordStarfsmadur = { get, set, list, onChange, bordLykill, baetaVid };
+  window.BordStarfsmadur = { get, set, list, onChange, bordLykill, baetaVid, gleymaVali };
 })();
