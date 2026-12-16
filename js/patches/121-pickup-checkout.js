@@ -1295,8 +1295,19 @@
     const ktAuditNote = (customerInfo && customerInfo.kt && customerInfo.kt.replace(/[^0-9]/g,'') !== '9999999999')
       ? '\nKt: ' + customerInfo.kt
       : '';
-    const sendSala = erSendSala(sale);
+    let sendSala = erSendSala(sale);
     if (sendSala === null) throw new Error('Söluritillinn er ekki hlaðinn, svo ekki sést hvort salan er komin í Payday — endurhlaðið síðuna og reynið aftur.');
+    // 16.12.2026 (60d00882): glugginn getur staðið opinn meðan krafan er send annars staðar (sala á reikning fer strax í
+    // Payday, #1082). Röðin er lesin fersk rétt áður en nokkuð er skrifað og 142 dæmir á henni. Brostinn lestur stöðvar.
+    if (sendSala === false && sale && sale.id) {
+      const fr = await SB.from('solur').select('*').eq('id', sale.id).maybeSingle();
+      if (fr && fr.error) throw new Error('Náði ekki að athuga hvort salan sé komin í Payday — reynið aftur.');
+      const nu = fr && fr.data;
+      if (nu && erSendSala(nu)) { sale = nu; sendSala = true; }
+      else if (nu && nu.krafa_sendir_at && Date.now() - Date.parse(nu.krafa_sendir_at) < 3 * 60000) {
+        throw new Error('Krafan fyrir ' + (nu.num || 'þessa sölu') + ' er í sendingu núna — bíðið augnablik og reynið aftur.');
+      }
+    }
     if (sendSala) {
       // Send sala (17.11.2026): línur og upphæðir standa; viðbót á nýja sölu — sjá SEND SALA ofar.
       await vistaSendaSolu(SB, sale, { extras, payMethod, discountPct: discPct, discountKrManual, auditNote, ktAuditNote, ekkiAfhent: unchecked, customerKt: customerKtToSave });
