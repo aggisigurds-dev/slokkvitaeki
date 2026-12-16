@@ -70,7 +70,7 @@ Forsendur: Node, Python með `pymupdf` + `Pillow` (`python -m pip install --user
  "items": [ {"haed": "1. hæð", "kind": "ut|sl|bs|r|hiti|hb|st", "x": 1065, "y": 804, "stadur": "Gistirými 3 — hurð", "tegund": "(valfrjálst)"} ],
  "texti": [ {"mhl": "04", "titill": "Brunamál — …", "heimild": "Skýringar á aðaluppdrætti …", "kaflar": [ {"fyrirsogn": "Stigar", "texti": "…", "lykill": true} ]} ],
  "heimildir": [ {"titill": "Aðaluppdráttur 1.02 — …", "dags": "2015-09-08", "slod": "<fotoweb .info slóð>", "gildir": true, "athugasemd": "…"} ],
- "athugasemdir": [ "innra: …" ]
+ "athugasemdir": [ "Eitt atriði í setningu eða tveimur — sjá bunadargreining.md, „Orðfar“" ]
 }
 ```
 

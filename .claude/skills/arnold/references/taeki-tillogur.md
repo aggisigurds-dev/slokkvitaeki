@@ -34,7 +34,7 @@ Gáttin sýnir þær sér (hvítur hringur með lituðum ramma, „tillaga" í t
 4. **Staðsetning** (`bunadur.md`): við útganga og stigapalla (ÚT-merki hönnunarinnar sýna flóttaleiðir — notaðu þau sem akkeri), á göngum við hurðir í flóttaleið, sama staðsetning á hverri hæð
    (stigahús/lyftukjarni endurtekinn), við rafmagnstöflu/eldhús/þvottahús ef sjást á teikningunni (þá tegund: CO2 við töflu, froða/CO2 í eldhúsi). **Aldrei** inni í herbergi/gistiherbergi, bak við hurð, í skáp,
    í stigahúsi sjálfu (á pallinn/ganginn FYRIR framan það), á úti-/svalasvæði eða utan hússins. Settu merkið á gangvegg/pall við vegg, ekki ofan á hurðarboga.
-5. **Texti:** `stadur` = rými + númer + kennileiti („Gangur 0201 við stigahús, við ÚT"); `tegund` = „Léttvatn 9 l (13A)" sjálfgefið, „Duft 6 kg" aðeins í verkstæði/lager/vélarými, „CO2 5 kg" við rafmagnstöflu.
+5. **Texti** (reglurnar í `bunadargreining.md`, „Orðfar“ — líka fyrir `nota`): `stadur` = rými + númer + kennileiti („Gangur 0201 við stigahús, við ÚT"); `tegund` = „Léttvatn 9 l (13A)" sjálfgefið, „Duft 6 kg" aðeins í verkstæði/lager/vélarými, „CO2 5 kg" við rafmagnstöflu.
 
 ## Vinnuferli
 
