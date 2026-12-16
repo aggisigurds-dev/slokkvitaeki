@@ -1382,7 +1382,18 @@
     const sales = grp.sales.slice().sort((a, b) => (a.created_at || '').localeCompare(b.created_at || ''));
     const totalStr = String(Math.round(grp.sum));
     const sendableIds = sales.filter(isSendable).map(s => s.id);
-    const ident = companyIdentity(grp);
+    // 16.12.2026 (Agnar: „Center Hótel reikningarnir 2 eru báðir undir Klöpp"): kröfur eru flokkaðar á KENNITÖLU greiðanda, svo allir staðir
+    // Center Hótel lenda í EINU spjaldi — en haus spjaldsins bar nafn fyrstu kröfunnar („… - Klöpp") og línurnar sýndu aðeins R-númer, svo
+    // R-001636 (Miðgarður) leit út fyrir að vera Klapparreikningur. Nú ber spjald með fleiri en einum stað nafn greiðanda (sameiginlegt
+    // forskeyti staðanna) og hver lína sýnir staðinn sem hún er fyrir.
+    const stadaNofn = Array.from(new Set(sales.map(s => String(s.customer_nafn || '').trim()).filter(Boolean)));
+    const fleiriStadir = stadaNofn.length > 1;
+    let hausNafn = grp.display;
+    if (fleiriStadir) {
+      const forskeyti = Array.from(new Set(stadaNofn.map(n => n.split(' - ')[0].trim())));
+      hausNafn = forskeyti.length === 1 ? forskeyti[0] : (((_state.baseMap || {})[(sales[0] || {}).customer_base_id] || {}).nafn || grp.display);
+    }
+    const ident = companyIdentity(fleiriStadir ? Object.assign({}, grp, { display: hausNafn }) : grp);
     const ag = midarAging(sales);
     const rows = sales.map(s => {
       const da = daysAgo(s.created_at);
@@ -1395,7 +1406,7 @@
               ${isSendable(s)
                 ? `<input type="checkbox" class="_ky-pick kym-pick" data-id="${s.id}" data-amount="${Math.round(parseFloat(s.samtals) || 0)}" aria-label="Velja kröfu ${esc(s.num || '')} í Payday-sendingu" title="Velja kröfu í Payday-sendingu">`
                 : '<span class="kym-pick-sp" aria-hidden="true"></span>'}
-              <div class="kym-num"><b>${esc(s.num || '')}</b><time datetime="${esc(String(s.created_at || '').slice(0, 10))}">${fmtDate(s.created_at)}</time></div>
+              <div class="kym-num"><b>${esc(s.num || '')}</b><time datetime="${esc(String(s.created_at || '').slice(0, 10))}">${fmtDate(s.created_at)}</time>${fleiriStadir ? '<small class="kym-stadur" title="' + esc(s.customer_nafn || '') + '">' + esc(String(s.customer_nafn || '').replace(/^.*? - /, '')) + '</small>' : ''}</div>
               <span class="kym-age kym-age-${k}">${da == null ? '—' : (da === 0 ? 'í dag' : da + ' d.')}</span>
               <div class="kym-docs">
                 <button type="button" class="_ky-email kym-doc" data-id="${s.id}" title="Senda reikning og/eða úttektarskýrslu í tölvupósti">${MIC.mail}<span>Senda</span></button>
@@ -1428,7 +1439,7 @@
             : ''}
           <div class="kym-co-info">
             <div class="kym-co-name"><strong class="kym-co-nm">${ident.nameHtml}</strong><small class="kym-co-meta">${ident.metaHtml}</small></div>
-            <div class="kym-co-age">${ag.bar}<span>${sales.length} ${sales.length === 1 ? 'krafa' : 'kröfur'}${grp.olderSum > 0 ? ' · <span class="kym-older">eldra: ' + fmtKr(grp.olderSum) + '</span>' : ''} · elsta <b class="kym-ink-${ag.kind}">${esc(ag.label)}</b></span></div>
+            <div class="kym-co-age">${ag.bar}<span>${sales.length} ${sales.length === 1 ? 'krafa' : 'kröfur'}${fleiriStadir ? ' · ' + stadaNofn.length + ' staðir' : ''}${grp.olderSum > 0 ? ' · <span class="kym-older">eldra: ' + fmtKr(grp.olderSum) + '</span>' : ''} · elsta <b class="kym-ink-${ag.kind}">${esc(ag.label)}</b></span></div>
           </div>
           <div class="kym-co-sum"><span>Krafa</span><b>${midarNum(grp.sum)} <small>kr</small></b></div>
           <button class="_ky-copy-total kym-icon" data-value="${esc(totalStr)}" type="button" aria-label="Afrita upphæð" title="Afrita upphæð">${MIC.copy}</button>
@@ -1636,6 +1647,7 @@
       V + '.kym-num{flex:none;width:100px;display:flex;flex-direction:column;line-height:1.25}',
       V + '.kym-num b{font-family:' + MONO + ';font-size:13px;font-weight:700;color:#11141c}',
       V + '.kym-num time{font-family:' + MONO + ';font-size:11px;color:#5b6472}',
+      V + '.kym-num .kym-stadur{font-size:11px;font-weight:600;color:#1f3a5f;max-width:100px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
       V + '.kym-age{flex:none;min-width:52px;text-align:center;font-family:' + MONO + ';font-size:11px;font-weight:700;padding:3px 6px;border-radius:2px}',
       V + '.kym-age-g{background:#e3f4ea;color:#0b6b3a}' + V + '.kym-age-a{background:#fbf0d9;color:#845400}' + V + '.kym-age-r{background:#fbe4e1;color:#b42318}',
       V + '.kym-docs{flex:none;display:flex;align-items:stretch;height:34px;border:1px solid rgba(20,24,34,.16);border-radius:3px;overflow:hidden;background:linear-gradient(180deg,#fdfdfe 0%,#e8ebf1 100%)}',
