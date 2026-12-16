@@ -858,22 +858,22 @@
       };
     }
 
+    // Send sala: það eina sem greiðist hér er viðbótin (fer á nýja sölu) — sama reikningur og vistaSendaSolu.
+    function greidaNu() {
+      return vidbotarSala(vidbotAfhent(pickupExtras, unitState).map(ex => ({ ...ex, qty: ex.qty || 1 })), pickupDiscReplace ? (+pickupDiscountPct || 0) : 0, pickupDiscReplace ? (+pickupDiscountKr || 0) : 0).samtals;
+    }
+    function aReikningValid() { const p = dlg.querySelector('#_pkc-pay'); return !!p && p.value === 'reikningur'; }
     function renderTotals() {
       const t = calcTotals();
       const totals = dlg.querySelector('#_pkc-totals');
       const original = sale && sale.samtals ? +sale.samtals : 0;
       const diff = t.grand - original;
       // 17.11.2026 (60d00882): sala komin í Payday — upphæð hennar breytist ekki við afhendingu; aðeins viðbótin er rukkuð
-      // hér (á nýja sölu). Án þessa sýndi glugginn heildina og kortið gat verið rukkað fyrir reikning sem er þegar í banka.
-      const sendS = erSendSala(sale) === true;
-      const rukkaNu = sendS ? vidbotarSala(vidbotAfhent(pickupExtras, unitState).map(ex => ({ ...ex, qty: ex.qty || 1 })), pickupDiscReplace ? (+pickupDiscountPct || 0) : 0, pickupDiscReplace ? (+pickupDiscountKr || 0) : 0).samtals : 0;
-      const sendBordi = !sendS ? '' :
-        '<div style="margin-bottom:8px;padding:8px 10px;border-radius:8px;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;font-size:12.5px;line-height:1.4">' +
-          '<b>⚠ ' + esc(sale.num || 'Salan') + ' er þegar komin í Payday.</b> Upphæð hennar breytist ekki hér' +
-          (t.takenCount < t.totalUnits ? ' (tæki sem fara ekki út: kredit er ákvörðun Agnars)' : '') + '. ' +
-          (pickupExtras.length ? 'Viðbótin fer á nýja sölu — <b>rukkaðu aðeins ' + esc(fmtKr(rukkaNu)) + ' núna</b>.' : 'Ekkert á að rukka hér.') +
-        '</div>';
-      totals.innerHTML = sendBordi +
+      // hér. 16.12.2026: og EKKERT annað er sýnt sem upphæð — heildin með eldri sölunni las sem það sem á að taka af korti.
+      if (erSendSala(sale) === true) {
+        totals.innerHTML = sendSamantekt(sale, greidaNu(), t.takenCount < t.totalUnits, pickupExtras.length > 0, aReikningValid());
+      } else {
+      totals.innerHTML =
         '<div style="display:grid;grid-template-columns:1fr auto;gap:3px 12px;font-size:13px;font-variant-numeric:tabular-nums">' +
           (original ? '<div style="color:#64748b">Upphafleg upphæð:</div><div style="color:#64748b;text-align:right">' + esc(fmtKr(original)) + '</div>' : '') +
           '<div style="color:#475569">' + t.takenCount + ' tæki á ' + esc(fmtKr(t.perUnit)) + ' = </div>' +
@@ -898,6 +898,7 @@
             : ''
           ) +
         '</div>';
+      }
       // Live-update the small combined-discount hint next to the % / kr inputs
       const hintEl = dlg.querySelector('#_pkc-disc-hint');
       if (hintEl) {
@@ -913,6 +914,9 @@
 
     renderBody();
     renderTotals();
+    // Send sala: greiðsluleiðin ræður hvort viðbótin er tekin núna eða fer á reikning.
+    const paySel = dlg.querySelector('#_pkc-pay');
+    if (paySel) paySel.addEventListener('change', () => { if (erSendSala(sale) === true) renderTotals(); });
     // 17.11.2026: vörulisti þjónustu (518) sóttur einu sinni svo rofinn viti hvaða þjónusta er til fyrir hvert tæki.
     try { const T = TS(); if (T && !T.listi()) T.saekja().then(() => { if (document.body.contains(dlg)) endurteikna(); }, () => {}); } catch (_) {}
 
@@ -933,6 +937,7 @@
         simi: (dlg.querySelector('#_pkc-cust-simi')?.value || '').trim()
       };
       const finalBtn = dlg.querySelector('#_pkc-finalize');
+      const btnTexti = finalBtn.textContent;
       finalBtn.disabled = true;
       finalBtn.textContent = 'Vista…';
       try {
@@ -942,8 +947,10 @@
         // (samtals = gross − afslattur); note is appended to the audit trail.
         // 26.10: ósnertir reitir spegla bara sölu-afsláttinn → senda 0 svo hann
         // leggist ekki ofan á sjálfan sig; breyttir reitir koma í hans stað.
-        await finalizePickup(job, sale, unitState, pickupExtras, payMethod, t, customerInfo,
-          pickupDiscReplace ? pickupDiscountPct : 0, pickupDiscReplace ? pickupDiscountKr : 0, pickupNote, pickupDiscReplace);
+        const ut = (await finalizePickup(job, sale, unitState, pickupExtras, payMethod, t, customerInfo,
+          pickupDiscReplace ? pickupDiscountPct : 0, pickupDiscReplace ? pickupDiscountKr : 0, pickupNote, pickupDiscReplace)) || {};
+        // Send sala: kvittun og tilkynning sýna það sem var greitt NÚNA (viðbótin), ekki eldri söluna.
+        const sendur = ut.sendSala ? { gamla: (sale && sale.num) || '', vidbot: ut.vidbot || null } : null;
         // Reset extras + final-adjustments state for next pickup
         pickupExtras.length = 0;
         pickupDiscountPct = 0;
@@ -955,14 +962,25 @@
         // resets the modal state; '' means "don't print a vegna line".
         const printVegna = pickupPrintNote ? String(pickupSaleNote || '').trim() : '';
         close();
-        if (window.Toast && Toast.show) Toast.show('✓ Sótt og selt — ' + fmtKr(t.grand));
+        if (window.Toast && Toast.show) Toast.show(sendur ? '✓ Sótt — ' + greittTexti(sendur.vidbot) : '✓ Sótt og selt — ' + fmtKr(t.grand));
         // 2026-05-12 (#9): After pickup, offer to print the receipt. The sale
         // was just updated with final linur + paid_at, so we re-fetch and
         // hand it to SalaInvoice.renderFromSale (same template as Sala).
-        setTimeout(() => offerReceiptPrint(saleNumForPrint, printVegna), 400);
+        const kvittunNr = (sendur && sendur.vidbot && sendur.vidbot.num) || saleNumForPrint;
+        setTimeout(() => offerReceiptPrint(kvittunNr, printVegna, sendur), 400);
       } catch (e) {
         finalBtn.disabled = false;
-        finalBtn.textContent = '✓ Klára sölu og afhenda';
+        finalBtn.textContent = btnTexti;
+        if (e && e.sendIKrofu) {
+          // Krafan fór á meðan glugginn var opinn: ekkert var vistað. Glugginn uppfærist og upphæðin er sögð áður en
+          // nokkuð er tekið af korti.
+          Object.assign(sale, e.sendIKrofu);
+          renderTotals();
+          const nu = greidaNu();
+          alert('⚠ ' + (sale.num || 'Salan') + ' fór í kröfu meðan glugginn var opinn. Ekkert var vistað.\n\n' + (aReikningValid() ? 'Á REIKNING: ' : 'GREIÐIST NÚNA: ') + fmtKr(nu) +
+            (!nu ? ' — ekkert á að taka af korti.' : aReikningValid() ? ' (aðeins viðbótin) — ekkert tekið af korti.' : ' (aðeins viðbótin).') + '\n\nAthugaðu greiðsluna og ýttu svo aftur á „' + btnTexti.replace(/^[^A-Za-zÁ-þ]+/, '') + '".');
+          return;
+        }
         alert('Villa: ' + (e.message || e));
       }
     });
@@ -1086,6 +1104,23 @@
     const factor = (ex + vsk) > 0 ? samtals / (ex + vsk) : 1;
     const anVsk = Math.round(ex * factor);
     return { linur, upphaed_an_vsk: anVsk, vsk_upphaed: samtals - anVsk, afslattur, samtals };
+  }
+  // Hvernig viðbótin var gerð upp: „Setja í reikning" er ekki greiðsla.
+  function greittTexti(vidbot) {
+    return (vidbot && vidbot.greitt_med === 'reikningur' ? 'Á reikning: ' : 'Greitt núna: ') + fmtKr(vidbot ? +vidbot.samtals || 0 : 0);
+  }
+  // Afhendingargluggi sendrar sölu: sýnir AÐEINS það sem greiðist núna; eldri upphæðin er þegar í kröfu.
+  function sendSamantekt(sale, nu, ekkiAfhent, medVidbot, aReikning) {
+    return '<div style="margin-bottom:8px;padding:8px 10px;border-radius:8px;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;font-size:12.5px;line-height:1.4">' +
+        '<b>⚠ ' + esc(sale.num || 'Salan') + ' er þegar komin í kröfu (Payday).</b> Upphæð hennar breytist ekki hér' +
+        (ekkiAfhent ? ' (tæki sem fara ekki út: kredit er ákvörðun Agnars)' : '') + '. ' +
+        (!medVidbot ? 'Ekkert á að rukka hér.' : aReikning ? 'Viðbótin fer á nýja sölu á reikning — <b>ekkert tekið af korti</b>.' : 'Viðbótin fer á nýja sölu — <b>rukkaðu aðeins ' + esc(fmtKr(nu)) + ' núna</b>.') +
+      '</div>' +
+      '<div style="display:grid;grid-template-columns:1fr auto;gap:3px 12px;font-size:13px;font-variant-numeric:tabular-nums">' +
+        '<div style="color:#64748b">' + esc(sale.num || 'Eldri salan') + ' — þegar í kröfu, greiðist ekki hér:</div><div style="color:#64748b;text-align:right;text-decoration:line-through">' + esc(fmtKr(+sale.samtals || 0)) + '</div>' +
+        '<div style="font-weight:800;font-size:18px;color:#0f172a;border-top:2px solid #0f172a;padding-top:5px;margin-top:3px">' + (aReikning ? 'Á REIKNING:' : 'GREIÐIST NÚNA:') + '</div>' +
+        '<div style="font-weight:800;font-size:18px;color:#0f172a;text-align:right;border-top:2px solid #0f172a;padding-top:5px;margin-top:3px">' + esc(fmtKr(nu)) + '</div>' +
+      '</div>';
   }
   // Skrifar afhendingu á senda sölu: athugasemd á hana + (ef viðbót) ný sala. Skilar { vidbot: nýja salan | null }.
   async function vistaSendaSolu(SB, sale, o) {
@@ -1303,14 +1338,21 @@
       const fr = await SB.from('solur').select('*').eq('id', sale.id).maybeSingle();
       if (fr && fr.error) throw new Error('Náði ekki að athuga hvort salan sé komin í Payday — reynið aftur.');
       const nu = fr && fr.data;
-      if (nu && erSendSala(nu)) { sale = nu; sendSala = true; }
+      if (nu && erSendSala(nu)) {
+        // EKKERT er skrifað: upphæðin á skjánum og greiðslan sem valin var miðuðust við ósenda sölu. Glugginn uppfærist
+        // með fersku röðinni (sendIKrofu) og starfsmaðurinn staðfestir aftur.
+        const e = new Error((nu.num || 'Salan') + ' fór í kröfu meðan glugginn var opinn.');
+        e.sendIKrofu = nu;
+        throw e;
+      }
       else if (nu && nu.krafa_sendir_at && Date.now() - Date.parse(nu.krafa_sendir_at) < 3 * 60000) {
         throw new Error('Krafan fyrir ' + (nu.num || 'þessa sölu') + ' er í sendingu núna — bíðið augnablik og reynið aftur.');
       }
     }
+    let vidbot = null;
     if (sendSala) {
       // Send sala (17.11.2026): línur og upphæðir standa; viðbót á nýja sölu — sjá SEND SALA ofar.
-      await vistaSendaSolu(SB, sale, { extras, payMethod, discountPct: discPct, discountKrManual, auditNote, ktAuditNote, ekkiAfhent: unchecked, customerKt: customerKtToSave });
+      vidbot = (await vistaSendaSolu(SB, sale, { extras, payMethod, discountPct: discPct, discountKrManual, auditNote, ktAuditNote, ekkiAfhent: unchecked, customerKt: customerKtToSave })).vidbot;
     } else if (sale && sale.id) {
       // Path A: update the existing draft sale → final.
       const updates = {
@@ -1501,12 +1543,14 @@
     if (window.App && typeof App.refreshAll === 'function') App.refreshAll();
     if (window.Counter && typeof Counter.render === 'function') Counter.render();
     if (window.DB && typeof DB.loadAll === 'function') DB.loadAll();
+    return { sendSala: !!sendSala, vidbot };
   }
 
   // ── 2026-05-12 (#9): Receipt print prompt after pickup ──────────────────
   // Shows a small dialog with "🖨 Prenta kvittun" + "Sleppa" so the user can
   // hand the customer a receipt right after the Sótt-flow completes.
-  async function offerReceiptPrint(saleNum, vegnaText) {
+  // `sendur` = { gamla, vidbot } þegar eldri salan var þegar í kröfu: kvittunin er fyrir viðbótina og ekkert nýtt er sent.
+  async function offerReceiptPrint(saleNum, vegnaText, sendur) {
     const SB = getSB();
     if (!SB || !saleNum) return;
     let sale = null;
@@ -1520,7 +1564,7 @@
     document.getElementById('_pkc-print-prompt')?.remove();
     // 07.12.2026: sala á reikning sem er ekki komin í Payday — sjá KrofuYfirlit.sendaIReit (166)
     // „Er krafan ósend?" svarar 166 (ein heimild — audit-ein-heimild-krofur); án hennar dugar greiðslumátinn.
-    const osendKrafa = (window.KrofuYfirlit && typeof KrofuYfirlit.erOsend === 'function')
+    const osendKrafa = sendur ? false : (window.KrofuYfirlit && typeof KrofuYfirlit.erOsend === 'function')
       ? KrofuYfirlit.erOsend(sale)
       : String(sale.greitt_med || '') === 'reikningur';
     const dlg = document.createElement('div');
@@ -1529,7 +1573,10 @@
     dlg.innerHTML =
       '<div style="background:#fff;border-radius:14px;padding:22px 26px;max-width:380px;width:100%;box-shadow:0 20px 60px rgba(15,23,42,.3);">' +
         '<h2 style="margin:0 0 6px;font-size:17px;color:#0f172a;">✓ Sótt og selt</h2>' +
-        '<div style="font-size:13px;color:#64748b;margin-bottom:16px;">Salnúmer ' + esc(saleNum) + ' · ' + fmtKr(sale.samtals || 0) + '</div>' +
+        (sendur
+          ? '<div id="_pkc-greitt" style="font-size:14px;color:#0f172a;margin-bottom:14px;line-height:1.5"><b>' + esc(greittTexti(sendur.vidbot)) + '</b>' + (sendur.vidbot && sendur.vidbot.num ? ' (' + esc(sendur.vidbot.num) + ')' : '') +
+              '<br><span style="color:#64748b;font-size:13px">' + esc(sendur.gamla) + ' er þegar komin í kröfu.' + (sendur.vidbot && sale.greitt_med === 'reikningur' ? ' Krafan fyrir viðbótina er ósend og bíður í Kröfu yfirliti → Ósendar.' : '') + '</span></div>'
+          : '<div style="font-size:13px;color:#64748b;margin-bottom:16px;">Salnúmer ' + esc(saleNum) + ' · ' + fmtKr(sale.samtals || 0) + '</div>') +
         (osendKrafa ? '<div id="_pkc-krafa" style="background:#fef3c7;border:1px solid #f59e0b;border-radius:10px;padding:10px 12px;margin:0 0 14px;font-size:13px;color:#78350f;line-height:1.45"><b>📤 Krafa ' + esc(saleNum) + ' er ósend.</b></div>' : '') +
         '<div style="display:flex;gap:8px;justify-content:flex-end">' +
           '<button id="_pkc-print-skip" type="button" style="padding:9px 16px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;cursor:pointer;font:inherit;font-size:13px;color:#475569">Sleppa</button>' +
@@ -1602,7 +1649,7 @@
   // Public API
   window.PickupCheckout = {
     open: openPickupModal,
-    _sendSala: { erSendSala, vidbotarSala, finalizePickup },   // fyrir próf/greiningu (17.11.2026)
+    _sendSala: { erSendSala, vidbotarSala, finalizePickup, sendSamantekt, greittTexti },   // fyrir próf/greiningu (17.11.2026)
     _thj: { linurAnOafhentra, vidbotAfhent, erThjTaekis }       // rofinn Yfirferð | Hleðsla | Ónýtt (17.11.2026)
   };
 

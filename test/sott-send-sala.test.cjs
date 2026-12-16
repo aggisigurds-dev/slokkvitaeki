@@ -144,17 +144,42 @@ test('finalizePickup á ÓSENDRI sölu: leið A óbreytt (línur, samtals og sta
 
 test('afhendingarglugginn varar við sendri sölu og sýnir aðeins viðbótina til rukkunar', () => {
   const i = SRC.indexOf('function renderTotals()');
-  const kafli = SRC.slice(i, i + 2500);
-  assert.match(kafli, /erSendSala\(sale\)/);
-  assert.match(kafli, /rukkaðu aðeins/);
+  assert.match(SRC.slice(i, i + 1200), /if \(erSendSala\(sale\) === true\) \{\s*totals\.innerHTML = sendSamantekt\(sale, greidaNu\(\)/);
+  const { SB } = hermdurSB(); const S = hlada(SB);
+  const h = S.sendSamantekt({ num: 'R-000041', samtals: 10319 }, 998, false, true);
+  assert.match(h, /R-000041 er þegar komin í kröfu/);
+  assert.match(h, /GREIÐIST NÚNA:<\/div><div[^>]*>998 kr</);
+  assert.match(h, /rukkaðu aðeins 998 kr núna/);
+  assert.ok(!/11\.317|SAMTALS/.test(h), 'engin heild með eldri sölunni');
+  assert.match(S.sendSamantekt({ num: 'R-000041', samtals: 10319 }, 0, true, false), /Ekkert á að rukka hér/);
+});
+
+test('„Setja í reikning": viðbótin er ekki sögð greidd', () => {
+  const { SB } = hermdurSB(); const S = hlada(SB);
+  const h = S.sendSamantekt({ num: 'R-000041', samtals: 10319 }, 998, false, true, true);
+  assert.match(h, /Á REIKNING:<\/div><div[^>]*>998 kr</);
+  assert.ok(!/GREIÐIST NÚNA|rukkaðu aðeins/.test(h));
+  assert.equal(S.greittTexti({ samtals: 998, greitt_med: 'reikningur' }), 'Á reikning: 998 kr');
+  assert.equal(S.greittTexti({ samtals: 998, greitt_med: 'kort' }), 'Greitt núna: 998 kr');
+  assert.equal(S.greittTexti(null), 'Greitt núna: 0 kr');
 });
 
 // 16.12.2026: krafan getur farið í Payday meðan afhendingarglugginn stendur opinn — þá er salan í minni úrelt.
 const OSEND_I_MINNI = { ...SEND, krafa_sent_at: null };
 
-test('salan var send meðan glugginn stóð opinn: fersk röð ræður — línum ekki breytt, viðbót á nýja sölu', async () => {
+test('salan var send meðan glugginn stóð opinn: ekkert skrifað fyrr en starfsmaður hefur séð upphæðina — svo fersk röð', async () => {
   const { SB, kollud } = hermdurSB({ fersk: { ...SEND, athugasemdir: 'ferskur texti' } }); const S = hlada(SB);
-  await S.finalizePickup(JOB, OSEND_I_MINNI, UNITS, EXTRA, 'reikningur', null, null, 0, 0, '', false);
+  const sala = { ...OSEND_I_MINNI };
+  let villa = null;
+  await S.finalizePickup(JOB, sala, UNITS, EXTRA, 'kort', null, null, 0, 0, '', false).catch((e) => { villa = e; });
+  assert.ok(villa && villa.sendIKrofu, 'stöðvar með ferskri röð');
+  assert.match(villa.message, /fór í kröfu meðan glugginn var opinn/);
+  assert.equal(kollud.filter((k) => k.adgerd === 'update' || k.adgerd === 'insert').length, 0, 'ekkert skrifað');
+  // glugginn uppfærir söluna sína (Object.assign) og starfsmaðurinn ýtir aftur
+  Object.assign(sala, villa.sendIKrofu);
+  const ut = await S.finalizePickup(JOB, sala, UNITS, EXTRA, 'reikningur', null, null, 0, 0, '', false);
+  assert.equal(ut.sendSala, true);
+  assert.equal(ut.vidbot.samtals, 12400);
   const upd = kollud.filter((k) => k.tafla === 'solur' && k.adgerd === 'update');
   assert.deepEqual(Object.keys(upd[0].gogn), ['athugasemdir']);
   assert.match(upd[0].gogn.athugasemdir, /^ferskur texti/, 'eldri athugasemd úr minni yfirskrifar ekki');
