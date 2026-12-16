@@ -249,6 +249,26 @@ Gataverðlistinn er taflan `hole_size_rates` (scope `generic`, `heklureitur`; fl
 - Verkspjald (430): þjónustuskipti á greiddri eða sendri sölu breyta aðeins `verklidur.service`, reikningurinn stendur. Eyðing tækis á ÓSENDRI sölu tekur línu þess af reikningnum og geymir hana í `verklidur.parts`. [C#2707, C#2711]
 
 
+## Rafræn sending í Payday — hvernig hún virkar og hvað veldur höfnun (lesið 16.12.2026)
+
+Heimildir: apidoc.payday.is (Invoices, Customers) og hjalp.payday.is/a/rafraenir-reikningar-xml og
+/a/taka-a-moti-rafraenum-reikningum.
+
+- **Hver getur tekið við:** aðeins aðili með íslenska kennitölu sem hefur sjálfur hakað við móttöku rafrænna reikninga
+  í sínu bókhaldskerfi (skeytamiðlun; í Payday fer móttakan um Unimaze og getur tekið til næsta virka dags að virkjast).
+- **API:** `createElectronicInvoice` er valkvætt; sé því sleppt ræður stilling viðskiptamannsins (`sendElectronicInvoices`).
+  `payday-push` setur það alltaf `true`, nema kennitalan sé í `payday_rafraent_hafnad`.
+- **`electronicInvoicePartyId`** þarf aðeins þegar aðilinn hefur fleiri en eitt móttökuauðkenni (stofnanir, t.d.
+  sveitarfélög); annars fer skeytið á kennitöluna. `payday-push` sendir þennan reit ekki, ekki heldur `accountingCost`
+  (bókunarupplýsingar) sem stofnanir krefjast stundum.
+- **Sjá hvort skeytið fór:** „Saga“ á reikningnum í Payday. **Senda eftir á:** Sala > Reikningar > reikningurinn >
+  Aðgerðir > Senda rafrænan reikning. Endursending tölvupósts getur skilað 9006 `ErrorResendingInvoiceEmail`.
+- **Orsakir þess að enginn fær reikninginn, í líkindaröð:** (1) viðtakandinn tekur ekki við rafrænu (nær alltaf
+  skýringin á höfnun) og (2) ekkert netfang er skráð, svo eftir stendur aðeins bankakrafan; (3) stofnun með fleiri en
+  eitt auðkenni án `electronicInvoicePartyId`; (4) ógild kennitala; (5) viðtakandi nýbúinn að virkja móttöku en kt
+  stendur enn í `payday_rafraent_hafnad` (setja `virkt=false` eða senda með `force_electronic:true`).
+- **Forvörn:** netfang á félagið ÁÐUR en krafa fer. Án netfangs og án skeytamiðlunar fær kúnninn enga tilkynningu.
+
 ---
 
 # 📚 Þekkingargrunnur — ÓBREYTTUR texti úr CLAUDE.md
