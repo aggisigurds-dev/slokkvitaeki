@@ -147,7 +147,7 @@
     else if (keyrsluHaus()) { const h = skipta(lesa(), S.svor); t = keyrsluHaus() + ' · ' + h.maeld.length + ' mæld · ' + h.omaeld.length + ' ómæld'; }
     el.textContent = t;
   }
-  const rodSkyrslu = (r) => '<li><h3>' + esc(r.heiti) + '</h3><p>' + esc(r.texti) + '</p></li>';
+  const rodSkyrslu = (r) => '<li><span class="mskr-hh">' + esc(r.heiti) + '</span><p>' + esc(r.texti) + '</p></li>';
   function teiknaSkyrslu() {
     const el = q('.mskr-skroll');
     if (!el) return;
@@ -408,7 +408,7 @@
       '.mskr-skroll{flex:1 1 auto;min-height:0;overflow:auto;padding:0 16px 12px;-webkit-overflow-scrolling:touch}',
       '.mskr-sk{list-style:none;margin:0;padding:0}',
       '.mskr-sk li{padding:9px 0;border-bottom:1px solid ' + LINE + '}',
-      '.mskr-sk h3{margin:0;font:600 12px/1.35 ' + FONT + ';color:' + MUTED + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+      '.mskr-sk .mskr-hh{display:block;margin:0;font:600 12px/1.35 ' + FONT + ';color:' + MUTED + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
       '.mskr-sk p{margin:1px 0 0;font:400 15px/1.45 ' + FONT + ';color:' + INK + ';overflow-wrap:anywhere}',
       '.mskr-sk-om p{font-size:13px;color:' + INK2 + '}',
       '.mskr-om{width:100%;min-height:44px;margin-top:10px;padding:0 12px;border:0;border-radius:10px;background:' + SOFT + ';color:' + INK + ';font:600 14px ' + FONT + ';text-align:left;cursor:pointer}',
