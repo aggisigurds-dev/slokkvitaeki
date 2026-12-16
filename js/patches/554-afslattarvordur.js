@@ -144,6 +144,21 @@
   const _iGangi = new Map();  // fid → Promise
   function ferskt(fid) { const g = _geymt.get(String(fid)); return g && (Date.now() - g.t) < GEYMT_MS ? g.v : null; }
   const _brast = new Map();   // fid → tími síðasta brostna lesturs
+  // 16.12.2026 (Agnar: „samt appelsínugulur á alla reitina, úr Center Hotels"): EINN lestur fór yfir þakið (4000 ms, fyrirtæki 196, 15:26)
+  // og varðan merkti ALLA afsláttarreiti appelsínugula þótt hópurinn hefði sést fimm mínútum fyrr. Nú er síðasti GÓÐI lesturinn
+  // geymdur (minni + sessionStorage, skyndiminni sem þjónninn endurhleður) og notaður í allt að 12 klst. þegar nýr lestur brestur.
+  const GAMALT_MS = 12 * 3600 * 1000;
+  const _sidastGott = new Map();   // fid → { t, v }
+  function geymaGott(fid, v) {
+    const g = { t: Date.now(), v: v };
+    _sidastGott.set(String(fid), g);
+    try { sessionStorage.setItem('av554:' + fid, JSON.stringify(g)); } catch (_) {}
+  }
+  function gamalt(fid) {
+    let g = _sidastGott.get(String(fid)) || null;
+    if (!g) { try { g = JSON.parse(sessionStorage.getItem('av554:' + fid) || 'null'); } catch (_) { g = null; } }
+    return g && g.v && g.v.viss && (Date.now() - g.t) < GAMALT_MS ? g : null;
+  }
   async function lesa(fid) {
     let v = { viss: false, tier: null, coPct: 0 };
     try {
@@ -160,7 +175,7 @@
         }
       }
     } catch (e) { try { console.warn('[554] afsláttarhópur', e); } catch (_) {} }
-    if (v.viss) _geymt.set(String(fid), { t: Date.now(), v: v });   // svar sem berst eftir þakið nýtist næsta kalli
+    if (v.viss) { _geymt.set(String(fid), { t: Date.now(), v: v }); geymaGott(fid, v); }   // svar sem berst eftir þakið nýtist næsta kalli
     return v;
   }
   async function saekja(fid, opts) {
@@ -180,6 +195,8 @@
       if (v && v.viss) { _brast.delete(k); return v; }
       _brast.set(k, Date.now());
       try { if (window.logProblem) window.logProblem('afslattarvordur-lestur-brast', 'fyrirtaeki ' + fid + ': afsláttarhópur náðist ekki' + (v ? '' : ' (yfir ' + THAK_MS + ' ms)')); } catch (_) {}
+      const g = gamalt(k);   // síðasti góði lestur dugar frekar en „óvíst" á hvern reit
+      if (g) return Object.assign({}, g.v, { gamalt: true });
       return OVIST;
     })();
     _iGangi.set(k, p);
@@ -195,7 +212,7 @@
     // Rétt áður en reikningur verður til er lesturinn reyndur aftur þótt hann hafi brostið rétt áðan.
     const m = await athuga(fid, kerfi, linur, Object.assign({}, opts || {}, { reynaAftur: true }));
     if (m.stada !== 'vantar' && m.stada !== 'ovist') return [];
-    if (m.stada === 'ovist') return [{ t: m.lina, nanar: m.nanar, el: opts && opts.el }];
+    if (m.stada === 'ovist') return [{ t: m.lina, nanar: m.nanar }];   // 16.12.2026: ekkert er VITAÐ rangt — engir reitir merktir appelsínugulir
     // Takkinn í verðspjaldinu fyllir aðeins AUÐA reiti — hann er ekki til þar sem allar línurnar bera þegar (lægri) afslátt.
     const leid = (opts && opts.anTakka) || !m.vantar.length
       ? (m.vantar.length ? 'Settu afsláttinn á línurnar eða haltu áfram án hans. ' : 'Hækkaðu afsláttinn á línunum eða haltu áfram óbreytt. ')
