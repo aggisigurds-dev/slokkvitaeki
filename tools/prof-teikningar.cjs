@@ -37,6 +37,7 @@ const HUS = [
   { svf: 'Reykjanesbær',  heimilisfang: 'Keilisbraut 745', postnr: 262 },
   { svf: 'Borgarbyggð',   heimilisfang: 'Kveldúlfsgata 30', postnr: 310 },
   { svf: 'Hveragerði (skrar.gagnaland.is)', landnr: 171132, svfnr: 8716 },
+  { svf: 'Árborg (loftmyndir.arborg.is)', landnr: 162062, svfnr: 8200 },
 ];
 
 const nu = () => Date.now();

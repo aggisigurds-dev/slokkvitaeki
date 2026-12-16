@@ -10,7 +10,7 @@ import Spegill from './_teikn-spegill.cjs';
 
 const LEYFDIR = new Set(['skjalasafn.reykjavik.is']);
 // 02.12.2026: skrar.gagnaland.is (Hveragerði) bættist við teikn-pdf 30.10 en ekki hér — teikn-blad svaraði 403 (mælt, Breiðamörk 1C).
-const BEINIR = new Set(['gagnasja.kopavogur.is', 'teikningar.hafnarfjordur.is', 'teikningar.gardabaer.is', 'luks.seltjarnarnes.is', 'luks.mos.is', 'teikningar.rnb.is', 'snorri.borgarbyggd.is', 'skrar.gagnaland.is']);
+const BEINIR = new Set(['gagnasja.kopavogur.is', 'teikningar.hafnarfjordur.is', 'teikningar.gardabaer.is', 'luks.seltjarnarnes.is', 'luks.mos.is', 'teikningar.rnb.is', 'snorri.borgarbyggd.is', 'skrar.gagnaland.is', 'loftmyndir.arborg.is']);
 const HAMARK = 40 * 1024 * 1024;
 
 const cors = {

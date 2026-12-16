@@ -40,7 +40,7 @@ exports.handler = async (event) => {
   if (!docId) return P.json(400, { error: 'doc vantar' });
 
   try {
-    const r = await P.sbGet(`customer_documents?id=eq.${docId}&select=id,customer_base_id,fyrirtaeki_id,storage_path,drive_file_id&limit=1`);
+    const r = await P.sbGet(`customer_documents?id=eq.${docId}&select=id,customer_base_id,fyrirtaeki_id,storage_path,drive_file_id,doc_type&limit=1`);
     const rows = r.ok ? await r.json() : [];
     const doc = rows[0];
     if (!doc) return P.json(404, { error: 'Skjal finnst ekki' });
@@ -56,6 +56,8 @@ exports.handler = async (event) => {
       owns = !!(frows[0] && hopur.ids.includes(Number(frows[0].customer_base_id)));
     }
     if (!owns) return P.json(403, { error: 'Óheimill aðgangur' });
+    // Þjónustusamningar (verð, undirskriftir) eru aðeins fyrir innskráða: opin gátt fær þá ekki heldur eftir númeri.
+    if (!session && doc.doc_type === 'samningur') return P.json(401, { error: 'Innskráningar er þörf til að opna samninga' });
     // 27.11.2026: skjal eða eign sem starfsfólk hefur falið í gátt félagsins (stillingar.falin_skjol / faldar_eignir) er
     // ekki afhent heldur, þótt einhver eigi gamla slóð.
     try {

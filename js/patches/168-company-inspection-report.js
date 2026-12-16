@@ -270,7 +270,8 @@
         ? sb.from('uttaeki').select(VELJA).eq('fyrirtaeki_id', coId)
         : sb.from('uttaeki').select(VELJA).eq('client', client))
         .range(from, from + pageSize - 1);
-      if (error || !data) break;
+      // 16.12.2026: brostinn lestur má ekki verða skýrsla með of fáum tækjum (270 samræmir tækjaskrána við hana).
+      if (error || !data) throw new Error('tækjaskráin náðist ekki' + (error ? ': ' + (error.message || '') : ''));
       all = all.concat(data);
       if (data.length < pageSize) break;
       from += pageSize;
@@ -303,11 +304,18 @@
     if (c.error || !c.data) { alert('Fyrirtæki fannst ekki'); return; }
     const co = c.data;
 
-    const units = await fetchUnits(co.nafn, co.id);
-    if (co.id != null) {
-      const munadarlaus = (await fetchUnits(co.nafn, null)).filter(u => u.fyrirtaeki_id == null);
-      const seen = new Set(units.map(u => u.id));
-      munadarlaus.forEach(u => { if (!seen.has(u.id)) units.push(u); });
+    let units;
+    try {
+      units = await fetchUnits(co.nafn, co.id);
+      if (co.id != null) {
+        const munadarlaus = (await fetchUnits(co.nafn, null)).filter(u => u.fyrirtaeki_id == null);
+        const seen = new Set(units.map(u => u.id));
+        munadarlaus.forEach(u => { if (!seen.has(u.id)) units.push(u); });
+      }
+    } catch (e) {
+      try { if (window.logProblem) window.logProblem('uttektarskyrsla_taeki_brast', 'co ' + co.id + ': ' + String((e && e.message) || e).slice(0, 120)); } catch (_) {}
+      alert('Tækjaskráin náðist ekki, svo úttektarskýrslan var EKKI búin til. Reyndu aftur.');
+      return;
     }
     const counts = {};
     CATEGORIES.forEach(c => counts[c.k] = 0);
@@ -579,7 +587,9 @@
           const _ktCo = String(co.kennitala || '').replace(/[^0-9]/g, '');
           const _ktN = a => { const m = /(\d{6})-(\d{4})/.exec(String((a && a.name) || '')); return m ? m[1] + m[2] : ''; };
           const _samaKt = a => _ktCo.length !== 10 || !_ktN(a) || _ktN(a) === _ktCo;
-          if (have.some(a => a && a.kind === 'skyrsla' && String(a.year) === ar && _samaKt(a))) {
+          // 16.12.2026: skýrsla annars kerfis eða leyst af hólmi er ekki skýrsla ársins (sama sía og 165 skyrslaArsinsTil).
+          const _annad = a => a.leyst_af || /brunakerfi|brunavi[ðd]v[öo]run|sl[öo]kkvikerfi/i.test(String(a.name || ''));
+          if (have.some(a => a && a.kind === 'skyrsla' && !_annad(a) && String(a.year) === ar && _samaKt(a))) {
             if (_cirSaveBtn) { _cirSaveBtn.textContent = '✓ Vistuð sem ' + ar; _cirSaveBtn.title = 'Skýrsla ársins er til — smelltu til að vista NÝJA (t.d. eftir breytingu)'; }
             _rfSync(); // skýrslan er þegar til — tölurnar samstillast samt (idempotent)
             return;

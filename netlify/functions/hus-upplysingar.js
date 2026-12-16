@@ -1,5 +1,6 @@
 import Hlid from './_starfshlid.cjs';
 import Leidretting from './_heimilisfang-leidretting.cjs';
+import Smamynd from './_rvk-smamynd.cjs';
 /**
  * Húsupplýsingar úr opinberum skrám — fyrir fyrirtækjabannerinn (patch 363).
  *
@@ -605,9 +606,12 @@ export default async (req) => {
   if (gamalt && Date.now() - gamalt.t < MINNI_MS) return json(gamalt.v);
   // varanlega skyndiminnið: lifir kalt tilvik og er sameiginlegt öllum vélum
   const geymt = await lesaVaranlegt(lykill);
-  if (geymt && !ovissRong(geymt, heimilisfang)) { minni.set(lykill, { t: Date.now(), v: geymt }); return json(geymt); }
+  if (geymt && !ovissRong(geymt, heimilisfang)) {
+    const ut = Smamynd.svar(geymt);   // eldri raðir bera útrunnar FotoWeb-cache-slóðir
+    minni.set(lykill, { t: Date.now(), v: ut }); return json(ut);
+  }
   try {
-    const v = await husUpplysingar(heimilisfang);
+    const v = Smamynd.svar(await husUpplysingar(heimilisfang));   // cache-slóðir eru aldrei geymdar
     v.utgafa = UTGAFA;
     if ((!v.error || v.eign) && !v.reynaAftur) {
       minni.set(lykill, { t: Date.now(), v });

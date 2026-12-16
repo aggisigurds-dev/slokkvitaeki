@@ -30,7 +30,8 @@ const SAFN_NAFN = {
   'luks.mos.is': 'Mosfellsbæjar',
   'teikningar.rnb.is': 'Reykjanesbæjar',
   'snorri.borgarbyggd.is': 'Borgarbyggðar',
-  'skrar.gagnaland.is': 'Hveragerðis',
+  'skrar.gagnaland.is': 'Gagnalands',
+  'loftmyndir.arborg.is': 'Árborgar',
 };
 
 // Supabase Storage tekur aðeins ASCII-lykla (ekki æ/ð/þ, ekki [ ]) — heiti skrárinnar er einfaldað og stuttri tætingu

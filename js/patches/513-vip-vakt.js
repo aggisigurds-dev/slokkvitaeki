@@ -199,7 +199,8 @@
       '.vip .vip-drog textarea{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:8px 10px;border:1px solid var(--edge,#ccc);border-radius:4px;font:13px/1.5 var(--body,system-ui)}',
       '.tp-m.vip-chip{border-color:#c0392b!important;color:#c0392b!important;font-weight:700}.tp-m.vip-chip._svarad{border-color:var(--edge,#ccc)!important;color:var(--mute,#667)!important;font-weight:500}',
       '@media (max-width:620px){.vip .vip-l1 time{margin-left:0}.vip .vip-efni{white-space:normal}.vip .btn{min-height:40px}}',
-    ].join('\n');
+    ].concat([':host-context(body.appmode) ', ':host-context(html[data-viewmode="mobile"]) '].map((h) =>   // leturgólf á síma/í appi: 12 px
+      ['.vip header b', '.vip .vip-fel-l', '.vip .vip-inn', '.vip .vip-sk', '.vip .vip-l1 time', '.vip .vip-holf', '.vip .vip-kl', '.vip .vip-ov', '.vip .vip-mal'].map((x) => h + x).join(',') + '{font-size:12px!important}')).join('\n');
   }
 
   /* ── AÐGERÐIR ─────────────────────────────────────────────────────── */

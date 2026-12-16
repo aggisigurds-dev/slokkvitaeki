@@ -259,6 +259,8 @@ html[data-cb-hidden="1"] .cb-dot{display:none}
     pop.querySelector('[data-co-open]').addEventListener('click', e => {
       e.preventDefault();
       closePopup();
+      // Öpp-villa 4: í appi án 'companies' sló fókuslásinn switchView til baka.
+      if (typeof window._openCompanySafe === 'function' && window.App && window.Companies) { window._openCompanySafe(+coId); return; }
       if (window.App && App.switchView) App.switchView('companies');
       setTimeout(() => { try { if (window.Companies && Companies.openDetail) Companies.openDetail(+coId); } catch (_) {} }, 60);
     });

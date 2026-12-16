@@ -148,6 +148,19 @@
     return { fy, vk, all: fy.concat(vk) };
   }
 
+  // 16.12.2026 (K1): kvittun VISTAÐRAR sölu má aðeins bæta við upplýsingum um SAMA aðila. Beri salan raunverulega kt
+  // verður færslan að bera hana; án kt aðeins nákvæmlega sama nafn; staðgreiðslusala (999999-9999) fær ekkert. Sama
+  // regla og kaupandi() í 233. fyrirtaeki og vidskiptavinir deila auðkennum, svo auðkennið eitt sannar ekkert.
+  function samiAdili(sala, faersla) {
+    if (!faersla) return false;
+    const tolur = (v) => String(v || '').replace(/\D/g, '');
+    const nafn = (v) => String(v || '').trim().toLowerCase().replace(/[\s\.,;:]+$/g, '');
+    const kt = tolur(sala.kt);
+    if (kt === '9999999999') return false;
+    if (kt.length === 10) return tolur(faersla.kennitala) === kt;
+    return !!nafn(sala.nafn) && nafn(faersla.nafn) === nafn(sala.nafn);
+  }
+
   function lookupCustomer(state) {
     const { fy, vk, all } = customerPool();
     if (!all.length) return null;
@@ -776,6 +789,8 @@
       };
     }
     let customer = lookupCustomer(state);
+    // 16.12.2026 (K1): vistuð sala — nafnaleitin (líka forskeytisleit) má ekki skila öðrum aðila.
+    if (state && state.customer && state.customer.vistad && !samiAdili({ kt: state.customer.kt, nafn: state.customer.nafn }, customer)) customer = null;
     // Build the bill-to block by MERGING the best available data for each
     // field: the resolved Companies.list record first, then the live POS
     // state, then explicit opts.customer{Name,Kt,Heimilisfang} passed by the
@@ -1016,7 +1031,8 @@
         kt: (sale.customer_kt || '').replace(/^(\d{6})[- ]?(\d{4})$/, '$1-$2'),
         kennitala: (sale.customer_kt || '').replace(/^(\d{6})[- ]?(\d{4})$/, '$1-$2'),
         heimilisfang: '',
-        co_id: sale.customer_id || null
+        co_id: sale.customer_id || null,
+        vistad: true
       }
     };
     // If the caller provides extra customer info (e.g. fetched from the
@@ -1026,6 +1042,9 @@
     // string whenever the lookup was a name-only / partial match — so the
     // kennitala silently vanished from the receipt. Guard each field so a
     // missing lookup value never clobbers the sale's own data.
+    // 16.12.2026 (K1): og aðeins þegar færslan er um SAMA aðila og salan (samiAdili) — annars yfirskrifaði hún kt
+    // sölunnar og setti heimilisfang annars á kvittunina.
+    if (customerLookup && !samiAdili({ kt: sale.customer_kt, nafn: sale.customer_nafn }, customerLookup)) customerLookup = null;
     if (customerLookup) {
       if (customerLookup.kennitala) {
         fakeState.customer.kt = customerLookup.kennitala;

@@ -365,6 +365,8 @@
         e.preventDefault();
         const coId = a.getAttribute('data-co');
         closePanel();
+        // Öpp-villa 4: í appi án 'companies' sló fókuslásinn switchView til baka.
+        if (typeof window._openCompanySafe === 'function' && window.App && window.Companies) { window._openCompanySafe(+coId); return; }
         if (window.App && App.switchView) App.switchView('companies');
         setTimeout(() => { try { if (window.Companies && Companies.openDetail) Companies.openDetail(+coId); } catch (_) {} }, 60);
       }));

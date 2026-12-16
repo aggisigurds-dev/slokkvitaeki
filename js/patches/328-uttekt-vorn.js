@@ -454,6 +454,7 @@
           units: null, extras: null, computed: null, discount_pct: null, drive: null,
           driveQty: null, skyrslugerd: null, line_disc: null, line_price: null,
           _locked: false, _doneIds: [], _invoice: null,
+          skodun_manudur_at: null, skodun_dagsetning_at: null,   // mánuðurinn sem er geymdur er þá ekki val nýju heimsóknarinnar
         }, keep)));
         localStorage.removeItem('sk_ut_done_' + coId);
         if (window.Toast && Toast.show) Toast.show('🗓 Byrjað á ' + nxt + ' — hökin núllstillt');

@@ -39,14 +39,14 @@
     g('.ky-exprow ._ky-exp>div') + '{min-width:0!important;width:100%!important}',
     // 1. merkið
     g('.ky-exprow ._ky-exp>div>div:nth-child(1)') +
-      '{font-size:10px!important;line-height:1.25!important;letter-spacing:.03em!important}',
+      '{font-size:12px!important;line-height:1.25!important;letter-spacing:0!important}',
     // 2. upphæðin — má ekki brotna
     g('.ky-exprow ._ky-exp>div>div:nth-child(2)') +
       '{font-size:17px!important;line-height:1.25!important;white-space:nowrap!important;' +
       'margin:2px 0 3px!important;overflow:hidden!important;text-overflow:ellipsis!important}',
     // 3. skýringin — öll með, en smærri
     g('.ky-exprow ._ky-exp>div>div:nth-child(3)') +
-      '{font-size:10.5px!important;line-height:1.35!important;font-weight:600!important}',
+      '{font-size:12px!important;line-height:1.35!important;font-weight:600!important}',
 
     // ── Snertifletir: hökunarreitirnir ──
     g('._ky-pick') + ',' + g('._ky-pick-co') +

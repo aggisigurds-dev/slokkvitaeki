@@ -2584,7 +2584,9 @@
       '.sk-dfc.blue{background:#dbeafe;color:#1d4ed8;border-color:#2563eb}',
       '.sk-dfc.green{background:#dcfce7;color:#15803d;border-color:#16a34a}',
       '.sk-dfc:hover{filter:brightness(.97);box-shadow:0 0 0 2px rgba(0,0,0,.08)}'
-    ].join('\n');
+    ].concat(['html[data-viewmode="mobile"] ', 'body.appmode '].map(function(h){   // leturgólf á síma/í appi: 12 px
+      return ['.sk-strip-l', '.sk-samn-pill', '.sk-sub', '.sk-pill', '.sk-strip a', '.sk-svc-pay'].map(function(x){ return h + '#companies-main ' + x; }).join(',') + '{font-size:12px!important}';
+    })).join('\n');
     var st=document.createElement('style'); st.id='sk-card-css'; st.textContent=css; document.head.appendChild(st);
   }
   // 2026-08-18: Póstafrits-rofinn í hausnum — víxlar fyrirtaeki.payday_delivery

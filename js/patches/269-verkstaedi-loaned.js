@@ -389,7 +389,7 @@
   // Þjónustuvalið (service_choice) ræður útkomunni á uttaeki — svo skýrslan/öll
   // borðin (Bílstjóri, Leiðsögn, Aksturslisti, útrunnin-listar) sýni hvað var gert:
   //   • ónýtt            → status='onytt' (dettur úr virkum búnaði)
-  //   • yfirferð/hleðsla/nýtt → status='ok' + last_insp=í dag, next_insp=+12 mán
+  //   • yfirferð/hleðsla/nýtt → status='active' + last_insp=í dag, next_insp=+12 mán
   //     (yfirfarið & í gildi — sama og Bílstjóri 219 gerir á „🟢 Yfirfarið")
   // custody_status/service_choice hreinsast svo tækið fer af verkstæðis-borðinu.
   async function close(id) {
@@ -399,7 +399,7 @@
     const nextY = (() => { const d = new Date(); d.setFullYear(d.getFullYear() + 1); return d.toISOString().slice(0, 10); })();
     const patch = (sc === 'onytt')
       ? { status: 'onytt', custody_status: null, service_choice: null }
-      : { status: 'ok', last_insp: today, next_insp: nextY, custody_status: null, service_choice: null };
+      : { status: 'active', last_insp: today, next_insp: nextY, custody_status: null, service_choice: null };
     /* 12.10.2026 — Agnar ýtti óvart á þennan takka og tækið hvarf. Fram að því
      * skrifaði close() status, last_insp, next_insp, custody_status og
      * service_choice í einu lagi og geymdi EKKERT af fyrri gildunum. Það var

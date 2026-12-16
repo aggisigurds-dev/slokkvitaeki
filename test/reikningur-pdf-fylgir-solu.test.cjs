@@ -178,6 +178,21 @@ test('6. tölvupóstur (254): vistað PDF á gamalli kt fylgir EKKI — PDF teik
   assert.strictEqual(await K.win.ReceiptSender.invoiceAttachment(1), null, 'kreditfærður reikningur fer aldrei í póst');
 });
 
+test('6b. tölvupóstur (254): ósend sala sem breyttist eftir að PDF var skrifað fær ekki gamla afritið; send heldur sínu', async () => {
+  // afritið er á réttri kt og R-númeri en upphæð skjalaraðarinnar er önnur en sölunnar (línum bætt við í afhendingu)
+  const gogn = () => ({ fyrirtaeki: [{ id: 77, nafn: 'Nýja búðin ehf.', kennitala: KT_NYJA }],
+    customer_documents: [{ id: 60, invoice_number: 'R-009002', storage_path: 'samningar/company_attachments/77/2_nyja.pdf', amount: 20000, doc_type: 'reikningur' }] });
+  const efni = async (sala) => {
+    const V = vafri({ gogn: Object.assign({ solur: [sala] }, gogn()), vidhengi: [vidhengi[1]] });
+    V.win.SaleEditor = { erIPayday: (s) => !!(s.invoiced_at || s.krafa_sent_at || s.dk_invoice_id) };
+    V.ctx.SaleEditor = V.win.SaleEditor;
+    const r = await V.win.ReceiptSender.invoiceAttachment(2);
+    return Buffer.from(r.content, 'base64').toString('utf8');
+  };
+  assert.notStrictEqual(await efni(salaNy), 'VISTAD-AFRIT', 'ósend: teiknað úr sölunni');
+  assert.strictEqual(await efni(Object.assign({}, salaNy, { krafa_sent_at: '2026-11-17T10:00:00Z' })), 'VISTAD-AFRIT', 'send: útgefna afritið');
+});
+
 test('7. vistun (233): ósend sala á nýrri kt → nýtt PDF á kt sölunnar, gamla „leyst af hólmi", röðin færð, engu eytt', async () => {
   const gamaltAfrit = { id: 'a9', kind: 'reikningur', name: 'Gamla búðin - 010101-0190 - 2026 - R-009002 - #77.pdf', path: 'company_attachments/77/9_gamalt.pdf' };
   const V = vafri({ gogn: {

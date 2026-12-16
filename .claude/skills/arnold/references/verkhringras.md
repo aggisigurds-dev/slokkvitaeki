@@ -70,7 +70,7 @@ Forsendur: Node, Python með `pymupdf` + `Pillow` (`python -m pip install --user
  "items": [ {"haed": "1. hæð", "kind": "ut|sl|bs|r|hiti|hb|st", "x": 1065, "y": 804, "stadur": "Gistirými 3 — hurð", "tegund": "(valfrjálst)"} ],
  "texti": [ {"mhl": "04", "titill": "Brunamál — …", "heimild": "Skýringar á aðaluppdrætti …", "kaflar": [ {"fyrirsogn": "Stigar", "texti": "…", "lykill": true} ]} ],
  "heimildir": [ {"titill": "Aðaluppdráttur 1.02 — …", "dags": "2015-09-08", "slod": "<fotoweb .info slóð>", "gildir": true, "athugasemd": "…"} ],
- "athugasemdir": [ "innra: …" ]
+ "athugasemdir": [ "Eitt atriði í setningu eða tveimur — sjá bunadargreining.md, „Orðfar“" ]
 }
 ```
 
@@ -88,7 +88,7 @@ Forsendur: Node, Python með `pymupdf` + `Pillow` (`python -m pip install --user
 = `tegund "Aðaluppdrættir"`, nýjasta dags, `urelt:false` — sjá SKILL.md „Að finna teikningar"), sæktu blöðin, **veldu hæðir og skurði með augunum**
 (skurður nær yfir húsið með málsetningum, ekki nafnreit/afstöðumynd) og skrifaðu `bord.json`:
 `{"haedir":[{"nafn":"1. hæð","url":"<innri .info slóð>","frum":{"b":6006,"h":4401},"skurdur":{"x":721,"y":572,"w":2042,"h":1078}}]}` →
-`bord <id> bord.json` (neitar að yfirskrifa borð sem er til). Keyrðu svo `undirbua` aftur.
+`bord <id> bord.json` (neitar að yfirskrifa borð sem er til). Keyrðu svo `undirbua` aftur. Sé blaðið ekki síða 1 í PDF-setti: `"sida":2` á hæðina (klippurnar og vigurlesturinn opna þá þá síðu).
 
 **Hveragerði (kort.is, 30.10.2026):** staðfangaleit þekkir ekki Hveragerði — kallaðu `teikn-listi?landnr=<landnr>&svf=8716` (Hótel Örk, Breiðamörk 1C = landnr 171132); PDF-in koma af skrar.gagnaland.is gegnum `teikn-pdf`. Dagsetning blaða er oftast tóm — veldu nýjasta blað eftir efni (aðaluppdráttur með `haed`), ekki dagsetningu.
 

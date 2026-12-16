@@ -133,6 +133,12 @@
     if (btn) btn.click(); else location.hash = '#rekstrarfelog';
   }
 
+  // leturgólf á síma/í appi: merkið er inline 9,5 px
+  if (!document.getElementById('_rf-badge-simi')) {
+    const st = document.createElement('style'); st.id = '_rf-badge-simi';
+    st.textContent = 'html[data-viewmode="mobile"] a[data-rf-opna],body.appmode a[data-rf-opna]{font-size:12px!important}';
+    document.head.appendChild(st);
+  }
   window.RekstrarfelagBadge = { forKt, forBase, html, opna };
   console.log('[patch-298] rekstrarfelag-badge installed — RekstrarfelagBadge.html(kt, baseId)');
 })();

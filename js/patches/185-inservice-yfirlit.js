@@ -71,7 +71,15 @@
       rows.forEach(function(u){ if(u.worksite_id==null)return; var k=String(u.worksite_id);
         (ws[k]||(ws[k]=_blank())); _add(ws[k],u); });
       factRows.forEach(function(f){ if(f&&f.fyrirtaeki_id!=null) facts[String(f.fyrirtaeki_id)]=f; });
-      _equip={ match:function(name){ var b=_norm(name); if(base[b])return base[b];
+      // 16.12.2026 (K3): sama talning og Ársskoðun — v_uttaeki_fid_rollup (ArsTaekiTala í 175).
+      var grp={}, grpRows=[];
+      try{
+        var grpSel=function(a,b){ return SB.from('v_uttaeki_fid_rollup').select('fyrirtaeki_id,units').order('fyrirtaeki_id').range(a,b); };
+        grpRows=(window.DB&&DB.fetchAll)?await DB.fetchAll(grpSel):((await grpSel(0,999)).data||[]);
+      }catch(e){ grpRows=[]; }
+      grpRows.forEach(function(r){ if(r&&r.fyrirtaeki_id!=null) grp[String(r.fyrirtaeki_id)]=r; });
+      _equip={ grpOf:function(id){ return id==null?null:(grp[String(id)]||null); }, rollupOk: grpRows.length>0,
+        match:function(name){ var b=_norm(name); if(base[b])return base[b];
         var c=_compact(name); if(comp[c])return comp[c];
         var s=_streetnum(name); if(s&&street[s])return street[s]; return null; },
         wsOf:function(id){ return id==null?null:(ws[String(id)]||null); },
@@ -107,6 +115,9 @@
         if(cu!=null) st.units = cu;
         st.next = CanonStadur.nextDateOf(c.id);
       }
+      // 16.12.2026 (K3): talan sjálf = regla Ársskoðunar (175 ArsTaekiTala), ekki skýrslutalan.
+      var ars = window.ArsTaekiTala ? window.ArsTaekiTala(equip, c.id) : null;
+      if(ars!=null) st = Object.assign({}, st||_blank(), { units:ars });
     }
     return st || null;
   }

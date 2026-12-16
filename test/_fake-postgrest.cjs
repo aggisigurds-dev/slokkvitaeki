@@ -29,6 +29,7 @@ function ein(rod, dalkur, tj) {
     case 'gt': s = r != null && bera(r, v) > 0; break;
     case 'lt': s = r != null && bera(r, v) < 0; break;
     case 'lte': s = r != null && bera(r, v) <= 0; break;
+    case 'ilike': s = r != null && new RegExp('^' + v.split('*').map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$', 'i').test(String(r)); break;
     default: throw new Error('Óþekktur virki í gervi-PostgREST: ' + op);
   }
   return neit ? !s : s;

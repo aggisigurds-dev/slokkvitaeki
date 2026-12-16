@@ -83,9 +83,21 @@
   //  innan appsins lendir aldrei í þessari þögn.)
   let quietUntil = 0;
   window.addEventListener('hashchange', () => { quietUntil = Date.now() + 2500; });
+  // 16.12.2026: popstate kemur Á UNDAN hashchange (sem Chrome setur í röð). Þar á milli gat sync() keyrt og skrifað
+  // gömlu sýnina yfir #f-<lykill> áður en 261 hafði opnað rammann aftur — næsta bakk fór þá á rangan stað.
+  window.addEventListener('popstate', () => { quietUntil = Date.now() + 2500; });
+
+  // 16.12.2026 (Öpp-villa 3, mælt á S26): iframe-síða appsins (261) liggur YFIR sýninni sem var opin á undan, og sú
+  // heldur .active. Þessi pappi skrifaði þá #<gamla sýnin> yfir #f-<lykill> innan sekúndu — iframe-síðan fékk enga
+  // bakk-færslu og bakk stökk yfir hana. Meðan ramminn sést á 261 slóðina.
+  function rammiOpinn() {
+    const f = document.getElementById('_app-frame');
+    return !!(f && f.style.display !== 'none');
+  }
 
   function sync() {
     if (!userTouched) return;
+    if (rammiOpinn()) return;
     if (Date.now() < quietUntil) return;
     if (!hashIsOurs()) return;
     const v = activeViewId();
@@ -119,7 +131,8 @@
   // ekki enn til. Hættir um leið og hún birtist, eða þegar notandi tekur við.
   function restoreLateView() {
     const want = (location.hash || '').replace(/^#/, '');
-    if (!want || !hashIsOurs()) return;
+    // #f-<lykill> er iframe-síða apps (261 endurheimtir hana sjálft) — engin view-… er til fyrir hana.
+    if (!want || want.indexOf('f-') === 0 || !hashIsOurs()) return;
     let tries = 0;
     (function tick() {
       if (userTouched) return;              // notandinn stýrir — ekki grípa fram fyrir

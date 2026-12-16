@@ -27,6 +27,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { execFileSync, spawnSync } = require('child_process');
+const { ordfar } = require('./malfar.cjs');   // orðfar textans sem er lesinn (aðvörun, stöðvar aldrei)
 
 const REPO = path.resolve(__dirname, '..', '..', '..', '..', '..', '..');
 // LYKILL (29.11.2026): þjónustulykill úr luna-bridge/.env — SAMA leið og önnur skrif-tól hússins (tools/veidi-vaktin.cjs),
@@ -90,7 +91,7 @@ async function naest(vel, cid) {
   // verk sem lota skildi eftir í i_vinnslu (hrunin lota) og hefur ekki hreyfst í 3 klst fer aftur í biðröðina
   const gamalt = new Date(Date.now() - 3 * 3600 * 1000).toISOString();
   const fost = await sg('bunadargreining_verk?status=eq.i_vinnslu&updated_at=lt.' + encodeURIComponent(gamalt) + '&select=id,framvinda');
-  for (const f of fost) await sp('bunadargreining_verk?id=eq.' + f.id + '&status=eq.i_vinnslu', 'PATCH', { status: 'bida', stig: 'bida', skilabod: 'Fast í vinnslu > 3 klst — aftur í biðröð', updated_at: new Date().toISOString(), framvinda: (f.framvinda || []).concat([{ at: new Date().toISOString(), stig: 'bida', texti: 'Fast í vinnslu > 3 klst — aftur í biðröð' }]) });
+  for (const f of fost) await sp('bunadargreining_verk?id=eq.' + f.id + '&status=eq.i_vinnslu', 'PATCH', { status: 'bida', stig: 'bida', skilabod: 'Verkið stóð kyrrt í meira en 3 klst. og fór aftur í biðröð', updated_at: new Date().toISOString(), framvinda: (f.framvinda || []).concat([{ at: new Date().toISOString(), stig: 'bida', texti: 'Verkið stóð kyrrt í meira en 3 klst. og fór aftur í biðröð' }]) });
   for (let i = 0; i < 4; i++) {
     const [n] = await sg('bunadargreining_verk?status=eq.bida' + (cid ? '&company_id=eq.' + (+cid) : '') + '&order=created_at.asc&limit=1&select=*');
     if (!n) { log('{}'); return; }
@@ -121,6 +122,8 @@ async function sotta(slod, ut) {
   fs.writeFileSync(ut, Buffer.from(await r.arrayBuffer()));
 }
 function innri(slod) { try { return new URL(slod, VEFUR).searchParams.get('url') || ''; } catch (_) { return ''; } }
+// valin síða PDF-setts (&sida=N á image_url, 374); sjálfgefið 1
+function sidaUr(slod) { try { return Math.max(1, parseInt(new URL(slod, VEFUR).searchParams.get('sida'), 10) || 1); } catch (_) { return 1; } }
 async function undirbua(id) {
   const v = await verk(id), D = dir(id); fs.mkdirSync(D, { recursive: true });
   const [fel] = await sg('fyrirtaeki?id=eq.' + v.company_id + '&select=id,nafn,heimilisfang,kennitala,athugasemdir,customer_base_id,er_i_thjonustu');
@@ -129,15 +132,16 @@ async function undirbua(id) {
   const [bord] = await sg('teikning_bord?company_id=eq.' + v.company_id + '&select=*');
   const virk = await sg('bunadargreining?company_id=eq.' + v.company_id + '&fjarlaegt_at=is.null&select=id,stada,af,created_at');
   const man = { verk: id, company_id: v.company_id, nafn: fel.nafn, heimilisfang: fel.heimilisfang, skrad_taeki: tak.length, virk_greining: virk[0] || null, haedir: [], bord: !!(bord && (bord.haedir || []).length), blod: {} };
-  if (!man.bord) { man.athugasemd = 'Félagið á enga teikning_bord-röð. Finndu aðaluppdrætti (teikn-listi), veldu hæðir + skurði, skrifaðu bord.json og keyrðu `bord`.'; skrifaJson(path.join(D, 'manifest.json'), man); await skrifaStig(id, 'undirbuningur', 'Vantar teikningaborð — velja hæðir og skurði'); log(JSON.stringify(man, null, 1)); return; }
+  if (!man.bord) { man.athugasemd = 'Félagið á enga teikning_bord-röð. Finndu aðaluppdrætti (teikn-listi), veldu hæðir + skurði, skrifaðu bord.json og keyrðu `bord`.'; skrifaJson(path.join(D, 'manifest.json'), man); await skrifaStig(id, 'undirbuningur', 'Það vantar teikningar á Teikningu — velja þarf hæðirnar fyrst'); log(JSON.stringify(man, null, 1)); return; }
   for (const h of bord.haedir) {
     if (!h.image_url) continue;
     const beint = !innri(h.image_url) && /^https?:/i.test(h.image_url);   // mynd í geymslu (t.d. turbopaint/bunadargreining/<cid>/…jpg) í stað teikn-mynd
-    const inn = beint ? h.image_url : innri(h.image_url), erPdf = !beint && /\.pdf(\.info)?$/i.test(new URL(inn || 'http://x/y.pdf').pathname), nafnBlad = createId(inn);
-    const skra = path.join(D, nafnBlad + (erPdf ? '.pdf' : '.jpg'));
+    const inn = beint ? h.image_url : innri(h.image_url), erPdf = !beint && /\.pdf(\.info)?$/i.test(new URL(inn || 'http://x/y.pdf').pathname);
+    const sida = erPdf ? sidaUr(h.image_url) : 1, nafnSkjals = createId(inn), nafnBlad = nafnSkjals + (sida > 1 ? '_s' + sida : '');   // hver síða er sér blað
+    const skra = path.join(D, nafnSkjals + (erPdf ? '.pdf' : '.jpg'));
     if (!man.blod[nafnBlad]) {
       await sotta(erPdf ? '/.netlify/functions/teikn-pdf?url=' + encodeURIComponent(inn) : h.image_url, skra);
-      man.blod[nafnBlad] = { skra: path.basename(skra), pdf: erPdf, inn };
+      man.blod[nafnBlad] = { skra: path.basename(skra), pdf: erPdf, inn, ...(sida > 1 ? { sida } : {}) };
     }
     man.haedir.push({ id: h.id, nafn: h.nafn, blad: nafnBlad, frum: h.frum, skurdur: h.skurdur, merki_a_bordi: (h.markers || []).length });
   }
@@ -146,7 +150,7 @@ async function undirbua(id) {
   const p = spawnSync(PY, [path.join(HER, 'crops.py'), D], { encoding: 'utf8', env: PYENV });
   if (p.status !== 0) throw new Error('crops.py: ' + (p.stderr || p.stdout).slice(-400));
   log(p.stdout.trim());
-  await skrifaStig(id, 'lestur', 'Blöð sótt og nærmyndir tilbúnar (' + man.haedir.length + ' hæðir) — lesa tákn');
+  await skrifaStig(id, 'lestur', 'Teikningar sóttar (' + man.haedir.length + ' hæðir). Næst eru táknin lesin.');
   log('UNDIRBÚIÐ →', D, '· næst: lestu nærmyndirnar (h*_*.png) og skrifaðu lestur.json (snið í verkhringras.md); vigur-blöð: `vigur ' + id + '`');
 }
 function createId(inn) { return String(inn || 'blad').split('/').pop().replace(/\.(info|pdf|tif|tiff|jpg)+$/ig, '').replace(/[^A-Za-z0-9_-]+/g, '_').slice(0, 60) || 'blad'; }
@@ -158,12 +162,12 @@ async function bord(id, skra) {
   if (til && (til.haedir || []).length) throw new Error('félagið á þegar teikningaborð — yfirskrifa aldrei (breyta í appinu)');
   const haedir = b.haedir.map((x, i) => {
     if (!x.nafn || !x.url || !x.frum || !x.skurdur) throw new Error('hæð ' + i + ' vantar nafn/url/frum/skurdur');
-    return { id: 'hc' + v.company_id + 'x' + i + rid().slice(0, 4), nafn: x.nafn, image_url: '/.netlify/functions/teikn-mynd?url=' + encodeURIComponent(x.url), markers: [], veggir: [], pdfVeggir: [], frum: x.frum, skurdur: x.skurdur, sjalf: false, thett: true, syn: { a: false, fest: true } };
+    return { id: 'hc' + v.company_id + 'x' + i + rid().slice(0, 4), nafn: x.nafn, image_url: '/.netlify/functions/teikn-mynd?url=' + encodeURIComponent(x.url) + (x.sida > 1 ? '&sida=' + (x.sida | 0) : ''), markers: [], veggir: [], pdfVeggir: [], frum: x.frum, skurdur: x.skurdur, sjalf: false, thett: true, syn: { a: false, fest: true } };
   });
   const row = { company_id: v.company_id, haedir, image_url: haedir[0].image_url, markers: [], updated_by: 'Claude (Búnaðargreining · verkhringrás)', updated_at: new Date().toISOString() };
   const r = til ? await sp('teikning_bord?company_id=eq.' + v.company_id, 'PATCH', row) : await sp('teikning_bord', 'POST', row);
   if (!r.ok) throw new Error('teikning_bord: ' + r.status + ' ' + JSON.stringify(r.j).slice(0, 300));
-  await skrifaStig(id, 'undirbuningur', 'Teikningaborð búið til (' + haedir.length + ' hæðir)');
+  await skrifaStig(id, 'undirbuningur', 'Hæðirnar settar upp á Teikningu (' + haedir.length + ')');
   log('borð búið til —', haedir.length, 'hæðir; keyrðu nú `undirbua ' + id + '`');
 }
 
@@ -175,6 +179,7 @@ function vigur(id) {
 function yfirlag(id) {
   const p = spawnSync(PY, [path.join(HER, 'yfirlag.py'), dir(id)], { encoding: 'utf8', env: PYENV });
   log((p.stdout || '').trim()); if (p.status !== 0) throw new Error('yfirlag.py: ' + (p.stderr || '').slice(-400));
+  const lf = path.join(dir(id), 'lestur.json'); if (fs.existsSync(lf)) ordfar(lesaJson(lf)).forEach((a) => log('ORÐFAR —', a));   // lagað ÁÐUR en vistað er
 }
 
 /* ── vegghjalp: EI-merki + hurðarop lesin í leiðinni (Agnar 21.10.2026) ──────────────────────────────────────────────── */
@@ -211,6 +216,7 @@ async function vista(id) {
   const [bd] = await sg('teikning_bord?company_id=eq.' + cid + '&select=*'); if (!bd) throw new Error('ekkert teikningaborð');
   const hb = {}; bd.haedir.forEach((h) => { hb[h.nafn] = h; hb[h.id] = h; });
   if (!Array.isArray(L.items) || !L.items.length) throw new Error('lestur.json hefur engin atriði (items)');
+  ordfar(L).forEach((a) => log('ORÐFAR —', a));
   const bannad = L.items.filter((i) => !FL[i.kind] || !hb[i.haed] || !isFinite(+i.x) || !isFinite(+i.y));
   if (bannad.length) throw new Error('ógild atriði (kind/haed/x/y): ' + JSON.stringify(bannad.slice(0, 3)));
   const rod = L.items.slice().sort((a, b) => bd.haedir.indexOf(hb[a.haed]) - bd.haedir.indexOf(hb[b.haed]) || a.y - b.y || a.x - b.x);
@@ -228,7 +234,7 @@ async function vista(id) {
     reykskynjarar: telTki((t) => t.bunadur === BUN.r), hitaskynjarar: telTki((t) => t.bunadur === BUN.hiti), handbodar: telTki((t) => t.bunadur === BUN.hb), stjornstodvar: telTki((t) => t.bunadur === BUN.st), mhl: L.mhl || [] };
   const notad = {}; tki.forEach((t) => { notad[t.haed_id] = true; });
   const teikningar = bd.haedir.filter((h) => notad[h.id]).map((h) => ({ id: h.id, nafn: h.nafn + ' — ' + (L.blad_heiti && L.blad_heiti[h.nafn] || 'aðaluppdráttur'), mynd: h.image_url, frum: h.frum, skurdur: h.skurdur, heimild: L.heimild_stutt || '' }));
-  const grein = { company_id: cid, landnr: L.landnr || null, heimilisfang: L.heimilisfang || M.heimilisfang, stada: L.stada || 'tillaga', af: L.af || 'Claude (Arnold) — verkhringrás: tákn lesin af nærmyndum, staðfest með yfirlagi',
+  const grein = { company_id: cid, landnr: L.landnr || null, heimilisfang: L.heimilisfang || M.heimilisfang, stada: L.stada || 'tillaga', af: L.af || 'Claude (Arnold) — lesið af teikningum og borið saman við þær',
     tki, texti: L.texti || [], heimildir: L.heimildir || [], athugasemdir: L.athugasemdir || [], samantekt, teikningar, skyrsla: null };
   const vh = vegghjalpUr(D, hb); if (vh) grein.vegghjalp = vh;      // EI-merki + hurðarop lesin í leiðinni — hjálp fyrir veggjagreininguna
   // sama félag, virk röð til → fjarlægð (saga helst), aldrei eytt
@@ -308,9 +314,9 @@ async function render(id, saekjaAftur) {
   let ids = [];
   if (saekjaAftur) ids = ((v.nidurstada || {}).render_beidnir || []).map((x) => x.id);
   else {
-    await skrifaStig(id, 'render', 'Skrái blöð á ramma borðsins…');
+    await skrifaStig(id, 'render', 'Stilli teikningarnar saman…');
     const skra = await skraBlod(v, G, M, D); log('skráning:', skra.join(' · '));
-    await skrifaStig(id, 'render', 'Sæki 3D-senu hverrar hæðar úr appinu…');
+    await skrifaStig(id, 'render', 'Sæki þrívíddargrunn hverrar hæðar…');
     const SD = path.join(D, 'sena_app'); fs.rmSync(SD, { recursive: true, force: true });
     const r0 = spawnSync('node', [path.join(HER, 'sena_ur_appi.cjs'), String(cid), SD, VEFUR], { encoding: 'utf8', timeout: 900000 });
     if (r0.status !== 0) throw new Error('sena_ur_appi: ' + (r0.stderr || r0.stdout || '').slice(-300));

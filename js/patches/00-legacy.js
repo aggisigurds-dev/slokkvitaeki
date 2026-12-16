@@ -2360,6 +2360,15 @@ console.log('[patch-master] loaded with all fixes');
 
 /* Quick-Inspect: Mark all company devices as inspected today */
 (function(){
+  // 16.12.2026 (9c190ea1): „Merkja skoðun" setur AÐEINS skoðunardagsetningar á tæki ÞESSA staðar sem eru í notkun.
+  // Áður var skrifað á öll tæki með sama nafni og status:'active' fylgdi — úrelt og ónýt tæki lifnuðu við.
+  async function merkjaSkodud(sb, coId, nafn, dags, naest){
+    var skrifa = function(){ return sb.from('uttaeki').update({last_insp:dags, next_insp:naest}).or('status.is.null,status.not.in.("urelt","onytt","geymsla","disposed")'); };
+    var r = await skrifa().eq('fyrirtaeki_id', coId);
+    if(!r.error && nafn) r = await skrifa().is('fyrirtaeki_id', null).eq('client', nafn);   // eldri tæki án auðkennis
+    return r;
+  }
+  window._merkjaSkodud = merkjaSkodud;
   function addQuickInspect(){
     var main = document.getElementById('companies-main');
     if(!main) return;
@@ -2416,7 +2425,7 @@ console.log('[patch-master] loaded with all fixes');
       var mm = /^(\d{4})-(\d{2})$/.exec(mSel.value);
       if (!mm) return;
       // Halda mánaðar-LABELINU í takt svo reikningurinn segi „Framkvæmd í <mánuði>".
-      tripSet({ skodun_ym: mSel.value, skodun_manudur: MONTHS_IS[+mm[2] - 1] });
+      tripSet({ skodun_ym: mSel.value, skodun_manudur: MONTHS_IS[+mm[2] - 1], skodun_manudur_at: new Date().toISOString() });
     });
 
     // Add quick-inspect button
@@ -2435,14 +2444,14 @@ console.log('[patch-master] loaded with all fixes');
       var today = yr + '-' + mo + '-01';
       var next  = (yr + 1) + '-' + mo + '-01';
       var lbl   = MONTHS_IS[+mo - 1] + ' ' + yr;
-      if(!await Confirm.show('Merkja \u00f6ll t\u00e6ki hj\u00e1 "'+co.nafn+'" sem sko\u00f0u\u00f0 \u00ed '+lbl+'?\n\nS\u00ed\u00f0asta sko\u00f0un: '+today+'\nN\u00e6sta sko\u00f0un: '+next)) return;
+      if(!await Confirm.show('Merkja \u00f6ll t\u00e6ki hj\u00e1 "'+co.nafn+'" sem sko\u00f0u\u00f0 \u00ed '+lbl+'?\n\nS\u00ed\u00f0asta sko\u00f0un: '+today+'\nN\u00e6sta sko\u00f0un: '+next+'\n\n\u00darelt og \u00f3n\u00fdt t\u00e6ki og t\u00e6ki \u00ed geymslu eru ekki snert.')) return;
       btn.disabled = true;
       btn.textContent = '\u23f3 Uppf\u00e6ri...';
       try{
-        var r = await window.DB.sb.from('uttaeki').update({last_insp:today, next_insp:next, status:'active'}).eq('client',co.nafn);
+        var r = await merkjaSkodud(window.DB.sb, coId, co.nafn, today, next);
         if(r.error) throw r.error;
         // Festa mánuðinn á ferðina svo reikningur og úttektarskýrsla segi það sama.
-        tripSet({ skodun_ym: mSel.value, skodun_manudur: MONTHS_IS[+mo - 1] });
+        tripSet({ skodun_ym: mSel.value, skodun_manudur: MONTHS_IS[+mo - 1], skodun_manudur_at: new Date().toISOString() });
         btn.textContent = '\u2705 Uppf\u00e6rt!';
         btn.style.background = '#22c55e';
         // Refresh detail after 1s
@@ -2943,10 +2952,11 @@ console.log('[patch-master] loaded with all fixes');
         // Add status dropdown to the row (small button after status)
         if(!row.querySelector('._pm_status_sel') && cells[statusIdx]){
           var sel = document.createElement('select');
-          sel.className = '_pm_status_sel '+currentStatus;
-          sel.innerHTML = '<option value="active"'+(currentStatus==='active'?' selected':'')+'>Active</option>'+
+          // 16.12.2026 (074f0228): \u201eok"/\u201e\u00cd lagi" eru sama sta\u00f0a og active \u2014 einn valkostur, svo ekkert n\u00fdtt \u201eok" ver\u00f0ur til.
+          var virkt = currentStatus==='active'||currentStatus==='ok'||currentStatus==='\u00ed lagi';
+          sel.className = '_pm_status_sel '+(virkt?'active':currentStatus);
+          sel.innerHTML = '<option value="active"'+(virkt?' selected':'')+'>Virkt</option>'+
             '<option value="geymsla"'+(currentStatus==='geymsla'||currentStatus==='\u00ed geymslu'?' selected':'')+'>\u00cd geymslu</option>'+
-            '<option value="ok"'+(currentStatus==='ok'||currentStatus==='\u00ed lagi'?' selected':'')+'>\u00cd lagi</option>'+
             '<option value="i_vinnslu"'+(currentStatus==='i_vinnslu'?' selected':'')+'>\u00cd vinnslu</option><option value="onytt"'+(currentStatus==='onytt'||currentStatus==='\u00f3n\u00fdtt'?' selected':'')+'>\u00d3n\u00fdtt</option>';
           sel.dataset.serial = serial;
           sel.onchange = function(){
@@ -3024,7 +3034,7 @@ console.log('[patch-master] loaded with all fixes');
         '<div class="sub">'+(d.client||'Enginn eigandi')+' &mdash; '+(d.type||'')+' '+(d.size||'')+'</div>' +
         '<div class="row2">' +
           '<div><label>Ra\u00f0n\u00famer</label><input id="_dv_serial" value="'+(d.serial||'')+'" readonly style="background:#f1f5f9"></div>' +
-          '<div><label>Sta\u00f0a</label><select id="_dv_status"><option value="active"'+(d.status==='active'?' selected':'')+'>Active</option><option value="ok"'+(d.status==='ok'?' selected':'')+'>\u00cd lagi</option><option value="geymsla"'+(d.status==='geymsla'?' selected':'')+'>\u00cd geymslu</option><option value="i_vinnslu"'+(d.status==='i_vinnslu'?' selected':'')+'>\u00cd vinnslu</option><option value="onytt"'+(d.status==='onytt'?' selected':'')+'>\u00d3n\u00fdtt</option></select></div>' +
+          '<div><label>Sta\u00f0a</label><select id="_dv_status"><option value="active"'+(d.status==='active'||d.status==='ok'||d.status==='\u00cd lagi'?' selected':'')+'>Virkt</option><option value="geymsla"'+(d.status==='geymsla'?' selected':'')+'>\u00cd geymslu</option><option value="i_vinnslu"'+(d.status==='i_vinnslu'?' selected':'')+'>\u00cd vinnslu</option><option value="onytt"'+(d.status==='onytt'?' selected':'')+'>\u00d3n\u00fdtt</option></select></div>' +
         '</div>' +
         '<div class="row2">' +
           '<div><label>Tegund</label><input id="_dv_type" value="'+(d.type||'')+'"></div>' +
@@ -3292,7 +3302,7 @@ console.log('[patch-master] loaded with all fixes');
       +'<button class="_pm_b_vinnsla" style="background:#16a34a;color:#fff;border:none">\u2713 \u00cd vinnslu\u2192Virkt</button>'
       +'<button class="_pm_b_print" style="background:#fff;color:#1e40af">\ud83d\udda8 Prenta merki ('+srs.length+')</button>'
       +'<button class="_pm_b_delete" style="background:#fff;color:#dc2626;border:1px solid #fecaca">\ud83d\uddd1 Ey\u00f0a</button>'
-      +'<select id="_pb_act" style="margin-left:8px"><option value="">Sta\u00f0a\u2026</option><option value="ok">\u2192 \u00cd lagi</option><option value="geymsla">\u2192 \u00cd geymslu</option><option value="i_vinnslu">\u2192 \u00cd vinnslu</option><option value="onytt">\u2192 \u00d3n\u00fdtt</option><option value="setdate">\ud83d\udcc5 N\u00e6sta sko\u00f0un = dags.</option></select>'
+      +'<select id="_pb_act" style="margin-left:8px"><option value="">Sta\u00f0a\u2026</option><option value="active">\u2192 \u00cd lagi</option><option value="geymsla">\u2192 \u00cd geymslu</option><option value="i_vinnslu">\u2192 \u00cd vinnslu</option><option value="onytt">\u2192 \u00d3n\u00fdtt</option><option value="setdate">\ud83d\udcc5 N\u00e6sta sko\u00f0un = dags.</option></select>'
       +'<input type="date" id="_pb_date" title="N\u00e6sta sko\u00f0un fyrir valin t\u00e6ki" style="padding:4px 6px;border-radius:4px;border:none;font-size:12px">'
       +'<button class="_pm_b_apply">Uppf\u00e6ra</button>'
       +'<button class="_pm_b_close">\u00d7</button>';

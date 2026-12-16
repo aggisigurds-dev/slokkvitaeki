@@ -1329,6 +1329,8 @@
   }
 
   function openCustomer(coId, kt) {
+    // Öpp-villa 4: í appi án 'companies' sló fókuslásinn switchView til baka og prófíllinn lagðist yfir póstlistann.
+    if (coId && typeof window._openCompanySafe === 'function' && window.App && window.Companies) { window._openCompanySafe(+coId); return; }
     if (coId && window.Companies && Companies.openDetail) {
       if (window.App && App.switchView) App.switchView('companies');
       setTimeout(() => { try { Companies.openDetail(+coId); } catch (_) {} }, 60);

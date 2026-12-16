@@ -2098,7 +2098,7 @@
   // Smámynd eins blaðs; skráð í myndasafn spjaldsins (S.fskSafn) svo smellur opni stóru myndina með örvum milli blaða
   function fskFlis(x, heiti, eldri, opt) {
     opt = opt || {};
-    const d = x.d, pdf = erBeintPdf(d.infoUrl);
+    const d = window.RvkSmamynd ? window.RvkSmamynd(x.d) : x.d, pdf = erBeintPdf(d.infoUrl);
     const undir = opt.undir != null ? opt.undir : [dags(d.dags) || 'án dags.', x.titill].filter(Boolean).join(' · ');
     if (d.skemmt) {
       return '<div class="gr-fsk gr-fsk-skemmt" title="' + esc(heiti + ' — skjalið er skemmt hjá sveitarfélaginu (' + (d.baeti || '?') + ' bæti) og opnast ekki') + '"><span class="gr-fsk-mynd"><span class="gr-fsk-bid">Skemmt hjá sveitarfélagi' + (d.baeti ? ' (' + d.baeti + ' bæti)' : '') + '</span></span>' +
@@ -2871,7 +2871,7 @@
       flokkaBlod(t.dr, g.bygg).haedir.forEach(({ x, keys }) => {
         const d = x.d; if (!d || d.skemmt || erBeintTif(d.infoUrl)) return;   // TIF kortasjár: enginn texti að lesa (batOrd les vigur-PDF)
         const pdf = /\.pdf(\.info)?$/i.test(String(d.infoUrl || '')) ? d.infoUrl : null;
-        ut.push({ lykill: 's' + d.infoUrl, heiti: haedaHeiti(keys, x.ris), undir: (dags(d.dags) || 'án dags.') + ' · skjalasafn', kind: 'safn', d, pdf, mynd: pdf ? null : (d.stor || myndSlod(d.infoUrl)) });
+        ut.push({ lykill: 's' + d.infoUrl, heiti: haedaHeiti(keys, x.ris), undir: (dags(d.dags) || 'án dags.') + ' · skjalasafn', kind: 'safn', d, pdf, mynd: pdf ? null : ((window.RvkSmamynd ? window.RvkSmamynd(d) : d).stor || myndSlod(d.infoUrl)) });
       });
     }
     return ut.slice(0, 10);
@@ -3214,7 +3214,8 @@
     if (bl) return { url: bl.myndir[0].url, merki: 'Designer-3D · ' + kl(bl.t), titill: 'Designer-3D' };
     if (g.loft && g.loft.ok && g.loft.url) return { url: g.loft.url, merki: g.loft.attr + ' · sjálfsótt', titill: 'Loftmynd' };
     const u = nyjastaUtlit(g);
-    if (u && u.d.thumb) return { url: u.d.thumb, stor: myndSlod(u.d.infoUrl), merki: 'Útlit · ' + (dags(u.d.dags) || ''), titill: 'Útlit' };
+    const ud = u && (window.RvkSmamynd ? window.RvkSmamynd(u.d) : u.d);
+    if (ud && ud.thumb) return { url: ud.thumb, stor: myndSlod(u.d.infoUrl), merki: 'Útlit · ' + (dags(u.d.dags) || ''), titill: 'Útlit' };
     return null;
   }
   function skurdurSmatt(h, smella) {
@@ -3344,7 +3345,7 @@
       ((p.d.urelt ? 1 : 0) - (r.d.urelt ? 1 : 0)) || String(r.d.dags || '').localeCompare(String(p.d.dags || '')));
   }
   function valFlis(k) {
-    const { d, x } = k, id = TeiknVal.blKey(d), pdf = erBeintPdf(d.infoUrl), tif = erBeintTif(d.infoUrl);
+    const d = window.RvkSmamynd ? window.RvkSmamynd(k.d) : k.d, x = k.x, id = TeiknVal.blKey(k.d), pdf = erBeintPdf(d.infoUrl), tif = erBeintTif(d.infoUrl);
     const src = d.thumb || (pdf || tif ? FSK_BUID.get(d.infoUrl + '|380') : null);
     const m = src ? ' data-fsk-ath="1"' : (pdf ? ' data-pdf="' + esc(d.infoUrl) + '"' : tif ? ' data-tif="' + esc(d.infoUrl) + '"' : ' data-mynd="' + esc(myndSlod(d.infoUrl)) + '"');
     const greint = x.keys.length ? haedaHeiti(x.keys, x.ris) : x.f.snid ? 'Snið' : x.f.utlit ? 'Útlit' : x.afstada ? 'Afstöðumynd' : '';

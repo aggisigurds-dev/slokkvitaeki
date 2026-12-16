@@ -1903,6 +1903,7 @@
         if (getComputedStyle(nav).display === 'none') nav.style.display = 'flex';   // 17.11.2026 (lota 9, Öpp-villa 12): stikan er flex-lína (CSS #_app-nav) — 'grid' án dálka staflaði hnöppunum lóðrétt yfir hálfan skjáinn
         if (getComputedStyle(hdr).display === 'none') hdr.style.display = 'flex';
         syncFrameBottom();
+        festaYsta();   // sýnir sem vafðar eru eftir ræsingu (ysta lagið) — sjá festaYsta
       } catch (_) {}
     }, 1500);
   }
@@ -2174,6 +2175,50 @@
     try { syncFrameBottom(); } catch (_) {}
   }
   function hideFrame() { var f = document.getElementById('_app-frame'); if (f) f.style.display = 'none'; }
+  function merkjaFlipa(k) {
+    var nav = document.getElementById('_app-nav');
+    if (nav) nav.querySelectorAll('._app-tab').forEach(function (b) { b.classList.toggle('on', b.dataset.k === k); });
+  }
+  // 16.12.2026 (Öpp-villa 1, mælt í símahermi): margar sýnir vefja App.switchView YTRA við þennan pappa og skila án
+  // þess að kalla áfram (368 borðið, 446, 449, 449c, 491, 492, 515, 562, 419 …). Grein 261 sá þær aldrei: ramminn lá
+  // yfir síðunni og flipaljósið benti á aðra. Ysti vafningurinn tekur aðeins við þegar grein 261 keyrði EKKI.
+  var _sedd = 0, _ysti = null, _ystiTilraunir = 0;
+  // Innbyggð síða appsins er komin á skjáinn: ramminn víkur og flipaljósið fylgir.
+  function innbyggdKomin(view) {
+    var k = (view === 'verkbord' || view === 'verkefni' || view === 'thjonustubord') ? 'bord' : view;
+    var p = pageByKey(k);
+    if (!p || p.url || leyfdarSidur(ACTIVE).indexOf(k) === -1) return;
+    _curPage = k;
+    hideFrame();
+    merkjaFlipa(k);
+    try { if (window.AppPageZoom && AppPageZoom.endurmeta) AppPageZoom.endurmeta(); } catch (_) {}
+  }
+  // Takmarkaður fjöldi: 495 vefur sig líka utan um, og tveir sem keppa um ysta lagið mættu aldrei hlaðast upp.
+  function festaYsta() {
+    if (!ACTIVE || isStandalone(ACTIVE) || !window.App || typeof window.App.switchView !== 'function') return;
+    if (window.App.switchView === _ysti || _ystiTilraunir >= 4) return;
+    _ystiTilraunir++;
+    var innri = window.App.switchView;
+    _ysti = function (view) {
+      var fyrir = _sedd;
+      var r = innri.apply(this, arguments);
+      // Ræsilásinn (12 s án snertingar) stendur óbreyttur: ræsilandari færir ekki flipann.
+      if (fyrir === _sedd) { _sedd++; if (Date.now() - _bootAt >= 12000) { try { innbyggdKomin(view); } catch (_) {} } }
+      return r;
+    };
+    for (var k in innri) { try { _ysti[k] = innri[k]; } catch (_) {} }
+    window.App.switchView = _ysti;
+  }
+  // Sýnin sem sést núna — sú sem slóðin nefnir ef hún er sýnileg, annars fyrsta virka.
+  function synAskja() {
+    var sest = function (v) { return !!v && v.classList.contains('active') && v.style.display !== 'none'; };
+    var h = (location.hash || '').replace(/^#/, '');
+    try { if (h && window.UrlRouting && UrlRouting.resolveView) h = UrlRouting.resolveView(h); } catch (_) {}
+    if (h && sest(document.getElementById('view-' + h))) return h;
+    var allar = document.querySelectorAll('.view.active,[id^="view-"].active');
+    for (var i = 0; i < allar.length; i++) if (sest(allar[i])) return String(allar[i].id).replace(/^view-/, '');
+    return '';
+  }
   // Bakk/hash: #f-<lykill> opnar iframe-síðuna aftur. Annað hash = innbyggð síða
   // (218 kallar switchView). Ramminn er falinn hér svo hann liggi ekki yfir.
   // switchView-greinin sjálf (fókuslás) er ósnert.
@@ -2194,7 +2239,12 @@
       return;
     }
     var f = document.getElementById('_app-frame');
-    if (f && f.style.display !== 'none') hideFrame();
+    if (f && f.style.display !== 'none') {
+      hideFrame();
+      // Sé sýnin undir rammanum þegar virk kallar 218 ekki á switchView — flipaljósið og _curPage fylgja hér.
+      // (setTimeout: borðið o.fl. hlusta sjálf á hashchange og skipta um sýn á eftir þessum hlustara.)
+      setTimeout(function () { var s = synAskja(); if (s) innbyggdKomin(s); }, 0);
+    }
   }
   window.addEventListener('hashchange', restoreFromHash);
   window.addEventListener('popstate', function () { setTimeout(restoreFromHash, 0); });
@@ -2212,6 +2262,7 @@
       // app mode: if someone navigates to a page NOT in the app, snap back
       // (standalone apps like Bílstjóri handle their own lock in patch 219)
       if (ACTIVE && !isStandalone(ACTIVE)) {
+        _sedd++;   // ysti vafningurinn (festaYsta) lætur þetta þá standa
         var allowed = leyfdarSidur(ACTIVE); if (!allowed.length) allowed = (APP_BY_KEY[ACTIVE] || {}).defaults || [];
         var _app = APP_BY_KEY[ACTIVE] || {};
         var _home = (_app.home && allowed.indexOf(_app.home) !== -1) ? _app.home : allowed[0];
@@ -2314,6 +2365,7 @@
             if (!_curPage && _aR && _aR.stjornandaFremst && erStjornandi() && pageByKey(_aR.stjornandaFremst)) _curPage = _aR.stjornandaFremst;
           } catch (_) {}
           buildShell();
+          festaYsta();
           startShellGuard(); return;
         }
         setTimeout(tick, 250);

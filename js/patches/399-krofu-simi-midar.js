@@ -67,7 +67,7 @@
       W + '.stat-card--hero::after{background:#2f7fc9}',
       W + '.stat-card--blue::after,' + W + '.stat-card--info::after{background:#2f7fc9}',
       W + '.stat-card--green::after,' + W + '.stat-card--ok::after{background:#16783f}',
-      W + '.stat-card__label{font-family:' + MONO + '!important;font-size:9.5px!important;font-weight:700!important;letter-spacing:.12em!important;text-transform:uppercase!important;color:#aeb6c4!important}',
+      W + '.stat-card__label{font-family:' + MONO + '!important;font-size:12px!important;font-weight:700!important;letter-spacing:.02em!important;text-transform:uppercase!important;color:#aeb6c4!important}',
       W + '.stat-card__value{font-family:' + DISPLAY + '!important;font-weight:800!important;letter-spacing:-.02em!important;color:#fff!important}',
       W + '.stat-card__icon{background:rgba(255,255,255,.06)!important;border-radius:2px!important;border:1px solid rgba(255,255,255,.10)!important}',
       W + '.stat-card p,' + W + '.stat-card small,' + W + '.stat-card div:not(.stat-card__value):not(.stat-card__icon){color:#c9d0db!important}',
@@ -98,7 +98,7 @@
       // Ferkantaðir, silfraðir; sá sem er VIRKUR (.on) fær grænan málm — sama
       // regla og annars staðar: grænt = búið, ekki skraut.
       W + '.ky-abtn{border-radius:2px!important;border:1px solid rgba(20,24,34,.16)!important;background:' + SILVER + '!important;color:#3a4250!important;box-shadow:none!important;min-height:44px!important}',
-      W + '.ky-abtn .ky-abtn-lbl{font-family:' + MONO + '!important;font-size:9.5px!important;font-weight:700!important;letter-spacing:.04em!important}',
+      W + '.ky-abtn .ky-abtn-lbl{font-family:' + MONO + '!important;font-size:12px!important;font-weight:700!important;letter-spacing:-.02em!important}',
       W + '.ky-abtn.on{background-image:' + STRIPE + GREEN + '!important;border-color:rgba(52,168,98,.45)!important;color:#fff!important;text-shadow:0 1px 1px rgba(0,0,0,.5)!important}',
       W + '.ky-abtn.on .ky-abtn-lbl{color:#fff!important}',
 
@@ -109,6 +109,9 @@
 
       // ── Minnispunkta-reiturinn í röðinni ────────────────────────────────
       W + '._ky-note{border-radius:2px!important;border:1px solid rgba(20,24,34,.14)!important;border-left:3px solid #d3ab4e!important;background:#fff!important;font-family:' + SANS + '!important}',
+
+      // ── Leturgólf (16.12.2026): kennitölur, netföng, „0 d.“ og merkimiðar eru með inline stærð úr 166 ──
+      ['8px', '8.5px', '9px', '9.5px', '10px', '10.5px', '11px', '11.5px'].map((v) => '[style*="font-size:' + v + '"],[style*="font-size: ' + v + '"]').join(',').split(',').map((x) => W + x).join(',') + '{font-size:12px!important}',
     ].join('\n');
   }
 

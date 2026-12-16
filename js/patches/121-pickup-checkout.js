@@ -1277,12 +1277,17 @@
         // í customer_kt-dálkinn, svo walk-in 999999-9999 stóð eftir á reikningnum.
         // Vista hana núna á bandstriks-formi (öll niðurstreymis-lög lesa customer_kt).
         customerKtToSave = cleanKt.replace(/(\d{6})(\d{4})/, '$1-$2');
-        try {
-          const fy = await SB.from('fyrirtaeki').select('id,nafn').eq('kennitala', cleanKt).maybeSingle();
-          if (fy.data) { customerIdToSave = fy.data.id; if (!customerInfo.nafn) customerNafnToSave = fy.data.nafn; }
-          else {
-            const vk = await SB.from('vidskiptavinir').select('id,nafn').eq('kennitala', cleanKt).maybeSingle();
-            if (vk.data) { customerIdToSave = vk.data.id; if (!customerInfo.nafn) customerNafnToSave = vk.data.nafn; }
+        // 16.12.2026 (1b8bb874): leitin bar hreinar tölur saman við dálk með bandstriki og fann aldrei neitt.
+        // Tengi salan þegar við stað stendur sú tenging: kt er forfyllt úr sölunni og getur verið greiðandans.
+        // customer_id vísar á fyrirtaeki(id): aðeins EINKVÆMUR lifandi staður (sama kt getur átt marga staði —
+        // ekki giskað), og id úr vidskiptavinir fer aldrei þangað, aðeins nafnið.
+        if (!customerIdToSave) try {
+          const fy = await SB.from('fyrirtaeki').select('id,nafn').eq('kennitala', customerKtToSave).is('deleted_at', null).limit(2);
+          const ein = fy.data && fy.data.length === 1 ? fy.data[0] : null;
+          if (ein) { customerIdToSave = ein.id; if (!customerInfo.nafn) customerNafnToSave = ein.nafn; }
+          else if (!customerInfo.nafn) {
+            const vk = await SB.from('vidskiptavinir').select('nafn').eq('kennitala', customerKtToSave).limit(1);
+            if (vk.data && vk.data[0]) customerNafnToSave = vk.data[0].nafn;
           }
         } catch (_) {}
       }
@@ -1290,8 +1295,19 @@
     const ktAuditNote = (customerInfo && customerInfo.kt && customerInfo.kt.replace(/[^0-9]/g,'') !== '9999999999')
       ? '\nKt: ' + customerInfo.kt
       : '';
-    const sendSala = erSendSala(sale);
+    let sendSala = erSendSala(sale);
     if (sendSala === null) throw new Error('Söluritillinn er ekki hlaðinn, svo ekki sést hvort salan er komin í Payday — endurhlaðið síðuna og reynið aftur.');
+    // 16.12.2026 (60d00882): glugginn getur staðið opinn meðan krafan er send annars staðar (sala á reikning fer strax í
+    // Payday, #1082). Röðin er lesin fersk rétt áður en nokkuð er skrifað og 142 dæmir á henni. Brostinn lestur stöðvar.
+    if (sendSala === false && sale && sale.id) {
+      const fr = await SB.from('solur').select('*').eq('id', sale.id).maybeSingle();
+      if (fr && fr.error) throw new Error('Náði ekki að athuga hvort salan sé komin í Payday — reynið aftur.');
+      const nu = fr && fr.data;
+      if (nu && erSendSala(nu)) { sale = nu; sendSala = true; }
+      else if (nu && nu.krafa_sendir_at && Date.now() - Date.parse(nu.krafa_sendir_at) < 3 * 60000) {
+        throw new Error('Krafan fyrir ' + (nu.num || 'þessa sölu') + ' er í sendingu núna — bíðið augnablik og reynið aftur.');
+      }
+    }
     if (sendSala) {
       // Send sala (17.11.2026): línur og upphæðir standa; viðbót á nýja sölu — sjá SEND SALA ofar.
       await vistaSendaSolu(SB, sale, { extras, payMethod, discountPct: discPct, discountKrManual, auditNote, ktAuditNote, ekkiAfhent: unchecked, customerKt: customerKtToSave });
@@ -1319,6 +1335,9 @@
         r = await SB.from('solur').update(rest).eq('id', sale.id);
       }
       if (r.error) throw r.error;
+      // 16.12.2026 (d79997c1): línur/upphæð sölunnar breyttust — reiknings-PDF sem var til endurgerist (517/233, aðeins
+      // ósend sala). Ekki beðið eftir því: 517 les söluna strax, á undan sendingunni í Payday, og bilun stöðvar ekkert.
+      try { if (window.ReikningurSolu && ReikningurSolu.eftirBreytingu) ReikningurSolu.eftirBreytingu(sale.id); } catch (_) {}
     } else if (newLinur.length === 0) {
       // 2026-07-13: Path B með ENGAR línur → stofna ALDREI tóma 0-sölu.
       // Rót R-000528-villunnar: pickup fann ekki þegar-existandi (final) sölu
@@ -1532,12 +1551,10 @@
       let cust = null;
       if (sale.customer_id) {
         try {
-          const c = await SB.from('vidskiptavinir').select('*').eq('id', sale.customer_id).maybeSingle();
-          if (c.data) cust = c.data;
-          else {
-            const f = await SB.from('fyrirtaeki').select('*').eq('id', sale.customer_id).maybeSingle();
-            if (f.data) cust = f.data;
-          }
+          // 16.12.2026 (K1): customer_id vísar á fyrirtaeki(id). vidskiptavinir hefur eigin númeraröð, svo uppfletting
+          // þar skilaði óskyldum aðila — kennitala og heimilisfang annars á kvittuninni.
+          const f = await SB.from('fyrirtaeki').select('*').eq('id', sale.customer_id).maybeSingle();
+          if (f.data) cust = f.data;
         } catch (_) {}
       }
       // 2026-06-23: print the operator's sale-note (vegnaText) verbatim under

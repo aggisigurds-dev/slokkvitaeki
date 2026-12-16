@@ -86,6 +86,9 @@
         .${BOX} ._afsl-grid > *:first-child{border-right:0;border-bottom:1px solid var(--brd)}
         .${BOX} ._afsl-ladder{margin-left:0;width:100%}
       }
+      /* leturgólf á síma/í appi: 12 px */
+      html[data-viewmode="mobile"] .${BOX} :is(._afsl-step, ._afsl-kh small, ._afsl-still),
+      body.appmode .${BOX} :is(._afsl-step, ._afsl-kh small, ._afsl-still){font-size:12px}
     `;
     document.head.appendChild(s);
   }

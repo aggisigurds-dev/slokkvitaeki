@@ -143,7 +143,8 @@
       '.ph .ph-nanar b{flex:1 0 100%;font-family:var(--mono,monospace);font-size:11.5px;color:var(--ink,#222)}',
       '.ph .ph-nanar i{font-style:normal;color:var(--mute,#667)}',
       '.ph .ph-nanar .ph-aths{flex:1 0 100%;color:var(--mute,#667)}',
-    ].join('\n');
+    ].concat([':host-context(body.appmode) ', ':host-context(html[data-viewmode="mobile"]) '].map((h) =>   // leturgólf á síma/í appi: 12 px
+      ['.ph .ph-k', '.ph .ph-t', '.ph .ph-nanar b'].map((x) => h + x).join(',') + '{font-size:12px!important}')).join('\n');
   }
 
   window.Postholf = { html, css, smellur, festa, load: () => hlada(true), S, version: '522a' };

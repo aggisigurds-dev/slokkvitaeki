@@ -22,7 +22,8 @@ const S142 = fs.readFileSync(path.join(__dirname, '..', 'js', 'patches', '142-sa
 const ER_I_PAYDAY = (() => { const m = /function erIPayday\(sale\) \{[^\n]*\}/.exec(S142); assert.ok(m, '142 skilgreinir erIPayday'); const c = {}; vm.runInNewContext(m[0] + '; this.f = erIPayday;', c); return c.f; })();
 
 // Hermdur Supabase: hver keðja (from → update/insert → eq/in/select/single) er skráð og leysist með { error: null }.
-function hermdurSB() {
+// `fersk` = röðin sem lestur á solur skilar (staðan í grunninum rétt fyrir skrif); `lesvilla` = lesturinn brestur.
+function hermdurSB({ fersk = null, lesvilla = null } = {}) {
   const kollud = [];
   const SB = {
     from(tafla) {
@@ -36,7 +37,10 @@ function hermdurSB() {
         in(a, b) { k.sia.push([a, b]); return kedja; },
         single() { return kedja; },
         maybeSingle() { return kedja; },
-        then(res, rej) { return Promise.resolve({ error: null, data: k.adgerd === 'insert' ? { id: 999, ...k.gogn, num: 'R-009999' } : null }).then(res, rej); },
+        then(res, rej) {
+          const les = k.adgerd === 'select' && tafla === 'solur';
+          return Promise.resolve({ error: les ? lesvilla : null, data: k.adgerd === 'insert' ? { id: 999, ...k.gogn, num: 'R-009999' } : (les ? fersk : null) }).then(res, rej);
+        },
       };
       return kedja;
     },
@@ -44,13 +48,15 @@ function hermdurSB() {
   return { SB, kollud };
 }
 
-function hlada(SB, an142) {
+function hlada(SB, an142, pdf) {
   const win = { DB: { sb: SB, cache: { jobs: [] } } };
+  if (pdf) win.ReikningurSolu = { eftirBreytingu: (id) => pdf.push(id) };
   if (!an142) win.SaleEditor = { erIPayday: ER_I_PAYDAY };
   win.window = win;
   vm.runInNewContext(SRC, {
     window: win, DB: win.DB, document: { querySelector() { return null; }, getElementById() { return null; }, addEventListener() {} },
     console: { log() {}, warn() {}, error() {} }, setTimeout() {}, clearTimeout() {}, alert() {},
+    ReikningurSolu: win.ReikningurSolu,
   }, { filename: '121-pickup-checkout.js' });
   return win.PickupCheckout._sendSala;
 }
@@ -141,4 +147,33 @@ test('afhendingarglugginn varar við sendri sölu og sýnir aðeins viðbótina 
   const kafli = SRC.slice(i, i + 2500);
   assert.match(kafli, /erSendSala\(sale\)/);
   assert.match(kafli, /rukkaðu aðeins/);
+});
+
+// 16.12.2026: krafan getur farið í Payday meðan afhendingarglugginn stendur opinn — þá er salan í minni úrelt.
+const OSEND_I_MINNI = { ...SEND, krafa_sent_at: null };
+
+test('salan var send meðan glugginn stóð opinn: fersk röð ræður — línum ekki breytt, viðbót á nýja sölu', async () => {
+  const { SB, kollud } = hermdurSB({ fersk: { ...SEND, athugasemdir: 'ferskur texti' } }); const S = hlada(SB);
+  await S.finalizePickup(JOB, OSEND_I_MINNI, UNITS, EXTRA, 'reikningur', null, null, 0, 0, '', false);
+  const upd = kollud.filter((k) => k.tafla === 'solur' && k.adgerd === 'update');
+  assert.deepEqual(Object.keys(upd[0].gogn), ['athugasemdir']);
+  assert.match(upd[0].gogn.athugasemdir, /^ferskur texti/, 'eldri athugasemd úr minni yfirskrifar ekki');
+  assert.equal(kollud.filter((k) => k.tafla === 'solur' && k.adgerd === 'insert').length, 1);
+});
+
+test('krafan er í sendingu (frátekin) eða lesturinn brestur: stöðvar og skrifar ekkert', async () => {
+  for (const [opt, re] of [[{ fersk: { ...OSEND_I_MINNI, krafa_sendir_at: new Date().toISOString() } }, /er í sendingu/], [{ lesvilla: { message: 'x' } }, /Náði ekki að athuga/]]) {
+    const { SB, kollud } = hermdurSB(opt); const S = hlada(SB);
+    await assert.rejects(() => S.finalizePickup(JOB, OSEND_I_MINNI, UNITS, EXTRA, 'kort', null, null, 0, 0, '', false), re);
+    assert.equal(kollud.filter((k) => k.adgerd === 'update' || k.adgerd === 'insert').length, 0);
+  }
+});
+
+test('reiknings-PDF endurgerist þegar afhending breytir ósendri sölu — ekki þegar salan er send', async () => {
+  const a = []; const S = hlada(hermdurSB().SB, false, a);
+  await S.finalizePickup(JOB, { ...SEND, krafa_sent_at: null, status: 'final' }, UNITS, EXTRA, 'reikningur', null, null, 0, 0, '', false);
+  assert.deepEqual(a, [41]);
+  const b = []; const S2 = hlada(hermdurSB().SB, false, b);
+  await S2.finalizePickup(JOB, SEND, UNITS, EXTRA, 'reikningur', null, null, 0, 0, '', false);
+  assert.deepEqual(b, []);
 });

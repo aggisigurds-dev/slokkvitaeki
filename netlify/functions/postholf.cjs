@@ -21,6 +21,7 @@
  *
  * ENGU ER BREYTT NEMA PÓSTI SEM SOGAST INN: endurlestur skrifar aðeins í email_digest (sama og tímakeyrslan gerir).
  * Ekkert er sent, engu eytt. */
+require('./_bh-toki.cjs'); // endurlesturinn kallar á fall Brunahólfs sem krefst tóka (x-hub-toki)
 const P = require('./_portal.cjs');
 const H = require('./_starfshlid.cjs');
 

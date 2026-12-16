@@ -230,4 +230,80 @@ function hreyfingar(row, reikningur, faerdar, vorur, nafn) {
   });
 }
 
-module.exports = { hreinsa, reikna, aVorur, medalverd, aaetlun, hreyfingar, tala, TEGUNDIR, SKIPTING, KAUPVERD_VAL };
+// ── Heimildir (16.12.2026, verk 5b5aa467: „hver tala í sendingu á að hafa hlekk á heimild") ──────────────────────
+// Tilvísanirnar standa þegar í sendingunni (tilvísun, athugasemd, heiti kostnaðarliða): skjalanúmer (bókstafir + 5+
+// tölustafir) og „bankafærsla N". Þær eru paraðar við viðhengi póstsins (skráarnafn) og bankafærslur — ekkert geymt.
+const norm = (x) => String(x || '').toUpperCase().replace(/[^A-Z0-9ÞÆÖÐÁÉÍÓÚÝ]/g, '');
+function tilvisanir(texti) {
+  const ut = [];
+  const t = String(texti || '');
+  const re = /[^\s,;:()\[\]«»„“”"=]+/g;
+  let m;
+  while ((m = re.exec(t))) {
+    const ord = m[0].replace(/^[.\-\/]+|[.\-\/]+$/g, '');
+    // Okkar eigin pöntunarnúmer (PO-2026-0001) er ekki skjal í póstinum.
+    if (!/[A-Za-zÞÆÖ]/.test(ord) || ord.replace(/\D/g, '').length < 5 || /^PO-\d{4}-\d+$/i.test(ord)) continue;
+    const fyrir = t.slice(Math.max(0, m.index - 30), m.index);
+    ut.push({ ref: ord, proforma: /(proforma|reikningur birgja|commercial invoice|vörureikningur)\s*$/i.test(fyrir) });
+  }
+  return ut;
+}
+function bankanumer(texti) {
+  return [...String(texti || '').matchAll(/bankafærsl\w*\s+(\d{1,9})/gi)].map((m) => Number(m[1]));
+}
+function skjalTegund(nafn) {
+  const n = String(nafn || '');
+  if (/toll.?sk/i.test(n)) return 'Tollskýrsla';
+  if (/skuldf/i.test(n)) return 'Skuldfærsla';
+  if (/proforma/i.test(n)) return 'Proforma';
+  if (/invoice|reikning|sinv/i.test(n)) return 'Reikningur';
+  if (/^q\d/i.test(n)) return 'Tilboð';
+  return 'Skjal';
+}
+// Allar tilvísanir sendingarinnar og bankaupphæðirnar sem á að leita að (vörur og hver skjalfestur kostnaðarhópur).
+function heimildaLeit(row) {
+  const s = hreinsa(row);
+  const texti = [s.tilvisun, s.athugasemd, ...s.kostnadur.map((k) => k.heiti)].join(' \n ');
+  const refs = [...new Set(tilvisanir(texti).map((x) => x.ref))];
+  const banki = [...new Set(bankanumer(texti))];
+  const upphaedir = [];
+  if (s.vorur_isk > 0) upphaedir.push({ hvad: 'vorur', kr: Math.round(s.vorur_isk) });
+  for (const ref of refs) {
+    const sum = s.kostnadur.filter((k) => k.upphaed > 0 && k.tegund !== 'ekki' && tilvisanir(k.heiti).some((x) => x.ref === ref)).reduce((a, k) => a + k.upphaed, 0);
+    if (sum > 0) upphaedir.push({ hvad: ref, kr: Math.round(sum) });
+  }
+  return { refs, banki, upphaedir };
+}
+function heimildir(row, vidhengi, bankarnir) {
+  const s = hreinsa(row);
+  const leit = heimildaLeit(row);
+  const sed = new Set();
+  const skjol = [...(vidhengi || [])].sort((a, b) => String(a.received_at).localeCompare(String(b.received_at)))
+    // Sama skjal í tveimur pósthólfum eða vistað aftur („… (1).pdf") sést einu sinni.
+    .filter((v) => { const k = v.sha256 || String(v.filename).replace(/\s*\(\d+\)(?=\.\w+$)/, '').toLowerCase() + '|' + v.size; if (sed.has(k)) return false; sed.add(k); return true; })
+    .map((v) => ({ id: v.id, nafn: v.filename, tegund: skjalTegund(v.filename), mottekid: String(v.received_at || '').slice(0, 10), mappa: v.folder || null }));
+  const passar = (ref) => skjol.filter((d) => norm(d.nafn).includes(norm(ref)));
+  const oll = skjol.filter((d) => leit.refs.some((r) => norm(d.nafn).includes(norm(r))));
+  const tollskjol = oll.filter((d) => d.tegund === 'Tollskýrsla' || d.tegund === 'Skuldfærsla');
+  const lidir = s.kostnadur.map((k) => {
+    const h = String(k.heiti || '');
+    const sina = tilvisanir(h).flatMap((x) => passar(x.ref));
+    let l = sina.length ? sina : k.tegund === 'innskattur' || /toll|úrvinnslu|vsk/i.test(h) ? tollskjol : [];
+    const ordin = [/skuldfærsl/i.test(h) && 'Skuldfærsla', /tollskýrsl/i.test(h) && 'Tollskýrsla'].filter(Boolean);
+    if (ordin.length && l.some((d) => ordin.includes(d.tegund))) l = l.filter((d) => ordin.includes(d.tegund));
+    return [...new Set(l)].map((d) => d.id);
+  });
+  const faerslur = (bankarnir || []).map((b) => ({ id: b.id, dags: b.trans_date, upphaed: Number(b.amount), texti: [b.description, b.text].filter(Boolean).join(' · ').slice(0, 120) }));
+  const bankiFyrir = (u) => faerslur.filter((b) => Math.round(-b.upphaed) === u.kr).map((b) => b.id);
+  const texti = [s.tilvisun, s.athugasemd].join(' ');
+  const vorurBanki = [...new Set([...leit.banki.filter((n) => faerslur.some((b) => b.id === n)), ...leit.upphaedir.filter((u) => u.hvad === 'vorur').flatMap(bankiFyrir)])];
+  // Skjal sem athugasemdin kallar proforma ber það heiti, hvernig sem skráin heitir.
+  const proforma = tilvisanir(texti).filter((x) => x.proforma).flatMap((x) => passar(x.ref)).map((d) => { d.tegund = 'Proforma'; return d.id; });
+  const vantarSkjal = leit.refs.filter((r) => !passar(r).length);
+  const vantarGreidslu = leit.upphaedir.filter((u) => u.hvad !== 'vorur' && oll.some((d) => (d.tegund === 'Reikningur' || d.tegund === 'Skuldfærsla') && norm(d.nafn).includes(norm(u.hvad))) && !bankiFyrir(u).length)
+    .map((u) => ({ ref: u.hvad, kr: u.kr }));
+  if (s.vorur_isk > 0 && !vorurBanki.length) vantarGreidslu.unshift({ ref: 'vörur', kr: Math.round(s.vorur_isk) });
+  return { skjol: oll, banki: faerslur, vorur: { banki: vorurBanki, skjol: [...new Set(proforma)] }, lidir, vantar_skjal: vantarSkjal, vantar_greidslu: vantarGreidslu };
+}
+
+module.exports = { tilvisanir, heimildaLeit, heimildir, skjalTegund, hreinsa, reikna, aVorur, medalverd, aaetlun, hreyfingar, tala, TEGUNDIR, SKIPTING, KAUPVERD_VAL };

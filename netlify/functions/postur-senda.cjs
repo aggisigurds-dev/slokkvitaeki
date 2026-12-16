@@ -18,6 +18,7 @@
 //
 // Innfelldar Brunahólfs-síður í appinu (iframe) senda líka hingað um postMessage-brú í 254-receipt-sender.js.
 
+const crypto = require('crypto');
 const P = require('./_portal.cjs');
 const H = require('./_starfshlid.cjs');   // starfsmannahliðið (15.11.2026)
 const HUB = require('./hub-adgangar.cjs'); // póst-tókinn (sameiginlegur lykill beggja vefja)
@@ -30,6 +31,70 @@ const HAUS = HUB.POSTUR_HAUS;
 // Við hættum því sjálf að bíða 9 s frá upphafi og segjum hreint út að pósturinn GÆTI hafa farið (netvörður 15.11.2026).
 const FRESTUR_MS = 9000;
 
+// ── TVÍSENDING (16.12.2026, verk 95ee6b8f) ───────────────────────────────────────────────────────────────────────
+// Gmail á engan idempotency-lykil, svo fallið tekur frá lykil úr efni póstsins í app_kv ('postur_einu_sinni:<sha>')
+// ÁÐUR en nokkuð fer. Nákvæmlega sami póstur (sendandi, viðtakendur, efni, texti, þráður, viðhengi) innan 10 mín →
+// 409 TVISENDING; vafrinn spyr „Senda aftur samt?" og sendir þá með senda_aftur:true. Hafni póstþjónninn (4xx) losnar
+// lykillinn strax; óvíst (5xx/tímamörk) heldur honum. Náist grunnurinn ekki fer pósturinn samt (maður bíður við
+// takkann) og það er skráð í logg fallsins. Engu er eytt: laus lykill fær bara gamla dagsetningu.
+const TVI_GLUGGI_MS = 10 * 60 * 1000;
+
+function postLykill(b) {
+  const listi = (v) => [].concat(v || []).map((x) => String(x).trim().toLowerCase()).filter(Boolean).sort();
+  const vidhengi = [].concat(b.attachments || []).map((a) => [a && a.filename, a && a.driveId, a && a.url, a && a.path,
+    a && a.content ? String(a.content).length : 0]);   // lengd, ekki bæti: endurteiknað PDF ber nýja tímastimpla
+  const kjarni = [String(b.account || '').toLowerCase(), listi(b.to), listi(b.cc), listi(b.bcc), String(b.subject || ''),
+    String(b.html || b.text || ''), String(b.inReplyTo || ''), vidhengi];
+  return 'postur_einu_sinni:' + crypto.createHash('sha256').update(JSON.stringify(kjarni)).digest('hex');
+}
+
+// Stuttir frestir: allt fallið hefur ~10 s og sendingin sjálf á þær að mestu (merkja kemur á eftir 9 s frestinum).
+async function kv(q, opts, ms = 1000) {
+  if (!P.SUPABASE_URL || !P.SUPABASE_KEY) throw new Error('SUPABASE env vantar');
+  return fetch(P.SUPABASE_URL + '/rest/v1/app_kv' + q, { ...opts, signal: AbortSignal.timeout(ms),
+    headers: { apikey: P.SUPABASE_KEY, authorization: 'Bearer ' + P.SUPABASE_KEY, 'content-type': 'application/json', ...((opts && opts.headers) || {}) } });
+}
+
+// → { lykill } frátekið · { tvi: { sek, stada } } sami póstur nýlega · { lykill: null } grunnurinn svaraði ekki
+async function takaFra(lykill) {
+  const value = { stada: 'sendir' };
+  const nuna = () => new Date().toISOString();
+  try {
+    let r = await kv('', { method: 'POST', headers: { prefer: 'return=minimal' }, body: JSON.stringify({ key: lykill, value, updated_at: nuna() }) });
+    if (r.ok) return { lykill };
+    if (r.status !== 409) throw new Error('app_kv ' + r.status);
+    // lykillinn er til: laus ef hann er eldri en glugginn — skilyrt uppfærsla svo tvær sendingar fái ekki báðar
+    const mork = new Date(Date.now() - TVI_GLUGGI_MS).toISOString();
+    r = await kv('?key=eq.' + encodeURIComponent(lykill) + '&updated_at=lt.' + encodeURIComponent(mork),
+      { method: 'PATCH', headers: { prefer: 'return=representation' }, body: JSON.stringify({ value, updated_at: nuna() }) });
+    if (!r.ok) throw new Error('app_kv ' + r.status);
+    if ((await r.json()).length) return { lykill };
+    r = await kv('?select=value,updated_at&key=eq.' + encodeURIComponent(lykill));
+    if (!r.ok) throw new Error('app_kv ' + r.status);
+    const g = (await r.json())[0] || {};
+    return { tvi: { sek: Math.max(0, Math.round((Date.now() - Date.parse(g.updated_at || nuna())) / 1000)), stada: (g.value && g.value.stada) || 'sendir' } };
+  } catch (e) {
+    console.warn('[postur-senda] tvísendingarvörnin náðist ekki:', String((e && e.message) || e).slice(0, 160));
+    return { lykill: null };
+  }
+}
+
+async function merkja(lykill, stada, laus) {
+  if (!lykill) return;
+  try {
+    await kv('?key=eq.' + encodeURIComponent(lykill), { method: 'PATCH', headers: { prefer: 'return=minimal' },
+      body: JSON.stringify({ value: { stada }, updated_at: new Date(laus ? 0 : Date.now()).toISOString() }) }, 700);
+  } catch (_) { /* merkingin má aldrei fella svarið */ }
+}
+
+function tviSvar(t) {
+  const lidid = t.sek < 90 ? t.sek + ' sek.' : Math.round(t.sek / 60) + ' mín.';
+  const hvad = t.stada === 'sendur' ? 'fór fyrir ' + lidid
+    : t.stada === 'ovist' ? 'var sendur fyrir ' + lidid + ' og ekki er víst hvort hann fór — athugaðu Sent-möppuna'
+      : 'er í sendingu (byrjaði fyrir ' + lidid + ')';
+  return P.json(409, { error: 'TVISENDING', message: 'Nákvæmlega sami póstur ' + hvad + '. Hann var EKKI sendur aftur.' });
+}
+
 exports.handler = async (event) => {
   const t0 = Date.now();
   if (event.httpMethod === 'OPTIONS') return { statusCode: 204, headers: P.secHeaders(), body: '' };
@@ -41,6 +106,23 @@ exports.handler = async (event) => {
   const toki = await HUB.posturToki();
   if (!toki) return P.json(503, { error: 'POSTUR_TOKI', message: 'Náði ekki í póstlykilinn — reyndu aftur eftir smá stund. Pósturinn var EKKI sendur.' });
   const hausar = { [HAUS]: toki, 'user-agent': 'slokkvitaeki-postur-senda' };
+  let body = null, lykill = null;
+  if (event.httpMethod === 'POST') {
+    body = event.isBase64Encoded ? Buffer.from(event.body || '', 'base64').toString('utf8') : (event.body || '{}');
+    let b = null;
+    try { b = JSON.parse(body); } catch (_) { /* ólæsilegt fer óbreytt áfram — gmail-send hafnar því sjálfur */ }
+    if (b && !b.prufa && b.to && b.subject != null) {
+      const aftur = b.senda_aftur === true;
+      if ('senda_aftur' in b) { delete b.senda_aftur; body = JSON.stringify(b); }
+      const k = postLykill(b);
+      if (aftur) { lykill = k; }
+      else {
+        const t = await takaFra(k);
+        if (t.tvi) return tviSvar(t.tvi);
+        lykill = t.lykill;
+      }
+    }
+  }
   // Venjulegur (ref'd) teljari, ekki AbortSignal.timeout: sá er unref'd og heldur ekki ferlinu á lífi.
   const ac = new AbortController();
   const teljari = setTimeout(() => ac.abort(), Math.max(2000, FRESTUR_MS - (Date.now() - t0)));
@@ -49,11 +131,11 @@ exports.handler = async (event) => {
     if (event.httpMethod === 'GET') {
       r = await fetch(MARK + '?status=1', { headers: hausar, signal: ac.signal });
     } else {
-      const body = event.isBase64Encoded ? Buffer.from(event.body || '', 'base64').toString('utf8') : (event.body || '{}');
       r = await fetch(MARK, { method: 'POST', headers: { ...hausar, 'content-type': 'application/json' }, body, signal: ac.signal });
     }
     texti = await r.text();
   } catch (e) {
+    await merkja(lykill, 'ovist');
     if (ac.signal.aborted) {
       return P.json(504, { error: 'POSTUR_TIMEOUT', message: 'Póstþjónninn svaraði ekki í tæka tíð. Pósturinn GÆTI hafa farið — athugaðu Sent-möppuna áður en þú sendir aftur.' });
     }
@@ -62,8 +144,13 @@ exports.handler = async (event) => {
   } finally {
     clearTimeout(teljari);
   }
-  let svar = texti;
-  try { JSON.parse(texti); } catch (_) { svar = JSON.stringify({ error: 'POSTUR_BAD_RESPONSE', message: 'Póstþjónninn svaraði HTTP ' + r.status + ' án JSON.' }); }
+  let svar = texti, pj0 = null;
+  try { pj0 = JSON.parse(texti); } catch (_) { svar = JSON.stringify({ error: 'POSTUR_BAD_RESPONSE', message: 'Póstþjónninn svaraði HTTP ' + r.status + ' án JSON.' }); }
+  // sendur → lykillinn stendur; hafnað (4xx, eða gmail-send sem náði ekki að staðfesta innskráningu) → laus strax;
+  // allt annað er óvíst og heldur lyklinum
+  const sendur = r.status >= 200 && r.status < 300 && !!pj0 && !pj0.error;
+  const hafnad = (r.status >= 400 && r.status < 500) || !!(pj0 && pj0.error === 'AUTH_UNAVAILABLE');
+  await merkja(lykill, sendur ? 'sendur' : (hafnad ? 'hafnad' : 'ovist'), hafnad);
   // Heilsupróf: tekur brunaholf við tóka héðan? (sendir ekkert; svarið sést þótt gmail-send sé enn opið)
   if (event.httpMethod === 'POST' && /"prufa"\s*:\s*true/.test(String(event.body || ''))) {
     try {

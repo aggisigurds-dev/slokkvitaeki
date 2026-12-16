@@ -54,7 +54,7 @@
     T + ' thead tr' + P + '{display:flex!important;flex-wrap:wrap!important;gap:4px!important;padding:6px 8px!important}',
     T + ' thead th' + P + '{display:inline-flex!important;align-items:center!important;min-height:32px!important;'
       + 'padding:0 6px!important;letter-spacing:0!important;border:1px solid #cbd5e1!important;border-radius:8px!important;background:#fff!important;'
-      + 'font-size:10.5px!important;white-space:nowrap!important;width:auto!important;position:static!important}',
+      + 'font-size:12px!important;white-space:nowrap!important;width:auto!important;position:static!important}',
     T + ' thead th:last-child' + P + '{display:none!important}'
   ];
   const enginnHaus = T => [T + ' thead' + P + '{display:none!important}'];
@@ -92,7 +92,7 @@
     [nafn(G, 'tr[data-id]', 2), haegri(G, 'tr[data-id]', 5),
       G + ' tbody tr[data-id] > td:nth-child(2)' + P + '{flex:0 1 auto!important}',
       rod(G, 'tr[data-id]', 1, 2), rod(G, 'tr[data-id]', 3, 2),
-      G + ' tbody tr[data-id] > td:nth-child(1)' + P + ',' + G + ' tbody tr[data-id] > td:nth-child(3)' + P + '{font-size:11.5px!important;color:#64748b!important}',
+      G + ' tbody tr[data-id] > td:nth-child(1)' + P + ',' + G + ' tbody tr[data-id] > td:nth-child(3)' + P + '{font-size:12px!important;color:#64748b!important}',
       G + ' tbody tr[data-id] > td:nth-child(5)' + P + '{order:3!important;margin-left:auto!important}',
       G + ' tbody tr[data-id]' + P + '::after{order:4!important}',
       G + ' tbody tr[data-id] > td:nth-child(4)' + P + '{order:5!important;flex:1 1 130px!important}',

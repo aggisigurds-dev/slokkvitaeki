@@ -8,6 +8,28 @@ aðaluppdráttum**, með auðkenni (S1, BS1, SLT1 …), hæð, staðsetningu í 
 hönnuðar orðrétt, heimildaskrá (hvaða blöð gilda, hver eru eldri útgáfur) og athugasemdum. Vistað í töflunni
 `bunadargreining` og á merkjum Teikningar, svo engin þörf er á að leita aftur.
 
+## Orðfar — textinn á að skiljast í fyrsta lestri (16.12.2026)
+
+Agnar 16.11.2026: „laga stafsetningu í búnaðargreiningu … varla hægt að skilja hana." `athugasemdir`, `tki[].stadur`,
+`tegund`, `heimildir` og `tillogur.nota` eru lesin af starfsfólki og kúnnum, ekki af næstu lotu.
+
+1. **Eitt atriði í hverri athugasemd**, 1–2 stuttar setningar, mest um 240 stafir. Það sem þarf að gera fremst
+   („Athuga á staðnum: …“), skýringin á eftir.
+2. **Engin vinnuorð lotunnar:** yfirlag, sniðmátsleit, textalag, vigur-PDF, dílar, hnit, skráar- eða dálkaheiti,
+   `nytt:false`, „tvítalning“. Aðferðin fer í `af` eða hvergi.
+3. **Skammstafanir af teikningu** (ÚT, BS, HSL, NL) skýrðar í fyrsta sinn: „ÚT (útgangsmerki)“.
+4. **Kröfur á mannamáli:** ekki „26 A lágmark = 2 × 13A á hæð“ heldur „tvö 9 lítra léttvatnstæki á hæð uppfylla
+   lágmarkið“. Útreikningurinn býr í `tillogur.krofur[].reikn`.
+5. **Stafsetning:** anddyri, krafan, þvergangur.
+
+| Ekki | Heldur |
+|---|---|
+| „Yfirlag staðfest, sniðmátsleit fann 9 af 10.“ | „Táknin eru talin og borin saman við teikninguna. Eitt gæti vantað — athuga á staðnum.“ |
+| „6 skráð tæki án staðsetningar → greining án Nýtt-merkja.“ | „Sex tæki eru skráð á staðnum en ekki er vitað hvar þau eru.“ |
+| „R-tákn túlkuð, skýring vantar.“ | „Stafurinn R á teikningunni er lesinn sem reykskynjari. Teikningin skýrir hann ekki.“ |
+
+`bgr_verk.cjs yfirlag` og `vista` prenta `ORÐFAR —` línur (`verk/malfar.cjs`): lagaðu þær og keyrðu aftur.
+
 ## Hvar hún býr
 
 | Hluti | Staður |

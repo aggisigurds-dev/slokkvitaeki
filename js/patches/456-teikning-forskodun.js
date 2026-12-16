@@ -291,6 +291,7 @@
     // eða létt WebP, svo spjöldin bíði ekki eftir 26 MP raster. Stóra sýnin (hamark ≥ 1600) teiknar áfram
     // skurð og merki af frummyndinni.
     var forskSrc = h.thumb || h.stor;
+    if (forskSrc && window.RvkSmamynd) { var sm = window.RvkSmamynd(h); forskSrc = sm.thumb || sm.stor; }   // 374: útrunnin cache-slóð sótt eftir image_url
     var forsk = forskSrc && !(hamark >= 1600);
     if (forsk) {
       m.innerHTML = '<img alt="' + esc(h.nafn || 'Teikning') + '" src="' + esc(forskSrc) + '">';

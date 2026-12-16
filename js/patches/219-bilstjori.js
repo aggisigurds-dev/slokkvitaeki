@@ -16,8 +16,8 @@
  * minnispunktar + an 🚨 urgent message (both saved to arsskodun_customers[id]
  * via AppSettings.save → sync office↔driver, also shown in Leiðsögn), and the
  * tækjalisti — SAMA form og fyrirtækjasíða skrifstofunnar (patch 224):
- *   ✓ Yfirfarið · 🔧 Á verkstæði   (staða → uttaeki.status: ok / loaned /
- *                                   active, + last_insp/next_insp á Yfirfarið;
+ *   ✓ Yfirfarið · 🔧 Á verkstæði   (staða → uttaeki.status: active / loaned,
+ *                                   + last_insp/next_insp á Yfirfarið;
  *                                   'loaned' lætur tækið birtast sjálfkrafa á
  *                                   verkstæðis-borðunum í 268/269)
  *   Yfirferð | Hleðsla | Nýtt · 🚫 Ónýtt   (þjónustuval → trip-state
@@ -505,11 +505,22 @@
   }
 
   // ── equipment (uttaeki) ──────────────────────────────────────────────────
+  // 16.12.2026 (verkefni 074f0228): staðan skrifast nú „active" eins og alls staðar annars — skoðunardagsetningin
+  // segir hvort tækið er yfirfarið í ár (sama regla og skrifstofuformið 224). „ok"/„Í lagi" (eldri skráningar) lesast eins.
+  const I_NOTKUN = { '': 1, active: 1, ok: 1, 'í lagi': 1 };
   function unitState(u) {
     const st = (u.status || '').toLowerCase();
     if (st === 'loaned') return 'verkstaedi';
-    if (st === 'ok' && String(u.last_insp || '').slice(0,4) === String(curYear())) return 'yfirfarid';
+    if (I_NOTKUN[st] && String(u.last_insp || '').slice(0,4) === String(curYear())) return 'yfirfarid';
     return 'oskodad';
+  }
+  // Tapp á virkan „✓ Yfirfarið" hreinsar dagsetningarnar. Sé skoðunin ekki frá í dag (skrifstofan eða fyrri ferð
+  // skráði hana) þarf staðfestingu — annars þurrkaðist eldri skoðun út með einu tappi.
+  function hreinsaSpurning(u, cur, next) {
+    if (cur !== 'yfirfarid' || next !== 'oskodad') return '';
+    const d = String(u.last_insp || '').slice(0,10);
+    if (!d || d === today()) return '';
+    return 'Tækið er skráð yfirfarið ' + d.split('-').reverse().join('.') + '.\n\nHreinsa þá skoðunardagsetningu (setja í Óskoðað)?';
   }
   // Tækja-formið (2026-07-30, ósk Agnars: „change the tæki checklist into this
   // form … but add another button. á verkstæði"): SAMA form og á fyrirtækjasíðu
@@ -518,7 +529,7 @@
   // í bílinn á verkstæðið). Tveir aðskildir hlutir, EKKI blandað:
   //
   //   1) STAÐA tækisins  → uttaeki (status/last_insp/next_insp/custody_status)
-  //      ✓ Yfirfarið   = status 'ok'      (+ last_insp í dag, next_insp +1 ár)
+  //      ✓ Yfirfarið   = status 'active'  (+ last_insp í dag, next_insp +1 ár)
   //      🔧 Á verkstæði = status 'loaned'  (custody_status null = „Nýkomið")
   //                       → tækið birtist SJÁLFKRAFA á verkstæðis-borðunum
   //                         (268 Aksturslisti + 269 Verkstæði lesa status='loaned')
@@ -560,12 +571,11 @@
     return ok;
   }
   function updateForState(next) {
-    if (next === 'yfirfarid') return { status:'ok', last_insp: today(), next_insp: nextYearIso(), custody_status: null, service_choice: null };
+    if (next === 'yfirfarid') return { status:'active', last_insp: today(), next_insp: nextYearIso(), custody_status: null, service_choice: null };
     if (next === 'verkstaedi') return { status:'loaned', custody_status: null };   // nýkomið á verkstæði
-    // Aftur í óskoðað: hreinsar skoðunar-stimpil þessarar lotu (svo chipinn lesist
+    // Aftur í óskoðað: hreinsar skoðunar-stimpilinn (svo chipinn lesist
     // óskoðað út um allt) OG custody/verkstæðis-þrep (dettur af verkstæðis-borðinu).
-    // last_insp var þegar yfirskrifað þegar tappað var áfram, svo engin eldri
-    // dagsetning tapast við þessa aftur-færslu.
+    // Eldri dagsetning en í dag er aðeins hreinsuð eftir staðfestingu (hreinsaSpurning).
     return { status:'active', last_insp: null, next_insp: null, custody_status: null, service_choice: null };
   }
   async function loadUnits(c) {
@@ -629,7 +639,7 @@
     for (let i = 0; i < n; i++) rows.push({
       serial: 'TMP-' + stamp + (n > 1 ? '-' + (i + 1) : ''),
       type: type || 'Tæki', size: size || '', client: coNafn, location: '',
-      status: 'ok', last_insp: today(), next_insp: nextYearIso(), pressure: 14,
+      status: 'active', last_insp: today(), next_insp: nextYearIso(), pressure: 14,
       ...(coId != null && coId !== '' && isFinite(+coId) ? { fyrirtaeki_id: +coId } : {})
     });
     if (window.DB && DB.sb) {
@@ -2091,6 +2101,8 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
         // Fullur hringur (2026-07-14, ósk Agnars — „go back to óskoðað"): tapp á
         // takkann sem er þegar virkur skilar tækinu í ⚪ Óskoðað.
         const next = (cur === act) ? 'oskodad' : act;
+        const hreinsa = hreinsaSpurning(u, cur, next);
+        if (hreinsa && !confirm(hreinsa)) return;
         // Vörn (2026-07-26): skrifstofan merkti tækið ÓNÝTT í verkstæðinu
         // (service_choice='onytt'). Ekki leyfa tappi að endurlífga það óvart sem
         // gilt tæki — staðfesta fyrst. Leiðréttingar eru áfram mögulegar (já → heldur áfram).
@@ -2333,7 +2345,8 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 
-  window.Bilstjori = { show, render: show, renderList, renderVakt, pickEmp, getEmp, routeStops: () => { try { return routeStops(currentList().list); } catch (_) { return []; } }, version: 'v2' };
+  window.Bilstjori = { show, render: show, renderList, renderVakt, pickEmp, getEmp, routeStops: () => { try { return routeStops(currentList().list); } catch (_) { return []; } }, version: 'v2',
+    _stadaTaekis: { unitState, updateForState, hreinsaSpurning } };   // fyrir test/taeki-stada-active.test.cjs
   console.log('[bilstjori v2] installed');
 })();
 /* === END BÍLSTJÓRI === */

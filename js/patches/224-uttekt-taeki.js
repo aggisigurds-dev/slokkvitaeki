@@ -346,6 +346,16 @@
     // geta kveikt á sama skrefi án þess að afrita rökin.
     markListiStadfest: markListiStadfest,
     isLocked: isUtLocked,
+    // 16.12.2026 (affd7ea8): „Klára heimsókn" staðfestir þjónustuðu tækin (grænu hökin) og tækjalistann — sama og að
+    // haka við hvert tæki og ýta á „✅ Staðfesta lista" (læsing, þrepið „Tækjalisti staðfestur" og afritið sömu leið).
+    stadfestaHeimsokn: function(coId, ids){
+      _done = loadDone(coId);
+      (ids||[]).forEach(function(id){ _done[id] = true; });
+      saveDone(coId);
+      try{ localStorage.setItem('sk_ut_lock_'+coId, '1'); }catch(_){}
+      markListiStadfest(coId, true);
+      try{ window.UttektTaeki.rerender(coId); }catch(_){}
+    },
     uppfaeraVal: function(coId){ uppfaeraVal(coId); }
   };
 

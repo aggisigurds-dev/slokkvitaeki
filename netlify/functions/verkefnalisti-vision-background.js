@@ -37,9 +37,12 @@
  *
  * Lyklar: ANTHROPIC_API_KEY · SUPABASE_URL · SUPABASE_SERVICE_ROLE_KEY
  * (allir þegar á síðunni — sömu og ocr-scan/payday nota).
+ *
+ * Aðgangur: innskráður starfsmaður appsins eða innri tóki (x-sl-toki) frá verkefnalisti-vision-cron.
  */
 
 import { createHash } from 'node:crypto';
+import H from './_starfshlid.cjs';
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -65,6 +68,11 @@ const MARKER = '🖼️ Myndlýsing (Claude vision';
 
 export default async (req) => {
   const start = Date.now();
+
+  // STARFSMANNAHLIÐ: fallið kostar Claude-köll og skrifar í claude_notes. Bakgrunnsfall svarar 202 hvort sem er —
+  // höfnunin stöðvar vinnuna.
+  const hlid = await H.vefHlid(req, { innri: true });
+  if (hlid) { console.warn('[verkefnalisti-vision] hafnað', hlid.status); return hlid; }
 
   // Default-open shared-secret gate: enforced AÐEINS þegar EDGE_SHARED_KEY er sett.
   const GATE = (process.env.EDGE_SHARED_KEY || '').trim();

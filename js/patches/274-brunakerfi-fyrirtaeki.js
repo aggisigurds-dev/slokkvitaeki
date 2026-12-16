@@ -150,6 +150,7 @@
       }
       if (br.samantekt) d.samantekt = rep.data.samantekt || '';
       if (br.abend) d.abend = rep.data.abend || '';                                                           // 02.12: Athugasemdir á skýrslu
+      if (br.reyklosun) d.reyklosun = rep.data.reyklosun || '';                                               // stöðulína reyklúga
       if (br.framkv && rep.data.meta) { d.meta = d.meta || {}; d.meta.framkv = rep.data.meta.framkv || null; }   // 02.12: Framkvæmd (mánuður)
       // 01.10.2026: „Þar af nýtt" stýrir vörulínunum — samræmt hér og vistað Í SÖMU skrift og búnaðartölurnar,
       // svo tvær vistanir (blað + verðlínur) geti ekki skrifað hvor yfir aðra.
@@ -806,7 +807,7 @@
       r('.b274-blad ._bksr table', 'background:transparent;box-shadow:none;border-radius:0;margin:0'),
       r('.b274-blad ._bksr ._hd img', 'display:inline-block;height:40px!important'),
       r('.b274-blad ._bksr ._hd img', 'height:40px'),
-      r('.b274-blad._aflaest td[data-bk],.b274-blad._aflaest td[data-cv],.b274-blad._aflaest td[data-hv],.b274-blad._aflaest td[data-hk],.b274-blad._aflaest td[data-meta],.b274-blad._aflaest [data-txt]', 'cursor:pointer;position:relative;background:#fffbea;box-shadow:inset 0 0 0 1px #e0a93e'),
+      r('.b274-blad._aflaest td[data-bk],.b274-blad._aflaest td[data-cv],.b274-blad._aflaest td[data-hv],.b274-blad._aflaest td[data-hk],.b274-blad._aflaest td[data-meta],.b274-blad._aflaest td[data-rv],.b274-blad._aflaest [data-txt]', 'cursor:pointer;position:relative;background:#fffbea;box-shadow:inset 0 0 0 1px #e0a93e'),
       r('.b274-blad._aflaest td[data-bk]:hover,.b274-blad._aflaest td[data-cv]:hover,.b274-blad._aflaest td[data-hv]:hover,.b274-blad._aflaest td[data-hk]:hover,.b274-blad._aflaest td[data-meta]:hover,.b274-blad._aflaest [data-txt]:hover', 'background:#fff3c4'),
       r('.b274-pop', 'position:absolute;left:50%;top:100%;transform:translateX(-50%);z-index:5;display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:6px;background:' + METAL + ';border:1px solid #000;box-shadow:0 10px 24px -8px rgba(0,0,0,.6);margin-top:2px'),
       r('.b274-pop button', 'all:unset;cursor:pointer;width:34px;height:34px;border-radius:4px;background:' + SILVER + ';color:#11141c;font:800 20px ' + SANS + ';display:inline-flex;align-items:center;justify-content:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.9)'),
@@ -1857,6 +1858,12 @@
             vistaBladSidar(repNow);
           });
           return;
+        }
+        // reyklúgur / reyklosun → hak
+        if (td.dataset.rv) {
+          d.reyklosun = d.reyklosun === td.dataset.rv ? '' : td.dataset.rv;
+          td.closest('tr').querySelectorAll('td[data-rv]').forEach(x => { x.innerHTML = d.reyklosun === x.dataset.rv ? '<span style="font-weight:800">x</span>' : ''; });
+          merkjaLykil('reyklosun'); vistaBladSidar(repNow); return;
         }
         // stöðvarprófun → hak
         if (td.dataset.cv) {
