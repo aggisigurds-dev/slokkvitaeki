@@ -420,5 +420,5 @@
     fylla(slot, felag);
   }
 
-  window.RekfServerd = { reikna: reikna, html: html, fylla: fylla, opna: opna, vista: vista };
+  window.RekfServerd = { reikna: reikna, html: html, fylla: fylla, opna: opna, vista: vista, saekja: saekja, reiknaUr: reiknaUr };
 })();

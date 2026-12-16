@@ -1253,3 +1253,4 @@ QR-miðaglugginn (`_qrlc_modal`) opnast eftir sölu og hylur ÁFRAM.
 
 ## Sérverð línu hjá félagi (16.12.2026)
 Verð einnar línu hjá rekstrarfélagi er breytt í flipanum **Sérverð** á prófíl félagsins (patch 578), ekki á reikningnum sjálfum. Það er geymt í `discount_tiers.extra._serverd` á hóp félagsins og lesið af Sölu (296), úttektum (129) og afsláttarverðinum á brunakerfisskýrslum (554) gegnum `DiscountEngine.lineOverride`. Sérverð línu gengur framar flokks-prósentu og fasta verði flokksins. Sjá `center-hotel.md` (16.12.2026) fyrir snið og vistunarreglur. Ekki breyta verðum félaga með því að slá þau inn í reikning eftir á ef þau eiga að gilda áfram — settu þau í flipann.
+Tilboð (patch 579): hver vistun býr til óbreytanlegt afrit á Skjölum kúnnans og „Sérverð" á línu í Tilboð-listanum skráir samþykkt tilboðsverð í Sérverð-flipa félagsins. Tilboð til eins kúnna er aldrei skrifað yfir með tilboði til annars. Sjá `center-hotel.md` (16.12.2026).

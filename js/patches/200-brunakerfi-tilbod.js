@@ -101,7 +101,13 @@
   }
   async function saveOffers(arr) {
     if (!window.AppSettings || !window.AppSettings.save) { alert('Vista ekki tiltæk (AppSettings vantar)'); return false; }
-    return await window.AppSettings.save({ [KEY]: arr });
+    // 16.12.2026 (579): breytist KÚNNINN á vistuðu tilboði vistast það sem NÝTT (tilboðið til fyrri kúnna stendur óbreytt) og hver
+    // vistun býr til óbreytanlegt afrit á Skjölum kúnnans. Bilun í þessu má aldrei stöðva vistunina sjálfa.
+    let v = null, utkoma = arr;
+    if (window.TilbodAfrit) { try { v = window.TilbodAfrit.vernda(getOffers(), arr); utkoma = v.arr; } catch (e) { console.warn('[200] vörn', e); v = null; utkoma = arr; } }
+    const ok = await window.AppSettings.save({ [KEY]: utkoma });
+    if (ok !== false && v) window.TilbodAfrit.eftirVistun('brunakerfi', v, (t, o) => offerHtml(o));
+    return ok;
   }
 
   // ---- compute totals from a list of {magn, verd, afsl} + total discount ----
@@ -541,5 +547,5 @@
   document.addEventListener('DOMContentLoaded', applyFocus);
   setTimeout(applyFocus, 900);
 
-  window.BrunakerfiTilbod = { open, mount, refreshSaved, sendLink, printOffer };
+  window.BrunakerfiTilbod = { open, mount, refreshSaved, sendLink, printOffer, html: offerHtml };
 })();
