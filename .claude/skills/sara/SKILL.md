@@ -275,6 +275,7 @@ Sjálfvistun sleppir skýrslu sem er til. Leiðin (prófuð á 5 félögum 10.11
   yfirferð · X í Y = yfirferð · hringað X í H = hleðsla, tekið á verkstæði (akstur 2).
 - **Magnlínan** á að vera stutt og í tækjaröð: „2× léttvatn 9 L hleðsla · 2× léttvatn 9 L yfirferð
   · 1× CO₂ 2 kg yfirferð". Agnar: „seinlegt að lesa" langar lýsingar.
+- **Heildarverkferlið (blað → útklippa → reikningur) er í skill `vinnublad-i-reikning`** (16.12.2026). Vinnublöð-síutakkinn á Þjónustuverkstæði sýnir allar útklippur, nýjasta efst.
 - **Útklippa af blaðinu fer á spjald félagsins** á Þjónustuverkstæði: tafla `vinnublad_utklippur`
   (fyrirtaeki_id, ar, titill, url, bucket_path, blad, magn, stada `bidur_samthykkis`/`samthykkt`).
   Patch 190 sýnir hana í samanbrotnum „Vinnublað"-hluta. Myndir klipptar með System.Drawing (PS 5.1).

@@ -1,0 +1,100 @@
+---
+name: vinnublad-i-reikning
+description: Verkferlið „lesa inn vinnublöðin og fullklára reikninginn" frá skanni til tilbúinnar kröfu — Sara les blöðin, útklippa fer á spjald félagsins á Þjónustuverkstæði (Vinnublöð-síutakkinn), úttekt/drög verða til og sala-reikningar klárar reikninginn, skýrsluna og lokaathugunina. Sendir aldrei. Notaðu þegar Agnar sendir skönnuð vinnublöð (myndir eða PDF), segir „lestu inn vinnublöðin", „settu vinnublöðin inn á þjónustuverkstæðið", „klára reikningana eftir blöðunum", „vinnublað → reikningur", eða spyr hvaða blöð eru komin inn. Kveikjuorð: vinnublöð, lesa inn vinnublöð, skönnuð vinnublöð, vinnublað, útklippa, Vinnublöð-sía, fullklára reikning, blað í reikning.
+---
+
+# Vinnublað → útklippa → reikningur (tilbúinn, ósendur)
+
+Agnar 16.12.2026: „Væri kannski fínt að gera Skill fyrir verkferlið að lesa inn vinnublöðin og fullklára reikninginn."
+Þetta skill er **stjórnandinn**: það raðar saman það sem `sara` (lestur og útklippur) og `sala-reikningar`
+(reikningur, skýrsla, lokaathugun) kunna hvort um sig. Ekki afrita reglur þeirra hingað — kallaðu á þau.
+
+**Ekkert fer út úr húsi.** Enginn póstur, SMS, krafa, Payday-sending eða kredit. Niðurstaðan er ÓSENDUR reikningur
+í Kröfu yfirliti sem Agnar sendir sjálfur. Blaðið er heimildin (`sara`: „alltaf að fara eftir vinnublaði").
+
+## 0. Áður en nokkuð er klippt — hvaða blöð eru EKKI með
+
+Agnar nefnir stundum blöð sem eru búin („búinn með Bríetartún, Týsgötu, Skólavörðustíg, Nesskip"). Þau eru sleppt:
+hvorki klippt né lesin aftur. Sé óljóst hvort blað sé búið, athugaðu `solur` (ósend sala á félagið, `source` `uttekt`
+eða `vinnublad`) og `vinnublad_utklippur` — ekki spyrja hann um það sem gögnin segja.
+Síða með tveimur blokkum getur átt eina búna og eina óbúna: klipptu blokk fyrir blokk.
+
+## 1. Lestur (Sara) — tveir óháðir lesendur
+
+1. Opnaðu hverja síðu með Read og lestu **blokk fyrir blokk** (hver síða hefur tvær: efri og neðri; haus
+   „Fyrirtæki · Athugasemdir · Duft h y · Léttvatn h y · Kolsýra h y").
+2. Lestrarreglur Agnars (úr `sara`): engin stærð = duft 6 kg / léttvatn 6 L · Reyksk = alltaf yfirferð ·
+   X í y = yfirferð · HRINGAÐ X í h = hleðsla (verkstæði, akstur 2). Lestu dálkinn af því **hvar X-ið stendur**,
+   ekki af orðinu við hliðina („2 kg / 5 kg" í kolsýrudálki er kolsýra, ekki duft).
+3. **Kallaðu á `sara-coworker` (Agent) til að lesa óháð þér** þegar blokkirnar eru fleiri en fáar: gefðu henni
+   myndaslóðirnar, listann yfir blokkir og lestrarreglurnar, og segðu skýrt að hún skrifi EKKERT í gagnagrunn.
+   Berðu lestrana saman; það sem skilur á milli fer í `magn` sem „x eða y" — aldrei giska (16.12.2026: hún taldi 5 X
+   þar sem ég sá 4–5, og benti á að „Ónýtt" skrifað við hringað X er ónýtt tæki, ekki hleðsla).
+4. Hakað hjá „Þjónusta hjá öðrum aðila" er EKKI okkar verk — nefndu það, rukkaðu það ekki.
+5. Handskrifað í „Annað"/spássíu sem passar ekki við tækjadálkana (t.d. „2x V-merkingar") er sala eða minnisatriði —
+   Agnar ræður; skráðu það í `magn` sem óafgreitt.
+
+**Magnlínan** er stutt og í tækjaröð: „2× léttvatn 6 L hleðsla · 3× léttvatn 6 L yfirferð · 1× CO₂ 2 kg yfirferð ·
+1× brunaslanga yfirferð". Óvissa og það sem vantar aftast í sömu línu.
+
+## 2. Finna félagið — staðurinn er einingin
+
+`fyrirtaeki` (staður: kt + stadur_nr) — **aldrei** bara kennitalan (19 kt ná yfir 78 staði). Fletti upp á kt og heimilisfangi
+á blaðinu, lestu `docs/STADREYNDIR.md` og Charlize áður en þú ákveður (`fyrirtaeki`-skillið / `kunnaskra`).
+Kennitala sem stenst ekki vartölupróf, nafn sem passar ekki við kt og heimilisfang sem stangast á við kerfið er
+spurning til Agnars, ekki val. **Anon-lykillinn les ekki `fyrirtaeki`** (RLS) — uppflettingin þarf SQL-tólið eða
+starfsmannakökuna (uid 10, kaflinn „Innskráning lotunnar" í CLAUDE.md; aldrei skrifa kökuna í skrá).
+
+## 3. Útklippa á spjaldið (sést í Vinnublöð-síunni)
+
+Hver blokk verður ein röð í `vinnublad_utklippur` (`fyrirtaeki_id, ar, titill, url, bucket_path, blad, magn, stada`):
+
+1. **Klippa** blokkina úr síðunni (haus + línurnar + „Annað"/gátreitina ef eitthvað er skrifað þar) og bæta við
+   40 px borða neðst, litur `(24,27,34)`, hvítur feitletraður texti (Liberation Sans Bold 19 px):
+   `Vinnublað <dags.> · <félag, heimilisfang>` — dagsetning aðeins ef hún stendur á blaðinu; **aldrei skanndagsetning
+   sem þú veist ekki**. Breidd um 1400 px, JPEG gæði ~88 (Pillow dugar).
+2. **Hlaða upp** í fötuna `verkbord-files`, slóð `vinnublod/<fyrirtaeki_id>/<ms>-<slug>.jpg`
+   (`POST /storage/v1/object/verkbord-files/<slóð>`; fatan leyfir anon insert/delete, lykillinn er sá sami og í
+   `js/config.js` og fer aldrei í skrá né svar).
+3. **Setja röðina inn** með `stada = 'bidur_samthykkis'` — lesturinn er ekki samþykktur fyrr en Agnar segir. `blad` =
+   auðkenni blaðs; `magn` = magnlínan; `titill` = skýring undir myndinni.
+4. Sláðu ekki inn röð sem er þegar til fyrir sama blað (athugaðu `bucket_path`/`blad` fyrst).
+5. Sást mistök: eyðing á röð krefst þess að notandinn svari staðfestingarglugga SQL-tólsins; sé enginn við stoppar tólið
+   og má ekki kalla aftur í sömu umferð — segðu honum það og bíddu.
+
+**Sjá niðurstöðuna:** Þjónustuverkstæði → takkinn **„Vinnublöð N"** efst (næst Listi/Breitt/Spjöld). Hann sýnir ÖLL félög með
+útklippu, nýjasta efst og opna, óháð því hvort félagið er í vinnslu, á dagskrá, búið eða utan borðsins, með merki um stöðu og
+„sett inn dd.mm.áááá". Annars sést útklippan aðeins á spjöldum í vinnslu (Spjöld/Breitt). Valið er samstillt milli véla (Vidmot
+`verkstaedi.vinnublad`). Patch 190.
+
+## 4. Fullklára reikninginn (sala-reikningar)
+
+Kallaðu á `sala-reikningar` (eða `rukkari` fyrir heildina) með blaðalestrinum. Hann á verkferlið (greiðandi fyrst, kreditfæra og
+endurgera, kt-flutningur, bæta tækjum við, **lokaathugun síðast**). Það sem þetta skill bætir við:
+
+- **Samþykkt = grænt ljós.** Meðan `stada = 'bidur_samthykkis'` / `sara_yfirferd.stada = 'bidur'` er ekkert snert í kerfinu; tillagan
+  stendur og Agnar hakar (reglan í `sara`: „Sara-borðið").
+- Drög úr samþykktri línu: eitt INSERT í `solur` (`sara` → „Drög úr samþykktri SARA-línu"): `source='vinnublad'`,
+  `status='final'`, `greitt_med='reikningur'`, `krafa_sent_at` null. **0 kr í línu = óverðlagt, ekki ókeypis.** Innri texti
+  í `krafa_note`, **aldrei** í `athugasemdir` (prentast á reikninginn).
+- Tæki sem blaðið nefnir en kerfið þekkir ekki: bættu við í gegnum viðmótið/`DB.sb` eins og appið gerir (raðnúmer sjálfgerð) og
+  leitaðu fyrst að FC-/TMP-röðum sem eru þegar til á staðnum.
+- **Skýrslan og PDF-ið** verða til í appinu sjálfu (`UttektInvoicePdf.saveForSale`, `SkyrslaSolu.endurnyja`), ekki með SQL;
+  viðbótarúttektar-spurningunni („Nei, bara leiðrétta skrána") er svarað í viðmótinu. Skýrsla án nafns skoðunaraðila er ógild.
+- **Lokaathugun er skilyrði fyrir „tilbúið":**
+  `HUB_USER=<kaka lotunnar> node --require ./tools/_sb-preload.cjs tools/reikningur-lokaathugun.cjs R-xxxxxx` — útgangur 0 =
+  stemmir. Segðu Agnari hvað var keyrt og hvað kom út; sé eitthvað óprófað, segðu það.
+- Staðfestu í Kröfu yfirliti að röðin sé þar **ósend** með Senda/Reikningur/Skýrsla-tökkum.
+
+## 5. Skil til Agnars
+
+Ein tafla í lokasvari: félag · hvað blaðið segir (`magn`) · hvað er óvíst · staða (útklippa komin / reikningur tilbúinn ósendur /
+vantar ákvörðun). **Ákvarðanirnar aftast**, ekki ofarlega í texta (Agnar 16.12.2026). Ekki bera upp spurningu sem svarið við
+er augljóst.
+
+## Gildrur sem hafa bitið
+
+- Lota las „vinnublöð" sem öll skönnin í kerfinu; Agnar átti við þau sem hann hafði sent í GÆR. **Spyrðu aldrei um það sem
+  tímasetningin segir** — fylgdu skjölunum sem hann límir í spjallið og slepptu því sem hann segir búið.
+- Útklippa sem er löngu til hefur ekkert að segja ef hún sést aðeins á spjöldum í vinnslu — sýndu Vinnublöð-síuna.
+- `fyrirtaeki` er læst fyrir anon: uppflettingin er fyrsta skrefið sem stoppar ef enginn SQL-aðgangur er til staðar.

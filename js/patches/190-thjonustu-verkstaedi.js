@@ -170,6 +170,12 @@
   // Leit í Í-vinnslu listanum
   let _search = '';
   function setSearch(s) { _search = s.trim().toLowerCase(); render(); }
+  // 16.12.2026 (Agnar: „kanski filtertakka 'Vinnublöð' svo ég sjái hvað þú ert búinn að setja inn"): takkinn í haus borðsins
+  // sýnir EITT yfirlit yfir öll félög sem eiga útklippu af skönnuðu vinnublaði — óháð því hvort þau eru í vinnslu, á dagskrá,
+  // búin eða utan borðsins — nýjasta útklippan efst og opin. Valið er eitt fyrir allar vélar (Vidmot, regla 15.10.2026).
+  let _vbSia = !!vL('verkstaedi.vinnublad', false);
+  const _vbShut = new Set();   // félög sem notandinn lokaði í yfirlitinu (þar er opið sjálfgefið) — aðeins í minni flipans
+  function setVbSia(on) { _vbSia = !!on; vS('verkstaedi.vinnublad', _vbSia); render(); }
 
   // Companies that ALREADY have a reikningur filed for the current year in
   // customer_documents (Drive-indexed + POS-connected — the same store the
@@ -491,7 +497,7 @@
       // gagnagrunnstengingin gæti ekki verið tilbúin í fyrstu teikningu → reyna aftur (hámark 8×), ekki gefast upp þegjandi
       if (!sb) { if (++_vbTries <= 8) { _vbLoaded = false; setTimeout(() => { try { render(); } catch (_) {} }, 1500); } return; }
       const rows = await DB.fetchAll((from, to) => sb.from('vinnublad_utklippur')
-        .select('id,fyrirtaeki_id,titill,url,blad,magn,stada').eq('ar', curYear)
+        .select('id,fyrirtaeki_id,titill,url,blad,magn,stada,created_at').eq('ar', curYear)
         .not('fyrirtaeki_id', 'is', null).order('id').range(from, to));
       const m = new Map();
       (rows || []).forEach(x => {
@@ -503,11 +509,13 @@
     } catch (_) { return; }   // taflan ekki til / sóknarvilla → enginn hluti, ekkert endurteiknað
     render();
   }
-  function vinnubladLina(r) {
+  const vbDags = s => { const d = new Date(s); return isNaN(d) ? '' : String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + d.getFullYear(); };
+  // sia = true í yfirlitinu „Vinnublöð" (vbBord): þar er hluturinn OPINN sjálfgefið og minnið er _vbShut í stað _vbOpen.
+  function vinnubladLina(r, sia) {
     const rows = _vbByCo && _vbByCo.get(String(r.id));
     if (!rows || !rows.length) return '';
-    const open = _vbOpen.has(String(r.id));
-    return '<div class="sv-vb' + (open ? ' open' : '') + '">' +
+    const open = sia ? !_vbShut.has(String(r.id)) : _vbOpen.has(String(r.id));
+    return '<div class="sv-vb' + (open ? ' open' : '') + '"' + (sia ? ' data-sia="1"' : '') + '>' +
       '<button type="button" class="sv-vb-hdr" data-id="' + r.id + '" aria-expanded="' + (open ? 'true' : 'false') + '" title="Útklippa af skannaða vinnublaðinu">' +
         '<span class="sv-vb-t">Vinnublað</span>' +
         '<span class="sv-vb-n">' + rows.length + (rows.length === 1 ? ' útklippa' : ' útklippur') + '</span>' +
@@ -519,8 +527,39 @@
           (x.magn ? '<p class="sv-vb-magn"><strong>' + (x.stada === 'samthykkt' ? 'Samþykkt' : 'Bíður samþykkis') + '</strong> ' + esc(x.magn) + '</p>' : '') +
           '<a href="' + esc(x.url) + '" target="_blank" rel="noopener" title="Opna í fullri stærð">' +
           '<img src="' + esc(x.url) + '" alt="Vinnublað: ' + esc(r.nafn) + '" loading="lazy" decoding="async"></a>' +
-          (x.titill ? '<figcaption>' + esc(x.titill) + '</figcaption>' : '') + '</figure>').join('') + '</div>' +
+          ((x.titill || x.created_at) ? '<figcaption>' + esc(x.titill || '') + (x.created_at && vbDags(x.created_at) ? ' <span class="sv-vb-sett">· sett inn ' + vbDags(x.created_at) + '</span>' : '') + '</figcaption>' : '') + '</figure>').join('') + '</div>' +
     '</div>';
+  }
+  // Yfirlitið „Vinnublöð" (sjá _vbSia): öll félög sem eiga útklippu, nýjasta efst, hvert með hlutinn opinn. Aðeins LESIÐ — Opna fer á
+  // fyrirtækjasíðuna eins og á hinum spjöldunum. Félag utan hólfanna þriggja (ekki á borðinu í ár) fær merkið „Utan borðsins".
+  function vbBord(vinnsla, dagskra, buid) {
+    if (!_vbByCo) return '<div class="sv-vbtom">Sæki vinnublöðin…</div>';
+    const stada = new Map();
+    [[vinnsla, 'Í vinnslu', 'vinnsla'], [dagskra, 'Á dagskrá', 'dagskra'], [buid, 'Búið í ár', 'buid']].forEach(a =>
+      (a[0] || []).forEach(c => stada.set(String(c.id), { c: c, t: a[1], k: a[2] })));
+    const cos = (window.Companies && Companies.list) || [];
+    let lst = [];
+    _vbByCo.forEach((rows, id) => {
+      let s = stada.get(id);
+      if (!s) {
+        const co = cos.find(c => c && String(c.id) === id);
+        s = { c: { id: co ? co.id : +id, nafn: co ? (co.nafn || ('#' + id)) : ('#' + id), kennitala: co ? (co.kennitala || '') : '' }, t: 'Utan borðsins', k: 'utan' };
+      }
+      lst.push({ r: s.c, t: s.t, k: s.k, rows: rows, ny: rows.reduce((m, x) => Math.max(m, Date.parse(x.created_at) || 0), 0) });
+    });
+    const allt = lst.length;
+    if (_search) lst = lst.filter(x => String(x.r.nafn || '').toLowerCase().includes(_search));
+    lst.sort((a, b) => (b.ny - a.ny) || String(a.r.nafn).localeCompare(b.r.nafn, 'is'));
+    const kl = lst.reduce((n, x) => n + x.rows.length, 0);
+    return '<div class="sv-vbbar"><span><b>' + lst.length + '</b>' + (lst.length !== allt ? ' af ' + allt + ' félögum' : (lst.length === 1 ? ' félag' : ' félög')) + ' með útklippu af vinnublaði · <b>' + kl + '</b> ' + (kl === 1 ? 'útklippa' : 'útklippur') + ' · nýjasta efst</span>' +
+        '<button type="button" class="sv-vbf-clear">Hreinsa síu</button></div>' +
+      (lst.length
+        ? '<div class="sv-list sv-vblist">' + lst.map(x =>
+            '<div class="sv-card sv-vbk"><div class="sv-vbk-hd">' + nameBlock(x.r, false) +
+              '<span class="sv-vbk-st ' + x.k + '" title="Hvar félagið stendur á borðinu í ár">' + esc(x.t) + '</span>' +
+              '<button class="_sv-act" data-act="open" data-id="' + x.r.id + '" title="Opna fyrirtækjasíðuna">📁 Opna</button></div>' +
+              vinnubladLina(x.r, true) + '</div>').join('') + '</div>'
+        : '<div class="sv-vbtom">Ekkert félag með útklippu passar við leitina.</div>');
   }
 
   // Greiðslustaða payday-raðar → { txt, paid } (rólegur litur á pillunni).
@@ -709,6 +748,24 @@
       r('.sv-vb-fig', 'margin:0'),
       r('.sv-vb-fig img', 'display:block;width:100%;height:auto;min-height:60px;border-radius:5px;background:#fff'),
       r('.sv-vb-fig figcaption', 'margin-top:3px;font:400 11px ' + SANS + ';color:#5b6472'),
+      r('.sv-vb-sett', 'font-family:' + MONO + ';font-size:10.5px;color:#7a8394;white-space:nowrap'),
+      // „Vinnublöð"-takkinn í haus borðsins + yfirlitið sem hann opnar (16.12.2026)
+      r('.b190-verk .sv-vbf', 'display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 13px;border-radius:9px;background:' + SILVER + ';border:1px solid rgba(20,24,34,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 1px 2px rgba(0,0,0,.25);font:600 12.5px ' + SANS + ';color:#2b313c;cursor:pointer;min-height:0'),
+      r('.b190-verk .sv-vbf b', 'font:700 11.5px ' + MONO + ';padding:2px 6px;border-radius:5px;background:rgba(20,24,34,.1);color:inherit'),
+      r('.b190-verk .sv-vbf.on', 'background:' + METAL + ';color:#fff;border-color:rgba(255,255,255,.28)'),
+      r('.b190-verk .sv-vbf.on b', 'background:rgba(255,255,255,.18)'),
+      r('.b190-verk .sv-vbf:focus-visible', 'outline:none;box-shadow:0 0 0 3px rgba(190,32,28,.55)'),
+      r('.sv-vbbar', 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;padding:9px 13px;border-radius:9px;background:' + SILVER + ';border:1px solid rgba(20,24,34,.16);font:500 12.5px ' + SANS + ';color:#2b313c'),
+      r('.sv-vbbar b', 'font-family:' + MONO + ';font-weight:700'),
+      r('.sv-vbbar .sv-vbf-clear', 'margin-left:auto;height:28px;padding:0 11px;border-radius:7px;background:#fff;border:1px solid rgba(20,24,34,.2);font:600 12px ' + SANS + ';color:#2b313c;cursor:pointer;min-height:0'),
+      r('.sv-vbk-hd', 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px'),
+      r('.sv-vbk-hd > div:first-child', 'flex:1 1 220px;min-width:0'),
+      r('.sv-vbk-st', 'flex:none;padding:3px 9px;border-radius:99px;background:#dfe3ea;font:600 11px ' + MONO + ';color:#2b313c;letter-spacing:.02em'),
+      r('.sv-vbk-st.vinnsla', 'background:#dbe7ff;color:#1e3a8a'),
+      r('.sv-vbk-st.dagskra', 'background:#fbe6e6;color:#7a1a1a'),
+      r('.sv-vbk-st.buid', 'background:#dcf3e6;color:#14532d'),
+      r('.sv-vbk .sv-vb', 'margin-bottom:0'),
+      r('.sv-vbtom', 'padding:30px;text-align:center;border:1px dashed rgba(255,255,255,.28);border-radius:12px;color:#c9d0da;font:500 13px ' + SANS),
       r('.sv-vb-magn', 'margin:0 0 6px;font:500 13px/1.45 ' + SANS + ';color:#1f242d;overflow-wrap:anywhere'),
       r('.sv-vb-magn strong', 'display:inline-block;margin-right:6px;padding:1px 7px;border-radius:3px;background:#dfe3ea;font:600 11px ' + MONO + ';color:#2b313c;letter-spacing:.02em;text-transform:uppercase'),
       r('.sv-spj .sv-marks', 'gap:6px'),
@@ -1659,6 +1716,7 @@
             // Hver er að vinna? Nafnið er stimplað á hvert skref sem þú hakar (sama nafn og bílstjóra-appið, bs_employee).
             '<button class="_sv-emp sv-empbtn" type="button" title="Nafnið þitt er stimplað á hvert skref sem þú hakar — svo aðrir sjái hver er kominn í skýrsluna">' +
               (whoAmI() ? esc(whoAmI()) : 'Hver ert þú?') + '</button>' +
+            '<button type="button" class="sv-vbf' + (_vbSia ? ' on' : '') + '" data-vbf="1" aria-pressed="' + (_vbSia ? 'true' : 'false') + '" title="Sýna öll félög sem eiga útklippu af skönnuðu vinnublaði — nýjasta efst, hvar sem þau standa á borðinu">Vinnublöð <b>' + (_vbByCo ? _vbByCo.size : '…') + '</b></button>' +
             '<div class="sv-seg"><button data-mode="list"' + (_mode === 'list' ? ' class="on"' : '') + '>Listi</button><button data-mode="wide"' + (_mode === 'wide' ? ' class="on"' : '') + '>Breitt</button><button data-mode="cards"' + (_mode === 'cards' ? ' class="on"' : '') + '>Spjöld</button></div>' +
             '<select class="sv-sort" title="Raða Í-vinnslu listanum">' +
               '<option value="name"' + (_sort === 'name' ? ' selected' : '') + '>Nafn (A–Ö)</option>' +
@@ -1713,7 +1771,7 @@
           '<div class="b190-man" role="group" aria-label="Sía eftir skrefi">' + skrefSulur + '</div>' +
         '</div>' +
       '</div>' +
-      mkBar() + dagskraDrawer + buidDrawer + body + '</div>';
+      (_vbSia ? vbBord(_vinnslaRaw, _dagskraRaw, _buidRaw) : mkBar() + dagskraDrawer + buidDrawer + body) + '</div>';
     if (_leitFokus) { const si = v.querySelector('.sv-search'); if (si) { si.focus(); try { si.setSelectionRange(_leitFokus[0], _leitFokus[1]); } catch (_) {} } }
 
 
@@ -1725,6 +1783,9 @@
     v.querySelectorAll('[data-stepf]').forEach(bn => bn.addEventListener('click', () => cycleStepF(bn.dataset.stepf)));
     const clrF = v.querySelector('.sv-stepf-clear');
     if (clrF) clrF.addEventListener('click', clearStepF);
+    // vinnublaða-sían (16.12.2026)
+    v.querySelectorAll('.sv-vbf').forEach(bn => bn.addEventListener('click', () => setVbSia(!_vbSia)));
+    v.querySelectorAll('.sv-vbf-clear').forEach(bn => bn.addEventListener('click', () => setVbSia(false)));
     // sort
     const sortSel = v.querySelector('.sv-sort');
     if (sortSel) sortSel.addEventListener('change', e => setSort(e.target.value));
@@ -1816,7 +1877,9 @@
       const box = bn.closest('.sv-vb'); if (!box) return;
       const on = !box.classList.contains('open');
       box.classList.toggle('open', on); bn.setAttribute('aria-expanded', on ? 'true' : 'false');
-      const k = String(bn.dataset.id); if (on) _vbOpen.add(k); else _vbOpen.delete(k);
+      const k = String(bn.dataset.id);
+      if (box.dataset.sia) { if (on) _vbShut.delete(k); else _vbShut.add(k); }   // yfirlitið „Vinnublöð": opið sjálfgefið, minnið er hvað var LOKAÐ
+      else if (on) _vbOpen.add(k); else _vbOpen.delete(k);
     }));
     // note — save on blur, no re-render (keep focus while typing)
     v.querySelectorAll('.sv-note').forEach(ta => ta.addEventListener('change', e => {
