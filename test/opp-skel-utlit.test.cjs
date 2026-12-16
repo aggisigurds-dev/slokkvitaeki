@@ -31,11 +31,15 @@ test('219 Bílstjóri sem flipi: efri brún er mæld haushæð, ekki fast 50 px'
   assert.ok(/setProperty\('--bs-hdrh'/.test(s) && /getElementById\('_app-hdr'\)/.test(s), 'maelaNav verður að mæla #_app-hdr og setja --bs-hdrh');
 });
 
-test('mobilenav: í appham sama fylling og 314 (mæld haushæð), aldrei 86 px Sími-borðans', () => {
+// 24.11.2026 (Öpp-villa 19): í appham er 353 eini ritari .view-fyllingarinnar. Prófið krafðist áður eldri reglunnar
+// (mobilenav og 314 stimpla sömu tölu) og stóð rautt eftir breytinguna. Mælt 16.12.2026: í appham skrifar aðeins 353.
+test('appham: mobilenav og 314 skrifa enga .view-fyllingu — 353 mælir og á hana einn', () => {
   const s = les('js/mobilenav.js');
-  assert.ok(/appHam \? \(window\.__appHdrPad \|\| '48px'\) : \(window\.__peBannerPad \|\| '86px'\)/.test(s));
+  assert.ok(/if \(!\(document\.body && document\.body\.classList\.contains\('appmode'\)\)\) \{\s*v\.style\.setProperty\('padding-top'/.test(s), 'mobilenav stimplar padding-top í appham');
   const p314 = les('js/patches/314-simi-compact-layer.js');
-  assert.ok(/app \? \(window\.__appHdrPad \|\| '48px'\) : \(window\.__peBannerPad \|\| '86px'\)/.test(p314), '314 og mobilenav verða að nota sömu tölu');
+  assert.ok(/if \(app\) return;/.test(p314.slice(p314.indexOf('function pinPad'), p314.indexOf('setProperty(\'padding-top\''))), '314 pinPad verður að hætta í appham');
+  const p353 = les('js/patches/353-simi-krom-zoom.js');
+  assert.ok(/stamp\(v, 'padding-top', window\.__appHdrPad\)/.test(p353), '353 verður að setja mældu haushæðina');
 });
 
 test('339 Rekstrarfélög: titilhólfið heldur breidd sinni og leitin gefur eftir', () => {
