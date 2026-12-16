@@ -451,6 +451,8 @@ async function timavera() {
 // 16.12.2026: Ráðgjafinn (_radgjafinn.cjs) svarar „Teya á móti búð" í Morgunskýrslunni með SÖMU mælingu og röndin — ein skilgreining.
 exports.greittInn = greittInn;
 exports.teyaUppgjor = teyaUppgjor;
+exports.krofurSl = krofurSl;   // „kröfur yfir 45 daga" í Morgunskýrslunni — sama regla og „Þarf athygli" á röndinni
+exports.krofurBh = krofurBh;
 
 exports.handler = async (event) => {
   if (event.httpMethod === 'OPTIONS') return { statusCode: 204, headers: P.secHeaders(), body: '' };

@@ -13,6 +13,11 @@ const R = require('../netlify/functions/_radgjafinn.cjs');
 const GERVI_YFIRSYN = {
   greittInn: async () => ({ manudir: [{ fra: '2026-11-01', til: '2026-11-16', teya: 460966, teya_n: 11, sl_kort: 453287 }] }),
   teyaUppgjor: async () => [{ dags: '2026-11-14', kr: 30751 }, { dags: '2026-11-13', kr: 12000 }],
+  krofurSl: async () => ({ eldri45: { n: 2, kr: 90000 }, ogreitt: { n: 5, kr: 300000, reikn: [
+    { nr: '1001', kunni: 'Norðurhús', kr: 50000, dagar: 47, tegund: 'ogreitt' }, { nr: '1002', kunni: 'Suðurhús', kr: 40000, dagar: 80, tegund: 'ogreitt' },
+    { nr: '1003', kunni: 'Austurhús', kr: 10000, dagar: 46, tegund: 'ogreitt', a_bid: true }, { nr: '1004', kunni: 'Vesturhús', kr: 5000, dagar: 10, tegund: 'ogreitt' }] },
+    a_bid: { n: 1, kr: 10000 } }),
+  krofurBh: async () => ({ eldri45: { n: 1, kr: 134051, reikn: [{ nr: 'R-55', kunni: 'Verktaki ehf', kr: 134051, dagar: 46 }] }, ogreitt: { n: 6, kr: 900000 } }),
 };
 R._ytri.yfirsyn = () => GERVI_YFIRSYN;
 
@@ -101,6 +106,8 @@ function stub(h, opt = {}) {
     if (tafla === 'ajour_registrations' && q.get('project_name')) return svar((h.ajour_eldri || []).includes(decodeURIComponent(q.get('project_name').replace('eq.', ''))) ? [{ id: 1 }] : []);
     if (tafla === 'ajour_registrations' && q.get('imported_at')) return svar(h.ajour_inn ? [{ imported_at: h.ajour_inn }] : []);
     if (tafla === 'ajour_registrations') return svar(h.ajour || []);
+    if (tafla === 'kostnadur') return svar(h.kostnadur || []);
+    if (tafla === 'payday_invoices_slokk') return svar(h.payday_sl || []);
     const sida = (a) => { const off = Number(q.get('offset') || 0), lim = Number(q.get('limit') || 1000); return (a || []).slice(off, off + lim); };
     // 16.11.2026 (ein skilgreining): Tony les v_krafa_ogreidd; combo-yfirlit telur v_krafa_ekki_send_adgerd með content-range.
     if (tafla === 'v_krafa_ogreidd' && q.get('customer_base_id')) return svar(q.get('customer_base_id').includes('101') ? (h.ogreidd_hops || []) : []);
@@ -845,4 +852,71 @@ test('stadfesta: TY, TV og AJ eru gildar heimildir; TY telst mæld peningaheimil
   assert.equal(s.rad.length, 1, 'peningaráð með TY sem eina heimild stenst');
   assert.match(R.KERFI, /Teya á móti búð \(TY\), Tímavera \(TV\), Ajour \(AJ\)/);
   assert.match(R.KERFI, /aldrei ásökun/);
+});
+
+// ── Kröfur yfir 45 daga, greitt í gær og kostnaðarreikningar (16.12.2026, Agnar: „Já endilega") ─────────────────────────
+test('safna: kröfur yfir 45 daga úr SÖMU reglu og röndin; nýjar yfir 45 = 46–48 dagar, á bið merkt', async () => {
+  const h = heimur(); stub(h);
+  const k = (await R.safna({ nu: NU })).krofur_45;
+  assert.equal(k.id, 'KR');
+  assert.deepEqual(k.slokkvitaeki.eldri_en_45, { n: 2, kr: 90000 });
+  assert.deepEqual(k.slokkvitaeki.nyjar_yfir_45.map((x) => x.nr), ['1001', '1003'], '80 dagar er gamalt, 10 dagar er ekki yfir 45');
+  assert.equal(k.slokkvitaeki.nyjar_yfir_45[1].a_bid, true, 'á bið fylgir svo Tony leggi ekki til innheimtu');
+  assert.deepEqual(k.brunaholf.nyjar_yfir_45.map((x) => x.nr), ['R-55']);
+  const geymt = R._ytri.yfirsyn;
+  R._ytri.yfirsyn = () => ({ ...GERVI_YFIRSYN, krofurBh: async () => ({ omaelt: 'Kröfu yfirlit Brunahólfs svaraði 503' }) });
+  try {
+    const k2 = (await R.safna({ nu: NU })).krofur_45;
+    assert.match(k2.brunaholf.omaelt, /503/, 'annað félagið ómælt — hitt stendur');
+    assert.equal(k2.slokkvitaeki.eldri_en_45.n, 2);
+  } finally { R._ytri.yfirsyn = geymt; }
+});
+
+test('safna: greitt í gær — sömu skilgreiningar og greitt í vikunni, stærstu greiðslur með nöfnum', async () => {
+  const h = heimur();
+  h.greitt_sl = [
+    { num: '2001', customer_nafn: 'Norðurhús', samtals: 30000, status: 'final', is_credit: false, greitt_med: 'reikningur' },
+    { num: '2002', customer_nafn: 'Búð', samtals: 9000, status: 'final', is_credit: false, greitt_med: 'kort' },
+    { num: '2003', customer_nafn: 'Ógilt', samtals: 7000, status: 'void', is_credit: false, greitt_med: 'reikningur' },
+  ];
+  h.greitt_bh = [{ tilvisun: '77', customer_name: 'Verktaki ehf', upphaed_total: 250000 }];
+  h.payday_sl = [{ updated_at: '2026-11-15T15:02:00Z' }];
+  stub(h);
+  const g = (await R.safna({ nu: NU })).greitt_i_gaer;
+  assert.equal(g.id, 'GI');
+  assert.equal(g.dags, '2026-11-15');
+  assert.deepEqual([g.slokkvitaeki.fjoldi, g.slokkvitaeki.kr], [1, 30000], 'kort og ógild sala teljast ekki — eins og G');
+  assert.deepEqual(g.brunaholf.staerst, [{ nr: '77', kunni: 'Verktaki ehf', kr: 250000 }]);
+  assert.equal(g.payday_spegill_sl_uppfaerdur, '2026-11-15T15:02:00Z');
+});
+
+test('safna: kostnaðarreikningar — síðasta sólarhring og vikan, óafgreitt, hunsað og tvítök út, efnisreikningar með tilvísun', async () => {
+  const h = heimur();
+  h.kostnadur = [
+    { felag: 'brunaholf', stada: 'nytt', flokkur: 'efni', seljandi: 'Byko', upphaed: 50000, tilvisun: 'Áland 6', tvitak_af: null, created_at: '2026-11-16T01:00:00Z' },
+    { felag: 'brunaholf', stada: 'samthykkt', flokkur: 'efni', seljandi: 'Byko', upphaed: 20000, tilvisun: null, tvitak_af: null, created_at: '2026-11-12T10:00:00Z' },
+    { felag: 'slokkvitaeki', stada: 'nytt', flokkur: 'lager', seljandi: 'Ólafur Gíslason', upphaed: 90000, tilvisun: null, tvitak_af: null, created_at: '2026-11-15T20:00:00Z' },
+    { felag: 'slokkvitaeki', stada: 'hunsad', flokkur: 'ekki_kostnadur', seljandi: 'Teya', upphaed: 30000, tilvisun: null, tvitak_af: null, created_at: '2026-11-16T02:00:00Z' },
+    { felag: 'brunaholf', stada: 'nytt', flokkur: 'efni', seljandi: 'Byko', upphaed: 50000, tilvisun: 'Áland 6', tvitak_af: 1, created_at: '2026-11-16T01:05:00Z' },
+  ];
+  stub(h);
+  const ko = (await R.safna({ nu: NU })).kostnadur;
+  assert.equal(ko.id, 'KO');
+  assert.deepEqual([ko.sidasta_solarhring.fjoldi, ko.sidasta_solarhring.kr], [2, 140000], 'skráð eftir 15.11 kl. 06:45; hunsað og tvítak út');
+  assert.deepEqual(ko.sidasta_solarhring.seljendur[0], { seljandi: 'Ólafur Gíslason', kr: 90000 });
+  assert.deepEqual([ko.sidustu_7_daga.fjoldi, ko.sidustu_7_daga.oafgreitt], [3, 2]);
+  assert.deepEqual(ko.efnisreikningar_7_daga, { fjoldi: 2, med_tilvisun: 1 });
+  assert.deepEqual([ko.hunsad_7_daga, ko.tvitok_7_daga], [1, 1]);
+  assert.match(ko.skilgreining, /Efnislista er ekki reitur/);
+});
+
+test('stadfesta: KR, GI og KO eru gildar og mældar heimildir', async () => {
+  const h = heimur(); h.morgunskyrsla = [{ id: 'a', t: 'Kröfur' }, { id: 'b', t: 'Kostnaður' }]; stub(h);
+  const f = await R.safna({ nu: NU });
+  const s = R.stadfesta({ ...GOTT, morgunskyrsla: [
+    { id: 'MS1', stada: 'mælt', texti: 'Ein greiðsla 30.000 kr. í gær og 2 kröfur fóru yfir 45 daga.', heimildir: ['GI', 'KR'] },
+    { id: 'MS2', stada: 'mælt', texti: '2 nýir kostnaðarreikningar, 140.000 kr.', heimildir: ['KO'] },
+  ] }, f);
+  assert.deepEqual(s.morgunskyrsla.map((x) => x.stada), ['mælt', 'mælt']);
+  assert.match(R.KERFI, /kröfur yfir 45 daga \(KR\), greitt í gær \(GI\), kostnaðarreikningar \(KO\)/);
 });
