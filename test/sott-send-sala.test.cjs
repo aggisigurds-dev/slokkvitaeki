@@ -48,13 +48,15 @@ function hermdurSB({ fersk = null, lesvilla = null } = {}) {
   return { SB, kollud };
 }
 
-function hlada(SB, an142) {
+function hlada(SB, an142, pdf) {
   const win = { DB: { sb: SB, cache: { jobs: [] } } };
+  if (pdf) win.ReikningurSolu = { eftirBreytingu: (id) => pdf.push(id) };
   if (!an142) win.SaleEditor = { erIPayday: ER_I_PAYDAY };
   win.window = win;
   vm.runInNewContext(SRC, {
     window: win, DB: win.DB, document: { querySelector() { return null; }, getElementById() { return null; }, addEventListener() {} },
     console: { log() {}, warn() {}, error() {} }, setTimeout() {}, clearTimeout() {}, alert() {},
+    ReikningurSolu: win.ReikningurSolu,
   }, { filename: '121-pickup-checkout.js' });
   return win.PickupCheckout._sendSala;
 }
@@ -165,4 +167,13 @@ test('krafan er í sendingu (frátekin) eða lesturinn brestur: stöðvar og skr
     await assert.rejects(() => S.finalizePickup(JOB, OSEND_I_MINNI, UNITS, EXTRA, 'kort', null, null, 0, 0, '', false), re);
     assert.equal(kollud.filter((k) => k.adgerd === 'update' || k.adgerd === 'insert').length, 0);
   }
+});
+
+test('reiknings-PDF endurgerist þegar afhending breytir ósendri sölu — ekki þegar salan er send', async () => {
+  const a = []; const S = hlada(hermdurSB().SB, false, a);
+  await S.finalizePickup(JOB, { ...SEND, krafa_sent_at: null, status: 'final' }, UNITS, EXTRA, 'reikningur', null, null, 0, 0, '', false);
+  assert.deepEqual(a, [41]);
+  const b = []; const S2 = hlada(hermdurSB().SB, false, b);
+  await S2.finalizePickup(JOB, SEND, UNITS, EXTRA, 'reikningur', null, null, 0, 0, '', false);
+  assert.deepEqual(b, []);
 });

@@ -450,7 +450,11 @@
         if (RS) {
           const d = await sb.from('customer_documents').select('id,invoice_number,storage_path,amount,is_duplicate,doc_type').eq('invoice_number', rnum).then((x) => (x && x.data) || [], () => []);
           const v = RS.velja(sale, have, d);
-          saved = (v && v.uppruni === 'vidhengi' && RS.bera(sale, v, {}).stemmir) ? v : null;   // kt/R-númer stemma; upphæð ein víkur → afritið gildir (sendur reikningur)
+          // Sendur reikningur: útgefna afritið gildir þótt upphæð víki. 16.12.2026 (d79997c1): ÓSEND sala sem breyttist
+          // eftir að PDF var skrifað (upphæð víkur) fær það aldrei — PDF-ið er þá teiknað úr sölunni.
+          const dom = (v && v.uppruni === 'vidhengi') ? RS.bera(sale, v, {}) : null;
+          const osend = !!(window.SaleEditor && SaleEditor.erIPayday && !SaleEditor.erIPayday(sale));
+          saved = (dom && dom.stemmir && !(osend && RS.urelt(dom))) ? v : null;
         } else {
           saved = have.find(a => a && a.kind === 'reikningur' && a.name && a.name.indexOf(rnum) >= 0);
         }

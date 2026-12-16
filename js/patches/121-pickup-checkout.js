@@ -1335,6 +1335,9 @@
         r = await SB.from('solur').update(rest).eq('id', sale.id);
       }
       if (r.error) throw r.error;
+      // 16.12.2026 (d79997c1): línur/upphæð sölunnar breyttust — reiknings-PDF sem var til endurgerist (517/233, aðeins
+      // ósend sala). Ekki beðið eftir því: 517 les söluna strax, á undan sendingunni í Payday, og bilun stöðvar ekkert.
+      try { if (window.ReikningurSolu && ReikningurSolu.eftirBreytingu) ReikningurSolu.eftirBreytingu(sale.id); } catch (_) {}
     } else if (newLinur.length === 0) {
       // 2026-07-13: Path B með ENGAR línur → stofna ALDREI tóma 0-sölu.
       // Rót R-000528-villunnar: pickup fann ekki þegar-existandi (final) sölu
