@@ -66,6 +66,14 @@
 
       '#fp-pn-tolur .g,#fp-pn-tolur .tl-l .g{color:#e9c76e}#fp-pn-tolur .s,#fp-pn-tolur .tl-l .s{color:#fff}#fp-pn-tolur .m,#fp-pn-tolur .tl-l .m{color:#62e6a3}#fp-pn-tolur .v,#fp-pn-tolur .tl-l .v{color:#c08df0}' +
       '#fp-pn-tolur .vantar{color:#ff9d8a}' +
+      /* 16.12.2026 (Agnar: „frekar óskýrt þarna"): litirnir hér að ofan voru gerðir fyrir dökkt spjald, en spjaldið er ljóst —
+         „Skráð" var hvítt á ljósbláu. Taflan fær eigin hvítan grunn og dökka merkingarliti sem ná 4,5:1. */
+      '#fp-pn-tolur{background:#fff;border:1px solid rgba(20,24,34,.14);border-radius:8px;padding:6px 8px;margin:0 0 8px;box-shadow:0 1px 2px rgba(20,24,34,.08)}' +
+      '#fp-pn-tolur .tl-l{font:700 11.5px/1.3 "IBM Plex Sans",system-ui,sans-serif}' +
+      '#fp-pn-tolur .tl-c{font:700 14px/1.35 "JetBrains Mono",ui-monospace,monospace}' +
+      '#fp-pn-tolur .g,#fp-pn-tolur .tl-l .g{color:#845400}#fp-pn-tolur .s,#fp-pn-tolur .tl-l .s{color:#11141c}' +
+      '#fp-pn-tolur .m,#fp-pn-tolur .tl-l .m{color:#0b6b3a}#fp-pn-tolur .v,#fp-pn-tolur .tl-l .v{color:#6d28d9}' +
+      '#fp-pn-tolur .vantar{color:#b42318}' +
       // óskráð tæki (Nýtt-merki) efst
       '#fp-pn-oskrad{margin:0 0 8px;border-radius:10px;border:1px solid rgba(170,170,255,.4);background:rgba(79,70,229,.12);overflow:hidden}' +
       '#fp-pn-oskrad .hd{display:flex;align-items:center;justify-content:space-between;padding:6px 9px;font:700 12px system-ui,sans-serif;color:#d6d8ff}' +
