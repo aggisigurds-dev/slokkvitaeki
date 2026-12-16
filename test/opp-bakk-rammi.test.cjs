@@ -119,3 +119,11 @@ test('237 · 238 · 240 · 369: _openCompanySafe kemur á undan switchView(compa
     assert.ok(orugg > 0 && orugg < ut, f + ': switchView(companies) án öruggu leiðarinnar — fókuslásinn slær prófílinn til baka');
   }
 });
+
+test('219 Bílstjóri: „Opna fyrirtæki“ tekur yfirlagið niður og fer framhjá fókuslásnum', () => {
+  const s = fs.readFileSync(path.join(__dirname, '..', 'js/patches/219-bilstjori.js'), 'utf8');
+  const i = s.indexOf("openCoBtn.addEventListener('click'");
+  const fall = s.slice(i, s.indexOf("sheet.querySelector('#_bs-add-route')", i));
+  const orugg = fall.indexOf('hideOverlay(); window._openCompanySafe(+coId); return;');
+  assert.ok(i > 0 && orugg > 0 && orugg < fall.indexOf("switchView('companies')"), 'í appi án companies opnast prófíllinn annars undir Bílstjóranum');
+});

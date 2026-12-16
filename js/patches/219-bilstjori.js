@@ -1800,6 +1800,9 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
     const openCoBtn = sheet.querySelector('#_bs-open-co');
     if (openCoBtn) openCoBtn.addEventListener('click', () => {
       close();
+      // Öpp-villa 4: í appi án 'companies' (Slökkvitæki-appið) sló fókuslásinn switchView til baka og prófíllinn
+      // opnaðist UNDIR Bílstjóranum. _openCompanySafe fer ekki um switchView, svo yfirlagið er tekið niður hér.
+      if (typeof window._openCompanySafe === 'function' && window.App && window.Companies) { hideOverlay(); window._openCompanySafe(+coId); return; }
       try { if (window.App && App.switchView) App.switchView('companies'); } catch (_) {}
       setTimeout(() => {
         try {
