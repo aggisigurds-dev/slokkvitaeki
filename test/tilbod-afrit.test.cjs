@@ -103,6 +103,13 @@ test('tilServerd: hærra en listaverð og línur utan skrár eru SLEPPT með ás
   assert.match(r.ospurt[1].astaeda, /ekki á brunakerfisverðskránni/);
 });
 
+test('tilServerd: tilboðsverð HÆRRA en það sem félagið fær nú er ekki skráð (eldra tilboð sem seinna var bætt)', () => {
+  const r = T.tilServerd(bk([{ n: 'Skoðun á bjöllum / sírenum', verd: 1210, afsl: 10, magn: 3 }]), CTX);   // 1.089 > 968 sem gildir nú
+  assert.equal(r.breytingar.length, 0);
+  assert.equal(r.ospurt.length, 1);
+  assert.match(r.ospurt[0].astaeda, /hærra en það sem félagið fær nú/);
+});
+
 test('tilServerd: slökkvitækjatilboð varpast á vöru eftir heiti (v:<id>), óþekkt vara er sleppt', () => {
   const r = T.tilServerd({ type: 'serverd', date: '2026-12-01', id: 'V1', lines: [
     { h: 'Slökkvitækjaþjónusta', heading: true },
