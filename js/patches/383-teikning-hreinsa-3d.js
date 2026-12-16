@@ -4640,14 +4640,38 @@
   }
 
   // „+ Hæð“: tóm hæð aftast, virk — sama leið úr handfanginu og úr tólum (TeiknBord.nyHaed).
-  function nyHaed() {
+  // nafn (565): gefið heiti í stað „N. hæð“. Tómt nafn heldur gamla toastinu; með nafni þaggar kallandinn.
+  function nyHaed(nafn) {
     const hs = haedir();
     samstillaVirka();
-    hs.push({ id: nyttId(), nafn: (hs.length + 1) + '. hæð', image_url: null, markers: [], skurdur: null, veggir: [] });
-    nyHer(hs[hs.length - 1].id);
+    const n = nafn != null ? String(nafn).trim().slice(0, 40) : '';
+    hs.push({ id: nyttId(), nafn: n || ((hs.length + 1) + '. hæð'), image_url: null, markers: [], skurdur: null, veggir: [] });
+    const h = hs[hs.length - 1];
+    nyHer(h.id);
     virkja(hs.length - 1);
-    segja('Ný hæð — sæktu eða hlaðu upp teikningu fyrir hana.');
-    return hs[hs.length - 1];
+    if (!n) segja('Ný hæð — sæktu eða hlaðu upp teikningu fyrir hana.');
+    return h;
+  }
+  function setjaNafn(nafn) {
+    const h = virkHaed(); if (!h) return false;
+    const n = String(nafn == null ? '' : nafn).trim().slice(0, 40);
+    if (!n || n === h.nafn) return false;
+    h.nafn = n;
+    flipar();
+    return true;
+  }
+  // Færir virku hæðina einu sæti. Sami hluturinn, sömu merki — aðeins röðin og vísirinn fylgja.
+  function faeraHaed(delta) {
+    const hs = haedir();
+    const i = G.virk;
+    const j = i + (delta < 0 ? -1 : 1);
+    if (!hs[i] || j < 0 || j >= hs.length) return false;
+    samstillaVirka();
+    const [h] = hs.splice(i, 1);
+    hs.splice(j, 0, h);
+    G.virk = j;
+    flipar();
+    return true;
   }
   // Hæðaflipar efst til vinstri.
   function flipar() {
@@ -7351,6 +7375,8 @@
 
   window.TeiknBord = {
     nyHaed,
+    setjaNafn,
+    faeraHaed,
     samstilla: samstillaVirka,
     hamur: () => G.hamur,
     rymi: () => G.rymi,

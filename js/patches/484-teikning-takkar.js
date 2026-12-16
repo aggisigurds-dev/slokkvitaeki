@@ -6,7 +6,7 @@
  *
  *  · Stikan sýnir aðeins það sem er hakað (sjálfgefið Skýrari veggir · Útlit fest · Opna í TurboPaint) + „Nánar ▾“. Gæðin (Forskoðun/Miðlungs/Full gæði) eru valin þar.
  *    Hakið í Nánar ræður hvað stendur á stikunni — valið vistast á þjóninum (Vidmot 'teikning.takkar', eins á öllum vélum). Smellt á nafn aðgerðar keyrir hana.
- *  · „+ Hæð“ opnar val: tóm hæð · sækja teikningu úr skjalasafni · finna allt húsið · hlaða upp mynd/PDF — hvert með einni línu um hvað gerist.
+ *  · „+ Hæð“ opnar val: bæta við hæð (nafn + teikning, 565) · tóm hæð · endurnefna · færa upp/niður · sækja teikningu úr skjalasafni · finna allt húsið · hlaða upp mynd/PDF — hvert með einni línu um hvað gerist.
  *  · Sjálfvirkt · ↻ Sækja af þjóni · Finna allt húsið · Eyða hæð: fyrst gluggi sem segir HVAÐ GERIST og leyfir að hætta við. Hinar (nema ↻, sem skrifar ekkert) taka afrit
  *    af stöðunni á undan (minni + skrá í geymslu) og á eftir stendur borði „Taka til baka“ sem setur hæðirnar aftur eins og þær voru.
  * Gögn breytast aðeins þegar notandinn velur; engin vöktun í lykkju.
@@ -150,7 +150,11 @@
   /* ── „+ Hæð“ ── */
   function plusVal(btn) {
     const rod = [
+      ['nyhaed', 'Bæta við hæð', 'Ný hæð með nafni og teikningu — úr skjalasafni eða mynd/PDF. Bætist aftast og vistast. Merki hinna hæðanna standa.'],
       ['tom', 'Tóm hæð', 'Bætir við nýrri hæð án teikningar — þú sækir eða hleður upp teikningu á hana á eftir.'],
+      ['endurnefna', 'Endurnefna þessa hæð', 'Breyttir heiti virku hæðarinnar. Teikning og merki standa.'],
+      ['faera-upp', 'Færa þessa hæð upp', 'Færir virku hæðina einu sæti ofar og vistar röðina.'],
+      ['faera-nidur', 'Færa þessa hæð niður', 'Færir virku hæðina einu sæti neðar og vistar röðina.'],
       ['saekja', 'Sækja teikningu úr skjalasafni', 'Leitar að aðaluppdráttum hússins hjá sveitarfélaginu og setur valið blað á þessa hæð.'],
       ['fah', 'Finna allt húsið', 'Sækir ÖLL gildandi grunnmyndablöð hússins og bætir við hæðum (spyr fyrst, tekur afrit).'],
       ['upp', 'Hlaða upp mynd eða PDF', 'Velur JPG, PNG eða PDF úr tölvunni og setur á hæðina.']
@@ -159,6 +163,10 @@
     if (!p) return;
     p.addEventListener('click', e => {
       const r = e.target.closest('[data-v]'); if (!r) return; const v = r.getAttribute('data-v'); lokaPop();
+      const NY = window.TeiknNyHaed;
+      if (v === 'nyhaed') { if (NY && NY.opna) NY.opna(); else segja('Bæta við hæð er ekki tilbúið — endurhladdu síðuna.'); return; }
+      if (v === 'endurnefna') { if (NY && NY.endurnefna) NY.endurnefna(); return; }
+      if (v === 'faera-upp' || v === 'faera-nidur') { if (NY && NY.faera) NY.faera(v === 'faera-upp' ? -1 : 1); return; }
       if (v === 'tom') { bypass = btn; try { btn.click(); } finally { setTimeout(() => { bypass = null; }, 0); } return; }
       const d = TAKKAR.find(t => t.k === v); if (d) keyra(d);
     });
@@ -270,7 +278,8 @@
       if (bypass) return;
       const t = e.target.closest && e.target.closest('button,label'); if (!t) return;
       const h = t.getAttribute && t.getAttribute('data-h');
-      if (t.closest('#fp-haedir') && h === 'ny') { e.preventDefault(); e.stopPropagation(); plusVal(t); return; }
+      // isTrusted === false: forritasmellur (384 setur teikningu á nýja hæð) á að keyra nyHaed, ekki valmyndina.
+      if (t.closest('#fp-haedir') && h === 'ny') { if (e.isTrusted === false) return; e.preventDefault(); e.stopPropagation(); plusVal(t); return; }
       if (t.closest('#fp-haedir') && (h === 'saekja' || h === 'eyda')) { e.preventDefault(); e.stopPropagation(); skyring(h).then(v => { if (v) { bypass = t; try { t.click(); } finally { setTimeout(() => { bypass = null; }, 0); } } }); return; }
       const d = TAKKAR.find(q => q.skyr && t.matches(q.sel) && t.closest('.fp-hd-grp'));
       if (d) { e.preventDefault(); e.stopPropagation(); skyring(d.skyr).then(v => { if (v) { bypass = t; try { t.click(); } finally { setTimeout(() => { bypass = null; }, 0); } } }); }
