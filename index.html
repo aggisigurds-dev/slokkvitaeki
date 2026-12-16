@@ -625,7 +625,7 @@ html[data-bh="1"],html[data-bh="1"] body{overflow-x:hidden}
 <script defer src="/js/patches/148-date-format-unify.js?v=20261119snz"></script>
 <!-- 447a: Svar-stöð gögn + window.svKodi (merkið í sendingargluggum) — snemma, svo gluggar sem teiknast við ræsingu fái það -->
 <script defer src="/js/patches/447a-svarstod-gogn.js?v=20261120a"></script>
-<script defer src="/js/patches/00-legacy.js?v=20261203a"></script>
+<script defer src="/js/patches/00-legacy.js?v=20261216sm"></script>
 <script defer src="/js/patches/290-api-key-header.js?v=20261119snz"></script>
 <script defer src="/js/patches/169-logo-customization.js?v=20261119snz"></script>
 <script defer src="/js/patches/170-unit-delete.js?v=20260624a"></script>
@@ -946,7 +946,7 @@ html[data-bh="1"],html[data-bh="1"] body{overflow-x:hidden}
   },
   markReturned: async function(id) {
     if (!confirm('Mæla við tækinu sem sótt?')) return;
-    if (DB.online) await DB.sb.from('uttaeki').update({status:'ok'}).eq('id',id);
+    if (DB.online) await DB.sb.from('uttaeki').update({status:'active'}).eq('id',id);
     this.items = this.items.filter(function(i){return i.id!==id;});
     this.render(); Toast.show('Tæki mælt sem sótt ✓');
   },
@@ -1282,7 +1282,7 @@ var Lanstaeki = {
 <script defer src="/js/patches/168-company-inspection-report.js?v=20261203c"></script>
 <script defer src="/js/patches/176-company-report-email.js?v=20261120a"></script>
 <!-- DJÚPDVALI 13.10.2026 (docs/DJUPDVALI.md): <script defer src="/js/patches/178-beidnir.js?v=20261119snz"></script> -->
-<!-- DJÚPDVALI 13.10.2026 (docs/DJUPDVALI.md): <script defer src="/js/patches/179-mottaka-arrival.js?v=20261119snz"></script> -->
+<!-- DJÚPDVALI 13.10.2026 (docs/DJUPDVALI.md): <script defer src="/js/patches/179-mottaka-arrival.js?v=20261216sm"></script> -->
 <script defer src="/js/patches/180-sidebar-stabilize.js?v=20261119snz"></script>
 <script defer src="/js/patches/181-retire-old-invoice-navs.js?v=20260604a"></script>
 <!-- hibernated 2026-09-12 (hnappur falinn, enginn kallar á window.Thjonustuver; 368 sýnir sömu mál og nú líka gömlu viðhengin — Verkefnalisti 55d62fa3): 182-thjonustuver.js -->
@@ -1318,7 +1318,7 @@ var Lanstaeki = {
 <script defer src="/js/patches/216-theme-sidebar-dashboard.js?v=20261119snz"></script>
 <script defer src="/js/patches/217-theme-arsskodun-tidy.js?v=20260817off"></script>
 <script defer src="/js/patches/218-url-routing.js?v=20261123a"></script>
-<script defer src="/js/patches/219-bilstjori.js?v=20261215b"></script>
+<script defer src="/js/patches/219-bilstjori.js?v=20261216sm"></script>
 <script defer src="/js/patches/220-theme-system.js?v=20261119snz"></script>
 <script defer src="/js/patches/221-kerfi-registry.js?v=20261119snz"></script>
 <script defer src="/js/patches/222-grunsamlegt-flag.js?v=20261019grun"></script>
@@ -1404,7 +1404,7 @@ var Lanstaeki = {
      Tvö lög á sama borði — sjá docs/HANDOFF-arsskodun-simi.md „Sambúð við 314".
      Skráin er kyrr í js/patches/ ef þarf að bakka. -->
 <script defer src="/js/patches/268-aksturslisti-vakt.js?v=20261022keyra"></script>
-<script defer src="/js/patches/269-verkstaedi-loaned.js?v=20261119snz"></script>
+<script defer src="/js/patches/269-verkstaedi-loaned.js?v=20261216sm"></script>
 <script defer src="/js/patches/270-report-facts-sync.js?v=20260921a"></script>
 <script defer src="/js/patches/271-visit-year-lock.js?v=20261023a"></script>
 <script defer src="/js/patches/272-brunakerfi-yfirlit.js?v=20261125a"></script>
