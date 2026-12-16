@@ -379,13 +379,108 @@ async function lesaAaetlun() {
   };
 }
 
+/* ── Gögn fyrir Morgunskýrsluna (16.12.2026, Agnar: „Já endilega" — tengja Teya, Tímaveru og Ajour) ─────────────────── */
+// Ytri mælingar sem eru þegar til búa þar sem þær eru; hér eru þær aðeins sóttar (prófin skipta þeim út um _ytri).
+const _ytri = { yfirsyn: () => require('./yfirsyn.cjs') };
+
+// TEYA Á MÓTI BÚÐ (MS „Sækja teya, ath hvort það stemmi við búðarsölur") — SAMA mæling og „Teya · búð" á Yfirsýnarröndinni
+// (yfirsyn.cjs greittInn + teyaUppgjor): kortauppgjör Teya úr pósti á móti kortasölu í búð þennan mánuð, og síðustu uppgjör
+// svo sjáist hvort þau berast. Teya er staðfesting á kortapeningnum, ekki viðbót; uppgjör berst virkum degi síðar.
+async function teyaBud(nu) {
+  const Y = _ytri.yfirsyn();
+  const [g, upp] = await Promise.all([Y.greittInn(), Y.teyaUppgjor(iso(new Date(nu - 10 * 864e5)).slice(0, 10))]);
+  const m = g && Array.isArray(g.manudir) ? g.manudir[g.manudir.length - 1] : null;
+  if (!m) throw new Error('greittInn skilaði engum mánuði');
+  return { id: 'TY', fra: m.fra, til: m.til, teya_kr: m.teya, teya_uppgjor: m.teya_n || 0, bud_kort_kr: m.sl_kort,
+    munur_kr: m.teya == null ? null : kr(m.teya - m.sl_kort),
+    sidustu_uppgjor: (Array.isArray(upp) ? upp : []).slice(0, 5).map((x) => ({ dags: x.dags, kr: kr(x.kr) })),
+    skilgreining: 'Sama og Yfirsýnarröndin: Teya-uppgjör úr pósti (eitt á virkan dag, berst virkum degi síðar) á móti kortasölu í búð ' +
+      '(solur greitt_med=kort) frá byrjun mánaðar. teya_kr null = uppgjörin lásust ekki (ómælt, ekki 0).' };
+}
+
+// TÍMAVERA (MS „Ath tímavera hvort það séu einhverjir óeðlilegir tímar") — færslur síðustu 7 daga úr timavera_entries og
+// frávik: vantar út-tíma eða 0 klst, yfir 12 klst í einni færslu, undir 15 mín., inn fyrir kl. 05 eða út eftir kl. 22,
+// skörun hjá sama manni sama dag og yfir 13 klst á mann á dag. Frávik er ábending um að líta á færsluna, ekki niðurstaða.
+async function timavera(nu) {
+  const fra = iso(new Date(nu - 7 * 864e5)).slice(0, 10);
+  const [r, meta] = await Promise.all([
+    sbOll(`timavera_entries?select=date,time_in,time_out,hours,employee,project&date=gte.${fra}&order=date.asc,id.asc`),
+    sb('timavera_meta?select=last_import&order=last_import.desc&limit=1'),
+  ]);
+  const minutur = (t) => { const m = /^(\d{1,2}):(\d{2})/.exec(String(t || '')); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
+  const dagar = {}, menn = {}, fravik = [];
+  let helgi = 0, sidasta = null;
+  for (const x of r) {
+    const d = String(x.date || '').slice(0, 10), h = Number(x.hours), inn = minutur(x.time_in), ut = minutur(x.time_out);
+    const nafn = String(x.employee || '').trim() || '(nafnlaus)';
+    if (!sidasta || d > sidasta) sidasta = d;
+    const dg = (dagar[d] = dagar[d] || { dags: d, faerslur: 0, klst: 0 });
+    dg.faerslur++; dg.klst += Number.isFinite(h) ? h : 0;
+    if ([0, 6].includes(new Date(d + 'T12:00:00Z').getUTCDay())) helgi++;
+    const lysa = (teg) => fravik.push({ teg, dags: d, starfsmadur: nafn, verk: hylja(String(x.project || '')).slice(0, 60), timi: `${x.time_in || '?'}–${x.time_out || '?'}`, klst: Number.isFinite(h) ? Math.round(h * 10) / 10 : null });
+    if (ut == null || !(h > 0)) lysa('vantar út-tíma eða 0 klst');
+    else if (h > 12) lysa('yfir 12 klst í einni færslu');
+    else if (h < 0.25) lysa('undir 15 mín.');
+    if ((inn != null && inn < 5 * 60) || (ut != null && ut > 22 * 60)) lysa('inn fyrir kl. 05 eða út eftir kl. 22');
+    (menn[nafn + '|' + d] = menn[nafn + '|' + d] || []).push({ inn, ut, h: Number.isFinite(h) ? h : 0, nafn, d });
+  }
+  for (const l of Object.values(menn)) {
+    const s = l.filter((x) => x.inn != null && x.ut != null).sort((a, b) => a.inn - b.inn);
+    for (let i = 1; i < s.length; i++) if (s[i].inn < s[i - 1].ut) { fravik.push({ teg: 'skörun hjá sama manni', dags: l[0].d, starfsmadur: l[0].nafn, verk: '', timi: '', klst: null }); break; }
+    const alls = l.reduce((a, x) => a + x.h, 0);
+    if (alls > 13) fravik.push({ teg: 'yfir 13 klst á dag', dags: l[0].d, starfsmadur: l[0].nafn, verk: '', timi: '', klst: Math.round(alls * 10) / 10 });
+  }
+  return { id: 'TV', sidasti_innflutningur: (meta[0] && meta[0].last_import) || null, sidasta_faersla: sidasta,
+    dagar: Object.values(dagar).map((x) => ({ ...x, klst: Math.round(x.klst * 10) / 10 })), helgarfaerslur: helgi,
+    fravik_alls: fravik.length, fravik: fravik.slice(0, 12),
+    skilgreining: 'timavera_entries síðustu 7 daga. Frávik = ábending um að líta á færslu, ekki ásökun.' };
+}
+
+// AJOUR (MS „Ath ef nýir verkstaðir hafa verið skráðir í Ajour" og „Ath Ajour tengingu, hvort punktar hafi komið inn, hve
+// margir") — skráningar síðustu 7 daga eftir verkefni (síðasta sólarhring sér), verkefni sem eru NÝ (engin skráning eldri en
+// 7 dagar), tvítök (sama raðnúmer í sama verkefni — lykillinn síðan 16.11.2026) og hvenær síðast var flutt inn.
+// Litun brunaveggja á teikningum er EKKI mæld hér.
+async function ajour(nu) {
+  const fra7 = iso(new Date(nu - 7 * 864e5)).slice(0, 10), fra1 = iso(new Date(nu - 864e5)).slice(0, 10);
+  const [r, sidast] = await Promise.all([
+    sbOll(`ajour_registrations?select=serial_number,project_name,category_group,registration_created_date&registration_created_date=gte.${fra7}&order=id.asc`),
+    sb('ajour_registrations?select=imported_at&imported_at=not.is.null&order=imported_at.desc&limit=1'),
+  ]);
+  const verk = {}, lyklar = {};
+  for (const x of r) {
+    const p = String(x.project_name || '(án verkefnis)').trim();
+    const v = (verk[p] = verk[p] || { verkefni: p, sidustu_7_daga: 0, sidasta_solarhring: 0, flokkar: {} });
+    v.sidustu_7_daga++;
+    if (String(x.registration_created_date || '').slice(0, 10) >= fra1) v.sidasta_solarhring++;
+    const fl = String(x.category_group || 'óflokkað');
+    v.flokkar[fl] = (v.flokkar[fl] || 0) + 1;
+    if (x.serial_number) { const k = p + '|' + x.serial_number; lyklar[k] = (lyklar[k] || 0) + 1; }
+  }
+  const listi = Object.values(verk).sort((a, b) => b.sidustu_7_daga - a.sidustu_7_daga).slice(0, 10);
+  await Promise.all(listi.map(async (v) => {
+    const eldri = await sb(`ajour_registrations?select=id&project_name=eq.${encodeURIComponent(v.verkefni)}&registration_created_date=lt.${fra7}&limit=1`);
+    v.nytt_verkefni = eldri.length === 0;
+    v.flokkar = Object.entries(v.flokkar).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([flokkur, n]) => ({ flokkur, n }));
+  }));
+  const tvitok = Object.entries(lyklar).filter(([, n]) => n > 1);
+  return { id: 'AJ', sidasti_innflutningur: (sidast[0] && sidast[0].imported_at) || null, skraningar_7_daga: r.length,
+    skraningar_solarhring: listi.reduce((a, v) => a + v.sidasta_solarhring, 0), verkefni: listi,
+    tvitok_fjoldi: tvitok.length, tvitok_daemi: tvitok.slice(0, 3).map(([k, n]) => ({ verkefni: k.split('|')[0], radnumer: k.split('|')[1], n })),
+    skilgreining: 'ajour_registrations eftir skráningardegi. nytt_verkefni = engin skráning eldri en 7 dagar. Litun brunaveggja er ekki mæld.' };
+}
+
 async function safna({ nu = new Date() } = {}) {
   const t = new Date(nu);
   const f = { dags: iso(t).slice(0, 10), vikudagur: VIKUDAGAR[t.getUTCDay()], markmid: null, aaetlun: null, akvardanir: [], peningar: [], ogreitt: null, kerfi: [], taekifaeri: null,
-    hopar: {}, forgangsmal: [], greitt_vikan: null, morgunskyrsla: [], omaelt: [] };
+    hopar: {}, forgangsmal: [], greitt_vikan: null, morgunskyrsla: [], teya: null, timavera: null, ajour: null, omaelt: [] };
   const reyna = async (hluti, fn) => { try { return await fn(); } catch (e) { f.omaelt.push({ hluti, villa: String((e && e.message) || e).slice(0, 200) }); return null; } };
   f.aaetlun = await reyna('Planið', lesaAaetlun);
   f.morgunskyrsla = (await reyna('Morgunskýrslan', lesaMorgunskyrslu)) || [];
+  [f.teya, f.timavera, f.ajour] = await Promise.all([
+    reyna('Teya á móti búð', () => teyaBud(t)),
+    reyna('Tímavera', () => timavera(t)),
+    reyna('Ajour', () => ajour(t)),
+  ]);
   f.akvardanir = (await reyna('Ákvarðanir', () => akvardanir(t))) || [];
   [f.markmid, f.peningar, f.ogreitt, f.kerfi, f.taekifaeri] = await Promise.all([
     reyna('Tekjur', () => tekjur(t, f.aaetlun)),
@@ -419,12 +514,17 @@ const KERFI = [
   'sjálfvirkni sem brást (kerfi), úttektarplanið',
   '(taekifaeri), 2 mánaða planið þitt (aaetlun), tölvupósta við tvo stærstu viðskiptavinahópana (Heimaleigu og Center Hotels) og',
   'stöðu reikninga þeirra, það sem kerfið veit um þá, opin forgangsmál Agnars, hvað var greitt í vikunni og betri leiðirnar sem þú lagðir til',
-  'síðustu daga (fyrri_tillogur), og morgunskýrsluna: verklista Agnars yfir það sem á að fara yfir á hverjum morgni (morgunskyrsla). Þú skrifar á íslensku.',
+  'síðustu daga (fyrri_tillogur), Teya-kortauppgjör á móti kortasölu í búð (teya), Tímaveru-skráningar síðustu 7 daga með frávikum (timavera),',
+  'Ajour-skráningar síðustu 7 daga eftir verkefni (ajour), og morgunskýrsluna: verklista Agnars yfir það sem á að fara yfir á hverjum morgni',
+  '(morgunskyrsla). Þú skrifar á íslensku.',
   '',
   'REGLUR:',
   '- Notaðu AÐEINS það sem stendur í gögnunum. Engar ágiskanir. Engin tala sem stendur ekki í gögnunum.',
   '- Hvert atriði vísar í auðkenni úr gögnunum: tekjur/markmið (M), peningalínur (P1 …), ógreitt alls (O), kerfið (K1 …), ákvarðanir (D1 …),',
-  '  úttektarplanið (T1), planið (A1 …), póstar (H1, C3 …), reikningar (HR, CR), þekking (HK2, CK1 …), forgangsmál (F1 …), greitt (G).',
+  '  úttektarplanið (T1), planið (A1 …), póstar (H1, C3 …), reikningar (HR, CR), þekking (HK2, CK1 …), forgangsmál (F1 …), greitt (G),',
+  '  Teya á móti búð (TY), Tímavera (TV), Ajour (AJ).',
+  '- TÍMAVERA: frávik (timavera.fravik) eru ábending um að líta á færslu — aldrei ásökun. Segðu hvaða færslu á að skoða og hvers vegna,',
+  '  aldrei að einhver hafi svindlað. Starfsmannamál eru ekki ráð dagsins.',
   '- AÐEINS NÝJASTA SKEYTIÐ: leggðu ALDREI til að svara skeyti ef nýrra skeyti er komið í sama þráð (frá hvorum sem er). Berðu saman',
   '  dagsetningar póstanna; hafi verið svarað eða nýtt skeyti komið, á ráðið við nýjasta skeytið eða fellur niður. (Agnar 15.11.2026.)',
   '- ÁKVÖRÐUN STENDUR: akvardanir (D1 …) eru það sem Agnar gerði, sleppti eða sagði „ekki þess virði". Leggðu það ALDREI aftur til nema',
@@ -531,6 +631,9 @@ function stadfesta(svar, f) {
   for (const p of f.peningar || []) til.add(p.id);
   for (const k of f.kerfi || []) til.add(k.id);
   if (f.taekifaeri) til.add(f.taekifaeri.uttektir.id);
+  if (f.teya) til.add('TY');
+  if (f.timavera) til.add('TV');
+  if (f.ajour) til.add('AJ');
   const planIds = new Set(((f.aaetlun && f.aaetlun.atridi) || []).map((x) => x.id));
   for (const id of planIds) til.add(id);
   let hent = 0;
@@ -547,7 +650,7 @@ function stadfesta(svar, f) {
   // (HK/CK) ein og sér dugar ekki; (2) hálfvissa („virðist", „líklega", „sennilega", „trúlega") er ekki rannsakað mál → hent.
   // 19.11.2026: stóð `Pd+` — týnt bakskástrik. „P1“ komst því ALDREI í gegn sem mæld heimild og peningaráð með
   // P-línu (t.d. „krafa ekki send, 47.302 kr“) var hent þegjandi. Villan kom inn með reglunni sjálfri 15.11.
-  const MAELD = /^(O|M|G|P\d+|[HC]R)$/;
+  const MAELD = /^(O|M|G|TY|P\d+|[HC]R)$/;   // TY (16.12.2026): Teya á móti búð er mæld peningalína
   const HALFVISSA = /(^|[^a-záðéíóúýþæö])(virðist|virðast|líklega|sennilega|trúlega)([^a-záðéíóúýþæö]|$)/i;
   const rad = (Array.isArray(svar && svar.rad) ? svar.rad : []).map((x) => ({
     flokkur: FLOKKAR_RADA.includes(x && x.flokkur) ? x.flokkur : 'umbót',
@@ -708,5 +811,5 @@ async function lesa({ prufa = false } = {}) {
 }
 
 module.exports = { safna, kalla, stadfesta, skrifa, lesa, hreinsa, sendandi, hylja, tilheyrir, urPostholfi, fyrriTillogur, skraKeyrslu: skra,
-  tekjur, lesaAaetlun, lesaMorgunskyrslu, MS_STODUR, MAX_MS, SKEMA, KERFI, HOPAR, POSTHOLF, MODEL, BID_MIN, LAS_MIN, MORGUN_MIN, MAX_RAD, AAETLUN_LYKILL, FLOKKAR_RADA, PLAN_STODUR,
+  tekjur, lesaAaetlun, lesaMorgunskyrslu, teyaBud, timavera, ajour, _ytri, MS_STODUR, MAX_MS, SKEMA, KERFI, HOPAR, POSTHOLF, MODEL, BID_MIN, LAS_MIN, MORGUN_MIN, MAX_RAD, AAETLUN_LYKILL, FLOKKAR_RADA, PLAN_STODUR,
   _dagsIs: dagsIs };

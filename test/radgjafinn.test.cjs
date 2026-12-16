@@ -9,6 +9,12 @@ delete process.env.HUB_STAFF_PASSWORD;
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const R = require('../netlify/functions/_radgjafinn.cjs');
+// 16.12.2026: Teya á móti búð kemur úr yfirsyn.cjs (sama mæling og Yfirsýnarröndin) — hér gervi svo prófin snerti ekki Payday/solur.
+const GERVI_YFIRSYN = {
+  greittInn: async () => ({ manudir: [{ fra: '2026-11-01', til: '2026-11-16', teya: 460966, teya_n: 11, sl_kort: 453287 }] }),
+  teyaUppgjor: async () => [{ dags: '2026-11-14', kr: 30751 }, { dags: '2026-11-13', kr: 12000 }],
+};
+R._ytri.yfirsyn = () => GERVI_YFIRSYN;
 
 const NU = new Date('2026-11-16T06:45:00Z');
 const dag = (n) => new Date(NU - n * 864e5).toISOString();
@@ -89,6 +95,12 @@ function stub(h, opt = {}) {
     if (tafla === 'afgreidsla') return svar(h.akvardanir || []);
     // 16.12.2026: Morgunskýrslan — select=ms:settings->morgunskyrsla->atridi&id=eq.1 (565 skrifar listann).
     if (tafla === 'app_settings') return svar([{ ms: h.morgunskyrsla === undefined ? null : h.morgunskyrsla }]);
+    // 16.12.2026: Tímavera og Ajour fyrir Morgunskýrsluna.
+    if (tafla === 'timavera_entries') return svar(h.timavera || []);   // færri en 1000: sbOll hættir eftir fyrstu síðu
+    if (tafla === 'timavera_meta') return svar(h.timavera_meta || []);
+    if (tafla === 'ajour_registrations' && q.get('project_name')) return svar((h.ajour_eldri || []).includes(decodeURIComponent(q.get('project_name').replace('eq.', ''))) ? [{ id: 1 }] : []);
+    if (tafla === 'ajour_registrations' && q.get('imported_at')) return svar(h.ajour_inn ? [{ imported_at: h.ajour_inn }] : []);
+    if (tafla === 'ajour_registrations') return svar(h.ajour || []);
     const sida = (a) => { const off = Number(q.get('offset') || 0), lim = Number(q.get('limit') || 1000); return (a || []).slice(off, off + lim); };
     // 16.11.2026 (ein skilgreining): Tony les v_krafa_ogreidd; combo-yfirlit telur v_krafa_ekki_send_adgerd með content-range.
     if (tafla === 'v_krafa_ogreidd' && q.get('customer_base_id')) return svar(q.get('customer_base_id').includes('101') ? (h.ogreidd_hops || []) : []);
@@ -759,4 +771,78 @@ test('SKEMA og KERFI: morgunskyrsla er í sniðinu (strangt) og reglunum', () =>
   assert.deepEqual(R.SKEMA.properties.morgunskyrsla.items.properties.stada.enum, R.MS_STODUR);
   assert.match(R.KERFI, /morgunskyrsla: eitt svar fyrir HVERT atriði/);
   assert.match(R.KERFI, /ómælt er rétt svar/);
+});
+
+// ── Teya, Tímavera og Ajour fyrir Morgunskýrsluna (16.12.2026, Agnar: „Já endilega") ─────────────────────────────────────
+test('safna: Teya á móti búð úr SÖMU mælingu og Yfirsýnarröndin; munurinn reiknaður; síðustu uppgjör', async () => {
+  const h = heimur(); stub(h);
+  const f = await R.safna({ nu: NU });
+  assert.equal(f.teya.id, 'TY');
+  assert.deepEqual([f.teya.teya_kr, f.teya.bud_kort_kr, f.teya.munur_kr, f.teya.teya_uppgjor], [460966, 453287, 7679, 11]);
+  assert.deepEqual(f.teya.sidustu_uppgjor.map((x) => x.dags), ['2026-11-14', '2026-11-13']);
+  const geymt = R._ytri.yfirsyn;
+  R._ytri.yfirsyn = () => ({ ...GERVI_YFIRSYN, greittInn: async () => ({ manudir: [{ fra: '2026-11-01', til: '2026-11-16', teya: null, teya_n: 0, sl_kort: 5 }] }) });
+  try { assert.equal((await R.safna({ nu: NU })).teya.munur_kr, null, 'Teya las ekki → munur ómældur, ekki 0'); } finally { R._ytri.yfirsyn = geymt; }
+});
+
+test('safna: Tímavera — dagar og frávik (út-tími vantar, >12 klst, <15 mín., nótt, skörun, >13 klst á dag)', async () => {
+  const h = heimur();
+  h.timavera_meta = [{ last_import: '2026-11-16T06:00:00Z' }];
+  h.timavera = [
+    { date: '2026-11-13', time_in: '08:00', time_out: '16:00', hours: 8, employee: 'Jón', project: 'Áland 6' },
+    { date: '2026-11-13', time_in: '07:00', time_out: '', hours: 0, employee: 'Gunna', project: 'Rauðhella' },
+    { date: '2026-11-14', time_in: '06:00', time_out: '19:30', hours: 13.5, employee: 'Siggi', project: 'Áland 6' },
+    { date: '2026-11-14', time_in: '12:00', time_out: '12:05', hours: 0.08, employee: 'Jón', project: 'Áland 6' },
+    { date: '2026-11-15', time_in: '08:00', time_out: '12:00', hours: 4, employee: 'Gunna', project: 'A' },
+    { date: '2026-11-15', time_in: '11:00', time_out: '23:00', hours: 12, employee: 'Gunna', project: 'B' },
+  ];
+  stub(h);
+  const tv = (await R.safna({ nu: NU })).timavera;
+  assert.equal(tv.id, 'TV');
+  assert.equal(tv.sidasta_faersla, '2026-11-15');
+  assert.deepEqual(tv.dagar.map((d) => [d.dags, d.faerslur]), [['2026-11-13', 2], ['2026-11-14', 2], ['2026-11-15', 2]]);
+  const teg = tv.fravik.map((x) => x.starfsmadur + ':' + x.teg).sort();
+  assert.deepEqual(teg, ['Gunna:inn fyrir kl. 05 eða út eftir kl. 22', 'Gunna:skörun hjá sama manni', 'Gunna:vantar út-tíma eða 0 klst', 'Gunna:yfir 13 klst á dag',
+    'Jón:undir 15 mín.', 'Siggi:yfir 12 klst í einni færslu', 'Siggi:yfir 13 klst á dag'].sort());
+  assert.equal(tv.helgarfaerslur, 4, 'færslurnar fjórar 14. og 15.11.2026 (laugardagur og sunnudagur)');
+});
+
+test('safna: Ajour — eftir verkefni, nýtt verkefni, síðasta sólarhring, tvítök og síðasti innflutningur', async () => {
+  const h = heimur();
+  h.ajour_inn = '2026-11-16T05:15:00Z';
+  h.ajour_eldri = ['Borgarspítalinn'];
+  h.ajour = [
+    { serial_number: '1', project_name: 'Borgarspítalinn', category_group: 'Gólf', registration_created_date: '2026-11-12' },
+    { serial_number: '2', project_name: 'Borgarspítalinn', category_group: 'Gólf', registration_created_date: '2026-11-15' },
+    { serial_number: '2', project_name: 'Borgarspítalinn', category_group: 'Gólf', registration_created_date: '2026-11-15' },
+    { serial_number: '9', project_name: 'Rauðhella 11', category_group: 'Loft', registration_created_date: '2026-11-15' },
+  ];
+  stub(h);
+  const aj = (await R.safna({ nu: NU })).ajour;
+  assert.equal(aj.id, 'AJ');
+  assert.equal(aj.sidasti_innflutningur, '2026-11-16T05:15:00Z');
+  assert.equal(aj.skraningar_7_daga, 4);
+  assert.equal(aj.skraningar_solarhring, 3, 'skráð 15.11 eða síðar (NU = 16.11 06:45)');
+  const v = Object.fromEntries(aj.verkefni.map((x) => [x.verkefni, x]));
+  assert.equal(v['Borgarspítalinn'].nytt_verkefni, false);
+  assert.equal(v['Rauðhella 11'].nytt_verkefni, true, 'engin skráning eldri en 7 dagar → nýr verkstaður');
+  assert.deepEqual(v['Borgarspítalinn'].flokkar, [{ flokkur: 'Gólf', n: 3 }]);
+  assert.equal(aj.tvitok_fjoldi, 1);
+  assert.deepEqual(aj.tvitok_daemi[0], { verkefni: 'Borgarspítalinn', radnumer: '2', n: 2 });
+});
+
+test('stadfesta: TY, TV og AJ eru gildar heimildir; TY telst mæld peningaheimild', async () => {
+  const h = heimur(); h.morgunskyrsla = [{ id: 'a', t: 'Teya' }, { id: 'b', t: 'Tímavera' }, { id: 'c', t: 'Ajour' }]; stub(h);
+  const f = await R.safna({ nu: NU });
+  const s = R.stadfesta({ ...GOTT,
+    rad: [{ flokkur: 'peningar', titill: 'Teya stemmir ekki', af_hverju: 'Munur 7.679 kr.', fyrsta_skref: 'Bera saman', heimildir: ['TY'] }],
+    morgunskyrsla: [
+      { id: 'MS1', stada: 'mælt', texti: 'Teya 460.966 kr á móti 453.287 kr.', heimildir: ['TY'] },
+      { id: 'MS2', stada: 'mælt', texti: '7 frávik.', heimildir: ['TV'] },
+      { id: 'MS3', stada: 'mælt', texti: '4 skráningar, 1 nýtt verkefni.', heimildir: ['AJ'] },
+    ] }, f);
+  assert.deepEqual(s.morgunskyrsla.map((x) => x.stada), ['mælt', 'mælt', 'mælt']);
+  assert.equal(s.rad.length, 1, 'peningaráð með TY sem eina heimild stenst');
+  assert.match(R.KERFI, /Teya á móti búð \(TY\), Tímavera \(TV\), Ajour \(AJ\)/);
+  assert.match(R.KERFI, /aldrei ásökun/);
 });

@@ -448,6 +448,10 @@ async function timavera() {
   };
 }
 
+// 16.12.2026: Ráðgjafinn (_radgjafinn.cjs) svarar „Teya á móti búð" í Morgunskýrslunni með SÖMU mælingu og röndin — ein skilgreining.
+exports.greittInn = greittInn;
+exports.teyaUppgjor = teyaUppgjor;
+
 exports.handler = async (event) => {
   if (event.httpMethod === 'OPTIONS') return { statusCode: 204, headers: P.secHeaders(), body: '' };
   if (event.httpMethod !== 'GET') return P.json(405, { error: 'Aðeins GET' });
