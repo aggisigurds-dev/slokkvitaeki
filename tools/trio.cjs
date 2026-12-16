@@ -102,7 +102,7 @@ async function allar(q) {
        .eq('status','active'), which silently dropped any unit." */
     allar(`uttaeki?select=id,fyrirtaeki_id&status=not.in.(${Rok.UR_NOTKUN})&order=id`),
     allar('arsskodun_report_facts?select=fyrirtaeki_id,report_year,total_devices,parse_ok&order=fyrirtaeki_id'),
-    allar('solur?select=id,customer_id,created_at,linur,is_credit,credit_of,status,vidskiptategund,krafa_note&order=created_at.desc'),
+    allar('solur?select=id,customer_id,created_at,linur,samtals,is_credit,credit_of,status,vidskiptategund,krafa_note&order=created_at.desc'),
     /* 2026-09-07 (Agnar: „ætti að vera 544 trio"): POS-salan nær aðeins yfir 125
        af þeim 555 sem eiga bæði prófíl og skýrslu — 405 eru rukkuð annars staðar
        (Payday/dkPlus, eða reikningurinn er aðeins skjal) og áttu því enga þriðju

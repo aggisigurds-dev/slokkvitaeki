@@ -73,7 +73,7 @@ async function maela(cfg) {
        .eq('status','active'), which silently dropped any unit." */
     allar(cfg, `uttaeki?select=id,fyrirtaeki_id&status=not.in.(${Rok.UR_NOTKUN})&order=id`),
     allar(cfg, 'arsskodun_report_facts?select=fyrirtaeki_id,report_year,total_devices,parse_ok&order=fyrirtaeki_id'),
-    allar(cfg, 'solur?select=id,customer_id,created_at,linur,is_credit,credit_of,status,vidskiptategund,krafa_note&order=created_at.desc'),
+    allar(cfg, 'solur?select=id,customer_id,created_at,linur,samtals,is_credit,credit_of,status,vidskiptategund,krafa_note&order=created_at.desc'),
   ]);
 
   const profill = new Map();

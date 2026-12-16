@@ -45,6 +45,14 @@ test('kredit, kreditfært, drög, ógilt og búðarsala eru ekki reikningur; vi�
   assert.equal(R.reikningstala(undefined, 3), null);
 });
 
+test('hlutakredit dregur aðeins kreditfærðu tækin frá; fullt kredit fellir söluna', () => {
+  const L = listi(sala(1, '2026-04-01', [[1, 'Duft 6 kg'], [1, 'Léttvatnstæki 6L'], [3, 'CO₂ 5 kg']], { samtals: 29000 }),
+    sala(2, '2026-04-02', [[-1, 'Duft 6 kg'], [-1, 'Léttvatnstæki 6L']], { is_credit: true, credit_of: 1, samtals: -16000 }));
+  assert.deepEqual(R.reikningstala(L, 3), { n: 3, dags: '2026-04-01', fjoldi: 1 });
+  assert.equal(listi(sala(1, '2026-04-01', [[2, 'Duft 6 kg']], { samtals: 5000 }),
+    sala(2, '2026-04-02', [[-2, 'Duft 6 kg']], { is_credit: true, credit_of: 1, samtals: -5000 })), undefined);
+});
+
 test('dæmt ónýtt tæki er ekki lengur í notkun', () => {
   assert.deepEqual(R.UR_NOTKUN, ['urelt', 'onytt']);
 });

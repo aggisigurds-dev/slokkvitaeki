@@ -35,18 +35,28 @@ function linurAf(s) {
 }
 
 /* Gildar úttektarsölur með tækjalínum per stað, NÝJAST FYRST. `sol` verður að vera raðað created_at desc.
-   Sleppt: kredit, ógilt, drög, búðarsala (Agnar 07.09: ekki úttektarreikningur) og sala sem var kreditfærð.
+   Sleppt: kredit, ógilt, drög, búðarsala (Agnar 07.09: ekki úttektarreikningur) og sala sem var kreditfærð að fullu.
+   Hlutakredit dregur aðeins kreditfærðu tækin frá sölunni.
    Viðbótarúttekt (488) ber aðeins nýju tækin: hún er merkt `vidbot` og verður aldrei „nýjasti reikningurinn". */
 function solurPerStad(sol) {
-  const kreditad = new Set(sol.filter(s => s.is_credit && s.credit_of != null && s.status !== 'void').map(s => String(s.credit_of)));
+  const kredit = new Map();   // upprunasala -> { upph, n } allra gildra kreditreikninga hennar
+  for (const s of sol) {
+    if (!s.is_credit || s.status === 'void' || s.credit_of == null) continue;
+    const k = kredit.get(String(s.credit_of)) || { upph: 0, n: 0 };
+    k.upph += Math.abs(+s.samtals || 0);
+    for (const l of linurAf(s)) if (taekiAfLinu(l.desc)) k.n += Math.abs(+l.qty || 0);
+    kredit.set(String(s.credit_of), k);
+  }
   const ut = new Map();
   for (const s of sol) {
     if (s.is_credit || s.status === 'void' || s.status === 'drog') continue;
-    if (s.vidskiptategund === 'bud' || kreditad.has(String(s.id))) continue;
+    const kr = kredit.get(String(s.id));
+    if (s.vidskiptategund === 'bud' || (kr && kr.upph >= Math.abs(+s.samtals || 0) - 2)) continue;
     const vidbot = /^Viðbótarúttekt við /.test(String(s.krafa_note || ''));
     let n = 0, aTaeki = false;
     for (const l of linurAf(s)) if (taekiAfLinu(l.desc)) { n += (+l.qty || 0); aTaeki = true; }
-    if (!aTaeki) continue;
+    if (kr) n -= kr.n;
+    if (!aTaeki || (kr && n <= 0)) continue;
     const k = String(s.customer_id);
     if (!ut.has(k)) ut.set(k, []);
     ut.get(k).push({ n, dags: String(s.created_at).slice(0, 10), vidbot });
