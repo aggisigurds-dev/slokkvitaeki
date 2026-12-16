@@ -331,3 +331,5 @@ Lærdómur: **mæla á hráu skjali áður en „nákvæm" er sagt** og **lesa i
 - **16.12.2026** — 16.12.2026 (Agnar): ekki afmerkja félög úr "í vinnslu" á Þjónustuverkstæði fyrr en hann hefur factcheckað (9 afmerkt og sett aftur sama dag, Bolasmiðjan í vinnslu þann dag) — lista og flokka, tillögur til hans. Skill vinnublad-i-reikning 4c. (.claude/skills/vinnublad-i-reikning/SKILL.md)
 
 - **16.12.2026** — Skýrsla fyrir gamla rukkaða úttekt: mánuður+dagur reikningsins, Staðfesta lista, aðeins „Búa til úttektarskýrslu" (ekki Klára heimsókn) — breytir ekki tækjadagsetningum; lesa gamla reikninginn fyrst; ekki skýrsla sem stangast á við reikning. Klára heimsókn á eldri mánuði: upplýsingaviðvörunin „Klára samt"; fjarlægja gamla aukalínu. Skill vinnublad-i-reikning 4/4c. (.claude/skills/vinnublad-i-reikning/SKILL.md, docs/UTTEKT-FRA-BLADI.md)
+
+- **16.12.2026** — Skoðunaraðili á skýrslum fyrir eldri úttektir er Elías (Agnar 16.12.2026), Hákon á desember-úttektum. Skýrslugerð á RB Rúm: Agnar valdi staðalverð 4.600 fram yfir 5.600 á Sara-línu — spyrja þegar Sara-lína ber annað verð en staðalverð. Skill vinnublad-i-reikning. (.claude/skills/vinnublad-i-reikning/SKILL.md)

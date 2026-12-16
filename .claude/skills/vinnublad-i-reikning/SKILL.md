@@ -98,6 +98,7 @@ endurgera, kt-flutningur, bæta tækjum við, **lokaathugun síðast**). Það s
   ástandi (t.d. „📦 Léttvatn 6 kg AB" sem var ekki á blaðinu): fjarlægðu hana með × áður en þú klárar og berðu samtöluna saman við blaðið.
 - **Stöku R-númer sem „er ósent og rangt"** (R-000209 hjá RB Rúm, 4.328 kr): lestu `linur` og kreditnótur áður en þú kallar það rangt — það var eldvarnateppi sem
   þegar var kreditfært (R-001037), ekki úttektin. Úttektin er á blaðinu (`sara_yfirferd`, `vinnublad_utklippur`), ekki í þeirri sölu.
+- **Skýrslugerð á línu sem Sara-borðið segir 5.600:** Agnar valdi 4.600 (staðalverð) á RB Rúm 16.12.2026. Þegar Sara-lína ber annað verð en staðalverð, spurðu hvort það gildi áður en reikningurinn er kláraður — ekki nota línuverðið sjálfkrafa.
 - **Greiðandi-kt óútkljáð í kúnnaminni** (charlize): settu það í `krafa_note` og töflu Agnars; reikningurinn er áfram ósendur.
 - Staðfestu í Kröfu yfirliti að röðin sé þar **ósend** með Senda/Reikningur/Skýrsla-tökkum.
 - **Lokaðu blaðinu:** þegar lokaathugun stemmir (eða blaðið reyndist þegar rukkað) skaltu merkja útklippuna BÚNA:
@@ -147,7 +148,7 @@ Eina reglan um „í vinnslu" er `IVinnslu` (patch 476): flagg („úttekt hafin
   dag REIKNINGSINS, veldu stöðu tækja eins og reikningurinn (yfirferð eða nýtt), „Staðfesta lista" (textinn kemur) og ýttu aðeins á „📄 Búa til
   úttektarskýrslu". Mælt 16.12.2026: tækjadagsetningar og `solur` breytast ekki (270 setur aðeins inn raðir ef skýrslutalan er hærri en tækin).
   Stemmi fjöldi tækja í skrá ekki við reikninginn (Stakkholt: 6 hleðslur á reikningi, 5 tæki) — **gerðu ekki skýrslu sem stangast á**, spurðu Agnar.
-  Skoðunaraðili er sjálfgefið Hákon þótt gamli reikningurinn beri annan starfsmann — segðu Agnari.
+  **Skoðunaraðili á skýrslum fyrir ELDRI úttektir er Elías** (Agnar 16.12.2026: „hafðu bara Elías á eldri"); Hákon er skoðunaraðili desember-úttektanna. Settu `#_ctc-skodun` á „Elías" og gerðu skýrsluna (eða endurnýjaðu hana með `SkyrslaSolu.endurnyja`). Reitur er texti, ekki val.
 - **Búið í ár (`last_year_inspected = 2026`) setur þú aðeins** þegar skoðun ársins er sönnuð (tæki með `last_insp` 2026 OG sala/skjöl) og
   skýrsla ársins er til, og Agnar hefur samþykkt; árslásinn hefur áhrif á Ársskoðun og Fjármála-yfirlit.
 
