@@ -593,6 +593,8 @@
     var ktE = sel(m, '.co-banner-kt');
     var km = ktE ? /\d{6}-\d{4}/.exec(ktE.textContent) : null;
     d.kt = km ? km[0] : '';
+    var nrE = ktE ? sel(ktE, '.co-banner-nr') : null;
+    d.stadurNr = nrE ? txt(nrE) : '';
     d.tenglar = ktE ? allt(ktE, 'a').map(function (a) { return { t: txt(a), href: a.getAttribute('href'), title: a.getAttribute('title') || '' }; }) : [];
     var pl = sel(m, '.b405-plata');
     d.plata = pl ? { t: txt(pl), st: pl.getAttribute('data-st') || '' } : null;
@@ -772,7 +774,7 @@
     var lh = '<button type="button" class="p2-til" data-p2="til" aria-label="Til baka">‹ Til baka</button>' +
       '<div class="p2-mono">' + esc(d.mono || (d.nafn || '?').slice(0, 2).toUpperCase()) + '</div>' +
       '<div class="p2-nm"><h1 class="p2-nafn">' + esc(d.nafn) + '</h1><div class="p2-ktlina">' +
-      (d.kt ? '<span>kt. ' + esc(d.kt) + '</span>' : '') +
+      (d.kt ? '<span>kt. ' + esc(d.kt) + (d.stadurNr ? ' ' + esc(d.stadurNr) : '') + '</span>' : '') +
       d.tenglar.map(function (a) { return '<a class="p2-merki" href="' + esc(a.href) + '" target="_blank" rel="noopener" title="' + esc(a.title) + '">' + esc(a.t) + '</a>'; }).join('') +
       (d.gatt && d.gatt.href ? '<a class="p2-merki" href="' + esc(d.gatt.href) + '" target="_blank" rel="noopener" title="Opna gáttina á þessa eign">' + esc(d.gatt.t) + '</a>' : '') +
       (d.plata ? '<span class="p2-plata" data-st="' + esc(d.plata.st) + '">' + esc(d.plata.t) + '</span>' : '') + '</div>' + samningsTakkar(d) + '</div>' +

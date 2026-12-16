@@ -291,6 +291,11 @@ var Companies = {
     // fyrstu tveir stafirnir eru 41 eða hærri. Einstaklingur fengi hlekk sem endar í 404.
     // 1819 er símaskrá og á við hvort tveggja.
     var ktTolur = String(c.kennitala || '').replace(/\D/g, '');
+    // 16.12.2026: staðarnúmerið (sama og fer á Payday sem „kt nr. N“) — aðeins þegar kennitalan á fleiri en einn stað.
+    var stadurNr = '';
+    if (c.stadur_nr != null && ktTolur.length === 10 && (+c.stadur_nr > 1 || (Companies.list || []).some(function (x) {
+      return x.id !== c.id && String(x.kennitala || '').replace(/\D/g, '') === ktTolur;
+    }))) stadurNr = ' <span class="co-banner-nr">nr. ' + (+c.stadur_nr) + '</span>';
     var ktMerki = '';
     if (ktTolur.length === 10) {
       var ktStrik = ktTolur.slice(0, 6) + '-' + ktTolur.slice(6);
@@ -345,7 +350,7 @@ var Companies = {
           '<div class="co-banner-mono">' + c.nafn.slice(0, 2).toUpperCase() + '</div>' +
           '<div style="min-width:0">' +
             '<div class="co-banner-name" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">' + nafn + ((window.RekstrarfelagBadge && (c.customer_base_id != null || c.kennitala)) ? RekstrarfelagBadge.html(c.kennitala, c.customer_base_id) : '') + '</div>' +
-            (kt ? '<div class="co-banner-kt">kt. ' + kt + ktMerki + '</div>' : '') +
+            (kt ? '<div class="co-banner-kt">kt. ' + kt + stadurNr + ktMerki + '</div>' : '') +
             '<div class="co-banner-facts">' +
               (addr    ? '<span><a href="' + addrMaps + '" data-adr-maps="1" target="_blank" rel="noopener" title="Opna heimilisfangi\u00f0 \u00ed Google Maps">\ud83d\udccd <b>' + addr + '</b></a></span>' : '') +
               (simi    ? '<span>\ud83d\udcde <a href="tel:' + simi + '">' + simi + '</a></span>' : '') +

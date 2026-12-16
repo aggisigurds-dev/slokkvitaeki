@@ -1239,6 +1239,7 @@
       sb.from('customer_documents')
         .select('id,doc_type,year,doc_date,customer_name,amount,file_name,drive_file_id,storage_path,source,vidskiptategund')
         .eq('fyrirtaeki_id', coId)
+        .neq('doc_type', 'adfangareikningur')   // reikningar TIL okkar eru ekki skjöl kúnnans
         .order('year', { ascending: false, nullsFirst: false })
         .order('doc_date', { ascending: false, nullsFirst: false })
         .limit(40)
