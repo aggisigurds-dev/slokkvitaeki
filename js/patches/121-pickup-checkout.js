@@ -104,6 +104,8 @@
 
     // Async: fetch the original sale row
     fetchSaleByNum(saleNum).then(sale => {
+      // Útgáfuvörn (8d0cbdfa): munað hvernig salan var þegar glugginn opnaðist — finalizePickup ber saman.
+      if (sale && window.SaleEditor && SaleEditor._utgafa) sale._utgafa = SaleEditor._utgafa(sale);
       // 2026-06-23: seed the editable "Athugasemd á reikning" from the sale's
       // own note (print ON by default). Done here (once per open) so re-renders
       // don't clobber the operator's edits.
@@ -1356,6 +1358,11 @@
       }
       else if (nu && nu.krafa_sendir_at && Date.now() - Date.parse(nu.krafa_sendir_at) < 3 * 60000) {
         throw new Error('Krafan fyrir ' + (nu.num || 'þessa sölu') + ' er í sendingu núna — bíðið augnablik og reynið aftur.');
+      }
+      // Útgáfuvörn: breytti önnur vél sölunni meðan glugginn var opinn má afhendingin ekki skrifa yfir það.
+      if (nu && sale._utgafa && window.SaleEditor && SaleEditor._breyttirReitir) {
+        const annars = SaleEditor._breyttirReitir(sale._utgafa, SaleEditor._utgafa(nu));
+        if (annars.length) throw new Error((nu.num || 'Salan') + ' breyttist annars staðar meðan glugginn var opinn (' + annars.join(', ') + '). Ekkert var vistað — lokaðu glugganum og opnaðu afhendinguna aftur.');
       }
     }
     let vidbot = null;
