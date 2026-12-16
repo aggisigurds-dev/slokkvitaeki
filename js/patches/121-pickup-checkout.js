@@ -1133,13 +1133,27 @@
         '<div style="font-weight:800;font-size:18px;color:#0f172a;text-align:right;border-top:2px solid #0f172a;padding-top:5px;margin-top:3px">' + esc(fmtKr(nu)) + '</div>' +
       '</div>';
   }
+  // 16.12.2026: athugasemdin byggir á röðinni eins og hún er í grunninum NÚNA, aldrei á afritinu sem glugginn geymdi —
+  // Payday, önnur vél eða kröfuyfirlitið geta hafa bætt við hana á meðan. Skrifað aðeins ef updated_at stendur óbreytt
+  // (solur_touch_updated_at); hreyfðist röðin á milli er lesið aftur.
+  async function baetaVidAthugasemd(SB, sale, vidbot) {
+    for (let tilraun = 0; tilraun < 3; tilraun++) {
+      const fr = await SB.from('solur').select('athugasemdir,updated_at').eq('id', sale.id).maybeSingle();
+      if ((fr && fr.error) || !(fr && fr.data)) throw new Error('Náði ekki að lesa athugasemd sölunnar — ekkert var vistað, reynið aftur.');
+      let q = SB.from('solur').update({ athugasemdir: (fr.data.athugasemdir || '') + vidbot }).eq('id', sale.id);
+      q = fr.data.updated_at == null ? q.is('updated_at', null) : q.eq('updated_at', fr.data.updated_at);
+      const r = await q.select('id');
+      if (r && r.error) throw r.error;
+      if (r && r.data && r.data.length) return;
+    }
+    throw new Error('Salan er að breytast annars staðar — ekkert var vistað, reynið aftur.');
+  }
   // Skrifar afhendingu á senda sölu: athugasemd á hana + (ef viðbót) ný sala. Skilar { vidbot: nýja salan | null }.
   async function vistaSendaSolu(SB, sale, o) {
     const sentNote = '\n⚠ Salan var þegar komin í Payday — línum og upphæð EKKI breytt við afhendingu' +
       (o.ekkiAfhent > 0 ? '; ' + o.ekkiAfhent + ' tæki fóru ekki út — kredit er ákvörðun Agnars (Kröfu-vinnugluggi)' : '') +
       ((o.extras || []).length ? '; viðbótin fór á nýja sölu' : '');
-    const r = await SB.from('solur').update({ athugasemdir: (sale.athugasemdir || '') + (o.ktAuditNote || '') + o.auditNote + sentNote }).eq('id', sale.id);
-    if (r && r.error) throw r.error;
+    await baetaVidAthugasemd(SB, sale, (o.ktAuditNote || '') + o.auditNote + sentNote);
     if (!(o.extras || []).length) return { vidbot: null };
     const v = vidbotarSala(o.extras, o.discountPct, o.discountKrManual);
     const greittNu = ['kort', 'reidufe', 'pening'].includes(String(o.payMethod || ''));

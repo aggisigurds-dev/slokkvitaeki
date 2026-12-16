@@ -450,9 +450,9 @@
   }
   // Dagur fyrir `dagar` dögum síðan sem 'YYYY-MM-DD' (til samanburðar við date-dálka).
   const dagurFyrir = dagar => { const d = new Date(); return dagsISO(new Date(d.getFullYear(), d.getMonth(), d.getDate() - dagar)); };
-  // Tæki í notkun = allt NEMA 'urelt' (sama sía og 153/DB.getOverdue). Hjálpari svo `status` standi ekki í sölukalli
+  // Tæki í notkun = allt NEMA 'urelt' og 'onytt' (sama sía og 153/DB.getOverdue). Hjálpari svo `status` standi ekki í sölukalli
   // (audit-solu-stada dæmir hvert status-gildi nálægt sölu-fyrirspurn eftir solur_status_check).
-  const virkTaeki = q => q.neq('status', 'urelt');
+  const virkTaeki = q => q.not('status','in','(urelt,onytt)');
   // Villa skilar null → „—“, aldrei „0“ (tómt svar og núll eru ekki það sama).
   const talaEdaStrik = n => (n == null ? '—' : tala(n));
 

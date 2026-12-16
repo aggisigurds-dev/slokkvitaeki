@@ -23,8 +23,10 @@ const ER_I_PAYDAY = (() => { const m = /function erIPayday\(sale\) \{[^\n]*\}/.e
 
 // Hermdur Supabase: hver keðja (from → update/insert → eq/in/select/single) er skráð og leysist með { error: null }.
 // `fersk` = röðin sem lestur á solur skilar (staðan í grunninum rétt fyrir skrif); `lesvilla` = lesturinn brestur.
-function hermdurSB({ fersk = null, lesvilla = null } = {}) {
+// `keppandi` = önnur vél skrifar á milli lesturs og skrifa: skilyrta uppfærslan hittir enga röð og næsti lestur sér hana.
+function hermdurSB({ fersk = null, lesvilla = null, keppandi = null } = {}) {
   const kollud = [];
+  let rod = fersk, eftir = keppandi;
   const SB = {
     from(tafla) {
       const k = { tafla, adgerd: null, gogn: null, sia: [] };
@@ -34,12 +36,18 @@ function hermdurSB({ fersk = null, lesvilla = null } = {}) {
         insert(g) { k.adgerd = 'insert'; k.gogn = g; return kedja; },
         select() { if (!k.adgerd) k.adgerd = 'select'; return kedja; },
         eq(a, b) { k.sia.push([a, b]); return kedja; },
+        is(a, b) { k.sia.push([a, b]); return kedja; },
         in(a, b) { k.sia.push([a, b]); return kedja; },
         single() { return kedja; },
         maybeSingle() { return kedja; },
         then(res, rej) {
           const les = k.adgerd === 'select' && tafla === 'solur';
-          return Promise.resolve({ error: les ? lesvilla : null, data: k.adgerd === 'insert' ? { id: 999, ...k.gogn, num: 'R-009999' } : (les ? fersk : null) }).then(res, rej);
+          let data = k.adgerd === 'insert' ? { id: 999, ...k.gogn, num: 'R-009999' } : (les ? rod : null);
+          if (k.adgerd === 'update' && tafla === 'solur') {
+            if (eftir) { rod = eftir; eftir = null; data = []; }
+            else data = [{ id: 41 }];
+          }
+          return Promise.resolve({ error: les ? lesvilla : null, data }).then(res, rej);
         },
       };
       return kedja;
@@ -62,7 +70,7 @@ function hlada(SB, an142, pdf) {
 }
 
 const SEND = { id: 41, num: 'R-000041', status: 'final', krafa_sent_at: '2026-11-01T10:00:00Z', customer_nafn: 'Prófun ehf', customer_id: 7,
-  linur: [{ desc: 'Yfirferð', qty: 2, unit_price_ex_vat: 1000, vsk_pct: 24 }], samtals: 2480, upphaed_an_vsk: 2000, vsk_upphaed: 480, afslattur: 0, athugasemdir: 'upphafleg' };
+  linur: [{ desc: 'Yfirferð', qty: 2, unit_price_ex_vat: 1000, vsk_pct: 24 }], samtals: 2480, upphaed_an_vsk: 2000, vsk_upphaed: 480, afslattur: 0, athugasemdir: 'upphafleg', updated_at: '2026-11-01T10:00:00.000001+00:00' };
 const JOB = { num: 'R-000041-V1', customer: 'Prófun ehf' };
 const UNITS = [{ checked: true, unit: { id: 1, serial: 'A1' } }, { checked: false, unit: { id: 2, serial: 'A2' } }];
 const EXTRA = [{ name: 'Nýtt 6 kg tæki', qty: 1, unit_price_ex_vat: 10000, vsk_pct: 24 }];
@@ -98,13 +106,13 @@ test('vidbotarSala: aðeins viðbótarlínur, afsláttur afhendingar á viðbót
 });
 
 test('finalizePickup á SENDA sölu: línum/upphæðum hennar aldrei breytt; viðbót á nýja sölu án num; tæki merkt', async () => {
-  const { SB, kollud } = hermdurSB(); const S = hlada(SB);
+  const { SB, kollud } = hermdurSB({ fersk: SEND }); const S = hlada(SB);
   await S.finalizePickup(JOB, SEND, UNITS, EXTRA, 'kort', null, null, 0, 0, '', false);
   const solur = kollud.filter((k) => k.tafla === 'solur');
   const upd = solur.filter((k) => k.adgerd === 'update');
   assert.equal(upd.length, 1, 'ein uppfærsla á sendu söluna');
   assert.deepEqual(Object.keys(upd[0].gogn), ['athugasemdir'], 'aðeins athugasemd — ekkert annað');
-  assert.deepEqual(upd[0].sia, [['id', 41]]);
+  assert.deepEqual(upd[0].sia, [['id', 41], ['updated_at', SEND.updated_at]], 'skrifar aðeins á þá útgáfu sem var lesin');
   for (const k of BANNAD) assert.ok(!(k in upd[0].gogn), k + ' má ekki skrifast á senda sölu');
   assert.match(upd[0].gogn.athugasemdir, /^upphafleg/);
   assert.match(upd[0].gogn.athugasemdir, /þegar komin í Payday/);
@@ -122,10 +130,10 @@ test('finalizePickup á SENDA sölu: línum/upphæðum hennar aldrei breytt; vi�
 });
 
 test('finalizePickup á SENDA sölu án viðbótar: engin ný sala; reikningur → viðbót ógreidd', async () => {
-  const a = hermdurSB(); const S = hlada(a.SB);
+  const a = hermdurSB({ fersk: SEND }); const S = hlada(a.SB);
   await S.finalizePickup(JOB, { ...SEND, dk_invoice_id: 12, krafa_sent_at: null }, UNITS.map((u) => ({ ...u, checked: true })), [], 'reikningur', null, null, 0, 0, '', false);
   assert.equal(a.kollud.filter((k) => k.tafla === 'solur' && k.adgerd === 'insert').length, 0);
-  const b = hermdurSB(); const S2 = hlada(b.SB);
+  const b = hermdurSB({ fersk: SEND }); const S2 = hlada(b.SB);
   await S2.finalizePickup(JOB, SEND, UNITS, EXTRA, 'reikningur', null, null, 0, 0, '', false);
   const ins = b.kollud.find((k) => k.tafla === 'solur' && k.adgerd === 'insert');
   assert.equal(ins.gogn.paid_at, null); assert.equal(ins.gogn.greitt_med, 'reikningur');
@@ -210,7 +218,37 @@ test('reiknings-PDF endurgerist þegar afhending breytir ósendri sölu — ekki
   const a = []; const S = hlada(hermdurSB().SB, false, a);
   await S.finalizePickup(JOB, { ...SEND, krafa_sent_at: null, status: 'final' }, UNITS, EXTRA, 'reikningur', null, null, 0, 0, '', false);
   assert.deepEqual(a, [41]);
-  const b = []; const S2 = hlada(hermdurSB().SB, false, b);
+  const b = []; const S2 = hlada(hermdurSB({ fersk: SEND }).SB, false, b);
   await S2.finalizePickup(JOB, SEND, UNITS, EXTRA, 'reikningur', null, null, 0, 0, '', false);
   assert.deepEqual(b, []);
+});
+
+// 16.12.2026: salan var þegar send þegar glugginn opnaði, en önnur vél bætti við athugasemd á meðan hann stóð opinn.
+// Áður skrifaði afhendingin gamla textann úr minni yfir þann nýja.
+test('send sala: athugasemd sem bættist við eftir að glugginn opnaði er ekki skrifuð yfir', async () => {
+  const nyrri = { ...SEND, athugasemdir: 'upphafleg\nnótan sem bættist við á meðan', updated_at: '2026-11-02T09:00:00+00:00' };
+  const { SB, kollud } = hermdurSB({ fersk: nyrri }); const S = hlada(SB);
+  await S.finalizePickup(JOB, SEND, UNITS, EXTRA, 'kort', null, null, 0, 0, '', false);
+  const upd = kollud.filter((k) => k.tafla === 'solur' && k.adgerd === 'update');
+  assert.equal(upd.length, 1);
+  assert.match(upd[0].gogn.athugasemdir, /^upphafleg\nnótan sem bættist við á meðan\n/);
+  assert.match(upd[0].gogn.athugasemdir, /þegar komin í Payday/);
+  assert.deepEqual(upd[0].sia, [['id', 41], ['updated_at', nyrri.updated_at]]);
+});
+
+test('send sala: breytist röðin milli lesturs og skrifa er lesið aftur; viðbótin verður aðeins ein', async () => {
+  const keppandi = { ...SEND, athugasemdir: 'upphafleg\nskrifað á milli', updated_at: '2026-11-03T09:00:00+00:00' };
+  const { SB, kollud } = hermdurSB({ fersk: SEND, keppandi }); const S = hlada(SB);
+  await S.finalizePickup(JOB, SEND, UNITS, EXTRA, 'kort', null, null, 0, 0, '', false);
+  const upd = kollud.filter((k) => k.tafla === 'solur' && k.adgerd === 'update');
+  assert.equal(upd.length, 2, 'fyrri tilraun hitti enga röð');
+  assert.match(upd[1].gogn.athugasemdir, /^upphafleg\nskrifað á milli\n/);
+  assert.equal(upd[1].gogn.athugasemdir.split('[Sótt ').length, 2, 'afhendingarlínan einu sinni');
+  assert.equal(kollud.filter((k) => k.tafla === 'solur' && k.adgerd === 'insert').length, 1);
+});
+
+test('send sala: náist ekki að lesa athugasemdina er ekkert skrifað og engin viðbót stofnuð', async () => {
+  const { SB, kollud } = hermdurSB({ fersk: null }); const S = hlada(SB);
+  await assert.rejects(() => S.finalizePickup(JOB, SEND, UNITS, EXTRA, 'kort', null, null, 0, 0, '', false), /Náði ekki að lesa athugasemd/);
+  assert.equal(kollud.filter((k) => k.adgerd === 'update' || k.adgerd === 'insert').length, 0);
 });

@@ -909,7 +909,7 @@ exports.handler = async (event) => {
         bru: siteIds.length ? g(`brunakerfi_skyrslur?fyrirtaeki_id=in.(${siteIds.join(',')})&select=fyrirtaeki_id,year,status,bunadur:data->bunadur&order=year.desc`) : null,
         facts: siteIds.length ? g(`arsskodun_report_facts?fyrirtaeki_id=in.(${idsQ})&select=fyrirtaeki_id,report_year,equipment,total_devices&order=report_year.desc`) : null,
         rollup: siteIds.length ? g(`v_uttaeki_fid_rollup?fyrirtaeki_id=in.(${idsQ})&select=fyrirtaeki_id,bsl`) : null,
-        taeki: siteIds.length ? g(`uttaeki?fyrirtaeki_id=in.(${siteIds.join(',')})&status=neq.urelt&select=fyrirtaeki_id,type,size,location,serial,last_insp,next_insp,status&order=type.asc,size.asc,location.asc&limit=5000`) : null,
+        taeki: siteIds.length ? g(`uttaeki?fyrirtaeki_id=in.(${siteIds.join(',')})&status=not.in.(urelt,onytt)&select=fyrirtaeki_id,type,size,location,serial,last_insp,next_insp,status&order=type.asc,size.asc,location.asc&limit=5000`) : null,
         teikn: siteIds.length ? g(`teikning_bord?company_id=in.(${siteIds.join(',')})&select=company_id,haedir,image_url,markers`) : null,
         beidni: g(`thjonustubeidni?source=eq.gatt&${BF('customer_base_id')}&status=in.(nytt,i_vinnslu)&deleted_at=is.null&select=fyrirtaeki_id`),
         kerfi: siteIds.length ? g(`v_stadur_kerfi?fyrirtaeki_id=in.(${idsQ})&select=fyrirtaeki_id,kerfi,til_stadar,skylt,krafa_heimild,krafa_url,skilyrdi,thjonustuadili`) : null,

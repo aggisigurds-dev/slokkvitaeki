@@ -168,7 +168,12 @@
         setTimeout(function () { SubRoutes.apply(); }, 250); return;
       }
       var w = window.open('', '_blank', 'width=900,height=1100');
-      if (!w) { alert('Vinsamlegast leyfðu sprettiglugga til að opna reikning.'); return; }
+      if (!w) {
+        // 16.12.2026 (e75441a1): opnað af hlekk utan appsins er enginn smellur og sprettigluggavörnin stöðvar —
+        // þá opnast salan inni í appinu í staðinn.
+        if (window.SaleEditor && typeof SaleEditor.openByNum === 'function') { SaleEditor.openByNum(String(num).trim()); return; }
+        alert('Vinsamlegast leyfðu sprettiglugga til að opna reikning.'); return;
+      }
       var r = await SB.from('solur').select('*').eq('num', String(num).trim()).maybeSingle();
       if (!r || r.error || !r.data) { w.close(); alert('Salan fannst ekki: ' + num); return; }
       var sale = r.data, cust = null;

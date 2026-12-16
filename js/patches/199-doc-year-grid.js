@@ -1055,7 +1055,7 @@
     if(!coId) return Promise.resolve(null);
     if(_uttNextCache[coId]!==undefined) return Promise.resolve(_uttNextCache[coId]);
     var sb=SB(); if(!sb) return Promise.resolve(null);
-    return sb.from('uttaeki').select('next_insp').eq('fyrirtaeki_id',coId).neq('status','urelt')
+    return sb.from('uttaeki').select('next_insp').eq('fyrirtaeki_id',coId).not('status','in','(urelt,onytt)')
       .not('next_insp','is',null).order('next_insp',{ascending:true}).limit(1)
       .then(function(r){
         var d=(r.data&&r.data[0]&&r.data[0].next_insp)||null;

@@ -814,7 +814,7 @@
           // með sér — arsskodun_customers[fid].equipment, talið upp úr úttektarskýrslu og
           // uppfært af ENGUM — stóð eftir sem talan á borðinu. Færist tæki eða hverfur fylgir
           // afritið ekki. TÓMUR PRÓFÍLL ER LÍKA SVAR: lifandi talan (uttaeki á fyrirtaeki_id,
-          // status <> 'urelt' — NÁKVÆMLEGA sami lykill og sama sía og loadActiveUnitsByFid
+          // status ekki urelt/onytt — NÁKVÆMLEGA sami lykill og sama sía og loadActiveUnitsByFid
           // gefur prófílnum) gildir hér eins og annars staðar.
           //
           // AFRITINU ER ALDREI EYTT (mælt: arsskodun_customers er skrifað úr 12 skrám og
@@ -1262,7 +1262,7 @@
     if (minni) {
       const byFid = {};
       minni.forEach(u => {
-        if (String(u.status) === 'urelt') return;
+        if (taekiUrNotkun(u.status)) return;
         if (u.fyrirtaeki_id == null) return;
         (byFid[u.fyrirtaeki_id] = byFid[u.fyrirtaeki_id] || []).push(u);
       });
@@ -1283,7 +1283,7 @@
         // var villan, ekki gögnin. Vörður: tools/audit-status-gildi.cjs.
         const { data, error } = await SB.from('uttaeki')
           .select('id,serial,type,size,client,status,fyrirtaeki_id')
-          .neq('status', 'urelt')
+          .not('status','in','(urelt,onytt)')
           .order('id')
           .range(from, from + page - 1);
         if (error || !data) break;
@@ -1319,7 +1319,7 @@
     if (minni2) {
       const m = {};
       minni2.forEach(u => {
-        if (String(u.status) === 'urelt') return;
+        if (taekiUrNotkun(u.status)) return;
         if (u.fyrirtaeki_id == null || u.next_insp == null) return;
         const k = u.fyrirtaeki_id;
         if (!m[k] || u.next_insp < m[k]) m[k] = u.next_insp;
@@ -1332,7 +1332,7 @@
       while (true) {
         const { data, error } = await SB.from('uttaeki')
           .select('fyrirtaeki_id,next_insp')
-          .neq('status', 'urelt')
+          .not('status','in','(urelt,onytt)')
           .not('next_insp', 'is', null)
           .not('fyrirtaeki_id', 'is', null)
           .order('id')

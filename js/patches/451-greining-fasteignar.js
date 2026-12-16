@@ -1162,7 +1162,7 @@
       ]);
       if (tb.error) throw tb.error;
       const radir = listi.slice(0, 12).map((co, i) => {
-        const tk = (uRadir || []).filter((x) => +x.fyrirtaeki_id === +co.id && String(x.status) !== 'urelt');
+        const tk = (uRadir || []).filter((x) => +x.fyrirtaeki_id === +co.id && !taekiUrNotkun(x.status));
         const sid = tk.map((x) => x.last_insp).filter(Boolean).sort().pop() || null;
         const bord = (tb.data || []).find((x) => +x.company_id === +co.id) || null;
         const st = fl[i] || null;

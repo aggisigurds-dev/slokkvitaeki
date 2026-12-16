@@ -46,7 +46,7 @@ var Companies = {
         // "Overdue" = active unit whose next inspection is in the past. Real status values
         // are 'active'/'geymsla'/etc. — there's no 'overdue' status string.
         var _today = new Date().toISOString().substring(0,10);
-        var ov = units.filter(function(u) { return u.status !== 'urelt' && u.next_insp && u.next_insp < _today; }).length;
+        var ov = units.filter(function(u) { return !taekiUrNotkun(u.status) && u.next_insp && u.next_insp < _today; }).length;
         var nafn = U.e(c.nafn);
         var simi = c.simi ? '<div class="company-meta">' + U.e(c.simi) + '</div>' : '';
         var addr = c.heimilisfang || c.heimilisFang || '';
@@ -99,7 +99,7 @@ var Companies = {
     if (this.currentId === c.id && this._detailUnits) return this._detailUnits;
     var all = (window.DB && DB.cache && DB.cache.units) || [];
     return all.filter(function(u) {
-      if (String(u.status) === 'urelt') return false;
+      if (taekiUrNotkun(u.status)) return false;
       return (u.fyrirtaeki_id != null) ? (+u.fyrirtaeki_id === +c.id) : (u.client === c.nafn);
     });
   },
@@ -266,7 +266,7 @@ var Companies = {
     // faldi þau áður fyrir slysni, auðkennis-sían gerir það ekki. Sama regla og
     // 129/168 nota (NONBILL) og audit-status-gildi ver.
     var units = ((window.DB && DB.cache && DB.cache.units) || []).filter(function(u) {
-      if (String(u.status) === 'urelt') return false;
+      if (taekiUrNotkun(u.status)) return false;
       return (u.fyrirtaeki_id != null) ? (u.fyrirtaeki_id === c.id) : (u.client === c.nafn);
     });
     this._detailUnits = units;

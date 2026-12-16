@@ -90,9 +90,9 @@
     const fid = (co.id != null && /^\d+$/.test(String(co.id))) ? co.id : null;
     const aFelag = (q) => (fid != null ? q.eq('fyrirtaeki_id', fid) : q.eq('client', co.nafn));
     const [ucountRes, ulastRes, uoverdueRes, salesRes] = await Promise.all([
-      aFelag(SB.from('uttaeki').select('id', { count: 'exact', head: true })),
-      aFelag(SB.from('uttaeki').select('last_insp,next_insp')).order('last_insp', { ascending: false, nullsFirst: false }).limit(1),
-      aFelag(SB.from('uttaeki').select('id', { count: 'exact', head: true })).lte('next_insp', today),
+      aFelag(SB.from('uttaeki').select('id', { count: 'exact', head: true }).not('status','in','(urelt,onytt)')),
+      aFelag(SB.from('uttaeki').select('last_insp,next_insp').not('status','in','(urelt,onytt)')).order('last_insp', { ascending: false, nullsFirst: false }).limit(1),
+      aFelag(SB.from('uttaeki').select('id', { count: 'exact', head: true }).not('status','in','(urelt,onytt)')).lte('next_insp', today),
       salesQ,
     ]);
 

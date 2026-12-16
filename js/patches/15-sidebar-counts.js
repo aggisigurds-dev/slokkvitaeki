@@ -100,7 +100,7 @@
       } else if (minniGilt && DB.cache && Array.isArray(DB.cache.units)) {
         var ovN = 0, dueN = 0;
         DB.cache.units.forEach(function (u) {
-          if (!u || String(u.status) === 'urelt' || !u.next_insp) return;
+          if (!u || taekiUrNotkun(u.status) || !u.next_insp) return;
           if (u.next_insp < today) ovN++;
           else if (u.next_insp <= d30) dueN++;
         });
@@ -115,13 +115,13 @@
       // Mælt fyrir breytingu: hjá SEX þeirra fer afleidda talan að stemma við
       // arsskodun-blobbinn sem þegar var réttur — sterkasta vísbendingin um að
       // sían var villan, ekki gögnin. Vörður: tools/audit-status-gildi.cjs.
-        .neq('status', 'urelt').lt('next_insp', today);
+        .not('status','in','(urelt,onytt)').lt('next_insp', today);
       const ovCount = ov.count || 0;
       if (ovCount > 0) {
         setBadge('field', ovCount, 'red');
       } else {
         const due = await sb.from('uttaeki').select('id', { count: 'exact', head: true })
-          .neq('status', 'urelt').gte('next_insp', today).lte('next_insp', d30);
+          .not('status','in','(urelt,onytt)').gte('next_insp', today).lte('next_insp', d30);
         setBadge('field', due.count || 0, 'orange');
       }
       }

@@ -162,12 +162,12 @@ async function keyraTool(name, input) {
       const blob = rows && rows.settings && rows.settings.arsskodun_customers;
       if (blob) ars = blob[String(id)] || null;
     } catch (_) {}
-    // Í notkun = status != 'urelt' (STADREYNDIR §7: uttaeki er TELJARI; fjöldinn
+    // Í notkun = hvorki 'urelt' né 'onytt' (STADREYNDIR §7: uttaeki er TELJARI; fjöldinn
     // á að stemma við nýjustu skýrsluna). Bili kallið skilum við null — ekki 0 —
     // svo líkanið segi „veit ekki" í stað þess að fullyrða „engin tæki".
     let taeki = null, taekiVilla = null;
     try {
-      taeki = await sb(`uttaeki?fyrirtaeki_id=eq.${id}&status=neq.urelt&select=type,size,status&limit=500`);
+      taeki = await sb(`uttaeki?fyrirtaeki_id=eq.${id}&status=not.in.(urelt,onytt)&select=type,size,status&limit=500`);
     } catch (e) { taekiVilla = String(e && e.message || e).slice(0, 160); }
     const minni = await sb(
       `assistant_memory?subject_type=eq.fyrirtaeki&subject_id=eq.${id}&active=is.true&select=fact,source,created_at&limit=20`

@@ -105,7 +105,7 @@
   ];
 
   function isUnitOk(u) {
-    return u.status !== 'urelt';
+    return !taekiUrNotkun(u.status);
   }
 
   function categorize(units) {

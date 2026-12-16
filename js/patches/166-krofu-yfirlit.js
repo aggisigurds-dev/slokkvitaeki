@@ -1919,6 +1919,7 @@
       </main></div></div>
       <div id="ky-bulkbar"></div>`;
 
+    if (window.TeyaBanki) TeyaBanki.setja(main);   // 16.12.2026 (12ba9ff2): posinn á móti bankanum (576)
     if (_aftur) _aftur();   // skrun + fókus aftur á sinn stað, í sama tifi og teikningin
     saekjaGreidslur(false); // síðustu greiðslur úr Payday (20 s þak; aðeins dálkurinn uppfærist)
 

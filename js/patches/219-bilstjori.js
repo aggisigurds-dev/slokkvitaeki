@@ -592,12 +592,13 @@
         q = (kt.length === 10) ? q.or('client.ilike.' + JSON.stringify(name) + ',client.eq.' + kt)
                                : q.ilike('client', name);
         const r = await q;
-        if (!r.error && Array.isArray(r.data)) return r.data;
+        // 16.12.2026: úrelt og ónýt tæki eru ekki á staðnum — sama sía og tækjalisti skrifstofunnar (224).
+        if (!r.error && Array.isArray(r.data)) return r.data.filter(u => !taekiUrNotkun(u.status));
       } catch (_) {}
     }
     const cache = (window.DB && DB.cache) || {};
-    if (cache.unitsByClient && cache.unitsByClient[name]) return cache.unitsByClient[name];
-    if (Array.isArray(cache.units)) return cache.units.filter(u => (u.client || '') === name);
+    if (cache.unitsByClient && cache.unitsByClient[name]) return cache.unitsByClient[name].filter(u => !taekiUrNotkun(u.status));
+    if (Array.isArray(cache.units)) return cache.units.filter(u => (u.client || '') === name && !taekiUrNotkun(u.status));
     return [];
   }
   async function saveUnitLocation(unitId, locText) {

@@ -71,7 +71,7 @@
     if (!coName && coId == null) return [];
     const units = (window.DB && window.DB.cache && window.DB.cache.units) || [];
     return units.filter(u => {
-      if (u.status === 'urelt') return false;
+      if (taekiUrNotkun(u.status)) return false;
       if (coId != null && u.fyrirtaeki_id != null) return +u.fyrirtaeki_id === +coId;
       return u.client === coName;
     });

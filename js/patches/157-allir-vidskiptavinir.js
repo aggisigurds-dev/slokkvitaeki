@@ -372,7 +372,7 @@
     const unitsByClient = {};
     const unitsByFid = {};
     units.forEach(u => {
-      if (u.status === 'urelt') return;
+      if (taekiUrNotkun(u.status)) return;
       if (u.fyrirtaeki_id != null) { unitsByFid[u.fyrirtaeki_id] = (unitsByFid[u.fyrirtaeki_id] || 0) + 1; return; }
       unitsByClient[u.client] = (unitsByClient[u.client] || 0) + 1;
     });
