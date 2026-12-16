@@ -519,8 +519,12 @@
     '#companies-main .p2-haus .p2-nm{flex:1 0 100%;order:1}' +
     '#companies-main .p2-haus .p2-mono{display:none}' +
     '#companies-main .p2-haus .p2-haus-adgerdir{min-width:0}' +
-    '#companies-main .p2-haus .p2-til{min-height:36px;padding-inline:9px}' +
-    '#companies-main .p2-haus .p2-thjonustustada{order:2;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))}' +
+    '#companies-main .p2-haus .p2-til{min-height:44px;min-width:44px;padding-inline:9px;justify-content:center}' +
+    /* 16.12.2026 (verkefni 3c2fe9ce): mest tvö þjónustukort í röð og löng heiti brotna — textinn flæddi út fyrir skjáinn */
+    '#companies-main .p2-haus .p2-thjonustustada{order:2;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(195px,calc(50% - 3px))),1fr))}' +
+    '#companies-main .p2-haus .p2-thjonustustada :is(.p2-skod,.p2-merkid) *{min-width:0;white-space:normal!important;overflow-wrap:break-word}' +
+    '#companies-main .p2-haus .p2-thjonustustada .t{letter-spacing:.02em!important}' +
+    '#companies-main .p2-haus ._sm-tk{min-height:44px}' +
     '#companies-main .p2-glugg{grid-template-columns:1fr;grid-template-rows:none;padding:10px 0}' +
     '#companies-main .p2-mynd,#companies-main .p2-athug,#companies-main .p2-d1,#companies-main .p2-d2,#companies-main .p2-d3{grid-column:1!important;grid-row:auto!important}' +
     '#companies-main .p2-mynd{order:4}#companies-main .p2-athug{order:5;margin-top:0;padding:10px 14px 14px}' +
@@ -555,7 +559,7 @@
     '#companies-main .p2-teikn .hl{flex-direction:column;gap:2px}' +
     '#companies-main ._afsl-box ._ahop-sel{max-width:100%;min-width:0;box-sizing:border-box}' +
     '#companies-main .p2-til{min-height:44px}' +
-    '#companies-main .p2-mynd .ram .chp{min-height:40px;padding:0 12px;font-size:12px}' +
+    '#companies-main .p2-mynd .ram .chp{min-height:44px;min-width:44px;padding:0 12px;font-size:12px}' +
     /* síminn: myndin efst, undir hausnum (Agnar 19.11.2026) */
     '#companies-main .p2-msimi{display:block;padding:12px 12px 4px;background:linear-gradient(180deg,#e8ebf0,#d6dbe3);border-top:1px solid #000}' +
     '#companies-main .p2-msimi .p2-mynd{padding:0}' +
