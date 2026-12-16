@@ -1,7 +1,8 @@
 // rafraent-stada.cjs — afhendingarstaða rafrænna reikninga fyrir SENDAR kröfur (verk e2aa1b5b). Lesið af Kröfu yfirliti (166).
 //
 //   GET /api/rafraent-stada?ids=1,2,3   (mest 100 sölur)  → { ok:true, stada:{ "<sölu-id>": { s, postur } } }
-//     s: 'hafnad'  Payday hafnaði XML við þessa sendingu (app_problems). postur: true = fór í pósti, false = aðeins krafa í banka.
+//     s: 'sent'    reikningurinn hefur verið sendur í tölvupósti (at): skráning /api/postur-senda eða Sent-mappan. Gengur fyrir öllu.
+//        'hafnad'  Payday hafnaði XML við þessa sendingu (app_problems). postur: true = fór í pósti, false = aðeins krafa í banka.
 //        'sleppt'  kennitalan hefur hafnað rafrænu (payday_rafraent_hafnad) → XML ekki reynt.
 //        'bidur'   Payday tók við rafræna reikningnum. Móttaka ÓSTAÐFEST.
 //        'drog'    aðeins drög í Payday — ekkert farið.
@@ -20,8 +21,26 @@ const HAMARK = 100;
 
 const kt10 = (v) => { const d = String(v || '').replace(/\D/g, ''); return d.length === 10 && d !== '9999999999' ? d : ''; };
 
-function meta(sala, { hofnun, minni, drog } = {}) {
+const INNANHUSS = /@(eldklar|brunaholf)\.is$/i;
+// Úr Sent-möppunni: númer → nýjasti sendingartími reiknings-PDF út úr húsi. Ólæsilegur viðtakandi telst sendur (tvísending er verri).
+function sentUrMoppu(rodir) {
+  const ut = new Map();
+  rodir.forEach((r) => {
+    const til = String(r.to_addresses || '').match(/[^\s<>,;"'()[\]]+@[^\s<>,;"'()[\]]+/g) || [];
+    if (til.length && til.every((x) => INNANHUSS.test(x))) return;
+    [].concat(r.attachment_names || []).forEach((nafn) => {
+      const m = /reikning[^\\/]*?(R-\d{6})/i.exec(String(nafn));
+      if (!m) return;
+      const n = m[1].toUpperCase();
+      if (!ut.has(n) || Date.parse(r.received_at) > Date.parse(ut.get(n))) ut.set(n, r.received_at);
+    });
+  });
+  return ut;
+}
+
+function meta(sala, { hofnun, minni, drog, sent: sentPostur } = {}) {
   if (!sala || !sala.krafa_sent_at) return null;
+  if (sentPostur) return { s: 'sent', postur: true, at: sentPostur };
   if (drog) return { s: 'drog', postur: null };
   const sent = Date.parse(sala.krafa_sent_at);
   if (hofnun && Date.parse(hofnun.ts) >= sent - SVIGRUM_MS) {
@@ -40,7 +59,7 @@ async function lesa(qs) {
 }
 
 async function stadaSolna(ids) {
-  const solur = await lesa('solur?id=in.(' + ids.join(',') + ')&select=id,customer_id,customer_kt,krafa_sent_at,dk_invoice_id');
+  const solur = await lesa('solur?id=in.(' + ids.join(',') + ')&select=id,num,created_at,customer_id,customer_kt,krafa_sent_at,dk_invoice_id');
   const sendar = solur.filter((s) => s.krafa_sent_at);
   if (!sendar.length) return {};
   // kennitalan eins og payday-push finnur hana: af sölunni, annars af staðnum
@@ -51,16 +70,22 @@ async function stadaSolna(ids) {
   const fingur = sendar.map((s) => '"payday_xml_hafnad|' + s.id + '"').join(',');
   const kts = [...new Set(sendar.map(ktSolu).filter(Boolean))];
   const paydayId = sendar.map((s) => String(s.dk_invoice_id || '')).filter((x) => /^[0-9a-f-]{36}$/i.test(x));
-  const [hafnanir, minni, drog] = await Promise.all([
+  const numer = [...new Set(sendar.map((s) => String(s.num || '')).filter((n) => /^R-\d{6}$/.test(n)))];
+  const fra = sendar.map((s) => s.created_at || s.krafa_sent_at).sort()[0];
+  const [hafnanir, minni, drog, skrad, moppa] = await Promise.all([
     lesa('app_problems?kind=eq.payday_xml_hafnad&fingerprint=in.(' + encodeURIComponent(fingur) + ')&select=fingerprint,ts,detail&order=ts.asc'),
     kts.length ? lesa('payday_rafraent_hafnad?kt=in.(' + kts.join(',') + ')&virkt=is.true&select=kt,fyrst_hafnad_at') : [],
     paydayId.length ? lesa('payday_invoices_slokk?payday_id=in.(' + paydayId.join(',') + ')&status=eq.DRAFT&select=payday_id') : [],
+    numer.length ? lesa('app_kv?key=in.(' + encodeURIComponent(numer.map((n) => '"reikningur_sendur:' + n + '"').join(',')) + ')&select=key,value') : [],
+    lesa('email_digest?folder=eq.SENT&has_attachment=is.true&received_at=gte.' + encodeURIComponent(fra) + '&select=received_at,to_addresses,attachment_names&order=received_at.desc&limit=1000'),
   ]);
+  const sendirPostar = sentUrMoppu(moppa);
+  skrad.forEach((r) => { const n = String(r.key).split(':')[1], at = r.value && r.value.at; if (at && !(Date.parse(sendirPostar.get(n)) > Date.parse(at))) sendirPostar.set(n, at); });
   const hofnunFyrir = new Map(); hafnanir.forEach((h) => hofnunFyrir.set(String(h.fingerprint).split('|')[1], h)); // nýjasta vinnur
   const minniFyrir = new Map(minni.map((m) => [m.kt, m]));
   const drogin = new Set(drog.map((d) => String(d.payday_id)));
   const ut = {};
-  sendar.forEach((s) => { ut[s.id] = meta(s, { hofnun: hofnunFyrir.get(String(s.id)), minni: minniFyrir.get(ktSolu(s)), drog: drogin.has(String(s.dk_invoice_id)) }); });
+  sendar.forEach((s) => { ut[s.id] = meta(s, { hofnun: hofnunFyrir.get(String(s.id)), minni: minniFyrir.get(ktSolu(s)), drog: drogin.has(String(s.dk_invoice_id)), sent: sendirPostar.get(String(s.num || '')) }); });
   return ut;
 }
 

@@ -108,6 +108,29 @@ test('grunnurinn niðri: pósturinn fer samt', async () => {
   assert.strictEqual(sent.length, 1);
 });
 
+test('sendur reikningur skráist undir númerinu — aðeins þegar hann fór og út úr húsi (verk e2aa1b5b)', async () => {
+  const merki = () => [...kv.keys()].filter((k) => k.startsWith('reikningur_sendur:'));
+  nytt();
+  await senda(postur);
+  assert.deepStrictEqual(merki(), ['reikningur_sendur:R-009001']);
+  const rod = kv.get('reikningur_sendur:R-009001');
+  assert.deepStrictEqual(Object.keys(rod.value), ['at'], 'engin netföng geymd');
+  for (const [hvad, b, g] of [
+    ['aðeins innanhúss', { to: ['bokhald@eldklar.is', 'slokkvitaeki@brunaholf.is'] }],
+    ['skýrsla, ekki reikningur', { attachments: [{ filename: 'Skýrsla 2026.pdf', content: 'A'.repeat(400) }] }],
+    ['prufa', { prufa: true }],
+    ['hafnað', {}, { status: 422, json: { error: 'ATTACHMENTS_FAILED' } }],
+    ['viðhengi vantaði', {}, { status: 200, json: { ok: true, warnings: ['Reikningur R-009001.pdf'] } }],
+  ]) {
+    nytt(); if (g) gmail = () => g;
+    await senda({ ...postur, ...b });
+    assert.deepStrictEqual(merki(), [], hvad);
+  }
+  nytt();
+  await senda({ ...postur, to: 'bokhald@eldklar.is, kunni@daemi.is' });
+  assert.deepStrictEqual(merki(), ['reikningur_sendur:R-009001'], 'einn viðtakandi utan húss nægir');
+});
+
 test('254: AppMail spyr við TVISENDING og sendir aðeins aftur þegar svarað er já', async () => {
   for (const ja of [false, true]) {
     const koll = [];

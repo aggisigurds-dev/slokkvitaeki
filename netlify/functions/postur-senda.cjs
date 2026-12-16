@@ -87,6 +87,23 @@ async function merkja(lykill, stada, laus) {
   } catch (_) { /* merkingin má aldrei fella svarið */ }
 }
 
+// ── SENDUR REIKNINGUR (verk e2aa1b5b) ─────────────────────────────────────────────────────────────────────────
+// Fari reiknings-PDF út skráist tíminn undir númerinu, svo Kröfu yfirlit (166, /api/rafraent-stada) hætti að ráðleggja
+// sendingu sem er þegar farin. Aðeins númer og tími (engin netföng), aðeins ef viðtakandi er utan fyrirtækjanna.
+const INNANHUSS = /@(eldklar|brunaholf)\.is>?\s*$/i;
+function sendirReikningar(b) {
+  const til = [].concat(b.to || [], b.cc || [], b.bcc || []).flatMap((x) => String(x).split(/[,;]/)).map((x) => x.trim()).filter(Boolean);
+  if (!til.some((x) => !INNANHUSS.test(x))) return [];
+  const m = [].concat(b.attachments || []).map((a) => /reikning[^\\/]*?(R-\d{6})/i.exec(String((a && a.filename) || ''))).filter(Boolean);
+  return [...new Set(m.map((x) => x[1].toUpperCase()))];
+}
+async function skraReikninga(numer) {
+  const nuna = new Date().toISOString();
+  await Promise.all(numer.map((n) => kv('', { method: 'POST', headers: { prefer: 'resolution=merge-duplicates,return=minimal' },
+    body: JSON.stringify({ key: 'reikningur_sendur:' + n, value: { at: nuna }, updated_at: nuna }) }, 700)
+    .catch((e) => console.warn('[postur-senda] sendur reikningur skráðist ekki:', String((e && e.message) || e).slice(0, 120)))));
+}
+
 function tviSvar(t) {
   const lidid = t.sek < 90 ? t.sek + ' sek.' : Math.round(t.sek / 60) + ' mín.';
   const hvad = t.stada === 'sendur' ? 'fór fyrir ' + lidid
@@ -106,11 +123,12 @@ exports.handler = async (event) => {
   const toki = await HUB.posturToki();
   if (!toki) return P.json(503, { error: 'POSTUR_TOKI', message: 'Náði ekki í póstlykilinn — reyndu aftur eftir smá stund. Pósturinn var EKKI sendur.' });
   const hausar = { [HAUS]: toki, 'user-agent': 'slokkvitaeki-postur-senda' };
-  let body = null, lykill = null;
+  let body = null, lykill = null, reikningar = [];
   if (event.httpMethod === 'POST') {
     body = event.isBase64Encoded ? Buffer.from(event.body || '', 'base64').toString('utf8') : (event.body || '{}');
     let b = null;
     try { b = JSON.parse(body); } catch (_) { /* ólæsilegt fer óbreytt áfram — gmail-send hafnar því sjálfur */ }
+    if (b && !b.prufa) reikningar = sendirReikningar(b);
     if (b && !b.prufa && b.to && b.subject != null) {
       const aftur = b.senda_aftur === true;
       if ('senda_aftur' in b) { delete b.senda_aftur; body = JSON.stringify(b); }
@@ -150,7 +168,10 @@ exports.handler = async (event) => {
   // allt annað er óvíst og heldur lyklinum
   const sendur = r.status >= 200 && r.status < 300 && !!pj0 && !pj0.error;
   const hafnad = (r.status >= 400 && r.status < 500) || !!(pj0 && pj0.error === 'AUTH_UNAVAILABLE');
-  await merkja(lykill, sendur ? 'sendur' : (hafnad ? 'hafnad' : 'ovist'), hafnad);
+  await Promise.all([ // samhliða: bætir engu við tímann sem fallið hefur
+    merkja(lykill, sendur ? 'sendur' : (hafnad ? 'hafnad' : 'ovist'), hafnad),
+    sendur && !(pj0.warnings && pj0.warnings.length) ? skraReikninga(reikningar) : null,
+  ]);
   // Heilsupróf: tekur brunaholf við tóka héðan? (sendir ekkert; svarið sést þótt gmail-send sé enn opið)
   if (event.httpMethod === 'POST' && /"prufa"\s*:\s*true/.test(String(event.body || ''))) {
     try {

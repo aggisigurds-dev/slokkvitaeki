@@ -1380,7 +1380,7 @@
       : '<button type="button" class="_ky-skyrsla kym-doc is-missing" data-id="' + s.id + '" data-missing="1" title="Engin ' + skyrslaNafn(s).toLowerCase() + ' fundin fyrir ' + esc(res.year) + '">' + MIC.clip + '<span>Skýrsla</span></button>';
   }
   // ── Afhendingarstaða rafræna reikningsins (verk e2aa1b5b) — AÐEINS LESTUR, /api/rafraent-stada ──
-  // Merki á senda kröfu: hafnað / ekki rafrænt / óstaðfest, með því sem hægt er að gera. „Móttekið" er ekki til: engin
+  // Merki á senda kröfu: sent í pósti / hafnað / ekki rafrænt / óstaðfest, með því sem hægt er að gera. „Móttekið" er ekki til: engin
   // kvittun frá miðlara berst kerfinu. Bregðist sóknin stendur listinn óbreyttur (engin merki).
   const AFH_BUNKI = 100;
   function afhReitur(s) {
@@ -1393,6 +1393,10 @@
   }
   function afhMerki(v, s) {
     if (!v) return null;
+    if (v.s === 'sent') {
+      const d = new Date(v.at), t2 = n => String(n).padStart(2, '0'), dags = t2(d.getDate()) + '.' + t2(d.getMonth() + 1);
+      return { texti: '✉ Sent ' + dags, litur: ['#0b6b3a', '#e3f4ea'], skyring: 'Reikningurinn var sendur í tölvupósti ' + dags + '.' + d.getFullYear() + '.\n\nEkki senda hann aftur nema viðskiptavinurinn biðji um það.' };
+    }
     const netfang = afhNetfang(s);
     const senda = netfang
       ? 'Netfang er skráð (' + netfang + '): sendu reikninginn með „Senda".'
@@ -1417,6 +1421,14 @@
       el.hidden = false;
       el.onclick = () => alert((s.num || '') + ' — afhending\n\n' + m.skyring);
     });
+  }
+  // Strax eftir „Senda": merkið víkur (ráðleggingin gæti verið orðin röng) og staðan er lesin upp á nýtt.
+  function afhEftirSendingu(id) {
+    const main = document.getElementById('ky-main');
+    if (!main) return;
+    main.querySelectorAll('._ky-afh[data-id="' + id + '"]').forEach(el => { el.hidden = true; el.style.display = 'none'; el.onclick = null; });
+    _state.afh = null;
+    fyllaAfhendingu(main);
   }
   async function fyllaAfhendingu(main) {
     const cache = _state.afh || (_state.afh = new Map());
@@ -2304,7 +2316,7 @@
         const res = resolveSkyrsla(s);
         const nr = s.num || '';
         const email = await emailForSale(s);
-        ReceiptSender.compose({ kodi: 'SV-02',
+        const sendi = await ReceiptSender.compose({ kodi: 'SV-02',
           title: 'Senda — ' + (s.customer_nafn || ''),
           to: email,
           subject: 'Reikningur ' + nr + ' — Slökkvitæki ehf',
@@ -2317,6 +2329,7 @@
               build: () => skyrslaAttachment(res) },
           ],
         });
+        if (sendi) afhEftirSendingu(s.id);
       });
     });
     main.querySelectorAll('._ky-nyjan').forEach(b => {

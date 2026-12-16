@@ -29,6 +29,40 @@ test('flokkun: hafnað, sleppt, óstaðfest, drög, óþekkt — aldrei „mótt
   assert.strictEqual(F.meta(sala({ krafa_sent_at: '2026-09-01T10:00:00+00:00' })).s, 'othekkt');
 });
 
+test('sendur reikningur („Senda") tekur við af „fór ekki" og „hafnað" — engin ráðlegging um aðra sendingu', async () => {
+  const gamla = { krefjast: H.krefjastStarfsmanns, get: P.sbGet };
+  const svar = (rows) => Promise.resolve({ ok: true, json: () => Promise.resolve(rows) });
+  const num = (i) => 'R-00900' + i;
+  P.sbGet = (qs) => {
+    const tafla = qs.split('?')[0];
+    if (tafla === 'solur') return svar([1, 2, 3, 4].map((i) => sala({ id: i, num: num(i), customer_kt: '000000-0001', created_at: '2026-12-09T09:00:00+00:00' })));
+    if (tafla === 'app_problems') return svar([1, 2, 3, 4].map((i) => ({ fingerprint: 'payday_xml_hafnad|' + i, ...hofnun('búinn til ÁN XML og EKKI sendur í pósti (ekkert netfang)') })));
+    if (tafla === 'app_kv') { assert.match(decodeURIComponent(qs), /"reikningur_sendur:R-009001"/); return svar([{ key: 'reikningur_sendur:' + num(1), value: { at: '2026-12-11T12:00:00.000Z' } }]); }
+    if (tafla === 'email_digest') {
+      assert.match(qs, /folder=eq\.SENT/);
+      return svar([
+        { received_at: '2026-12-10T11:00:00+00:00', to_addresses: '"Kúnni" <kunni@daemi.is>', attachment_names: ['Reikningur R-009002.pdf'] },
+        { received_at: '2026-12-10T11:00:00+00:00', to_addresses: 'bokhald@eldklar.is', attachment_names: ['Reikningur R-009003.pdf'] },   // aðeins innanhúss
+        { received_at: '2026-12-10T11:00:00+00:00', to_addresses: 'kunni@daemi.is', attachment_names: ['Skýrsla R-009004.pdf'] },        // ekki reikningur
+      ]);
+    }
+    return svar([]);
+  };
+  H.krefjastStarfsmanns = async () => null;
+  try {
+    const r = await F.handler({ httpMethod: 'GET', queryStringParameters: { ids: '1,2,3,4' } });
+    const st = JSON.parse(r.body).stada;
+    assert.deepStrictEqual(st[1], { s: 'sent', postur: true, at: '2026-12-11T12:00:00.000Z' });
+    assert.deepStrictEqual(st[2], { s: 'sent', postur: true, at: '2026-12-10T11:00:00+00:00' });
+    assert.deepStrictEqual(st[3], { s: 'hafnad', postur: false });
+    assert.deepStrictEqual(st[4], { s: 'hafnad', postur: false });
+    // bregðist lesturinn á sendingunum fæst ekkert merki (frekar en röng ráðlegging)
+    const gervi = P.sbGet;
+    P.sbGet = (qs) => (qs.startsWith('email_digest') ? Promise.resolve({ ok: false, status: 500 }) : gervi(qs));
+    assert.strictEqual((await F.handler({ httpMethod: 'GET', queryStringParameters: { ids: '1' } })).statusCode, 502);
+  } finally { H.krefjastStarfsmanns = gamla.krefjast; P.sbGet = gamla.get; }
+});
+
 test('handler: aðeins starfsfólk, aðeins GET, aðeins lestur', async () => {
   const gamla = { krefjast: H.krefjastStarfsmanns, get: P.sbGet, post: P.sbPost, patch: P.sbPatch };
   const lesid = [];
@@ -42,6 +76,7 @@ test('handler: aðeins starfsfólk, aðeins GET, aðeins lestur', async () => {
     if (tafla === 'app_problems') return svar([{ fingerprint: 'payday_xml_hafnad|1', ...hofnun('búinn til ÁN XML og sendur í pósti.') }]);
     if (tafla === 'payday_rafraent_hafnad') return svar([{ kt: '0000000002', fyrst_hafnad_at: '2026-11-20T00:00:00+00:00' }]);
     if (tafla === 'payday_invoices_slokk') return svar([]);
+    if (tafla === 'app_kv' || tafla === 'email_digest') return svar([]);
     throw new Error('óvænt tafla ' + tafla);
   };
   try {
