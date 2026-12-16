@@ -2360,6 +2360,15 @@ console.log('[patch-master] loaded with all fixes');
 
 /* Quick-Inspect: Mark all company devices as inspected today */
 (function(){
+  // 16.12.2026 (9c190ea1): „Merkja skoðun" setur AÐEINS skoðunardagsetningar á tæki ÞESSA staðar sem eru í notkun.
+  // Áður var skrifað á öll tæki með sama nafni og status:'active' fylgdi — úrelt og ónýt tæki lifnuðu við.
+  async function merkjaSkodud(sb, coId, nafn, dags, naest){
+    var skrifa = function(){ return sb.from('uttaeki').update({last_insp:dags, next_insp:naest}).or('status.is.null,status.not.in.("urelt","onytt","geymsla","disposed")'); };
+    var r = await skrifa().eq('fyrirtaeki_id', coId);
+    if(!r.error && nafn) r = await skrifa().is('fyrirtaeki_id', null).eq('client', nafn);   // eldri tæki án auðkennis
+    return r;
+  }
+  window._merkjaSkodud = merkjaSkodud;
   function addQuickInspect(){
     var main = document.getElementById('companies-main');
     if(!main) return;
@@ -2435,11 +2444,11 @@ console.log('[patch-master] loaded with all fixes');
       var today = yr + '-' + mo + '-01';
       var next  = (yr + 1) + '-' + mo + '-01';
       var lbl   = MONTHS_IS[+mo - 1] + ' ' + yr;
-      if(!await Confirm.show('Merkja \u00f6ll t\u00e6ki hj\u00e1 "'+co.nafn+'" sem sko\u00f0u\u00f0 \u00ed '+lbl+'?\n\nS\u00ed\u00f0asta sko\u00f0un: '+today+'\nN\u00e6sta sko\u00f0un: '+next)) return;
+      if(!await Confirm.show('Merkja \u00f6ll t\u00e6ki hj\u00e1 "'+co.nafn+'" sem sko\u00f0u\u00f0 \u00ed '+lbl+'?\n\nS\u00ed\u00f0asta sko\u00f0un: '+today+'\nN\u00e6sta sko\u00f0un: '+next+'\n\n\u00darelt og \u00f3n\u00fdt t\u00e6ki og t\u00e6ki \u00ed geymslu eru ekki snert.')) return;
       btn.disabled = true;
       btn.textContent = '\u23f3 Uppf\u00e6ri...';
       try{
-        var r = await window.DB.sb.from('uttaeki').update({last_insp:today, next_insp:next, status:'active'}).eq('client',co.nafn);
+        var r = await merkjaSkodud(window.DB.sb, coId, co.nafn, today, next);
         if(r.error) throw r.error;
         // Festa mánuðinn á ferðina svo reikningur og úttektarskýrsla segi það sama.
         tripSet({ skodun_ym: mSel.value, skodun_manudur: MONTHS_IS[+mo - 1] });
