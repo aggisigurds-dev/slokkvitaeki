@@ -2226,6 +2226,30 @@
     return Promise.race([Promise.resolve(AS.load()).catch(() => {}), new Promise(r => setTimeout(r, 2000))]);
   }
 
+  // 16.12.2026 (verk 7a3ee318, mælt á 390 px): vafrinn geymir skrun listans meðan hann er falinn en skilar því í stærð
+  // síðunnar sem verið var á (333: spjaldið er í 0,7), svo „Til baka" lenti 739 px neðar. Staðan er því geymd meðan
+  // listinn sést (spjaldið opnast líka framhjá switchView) og sett aftur þegar stærðin er komin.
+  let _skrun = null;
+  document.addEventListener('scroll', e => {
+    const v = e.target;
+    if (v && v.id === VIEW_ID && v.getClientRects().length) _skrun = v.scrollTop;
+  }, { capture: true, passive: true });
+  function skilaSkruni() {
+    const y = _skrun;
+    if (y == null) return;
+    let notandi = false;
+    const hlusta = () => { notandi = true; };
+    const atburdir = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+    atburdir.forEach(a => window.addEventListener(a, hlusta, { passive: true, capture: true }));
+    const rett = () => {
+      const v = document.getElementById(VIEW_ID);
+      if (!notandi && v && v.getClientRects().length && Math.abs(v.scrollTop - y) > 1) v.scrollTop = y;
+    };
+    requestAnimationFrame(rett);   // eftir alla vafninga switchView (333 setur stærðina) og fyrir málun
+    setTimeout(rett, 150);
+    setTimeout(() => { rett(); atburdir.forEach(a => window.removeEventListener(a, hlusta, { capture: true })); }, 600);
+  }
+
   async function show(urVinnu) {
     ensureView();
     const main = document.getElementById('ars-main');
@@ -2241,6 +2265,7 @@
     // rebuild of 743 rows.
     if (_rendered && document.getElementById('_ars-search')) {
       if (valBreytt) { try { render(); } catch (_) {} }
+      else skilaSkruni();
       fyrstaBordHledsla();
       return;
     }

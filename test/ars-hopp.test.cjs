@@ -2,6 +2,7 @@
 //   153  bakkið af fyrirtækjaspjaldinu skipti um síu á listanum (fyrsta teikningin las valið áður en það barst)
 //   404  hausreitir teknir úr tækjalistanum áður en skrunstaðan var geymd → prófíllinn færðist 50 px
 //   421  prófíllinn byggður frá grunni eftir vistun sölu → skruntalan stóð en efnið hentist til
+//   153  á síma kom listinn aftur undir stærð fyrirtækjaspjaldsins (333) → „Til baka" lenti 739 px neðar (390 px)
 // Kóðinn er lesinn úr pöppunum sjálfum og keyrður með lágmarks-DOM. Öll gögn eru tilbúin.
 'use strict';
 const test = require('node:test');
@@ -37,9 +38,10 @@ function arsHermir() {
   let komnar = false;   // þjónsstillingarnar berast ekki fyrr en beðið er um þær
   const teiknad = [];
   const state = { months: [], search: '' };
+  const hlustarar = {}, bidur = [];   // skrun-hlustun skjalsins; rammar og tímamælar sem keyrðir eru með keyra()
   const snap = { list: [{ id: 1 }] };
   const ctx = {
-    console, setTimeout: () => 0, Promise, JSON, Object, Set,
+    console, setTimeout: (f) => { bidur.push(f); return 0; }, requestAnimationFrame: (f) => bidur.push(f), Math, Promise, JSON, Object, Set,
     VIEW_ID: 'view-arsskodun', NAV_KEY: 'arsskodun', state,
     _cache: { list: [], byId: {} },
     lesaVal: () => JSON.parse(JSON.stringify(komnar ? vistad : { months: [] })),
@@ -51,14 +53,17 @@ function arsHermir() {
     document: {
       getElementById: (id) => (id === 'ars-main' ? { innerHTML: '', querySelector: () => null } : id === '_ars-search' ? (teiknad.length ? {} : null) : synir[id] || null),
       querySelectorAll: (val) => (val === '.vnav-btn' ? [] : Object.values(synir)),
-      addEventListener() {},
+      addEventListener: (nafn, f) => { hlustarar[nafn] = f; },
     },
-    window: { App: { switchView(v) { Object.values(synir).forEach((s) => { s.synilegt = s.id === 'view-' + v; }); } }, AppSettings: { isLoaded: () => komnar, load: async () => { komnar = true; } } },
+    window: { App: { switchView(v) { Object.values(synir).forEach((s) => { s.synilegt = s.id === 'view-' + v; }); } }, AppSettings: { isLoaded: () => komnar, load: async () => { komnar = true; } },
+      addEventListener() {}, removeEventListener() {} },
   };
   vm.createContext(ctx);
   vm.runInContext(kodi, ctx);
   ctx.__ars.patch();
-  return { App: ctx.window.App, vistad, teiknad, synir, state };
+  const keyra = () => { bidur.splice(0).forEach((f) => f()); };
+  const skruna = (y) => { const v = synir['view-arsskodun']; v.scrollTop = y; if (hlustarar.scroll) hlustarar.scroll({ target: v }); };
+  return { App: ctx.window.App, vistad, teiknad, synir, state, keyra, skruna };
 }
 
 test('153: fyrsta teikningin notar vistaða síuvalið, ekki það sem lesið var áður en það barst', async () => {
@@ -85,6 +90,19 @@ test('153: bakkið af spjaldi eða úr sölu skiptir ekki um lista, opnun annars
   h.App.switchView('arsskodun');
   await bid();
   assert.deepEqual(h.teiknad.at(-1), [3]);
+});
+
+test('153: bakkið skilar listanum á sama stað þótt vafrinn setji hann í stærð spjaldsins', async () => {
+  const h = arsHermir();
+  h.App.switchView('arsskodun');
+  await bid(); await bid();
+  const v = h.synir['view-arsskodun'];
+  h.skruna(1725);
+  h.App.switchView('companies');
+  v.classList.add = () => { v.synilegt = true; v.scrollTop = 2464; };   // Chrome: geymda staðan / 0,7 meðan stærðin er enn spjaldsins
+  h.App.switchView('arsskodun');
+  h.keyra();
+  assert.equal(v.scrollTop, 1725);
 });
 
 // ── 404 ──────────────────────────────────────────────────────────────────
