@@ -161,6 +161,11 @@
     // Tvö aukaauðkenni: 410 setur flex:0 0 auto með fimm. Breiddin fylgir heitinu (flex:1 1 auto) svo ekkert klippist.
     K + A + '#_app-nav._med-meira button' + P4 + ':not(#_p353m):not(#_p353n){flex:1 1 auto!important;min-width:52px!important;font-size:12.5px!important;padding-left:3px!important;padding-right:3px!important}',
     K + A + '#_app-nav._med-meira' + P4 + ':not(#_p353m){gap:4px!important;padding-left:6px!important;padding-right:6px!important}',
+    // Öpp á raunbreidd símans (Slökkvitæki-appið, og öll öpp með ?breidd=mjo) fá ekki króm-zoomið: þar skrunaði stikan
+    // og „Meira" sást 21 af 64 px á 360 (mælt). Sömu hlutföll, 11,5 px letur svo fimm heiti rúmist.
+    '@media (max-width:520px){' + A + '#_app-nav._med-meira button' + P4 + ':not(#_p353m):not(#_p353n){flex:1 1 auto!important;min-width:52px!important;font-size:11.5px!important;padding-left:3px!important;padding-right:3px!important}'
+      + A + '#_app-nav._med-meira' + P4 + ':not(#_p353m){gap:4px!important;padding-left:6px!important;padding-right:6px!important}}',
+    '@media (max-width:370px){' + A + '#_app-hdr .nm' + P4 + '{font-size:14px!important;gap:6px!important}}',   // „Slökkvitæki" missti síðasta stafinn á 360
   ].join('\n');
 
   function mountCss() {
