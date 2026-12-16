@@ -562,6 +562,7 @@
       <div class="stk-spj-mid">
         <div class="stk-spj-magn${tomt || lagt ? ' stk-spj-magn--rautt' : ''}">${otalid ? '<em>ótalið</em>' : esc(String(i.magn))}<span>${esc(i.eining || 'stk')}</span></div>
         ${lagt ? '<span class="stk-plate stk-plate--rautt">undir lágmarki</span>' : tomt ? '<span class="stk-plate stk-plate--rautt">tómt</span>' : ''}
+        ${vara ? `<button type="button" class="stk-spj-tk stk-spj-tk--saga" onclick="window.VoruHreyfingar && VoruHreyfingar.opna(${i.id})" title="Hreyfingar vörunnar">Saga</button>` : ''}
         <button type="button" class="stk-spj-tk stk-spj-tk--nota" onclick="Stock.openNota(${kq})" title="Nota, bæta við eða telja">± Nota</button>
       </div>
       <div class="stk-spj-verd">${verd}</div>
@@ -627,6 +628,8 @@
       V + '.stk-spj-magn--rautt{color:#b42318}',
       V + '.stk-spj-tk{height:44px!important;min-height:44px!important;min-width:44px;padding:0 14px!important;border-radius:9px!important;font-size:14px!important;font-weight:700!important;display:inline-flex!important;align-items:center;justify-content:center;gap:6px;background:' + SILVER + '!important;border:1px solid rgba(20,24,34,.18)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 1px 2px rgba(0,0,0,.16)!important;color:#1f2530!important;cursor:pointer;line-height:1!important}',
       V + '.stk-spj-tk--ik{width:44px;padding:0!important;flex:none}',
+      V + '.stk-spj-tk--saga{margin-left:auto}',
+      V + '.stk-spj-tk--saga+.stk-spj-tk--nota{margin-left:0}',
       V + '.stk-spj-tk--nota{margin-left:auto}',
       V + '.stk-spj-tk.stk-tk--gull{color:#8a5a00!important;background:linear-gradient(180deg,#fff6db 0%,#f1d98f 100%)!important}',
       V + '.stk-spj-verd{display:flex;flex-wrap:wrap;gap:4px 8px;font-family:' + MONO + ';font-size:12.5px;color:#3a4250;border-top:1px solid #e4e8ef;padding-top:8px}',
@@ -742,18 +745,31 @@
     if (txt !== '' && !(nytt >= 0)) { Toast.show('⚠ Ógilt magn'); inp.value = fyrir == null ? '' : fyrir; return; }
     const SB = getSB(); if (!SB) { Toast.show('⚠ Ekki tengt gagnagrunni — ekkert vistað'); return; }
     inp.disabled = true;
-    const r = item.uppruni === 'vorur'
-      ? await SB.from('vorur').update({ birgdir: nytt }).eq('id', item.id).select('id,birgdir').maybeSingle()
-      : await SB.from('birgdir').update({ magn: nytt }).eq('id', item.id).select('id,magn').maybeSingle();
-    inp.disabled = false;
-    if (r.error || !r.data) {
-      Toast.show('⚠ Magn vistaðist EKKI: ' + ((r.error && r.error.message) || 'engin röð uppfærð'));
-      inp.value = fyrir == null ? '' : fyrir; return;
+    let g, saga = true;
+    if (item.uppruni === 'vorur' && window.Birgdahreyfing) {
+      // 16.12.2026 (ed8d1469): söluvörur fara um /api/birgdir svo breytingin skráist í „Saga" vörunnar.
+      const r = await Birgdahreyfing.magn({ vara_id: item.id, fyrir, nytt, stada: fyrir, skyring: 'Magn slegið inn í Birgðum' });
+      inp.disabled = false;
+      if (!r.ok) {
+        Toast.show('⚠ Magn vistaðist EKKI: ' + r.villa);
+        if (r.arekstur) { item.magn = r.birgdir == null ? null : r.birgdir; render(); } else inp.value = fyrir == null ? '' : fyrir;
+        return;
+      }
+      g = r.birgdir; saga = r.saga;
+    } else {
+      const r = item.uppruni === 'vorur'
+        ? await SB.from('vorur').update({ birgdir: nytt }).eq('id', item.id).select('id,birgdir').maybeSingle()
+        : await SB.from('birgdir').update({ magn: nytt }).eq('id', item.id).select('id,magn').maybeSingle();
+      inp.disabled = false;
+      if (r.error || !r.data) {
+        Toast.show('⚠ Magn vistaðist EKKI: ' + ((r.error && r.error.message) || 'engin röð uppfærð'));
+        inp.value = fyrir == null ? '' : fyrir; return;
+      }
+      g = item.uppruni === 'vorur' ? r.data.birgdir : r.data.magn;
     }
-    const g = item.uppruni === 'vorur' ? r.data.birgdir : r.data.magn;
     item.magn = g == null ? null : Number(g);
     if (item.uppruni === 'vorur') { try { if (window.POS && typeof POS.invalidateVorur === 'function') POS.invalidateVorur(); } catch (_) {} }
-    Toast.show(item.magn == null ? '✓ Sett á ótalið' : '✓ Magn vistað: ' + item.magn + ' ' + (item.eining || 'stk'));
+    Toast.show((item.magn == null ? '✓ Sett á ótalið' : '✓ Magn vistað: ' + item.magn + ' ' + (item.eining || 'stk')) + (saga ? '' : ' (ekki skráð í söguna)'));
     render(); updateBadge();
   }
   async function vistaLagmark(inp) {
@@ -1119,19 +1135,35 @@
     if (!item) return;
     const talidTxt = (document.getElementById('nota-talid')?.value || '').trim();
     const delta = parseFloat(document.getElementById('nota-magn')?.value||0);
+    const astaeda = (document.getElementById('nota-reason')?.value || '').trim();
     if (talidTxt === '' && !delta) { Toast.show('Sláðu inn magn eða talið magn'); return; }
-    const newMagn = talidTxt !== '' ? Math.max(0, Math.round(parseFloat(talidTxt) || 0)) : Math.max(0, (item.magn||0) + delta);
+    let newMagn = talidTxt !== '' ? Math.max(0, Math.round(parseFloat(talidTxt) || 0)) : Math.max(0, (item.magn||0) + delta);
     const SB = getSB();
     if (!SB) { Toast.show('⚠ Ekki tengt gagnagrunni — ekkert vistað'); return; }
-    // Söluvara: vorur.birgdir (heiltala) — sami reitur og Vörur og þjónusta, Sala og brunaholf Vörubirgðir lesa.
-    const r = item.uppruni === 'vorur'
-      ? await SB.from('vorur').update({ birgdir: Math.round(newMagn) }).eq('id', item.id).select('id').maybeSingle()
-      : await SB.from('birgdir').update({ magn: newMagn }).eq('id', item.id).select('id').maybeSingle();
-    if (r.error || !r.data) { Toast.show('⚠ Birgðir vistuðust EKKI: ' + ((r.error && r.error.message) || 'engin röð uppfærð')); return; }
+    let saga = true;
+    if (item.uppruni === 'vorur' && window.Birgdahreyfing) {
+      // 16.12.2026 (ed8d1469): skráð í „Saga" vörunnar, með ástæðunni (hún vistaðist aldrei áður).
+      const r = await Birgdahreyfing.magn(talidTxt !== ''
+        ? { vara_id: item.id, nytt: newMagn, fyrir: item.magn, stada: item.magn, tegund: 'talning', skyring: astaeda || 'Talið (± Nota)' }
+        : { vara_id: item.id, breyting: Math.round(delta), stada: item.magn, skyring: astaeda ? 'Nota: ' + astaeda : '± Nota' });
+      if (!r.ok) {
+        Toast.show('⚠ Birgðir vistuðust EKKI: ' + r.villa);
+        if (r.arekstur) { item.magn = r.birgdir == null ? null : r.birgdir; render(); }
+        return;
+      }
+      newMagn = r.birgdir; saga = r.saga;
+    } else {
+      // Verkstæðisefni (birgdir-taflan).
+      const r = item.uppruni === 'vorur'
+        ? await SB.from('vorur').update({ birgdir: Math.round(newMagn) }).eq('id', item.id).select('id').maybeSingle()
+        : await SB.from('birgdir').update({ magn: newMagn }).eq('id', item.id).select('id').maybeSingle();
+      if (r.error || !r.data) { Toast.show('⚠ Birgðir vistuðust EKKI: ' + ((r.error && r.error.message) || 'engin röð uppfærð')); return; }
+    }
     item.magn = newMagn;
     if (item.uppruni === 'vorur') { try { if (window.POS && typeof POS.invalidateVorur === 'function') POS.invalidateVorur(); } catch (_) {} }
     Modal.close('modal-birgdir-nota');
-    Toast.show(talidTxt !== '' ? `✓ Talið: ${newMagn} ${item.eining||'stk'}` : delta > 0 ? `✓ Bætt við ${delta} ${item.eining||'stk'}` : `✓ Dregið frá ${Math.abs(delta)} ${item.eining||'stk'}`);
+    const sagaTxt = saga ? '' : ' (ekki skráð í söguna)';
+    Toast.show((talidTxt !== '' ? `✓ Talið: ${newMagn} ${item.eining||'stk'}` : delta > 0 ? `✓ Bætt við ${delta} ${item.eining||'stk'}` : `✓ Dregið frá ${Math.abs(delta)} ${item.eining||'stk'}`) + sagaTxt);
     render();
     updateBadge();
   }

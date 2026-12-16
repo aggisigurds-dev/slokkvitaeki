@@ -38,6 +38,9 @@ async function sb(slod, init = {}) {
   return t ? JSON.parse(t) : null;
 }
 const skila = { Prefer: 'return=representation' };
+// Skriftin á vorur er skráð hér í vorur_hreyfingar, svo gagnagrunns-kveikjan (sql/birgdahreyfingar-sjalfvirkar.sql)
+// má ekki skrá hana aftur.
+const skrad = { ...skila, 'x-birgdir-skrad': '1' };
 const sia = (v) => (v == null ? 'is.null' : `eq.${v}`);
 const utSending = (row) => ({ ...row, reikningur: R.reikna(row) });
 const idOk = (x) => Number.isInteger(Number(x)) && Number(x) > 0;
@@ -104,7 +107,7 @@ async function faera(b, nafn) {
     if (l.kostn_eftir !== l.kostn_fyrir) breyting.kostnadarverd = l.kostn_eftir;
     if (l.birgdir_eftir !== l.birgdir_fyrir) breyting.birgdir = Math.round(l.birgdir_eftir);
     const rows = await sb(`vorur?id=eq.${l.vara_id}&kostnadarverd=${sia(l.kostn_fyrir)}&birgdir=${sia(l.birgdir_fyrir)}`,
-      { method: 'PATCH', headers: skila, body: JSON.stringify(breyting) });
+      { method: 'PATCH', headers: skrad, body: JSON.stringify(breyting) });
     if (rows && rows.length) gert.push(l);
     else arekstrar.push({ vara_id: l.vara_id, nafn: l.nafn, astaeda: 'Kaupverði eða lager var breytt á meðan — ekkert skrifað á þessa vöru' });
   }
@@ -152,7 +155,7 @@ async function afturkalla(b, nafn) {
     }
     if (!Object.keys(breyting).length) { sleppt.push({ vara_id: l.vara_id, nafn: l.nafn, astaeda: ath.join('; ') || 'Ekkert að afturkalla' }); continue; }
     const rows = await sb(`vorur?id=eq.${l.vara_id}&kostnadarverd=${sia(kNu)}&birgdir=${sia(bNu)}`,
-      { method: 'PATCH', headers: skila, body: JSON.stringify(breyting) });
+      { method: 'PATCH', headers: skrad, body: JSON.stringify(breyting) });
     if (rows && rows.length) afturkallad.push({ vara_id: l.vara_id, nafn: l.nafn, ath });
     else sleppt.push({ vara_id: l.vara_id, nafn: l.nafn, astaeda: 'Vörunni var breytt á meðan — reyndu aftur' });
   }

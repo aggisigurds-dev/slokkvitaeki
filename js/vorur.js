@@ -599,6 +599,13 @@
         if(Math.round(inc) === verdAdurInc && vskPct === (product.vsk_prosenta || 24)) delete data.verd_an_vsk;
       }
       if(!data.nafn){alert('Nafn er skilyrði');return;}
+      // 16.12.2026 (ed8d1469): breytt birgðastaða fer um /api/birgdir svo hún skráist í „Saga" vörunnar.
+      var birgdirSkra = null;
+      if(!isNew && data.birgdir !== undefined && window.Birgdahreyfing){
+        birgdirSkra = { vara_id: product.id, nytt: data.birgdir, fyrir: product.birgdir == null ? null : product.birgdir,
+          stada: product.birgdir, skyring: 'Breytt í Vörum og þjónustu' };
+        delete data.birgdir;
+      }
       var btn = document.getElementById('vorur-save');
       btn.disabled = true; btn.textContent = 'Vista...';
       try {
@@ -637,6 +644,10 @@
         } else {
           var ur = await DB.sb.from('vorur').update(data).eq('id',product.id).select().single();
           if(ur.error) throw ur.error;
+          if(birgdirSkra){
+            var br = await window.Birgdahreyfing.magn(birgdirSkra);
+            if(!br.ok) alert('Aðrar breytingar vistuðust, en birgðastaðan ekki: ' + br.villa);
+          }
         }
         try { if (window.POS && typeof window.POS.invalidateVorur === 'function') window.POS.invalidateVorur(); } catch(_){}
         await refresh();

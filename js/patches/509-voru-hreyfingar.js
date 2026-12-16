@@ -37,7 +37,7 @@
   };
   const MAN = ['janúar', 'febrúar', 'mars', 'apríl', 'maí', 'júní', 'júlí', 'ágúst', 'september', 'október', 'nóvember', 'desember'];
   const manudur = (ym) => { const m = /^(\d{4})-(\d{2})$/.exec(ym || ''); return m ? `${MAN[Number(m[2]) - 1]} ${m[1]}` : esc(ym || '—'); };
-  const TEGUND = { innflutningur: 'Innflutningur', innkaup: 'Innkaup', talning: 'Talning', leidretting: 'Leiðrétting', eldra: 'Eldra verð' };
+  const TEGUND = { innflutningur: 'Innflutningur', innkaup: 'Innkaup', talning: 'Talning', leidretting: 'Leiðrétting', eldra: 'Eldra verð', sala: 'Sala', handvirkt: 'Breytt' };
   const KAUPVERD = { nytt: 'Kaupverð vörunnar sett á þetta verð', medal: 'Kaupverð vörunnar sett á vegið meðaltal við eldri lager', obreytt: 'Kaupverð vörunnar stóð óbreytt' };
 
   // ── Ástand ─────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -94,7 +94,7 @@
       // Plötur
       `${V}-plate{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:3px;border:1px solid rgba(20,24,34,.12);background:${SILVER};box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 1px 2px rgba(0,0,0,.12);font-family:${MONO};font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#141822;white-space:nowrap}`,
       `${V}-plate i{width:7px;height:7px;border-radius:50%;background:#8f98a8;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}`,
-      `${V}-plate--inn i{background:#16a34a}${V}-plate--taln i{background:#d29a1e}${V}-plate--aft i{background:#b42318}`,
+      `${V}-plate--inn i{background:#16a34a}${V}-plate--taln i{background:#d29a1e}${V}-plate--aft i{background:#b42318}${V}-plate--sala i{background:#3a4250}`,
       // Tafla C
       `${V}-umbudir{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:8px;box-shadow:inset 0 0 0 1px rgba(20,24,34,.12),0 2px 4px rgba(10,14,22,.14)}`,
       `${V}-tafla{width:100%!important;min-width:0!important;display:table!important;border-collapse:separate;border-spacing:0;background:#fff;font-size:13px}`,
@@ -199,7 +199,9 @@
     const innfl = h.tegund === 'innflutningur' || h.tegund === 'innkaup';
     const aft = !!h.afturkallad_at;
     const plata = aft ? `<span class="vhr-plate vhr-plate--aft"><i></i>Afturkallað</span>`
-      : `<span class="vhr-plate ${innfl ? 'vhr-plate--inn' : 'vhr-plate--taln'}"><i></i>${esc(TEGUND[h.tegund] || h.tegund)}</span>`;
+      : `<span class="vhr-plate ${innfl ? 'vhr-plate--inn' : h.tegund === 'sala' ? 'vhr-plate--sala' : 'vhr-plate--taln'}"><i></i>${esc(TEGUND[h.tegund] || h.tegund)}</span>`;
+    // Innkaup sýna keypt magn; sala, talning og leiðréttingar sýna breytinguna með formerki (16.12.2026).
+    const magnTxt = !erTala(h.magn) ? '—' : (innfl ? '' : Number(h.magn) > 0 ? '+' : '') + thus(Number(h.magn)) + ' stk';
     const undir = [h.tilvisun ? 'Tilvísun ' + esc(h.tilvisun) : '', u.birgir ? esc(u.birgir) + (u.land ? ', ' + esc(u.land) : '') : ''].filter(Boolean).join(' · ');
     const breyttVerd = h.kostn_fyrir !== h.kostn_eftir && !(h.kostn_fyrir == null && h.kostn_eftir == null);
     const breyttLager = h.birgdir_fyrir !== h.birgdir_eftir && erTala(h.birgdir_eftir);
@@ -212,7 +214,7 @@
     const rod = `<tr class="${aft ? 'vhr-aft' : ''}">
       <td class="t" style="text-align:left">${dags(h.dags)}</td>
       <td class="vhr-hr">${plata}${undir ? `<span class="vhr-daufur">${undir}</span>` : ''}${h.athugasemd ? `<span class="vhr-daufur">${esc(h.athugasemd)}</span>` : ''}${aft ? `<span class="vhr-daufur">Afturkallað ${stund(h.afturkallad_at)}</span>` : ''}</td>
-      <td class="t">${erTala(h.magn) ? thus(Number(h.magn)) + ' stk' : '—'}</td>
+      <td class="t">${magnTxt}</td>
       <td class="t">${erTala(h.einingaverd) ? aukastafir(h.einingaverd, 2) + ' ' + esc(h.mynt || '') : '—'}</td>
       <td class="t">${erTala(h.vorur_kr) ? kr(h.vorur_kr) : '—'}</td>
       <td class="t">${erTala(h.alag_kr) ? kr(h.alag_kr) : '—'}</td>
@@ -226,7 +228,7 @@
 
   function hreyfingarHtml(g) {
     const l = radad(g.hreyfingar || []);
-    if (!l.length) return '<div class="vhr-tomt">Engar hreyfingar skráðar á þessa vöru enn. Innflutt sending skráist hér þegar hún er færð í birgðir (Birgðir, flipinn Innflutningur).</div>';
+    if (!l.length) return '<div class="vhr-tomt">Engar hreyfingar skráðar á þessa vöru enn. Hér skráist hver talning, ± Nota, leiðrétting og móttekin sending héðan í frá.</div>';
     return `<div class="vhr-umbudir"><table class="vhr-tafla">
       <thead><tr><th>Dags.</th><th>Hreyfing</th><th class="t">Magn</th><th class="t">Verð frá birgja</th><th class="t">Vörur á stk</th><th class="t">Flutn. og gjöld á stk</th><th class="t">Kostnaðarverð</th><th class="t">Kaupverð á vöru</th><th>Skráð</th><th></th></tr></thead>
       <tbody>${l.map(hreyfingRod).join('')}</tbody>
@@ -251,7 +253,7 @@
     }
     if (!_gogn) return '<div class="vhr-beinagrind"></div><div class="vhr-beinagrind vhr-beinagrind--ha"></div>';
     return `<div>${lykiltolur(_gogn)}</div>
-      <div class="vhr-kafli"><div class="vhr-merki">Innkaup og kostnaðarverð <em>hver hreyfing með útreikningi sínum</em></div>${hreyfingarHtml(_gogn)}</div>
+      <div class="vhr-kafli"><div class="vhr-merki">Hreyfingar <em>innkaup með útreikningi, talningar og leiðréttingar</em></div>${hreyfingarHtml(_gogn)}</div>
       <div class="vhr-kafli"><div class="vhr-merki">Sala eftir mánuðum <em>einingaverð × magn á reikningum, fyrir afslátt reiknings</em></div>${soluHtml(_gogn)}</div>`;
   }
 
