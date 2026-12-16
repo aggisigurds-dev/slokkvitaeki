@@ -16,7 +16,9 @@
  * OPNAST úr Stjórnstöð (553, hnappurinn „Morgunskýrsla" í flipastikunni) og með window.Morgunskyrsla.opna().
  * Glugginn býr í document.body, utan skuggatrés borðsins: endurteikning borðsins (368 render) snertir hann aldrei á meðan
  * skrifað er (regla STÖÐUGT VIÐMÓT). Listinn er aðeins endurteiknaður við færslu, viðbót og fjarlægingu — aldrei í innslætti.
- * Próf: test/morgunskyrsla.test.cjs
+ * SVÖR (16.12.2026, sama dag): Ráðgjafinn — morgungreiningin kl. 06:45 (_radgjafinn.cjs) — les listann og svarar hverju
+ * atriði, mælt eða ómælt; svarið birtist undir atriðinu (lesið úr /api/radgjafinn, parað eftir atridi_id).
+ * Próf: test/morgunskyrsla.test.cjs (glugginn) og test/radgjafinn.test.cjs (svörin)
  * ============================================================================================================ */
 (() => {
   if (window.Morgunskyrsla) return;
@@ -24,7 +26,7 @@
   const LYKILL = 'morgunskyrsla';
   const BID_MS = 1200;          // vistað eftir þessa kyrrð í innslætti (og alltaf þegar reiturinn missir fókus)
   const AFTUR_MS = 10000;       // „Afturkalla" stendur svo lengi eftir að atriði er fjarlægt
-  const S = { opin: false, rot: null, cache: null, drog: {}, tif: {}, vistar: 0, villa: false, sidast: null, aftur: null, skilabod: null, opnari: null, flaedi: '' };
+  const S = { opin: false, rot: null, cache: null, svor: null, keyrsla: null, drog: {}, tif: {}, vistar: 0, villa: false, sidast: null, aftur: null, skilabod: null, opnari: null, flaedi: '' };
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const P = (k) => { try { return (window.AppSettings && AppSettings.path) ? AppSettings.path(k) : null; } catch (_) { return null; } };
@@ -32,6 +34,53 @@
   const nyttId = () => 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   // Klukka reiknuð sjálf: toLocaleString('is-IS') getur fallið í en-US snið.
   const klukka = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  const dagur = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0'); };
+
+  /* ── svör morgunkeyrslunnar (16.12.2026, Agnar: „Kanski sameina þetta morgun greiningunni sem er í gangi") ──────────
+   * Ráðgjafinn (_radgjafinn.cjs, kl. 06:45) les listann og svarar hverju atriði: „mælt" (með heimild úr gögnunum) eða
+   * „ómælt" (hvað vantar). Svörin eru lesin úr /api/radgjafinn við hverja opnun og pöruð á atriði eftir atridi_id, svo
+   * færsla í listanum ruglar þeim ekki. Svarreitirnir eru fylltir á staðnum — listinn er ekki endurteiknaður. */
+  const LES = '/api/radgjafinn';
+  const MERKI = { 'mælt': ['m-maelt', 'Mælt'], 'ómælt': ['m-omaelt', 'Ómælt'] };
+  function svarInnihald(id) {
+    const x = S.svor && S.svor.get(String(id));
+    if (!x) return '';
+    const m = MERKI[x.stada] || MERKI['ómælt'];
+    return '<span class="mskr-merki ' + m[0] + '">' + m[1] + '</span>' + esc(x.texti || '');
+  }
+  function keyrslaTeikna() {
+    const el = S.rot && S.rot.querySelector('.mskr-keyrsla');
+    if (!el) return;
+    const k = S.keyrsla || {};
+    let t = '';
+    if (k.stada === 'saekir') t = 'Sæki svör morgunkeyrslunnar…';
+    else if (k.stada === 'ok') t = 'Morgunkeyrslan ' + dagur(k.skrifad_at) + ' kl. ' + klukka(k.skrifad_at) + ': ' + k.maelt + ' mæld · ' + k.omaelt +
+      ' ómæld. Ómælt = gögn morgunkeyrslunnar ná ekki til atriðisins enn.';
+    else if (k.stada === 'ekkert') t = 'Morgunkeyrslan (Ráðgjafinn kl. 06:45) svarar listanum frá og með næsta morgni.';
+    else if (k.stada === 'villa') t = 'Náði ekki í svör morgunkeyrslunnar (' + k.villa + ').';
+    el.textContent = t;
+  }
+  function svorTeikna() {
+    if (!S.rot) return;
+    S.rot.querySelectorAll('[data-svar-for]').forEach((p) => { const h = svarInnihald(p.dataset.svarFor); if (p.innerHTML !== h) p.innerHTML = h; });
+  }
+  async function saekjaSvor(prufa) {
+    S.svor = null; S.keyrsla = { stada: 'saekir' };
+    keyrslaTeikna();
+    try {
+      const r = await fetch(LES + (prufa ? '?prufa=1' : ''), { credentials: 'same-origin', cache: 'no-store' });
+      if (!r.ok) throw new Error('svar ' + r.status);
+      const d = await r.json();
+      const n = d && d.nyjast, l = n && Array.isArray(n.morgunskyrsla) ? n.morgunskyrsla : null;
+      if (!l) S.keyrsla = { stada: 'ekkert' };
+      else {
+        S.svor = new Map(l.map((x) => [String(x.atridi_id), x]));
+        S.keyrsla = { stada: 'ok', skrifad_at: n.skrifad_at, maelt: l.filter((x) => x.stada === 'mælt').length, omaelt: l.filter((x) => x.stada !== 'mælt').length };
+      }
+    } catch (e) { S.keyrsla = { stada: 'villa', villa: String((e && e.message) || e).slice(0, 80) }; }
+    keyrslaTeikna();
+    svorTeikna();
+  }
 
   /* ── hrein föll (prófuð) ───────────────────────────────────────────────────────────────────────────────── */
   function hreinsa(v) {
@@ -88,7 +137,8 @@
         '<button type="button" class="mskr-b" data-mskr="upp" data-id="' + id + '" aria-label="Færa atriði ' + nr + ' upp" title="Færa upp"' + (i === 0 ? ' disabled' : '') + '>↑</button>' +
         '<button type="button" class="mskr-b" data-mskr="nidur" data-id="' + id + '" aria-label="Færa atriði ' + nr + ' niður" title="Færa niður"' + (i === n - 1 ? ' disabled' : '') + '>↓</button>' +
         '<button type="button" class="mskr-b mskr-burt" data-mskr="eyda" data-id="' + id + '" aria-label="Fjarlægja atriði ' + nr + '" title="Fjarlægja">✕</button>' +
-      '</span></li>';
+      '</span>' +
+      '<p class="mskr-svar" data-svar-for="' + id + '">' + svarInnihald(x.id) + '</p></li>';
   }
   function staerd(ta) { if (!ta) return; ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; }
   function teiknaLista(fokus) {
@@ -121,7 +171,8 @@
       '<header class="mskr-haus"><div><h2 id="mskr-h">Morgunskýrsla</h2>' +
         '<p class="mskr-u">Það sem farið er yfir á hverjum morgni · <span data-mskr-fj></span></p></div>' +
         '<button type="button" class="mskr-x" data-mskr="loka" aria-label="Loka glugganum">✕</button></header>' +
-      '<p class="mskr-skyr">Uppskriftin að daglegu skýrslunni. Listinn er vistaður á þjóni, eins á öllum vélum, svo morgunkeyrslan geti farið eftir honum.</p>' +
+      '<p class="mskr-skyr">Uppskriftin að daglegu skýrslunni, vistuð á þjóni. Morgungreiningin (Ráðgjafinn kl. 06:45) fer yfir hvert atriði og svarið birtist undir því.</p>' +
+      '<p class="mskr-keyrsla" aria-live="polite"></p>' +
       '<ol class="mskr-l" aria-label="Atriði morgunskýrslunnar"></ol>' +
       '<div class="mskr-ny"><textarea rows="1" data-mskr="ny" placeholder="Nýtt atriði … Enter bætir við" aria-label="Nýtt atriði"></textarea>' +
         '<button type="button" class="mskr-pr" data-mskr="baeta">Bæta við</button></div>' +
@@ -239,7 +290,8 @@
   }
 
   /* ── opna / loka ───────────────────────────────────────────────────────────────────────────────────────── */
-  function opna(fra) {
+  // opts.prufa: les prufuskrif Ráðgjafans (radgjafinn_prufa) — aðeins til prófunar; hnappurinn í 553 kallar án þess.
+  function opna(fra, opts) {
     if (S.opin) return;
     stillCss();
     S.opin = true; S.opnari = fra || document.activeElement;
@@ -258,6 +310,7 @@
     document.addEventListener('keydown', escDoc, true);
     teiknaLista();
     stada();
+    saekjaSvor(!!(opts && opts.prufa));
     const d = yfir.querySelector('.mskr-d'); if (d) d.focus();
   }
   function loka() {
@@ -311,6 +364,10 @@
       '.mskr-b:disabled{opacity:.35;cursor:default}',
       '.mskr-burt{color:#b42318}',
       '.mskr-tomt{padding:16px 8px;color:' + MUTED + '}',
+      '.mskr-keyrsla{margin:-4px 20px 10px;font-size:12.5px;color:' + MUTED + '}.mskr-keyrsla:empty{display:none}',
+      '.mskr-svar{grid-column:2/-1;margin:0;font-size:13px;line-height:1.45;color:' + INK2 + '}.mskr-svar:empty{display:none}',
+      '.mskr-merki{display:inline-block;margin-right:6px;padding:1px 8px;border-radius:999px;font:600 11px/1.6 ' + FONT + ';vertical-align:1px}',
+      '.m-maelt{background:#e7f6ec;color:#146c2e}.m-omaelt{background:#eef1f6;color:' + MUTED + '}',
       '.mskr-ny{display:flex;gap:8px;align-items:flex-start;padding:10px 20px;border-top:1px solid ' + LINE + '}',
       '.mskr-pr{flex:none;min-height:44px;padding:0 16px;border:0;border-radius:10px;background:' + NAVY + ';color:#fff;font:600 14px ' + FONT + ';cursor:pointer}',
       '.mskr-fot{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 20px 8px}',
@@ -333,6 +390,6 @@
     opin: () => S.opin,
     fjoldi: () => lesa().length,
     _prof: { hreinsa, faera, semTexti },
-    version: '565b',
+    version: '565c',
   };
 })();

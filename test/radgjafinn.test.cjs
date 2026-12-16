@@ -87,6 +87,8 @@ function stub(h, opt = {}) {
     if (tafla === 'automation_runs') { (h.runs = h.runs || []).push(body); return svar(null); }
     if (tafla === 'v_uttektarplan') return svar(h.uttektarplan || []);
     if (tafla === 'afgreidsla') return svar(h.akvardanir || []);
+    // 16.12.2026: Morgunskýrslan — select=ms:settings->morgunskyrsla->atridi&id=eq.1 (565 skrifar listann).
+    if (tafla === 'app_settings') return svar([{ ms: h.morgunskyrsla === undefined ? null : h.morgunskyrsla }]);
     const sida = (a) => { const off = Number(q.get('offset') || 0), lim = Number(q.get('limit') || 1000); return (a || []).slice(off, off + lim); };
     // 16.11.2026 (ein skilgreining): Tony les v_krafa_ogreidd; combo-yfirlit telur v_krafa_ekki_send_adgerd með content-range.
     if (tafla === 'v_krafa_ogreidd' && q.get('customer_base_id')) return svar(q.get('customer_base_id').includes('101') ? (h.ogreidd_hops || []) : []);
@@ -712,4 +714,49 @@ test('stadfesta: peningaráð þarf mælda heimild og hálfvissa er hent (Agnar 
     { flokkur: 'tækifæri', titill: 'Svara Jónu', af_hverju: 'Spyr um skýrslur.', fyrsta_skref: 'x', heimildir: ['C1'] },
   ] }, f);
   assert.deepEqual(s.rad.map((x) => x.titill), ['Innheimta gamlar kröfur', 'Svara Jónu'], 'hálfvissa og peningaráð án mældrar heimildar fara út');
+});
+
+// ── Morgunskýrslan (16.12.2026, Agnar: „Kanski sameina þetta morgun greiningunni sem er í gangi") ──────────────────────
+test('safna: Morgunskýrslan lesin úr AppSettings — MS-auðkenni í röð, raunverulega auðkennið fylgir, hulið, tómar línur út', async () => {
+  const h = heimur();
+  h.morgunskyrsla = [{ id: 'x1', t: '  Sækja teya,  ath búðarsölu ' }, null, { id: 'x2', t: 'Hringja í 555 1234 eða a@b.is' }, { id: 'x3', t: '   ' }, { t: 'án id' }];
+  stub(h);
+  const f = await R.safna({ nu: NU });
+  assert.deepEqual(f.morgunskyrsla.map((x) => [x.id, x.atridi_id]), [['MS1', 'x1'], ['MS2', 'x2']]);
+  assert.equal(f.morgunskyrsla[0].atridi, 'Sækja teya, ath búðarsölu');
+  assert.ok(!/555 1234|a@b\.is/.test(f.morgunskyrsla[1].atridi), 'símanúmer og netföng hulin áður en fer til Claude');
+  assert.ok(!f.omaelt.some((x) => x.hluti === 'Morgunskýrslan'));
+  const h2 = heimur(); stub(h2);
+  assert.deepEqual((await R.safna({ nu: NU })).morgunskyrsla, [], 'enginn listi → tómt, ekki villa');
+});
+
+test('stadfesta: Morgunskýrslan — eitt svar á atriði í röð listans; „mælt" aðeins með gildri heimild og án hálfvissu', async () => {
+  const h = heimur();
+  h.morgunskyrsla = [{ id: 'a', t: 'Kröfur' }, { id: 'b', t: 'Teya' }, { id: 'c', t: 'Tímavera' }, { id: 'd', t: 'Ajour' }, { id: 'e', t: 'Póstur' }];
+  stub(h);
+  const f = await R.safna({ nu: NU });
+  const s = R.stadfesta({ ...GOTT, morgunskyrsla: [
+    { id: 'MS2', stada: 'ómælt', texti: 'Teya-uppgjör er ekki í gögnunum.', heimildir: ['O'] },
+    { id: 'MS1', stada: 'mælt', texti: 'Engar ógreiddar kröfur í innheimtu.', heimildir: ['O', 'X99'] },
+    { id: 'MS3', stada: 'mælt', texti: 'Tímarnir eru 300 í vikunni.', heimildir: [] },
+    { id: 'MS4', stada: 'mælt', texti: 'Punktarnir virðast hafa skilað sér.', heimildir: ['O'] },
+    { id: 'MS1', stada: 'ómælt', texti: 'tvítak', heimildir: [] },
+    { id: 'MS9', stada: 'mælt', texti: 'Ekki á listanum', heimildir: ['O'] },
+  ] }, f);
+  const ms = s.morgunskyrsla;
+  assert.deepEqual(ms.map((x) => x.atridi_id), ['a', 'b', 'c', 'd', 'e'], 'röð listans, hvert atriði einu sinni');
+  assert.deepEqual(ms.map((x) => x.stada), ['mælt', 'ómælt', 'ómælt', 'ómælt', 'ómælt']);
+  assert.deepEqual(ms[0].heimildir, ['O'], 'ókunnu auðkenni (X99) sleppt');
+  assert.deepEqual(ms[1].heimildir, [], 'ómælt ber engar heimildir');
+  assert.match(ms[2].texti, /Engin mæld heimild/, 'mælt án heimildar → ómælt og talan fer ekki í gegn');
+  assert.match(ms[3].texti, /Engin mæld heimild/, 'hálfvissa („virðist") er ekki mæling');
+  assert.match(ms[4].texti, /svaraði ekki/, 'atriði sem var ekki svarað sést samt');
+  assert.ok(s.hent >= 4, 'tvítak, ókunnt MS9, MS3 og MS4 teljast í „hent"');
+});
+
+test('SKEMA og KERFI: morgunskyrsla er í sniðinu (strangt) og reglunum', () => {
+  assert.ok(R.SKEMA.required.includes('morgunskyrsla'));
+  assert.deepEqual(R.SKEMA.properties.morgunskyrsla.items.properties.stada.enum, R.MS_STODUR);
+  assert.match(R.KERFI, /morgunskyrsla: eitt svar fyrir HVERT atriði/);
+  assert.match(R.KERFI, /ómælt er rétt svar/);
 });

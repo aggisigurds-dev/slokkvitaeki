@@ -54,6 +54,8 @@ const MAX_RAD = 10;                           // Agnar 15.11.2026: „helst ekki
 const MAX_PLAN = 10;
 const FLOKKAR_RADA = ['peningar', 'áhætta', 'tækifæri', 'umbót', 'plan'];
 const PLAN_STODUR = ['á áætlun', 'á eftir', 'lokið', 'ómælt'];
+const MAX_MS = 40;                            // Morgunskýrslan: mest svo mörg atriði fara til Claude (16.12.2026: 24)
+const MS_STODUR = ['mælt', 'ómælt'];
 const TK = require('./_tekjur.cjs');            // ein tekjuskilgreining (lota 4, 17.11.2026)
 const SL_FRA = '2026-05';                     // solur hefst 04.05.2026 (yfirtakan); eldri mánuðir eru ÓMÆLDIR, ekki 0
 const MAN_FJOLDI = 13;                        // tekjur: núverandi mánuður + 12 á undan
@@ -351,6 +353,18 @@ async function akvardanir(nu) {
     astaeda: x.astaeda ? hylja(String(x.astaeda).slice(0, 160)) : null, dags: String(x.framkvaemt_at || x.updated_at || '').slice(0, 10) }));
 }
 
+// MORGUNSKÝRSLAN (16.12.2026, Agnar: „Kanski sameina þetta morgun greiningunni sem er í gangi") — verklisti Agnars yfir það
+// sem á að fara yfir á hverjum morgni, skrifaður í glugganum Morgunskýrsla á borði hans (565, AppSettings morgunskyrsla.atridi).
+// Tony svarar hverju atriði úr gögnunum sem hann hefur (mælt) eða segir hvað vantar (ómælt) — hann mælir ekkert sjálfur.
+// Auðkennin MS1 … eru röðin í listanum; atridi_id er raunverulega auðkennið svo glugginn finni svarið þótt röðin breytist.
+// Enginn listi = tómt fylki, ekki villa.
+async function lesaMorgunskyrslu() {
+  const r = await sb('app_settings?select=ms:settings->morgunskyrsla->atridi&id=eq.1');
+  const l = r[0] && Array.isArray(r[0].ms) ? r[0].ms : [];
+  return l.filter((x) => x && x.id != null && typeof x.t === 'string' && x.t.trim()).slice(0, MAX_MS)
+    .map((x, i) => ({ id: `MS${i + 1}`, atridi_id: String(x.id).slice(0, 40), atridi: hylja(x.t.replace(/\s+/g, ' ').trim()).slice(0, 300) }));
+}
+
 // 2 MÁNAÐA PLANIÐ — eins og Tony skrifaði það (mest MAX_PLAN atriði). Ekkert plan = null, ekki villa.
 async function lesaAaetlun() {
   const a = await lesaKv(AAETLUN_LYKILL);
@@ -368,9 +382,10 @@ async function lesaAaetlun() {
 async function safna({ nu = new Date() } = {}) {
   const t = new Date(nu);
   const f = { dags: iso(t).slice(0, 10), vikudagur: VIKUDAGAR[t.getUTCDay()], markmid: null, aaetlun: null, akvardanir: [], peningar: [], ogreitt: null, kerfi: [], taekifaeri: null,
-    hopar: {}, forgangsmal: [], greitt_vikan: null, omaelt: [] };
+    hopar: {}, forgangsmal: [], greitt_vikan: null, morgunskyrsla: [], omaelt: [] };
   const reyna = async (hluti, fn) => { try { return await fn(); } catch (e) { f.omaelt.push({ hluti, villa: String((e && e.message) || e).slice(0, 200) }); return null; } };
   f.aaetlun = await reyna('Planið', lesaAaetlun);
+  f.morgunskyrsla = (await reyna('Morgunskýrslan', lesaMorgunskyrslu)) || [];
   f.akvardanir = (await reyna('Ákvarðanir', () => akvardanir(t))) || [];
   [f.markmid, f.peningar, f.ogreitt, f.kerfi, f.taekifaeri] = await Promise.all([
     reyna('Tekjur', () => tekjur(t, f.aaetlun)),
@@ -404,7 +419,7 @@ const KERFI = [
   'sjálfvirkni sem brást (kerfi), úttektarplanið',
   '(taekifaeri), 2 mánaða planið þitt (aaetlun), tölvupósta við tvo stærstu viðskiptavinahópana (Heimaleigu og Center Hotels) og',
   'stöðu reikninga þeirra, það sem kerfið veit um þá, opin forgangsmál Agnars, hvað var greitt í vikunni og betri leiðirnar sem þú lagðir til',
-  'síðustu daga (fyrri_tillogur). Þú skrifar á íslensku.',
+  'síðustu daga (fyrri_tillogur), og morgunskýrsluna: verklista Agnars yfir það sem á að fara yfir á hverjum morgni (morgunskyrsla). Þú skrifar á íslensku.',
   '',
   'REGLUR:',
   '- Notaðu AÐEINS það sem stendur í gögnunum. Engar ágiskanir. Engin tala sem stendur ekki í gögnunum.',
@@ -430,6 +445,10 @@ const KERFI = [
   '  gögnunum) og fyrsta skref sem tekur innan við 15 mínútur. Hugsaðu eins og eigandi: hvað skilar mestu eða ver mest í dag.',
   '- plan_stada: eitt atriði fyrir HVERT atriði í aaetlun (A1 …): á áætlun, á eftir, lokið — eða ómælt ef gögnin segja ekkert um það.',
   '  texti = sönnunin í einni setningu. Ekkert plan (aaetlun null) → tómur listi. Breyttu aldrei planinu sjálfu hér.',
+  '- morgunskyrsla: eitt svar fyrir HVERT atriði í morgunskyrsla (MS1 …), í sömu röð. stada "mælt" AÐEINS ef gögnin svara atriðinu: texti =',
+  '  niðurstaðan í einni setningu með tölunni úr gögnunum, heimildir = auðkennin sem hún byggir á (P1, O, K2 …). Svari gögnin því ekki:',
+  '  stada "ómælt", texti = hvaða gögn vantar til að svara því (t.d. „Teya-uppgjör og búðarsala eru ekki í gögnunum"), heimildir tómar.',
+  '  Atriðið er það sem Agnar vill vita — ekki fyrirmæli um að gera neitt. Giskaðu aldrei til að fylla út: ómælt er rétt svar.',
   '- Betri leið: EIN tillaga um betra vinnulag, betri síðu eða betri virkni, byggð á því sem sést í gögnunum — t.d. sama spurning sem kemur',
   '  aftur og aftur, reikningur sem fer á rangan greiðanda, svar sem tefst eða handavinna sem endurtekur sig. „Núna": hvað er klunnalegt og',
   '  sönnunin úr gögnunum. „Betra": hvernig það ætti að vera. Fyrsta skref sem tekur innan við 15 mínútur. Endurtaktu ekki tillögu úr',
@@ -454,7 +473,7 @@ const HOPUR_SKEMA = {
   },
 };
 const SKEMA = {
-  type: 'object', additionalProperties: false, required: ['fyrirsogn', 'heimaleiga', 'center', 'rad', 'plan_stada', 'betri_leid'],
+  type: 'object', additionalProperties: false, required: ['fyrirsogn', 'heimaleiga', 'center', 'rad', 'plan_stada', 'betri_leid', 'morgunskyrsla'],
   properties: {
     fyrirsogn: STRENGUR,
     heimaleiga: HOPUR_SKEMA,
@@ -466,6 +485,8 @@ const SKEMA = {
     // Listi svo „engin tillaga í dag" sé gilt svar (tómur listi); stadfesta() heldur mest einni.
     betri_leid: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['titill', 'nuna', 'betra', 'fyrsta_skref', 'heimildir'],
       properties: { titill: STRENGUR, nuna: STRENGUR, betra: STRENGUR, fyrsta_skref: STRENGUR, heimildir: LISTI } } },
+    morgunskyrsla: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['id', 'stada', 'texti', 'heimildir'],
+      properties: { id: STRENGUR, stada: { type: 'string', enum: MS_STODUR }, texti: STRENGUR, heimildir: LISTI } } },
   },
 };
 
@@ -547,10 +568,30 @@ function stadfesta(svar, f) {
     titill: str(x && x.titill, 120), nuna: str(x && x.nuna, 360), betra: str(x && x.betra, 360), fyrsta_skref: str(x && x.fyrsta_skref, 220), heimildir: heim(x && x.heimildir),
   })).filter((x) => { const ok = x.titill && x.nuna && x.betra && x.heimildir.length; if (!ok) hent++; return ok; });
   if (betri.length > 1) hent += betri.length - 1;
+  // Morgunskýrslan (16.12.2026): EITT svar á hvert atriði listans, í röð listans. „mælt" stendur aðeins með heimild sem er til og
+  // án hálfvissu — annars verður það „ómælt" (talan í textanum er þá ekki studd og er hent). Atriði sem Claude svaraði ekki fá
+  // „ómælt" svo glugginn sýni hvert einasta atriði.
+  const msSvor = new Map();
+  for (const x of (Array.isArray(svar && svar.morgunskyrsla) ? svar.morgunskyrsla : [])) {
+    const id = str(x && x.id, 6);
+    if (msSvor.has(id)) { hent++; continue; }
+    msSvor.set(id, x);
+  }
+  const morgunskyrsla = (f.morgunskyrsla || []).map((a) => {
+    const x = msSvor.get(a.id);
+    msSvor.delete(a.id);
+    const grunnur = { id: a.id, atridi_id: a.atridi_id, atridi: a.atridi };
+    if (!x) return { ...grunnur, stada: 'ómælt', texti: 'Ráðgjafinn svaraði ekki þessu atriði.', heimildir: [] };
+    const texti = str(x.texti, 320), h = heim(x.heimildir);
+    if (x.stada === 'mælt' && texti && h.length && !HALFVISSA.test(texti)) return { ...grunnur, stada: 'mælt', texti, heimildir: h };
+    if (x.stada === 'mælt') { hent++; return { ...grunnur, stada: 'ómælt', texti: 'Engin mæld heimild í gögnunum fyrir svarinu.', heimildir: [] }; }
+    return { ...grunnur, stada: 'ómælt', texti: texti || 'Gögnin ná ekki til þessa atriðis.', heimildir: [] };
+  });
+  hent += msSvor.size;   // svör við atriðum sem eru ekki á listanum
   const ut = { fyrirsogn: str(svar && svar.fyrirsogn, 240), heimaleiga: hopur(svar && svar.heimaleiga), center: hopur(svar && svar.center), rad: rad.slice(0, MAX_RAD),
-    plan_stada: planStada, betri_leid: betri[0] || null, hent };
+    plan_stada: planStada, betri_leid: betri[0] || null, morgunskyrsla, hent };
   // Heimildirnar sem skjárinn sýnir (dags + efni póstsins) — aðeins þær sem eru notaðar.
-  const notad = new Set([...ut.heimaleiga.frettir, ...ut.center.frettir, ...ut.rad, ...ut.plan_stada, ...(ut.betri_leid ? [ut.betri_leid] : [])].flatMap((x) => x.heimildir));
+  const notad = new Set([...ut.heimaleiga.frettir, ...ut.center.frettir, ...ut.rad, ...ut.plan_stada, ...ut.morgunskyrsla, ...(ut.betri_leid ? [ut.betri_leid] : [])].flatMap((x) => x.heimildir));
   ut.postar = Object.fromEntries([...notad].filter((id) => postMap[id]).map((id) => [id, postMap[id]]));
   return ut;
 }
@@ -667,5 +708,5 @@ async function lesa({ prufa = false } = {}) {
 }
 
 module.exports = { safna, kalla, stadfesta, skrifa, lesa, hreinsa, sendandi, hylja, tilheyrir, urPostholfi, fyrriTillogur, skraKeyrslu: skra,
-  tekjur, lesaAaetlun, SKEMA, KERFI, HOPAR, POSTHOLF, MODEL, BID_MIN, LAS_MIN, MORGUN_MIN, MAX_RAD, AAETLUN_LYKILL, FLOKKAR_RADA, PLAN_STODUR,
+  tekjur, lesaAaetlun, lesaMorgunskyrslu, MS_STODUR, MAX_MS, SKEMA, KERFI, HOPAR, POSTHOLF, MODEL, BID_MIN, LAS_MIN, MORGUN_MIN, MAX_RAD, AAETLUN_LYKILL, FLOKKAR_RADA, PLAN_STODUR,
   _dagsIs: dagsIs };
