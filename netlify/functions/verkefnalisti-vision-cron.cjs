@@ -16,13 +16,18 @@
 //
 // Aðeins keyrt á PRODUCTION (áætlanir keyra ekki á deploy-previews).
 
+const HUB = require('./hub-adgangar.cjs');
+
 exports.handler = async () => {
   const base = (process.env.URL || process.env.DEPLOY_PRIME_URL || 'https://slokkvitaeki.netlify.app').replace(/\/+$/, '');
   try {
+    // Hitt fallið krefst starfsmanns eða innri tóka. Það svarar 202 hvort sem er, svo vanti tókann segjum við það hér.
+    const innri = await HUB.innriHausar();
+    if (!Object.keys(innri).length) console.error('[verkefnalisti-vision-cron] enginn innri tóki — sópuninni verður hafnað');
     const r = await fetch(base + '/api/verkefnalisti-vision', {
       method: 'POST',
       // x-eldklar-key: innri keðja virkar áfram þegar EDGE_SHARED_KEY-gátt er virkjuð.
-      headers: { 'Content-Type': 'application/json', 'x-eldklar-key': process.env.EDGE_SHARED_KEY || '' },
+      headers: { 'Content-Type': 'application/json', 'x-eldklar-key': process.env.EDGE_SHARED_KEY || '', ...innri },
       body: JSON.stringify({ limit: 10 }),
     });
     // 202 = bakgrunnsvinnan er ræst. Ekkert nýtilegt er í svarbúknum.

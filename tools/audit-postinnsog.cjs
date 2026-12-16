@@ -90,6 +90,14 @@ async function saekjaAllt(slod, lykill) {
 
 const fyrir = d => new Date(Date.now() - d * 864e5).toISOString();
 
+// gmail-ingest krefst innskráningar eða tóka: x-hub-toki = <mínúta>.HMAC(session_secret, 'hub-api|'+mínúta)
+// (sama og hub-adgangar.cjs hubApiToki / brunaholf _vord.js).
+async function hubHaus() {
+  const r = (await saekjaAllt('hub_adgangar_stilling?select=session_secret&id=eq.1', THJONSLYKILL))[0];
+  const m = Math.floor(Date.now() / 60000);
+  return { 'x-hub-toki': m + '.' + require('crypto').createHmac('sha256', String(r && r.session_secret)).update('hub-api|' + m).digest('hex') };
+}
+
 (async () => {
   if (!URL_ || !APPLYKILL) { console.log('RED: fann ekki SUPABASE_URL/KEY í js/config.js'); process.exit(1); }
 
@@ -141,7 +149,7 @@ const fyrir = d => new Date(Date.now() - d * 864e5).toISOString();
     let g;
     try {
       const r = await fetch(INNSOG + '?account=' + encodeURIComponent(h.netfang) +
-                            '&days=' + INNSOG_DAGAR + '&dry=1');
+                            '&days=' + INNSOG_DAGAR + '&dry=1', { headers: await hubHaus() });
       g = await r.json();
       if (!r.ok || g.error) throw new Error(g.error || ('HTTP ' + r.status));
     } catch (e) {
