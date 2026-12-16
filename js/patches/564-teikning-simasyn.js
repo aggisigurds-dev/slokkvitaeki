@@ -112,6 +112,8 @@
 
       // Fótur: falinn í Skoða-ham (meira pláss fyrir teikninguna), nettur í hinum hömunum
       '#modal-floorplan.fp-simi.t442-h-skoda > .modal-ft{display:none!important}',
+      '#fp-s564-veggir{display:none!important}',
+      '#modal-floorplan.fp-simi.t442-h-teikn #fp-s564-veggir{display:inline-flex!important;align-items:center;min-height:44px;margin-right:auto;color:#fff!important;background:#10233a!important;border-color:#455977!important}',
       '#modal-floorplan.fp-simi > .modal-ft{padding:6px 10px!important;background:#0e121a!important;border-top:1px solid rgba(255,255,255,.12)!important}',
       '#modal-floorplan.fp-simi #fp-info{display:none!important}',
       '#modal-floorplan.fp-simi #fp-panel{max-height:36dvh!important;overflow-y:auto!important;background:#11151f!important}'
@@ -246,6 +248,17 @@
     if (!m.classList.contains('fp-simi')) return;
     enforceReadableHeader(m);
     polishHamButtons(m);
+
+    const footer = m.querySelector(':scope > .modal-ft');
+    if (footer && window.TeiknTurboPaint && !footer.querySelector('#fp-s564-veggir')) {
+      const veggir = document.createElement('button');
+      veggir.id = 'fp-s564-veggir';
+      veggir.type = 'button';
+      veggir.className = 'btn btn-outline';
+      veggir.textContent = 'Veggir · TurboPrint';
+      veggir.addEventListener('click', () => window.TeiknTurboPaint.opna({ mini: true }));
+      footer.prepend(veggir);
+    }
 
     const main = m.querySelector('#fp-main');
     if (main && !main.querySelector('#fp-s564-bar')) {
