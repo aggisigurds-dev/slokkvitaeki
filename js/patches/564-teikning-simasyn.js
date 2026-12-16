@@ -4,7 +4,7 @@
  *  1. Dökk-málmkenndur haus með skýrum hvítum titli (lagar ólæsilegan svartan
  *     titil á dökkum grunni og hvítan skugga við ✕-takkann).
  *  2. Sjálfgefið opnast í „👁 Skoða"-ham úr Kerfisskoðun svo teikningin fylli
- *     ~90% af skjánum strax án þess að tækjalistinn taki helminginn.
+ *     vinnusvæðið. Tækja- og merkjalistar opnast yfir því án endurskölunar.
  *  3. Hæðaflipar þéttir í einni skrunröð (án „· sjálfvirkt", breytingahnappa
  *     og #fp-thumbs smámyndaræmu sem lá undir botnstikunni).
  *  4. Allar fljótandi síur (Sía + Búnaðargreining, 10+ hnappar sem lágu yfir
@@ -110,11 +110,17 @@
       'html body #modal-floorplan.fp-simi #fp-s564-bar button._on{background:#c9a54a!important;color:#14120f!important;border-color:#c9a54a!important}',
       '#fp-s564-bar ._sc{min-width:34px;text-align:center;font:700 10.5px ' + MONO + ';color:#e2e8f0;padding:0 2px}',
 
-      // Fótur: falinn í Skoða-ham (meira pláss fyrir teikninguna), nettur í hinum hömunum
-      '#modal-floorplan.fp-simi.t442-h-skoda > .modal-ft{display:none!important}',
-      '#modal-floorplan.fp-simi > .modal-ft{padding:6px 10px!important;background:#0e121a!important;border-top:1px solid rgba(255,255,255,.12)!important}',
+      // Sama hæð vinnusvæðis í Skoða, Tæki og Merki; fóturinn og teikningin hreyfast ekki þegar röndin opnast.
+      '#fp-s564-panel-toggle{display:none}',
+      '#modal-floorplan.open.fp-simi > .modal-ft{display:flex!important;min-height:56px!important;padding:6px 10px!important;background:#0e121a!important;border-top:1px solid rgba(255,255,255,.12)!important}',
       '#modal-floorplan.fp-simi #fp-info{display:none!important}',
-      '#modal-floorplan.fp-simi #fp-panel{max-height:36dvh!important;overflow-y:auto!important;background:#11151f!important}'
+      '#modal-floorplan.open.fp-simi #fp-s564-panel-toggle{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:80px;margin-right:auto;padding:0 10px;border-radius:8px;border:1px solid #596373;background:#202938;color:#f8fafc;font:700 14px ' + SANS + ';white-space:nowrap;cursor:pointer}',
+      '#modal-floorplan.open.fp-simi #fp-s564-panel-toggle[hidden]{display:none!important}',
+      '#modal-floorplan.open.fp-simi #fp-s564-panel-toggle[aria-expanded="true"]{border-color:#ddad57;background:#3b2b19}',
+      '#modal-floorplan.open.fp-simi > .modal-bd > #fp-panel{position:absolute!important;inset:auto 0 0!important;z-index:26;width:auto!important;max-width:none!important;max-height:min(42%,36dvh)!important;box-sizing:border-box;overflow-y:auto!important;overscroll-behavior:contain;background:#11151f!important;border-top:1px solid #596373;border-radius:12px 12px 0 0;box-shadow:0 -8px 24px rgba(0,0,0,.32)}',
+      '#modal-floorplan.open.fp-simi:not(.fp-s564-panel-opid) #fp-panel{display:none!important}',
+      '#modal-floorplan.open.fp-simi:not(.t442-h-taeki):not(.t442-h-merki) #fp-panel{display:none!important}',
+      '#modal-floorplan.open.fp-simi:not(.fp-s564-siur) #fp-s564-bar :is([data-s564="dn"],[data-s564="up"],._sc){display:none!important}'
     ].join('\n');
     (document.head || document.documentElement).appendChild(st);
   }
@@ -179,7 +185,8 @@
     const siuBtn = bar.querySelector('[data-s564="siur"]');
     const scEl = bar.querySelector('._sc');
     if (siuBtn && m) siuBtn.classList.toggle('_on', m.classList.contains('fp-s564-siur'));
-    if (scEl) scEl.textContent = Math.round(getScale() * 100) + '%';
+    const staerd = 'Tákn ' + Math.round(getScale() * 100) + '%';
+    if (scEl && scEl.textContent !== staerd) scEl.textContent = staerd;
   }
 
   function enforceReadableHeader(m) {
@@ -214,6 +221,37 @@
     });
   }
 
+  function syncPanel(m) {
+    const footer = m.querySelector(':scope > .modal-ft');
+    if (!footer || !m.querySelector('#fp-panel')) return;
+
+    let button = footer.querySelector('#fp-s564-panel-toggle');
+    if (!button) {
+      button = document.createElement('button');
+      button.type = 'button';
+      button.id = 'fp-s564-panel-toggle';
+      button.setAttribute('aria-controls', 'fp-panel');
+      button.addEventListener('click', () => {
+        m.classList.toggle('fp-s564-panel-opid');
+        syncPanel(m);
+      });
+      footer.prepend(button);
+    }
+
+    const mode = m.classList.contains('t442-h-taeki') ? 'taeki' : m.classList.contains('t442-h-merki') ? 'merki' : '';
+    if (button.dataset.mode !== mode) {
+      m.classList.remove('fp-s564-panel-opid');
+      button.dataset.mode = mode;
+    }
+
+    const expanded = m.classList.contains('fp-s564-panel-opid');
+    const name = mode === 'merki' ? 'merki' : 'tæki';
+    const label = (expanded ? 'Fela ' : 'Sýna ') + name;
+    button.hidden = !mode;
+    if (button.textContent !== label) button.textContent = label;
+    if (button.getAttribute('aria-expanded') !== String(expanded)) button.setAttribute('aria-expanded', String(expanded));
+  }
+
   let _wasOpen = false;
   function ensure() {
     injectCss();
@@ -224,7 +262,7 @@
     const open = m.classList.contains('open');
     if (!open) {
       _wasOpen = false;
-      m.classList.remove('fp-s564-siur');
+      m.classList.remove('fp-s564-siur', 'fp-s564-panel-opid');
       return;
     }
 
@@ -246,6 +284,7 @@
     if (!m.classList.contains('fp-simi')) return;
     enforceReadableHeader(m);
     polishHamButtons(m);
+    syncPanel(m);
 
     const main = m.querySelector('#fp-main');
     if (main && !main.querySelector('#fp-s564-bar')) {
@@ -254,7 +293,7 @@
       bar.innerHTML =
         '<button type="button" data-s564="siur" title="Sýna eða fela síur og búnaðargreiningu">🎛 Síur</button>' +
         '<button type="button" data-s564="dn" aria-label="Minnka tákn">−</button>' +
-        '<span class="_sc" title="Stærð tákna á síma">' + Math.round(getScale() * 100) + '%</span>' +
+        '<span class="_sc" title="Stærð tákna á síma">Tákn ' + Math.round(getScale() * 100) + '%</span>' +
         '<button type="button" data-s564="up" aria-label="Stækka tákn">+</button>';
       ['pointerdown', 'mousedown', 'touchstart'].forEach(ev => bar.addEventListener(ev, e => e.stopPropagation(), { passive: true }));
       bar.addEventListener('click', e => {
