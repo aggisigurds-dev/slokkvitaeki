@@ -10,6 +10,21 @@
   function fmtKrVat(n){var w=Number(n)*1.24;return Math.round(w).toLocaleString('is-IS')+' kr m/vsk';}
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 
+  // 16.12.2026 (verk 708f5b69): ný vörumynd fer í myndageymsluna og aðeins slóðin í töfluna — data:-slóð í vorur.mynd var
+  // sótt með hverri ræsingu. Náist geymslan ekki (net, innskráning) er vistað eins og áður; vistun stöðvast aldrei á þessu.
+  async function myndIGeymslu(dataUrl){
+    if(!/^data:image\/(jpeg|png|webp);base64,/.test(dataUrl)) return dataUrl;
+    var ac = typeof AbortController === 'function' ? new AbortController() : null;
+    var t = ac ? setTimeout(function(){ ac.abort(); }, 20000) : null;
+    try {
+      var r = await fetch('/api/vefverslun', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ adgerd: 'mynd', gogn: dataUrl }), signal: ac ? ac.signal : undefined });
+      var j = await r.json();
+      if(r.ok && j && /^https:\/\//.test(j.url || '')) return j.url;
+    } catch(_) {} finally { if(t) clearTimeout(t); }
+    return dataUrl;
+  }
+
   async function compressImage(file,maxDim){
     maxDim = maxDim || 800;
     return new Promise(function(res,rej){
@@ -609,6 +624,7 @@
       var btn = document.getElementById('vorur-save');
       btn.disabled = true; btn.textContent = 'Vista...';
       try {
+        if(data.mynd && data.mynd !== (p.mynd || '')) data.mynd = await myndIGeymslu(data.mynd);
         if(isNew){
           // 03.09.2026: gagnagrunns-vörður fellir innsetningu á nafni sem er á
           // sala.deleted_product_names (sjá vorur_hafna_eyddum). Skrái maður
