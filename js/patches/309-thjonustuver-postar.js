@@ -521,8 +521,9 @@
     const html = '<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#0f172a;white-space:pre-wrap;line-height:1.6">' + esc(bodyTxt) + '</div>';
     try {
       const payload = { from: emailFrom(), to: [to], subject, html };
-      const r = await (window.AppMail ? window.AppMail.send(payload)
-        : fetch('/api/email-send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }));
+      // /api/email-send (Resend) er dautt fyrir eldklar.is — engin varaleið, sjá 240.
+      if (!(window.AppMail && window.AppMail.send)) throw new Error('Póstleiðin (AppMail) hefur ekki hlaðist — endurhlaðið síðuna. Ekkert var sent.');
+      const r = await window.AppMail.send(payload);
       if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.message || e.error || ('HTTP ' + r.status)); }
       mSet('✓ Svar sent á ' + to, 'ok');
       toast('✓ Svar sent á ' + to);
