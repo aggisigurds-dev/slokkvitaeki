@@ -94,6 +94,27 @@
       '._anf-flag::before{content:"";width:13px;height:13px;border-radius:50%;border:2px solid #aab1bb;flex:none;box-sizing:border-box}',
       '._anf-flag._on{color:#0b6b3a;border-color:#0b6b3a;background:#eaf6ef}._anf-flag._on::before{border-color:#0b6b3a;background:radial-gradient(circle,#0b6b3a 0 42%,transparent 46%)}',
       '._anf-flag._rk._on{color:#1f5fae;border-color:#1f5fae;background:#eaf1fb}._anf-flag._rk._on::before{border-color:#1f5fae;background:radial-gradient(circle,#1f5fae 0 42%,transparent 46%)}',
+      // 16.12.2026: þéttari spjöld — tvær raðir, breiðari gluggi, minni reitir (sama efni og sömu aðgerðir)
+      '._anf-spjald{width:min(620px,calc(100vw - 32px))}',
+      '._anf-buk{gap:6px;padding:10px 12px 12px;max-height:min(72vh,680px)}',
+      '._anf-kort{padding:7px 10px 8px;gap:5px;border-radius:7px}',
+      '._anf-kort._adal{box-shadow:inset 3px 0 0 #1f5fae,inset 0 0 0 1px rgba(20,24,34,.12),0 2px 5px rgba(10,14,22,.13)}',
+      '._anf-khaus{flex-wrap:nowrap;gap:8px;min-height:24px}',
+      '._anf-khaus ._anf-addr{flex:1 1 auto;min-width:0;font-size:12.5px;line-height:1.35;overflow-wrap:anywhere}',
+      '._anf-kt{display:inline-flex;gap:6px;flex:none}',
+      '._anf-kt ._anf-btn{height:26px;padding:0 9px;font-size:11.5px;border-radius:6px}',
+      '._anf-rod2{display:flex;flex-wrap:wrap;gap:5px;align-items:center}',
+      '._anf-rod2 ._anf-in{height:30px;flex:1 1 80px;padding:0 8px;font-size:12.5px;border-radius:6px}',
+      '._anf-rod2 ._anf-f-heiti{flex-basis:115px}',
+      '._anf-rod2 ._anf-flags{flex:none;gap:5px}',
+      '._anf-rod2 ._anf-flag{height:30px;padding:0 9px;gap:5px;font-size:11px;border-radius:6px}',
+      '._anf-rod2 ._anf-flag::before{width:12px;height:12px}',
+      '._anf-nyr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:6px}',
+      '._anf-nyr ._anf-in{height:32px;width:100%}',
+      '._anf-nyr ._anf-grid2 ._anf-in{width:auto}',
+      '._anf-nyr ._anf-grid2{grid-column:1/-1}',
+      '._anf-nyr ._anf-vista{grid-column:1/-1;height:36px}',
+      '@media (max-width:480px){._anf-nyr{grid-template-columns:minmax(0,1fr)}}',
       '@media (prefers-reduced-motion:no-preference){._anf-spjald{animation:_anf-inn .12s ease-out}}',
       '@keyframes _anf-inn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}',
     ].join('');
@@ -384,15 +405,19 @@
     if (!adal && x.status === 'pending' && x.id) takkar += '<button type="button" class="_anf-btn" data-anf-samthykkja="' + x.id + '">Samþykkja</button>';
     if (!adal && x.id) takkar += '<button type="button" class="_anf-btn" data-anf-aftengja="' + x.id + '" data-anf-addr="' + esc(x.netfang) + '">Aftengja</button>';
     var da = 'data-anf-addr="' + esc(x.netfang) + '"' + (x.id ? ' data-anf-id="' + x.id + '"' : '');
-    return '<div class="_anf-kort" ' + da + '>' +
-      '<div class="_anf-khaus"><input class="_anf-in _mono" value="' + esc(x.netfang) + '" readonly aria-label="Netfang" style="flex:1 1 auto">' + plata + '</div>' +
-      '<input class="_anf-in _anf-f-heiti" value="' + esc(heiti) + '" placeholder="Nafn tengiliðar" aria-label="Nafn">' +
-      '<div class="_anf-grid2"><input class="_anf-in _anf-f-simi" value="' + esc(simi) + '" placeholder="Símanúmer" inputmode="tel" aria-label="Sími">' +
-        '<input class="_anf-in _anf-f-hlutverk" value="' + esc(hlutverk) + '" placeholder="Hlutverk" aria-label="Hlutverk"></div>' +
-      '<div class="_anf-flags">' +
-        '<label class="_anf-flag _rk' + (adal ? ' _on' : '') + '" data-anf-adalnetfang><input type="radio" name="_anf-rk"' + (adal ? ' checked' : '') + '>Reikningsnetfang</label>' +
-        '<label class="_anf-flag' + (erAdalTengl ? ' _on' : '') + '" data-anf-adaltengl><input type="radio" name="_anf-tg"' + (erAdalTengl ? ' checked' : '') + '>Aðaltengiliður</label>' +
-        (takkar ? '<span style="margin-left:auto;display:inline-flex;gap:6px">' + takkar + '</span>' : '') +
+    /* 16.12.2026 (Agnar: „þjappa þessu aðeins betur og gera fallegra"): hvert spjald var fjórar raðir (~200 px). Nú tvær:
+       netfang + staða + takkar efst, nafn · sími · hlutverk · hökin tvö í einni röð sem brotnar á mjóum skjá. */
+    return '<div class="_anf-kort' + (adal ? ' _adal' : '') + '" ' + da + '>' +
+      '<div class="_anf-khaus"><span class="_anf-addr" title="' + esc(x.netfang) + '">' + esc(x.netfang) + '</span>' + plata +
+        (takkar ? '<span class="_anf-kt">' + takkar + '</span>' : '') + '</div>' +
+      '<div class="_anf-rod2">' +
+        '<input class="_anf-in _anf-f-heiti" value="' + esc(heiti) + '" placeholder="Nafn" aria-label="Nafn tengiliðar">' +
+        '<input class="_anf-in _anf-f-simi" value="' + esc(simi) + '" placeholder="Sími" inputmode="tel" aria-label="Sími">' +
+        '<input class="_anf-in _anf-f-hlutverk" value="' + esc(hlutverk) + '" placeholder="Hlutverk" aria-label="Hlutverk">' +
+        '<span class="_anf-flags">' +
+          '<label class="_anf-flag _rk' + (adal ? ' _on' : '') + '" data-anf-adalnetfang title="Reikningar fara á þetta netfang"><input type="radio" name="_anf-rk"' + (adal ? ' checked' : '') + '>Reikningar</label>' +
+          '<label class="_anf-flag' + (erAdalTengl ? ' _on' : '') + '" data-anf-adaltengl title="Aðaltengiliður félagsins"><input type="radio" name="_anf-tg"' + (erAdalTengl ? ' checked' : '') + '>Aðaltengiliður</label>' +
+        '</span>' +
       '</div>' +
       (skyr ? '<div class="_anf-skyr">' + skyr + '</div>' : '') +
       '</div>';
