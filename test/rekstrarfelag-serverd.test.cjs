@@ -111,8 +111,8 @@ test('langir flokkar (yfir 25 línur) eru samanbrotnir, stuttir opnir', () => {
   assert.match(h, /<h4 class="_rfsv_h">Yfirferð slökkvitækja/);
 });
 
-test('taflan þvingar display:table (þemað setur table{display:block} á prófílnum)', () => {
-  assert.match(les('js/patches/578-rekstrarfelag-serverd.js'), /_rfsv_tbl\{display:table!important/);
+test('taflan þvingar display:table með sérhæfni sem slær `.view table{display:block!important}`', () => {
+  assert.match(les('js/patches/578-rekstrarfelag-serverd.js'), /table\._rfsv_tbl\{display:table!important/);
 });
 
 test('enginn hópur: skýr skilaboð, ekki tóm tafla', () => {
