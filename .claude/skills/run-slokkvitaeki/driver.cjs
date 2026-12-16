@@ -12,6 +12,7 @@
 //             --syn <nafn>       App.switchView('<nafn>') — t.d. sala, counter, companies, brunakerfi, hreyfingarlisti
 //             --js "<kóði>"      keyrt í síðunni (async leyft, `return` skilar gildi sem prentast sem JSON)
 //             --smella "<css>"   --fylla "<css>=<texti>"   --bida <ms>
+//             --draga "x1,y1,x2,y2"  raunverulegur músardráttur (sleðar, færsla) í 12 skrefum
 //             --bida-eftir "<js-segð>"  bíður (mest 120 s) þar til segðin er sönn — nota frekar en --bida
 //             --mynd <nafn.png>  skjámynd af glugganum
 const fs = require('fs'), path = require('path');
@@ -28,7 +29,7 @@ for (let i = 0; i < a.length; i++) {
   else if (k === '--breidd') opt.breidd = +a[++i];
   else if (k === '--haed') opt.haed = +a[++i];
   else if (k === '--ut') opt.ut = a[++i];
-  else if (['--syn', '--js', '--smella', '--fylla', '--bida', '--bida-eftir', '--mynd'].includes(k)) skref.push([k.slice(2), a[++i]]);
+  else if (['--syn', '--js', '--smella', '--fylla', '--draga', '--bida', '--bida-eftir', '--mynd'].includes(k)) skref.push([k.slice(2), a[++i]]);
   else { console.error('Óþekktur valkostur: ' + k); process.exit(2); }
 }
 if (!process.env.HUB_USER) { console.error('HUB_USER vantar — myntaðu köku: select kaka from innri.lotu_koku(10, 1);'); process.exit(2); }
@@ -75,6 +76,12 @@ function tegund(p) { return p.endsWith('.js') ? 'application/javascript' : p.end
     else if (teg === 'js') { const r = await page.evaluate(`(async () => { ${gildi} })()`).catch((e) => ({ villa: e.message })); console.log('◦ js → ' + JSON.stringify(r)); }
     else if (teg === 'smella') { await page.click(gildi, { timeout: 15000 }); await page.waitForTimeout(800); console.log('◦ smellt ' + gildi); }
     else if (teg === 'fylla') { const i = gildi.indexOf('='); await page.fill(gildi.slice(0, i), gildi.slice(i + 1)); await page.waitForTimeout(800); console.log('◦ fyllt ' + gildi.slice(0, i)); }
+    else if (teg === 'draga') {
+      const [x1, y1, x2, y2] = gildi.split(',').map(Number);
+      await page.mouse.move(x1, y1); await page.mouse.down();
+      for (let s = 1; s <= 12; s++) { await page.mouse.move(x1 + (x2 - x1) * s / 12, y1 + (y2 - y1) * s / 12); await page.waitForTimeout(40); }
+      await page.mouse.up(); await page.waitForTimeout(600); console.log('◦ dregið ' + gildi);
+    }
     else if (teg === 'bida') { await page.waitForTimeout(+gildi); }
     else if (teg === 'bida-eftir') { const t0 = Date.now(); const ok = await page.waitForFunction(gildi, null, { timeout: 120000, polling: 500 }).then(() => true, () => false); console.log('◦ beðið ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s → ' + (ok ? 'satt' : 'RUNNIÐ ÚT (120 s)')); }
     else if (teg === 'mynd') { const f = path.join(opt.ut, gildi); await page.screenshot({ path: f }); console.log('◦ mynd ' + f); }
