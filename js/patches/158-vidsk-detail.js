@@ -274,16 +274,33 @@
   // alternative the drivers were threatening.
   const LS_TECH = 'visit_tech_name';
 
+  // 16.12.2026 (9c190ea1): sama dagsetningarregla og „Klára heimsókn" á prófílnum (129 SlokkVisitDate.skodun): valinn
+  // framkvæmdarmánuður ræður, mánuður úr fyrri heimsókn ræður engu, næsta skoðun 12 mánuðum síðar. `texti` er sýndur
+  // ÁÐUR en nokkuð er skrifað.
+  function skodunardagar(coId) {
+    const idag = new Date().toISOString().slice(0, 10);
+    const sk = (window.SlokkVisitDate && SlokkVisitDate.skodun) ? SlokkVisitDate.skodun(coId, idag, { nyHeimsokn: true }) : null;
+    const sidast = sk ? sk.sidast : idag;
+    const naest = sk ? sk.naesta : (+idag.slice(0, 4) + 1) + idag.slice(4);
+    const d = iso => iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4);
+    let texti = 'Tækin fá dags. ' + d(sidast) + (sidast === idag ? ' (í dag)' : ' (valinn framkvæmdarmánuður, ekki dagurinn í dag)') + ', næsta skoðun ' + d(naest) + '.';
+    if (sk && sk.hafnad === 'fyrri') texti += '\nMánuðurinn sem er skráður er úr fyrri heimsókn og ræður ekki.';
+    else if (sk && sk.hafnad) texti += '\nValinn mánuður er ' + (sk.hafnad === 'framtid' ? 'fram í tímann' : 'meira en 9 mánaða gamall') + ' og ræður ekki.';
+    return { sidast, naest, texti };
+  }
+
   async function completeVisit() {
     if (!_currentId) return;
     const c = getCompany(_currentId);
     if (!c) return;
 
-    const units = getUnitsFor(c.nafn, c.id);
+    // Ónýt tæki og tæki í geymslu fá ekki skoðunardag (sama sía og „Merkja skoðun").
+    const units = getUnitsFor(c.nafn, c.id).filter(u => !['onytt', 'geymsla', 'disposed'].includes(u.status));
     if (units.length === 0) {
-      const ok = confirm('Engin tæki skráð á "' + c.nafn + '". Viltu samt skrá heimsóknina (uppfærir síðasta ár í Fyrirtækjaþjónustu) og opna úttektarskýrslu?');
+      const d0 = skodunardagar(c.id);
+      const ok = confirm('Engin tæki skráð á "' + c.nafn + '". Viltu samt skrá heimsóknina (ársskoðun ' + d0.sidast.slice(0, 4) + ' í Fyrirtækjaþjónustu) og opna úttektarskýrslu?');
       if (!ok) return;
-      await markCompanyVisited(c);
+      await markCompanyVisited(c, +d0.sidast.slice(0, 4));
       openReport(c.id);
       return;
     }
@@ -296,9 +313,10 @@
     if (tech) localStorage.setItem(LS_TECH, tech);
 
     // Confirmation: all-inspected vs pick
-    const msg = 'Skrá ' + units.length + ' tæki sem skoðuð í dag hjá "' + c.nafn + '"?\n\n' +
-                '• Smelltu OK til að merkja ÖLL sem skoðuð (heilsuvinsla)\n' +
-                '• Smelltu Hætta til að fara á fyrirtækjasíðuna og velja tæki';
+    const dagar = skodunardagar(c.id);
+    const msg = 'Skrá ' + units.length + ' tæki sem skoðuð hjá "' + c.nafn + '"?\n\n' + dagar.texti + '\n\n' +
+                '• Smelltu OK til að merkja ÖLL sem skoðuð\n' +
+                '• Smelltu Hætta til að fara á fyrirtækjasíðuna (velja tæki eða framkvæmdarmánuð)';
     if (!confirm(msg)) {
       // Driver wants per-unit control — bounce them to the legacy company
       // profile where the row dropdowns and Sækja-inn flow live.
@@ -306,8 +324,7 @@
       return;
     }
 
-    const today = new Date().toISOString().slice(0,10);
-    const nextYear = (parseInt(today.slice(0,4))+1) + today.slice(4);
+    const { sidast, naest } = dagar;
     const SB = window.DB && window.DB.sb;
 
     let updated = 0;
@@ -318,8 +335,8 @@
       try {
         const ids = units.map(u => u.id);
         const { error } = await SB.from('uttaeki').update({
-          last_insp: today,
-          next_insp: nextYear
+          last_insp: sidast,
+          next_insp: naest
         }).in('id', ids);
         if (error) {
           console.error('[vidsk-detail] bulk update failed:', error);
@@ -336,7 +353,7 @@
         try {
           const histRows = ids.map(uid => ({
             unit_id: uid,
-            date: today,
+            date: sidast,
             tech: tech,
             result: 'pass'
           }));
@@ -356,13 +373,13 @@
 
     // Update local cache so the page reflects new dates without a refresh.
     units.forEach(u => {
-      u.last_insp = today;
-      u.next_insp = nextYear;
+      u.last_insp = sidast;
+      u.next_insp = naest;
     });
 
     // 21.09.2026 (úttekt): ✓ birtist áður óháð því hvort ársskoðunarmerkið
     // vistaðist. Nú er niðurstaðan lesin og sagt satt frá.
-    const visitedOk = await markCompanyVisited(c);
+    const visitedOk = await markCompanyVisited(c, +sidast.slice(0, 4));
 
     if (window.Toast && window.Toast.show) {
       if (visitedOk === false) {
@@ -388,14 +405,15 @@
   // annarra véla á ÖÐRUM fyrirtækjum. Nú fer aðeins þessi eini reitur upp
   // (þjónninn djúp-sameinar) og niðurstaðan (true/false) skilar sér til kallarans.
   // Skilar undefined þegar ekkert þurfti að vista.
-  async function markCompanyVisited(c) {
+  async function markCompanyVisited(c, ar) {
     if (!window.AppSettings || !window.AppSettings.save) return;
     const arsMap = window.AppSettings.path('arsskodun_customers') || {};
     const existing = arsMap[String(c.id)];
     if (!existing) return; // not an arsskodun customer; nothing to update
-    const curYear = new Date().getFullYear();
+    const arid = ar || new Date().getFullYear();   // ár skoðunardagsins; aldrei lækkað
+    if (+existing.last_year_inspected > arid) return;
     const ok = await window.AppSettings.save({
-      arsskodun_customers: { [String(c.id)]: { last_year_inspected: curYear } }
+      arsskodun_customers: { [String(c.id)]: { last_year_inspected: arid } }
     });
     return ok === true;
   }
@@ -584,7 +602,7 @@
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;gap:12px;flex-wrap:wrap">
           <button id="_vd-back" type="button" style="padding:6px 12px;background:var(--surface);color:var(--ink2);border:1px solid var(--brd2);border-radius:8px;cursor:pointer;font:inherit;font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:6px">‹ Til baka</button>
           ${(hasArs || hasBru) ? `
-          <button id="_vd-complete-visit" type="button" title="Skrá heimsókn: merkir öll virk tæki sem skoðuð í dag og opnar úttektarskýrslu" style="padding:9px 16px;background:var(--grn);color:#fff;border:1px solid var(--grn);border-radius:10px;cursor:pointer;font:inherit;font-size:14px;font-weight:700;display:flex;align-items:center;gap:7px;box-shadow:var(--shadow-sm)">
+          <button id="_vd-complete-visit" type="button" title="Skrá heimsókn: merkir öll virk tæki sem skoðuð (dagsetningin sést áður en þú staðfestir) og opnar úttektarskýrslu" style="padding:9px 16px;background:var(--grn);color:#fff;border:1px solid var(--grn);border-radius:10px;cursor:pointer;font:inherit;font-size:14px;font-weight:700;display:flex;align-items:center;gap:7px;box-shadow:var(--shadow-sm)">
             ✓ Klára heimsókn
           </button>
           ` : ''}
