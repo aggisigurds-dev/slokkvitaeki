@@ -2105,14 +2105,15 @@
         if(hasFile(rep)) choices.push({ label:'🧯 Úttektarskýrsla '+y, checked:true, build:function(){ return entryAttachment(rep,'Úttektarskýrsla '+y+'.pdf'); } });
         if(hasFile(bru)) choices.push({ label:'🔥 Brunakerfisskýrsla '+y, checked:true, build:function(){ return entryAttachment(bru,'Brunakerfisskýrsla '+y+'.pdf'); } });
         // „Nothing disappears" (Agnar): reikningur má ALDREI detta úr búnti þótt hann
-        // eigi ekkert Drive-PDF. Sölu-skráður reikningur (solur, `_saleId` — leyst af
-        // _resolved) er teiknaður sem PDF beint úr sölunni gegnum
-        // ReceiptSender.invoiceAttachment (sama og 253 Fyrri viðskipti-búntið) svo
-        // skýrsla + reikningur fara ALLTAF saman, líka þegar reikningurinn á ekkert PDF.
-        if(hasFile(inv)){
+        // eigi ekkert Drive-PDF.
+        // 16.12.2026 (d79997c1): eigi reikningurinn sölu ræður SALAN, eins og á öðrum sendileiðum (253/311):
+        // ReceiptSender.invoiceAttachment (254/517) notar vistaða PDF-ið aðeins ef það stemmir við söluna, teiknar annars
+        // úr henni og sendir aldrei kreditfærðan reikning. Vistaða skráin er hengd beint við aðeins þegar engin sala er til.
+        var invSid = inv ? (inv._saleId || (section._saleIdByNum||{})[numKey(chipInvNum(inv))]) : null;
+        if(invSid && window.ReceiptSender && ReceiptSender.invoiceAttachment){
+          choices.push({ label:'🧾 Reikningur '+(inv.invoice_number||chipInvNum(inv)||y), checked:true, build:function(){ return ReceiptSender.invoiceAttachment(invSid); } });
+        } else if(hasFile(inv)){
           choices.push({ label:'🧾 Reikningur '+(inv&&inv.invoice_number?inv.invoice_number:y), checked:true, build:function(){ return entryAttachment(inv,'Reikningur '+y+'.pdf'); } });
-        } else if(inv && inv._saleId && window.ReceiptSender && ReceiptSender.invoiceAttachment){
-          choices.push({ label:'🧾 Reikningur '+(inv.invoice_number||y), checked:true, build:function(){ return ReceiptSender.invoiceAttachment(inv._saleId); } });
         }
         if(!choices.length){ alert('Engin skjöl til að senda fyrir '+y+'.'); return; }
         ReceiptSender.compose({ kodi: 'SV-07',
