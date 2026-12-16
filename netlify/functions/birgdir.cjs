@@ -103,6 +103,18 @@ async function magn(b, nafn) {
   return P.json(200, { ok: true, fyrir: nu, birgdir: nytt, ...s });
 }
 
+// Talningar frá og með degi (allar vélar sjá sama framvindu; CSV við áramótatalningu, 16. gr. laga 145/1994).
+async function talningar(fra) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(fra || ''))) return P.json(400, { error: 'Ógild dagsetning' });
+  const allar = [];
+  for (let off = 0; off < 20000; off += 1000) {
+    const s = await sb(`vorur_hreyfingar?tegund=eq.talning&dags=gte.${fra}&afturkallad_at=is.null&select=id,vara_id,birgdir_fyrir,birgdir_eftir,magn,skrad_af,created_at&order=created_at.desc,id.desc&limit=1000&offset=${off}`);
+    allar.push(...(s || []));
+    if (!s || s.length < 1000) break;
+  }
+  return P.json(200, { talningar: allar });
+}
+
 exports.handler = async (event) => {
   if (event.httpMethod === 'OPTIONS') return { statusCode: 204, headers: P.secHeaders(), body: '' };
   if (!P.dbReady()) return P.json(503, { error: 'Supabase env vantar' });
@@ -110,7 +122,12 @@ exports.handler = async (event) => {
   if (hver.villa) return hver.villa;
 
   try {
-    if (event.httpMethod !== 'POST') return P.json(405, { error: 'Aðeins POST' });
+    if (event.httpMethod === 'GET') {
+      const q = event.queryStringParameters || {};
+      if (q.talningar != null) return await talningar(q.talningar);
+      return P.json(400, { error: 'Óþekkt fyrirspurn' });
+    }
+    if (event.httpMethod !== 'POST') return P.json(405, { error: 'Aðeins GET og POST' });
     let b;
     try { b = JSON.parse(event.body || '{}'); } catch (_) { return P.json(400, { error: 'Ógilt JSON' }); }
     if (b.action === 'magn') return await magn(b, hver.nafn);

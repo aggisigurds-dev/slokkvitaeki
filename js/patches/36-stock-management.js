@@ -470,6 +470,7 @@
           <button type="button" aria-pressed="${syn === 'spjold'}" onclick="window.Stock._setSyn('spjold')" title="Spjöld — ein vara á spjaldi, hentar síma">${ik('spjold', 14)}Spjöld</button>
         </div>
         <button class="btn btn-outline btn-sm" onclick="Stock.exportCsv()">${ik('nidur', 14)} CSV</button>
+        ${window.Vorutalning && _hamur !== 'nyjar' && _hamur !== 'verkstaedi' ? `<button class="btn btn-outline btn-sm" onclick="Vorutalning.opna()" title="Telja lagerinn — líka á síma">${ik('stadfest', 14)} Talning</button>` : ''}
         ${iPanta ? '' : `<button class="btn btn-primary btn-sm" onclick="Stock.openNew()">${esc(nyr)}</button>`}
       </div>`) + `
     <div class="stk-undir"><div class="stk-lysing">${q ? `Leitað í öllum hömum &middot; ${leitad.length} niðurstöður` : esc(hamLysing) + ' &middot; ' + iHam.length + ' hlutir'}${lowCount > 0 ? ` &middot; <span style="color:#b42318;font-weight:600">${lowCount} undir lágmarki</span>` : ''}${nPanta ? ` &middot; <span style="color:#8a5a00;font-weight:600">${ik('stjarna', 11, true)} ${nPanta} þarf að panta</span>` : ''}</div>

@@ -20,7 +20,8 @@ function heimur(fra) {
     const method = o.method || 'GET';
     const body = o.body ? JSON.parse(o.body) : null;
     const qs = url.replace('http://stub.invalid/rest/v1/', '');
-    const g = greina(qs);
+    const offset = Number((qs.match(/[?&]offset=(\d+)/) || [])[1] || 0);
+    const g = greina(qs.replace(/&offset=\d+/, ''));
     kall.push({ tafla: g.tafla, method, qs, body, headers: o.headers || {} });
     if (g.tafla === 'hub_adgangar_stilling') return svar([{ id: 1, pw_hash: 'x', session_secret: 'y', pw_changed_at: '2026-01-01', krefjast_slokk: true, krefjast: false }]);
     if (g.tafla === 'hub_adgangar') return svar([]);
@@ -30,7 +31,7 @@ function heimur(fra) {
     if (method === 'GET') {
       let l = hit();
       if (g.order) l = l.slice().sort((a, b) => { for (const [c, d] of g.order) { const x = String(a[c] ?? '').localeCompare(String(b[c] ?? '')); if (x) return x * d; } return 0; });
-      if (g.limit != null) l = l.slice(0, g.limit);
+      if (g.limit != null) l = l.slice(offset, offset + g.limit);
       return svar(JSON.parse(JSON.stringify(l)));
     }
     if (method === 'POST') {
