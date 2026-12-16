@@ -2076,6 +2076,15 @@
   document.addEventListener('view-shown', function(e){
     if(e && e.detail && e.detail.name==='sala') refreshCatalogIfStale();
   });
+  // 16.12.2026: hakið „Sjá allar vörur og þjónustu" býr í Vidmot (472) og kemur með app_settings. Kæmu vörurnar á
+  // undan stillingunni (tæki án skyndiminnis, hröð vörusókn) var teiknað með sjálfgefna gildinu og aldrei aftur, svo
+  // vörur vantaði á Söluborðið. Aðeins vörulistinn er teiknaður upp á nýtt; karfan og kúnninn standa.
+  document.addEventListener('vidmot-breytt', function(e){
+    var d = e && e.detail;
+    if(!d || d.heima || d.lykill !== SHOWALL_VM) return;
+    var v=document.getElementById('view-sala');
+    if(v && v.getAttribute('data-pos-v3')==='1') rerenderCatalog();
+  });
   function init(){watch();console.log('[POS v3] Ready');}
   if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',init);}else{init();}
 })();
