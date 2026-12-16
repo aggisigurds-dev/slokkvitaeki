@@ -185,8 +185,8 @@
       // 12.10.2026: fyrirspurnirnar tvær (eftir stað og eftir grunnskrá) eru óháðar — ræstar samtímis, raðað saman í
       // SÖMU röð og áður (staðurinn fyrst), svo tvítekningarvörnin (seen) velur sömu röð.
       var _pr=null, _pr2=null;
-      if(coId) _pr=Promise.resolve(sb.from('customer_documents').select('id,doc_type,year,drive_file_id,storage_path,invoice_number,amount,doc_date,notes,file_name,fyrirtaeki_id,is_duplicate,found_by,vidskiptategund,stolpi_stada,stolpi_skyring').eq('fyrirtaeki_id', coId));
-      if(baseId) _pr2=Promise.resolve(sb.from('customer_documents').select('id,doc_type,year,drive_file_id,storage_path,invoice_number,amount,doc_date,notes,file_name,fyrirtaeki_id,is_duplicate,found_by,vidskiptategund,stolpi_stada,stolpi_skyring').eq('customer_base_id', baseId));
+      if(coId) _pr=Promise.resolve(sb.from('customer_documents').select('id,doc_type,year,drive_file_id,storage_path,invoice_number,amount,doc_date,notes,file_name,fyrirtaeki_id,is_duplicate,dup_of,found_by,vidskiptategund,stolpi_stada,stolpi_skyring').eq('fyrirtaeki_id', coId));
+      if(baseId) _pr2=Promise.resolve(sb.from('customer_documents').select('id,doc_type,year,drive_file_id,storage_path,invoice_number,amount,doc_date,notes,file_name,fyrirtaeki_id,is_duplicate,dup_of,found_by,vidskiptategund,stolpi_stada,stolpi_skyring').eq('customer_base_id', baseId));
       if(_pr2) _pr2.catch(function(){});
       if(_pr){ var r=await _pr; add(r.data); }
       if(_pr2){ var r2=await _pr2; add(r2.data); }
@@ -1865,8 +1865,18 @@
         + '</span></div></div>'
       : '';
 
+    // 16.12.2026: skjal merkt afrit víkur fyrir frumritinu þegar frumritið er líka á kortinu (dup_of, annars sama
+    // númer og upphæð). Standi afritið eitt eftir er það sýnt áfram, svo enginn reikningur hverfur af kortinu.
+    var _nrLykill = function(d){ return d.invoice_number ? String(d.invoice_number).trim()+'|'+Math.round(+d.amount||0) : ''; };
+    var _frumId = {}, _frumNr = {};
+    docs.forEach(function(d){
+      if(d.doc_type!=='reikningur' || d.is_duplicate || isVoidInvoiceDoc(d)) return;
+      _frumId[d.id] = 1;
+      if(_nrLykill(d)) _frumNr[_nrLykill(d)] = 1;
+    });
+    var _erAfrit = function(d){ return !!d.is_duplicate && (!!_frumId[d.dup_of] || !!_frumNr[_nrLykill(d)]); };
     var hreyf = docs.filter(function(d){
-      return d.doc_type==='reikningur' && !isVoidInvoiceDoc(d);
+      return d.doc_type==='reikningur' && !isVoidInvoiceDoc(d) && !_erAfrit(d);
     }).map(function(d){
       var knd = invoiceServiceKind(d, srcByNum);
       return { d:d, knd:knd,
