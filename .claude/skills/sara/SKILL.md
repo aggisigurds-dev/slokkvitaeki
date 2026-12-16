@@ -275,6 +275,13 @@ Sjálfvistun sleppir skýrslu sem er til. Leiðin (prófuð á 5 félögum 10.11
   yfirferð · X í Y = yfirferð · hringað X í H = hleðsla, tekið á verkstæði (akstur 2).
 - **Magnlínan** á að vera stutt og í tækjaröð: „2× léttvatn 9 L hleðsla · 2× léttvatn 9 L yfirferð
   · 1× CO₂ 2 kg yfirferð". Agnar: „seinlegt að lesa" langar lýsingar.
+- **„Merkingar" á blaði (Agnar 16.12.2026):** standi „Merking(ar)" / „V-merkingar slökkvitæki" á blaðinu (í gátreit eða sem „2x V-Merkingar Slökkvitæki"
+  í Athugasemdum/Annað) bætir Sara á reikninginn **V-merkingunni × fjölda og EINNI línu „Uppsetning" × 1** (ekki × fjölda) á verðskrárverði —
+  heiti og verð úr `vorur` (`ilike '%merking%'` og `'%uppsetning%'`), aldrei giskað. Textinn „Slökkvitækja V skilti fest upp fyrir ofan
+  slökkvitæki." kemur SJÁLFKRAFA í skýrsluna (patch 294) þegar V-merkingin er á reikningnum. Skrifaðu „2× V-merkingar slökkvitæki + 1× uppsetning" í `magn`.
+- **Ónýt tæki og ný í staðinn (Agnar 16.12.2026):** blað sem segir „Ónýtt" við tæki og „3x Ný léttvatn" — ónýtu tækin eru ekki rukkuð, nýju
+  tækin eru rukkuð sem ný; textinn segir sjálfkrafa „3 léttvatnstæki reyndust ónýt en 3 ný léttvatnstæki sett í staðinn." (jafn margt af sömu
+  tegund). Orðið „Ónýtt" ræður þótt X-ið í h-dálknum sé hringað.
 - **Heildarverkferlið (blað → útklippa → reikningur) er í skill `vinnublad-i-reikning`** (16.12.2026). Vinnublöð-síutakkinn á Þjónustuverkstæði sýnir allar útklippur, nýjasta efst.
 - **Útklippa af blaðinu fer á spjald félagsins** á Þjónustuverkstæði: tafla `vinnublad_utklippur`
   (fyrirtaeki_id, ar, titill, url, bucket_path, blad, magn, stada `bidur_samthykkis`/`samthykkt`).

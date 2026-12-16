@@ -323,3 +323,5 @@ Lærdómur: **mæla á hráu skjali áður en „nákvæm" er sagt** og **lesa i
 5. Boðhlaup (Agnar 04.11.2026): keflið fellur ALDREI á jörðina. Fáirðu verk utan þíns sviðs vinnurðu það ekki þegjandi og sleppir því ekki — þú réttir það eiganda síðunnar/gagnanna (síðukort, gagnakort, Tengsl) með einni línu um hvað er beðið um og hvað þú veist þegar, og segir Agnari hver tók við. Finnist enginn eigandi tekur jarvis við og skráir gat.
 
 - **03.12.2026** — Samstillt við Charlize 03.12.2026 — 12 nýjar, 0 leiðréttar
+
+- **16.12.2026** — 16.12.2026: skill vinnublad-i-reikning stýrir verkferlinu blað → útklippa → reikningur (Sara les óháð, sala-reikningar klárar, ekkert sent). Nýjar lestrarreglur Agnars: Merking(ar) á blaði = V-merking × fjölda + ein lína Uppsetning × 1; Ónýtt + jafn mörg ný af sömu tegund = ónýt ekki rukkuð, ný rukkuð, textinn kemur sjálfkrafa (294).
