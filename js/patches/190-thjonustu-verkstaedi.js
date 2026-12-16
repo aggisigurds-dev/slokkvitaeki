@@ -754,7 +754,21 @@
         r('.sv-spj-acts ._sv-act[data-act="buid"]', 'flex:1 1 auto!important;justify-content:center') +
         r('.sv-spj-bil', 'display:none') +
         r('.sv-spj-acts ._sv-act[data-act="unstart"]', 'flex:1 1 100%!important;justify-content:center') +
-      '}'
+      '}',
+      // Leturgólf á síma/í appi (16.12.2026): ekkert undir 12 px
+      ...['html[data-viewmode="mobile"] body ', 'html body.appmode '].map((h) => {
+        const g = (l) => l.split(',').map((x) => h + '#' + VIEW_ID + '#' + VIEW_ID + ' ' + x).join(',');
+        return g('.sv-spj .sv-step .lb,.sv-spj .sv-step .nd,.sv-spj .sv-mark,.sv-spj-aetl,.sv-spj-pilla,.sv-spj-nafn .sv-kt,.sv-spj-mynd figcaption,.sv-spj-mynd figcaption a,.sv-vb-n,.sv-vb-fig figcaption,.sv-vb-magn strong,.b190-titill .yfir,.b190-titill .undir,.b190-m,.b190-l,.b190-l small,.b190-f .l,.b190-f .v small,.b190-strim .hd,.b190-strim .hd .r,.b190-man button,.b190-man em,.b190-man button u,.b190-strim .sv-stepf-clear,.b190-tikk .r,.b190-p,.sv-pdpill,.sv-spj-verkst,.sv-doclink') + '{font-size:12px!important}' +
+          g('.b190-f') + '{height:auto!important;min-height:50px!important}' +
+          g('.b190-tikk .r') + '{grid-template-columns:118px minmax(0,1fr) 30px!important}' +
+          g('.b190-man button em') + '{font-family:"IBM Plex Sans",system-ui,sans-serif!important;letter-spacing:-.01em!important}' +
+          g('.b190-f .l') + '{letter-spacing:.02em!important}' +
+          g('.sv-spj-nafn .sv-nm') + '{white-space:normal!important}' +   // langt nafn brotnar frekar en að klippast
+          g('.sv-spj-mynd figcaption,.sv-spj-mynd figcaption .adr') + '{white-space:normal!important;flex-wrap:wrap!important}' +
+          g('.sv-spj-plata') + '{font-size:12px}' +   // án !important: stærri stilling Stílstjórans ræður
+          g('.sv-spj-nafn') + '{flex-basis:190px!important}' +   // nafnið klippist ekki þótt plöturnar breikki
+          g(['8px', '8.5px', '9px', '9.5px', '10px', '10.5px', '11px', '11.5px'].map((v) => '[style*="font-size:' + v + '"]:not(._sv-act),[style*="font-size: ' + v + '"]:not(._sv-act)').join(',')) + '{font-size:12px!important}';
+      })
     );
     const st = document.createElement('style');
     st.id = '_sv-b190';

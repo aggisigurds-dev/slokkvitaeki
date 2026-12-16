@@ -786,6 +786,7 @@
     '.yrm-back .yr-led{--c:#22c55e;flex:none;display:inline-block;width:8px;height:8px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0 16%,var(--c) 52%,#000 130%);box-shadow:0 0 5px var(--c)}',
     '.yrm-back .yr-led-rd{--c:#f87171}.yrm-back .yr-led-bl{--c:#5b8ff0}.yrm-back .yr-led-gy{--c:#9fb0cc}',
     '@media (max-width:560px){.yrm-back{padding:0;align-items:flex-end}.yrm-box{max-height:92vh;border-radius:18px 18px 0 0}.yrm-t{font-size:12.5px}}',
+    'body.appmode .yrm-back :is(.yrm-ti span,.yrm-sh,.yrm-sn,.yrm-bid,.yrm-foot),html[data-viewmode="mobile"] .yrm-back :is(.yrm-ti span,.yrm-sh,.yrm-sn,.yrm-bid,.yrm-foot){font-size:12px!important}',
   ].join('\n');
   function modalStill() {
     if (document.getElementById('yrm-stil')) return;
@@ -855,6 +856,8 @@
     return false;
   }
 
+  const simaGolf = (sel) => [':host-context(body.appmode) ', ':host-context(html[data-viewmode="mobile"]) ']
+    .map((h) => sel.split(',').map((x) => h + x).join(',') + '{font-size:12px!important}').join('\n');
   function css() {
     return [
       '.yr-fr{container:yr / inline-size;margin:0 0 14px;padding:2px;border-radius:22px;background:linear-gradient(180deg,#a7b8d3 0%,#3c5884 12%,#0a1a33 50%,#13284a 86%,#5d78a2 100%);box-shadow:0 30px 56px -26px rgba(1,20,45,.9),0 12px 22px -14px rgba(1,20,45,.6)}',
@@ -1079,6 +1082,8 @@
         '.yr-hero .yr-gg{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}}',
       '@container yr (max-width: 760px){.yr-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.yr-k{min-width:0}' +
         '.yr-foot{grid-template-columns:minmax(0,1fr)}.yr-fl+.yr-fl{display:none}.yr-top,.yr-line{flex-wrap:wrap;gap:10px}.yr-act{margin-left:0}.yr-mark{font-size:16px}.yr-kn{font-size:26px}}',
+      // Leturgólf á síma og í appi (16.12.2026): ekkert undir 12 px
+      simaGolf('.yr-kl,.yr-kl em,.yr-kf,.yr-lnk,.yr-gs,.yr-gcap,.yr-mm,.yr-mm i,.yr-hero .yr-gcap,.yr-hero .yr-mc i,.yr-yspa-l,.yr-sund,.yr-cl,.yr-ax,.yr-mo,.yr-gog,.yr-gm span,.yr-gm b,.yr-gh,.yr-g2,.yr-gv:not(.yr-gauge *),.yr-gty,.yr-mh,.yr-mc,.yr-mc i,.yr-mc small,.yr-yh,.yr-ym span,.yr-yl,.yr-yv,.yr-lr b small,.yr-fm,.yr-v .yr-e,.yr-n .yr-e,.yr-v small,.yr-v s,.yr-n,.yr-pi u,.yr-cseg span,.yr-cseg b small,.yr-vks i,.yr-tc i,.chksep'),
     ].join('\n') + (YL() ? '\n' + YL().css() : '');
   }
 

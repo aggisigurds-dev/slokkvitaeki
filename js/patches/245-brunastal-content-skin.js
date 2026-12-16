@@ -512,6 +512,11 @@ ${P}.modal-ft{
 /* ============================================================
    Section labels (.sec-label, .nav-section-label inside content)
    ============================================================ */
+html[data-viewmode="mobile"] .view :is(table:not(.dtbl):not(.no-skin) thead th, .dtbl thead th, .pill, .status-chip, .status-pill, .kpi-label, .kpi-sub, .sec-label),
+body.appmode .view :is(table:not(.dtbl):not(.no-skin) thead th, .dtbl thead th, .pill, .status-chip, .status-pill, .kpi-label, .kpi-sub, .sec-label){
+  font-size: 12px !important;
+  letter-spacing: .04em !important;
+}
 ${P}.view .sec-label{
   font-size: 10.5px !important;
   font-weight: 700 !important;

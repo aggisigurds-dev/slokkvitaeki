@@ -337,7 +337,10 @@
       '.dr2-pop .dr2-mi svg{color:#5b6472}',
       '.dr2-pop button.dr2-mi.haetta' + K + '{color:#b42318!important;font-weight:600!important}',
       '.dr2-pop .dr2-mi.haetta svg{color:#b42318}',
-      '.dr2-pop-sk{height:1px;margin:4px 6px;background:#eceff3}'
+      '.dr2-pop-sk{height:1px;margin:4px 6px;background:#eceff3}',
+      // leturgólf á síma/í appi (16.12.2026): ekkert undir 12 px
+      ['html[data-viewmode="mobile"] ', 'body.appmode '].map((h) => ['.dr2-sia-m', '.dr2-sia button b:not(#_d143a):not(#_d143b):not(#_d143c):not(#_d143d)', '.dr2-kafli', '.dr2-kafli b', '.dr2-aldur', '.dr2-oskr', '.dr2-eyttm']
+        .map((x) => h + '#view-drog#view-drog ' + x).join(',') + ',' + h + '.dr2-pop-h{font-size:12px!important}').join('\n')
     ].join('\n');
     (document.head || document.documentElement).appendChild(st);
   }

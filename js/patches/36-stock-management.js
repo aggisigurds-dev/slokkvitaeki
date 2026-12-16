@@ -635,7 +635,10 @@
       V + '.stk-al--rautt{color:#b42318!important}' + V + '.stk-al--gult{color:#8a5a00!important}' + V + '.stk-al--graent{color:#16783f!important}',
       // Á síma (Sími-hamur eða mjór skjár): rofinn er snertiflötur — 44 px eins og spjaldatakkarnir.
       'html[data-viewmode="mobile"] ' + V + '.stk-rofi button{height:44px!important;min-height:44px!important}',
-      '@media (max-width:640px){' + V + '.stk-plata{padding:8px;border-radius:12px}' + V + '.stk-rofi button{height:44px!important;min-height:44px!important}}'
+      '@media (max-width:640px){' + V + '.stk-plata{padding:8px;border-radius:12px}' + V + '.stk-rofi button{height:44px!important;min-height:44px!important}}',
+      // leturgólf á síma/í appi (16.12.2026): ekkert undir 12 px
+      ['html[data-viewmode="mobile"] ', 'body.appmode '].map((h) => ['.stk-plate', '.stk-plata .dtbl thead th', '.stk-plata .dtbl tr.stk-hopur>td', '.stk-hopband', '.stk-ham-p']
+        .map((x) => h + V + x).join(',') + '{font-size:12px!important}').join('\n')
     ].join('\n');
     document.head.appendChild(st);
   }

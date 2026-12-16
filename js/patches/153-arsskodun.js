@@ -4844,7 +4844,16 @@ V2+'._arsm-yr i{flex:1;height:17px;border-radius:3px;background:var(--ars-yr-emp
       V+'._pager{display:flex;gap:6px}',
       V+'._pager button{height:26px;padding:0 11px;border-radius:7px;border:1px solid #e2e6ed;background:#fff;color:#5b6472;font-family:var(--ui);font-size:12px;cursor:pointer}',
       V+'._pager button:hover{border-color:#c3cad6;color:#3a4250}',
-      V+'._pager button[disabled]{opacity:.45;cursor:default}'
+      V+'._pager button[disabled]{opacity:.45;cursor:default}',
+      // Leturgólf á síma/í appi (16.12.2026): ekkert undir 12 px. Tækja-hólfin fá minni fyllingu svo þau rúmist áfram.
+      ...['html[data-viewmode="mobile"] ', 'html.ars-simi-phone ', 'body.appmode '].map((h) => {
+        const v = (l) => l.split(',').map((x) => h + '#view-arsskodun#view-arsskodun ' + x).join(',');
+        return v('._yr,._kt,._post,._st,._tfoot > span,._devs i,._estcell i,.data-table thead th') + '{font-size:12px!important}' +
+          v('._devs i,._estcell i,.data-table thead th') + '{letter-spacing:.02em!important}' +
+          v('._devs div') + '{padding:0 5px!important}' +
+          v(['8px', '8.5px', '9px', '9.5px', '10px', '10.5px', '11px', '11.5px'].map((v) => '[style*="font-size:' + v + '"]:not(#_ars-skiphide):not(#_arsmap-toggle):not(#_ars-pnr-btn),[style*="font-size: ' + v + '"]:not(#_ars-skiphide):not(#_arsmap-toggle):not(#_ars-pnr-btn)').join(',')) + '{font-size:12px!important}' +
+          'html[data-viewmode="mobile"] body:not(.appmode) #view-arsskodun #_ars-pnr-btn,html[data-viewmode="mobile"] body:not(.appmode) #view-arsskodun #_arsmap-toggle{font-size:12px!important}';
+      })
     ].join('\n');
     document.head.appendChild(s);
   }

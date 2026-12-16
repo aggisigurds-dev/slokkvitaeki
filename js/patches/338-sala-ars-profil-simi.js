@@ -40,7 +40,7 @@
       + 'min-width:46px!important;width:auto!important;max-width:none!important;'
       + 'min-height:0!important;height:42px!important;padding:0 8px!important;'
       + 'gap:1px!important;box-sizing:border-box!important;white-space:nowrap!important;'
-      + 'font-size:11px!important;line-height:1.1!important;border-radius:9px!important}';
+      + 'font-size:12px!important;line-height:1.1!important;border-radius:9px!important}';
     const strip =
       '{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;'
       + 'gap:6px!important;overflow-x:auto!important;overflow-y:hidden!important;'
@@ -122,7 +122,7 @@
       both('#companies-main .co-banner-name' + P)
         + '{font-size:16px!important;line-height:1.2!important}',
       both('#companies-main .co-banner-kt' + P)
-        + '{font-size:11px!important}',
+        + '{font-size:12px!important}',
       both('#companies-main .co-banner-facts' + P)
         + '{gap:8px!important;margin-top:4px!important;font-size:12px!important}',
       both('#companies-main .co-banner-note' + P)
@@ -226,7 +226,13 @@
       /* Zoom: yfirlit verður að geta skrunað (ekki dauðu beige). */
       Z + '#view-sala,' + Z + M + '#view-sala,' + Z + A + '#view-sala,'
         + Z + '#companies-main,' + Z + '._ars-modal-bg'
-        + '{overflow:auto!important;-webkit-overflow-scrolling:touch}'
+        + '{overflow:auto!important;-webkit-overflow-scrolling:touch}',
+
+      // Leturgólf (16.12.2026): inline stærðir undir 12 px á prófílnum. Reikningsáætlunin (560) heldur sinni daufu
+      // stærð — hún er sett með inline !important að ósk Agnars.
+      ['9px', '9.5px', '10px', '10.5px', '11px', '11.5px'].map(function (v) {
+        return both('#companies-main [style*="font-size:' + v + '"]') + ',' + both('#companies-main [style*="font-size: ' + v + '"]');
+      }).join(',') + '{font-size:12px!important}'
     ].join('\n');
   }
 

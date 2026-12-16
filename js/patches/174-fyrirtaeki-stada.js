@@ -68,7 +68,7 @@
     strip.className = '_stada-filter';
     strip.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px;align-items:center';
     strip.innerHTML =
-      '<span style="font-size:10.5px;color:#64748b;text-transform:uppercase;letter-spacing:.04em;font-weight:700;margin-right:4px">Staða:</span>' +
+      '<span style="font-size:12px;color:#64748b;text-transform:uppercase;letter-spacing:.04em;font-weight:700;margin-right:4px">Staða:</span>' +
       chip('virk',  '🟢 Virk',   virkCount) +
       chip('ovirk', '⏸ Óvirk',   ovirkCount) +
       chip('all',   'Allir',     allCount);

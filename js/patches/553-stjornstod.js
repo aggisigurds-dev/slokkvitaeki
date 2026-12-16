@@ -386,7 +386,7 @@
       H + ' section.links>.lbl,' + H + ' section.links .lk-tomt,' + H + ' section.links .lk-m{display:none!important}',
       H + ' section.links .lkw{flex:none}',
       H + ' section.links .lk{height:30px!important;padding:0 11px 0 4px!important;font-size:12.5px!important;white-space:nowrap}',
-      H + ' section.links .lk-ic{width:20px!important;height:20px!important;font-size:11px!important}',
+      H + ' section.links .lk-ic{width:20px!important;height:20px!important;font-size:12px!important}',
       H + ' section.links .btn{height:30px!important;min-height:30px!important;padding:0 11px!important;font-size:12.5px!important;white-space:nowrap}',
       H + ' section.links .grow{flex:1 0 8px}',
       // 13.12.2026: á tölvu engin skrunstika — komist ekki allt í eina línu fara takkarnir í næstu (mældist á 1600 px:
@@ -401,7 +401,7 @@
       H + ' .yr-kf{flex-wrap:wrap;white-space:normal;overflow:visible;row-gap:2px}',
       H + ' .yr-seg button{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}',   // punktarnir sátu ofan á „Gögn/Kerfi/Klára"
       '@container yr (min-width:1151px) and (max-width:1500px){' + H + ' .yr-kl{letter-spacing:.02em;gap:5px;font-size:11px}' + H + ' .yr-kl em{font-size:10px}}',
-      '@container yr (max-width:560px){' + H + ' .yr-kl{letter-spacing:.02em;gap:5px;font-size:11px}' + H + ' .yr-kl em{font-size:10px}}',
+      '@container yr (max-width:560px){' + H + ' .yr-kl{letter-spacing:.02em;gap:5px;font-size:12px}' + H + ' .yr-kl em{font-size:12px}}',
       // Flipastikan.
       '.sj{margin:14px 0 12px}',
       '.sj-tabs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px;border-radius:14px;background:#fff;box-shadow:' + SH + '}',
@@ -430,7 +430,7 @@
       '.sj-ql{display:flex;flex-direction:column;border-right:1px solid ' + LINE + ';max-height:78vh;overflow:auto}',
       '.sj-q{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;min-height:44px;padding:10px 14px;border:0;border-bottom:1px solid #e7ecf3;background:#fff;color:' + INK + ';text-align:left;cursor:pointer;font-family:Poppins,system-ui,sans-serif}',
       '.sj-q:hover{background:#f6f9fd}.sj-q[aria-current="true"]{background:#eef3fb;box-shadow:inset 3px 0 0 #ff6702}',
-      '.sj-qt{grid-column:1/-1;font:600 11px/1.2 Poppins,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#c2410c}',
+      '.sj-qt{grid-column:1/-1;font:600 12px/1.2 Poppins,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#c2410c}',
       '.sj-qm{min-width:0;font:13.5px/1.35 Poppins,system-ui,sans-serif;color:' + INK2 + '}.sj-qa{font-weight:600;color:' + INK + ';margin-right:6px}.sj-qx{overflow-wrap:anywhere}',
       '.sj-qk{align-self:center;font:600 12.5px Poppins,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:' + INK + ';white-space:nowrap}',
       '.sj-detail{min-width:0;padding:0}',

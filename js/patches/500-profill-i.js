@@ -565,7 +565,14 @@
     // 26.11.2026 (Agnar: heimilisfang „Völuteigur 29" braut einn staf á línu á síma): 4-dálka p2-glugg með föstum 520px
     // myndadálki sveltir textadálkana — mælt braut gildi staf-fyrir-staf undir ~1000px gáma (27 línur við 800), og
     // collapse-markið var aðeins 760px. Hækkað í 1100px svo þröng/símabreidd falli í hreina 1-dálks NARROW-útlitið.
-    s.textContent = css + '#companies-main.p2{container:p2c/inline-size}@container p2c (max-width:1100px){' + NARROW + '}@media (max-width:900px){' + NARROW + '}@container p2c (min-width:500px) and (max-width:1100px){' + TVEIR + '}';
+    var golf = ['html[data-viewmode="mobile"] body #companies-main.p2', 'html body.appmode #companies-main.p2'].map(function (h) {
+      return ['.p2-merki', '.p2-haus .p2-merki', '.p2-plata', '.p2-haus .p2-plata', '.p2-skod .t', '.p2-skod small', '.p2-sec', '.p2-sec .p2-gmaps', '.p2-bygg .t',
+        '.p2-kp .lb', '.p2-kp .ft', '.p2-kp .leg2', '.p2-kp .aths', '.p2-kp .nota', '.p2-kp .p2-pl', '.p2-kp .flis3 small',
+        '.p2-kp-kerfi .kfl', '.p2-kp-kerfi .ksum', '.p2-merkid .t', '.p2-merkid small', '.p2-mynd .ram .chips span',
+        '.p2-tbl .rad.hd', '.p2-flipar .c', '.p2-flipar .u', '.p2-teikn .hl .k', '.p2-samsk .hd', '.p2-samsk .yf .t']
+        .map(function (x) { return h + F + FX + ' ' + x; }).join(',') + '{font-size:12px!important}';   // leturgólf á síma/í appi
+    }).join('');
+    s.textContent = css + golf + '#companies-main.p2{container:p2c/inline-size}@container p2c (max-width:1100px){' + NARROW + '}@media (max-width:900px){' + NARROW + '}@container p2c (min-width:500px) and (max-width:1100px){' + TVEIR + '}';
     document.head.appendChild(s);
   }
 

@@ -221,7 +221,9 @@
     r('.b414-man button em,.b414-man button u', 'font-family:' + SANS + ';letter-spacing:0;color:#e3eaf3')
   ];
   var inni = rules.concat(yfirbragd).join('\n');
-  var css = rv('.b414-scope', '--ars-hero-img:' + ARS_HERO) + '\n' + '@media (min-width:901px){' + simalaus(inni) + '}\n' + vitt(inni) + '\n' + simi(inni) + '\n' + [
+  // Leturgólf á síma (16.12.2026): mánaðarstrimill, merkimiðar og undirtölur ekki undir 12 px
+  var golf = r('.b414-f', 'height:auto!important;min-height:46px!important') + '\n' + r('.b414-f .l,.b414-f .v', 'line-height:1.3!important;flex:none!important') + '\n' + r('.b414-man button,.b414-man button em,.b414-man button u,.b414-l,.b414-l small,.b414-f .l,.b414-f .v small,.b414-tikk .r,.b414-strim .hd .r,.b414-m .vsk-merki,.b414-naesta,.b414-p.ghost', 'font-size:12px!important');
+  var css = rv('.b414-scope', '--ars-hero-img:' + ARS_HERO) + '\n' + '@media (min-width:901px){' + simalaus(inni) + '}\n' + vitt(inni) + '\n' + simi(inni) + '\n' + vitt(golf) + '\n' + simi(golf) + '\n' + [
     '@media (max-width:1720px){' + S + '.b414-p.ghost.raun' + F + '{display:none}}',
     '@media (max-width:1400px){' + S + '.b414-m > .b414-p:not(.raun)' + F + '{display:none}}'
   ].join('\n');

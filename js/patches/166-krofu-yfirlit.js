@@ -1700,6 +1700,10 @@
       '@container (max-width: 1080px){' + V + '.kym-row{flex-wrap:wrap}' + V + '.kym-note{order:9;flex:1 1 100%;margin-left:29px}' + V + '.kym-amt{margin-left:auto}}',
       '@media (max-width: 1280px){' + V + '.kym-kpis,' + V + '.kym-kpis--3,' + V + '.kym-kpis--4{grid-template-columns:repeat(2,minmax(0,1fr))}' + V + '.kym-hero,' + V + '.kym-greidslur{grid-column:1/-1}}',
       '@media (max-width: 760px){' + V + '.kym-kpis,' + V + '.kym-kpis--3,' + V + '.kym-kpis--4{grid-template-columns:minmax(0,1fr)}}',
+      // Leturgólf á síma/í appi (16.12.2026): miðarnir standa þar líka — ekkert undir 12 px
+      ...['html[data-viewmode="mobile"] body ', 'html body.appmode '].map((h) => ['.kym-kicker', '.kym-lbl', '.kym-cg', '.kym-greidslur .kg-h', '.kym-greidslur .kg-d', '.kym-co-meta', '.kym-co-sum span', '.kym-num time', '.kym-age', '.kym-section span']
+        .map((x) => h + '#view-krofu-yfirlit ' + x).join(',') + '{font-size:12px!important;letter-spacing:.04em!important}' +
+        h + '#view-krofu-yfirlit .kym-greidslur .kg-d{letter-spacing:0!important}' + h + '#view-krofu-yfirlit .kym-greidslur .kg-r{grid-template-columns:80px minmax(0,1fr) auto!important}'),
     ].join('\n');
     const st = document.createElement('style');
     st.id = 'ky-midar-css';
