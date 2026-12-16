@@ -1465,6 +1465,8 @@
     const orig = window.App.switchView;
     window.App.switchView = function (view) {
       if (view === NAV_KEY) {
+        // Spjaldið eða salan á skjánum = notandinn er að koma úr úttekt/reikningi (lesið ÁÐUR en sýnirnar eru faldar).
+        const urVinnu = ['view-companies', 'view-sala'].some(id => { const e = document.getElementById(id); return !!(e && e.getClientRects().length); });
         ensureView();
         document.querySelectorAll('[id^="view-"]').forEach(v => {
           v.style.display = 'none';
@@ -1476,7 +1478,7 @@
           b.classList.toggle('active', b.getAttribute('data-view') === NAV_KEY);
         });
         try { localStorage.setItem('lastView', NAV_KEY); } catch (_) {}
-        show();
+        show(urVinnu);
         return;
       }
       if (orig) return orig.apply(this, arguments);
@@ -2214,13 +2216,23 @@
     try { nyNota(+d.id, d.texti); } catch (_) {}
   });
 
-  async function show() {
+  // Vistaða síðuvalið býr á þjóninum (85/472) og er ekki komið þegar skráin hleðst. Fyrsta teikningin bíður þess, mest 2 s.
+  function stillingarKomnar() {
+    const AS = window.AppSettings;
+    if (!AS || !AS.load || (AS.isLoaded && AS.isLoaded())) return Promise.resolve();
+    return Promise.race([Promise.resolve(AS.load()).catch(() => {}), new Promise(r => setTimeout(r, 2000))]);
+  }
+
+  async function show(urVinnu) {
     ensureView();
     const main = document.getElementById('ars-main');
     if (!main) return;
     // 15.10.2026: síðuval sem barst frá annarri vél (Vidmot) tekur gildi HÉR, við opnun — teiknað einu sinni ef eitthvað
     // breyttist, aldrei í miðri vinnu.
-    const valBreytt = lesaValIState();
+    // 16.12.2026 (Agnar: „mikið hopp í ársskoðun þegar verið er að vinna úttekt og reikning"): bakkið af spjaldinu taldist
+    // líka „opnun". Þá skipti listinn um síu undir honum (mælt: 654 raðir → 54, röðin sem smellt var á færðist 1.150 px),
+    // af því fyrsta teikningin las valið áður en það barst. Úr miðju verki stendur listinn nú eins og hann var.
+    const valBreytt = (urVinnu && _rendered) ? false : lesaValIState();
     // Fast path: already rendered (toolbar present) and DOM intact → show it
     // instantly and refresh in the background. No "Hleður…" flash, no blocking
     // rebuild of 743 rows.
@@ -2241,6 +2253,8 @@
       await new Promise(r => { document.addEventListener('DOMContentLoaded', r, { once: true }); setTimeout(r, 5000); });
       if (_rendered && document.getElementById('_ars-search')) { fyrstaBordHledsla(); return; }   // annar show() kláraði á meðan
     }
+    await stillingarKomnar();
+    if (_rendered && document.getElementById('_ars-search')) { fyrstaBordHledsla(); return; }
     const snap = (!_cache.list.length) ? readSnapshot() : null;
     // 24.09.2026 (Agnar: „reyndu að ná öllu hoppi af ársskoðun síðunni"): kalda málunin úr snapshotinu kom ~1 s eftir ræsingu,
     // á meðan defer-skrifturnar voru enn að keyra — skreytipapparnir sem koma síðar í röðinni (393 málmur, 394 vinnusvæði,
@@ -2256,6 +2270,7 @@
       // „Búið"-tölu en sú sem stendur eftir tveimur sekúndum síðar.
       if (snap.fc && !_cache.fcCur) _cache.fcCur = snap.fc;
       if (snap.kl && !_cache.klaradCur) _cache.klaradCur = new Set(snap.kl);
+      lesaValIState();
       render();
       _rendered = true;
       _lastDataSig = dataSig();
@@ -2273,6 +2288,7 @@
     await loadAll();
     _einuSinni = true;
     if (!arsSynVirk() && document.getElementById('_ars-search')) return;
+    lesaValIState();
     render();
     _rendered = true;
     _lastDataSig = dataSig();
