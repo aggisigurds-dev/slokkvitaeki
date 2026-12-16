@@ -73,6 +73,8 @@ TILVIK.push(
   ['V-skilti á reikningi, engin tæki', [], [], 'Slökkvitækja V skilti fest upp fyrir ofan slökkvitæki.', VM],
   ['V-skilti með tæki og slöngu (á undan slöngulínu)', [L, S], ['yfirferd', 'yfirferd'],
     'Eitt slökkvitæki yfirfarið og vottað í lagi. Slökkvitækja V skilti fest upp fyrir ofan slökkvitæki.\nBrunaslanga prófuð á fullum þrýstingi.', VM],
+  ['raunverulega vöruheitið í vorur: V-merki slökkvitæki 15x15', [L], ['yfirferd'],
+    'Eitt slökkvitæki yfirfarið og vottað í lagi. Slökkvitækja V skilti fest upp fyrir ofan slökkvitæki.', [{ name: 'V-merki slökkvitæki 15x15', qty: 2 }]],
   ['almenn merking telst EKKI V-skilti', [L], ['yfirferd'], 'Eitt slökkvitæki yfirfarið og vottað í lagi.', [{ name: 'Merking flóttaleiðar', qty: 1 }]],
   ['„Merkingar Slökkvitæki" eins og á blaðinu', [L], ['yfirferd'],
     'Eitt slökkvitæki yfirfarið og vottað í lagi. Slökkvitækja V skilti fest upp fyrir ofan slökkvitæki.', [{ name: 'V-Merkingar Slökkvitæki', qty: 1 }]],

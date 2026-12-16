@@ -277,7 +277,7 @@ Sjálfvistun sleppir skýrslu sem er til. Leiðin (prófuð á 5 félögum 10.11
   · 1× CO₂ 2 kg yfirferð". Agnar: „seinlegt að lesa" langar lýsingar.
 - **„Merkingar" á blaði (Agnar 16.12.2026):** standi „Merking(ar)" / „V-merkingar slökkvitæki" á blaðinu (í gátreit eða sem „2x V-Merkingar Slökkvitæki"
   í Athugasemdum/Annað) bætir Sara á reikninginn **V-merkingunni × fjölda og EINNI línu „Uppsetning" × 1** (ekki × fjölda) á verðskrárverði —
-  heiti og verð úr `vorur` (`ilike '%merking%'` og `'%uppsetning%'`), aldrei giskað. Textinn „Slökkvitækja V skilti fest upp fyrir ofan
+  heiti og verð úr `vorur`: **„V-merki slökkvitæki 15x15“ (id 242, 3.191,94 án vsk) og „Uppsetning“ (id 135, 2.350 án vsk)** — staðfest 16.12.2026 (fyrri tilraun leitaði að „merking“ og fann ekkert), aldrei giskað. Textinn „Slökkvitækja V skilti fest upp fyrir ofan
   slökkvitæki." kemur SJÁLFKRAFA í skýrsluna (patch 294) þegar V-merkingin er á reikningnum. Skrifaðu „2× V-merkingar slökkvitæki + 1× uppsetning" í `magn`.
 - **Ónýt tæki og ný í staðinn (Agnar 16.12.2026):** blað sem segir „Ónýtt" við tæki og „3x Ný léttvatn" — ónýtu tækin eru ekki rukkuð, nýju
   tækin eru rukkuð sem ný; textinn segir sjálfkrafa „3 léttvatnstæki reyndust ónýt en 3 ný léttvatnstæki sett í staðinn." (jafn margt af sömu
