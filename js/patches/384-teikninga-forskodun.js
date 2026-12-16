@@ -207,7 +207,8 @@
   })();
   async function thumbAf(d) {
     if (!d) return '';
-    if (d.thumb) return d.thumb;
+    const th = (window.RvkSmamynd ? window.RvkSmamynd(d) : d).thumb;   // 374: aldrei útrunnin FotoWeb-cache-slóð
+    if (th) return th;
     if (_thumbs.has(d.infoUrl)) return _thumbs.get(d.infoUrl);
     if (beintTif(d)) { const u = await TeiknTif.mynd(d.infoUrl, 320); _thumbs.set(d.infoUrl, u); return u; }
     if (!beintPdf(d)) return '';
@@ -247,7 +248,8 @@
         im.onerror = () => { im.removeAttribute('src'); };
         im.src = src;
       };
-      if (d.thumb) { setja(d.thumb); return; }
+      const th = (window.RvkSmamynd ? window.RvkSmamynd(d) : d).thumb;
+      if (th) { setja(th); return; }
       thumbKedja = thumbKedja.then(() => thumbAf(d)).then(setja).catch(() => {});
     });
   }

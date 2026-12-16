@@ -17,5 +17,5 @@ test('456 spjald notar thumb eða stor sem smápreview', () => {
 });
 
 test('index.html ber nýja útgáfu 456', () => {
-  assert.match(html, /456-teikning-forskodun\.js\?v=20261215thumb/);
+  assert.match(html, /456-teikning-forskodun\.js\?v=20261216sm/);
 });

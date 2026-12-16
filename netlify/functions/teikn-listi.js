@@ -1,5 +1,6 @@
 import Hlid from './_starfshlid.cjs';
 import Leidretting from './_heimilisfang-leidretting.cjs';
+import Smamynd from './_rvk-smamynd.cjs';
 // teikn-listi — same-origin proxy fyrir teikningaskrá.
 //
 // Vafrinn má EKKI kalla Kjarna-APIð beint: það sendir enga CORS-hausa, svo
@@ -265,7 +266,7 @@ export default async (req) => {
         headers['Netlify-CDN-Cache-Control'] = 'public, durable, s-maxage=86400';
       }
     }
-    return new Response(txt, { status: r.status, headers });
+    return new Response(Smamynd.texti(txt), { status: r.status, headers });   // aldrei FotoWeb-cache-slóð í vafrann
   } catch (_) {
     return json({ error: 'Náði ekki í teikningaskrá.' }, 502);
   }

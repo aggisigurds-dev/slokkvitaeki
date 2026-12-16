@@ -33,6 +33,25 @@
   }
   function toast(m) { try { if (window.Toast && Toast.show) Toast.show(m); } catch (_) {} }
 
+  /* 16.12.2026 (497f67dd): FotoWeb-cache-slóð (…/fotoweb/cache/…) deyr á 1–2 dögum, en eldri svör lifa í vafranum, í
+   * teikning_bord og í teikningasafninu. Hún fer aldrei í <img>: smámynd og stór forskoðun eru sóttar eftir varanlega
+   * infoUrl (eða url-inu í image_url hæðar) um teikn-mynd. Sama regla á þjóni: netlify/functions/_rvk-smamynd.cjs.
+   * Skilar afriti — frumhluturinn er aldrei breyttur. Notað af 374, 384, 451 og 456. */
+  window.RvkSmamynd = function (d) {
+    var cache = /\/fotoweb\/cache\//;
+    if (!d || !(cache.test(d.thumb || '') || cache.test(d.stor || ''))) return d;
+    var info = d.infoUrl || '';
+    if (!info && d.image_url) {
+      try { info = new URL(d.image_url, 'https://x.invalid').searchParams.get('url') || ''; } catch (_) {}
+    }
+    var ok = /^https:\/\/skjalasafn\.reykjavik\.is\//.test(info);
+    var slod = function (n) { return ok ? MYND + '?staerd=' + n + '&url=' + encodeURIComponent(info) : null; };
+    var ut = Object.assign({}, d);
+    if (cache.test(d.thumb || '')) ut.thumb = slod(400);
+    if (cache.test(d.stor || '')) ut.stor = slod(2400);
+    return ut;
+  };
+
   function heimilisfangFyrir(coId) {
     try {
       var c = ((window.Companies && Companies.list) || []).find(function (x) { return +x.id === +coId; });
@@ -272,6 +291,7 @@
     var faldar = dr.length - syna.length;
 
     var kort = syna.map(function (d) {
+      d = window.RvkSmamynd(d);
       var titill = d.lysing || d.tegund || d.filename || 'Teikning';
       var undir = [d.tegund, d.dags].filter(Boolean).join(' · ');
       var thumbCss = d.thumb
