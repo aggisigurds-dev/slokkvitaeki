@@ -87,3 +87,26 @@ test('ársskoðunarárið er aldrei lækkað; ónýt tæki og tæki í geymslu f
   assert.deepStrictEqual(JSON.parse(JSON.stringify(u.skrif[0].ids)), ['a']);
   assert.deepStrictEqual(u.ars, []);
 });
+
+// 16.12.2026 (Agnar, Suðurhlíð 35): drög vistuð áður en valið fékk tímastimpil
+test('drög í vinnslu án tímastimpils (vistuð 15.12.) eiga valið sjálf: mánuðurinn og dagsetningin teljast ekki úr fyrri heimsókn', () => {
+  const R = regla({ skodun_manudur: 'Desember', skodun_ym: '2026-12', skodun_dagsetning: '15/12/2026', computed: { at: '2026-12-15', total: 59601, units: 9 }, units: { a: 'yfirferd' } });
+  const v = R.get(7, '2026-12-16', { nyHeimsokn: true });
+  assert.equal(v.manudurFyrri, ''); assert.equal(v.dagsFyrri, '');
+  assert.equal(v.manudur, 'Desember'); assert.equal(v.dags, '15/12/2026');
+});
+
+test('leif frá lokinni heimsókn (ekkert computed, eða reikningur til) er áfram úr fyrri heimsókn', () => {
+  const ln = regla({ skodun_manudur: 'Ágúst', skodun_dagsetning: '20/08/2026', computed: null });
+  const a = ln.get(7, '2026-12-16', { nyHeimsokn: true });
+  assert.equal(a.manudurFyrri, 'Ágúst'); assert.equal(a.dagsFyrri, '20/08/2026');
+  const mR = regla({ skodun_manudur: 'Ágúst', skodun_dagsetning: '20/08/2026', computed: { at: '2026-08-20' }, _invoice: { at: '2026-08-21T10:00:00Z' } });
+  const b = mR.get(7, '2026-12-16', { nyHeimsokn: true });
+  assert.equal(b.manudurFyrri, 'Ágúst'); assert.equal(b.dagsFyrri, '20/08/2026');
+});
+
+test('drög án tímastimpils en með útreikning eldri en 60 daga eru áfram úr fyrri heimsókn', () => {
+  const R = regla({ skodun_manudur: 'Maí', skodun_dagsetning: '07/05/2026', computed: { at: '2026-05-07' } });
+  const v = R.get(7, '2026-12-16', { nyHeimsokn: true });
+  assert.equal(v.manudurFyrri, 'Maí'); assert.equal(v.dagsFyrri, '07/05/2026');
+});
