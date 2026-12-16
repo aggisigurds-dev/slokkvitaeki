@@ -73,7 +73,7 @@ vandamálum, (3) hvað mætti breyta í kerfinu til að auðvelda úttektir og l
 14. Raðnúmer tækja eru ekki einkvæm (mörg tæki bera sama `AE…`-númer) — gerir „finna tækið" og afritun ótrygg. Setja `unique` (eða nota `id` alls staðar).
 15. **Úreltisprófið beri líka saman heimilisfang og tækjafjölda:** nú sér hvorki 517 né lokaathugunin að PDF-ið ber heimilisfang sem var leiðrétt eftir á, né að skýrsla og reikningur hættu að stemma við tækjaskrá. Prófið ætti að lesa dagsetningu/heimilisfang úr `customer_documents` og endurnýja sjálft.
 16. **Skýrsla fyrir ELDRI úttekt án þess að breyta skoðunardagsetningum:** „Búa til úttektarskýrslu" skrifar skoðunardagsetningar á tækin (Charlize #486/#491), svo skýrsla sem vantar fyrir úttekt sem var gerð í apríl eða september verður ekki gerð með honum. Sérleið sem les `last_insp` og skrifar ekkert gæti lokað fimm félögum sem eru enn „í vinnslu" aðeins vegna þess (rukkað, skýrsla ársins vantar).
-17. **„Í vinnslu" geymi ástæðu og dagsetningu:** flaggið „úttekt hafin" hefur engan tímastimpil eða höfund, svo ekki sést hvort það er gleymt (23 félög voru í vinnslu 16.12.2026, 9 án nokkurrar vinnu á árinu).
+17. **„Í vinnslu" geymi ástæðu og dagsetningu:** flaggið „úttekt hafin" hefur engan tímastimpil eða höfund, svo ekki sést hvort það er gleymt eða raunverulega í gangi (23 félög voru í vinnslu 16.12.2026, 9 án sjáanlegrar vinnu í gögnum — en ekki öll gleymd).
 
 ## 5. Ruglingslegt í viðmótinu
 
@@ -99,4 +99,4 @@ vandamálum, (3) hvað mætti breyta í kerfinu til að auðvelda úttektir og l
 - Marpól: heimilisfang á blaði og í kerfinu bar ekki saman; Agnar staðfesti að blaðið var rétt og heimilisfang var leiðrétt í `fyrirtaeki`, `customers_base` og á 6 tækjum, ný skýrsla og nýtt reiknings-PDF, lokaathugun stemmir.
 - Smárinn: ónýtu léttvatnstækin (3) ekki rukkuð að beiðni Agnars og tekin úr tækjaskrá; reikningurinn úr 96.355 í 84.637 kr með vsk, ný skýrsla (7 tæki) og nýtt PDF, lokaathugun stemmir.
 - Vinnublöð merkt „búin" (`stada = 'samthykkt'`) eru falin á Þjónustuverkstæðinu en kölluð fram með „Sýna búin" (patch 190).
-- „Í vinnslu" hreinsað: 9 félög afmerkt sem höfðu aðeins flaggið (23 → 14). Eftir standa 14 með verk eftir eða ákvörðun (kafli 4c í skillinu `vinnublad-i-reikning`).
+- „Í vinnslu": 9 félög sem höfðu aðeins flaggið voru afmerkt, en Agnar lét setja þau öll aftur („hafðu þau öll í vinnslu þar til við erum búin að factchecka"); staðan er óbreytt (23 í vinnslu). Regla í skillinu `vinnublad-i-reikning`, kafli 4c: lista og flokka, afmerkja aðeins að ósk Agnars.
