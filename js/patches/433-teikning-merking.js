@@ -1080,9 +1080,15 @@
     }
     // Staðsetning: efst í spjaldinu, rétt undir flipunum (483) — sést í ÖLLUM flipum og án þess að velja merki. Áður var
     // sleðinn neðst í Merki-flipanum (undir ellefu stimplum) og falinn í Tæki og Búnaði, svo hann fannst ekki.
+    // 16.12.2026 (Agnar: „Stærð tækis glugginn virkar ekki, get ekki minnkað tækið"): 542 setur samanbrots-hausinn
+    // #_sb-staerd beint FYRIR framan sleðann. Þessi lína krafðist þess að sleðinn væri strax á eftir flipunum, færði hann
+    // því upp fyrir hausinn, 542 færði hausinn aftur fyrir framan — mælt 70 færslur á 3 sek. Smellur á hausinn og dráttur
+    // á sleðanum lentu á hnút sem var tekinn úr trénu í miðri hreyfingu. Hausinn á milli er gildur staður.
     const flipar = document.getElementById('fp-pn-tabs');
+    const fyrir = wrap.previousElementSibling;
+    const rettur = wrap.parentNode === panel && (fyrir === flipar || (fyrir && fyrir.id === '_sb-staerd' && fyrir.previousElementSibling === flipar));
     if (flipar && flipar.parentNode === panel) {
-      if (wrap.parentNode !== panel || flipar.nextElementSibling !== wrap) panel.insertBefore(wrap, flipar.nextSibling);
+      if (!rettur) panel.insertBefore(wrap, flipar.nextSibling);
     } else if (!wrap.parentNode) {
       const rod = document.getElementById('fp-stimpil');
       const adgerd = document.getElementById('fp-merki-adgerd');
