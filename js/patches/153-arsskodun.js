@@ -363,7 +363,7 @@
     // for BOTH the Skoðun month and the Tæki count — overriding the name-matched
     // uttaeki guess (auto-generated placeholders) and any stale blob month.
     const factsP = SB.from('arsskodun_report_facts')
-      .select('fyrirtaeki_id,inspect_month,equipment,report_year,total_devices')
+      .select('fyrirtaeki_id,inspect_month,equipment,report_year,total_devices,athugasemdir,annad,aths_ar')
       .then(r => (r && r.data) || [])
       .catch(() => []);
     // 08.09.2026: reikninga-staðreyndir (uttekt_reikningur_facts, heimild reikningur-060)
@@ -888,6 +888,9 @@
           _ars._blobMisraemi = false;
           _ars._blobStutt = null;
         }
+        // 16.12.2026 (verk 244bdb0f): „Athugasemdir:" og „Annað:" úr skýrslu-PDF-inu (tools/lesa-skyrslur-drive --vista).
+        _ars._aths = fact && (fact.athugasemdir || fact.annad)
+          ? { athugasemdir: fact.athugasemdir || '', annad: fact.annad || '', ar: fact.aths_ar || null } : null;
         if (fact) {
           // 2026-07-16 MÁNAÐAR-FORGANGSREGLA: inspect_month_manual > blob
           // inspect_month (hvaða gildi sem er, geymt af notanda) > fact.inspect_month
@@ -3538,6 +3541,10 @@
       clearTimeout(_searchTimer);
       state.search = ''; render();
     });
+    // 📝 athugasemd úr skýrslu opnar gluggann (röðin sjálf fer á fyrirtækjasíðuna).
+    main.querySelectorAll('._ars-aths-merki').forEach(el => el.addEventListener('click', e => {
+      e.stopPropagation(); openDetail(+el.dataset.coId);
+    }));
     main.querySelectorAll('._ars-row, ._ars-card').forEach(el => {
       el.addEventListener('click', e => {
         // input/select/textarea í varnarlistanum (2026-08-14): ferðanótu-reiturinn
@@ -4978,6 +4985,7 @@ V2+'._arsm-yr i{flex:1;height:17px;border-radius:3px;background:var(--ars-yr-emp
                     <span class="_co">${esc(c.nafn || '—')}</span>
                     ${c.kennitala ? `<span class="_kt">${esc(fmtKt(c.kennitala))}</span>` : ''}
                     ${window.ThjSamningur ? ThjSamningur.takki(c.id, 'slk') : ''}
+                    ${ars._aths && ars._aths.athugasemdir ? `<button type="button" class="_ars-aths-merki" data-co-id="${c.id}" title="Athugasemd úr skýrslu ${ars._aths.ar || ''}: ${esc(ars._aths.athugasemdir)}" aria-label="Sýna athugasemd úr skýrslu" style="background:none;border:none;cursor:pointer;min-width:28px;min-height:28px;padding:0;font-size:14px;line-height:1;vertical-align:middle">📝</button>` : ''}
                     ${((window.NyttBadge && NyttBadge.is(c.id) && !isDoneYear(c, new Date().getFullYear())) || (window.RekstrarfelagBadge && (c.customer_base_id != null || c.kennitala) && RekstrarfelagBadge.html(c.kennitala, c.customer_base_id)) || rodSleppt || rodExSvc) ? `<span style="display:flex;gap:4px;flex-wrap:wrap;margin-top:2px;align-items:center">${(window.NyttBadge && NyttBadge.is(c.id)) ? NyttBadge.badgeHtml() : ''}${(window.RekstrarfelagBadge && (c.customer_base_id != null || c.kennitala)) ? RekstrarfelagBadge.html(c.kennitala, c.customer_base_id) : ''}${rodSleppt ? ((ars.ekki_sleppt
                       ? `<button class="_ars-unskip" data-co-id="${c.id}" type="button" title="Handvirkt virkjaður aftur — smelltu til að merkja aftur sem sleppt" style="font-size:9.5px;padding:2px 8px;border-radius:99px;border:1px solid #86efac;background:#f0fdf4;color:#15803d;cursor:pointer;font-weight:700">✓ virkur · ↩ aftur í sleppt</button>`
                       : `<button class="_ars-unskip" data-co-id="${c.id}" type="button" title="Virkja aftur — telst þá ekki lengur sleppt og birtist í öllum sýnum og tölum" style="font-size:9.5px;padding:2px 8px;border-radius:99px;border:1px solid #fde68a;background:#fef3c7;color:#a16207;cursor:pointer;font-weight:700">↩ Virkja aftur</button>`) +
@@ -5141,6 +5149,13 @@ V2+'._arsm-yr i{flex:1;height:17px;border-radius:3px;background:var(--ars-yr-emp
               ${ars.aminning_parsed && ars.aminning_parsed.discount_pct ? `<div style="font-size:10.5px;color:#dc2626">−${ars.aminning_parsed.discount_pct}% afsl.</div>` : ''}
             </div>
           </div>
+
+          ${ars._aths ? `
+          <div class="_ars-aths" style="background:#fff7ed;border:1px solid #fed7aa;border-radius:9px;padding:10px 13px">
+            <div style="font-size:10px;font-weight:700;color:#9a3412;text-transform:uppercase">📝 Úr úttektarskýrslu ${ars._aths.ar || ''}</div>
+            ${ars._aths.athugasemdir ? `<div style="font-size:13px;color:#7c2d12;margin-top:4px;line-height:1.45"><strong>Athugasemdir:</strong> ${esc(ars._aths.athugasemdir)}</div>` : ''}
+            ${ars._aths.annad ? `<div style="font-size:12px;color:#7c2d12;margin-top:4px;line-height:1.45"><strong>Annað:</strong> ${esc(ars._aths.annad)}</div>` : ''}
+          </div>` : ''}
 
           ${(() => {
             // 2026-07-23 (ósk Agnars): þegar ENGIN skýrsla er til → grátt hak til að
