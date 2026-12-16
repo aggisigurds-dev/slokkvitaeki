@@ -6969,13 +6969,14 @@
     if (r.error) throw new Error(r.error.message || 'ekkert skrifað');
     return { cid, h: hs[nr >= 0 ? nr : G.virk], hs };
   }
-  function turboPaintSlod(cid, h, planUrl, sjalfvirkt) {
+  function turboPaintSlod(cid, h, planUrl, sjalfvirkt, mini) {
     const q = ['uttekt=' + encodeURIComponent(cid)];
     if (h && h.id) q.push('haed=' + encodeURIComponent(h.id));
     if (h && h.frum) q.push('b=' + h.frum.b, 'h=' + h.frum.h);
     if (planUrl) q.push('plan=' + encodeURIComponent(planUrl));
     // 06.10.2026 (áfangi 1): opnast í „Teikning og greining" — þar er veggjastikan (Veggur/Gler/Hurð/Tengja/Eyða)
-    q.push('ham=teikning');
+    q.push(mini ? 'ham=veggir' : 'ham=teikning');
+    if (mini) q.push('mini=1');
     // 08.10.2026 „Sjálfvirkt": TurboPaint keyrir verkferlið (gæði, skurður, veggir, hreinsun, hurðir, EI, tæki) og vistar
     if (sjalfvirkt) q.push('sjalfvirkt=1');
     return TURBOPAINT + '?' + q.join('&');
@@ -6998,12 +6999,13 @@
     const flipi = window.open('about:blank', '_blank');
     try {
       const v = await vistaHaedirFyrirTurboPaint(nr);
-      const sjalf = !!(auka && auka.sjalfvirkt === true);
-      const slod = turboPaintSlod(v.cid, v.h, auka && auka.plan, sjalf);
+      const mini = !!(auka && auka.mini === true);
+      const sjalf = !mini && !!(auka && auka.sjalfvirkt === true);
+      const slod = turboPaintSlod(v.cid, v.h, auka && auka.plan, sjalf, mini);
       if (flipi) flipi.location.href = slod; else location.href = slod;
       _tpOpnad = Date.now();
       vaktAfturkomu();
-      segja((v.h && v.h.nafn ? '„' + v.h.nafn + '"' : 'Hæðin') + (sjalf
+      segja((v.h && v.h.nafn ? '„' + v.h.nafn + '"' : 'Hæðin') + (mini ? ' opnast í TurboPrint Mini. Vistaðu veggina þar og komdu svo aftur á þennan flipa.' : sjalf
         ? ' opnast í TurboPaint og sjálfvirka verkferlið keyrir (2–4 mín). Hæðin sækist hér þegar þú kemur til baka — merkt „· sjálfvirkt".'
         : ' opnast í TurboPaint. Þegar þú ert búinn þar: „💾 Vista í úttekt" — merkin koma til baka hér.'));
     } catch (e) {
