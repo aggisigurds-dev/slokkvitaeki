@@ -560,6 +560,8 @@
       samtals: Math.round(ex) + Math.round(vsk),
       greitt_med: payMethod || 'reikningur',
       athugasemdir: 'Leiðréttur reikningur (kredit á ' + (origSale.num || '') + ')',
+      // 16.12.2026 (2aa4ef23): merkið sem stöðvar sendingu þar til gamli er kreditfærður (517) — hann er kreditfærður Á EFTIR.
+      krafa_note: 'Leiðrétting á ' + (origSale.num || '') + ' — sami reikningur endurgerður, ekki ný úttekt',
       status: 'final',
       paid_at: paid ? new Date().toISOString() : null
     };

@@ -3057,7 +3057,8 @@
       return;
     }
     takki.disabled = false;
-    if (d) box.innerHTML = '<div class="_ky-leidr-ok" style="margin:0 0 12px;padding:9px 12px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;font-size:12.5px;color:#14532d">✓ ' + esc(d.num) + ' er kreditfærður — nýi reikningurinn má fara.</div>';
+    if (d) box.innerHTML = '<div class="_ky-leidr-ok" style="margin:0 0 12px;padding:9px 12px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;font-size:12.5px;color:#14532d">✓ ' + esc(d.num) + ' er kreditfærður — nýi reikningurinn má fara.' +
+      (d.greiddur ? ' <b>⚠ ' + esc(d.num) + ' er þegar greiddur: endurgreiðsla eða inneign er þín ákvörðun.</b>' : '') + '</div>';
   }
 
   // 17.11.2026 (Agnar: „svo það sé ekki alltaf vesen“): sendiskjárinn sýnir HVAÐA skýrsla fylgir (nafn, kt, dagsetning,

@@ -144,25 +144,38 @@
     if (!sami.length) sami = l.filter(function (o) { return kt.length === 10 && ktTolur(o.customer_kt) === kt; });
     return (sami.length ? sami : l)[0] || null;
   }
-  // { num, orig_id, kreditfaert, stodvar, ar, texti }. orig null eða kredit ólesin → stöðvar (óvíst = ekkert sent).
-  function leidrettingDomur(num, orig, kreditnotur) {
+  // Kredit í OKKAR grunni fellir ekki kröfuna í Payday (afturköllun gat brugðist, eða kreditið kom í tveimur hlutum sem
+  // afturkalla ekkert). Ber gamla salan enn Payday-kröfu (dk_invoice_id), ógreidd, þarf spegillinn að segja CANCELLED.
+  var kravaOpin = function (orig, paydayStada) {
+    return !!(orig && orig.dk_invoice_id && !orig.paid_at && String(paydayStada || '').toUpperCase() !== 'CANCELLED');
+  };
+  // { num, orig_id, kreditfaert, paydayOpin, greiddur, stodvar, ar, texti }. orig null eða kredit ólesin → stöðvar.
+  // paydayStada: status gömlu kröfunnar í payday_invoices_slokk (null = engin röð í speglinum).
+  function leidrettingDomur(num, orig, kreditnotur, paydayStada) {
     var full = !!(orig && kreditMap(kreditnotur, [orig])[String(orig.num)]);
+    var opin = kravaOpin(orig, paydayStada), st = String(paydayStada || '').toUpperCase();
     var t = orig && orig.created_at ? Date.parse(orig.created_at) : NaN;
     return {
-      num: num, orig_id: orig ? orig.id : null, kreditfaert: full, stodvar: !full,
+      num: num, orig_id: orig ? orig.id : null, kreditfaert: full, paydayOpin: opin, greiddur: !!(orig && orig.paid_at), stodvar: !full || opin,
       ar: isNaN(t) ? null : String(new Date(t).getFullYear()),
-      texti: full ? '' : !orig
+      texti: !orig
         ? 'Þetta er leiðrétting á ' + num + ' en sá reikningur fannst ekki, svo ekki er hægt að staðfesta að hann sé kreditfærður. Ekkert var sent.'
-        : 'Þetta er leiðrétting á ' + num + ' sem er EKKI kreditfærður. Kreditfærðu ' + num + ' fyrst (Kröfu yfirlit → ⋯ → ↩ Bakfæra, allar línur). Ekkert var sent.',
+        : !full
+          ? 'Þetta er leiðrétting á ' + num + ' sem er EKKI kreditfærður. Kreditfærðu ' + num + ' fyrst (Kröfu yfirlit → ⋯ → ↩ Bakfæra, allar línur). Ekkert var sent.'
+          : !opin ? ''
+            : num + ' er kreditfærður en Payday-krafan hans er ekki felld niður (' +
+              (st === 'PAID' ? 'Payday segir hana GREIDDA en salan er ekki enn merkt greidd' : st ? 'Payday segir ' + st : 'Payday-spegillinn staðfestir ekki niðurfellingu') +
+              '), svo kúnninn gæti greitt bæði gamla og nýja reikninginn. ' +
+              (st === 'PAID' ? 'Bíddu næstu samstillingar.' : 'Felldu hana niður í Payday; spegillinn uppfærist kl. 10 og 15.') + ' Ekkert var sent.',
     };
   }
   // Vafri: dómur fyrir sölu, null ef hún er ekki leiðrétting. Lestrarvilla → stöðvar (óvíst = ekki senda).
   async function saekjaLeidrettingu(sb, sale) {
     var num = leidrettirNum(sale);
     if (!num) return null;
-    var orig = null, kn = [];
+    var orig = null, kn = [], stada = null;
     try {
-      var r = await sb.from('solur').select('id,num,samtals,customer_id,customer_kt,created_at,is_credit').eq('num', num);
+      var r = await sb.from('solur').select('id,num,samtals,customer_id,customer_kt,created_at,is_credit,dk_invoice_id,paid_at').eq('num', num);
       if (!r || r.error) throw (r && r.error) || new Error('lestur brást');
       orig = upprunaleg(sale, num, r.data);
       if (orig) {
@@ -171,13 +184,18 @@
           sb.from('solur').select('num,credit_of,kredit_a,status,is_credit,samtals').eq('is_credit', true).eq('kredit_a', num),
         ]);
         rr.forEach(function (x) { if (!x || x.error) throw (x && x.error) || new Error('lestur brást'); kn = kn.concat(x.data || []); });
+        if (orig.dk_invoice_id && !orig.paid_at) {
+          var p = await sb.from('payday_invoices_slokk').select('status').eq('payday_id', orig.dk_invoice_id).limit(1);
+          if (!p || p.error) throw (p && p.error) || new Error('lestur brást');
+          stada = (p.data && p.data[0] && p.data[0].status) || null;
+        }
       }
     } catch (_) {
       var d = leidrettingDomur(num, null, []);
-      d.texti = 'Ekki náðist að staðfesta að ' + num + ' sé kreditfærður. Ekkert var sent — reyndu aftur.';
+      d.texti = 'Ekki náðist að staðfesta að ' + num + ' sé kreditfærður og krafan felld niður. Ekkert var sent — reyndu aftur.';
       return d;
     }
-    return leidrettingDomur(num, orig, kn);
+    return leidrettingDomur(num, orig, kn, stada);
   }
 
   // Dómurinn. opts.kredit = R-númer kreditreikningsins (eða null). Skilar { stemmir, lysing, misraemi:[{svid,stodvar,texti}] }.

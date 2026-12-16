@@ -1166,14 +1166,20 @@ async function leidrettingSolu(sale) {
   }
   if (!num) return null;
   try {
-    const cols = 'id,num,samtals,customer_id,customer_kt,created_at,is_credit';
+    const cols = 'id,num,samtals,customer_id,customer_kt,created_at,is_credit,dk_invoice_id,paid_at';
     const kand = await lesa(origId ? `solur?id=eq.${encodeURIComponent(origId)}&select=${cols}` : `solur?num=eq.${encodeURIComponent(num)}&select=${cols}`);
     const orig = origId ? (kand[0] || null) : RS.upprunaleg(sale, num, kand);
     if (orig) num = String(orig.num || num);
     const kn = orig ? await lesa(`solur?is_credit=eq.true&or=(credit_of.eq.${encodeURIComponent(orig.id)},kredit_a.eq.${encodeURIComponent(num)})&select=num,credit_of,kredit_a,status,is_credit,samtals`) : [];
-    return RS.leidrettingDomur(num, orig, kn);
+    // Gamla krafan: kredit hjá okkur fellir hana ekki í Payday — spegillinn þarf að segja CANCELLED (517).
+    let stada = null;
+    if (orig && orig.dk_invoice_id && !orig.paid_at) {
+      const pd = (await lesa(`payday_invoices_slokk?payday_id=eq.${encodeURIComponent(orig.dk_invoice_id)}&select=status&limit=1`))[0];
+      stada = (pd && pd.status) || null;
+    }
+    return RS.leidrettingDomur(num, orig, kn, stada);
   } catch (e) {
-    return Object.assign(RS.leidrettingDomur(num, null, []), { texti: 'Ekki náðist að staðfesta að ' + num + ' sé kreditfærður (' + String((e && e.message) || e).slice(0, 80) + '). Ekkert var sent — reyndu aftur.' });
+    return Object.assign(RS.leidrettingDomur(num, null, []), { texti: 'Ekki náðist að staðfesta að ' + num + ' sé kreditfærður og krafan felld niður (' + String((e && e.message) || e).slice(0, 80) + '). Ekkert var sent — reyndu aftur.' });
   }
 }
 

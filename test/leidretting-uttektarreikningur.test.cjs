@@ -44,6 +44,7 @@ async function keyra(st, body) {
     }
     if (url.includes('/rest/v1/app_kv')) return svar(200, m === 'GET' ? [{ value: { access_token: 'gervi', exp_ts: Date.now() + 1e8 } }] : {});
     if (url.includes('/rest/v1/krofu_verkferli')) return svar(200, st.verkferli || []);
+    if (url.includes('/rest/v1/payday_invoices_slokk')) return svar(200, st.spegill || []);
     if (url.includes('/rest/v1/solur') && m === 'PATCH') return svar(200, [{ id: st.sala.id }]);
     if (url.includes('/rest/v1/solur?is_credit=eq.true')) return svar(200, st.kredit || []);
     if (url.includes('/rest/v1/solur?num=eq.')) return svar(200, st.gamlar || [gamla()]);
@@ -130,6 +131,57 @@ test('517 í vafra: lestrarvilla → stöðvar (óvíst = ekkert sent)', async (
   const d = await R.saekjaLeidrettingu(bilad, nyja());
   assert.equal(d.stodvar, true);
   assert.equal(await R.saekjaLeidrettingu(bilad, nyja({ krafa_note: '' })), null);
+});
+
+// ── Yfirlestur (1): kredit hjá okkur fellir ekki kröfuna í Payday ─────────────
+const MED_KROFU = () => gamla({ dk_invoice_id: 'PD-GAMLA', paid_at: null });
+test('fullt kredit en gamla Payday-krafan stendur → ekkert sent, og ástæðan sögð', async () => {
+  for (const [spegill, ord] of [[[{ status: 'SENT' }], /Payday segir SENT/], [[], /spegillinn staðfestir ekki niðurfellingu/], [[{ status: 'PAID' }], /GREIDDA/]]) {
+    const r = await keyra({ sala: nyja(), gamlar: [MED_KROFU()], kredit: [kredit(24800)], spegill }, {});
+    assert.equal(r.res.statusCode, 409, JSON.stringify(r.j));
+    assert.equal(r.j.gate, 'leidretting_kredit');
+    assert.match(r.j.error, /kreditfærður en Payday-krafan hans er ekki felld niður/);
+    assert.match(r.j.error, ord);
+    assert.equal(r.payday.length, 0);
+  }
+  const tvo = await keyra({ sala: nyja(), gamlar: [MED_KROFU()], kredit: [kredit(12400), Object.assign(kredit(12400), { num: 'K-000002' })], spegill: [{ status: 'SENT' }] }, {});
+  assert.equal(tvo.res.statusCode, 409, 'tvö hlutakredit afturkalla ekkert í Payday: ' + JSON.stringify(tvo.j));
+});
+
+test('krafan CANCELLED, eða gamli greiddur, með fullu kredit → nýi má fara', async () => {
+  const fallin = await keyra({ sala: nyja(), gamlar: [MED_KROFU()], kredit: [kredit(24800)], spegill: [{ status: 'CANCELLED' }] }, {});
+  assert.equal(fallin.res.statusCode, 200, JSON.stringify(fallin.j));
+  const greidd = await keyra({ sala: nyja(), gamlar: [gamla({ dk_invoice_id: 'PD-GAMLA', paid_at: FYRRA + '-12-28' })], kredit: [kredit(24800)], spegill: [{ status: 'PAID' }] }, {});
+  assert.equal(greidd.res.statusCode, 200, JSON.stringify(greidd.j));
+});
+
+test('517 í vafra: sama regla (spegillinn lesinn), lestrarvilla á speglinum stöðvar', async () => {
+  const sb = (spegill) => ({ from: (tafla) => {
+    const sia = {};
+    const q = { select: () => q, eq: (k, v) => { sia[k] = v; return q; }, limit: () => q, then: (ok, nei) => Promise.resolve(
+      tafla === 'payday_invoices_slokk' ? spegill : sia.num ? { data: [MED_KROFU()] } : { data: sia.credit_of ? [kredit(24800)] : [] }).then(ok, nei) };
+    return q;
+  } });
+  const opin = await R.saekjaLeidrettingu(sb({ data: [{ status: 'SENT' }] }), nyja());
+  assert.deepEqual([opin.kreditfaert, opin.paydayOpin, opin.stodvar], [true, true, true]);
+  assert.match(opin.texti, /Payday segir SENT/);
+  assert.equal((await R.saekjaLeidrettingu(sb({ data: [{ status: 'CANCELLED' }] }), nyja())).stodvar, false);
+  assert.equal((await R.saekjaLeidrettingu(sb({ data: null, error: { message: 'net' } }), nyja())).stodvar, true);
+  assert.equal(R.leidrettingDomur('R-000901', gamla({ paid_at: '2026-01-02' }), [kredit(24800)]).greiddur, true, 'greiddur gamli sést (166 varar við)');
+});
+
+// ── Yfirlestur (2): eldri leiðin „✏️ Kredit + breyta" (26) ────────────────────
+test('26: nýi reikningurinn úr „Kredit + breyta" ber merkið, svo hann fer ekki út ef kreditið á eftir brestur', async () => {
+  const s = les('js/patches/26-credit-invoice.js');
+  const m = /async function createCorrectedSale\(origSale, lines, payMethod\) \{[\s\S]*?\n  \}\n/.exec(s);
+  assert.ok(m, 'createCorrectedSale fannst ekki');
+  let rod = null;
+  const ctx = { getSB: () => ({ from: () => ({ insert: (r) => { rod = r; return { select: () => ({ single: async () => ({ data: Object.assign({ id: 702 }, r) }) }) }; } }) }) };
+  vm.runInNewContext(m[0] + 'this.f = createCorrectedSale;', ctx);
+  await ctx.f({ id: 700, num: 'R-000901', customer_id: 9, customer: 'Gervifélag ehf', customer_kt: KT }, [{ desc: 'Akstur', qty: 1, unit_price_ex_vat: 1000 }], 'reikningur');
+  assert.equal(R.leidrettirNum(rod), 'R-000901');
+  assert.equal(rod.status, 'final');
+  assert.equal(rod.athugasemdir, 'Leiðréttur reikningur (kredit á R-000901)', 'textinn á reikningnum óbreyttur');
 });
 
 // ── Vinnuglugginn (369) ───────────────────────────────────────────────────────

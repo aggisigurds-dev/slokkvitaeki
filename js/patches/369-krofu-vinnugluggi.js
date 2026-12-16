@@ -755,8 +755,8 @@
         kerfi('tvitak', 'Engin tvírukkun', x.tvifari === undefined ? null : !x.tvifari,
           x.tvifari ? 'Möguleg tvírukkun: ' + (x.tvifari.num || '#' + x.tvifari.id) + ' var send ' + dags(x.tvifari.krafa_sent_at) + ' á sömu kennitölu með sömu upphæð.'
             : 'Engin önnur send sala á sömu kennitölu með sömu upphæð. Vörður 3 ber líka saman línurnar við sendingu.');
-        if (x.leidr) kerfi('leidretting', 'Leiðrétting á ' + x.leidr.num + ': sá gamli er kreditfærður', x.leidr.kreditfaert,
-          x.leidr.kreditfaert ? 'Fullt kredit skráð.' : 'Sending stöðvuð (payday-push) þar til þú kreditfærir ' + x.leidr.num + '.');
+        if (x.leidr) kerfi('leidretting', 'Leiðrétting á ' + x.leidr.num + ': sá gamli er kreditfærður og krafan fallin', !x.leidr.stodvar,
+          x.leidr.stodvar ? x.leidr.texti : 'Fullt kredit skráð.');
         agnar('yfirfara', 'Fara yfir skýrslu og reikning', 'Opnaðu söluna í Kröfuyfirliti (📤 Ósendar) og berðu reikninginn við úttektarskýrsluna.');
         vinnsla('prufa', 'Prufukeyrsla í payday-push (dry-run) — ekkert sent', 'Claude keyrir dry:true og skráir afhendingu, netfang og hvort skýrslan fylgi.');
         markmid('senda', 'agnar', 'Senda kröfuna úr Kröfuyfirliti', s ? sent : null, 'Lokasending er alltaf þín.');
@@ -879,7 +879,8 @@
           texti: '↩ Bakfæra, allar línur. Kerfið býr kreditreikninginn aldrei til sjálft. Fullt kredit á ógreiddan sendan reikning afturkallar kröfuna í Payday.',
           adgerd: kredit === false && s && s.num ? ['kredit', '↩ Kreditfæra ' + s.num] : null });
         markmid('senda', 'agnar', 'Þú ferð yfir og sendir nýja reikninginn úr Kröfuyfirliti', nS ? merktSend(nS) : null,
-          kredit ? 'Lokasending er alltaf þín.' : '🔒 Stöðvað þar til ' + gamalt + ' er kreditfærður — payday-push hafnar sendingunni.');
+          x.leidr && x.leidr.paydayOpin ? '🔒 ' + x.leidr.texti
+            : kredit ? 'Lokasending er alltaf þín.' : '🔒 Stöðvað þar til ' + gamalt + ' er kreditfærður — payday-push hafnar sendingunni.');
         break;
       }
 

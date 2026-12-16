@@ -778,7 +778,9 @@ Lota 6 (álagspróf á Test fyrirtæki) hafði ekki keyrt söluflæðin þegar �
 
 > **Vörn 16.12.2026 (verkefni 2aa4ef23).** Sala merkt „Leiðrétting á R-…“ í `krafa_note` (eða tengd í
 > `krofu_verkferli.gogn.ny_sala_id`) fer hvorki í Payday (sending né drög, 409 `leidretting_kredit`) né í póst fyrr en
-> sá gamli er að FULLU kreditfærður. Ein regla: `leidrettingDomur` í 517. Skýrsla og reiknings-PDF fylgja skoðunarári
+> sá gamli er að FULLU kreditfærður OG Payday-krafan hans fallin: beri hann enn `dk_invoice_id`, ógreiddur, þarf
+> spegillinn (`payday_invoices_slokk`) að segja CANCELLED. „Kredit + breyta“ (26) ber sama merkið. Ein regla:
+> `leidrettingDomur` í 517. Skýrsla og reiknings-PDF fylgja skoðunarári
 > gamla reikningsins. **Heil leið:** Kröfu-vinnugluggi (369) → „✎ Breyta úttektarreikningi“ (önnur úrræði eða „+ Mál“).
 > Vistað sem tegund `annad` með `gogn.undirtegund='breyta_uttekt'`. Kredit og sending eru alltaf Agnars.
 
