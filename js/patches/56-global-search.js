@@ -52,7 +52,6 @@
     { l: 'Kúnnaskrá', u: '/kunnaskra.html', o: 'vidskiptavinir leit kennitala' },
     { l: 'Póstsvörun', u: '/postsvorun.html', o: 'tolvupostur svar' },
     { l: 'Hreyfingaryfirlit', u: '/hreyfingaryfirlit.html', o: 'bokhald faerslur' },
-    { l: 'Uppgjörslisti', u: '/uppgjorslisti.html', o: 'uppgjor' },
     { l: 'Brunahólf — stjórnborð', u: 'https://brunaholf.netlify.app/', o: 'hub bh jarvis' },
     { l: 'Brunahólf — Kerfis-kort', u: 'https://brunaholf.netlify.app/kerfiskort.html', o: 'gagnaskra tengingar skjol stadir' }
   ];
