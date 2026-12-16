@@ -159,6 +159,9 @@
       tab('dagskra', 'Dagskrá & vikan', '') + tab('afgreidsla', 'Afgreiðsla', afg) + tab('anastasia', 'Anastasia', anaFjoldi()) + tab('halinn', 'Gamli halinn', hal) +
       tab('krofur', 'Kröfur', krofurFjoldi()) +
       '<span class="sj-grow"></span>' +
+      // 16.12.2026 (Agnar: „sett það sem er inní [Checklista 3] í popup box á þjónustuborðinu"): uppskrift morgunskýrslunnar (565).
+      (window.Morgunskyrsla ? '<button type="button" class="sj-lit sj-msk" data-t5="sj-morgun" aria-haspopup="dialog" title="Það sem farið er yfir á hverjum morgni">Morgunskýrsla' +
+        (Morgunskyrsla.fjoldi() ? ' <span class="sj-c">' + Morgunskyrsla.fjoldi() + '</span>' : '') + '</button>' : '') +
       '<button type="button" class="sj-lit" data-t5="sj-fleira" aria-pressed="' + S.fleira + '" title="Hamir, einingar og aðrar síður borðsins">Fleira ' + (S.fleira ? '▴' : '▾') + '</button>' +
       '<button type="button" class="sj-lit" data-t5="sj-gamla" title="Fara aftur á gamla borðið (vistast á þjóni)">Gamla borðið</button>' +
       '</div>';
@@ -338,6 +341,7 @@
         return true;
       }
       case 'sj-gamla': stjornstodVista(false); return true;
+      case 'sj-morgun': if (window.Morgunskyrsla) Morgunskyrsla.opna(el); else toast('Morgunskýrslan er ekki hlaðin. Endurhlaðið síðuna.', true); return true;
       case 'sj-nytt': stjornstodVista(true); return true;
       case 'sj-reply': if (b && b.reply) b.reply(Number(el.dataset.id)); return true;
       case 'sj-assign': if (b && b.setjaA) b.setjaA(Number(el.dataset.id), el.dataset.w || null); return true;
@@ -470,7 +474,7 @@
     ].join('\n');
   }
 
-  window.Stjornstod = { virkt, stilla, css, html, smellur, flipi, fleira: () => S.fleira, S, version: '553b' };
+  window.Stjornstod = { virkt, stilla, css, html, smellur, flipi, fleira: () => S.fleira, S, version: '553c' };
   // 13.12.2026 — þessi skrá hlaðst á eftir 368: standi borðið þegar opið (beint #bord) er teiknað aftur strax.
   if (window.Thjonustubord5) window.Thjonustubord5.render();
 })();
