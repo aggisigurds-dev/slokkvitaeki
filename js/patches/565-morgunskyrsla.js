@@ -289,6 +289,7 @@
       '.mskr-d{max-width:none;max-height:none;min-height:100%;border-radius:0}',
       '.mskr-r{grid-template-columns:30px 1fr}',
       '.mskr-a{grid-column:2;justify-content:flex-end}',
+      '.mskr-st{flex-basis:100%}.mskr-fot .mskr-lit{flex:1 1 0}',   // staðan í eigin línu, Afrita og Loka hlið við hlið
     ];
     const css = [
       '.mskr-yfir{position:fixed;inset:0;z-index:2147480000;display:flex;align-items:flex-start;justify-content:center;padding:4vh 16px;overflow:auto;background:rgba(9,18,40,.55);-webkit-overflow-scrolling:touch}',
