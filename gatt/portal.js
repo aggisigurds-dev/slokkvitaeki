@@ -473,6 +473,7 @@
     $('#portal').classList.add('hidden');
     $('#notready').classList.add('hidden');
     $('#login').classList.remove('hidden');
+    if (!msg && window.__gerrTexti) { msg = window.__gerrTexti; window.__gerrTexti = null; }
     if (msg) $('#lerr').textContent = msg;
   }
   $('#loginForm').addEventListener('submit', function (e) {
@@ -490,6 +491,23 @@
       })
       .catch(function () { $('#lerr').textContent = 'Villa við innskráningu. Reyndu aftur.'; });
   });
+
+  /* ── Skrá inn með Google (16.12.2026): fullt page-redirect á /api/gatt-google; villur koma til baka sem ?gerr=<kóði> ── */
+  (function () {
+    var gb = $('#lp-google');
+    if (gb) gb.addEventListener('click', function () { location.href = '/api/gatt-google?start=1'; });
+    var m = /[?&]gerr=([a-z_]+)/.exec(location.search);
+    if (!m) return;
+    var TEXTI = {
+      ekki_skrad: 'Þetta Google-netfang er ekki skráð á þjónustuaðgang. Skráðu þig inn með lykilorði eða hafðu samband við okkur.',
+      utrunnid: 'Innskráningin rann út eða mistókst. Reyndu aftur.',
+      haett: 'Hætt var við innskráningu með Google.',
+      ekki_uppsett: 'Innskráning með Google er ekki virk enn.',
+      villa: 'Villa við innskráningu með Google. Reyndu aftur.'
+    };
+    try { history.replaceState(null, '', location.pathname + location.search.replace(/([?&])gerr=[a-z_]+&?/, '$1').replace(/[?&]$/, '')); } catch (_) {}
+    window.__gerrTexti = TEXTI[m[1]] || TEXTI.villa;
+  })();
 
   /* ── Nýskráning = beiðni um aðgang (08.11.2026): stofnar mál á Þjónustuborði, aldrei reikning ── */
   (function () {

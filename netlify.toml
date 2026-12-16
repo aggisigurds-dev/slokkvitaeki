@@ -48,6 +48,8 @@
   region = "dub"
 [functions.gatt-login]
   region = "dub"
+[functions.gatt-google]
+  region = "dub"
 [functions.gatt-adgangur]
   region = "dub"
 [functions.rekstur-yfirlit]
