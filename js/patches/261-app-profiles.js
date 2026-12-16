@@ -1226,6 +1226,14 @@
       // Skjár: Fylki-spjaldið var 760px-eyja á risastórum gráum fleti. Breiðara
       // svo Stílstjóri geti málað síðuna. Sími/Tafla halda 760px. Aðrar síður ósnertar.
       'html[data-viewmode="desktop"] #' + VIEW_ID + ' .op-main{max-width:min(1280px,calc(100% - 40px))}',
+      // 16.12.2026 (verkefni 85d58d29): á síma komu öppin fyrst á y≈6.900 px (Stýriborð 2.620 px + Fylki 3.578 px á undan).
+      // Öppin fyrst, stillingaspjöldin tvö neðst. Tölvusýnin óbreytt.
+      // dökkur sýnarbakgrunnur: almennu h1-reglurnar (.view h1, !important) gerðu titilinn ólæsilegan
+      'html body #' + VIEW_ID + '#' + VIEW_ID + ' .op-h1{color:#fff !important;-webkit-text-fill-color:#fff !important}',
+      'html body #' + VIEW_ID + '#' + VIEW_ID + ' .op-sub{color:#c9ced6 !important;-webkit-text-fill-color:#c9ced6 !important}',
+      'html.slokk-phone-dev #' + VIEW_ID + ' .op-main{display:flex;flex-direction:column}',
+      'html.slokk-phone-dev #' + VIEW_ID + ' .op-main > #_op-styri{order:2}',
+      'html.slokk-phone-dev #' + VIEW_ID + ' .op-main > details.mx-box{order:3}',
       '#' + VIEW_ID + ' .op-kick{font-family:' + B48_MONO + ';font-size:10px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:#aab1bb !important;margin:0 0 4px}',
       '#' + VIEW_ID + ' .op-h1{margin:0 0 4px;font-family:' + B48_DISP + ';font-size:32px;font-weight:800;color:#fff;letter-spacing:.005em;line-height:1.1;text-shadow:0 1px 0 rgba(0,0,0,.6),0 2px 10px rgba(0,0,0,.4)}',
       '#' + VIEW_ID + ' .op-sub{margin:0 0 20px;font-family:' + B48_SANS + ';font-size:13px;color:#c9ced6}',
@@ -1353,6 +1361,20 @@
       'body.appmode .view h1{font-size:30px !important}',
       'body.appmode .view h2,body.appmode .view h3{font-size:21px !important}',
       '#_app-nav button{font-size:14.5px}',
+      // 16.12.2026 (verkefni 3c2fe9ce): á síma mest fjórir flipar (í röð notandans, 528) og „Meira"; ⚙ og uppsetning þangað
+      // svo heiti appsins og stærðartakkarnir fái hausinn (heitið klipptist í „Binn…" á 390 px).
+      'body.appmode #_app-nav._med-meira ._app-tab:nth-child(n+5 of ._app-tab):not(#_m1){display:none !important}',
+      '#_app-nav button._app-meira{order:99}',
+      '#_app-nav._med-meira:has(._app-tab:nth-child(n+5 of ._app-tab).on) ._app-meira{color:#fff !important;box-shadow:inset 0 2px 0 #c22f26 !important}',
+      'body.appmode.app-meira #_app-hdr #_app-pages,body.appmode.app-meira #_app-hdr #_app-inst2{display:none !important}',
+      'body.appmode.app-meira #_sz-step button{width:44px !important;min-width:44px !important;max-width:44px !important}',
+      '#_app-meira-blad{position:fixed;top:0;left:0;right:0;bottom:0;z-index:2147481400;background:rgba(0,0,0,.45);display:flex;align-items:flex-end}',
+      '#_app-meira-blad .m-box{width:100%;max-height:100%;overflow-y:auto;box-sizing:border-box;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:10px;background:' + B48_METAL + ';border-top:1px solid #000;box-shadow:0 -6px 20px rgba(0,0,0,.45)}',
+      '#_app-meira-blad button{min-height:72px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px 4px;border-radius:8px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.06);color:#e3e7ee;font:600 13px ' + B48_SANS + ';text-align:center;line-height:1.2;cursor:pointer}',
+      '#_app-meira-blad button .e{font-size:24px;line-height:1;display:inline-flex}',
+      '#_app-meira-blad button .e svg,#_app-meira-blad button>svg{width:24px;height:24px}',
+      '#_app-meira-blad button.on{color:#fff;box-shadow:inset 0 2px 0 #c22f26}',
+      'html.app-krom-zoomed #_app-meira-blad .m-box{zoom:var(--app-krom-zoom)}',
       // Fyrirtæki í þjónustu-taflan (#ars-main) í appmode: litlu hringlaga
       // hnapparnir (forgangur ❗ / akstur 🚗 / merkja ✓ / staða) teygðust í
       // 50px sporöskjur af thumb-target reglunni (.view button{min-height:50px})
@@ -1854,6 +1876,17 @@
     document.body.classList.toggle('appmode-nonav', pages.length < 2);
 
     nav.querySelectorAll('._app-tab').forEach(function (b) { b.addEventListener('click', function () { goPage(b.dataset.k); }); });
+    lokaMeira();
+    var meira = pages.length > 5 && !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+    document.body.classList.toggle('app-meira', meira);
+    nav.classList.toggle('_med-meira', meira);
+    if (meira) {
+      var mt = document.createElement('button');
+      mt.type = 'button'; mt.className = '_app-meira'; mt.setAttribute('aria-haspopup', 'menu');
+      mt.innerHTML = '<span class="e">' + b48Svg('<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>') + '</span>' + (a.lang === 'en' ? 'More' : 'Meira');
+      mt.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); vixlaMeira(a); });
+      nav.appendChild(mt);
+    }
     hdr.querySelector('#_app-inst2').addEventListener('click', function () {
       // Uppsetning gildir aðeins innan eigin /app/<key>/ scope-s. Inni í öðru
       // uppsettu appi fer slóðin í Chrome (WebAPK grípur annars hlekkinn).
@@ -1871,6 +1904,24 @@
     // núverandi síða hafi verið tekin úr appinu (þá förum við á home/fyrstu).
     goPage((_curPage && pages.indexOf(_curPage) !== -1) ? _curPage : pages[0]);
     hideSplash();
+  }
+  function lokaMeira() { var b = document.getElementById('_app-meira-blad'); if (b) b.remove(); }
+  function vixlaMeira(a) {
+    if (document.getElementById('_app-meira-blad')) { lokaMeira(); return; }
+    var nav = document.getElementById('_app-nav'); if (!nav) return;
+    // röðin lesin úr stikunni sjálfri svo eigin uppröðun notandans (528) haldist
+    var rest = Array.prototype.slice.call(nav.querySelectorAll('._app-tab')).slice(4);
+    var blad = document.createElement('div'); blad.id = '_app-meira-blad';
+    blad.innerHTML = '<div class="m-box" role="menu">' +
+      rest.map(function (b) { return '<button type="button" role="menuitem" data-k="' + esc(b.dataset.k) + '"' + (b.classList.contains('on') ? ' class="on"' : '') + '>' + b.innerHTML + '</button>'; }).join('') +
+      (a.standalone ? '' : '<button type="button" role="menuitem" data-ad="sidur"><span class="e">' + B48_IK.tannhjol + '</span>' + (a.lang === 'en' ? 'Icon · pages' : 'Tákn · litur · síður') + '</button>') +
+      '<button type="button" role="menuitem" data-ad="setja"><span class="e">' + B48_IK.nidur + '</span>' + (a.lang === 'en' ? 'Install' : 'Setja upp') + '</button></div>';
+    blad.addEventListener('click', function (e) {
+      var t = e.target.closest('button'); lokaMeira(); if (!t) return;
+      if (t.dataset.k) goPage(t.dataset.k); else if (t.dataset.ad === 'sidur') openControlPanel(ACTIVE); else uppsetjaApp(a.key);
+    });
+    document.body.appendChild(blad);
+    blad.style.bottom = Math.round(nav.getBoundingClientRect().height) + 'px';
   }
   // Iframe-botninn = raunhæð navsins (var harðkóðað 150px — 3ja raða nav er ~225px
   // svo neðsti hluti síðunnar lenti Á BAK VIÐ navið og virtist klipptur).

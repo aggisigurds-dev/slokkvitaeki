@@ -71,6 +71,7 @@
     // annars auðkenni sýnarinnar — því standa bæði 'fyrirtaeki' og 'companies'. Vistuð stærð hans ræður alltaf yfir þessu.
     fyrirtaeki: 0.8, companies: 0.8, vidskiptavinir: 0.8, drog: 0.8, soluyfirlit: 0.8, reikningar: 0.8, payrev: 0.8, greidslur: 0.8,
     leidsogn: 0.75, brunakerfi: 0.8, 'm:_bk-tplpick': 0.7,
+    opp: 1,   // 16.12.2026: Öpp-ræsirinn í Tölvusíðu-ham teiknaðist á 42 % (letur ≈ 5 dp)
     // 14.12.2026: innsláttargluggar forritsins sýndust í zoom 1 (letur ≈ 5 dp). Teikningar og skanna-gluggar eru EKKI hér (hnit á striga/myndavél).
     'm:modal-nyfyrirtaeki': 0.7, 'm:modal-addunit': 0.7, 'm:modal-newjob': 0.7, 'm:modal-inspect': 0.7, 'm:modal-geymsla': 0.7,
     'm:modal-lanstaeki-new': 0.7, 'm:modal-lanstaeki-lana': 0.7, 'm:modal-print': 0.7, 'm:modal-birgdir-edit': 0.7, 'm:modal-birgdir-nota': 0.7

@@ -157,6 +157,10 @@
     K + A + '#_app-nav button' + P4 + '{flex:1 0 70px!important;min-width:70px!important;min-height:80px!important;'
       + 'padding:7px 4px!important;font-size:14px!important;gap:4px!important;border-radius:12px!important;line-height:1.15!important}',
     K + A + '#_app-nav button .e' + P4 + '{font-size:30px!important;line-height:1!important}',
+    // 16.12.2026: fjórir flipar + „Meira" deila breiddinni jafnt (engin lárétt skrun á 360 px); hæðin er óbreytt.
+    // Tvö aukaauðkenni: 410 setur flex:0 0 auto með fimm. Breiddin fylgir heitinu (flex:1 1 auto) svo ekkert klippist.
+    K + A + '#_app-nav._med-meira button' + P4 + ':not(#_p353m):not(#_p353n){flex:1 1 auto!important;min-width:52px!important;font-size:12.5px!important;padding-left:3px!important;padding-right:3px!important}',
+    K + A + '#_app-nav._med-meira' + P4 + ':not(#_p353m){gap:4px!important;padding-left:6px!important;padding-right:6px!important}',
   ].join('\n');
 
   function mountCss() {
