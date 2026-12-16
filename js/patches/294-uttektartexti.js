@@ -214,8 +214,9 @@
      („Merking flóttaleiðar") teljast EKKI, aðeins merking sem nefnir V og/eða slökkvitæki. */
   function erVSkilti(nafn) {
     var n = (nafn || '').toLowerCase();
-    if (!/merking|skilti/.test(n)) return false;
-    return /(^|[^a-zæðþöáéíóúý])v[-\s]?(merking|skilti)/.test(n) || /slökkvitæk/.test(n);
+    // vörunafnið í vorur er „V-merki slökkvitæki 15x15“ (id 242); blaðið segir „V-merkingar slökkvitæki“ — bæði teljast.
+    if (!/merk(i|ing)|skilti/.test(n)) return false;
+    return /(^|[^a-zæðþöáéíóúý])v[-\s]?(merk(i|ing)|skilti)/.test(n) || /slökkvitæk/.test(n);
   }
   function vSkilti(coId) {
     try {
