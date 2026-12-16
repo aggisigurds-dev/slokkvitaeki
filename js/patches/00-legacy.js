@@ -2425,7 +2425,7 @@ console.log('[patch-master] loaded with all fixes');
       var mm = /^(\d{4})-(\d{2})$/.exec(mSel.value);
       if (!mm) return;
       // Halda mánaðar-LABELINU í takt svo reikningurinn segi „Framkvæmd í <mánuði>".
-      tripSet({ skodun_ym: mSel.value, skodun_manudur: MONTHS_IS[+mm[2] - 1] });
+      tripSet({ skodun_ym: mSel.value, skodun_manudur: MONTHS_IS[+mm[2] - 1], skodun_manudur_at: new Date().toISOString() });
     });
 
     // Add quick-inspect button
@@ -2451,7 +2451,7 @@ console.log('[patch-master] loaded with all fixes');
         var r = await merkjaSkodud(window.DB.sb, coId, co.nafn, today, next);
         if(r.error) throw r.error;
         // Festa mánuðinn á ferðina svo reikningur og úttektarskýrsla segi það sama.
-        tripSet({ skodun_ym: mSel.value, skodun_manudur: MONTHS_IS[+mo - 1] });
+        tripSet({ skodun_ym: mSel.value, skodun_manudur: MONTHS_IS[+mo - 1], skodun_manudur_at: new Date().toISOString() });
         btn.textContent = '\u2705 Uppf\u00e6rt!';
         btn.style.background = '#22c55e';
         // Refresh detail after 1s

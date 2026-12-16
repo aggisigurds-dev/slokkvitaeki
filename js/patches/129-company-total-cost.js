@@ -422,23 +422,36 @@
   // 16.12.2026: hve gamall má valinn framkvæmdarmánuður vera og samt ráða dagsetningum tækja. Mánuður og dagsetning
   // lifa í ferðinni milli ára (KEEP í 165/328), svo eldra en þetta er leif frá fyrri heimsókn, ekki þessi skoðun.
   const MAX_MANUDIR = 9;
-  // Ár framkvæmdarmánaðar: ártal úr dagsetningunni ræður; án þess er mánuður fram í tímann í fyrra (desember unninn,
-  // klárað í janúar) — sama regla og „Merkja skoðun". idag = 'YYYY-MM-DD'.
-  function _skodunAr(ix, dags, idag) {
-    const ty = +idag.slice(0, 4), tm = +idag.slice(5, 7) - 1;
-    const ym = String(dags || '').match(/\b(20\d{2})\b/);
-    if (ym && +ym[1] <= ty + 1) return +ym[1];
-    if (ix > tm && 12 - (ix - tm) <= MAX_MANUDIR) return ty - 1;
-    return ty;
+  // 16.12.2026 (óháður yfirlestur): mánuðurinn og dagsetningin lifa í ferðinni milli heimsókna (KEEP í 165/328). Hvort
+  // um sig ber því HVENÆR það var valið (<reitur>_at). Án þess, eldra en VAL_DAGAR, eða — við nýja „Klára heimsókn"
+  // (nyHeimsokn) — valið á undan síðasta reikningi ferðarinnar, er það úr fyrri heimsókn og hunsað: dagurinn og árið í dag.
+  const VAL_DAGAR = 60;
+  function _urFyrri(st, reitur, idag, nyHeimsokn) {
+    if (!String(st[reitur] || '').trim()) return false;
+    const valid = Date.parse(st[reitur + '_at'] || '');
+    if (!valid) return true;
+    if (Date.parse(idag) - valid > VAL_DAGAR * 86400000) return true;
+    const inv = Date.parse((st._invoice && st._invoice.at) || '');
+    return !!(nyHeimsokn && inv && inv >= valid);
+  }
+  // Ár framkvæmdarmánaðar: ártal úr dagsetningunni, annars skodun_ym (sett við valið), annars árið þegar valið var
+  // (mánuður fram í tímann þá = árið á undan: desember valinn í janúar).
+  function _skodunAr(st, ix, dags, idag) {
+    const ty = +idag.slice(0, 4);
+    const d = String(dags || '').match(/\b(20\d{2})\b/);
+    if (d && +d[1] <= ty + 1) return +d[1];
+    if (ix < 0) return ty;
+    const ym = /^(\d{4})-(\d{2})$/.exec(String(st.skodun_ym || ''));
+    if (ym && +ym[2] === ix + 1) return +ym[1];
+    const at = new Date(st.skodun_manudur_at || idag);
+    return ix > at.getUTCMonth() ? at.getUTCFullYear() - 1 : at.getUTCFullYear();
   }
 
   window.SlokkVisitDate = {
-    get(coId, idag) {
+    get(coId, idag, opts) {
       let st = {};
       try { st = JSON.parse(localStorage.getItem('slokk_trip_' + coId) || '{}'); }
       catch (_) {}
-      const manudur = String(st.skodun_manudur || '').trim();
-      const dags    = String(st.skodun_dagsetning || '').trim();
       // Year for the phrase: from the typed date if it carries one, else now.
       // 2026-08-31: árið var gripið úr FYRSTU fjórum tölustöfum hvar sem er í
       // þessum frjálsa textareit — „kl 1400 3.8.2026" hefði gefið árið 1400.
@@ -446,38 +459,35 @@
       // reikningurinn fyrir SÖMU heimsókn fór rétt á 2026, svo staðurinn stóð á
       // „rukkað án skýrslu" með skýrsluna til. Nú þarf 20xx með orðamörkum, og
       // árið verður að vera raunhæft (næsta ár leyft — „byrja á 2027 skýrslunni").
-      // 16.12.2026: án ártals er desember valinn í janúar DESEMBER Í FYRRA, ekki næsti desember (_skodunAr).
       const today = String(idag || new Date().toISOString()).slice(0, 10);
-      const ix = _manNr(manudur);
-      const ym = dags.match(/\b(20\d{2})\b/);
-      const year = String(_skodunAr(ix, ym ? ym[1] : '', today));
+      const ny = !!(opts && opts.nyHeimsokn);
+      const manudurFyrri = _urFyrri(st, 'skodun_manudur', today, ny) ? String(st.skodun_manudur).trim() : '';
+      const dagsFyrri = _urFyrri(st, 'skodun_dagsetning', today, ny) ? String(st.skodun_dagsetning).trim() : '';
+      const manudur = manudurFyrri ? '' : String(st.skodun_manudur || '').trim();
+      const dags    = dagsFyrri ? '' : String(st.skodun_dagsetning || '').trim();
+      const year = String(_skodunAr(st, _manNr(manudur), dags, today));
       const phrase = manudur ? ('Framkvæmd í ' + manudur + ' ' + year) : '';
       // 2026-06-10: optional free-text invoice line ("Vegna…"). Kept separate
       // from `phrase` so the úttektarskýrsla keeps its Framkvæmd-í-… wording.
       const invoice_text = String(st.invoice_text || '').trim();
-      return { manudur, dags, year, phrase, invoice_text, ym: String(st.skodun_ym || '') };
+      return { manudur, dags, year, phrase, invoice_text, manudurFyrri, dagsFyrri };
     },
     // 16.12.2026 (verk affd7ea8 — Agnar: „næsta ársskoðun sé 12 mán frá völdum mánuði í úttektarskýrslu"):
     // skoðunardagurinn er valinn framkvæmdarmánuður — yfirstandandi mánuður → í dag, annar mánuður → 1. dagur hans
-    // (sama regla og 270 ReportFactsSync). Enginn eða ólæsilegur mánuður → í dag, eins og áður. Mánuður fram í tímann
-    // eða eldri en MAX_MANUDIR ræður EKKI (`hafnad` segir af hverju) — tækin fá þá daginn í dag.
-    // → { sidast, naesta, valinn (annar en í dag), hafnad: ''|'framtid'|'gamall'|'ovist', manudur: -1|0–11 }
-    skodun(coId, idag) {
+    // (sama regla og 270 ReportFactsSync). Enginn eða ólæsilegur mánuður → í dag, eins og áður. Mánuður úr fyrri
+    // heimsókn, fram í tímann eða eldri en MAX_MANUDIR ræður EKKI (`hafnad` segir af hverju) — tækin fá þá daginn í dag.
+    // → { sidast, naesta, valinn (annar en í dag), hafnad: ''|'fyrri'|'framtid'|'gamall', manudur: -1|0–11 }
+    skodun(coId, idag, opts) {
       const today = String(idag || new Date().toISOString()).slice(0, 10);
-      const v = this.get(coId, today);
+      const v = this.get(coId, today, opts);
       const ix = _manNr(v.manudur);
-      let sidast = today, hafnad = '';
+      let sidast = today, hafnad = v.manudurFyrri ? 'fyrri' : '';
       const tm = +today.slice(5, 7) - 1, medAr = /\b20\d{2}\b/.test(v.dags);
       if (ix >= 0 && (ix !== tm || medAr)) {
-        // Mánuðurinn lifir í ferðinni milli ára, svo hann bakdagsetur aðeins þegar ÁRIÐ er sannað: ártal í dagsetningunni,
-        // eða skodun_ym (sett þegar mánuðurinn var valinn). „Maí" sem stendur eftir frá í fyrra bakdagsetur þá ekkert.
-        const ym = /^(\d{4})-(\d{2})$/.exec(v.ym);
-        const y = medAr ? +v.year : (ym && +ym[2] === ix + 1 ? +ym[1] : null);
-        const bil = y == null ? null : (+today.slice(0, 4) * 12 + tm) - (y * 12 + ix);
-        if (bil == null) hafnad = 'ovist';
-        else if (bil < 0) hafnad = 'framtid';
+        const bil = (+today.slice(0, 4) * 12 + tm) - (+v.year * 12 + ix);
+        if (bil < 0) hafnad = 'framtid';
         else if (bil > MAX_MANUDIR) hafnad = 'gamall';
-        else if (bil > 0) sidast = y + '-' + String(ix + 1).padStart(2, '0') + '-01';
+        else if (bil > 0) sidast = v.year + '-' + String(ix + 1).padStart(2, '0') + '-01';
       }
       return { sidast, naesta: _plusOneYearKeepDay(sidast), valinn: sidast !== today, hafnad, manudur: ix };
     },
@@ -1629,15 +1639,17 @@
     // Wire Skoðun framkvæmd (month) + Dagsetning inputs.
     const manudurInp = section.querySelector('#_ctc-manudur');
     if (manudurInp) {
-      const onManudur = () => {
+      const onManudur = (ev) => {
         const st = loadTripState(coId);
-        // 16.12.2026: blur án breytingar (Tab gegnum reitinn) má ekki setja ár þessa dags á mánuð frá í fyrra.
-        const _breytt = String(st.skodun_manudur || '') !== manudurInp.value;
         st.skodun_manudur = manudurInp.value;
+        // 16.12.2026: HVENÆR mánuðurinn var valinn — aðeins við raunverulegan innslátt eða val, aldrei við blur (Tab í
+        // gegnum reitinn má ekki gera mánuð úr fyrri heimsókn að vali dagsins).
+        const _valid = !!ev && ev.type !== 'blur';
+        if (_valid) st.skodun_manudur_at = new Date().toISOString();
         // Halda skodun_ym í takt — „Merkja skoðun"-mánaðarveljarinn (00-legacy)
         // les hann fram yfir nafnið, svo reitirnir tveir mega aldrei ósammælast.
         const _ix = _manNr(manudurInp.value);
-        if (_ix >= 0 && _breytt) {
+        if (_ix >= 0 && _valid) {
           const _y = _ix > _mNow ? _yNow - 1 : _yNow;
           st.skodun_ym = _y + '-' + String(_ix + 1).padStart(2, '0');
         }
@@ -1649,9 +1661,10 @@
     }
     const dagsInp = section.querySelector('#_ctc-dags');
     if (dagsInp) {
-      const onDags = () => {
+      const onDags = (ev) => {
         const st = loadTripState(coId);
         st.skodun_dagsetning = dagsInp.value;
+        if (ev && ev.type !== 'blur') st.skodun_dagsetning_at = new Date().toISOString();
         saveTripState(coId, st);
       };
       dagsInp.addEventListener('input', onDags);
@@ -1782,6 +1795,9 @@
           const MAN = ['jan', 'feb', 'mar', 'apr', 'maí', 'jún', 'júl', 'ágú', 'sep', 'okt', 'nóv', 'des'];
           const sk = String((skodunInp && skodunInp.value) || '').trim(), mn = String((manudurInp && manudurInp.value) || '').trim(), dg = String((dagsInp && dagsInp.value) || '').trim();
           if (!sk) vv.push({ t: 'Skoðunaraðila vantar', nanar: 'Annars fer sjálfgefið nafn á skýrsluna.', el: q('#_ctc-skodun') });
+          const fyrri = (window.SlokkVisitDate && SlokkVisitDate.get) ? SlokkVisitDate.get(coId) : {};
+          if (fyrri.manudurFyrri) vv.push({ t: 'Framkvæmdarmánuðurinn „' + fyrri.manudurFyrri + '“ er úr fyrri heimsókn', nanar: 'Skýrslan fær mánuðinn sem er núna. Veldu mánuðinn aftur ef hann á við.', el: q('#_ctc-manudur') });
+          if (fyrri.dagsFyrri) vv.push({ t: 'Dagsetningin „' + fyrri.dagsFyrri + '“ er úr fyrri heimsókn', nanar: 'Hún er ekki notuð. Skrifaðu hana aftur ef hún á við.', el: q('#_ctc-dags') });
           const mIx = mn ? MAN.findIndex((m) => mn.toLowerCase().indexOf(m) === 0) : -1;
           if (!mn) vv.push({ t: 'Framkvæmdarmánuð vantar', nanar: 'Annars fær skýrslan mánuðinn sem er núna.', el: q('#_ctc-manudur') });
           else if (mIx < 0) vv.push({ t: 'Framkvæmdarmánuðurinn „' + mn + '“ skilst ekki', nanar: 'Skrifaðu heiti mánaðar, t.d. Maí.', el: q('#_ctc-manudur') });

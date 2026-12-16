@@ -10,9 +10,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const les = (f) => fs.readFileSync(path.join(__dirname, '..', 'js', 'patches', f), 'utf8');
+const les = (f) => fs.readFileSync(path.join(__dirname, '..', 'js', 'patches', f), 'utf8').replace(/\r\n/g, '\n');
 
 // Hermdur vafri: skrárnar hlaðast án DOM; `reitir` svara querySelector og `ferdir` eru slokk_trip_<co> í localStorage.
+const blokkin = (s, fra, til) => { const i = s.indexOf(fra), j = s.indexOf(til, i); assert.ok(i >= 0 && j > i, 'fann ekki ' + fra); return s.slice(i, j); };
 function vafri(skrar, o = {}) {
   const geymsla = new Map(Object.entries(o.geymsla || {}));
   const localStorage = { getItem: (k) => geymsla.has(k) ? geymsla.get(k) : null, setItem: (k, v) => geymsla.set(k, String(v)), removeItem: (k) => geymsla.delete(k) };
@@ -38,9 +39,12 @@ function vafri(skrar, o = {}) {
   for (const k of Object.keys(win)) if (!(k in ctx)) ctx[k] = win[k];
   return { win, geymsla };
 }
-// ym = skodun_ym, sett af mánaðarreitnum þegar mánuður er valinn
-const ferd = (manudur, dags, ym) => ({ 'slokk_trip_7': JSON.stringify({ skodun_manudur: manudur, skodun_dagsetning: dags || '', skodun_ym: ym || '' }) });
-const skodun = (manudur, idag, dags, ym) => vafri(['129-company-total-cost.js'], { geymsla: ferd(manudur, dags, ym) }).win.SlokkVisitDate.skodun(7, idag);
+// Ferð: ym = skodun_ym, at = HVENÆR mánuður/dagsetning voru valin (mánaðarreiturinn skráir bæði við val).
+const ferd = (manudur, dags, ym, at, auka) => ({ 'slokk_trip_7': JSON.stringify(Object.assign({ skodun_manudur: manudur, skodun_dagsetning: dags || '', skodun_ym: ym || '',
+  skodun_manudur_at: at || null, skodun_dagsetning_at: at || null }, auka || {})) });
+const svd = (geymsla) => vafri(['129-company-total-cost.js'], { geymsla }).win.SlokkVisitDate;
+// sjálfgefið: valið þennan sama dag
+const skodun = (manudur, idag, dags, ym, at) => svd(ferd(manudur, dags, ym, at === undefined ? idag + 'T08:00:00Z' : at)).skodun(7, idag);
 const slett = (x) => JSON.parse(JSON.stringify(x));
 
 test('129 skodun: liðinn mánuður → 1. dagur hans og næsta skoðun 12 mánuðum síðar', () => {
@@ -57,9 +61,9 @@ test('129 skodun: yfirstandandi eða enginn mánuður → í dag, eins og áður
 });
 
 test('129 skodun: desember valinn í janúar er desember í fyrra — líka á skýrslunni', () => {
-  const V = vafri(['129-company-total-cost.js'], { geymsla: ferd('Desember', '', '2026-12') });
-  assert.strictEqual(V.win.SlokkVisitDate.get(7, '2027-01-05').year, '2026');
-  const r = V.win.SlokkVisitDate.skodun(7, '2027-01-05');
+  const V = svd(ferd('Desember', '', '2026-12', '2027-01-04T08:00:00Z'));
+  assert.strictEqual(V.get(7, '2027-01-05').year, '2026');
+  const r = V.skodun(7, '2027-01-05');
   assert.strictEqual(r.sidast, '2026-12-01');
   assert.strictEqual(r.naesta, '2027-12-01');
 });
@@ -71,21 +75,35 @@ test('129 skodun: mánuður fram í tímann eða gamall (leif frá fyrri heimsó
   const gamall = skodun('Ágúst', '2027-12-10', '09.08.2026');
   assert.strictEqual(gamall.hafnad, 'gamall');
   assert.strictEqual(gamall.sidast, '2027-12-10');
-  // ekkert sannar árið (ferð án skodun_ym) → ekkert bakdagsett
-  const ovist = skodun('Ágúst', '2026-12-16');
-  assert.strictEqual(ovist.hafnad, 'ovist');
-  assert.strictEqual(ovist.sidast, '2026-12-16');
-  assert.match(les('129-company-total-cost.js'), /if \(_ix >= 0 && _breytt\) \{/, 'blur án breytingar má ekki setja árið');
+  // ekkert skráð hvenær valið var (eldri ferðir) → ekkert bakdagsett
+  const an = skodun('Ágúst', '2026-12-16', '', '2026-08', null);
+  assert.strictEqual(an.hafnad, 'fyrri');
+  assert.strictEqual(an.sidast, '2026-12-16');
 });
 
-test('129 skodun: mánuður sem stendur eftir frá í fyrra (skodun_ym) bakdagsetur ekki', () => {
-  const geymsla = { slokk_trip_7: JSON.stringify({ skodun_manudur: 'Maí', skodun_ym: '2025-05', skodun_dagsetning: '10/06' }) };
-  const SVD = vafri(['129-company-total-cost.js'], { geymsla }).win.SlokkVisitDate;
-  const r = SVD.skodun(7, '2026-06-10');
-  assert.strictEqual(r.hafnad, 'gamall');
-  assert.strictEqual(r.sidast, '2026-06-10');
-  // sami mánuður og er núna er alltaf í lagi
-  assert.strictEqual(SVD.skodun(7, '2026-05-20').hafnad, '');
+// Óháður yfirlestur 16.12: „Október" valinn 2026, „Klára heimsókn" 10.06.2027 → tækin fengu 01.10.2026 án viðvörunar og
+// 2026-skýrslan taldist skýrsla 2027-heimsóknarinnar.
+test('129: mánuður og dagsetning úr fyrri heimsókn ráða hvorki tækjadegi né skýrsluári', () => {
+  const reikn = { _invoice: { at: '2026-10-06T10:00:00Z' } };
+  for (const at of ['2026-10-05T10:00:00Z', null]) {   // skráð hvenær (gamalt) og ekkert skráð (eldri ferðir)
+    const V = svd(ferd('Október', '05/10/2026', '2026-10', at, reikn));
+    const r = V.skodun(7, '2027-06-10', { nyHeimsokn: true });
+    assert.deepStrictEqual(slett([r.sidast, r.naesta, r.hafnad]), ['2027-06-10', '2028-06-10', 'fyrri']);
+    const g = V.get(7, '2027-06-10');
+    assert.deepStrictEqual(slett([g.manudur, g.dags, g.year, g.phrase]), ['', '', '2027', '']);
+    assert.strictEqual(g.manudurFyrri, 'Október');
+  }
+});
+
+test('129: valið á undan síðasta reikningi gildir á skýrslu þeirrar heimsóknar, ekki á nýrri „Klára heimsókn"', () => {
+  const V = svd(ferd('Ágúst', '', '2026-08', '2026-12-01T10:00:00Z', { _invoice: { at: '2026-12-02T10:00:00Z' } }));
+  assert.strictEqual(V.get(7, '2026-12-16').manudur, 'Ágúst');
+  assert.strictEqual(V.skodun(7, '2026-12-16').sidast, '2026-08-01');
+  assert.strictEqual(V.skodun(7, '2026-12-16', { nyHeimsokn: true }).hafnad, 'fyrri');
+  const s = les('129-company-total-cost.js');
+  assert.match(s, /const _valid = !!ev && ev\.type !== 'blur';\s*if \(_valid\) st\.skodun_manudur_at/, 'aðeins innsláttur eða val skráir hvenær — ekki blur');
+  assert.match(les('00-legacy.js'), /skodun_manudur: MONTHS_IS\[\+mo - 1\], skodun_manudur_at:/);
+  assert.match(les('165-visit-workflow.js'), /if \(vd && vd\.manudurFyrri\) _fin\.skodun_manudur_at = null;/);
 });
 
 test('129 skýrslutakkinn: valinn mánuður ræður dagsetningum tækja; nýrri skoðun stendur', async () => {
@@ -101,7 +119,7 @@ test('129 skýrslutakkinn: valinn mánuður ræður dagsetningum tækja; nýrri 
       then: (res) => Promise.resolve({ data: upd ? null : taeki, error: null }).then(res) };
     return k;
   } };
-  const V = vafri(['129-company-total-cost.js'], { geymsla: ferd('Ágúst', '', '2026-08'), win: { DB: { sb } } });
+  const V = vafri(['129-company-total-cost.js'], { geymsla: ferd('Ágúst', '', '2026-08', '2026-12-10T08:00:00Z'), win: { DB: { sb } } });
   const RD = Date;
   const r = await V.win._faeraSkodunardaga(null, 7, '2026-12-16');
   assert.strictEqual(r.n, 1);
@@ -119,16 +137,15 @@ function heimsokn(o = {}) {
   } };
   const win = {
     DB: { sb }, Toast: { show() {} }, logProblem: (a) => kallad.push('log:' + a),
-    SlokkVisitDate: vafri(['129-company-total-cost.js'], { geymsla: ferd(o.manudur, o.dags) }).win.SlokkVisitDate,
+    SlokkVisitDate: svd(ferd(o.manudur, o.dags, '', o.at === undefined ? new Date().toISOString() : o.at)),
     AfslattarVordur: { saekja: async () => o.kjor || { viss: true, tier: null, coPct: 0 } },
     UttektTaeki: { stadfestaHeimsokn: (co, ids) => kallad.push('stadfest:' + co + ':' + ids.join(',')) },
     CompanyAttachments: { list: () => o.vidhengi || [] },
     CompanyInspectionReport: { open: async (co) => { kallad.push('skyrsla:' + co); } },
     SkyrslaSolu: { eftirBreytingu: async (id) => { kallad.push('516:' + id); } },
   };
-  const geymd = ferd(o.manudur, o.dags);
   // SlokkVisitDate les localStorage úr eigin hermi — sami búkur og reitirnir
-  return { V: vafri(['165-visit-workflow.js'], { geymsla: geymd, win }), kallad };
+  return { V: vafri(['165-visit-workflow.js'], { geymsla: ferd(o.manudur, o.dags), win, alert: (m) => kallad.push('alert:' + m) }), kallad };
 }
 const titlar = async (o, ferdPct = 0) => (await heimsokn(o).V.win.VisitWorkflowBord.vidvaranirHeimsoknar(7, { discount_pct: ferdPct })).map((x) => x.t);
 
@@ -170,6 +187,39 @@ test('165 eftir reikning: skýrsla ársins til → engin ný, 516 spyr um þá s
   const G = heimsokn({ vidhengi: [{ kind: 'skyrsla', year: '2026', name: 'gömul.pdf', leyst_af: 'ný' }] });
   await G.V.win.VisitWorkflowBord.klaraSkyrsluBord({ coId: 7, visit, vd: { year: '2026' } }, 99);
   assert.ok(G.kallad.includes('skyrsla:7'), 'leyst-af-hólmi skýrsla telst ekki');
+});
+
+test('165 viðvaranir: annar dagur en í dag er sagður berum orðum, og leif úr fyrri heimsókn líka', async () => {
+  const MAN = ['Janúar', 'Febrúar', 'Mars', 'Apríl', 'Maí', 'Júní', 'Júlí', 'Ágúst', 'September', 'Október', 'Nóvember', 'Desember'];
+  const nu = new Date(), m = (nu.getUTCMonth() + 11) % 12, ar = m === 11 ? nu.getUTCFullYear() - 1 : nu.getUTCFullYear();
+  const t = await titlar({ manudur: MAN[m] });
+  assert.ok(t.includes('Tækin fá dags. 01/' + String(m + 1).padStart(2, '0') + '/' + ar + ', ekki daginn í dag'), t.join(' | '));
+  const gamalt = await titlar({ manudur: MAN[m], at: null });
+  assert.ok(gamalt.includes('Framkvæmdarmánuðurinn „' + MAN[m] + '“ er úr fyrri heimsókn'), gamalt.join(' | '));
+  assert.ok(!gamalt.some((x) => /ekki daginn í dag/.test(x)));
+});
+
+test('165 sleppt eða ónýtt tæki: skýrslan er EKKI búin til sjálfkrafa og notandanum er sagt það', async () => {
+  const H = heimsokn({});
+  await H.V.win.VisitWorkflowBord.klaraSkyrsluBord({ coId: 7, visit: { servicedIds: [11], units: [{ id: 11 }, { id: 12 }] }, vd: { year: '2026' } }, 99);
+  assert.ok(!H.kallad.includes('skyrsla:7'), H.kallad.join(' | '));
+  assert.ok(H.kallad.some((k) => /^alert:.*EKKI búin til sjálfkrafa: 1 tæki/.test(k)), H.kallad.join(' | '));
+});
+
+test('168 sjálfvirk vistun: brunakerfisskýrsla eða leyst-af skýrsla ársins telst ekki úttektarskýrsla ársins', () => {
+  const s = les('168-company-inspection-report.js');
+  const bk = blokkin(s, "const _ktCo = String(co.kennitala", "if (_cirSaveBtn) { _cirSaveBtn.textContent = '✓ Vistuð sem '");
+  const til = (have) => {
+    const ctx = { co: { kennitala: '0101010190' }, ar: '2026', have, TIL: null };
+    vm.createContext(ctx);
+    vm.runInContext(bk.replace(/if \((have\.some\(.*\))\) \{\s*$/, 'TIL = $1;'), ctx);
+    return ctx.TIL;
+  };
+  const sk = (name, auka) => Object.assign({ kind: 'skyrsla', year: '2026', name }, auka);
+  assert.strictEqual(til([sk('X - 2026 - úttektarskýrsla - #7.pdf')]), true);
+  assert.strictEqual(til([sk('X - 2026 - brunakerfisskýrsla - #7.pdf')]), false);
+  assert.strictEqual(til([sk('X - 2026 - slökkvikerfisskýrsla.pdf')]), false);
+  assert.strictEqual(til([sk('X - 2026 - úttektarskýrsla - #7.pdf', { leyst_af: 'ný.pdf' })]), false);
 });
 
 test('165 án reiknings gerist ekkert, og reikningsleiðin notar framkvæmdarmánuðinn', async () => {

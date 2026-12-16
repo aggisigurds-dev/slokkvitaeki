@@ -587,7 +587,9 @@
           const _ktCo = String(co.kennitala || '').replace(/[^0-9]/g, '');
           const _ktN = a => { const m = /(\d{6})-(\d{4})/.exec(String((a && a.name) || '')); return m ? m[1] + m[2] : ''; };
           const _samaKt = a => _ktCo.length !== 10 || !_ktN(a) || _ktN(a) === _ktCo;
-          if (have.some(a => a && a.kind === 'skyrsla' && String(a.year) === ar && _samaKt(a))) {
+          // 16.12.2026: skýrsla annars kerfis eða leyst af hólmi er ekki skýrsla ársins (sama sía og 165 skyrslaArsinsTil).
+          const _annad = a => a.leyst_af || /brunakerfi|brunavi[ðd]v[öo]run|sl[öo]kkvikerfi/i.test(String(a.name || ''));
+          if (have.some(a => a && a.kind === 'skyrsla' && !_annad(a) && String(a.year) === ar && _samaKt(a))) {
             if (_cirSaveBtn) { _cirSaveBtn.textContent = '✓ Vistuð sem ' + ar; _cirSaveBtn.title = 'Skýrsla ársins er til — smelltu til að vista NÝJA (t.d. eftir breytingu)'; }
             _rfSync(); // skýrslan er þegar til — tölurnar samstillast samt (idempotent)
             return;

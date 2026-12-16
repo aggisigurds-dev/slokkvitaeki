@@ -399,13 +399,18 @@
     // 16.12.2026 (affd7ea8): dagsetning og framkvæmdarmánuður — reiturinn á skjánum ræður, annars ferðin.
     const SVD = window.SlokkVisitDate;
     if (SVD && SVD.skodun) {
-      const v = SVD.get(coId), sk = SVD.skodun(coId, todayIso());
-      const reitur = (sel, geymt) => { const e = document.querySelector(sel); return String((e ? e.value : geymt) || '').trim(); };
-      const dg = reitur('#_ctc-dags', v.dags), mn = reitur('#_ctc-manudur', v.manudur);
-      if (!dg) vv.push({ t: 'Dagsetningu skoðunar vantar', nanar: 'Dagurinn í dag fer þá á reikninginn.', el: q('#_ctc-dags') });
-      if (!mn) vv.push({ t: 'Framkvæmdarmánuð vantar', nanar: 'Skýrslan og næsta skoðun miðast þá við mánuðinn sem er núna.', el: q('#_ctc-manudur') });
+      const ny = { nyHeimsokn: true };
+      const v = SVD.get(coId, todayIso(), ny), sk = SVD.skodun(coId, todayIso(), ny);
+      // Reitur sem stendur eftir frá fyrri heimsókn er enn sýnilegur á skjánum en ræður engu — það er sagt.
+      const reitur = (sel, geymt, fyrri) => { if (fyrri) return ''; const e = document.querySelector(sel); return String((e ? e.value : geymt) || '').trim(); };
+      const dg = reitur('#_ctc-dags', v.dags, v.dagsFyrri), mn = reitur('#_ctc-manudur', v.manudur, v.manudurFyrri);
+      if (v.dagsFyrri) vv.push({ t: 'Dagsetningin „' + v.dagsFyrri + '“ er úr fyrri heimsókn', nanar: 'Dagurinn í dag fer á reikninginn. Skrifaðu hana aftur ef hún á við.', el: q('#_ctc-dags') });
+      else if (!dg) vv.push({ t: 'Dagsetningu skoðunar vantar', nanar: 'Dagurinn í dag fer þá á reikninginn.', el: q('#_ctc-dags') });
+      if (v.manudurFyrri) vv.push({ t: 'Framkvæmdarmánuðurinn „' + v.manudurFyrri + '“ er úr fyrri heimsókn', nanar: 'Miðað er við daginn í dag. Veldu mánuðinn aftur ef hann á við.', el: q('#_ctc-manudur') });
+      else if (!mn) vv.push({ t: 'Framkvæmdarmánuð vantar', nanar: 'Skýrslan og næsta skoðun miðast þá við mánuðinn sem er núna.', el: q('#_ctc-manudur') });
       else if (SVD.manadarnr(mn) < 0) vv.push({ t: 'Framkvæmdarmánuðurinn „' + mn + '“ skilst ekki', nanar: 'Skrifaðu heiti mánaðar, t.d. Maí.', el: q('#_ctc-manudur') });
-      else if (sk.hafnad) vv.push({ t: sk.hafnad === 'ovist' ? 'Árið á framkvæmdarmánuðinum „' + mn + '“ er óvíst — veldu mánuðinn aftur' : 'Framkvæmdarmánuðurinn „' + mn + '“ er ' + (sk.hafnad === 'framtid' ? 'fram í tímann' : 'meira en 9 mánaða gamall'), nanar: 'Annars fá tækin daginn í dag sem síðustu skoðun.', el: q('#_ctc-manudur') });
+      else if (sk.hafnad) vv.push({ t: 'Framkvæmdarmánuðurinn „' + mn + '“ er ' + (sk.hafnad === 'framtid' ? 'fram í tímann' : 'meira en 9 mánaða gamall'), nanar: 'Tækin fá því daginn í dag sem síðustu skoðun.', el: q('#_ctc-manudur') });
+      if (sk.valinn) vv.push({ t: 'Tækin fá dags. ' + isoToDDMM(sk.sidast) + ', ekki daginn í dag', nanar: 'Valinn framkvæmdarmánuður ræður. Næsta skoðun: ' + isoToDDMM(sk.naesta) + '.', el: q('#_ctc-manudur') });
       const dm = /^(\d{1,2})[.\/-](\d{1,2})/.exec(dg);
       if (dm && SVD.manadarnr(mn) >= 0 && +dm[2] !== SVD.manadarnr(mn) + 1) vv.push({ t: 'Dagsetningin (' + dg + ') er ekki í framkvæmdarmánuðinum (' + mn + ')', el: () => [document.querySelector('#_ctc-dags'), document.querySelector('#_ctc-manudur')].filter(Boolean) });
     }
@@ -460,7 +465,7 @@
 
     const today = todayIso();
     // 16.12.2026 (affd7ea8): tækin fá skoðunardaginn úr völdum framkvæmdarmánuði og næstu skoðun 12 mánuðum síðar.
-    const skod = (window.SlokkVisitDate && SlokkVisitDate.skodun) ? SlokkVisitDate.skodun(coId, today) : null;
+    const skod = (window.SlokkVisitDate && SlokkVisitDate.skodun) ? SlokkVisitDate.skodun(coId, today, { nyHeimsokn: true }) : null;
     const sidast = skod ? skod.sidast : today;
     const next = skod ? skod.naesta : addMonthsIso(today, 12);
 
@@ -504,7 +509,7 @@
     };
 
     const vd = (window.SlokkVisitDate && window.SlokkVisitDate.get)
-      ? window.SlokkVisitDate.get(coId) : null;
+      ? window.SlokkVisitDate.get(coId, today, { nyHeimsokn: true }) : null;
 
     showPreview(previewSale, custData, {
       coId, coNafn, visit, linur, today, sidast, next, sb, starfsmadur, vd
@@ -524,7 +529,8 @@
           '<div>' +
             '<div style="font-size:14px;font-weight:800;color:#92400e">📄 Forskoðun reiknings — ekki vistað enn</div>' +
             '<div style="font-size:11px;color:#78350f;margin-top:2px">Svona mun reikningurinn líta út. Smelltu „Aftur" til að breyta áfram — eða „Staðfesta" til að vista og prenta.</div>' +
-            '<div id="_vw-skodun" style="font-size:11px;color:#78350f;margin-top:2px;font-weight:700">Staðfesting merkir ' + ctx.visit.servicedIds.length + ' tæki skoðuð ' + isoToDDMM(ctx.sidast || ctx.today) + ', næsta skoðun ' + isoToDDMM(ctx.next) + ' — og staðfestir tækjalistann.</div>' +
+            '<div id="_vw-skodun" style="font-size:11px;color:#78350f;margin-top:2px;font-weight:700">Staðfesting merkir ' + ctx.visit.servicedIds.length + ' tæki skoðuð ' + isoToDDMM(ctx.sidast || ctx.today) + ', næsta skoðun ' + isoToDDMM(ctx.next) + ' — og staðfestir tækjalistann.' +
+              (ctx.sidast && ctx.sidast !== ctx.today ? ' Tækin fá dags. ' + isoToDDMM(ctx.sidast) + ', ekki daginn í dag.' : '') + '</div>' +
           '</div>' +
           '<button id="_vw-close" type="button" style="background:transparent;border:none;font-size:22px;cursor:pointer;color:#78350f;line-height:1;padding:6px">✕</button>' +
         '</div>' +
@@ -695,6 +701,13 @@
       await bendaANyjaSkyrslu(coId, saleId);
       return;
     }
+    // Skýrslan telur tæki eftir stöðu þeirra, ekki vali heimsóknarinnar: tæki sem var sleppt eða merkt ónýtt færi út
+    // sem „Í lagi: Já". Þá er hún ekki búin til sjálfkrafa.
+    const oyfirfarin = (visit.units || []).length - (visit.servicedIds || []).length;
+    if (oyfirfarin > 0) {
+      alert('Reikningurinn varð til, en úttektarskýrslan var EKKI búin til sjálfkrafa: ' + oyfirfarin + ' tæki voru ekki yfirfarin (sleppt eða ónýtt).\n\nFarðu yfir tækin og ýttu sjálf(ur) á „Búa til úttektarskýrslu" áður en krafan er send.');
+      return;
+    }
     try {
       if (!window.CompanyInspectionReport || !CompanyInspectionReport.open) throw new Error('CompanyInspectionReport vantar');
       await CompanyInspectionReport.open(coId);
@@ -817,6 +830,9 @@
     // MEÐVITAÐ með Hreinsa-takkanum — aldrei sjálfkrafa.
     try {
       const _fin = loadTrip(coId) || {};
+      // Það sem var hunsað sem leif úr fyrri heimsókn má ekki lifna aftur á skýrslunni sem verður til á eftir.
+      if (vd && vd.manudurFyrri) _fin.skodun_manudur_at = null;
+      if (vd && vd.dagsFyrri) _fin.skodun_dagsetning_at = null;
       _fin._locked = true;
       _fin._invoice = {
         num: saleNum || null,
