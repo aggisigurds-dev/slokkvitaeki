@@ -220,7 +220,7 @@
     if (!lyst.length) return '';
     return '<ul class="cfh-l">' + lyst.map(function (m) {
       var teg = m.nytt ? (m.tegund || 'Nýtt') + ' · í bið' : m.kind === 'sign' ? 'Merki' : 'Skráð tæki';
-      return '<li><strong' + (erSlanga(m) ? ' class="cfh-bs"' : '') + '>' + esc(m.audkenni || '•') + '</strong><small>' + esc(m.stadur || '') +
+      return '<li><strong' + (erSlanga(m) ? ' class="cfh-bs"' : '') + '>' + esc(m.audkenni || '•') + '</strong><small>' + esc(window.BgrMal ? BgrMal.ord(m.stadur || '') : m.stadur || '') +
         ' <em>' + esc(teg) + '</em></small></li>';
     }).join('') + '</ul>';
   }

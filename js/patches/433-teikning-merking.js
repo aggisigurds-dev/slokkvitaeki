@@ -331,7 +331,7 @@
   function nafnMerkis(m) {
     if (!m) return 'Merki';
     // auðkenni + staður (Álfhella 9, 19.10.2026: lesið af aðaluppdrætti) fremst, svo það sem merkið er
-    if (m.audkenni || m.stadur) return [m.audkenni, m.stadur].filter(Boolean).join(' — ') + ' · ' + nafnMerkis(Object.assign({}, m, { audkenni: null, stadur: null }));
+    if (m.audkenni || m.stadur) return [m.audkenni, window.BgrMal ? BgrMal.ord(m.stadur) : m.stadur].filter(Boolean).join(' — ') + ' · ' + nafnMerkis(Object.assign({}, m, { audkenni: null, stadur: null }));
     if (erNytt(m)) return 'Nýtt · ' + (m.tegund || 'tæki') + ' (í bið — bíður samþykkis eiganda)';
     if (erStimpil(m)) {
       if (m.sign === 'herbergi') return 'Herbergi ' + (m.nr || '') + ' · ' + ((window.TeiknHerbergi && TeiknHerbergi.stodur[m.stada || 'eftir'] || {}).nafn || 'Eftir');

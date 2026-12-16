@@ -134,7 +134,7 @@
     const stm = fmLesa(), kort = sec.querySelectorAll('#co-fp-hdir > .cfh-k').length;
     const l3 = o && kort ? '<div class="l l3"><span class="lb">Merki á myndum</span>' +
       '<button type="button" class="tg" data-a="lag" data-lag="raun" aria-pressed="' + (stm.nu && !stm.gr) + '" title="Aðeins búnaðurinn sem er á borðinu núna (vistaður í Teikningu) — skráð tæki eru sett á teikninguna í Teikningar-glugganum" ' + (fmN.nu ? '' : 'style="opacity:.6"') + '><span class="pt nu"></span>Raunveruleg tæki <i>' + fmN.nu + '</i></button>' +
-      '<button type="button" class="tg" data-a="lag" data-lag="gr" aria-pressed="' + (stm.gr && !stm.nu) + '" title="Aðeins búnaður sbr. búnaðargreiningu — sömu merki og í greiningunni. Tillögur (Arnold) eru taldar sér."><span class="pt gr"></span>Greining <i>' + (d.tx.length ? d.tx.join(' · ') + (fmN.gr ? ' · ' + fmN.gr + ' óteiknuð' : '') : fmN.gr) + (fmN.till ? ' · +' + fmN.till + ' tillaga' : '') + '</i></button>' +
+      '<button type="button" class="tg" data-a="lag" data-lag="gr" aria-pressed="' + (stm.gr && !stm.nu) + '" title="Aðeins búnaður sbr. búnaðargreiningu — sömu merki og í greiningunni. Tillögur eru taldar sér."><span class="pt gr"></span>Greining <i>' + (d.tx.length ? d.tx.join(' · ') + (fmN.gr ? ' · ' + fmN.gr + ' óteiknuð' : '') : fmN.gr) + (fmN.till ? ' · +' + fmN.till + ' tillaga' : '') + '</i></button>' +
       '<button type="button" class="tg" data-a="lag" data-lag="bada" aria-pressed="' + (stm.nu && stm.gr) + '" title="Bæði — greiningin hálfgagnsæ undir raunverulegu tækjunum"><span class="pt bada"></span>Bæði</button></div>' : '';
     const h = l1 + l2 + l3 + '|' + o;
     if (bar._h !== h) { bar._h = h; bar.innerHTML = l1 + l2 + l3; }
