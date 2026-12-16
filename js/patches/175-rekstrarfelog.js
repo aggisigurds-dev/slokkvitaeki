@@ -509,6 +509,7 @@
       P+'._rf_card[data-rftab]:not([data-rftab="bygg"]) ._rf_tab_bygg{display:none!important}',
       P+'._rf_card[data-rftab]:not([data-rftab="skjol"]) ._rf_tab_skjol{display:none!important}',
       P+'._rf_card[data-rftab]:not([data-rftab="serverd"]) ._rf_tab_serverd{display:none!important}',
+      P+'._rfh_serverd{color:#f2c26b!important;text-decoration:underline!important;font-weight:700}',   // tengill í navy-haus: sást ekki í bláu á dökku
       // með flipum sést aðeins einn kafli → EINN KASSI hairlines eiga ekki við
       P+'._rf_card[data-rftab] ._rf_body>*+*{border-top:0!important}',
       P+'._rf_card[data-rftab] ._rf_samskipti_slot>*+*{border-top:0!important}',
