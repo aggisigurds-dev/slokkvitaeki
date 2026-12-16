@@ -8,6 +8,13 @@ aðaluppdráttum**, með auðkenni (S1, BS1, SLT1 …), hæð, staðsetningu í 
 hönnuðar orðrétt, heimildaskrá (hvaða blöð gilda, hver eru eldri útgáfur) og athugasemdum. Vistað í töflunni
 `bunadargreining` og á merkjum Teikningar, svo engin þörf er á að leita aftur.
 
+## Hvert textinn fer — og hvert ekki (16.12.2026)
+
+Greiningin, samantektin meðtalin, fer í `bunadargreining` (`athugasemdir`, `texti`, `heimildir`). Hún fer **ALDREI í
+minnisreit fyrirtækisins** (`fyrirtaeki.banner_note` / `plan_note`, „Ferðanóta“): hann er stutt úttektarminni
+starfsfólks og sést á verkstæði, í bílstjóra og á listum. 14.–15.12.2026 lentu 73 samantektir þar. Grunnurinn hafnar
+slíkum texta síðan (`sql/2026-12-16_nota_greiningarvorn.sql`); skrifaðu hann ekki í styttri bútum framhjá vörninni.
+
 ## Orðfar — textinn á að skiljast í fyrsta lestri (16.12.2026)
 
 Agnar 16.11.2026: „laga stafsetningu í búnaðargreiningu … varla hægt að skilja hana." `athugasemdir`, `tki[].stadur`,
