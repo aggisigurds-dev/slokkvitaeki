@@ -4272,14 +4272,16 @@
     });
   }
   // image_url hæðar er '/.netlify/functions/teikn-mynd?url=<permalink>' — permalinkurinn segir hvort frumritið er PDF.
+  // &sida=N á image_url = valin síða setts (374). Hún fylgir PDF-slóðinni sem „#sida=N": fer aldrei á þjóninn (sama skjal
+  // og sama skyndiminni) en aðgreinir geymslulyklana og segir lesaranum hvaða síðu á að opna. Áður lásu veggir, skörp
+  // flís og rýmisheiti alltaf síðu 1.
+  const sidaHluti = (slod) => { let n = 1; try { n = parseInt(new URL(slod, location.href).searchParams.get('sida'), 10) || 1; } catch (_) {} return n > 1 ? '#sida=' + n : ''; };
+  const sidaUr = (slod, doc) => Math.min(doc.numPages, Math.max(1, parseInt((/#sida=(\d+)/.exec(slod || '') || [])[1], 10) || 1));
   function pdfSlod(h) {
-    if (h && h.source_pdf_url && h.source_storage_image_url === h.image_url) {
-      const sid = new URL(h.source_image_url || h.image_url, location.href).searchParams.get('sida');
-      if (!(Number(sid) > 1)) return h.source_pdf_url;
-    }
+    if (h && h.source_pdf_url && h.source_storage_image_url === h.image_url) return h.source_pdf_url + sidaHluti(h.source_image_url || h.image_url);
     try {
       const u = new URL(h.image_url, location.href), inn = u.searchParams.get('url') || '';
-      return /\.pdf(\.info)?$/i.test(new URL(inn).pathname) ? '/.netlify/functions/teikn-pdf?url=' + encodeURIComponent(inn) : '';
+      return /\.pdf(\.info)?$/i.test(new URL(inn).pathname) ? '/.netlify/functions/teikn-pdf?url=' + encodeURIComponent(inn) + sidaHluti(h.image_url) : '';
     } catch (_) { return ''; }
   }
   // VIGURVEGGIR HÆÐAR SEM ER EKKI VIRK (Agnar 06.10.2026, Fiskislóð 2. hæð í 3D: „the walls are a bit meshed up").
@@ -4291,7 +4293,7 @@
     await saekjaPdfJs();
     const r = await fetch(slod); if (!r.ok) return null;
     const doc = await window.pdfjsLib.getDocument({ data: new Uint8Array(await r.arrayBuffer()) }).promise;
-    const sida = await doc.getPage(1), vp = sida.getViewport({ scale: 1 }), ol = await sida.getOperatorList();
+    const sida = await doc.getPage(sidaUr(slod, doc)), vp = sida.getViewport({ scale: 1 }), ol = await sida.getOperatorList();
     const fl = flokkaPdfLinur(window.pdfjsLib.OPS, ol.fnArray, ol.argsArray, vp.transform), val = veljaVeggjaflokk(fl, vp.width, vp.height);
     const kx = fb / vp.width, ky = fh / vp.height;
     if (!val.valinn || Math.abs(kx / ky - 1) > 0.02) return null;
@@ -4330,7 +4332,7 @@
       if (!r.ok) { const v = await r.json().catch(() => null); throw new Error((v && v.error) || ('Svar ' + r.status)); }
       const doc = await window.pdfjsLib.getDocument({ data: new Uint8Array(await r.arrayBuffer()) }).promise;
       if (G.skipti !== skipti) return false;
-      const sida = await doc.getPage(1), vp = sida.getViewport({ scale: 1 }), ol = await sida.getOperatorList();
+      const sida = await doc.getPage(sidaUr(slod, doc)), vp = sida.getViewport({ scale: 1 }), ol = await sida.getOperatorList();
       const fl = flokkaPdfLinur(window.pdfjsLib.OPS, ol.fnArray, ol.argsArray, vp.transform), val = veljaVeggjaflokk(fl, vp.width, vp.height);
       const iw = frum.naturalWidth || frum.width, ih = frum.naturalHeight || frum.height, kx = iw / vp.width, ky = ih / vp.height;
       if (!val.valinn) throw new Error(val.yfirlit.length ? 'Fann engan línuflokk sem líkist veggjum.' : 'PDF-ið er skönnuð mynd — þar er enginn vigur. Dragðu veggina með ✏.');
@@ -5469,7 +5471,7 @@
       const r = await fetch(slod);
       if (!r.ok) throw new Error('Svar ' + r.status);
       const doc = await window.pdfjsLib.getDocument({ data: new Uint8Array(await r.arrayBuffer()) }).promise;
-      const sida = await doc.getPage(1), vp = sida.getViewport({ scale: 1 });
+      const sida = await doc.getPage(sidaUr(slod, doc)), vp = sida.getViewport({ scale: 1 });
       ut = (await TeiknEi.lesaUrPdf(sida, vp, fb / vp.width, fh / vp.height, { frum: { b: fb, h: fh } })) || [];
     } catch (e) { console.warn('[383] EI úr PDF', e); }
     eiSkyndi.set(slod, ut);
@@ -5836,7 +5838,7 @@
         const r = await fetch(slod);
         if (!r.ok) throw new Error('Svar ' + r.status);
         const doc = await window.pdfjsLib.getDocument({ data: new Uint8Array(await r.arrayBuffer()) }).promise;
-        const sida = await doc.getPage(1), vp = sida.getViewport({ scale: 1 });
+        const sida = await doc.getPage(sidaUr(slod, doc)), vp = sida.getViewport({ scale: 1 });
         const [tc, ops] = await Promise.all([sida.getTextContent(), sida.getOperatorList()]);
         return raunUrSidu(tc, ops, vp);
       })());

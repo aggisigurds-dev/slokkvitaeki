@@ -59,10 +59,15 @@
     });
   }
   // sama regla og 383 pdfSlod: image_url = teikn-mynd?url=<permalink>; .pdf.info (Reykjavík) og .pdf (Hafnarfjörður) → teikn-pdf
+  // &sida=N á image_url = valin síða setts (374). Hún fylgir PDF-slóðinni sem „#sida=N": fer aldrei á þjóninn (sama skjal
+  // og sama skyndiminni) en aðgreinir geymslulyklana og segir lesaranum hvaða síðu á að opna. Áður lásu veggir, skörp
+  // flís og rýmisheiti alltaf síðu 1.
+  const sidaHluti = (slod) => { let n = 1; try { n = parseInt(new URL(slod, location.href).searchParams.get('sida'), 10) || 1; } catch (_) {} return n > 1 ? '#sida=' + n : ''; };
+  const sidaUr = (slod, doc) => Math.min(doc.numPages, Math.max(1, parseInt((/#sida=(\d+)/.exec(slod || '') || [])[1], 10) || 1));
   function pdfSlod(h) {
     try {
       const u = new URL(h.image_url, location.href), inn = u.searchParams.get('url') || '';
-      return /\.pdf(\.info)?$/i.test(new URL(inn).pathname) ? '/.netlify/functions/teikn-pdf?url=' + encodeURIComponent(inn) : '';
+      return /\.pdf(\.info)?$/i.test(new URL(inn).pathname) ? '/.netlify/functions/teikn-pdf?url=' + encodeURIComponent(inn) + sidaHluti(h.image_url) : '';
     } catch (_) { return ''; }
   }
   // Skannað frumrit á skjalasafni Reykjavíkur (.tif.info) → teikn-pdf, sem sækir líka TIF um ORIGINAL-flæðið.
@@ -240,7 +245,7 @@
       const r = await fetch(slod);
       if (!r.ok) throw new Error('Svar ' + r.status);
       const doc = await window.pdfjsLib.getDocument({ data: new Uint8Array(await r.arrayBuffer()) }).promise;
-      const sida = await doc.getPage(1);
+      const sida = await doc.getPage(sidaUr(slod, doc));
       const vp = sida.getViewport({ scale: 1 });
       S.pdf = { sida, b: vp.width, h: vp.height };
       return S.pdf;

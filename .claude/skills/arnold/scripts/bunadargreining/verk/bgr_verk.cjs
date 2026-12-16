@@ -122,6 +122,8 @@ async function sotta(slod, ut) {
   fs.writeFileSync(ut, Buffer.from(await r.arrayBuffer()));
 }
 function innri(slod) { try { return new URL(slod, VEFUR).searchParams.get('url') || ''; } catch (_) { return ''; } }
+// valin síða PDF-setts (&sida=N á image_url, 374); sjálfgefið 1
+function sidaUr(slod) { try { return Math.max(1, parseInt(new URL(slod, VEFUR).searchParams.get('sida'), 10) || 1); } catch (_) { return 1; } }
 async function undirbua(id) {
   const v = await verk(id), D = dir(id); fs.mkdirSync(D, { recursive: true });
   const [fel] = await sg('fyrirtaeki?id=eq.' + v.company_id + '&select=id,nafn,heimilisfang,kennitala,athugasemdir,customer_base_id,er_i_thjonustu');
@@ -134,11 +136,12 @@ async function undirbua(id) {
   for (const h of bord.haedir) {
     if (!h.image_url) continue;
     const beint = !innri(h.image_url) && /^https?:/i.test(h.image_url);   // mynd í geymslu (t.d. turbopaint/bunadargreining/<cid>/…jpg) í stað teikn-mynd
-    const inn = beint ? h.image_url : innri(h.image_url), erPdf = !beint && /\.pdf(\.info)?$/i.test(new URL(inn || 'http://x/y.pdf').pathname), nafnBlad = createId(inn);
-    const skra = path.join(D, nafnBlad + (erPdf ? '.pdf' : '.jpg'));
+    const inn = beint ? h.image_url : innri(h.image_url), erPdf = !beint && /\.pdf(\.info)?$/i.test(new URL(inn || 'http://x/y.pdf').pathname);
+    const sida = erPdf ? sidaUr(h.image_url) : 1, nafnSkjals = createId(inn), nafnBlad = nafnSkjals + (sida > 1 ? '_s' + sida : '');   // hver síða er sér blað
+    const skra = path.join(D, nafnSkjals + (erPdf ? '.pdf' : '.jpg'));
     if (!man.blod[nafnBlad]) {
       await sotta(erPdf ? '/.netlify/functions/teikn-pdf?url=' + encodeURIComponent(inn) : h.image_url, skra);
-      man.blod[nafnBlad] = { skra: path.basename(skra), pdf: erPdf, inn };
+      man.blod[nafnBlad] = { skra: path.basename(skra), pdf: erPdf, inn, ...(sida > 1 ? { sida } : {}) };
     }
     man.haedir.push({ id: h.id, nafn: h.nafn, blad: nafnBlad, frum: h.frum, skurdur: h.skurdur, merki_a_bordi: (h.markers || []).length });
   }
@@ -159,7 +162,7 @@ async function bord(id, skra) {
   if (til && (til.haedir || []).length) throw new Error('félagið á þegar teikningaborð — yfirskrifa aldrei (breyta í appinu)');
   const haedir = b.haedir.map((x, i) => {
     if (!x.nafn || !x.url || !x.frum || !x.skurdur) throw new Error('hæð ' + i + ' vantar nafn/url/frum/skurdur');
-    return { id: 'hc' + v.company_id + 'x' + i + rid().slice(0, 4), nafn: x.nafn, image_url: '/.netlify/functions/teikn-mynd?url=' + encodeURIComponent(x.url), markers: [], veggir: [], pdfVeggir: [], frum: x.frum, skurdur: x.skurdur, sjalf: false, thett: true, syn: { a: false, fest: true } };
+    return { id: 'hc' + v.company_id + 'x' + i + rid().slice(0, 4), nafn: x.nafn, image_url: '/.netlify/functions/teikn-mynd?url=' + encodeURIComponent(x.url) + (x.sida > 1 ? '&sida=' + (x.sida | 0) : ''), markers: [], veggir: [], pdfVeggir: [], frum: x.frum, skurdur: x.skurdur, sjalf: false, thett: true, syn: { a: false, fest: true } };
   });
   const row = { company_id: v.company_id, haedir, image_url: haedir[0].image_url, markers: [], updated_by: 'Claude (Búnaðargreining · verkhringrás)', updated_at: new Date().toISOString() };
   const r = til ? await sp('teikning_bord?company_id=eq.' + v.company_id, 'PATCH', row) : await sp('teikning_bord', 'POST', row);

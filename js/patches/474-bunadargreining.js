@@ -824,7 +824,8 @@
     try {
       var slod = window.TeiknGaedi && TeiknGaedi.pdfSlodUrMynd ? TeiknGaedi.pdfSlodUrMynd(h.image_url) : '';
       if (!slod || !window.pdfjsLib) return Promise.resolve([]);
-      return pdfjsLib.getDocument(slod).promise.then(function (pdf) { return pdf.getPage(1); }).then(function (p) {
+      var sida = 1; try { sida = parseInt(new URL(h.image_url, location.href).searchParams.get('sida'), 10) || 1; } catch (_) {}   // &sida=N: valin síða setts
+      return pdfjsLib.getDocument(slod).promise.then(function (pdf) { return pdf.getPage(Math.min(pdf.numPages, Math.max(1, sida))); }).then(function (p) {
         var vp = p.getViewport({ scale: 1 }), k = h.frum && h.frum.b > 0 ? h.frum.b / vp.width : 6000 / Math.max(vp.width, vp.height);
         return p.getTextContent().then(function (tc) {
           try { if (window.TeiknEi && TeiknEi.afkodaTextalag) TeiknEi.afkodaTextalag(tc); } catch (_) {}   // hliðrað letur (+29) → læsilegt (434, 03.11.2026)

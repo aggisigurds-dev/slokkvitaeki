@@ -48,8 +48,11 @@ const MAPIS_SVF = {
    * landnr 171132: 314 skjöl, 127 aðaluppdrættir, allt skannað) og PDF-in liggja á skrar.gagnaland.is. Safnið er lykilað á
    * LANDNR eingöngu og staðfangaleit Kjarna þekkir ekki Hveragerði, svo kalla þarf með landnr + svf=8716. */
   8716: { slug: 'hveragerdi', nafn: 'Hveragerði', kort: 'Kortasjá Hveragerðis', postnr: [810], bein: true, kortis: true },
+  /* Árborg (SVFNR 8200, mál #1466): sama kort.is-safn og Hveragerði. Eldri blöðin liggja á loftmyndir.arborg.is, ný á
+   * skrar.gagnaland.is. 801 er dreifbýli Selfoss — staðföng þar utan Árborgar skila einfaldlega engum blöðum. */
+  8200: { slug: 'arborg', nafn: 'Árborg', kort: 'Kortasjá Árborgar', postnr: [800, 801, 802, 820, 825], bein: true, kortis: true },
 };
-const MAPIS_HOSTS = ['teikningar.hafnarfjordur.is', 'teikningar.gardabaer.is', 'gagnasja.kopavogur.is', 'luks.seltjarnarnes.is', 'luks.mos.is', 'teikningar.rnb.is', 'snorri.borgarbyggd.is', 'skrar.gagnaland.is'];
+const MAPIS_HOSTS = ['teikningar.hafnarfjordur.is', 'teikningar.gardabaer.is', 'gagnasja.kopavogur.is', 'luks.seltjarnarnes.is', 'luks.mos.is', 'teikningar.rnb.is', 'snorri.borgarbyggd.is', 'skrar.gagnaland.is', 'loftmyndir.arborg.is'];
 const beinSvf = svf => !!(MAPIS_SVF[svf] && MAPIS_SVF[svf].bein);
 const svfFyrirPostnr = pn => Object.keys(MAPIS_SVF).find(k => (MAPIS_SVF[k].postnr || []).includes(Number(pn))) || null;
 
@@ -129,7 +132,8 @@ async function mapisTeikningar(landnr, svf, heitinr) {
 function kortisTeikning(row) {
   const slod = texti(row && row.file_url); if (!slod || !/^https:\/\//i.test(slod)) return null;
   let u; try { u = new URL(slod); } catch (_) { return null; }
-  if (!MAPIS_HOSTS.includes(u.hostname)) return null;
+  // Aðeins blöð sem teikn-pdf getur opnað — söfnin geyma líka ljósmyndir (.jpg) sem færu í villu við opnun.
+  if (!MAPIS_HOSTS.includes(u.hostname) || !/\.(pdf|tiff?)$/i.test(u.pathname)) return null;
   const dags = texti(row.samth_dags), ar = dags ? Number(dags.slice(0, 4)) : 0;
   const lysing = texti(row.lysing), gerd = texti(row.gerd);
   const tegund = { ADALUPPDRATTUR: 'Aðaluppdrættir', RAFMAGNSTEIKNINGAR: 'Raflagnateikningar', BURDARVIRKI: 'Burðarvirki', LAGNATEIKNINGAR: 'Lagnateikningar', LJOSMYNDIR: 'Ljósmyndir', MERKJALYSINGAR: 'Merkjalýsingar', ANNAD: 'Annað' }[row.tegund] || texti(row.tegund);
@@ -165,7 +169,8 @@ function audgaStadfong(d) {
     if (!x || (x.svf && x.heimild === 'map.is')) continue;
     const svf = svfFyrirPostnr(x.postnr); if (!svf || !beinSvf(svf)) continue;
     const sv = MAPIS_SVF[svf];
-    Object.assign(x, { heimild: 'map.is', heimildNafn: sv.kort || sv.nafn, svf: Number(svf), ytriSlod: x.ytriSlod || (MAPIS + '/' + sv.slug + '/') });
+    // kort.is-sveitarfélög eiga enga kortasjá á map.is (map.is/hveragerdi/ er 404) — tengillinn fer á kort.is.
+    Object.assign(x, { heimild: 'map.is', heimildNafn: sv.kort || sv.nafn, svf: Number(svf), ytriSlod: x.ytriSlod || (sv.kortis ? 'https://kort.is/' + sv.slug : MAPIS + '/' + sv.slug + '/') });
     breytt = true;
   }
   return breytt ? d : null;
