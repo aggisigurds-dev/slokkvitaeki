@@ -283,7 +283,7 @@ async function tekjur(nu, aaetlun) {
     hlutfall_af_markmidi: grunn && a3 ? Math.round((100 * a3) / (grunn * 2)) : null,
     markmid_fyrir: (g && g.markmid_fyrir) || '2027-11',
     hagnadur: null,
-    hagnadur_ath: 'ómælt: laun eru ekki í kerfinu, bankagögn eru mánaða gömul og kostnaðarverð vantar á flestar vörur',
+    hagnadur_ath: 'ómælt í morgunráðunum: launakostnaður er ekki skráður í kerfinu (Hagnaður-flísin í Tekjum í beinni sýnir „eftir innkaup" og hagnað þegar laun eru slegin inn) og kostnaðarverð vantar á flestar vörur',
     skilgreining: 'Án VSK. Slökkvitæki: sölur (final), kreditnótur dregnar frá; fyrir 05.2026 ómælt. Brunahólf: Payday-reikningar greiddir eða sendir, höfuðstóll eftir útgáfudegi.',
   };
 }
