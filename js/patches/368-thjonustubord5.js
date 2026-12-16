@@ -729,6 +729,12 @@
     || (a.due_at ? tStamp(a.due_at) : Infinity) - (b.due_at ? tStamp(b.due_at) : Infinity)
     || tStamp(a.created_at) - tStamp(b.created_at);
   const tagList = r => (Array.isArray(r.tags) ? r.tags : []).filter(t => typeof t === 'string');
+  // Mál sem á sér verk á Verkefnalistanum (tag verkefnalisti:<id>) ber hlekk á það (verk 883d9fbb, áður mál #1548).
+  const verkHlekkur = r => {
+    const t = tagList(r).find(x => x.indexOf('verkefnalisti:') === 0), id = t ? t.slice(14).trim() : '';
+    return /^[0-9a-f-]{8,36}$/i.test(id) ? '<a class="tag verk" href="https://brunaholf.netlify.app/verkefnalisti.html#v-' + id +
+      '" target="_blank" rel="noopener" title="Opna verkið á Verkefnalistanum">Verk ›</a>' : '';
+  };
   // 11.11.2026 (mál #1544): sama ákvörðun stendur líka í factcheck_akvardanir. Merkið factcheck:<id> tengir þær og
   // krókarnir thjb_factcheck_samstilla / factcheck_bord_samstilla (sql/2026-11-11_factcheck_bord_samstilling.sql) bera
   // svarið á milli — svar hér lokar factcheck-færslunni og öfugt. Flagan segir það svo það sjáist án þess að opna málið.
@@ -1264,6 +1270,7 @@
       '.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}',
       '.tag{font-family:var(--mono);font-size:11.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;padding:3px 6px;border-radius:2px;border:1px solid var(--edge);color:var(--ink2);background:var(--well)}',
       '.tag.hot{border-color:rgba(181,82,42,.55);color:var(--terra)}.tag.ok{border-color:rgba(47,122,74,.5);color:var(--green)}',
+      'a.tag.verk{display:inline-flex;align-items:center;min-height:24px;text-decoration:underline;color:var(--ink2)}',
       '.empty{display:flex;flex-direction:column;align-items:center;gap:10px;padding:26px 16px;text-align:center;color:var(--mute);font-size:13.5px}',
       '.coin{width:40px;height:40px;border-radius:50%;background:var(--gcoin);opacity:.22;box-shadow:inset 0 2px 1px rgba(255,255,255,.7),inset 0 -3px 5px rgba(0,0,0,.45)}',
       '.pager{display:flex;justify-content:center;padding:10px 16px 14px;border-top:1px solid var(--rule2)}',
@@ -2158,7 +2165,7 @@
   const mkStada = r => { try { return window.MerkjaKeyra && MerkjaKeyra.stada ? MerkjaKeyra.stada(r) : ''; } catch (_) { return ''; } };
   function feedRow(r, valid) {
     const a = ageDays(r), sam = linur(samantekt(r), 4).slice(0, 600), n = nu(), w = fyrLink(r);
-    const tags = samtMerki(r) +
+    const tags = samtMerki(r) + verkHlekkur(r) +
       (r.important ? '<span class="tag hot">Áríðandi</span>' : '') +
       (r.due_at ? '<span class="tag">Frestur ' + esc(fmtD(r.due_at)) + '</span>' : '') +
       (r.status === 'i_vinnslu' ? '<span class="tag">Í vinnslu</span>' : '') +
@@ -2229,7 +2236,7 @@
         (valid ? '' : ntReitur(r)) +
         '<div class="mfoot"><span class="age ' + ageCls(a) + '">' + a + 'D</span>' +
           (r.due_at ? '<span class="lock">Frestur ' + esc(fmtD(r.due_at)) + '</span>' : '') +
-          samtMerki(r) +
+          samtMerki(r) + verkHlekkur(r) +
           (r.important ? '<span class="tag hot">Áríðandi</span>' : '') +
           (sonn(r) && sonn(r).texti ? '' :
             (isPost(r) ? (r.svarad_at ? '<span class="tag ok">Svarað</span>' : '<span class="tag">Bíður svars</span>') : '') +

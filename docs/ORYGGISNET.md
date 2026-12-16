@@ -186,9 +186,9 @@ baseline rows and lowering the constant is how the net tightens over time.
 
 ## The wiring — where each piece lives
 
-- **Registry:** `js/patches/309-problem-registry.js` (`window.logProblem` + auto
-  `error`/`unhandledrejection` capture) → Supabase table `app_problems`, view
-  `v_app_problems_open`. Loaded right after `db.js` so it sees every later patch.
+- **Registry:** `js/patches/309-problem-registry.js` (`window.logProblem`) → Supabase table `app_problems`, view
+  `v_app_problems_open`. Loaded right after `db.js` so it sees every later patch. Unhandled JS errors are NOT here:
+  `js/villuvakt.js` (first script on the page) sends them to the `villur` table (`/api/villur`).
 - **Guards:** `js/patches/233-uttekt-pdf-autosave.js` (PDF), `254-receipt-sender.js`
   (send), `121-pickup-checkout.js` + `js/pos.js` (kt), `netlify/functions/payday-push.cjs`
   (billing).
