@@ -217,6 +217,39 @@ keyrðu hana ef endurskoða þarf húsmálið eða staðfesta hvernig eitthvað 
   hvernig `sara_yfirferd`-borðið er lesið. **Taflan er heimildin, ekki skráin** —
   uppfærðu hana samt í lok hverrar lotu svo næsta lota byrji ekki upp á nýtt.
 
+## Úttekt frá blaði til ósends reiknings — fínpússað verkferli (16.12.2026, prófað á tveimur úttektum)
+
+Agnar 16.12.2026: „fínpússa workflowið … svo textinn komi inn", Hákon skoðunaraðili, Agnar f.h. Slökkvitækis með undirskrift,
+allt gert í desember, afsláttur eins og samningur félagsins. Heildarverkferlið (blað → útklippa → reikningur) er í skill
+`vinnublad-i-reikning`; þetta er hluti Söru: **sjálf úttektin í viðmótinu**. Hún fer fram á fyrirtækjasíðunni, flipinn
+**Slökkvitækjaþjónusta** (nýi prófíllinn): tækjalistinn til vinstri, „Skýrsla og reikningur" til hægri.
+
+1. **Mæta með köku lotunnar** (uid 10, `innri.lotu_koku`) og nota **varanlegt vafrasnið** (`launchPersistentContext`) á fyrirtæki —
+   þá lifir tripState (localStorage) milli keyrslna og hægt er að skoða hvert skref áður en næsta er tekið.
+2. **Tækin fyrst, eftir blaðinu.** Blaðið ræður: tæki sem vantar → stofna (afrita röð í `uttaeki` með nýju TMP-raðnúmeri), umfram tæki
+   → endurnýta sem „Nýtt" ef blaðið segir ný tæki, annars eyða (reglan hér að ofan). Staða per tæki: `UnitServicePicker.setChoice(coId, unitId, 'yfirferd'|'hledsla'|'nyitt')`.
+   **Endurhlaða síðuna á eftir** — vinstri listinn teiknast aðeins upp úr vistuðu ástandi; reikningurinn til hægri uppfærist strax
+   og getur því sýnt annað en listinn. Staðfestu með skjámynd að hnapparnir (Yfirferð/Hleðsla/Nýtt) séu réttir áður en listinn er staðfestur.
+3. **Aukalínur** (`+ Bæta við vöru eða þjónustu`, bygging í 129): „V-merki slökkvitæki 15x15" (vorur 242) × fjöldi og **„Uppsetning" (135) × 1** þegar
+   blaðið segir Merkingar. Nýtt léttvatnstæki verðleggst sjálft sem „Flúorlaust léttvatnstæki 6L" (471).
+4. **Verð félagsins stilla í reitunum** (`#_ctc-skyrslu`, `#_ctc-drive`, `#_ctc-drive-qty`): akstur `2` ef eitthvað fór í hleðslu, annars `1`.
+   Félag með samning (Heimaleiga: yfirferð 2.000 og hleðsla 4.350 koma sjálfkrafa; **akstur 2.400 og skýrslugerð 0 þarf að stilla á hverja heimsókn**).
+   Lokaathugunin segir „verð ekki úr verðlista" — það er rétt og á að standa; skráðu heimildina í `solur.krafa_note` (aldrei `athugasemdir`).
+5. **Framkvæmd = Desember** (`#_ctc-manudur`), **Dags.** (`#_ctc-dags`, `dd/mm/áááá`): dagsetning blaðsins, eða dagurinn í dag séu blaðið ódagsett. **Dagsetning úr fyrri
+   heimsókn/lestri stendur oft eftir í reitnum** og spyr þá glugginn „Dagsetningin er úr fyrri heimsókn" — settu rétta dagsetningu sjálf.
+   Skoðunaraðili (`#_ctc-skodun`) er Hákon, undirritun (`#_vw-undirritun`) Agnar Sigurðsson — staðfestu bæði, tómt skoðunaraðilareit prentast líka sem Hákon.
+6. **Textinn kemur sjálfkrafa þegar reiturinn er TÓMUR** og listinn er staðfestur (294). Gamall texti úr fyrri lestri/handskrifaður texti stoppar það:
+   tæmdu `#_ctc-notes-ta` fyrst, ýttu svo á „Staðfesta lista" (eða „✨ Búa til texta"). Textinn nefnir þá fjölda yfirfarinna og hlaðinna, ný tæki,
+   „reyndust ónýt en N ný sett í staðinn" (jafn mörg af sömu tegund) og „Slökkvitækja V skilti fest upp fyrir ofan slökkvitæki." þegar V-merki er á reikningnum.
+7. **Klára heimsókn — búa til reikning** (`#_vw-finish`) opnar forskoðun (iframe) — lestu hana (nafn, kt, línur, upphæð, „Framkvæmd í Desember 2026") og ýttu á
+   „Staðfesta — búa til reikning". Það býr til söluna (ÓSENDA, `source` uttekt), reiknings-PDF og merkir tækin skoðuð.
+8. **Skýrslan:** sé skýrsla ársins ekki til býr heimsóknarhnappurinn hana til sjálfur — **nema eitthvert tæki var ekki yfirfarið (t.d. „Nýtt")**: þá birtist
+   viðvörun og skýrslan er EKKI búin til. Ýttu þá á „📄 Búa til úttektarskýrslu" (168 vistar hana sjálfkrafa; „✓ Vistuð sem 2026"). Staðfestu í skjalalínunni
+   að „2 af 2" skjöl séu komin.
+9. **Lokaathugun er skilyrði:** `HUB_USER=<kaka> node --require ./tools/_sb-preload.cjs tools/reikningur-lokaathugun.cjs R-xxxxxx` — sala, reiknings-PDF og
+   skýrsla eiga að segja það sama (tækjafjöldinn í skýrslunni er allt sem er á staðnum, líka ný tæki). Lestu skýrslu-PDF-ið sjálft (texti, desember 2026, undirskrift,
+   „Skoðunaraðili: Hákon") og staðfestu í Kröfu yfirliti að röðin sé ósend með Senda/Reikningur/Skýrsla-tökkum. **Ekkert er sent.**
+
 ## Drög úr samþykktri SARA-línu — beint í grunninn (09.10.2026)
 
 Samþykki á vinnublaði býr EKKI til sölu (Samþykkja skrifar aðeins stöðu). Þegar Agnar
