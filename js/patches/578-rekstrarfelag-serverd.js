@@ -65,6 +65,17 @@
       ut.flokkar.push({ key: k, label: c.label || c.stutt || k, pct: p, fast: f });
     });
 
+    // sérflokkar beint úr hópnum (t.d. brunakerfi) — líka þegar DiscountEngine hefur ekki hlaðið sérflokkana ennþá
+    var EX_HEITI = { brunakerfi: 'Brunakerfi · skoðunarlínur', sprinkler: 'Sprinkler', stigleidsla: 'Stigleiðsla', slokkvikerfi: 'Slökkvikerfi' };
+    if (tier.extra && typeof tier.extra === 'object') {
+      Object.keys(tier.extra).forEach(function (k) {
+        if (ut.flokkar.some(function (f) { return f.key === k; })) return;
+        var e = tier.extra[k]; if (!e) return;
+        var p = num(e.pct), f = num(e.verd); if (p == null && f == null) return;
+        ut.flokkar.push({ key: k, label: (cats[k] && cats[k].label) || EX_HEITI[k] || k, pct: p, fast: f });
+      });
+    }
+
     // vörur og þjónusta úr vöruskránni
     var hop = {};
     (inn.vorur || []).forEach(function (v) {
@@ -144,7 +155,7 @@
     r.hopar.forEach(function (g) {
       var lyk = g.key === 'none' ? ' _rfsv_dauf' : '';
       var hd = '<h4 class="_rfsv_h' + lyk + '">' + esc(g.heiti) + (g.pct != null ? ' <span>' + (g.pct > 0 ? '−' + pctTxt(g.pct) + ' %' : 'enginn afsláttur') + '</span>' : '') + ' <em>' + g.linur.length + ' línur</em></h4>';
-      if (g.key === 'none') h += '<details class="_rfsv_none"><summary>' + esc(g.heiti) + ' · ' + g.linur.length + ' línur</summary>' + toflu(g.linur) + '</details>';
+      if (g.key === 'none' || g.linur.length > 25) h += '<details class="_rfsv_none"><summary>' + esc(g.heiti) + (g.pct != null ? ' · ' + (g.pct > 0 ? '−' + pctTxt(g.pct) + ' %' : 'enginn afsláttur') : '') + ' · ' + g.linur.length + ' línur — smelltu til að opna</summary>' + toflu(g.linur) + '</details>';
       else h += hd + toflu(g.linur);
     });
     h += '<div class="_rfsv_fot">Þessi flipi sýnir verðin eins og kerfið reiknar þau. Handsettar breytingar á einstökum reikningi eða skýrslu (t.d. aukaafsláttur á eina línu) birtast ekki hér.</div>';
@@ -172,7 +183,7 @@
       '._rfsv_h em{font-style:normal;font-weight:500;color:#8a93a1;font-size:11.5px;margin-left:auto}',
       '._rfsv_dauf{color:#5b6472}',
       '._rfsv_skrun{overflow-x:auto;border:1px solid rgba(20,24,34,.16);border-radius:8px;background:#fff;-webkit-overflow-scrolling:touch}',
-      '._rfsv_tbl{width:100%;border-collapse:collapse;font-size:12.5px;min-width:420px}',
+      '._rfsv_tbl{display:table!important;width:100%!important;border-collapse:collapse;font-size:12.5px;min-width:420px}',
       '._rfsv_tbl th{background:#232a37;color:#e6edf8;font-weight:700;text-align:left;padding:7px 10px;font-size:11.5px;letter-spacing:.02em;white-space:nowrap}',
       '._rfsv_tbl td{padding:6px 10px;border-top:1px solid rgba(20,24,34,.09)}',
       '._rfsv_tbl .r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}',
