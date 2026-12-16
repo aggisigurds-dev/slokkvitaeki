@@ -42,6 +42,8 @@ vandamálum, (3) hvað mætti breyta í kerfinu til að auðvelda úttektir og l
 | Reikningur með rangt verð eftir á (ósendur) | Samningsverð stillt vitlaust | Breyta línum og heildum í `solur` (ósend: `krafa_sent_at`/`dk_invoice_id`/`paid_at` tóm), svo `UttektInvoicePdf.saveForSale` — nýtt PDF, gamla merkt „leyst af hólmi"; lokaathugun á eftir |
 | Forskoðun er tóm í sjálfvirku prófi | Forskoðunin er í iframe; viðvörunargluggi kom á undan | Lesa `page.frames()`, svara viðvörun áður en forskoðun er lesin |
 | Skýrslutaflan segir „Í lagi: Já" fyrir tæki sem voru dæmd ónýt | Skýrslan telur eftir `uttaeki.status`; „Ónýtt" í heimsókninni breytir aðeins vali heimsóknarinnar og tækið er rukkað á yfirferðarverði — sjálfvirki textinn segir hvað gerðist en taflan telur ónýtu tækin með | Segja Agnari (ákvörðun: á taflan að sýna ónýt sér?); ekki breyta `status` í gögnunum því þá stemmir tækjafjöldinn (T=S=I) ekki við reikninginn |
+| Reiknings-PDF ber gamla heimilisfangið þótt staðurinn sé leiðréttur | `saveForSale` ber aðeins saman R-númer, kt og upphæð við PDF-ið sem er til (517 `urelt`) — heimilisfang er ekki með, svo svarið er „þegar til" (`null`) | Merkja gamla afritið „leyst af hólmi" (`CompanyAttachments.supersede`) og kalla svo á `saveForSale`; lesa bæði PDF-in með `pdftotext` |
+| Agnar segir „sleppa ónýta tækinu" eftir að reikningurinn er tilbúinn | Ónýtt tæki er rukkað á yfirferðarverði og talið „Í lagi" í skýrslu af því staða tækisins er óbreytt | Taka línuna úr `solur.linur`, reikna heildir upp á nýtt, setja tækin á `status = 'onytt'`, ný skýrsla (`SkyrslaSolu.endurnyja`) og nýtt PDF; lokaathugun á ný (reynt á Smárinn 16.12.2026: 7 tæki á skýrslu og reikningi) |
 | Skriftan prentaði rangt R-númer | Hún las fyrsta „R-…" á síðunni (annar reikningur stóð þar) | Sækja söluna úr `solur` á félaginu og tímanum, ekki úr texta síðunnar |
 | Gluggi „Búa til ANNAN reikning samt?" | Tvítekningarvörn (sama félag, sama dag) | **Hætta við** (ekki samþykkja í sjálfvirkni — öryggisrofi `SAFE_CONFIRM`) |
 | „Eyða 1 völdum tækjum? Þetta er ekki afturkræft" | Eðlileg staðfesting (hnappurinn er „Já", enginn `role=dialog`) | Sjálfvirkni verður að leita að takkanum „Já" |
@@ -69,6 +71,9 @@ vandamálum, (3) hvað mætti breyta í kerfinu til að auðvelda úttektir og l
 12. Lesaðgangur að `fyrirtaeki` fyrir verkfæri með starfsmannatákni sem **RPC** (uppfletting á kt/heimilisfangi → id) í stað þess að kalla á SQL-tólið.
 13. **Skýrslutaflan fyrir ónýt tæki:** „Fjöldi / Í lagi" ætti að sýna ónýt tæki sér („Ónýt: 3") í stað þess að telja þau „Í lagi: Já" (kom í ljós á úttekt þar sem 3 af 6 léttvatnstækjum voru dæmd ónýt og 3 ný sett í staðinn). Þarf þá að láta T=S=I-athugunina (lokaathugun) skilja ónýt tæki.
 14. Raðnúmer tækja eru ekki einkvæm (mörg tæki bera sama `AE…`-númer) — gerir „finna tækið" og afritun ótrygg. Setja `unique` (eða nota `id` alls staðar).
+15. **Úreltisprófið beri líka saman heimilisfang og tækjafjölda:** nú sér hvorki 517 né lokaathugunin að PDF-ið ber heimilisfang sem var leiðrétt eftir á, né að skýrsla og reikningur hættu að stemma við tækjaskrá. Prófið ætti að lesa dagsetningu/heimilisfang úr `customer_documents` og endurnýja sjálft.
+16. **Skýrsla fyrir ELDRI úttekt án þess að breyta skoðunardagsetningum:** „Búa til úttektarskýrslu" skrifar skoðunardagsetningar á tækin (Charlize #486/#491), svo skýrsla sem vantar fyrir úttekt sem var gerð í apríl eða september verður ekki gerð með honum. Sérleið sem les `last_insp` og skrifar ekkert gæti lokað fimm félögum sem eru enn „í vinnslu" aðeins vegna þess (rukkað, skýrsla ársins vantar).
+17. **„Í vinnslu" geymi ástæðu og dagsetningu:** flaggið „úttekt hafin" hefur engan tímastimpil eða höfund, svo ekki sést hvort það er gleymt (23 félög voru í vinnslu 16.12.2026, 9 án nokkurrar vinnu á árinu).
 
 ## 5. Ruglingslegt í viðmótinu
 
@@ -91,3 +96,7 @@ vandamálum, (3) hvað mætti breyta í kerfinu til að auðvelda úttektir og l
 - Tæki á einu félagi sem var ekki á blaðinu (dufttæki) var eytt að reglu Agnars (kafli 1, skref 4), 2 léttvatnstæki bætt við, 3 við annað; ein röng aukalína fjarlægð.
 - Fundin villa í minni eigin V-skilti-reglu (vöruheitið) — lögð inn sama dag (#1127) með prófi á raunverulegu heiti.
 - Tveir Heimaleigu-reikningar leiðréttir að samningi (akstur 2.400, skýrslugerð 0) og Bolasmiðju-reikningur fékk −15% á ný tæki og V-merki að beiðni Agnars.
+- Marpól: heimilisfang á blaði og í kerfinu bar ekki saman; Agnar staðfesti að blaðið var rétt og heimilisfang var leiðrétt í `fyrirtaeki`, `customers_base` og á 6 tækjum, ný skýrsla og nýtt reiknings-PDF, lokaathugun stemmir.
+- Smárinn: ónýtu léttvatnstækin (3) ekki rukkuð að beiðni Agnars og tekin úr tækjaskrá; reikningurinn úr 96.355 í 84.637 kr með vsk, ný skýrsla (7 tæki) og nýtt PDF, lokaathugun stemmir.
+- Vinnublöð merkt „búin" (`stada = 'samthykkt'`) eru falin á Þjónustuverkstæðinu en kölluð fram með „Sýna búin" (patch 190).
+- „Í vinnslu" hreinsað: 9 félög afmerkt sem höfðu aðeins flaggið (23 → 14). Eftir standa 14 með verk eftir eða ákvörðun (kafli 4c í skillinu `vinnublad-i-reikning`).

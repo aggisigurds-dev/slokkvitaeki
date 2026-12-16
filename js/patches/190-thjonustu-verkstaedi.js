@@ -176,6 +176,13 @@
   let _vbSia = !!vL('verkstaedi.vinnublad', false);
   const _vbShut = new Set();   // félög sem notandinn lokaði í yfirlitinu (þar er opið sjálfgefið) — aðeins í minni flipans
   function setVbSia(on) { _vbSia = !!on; vS('verkstaedi.vinnublad', _vbSia); render(); }
+  // 16.12.2026 (Agnar: „gera vinnublöðin í þjónustuverkstæði, done, og eru hidden, en hægt að kalla þau fram"): útklippa sem er
+  // `samthykkt` (reikningur gerður, blaðið klárað) er FALIN sjálfgefið — á spjöldunum og í yfirlitinu. „Sýna búin" í yfirlitinu kallar
+  // hana fram aftur. Ekkert er fjarlægt úr töflunni. Valið er eitt fyrir allar vélar (Vidmot, regla 15.10.2026).
+  let _vbBin = !!vL('verkstaedi.vinnublad_bin', false);
+  function setVbBin(on) { _vbBin = !!on; vS('verkstaedi.vinnublad_bin', _vbBin); render(); }
+  const vbBuin = x => !!x && x.stada === 'samthykkt';
+  const vbSyn = rows => (rows || []).filter(x => _vbBin || !vbBuin(x));
 
   // Companies that ALREADY have a reikningur filed for the current year in
   // customer_documents (Drive-indexed + POS-connected — the same store the
@@ -512,8 +519,8 @@
   const vbDags = s => { const d = new Date(s); return isNaN(d) ? '' : String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + d.getFullYear(); };
   // sia = true í yfirlitinu „Vinnublöð" (vbBord): þar er hluturinn OPINN sjálfgefið og minnið er _vbShut í stað _vbOpen.
   function vinnubladLina(r, sia) {
-    const rows = _vbByCo && _vbByCo.get(String(r.id));
-    if (!rows || !rows.length) return '';
+    const rows = vbSyn(_vbByCo && _vbByCo.get(String(r.id)));
+    if (!rows.length) return '';
     const open = sia ? !_vbShut.has(String(r.id)) : _vbOpen.has(String(r.id));
     return '<div class="sv-vb' + (open ? ' open' : '') + '"' + (sia ? ' data-sia="1"' : '') + '>' +
       '<button type="button" class="sv-vb-hdr" data-id="' + r.id + '" aria-expanded="' + (open ? 'true' : 'false') + '" title="Útklippa af skannaða vinnublaðinu">' +
@@ -523,12 +530,18 @@
       // 10.11.2026 (Agnar: „seinlegt að lesa þetta"): lesna magnið stendur EFST í einni línu, í tækjaröð, með stöðunni fremst —
       // titillinn undir myndinni er aðeins skýring. Magnið er í dálkinum `magn`, staðan í `stada` (bidur_samthykkis | samthykkt).
       '<div class="sv-vb-body">' + rows.map(x =>
-        '<figure class="sv-vb-fig">' +
-          (x.magn ? '<p class="sv-vb-magn"><strong>' + (x.stada === 'samthykkt' ? 'Samþykkt' : 'Bíður samþykkis') + '</strong> ' + esc(x.magn) + '</p>' : '') +
+        '<figure class="sv-vb-fig' + (vbBuin(x) ? ' sv-vb-buid' : '') + '">' +
+          (x.magn ? '<p class="sv-vb-magn"><strong>' + (vbBuin(x) ? 'Búið' : 'Bíður samþykkis') + '</strong> ' + esc(x.magn) + '</p>' : '') +
           '<a href="' + esc(x.url) + '" target="_blank" rel="noopener" title="Opna í fullri stærð">' +
           '<img src="' + esc(x.url) + '" alt="Vinnublað: ' + esc(r.nafn) + '" loading="lazy" decoding="async"></a>' +
           ((x.titill || x.created_at) ? '<figcaption>' + esc(x.titill || '') + (x.created_at && vbDags(x.created_at) ? ' <span class="sv-vb-sett">· sett inn ' + vbDags(x.created_at) + '</span>' : '') + '</figcaption>' : '') + '</figure>').join('') + '</div>' +
     '</div>';
+  }
+  // Félög með OPNA útklippu (ekki búna) og fjöldi búinna — fyrir takkann í haus borðsins og „Sýna búin".
+  function vbTolur() {
+    let opin = 0, buin = 0;
+    if (_vbByCo) _vbByCo.forEach(rows => { let o = 0; rows.forEach(x => { if (vbBuin(x)) buin++; else o++; }); if (o) opin++; });
+    return { opin: opin, buin: buin };
   }
   // Yfirlitið „Vinnublöð" (sjá _vbSia): öll félög sem eiga útklippu, nýjasta efst, hvert með hlutinn opinn. Aðeins LESIÐ — Opna fer á
   // fyrirtækjasíðuna eins og á hinum spjöldunum. Félag utan hólfanna þriggja (ekki á borðinu í ár) fær merkið „Utan borðsins".
@@ -539,7 +552,9 @@
       (a[0] || []).forEach(c => stada.set(String(c.id), { c: c, t: a[1], k: a[2] })));
     const cos = (window.Companies && Companies.list) || [];
     let lst = [];
-    _vbByCo.forEach((rows, id) => {
+    _vbByCo.forEach((rows0, id) => {
+      const rows = vbSyn(rows0);
+      if (!rows.length) return;   // allar útklippur félagsins búnar → falið (kallað fram með „Sýna búin")
       let s = stada.get(id);
       if (!s) {
         const co = cos.find(c => c && String(c.id) === id);
@@ -551,7 +566,9 @@
     if (_search) lst = lst.filter(x => String(x.r.nafn || '').toLowerCase().includes(_search));
     lst.sort((a, b) => (b.ny - a.ny) || String(a.r.nafn).localeCompare(b.r.nafn, 'is'));
     const kl = lst.reduce((n, x) => n + x.rows.length, 0);
-    return '<div class="sv-vbbar"><span><b>' + lst.length + '</b>' + (lst.length !== allt ? ' af ' + allt + ' félögum' : (lst.length === 1 ? ' félag' : ' félög')) + ' með útklippu af vinnublaði · <b>' + kl + '</b> ' + (kl === 1 ? 'útklippa' : 'útklippur') + ' · nýjasta efst</span>' +
+    const tl = vbTolur();
+    return '<div class="sv-vbbar"><span><b>' + lst.length + '</b>' + (lst.length !== allt ? ' af ' + allt + ' félögum' : (lst.length === 1 ? ' félag' : ' félög')) + (_vbBin ? ' með útklippu af vinnublaði' : ' með opið vinnublað') + ' · <b>' + kl + '</b> ' + (kl === 1 ? 'útklippa' : 'útklippur') + ' · nýjasta efst</span>' +
+        '<button type="button" class="sv-vbf-bin' + (_vbBin ? ' on' : '') + '" aria-pressed="' + (_vbBin ? 'true' : 'false') + '" title="Búin vinnublöð (reikningur gerður) eru falin sjálfgefið — hér eru þau kölluð fram">' + (_vbBin ? 'Fela búin' : 'Sýna búin (' + tl.buin + ')') + '</button>' +
         '<button type="button" class="sv-vbf-clear">Hreinsa síu</button></div>' +
       (lst.length
         ? '<div class="sv-list sv-vblist">' + lst.map(x =>
@@ -559,7 +576,8 @@
               '<span class="sv-vbk-st ' + x.k + '" title="Hvar félagið stendur á borðinu í ár">' + esc(x.t) + '</span>' +
               '<button class="_sv-act" data-act="open" data-id="' + x.r.id + '" title="Opna fyrirtækjasíðuna">📁 Opna</button></div>' +
               vinnubladLina(x.r, true) + '</div>').join('') + '</div>'
-        : '<div class="sv-vbtom">Ekkert félag með útklippu passar við leitina.</div>');
+        : (_search ? '<div class="sv-vbtom">Ekkert félag með útklippu passar við leitina.</div>'
+          : '<div class="sv-vbtom">Öll vinnublöð eru búin — ekkert opið' + (tl.buin ? '. Ýttu á „Sýna búin (' + tl.buin + ')" til að kalla þau fram.' : '.') + '</div>'));
   }
 
   // Greiðslustaða payday-raðar → { txt, paid } (rólegur litur á pillunni).
@@ -758,6 +776,10 @@
       r('.sv-vbbar', 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;padding:9px 13px;border-radius:9px;background:' + SILVER + ';border:1px solid rgba(20,24,34,.16);font:500 12.5px ' + SANS + ';color:#2b313c'),
       r('.sv-vbbar b', 'font-family:' + MONO + ';font-weight:700'),
       r('.sv-vbbar .sv-vbf-clear', 'margin-left:auto;height:28px;padding:0 11px;border-radius:7px;background:#fff;border:1px solid rgba(20,24,34,.2);font:600 12px ' + SANS + ';color:#2b313c;cursor:pointer;min-height:0'),
+      r('.sv-vbbar .sv-vbf-bin', 'height:28px;padding:0 11px;border-radius:7px;background:#fff;border:1px solid rgba(20,24,34,.2);font:600 12px ' + SANS + ';color:#2b313c;cursor:pointer;min-height:0'),
+      r('.sv-vbbar .sv-vbf-bin.on', 'background:' + METAL + ';color:#fff;border-color:rgba(255,255,255,.28)'),
+      r('.sv-vb-fig.sv-vb-buid', 'opacity:.78'),
+      r('.sv-vb-fig.sv-vb-buid .sv-vb-magn strong', 'color:#14532d'),
       r('.sv-vbk-hd', 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px'),
       r('.sv-vbk-hd > div:first-child', 'flex:1 1 220px;min-width:0'),
       r('.sv-vbk-st', 'flex:none;padding:3px 9px;border-radius:99px;background:#dfe3ea;font:600 11px ' + MONO + ';color:#2b313c;letter-spacing:.02em'),
@@ -1716,7 +1738,7 @@
             // Hver er að vinna? Nafnið er stimplað á hvert skref sem þú hakar (sama nafn og bílstjóra-appið, bs_employee).
             '<button class="_sv-emp sv-empbtn" type="button" title="Nafnið þitt er stimplað á hvert skref sem þú hakar — svo aðrir sjái hver er kominn í skýrsluna">' +
               (whoAmI() ? esc(whoAmI()) : 'Hver ert þú?') + '</button>' +
-            '<button type="button" class="sv-vbf' + (_vbSia ? ' on' : '') + '" data-vbf="1" aria-pressed="' + (_vbSia ? 'true' : 'false') + '" title="Sýna öll félög sem eiga útklippu af skönnuðu vinnublaði — nýjasta efst, hvar sem þau standa á borðinu">Vinnublöð <b>' + (_vbByCo ? _vbByCo.size : '…') + '</b></button>' +
+            '<button type="button" class="sv-vbf' + (_vbSia ? ' on' : '') + '" data-vbf="1" aria-pressed="' + (_vbSia ? 'true' : 'false') + '" title="Sýna félög sem eiga opna útklippu af skönnuðu vinnublaði — nýjasta efst, hvar sem þau standa á borðinu. Búin vinnublöð eru falin (Sýna búin)">Vinnublöð <b>' + (_vbByCo ? vbTolur().opin : '…') + '</b></button>' +
             '<div class="sv-seg"><button data-mode="list"' + (_mode === 'list' ? ' class="on"' : '') + '>Listi</button><button data-mode="wide"' + (_mode === 'wide' ? ' class="on"' : '') + '>Breitt</button><button data-mode="cards"' + (_mode === 'cards' ? ' class="on"' : '') + '>Spjöld</button></div>' +
             '<select class="sv-sort" title="Raða Í-vinnslu listanum">' +
               '<option value="name"' + (_sort === 'name' ? ' selected' : '') + '>Nafn (A–Ö)</option>' +
@@ -1786,6 +1808,7 @@
     // vinnublaða-sían (16.12.2026)
     v.querySelectorAll('.sv-vbf').forEach(bn => bn.addEventListener('click', () => setVbSia(!_vbSia)));
     v.querySelectorAll('.sv-vbf-clear').forEach(bn => bn.addEventListener('click', () => setVbSia(false)));
+    v.querySelectorAll('.sv-vbf-bin').forEach(bn => bn.addEventListener('click', () => setVbBin(!_vbBin)));
     // sort
     const sortSel = v.querySelector('.sv-sort');
     if (sortSel) sortSel.addEventListener('change', e => setSort(e.target.value));
