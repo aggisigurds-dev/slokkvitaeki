@@ -224,6 +224,7 @@ allt gert í desember, afsláttur eins og samningur félagsins. Heildarverkferli
 `vinnublad-i-reikning`; þetta er hluti Söru: **sjálf úttektin í viðmótinu**. Hún fer fram á fyrirtækjasíðunni, flipinn
 **Slökkvitækjaþjónusta** (nýi prófíllinn): tækjalistinn til vinstri, „Skýrsla og reikningur" til hægri.
 
+0. **Fyrst: er blaðið þegar rukkað?** Skoðaðu `solur` á staðnum síðustu 14 daga (`source` uttekt/vinnublad, sömu línur) áður en nokkuð er gert — 16.12. var blað þegar rukkað og sent 11.12.; önnur úttekt hefði verið tvírukkun. Lestu líka hverja línu á reikningnum gegn blaðinu (gömul aukalína stóð eftir). Heildaryfirlit vandamála og umbóta: `docs/UTTEKT-FRA-BLADI.md`.
 1. **Mæta með köku lotunnar** (uid 10, `innri.lotu_koku`) og nota **varanlegt vafrasnið** (`launchPersistentContext`) á fyrirtæki —
    þá lifir tripState (localStorage) milli keyrslna og hægt er að skoða hvert skref áður en næsta er tekið.
 2. **Tækin fyrst, eftir blaðinu.** Blaðið ræður: tæki sem vantar → stofna (afrita röð í `uttaeki` með nýju TMP-raðnúmeri), umfram tæki
@@ -242,7 +243,7 @@ allt gert í desember, afsláttur eins og samningur félagsins. Heildarverkferli
    tæmdu `#_ctc-notes-ta` fyrst, ýttu svo á „Staðfesta lista" (eða „✨ Búa til texta"). Textinn nefnir þá fjölda yfirfarinna og hlaðinna, ný tæki,
    „reyndust ónýt en N ný sett í staðinn" (jafn mörg af sömu tegund) og „Slökkvitækja V skilti fest upp fyrir ofan slökkvitæki." þegar V-merki er á reikningnum.
 7. **Klára heimsókn — búa til reikning** (`#_vw-finish`) opnar forskoðun (iframe) — lestu hana (nafn, kt, línur, upphæð, „Framkvæmd í Desember 2026") og ýttu á
-   „Staðfesta — búa til reikning". Það býr til söluna (ÓSENDA, `source` uttekt), reiknings-PDF og merkir tækin skoðuð.
+   „Staðfesta — búa til reikning". Það býr til söluna (ÓSENDA, `source` uttekt), reiknings-PDF og merkir tækin skoðuð. **Sæktu R-númerið úr `solur`** (félag + tími), ekki úr texta síðunnar — annar reikningur getur staðið þar. Sjálfvirkni: hætta við (ekki samþykkja) tvítekningar-`confirm`.
 8. **Skýrslan:** sé skýrsla ársins ekki til býr heimsóknarhnappurinn hana til sjálfur — **nema eitthvert tæki var ekki yfirfarið (t.d. „Nýtt")**: þá birtist
    viðvörun og skýrslan er EKKI búin til. Ýttu þá á „📄 Búa til úttektarskýrslu" (168 vistar hana sjálfkrafa; „✓ Vistuð sem 2026"). Staðfestu í skjalalínunni
    að „2 af 2" skjöl séu komin.
