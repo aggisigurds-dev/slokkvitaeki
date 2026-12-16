@@ -149,9 +149,11 @@ hverjum morgni (glugginn Morgunskýrsla í Stjórnstöð, patch 565, `AppSetting
 - **Listinn er Agnars:** hann skrifar, raðar og fjarlægir í glugganum. Þú breytir honum aldrei; þú svarar honum.
 - **Tengt 16.12.2026 (kvöld, Agnar: „Já endilega"):** `teya` (TY — sama mæling og „Teya · búð" á Yfirsýnarröndinni,
   yfirsyn.cjs), `timavera` (TV — 7 dagar og frávik; frávik eru ábending, aldrei ásökun) og `ajour` (AJ — skráningar eftir
-  verkefni, ný verkefni, tvítök, síðasti innflutningur). Prufa 19:22: **13 af 24 mæld** (var 7). Enn ómælt: drivers- og
-  kerfismannsstaðir, litun brunaveggja, skönnunartími vinnublaða, bókhald, kostnaðarreikningar, greiðslur gærdagsins,
-  allt pósthólfið fyrir verkefnapípuna, kerfisbreytingar og aðgerðaskrá starfsfólks.
+  verkefni, ný verkefni, tvítök, síðasti innflutningur). Sama kvöld (2bdcf66): `krofur_45` (KR — sama regla og „kröfur
+  >45 d." á röndinni, yfirsyn.cjs krofurSl/krofurBh), `greitt_i_gaer` (GI — sömu skilgreiningar og G) og `kostnadur` (KO —
+  tenging við Efnislista er ekki reitur; tilvísun á efnisreikningum er það næsta). Prufa 20:46: **15 af 24 mæld**.
+  Enn ómælt: drivers- og kerfismannsstaðir, litun brunaveggja, skönnunartími vinnublaða, bókhald/rekstrarskýrslur,
+  tekjur sama tíma í fyrra, allt pósthólfið fyrir verkefnapípuna, kerfisbreytingar og aðgerðaskrá starfsfólks.
 
 ## Avengers — deildin mín
 
