@@ -193,9 +193,9 @@
     };
   }
   let _leidrIGangi = false;
-  async function leidretta() {
+  async function leidretta(ur369) {
     const SB = getSB();
-    if (!SB || !_sale || !maLeidretta(_sale) || _leidrIGangi) return;
+    if (!SB || !_sale || (ur369 !== true && !maLeidretta(_sale)) || _leidrIGangi) return;
     const fra = _sale;
     const msg = 'Leiðrétta ' + fra.num + '?\n\nÞað verða til ný DRÖG með sömu línum, verðum og kúnna. Þú breytir því sem þarf ' +
       '(kennitölu, nafni, línum) og klárar söluna.\n\n' + fra.num + ' stendur óbreyttur þar til þú kreditfærir hann.';
@@ -214,7 +214,15 @@
     }
     close();
     try { if (window.Toast && Toast.show) Toast.show('✓ Drög ' + (ins.data.num || '') + ' — leiðrétting á ' + fra.num); } catch (_) {}
-    return openById(ins.data.id);
+    await openById(ins.data.id);
+    return ins.data;
+  }
+  // 369 „Breyta úttektarreikningi" (2aa4ef23): sama „✏️ Leiðrétta" með staðfestingu notandans, líka þegar gamli reikningurinn
+  // er þegar kreditfærður (þá er hann ekki lengur læstur). Skilar nýju drögunum { id, num } eða null. Ekkert sent.
+  async function leidrettaById(id) {
+    await openById(id);
+    if (!_sale || String(_sale.id) !== String(id) || _sale.is_credit || !_sale.num || _sale.greitt_med !== 'reikningur') return null;
+    return leidretta(true);
   }
 
   // ── Open ──────────────────────────────────────────────────────────────────
@@ -1168,7 +1176,7 @@
 
   // ── Public API ────────────────────────────────────────────────────────────
   window.SaleEditor = {
-    openById, openByNum, openFromJob, isDraft, isLocked, erIPayday,
+    openById, openByNum, openFromJob, isDraft, isLocked, erIPayday, leidrettaById,
     // hrein föll, birt fyrir tools/test-sala-ritill-verk.cjs
     _verkLinurTilStofnunar: verkLinurTilStofnunar, _linurTilVistunar: linurTilVistunar,
     // 16.11.2026: leiðrétting á lokuðum reikningi — hrein föll birt fyrir test/sala-leidretting.test.cjs

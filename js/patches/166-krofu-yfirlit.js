@@ -766,6 +766,18 @@
       const bb = await iBunkum('customers_base', 'id,kennitala,netfang', 'id', baseSet);
       (bb.data || []).forEach(b => { _state.baseMap[b.id] = b; });
     }
+    // 16.12.2026 (2aa4ef23): leiðrétting á sendum reikningi — skýrslan fylgir SKOÐUNARÁRI gamla reikningsins (517).
+    const RSl = window.ReikningurSolu;
+    if (RSl && RSl.leidrettirNum) {
+      const nums = Array.from(new Set((_state.all || []).map(s => RSl.leidrettirNum(s)).filter(Boolean)));
+      if (nums.length) {
+        const o = await iBunkum('solur', 'id,num,customer_id,customer_kt,created_at,is_credit', 'num', nums);
+        (_state.all || []).forEach(s => {
+          const n = RSl.leidrettirNum(s), orig = n && RSl.upprunaleg(s, n, o.data);
+          if (orig && orig.created_at) s.uttektar_ar = String(new Date(orig.created_at).getFullYear());
+        });
+      }
+    }
     // 2026-06-30: byggja kt → fyrirtaeki[] map fyrir úttektarskýrslu-lookup.
     // CompanyAttachments er per-fyrirtaeki, en sölur hafa oft bara customer_kt
     // (engan customer_id). Þá þurfum við að finna öll fyrirtaeki með sama kt
@@ -2087,7 +2099,7 @@
         bak.addEventListener('click', e => { if (e.target === bak) loka(); });
         bak.querySelector('._x').addEventListener('click', loka);
         bak.querySelector('._v').addEventListener('click', async () => {
-          const val = (txt.value || '').trim();
+          const val = medLeidrettingu(sala.krafa_note, (txt.value || '').trim());
           const SB = getSB();
           if (!SB) { adv.textContent = '⚠ Engin gagnabankatenging — ekki vistað'; return; }
           adv.textContent = 'Vista…';
@@ -2108,8 +2120,10 @@
     main.querySelectorAll('._ky-note').forEach(inp => {
       inp.dataset.vistad = (inp.value || '').trim();
       const vistaNote = async () => {
-        const val = (inp.value || '').trim();
+        let val = (inp.value || '').trim();
         if (inp.dataset.vistad === val) return;             // óbreytt → sleppa
+        const medM = medLeidrettingu(((_state.all || []).find(x => String(x.id) === String(inp.dataset.id)) || {}).krafa_note, val);
+        if (medM !== val) { val = medM; inp.value = val; }
         const SB = getSB();
         if (!SB) {
           inp.style.borderBottomColor = '#fca5a5';
@@ -2801,8 +2815,14 @@
   // Lykill „2026-Q3" → „ Q3"; ársskýrsla (lykill „2026") fær ekkert viðskeyti.
   function kerfisTimabil(s) { const m = /^\d{4}-(.+)$/.exec(kerfisLykill(s)); return m ? ' ' + m[1] : ''; }
   function skyrslaNafn(s) { const src = String((s && s.source) || '').toLowerCase(); return src === 'slokkvikerfi' ? 'Slökkvikerfisskýrsla' : src === 'brunakerfi' ? 'Brunakerfisskýrsla' : erKerfisSala(s) ? (KERFIS_NOFN[src] || 'Skoðunarskýrsla') + kerfisTimabil(s) : 'Úttektarskýrsla'; }
+  // 16.12.2026 (2aa4ef23): „Leiðrétting á R-…" stöðvar tvírukkun (517) — nótan má breytast, merkið helst fremst.
+  function medLeidrettingu(fyrri, ny) {
+    const RS = window.ReikningurSolu;
+    const num = RS && RS.leidrettirNum ? RS.leidrettirNum({ krafa_note: fyrri }) : '';
+    return num && RS.leidrettirNum({ krafa_note: ny }) !== num ? 'Leiðrétting á ' + num + (ny ? ' · ' + ny : '') : ny;
+  }
   function resolveSkyrsla(s) {
-    const yr = String(new Date(s.created_at || Date.now()).getFullYear());
+    const yr = String(s.uttektar_ar || new Date(s.created_at || Date.now()).getFullYear());
     const candidateIds = [];
     if (s.customer_id) candidateIds.push(s.customer_id);
     const rec = (_state.nameKt || {})[keyName(s.customer_nafn)] || null;
@@ -2987,6 +3007,7 @@
           '<div style="font-size:17px;font-weight:800;color:#11141c;margin-bottom:4px">🏦 Senda kröfu í Payday</div>' +
           '<div style="font-size:13px;color:#334155">' + esc((sale && sale.num) || '') + ' · ' + esc((sale && sale.customer_nafn) || '') + ' · <b class="ky-num">' + fmtKr(sale && sale.samtals) + '</b></div>' +
           reportHtml +
+          '<div id="_ky-send-leidr"></div>' +
           '<div id="_ky-send-reikn"></div>' +
           '<div id="_ky-send-skyrsla"></div>' +
           '<div id="_ky-send-afh"></div>' +
@@ -3015,10 +3036,28 @@
       });
       const ob = wrap.querySelector('#_ky-send-open');
       if (ob) ob.addEventListener('click', () => { openSkyrsla(res).catch(e => alert('Villa: ' + (e.message || e))); });
+      if (sale && sale.id) synaLeidrettingu(wrap.querySelector('#_ky-send-leidr'), wrap.querySelector('#_ky-send-go'), sale);
       if (sale && sale.id) synaAfhendingu(wrap.querySelector('#_ky-send-afh'), sale);
       if (sale && sale.id) synaReikning(wrap.querySelector('#_ky-send-reikn'), sale);
       if (sale && sale.id && (sale.source === 'uttekt' || sale.source === 'vinnublad')) synaSkyrslu(wrap.querySelector('#_ky-send-skyrsla'), sale);
     });
+  }
+
+  // 16.12.2026 (verkefni 2aa4ef23): leiðrétting á sendum reikningi — takkinn læstur þar til sá gamli er kreditfærður.
+  // Sami dómur og payday-push (517), sem hafnar sendingunni hvort sem er; hér sést ástæðan ÁÐUR en ýtt er.
+  async function synaLeidrettingu(box, takki, sale) {
+    const RS = window.ReikningurSolu, sb = getSB();
+    if (!box || !takki || !sb || !RS || !RS.saekjaLeidrettingu || !RS.leidrettirNum(sale)) return;
+    takki.disabled = true;
+    const d = await RS.saekjaLeidrettingu(sb, sale);
+    if (!box.isConnected) return;
+    if (d && d.stodvar) {
+      takki.style.opacity = '.45'; takki.style.cursor = 'not-allowed'; takki.textContent = '🔒 Sending læst';
+      box.innerHTML = '<div class="_ky-leidr-las" style="margin:0 0 12px;padding:11px 14px;background:#fef2f2;border:1px solid #fecaca;border-radius:10px;font-size:12.5px;color:#991b1b;line-height:1.45">🔒 <b>' + esc(d.texti) + '</b></div>';
+      return;
+    }
+    takki.disabled = false;
+    if (d) box.innerHTML = '<div class="_ky-leidr-ok" style="margin:0 0 12px;padding:9px 12px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;font-size:12.5px;color:#14532d">✓ ' + esc(d.num) + ' er kreditfærður — nýi reikningurinn má fara.</div>';
   }
 
   // 17.11.2026 (Agnar: „svo það sé ekki alltaf vesen“): sendiskjárinn sýnir HVAÐA skýrsla fylgir (nafn, kt, dagsetning,

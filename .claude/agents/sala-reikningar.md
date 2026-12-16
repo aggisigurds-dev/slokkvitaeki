@@ -776,10 +776,11 @@ Lota 6 (álagspróf á Test fyrirtæki) hafði ekki keyrt söluflæðin þegar �
 5. **Skýrslan:** þegar drögin eru vistuð eða kláruð fer salan um sama skref og 1A.6. Sendiskjárinn sýnir hvaða skýrsla
    fylgir og hvort hún stemmir.
 
-> ⚠ **Gat, lesið í kóða 17.11.2026, ekki keyrt.** Leiðréttingardrögin (`status='drog'`, `greitt_med='reikningur'`)
-> birtast undir „Ósendar“. `payday-push` stöðvar þau ekki heldur: síurnar 166:714 og PP:122 útiloka aðeins `void`. Því má
-> senda nýja reikninginn ÁÐUR en sá gamli er kreditfærður, og það er tvírukkun nema tvírukkunarhliðið (PP:134) grípi.
-> Mælt 17.11.: 0 slík drög til. Röðin í skrefum 3→4 er því vörnin þar til kóðinn er lagaður.
+> **Vörn 16.12.2026 (verkefni 2aa4ef23).** Sala merkt „Leiðrétting á R-…“ í `krafa_note` (eða tengd í
+> `krofu_verkferli.gogn.ny_sala_id`) fer hvorki í Payday (sending né drög, 409 `leidretting_kredit`) né í póst fyrr en
+> sá gamli er að FULLU kreditfærður. Ein regla: `leidrettingDomur` í 517. Skýrsla og reiknings-PDF fylgja skoðunarári
+> gamla reikningsins. **Heil leið:** Kröfu-vinnugluggi (369) → „✎ Breyta úttektarreikningi“ (önnur úrræði eða „+ Mál“).
+> Vistað sem tegund `annad` með `gogn.undirtegund='breyta_uttekt'`. Kredit og sending eru alltaf Agnars.
 
 Sannreyna:
 - ný röð `drog` og `krafa_note` „Leiðrétting á …“,

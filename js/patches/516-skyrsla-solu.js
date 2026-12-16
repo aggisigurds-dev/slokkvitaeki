@@ -38,7 +38,9 @@
     if (!window.CompanyInspectionReport || !CompanyInspectionReport.open) throw new Error('CompanyInspectionReport vantar');
     // Viðbótarúttekt (488) hefur sitt eigið merki (CIR_VIDBOT) — það gildir þá og CIR_NY er ekki sett ofan á.
     if (!(window.CIR_VIDBOT && String(window.CIR_VIDBOT.coId) === String(coId))) {
-      window.CIR_NY = { coId: coId, until: Date.now() + 10 * 60 * 1000, astaeda: (opts && opts.astaeda) || '' };
+      // year/month: leiðrétting á reikningi (369) — ný skýrsla SKOÐUNARÁRSINS og -mánaðarins, ekki dagsins í dag.
+      window.CIR_NY = { coId: coId, until: Date.now() + 10 * 60 * 1000, astaeda: (opts && opts.astaeda) || '',
+        year: (opts && opts.year) || null, month: (opts && opts.month) || null };
     }
     try { await CompanyInspectionReport.open(coId, opts && opts.cir); } catch (e) { window.CIR_NY = null; throw e; }
     return true;

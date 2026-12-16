@@ -1242,7 +1242,7 @@ var Lanstaeki = {
 <script defer src="/js/patches/139-print-brother-labels.js?v=20260912toast"></script>
 <script defer src="/js/patches/140-shelf-dropdown.js?v=20260730txt"></script>
 <script defer src="/js/patches/141-companies-enter-fix.js?v=20261119snz"></script>
-<script defer src="/js/patches/142-sale-editor.js?v=20261216ut"></script>
+<script defer src="/js/patches/142-sale-editor.js?v=20261216bry"></script>
 <script defer src="/js/patches/143-drog-list.js?v=20261216letur"></script>
 <script defer src="/js/patches/501-geymd-drog.js?v=20261110b"></script>
 <script defer src="/js/patches/502-verdlistar.js?v=20261216hopp"></script>
@@ -1277,9 +1277,9 @@ var Lanstaeki = {
 <script defer src="/js/patches/165-visit-workflow.js?v=20261216rn"></script>
 <script defer src="/js/patches/372-payday-spegill.js?v=20260911a"></script>
 <script defer src="/js/patches/373-leidsogn-uttektarplan.js?v=20260925afk"></script>
-<script defer src="/js/patches/166-krofu-yfirlit.js?v=20261216sent"></script>
+<script defer src="/js/patches/166-krofu-yfirlit.js?v=20261216bry"></script>
 <script defer src="/js/patches/167-hreyfingarlisti.js?v=20261209para"></script>
-<script defer src="/js/patches/168-company-inspection-report.js?v=20261216rn"></script>
+<script defer src="/js/patches/168-company-inspection-report.js?v=20261216bry"></script>
 <script defer src="/js/patches/176-company-report-email.js?v=20261216stafs"></script>
 <!-- DJÚPDVALI 13.10.2026 (docs/DJUPDVALI.md): <script defer src="/js/patches/178-beidnir.js?v=20261119snz"></script> -->
 <!-- DJÚPDVALI 13.10.2026 (docs/DJUPDVALI.md): <script defer src="/js/patches/179-mottaka-arrival.js?v=20261216sm"></script> -->
@@ -1330,7 +1330,7 @@ var Lanstaeki = {
 <script defer src="/js/patches/229-sala-theme-bridge.js?v=20261119snz"></script>
 <script defer src="/js/patches/230-brunastal-theme.js?v=20261207d"></script>
 <script defer src="/js/patches/232-bakendi.js?v=20261206a"></script>
-<script defer src="/js/patches/233-uttekt-pdf-autosave.js?v=20261117rkletur"></script>
+<script defer src="/js/patches/233-uttekt-pdf-autosave.js?v=20261216bry"></script>
 <script defer src="/js/patches/234-verk-soft-delete.js?v=20261119snz"></script>
 <script defer src="/js/patches/235-deeplink-subroutes.js?v=20261216djup"></script>
 <script defer src="/js/patches/236-customer-sameining.js?v=20261216stafs"></script>
@@ -1347,7 +1347,7 @@ var Lanstaeki = {
 <script defer src="/js/patches/246-brunastal-brand-logo.js?v=20260630a"></script>
 <script defer src="/js/patches/250-views-polish-brunastal.js?v=20261119snz"></script>
 <script defer src="/js/patches/253-sala-customer-history.js?v=20261216stafs"></script>
-<script defer src="/js/patches/254-receipt-sender.js?v=20261216stafs"></script>
+<script defer src="/js/patches/254-receipt-sender.js?v=20261216bry"></script>
 <script defer src="/js/patches/255-auto-discount.js?v=20261119snz"></script>
 <!-- hibernated 2026-07-09 (rangur dökkur titil-bar úr #260, ekki í comps): 260-global-titlebar.js -->
 <script defer src="/js/patches/261-app-profiles.js?v=20261216v6"></script>
@@ -1654,8 +1654,8 @@ var Lanstaeki = {
 <!-- 520 Í dag (18.11.2026): efsta lagið á Þjónustuborðinu — forgangsmál, ný skilaboð og rauðar mælingar (489), hvert með einni aðgerð. Þak 4+3. -->
 <script defer src="/js/patches/520-idag.js?v=20261118letur"></script>
 <script defer src="/js/patches/521-gatt.js?v=20261118a"></script>
-<script defer src="/js/patches/516-skyrsla-solu.js?v=20261117rf"></script><!-- Skýrsla fylgir sölu: ein leið eftir hverja breytingu (ritill, endurgerð, viðbót, sendiskjár) — spyr payday-push skyrsla_athugun -->
-<script defer src="/js/patches/517-reikningur-solu.js?v=20261117hk"></script><!-- Reiknings-PDF fylgir sölu: ein regla (velja/bera/kredit) fyrir 199, 233, 254, 166, 311, afgreidsla, gatt -->
+<script defer src="/js/patches/516-skyrsla-solu.js?v=20261216bry"></script><!-- Skýrsla fylgir sölu: ein leið eftir hverja breytingu (ritill, endurgerð, viðbót, sendiskjár) — spyr payday-push skyrsla_athugun -->
+<script defer src="/js/patches/517-reikningur-solu.js?v=20261216bry"></script><!-- Reiknings-PDF fylgir sölu: ein regla (velja/bera/kredit) fyrir 199, 233, 254, 166, 311, afgreidsla, gatt -->
 <!-- 29.10.2026: Nýskráning — kennitala sem er til er notuð (aldrei tvískráð) + skýr „Nýr staður"-leið á sömu kennitölu (Krókur 77: Nýtt fyrirtæki + Nýr í þjónustu bjuggu til tvær raðir) -->
 <script defer src="/js/patches/490-nyskraning-vorn.js?v=20261029e"></script>
 <!-- 11.10.2026: Ársskoðun — Staðirnir sem spjöld (rofi „Spjöld / Listi“ í hlutahausnum; aðeins CSS ofan á töflu 153) -->
@@ -1733,7 +1733,7 @@ var Lanstaeki = {
      alltaf á Sölu. Sama vörn og patch 154 notar: hreint slug-hash (engin '=',
      ekkert '/') þýðir að notandinn bað um ákveðna síðu — snertum ekki. -->
 <script>document.addEventListener("DOMContentLoaded",function(){setTimeout(function(){if(window.__salaLendingSkyrd)return;var h=(location.hash||"").replace(/^#/,"");if(h&&h.indexOf("=")===-1&&h.indexOf("/")===-1)return;if(document.querySelector(".view.active"))return;if(window.App&&App.switchView)App.switchView("sala");},500);});</script>
-<script defer src="/js/patches/369-krofu-vinnugluggi.js?v=20261216opp"></script>
+<script defer src="/js/patches/369-krofu-vinnugluggi.js?v=20261216bry"></script>
 <!-- 13.10.2026: djúpdvali — svæfð borð (kommentuð merki hér að ofan) opnast ekki sem autt svæði; sjá docs/DJUPDVALI.md -->
 <script defer src="/js/patches/465-djupdvali.js?v=20261119snz"></script>
 <script defer src="/js/patches/524-simi-adgerdir.js?v=20261125adg"></script>

@@ -124,6 +124,62 @@
     return ut;
   }
 
+  // ── LEIÐRÉTTING Á SENDUM REIKNINGI (16.12.2026, verkefni 2aa4ef23 — Agnar, leið A „ég sendi") ──────────────────────
+  // 142 „✏️ Leiðrétta" og 369 „Breyta úttektarreikningi" merkja nýju söluna krafa_note „Leiðrétting á R-xxxxxx …".
+  // Nýja salan fer ALDREI út (Payday, póstur) fyrr en sú gamla er að FULLU kreditfærð, annars fær kúnninn tvo reikninga.
+  // Dómurinn er hér einn: payday-push ræður (stöðvar), 166/254/369 segja frá. Skoðunarárið er ár gömlu sölunnar.
+  var LEIDR = /Leiðrétting á (R-\d{6})/;
+  function leidrettirNum(sale) {
+    var m = LEIDR.exec(String((sale && sale.krafa_note) || ''));
+    return m && !(sale && sale.is_credit) ? m[1] : '';
+  }
+  // Sú upprunalega meðal kandídata (solur með þetta númer): ekki kredit og ekki salan sjálf. Sé númerið á fleiri en einni
+  // sölu ræður sami staður, svo sama kt, svo sú eldri.
+  function upprunaleg(sale, num, kandidatar) {
+    var kt = ktTolur(sale && sale.customer_kt), co = sale && sale.customer_id;
+    var l = (Array.isArray(kandidatar) ? kandidatar : []).filter(function (o) {
+      return o && !o.is_credit && String(o.num || '') === num && String(o.id) !== String(sale && sale.id);
+    }).sort(function (a, b) { return String(a.created_at || '').localeCompare(String(b.created_at || '')); });
+    var sami = l.filter(function (o) { return co != null && String(o.customer_id) === String(co); });
+    if (!sami.length) sami = l.filter(function (o) { return kt.length === 10 && ktTolur(o.customer_kt) === kt; });
+    return (sami.length ? sami : l)[0] || null;
+  }
+  // { num, orig_id, kreditfaert, stodvar, ar, texti }. orig null eða kredit ólesin → stöðvar (óvíst = ekkert sent).
+  function leidrettingDomur(num, orig, kreditnotur) {
+    var full = !!(orig && kreditMap(kreditnotur, [orig])[String(orig.num)]);
+    var t = orig && orig.created_at ? Date.parse(orig.created_at) : NaN;
+    return {
+      num: num, orig_id: orig ? orig.id : null, kreditfaert: full, stodvar: !full,
+      ar: isNaN(t) ? null : String(new Date(t).getFullYear()),
+      texti: full ? '' : !orig
+        ? 'Þetta er leiðrétting á ' + num + ' en sá reikningur fannst ekki, svo ekki er hægt að staðfesta að hann sé kreditfærður. Ekkert var sent.'
+        : 'Þetta er leiðrétting á ' + num + ' sem er EKKI kreditfærður. Kreditfærðu ' + num + ' fyrst (Kröfu yfirlit → ⋯ → ↩ Bakfæra, allar línur). Ekkert var sent.',
+    };
+  }
+  // Vafri: dómur fyrir sölu, null ef hún er ekki leiðrétting. Lestrarvilla → stöðvar (óvíst = ekki senda).
+  async function saekjaLeidrettingu(sb, sale) {
+    var num = leidrettirNum(sale);
+    if (!num) return null;
+    var orig = null, kn = [];
+    try {
+      var r = await sb.from('solur').select('id,num,samtals,customer_id,customer_kt,created_at,is_credit').eq('num', num);
+      if (!r || r.error) throw (r && r.error) || new Error('lestur brást');
+      orig = upprunaleg(sale, num, r.data);
+      if (orig) {
+        var rr = await Promise.all([
+          sb.from('solur').select('num,credit_of,kredit_a,status,is_credit,samtals').eq('is_credit', true).eq('credit_of', orig.id),
+          sb.from('solur').select('num,credit_of,kredit_a,status,is_credit,samtals').eq('is_credit', true).eq('kredit_a', num),
+        ]);
+        rr.forEach(function (x) { if (!x || x.error) throw (x && x.error) || new Error('lestur brást'); kn = kn.concat(x.data || []); });
+      }
+    } catch (_) {
+      var d = leidrettingDomur(num, null, []);
+      d.texti = 'Ekki náðist að staðfesta að ' + num + ' sé kreditfærður. Ekkert var sent — reyndu aftur.';
+      return d;
+    }
+    return leidrettingDomur(num, orig, kn);
+  }
+
   // Dómurinn. opts.kredit = R-númer kreditreikningsins (eða null). Skilar { stemmir, lysing, misraemi:[{svid,stodvar,texti}] }.
   function bera(sale, pdf, opts) {
     opts = opts || {};
@@ -198,7 +254,8 @@
     } finally { setTimeout(function () { delete _iGangi[saleId]; }, 3000); }
   }
 
-  var api = { lysa: lysa, rnumSama: rnumSama, velja: velja, bera: bera, urelt: urelt, kreditMap: kreditMap, kreditStada: kreditStada, saekjaKredit: saekjaKredit, ktTolur: ktTolur, nafnNorm: nafnNorm, eftirBreytingu: eftirBreytingu };
+  var api = { lysa: lysa, rnumSama: rnumSama, velja: velja, bera: bera, urelt: urelt, kreditMap: kreditMap, kreditStada: kreditStada, saekjaKredit: saekjaKredit, ktTolur: ktTolur, nafnNorm: nafnNorm, eftirBreytingu: eftirBreytingu,
+    leidrettirNum: leidrettirNum, upprunaleg: upprunaleg, leidrettingDomur: leidrettingDomur, saekjaLeidrettingu: saekjaLeidrettingu };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root && !root.ReikningurSolu) {
     root.ReikningurSolu = api;
