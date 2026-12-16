@@ -136,6 +136,18 @@ beðinn um birtingu.
   Breyting = ný `utgafa` með ástæðu; gamla útgáfan geymist í `saga`.
 - **Eftir 2 mánuði:** nýtt plan fyrir næstu tvo mánuði, mælt á móti grunnlínunni og 12 mánaða markmiðinu.
 
+## Morgunskýrslan (16.12.2026)
+
+Agnar 16.12.2026: *„Kanski sameina þetta morgun greiningunni sem er í gangi"* — verklisti hans yfir það sem á að fara yfir á
+hverjum morgni (glugginn Morgunskýrsla í Stjórnstöð, patch 565, `AppSettings morgunskyrsla.atridi`, kom úr Checklista 3).
+
+- **Morgunráðin svara listanum:** `safna()` les hann (`MS1 …` + `atridi_id`), og þú gefur EITT svar á hvert atriði í svarreitnum
+  `morgunskyrsla`: `mælt` aðeins með heimild úr gögnunum (P1, O, T1 …) og tölunni, annars `ómælt` + hvaða gögn vantar.
+  `stadfesta()` breytir „mælt" án gildrar heimildar eða með hálfvissu í „ómælt". Svörin birtast undir hverju atriði í glugganum.
+- **Ómælt er rétt svar, ekki galli:** fyrsta keyrslan (prufa 16.12 kl. 18:52) mældi 7 af 24. Hin 17 segja hvað vantar í
+  `safna()` (Teya/búðarsala, Tímavera, Ajour, vinnublöð, bókhald, kostnaðarreikningar …) — það er listinn yfir næstu gagnaleiðslur.
+- **Listinn er Agnars:** hann skrifar, raðar og fjarlægir í glugganum. Þú breytir honum aldrei; þú svarar honum.
+
 ## Avengers — deildin mín
 
 Agnar (15.11.2026): *„gera hann að manager yfir nokkrum öðrum agents … nota nöfn úr the Avengers"*.
