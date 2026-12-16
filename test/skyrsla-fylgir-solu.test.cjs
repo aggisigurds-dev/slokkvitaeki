@@ -113,7 +113,10 @@ test('166: listavísirinn velur skýrslu á sömu kt, nýjustu og aldrei leysta 
 });
 test('165: eftir „Klára heimsókn" fer nýja salan um SkyrslaSolu (516) — aldrei sjálfvirkt, Vista ekki blokkað', () => {
   const i = K165.indexOf('const _fv = await finalizeVisit(ctx);');
-  assert.ok(i > 0 && /close\(\);\s*bendaANyjaSkyrslu\(ctx\.coId, _fv && _fv\.saleId\);/.test(K165.slice(i, i + 200)), 'kall eftir lokun reiknings');
+  // 16.12.2026 (affd7ea8): kallið fer um klaraSkyrsluBord, sem sendir söluna í 516 þegar skýrsla ársins er til og býr
+  // hana aðeins til þegar engin er til (test/klara-heimsokn-skyrslubord.test.cjs keyrir bæði).
+  assert.ok(i > 0 && /close\(\);\s*klaraSkyrsluBord\(ctx, _fv && _fv\.saleId\);/.test(K165.slice(i, i + 200)), 'kall eftir lokun reiknings');
+  assert.match(K165, /if \(til !== false\) \{[\s\S]{0,300}await bendaANyjaSkyrslu\(coId, saleId\);/);
   assert.match(K165, /async function bendaANyjaSkyrslu\(coId, saleId\)[\s\S]{0,500}SkyrslaSolu\.eftirBreytingu\(saleId/);
   assert.match(K165, /return \{ saleId, saleNum \};/);
 });

@@ -7,7 +7,8 @@
  *
  *   1. Show a confirmation summary (totals, # serviced units, drive cost).
  *   2. On confirm:
- *      • Update each serviced unit's last_insp + next_insp (today + 12 mo).
+ *      • Update each serviced unit's last_insp + next_insp (framkvæmdarmánuður → 12 mán síðar; 129 SlokkVisitDate.skodun).
+ *      • Confirm the device list and create the year's úttektarskýrsla if missing (16.12.2026).
  *      • Insert a sale row in `solur` capturing the line items.
  *      • Open the invoice for printing (SalaInvoice.renderFromSale).
  *      • Clear the local trip state so the next visit starts blank.
@@ -377,19 +378,55 @@
     _vwKeyrir = true;
     try { await runVisitWorkflowNu(); } finally { _vwKeyrir = false; }
   }
-  async function vidvaranirHeimsoknar(coId) {
+  // 16.12.2026 (affd7ea8): sérafsláttur á móti afsláttarhópi og því sem fer á reikninginn. s = svar 554
+  // (AfslattarVordur.saekja: { viss, tier, coPct }), ferdPct = heildarafslátturinn sem ferðin ber. Breytir engu.
+  function afslattarAtridi(s, ferdPct) {
+    const pct = (p) => String(Math.round((+p || 0) * 100) / 100).replace('.', ',') + ' %';
+    if (!s || !s.viss) return [{ t: 'Afsláttarkjör félagsins náðust ekki úr grunninum', nanar: 'Athugaðu afsláttinn á línunum áður en reikningurinn verður til.' }];
+    const co = +s.coPct || 0, ferd = +ferdPct || 0, vv = [];
+    if (s.tier && s.tier.virkt !== false && co > 0) {
+      vv.push({ t: 'Félagið er bæði með sérafslátt ' + pct(co) + ' og í afsláttarhópnum „' + String(s.tier.tier_name || s.tier.id) + '“', nanar: 'Athugaðu að afslátturinn á reikningnum sé sá sem samið var um.' });
+    }
+    if (co > 0 && Math.abs(ferd - co) > 0.001) {
+      vv.push({ t: 'Afslátturinn á heimsókninni (' + pct(ferd) + ') er annar en skráður sérafsláttur félagsins (' + pct(co) + ')' });
+    }
+    return vv;
+  }
+  async function vidvaranirHeimsoknar(coId, visit) {
     const vv = [];
     const q = (sel) => () => document.querySelector(sel);
     const tala = (sel) => { const e = document.querySelector(sel); const x = e ? parseFloat(String(e.value || '').replace(',', '.')) : NaN; return isFinite(x) ? x : 0; };
+    // 16.12.2026 (affd7ea8): dagsetning og framkvæmdarmánuður — reiturinn á skjánum ræður, annars ferðin.
+    const SVD = window.SlokkVisitDate;
+    if (SVD && SVD.skodun) {
+      const v = SVD.get(coId), sk = SVD.skodun(coId, todayIso());
+      const reitur = (sel, geymt) => { const e = document.querySelector(sel); return String((e ? e.value : geymt) || '').trim(); };
+      const dg = reitur('#_ctc-dags', v.dags), mn = reitur('#_ctc-manudur', v.manudur);
+      if (!dg) vv.push({ t: 'Dagsetningu skoðunar vantar', nanar: 'Dagurinn í dag fer þá á reikninginn.', el: q('#_ctc-dags') });
+      if (!mn) vv.push({ t: 'Framkvæmdarmánuð vantar', nanar: 'Skýrslan og næsta skoðun miðast þá við mánuðinn sem er núna.', el: q('#_ctc-manudur') });
+      else if (SVD.manadarnr(mn) < 0) vv.push({ t: 'Framkvæmdarmánuðurinn „' + mn + '“ skilst ekki', nanar: 'Skrifaðu heiti mánaðar, t.d. Maí.', el: q('#_ctc-manudur') });
+      else if (sk.hafnad) vv.push({ t: sk.hafnad === 'ovist' ? 'Árið á framkvæmdarmánuðinum „' + mn + '“ er óvíst — veldu mánuðinn aftur' : 'Framkvæmdarmánuðurinn „' + mn + '“ er ' + (sk.hafnad === 'framtid' ? 'fram í tímann' : 'meira en 9 mánaða gamall'), nanar: 'Annars fá tækin daginn í dag sem síðustu skoðun.', el: q('#_ctc-manudur') });
+      const dm = /^(\d{1,2})[.\/-](\d{1,2})/.exec(dg);
+      if (dm && SVD.manadarnr(mn) >= 0 && +dm[2] !== SVD.manadarnr(mn) + 1) vv.push({ t: 'Dagsetningin (' + dg + ') er ekki í framkvæmdarmánuðinum (' + mn + ')', el: () => [document.querySelector('#_ctc-dags'), document.querySelector('#_ctc-manudur')].filter(Boolean) });
+    }
+    // Afsláttur: sérafsláttur á móti hópi og reikningnum (554 les kjörin, 4 s þak).
+    if (window.AfslattarVordur && AfslattarVordur.saekja) {
+      try { vv.push(...afslattarAtridi(await AfslattarVordur.saekja(coId, { reynaAftur: true }), visit && visit.discount_pct)); }
+      catch (_) { vv.push(...afslattarAtridi(null, 0)); }
+    }
+    // Kröfu yfirlit: án kennitölu og greiðanda kemst krafan ekki í Payday.
+    try {
+      const f = await window.DB.sb.from('fyrirtaeki').select('kennitala,customer_base_id').eq('id', coId).maybeSingle();
+      if (f && !f.error && f.data) {
+        const vantar = [String(f.data.kennitala || '').replace(/\D/g, '').length === 10 ? '' : 'kennitölu', f.data.customer_base_id ? '' : 'greiðanda í grunnskrá'].filter(Boolean);
+        if (vantar.length) vv.push({ t: 'Félagið vantar ' + vantar.join(' og '), nanar: 'Reikningurinn verður til, en krafan stöðvast í Kröfu yfirliti þar til þetta er skráð.' });
+      }
+    } catch (_) { /* lesturinn má aldrei stöðva heimsóknina */ }
     let trip = {}; try { trip = loadTrip(coId) || {}; } catch (_) {}
     if (!String(trip.skodunaradili || '').trim() && !String((document.querySelector('#_ctc-skodun') || {}).value || '').trim()) vv.push({ t: 'Skoðunaraðila vantar', el: q('#_ctc-skodun') });
     if (document.querySelector('#_ctc-skyrslu') && document.querySelector('#_ctc-drive-qty') && !(tala('#_ctc-skyrslu') > 0) && !(tala('#_ctc-drive-qty') * (document.querySelector('#_ctc-drive') ? tala('#_ctc-drive') : 1) > 0))
       vv.push({ t: 'Hvorki akstur né skýrslugerð er á reikningnum', nanar: 'Úttekt ber að jafnaði annað hvort eða bæði.', el: () => [document.querySelector('#_ctc-skyrslu'), document.querySelector('#_ctc-drive-qty')].filter(Boolean) });
-    try {
-      const ar = new Date().getFullYear();
-      const r = await window.DB.sb.from('customer_documents').select('id').eq('fyrirtaeki_id', coId).eq('doc_type', 'uttektarskyrsla').eq('year', ar).limit(1);
-      if (r && !r.error && !(r.data || []).length) vv.push({ t: 'Úttektarskýrsla ' + ar + ' er ekki vistuð enn', nanar: 'Krafan fer ekki út án skýrslu — búðu hana til á undan eða strax á eftir.', el: q('#_ctc-skyrsla') });
-    } catch (_) { /* lesturinn má aldrei stöðva heimsóknina */ }
+    // 16.12.2026: viðvörunin „skýrsla ársins er ekki vistuð enn" féll burt — klaraSkyrsluBord býr hana nú til á eftir.
     return vv;
   }
   async function runVisitWorkflowNu() {
@@ -419,10 +456,13 @@
       return;
     }
 
-    if (window.Vidvaranir && !(await Vidvaranir.spyrja('vw:' + coId, await vidvaranirHeimsoknar(coId), { titill: 'Áður en heimsókn er kláruð', afram: 'Klára samt' }))) return;
+    if (window.Vidvaranir && !(await Vidvaranir.spyrja('vw:' + coId, await vidvaranirHeimsoknar(coId, visit), { titill: 'Áður en heimsókn er kláruð', afram: 'Klára samt' }))) return;
 
     const today = todayIso();
-    const next = addMonthsIso(today, 12);
+    // 16.12.2026 (affd7ea8): tækin fá skoðunardaginn úr völdum framkvæmdarmánuði og næstu skoðun 12 mánuðum síðar.
+    const skod = (window.SlokkVisitDate && SlokkVisitDate.skodun) ? SlokkVisitDate.skodun(coId, today) : null;
+    const sidast = skod ? skod.sidast : today;
+    const next = skod ? skod.naesta : addMonthsIso(today, 12);
 
     const sb = window.DB.sb;
     const costRows = scrapeCostRows();
@@ -467,7 +507,7 @@
       ? window.SlokkVisitDate.get(coId) : null;
 
     showPreview(previewSale, custData, {
-      coId, coNafn, visit, linur, today, next, sb, starfsmadur, vd
+      coId, coNafn, visit, linur, today, sidast, next, sb, starfsmadur, vd
     });
   }
 
@@ -484,6 +524,7 @@
           '<div>' +
             '<div style="font-size:14px;font-weight:800;color:#92400e">📄 Forskoðun reiknings — ekki vistað enn</div>' +
             '<div style="font-size:11px;color:#78350f;margin-top:2px">Svona mun reikningurinn líta út. Smelltu „Aftur" til að breyta áfram — eða „Staðfesta" til að vista og prenta.</div>' +
+            '<div id="_vw-skodun" style="font-size:11px;color:#78350f;margin-top:2px;font-weight:700">Staðfesting merkir ' + ctx.visit.servicedIds.length + ' tæki skoðuð ' + isoToDDMM(ctx.sidast || ctx.today) + ', næsta skoðun ' + isoToDDMM(ctx.next) + ' — og staðfestir tækjalistann.</div>' +
           '</div>' +
           '<button id="_vw-close" type="button" style="background:transparent;border:none;font-size:22px;cursor:pointer;color:#78350f;line-height:1;padding:6px">✕</button>' +
         '</div>' +
@@ -561,7 +602,7 @@
       try {
         const _fv = await finalizeVisit(ctx);
         close();
-        bendaANyjaSkyrslu(ctx.coId, _fv && _fv.saleId);   // 17.11.2026 — sjá fallið: endurgerður reikningur / ný kt → ný skýrsla strax
+        klaraSkyrsluBord(ctx, _fv && _fv.saleId);   // 16.12.2026: listi staðfestur + skýrsla ársins (eða ný/leiðrétt, 516)
       } catch (e) {
         confirmBtn.disabled = false;
         confirmBtn.textContent = '✓ Staðfesta — búa til reikning';
@@ -628,7 +669,42 @@
     } catch (e) { try { console.warn('[visit-workflow] ný skýrsla?', e); } catch (_) {} }
   }
 
-  async function finalizeVisit({ coId, coNafn, visit, linur, today, next, sb, starfsmadur, vd }) {
+  // 16.12.2026 (affd7ea8 — Agnar: „ef ýtt er á gera reikning þá klárist allt sem þarf á skýrsluborði"): eftir að
+  // reikningurinn er orðinn til (1) eru þjónustuðu tækin merkt yfirfarin og tækjalistinn staðfestur (224), (2) vanti
+  // úttektarskýrslu ársins er hún búin til og 168 vistar hana sjálfkrafa; sé hún til spyr 516 aðeins ef hún stemmir ekki.
+  // Ekkert hér sendir neitt, og bilun stöðvar aldrei — hún er sögð.
+  async function skyrslaArsinsTil(coId, ar) {
+    const annadKerfi = (a) => /brunakerfi|brunavi[ðd]v[öo]run|sl[öo]kkvikerfi/i.test(String((a && a.name) || ''));
+    try {
+      const vid = (window.CompanyAttachments && CompanyAttachments.list ? CompanyAttachments.list(coId) : []) || [];
+      if (vid.some((a) => a && a.kind === 'skyrsla' && !a.leyst_af && !annadKerfi(a) && String(a.year) === String(ar))) return true;
+      const r = await window.DB.sb.from('customer_documents').select('id').eq('fyrirtaeki_id', coId).eq('doc_type', 'uttektarskyrsla').eq('year', +ar).limit(1);
+      if (!r || r.error) return null;   // óvíst → ekki búin til (tvítekning)
+      return !!(r.data || []).length;
+    } catch (_) { return null; }
+  }
+  async function klaraSkyrsluBord({ coId, visit, vd }, saleId) {
+    if (!saleId) return;
+    const log = (teg, e) => { try { window.logProblem && window.logProblem(teg, 'co ' + coId + ': ' + String((e && e.message) || e).slice(0, 120)); } catch (_) {} };
+    try {
+      if (window.UttektTaeki && UttektTaeki.stadfestaHeimsokn) UttektTaeki.stadfestaHeimsokn(coId, visit.servicedIds);
+    } catch (e) { log('uttekt_stadfesting_brast', e); }
+    const til = await skyrslaArsinsTil(coId, +((vd && vd.year) || new Date().getFullYear()));
+    if (til !== false) {
+      if (til === null && window.Toast && Toast.show) Toast.show('⚠ Ekki sást hvort úttektarskýrsla ársins er til — athugaðu það áður en krafan fer.');
+      await bendaANyjaSkyrslu(coId, saleId);
+      return;
+    }
+    try {
+      if (!window.CompanyInspectionReport || !CompanyInspectionReport.open) throw new Error('CompanyInspectionReport vantar');
+      await CompanyInspectionReport.open(coId);
+    } catch (e) {
+      log('uttekt_skyrsla_sjalfvirk_brast', e);
+      alert('Reikningurinn varð til, en úttektarskýrslan varð það ekki. Ýttu á „Búa til úttektarskýrslu" áður en krafan er send.');
+    }
+  }
+
+  async function finalizeVisit({ coId, coNafn, visit, linur, today, sidast, next, sb, starfsmadur, vd }) {
     // 0. TVÍTÖKUVÖRN (2026-08-01) — rótin að BGT/Rafha tvítökunum: „Klára heimsókn"
     //    var ýtt tvisvar (aðskildar forskoðanir, mínútum í sundur) og EKKERT stöðvaði
     //    annan reikning. Ef reikningur úr úttektarflæði (source=uttekt, final) er ÞEGAR
@@ -649,9 +725,12 @@
     } catch (_) { /* ALLTAF LEYFA VISTUN */ }
 
     // 1. Bump last_insp + next_insp on all serviced units.
+    // Valinn mánuður getur verið liðinn: tæki sem ber þegar NÝRRI skoðun (annan dag en í dag) heldur henni.
+    const skodad = sidast || today;
+    const nyrri = new Set((visit.units || []).filter((u) => u.last_insp && u.last_insp > skodad && u.last_insp !== today).map((u) => u.id));
     const updateRes = await sb.from('uttaeki')
-      .update({ last_insp: today, next_insp: next })
-      .in('id', visit.servicedIds);
+      .update({ last_insp: skodad, next_insp: next })
+      .in('id', visit.servicedIds.filter((id) => !nyrri.has(id)));
     if (updateRes.error) throw updateRes.error;
 
     // 2. Insert sale row. Totals are derived from the line items (see
@@ -1069,6 +1148,7 @@
   window.VisitWorkflowVerkst = { gleyma: gleymaVerkstaedi, erAVerkstaedi: taekiAVerkstaedi };
   // 28.10.2026: viðbótarúttekt (488) reiknar samtölur og hreinsar töflutexta með SÖMU föllum og reikningurinn.
   window.VisitWorkflowReikn = { totalsFromLinur, hreinnTexti, afritEftirUttekt };
+  window.VisitWorkflowBord = { vidvaranirHeimsoknar, afslattarAtridi, klaraSkyrsluBord, skyrslaArsinsTil };   // próf (affd7ea8)
   console.log('[visit-workflow] installed');
 })();
 /* === END VISIT WORKFLOW v1 === */

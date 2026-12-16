@@ -413,8 +413,27 @@
   // 2026-06-09: shared accessor for the custom inspection date so patches 165
   // (invoice) and 168 (úttektarskýrsla) build the exact same "Framkvæmd í Maí
   // 2026" phrase + exact date from the per-company trip state.
+  // Mánaðarheiti → 0–11 (sama forskeytaregla og viðvaranirnar á skýrslutakkanum); -1 = skilst ekki.
+  const MAN_STUTT = ['jan', 'feb', 'mar', 'apr', 'maí', 'jún', 'júl', 'ágú', 'sep', 'okt', 'nóv', 'des'];
+  function _manNr(heiti) {
+    const s = String(heiti || '').trim().toLowerCase();
+    return s ? MAN_STUTT.findIndex(m => s.indexOf(m) === 0) : -1;
+  }
+  // 16.12.2026: hve gamall má valinn framkvæmdarmánuður vera og samt ráða dagsetningum tækja. Mánuður og dagsetning
+  // lifa í ferðinni milli ára (KEEP í 165/328), svo eldra en þetta er leif frá fyrri heimsókn, ekki þessi skoðun.
+  const MAX_MANUDIR = 9;
+  // Ár framkvæmdarmánaðar: ártal úr dagsetningunni ræður; án þess er mánuður fram í tímann í fyrra (desember unninn,
+  // klárað í janúar) — sama regla og „Merkja skoðun". idag = 'YYYY-MM-DD'.
+  function _skodunAr(ix, dags, idag) {
+    const ty = +idag.slice(0, 4), tm = +idag.slice(5, 7) - 1;
+    const ym = String(dags || '').match(/\b(20\d{2})\b/);
+    if (ym && +ym[1] <= ty + 1) return +ym[1];
+    if (ix > tm && 12 - (ix - tm) <= MAX_MANUDIR) return ty - 1;
+    return ty;
+  }
+
   window.SlokkVisitDate = {
-    get(coId) {
+    get(coId, idag) {
       let st = {};
       try { st = JSON.parse(localStorage.getItem('slokk_trip_' + coId) || '{}'); }
       catch (_) {}
@@ -427,17 +446,42 @@
       // reikningurinn fyrir SÖMU heimsókn fór rétt á 2026, svo staðurinn stóð á
       // „rukkað án skýrslu" með skýrsluna til. Nú þarf 20xx með orðamörkum, og
       // árið verður að vera raunhæft (næsta ár leyft — „byrja á 2027 skýrslunni").
-      const _nowY = new Date().getFullYear();
+      // 16.12.2026: án ártals er desember valinn í janúar DESEMBER Í FYRRA, ekki næsti desember (_skodunAr).
+      const today = String(idag || new Date().toISOString()).slice(0, 10);
+      const ix = _manNr(manudur);
       const ym = dags.match(/\b(20\d{2})\b/);
-      let _y = ym ? +ym[1] : _nowY;
-      if (!(_y >= 2000 && _y <= _nowY + 1)) _y = _nowY;
-      const year = String(_y);
+      const year = String(_skodunAr(ix, ym ? ym[1] : '', today));
       const phrase = manudur ? ('Framkvæmd í ' + manudur + ' ' + year) : '';
       // 2026-06-10: optional free-text invoice line ("Vegna…"). Kept separate
       // from `phrase` so the úttektarskýrsla keeps its Framkvæmd-í-… wording.
       const invoice_text = String(st.invoice_text || '').trim();
-      return { manudur, dags, year, phrase, invoice_text };
-    }
+      return { manudur, dags, year, phrase, invoice_text, ym: String(st.skodun_ym || '') };
+    },
+    // 16.12.2026 (verk affd7ea8 — Agnar: „næsta ársskoðun sé 12 mán frá völdum mánuði í úttektarskýrslu"):
+    // skoðunardagurinn er valinn framkvæmdarmánuður — yfirstandandi mánuður → í dag, annar mánuður → 1. dagur hans
+    // (sama regla og 270 ReportFactsSync). Enginn eða ólæsilegur mánuður → í dag, eins og áður. Mánuður fram í tímann
+    // eða eldri en MAX_MANUDIR ræður EKKI (`hafnad` segir af hverju) — tækin fá þá daginn í dag.
+    // → { sidast, naesta, valinn (annar en í dag), hafnad: ''|'framtid'|'gamall'|'ovist', manudur: -1|0–11 }
+    skodun(coId, idag) {
+      const today = String(idag || new Date().toISOString()).slice(0, 10);
+      const v = this.get(coId, today);
+      const ix = _manNr(v.manudur);
+      let sidast = today, hafnad = '';
+      const tm = +today.slice(5, 7) - 1, medAr = /\b20\d{2}\b/.test(v.dags);
+      if (ix >= 0 && (ix !== tm || medAr)) {
+        // Mánuðurinn lifir í ferðinni milli ára, svo hann bakdagsetur aðeins þegar ÁRIÐ er sannað: ártal í dagsetningunni,
+        // eða skodun_ym (sett þegar mánuðurinn var valinn). „Maí" sem stendur eftir frá í fyrra bakdagsetur þá ekkert.
+        const ym = /^(\d{4})-(\d{2})$/.exec(v.ym);
+        const y = medAr ? +v.year : (ym && +ym[2] === ix + 1 ? +ym[1] : null);
+        const bil = y == null ? null : (+today.slice(0, 4) * 12 + tm) - (y * 12 + ix);
+        if (bil == null) hafnad = 'ovist';
+        else if (bil < 0) hafnad = 'framtid';
+        else if (bil > MAX_MANUDIR) hafnad = 'gamall';
+        else if (bil > 0) sidast = y + '-' + String(ix + 1).padStart(2, '0') + '-01';
+      }
+      return { sidast, naesta: _plusOneYearKeepDay(sidast), valinn: sidast !== today, hafnad, manudur: ix };
+    },
+    manadarnr: _manNr
   };
 
   function tripStateKey(coId) { return 'slokk_trip_' + coId; }
@@ -617,10 +661,10 @@
   // starfsmaðurinn hélt að skoðunin væri skráð: tækin stóðu áfram útrunnin og
   // úttektin taldist óunnin. Skilar núna { n, mistokst, villa } svo kallandinn
   // geti sagt frá. Árangursleiðin er óbreytt.
-  async function advanceInspectionDates(coNafn, coId) {
+  async function advanceInspectionDates(coNafn, coId, idag) {
     const sb = window.DB && window.DB.sb;
     if (!sb || (!coNafn && coId == null)) return { n: 0, mistokst: 0, villa: null };
-    const today = new Date().toISOString().slice(0, 10);
+    const today = idag || new Date().toISOString().slice(0, 10);
     const todayPlus1 = String(+today.slice(0, 4) + 1) + today.slice(4);
     let rows = [];
     try {
@@ -643,16 +687,28 @@
     } catch (e) { return { n: 0, mistokst: 0, villa: (e && e.message) || String(e) }; }
     const SKIP = { loaned: 1, broken: 1, onytt: 1, geymsla: 1, urelt: 1 };
     let n = 0, mistokst = 0, villa = null;
+    // 16.12.2026 (affd7ea8): valinn framkvæmdarmánuður (annar en sá sem er núna) ræður — síðast = sá mánuður,
+    // næst = 12 mánuðum síðar. Sama regla og „Klára heimsókn" (165), svo leiðirnar tvær stangist ekki á.
+    const val = (coId != null && window.SlokkVisitDate && window.SlokkVisitDate.skodun) ? window.SlokkVisitDate.skodun(coId, today) : null;
+    const mark = (val && val.valinn) ? val : null;
     for (const u of rows) {
       const st = String(u.status == null ? '' : u.status).toLowerCase();
       if (SKIP[st]) continue;
-      if (u.last_insp === today) continue; // þegar stimplað í dag
-      const next = _naestaSkodunStodug(u.next_insp, today) || todayPlus1;
-      // Endur-opnun skýrslu (tækið skoðað á síðustu 6 mánuðum og næsta skoðun þegar rétt): ekkert að gera — hvorki ár
-      // bætist við né færist „síðast skoðað" yfir á daginn sem skýrslan var bara opnuð aftur.
-      if (u.next_insp === next && u.last_insp && (Date.parse(today) - Date.parse(u.last_insp)) < 183 * 86400000) continue;
+      let sidast = today, next;
+      if (mark) {
+        // nýrri skoðun (önnur en stimpill dagsins) stendur; þegar rétt → ekkert skrif
+        if (u.last_insp && u.last_insp > mark.sidast && u.last_insp !== today) continue;
+        if (u.last_insp === mark.sidast && u.next_insp === mark.naesta) continue;
+        sidast = mark.sidast; next = mark.naesta;
+      } else {
+        if (u.last_insp === today) continue; // þegar stimplað í dag
+        next = _naestaSkodunStodug(u.next_insp, today) || todayPlus1;
+        // Endur-opnun skýrslu (tækið skoðað á síðustu 6 mánuðum og næsta skoðun þegar rétt): ekkert að gera — hvorki ár
+        // bætist við né færist „síðast skoðað" yfir á daginn sem skýrslan var bara opnuð aftur.
+        if (u.next_insp === next && u.last_insp && (Date.parse(today) - Date.parse(u.last_insp)) < 183 * 86400000) continue;
+      }
       try {
-        const upd = await sb.from('uttaeki').update({ last_insp: today, next_insp: next, status: 'active' }).eq('id', u.id);
+        const upd = await sb.from('uttaeki').update({ last_insp: sidast, next_insp: next, status: 'active' }).eq('id', u.id);
         if (upd && upd.error) {
           mistokst++; villa = villa || (upd.error.message || String(upd.error));
           continue;   // ekkert staðbundið cache heldur — skjárinn má ekki ljúga
@@ -661,12 +717,13 @@
         // uppfæra staðbundið cache svo dagarnir birtist strax
         try {
           const c = (window.DB && DB.cache && Array.isArray(DB.cache.units)) ? DB.cache.units.find(x => x.id === u.id) : null;
-          if (c) { c.last_insp = today; c.next_insp = next; c.status = 'active'; }
+          if (c) { c.last_insp = sidast; c.next_insp = next; c.status = 'active'; }
         } catch (_) {}
       } catch (e) { mistokst++; villa = villa || ((e && e.message) || String(e)); }
     }
     return { n: n, mistokst: mistokst, villa: villa };
   }
+  window._faeraSkodunardaga = (coNafn, coId, idag) => advanceInspectionDates(coNafn, coId, idag);   // próf (affd7ea8)
 
   // 2026-08-17 (ósk Agnars: afslættir sjálfvirkir líka í úttektum): afsláttar-
   // hópur fyrirtækisins (discount_tiers, patch 296/engine) er sóttur einu sinni
@@ -1574,11 +1631,13 @@
     if (manudurInp) {
       const onManudur = () => {
         const st = loadTripState(coId);
+        // 16.12.2026: blur án breytingar (Tab gegnum reitinn) má ekki setja ár þessa dags á mánuð frá í fyrra.
+        const _breytt = String(st.skodun_manudur || '') !== manudurInp.value;
         st.skodun_manudur = manudurInp.value;
         // Halda skodun_ym í takt — „Merkja skoðun"-mánaðarveljarinn (00-legacy)
         // les hann fram yfir nafnið, svo reitirnir tveir mega aldrei ósammælast.
-        const _ix = MONTHS_IS.findIndex(m => m.toLowerCase() === String(manudurInp.value).trim().toLowerCase());
-        if (_ix >= 0) {
+        const _ix = _manNr(manudurInp.value);
+        if (_ix >= 0 && _breytt) {
           const _y = _ix > _mNow ? _yNow - 1 : _yNow;
           st.skodun_ym = _y + '-' + String(_ix + 1).padStart(2, '0');
         }
