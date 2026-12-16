@@ -1277,12 +1277,17 @@
         // í customer_kt-dálkinn, svo walk-in 999999-9999 stóð eftir á reikningnum.
         // Vista hana núna á bandstriks-formi (öll niðurstreymis-lög lesa customer_kt).
         customerKtToSave = cleanKt.replace(/(\d{6})(\d{4})/, '$1-$2');
-        try {
-          const fy = await SB.from('fyrirtaeki').select('id,nafn').eq('kennitala', cleanKt).maybeSingle();
-          if (fy.data) { customerIdToSave = fy.data.id; if (!customerInfo.nafn) customerNafnToSave = fy.data.nafn; }
-          else {
-            const vk = await SB.from('vidskiptavinir').select('id,nafn').eq('kennitala', cleanKt).maybeSingle();
-            if (vk.data) { customerIdToSave = vk.data.id; if (!customerInfo.nafn) customerNafnToSave = vk.data.nafn; }
+        // 16.12.2026 (1b8bb874): leitin bar hreinar tölur saman við dálk með bandstriki og fann aldrei neitt.
+        // Tengi salan þegar við stað stendur sú tenging: kt er forfyllt úr sölunni og getur verið greiðandans.
+        // customer_id vísar á fyrirtaeki(id): aðeins EINKVÆMUR lifandi staður (sama kt getur átt marga staði —
+        // ekki giskað), og id úr vidskiptavinir fer aldrei þangað, aðeins nafnið.
+        if (!customerIdToSave) try {
+          const fy = await SB.from('fyrirtaeki').select('id,nafn').eq('kennitala', customerKtToSave).is('deleted_at', null).limit(2);
+          const ein = fy.data && fy.data.length === 1 ? fy.data[0] : null;
+          if (ein) { customerIdToSave = ein.id; if (!customerInfo.nafn) customerNafnToSave = ein.nafn; }
+          else if (!customerInfo.nafn) {
+            const vk = await SB.from('vidskiptavinir').select('nafn').eq('kennitala', customerKtToSave).limit(1);
+            if (vk.data && vk.data[0]) customerNafnToSave = vk.data[0].nafn;
           }
         } catch (_) {}
       }

@@ -975,10 +975,12 @@
     // ONLY fyrirtaeki ids are valid here — solur.customer_id_fkey enforces
     // fyrirtaeki(id). vidskiptavinir matches keep customer_id=null and rely
     // on customer_kt / customer_nafn for linkage.
-    if (ktClean.length === 10 && !_sale.customer_id) {
+    if (ktClean.length === 10 && ktClean !== '9999999999' && !_sale.customer_id) {
       try {
-        const r = await SB.from('fyrirtaeki').select('id').eq('kennitala', ktClean).maybeSingle();
-        if (r.data && r.data.id) _sale.customer_id = r.data.id;
+        // 16.12.2026 (1b8bb874): dálkurinn geymir bandstrik — hreinar tölur fundu aldrei neitt. Aðeins einkvæmur
+        // lifandi staður; eigi kennitalan fleiri er ekki giskað.
+        const r = await SB.from('fyrirtaeki').select('id').eq('kennitala', ktClean.slice(0, 6) + '-' + ktClean.slice(6)).is('deleted_at', null).limit(2);
+        if (r.data && r.data.length === 1) _sale.customer_id = r.data[0].id;
       } catch (_) {}
     }
 

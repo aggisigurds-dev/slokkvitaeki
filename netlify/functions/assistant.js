@@ -142,7 +142,7 @@ async function keyraTool(name, input) {
     const kt = q.replace(/\D/g, '');
     // Kennitala er 10 stafir — leitum á henni beint, annars á nafni.
     const filt = kt.length === 10
-      ? `kennitala=eq.${kt}`
+      ? `kennitala=eq.${kt.slice(0, 6)}-${kt.slice(6)}`   // dálkurinn geymir bandstrik
       : `nafn=ilike.*${encodeURIComponent(q)}*`;
     const rows = await sb(
       `fyrirtaeki?${filt}&deleted_at=is.null&select=id,nafn,kennitala,simi,farsimi,netfang,heimilisfang,postnumer,er_i_thjonustu&limit=12`
