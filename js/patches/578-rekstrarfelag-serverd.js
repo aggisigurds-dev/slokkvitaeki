@@ -183,7 +183,8 @@
       '._rfsv_h em{font-style:normal;font-weight:500;color:#8a93a1;font-size:11.5px;margin-left:auto}',
       '._rfsv_dauf{color:#5b6472}',
       '._rfsv_skrun{overflow-x:auto;border:1px solid rgba(20,24,34,.16);border-radius:8px;background:#fff;-webkit-overflow-scrolling:touch}',
-      '._rfsv_tbl{display:table!important;width:100%!important;border-collapse:collapse;font-size:12.5px;min-width:420px}',
+      // `.view table{display:block!important;…}` (sameiginlegt farsímasnið) hefur sérhæfni 0,1,1 — þessi slóð 0,3,1 svo taflan verði aftur tafla
+      '._rfsv ._rfsv_skrun table._rfsv_tbl{display:table!important;width:100%!important;max-width:none!important;overflow:visible!important;border-collapse:collapse!important;font-size:12.5px;min-width:420px}',
       '._rfsv_tbl th{background:#232a37;color:#e6edf8;font-weight:700;text-align:left;padding:7px 10px;font-size:11.5px;letter-spacing:.02em;white-space:nowrap}',
       '._rfsv_tbl td{padding:6px 10px;border-top:1px solid rgba(20,24,34,.09)}',
       '._rfsv_tbl .r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}',
