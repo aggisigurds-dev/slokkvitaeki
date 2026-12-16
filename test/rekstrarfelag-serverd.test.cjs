@@ -89,6 +89,32 @@ test('flokkayfirlit hópsins kemur með prósentum', () => {
   assert.equal(k('brunakerfi').pct, 20);
 });
 
+test('sérflokkur kemur sem merki líka þegar DiscountEngine hefur ekki hlaðið sérflokkana (brunakerfi úr tier.extra)', () => {
+  const E2 = hlada().DiscountEngine; // engir sérflokkar skráðir hér
+  const w2 = vm.createContext({ console: { log() {}, warn() {} } });
+  w2.window = w2; w2.self = w2;
+  vm.runInContext(les('js/discount-engine.js'), w2);
+  vm.runInContext(les('js/patches/578-rekstrarfelag-serverd.js'), w2);
+  const x = w2.RekfServerd.reikna({ tier: HOPUR, vorur: [], brunakerfi: BR, E: w2.DiscountEngine });
+  const b = x.flokkar.find((f) => f.key === 'brunakerfi');
+  assert.ok(b);
+  assert.equal(b.pct, 20);
+  assert.equal(x.brunakerfi.linur.find((l) => l.nafn === 'Skoðun á bjöllum / sírenum').verd, 800);
+  assert.ok(E2);
+});
+
+test('langir flokkar (yfir 25 línur) eru samanbrotnir, stuttir opnir', () => {
+  const margar = [];
+  for (let i = 0; i < 30; i++) margar.push({ id: 100 + i, nafn: 'Vara ' + i, flokkur: 'Slökkvitæki', verd_an_vsk: 1000 + i, virkt: true });
+  const h = S.html(S.reikna({ tier: HOPUR, vorur: margar.concat(VORUR), brunakerfi: [], E }), { felag: 'X' });
+  assert.match(h, /30 línur — smelltu til að opna/);
+  assert.match(h, /<h4 class="_rfsv_h">Yfirferð slökkvitækja/);
+});
+
+test('taflan þvingar display:table (þemað setur table{display:block} á prófílnum)', () => {
+  assert.match(les('js/patches/578-rekstrarfelag-serverd.js'), /_rfsv_tbl\{display:table!important/);
+});
+
 test('enginn hópur: skýr skilaboð, ekki tóm tafla', () => {
   const h = S.html(S.reikna({ tier: null, vorur: VORUR, brunakerfi: BR, E }), { felag: 'X' });
   assert.match(h, /Enginn afsláttarhópur/);
