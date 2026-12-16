@@ -117,23 +117,27 @@ samt NÝJA skýrslu og NÝTT PDF svo skjölin segi það sama og salan. Aldrei f
 - Skrifaðu hvað var breytt og hvaða tölur komu út í `krafa_note` (aldrei í `athugasemdir`), keyrðu lokaathugun á ný og segðu Agnari
   gömlu og nýju upphæðina.
 
-## 4c. Hreinsa „í vinnslu" á Þjónustuverkstæðinu (Agnar 16.12.2026: „fara yfir fyrirtækin sem eru í vinnslu … og taka þau út")
+## 4c. „Í vinnslu" á Þjónustuverkstæðinu — LISTA, EKKI AFMERKJA (Agnar 16.12.2026)
+
+**Regla: taktu ekkert félag úr „í vinnslu" fyrr en Agnar hefur factcheckað.** Lota afmerkti 9 félög sem höfðu aðeins flaggið „úttekt hafin"
+og Agnar lét setja þau öll aftur strax: „hafðu þau öll í vinnslu þar til við erum búin að factchecka" — og flaggið segir stundum til um
+vinnu sem er ekki skráð í tækjaskrá (Bolasmiðjan var í vinnslu þann dag). Skortur á skoðun í gögnum er ekki sönnun fyrir því að ekkert sé í gangi.
+
+Það sem þú mátt gera: **lista og flokka**, ekki breyta stöðunni.
 
 Eina reglan um „í vinnslu" er `IVinnslu` (patch 476): flagg („úttekt hafin") EÐA óklárað drög EÐA tæki á verkstæði. Listaðu með
 `ThjonustuVerkstaedi.buckets().vinnsla` og `IVinnslu.astaedur(id)` (lesaðgerð; hlerað skrif í route), berðu saman við `uttaeki.last_insp`
-(2026), `solur`/`customer_documents` á kt og stað, og flokkaðu:
+(2026), `solur`/`customer_documents` á kt og stað, og flokkaðu í töflu til Agnars:
 
-- **Afmerkja (gert):** flaggið er EINA ástæðan, engin tæki skoðuð á árinu, engin drög, ekkert á verkstæði. Þá hefur ekkert verið unnið; félagið
-  fer aftur í „Á dagskrá" ef skoðunarmánuður er kominn. Skrif eins og `unVinnsla` í 190:
-  `AppSettings.save({ arsskodun_customers: { '<id>': { field_inspected_year: 0, sv_force_unstarted: true } } })` — þröngur patch, eitt
-  félag í einu, skráðu gömlu gildin í svarið (afturköllun: `startVinnsla` = `field_inspected_year: 2026, sv_force_unstarted: false`).
-  Staðfestu með nýrri talningu (16.12.2026: 23 → 14 í vinnslu).
-- **Ekki afmerkja (verk eftir):** tæki skoðuð á árinu en engin sala/skýrsla (úttekt ógerð í reikning), óklárað drög, tæki á verkstæði,
-  vinnublað sem bíður samþykkis, sala sem er augljóslega röng (t.d. 4.328 kr fyrir 18 tæki). Þetta fer í töfluna til Agnars með því sem vantar.
+- **Aðeins flagg, engin vinna sjáanleg í gögnum:** tillaga að afmerkingu, en Agnar ákveður. Verði það samþykkt: þröngt skrif eins og `unVinnsla` í 190,
+  `AppSettings.save({ arsskodun_customers: { '<id>': { field_inspected_year: 0, sv_force_unstarted: true } } })`, eitt félag í einu, gömlu gildin skráð
+  í svarið. Afturköllun: `{ field_inspected_year: 2026, sv_force_unstarted: false }` (staðfest 16.12.2026: talning fer aftur í 23/96/515).
+- **Verk eftir:** tæki skoðuð á árinu en engin sala/skýrsla, óklárað drög, tæki á verkstæði, vinnublað sem bíður samþykkis, sala sem er augljóslega
+  röng (t.d. 4.328 kr fyrir 18 tæki).
 - **Rukkað en skýrsla ársins vantar:** ekki nota „Búa til úttektarskýrslu" á gamla úttekt — takkinn skrifar skoðunardagsetningar á tækin
   (Charlize #486/#491, sjá `447a`) og færir `last_insp` á daginn í dag. Bíddu eftir sérleið (tillaga í `docs/UTTEKT-FRA-BLADI.md`) og segðu Agnari.
 - **Búið í ár (`last_year_inspected = 2026`) setur þú aðeins** þegar skoðun ársins er sönnuð (tæki með `last_insp` 2026 OG sala/skjöl) og
-  skýrsla ársins er til; árslásinn hefur áhrif á Ársskoðun og Fjármála-yfirlit.
+  skýrsla ársins er til, og Agnar hefur samþykkt; árslásinn hefur áhrif á Ársskoðun og Fjármála-yfirlit.
 
 ## 5. Skil til Agnars
 
