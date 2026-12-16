@@ -2186,7 +2186,7 @@
           }
           markWorkflowSent(sale, j);
           if (j.fellBackToNonElectronic) synaXmlHofnun(sale, j);
-          else if (window.Toast && Toast.show) Toast.show('🏦 ✓ Krafa send í Payday' + deliveryNote(j));
+          tilkynnaSendingu(sale, j);
           await load(_state.month);
         } catch (e) {
           alert('Payday push villa: ' + (e.message || e));
@@ -2526,10 +2526,26 @@
 
   // Hvernig var afhent — lesið úr payday-push svarinu (delivery/email_used/
   // fellBackToNonElectronic) svo notandinn sjái strax hvert reikningurinn fór.
+  // Barst kúnnanum ekkert? Rafrænu hafnað eða sleppt (eða engin leið) OG enginn póstur. Drög eru ekki sending.
+  function ekkertAfhent(j) { return !!(j && j.mode !== 'draft' && !j.email_used && (j.fellBackToNonElectronic || j.rafraent_sleppt || j.delivery === 'none')); }
+  function oafhentTexti(sale, j) {
+    return '⚠ ' + ((sale && sale.num) || 'Salan') + ': aðeins krafan var stofnuð í banka.\n\nReikningurinn fór EKKI til viðskiptavinarins' +
+      (j && (j.fellBackToNonElectronic || j.rafraent_sleppt) ? ' (rafrænum reikningi er hafnað og ekkert netfang er skráð)' : ' (ekkert netfang er skráð)') +
+      '.\n\nBiddu um netfang, skráðu það á viðskiptavininn og sendu honum reikninginn.';
+  }
+  // Tilkynning eftir staka sendingu. Barst ekkert kúnnanum er sagt það með glugga sem þarf að loka; XML-glugginn
+  // (synaXmlHofnun) sér um það sjálfur nema payday-push hafi sleppt málinu (bord_sleppt → enginn gluggi).
+  function tilkynnaSendingu(sale, j) {
+    if (j.fellBackToNonElectronic && !j.bord_sleppt) return;
+    if (ekkertAfhent(j)) return alert(oafhentTexti(sale, j));
+    if (window.Toast && Toast.show) Toast.show('🏦 ✓ Krafa send í Payday' + deliveryNote(j));
+  }
+
   function deliveryNote(j) {
     if (!j) return '';
-    if (j.fellBackToNonElectronic) return ' — rafrænt hafnað, sent í pósti' + (j.email_used ? ' á ' + j.email_used : '');
-    if (j.rafraent_sleppt) return ' — rafrænt sleppt (kúnni hafnar rafrænu)' + (j.email_used ? ', ✉ ' + j.email_used : ', ⚠ aðeins krafa í banka');
+    if (ekkertAfhent(j)) return ' — ⚠ aðeins krafa stofnuð, reikningurinn fór EKKI til viðskiptavinar. Biddu um netfang og sendu hann';
+    if (j.fellBackToNonElectronic) return j.mode === 'draft' ? ' — rafrænt hafnað, stofnað sem drög (ekkert sent)' : ' — rafrænt hafnað, sent í pósti á ' + j.email_used;
+    if (j.rafraent_sleppt) return ' — rafrænt sleppt (kúnni hafnar rafrænu)' + (j.email_used ? ', ✉ ' + j.email_used : '');
     if (j.delivery === 'both') return ' — ⚡ rafrænt + ✉ ' + (j.email_used || 'póstafrit');
     if (j.delivery === 'electronic') return ' — ⚡ rafrænt (ekkert póstafrit)';
     if (j.delivery === 'email') return ' — ✉ ' + (j.email_used || 'tölvupóstur');
@@ -2612,8 +2628,9 @@
     const paydayUrl = created && created.id ? 'https://app.payday.is/is/invoice/' + encodeURIComponent(created.id) + '/' : null;
     const hvad = j.retriedWithoutElectronic
       ? 'Enginn reikningur var búinn til — salan er EKKI merkt send. Athugaðu í Payday.'
-      : 'Reikningur' + (nr ? ' ' + nr : '') + ' fór ÁN XML'
-        + (j.mode === 'draft' ? ' — sem drög.' : j.email_used ? ' — sendur í pósti á ' + j.email_used + '.' : ' — enginn tölvupóstur fór, aðeins krafa í netbanka.');
+      : (j.mode !== 'draft' && !j.email_used)
+        ? 'Aðeins krafan fór í netbanka. Reikningur' + (nr ? ' ' + nr : '') + ' fór EKKI til viðskiptavinarins (ekkert netfang skráð). Biddu um netfang og sendu hann.'
+        : 'Reikningur' + (nr ? ' ' + nr : '') + ' fór ÁN XML' + (j.mode === 'draft' ? ' — sem drög.' : ' — sendur í pósti á ' + j.email_used + '.');
     const rad = document.createElement('div');
     rad.className = '_ky-xml-rad';
     rad.style.cssText = 'border:1px solid #fecaca;background:#fef2f2;border-radius:8px;padding:10px 12px;margin:8px 0;font-size:13px;line-height:1.45';
@@ -3371,6 +3388,12 @@
     reitur.innerHTML = '<b>⏳ Sendi kröfu ' + esc(num || '') + ' í Payday…</b>';
     return sendaStrax(num, id).then((res) => {
       if (res && res.ok) {
+        // Barst ekkert kúnnanum er reiturinn gulur og segir það; grænt „✓ send" aðeins þegar reikningurinn fór eitthvað.
+        if (res.oafhent) {
+          stilla('#fffbeb', '#f59e0b', '#78350f');
+          reitur.innerHTML = '<b>⚠ Krafa ' + esc(res.num || num || '') + ': aðeins krafan var stofnuð í banka.</b><br>Reikningurinn fór EKKI til viðskiptavinarins. Biddu um netfang, skráðu það og sendu honum reikninginn.';
+          return res;
+        }
         stilla('#ecfdf5', '#6ee7b7', '#065f46');
         reitur.innerHTML = '<b>🏦 ✓ Krafa ' + esc(res.num || num || '') + ' send í Payday</b>' + esc(res.afhent || '');
         if (window.Toast && Toast.show) Toast.show('🏦 ✓ Krafa ' + (res.num || num || '') + ' send í Payday' + (res.afhent || ''), 'success');
@@ -3415,7 +3438,7 @@
       markWorkflowSent(sale, j);
       if (j.fellBackToNonElectronic) synaXmlHofnun(sale, j);
       try { refreshBadge(); } catch (_) {}
-      return { ok: true, num: sale.num, id: sale.id, afhent: deliveryNote(j) };
+      return { ok: true, num: sale.num, id: sale.id, afhent: deliveryNote(j), oafhent: ekkertAfhent(j) };
     } catch (e) {
       return { ok: false, num: sale.num, id: sale.id, af: e.message || String(e) };
     }
