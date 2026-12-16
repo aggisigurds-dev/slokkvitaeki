@@ -303,6 +303,8 @@
           skodunaradili: String(opts.texti.skodunaradili || '').slice(0, 200), undirritun: String(opts.texti.undirritun || '').slice(0, 200),
         } : undefined
       };
+      // 16.12.2026 (579): aukareitir frá kallanda (t.d. tilbod_id + hash á afriti tilboðs) — aldrei yfir reit sem þegar er settur
+      if (opts && opts.extra && typeof opts.extra === 'object') Object.keys(opts.extra).forEach(k => { if (meta[k] === undefined) meta[k] = opts.extra[k]; });
       const list = getCompanyAttachments(coId);
       list.unshift(meta);
       await saveCompanyAttachments(coId, list);
