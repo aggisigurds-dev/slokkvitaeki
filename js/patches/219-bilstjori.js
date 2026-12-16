@@ -58,16 +58,18 @@
     }
   })();
   const DRIVER_LINK = () => location.origin + '/app/bilstjori/';
-  const ZOOM_KEY = 'sk_bs_zoom';
+  const ZOOM_KEY = 'sk_bs_zoom';   // eldra val eins tækis, aðeins lesið sem upphafsgildi
   function getBsZoom() {
     try {
-      const n = parseInt(localStorage.getItem(ZOOM_KEY) || '100', 10);
+      const gamalt = localStorage.getItem(ZOOM_KEY) || '100';
+      const n = parseInt(window.Vidmot ? Vidmot.lesaTaeki('bilstjori.zoom', gamalt) : gamalt, 10);
       return Number.isFinite(n) ? Math.max(85, Math.min(150, n)) : 100;
     } catch (_) { return 100; }
   }
-  function applyBsZoom(pct) {
+  function applyBsZoom(pct, valid) {
     const z = Math.max(85, Math.min(150, Math.round(pct / 5) * 5));
-    try { localStorage.setItem(ZOOM_KEY, String(z)); } catch (_) {}
+    // Aðeins raunverulegt val notandans er vistað (472: á þjóni, eins á öllum tækjum í sama tækjaflokki).
+    if (valid && window.Vidmot) Vidmot.setjaTaeki('bilstjori.zoom', z);
     if (document.body.classList.contains('bs-active') || LOCKED) {
       document.documentElement.style.zoom = z === 100 ? '' : String(z / 100);
     }
@@ -91,7 +93,7 @@
       if (btn._zBound) return; btn._zBound = true;
       btn.addEventListener('click', () => {
         const dz = parseInt(btn.dataset.dz || '0', 10);
-        applyBsZoom(dz === 0 ? 100 : getBsZoom() + dz);
+        applyBsZoom(dz === 0 ? 100 : getBsZoom() + dz, true);
       });
     });
   }

@@ -230,10 +230,15 @@
 
   let opnir = new Set();     // hópar sem sýna tækin sín (lifir milli endurteikninga)
   const MODES = ['vinnublad', 'hopar', 'taeki'];
-  let syna = (() => {
-    try { const s = localStorage.getItem('sk_bs_syna'); if (MODES.includes(s)) return s; } catch (_) {}
-    return innerWidth < 900 ? 'vinnublad' : 'hopar';
-  })();
+  // Valin sýn er á þjóninum (472 Vidmot); gamli lykillinn 'sk_bs_syna' er aðeins lesinn sem upphafsgildi.
+  function lesaSyn() {
+    let gamalt = null;
+    try { gamalt = localStorage.getItem('sk_bs_syna'); } catch (_) {}
+    const s = window.Vidmot ? Vidmot.lesaTaeki('bilstjori.syn', gamalt) : gamalt;
+    return MODES.includes(s) ? s : (innerWidth < 900 ? 'vinnublad' : 'hopar');
+  }
+  function vistaSyn() { if (window.Vidmot) Vidmot.setjaTaeki('bilstjori.syn', syna); }
+  let syna = lesaSyn();
   let bid = false;           // „Haka við öll“ í gangi
 
   function ensureBox(units) {
@@ -278,7 +283,7 @@
         if (Math.abs(dx) > 52 && Math.abs(dx) > Math.abs(dy) * 1.5) {
           const i = MODES.indexOf(syna);
           const ni = Math.max(0, Math.min(MODES.length - 1, i + (dx < 0 ? 1 : -1)));
-          if (ni !== i) { syna = MODES[ni]; try { localStorage.setItem('sk_bs_syna', syna); } catch (_) {} teikna(); }
+          if (ni !== i) { syna = MODES[ni]; vistaSyn(); teikna(); }
         }
       }, { passive: true });
     }
@@ -286,6 +291,7 @@
   }
 
   function teikna() {
+    syna = lesaSyn();   // val af annarri vél tekur gildi við næstu teikningu
     const ae = document.activeElement;
     if (ae && ae.classList && ae.classList.contains('vb-note')) return;
     const sheet = document.querySelector('._bs-sheet');
@@ -411,7 +417,7 @@
     const b = e.target.closest('[data-hp]'); if (!b) return;
     e.stopPropagation();
     const a = b.dataset.hp, key = b.dataset.key;
-    if (a === 'syn') { syna = b.dataset.v; try { localStorage.setItem('sk_bs_syna', syna); } catch (_) {} teikna(); return; }
+    if (a === 'syn') { syna = b.dataset.v; vistaSyn(); teikna(); return; }
     if (a === 'vbdel') {
       const units = document.getElementById('_bs-units');
       const t = lesa(units).find(x => x.id && x.id === b.dataset.uid);

@@ -101,8 +101,13 @@ const BANN = [
 // 23.11.2026: slokkvitaeki ls 92 -> 93. Nýi lykillinn er `_slokk_gc_stamp` (js/patches/156-geocode-prewarm.js, saekjaBreytt): stimpill á SÍÐUSTU umferð
 //   sem sótti breytt hnit úr geocode_cache (updated_at). Hann er bendill í skyndiminni þessarar vélar (_slokk_gc), ekki staða gagna: hnitin sjálf og
 //   updated_at búa í töflunni á þjóninum, og tapist stimpillinn sækir vélin aftur frá 2026-11-23 — idempotent. Sami flokkur og `_slokk_gc_synced_v1`.
+// 16.12.2026 (verk 840ed3ce): slokkvitaeki ls stóð í 100. Sex viðmótsval sem lifðu aðeins í einu tæki (aðdráttur
+//   bílstjóra og kerfisskoðunar, sýn bílstjóra, táknastærð teikninga, aðdráttarpillan) fóru á þjóninn (472 Vidmot).
+//   93 -> 95, tveir lyklar sem eiga að vera: `sk_ut_lock_` (hraðreitur; 227 speglar læsinguna milli véla gegnum
+//   AppSettings.inspection_trips — talinn nýr aðeins af því nafnið stendur nú beint í kallinu) og
+//   `slokk_workshop_shtab` (hvaða dálkur er opinn í þessum flipa, tímabundin staða skv. reglunni 15.10.2026).
 // Hækkað af því lyklarnir standast regluna, ekki til að fá grænt.
-const GRUNNLINA = { brunaholf: { ls: 41, ui: 53 }, slokkvitaeki: { ls: 93, ui: 0 } };
+const GRUNNLINA = { brunaholf: { ls: 41, ui: 53 }, slokkvitaeki: { ls: 95, ui: 0 } };
 
 function walk(d, out) {
   for (const e of fs.readdirSync(d, { withFileTypes: true })) {

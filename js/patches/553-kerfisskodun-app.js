@@ -147,13 +147,14 @@
 
   function getZoom() {
     try {
-      const n = parseInt(localStorage.getItem(ZOOM_KEY) || '100', 10);
+      const gamalt = localStorage.getItem(ZOOM_KEY) || '100';   // eldra val eins tækis, upphafsgildi
+      const n = parseInt(window.Vidmot ? Vidmot.lesaTaeki('kerfisskodun.zoom', gamalt) : gamalt, 10);
       return Number.isFinite(n) ? Math.max(85, Math.min(150, n)) : 100;
     } catch (_) { return 100; }
   }
-  function applyZoom(pct) {
+  function applyZoom(pct, valid) {
     const z = Math.max(85, Math.min(150, Math.round(pct / 5) * 5));
-    try { localStorage.setItem(ZOOM_KEY, String(z)); } catch (_) {}
+    if (valid && window.Vidmot) Vidmot.setjaTaeki('kerfisskodun.zoom', z);   // aðeins val notandans er vistað (472)
     if (document.body.classList.contains('ks-active') || LOCKED) {
       document.documentElement.style.zoom = z === 100 ? '' : String(z / 100);
     }
@@ -178,7 +179,7 @@
       if (b._zBound) return; b._zBound = true;
       b.addEventListener('click', () => {
         const dz = parseInt(b.dataset.dz || '0', 10);
-        applyZoom(dz === 0 ? 100 : getZoom() + dz);
+        applyZoom(dz === 0 ? 100 : getZoom() + dz, true);
       });
     });
   }

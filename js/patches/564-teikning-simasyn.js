@@ -25,13 +25,14 @@
 
   function getScale() {
     try {
-      const n = parseFloat(localStorage.getItem(LS_SCALE) || String(DEF_SCALE));
+      const gamalt = localStorage.getItem(LS_SCALE) || String(DEF_SCALE);   // eldra val eins tækis, upphafsgildi
+      const n = parseFloat(window.Vidmot ? Vidmot.lesaTaeki('teikning.takn-staerd', gamalt) : gamalt);
       return Number.isFinite(n) ? Math.max(0.25, Math.min(1.15, n)) : DEF_SCALE;
     } catch (_) { return DEF_SCALE; }
   }
   function setScale(v) {
     const c = Math.round(Math.max(0.25, Math.min(1.15, v)) * 100) / 100;
-    try { localStorage.setItem(LS_SCALE, String(c)); } catch (_) {}
+    if (window.Vidmot) Vidmot.setjaTaeki('teikning.takn-staerd', c);
     updateBarUi();
     redrawPlan();
     return c;
