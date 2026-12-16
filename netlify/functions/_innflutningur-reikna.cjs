@@ -274,7 +274,40 @@ function heimildaLeit(row) {
   }
   return { refs, banki, upphaedir };
 }
-function heimildir(row, vidhengi, bankarnir) {
+// ── Bankafærslur sendingar ─────────────────────────────────────────────────────────────────────────────────────────
+// Færslurnar búa á tveimur stöðum: eldri innlestur (bank_transactions, hætti 15.06.2026) og bókhaldið
+// (bok_bankafaerslur). Aðeins NÁKVÆM upphæð (eða „bankafærsla N") tengist. Greiðsla sem munar litlu er sýnd sem
+// „líkleg, óstaðfest" með mismuninum og aldrei talin staðfest.
+const vikmork = (kr) => Math.max(1000, Math.round(kr * 0.02));
+const DAGUR = 864e5;
+function bankafaerslur(gamlar, bokin) {
+  const a = (gamlar || []).map((b) => ({ id: 'b:' + b.id, dags: b.trans_date, upphaed: Number(b.amount), texti: [b.description, b.text].filter(Boolean).join(' · ') }));
+  const sed = new Set(a.map((x) => x.dags + '|' + Math.round(x.upphaed)));   // sama greiðslan í báðum töflum telst einu sinni
+  const n = (bokin || []).map((b) => ({ id: 'k:' + b.id, dags: b.bokunardagur, upphaed: Number(b.upphaed), texti: [b.motadili, b.skyring, b.skyring_greidslu].filter(Boolean).join(' · ') }))
+    .filter((x) => !sed.has(x.dags + '|' + Math.round(x.upphaed)));
+  return a.concat(n).map((x) => ({ ...x, texti: x.texti.slice(0, 120) }));
+}
+// Færsla innan `fyrir` daga á undan og `eftir` daga á eftir tollafgreiðsludegi (sé hann skráður).
+function iGlugga(f, dags, fyrir, eftir) {
+  if (!dags || !f.dags) return true;
+  const d = (Date.parse(f.dags) - Date.parse(dags)) / DAGUR;
+  return d >= -fyrir && d <= eftir;
+}
+const ALMENN = new Set(['FREIGHT', 'CHARGE', 'TRANSPORT', 'CUSTOM', 'REIKNINGUR', 'REIKNING', 'SKULDFÆRSLA', 'TOLLSKÝRSLA', 'FLUTNINGUR']);
+const nafnaord = (texti) => [...String(texti || '').matchAll(/\p{Lu}\p{L}{3,}/gu)].map((m) => norm(m[0].replace(/s$/, ''))).filter((w) => w.length >= 4 && !ALMENN.has(w));
+const TOLLLIDUR = /toll|aðflutn|skuldfærsl|vsk við innflutning/i;
+const TOLLGREIDSLA = /ríkissj|toll|aðflutn|skatt/i;
+// Líklegasta greiðslan sem stemmir EKKI upp á krónu: innan vikmarka, í tímaglugga, og annaðhvort nánast sama
+// upphæð (0,1%), nafn mótaðilans í textanum eða tollgreiðsla á móti tollliðum.
+function liklegGreidsla(u, faerslur, { ord, toll, dags }) {
+  return faerslur.filter((f) => f.upphaed < 0 && iGlugga(f, dags, 90, 120))
+    .map((f) => ({ faersla: f, mismunur: Math.round(-f.upphaed) - u.kr }))
+    .filter((x) => x.mismunur !== 0 && Math.abs(x.mismunur) <= vikmork(u.kr))
+    .filter((x) => Math.abs(x.mismunur) <= u.kr * 0.001 || ord.some((w) => norm(x.faersla.texti).includes(w)) || (toll && TOLLGREIDSLA.test(x.faersla.texti)))
+    .sort((a, b) => Math.abs(a.mismunur) - Math.abs(b.mismunur))[0] || null;
+}
+
+function heimildir(row, vidhengi, faerslur) {
   const s = hreinsa(row);
   const leit = heimildaLeit(row);
   const sed = new Set();
@@ -293,17 +326,29 @@ function heimildir(row, vidhengi, bankarnir) {
     if (ordin.length && l.some((d) => ordin.includes(d.tegund))) l = l.filter((d) => ordin.includes(d.tegund));
     return [...new Set(l)].map((d) => d.id);
   });
-  const faerslur = (bankarnir || []).map((b) => ({ id: b.id, dags: b.trans_date, upphaed: Number(b.amount), texti: [b.description, b.text].filter(Boolean).join(' · ').slice(0, 120) }));
-  const bankiFyrir = (u) => faerslur.filter((b) => Math.round(-b.upphaed) === u.kr).map((b) => b.id);
+  const allar = faerslur || [];
+  const nakvaemar = (u) => allar.filter((b) => Math.round(-b.upphaed) === u.kr && iGlugga(b, s.dags, 200, 200)).map((b) => b.id);
+  const numeradar = leit.banki.map((n) => 'b:' + n).filter((id) => allar.some((b) => b.id === id));
+  const vorurBanki = [...new Set([...numeradar, ...leit.upphaedir.filter((u) => u.hvad === 'vorur').flatMap(nakvaemar)])];
+  const stadfest = new Set([...numeradar, ...leit.upphaedir.flatMap(nakvaemar)]);
   const texti = [s.tilvisun, s.athugasemd].join(' ');
-  const vorurBanki = [...new Set([...leit.banki.filter((n) => faerslur.some((b) => b.id === n)), ...leit.upphaedir.filter((u) => u.hvad === 'vorur').flatMap(bankiFyrir)])];
   // Skjal sem athugasemdin kallar proforma ber það heiti, hvernig sem skráin heitir.
   const proforma = tilvisanir(texti).filter((x) => x.proforma).flatMap((x) => passar(x.ref)).map((d) => { d.tegund = 'Proforma'; return d.id; });
   const vantarSkjal = leit.refs.filter((r) => !passar(r).length);
-  const vantarGreidslu = leit.upphaedir.filter((u) => u.hvad !== 'vorur' && oll.some((d) => (d.tegund === 'Reikningur' || d.tegund === 'Skuldfærsla') && norm(d.nafn).includes(norm(u.hvad))) && !bankiFyrir(u).length)
-    .map((u) => ({ ref: u.hvad, kr: u.kr }));
-  if (s.vorur_isk > 0 && !vorurBanki.length) vantarGreidslu.unshift({ ref: 'vörur', kr: Math.round(s.vorur_isk) });
-  return { skjol: oll, banki: faerslur, vorur: { banki: vorurBanki, skjol: [...new Set(proforma)] }, lidir, vantar_skjal: vantarSkjal, vantar_greidslu: vantarGreidslu };
+  // Greiðslur sem vantar staðfestingu: vörurnar og hver reikningur / skuldfærsla sem sendingin vísar í.
+  const obundnar = allar.filter((b) => !stadfest.has(b.id));
+  const liklegar = [];
+  const vantarGreidslu = [];
+  const vanta = leit.upphaedir.filter((u) => u.hvad !== 'vorur' && oll.some((d) => (d.tegund === 'Reikningur' || d.tegund === 'Skuldfærsla') && norm(d.nafn).includes(norm(u.hvad))) && !nakvaemar(u).length);
+  if (s.vorur_isk > 0 && !vorurBanki.length) vanta.unshift({ hvad: 'vorur', kr: Math.round(s.vorur_isk) });
+  for (const u of vanta) {
+    const linur = u.hvad === 'vorur' ? [s.birgir] : s.kostnadur.filter((k) => tilvisanir(k.heiti).some((x) => x.ref === u.hvad)).map((k) => k.heiti);
+    const x = liklegGreidsla(u, obundnar.filter((b) => !liklegar.some((l) => l.faersla.id === b.id)), { ord: linur.flatMap(nafnaord), toll: u.hvad !== 'vorur' && linur.some((h) => TOLLLIDUR.test(h)) && oll.some((d) => d.tegund === 'Skuldfærsla' && norm(d.nafn).includes(norm(u.hvad))), dags: s.dags });
+    const ref = u.hvad === 'vorur' ? 'vörur' : u.hvad;
+    if (x) liklegar.push({ ref, kr: u.kr, mismunur: x.mismunur, faersla: x.faersla });
+    else vantarGreidslu.push({ ref, kr: u.kr });
+  }
+  return { skjol: oll, banki: allar.filter((b) => stadfest.has(b.id)), liklegar, vorur: { banki: vorurBanki, skjol: [...new Set(proforma)] }, lidir, vantar_skjal: vantarSkjal, vantar_greidslu: vantarGreidslu };
 }
 
-module.exports = { tilvisanir, heimildaLeit, heimildir, skjalTegund, hreinsa, reikna, aVorur, medalverd, aaetlun, hreyfingar, tala, TEGUNDIR, SKIPTING, KAUPVERD_VAL };
+module.exports = { tilvisanir, heimildaLeit, heimildir, bankafaerslur, vikmork, skjalTegund, hreinsa, reikna, aVorur, medalverd, aaetlun, hreyfingar, tala, TEGUNDIR, SKIPTING, KAUPVERD_VAL };

@@ -3,7 +3,7 @@
 //
 //   GET  /api/innflutningur                                   → { sendingar[], vorur[] }  (hver sending ber `reikningur`)
 //   GET  /api/innflutningur?vara=<id>                         → { vara, hreyfingar[], sala[] }  hreyfingalisti einnar vöru
-//   GET  /api/innflutningur?heimildir=<id>                    → skjöl póstsins og bankafærslur sem sendingin vísar í
+//   GET  /api/innflutningur?heimildir=<id>                    → skjöl póstsins og bankafærslur (báðar töflur) sendingarinnar
 //   POST { action:'vista', sending:{ id?, updated_at?, … } }  → { sending }   drög; ný röð ef ekkert id
 //   POST { action:'eyda', id }                                → { ok }        aðeins drög
 //   POST { action:'faera', id, val, forskoda?, omaelt_ok? }   → { aaetlun } / { sending, faersla }
@@ -189,13 +189,20 @@ async function heimildirSendingar(id) {
   if (!row) return P.json(404, { error: 'Sendingin fannst ekki' });
   const leit = R.heimildaLeit(row);
   const mynstur = leit.refs.map((r) => 'filename.ilike.*' + encodeURIComponent((r.match(/[\p{L}\p{N}]+/gu) || []).join('*')) + '*');
-  const bankaSiur = leit.banki.map((n) => `id.eq.${n}`).concat(leit.upphaedir.map((u) => `amount.eq.-${u.kr}`));
-  const [vidhengi, banki, nyjast] = await Promise.all([
+  // Tvær bankatöflur: bank_transactions (hætti 15.06.2026) og bok_bankafaerslur (bókhaldið). Sótt með vikmörkum svo
+  // líkleg greiðsla sjáist líka; heimildir() tengir aðeins nákvæma upphæð.
+  const bil = (dalkur) => leit.upphaedir.map((u) => `and(${dalkur}.gte.-${u.kr + R.vikmork(u.kr)},${dalkur}.lte.-${u.kr - R.vikmork(u.kr)})`);
+  const gamlar = leit.banki.map((n) => `id.eq.${n}`).concat(bil('amount'));
+  const nyjar = bil('upphaed');
+  const [vidhengi, banki, bokin, sidastaGamla, sidastaNyja] = await Promise.all([
     mynstur.length ? sb(`postur_vidhengi?or=(${mynstur.join(',')})&select=id,filename,size,sha256,received_at,folder&limit=200`) : [],
-    bankaSiur.length ? sb(`bank_transactions?or=(${bankaSiur.join(',')})&select=id,trans_date,amount,description,text&limit=50`) : [],
+    gamlar.length ? sb(`bank_transactions?or=(${gamlar.join(',')})&select=id,trans_date,amount,description,text&order=trans_date.desc&limit=200`) : [],
+    nyjar.length ? sb(`bok_bankafaerslur?or=(${nyjar.join(',')})&select=id,bokunardagur,upphaed,motadili,skyring,skyring_greidslu&order=bokunardagur.desc&limit=500`) : [],
     sb('bank_transactions?select=trans_date&order=trans_date.desc&limit=1'),
+    sb('bok_bankafaerslur?select=bokunardagur&order=bokunardagur.desc&limit=1'),
   ]);
-  return P.json(200, { ...R.heimildir(row, vidhengi || [], banki || []), banki_nair_til: (nyjast && nyjast[0] && nyjast[0].trans_date) || null });
+  const nairTil = [sidastaGamla && sidastaGamla[0] && sidastaGamla[0].trans_date, sidastaNyja && sidastaNyja[0] && sidastaNyja[0].bokunardagur].filter(Boolean).sort().pop() || null;
+  return P.json(200, { ...R.heimildir(row, vidhengi || [], R.bankafaerslur(banki, bokin)), banki_nair_til: nairTil });
 }
 
 exports.handler = async (event) => {

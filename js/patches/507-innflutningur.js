@@ -75,16 +75,18 @@
   }
   const skjalTakki = (d, stutt) => `<button type="button" class="innf-heim-btn" data-adgerd="skjal" data-i="${Number(d.id)}" title="${esc(d.nafn)}${d.mottekid ? ' · ' + esc(dags(d.mottekid)) : ''}">${esc(d.tegund)}${stutt ? '' : ' · ' + esc(d.nafn)}</button>`;
   const bankaMerki = (b) => `<span class="innf-heim-banki" title="${esc(b.texti)}">Banki ${esc(dags(b.dags))} · ${kr(b.upphaed)}</span>`;
+  // Greiðsla sem stemmir ekki upp á krónu er aldrei sýnd sem staðfest: „líkleg, óstaðfest" með mismuninum.
+  const liklegMerki = (l) => `<span class="innf-heim-likleg">Líkleg, óstaðfest (${esc(l.ref)} ${kr(l.kr)}): banki ${esc(dags(l.faersla.dags))} · ${kr(l.faersla.upphaed)} · ${esc(l.faersla.texti)} · mismunur ${l.mismunur > 0 ? '+' : ''}${kr(l.mismunur)}</span>`;
   function heimHtml(h, stadur) {
     const g = h && h.gogn;
     if (!g) return stadur === 'oll' ? `<span class="innf-daufur">${esc(h && h.villa ? h.villa : 'Sæki heimildir…')}</span>` : '';
     const skjal = (id) => g.skjol.find((d) => d.id === id);
-    if (stadur === 'vorur') return g.vorur.banki.map((id) => bankaMerki(g.banki.find((b) => b.id === id))).join('') + g.vorur.skjol.map((id) => skjalTakki(skjal(id), true)).join('');
+    if (stadur === 'vorur') return g.vorur.banki.map((id) => bankaMerki(g.banki.find((b) => b.id === id))).join('') + (g.liklegar || []).filter((l) => l.ref === 'vörur').map(liklegMerki).join('') + g.vorur.skjol.map((id) => skjalTakki(skjal(id), true)).join('');
     if (stadur.startsWith('k')) return (g.lidir[Number(stadur.slice(1))] || []).map((id) => skjalTakki(skjal(id), true)).join('');
     const banki = g.banki.map(bankaMerki).join('');
-    const vantar = (g.vantar_skjal || []).map((r) => `<span class="innf-heim-vantar">Skjal fyrir ${esc(r)} fannst ekki í póstinum</span>`).join('')
+    const vantar = (g.liklegar || []).map(liklegMerki).join('') + (g.vantar_skjal || []).map((r) => `<span class="innf-heim-vantar">Skjal fyrir ${esc(r)} fannst ekki í póstinum</span>`).join('')
       + (g.vantar_greidslu || []).map((v) => `<span class="innf-heim-vantar">Greiðsla ${kr(v.kr)} (${esc(v.ref)}) fannst ekki í bankagögnunum${g.banki_nair_til ? ' (ná til ' + esc(dags(g.banki_nair_til)) + ')' : ''}</span>`).join('');
-    return (g.skjol.length || g.banki.length ? g.skjol.map((d) => skjalTakki(d, false)).join('') + banki
+    return (g.skjol.length || g.banki.length || (g.liklegar || []).length ? g.skjol.map((d) => skjalTakki(d, false)).join('') + banki
       : '<span class="innf-daufur">Ekkert fannst. Skrifaðu skjalanúmer (og „bankafærsla N") í athugasemd eða heiti liðanna.</span>') + vantar;
   }
   const heimReitur = (s, stadur) => `<div class="innf-heim" data-heim="${stadur}">${heimHtml(_heim[s.id], stadur)}</div>`;
@@ -183,6 +185,7 @@
       `${V}-heim-btn{display:inline-flex!important;align-items:center;max-width:100%;height:26px!important;min-height:26px!important;padding:0 8px!important;border-radius:4px!important;border:1px solid rgba(20,24,34,.18)!important;background:${SILVER}!important;color:#141822!important;font-family:${MONO}!important;font-size:11.5px!important;font-weight:700!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;text-transform:none;width:auto!important}`,
       `html[data-viewmode="mobile"] ${V}-heim-btn,body.appmode ${V}-heim-btn{height:44px!important;min-height:44px!important}`,
       `${V}-heim-banki{display:inline-flex;align-items:center;min-height:24px;padding:0 8px;border-radius:4px;background:#eef1f6;border:1px solid rgba(20,24,34,.14);font-family:${MONO};font-size:11.5px;color:#141822;max-width:100%;overflow-wrap:anywhere}`,
+      `${V}-heim-likleg{display:inline-flex;align-items:center;max-width:100%;min-height:24px;padding:2px 8px;border-radius:4px;background:#fff;border:1px dashed #b7791f;color:#6b4700;font-size:11.5px;font-weight:600;overflow-wrap:anywhere}`,
       `${V}-heim-vantar{display:inline-flex;align-items:center;min-height:24px;padding:2px 8px;border-radius:4px;background:#fff4e0;border:1px solid #e0a93e;color:#845400;font-size:11.5px;font-weight:600}`,
       `${V}-tala{font-family:${DISPLAY};font-weight:800;font-size:30px;line-height:1;color:#fff;font-variant-numeric:lining-nums;margin-left:auto;white-space:nowrap}`,
       `${V}-tala span{font-size:15px;font-weight:700;margin-left:6px;color:#c9ced8}`,
