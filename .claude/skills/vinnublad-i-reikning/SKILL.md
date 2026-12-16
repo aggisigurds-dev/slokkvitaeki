@@ -66,10 +66,14 @@ Hver blokk verður ein röð í `vinnublad_utklippur` (`fyrirtaeki_id, ar, titil
 5. Sást mistök: eyðing á röð krefst þess að notandinn svari staðfestingarglugga SQL-tólsins; sé enginn við stoppar tólið
    og má ekki kalla aftur í sömu umferð — segðu honum það og bíddu.
 
-**Sjá niðurstöðuna:** Þjónustuverkstæði → takkinn **„Vinnublöð N"** efst (næst Listi/Breitt/Spjöld). Hann sýnir ÖLL félög með
-útklippu, nýjasta efst og opna, óháð því hvort félagið er í vinnslu, á dagskrá, búið eða utan borðsins, með merki um stöðu og
-„sett inn dd.mm.áááá". Annars sést útklippan aðeins á spjöldum í vinnslu (Spjöld/Breitt). Valið er samstillt milli véla (Vidmot
-`verkstaedi.vinnublad`). Patch 190.
+**Sjá niðurstöðuna:** Þjónustuverkstæði → takkinn **„Vinnublöð N"** efst (næst Listi/Breitt/Spjöld). N er fjöldi félaga með OPIÐ
+vinnublað. Hann sýnir félög með útklippu, nýjasta efst og opna, óháð því hvort félagið er í vinnslu, á dagskrá, búið eða utan
+borðsins, með merki um stöðu og „sett inn dd.mm.áááá". Annars sést útklippan aðeins á spjöldum í vinnslu (Spjöld/Breitt). Valið er
+samstillt milli véla (Vidmot `verkstaedi.vinnublad`). Patch 190.
+
+**Búin vinnublöð eru falin (Agnar 16.12.2026: „done, og eru hidden, en hægt að kalla þau fram").** Útklippa með `stada = 'samthykkt'`
+sést hvorki á spjöldum né í yfirlitinu. Í yfirlitinu er hnappurinn **„Sýna búin (M)"** sem kallar þau fram (merkt „Búið"; „Fela búin"
+fer til baka; Vidmot `verkstaedi.vinnublad_bin`). Ekkert er fjarlægt úr töflunni.
 
 ## 4. Fullklára reikninginn (sala-reikningar)
 
@@ -89,6 +93,47 @@ endurgera, kt-flutningur, bæta tækjum við, **lokaathugun síðast**). Það s
   `HUB_USER=<kaka lotunnar> node --require ./tools/_sb-preload.cjs tools/reikningur-lokaathugun.cjs R-xxxxxx` — útgangur 0 =
   stemmir. Segðu Agnari hvað var keyrt og hvað kom út; sé eitthvað óprófað, segðu það.
 - Staðfestu í Kröfu yfirliti að röðin sé þar **ósend** með Senda/Reikningur/Skýrsla-tökkum.
+- **Lokaðu blaðinu:** þegar lokaathugun stemmir (eða blaðið reyndist þegar rukkað) skaltu merkja útklippuna BÚNA:
+  `update vinnublad_utklippur set stada = 'samthykkt', magn = magn || ' → reikningur R-xxxxxx' where id = …` (þegar rukkað:
+  `' — ÞEGAR RUKKAÐ: R-xxxxxx (sent dd.mm.), engin ný úttekt gerð'`). Þá fellur hún af Þjónustuverkstæðinu en er enn til og
+  kölluð fram með „Sýna búin". Útklippa sem bíður ákvörðunar helst `bidur_samthykkis` (sést áfram).
+
+## 4b. Leiðrétting eftir að reikningurinn er tilbúinn (ósendur)
+
+Agnar svarar oft eftir á („staðurinn er í raun annað heimilisfang", „sleppa ónýta tækinu"). Allt þetta er afturkræft MEÐAN salan er ósend og þarf
+samt NÝJA skýrslu og NÝTT PDF svo skjölin segi það sama og salan. Aldrei fyrir senda/greidda sölu — þar er kredit og endurgerð.
+
+- **Heimilisfang staðar leiðrétt** (Agnar segir hvað er rétt): `fyrirtaeki.heimilisfang`, `customers_base.heimilisfang` og
+  `uttaeki.location` (dagsetningarfall: „Dalbrekku 15, …") í einu; skráðu gamla gildið í `fyrirtaeki.athugasemdir`. Svo
+  `SkyrslaSolu.endurnyja(coId)` fyrir skýrsluna (sú gamla verður „leyst af hólmi"). **Reiknings-PDF-ið ER með heimilisfangið**
+  (233 `kaupandi`) en úreltisprófið (517 `urelt`) ber aðeins saman R-númer, kt og upphæð — `saveForSale` svarar `null` („þegar til") og
+  gamla PDF-ið með gamla heimilisfanginu stendur. Lausn: merktu gamla afritið fyrst „leyst af hólmi"
+  (`CompanyAttachments.supersede(coId, [id], 'Reikningur R-… (nýtt afrit)')`) og kallaðu svo á `saveForSale`. Lestu bæði PDF-in
+  með `pdftotext` og staðfestu heimilisfangið áður en þú segir „búið".
+- **Ónýt tæki ekki rukkuð** (Agnar segir „sleppa"): taktu ónýtu línuna úr `solur.linur`, reiknaðu upphæð án vsk, vsk (24 %, núllstillt
+  á heila krónu) og samtals upp á nýtt, settu tækin á `uttaeki.status = 'onytt'` (þá telur skýrslan þau ekki og T=S=I helst), gerðu
+  nýja skýrslu með `SkyrslaSolu.endurnyja` og nýtt PDF með `saveForSale` (upphæðin breyttist, svo úreltisprófið grípur það sjálft).
+  Textinn „N léttvatnstæki reyndust ónýt en N ný sett í staðinn" helst réttur. Innri skýring í `krafa_note`.
+- Skrifaðu hvað var breytt og hvaða tölur komu út í `krafa_note` (aldrei í `athugasemdir`), keyrðu lokaathugun á ný og segðu Agnari
+  gömlu og nýju upphæðina.
+
+## 4c. Hreinsa „í vinnslu" á Þjónustuverkstæðinu (Agnar 16.12.2026: „fara yfir fyrirtækin sem eru í vinnslu … og taka þau út")
+
+Eina reglan um „í vinnslu" er `IVinnslu` (patch 476): flagg („úttekt hafin") EÐA óklárað drög EÐA tæki á verkstæði. Listaðu með
+`ThjonustuVerkstaedi.buckets().vinnsla` og `IVinnslu.astaedur(id)` (lesaðgerð; hlerað skrif í route), berðu saman við `uttaeki.last_insp`
+(2026), `solur`/`customer_documents` á kt og stað, og flokkaðu:
+
+- **Afmerkja (gert):** flaggið er EINA ástæðan, engin tæki skoðuð á árinu, engin drög, ekkert á verkstæði. Þá hefur ekkert verið unnið; félagið
+  fer aftur í „Á dagskrá" ef skoðunarmánuður er kominn. Skrif eins og `unVinnsla` í 190:
+  `AppSettings.save({ arsskodun_customers: { '<id>': { field_inspected_year: 0, sv_force_unstarted: true } } })` — þröngur patch, eitt
+  félag í einu, skráðu gömlu gildin í svarið (afturköllun: `startVinnsla` = `field_inspected_year: 2026, sv_force_unstarted: false`).
+  Staðfestu með nýrri talningu (16.12.2026: 23 → 14 í vinnslu).
+- **Ekki afmerkja (verk eftir):** tæki skoðuð á árinu en engin sala/skýrsla (úttekt ógerð í reikning), óklárað drög, tæki á verkstæði,
+  vinnublað sem bíður samþykkis, sala sem er augljóslega röng (t.d. 4.328 kr fyrir 18 tæki). Þetta fer í töfluna til Agnars með því sem vantar.
+- **Rukkað en skýrsla ársins vantar:** ekki nota „Búa til úttektarskýrslu" á gamla úttekt — takkinn skrifar skoðunardagsetningar á tækin
+  (Charlize #486/#491, sjá `447a`) og færir `last_insp` á daginn í dag. Bíddu eftir sérleið (tillaga í `docs/UTTEKT-FRA-BLADI.md`) og segðu Agnari.
+- **Búið í ár (`last_year_inspected = 2026`) setur þú aðeins** þegar skoðun ársins er sönnuð (tæki með `last_insp` 2026 OG sala/skjöl) og
+  skýrsla ársins er til; árslásinn hefur áhrif á Ársskoðun og Fjármála-yfirlit.
 
 ## 5. Skil til Agnars
 
@@ -101,4 +146,7 @@ er augljóst.
 - Lota las „vinnublöð" sem öll skönnin í kerfinu; Agnar átti við þau sem hann hafði sent í GÆR. **Spyrðu aldrei um það sem
   tímasetningin segir** — fylgdu skjölunum sem hann límir í spjallið og slepptu því sem hann segir búið.
 - Útklippa sem er löngu til hefur ekkert að segja ef hún sést aðeins á spjöldum í vinnslu — sýndu Vinnublöð-síuna.
+- Heimilisfang á blaði og í kerfinu ber ekki saman: **ekki giska.** Skráðu það í `krafa_note`, segðu Agnari og leiðréttu í kerfinu
+  þegar hann hefur svarað (kaflinn 4b) — Marpól 16.12.2026 reyndist blaðið rétt og kerfið rangt.
+- Gamla reiknings-PDF-ið heldur gamla heimilisfanginu þótt staðurinn sé leiðréttur (sjá 4b). Lesið PDF-ið, ekki töluna.
 - `fyrirtaeki` er læst fyrir anon: uppflettingin er fyrsta skrefið sem stoppar ef enginn SQL-aðgangur er til staðar.
