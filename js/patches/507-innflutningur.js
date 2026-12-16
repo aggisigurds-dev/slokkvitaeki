@@ -56,8 +56,56 @@
   const _val = {};           // { [sendingId]: { [vara_id]: { kaupverd, baeta } } } — ósend drög
   let _omaeltOk = {};        // { [sendingId]: true } — hakað „færa samt"
 
-  async function api(method, body) {
-    const r = await fetch(API, { method, credentials: 'same-origin', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
+  // ── Heimildir (verk 5b5aa467): skjöl póstsins og bankafærslur sem sendingin vísar í (/api/innflutningur?heimildir=) ──
+  const BH = 'https://brunaholf.netlify.app';
+  const _heim = {};           // { [sendingId]: { lykill, gogn, villa, bid } }
+  const heimLykill = (s) => JSON.stringify([s.tilvisun, s.athugasemd, s.vorur_isk, (s.kostnadur || []).map((k) => [k.heiti, k.upphaed, k.tegund])]);
+  function heimFyrir(s) {
+    const lykill = heimLykill(s);
+    let h = _heim[s.id];
+    if (h && h.lykill === lykill) return h;
+    h = _heim[s.id] = { lykill, gogn: h ? h.gogn : null, villa: '', bid: true };
+    api('GET', null, '?heimildir=' + encodeURIComponent(s.id)).then(({ ok, d }) => {
+      if (_heim[s.id] !== h) return;
+      h.bid = false;
+      if (ok && d.skjol) h.gogn = d; else h.villa = d.error || 'Heimildirnar náðust ekki';
+      fyllaHeimildir();
+    }).catch(() => { if (_heim[s.id] !== h) return; h.bid = false; h.villa = 'Heimildirnar náðust ekki'; fyllaHeimildir(); });
+    return h;
+  }
+  const skjalTakki = (d, stutt) => `<button type="button" class="innf-heim-btn" data-adgerd="skjal" data-i="${Number(d.id)}" title="${esc(d.nafn)}${d.mottekid ? ' · ' + esc(dags(d.mottekid)) : ''}">${esc(d.tegund)}${stutt ? '' : ' · ' + esc(d.nafn)}</button>`;
+  const bankaMerki = (b) => `<span class="innf-heim-banki" title="${esc(b.texti)}">Banki ${esc(dags(b.dags))} · ${kr(b.upphaed)}</span>`;
+  function heimHtml(h, stadur) {
+    const g = h && h.gogn;
+    if (!g) return stadur === 'oll' ? `<span class="innf-daufur">${esc(h && h.villa ? h.villa : 'Sæki heimildir…')}</span>` : '';
+    const skjal = (id) => g.skjol.find((d) => d.id === id);
+    if (stadur === 'vorur') return g.vorur.banki.map((id) => bankaMerki(g.banki.find((b) => b.id === id))).join('') + g.vorur.skjol.map((id) => skjalTakki(skjal(id), true)).join('');
+    if (stadur.startsWith('k')) return (g.lidir[Number(stadur.slice(1))] || []).map((id) => skjalTakki(skjal(id), true)).join('');
+    const banki = g.banki.map(bankaMerki).join('');
+    const vantar = (g.vantar_skjal || []).map((r) => `<span class="innf-heim-vantar">Skjal fyrir ${esc(r)} fannst ekki í póstinum</span>`).join('')
+      + (g.vantar_greidslu || []).map((v) => `<span class="innf-heim-vantar">Greiðsla ${kr(v.kr)} (${esc(v.ref)}) fannst ekki í bankagögnunum${g.banki_nair_til ? ' (ná til ' + esc(dags(g.banki_nair_til)) + ')' : ''}</span>`).join('');
+    return (g.skjol.length || g.banki.length ? g.skjol.map((d) => skjalTakki(d, false)).join('') + banki
+      : '<span class="innf-daufur">Ekkert fannst. Skrifaðu skjalanúmer (og „bankafærsla N") í athugasemd eða heiti liðanna.</span>') + vantar;
+  }
+  const heimReitur = (s, stadur) => `<div class="innf-heim" data-heim="${stadur}">${heimHtml(_heim[s.id], stadur)}</div>`;
+  function fyllaHeimildir() {
+    const s = opin();
+    if (!s || !_rot || !_rot.isConnected) return;
+    _rot.querySelectorAll('[data-heim]').forEach((el) => { const h = heimHtml(_heim[s.id], el.dataset.heim); if (el.innerHTML !== h) el.innerHTML = h; });
+  }
+  async function opnaSkjal(id) {
+    const w = window.open('about:blank', '_blank');   // opnað í smellinum svo sprettigluggavörn stöðvi ekki
+    try {
+      const r = await fetch(BH + '/api/postur-vidhengi?id=' + Number(id));
+      const d = await r.json().catch(() => ({}));
+      const url = d.vidhengi && d.vidhengi[0] && d.vidhengi[0].url;
+      if (!r.ok || !url) throw new Error(d.error || 'HTTP ' + r.status);
+      if (w) w.location.href = url; else window.open(url, '_blank');
+    } catch (e) { if (w) w.close(); toast('Skjalið opnaðist ekki: ' + e.message); }
+  }
+
+  async function api(method, body, slod) {
+    const r = await fetch(API + (slod || ''), { method, credentials: 'same-origin', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
     let d = null;
     try { d = await r.json(); } catch (_) { d = null; }
     return { ok: r.ok, status: r.status, d: d || {} };
@@ -131,6 +179,11 @@
       `${V}-haus::before{left:7px}${V}-haus::after{right:7px}`,
       `${V}-titill{font-size:15px;font-weight:600;color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.6);letter-spacing:.01em}`,
       `${V}-titill b{font-family:${MONO};font-weight:700}`,
+      `${V}-heim{display:flex;flex-wrap:wrap;gap:4px;align-items:center;min-height:26px;margin-top:4px;font-weight:400}`,
+      `${V}-heim-btn{display:inline-flex!important;align-items:center;max-width:100%;height:26px!important;min-height:26px!important;padding:0 8px!important;border-radius:4px!important;border:1px solid rgba(20,24,34,.18)!important;background:${SILVER}!important;color:#141822!important;font-family:${MONO}!important;font-size:11.5px!important;font-weight:700!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;text-transform:none;width:auto!important}`,
+      `html[data-viewmode="mobile"] ${V}-heim-btn,body.appmode ${V}-heim-btn{height:44px!important;min-height:44px!important}`,
+      `${V}-heim-banki{display:inline-flex;align-items:center;min-height:24px;padding:0 8px;border-radius:4px;background:#eef1f6;border:1px solid rgba(20,24,34,.14);font-family:${MONO};font-size:11.5px;color:#141822;max-width:100%;overflow-wrap:anywhere}`,
+      `${V}-heim-vantar{display:inline-flex;align-items:center;min-height:24px;padding:2px 8px;border-radius:4px;background:#fff4e0;border:1px solid #e0a93e;color:#845400;font-size:11.5px;font-weight:600}`,
       `${V}-tala{font-family:${DISPLAY};font-weight:800;font-size:30px;line-height:1;color:#fff;font-variant-numeric:lining-nums;margin-left:auto;white-space:nowrap}`,
       `${V}-tala span{font-size:15px;font-weight:700;margin-left:6px;color:#c9ced8}`,
       `${V}-bukur{padding:12px 14px 14px;display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0}`,
@@ -150,7 +203,7 @@
       `${V}-btn[disabled]{opacity:.38;pointer-events:none}`,
       `${V}-haus .innf-btn{margin-left:0}`,
       // Reitir
-      `${V}-reitir{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(170px,100%),1fr));gap:10px}`,
+      `${V}-reitir{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(170px,100%),1fr));gap:10px;align-items:start}`,
       `${V}-reitir label{min-width:0}`,
       `${V}-reitir label{display:grid;gap:4px;font-size:11px;font-weight:600;color:#3a4250;letter-spacing:.02em}`,
       `${V} input,${V} select,${V} textarea{background:#eef1f6;border:1px solid rgba(20,24,34,.14);border-radius:8px;box-shadow:inset 0 2px 5px rgba(0,0,0,.18);padding:0 10px!important;font-size:13px!important;color:#141822;min-height:40px!important;height:40px!important;font-family:${SANS};width:100%;min-width:0}`,
@@ -252,6 +305,7 @@
   function sendingHtml() {
     const s = opin();
     if (!s) return '';
+    heimFyrir(s);
     const d = drog();
     const r = s.reikningur || {};
     const laest = s.stada === 'faert';
@@ -265,7 +319,7 @@
       <label>Tollafgreiðsludagur<input type="date" data-f="dags" value="${esc(d.dags || '')}"${dis}></label>
       <label>Mynt<input data-f="mynt" value="${mynt}" maxlength="8"${dis}></label>
       <label>Gengi (kr á ${mynt})<input class="innf-tal" inputmode="decimal" data-f="gengi" value="${esc(reitGengi(d.gengi))}" placeholder="t.d. 144,20"${dis}></label>
-      <label>Greitt fyrir vörur (kr)<input class="innf-tal" inputmode="decimal" data-f="vorur_isk" value="${esc(reitKr(d.vorur_isk))}" placeholder="línur × gengi"${dis}></label>
+      <label>Greitt fyrir vörur (kr)<input class="innf-tal" inputmode="decimal" data-f="vorur_isk" value="${esc(reitKr(d.vorur_isk))}" placeholder="línur × gengi"${dis}>${heimReitur(s, 'vorur')}</label>
       <label>Skipting kostnaðar<span class="innf-rofi" role="group" aria-label="Skipting kostnaðar">
         <button type="button" data-skipting="verd" aria-pressed="${d.skipting !== 'fjoldi'}"${dis}>Eftir verði</button>
         <button type="button" data-skipting="fjoldi" aria-pressed="${d.skipting === 'fjoldi'}"${dis}>Eftir fjölda</button></span></label>
@@ -295,7 +349,7 @@
       ${laest ? '' : '<div class="innf-undir"><button type="button" class="innf-btn" data-adgerd="ny-lina">+ Lína</button></div>'}</div>`;
 
     const kostn = (d.kostnadur || []).map((k, i) => `<tr>
-      <td style="min-width:240px"><input data-f="kostnadur.${i}.heiti" value="${esc(k.heiti || '')}" placeholder="t.d. Flutningur" aria-label="Kostnaðarliður ${i + 1}"${dis}></td>
+      <td style="min-width:240px"><input data-f="kostnadur.${i}.heiti" value="${esc(k.heiti || '')}" placeholder="t.d. Flutningur" aria-label="Kostnaðarliður ${i + 1}"${dis}>${heimReitur(s, 'k' + i)}</td>
       <td style="width:150px"><input class="innf-tal" inputmode="decimal" data-f="kostnadur.${i}.upphaed" value="${esc(reitKr(k.upphaed))}" placeholder="ómælt" aria-label="Upphæð kostnaðarliðar ${i + 1}"${dis}></td>
       <td style="width:230px"><select data-f="kostnadur.${i}.tegund" aria-label="Tegund kostnaðarliðar ${i + 1}"${dis}>
         <option value="kostnadur"${k.tegund === 'kostnadur' || !k.tegund ? ' selected' : ''}>Á kostnaðarverð</option>
@@ -321,7 +375,7 @@
     return `<div class="innf-spjald">
       <div class="innf-haus"><span class="innf-titill">Sending <b>${esc(s.tilvisun)}</b></span>${plataStodu(s)}
         <span class="innf-tala" data-r="haus-heild">${thus(r.heild || 0)}<span>kr</span></span></div>
-      <div class="innf-bukur">${grunnur}${vorurTafla}${kostnTafla}${samt}${ath}</div>
+      <div class="innf-bukur">${grunnur}${vorurTafla}${kostnTafla}${samt}<div><div class="innf-merki">Heimildir</div>${heimReitur(s, 'oll')}</div>${ath}</div>
     </div>
     ${faersluHtml(s)}`;
   }
@@ -526,6 +580,7 @@
       if (a === 'nyr-kostn') { d.kostnadur.push({ heiti: '', upphaed: null, tegund: 'kostnadur' }); teiknaAllt(); vista(); return; }
       if (a === 'eyda-kostn') { d.kostnadur.splice(Number(t.dataset.i), 1); teiknaAllt(); vista(); return; }
       if (a === 'faera') return faera();
+      if (a === 'skjal') { e.preventDefault(); return opnaSkjal(Number(t.dataset.i)); }
       if (a === 'afturkalla') return afturkalla();
       if (a === 'eyda-sendingu') return eydaSendingu();
     });

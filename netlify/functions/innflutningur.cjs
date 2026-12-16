@@ -3,6 +3,7 @@
 //
 //   GET  /api/innflutningur                                   → { sendingar[], vorur[] }  (hver sending ber `reikningur`)
 //   GET  /api/innflutningur?vara=<id>                         → { vara, hreyfingar[], sala[] }  hreyfingalisti einnar vöru
+//   GET  /api/innflutningur?heimildir=<id>                    → skjöl póstsins og bankafærslur sem sendingin vísar í
 //   POST { action:'vista', sending:{ id?, updated_at?, … } }  → { sending }   drög; ný röð ef ekkert id
 //   POST { action:'eyda', id }                                → { ok }        aðeins drög
 //   POST { action:'faera', id, val, forskoda?, omaelt_ok? }   → { aaetlun } / { sending, faersla }
@@ -181,6 +182,22 @@ async function voruSaga(id) {
   return P.json(200, { vara: vorur[0], hreyfingar: hreyfingar || [], sala: sala || [], sala_villa: sala == null });
 }
 
+// Heimildir sendingar: viðhengi póstsins (skráarnafn) og bankafærslur. Skjalið sjálft opnast um brunaholf
+// /api/postur-vidhengi (starfsmannahlið), sama leið og Kostnaður notar fyrir sín skjöl.
+async function heimildirSendingar(id) {
+  const row = await saekja(id);
+  if (!row) return P.json(404, { error: 'Sendingin fannst ekki' });
+  const leit = R.heimildaLeit(row);
+  const mynstur = leit.refs.map((r) => 'filename.ilike.*' + encodeURIComponent((r.match(/[\p{L}\p{N}]+/gu) || []).join('*')) + '*');
+  const bankaSiur = leit.banki.map((n) => `id.eq.${n}`).concat(leit.upphaedir.map((u) => `amount.eq.-${u.kr}`));
+  const [vidhengi, banki, nyjast] = await Promise.all([
+    mynstur.length ? sb(`postur_vidhengi?or=(${mynstur.join(',')})&select=id,filename,size,sha256,received_at,folder&limit=200`) : [],
+    bankaSiur.length ? sb(`bank_transactions?or=(${bankaSiur.join(',')})&select=id,trans_date,amount,description,text&limit=50`) : [],
+    sb('bank_transactions?select=trans_date&order=trans_date.desc&limit=1'),
+  ]);
+  return P.json(200, { ...R.heimildir(row, vidhengi || [], banki || []), banki_nair_til: (nyjast && nyjast[0] && nyjast[0].trans_date) || null });
+}
+
 exports.handler = async (event) => {
   if (event.httpMethod === 'OPTIONS') return { statusCode: 204, headers: P.secHeaders(), body: '' };
   if (!P.dbReady()) return P.json(503, { error: 'Supabase env vantar' });
@@ -190,6 +207,10 @@ exports.handler = async (event) => {
   try {
     if (event.httpMethod === 'GET') {
       const q = event.queryStringParameters || {};
+      if (q.heimildir != null && q.heimildir !== '') {
+        if (!idOk(q.heimildir)) return P.json(400, { error: 'Ógilt auðkenni' });
+        return await heimildirSendingar(Number(q.heimildir));
+      }
       if (q.vara != null && q.vara !== '') {
         if (!idOk(q.vara)) return P.json(400, { error: 'Ógilt vörunúmer' });
         return await voruSaga(Number(q.vara));
