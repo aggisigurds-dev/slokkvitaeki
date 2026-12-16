@@ -31,6 +31,7 @@
   const state = { kerfi: 'allt', stada: 'stadfesta', leit: '', valin: null, rep: null, inv: null, armur: null };
   let _d = null, _hled = false, _villa = '';
 
+  const CD_DALKAR = 'id,doc_type,year,doc_date,fyrirtaeki_id,invoice_number,amount,vidskiptategund,is_duplicate,storage_path,drive_file_id,customer_name';
   const SB = () => (window.DB && DB.sb) || null;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const tolur = s => String(s == null ? '' : s).replace(/\D/g, '');
@@ -77,6 +78,19 @@
     return (f.skynj || f.hand || f.bjoll) ? f : null;
   }
 
+  // Stólpi-númer (R-1…): kreditfærsla stendur í stolpi_reikningar (stada 'kreditfaert' eða kreditnóta sem vísar á númerið).
+  async function stolpiKredit(sb, nrListi) {
+    const t = [...new Set(nrListi.filter(n => /^R-1\d{5}$/.test(n)).map(n => n.slice(2)))], ut = new Set();
+    if (!t.length) return ut;
+    const SD = 'reikn_nr,tegund,stada,kredit_tengsl';
+    const [a, b] = await Promise.all([
+      iBunkum(t, h => sb.from('stolpi_reikningar').select(SD).in('reikn_nr', h).order('reikn_nr')),
+      iBunkum(t, h => sb.from('stolpi_reikningar').select(SD).in('kredit_tengsl', h).order('reikn_nr'))]);
+    a.forEach(x => { if (x.stada === 'kreditfaert' || x.tegund === 'kredit') ut.add('R-' + x.reikn_nr); });
+    b.forEach(x => { if (x.tegund === 'kredit') ut.add('R-' + x.kredit_tengsl); });
+    return ut;
+  }
+
   /* ── gögn ─────────────────────────────────────────────────────────────────── */
   async function saekja() {
     const sb = SB(); if (!sb) throw new Error('Engin tenging við gagnagrunn');
@@ -100,7 +114,7 @@
     const felog = new Map(); [...thjon, ...syst].forEach(f => { if (!f.deleted_at) felog.set(f.id, f); });
     const allIds = [...felog.keys()];
 
-    const CD = 'id,doc_type,year,doc_date,fyrirtaeki_id,invoice_number,amount,vidskiptategund,is_duplicate,storage_path,drive_file_id';
+    const CD = CD_DALKAR;
     const [docs, solur, skyrslur, por, skodanir, linur] = await Promise.all([
       iBunkum(allIds, h => sb.from('customer_documents').select(CD).in('fyrirtaeki_id', h).in('doc_type', ['brunakerfi', 'slokkvikerfi', 'reikningur']).order('id')),
       iBunkum(allIds, h => sb.from('solur').select('id,num,status,source,customer_id,customer_nafn,customer_kt,samtals,linur,created_at,is_credit,credit_of,kredit_a').in('customer_id', h).order('id')),
@@ -118,6 +132,7 @@
       nrAllir.length ? iBunkum(nrAllir, h => sb.from('reikningslestur').select('reikningur_nr,kennitala,vegna,dags,kredit,vidskiptavinur').in('reikningur_nr', h).order('reikningur_nr')) : [],
     ]);
     const lest = new Map(lestur.map(r => [r.reikningur_nr, r]));
+    const skred = await stolpiKredit(sb, nrAllir).catch(e => { try { console.warn('[577] stolpi_reikningar', e); } catch (_) {} return new Set(); });
 
     /* reikningar: einn á númer */
     const reikn = new Map();
@@ -150,14 +165,14 @@
       r.ar = +String(r.dags).slice(0, 4) || (d && +d.year) || null;
       r.upphaed = r.sala ? r.sala.samtals : (d ? d.amount : null);
       r.kt = (r.sala && r.sala.customer_kt) || (l && l.kennitala) || '';
-      r.nafn = (r.sala && r.sala.customer_nafn) || (l && l.vidskiptavinur) || '';
+      r.nafn = (r.sala && r.sala.customer_nafn) || (l && l.vidskiptavinur) || (d && d.customer_name) || '';
       r.vegna = (l && l.vegna) || '';
       r.einingar = einingar[r.nr] || null;
       r.fjoldi = r.sala ? fjoldiSolu(r.sala.linur) : null;
       r.skjalUpphaed = d && d.amount != null ? +d.amount : null;
       r.pdf = med ? storageUrl(med.storage_path) : '';
       r.drive = r.pdf ? '' : driveUrl((rod.find(x => x.drive_file_id) || {}).drive_file_id);
-      if (l && l.kredit) r.kredit = true;
+      if ((l && l.kredit) || skred.has(r.nr)) r.kredit = true;
     });
 
     /* skýrslur */
@@ -351,6 +366,8 @@
     lina('Staður', esc(f.nafn || '') + (f.heimilisfang ? '<br>' + esc(f.heimilisfang) : ''),
       x ? esc((x_f && x_f.nafn) || x.nafn || '—') + (x.vegna ? '<br>Vegna: ' + esc(x.vegna) : '') : '—', stadurOk);
     if (stadurOk === false) athuga.push('Reikningurinn er skráður á annan stað.');
+    if (x && x.fid == null) athuga.push('Reikningurinn er ekki skráður á neinn stað' + (x.nafn ? '; á skjalinu stendur „' + esc(x.nafn) + '"' : '') + '. Athugaðu að hann tilheyri þessu félagi.');
+    if (x && x.kredit) athuga.push('Reikningurinn er kreditfærður (eða er sjálfur kreditreikningur).');
     lina('Ár', String(s && s.ar || r.ar), x ? String(x.ar) + ' (' + dags(x.dags) + ')' : '—', x ? x.ar === (s && s.ar || r.ar) : null);
     if (x && x.ar !== r.ar) athuga.push('Reikningurinn er frá öðru ári en skýrslan.');
     const sf = s && s.fjoldi, xf = x && x.fjoldi;
@@ -448,15 +465,28 @@
     if (!x) {
       const sb = SB();
       const [cd, so] = await Promise.all([
-        sb.from('customer_documents').select('id,fyrirtaeki_id,year,doc_date,invoice_number,amount,vidskiptategund,is_duplicate,storage_path,drive_file_id').eq('doc_type', 'reikningur').eq('invoice_number', n),
+        sb.from('customer_documents').select(CD_DALKAR).eq('doc_type', 'reikningur').eq('invoice_number', n),
         sb.from('solur').select('id,num,status,customer_id,customer_nafn,customer_kt,samtals,linur,created_at,is_credit').eq('num', n).neq('status', 'void').maybeSingle()]);
       if (cd.error || so.error) { reitur.value = ''; reitur.placeholder = 'Leitin mistókst, reyndu aftur'; return; }
       const docs = (cd.data || []).slice().sort((a, b) => (a.is_duplicate ? 1 : 0) - (b.is_duplicate ? 1 : 0));
       if (!docs.length && !so.data) { reitur.value = ''; reitur.placeholder = n + ' fannst ekki'; return; }
       const d = docs[0] || null, s = so.data || null, med = docs.find(z => z.storage_path);
-      x = { nr: n, docs, doc: d, sala: s, kerfi: r.kerfi, fid: s ? +s.customer_id : (d && d.fyrirtaeki_id ? +d.fyrirtaeki_id : null), dags: (s && s.created_at) || (d && d.doc_date) || '',
-        upphaed: s ? s.samtals : (d && d.amount), kt: (s && s.customer_kt) || '', nafn: (s && s.customer_nafn) || '', vegna: '', einingar: null, fjoldi: s ? fjoldiSolu(s.linur) : null,
-        pdf: med ? storageUrl(med.storage_path) : '', drive: med ? '' : driveUrl((docs.find(z => z.drive_file_id) || {}).drive_file_id), kredit: !!(s && s.is_credit) };
+      const [le, kn, st] = await Promise.all([
+        sb.from('reikningslestur').select('reikningur_nr,kennitala,vegna,dags,kredit,vidskiptavinur').eq('reikningur_nr', n),
+        sb.from('solur').select('id,status,kredit_a,credit_of').or('kredit_a.eq.' + n + (s ? ',credit_of.eq.' + s.id : '')).neq('status', 'void'),
+        stolpiKredit(sb, [n]).then(m => ({ data: m }), error => ({ error }))]);
+      // án þessara svara er ekki hægt að segja hvort reikningurinn sé kreditfærður eða hver greiðir
+      if (le.error || kn.error || st.error) { reitur.value = ''; reitur.placeholder = 'Leitin mistókst, reyndu aftur'; return; }
+      const l = (le.data || [])[0] || null, fid = s ? +s.customer_id : (d && d.fyrirtaeki_id ? +d.fyrirtaeki_id : null);
+      if (fid != null && !_d.felog.has(fid)) {
+        const fe = await sb.from('fyrirtaeki').select('id,nafn,kennitala,heimilisfang,customer_base_id').eq('id', fid).maybeSingle();
+        if (fe.data) _d.felog.set(fid, fe.data);
+      }
+      x = { nr: n, docs, doc: d, sala: s, kerfi: r.kerfi, fid, dags: (l && l.dags) || (s && s.created_at) || (d && d.doc_date) || '',
+        upphaed: s ? s.samtals : (d && d.amount), kt: (s && s.customer_kt) || (l && l.kennitala) || '', nafn: (s && s.customer_nafn) || (l && l.vidskiptavinur) || (d && d.customer_name) || '',
+        vegna: (l && l.vegna) || '', einingar: null, fjoldi: s ? fjoldiSolu(s.linur) : null, skjalUpphaed: d && d.amount != null ? +d.amount : null,
+        pdf: med ? storageUrl(med.storage_path) : '', drive: med ? '' : driveUrl((docs.find(z => z.drive_file_id) || {}).drive_file_id),
+        kredit: !!(s && s.is_credit) || !!(l && l.kredit) || (kn.data || []).length > 0 || st.data.has(n) };
       x.ar = +String(x.dags).slice(0, 4) || (d && +d.year) || null;
       _d.reikn.set(n, x);
     }
@@ -505,6 +535,8 @@
       teiknaLista(); return;
     }
     if (t.hasAttribute('data-finna')) { await finnaNumer(t); return; }
+    // Seinni smellur tvísmells staðfestir ekkert: fyrri smellurinn sýnir frávikin, þau þarf að ná að lesa.
+    if (e.detail > 1) return;
     const r = valinRod(); if (!r) return;
     const s = r.skyrslur.find(z => z.id === state.rep) || r.skyrslur[0], x = _d.reikn.get(state.inv);
     if (!s || !x) return;
