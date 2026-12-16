@@ -172,7 +172,13 @@
         skodad_at: iAr || (dr && dr.status === 'final' ? dr.updated_at : null), skyrsla_at: iAr, send_at: null,
         reikningur_at: rk ? (rk.doc_date || arNu + '-01-01') : sl ? sl.created_at : null,
         // 11.12.2026: ALLIR reikningar ársins (sama tala og virðið), ekki aðeins sá fyrsti — samtalan neðst stemmir þá við Virði-spjaldið
-        verd_fast: vk.heimild === 'raun' ? vk.virdi : rk && rk.amount != null ? +rk.amount : sl && sl.samtals != null ? +sl.samtals : null,
+        // 16.12.2026 (Agnar, skjáskot af „–“ í Reikningur-dálkinum: „ég vill sjá einhverjar tölur þarna, annaðhvort það sem
+        // stendur núna í skýrslunni sem er ósend … upphæð síðasta árs, eða það sem stendur í áætlaðar tekjur"): vk (virdiKerfis,
+        // að ofan) reiknar NÁKVÆMLEGA þessa þrjá valkosti í röð (handvirk áætlun → síðasti reikningur fyrra árs → drög
+        // óskilaðrar skýrslu) þegar raunreikningur ársins vantar — en dálkurinn notaði hana AÐEINS fyrir heimild 'raun' og
+        // féll annars í eigin (þrengri) rk/sl-athugun, sem henti burt áætluninni sem vk hafði þegar fundið. Notar nú vk.virdi
+        // í öllum tilvikum — sama tala og Virði-spjaldið sýnir (virdi/virdi_heimild hér fyrir neðan), engin sér rök tvítekin.
+        verd_fast: vk.virdi,
         einingar: einMap[c.id] ? einMap[c.id].n : (n || null), einingar_ar: einMap[c.id] ? einMap[c.id].year : null, einingar_askrift: n || null,
         kostnadur: {}, virdi: vk.virdi, virdi_heimild: vk.heimild
       };

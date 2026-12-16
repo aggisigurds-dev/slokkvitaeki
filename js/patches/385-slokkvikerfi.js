@@ -269,7 +269,18 @@
     const misr = r.einingar_ar && r.einingar_askrift && r.einingar_askrift !== r.einingar ? ' · áskriftarkort segir ' + r.einingar_askrift : '';
     return '<span class="_sk-mono' + (r.einingar_ar ? '' : ' _sk-ein-askrift') + '" title="' + esc(r.einingar + ' einingar ' + ur + misr) + '">' + r.einingar + (misr ? ' <span class="_sk-ein-misr" aria-hidden="true">≠</span>' : '') + '</span>';
   }
-  function verdHtml(r) { const v = verd(r); if (v == null && FLOKKUR.verdTomt != null) return '<span class="_sk-mono" style="color:#94a3b8">' + esc(FLOKKUR.verdTomt) + '</span>'; return v == null ? '<span class="_sk-vantar" title="Ekkert verð skráð — reikningsdrög verða til án upphæðar">⚠ vantar</span>' : '<span class="_sk-mono">' + kr(v) + '</span>'; }
+  // 16.12.2026 (Agnar: „ég vill sjá einhverjar tölur þarna … skýrslan sem er ósend, upphæð síðasta árs, eða áætlaðar
+  // tekjur"): r.virdi_heimild (388, brunakerfi) segir hvaðan talan er sótt þegar raunreikningur ársins vantar enn.
+  // Merkt með ≈ og titli svo áætlun lesist aldrei sem staðfestur reikningur — sama regla og „Áætlað virði" annars staðar.
+  const VERD_HEIMILD_T = { aaetlun: 'áætlun — síðasti reikningur fyrra árs', drog: 'drög — úr óskilaðri skýrslu ársins', handvirk: 'handvirk áætlun' };
+  function verdHtml(r) {
+    const v = verd(r);
+    if (v == null && FLOKKUR.verdTomt != null) return '<span class="_sk-mono" style="color:#94a3b8">' + esc(FLOKKUR.verdTomt) + '</span>';
+    if (v == null) return '<span class="_sk-vantar" title="Ekkert verð skráð — reikningsdrög verða til án upphæðar">⚠ vantar</span>';
+    const h = r.virdi_heimild && VERD_HEIMILD_T[r.virdi_heimild];
+    if (h) return '<span class="_sk-mono _sk-verd-aaetl" title="' + esc(kr(v) + ' — ' + h) + '">≈ ' + kr(v) + '</span>';
+    return '<span class="_sk-mono">' + kr(v) + '</span>';
+  }
 
   // ATH: <table> ber data-_pm-status-done="1" — 00-legacy.js (enhanceStatusCells) setur annars tækja-
   // fellilista (Active / Í geymslu / Ónýtt) ofan í hvern „Staða“-dálk og skrifar í uttaeki.status
@@ -580,6 +591,8 @@
       V + '._sk-post{font-family:var(--mono,monospace);font-size:11px;font-weight:700;color:#64748b}',
       V + '._sk-addr{display:block;font-size:12.5px;white-space:normal;overflow-wrap:break-word}',
       V + '._sk-mono{font-family:var(--mono,monospace);font-size:12px}',
+      // 16.12.2026: áætluð tala (≈) — ekki staðfestur reikningur. Dauf/skáletruð svo hún lesist aldrei sem raunreikningur.
+      V + '._sk-verd-aaetl{color:#92622a;font-style:italic}',
       V + '._sk-notacell{position:relative}',
       // breið nóta: punktalína eins og ferðanótan í 153, en tvær línur
       V + 'table._sk-tbl td textarea._sk-nota{overflow:hidden;resize:none!important;display:block;width:100%;height:24px!important;min-height:24px!important;white-space:nowrap;text-overflow:ellipsis;border:0!important;border-bottom:1px dotted #c3c9d3!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:#3a4250;font:12.5px/1.35 var(--ui,system-ui);padding:2px!important;box-sizing:border-box}',
