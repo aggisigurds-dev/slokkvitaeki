@@ -486,8 +486,12 @@
     '#companies-main .p2-samsk .p2-sl-b .s{flex:1 1 180px;min-width:0;font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}' +
     '#companies-main .p2-samsk .p2-sl-b .t{flex:1 1 100%;min-width:0;padding-left:16px;color:#3a4250;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}' +
     '#companies-main .p2-samsk .p2-sl-body{padding:4px 12px 12px 28px;font-size:13px;color:#1f2530}' +
-    '#companies-main .p2-samsk .p2-sl-body .hd2{font-size:12px;color:#525b6b;margin-bottom:6px;overflow-wrap:anywhere}' +
-    '#companies-main .p2-samsk .p2-sl-body .txt{white-space:pre-wrap;overflow-wrap:anywhere;background:#fff;border-radius:8px;padding:9px 11px;line-height:1.55;max-height:320px;overflow:auto;box-shadow:inset 0 0 0 1px rgba(20,24,34,.14)}' +
+    '#companies-main .p2-samsk .p2-sl-body .hd2{font-size:12px;color:#525b6b;margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+    '#companies-main .p2-samsk .p2-sl-body .txt{overflow-wrap:anywhere;background:#fff;border-radius:8px;padding:9px 12px;line-height:1.45;font-size:13.5px;max-height:min(60vh,560px);overflow:auto;box-shadow:inset 0 0 0 1px rgba(20,24,34,.14)}' +
+    '#companies-main .p2-samsk .p2-sl-body .txt p{margin:0 0 5px}' +
+    '#companies-main .p2-samsk .p2-sl-body .txt .fyrri{margin-top:8px;border-top:1px solid rgba(20,24,34,.12);padding-top:6px}' +
+    '#companies-main .p2-samsk .p2-sl-body .txt .fyrri summary{cursor:pointer;font-size:12.5px;font-weight:600;color:#3a4250;padding:4px 0;min-height:28px}' +
+    '#companies-main .p2-samsk .p2-sl-body .txt .fyrri p{color:#3a4250}' +
     '#companies-main .p2-samsk .p2-sl-body .p2-til{margin-top:8px}' +
     '#companies-main .p2-samsk .p2-sl-body .dauft{color:#525b6b}' +
     '#companies-main .p2-samsk .p2-sl-all{align-self:flex-start;border:0;background:none;color:#1f2530;font:600 13px "IBM Plex Sans",system-ui,sans-serif;text-decoration:underline;cursor:pointer;padding:6px 2px;min-height:32px}' +
@@ -1201,6 +1205,24 @@
   /* Póstur lesinn í Samtali (16.12.2026). Staðan býr hér, ekki í DOM-inu, svo opinn póstur lifir endurteikningu (regla 2
      í „Stöðugt viðmót"). Efnið kemur úr v_samskipti_postur, sömu sýn og 286 les þegar smellt er á póst í póstsögunni. */
   var _samLes = { fid: null, opid: '', gogn: {} };
+  /* Skiptir pósttexta í nýja textann (adal) og fyrri hluta þráðarins (fyrri). Auðar línur falla brott. */
+  function postLinur(t) {
+    var L = String(t || '').replace(/\r/g, '').split('\n').map(function (s) { return s.replace(/[\s ]+$/, '').replace(/^[\s ]+/, ''); })
+      .filter(function (s) { return /\S/.test(s); });
+    var HAUS = /^(Frá|From|Sent|Sendur|Dags\.?|Dagsetning|Date|Til|To|Afrit|Cc|Efni|Subject)\s*:/i, cut = -1;
+    for (var i = 0; i < L.length; i++) {
+      if (/^(Frá|From)\s*:/i.test(L[i]) && L.slice(i + 1, i + 5).some(function (s) { return /^(Sent|Sendur|Date|Dags\.?|Dagsetning)\s*:/i.test(s); })) { cut = i; break; }
+      if (/^(On|Þann|Den)\b.*(wrote|skrifaði|skrev)\s*:?$/i.test(L[i]) || /^-{2,}\s*(Original Message|Upprunaleg skilaboð|Forwarded message|Áframsent)/i.test(L[i])) { cut = i; break; }
+      if (i > 0 && /^>/.test(L[i])) { cut = i; break; }
+    }
+    if (cut < 0) return { adal: L, fyrri: null };
+    var rest = L.slice(cut), j = 0, h = {};
+    while (j < rest.length && j < 8 && HAUS.test(rest[j])) { var mm = /^([^:]+):\s*(.*)$/.exec(rest[j]); h[mm[1].trim().toLowerCase()] = mm[2]; j++; }
+    var haus;
+    if (j) { var fra = (h['frá'] || h['from'] || '').replace(/\s*<[^>]*>/g, '').replace(/["']/g, '').trim(); haus = [fra, h['sent'] || h['sendur'] || h['date'] || h['dags'] || h['dags.'] || h['dagsetning'] || ''].filter(Boolean).join(' · '); }
+    else { haus = rest[0].replace(/^>\s*/, ''); j = 1; }
+    return { adal: L.slice(0, cut), fyrri: { haus: haus, lines: rest.slice(j).map(function (s) { return s.replace(/^>+\s?/, ''); }).filter(function (s) { return /\S/.test(s); }) } };
+  }
   function samLesBody(eid) {
     if (!eid || _samLes.opid !== eid) return '';
     var g = _samLes.gogn[eid];
@@ -1209,9 +1231,18 @@
     var m = g.m, vidh = [];
     try { vidh = Array.isArray(m.attachment_names) ? m.attachment_names : JSON.parse(m.attachment_names || '[]'); } catch (_) {}
     var texti = (m.body_preview || m.snippet || '').trim();
-    return '<div class="p2-sl-body"><div class="hd2">' + (m.sender_email ? 'Frá: ' + esc(m.sender_email) : '') +
-      (m.to_addresses ? '<br>Til: ' + esc(String(m.to_addresses).slice(0, 200)) : '') + (vidh.length ? '<br>Viðhengi: ' + esc(vidh.join(', ')) : '') + '</div>' +
-      '<div class="txt">' + (texti ? esc(texti) : '<i>Ekkert meira efni var sótt með þessum pósti.</i>') + '</div>' +
+    /* 16.12.2026 (Agnar: „ekki svona gríðalega langt á milli lína … þetta til/frá út um allt, tekur gríðalegt pláss"):
+       HTML-póstar koma með auðar línur á milli allra málsgreina og allan fyrri þráðinn (Frá:/Sent:/Til:/Afrit:/Efni:).
+       Auðar línur falla brott, hausinn verður ein smálína og fyrri hluti þráðarins fer bak við smell. */
+    var okkar = /slokkvitaeki|eldklar|brunaholf/i.test(m.sender_email || '');
+    var nofn = function (s) { return String(s || '').split(/[,;]/).map(function (a) { var n = a.replace(/<[^>]*>/g, '').replace(/["']/g, '').trim(); return n || (/<([^>]+)>/.exec(a) || [])[1] || a.trim(); }).filter(Boolean).join(', '); };
+    var hausL = (okkar ? 'Til ' + nofn(m.to_addresses) : 'Frá ' + (m.sender_name || m.sender_email || '')) + (vidh.length ? ' · Viðhengi: ' + vidh.join(', ') : '');
+    var hausT = (m.sender_email ? 'Frá: ' + m.sender_email : '') + (m.to_addresses ? '\nTil: ' + String(m.to_addresses).slice(0, 300) : '');
+    var p = postLinur(texti), lin = function (l) { return '<p>' + esc(l) + '</p>'; };
+    return '<div class="p2-sl-body"><div class="hd2" title="' + esc(hausT) + '">' + esc(hausL) + '</div>' +
+      '<div class="txt">' + (!texti ? '<p><i>Ekkert meira efni var sótt með þessum pósti.</i></p>'
+        : (p.adal.length ? p.adal.map(lin).join('') : '<p class="dauft">Enginn nýr texti, aðeins fyrri hluti þráðarins.</p>') +
+          (p.fyrri && p.fyrri.lines.length ? '<details class="fyrri"><summary>Fyrri póstur í þræðinum' + (p.fyrri.haus ? ': ' + esc(p.fyrri.haus) : '') + '</summary>' + p.fyrri.lines.map(lin).join('') + '</details>' : '')) + '</div>' +
       (window.ReikningaPostur && ReikningaPostur.replyTo && m.sender_email && !/slokkvitaeki|eldklar|brunaholf/i.test(m.sender_email)
         ? '<button type="button" class="p2-til p2-gr" data-p2="sam-svara-eid" data-eid="' + esc(eid) + '">Svara þessum pósti</button>' : '') + '</div>';
   }
