@@ -148,7 +148,16 @@
     M + '#_simi-dock{height:48px!important;min-height:48px!important}',
     trio('#view-field') + '{overflow-x:hidden!important}',
     trio('#view-field .pos-cats') + ',' + trio('#view-field .filter-pills') +
-      '{flex-wrap:wrap!important;max-width:100%!important;overflow:visible!important;gap:6px!important}'
+      '{flex-wrap:wrap!important;max-width:100%!important;overflow:visible!important;gap:6px!important}',
+
+    // ── Mjór gluggi (≤900px, óháð Sími/Tafla/Skjár): hreinsa ☰, toppbil og neðri fljótandi bólur ──
+    '@media (max-width:900px){',
+    '  html body.has-mobnav:not(.appmode):not(.bs-active):not(.ks-active) #_mnav_btn{top:10px!important;left:10px!important;width:40px!important;height:40px!important;background:rgba(255,255,255,.08)!important;border:1px solid rgba(255,255,255,.22)!important;color:#eef1f5!important;border-radius:10px!important;box-shadow:none!important}',
+    '  html body.has-mobnav:not(.appmode) #bstal-banner .bb-face{padding-left:56px!important}',
+    '  html body.has-mobnav:not(.appmode) #bstal-banner .bb-logo,html body.has-mobnav:not(.appmode) #bstal-banner .bb-logo *{background:transparent!important}',
+    '  html body.has-mobnav:not(.appmode):not(.bs-active):not(.ks-active) .view.active{padding-top:84px!important}',
+    '  html body.has-mobnav #_simi-dock,html body.has-mobnav #_simi-dock *,html body.has-mobnav #pat-launch,html body.has-mobnav #cg-sk-trigger,html body.has-mobnav .sa494,html body.has-mobnav #_dst-btn._float{display:none!important;visibility:hidden!important;pointer-events:none!important}',
+    '}'
   ].join('\n');
 
   function mountCss() {
