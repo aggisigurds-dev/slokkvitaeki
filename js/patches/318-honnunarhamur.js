@@ -88,7 +88,7 @@
     { syn: 'utlit', heiti: 'Útlit · litir og letur', vidmid: null, breytur: [
       { v: '--ars-letur',        m: 'Letur',        tegund: 'fontur', sjalf: LETUR_SJALF },
       { v: '--ars-texti',        m: 'Texti',        tegund: 'litur',  sjalf: '#16181c' },
-      { v: '--ars-texti-mjukur', m: 'Mjukur texti', tegund: 'litur',  sjalf: '#5d5a54' },
+      { v: '--ars-texti-mjukur', m: 'Mjúkur texti', tegund: 'litur',  sjalf: '#5d5a54' },
       { v: '--ars-grunnur',      m: 'Bakgrunnur',   tegund: 'litur',  sjalf: '#f0eeea' },
       { v: '--ars-sokkull',      m: 'Takkalitur',   tegund: 'litur',  sjalf: '#17324f' },
       { v: '--ars-accent',       m: 'Accent / kantur', tegund: 'litur', sjalf: '#5980a6' },

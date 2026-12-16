@@ -539,7 +539,7 @@
     const al = document.getElementById('bky-alertsS'); al.innerHTML = '';
     if (villaN) al.innerHTML += `<div class="alert bad">⚠️ ${villaN} sölur með villu (skoðaðu „Villur"-flokkinn)</div>`;
     if (dupN) al.innerHTML += `<div class="alert warn">🔗 ${dupN} mögulega tvíteknar sölur (sami kúnni + upphæð)</div>`;
-    if (drogN) al.innerHTML += `<div class="alert warn">📝 ${drogN} drög óklárðuð</div>`;
+    if (drogN) al.innerHTML += `<div class="alert warn">📝 ${drogN} drög ókláruð</div>`;
     // filter
     const q = (document.getElementById('bky-qS')?.value || '').toLowerCase().trim();
     const fG = document.getElementById('bky-fGreitt')?.value || '';

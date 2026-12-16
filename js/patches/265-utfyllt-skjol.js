@@ -88,7 +88,7 @@
     nyir(root, '._ufs-send').forEach(b => b.addEventListener('click', async e => {
       e.preventDefault(); e.stopPropagation();
       if (!window.ReceiptSender || !ReceiptSender.compose || !window.DocTemplates || !DocTemplates.buildFilledPdfBase64) {
-        alert('Póst-ritillinn hlóðst ekki — endurhladdu síðunni.'); return;
+        alert('Póst-ritillinn hlóðst ekki — endurhladdu síðuna.'); return;
       }
       const rec = (listFilled() || []).find(x => String(x.id) === String(b.dataset.fid));
       if (!rec) { alert('Skýrslan fannst ekki.'); return; }

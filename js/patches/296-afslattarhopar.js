@@ -666,7 +666,7 @@
       if (addV) {
         e.stopPropagation();
         const cat = addV.dataset.cat;
-        if (!window.VorurPicker || !VorurPicker.open) { alert('Vörulistinn er ekki tilbúinn — endurhladdu síðunni.'); return; }
+        if (!window.VorurPicker || !VorurPicker.open) { alert('Vörulistinn er ekki tilbúinn — endurhladdu síðuna.'); return; }
         VorurPicker.open(async p => {
           if (!p || p.id == null) return;
           await setOverride(p.id, cat);

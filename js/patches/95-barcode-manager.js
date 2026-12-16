@@ -133,7 +133,7 @@
   async function openScanner(onResult) {
     const ok = await ensureZXing();
     if (!ok) {
-      alert('Gat ekki hlaðið skannarbiblioteki. Athugaðu nettengingu og reyndu aftur.');
+      alert('Gat ekki hlaðið skannasafnið. Athugaðu nettengingu og reyndu aftur.');
       return;
     }
 
@@ -179,7 +179,7 @@
       } else if (ZX.BrowserBarcodeReader) {
         reader = new ZX.BrowserBarcodeReader();
       } else {
-        status.textContent = 'Skannarbiblioteki vantar í þessa útgáfu.';
+        status.textContent = 'Skannasafnið vantar í þessa útgáfu.';
         return;
       }
 

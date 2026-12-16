@@ -34,7 +34,7 @@
       const s = document.createElement('script');
       s.src = 'https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js';
       s.onload = () => resolve();
-      s.onerror = () => reject(new Error('Could not load QR library'));
+      s.onerror = () => reject(new Error('Tókst ekki að sækja QR-safnið'));
       document.head.appendChild(s);
     });
   }
@@ -227,7 +227,7 @@
     const len = LABEL_LENGTHS.includes(+lengthMm) ? +lengthMm : 70;
     const textLeft = 23; // mm — same QR cell on every length
     const win = window.open('', '_blank', 'width=900,height=500');
-    if (!win) { alert('Vinsamlegast leyfa popup glugga til að prenta.'); return; }
+    if (!win) { alert('Vinsamlegast leyfðu sprettiglugga til að prenta.'); return; }
     win.document.open();
     win.document.write(`
       <!doctype html><html><head><meta charset="utf-8"><title>QR-miði ${LABEL_HEIGHT_MM}×${len}mm</title>
@@ -328,7 +328,7 @@
     const len = LABEL_LENGTHS.includes(+lengthMm) ? +lengthMm : 70;
     const h = LABEL_HEIGHT_MM;
     const win = window.open('', '_blank', 'width=900,height=500');
-    if (!win) { alert('Vinsamlegast leyfa popup glugga til að prenta.'); return; }
+    if (!win) { alert('Vinsamlegast leyfðu sprettiglugga til að prenta.'); return; }
     win.document.open();
     win.document.write(`
       <!doctype html><html><head><meta charset="utf-8"><title>Calibration ${h}×${len}mm</title>

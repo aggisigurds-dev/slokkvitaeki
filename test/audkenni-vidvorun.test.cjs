@@ -365,7 +365,7 @@ test('modalOpinn horfir aðeins á class „open“ — display:none frá fixcom
 
 test('00-legacy: .single() sem skilar fylki (minnislag rest-samnyting) opnar ekki tóman Breyta-glugga', () => {
   const L = lesa('js/patches/00-legacy.js');
-  assert.match(L, /var c=r\.data;[\s\S]{0,400}?if\(Array\.isArray\(c\)\) c=c\[0\];\n\s*if\(!c\|\|c\.id==null\)\{alert\('Fyrirtaeki ekki fundid'\);return;\}/);
+  assert.match(L, /var c=r\.data;[\s\S]{0,400}?if\(Array\.isArray\(c\)\) c=c\[0\];\n\s*if\(!c\|\|c\.id==null\)\{alert\('Fyrirtæki ekki fundið'\);return;\}/);
 });
 
 // ── Geopunktur og hús (Agnar 23.11.2026): heimilisfang vistað → Uppfærsluborð (431) „Uppfæra eftir heimilisfangi“ — engin eigin sókn úr 527 ──

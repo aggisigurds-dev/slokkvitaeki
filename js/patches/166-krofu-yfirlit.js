@@ -2223,7 +2223,7 @@
         const s = (_state.all || []).find(x => String(x.id) === String(b.dataset.id));
         if (!s) return;
         if (!window.ReceiptSender || !ReceiptSender.compose) {
-          if (window.Toast && Toast.show) Toast.show('Póst-ritillinn hlóðst ekki — endurhladdu síðunni.');
+          if (window.Toast && Toast.show) Toast.show('Póst-ritillinn hlóðst ekki — endurhladdu síðuna.');
           return;
         }
         const res = resolveSkyrsla(s);
@@ -3876,7 +3876,7 @@
     }
     const id = btn.dataset.id;
     const s = hvFinna(id);
-    if (!s) { hvSegja(btn, '⚠️ Salan fannst ekki í listanum — endurhlaððu.', '#b91c1c'); return; }
+    if (!s) { hvSegja(btn, '⚠️ Salan fannst ekki í listanum — endurhladdu.', '#b91c1c'); return; }
 
     const heiti = (s.num || '(ekkert nr.)') + ' · ' + (s.customer_nafn || '(ekkert nafn)');
     const gm = String(s.greitt_med || '');

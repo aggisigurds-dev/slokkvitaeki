@@ -440,7 +440,7 @@
         '</div>' +
         '<div style="padding:18px 22px">' +
           '<div style="background:#fef3c7;border:1px solid #fde68a;border-radius:8px;padding:12px 14px;margin-bottom:14px;font-size:13px;color:#92400e;line-height:1.5">' +
-            '<strong>Verkbeiðnis-tæki:</strong> ' + esc(line.serial) + (line.name ? ' · ' + esc(line.name) : '') + '<br>' +
+            '<strong>Verkbeiðni-tæki:</strong> ' + esc(line.serial) + (line.name ? ' · ' + esc(line.name) : '') + '<br>' +
             'Þetta tæki er hluti af verkbeiðninni og er ekki sérstök færsla í <strong>uttaeki</strong>-töflu. ' +
             'Athugasemdir vistast staðbundið á þessu tæki (localStorage).' +
           '</div>' +

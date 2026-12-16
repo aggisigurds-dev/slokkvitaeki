@@ -219,7 +219,7 @@
     document.getElementById('ei-send').onclick = async () => {
       const email = document.getElementById('ei-to-email').value.trim();
       if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        if (window.Toast && Toast.show) Toast.show('Skrðu gilt netfang');
+        if (window.Toast && Toast.show) Toast.show('Skráðu gilt netfang');
         return;
       }
       const sendBtn = document.getElementById('ei-send');

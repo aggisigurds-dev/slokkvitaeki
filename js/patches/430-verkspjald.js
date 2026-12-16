@@ -683,7 +683,7 @@ input,textarea{font-family:inherit}
   // Skilar { breytt, vantar: [tæki án slíkrar vöru], olina: [tæki án línu], laest: [tæki á greiddri/sendri sölu], villa }.
   async function skiptaMorgum(par, t) {
     const T = TH(), ut = { breytt: [], vantar: [], olina: [], laest: [], villa: '', laestSala: '' };
-    if (!T) { ut.villa = 'Pörun þjónustu (518) er ekki hlaðin — endurhladdu síðunni.'; return ut; }
+    if (!T) { ut.villa = 'Pörun þjónustu (518) er ekki hlaðin — endurhladdu síðuna.'; return ut; }
     await T.saekja();
     const plan = [];
     par.forEach(({ j, u }) => {

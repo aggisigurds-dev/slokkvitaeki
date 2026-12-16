@@ -2973,7 +2973,7 @@
                  var bok = (b.bokunarnumer||(co&&co.bokunarnumer)||'').toString().trim();
                  var pd = co ? pdByCo[String(co.id)] : null;
                  var bits=[];
-                 if (!b.kt && nr!=null) bits.push('<span class="rf-bnr" title="Staðurinnúmer innan kennitölunnar — sama kt á fleiri stöðum fær nr. 1, 2, 3 …; hver kennitala byrjar á 1">nr. '+esc(String(nr))+'</span>');
+                 if (!b.kt && nr!=null) bits.push('<span class="rf-bnr" title="Staðarnúmer innan kennitölunnar — sama kt á fleiri stöðum fær nr. 1, 2, 3 …; hver kennitala byrjar á 1">nr. '+esc(String(nr))+'</span>');
                  if (bok) bits.push('<span class="rf-bnr" title="Bókunarnúmer / kostnaðarstöð í Payday">'+esc(bok)+'</span>');
                  // Með myndum: reikningsnúmerið víkur fyrir myndinni (Agnar 21.10: „remove the invoice number if you have to")
                  if (pd && !medMynd()) bits.push('<span class="rf-bpd'+(pd.paid?' is-paid':'')+'" title="Nýjasta krafa ÞESSARAR byggingar (solur.customer_id='+esc(String(co.id))+') — ekki allar kröfur kennitölunnar">'+esc(pd.r)+(pd.pd?' · PD '+esc(pd.pd):'')+(pd.paid?' ✓':'')+'</span>');
@@ -3034,7 +3034,7 @@
       : totSl+' tæki · yfirferð '+_rfKr(revY)+' + hleðsla '+revHpct+'%'+(estOvN?' · '+estOvN+' byggingar m. sérverði/afslætti':'');
     var goldPrevSub = invPrev
       ? invCoNPrev+' bygging'+(invCoNPrev===1?'':'ar')+' — '+_prevBits
-      : 'engin reikningur · sumt byrjaði '+CURY;
+      : 'enginn reikningur · sumt byrjaði '+CURY;
     var goldHasAaetlun = !!(planFirm.aaetlun || unitEst || realN);
     var goldBox =
       '<div class="rf-goldrow">'+
@@ -3547,7 +3547,7 @@
       var key=a.getAttribute('data-doc-id');
       var d=docs.find(function(x){ return (x.id||x.path)===key; });
       if(d && window.CompanyAttachments && CompanyAttachments.openPreview) CompanyAttachments.openPreview(d);
-      else alert('Gat ekki opnað skjalið — endurhladdu síðunni.');
+      else alert('Gat ekki opnað skjalið — endurhladdu síðuna.');
     });
   }
 

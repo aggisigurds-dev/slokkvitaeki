@@ -791,12 +791,12 @@ var Settings = {
     this.render();
   },
   addRow: function(type) {
-    var h = prompt(type === 'tg' ? 'Heiti t\u00e6kjategundar:' : 'Heiti \u00feJ\u00f3nustu:');
+    var h = prompt(type === 'tg' ? 'Heiti t\u00e6kjategundar:' : 'Heiti \u00fej\u00f3nustu:');
     if (!h) return;
     var tbl = type === 'tg' ? 'taekjategundier' : 'thjonustategundier';
     var arr = type === 'tg' ? this.taekjategundier : this.thjonustategundier;
     var item = { heiti: h.trim(), virkur: true };
-    if (type === 'tg') { var l = prompt('L\u00fdSing (valfr\u00e1lst):') || ''; item.lysing = l.trim(); }
+    if (type === 'tg') { var l = prompt('L\u00fdsing (valfrj\u00e1lst):') || ''; item.lysing = l.trim(); }
     if (DB.online) {
       var self = this;
       DB.sb.from(tbl).insert(item).select().single().then(function(r) {

@@ -2026,7 +2026,7 @@
       if(wsEl){
         e.preventDefault();
         if(window.BrunakerfiFyrirtaeki && BrunakerfiFyrirtaeki.open) BrunakerfiFyrirtaeki.open(coId);
-        else alert('Brunakerfi þjónustusíðan hlóðst ekki — endurhladdu síðunni.');
+        else alert('Brunakerfi þjónustusíðan hlóðst ekki — endurhladdu síðuna.');
         return;
       }
 
@@ -2074,7 +2074,7 @@
       var sendEl=e.target.closest('[data-send-year]');
       if(sendEl){
         e.preventDefault();
-        if(!(window.ReceiptSender && ReceiptSender.compose)){ alert('Póst-ritillinn hlóðst ekki — endurhladdu síðunni.'); return; }
+        if(!(window.ReceiptSender && ReceiptSender.compose)){ alert('Póst-ritillinn hlóðst ekki — endurhladdu síðuna.'); return; }
         var y=sendEl.getAttribute('data-send-year');
         var kind=sendEl.getAttribute('data-send-kind');
         var rep, bru, inv;
@@ -2247,7 +2247,7 @@
         var yNum=parseInt(yStr,10); if(!(yNum>=2000&&yNum<=NOW+1)){ alert('Ógilt ár'); return; }
         var svcAns=prompt('Þjónusta:\n1 = Slökkvitækjaþjónusta\n2 = Brunakerfisþjónusta\n\n1 eða 2:', '1');
         var svcKind = svcAns==='2' ? 'brunakerfi' : 'skyrsla';
-        if(!(window.CompanyAttachments&&CompanyAttachments.pick)){ alert('Skjalakerfi ekki tilbúið — endurhladdu síðunni.'); return; }
+        if(!(window.CompanyAttachments&&CompanyAttachments.pick)){ alert('Skjalakerfi ekki tilbúið — endurhladdu síðuna.'); return; }
         await CompanyAttachments.pick(coId, { year:String(yNum), kind:svcKind });
         render(section, coId);
         return;
@@ -2255,7 +2255,7 @@
       var pickEl=e.target.closest('[data-pick]');
       if(pickEl){
         e.preventDefault();
-        if(!(window.CompanyAttachments&&CompanyAttachments.pick)){ alert('Skjalakerfi ekki tilbúið — endurhladdu síðunni.'); return; }
+        if(!(window.CompanyAttachments&&CompanyAttachments.pick)){ alert('Skjalakerfi ekki tilbúið — endurhladdu síðuna.'); return; }
         var kind=pickEl.getAttribute('data-kind')||undefined;
         var year=pickEl.getAttribute('data-year')||undefined;
         await CompanyAttachments.pick(coId, {year:year, kind:kind});

@@ -995,7 +995,7 @@
   // automation tooling), and looked out of place against the rest of the app.
   function openExtraDialog() {
     if (!window.VorurPicker || typeof VorurPicker.open !== 'function') {
-      alert('Vörulisti ekki tilbúinn — endurhladdu síðunni og prófaðu aftur.');
+      alert('Vörulisti ekki tilbúinn — endurhladdu síðuna og prófaðu aftur.');
       return;
     }
     VorurPicker.open(p => askQty(p, qty => {

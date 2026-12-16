@@ -23,7 +23,7 @@
       delConfirm:'Eyða þessu tæki endanlega?', lang:'EN',
       status:'Staða', vidtaki:'Viðtaki',
       laus:'Til ráðstöfunar', verkstadi:'Í verkstæði', utleigt:'Útleigt',
-      dashboard:'Yfirlit', customer:'Viðskiptavinur', phone:'Sími', geymslaSection:'Geymsla — fráteknar eininar' },
+      dashboard:'Yfirlit', customer:'Viðskiptavinur', phone:'Sími', geymslaSection:'Geymsla — fráteknar einingar' },
     en: { edit:'Edit', save:'Save', cancel:'Cancel', del:'Delete',
       serial:'Serial No.', type:'Type', size:'Size', loc:'Location',
       nextInsp:'Next Inspection', pressure:'Pressure (bar)', notes:'Notes',

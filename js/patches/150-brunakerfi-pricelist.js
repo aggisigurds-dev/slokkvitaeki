@@ -467,7 +467,7 @@
     dlg.querySelector('#_bk-pf-print').addEventListener('click', () => {
       const values = gather();
       const w = window.open('', '_blank');
-      if (!w) { alert('Vafrinn blokkaði nýjan glugga. Leyfðu pop-ups fyrir þessa síðu.'); return; }
+      if (!w) { alert('Vafrinn blokkaði nýjan glugga. Leyfðu sprettiglugga fyrir þessa síðu.'); return; }
       w.document.write(buildPrintHTML(values));
       w.document.close();
     });

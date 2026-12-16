@@ -620,9 +620,9 @@
         <!-- Quick action buttons (when subscribed to either service) -->
         ${(hasArs || hasBru) ? `
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
-          <button id="_vd-action-report" type="button" title="Útektarskýrsla fyrir þessa heimsókn (prentanleg)" style="padding:7px 13px;background:var(--surface);color:var(--ink1);border:1px solid var(--brd2);border-radius:8px;cursor:pointer;font:inherit;font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:6px">📋 Úttektarskýrsla</button>
+          <button id="_vd-action-report" type="button" title="Úttektarskýrsla fyrir þessa heimsókn (prentanleg)" style="padding:7px 13px;background:var(--surface);color:var(--ink1);border:1px solid var(--brd2);border-radius:8px;cursor:pointer;font:inherit;font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:6px">📋 Úttektarskýrsla</button>
           <button id="_vd-action-floorplan" type="button" title="Teikning af staðsetningu tækja" style="padding:7px 13px;background:var(--surface);color:var(--ink1);border:1px solid var(--brd2);border-radius:8px;cursor:pointer;font:inherit;font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:6px">📐 Teikning</button>
-          <button id="_vd-action-fullpage" type="button" title="Full fyrirtækisíða með öllum aðgerðum (Mörg tæki, Bæta við tæki, o.s.frv.)" style="padding:7px 13px;background:var(--surface);color:var(--ink1);border:1px solid var(--brd2);border-radius:8px;cursor:pointer;font:inherit;font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:6px">🏢 Opna fyrirtækisíðu →</button>
+          <button id="_vd-action-fullpage" type="button" title="Full fyrirtækjasíða með öllum aðgerðum (Mörg tæki, Bæta við tæki, o.s.frv.)" style="padding:7px 13px;background:var(--surface);color:var(--ink1);border:1px solid var(--brd2);border-radius:8px;cursor:pointer;font:inherit;font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:6px">🏢 Opna fyrirtækisíðu →</button>
         </div>
         ` : ''}
 
@@ -1086,7 +1086,7 @@
           if (priceInp) { priceInp.focus(); priceInp.select(); }
         });
       } else {
-        alert('Vörulisti ekki tilbúinn — endurhladdu síðunni.');
+        alert('Vörulisti ekki tilbúinn — endurhladdu síðuna.');
       }
     });
 

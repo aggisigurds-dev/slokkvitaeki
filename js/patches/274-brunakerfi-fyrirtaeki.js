@@ -349,7 +349,7 @@
   // 📧 Senda brunakerfisúttekt: hakað val um 🔥 skýrslu + 🧾 reikning → venjulegi
   // póst-glugginn (patch 254). Reikningurinn (solur) kemur úr patch 291.
   async function sendReport(r) {
-    if (!(window.ReceiptSender && ReceiptSender.compose)) { alert('Póst-ritillinn hlóðst ekki — endurhladdu síðunni.'); return; }
+    if (!(window.ReceiptSender && ReceiptSender.compose)) { alert('Póst-ritillinn hlóðst ekki — endurhladdu síðuna.'); return; }
     const co = C.co, yr = r.year || '';
     const doc = r.doc_id ? C.docs.find(d => d.id === r.doc_id) : null;
     const choices = [];

@@ -178,7 +178,7 @@
       const typeEl = document.getElementById(`cl-type-${companyId}`);
       const notesEl = document.getElementById(`cl-notes-${companyId}`);
       const notes = notesEl ? notesEl.value.trim() : '';
-      if (!notes) { if (window.Toast && Toast.show) Toast.show('Skrðu athugasemd'); return; }
+      if (!notes) { if (window.Toast && Toast.show) Toast.show('Skráðu athugasemd'); return; }
       const btn = document.getElementById(`cl-add-${companyId}`);
       btn.disabled = true;
       try {

@@ -308,7 +308,7 @@
     const sb = SB();
     if (!sb) { toast('Engin gagnabankatenging.'); return false; }
     if (!window.UttektInvoicePdf || typeof UttektInvoicePdf.buildInvoiceBlob !== 'function') {
-      toast('Reikningsteikning ekki tilbúin — endurhladdu síðunni.'); return false;
+      toast('Reikningsteikning ekki tilbúin — endurhladdu síðuna.'); return false;
     }
     const r = await sb.from('solur').select('*').eq('id', saleId).single();
     if (r.error || !r.data) { toast('Salan fannst ekki.'); return false; }

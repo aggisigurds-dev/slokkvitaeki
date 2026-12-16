@@ -267,7 +267,7 @@ function _pmTexti(m){
     } else {
       // Fallback: open print window
       var w = window.open('','_blank','width=400,height=600');
-      if(!w){alert('Popup lokað');return;}
+      if(!w){alert('Lokað á sprettiglugga');return;}
       w.document.write('<html><body style="font-family:system-ui;max-width:360px;margin:0 auto;padding:16px"><h2>Kvittun '+esc(sale.num||'')+'</h2><p>'+esc(sale.customer_nafn||'')+'</p><p>Samtals: '+fmtKr(sale.samtals||0)+'</p><button onclick="window.print()">Prenta</button></body></html>');
       w.document.close();
     }

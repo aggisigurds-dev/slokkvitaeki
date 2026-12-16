@@ -278,7 +278,7 @@
       '</tr>';
     }).join('');
     const w = window.open('', '_blank', 'width=900,height=1100');
-    if (!w) { alert('Popup-vörn stöðvaði prentgluggann — leyfðu popup fyrir síðuna.'); return; }
+    if (!w) { alert('Sprettigluggavörn stöðvaði prentgluggann — leyfðu sprettiglugga fyrir síðuna.'); return; }
     w.document.write('<!DOCTYPE html><html lang="is"><head><meta charset="utf-8"><title>Tilbúin verk ' + dstr + '</title><style>' +
       'body{font-family:system-ui,Segoe UI,Arial,sans-serif;font-size:12px;color:#111;margin:14mm}' +
       'h1{font-size:17px;margin:0 0 2px}' +
@@ -1776,7 +1776,7 @@
     // operator confirms them onto the reikningur. "Draft until sótt".
     Workshop.addPartToUnit = function(jobId, unitId) {
       if (!window.VorurPicker || typeof VorurPicker.open !== 'function') {
-        alert('Vörulisti ekki tilbúinn — endurhladdu síðunni og prófaðu aftur.');
+        alert('Vörulisti ekki tilbúinn — endurhladdu síðuna og prófaðu aftur.');
         return;
       }
       VorurPicker.open(async p => {

@@ -57,7 +57,7 @@
     ['Skoðun á útgangsstýringu fyrir reyksog', 2020],
     ['Skoðun á útstöð brunaviðvörunakerfis', 2420],
     ['Skoðun á viðvörunarsökkli með sírenu', 680],
-    ['Skoðun á yfilitsmynd og þjónustubók', 1750],
+    ['Skoðun á yfirlitsmynd og þjónustubók', 1750],
   ];
 
   // 02.11.2026 (Agnar: „láttu 200-tilboðið lesa verðin úr verðlistanum … bættu við vinnu og því öllu"): tilboðið

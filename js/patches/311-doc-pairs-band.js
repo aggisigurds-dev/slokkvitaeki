@@ -173,7 +173,7 @@
 
   // Combined-send: hakað val (skýrsla + reikningur) → venjulegi póst-glugginn (254).
   async function sendBundle(kind, year, b, idty) {
-    if (!(window.ReceiptSender && ReceiptSender.compose)) { toast('Póstsending ekki tilbúin — endurhladdu síðunni.'); return; }
+    if (!(window.ReceiptSender && ReceiptSender.compose)) { toast('Póstsending ekki tilbúin — endurhladdu síðuna.'); return; }
     const isBk = kind === 'brunakerfi';
     const choices = [];
     const rep = b && b.rep;

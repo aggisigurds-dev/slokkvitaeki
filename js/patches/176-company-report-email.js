@@ -116,7 +116,7 @@
       try { pdfBytes = atob(b64); } catch (_) { pdfBytes = ''; }
       if (!pdfBytes || pdfBytes.indexOf('DCTDecode') < 0) {
         try { if (window.logProblem) window.logProblem('blank_pdf_blocked', 'PDF teiknaðist auð (' + pdfBytes.length + ' bæti): ' + (filename || ''), { fingerprint: 'blank_pdf_' + (filename || '') }); } catch (_) {}
-        throw new Error('PDF-skjalið teiknaðist autt (' + pdfBytes.length + ' bæti) — sendi ekki. Endurhladdu síðunni og reyndu aftur.');
+        throw new Error('PDF-skjalið teiknaðist autt (' + pdfBytes.length + ' bæti) — sendi ekki. Endurhladdu síðuna og reyndu aftur.');
       }
       return b64;
     } finally {
