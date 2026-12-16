@@ -68,6 +68,20 @@ test('mánuður úr fyrri heimsókn (gamall stimpill) ræður engu: dagurinn í 
   assert.match(u.confirm[0], /úr fyrri heimsókn/);
 });
 
+test('tæki sem ber nýrri skoðun en valda mánuðinn heldur henni; skoðun dagsins í dag færist á valda mánuðinn', async () => {
+  const u = await klara(valid('Ágúst', '2026-08'), { taeki: [
+    { id: 'gamalt', last_insp: '2025-08-02' }, { id: 'nyrra', last_insp: '2026-10-05' }, { id: 'idag', last_insp: '2026-12-16' }, { id: 'autt' }] });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(u.skrif[0].ids)), ['gamalt', 'idag', 'autt']);
+  assert.deepStrictEqual(u.saga.map((r) => r.unit_id), ['gamalt', 'idag', 'autt']);
+  assert.match(u.confirm[0], /Skrá 3 tæki[\s\S]*1 tæki bera nýrri skoðun og halda henni/);
+});
+
+test('öll tækin bera nýrri skoðun: ekkert tæki er skrifað', async () => {
+  const u = await klara(valid('Ágúst', '2026-08'), { taeki: [{ id: 'a', last_insp: '2026-10-05' }] });
+  assert.equal(u.skrif.length, 0);
+  assert.equal(u.saga.length, 0);
+});
+
 test('ársskoðunarárið er aldrei lækkað; ónýt tæki og tæki í geymslu fá enga dagsetningu', async () => {
   const u = await klara(valid('Ágúst', '2026-08'), { sidastaAr: 2027, taeki: [{ id: 'a' }, { id: 'x', status: 'onytt' }, { id: 'y', status: 'geymsla' }] });
   assert.deepStrictEqual(JSON.parse(JSON.stringify(u.skrif[0].ids)), ['a']);

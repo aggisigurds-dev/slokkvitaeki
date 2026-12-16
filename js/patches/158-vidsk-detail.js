@@ -286,7 +286,7 @@
     let texti = 'Tækin fá dags. ' + d(sidast) + (sidast === idag ? ' (í dag)' : ' (valinn framkvæmdarmánuður, ekki dagurinn í dag)') + ', næsta skoðun ' + d(naest) + '.';
     if (sk && sk.hafnad === 'fyrri') texti += '\nMánuðurinn sem er skráður er úr fyrri heimsókn og ræður ekki.';
     else if (sk && sk.hafnad) texti += '\nValinn mánuður er ' + (sk.hafnad === 'framtid' ? 'fram í tímann' : 'meira en 9 mánaða gamall') + ' og ræður ekki.';
-    return { sidast, naest, texti };
+    return { idag, sidast, naest, texti };
   }
 
   async function completeVisit() {
@@ -314,7 +314,10 @@
 
     // Confirmation: all-inspected vs pick
     const dagar = skodunardagar(c.id);
-    const msg = 'Skrá ' + units.length + ' tæki sem skoðuð hjá "' + c.nafn + '"?\n\n' + dagar.texti + '\n\n' +
+    // Valinn mánuður getur verið liðinn: tæki sem ber þegar NÝRRI skoðun (annan dag en í dag) heldur henni (sama og 165).
+    const merkja = units.filter(u => !(u.last_insp && u.last_insp > dagar.sidast && u.last_insp !== dagar.idag));
+    const halda = units.length - merkja.length;
+    const msg = 'Skrá ' + merkja.length + ' tæki sem skoðuð hjá "' + c.nafn + '"?\n\n' + dagar.texti + (halda ? '\n' + halda + ' tæki bera nýrri skoðun og halda henni.' : '') + '\n\n' +
                 '• Smelltu OK til að merkja ÖLL sem skoðuð\n' +
                 '• Smelltu Hætta til að fara á fyrirtækjasíðuna (velja tæki eða framkvæmdarmánuð)';
     if (!confirm(msg)) {
@@ -331,9 +334,9 @@
     let failed = 0;
 
     // Bulk update in DB if online; otherwise just local cache.
-    if (SB) {
+    if (SB && merkja.length) {
       try {
-        const ids = units.map(u => u.id);
+        const ids = merkja.map(u => u.id);
         const { error } = await SB.from('uttaeki').update({
           last_insp: sidast,
           next_insp: naest
@@ -365,14 +368,14 @@
           }
         } catch (e) { console.warn('[vidsk-detail] saga insert failed', e); }
       } catch (e) {
-        failed = units.length;
+        failed = merkja.length;
         alert('Vista mistókst: ' + (e.message || e));
         return;
       }
     }
 
     // Update local cache so the page reflects new dates without a refresh.
-    units.forEach(u => {
+    merkja.forEach(u => {
       u.last_insp = sidast;
       u.next_insp = naest;
     });
