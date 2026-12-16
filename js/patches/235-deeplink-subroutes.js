@@ -165,7 +165,9 @@
       if (!num) return;
       var SB = (window.DB && DB.sb) || null;
       if (!SB || !window.SalaInvoice || typeof SalaInvoice.renderFromSale !== 'function') {
-        setTimeout(function () { SubRoutes.apply(); }, 250); return;
+        // 16.12.2026 (e75441a1): reynt aftur MEÐ NÚMERINU, ekki með því að lesa slóðina aftur — innskráningin getur
+        // tafið gagnagrunninn og slóðin verið orðin önnur þegar hann er tilbúinn.
+        setTimeout(function () { var r = ROUTES.sale; if (r) r.open(num); }, 250); return;
       }
       var w = window.open('', '_blank', 'width=900,height=1100');
       if (!w) {

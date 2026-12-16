@@ -159,7 +159,10 @@
           // view-ið er þegar til (#vorur, #markmid). Áður var hashið aðeins
           // varið meðan elementið vantaði, og ræsingin skrifaði #sala yfir.
           var pendingDeep = !!(pending && pendingView && pendingView !== v && !userTouched);
-          if (pendingDeep) {
+          // 16.12.2026 (e75441a1): undirslóð (#sale/<num>, #company/<id> …) tilheyrir 235. cleanHash() sér hana
+          // ekki, og ræsingar-lendingin skrifaði #sala yfir hana áður en gagnagrunnurinn var tilbúinn.
+          var undirslod = !userTouched && /^#[a-z]+\/[^=]+$/i.test(location.hash || '');
+          if (pendingDeep || undirslod) {
             // Boot lander must not rewrite a deep link.
           } else {
             var slug = slugForView(v);
