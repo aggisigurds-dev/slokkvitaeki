@@ -240,6 +240,8 @@
       if (!m || !(m.list > 0)) { ut.ospurt.push({ nafn: nafn, astaeda: erBk ? 'ekki á brunakerfisverðskránni' : 'finnst ekki í vöruskrá' }); return; }
       if (Math.abs(net - m.nu) < 0.5) return;                       // sama verð og gildir nú — ekkert að skrá
       if (net > m.list + 0.5) { ut.ospurt.push({ nafn: nafn, astaeda: 'tilboðsverðið (' + kr(net) + ') er hærra en listaverð (' + kr(m.list) + ') — sérverð lækkar aðeins verð' }); return; }
+      // Sérverð er ívilnun: tilboðsverð sem er HÆRRA en félagið fær nú (t.d. eldra tilboð sem seinna var bætt) er ekki skráð sjálfkrafa
+      if (net > m.nu + 0.5) { ut.ospurt.push({ nafn: nafn, astaeda: 'tilboðsverðið (' + kr(net) + ') er hærra en það sem félagið fær nú (' + kr(m.nu) + ') — ekki skráð' }); return; }
       var eins = Math.abs(listOffer - m.list) < 0.5;                 // tilboðið byggir á núgildandi listaverði → prósenta fylgir listanum
       var b = { lykill: lykill, nafn: nafn, fra: m.nu, til: net };
       if (eins) b.pct = Math.round((1 - net / m.list) * 10000) / 100; else b.verd = Math.round(net * 100) / 100;
