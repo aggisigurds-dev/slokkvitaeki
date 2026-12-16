@@ -137,6 +137,12 @@
     'html[data-viewmode="mobile"] #bstal-banner .ky-vm-lbl,html.slokk-phone-dev #bstal-banner .ky-vm-lbl{display:none!important}',
     'html[data-viewmode="mobile"] #bstal-banner .ky-vm-seg,html.slokk-phone-dev #bstal-banner .ky-vm-seg{padding:6px 6px!important}',
 
+    /* 16.12.2026: Bílstjóri (219) og Kerfisskoðun (553) eru hönnuð á raunbreidd símans. Í Tölvusíðu-ham (980 px) teiknuðust
+       þau á 42 % (letur um 5 dp, mælt) — aðeins hausinn skalaðist. Öll yfirlögin eru í body, svo body fær króm-
+       hlutfallið og hausarnir sleppa sínu eigin. Eigin stærðarstika þeirra (html zoom) margfaldast ofan á eins og áður. */
+    // Aðeins sjálfstæðu sýnirnar: inni í öðru appi (body.appmode) sér 333 um zoomið og hausinn má ekki tvöfaldast.
+    K + 'body.bs-active:not(.appmode),' + K + 'body.bs-active[data-app="bilstjori"],' + K + 'body.ks-active:not(.appmode),' + K + 'body.ks-active[data-app="kerfisskodun"]{zoom:var(--app-krom-zoom)!important}',
+    K + 'body.bs-active:not(.appmode) .topbar' + P4 + ',' + K + 'body.bs-active[data-app="bilstjori"] .topbar' + P4 + '{zoom:1!important}',
     /* ── App-haus: hæfilega stærri í raunstærð ────────────────────────────── */
     K + A + '#_app-hdr' + P4 + '{height:52px!important;gap:5px!important}',
     K + A + '#_app-hdr .nm' + P4 + '{font-size:16px!important}',

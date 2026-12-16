@@ -287,7 +287,29 @@
       '._ks-lbl{font:700 9.5px ' + MONO + ';letter-spacing:.08em;text-transform:uppercase;color:#64748b;margin-bottom:3px}',
       '._ks-bline{display:grid;grid-template-columns:24px minmax(0,1fr) 48px 74px;gap:5px;align-items:center;padding:7px 8px;border-top:1px solid #e2e8f0}',
       '._ks-bdel{width:25px;height:25px;padding:0;border-radius:7px;border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;font:800 12px ' + SANS + ';cursor:pointer;display:inline-flex;align-items:center;justify-content:center}',
-      '._ks-pillbtn{height:34px;padding:0 10px;border-radius:8px;border:1px solid #cbd5e1;background:linear-gradient(180deg,#fff,#f1f5f9);color:#0f172a;font:700 12px ' + SANS + ';cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}'
+      '._ks-pillbtn{height:34px;padding:0 10px;border-radius:8px;border:1px solid #cbd5e1;background:linear-gradient(180deg,#fff,#f1f5f9);color:#0f172a;font:700 12px ' + SANS + ';cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}',
+      // 16.12.2026 (verkefni 4dec1802): snertifletir ≥ 44 px og læsilegt megintexti á snertiskjá; músarsýnin óbreytt.
+      '@media (pointer:coarse){',
+      '._ks-icbtn{height:44px;min-width:44px}',
+      '._ks-zbtn,._ks-zpct{height:44px} ._ks-zbtn{width:44px;font-size:18px} ._ks-zpct{min-width:52px;font-size:12px} ._ks-zbar{padding-top:2px;padding-bottom:2px;gap:6px} ._ks-zlbl{font-size:11px}',
+      '._ks-ktab{min-height:46px;font-size:12px}',
+      '._ks-search{height:46px} ._ks-search input{height:44px;font-size:16px}',
+      '._ks-seg button{height:44px;font-size:12.5px}',
+      '._ks-cact a,._ks-cact button{height:46px;font-size:13px}',
+      '._ks-cname{font-size:16px} ._ks-cmeta{font-size:13px} ._ks-cb-pill,._ks-ktag{font-size:11px}',
+      '._ks-eign-btn{height:44px}',
+      '._ks-eign-ja{min-height:44px;display:inline-flex;align-items:center}',
+      '._ks-field{height:44px;font-size:16px}',
+      '._ks-sheet .dd-date-text,._ks-sheet .dd-date-btn{height:44px!important;min-height:44px!important}',
+      '._ks-sheet .dd-date-btn{min-width:44px}',
+      '._ks-bhdr{min-height:44px} ._ks-bhdr button{min-height:44px;padding:0 11px}',
+      '._ks-b{height:44px;min-width:46px}',
+      '._ks-chkrow .lbl{font-size:14.5px} ._ks-chkrow .lbl small{font-size:11.5px} ._ks-lbl{font-size:11px}',
+      '._ks-cnt button{width:44px;height:44px}',
+      '._ks-note{height:36px;font-size:14px}',
+      '._ks-bdel{position:relative} ._ks-bdel::after{content:"";position:absolute;inset:-9px}',
+      '}',
+      '._ks-lokid{color:#fff;font-weight:800} ._ks-lokid:not(:empty)::after{content:" · "}',
     ].join('\n');
     (document.head || document.documentElement).appendChild(st);
   }
@@ -1053,8 +1075,8 @@
       '<header class="_ks-topbar" style="background:' + km.bg + '">' +
         '<button type="button" class="_ks-icbtn _ks-back">‹ Til baka</button>' +
         '<div style="flex:1;min-width:0">' +
-          '<div style="font:700 15px ' + SANS + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + km.icon + ' ' + esc(co.nafn || '—') + '</div>' +
-          '<div style="font:500 11px ' + MONO + ';color:rgba(255,255,255,.75)">' + km.label + (co.kennitala ? ' · kt. ' + esc(fmtKt(co.kennitala)) : '') + '</div>' +
+          '<div style="font:700 15px ' + SANS + ';line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">' + km.icon + ' ' + esc(co.nafn || '—') + '</div>' +
+          '<div style="font:500 11px ' + MONO + ';color:rgba(255,255,255,.75)"><b class="_ks-lokid"></b>' + km.label + (co.kennitala ? ' · kt. ' + esc(fmtKt(co.kennitala)) : '') + '</div>' +
         '</div>' +
         '<a class="_ks-icbtn" href="' + mapHref + '" target="_blank" rel="noopener" title="Kort">🗺</a>' +
         (tel ? '<a class="_ks-icbtn" href="tel:' + esc(tel.replace(/\s/g, '')) + '" title="Hringja">📞</a>' : '') +
@@ -1073,6 +1095,16 @@
 
     document.body.appendChild(sheet);
     bindZoomBar(sheet);
+    // 16.12.2026: „3/9 lokið“ efst — talið úr gátlistalínunum sjálfum, í öllum fjórum kerfum.
+    const sbodyEl = sheet.querySelector('#_ks-sbody');
+    const teljaLokid = () => {
+      const el = sheet.querySelector('._ks-lokid'); if (!el) return;
+      const radir = sbodyEl.querySelectorAll('._ks-chkrow');
+      let buin = 0; radir.forEach(r => { if (r.querySelector('._ks-b.on')) buin++; });
+      const t = radir.length ? buin + '/' + radir.length + ' lokið' : '';
+      if (el.textContent !== t) el.textContent = t;
+    };
+    if (sbodyEl) new MutationObserver(teljaLokid).observe(sbodyEl, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
     applyZoom(getZoom());
     sheet.querySelector('._ks-back').addEventListener('click', () => sheet.remove());
     const teiknBtn = sheet.querySelector('#_ks-teikn-btn');

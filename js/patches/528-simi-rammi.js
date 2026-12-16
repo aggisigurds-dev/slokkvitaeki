@@ -119,8 +119,10 @@
     /* Sími, líka í Skjár á 980 px: hliðarstikan má ekki éta ~23% og sýnin ekki
        vera 100vw OFAN Á margin. Eitt lag, full breidd. Stikan er skúffa. */
     'html.slokk-phone-dev{--sidebar-w:0px!important}',
-    'html.slokk-phone-dev body .topbar{position:fixed!important;left:0!important;top:0!important;bottom:0!important;width:260px!important;z-index:9000!important;transform:translateX(-110%)!important}',
-    'html.slokk-phone-dev body.mobile-nav-open .topbar{transform:translateX(0)!important}',
+    /* 16.12.2026: aðeins hliðarstikan (beint barn body) — `body .topbar` náði líka hausnum í fyrirtækjaspjaldi
+       Bílstjóra og ýtti honum út af skjánum (nafn félagsins og Til baka sáust ekki, mælt á 390 px). */
+    'html.slokk-phone-dev body > .topbar{position:fixed!important;left:0!important;top:0!important;bottom:0!important;width:260px!important;z-index:9000!important;transform:translateX(-110%)!important}',
+    'html.slokk-phone-dev body.mobile-nav-open > .topbar{transform:translateX(0)!important}',
     'html.slokk-phone-dev #bstal-banner{left:0!important;right:0!important;width:auto!important}',
     'html.slokk-phone-dev body:not(.appmode) .view,html.slokk-phone-dev body:not(.appmode) .view.active,',
     'html.slokk-phone-dev body:not(.appmode) #view-arsskodun#view-arsskodun:not(#_p528a):not(#_p528b):not(#_p528c):not(#_p528d):not(#_p528e):not(#_p528f):not(#_p528g){',
@@ -363,6 +365,10 @@
 
   function lyftaBolu() {
     var dock = document.getElementById('_simi-dock');
+    /* 16.12.2026: Bílstjóri (219, body.bs-active) og Kerfisskoðun (553, body.ks-active) taka yfir allan skjáinn og fela
+       stikuna og ☰ með CSS. Inline display:flex!important hér að neðan vann það: ☰ lá ofan á titli Bílstjóra og 48 px
+       autt bil stóð neðst (mælt á 390 px). Stikan og takkinn víkja og hæðin er 0 meðan yfirlagið er opið. */
+    var yfirlag = !!document.body && (document.body.classList.contains('bs-active') || document.body.classList.contains('ks-active'));
     if (!simiSkjar()) birtaDockHaed(0);
     if (simiSkjar()) {
       if (!dock) {
@@ -388,6 +394,15 @@
         el.style.setProperty('transform', 'none', 'important');
       });
       var btn = document.getElementById('_mnav_btn');
+      if (yfirlag) {
+        // stikan er áfram geymsla fljótandi takkanna (CSS 219/553 felur þá inni í henni) en tekur ekkert pláss
+        dock.style.setProperty('display', 'none', 'important');
+        if (btn && btn.style.display !== 'none') { btn.dataset.fyrirYfirlag = btn.style.display || 'flex'; btn.style.setProperty('display', 'none', 'important'); }
+        birtaDockHaed(0);
+        return;
+      }
+      // yfirlagið lokað: ☰ fær fyrri sýn aftur (mobilenav skrifar stílinn ekki upp á nýtt meðan position:fixed stendur)
+      if (btn && btn.dataset.fyrirYfirlag) { btn.style.setProperty('display', btn.dataset.fyrirYfirlag); delete btn.dataset.fyrirYfirlag; }
       if (btn && document.documentElement.classList.contains('slokk-phone-dev')) {
         btn.style.setProperty('display', 'flex', 'important');
       }
