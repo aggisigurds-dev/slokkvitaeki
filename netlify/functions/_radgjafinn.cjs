@@ -466,7 +466,8 @@ async function ajour(nu) {
   return { id: 'AJ', sidasti_innflutningur: (sidast[0] && sidast[0].imported_at) || null, skraningar_7_daga: r.length,
     skraningar_solarhring: listi.reduce((a, v) => a + v.sidasta_solarhring, 0), verkefni: listi,
     tvitok_fjoldi: tvitok.length, tvitok_daemi: tvitok.slice(0, 3).map(([k, n]) => ({ verkefni: k.split('|')[0], radnumer: k.split('|')[1], n })),
-    skilgreining: 'ajour_registrations eftir skráningardegi. nytt_verkefni = engin skráning eldri en 7 dagar. Litun brunaveggja er ekki mæld.' };
+    skilgreining: 'ajour_registrations eftir skráningardegi. Ajour geymir aðeins dagsetningu: sidasta_solarhring = skráð í gær eða í dag. ' +
+      'nytt_verkefni = engin skráning eldri en 7 dagar. Litun brunaveggja er ekki mæld.' };
 }
 
 async function safna({ nu = new Date() } = {}) {
