@@ -132,7 +132,8 @@
     try {
       var s = cleanHash(); if (!s) return;
       var view = resolveView(s);
-      var smidar = view === 'leidsogn' && window.App && App._leidsognPatched; // 161 býr síðuna til við fyrstu opnun
+      // 161 og 175 búa síðuna til við fyrstu opnun
+      var smidar = !!window.App && ((view === 'leidsogn' && App._leidsognPatched) || (view === 'rekstrarfelog' && App._rfSwitchPatched));
       if (!document.getElementById('view-' + view) && !smidar) return; // unknown slug -> ignore
       if (!window.App || typeof App.switchView !== 'function') return;
       var active = document.querySelector('.view.active');

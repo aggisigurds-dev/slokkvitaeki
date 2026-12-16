@@ -127,3 +127,40 @@ test('219 Bílstjóri: „Opna fyrirtæki“ tekur yfirlagið niður og fer fram
   const orugg = fall.indexOf('hideOverlay(); window._openCompanySafe(+coId); return;');
   assert.ok(i > 0 && orugg > 0 && orugg < fall.indexOf("switchView('companies')"), 'í appi án companies opnast prófíllinn annars undir Bílstjóranum');
 });
+
+// ── Rekstrarfélög: sýnin smíðast líka við switchView og #rekstrarfelog, ekki aðeins af hliðarstikuhnappnum ────────────
+function rekstrar({ til }) {
+  const s = fs.readFileSync(path.join(__dirname, '..', 'js/patches/175-rekstrarfelog.js'), 'utf8');
+  const i = s.indexOf('  function vefjaSwitchView(){');
+  const j = s.indexOf('  vefjaSwitchView();', i);
+  assert.ok(i > 0 && j > i, 'vafningurinn fannst ekki í 175');
+  const ath = { smidad: 0, innri: [] };
+  const w = { setTimeout: () => 0, injectTab: () => {}, showOurView: () => { ath.smidad++; } };
+  w.window = w;
+  w.viewEl = () => til;
+  w.document = { querySelector: () => null };
+  w.App = { switchView: (v) => { ath.innri.push(v); } };
+  w.App.switchView._merki = true;
+  vm.createContext(w);
+  vm.runInContext(s.slice(i, j) + '  vefjaSwitchView();', w);
+  return { w, ath };
+}
+
+test('175: switchView(rekstrarfelog) smíðar sýnina sem var ekki til og heldur merkjum innri vafninga', () => {
+  const { w, ath } = rekstrar({ til: null });
+  w.App.switchView('rekstrarfelog'); w.App.switchView('sala');
+  assert.strictEqual(ath.smidad, 1); assert.deepStrictEqual(ath.innri, ['rekstrarfelog', 'sala']);
+  assert.strictEqual(w.App._rfSwitchPatched, true); assert.strictEqual(w.App.switchView._merki, true);
+});
+
+test('175: sýnileg sýn er ekki teiknuð aftur; falin sýn er opnuð', () => {
+  const synileg = rekstrar({ til: { firstChild: {}, style: { display: '' }, classList: { contains: () => true } } });
+  synileg.w.App.switchView('rekstrarfelog'); assert.strictEqual(synileg.ath.smidad, 0);
+  const falin = rekstrar({ til: { firstChild: {}, style: { display: 'none' }, classList: { contains: () => true } } });
+  falin.w.App.switchView('rekstrarfelog'); assert.strictEqual(falin.ath.smidad, 1);
+});
+
+test('218: #rekstrarfelog er ekki „óþekkt slóð“ þótt sýnin sé ekki til enn', () => {
+  const s = fs.readFileSync(path.join(__dirname, '..', 'js/patches/218-url-routing.js'), 'utf8');
+  assert.match(s, /view === 'rekstrarfelog' && App\._rfSwitchPatched/);
+});

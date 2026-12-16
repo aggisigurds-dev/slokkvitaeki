@@ -3603,7 +3603,7 @@
       if(ref&&ref.parentNode) ref.parentNode.insertBefore(v,ref.nextSibling); else document.body.appendChild(v); }
     v.style.display=''; v.classList.add('active');
     document.querySelectorAll('.vnav-btn').forEach(function(b){ b.classList.remove('active'); });
-    btn.classList.add('active');
+    if(btn) btn.classList.add('active');
     // 2026-07-28 (Agnar): skýrsla sem sett er inn á fyrirtækjaprófílinn á að
     // vera komin hingað — og orðin græn — um leið og maður kemur til baka.
     // Brunakerfis-vísitalan er því alltaf sótt upp á nýtt þegar síðan er opnuð
@@ -3646,6 +3646,29 @@
   setInterval(function(){ if(window.DomKynslod && !DomKynslod.breytt('175:flipi')) return; injectTab(); }, 1200);
   setTimeout(injectTab, 600);
   window.openRekstrarfelog=function(){ injectTab(); var b=document.querySelector('[data-view="rekstrarfelog"]'); if(b) b.click(); };
+
+  // 16.12.2026 (mælt á lifandi appinu): sýnin var aðeins smíðuð af hliðarstikuhnappnum, svo
+  // switchView('rekstrarfelog') og #rekstrarfelog áður en hún var til skildu eftir auðan skjá.
+  // 218 les _rfSwitchPatched og veit þá að switchView dugar þótt view-rekstrarfelog sé ekki til enn.
+  function vefjaSwitchView(){
+    if(!window.App || typeof window.App.switchView!=='function'){ setTimeout(vefjaSwitchView,120); return; }
+    if(window.App._rfSwitchPatched) return;
+    window.App._rfSwitchPatched=true;
+    var orig=window.App.switchView;
+    window.App.switchView=function(view){
+      var r=orig.apply(this,arguments);
+      if(view==='rekstrarfelog'){
+        var v=viewEl();
+        if(!v || !v.firstChild || v.style.display==='none' || !v.classList.contains('active')){
+          injectTab();
+          showOurView(document.querySelector('.vnav-btn[data-view="rekstrarfelog"]'));
+        }
+      }
+      return r;
+    };
+    for(var k in orig){ try{ window.App.switchView[k]=orig[k]; }catch(_){} }
+  }
+  vefjaSwitchView();
 
   // Boot deep-link re-assert (sama mynstur og 219/231): sala.js boot-landerinn
   // yfirskrifar #rekstrarfelog áður en flipinn er til — ef upphafs-hashið var
