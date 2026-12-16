@@ -59,3 +59,53 @@ test('348: endurhleðsla á #f-<lykill> leitar ekki að sýn sem er ekki til', (
   const s = hlada({ hash: '#f-br-krofur', rammi: null });
   assert.strictEqual(s.leit.length, 0, 'restoreLateView á ekki að byrja fyrir iframe-slóð');
 });
+
+// ── Öpp-villa 1: sýnir sem vefja switchView ytra við 261 og skila án þess að kalla áfram ──────────────────────────────
+const S261 = fs.readFileSync(path.join(__dirname, '..', 'js/patches/261-app-profiles.js'), 'utf8');
+function skel({ bootLidid = true } = {}) {
+  const i = S261.indexOf('  function merkjaFlipa(k) {');
+  const j = S261.indexOf('  // Sýnin sem sést núna', i);
+  assert.ok(i > 0 && j > i, 'ysti vafningurinn fannst ekki í 261');
+  const ATH = { falinn: 0, flipi: '' };
+  const PAGES = { bord: {}, sala: {}, vasinn: {}, 'br-maeting': { url: 'x' } };
+  const w = { Date, ACTIVE: 'verkefni', _curPage: 'br-maeting', _bootAt: bootLidid ? Date.now() - 13000 : Date.now(), ATH };
+  w.window = w;
+  w.isStandalone = () => false;
+  w.pageByKey = (k) => PAGES[k] || null;
+  w.leyfdarSidur = () => Object.keys(PAGES);
+  w.hideFrame = () => { ATH.falinn++; };
+  w.document = { getElementById: () => ({ querySelectorAll: () => Object.keys(PAGES).map((k) => ({ dataset: { k }, classList: { toggle: (c, on) => { if (on) ATH.flipi = k; } } })) }) };
+  w.kalladInnra = [];
+  w.App = { switchView: (v) => { w.kalladInnra.push(v); } };   // styttir sér leið: grein 261 keyrir aldrei
+  vm.createContext(w);
+  vm.runInContext(S261.slice(i, j), w);
+  return w;
+}
+
+test('261: sýn sem 261 sér ekki — ramminn víkur og flipaljósið fylgir', () => {
+  const w = skel(); w.festaYsta(); w.App.switchView('vasinn');
+  assert.strictEqual(w.ATH.falinn, 1); assert.strictEqual(w.ATH.flipi, 'vasinn'); assert.strictEqual(w._curPage, 'vasinn');
+  assert.deepStrictEqual(w.kalladInnra, ['vasinn']);
+});
+
+test("261: 'verkbord' er sama síða og 'bord'", () => {
+  const w = skel(); w.festaYsta(); w.App.switchView('verkbord');
+  assert.strictEqual(w._curPage, 'bord'); assert.strictEqual(w.ATH.flipi, 'bord');
+});
+
+test('261: keyrði grein 261 (innar í keðjunni) tekur ysti vafningurinn ekki við', () => {
+  const w = skel(); w.App.switchView = () => { w._sedd++; }; w.festaYsta(); w.App.switchView('vasinn');
+  assert.strictEqual(w.ATH.falinn, 0); assert.strictEqual(w._curPage, 'br-maeting');
+});
+
+test('261: ræsilásinn, síður utan appsins og iframe-síður eru ósnert', () => {
+  const a = skel({ bootLidid: false }); a.festaYsta(); a.App.switchView('vasinn'); assert.strictEqual(a.ATH.falinn, 0);
+  const b = skel(); b.festaYsta(); b.App.switchView('samningar'); b.App.switchView('br-maeting');
+  assert.strictEqual(b.ATH.falinn, 0); assert.strictEqual(b._curPage, 'br-maeting');
+});
+
+test('261: annar vafningur sem keppir um ysta lagið staflast ekki endalaust (495)', () => {
+  const w = skel();
+  for (let n = 0; n < 20; n++) { w.festaYsta(); const inn = w.App.switchView; w.App.switchView = function (v) { return inn.apply(this, arguments); }; }
+  assert.strictEqual(w._ystiTilraunir, 4);
+});
