@@ -37,7 +37,7 @@
   };
   const MAN = ['janúar', 'febrúar', 'mars', 'apríl', 'maí', 'júní', 'júlí', 'ágúst', 'september', 'október', 'nóvember', 'desember'];
   const manudur = (ym) => { const m = /^(\d{4})-(\d{2})$/.exec(ym || ''); return m ? `${MAN[Number(m[2]) - 1]} ${m[1]}` : esc(ym || '—'); };
-  const TEGUND = { innflutningur: 'Innflutningur', innkaup: 'Innkaup', talning: 'Talning', leidretting: 'Leiðrétting', eldra: 'Eldra verð', sala: 'Sala', handvirkt: 'Breytt' };
+  const TEGUND = { innflutningur: 'Innflutningur', innkaup: 'Innkaup / móttaka', talning: 'Talning', leidretting: 'Leiðrétting', eldra: 'Eldra verð', sala: 'Sala', handvirkt: 'Breytt' };
   const KAUPVERD = { nytt: 'Kaupverð vörunnar sett á þetta verð', medal: 'Kaupverð vörunnar sett á vegið meðaltal við eldri lager', obreytt: 'Kaupverð vörunnar stóð óbreytt' };
 
   // ── Ástand ─────────────────────────────────────────────────────────────────────────────────────────────────────────
