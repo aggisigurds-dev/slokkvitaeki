@@ -30,9 +30,13 @@ Síða með tveimur blokkum getur átt eina búna og eina óbúna: klipptu blokk
    myndaslóðirnar, listann yfir blokkir og lestrarreglurnar, og segðu skýrt að hún skrifi EKKERT í gagnagrunn.
    Berðu lestrana saman; það sem skilur á milli fer í `magn` sem „x eða y" — aldrei giska (16.12.2026: hún taldi 5 X
    þar sem ég sá 4–5, og benti á að „Ónýtt" skrifað við hringað X er ónýtt tæki, ekki hleðsla).
-4. Hakað hjá „Þjónusta hjá öðrum aðila" er EKKI okkar verk — nefndu það, rukkaðu það ekki.
-5. Handskrifað í „Annað"/spássíu sem passar ekki við tækjadálkana (t.d. „2x V-merkingar") er sala eða minnisatriði —
-   Agnar ræður; skráðu það í `magn` sem óafgreitt.
+4. Hakað hjá „Þjónusta hjá öðrum aðila" er EKKI okkar verk — nefndu það, rukkaðu það ekki. **Undantekning: Merkingar.**
+5. **Merking(ar) á blaði** (gátreitur eða „2x V-Merkingar Slökkvitæki") = við setjum upp V-skilti (Agnar 16.12.2026): bættu á reikninginn
+   V-merkingunni × fjölda **og einni línu „Uppsetning" × 1** á verðskrárverði (`vorur`), og skrifaðu „2× V-merkingar slökkvitæki + 1× uppsetning" í
+   `magn`. Skýrslutextinn „Slökkvitækja V skilti fest upp fyrir ofan slökkvitæki." kemur sjálfkrafa (patch 294) þegar V-merkingin er á reikningnum.
+6. **Ónýtt → nýtt í staðinn** (t.d. 3× „Ónýtt" + „3x Ný léttvatn"): ónýtu tækin eru ekki rukkuð, nýju eru rukkuð sem ný; textinn
+   „3 léttvatnstæki reyndust ónýt en 3 ný léttvatnstæki sett í staðinn." kemur sjálfkrafa þegar jafn mörg af sömu tegund.
+7. Annað handskrifað í „Annað"/spássíu sem passar ekki við tækjadálkana er minnisatriði — Agnar ræður; skráðu það í `magn` sem óafgreitt.
 
 **Magnlínan** er stutt og í tækjaröð: „2× léttvatn 6 L hleðsla · 3× léttvatn 6 L yfirferð · 1× CO₂ 2 kg yfirferð ·
 1× brunaslanga yfirferð". Óvissa og það sem vantar aftast í sömu línu.

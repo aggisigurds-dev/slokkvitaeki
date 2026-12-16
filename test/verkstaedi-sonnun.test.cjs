@@ -195,7 +195,8 @@ test('190 er tengt við Merkja og keyra: eigið eintak (verkstaedi / fyrirtaeki_
   assert.match(st, /teikna: \(\) => \{ const v = viewEl\(\); if \(v && v\.classList\.contains\('active'\)\) render\(\); \},/, 'teiknar aðeins virka sýn');
   assert.match(st, /opna: \(id\) => openCompany\(id\),/);
   // Teljarinn stendur ofan við listana; smellir á mk-* fara til eintaksins og stöðva bólun (spjaldið má ekki opnast).
-  assert.match(SRC, /\n      mkBar\(\) \+ dagskraDrawer \+ buidDrawer \+ body \+ '<\/div>';/);
+  // 16.12.2026: Vinnublöð-sían skiptir listunum út fyrir yfirlitið vbBord — Merkja og keyra-teljarinn (mkBar) stendur áfram á undan listunum.
+  assert.match(SRC, /\n      \(_vbSia \? vbBord\(_vinnslaRaw, _dagskraRaw, _buidRaw\) : mkBar\(\) \+ dagskraDrawer \+ buidDrawer \+ body\) \+ '<\/div>';/);
   assert.match(SRC, /v\.querySelectorAll\('\[data-t5\^="mk-"\]'\)\.forEach\(el => el\.addEventListener\('click', e => \{ e\.stopPropagation\(\); const m = mkv\(\); if \(m\) m\.smellur\(el, e\); \}\)\);/);
   // Öll þrjú spjaldaútlitin (listi, spjöld, breitt) bera merkið í takkaröðinni og gluggann undir henni.
   for (const f of ['vinnslaActs', 'spjActs', 'vinnslaActsWide']) {
