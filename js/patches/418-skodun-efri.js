@@ -210,6 +210,29 @@
     rv('.b418-on .b418-tags', 'order:8;flex:0 0 100%;min-width:0;margin:0 0 10px'),
     rv('.b418-on .b418-strim', 'order:9;flex:0 0 100%;min-width:0;margin:0 0 14px'),
     rv('.b418-on .b418-sec', 'order:10;flex:0 0 100%;min-width:0'),
+    // 16.12.2026 (verkefni 3c2fe9ce): mjó sýn (undir 700 px INNAN síðuzooms, t.d. símaapp í 980 px) — fjögur há spjöld klemmdust
+    // hlið við hlið. Stutt samantekt: virðisspjaldið (með húsmynd) í fullri breidd, Búið/Eftir undir; hitt undir „Sýna meira“.
+    rv('.b418-mjor .b418-grid', 'grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;margin:0 0 8px!important'),
+    rv('.b418-mjor .b418-k.gull', 'grid-column:1 / -1'),
+    rv('.b418-mjor .b418-t', 'font-size:32px!important'),
+    rv('.b418-mjor:not(.b418-allt) .b418-k.stal', 'display:none!important'),
+    rv('.b418-mjor:not(.b418-allt) .b418-f3', 'display:none!important'),
+    rv('.b418-mjor:not(.b418-allt) .b418-tikk', 'display:none!important'),
+    rv('.b418-mjor:not(.b418-allt) .b418-k:not(.gull) .b418-s', 'display:none!important'),
+    rv('.b418-mjor:not(.b418-allt) .b418-k:not(.gull) .b418-l', 'display:none!important'),
+    rv('.b418-mjor .b418-k.stal', 'grid-column:1 / -1'),
+    r('.b418-meira', 'display:none'),
+    // snertifletir 44 px á skjánum óháð síðustærð: 44 × króm ÷ síðuzoom (við 80 % eru 55 css-px = 44)
+    rv('.b418-mjor ._sk-hd ._sk-btn', 'min-height:calc(44px * var(--app-krom-zoom,1) / var(--app-page-zoom,1))!important'),
+    rv('.b418-mjor ._sk-kpis + ._sk-sia ._sk-chip', 'min-height:calc(44px * var(--app-krom-zoom,1) / var(--app-page-zoom,1))!important'),
+    rv('.b418-mjor .b418-fleiri > button', 'min-height:calc(44px * var(--app-krom-zoom,1) / var(--app-page-zoom,1))!important'),
+    rv('.b418-mjor #_sk-leit', 'min-height:calc(44px * var(--app-krom-zoom,1) / var(--app-page-zoom,1))!important'),
+    rv('.b418-mjor .b418-tag', 'min-height:calc(44px * var(--app-krom-zoom,1) / var(--app-page-zoom,1))!important'),
+    rv('.b418-mjor .b418-meira', 'min-height:calc(44px * var(--app-krom-zoom,1) / var(--app-page-zoom,1))!important'),
+    // fyrirtækið hverfur ekki þegar taflan er skrunuð til hliðar að stöðunni (sama mynstur og Ársskoðun, 153)
+    rv('.b418-mjor table._sk-tbl thead th:first-child', 'position:sticky!important;left:0;z-index:6!important;background-color:#0d1016!important;width:170px;min-width:170px;max-width:170px'),
+    rv('.b418-mjor table._sk-tbl tbody td:first-child', 'position:sticky!important;left:0;z-index:3;background:#fff!important;width:170px;min-width:170px;max-width:170px;white-space:normal!important;overflow-wrap:anywhere;box-shadow:2px 0 0 rgba(20,24,34,.14)'),
+    rv('.b418-mjor .b418-meira', 'display:block;order:4;flex:0 0 100%;min-height:44px;margin:0 0 10px;border-radius:8px;border:1px solid #48525e;background:linear-gradient(180deg,#262d35,#161b20);color:#edf3fa;font:600 13px ' + SANS + ';cursor:pointer'),
     // „Fleiri síur" — takki og hólf eins og .arsm-more/.arsm-menu í 394
     r('.b418-fleiri', 'position:relative;display:inline-flex'),
     r('.b418-fleiri > button', 'height:44px!important;display:inline-flex!important;align-items:center;gap:8px;padding:0 13px!important;margin:0!important;border:1px solid rgba(20,24,34,.16)!important;border-radius:3px!important;background:' + SILVER + '!important;background-image:' + SILVER + '!important;box-shadow:none!important;color:#3a4250;text-shadow:none!important;font:600 12.5px ' + SANS + '!important;cursor:pointer'),
@@ -334,6 +357,7 @@
   var CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
   var KROSS = '<svg viewBox="0 0 24 24" fill="none" stroke="#5b6472" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   var opid = {};   // er „Fleiri síur" opið, per sýn — í breytu, ekki DOM-klasa (endurteikning þurrkar klasa)
+  var allt = {};   // „Sýna meira" á mjórri sýn, per sýn
   // „Fleiri síur", virkar síur og hlutahausinn. Röðin á skjánum kemur úr `order` í CSS, ekki úr röð hnútanna.
   function sius(d, id) {
     var virkar = [];
@@ -520,6 +544,7 @@
   function scope(id) { var h = document.documentElement; return h.getAttribute('data-thm-preset') === 'brunastal' && (innerWidth >= 901 || ALLTAF.indexOf(id) >= 0); }
   function smellur(e) {
     var root = e.target.closest('._sk-root'); if (!root) return;
+    if (e.target.closest('[data-b418="allt"]')) { var va = e.target.closest('[id^="view-"]'); if (va) { allt[va.id] = !allt[va.id]; va.classList.toggle('b418-allt', allt[va.id]); schedule(); } return; }
     var fl = e.target.closest('[data-b418="fleiri"]');
     if (fl) { var v = fl.closest('[id^="view-"]'); if (v) { opid[v.id] = !opid[v.id]; schedule(); } return; }
     var tg = e.target.closest('[data-b418="tag"]');
@@ -549,7 +574,11 @@
     var kk = ALLTAF.indexOf(id) >= 0 && window.KerfiThjonustulisti && KerfiThjonustulisti.erKerfisSyn ? KerfiThjonustulisti.erKerfisSyn(id) : null;
     var kg = kk && KerfiThjonustulisti.gogn ? KerfiThjonustulisti.gogn(kk) : null;
     var bv = id === 'view-brunaskra' && window.BrunakerfiSkraGogn && BrunakerfiSkraGogn.virdi ? BrunakerfiSkraGogn.virdi() : null;
-    var out = (kg ? htmlArs(d, kg, root) : html(d, bv && bv.total > 0 ? bv : null)) + sius(d, id);
+    var mjor = root.clientWidth > 0 && root.clientWidth < 700;
+    if (view.classList.contains('b418-mjor') !== mjor) view.classList.toggle('b418-mjor', mjor);
+    if (view.classList.contains('b418-allt') !== !!allt[id]) view.classList.toggle('b418-allt', !!allt[id]);
+    var out = (kg ? htmlArs(d, kg, root) : html(d, bv && bv.total > 0 ? bv : null)) + sius(d, id) +
+      '<button type="button" class="b418-meira" data-b418="allt" aria-expanded="' + !!allt[id] + '">' + (allt[id] ? 'Sýna minna ▴' : 'Sýna meira ▾') + '</button>';
     var top = root.querySelector('.b418-top');
     // 26.09.2026: 385 endurteiknar ._sk-root við hverja heimsókn og hólfið okkar hverfur með — nýtt hólf er TÓMT, svo
     // minnið um síðasta streng má ekki segja „óbreytt" (mælt: .b418-top 0 px á annarri heimsókn, spjöldin komu seint/aldrei).

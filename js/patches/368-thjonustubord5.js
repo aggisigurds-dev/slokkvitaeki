@@ -1442,6 +1442,9 @@
       '.vipm-h span{font-size:12.5px;color:var(--mute)}',
       '.lk-skil{width:1px;height:24px;margin:0 2px;background:var(--rule2)}',
       '@container t5 (max-width: 760px){.lk-skil{display:none}}',
+      // 16.12.2026 (verkefni 3c2fe9ce): í Binna-appinu á síma kemur borðið sjálft strax á eftir hausnum og hamnum —
+      // flýtileiðir og tölukort færast niður (mælt: borðið byrjaði á y≈590 af 892). Aðrir og tölvan óbreytt.
+      '@container t5 (max-width: 760px){:host-context(body[data-app="binni"]) .col>.head{order:-3}:host-context(body[data-app="binni"]) .col>.modes{order:-2}:host-context(body[data-app="binni"]) .col>.layout{order:-1}}',
       (window.ThbOakvedin ? ThbOakvedin.css() : ''),   // 500: „Þarf að gera í vikunni" (óákveðin verk)
       (window.YfirsynRond ? YfirsynRond.css() : ''),   // 523: Yfirsýnarröndin (Agnar og Anni)
       (window.Stjornstod ? Stjornstod.css() : ''),     // 553: Stjórnstöð Agnars (aðeins undir :host([data-stjornstod]))

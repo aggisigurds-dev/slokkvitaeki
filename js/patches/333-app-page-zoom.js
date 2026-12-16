@@ -76,6 +76,9 @@
     'm:modal-nyfyrirtaeki': 0.7, 'm:modal-addunit': 0.7, 'm:modal-newjob': 0.7, 'm:modal-inspect': 0.7, 'm:modal-geymsla': 0.7,
     'm:modal-lanstaeki-new': 0.7, 'm:modal-lanstaeki-lana': 0.7, 'm:modal-print': 0.7, 'm:modal-birgdir-edit': 0.7, 'm:modal-birgdir-nota': 0.7
   };
+  // 16.12.2026 (verkefni 3c2fe9ce): borðið og Vasinn höfðu enga byrjunarstærð og sýndust í 42 % (letur ≈ 5 dp) þegar
+  // appið var opnað á síma sem ekkert hafði vistað. Aðeins í þessum tveimur öppum; vistuð stærð ræður áfram.
+  const BYRJUN_APP = { binni: { bord: 0.75, vasinn: 1 }, xfirestarters: { vasinn: 1 } };
   // 06.10.2026 (öpp-prófun, tools/opp-profun.cjs): Ársskoðun á sinn EIGIN Sími-ham (331, html.ars-simi-phone) sem er
   // hannaður fyrir 980 px. Síðustærð ofan á hann þrengir síðuna (60 % → 624 px, 100 % → 374 px) og efri hlutinn (414)
   // og titillinn flæða út. Vistuð 100 % (05.10) gerði síðuna ónothæfa í öllum öppum. Þessar síður halda alltaf
@@ -242,6 +245,8 @@
     const v = stillingar()[flokkur()][k];
     if (v) return { s: klemma(v.s), uppruni: 'vistad' };
     const c = C();
+    const ba = c >= 1.2 && document.body && BYRJUN_APP[document.body.getAttribute('data-app')];
+    if (ba && ba[k]) return { s: ba[k], uppruni: 'byrjun' };
     if (BYRJUN[k] && c >= 1.2) return { s: BYRJUN[k], uppruni: 'byrjun' };
     const e = erGluggi ? 1 : gamla() * (GRUNNUR[viewId] || 1);
     return { s: r2(e / c), uppruni: 'gamalt' };
