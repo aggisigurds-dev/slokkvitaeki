@@ -9,7 +9,7 @@
  *
  *   Hliðarstika → „Mínar síður"
  *     • margar síður, hver með sínu nafni (flipar efst)
- *     • ✎ Breyta → bæta við kubbum, færa þá til, eyða
+ *     • ✎ Breyta → bæta við kubbum, draga þá til og teygja í grind, eyða
  *
  * Kubbarnir (v1):
  *   🔗 Tenglasafn   — hlekkir í hópum, með lýsingu; opnast í nýjum flipa
@@ -25,6 +25,10 @@
  * (sql/2026-08-05_app_settings_atomisk_vistun.sql), svo síðurnar birtast á
  * öllum tækjunum og tvær vélar geta unnið samtímis án þess að skrifa hvor
  * yfir aðra.
+ *
+ * GRINDIN (verk 0731987b): dragðu í titilstikuna til að færa kubb, í brúnirnar eða hornið til að teygja. Grindin er
+ * 12 dálkar og 32 px raðir; hver kubbur fær {x,y,w,h}. Síða sem aldrei hefur verið dregin flæðir eins og áður (engin
+ * hnit). Í síma (< 900 px) standa kubbarnir í einum dálki í lesröð hnitanna og ↑↓ raða.
  * ========================================================================== */
 (() => {
   if (window.__minarSidurInstalled) return;
@@ -81,6 +85,43 @@
     _vistT = setTimeout(vistaStrax, 350);
   }
   const sidan = () => (_state.sidur.find(s => s.id === _virk) || null);
+
+  // ── Grind (hrein föll — prófuð í test/minar-sidur-grind.test.cjs) ─────────
+  const ROD = 32;                                  // hæð einnar raðar, px
+  const MINW = 2;
+  const mjor = () => typeof window !== 'undefined' && window.innerWidth < 900;
+  const klemma = (v, a, b) => Math.max(a, Math.min(b, v));
+  const skarast = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  // Raðar kubbum án skörunar. `fyrstur` = sá sem notandinn er að færa/teygja: hann fær staðinn og hinir víkja (upp fyrir
+  // hann ef þeir stóðu ofar og það er laust, annars niður); svo fljóta allir eins hátt og þeir komast. Kubbur án y fer
+  // neðst. Skrifar x,y,w,h á kubbana og skilar þeim í LESRÖÐ (efst til vinstri fyrst).
+  function rada(kubbar, fyrstur) {
+    const r = kubbar.map((k, i) => {
+      const w = klemma(Math.round(+k.w || 6), MINW, 12);
+      return { k, i, w, h: klemma(Math.round(+k.h || 6), 1, 80), x: klemma(Math.round(+k.x || 0), 0, 12 - w),
+        y: k.y == null ? null : Math.max(0, Math.round(+k.y || 0)) };
+    });
+    let nedst = r.reduce((m, p) => (p.y == null ? m : Math.max(m, p.y + p.h)), 0);
+    r.forEach(p => { if (p.y == null) { p.y = nedst; p.x = 0; nedst += p.h; } });
+    const er = p => (p.k.id === fyrstur ? 0 : 1);
+    const rod = (a, b) => a.y - b.y || er(a) - er(b) || a.x - b.x || a.i - b.i;
+    const f = r.find(p => p.k.id === fyrstur);
+    const sett = f ? [f] : [];
+    const laust = p => !sett.some(q => q !== p && skarast(p, q));
+    for (const p of [...r].sort(rod)) {
+      if (p === f) continue;
+      if (f && skarast(p, f) && p.y < f.y && f.y - p.h >= 0 && laust({ ...p, y: f.y - p.h })) p.y = f.y - p.h;
+      while (!laust(p)) p.y++;
+      sett.push(p);
+    }
+    for (const p of [...sett].sort(rod)) {
+      while (p.y > 0 && !sett.some(q => q !== p && skarast({ ...p, y: p.y - 1 }, q))) p.y--;
+    }
+    return sett.sort((a, b) => a.y - b.y || a.x - b.x || a.i - b.i)
+      .map(p => Object.assign(p.k, { x: p.x, y: p.y, w: p.w, h: p.h }));
+  }
+  const HAED = { fyrirsogn: 1, tolur: 4, skyrsla: 4, flytileidir: 4, tenglar: 7, minnispunktar: 6, listi: 8 };
+  const raduSidu = (s, fyrstur) => { s.kubbar = rada(s.kubbar || [], fyrstur); };
 
   // ── Kubbar ────────────────────────────────────────────────────────────────
   const GERDIR = [
@@ -172,7 +213,7 @@
   const kortStill = () => 'border-radius:12px;background:var(--surface);overflow:hidden;' + KORT[utlit().kort];
   const hnappur = 'display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--brd);background:var(--surface2);color:var(--ink1);border-radius:8px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer';
 
-  function kubburHTML(k, idx, alls) {
+  function kubburHTML(k, idx, alls, grind) {
     const breiddir = _breyta
       ? '<span style="display:inline-flex;gap:2px;margin-left:auto">' +
           [[3, '¼'], [4, '⅓'], [6, '½'], [12, 'Heil']].map(([w, merki]) =>
@@ -188,12 +229,25 @@
         '</div>'
       : '';
 
+    const stada = grind
+      ? 'grid-column:' + (k.x + 1) + ' / span ' + k.w + ';grid-row:' + (k.y + 1) + ' / span ' + k.h + ';min-width:0'
+      : '';
+    // Teygjuhandföng (aðeins í rithætti á breiðum skjá): hægri brún = breidd, neðri brún = hæð, hornið = hvort tveggja.
+    const tog = (_breyta && !mjor())
+      ? [['w', 'top:8px;bottom:22px;right:0;width:10px;cursor:ew-resize', 'Teygja breidd'],
+         ['h', 'left:8px;right:22px;bottom:0;height:10px;cursor:ns-resize', 'Teygja hæð'],
+         ['wh', 'right:0;bottom:0;width:24px;height:24px;cursor:nwse-resize;background:linear-gradient(135deg,transparent 50%,var(--brand) 50%);border-radius:0 0 11px 0', 'Teygja']]
+          .map(([teg, st, heiti]) => '<span class="_ms-tog" data-teg="' + teg + '" title="' + heiti + '" style="position:absolute;z-index:2;touch-action:none;' + st + '"></span>').join('')
+      : '';
+    const hausStill = (_breyta && !mjor()) ? ';cursor:move;touch-action:none;user-select:none' : '';
+
     if (k.g === 'fyrirsogn') {
-      return '<div class="_ms-kubbur" data-id="' + k.id + '" style="grid-column:1/-1;display:flex;align-items:center;gap:10px;margin:6px 0 0">' +
+      return '<div class="_ms-kubbur" data-id="' + k.id + '" style="' + (grind ? stada : 'grid-column:1/-1;margin:6px 0 0') + ';position:relative">' +
+        '<div class="_ms-haus" style="display:flex;align-items:center;gap:10px;height:100%' + hausStill + '">' +
         (_breyta
           ? '<input class="_ms-titill" data-id="' + k.id + '" value="' + esc(k.titill || '') + '" placeholder="Fyrirsögn" style="flex:1;font-size:15px;font-weight:800;color:var(--ink1);border:1px dashed var(--brd2);border-radius:8px;padding:6px 10px;background:transparent">'
           : '<div style="font-size:15px;font-weight:800;color:var(--ink1)">' + esc(k.titill || '') + '</div>') +
-        stjorn + '</div>';
+        stjorn + '</div>' + tog + '</div>';
     }
 
     let innihald = '';
@@ -287,17 +341,17 @@
 
     const u = utlit(), th = THETT[u.thettleiki];
     const breidd = Math.min(12, Math.max(3, +k.w || 6));
-    const mjor = (typeof window !== 'undefined' && window.innerWidth < 900);
-    return '<div class="_ms-kubbur" data-id="' + k.id + '"' + (_breyta ? ' draggable="true"' : '') +
-      ' style="grid-column:span ' + (mjor ? 12 : breidd) + ';' + kortStill() + (_breyta ? ';cursor:grab' : '') + '">' +
-        '<div style="display:flex;align-items:center;gap:9px;padding:' + (u.thettleiki === 'loftgott' ? '13px 16px' : '10px 13px') + ';border-bottom:1px solid var(--brd);background:var(--surface2)">' +
+    return '<div class="_ms-kubbur" data-id="' + k.id + '"' +
+      ' style="' + (grind ? stada + ';display:flex;flex-direction:column' : 'grid-column:span ' + (mjor() ? 12 : breidd)) + ';position:relative;' + kortStill() + '">' +
+        '<div class="_ms-haus" style="display:flex;align-items:center;flex-wrap:wrap;gap:9px;padding:' + (u.thettleiki === 'loftgott' ? '13px 16px' : '10px 13px') + ';border-bottom:1px solid var(--brd);background:var(--surface2)' + hausStill + '">' +
           '<span style="color:var(--brand);display:flex">' + ic((GERDIR.find(x => x.g === k.g) || {}).tákn || 'dot', 15) + '</span>' +
           (_breyta
-            ? '<input class="_ms-titill" data-id="' + k.id + '" value="' + esc(k.titill || '') + '" placeholder="Titill" style="flex:1;font-size:13px;font-weight:700;color:var(--ink1);border:1px dashed var(--brd2);border-radius:7px;padding:4px 8px;background:transparent">'
+            ? '<input class="_ms-titill" data-id="' + k.id + '" value="' + esc(k.titill || '') + '" placeholder="Titill" style="flex:1 1 90px;min-width:0;font-size:13px;font-weight:700;color:var(--ink1);border:1px dashed var(--brd2);border-radius:7px;padding:4px 8px;background:transparent">'
             : '<span style="font-size:13px;font-weight:700;color:var(--ink1)">' + esc(k.titill || '') + '</span>') +
           breiddir + stjorn +
         '</div>' +
-        '<div style="padding:' + th.p + ';font-size:' + th.let + 'px">' + innihald + '</div>' +
+        '<div style="padding:' + th.p + ';font-size:' + th.let + 'px' + (grind ? ';flex:1;min-height:0;overflow:auto' : '') + '">' + innihald + '</div>' +
+        tog +
       '</div>';
   }
 
@@ -341,6 +395,9 @@
       return;
     }
 
+    // Grind: síðan hefur verið dregin/teygð og skjárinn er breiður. Annars flæði (sími: einn dálkur í lesröð).
+    const grind = !!s.grind && !mjor();
+    if (grind) raduSidu(s);
     const kubbar = (s.kubbar || []);
     v.innerHTML = '<div style="padding:22px;max-width:1180px">' + haus +
       (_breyta
@@ -361,12 +418,14 @@
                   '<button class="_ms-kort" data-v="' + v + '" type="button" style="' + hnappur + ';padding:5px 10px;font-size:11.5px' +
                   (utlit().kort === v ? ';background:#0f172a;border-color:#0f172a;color:#fff!important' : '') + '">' + n + '</button>').join('') + '</span>' +
               '<span style="font-size:11px;color:var(--ink4)">Gildir aðeins um þessa síðu.</span>' +
+              (mjor() ? '' : '<span style="flex-basis:100%;font-size:11.5px;color:var(--ink3)">Dragðu í titilstikuna til að færa kubb, í brúnirnar eða hornið til að teygja.</span>') +
             '</div>' +
           '</div>'
         : '') +
       (kubbar.length
-        ? '<div id="_ms-grid" style="display:grid;grid-template-columns:repeat(12,1fr);gap:' + THETT[utlit().thettleiki].bil + 'px;align-items:start">' +
-            kubbar.map((k, i) => kubburHTML(k, i, kubbar.length)).join('') + '</div>'
+        ? '<div id="_ms-grid" style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:' + THETT[utlit().thettleiki].bil + 'px;' +
+            (grind ? 'grid-auto-rows:' + ROD + 'px' : 'align-items:start') + '">' +
+            kubbar.map((k, i) => kubburHTML(k, i, kubbar.length, grind)).join('') + '</div>'
         : '<div style="' + kortStill() + ';padding:26px;text-align:center;color:var(--ink3);font-size:12.5px">' +
             'Síðan er tóm. Smelltu á <b>Breyta</b> og bættu við kubbi.</div>') +
       '</div>';
@@ -573,7 +632,7 @@
     if (breidd) {
       const p2 = sidan(); if (!p2) return;
       const k = p2.kubbar.find(x => x.id === breidd.dataset.id);
-      if (k) { k.w = +breidd.dataset.w; vista(); teikna(); }
+      if (k) { k.w = +breidd.dataset.w; if (p2.grind) raduSidu(p2, k.id); vista(); teikna(); }
       return;
     }
     const thett = e.target.closest('._ms-thett'), kort = e.target.closest('._ms-kort');
@@ -584,12 +643,19 @@
     }
 
     const baeta = e.target.closest('._ms-baeta');
-    if (baeta) { const s = sidan(); if (!s) return; (s.kubbar = s.kubbar || []).push(nyrKubbur(baeta.dataset.g)); vista(); teikna(); return; }
+    if (baeta) {
+      const s = sidan(); if (!s) return;
+      const nyr = nyrKubbur(baeta.dataset.g);
+      (s.kubbar = s.kubbar || []).push(nyr);
+      if (s.grind) { nyr.h = HAED[nyr.g] || 6; raduSidu(s); }     // án y → neðst
+      vista(); teikna(); return;
+    }
 
     const eyda = e.target.closest('._ms-eyda-kubb');
     if (eyda) {
       const s = sidan(); if (!s) return;
       s.kubbar = (s.kubbar || []).filter(k => k.id !== eyda.dataset.id);
+      if (s.grind) raduSidu(s);
       vista(); teikna(); return;
     }
     const upp = e.target.closest('._ms-upp'), nidur = e.target.closest('._ms-nidur');
@@ -599,7 +665,12 @@
       const i = s.kubbar.findIndex(k => k.id === id);
       const j = upp ? i - 1 : i + 1;
       if (i < 0 || j < 0 || j >= s.kubbar.length) return;
-      const t = s.kubbar[i]; s.kubbar[i] = s.kubbar[j]; s.kubbar[j] = t;
+      const a = s.kubbar[i], b = s.kubbar[j];
+      if (s.grind) {
+        // Grindin ræður röðinni: hlið við hlið skipta x, annars tekur kubburinn stað nágrannans (sem víkur).
+        if (a.y === b.y) { const ax = a.x; a.x = b.x; b.x = ax; } else { a.x = b.x; a.y = upp ? b.y : b.y + b.h; }
+        raduSidu(s, a.id);
+      } else { s.kubbar[i] = b; s.kubbar[j] = a; }
       vista(); teikna(); return;
     }
 
@@ -712,38 +783,101 @@
   });
 
 
-  // ── Draga til að endurraða (aðeins í rithætti) ────────────────────────────
-  let _dragId = null;
-  document.addEventListener('dragstart', e => {
-    const k = e.target.closest && e.target.closest('._ms-kubbur');
-    if (!k || !_breyta) return;
-    _dragId = k.dataset.id;
-    try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', _dragId); } catch (_) {}
-    k.style.opacity = '.5';
-  });
-  document.addEventListener('dragend', e => {
-    const k = e.target.closest && e.target.closest('._ms-kubbur');
-    if (k) k.style.opacity = '';
-    _dragId = null;
-  });
-  document.addEventListener('dragover', e => {
-    if (!_dragId) return;
-    const yfir = e.target.closest && e.target.closest('._ms-kubbur');
-    if (yfir) e.preventDefault();
-  });
-  document.addEventListener('drop', e => {
-    if (!_dragId) return;
-    const yfir = e.target.closest && e.target.closest('._ms-kubbur');
-    if (!yfir || yfir.dataset.id === _dragId) return;
+  // ── Draga og teygja í grindinni (aðeins í rithætti á breiðum skjá) ────────
+  // Bendil-atburðir (mús, snerting, penni). Fyrsta hreyfing á síðu án hnita mælir kubbana þar sem þeir standa og býr til
+  // grindina; eftir það er aðeins fært til á skjánum þar til sleppt er — þá er vistað einu sinni.
+  let _tog = null;
+  function maelaGrind(s) {
+    const g = document.getElementById('_ms-grid');
+    if (!g) return false;
+    const bil = THETT[utlit().thettleiki].bil, rg = g.getBoundingClientRect(), dalkur = (rg.width + bil) / 12;
+    s.kubbar.forEach(k => {
+      const el = g.querySelector('._ms-kubbur[data-id="' + k.id + '"]');
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      k.x = Math.round((r.left - rg.left) / dalkur);
+      k.w = Math.max(MINW, Math.round((r.width + bil) / dalkur));
+      k.y = Math.round((r.top - rg.top) / (ROD + bil));
+      k.h = Math.max(k.g === 'fyrirsogn' ? 1 : 2, Math.ceil((r.height + bil) / (ROD + bil)));
+    });
+    s.grind = true;
+    raduSidu(s);
+    // Kubbarnir fá grindarsniðið beint á skjáinn — ekki endurteikning, hún myndi sækja öll gögnin aftur í miðjum drætti.
+    g.style.gridAutoRows = ROD + 'px';
+    g.style.alignItems = 'stretch';
+    g.querySelectorAll('._ms-kubbur').forEach(el => {
+      el.style.display = 'flex'; el.style.flexDirection = 'column'; el.style.margin = '0';
+      const inni = el.children[1];
+      if (inni && !inni.classList.contains('_ms-tog')) Object.assign(inni.style, { flex: '1', minHeight: '0', overflow: 'auto' });
+    });
+    setjaStadi(s.kubbar);
+    return true;
+  }
+  function setjaStadi(kubbar) {
+    const g = document.getElementById('_ms-grid');
+    if (!g) return;
+    kubbar.forEach(k => {
+      const el = g.querySelector('._ms-kubbur[data-id="' + k.id + '"]');
+      if (!el) return;
+      el.style.gridColumn = (k.x + 1) + ' / span ' + k.w;
+      el.style.gridRow = (k.y + 1) + ' / span ' + k.h;
+      el.style.outline = k.id === _tog.id ? '2px dashed var(--brand)' : '';
+    });
+  }
+  function hreyfa(e) {
+    if (!_tog || e.pointerId !== _tog.pid) return;
+    const dx = e.clientX - _tog.x0, dy = e.clientY - _tog.y0;
+    const s = sidan(); if (!s) return;
+    if (!_tog.grunnur) {
+      if (Math.hypot(dx, dy) < 5) return;
+      if (!s.grind) { if (!maelaGrind(s)) return; _tog.nyGrind = true; }
+      _tog.grunnur = s.kubbar.map(k => ({ id: k.id, g: k.g, x: k.x, y: k.y, w: k.w, h: k.h }));
+    }
+    const g = document.getElementById('_ms-grid'); if (!g) return;
+    const bil = THETT[utlit().thettleiki].bil, dalkur = (g.getBoundingClientRect().width + bil) / 12;
+    const cx = Math.round(dx / dalkur), cy = Math.round(dy / (ROD + bil));
+    const afrit = _tog.grunnur.map(k => ({ ...k }));
+    const k = afrit.find(x => x.id === _tog.id); if (!k) return;
+    if (_tog.teg === 'f') { k.x = klemma(k.x + cx, 0, 12 - k.w); k.y = Math.max(0, k.y + cy); }
+    if (_tog.teg === 'w' || _tog.teg === 'wh') k.w = klemma(k.w + cx, MINW, 12 - k.x);
+    if (_tog.teg === 'h' || _tog.teg === 'wh') k.h = klemma(k.h + cy, k.g === 'fyrirsogn' ? 1 : 2, 80);
+    _tog.nidurstada = rada(afrit, _tog.id);
+    setjaStadi(_tog.nidurstada);
+  }
+  function sleppa(e) {
+    if (!_tog || (e && e.pointerId !== _tog.pid)) return;
+    const t = _tog; _tog = null;
+    window.removeEventListener('pointermove', hreyfa);
+    window.removeEventListener('pointerup', sleppa);
+    window.removeEventListener('pointercancel', sleppa);
+    const s = sidan();
+    if (!s || !t.grunnur) return;
+    const breytt = e.type !== 'pointercancel' && (t.nidurstada || []).some(n => {
+      const u = t.grunnur.find(x => x.id === n.id);
+      return u && (u.x !== n.x || u.y !== n.y || u.w !== n.w || u.h !== n.h);
+    });
+    if (breytt) {
+      for (const n of t.nidurstada) {
+        const k = s.kubbar.find(x => x.id === n.id);
+        if (k) Object.assign(k, { x: n.x, y: n.y, w: n.w, h: n.h });
+      }
+      raduSidu(s, t.id);
+      vista();
+    } else if (t.nyGrind) delete s.grind;          // óvart snerting: síðan flæðir áfram eins og áður
+    teikna();
+  }
+  document.addEventListener('pointerdown', e => {
+    const v = document.getElementById(VIEW_ID);
+    if (!_breyta || mjor() || _tog || e.button !== 0 || !v || !e.target.closest || !v.contains(e.target)) return;
+    const hand = e.target.closest('._ms-tog');
+    if (!hand && (!e.target.closest('._ms-haus') || e.target.closest('button,input,select,textarea,a'))) return;
+    const el = e.target.closest('._ms-kubbur');
+    if (!el) return;
     e.preventDefault();
-    const p2 = sidan(); if (!p2) return;
-    const fra = p2.kubbar.findIndex(x => x.id === _dragId);
-    const til = p2.kubbar.findIndex(x => x.id === yfir.dataset.id);
-    if (fra < 0 || til < 0) return;
-    const [k] = p2.kubbar.splice(fra, 1);
-    p2.kubbar.splice(til, 0, k);
-    _dragId = null;
-    vista(); teikna();
+    _tog = { id: el.dataset.id, teg: hand ? hand.dataset.teg : 'f', x0: e.clientX, y0: e.clientY, pid: e.pointerId, grunnur: null };
+    window.addEventListener('pointermove', hreyfa);
+    window.addEventListener('pointerup', sleppa);
+    window.addEventListener('pointercancel', sleppa);
   });
 
   // ── Síðan sjálf + hnappur í hliðarstiku (sama aðferð og patch 175) ────────
@@ -797,6 +931,7 @@
   setTimeout(setjaHnapp, 700);
 
   window.MinarSidur = {
+    rada,
     teikna,
     opna: () => { const b = document.querySelector('[data-view="minar-sidur"]'); if (b) b.click(); },
     // Djúptenging á EINA tiltekna síðu (t.d. úr Öpp-þjónustuborði) — setur
