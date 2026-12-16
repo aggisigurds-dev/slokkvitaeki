@@ -83,6 +83,11 @@
     const pct = ex ? num(ex.pct) : null;
     const fast = ex ? num(ex.verd) : null;
     const linur = Array.isArray(inn.linur) ? inn.linur : [];
+    // 16.12.2026: línusérverð úr Sérverð-flipa rekstrarfélagsins (tier.extra._serverd, 578) gengur framar sérflokknum.
+    // Aðeins brunakerfi á skoðunarlínur verðlistans (lykill b:<heiti>); sé ekkert sérverð skráð er hegðunin óbreytt.
+    const E0 = inn.E;
+    const lo = (l) => (kerfi === 'brunakerfi' && E0 && E0.lineOverride) ? E0.lineOverride(tier, { nafn: l.name, kerfi: 'brunakerfi' }) : null;
+    ut.linuPct = {}; ut.linuVerd = {}; ut.verdAnnad = []; ut.serverd = 0;
     linur.forEach((l, i) => {
       if (!l) return;
       const verd = num(l.price), magn = num(l.qty);
@@ -90,50 +95,69 @@
       const teg = inn.teg ? inn.teg(l) : l.teg;
       if (teg === 'vara' || teg === 'efni') return;                  // vörur og varahlutir eru utan varðarins
       if (erUndan(l.name, teg, inn.E)) { ut.undan.push(i); return; }
+      const o = lo(l);
+      if (o) ut.serverd++;
       ut.taldar++;
       const a = num(l.afsl) || 0;
       if (a > 0) ut.medAfsl++;
-      if (pct > 0) {
+      if (o && o.verd !== null) {                                    // sérverð sem fast verð á línu: verðið sjálft er mælt
+        ut.linuVerd[i] = o.verd;
+        if (Math.abs(verd - o.verd) > 0.5) ut.verdAnnad.push(i);
+        return;
+      }
+      const vaentPct = (o && o.pct !== null) ? o.pct : pct;
+      if (vaentPct > 0) {
+        ut.linuPct[i] = vaentPct;
         if (!(a > 0)) ut.vantar.push(i);
-        else if (a < pct - 0.001) ut.laegri.push(i);
+        else if (a < vaentPct - 0.001) ut.laegri.push(i);
       }
     });
     const co = num(inn.coPct) || 0;
-    if (!(pct > 0)) {
+    if (!(pct > 0) && !ut.serverd) {
       ut.stada = fast != null && fast > 0 ? 'fast-verd' : 'an-kerfis';
       ut.lina = ut.stada === 'fast-verd'
         ? 'Félagið er í afsláttarhópnum „' + ut.hopur + '“, sem ber fast verð á ' + heiti + ' — það er ekki sett sjálfkrafa hér.'
         : 'Félagið er í afsláttarhópnum „' + ut.hopur + '“. Hópurinn ber engan afslátt á ' + heiti + '.';
       return ut;
     }
-    ut.pct = pct;
+    ut.pct = pct > 0 ? pct : 0;
     ut.tvofalt = co > 0;
     const tvo = ut.tvofalt ? ' Félagið ber líka almennan afslátt ' + pctTxt(co) + ' sem leggst á heildina.' : '';
-    if (ut.vantar.length || ut.laegri.length) {
+    const sv = ut.serverd ? ' ' + (ut.serverd === 1 ? '1 lína ber' : ut.serverd + ' línur bera') + ' sérverð úr Sérverð-flipa félagsins.' : '';
+    const pctTexti = pct > 0 ? pctTxt(pct) : '0 %';
+    if (ut.vantar.length || ut.laegri.length || ut.verdAnnad.length) {
       ut.stada = 'vantar';
       const hl = [];
       if (ut.vantar.length) hl.push(ut.vantar.length === 1 ? '1 lína er án afsláttar' : ut.vantar.length + ' línur eru án afsláttar');
       if (ut.laegri.length) hl.push(ut.laegri.length === 1 ? '1 lína ber lægri afslátt' : ut.laegri.length + ' línur bera lægri afslátt');
-      ut.lina = 'Afsláttarhópurinn „' + ut.hopur + '“ ber ' + pctTxt(pct) + ' á ' + heiti + ', en ' + hl.join(' og ') + '.';
-      ut.nanar = 'Akstur og vinna bera ekki hópafslátt.' + tvo;
+      if (ut.verdAnnad.length) hl.push(ut.verdAnnad.length === 1 ? '1 lína ber annað verð en sérverðið' : ut.verdAnnad.length + ' línur bera annað verð en sérverðið');
+      ut.lina = 'Afsláttarhópurinn „' + ut.hopur + '“ ber ' + pctTexti + ' á ' + heiti + ', en ' + hl.join(' og ') + '.';
+      ut.nanar = ('Akstur og vinna bera ekki hópafslátt.' + sv + tvo).trim();
     } else {
       ut.stada = 'i-lagi';
       ut.lina = ut.taldar
-        ? 'Afsláttarhópurinn „' + ut.hopur + '“: ' + pctTxt(pct) + ' er á öllum ' + ut.taldar + ' línum sem eiga að bera hann.'
-        : 'Afsláttarhópurinn „' + ut.hopur + '“ ber ' + pctTxt(pct) + ' á ' + heiti + '. Engin lína enn sem á að bera hann.';
-      ut.nanar = tvo.trim();
+        ? 'Afsláttarhópurinn „' + ut.hopur + '“: ' + pctTexti + ' er á öllum ' + ut.taldar + ' línum sem eiga að bera hann.'
+        : 'Afsláttarhópurinn „' + ut.hopur + '“ ber ' + pctTexti + ' á ' + heiti + '. Engin lína enn sem á að bera hann.';
+      ut.nanar = (sv + tvo).trim();
     }
     return ut;
   }
 
   // Fyllir AÐEINS auðan afsláttarreit á línunum sem meta() merkti „vantar". Skilar fjölda lína sem fengu afslátt.
   function fylla(linur, m) {
-    if (!m || m.stada !== 'vantar' || !(m.pct > 0) || !Array.isArray(linur)) return 0;
+    if (!m || m.stada !== 'vantar' || !Array.isArray(linur)) return 0;
+    const lp = m.linuPct || {}, lv = m.linuVerd || {};
+    if (!(m.pct > 0) && !Object.keys(lp).length && !(m.verdAnnad || []).length) return 0;
     let n = 0;
     m.vantar.forEach((i) => {
       const l = linur[i]; if (!l) return;
       if ((num(l.afsl) || 0) > 0) return;                            // tala sem einhver sló inn stendur
-      l.afsl = String(m.pct); n++;
+      l.afsl = String(lp[i] != null ? lp[i] : m.pct); n++;
+    });
+    // 16.12.2026: lína með sérverð sem FAST verð fær verðið úr Sérverð-flipanum þegar notandinn smellir á takkann
+    (m.verdAnnad || []).forEach((i) => {
+      const l = linur[i]; if (!l || lv[i] == null) return;
+      l.price = String(lv[i]); l.afsl = ''; n++;
     });
     return n;
   }
@@ -218,7 +242,7 @@
       ? (m.vantar.length ? 'Settu afsláttinn á línurnar eða haltu áfram án hans. ' : 'Hækkaðu afsláttinn á línunum eða haltu áfram óbreytt. ')
       : 'Settu afsláttinn á línurnar (takkinn í verðspjaldinu) eða haltu áfram án hans. ';
     // Aðeins línurnar sem vantar afslátt eru merktar: opts.el fær númer þeirra (í röð línanna sem voru sendar inn).
-    const numer = m.vantar.concat(m.laegri);
+    const numer = m.vantar.concat(m.laegri).concat(m.verdAnnad || []);
     return [{ t: m.lina, nanar: (leid + m.nanar).trim(), el: opts && opts.el ? (typeof opts.el === 'function' ? () => opts.el(numer) : opts.el) : undefined, linur: numer }];
   }
 
@@ -243,7 +267,10 @@
     node.dataset.av = m.stada;
     if (m.stada === 'enginn') { node.innerHTML = ''; return; }
     node.innerHTML = '<span>' + esc(m.lina) + (m.nanar ? '<small>' + esc(m.nanar) + '</small>' : '') + '</span>' +
-      (m.stada === 'vantar' && m.vantar.length ? '<button type="button" data-av-fylla>Setja ' + esc(pctTxt(m.pct)) + ' á ' + (m.vantar.length === 1 ? 'línuna' : m.vantar.length + ' línur') + '</button>' : '');
+      (m.stada === 'vantar' && (m.vantar.length || (m.verdAnnad || []).length)
+        ? '<button type="button" data-av-fylla>' + ((m.verdAnnad || []).length
+          ? 'Setja sérverð á ' + (m.vantar.length + m.verdAnnad.length) + (m.vantar.length + m.verdAnnad.length === 1 ? ' línu' : ' línur')
+          : 'Setja ' + esc(pctTxt(m.pct)) + ' á ' + (m.vantar.length === 1 ? 'línuna' : m.vantar.length + ' línur')) + '</button>' : '');
   }
   // cfg: { fid, kerfi, linur: () => fylki (línurnar sjálfar, ekki afrit), teg?: (l) => tegund, eftirFyllingu?: (n) => … }
   function festa(node, cfg) {

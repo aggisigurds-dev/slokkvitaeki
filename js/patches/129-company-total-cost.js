@@ -888,7 +888,7 @@
       if (!tier || !window.DiscountEngine || !product) return null;
       try {
         const cat = DiscountEngine.classifyItem({ id: product.id, nafn: product.nafn, flokkur: product.flokkur });
-        return DiscountEngine.tierFast(tier, cat);
+        return DiscountEngine.tierFast(tier, cat, { id: product.id });   // 16.12.2026: sérverð línunnar (578) gengur framar flokknum
       } catch (_) { return null; }
     };
     // 2026-08-24 (Center Hótel — hóps-PRÓSENTUR skiluðu sér ekki í úttektina):
@@ -902,7 +902,7 @@
       if (!tier || !window.DiscountEngine || !product) return null;
       try {
         const cat = DiscountEngine.classifyItem({ id: product.id, nafn: product.nafn, flokkur: product.flokkur });
-        const p = DiscountEngine.tierPct(tier, cat);
+        const p = DiscountEngine.tierPct(tier, cat, { id: product.id });
         return (p != null && p > 0) ? p : null;
       } catch (_) { return null; }
     };

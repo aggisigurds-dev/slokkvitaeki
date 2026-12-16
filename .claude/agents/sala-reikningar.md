@@ -1250,3 +1250,6 @@ QR-miðaglugginn (`_qrlc_modal`) opnast eftir sölu og hylur ÁFRAM.
 - **01.12.2026** — 545 símaskjár rekstrarfélags raðar aðeins Grunn-afsláttur-reitnum á síma. Reikningar, Payday og afsláttur á vöru eru ósnert.
 
 - **03.12.2026** — Samstillt við Charlize 03.12.2026 — 12 nýjar, 3 leiðréttar
+
+## Sérverð línu hjá félagi (16.12.2026)
+Verð einnar línu hjá rekstrarfélagi er breytt í flipanum **Sérverð** á prófíl félagsins (patch 578), ekki á reikningnum sjálfum. Það er geymt í `discount_tiers.extra._serverd` á hóp félagsins og lesið af Sölu (296), úttektum (129) og afsláttarverðinum á brunakerfisskýrslum (554) gegnum `DiscountEngine.lineOverride`. Sérverð línu gengur framar flokks-prósentu og fasta verði flokksins. Sjá `center-hotel.md` (16.12.2026) fyrir snið og vistunarreglur. Ekki breyta verðum félaga með því að slá þau inn í reikning eftir á ef þau eiga að gilda áfram — settu þau í flipann.

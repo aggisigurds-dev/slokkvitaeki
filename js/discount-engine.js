@@ -185,9 +185,35 @@
     return (Math.round(p * 100) / 100).toString().replace('.', ',');
   }
 
-  /** Prósenta hópsins fyrir tiltekinn flokk — null ef reiturinn er auður. */
-  function tierPct(tier, categoryKey) {
+  // ── Línusérverð (16.12.2026, Agnar: „kanski ættu fyrirtækin að lesa úr Sérverð-flipanum") ──────────────
+  // Sérverð einnar línu hjá afsláttarhópi: tier.extra._serverd = { "<lykill>": { pct, verd, heimild, ts } }.
+  //   lykill  v:<vöru-id>              — vara úr vöruskrá (Sala, úttektir)
+  //           b:<heiti línu, lágstafir> — skoðunarlína brunakerfis (aðeins þegar item.kerfi === 'brunakerfi')
+  // Sérverð línu gengur framar flokks-prósentu og flokks-fastaverði hópsins. Aðeins ritað úr Sérverð-flipa rekstrarfélagsins
+  // (578), svo hópurinn og línurnar sem eru frábrugðnar honum búa á EINUM stað.
+  function normName(s) { return String(s == null ? '' : s).toLowerCase().replace(/\s+/g, ' ').trim(); }
+  function serverdKey(item) {
+    if (typeof item === 'string') item = { nafn: item };
+    if (!item) return null;
+    if (item.id != null && item.id !== '') return 'v:' + item.id;
+    if (item.kerfi === 'brunakerfi') { var n = normName(item.nafn || item.desc || item.name); return n ? 'b:' + n : null; }
+    return null;
+  }
+  function lineOverride(tier, item) {
+    if (!tier || tier.virkt === false) return null;
+    var m = tier.extra && typeof tier.extra === 'object' ? tier.extra._serverd : null;
+    if (!m || typeof m !== 'object') return null;
+    var key = serverdKey(item); if (!key) return null;
+    var e = m[key]; if (!e || typeof e !== 'object') return null;
+    var p = parsePct(e.pct), v = parseVerd(e.verd);
+    if (p === null && v === null) return null;
+    return { key: key, pct: p, verd: v, heimild: e.heimild ? String(e.heimild) : '', ts: e.ts ? String(e.ts) : '' };
+  }
+
+  /** Prósenta hópsins fyrir tiltekinn flokk — null ef reiturinn er auður. Með `item` gengur sérverð línunnar framar. */
+  function tierPct(tier, categoryKey, item) {
     if (!tier) return null;
+    if (item) { var o = lineOverride(tier, item); if (o && o.pct !== null) return o.pct; }
     var cat = BY_KEY[categoryKey];
     if (!cat) return null;
     if (tier.virkt === false) return null;
@@ -205,9 +231,10 @@
     return n;
   }
 
-  /** Fast verð hópsins (ISK án vsk) fyrir flokkinn — null ef ekkert sett. */
-  function tierFast(tier, categoryKey) {
+  /** Fast verð hópsins (ISK án vsk) fyrir flokkinn — null ef ekkert sett. Með `item` gengur sérverð línunnar framar. */
+  function tierFast(tier, categoryKey, item) {
     if (!tier) return null;
+    if (item) { var o = lineOverride(tier, item); if (o && o.verd !== null) return o.verd; }
     var cat = BY_KEY[categoryKey];
     if (!cat) return null;
     if (tier.virkt === false) return null;
@@ -218,6 +245,8 @@
 
   /** Ber hópurinn yfirhöfuð einhverja prósentu eða fast verð? */
   function tierHasAny(tier) {
+    var sv = tier && tier.extra && typeof tier.extra === 'object' ? tier.extra._serverd : null;
+    if (sv && typeof sv === 'object') for (var sk in sv) { if (sv[sk] && (parsePct(sv[sk].pct) !== null || parseVerd(sv[sk].verd) !== null)) return true; }
     var builtin = CATEGORIES.some(function (c) {
       return parsePct(tier && tier[c.col]) !== null ||
              parseVerd(tier && tier[c.colVerd]) !== null;
@@ -267,14 +296,16 @@
     // Fast verð hópsins gengur framar ÖLLU (líka prósentu hópsins) — en aðeins
     // niður á við: fast verð hærra en grunnverðið er hunsað (afsláttarhópur
     // hækkar aldrei verð).
-    var fast = tierFast(tier, category);
+    var itemObj = (itemCategory && typeof itemCategory === 'object') ? itemCategory : null;
+    var lo = itemObj ? lineOverride(tier, itemObj) : null;
+    var fast = tierFast(tier, category, itemObj);
     if (fast !== null && base > 0 && fast <= base) {
       var fpct = Math.round((1 - fast / base) * 10000) / 100;
       return {
         category: category,
         category_label: cat.label,
         discount_pct: fpct,
-        discount_source: 'tier_fast',
+        discount_source: (lo && lo.verd !== null) ? 'tier_line' : 'tier_fast',
         discount_desc: 'Afsláttarhópur „' + (tier.tier_name || 'ónefndur') + '" · ' + cat.label + ' — fast verð ' + Math.round(fast) + ' kr',
         base_price: base,
         final_price: Math.round(fast),
@@ -282,14 +313,14 @@
       };
     }
 
-    var fromTier = tierPct(tier, category);
+    var fromTier = tierPct(tier, category, itemObj);
     var flat = parsePct(clientRow && clientRow.afslattur_pct) || 0;
 
     var pct, source, desc;
     if (fromTier !== null) {
       // Hópurinn gengur framar — líka þegar hann segir 0%.
       pct = fromTier;
-      source = 'tier';
+      source = (lo && lo.pct !== null) ? 'tier_line' : 'tier';
       desc = pct > 0
         ? 'Afsláttarhópur „' + (tier.tier_name || 'ónefndur') + '" · ' + cat.label + ' −' + fmtPct(pct) + '%'
         : 'Afsláttarhópur „' + (tier.tier_name || 'ónefndur') + '" · ' + cat.label + ' — enginn afsláttur';
@@ -342,7 +373,7 @@
       var s = r.qty * r.final_price;
       tot += s;
       // Línur með hóps-afslátt EÐA fast hópsverð fá ekki körfu-afsláttinn ofan á.
-      if (r.discount_source !== 'tier' && r.discount_source !== 'tier_fast') open += s;
+      if (r.discount_source !== 'tier' && r.discount_source !== 'tier_fast' && r.discount_source !== 'tier_line') open += s;
     });
     return {
       lines: out,
@@ -365,6 +396,8 @@
     fmtPct: fmtPct,
     tierPct: tierPct,
     tierFast: tierFast,
+    lineOverride: lineOverride,
+    serverdKey: serverdKey,
     tierHasAny: tierHasAny,
     calculateLineItemPrice: calculateLineItemPrice,
     calculateCart: calculateCart
