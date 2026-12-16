@@ -689,7 +689,7 @@
       r('.b274-hd:not(.b274-hd-h) .b274-plata.dokk', 'position:absolute;top:10px;right:22px'),   // B23: Skoðað-platan í hægra hornið, óháð umbroti
       r('.b274-hd:not(.b274-hd-h) .b274-hr', 'align-self:center;justify-content:flex-end'),   // hægra spjald: plöturnar út í kant
       r('.b274-hd-h .b274-hr', 'flex-basis:100%;flex-direction:row;justify-content:flex-end;align-self:auto;margin-left:0'),
-      r('.b274-hb', 'display:flex;gap:8px'),
+      r('.b274-hb', 'display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end'),   // 16.12.2026: á síma (514 px spjald) skarst „Búa til skoðunarskýrslu“ af — takkarnir brotna nú í aðra röð
       r('.b274-plata', 'display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:3px;border:1px solid rgba(20,24,34,.12);background:' + SILVER + ';box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 1px 2px rgba(0,0,0,.12);color:#11141c;font-family:' + MONO + ';font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;flex:none'),
       r('.b274-plata i', 'width:5px;height:5px;border-radius:50%;display:inline-block;background:#8f98a8'),
       r('.b274-plata.ok i', 'background:#1f9d57'), r('.b274-plata.vinnsla i', 'background:#4f74dc'), r('.b274-plata.vantar i', 'background:#e25555'), r('.b274-plata.vantar', 'color:#b42318'),
@@ -831,10 +831,56 @@
         ['.b274-hd-h .b274-hr', 'order:1;flex:0 1 auto;margin-left:auto;align-self:center;flex-direction:row;justify-content:flex-end'],
         ['.b274-hd-h .b274-plotur', 'order:2;flex:1 1 100%;flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-left:0;text-align:left']
       ].map(x => F + P + x[0] + '{' + x[1] + '}').join('')).join('') + '}',
+      // 16.12.2026 (Agnar, tölva ~1.970 px: „það mætti þétta aðeins efra svæðið þarna"): hausarnir tveir voru flex-vafningur
+      // sem setti hvern hluta í eigin röð (Vinnuhamur/PDF einir neðst, plöturnar staflaðar hægra megin) — 238/232 px á 1.440.
+      // Nú sama þriggja raða grind í báðum: titill + plata/vísir · tala + takkar · stika+merki / plötur í einni röð.
+      // Aðeins útlit — sömu hnútar, auðkenni og hlustarar. Undir 480 px stendur fyrri uppsetningin óbreytt (sími í 390 px er ~514 px spjald og fær grindina líka).
+      '@container b274k (min-width:480px){' + [
+        ['.b274-hd', 'display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:14px;row-gap:8px;align-items:center;align-content:space-between'],
+        ['.b274-hd:not(.b274-hd-h) .b274-hl,.b274-hd:not(.b274-hd-h) .b274-hr,.b274-hd-h .b274-hl', 'display:contents'],
+        ['.b274-hd .b274-t', 'grid-column:1;grid-row:1;min-width:0;white-space:normal;letter-spacing:.12em'],
+        ['.b274-hd .b274-tala', 'grid-column:1;grid-row:2'],
+        ['.b274-hd:not(.b274-hd-h) .b274-plata.dokk', 'position:static;grid-column:2;grid-row:1;justify-self:end'],
+        ['.b274-hd:not(.b274-hd-h) .b274-hb', 'grid-column:2;grid-row:2;justify-self:end'],
+        ['.b274-hd:not(.b274-hd-h) .b274-hm', 'grid-column:1/-1;grid-row:3;margin-left:0'],
+        ['.b274-hd:not(.b274-hd-h) .b274-stika', 'width:100%'],
+        ['.b274-hd:not(.b274-hd-h) .b274-legend', 'gap:3px 12px'],
+        ['.b274-hd-h .b274-vinnsla', 'grid-column:2;grid-row:1;justify-self:end'],
+        ['.b274-hd-h .b274-plotur', 'grid-column:1/-1;grid-row:3;flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-left:0;text-align:left'],
+        ['.b274-hd-h .b274-hr', 'grid-column:1/-1;grid-row:4;flex-direction:row;justify-content:flex-end;align-self:auto;margin:0']
+      ].map(x => r(x[0], x[1])).join('') + '}',
+      // nógu breitt (~1.900 px skjár): takkarnir hægra megin við töluna, eins og vinstra megin
+      '@container b274k (min-width:760px){' + r('.b274-hd-h .b274-hr', 'grid-column:2;grid-row:2') + '}',
       // mjórra (sími / þröngt): einn dálkur
       '@media (max-width:1100px){#_bkc-overlay ._bkc-grid.b274{grid-template-columns:1fr}' + P + '.b274-thri{grid-template-columns:1fr 1fr}}'
     ].join('\n');
     document.head.appendChild(st);
+  }
+
+  // 16.12.2026: málmhausarnir tveir jafnháir þegar spjöldin standa hlið við hlið (Agnar: „þétta aðeins efra svæðið").
+  // Aðeins min-height á hausnum — engin gögn. Mælt í útlitspixlum (offsetHeight, óháð zoomi 333). Endurmælt þegar
+  // BREIDD grindarinnar breytist (ekki hæð, svo min-height vekur ekki nýja mælingu).
+  let _jhRO = null, _jhBreidd = -1;
+  function jafnaHausa(w) {
+    const grind = w && w.querySelector('._bkc-grid.b274');
+    if (!grind) return;
+    const jafna = () => {
+      const hs = [...grind.querySelectorAll(':scope > .b274-k > .b274-hd')];
+      hs.forEach(h => { h.style.minHeight = ''; });
+      if (hs.length !== 2 || Math.abs(hs[0].getBoundingClientRect().top - hs[1].getBoundingClientRect().top) > 2) return;   // staflað (einn dálkur): hvor með sína hæð
+      const m = Math.max(hs[0].offsetHeight, hs[1].offsetHeight);
+      hs.forEach(h => { if (h.offsetHeight < m) h.style.minHeight = m + 'px'; });
+    };
+    requestAnimationFrame(jafna);
+    if (!window.ResizeObserver) return;
+    if (_jhRO) _jhRO.disconnect();
+    _jhBreidd = -1;
+    _jhRO = new ResizeObserver(ent => {
+      const b = Math.round(ent[0].contentRect.width);
+      if (b === _jhBreidd) return;
+      _jhBreidd = b; jafna();
+    });
+    _jhRO.observe(grind);
   }
 
   // ── teikning ────────────────────────────────────────────────────────────────
@@ -1263,7 +1309,7 @@
     const reiknTxt = reikn ? reiknFyrir + fmtKr(+reikn.samtals || 0) + reiknEftir : (eldra && eldra.invTxt ? eldra.invTxt : (hetja && hetja.hasInv ? 'reikningsskjal tengt' : 'enginn reikningur'));
     const reiknPc = reikn ? (reikn.paid_at || reikn.krafa_sent_at ? 'ok' : 'vinnsla') : ((eldra && eldra.inv.length) || (hetja && hetja.hasInv) ? 'ok' : 'vantar');
     const skyrslaPc = repNow ? (repNow.status === 'final' ? 'ok' : 'vinnsla') : (eldra && eldra.sk ? 'ok' : 'vantar');
-    const skyrslaTxt = repNow ? ('Skoðunarskýrsla ' + NOW + ' — ' + (repNow.status === 'final' ? 'til' : 'drög')) : (eldra && eldra.sk ? 'Skýrsla ' + NOW + ' · eldra kerfi' : 'Skýrsla ' + NOW + ' vantar');
+    const skyrslaTxt = repNow ? ('Skýrsla ' + NOW + ' — ' + (repNow.status === 'final' ? 'til' : 'drög')) : (eldra && eldra.sk ? 'Skýrsla ' + NOW + ' · eldra kerfi' : 'Skýrsla ' + NOW + ' vantar');
     const reitur = (lbl, val, mono, tomt) => '<div><div class="b274-rl">' + lbl + '</div><div class="b274-reitur' + (mono ? ' mono' : '') + (tomt ? ' tomt' : '') + '">' + val + '</div></div>';
     // 27.11.2026 (Agnar: „ég get ekkert breytt skoðunaraðili" · „vill ekki þessar helv læsingar út um allt"):
     //   • Skoðunaraðili og Framkvæmd voru kassar sem LITU ÚT eins og reitir en voru fastur texti. Nú eru þeir reitir
@@ -1334,12 +1380,12 @@
           '<div class="b274-stal">' +
             '<div class="b274-rod"><span class="b274-merki">Skýrslan' + (skyrslaNafn ? ' · ' + esc(skyrslaNafn) : '') + '</span>' +
               (repNow ? '<span class="b274-plata ' + skyrslaPc + '"><i></i>' + (repNow.status === 'final' ? 'Lokið' : 'Drög') + '</span>' : '') +
-              '<span class="b274-sp"></span><span class="b274-hint">' + (bladHtml ? 'Smelltu á reit á blaðinu til að breyta — vistast sjálfkrafa' : 'Blaðið er vinnuformið — reitirnir fyllast í skýrslunni sjálfri') + '</span></div>' +
+              '<span class="b274-sp"></span><span class="b274-hint"' + (bladHtml && opid ? ' title="Smelltu beint á blaðið til að breyta: dagsetningu, tölu í búnaðaryfirlitinu (+ / −), dB-reit, „Í lagi / Ekki í lagi“ eða samantektina. Vistast sjálfkrafa."' : '') + '>' + (bladHtml ? 'Smelltu á reit á blaðinu til að breyta — vistast sjálfkrafa' : 'Blaðið er vinnuformið — reitirnir fyllast í skýrslunni sjálfri') + '</span></div>' +
             // ramminn: ÓBREYTTUR (sama iframe, sömu breytur) — eða tómt blað sem býður í næstu skoðun
             (bladHtml ?
-              '<div class="b274-rammi b274-blad' + (opid ? ' _aflaest' : '') + '" id="_bkc-blad">' + bladHtml +
-                (opid ? '<div class="b274-bladhint">Smelltu beint á blaðið til að breyta: dagsetningu, tölu í búnaðaryfirlitinu (+ / −), dB-reit, „Í lagi / Ekki í lagi“ eða samantektina. Vistast sjálfkrafa.</div>' : '') +
-              '</div>'
+              // (gulur borði .b274-bladhint neðst í blaðinu tók út 16.12.2026 — sama vísbending stendur í línunni fyrir ofan;
+              //  nánari skýringin er nú title á henni)
+              '<div class="b274-rammi b274-blad' + (opid ? ' _aflaest' : '') + '" id="_bkc-blad">' + bladHtml + '</div>'
             : skyrslaSrc ?
               '<div class="b274-rammi">' +
                 '<iframe id="_bkc-repframe" src="' + esc(skyrslaSrc) + '#toolbar=0&navpanes=0&scrollbar=0&view=FitH" title="Brunakerfisskýrsla" ' +
@@ -1451,6 +1497,7 @@
         '</section>' +
       '</div>';
     injectB274();
+    jafnaHausa(w);
 
     // víring
     // Ritillinn: innsláttur uppfærir línuna og heildartölurnar Á STAÐNUM (enginn
