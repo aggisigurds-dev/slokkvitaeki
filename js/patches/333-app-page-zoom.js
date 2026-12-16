@@ -50,7 +50,7 @@
   const GRUNNUR = { 'view-thjonustu-verkstaedi': 1.6 };        // 26.09: eldri grunnstækkun (óstillt síða)
   // Byrjunarstærð (Agnar 04.10: „reyna að stilla þetta fyrst svo ég geti bara fínpússað") — aðeins í Tölvusíðu-ham
   // (króm > 1,2). Valið með yfirferð í S26-hermun (42/60/80/100 %): miðgildi leturs ≈ 10–11 dp án útflæðis.
-  // Kröfuyfirlit („nokkuð fínt"), Ársskoðun (eigin Sími-hamur) og Brunahólf-iframe-síður halda gömlu stærðinni.
+  // Kröfuyfirlit („nokkuð fínt") og Ársskoðun (eigin Sími-hamur) halda gömlu stærðinni. Brunahólfs-rammar: BYRJUN_BH.
   const BYRJUN = {
     company: 0.7, 'm:_bks-overlay': 0.75, 'm:_bkc-overlay': 0.75, 'm:p410-bak': 0.8,
     // 05.10.2026 (yfirferð appa): miðgildi leturs ~7 dp á gömlu stærðinni — of smátt
@@ -79,6 +79,18 @@
   // 16.12.2026 (verkefni 3c2fe9ce): borðið og Vasinn höfðu enga byrjunarstærð og sýndust í 42 % (letur ≈ 5 dp) þegar
   // appið var opnað á síma sem ekkert hafði vistað. Aðeins í þessum tveimur öppum; vistuð stærð ræður áfram.
   const BYRJUN_APP = { binni: { bord: 0.75, vasinn: 1 }, xfirestarters: { vasinn: 1 } };
+  // 16.12.2026 (verkefni c2312e3a, Agnar: „Já, 70 %"): Brunahólfs-síður sem opnast í ramma appsins (f:-lyklar) höfðu enga
+  // byrjunarstærð og sýndust í 40–42 % í síma (vistaðar stærðir Agnars á þeim: 0,55–0,75). Óstilltar byrja nú í 70 % á síma
+  // (sama skilyrði og BYRJUN: króm ≥ 1,2 — á tölvu og á mjóum síma án krómskala standa þær í 100 % og 70 % minnkaði þær).
+  // Vistuð stærð ræður áfram. Snertisíður (touch, t.d. Jarvis) fá krómzoom rammans í 353 og eru undanskildar.
+  const BYRJUN_BH = 0.7;
+  function erBrunaholfsRammi(k) {
+    if (k.indexOf('f:') !== 0) return false;
+    try {
+      const p = window.AppProfiles && AppProfiles.pageByKey(k.slice(2));
+      return !!(p && !p.touch && /^https:\/\/brunaholf\.netlify\.app\//.test(p.url || ''));
+    } catch (_) { return false; }
+  }
   // 06.10.2026 (öpp-prófun, tools/opp-profun.cjs): Ársskoðun á sinn EIGIN Sími-ham (331, html.ars-simi-phone) sem er
   // hannaður fyrir 980 px. Síðustærð ofan á hann þrengir síðuna (60 % → 624 px, 100 % → 374 px) og efri hlutinn (414)
   // og titillinn flæða út. Vistuð 100 % (05.10) gerði síðuna ónothæfa í öllum öppum. Þessar síður halda alltaf
@@ -248,6 +260,7 @@
     const ba = c >= 1.2 && document.body && BYRJUN_APP[document.body.getAttribute('data-app')];
     if (ba && ba[k]) return { s: ba[k], uppruni: 'byrjun' };
     if (BYRJUN[k] && c >= 1.2) return { s: BYRJUN[k], uppruni: 'byrjun' };
+    if (c >= 1.2 && erBrunaholfsRammi(k)) return { s: BYRJUN_BH, uppruni: 'byrjun' };
     const e = erGluggi ? 1 : gamla() * (GRUNNUR[viewId] || 1);
     return { s: r2(e / c), uppruni: 'gamalt' };
   }
