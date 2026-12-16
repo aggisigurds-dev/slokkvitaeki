@@ -39,6 +39,10 @@
   const BUN_LABELS = ['Stjórnstöð', 'Boðbúnaður', 'Reykskynjarar', 'Hitaskynjarar', 'Handboðar', 'Bjöllur / Sírenur', 'Rafhlöður'];
   const HLJOD_LABELS = ['Mesti hljóðst. 1M frá hljóðgjöfum', 'Mesti umhverfishávaði', 'Hljóðst. bjöllu með umhverfishávaða', 'Minnsti hljóðst. bjöllu í húsi', 'Hljóðst. í svefnherbergi'];
   const CHECK_LABELS = ['Spenna: 24V', 'Spenna: 230V', 'Staða rása í stöð', 'Staða bjöllurása/slaufu', 'Brunaboð frá öllum rásum', 'Lampaprófun', 'Innri væla í stöð'];
+  // Stöðulína reyklúga (mál #1249, gamla Drive-sniðið hafði hana): data.reyklosun = '' | 'ok' | 'fail' | 'na'.
+  // Óvalin línan prentast ekki — eldri skýrslur breytast því ekki þótt PDF-ið sé endurgert.
+  const REYK_HEITI = 'Reyklúgur / reyklosun';
+  const REYK_OPTS = [['ok', 'Í lagi'], ['fail', 'Í ólagi'], ['na', 'Á ekki við']];
   // röðun í skýrslu + lista (README); fellivalið sýnir algengasta fyrst (frumgerð)
   const FL_ORDER = ['Stjórnstöð', 'Boðbúnaður', 'Reykskynjarar', 'Hitaskynjarar', 'Handboðar', 'Bjöllur / Sírenur', 'Rafhlöður', 'Annað', 'Hljóðstyrksmælingar', 'Yfirlitsmynd'];
   const FL_SELECT = ['Reykskynjarar', 'Hitaskynjarar', 'Handboðar', 'Bjöllur / Sírenur', 'Stjórnstöð', 'Boðbúnaður', 'Rafhlöður', 'Hljóðstyrksmælingar', 'Yfirlitsmynd', 'Annað'];
@@ -162,6 +166,7 @@
       cNew: { fl: 'Reykskynjarar', numer: '', svaedi: '', teg: 'Vantar', lysing: '' },
       abend: '',
       samantekt: '',
+      reyklosun: '',
       verd: { linur: [] }
     };
   }
@@ -466,6 +471,7 @@
       '#_bks-overlay ._bks-okbtn,#_bks-overlay ._bks-badbtn{padding:5px 11px;border-radius:7px;font-size:11.5px;font-weight:700;cursor:pointer;border:1px solid #d0d4da;background:#fff;color:#59606c;white-space:nowrap;min-height:32px}' +
       '#_bks-overlay ._bks-okbtn._on{background:#1f8a4c;border-color:#1f8a4c;color:#fff}' +
       '#_bks-overlay ._bks-badbtn._on{background:#c93c1d;border-color:#c93c1d;color:#fff}' +
+      '#_bks-overlay ._bks-nabtn._on{background:#59606c;border-color:#59606c;color:#fff}' +
       '#_bks-overlay ._bks-seg button{background:#fff;color:#59606c;border:1px solid #d0d4da;padding:6px 14px;font-size:12px;font-weight:700;cursor:pointer}' +
       '#_bks-overlay ._bks-seg button:first-child{border-radius:7px 0 0 7px}' +
       '#_bks-overlay ._bks-seg button:last-child{border-radius:0 7px 7px 0}' +
@@ -814,6 +820,9 @@
               '<div class="_bks-chk"><span>' + esc(c.label) + '</span><span style="display:flex;gap:6px">' +
               '<button type="button" class="_bks-okbtn' + (c.st === 'ok' ? ' _on' : '') + '" data-tgp="checks" data-tgi="' + i + '" data-tgv="ok">✓ Í lagi</button>' +
               '<button type="button" class="_bks-badbtn' + (c.st === 'fail' ? ' _on' : '') + '" data-tgp="checks" data-tgi="' + i + '" data-tgv="fail">✗ Ekki í lagi</button></span></div>').join('') +
+            '<div class="_bks-chk" style="flex-wrap:wrap"><span>' + esc(REYK_HEITI) + '</span><span style="display:flex;gap:6px">' +
+              REYK_OPTS.map(([v, l]) => '<button type="button" class="' + (v === 'ok' ? '_bks-okbtn' : v === 'fail' ? '_bks-badbtn' : '_bks-okbtn _bks-nabtn') + (s.reyklosun === v ? ' _on' : '') + '" data-reyk="' + v + '">' + esc(l) + '</button>').join('') +
+            '</span></div>' +
             '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px">' +
               '<div><div class="_bks-lbl">Heiti fjargæsluaðila</div><input class="_bks-in" data-k="stod.fjargaesla" value="' + esc(s.stod.fjargaesla) + '" placeholder="t.d. Öryggismiðstöðin"></div>' +
               '<div><div class="_bks-lbl">Yfirlitsmynd teiknuð af</div><input class="_bks-in" data-k="stod.teiknud" value="' + esc(s.stod.teiknud) + '"></div>' +
@@ -1389,6 +1398,11 @@
       row.querySelector('._bks-okbtn').classList.toggle('_on', list[i].st === 'ok');
       row.querySelector('._bks-badbtn').classList.toggle('_on', list[i].st === 'fail');
     }));
+    // reyklúgur / reyklosun — smellur á valið aftur afvelur
+    w.querySelectorAll('[data-reyk]').forEach(b => b.addEventListener('click', () => {
+      S.data.reyklosun = S.data.reyklosun === b.dataset.reyk ? '' : b.dataset.reyk; markDirty();
+      w.querySelectorAll('[data-reyk]').forEach(x => x.classList.toggle('_on', x.dataset.reyk === S.data.reyklosun));
+    }));
     // kerfisgerð
     w.querySelectorAll('[data-gerd]').forEach(b => b.addEventListener('click', () => {
       S.data.stod.gerd = b.dataset.gerd; markDirty();
@@ -1528,6 +1542,13 @@
           '</tbody></table></div>' +
         '</div>' +
       '</div>' +
+
+      ((_sheetMode || s.reyklosun) ?
+        '<div class="_sec" style="margin-top:12px"><table class="_lt"><thead><tr><th>' + esc(REYK_HEITI.toUpperCase()) + '</th>' +
+          REYK_OPTS.map(([, l]) => '<th style="width:80px;text-align:center">' + esc(l.toUpperCase()) + '</th>').join('') +
+          '</tr></thead><tbody><tr data-reykrod="1"><td style="color:#444">Staða</td>' +
+          REYK_OPTS.map(([v]) => '<td class="_num" data-rv="' + v + '"' + (v === 'fail' ? ' style="color:#b3341a;font-weight:700"' : '') + '>' + xm(s.reyklosun, v) + '</td>').join('') +
+        '</tr></tbody></table></div>' : '') +
 
       ((_sheetMode || (s.samantekt || '').trim()) ?
         '<div class="_sec" style="margin-top:14px"><h3 style="margin-top:0">Samantekt skoðunar</h3>' +
@@ -1733,6 +1754,16 @@
     [['Heiti fjargæsluaðila', s.stod.fjargaesla || '—'], ['Tegund búnaðar', s.stod.tegund || '—'], ['Yfirlitsmynd teiknuð af', s.stod.teiknud || '—']]
       .forEach(r => row(RX, [{ w: colW * 0.5 }, { w: colW * 0.5 }], [{ t: r[0], color: GRAY, size: 8 }, { t: r[1], bold: true, size: 8 }], { size: 8 }));
     y = Math.max(leftEnd, y);
+
+    // Reyklúgur / reyklosun — stöðulína (aðeins sé hún valin)
+    if (s.reyklosun) {
+      y += 10; ensure(2 * _rh);
+      const rkCols = [{ w: CW - 240 }, { w: 80, align: 'center' }, { w: 80, align: 'center' }, { w: 80, align: 'center' }];
+      row(ML, rkCols, [{ t: REYK_HEITI.toUpperCase(), bold: true, bg: LIGHT, size: 7.5 }]
+        .concat(REYK_OPTS.map(([, l]) => ({ t: l.toUpperCase(), bold: true, bg: LIGHT, size: 7.5 }))), { size: 7.5 });
+      row(ML, rkCols, [{ t: 'Staða', color: GRAY, size: 8 }]
+        .concat(REYK_OPTS.map(([v]) => ({ t: s.reyklosun === v ? 'x' : '', bold: true, size: 8, color: v === 'fail' ? RED : INK }))), { size: 8 });
+    }
 
     // Samantekt skoðunar — lýsir úttektinni (hvað var gert), ekki athugasemd per tæki
     if ((s.samantekt || '').trim()) {
