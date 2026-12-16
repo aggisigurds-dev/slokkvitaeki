@@ -163,6 +163,7 @@
     hreinsaDrog();
     vista(l);
     teiknaLista();
+    const ny = S.rot.querySelector('[data-mskr="ny"]'); if (ny) ny.focus();   // Afturkalla-takkinn hverfur: fókusinn helst í glugganum
   }
   async function afrita() {
     const texti = semTexti(medDrogum());
@@ -216,12 +217,16 @@
     const ta = e.target;
     if (ta && ta.tagName === 'TEXTAREA' && ta.dataset.mskr === 't') vistaTexta(ta.dataset.id);
   }
+  // Escape lokar hvar sem fókusinn er (líka á body eftir smell á takka sem hvarf) — hlustað á document meðan glugginn er opinn.
+  function escDoc(e) { if (e.key === 'Escape' && S.opin) { e.preventDefault(); e.stopPropagation(); loka(); } }
   function lykill(e) {
-    if (e.key === 'Escape') { e.preventDefault(); loka(); return; }
     const ta = e.target;
     if (e.key === 'Enter' && !e.shiftKey && ta && ta.tagName === 'TEXTAREA' && !e.isComposing) {
       e.preventDefault();
-      if (ta.dataset.mskr === 'ny') baeta(); else ta.blur();   // atriðin eru ein lína hvert; Shift+Enter leyfir línubil
+      // Atriðin eru ein lína hvert (Shift+Enter leyfir línubil). Enter vistar; fókusinn fer á gluggann, ekki út á síðuna,
+      // og lyklaborðið á síma lokast.
+      if (ta.dataset.mskr === 'ny') baeta();
+      else { vistaTexta(ta.dataset.id); const d = S.rot.querySelector('.mskr-d'); if (d) d.focus(); }
       return;
     }
     if (e.key === 'Tab') {   // fókusinn helst í glugganum
@@ -250,6 +255,7 @@
     yfir.addEventListener('input', innslattur);
     yfir.addEventListener('focusout', utFokus);
     yfir.addEventListener('keydown', lykill);
+    document.addEventListener('keydown', escDoc, true);
     teiknaLista();
     stada();
     const d = yfir.querySelector('.mskr-d'); if (d) d.focus();
@@ -258,6 +264,7 @@
     if (!S.opin) return;
     Object.keys(S.drog).forEach(vistaTexta);   // ekkert sem búið er að skrifa tapast við lokun
     S.opin = false;
+    document.removeEventListener('keydown', escDoc, true);
     clearTimeout(S.afturTif); clearTimeout(S.skilTif);
     S.aftur = null; S.skilabod = null;
     if (S.rot) S.rot.remove();
@@ -325,6 +332,6 @@
     opin: () => S.opin,
     fjoldi: () => lesa().length,
     _prof: { hreinsa, faera, semTexti },
-    version: '565a',
+    version: '565b',
   };
 })();
