@@ -167,20 +167,23 @@ function tekjulidir(g, nuIso) {
     for (const x of skipt) {
       const h = x.h, vHlutur = h.val !== 0 ? x.v / h.val : 0;              // hlutur LÍNUNNAR sem er V-hluti (fyrir stk)
       const f = flTom(h.id);
+      // 16.12.2026 (Agnar: „sundurliðunina inn í rekstrarskýrsluna“): línan í „topp“ ber líka krónur og stykki PER MÁNUÐ — sama dreifing og flokkurinn
+      // (leggja), svo Σ mánaða + „á verkstæði“ + „fyrir yfirtöku“ = kr línunnar. Færslan er því stofnuð áður en dreift er.
+      const t = (topp[h.id] = topp[h.id] || new Map());
+      const k = h.heiti.toLowerCase();
+      const e = t.get(k) || { heiti: h.heiti, kr: 0, stk: 0, n: 0, vara: h.vara, man: {}, stk_man: {} };
+      e.kr += h.val; e.stk += h.q; e.n++; t.set(k, e);
       const leggja = (m, v, q) => {
         if (!v && !q) return;
         mansSet.add(m); bæta(f.man, m, v);
         if (TAEKJAFLOKKAR.has(h.id)) bæta(f.stk_man, m, q);
+        bæta(e.man, m, v); bæta(e.stk_man, m, q);
         bæta((tg[tegund] = tg[tegund] || { man: {} }).man, m, v);
       };
       for (const d of vH) leggja(d.man, x.v * (d.hlutfall / wv), h.q * vHlutur * (d.hlutfall / wv));
       const afgangur = h.val - x.v, afgQ = h.q * (1 - vHlutur);
       for (const d of gH) leggja(d.man, wg !== 0 ? afgangur * (d.hlutfall / wg) : 0, wg !== 0 ? afgQ * (d.hlutfall / wg) : 0);
       if (!vH.length && !gH.length) leggja('i_vinnslu', h.val, h.q);
-      const t = (topp[h.id] = topp[h.id] || new Map());
-      const k = h.heiti.toLowerCase();
-      const e = t.get(k) || { heiti: h.heiti, kr: 0, stk: 0, n: 0, vara: h.vara };
-      e.kr += h.val; e.stk += h.q; e.n++; t.set(k, e);
     }
   }
   const manudir = [...mansSet].filter((m) => !BUCKETS.includes(m)).sort();
@@ -194,7 +197,11 @@ function tekjulidir(g, nuIso) {
     // topp 8: línur sem koma fyrir ≥ 2 sinnum eða eru tengdar vörulista (stakar, ótengdar línur geta verið texti sem á ekki að sjást) — afgangur = „stakar línur“
     const lista = [...(topp[d.id] || new Map()).values()];
     const sjanlegar = lista.filter((x) => x.n >= 2 || x.vara), stakar = lista.filter((x) => !(x.n >= 2 || x.vara));
-    const tl = sjanlegar.sort((a, b) => Math.abs(b.kr) - Math.abs(a.kr)).slice(0, 8).map((x) => ({ heiti: x.heiti, stk: Math.round(x.stk * 10) / 10, kr: kr(x.kr) }));
+    const tl = sjanlegar.sort((a, b) => Math.abs(b.kr) - Math.abs(a.kr)).slice(0, 8).map((x) => {
+      const man = {}, stkMan = {};
+      for (const m of manudir) { man[m] = kr(x.man[m]); stkMan[m] = Math.round((x.stk_man[m] || 0) * 10) / 10; }
+      return { heiti: x.heiti, stk: Math.round(x.stk * 10) / 10, kr: kr(x.kr), man, stk_man: stkMan, i_vinnslu: kr(x.man.i_vinnslu), fyrir_yfirtoku: kr(x.man.fyrir_yfirtoku) };
+    });
     if (stakar.length) tl.push({ heiti: 'Stakar línur (ekki sýndar hver fyrir sig)', stk: Math.round(stakar.reduce((a, x) => a + x.stk, 0) * 10) / 10, kr: kr(stakar.reduce((a, x) => a + x.kr, 0)), stakar: stakar.length });
     e.topp = tl;
     return e;

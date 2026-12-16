@@ -163,3 +163,22 @@ test('stk í tækjaflokkum tapast ekki þegar V-hluti nær yfir heilar línur (l
   const r2 = TL.tekjulidir(g({ solur: [b2], verkbeidnir: [{ id: 62, num: 'R-009961-V1', status: 'collected', verd: 620, klart_at: '2026-11-03T08:00:00Z' }] }), NU);   // 500 án vsk
   assert.equal(flo(r2, '02').stk, 10); assert.equal(Math.round(flo(r2, '02').man['2026-11']), 500); assert.equal(Math.round(flo(r2, '02').man['2026-10']), 500);
 });
+
+// ── 16.12.2026 (Agnar: „sundurliðunina inn í rekstrarskýrsluna“): línurnar í „topp“ bera krónur og stykki PER MÁNUÐ ─────────────
+test('topp-línur bera mánuði: Σ mánaða + í vinnslu + fyrir yfirtöku = kr línunnar; stk sama; sama dreifing og flokkurinn', () => {
+  const s1 = sala({ upphaed_an_vsk: 3000, created_at: '2026-10-05T10:00:00Z', linur: [lin('Léttvatn 6 kg. AB Slökkvitæki', 2, 1500, 1)] });
+  const s2 = sala({ upphaed_an_vsk: 4500, created_at: '2026-11-10T10:00:00Z', linur: [lin('Léttvatn 6 kg. AB Slökkvitæki', 3, 1500, 1)] });
+  const s3 = sala({ upphaed_an_vsk: 1500, created_at: '2026-11-12T10:00:00Z', linur: [lin('Léttvatn 6 kg. AB Slökkvitæki', 1, 1500, 1)] });
+  const r = TL.tekjulidir(g({ solur: [s1, s2, s3] }), NU);
+  const f = flo(r, '03');
+  const l = f.topp.find((x) => /Léttvatn 6 kg/.test(x.heiti));
+  assert.ok(l, 'línan sést (tengd vörulista)');
+  assert.equal(l.stk, 6); assert.equal(l.kr, 9000);
+  assert.equal(l.man['2026-10'], 3000); assert.equal(l.man['2026-11'], 6000);
+  assert.equal(l.stk_man['2026-10'], 2); assert.equal(l.stk_man['2026-11'], 4);
+  const sumKr = Object.values(l.man).reduce((a, v) => a + v, 0) + l.i_vinnslu + l.fyrir_yfirtoku;
+  assert.ok(Math.abs(sumKr - l.kr) <= 1, 'Σ mánaða + buckets = kr línunnar');
+  assert.deepEqual(Object.keys(l.man).sort(), r.manudir.slice().sort(), 'sömu mánuðir og taflan');
+  // línan og flokkurinn deila dreifingunni: flokkur 03 hefur sömu tölur í sömu mánuðum (hér er hún eina línan)
+  assert.equal(f.man['2026-10'], l.man['2026-10']); assert.equal(f.man['2026-11'], l.man['2026-11']);
+});
