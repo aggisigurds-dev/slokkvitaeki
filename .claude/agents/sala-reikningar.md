@@ -259,8 +259,10 @@ Heimildir: apidoc.payday.is (Invoices, Customers) og hjalp.payday.is/a/rafraenir
 - **API:** `createElectronicInvoice` er valkvætt; sé því sleppt ræður stilling viðskiptamannsins (`sendElectronicInvoices`).
   `payday-push` setur það alltaf `true`, nema kennitalan sé í `payday_rafraent_hafnad`.
 - **`electronicInvoicePartyId`** þarf aðeins þegar aðilinn hefur fleiri en eitt móttökuauðkenni (stofnanir, t.d.
-  sveitarfélög); annars fer skeytið á kennitöluna. `payday-push` sendir þennan reit ekki, ekki heldur `accountingCost`
-  (bókunarupplýsingar) sem stofnanir krefjast stundum.
+  sveitarfélög); annars fer skeytið á kennitöluna. `payday-push` sendir þennan reit ekki.
+- **`accountingCost`** (bókunarupplýsingar, sem stofnanir krefjast stundum) SENDIR `payday-push` frá 14.08.2026:
+  `fyrirtaeki.bokunarnumer`, annars „kennitala nr. N“ (`stadur_nr`), annars heiti og gata staðarins hjá kt með marga
+  staði. Aðeins þegar staður sölunnar ber sömu kennitölu og salan; mest 100 stafir.
 - **Sjá hvort skeytið fór:** „Saga“ á reikningnum í Payday. **Senda eftir á:** Sala > Reikningar > reikningurinn >
   Aðgerðir > Senda rafrænan reikning. Endursending tölvupósts getur skilað 9006 `ErrorResendingInvoiceEmail`.
 - **Orsakir þess að enginn fær reikninginn, í líkindaröð:** (1) viðtakandinn tekur ekki við rafrænu (nær alltaf
