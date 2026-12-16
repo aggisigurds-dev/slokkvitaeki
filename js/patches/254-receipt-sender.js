@@ -85,6 +85,19 @@
     });
   }
 
+  // 16.12.2026 (95ee6b8f): þjónninn neitar nákvæmlega sama pósti innan 10 mín (409 TVISENDING). Þá er spurt, og aðeins
+  // „Í lagi" sendir hann aftur. Allar þrjár sendileiðirnar (ritillinn, AppMail, iframe-brúin) fara hér um.
+  async function posturSenda(payload) {
+    const kall = (b) => fetch(GMAIL_SEND_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
+    let resp = await kall(payload);
+    let j = await resp.json().catch(() => ({}));
+    if (resp.status === 409 && j.error === 'TVISENDING' && window.confirm(j.message + '\n\nSenda hann AFTUR samt?')) {
+      resp = await kall(Object.assign({}, payload, { senda_aftur: true }));
+      j = await resp.json().catch(() => ({}));
+    }
+    return { resp, j };
+  }
+
   // Textinn úr ritlinum → einfalt HTML (línubil haldast).
   function textToHtml(t) {
     return '<div style="font-family:Arial,sans-serif;font-size:14px;color:#111;line-height:1.5">' +
@@ -258,9 +271,7 @@
           } else if (typeof o.buildAttachments === 'function') {
             atts = await o.buildAttachments();
           }
-          const resp = await fetch(GMAIL_SEND_API, {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
+          const { resp, j } = await posturSenda({
               account: addrOf(from),      // hvaða tengt pósthólf sendir
               from: from,                 // „Nafn <netfang>" eins og það birtist
               to: [addr],
@@ -274,11 +285,9 @@
               // varð svarið alltaf nýr póstur. `undefined` fellur út í JSON, svo
               // sendingar án samhengis eru óbreyttar.
               inReplyTo: o.inReplyTo || undefined,
-            }),
           });
-          const j = await resp.json().catch(() => ({}));
           if (!resp.ok || j.error) {
-            try { if (window.logProblem) window.logProblem('send_failed', 'gmail-send HTTP ' + resp.status + ' — ' + (j.error || j.message || 'óþekkt') + (/NOT_CONNECTED/i.test(JSON.stringify(j || {})) ? ' (Google token útrunninn?)' : ''), { fingerprint: 'send_failed' }); } catch (_) {}
+            try { if (window.logProblem && j.error !== 'TVISENDING') window.logProblem('send_failed', 'gmail-send HTTP ' + resp.status + ' — ' + (j.error || j.message || 'óþekkt') + (/NOT_CONNECTED/i.test(JSON.stringify(j || {})) ? ' (Google token útrunninn?)' : ''), { fingerprint: 'send_failed' }); } catch (_) {}
             fail(j.message || j.error || ('Sending mistókst (HTTP ' + resp.status + ')'));
             return;
           }
@@ -377,8 +386,7 @@
     };
     let r, j;
     try {
-      r = await fetch(GMAIL_SEND_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-      j = await r.json().catch(() => ({}));
+      ({ resp: r, j } = await posturSenda(body));
     } catch (e) {
       j = { error: 'NETWORK', message: String((e && e.message) || e) };
       return { ok: false, status: 0, json: async () => j };
@@ -403,11 +411,11 @@
     if (!fraIframe) return;
     let status = 0, j = {};
     try {
-      const r = await fetch(GMAIL_SEND_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d.payload) });
-      status = r.status;
-      j = await r.json().catch(() => ({}));
+      const svar = await posturSenda(d.payload);
+      status = svar.resp.status;
+      j = svar.j;
     } catch (err) { j = { error: 'NETWORK', message: String((err && err.message) || err) }; }
-    if ((!status || status >= 400 || j.error) && d.payload.prufa !== true) {
+    if ((!status || status >= 400 || j.error) && j.error !== 'TVISENDING' && d.payload.prufa !== true) {
       try { if (window.logProblem) window.logProblem('send_failed', 'postur-bru HTTP ' + status + ' — ' + (j.error || j.message || 'óþekkt'), { fingerprint: 'send_failed' }); } catch (_) {}
     }
     try { e.source.postMessage({ type: 'postur-senda-svar', id: d.id, status: status, json: j }, BH_ORIGIN); } catch (_) {}

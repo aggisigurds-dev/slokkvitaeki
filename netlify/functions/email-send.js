@@ -14,6 +14,7 @@
  *   lesinn úr localStorage vafrans — er HORFIN: leyndarmál búa á þjóninum, ekki í vafra
  *   (regla Agnars 15.10.2026). Berist `apiKey` samt í body er honum hent, aldrei notaður.
  */
+import { createHash } from 'node:crypto';
 import './_bh-toki.cjs'; // lota 13: köll á föll Brunahólfs fá tíma-tóka (x-hub-toki)
 import H from './_starfshlid.cjs'; // lota 13 (17.11.2026): starfsmannahliðið
 export default async (req) => {
@@ -109,13 +110,15 @@ export default async (req) => {
     }
   }
   try {
+    const meginmal = JSON.stringify(payload);
     const r = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
         'Authorization': 'Bearer ' + apiKey,
         'Content-Type': 'application/json',
+        'Idempotency-Key': idempotencyLykill(meginmal),
       },
-      body: JSON.stringify(payload),
+      body: meginmal,
     });
     const text = await r.text();
     return new Response(text, {
@@ -129,6 +132,12 @@ export default async (req) => {
     });
   }
 };
+
+// 16.12.2026 (verk 95ee6b8f): sami póstur tvisvar innan sama 10 mín glugga fer einu sinni (Resend geymir lykilinn og
+// skilar fyrra svarinu). Glugginn er í lyklinum, svo viljandi endursending seinna er aldrei þögguð.
+export function idempotencyLykill(meginmal, nu = Date.now()) {
+  return 'sl-' + createHash('sha256').update(meginmal).digest('hex') + '-' + Math.floor(nu / 600000);
+}
 
 function cors() {
   return {
