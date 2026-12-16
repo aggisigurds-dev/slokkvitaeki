@@ -45,6 +45,23 @@
     return `Pöntun ${p.po_num || ''}${p.birgi ? ' — ' + p.birgi : ''}\n\n` + l.map((x) => `- ${x.magn - (x.mottekid || 0)} × ${x.nafn}`).join('\n') + '\n\nKveðja,\nSlökkvitæki ehf';
   }
 
+  // „Í Innflutning": ALLAR línur fylgja sendingunni (verkstæðisefni ótengt vöru, svo það beri sinn hlut kostnaðar).
+  // Innflutningur færir aðeins söluvörur á lager, svo notandinn er varaður við hinum með nafni, magni og ástæðu.
+  function innflSending(p) {
+    const linur = p.lines || [];
+    const verkstaedi = linur.filter((l) => !l.vara_id);
+    if (verkstaedi.length === linur.length) return { villa: 'Aðeins verkstæðisefni á pöntuninni. Innflutningur færir aðeins söluvörur á lager — notaðu „Móttaka".' };
+    const listi = verkstaedi.map((l) => `${l.nafn} × ${l.magn}`);
+    return {
+      verkstaedi,
+      spurning: `Færa ${p.po_num} í Innflutning? Magnið fer á lager þaðan þegar sendingin er færð í birgðir.`
+        + (listi.length ? `\n\nÞESSAR LÍNUR FARA EKKI Á LAGER ÚR INNFLUTNINGI (verkstæðisefni; Innflutningur færir aðeins söluvörur):\n${listi.map((x) => '• ' + x).join('\n')}\n\nÞær fylgja sendingunni til kostnaðarskiptingar. Skráðu magnið í Birgðir → Verkstæði þegar sendingin kemur; pöntunina er ekki hægt að móttaka eftir þetta.` : ''),
+      sending: { tilvisun: p.po_num, birgir: p.birgi, mynt: 'EUR',
+        athugasemd: 'Úr innkaupapöntun ' + p.po_num + (listi.length ? '\nVerkstæðisefni, skráist handvirkt á lager: ' + listi.join(', ') : ''),
+        linur: linur.map((l) => ({ vara_id: l.vara_id || null, heiti: l.vara_id ? l.nafn : l.nafn + ' (verkstæðisefni)', magn: l.magn, einingaverd: null })), kostnadur: [] },
+    };
+  }
+
   // ── Ástand ─────────────────────────────────────────────────────────────────────────────────────────────────────
   let _rot = null, _pontun = null, _vorur = new Map(), _villa = '', _bid = false;
   const _mot = new Set();   // pantanir með móttökuform opið
@@ -105,6 +122,7 @@
       `${V} button.po-btn[disabled]{opacity:.45}`,
       `${V} h3{margin:4px 0 0;font-size:15px;font-weight:700;color:#141822}`,
       `${V} .po-tomt{background:#fff;border:1px solid #000;border-radius:12px;padding:16px;color:#3a4250}`,
+      `${V} .po-vidvorun{background:#fff4e0;border:1px solid #e0a93e;border-radius:8px;padding:8px 12px;color:#845400;font-size:13px;font-weight:600;overflow-wrap:anywhere}`,
       `${V} .po-villa{background:#fff;border:1px solid #b42318;border-radius:10px;padding:10px 14px;color:#b42318;font-weight:600}`,
     ].join('\n');
     document.head.appendChild(s);
@@ -165,6 +183,7 @@
     return `<section class="po-spj" data-po-id="${p.id}">
       <div class="po-haus"><b>${esc(p.po_num || 'Pöntun ' + p.id)} · ${esc(p.birgi || 'Birgir óskráður')}</b><small>${dags(p.created_at)}${p.sent_at ? ' · send ' + dags(p.sent_at) : ''}</small><span class="po-plata">${esc(STADA[p.status] || p.status)}</span></div>
       <div class="po-bukur">
+        ${p.status === 'innfl' && lines.some((l) => !l.vara_id) ? `<div class="po-vidvorun">Verkstæðisefni fer ekki á lager úr Innflutningi — skráðu það í Birgðir → Verkstæði: ${esc(lines.filter((l) => !l.vara_id).map((l) => l.nafn + ' × ' + l.magn).join(', '))}</div>` : ''}
         ${_mot.has(p.id) ? mottokuHtml(p) : linur + `<div class="po-takkar">${takkar.join('')}</div>`}
         ${mottokur.length ? mottokur.map(({ l, i, m }) => `<div class="po-rod"><div><span class="po-daufur">${dags(m.at)} · ${esc(m.af || '')} · ${m.magn} × ${esc(l.nafn)}${m.afturkollud_at ? ' · afturkallað' : ''}</span></div>
           <div class="po-reitir">${m.afturkollud_at ? '' : `<button type="button" class="po-btn" data-po="afturkalla" data-i="${i}" data-m="${esc(m.id)}">Afturkalla</button>`}</div></div>`).join('') : ''}
@@ -267,12 +286,11 @@
     }
     if (teg === 'innfl') {
       keyra(btn, async () => {
-        const vorulinur = (p.lines || []).filter((l) => l.vara_id);
-        if (!vorulinur.length) throw new Error('Engin söluvara á pöntuninni til að flytja inn');
-        if (!(await stadfesta(`Færa ${p.po_num} í Innflutning? Magnið fer á lager þaðan þegar sendingin er færð í birgðir.`))) return;
+        const s = innflSending(p);
+        if (s.villa) throw new Error(s.villa);
+        if (!(await stadfesta(s.spurning))) return;
         const r = await fetch('/api/innflutningur', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action: 'vista', sending: { tilvisun: p.po_num, birgir: p.birgi, mynt: 'EUR', athugasemd: 'Úr innkaupapöntun ' + p.po_num,
-            linur: vorulinur.map((l) => ({ vara_id: l.vara_id, heiti: l.nafn, magn: l.magn, einingaverd: null })), kostnadur: [] } }) });
+          body: JSON.stringify({ action: 'vista', sending: s.sending }) });
         const d = await r.json().catch(() => null);
         if (!r.ok || !d || !d.sending) throw new Error((d && d.error) || 'Sendingin stofnaðist ekki');
         await api('POST', { action: 'po_stada', id: p.id, stada: 'innfl' });
@@ -290,5 +308,5 @@
     hlada();
   }
 
-  window.Pantanir = { teikna: teiknaI, fjoldi, hlada, tillaga, hopar, pontunarTexti };
+  window.Pantanir = { teikna: teiknaI, fjoldi, hlada, tillaga, hopar, pontunarTexti, innflSending };
 })();
