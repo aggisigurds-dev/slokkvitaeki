@@ -92,6 +92,13 @@ endurgera, kt-flutningur, bæta tækjum við, **lokaathugun síðast**). Það s
 - **Lokaathugun er skilyrði fyrir „tilbúið":**
   `HUB_USER=<kaka lotunnar> node --require ./tools/_sb-preload.cjs tools/reikningur-lokaathugun.cjs R-xxxxxx` — útgangur 0 =
   stemmir. Segðu Agnari hvað var keyrt og hvað kom út; sé eitthvað óprófað, segðu það.
+- **Heimsókn með eldri mánuði (vinnublað frá maí, klárað í desember):** stilltu `#_ctc-manudur` og `#_ctc-dags` á mánuð blaðsins. „Klára heimsókn" sýnir
+  þá upplýsingaviðvörun „Tækin fá dags. 01/05/2026, ekki daginn í dag … Næsta skoðun 01/05/2027" með „Klára samt". Hún er í lagi: tæki sem hafa þegar
+  nýrri skoðunardag eru ekki færð aftur (165, `nyrri`). Fleiri atriði í glugganum → stoppaðu og lestu þau. Hleðslan má ekki bæta við aukalínu úr fyrra
+  ástandi (t.d. „📦 Léttvatn 6 kg AB" sem var ekki á blaðinu): fjarlægðu hana með × áður en þú klárar og berðu samtöluna saman við blaðið.
+- **Stöku R-númer sem „er ósent og rangt"** (R-000209 hjá RB Rúm, 4.328 kr): lestu `linur` og kreditnótur áður en þú kallar það rangt — það var eldvarnateppi sem
+  þegar var kreditfært (R-001037), ekki úttektin. Úttektin er á blaðinu (`sara_yfirferd`, `vinnublad_utklippur`), ekki í þeirri sölu.
+- **Greiðandi-kt óútkljáð í kúnnaminni** (charlize): settu það í `krafa_note` og töflu Agnars; reikningurinn er áfram ósendur.
 - Staðfestu í Kröfu yfirliti að röðin sé þar **ósend** með Senda/Reikningur/Skýrsla-tökkum.
 - **Lokaðu blaðinu:** þegar lokaathugun stemmir (eða blaðið reyndist þegar rukkað) skaltu merkja útklippuna BÚNA:
   `update vinnublad_utklippur set stada = 'samthykkt', magn = magn || ' → reikningur R-xxxxxx' where id = …` (þegar rukkað:
@@ -134,8 +141,13 @@ Eina reglan um „í vinnslu" er `IVinnslu` (patch 476): flagg („úttekt hafin
   í svarið. Afturköllun: `{ field_inspected_year: 2026, sv_force_unstarted: false }` (staðfest 16.12.2026: talning fer aftur í 23/96/515).
 - **Verk eftir:** tæki skoðuð á árinu en engin sala/skýrsla, óklárað drög, tæki á verkstæði, vinnublað sem bíður samþykkis, sala sem er augljóslega
   röng (t.d. 4.328 kr fyrir 18 tæki).
-- **Rukkað en skýrsla ársins vantar:** ekki nota „Búa til úttektarskýrslu" á gamla úttekt — takkinn skrifar skoðunardagsetningar á tækin
-  (Charlize #486/#491, sjá `447a`) og færir `last_insp` á daginn í dag. Bíddu eftir sérleið (tillaga í `docs/UTTEKT-FRA-BLADI.md`) og segðu Agnari.
+- **Rukkað en skýrsla ársins vantar (Agnar 16.12.2026: „máttu búa til skýrslu miðað við dags reiknings"):** lestu GAMLA reikninginn fyrst
+  (`customer_documents.storage_path` → `pdftotext`) svo þú vitir hvað var rukkað (Lautargata 5 var sala á 4 NÝJUM tækjum, ekki yfirferð; Pad Thai 1
+  yfirferð). Gerðu svo skýrsluna **án** „Klára heimsókn" (það býr til nýjan reikning): opnaðu félagið, settu `#_ctc-manudur` og `#_ctc-dags` á mánuð og
+  dag REIKNINGSINS, veldu stöðu tækja eins og reikningurinn (yfirferð eða nýtt), „Staðfesta lista" (textinn kemur) og ýttu aðeins á „📄 Búa til
+  úttektarskýrslu". Mælt 16.12.2026: tækjadagsetningar og `solur` breytast ekki (270 setur aðeins inn raðir ef skýrslutalan er hærri en tækin).
+  Stemmi fjöldi tækja í skrá ekki við reikninginn (Stakkholt: 6 hleðslur á reikningi, 5 tæki) — **gerðu ekki skýrslu sem stangast á**, spurðu Agnar.
+  Skoðunaraðili er sjálfgefið Hákon þótt gamli reikningurinn beri annan starfsmann — segðu Agnari.
 - **Búið í ár (`last_year_inspected = 2026`) setur þú aðeins** þegar skoðun ársins er sönnuð (tæki með `last_insp` 2026 OG sala/skjöl) og
   skýrsla ársins er til, og Agnar hefur samþykkt; árslásinn hefur áhrif á Ársskoðun og Fjármála-yfirlit.
 
