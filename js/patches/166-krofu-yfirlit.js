@@ -1399,7 +1399,7 @@
       : 'Finnist ekkert netfang: biddu um það, skráðu það á viðskiptavininn og sendu reikninginn með „Senda".';
     if (v.s === 'hafnad' && v.postur === true) return { texti: '✉ Fór í pósti', litur: ['#845400', '#fbf0d9'], skyring: 'Rafræna reikningnum var hafnað. Reikningurinn fór í tölvupósti.\n\nÞurfi viðskiptavinurinn rafrænt: sendu það handvirkt úr Payday.' };
     if (v.s === 'hafnad') return { texti: v.postur === false ? '⚠ Fór ekki' : '⚠ Hafnað', litur: ['#b42318', '#fbe4e1'], skyring: 'Rafræna reikningnum var hafnað' + (v.postur === false ? ' og enginn póstur fór — aðeins krafan er í bankanum.' : '.') + '\n\n' + senda };
-    if (v.s === 'sleppt') return { texti: '⚠ Ekki rafrænt', litur: ['#845400', '#fbf0d9'], skyring: 'Viðskiptavinurinn hefur áður hafnað rafrænum reikningi, svo hann var ekki reyndur. Hafi ekkert netfang verið skráð fór aðeins krafan.\n\n' + senda };
+    if (v.s === 'sleppt') return { texti: '⚠ Ekki rafrænt', litur: ['#845400', '#fbf0d9'], skyring: 'Viðskiptavinurinn hefur áður hafnað rafrænum reikningi, svo hann var ekki reyndur. Með skráðu netfangi fór reikningurinn í pósti, annars aðeins krafan.\n\n' + (netfang ? 'Netfang er nú skráð (' + netfang + '). Leiki vafi á að hann hafi borist: sendu hann með „Senda".' : senda) };
     if (v.s === 'bidur') return { texti: '⏳ Óstaðfest', litur: ['#3a4250', '#e8ecf2'], skyring: 'Payday tók við rafræna reikningnum, en kvittun um móttöku berst ekki til kerfisins.\n\nSjáðu „Saga" á reikningnum í Payday.' };
     return null; // drög hafa eigið merki; óþekkt fær ekkert
   }
