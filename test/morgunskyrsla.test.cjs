@@ -58,3 +58,29 @@ test('index.html hleður 565 á undan 553', () => {
   assert.ok(a > 0, '565 er í index.html');
   assert.ok(a < b, '565 kemur á undan 553');
 });
+
+// Agnar 16.12.2026 um fyrstu útgáfuna: „Þetta er ömurlegt" — ritill með stórum tökkum í stað skýrslu. Sjálfgefið er nú
+// skýrslan: stutt heiti og svar, mæld fyrst, ómæld samanbrotin, engin innri auðkenni í textanum.
+test('stutt heiti: tímaforskeyti og „Ath hvort" falla, hlutinn fram að tvípunkti, aldrei lengra en ein lína', () => {
+  const { stuttHeiti } = hlada()._prof;
+  assert.equal(stuttHeiti('Kl 9. Sækja úr öllum pósthólfum. Flokka burtu rusl.'), 'Sækja úr öllum pósthólfum');
+  assert.equal(stuttHeiti('Drög-stöð: hvaða reikningsdrög eru tilbúin?'), 'Drög-stöð');
+  assert.equal(stuttHeiti('Ath verk i vinnslu og senda reikninga, ath vinnublod'), 'Verk i vinnslu og senda reikninga');
+  assert.equal(stuttHeiti('Uppdate um nýja skrada kostnadarrrikninga, og hvort linkad'), 'Nýja skrada kostnadarrrikninga');
+  const langt = stuttHeiti('Eitthvađ létt function check á nýlegum breitingum i kerfinu og meira til');
+  assert.ok(langt.length <= 47 && langt.endsWith('…'), langt);
+  assert.equal(stuttHeiti(''), '');
+});
+
+test('skýrslan: mæld og ómæld aðskilin, auðkenni tekin út, atriði án svars bíður næstu keyrslu', () => {
+  const { skipta, hreinsaAudkenni, skyrslaTexti } = hlada()._prof;
+  assert.equal(hreinsaAudkenni('Brýnast eru Melissa (C1) og Alexey (C3).'), 'Brýnast eru Melissa og Alexey.');
+  assert.equal(hreinsaAudkenni('Teya stemmir (TY, P1); 56 staðir (16 ný).'), 'Teya stemmir; 56 staðir (16 ný).');
+  const svor = new Map([['a0', { stada: 'mælt', heiti: 'Teya á móti búð', texti: '−16.000 kr. (TY)' }], ['a1', { stada: 'ómælt', heiti: '', texti: 'Vantar: dagskrá.' }]]);
+  const h = JSON.parse(JSON.stringify(skipta(L('Sækja teya', 'Staðir fyrir driver', 'Nýtt atriði'), svor)));
+  assert.deepEqual(h.maeld, [{ heiti: 'Teya á móti búð', texti: '−16.000 kr.' }]);
+  assert.deepEqual(h.omaeld.map((r) => r.heiti), ['Staðir fyrir driver', 'Nýtt atriði']);
+  assert.match(h.omaeld[1].texti, /næstu morgunkeyrslu/);
+  const t = skyrslaTexti('16.12 kl. 21:34', h);
+  assert.match(t, /^Morgunskýrsla 16\.12 kl\. 21:34\n\n• Teya á móti búð: −16\.000 kr\.\n\nÓmælt: Staðir fyrir driver · Nýtt atriði$/);
+});

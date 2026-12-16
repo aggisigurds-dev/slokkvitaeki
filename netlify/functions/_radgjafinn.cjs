@@ -624,9 +624,11 @@ const KERFI = [
   '  gögnunum) og fyrsta skref sem tekur innan við 15 mínútur. Hugsaðu eins og eigandi: hvað skilar mestu eða ver mest í dag.',
   '- plan_stada: eitt atriði fyrir HVERT atriði í aaetlun (A1 …): á áætlun, á eftir, lokið — eða ómælt ef gögnin segja ekkert um það.',
   '  texti = sönnunin í einni setningu. Ekkert plan (aaetlun null) → tómur listi. Breyttu aldrei planinu sjálfu hér.',
-  '- morgunskyrsla: eitt svar fyrir HVERT atriði í morgunskyrsla (MS1 …), í sömu röð. stada "mælt" AÐEINS ef gögnin svara atriðinu: texti =',
-  '  niðurstaðan í einni setningu með tölunni úr gögnunum, heimildir = auðkennin sem hún byggir á (P1, O, K2 …). Svari gögnin því ekki:',
-  '  stada "ómælt", texti = hvaða gögn vantar til að svara því (t.d. „Teya-uppgjör og búðarsala eru ekki í gögnunum"), heimildir tómar.',
+  '- morgunskyrsla: eitt svar fyrir HVERT atriði í morgunskyrsla (MS1 …), í sömu röð. Agnar les þetta á SÍMA: stutt eins og fyrirsögn.',
+  '  heiti = 2–5 orð á vönduðu íslensku um hvað atriðið er (t.d. „Teya á móti búð"). stada "mælt" AÐEINS ef gögnin svara atriðinu: texti =',
+  '  svarið sjálft, talan fyrst, MEST ein stutt setning (um 100 stafir). Engin auðkenni (P1, C3, O) í textanum — þau eiga heima í heimildir.',
+  '  Endursegðu ekki spurninguna og slepptu samanburði við grunnlínu nema hann sé aðalatriðið. heimildir = auðkennin sem svarið byggir á.',
+  '  Svari gögnin því ekki: stada "ómælt", texti = „Vantar: …" (mest 60 stafir), heimildir tómar.',
   '  Atriðið er það sem Agnar vill vita — ekki fyrirmæli um að gera neitt. Giskaðu aldrei til að fylla út: ómælt er rétt svar.',
   '- Betri leið: EIN tillaga um betra vinnulag, betri síðu eða betri virkni, byggð á því sem sést í gögnunum — t.d. sama spurning sem kemur',
   '  aftur og aftur, reikningur sem fer á rangan greiðanda, svar sem tefst eða handavinna sem endurtekur sig. „Núna": hvað er klunnalegt og',
@@ -664,8 +666,8 @@ const SKEMA = {
     // Listi svo „engin tillaga í dag" sé gilt svar (tómur listi); stadfesta() heldur mest einni.
     betri_leid: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['titill', 'nuna', 'betra', 'fyrsta_skref', 'heimildir'],
       properties: { titill: STRENGUR, nuna: STRENGUR, betra: STRENGUR, fyrsta_skref: STRENGUR, heimildir: LISTI } } },
-    morgunskyrsla: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['id', 'stada', 'texti', 'heimildir'],
-      properties: { id: STRENGUR, stada: { type: 'string', enum: MS_STODUR }, texti: STRENGUR, heimildir: LISTI } } },
+    morgunskyrsla: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['id', 'heiti', 'stada', 'texti', 'heimildir'],
+      properties: { id: STRENGUR, heiti: STRENGUR, stada: { type: 'string', enum: MS_STODUR }, texti: STRENGUR, heimildir: LISTI } } },
   },
 };
 
@@ -765,9 +767,12 @@ function stadfesta(svar, f) {
   const morgunskyrsla = (f.morgunskyrsla || []).map((a) => {
     const x = msSvor.get(a.id);
     msSvor.delete(a.id);
-    const grunnur = { id: a.id, atridi_id: a.atridi_id, atridi: a.atridi };
+    const grunnur = { id: a.id, atridi_id: a.atridi_id, atridi: a.atridi, heiti: str(x && x.heiti, 48) };
     if (!x) return { ...grunnur, stada: 'ómælt', texti: 'Ráðgjafinn svaraði ekki þessu atriði.', heimildir: [] };
-    const texti = str(x.texti, 320), h = heim(x.heimildir);
+    // Innri auðkenni sem slæðast í textann („(C1)", „(P1, O)") eru tekin út — þau standa í heimildum.
+    const texti = str(x.texti, 320).replace(/\s*\(([A-Z]{1,2}\d{0,3}(?:\s*,\s*[A-Z]{1,2}\d{0,3})*)\)/g,
+      (m, g) => (g.split(',').every((k) => til.has(k.trim())) ? '' : m));
+    const h = heim(x.heimildir);
     if (x.stada === 'mælt' && texti && h.length && !HALFVISSA.test(texti)) return { ...grunnur, stada: 'mælt', texti, heimildir: h };
     if (x.stada === 'mælt') { hent++; return { ...grunnur, stada: 'ómælt', texti: 'Engin mæld heimild í gögnunum fyrir svarinu.', heimildir: [] }; }
     return { ...grunnur, stada: 'ómælt', texti: texti || 'Gögnin ná ekki til þessa atriðis.', heimildir: [] };
