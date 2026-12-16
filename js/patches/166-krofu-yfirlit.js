@@ -684,6 +684,7 @@
     // listinn sýndi annað en sían sagði — og „Senda valdar" vann þá á RÖNGU mengi. Hver sókn fær númer; eldri
     // sókn sem klárast á eftir nýrri skrifar hvorki gögn né teiknar.
     const rid = (_state.req = (_state.req || 0) + 1);
+    _state.afh = null; // ný sókn → afhendingarstaðan lesin upp á nýtt
 
     // ── 🔍 Sést hvergi (2026-09-09) — FIMMTA sýnin, sjálfstæð leið ───────────
     // Hún les allt ANNAÐ en `greitt_med='reikningur'` og má því ALDREI fara í
@@ -1378,6 +1379,66 @@
       ? '<button type="button" class="_ky-skyrsla kym-doc is-found" data-id="' + s.id + '" title="' + skyrslaNafn(s) + ' ' + esc(res.year) + ' — opna og yfirfara áður en krafan er send (fylgir kröfunni sem viðhengi)">' + MIC.clip + '<span>Skýrsla</span></button>'
       : '<button type="button" class="_ky-skyrsla kym-doc is-missing" data-id="' + s.id + '" data-missing="1" title="Engin ' + skyrslaNafn(s).toLowerCase() + ' fundin fyrir ' + esc(res.year) + '">' + MIC.clip + '<span>Skýrsla</span></button>';
   }
+  // ── Afhendingarstaða rafræna reikningsins (verk e2aa1b5b) — AÐEINS LESTUR, /api/rafraent-stada ──
+  // Merki á senda kröfu: hafnað / ekki rafrænt / óstaðfest, með því sem hægt er að gera. „Móttekið" er ekki til: engin
+  // kvittun frá miðlara berst kerfinu. Bregðist sóknin stendur listinn óbreyttur (engin merki).
+  const AFH_BUNKI = 100;
+  function afhReitur(s) {
+    return s.krafa_sent_at ? '<button type="button" class="_ky-afh" data-id="' + esc(s.id) + '" hidden></button>' : '';
+  }
+  function afhNetfang(s) {
+    const f = s.customer_id ? (_state.fyrirtMap || {})[s.customer_id] : null;
+    const b = s.customer_base_id ? (_state.baseMap || {})[s.customer_base_id] : null;
+    return String((f && f.netfang) || (b && b.netfang) || '').trim();
+  }
+  function afhMerki(v, s) {
+    if (!v) return null;
+    const netfang = afhNetfang(s);
+    const senda = netfang
+      ? 'Netfang er skráð (' + netfang + '): sendu reikninginn með „Senda".'
+      : 'Finnist ekkert netfang: biddu um það, skráðu það á viðskiptavininn og sendu reikninginn með „Senda".';
+    if (v.s === 'hafnad' && v.postur === true) return { texti: '✉ Fór í pósti', litur: ['#845400', '#fbf0d9'], skyring: 'Rafræna reikningnum var hafnað. Reikningurinn fór í tölvupósti.\n\nÞurfi viðskiptavinurinn rafrænt: sendu það handvirkt úr Payday.' };
+    if (v.s === 'hafnad') return { texti: v.postur === false ? '⚠ Fór ekki' : '⚠ Hafnað', litur: ['#b42318', '#fbe4e1'], skyring: 'Rafræna reikningnum var hafnað' + (v.postur === false ? ' og enginn póstur fór — aðeins krafan er í bankanum.' : '.') + '\n\n' + senda };
+    if (v.s === 'sleppt') return { texti: '⚠ Ekki rafrænt', litur: ['#845400', '#fbf0d9'], skyring: 'Viðskiptavinurinn hefur áður hafnað rafrænum reikningi, svo hann var ekki reyndur. Hafi ekkert netfang verið skráð fór aðeins krafan.\n\n' + senda };
+    if (v.s === 'bidur') return { texti: '⏳ Óstaðfest', litur: ['#3a4250', '#e8ecf2'], skyring: 'Payday tók við rafræna reikningnum, en kvittun um móttöku berst ekki til kerfisins.\n\nSjáðu „Saga" á reikningnum í Payday.' };
+    return null; // drög hafa eigið merki; óþekkt fær ekkert
+  }
+  function teiknaAfhendingu(main) {
+    const cache = _state.afh;
+    if (!cache) return;
+    main.querySelectorAll('._ky-afh[data-id]').forEach(el => {
+      const s = (_state.all || []).find(x => String(x.id) === el.dataset.id);
+      const m = s && afhMerki(cache.get(el.dataset.id), s);
+      if (!m) return;
+      el.textContent = m.texti;
+      el.title = m.skyring;
+      el.setAttribute('aria-label', 'Afhending ' + (s.num || '') + ': ' + m.texti.replace(/^\S+\s/, '') + ' — skýring');
+      el.style.cssText = 'display:inline-block;align-self:flex-start;margin-top:3px;padding:2px 6px;border:0;border-radius:3px;min-height:24px!important;height:auto!important;min-width:0!important;width:auto!important;font:700 12px "IBM Plex Sans",system-ui,sans-serif;line-height:1.3;text-align:left;white-space:nowrap;cursor:pointer;color:' + m.litur[0] + ';background:' + m.litur[1];
+      el.hidden = false;
+      el.onclick = () => alert((s.num || '') + ' — afhending\n\n' + m.skyring);
+    });
+  }
+  async function fyllaAfhendingu(main) {
+    const cache = _state.afh || (_state.afh = new Map());
+    teiknaAfhendingu(main);
+    const vantar = Array.from(new Set(Array.from(main.querySelectorAll('._ky-afh[data-id]'), el => el.dataset.id))).filter(id => !cache.has(id));
+    vantar.forEach(id => cache.set(id, null)); // í sókn — næsta teikning spyr ekki aftur
+    for (let i = 0; i < vantar.length; i += AFH_BUNKI) {
+      const bunki = vantar.slice(i, i + AFH_BUNKI);
+      try {
+        const r = await fetch('/api/rafraent-stada?ids=' + bunki.join(','), { credentials: 'same-origin' });
+        const j = await r.json();
+        if (!r.ok || !j.ok) throw new Error(j.error || ('HTTP ' + r.status));
+        bunki.forEach(id => cache.set(id, (j.stada || {})[id] || null));
+        teiknaAfhendingu(main);
+      } catch (e) {
+        vantar.slice(i).forEach(id => cache.delete(id));
+        console.warn('[166] afhendingarstaða', e && e.message);
+        return;
+      }
+    }
+  }
+
   function renderCompanyMidar(grp) {
     const sales = grp.sales.slice().sort((a, b) => (a.created_at || '').localeCompare(b.created_at || ''));
     const totalStr = String(Math.round(grp.sum));
@@ -1406,7 +1467,7 @@
               ${isSendable(s)
                 ? `<input type="checkbox" class="_ky-pick kym-pick" data-id="${s.id}" data-amount="${Math.round(parseFloat(s.samtals) || 0)}" aria-label="Velja kröfu ${esc(s.num || '')} í Payday-sendingu" title="Velja kröfu í Payday-sendingu">`
                 : '<span class="kym-pick-sp" aria-hidden="true"></span>'}
-              <div class="kym-num"><b>${esc(s.num || '')}</b><time datetime="${esc(String(s.created_at || '').slice(0, 10))}">${fmtDate(s.created_at)}</time>${fleiriStadir ? '<small class="kym-stadur" title="' + esc(s.customer_nafn || '') + '">' + esc(String(s.customer_nafn || '').replace(/^.*? - /, '')) + '</small>' : ''}</div>
+              <div class="kym-num"><b>${esc(s.num || '')}</b><time datetime="${esc(String(s.created_at || '').slice(0, 10))}">${fmtDate(s.created_at)}</time>${fleiriStadir ? '<small class="kym-stadur" title="' + esc(s.customer_nafn || '') + '">' + esc(String(s.customer_nafn || '').replace(/^.*? - /, '')) + '</small>' : ''}${afhReitur(s)}</div>
               <span class="kym-age kym-age-${k}">${da == null ? '—' : (da === 0 ? 'í dag' : da + ' d.')}</span>
               <div class="kym-docs">
                 <button type="button" class="_ky-email kym-doc" data-id="${s.id}" title="Senda reikning og/eða úttektarskýrslu í tölvupósti">${MIC.mail}<span>Senda</span></button>
@@ -1934,6 +1995,7 @@
     if (window.TeyaBanki) TeyaBanki.setja(main);   // 16.12.2026 (12ba9ff2): posinn á móti bankanum (576)
     if (_aftur) _aftur();   // skrun + fókus aftur á sinn stað, í sama tifi og teikningin
     saekjaGreidslur(false); // síðustu greiðslur úr Payday (20 s þak; aðeins dálkurinn uppfærist)
+    fyllaAfhendingu(main);  // afhendingarstaða rafrænna reikninga á sendum kröfum (verk e2aa1b5b)
 
     main.querySelector('._ky-sort')?.addEventListener('change', e => {
       _state.sort = e.target.value;
@@ -3133,7 +3195,7 @@
       return `
         <tr class="ky-trow">
           <td>${isSendable(s) ? `<input type="checkbox" class="_ky-pick" data-id="${s.id}" data-amount="${Math.round(parseFloat(s.samtals) || 0)}" title="Velja kröfu í Payday-sendingu" style="width:15px;height:15px;cursor:pointer;accent-color:#2f5fe0">` : ''}</td>
-          <td class="ky-num" style="color:#1d4ed8;font-weight:700;white-space:nowrap">${esc(s.num || '')}</td>
+          <td class="ky-num" style="color:#1d4ed8;font-weight:700;white-space:nowrap">${esc(s.num || '')}<div>${afhReitur(s)}</div></td>
           <td class="ky-num" style="color:#64748b;white-space:nowrap">${fmtDate(s.created_at)}</td>
           <td>${agingPill(da)}</td>
           <td style="color:#64748b;overflow-wrap:anywhere;max-width:200px">${esc(grp.display)}</td>
@@ -3216,6 +3278,7 @@
                 <div style="width:96px;flex-shrink:0;line-height:1.2">
                   <div class="ky-num" style="color:#1d4ed8;font-weight:700">${esc(s.num || '')}</div>
                   <div class="ky-num" style="color:#64748b;font-size:11px">${fmtDate(s.created_at)}</div>
+                  ${afhReitur(s)}
                 </div>
                 ${agingPill(da)}
                 <div style="display:flex;gap:6px;flex-shrink:0">
