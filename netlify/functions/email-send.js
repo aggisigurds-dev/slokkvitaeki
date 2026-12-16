@@ -99,6 +99,26 @@ export default async (req) => {
         out.push(a);
       }
     }
+    // VÖRN gegn tómum skjölum (16.11.2026, „einhver einn sendi tóm skjöl úr svörum"): viðhengi með base64 sem er tómt eða
+    // undir lágmarksstærð er neitað og skjalið nefnt — betra að póstur fari ekki en að kúnninn fái skjal án innihalds.
+    // Lágmark á afkóðaða stærð: PDF 1000 bæti (tómt jsPDF-blað er ~700), önnur skjöl 10 bæti. `path`-viðhengi (vefslóð) sjást ekki hér.
+    const tom = [];
+    for (const a of out) {
+      if (typeof a.content !== 'string') continue;
+      a.content = a.content.replace(/^data:[^,]*,/, '').replace(/\s+/g, '');
+      const nafn = String(a.filename || 'skjal');
+      const bait = Math.floor(a.content.replace(/=+$/, '').length * 3 / 4);
+      if (bait < (/\.pdf$/i.test(nafn) ? 1000 : 10)) tom.push(nafn + ' (' + bait + ' bæti)');
+    }
+    // Viðhengi með tómu `content` og án `path`/`driveId` féll áður þegjandi úr — nú er það nefnt.
+    for (const a of payload.attachments) {
+      if (a && !a.driveId && !a.path && !a.url && !a.content) tom.push(String(a.filename || 'skjal') + ' (tómt)');
+    }
+    if (tom.length) {
+      return new Response(JSON.stringify({ error: 'ATTACHMENT_EMPTY', message: 'Tómt viðhengi — póstur ekki sendur: ' + tom.join('; ') }), {
+        status: 422, headers: { 'Content-Type': 'application/json', ...cors() },
+      });
+    }
     payload.attachments = out;
     // If the caller asked for attachments but NONE resolved, fail loudly rather
     // than silently sending a doc-less email.
