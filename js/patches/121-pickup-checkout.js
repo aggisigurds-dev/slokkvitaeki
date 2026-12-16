@@ -1551,12 +1551,10 @@
       let cust = null;
       if (sale.customer_id) {
         try {
-          const c = await SB.from('vidskiptavinir').select('*').eq('id', sale.customer_id).maybeSingle();
-          if (c.data) cust = c.data;
-          else {
-            const f = await SB.from('fyrirtaeki').select('*').eq('id', sale.customer_id).maybeSingle();
-            if (f.data) cust = f.data;
-          }
+          // 16.12.2026 (K1): customer_id vísar á fyrirtaeki(id). vidskiptavinir hefur eigin númeraröð, svo uppfletting
+          // þar skilaði óskyldum aðila — kennitala og heimilisfang annars á kvittuninni.
+          const f = await SB.from('fyrirtaeki').select('*').eq('id', sale.customer_id).maybeSingle();
+          if (f.data) cust = f.data;
         } catch (_) {}
       }
       // 2026-06-23: print the operator's sale-note (vegnaText) verbatim under
