@@ -18,7 +18,7 @@
  * ── HEIMILDIRNAR ÞRJÁR ────────────────────────────────────────────────────
  *   PRÓFÍLL     `uttaeki`-raðir á fyrirtaeki_id — spjaldið og kostnaðurinn
  *   SKÝRSLA     `arsskodun_report_facts.total_devices` — tæknimaður á staðnum
- *   REIKNINGUR  tækjalínur síðustu sölu — afgreiðsla
+ *   REIKNINGUR  tækjalínur síðustu sölu (eða sölur ársins samtals) — afgreiðsla
  *
  * Þær eru skrifaðar af ÓLÍKUM aðilum á ólíkum tíma. Samhljóðun er því sönnun,
  * ekki tilviljun. Víki ein veit maður hver.
@@ -27,6 +27,7 @@
  * svo hann víkur oft af fullkomlega eðlilegum ástæðum.
  */
 import Hlid from './_starfshlid.cjs';
+import Rok from './_trio-rok.cjs';
 
 function config() {
   const url = process.env.SUPABASE_URL;
@@ -60,44 +61,19 @@ async function allar(cfg, q) {
   return out;
 }
 
-/* Tækjalína eða gjaldlína? Ræðst af því hvort lýsingin nefnir TEGUND. Vinna,
-   Akstur, Skýrslugerð og fylgihlutir nefna enga tegund og detta út af sjálfu
-   sér — enginn svartlisti sem gleymist að uppfæra. O-hringur er þó útilokaður
-   sérstaklega: hann fylgir hverri hleðslu og hefði annars talist tæki. */
-function taekiAfLinu(desc) {
-  const t = String(desc || '').toLowerCase()
-    .replace(/[áàä]/g, 'a').replace(/[éè]/g, 'e').replace(/[íì]/g, 'i')
-    .replace(/[óò]/g, 'o').replace(/[úù]/g, 'u').replace(/ý/g, 'y')
-    .replace(/þ/g, 'th').replace(/æ/g, 'ae').replace(/ð/g, 'd').replace(/ö/g, 'o');
-  if (/o-?hring|udastut|limmid|skilti|rafhlod|sjukra/.test(t)) return null;
-  if (/lettv|abf|frod/.test(t)) return 'lettvatn';
-  if (/duft|abc|pfc/.test(t)) return 'duft';
-  if (/co2|co₂|kolsyr/.test(t)) return 'co2';
-  if (/brunaslang|slongu/.test(t)) return 'brunaslongur';
-  if (/reykskynj/.test(t)) return 'reykskynjarar';
-  if (/teppi|eldvarn/.test(t)) return 'eldvarnarteppi';
-  return null;
-}
-
-function linurAf(s) {
-  let L = s.linur;
-  if (typeof L === 'string') { try { L = JSON.parse(L); } catch (_) { L = []; } }
-  return Array.isArray(L) ? L : [];
-}
-
 async function maela(cfg) {
   const [co, ut, facts, sol] = await Promise.all([
     allar(cfg, 'fyrirtaeki?select=id,nafn,er_i_thjonustu&deleted_at=is.null&order=id'),
-    /* Í NOTKUN = allt NEMA 'urelt'. Ekki .eq('status','active').
+    /* Í NOTKUN = allt NEMA 'urelt' og 'onytt' (dæmt ónýtt). Ekki .eq('status','active').
        Mælt 01.09.2026: status ber FJÖGUR gildi — active 4891, urelt 482,
        'Í lagi' 154, 'ok' 74. Sían á 'active' faldi 228 tæki á 17 fyrirtækjum,
        og FJÓRTÁN þeirra eiga ekkert 'active' — þau litu út fyrir að vera
        alveg tóm. Bríetartún (48), Dalbrekka (48) og bílskúrinn (16) eru þar á
        meðal. Patch 129 ber athugasemd um sömu villu: „server-side
        .eq('status','active'), which silently dropped any unit." */
-    allar(cfg, 'uttaeki?select=id,fyrirtaeki_id&status=neq.urelt&order=id'),
+    allar(cfg, `uttaeki?select=id,fyrirtaeki_id&status=not.in.(${Rok.UR_NOTKUN})&order=id`),
     allar(cfg, 'arsskodun_report_facts?select=fyrirtaeki_id,report_year,total_devices,parse_ok&order=fyrirtaeki_id'),
-    allar(cfg, 'solur?select=customer_id,created_at,linur,is_credit,status,krafa_note&order=created_at.desc'),
+    allar(cfg, 'solur?select=id,customer_id,created_at,linur,is_credit,credit_of,status,vidskiptategund,krafa_note&order=created_at.desc'),
   ]);
 
   const profill = new Map();
@@ -107,16 +83,10 @@ async function maela(cfg) {
   facts.forEach(f => { if (f.total_devices != null) skyrsla.set(String(f.fyrirtaeki_id), { n: +f.total_devices, ar: f.report_year }); });
 
   const reikn = new Map();
-  sol.forEach(s => {
-    if (s.is_credit || s.status === 'void' || s.status === 'drog') return;
-    // Viðbótarúttekt (488, 28.10.2026) hefur aðeins NÝJU tækin — hún er ekki „reikningur ársins" og má ekki ræna tölunni af aðalreikningnum.
-    if (/^Viðbótarúttekt við /.test(String(s.krafa_note || ''))) return;
-    const k = String(s.customer_id);
-    if (reikn.has(k)) return;                    // listinn er nýjast-fyrst
-    let n = 0, aTaeki = false;
-    linurAf(s).forEach(l => { if (taekiAfLinu(l.desc)) { n += (+l.qty || 0); aTaeki = true; } });
-    if (aTaeki) reikn.set(k, { n, dags: String(s.created_at).slice(0, 10) });
-  });
+  for (const [k, listi] of Rok.solurPerStad(sol)) {
+    const r = Rok.reikningstala(listi, profill.get(k));
+    if (r) reikn.set(k, r);
+  }
 
   return { co, profill, skyrsla, reikn };
 }
