@@ -99,7 +99,7 @@
     else if (b === 'breid') localStorage.removeItem('simi_breidd');
     var m = (location.pathname || '').match(/^\/app\/([a-z]+)\/?/);
     var app = m ? m[1] : q.get('app');
-    if (!app || app === 'bilstjori' || app === 'kerfisskodun') return;
+    if (!app || app === 'bilstjori' || app === 'kerfisskodun' || app === 'slokkvitaeki') return;
     if (localStorage.getItem('simi_breidd') === 'mjo') return;
     var stutt = Math.min(screen.width || 0, screen.height || 0);
     // snertitæki = sama skilgreining og touchPrimary í 353 (króm-skalinn) — þær verða að vera sammála
@@ -140,7 +140,7 @@
    app from the path /app/<key>/ (new) or ?app=<key> / ?driver (legacy links). */
 (function(){
   try{
-    var MAN={fjarmal:'/manifest-fjarmal.json',verkefni:'/manifest-verkefni.json',bilstjori:'/manifest-bilstjori.json',kerfisskodun:'/manifest-kerfisskodun.json',brunaholf:'/manifest-brunaholf.json',brunakerfi:'/manifest-brunakerfi.json',boss:'/manifest-boss.json',jarvis:'/manifest-jarvis.json',verkstjorar:'/manifest-verkstjorar.json',skyrslustod:'/manifest-skyrslustod.json',threedwork:'/manifest-threedwork.json',binni:'/manifest-binni.json'};
+    var MAN={slokkvitaeki:'/manifest-slokkvitaeki.json',fjarmal:'/manifest-fjarmal.json',verkefni:'/manifest-verkefni.json',bilstjori:'/manifest-bilstjori.json',kerfisskodun:'/manifest-kerfisskodun.json',brunaholf:'/manifest-brunaholf.json',brunakerfi:'/manifest-brunakerfi.json',boss:'/manifest-boss.json',jarvis:'/manifest-jarvis.json',verkstjorar:'/manifest-verkstjorar.json',skyrslustod:'/manifest-skyrslustod.json',threedwork:'/manifest-threedwork.json',binni:'/manifest-binni.json'};
     var pm=(location.pathname||'').match(/^\/app\/([a-z]+)\/?/);
     var key=pm?pm[1]:'';
     if(!key){ var sp=new URLSearchParams(location.search); key=sp.get('app')||''; if(!key&&sp.has('driver')) key='bilstjori'; if(!key&&sp.has('kerfi')) key='kerfisskodun'; }
@@ -158,7 +158,7 @@
       if(l) l.setAttribute('href','/api/app-manifest?key='+key);
       var tc=document.querySelector('meta[name="theme-color"]');
       if(tc&&(key==='bilstjori'||key==='kerfisskodun')) tc.setAttribute('content','#0a0b0d');
-      var TITLES={fjarmal:'Fjármál',verkefni:'Þjónustuborð',bilstjori:'Bílstjóri',kerfisskodun:'Kerfisskoðun',brunaholf:'Brunahólf',brunakerfi:'Brunakerfi',boss:'The Big Boss',jarvis:'J.A.R.V.I.S.',verkstjorar:'Verkstjórar',skyrslustod:'Skýrslu-stöð',threedwork:'3dwork',binni:'Binni Firestarter'};
+      var TITLES={slokkvitaeki:'Slökkvitæki',fjarmal:'Fjármál',verkefni:'Þjónustuborð',bilstjori:'Bílstjóri',kerfisskodun:'Kerfisskoðun',brunaholf:'Brunahólf',brunakerfi:'Brunakerfi',boss:'The Big Boss',jarvis:'J.A.R.V.I.S.',verkstjorar:'Verkstjórar',skyrslustod:'Skýrslu-stöð',threedwork:'3dwork',binni:'Binni Firestarter'};
       var at=document.querySelector('meta[name="apple-mobile-web-app-title"]');
       if(at) at.setAttribute('content', TITLES[key]||key);
       try{ document.title=(TITLES[key]||key)+' — Slökkvitæki'; }catch(_){}
@@ -1350,7 +1350,7 @@ var Lanstaeki = {
 <script defer src="/js/patches/254-receipt-sender.js?v=20261120a"></script>
 <script defer src="/js/patches/255-auto-discount.js?v=20261119snz"></script>
 <!-- hibernated 2026-07-09 (rangur dökkur titil-bar úr #260, ekki í comps): 260-global-titlebar.js -->
-<script defer src="/js/patches/261-app-profiles.js?v=20261214b"></script>
+<script defer src="/js/patches/261-app-profiles.js?v=20261216a"></script>
 <script defer src="/js/patches/262-sidebar-polish.js?v=20260705c"></script>
 <script defer src="/js/patches/262-page-editor.js?v=20261211uv"></script>
 <script defer src="/js/patches/319-column-drag.js?v=20261119snz"></script>
@@ -1374,7 +1374,7 @@ var Lanstaeki = {
 <script defer src="/js/patches/263-mobile-baseline.js?v=20260919a"></script>
 <script defer src="/js/patches/314-simi-compact-layer.js?v=20261128a"></script>
 <script defer src="/js/patches/315-fjarmal-app-compact.js?v=20261204a"></script>
-<script defer src="/js/patches/316-simi-boards.js?v=20261125a"></script>
+<script defer src="/js/patches/316-simi-boards.js?v=20261216a"></script>
 <script defer src="/js/patches/317-arsskodun-bilstjori.js?v=20261022a"></script>
 <script defer src="/js/patches/318-honnunarhamur.js?v=20261119snz"></script>
 <script defer src="/js/patches/332-honnunarhamur-ritill.js?v=20261208a"></script>
@@ -1470,7 +1470,7 @@ var Lanstaeki = {
 <script defer src="/js/patches/351-vidsk-a-stadnum.js?v=20261119snz"></script>
 <script defer src="/js/patches/352-karfa-ur-drogstod.js?v=20261119snz"></script>
 <script defer src="/js/patches/353-simi-krom-zoom.js?v=20261125a"></script>
-<script defer src="/js/patches/354-opp-styribord.js?v=20261209a"></script>
+<script defer src="/js/patches/354-opp-styribord.js?v=20261216a"></script>
 <script defer src="/js/patches/540-hermir-benda.js?v=20261128a"></script>
 <script defer src="/js/patches/542-teikning-samanbrot.js?v=20261214v3"></script><!-- 29.11.2026: samanbrot i Taeki-flipa teikningar --><!-- 28.11.2026: Benda Claude a i taekjarammanum (320) - abendingar vistadar a thjoninn -->
 <script defer src="/js/patches/355-kost-vidvorun.js?v=20261119snz"></script>
@@ -1580,7 +1580,7 @@ var Lanstaeki = {
 <script defer src="/js/patches/473-aukanetfong.js?v=20261210a"></script>
 <script defer src="/js/patches/529-samskipti-netfangssia.js?v=20261125a"></script>
 <script defer src="/js/patches/530-bord-snertifletir-simi.js?v=20261125a"></script>
-<script defer src="/js/patches/531-zoom-stika-efst.js?v=20261215a"></script>
+<script defer src="/js/patches/531-zoom-stika-efst.js?v=20261216a"></script>
 <script defer src="/js/patches/462-stodug-opnun.js?v=20261110a"></script>
 <script defer src="/js/patches/456-teikning-forskodun.js?v=20261215thumb"></script>
 <!-- 19.10.2026: Búnaðargreining — vistuð greining búnaðar af aðaluppdráttum + brunavarnatexti, undir hæðaspjöldum Teikningar -->
@@ -1675,7 +1675,7 @@ var Lanstaeki = {
 <script defer src="/js/patches/555-teikn-thumb.js?v=20261209a"></script>
 <script defer src="/js/patches/557-teikning-herbergi.js?v=20261210hb2"></script>
 <script defer src="/js/patches/558-teikning-lett.js?v=20261210lett3"></script>
-<script defer src="/js/patches/559-nav-loka-vid-smell.js?v=20261210a"></script>
+<script defer src="/js/patches/559-nav-loka-vid-smell.js?v=20261216a"></script>
 <script defer src="/js/patches/560-svar-reikningur.js?v=20261212einn"></script><!-- Póstur sem spyr um reikning: sýnir hann og svarar með honum (448/449) -->
 <script defer src="/js/patches/560-virdi-aaetlun.js?v=20261211f"></script>
 <script defer src="/js/patches/442-stalspjald.js?v=20261123m"></script>

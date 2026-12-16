@@ -130,7 +130,25 @@
     trio('#view-brunakerfi-yfirlit [style*="max-width:1280px"]') +
       '{max-width:none!important;padding:12px 10px 48px!important}',
     trio('#view-brunakerfi-yfirlit [style*="display:flex;gap:12px;flex-wrap:wrap"]') +
-      '{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important}'
+      '{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important}',
+
+    // ── Samræmt letur á síma og í öppum (enga örsmáa <11px texta eða risastóra 48px) ──
+    trio('#bstal-banner .bb-eyebrow') + ',' + trio('#bstal-banner .bb-date') + ',' +
+    trio('.bw-tile-parts') + ',' + trio('.stat-card__label') + ',' +
+    trio('.ky-kraflbl') + ',' + trio('.ky-abtn-lbl') + ',' + trio('.yr-ym span') +
+      '{font-size:11px!important;line-height:1.25!important}',
+    trio('.h1') + '{font-size:clamp(22px,6vw,28px)!important;line-height:1.2!important}',
+    trio('.b403-talning .tala') + '{font-size:clamp(24px,6.5vw,30px)!important}',
+    trio('#bstal-banner .bb-clock') + '{font-size:20px!important}',
+    trio('#bstal-banner .bb-mini') + '{min-width:36px!important;min-height:28px!important;font-size:13px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important}',
+
+    // ── Hreinsa botnstiku og flokka-pillur á Sölu ───────────────────────────
+    A + '#_simi-dock{display:none!important}',
+    M + '#_simi-dock:empty{display:none!important}',
+    M + '#_simi-dock{height:48px!important;min-height:48px!important}',
+    trio('#view-field') + '{overflow-x:hidden!important}',
+    trio('#view-field .pos-cats') + ',' + trio('#view-field .filter-pills') +
+      '{flex-wrap:wrap!important;max-width:100%!important;overflow:visible!important;gap:6px!important}'
   ].join('\n');
 
   function mountCss() {

@@ -283,9 +283,21 @@
     const stikaSeg = '<div class="st-sec">Botnstika (á þessu tæki)</div><div class="st-seg">'
       + STIKA.map(([v, l]) => '<button type="button" data-stika="' + v + '" class="' + (stikaNu === v ? 'on' : '') + '">' + l + '</button>').join('')
       + '</div><div class="st-note">Neðst eða efst. Vinstri og hægri setja flipana í dálk (hentugt á breiðum skjá). Röð flipa er stillt í <b>Stærð</b> inni í appinu og geymist á þessu tæki.</div>';
-    const zoomSeg = '<div class="st-note">Hver síða á sína stærð, vistaða á þjóninn (sími og tölva hvor í sínu hólfi). '
-      + 'Í appinu: <b>litaspjaldið í hausnum → Stærð</b>. Á tölvunni: <b>' + IK.simi + ' S26</b> við hvert app opnar það í S26-ramma '
-      + 'sem sýnir nákvæmlega það sem síminn sýnir — það sem þú stillir þar gildir í símanum. Vistaðar síður hér: <b>' + vist + '</b>.</div>';
+    let pillaOn = false;
+    try { pillaOn = localStorage.getItem('slokk_zs_pilla') === 'on'; } catch (_) {}
+    let curZ = 100;
+    try { if (window.AppPageZoom && AppPageZoom.getS) curZ = Math.round(AppPageZoom.getS() * 100); } catch (_) {}
+    const zoomSeg = '<div class="st-seg" style="margin-bottom:6px">'
+      + '<button type="button" data-oppzoom="-5">− 5%</button>'
+      + '<button type="button" data-oppzoom="opna" class="on">' + curZ + '% · Stilla</button>'
+      + '<button type="button" data-oppzoom="5">+ 5%</button>'
+      + '<button type="button" data-oppzoom="100">100%</button>'
+      + '</div>'
+      + '<div class="st-seg" style="margin-bottom:6px">'
+      + '<button type="button" data-zspilla="off" class="' + (!pillaOn ? 'on' : '') + '">Fljótandi pilla: Af</button>'
+      + '<button type="button" data-zspilla="on" class="' + (pillaOn ? 'on' : '') + '">Fljótandi pilla: Á</button>'
+      + '</div>'
+      + '<div class="st-note">Stilltu zoom hér eða í app-hausnum (<b>Stærð</b>). Fljótandi 100%-pillan efst er slökkt sjálfgefið svo hún hylji ekki takka á síðum. Vistaðar síður hér: <b>' + vist + '</b>.</div>';
     const rows = apps().map(a => {
       const [cls, txt] = installedStatus(a, d);
       const c = state.checks[a.key];
@@ -329,6 +341,27 @@
       const b = e.target.closest('button'); if (!b || !p.contains(b)) return;
       e.preventDefault();
       if (b.dataset.krom != null) { try { window.AppKrom && AppKrom.set(b.dataset.krom === 'auto' ? 'auto' : +b.dataset.krom); } catch (_) {} render(); return; }
+      if (b.dataset.zspilla != null) {
+        const on = b.dataset.zspilla === 'on';
+        try {
+          if (window.ZoomStika531 && ZoomStika531.setPillaOn) ZoomStika531.setPillaOn(on);
+          else localStorage.setItem('slokk_zs_pilla', on ? 'on' : 'off');
+        } catch (_) {}
+        render(); return;
+      }
+      if (b.dataset.oppzoom != null) {
+        const v = b.dataset.oppzoom;
+        try {
+          const z = window.AppPageZoom;
+          if (v === 'opna' && z && z.opna) { z.opna(); return; }
+          if (z && z.getS && z.setS) {
+            const cur = z.getS();
+            const next = v === '100' ? 1 : Math.max(0.65, Math.min(1.5, Math.round((cur + (+v) / 100) * 20) / 20));
+            z.setS(next);
+          }
+        } catch (_) {}
+        render(); return;
+      }
       if (b.dataset.hermir) {
         const dev = b.dataset.hermir, k = state.hermirHvad || '';
         const nm = k ? ((apps().find(x => x.key === k) || {}).name || k) : 'Allt kerfið';

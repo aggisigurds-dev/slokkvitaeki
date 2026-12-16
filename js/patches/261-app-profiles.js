@@ -241,8 +241,12 @@
     return null;
   }
 
-  // ── the apps (phase 1: Fjármál only) ────────────────────────────────────────
+  // ── the apps ────────────────────────────────────────────────────────────────
   var APPS = [
+    { key: 'slokkvitaeki', emoji: '🔥', name: 'Slökkvitæki', color: '#0b0b0d', dark: '#000000', ikon: '22-eldur-metalraud.svg',
+      manifest: '/manifest-slokkvitaeki.json', home: 'bord',
+      blurb: 'Aðalapp Slökkvitækja — Þjónustuborð, Sala, Fyrirtæki í þjónustu, Verkstæði, Kröfur og Brunakerfi',
+      defaults: ['bord', 'sala', 'arsskodun', 'thjonustu-verkstaedi', 'krofu-yfirlit', 'brunaskra', 'slokkvikerfi', 'bilstjori', 'kerfisskodun'] },
     { key: 'fjarmal', emoji: '💰', name: 'Fjármál', color: '#0b0b0d', dark: '#000000',
       manifest: '/manifest-fjarmal.json', home: 'krofu-yfirlit',
       blurb: 'Kröfur, sala, fyrirtæki + Brunahólf reikningagerð',

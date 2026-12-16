@@ -15,20 +15,45 @@
   'use strict';
   if (window.__navLokaVidSmell) return;
   window.__navLokaVidSmell = true;
-  const DRAWER = '#_mnav_drawer, #_mobnav_drawer, .mobile-nav-drawer';
+  const DRAWER = '#_mnav_drawer, #_mobnav_drawer, .mobile-nav-drawer, header.topbar';
+  function lokaSkuffu() {
+    if (!(document.body && document.body.classList.contains('mobile-nav-open'))) return;
+    const m = document.getElementById('_mnav_btn');
+    if (m) m.click();
+    else document.body.classList.remove('mobile-nav-open');
+  }
+  // Laga útlit opinnar hliðarstiku á síma:
+  // 1) .brand víkur fyrir #_mnav_btn (✕) efst til vinstri svo hann liggi ekki ofan á lógóinu
+  // 2) #_simi-dock hverfur á meðan skúffan er opin svo 🔔 og nafn neðst sjáist
+  if (!document.getElementById('_mnav-559-css')) {
+    const st = document.createElement('style');
+    st.id = '_mnav-559-css';
+    st.textContent =
+      'body.mobile-nav-open header.topbar .brand{padding-left:56px!important;min-height:60px!important;box-sizing:border-box!important}' +
+      'body.mobile-nav-open #_simi-dock{display:none!important}' +
+      'body.mobile-nav-open header.topbar{padding-bottom:24px!important;z-index:2147481002!important}';
+    (document.head || document.documentElement).appendChild(st);
+  }
   document.addEventListener('click', e => {
     if (!(document.body && document.body.classList.contains('mobile-nav-open'))) return;
-    const t = e.target && e.target.closest ? e.target.closest('a, button, [role="button"], [data-view], [data-go]') : null;
+    const raw = e.target;
+    if (raw && (raw.id === '_mnav_btn' || (raw.closest && raw.closest('#_mnav_btn')))) return;
+    // Smellur á bakgrunn (#_mnav_bd) eða utan skúffunnar lokar strax
+    if (raw && (raw.id === '_mnav_bd' || (raw.closest && !raw.closest(DRAWER)))) {
+      lokaSkuffu();
+      return;
+    }
+    const t = raw && raw.closest ? raw.closest('a, button, [role="button"], [data-view], [data-go]') : null;
     if (!t) return;                                              // t.d. smellur á leitarreit (<input>) → ekkert gert
     if (!t.closest(DRAWER)) return;                              // aðeins liðir INNI í skúffunni
-    if (t.id === '_mnav_btn' || t.closest('#_mnav_btn')) return; // hamborgarinn sjálfur (opnar/lokar)
     if (t.closest('input, textarea, [contenteditable]')) return;
     // Loka EFTIR að aðgerð liðarins hefur keyrt (App.switchView o.fl.). Vörnin hér að neðan hindrar tvílokun.
-    setTimeout(() => {
-      if (document.body && document.body.classList.contains('mobile-nav-open')) {
-        const m = document.getElementById('_mnav_btn');
-        if (m) m.click();
-      }
-    }, 20);
+    setTimeout(lokaSkuffu, 20);
+  }, false);
+  // Ef eitthvað er lagað / breytt (t.d. í select) eða vistað lokast hliðarstikan líka
+  document.addEventListener('change', e => {
+    if (!(document.body && document.body.classList.contains('mobile-nav-open'))) return;
+    const t = e.target;
+    if (t && t.closest && t.closest(DRAWER) && t.tagName === 'SELECT') setTimeout(lokaSkuffu, 40);
   }, false);
 })();

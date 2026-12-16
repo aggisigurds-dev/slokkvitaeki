@@ -52,8 +52,23 @@
   const Z = () => window.AppPageZoom || null;
   const klemma = s => Math.max(MIN, Math.min(MAX, Math.round(s * 100) / 100));
 
+  const PILLA_KEY = 'slokk_zs_pilla';
+  function pillaVirk() {
+    try { return localStorage.getItem(PILLA_KEY) === 'on'; } catch (_) { return false; }
+  }
+  window.ZoomStika531 = {
+    isPillaOn: pillaVirk,
+    setPillaOn: on => {
+      try { localStorage.setItem(PILLA_KEY, on ? 'on' : 'off'); } catch (_) {}
+      opin = false;
+      teikna();
+    },
+    sync: () => teikna()
+  };
+
   function virkt() {
     try {
+      if (!pillaVirk()) return false;
       if (document.body && document.body.classList.contains('appmode')) return true;
       return document.documentElement.getAttribute('data-viewmode') === 'mobile';
     } catch (_) { return false; }
