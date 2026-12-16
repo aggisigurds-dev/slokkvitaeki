@@ -63,7 +63,7 @@
     // 09.10.2026 (Agnar: „sýna einingafjöldann … þessa tölu þarna“ = „66 einingar í kerfinu“ úr haus 274): summa búnaðar
     // (í lagi + ekki í lagi) í NÝJUSTU skýrslu kerfisins, hvaða ár sem er — sama reikniregla og 274 (bun.reduce). Aðeins
     // data->bunadur er sótt, ekki öll skýrslan.
-    const [docs, reikn, drog, solur, kort, bunAllt, reiknAllt] = await Promise.all([
+    const [docs, reikn, drog, solur, kort, bunAllt, reiknAllt, parRadir] = await Promise.all([
       fetchAll((a, b) => sb.from('customer_documents').select('id,fyrirtaeki_id,year,drive_file_id,storage_path,doc_date')
         .eq('doc_type', 'brunakerfi').not('fyrirtaeki_id', 'is', null).order('id').range(a, b)),
       fetchAll((a, b) => sb.from('customer_documents').select('id,fyrirtaeki_id,year,doc_date,amount,invoice_number,is_duplicate')
@@ -75,7 +75,12 @@
       // 11.12.2026 VIRÐI (Agnar: „setja líka svona fyrir brunakerfisþjónustu eins og virði ársskoðunar“): brunakerfisreikningar
       // ALLRA ára — síðasti reikningur fyrri ára er áætlun kerfisins þar til reikningur ársins kemur.
       fetchAll((a, b) => sb.from('customer_documents').select('id,fyrirtaeki_id,year,doc_date,amount,invoice_number,is_duplicate')
-        .eq('doc_type', 'reikningur').eq('vidskiptategund', 'brunakerfi').not('fyrirtaeki_id', 'is', null).order('id').range(a, b)).catch(() => [])
+        .eq('doc_type', 'reikningur').eq('vidskiptategund', 'brunakerfi').not('fyrirtaeki_id', 'is', null).order('id').range(a, b)).catch(() => []),
+      // 16.12.2026 (Agnar, tilvísunarmyndir: „þrem skynjurum/perum á hverju ári, sem nemur, skýrslu og reikning, og
+      // hvort sé staðfest par“): document_pairs.status='klarad' fyrir service_type='brunakerfi' er nákvæmlega
+      // sama „staðfest par“-hugtak og 187-inservice-row-reports.js notar fyrir slökkvitækja-úttektir (isKlaradYear).
+      fetchAll((a, b) => sb.from('document_pairs').select('fyrirtaeki_id,year,status')
+        .eq('service_type', 'brunakerfi').eq('status', 'klarad').not('fyrirtaeki_id', 'is', null).range(a, b)).catch(() => [])
     ]);
     // VIRÐI KERFIS (m. vsk, sami grunnur og Virði ársþjónustu á Fyrirtæki í þjónustu): raun = allir brunakerfisreikningar ársins
     // (skjöl + sölur appsins, hvert númer einu sinni, kreditnótur dragast frá); annars áætlun = síðasti reikningur fyrri ára;
@@ -122,6 +127,9 @@
       return dv > 0 ? { virdi: dv, heimild: 'drog' } : { virdi: null, heimild: '' };
     }
     const einMap = {};
+    // 16.12.2026: sama hráefni og einMap (bunAllt, allir árgangar), en haldið PER ÁR, ekki aðeins nýjasta —
+    // „nemur"-peran á hverju ári þarf sinn eigin einingafjölda, ekki þann nýjasta endurtekinn.
+    const nemurRaw = {};
     (bunAllt || []).forEach(s => {
       if (!s || !s.fyrirtaeki_id) return;
       const n = (Array.isArray(s.bunadur) ? s.bunadur : []).reduce((tot, x) => tot + (+(x && x.iLagi) || 0) + (+(x && x.ekki) || 0), 0);
@@ -129,6 +137,25 @@
       // Sama val og 274: nýjasta árið, og innan ársins LOKASKÝRSLAN fram yfir drög (mælt 09.10: Bílabúð Benna á drög 55 nýrri en lokaskýrslu 66).
       const stig = (+s.year || 0) * 10 + (s.status === 'final' ? 1 : 0), fyrri = einMap[s.fyrirtaeki_id];
       if (!fyrri || stig > fyrri.stig) einMap[s.fyrirtaeki_id] = { n, year: +s.year, status: s.status, stig };
+      const y = +s.year; if (!y) return;
+      const byAr = (nemurRaw[s.fyrirtaeki_id] = nemurRaw[s.fyrirtaeki_id] || {});
+      const arStig = s.status === 'final' ? 1 : 0, fyrriAr = byAr[y];
+      if (!fyrriAr || arStig > fyrriAr.stig) byAr[y] = { n, stig: arStig };
+    });
+    function nemurByYear(fid) {
+      const byAr = nemurRaw[fid]; if (!byAr) return {};
+      const out = {}; Object.keys(byAr).forEach(y => { out[y] = byAr[y].n; }); return out;
+    }
+    function arMedReikningur(fid) {
+      const set = new Set();
+      reiknAllt.forEach(x => { if (+x.fyrirtaeki_id === fid && !x.is_duplicate && x.amount != null) { const y = arAf(x); if (y) set.add(y); } });
+      solur.forEach(x => { if (+x.customer_id === fid && x.status === 'final' && !x.is_credit && x.samtals != null) { const y = +String(x.created_at || '').slice(0, 4); if (y) set.add(y); } });
+      return [...set];
+    }
+    const stadfestMap = {};
+    (parRadir || []).forEach(x => {
+      if (x.fyrirtaeki_id == null || !x.year) return;
+      (stadfestMap[x.fyrirtaeki_id] = stadfestMap[x.fyrirtaeki_id] || new Set()).add(+x.year);
     });
     // 25.09.2026 (Agnar: „afhverju er þetta grátt" + „⚠ vistaðist ekki" á Hlíðasmára 15).
     // Áskriftarkortið geymir TVÖ snið: hlut með unit_count/inspect_month/notes, og eldra
@@ -180,6 +207,10 @@
         // í öllum tilvikum — sama tala og Virði-spjaldið sýnir (virdi/virdi_heimild hér fyrir neðan), engin sér rök tvítekin.
         verd_fast: vk.virdi,
         einingar: einMap[c.id] ? einMap[c.id].n : (n || null), einingar_ar: einMap[c.id] ? einMap[c.id].year : null, einingar_askrift: n || null,
+        // 16.12.2026: þrjú ný merki per ár fyrir árs-pillurnar (385 arHtml3) — nemur (bunadur-tala úr skýrslu ársins),
+        // hvaða ár bera reikning, og hvaða ár eru „staðfest par" í document_pairs. Aðeins brunaskra-flokkurinn sendir
+        // þessi svo slökkvikerfi/úðakerfi (sem lesa ekki ar_nemur) haldi gömlu einnar-peru pillunni óbreyttri.
+        ar_nemur: nemurByYear(c.id), ar_med_reikningur: arMedReikningur(c.id), ar_stadfest: [...(stadfestMap[c.id] || [])],
         kostnadur: {}, virdi: vk.virdi, virdi_heimild: vk.heimild
       };
     });
