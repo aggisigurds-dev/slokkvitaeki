@@ -1454,6 +1454,7 @@
         wsOf:function(id){ return id==null?null:(ws[String(id)]||null); },
         factOf:function(id){ return id==null?null:(facts[String(id)]||null); },
         grpOf:function(id){ return id==null?null:(fidGrp[String(id)]||null); },
+        rollupOk: fidRows.length>0,   // tómt = lesturinn brást eða RLS — þá er 0 ekki staðreynd
         bgrOf:function(id){ return id==null?null:(bgrMap[String(id)]||null); },
         canonOf:function(id){ return (id!=null&&window.CanonStadur)?CanonStadur.rowOf(id):null; } };
       _equipAt=Date.now();
@@ -1479,6 +1480,16 @@
   //       ALDREI summa yfir kennitöluna).
   // Ártala-sagan (y2024–26) + næsta skoðun fylgja (b)/(c) — facts bera þær ekki.
   // Félags-HAUSINN (rollup-línan) summar áfram yfir byggingarnar — rétt þar.
+  // 16.12.2026 (K3): TÆKI-talan er SÚ SAMA og á Ársskoðun (153): handvirk yfirskrift (equipment_manual) ræður, annars
+  // tækin á prófílnum (v_uttaeki_fid_rollup: fyrirtaeki_id, status <> 'urelt'). Skýrslu- og reikningstalan yfirskrifar
+  // hana ekki. null = óvíst (talningin hlóðst ekki) — þá stendur fyrra gisk. 185 notar sama fall.
+  function arsTaekiTala(equip, coId){
+    var m={}; try{ m=((window.AppSettings&&AppSettings.path&&AppSettings.path('arsskodun_customers'))||{})[String(coId)]||{}; }catch(_){}
+    if(m.equipment_manual && m.equipment) return Object.keys(m.equipment).reduce(function(s,k){ return s+(+m.equipment[k]||0); },0);
+    if(!equip || !equip.grpOf || !equip.rollupOk) return null;
+    var g=equip.grpOf(coId); return g ? (+g.units||0) : 0;
+  }
+  window.ArsTaekiTala = arsTaekiTala;
   function bldEquipSt(equip, b, co){
     var st = (equip && equip.match) ? equip.match(b && b.nafn) : null;   // (c)
     if(co && equip){
@@ -1511,6 +1522,8 @@
         var g = equip.grpOf(co.id);
         if(g && +g.units>0) st = Object.assign({}, st||_blank(), { units:+g.units });
       }
+      var ars = arsTaekiTala(equip, co.id);   // 16.12.2026 (K3): talan sjálf = regla Ársskoðunar
+      if(ars!=null) st = Object.assign({}, st||_blank(), { units:ars });
     }
     return st || null;
   }
