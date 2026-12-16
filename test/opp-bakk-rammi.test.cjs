@@ -109,3 +109,13 @@ test('261: annar vafningur sem keppir um ysta lagið staflast ekki endalaust (49
   for (let n = 0; n < 20; n++) { w.festaYsta(); const inn = w.App.switchView; w.App.switchView = function (v) { return inn.apply(this, arguments); }; }
   assert.strictEqual(w._ystiTilraunir, 4);
 });
+
+// ── Öpp-villa 4: fyrirtæki opnast um _openCompanySafe á síðum sem öpp án 'companies' bera ─────────────────────────────
+test('237 · 238 · 240 · 369: _openCompanySafe kemur á undan switchView(companies)', () => {
+  for (const f of ['237-customer-brief', '238-adstod-banner', '240-reikninga-postur', '369-krofu-vinnugluggi']) {
+    const s = fs.readFileSync(path.join(__dirname, '..', 'js/patches/' + f + '.js'), 'utf8');
+    const ut = s.indexOf("switchView('companies')");
+    const orugg = s.indexOf('window._openCompanySafe(');
+    assert.ok(orugg > 0 && orugg < ut, f + ': switchView(companies) án öruggu leiðarinnar — fókuslásinn slær prófílinn til baka');
+  }
+});

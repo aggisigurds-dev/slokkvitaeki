@@ -1394,8 +1394,12 @@
         e.preventDefault();
         vistaAth();
         try {
-          if (window.App && App.switchView) App.switchView('companies');
-          if (window.Companies && Companies.openDetail) Companies.openDetail(+el.dataset.fid);
+          // Öpp-villa 4: í appi án 'companies' sló fókuslásinn switchView til baka og prófíllinn sást aldrei.
+          if (typeof window._openCompanySafe === 'function' && window.App && window.Companies) window._openCompanySafe(+el.dataset.fid);
+          else {
+            if (window.App && App.switchView) App.switchView('companies');
+            if (window.Companies && Companies.openDetail) Companies.openDetail(+el.dataset.fid);
+          }
         } catch (_) { toast('Fyrirtækjaspjaldið opnaðist ekki.', true); }
     }
   }
