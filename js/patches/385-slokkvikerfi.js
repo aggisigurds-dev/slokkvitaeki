@@ -242,7 +242,38 @@
   }
 
   // ── teikning ────────────────────────────────────────────────────────────────
+  // 16.12.2026 (Agnar, tilvísunarmyndir: „þrem skynjurum/perum á hverju ári, sem nemur, skýrslu og reikning,
+  // og hvort sé staðfest par"): brunaskra-flokkurinn (388) sendir ar_nemur/ar_med_reikningur/ar_stadfest á
+  // hverri röð — aðrir flokkar (slökkvikerfi, úðakerfi) gera það ekki og halda því gömlu einnar-peru pillunni.
+  function arHtml3(r) {
+    const medSkyrslu = (r.ar_med_skyrslu || []).map(Number);
+    const medReikn = (r.ar_med_reikningur || []).map(Number);
+    const stadfest = (r.ar_stadfest || []).map(Number);
+    const askrift = +r.einingar_askrift || 0;
+    return '<span class="_sk-yrs _sk-yrs3">' + arin(r).map(y => {
+      const hasSkyrsla = medSkyrslu.indexOf(y) >= 0;
+      const hasReikn = medReikn.indexOf(y) >= 0;
+      const nemurTal = (r.ar_nemur && r.ar_nemur[y] != null) ? +r.ar_nemur[y] : null;
+      const stemmir = nemurTal != null && askrift > 0 ? nemurTal === askrift : null;
+      const nemurCls = nemurTal == null ? '' : (stemmir === false ? ' warn' : ' on');
+      const nemurTt = nemurTal == null ? 'Nemur — engin skýrsla ' + y
+        : 'Nemur ' + nemurTal + (askrift > 0 ? ' af ' + askrift + ' á áskrift' : '') + (stemmir === false ? ' — stemmir EKKI við áskrift' : stemmir === true ? ' — stemmir við áskrift' : '');
+      const erStadfest = stadfest.indexOf(y) >= 0;
+      const slod = r.ar_slod && r.ar_slod[y];
+      const tt = y + (erStadfest ? ' · staðfest par' : '') + ' — ' + nemurTt + ' · skýrsla ' + (hasSkyrsla ? 'já' : 'nei') + ' · reikningur ' + (hasReikn ? 'já' : 'nei');
+      const innra = '<span class="_sk-yr3-y">' + String(y).slice(2) + '</span>' +
+        '<span class="_sk-yr3-dots">' +
+          '<i class="d-n' + nemurCls + '" title="Nemur"></i>' +
+          '<i class="d-s' + (hasSkyrsla ? ' on' : '') + '" title="Skýrsla"></i>' +
+          '<i class="d-r' + (hasReikn ? ' on' : '') + '" title="Reikningur"></i>' +
+        '</span>';
+      return slod
+        ? '<a class="_sk-yr3' + (erStadfest ? ' stadfest' : '') + '" href="' + esc(slod) + '" target="_blank" rel="noopener" title="' + esc(tt) + '">' + innra + '</a>'
+        : '<span class="_sk-yr3' + (erStadfest ? ' stadfest' : '') + '" title="' + esc(tt) + '">' + innra + '</span>';
+    }).join('') + '</span>';
+  }
   function arHtml(r) {
+    if (r.ar_nemur) return arHtml3(r);
     const med = (r.ar_med_skyrslu || []).map(Number);
     const fyrriAr = r.fyrri_skodun ? +String(r.fyrri_skodun).slice(0, 4) : 0;
     const nu = new Date();
@@ -610,6 +641,15 @@
       V + '._sk-yr.now{color:#fff;background:linear-gradient(145deg,#d84f4a 0%,#b0201b 42%,#6e100d 72%,#9c1d18 100%);border-color:#4d0a08;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.25)}',
       V + '._sk-yr.both{color:#fff;background:linear-gradient(145deg,#1c7a45 0%,#0f4f2b 42%,#062815 72%,#0c3f22 100%);border-color:#041c0e}' + V + '._sk-yr.both::before{background:#7df0b4}',
       V + '._sk-yr.penda{color:#fff8e6;background:linear-gradient(150deg,#8a6410,#c99a1e 44%,#5a3f08);border-color:rgba(255,220,130,.45)}',
+      // 16.12.2026: þrjár-peru árspillan (brunaskra eingöngu) — nemur/skýrsla/reikningur undir ártalinu, gullrammi þegar árið er „staðfest par".
+      V + '._sk-yr3{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:46px;height:30px;border-radius:6px;font-family:var(--mono,monospace);background:#f4f6f9;border:1px solid #e7eaf0;box-sizing:border-box;padding:3px 0}',
+      V + 'a._sk-yr3{text-decoration:none;cursor:pointer}',
+      V + '._sk-yr3-y{font-size:11px;font-weight:700;color:#aab3c0;line-height:1}',
+      V + '._sk-yr3-dots{display:flex;gap:3px}',
+      V + '._sk-yr3-dots i{width:5px;height:5px;border-radius:50%;background:rgba(0,0,0,.14);display:block}',
+      V + '._sk-yr3-dots i.on{background:#37c47e;box-shadow:0 0 4px rgba(55,196,126,.75)}',
+      V + '._sk-yr3-dots i.warn{background:#d79a1e;box-shadow:0 0 4px rgba(215,154,30,.75)}',
+      V + '._sk-yr3.stadfest{border-color:#37c47e;box-shadow:inset 0 0 0 1px rgba(55,196,126,.4)}' + V + '._sk-yr3.stadfest ._sk-yr3-y{color:#1c7a45}',
       V + '._sk-skref{display:inline-flex;gap:3px}',
       V + '._sk-ein-askrift{color:#94a3b8}' + V + '._sk-ein-misr{font-size:10px;color:#b45309;margin-left:2px}' + V + '._sk-ein-k{font:600 12px var(--mono,monospace)}',
       V + '._sk-skref i{font-style:normal;font:700 9.5px var(--mono,monospace);letter-spacing:.04em;text-transform:uppercase;width:24px;height:20px;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;color:#aab3c0;background:#f4f6f9;border:1px solid #e7eaf0}',
@@ -656,7 +696,7 @@
         P + '._sk-st{font-size:15px;min-height:36px;padding:6px 12px;white-space:normal;text-align:center;max-width:46%}',
         P + '._sk-cardlina label{font-size:14px}' + P + '._sk-cardsidast{font-size:14px}',
         P + '._sk-card select._sk-man{font-size:18px!important;min-height:48px;padding:8px 12px!important}',
-        P + '._sk-yr{width:64px;height:30px;font-size:15px}' + P + '._sk-skref i{width:38px;height:30px;font-size:12.5px}' + P + '._sk-vantar,' + P + '._sk-mono{font-size:15px}',
+        P + '._sk-yr{width:64px;height:30px;font-size:15px}' + P + '._sk-yr3{width:64px;height:38px}' + P + '._sk-yr3-y{font-size:15px}' + P + '._sk-yr3-dots i{width:7px;height:7px}' + P + '._sk-skref i{width:38px;height:30px;font-size:12.5px}' + P + '._sk-vantar,' + P + '._sk-mono{font-size:15px}',
         P + '._sk-card textarea._sk-nota{font-size:17px!important;min-height:64px;padding:10px 12px!important}' + P + '._sk-notast{font-size:13px}'
       ].join('')),
       '@media (max-width:900px){' + V + '._sk-root{padding:12px 10px 60px}' + V + '._sk-inp{max-width:none}}',
