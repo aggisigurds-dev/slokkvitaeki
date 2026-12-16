@@ -29,9 +29,9 @@
     const st = document.createElement('style');
     st.id = '_mnav-559-css';
     st.textContent =
-      'body.mobile-nav-open header.topbar .brand{padding-left:56px!important;min-height:60px!important;box-sizing:border-box!important}' +
-      'body.mobile-nav-open #_simi-dock{display:none!important}' +
-      'body.mobile-nav-open header.topbar{padding-bottom:24px!important;z-index:2147481002!important}';
+      'html body.mobile-nav-open header.topbar .brand{padding-left:56px!important;min-height:60px!important;box-sizing:border-box!important}' +
+      'html body.mobile-nav-open #_simi-dock,html body.mobile-nav-open #_simi-dock *{display:none!important;visibility:hidden!important;pointer-events:none!important;height:0!important}' +
+      'html body.mobile-nav-open header.topbar{padding-bottom:24px!important;z-index:2147483640!important}';
     (document.head || document.documentElement).appendChild(st);
   }
   document.addEventListener('click', e => {
