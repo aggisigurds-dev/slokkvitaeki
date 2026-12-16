@@ -42,15 +42,22 @@
   // 15.10.2026 (regla Agnars): sía/röðun býr í Vidmot (472) — eitt val fyrir allar vélar, nýjasta ræður. Staða gagna
   // býr áfram á þjóninum í töflunum. Tafla/spjöld (state.utlit) er viljandi EKKI vistað (sjá hér að neðan).
   const V_SIA = 'skodun.' + FLOKKUR.key + '.sia';
+  const THETT_VAL = 'skodun.' + FLOKKUR.key + '.thett';
+  const UTLIT = [
+    ['tafla', 'Tafla'],
+    ['spjold', 'Spjöld'],
+    ['thett', 'Þétt spjöld'],
+  ];
   try { if (window.Vidmot && Vidmot.flytja) {
     Vidmot.flytja(V_SIA, LS, v => { if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined; const o = Object.assign({}, v); delete o.utlit; return Object.keys(o).length ? o : undefined; });
     localStorage.removeItem(LS);
   } } catch (_) {}
 
   const state = Object.assign({ stada: 'allt', man: 0, leit: '', postnr: '', felaUr: FLOKKUR.felaSjalfgefid !== false, sort: 'man', dir: 1 }, lesaSiu());
-  // 11.10.2026 (Agnar: „hafa samt lista default á báðum stöðum"): taflan er alltaf sjálfgefin við opnun — spjaldavalið
-  // gildir aðeins þar til síðan er endurhlaðin (mjór gluggi ≤ 900 px fær spjöld eins og áður, sjá utlit()).
+  // Geymum aðeins beinlínis valin þétt spjöld á þessu tæki, fyrir hvern flokk.
+  // Tafla og venjuleg spjöld fylgja áfram sjálfgefnu útliti við endurhleðslu.
   delete state.utlit;
+  try { if (localStorage.getItem(THETT_VAL) === '1') state.utlit = 'thett'; } catch (_) {}
   let _rows = null, _loading = false, _villa = '';
   // Prófunarfélögin: 1404 „Test fyrirtæki" (fastur prófari lotnanna) og 1988 „PRÓFUN B - NewEmpire ehf." (03.12.2026).
   const PROF_FID = [1404, 1988];
@@ -64,7 +71,7 @@
   // Agnar 21.09 (S26 í appinu): „myndi bara vilja ef ég zooma þá sæi ég meira af töflunni" — taflan er því
   // sjálfgefin, líka í app-ham (þar er html[data-viewmode] alltaf 'mobile', svo hann má ekki ráða). Spjöld aðeins
   // þegar glugginn er í raun mjór (≤ 900 px útlitsbreidd) eða þegar þau eru valin með rofanum.
-  function utlit() { return state.utlit === 'spjold' || state.utlit === 'tafla' ? state.utlit : ((window.innerWidth || 1200) <= 900 ? 'spjold' : 'tafla'); }
+  function utlit() { return UTLIT.some(([key]) => key === state.utlit) ? state.utlit : ((window.innerWidth || 1200) <= 900 ? 'spjold' : 'tafla'); }
   function lesaSiu() { try { const s = window.Vidmot ? Vidmot.lesa(V_SIA, null) : null; return (s && typeof s === 'object' && !Array.isArray(s)) ? s : {}; } catch (_) { return {}; } }
   // Aðeins úr smell-/change-hlustara. Alltaf allir sex reitirnir — hluturinn sameinast á þjóninum (deepMerge).
   function vistaSiu() { try { if (window.Vidmot) Vidmot.setja(V_SIA, { stada: state.stada, man: state.man, postnr: state.postnr, felaUr: state.felaUr, sort: state.sort, dir: state.dir }); } catch (_) {} }
@@ -321,7 +328,13 @@
   // á gildinu í dálki 0 (hér póstnúmer). Sama gildra og 272 og 153 lentu í.
   function render() {
     const root = document.getElementById(ROOT); if (!root) return;
-    const vEl = document.getElementById(VIEW_ID); if (vEl) vEl.classList.toggle('_sk-spjold', utlit() === 'spjold');
+    const syn = utlit();
+    const thett = syn === 'thett';
+    const vEl = document.getElementById(VIEW_ID);
+    if (vEl) {
+      vEl.classList.toggle('_sk-spjold', syn !== 'tafla');
+      vEl.classList.toggle('_sk-thett', thett);
+    }
     if (_rows == null) { root.innerHTML = '<div class="_sk-tomt">Sæki…</div>'; return; }
     const allt = (_rows || []).map(r => ({ r, s: stada(r) }));
     const virk = allt.filter(x => x.r.i_thjonustu);
@@ -333,22 +346,28 @@
     const pn = {}; (_rows || []).forEach(r => { if (r.postnumer) pn[r.postnumer] = 1; });
     const sia = filteredSorted();
 
-    sameina(root,
-      '<div class="_sk-hd"><h1>' + (FLOKKUR.takn ? FLOKKUR.takn + ' ' : '') + FLOKKUR.titill + ' <small>' + arNu + '</small></h1><span class="_sk-sp"></span>' +
-        '<span class="_sk-utlit"><button class="_sk-btn' + (utlit() === 'tafla' ? ' on' : '') + '" data-utlit="tafla" title="Tafla — zoomaðu út til að sjá meira af henni">▦ Tafla</button><button class="_sk-btn' + (utlit() === 'spjold' ? ' on' : '') + '" data-utlit="spjold" title="Spjöld — eitt fyrirtæki per spjald, stórt letur">☰ Spjöld</button></span><button class="_sk-btn" id="_sk-prenta">🖨 Prenta lista</button>' + (FLOKKUR.nytt === false ? '' : '<button class="_sk-btn _sk-pri" id="_sk-nytt">＋ Nýtt kerfi</button>') + '</div>' +
-      (_villa ? '<div class="_sk-villa">⚠ Náði ekki í gögnin: ' + esc(_villa) + ' <button class="_sk-btn" id="_sk-aftur">Reyna aftur</button></div>' : '') +
-      '<div class="_sk-kpis">' +
+    const kpis = '<div class="_sk-kpis" data-sk-section="kpis">' +
         kpi('Kerfi í þjónustu', virk.length) + kpi('Skoðað ' + arNu, tel(x => x.r.skodad_at || x.r.skyrsla_at)) +
         kpi('Á gjalddaga / fram yfir', tel(x => x.s.k === 'nu' || x.s.k === 'fram'), true) +
         kpi('Skoðað en órukkað', allt.filter(x => erOrukkad(x.s)).length, true) + (FLOKKUR.verdKpi === false ? '' : kpi('Verð vantar', tel(x => verd(x.r) == null), true)) +
-      '</div>' +
-      '<div class="_sk-sia">' + ST.map(s => { const n = s[0] === 'allt' ? grunnur.length : s[0] === 'orukkad' ? allt.filter(x => erOrukkad(x.s)).length : grunnur.filter(x => x.s.k === s[0]).length; return '<button class="_sk-chip' + (state.stada === s[0] ? ' on' : '') + '" data-st="' + s[0] + '">' + s[1] + '<b>' + n + '</b></button>'; }).join('') + '</div>' +
-      '<div class="_sk-sia"><button class="_sk-chip' + (state.man === 0 ? ' on' : '') + '" data-m="0">Allir mánuðir</button>' +
-        MON.map((m, i) => { const n = tel(x => x.r.skodunarmanudur === i + 1); return '<button class="_sk-chip' + (state.man === i + 1 ? ' on' : '') + (n ? '' : ' tom') + '" data-m="' + (i + 1) + '">' + m + (n ? '<b>' + n + '</b>' : '') + '</button>'; }).join('') + '</div>' +
-      '<div class="_sk-sia"><input id="_sk-leit" class="_sk-inp" placeholder="Leita að fyrirtæki, kerfi eða nótu" value="' + esc(state.leit) + '">' +
+      '</div>';
+    const stoduSia = '<div class="_sk-sia" data-sk-section="stada">' + ST.map(s => { const n = s[0] === 'allt' ? grunnur.length : s[0] === 'orukkad' ? allt.filter(x => erOrukkad(x.s)).length : grunnur.filter(x => x.s.k === s[0]).length; return '<button class="_sk-chip' + (state.stada === s[0] ? ' on' : '') + '" data-st="' + s[0] + '">' + s[1] + '<b>' + n + '</b></button>'; }).join('') + '</div>';
+    const manadaSia = '<div class="_sk-sia" data-sk-section="manudur"><button class="_sk-chip' + (state.man === 0 ? ' on' : '') + '" data-m="0">Allir mánuðir</button>' +
+        MON.map((m, i) => { const n = tel(x => x.r.skodunarmanudur === i + 1); return '<button class="_sk-chip' + (state.man === i + 1 ? ' on' : '') + (n ? '' : ' tom') + '" data-m="' + (i + 1) + '">' + m + (n ? '<b>' + n + '</b>' : '') + '</button>'; }).join('') + '</div>';
+    const leit = '<div class="_sk-sia" data-sk-section="leit"><input id="_sk-leit" class="_sk-inp" aria-label="Leita að fyrirtæki, kerfi eða nótu" placeholder="Leita að fyrirtæki, kerfi eða nótu" value="' + esc(state.leit) + '">' +
         '<select id="_sk-postnr" class="_sk-inp" style="max-width:150px"><option value="">Öll póstnúmer</option>' + Object.keys(pn).sort().map(p => '<option' + (state.postnr === p ? ' selected' : '') + '>' + esc(p) + '</option>').join('') + '</select>' +
         '<label class="_sk-lbl"><input type="checkbox" id="_sk-fela"' + (state.felaUr ? ' checked' : '') + '> Fela þau sem eru úr þjónustu</label>' +
-        '<span class="_sk-sp"></span><span class="_sk-lbl">' + sia.length + ' af ' + allt.length + '</span></div>' +
+        '<span class="_sk-sp"></span><span class="_sk-lbl">' + sia.length + ' af ' + allt.length + '</span></div>';
+
+    sameina(root,
+      '<div class="_sk-hd"><h1>' + (FLOKKUR.takn ? FLOKKUR.takn + ' ' : '') + FLOKKUR.titill + ' <small>' + arNu + '</small></h1><span class="_sk-sp"></span>' +
+        '<span class="_sk-utlit" role="group" aria-label="Útlit">' + UTLIT.map(([key, label]) =>
+          '<button type="button" class="_sk-btn' + (syn === key ? ' on' : '') + '" data-utlit="' + key +
+          '" aria-pressed="' + (syn === key) + '">' + label + '</button>').join('') + '</span><button class="_sk-btn" id="_sk-prenta">🖨 Prenta lista</button>' + (FLOKKUR.nytt === false ? '' : '<button class="_sk-btn _sk-pri" id="_sk-nytt">＋ Nýtt kerfi</button>') + '</div>' +
+      (_villa ? '<div class="_sk-villa">⚠ Náði ekki í gögnin: ' + esc(_villa) + ' <button class="_sk-btn" id="_sk-aftur">Reyna aftur</button></div>' : '') +
+      (thett
+        ? leit + stoduSia + '<details class="_sk-thett-yfirlit" data-sk-details><summary>Mánuðir og yfirlit</summary>' + manadaSia + kpis + '</details>'
+        : kpis + stoduSia + manadaSia + leit) +
       // 02.10.2026 (Agnar: „allt of stórt bil ennþá þarna, síðan á póstnúmerið að vera fyrir framan heimilisfangið"):
       // Póstur-dálkurinn er farinn — póstnúmerið stendur fremst í Heimilisfangi eins og á Ársskoðun. Allir dálkar nema
       // Staða eru fastir; Staða (síðastur) tekur afganginn, svo autt pláss lendir aftast í röðinni, ekki á milli dálka.
@@ -367,16 +386,24 @@
           '<td><span class="_sk-stcell">' + vinnslaHak(r, x.s) + '<span class="_sk-st _sk-st--' + x.s.c + '">' + esc(x.s.t) + '</span></span></td></tr>'; }).join('') ||
           '<tr><td colspan="' + (FLOKKUR.einingar ? 9 : 8) + '" class="_sk-tomt">' + (allt.length ? 'Ekkert kerfi passar við síuna.' : (FLOKKUR.tomt || 'Ekkert slökkvikerfi skráð enn — smelltu á „＋ Nýtt kerfi".')) + '</td></tr>') +
         '</tbody>' + samtolHtml(sia) + '</table></div>' +
-      '<div class="_sk-cards">' + sia.map(x => { const r = x.r; return '<div class="_sk-card _sk-row' + (r.i_thjonustu ? '' : ' ur') + '" data-fid="' + r.fyrirtaeki_id + '" data-kid="' + r.kerfi_id + '">' +
+      '<div class="_sk-cards">' + (sia.length ? sia.map(x => kortHtml(x, thett)).join('') :
+        '<div class="_sk-tomt">' + esc(allt.length ? 'Ekkert kerfi passar við síuna.' : (FLOKKUR.tomt || 'Ekkert kerfi skráð.')) + '</div>') +
+      samtolKort(sia) + '</div>');
+  }
+
+  function kortHtml({ r, s: stada }, thett) {
+    return '<div class="_sk-card _sk-row' + (r.i_thjonustu ? '' : ' ur') + '" data-fid="' + r.fyrirtaeki_id + '" data-kid="' + r.kerfi_id + '">' +
         '<div class="_sk-cardhd"><div class="_sk-cardnafn"><span class="_sk-co">' + esc(r.nafn) + (r.i_arsskodun ? ' <span class="_sk-svc" title="Líka í ársskoðun slökkvitækja">🧯</span>' : '') + '</span>' +
           '<span class="_sk-kerfi">' + esc(r.postnumer || '') + (r.heimilisfang ? ' · ' + esc(r.heimilisfang) : '') + '</span>' +
           '<span class="_sk-kerfi">' + esc(r.heiti) + (r.tegund ? ' · ' + esc(r.tegund) : '') + '</span>' + (FLOKKUR.rodTakki ? FLOKKUR.rodTakki(r) : '') + '</div>' +
-          '<span class="_sk-stcell">' + vinnslaHak(r, x.s) + '<span class="_sk-st _sk-st--' + x.s.c + '">' + esc(x.s.t) + '</span></span></div>' +
+          '<span class="_sk-stcell">' + vinnslaHak(r, stada) + '<span class="_sk-st _sk-st--' + stada.c + '">' + esc(stada.t) + '</span></span></div>' +
+         (thett ? '<div class="_sk-thett-adgerd"><button type="button" class="_sk-btn _sk-opna" data-sk-opna>Opna skoðun</button></div>' +
+           '<details class="_sk-thett-info" data-sk-details><summary>Nánar</summary>' : '') +
         '<div class="_sk-cardlina"><label>Skoðun</label><select class="_sk-man" data-kid="' + r.kerfi_id + '" title="Skoðunarmánuður"><option value="">— mánuð vantar —</option>' + MON_FULL.map((m, i) => '<option value="' + (i + 1) + '"' + (r.skodunarmanudur === i + 1 ? ' selected' : '') + '>' + m + '</option>').join('') + '</select>' +
           '<span class="_sk-cardsidast">síðast ' + dm(sidast(r)) + '</span></div>' +
         '<div class="_sk-cardlina">' + arHtml(r).replace('<span class="_sk-sidast">', '<span class="_sk-sidast" style="display:none">') + skrefHtml(r) + (FLOKKUR.einingar ? '<span class="_sk-sp"></span><span class="_sk-ein-k">' + einHtml(r) + ' ein.</span>' : '') + '<span class="_sk-sp"></span>' + verdHtml(r) + '</div>' +
         '<div class="_sk-notacell"><textarea class="_sk-nota" rows="2" data-kid="' + r.kerfi_id + '" placeholder="Nóta…">' + esc(r.nota || '') + '</textarea><span class="_sk-notast"></span></div>' +
-        '</div>'; }).join('') + samtolKort(sia) + '</div>');
+         (thett ? '</details>' : '') + '</div>';
   }
   // 11.12.2026 (Agnar, Brunakerfis skoðun: „og setja líka samtölur á brunakerfisþjónustuna"): samtölur neðst í töflunni fyrir
   // raðirnar í síunni — fjöldi kerfa, einingar og verð/reikningar (aðeins raðir sem hafa tölu; hinar taldar sér).
@@ -412,13 +439,16 @@
   function anEmoji(t) { try { return String(t || '').replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, '').replace(/\s+/g, ' ').trim(); } catch (_) { return String(t || '').trim(); } }
   function lykill(n) {
     if (n.nodeType !== 1) return n.nodeType === 3 ? '#t' : '#o';
-    return n.tagName + '|' + (n.id || '') + '|' + (n.getAttribute('data-kid') || n.getAttribute('data-m') || n.getAttribute('data-st') || n.getAttribute('data-sort') || n.getAttribute('data-utlit') || '');
+    return n.tagName + '|' + (n.id || '') + '|' + (n.getAttribute('data-kid') || n.getAttribute('data-m') || n.getAttribute('data-st') || n.getAttribute('data-sort') || n.getAttribute('data-utlit') || n.getAttribute('data-sk-section') || '');
   }
   function sameinaHnut(na, nb) {
     if (na.nodeType === 3) { if (na.nodeValue !== nb.nodeValue && anEmoji(na.nodeValue) !== anEmoji(nb.nodeValue)) na.nodeValue = nb.nodeValue; return; }
     if (na.nodeType !== 1) return;
     for (const at of [...nb.attributes]) { if (at.name !== 'class' && na.getAttribute(at.name) !== at.value) na.setAttribute(at.name, at.value); }
-    for (const at of [...na.attributes]) { if (at.name !== 'class' && !nb.hasAttribute(at.name) && !HALDA_EIGIND.test(at.name)) na.removeAttribute(at.name); }
+    for (const at of [...na.attributes]) {
+      if (at.name === 'open' && nb.hasAttribute('data-sk-details')) continue;
+      if (at.name !== 'class' && !nb.hasAttribute(at.name) && !HALDA_EIGIND.test(at.name)) na.removeAttribute(at.name);
+    }
     const halda = [...na.classList].filter(k => HALDA_KLASA.test(k));
     const nyr = (nb.getAttribute('class') || '').trim();
     const vill = ((nyr ? nyr + ' ' : '') + halda.join(' ')).trim();
@@ -536,14 +566,27 @@
       const c = t.closest('[data-st]'); if (c && c.classList.contains('_sk-chip')) { state.stada = c.dataset.st; vistaSiu(); return render(); }
       const m = t.closest('[data-m]'); if (m) { state.man = +m.dataset.m; vistaSiu(); return render(); }
       const s = t.closest('th[data-sort]'); if (s) { if (state.sort === s.dataset.sort) state.dir = -state.dir; else { state.sort = s.dataset.sort; state.dir = 1; } vistaSiu(); return render(); }
-      const ub = t.closest('[data-utlit]'); if (ub) { state.utlit = ub.dataset.utlit; vistaSiu(); return render(); }
+      const ub = t.closest('[data-utlit]');
+      if (ub) {
+        state.utlit = ub.dataset.utlit;
+        try {
+          if (state.utlit === 'thett') localStorage.setItem(THETT_VAL, '1');
+          else localStorage.removeItem(THETT_VAL);
+        } catch (_) {}
+        return render();
+      }
       if (t.id === '_sk-nytt') return nyttKerfi();
       if (t.id === '_sk-prenta') return prenta();
       if (t.id === '_sk-aftur') return reload(true);
-      if (t.closest('._sk-nota,._sk-man,a,button,select,textarea,input')) return;   // reitir í röðinni eiga sinn smell
+      const opnaTakki = t.closest('[data-sk-opna]');
+      if (!opnaTakki && t.closest('._sk-nota,._sk-man,a,button,select,textarea,input,summary')) return;
+      if (!opnaTakki && t.closest('._sk-thett-info')) return;
       const row = t.closest('._sk-row'); if (!row) return;
       const fid = +row.dataset.fid;
-      if (FLOKKUR.opna) return FLOKKUR.opna((_rows || []).find(x => x.fyrirtaeki_id === fid) || { fyrirtaeki_id: fid });
+      if (FLOKKUR.opna) {
+        const kerfi = (_rows || []).find(x => utlit() === 'thett' ? +x.kerfi_id === +row.dataset.kid : x.fyrirtaeki_id === fid);
+        return FLOKKUR.opna(kerfi || { fyrirtaeki_id: fid });
+      }
       window.__slokkvikerfiOpna = { fid, kid: +row.dataset.kid || null, at: Date.now() };   // 386 les: opna 🍳-flipann á prófílnum
       if (window._openCompanySafe) window._openCompanySafe(fid);
       else if (window.App && App.switchView) App.switchView('companies');
@@ -581,6 +624,7 @@
     v = document.createElement('div'); v.id = VIEW_ID; v.className = 'view';
     v.style.cssText = 'min-height:100vh;background:#eef1f5';   // ENGIN inline display — sjá open()
     const V = '#' + VIEW_ID + ' ';
+    const TH = '#' + VIEW_ID + '._sk-thett ';
     const SPJ = '#' + VIEW_ID + '._sk-spjold ';   // spjaldahamur: klasi á sýninni (sjá utlit())
     v.innerHTML = '<style>' + [
       // Sérhæfnin: þemareglan `html[data-bstal-banner][data-thm-preset] body.appmode .view.active:not(#view-field):not(#view-counter):not(#view-workshop)`
@@ -702,6 +746,25 @@
         P + '._sk-yr{width:64px;height:30px;font-size:15px}' + P + '._sk-yr3{width:64px;height:38px}' + P + '._sk-yr3-y{font-size:15px}' + P + '._sk-yr3-dots i{width:7px;height:7px}' + P + '._sk-skref i{width:38px;height:30px;font-size:12.5px}' + P + '._sk-vantar,' + P + '._sk-mono{font-size:15px}',
         P + '._sk-card textarea._sk-nota{font-size:17px!important;min-height:64px;padding:10px 12px!important}' + P + '._sk-notast{font-size:13px}'
       ].join('')),
+      V + '._sk-utlit{max-width:100%;flex-wrap:wrap}' + V + '._sk-utlit ._sk-btn{min-width:0;line-height:1.2}',
+      TH + '._sk-cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:8px}',
+      '@media (pointer:coarse){' + TH + '._sk-cards{grid-template-columns:minmax(0,1fr)}}',
+      TH + '._sk-card{min-width:0;padding:12px;overflow-wrap:anywhere}',
+      TH + '._sk-cardhd{flex-wrap:wrap}' + TH + '._sk-cardnafn{flex:1 1 160px}',
+      TH + '._sk-card ._sk-co{font-size:17px!important}',
+      TH + '._sk-card ._sk-kerfi{font-size:13px!important;white-space:normal;overflow-wrap:anywhere}',
+      TH + '._sk-cardhd ._sk-st{max-width:100%;min-height:0;font-size:12px;padding:5px 8px}',
+      TH + '._sk-thett-adgerd{display:flex;justify-content:flex-end;margin-top:8px}',
+      TH + '._sk-opna{font-size:14px;min-height:44px;padding:7px 12px;background:#924419;color:#fff;border-color:#723311}' +
+        TH + '._sk-opna:hover{background:#743512}',
+      TH + '._sk-thett-info{margin-top:4px;border-top:1px solid rgba(100,116,139,.25)}',
+      TH + '._sk-thett-yfirlit{margin:0 12px 8px}' +
+        TH + '._sk-thett-yfirlit ._sk-kpis{grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))!important}',
+      TH + '._sk-thett-yfirlit summary,' + TH + '._sk-thett-info summary{box-sizing:border-box;cursor:pointer;min-height:44px;padding:12px 5px;font-size:14px;font-weight:700}',
+      TH + '._sk-thett-yfirlit summary{color:inherit}',
+      TH + '._sk-utlit ._sk-btn{padding-inline:9px!important;font-size:14px;min-height:44px}',
+      TH + '[data-sk-section="leit"]::before,' + TH + '[data-sk-section="stada"]::before{display:none}',
+      TH + '[data-sk-section="leit"] #_sk-leit{flex:1 0 100%;max-width:100%}',
       '@media (max-width:900px){' + V + '._sk-root{padding:12px 10px 60px}' + V + '._sk-inp{max-width:none}}',
       '._sk-bak{position:fixed;inset:0;background:rgba(10,14,22,.55);z-index:9000;display:flex;align-items:flex-start;justify-content:center;padding:6vh 12px;overflow:auto}',
       '._sk-modal{background:#fff;border-radius:14px;padding:18px 20px;width:100%;max-width:560px;font-family:var(--ui,system-ui,sans-serif);color:#0f172a}',
