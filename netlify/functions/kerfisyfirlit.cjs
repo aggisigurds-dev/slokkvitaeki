@@ -331,7 +331,7 @@ async function heilleikiLista(dalkur) {
 
 async function kerfi(event) {
   const D7 = dagar(7);
-  const [th, vl, gr, vi, mi, ut, ag, lo, hu, bo, gg, hl] = await Promise.all([
+  const [th, vl, gr, vi, mi, ut, ag, lo, hu, bo, gg, hl, sv] = await Promise.all([
     mael('Tengingar', async () => {
       const j = await bh('/api/kerfisheilsa');
       // lyklaskráin (id „l:…“) er ekki tenging: rauð lyklafærsla á ekki að teljast „tenging niðri“
@@ -360,9 +360,16 @@ async function kerfi(event) {
     mael('Bókhaldsstaðan', () => bokhald(event)),
     mael('Gagnagrunnur · gangurinn', gagnagrunnur),
     mael('Heilleiki kúnnaskrár', heilleiki),
+    // 17.12.2026 (Agnar, skjáskot af JARVIS „Meginmarkmið — Skýrsluþekja 2026"): tvær af JARVIS-brautunum inn í
+    // Klára-flipann (556 klaraMal()) — sama tala sem stendur þegar í /api/veidin?tolur=1 (brunaholf, markmid.cjs
+    // notar hana líka undir ytra:veidin:*), EKKERT nýtt SQL-kall hér, bara eitt létt bh()-kall samsíða hinum.
+    mael('Skýrsluvakt (JARVIS)', async () => {
+      const j = await bh('/api/veidin?tolur=1'), n = j.nuna || {};
+      return { amber_felog: n.amber_felog, gleymd_felog: n.gleymd_felog, stadir_i_thjonustu: n.stadir_i_thjonustu, felog_i_thjonustu: n.felog_i_thjonustu };
+    }),
   ]);
   return { tengingar: th, velar: vl, grunnur: ok(gr) ? Object.assign(gr, { afrit: null, villur: vi }) : gr,
-    minni: mi, utgafur: { bh: ut }, agentar: ag, lotur: lo, hunter: hu, bokhald: bo, gagnagrunnur: gg, heilleiki: hl };
+    minni: mi, utgafur: { bh: ut }, agentar: ag, lotur: lo, hunter: hu, bokhald: bo, gagnagrunnur: gg, heilleiki: hl, skyrsluvakt: sv };
 }
 
 // Rauðu atriðin fara í „Þarf athygli" á forsíðulaginu, svo stopp sjáist án þess að opna undirlögin.
