@@ -41,9 +41,72 @@
     try { return JSON.parse(localStorage.getItem(WATCH_KEY) || '[]') || []; }
     catch (_) { return []; }
   }
-  function saveWatch(list) {
-    try { localStorage.setItem(WATCH_KEY, JSON.stringify(list)); } catch (_) {}
+  // ── Samstilling milli tækja (verk 840ed3ce, 17.12.2026) ──────────────────────────────────────────────────────────────────
+  // Vaktlistinn bjó AÐEINS í localStorage: punktur sem Agnar skráði í símanum sást aldrei í tölvunni og hvarf með vafranum. Nú er
+  // sannleikurinn á þjóninum — AppSettings-lykillinn `adstod_watchlist` = { <id>: { …punktur, ts } | null (eytt) } — og
+  // localStorage er skyndiminni sem 237 og 239 halda áfram að lesa. Kort eftir id (ekki fylki) svo tvö tæki sem bæta við samtímis
+  // glati hvort öðru ekki; eyðing er null-gildi því deepMerge þjónsins eyðir aldrei lyklum. Nýjasta ts ræður per punkt.
+  const SRV_KEY = 'adstod_watchlist';
+  function srvMap() {
+    try {
+      const m = window.AppSettings && AppSettings.path && AppSettings.path(SRV_KEY);
+      return m && typeof m === 'object' && !Array.isArray(m) ? m : null;
+    } catch (_) { return null; }
   }
+  const srvKlar = () => { try { return !!(window.AppSettings && AppSettings.save && AppSettings.isLoaded && AppSettings.isLoaded()); } catch (_) { return false; } };
+  function sendaUpp(m) {
+    if (!m || !Object.keys(m).length) return;
+    const p = {}; p[SRV_KEY] = m;
+    try {
+      Promise.resolve(AppSettings.save(p)).then(ok => { if (ok === false) _bidur = true; }, () => { _bidur = true; });
+    } catch (_) { _bidur = true; }
+  }
+  let _bidur = false;   // eitthvað komst ekki upp — samraema() sendir það aftur
+  function saveWatch(list) {
+    const adur = (function () { try { return JSON.parse(localStorage.getItem(WATCH_KEY) || '[]') || []; } catch (_) { return []; } })();
+    try { localStorage.setItem(WATCH_KEY, JSON.stringify(list)); } catch (_) {}
+    // Aðeins það sem breyttist fer upp: nýir/breyttir punktar og eyddir sem null.
+    const m = {}, gamlir = {};
+    adur.forEach(x => { gamlir[x.id] = x; });
+    list.forEach(x => { const o = gamlir[x.id]; delete gamlir[x.id]; if (!o || JSON.stringify(o) !== JSON.stringify(x)) m[x.id] = Object.assign({}, x, { ts: Date.now() }); });
+    Object.keys(gamlir).forEach(id => { m[id] = null; });
+    if (!Object.keys(m).length) return;
+    if (srvKlar()) sendaUpp(m); else _bidur = true;
+  }
+  function stripTs(x) { const c = Object.assign({}, x); delete c.ts; return JSON.stringify(c); }
+  // Sameina þjóninn og skyndiminnið: þjónninn ræður um það sem hann veit (líka eyðingar); punktar sem hann þekkir ekki enn fara upp.
+  function samraema() {
+    if (!srvKlar()) return;
+    const s = srvMap() || {};
+    let local; try { local = JSON.parse(localStorage.getItem(WATCH_KEY) || '[]') || []; } catch (_) { local = []; }
+    const byId = {}; local.forEach(x => { if (x && x.id) byId[x.id] = x; });
+    let breytt = false; const upp = {};
+    Object.keys(s).forEach(id => {
+      const v = s[id];
+      if (v === null) { if (byId[id]) { delete byId[id]; breytt = true; } return; }
+      if (!v || typeof v !== 'object' || v.id !== id) return;
+      const l = byId[id];
+      if (!l) { byId[id] = v; breytt = true; return; }
+      if ((+v.ts || 0) > (+l.ts || 0)) { if (stripTs(l) !== stripTs(v)) breytt = true; byId[id] = v; }
+      else if ((+l.ts || 0) > (+v.ts || 0) && stripTs(l) !== stripTs(v)) upp[id] = l;   // staðbundna eintakið er nýrra
+    });
+    Object.keys(byId).forEach(id => { if (!(id in s)) upp[id] = Object.assign({}, byId[id], { ts: byId[id].ts || Date.now() }); });
+    _bidur = false;
+    sendaUpp(upp);
+    if (!breytt) return;
+    const ut = Object.keys(byId).map(id => byId[id]).sort((x, y) => String(y.created_at || '').localeCompare(String(x.created_at || '')));
+    try { localStorage.setItem(WATCH_KEY, JSON.stringify(ut)); } catch (_) {}
+    try { updateBadge(); if (document.getElementById(PANEL_ID)) renderPanel(); } catch (_) {}
+    try { if (window.CustomerBrief && CustomerBrief.refreshFlags) CustomerBrief.refreshFlags(); } catch (_) {}
+    try { refreshMarkers(); } catch (_) {}
+  }
+  (function tengja() {
+    const AS = window.AppSettings;
+    if (!AS || !AS.onChange) { setTimeout(tengja, 500); return; }
+    try { AS.onChange(samraema); } catch (_) {}
+    samraema();
+  })();
+  if (typeof window !== 'undefined') window.__adstodSamraema = samraema;
 
   // Detect what the user is currently looking at so we can pre-link the punkt.
   // Tries (in order): open company detail · open sale · active view slug · null.

@@ -341,10 +341,10 @@
     const noteBtn = document.createElement('button');
     noteBtn.className = 'btn btn-ghost btn-sm _wra-note';
     noteBtn.type = 'button';
-    noteBtn.title = 'Bæta við athugasemd (vistast staðbundið á þessu tæki)';
+    noteBtn.title = 'Bæta við athugasemd (vistast á þjóninum, sést í öllum tækjum)';
     noteBtn.style.cssText = 'padding:5px 10px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-weight:600;border-radius:6px;font-size:12px;position:relative;cursor:pointer';
     const lsKey = '_wra_line_note_' + serial;
-    const existingLocal = (function(){ try { return localStorage.getItem(lsKey) || ''; } catch(_){ return ''; } })();
+    const existingLocal = linuNota(serial);
     noteBtn.innerHTML = '📝 Athugasemd' + (existingLocal ? '<span style="position:absolute;top:-3px;right:-3px;width:8px;height:8px;background:#dc2626;border-radius:50%;border:1.5px solid #fff"></span>' : '');
     noteBtn.addEventListener('click', e => {
       e.stopPropagation();
@@ -425,6 +425,71 @@
     target.appendChild(wrap);
   }
 
+  // ── Athugasemdir á verkbeiðnar-tæki sem eru ekki í uttaeki: á þjóninum, ekki bara í þessum vafra ─────────────────────────────
+  // Verk 840ed3ce (17.12.2026): textinn bjó AÐEINS í localStorage („vistuð staðbundið") — athugasemd sem verkstæðismaður skrifaði í
+  // einni tölvunni sást ekki í hinum og fór með vafranum. Nú er hún á þjóninum: AppSettings `verkstaedi_linunotur` =
+  // { <raðnúmer>: { t: texti, ts } } (kort eftir raðnúmeri, svo athugasemdir á ólíkum tækjum glata aldrei hver annarri).
+  // localStorage `_wra_line_note_<raðnúmer>` er áfram skyndiminni ({ t, p }: p=1 merkir texta sem komst ekki upp).
+  const LINU_SRV = 'verkstaedi_linunotur';
+  function linuSrv(serial) {
+    try {
+      const m = window.AppSettings && AppSettings.path && AppSettings.path(LINU_SRV);
+      const f = m && typeof m === 'object' ? m[serial] : null;
+      return f && typeof f.t === 'string' ? f : null;
+    } catch (_) { return null; }
+  }
+  const LINU_LS = '_wra_line_note_';
+  // Skyndiminni þessa vafra: { t, p } — p=1: textinn er ekki kominn á þjóninn. Eldri færslur (hreinn texti) teljast „ekki komnar upp".
+  function linuStadbundin(serial) {
+    let raw = null;
+    try { raw = localStorage.getItem(LINU_LS + serial); } catch (_) {}
+    if (!raw) return { t: '', p: 0 };
+    if (raw.charAt(0) === '{') { try { const o = JSON.parse(raw); if (o && typeof o.t === 'string') return { t: o.t, p: o.p ? 1 : 0 }; } catch (_) {} }
+    return { t: raw, p: 1 };
+  }
+  function linuSetjaStadbundna(serial, t, p) { try { localStorage.setItem(LINU_LS + serial, JSON.stringify({ t: t, p: p ? 1 : 0 })); } catch (_) {} }
+  // Texti athugasemdarinnar: þjónninn ræður nema þessi vafri eigi texta sem ekki komst upp.
+  function linuNota(serial) {
+    const f = linuSrv(serial), l = linuStadbundin(serial);
+    if (f && !l.p) return f.t;
+    return l.t || (f ? f.t : '');
+  }
+  function linuVista(serial, texti) {
+    linuSetjaStadbundna(serial, texti, 1);
+    const AS = window.AppSettings;
+    if (!(AS && AS.save && AS.isLoaded && AS.isLoaded())) return Promise.resolve(false);
+    const p = {}; p[LINU_SRV] = {}; p[LINU_SRV][serial] = { t: texti, ts: Date.now() };
+    return Promise.resolve(AS.save(p)).then(ok => {
+      if (ok === false) return false;
+      linuSetjaStadbundna(serial, texti, 0);
+      return true;
+    }, () => false);
+  }
+  // Texti sem bíður (eða er til aðeins hér) fer upp þegar AppSettings er til — gamlar staðbundnar athugasemdir flytjast þannig líka.
+  function linuFlytja() {
+    try {
+      const AS = window.AppSettings;
+      if (!AS || !AS.save || !AS.isLoaded || !AS.isLoaded()) return;
+      const m = (AS.path && AS.path(LINU_SRV)) || {};
+      const upp = {};
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i) || '';
+        if (k.indexOf(LINU_LS) !== 0) continue;
+        const serial = k.slice(LINU_LS.length), l = linuStadbundin(serial);
+        if (l.t && (l.p || !m[serial])) upp[serial] = { t: l.t, ts: Date.now() };
+      }
+      if (!Object.keys(upp).length) return;
+      const p = {}; p[LINU_SRV] = upp;
+      Promise.resolve(AS.save(p)).then(ok => { if (ok !== false) Object.keys(upp).forEach(sn => linuSetjaStadbundna(sn, upp[sn].t, 0)); }, () => {});
+    } catch (_) {}
+  }
+  (function linuTengja() {
+    const AS = window.AppSettings;
+    if (!AS || !AS.onChange) { setTimeout(linuTengja, 700); return; }
+    try { AS.onChange(linuFlytja); } catch (_) {}
+    linuFlytja();
+  })();
+
   // ── Stub editor for workshop job-line tæki (not in uttaeki) ──────────────
   function openLineEditor(line) {
     let dlg = document.getElementById('_wra-line-edit');
@@ -442,7 +507,7 @@
           '<div style="background:#fef3c7;border:1px solid #fde68a;border-radius:8px;padding:12px 14px;margin-bottom:14px;font-size:13px;color:#92400e;line-height:1.5">' +
             '<strong>Verkbeiðni-tæki:</strong> ' + esc(line.serial) + (line.name ? ' · ' + esc(line.name) : '') + '<br>' +
             'Þetta tæki er hluti af verkbeiðninni og er ekki sérstök færsla í <strong>uttaeki</strong>-töflu. ' +
-            'Athugasemdir vistast staðbundið á þessu tæki (localStorage).' +
+            'Athugasemdir vistast á þjóninum og sjást í öllum tækjum.' +
           '</div>' +
           '<p style="font-size:13px;color:#475569;line-height:1.5;margin:0">Til að skrá tækið með fullum upplýsingum (saga, mynd, eigandi, …) þarf að bæta því við sem nýjan <strong>þjónustutæki</strong> á viðeigandi fyrirtæki. Þú getur smellt á 📝 Athugasemd til að bæta við punkti — vistast strax.</p>' +
         '</div>' +
@@ -460,8 +525,7 @@
   // ── Comment dialog for workshop job-line tæki (saves to localStorage) ────
   function openLineCommentDialog(serial, name) {
     const lsKey = '_wra_line_note_' + serial;
-    let existing = '';
-    try { existing = localStorage.getItem(lsKey) || ''; } catch(_) {}
+    const existing = linuNota(serial);
 
     let dlg = document.getElementById('_wra-line-comment');
     if (dlg) dlg.remove();
@@ -519,9 +583,10 @@
       const tag = stamp ? '[' + dateStamp + (lastTech ? ' · ' + lastTech : '') + '] ' : '';
       const newEntry = tag + fresh;
       const final = (replace || !existing) ? newEntry : (existing + '\n\n' + newEntry);
-      try { localStorage.setItem(lsKey, final); } catch(_) {}
-      if (window.Toast && Toast.show) Toast.show('✓ Athugasemd vistuð staðbundið');
       close();
+      linuVista(serial, final).then(ok => {
+        if (window.Toast && Toast.show) Toast.show(ok ? '✓ Athugasemd vistuð' : '⚠ Athugasemd vistuð aðeins í þessu tæki — reyni aftur þegar tengingin kemur');
+      });
     }
     dlg.querySelector('#_wral-add').addEventListener('click', () => save(false));
     dlg.querySelector('#_wral-replace').addEventListener('click', async () => {

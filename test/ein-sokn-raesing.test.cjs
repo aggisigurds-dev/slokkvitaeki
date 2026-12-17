@@ -313,3 +313,35 @@ test('143: staðsetning og nótur Draga úr minni — í id-röð eins og sérka
   assert.ok(/DB\.ferskt\(4000\)/.test(f) && /DB\.fetchAll\(\(from, to\) => SB\.from\('verkbeidnir'\)\.select\('num,status,notes'\)\.order\('id'\)/.test(f), 'ferskt minni eða sama sókn og áður');
   assert.ok(/updateBadge\(\);\s*\/\/ 17\.12\.2026[^\n]*\n\s*await attachLocations/.test(s), 'merkið bíður ekki eftir staðsetningum');
 });
+
+// ── 153: Ársskoðun bíður eftir heildarsókninni í stað tveggja netskannana á uttaeki ──────────────────────────────────────────
+function umhverfi153(DB) {
+  const ctx = { window: { DB }, DB, console: { log() {}, warn() {} } };
+  vm.createContext(ctx);
+  vm.runInContext(blokk(les('js/patches/153-arsskodun.js'), '  function heilTaekiIMinni(', '  async function loadActiveUnitsByFid(') + ';this.urMinni=urMinni;', ctx);
+  return ctx;
+}
+const EINING = [{ id: 1, status: 'active', fyrirtaeki_id: 5 }];
+
+test('153 urMinni: minnið heilt og ferskt → strax; ræsing og sókn lýkur með heilu mengi → minnið; annars null (netskönnun eins og áður)', async () => {
+  const heilt = umhverfi153({ _unitsComplete: true, _unitsFromSnapshot: false, cache: { units: EINING }, ferskt: async () => { throw new Error('á ekki að bíða'); } });
+  assert.equal(await heilt.urMinni(), EINING);
+
+  const DB = { _unitsComplete: false, _unitsFromSnapshot: true, cache: { units: [] }, ferskt: async () => { DB._unitsComplete = true; DB._unitsFromSnapshot = false; DB.cache.units = EINING; return true; } };
+  assert.equal(await umhverfi153(DB).urMinni(), EINING, 'beðið eftir sókninni og hún skilaði heilu mengi');
+
+  const sneid = { _unitsComplete: false, _unitsFromSnapshot: false, cache: { units: [] }, ferskt: async () => true };
+  assert.equal(await umhverfi153(sneid).urMinni(), null, 'sókn lauk án heildar tækja (prófíl-sneið) → netskönnun');
+  const timeout = { _unitsComplete: false, cache: { units: [] }, ferskt: async () => false };
+  assert.equal(await umhverfi153(timeout).urMinni(), null, 'engin fersk sókn → netskönnun');
+});
+
+test('153 urMinni: ræst á fyrirtækjaprófíl → ekki beðið (heildarsókn sleppt þar) og ekki spurt um ferskleika', async () => {
+  const DB = { _bootCompanyId: () => 192, _unitsComplete: false, cache: { units: [] }, ferskt: async () => { throw new Error('á ekki að bíða'); } };
+  assert.equal(await umhverfi153(DB).urMinni(), null);
+});
+
+test('153 urMinni: villa í ferskt() → null (aldrei hrun)', async () => {
+  const DB = { _unitsComplete: false, cache: { units: [] }, ferskt: async () => { throw new Error('x'); } };
+  assert.equal(await umhverfi153(DB).urMinni(), null);
+});

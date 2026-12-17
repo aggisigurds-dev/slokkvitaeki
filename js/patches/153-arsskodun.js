@@ -1254,6 +1254,14 @@
   }
   async function urMinni() {
     if (heilTaekiIMinni()) return DB.cache.units;
+    // 17.12.2026 (verk 4a578011 / cc44fd5a): bein opnun á Ársskoðun (kalt) kom hingað á undan heildarsókn db.js og fór þá í tvær
+    // netskannanir á alla töfluna — sjö síður í röð hvor (14 köll, mælt) — meðan DB.loadAll sótti sömu raðir samhliða. Nú er beðið
+    // (hám. 8 s) eftir þeirri sókn og minnið notað ef hún skilaði HEILU, fersku mengi; annars sama netskönnun og áður. Ekki beðið
+    // þegar ræst er á fyrirtækjaprófíl (heildarsókn sleppt þar) né þegar engin sókn er í gangi (DB.ferskt skilar þá strax false).
+    try {
+      if (window.DB && typeof DB.ferskt === 'function' && !(DB._bootCompanyId && DB._bootCompanyId())
+          && await DB.ferskt(8000) && heilTaekiIMinni()) return DB.cache.units;
+    } catch (_) {}
     return null;
   }
 
