@@ -348,7 +348,7 @@
         name: (prod.nafn || 'Varahlutur') + (u.serial ? ' · ' + u.serial : ''),
         qty: 1,
         unit_price_ex_vat: Number(prod.verd_an_vsk) || 0,
-        vsk_pct: Number(prod.vsk_prosenta) || 24,
+        vsk_pct: prod.vsk_prosenta == null ? 24 : Number(prod.vsk_prosenta),
         vorur_id: prod.id || null,
         uttaeki_id: u.id,
         fra: 'verkstaedi'
@@ -356,7 +356,7 @@
       try { localStorage.setItem('slokk_trip_' + coId, JSON.stringify(st)); } catch (_) {}
       toast('Varahlutur skráður á ' + (u.client || 'fyrirtækið') + ' — rukkast í lokin');
       inject(true);
-    }, { favorites: true });
+    }, { context: 'workshop', label: [[u.type, u.size].filter(Boolean).join(' '), u.serial].filter(Boolean).join(' · ') });
   }
 
   // QR-miðar fyrir öll tæki fyrirtækis á verkstæðinu — sama kerfi og Sala (Print.showJob → QrLabelCustomer, Brother).
