@@ -110,6 +110,10 @@
       // 16.12.2026 (verkefni 3c2fe9ce): botnstika og haus appsins víkja meðan teikningin er opin — 333 gefur glugganum þá allan skjáinn.
       'html.fp-simi-opid:not(#_h) body.appmode #_app-nav:not(#_p1),html.fp-simi-opid:not(#_h) body.appmode #_app-hdr:not(#_p1){display:none!important}' +
       'html.fp-simi-opid:not(#_h) body #qr-fab:not(#_p1),html.fp-simi-opid:not(#_h) body #_ad-fab:not(#_p1),html.fp-simi-opid:not(#_h) body #_sz-aa:not(#_p1),html.fp-simi-opid:not(#_h) body #_slokk_langbtn:not(#_p1):not(#_p2):not(#_p3){display:none!important}' +
+      // 17.12.2026 (mælt á 390/412): valmyndartakkinn ☰ lá ofan á titlinum og fyrstu verkfærunum (z 9999 yfir glugganum) —
+      // 50 px spássían minnkaði með stærð gluggans (65 % → 32 px). Hann víkur eins og hinir; ✕ lokar glugganum.
+      // (visibility, ekki display: 528 setur display:flex!important beint á hnappinn og vinnur stílblaðsreglu.)
+      'html.fp-simi-opid:not(#_h) body #_mnav_btn:not(#_p1){visibility:hidden!important}' +
       // HAMIR (sími): ein lína efst yfir kortinu; ▴ toppsins víkur (hamurinn fellir toppinn); gæðavalið er ekki á síma (sjálfgefið Full gæði)
       '#t442-hamir{display:none}' +
       '#modal-floorplan.fp-simi #t442-hamir{display:flex;flex:none;margin:0 0 6px;border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,.25)}' +
@@ -119,8 +123,6 @@
       '#modal-floorplan.fp-simi.t442-ham #t442-hd,#modal-floorplan.fp-simi #fp-gaedi{display:none!important}' +
       // Teikning: takkahópurinn byrjar við vinstri brún (383 sótti hann 54 px til vinstri fyrir gamla 64 px spássíu — 437 minnkaði hana í 14 og fyrsti takki klipptist) og ✕ fer upp í titillínuna í stað þess að taka heila línu
       '#modal-floorplan.fp-simi.t442-h-teikn .fp-hd-grp{margin-left:0!important;margin-top:12px}' +
-      // titillinn víkur fyrir valmyndartakka appsins (#_mnav_btn, fastur 44×44 efst til vinstri) — 437 minnkaði vinstri spássíuna og takkinn lá yfir titlinum og fyrsta takka
-      '#modal-floorplan.fp-simi.t442-ham .modal-hd h2{padding-left:50px}' +
       '#modal-floorplan.fp-simi.t442-h-teikn .fp-hd-grp .modal-x{position:absolute!important;top:6px;right:10px;box-shadow:none!important}' +
       // Teikning / Skoða: ekkert fyrir neðan kortið
       '#modal-floorplan.fp-simi.t442-h-teikn #fp-panel,#modal-floorplan.fp-simi.t442-h-skoda #fp-panel{display:none!important}' +

@@ -369,7 +369,9 @@ var DB = {
         self.fetchAll(function(from,to){ return self.sb.from('verklidur').select('*').order('id').range(from,to); }).then(function(data){ return { data: data }; }),
         skipFullUnits ? Promise.resolve({ skipped: true }) : loadAllUttaeki(this.sb),
         this.sb.from('dagskra').select('*').order('date'),
-        this.sb.from('skodunar_saga').select('*').order('created_at', {ascending:false}).limit(20)
+        // 17.12.2026: `_gk_audit` raðirnar eru vélrænar vörður-færslur, ekki skoðunarsaga (sama sía og detailview.js og
+        // patch 58). Án hennar voru allar 20 nýjustu þannig: um 150 KB við hverja ræsingu og hrátt JSON í sögunni.
+        this.sb.from('skodunar_saga').select('*').neq('result','_gk_audit').order('created_at', {ascending:false}).limit(20)
       ]);
       // Merge units into jobs
       this.cache.jobs = (j.data||[]).map(function(job) {

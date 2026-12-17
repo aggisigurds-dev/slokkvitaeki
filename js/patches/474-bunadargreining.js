@@ -1316,7 +1316,10 @@
     o.innerHTML = '<div class="bgr-g-k" role="dialog" aria-modal="true" aria-label="Búnaðargreining"><div class="bgr-g-h"><strong>Búnaðargreining</strong><span style="flex:1"></span>' +
       '<button type="button" class="bgr-g-x" aria-label="Loka" title="Loka (Esc)">Loka</button></div><div class="bgr-g-b"><div class="bgr-rot bgr-g-m"><div class="bgr-m">Sæki…</div></div></div></div>';
     document.body.appendChild(o);
-    var loka = function () { o.remove(); document.removeEventListener('keydown', esc, true); };
+    // bgr-opinn felur ☰ (z 9999, lá ofan á titlinum); 333 gefur glugganum símastærð og ramma milli króms í Öppum.
+    var rot = document.documentElement, staerd = function () { try { if (window.AppPageZoom) AppPageZoom.endurmeta(); } catch (_) {} };
+    rot.classList.add('bgr-opinn'); staerd();
+    var loka = function () { o.remove(); rot.classList.remove('bgr-opinn'); staerd(); document.removeEventListener('keydown', esc, true); };
     var esc = function (e) { if (e.key === 'Escape' && !document.getElementById('cfh-stort')) { e.stopPropagation(); loka(); } };
     document.addEventListener('keydown', esc, true);
     o.addEventListener('click', function (e) { if (e.target === o) loka(); });
@@ -1345,6 +1348,9 @@
       '#' + GLUGGI + ' .bgr-g-x{height:28px;padding:0 12px;border:1px solid #d6d3cc!important;border-radius:6px!important;background:#fff!important;color:#2b2a27!important;font:600 12px system-ui,sans-serif!important;cursor:pointer;box-shadow:none!important}',
       '#' + GLUGGI + ' .bgr-g-b{overflow:auto;container-type:inline-size;padding:12px}',
       '#' + GLUGGI + ' .bgr-g-m{margin:0!important;border:0!important;border-radius:0!important}',
+      // Undir stjórn 333 (._sz-m: zoom og rammi) fyllir kortið rammann — vh stækkar ekki með zoominu.
+      '#' + GLUGGI + '._sz-m .bgr-g-k{max-height:100%!important}',
+      'html.bgr-opinn body #_mnav_btn{visibility:hidden!important}',
       // stór sýn teikningar greiningarinnar: þysjun, dráttur, sía
       '#cfh-stort .cfh-s-m.bgr-zm{overflow:hidden;cursor:grab;touch-action:none;user-select:none}',
       '#cfh-stort .cfh-s-m.bgr-dregur{cursor:grabbing}',
