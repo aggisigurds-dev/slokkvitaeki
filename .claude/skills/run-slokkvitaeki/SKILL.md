@@ -71,8 +71,9 @@ HUB_USER='<kaka>' NODE_PATH=/opt/node22/lib/node_modules node .claude/skills/run
 
 ## Stöðvuð skrif
 
-POST/PATCH/PUT/DELETE á `supabase.co` (rest + storage) og á `/api/` · `/.netlify/functions/` fá 403. Leyft: lesföll
-(`/rest/v1/rpc/`) og teikningaföllin (`teikn-*`, `bygging-uppl`, `hus-upplysingar`), sem lesa aðeins. Appið skrifar
+POST/PATCH/PUT/DELETE á `supabase.co` (rest + storage), á `/api/` · `/.netlify/functions/` og á `*.vercel.app` fá 403.
+Leyft: aðeins STABLE RPC-föll á listanum `LESFOLL` í driverinum (nýtt lesfall bætist þar; önnur RPC skrifa, t.d.
+`app_settings_merge`) og teikningaföllin (`teikn-*`, `bygging-uppl`, `hus-upplysingar`), sem lesa aðeins. Appið skrifar
 sjálft í bakgrunni við opnun — **eðlilegt að sjá**: `POST …/year_factcheck` (hver ræsing) og
 `POST …/storage/v1/object/turbopaint/teikningar-mynd/…` (afrit teikningar þegar hún opnast).
 Skref sem vistar fær 403 og appið sýnir villu sína: t.d. „Vista og bæta í brunakerfi" opnar þá tóman
