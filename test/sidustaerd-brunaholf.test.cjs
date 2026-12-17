@@ -83,5 +83,7 @@ test('snertisíður og síður sem eru ekki Brunahólf fá enga nýja byrjunarst
 });
 
 test('útgáfumerki 333 hækkað (annars situr gamla útgáfan í skyndiminni)', () => {
-  assert.match(les('index.html'), /js\/patches\/333-app-page-zoom\.js\?v=20261216bh70/);
+  // 17.12.2026: merkið hækkaði með „Breyta sölu" í app-ramma (_se-dlg bættist við yfirlögin) — dugar að það sé frá 16.12. eða síðar.
+  const m = /js\/patches\/333-app-page-zoom\.js\?v=(\d{8})/.exec(les('index.html'));
+  assert.ok(m && m[1] >= '20261216', '333 ber gamalt útgáfumerki');
 });

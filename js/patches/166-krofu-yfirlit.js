@@ -1507,7 +1507,7 @@
               <div class="kym-more">
                 <button type="button" class="kym-more-btn" aria-haspopup="menu" aria-expanded="false" aria-label="Fleiri aðgerðir — ${esc(s.num || '')}" title="Breyta · Ný sala · Afturkalla · Bakfæra" onclick="window.KyMidar&&KyMidar.more(event)">${MIC.dots}</button>
                 <div class="kym-menu" role="menu" aria-label="Aðgerðir fyrir ${esc(s.num || '')}" hidden>
-                  <button type="button" role="menuitem" class="_ky-open-editor kym-mi" data-num="${esc(s.num)}" title="Opna í sölu-editor">${MIC.edit}Breyta sölu</button>
+                  <button type="button" role="menuitem" class="_ky-open-editor kym-mi" data-num="${esc(s.num)}" title="Breyta reikningnum — sendur reikningur fer í breytingaham (afturkallað í Payday og kreditfært við staðfestingu)">${MIC.edit}Breyta sölu</button>
                   <button type="button" role="menuitem" class="_ky-nyjan kym-mi" data-kt="${esc(s.customer_kt || '')}" data-nafn="${esc(s.customer_nafn || '')}" title="Ný sala fyrir þennan viðskiptavin (opnar Sölu með kt tilbúið)">${MIC.plus}Ný sala fyrir viðskiptavin</button>
                   <div class="kym-mi-sep" role="separator"></div>
                   ${s.dk_invoice_id ? `<button type="button" role="menuitem" class="_ky-afturkalla kym-mi kym-mi--warn" data-id="${s.id}" title="Afturkalla kröfuna í Payday (fella niður kröfu + reikning)">${MIC.ban}Afturkalla í Payday</button>` : ''}
@@ -2311,7 +2311,9 @@
     main.querySelectorAll('._ky-open-editor').forEach(b => {
       b.addEventListener('click', () => {
         const num = b.dataset.num;
-        if (window.SaleEditor && SaleEditor.openByNum) SaleEditor.openByNum(num);
+        // 17.12.2026 (580): „Breyta" á SENDUM reikningi fer beint í breytingaham (leiðrétting → Staðfesta breytingu); ósendur opnast eins og áður.
+        if (window.BreytaReikningi && BreytaReikningi.opna) BreytaReikningi.opna(num);
+        else if (window.SaleEditor && SaleEditor.openByNum) SaleEditor.openByNum(num);
       });
     });
     main.querySelectorAll('._ky-view-invoice').forEach(b => {
@@ -3603,6 +3605,8 @@
   setTimeout(refreshBadge, 2500);
   setTimeout(refreshBadge, 8000);
   document.addEventListener('sale-edited', () => setTimeout(refreshBadge, 600));
+  // 17.12.2026 (580): „Breyta reikningi" er búin — listinn endurhlaðinn svo nýi reikningurinn sjáist ósendur strax.
+  document.addEventListener('krofur-breytt', () => { try { if (_state && _state.month !== undefined) load(_state.month); } catch (_) {} setTimeout(refreshBadge, 600); });
 
   // 2026-08-25: Stílstjóri (262) saved accidental paint on this page only
   // (gray app-main, black title on the fire band, white/blue hero). Those

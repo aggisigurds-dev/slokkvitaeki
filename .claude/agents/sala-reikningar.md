@@ -784,6 +784,22 @@ Lota 6 (álagspróf á Test fyrirtæki) hafði ekki keyrt söluflæðin þegar �
 > gamla reikningsins. **Heil leið:** Kröfu-vinnugluggi (369) → „✎ Breyta úttektarreikningi“ (önnur úrræði eða „+ Mál“).
 > Vistað sem tegund `annad` með `gogn.undirtegund='breyta_uttekt'`. Kredit og sending eru alltaf Agnars.
 
+> **NÝ LEIÐ 17.12.2026 — „Breyta reikningi“ í EINNI staðfestingu (Agnar: „ýta á breyta … rauður border í breytingamode … þegar staðfest, þá komi
+> ný skýrsla, reikningur sem yfirskrifar hið fyrra, … afturkallar úr payday ef þarf, og sé bara tilbúið í kröfuyfirliti strax").**
+> `js/patches/580-breyta-reikningi.js` + 142. „Breyta sölu" í ⋯-valmynd Kröfuyfirlits (166) kallar `BreytaReikningi.opna(num)`: ósendur reikningur
+> opnast eins og áður; SENDUR og ógreiddur fer í leiðréttingu (ein spurning, drög með „Leiðrétting á R-…"; til leiðréttingardrög eru opnuð í stað nýrra).
+> Ritillinn er í **breytingahami** (rauður rammi, rauður borði, merkið „Breyting", takkinn „✔ Staðfesta breytingu"). Staðfestingin sýnir
+> NÁKVÆMLEGA skrefin, svo í þessari röð: (1) 142 klárar nýju söluna (ósend; payday-push neitar að senda hana) → (2) `payday-push {action:'cancel'}` á gamla
+> **á undan** kreditfærslu, merkin lesin til baka (clearSaleInvoiced gleypir villu) → (3) `CreditInvoice.kreditFullt` (26) → (4) skýrsla (516 `anSpurningar`:
+> ný ef hún stemmir ekki) → (5) lestur til baka. Nýi reikningurinn bíður ÓSENDUR í Kröfuyfirliti (listinn endurhlaðinn, atburðurinn `krofur-breytt`).
+> **FAIL-CLOSED:** Payday-staða úr speglinum (`payday_invoices_slokk`): aðeins SENT er afturkallað; DRAFT (afturköllun gæti SENT þau), PAID, óþekkt eða
+> hlutakredit sem fyrir er → ekkert snert. Hvert skref endurtakanlegt (staðan lesin úr gögnunum), svo „Staðfesta" eftir bilun heldur áfram.
+> **SANNAÐ (hermt):** `test/breyta-reikningi.test.cjs` (16 próf, 7 stökkbreytingar gripnar: röð, merkja-lestur, DRAFT, hlutakredit, kredit-lestur, greiddur,
+> drög) og S26-app-ham í Playwright (skrif stöðvuð, leiðréttingardrög hermd í minni): rammi, borði, takkar og staðfestingartexti sjást milli hauss og botnstiku.
+> **ÓSANNAÐ:** `cancel` gegn alvöru Payday (aðeins SENT-leið, sú sem „Bakfæra" notar síðan 08.10), skýrslustigið á lifandi sölu, og kapphlaup tveggja véla á SÖMU
+> sölu (tvöfalt kredit er mögulegt ef báðar sleppa afturköllun — röðin les ferskt rétt fyrir kreditfærsluna en það er ekki læsing).
+> Verkbeiðnir: afritið klárast sem ný sala — línur með `krefst_verkbeidni` fá nýjar verkbeiðnir (gamlar standa); úttektarreikningar bera ekki merkið.
+
 Sannreyna:
 - ný röð `drog` og `krafa_note` „Leiðrétting á …“,
 - gamli reikningurinn óbreyttur þar til hann er kreditfærður,
