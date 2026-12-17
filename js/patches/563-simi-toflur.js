@@ -128,7 +128,9 @@
     [M + '.modal.open ~ #_mnav_btn' + P + '{visibility:hidden!important}'],
     [S + '.modal.open._sz-m > .modal-bd' + P
       + '{max-height:min(calc(92vh - 130px), calc((100vh - var(--sz-top,0px) - var(--sz-bot,0px)) / var(--app-modal-zoom,1) - 160px))!important}',
-      gl('#_se-dlg > div', 'min(1080px, ' + BR + ')', HA),
+      gl('#_se-dlg:not(._sz-m) > div', 'min(1080px, ' + BR + ')', HA),
+      // 17.12.2026: sé yfirlagið undir stjórn 333 (._sz-m: zoom + rammi milli króms) fyllir kortið rammann — hvorki eigið zoom né vh.
+      'html[data-viewmode="mobile"] #_se-dlg._sz-m > div' + P + '{width:min(1080px,100%)!important;max-height:100%!important}',
       // Sölubreyting í síma: nafnið fær eigin línu (kennitölureiturinn krumpaðist saman) og töludálkarnir þrengjast svo lýsingin sjáist.
       S + '#_se-dlg div[style*="2fr 1fr 1fr"]' + P + '{grid-template-columns:1fr 1fr!important}',
       S + '#_se-dlg div[style*="2fr 1fr 1fr"] > div:first-child' + P + '{grid-column:1/-1!important}',

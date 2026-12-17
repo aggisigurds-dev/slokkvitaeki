@@ -70,7 +70,7 @@
     // 14.12.2026: sjö listasíður höfðu enga stærð og sýndust í 42 % (letur ≈ 6 dp) í síma Agnars. Lykillinn er slóðin (hash),
     // annars auðkenni sýnarinnar — því standa bæði 'fyrirtaeki' og 'companies'. Vistuð stærð hans ræður alltaf yfir þessu.
     fyrirtaeki: 0.8, companies: 0.8, vidskiptavinir: 0.8, drog: 0.8, soluyfirlit: 0.8, reikningar: 0.8, payrev: 0.8, greidslur: 0.8,
-    leidsogn: 0.75, brunakerfi: 0.8, 'm:_bk-tplpick': 0.7,
+    leidsogn: 0.75, brunakerfi: 0.8, 'm:_bk-tplpick': 0.7, 'm:_se-dlg': 0.7,
     opp: 1,   // 16.12.2026: Öpp-ræsirinn í Tölvusíðu-ham teiknaðist á 42 % (letur ≈ 5 dp)
     // 14.12.2026: innsláttargluggar forritsins sýndust í zoom 1 (letur ≈ 5 dp). Teikningar og skanna-gluggar eru EKKI hér (hnit á striga/myndavél).
     'm:modal-nyfyrirtaeki': 0.7, 'm:modal-addunit': 0.7, 'm:modal-newjob': 0.7, 'm:modal-inspect': 0.7, 'm:modal-geymsla': 0.7,
@@ -153,7 +153,10 @@
   // verðlistagluggi 410 er settur í <body> aðeins meðan hann er opinn (engin inline display) — án zooms var letrið
   // örsmátt og app-hausinn lá yfir ✕. Hér fær hann eigin stærð og ramma milli króms eins og hin yfirlögin.
   // 14.12.2026: sniðmátsveljari brunakerfa (147) var örsmár í síma (zoom 1 ≈ 6 dp letur).
-  const YFIRLOG_OPIN = ['p410-bak', '_bk-tplpick'];
+  // 17.12.2026 (Agnar, skjámyndir af „Breyta sölu" í Fjármál-appinu): sölu-ritillinn (142, #_se-dlg) var utan listans, svo hann fékk
+  // hvorki ramma milli króms né eigin stærð: toppurinn (nafn og staða) fór undir app-hausinn og Vista/Loka-takkarnir undir botnstikuna
+  // — ekki hægt að vista. Nú fer hann um sömu leið og hin yfirlögin (stærðin 'm:_se-dlg' í BYRJUN, kortið fyllir rammann í 563).
+  const YFIRLOG_OPIN = ['p410-bak', '_bk-tplpick', '_se-dlg'];
   function zVisir(el) { const z = parseInt(getComputedStyle(el).zIndex, 10); return isFinite(z) ? z : 0; }
   function gluggi() {
     try {

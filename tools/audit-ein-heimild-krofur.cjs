@@ -52,6 +52,9 @@ const LEYFDAR = [
   'slokkvitaeki/js/patches/420-stjornstod-samstilling.js',
   'slokkvitaeki/js/patches/430-verkspjald.js',
   'slokkvitaeki/js/patches/489-vinnusamantekt.js',
+  // 17.12.2026: 580 „Breyta reikningi" spyr um EINA sölu (má hún fara í sendingar-/afturköllunarröðina?), ekki „hvaða kröfur eru ósendar" — hún þarf
+  // dk_invoice_id og sendimerkin til að afturkalla rétt og lesa til baka. Ekkert lista- eða talningarmál; sama regla og 142 `erIPayday` + Payday-spegillinn.
+  'slokkvitaeki/js/patches/580-breyta-reikningi.js',
   'brunaholf/netlify/functions/fjarmal-yfirlit.js',
 ];
 

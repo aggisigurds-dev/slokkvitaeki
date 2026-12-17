@@ -173,6 +173,13 @@
   function maLeidretta(sale) {
     return !!sale && !sale.is_credit && !!sale.num && sale.greitt_med === 'reikningur' && isLocked(sale);
   }
+  // 17.12.2026 (580): BREYTINGAHAMUR = verið er að breyta reikningi sem er þegar til: ósendur klár reikningur (breytt á honum sjálfum)
+  // eða leiðrétting á sendum (drög/klárað, með „Leiðrétting á R-…" í athugasemd). Rauður rammi + borði svo enginn velkist í vafa.
+  function erLeidrettingNote(sale) { return !!sale && !!LEIDR.exec(String(sale.krafa_note || '')); }
+  function breytingaHamur(sale) {
+    if (!sale || sale.is_credit) return false;
+    return isUnsentFinal(sale) || ((isDraft(sale) || isUnsentFinal(sale)) && erLeidrettingNote(sale));
+  }
   function leidrettingarRod(sale) {
     return {
       customer_nafn: sale.customer_nafn || '',
@@ -197,8 +204,9 @@
     const SB = getSB();
     if (!SB || !_sale || (ur369 !== true && !maLeidretta(_sale)) || _leidrIGangi) return;
     const fra = _sale;
-    const msg = 'Leiðrétta ' + fra.num + '?\n\nÞað verða til ný DRÖG með sömu línum, verðum og kúnna. Þú breytir því sem þarf ' +
-      '(kennitölu, nafni, línum) og klárar söluna.\n\n' + fra.num + ' stendur óbreyttur þar til þú kreditfærir hann.';
+    const msg = 'Breyta ' + fra.num + '?\n\nÞað verða til ný DRÖG með sömu línum, verðum og kúnna í BREYTINGAHAMI (rauður rammi). Þú breytir því sem þarf ' +
+      '(línum, magni, afslætti, texta, kennitölu) og ýtir á „Staðfesta breytingu".\n\n' + fra.num + ' stendur óbreyttur þar til þú staðfestir. ' +
+      'Við staðfestingu er hann afturkallaður í Payday (ef hann er sendur og ógreiddur), kreditfærður, og nýr reikningur bíður ÓSENDUR í Kröfuyfirliti.';
     let ok;
     if (window.Confirm && typeof Confirm.show === 'function') ok = await Confirm.show(msg, { okText: 'Búa til drög', cancelText: 'Hætta við' });
     else ok = window.confirm(msg);
@@ -328,6 +336,9 @@
       </div>`;
     _dlg.insertAdjacentHTML('afterbegin', '<style>#_se-dlg ._se-hnod{position:absolute;width:7px;height:7px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f4f6f8 0%,#aab1bb 40%,#3b3f46 100%);box-shadow:0 1px 1px rgba(0,0,0,.7)}#_se-dlg button:hover{filter:brightness(.97)}#_se-dlg ._se-merki{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#2b313c;margin:0 0 8px}</style>');
     document.body.appendChild(_dlg);
+    // 17.12.2026: 333 vaktar opna glugga á 700 ms fresti og sér ekki að eitt _se-dlg kom í stað annars (leiðrétting lokar og opnar aftur á < 700 ms):
+    // nýi glugginn fékk þá hvorki ramma milli króms né stærð. Sama kall og 410 gerir.
+    try { if (window.AppPageZoom && AppPageZoom.endurmeta) AppPageZoom.endurmeta(); } catch (_) {}
     _dlg.querySelector('#_se-x').addEventListener('click', lokaOruggt);
     document.addEventListener('keydown', escHandler);
     renderBody();
@@ -342,11 +353,13 @@
     _dlg = null;
     _sale = null;
     _snap = null;
+    try { if (window.AppPageZoom && AppPageZoom.endurmeta) AppPageZoom.endurmeta(); } catch (_) {}
   }
 
   function stateBadge() {
     const plata = (lit, texti) => '<span style="display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:3px;border:1px solid rgba(20,24,34,.12);background:linear-gradient(180deg,#fdfdfe 0%,#e3e7ee 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 1px 2px rgba(0,0,0,.12);font-family:&quot;JetBrains Mono&quot;,ui-monospace,monospace;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#1f2530;text-shadow:none;vertical-align:middle"><i style="width:6px;height:6px;border-radius:50%;display:inline-block;background:' + lit + '"></i>' + texti + '</span>';
     if (_sale.is_credit) return plata('#c0392b', 'Kreditfærsla');
+    if (breytingaHamur(_sale)) return plata('#b91c1c', 'Breyting');
     if (isDraft(_sale))  return plata('#c98a14', 'Drög');
     return plata('#1f9d57', 'Lokað');
   }
@@ -414,8 +427,8 @@
     const _lm = isDraft(_sale) ? LEIDR.exec(String(_sale.krafa_note || '')) : null;
     const leidrNote = _lm
       ? '<div id="_se-leidr-note" style="margin-bottom:10px;padding:10px 13px;background:#fff;border:1px solid rgba(20,24,34,.14);border-left:4px solid #2c6e9e;border-radius:10px;font-size:12.5px;color:#2b313c;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px">' +
-          '<span style="flex:1 1 260px">Drög að <b>leiðréttingu á ' + esc(_lm[1]) + '</b>. Breyttu því sem þarf og kláraðu söluna. <span id="_se-leidr-stada">' + esc(_lm[1]) + ' er enn í gildi þar til hann er kreditfærður.</span></span>' +
-          '<button id="_se-leidr-kredit" type="button" data-num="' + esc(_lm[1]) + '" style="height:34px;padding:0 12px;border-radius:9px;border:1px solid #2a0606;background:linear-gradient(145deg,#2a0606 0%,#7a1511 40%,#a81f18 55%,#5c0f0b 80%,#200404 100%);color:#fff;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap">Kreditfæra ' + esc(_lm[1]) + '</button></div>'
+          '<span style="flex:1 1 260px">Þú ert að <b>breyta ' + esc(_lm[1]) + '</b>: línum, magni, afslætti, texta, kennitölu — hverju sem er. Ýttu svo á <b>✔ Staðfesta breytingu</b>: ' + esc(_lm[1]) + ' er þá afturkallaður í Payday (ef sendur og ógreiddur), kreditfærður, og þessi bíður ÓSENDUR í Kröfuyfirliti (ný skýrsla ef hún stemmir ekki). <span id="_se-leidr-stada">' + esc(_lm[1]) + ' er enn í gildi þar til þú staðfestir.</span></span>' +
+          '</div>'   // 580: hnappurinn „Kreditfæra R-…“ er farinn — „✔ Staðfesta breytingu“ kreditfærir gamla reikninginn í réttri röð (⋯ › Bakfæra er enn til)
       : '';
 
     body.innerHTML = `
@@ -470,6 +483,26 @@
     wireBody();
     loadKtIfMissing();
     leidrBordi();
+    uppfaeraHam();
+  }
+
+  // 580: rauður rammi + borði í breytingahami (sjá breytingaHamur). Kortið er ANNAÐ barn _dlg (á eftir <style>).
+  function uppfaeraHam() {
+    const kort = _dlg && _dlg.querySelector(':scope > div');
+    if (!kort || !_sale) return;
+    const ham = breytingaHamur(_sale);
+    kort.style.border = ham ? '4px solid #b91c1c' : '1px solid #000';
+    kort.style.boxShadow = ham ? '0 0 0 3px rgba(185,28,28,.4),0 40px 80px -24px rgba(0,0,0,.75)' : '0 40px 80px -24px rgba(0,0,0,.75),0 2px 6px rgba(0,0,0,.3)';
+    let b = _dlg.querySelector('#_se-ham');
+    if (!ham) { if (b) b.remove(); return; }
+    const lm = LEIDR.exec(String(_sale.krafa_note || ''));
+    const texti = lm
+      ? (isDraft(_sale) ? '✎ Breytingahamur · ný útgáfa af ' + lm[1] + ' · ' + lm[1] + ' gildir þar til þú staðfestir'
+                        : '✎ Breytingahamur · ný útgáfa kláruð · eftir að afturkalla og kreditfæra ' + lm[1] + ' — ýttu á Staðfesta')
+      : '✎ Breytingahamur · ' + (_sale.num || 'reikningurinn') + ' er ósendur — breytingar vistast beint á honum';
+    if (!b) { b = document.createElement('div'); b.id = '_se-ham'; const haus = kort.querySelector('._se-haus'); if (haus) haus.insertAdjacentElement('afterend', b); else kort.insertAdjacentElement('afterbegin', b); }
+    b.style.cssText = 'flex:none;background:#b91c1c;color:#fff;padding:7px 16px;font:700 12px/1.3 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase';
+    b.textContent = texti;
   }
 
   // Borðinn á leiðréttingardrögum: takkinn opnar kreditfærslu gamla reikningsins (sama flæði og „Kreditfæra" á lokaðri sölu).
@@ -926,26 +959,57 @@
     qEl.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); runSearch(); } });
   }
 
+  // ── ✔ Staðfesta breytingu (580) ───────────────────────────────────────────
+  // Forskoðun (ekkert skrifað) → ein staðfesting sem lýsir NÁKVÆMLEGA skrefunum → ritillinn klárar nýju söluna → 580 afturkallar gamla
+  // í Payday, kreditfærir hann, athugar skýrsluna og les allt til baka. Bili eitthvað stöðvast röðin og segir hvað var gert og hvað ekki.
+  async function stadfestaBreytingu() {
+    const BR = window.BreytaReikningi;
+    if (!BR || !_sale) { alert('Breyta-einingin (580) hlóðst ekki — endurhladdu síðuna.'); return; }
+    if (stadfestaBreytingu._busy) return;
+    stadfestaBreytingu._busy = true;
+    try {
+      const nyId = _sale.id;
+      let fo;
+      try { fo = await BR.forskoda(nyId, { nySamtals: recomputeTotals().total }); }
+      catch (e) { alert('Gat ekki lesið stöðuna — ekkert var gert:\n\n' + ((e && e.message) || e)); return; }
+      if (fo.blockers && fo.blockers.length) { alert('Ekki hægt að staðfesta breytinguna:\n\n• ' + fo.blockers.join('\n• ') + '\n\nEkkert var gert.'); return; }
+      const ok = (window.Confirm && typeof Confirm.show === 'function')
+        ? await Confirm.show(fo.texti, { okText: 'Staðfesta breytingu', cancelText: 'Hætta við' }) : window.confirm(fo.texti);
+      if (!ok) return;
+      if (isDraft(_sale) || erOvistad()) {
+        const r = await commit({ finalize: isDraft(_sale), breyting: true });
+        if (!r || !r.ok) return;          // villa eða átök: ritillinn er opinn og sagði hvers vegna — ekkert annað var gert
+      } else close();
+      await BR.keyraMedGlugga(nyId);
+    } finally { stadfestaBreytingu._busy = false; }
+  }
+
   // ── Footer + actions ──────────────────────────────────────────────────────
   function renderFooter() {
     const f = _dlg.querySelector('#_se-foot');
     const locked = isLocked(_sale);
     let html = '<button id="_se-close" type="button" style="height:40px;padding:0 16px;border-radius:9px;border:1px solid rgba(20,24,34,.16);background:linear-gradient(180deg,#fdfdfe 0%,#e3e7ee 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 1px 2px rgba(0,0,0,.14);color:#1f2530;font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap">Loka</button>';
-    if (isDraft(_sale)) {
+    if (breytingaHamur(_sale) && erLeidrettingNote(_sale)) {
+      // 580: leiðrétting á reikningi — EIN staðfesting klárar nýja, afturkallar gamla í Payday, kreditfærir og lætur skýrslu fylgja.
+      if (isDraft(_sale)) html += '<button id="_se-save" type="button" title="Vista drögin án þess að staðfesta" style="height:40px;padding:0 16px;border-radius:9px;border:1px solid #000;background:linear-gradient(180deg,#3d4048 0%,#1c1e23 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.14);color:#fff;font:inherit;font-size:13px;font-weight:700;cursor:pointer">Vista drög</button>';
+      html += '<button id="_se-stadfesta" type="button" title="Klárar nýja reikninginn, afturkallar gamla í Payday (ef þarf), kreditfærir hann og athugar skýrsluna. Nýi reikningurinn bíður ÓSENDUR í Kröfuyfirliti." style="height:40px;padding:0 18px;border-radius:9px;border:1px solid #021a0b;background:linear-gradient(145deg,#010d05 0%,#06331a 20%,#0e5a2e 43%,#16783f 53%,#073a1d 74%,#010f06 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 3px 10px rgba(0,0,0,.35);color:#fff;font:inherit;font-size:13px;font-weight:700;cursor:pointer">✔ Staðfesta breytingu</button>';
+    } else if (isDraft(_sale)) {
       html += '<button id="_se-save" type="button" style="height:40px;padding:0 16px;border-radius:9px;border:1px solid #000;background:linear-gradient(180deg,#3d4048 0%,#1c1e23 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.14);color:#fff;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap">Vista sem drög</button>';
       html += '<button id="_se-finalize" type="button" style="height:40px;padding:0 18px;border-radius:9px;border:1px solid #021a0b;background:linear-gradient(145deg,#010d05 0%,#06331a 20%,#0e5a2e 43%,#16783f 53%,#073a1d 74%,#010f06 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 3px 10px rgba(6,51,26,.45);color:#fff;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap">Klára sölu</button>';
     } else if (isUnsentFinal(_sale)) {
       // Unsent reikningur → save the changes straight onto it (keeps status final).
-      html += '<button id="_se-save" type="button" title="Vista breytingar á þessum óSENDA reikningi (t.d. afsláttur)" style="height:40px;padding:0 18px;border-radius:9px;border:1px solid #021a0b;background:linear-gradient(145deg,#010d05 0%,#06331a 20%,#0e5a2e 43%,#16783f 53%,#073a1d 74%,#010f06 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 3px 10px rgba(6,51,26,.45);color:#fff;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap">Vista breytingar</button>';
+      html += '<button id="_se-save" type="button" title="Vista breytingar á þessum óSENDA reikningi (t.d. afsláttur)" style="height:40px;padding:0 18px;border-radius:9px;border:1px solid #021a0b;background:linear-gradient(145deg,#010d05 0%,#06331a 20%,#0e5a2e 43%,#16783f 53%,#073a1d 74%,#010f06 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 3px 10px rgba(6,51,26,.45);color:#fff;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap">✔ Staðfesta breytingu</button>';
     } else if (!_sale.is_credit) {
-      if (maLeidretta(_sale)) html += '<button id="_se-leidretta" type="button" title="Býr til ný DRÖG með sömu línum, verðum og kúnna. Þú breytir því sem þarf (t.d. kennitölu) og klárar. Gamli reikningurinn stendur þar til þú kreditfærir hann." style="height:40px;padding:0 16px;border-radius:9px;border:1px solid rgba(20,24,34,.16);background:linear-gradient(180deg,#fdfdfe 0%,#e3e7ee 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 1px 2px rgba(0,0,0,.14);color:#1f2530;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap">✏️ Leiðrétta</button>';
+      if (maLeidretta(_sale)) html += '<button id="_se-leidretta" type="button" title="Býr til ný DRÖG með sömu línum, verðum og kúnna. Þú breytir því sem þarf (t.d. kennitölu) og klárar. Gamli reikningurinn stendur þar til þú kreditfærir hann." style="height:40px;padding:0 16px;border-radius:9px;border:1px solid rgba(20,24,34,.16);background:linear-gradient(180deg,#fdfdfe 0%,#e3e7ee 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 1px 2px rgba(0,0,0,.14);color:#1f2530;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap">✎ Breyta reikningnum</button>';
       html += '<button id="_se-credit" type="button" style="height:40px;padding:0 16px;border-radius:9px;border:1px solid #2a0606;background:linear-gradient(145deg,#2a0606 0%,#7a1511 40%,#a81f18 55%,#5c0f0b 80%,#200404 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.14);color:#fff;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap">Kreditfæra</button>';
     }
     f.innerHTML = html;
+    uppfaeraHam();
     f.querySelector('#_se-close').addEventListener('click', lokaOruggt);
-    const s = f.querySelector('#_se-save'); if (s) s.addEventListener('click', () => commit({ finalize: false }));
+    const s = f.querySelector('#_se-save'); if (s) s.addEventListener('click', () => commit({ finalize: false, stadfesta: isUnsentFinal(_sale) && !erLeidrettingNote(_sale) }));
     const fin = f.querySelector('#_se-finalize'); if (fin) fin.addEventListener('click', () => commit({ finalize: true }));
     const lr = f.querySelector('#_se-leidretta'); if (lr) lr.addEventListener('click', leidretta);
+    const stf = f.querySelector('#_se-stadfesta'); if (stf) stf.addEventListener('click', stadfestaBreytingu);
     const cr = f.querySelector('#_se-credit'); if (cr) cr.addEventListener('click', () => {
       // 01.10.2026: close() núllar _sale — númerið lesið FYRST (annars TypeError og kreditleiðin opnaðist aldrei).
       const num = _sale && _sale.num;
@@ -963,7 +1027,7 @@
     commit._busy = true;
     try { return await commitEinu(o); } finally { commit._busy = false; }
   }
-  async function commitEinu({ finalize }) {
+  async function commitEinu({ finalize, breyting, stadfesta }) {
     const SB = getSB();
     if (!SB) { alert('Engin gagnabankatenging'); return; }
     // Sync form fields back to _sale
@@ -989,7 +1053,7 @@
     const t = recomputeTotals();
     const customerChanged = nafn !== (_origCustomer.nafn || '');
 
-    if (finalize) {
+    if (finalize && !breyting) {   // 580: „Staðfesta breytingu“ hefur þegar sýnt alla röðina og fengið staðfestingu
       // 2026-05-14: use the non-blocking Confirm.show instead of native
       // confirm() — native confirm freezes the renderer + blocks any
       // browser automation / popups.
@@ -1167,11 +1231,15 @@
     // 17.11.2026: close() núllar _sale — áður fór 'sale-edited' ALLTAF með id: null, svo enginn hlustandi vissi hvaða sala
     // breyttist (516 SkyrslaSolu þarf það til að spyrja hvort skýrslan stemmi enn). Auðkennið er lesið á undan.
     const _vistadId = _sale && _sale.id;
+    // 580: ný skýrsla án spurningar AÐEINS þegar notandinn ýtti á „✔ Staðfesta breytingu" (ósendur reikningur) — „Vista drög" spyr eins og áður.
+    const _hamur = !!(stadfesta && _sale && breytingaHamur(_sale));
     close();
     // Refresh open views
     try { window.App && App.refreshAll && App.refreshAll(); } catch (_) {}
     try { window.DB && DB.loadAll && DB.loadAll(); } catch (_) {}
-    try { document.dispatchEvent(new CustomEvent('sale-edited', { detail: { id: _vistadId, finalize } })); } catch (_) {}
+    // `breyting`: 580 sendir atburðinn sjálf eftir að röðin er búin (skýrslan athuguð þar) — annars tvíspyrði 516.
+    if (!breyting) { try { document.dispatchEvent(new CustomEvent('sale-edited', { detail: { id: _vistadId, finalize, anSpurningar: _hamur } })); } catch (_) {} }
+    return { ok: true, id: _vistadId };
   }
 
   // ── Public API ────────────────────────────────────────────────────────────
@@ -1180,7 +1248,7 @@
     // hrein föll, birt fyrir tools/test-sala-ritill-verk.cjs
     _verkLinurTilStofnunar: verkLinurTilStofnunar, _linurTilVistunar: linurTilVistunar,
     // 16.11.2026: leiðrétting á lokuðum reikningi — hrein föll birt fyrir test/sala-leidretting.test.cjs
-    _maLeidretta: maLeidretta, _leidrettingarRod: leidrettingarRod, _isUnsentFinal: isUnsentFinal,
+    _maLeidretta: maLeidretta, _leidrettingarRod: leidrettingarRod, _isUnsentFinal: isUnsentFinal, _breytingaHamur: breytingaHamur,
     _utgafa: utgafa, _breyttirReitir: breyttirReitir,   // 121 (Sótt ✓) notar sömu útgáfuvörn
     // 17.11.2026: vartala kennitölu — athugasemd við reitinn (oninput) og hreint fall fyrir test/nyskraning-klaufi.test.cjs
     _ktAthuga: ktAthuga, _ktVartalaOk: ktVartalaOk
