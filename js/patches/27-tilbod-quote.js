@@ -1080,6 +1080,16 @@ ${q.heimilisfang?`<div class="meta">${esc(q.heimilisfang)}</div>`:''}
   const obs = new MutationObserver(() => { ensureView(); ensureNavButton(); });
   obs.observe(document.body, { childList: true, subtree: true });
 
+  // 17.12.2026 (mælt 390/1600 px): sá sem opnar Tilboð með ÖÐRU en að smella á hnappinn sem ensureNavButton()
+  // býr til (t.d. slóð „#tilbod", App.switchView('tilbod') úr öðrum pappa, eða endurhlaðin síða á flipanum)
+  // kallar aldrei switchToView() — load()/render() keyra því ekki og taflan stendur föst á kyrrstæðu
+  // upphafsmerki sínu „Hleður tilboð…" að eilífu (línan í sniðmátinu, aldrei skipt út). Patch 16 sendir
+  // 'view-shown' á öll view-skipti óháð leið — sama lækning og 16 notar sjálft fyrir Verkdagbók/Viðskiptavini.
+  document.addEventListener('view-shown', (e) => {
+    if (!e || !e.detail || e.detail.name !== 'tilbod') return;
+    load().then(render).catch(() => {});
+  });
+
   window.Tilbod = { open: switchToView, openQuote: openQuoteModal };
   console.log('[tilbod-quote] installed');
 })();
