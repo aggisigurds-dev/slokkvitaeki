@@ -353,7 +353,7 @@
     });
     return { thj: thj, bud: bud, ofl: ofl, oflAr: oflAr };
   }
-  const KL_BRAUT = { reikn: { kl: 'yr-s-am', led: 'am' }, daudir: { kl: 'yr-s-rd', led: 'rd' }, minni: { kl: 'yr-s-b2', led: 'bl' }, hunter: { kl: 'yr-s-gy', led: 'gy' }, lotur: { kl: 'yr-s-gr', led: 'gr' } };
+  const KL_BRAUT = { reikn: { kl: 'yr-s-am', led: 'am' }, daudir: { kl: 'yr-s-rd', led: 'rd' }, minni: { kl: 'yr-s-b2', led: 'bl' }, hunter: { kl: 'yr-s-gy', led: 'gy' }, lotur: { kl: 'yr-s-gr', led: 'gr' }, amber: { kl: 'yr-s-bl', led: 'bl' }, gleymt: { kl: 'yr-s-or', led: 'or' } };
   function klaraMal(k) {
     k = k || {};
     const B = [];
@@ -384,6 +384,16 @@
     }
     const lo = k.lotur;
     if (ok(lo) && fin(lo.lotur) && lo.lotur) B.push({ key: 'lotur', heiti: 'Lotur sem skrá í kúnnaminni', bu: lo.lotur - (lo.olokid || 0), alls: lo.lotur, eftir: lo.olokid || 0, v: 1 });
+    // 17.12.2026 (Agnar, JARVIS „Meginmarkmið — Skýrsluþekja 2026"): tvær af þeim brautum hingað — EKKI allar fimm
+    // (hinar þrjár — Rukkuð án skýrslu, Skýrsla án reiknings, Reikningur án skýrslu — eru annaðhvort of líkar
+    // „Reikningar í kerfið" að ofan eða sama tegund gloppu og „Skoðuð en engin skýrsla"). bu/alls hér er
+    // „staðir/félög ÁN þessarar sérstöku gloppu" — sama form og minni/hunter, svo talan fær alvöru framvindustiku
+    // í Brautirnar-listanum, ekki bara punkt í súlunni (eins og Dauðir hlekkir).
+    const sv = k.skyrsluvakt;
+    if (ok(sv) && fin(sv.amber_felog) && fin(sv.stadir_i_thjonustu) && sv.stadir_i_thjonustu)
+      B.push({ key: 'amber', heiti: 'Skoðuð en engin skýrsla', bu: Math.max(0, sv.stadir_i_thjonustu - sv.amber_felog), alls: sv.stadir_i_thjonustu, eftir: sv.amber_felog, v: 1 });
+    if (ok(sv) && fin(sv.gleymd_felog) && fin(sv.felog_i_thjonustu) && sv.felog_i_thjonustu)
+      B.push({ key: 'gleymt', heiti: 'Gleymd félög', bu: Math.max(0, sv.felog_i_thjonustu - sv.gleymd_felog), alls: sv.felog_i_thjonustu, eftir: sv.gleymd_felog, v: 1 });
     B.forEach(b => { b.pct = b.alls ? b.bu / b.alls : null; });
     const vigt = B.filter(b => b.pct != null);
     const pct = vigt.length ? vigt.reduce((s, b) => s + b.pct * b.v, 0) / vigt.reduce((s, b) => s + b.v, 0) : null;
