@@ -10,6 +10,19 @@
  * min-width 680 px og þrjá 220 px dálka, svo á 390 px gægist „Í VINN…“ út
  * fyrir skjáinn. Undir 700 px staflast dálkarnir.
  *
+ * 17.12.2026 (mælt 390 px): 337 (eldri, 30.08.2026) heldur ÁFRAM að setja
+ * `.cw-col{flex:0 0 280px;height:100%}` og `.cw-col-scroll{flex:1 1 auto;
+ * overflow-y:auto}` fyrir sína eigin hönnun — dálkar sem PANNA hlið við hlið.
+ * Sú hönnun er aldrei virk lengur (undirliggjandi `[style*="…1fr 1fr 1fr"]`
+ * passar ekki eftir að staflaKanban hér skrifar `1fr` eitt og sér), en
+ * reglurnar hennar standa samt eftir með FJÓRUM gervi-:not(#falsID) sem gefa
+ * þeim meiri sértækni en nokkurt venjulegt stílblað hér getur unnið á.
+ * Niðurstaðan: `.cw-col-scroll` fastlæst í flex:1 inni í `.cw-col` sem er
+ * `height:100%` af `auto`-foreldri — hringlaga útreikningur sem Chrome jafnar
+ * út í þrjú JÖFN spjöld (201px, sama tala óháð fjölda verka) í stað þess að
+ * hvert spjald fái sína réttu hæð. Aðeins JS-inline !important (staflaKanban)
+ * vinnur á þessu — bætt við hér fyrir `.cw-col` og `.cw-col-scroll`.
+ *
  * Aðeins ≤768 / ≤700. Borðtölva ósnert. 153/187 ósnert.
  */
 (function () {
@@ -74,10 +87,10 @@
 
   var KANBAN = [];
   function staflaKanban() {
-    var nodes = document.querySelectorAll('#view-counter [data-pe-kanban], #view-counter > div[style*="grid-template-columns"], #view-counter .cw-col');
+    var nodes = document.querySelectorAll('#view-counter [data-pe-kanban], #view-counter > div[style*="grid-template-columns"], #view-counter .cw-col, #view-counter .cw-col-scroll');
     if (window.innerWidth > 700) {
       KANBAN.forEach(function (el) {
-        ['grid-template-columns', 'min-width', 'width', 'max-width', 'overflow-x', 'height', 'padding-bottom', 'box-sizing'].forEach(function (p) {
+        ['grid-template-columns', 'min-width', 'width', 'max-width', 'overflow-x', 'height', 'padding-bottom', 'box-sizing', 'flex', 'overflow-y', 'max-height'].forEach(function (p) {
           el.style.removeProperty(p);
         });
       });
@@ -88,12 +101,42 @@
     // !important vinnur það, svo dálkarnir staflast á mjórri skjá.
     nodes.forEach(function (el) {
       if (KANBAN.indexOf(el) < 0) KANBAN.push(el);
+      // 17.12.2026 (mælt 390 px): .cw-col-scroll er eigið barn, ekki fangað í
+      // querySelectorAll-strengnum hér að ofan fyrr en nú — sett sér, ekki í
+      // sömu grein og .cw-col (min-width/width/max-width eiga ekki við hana).
+      if (el.classList.contains('cw-col-scroll')) {
+        // 337 (horizontal-pan hönnun, eldri) heldur henni flex:1 1 auto +
+        // overflow-y:auto með fjórum :not(#falsID) sértækni-brellum sem vinna
+        // allar venjulegar stílblaðsreglur. Staflað borð (524, þessi skrá) er
+        // YNGRA og vill að hvert spjald vaxi að eigin innihaldi á síðu sem
+        // skrunar sjálf — annars klemmist flex:1 ofan í núll/24px innri kassa
+        // og sýnir hálft-sýnilegt kort (mælt: Móttekin OG Tilbúin bæði föst í
+        // nákvæmlega sömu 201px óháð fjölda verka). Aðeins inline !important
+        // vinnur sértækni-brelluna.
+        el.style.setProperty('flex', 'none', 'important');
+        el.style.setProperty('overflow-y', 'visible', 'important');
+        el.style.setProperty('max-height', 'none', 'important');
+        return;
+      }
       el.style.setProperty('min-width', '0', 'important');
       el.style.setProperty('width', '100%', 'important');
       el.style.setProperty('max-width', '100%', 'important');
       if (el.classList.contains('cw-col')) {
         el.style.setProperty('padding-bottom', '132px', 'important');
         el.style.setProperty('box-sizing', 'border-box', 'important');
+        // Sama 337-árekstur: .cw-col fær þar flex:0 0 280px + height:100% —
+        // réttmætt þegar dálkarnir panna hlið við hlið, rangt þegar þeir
+        // staflast. height:100% af auto-foreldri leysist í hringlaga
+        // reikning sem browsers jafna út í þriðjunga af handahófi.
+        el.style.setProperty('flex', '0 1 auto', 'important');
+        el.style.setProperty('height', 'auto', 'important');
+        // height:auto eitt og sér DUGAR EKKI — grind-hlutir teygjast sjálfgefið
+        // (align-self:normal reiknast sem stretch) til að fylla línuna þegar
+        // hæðin er „auto", svo spjaldið helst klemmt í röðarhæðinni þrátt
+        // fyrir þetta. align-self:start slekkur á teygjunni svo spjaldið fái
+        // nákvæmlega sína eigin innihaldshæð (mælt: 201px → 235px fyrir eitt
+        // verk, hinar raðirnar hækka eftir sínum eigin fjölda).
+        el.style.setProperty('align-self', 'start', 'important');
         return;
       }
       el.style.setProperty('grid-template-columns', '1fr', 'important');
