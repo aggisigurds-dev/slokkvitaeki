@@ -87,8 +87,30 @@
   }
 
   /* ── smáhlutir ─────────────────────────────────────────────────────────────── */
-  const kort = (titill, haegri, inni, fotur) => '<div class="yr-k yr-lk6"><span class="yr-kl">' + esc(titill) + (haegri ? '<em>' + haegri + '</em>' : '') + '</span>' + inni +
-    (fotur ? '<span class="yr-kf">' + fotur + '</span>' : '') + '</div>';
+  // Litlar línu-teiknaðar íkonur í kortahausum (17.12.2026, Agnar: „aðeins meira töff og skipulagt") — sami stíll og
+  // .yr-ic annars staðar á röndinni (stroke=currentColor, 24×24 viðmið). Hreint skraut — engin merking í sjálfu sér.
+  const ICO = {
+    puls: '<path d="M3 12h3.2l1.8-5.5L12 19l2-9 1.6 2.5H21"/>',
+    kvittun: '<path d="M6 2.5h12v18.5l-2.5-1.7-2.5 1.7-2.5-1.7-2.5 1.7-2-1.7V2.5z"/><path d="M9 7.5h6M9 11h6M9 14.5h4"/>',
+    kort: '<rect x="2.3" y="5" width="19.4" height="14" rx="2.2"/><path d="M2.3 9.8h19.4"/>',
+    klukka: '<circle cx="12" cy="12.5" r="8.7"/><path d="M12 7.3v5.6l3.6 2.4"/>',
+    umslag: '<rect x="2.3" y="4.8" width="19.4" height="14.4" rx="2"/><path d="m3 6.6 9 7 9-7"/>',
+    endurtaka: '<path d="M20.5 12a8.5 8.5 0 1 1-2.8-6.3"/><path d="M20.8 2.6v5.4h-5.4"/>',
+    tengi: '<path d="M9 2.3v5.4M15 2.3v5.4M6.6 7.7h10.8v3a5.4 5.4 0 0 1-10.8 0v-3z"/><path d="M12 16.1v5.6"/>',
+    vel: '<rect x="2.3" y="3.2" width="19.4" height="6.6" rx="1.6"/><rect x="2.3" y="13.6" width="19.4" height="6.6" rx="1.6"/><path d="M6 6.5h.01M6 16.9h.01"/>',
+    db: '<ellipse cx="12" cy="5.3" rx="8" ry="2.7"/><path d="M4 5.3v13.4c0 1.5 3.6 2.7 8 2.7s8-1.2 8-2.7V5.3"/><path d="M4 12c0 1.5 3.6 2.7 8 2.7s8-1.2 8-2.7"/>',
+    bok: '<path d="M4.3 4.2h11a2 2 0 0 1 2 2v13.6H6.3a2 2 0 0 1-2-2V4.2z"/><path d="M7.8 9h6.5M7.8 12.8h6.5"/>',
+    skot: '<circle cx="12" cy="12" r="8.7"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4"/>',
+    folk: '<circle cx="12" cy="8" r="3.9"/><path d="M4.6 20.5c0-3.8 3.3-6.6 7.4-6.6s7.4 2.8 7.4 6.6"/>',
+    net: '<circle cx="5.3" cy="7" r="2.1"/><circle cx="18.7" cy="7" r="2.1"/><circle cx="12" cy="17.5" r="2.1"/><path d="M7 8.3 10.4 15.7M17 8.3 13.6 15.7"/>',
+    leit: '<circle cx="10.3" cy="10.3" r="6.6"/><path d="m20 20-4.3-4.3"/>',
+    bot: '<rect x="4.5" y="8.5" width="15" height="10" rx="2.6"/><path d="M12 8.5V5"/><circle cx="12" cy="3.6" r="1.1"/><path d="M8.5 13.2h.01M15.5 13.2h.01" stroke-width="2.6"/>',
+  };
+  const ic = n => ICO[n] ? '<svg class="yr-ic" viewBox="0 0 24 24">' + ICO[n] + '</svg>' : '';
+  // opt: { ic: 'lykill í ICO', cls: 'auka css klasi á kortið' } — valfrjálst, öll fyrri köll (4 viðföng) óbreytt.
+  const kort = (titill, haegri, inni, fotur, opt) => { opt = opt || {};
+    return '<div class="yr-k yr-lk6' + (opt.cls ? ' ' + opt.cls : '') + '"><span class="yr-kl">' + (opt.ic ? ic(opt.ic) : '') + esc(titill) + (haegri ? '<em>' + haegri + '</em>' : '') + '</span>' + inni +
+    (fotur ? '<span class="yr-kf">' + fotur + '</span>' : '') + '</div>'; };
   const omaeltKort = (titill, x) => kort(titill, '', '<span class="yr-ks">ómælt</span>', led('or') + esc((x && x.omaelt) || 'heimild svaraði ekki'));
   // Ein lína: ljós · heiti + undirlína · gildi hægra megin · (takki)
   const lina = (lit, heiti, undir, haegri, takki, titill) => '<div class="yr-li"' + (titill ? ' title="' + esc(titill) + '"' : '') + '>' + led(lit, LITNAFN[lit]) +
@@ -177,21 +199,21 @@
     const K = Array.isArray(g.keyrslur) ? g.keyrslur : null;
     const keyr = j => K ? K.find(x => x.job === j) : null;
     const keyrLina = (j, takki, id) => { const k = keyr(j); if (!k) return ''; const u = (id === 'payday-greitt' ? 'greiddar kröfur merktar · ' : '') + esc(k.aetlun) + (k.stada && !/^(success|ok)$/i.test(k.stada) ? ' · <u class="yr-lv">' + esc(k.stada) + '</u>' : ''); return lina(k.lit, id === 'payday-greitt' ? 'Payday greitt · Slökkvitæki' : esc(k.heiti), id ? samUndir(id, u) : u, hve(k.sidast), takki || ''); };
-    const lindirKort = (titill, inni, fotur) => L ? kort(titill, '', '<div class="yr-ll">' + inni + '</div>', fotur) : omaeltKort(titill, g.lindir);
+    const lindirKort = (titill, inni, fotur, icoKey, cls) => L ? kort(titill, '', '<div class="yr-ll">' + inni + '</div>', fotur, { ic: icoKey, cls: cls }) : omaeltKort(titill, g.lindir);
 
     const timar = lindirKort('Tímar, verk og efni',
       lindLina(lind('timavera'), samTakki('timavera'), 'timavera') + lindLina(lind('ajour'), hlekkur(BHS + '/#ajour', 'Opna', 'Ajour á ekkert API: brúartölvan sækir. Opna Ajour-síðuna í Brunahólfi.')) +
       lindLina(lind('redder'), hlekkur(BHS + '/#dagurinn', 'Opna', 'Redder er lesið af brúartölvunni og úr Drive. Opna Daginn í Brunahólfi.')),
-      led('gr') + 'Tímavera: skýið á 2 klst. fresti<s>|</s>Ajour og Redder: brúartölva');
+      led('gr') + 'Tímavera: skýið á 2 klst. fresti<s>|</s>Ajour og Redder: brúartölva', 'klukka');
     const st = samSt('kostnadur');
     const reikn = lindirKort('Reikningar og kröfur',
       lindLina(lind('invoices'), samTakki('payday-bh'), 'payday-bh') + lindLina(lind('payday-sl'), samTakki('payday-slokk'), 'payday-slokk') +
       keyrLina('payday-sync-cron', samTakki('payday-greitt', 'Merkja'), 'payday-greitt') +
       (sam() ? lina(st.villa ? 'rd' : 'gy', 'Kostnaður úr pósti', samUndir('kostnadur', 'viðhengi úr eldklar@ lesin og flokkuð'), st.tima ? hve(st.tima) : '', samTakki('kostnadur', 'Lesa')) : ''),
-      'Payday greitt og Kostnaður eru ekki í „Sækja allt"');
+      'Payday greitt og Kostnaður eru ekki í „Sækja allt"', 'kvittun');
     const banki = lindirKort('Banki og kort',
       lindLina(lind('bank'), '') + lindLina(lind('islandsbanki'), '') + lindLina(lind('teya'), ''),
-      hlekkur(BHS + '/#dagurinn', 'Setja inn yfirlit', 'Bankayfirlit og Teya-skýrslur eru settar inn sem skrá í Bókhaldi Brunahólfs. Opna Daginn.'));
+      hlekkur(BHS + '/#dagurinn', 'Setja inn yfirlit', 'Bankayfirlit og Teya-skýrslur eru settar inn sem skrá í Bókhaldi Brunahólfs. Opna Daginn.'), 'kort');
 
     const P = g.postholf || [];
     const D7 = Array.isArray(g.dagar) ? g.dagar : [];
@@ -203,7 +225,7 @@
       return lina(p.lit, esc(p.netfang), p.sam ? samUndir(p.sam, undir) : undir,
         '<span class="yr-lq">' + smasulur(p.dag, 'Póstar á dag síðustu 7 daga: ' + (p.dag || []).join(' · ') + ' (alls ' + n7 + ')') + '<small>' + (p.nyjast ? hve(p.nyjast) : (fin(p.aldur) ? p.aldur + ' d.' : '—')) + '</small></span>',
         p.sam ? samTakki(p.sam, 'Lesa') : '', 'Nýjasti póstur ' + hve(p.nyjast || p.lesid));
-    }).join('') + '</div>', 'Súlur: póstar á dag í 7 daga<s>|</s>Thunderbird-hólfin les brúin sjálf');
+    }).join('') + '</div>', 'Súlur: póstar á dag í 7 daga<s>|</s>Thunderbird-hólfin les brúin sjálf', { ic: 'umslag' });
 
     // Sjálfvirkar keyrslur: súlur á dag + þétt tafla (ljós · heiti · síðast). Enginn skrunlisti.
     const KD = Array.isArray(g.keyrslur_dag) ? g.keyrslur_dag : null;
@@ -216,13 +238,16 @@
             (kVill == null ? '' : '<span class="yr-kp ' + (kVill ? 'yr-r' : 'yr-g') + '">' + (kVill ? kVill + (kVill === 1 ? ' brást' : ' brugðust') : 'engin brást') + '</span>') + '</div>' +
             sulur(KD.map(x => x.n), KD.map(x => vikud(x.d)), { villur: KD.map(x => x.villur), eining: 'keyrslur', nuna: 'dagurinn ekki búinn', titlar: KD.map(x => vikud(x.d) + ' ' + dags(x.d + 'T12:00:00Z')) })
           : '<span class="yr-ks">' + led('gy') + 'Keyrslur á dag: ' + esc((g.keyrslur_dag && g.keyrslur_dag.omaelt) || 'ómælt') + '</span>') +
-        '<div class="yr-kt">' + K.map(k => '<span title="' + esc(k.heiti + ' · ' + k.aetlun + (k.hvar === 'brú' ? ' · brúartölva' : '') + ' · ' + (k.stada ? 'síðasta staða: ' + k.stada : 'engin keyrsla skráð')) + '">' + led(k.lit, LITNAFN[k.lit]) + '<b>' + esc(k.heiti) + '</b><em>' + stutt(k.sidast) + '</em></span>').join('') + '</div>', '');
+        '<div class="yr-kt">' + K.map(k => '<span title="' + esc(k.heiti + ' · ' + k.aetlun + (k.hvar === 'brú' ? ' · brúartölva' : '') + ' · ' + (k.stada ? 'síðasta staða: ' + k.stada : 'engin keyrsla skráð')) + '">' + led(k.lit, LITNAFN[k.lit]) + '<b>' + esc(k.heiti) + '</b><em>' + stutt(k.sidast) + '</em></span>').join('') + '</div>', '', { ic: 'endurtaka' });
     }
 
     // Gagnastaða: einn mælir yfir allt lagið + eitt ljós per atriði
     const allir = [].concat(L ? L.map(x => ({ lit: x.lit, t: x.heiti })) : [], P.map(x => ({ lit: x.lit, t: x.netfang })), K ? K.map(x => ({ lit: x.lit, t: x.heiti })) : []);
     const tel = lit => allir.filter(x => x.lit === lit).length, nGr = tel('gr'), nOr = tel('or'), nRd = tel('rd'), nGy = tel('gy');
     const elsta = L ? L.filter(x => fin(x.aldur)).sort((a, b) => b.aldur - a.aldur)[0] : null;
+    // 17.12.2026 (Agnar: „aðeins meira töff og skipulagt", en halda þétt): Gagnastaða er mikilvægasta kortið í
+    // laginu og fær gyllta rönd (.yr-k-top) + íkonu til að skera sig úr — en stendur áfram í 3-dálka röðinni svo
+    // hæðin vex ekki (full breidd var reynd og bætti 125 px hæð við án þess að bæta neinu við innihaldið).
     const stada = kort('Gagnastaða', allir.length + ' atriði vöktuð',
       brunnur(bogi(allir.length ? nGr / allir.length : null, nRd ? 'rd' : nOr ? 'or' : 'gr', allir.length ? Math.round(nGr / allir.length * 100) + '<small>%</small>' : '—', 'í lagi'),
         '<span class="yr-kn">' + nGr + '<small>/ ' + allir.length + '</small></span>' +
@@ -230,7 +255,7 @@
       stafli([{ n: nGr, kl: 'yr-s-gr', t: 'Í lagi' }, { n: nOr, kl: 'yr-s-am', t: 'Þarf að athuga' }, { n: nRd, kl: 'yr-s-rd', t: 'Stopp eða úrelt' }, { n: nGy, kl: 'yr-s-gy', t: 'Ómælt' }], 'Staða vaktaðra atriða') +
       skyring([{ led: 'gr', t: 'í lagi', n: nGr }, { led: 'or', t: 'athuga', n: nOr }, { led: 'rd', t: 'stopp', n: nRd }].concat(nGy ? [{ led: 'gy', t: 'ómælt', n: nGy }] : [])) +
       '<div class="yr-ll">' + (L ? ljosarod('Gagnalindir', L.map(x => ({ lit: x.lit, t: x.heiti }))) : '') + ljosarod('Pósthólf', P.map(x => ({ lit: x.lit, t: x.netfang }))) + (K ? ljosarod('Keyrslur', K.map(x => ({ lit: x.lit, t: x.heiti }))) : '') + '</div>',
-      'Eitt ljós per atriði · haltu yfir til að sjá heitið');
+      'Eitt ljós per atriði · haltu yfir til að sjá heitið', { ic: 'puls', cls: 'yr-k-top' });
 
     const gamalt = [].concat(L ? L.filter(x => x.lit === 'rd' || x.lit === 'or') : []).map(x => '<span class="yr-ach">' + led(x.lit) + '<b>' + esc(x.heiti) + '</b> ' + (fin(x.aldur) ? x.aldur + ' d.' : '') + '</span>').join('');
     const allt = sam() ? '<button type="button" class="yr-lb yr-lb-s' + (S.allt ? ' yr-lb-a' : '') + '" data-t5="yr-sam-allt"' + (S.allt || SAEKJA_ALLT.some(id => samSt(id).keyrir) ? ' disabled' : '') +
@@ -267,7 +292,7 @@
     return '<div class="yr-lbreid">' + kort('Bókhald · gangurinn ' + esc(b.ar), 'eftir upphæð',
       '<div class="yr-lb2">' + b.felog.map(felag).join('') + '</div>',
       led('gr') + 'tilbúið = útborgun með tengt skjal<s>|</s>sömu tölur og „Gangurinn" í Bókhaldi<s>|</s>' + (saga ? 'mælt daglega frá ' + esc(dags(null0.d + 'T12:00:00Z')) + ' · ' + saga.length + (saga.length === 1 ? ' mæling' : ' mælingar') : 'sagan náðist ekki') +
-      '<a class="yr-lnk" href="' + BHS + '/#bokhald" target="_blank" rel="noopener">Opna Bókhald ↗</a>') + '</div>';
+      '<a class="yr-lnk" href="' + BHS + '/#bokhald" target="_blank" rel="noopener">Opna Bókhald ↗</a>', { ic: 'bok' }) + '</div>';
   }
 
   // Gangur gagnagrunnsins (Agnar 11.12.2026: „gagnagrunnsflipann í þjónustuborð yfirlit … sýna ganginn á því að vinna
@@ -304,7 +329,7 @@
     return '<div class="yr-lbreid">' + kort('Gagnagrunnur · gangurinn', 'Stólpi → kerfi',
       '<div class="yr-lb2">' + vinstri + haegri + '</div>',
       led(tP != null && tP >= 90 ? 'gr' : 'or') + 'tengt = reikningur í kerfinu með skjal eða tæki tengt<s>|</s>gloppan er að mestu búðarsala sem var aldrei lesin inn — úttektir eru ~89 % inni' +
-      '<a class="yr-lnk" href="' + BHS + '/#gagnagrunnur" target="_blank" rel="noopener">Opna Gagnagrunn ↗</a>') + '</div>';
+      '<a class="yr-lnk" href="' + BHS + '/#gagnagrunnur" target="_blank" rel="noopener">Opna Gagnagrunn ↗</a>', { ic: 'db' }) + '</div>';
   }
 
   /* ── LAG 4: KLÁRA — allt sem á eftir að fylla inn til að klára kerfið ────────── */
@@ -388,7 +413,7 @@
 
     const cardA = '<div class="yr-lbreid">' + kort('Að klára kerfið', 'roll-up af Gögnum og Kerfi',
       '<div class="yr-lb2">' + hero + listi + '</div>',
-      led(plit) + 'allt sem á eftir að fylla inn til að klára kerfið · samsett úr gögnum sem eru þegar mæld') + '</div>';
+      led(plit) + 'allt sem á eftir að fylla inn til að klára kerfið · samsett úr gögnum sem eru þegar mæld', { ic: 'skot', cls: 'yr-k-top' }) + '</div>';
 
     // aðalbrautin fær stærsta spjaldið: reikningar í kerfið, per ár eins og Gagnagrunnur · gangurinn
     const r = B.find(x => x.key === 'reikn');
@@ -442,9 +467,14 @@
           (FL ? ' — að mestu búðarsölur (' + tala(FL.bud) + ', sleppum); úttektir eftir: ' + tala(FL.thj) + (FL.ofl ? ' · ' + tala(FL.ofl) + ' óflokkað ' + esc(FL.oflAr.join(', ')) : '') + ' · úttekt = lína Akstur eða Skýrslugerð'
               : ' (áætlað ' + tala(EFTIRthj) + ' þjónusta + ' + tala(EFTIRbud) + ' búðarsölur — flokkun náðist ekki)') +
           ' · 2026: ' + tala(NY) + ' búnir til beint í kerfinu' +
-        '<a class="yr-lnk" href="' + BHS + '/#gagnagrunnur" target="_blank" rel="noopener">Opna Gagnagrunn ↗</a>') + '</div>';
+        '<a class="yr-lnk" href="' + BHS + '/#gagnagrunnur" target="_blank" rel="noopener">Opna Gagnagrunn ↗</a>', { ic: 'kvittun' }) + '</div>';
     }
-    return '<div class="yr-grid yr-lg yr-lgs">' + cardA + cardB + heilleikiKort(k) + minniKort(k, maelt) + hunterKort(k) + agentarLoturKort(k) + '</div>';
+    // 17.12.2026 (Agnar: „aðeins meira töff og skipulagt"): þrjú síðustu kortin eru stuðningsgögn (kúnnaminni,
+    // sölulisti, agentar) — ein skil-lína aðskilur þau frá kjarnanum (cardA/cardB/heilleiki) fyrir ofan. Þrjú kort
+    // fylla 3-dálka röðina nákvæmlega — enginn auður reitur.
+    return '<div class="yr-grid yr-lg yr-lgs">' + cardA + cardB + heilleikiKort(k) +
+      '<span class="yr-glbl">Stuðningsgögn — kúnnaminni, sölulisti, agentar</span>' +
+      minniKort(k, maelt) + hunterKort(k) + agentarLoturKort(k) + '</div>';
   }
 
   // Heilleiki kúnnaskrár (Agnar 11.12.2026, #42–#44): hve margir af fyrirtækjunum í þjónustu hafa hvert atriði fyllt —
@@ -480,7 +510,7 @@
     const haegri = '<div class="yr-lbf">' + grp('Skjöl (Drive)', 'd') + '</div>';
     return '<div class="yr-lbreid">' + kort('Heilleiki kúnnaskrár', tala(d) + ' í þjónustu',
       '<div class="yr-lb2 yr-lb3">' + vinstri + midju + haegri + '</div>' + heilleikiListiHtml(),
-      led(litP(avg)) + 'hve margir af ' + tala(d) + ' fyrirtækjum í þjónustu hafa hvert atriði fyllt · smelltu á stiku til að sjá hverjir vantar') + '</div>';
+      led(litP(avg)) + 'hve margir af ' + tala(d) + ' fyrirtækjum í þjónustu hafa hvert atriði fyllt · smelltu á stiku til að sjá hverjir vantar', { ic: 'folk' }) + '</div>';
   }
   function heilleikiListiHtml() {
     const h = S.hl;
@@ -521,7 +551,7 @@
       lina(m.lit, 'Biðstofa', m.bid ? tala(m.bid) + ' í bið · samþykkt síðast ' + (dags(m.sidast_ur_bid) || '—') : 'ekkert bíður',
         m.bid && fin(m.elsti_dagar) ? kvLina(m.elsti_dagar + ' d.', m.elsti_dagar / 21, m.lit, [7 / 21, 14 / 21], 'Elsti kandídatinn hefur beðið í ' + m.elsti_dagar + ' daga. Gult eftir 7 daga, rautt eftir 14.') : '',
         hlekkur(BHS + '/jarvis.html', 'Samþykkja', 'Biðstofan er á Jarvis-síðunni: Minnið — Charlize')) +
-      '</div>', tala(m.faerslur) + ' kúnnafærslur<s>|</s>' + tala(m.ureltar) + ' úreltar · ' + tala(m.rangar) + ' rangar');
+      '</div>', tala(m.faerslur) + ' kúnnafærslur<s>|</s>' + tala(m.ureltar) + ' úreltar · ' + tala(m.rangar) + ' rangar', { ic: 'net' });
   }
   function hunterKort(k) {
     const h = k.hunter;
@@ -536,7 +566,7 @@
       '<div class="yr-fvs">' + framv('Netfang', h.netfang, h.alls) + framv('Tengiliður', h.tengilidur, h.alls) + framv('Næsta skref', h.naesta_skref, h.alls) +
         framv('Sími', h.simi, h.alls) + framv('Kennitala', h.kennitala, h.alls) + framv('Tengt félagi', h.tengt, h.alls, 'Aðilar sem eru tengdir við fyrirtæki í Bakendanum') + '</div>',
       Object.keys(h.stada || {}).sort((x, y) => h.stada[y] - h.stada[x]).map(s => esc(NAFN[s] || s) + ' ' + h.stada[s]).join(' · ') +
-      '<button type="button" class="yr-lnk" data-t5="yr-fara" data-to="hunter">Opna ›</button>');
+      '<button type="button" class="yr-lnk" data-t5="yr-fara" data-to="hunter">Opna ›</button>', { ic: 'leit' });
   }
   function agentarLoturKort(k) {
     const u = k.utgafur && k.utgafur.bh, a = k.agentar, lo = k.lotur;
@@ -552,16 +582,17 @@
         : lina('gy', 'Lotur', esc((lo && lo.omaelt) || 'náðist ekki'), 'ómælt', '')) +
       (ok(u) ? lina('gr', 'Brunahólf í loftinu', 'commit ' + esc(u.commit || '?'), hve(u.time), '') : lina('gy', 'Brunahólf í loftinu', esc((u && u.omaelt) || 'náðist ekki'), 'ómælt', '')) +
       '</div>', (ok(a) ? 'agentaskráin uppfærð ' + hve(a.nyjast) : '') +
-      '<a class="yr-lnk" href="' + BHS + '/#jarvis" target="_blank" rel="noopener" title="J.A.R.V.I.S. í Brunahólfi: Agentanetið, skipanahólfið, lotur, göt og Biðstofan">Agentanetið ↗</a>');
+      '<a class="yr-lnk" href="' + BHS + '/#jarvis" target="_blank" rel="noopener" title="J.A.R.V.I.S. í Brunahólfi: Agentanetið, skipanahólfið, lotur, göt og Biðstofan">Agentanetið ↗</a>', { ic: 'bot' });
   }
 
   // Claude-skipanirnar á agentaborðinu í Jarvis (Agnar 13.12.2026: „setja síðan link af borðinu inn á þjónustuborð Agnar inní
   // yfirlitsgluggann þar sem tengingarnar eru"). Stendur líka þegar tengingarnar mælast ekki — hlekkurinn þarf engin gögn.
   const CLAUDE_SKIPANIR = hlekkur(BHS + '/jarvis.html#claude-skipanir', 'Claude-skipanir', 'Það sem þú skrifar í Claude-lotu og hvernig það er ræst: /improve, /cli-anything, teymin, skills og agentar');
   function kerfiHtml(k, maelt) {
-    // Tengingar: bogamælir + þjónusturnar sem ljós
+    // Tengingar: mikilvægasta kortið í laginu (er kerfið í lagi?) — fær gyllta rönd + íkonu (sama meðferð og
+    // Gagnastaða í Gögnum) en stendur áfram þröngt í 3-dálka röðinni svo hæðin vex ekki (17.12.2026).
     let teng;
-    if (!ok(k.tengingar)) teng = kort('Tengingar', '', '<span class="yr-ks">ómælt</span>', led('or') + esc((k.tengingar && k.tengingar.omaelt) || 'heimild svaraði ekki') + '<s>|</s>' + CLAUDE_SKIPANIR);
+    if (!ok(k.tengingar)) teng = kort('Tengingar', '', '<span class="yr-ks">ómælt</span>', led('or') + esc((k.tengingar && k.tengingar.omaelt) || 'heimild svaraði ekki') + '<s>|</s>' + CLAUDE_SKIPANIR, { ic: 'tengi', cls: 'yr-k-top' });
     else {
       const t = k.tengingar, alls = t.i_lagi + t.athuga + t.nidri;
       const ekki = t.thjonustur.filter(x => x.lit === 'rd' || x.lit === 'or');
@@ -571,7 +602,7 @@
         '<div class="yr-ll">' + ekki.map(x => lina(x.lit, esc(x.heiti), esc(x.skyring || x.hopur || ''), x.profad ? 'prófað ' + hve(x.profad) : 'aldrei prófað',
           x.prof ? '<button type="button" class="yr-lb' + (S.prof[x.id] ? ' yr-lb-a' : '') + '" data-t5="yr-prof" data-id="' + esc(x.id) + '"' + (S.prof[x.id] ? ' disabled' : '') + ' title="Prófa þessa einu tengingu núna (kallar á þjónustuna)">' + (S.prof[x.id] ? 'Prófa…' : 'Prófa') + '</button>' : '')).join('') +
         '<div class="yr-ld">' + t.thjonustur.filter(x => x.lit === 'gr' || x.lit === 'gy').map(x => '<span title="' + esc(x.heiti + ' — ' + (x.skyring || LITNAFN[x.lit])) + '">' + led(x.lit) + esc(String(x.heiti).split('@')[0].slice(0, 30)) + '</span>').join('') + '</div></div>',
-        hlekkur(BHS + '/kerfisheilsa.html', 'Kerfisheilsa', 'Allar tengingar og lyklar, með leiðbeiningum') + CLAUDE_SKIPANIR + (t.a_ekki_vid ? '<s>|</s>' + t.a_ekki_vid + ' á ekki við' : ''));
+        hlekkur(BHS + '/kerfisheilsa.html', 'Kerfisheilsa', 'Allar tengingar og lyklar, með leiðbeiningum') + CLAUDE_SKIPANIR + (t.a_ekki_vid ? '<s>|</s>' + t.a_ekki_vid + ' á ekki við' : ''), { ic: 'tengi', cls: 'yr-k-top' });
     }
     // Vélar: tími frá lífsmarki á lograkvarða (mínúta … mánuður) með mörkunum 90 mín. og sólarhringur
     let vel;
@@ -582,7 +613,7 @@
       const MAXM = 43200, lf = m => Math.log(1 + Math.max(0, m)) / Math.log(1 + MAXM);
       vel = kort('Vélar', lif + ' / ' + k.velar.length + ' í sambandi', '<div class="yr-ll yr-ll2">' + k.velar.map(v => lina(v.lit, esc(v.vel), esc(v.heimild === 'heartbeat' ? (v.athugasemd || 'lífsmark') : 'sést aðeins í lotuskrá'),
         fin(v.aldur_min) ? kvLina(aldur(v.aldur_min), lf(v.aldur_min), v.lit, [lf(90), lf(1440)], 'Tími frá síðasta lífsmarki. Grænt að 90 mín., gult að sólarhring.') : '—', '')).join('') + '</div>',
-        'Kvarði: tími frá lífsmarki<s>|</s>grænt ≤ 90 mín. · gult ≤ sólarhringur');
+        'Kvarði: tími frá lífsmarki<s>|</s>grænt ≤ 90 mín. · gult ≤ sólarhringur', { ic: 'vel' });
     }
     // Gagnagrunnur: svartími á kvarða 0–3000 ms (mörkin 800 og 2500 eru þau sömu og ljósið notar)
     let gr;
@@ -597,7 +628,7 @@
         (g.afrit ? lina(g.afrit.lit, 'Afrit gagna', 'á hverri nóttu kl. 03:00', hve(g.afrit.sidast), '') : lina('gy', 'Afrit gagna', 'keyrsluskráin náðist ekki', 'ómælt', '')) +
         (ok(v) ? lina(v.nytt ? 'or' : 'gr', 'Villuvakt', tala(v.atvik) + ' atvik á 7 dögum', tala(v.opnar) + ' óleystar' + (v.nytt ? ' · ' + v.nytt + ' nýjar' : ''), hlekkur(BHS + '/kerfisheilsa.html', 'Opna', 'Villuvaktin er efst í Kerfisheilsu'))
           : lina('gy', 'Villuvakt', esc((v && v.omaelt) || 'náðist ekki'), 'ómælt', '')) +
-        '</div>', led(glit) + 'mælt frá þjóni kl. ' + esc(klukka(maelt)));
+        '</div>', led(glit) + 'mælt frá þjóni kl. ' + esc(klukka(maelt)), { ic: 'db' });
     }
     // 13.12.2026: „er kerfið í lagi" fyrst (tengingar, gagnagrunnur, vélar), framvinduspjöldin (gangurinn) á eftir.
     return '<div class="yr-grid yr-lg yr-lgs">' + teng + gr + vel + bokhaldHtml(k.bokhald) + gagnagrunnurHtml(k.gagnagrunnur) + '</div>';
@@ -687,17 +718,25 @@
   function css() {
     return [
       // þrír dálkar á tölvu (listar þurfa breidd), tveir á spjaldtölvu, einn á síma
-      '.yr-grid.yr-lg{grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}',
+      '.yr-grid.yr-lg{grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:8px}',
       '.yr-grid.yr-lgs{align-items:start}',   /* Kerfi + Klára: spjöld teygjast ekki — ekkert dautt svæði undir stuttu spjaldi (Agnar #39) */
       '.yr-grid.yr-lg5{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,.9fr) minmax(0,1.15fr) minmax(0,1.2fr)}',
       '.yr-lw{transform-origin:50% 0}',
       '.yr-lw-snu{animation:yr-lag-snu .26s ease-out both}@keyframes yr-lag-snu{from{transform:perspective(1400px) rotateX(-70deg);opacity:0}to{transform:none;opacity:1}}',
       '@media (prefers-reduced-motion: reduce){.yr-lw-snu{animation:none}}',
-      '.yr-lk6{gap:9px}.yr-lk6 .yr-kn{font-size:27px}',
-      '.yr-ll{display:flex;flex-direction:column;gap:5px;min-width:0}',
-      '.yr-ll.yr-ll2{display:grid;grid-template-columns:1fr 1fr;gap:5px 16px;align-items:start}',   /* Vélar: 2 dálkar svo háa spjaldið verði ekki hærra en Tengingar/Gagnagrunnur — drepur dauða bilið (Agnar #41) */
+      '.yr-lk6{gap:6px;padding:11px 13px 9px}.yr-lk6 .yr-kn{font-size:26px}',
+      // íkona í kortahaus (17.12.2026): sama .yr-ic grunnstíll, aðeins minni og með sama appelsínugula ljóma og hitt merkið
+      '.yr-kl .yr-ic{width:14px;height:14px;flex:none}',
+      // „mikilvægasta kortið" í laginu (Gagnastaða/Tengingar) — mjó gyllt rönd efst, sami hreimur og málmhausinn (.yr-mb::after)
+      '.yr-k-top{box-shadow:inset 0 1px 0 rgba(255,255,255,.24),inset 0 0 0 1px rgba(255,176,102,.3),inset 0 -1px 0 rgba(0,0,0,.55),0 0 0 1px rgba(0,0,0,.5),0 16px 26px -14px rgba(0,0,0,.95),0 0 28px -14px rgba(255,138,31,.5)}',
+      '.yr-k-top::before{content:"";position:absolute;left:14px;right:14px;top:0;height:2px;border-radius:2px;background:linear-gradient(90deg,#ffb066,#ff6702 55%,rgba(255,103,2,0));box-shadow:0 0 12px rgba(255,103,2,.55)}',
+      // þröng flokka-skil milli hópa korta (sjá klaraHtml — „Stuðningsgögn")
+      '.yr-glbl{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin:2px 2px -2px;font-size:10.5px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:#93aad0}',
+      '.yr-glbl::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(160,190,235,.4),rgba(160,190,235,0))}',
+      '.yr-ll{display:flex;flex-direction:column;gap:4px;min-width:0}',
+      '.yr-ll.yr-ll2{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;align-items:start}',   /* Vélar: 2 dálkar svo háa spjaldið verði ekki hærra en Tengingar/Gagnagrunnur — drepur dauða bilið (Agnar #41) */
       '.yr-ll-t{max-height:268px;overflow:auto;padding-right:2px}',
-      '.yr-li{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:9px;min-height:40px;padding:5px 8px 5px 10px;border-radius:10px;background:rgba(0,8,22,.45);box-shadow:inset 0 1px 3px rgba(0,0,0,.7),0 1px 0 rgba(255,255,255,.08)}',
+      '.yr-li{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:9px;min-height:36px;padding:4px 8px 4px 10px;border-radius:9px;background:rgba(0,8,22,.45);box-shadow:inset 0 1px 3px rgba(0,0,0,.7),0 1px 0 rgba(255,255,255,.08)}',
       '.yr-lt{display:flex;flex-direction:column;min-width:0}',
       '.yr-lt b{font-size:13px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
       '.yr-lt i{font-style:normal;font-size:11.5px;color:#a9b8d0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
@@ -719,7 +758,7 @@
       '.yr-kv i{--c:#4ade80;position:absolute;top:50%;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,var(--c) 55%);box-shadow:0 0 0 1.5px rgba(0,8,22,.9),0 0 8px var(--c)}',
       '.yr-lq{display:inline-flex;align-items:center;gap:8px}.yr-lq .yr-kv{width:58px}.yr-lq small{min-width:34px;font-size:12px;color:#dbe6f6;text-align:right;white-space:nowrap}',
       '.yr-kvs{padding:2px 6px 0}.yr-kvs .yr-kv{height:10px}.yr-kvs .yr-kv i{width:15px;height:15px;margin:-7.5px 0 0 -7.5px}.yr-kvs .yr-ax{margin-top:3px}',
-      '.yr-lch{display:flex;flex-direction:column;gap:3px}.yr-lch .yr-bars{height:46px;gap:6px}.yr-lch .yr-mo{gap:6px}.yr-lch .yr-mo b{font-size:11.5px}',
+      '.yr-lch{display:flex;flex-direction:column;gap:3px}.yr-lch .yr-bars{height:40px;gap:6px}.yr-lch .yr-mo{gap:6px}.yr-lch .yr-mo b{font-size:11.5px}',
       '.yr-bv{position:absolute;left:50%;top:-2px;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:#f87171;box-shadow:0 0 6px #f87171;z-index:2}',
       '.yr-lyf{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#a9b8d0}',
       '.yr-sp{display:inline-flex;align-items:flex-end;gap:2px;height:20px;padding:0 1px;border-bottom:1px solid rgba(255,255,255,.16)}.yr-sp i{display:block;width:5px;border-radius:2px 2px 0 0;background:linear-gradient(180deg,#a9bbd8,#5a7198)}.yr-sp .yr-nu{background:linear-gradient(180deg,#ffb066,#e85d00);box-shadow:0 0 6px -1px rgba(255,103,2,.9)}',
@@ -727,8 +766,8 @@
       '.yr-lsk{display:flex;flex-wrap:wrap;gap:3px 14px;font-size:12px;color:#b8c6dd}.yr-lsk span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.yr-lsk b{font-weight:600;color:#fff}.yr-lsk .yr-led{width:7px;height:7px}',
       '.yr-lr2{display:grid;grid-template-columns:86px minmax(0,1fr) auto;align-items:center;gap:8px;min-height:26px;padding:3px 10px;border-radius:9px;background:rgba(0,8,22,.45);box-shadow:inset 0 1px 3px rgba(0,0,0,.7),0 1px 0 rgba(255,255,255,.08);font-size:12px;color:#b8c6dd}',
       '.yr-lrd{display:flex;flex-wrap:wrap;gap:5px}.yr-lrd .yr-led{width:9px;height:9px}.yr-lr2 b{font-size:13px;font-weight:600;color:#fff}.yr-lr2 small,.yr-fv small{font-weight:500;color:#a9b8d0}',
-      '.yr-kt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 6px}',
-      '.yr-kt span{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:7px;min-height:25px;padding:2px 8px;border-radius:8px;background:rgba(0,8,22,.45);box-shadow:inset 0 1px 3px rgba(0,0,0,.7),0 1px 0 rgba(255,255,255,.08);font-size:11.5px}',
+      '.yr-kt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 5px}',
+      '.yr-kt span{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:7px;min-height:22px;padding:2px 7px;border-radius:8px;background:rgba(0,8,22,.45);box-shadow:inset 0 1px 3px rgba(0,0,0,.7),0 1px 0 rgba(255,255,255,.08);font-size:11.5px}',
       '.yr-kt b{font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.yr-kt em{font-style:normal;color:#a9b8d0;white-space:nowrap}.yr-kt .yr-led{width:7px;height:7px}',
       '.yr-fvs{display:flex;flex-direction:column;gap:6px}.yr-fv{display:grid;grid-template-columns:86px minmax(0,1fr) 58px;align-items:center;gap:9px;font-size:12px;color:#b8c6dd}.yr-fv b{font-weight:600;color:#fff;text-align:right;white-space:nowrap}',
       '.yr-fv .yr-bar{height:8px}.yr-bar-gr i{background:linear-gradient(90deg,#16a34a,#86efac)}',
@@ -749,16 +788,16 @@
       '.yr-kf .yr-lnk{flex:none;text-decoration:none}',
       // bókhaldsspjaldið spannar alla röðina; félögin tvö hlið við hlið
       '.yr-lbreid{grid-column:1 / -1;display:flex}.yr-lbreid>.yr-k{flex:1;min-width:0}',
-      '.yr-lb2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.yr-lbf{display:flex;flex-direction:column;gap:8px;min-width:0;padding:10px 12px;border-radius:12px;background:rgba(0,8,22,.3);box-shadow:inset 0 0 0 1px rgba(160,190,235,.14)}',
+      '.yr-lb2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.yr-lbf{display:flex;flex-direction:column;gap:6px;min-width:0;padding:9px 11px;border-radius:12px;background:rgba(0,8,22,.3);box-shadow:inset 0 0 0 1px rgba(160,190,235,.14)}',
       '.yr-lbh{display:flex;align-items:baseline;gap:10px;font-size:14px;font-weight:600;color:#fff}.yr-lbh em{margin-left:auto;font-style:normal;font-size:11.5px;font-weight:500;color:#a9b8d0;white-space:nowrap}',
-      '.yr-lbks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}',
-      '.yr-lbk{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:1px 7px;padding:6px 9px;border-radius:9px;background:rgba(0,8,22,.45);box-shadow:inset 0 1px 3px rgba(0,0,0,.7),0 1px 0 rgba(255,255,255,.08)}',
+      '.yr-lbks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}',
+      '.yr-lbk{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:1px 7px;padding:5px 8px;border-radius:9px;background:rgba(0,8,22,.45);box-shadow:inset 0 1px 3px rgba(0,0,0,.7),0 1px 0 rgba(255,255,255,.08)}',
       '.yr-lbk i{font-style:normal;font-size:11.5px;color:#b8c6dd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.yr-lbk b{grid-column:2;font-size:17px;font-weight:600;line-height:1.1;color:#fff}.yr-lbk small{grid-column:2;font-size:11px;color:#a9b8d0}.yr-lbk .yr-led{width:8px;height:8px}',
       '.yr-s-b2{background:linear-gradient(180deg,#a9c6ff,#3b6fd6);box-shadow:inset 0 1px 0 rgba(225,236,255,.6),0 0 8px rgba(91,143,240,.7)}',
       '.yr-lars .yr-sp{align-self:flex-start;height:18px}',
       '@container yr (max-width: 1150px){.yr-lbks{grid-template-columns:repeat(2,minmax(0,1fr))}}',
       '.yr-lf{grid-template-columns:minmax(0,1fr) auto}.yr-lfh{justify-content:flex-end}',
-      '.yr-lm{display:flex;align-items:center;gap:8px;padding:0 18px 12px;font-size:11.5px;color:#a9b8d0}',
+      '.yr-lm{display:flex;align-items:center;gap:8px;padding:0 18px 10px;font-size:11.5px;color:#a9b8d0}',
       // 13.12.2026: „Gamalt eða úrelt" stendur efst í Gögnum — allt sést (brotnar í línur, ekkert dofnar út)
       '.yr-lf{padding-bottom:10px}.yr-lf .yr-fl{height:auto;min-height:44px;padding-top:6px;padding-bottom:6px}.yr-lf .yr-rail{flex-wrap:wrap;overflow:visible;-webkit-mask-image:none;mask-image:none}',
       '.yr-fvs-l .yr-fv{grid-template-columns:clamp(112px,36%,168px) minmax(0,1fr) 66px}.yr-fvs-l .yr-fv>span:first-child{white-space:normal;overflow-wrap:anywhere;line-height:1.25}',
@@ -779,5 +818,5 @@
     ].join('\n');
   }
 
-  window.YfirsynLog = { html, css, smellur, load, ljos, athygli, S, version: '2026-12-14a' };
+  window.YfirsynLog = { html, css, smellur, load, ljos, athygli, S, version: '2026-12-17a' };
 })();
