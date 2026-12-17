@@ -406,7 +406,7 @@ test('103: texti sem komst ekki upp (p=1) bíður staðfests lesturs og fer svo 
   assert.equal(await A.linuVista('SN-1', 'skrifað án nets'), false);
   sima.nettengt = true;                              // net komið, lestur ekki staðfestur enn
   A.linuFlytja(); await lotu();
-  assert.equal(sima.vistanir, 1, 'bara fyrsta tilraunin');
+  assert.equal(sima.vistanir, 0, 'engin tilraun fyrr en lestur þjónsins er staðfestur (netvörður 17.12.2026)');
   assert.equal(srv.settings.verkstaedi_linunotur, undefined);
   sima.saekja(); A.linuFlytja(); await lotu();
   assert.equal(srv.settings.verkstaedi_linunotur['SN-1'].t, 'skrifað án nets');

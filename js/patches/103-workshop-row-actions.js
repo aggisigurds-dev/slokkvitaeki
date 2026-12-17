@@ -471,9 +471,9 @@
     const ts = Date.now();
     linuSetjaStadbundna(serial, texti, 1, ts);
     const AS = window.AppSettings;
-    if (!(AS && AS.save && AS.isLoaded && AS.isLoaded())) return Promise.resolve(false);
+    if (!(AS && AS.save && AS.isLoaded && AS.isLoaded() && AS.serverRead && AS.serverRead())) return Promise.resolve(false);   // ósend (p=1) bíður þar til lestur er staðfestur
     const p = {}; p[LINU_SRV] = {}; p[LINU_SRV][serial] = { t: texti, ts: ts };
-    return Promise.resolve(AS.save(p)).then(ok => {
+    return Promise.resolve((AS.saveHrátt || AS.save).call(AS, p)).then(ok => {
       if (ok === false) return false;
       linuKvitta(serial, texti, texti, ts);
       return true;
@@ -493,7 +493,8 @@
         const f = linuSrv(serial);
         if (l.p) {                                                // skrifað hér og ekki staðfest af þjóninum
           if (f && f.t === l.t) { linuSetjaStadbundna(serial, l.t, 0, l.ts); return; }
-          upp[serial] = { t: l.t, ts: l.ts || Date.now() };
+          if (f && l.t.indexOf(f.t) < 0 && (+f.ts || 0) > (l.ts || 0)) upp[serial] = { t: f.t + '\n\n' + l.t, ts: Date.now() };   // nýrri texti annars staðar: hann helst, minn bætist aftan við
+          else upp[serial] = { t: l.t, ts: l.ts || Date.now() };
         } else if (!f) {                                          // gamall texti, þjónninn á ekkert → flytja
           upp[serial] = { t: l.t, ts: Date.now() };
         } else if (f.t === l.t || f.t.indexOf(l.t) >= 0) {        // þjónninn á hann þegar
@@ -505,7 +506,7 @@
       });
       if (!Object.keys(upp).length) return;
       const p = {}; p[LINU_SRV] = upp;
-      Promise.resolve(AS.save(p)).then(ok => { if (ok !== false) Object.keys(upp).forEach(sn => linuKvitta(sn, adur[sn], upp[sn].t, upp[sn].ts)); }, () => {});
+      Promise.resolve((AS.saveHrátt || AS.save).call(AS, p)).then(ok => { if (ok !== false) Object.keys(upp).forEach(sn => linuKvitta(sn, adur[sn], upp[sn].t, upp[sn].ts)); }, () => {});
     } catch (_) {}
   }
 

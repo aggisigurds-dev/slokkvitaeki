@@ -83,7 +83,7 @@
       Object.keys(kv).forEach(id => { if (b[id] === kv[id]) { delete b[id]; br = true; } });
       if (br) skrifaBid(b);
     };
-    try { Promise.resolve(AppSettings.save(p)).then(kvitta, () => {}); } catch (_) {}
+    try { Promise.resolve((AppSettings.saveHrátt || AppSettings.save).call(AppSettings, p)).then(kvitta, () => {}); } catch (_) {}   // beint skrif: ósend færsla bíður í útboxinu (ekki endurspilun á gömlu patchi sem gæti vakið eytt atriði)
   }
   function saveWatch(list) {
     const adur = loadWatch();
