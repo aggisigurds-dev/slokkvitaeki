@@ -128,7 +128,7 @@
       // qty > 1. Eitt smell býr til QR-form raðnúmer fyrir öll tæki sem eru
       // tóm — sparar 9 smelli fyrir 10× sömu hleðslu.
       const bulkBtn = (_rowCount > 1)
-        ? '<button class="_cup-bulk" data-line="' + lineIdx + '" type="button" title="Búa til Ræðnúmer fyrir öll tóm" style="padding:5px 11px;background:#dcfce7;color:#166534;border:1px solid #86efac;border-radius:6px;cursor:pointer;font:inherit;font-size:11px;font-weight:700">✨ Auto-fylla öll</button>'
+        ? '<button class="_cup-bulk" data-line="' + lineIdx + '" type="button" title="Búa til raðnúmer fyrir öll tóm" style="padding:5px 11px;background:#dcfce7;color:#166534;border:1px solid #86efac;border-radius:6px;cursor:pointer;font:inherit;font-size:11px;font-weight:700">✨ Auto-fylla öll</button>'
         : '';
       return '' +
         '<div style="border:1px solid #e2e8f0;border-radius:8px;padding:12px 14px;margin-bottom:10px;background:#fff">' +

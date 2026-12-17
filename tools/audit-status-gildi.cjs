@@ -61,9 +61,11 @@ const H = { apikey: KEY, Authorization: 'Bearer ' + KEY };
 // Mælt um leið: Stilling ehf. (1825) á EINGÖNGU tvö 'loaned' tæki og hverfur úr hverri sía sem þrengir á 'active' —
 // 13 félög eru í þeirri stöðu. Kóðaskönnunin hér að neðan fann enga slíka síu, og það er skilyrðið fyrir að taka
 // gildið inn: þekkt gildi má aldrei þýða að sían megi þrengjast aftur.
-const THEKKT = new Set(['active', 'urelt', 'Í lagi', 'ok', 'loaned']);
+// 16.12.2026: 'onytt' (dæmt ónýtt, stöðuval tækis) bættist við og telst úr notkun — síurnar og v_uttaeki_fid_rollup
+// sleppa því, sama og netlify/functions/_trio-rok.cjs gerði þegar.
+const THEKKT = new Set(['active', 'urelt', 'onytt', 'Í lagi', 'ok', 'loaned']);
 // Gildi sem þýða „úr notkun". Allt annað telst í notkun.
-const UR_NOTKUN = new Set(['urelt']);
+const UR_NOTKUN = new Set(['urelt', 'onytt']);
 
 // ── Kóðaskönnun ────────────────────────────────────────────────────────────
 // Síur á 'active': PostgREST (`status=eq.active`), supabase-js (`.eq('status',

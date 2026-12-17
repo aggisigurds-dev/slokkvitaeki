@@ -195,7 +195,8 @@ test('190 er tengt við Merkja og keyra: eigið eintak (verkstaedi / fyrirtaeki_
   assert.match(st, /teikna: \(\) => \{ const v = viewEl\(\); if \(v && v\.classList\.contains\('active'\)\) render\(\); \},/, 'teiknar aðeins virka sýn');
   assert.match(st, /opna: \(id\) => openCompany\(id\),/);
   // Teljarinn stendur ofan við listana; smellir á mk-* fara til eintaksins og stöðva bólun (spjaldið má ekki opnast).
-  assert.match(SRC, /\n      mkBar\(\) \+ dagskraDrawer \+ buidDrawer \+ body \+ '<\/div>';/);
+  // 16.12.2026: Vinnublöð-sían skiptir listunum út fyrir yfirlitið vbBord — Merkja og keyra-teljarinn (mkBar) stendur áfram á undan listunum.
+  assert.match(SRC, /\n      \(_vbSia \? vbBord\(_vinnslaRaw, _dagskraRaw, _buidRaw\) : mkBar\(\) \+ dagskraDrawer \+ buidDrawer \+ body\) \+ '<\/div>';/);
   assert.match(SRC, /v\.querySelectorAll\('\[data-t5\^="mk-"\]'\)\.forEach\(el => el\.addEventListener\('click', e => \{ e\.stopPropagation\(\); const m = mkv\(\); if \(m\) m\.smellur\(el, e\); \}\)\);/);
   // Öll þrjú spjaldaútlitin (listi, spjöld, breitt) bera merkið í takkaröðinni og gluggann undir henni.
   for (const f of ['vinnslaActs', 'spjActs', 'vinnslaActsWide']) {
@@ -352,4 +353,42 @@ test('loadSkodud: fetchAll vantar → sama leið og bilun, ekkert kastast út', 
   const { api, timar } = sokn(DB);
   await api.loadSkodud();
   assert.equal(api.kort(), null); assert.equal(timar[0].ms, 2000);
+});
+
+/* 17.12.2026 (Agnar, skjáskot): „Þegar með úttektarskýrslu + reikning“ stóð ofan á „engin skýrsla 2026“.
+ * Viðvörunin las viðhengin og giskaði eftir skráarnafni, svo brunakerfis-gögn töldust slökkvitækjaúttekt. */
+function ur190buckets({ vidhengi = [], skjol = null, reikStadir = [], krofur = [] }) {
+  const b = SRC.match(/\n  function buckets\(\) \{[\s\S]*?\n  \}/);
+  assert.ok(b, 'náði ekki buckets() úr 190');
+  // Gömlu viðhengja-hjálpararnir eru teknir með séu þeir til, svo prófið mæli sömu hegðun og skráin.
+  const hjalp = ['docYearOf', 'docKindOf', 'hasFullDocs']
+    .map((n) => (SRC.match(new RegExp('\\n  function ' + n + '\\([\\s\\S]*?\\n  \\}')) || [''])[0]).join('\n');
+  return new Function('window', 'CompanyAttachments', 'Companies', 'curYear', 'curMonth', '_yearDocs', '_reikStadir', '_krafaCoIds', [
+    'let _reikCoIds = new Set(); const STEPS_META_KEY = "steps_meta_2026"; const _skodByCo = null, _pdByCo = null, _verkstByCo = null;',
+    'const arsMap = () => ({ "200": { field_inspected_year: 2026 } }); const arsInfo = () => ({}); const effSteps = () => ({});',
+    hjalp, b[0], 'return buckets();'].join('\n'));
+}
+const keyraBuckets = (o) => {
+  const co = { id: 200, nafn: 'Hótel', er_i_thjonustu: true };
+  const Companies = { list: [co] };
+  const CompanyAttachments = { list: () => o.vidhengi || [] };
+  return ur190buckets(o)({ Companies, CompanyAttachments }, CompanyAttachments, Companies, AR, 12,
+    o.skjol ? new Map([['200', o.skjol]]) : new Map(), new Set(o.reikStadir || []), new Set(o.krofur || []));
+};
+
+test('viðvörunin „skýrsla + reikningur“: brunakerfis-viðhengi telja ekki sem slökkvitækjaúttekt', () => {
+  const vidhengi = [
+    { kind: 'brunakerfi', year: '2026', name: 'Hótel - 2026 - brunakerfi-skoðunarskýrsla.pdf' },
+    { kind: 'reikningur', year: '2026', name: 'Hótel - 2026 - R-000001 - #200.pdf' },
+  ];
+  const out = keyraBuckets({ vidhengi });
+  assert.equal(out.vinnsla.length, 1);
+  assert.equal(out.vinnsla[0].doneDocs, false);
+});
+
+test('viðvörunin kemur þegar skýrsla OG úttektarreikningur ársins eru í sömu gögnum og kortið sýnir', () => {
+  assert.equal(keyraBuckets({ skjol: { skyrsla: { doc_type: 'uttektarskyrsla' }, reik: { doc_type: 'reikningur' } } }).vinnsla[0].doneDocs, true);
+  assert.equal(keyraBuckets({ skjol: { skyrsla: { doc_type: 'uttektarskyrsla' }, reik: null }, krofur: ['200'] }).vinnsla[0].doneDocs, true);
+  assert.equal(keyraBuckets({ skjol: { skyrsla: { doc_type: 'uttektarskyrsla' }, reik: null } }).vinnsla[0].doneDocs, false);
+  assert.equal(keyraBuckets({ reikStadir: [200] }).vinnsla[0].doneDocs, false);
 });

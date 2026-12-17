@@ -237,9 +237,9 @@
     try {
       const cached = window.DB && DB.cache && Array.isArray(DB.cache.units) ? DB.cache.units : null;
       if (cached && cached.length) {
-        cached.forEach(x => { if (x && x.fyrirtaeki_id != null && String(x.status) !== 'urelt') TAEKI[x.fyrirtaeki_id] = (TAEKI[x.fyrirtaeki_id] || 0) + 1; });
+        cached.forEach(x => { if (x && x.fyrirtaeki_id != null && !taekiUrNotkun(x.status)) TAEKI[x.fyrirtaeki_id] = (TAEKI[x.fyrirtaeki_id] || 0) + 1; });
       } else {
-        const u = await DB.fetchAll((from, to) => SB.from('uttaeki').select('id,fyrirtaeki_id').neq('status', 'urelt').order('id').range(from, to));
+        const u = await DB.fetchAll((from, to) => SB.from('uttaeki').select('id,fyrirtaeki_id').not('status','in','(urelt,onytt)').order('id').range(from, to));
         (u || []).forEach(x => { if (x.fyrirtaeki_id != null) TAEKI[x.fyrirtaeki_id] = (TAEKI[x.fyrirtaeki_id] || 0) + 1; });
       }
     } catch (_) {}

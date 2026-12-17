@@ -79,3 +79,5 @@ Tækifæri `a` = skylt en vantar → stærsta sölutækifærið.
 ## Lærdómur
 
 - **03.12.2026** — Samstillt við Charlize 03.12.2026 — 2 nýjar, 0 leiðréttar
+
+- **16.12.2026** — Brunakerfisskýrsla (273) 16.12.2026: tvítakavörn í „Búa til reikning" (sama félag+brunakerfi+upphæð síðustu 36 klst. er tengdur, ekki gerður annar), viðvörunargluggi áður en skýrslu er lokið (óútfylltur listi, verðlausar línur, gömul dagsetning, kennitala), og borði þegar opnun draga breytti verðlínum (samræming var þögul). Vista óklárað í 274 flýtir aðeins vistun verðlína og samstillir reikningsdrög. (js/patches/273-brunakerfi-skyrsla.js)

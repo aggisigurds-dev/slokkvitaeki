@@ -77,7 +77,8 @@ function taekiISolu(linur) {
 }
 
 const nyjast = (a, b) => String((b && b.uploaded_at) || '').localeCompare(String((a && a.uploaded_at) || ''));
-const arSolu = (sale) => String(new Date((sale && sale.created_at) || Date.now()).getFullYear());
+// uttektar_ar: leiðrétting á sendum reikningi ber skoðunarár þeirrar gömlu (payday-push), ekki stofnár nýju sölunnar.
+const arSolu = (sale) => String((sale && sale.uttektar_ar) || new Date((sale && sale.created_at) || Date.now()).getFullYear());
 
 // Sækjanlegt = skráin er í geymslunni (path). Drive-viðhengi (external, aðeins drive_id) er ekki hægt að festa við kröfu —
 // fyrir þau er skjalaröð ársins (customer_documents, oft Drive-spegill) varaleiðin, eins og í gamla valinu (findReportPdf).

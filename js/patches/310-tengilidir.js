@@ -545,7 +545,7 @@
     v.innerHTML = '<div class="tgl-wrap">' +
       '<div class="tgl-head"><div><div class="tgl-title">📇 Tengiliðir</div><div class="tgl-sub" id="tgl-subline"></div></div>' +
         '<div class="tgl-tools">' +
-          '<div class="tgl-seg" id="tgl-seg"><button data-f="otengd">Otengt</button><button data-f="pending">Bíður</button><button data-f="linked">Tengt</button><button data-f="all">Allir</button></div>' +
+          '<div class="tgl-seg" id="tgl-seg"><button data-f="otengd">Ótengt</button><button data-f="pending">Bíður</button><button data-f="linked">Tengt</button><button data-f="all">Allir</button></div>' +
           '<input class="tgl-search" id="tgl-q" type="search" placeholder="Leita (netfang · lén · fyrirtæki)…">' +
           '<button class="tgl-btn" id="tgl-refresh">🔄</button>' +
         '</div></div>' +

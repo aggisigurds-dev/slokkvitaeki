@@ -117,7 +117,7 @@ test('fremst í appinu og sér flipi í Stjórnstöð', () => {
   assert.match(S261, /\{ k: 'anastasia',/);
   assert.match(S261, /stjornandaFremst: 'anastasia', stjornandaLika: \['tilbuin-verk'\]/);
   assert.match(S261, /STJORNANDA_SIDUR = \{ 'tilbuin-verk': 1, anastasia: 1 \}/);
-  assert.match(S553, /FLIPAR = \['dagskra', 'afgreidsla', 'anastasia', 'halinn'\]/);
+  assert.match(S553, /FLIPAR = \['dagskra', 'afgreidsla', 'anastasia', 'halinn', 'krofur'\]/);   // Kröfur bættist við 14.12.2026
   const h = fs.readFileSync(path.join(ROT, 'index.html'), 'utf8');
   assert.ok(h.indexOf('562-anastasia.js') > 0 && h.indexOf('562-anastasia.js') < h.indexOf('553-stjornstod.js'), '562 hlaðist á undan 553');
 });

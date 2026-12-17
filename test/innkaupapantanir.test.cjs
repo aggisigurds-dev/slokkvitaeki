@@ -109,3 +109,28 @@ test('★-listinn flokkast eftir birgja; það sem er á pöntun er ekki lagt ti
   assert.match(t, /- 3 × A/);
   assert.doesNotMatch(t, /999/);
 });
+
+// „Í Innflutning" sleppti verkstæðislínum þegjandi (villa prófara 16.12.2026).
+const R = require('../netlify/functions/_innflutningur-reikna.cjs');
+const PONTUN = () => ({ po_num: 'PO-2030-0007', birgi: 'Birgir X', lines: [
+  { vara_id: 1, nafn: 'Vara A', magn: 10 }, { birgdir_id: 5, nafn: 'Efni', magn: 4 }, { birgdir_id: 6, nafn: 'Fitting', magn: 2 },
+] });
+
+test('Í Innflutning: allar línur fylgja sendingunni og varað er við verkstæðislínum með nafni og magni', () => {
+  const x = P.innflSending(PONTUN());
+  assert.equal(x.sending.linur.length, 3);
+  assert.deepEqual([...R.hreinsa(x.sending).linur].map((l) => [l.vara_id, l.magn]), [[1, 10], [null, 4], [null, 2]], 'þjónninn heldur öllum línunum');
+  assert.match(x.sending.linur[1].heiti, /Efni \(verkstæðisefni\)/);
+  assert.match(x.spurning, /FARA EKKI Á LAGER/);
+  assert.match(x.spurning, /• Efni × 4/);
+  assert.match(x.spurning, /• Fitting × 2/);
+  assert.match(x.spurning, /Innflutningur færir aðeins söluvörur/);
+  assert.match(x.sending.athugasemd, /Efni × 4, Fitting × 2/);
+});
+
+test('Í Innflutning: engin viðvörun án verkstæðislína; eintómt verkstæðisefni er stöðvað með ástæðu', () => {
+  const x = P.innflSending({ ...PONTUN(), lines: [{ vara_id: 1, nafn: 'Vara A', magn: 10 }] });
+  assert.doesNotMatch(x.spurning, /EKKI/);
+  assert.equal(x.sending.athugasemd, 'Úr innkaupapöntun PO-2030-0007');
+  assert.match(P.innflSending({ ...PONTUN(), lines: [{ birgdir_id: 5, nafn: 'Efni', magn: 4 }] }).villa, /Móttaka/);
+});

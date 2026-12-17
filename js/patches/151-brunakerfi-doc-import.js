@@ -38,7 +38,7 @@
     {
       id: 'brunavidvorunarkerfi_skyrsla',
       name: 'Brunaviðvörunarkerfi skýrsla',
-      description: 'Viðtökupróf / Árleg prófun á brunaviðvörunarkerfi — les fyrirtæki, kt, símí, tengilið og næstu skoðun úr skjalinu.',
+      description: 'Viðtökupróf / Árleg prófun á brunaviðvörunarkerfi — les fyrirtæki, kt, síma, tengilið og næstu skoðun úr skjalinu.',
       icon: '🚨',
       target: 'brunakerfi',
       sample: 'Skill Brunaviðvörurnarkerfi.pdf',

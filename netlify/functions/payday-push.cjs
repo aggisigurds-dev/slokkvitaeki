@@ -28,6 +28,7 @@
 const SUPABASE_URL = process.env.SUPABASE_URL;
 // 17.11.2026: EIN heimild um hvaða úttektarskýrsla fylgir sölu og hvort hún stemmir (sama fall í verði og sendiskjá).
 const SS = require('./_skyrsla-solu.cjs');
+const RS = require('./_reikningur-solu.cjs');   // 517: leiðréttingar-dómurinn (sama og viðmótið)
 const H = require('./_starfshlid.cjs');   // lota 13: starfsmannahliðið
 const _starfshlid = (event) => H.krefjastStarfsmanns(event);
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -114,6 +115,11 @@ exports.handler = async (event) => {
     const sale = await fetchSale(saleId);
     if (!sale) return json(404, { error: 'Sala fannst ekki: ' + saleId });
 
+    // ── LEIÐRÉTTING á sendum reikningi (verkefni 2aa4ef23): nýja salan ber skoðunarár þeirrar gömlu, svo skýrsla ÞESS árs
+    // fylgi (líka leiðrétting yfir áramót). Gáttin sjálf er neðar, með hinum rukkunar-gáttunum.
+    const leidr = await leidrettingSolu(sale);
+    if (leidr && leidr.ar) sale.uttektar_ar = leidr.ar;
+
     // ── skyrsla_athugun (17.11.2026): „hvaða skýrsla fylgir þessari sölu og stemmir hún?" ─────────────────────────
     // Sendiskjárinn (166) og breytingaleiðirnar (516: ritill, endurgerð, viðbót …) spyrja HÉR, svo svarið er sama
     // val og sama dómur og sendingin sjálf notar. Engar gáttir, ekkert niðurhal, ekkert til Payday — aðeins lestur.
@@ -154,6 +160,12 @@ exports.handler = async (event) => {
     // 2) Krafa án customer_base_id er órekjanleg á kúnna (15 slíkar fundust 13.08).
     if (!sale.customer_base_id && !body.force_no_base) {
       return json(422, { gate: 'base_id', error: 'Söluna vantar customer_base_id — krafan yrði órekjanleg á kúnna. Tengdu söluna við kúnna fyrst, eða sendu aftur með force_no_base:true ef þetta er meðvitað.' });
+    }
+    // 2b) Leiðrétting á sendum reikningi: ALDREI í Payday (hvorki sending né drög) fyrr en sá gamli er að FULLU
+    //     kreditfærður — annars fær kúnninn tvo reikninga. Engin yfirskrift; kreditreikninginn gerir Agnar sjálfur.
+    //     dry (forskoðun) sendir ekkert og fær dóminn með í svarinu.
+    if (!dry && leidr && leidr.stodvar) {
+      return json(409, { gate: 'leidretting_kredit', error: leidr.texti, leidretting: leidr });
     }
     // 3) Tvítakavörn (Vélrás-mynstrið R-000259/276): önnur sala á sömu kennitölu
     //    með nákvæmlega sömu línur og sömu upphæð sem er ÞEGAR komin í kröfu.
@@ -380,6 +392,7 @@ exports.handler = async (event) => {
       ok: true, dry: true, mode, payload, sale, customer,
       attachment: attachment ? { name: attachment.name, bytes: attachment.bytes.length, path: attachment.path } : null,
       skyrsla: _skVal ? _skVal.r : null,
+      leidretting: leidr,
       would_attach: !!attachment,
       attach_skip_reason: attachSkipReason,
       delivery: deliveryLabel(),
@@ -1120,7 +1133,7 @@ async function createInvoice(token, payload, attachment) {
 // fyrst (skýrsla á kt sölunnar/staðarins, ekki leyst af hólmi, ár sölunnar, nýjust); annars skjalaröð ársins (customer_documents).
 // Skilar { sk, r }: sk = valin skýrsla (name/path eða storage_path), r = dómurinn { stemmir, stodvar, misraemi, lysing }.
 async function skyrslaFyrirSolu(sale, site, base, vidbot) {
-  const year = String(new Date(sale.created_at).getFullYear());
+  const year = String(sale.uttektar_ar || new Date(sale.created_at).getFullYear());   // uttektar_ar: leiðrétting (skoðunarárið)
   const coId = sale.customer_id;
   let sk = null;
   if (coId) {
@@ -1134,6 +1147,42 @@ async function skyrslaFyrirSolu(sale, site, base, vidbot) {
   const facts = (sk && coId) ? await fetchReportFacts(coId, year) : null;
   return { sk, r: SS.bera(sale, sk, { site, base, facts, vidbot: !!vidbot }) };
 }
+// Leiðrétting á sendum reikningi? Merkið er krafa_note „Leiðrétting á R-…" (517 leidrettirNum) — nótan er ritanleg í
+// Kröfu yfirliti, svo „Breyta úttektarreikningi" (369) geymir tenginguna líka í krofu_verkferli (gogn.ny_sala_id).
+// Skilar dómi 517 { num, orig_id, kreditfaert, stodvar, ar, texti } eða null. Lestrarvilla á leiðréttingu → stöðvar.
+async function leidrettingSolu(sale) {
+  const lesa = async (q) => {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/${q}`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` } });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    return Array.isArray(j) ? j : [];
+  };
+  let num = RS.leidrettirNum(sale), origId = null;
+  if (!sale.is_credit) {
+    try {
+      const v = (await lesa(`krofu_verkferli?gogn->>ny_sala_id=eq.${encodeURIComponent(sale.id)}&select=solur_id,gogn&limit=1`))[0];
+      if (v && v.solur_id) { origId = v.solur_id; num = (v.gogn && v.gogn.upphaflegt && v.gogn.upphaflegt.num) || num; }
+    } catch (_) { /* tengingin er aukavörn — nótan stendur áfram */ }
+  }
+  if (!num) return null;
+  try {
+    const cols = 'id,num,samtals,customer_id,customer_kt,created_at,is_credit,dk_invoice_id,paid_at';
+    const kand = await lesa(origId ? `solur?id=eq.${encodeURIComponent(origId)}&select=${cols}` : `solur?num=eq.${encodeURIComponent(num)}&select=${cols}`);
+    const orig = origId ? (kand[0] || null) : RS.upprunaleg(sale, num, kand);
+    if (orig) num = String(orig.num || num);
+    const kn = orig ? await lesa(`solur?is_credit=eq.true&or=(credit_of.eq.${encodeURIComponent(orig.id)},kredit_a.eq.${encodeURIComponent(num)})&select=num,credit_of,kredit_a,status,is_credit,samtals`) : [];
+    // Gamla krafan: kredit hjá okkur fellir hana ekki í Payday — spegillinn þarf að segja CANCELLED (517).
+    let stada = null;
+    if (orig && orig.dk_invoice_id && !orig.paid_at) {
+      const pd = (await lesa(`payday_invoices_slokk?payday_id=eq.${encodeURIComponent(orig.dk_invoice_id)}&select=status&limit=1`))[0];
+      stada = (pd && pd.status) || null;
+    }
+    return RS.leidrettingDomur(num, orig, kn, stada);
+  } catch (e) {
+    return Object.assign(RS.leidrettingDomur(num, null, []), { texti: 'Ekki náðist að staðfesta að ' + num + ' sé kreditfærður og krafan felld niður (' + String((e && e.message) || e).slice(0, 80) + '). Ekkert var sent — reyndu aftur.' });
+  }
+}
+
 // Er salan viðbótarreikningur (488)? krafa_note, eða númerið skráð í app_settings vidbot_uttekt.<staður>.sala_nums
 // (krafa_note er ritanlegt í Kröfu yfirliti). Brestur hér fellir aldrei venjulega sendingu.
 async function erVidbotSala(sale) {

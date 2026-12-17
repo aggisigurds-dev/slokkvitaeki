@@ -70,7 +70,7 @@ function hlada(opts = {}) {
   const vidmot = {};
   const Vidmot = { lesa: (k, d) => (k in vidmot ? vidmot[k] : d), setja: (k, v) => { vidmot[k] = v; } };
   const document = { addEventListener() {}, getElementById: () => ({}), createElement: () => ({}), head: { appendChild() {} } };
-  const ctx = { AppSettings, Bord368, BordAfgreidsla, Samthykkja, Vidmot, document, console, Thjonustubord5: { rows: () => opts.rows || [] } };
+  const ctx = { AppSettings, Bord368, BordAfgreidsla, Samthykkja, Vidmot, document, console, Thjonustubord5: { rows: () => opts.rows || [], render() {} }, Morgunskyrsla: opts.morgun };   // render: 553 teiknar borðið strax ef það stendur opið (13.12.2026)
   ctx.window = ctx;
   vm.runInNewContext(KODI, ctx, { filename: SKRA });
   return { SJ: ctx.Stjornstod, vistanir, tost, kallad, geymt, vidmot };
@@ -113,14 +113,14 @@ test('hýsillinn fær data-stjornstod, flipann og V2-litina — V4 helst ef þa�
   assert.equal(v4.hasAttribute('data-v4'), true, 'V4 er ekki tekið af');
 });
 
-test('flipastikan: fjórir flipar (Anastasia 12.12.2026), Fleira og Gamla borðið; talningar úr gögnunum', () => {
+test('flipastikan: fimm flipar (Anastasia 12.12., Kröfur 14.12.2026), Fleira og Gamla borðið; talningar úr gögnunum', () => {
   const { SJ } = hlada({
     verk: [{ id: 1, tegund: 'tolvupostur', titill: 'Eva: svara', virdi_kr: 1000 }, { id: 2, tegund: 'krafa', titill: 'Geysir: rukka?', virdi_kr: 39999 }],
     idag: { forgang: [{ id: 9, teg: 'forgang', titill: 'Mál', lina: 'L', dagar: 3 }], skilabod: [] },
     rows: [{ id: 50, status: 'nytt', created_at: fyrir(30), title: 'Gamalt', tags: [] }],
   });
   const h = SJ.html('Agnar');
-  assert.deepEqual([...h.matchAll(/data-t5="sj-flipi" data-v="([a-z]+)" aria-selected="(true|false)"/g)].map((m) => m[1] + ':' + m[2]), ['dagskra:true', 'afgreidsla:false', 'anastasia:false', 'halinn:false']);
+  assert.deepEqual([...h.matchAll(/data-t5="sj-flipi" data-v="([a-z]+)" aria-selected="(true|false)"/g)].map((m) => m[1] + ':' + m[2]), ['dagskra:true', 'afgreidsla:false', 'anastasia:false', 'halinn:false', 'krofur:false']);
   assert.match(h, /Afgreiðsla<span class="sj-c">3<\/span>/, '2 verk + 1 forgangsmál');
   assert.match(h, /Gamli halinn<span class="sj-c">1<\/span>/);
   assert.match(h, /data-t5="sj-fleira"/);
@@ -302,4 +302,21 @@ test('tengingar: 368 kallar á 553 á réttum stöðum og index.html hleður skr
   assert.match(index, /\/js\/patches\/553-stjornstod\.js\?v=/);
   const afg = fs.readFileSync(path.join(__dirname, '..', 'js', 'patches', '511-bord-afgreidsla.js'), 'utf8');
   assert.match(afg, /opidHtml: opidHtml, radHtml: radHtml/);
+});
+
+test('Morgunskýrsla (565): hnappurinn í flipastikunni opnar gluggann — og hverfur ef 565 er ekki hlaðin', () => {
+  const opnad = [];
+  const morgun = { fjoldi: () => 17, opna(el) { opnad.push(el); } };
+  const { SJ } = hlada({ morgun });
+  const html = SJ.html('Agnar');
+  assert.match(html, /data-t5="sj-morgun"[^>]*>Morgunskýrsla <span class="sj-c">17<\/span>/, 'hnappur með fjölda');
+  const el = { dataset: { t5: 'sj-morgun' } };
+  assert.equal(SJ.smellur(el), true);
+  assert.deepEqual(opnad, [el], 'opna fær hnappinn svo fókusinn snúi aftur á hann');
+
+  const an = hlada();
+  assert.ok(!/sj-morgun/.test(an.SJ.html('Agnar')), 'enginn hnappur án 565');
+  assert.equal(smella(an.SJ, 'sj-morgun'), true);
+  assert.equal(an.tost.length, 1, 'segir frá í stað þess að gera ekkert');
+  assert.ok(!/sj-morgun/.test(SJ.html('Bjarndís')), 'aðeins Agnar');
 });

@@ -186,9 +186,9 @@ baseline rows and lowering the constant is how the net tightens over time.
 
 ## The wiring — where each piece lives
 
-- **Registry:** `js/patches/309-problem-registry.js` (`window.logProblem` + auto
-  `error`/`unhandledrejection` capture) → Supabase table `app_problems`, view
-  `v_app_problems_open`. Loaded right after `db.js` so it sees every later patch.
+- **Registry:** `js/patches/309-problem-registry.js` (`window.logProblem`) → Supabase table `app_problems`, view
+  `v_app_problems_open`. Loaded right after `db.js` so it sees every later patch. Unhandled JS errors are NOT here:
+  `js/villuvakt.js` (first script on the page) sends them to the `villur` table (`/api/villur`).
 - **Guards:** `js/patches/233-uttekt-pdf-autosave.js` (PDF), `254-receipt-sender.js`
   (send), `121-pickup-checkout.js` + `js/pos.js` (kt), `netlify/functions/payday-push.cjs`
   (billing).
@@ -210,6 +210,11 @@ baseline rows and lowering the constant is how the net tightens over time.
 
 ## Session log — what was made bulletproof
 
+- **2026-12-16 (afhending: þjónustuskipti áður en krafan uppgötvast — `121` VÖRÐUÐ skrá, aðeins birting)** — ferska röðin felldi línubreytingarnar út en tækjaröðin sagði enn „verðið fylgir valinu“ og línuritillinn teiknaði gömlu línurnar. Nú teiknað aftur úr fersku röðinni. Próf: `sott-send-sala`.
+- **2026-12-16 („Klára heimsókn“ á eldri kúnnasíðunni, `158`)** — stimplaði alltaf daginn í dag og +1 ár. Notar nú `SlokkVisitDate.skodun` eins og 165, sýnir dagsetningarnar í staðfestingunni, skráir söguna og ársskoðunarárið eftir sama degi (árið aldrei lækkað) og sleppir ónýtum tækjum og tækjum í geymslu. Próf: `klara-heimsokn-eldri-sida`.
+- **2026-12-16 (sending án netfangs, `166`)** — hafnaði Payday rafrænum reikningi og ekkert netfang var til stóð „sent í pósti“ (og í stakri sendingu með `bord_sleppt` kom ekkert). Nú segir stök sending, fjöldasending og söluglugginn: aðeins krafa stofnuð, reikningurinn fór ekki, biddu um netfang. Próf: `krofusending-ekkert-netfang`.
+- **2026-12-16 („Senda“ í árayfirlitinu, `199`)** — vistað reiknings-PDF var hengt beint við án samanburðar við söluna. Eigi reikningurinn sölu fer hann nú um `ReceiptSender.invoiceAttachment` eins og 253/311; vistaða skráin fer beint aðeins þegar engin sala er til. Próf: `aryfirlit-senda-reikning`.
+- **2026-12-16 (afhending: krafan fer meðan glugginn er opinn — `121` VÖRÐUÐ skrá)** — fyrri lagfæringin skrifaði rétt (viðbót á nýja sölu) en þagði, og glugginn sýndi áfram eldri söluna + viðbót sem heild. Nú stöðvast án skrifa, glugginn uppfærist og sýnir „GREIÐIST NÚNA“ (aðeins viðbótin); send sala sýnir aldrei heild með eldri upphæðinni, og kvittunarglugginn sýnir greidda upphæð án þess að senda nýtt. Próf: `sott-send-sala`.
 - **2026-12-16 (kvittun með kt og heimilisfangi annars aðila — `10` VÖRÐUÐ skrá + `121`)** — `121` fletti `solur.customer_id` (= `fyrirtaeki.id`) fyrst upp í `vidskiptavinir`, sem hefur eigin númeraröð, og `10 renderFromSale` lét uppflettinguna yfirskrifa kt sölunnar. Nú flettir 121 aðeins í `fyrirtaeki`, og `10` bætir aðeins við upplýsingum um SAMA aðila (sama kt; án kt nákvæmlega sama nafn; staðgreiðslusala ekkert) — sama regla og `233 kaupandi()`. Próf: `test/kvittun-sami-adili.test.cjs` (5 af 6 rauð á eldri kóða).
 - **2026-12-16 (tvísending pósts — `postur-senda.cjs`, `254` VÖRÐUÐ skrá, `email-send.js`)** — Payday var þegar varið (`takaFra`); pósturinn ekki. `postur-senda` tekur nú lykil úr efni póstsins frá í `app_kv` (`postur_einu_sinni:<sha>`) áður en sent er: nákvæmlega sami póstur innan 10 mín → 409 `TVISENDING`, vafrinn spyr og sendir aðeins með `senda_aftur`. 4xx frá póstþjóni losar lykilinn, óvíst heldur honum, bili grunnurinn fer pósturinn samt. `email-send` (Resend) fær `Idempotency-Key`. Próf: `test/postur-tvisending.test.cjs`.
 - **2026-12-16 (úrelt reiknings-PDF — `254` VÖRÐUÐ skrá + `121`)** — 517 (17.11) endurgerir PDF þegar ritill eða verkspjald breytir sölu, en afhending (121) sendi engan atburð og `254` notaði vistað afrit þótt upphæðin viki, líka á ósendri sölu. Nú kallar 121 `ReikningurSolu.eftirBreytingu` eftir að hafa breytt línum, og `254` teiknar PDF-ið úr sölunni sé hún ósend og afritið úrelt (send sala heldur útgefnu afriti). Próf: `reikningur-pdf-fylgir-solu` 6b, `sott-send-sala`.

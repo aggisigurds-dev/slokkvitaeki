@@ -58,16 +58,18 @@
     }
   })();
   const DRIVER_LINK = () => location.origin + '/app/bilstjori/';
-  const ZOOM_KEY = 'sk_bs_zoom';
+  const ZOOM_KEY = 'sk_bs_zoom';   // eldra val eins tækis, aðeins lesið sem upphafsgildi
   function getBsZoom() {
     try {
-      const n = parseInt(localStorage.getItem(ZOOM_KEY) || '100', 10);
+      const gamalt = localStorage.getItem(ZOOM_KEY) || '100';
+      const n = parseInt(window.Vidmot ? Vidmot.lesaTaeki('bilstjori.zoom', gamalt) : gamalt, 10);
       return Number.isFinite(n) ? Math.max(85, Math.min(150, n)) : 100;
     } catch (_) { return 100; }
   }
-  function applyBsZoom(pct) {
+  function applyBsZoom(pct, valid) {
     const z = Math.max(85, Math.min(150, Math.round(pct / 5) * 5));
-    try { localStorage.setItem(ZOOM_KEY, String(z)); } catch (_) {}
+    // Aðeins raunverulegt val notandans er vistað (472: á þjóni, eins á öllum tækjum í sama tækjaflokki).
+    if (valid && window.Vidmot) Vidmot.setjaTaeki('bilstjori.zoom', z);
     if (document.body.classList.contains('bs-active') || LOCKED) {
       document.documentElement.style.zoom = z === 100 ? '' : String(z / 100);
     }
@@ -91,7 +93,7 @@
       if (btn._zBound) return; btn._zBound = true;
       btn.addEventListener('click', () => {
         const dz = parseInt(btn.dataset.dz || '0', 10);
-        applyBsZoom(dz === 0 ? 100 : getBsZoom() + dz);
+        applyBsZoom(dz === 0 ? 100 : getBsZoom() + dz, true);
       });
     });
   }
@@ -590,12 +592,13 @@
         q = (kt.length === 10) ? q.or('client.ilike.' + JSON.stringify(name) + ',client.eq.' + kt)
                                : q.ilike('client', name);
         const r = await q;
-        if (!r.error && Array.isArray(r.data)) return r.data;
+        // 16.12.2026: úrelt og ónýt tæki eru ekki á staðnum — sama sía og tækjalisti skrifstofunnar (224).
+        if (!r.error && Array.isArray(r.data)) return r.data.filter(u => !taekiUrNotkun(u.status));
       } catch (_) {}
     }
     const cache = (window.DB && DB.cache) || {};
-    if (cache.unitsByClient && cache.unitsByClient[name]) return cache.unitsByClient[name];
-    if (Array.isArray(cache.units)) return cache.units.filter(u => (u.client || '') === name);
+    if (cache.unitsByClient && cache.unitsByClient[name]) return cache.unitsByClient[name].filter(u => !taekiUrNotkun(u.status));
+    if (Array.isArray(cache.units)) return cache.units.filter(u => (u.client || '') === name && !taekiUrNotkun(u.status));
     return [];
   }
   async function saveUnitLocation(unitId, locText) {
@@ -1028,6 +1031,34 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
 ._bs-sheet ._bs-doc-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;align-items:start}
 ._bs-sheet ._bs-doc-col{display:flex;flex-direction:column;gap:6px;min-width:0}
 ._bs-sheet ._bs-doc-empty{font:600 11px var(--mono);color:#c2c8d0;padding:9px 8px;border:1px dashed rgba(20,24,34,.12);border-radius:9px;text-align:center}
+/* 16.12.2026 (verkefni 4dec1802 / 85d58d29): snertifletir ≥ 44 px á snertiskjá. Hausinn er þétt skipaður á
+   360–412 px, svo þar stækkar smellsvæðið með ósýnilegu ::after í stað þess að takkarnir éti titilinn. */
+@media (pointer:coarse){
+#view-bilstjori .bt ._bs-man,._bs-sheet ._bs-eign-btn{position:relative}
+html body #view-bilstjori .bt .topbar .icon-btn,html body ._bs-sheet .topbar .icon-btn{width:44px;height:44px;min-width:44px}
+html body ._bs-sheet .topbar .icon-btn._bs-back{width:auto}
+html body #view-bilstjori .bt ._bs-vpbtn{min-width:40px;height:44px}
+html body #view-bilstjori .bt ._bs-viewpin{padding-top:0;padding-bottom:0}
+#view-bilstjori .bt ._bs-man::after{content:"";position:absolute;inset:-11px -4px}
+.bt ._bs-zbtn,.bt ._bs-zpct{height:44px}
+.bt ._bs-zbtn{width:44px;font-size:18px}
+.bt ._bs-zpct{min-width:52px;font-size:12px}
+.bt ._bs-zbar{padding-top:2px;padding-bottom:2px;gap:6px}
+.bt .seg__btn,html body #view-bilstjori .bt .seg__btn,._bs-sheet .seg__btn{min-height:44px}
+.bt .search input{height:44px}
+.bt .map .leaflet-bar a{width:44px;height:44px;line-height:44px}
+._bs-sheet ._bs-eign-btn,._bs-sheet #_bs-note-save,._bs-sheet #_bs-skyrsla-save{min-height:44px}
+}
+/* Síminn: kortið má ekki ýta næsta stoppi niður fyrir skjáinn og heimildarlínan á kortinu tekur eina línu. */
+@media (pointer:coarse) and (max-width:520px),(pointer:coarse) and (min-width:900px) and (max-height:2400px) and (orientation:portrait){
+html:not(.bs-tafla) #view-bilstjori .map{height:150px!important;max-height:150px!important}
+}
+#view-bilstjori .bt .map .leaflet-control-attribution{font-size:9px;line-height:1.3;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:520px){#view-bilstjori .bt .topbar__title ._bs-app{display:none}}
+@media (max-width:370px){html body #view-bilstjori .bt .topbar .topbar__title{font-size:13.5px}}
+html.app-krom-zoomed #view-bilstjori .bt .topbar__title ._bs-app{display:none}
+/* Langt félagsheiti í spjaldinu fær tvær línur í stað „…". */
+._bs-sheet .topbar .topbar__title{white-space:normal!important;display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.2}
 `;
 
   function injectStyles() {
@@ -1201,7 +1232,7 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
         '<header class="topbar">' +
           '<div class="icon-btn" style="background:#0a0b0d">🚚</div>' +
           '<div style="flex:1;min-width:0">' +
-            '<div class="topbar__title">Bílstjóri · Leið dagsins</div>' +
+            '<div class="topbar__title"><span class="_bs-app">Bílstjóri · </span>Leið dagsins</div>' +
             '<div class="topbar__sub">' + esc(dateStr) + '</div>' +
           '</div>' +
           // 09.12.2026 (Agnar: „festa síðuna í Mobile view og síðan tablet view … hoppar á milli"): fastsetur útlitið
@@ -1718,7 +1749,7 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
           (c.heimilisfang ? '<div style="font-size:12px;color:rgba(255,255,255,.55);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">📍 ' + esc(c.heimilisfang) + '</div>' : '') +
         '</div>' +
         '<button class="icon-btn _bs-mapbtn" type="button" title="Keyra þangað">🗺</button>' +
-        (phone ? '<a class="icon-btn" href="' + telHref + '" style="border-color:var(--ring);background:var(--btn-grad);text-decoration:none" title="Hringja">🚚</a>'
+        (phone ? '<a class="icon-btn" href="' + telHref + '" style="border-color:var(--ring);background:var(--btn-grad);text-decoration:none" title="Hringja" aria-label="Hringja">📞</a>'
                : '<button class="icon-btn" type="button" style="border-color:var(--ring);background:var(--btn-grad)" title="Bílstjóri">🚚</button>') +
       '</header>' +
       zoomBarHtml() +
@@ -1800,6 +1831,9 @@ body.bs-active #_ad-aibtn,body.bs-active .ad-panel,body.bs-active #bstal-restore
     const openCoBtn = sheet.querySelector('#_bs-open-co');
     if (openCoBtn) openCoBtn.addEventListener('click', () => {
       close();
+      // Öpp-villa 4: í appi án 'companies' (Slökkvitæki-appið) sló fókuslásinn switchView til baka og prófíllinn
+      // opnaðist UNDIR Bílstjóranum. _openCompanySafe fer ekki um switchView, svo yfirlagið er tekið niður hér.
+      if (typeof window._openCompanySafe === 'function' && window.App && window.Companies) { hideOverlay(); window._openCompanySafe(+coId); return; }
       try { if (window.App && App.switchView) App.switchView('companies'); } catch (_) {}
       setTimeout(() => {
         try {

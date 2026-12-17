@@ -19,6 +19,10 @@
         „3 nýjum léttvatnstækjum bætt við." / „18 nýjum 6 L léttvatnstækjum og
         3 nýjum 5 kg CO₂ slökkvitækjum bætt við." Óþekkt tegund heldur gamla
         forminu: „Einu nýju slökkvitæki bætt við."
+     3b. ÓNÝTT OG NÝTT Í STAÐINN (16.12.2026, Agnar — Tannlæknastofan Smárinn): tegund sem á JAFN MÖRG ónýt og ný tæki fær
+        sér setningu og ónýtu tækin eru þá EKKI líka skeytt inn í grunnsetninguna né nýju tækin í „bætt við":
+        „3 léttvatnstæki reyndust ónýt en 3 ný léttvatnstæki sett í staðinn." / „Eitt léttvatnstæki reyndist ónýtt
+        en eitt nýtt léttvatnstæki sett í staðinn." Ólíkur fjöldi eða ekkert nýtt af sömu tegund heldur gamla forminu („nema eitt …" + „bætt við").
      4. Reykskynjarar sér lína: „Reykskynjarar hljóðprófaðir og skipt um
         rafhlöður." — skynjarar og slöngur teljast EKKI með slökkvitækjunum.
         NÝIR skynjarar (val `nyitt`) eru EKKI hljóðprófaðir með rafhlöðuskiptum;
@@ -29,6 +33,9 @@
      6. Slöngur SÍÐAST, sér lína: „Brunaslöngur prófaðar á fullum þrýstingi."
         (EKKI vottun — maður skrifar „og vottaðar í lagi" / leka-athugasemd
         sjálfur, sjá Blikkhella)
+     4b. V-SKILTI (16.12.2026, Agnar): sé „V-merking slökkvitæki" á reikningnum (aukalína) kemur sjálfkrafa:
+        „Slökkvitækja V skilti fest upp fyrir ofan slökkvitæki." — á undan stút-/slöngulínunum.
+        (Aukalínan og „1× uppsetning" sjálf eru sett inn af Söru þegar blaðið segir „Merkingar", sjá skill sara.)
    Hausskiptin koma ALLTAF beint á undan slöngu-línunni svo hún endi textann.
 
    HVAÐAN GÖGNIN KOMA — og af hverju EKKI DOM-skröpun:
@@ -144,7 +151,7 @@
     // „Öll slökkvitæki yfirfarin".
     // skynj = skynjarar sem voru ÞJÓNUSTAÐIR; nySkynj = nýir skynjarar (val nyitt).
     // nyTeg / nySkynjTeg = sömu nýju tækin brotin niður á tegund (fyrir setningu 3 og 4).
-    var st = { yfir: 0, hled: 0, nytt: 0, onytt: 0, slanga: 0, skynj: 0, nySkynj: 0, alls: 0, nyTeg: [], nySkynjTeg: [] };
+    var st = { yfir: 0, hled: 0, nytt: 0, onytt: 0, slanga: 0, skynj: 0, nySkynj: 0, alls: 0, nyTeg: [], nySkynjTeg: [], onyTeg: [] };
     var units = unitsFor(coId);
     units.forEach(function (u) {
       var val = '';
@@ -169,7 +176,11 @@
         st.nytt++;
         teljaHop(st.nyTeg, h.ft + '|' + sz, { et: h.et, ft: h.ft, staerd: sz });
       }
-      else if (val === 'onytt') st.onytt++;
+      else if (val === 'onytt') {
+        st.onytt++;
+        var ho = nyttHeiti(u);
+        teljaHop(st.onyTeg, ho.et, { et: ho.et });   // ónýt tæki eftir tegund — fyrir „reyndust ónýt en ný sett í staðinn"
+      }
       else st.yfir++;
     });
     return st;
@@ -198,9 +209,39 @@
     return n;
   }
 
+  /* V-SKILTI (16.12.2026): aukalína á reikningnum sem heitir „V-merking slökkvitæki" (eða „Slökkvitækja V skilti")
+     — sama regla og með hausana: textinn les línuna sem er raunverulega rukkuð. Almennar merkingar
+     („Merking flóttaleiðar") teljast EKKI, aðeins merking sem nefnir V og/eða slökkvitæki. */
+  function erVSkilti(nafn) {
+    var n = (nafn || '').toLowerCase();
+    // vörunafnið í vorur er „V-merki slökkvitæki 15x15“ (id 242); blaðið segir „V-merkingar slökkvitæki“ — bæði teljast.
+    if (!/merk(i|ing)|skilti/.test(n)) return false;
+    return /(^|[^a-zæðþöáéíóúý])v[-\s]?(merk(i|ing)|skilti)/.test(n) || /slökkvitæk/.test(n);
+  }
+  function vSkilti(coId) {
+    try {
+      return (loadTrip(coId).extras || []).some(function (e) { return erVSkilti(e && (e.name || e.nafn)); });
+    } catch (_) { return false; }
+  }
+
   function smida(coId) {
-    var st = skanna(coId), nHaus = hausar(coId), s = [];
-    if (!st.alls) return '';
+    var st = skanna(coId), nHaus = hausar(coId), vs = vSkilti(coId), s = [];
+    if (!st.alls && !vs) return '';
+
+    // 0. Tegund með BÆÐI ónýt og ný tæki → sér setning „reyndust ónýt en ný sett í staðinn" (sjá 3b í hausnum).
+    //    Þessi tæki eru dregin út úr grunnsetningunni („nema …") og „bætt við"-setningunni svo ekkert segist tvisvar.
+    var stadinn = [], onyttEfir = st.onytt, nyTegEfir = st.nyTeg;
+    st.onyTeg.forEach(function (o) {
+      var m = 0;
+      st.nyTeg.forEach(function (g) { if (g.et === o.et) m += g.n; });
+      // aðeins þegar fjöldinn STEMMIR (jafn mörg ónýt og ný af sömu tegund): annars er ekki vitað hvort nýju tækin komu í stað
+      // þeirra ónýtu eða bættust við — þá gildir gamla formið (nema eitt … + bætt við)
+      if (m > 0 && m === o.n) stadinn.push({ et: o.et, k: o.n, m: m });
+    });
+    if (stadinn.length) {
+      onyttEfir = st.onytt - stadinn.reduce(function (a, x) { return a + x.k; }, 0);
+      nyTegEfir = st.nyTeg.filter(function (g) { return !stadinn.some(function (x) { return x.et === g.et; }); });
+    }
 
     // 1. Grunnsetningin. Sé ALLT endurhlaðið fellur það inn í hana
     //    („yfirfarin, endurhlaðin og vottuð í lagi") — annars kemur hleðslan
@@ -216,15 +257,15 @@
       ? 'Eitt slökkvitæki yfirfarið, endurhlaðið (skipt um innihald) og vottað í lagi'
       : 'Öll ' + heild + ' slökkvitæki yfirfarin, endurhlaðin (skipt um innihald) og vottuð í lagi';
     if (grunn) {
-      if (st.onytt > 0) grunn += st.onytt === 1
+      if (onyttEfir > 0) grunn += onyttEfir === 1
         ? ' nema eitt sem var dæmt ónýtt'
-        : ' nema ' + hk(st.onytt) + ' sem voru dæmd ónýt';
+        : ' nema ' + hk(onyttEfir) + ' sem voru dæmd ónýt';
       s.push(grunn + '.');
-    } else if (st.onytt > 0) {
+    } else if (onyttEfir > 0) {
       // Jaðartilvik: ekkert yfirfarið/hlaðið, bara ónýtt.
-      s.push(st.onytt === 1
+      s.push(onyttEfir === 1
         ? 'Eitt slökkvitæki var dæmt ónýtt og tekið úr notkun.'
-        : cap(hk(st.onytt)) + ' slökkvitæki dæmd ónýt og tekin úr notkun.');
+        : cap(hk(onyttEfir)) + ' slökkvitæki dæmd ónýt og tekin úr notkun.');
     }
 
     // 2. Endurhleðsla að hluta — sér setning með vottun (einfaldasta
@@ -233,8 +274,15 @@
       ? 'Eitt þeirra endurhlaðið (skipt um innihald) og vottað í lagi.'
       : cap(hk(st.hled)) + ' þeirra endurhlaðin (skipt um innihald) og vottuð í lagi.');
 
+    // 3a. Ónýtt og nýtt í staðinn (16.12.2026): „3 léttvatnstæki reyndust ónýt en 3 ný léttvatnstæki sett í staðinn."
+    stadinn.forEach(function (x) {
+      var onytt = x.k === 1 ? 'Eitt ' + x.et + ' reyndist ónýtt' : x.k + ' ' + x.et + ' reyndust ónýt';
+      var nytt = x.m === 1 ? 'eitt nýtt ' + x.et : x.m + ' ný ' + x.et;
+      s.push(onytt + ' en ' + nytt + ' sett í staðinn.');
+    });
+
     // 3. Ný tæki í þágufalli, nefnd eftir tegund og stærð (sjá nyttHeiti).
-    if (st.nytt > 0) s.push(cap(upptalning(st.nyTeg, function (g) {
+    if (nyTegEfir.length) s.push(cap(upptalning(nyTegEfir, function (g) {
       var sz = g.staerd ? g.staerd + ' ' : '';
       return g.n === 1 ? 'einu nýju ' + sz + g.et : g.n + ' nýjum ' + sz + g.ft;
     })) + ' bætt við.');
@@ -248,6 +296,9 @@
     if (st.nySkynj > 0) s.push(cap(upptalning(st.nySkynjTeg, function (g) {
       return g.n === 1 ? 'einum nýjum ' + g.lo + 'reykskynjara' : g.n + ' nýjum ' + g.lo + 'reykskynjurum';
     })) + ' bætt við.');
+
+    // 4b. V-skilti á reikningnum → sjálfvirk setning (16.12.2026, Agnar).
+    if (vs) s.push('Slökkvitækja V skilti fest upp fyrir ofan slökkvitæki.');
 
     var txt = s.join(' ');
 

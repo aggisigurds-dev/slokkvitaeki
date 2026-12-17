@@ -259,7 +259,7 @@
 
     const safetyNote =
       '<div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:9px;padding:10px 14px;font-size:12.5px;color:#1e40af;margin-bottom:14px;line-height:1.5">' +
-        '<b>📍 Rekstrarfélög með margar staðsettningar:</b> staðsettningar haldast SJÁLFSTÆÐAR (eigin nafn, heimilisfang, úttæki). Þetta tól tengir bara <code>customer_base_id</code> FK — sameinar ekki, eyðir ekki. Margar fyrirtæki-raðir með sömu kt → allar fá sama base parent + halda sínu nafni.' +
+        '<b>📍 Rekstrarfélög með margar staðsetningar:</b> staðsetningar haldast SJÁLFSTÆÐAR (eigin nafn, heimilisfang, úttæki). Þetta tól tengir bara <code>customer_base_id</code> FK — sameinar ekki, eyðir ekki. Margar fyrirtæki-raðir með sömu kt → allar fá sama base parent + halda sínu nafni.' +
       '</div>';
 
     v.innerHTML =
@@ -345,7 +345,7 @@
       const kdig = ktDigits(showKt);
       const peers = kdig.length >= 6 ? (ktCount.get(kdig) || 1) : 1;
       const siteBadge = peers > 1
-        ? ' <span style="display:inline-block;font-size:10px;font-weight:700;padding:1px 6px;border-radius:99px;background:#dbeafe;color:#1d4ed8;margin-left:4px" title="Sama kt á ' + peers + ' röðum — staðsettningar af sama rekstrarfélagi. Halda áfram að vera sjálfstæðar.">📍 ' + peers + ' staðsettningar</span>'
+        ? ' <span style="display:inline-block;font-size:10px;font-weight:700;padding:1px 6px;border-radius:99px;background:#dbeafe;color:#1d4ed8;margin-left:4px" title="Sama kt á ' + peers + ' röðum — staðsetningar af sama rekstrarfélagi. Halda áfram að vera sjálfstæðar.">📍 ' + peers + ' staðsetningar</span>'
         : '';
       const baseInfo = s.base
         ? '<div class="sam-base">→ <b>' + esc(s.base.nafn || '(?)') + '</b> · ' + esc(s.base.kennitala || 'engin kt') + ' <span style="color:var(--ink3,#94a3b8)">· ' + esc(s.why) + '</span></div>'

@@ -84,6 +84,7 @@ Enginn þeirra sendir; Agnar sendir kröfur úr Kröfuyfirliti. Óðins-reglur #
 | Nafn | Tegund | Heim | Slóð | Kveikjur | Aldrei |
 |---|---|---|---|---|---|
 | `villuleit` | skill | slokkvitaeki | `.claude/skills/villuleit/SKILL.md` | `villuleit` · `variant` · `variant-alert` · `sama mynstur` · `er þetta víðar` · `afrit` · `systkini` · `fölsk staðreynd` · `röng join` | Nýtt app / nýr flipi / ný tafla. Laga fyrsta hitt. |
+| `vinnublad-i-reikning` | skill | slokkvitaeki | `.claude/skills/vinnublad-i-reikning/SKILL.md` | `vinnublöð` · `lesa inn vinnublöð` · `skönnuð vinnublöð` · `útklippa` · `Vinnublöð-sía` · `fullklára reikning` · `blað í reikning` | Stjórnar `sara` (lestur) + `sala-reikningar` (reikningur, lokaathugun). Sendir aldrei. Nýtt 16.12.2026. |
 | `variant-analysis` | skill | slokkvitaeki | `.claude/skills/variant-analysis/SKILL.md` | `er þetta víðar` · `laga þetta alls staðar` · eftir að villa finnst | Segja „lagað" án RÓT/LEITAÐ/FUNDIÐ/LAGAÐ/EFTIR/SANNAÐ. |
 | `netvordur` | agent | slokkvitaeki | `.claude/agents/netvordur.md` | sjá að ofan | Sjá að ofan. |
 | `uttekt-audit` | skill | slokkvitaeki | `.claude/skills/uttekt-audit/SKILL.md` | `audit` · `samræmi` · `stemmir` · `passar magnið` | Skrifa (lesaðeins). |

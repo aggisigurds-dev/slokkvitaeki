@@ -10,7 +10,8 @@
  *   SKÝRSLA     `arsskodun_report_facts.total_devices` — talið upp úr
  *               úttektarskýrslunni sjálfri (636 fyrirtæki, eitt ár hvert).
  *   REIKNINGUR  magn á tækjalínum síðustu sölu — sala + yfirferð + hleðsla
- *               leggjast SAMAN (regla Agnars, staðfest 01.09.2026).
+ *               leggjast SAMAN (regla Agnars, staðfest 01.09.2026). Stemmi sölur
+ *               ársins samtals við prófílinn gildir summan (_trio-rok.cjs).
  *
  * Þrennt sem gerir þetta að fact-checki en ekki talningu: heimildirnar þrjár eru
  * skrifaðar af ÓLÍKUM aðilum á ólíkum tíma — tæknimaður á staðnum (skýrsla),
@@ -37,6 +38,7 @@
  */
 const fs = require('fs');
 const path = require('path');
+const Rok = require('../netlify/functions/_trio-rok.cjs');
 
 const rot = path.join(__dirname, '..');
 const cfg = fs.readFileSync(path.join(rot, 'js/config.js'), 'utf8');
@@ -65,37 +67,6 @@ async function allar(q) {
   return out;
 }
 
-/* Tækjalína eða gjaldlína? Ræðst af því hvort lýsingin nefnir TÆKJATEGUND.
-   Gjöld (Vinna, Akstur, Skýrslugerð, Skoðunargjald, byrjunargjald) og
-   fylgihlutir (Skilti, límmiði, O-hringur, Úðastútur, rafhlaða) nefna enga
-   tegund og detta því út af sjálfu sér — engin svartlisti sem gleymist að
-   uppfæra. Sannreynt á reikningsorðaforða beggja kerfa 01.09.2026. */
-function taekiAfLinu(desc) {
-  const t = String(desc || '').toLowerCase()
-    .replace(/[áàä]/g, 'a').replace(/[éè]/g, 'e').replace(/[íì]/g, 'i')
-    .replace(/[óò]/g, 'o').replace(/[úù]/g, 'u').replace(/ý/g, 'y')
-    .replace(/þ/g, 'th').replace(/æ/g, 'ae').replace(/ð/g, 'd').replace(/ö/g, 'o');
-  // O-hringur má ALDREI lesast sem tæki þótt hann fylgi hverri hleðslu.
-  // 2026-09-07 (Agnar): CO₂ 100 gr. er búðarvara — „við notum aldrei CO2 100gr
-  // í úttektum". Hún nefnir tegundina og slapp því inn sem 50 „tæki" á einni
-  // búðarsölu (R-000488, Bílaverkstæði Íslands: 2 tæki á staðnum, 51 á mæli).
-  // Gjaldalínur fylgja með af sömu ástæðu: „CO₂ byrjunargjald" er gjald, ekki tæki.
-  if (/o-?hring|udastut|limmid|skilti|rafhlod|sjukra|gjald|\b100\s*gr/.test(t)) return null;
-  if (/lettv|abf|frod/.test(t)) return 'lettvatn';
-  if (/duft|abc|pfc/.test(t)) return 'duft';
-  if (/co2|co₂|kolsyr/.test(t)) return 'co2';
-  if (/brunaslang|slongu/.test(t)) return 'brunaslongur';
-  if (/reykskynj/.test(t)) return 'reykskynjarar';
-  if (/teppi|eldvarn/.test(t)) return 'eldvarnarteppi';
-  return null;
-}
-
-function linurAf(s) {
-  let L = s.linur;
-  if (typeof L === 'string') { try { L = JSON.parse(L); } catch (_) { L = []; } }
-  return Array.isArray(L) ? L : [];
-}
-
 (async () => {
   if (SAGA != null) {
     const r = await fetch(URL_ + '/rest/v1/trio_saga?select=*&fyrirtaeki_id=eq.' + SAGA + '&order=dags.desc', { headers: H });
@@ -122,16 +93,16 @@ function linurAf(s) {
 
   const [co, ut, facts, sol, rfacts] = await Promise.all([
     allar('fyrirtaeki?select=id,nafn,er_i_thjonustu&deleted_at=is.null&order=id'),
-    /* Í NOTKUN = allt NEMA 'urelt'. Ekki .eq('status','active').
+    /* Í NOTKUN = allt NEMA 'urelt' og 'onytt' (dæmt ónýtt). Ekki .eq('status','active').
        Mælt 01.09.2026: status ber FJÖGUR gildi — active 4891, urelt 482,
        'Í lagi' 154, 'ok' 74. Sían á 'active' faldi 228 tæki á 17 fyrirtækjum,
        og FJÓRTÁN þeirra eiga ekkert 'active' — þau litu út fyrir að vera
        alveg tóm. Bríetartún (48), Dalbrekka (48) og bílskúrinn (16) eru þar á
        meðal. Patch 129 ber athugasemd um sömu villu: „server-side
        .eq('status','active'), which silently dropped any unit." */
-    allar('uttaeki?select=id,fyrirtaeki_id&status=neq.urelt&order=id'),
+    allar(`uttaeki?select=id,fyrirtaeki_id&status=not.in.(${Rok.UR_NOTKUN})&order=id`),
     allar('arsskodun_report_facts?select=fyrirtaeki_id,report_year,total_devices,parse_ok&order=fyrirtaeki_id'),
-    allar('solur?select=customer_id,created_at,linur,is_credit,status,vidskiptategund,krafa_note&order=created_at.desc'),
+    allar('solur?select=id,customer_id,created_at,linur,samtals,is_credit,credit_of,status,vidskiptategund,krafa_note&order=created_at.desc'),
     /* 2026-09-07 (Agnar: „ætti að vera 544 trio"): POS-salan nær aðeins yfir 125
        af þeim 555 sem eiga bæði prófíl og skýrslu — 405 eru rukkuð annars staðar
        (Payday/dkPlus, eða reikningurinn er aðeins skjal) og áttu því enga þriðju
@@ -146,25 +117,12 @@ function linurAf(s) {
   const skyrsla = new Map();
   facts.forEach(f => { if (f.total_devices != null) skyrsla.set(String(f.fyrirtaeki_id), { n: +f.total_devices, ar: f.report_year, ok: f.parse_ok }); });
 
-  // Síðasta gilda sala per fyrirtæki (ekki kredit, ekki void/drög).
+  // Síðasta gilda úttektarsala per fyrirtæki — eða sölur ársins samtals (netlify/functions/_trio-rok.cjs).
   const reikn = new Map();
-  sol.forEach(s => {
-    if (s.is_credit || s.status === 'void' || s.status === 'drog') return;
-    // 2026-09-07 (Agnar): búðarsala er ekki úttektarreikningur. Áður tók mælirinn
-    // SÍÐUSTU sölu með tækjalínum, svo ein lausasala yfir borðið gat rænt
-    // reikningstölunni af úttektinni — t.d. Colas Gullhella „1 tæki" 04.09 á móti
-    // 16 í skýrslu. Búðarsölur eru því hunsaðar hér.
-    if (s.vidskiptategund === 'bud') return;
-    // Viðbótarúttekt (488, 28.10.2026) hefur aðeins NÝJU tækin — hún er ekki „reikningur ársins" og má ekki ræna tölunni af aðalreikningnum.
-    if (/^Viðbótarúttekt við /.test(String(s.krafa_note || ''))) return;
-    const k = String(s.customer_id);
-    if (reikn.has(k)) return;                      // listinn er nýjast-fyrst
-    const L = linurAf(s);
-    if (!L.length) return;
-    let n = 0, aTaeki = false;
-    L.forEach(l => { if (taekiAfLinu(l.desc)) { n += (+l.qty || 0); aTaeki = true; } });
-    if (aTaeki) reikn.set(k, { n, dags: String(s.created_at).slice(0, 10), hvadan: 'sala' });
-  });
+  for (const [k, listi] of Rok.solurPerStad(sol)) {
+    const r = Rok.reikningstala(listi, profill.get(k));
+    if (r) reikn.set(k, { n: r.n, dags: r.fjoldi > 1 ? r.fjoldi + ' reikningar til ' + r.dags : r.dags, hvadan: 'sala' });
+  }
 
   /* Varaleið: reikningur sem er aðeins til sem SKJAL. `uttekt_reikningur_facts`
      ber tækjatöluna lesna úr honum. Fyllir aðeins í eyður — POS-salan hefur

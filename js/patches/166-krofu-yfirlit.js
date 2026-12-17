@@ -684,6 +684,7 @@
     // listinn sýndi annað en sían sagði — og „Senda valdar" vann þá á RÖNGU mengi. Hver sókn fær númer; eldri
     // sókn sem klárast á eftir nýrri skrifar hvorki gögn né teiknar.
     const rid = (_state.req = (_state.req || 0) + 1);
+    _state.afh = null; // ný sókn → afhendingarstaðan lesin upp á nýtt
 
     // ── 🔍 Sést hvergi (2026-09-09) — FIMMTA sýnin, sjálfstæð leið ───────────
     // Hún les allt ANNAÐ en `greitt_med='reikningur'` og má því ALDREI fara í
@@ -764,6 +765,18 @@
     if (baseSet.length) {
       const bb = await iBunkum('customers_base', 'id,kennitala,netfang', 'id', baseSet);
       (bb.data || []).forEach(b => { _state.baseMap[b.id] = b; });
+    }
+    // 16.12.2026 (2aa4ef23): leiðrétting á sendum reikningi — skýrslan fylgir SKOÐUNARÁRI gamla reikningsins (517).
+    const RSl = window.ReikningurSolu;
+    if (RSl && RSl.leidrettirNum) {
+      const nums = Array.from(new Set((_state.all || []).map(s => RSl.leidrettirNum(s)).filter(Boolean)));
+      if (nums.length) {
+        const o = await iBunkum('solur', 'id,num,customer_id,customer_kt,created_at,is_credit', 'num', nums);
+        (_state.all || []).forEach(s => {
+          const n = RSl.leidrettirNum(s), orig = n && RSl.upprunaleg(s, n, o.data);
+          if (orig && orig.created_at) s.uttektar_ar = String(new Date(orig.created_at).getFullYear());
+        });
+      }
     }
     // 2026-06-30: byggja kt → fyrirtaeki[] map fyrir úttektarskýrslu-lookup.
     // CompanyAttachments er per-fyrirtaeki, en sölur hafa oft bara customer_kt
@@ -1378,11 +1391,94 @@
       ? '<button type="button" class="_ky-skyrsla kym-doc is-found" data-id="' + s.id + '" title="' + skyrslaNafn(s) + ' ' + esc(res.year) + ' — opna og yfirfara áður en krafan er send (fylgir kröfunni sem viðhengi)">' + MIC.clip + '<span>Skýrsla</span></button>'
       : '<button type="button" class="_ky-skyrsla kym-doc is-missing" data-id="' + s.id + '" data-missing="1" title="Engin ' + skyrslaNafn(s).toLowerCase() + ' fundin fyrir ' + esc(res.year) + '">' + MIC.clip + '<span>Skýrsla</span></button>';
   }
+  // ── Afhendingarstaða rafræna reikningsins (verk e2aa1b5b) — AÐEINS LESTUR, /api/rafraent-stada ──
+  // Merki á senda kröfu: sent í pósti / hafnað / ekki rafrænt / óstaðfest, með því sem hægt er að gera. „Móttekið" er ekki til: engin
+  // kvittun frá miðlara berst kerfinu. Bregðist sóknin stendur listinn óbreyttur (engin merki).
+  const AFH_BUNKI = 100;
+  function afhReitur(s) {
+    return s.krafa_sent_at ? '<button type="button" class="_ky-afh" data-id="' + esc(s.id) + '" hidden></button>' : '';
+  }
+  function afhNetfang(s) {
+    const f = s.customer_id ? (_state.fyrirtMap || {})[s.customer_id] : null;
+    const b = s.customer_base_id ? (_state.baseMap || {})[s.customer_base_id] : null;
+    return String((f && f.netfang) || (b && b.netfang) || '').trim();
+  }
+  function afhMerki(v, s) {
+    if (!v) return null;
+    if (v.s === 'sent') {
+      const d = new Date(v.at), t2 = n => String(n).padStart(2, '0'), dags = t2(d.getDate()) + '.' + t2(d.getMonth() + 1);
+      return { texti: '✉ Sent ' + dags, litur: ['#0b6b3a', '#e3f4ea'], skyring: 'Reikningurinn var sendur í tölvupósti ' + dags + '.' + d.getFullYear() + '.\n\nEkki senda hann aftur nema viðskiptavinurinn biðji um það.' };
+    }
+    const netfang = afhNetfang(s);
+    const senda = netfang
+      ? 'Netfang er skráð (' + netfang + '): sendu reikninginn með „Senda".'
+      : 'Finnist ekkert netfang: biddu um það, skráðu það á viðskiptavininn og sendu reikninginn með „Senda".';
+    if (v.s === 'hafnad' && v.postur === true) return { texti: '✉ Fór í pósti', litur: ['#845400', '#fbf0d9'], skyring: 'Rafræna reikningnum var hafnað. Reikningurinn fór í tölvupósti.\n\nÞurfi viðskiptavinurinn rafrænt: sendu það handvirkt úr Payday.' };
+    if (v.s === 'hafnad') return { texti: v.postur === false ? '⚠ Fór ekki' : '⚠ Hafnað', litur: ['#b42318', '#fbe4e1'], skyring: 'Rafræna reikningnum var hafnað' + (v.postur === false ? ' og enginn póstur fór — aðeins krafan er í bankanum.' : '.') + '\n\n' + senda };
+    if (v.s === 'sleppt') return { texti: '⚠ Ekki rafrænt', litur: ['#845400', '#fbf0d9'], skyring: 'Viðskiptavinurinn hefur áður hafnað rafrænum reikningi, svo hann var ekki reyndur. Með skráðu netfangi fór reikningurinn í pósti, annars aðeins krafan.\n\n' + (netfang ? 'Netfang er nú skráð (' + netfang + '). Leiki vafi á að hann hafi borist: sendu hann með „Senda".' : senda) };
+    if (v.s === 'bidur') return { texti: '⏳ Óstaðfest', litur: ['#3a4250', '#e8ecf2'], skyring: 'Payday tók við rafræna reikningnum, en kvittun um móttöku berst ekki til kerfisins.\n\nSjáðu „Saga" á reikningnum í Payday.' };
+    return null; // drög hafa eigið merki; óþekkt fær ekkert
+  }
+  function teiknaAfhendingu(main) {
+    const cache = _state.afh;
+    if (!cache) return;
+    main.querySelectorAll('._ky-afh[data-id]').forEach(el => {
+      const s = (_state.all || []).find(x => String(x.id) === el.dataset.id);
+      const m = s && afhMerki(cache.get(el.dataset.id), s);
+      if (!m) return;
+      el.textContent = m.texti;
+      el.title = m.skyring;
+      el.setAttribute('aria-label', 'Afhending ' + (s.num || '') + ': ' + m.texti.replace(/^\S+\s/, '') + ' — skýring');
+      el.style.cssText = 'display:inline-block;align-self:flex-start;margin-top:3px;padding:2px 6px;border:0;border-radius:3px;min-height:24px!important;height:auto!important;min-width:0!important;width:auto!important;font:700 12px "IBM Plex Sans",system-ui,sans-serif;line-height:1.3;text-align:left;white-space:nowrap;cursor:pointer;color:' + m.litur[0] + ';background:' + m.litur[1];
+      el.hidden = false;
+      el.onclick = () => alert((s.num || '') + ' — afhending\n\n' + m.skyring);
+    });
+  }
+  // Strax eftir „Senda": merkið víkur (ráðleggingin gæti verið orðin röng) og staðan er lesin upp á nýtt.
+  function afhEftirSendingu(id) {
+    const main = document.getElementById('ky-main');
+    if (!main) return;
+    main.querySelectorAll('._ky-afh[data-id="' + id + '"]').forEach(el => { el.hidden = true; el.style.display = 'none'; el.onclick = null; });
+    _state.afh = null;
+    fyllaAfhendingu(main);
+  }
+  async function fyllaAfhendingu(main) {
+    const cache = _state.afh || (_state.afh = new Map());
+    teiknaAfhendingu(main);
+    const vantar = Array.from(new Set(Array.from(main.querySelectorAll('._ky-afh[data-id]'), el => el.dataset.id))).filter(id => !cache.has(id));
+    vantar.forEach(id => cache.set(id, null)); // í sókn — næsta teikning spyr ekki aftur
+    for (let i = 0; i < vantar.length; i += AFH_BUNKI) {
+      const bunki = vantar.slice(i, i + AFH_BUNKI);
+      try {
+        const r = await fetch('/api/rafraent-stada?ids=' + bunki.join(','), { credentials: 'same-origin' });
+        const j = await r.json();
+        if (!r.ok || !j.ok) throw new Error(j.error || ('HTTP ' + r.status));
+        bunki.forEach(id => cache.set(id, (j.stada || {})[id] || null));
+        teiknaAfhendingu(main);
+      } catch (e) {
+        vantar.slice(i).forEach(id => cache.delete(id));
+        console.warn('[166] afhendingarstaða', e && e.message);
+        return;
+      }
+    }
+  }
+
   function renderCompanyMidar(grp) {
     const sales = grp.sales.slice().sort((a, b) => (a.created_at || '').localeCompare(b.created_at || ''));
     const totalStr = String(Math.round(grp.sum));
     const sendableIds = sales.filter(isSendable).map(s => s.id);
-    const ident = companyIdentity(grp);
+    // 16.12.2026 (Agnar: „Center Hótel reikningarnir 2 eru báðir undir Klöpp"): kröfur eru flokkaðar á KENNITÖLU greiðanda, svo allir staðir
+    // Center Hótel lenda í EINU spjaldi — en haus spjaldsins bar nafn fyrstu kröfunnar („… - Klöpp") og línurnar sýndu aðeins R-númer, svo
+    // R-001636 (Miðgarður) leit út fyrir að vera Klapparreikningur. Nú ber spjald með fleiri en einum stað nafn greiðanda (sameiginlegt
+    // forskeyti staðanna) og hver lína sýnir staðinn sem hún er fyrir.
+    const stadaNofn = Array.from(new Set(sales.map(s => String(s.customer_nafn || '').trim()).filter(Boolean)));
+    const fleiriStadir = stadaNofn.length > 1;
+    let hausNafn = grp.display;
+    if (fleiriStadir) {
+      const forskeyti = Array.from(new Set(stadaNofn.map(n => n.split(' - ')[0].trim())));
+      hausNafn = forskeyti.length === 1 ? forskeyti[0] : (((_state.baseMap || {})[(sales[0] || {}).customer_base_id] || {}).nafn || grp.display);
+    }
+    const ident = companyIdentity(fleiriStadir ? Object.assign({}, grp, { display: hausNafn }) : grp);
     const ag = midarAging(sales);
     const rows = sales.map(s => {
       const da = daysAgo(s.created_at);
@@ -1395,7 +1491,7 @@
               ${isSendable(s)
                 ? `<input type="checkbox" class="_ky-pick kym-pick" data-id="${s.id}" data-amount="${Math.round(parseFloat(s.samtals) || 0)}" aria-label="Velja kröfu ${esc(s.num || '')} í Payday-sendingu" title="Velja kröfu í Payday-sendingu">`
                 : '<span class="kym-pick-sp" aria-hidden="true"></span>'}
-              <div class="kym-num"><b>${esc(s.num || '')}</b><time datetime="${esc(String(s.created_at || '').slice(0, 10))}">${fmtDate(s.created_at)}</time></div>
+              <div class="kym-num"><b>${esc(s.num || '')}</b><time datetime="${esc(String(s.created_at || '').slice(0, 10))}">${fmtDate(s.created_at)}</time>${fleiriStadir ? '<small class="kym-stadur" title="' + esc(s.customer_nafn || '') + '">' + esc(String(s.customer_nafn || '').replace(/^.*? - /, '')) + '</small>' : ''}${afhReitur(s)}</div>
               <span class="kym-age kym-age-${k}">${da == null ? '—' : (da === 0 ? 'í dag' : da + ' d.')}</span>
               <div class="kym-docs">
                 <button type="button" class="_ky-email kym-doc" data-id="${s.id}" title="Senda reikning og/eða úttektarskýrslu í tölvupósti">${MIC.mail}<span>Senda</span></button>
@@ -1428,7 +1524,7 @@
             : ''}
           <div class="kym-co-info">
             <div class="kym-co-name"><strong class="kym-co-nm">${ident.nameHtml}</strong><small class="kym-co-meta">${ident.metaHtml}</small></div>
-            <div class="kym-co-age">${ag.bar}<span>${sales.length} ${sales.length === 1 ? 'krafa' : 'kröfur'}${grp.olderSum > 0 ? ' · <span class="kym-older">eldra: ' + fmtKr(grp.olderSum) + '</span>' : ''} · elsta <b class="kym-ink-${ag.kind}">${esc(ag.label)}</b></span></div>
+            <div class="kym-co-age">${ag.bar}<span>${sales.length} ${sales.length === 1 ? 'krafa' : 'kröfur'}${fleiriStadir ? ' · ' + stadaNofn.length + ' staðir' : ''}${grp.olderSum > 0 ? ' · <span class="kym-older">eldra: ' + fmtKr(grp.olderSum) + '</span>' : ''} · elsta <b class="kym-ink-${ag.kind}">${esc(ag.label)}</b></span></div>
           </div>
           <div class="kym-co-sum"><span>Krafa</span><b>${midarNum(grp.sum)} <small>kr</small></b></div>
           <button class="_ky-copy-total kym-icon" data-value="${esc(totalStr)}" type="button" aria-label="Afrita upphæð" title="Afrita upphæð">${MIC.copy}</button>
@@ -1636,6 +1732,7 @@
       V + '.kym-num{flex:none;width:100px;display:flex;flex-direction:column;line-height:1.25}',
       V + '.kym-num b{font-family:' + MONO + ';font-size:13px;font-weight:700;color:#11141c}',
       V + '.kym-num time{font-family:' + MONO + ';font-size:11px;color:#5b6472}',
+      V + '.kym-num .kym-stadur{font-size:11px;font-weight:600;color:#1f3a5f;max-width:100px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
       V + '.kym-age{flex:none;min-width:52px;text-align:center;font-family:' + MONO + ';font-size:11px;font-weight:700;padding:3px 6px;border-radius:2px}',
       V + '.kym-age-g{background:#e3f4ea;color:#0b6b3a}' + V + '.kym-age-a{background:#fbf0d9;color:#845400}' + V + '.kym-age-r{background:#fbe4e1;color:#b42318}',
       V + '.kym-docs{flex:none;display:flex;align-items:stretch;height:34px;border:1px solid rgba(20,24,34,.16);border-radius:3px;overflow:hidden;background:linear-gradient(180deg,#fdfdfe 0%,#e8ebf1 100%)}',
@@ -1919,8 +2016,10 @@
       </main></div></div>
       <div id="ky-bulkbar"></div>`;
 
+    if (window.TeyaBanki) TeyaBanki.setja(main);   // 16.12.2026 (12ba9ff2): posinn á móti bankanum (576)
     if (_aftur) _aftur();   // skrun + fókus aftur á sinn stað, í sama tifi og teikningin
     saekjaGreidslur(false); // síðustu greiðslur úr Payday (20 s þak; aðeins dálkurinn uppfærist)
+    fyllaAfhendingu(main);  // afhendingarstaða rafrænna reikninga á sendum kröfum (verk e2aa1b5b)
 
     main.querySelector('._ky-sort')?.addEventListener('change', e => {
       _state.sort = e.target.value;
@@ -2000,7 +2099,7 @@
         bak.addEventListener('click', e => { if (e.target === bak) loka(); });
         bak.querySelector('._x').addEventListener('click', loka);
         bak.querySelector('._v').addEventListener('click', async () => {
-          const val = (txt.value || '').trim();
+          const val = medLeidrettingu(sala.krafa_note, (txt.value || '').trim());
           const SB = getSB();
           if (!SB) { adv.textContent = '⚠ Engin gagnabankatenging — ekki vistað'; return; }
           adv.textContent = 'Vista…';
@@ -2021,8 +2120,10 @@
     main.querySelectorAll('._ky-note').forEach(inp => {
       inp.dataset.vistad = (inp.value || '').trim();
       const vistaNote = async () => {
-        const val = (inp.value || '').trim();
+        let val = (inp.value || '').trim();
         if (inp.dataset.vistad === val) return;             // óbreytt → sleppa
+        const medM = medLeidrettingu(((_state.all || []).find(x => String(x.id) === String(inp.dataset.id)) || {}).krafa_note, val);
+        if (medM !== val) { val = medM; inp.value = val; }
         const SB = getSB();
         if (!SB) {
           inp.style.borderBottomColor = '#fca5a5';
@@ -2186,7 +2287,7 @@
           }
           markWorkflowSent(sale, j);
           if (j.fellBackToNonElectronic) synaXmlHofnun(sale, j);
-          else if (window.Toast && Toast.show) Toast.show('🏦 ✓ Krafa send í Payday' + deliveryNote(j));
+          tilkynnaSendingu(sale, j);
           await load(_state.month);
         } catch (e) {
           alert('Payday push villa: ' + (e.message || e));
@@ -2223,13 +2324,13 @@
         const s = (_state.all || []).find(x => String(x.id) === String(b.dataset.id));
         if (!s) return;
         if (!window.ReceiptSender || !ReceiptSender.compose) {
-          if (window.Toast && Toast.show) Toast.show('Póst-ritillinn hlóðst ekki — endurhladdu síðunni.');
+          if (window.Toast && Toast.show) Toast.show('Póst-ritillinn hlóðst ekki — endurhladdu síðuna.');
           return;
         }
         const res = resolveSkyrsla(s);
         const nr = s.num || '';
         const email = await emailForSale(s);
-        ReceiptSender.compose({ kodi: 'SV-02',
+        const sendi = await ReceiptSender.compose({ kodi: 'SV-02',
           title: 'Senda — ' + (s.customer_nafn || ''),
           to: email,
           subject: 'Reikningur ' + nr + ' — Slökkvitæki ehf',
@@ -2242,6 +2343,7 @@
               build: () => skyrslaAttachment(res) },
           ],
         });
+        if (sendi) afhEftirSendingu(s.id);
       });
     });
     main.querySelectorAll('._ky-nyjan').forEach(b => {
@@ -2526,10 +2628,26 @@
 
   // Hvernig var afhent — lesið úr payday-push svarinu (delivery/email_used/
   // fellBackToNonElectronic) svo notandinn sjái strax hvert reikningurinn fór.
+  // Barst kúnnanum ekkert? Rafrænu hafnað eða sleppt (eða engin leið) OG enginn póstur. Drög eru ekki sending.
+  function ekkertAfhent(j) { return !!(j && j.mode !== 'draft' && !j.email_used && (j.fellBackToNonElectronic || j.rafraent_sleppt || j.delivery === 'none')); }
+  function oafhentTexti(sale, j) {
+    return '⚠ ' + ((sale && sale.num) || 'Salan') + ': aðeins krafan var stofnuð í banka.\n\nReikningurinn fór EKKI til viðskiptavinarins' +
+      (j && (j.fellBackToNonElectronic || j.rafraent_sleppt) ? ' (rafrænum reikningi er hafnað og ekkert netfang er skráð)' : ' (ekkert netfang er skráð)') +
+      '.\n\nBiddu um netfang, skráðu það á viðskiptavininn og sendu honum reikninginn.';
+  }
+  // Tilkynning eftir staka sendingu. Barst ekkert kúnnanum er sagt það með glugga sem þarf að loka; XML-glugginn
+  // (synaXmlHofnun) sér um það sjálfur nema payday-push hafi sleppt málinu (bord_sleppt → enginn gluggi).
+  function tilkynnaSendingu(sale, j) {
+    if (j.fellBackToNonElectronic && !j.bord_sleppt) return;
+    if (ekkertAfhent(j)) return alert(oafhentTexti(sale, j));
+    if (window.Toast && Toast.show) Toast.show('🏦 ✓ Krafa send í Payday' + deliveryNote(j));
+  }
+
   function deliveryNote(j) {
     if (!j) return '';
-    if (j.fellBackToNonElectronic) return ' — rafrænt hafnað, sent í pósti' + (j.email_used ? ' á ' + j.email_used : '');
-    if (j.rafraent_sleppt) return ' — rafrænt sleppt (kúnni hafnar rafrænu)' + (j.email_used ? ', ✉ ' + j.email_used : ', ⚠ aðeins krafa í banka');
+    if (ekkertAfhent(j)) return ' — ⚠ aðeins krafa stofnuð, reikningurinn fór EKKI til viðskiptavinar. Biddu um netfang og sendu hann';
+    if (j.fellBackToNonElectronic) return j.mode === 'draft' ? ' — rafrænt hafnað, stofnað sem drög (ekkert sent)' : ' — rafrænt hafnað, sent í pósti á ' + j.email_used;
+    if (j.rafraent_sleppt) return ' — rafrænt sleppt (kúnni hafnar rafrænu)' + (j.email_used ? ', ✉ ' + j.email_used : '');
     if (j.delivery === 'both') return ' — ⚡ rafrænt + ✉ ' + (j.email_used || 'póstafrit');
     if (j.delivery === 'electronic') return ' — ⚡ rafrænt (ekkert póstafrit)';
     if (j.delivery === 'email') return ' — ✉ ' + (j.email_used || 'tölvupóstur');
@@ -2612,8 +2730,9 @@
     const paydayUrl = created && created.id ? 'https://app.payday.is/is/invoice/' + encodeURIComponent(created.id) + '/' : null;
     const hvad = j.retriedWithoutElectronic
       ? 'Enginn reikningur var búinn til — salan er EKKI merkt send. Athugaðu í Payday.'
-      : 'Reikningur' + (nr ? ' ' + nr : '') + ' fór ÁN XML'
-        + (j.mode === 'draft' ? ' — sem drög.' : j.email_used ? ' — sendur í pósti á ' + j.email_used + '.' : ' — enginn tölvupóstur fór, aðeins krafa í netbanka.');
+      : (j.mode !== 'draft' && !j.email_used)
+        ? 'Aðeins krafan fór í netbanka. Reikningur' + (nr ? ' ' + nr : '') + ' fór EKKI til viðskiptavinarins (ekkert netfang skráð). Biddu um netfang og sendu hann.'
+        : 'Reikningur' + (nr ? ' ' + nr : '') + ' fór ÁN XML' + (j.mode === 'draft' ? ' — sem drög.' : ' — sendur í pósti á ' + j.email_used + '.');
     const rad = document.createElement('div');
     rad.className = '_ky-xml-rad';
     rad.style.cssText = 'border:1px solid #fecaca;background:#fef2f2;border-radius:8px;padding:10px 12px;margin:8px 0;font-size:13px;line-height:1.45';
@@ -2696,8 +2815,14 @@
   // Lykill „2026-Q3" → „ Q3"; ársskýrsla (lykill „2026") fær ekkert viðskeyti.
   function kerfisTimabil(s) { const m = /^\d{4}-(.+)$/.exec(kerfisLykill(s)); return m ? ' ' + m[1] : ''; }
   function skyrslaNafn(s) { const src = String((s && s.source) || '').toLowerCase(); return src === 'slokkvikerfi' ? 'Slökkvikerfisskýrsla' : src === 'brunakerfi' ? 'Brunakerfisskýrsla' : erKerfisSala(s) ? (KERFIS_NOFN[src] || 'Skoðunarskýrsla') + kerfisTimabil(s) : 'Úttektarskýrsla'; }
+  // 16.12.2026 (2aa4ef23): „Leiðrétting á R-…" stöðvar tvírukkun (517) — nótan má breytast, merkið helst fremst.
+  function medLeidrettingu(fyrri, ny) {
+    const RS = window.ReikningurSolu;
+    const num = RS && RS.leidrettirNum ? RS.leidrettirNum({ krafa_note: fyrri }) : '';
+    return num && RS.leidrettirNum({ krafa_note: ny }) !== num ? 'Leiðrétting á ' + num + (ny ? ' · ' + ny : '') : ny;
+  }
   function resolveSkyrsla(s) {
-    const yr = String(new Date(s.created_at || Date.now()).getFullYear());
+    const yr = String(s.uttektar_ar || new Date(s.created_at || Date.now()).getFullYear());
     const candidateIds = [];
     if (s.customer_id) candidateIds.push(s.customer_id);
     const rec = (_state.nameKt || {})[keyName(s.customer_nafn)] || null;
@@ -2882,6 +3007,7 @@
           '<div style="font-size:17px;font-weight:800;color:#11141c;margin-bottom:4px">🏦 Senda kröfu í Payday</div>' +
           '<div style="font-size:13px;color:#334155">' + esc((sale && sale.num) || '') + ' · ' + esc((sale && sale.customer_nafn) || '') + ' · <b class="ky-num">' + fmtKr(sale && sale.samtals) + '</b></div>' +
           reportHtml +
+          '<div id="_ky-send-leidr"></div>' +
           '<div id="_ky-send-reikn"></div>' +
           '<div id="_ky-send-skyrsla"></div>' +
           '<div id="_ky-send-afh"></div>' +
@@ -2910,10 +3036,29 @@
       });
       const ob = wrap.querySelector('#_ky-send-open');
       if (ob) ob.addEventListener('click', () => { openSkyrsla(res).catch(e => alert('Villa: ' + (e.message || e))); });
+      if (sale && sale.id) synaLeidrettingu(wrap.querySelector('#_ky-send-leidr'), wrap.querySelector('#_ky-send-go'), sale);
       if (sale && sale.id) synaAfhendingu(wrap.querySelector('#_ky-send-afh'), sale);
       if (sale && sale.id) synaReikning(wrap.querySelector('#_ky-send-reikn'), sale);
       if (sale && sale.id && (sale.source === 'uttekt' || sale.source === 'vinnublad')) synaSkyrslu(wrap.querySelector('#_ky-send-skyrsla'), sale);
     });
+  }
+
+  // 16.12.2026 (verkefni 2aa4ef23): leiðrétting á sendum reikningi — takkinn læstur þar til sá gamli er kreditfærður.
+  // Sami dómur og payday-push (517), sem hafnar sendingunni hvort sem er; hér sést ástæðan ÁÐUR en ýtt er.
+  async function synaLeidrettingu(box, takki, sale) {
+    const RS = window.ReikningurSolu, sb = getSB();
+    if (!box || !takki || !sb || !RS || !RS.saekjaLeidrettingu || !RS.leidrettirNum(sale)) return;
+    takki.disabled = true;
+    const d = await RS.saekjaLeidrettingu(sb, sale);
+    if (!box.isConnected) return;
+    if (d && d.stodvar) {
+      takki.style.opacity = '.45'; takki.style.cursor = 'not-allowed'; takki.textContent = '🔒 Sending læst';
+      box.innerHTML = '<div class="_ky-leidr-las" style="margin:0 0 12px;padding:11px 14px;background:#fef2f2;border:1px solid #fecaca;border-radius:10px;font-size:12.5px;color:#991b1b;line-height:1.45">🔒 <b>' + esc(d.texti) + '</b></div>';
+      return;
+    }
+    takki.disabled = false;
+    if (d) box.innerHTML = '<div class="_ky-leidr-ok" style="margin:0 0 12px;padding:9px 12px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;font-size:12.5px;color:#14532d">✓ ' + esc(d.num) + ' er kreditfærður — nýi reikningurinn má fara.' +
+      (d.greiddur ? ' <b>⚠ ' + esc(d.num) + ' er þegar greiddur: endurgreiðsla eða inneign er þín ákvörðun.</b>' : '') + '</div>';
   }
 
   // 17.11.2026 (Agnar: „svo það sé ekki alltaf vesen“): sendiskjárinn sýnir HVAÐA skýrsla fylgir (nafn, kt, dagsetning,
@@ -3103,7 +3248,7 @@
       return `
         <tr class="ky-trow">
           <td>${isSendable(s) ? `<input type="checkbox" class="_ky-pick" data-id="${s.id}" data-amount="${Math.round(parseFloat(s.samtals) || 0)}" title="Velja kröfu í Payday-sendingu" style="width:15px;height:15px;cursor:pointer;accent-color:#2f5fe0">` : ''}</td>
-          <td class="ky-num" style="color:#1d4ed8;font-weight:700;white-space:nowrap">${esc(s.num || '')}</td>
+          <td class="ky-num" style="color:#1d4ed8;font-weight:700;white-space:nowrap">${esc(s.num || '')}<div>${afhReitur(s)}</div></td>
           <td class="ky-num" style="color:#64748b;white-space:nowrap">${fmtDate(s.created_at)}</td>
           <td>${agingPill(da)}</td>
           <td style="color:#64748b;overflow-wrap:anywhere;max-width:200px">${esc(grp.display)}</td>
@@ -3186,6 +3331,7 @@
                 <div style="width:96px;flex-shrink:0;line-height:1.2">
                   <div class="ky-num" style="color:#1d4ed8;font-weight:700">${esc(s.num || '')}</div>
                   <div class="ky-num" style="color:#64748b;font-size:11px">${fmtDate(s.created_at)}</div>
+                  ${afhReitur(s)}
                 </div>
                 ${agingPill(da)}
                 <div style="display:flex;gap:6px;flex-shrink:0">
@@ -3371,6 +3517,12 @@
     reitur.innerHTML = '<b>⏳ Sendi kröfu ' + esc(num || '') + ' í Payday…</b>';
     return sendaStrax(num, id).then((res) => {
       if (res && res.ok) {
+        // Barst ekkert kúnnanum er reiturinn gulur og segir það; grænt „✓ send" aðeins þegar reikningurinn fór eitthvað.
+        if (res.oafhent) {
+          stilla('#fffbeb', '#f59e0b', '#78350f');
+          reitur.innerHTML = '<b>⚠ Krafa ' + esc(res.num || num || '') + ': aðeins krafan var stofnuð í banka.</b><br>Reikningurinn fór EKKI til viðskiptavinarins. Biddu um netfang, skráðu það og sendu honum reikninginn.';
+          return res;
+        }
         stilla('#ecfdf5', '#6ee7b7', '#065f46');
         reitur.innerHTML = '<b>🏦 ✓ Krafa ' + esc(res.num || num || '') + ' send í Payday</b>' + esc(res.afhent || '');
         if (window.Toast && Toast.show) Toast.show('🏦 ✓ Krafa ' + (res.num || num || '') + ' send í Payday' + (res.afhent || ''), 'success');
@@ -3415,7 +3567,7 @@
       markWorkflowSent(sale, j);
       if (j.fellBackToNonElectronic) synaXmlHofnun(sale, j);
       try { refreshBadge(); } catch (_) {}
-      return { ok: true, num: sale.num, id: sale.id, afhent: deliveryNote(j) };
+      return { ok: true, num: sale.num, id: sale.id, afhent: deliveryNote(j), oafhent: ekkertAfhent(j) };
     } catch (e) {
       return { ok: false, num: sale.num, id: sale.id, af: e.message || String(e) };
     }
@@ -3853,7 +4005,7 @@
     }
     const id = btn.dataset.id;
     const s = hvFinna(id);
-    if (!s) { hvSegja(btn, '⚠️ Salan fannst ekki í listanum — endurhlaððu.', '#b91c1c'); return; }
+    if (!s) { hvSegja(btn, '⚠️ Salan fannst ekki í listanum — endurhladdu.', '#b91c1c'); return; }
 
     const heiti = (s.num || '(ekkert nr.)') + ' · ' + (s.customer_nafn || '(ekkert nafn)');
     const gm = String(s.greitt_med || '');

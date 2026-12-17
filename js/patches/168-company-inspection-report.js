@@ -345,8 +345,10 @@
     // 28.10.2026 (viðbótarúttekt, 488): endurgerð eftir viðbót ERFIR skoðunarmánuðinn úr upprunalegu skýrslunni (facts).
     const _vb0 = (window.CIR_VIDBOT && String(window.CIR_VIDBOT.coId) === String(coId) && Date.now() < window.CIR_VIDBOT.until &&
       +window.CIR_VIDBOT.month >= 1 && +window.CIR_VIDBOT.month <= 12) ? window.CIR_VIDBOT : null;
-    const manudur = _vb0 ? MONTHS_IS[_vb0.month - 1] : ((vd && vd.manudur) ? vd.manudur : MONTHS_IS[now.getMonth()]);
-    const arYear  = _vb0 ? _vb0.year : ((vd && vd.year) ? vd.year : now.getFullYear());
+    // 16.12.2026 (leiðrétting á reikningi, 369 → 516): skoðunarár og -mánuður gamla reikningsins, ekki dagsins í dag.
+    const _nyAr = (window.CIR_NY && String(window.CIR_NY.coId) === String(coId) && Date.now() < window.CIR_NY.until) ? window.CIR_NY : null;
+    const manudur = _vb0 ? MONTHS_IS[_vb0.month - 1] : ((_nyAr && MONTHS_IS[_nyAr.month - 1]) || ((vd && vd.manudur) ? vd.manudur : MONTHS_IS[now.getMonth()]));
+    const arYear  = _vb0 ? _vb0.year : ((_nyAr && _nyAr.year) || ((vd && vd.year) ? vd.year : now.getFullYear()));
     const monthPhrase = 'í ' + manudur + ' ' + arYear;
     // 17.11.2026 (óháð rýni, galli 2 — regla eigandans: handskrifaður úttektartexti er ALDREI yfirskrifaður):
     // „Annað", athugasemdir og undirritun búa í localStorage á vél skoðunarmannsins. Sé ný skýrsla gerð á ANNARRI vél (t.d.

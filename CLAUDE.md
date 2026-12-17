@@ -319,7 +319,7 @@ fært, orðrétt. Hver þeirra hleðst AÐEINS þegar hann er kallaður til.
 | Innkaup — besta innkaupsverð, birgjar, jafngildar vörur, innflutningur frá EES (verð við komu, tollur, VSK, vottun). Leggur til, pantar aldrei | `hawkeye` 🏹 |
 | Markaðsmál — Facebook/Instagram-færslur, auglýsingar, efnisdagatal, herferðir, vefsíðutexti. Drög; Agnar birtir | `captain-america` 🛡️ |
 | Sala — nýir kúnnar og endurheimt gamalla, Hunter (`#hunter`, `hunter_adilar`), drög að pósti og símtölum. Sendir aldrei | `spider-man` 🕸️ |
-| Sölu, reikninga, dkPlus/Payday, afslætti, PDF-vistun, reikninga-póst, úttektartexta | `sala-reikningar` |
+| Sölu, reikninga, Payday, afslætti, PDF-vistun, reikninga-póst, úttektartexta | `sala-reikningar` |
 | Rukkunarmál beggja félaga — reikningalota, hvað er tilbúið að senda, punktar, póstur, tengingar (les ../brunaholf/docs/REIKNINGALOTA.md sjálfur, stjórnar sala-reikningar / bokari; póstvörðurinn er kafli í rukkari.md) | `rukkari` 🦆 |
 | Fylla úttektarskýrslur LIVE, úttektar-texta, verðin, skýrsla↔reikning (tækjafjöldi / vegna / tvær þjónustur), Cowork/MCP-flæðið 🤝 | `sara-coworker` |
 | **Póstsvör til viðskiptavina** úr hólfum Slökkvitækis (eldklar@, bokhald@eldklar, slokkvitaeki@brunaholf; ekki Brunahólfs-hólfin, Agnar 13.12.2026): hvað liggur á, flokkar og verkferli (finna og senda reikning, hreyfingarlisti, önnur kennitala …), drög eftir því sem Agnar hefur kennt (`anastasia_flokkar` / `anastasia_kennsla`, `/api/anastasia`, síðan `#anastasia` fremst í Þjónustuborðs-appinu og flipinn Anastasia í Stjórnstöð, patch 562). Sendir aldrei | `anastasia` ✉️ + skill `anastasia-postsvor` |

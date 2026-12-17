@@ -65,8 +65,12 @@ if (!/await nySkyrsla\(coId\)/.test(klaraKodi) || !/SkyrslaSolu\.endurnyja\(coId
 if (!/rk\.vantar \|\| rk\.hopur/.test(kodi)) brot.push('Klára er ekki læst þegar afsláttarhópur náðist ekki (rk.hopur)');
 if (!/gate:\s*'vidbot_skyrsla'/.test(lesa('netlify/functions/payday-push.cjs'))) brot.push('payday-push stöðvar ekki viðbótarkröfu með gamalli/engri skýrslu (gate vidbot_skyrsla)');
 if (!/if \(!attachReport\) return json\(409, \{ gate: 'vidbot_skyrsla'/.test(lesa('netlify/functions/payday-push.cjs'))) brot.push('payday-push leyfir attach_report=false á viðbótarkröfu (gamla gatið: hliðið var hunsað)');
+{
+  const rok = lesa('netlify/functions/_trio-rok.cjs');
+  if (!/krafa_note/.test(rok) || !/\^Viðbótarúttekt við /.test(rok) || !/find\(x => !x\.vidbot\)/.test(rok)) brot.push('_trio-rok sleppir ekki viðbótarsölu sem „nýjasta reikningi“ — hún (aðeins nýju tækin) rænir tölu aðalreikningsins í trio');
+}
 for (const f of ['tools/trio.cjs', 'netlify/functions/trio.js']) {
-  if (!/krafa_note/.test(lesa(f)) || !/\^Viðbótarúttekt við /.test(lesa(f))) brot.push(f + ' sleppir ekki viðbótarsölu — nýjasta salan (aðeins nýju tækin) rænir tölu aðalreikningsins í trio');
+  if (!/_trio-rok\.cjs/.test(lesa(f)) || !/Rok\.solurPerStad/.test(lesa(f))) brot.push(f + ' notar ekki sameiginlegu tríó-rökfræðina (_trio-rok.cjs)');
 }
 if (!/addUnitsOnSite\(c\.nafn \|\| '', type, size, count, c\.id\)/.test(lesa('js/patches/219-bilstjori.js')) || !/fyrirtaeki_id: \+coId/.test(lesa('js/patches/219-bilstjori.js'))) brot.push('219 Bílstjóri býr til tæki án fyrirtaeki_id — viðbótarkassinn (488) sér þau ekki');
 if (!/not like ''Viðbótarúttekt við %''/.test(lesa('sql/2026-10-29_heilsucheck_vidbot_uttekt.sql'))) brot.push('sql/2026-10-29_heilsucheck_vidbot_uttekt.sql vantar (heilsucheck telur viðbót sem tvítekna úttekt)');

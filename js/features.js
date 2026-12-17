@@ -46,7 +46,7 @@ var Companies = {
         // "Overdue" = active unit whose next inspection is in the past. Real status values
         // are 'active'/'geymsla'/etc. — there's no 'overdue' status string.
         var _today = new Date().toISOString().substring(0,10);
-        var ov = units.filter(function(u) { return u.status !== 'urelt' && u.next_insp && u.next_insp < _today; }).length;
+        var ov = units.filter(function(u) { return !taekiUrNotkun(u.status) && u.next_insp && u.next_insp < _today; }).length;
         var nafn = U.e(c.nafn);
         var simi = c.simi ? '<div class="company-meta">' + U.e(c.simi) + '</div>' : '';
         var addr = c.heimilisfang || c.heimilisFang || '';
@@ -99,7 +99,7 @@ var Companies = {
     if (this.currentId === c.id && this._detailUnits) return this._detailUnits;
     var all = (window.DB && DB.cache && DB.cache.units) || [];
     return all.filter(function(u) {
-      if (String(u.status) === 'urelt') return false;
+      if (taekiUrNotkun(u.status)) return false;
       return (u.fyrirtaeki_id != null) ? (+u.fyrirtaeki_id === +c.id) : (u.client === c.nafn);
     });
   },
@@ -266,7 +266,7 @@ var Companies = {
     // faldi þau áður fyrir slysni, auðkennis-sían gerir það ekki. Sama regla og
     // 129/168 nota (NONBILL) og audit-status-gildi ver.
     var units = ((window.DB && DB.cache && DB.cache.units) || []).filter(function(u) {
-      if (String(u.status) === 'urelt') return false;
+      if (taekiUrNotkun(u.status)) return false;
       return (u.fyrirtaeki_id != null) ? (u.fyrirtaeki_id === c.id) : (u.client === c.nafn);
     });
     this._detailUnits = units;
@@ -291,6 +291,11 @@ var Companies = {
     // fyrstu tveir stafirnir eru 41 eða hærri. Einstaklingur fengi hlekk sem endar í 404.
     // 1819 er símaskrá og á við hvort tveggja.
     var ktTolur = String(c.kennitala || '').replace(/\D/g, '');
+    // 16.12.2026: staðarnúmerið (sama og fer á Payday sem „kt nr. N“) — aðeins þegar kennitalan á fleiri en einn stað.
+    var stadurNr = '';
+    if (c.stadur_nr != null && ktTolur.length === 10 && (+c.stadur_nr > 1 || (Companies.list || []).some(function (x) {
+      return x.id !== c.id && String(x.kennitala || '').replace(/\D/g, '') === ktTolur;
+    }))) stadurNr = ' <span class="co-banner-nr">nr. ' + (+c.stadur_nr) + '</span>';
     var ktMerki = '';
     if (ktTolur.length === 10) {
       var ktStrik = ktTolur.slice(0, 6) + '-' + ktTolur.slice(6);
@@ -345,7 +350,7 @@ var Companies = {
           '<div class="co-banner-mono">' + c.nafn.slice(0, 2).toUpperCase() + '</div>' +
           '<div style="min-width:0">' +
             '<div class="co-banner-name" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">' + nafn + ((window.RekstrarfelagBadge && (c.customer_base_id != null || c.kennitala)) ? RekstrarfelagBadge.html(c.kennitala, c.customer_base_id) : '') + '</div>' +
-            (kt ? '<div class="co-banner-kt">kt. ' + kt + ktMerki + '</div>' : '') +
+            (kt ? '<div class="co-banner-kt">kt. ' + kt + stadurNr + ktMerki + '</div>' : '') +
             '<div class="co-banner-facts">' +
               (addr    ? '<span><a href="' + addrMaps + '" data-adr-maps="1" target="_blank" rel="noopener" title="Opna heimilisfangi\u00f0 \u00ed Google Maps">\ud83d\udccd <b>' + addr + '</b></a></span>' : '') +
               (simi    ? '<span>\ud83d\udcde <a href="tel:' + simi + '">' + simi + '</a></span>' : '') +
@@ -791,12 +796,12 @@ var Settings = {
     this.render();
   },
   addRow: function(type) {
-    var h = prompt(type === 'tg' ? 'Heiti t\u00e6kjategundar:' : 'Heiti \u00feJ\u00f3nustu:');
+    var h = prompt(type === 'tg' ? 'Heiti t\u00e6kjategundar:' : 'Heiti \u00fej\u00f3nustu:');
     if (!h) return;
     var tbl = type === 'tg' ? 'taekjategundier' : 'thjonustategundier';
     var arr = type === 'tg' ? this.taekjategundier : this.thjonustategundier;
     var item = { heiti: h.trim(), virkur: true };
-    if (type === 'tg') { var l = prompt('L\u00fdSing (valfr\u00e1lst):') || ''; item.lysing = l.trim(); }
+    if (type === 'tg') { var l = prompt('L\u00fdsing (valfrj\u00e1lst):') || ''; item.lysing = l.trim(); }
     if (DB.online) {
       var self = this;
       DB.sb.from(tbl).insert(item).select().single().then(function(r) {

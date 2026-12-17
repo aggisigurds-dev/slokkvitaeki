@@ -323,3 +323,15 @@ Lærdómur: **mæla á hráu skjali áður en „nákvæm" er sagt** og **lesa i
 5. Boðhlaup (Agnar 04.11.2026): keflið fellur ALDREI á jörðina. Fáirðu verk utan þíns sviðs vinnurðu það ekki þegjandi og sleppir því ekki — þú réttir það eiganda síðunnar/gagnanna (síðukort, gagnakort, Tengsl) með einni línu um hvað er beðið um og hvað þú veist þegar, og segir Agnari hver tók við. Finnist enginn eigandi tekur jarvis við og skráir gat.
 
 - **03.12.2026** — Samstillt við Charlize 03.12.2026 — 12 nýjar, 0 leiðréttar
+
+- **16.12.2026** — 16.12.2026: skill vinnublad-i-reikning stýrir verkferlinu blað → útklippa → reikningur (Sara les óháð, sala-reikningar klárar, ekkert sent). Nýjar lestrarreglur Agnars: Merking(ar) á blaði = V-merking × fjölda + ein lína Uppsetning × 1; Ónýtt + jafn mörg ný af sömu tegund = ónýt ekki rukkuð, ný rukkuð, textinn kemur sjálfkrafa (294).
+
+- **16.12.2026** — 16.12.2026 (Agnar): blað rukkað/leiðrétt eftir á — heimilisfang staðar leiðrétt (fyrirtaeki+customers_base+uttaeki.location), ný skýrsla (SkyrslaSolu.endurnyja) og gamla reiknings-PDF merkt leyst af hólmi áður en saveForSale (517 ber ekki saman heimilisfang); ónýt tæki sem Agnar vill ekki rukka: línan út, uttaeki.status=onytt, ný skýrsla + nýtt PDF; búin vinnublöð (vinnublad_utklippur.stada=samthykkt) falin á Þjónustuverkstæði; ekki nota Búa til úttektarskýrslu á gamla úttekt (skrifar skoðunardagsetningar). Skill: vinnublad-i-reikning 4b/4c. Agnar leyfði 16.12.2026 að uppfæra Söru reglulega. (.claude/skills/vinnublad-i-reikning/SKILL.md, docs/UTTEKT-FRA-BLADI.md)
+
+- **16.12.2026** — 16.12.2026 (Agnar): ekki afmerkja félög úr "í vinnslu" á Þjónustuverkstæði fyrr en hann hefur factcheckað (9 afmerkt og sett aftur sama dag, Bolasmiðjan í vinnslu þann dag) — lista og flokka, tillögur til hans. Skill vinnublad-i-reikning 4c. (.claude/skills/vinnublad-i-reikning/SKILL.md)
+
+- **16.12.2026** — Skýrsla fyrir gamla rukkaða úttekt: mánuður+dagur reikningsins, Staðfesta lista, aðeins „Búa til úttektarskýrslu" (ekki Klára heimsókn) — breytir ekki tækjadagsetningum; lesa gamla reikninginn fyrst; ekki skýrsla sem stangast á við reikning. Klára heimsókn á eldri mánuði: upplýsingaviðvörunin „Klára samt"; fjarlægja gamla aukalínu. Skill vinnublad-i-reikning 4/4c. (.claude/skills/vinnublad-i-reikning/SKILL.md, docs/UTTEKT-FRA-BLADI.md)
+
+- **16.12.2026** — Skoðunaraðili á skýrslum fyrir eldri úttektir er Elías (Agnar 16.12.2026), Hákon á desember-úttektum. Skýrslugerð á RB Rúm: Agnar valdi staðalverð 4.600 fram yfir 5.600 á Sara-línu — spyrja þegar Sara-lína ber annað verð en staðalverð. Skill vinnublad-i-reikning. (.claude/skills/vinnublad-i-reikning/SKILL.md)
+
+- **16.12.2026** — Kennitala á samningi sem passar ekki: fletta upp í opinberri fyrirtækjaskrá (Keldan/ja.is) og email_digest áður en spurt er (RB Rúm: kennitalan á samningi var annað félag á sama heimilisfangi). Reikningur fyrir fleiri tæki en í skrá: bæta tæki við sem afriti af systurtæki svo skýrsla og reikningur stemmi (Stakkholt). Skill vinnublad-i-reikning. (.claude/skills/vinnublad-i-reikning/SKILL.md)

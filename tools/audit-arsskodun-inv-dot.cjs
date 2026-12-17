@@ -109,14 +109,42 @@ async function pageAll(pathAndQuery) {
   const out = [];
   for (let from = 0; ; from += 1000) {
     const r = await fetch(`${SUPA}/rest/v1/${pathAndQuery}`, {
-      headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, Range: `${from}-${from + 999}` }
+      headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, Range: `${from}-${from + 999}` },
+      signal: AbortSignal.timeout(10000)
     });
+    const endpoint = pathAndQuery.split('?')[0];
+    if (!r.ok) throw new Error(`${endpoint}: HTTP ${r.status} — úttekt stöðvuð`);
     const b = await r.json();
-    if (!Array.isArray(b) || !b.length) break;
+    if (!Array.isArray(b)) throw new Error(`${endpoint}: óvænt svar — úttekt stöðvuð`);
+    if (!b.length) break;
     out.push(...b);
     if (b.length < 1000) break;
   }
   return out;
+}
+
+// Probe each site/year once, in bounded batches; keep the match per exact pair.
+async function confirmedInvoicePairs(docs) {
+  const sitesByYear = new Map();
+  for (const d of docs) {
+    const site = String(d.fyrirtaeki_id ?? '');
+    const year = String(d.year ?? '');
+    if (!/^\d+$/.test(site) || !/^\d{4}$/.test(year)) continue;
+    if (!sitesByYear.has(year)) sitesByYear.set(year, new Set());
+    sitesByYear.get(year).add(site);
+  }
+
+  const confirmed = new Set();
+  for (const [year, sites] of sitesByYear) {
+    const ids = [...sites];
+    for (let from = 0; from < ids.length; from += 50) {
+      const batch = ids.slice(from, from + 50);
+      const rows = await pageAll('v_uttekt_ar?fyrirtaeki_id=in.(' + batch.join(',') + ')'
+        + '&ar=eq.' + year + '&heimild=eq.reikningur&select=fyrirtaeki_id&order=fyrirtaeki_id');
+      for (const row of rows) confirmed.add(`${row.fyrirtaeki_id}:${year}`);
+    }
+  }
+  return confirmed;
 }
 
 (async () => {
@@ -163,11 +191,10 @@ async function pageAll(pathAndQuery) {
   if (!driveOnly.length) {
     console.log('  --  engin Drive-ein reikningsröð í gögnunum núna — sviðsmyndin ekki til að prófa (ekki villa)');
   } else {
+    const confirmed = await confirmedInvoicePairs(driveOnly);
     let leaked = 0;
     for (const d of driveOnly) {
-      const inView = await pageAll('v_uttekt_ar?fyrirtaeki_id=eq.' + encodeURIComponent(d.fyrirtaeki_id)
-        + '&ar=eq.' + encodeURIComponent(d.year) + '&heimild=eq.reikningur&select=fyrirtaeki_id');
-      if (inView.length) {
+      if (confirmed.has(`${d.fyrirtaeki_id}:${d.year}`)) {
         leaked++;
         fail('v_uttekt_ar telur Drive-eina reikninginn ' + d.invoice_number + ' (stad ' + d.fyrirtaeki_id
           + ', ' + d.year + ') sem stadfestan — inv-only bla punkturinn er kviknadur aftur.');

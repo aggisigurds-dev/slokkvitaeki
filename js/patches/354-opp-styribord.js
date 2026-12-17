@@ -284,7 +284,7 @@
       + STIKA.map(([v, l]) => '<button type="button" data-stika="' + v + '" class="' + (stikaNu === v ? 'on' : '') + '">' + l + '</button>').join('')
       + '</div><div class="st-note">Neðst eða efst. Vinstri og hægri setja flipana í dálk (hentugt á breiðum skjá). Röð flipa er stillt í <b>Stærð</b> inni í appinu og geymist á þessu tæki.</div>';
     let pillaOn = false;
-    try { pillaOn = localStorage.getItem('slokk_zs_pilla') === 'on'; } catch (_) {}
+    try { pillaOn = !!(window.ZoomStika531 && ZoomStika531.isPillaOn && ZoomStika531.isPillaOn()); } catch (_) {}
     let curZ = 100;
     try { if (window.AppPageZoom && AppPageZoom.getS) curZ = Math.round(AppPageZoom.getS() * 100); } catch (_) {}
     const zoomSeg = '<div class="st-seg" style="margin-bottom:6px">'
@@ -345,7 +345,7 @@
         const on = b.dataset.zspilla === 'on';
         try {
           if (window.ZoomStika531 && ZoomStika531.setPillaOn) ZoomStika531.setPillaOn(on);
-          else localStorage.setItem('slokk_zs_pilla', on ? 'on' : 'off');
+          else if (window.Vidmot) Vidmot.setjaTaeki('zoom.pilla', on ? 'on' : 'off');
         } catch (_) {}
         render(); return;
       }

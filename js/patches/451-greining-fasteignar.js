@@ -1162,7 +1162,7 @@
       ]);
       if (tb.error) throw tb.error;
       const radir = listi.slice(0, 12).map((co, i) => {
-        const tk = (uRadir || []).filter((x) => +x.fyrirtaeki_id === +co.id && String(x.status) !== 'urelt');
+        const tk = (uRadir || []).filter((x) => +x.fyrirtaeki_id === +co.id && !taekiUrNotkun(x.status));
         const sid = tk.map((x) => x.last_insp).filter(Boolean).sort().pop() || null;
         const bord = (tb.data || []).find((x) => +x.company_id === +co.id) || null;
         const st = fl[i] || null;
@@ -3695,7 +3695,7 @@
     // Þrír flokkar: í notkun · hægt að fá (lykill, innskráning, áskrift, takmarkað) · lokað eða óheimilt. Hver lína er
     // ein röð; smellur opnar hömlurnar og hvað þarf til að laga eða kaupa (details — notandaaðgerð, ekki hopp).
     const FLOKKAR = [
-      ['I notkun eða opið', (x) => x.stada === 'notað' || x.stada === 'virk'],
+      ['Í notkun eða opið', (x) => x.stada === 'notað' || x.stada === 'virk'],
       ['Hægt að fá — lykill, innskráning eða kaup', (x) => /lykil|innskrán|áskrift|takmarkað/.test(x.stada || '')],
       ['Lokað eða óheimilt án leyfis', (x) => /lokað|bannað|skilmál/.test(x.stada || '')],
     ];

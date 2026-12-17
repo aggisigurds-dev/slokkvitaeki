@@ -11,8 +11,9 @@ const fs = require('fs');
 const path = require('path');
 const src = fs.readFileSync(path.join(__dirname, '..', 'js/patches/294-uttektartexti.js'), 'utf8');
 
-function run(units, choices) {
+function run(units, choices, extras) {
   const store = {};
+  if (extras) store['slokk_trip_1'] = JSON.stringify({ extras });
   const sb = {
     window: {}, console: { log() {} }, setTimeout: () => 0, clearTimeout() {},
     localStorage: { getItem: k => store[k] || null, setItem: (k, v) => { store[k] = v; } },
@@ -56,9 +57,31 @@ const TILVIK = [
   ['aðeins þjónustaðir skynjarar', [L, ...rep('Reykskynjari', 2)], rep('yfirferd', 3),
     'Eitt slökkvitæki yfirfarið og vottað í lagi. Reykskynjarar hljóðprófaðir og skipt um rafhlöður.'],
 ];
+// 16.12.2026 (Agnar, Tannlæknastofan Smárinn + „Merkingar" á blaði): ónýtt OG nýtt af sömu tegund fær sér setningu
+// „reyndust ónýt en ný sett í staðinn"; V-merking á reikningnum gefur „Slökkvitækja V skilti fest upp …" sjálfkrafa.
+const VM = [{ name: 'V-merking slökkvitæki', qty: 2 }];
+TILVIK.push(
+  ['Smárinn: 3 ónýt + 3 ný í staðinn', [...rep(['CO₂', '2 kg'], 3), ...rep(L, 3), ...rep(L, 3), S],
+    [...rep('yfirferd', 3), ...rep('onytt', 3), ...rep('nyitt', 3), 'yfirferd'],
+    'Öll 3 slökkvitæki yfirfarin og vottuð í lagi. 3 léttvatnstæki reyndust ónýt en 3 ný léttvatnstæki sett í staðinn.\nBrunaslanga prófuð á fullum þrýstingi.'],
+  ['eitt ónýtt og eitt nýtt í staðinn', [L, L, L], ['yfirferd', 'onytt', 'nyitt'],
+    'Eitt slökkvitæki yfirfarið og vottað í lagi. Eitt léttvatnstæki reyndist ónýtt en eitt nýtt léttvatnstæki sett í staðinn.'],
+  ['ónýtt léttvatn, nýtt CO₂ — ekki „í staðinn"', [L, L, ['CO₂', '5 kg']], ['yfirferd', 'onytt', 'nyitt'],
+    'Eitt slökkvitæki yfirfarið og vottað í lagi nema eitt sem var dæmt ónýtt. Einu nýju 5 kg CO₂ slökkvitæki bætt við.'],
+  ['2 ónýt, 3 ný af sömu tegund — fjöldinn stemmir ekki, ekki fullyrt í staðinn', rep(L, 6), ['yfirferd', 'onytt', 'onytt', 'nyitt', 'nyitt', 'nyitt'],
+    'Eitt slökkvitæki yfirfarið og vottað í lagi nema tvö sem voru dæmd ónýt. 3 nýjum léttvatnstækjum bætt við.'],
+  ['V-skilti á reikningi, engin tæki', [], [], 'Slökkvitækja V skilti fest upp fyrir ofan slökkvitæki.', VM],
+  ['V-skilti með tæki og slöngu (á undan slöngulínu)', [L, S], ['yfirferd', 'yfirferd'],
+    'Eitt slökkvitæki yfirfarið og vottað í lagi. Slökkvitækja V skilti fest upp fyrir ofan slökkvitæki.\nBrunaslanga prófuð á fullum þrýstingi.', VM],
+  ['raunverulega vöruheitið í vorur: V-merki slökkvitæki 15x15', [L], ['yfirferd'],
+    'Eitt slökkvitæki yfirfarið og vottað í lagi. Slökkvitækja V skilti fest upp fyrir ofan slökkvitæki.', [{ name: 'V-merki slökkvitæki 15x15', qty: 2 }]],
+  ['almenn merking telst EKKI V-skilti', [L], ['yfirferd'], 'Eitt slökkvitæki yfirfarið og vottað í lagi.', [{ name: 'Merking flóttaleiðar', qty: 1 }]],
+  ['„Merkingar Slökkvitæki" eins og á blaðinu', [L], ['yfirferd'],
+    'Eitt slökkvitæki yfirfarið og vottað í lagi. Slökkvitækja V skilti fest upp fyrir ofan slökkvitæki.', [{ name: 'V-Merkingar Slökkvitæki', qty: 1 }]],
+);
 const brot = [];
-for (const [nafn, u, c, vaent] of TILVIK) {
-  const ut = run(u, c);
+for (const [nafn, u, c, vaent, ex] of TILVIK) {
+  const ut = run(u, c, ex);
   if (ut !== vaent) brot.push(nafn + ':\n    fékk   ' + JSON.stringify(ut) + '\n    átti að vera ' + JSON.stringify(vaent));
 }
 if (brot.length) { console.log('❌ RAUTT úttektartexti: ' + brot.length + ' brot'); brot.forEach(b => console.log('  - ' + b)); process.exit(1); }

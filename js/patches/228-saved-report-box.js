@@ -96,7 +96,7 @@
       '<div class="_sr-tx"><div class="_sr-h">Óklárað úttekt vistuð'+(s.ts?(' · '+relTime(s.ts)):'')+'</div>'+
         '<div class="_sr-s">'+sum+'</div></div>'+
       '<button type="button" class="_sr-go">Halda áfram ↓</button>'+
-      '<button type="button" class="_sr-kasta" title="Henda óklárðu úttektinni — hún hverfur af ÞjónustuVerkstæðinu">✕ Henda</button>'+
+      '<button type="button" class="_sr-kasta" title="Henda ókláruðu úttektinni — hún hverfur af ÞjónustuVerkstæðinu">✕ Henda</button>'+
     '</div>';
   }
   function inject(){
@@ -117,7 +117,7 @@
     box.innerHTML=boxHtml(s);
     main.insertBefore(box, main.firstChild);
   }
-  /* ── Henda óklárðu úttektinni ───────────────────────────────────────────
+  /* ── Henda ókláruðu úttektinni ───────────────────────────────────────────
    * 21.10.2026 — Agnar: „það var þá eitthvað óvart, en ég þarf að geta hent
    * þessu út einhvernstaðar."
    *
@@ -166,7 +166,7 @@
     if (s.insp) lysing.push('skoðunaraðili: '+s.insp);
     if (s.manudur) lysing.push('mánuður: '+s.manudur);
     if (s.notes) lysing.push('minnispunktur');
-    var sp = 'Henda óklárðu úttektinni?' +
+    var sp = 'Henda ókláruðu úttektinni?' +
       (lysing.length ? ('\n\nÞetta fer: ' + lysing.join(' · ')) : '') +
       '\n\nÞetta er ekki hægt að afturkalla.';
     var ja = false;
@@ -181,7 +181,7 @@
     inject();
     // Borðið les `SavedReports.has` → félagið dettur út úr „í vinnslu".
     try { if (window.ThjonustuVerkstaedi && ThjonustuVerkstaedi.render) ThjonustuVerkstaedi.render(); } catch(_){}
-    if (window.Toast && Toast.show) Toast.show('🗑️ Óklárðu úttektinni hent');
+    if (window.Toast && Toast.show) Toast.show('🗑️ Ókláruðu úttektinni hent');
   }
   document.addEventListener('click', function(e){
     var b = e.target && e.target.closest && e.target.closest('._sr-kasta');

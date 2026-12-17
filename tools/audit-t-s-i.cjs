@@ -23,10 +23,16 @@
  *
  * HVAÐ ER HVAÐ
  *   T  uttaeki á fyrirtaeki_id (status <> urelt)     — prófíllinn, raunverulegu tækin
- *   S  app_settings.arsskodun_customers[fid].equipment — talið upp úr úttektarskýrslu
+ *   S  arsskodun_report_facts — lesin úttektarskýrsla, borin saman EFTIR TEGUND (16.12.2026, K5).
+ *      Áður var S afritið í app_settings.arsskodun_customers[fid].equipment. Það er ekki skýrslan: 12 skrár
+ *      skrifa í það og enginn les skjalið upp á nýtt. Staðreyndir sem eru sjálfar afrit úr því
+ *      (layout arsskodun_customers-…) eru ósjálfstæð heimild og eru taldar sér, ekki bornar saman.
  *   I  úttektarreikningur ársins                      — það sem var rukkað
  *
  * AÐFERÐ VIÐ GÖMLU SKULDINA
+ * Aðeins staðir Í ÞJÓNUSTU. RAUTT þegar nýr staður á FÆRRI tæki á prófílnum en skýrslan segir (kvörtunin).
+ * Fleiri á prófílnum en í skýrslu (selt eða skráð eftir skýrsluna) er talið upp sem upplýsing.
+ *
  * Grunnlína sem ein tala myndi fela 153 félög á bak við eitt númer, og það er
  * nákvæmlega þöggunin sem þessi verkfærakista á að lækna. Í staðinn er gamla
  * skuldin skrifuð sem NAFNGREINDUR listi í tools/_t-s-i-grunnlina.json:
@@ -126,7 +132,7 @@ function kodaVordur() {
   if (!/_u\.length\s*>=\s*_afrit/.test(ut))
     fail('224: skilyrðið „aðeins upp á við" er farið. Staðfesting má ALDREI lækka afritið — '
        + 'þá máist ⚠-merkið yfir tæki sem vantar á prófílinn út með einum smelli.');
-  if (!/categoryOf,\s*version:/.test(ars))
+  if (!/window\.Arsskodun\s*=\s*\{[^}]*\bcategoryOf\b/.test(ars))
     fail('153: categoryOf er ekki lengur deilt út — 224 myndi flokka tækin með eigin afriti '
        + 'af körfunum og búa til misræmið sem það á að loka.');
   if (!/_ars\._blobStutt\s*=\s*units\.length/.test(ars))
@@ -159,53 +165,81 @@ function kodaVordur() {
   }
 }
 
+async function allar(slod) {
+  const ut = [];
+  for (let fra = 0; ; fra += 1000) {
+    const b = await sb(`${slod}&offset=${fra}&limit=1000`);
+    if (!Array.isArray(b) || !b.length) break;
+    ut.push(...b);
+    if (b.length < 1000) break;
+  }
+  return ut;
+}
+
+// Sama flokkun á tæki (uttaeki.type) og á lykli skýrslustaðreyndar (co2_5, duft6_12, brunaslongur…).
+// Teppi og „annað" eru ekki talin — þau standa sjaldnast í skýrslu og myndu aðeins suða.
+const TEGUNDIR = ['lettvatn', 'duft', 'co2', 'slongur', 'reykskynjarar'];
+function tegund(heiti) {
+  const k = String(heiti || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/þ/g, 'th').replace(/ð/g, 'd').replace(/æ/g, 'ae')
+    .replace(/[₀-₉]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x2080 + 48));
+  if (/lettv|abf|frod/.test(k)) return 'lettvatn';
+  if (/duft|abc|pfc/.test(k)) return 'duft';
+  if (/co2|kolsyr/.test(k)) return 'co2';
+  if (/brunasl|hose/.test(k)) return 'slongur';
+  if (/reyksk|smoke/.test(k)) return 'reykskynjarar';
+  return null;
+}
+// Ekki í notkun: mjúkeytt og dæmt ónýtt (sama skilgreining og netlify/functions/_trio-rok.cjs).
+const { UR_NOTKUN } = require('../netlify/functions/_trio-rok.cjs');
+
 (async () => {
   const skraGrunnlinu = process.argv.includes('--skra-grunnlinu');
   if (!skraGrunnlinu) kodaVordur();
 
-  // ---- S: skýrslutalan úr app_settings ------------------------------------
-  const stillingar = await sb('app_settings?select=settings&limit=1');
-  const ars = (stillingar[0] && stillingar[0].settings && stillingar[0].settings.arsskodun_customers) || {};
-
-  const S = new Map();
-  for (const [fid, gogn] of Object.entries(ars)) {
-    const bunadur = gogn && gogn.equipment;
-    if (!bunadur || typeof bunadur !== 'object') continue;
-    const summa = Object.values(bunadur).reduce((a, b) => a + (Number(b) || 0), 0);
-    S.set(String(fid), { summa, skyrsla: (gogn._skyrsla || '').slice(0, 60) });
-  }
+  const cos = await allar('fyrirtaeki?select=id,er_i_thjonustu,deleted_at&order=id');
+  const iThj = new Set(cos.filter(c => !c.deleted_at && c.er_i_thjonustu === true).map(c => String(c.id)));
 
   // ---- T: raunveruleg tæki á prófílnum ------------------------------------
-  const T = new Map();
-  for (let fra = 0; ; fra += 1000) {
-    const r = await fetch(URL_ + '/rest/v1/uttaeki?select=fyrirtaeki_id,status', {
-      headers: { ...H, Range: `${fra}-${fra + 999}` }
-    });
-    const b = await r.json();
-    if (!Array.isArray(b) || !b.length) break;
-    for (const t of b) {
-      if (t.status === 'urelt' || t.fyrirtaeki_id == null) continue;
-      const k = String(t.fyrirtaeki_id);
-      T.set(k, (T.get(k) || 0) + 1);
-    }
-    if (b.length < 1000) break;
+  const T = new Map(), Tteg = new Map();
+  for (const t of await allar('uttaeki?select=id,fyrirtaeki_id,type,status&order=id')) {
+    if (t.fyrirtaeki_id == null || UR_NOTKUN.includes(t.status)) continue;
+    const k = String(t.fyrirtaeki_id);
+    T.set(k, (T.get(k) || 0) + 1);
+    const g = tegund(t.type);
+    if (!g) continue;
+    const m = Tteg.get(k) || {}; m[g] = (m[g] || 0) + 1; Tteg.set(k, m);
   }
 
-  // ---- Bera saman ---------------------------------------------------------
-  const misraemi = [];
-  for (const [fid, s] of S) {
-    const t = T.get(fid) || 0;
-    if (t !== s.summa) misraemi.push({ fid, T: t, S: s.summa, skyrsla: s.skyrsla });
+  // ---- S: lesna skýrslan, eftir tegund ------------------------------------
+  const facts = await allar('arsskodun_report_facts?select=fyrirtaeki_id,report_year,equipment,layout,parse_ok&order=fyrirtaeki_id');
+  const vantar = [], umfram = [];
+  let borid = 0, afrit = 0;
+  for (const f of facts) {
+    const fid = String(f.fyrirtaeki_id);
+    if (!iThj.has(fid) || f.parse_ok === false) continue;
+    if (/^arsskodun_customers-/.test(f.layout || '')) { afrit++; continue; }
+    const s = {};
+    for (const [k, v] of Object.entries(f.equipment || {})) { const g = tegund(k); if (g && +v) s[g] = (s[g] || 0) + (+v); }
+    if (!Object.keys(s).length) continue;
+    borid++;
+    const t = Tteg.get(fid) || {};
+    const lysa = (listi) => listi.map(g => g + ' ' + (t[g] || 0) + '/' + (s[g] || 0)).join(', ');
+    const minna = TEGUNDIR.filter(g => (t[g] || 0) < (s[g] || 0));
+    const meira = TEGUNDIR.filter(g => (t[g] || 0) > (s[g] || 0));
+    if (minna.length) vantar.push({ fid, ar: f.report_year, hvad: lysa(minna) });
+    else if (meira.length) umfram.push({ fid, ar: f.report_year, hvad: lysa(meira) });
   }
-  misraemi.sort((a, b) => Math.abs(b.T - b.S) - Math.abs(a.T - a.S));
+  // Ekkert borið saman = mælingin brást (RLS, breytt tafla) — það má aldrei lesast sem grænt.
+  if (!borid) fail('enginn staður borinn saman við skýrslu — arsskodun_report_facts eða uttaeki skiluðu engu.');
 
   if (skraGrunnlinu) {
     fs.writeFileSync(GRUNNLINA_SKRA, JSON.stringify({
       skrad: new Date().toISOString().slice(0, 10),
-      skyring: 'Þekkt T<>S misræmi. Listinn á AÐEINS að styttast. Nýtt fid hér inn = RAUTT.',
-      felog: misraemi.map(m => m.fid).sort()
+      skyring: 'Staðir í þjónustu þar sem prófíllinn á færri tæki en lesin skýrsla. Listinn á AÐEINS að styttast. Nýtt fid hér inn = RAUTT.',
+      felog: vantar.map(m => m.fid).sort()
     }, null, 1), 'utf8');
-    console.log(`📌 Grunnlína skráð: ${misraemi.length} félög í ${path.basename(GRUNNLINA_SKRA)}`);
+    console.log(`📌 Grunnlína skráð: ${vantar.length} félög í ${path.basename(GRUNNLINA_SKRA)}`);
     return;
   }
 
@@ -214,48 +248,19 @@ function kodaVordur() {
   catch { fail('Grunnlínuskrá vantar. Keyrðu: node tools/audit-t-s-i.cjs --skra-grunnlinu'); }
   const thekktSet = new Set(thekkt.map(String));
 
-  const nytt = misraemi.filter(m => !thekktSet.has(m.fid));
-  const lagad = thekkt.filter(f => !misraemi.some(m => m.fid === String(f)));
+  const nytt = vantar.filter(m => !thekktSet.has(m.fid));
+  const lagad = thekkt.filter(f => !vantar.some(m => m.fid === String(f)));
 
   if (nytt.length) {
-    nytt.slice(0, 10).forEach(m =>
-      console.log(`   fyrirtaeki ${m.fid}: prófíll ${m.T} tæki, skýrsla ${m.S}` +
-        (m.skyrsla ? `  (${m.skyrsla})` : '')));
-    fail(`${nytt.length} NÝTT brot á T=S — félög sem stemmdu áður gera það ekki lengur. ` +
-      `Þekkt frá fyrri mælingu: ${misraemi.length - nytt.length}.`);
+    nytt.slice(0, 10).forEach(m => console.log(`   fyrirtaeki ${m.fid}: ${m.hvad} (prófíll/skýrsla ${m.ar})`));
+    fail(`${nytt.length} NÝTT brot á T=S — tæki vantar á prófíl miðað við skýrslu. Þekkt frá fyrri mælingu: ${vantar.length - nytt.length}.`);
   }
 
-  const tomirProfilar = misraemi.filter(m => m.T === 0 && m.S > 0).length;
-  console.log(`✅ GRÆNT T=S: ekkert nýtt misræmi. Þekkt eftir: ${misraemi.length} félög` +
-    (tomirProfilar ? ` (${tomirProfilar} með tóman prófíl en tölu á Ársskoðun)` : '') +
+  console.log(`✅ GRÆNT T=S: ekkert nýtt. ${borid} staðir bornir saman við lesna skýrslu · ${vantar.length} þekktir með tæki sem vantar` +
     (lagad.length ? ` · ${lagad.length} lagað síðan grunnlínan var skráð 👏` : ''));
-
-  // ── HVE MÖRG ÞEIRRA ERU LIFANDI? (10.09.2026) ───────────────────────────────
-  // 225 er hrikaleg tala þangað til maður spyr hverjum hún tilheyrir. Mælt: 110 af
-  // 862 færslum í arsskodun_customers vísa á fyrirtæki sem er EYTT eða ekki lengur
-  // til í fyrirtaeki-töflunni. Þau geta ekki „lagast" — enginn prófíll er til að
-  // stemma við. Talan sem eitthvað er hægt að gera við er sú sem stendur á borðinu.
-  const cos = [];
-  for (let fra = 0; ; fra += 1000) {
-    const b = await sb(`fyrirtaeki?select=id,er_i_thjonustu,deleted_at&order=id&offset=${fra}&limit=1000`);
-    if (!Array.isArray(b) || !b.length) break;
-    cos.push(...b);
-    if (b.length < 1000) break;
-  }
-  const coById = new Map(cos.map(c => [String(c.id), c]));
-  let ekkiTil = 0, eytt = 0, lifandi = [];
-  misraemi.forEach(m => {
-    const c = coById.get(m.fid);
-    if (!c) { ekkiTil++; return; }
-    if (c.deleted_at) { eytt++; return; }
-    lifandi.push(m);
-  });
-  const lifTomir = lifandi.filter(m => m.T === 0 && m.S > 0);
-  console.log(`   af þeim: ${ekkiTil} á fyrirtæki sem ER EKKI TIL · ${eytt} á EYTT fyrirtæki · ` +
-    `${lifandi.length} á lifandi fyrirtæki` +
-    (lifTomir.length ? ` (þar af ${lifTomir.length} með tóman prófíl: ${lifTomir.map(m => m.fid).join(', ')})` : ''));
-  console.log('   Ársskoðun sýnir LIFANDI töluna í öllum tilvikum — afritið stendur eftir í stillingunum,');
-  console.log('   merkt „⚠ afrit N" á röðinni og finnanlegt undir síunni „⚠ Stemmir ekki".');
+  vantar.forEach(m => console.log(`   vantar  ${m.fid}: ${m.hvad} (skýrsla ${m.ar})`));
+  if (umfram.length) console.log(`ℹ️  ${umfram.length} staðir eiga fleiri á prófíl en í skýrslu: ` + umfram.map(m => `${m.fid} (${m.hvad})`).join(' · '));
+  if (afrit) console.log(`ℹ️  ${afrit} staðir: „skýrslan" er afrit úr app_settings (ósjálfstæð heimild) — ekki bornir saman.`);
 
   // ── I-LEGGURINN — UPPLÝSANDI, EKKI JAFNA ────────────────────────────────────
   // T=S=I er ekki hægt að þvinga á I-legginn í dag og það á að standa hér svart á
@@ -280,7 +285,7 @@ function kodaVordur() {
       const t = T.get(fid) || 0;
       if (t === (+x.total_devices || 0)) stemma++; else osamm++;
     }
-    const iThjonustu = cos.filter(c => !c.deleted_at && c.er_i_thjonustu === true).length;
+    const iThjonustu = iThj.size;
     console.log(`ℹ️  I-leggurinn: uttekt_reikningur_facts nær yfir ${staedir.size} staði alls, ` +
       `þar af ${iAr.size} með reikning ${ar} — af ${iThjonustu} í þjónustu.`);
     console.log(`   T=I fyrir ${ar}: ${stemma} stemma · ${osamm} ósammála. ` +

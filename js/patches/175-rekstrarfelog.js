@@ -508,6 +508,8 @@
       P+'._rf_card[data-rftab]:not([data-rftab="samskipti"]) ._samskipti-rf{display:none!important}',
       P+'._rf_card[data-rftab]:not([data-rftab="bygg"]) ._rf_tab_bygg{display:none!important}',
       P+'._rf_card[data-rftab]:not([data-rftab="skjol"]) ._rf_tab_skjol{display:none!important}',
+      P+'._rf_card[data-rftab]:not([data-rftab="serverd"]) ._rf_tab_serverd{display:none!important}',
+      P+'._rfh_serverd{color:#f2c26b!important;text-decoration:underline!important;font-weight:700}',   // tengill í navy-haus: sást ekki í bláu á dökku
       // með flipum sést aðeins einn kafli → EINN KASSI hairlines eiga ekki við
       P+'._rf_card[data-rftab] ._rf_body>*+*{border-top:0!important}',
       P+'._rf_card[data-rftab] ._rf_samskipti_slot>*+*{border-top:0!important}',
@@ -2109,7 +2111,7 @@
       // Grunn-afsláttarhópur rekstrarfélagsins (tier) gengur fyrir — það er „grunn afslátturinn sem allt fylgir".
       var _rekfG=rekfTier[name];
       var _rfhSamn = (_rekfG && _rekfG.pct!=null)
-        ? '<div class="_rfh_crow">'+rfI('tag')+'<span><b>'+esc(_rekfG.pct)+'%</b> grunn-afsláttur'+(_rekfG.einn?'':' (allt að)')+' · hópur '+esc(_rekfG.nafn)+' — allar eignir fylgja</span></div>'
+        ? '<div class="_rfh_crow">'+rfI('tag')+'<span><b>'+esc(_rekfG.pct)+'%</b> grunn-afsláttur'+(_rekfG.einn?'':' (allt að)')+' · hópur '+esc(_rekfG.nafn)+' — allar eignir fylgja · <a href="#" class="_rfh_serverd" data-rfh-serverd="1">sjá sérverð</a></span></div>'
         : (_rfhDisc>0
           ? '<div class="_rfh_crow">'+rfI('tag')+'<span><b>'+_rfhDisc+'%</b> afsláttur af búnaði</span></div>'
           : '<div class="_rfh_crow _rfh_dim">'+rfI('tag')+'<span>Fast verð — enginn samningsafsláttur</span></div>');
@@ -2172,6 +2174,7 @@
             '<button type="button" data-rft="gatt">'+rfI('monitor')+'Þjónustugátt</button>'+
             '<button type="button" data-rft="samskipti">'+rfI('chat')+'Samskipti</button>'+
             '<button type="button" data-rft="skjol">'+rfI('file')+'Skjöl</button>'+
+            '<button type="button" data-rft="serverd">'+rfI('tag')+'Sérverð</button>'+
           '</div>'+
           // 2026-06-12 (Todoist): athugasemd beint á borðanum — vistast sjálfkrafa
           // 04.10.2026: fjöllína svo löng athugasemd sjáist öll (field-sizing:content í 442) — áður klipptist hún í einni línu
@@ -2186,9 +2189,11 @@
       card.dataset.rftab='bygg';
       function setRfTab(t){ var tabs=card.querySelector('._rf_tabs'); if(!tabs) return; if(t) card.dataset.rftab=t; Array.prototype.forEach.call(tabs.children,function(b){ b.classList.toggle('is-active', b.dataset.rft===card.dataset.rftab); }); }
       setRfTab();
-      (function(){ var tabs=card.querySelector('._rf_tabs'); if(tabs) tabs.addEventListener('click',function(e){ var b=e.target.closest('button[data-rft]'); if(!b) return; setRfTab(b.dataset.rft); }); })();
+      (function(){ var tabs=card.querySelector('._rf_tabs'); if(tabs) tabs.addEventListener('click',function(e){ var b=e.target.closest('button[data-rft]'); if(!b) return; setRfTab(b.dataset.rft); if(b.dataset.rft==='serverd' && window.RekfServerd) RekfServerd.opna(card,name); }); })();
       // Navy-haus: „Opna gátt" stekkur á Þjónustugátt-flipann (fulla spjaldið 537 er þar).
       (function(){ var gb=card.querySelector('._rfh_gbtn'); if(gb) gb.addEventListener('click',function(){ setRfTab('gatt'); }); })();
+      // 16.12.2026: „sjá sérverð" í hausnum stekkur á Sérverð-flipann
+      (function(){ var sl=card.querySelector('[data-rfh-serverd]'); if(sl) sl.addEventListener('click',function(e){ e.preventDefault(); e.stopPropagation(); setRfTab('serverd'); if(window.RekfServerd) RekfServerd.opna(card,name); }); })();
       function flip(){
         var open=!card.classList.contains('is-open');
         card.classList.toggle('is-open',open);
@@ -2973,7 +2978,7 @@
                  var bok = (b.bokunarnumer||(co&&co.bokunarnumer)||'').toString().trim();
                  var pd = co ? pdByCo[String(co.id)] : null;
                  var bits=[];
-                 if (!b.kt && nr!=null) bits.push('<span class="rf-bnr" title="Staðurinnúmer innan kennitölunnar — sama kt á fleiri stöðum fær nr. 1, 2, 3 …; hver kennitala byrjar á 1">nr. '+esc(String(nr))+'</span>');
+                 if (!b.kt && nr!=null) bits.push('<span class="rf-bnr" title="Staðarnúmer innan kennitölunnar — sama kt á fleiri stöðum fær nr. 1, 2, 3 …; hver kennitala byrjar á 1">nr. '+esc(String(nr))+'</span>');
                  if (bok) bits.push('<span class="rf-bnr" title="Bókunarnúmer / kostnaðarstöð í Payday">'+esc(bok)+'</span>');
                  // Með myndum: reikningsnúmerið víkur fyrir myndinni (Agnar 21.10: „remove the invoice number if you have to")
                  if (pd && !medMynd()) bits.push('<span class="rf-bpd'+(pd.paid?' is-paid':'')+'" title="Nýjasta krafa ÞESSARAR byggingar (solur.customer_id='+esc(String(co.id))+') — ekki allar kröfur kennitölunnar">'+esc(pd.r)+(pd.pd?' · PD '+esc(pd.pd):'')+(pd.paid?' ✓':'')+'</span>');
@@ -3034,7 +3039,7 @@
       : totSl+' tæki · yfirferð '+_rfKr(revY)+' + hleðsla '+revHpct+'%'+(estOvN?' · '+estOvN+' byggingar m. sérverði/afslætti':'');
     var goldPrevSub = invPrev
       ? invCoNPrev+' bygging'+(invCoNPrev===1?'':'ar')+' — '+_prevBits
-      : 'engin reikningur · sumt byrjaði '+CURY;
+      : 'enginn reikningur · sumt byrjaði '+CURY;
     var goldHasAaetlun = !!(planFirm.aaetlun || unitEst || realN);
     var goldBox =
       '<div class="rf-goldrow">'+
@@ -3227,6 +3232,8 @@
           '<div class="_rf_doclist">'+docHtml+'</div>'+
           '<input type="file" class="_rf_file" style="display:none">'+
         '</div>'+
+        // 16.12.2026 (578): Sérverð — tafla með hverri línu: listaverð → afsláttur hópsins → verð félagsins
+        '<div class="_rf_tab_serverd" style="flex:1 1 100%;min-width:0"><div class="_rf_serverd_slot"></div></div>'+
       '</div>';
 
     // wire the editable rekstrarfélag info card
@@ -3547,7 +3554,7 @@
       var key=a.getAttribute('data-doc-id');
       var d=docs.find(function(x){ return (x.id||x.path)===key; });
       if(d && window.CompanyAttachments && CompanyAttachments.openPreview) CompanyAttachments.openPreview(d);
-      else alert('Gat ekki opnað skjalið — endurhladdu síðunni.');
+      else alert('Gat ekki opnað skjalið — endurhladdu síðuna.');
     });
   }
 
@@ -3603,7 +3610,7 @@
       if(ref&&ref.parentNode) ref.parentNode.insertBefore(v,ref.nextSibling); else document.body.appendChild(v); }
     v.style.display=''; v.classList.add('active');
     document.querySelectorAll('.vnav-btn').forEach(function(b){ b.classList.remove('active'); });
-    btn.classList.add('active');
+    if(btn) btn.classList.add('active');
     // 2026-07-28 (Agnar): skýrsla sem sett er inn á fyrirtækjaprófílinn á að
     // vera komin hingað — og orðin græn — um leið og maður kemur til baka.
     // Brunakerfis-vísitalan er því alltaf sótt upp á nýtt þegar síðan er opnuð
@@ -3646,6 +3653,29 @@
   setInterval(function(){ if(window.DomKynslod && !DomKynslod.breytt('175:flipi')) return; injectTab(); }, 1200);
   setTimeout(injectTab, 600);
   window.openRekstrarfelog=function(){ injectTab(); var b=document.querySelector('[data-view="rekstrarfelog"]'); if(b) b.click(); };
+
+  // 16.12.2026 (mælt á lifandi appinu): sýnin var aðeins smíðuð af hliðarstikuhnappnum, svo
+  // switchView('rekstrarfelog') og #rekstrarfelog áður en hún var til skildu eftir auðan skjá.
+  // 218 les _rfSwitchPatched og veit þá að switchView dugar þótt view-rekstrarfelog sé ekki til enn.
+  function vefjaSwitchView(){
+    if(!window.App || typeof window.App.switchView!=='function'){ setTimeout(vefjaSwitchView,120); return; }
+    if(window.App._rfSwitchPatched) return;
+    window.App._rfSwitchPatched=true;
+    var orig=window.App.switchView;
+    window.App.switchView=function(view){
+      var r=orig.apply(this,arguments);
+      if(view==='rekstrarfelog'){
+        var v=viewEl();
+        if(!v || !v.firstChild || v.style.display==='none' || !v.classList.contains('active')){
+          injectTab();
+          showOurView(document.querySelector('.vnav-btn[data-view="rekstrarfelog"]'));
+        }
+      }
+      return r;
+    };
+    for(var k in orig){ try{ window.App.switchView[k]=orig[k]; }catch(_){} }
+  }
+  vefjaSwitchView();
 
   // Boot deep-link re-assert (sama mynstur og 219/231): sala.js boot-landerinn
   // yfirskrifar #rekstrarfelog áður en flipinn er til — ef upphafs-hashið var

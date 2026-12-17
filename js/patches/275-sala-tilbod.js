@@ -222,7 +222,7 @@
   // ── opna ritilinn út frá körfunni ───────────────────────────────────────────
   async function open() {
     if (!window.ReceiptSender || typeof ReceiptSender.compose !== 'function') {
-      toast('Póst-sendirinn er ekki tilbúinn — endurhladdu síðunni.'); return false;
+      toast('Póst-sendirinn er ekki tilbúinn — endurhladdu síðuna.'); return false;
     }
     const snap = snapshot();
     if (!snap.lines.length) { toast('Karfan er tóm — ekkert tilboð að senda.'); return false; }

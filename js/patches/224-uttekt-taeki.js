@@ -170,6 +170,16 @@
     '</div>';
   }
 
+  // 16.12.2026: tæki með stöðuna „onytt“ telst ekki með; fjöldinn er sagður neðst í listanum.
+  function onytNota(coId){
+    var c=(window.Companies&&Companies.list||[]).find(function(x){return x.id==coId;});
+    if(!c) return '';
+    var n=((window.DB&&DB.cache&&DB.cache.units)||[]).filter(function(u){
+      if(!taekiUrNotkun(u.status) || String(u.status)==='urelt') return false;
+      return (u.fyrirtaeki_id!=null) ? (Number(u.fyrirtaeki_id)===Number(c.id)) : (u.client===c.nafn);
+    }).length;
+    return n ? '<div class="ut-onyt-nota" style="padding:6px 4px;font-size:12px;color:#7f1d1d">'+n+(n%10===1&&n%100!==11 ? ' ónýtt tæki, ekki talið með.' : ' ónýt tæki, ekki talin með.')+'</div>' : '';
+  }
   function inner(coId, units){
     _done = loadDone(coId);   // endurheimta grænu hökin (per fyrirtæki) svo þau lifi opnun/endurhleðslu
     // 422: sækja verkstæðisstöðu tækjanna (TTL — ódýrt að kalla við hverja teikningu); raðir sem reynast á
@@ -245,7 +255,7 @@
     }
     var locked = isUtLocked(coId);
     var lock = '<button class="ut-listlock'+(locked?' on':'')+'" data-co="'+coId+'" type="button">'+(locked?'🔒 Listi staðfestur — smelltu til að opna':'✅ Staðfesta lista')+'</button>';
-    return bulk + head + body + lock;
+    return bulk + head + body + lock + onytNota(coId);
   }
 
   window.UttektTaeki = {
@@ -276,7 +286,7 @@
       } catch(_){}
       // sama regla og unitsFor — annars stangast endurteikningin á við listann.
       wrap.innerHTML = inner(coId, DB.cache.units.filter(function(u){
-        if(String(u.status)==='urelt') return false;
+        if(taekiUrNotkun(u.status)) return false;
         return (u.fyrirtaeki_id!=null) ? (Number(u.fyrirtaeki_id)===Number(c.id)) : (u.client===c.nafn);
       }));
       // 24.09.2026 (Agnar: „það kemur líka þegar maður hakar í check við tækin"): 149 vefur date-reitina í DD/MM/YYYY-hjúp
@@ -498,7 +508,7 @@
     var c=Companies.list.find(function(x){return x.id==coId;});
     if(!c) return [];
     return DB.cache.units.filter(function(u){
-      if(String(u.status)==='urelt') return false;
+      if(taekiUrNotkun(u.status)) return false;
       return (u.fyrirtaeki_id!=null) ? (Number(u.fyrirtaeki_id)===Number(c.id)) : (u.client===c.nafn);
     });
   }

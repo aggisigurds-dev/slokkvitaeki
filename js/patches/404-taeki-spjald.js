@@ -293,6 +293,12 @@
       // í hausinn í SAMA tifi. Engin millistaða málast.
       var main = document.getElementById('companies-main');
       var geymt = [];
+      // Skrunstaðan er tekin ÁÐUR en reitirnir eru teknir úr hausnum (16.12.2026): hausinn styttist, vafrinn hliðrar
+      // skruninu á móti (scroll anchoring) og 224 geymdi þá hliðruðu töluna. Mælt: prófíllinn hoppaði 50 px við hverja
+      // endurteikningu tækjalistans (skýrsla búin til, vistun tækis að berast aftur um rauntímann).
+      var skrun = [];
+      for (var n2 = main; n2 && n2 !== document.body; n2 = n2.parentElement) if (n2.scrollTop) skrun.push([n2, n2.scrollTop]);
+      var rot = document.scrollingElement; if (rot && rot.scrollTop) skrun.push([rot, rot.scrollTop]);
       if (main) {
         ['._pm_quick_inspect_month', '._pm_quick_inspect'].forEach(function (s) {
           var n = main.querySelector(s);
@@ -307,6 +313,8 @@
         }
         tick();
       } catch (e) { console.error('[404]', e); }
+      // hausinn er aftur eins → sama tala og fyrir, í sama tifi (engin millistaða málast)
+      skrun.forEach(function (x) { if (x[0].isConnected && x[0].scrollTop !== x[1]) x[0].scrollTop = x[1]; });
       return out;
     };
     U.rerender.__b404 = true;

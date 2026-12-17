@@ -25,13 +25,14 @@
 
   function getScale() {
     try {
-      const n = parseFloat(localStorage.getItem(LS_SCALE) || String(DEF_SCALE));
+      const gamalt = localStorage.getItem(LS_SCALE) || String(DEF_SCALE);   // eldra val eins tækis, upphafsgildi
+      const n = parseFloat(window.Vidmot ? Vidmot.lesaTaeki('teikning.takn-staerd', gamalt) : gamalt);
       return Number.isFinite(n) ? Math.max(0.25, Math.min(1.15, n)) : DEF_SCALE;
     } catch (_) { return DEF_SCALE; }
   }
   function setScale(v) {
     const c = Math.round(Math.max(0.25, Math.min(1.15, v)) * 100) / 100;
-    try { localStorage.setItem(LS_SCALE, String(c)); } catch (_) {}
+    if (window.Vidmot) Vidmot.setjaTaeki('teikning.takn-staerd', c);
     updateBarUi();
     redrawPlan();
     return c;
@@ -111,6 +112,8 @@
 
       // Fótur: falinn í Skoða-ham (meira pláss fyrir teikninguna), nettur í hinum hömunum
       '#modal-floorplan.fp-simi.t442-h-skoda > .modal-ft{display:none!important}',
+      '#fp-s564-veggir{display:none!important}',
+      '#modal-floorplan.fp-simi.t442-h-teikn #fp-s564-veggir{display:inline-flex!important;align-items:center;min-height:44px;margin-right:auto;color:#fff!important;background:#10233a!important;border-color:#455977!important}',
       '#modal-floorplan.fp-simi > .modal-ft{padding:6px 10px!important;background:#0e121a!important;border-top:1px solid rgba(255,255,255,.12)!important}',
       '#modal-floorplan.fp-simi #fp-info{display:none!important}',
       '#modal-floorplan.fp-simi #fp-panel{max-height:36dvh!important;overflow-y:auto!important;background:#11151f!important}'
@@ -245,6 +248,17 @@
     if (!m.classList.contains('fp-simi')) return;
     enforceReadableHeader(m);
     polishHamButtons(m);
+
+    const footer = m.querySelector(':scope > .modal-ft');
+    if (footer && window.TeiknTurboPaint && !footer.querySelector('#fp-s564-veggir')) {
+      const veggir = document.createElement('button');
+      veggir.id = 'fp-s564-veggir';
+      veggir.type = 'button';
+      veggir.className = 'btn btn-outline';
+      veggir.textContent = 'Veggir · TurboPrint';
+      veggir.addEventListener('click', () => window.TeiknTurboPaint.opna({ mini: true }));
+      footer.prepend(veggir);
+    }
 
     const main = m.querySelector('#fp-main');
     if (main && !main.querySelector('#fp-s564-bar')) {

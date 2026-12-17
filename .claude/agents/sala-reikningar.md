@@ -249,6 +249,28 @@ Gataverðlistinn er taflan `hole_size_rates` (scope `generic`, `heklureitur`; fl
 - Verkspjald (430): þjónustuskipti á greiddri eða sendri sölu breyta aðeins `verklidur.service`, reikningurinn stendur. Eyðing tækis á ÓSENDRI sölu tekur línu þess af reikningnum og geymir hana í `verklidur.parts`. [C#2707, C#2711]
 
 
+## Rafræn sending í Payday — hvernig hún virkar og hvað veldur höfnun (lesið 16.12.2026)
+
+Heimildir: apidoc.payday.is (Invoices, Customers) og hjalp.payday.is/a/rafraenir-reikningar-xml og
+/a/taka-a-moti-rafraenum-reikningum.
+
+- **Hver getur tekið við:** aðeins aðili með íslenska kennitölu sem hefur sjálfur hakað við móttöku rafrænna reikninga
+  í sínu bókhaldskerfi (skeytamiðlun; í Payday fer móttakan um Unimaze og getur tekið til næsta virka dags að virkjast).
+- **API:** `createElectronicInvoice` er valkvætt; sé því sleppt ræður stilling viðskiptamannsins (`sendElectronicInvoices`).
+  `payday-push` setur það alltaf `true`, nema kennitalan sé í `payday_rafraent_hafnad`.
+- **`electronicInvoicePartyId`** þarf aðeins þegar aðilinn hefur fleiri en eitt móttökuauðkenni (stofnanir, t.d.
+  sveitarfélög); annars fer skeytið á kennitöluna. `payday-push` sendir þennan reit ekki.
+- **`accountingCost`** (bókunarupplýsingar, sem stofnanir krefjast stundum) SENDIR `payday-push` frá 14.08.2026:
+  `fyrirtaeki.bokunarnumer`, annars „kennitala nr. N“ (`stadur_nr`), annars heiti og gata staðarins hjá kt með marga
+  staði. Aðeins þegar staður sölunnar ber sömu kennitölu og salan; mest 100 stafir.
+- **Sjá hvort skeytið fór:** „Saga“ á reikningnum í Payday. **Senda eftir á:** Sala > Reikningar > reikningurinn >
+  Aðgerðir > Senda rafrænan reikning. Endursending tölvupósts getur skilað 9006 `ErrorResendingInvoiceEmail`.
+- **Orsakir þess að enginn fær reikninginn, í líkindaröð:** (1) viðtakandinn tekur ekki við rafrænu (nær alltaf
+  skýringin á höfnun) og (2) ekkert netfang er skráð, svo eftir stendur aðeins bankakrafan; (3) stofnun með fleiri en
+  eitt auðkenni án `electronicInvoicePartyId`; (4) ógild kennitala; (5) viðtakandi nýbúinn að virkja móttöku en kt
+  stendur enn í `payday_rafraent_hafnad` (setja `virkt=false` eða senda með `force_electronic:true`).
+- **Forvörn:** netfang á félagið ÁÐUR en krafa fer. Án netfangs og án skeytamiðlunar fær kúnninn enga tilkynningu.
+
 ---
 
 # 📚 Þekkingargrunnur — ÓBREYTTUR texti úr CLAUDE.md
@@ -754,10 +776,13 @@ Lota 6 (álagspróf á Test fyrirtæki) hafði ekki keyrt söluflæðin þegar �
 5. **Skýrslan:** þegar drögin eru vistuð eða kláruð fer salan um sama skref og 1A.6. Sendiskjárinn sýnir hvaða skýrsla
    fylgir og hvort hún stemmir.
 
-> ⚠ **Gat, lesið í kóða 17.11.2026, ekki keyrt.** Leiðréttingardrögin (`status='drog'`, `greitt_med='reikningur'`)
-> birtast undir „Ósendar“. `payday-push` stöðvar þau ekki heldur: síurnar 166:714 og PP:122 útiloka aðeins `void`. Því má
-> senda nýja reikninginn ÁÐUR en sá gamli er kreditfærður, og það er tvírukkun nema tvírukkunarhliðið (PP:134) grípi.
-> Mælt 17.11.: 0 slík drög til. Röðin í skrefum 3→4 er því vörnin þar til kóðinn er lagaður.
+> **Vörn 16.12.2026 (verkefni 2aa4ef23).** Sala merkt „Leiðrétting á R-…“ í `krafa_note` (eða tengd í
+> `krofu_verkferli.gogn.ny_sala_id`) fer hvorki í Payday (sending né drög, 409 `leidretting_kredit`) né í póst fyrr en
+> sá gamli er að FULLU kreditfærður OG Payday-krafan hans fallin: beri hann enn `dk_invoice_id`, ógreiddur, þarf
+> spegillinn (`payday_invoices_slokk`) að segja CANCELLED. „Kredit + breyta“ (26) ber sama merkið. Ein regla:
+> `leidrettingDomur` í 517. Skýrsla og reiknings-PDF fylgja skoðunarári
+> gamla reikningsins. **Heil leið:** Kröfu-vinnugluggi (369) → „✎ Breyta úttektarreikningi“ (önnur úrræði eða „+ Mál“).
+> Vistað sem tegund `annad` með `gogn.undirtegund='breyta_uttekt'`. Kredit og sending eru alltaf Agnars.
 
 Sannreyna:
 - ný röð `drog` og `krafa_note` „Leiðrétting á …“,
@@ -1228,3 +1253,7 @@ QR-miðaglugginn (`_qrlc_modal`) opnast eftir sölu og hylur ÁFRAM.
 - **01.12.2026** — 545 símaskjár rekstrarfélags raðar aðeins Grunn-afsláttur-reitnum á síma. Reikningar, Payday og afsláttur á vöru eru ósnert.
 
 - **03.12.2026** — Samstillt við Charlize 03.12.2026 — 12 nýjar, 3 leiðréttar
+
+## Sérverð línu hjá félagi (16.12.2026)
+Verð einnar línu hjá rekstrarfélagi er breytt í flipanum **Sérverð** á prófíl félagsins (patch 578), ekki á reikningnum sjálfum. Það er geymt í `discount_tiers.extra._serverd` á hóp félagsins og lesið af Sölu (296), úttektum (129) og afsláttarverðinum á brunakerfisskýrslum (554) gegnum `DiscountEngine.lineOverride`. Sérverð línu gengur framar flokks-prósentu og fasta verði flokksins. Sjá `center-hotel.md` (16.12.2026) fyrir snið og vistunarreglur. Ekki breyta verðum félaga með því að slá þau inn í reikning eftir á ef þau eiga að gilda áfram — settu þau í flipann.
+Tilboð (patch 579): hver vistun býr til óbreytanlegt afrit á Skjölum kúnnans og „Sérverð" á línu í Tilboð-listanum skráir samþykkt tilboðsverð í Sérverð-flipa félagsins. Tilboð til eins kúnna er aldrei skrifað yfir með tilboði til annars. Sjá `center-hotel.md` (16.12.2026).

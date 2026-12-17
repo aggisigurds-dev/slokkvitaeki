@@ -10,7 +10,7 @@
       var s = document.createElement('script');
       s.src = QR_CDN;
       s.onload = function(){ res(); };
-      s.onerror = function(){ rej(new Error('Could not load QR library')); };
+      s.onerror = function(){ rej(new Error('Tókst ekki að sækja QR-safnið')); };
       document.head.appendChild(s);
     });
   }

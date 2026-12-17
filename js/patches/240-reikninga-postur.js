@@ -1460,6 +1460,7 @@
     const r = await SB.from('customer_documents')
       .select('id,doc_type,year,doc_date,invoice_number,file_name,drive_file_id,amount')
       .or(skil.join(','))
+      .neq('doc_type', 'adfangareikningur')   // reikningar TIL okkar fara aldrei sem viðhengi til kúnna
       .not('drive_file_id', 'is', null)
       .order('doc_date', { ascending: false, nullsFirst: false })
       .limit(60);

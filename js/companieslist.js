@@ -21,8 +21,8 @@ async function loadData(){
   }
   var _minni = await taekiUrMinni();
   var r = _minni
-    ? { data: _minni.filter(function(u){ return String(u.status)!=='urelt'; }) }
-    : { data: await DB.fetchAll(function(from,to){ return DB.sb.from('uttaeki').select('client,type,next_insp,status').neq('status','urelt').order('id').range(from,to); }) };  // .order('id'): án einkvæmrar röðunar getur síðuskipting sleppt röðum
+    ? { data: _minni.filter(function(u){ return !taekiUrNotkun(u.status); }) }
+    : { data: await DB.fetchAll(function(from,to){ return DB.sb.from('uttaeki').select('client,type,next_insp,status').not('status','in','(urelt,onytt)').order('id').range(from,to); }) };  // .order('id'): án einkvæmrar röðunar getur síðuskipting sleppt röðum
   var byClient={};
   if(r&&r.data){
     r.data.forEach(function(u){

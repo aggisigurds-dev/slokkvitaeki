@@ -581,6 +581,12 @@
     }
     if (!co) co = { id: coId, nafn: sale.customer_nafn, kennitala: null };
     var ar = isoYear(sale.created_at);
+    // 16.12.2026 (verkefni 2aa4ef23): leiðrétting á sendum reikningi er skjalfest á SKOÐUNARÁRI gamla reikningsins (517),
+    // svo ný úttekt sýnist ekki á árinu sem leiðréttingin var gerð.
+    try {
+      var RSl = window.ReikningurSolu;
+      if (SB && RSl && RSl.leidrettirNum && RSl.leidrettirNum(sale)) { var ld = await RSl.saekjaLeidrettingu(SB, sale); if (ld && ld.ar) ar = ld.ar; }
+    } catch (_) {}
     var rnum = String(sale.num || '');
     // Tvíritunarvörn: kanónískt afrit með þessu R-númeri er þegar til → sleppa. Gamalt 254-snið telst ekki afrit
     // þegar endurgera er beðið um (það er einmitt það sem á að skipta út).

@@ -307,6 +307,13 @@
   // hvort reikningar félagsins eru úttektar- (u), búðar- (b) eða óvissir (o); engin ný sókn. „Líklega
   // bara búðarsala" = kt-kóðinn, EÐA á reikning á skrá en ALDREI einn flokkaðan sem úttekt (u=0).
   // Upplýsingamerki við hliðina á árskössunum — ENGU er falið/breytt (sjá arsYrCell, renderList).
+  // Staðarnúmer (kennitala + nr.), aðeins þegar kennitalan á fleiri en einn stað.
+  function nrTag(c) {
+    const kt = _normKt(c.kennitala);
+    if (c.stadur_nr == null || !kt || kt === '9999999999') return '';
+    const list = (window.Companies && Companies.list) || [];
+    return (+c.stadur_nr > 1 || list.some(x => x.id !== c.id && _normKt(x.kennitala) === kt)) ? ' nr. ' + (+c.stadur_nr) : '';
+  }
   function isBudOnly(c) {
     if (_normKt(c.kennitala) === '9999999999') return true;
     const rc = c._reik;
@@ -365,7 +372,7 @@
     const unitsByClient = {};
     const unitsByFid = {};
     units.forEach(u => {
-      if (u.status === 'urelt') return;
+      if (taekiUrNotkun(u.status)) return;
       if (u.fyrirtaeki_id != null) { unitsByFid[u.fyrirtaeki_id] = (unitsByFid[u.fyrirtaeki_id] || 0) + 1; return; }
       unitsByClient[u.client] = (unitsByClient[u.client] || 0) + 1;
     });
@@ -1067,7 +1074,7 @@
             <div class="_av-card" data-co-id="${c.id}" style="background:#fff;border:1px solid #e2e8f0;border-radius:11px;padding:12px 14px;display:flex;flex-direction:column;gap:7px;box-shadow:0 1px 2px rgba(0,0,0,0.03);cursor:pointer;transition:all .15s" onmouseover="this.style.borderColor='#94a3b8';this.style.boxShadow='0 2px 8px rgba(0,0,0,0.06)'" onmouseout="this.style.borderColor='#e2e8f0';this.style.boxShadow='0 1px 2px rgba(0,0,0,0.03)'">
               <div style="min-width:0">
                 <div style="font-weight:700;color:#0f172a;font-size:14px;line-height:1.25">${esc(c.nafn || '—')}</div>
-                ${c.kennitala ? `<div style="font-size:11px;color:#94a3b8;font-family:monospace;margin-top:1px">kt. ${esc(fmtKt(c.kennitala))}</div>` : ''}
+                ${c.kennitala ? `<div style="font-size:11px;color:#94a3b8;font-family:monospace;margin-top:1px">kt. ${esc(fmtKt(c.kennitala))}${nrTag(c)}</div>` : ''}
               </div>
               <div style="display:flex;flex-direction:column;gap:2px;font-size:11px;color:#64748b">
                 ${c.heimilisfang ? `<div>📍 ${esc(c.heimilisfang)}</div>` : ''}
@@ -1252,7 +1259,7 @@
               const post = (c.postnumer && !addr.includes(String(c.postnumer))) ? `<span class="_post">${esc(c.postnumer)}</span>` : '';
               const nameStack =
                 `<span class="_co">${c.review_flag ? '<span title="' + esc(c.review_note || 'Til skoðunar') + '" style="color:#c77a16;margin-right:4px">⚑</span>' : ''}${esc(c.nafn || '—')}</span>` +
-                (editing ? eInput('kennitala', c.kennitala) : `<span class="_kt">${esc(fmtKt(c.kennitala) || '—')}</span>`) +
+                (editing ? eInput('kennitala', c.kennitala) : `<span class="_kt">${esc(fmtKt(c.kennitala) || '—')}${nrTag(c)}</span>`) +
                 (c.review_flag && c.review_note ? `<span class="_rvnote" title="${esc(c.review_note)}">${esc(c.review_note)}</span>` : '');
               const nameCell = state.selectMode
                 ? `<div style="display:flex;align-items:center;gap:7px;min-width:0"><input type="checkbox" class="_av-sel" data-co-id="${c.id}" ${state.selected.has(c.id) ? 'checked' : ''} onclick="event.stopPropagation()" style="margin:0;width:15px;height:15px;flex:none"><div style="min-width:0;flex:1">${nameStack}</div></div>`

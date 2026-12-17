@@ -128,7 +128,7 @@
     ['prentun',      'Prentun',           'Pappírsstærð, spássíur og prentstillingar fyrir reikninga og miða.', 'Vinnusvæði', 'prentari a4 miðar spássía'],
     ['tilkynningar', 'Tilkynningar',      'Hvenær kerfið lætur vita — áminningar og viðvaranir.', 'Vinnusvæði', 'áminning viðvörun sms'],
     ['email',        'Tölvupóstur',       'Netföng sem sent er frá og hverjir fá afrit.', 'Vinnusvæði', 'email netfang afrit bcc sendandi gmail'],
-    ['tenglar',      'Tenglar',           'Flýtileiðir í ytri kerfi — dkPlus, Payday, Drive og fleira.', 'Vinnusvæði', 'dkplus payday drive tenglar hlekkir'],
+    ['tenglar',      'Tenglar',           'Flýtileiðir í ytri kerfi — Payday, Drive og fleira.', 'Vinnusvæði', 'payday drive tenglar hlekkir'],
     ['almennt',      'Almennt',           'VSK, gjaldmiðill, dagsetningarsnið og önnur grunngildi.', 'Vinnusvæði', 'vsk gjaldmiðill dagsetning kr prósenta'],
     ['backup',       'Afritun',           'Afritun og útflutningur á gögnum.', 'Gögn', 'backup afrit útflutningur json']
   ];

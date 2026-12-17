@@ -185,8 +185,8 @@
       // 12.10.2026: fyrirspurnirnar tvær (eftir stað og eftir grunnskrá) eru óháðar — ræstar samtímis, raðað saman í
       // SÖMU röð og áður (staðurinn fyrst), svo tvítekningarvörnin (seen) velur sömu röð.
       var _pr=null, _pr2=null;
-      if(coId) _pr=Promise.resolve(sb.from('customer_documents').select('id,doc_type,year,drive_file_id,storage_path,invoice_number,amount,doc_date,notes,file_name,fyrirtaeki_id,is_duplicate,found_by,vidskiptategund,stolpi_stada,stolpi_skyring').eq('fyrirtaeki_id', coId));
-      if(baseId) _pr2=Promise.resolve(sb.from('customer_documents').select('id,doc_type,year,drive_file_id,storage_path,invoice_number,amount,doc_date,notes,file_name,fyrirtaeki_id,is_duplicate,found_by,vidskiptategund,stolpi_stada,stolpi_skyring').eq('customer_base_id', baseId));
+      if(coId) _pr=Promise.resolve(sb.from('customer_documents').select('id,doc_type,year,drive_file_id,storage_path,invoice_number,amount,doc_date,notes,file_name,fyrirtaeki_id,is_duplicate,dup_of,found_by,vidskiptategund,stolpi_stada,stolpi_skyring').eq('fyrirtaeki_id', coId));
+      if(baseId) _pr2=Promise.resolve(sb.from('customer_documents').select('id,doc_type,year,drive_file_id,storage_path,invoice_number,amount,doc_date,notes,file_name,fyrirtaeki_id,is_duplicate,dup_of,found_by,vidskiptategund,stolpi_stada,stolpi_skyring').eq('customer_base_id', baseId));
       if(_pr2) _pr2.catch(function(){});
       if(_pr){ var r=await _pr; add(r.data); }
       if(_pr2){ var r2=await _pr2; add(r2.data); }
@@ -1055,7 +1055,7 @@
     if(!coId) return Promise.resolve(null);
     if(_uttNextCache[coId]!==undefined) return Promise.resolve(_uttNextCache[coId]);
     var sb=SB(); if(!sb) return Promise.resolve(null);
-    return sb.from('uttaeki').select('next_insp').eq('fyrirtaeki_id',coId).neq('status','urelt')
+    return sb.from('uttaeki').select('next_insp').eq('fyrirtaeki_id',coId).not('status','in','(urelt,onytt)')
       .not('next_insp','is',null).order('next_insp',{ascending:true}).limit(1)
       .then(function(r){
         var d=(r.data&&r.data[0]&&r.data[0].next_insp)||null;
@@ -1865,8 +1865,18 @@
         + '</span></div></div>'
       : '';
 
+    // 16.12.2026: skjal merkt afrit víkur fyrir frumritinu þegar frumritið er líka á kortinu (dup_of, annars sama
+    // númer og upphæð). Standi afritið eitt eftir er það sýnt áfram, svo enginn reikningur hverfur af kortinu.
+    var _nrLykill = function(d){ return d.invoice_number ? String(d.invoice_number).trim()+'|'+Math.round(+d.amount||0) : ''; };
+    var _frumId = {}, _frumNr = {};
+    docs.forEach(function(d){
+      if(d.doc_type!=='reikningur' || d.is_duplicate || isVoidInvoiceDoc(d)) return;
+      _frumId[d.id] = 1;
+      if(_nrLykill(d)) _frumNr[_nrLykill(d)] = 1;
+    });
+    var _erAfrit = function(d){ return !!d.is_duplicate && (!!_frumId[d.dup_of] || !!_frumNr[_nrLykill(d)]); };
     var hreyf = docs.filter(function(d){
-      return d.doc_type==='reikningur' && !isVoidInvoiceDoc(d);
+      return d.doc_type==='reikningur' && !isVoidInvoiceDoc(d) && !_erAfrit(d);
     }).map(function(d){
       var knd = invoiceServiceKind(d, srcByNum);
       return { d:d, knd:knd,
@@ -2026,7 +2036,7 @@
       if(wsEl){
         e.preventDefault();
         if(window.BrunakerfiFyrirtaeki && BrunakerfiFyrirtaeki.open) BrunakerfiFyrirtaeki.open(coId);
-        else alert('Brunakerfi þjónustusíðan hlóðst ekki — endurhladdu síðunni.');
+        else alert('Brunakerfi þjónustusíðan hlóðst ekki — endurhladdu síðuna.');
         return;
       }
 
@@ -2074,7 +2084,7 @@
       var sendEl=e.target.closest('[data-send-year]');
       if(sendEl){
         e.preventDefault();
-        if(!(window.ReceiptSender && ReceiptSender.compose)){ alert('Póst-ritillinn hlóðst ekki — endurhladdu síðunni.'); return; }
+        if(!(window.ReceiptSender && ReceiptSender.compose)){ alert('Póst-ritillinn hlóðst ekki — endurhladdu síðuna.'); return; }
         var y=sendEl.getAttribute('data-send-year');
         var kind=sendEl.getAttribute('data-send-kind');
         var rep, bru, inv;
@@ -2105,14 +2115,15 @@
         if(hasFile(rep)) choices.push({ label:'🧯 Úttektarskýrsla '+y, checked:true, build:function(){ return entryAttachment(rep,'Úttektarskýrsla '+y+'.pdf'); } });
         if(hasFile(bru)) choices.push({ label:'🔥 Brunakerfisskýrsla '+y, checked:true, build:function(){ return entryAttachment(bru,'Brunakerfisskýrsla '+y+'.pdf'); } });
         // „Nothing disappears" (Agnar): reikningur má ALDREI detta úr búnti þótt hann
-        // eigi ekkert Drive-PDF. Sölu-skráður reikningur (solur, `_saleId` — leyst af
-        // _resolved) er teiknaður sem PDF beint úr sölunni gegnum
-        // ReceiptSender.invoiceAttachment (sama og 253 Fyrri viðskipti-búntið) svo
-        // skýrsla + reikningur fara ALLTAF saman, líka þegar reikningurinn á ekkert PDF.
-        if(hasFile(inv)){
+        // eigi ekkert Drive-PDF.
+        // 16.12.2026 (d79997c1): eigi reikningurinn sölu ræður SALAN, eins og á öðrum sendileiðum (253/311):
+        // ReceiptSender.invoiceAttachment (254/517) notar vistaða PDF-ið aðeins ef það stemmir við söluna, teiknar annars
+        // úr henni og sendir aldrei kreditfærðan reikning. Vistaða skráin er hengd beint við aðeins þegar engin sala er til.
+        var invSid = inv ? (inv._saleId || (section._saleIdByNum||{})[numKey(chipInvNum(inv))]) : null;
+        if(invSid && window.ReceiptSender && ReceiptSender.invoiceAttachment){
+          choices.push({ label:'🧾 Reikningur '+(inv.invoice_number||chipInvNum(inv)||y), checked:true, build:function(){ return ReceiptSender.invoiceAttachment(invSid); } });
+        } else if(hasFile(inv)){
           choices.push({ label:'🧾 Reikningur '+(inv&&inv.invoice_number?inv.invoice_number:y), checked:true, build:function(){ return entryAttachment(inv,'Reikningur '+y+'.pdf'); } });
-        } else if(inv && inv._saleId && window.ReceiptSender && ReceiptSender.invoiceAttachment){
-          choices.push({ label:'🧾 Reikningur '+(inv.invoice_number||y), checked:true, build:function(){ return ReceiptSender.invoiceAttachment(inv._saleId); } });
         }
         if(!choices.length){ alert('Engin skjöl til að senda fyrir '+y+'.'); return; }
         ReceiptSender.compose({ kodi: 'SV-07',
@@ -2246,7 +2257,7 @@
         var yNum=parseInt(yStr,10); if(!(yNum>=2000&&yNum<=NOW+1)){ alert('Ógilt ár'); return; }
         var svcAns=prompt('Þjónusta:\n1 = Slökkvitækjaþjónusta\n2 = Brunakerfisþjónusta\n\n1 eða 2:', '1');
         var svcKind = svcAns==='2' ? 'brunakerfi' : 'skyrsla';
-        if(!(window.CompanyAttachments&&CompanyAttachments.pick)){ alert('Skjalakerfi ekki tilbúið — endurhladdu síðunni.'); return; }
+        if(!(window.CompanyAttachments&&CompanyAttachments.pick)){ alert('Skjalakerfi ekki tilbúið — endurhladdu síðuna.'); return; }
         await CompanyAttachments.pick(coId, { year:String(yNum), kind:svcKind });
         render(section, coId);
         return;
@@ -2254,7 +2265,7 @@
       var pickEl=e.target.closest('[data-pick]');
       if(pickEl){
         e.preventDefault();
-        if(!(window.CompanyAttachments&&CompanyAttachments.pick)){ alert('Skjalakerfi ekki tilbúið — endurhladdu síðunni.'); return; }
+        if(!(window.CompanyAttachments&&CompanyAttachments.pick)){ alert('Skjalakerfi ekki tilbúið — endurhladdu síðuna.'); return; }
         var kind=pickEl.getAttribute('data-kind')||undefined;
         var year=pickEl.getAttribute('data-year')||undefined;
         await CompanyAttachments.pick(coId, {year:year, kind:kind});

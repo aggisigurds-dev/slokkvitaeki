@@ -241,7 +241,8 @@
     let changed = false;
 
     st.lines.forEach(l => {
-      const cat = E().classifyItem(lineItem(l, st), ovr);
+      const it = lineItem(l, st);
+      const cat = E().classifyItem(it, ovr);
       // Fastir þjónustuliðir (fast_service) → tierPct/tierFast skila null, svo
       // pct verður null hér á eftir og línan fær ENGAN hópsafslátt — en hún
       // helst í vigtaða körfu-afslættinum (_hopurPct null) svo almennur „af öllu"
@@ -249,10 +250,12 @@
       // 2026-08-17: fast hópsverð (kr án vsk) gengur framar prósentunni —
       // þýtt yfir í nákvæma línuprósentu svo endanlega línuverðið lendi upp á
       // krónu á samningsverðinu (t.d. Center: 3.150 → 2.600 = 17,4603%).
-      let pct = tier ? E().tierPct(tier, cat) : null;
+      // 16.12.2026: sérverð línunnar (Sérverð-flipi rekstrarfélagsins, 578) gengur framar flokknum — `it` ber vöru-id
+      let pct = tier ? E().tierPct(tier, cat, it) : null;
       let fastKr = null;
       const baseEx = +l.unit_price_ex_vat || 0;
-      const fast = (tier && E().tierFast) ? E().tierFast(tier, cat) : null;
+      const fast = (tier && E().tierFast) ? E().tierFast(tier, cat, it) : null;
+      const serverd = (tier && E().lineOverride) ? E().lineOverride(tier, it) : null;
       if (fast !== null && baseEx > 0 && fast <= baseEx) {
         pct = Math.round((1 - fast / baseEx) * 100000) / 1000;
         fastKr = Math.round(fast);
@@ -276,7 +279,7 @@
         const c = E().byKey(cat);
         l._hopur = (tier.tier_name || 'Afsláttarhópur') + ' · ' + ((c && c.stutt) || cat) +
                    (fastKr != null ? ' fast verð ' + fastKr + ' kr'
-                     : (pct > 0 ? ' −' + E().fmtPct(pct) + '%' : ' 0%'));
+                     : (pct > 0 ? ' −' + E().fmtPct(pct) + '%' : ' 0%')) + (serverd ? ' · sérverð' : '');
       }
     });
 
@@ -666,7 +669,7 @@
       if (addV) {
         e.stopPropagation();
         const cat = addV.dataset.cat;
-        if (!window.VorurPicker || !VorurPicker.open) { alert('Vörulistinn er ekki tilbúinn — endurhladdu síðunni.'); return; }
+        if (!window.VorurPicker || !VorurPicker.open) { alert('Vörulistinn er ekki tilbúinn — endurhladdu síðuna.'); return; }
         VorurPicker.open(async p => {
           if (!p || p.id == null) return;
           await setOverride(p.id, cat);
@@ -714,6 +717,14 @@
         try {
           const sb = SB();
           let r;
+          // 16.12.2026: Sérverð línanna (extra._serverd) er EKKI á þessu formi — það er ritað í Sérverð-flipa rekstrarfélagsins (578).
+          // Eldri vistun skrifaði `extra` í heilu lagi og hefði þurrkað línusérverðin út; lesið nýjasta gildið úr grunni og haldið því.
+          if (_editing && _editing.id) {
+            const cur = await sb.from('discount_tiers').select('extra').eq('id', _editing.id).maybeSingle();
+            if (cur.error) throw cur.error;
+            const sv = cur.data && cur.data.extra && cur.data.extra._serverd;
+            if (sv && typeof sv === 'object') _extra._serverd = sv;
+          }
           if (_editing && _editing.id) {
             row.updated_at = new Date().toISOString();
             r = await sb.from('discount_tiers').update(row).eq('id', _editing.id);

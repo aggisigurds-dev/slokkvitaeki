@@ -428,8 +428,16 @@
   const VAL_DAGAR = 60;
   function _urFyrri(st, reitur, idag, nyHeimsokn) {
     if (!String(st[reitur] || '').trim()) return false;
-    const valid = Date.parse(st[reitur + '_at'] || '');
-    if (!valid) return true;
+    let valid = Date.parse(st[reitur + '_at'] || '');
+    if (!valid) {
+      // 16.12.2026 (Agnar á Suðurhlíð 35: „afhverju get ég ekki gert reikning úr desember"): drög sem voru vistuð („Vista óklárað")
+      // ÁÐUR en valið bar tímastimpil — mánuðurinn og dagsetningin voru slegin inn 15.12. — voru tekin sem leif frá fyrri heimsókn
+      // og hunsuð, svo „Klára heimsókn" stoppaði á viðvörun sem ekki var hægt að hreinsa með því að velja sama mánuð aftur.
+      // Ferð sem er í vinnslu (reiknuð, enginn reikningur til) á valið sjálf; dagsetning útreikningsins stendur þá fyrir tímann.
+      // Leif frá lokinni heimsókn hefur ekkert „computed" (núllstillt í 328) og er áfram talin fyrri.
+      const reiknad = Date.parse((st.computed && st.computed.at) || '');
+      if (reiknad && !st._invoice) valid = reiknad; else return true;
+    }
     if (Date.parse(idag) - valid > VAL_DAGAR * 86400000) return true;
     const inv = Date.parse((st._invoice && st._invoice.at) || '');
     return !!(nyHeimsokn && inv && inv >= valid);
@@ -888,7 +896,7 @@
       if (!tier || !window.DiscountEngine || !product) return null;
       try {
         const cat = DiscountEngine.classifyItem({ id: product.id, nafn: product.nafn, flokkur: product.flokkur });
-        return DiscountEngine.tierFast(tier, cat);
+        return DiscountEngine.tierFast(tier, cat, { id: product.id });   // 16.12.2026: sérverð línunnar (578) gengur framar flokknum
       } catch (_) { return null; }
     };
     // 2026-08-24 (Center Hótel — hóps-PRÓSENTUR skiluðu sér ekki í úttektina):
@@ -902,7 +910,7 @@
       if (!tier || !window.DiscountEngine || !product) return null;
       try {
         const cat = DiscountEngine.classifyItem({ id: product.id, nafn: product.nafn, flokkur: product.flokkur });
-        const p = DiscountEngine.tierPct(tier, cat);
+        const p = DiscountEngine.tierPct(tier, cat, { id: product.id });
         return (p != null && p > 0) ? p : null;
       } catch (_) { return null; }
     };

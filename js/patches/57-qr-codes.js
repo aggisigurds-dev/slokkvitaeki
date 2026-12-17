@@ -50,7 +50,7 @@
     if (!data || !data.length) { alert('Engin tæki fundust'); return; }
     await loadQRLib();
     const w = window.open('', '_blank');
-    if (!w) { alert('Leyfðu popup glugga'); return; }
+    if (!w) { alert('Leyfðu sprettiglugga'); return; }
     let cards = '';
     for (const d of data) {
       const url = deviceUrl(d.id);

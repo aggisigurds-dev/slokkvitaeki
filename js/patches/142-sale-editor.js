@@ -63,6 +63,7 @@
   let _sale = null;       // canonical solur row (with mutations)
   let _afslKr = 0;        // sale-level kr discount (gross, m. vsk) — editable
   let _origCustomer = null; // {nafn, kt} snapshot for cascade
+  let _utgafa = null;       // salan eins og hún var í grunninum þegar hún var opnuð (útgáfuvörn)
   let _dlg = null;
   // 2026-09-09 (Agnar: „það þarf að fara yfir allar síðurnar … enginn texti má
   // nokkurntíma tínast"): ✕ og Escape lokuðu ritlinum ÞEGJANDI. Línulýsingar,
@@ -140,6 +141,28 @@
   // sjálfkrafa. 121 (Sótt ✓) les hana héðan í stað þess að endurreikna merkin (audit-ein-heimild-krofur).
   function erIPayday(sale) { return !!sale && !!(sale.invoiced_at || sale.krafa_sent_at || sale.dk_invoice_id); }
 
+  // ÚTGÁFUVÖRN (8d0cbdfa, 16.12.2026): ritillinn og afhendingin (121) skrifa yfir línur, upphæðir og athugasemd sölunnar.
+  // Hafi önnur vél breytt einhverju af því síðan salan var opnuð má ekki skrifa yfir það. Aðrir dálkar (samstilling,
+  // skjöl, merkingar) mega breytast án þess að vistun stöðvist.
+  function fastRod(v) {
+    if (Array.isArray(v)) return '[' + v.map(fastRod).join(',') + ']';
+    if (v && typeof v === 'object') return '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + fastRod(v[k])).join(',') + '}';
+    return JSON.stringify(v === undefined ? null : v);
+  }
+  function utgafa(s) {
+    const tala = v => Math.round((+v || 0) * 100);
+    return {
+      'línur': fastRod((s && s.linur) || []),
+      'upphæð': tala(s && s.samtals) + '/' + tala(s && s.afslattur),
+      'athugasemd': String((s && s.athugasemdir) || ''),
+      'staða': String((s && s.status) || ''),
+      'greiðsla': String((s && s.greitt_med) || '') + '/' + !!(s && s.paid_at),
+      'viðskiptavinur': [(s && s.customer_nafn) || '', (s && s.customer_id) || '', String((s && s.customer_kt) || '').replace(/\D/g, '')].join('|'),
+      'krafa': String(erIPayday(s))
+    };
+  }
+  function breyttirReitir(a, b) { return Object.keys(a).filter(k => a[k] !== b[k]); }
+
   // ── LEIÐRÉTTING Á LOKUÐUM REIKNINGI (16.11.2026) ──────────────────────────
   // Agnar: „Allt gersamlega læst og ónothæft í real live vinnslu" · „þarf að vera með Claude í hverju einasta atriði".
   // Lokaðan (sendan) reikning var aðeins hægt að leiðrétta með kreditfærslu OG heilli nýrri úttekt („önnur úttekt ársins"):
@@ -170,9 +193,9 @@
     };
   }
   let _leidrIGangi = false;
-  async function leidretta() {
+  async function leidretta(ur369) {
     const SB = getSB();
-    if (!SB || !_sale || !maLeidretta(_sale) || _leidrIGangi) return;
+    if (!SB || !_sale || (ur369 !== true && !maLeidretta(_sale)) || _leidrIGangi) return;
     const fra = _sale;
     const msg = 'Leiðrétta ' + fra.num + '?\n\nÞað verða til ný DRÖG með sömu línum, verðum og kúnna. Þú breytir því sem þarf ' +
       '(kennitölu, nafni, línum) og klárar söluna.\n\n' + fra.num + ' stendur óbreyttur þar til þú kreditfærir hann.';
@@ -191,7 +214,15 @@
     }
     close();
     try { if (window.Toast && Toast.show) Toast.show('✓ Drög ' + (ins.data.num || '') + ' — leiðrétting á ' + fra.num); } catch (_) {}
-    return openById(ins.data.id);
+    await openById(ins.data.id);
+    return ins.data;
+  }
+  // 369 „Breyta úttektarreikningi" (2aa4ef23): sama „✏️ Leiðrétta" með staðfestingu notandans, líka þegar gamli reikningurinn
+  // er þegar kreditfærður (þá er hann ekki lengur læstur). Skilar nýju drögunum { id, num } eða null. Ekkert sent.
+  async function leidrettaById(id) {
+    await openById(id);
+    if (!_sale || String(_sale.id) !== String(id) || _sale.is_credit || !_sale.num || _sale.greitt_med !== 'reikningur') return null;
+    return leidretta(true);
   }
 
   // ── Open ──────────────────────────────────────────────────────────────────
@@ -218,6 +249,7 @@
   }
 
   function openWith(sale) {
+    _utgafa = utgafa(sale);
     _sale = JSON.parse(JSON.stringify(sale)); // deep clone
     _sale.linur = Array.isArray(_sale.linur) ? _sale.linur : [];
     // 2026-08-21: POS bakes per-line discounts into the net unit price + a
@@ -1005,6 +1037,16 @@
       }
     }
 
+    // Útgáfuvörn: röðin lesin fersk rétt áður en skrifað er. Ritillinn helst opinn svo ekkert glatist.
+    const fersk = await SB.from('solur').select('*').eq('id', _sale.id).maybeSingle();
+    if (fersk.error || !fersk.data) { alert('Náði ekki að athuga hvort salan hafi breyst annars staðar — ekkert var vistað. Reyndu aftur.'); return; }
+    const annars = breyttirReitir(_utgafa, utgafa(fersk.data));
+    if (annars.length) {
+      alert('⚠ ' + (_sale.num || 'Salan') + ' breyttist annars staðar meðan hún var opin (' + annars.join(', ') + ').\n\n'
+          + 'Ekkert var vistað. Lokaðu ritlinum og opnaðu söluna aftur til að sjá nýju útgáfuna.');
+      return;
+    }
+
     // Save sale — try with customer_kt first; if the column doesn't exist on
     // this database yet (no SQL migration), retry without it.
     let r = await SB.from('solur').update({ ...update, customer_kt: ktClean || null }).eq('id', _sale.id);
@@ -1134,11 +1176,12 @@
 
   // ── Public API ────────────────────────────────────────────────────────────
   window.SaleEditor = {
-    openById, openByNum, openFromJob, isDraft, isLocked, erIPayday,
+    openById, openByNum, openFromJob, isDraft, isLocked, erIPayday, leidrettaById,
     // hrein föll, birt fyrir tools/test-sala-ritill-verk.cjs
     _verkLinurTilStofnunar: verkLinurTilStofnunar, _linurTilVistunar: linurTilVistunar,
     // 16.11.2026: leiðrétting á lokuðum reikningi — hrein föll birt fyrir test/sala-leidretting.test.cjs
     _maLeidretta: maLeidretta, _leidrettingarRod: leidrettingarRod, _isUnsentFinal: isUnsentFinal,
+    _utgafa: utgafa, _breyttirReitir: breyttirReitir,   // 121 (Sótt ✓) notar sömu útgáfuvörn
     // 17.11.2026: vartala kennitölu — athugasemd við reitinn (oninput) og hreint fall fyrir test/nyskraning-klaufi.test.cjs
     _ktAthuga: ktAthuga, _ktVartalaOk: ktVartalaOk
   };

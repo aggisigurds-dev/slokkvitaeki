@@ -166,8 +166,7 @@
     // gogn-skrifud. Þessi pappi ríf þá ALLAN prófílinn (openDetail) og hakið
     // / valið / skrunið tapast. Staðbundin aðgerð á tækjaröð er ekki „Allt".
     try { if (window.__hakHopp && __hakHopp.skalSleppa && __hakHopp.skalSleppa()) return; } catch (_) {}
-    const hlutir = skrunarar().map((e) => [e, e.scrollTop]);
-    const skila = () => hlutir.forEach(([e, y]) => { if (Math.abs(e.scrollTop - y) > 2) e.scrollTop = y; });
+    const halda = haldaStad(id);
     window.__coLifandi = true;
     _kyrrdTil = Date.now() + KYRRD_MS + 1500;
     // 195/18/235 keyra SAMSTILLT inni í openDetail — fáninn fellur strax á eftir, svo næsta raunverulega leiðsögn
@@ -175,23 +174,78 @@
     try { Companies.openDetail(id); }
     finally {
       window.__coLifandi = false;
-      skila();
-      requestAnimationFrame(skila);
-      // Pattarnir (153, 199, 311, 403 …) fylla prófílinn á næstu ~1,5 s. Skruninu er haldið þar til allt er komið,
-      // nema notandinn skruni sjálfur á meðan.
-      let n = 0, notandiSkrunadi = false;
-      const hlusta = () => { notandiSkrunadi = true; };
-      window.addEventListener('wheel', hlusta, { passive: true, once: true });
-      window.addEventListener('touchmove', hlusta, { passive: true, once: true });
-      const t = setInterval(() => {
-        if (!notandiSkrunadi) skila();
-        if (++n >= 15) {
-          clearInterval(t);
-          window.removeEventListener('wheel', hlusta);
-          window.removeEventListener('touchmove', hlusta);
-        }
-      }, 100);
+      halda();
     }
+  }
+
+  // 16.12.2026 (Agnar: „mikið hopp … þegar verið er að vinna úttekt og reikning"): openDetail byggir prófílinn frá grunni
+  // og pappar fylla hann aftur á nokkrum sekúndum. Föst skruntala sýndi þá ýmist eitt eða annað efni (mælt við vistun
+  // sölu: skrun 1277 → 0 → 1000 → 1514 → 1277 → 1450, tækjaröðin hentist um 1.150 px og endaði 240 px frá). Nú er haldið
+  // í TÆKJARÖÐINA næst miðjum skjá, leiðrétt fyrir hverja málun, og skrunsviðið má ekki skreppa saman á meðan.
+  // Kallað FYRIR endurteikningu; skilar falli sem kallað er strax á eftir henni.
+  function haldaStad(id) {
+    const hlutir = skrunarar().map((e) => [e, e.scrollTop]);
+    const skila = () => hlutir.forEach(([e, y]) => { if (Math.abs(e.scrollTop - y) > 2) e.scrollTop = y; });
+    const main = document.getElementById('companies-main');
+    const skrunari = (hlutir.find(([, y]) => y > 0) || [main])[0];
+    const efst = main ? main.getBoundingClientRect().top : 0;
+    // akkeri: tækjaraðirnar á skjánum (stöðugasta efnið sem unnið er með); sjáist engin, nefnd stök í staðinn —
+    // en aldrei reikningsspjaldið til hliðar, það fyllist á öðrum tíma en listinn.
+    const synileg = (val) => Array.from(main ? main.querySelectorAll(val) : []).map((el) => ({ el, r: el.getBoundingClientRect() }))
+      .filter(({ r }) => r.height && r.top >= efst && r.top <= efst + main.clientHeight * 0.75)
+      .sort((x, y) => Math.abs(x.r.top - efst - main.clientHeight * 0.4) - Math.abs(y.r.top - efst - main.clientHeight * 0.4)).slice(0, 8);   // næst miðjum skjá fyrst
+    let fundin = synileg('.ut-chk[data-uid]');
+    if (!fundin.length) fundin = synileg('[id]:not([id^="_ctc"])');
+    if (!skrunari || !skrunari.scrollTop) fundin = [];   // efst á síðunni á efsti hlutinn að standa, ekkert að elta
+    const akkeri = fundin.map(({ el, r }) => ({ sel: el.id ? '#' + CSS.escape(el.id) : '.ut-chk[data-uid="' + el.dataset.uid + '"]', top: r.top }));
+    const botn = main ? main.scrollHeight : 0;
+    let fylling = null;
+    const rett = () => {
+      // vafrinn má ekki hliðra skruninu sjálfur á meðan (scroll anchoring velur sér oft annað stak og togar á móti)
+      if (main.style.overflowAnchor !== 'none') main.style.overflowAnchor = 'none';
+      // skrunsviðið má ekki skreppa saman á meðan prófíllinn fyllist, annars klippir vafrinn skrunstöðuna
+      if (!fylling || !fylling.isConnected) { fylling = document.createElement('div'); fylling.setAttribute('data-fylling421', ''); fylling.style.cssText = 'height:' + botn + 'px;pointer-events:none;flex:none'; main.appendChild(fylling); }
+      for (const a of akkeri) {
+        const el = main.querySelector(a.sel);
+        if (!el || !el.getClientRects().length) continue;
+        const d = el.getBoundingClientRect().top - a.top;
+        if (Math.abs(d) >= 1) skrunari.scrollTop += d;
+        return;
+      }
+      skila();   // akkerið ekki komið enn → sama skruntala og áður
+    };
+
+    return () => {
+      let notandi = false, buid = false, haed = -1, kyrrtFra = 0;
+      const t0 = Date.now();
+      const hlusta = () => { notandi = true; };
+      // ResizeObserver keyrir eftir ALLAR rAF-teikningar pappanna og fyrir málun — leiðréttingin sem gildir er þar.
+      const ro = window.ResizeObserver ? new ResizeObserver(() => { if (!buid && !notandi) rett(); }) : null;
+      const atburdir = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+      atburdir.forEach((ev) => window.addEventListener(ev, hlusta, { passive: true, capture: true }));
+      const lokid = () => {
+        if (buid) return; buid = true;
+        atburdir.forEach((ev) => window.removeEventListener(ev, hlusta, { capture: true }));
+        if (ro) ro.disconnect();
+        if (fylling) fylling.remove();
+        if (main) main.style.overflowAnchor = '';
+      };
+      const lota = () => {
+        if (buid) return;
+        // notandinn tók við eða er kominn annað → aldrei toga á móti honum
+        if (notandi || !main.isConnected || !erProfill() || opidId() !== id) return lokid();
+        rett();
+        if (ro) for (const c of main.children) ro.observe(c);   // líka stök sem pappar bæta við eftir á
+        const h = main.scrollHeight - botn, nu = Date.now();
+        if (h !== haed) { haed = h; kyrrtFra = nu; }
+        // samskipti og skjöl koma af netinu nokkrum sekúndum eftir restina (mælt ~3,9 s)
+        if ((nu - t0 > 4500 && nu - kyrrtFra > 800) || nu - t0 > 8000) return lokid();
+        requestAnimationFrame(lota);
+      };
+      if (!main) { skila(); return; }
+      lota();
+      setTimeout(lokid, 8500);   // falinn flipi: rAF keyrir ekki
+    };
   }
 
   window.ProfillLifandi = { endurteikna: () => { const id = opidId(); if (id && erProfill()) { _tafla.add('handvirkt'); keyra(); } }, version: 'v1' };

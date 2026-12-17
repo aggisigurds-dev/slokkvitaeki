@@ -91,7 +91,7 @@
         // arsskodun-blobbinn sem þegar var réttur — sterkasta vísbendingin um að sían
         // var villan, ekki gögnin. Vörður: tools/audit-status-gildi.cjs.
         const r = await fetch(
-          window.SUPABASE_URL + '/rest/v1/uttaeki?select=client,fyrirtaeki_id&status=neq.urelt',
+          window.SUPABASE_URL + '/rest/v1/uttaeki?select=client,fyrirtaeki_id&status=not.in.(urelt,onytt)',
           {
             headers: {
               apikey: window.SUPABASE_KEY,

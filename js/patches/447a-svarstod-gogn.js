@@ -31,9 +31,11 @@
           '1. Öll slökkvitæki yfirfarin og vottuð í lagi{ nema eitt sem var dæmt ónýtt}.\n' +
           '   (allt hlaðið: „Öll slökkvitæki yfirfarin, endurhlaðin og vottuð í lagi.")\n' +
           '2. {Fjögur} slökkvitæki endurhlaðin og vottuð í lagi.\n' +
+          '2b. {3} {léttvatnstæki} reyndust ónýt en {3} ný {léttvatnstæki} sett í staðinn.  (aðeins þegar jafn mörg ónýt og ný af sömu tegund)\n' +
           '3. {3} nýjum {léttvatnstækjum} bætt við.  /  {18} nýjum {6 L léttvatnstækjum} og {3} nýjum {5 kg CO₂ slökkvitækjum} bætt við.\n' +
           '   (ný tæki nefnd eftir tegund og stærð; óþekkt tegund: „Einu nýju slökkvitæki bætt við.")\n' +
           '4. Reykskynjarar hljóðprófaðir og skipt um rafhlöður.  {21} nýjum {samtengjanlegum} reykskynjurum bætt við.\n' +
+          '4b. Slökkvitækja V skilti fest upp fyrir ofan slökkvitæki.   (aðeins þegar V-merking slökkvitæki er á reikningnum)\n' +
           '   (nýir skynjarar fá sína setningu — þeir eru ekki „hljóðprófaðir")\n' +
           '5. Skipt um stút á {einni brunaslöngu}.        ← sér lína\n' +
           '6. Brunaslöngur prófaðar á fullum þrýstingi.   ← alltaf síðast' }],

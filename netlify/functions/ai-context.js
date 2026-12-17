@@ -326,12 +326,12 @@ async function stada(cfg) {
      Skýrslu-/reikninga-þekja er tekin úr SÖMU töflu (document_pairs) svo tölurnar
      stemmi — par getur haft skýrslu en vantað reikning (þá er skýrslur ≥ reikningar),
      aldrei öfugt. Split á service_type (uttekt = slökkvitæki · brunakerfi).
-     Trio-staðfest per skýrsluár: prófíll (uttaeki ≠ 'urelt') = skýrslan (total_devices).
+     Trio-staðfest per skýrsluár: prófíll (uttaeki án 'urelt' og 'onytt') = skýrslan (total_devices).
      Endurheimt: staður sem hafði skýrslu árið X, sleppti næsta ári, og kom aftur '25/'26. */
   const parY = (st, yr, hafa) => tel(pairs, p => p.service_type === st && p.year === yr && p.fyrirtaeki_id != null
                                               && (hafa === 'skyrsla' ? p.report_doc_id != null : p.invoice_doc_id != null));
   const profTrio = new Map();
-  ut.forEach(u => { if (u && u.status !== 'urelt' && u.fyrirtaeki_id != null) { const k = String(u.fyrirtaeki_id); profTrio.set(k, (profTrio.get(k) || 0) + 1); } });
+  ut.forEach(u => { if (u && u.status !== 'urelt' && u.status !== 'onytt' && u.fyrirtaeki_id != null) { const k = String(u.fyrirtaeki_id); profTrio.set(k, (profTrio.get(k) || 0) + 1); } });
   // Sama hlið og trio.js: KREFST p>0 OG s>0 áður en borið er saman — annars taldist
   // fyrirtæki með engin tæki og skýrslu upp á 0 ranglega „staðfest" (0===0).
   const trioAr = yr => tel(facts, f => {

@@ -25,13 +25,22 @@
  * Lyklarnir eru þeir sömu og `arsskodun_report_facts.equipment` notar, svo
  * úttakið fellur beint að töflunni.
  *
- * SKRIFAR EKKERT. JSON á stdout (pdf-parse skrifar viðvaranir á undan — klipptu
- * frá fyrsta '[').
+ * ÁN --vista SKRIFAR TÓLIÐ EKKERT. JSON á stdout (pdf-parse skrifar viðvaranir á
+ * undan — klipptu frá fyrsta '[').
  *
  *   node tools/lesa-skyrslur-drive.cjs <skrar.json> [--takmarka N]
+ *
+ * --vista (16.12.2026, verk 244bdb0f) les skýrsluna á bak við hverja röð í
+ * arsskodun_report_facts (drive_file_id) og vistar „Athugasemdir:" og „Annað:" þar.
+ * Aðeins þegar BÆÐI kennitalan og árið í PDF-inu stemma við röðina; annars ómælt og
+ * ekkert skrifað. --thurr sýnir hvað yrði skrifað. Þegar lesnar raðir eru sleppt nema --aftur.
+ *
+ *   HUB_USER=<kaka lotunnar> node --require ./tools/_sb-preload.cjs tools/lesa-skyrslur-drive.cjs --vista [--thurr] [--aftur]
  */
 const fs = require('fs');
-const pdf = require('pdf-parse');
+const path = require('path');
+// pdf-parse er aðeins þarft við lestur — prófin (kaflar/tillaga) keyra án þess.
+const pdf = (...a) => require('pdf-parse')(...a);
 
 const SKJAL = 'https://brunaholf.netlify.app/api/skjal?id=';
 
@@ -51,6 +60,22 @@ const TEGUNDIR = [
   ['eldvarnarteppi', /eldvarnarteppi/i],
   ['reykskynjarar',  /reykskynjar/i],
 ];
+
+/* „Annað:" og „Athugasemdir:" standa á undan undirskriftinni „Fyrir hönd …" og geta náð yfir margar línur.
+   Án lokamerkis er kaflinn ÓMÆLDUR (null): annars gleypir tómur reitur undirskriftarlínuna. */
+const EKKERT = /^(—|-|–|x|0|ok|(engar?|engin)( athugasemd(ir)?)?|án athugasemda|ekkert|nei)\.?$/i;
+function kafli(texti, upphaf, endi) {
+  const m = texti.match(new RegExp(upphaf + ':([\\s\\S]*?)(?=' + endi + ')', 'i'));
+  if (!m) return null;
+  const t = m[1].replace(/\s+/g, ' ').trim();
+  return t && !EKKERT.test(t) && t.length <= 1000 ? t : null;
+}
+function kaflar(texti) {
+  return {
+    annad: kafli(texti, 'Anna[ðd]', 'Athugasemdir\\s*:|Fyrir\\s+h[öo]nd'),
+    athugasemdir: kafli(texti, 'Athugasemdir', 'Fyrir\\s+h[öo]nd'),
+  };
+}
 
 function lesaSkyrslu(texti) {
   // Fella niðurskrifaða tvistið inn í línuna á undan svo „Co\n2\n 5 kg." verði
@@ -102,24 +127,76 @@ function lesaSkyrslu(texti) {
   });
 
   const total = Object.values(bunadur).reduce((a, b) => a + b, 0);
-  const annad = (flatt.match(/Anna[ðd]:\s*([^\n]{0,400})/i) || [])[1] || null;
-  const athugasemdir = (flatt.match(/Athugasemdir:\s*([^\n]{0,400})/i) || [])[1] || null;
+  const { annad, athugasemdir } = kaflar(texti);
 
   return {
     kt, ar, manudur,
     equipment: bunadur,
     total_devices: total,
     fann_taekjalinur: fannstEinhver,
-    annad: annad && annad.trim() ? annad.trim() : null,
-    athugasemdir: athugasemdir && athugasemdir.trim() ? athugasemdir.trim() : null,
+    annad,
+    athugasemdir,
   };
 }
+
+/* Hvað á að vista fyrir eina röð? null = ekki sannreynt (rangt félag eða ár) — ekkert skrifað. */
+function tillaga(les, rod, kt) {
+  const stafir = (v) => String(v || '').replace(/\D/g, '');
+  if (!stafir(les.kt) || stafir(les.kt) !== stafir(kt)) return { sleppt: 'kennitala stemmir ekki' };
+  if (!les.ar || les.ar !== rod.report_year) return { sleppt: 'ár stemmir ekki' };
+  return { gildi: { athugasemdir: les.athugasemdir, annad: les.annad, aths_ar: les.ar } };
+}
+
+async function vista({ thurr, aftur, tak }) {
+  const config = fs.readFileSync(path.join(__dirname, '..', 'js', 'config.js'), 'utf8');
+  const URL_ = config.match(/SUPABASE_URL\s*=\s*["']([^"']+)/)[1];
+  const KEY = config.match(/SUPABASE_KEY\s*=\s*["']([^"']+)/)[1];
+  const H = { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' };
+  const sb = async (slod, init) => {
+    const r = await fetch(URL_ + '/rest/v1/' + slod, Object.assign({ headers: H }, init));
+    if (!r.ok) throw new Error(slod.split('?')[0] + ' ' + r.status + ' ' + (await r.text()).slice(0, 160));
+    return r.json();
+  };
+  const allt = async (slod) => { const ut = []; for (let o = 0; ; o += 1000) { const s = await sb(slod + '&limit=1000&offset=' + o); ut.push(...s); if (s.length < 1000) return ut; } };
+  let radir = await allt('arsskodun_report_facts?select=fyrirtaeki_id,drive_file_id,report_year,aths_ar,aths_lesid_at&drive_file_id=not.is.null&order=fyrirtaeki_id');
+  if (!aftur) radir = radir.filter((x) => !x.aths_lesid_at || x.aths_ar !== x.report_year);   // nýrri skýrsla skráð = lesið aftur
+  radir = radir.slice(0, tak);
+  const ktById = new Map((await allt('fyrirtaeki?select=id,kennitala&order=id')).map((f) => [f.id, f.kennitala]));
+  const haus = process.env.HUB_USER ? { Cookie: 'hub_user=' + process.env.HUB_USER } : {};
+  const talning = { radir: radir.length, vistad: 0, med_athugasemd: 0, med_annad: 0 };
+  const bidrod = radir.slice();
+  const einn = async () => {
+    for (let rod; (rod = bidrod.shift());) {
+      try {
+        const r = await fetch(SKJAL + encodeURIComponent(rod.drive_file_id), { headers: haus });
+        if (!r.ok) throw new Error('skjal HTTP ' + r.status);
+        const t = tillaga(lesaSkyrslu((await pdf(Buffer.from(await r.arrayBuffer()))).text), rod, ktById.get(rod.fyrirtaeki_id));
+        if (t.sleppt) { talning[t.sleppt] = (talning[t.sleppt] || 0) + 1; continue; }
+        if (t.gildi.athugasemdir) talning.med_athugasemd++;
+        if (t.gildi.annad) talning.med_annad++;
+        if (thurr) { if (t.gildi.athugasemdir) console.log(rod.fyrirtaeki_id, t.gildi.aths_ar, t.gildi.athugasemdir); continue; }
+        const svar = await sb('arsskodun_report_facts?fyrirtaeki_id=eq.' + rod.fyrirtaeki_id + '&report_year=eq.' + rod.report_year,
+          { method: 'PATCH', headers: Object.assign({ Prefer: 'return=representation' }, H), body: JSON.stringify(Object.assign({ aths_lesid_at: new Date().toISOString() }, t.gildi)) });
+        if (svar.length) talning.vistad++; else talning['engin röð uppfærð'] = (talning['engin röð uppfærð'] || 0) + 1;
+      } catch (e) {
+        talning.villur = (talning.villur || 0) + 1;
+        if (talning.villur <= 5) console.error('villa á stað ' + rod.fyrirtaeki_id + ': ' + String((e && e.message) || e).slice(0, 160));
+      }
+    }
+  };
+  await Promise.all([einn(), einn(), einn(), einn()]);
+  console.log(JSON.stringify(talning));
+}
+
+module.exports = { lesaSkyrslu, kaflar, tillaga };
+if (require.main !== module) return;
 
 (async () => {
   const skraPath = process.argv[2];
   const takIdx = process.argv.indexOf('--takmarka');
   const tak = takIdx > 0 ? +process.argv[takIdx + 1] : Infinity;
-  if (!skraPath) { console.error('Notkun: node tools/lesa-skyrslur-drive.cjs <skrar.json> [--takmarka N]'); process.exit(1); }
+  if (process.argv.includes('--vista')) return vista({ thurr: process.argv.includes('--thurr'), aftur: process.argv.includes('--aftur'), tak });
+  if (!skraPath) { console.error('Notkun: node tools/lesa-skyrslur-drive.cjs <skrar.json> [--takmarka N] | --vista [--thurr]'); process.exit(1); }
 
   const allar = JSON.parse(fs.readFileSync(skraPath, 'utf8'));
   // tmp-ocr-skrárnar eru vinnuafurð OCR-tilrauna og bera enga skýrslu.

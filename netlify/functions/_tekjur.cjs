@@ -113,16 +113,31 @@ function framlegdVoru(rows, kostnadarverd) {
   };
 }
 
-// Hagnaður = tekjur síðasta heila mánaðar − launakostnaður − annar kostnaður (tölur Agnars úr bókhaldi).
-// Vanti aðra hvora forsenduna er hagnaður ÓMÆLDUR (null) — aldrei 0 og aldrei giskaður.
+// Hagnaður = tekjur síðasta heila mánaðar − launakostnaður − annar kostnaður.
+// Annar kostnaður: handslegin tala Agnars ef hún er til, annars INNKAUP án VSK úr Bókhaldi Brunahólfs (innkaup = { kr, skjol }).
+// „Eftir innkaup" (framlegd_eftir_innkaup) = tekjur − innkaup; mælist án nokkurrar innsláttar. Vanti forsendu er talan
+// ÓMÆLD (null) — aldrei 0 og aldrei giskuð.
 const FORSENDUR = { laun: 'launakostnaður á mánuði (með launatengdum gjöldum)', annar: 'annar kostnaður á mánuði (innkaup, leiga, bílar, tryggingar …)' };
-function hagnadur(tekjurMan, f) {
+function hagnadur(tekjurMan, f, innkaup) {
   const fs = f || {};
   const gilt = (x) => x !== null && x !== undefined && x !== '' && Number.isFinite(Number(x)) && Number(x) >= 0;
-  const vantar = Object.keys(FORSENDUR).filter((k) => !gilt(fs[k]));
-  if (tekjurMan == null) vantar.unshift('tekjur síðasta mánaðar');
-  if (vantar.length) return { kr: null, vantar: vantar.map((k) => FORSENDUR[k] || k) };
-  return { kr: kr(tekjurMan - Number(fs.laun) - Number(fs.annar)), vantar: [], forsendur: { laun: kr(fs.laun), annar: kr(fs.annar) }, skrad: fs.skrad || null };
+  const ink = innkaup && innkaup.kr != null && Number.isFinite(Number(innkaup.kr)) ? { kr: kr(innkaup.kr), skjol: Number(innkaup.skjol) || 0 } : null;
+  const annarHand = gilt(fs.annar);
+  const annar = annarHand ? Number(fs.annar) : (ink ? ink.kr : null);
+  const grunnur = {
+    framlegd_eftir_innkaup: tekjurMan != null && ink ? kr(tekjurMan - ink.kr) : null,
+    innkaup: ink,
+    innkaup_omaelt: (innkaup && innkaup.omaelt) || null,
+    annar_heimild: annarHand ? 'handskrad' : (ink ? 'bokhald' : null),
+  };
+  const vantar = [];
+  if (tekjurMan == null) vantar.push('tekjur síðasta mánaðar');
+  if (!gilt(fs.laun)) vantar.push(FORSENDUR.laun);
+  if (annar == null) vantar.push(FORSENDUR.annar);
+  // forsendur.annar ber AÐEINS handslegnu töluna — mælda talan má aldrei forfyllast í innsláttarreitinn (þá yrði hún fryst sem handslegin).
+  const forsendur = { laun: gilt(fs.laun) ? kr(fs.laun) : null, annar: annarHand ? kr(fs.annar) : null };
+  if (vantar.length) return Object.assign({ kr: null, vantar, forsendur }, grunnur);
+  return Object.assign({ kr: kr(tekjurMan - Number(fs.laun) - annar), vantar: [], forsendur, skrad: fs.skrad || null }, grunnur);
 }
 
 module.exports = { SL_FRA, kr, manudur, slokkvitaekiGildar, slokkvitaekiManudir, slokkvitaekiManudirFrumsala, brunaholfManudir, tolur, fyrriMan, framlegdVoru, hagnadur, FORSENDUR };

@@ -58,8 +58,28 @@
 
   const getHub = () => { const a = (window.AppSettings && window.AppSettings.path && window.AppSettings.path(KEY)) || []; return Array.isArray(a) ? a.slice() : []; };
   const getBk = () => { const a = (window.AppSettings && window.AppSettings.path && window.AppSettings.path(BK_KEY)) || []; return Array.isArray(a) ? a.slice() : []; };
-  async function saveHub(arr) { if (!window.AppSettings || !window.AppSettings.save) { alert('Vista ekki tiltæk'); return false; } return await window.AppSettings.save({ [KEY]: arr }); }
-  async function saveBk(arr) { if (!window.AppSettings || !window.AppSettings.save) return false; return await window.AppSettings.save({ [BK_KEY]: arr }); }
+  // 16.12.2026 (579): vörn gegn yfirskrift á tilboði annars kúnna + óbreytanlegt afrit af hverri vistun (Skjöl kúnnans, „Afrit" á línunni).
+  // Bilun í vörn eða afriti stöðvar aldrei vistunina sjálfa.
+  async function skrifaMedAfriti(lykill, nuna, arr, tegundUr) {
+    let v = null, utkoma = arr;
+    if (window.TilbodAfrit) { try { v = window.TilbodAfrit.vernda(nuna, arr); utkoma = v.arr; } catch (e) { console.warn('[201] vörn', e); v = null; utkoma = arr; } }
+    const ok = await window.AppSettings.save({ [lykill]: utkoma });
+    if (ok !== false && v) window.TilbodAfrit.eftirVistun(tegundUr, v, (t, o) => htmlFor(t, o));
+    return ok;
+  }
+  async function saveHub(arr) { if (!window.AppSettings || !window.AppSettings.save) { alert('Vista ekki tiltæk'); return false; } return await skrifaMedAfriti(KEY, getHub(), arr, null); }
+  async function saveBk(arr) { if (!window.AppSettings || !window.AppSettings.save) return false; return await skrifaMedAfriti(BK_KEY, getBk(), arr, 'brunakerfi'); }
+  // HTML textinn sem prentast fyrir tilboð af tiltekinni gerð (sami og „Prenta PDF" notar) — afritið geymir hann orðrétt
+  function htmlFor(t, f) {
+    try {
+      const ty = t || f.type;
+      if (AUKA[ty]) return AUKA[ty].html(f);
+      if (ty === 'brunakerfi') return (window.BrunakerfiTilbod && window.BrunakerfiTilbod.html) ? window.BrunakerfiTilbod.html(f) : '';
+      if (ty === 'samningur') return samnHtml(f);
+      if (ty === 'serverd') return serverdHtml(f);
+      return slokkHtml(f);
+    } catch (e) { return ''; }
+  }
 
   // ---------- shared modal helpers ----------
   function modal(titleHtml, bodyHtml, footHtml) {
@@ -713,6 +733,8 @@
       syn.forEach(f => {
         const row = L.querySelector('.th-row[data-id="' + f.id + '"][data-type="' + f.type + '"]'); if (!row) return;
         row.querySelector('[data-act="edit"]').onclick = () => editForm(f);
+        { const bA = row.querySelector('[data-act="afrit"]'); if (bA) bA.onclick = () => window.TilbodAfrit && window.TilbodAfrit.listaModal(f);
+          const bS = row.querySelector('[data-act="serverd"]'); if (bS) bS.onclick = () => window.TilbodAfrit && window.TilbodAfrit.serverdModal(f); }
         row.querySelector('[data-act="print"]').onclick = () => printForm(f);
         row.querySelector('[data-act="del"]').onclick = () => delForm(f);
       });
@@ -743,6 +765,8 @@
         <div class="th-meta">${esc(fmtDate(f.date))} · ${sub}</div></div>
       ${amount}
       <div class="th-akt">
+        ${(f.type === 'brunakerfi' || f.type === 'slokkvitaeki' || f.type === 'serverd') ? '<button data-act="serverd" type="button" title="Gera verðin í tilboðinu að sérverði rekstrarfélagsins" aria-label="Gera að sérverði" style="width:auto;padding:0 9px;font:700 11px/1 inherit">Sérverð</button>' : ''}
+        <button data-act="afrit" type="button" title="Afrit af þessu tilboði (óbreytanleg, ein við hverja vistun)" aria-label="Afrit" style="width:auto;padding:0 9px;font:700 11px/1 inherit">Afrit</button>
         <button data-act="edit" type="button" title="Breyta" aria-label="Breyta">${TH_ICON.edit}</button>
         <button data-act="print" type="button" title="Prenta PDF" aria-label="Prenta PDF">${TH_ICON.print}</button>
         <button data-act="del" type="button" title="Eyða" aria-label="Eyða">${TH_ICON.del}</button>
@@ -844,6 +868,6 @@
   }
 
   // `skra` + `vf` (verkfæri): svo ný form (503 o.fl.) noti SAMA glugga, prentskel, geymslu og talnasnið og formin hér.
-  window.TilbodHub = { open: go, render, skra, tol,
+  window.TilbodHub = { open: go, render, skra, tol, htmlFor,
     vf: { modal, docShell, printDoc, getHub, saveHub, skjalNafn, grp, fmtKr, pn, num, fmtDate, todayISO, branding, theme, toast, footBtns, VSK } };
 })();

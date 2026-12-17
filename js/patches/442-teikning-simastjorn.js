@@ -107,6 +107,8 @@
       '#modal-floorplan.fp-simi #fp-vinnusyn>#fp-vm-zoom>.fp-vm-endur{display:none!important}' +
       // Fljótandi takkar appsins meðan Teikning-glugginn er opinn á síma: þeir lágu á „Vista", tækjaræmunni og
       // leiðbeiningunni — og „Aa" (333, síðustærð) á ⤢ þegar toppurinn er felldur. html.fp-simi-opid er sett hér að neðan (aldrei :has() á rótinni — sbr. 327).
+      // 16.12.2026 (verkefni 3c2fe9ce): botnstika og haus appsins víkja meðan teikningin er opin — 333 gefur glugganum þá allan skjáinn.
+      'html.fp-simi-opid:not(#_h) body.appmode #_app-nav:not(#_p1),html.fp-simi-opid:not(#_h) body.appmode #_app-hdr:not(#_p1){display:none!important}' +
       'html.fp-simi-opid:not(#_h) body #qr-fab:not(#_p1),html.fp-simi-opid:not(#_h) body #_ad-fab:not(#_p1),html.fp-simi-opid:not(#_h) body #_sz-aa:not(#_p1),html.fp-simi-opid:not(#_h) body #_slokk_langbtn:not(#_p1):not(#_p2):not(#_p3){display:none!important}' +
       // HAMIR (sími): ein lína efst yfir kortinu; ▴ toppsins víkur (hamurinn fellir toppinn); gæðavalið er ekki á síma (sjálfgefið Full gæði)
       '#t442-hamir{display:none}' +

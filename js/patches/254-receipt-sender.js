@@ -308,11 +308,12 @@
     const sb = SB();
     if (!sb) { toast('Engin gagnabankatenging.'); return false; }
     if (!window.UttektInvoicePdf || typeof UttektInvoicePdf.buildInvoiceBlob !== 'function') {
-      toast('Reikningsteikning ekki tilbúin — endurhladdu síðunni.'); return false;
+      toast('Reikningsteikning ekki tilbúin — endurhladdu síðuna.'); return false;
     }
     const r = await sb.from('solur').select('*').eq('id', saleId).single();
     if (r.error || !r.data) { toast('Salan fannst ekki.'); return false; }
     const sale = r.data;
+    if (await leidrettingStodvar(sb, sale)) return false;
     const co = await resolveCustomer(sale);
     const nr = sale.num || '';
     return compose({
@@ -327,6 +328,17 @@
         return [{ filename: 'Reikningur ' + nr + '.pdf', content: await blobToBase64(blob) }];
       },
     });
+  }
+
+  // 16.12.2026 (verkefni 2aa4ef23): leiðrétting á sendum reikningi fer ekki í póst fyrr en sá gamli er kreditfærður
+  // (sami dómur og payday-push, 517) — annars fengi kúnninn tvo reikninga.
+  async function leidrettingStodvar(sb, sale) {
+    const RS = window.ReikningurSolu;
+    if (!RS || !RS.saekjaLeidrettingu || !RS.leidrettirNum(sale)) return false;
+    const d = await RS.saekjaLeidrettingu(sb, sale);
+    if (!d || !d.stodvar) return false;
+    toast('⚠ ' + d.texti);
+    return true;
   }
 
   // ── Skjal úr customer_documents (úttektarskýrsla eða reikningur) ──────────
@@ -438,6 +450,7 @@
     const r = await sb.from('solur').select('*').eq('id', saleId).single();
     if (r.error || !r.data) return null;
     const sale = r.data;
+    if (await leidrettingStodvar(sb, sale)) return null;
     const rnum = String(sale.num || '');
     const coId = sale.customer_id;
     // 17.11.2026 (517 — reiknings-PDF ræðst af SÖLUNNI): kreditfærður reikningur fer ALDREI í póst sem reikningur, og vistað

@@ -317,3 +317,25 @@ test('274: skýrsla með stofnaðan, sendan eða greiddan reikning fær hvorki b
   assert.equal(reiknLaest({ status: 'drog', paid_at: '2026-10-09' }), true);
   assert.match(P274, /if \(!vordurEl \|\| !vordurVirkur\) return;/);
 });
+
+// 16.12.2026 (Agnar: „samt appelsínugulur á alla reitina, úr Center Hotels"): EINN lestur fór yfir þakið og varðan merkti alla reiti.
+test('lestur sem brestur eftir góðan lestur notar síðasta góða lestur (ekki „óvíst")', async () => {
+  const o = { tier: HOPUR };
+  const { w } = umhverfi(o);
+  const a = await w.AfslattarVordur.saekja(5);
+  assert.equal(a.viss, true, 'fyrsti lestur tókst');
+  o.hang = true;                                                    // næsti lestur hangir
+  const g = await w.AfslattarVordur.saekja(5, { nytt: true });
+  assert.equal(g.viss, true, 'síðasti góði lestur notaður');
+  assert.equal(g.gamalt, true, 'merktur sem gamall lestur');
+  assert.ok(g.tier, 'hópurinn er til staðar');
+  const m = await w.AfslattarVordur.vidvorun(5, 'brunakerfi', EIN_LINA(), {});
+  assert.equal(m.length, 1); assert.ok(!/ekki sannreyndur/.test(m[0].t), 'viðvörunin er um afsláttinn sem vantar, ekki „óvíst"');
+});
+test('„óvíst" merkir enga afsláttarreiti (ekkert er vitað rangt)', async () => {
+  const { w } = umhverfi({ hang: true });
+  const el = () => [];
+  const m = await w.AfslattarVordur.vidvorun(5, 'brunakerfi', EIN_LINA(), { el });
+  assert.equal(m.length, 1); assert.ok(/ekki sannreyndur/.test(m[0].t));
+  assert.equal(m[0].el, undefined, 'engin el-kall → enginn rammi á reitunum');
+});

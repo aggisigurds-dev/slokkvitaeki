@@ -51,8 +51,13 @@
     return '<details class="bgr-texti"><summary>Brunavarnir úr byggingarlýsingu hússins</summary>' + inn + '</details>';
   }
 
+  // vinnuorð og þekktar villur tekin af textanum áður en hann birtist (/js/bgr-malfar.js, sama og appið)
+  function hreint(b) {
+    if (b && b.bgr && !b.bgr._hreint && window.BgrMal) { b.bgr = window.BgrMal.gatt(b.bgr); b.bgr._hreint = true; }
+  }
   function eignHtml(b) {
     var g = G(); if (!g || !g.synOf().bunadargreining) return '';
+    hreint(b);
     var r = b && b.bgr; if (!r || !(r.haedir || []).length) return '';
     var vf = virkir(r); if (!vf.length) return '';
     var t = totals(r), st = AF[b.id] || {}, sam = vf.reduce(function (n, f) { return n + t[f[0]]; }, 0);
@@ -125,6 +130,7 @@
 
   function lifga(b) {
     var g = G(), grid = document.getElementById('bgr-grid'); if (!g || !grid || !b || !b.bgr) return;
+    hreint(b);
     var syn = g.synOf(), hs = b.bgr.haedir || [];
     var sjon = typeof IntersectionObserver === 'function' ? new IntersectionObserver(function (es) {
       es.forEach(function (e) { if (!e.isIntersecting) return; sjon.unobserve(e.target); teikna(e.target, b); });

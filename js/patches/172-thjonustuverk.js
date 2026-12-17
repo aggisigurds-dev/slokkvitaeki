@@ -731,7 +731,7 @@
         '<div style="padding:14px 22px;background:linear-gradient(135deg,#6b21a8,#7c3aed);color:#fff;display:flex;justify-content:space-between;align-items:center">' +
           '<div>' +
             '<h2 style="margin:0;font-size:16px;font-weight:700">🛠 ' + (existing ? 'Breyta máli' : 'Nýtt þjónustuverk') + '</h2>' +
-            '<div style="font-size:11px;color:#e9d5ff;margin-top:2px">Bæta við punktum, fyrirspurnum, tilbóði eða athugasemdum.</div>' +
+            '<div style="font-size:11px;color:#e9d5ff;margin-top:2px">Bæta við punktum, fyrirspurnum, tilboði eða athugasemdum.</div>' +
           '</div>' +
           '<button id="_tv-x" type="button" style="background:transparent;border:1px solid rgba(255,255,255,0.4);color:#fff;width:32px;height:32px;border-radius:7px;cursor:pointer;font-size:16px;line-height:1">✕</button>' +
         '</div>' +
@@ -850,7 +850,7 @@
       // Tilbóð
       '<div style="background:#ede9fe;border:1px solid #c4b5fd;border-radius:8px;padding:12px 14px;margin-bottom:14px">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
-          '<div style="font-size:11px;font-weight:700;color:#6b21a8;text-transform:uppercase;letter-spacing:.04em">💰 Tilbóð (valkvætt)</div>' +
+          '<div style="font-size:11px;font-weight:700;color:#6b21a8;text-transform:uppercase;letter-spacing:.04em">💰 Tilboð (valkvætt)</div>' +
           '<button id="_tv-tilbod-add" type="button" style="padding:5px 11px;background:#7c3aed;color:#fff;border:none;border-radius:6px;cursor:pointer;font:inherit;font-size:11.5px;font-weight:600">+ Bæta vöru</button>' +
         '</div>' +
         '<div id="_tv-tilbod-items"></div>' +

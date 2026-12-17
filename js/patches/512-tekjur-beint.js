@@ -141,14 +141,18 @@
     return t;
   }
   function hagnFl(felag, h, fm) {
-    if (h && h.kr != null) return fl('Hagnaður · ' + manNafn(fm), mkr(h.kr), 'tekjur − laun − annar kostn. (þínar tölur)', 'tkb-smell', ' data-tkb-hagn="' + felag + '"');
-    return fl('Hagnaður', 'ómælt', 'vantar laun og annan kostnað · smelltu', 'tkb-omaelt tkb-smell', ' data-tkb-hagn="' + felag + '"');
+    var at = ' data-tkb-hagn="' + felag + '"';
+    if (h && h.kr != null) return fl('Hagnaður · ' + manNafn(fm), mkrS(h.kr), h.annar_heimild === 'bokhald' ? 'tekjur − laun − innkaup (Bókhald)' : 'tekjur − laun − annar kostn. (þínar tölur)', 'tkb-smell', at);
+    if (h && h.framlegd_eftir_innkaup != null) return fl('Eftir innkaup · ' + manNafn(fm), mkrS(h.framlegd_eftir_innkaup), 'tekjur − innkaup · hagnaður: vantar laun · smelltu', 'tkb-smell', at);
+    var vnt = (h && h.vantar && h.vantar.length) ? 'vantar ' + h.vantar.join(' og ') : 'vantar laun og annan kostnað';
+    return fl('Hagnaður', 'ómælt', (h && h.innkaup_omaelt ? 'innkaup ómæld (' + h.innkaup_omaelt + ') · ' : '') + vnt + ' · smelltu', 'tkb-omaelt tkb-smell', at);
   }
   function forsForm(felag, h) {
     var f = (h && h.forsendur) || {};
+    var ph = (h && h.annar_heimild !== 'handskrad' && h.innkaup) ? 'mælt: ' + tal(h.innkaup.kr) + ' (Bókhald) — skrifaðu aðeins til að yfirskrifa' : 'innkaup, leiga, bílar …';
     return '<div class="tkb-form" data-tkb-form="' + felag + '">Á mánuði, án VSK, úr bókhaldi: ' +
       '<label>Launakostnaður <input inputmode="numeric" data-tkb-lykill="laun" value="' + (f.laun != null ? f.laun : '') + '" placeholder="t.d. 2.400.000"></label>' +
-      '<label>Annar kostnaður <input inputmode="numeric" data-tkb-lykill="annar" value="' + (f.annar != null ? f.annar : '') + '" placeholder="innkaup, leiga, bílar …"></label>' +
+      '<label>Annar kostnaður <input inputmode="numeric" data-tkb-lykill="annar" value="' + (f.annar != null ? f.annar : '') + '" placeholder="' + esc(ph) + '"></label>' +
       '<button type="button" data-tkb-vista="' + felag + '">Vista</button></div>';
   }
 
@@ -191,7 +195,9 @@
       : 'Innheimtuhlutfall <b>' + (inn.hlutfall != null ? esc(String(inn.hlutfall).replace('.', ',')) + ' %' : 'ómælt') + '</b>' + ibox(sk.innheimtuhlutfall || '') +
         ' · greiðsluhraði <b>' + (inn.hradi_midgildi != null ? esc(String(inn.hradi_midgildi).replace('.', ',')) + ' dagar' : 'ómælt') + '</b>' + ibox(sk.greidsluhradi || '') +
         (inn.fra ? ' <span title="reikningar útgefnir frá ' + esc(inn.fra) + '">(frá ' + esc(dags(inn.fra)) + ')</span>' : '');
-    var hag = hagn && hagn.kr != null ? 'Hagnaður ' + esc(manNafn(fm)) + ': <b>' + esc(mkrS(hagn.kr)) + '</b>' : 'Hagnaður: <b>ómælt</b> — vantar laun og annan kostnað';
+    var hag = hagn && hagn.kr != null ? 'Hagnaður ' + esc(manNafn(fm)) + ': <b>' + esc(mkrS(hagn.kr)) + '</b>'
+      : (hagn && hagn.framlegd_eftir_innkaup != null ? 'Eftir innkaup ' + esc(manNafn(fm)) + ': <b>' + esc(mkrS(hagn.framlegd_eftir_innkaup)) + '</b> — hagnaður vantar laun'
+      : 'Hagnaður: <b>ómælt</b> — vantar laun og annan kostnað');
     return '<section><h4>' + esc(nafn) + '</h4>' +
       '<p>' + esc(set.setning || '') + ibox(sk.setning || '') + '</p>' +
       (set.aaetlun ? '<p class="tkb-aaetl">' + esc(set.aaetlun.texti) + '</p>' : '') +

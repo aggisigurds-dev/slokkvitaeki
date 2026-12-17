@@ -171,7 +171,7 @@
       '<a class="bgm-t" href="' + esc(x.url) + '" target="_blank" rel="noopener" title="Opna í fullri stærð — ' + esc(x.haed || '') + '">' +
         '<span class="bgm-m"><img loading="lazy" decoding="async" alt="' + esc(x.haed || '') + '" src="' + esc(x.url) + '"></span>' +
         '<span class="bgm-f"><b>' + esc(x.haed || '') + '</b><span class="bgm-n">' + tala(x) + '</span></span></a>').join('') + '</div>' +
-      (til ? '<p class="bgm-nota">Tillögur Arnolds' + (m.till ? ' (' + dagsBirt(m.till) + ')' : '') + ' eru áætlun út frá reglum um slökkvibúnað (gr. 9.4.4–9.4.5, 165.BR1) þar sem teikningin sýnir engin slökkvitæki eða slöngukefli — ekki hönnun. Staðfest á staðnum við næstu skoðun.</p>' : '');
+      (til ? '<p class="bgm-nota">Tillögurnar' + (m.till ? ' (' + dagsBirt(m.till) + ')' : '') + ' eru áætlun út frá reglum um slökkvibúnað (gr. 9.4.4–9.4.5, 165.BR1) þar sem teikningin sýnir engin slökkvitæki eða slöngukefli — ekki hönnun. Staðfest á staðnum við næstu skoðun.</p>' : '');
     if (kort._html !== html) { kort._html = html; buk.innerHTML = html; }
     uppfaeraTakka(kort);
   }

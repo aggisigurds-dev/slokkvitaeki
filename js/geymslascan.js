@@ -15,7 +15,7 @@ function ensureBtn(){
   btn.title='Skannaðu QR á tæki til að opna eða breyta';
   btn.onclick=function(e){
     e.preventDefault();e.stopPropagation();
-    if(typeof window.openQRScanner!=='function'){alert('QR skanni ekki tilbúinn. Endurhladdu síðunni.');return;}
+    if(typeof window.openQRScanner!=='function'){alert('QR skanni ekki tilbúinn. Endurhladdu síðuna.');return;}
     window.openQRScanner(async function(serial){
       // Look up uttaeki by serial
       try {

@@ -76,7 +76,7 @@
   // Inntakið má vera staður úr listanum (þá er heimilisfang hans notað) EÐA heimilisfang slegið beint inn.
   function skoda(inp) {
     const F = window.TeikningaForskodun;
-    if (!F || !F.opnaHeimilisfang) { if (window.Toast) Toast.show('Forskoðunin er ekki tilbúin — endurhladdu síðunni.'); return; }
+    if (!F || !F.opnaHeimilisfang) { if (window.Toast) Toast.show('Forskoðunin er ekki tilbúin — endurhladdu síðuna.'); return; }
     const texti = String(inp.value || '').trim();
     if (!texti) { if (window.Toast) Toast.show('Veldu stað eða sláðu inn heimilisfang.'); inp.focus(); return; }
     const c = finnaStad(texti);

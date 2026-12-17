@@ -503,7 +503,7 @@
     } catch (_) {}
     // Combined-send: hakað val (skýrsla + reikningur) → venjulegi póst-glugginn (254).
     async function sendBundle(kind, year, b) {
-      if (!(window.ReceiptSender && ReceiptSender.compose)) { if (window.Toast && Toast.show) Toast.show('Póstsending ekki tilbúin — endurhladdu síðunni.'); return; }
+      if (!(window.ReceiptSender && ReceiptSender.compose)) { if (window.Toast && Toast.show) Toast.show('Póstsending ekki tilbúin — endurhladdu síðuna.'); return; }
       const isBk = kind === 'brunakerfi';
       const choices = [];
       const rep = b && b.rep;
@@ -694,7 +694,7 @@
       // 📧 Senda útfyllt skjal — PDF-ið er teiknað hér og handað ritlinum sem viðhengi.
       holder.querySelectorAll('._sch-fillmail').forEach(b => b.addEventListener('click', async () => {
         if (!(window.ReceiptSender && ReceiptSender.compose && window.DocTemplates && DocTemplates.buildFilledPdfBase64)) {
-          if (window.Toast && Toast.show) Toast.show('Póstsending ekki tilbúin — endurhladdu síðunni.');
+          if (window.Toast && Toast.show) Toast.show('Póstsending ekki tilbúin — endurhladdu síðuna.');
           return;
         }
         const rec = filled.find(x => String(x.id) === String(b.dataset.v));
@@ -721,7 +721,7 @@
       // 📧 Senda skjal — opnar ritilinn (patch 254) með stöðluðum texta sem má breyta.
       holder.querySelectorAll('._sch-mail').forEach(b => b.addEventListener('click', async () => {
         if (!window.ReceiptSender || !ReceiptSender.sendDoc) {
-          if (window.Toast && Toast.show) Toast.show('Póstsending ekki tilbúin — endurhladdu síðunni.');
+          if (window.Toast && Toast.show) Toast.show('Póstsending ekki tilbúin — endurhladdu síðuna.');
           return;
         }
         let m; try { m = JSON.parse(b.dataset.m || '{}'); } catch (_) { return; }

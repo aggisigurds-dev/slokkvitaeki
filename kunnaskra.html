@@ -1,4 +1,5 @@
 <!doctype html><html lang=is><head>
+<script src="/js/villuvakt.js?v=20261216a"></script>
 <style>html.hub-gate-pending body{visibility:hidden}</style>
 <script>
 (function(){try{
@@ -51,23 +52,23 @@ td.h{color:#64748b;font-size:10px}td.v{text-align:right;font-weight:700;white-sp
 .toast.show{opacity:1}
 .back{display:inline-block;font-size:12px;color:#2563eb;text-decoration:none;margin-bottom:8px}
 </style></head><body><div class=w>
-<a class=back href="./">&larr; Til baka i Bakenda / Verkbord</a>
-<h1>Kunnaskra &mdash; lifandi heildarskra</h1>
-<div class=sub id=sub>Saeki gogn ur kerfinu&hellip;</div>
+<a class=back href="./">&larr; Til baka í Bakenda / Verkborð</a>
+<h1>Kúnnaskrá &mdash; lifandi heildarskrá</h1>
+<div class=sub id=sub>Sæki gögn úr kerfinu&hellip;</div>
 <div class=bar>
- <input id=q placeholder="Leita eftir nafni, kennitolu, netfangi eda heimilisfangi" oninput=render()>
+ <input id=q placeholder="Leita eftir nafni, kennitölu, netfangi eða heimilisfangi" oninput=render()>
  <div class=chips id=chips>
   <span class=chip data-f=all onclick=setf(this)>Allir</span>
-  <span class="chip on" data-f=svc onclick=setf(this)>I thjonustu</span>
+  <span class="chip on" data-f=svc onclick=setf(this)>Í þjónustu</span>
   <span class=chip data-f=noem onclick=setf(this)>Vantar netfang</span>
-  <span class=chip data-f=ready onclick=setf(this)>Tilbuid ad rukka</span>
-  <span class=chip data-f=uttekt onclick=setf(this)>Uttekt eftir</span>
-  <span class=chip data-f=rukk onclick=setf(this)>Rukkad 2026</span>
-  <span class=chip data-f=off onclick=setf(this)>Ekki i thjonustu</span>
+  <span class=chip data-f=ready onclick=setf(this)>Tilbúið að rukka</span>
+  <span class=chip data-f=uttekt onclick=setf(this)>Úttekt eftir</span>
+  <span class=chip data-f=rukk onclick=setf(this)>Rukkað 2026</span>
+  <span class=chip data-f=off onclick=setf(this)>Ekki í þjónustu</span>
  </div>
  <div class=stat id=stat></div>
 </div>
-<div id=wrap><div class=loading>Hled...</div></div>
+<div id=wrap><div class=loading>Hleð...</div></div>
 </div><div class=toast id=toast></div>
 <script>
 var SB=null;
@@ -78,7 +79,7 @@ async function tengjaSb(){
  if(s&&s.sb_jwt) opts.accessToken=function(){return Promise.resolve(s.sb_jwt);};
  SB=window.supabase.createClient("https://osfdzskyvisifcwyjkuk.supabase.co","sb_publishable_YVpznM5EK01qOdevQwOcIg_rMjTkT7f",opts);
 }
-var MAN={1:"jan",2:"feb",3:"mar",4:"apr",5:"mai",6:"jun",7:"jul",8:"agu",9:"sep",10:"okt",11:"nov",12:"des"};
+var MAN={1:"jan",2:"feb",3:"mar",4:"apr",5:"maí",6:"jún",7:"júl",8:"ágú",9:"sep",10:"okt",11:"nóv",12:"des"};
 var DATA=[],filt="svc",sortCol=1,sortDir=1;
 function kr(v){return v?(""+v).replace(/\B(?=(\d{3})+(?!\d))/g,".")+" kr":"-";}
 async function load(){
@@ -86,7 +87,7 @@ async function load(){
  var all=[],from=0,pg=1000;
  while(true){
    var r=await SB.from("fyrirtaeki").select("id,nafn,kennitala,netfang,heimilisfang,er_i_thjonustu").order("nafn").range(from,from+pg-1);
-   if(r.error){document.getElementById('wrap').innerHTML='<div class=loading>Villa vid ad saekja fyrirtaeki: '+r.error.message+'</div>';return;}
+   if(r.error){document.getElementById('wrap').innerHTML='<div class=loading>Villa við að sækja fyrirtæki: '+r.error.message+'</div>';return;}
    all=all.concat(r.data); if(r.data.length<pg)break; from+=pg;
  }
  var ac={};
@@ -99,15 +100,15 @@ async function load(){
    return [f.id,f.nafn||"",f.kennitala||"",f.netfang||"",f.heimilisfang||"",t?1:0,code,+(a.estimated_yearly||0),a.inspect_month||"",st.uttekt?1:0];
  });
  var ins=DATA.filter(function(r){return r[5]}).length;
- document.getElementById('sub').innerHTML=DATA.length+" fyrirtaeki - "+ins+" i thjonustu - lifandi ur Supabase";
+ document.getElementById('sub').innerHTML=DATA.length+" fyrirtæki - "+ins+" í þjónustu - lifandi úr Supabase";
  render();
 }
 function badge(r){var t=r[5],st=r[6],u=r[9];
- if(!t)return '<span class="b o">Ekki i thjonustu</span>';
- if(st==2)return '<span class="b r">Rukkad</span>';
- if(st==1)return '<span class="b s">Skyrsla buin</span>';
- if(u)return '<span class="b u">Uttekt buin</span>';
- return '<span class="b p">I thjonustu</span>';}
+ if(!t)return '<span class="b o">Ekki í þjónustu</span>';
+ if(st==2)return '<span class="b r">Rukkað</span>';
+ if(st==1)return '<span class="b s">Skýrsla búin</span>';
+ if(u)return '<span class="b u">Úttekt búin</span>';
+ return '<span class="b p">Í þjónustu</span>';}
 function pass(r){
  if(filt=="svc"&&!r[5])return false;
  if(filt=="off"&&r[5])return false;
@@ -119,15 +120,15 @@ function pass(r){
 function setf(el){filt=el.dataset.f;document.querySelectorAll('.chip').forEach(function(c){c.classList.remove('on')});el.classList.add('on');render();}
 function srt(c){if(sortCol==c)sortDir=-sortDir;else{sortCol=c;sortDir=1;}render();}
 function esc(s){return (s||'').replace(/[&<>]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
-function cp(t){navigator.clipboard.writeText(t);var e=document.getElementById('toast');e.textContent='Afritad: '+t;e.classList.add('show');setTimeout(function(){e.classList.remove('show')},1200);}
+function cp(t){navigator.clipboard.writeText(t);var e=document.getElementById('toast');e.textContent='Afritað: '+t;e.classList.add('show');setTimeout(function(){e.classList.remove('show')},1200);}
 function render(){
  if(!DATA.length)return;
  var q=document.getElementById('q').value.toLowerCase().trim();
  var out=DATA.filter(function(r){if(!pass(r))return false;if(q)return (r[1]+" "+r[2]+" "+r[3]+" "+r[4]).toLowerCase().indexOf(q)>=0;return true;});
  out.sort(function(a,b){var x=a[sortCol],y=b[sortCol];if(sortCol==7){x=+x;y=+y;}else{x=(""+x).toLowerCase();y=(""+y).toLowerCase();}return x<y?-sortDir:x>y?sortDir:0;});
  var sum=out.reduce(function(s,r){return s+(r[5]?r[7]:0);},0);
- document.getElementById('stat').innerHTML='<b>'+out.length+'</b> fyrirtaeki - aaetlad virdi (i thjon.): <b>'+kr(sum)+'</b>';
- var h='<table><thead><tr><th onclick=srt(1)>Fyrirtaeki</th><th onclick=srt(2)>Kennitala</th><th onclick=srt(3)>Netfang</th><th onclick=srt(4)>Heimilisfang</th><th onclick=srt(6)>Stada</th><th onclick=srt(8)>Man</th><th onclick=srt(7)>Virdi</th></tr></thead><tbody>';
+ document.getElementById('stat').innerHTML='<b>'+out.length+'</b> fyrirtæki - áætlað virði (í þjón.): <b>'+kr(sum)+'</b>';
+ var h='<table><thead><tr><th onclick=srt(1)>Fyrirtæki</th><th onclick=srt(2)>Kennitala</th><th onclick=srt(3)>Netfang</th><th onclick=srt(4)>Heimilisfang</th><th onclick=srt(6)>Staða</th><th onclick=srt(8)>Mán</th><th onclick=srt(7)>Virði</th></tr></thead><tbody>';
  for(var i=0;i<out.length;i++){var r=out[i];
    h+='<tr><td class=nm>'+esc(r[1])+'</td><td class=kt onclick="cp(\''+r[2]+'\')">'+esc(r[2])+'</td>'
     +'<td class=em '+(r[3]?'onclick="cp(\''+r[3].replace(/\x27/g,"")+'\')"':'')+'>'+(r[3]?esc(r[3]):'<span class=noem>vantar</span>')+'</td>'

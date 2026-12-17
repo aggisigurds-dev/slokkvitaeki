@@ -898,7 +898,7 @@
   }
   async function synaBru() {
     const host = document.getElementById('_sks-bru'); if (!host) return;
-    if (!vefjaBkc()) { host.innerHTML = '<div class="_sks-villa">Brunakerfis-vinnusíðan (274) hlóðst ekki — endurhladdu síðunni.</div>'; return; }
+    if (!vefjaBkc()) { host.innerHTML = '<div class="_sks-villa">Brunakerfis-vinnusíðan (274) hlóðst ekki — endurhladdu síðuna.</div>'; return; }
     const ov0 = document.getElementById('_bkc-overlay');
     if (ov0 && ov0.classList.contains('_sks-inni') && ov0.parentNode === host && S._bkcFid === S.fid) { S._bkcInnan = true; ov0.style.display = 'block'; S._bkcInnan = false; return; }
     S._bkcInnan = true;

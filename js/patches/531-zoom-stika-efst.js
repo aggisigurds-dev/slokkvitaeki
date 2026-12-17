@@ -52,14 +52,17 @@
   const Z = () => window.AppPageZoom || null;
   const klemma = s => Math.max(MIN, Math.min(MAX, Math.round(s * 100) / 100));
 
-  const PILLA_KEY = 'slokk_zs_pilla';
+  const PILLA_KEY = 'slokk_zs_pilla';   // eldra val eins tækis, aðeins lesið sem upphafsgildi
   function pillaVirk() {
-    try { return localStorage.getItem(PILLA_KEY) === 'on'; } catch (_) { return false; }
+    try {
+      const gamalt = localStorage.getItem(PILLA_KEY) || 'off';
+      return (window.Vidmot ? Vidmot.lesaTaeki('zoom.pilla', gamalt) : gamalt) === 'on';
+    } catch (_) { return false; }
   }
   window.ZoomStika531 = {
     isPillaOn: pillaVirk,
     setPillaOn: on => {
-      try { localStorage.setItem(PILLA_KEY, on ? 'on' : 'off'); } catch (_) {}
+      if (window.Vidmot) Vidmot.setjaTaeki('zoom.pilla', on ? 'on' : 'off');
       opin = false;
       teikna();
     },

@@ -363,7 +363,7 @@
     // for BOTH the Skoðun month and the Tæki count — overriding the name-matched
     // uttaeki guess (auto-generated placeholders) and any stale blob month.
     const factsP = SB.from('arsskodun_report_facts')
-      .select('fyrirtaeki_id,inspect_month,equipment,report_year,total_devices')
+      .select('fyrirtaeki_id,inspect_month,equipment,report_year,total_devices,athugasemdir,annad,aths_ar')
       .then(r => (r && r.data) || [])
       .catch(() => []);
     // 08.09.2026: reikninga-staðreyndir (uttekt_reikningur_facts, heimild reikningur-060)
@@ -814,7 +814,7 @@
           // með sér — arsskodun_customers[fid].equipment, talið upp úr úttektarskýrslu og
           // uppfært af ENGUM — stóð eftir sem talan á borðinu. Færist tæki eða hverfur fylgir
           // afritið ekki. TÓMUR PRÓFÍLL ER LÍKA SVAR: lifandi talan (uttaeki á fyrirtaeki_id,
-          // status <> 'urelt' — NÁKVÆMLEGA sami lykill og sama sía og loadActiveUnitsByFid
+          // status ekki urelt/onytt — NÁKVÆMLEGA sami lykill og sama sía og loadActiveUnitsByFid
           // gefur prófílnum) gildir hér eins og annars staðar.
           //
           // AFRITINU ER ALDREI EYTT (mælt: arsskodun_customers er skrifað úr 12 skrám og
@@ -888,6 +888,9 @@
           _ars._blobMisraemi = false;
           _ars._blobStutt = null;
         }
+        // 16.12.2026 (verk 244bdb0f): „Athugasemdir:" og „Annað:" úr skýrslu-PDF-inu (tools/lesa-skyrslur-drive --vista).
+        _ars._aths = fact && (fact.athugasemdir || fact.annad)
+          ? { athugasemdir: fact.athugasemdir || '', annad: fact.annad || '', ar: fact.aths_ar || null } : null;
         if (fact) {
           // 2026-07-16 MÁNAÐAR-FORGANGSREGLA: inspect_month_manual > blob
           // inspect_month (hvaða gildi sem er, geymt af notanda) > fact.inspect_month
@@ -1259,7 +1262,7 @@
     if (minni) {
       const byFid = {};
       minni.forEach(u => {
-        if (String(u.status) === 'urelt') return;
+        if (taekiUrNotkun(u.status)) return;
         if (u.fyrirtaeki_id == null) return;
         (byFid[u.fyrirtaeki_id] = byFid[u.fyrirtaeki_id] || []).push(u);
       });
@@ -1280,7 +1283,7 @@
         // var villan, ekki gögnin. Vörður: tools/audit-status-gildi.cjs.
         const { data, error } = await SB.from('uttaeki')
           .select('id,serial,type,size,client,status,fyrirtaeki_id')
-          .neq('status', 'urelt')
+          .not('status','in','(urelt,onytt)')
           .order('id')
           .range(from, from + page - 1);
         if (error || !data) break;
@@ -1316,7 +1319,7 @@
     if (minni2) {
       const m = {};
       minni2.forEach(u => {
-        if (String(u.status) === 'urelt') return;
+        if (taekiUrNotkun(u.status)) return;
         if (u.fyrirtaeki_id == null || u.next_insp == null) return;
         const k = u.fyrirtaeki_id;
         if (!m[k] || u.next_insp < m[k]) m[k] = u.next_insp;
@@ -1329,7 +1332,7 @@
       while (true) {
         const { data, error } = await SB.from('uttaeki')
           .select('fyrirtaeki_id,next_insp')
-          .neq('status', 'urelt')
+          .not('status','in','(urelt,onytt)')
           .not('next_insp', 'is', null)
           .not('fyrirtaeki_id', 'is', null)
           .order('id')
@@ -1465,6 +1468,8 @@
     const orig = window.App.switchView;
     window.App.switchView = function (view) {
       if (view === NAV_KEY) {
+        // Spjaldið eða salan á skjánum = notandinn er að koma úr úttekt/reikningi (lesið ÁÐUR en sýnirnar eru faldar).
+        const urVinnu = ['view-companies', 'view-sala'].some(id => { const e = document.getElementById(id); return !!(e && e.getClientRects().length); });
         ensureView();
         document.querySelectorAll('[id^="view-"]').forEach(v => {
           v.style.display = 'none';
@@ -1476,7 +1481,7 @@
           b.classList.toggle('active', b.getAttribute('data-view') === NAV_KEY);
         });
         try { localStorage.setItem('lastView', NAV_KEY); } catch (_) {}
-        show();
+        show(urVinnu);
         return;
       }
       if (orig) return orig.apply(this, arguments);
@@ -2214,18 +2219,53 @@
     try { nyNota(+d.id, d.texti); } catch (_) {}
   });
 
-  async function show() {
+  // Vistaða síðuvalið býr á þjóninum (85/472) og er ekki komið þegar skráin hleðst. Fyrsta teikningin bíður þess, mest 2 s.
+  function stillingarKomnar() {
+    const AS = window.AppSettings;
+    if (!AS || !AS.load || (AS.isLoaded && AS.isLoaded())) return Promise.resolve();
+    return Promise.race([Promise.resolve(AS.load()).catch(() => {}), new Promise(r => setTimeout(r, 2000))]);
+  }
+
+  // 16.12.2026 (verk 7a3ee318, mælt á 390 px): vafrinn geymir skrun listans meðan hann er falinn en skilar því í stærð
+  // síðunnar sem verið var á (333: spjaldið er í 0,7), svo „Til baka" lenti 739 px neðar. Staðan er því geymd meðan
+  // listinn sést (spjaldið opnast líka framhjá switchView) og sett aftur þegar stærðin er komin.
+  let _skrun = null;
+  document.addEventListener('scroll', e => {
+    const v = e.target;
+    if (v && v.id === VIEW_ID && v.getClientRects().length) _skrun = v.scrollTop;
+  }, { capture: true, passive: true });
+  function skilaSkruni() {
+    const y = _skrun;
+    if (y == null) return;
+    let notandi = false;
+    const hlusta = () => { notandi = true; };
+    const atburdir = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+    atburdir.forEach(a => window.addEventListener(a, hlusta, { passive: true, capture: true }));
+    const rett = () => {
+      const v = document.getElementById(VIEW_ID);
+      if (!notandi && v && v.getClientRects().length && Math.abs(v.scrollTop - y) > 1) v.scrollTop = y;
+    };
+    requestAnimationFrame(rett);   // eftir alla vafninga switchView (333 setur stærðina) og fyrir málun
+    setTimeout(rett, 150);
+    setTimeout(() => { rett(); atburdir.forEach(a => window.removeEventListener(a, hlusta, { capture: true })); }, 600);
+  }
+
+  async function show(urVinnu) {
     ensureView();
     const main = document.getElementById('ars-main');
     if (!main) return;
     // 15.10.2026: síðuval sem barst frá annarri vél (Vidmot) tekur gildi HÉR, við opnun — teiknað einu sinni ef eitthvað
     // breyttist, aldrei í miðri vinnu.
-    const valBreytt = lesaValIState();
+    // 16.12.2026 (Agnar: „mikið hopp í ársskoðun þegar verið er að vinna úttekt og reikning"): bakkið af spjaldinu taldist
+    // líka „opnun". Þá skipti listinn um síu undir honum (mælt: 654 raðir → 54, röðin sem smellt var á færðist 1.150 px),
+    // af því fyrsta teikningin las valið áður en það barst. Úr miðju verki stendur listinn nú eins og hann var.
+    const valBreytt = (urVinnu && _rendered) ? false : lesaValIState();
     // Fast path: already rendered (toolbar present) and DOM intact → show it
     // instantly and refresh in the background. No "Hleður…" flash, no blocking
     // rebuild of 743 rows.
     if (_rendered && document.getElementById('_ars-search')) {
       if (valBreytt) { try { render(); } catch (_) {} }
+      else skilaSkruni();
       fyrstaBordHledsla();
       return;
     }
@@ -2241,6 +2281,8 @@
       await new Promise(r => { document.addEventListener('DOMContentLoaded', r, { once: true }); setTimeout(r, 5000); });
       if (_rendered && document.getElementById('_ars-search')) { fyrstaBordHledsla(); return; }   // annar show() kláraði á meðan
     }
+    await stillingarKomnar();
+    if (_rendered && document.getElementById('_ars-search')) { fyrstaBordHledsla(); return; }
     const snap = (!_cache.list.length) ? readSnapshot() : null;
     // 24.09.2026 (Agnar: „reyndu að ná öllu hoppi af ársskoðun síðunni"): kalda málunin úr snapshotinu kom ~1 s eftir ræsingu,
     // á meðan defer-skrifturnar voru enn að keyra — skreytipapparnir sem koma síðar í röðinni (393 málmur, 394 vinnusvæði,
@@ -2256,6 +2298,7 @@
       // „Búið"-tölu en sú sem stendur eftir tveimur sekúndum síðar.
       if (snap.fc && !_cache.fcCur) _cache.fcCur = snap.fc;
       if (snap.kl && !_cache.klaradCur) _cache.klaradCur = new Set(snap.kl);
+      lesaValIState();
       render();
       _rendered = true;
       _lastDataSig = dataSig();
@@ -2273,6 +2316,7 @@
     await loadAll();
     _einuSinni = true;
     if (!arsSynVirk() && document.getElementById('_ars-search')) return;
+    lesaValIState();
     render();
     _rendered = true;
     _lastDataSig = dataSig();
@@ -3522,6 +3566,10 @@
       clearTimeout(_searchTimer);
       state.search = ''; render();
     });
+    // 📝 athugasemd úr skýrslu opnar gluggann (röðin sjálf fer á fyrirtækjasíðuna).
+    main.querySelectorAll('._ars-aths-merki').forEach(el => el.addEventListener('click', e => {
+      e.stopPropagation(); openDetail(+el.dataset.coId);
+    }));
     main.querySelectorAll('._ars-row, ._ars-card').forEach(el => {
       el.addEventListener('click', e => {
         // input/select/textarea í varnarlistanum (2026-08-14): ferðanótu-reiturinn
@@ -4962,6 +5010,7 @@ V2+'._arsm-yr i{flex:1;height:17px;border-radius:3px;background:var(--ars-yr-emp
                     <span class="_co">${esc(c.nafn || '—')}</span>
                     ${c.kennitala ? `<span class="_kt">${esc(fmtKt(c.kennitala))}</span>` : ''}
                     ${window.ThjSamningur ? ThjSamningur.takki(c.id, 'slk') : ''}
+                    ${ars._aths && ars._aths.athugasemdir ? `<button type="button" class="_ars-aths-merki" data-co-id="${c.id}" title="Athugasemd úr skýrslu ${ars._aths.ar || ''}: ${esc(ars._aths.athugasemdir)}" aria-label="Sýna athugasemd úr skýrslu" style="background:none;border:none;cursor:pointer;min-width:28px;min-height:28px;padding:0;font-size:14px;line-height:1;vertical-align:middle">📝</button>` : ''}
                     ${((window.NyttBadge && NyttBadge.is(c.id) && !isDoneYear(c, new Date().getFullYear())) || (window.RekstrarfelagBadge && (c.customer_base_id != null || c.kennitala) && RekstrarfelagBadge.html(c.kennitala, c.customer_base_id)) || rodSleppt || rodExSvc) ? `<span style="display:flex;gap:4px;flex-wrap:wrap;margin-top:2px;align-items:center">${(window.NyttBadge && NyttBadge.is(c.id)) ? NyttBadge.badgeHtml() : ''}${(window.RekstrarfelagBadge && (c.customer_base_id != null || c.kennitala)) ? RekstrarfelagBadge.html(c.kennitala, c.customer_base_id) : ''}${rodSleppt ? ((ars.ekki_sleppt
                       ? `<button class="_ars-unskip" data-co-id="${c.id}" type="button" title="Handvirkt virkjaður aftur — smelltu til að merkja aftur sem sleppt" style="font-size:9.5px;padding:2px 8px;border-radius:99px;border:1px solid #86efac;background:#f0fdf4;color:#15803d;cursor:pointer;font-weight:700">✓ virkur · ↩ aftur í sleppt</button>`
                       : `<button class="_ars-unskip" data-co-id="${c.id}" type="button" title="Virkja aftur — telst þá ekki lengur sleppt og birtist í öllum sýnum og tölum" style="font-size:9.5px;padding:2px 8px;border-radius:99px;border:1px solid #fde68a;background:#fef3c7;color:#a16207;cursor:pointer;font-weight:700">↩ Virkja aftur</button>`) +
@@ -5125,6 +5174,13 @@ V2+'._arsm-yr i{flex:1;height:17px;border-radius:3px;background:var(--ars-yr-emp
               ${ars.aminning_parsed && ars.aminning_parsed.discount_pct ? `<div style="font-size:10.5px;color:#dc2626">−${ars.aminning_parsed.discount_pct}% afsl.</div>` : ''}
             </div>
           </div>
+
+          ${ars._aths ? `
+          <div class="_ars-aths" style="background:#fff7ed;border:1px solid #fed7aa;border-radius:9px;padding:10px 13px">
+            <div style="font-size:10px;font-weight:700;color:#9a3412;text-transform:uppercase">📝 Úr úttektarskýrslu ${ars._aths.ar || ''}</div>
+            ${ars._aths.athugasemdir ? `<div style="font-size:13px;color:#7c2d12;margin-top:4px;line-height:1.45"><strong>Athugasemdir:</strong> ${esc(ars._aths.athugasemdir)}</div>` : ''}
+            ${ars._aths.annad ? `<div style="font-size:12px;color:#7c2d12;margin-top:4px;line-height:1.45"><strong>Annað:</strong> ${esc(ars._aths.annad)}</div>` : ''}
+          </div>` : ''}
 
           ${(() => {
             // 2026-07-23 (ósk Agnars): þegar ENGIN skýrsla er til → grátt hak til að

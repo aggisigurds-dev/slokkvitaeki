@@ -57,7 +57,7 @@
     payrev: 'payrev', greidslur: 'payrev',        // 🧾 Yfirferð greiðslna (patch 193; #greidslur = fallegri slóð)
     bord: 'bord', verkbord: 'bord', verkefni: 'bord',   // Þjónustuborð 2 (368); gamla verkborðið (231) er farið — #verkbord opnar #bord
     brunakerfi: 'brunakerfi', verkdagbok: 'verkdagbok', arsskodun: 'arsskodun',
-    brunaskra: 'brunaskra', slokkvikerfi: 'slokkvikerfi',
+    brunaskra: 'brunaskra', slokkvikerfi: 'slokkvikerfi', 'para-reikninga': 'para-reikninga',
     vidskiptavinir: 'vidskiptavinir',   // (yfirlit-slugurinn fjarlægður 29.10.2026: view-yfirlit kom úr 34-dashboard.js sem er í dvala → #yfirlit gerði ekkert)
     bilstjori: 'bilstjori', drivers: 'bilstjori', bakendi: 'bakendi',
     sameining: 'sameining', adstod: 'adstod',
@@ -132,7 +132,8 @@
     try {
       var s = cleanHash(); if (!s) return;
       var view = resolveView(s);
-      var smidar = view === 'leidsogn' && window.App && App._leidsognPatched; // 161 býr síðuna til við fyrstu opnun
+      // 161 og 175 búa síðuna til við fyrstu opnun
+      var smidar = !!window.App && ((view === 'leidsogn' && App._leidsognPatched) || (view === 'rekstrarfelog' && App._rfSwitchPatched));
       if (!document.getElementById('view-' + view) && !smidar) return; // unknown slug -> ignore
       if (!window.App || typeof App.switchView !== 'function') return;
       var active = document.querySelector('.view.active');
@@ -158,7 +159,10 @@
           // view-ið er þegar til (#vorur, #markmid). Áður var hashið aðeins
           // varið meðan elementið vantaði, og ræsingin skrifaði #sala yfir.
           var pendingDeep = !!(pending && pendingView && pendingView !== v && !userTouched);
-          if (pendingDeep) {
+          // 16.12.2026 (e75441a1): undirslóð (#sale/<num>, #company/<id> …) tilheyrir 235. cleanHash() sér hana
+          // ekki, og ræsingar-lendingin skrifaði #sala yfir hana áður en gagnagrunnurinn var tilbúinn.
+          var undirslod = !userTouched && /^#[a-z]+\/[^=]+$/i.test(location.hash || '');
+          if (pendingDeep || undirslod) {
             // Boot lander must not rewrite a deep link.
           } else {
             var slug = slugForView(v);

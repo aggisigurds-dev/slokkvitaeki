@@ -647,7 +647,7 @@ function promptForBarcodes(saleData, customerInfo){
     // Wire scan buttons — each one scans into its sibling input
     box.querySelectorAll('.bc-scan').forEach(function(btn){
       btn.addEventListener('click',function(){
-        if(typeof window.openQRScanner!=='function'){toast('QR skanni ekki ti\u00f0b\u00fainn','#dc2626');return;}
+        if(typeof window.openQRScanner!=='function'){toast('QR skanni ekki tilb\u00fainn','#dc2626');return;}
         var inp = btn.parentElement.querySelector('.bc-serial');
         if(!inp) return;
         window.openQRScanner(function(scanned){
@@ -1016,7 +1016,7 @@ function openAddDeviceModal(cust, onSaved){
         '<input id="_ad_size" type="text" placeholder="6kg" style="width:100%;padding:10px;border:1px solid #334155;border-radius:6px;background:#0f172a;color:#fff;font-size:14px"></div>'+
     '</div>'+
     '<div style="margin-bottom:12px"><label style="display:block;font-size:12px;margin-bottom:4px;opacity:.7">Sta\u00f0setning</label>'+
-      '<input id="_ad_loc" type="text" placeholder="t.d. Eldh\u00fas, kj\u00e1llari" style="width:100%;padding:10px;border:1px solid #334155;border-radius:6px;background:#0f172a;color:#fff;font-size:14px"></div>'+
+      '<input id="_ad_loc" type="text" placeholder="t.d. Eldh\u00fas, kjallari" style="width:100%;padding:10px;border:1px solid #334155;border-radius:6px;background:#0f172a;color:#fff;font-size:14px"></div>'+
     '<div style="display:flex;gap:8px;margin-top:16px">'+
       '<button id="_ad_cancel" style="flex:1;padding:12px;border:1px solid #475569;border-radius:8px;background:transparent;color:#94a3b8;cursor:pointer">H\u00e6tta vi\u00f0</button>'+
       '<button id="_ad_save" style="flex:2;padding:12px;border:none;border-radius:8px;background:#16a34a;color:#fff;font-weight:600;cursor:pointer">Vista t\u00e6ki</button>'+
@@ -1030,7 +1030,7 @@ function openAddDeviceModal(cust, onSaved){
   box.querySelector('#_ad_scan').addEventListener('click', function(e){
     e.preventDefault();
     e.stopPropagation();
-    if(typeof window.openQRScanner!=='function'){toast('QR skanni ekki ti\u00f0b\u00fainn','#dc2626');return;}
+    if(typeof window.openQRScanner!=='function'){toast('QR skanni ekki tilb\u00fainn','#dc2626');return;}
     window.openQRScanner(function(scanned){
       var inp = box.querySelector('#_ad_serial');
       inp.value = (scanned||'').trim();
@@ -1218,7 +1218,7 @@ function openReikModal(){
     holder.querySelectorAll('.mk-credit').forEach(function(btn){
       btn.addEventListener('click', async function(){
         if (!window.CreditInvoice || !window.CreditInvoice.open) {
-          alert('Kreditreikningur er ekki tilbúinn — endurhladdu síðunni.');
+          alert('Kreditreikningur er ekki tilbúinn — endurhladdu síðuna.');
           return;
         }
         var id = btn.dataset.id;
@@ -1672,7 +1672,7 @@ console.log('[patch-master] loaded with all fixes');
       var units = (window.DB&&DB.cache&&DB.cache.units)||[];
       var _today = new Date().toISOString().substring(0,10);
       var _d30 = new Date(Date.now()+30*86400000).toISOString().substring(0,10);
-      var cu = units.filter(function(u){return u.status!=='urelt'&&u.client===companyName;});
+      var cu = units.filter(function(u){return !taekiUrNotkun(u.status)&&u.client===companyName;});
       var isRed=false,isOrange=false,isGreen=false;
       if(cu.length){var od=cu.some(function(u){return u.next_insp&&u.next_insp<_today;});var du=cu.some(function(u){return u.next_insp&&u.next_insp>=_today&&u.next_insp<=_d30;});isRed=od;isOrange=!od&&du;isGreen=!od&&!du;}
       var bg = isRed?'red':isOrange?'orange':isGreen?'green':'gray';
@@ -2506,7 +2506,7 @@ console.log('[patch-master] loaded with all fixes');
       var d30 = new Date(Date.now()+30*86400000).toISOString().substring(0,10);
       // 6.301 virk tæki — ein .select() skilaði 1000 og útrunnin/vikan/mánuðurinn
       // töldu því aðeins brot. Blaðsíðuflett gegnum 1000-raða þakið.
-      var units = { data: await window.DB.fetchAll(function(from,to){ return window.DB.sb.from('uttaeki').select('id,next_insp,status,client').neq('status','urelt').order('id').range(from,to); }) };
+      var units = { data: await window.DB.fetchAll(function(from,to){ return window.DB.sb.from('uttaeki').select('id,next_insp,status,client').not('status','in','(urelt,onytt)').order('id').range(from,to); }) };
       if(!units.data) return;
       var all = units.data;
       var overdue = all.filter(function(u){return u.next_insp && u.next_insp < today;});
@@ -2717,12 +2717,12 @@ console.log('[patch-master] loaded with all fixes');
 
   function openEditModal(companyId){
     window.DB.sb.from('fyrirtaeki').select('*').eq('id',companyId).single().then(function(r){
-      if(!r.data){alert('Fyrirtaeki ekki fundid');return;}
+      if(!r.data){alert('Fyrirtæki ekki fundið');return;}
       var c=r.data;
       // 23.11.2026 (mælt á lifandi vef): rétt eftir hleðslu kom .single() stundum sem FYLKI úr minnislagi rest-samnyting (Accept-haus ólæsilegur) — glugginn
       // opnaðist þá með ÖLLUM reitum tómum. Taka fyrstu röð; finnist engin röð: ekki opna tóman glugga sem gæti verið skrifaður yfir gögn.
       if(Array.isArray(c)) c=c[0];
-      if(!c||c.id==null){alert('Fyrirtaeki ekki fundid');return;}
+      if(!c||c.id==null){alert('Fyrirtæki ekki fundið');return;}
       var m=document.createElement('div');m.className='_pm_modal';
       // 2026-06-28: HTML-escape every customer field. Previously c.nafn /
       // c.kennitala / c.athugasemdir were concatenated straight into
@@ -2863,7 +2863,7 @@ console.log('[patch-master] loaded with all fixes');
           e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
           var id = resolveCurrentCompanyId();
           if(id) openEditModal(id);
-          else alert('Veldu fyrirtaeki fyrst');
+          else alert('Veldu fyrirtæki fyrst');
         },true);
       }
     });
@@ -3046,7 +3046,7 @@ console.log('[patch-master] loaded with all fixes');
         '</div>' +
         '<div class="row2">' +
           '<div><label>Sta\u00f0setning</label><input id="_dv_location" value="'+(d.location||'')+'"></div>' +
-          '<div><label>\u00derysting</label><input id="_dv_pressure" value="'+(d.pressure||'')+'"></div>' +
+          '<div><label>\u00der\u00fdstingur</label><input id="_dv_pressure" value="'+(d.pressure||'')+'"></div>' +
         '</div>' +
         '<div class="row2">' +
           '<div><label>S\u00ed\u00f0asta sko\u00f0un</label><input id="_dv_lastinsp" type="date" value="'+(d.last_insp||'')+'"></div>' +
@@ -3078,7 +3078,7 @@ console.log('[patch-master] loaded with all fixes');
         });
       };
       m.querySelector('._pm_dev_del').onclick=async function(){
-        if(!await Confirm.show('Eyda taeki '+serial+'?')) return;
+        if(!await Confirm.show('Eyða tæki '+serial+'?')) return;
         window.DB.sb.from('uttaeki').delete().eq('serial',serial).then(function(res){
           if(res.error){alert('Villa: '+res.error.message);return;}
           m.remove();

@@ -82,6 +82,13 @@ function stub(h) {
         bh: { virdi: [0, 0, 0, 10799465.4, 6616706.2, 0, 0], greitt: [0, 0, 0, 609867.4, 17953176, 0, 0] },
         ferskleiki: { ajour: { nyjast: '2026-11-18' } } });
     }
+    if (u.hostname.includes('brunaholf') && u.pathname.includes('bok-yfirlit')) {
+      h.bokKaka = (init.headers || {}).cookie || null; h.bokAr = u.searchParams.get('ar');
+      if (h.bokLokad) return { ok: false, status: 401, text: async () => '{}', json: async () => ({}) };
+      const man = (m, innkaup, skjol) => ({ man: m, innkaup, skjol });
+      const ar = (inn, skj) => Array.from({ length: 12 }, (_, i) => man('2026-' + String(i + 1).padStart(2, '0'), i === 9 ? inn : 0, i === 9 ? skj : 0));
+      return svar({ ar: 2026, felog: { brunaholf: { manudir: ar(h.bhInnkaup == null ? 100 : h.bhInnkaup, h.bhSkjol == null ? 3 : h.bhSkjol) }, slokkvitaeki: { manudir: ar(400, 5) } }, an_felags: 0 });
+    }
     if (u.hostname.includes('brunaholf')) {
       h.bhHaus = (init.headers || {})['x-hub-toki'] || null;
       if (h.bhLokad) return { ok: false, status: 401, text: async () => '{}', json: async () => ({}) };
@@ -181,6 +188,50 @@ test('tekjur-beint: Brunahólf „Unnið" úr Rekstrarskýrslu — kaka kallanda
   h.unnidKastar = false; h.unnidKall = 0;
   const d6 = await TB._lesa(new Date('2026-11-17T01:00:00Z'), false);
   assert.equal(d6.brunaholf.unnid, null); assert.equal(h.unnidKall, 0, 'skýrslan ekki kölluð við Vista');
+});
+
+// ── Hagnaður: innkaup úr Bókhaldi (plan 005) — „eftir innkaup" mælist án innsláttar, hagnaður þarf aðeins launin ────────────────────
+test('hagnaður: innkaup úr Bókhaldi + laun → hagnaður; mælda talan forfyllist ekki í forsendur', () => {
+  const h = T.hagnadur(1000, { laun: 300 }, { kr: 200, skjol: 4 });
+  assert.equal(h.kr, 500); assert.equal(h.annar_heimild, 'bokhald'); assert.equal(h.framlegd_eftir_innkaup, 800);
+  assert.deepEqual(h.vantar, []); assert.equal(h.forsendur.annar, null, 'mælda talan má ekki frjósa sem handslegin');
+});
+
+test('hagnaður: innkaup án launa → „eftir innkaup" mælist, hagnaður ómældur (vantar laun)', () => {
+  const h = T.hagnadur(1000, null, { kr: 200, skjol: 4 });
+  assert.equal(h.kr, null); assert.equal(h.framlegd_eftir_innkaup, 800); assert.equal(h.vantar.length, 1);
+});
+
+test('hagnaður: handslegin tala yfirskrifar innkaupin en „eftir innkaup" stendur', () => {
+  const h = T.hagnadur(1000, { laun: 300, annar: 50 }, { kr: 200, skjol: 4 });
+  assert.equal(h.kr, 650); assert.equal(h.annar_heimild, 'handskrad'); assert.equal(h.framlegd_eftir_innkaup, 800);
+});
+
+test('hagnaður: ómæld innkaup → ekkert giskað, aldrei 0', () => {
+  const h = T.hagnadur(1000, { laun: 300 }, { omaelt: 'x' });
+  assert.equal(h.kr, null); assert.equal(h.framlegd_eftir_innkaup, null); assert.equal(h.innkaup_omaelt, 'x'); assert.equal(h.vantar.length, 1);
+});
+
+test('tekjur-beint: innkaup síðasta mánaðar sótt úr Bókhaldi með köku kallandans; eftir innkaup mælist án forsendna', async () => {
+  const h = {}; stub(h);
+  const d = await TB._lesa(new Date('2026-11-17T01:00:00Z'), { headers: { cookie: 'hub_user=prof' } });
+  assert.equal(h.bokKaka, 'hub_user=prof'); assert.equal(h.bokAr, '2026');
+  const sl = d.slokkvitaeki;
+  assert.equal(sl.hagnadur.framlegd_eftir_innkaup, sl.fyrri_manudur - 400);
+  assert.equal(sl.hagnadur.annar_heimild, 'bokhald'); assert.equal(sl.hagnadur.vantar.length, 1);
+  assert.equal(d.brunaholf.hagnadur.innkaup.kr, 100);
+});
+
+test('tekjur-beint: Bókhald lokað eða mánuður án innkaupaskjala → innkaup ómæld með ástæðu, aldrei 0', async () => {
+  const ev = { headers: { cookie: 'hub_user=prof' } };
+  const h = { bokLokad: true }; stub(h);
+  const d = await TB._lesa(new Date('2026-11-17T01:00:00Z'), ev);
+  assert.match(d.brunaholf.hagnadur.innkaup_omaelt, /401/); assert.equal(d.brunaholf.hagnadur.framlegd_eftir_innkaup, null);
+  h.bokLokad = false; h.bhSkjol = 0;
+  const d2 = await TB._lesa(new Date('2026-11-17T01:00:00Z'), ev);
+  assert.equal(d2.brunaholf.hagnadur.innkaup, null); assert.match(d2.brunaholf.hagnadur.innkaup_omaelt, /engin innkaupaskjöl/);
+  const d3 = await TB._lesa(new Date('2026-11-17T01:00:00Z'));
+  assert.match(d3.brunaholf.hagnadur.innkaup_omaelt, /kökuna vantar/);
 });
 
 // ── 22.11.2026: KREDITNÓTUR MIÐAST VIÐ DAGSETNINGU FRUMSÖLUNNAR (Agnar: „0 fellur bara út“) ──────────────────────────────────────────
@@ -357,7 +408,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 function flisar(fetchSvar) {
   const src = fs.readFileSync(path.join(__dirname, '..', 'js', 'patches', '512-tekjur-beint.js'), 'utf8');
-  const el = { innerHTML: '', dataset: {}, isConnected: true, addEventListener() {}, querySelector() { return null; } };
+  const el = { innerHTML: '', dataset: {}, isConnected: true, addEventListener(t, f) { this._k = f; }, querySelector() { return null; } };
   const doc = { getElementById() { return null; }, createElement() { return {}; }, head: { appendChild() {} } };
   const win = {};
   vm.runInNewContext(src, { window: win, document: doc, fetch: fetchSvar, Promise, Date, String, Number, Math, JSON, Error, Array }, { filename: '512' });
@@ -420,6 +471,22 @@ test('512: Unnið og Greitt teiknast með tölum, Greitt fellur út þegar það
   assert.doesNotMatch(bh, /<span>ómælt<\/span>[^]*?Unnið/, 'Unnið er mælt');
   const b = flisar(svarHttp(200, gr(null))); b.TB.mount(b.el); await bida();
   assert.doesNotMatch(b.el.innerHTML.split('Brunahólf<small>')[1], /Greitt · /, 'Greitt hverfur þegar það er null — ekki 0');
+});
+
+test('512: „Eftir innkaup" birtist þegar laun vantar; mæld tala er placeholder, aldrei forfyllt value', async () => {
+  const d = {
+    maelt_at: '2026-11-17T04:00:00Z', skilgreining: {},
+    slokkvitaeki: { manudur: '2026-11', manudur_til_dags: 400, fyrri_man: '2026-10', fyrri_manudur: 1000, ar_til_dags: 1400, ar_fra: '2026-05',
+      pipa: { kr_an_vsk: 0, fjoldi: 0 }, framlegd_voru: { fyrri_manudur: { framlegd: 60, thak_pct: 10 } },
+      hagnadur: { kr: null, vantar: ['launakostnaður á mánuði (með launatengdum gjöldum)'], framlegd_eftir_innkaup: -12345, annar_heimild: 'bokhald', innkaup: { kr: 20000, skjol: 2 }, forsendur: { laun: null, annar: null } } },
+    brunaholf: { manudur: '2026-11', manudur_til_dags: 3034316, fyrri_man: '2026-10', fyrri_manudur: 11755921, ar_til_dags: 30000000, ar_fra: '2026-01',
+      pipa: { heiti: 'Ósent', kr_m_vsk: 100, fjoldi: 1 }, hagnadur: { kr: null } },
+  };
+  const { TB, el } = flisar(svarHttp(200, d));
+  TB.mount(el); await bida();
+  assert.match(el.innerHTML, /Eftir innkaup/); assert.match(el.innerHTML, /−12\.345 kr/);
+  el._k({ target: { closest: (s) => (s === '[data-tkb-hagn]' ? { getAttribute: () => 'slokkvitaeki' } : null) } });
+  assert.match(el.innerHTML, /mælt: 20\.000 \(Bókhald\)/); assert.doesNotMatch(el.innerHTML, /value="20000"/);
 });
 
 test('512: Slökkvitæki „unnið“ — Skoðanir · Verkstæði · Verslun · Samtals með tækjum, flaggað „án skýrslu“/„óviss“/„áætlað“; ómælt með ástæðu, aldrei 0; eldra svar án unnid hrynur ekki', async () => {

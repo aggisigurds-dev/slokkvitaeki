@@ -441,3 +441,5 @@ brunakerfisskjal né -reikning á neinu ári og er ekki á `brunakerfi_customers
 - Mælingagildra: Chrome-gluggi í lágmarki gefur `innerWidth=0` og öll breidd mælist 0–2 px — það er glugginn, ekki útlitið.
 
 - **03.12.2026** — Samstillt við Charlize 03.12.2026 — 11 nýjar, 0 leiðréttar
+
+- **16.12.2026** — Útklippur af vinnublöðum (190): Vinnublöð-síutakkinn sýnir öll félög með útklippu (vbBord). Úttektartextinn (294, 16.12.2026): jafn mörg ónýt og ný tæki af sömu tegund → „3 léttvatnstæki reyndust ónýt en 3 ný léttvatnstæki sett í staðinn.“; V-merking slökkvitæki sem aukalína á reikningi → „Slökkvitækja V skilti fest upp fyrir ofan slökkvitæki.“ Vörður: tools/audit-uttektartexti.cjs (21 tilvik).

@@ -6,7 +6,7 @@
 //
 // Hvort félag sér, án VSK: mánuður til dags, ár til dags, síðasti heili mánuður, „í pípunni" (drög / ósent) og hagnaður.
 // Reglurnar búa í _tekjur.cjs (sama skilgreining og markmiðsrönd Ráðgjafans). Aðeins samtölur fara út — engin nöfn kúnna.
-// Hagnaður: null (ómælt) þar til Agnar slær inn launakostnað og annan kostnað á mánuði hvors félags (app_kv tekjur_forsendur).
+// Hagnaður: launakostnaður sleginn inn hér; annar kostnaður = innkaup úr Bókhaldi Brunahólfs (eða handslegin tala). „Eftir innkaup" mælist án innsláttar.
 // Kostnaður: eitt kall per opnun síðunnar; 4 Supabase-fyrirspurnir + Kröfu yfirlit Brunahólfs (sama tala og þar).
 const P = require('./_portal.cjs');
 const H = require('./_starfshlid.cjs');
@@ -89,6 +89,30 @@ async function bhUnnid(event) {
   } catch (e) { return { omaelt: e && e.name === 'TimeoutError' ? 'Rekstrarskýrsla Brunahólfs svaraði of seint' : 'Rekstrarskýrsla Brunahólfs náðist ekki' }; }
 }
 
+// Innkaup síðasta heila mánaðar úr Bókhaldi Brunahólfs (/api/bok-yfirlit — sömu reglur og síðan Bókhald): án VSK, hvort félag sér.
+// Kaka kallandans (aðeins hún) er send áfram eins og í bhUnnid. 6 s tímamörk; bilun = ómælt með ástæðu, aldrei 0.
+// Mánuður án nokkurs innkaupaskjals telst ÓMÆLDUR (lesturinn brást eða skjölin eru ólesin) — ekki 0 kr.
+async function bhInnkaup(kakaEvent, man) {
+  if (!kakaEvent) return { omaelt: 'innskráningarkökuna vantar' };
+  try {
+    const hra = (kakaEvent.headers && (kakaEvent.headers.cookie || kakaEvent.headers.Cookie)) || '';
+    const m = /(?:^|;\s*)hub_user=([^;]+)/.exec(String(hra));
+    if (!m) return { omaelt: 'innskráningarkökuna vantar' };
+    const sig = typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(6000) : undefined;
+    const r = await fetch(`${BH}/api/bok-yfirlit?ar=${String(man).slice(0, 4)}`, { headers: { cookie: `hub_user=${m[1]}`, accept: 'application/json' }, signal: sig });
+    if (!r.ok) return { omaelt: `Bókhald Brunahólfs svaraði ${r.status}` };
+    const j = await r.json();
+    const ix = Number(String(man).slice(5, 7)) - 1;
+    const ut = { an_felags: Number(j && j.an_felags) || 0 };
+    for (const felag of FELOG) {
+      const mm = j && j.felog && j.felog[felag] && Array.isArray(j.felog[felag].manudir) ? j.felog[felag].manudir[ix] : null;
+      if (!mm || mm.man !== man || !Number.isFinite(Number(mm.innkaup))) return { omaelt: 'Bókhald Brunahólfs: óvænt snið' };
+      ut[felag] = Number(mm.skjol) > 0 ? { kr: T.kr(mm.innkaup), skjol: Number(mm.skjol) } : { omaelt: 'engin innkaupaskjöl skráð í mánuðinum' };
+    }
+    return ut;
+  } catch (e) { return { omaelt: e && e.name === 'TimeoutError' ? 'Bókhald Brunahólfs svaraði of seint' : 'Bókhald Brunahólfs náðist ekki' }; }
+}
+
 // Slökkvitæki „Unnið“ (Agnar 21.–22.11.2026): skoðanir (ársþjónusta, brunakerfi, úðaslökkvikerfi, slökkvikerfi) eftir skoðunarmánuði skv. skýrslunni,
 // verkstæði þegar tæki er merkt klárt og sent í afgreiðslu (verkbeidnir.klart_at). Reglurnar búa í _unnid-sl.cjs (hrein föll).
 // 5 s tímamörk á ÖLLUM lestrunum saman og ómælt með ástæðu ef eitthvað bregst — aldrei 0 og má aldrei seinka eða fella flísina.
@@ -116,7 +140,7 @@ async function slUnnid(nu, voidP) {
   }
 }
 
-async function lesa(nu = new Date(), event = null) {
+async function lesa(nu = new Date(), event = null, kakaEvent = event) {
   const nuIso = nu.toISOString();
   const ar = nuIso.slice(0, 4);
   const fraSl = `${ar}-01-01` > '2026-05-01' ? `${ar}-01-01` : '2026-05-01';
@@ -124,6 +148,7 @@ async function lesa(nu = new Date(), event = null) {
   const fraBil = (fm + '-01') < fraSl ? fm + '-01' : fraSl;                 // nær alltaf yfir síðasta mánuð líka
   const fraBh = (fm + '-01') < `${ar}-01-01` ? fm + '-01' : `${ar}-01-01`;
   const unnidP = bhUnnid(event);               // ræst strax, svo 5 s bið seinkar ekki hinum lestrunum (rýni 22.11)
+  const innkaupP = bhInnkaup(kakaEvent, fm);   // ræst strax, eins og unnidP
   const voidP = sbOll('solur?select=id&status=eq.void&order=id.asc').then((r) => r.map((x) => x.id));
   const slUnnidP = event === false ? Promise.resolve(null) : slUnnid(nu, voidP);   // Vista forsendu sækir ekki Unnið: viðmótið heldur fyrri tölu
   const [sl, voidIds, bh, drog, forsendur, osent] = await Promise.all([
@@ -160,6 +185,8 @@ async function lesa(nu = new Date(), event = null) {
   const slT = sl.length ? T.tolur(slMan, nuIso, T.SL_FRA) : omaelt(T.tolur({}, nuIso, T.SL_FRA), 'sölulesturinn skilaði engu');
   const bhT = bh.length ? T.tolur(bhMan, nuIso, null) : omaelt(T.tolur({}, nuIso, null), 'reikningalesturinn skilaði engu');
   const f = forsendur || {};
+  const ink = await innkaupP;                  // kastar aldrei
+  const innkaupFel = (felag) => (ink && ink[felag]) || (ink && ink.omaelt ? { omaelt: ink.omaelt } : null);
   return {
     maelt_at: nuIso,
     slokkvitaeki: {
@@ -168,19 +195,19 @@ async function lesa(nu = new Date(), event = null) {
       kredit_an_frumsolu: slFr.kredit_an_frumsolu,
       pipa: { heiti: 'Drög (ekki reikningsfært)', kr_an_vsk: T.kr(drog.reduce((a, r) => a + (Number(r.upphaed_an_vsk) || 0), 0)), fjoldi: drog.length },
       framlegd_voru: { fyrri_manudur: T.framlegdVoru(iMan(slT.fyrri_man), kv), manudur: T.framlegdVoru(iMan(slT.manudur), kv) },
-      hagnadur: T.hagnadur(slT.fyrri_manudur, f.slokkvitaeki),
+      hagnadur: T.hagnadur(slT.fyrri_manudur, f.slokkvitaeki, innkaupFel('slokkvitaeki')),
     },
     brunaholf: {
       ...bhT,
       unnid,
       pipa: osent && osent.kr_m_vsk != null ? { heiti: 'Ósent (sama og Kröfu yfirlit, m. VSK)', kr_m_vsk: osent.kr_m_vsk, fjoldi: osent.fjoldi } : { heiti: 'Ósent', kr_m_vsk: null, omaelt: (osent && osent.omaelt) || 'Kröfu yfirlit Brunahólfs svaraði ekki' },
-      hagnadur: T.hagnadur(bhT.fyrri_manudur, f.brunaholf),
+      hagnadur: T.hagnadur(bhT.fyrri_manudur, f.brunaholf, innkaupFel('brunaholf')),
     },
     skilgreining: {
       slokkvitaeki_unnid: 'UNNIÐ (regla Agnars 21.–22.11.2026), án VSK: SKOÐANIR (ársþjónusta, brunakerfi, úðaslökkvikerfi, slökkvikerfi) telja í mánuði skoðunarinnar skv. skýrslunni, þótt ógreiddar; skýrsla gerð mánuðinum á eftir breytir því ekki. Án skýrslu: söludagur, flaggað „án skýrslu“; skýrslur með ólíkum mánuði: flaggað „óviss“. VERKSTÆÐI telst þegar tæki er skráð klárt og sent í afgreiðslu (klart_at); tómt (eldri raðir): söludagur, flaggað „áætlað“; í vinnslu telst ekki enn. Salan telur afganginn án V-hluta verkstæðis. TÆKI: yfirfarin, hlaðin og ný — skoðanir eftir skoðunarmánuði, verkstæði eftir klart_at. Samtals úr báðum.',
       slokkvitaeki: 'Án VSK. Sölur (final) eftir skráningardegi; kreditnótur dregnar frá í mánuði FRUMSÖLUNNAR (nóta og sala jafnast út); bakfært og drög ekki talin; kreditnóta á bakfærða sölu ekki talin. Mælt frá yfirtöku 04.05.2026 (eldra er hjá Stólpa).',
       brunaholf: 'Án VSK. REIKNINGSFÆRT: Payday-reikningar greiddir eða sendir, höfuðstóll, eftir útgáfudegi. NLSH: 95 % — 5 % öryggisfé telst þegar það er reikningsfært. UNNIÐ (áætlun, regla Agnars 21.11.2026): stimplaðir tímar úr Tímaveru × dagvinnutaxti verkstaðar (9.951 kr. ef verkstað vantar) + kláruð göt úr Ajour eftir Done-degi, eins og Rekstrarskýrsla Brunahólfs. Yfirvinna, efni og akstur eru ekki í Unnið. GREITT: Payday-greiddir og handfærðir reikningar (greiðsla skráð í Kröfu yfirliti).',
-      hagnadur: 'Tekjur síðasta heila mánaðar − launakostnaður − annar kostnaður (tölur úr bókhaldi, slegnar inn hér). Laun eru ekki í kerfinu.',
+      hagnadur: 'Tekjur síðasta heila mánaðar − launakostnaður − annar kostnaður. ANNAR KOSTNAÐUR = innkaup án VSK skv. Bókhaldi Brunahólfs (innkaupareikningar og Redder) nema tala sé slegin inn hér; kostnaður sem er ekki skráður sem innkaupaskjal er ekki með. LAUNAKOSTNAÐUR er sleginn inn hér (laun eru ekki í kerfinu). EFTIR INNKAUP = tekjur − innkaup sama mánaðar.',
     },
   };
 }
@@ -200,7 +227,7 @@ async function vistaForsendu(b, nafn, event) {
     method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
     body: JSON.stringify({ key: KV, value, updated_at: new Date().toISOString() }),
   });
-  return P.json(200, await lesa(undefined, false));   // án skýrslunnar: viðmótið heldur Unnið-töluna frá síðustu opnun
+  return P.json(200, await lesa(undefined, false, event));   // án skýrslunnar: viðmótið heldur Unnið-töluna frá síðustu opnun
 }
 
 exports.handler = async (event) => {
