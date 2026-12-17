@@ -2,7 +2,7 @@
 // KALDHLEÐSLA þriggja leiða (forsíða · fyrirtækjaprófíll · Ársskoðun): tími þar til hægt er að vinna, beiðnir og KB.
 // AÐEINS LESTUR: hver gagnabeiðni sem er ekki GET/HEAD/OPTIONS er svöruð hér og fer aldrei út; sendBeacon og
 // keepalive-fetch óvirk (MAELINGAR §17). Hver keyrsla: nýtt samhengi = tómt skyndiminni.
-// Keyrsla: HUB_USER=<kaka> [MODE=desktop|phone] [STADA=vanur|nytt] [CPU=2] [RUNS=3] [ROUTES=…] [OUT=/slóð]
+// Keyrsla: HUB_USER=<kaka> [MODE=desktop|phone|s26|simi390][STADA=vanur|nytt] [CPU=2] [RUNS=3] [ROUTES=…] [OUT=/slóð]
 //          NODE_PATH=../luna-bridge/node_modules node tools/maelingar/kaldhledsla.cjs
 //
 // Viðmið 16.12.2026 (miðgildi 3 keyrslna, vanur vafri, build f408b21) — „nothæf" = hulan lyft og efni leiðarinnar komið:
@@ -26,6 +26,11 @@ const VELAR = {
   desktop: { ctx: { viewport: { width: 1600, height: 1000 } } },
   phone: { ctx: { viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2.6, userAgent: 'Mozilla/5.0 (Linux; Android 14; SM-S931B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Mobile Safari/537.36' },
     cpu: +(process.env.CPU || 4), net: { offline: false, latency: 60, downloadThroughput: 10e6 / 8, uploadThroughput: 5e6 / 8 } },
+  // S26 Agnars: tölvusíðu-hamur, layout 980 px (utlitsserfraedingur.md: 980×1940 + ?simikrom=2.38). Óprófað 17.12.2026.
+  s26: { ctx: { viewport: { width: 980, height: 1940 }, hasTouch: true }, q: '?simikrom=2.38',
+    cpu: +(process.env.CPU || 4), net: { offline: false, latency: 60, downloadThroughput: 10e6 / 8, uploadThroughput: 5e6 / 8 } },
+  simi390: { ctx: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3, userAgent: 'Mozilla/5.0 (Linux; Android 14; SM-S931B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Mobile Safari/537.36' },
+    cpu: +(process.env.CPU || 4), net: { offline: false, latency: 60, downloadThroughput: 10e6 / 8, uploadThroughput: 5e6 / 8 } },
 };
 const med = (a) => { const s = a.filter((x) => x != null).sort((x, y) => x - y); return s.length ? s[Math.floor((s.length - 1) / 2)] : null; };
 
@@ -38,8 +43,11 @@ async function einKeyrsla(browser, heiti, leid) {
     try { Navigator.prototype.sendBeacon = function () { return true; }; } catch (_) {}
     const f = window.fetch; window.fetch = function (u, o) { return (o && o.keepalive) ? Promise.resolve(new Response('lokað')) : f.apply(this, arguments); };
     if (window.top !== window) return;
-    const M = window.__m = { lt: [], hula: null, tilbuid: null };
+    const M = window.__m = { lt: [], hula: null, tilbuid: null, lcp: null, cls: 0 };
     try { new PerformanceObserver((l) => { for (const e of l.getEntries()) M.lt.push([e.startTime, e.duration]); }).observe({ type: 'longtask', buffered: true }); } catch (_) {}
+    // LCP = síðasta largest-contentful-paint; CLS = summa hoppa án nýlegs innsláttar (einföldun: ekki gluggað í lotur)
+    try { new PerformanceObserver((l) => { for (const e of l.getEntries()) M.lcp = e.startTime; }).observe({ type: 'largest-contentful-paint', buffered: true }); } catch (_) {}
+    try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) M.cls += e.value; }).observe({ type: 'layout-shift', buffered: true }); } catch (_) {}
     try { performance.setResourceTimingBufferSize(5000); } catch (_) {}
     const prof = new Function('return ' + tilbuid);
     setInterval(() => {
@@ -73,7 +81,8 @@ async function einKeyrsla(browser, heiti, leid) {
   page.on('requestfailed', (r) => lok(r, true));
   page.on('response', (r) => { if (r.status() >= 400) villur.push(r.status() + ' ' + r.url().split('?')[0].slice(-80)); });
   page.on('pageerror', (e) => villur.push('pageerror ' + String(e.message).slice(0, 160)));
-  await page.goto(BASE + leid.slod, { waitUntil: 'commit', timeout: 120000 });
+  const slod = V.q ? leid.slod.replace(/^\/(#|$)/, '/' + V.q + '$1') : leid.slod;
+  await page.goto(BASE + slod, { waitUntil: 'commit', timeout: 120000 });
   const t0 = Date.now(); let nothaefMetrics = null;
   while (Date.now() - t0 < 90000) {
     await page.waitForTimeout(250);
@@ -87,7 +96,7 @@ async function einKeyrsla(browser, heiti, leid) {
   const p = await page.evaluate(() => {
     const M = window.__m, nav = performance.getEntriesByType('navigation')[0] || {}, fcp = performance.getEntriesByName('first-contentful-paint')[0];
     const js = performance.getEntriesByType('resource').filter((e) => e.initiatorType === 'script');
-    return { origin: performance.timeOrigin, hula: M.hula, tilbuid: M.tilbuid, lt: M.lt, dcl: nav.domContentLoadedEventEnd, load: nav.loadEventEnd, fcp: fcp && fcp.startTime,
+    return { origin: performance.timeOrigin, hula: M.hula, tilbuid: M.tilbuid, lt: M.lt, lcp: M.lcp, cls: M.cls, dcl: nav.domContentLoadedEventEnd, load: nav.loadEventEnd, fcp: fcp && fcp.startTime,
       jsOpid: js.reduce((a, e) => a + (e.decodedBodySize || 0), 0), syn: [...document.querySelectorAll('.view.active')].map((v) => v.id).join(','), slod: location.pathname + location.hash };
   });
   const nothaef = p.hula != null && p.tilbuid != null ? Math.max(p.hula, p.tilbuid) : null;
@@ -98,6 +107,7 @@ async function einKeyrsla(browser, heiti, leid) {
   const stytt = (b) => b.u.replace(/^https:\/\/[^/]+/, '').replace(/eyJ[\w.-]+/g, '…').slice(0, 130);
   const ut = {
     heiti, mode: MODE, stada: STADA, syn: p.syn, slod: p.slod, fcp: p.fcp && Math.round(p.fcp), dcl: Math.round(p.dcl || 0), hula: p.hula && Math.round(p.hula), efni: p.tilbuid && Math.round(p.tilbuid), nothaef: nothaef && Math.round(nothaef),
+    lcp: p.lcp != null ? Math.round(p.lcp) : null, cls: +p.cls.toFixed(4),
     longFyrir: Math.round(p.lt.filter((e) => nothaef == null || e[0] < nothaef).reduce((a, e) => a + e[1], 0)),
     skriftaS: nothaefMetrics && +nothaefMetrics.ScriptDuration.toFixed(2), jsOpidKB: Math.round(p.jsOpid / 1024),
     fyrir: hopur(fyrir), allt: hopur(rel),
@@ -117,7 +127,7 @@ async function einKeyrsla(browser, heiti, leid) {
     const keyrslur = [];
     for (let i = 0; i < RUNS; i++) { const k = await einKeyrsla(browser, heiti, LEIDIR[heiti]); keyrslur.push(k); allt.push(k); console.log(heiti, MODE, '#' + (i + 1), 'nothæf', k.nothaef, 'hula', k.hula, 'efni', k.efni, 'fcp', k.fcp, 'JS', k.fyrir.js.n + '/' + k.fyrir.js.kB + 'kB', 'gögn', k.fyrir.gogn.n + '/' + k.fyrir.gogn.kB + 'kB', 'slóð', k.slod, k.syn); }
     const m = (f) => med(keyrslur.map(f));
-    console.log('== MIÐGILDI', heiti, MODE, JSON.stringify({ nothaef: m((k) => k.nothaef), hula: m((k) => k.hula), efni: m((k) => k.efni), fcp: m((k) => k.fcp), dcl: m((k) => k.dcl), longFyrir: m((k) => k.longFyrir), skriftaS: m((k) => k.skriftaS), beidnirFyrir: m((k) => k.fyrir.allt.n), kBFyrir: m((k) => k.fyrir.allt.kB), jsN: m((k) => k.fyrir.js.n), jsKB: m((k) => k.fyrir.js.kB), jsOpidKB: m((k) => k.jsOpidKB), gognN: m((k) => k.fyrir.gogn.n), gognKB: m((k) => k.fyrir.gogn.kB), restN: m((k) => k.fyrir.rest.n), beidnirAlls: m((k) => k.allt.allt.n), kBAlls: m((k) => k.allt.allt.kB) }));
+    console.log('== MIÐGILDI', heiti, MODE, JSON.stringify({ nothaef: m((k) => k.nothaef), lcp: m((k) => k.lcp), cls: m((k) => k.cls), hula: m((k) => k.hula), efni: m((k) => k.efni), fcp: m((k) => k.fcp), dcl: m((k) => k.dcl), longFyrir: m((k) => k.longFyrir), skriftaS: m((k) => k.skriftaS), beidnirFyrir: m((k) => k.fyrir.allt.n), kBFyrir: m((k) => k.fyrir.allt.kB), jsN: m((k) => k.fyrir.js.n), jsKB: m((k) => k.fyrir.js.kB), jsOpidKB: m((k) => k.jsOpidKB), gognN: m((k) => k.fyrir.gogn.n), gognKB: m((k) => k.fyrir.gogn.kB), restN: m((k) => k.fyrir.rest.n), beidnirAlls: m((k) => k.allt.allt.n), kBAlls: m((k) => k.allt.allt.kB) }));
   }
   await browser.close();
   fs.writeFileSync(OUT + '/kaldhledsla-' + MODE + '-' + STADA + (process.env.CPU ? '-cpu' + process.env.CPU : '') + (process.env.TAG || '') + '.json', JSON.stringify(allt, null, 1));
