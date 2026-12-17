@@ -71,6 +71,7 @@
     // annars auðkenni sýnarinnar — því standa bæði 'fyrirtaeki' og 'companies'. Vistuð stærð hans ræður alltaf yfir þessu.
     fyrirtaeki: 0.8, companies: 0.8, vidskiptavinir: 0.8, drog: 0.8, soluyfirlit: 0.8, reikningar: 0.8, payrev: 0.8, greidslur: 0.8,
     leidsogn: 0.75, brunakerfi: 0.8, 'm:_bk-tplpick': 0.7, 'm:_se-dlg': 0.7,
+    'm:bgr-glugga': 1,  // 474 Búnaðargreining: lesgluggi, teiknaður fyrir símabreidd
     opp: 1,   // 16.12.2026: Öpp-ræsirinn í Tölvusíðu-ham teiknaðist á 42 % (letur ≈ 5 dp)
     // 14.12.2026: innsláttargluggar forritsins sýndust í zoom 1 (letur ≈ 5 dp). Teikningar og skanna-gluggar eru EKKI hér (hnit á striga/myndavél).
     'm:modal-nyfyrirtaeki': 0.7, 'm:modal-addunit': 0.7, 'm:modal-newjob': 0.7, 'm:modal-inspect': 0.7, 'm:modal-geymsla': 0.7,
@@ -96,7 +97,7 @@
   // og titillinn flæða út. Vistuð 100 % (05.10) gerði síðuna ónothæfa í öllum öppum. Þessar síður halda alltaf
   // upprunalegri stærð (virkt zoom 1) — sleðinn og vistun snerta þær ekki.
   const LAEST = { arsskodun: 'Ársskoðun á eigin símaham (980 px) — stærðin er læst' };
-  const NOFN = { company: 'Fyrirtækjasíða', 'm:modal-floorplan': 'Teikningar', 'm:_bks-overlay': 'Skoðunarskýrsla · brunakerfi', 'm:_bkc-overlay': 'Brunakerfi · vinnuhamur', 'm:p410-bak': 'Verðlistar · Vörur og þjónusta' };
+  const NOFN = { company: 'Fyrirtækjasíða', 'm:modal-floorplan': 'Teikningar', 'm:_bks-overlay': 'Skoðunarskýrsla · brunakerfi', 'm:_bkc-overlay': 'Brunakerfi · vinnuhamur', 'm:p410-bak': 'Verðlistar · Vörur og þjónusta', 'm:bgr-glugga': 'Búnaðargreining' };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const r2 = n => Math.round(n * 100) / 100;
   const klemmaAbs = s => { s = +s; if (!isFinite(s)) s = 1; return r2(Math.min(SMAX, Math.max(SMIN, s))); };
@@ -156,7 +157,9 @@
   // 17.12.2026 (Agnar, skjámyndir af „Breyta sölu" í Fjármál-appinu): sölu-ritillinn (142, #_se-dlg) var utan listans, svo hann fékk
   // hvorki ramma milli króms né eigin stærð: toppurinn (nafn og staða) fór undir app-hausinn og Vista/Loka-takkarnir undir botnstikuna
   // — ekki hægt að vista. Nú fer hann um sömu leið og hin yfirlögin (stærðin 'm:_se-dlg' í BYRJUN, kortið fyllir rammann í 563).
-  const YFIRLOG_OPIN = ['p410-bak', '_bk-tplpick', '_se-dlg'];
+  // 17.12.2026 (mælt á 390/412 í Öppum): glugginn Búnaðargreining (474, #bgr-glugga) var líka utan listans — letrið 4,8 px og
+  // takkarnir 11 px háir. Byrjunarstærð 1 = raunstærð símans, sama uppröðun og í vafranum beint (BYRJUN 'm:bgr-glugga').
+  const YFIRLOG_OPIN = ['p410-bak', '_bk-tplpick', '_se-dlg', 'bgr-glugga'];
   function zVisir(el) { const z = parseInt(getComputedStyle(el).zIndex, 10); return isFinite(z) ? z : 0; }
   function gluggi() {
     try {

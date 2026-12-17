@@ -35,18 +35,27 @@ for (let i = 0; i < a.length; i++) {
 if (!process.env.HUB_USER) { console.error('HUB_USER vantar — myntaðu köku: select kaka from innri.lotu_koku(10, 1);'); process.exit(2); }
 fs.mkdirSync(opt.ut, { recursive: true });
 
+// Aðeins STABLE föll í grunninum (geta ekki skrifað). Önnur RPC teljast skrif: app_settings_merge kallar appið við
+// ræsingu, og thjonusta_setja, merge_customers og next_reikningur_num breyta gögnum (17.12.2026).
+const LESFOLL = ['audit_settings_endurgera', 'audkenni_afleidingar', 'kerfis_heilsa', 'tv_postar_list'];
 function erSkrif(req) {
   const m = req.method(), u = req.url();
   if (['GET', 'HEAD', 'OPTIONS'].includes(m)) return false;
-  if (/supabase\.co\/rest\/v1\/rpc\//.test(u)) return false;              // lesföll (RPC) leyfð
+  const rpc = u.match(/supabase\.co\/rest\/v1\/rpc\/([a-z0-9_]+)/);
+  if (rpc) return !LESFOLL.includes(rpc[1]);
   if (/supabase\.co\//.test(u)) return true;                              // rest + storage
   if (/netlify\.app\/(api|\.netlify\/functions)\//.test(u)) return !/teikn-|bygging-uppl|hus-upplysingar/.test(u);
+  if (/\.vercel\.app\//.test(u)) return true;                             // Kjarni (TurboPaint)
   return false;
 }
 function tegund(p) { return p.endsWith('.js') ? 'application/javascript' : p.endsWith('.css') ? 'text/css' : p.endsWith('.json') ? 'application/json' : 'text/html'; }
 
 (async () => {
-  const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', proxy: { server: process.env.HTTPS_PROXY } });
+  // Gámurinn á fastan Chromium og proxy; á Windows-vélunum notar Playwright sinn eigin og engan proxy.
+  const kostir = {};
+  if (fs.existsSync('/opt/pw-browsers/chromium')) kostir.executablePath = '/opt/pw-browsers/chromium';
+  if (process.env.HTTPS_PROXY) kostir.proxy = { server: process.env.HTTPS_PROXY };
+  const browser = await chromium.launch(kostir);
   const context = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: opt.breidd, height: opt.haed } });
   const stodvad = [], villur = [];
   await context.route('**/*', async (route) => {
