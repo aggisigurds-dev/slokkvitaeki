@@ -39,21 +39,27 @@ async function sb(path) {
   return r.json();
 }
 
-// Sama R-númer getur átt fleiri en eina Payday-röð (felldur og endurútgefinn). Gildi reikningurinn
-// gengur fyrir felldum; meðal jafngildra sá nýjasti.
-function veljaRod(rows) {
-  const lifandi = rows.filter((r) => !/cancel/i.test(String(r.status || '')));
-  return (lifandi.length ? lifandi : rows)[0] || null;
+// Sama R-númer getur átt fleiri en eina Payday-röð: felldur og endurútgefinn reikningur, og KREDITREIKNINGURINN
+// stendur undir númeri frumritsins með stöðuna CREDIT. Kreditið er aldrei valið sem reikningurinn (netvörður
+// 17.12.2026: 29 R-númer hefðu annars skilað neikvæða skjalinu). Kenni sölunnar (dk_invoice_id) ræður á meðan
+// það bendir ekki á felldan reikning, því spegillinn er aðeins sóttur tvisvar á dag.
+function veljaRod(rows, dkId) {
+  const reikn = rows.filter((r) => !/^credit$/i.test(String(r.status || '')));
+  const felld = (r) => /cancel/i.test(String(r.status || ''));
+  if (dkId) {
+    if (!rows.some((r) => r.payday_id === dkId)) return { payday_id: dkId, number: null, status: null };
+    const sala = reikn.find((r) => r.payday_id === dkId);
+    if (sala && !felld(sala)) return sala;
+  }
+  return reikn.find((r) => !felld(r)) || reikn[0] || null;
 }
 
-async function finnaPaydayId(num) {
-  const rows = await sb(`payday_invoices_slokk?select=payday_id,number,status,created_date&reference=eq.${encodeURIComponent(num)}&order=created_date.desc,number.desc&limit=10`);
-  const hit = veljaRod(rows);
-  if (hit && hit.payday_id) return { id: hit.payday_id, numer: hit.number || null, stada: hit.status || null };
-  // Spegillinn er sóttur tvisvar á dag — nýr reikningur getur staðið á sölunni áður en hann birtist þar.
-  const [sala] = await sb(`solur?select=dk_invoice_id&num=eq.${encodeURIComponent(num)}&limit=1`);
-  if (sala && sala.dk_invoice_id) return { id: sala.dk_invoice_id, numer: null, stada: null };
-  return null;
+async function finnaRod(num) {
+  const [rows, solur] = await Promise.all([
+    sb(`payday_invoices_slokk?select=payday_id,number,status,created_date&reference=eq.${encodeURIComponent(num)}&order=created_date.desc,number.desc&limit=20`),
+    sb(`solur?select=dk_invoice_id&num=eq.${encodeURIComponent(num)}&dk_invoice_id=not.is.null&order=id.desc&limit=1`),
+  ]);
+  return veljaRod(rows, (solur[0] && solur[0].dk_invoice_id) || null);
 }
 
 async function token() {
@@ -113,10 +119,10 @@ exports.handler = async (event) => {
   if (!CLIENT_ID || !CLIENT_SECRET) return json(500, { error: 'Payday-lyklar vantar' });
 
   try {
-    const rod = await finnaPaydayId(num);
+    const rod = await finnaRod(num);
     if (!rod) return json(404, { error: `${num} fannst ekki í Payday` });
-    const buf = await saekjaPdf(rod.id);
-    const nafn = `${num}${rod.numer ? `-payday-${String(rod.numer).replace(/\D/g, '')}` : ''}.pdf`;
+    const buf = await saekjaPdf(rod.payday_id);
+    const nafn = `${num}${rod.number ? `-payday-${String(rod.number).replace(/\D/g, '')}` : ''}${/cancel/i.test(String(rod.status || '')) ? '-felldur' : ''}.pdf`;
     return {
       statusCode: 200,
       headers: {
