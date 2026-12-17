@@ -53,11 +53,21 @@
         '.view .bw-page-h1,.view .tbord-title,.view .ky-h1'),
       '{color:' + INK + '!important;text-shadow:none!important}',
 
+      // 17.12.2026 (mælt, Stjórnstöð 390px): „.view h1 + div" málaði undirtitilinn undir dökka hetju-titlinum
+      // (409, klasi ._s409-titill — „Gott kvöld") dökkbláan (#1e293b) ofan á nánast svartan bakgrunn — ólæsilegt
+      // (mælt mynd-fyrir-mynd: 10–15 RGB-stiga munur). 409 á sitt EIGIÐ ljósa undirtitils-merki (._s409-undir,
+      // #c9d0da) en nær því ekki alltaf (tick() merkir titilinn „done" aðeins einu sinni — undirtitillinn sem
+      // kom síðar í asynchronous teikningu Stjórnstöðvar slapp framhjá). Því minnkað hér — ekki málað annars
+      // staðar ofan á (sbr. reglan „313/316 mega minnka, ekki mála", CLAUDE.md) — frekar en að eiga á hættu að
+      // þessi 409-biðröð klikki aftur annars staðar með sama hætti.
       prefixed('.view .page-title p,.view .thm .page-title p,.view .bw-page-sub,' +
         '.view ._ars-sub,.view ._cl_subtitle,.view .tbord-note,.view .ky-sub,' +
-        '.view h1 + div,.view h1 + p,.view h2 + div,.view h2 + p,' +
+        '.view h1:not(._s409-titill) + div,.view h1 + p,.view h2 + div,.view h2 + p,' +
         '#view-allir-vidsk h1 + div,#view-krofu-yfirlit .page-title p'),
       '{color:' + INK_MUTED + '!important;text-shadow:none!important}',
+
+      // Ljós uppskrift 409 (._s409-undir, #c9d0da) í stað þess að skilja eftir hvað sem var á undan 313.
+      'html body .view h1._s409-titill + div{color:#c9d0da!important;text-shadow:0 1px 1px rgba(0,0,0,.5)!important}',
 
       /* Author-intended WHITE headings on a coloured/dark bar (inline). */
       prefixed('.view h1[style*="color:#fff"],.view h1[style*="color: #fff"],.view h1[style*="color:#ffffff"],' +
@@ -343,6 +353,15 @@
       if (SKIP_TAG.test(el.tagName)) continue;
       if (!hasOwnText(el)) continue;
       if (el.closest && el.closest(SKIP_CLOSEST)) continue;
+      // 17.12.2026 (mælt, Stjórnstöð 390px): bgOf() les .backgroundColor UPP TRÉÐ og finnur hér „stálgrátt"
+      // (#9ba1ad, isSteelish) af því dökka hetju-bandið undir 409-titlinum (._s409-titill, „Gott kvöld") er
+      // ekki `background-color` á neinum forföður — það er teiknað einhvern annan veg (mynd/lag) sem bgOf()
+      // sér ekki. Afleiðing: undirtitilinn beint fyrir neðan titilinn fékk INK_MUTED (#1e293b) ritað beint inn
+      // sem RGB (30,41,59) mælt á svörtum bakgrunni (4,4,5)–(19,20,21) — nánast ósýnilegt (10–15 einingar á
+      // RGB-skala). 409 á nú þegar rétta ljósa uppskrift fyrir þetta (._s409-undir, #c9d0da) en nær ekki alltaf
+      // að merkja hvert tilvik (tick() merkir titilinn „done" aðeins einu sinni). Sleppa hér frekar en að mála
+      // vitlausan lit ofan á — sami andi og SKIP_CLOSEST-listinn að ofan.
+      if (el.previousElementSibling && el.previousElementSibling.classList.contains('_s409-titill')) continue;
       const cs = getComputedStyle(el);
       if (cs.display === 'none' || cs.visibility === 'hidden') continue;
       if (parseFloat(cs.fontSize) < 8) continue;

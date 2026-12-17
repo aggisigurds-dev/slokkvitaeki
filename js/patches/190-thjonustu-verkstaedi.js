@@ -716,7 +716,10 @@
       r('.sv-drawer', 'margin-bottom:14px'),
       // mjórra hólf (appið, sími, þröngur gluggi): tveir dálkar, hetjan yfir báða — svo einn dálkur
       '@container b190 (max-width: 1000px){' + r('.b190-grid', 'grid-template-columns:1fr 1fr') + r('.b190-k.gull,.b190-k.blatt', 'grid-column:1 / -1') + r('.b190-haus', 'align-items:flex-start') + r('.b190-verk', 'justify-content:flex-start') + '}',
-      '@container b190 (max-width: 540px){' + r('.b190-grid', 'grid-template-columns:1fr') + r('.b190-f4', 'grid-template-columns:1fr 1fr') + r('.b190-f', 'height:46px') + r('.b190-verk .sv-search', 'flex:1;width:auto;min-width:140px') + r('.b190-man em', 'font-size:9px') + '}',
+      // 17.12.2026 (mælt 390 px): „ÞjónustuVerkstæði" er EITT orð (ekkert bil, ekkert overflow-wrap) — við 28px
+      // þarf titillinn 385 px en kassinn á aðeins 320 px, svo síðustu stafirnir („...ði") hlaupa 30 px fram af
+      // skjánum (Range.getBoundingClientRect mælt, ekki bara getComputedStyle). 22px passar innan 320 px kassans.
+      '@container b190 (max-width: 540px){' + r('.b190-grid', 'grid-template-columns:1fr') + r('.b190-f4', 'grid-template-columns:1fr 1fr') + r('.b190-f', 'height:46px') + r('.b190-verk .sv-search', 'flex:1;width:auto;min-width:140px') + r('.b190-man em', 'font-size:9px') + r('.b190-titill h1', 'font-size:22px!important') + '}',
       // ── Spjöld-hamurinn: stálspjald með málmhaus og húsmynd (21.10.2026) — sjá gridCard(). Yfirskrifar
       // gömlu .sv-card/_sv-theme reglurnar (blá vinstri rönd, 16px horn, 18/20 fylling) með !important.
       r('.sv-grid', 'grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start'),

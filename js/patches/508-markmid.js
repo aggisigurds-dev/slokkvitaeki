@@ -177,7 +177,10 @@
       `${V}-villa{background:#fff;border:1px solid #b42318;border-radius:10px;padding:14px 16px;color:#b42318;font-weight:600}`,
       `${V}-beinagrind{height:520px;border-radius:14px;background:${STAL_IMG};border:1px solid #000;opacity:.7}`,
       `${V}-daufur{font-size:12px;color:#4a5260}`,
-      `@media (max-width:720px){${V}-rod{grid-template-columns:minmax(0,1fr) 48px 22px;row-gap:6px}${V}-rod>.mm-gauge{grid-column:1/-1;grid-row:2}${V}-opid{grid-template-columns:minmax(0,1fr)}${V}-tolur{grid-template-columns:repeat(2,minmax(0,1fr))}${V}-h1{font-size:26px}}`,
+      // 390px: .mm-yfir var áfram minmax(200px,…) repeat(auto-fill,minmax(150px,…)) → 350px+gap af grind í boxi sem á
+      // bara ~350px pláss, svo hægri dálkur small 9px fram fyrir skjáinn og klipptist af .view.active{overflow:hidden}
+      // (mælt 17.12.2026, engin ellipsis sást af því klippingin var á grindinni sjálfri, ekki textanum).
+      `@media (max-width:720px){${V}-rod{grid-template-columns:minmax(0,1fr) 48px 22px;row-gap:6px}${V}-rod>.mm-gauge{grid-column:1/-1;grid-row:2}${V}-opid{grid-template-columns:minmax(0,1fr)}${V}-tolur{grid-template-columns:repeat(2,minmax(0,1fr))}${V}-h1{font-size:26px}${V}-yfir{grid-template-columns:repeat(2,minmax(0,1fr))}}`,
     ].join('\n');
     const s = document.createElement('style');
     s.id = '_mm-css';
