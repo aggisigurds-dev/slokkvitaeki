@@ -7,6 +7,9 @@
 //      þegar það kemst á net, og gamall staðbundinn listi flyst á þjóninn einu sinni.
 //   2. Athugasemdir á verkbeiðnar-tæki utan uttaeki (103): sama athugasemd í báðum tækjum, ósend texti tapast ekki, gömul staðbundin
 //      athugasemd flyst upp.
+//   3. Rýni 17.12.2026 (CUTS-A-WIRE): tæki með MISHEPPNAÐAN lestur (isLoaded() true, yfirlit tómt) sendir ALDREI upp það sem „vantar" í
+//      yfirlitið — aðeins það sem notandinn gerði hér og beið (238: varanlegt bíðandi-mengi; 103: p=1), og gamalt staðbundið aðeins eftir
+//      STAÐFESTAN lestur (AppSettings.serverRead()). Sönnunarprófin tvö (proof2 rýnis) eru neðst.
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -28,16 +31,19 @@ function deepMerge(a, b) {
   return ut;
 }
 function thjonn() { return { settings: {} }; }
-function taeki(srv, { nettengt = true, ls = {} } = {}) {
+// lesturStadfestur: lestur þjónsins tókst í þessari síðuhleðslu (AppSettings.serverRead()). Tæki sem byrjar ónettengt hefur engan staðfestan
+// lestur; saekja() með neti er vel heppnaður lestur. Tæki með `lesturStadfestur:false` og `isLoaded()` true er „hikstandi ræsingin".
+function taeki(srv, { nettengt = true, ls = {}, lesturStadfestur = nettengt } = {}) {
   const geymsla = new Map(Object.entries(ls));
   const localStorage = {
     getItem: (k) => (geymsla.has(k) ? geymsla.get(k) : null), setItem: (k, v) => { geymsla.set(k, String(v)); }, removeItem: (k) => { geymsla.delete(k); },
     key: (i) => Array.from(geymsla.keys())[i] || null, get length() { return geymsla.size; },
   };
   const hlustendur = [];
-  const T = { view: J(srv.settings), nettengt, geymsla, localStorage, vistanir: 0 };
+  const T = { view: J(srv.settings), nettengt, geymsla, localStorage, vistanir: 0, lesturStadfestur };
   T.AppSettings = {
     isLoaded: () => true,
+    serverRead: () => T.lesturStadfestur,
     path: (k) => T.view[k],
     onChange: (f) => { hlustendur.push(f); },
     save: async (patch) => {
@@ -50,7 +56,7 @@ function taeki(srv, { nettengt = true, ls = {} } = {}) {
     },
   };
   // önnur tæki hafa breytt þjóninum → þetta tæki les hann (eins og við opnun eða endurnýjun)
-  T.saekja = () => { T.view = J(srv.settings); hlustendur.forEach((f) => f()); };
+  T.saekja = () => { T.view = J(srv.settings); if (T.nettengt) T.lesturStadfestur = true; hlustendur.forEach((f) => f()); };
   return T;
 }
 
@@ -213,4 +219,211 @@ test('103: textinn „vistast staðbundið" er farinn úr viðmótinu', () => {
   const s = les('js/patches/103-workshop-row-actions.js').split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n');   // athugasemdir ekki taldar
   assert.ok(!/vistuð staðbundið|vistast staðbundið/.test(s));
   assert.ok(!/localStorage\.setItem\(lsKey/.test(s));
+});
+
+// ── 3. Rýni 17.12.2026 (CUTS-A-WIRE): „vantar í mitt yfirlit" er ekki „þjóninn vantar" ────────────────────────────────────────
+// Sönnunarprófin (proof2 rýnis) eins og þau voru skrifuð — og sama próf gegn AppSettings án serverRead() (gamalt build).
+function hikstandiVaktlisti(srv, opt) {
+  srv.settings.adstod_watchlist = {
+    w1: { id: 'w1', created_at: '2026-12-01T10:00:00.000Z', title: 'NYR texti úr tölvu', ts: 2000 },
+    w2: null,
+  };
+  const gamallLs = [
+    { id: 'w1', created_at: '2026-12-01T10:00:00.000Z', title: 'gamall texti', ts: 1000 },
+    { id: 'w2', created_at: '2026-12-01T09:00:00.000Z', title: 'eyddur punktur' },
+  ];
+  const sima = taeki(srv, { ls: { adstod_watchlist_v1: JSON.stringify(gamallLs) }, lesturStadfestur: false });
+  sima.view = {};   // lesturinn brást: yfirlitið er tómt þótt isLoaded() sé true
+  if (opt && opt.gamallAppSettings) delete sima.AppSettings.serverRead;
+  return sima;
+}
+for (const gamall of [false, true]) {
+  test('PROOF 238' + (gamall ? ' (AppSettings án serverRead)' : '') + ': tæki með misheppnaðan lestur sendir hvorki gamlan punkt yfir nýrri útgáfu né vekur eyddan upp', async () => {
+    const srv = thjonn();
+    const sima = hikstandiVaktlisti(srv, { gamallAppSettings: gamall });
+    const A = vaktlisti(sima);
+    A.samraema(); await lotu();
+    assert.equal(sima.vistanir, 0, 'ekkert skrif — hvorki við hleðslu né í hlustara');
+    assert.equal(srv.settings.adstod_watchlist.w1.title, 'NYR texti úr tölvu');
+    assert.equal(srv.settings.adstod_watchlist.w2, null);
+  });
+}
+test('238: eftir að lesturinn kemst í gegn fær tækið nýju útgáfuna og eyðinguna — og sendir samt ekkert gamalt upp', async () => {
+  const srv = thjonn();
+  const sima = hikstandiVaktlisti(srv);
+  const A = vaktlisti(sima);
+  A.samraema(); await lotu();
+  sima.saekja(); await lotu();                       // staðfestur lestur
+  assert.equal(sima.vistanir, 0, 'ekkert skrif í samræmingunni — þjónninn þekkir bæði id-in');
+  assert.deepEqual(J(A.loadWatch()).map((x) => x.title), ['NYR texti úr tölvu'], 'w1 uppfært, w2 (eytt annars staðar) horfið');
+  assert.equal(srv.settings.adstod_watchlist.w1.title, 'NYR texti úr tölvu');
+  assert.equal(srv.settings.adstod_watchlist.w2, null);
+});
+test('238: gamall staðbundinn listi bíður þar til lesturinn er staðfestur — ekki fyrr', async () => {
+  const srv = thjonn();
+  const gamall = [{ id: 'w_gamal1', created_at: '2026-10-01T10:00:00.000Z', status: 'open', category: 'rule', title: 'Frá því í október', severity: 'info' }];
+  const sima = taeki(srv, { ls: { adstod_watchlist_v1: JSON.stringify(gamall) }, lesturStadfestur: false });
+  const A = vaktlisti(sima);
+  A.samraema(); await lotu();
+  assert.equal(sima.vistanir, 0);
+  assert.equal(srv.settings.adstod_watchlist, undefined);
+  sima.saekja(); await lotu();                       // lesturinn tókst: þjónninn á ekkert → flutt einu sinni
+  assert.equal(srv.settings.adstod_watchlist.w_gamal1.title, 'Frá því í október');
+  const fyrir = sima.vistanir;
+  A.samraema(); A.samraema(); await lotu();
+  assert.equal(sima.vistanir, fyrir, 'og ekki aftur');
+});
+test('238: notandi bætir við á hikstandi tæki: AÐEINS nýi punkturinn fer upp — gömlu staðbundnu eintökin ekki', async () => {
+  const srv = thjonn();
+  const sima = hikstandiVaktlisti(srv);
+  const A = vaktlisti(sima);
+  A.addWatch({ title: 'Nýr punktur núna' });
+  await lotu();
+  const lyklar = Object.keys(srv.settings.adstod_watchlist);
+  assert.equal(lyklar.length, 3, 'w1, w2 og nýi');
+  assert.equal(srv.settings.adstod_watchlist.w1.title, 'NYR texti úr tölvu', 'w1 ósnert');
+  assert.equal(srv.settings.adstod_watchlist.w2, null, 'w2 ósnert');
+  assert.equal(srv.settings.adstod_watchlist[lyklar.find((k) => k !== 'w1' && k !== 'w2')].title, 'Nýr punktur núna');
+  assert.equal(sima.localStorage.getItem('adstod_watchlist_pending_v1'), null, 'kvittað út þegar þjónninn tók við');
+});
+test('238: bíðandi breyting lifir endurræsingu tækisins (varanlegt mengi) og fer upp þegar lesturinn er staðfestur', async () => {
+  const srv = thjonn();
+  const sima = taeki(srv, { nettengt: false });
+  const A = vaktlisti(sima);
+  const p = A.addWatch({ title: 'Skráð án nets' });
+  await lotu();
+  assert.ok(JSON.parse(sima.localStorage.getItem('adstod_watchlist_pending_v1'))[p.id], 'bíður í localStorage');
+  assert.equal(sima.vistanir, 1, 'ein tilraun, mistókst');
+  // „endurræsing": nýtt eintak af patchinum á sama localStorage; netið er komið en lesturinn er ekki staðfestur enn
+  sima.nettengt = true;
+  const A2 = vaktlisti(sima);
+  A2.samraema(); await lotu();
+  assert.equal(sima.vistanir, 1, 'óstaðfestur lestur → ekkert sent');
+  sima.saekja(); await lotu();
+  assert.equal(srv.settings.adstod_watchlist[p.id].title, 'Skráð án nets');
+  assert.equal(sima.localStorage.getItem('adstod_watchlist_pending_v1'), null);
+});
+test('238: eyðing án nets lifnar ekki við þegar þjónninn á punktinn enn — hún fer upp sem null', async () => {
+  const srv = thjonn();
+  const tolva = taeki(srv), sima = taeki(srv);
+  const B = vaktlisti(tolva), A = vaktlisti(sima);
+  const p = B.addWatch({ title: 'Á að hverfa' });
+  await lotu(); sima.saekja();
+  assert.deepEqual(ids(A.loadWatch()), ['Á að hverfa']);
+  sima.nettengt = false;
+  A.removeWatch(p.id);
+  await lotu();
+  assert.deepEqual(ids(A.loadWatch()), []);
+  assert.ok(srv.settings.adstod_watchlist[p.id] && srv.settings.adstod_watchlist[p.id].title, 'þjónninn á hann enn (eyðingin komst ekki upp)');
+  sima.nettengt = true; sima.saekja(); await lotu();
+  assert.deepEqual(ids(A.loadWatch()), [], 'lifnaði ekki við');
+  assert.equal(srv.settings.adstod_watchlist[p.id], null, 'eyðingin fór upp');
+});
+test('238: nýrri útgáfa annars tækis vinnur bíðandi breytingu á sama punkti', async () => {
+  const srv = thjonn();
+  const sima = taeki(srv, { nettengt: false });
+  const A = vaktlisti(sima);
+  const p = A.addWatch({ title: 'Staðbundin útgáfa' });
+  await lotu();
+  srv.settings.adstod_watchlist = { [p.id]: Object.assign({}, J(p), { title: 'Nýrri útgáfa úr tölvu', ts: Date.now() + 60000 }) };
+  sima.nettengt = true; sima.saekja(); await lotu();
+  assert.equal(srv.settings.adstod_watchlist[p.id].title, 'Nýrri útgáfa úr tölvu', 'ekki yfirskrifað');
+  assert.deepEqual(ids(A.loadWatch()), ['Nýrri útgáfa úr tölvu']);
+  assert.equal(sima.localStorage.getItem('adstod_watchlist_pending_v1'), null, 'biðin féll');
+});
+
+test('238: bíðandi punktur sem þjónninn á þegar (sama ts, lyklar í annarri röð eins og jsonb skilar) er kvittaður út — ekki sendur aftur', async () => {
+  const srv = thjonn();
+  const sima = taeki(srv, { nettengt: false });
+  const A = vaktlisti(sima);
+  const p = A.addWatch({ title: 'Komst upp um biðröð vistunar' });
+  await lotu();
+  const ts = JSON.parse(sima.localStorage.getItem('adstod_watchlist_pending_v1'))[p.id];
+  const endurrodud = {}; Object.keys(J(p)).reverse().forEach((k) => { endurrodud[k] = p[k]; }); endurrodud.ts = ts;
+  srv.settings.adstod_watchlist = { [p.id]: endurrodud };   // biðröð AppSettings sendi það á meðan
+  sima.nettengt = true; sima.saekja(); await lotu();
+  assert.equal(sima.vistanir, 1, 'ekkert nýtt skrif');
+  assert.equal(sima.localStorage.getItem('adstod_watchlist_pending_v1'), null);
+});
+
+test('PROOF 103: tæki með misheppnaðan lestur sendir ekki gamla athugasemd (p=0) yfir nýrri texta annars tækis', async () => {
+  for (const gamall of [false, true]) {
+    const srv = thjonn();
+    srv.settings.verkstaedi_linunotur = { 'SN-1': { t: 'NYR texti úr tölvu', ts: 2000 } };
+    const sima = taeki(srv, { ls: { '_wra_line_note_SN-1': JSON.stringify({ t: 'gamall texti', p: 0 }) }, lesturStadfestur: false });
+    sima.view = {};
+    if (gamall) delete sima.AppSettings.serverRead;
+    const A = linunotur(sima);
+    A.linuFlytja(); await lotu();
+    assert.equal(sima.vistanir, 0, 'ekkert skrif');
+    assert.equal(srv.settings.verkstaedi_linunotur['SN-1'].t, 'NYR texti úr tölvu');
+  }
+});
+test('103: p=0 er aldrei sent aftur — jafnvel með staðfestum lestri og yfirliti sem hefur ekki raðnúmerið', async () => {
+  const srv = thjonn();
+  const sima = taeki(srv, { ls: { '_wra_line_note_SN-1': JSON.stringify({ t: 'komið upp áður', p: 0 }) } });
+  const A = linunotur(sima);
+  A.linuFlytja(); await lotu();
+  assert.equal(sima.vistanir, 0);
+  assert.equal(srv.settings.verkstaedi_linunotur, undefined);
+});
+test('103: gömul staðbundin athugasemd bíður staðfests lesturs og flyst svo', async () => {
+  const srv = thjonn();
+  const sima = taeki(srv, { ls: { '_wra_line_note_SN-9': 'gamalt: skipta um ventil' }, lesturStadfestur: false });
+  const A = linunotur(sima);
+  A.linuFlytja(); await lotu();
+  assert.equal(sima.vistanir, 0, 'óstaðfestur lestur → ekkert sent');
+  assert.equal(A.linuNota('SN-9'), 'gamalt: skipta um ventil', 'sést samt í tækinu');
+  sima.saekja(); A.linuFlytja(); await lotu();
+  assert.equal(srv.settings.verkstaedi_linunotur['SN-9'].t, 'gamalt: skipta um ventil');
+});
+test('103: gamall staðbundinn texti yfirskrifar ekki athugasemd sem þjónninn á — hún helst og gamli textinn bætist aftan við', async () => {
+  const srv = thjonn();
+  srv.settings.verkstaedi_linunotur = { 'SN-9': { t: 'frá tölvunni', ts: 5000 } };
+  const sima = taeki(srv, { ls: { '_wra_line_note_SN-9': 'gamalt úr síma' } });
+  const A = linunotur(sima);
+  A.linuFlytja(); await lotu();
+  assert.equal(srv.settings.verkstaedi_linunotur['SN-9'].t, 'frá tölvunni\n\ngamalt úr síma');
+  assert.equal(A.linuNota('SN-9'), 'frá tölvunni\n\ngamalt úr síma');
+  const fyrir = sima.vistanir;
+  A.linuFlytja(); await lotu();
+  assert.equal(sima.vistanir, fyrir, 'ekki aftur');
+});
+test('103: gamall texti sem þjónninn á þegar (eins eða innifalinn) er ekki sendur', async () => {
+  const srv = thjonn();
+  srv.settings.verkstaedi_linunotur = { 'SN-9': { t: 'a\n\nb', ts: 5000 } };
+  const sima = taeki(srv, { ls: { '_wra_line_note_SN-9': 'b' } });
+  const A = linunotur(sima);
+  A.linuFlytja(); await lotu();
+  assert.equal(sima.vistanir, 0);
+  assert.equal(A.linuNota('SN-9'), 'a\n\nb');
+});
+test('103: texti sem komst ekki upp (p=1) bíður staðfests lesturs og fer svo upp með tímanum sem notandinn skrifaði hann', async () => {
+  const srv = thjonn();
+  const sima = taeki(srv, { nettengt: false });
+  const A = linunotur(sima);
+  const fyrir = Date.now();
+  assert.equal(await A.linuVista('SN-1', 'skrifað án nets'), false);
+  sima.nettengt = true;                              // net komið, lestur ekki staðfestur enn
+  A.linuFlytja(); await lotu();
+  assert.equal(sima.vistanir, 1, 'bara fyrsta tilraunin');
+  assert.equal(srv.settings.verkstaedi_linunotur, undefined);
+  sima.saekja(); A.linuFlytja(); await lotu();
+  assert.equal(srv.settings.verkstaedi_linunotur['SN-1'].t, 'skrifað án nets');
+  assert.ok(srv.settings.verkstaedi_linunotur['SN-1'].ts >= fyrir && srv.settings.verkstaedi_linunotur['SN-1'].ts <= Date.now(), 'ts = skrifað, ekki sent');
+  assert.equal(JSON.parse(sima.localStorage.getItem('_wra_line_note_SN-1')).p, 0);
+});
+test('103: kvittun fyrir eldri texta yfirskrifar ekki nýrri texta sem notandinn skrifaði á meðan sending var á lofti', async () => {
+  const srv = thjonn();
+  const sima = taeki(srv);
+  const upphaflegt = sima.AppSettings.save;
+  let sleppa;
+  sima.AppSettings.save = (patch) => new Promise((r) => { sleppa = () => r(upphaflegt(patch)); });
+  const A = linunotur(sima);
+  const fyrri = A.linuVista('SN-1', 'fyrri');        // á lofti
+  sima.localStorage.setItem('_wra_line_note_SN-1', JSON.stringify({ t: 'nýrri', p: 1, ts: Date.now() + 5 }));   // notandinn skrifar aftur
+  sleppa(); await fyrri; await lotu();
+  const l = JSON.parse(sima.localStorage.getItem('_wra_line_note_SN-1'));
+  assert.equal(l.t, 'nýrri');
+  assert.equal(l.p, 1, 'og enn bíðandi — ekki merkt komið upp');
 });

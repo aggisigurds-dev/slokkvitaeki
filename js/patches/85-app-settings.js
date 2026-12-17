@@ -167,6 +167,10 @@
     _settings = deepMerge(JSON.parse(JSON.stringify(DEFAULTS)), _cached);
   }
   let _loaded = false;
+  // 17.12.2026 (rýni b55-hradi): `_loaded` er líka true eftir MISHEPPNAÐAN lestur (villa, RLS, DB ekki tilbúið) og þá er `_settings`
+  // bara skyndiminni/DEFAULTS. `_serverRead` verður aðeins true í greininni þar sem þjónninn SKILAÐI stillingum. Sá sem ber
+  // staðbundin gögn saman við þetta minni og sendir upp það sem „vantar" (238, 103) verður að spyrja um þetta, ekki isLoaded().
+  let _serverRead = false;
   const _listeners = [];
 
   function deepMerge(target, src) {
@@ -244,6 +248,7 @@
         // vistun lenti á meðan sóknin var á lofti → svarið gæti verið eldra en minnið. Sækja einu sinni aftur.
         if (kynslodVidUpphaf !== _kynslod && !endurtekid) return _loadInner(_kynslod, true);
         _settings = deepMerge(JSON.parse(JSON.stringify(DEFAULTS)), r.data.settings);
+        _serverRead = true;
         // Cache the freshly-loaded settings so the next page load can paint
         // with real values immediately instead of defaults.
         writeCache(r.data.settings);
@@ -563,6 +568,7 @@
     fmtPrice, fmtDate,
     defaults: DEFAULTS,
     isLoaded: () => _loaded,
+    serverRead: () => _serverRead,   // true = þjónninn skilaði stillingum í þessari síðuhleðslu (isLoaded() segir það EKKI)
     version: 'v2'
   };
 

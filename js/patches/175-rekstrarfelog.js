@@ -124,13 +124,18 @@
     return out;
   }
 
+  // ↻ Uppfæra (rýni 17.12.2026): sameiginlegi listinn (114) getur verið allt að 30 sek. gamall — hnappurinn sem lofar „Uppfært úr
+  // gagnagrunni" má ekki fá hann. Smellur setur stimpil (ms) og fyrirtaekiIn sleppir listanum þar til hann rennur út; 35 sek. >
+  // 30 sek. líftími listans, svo hvorki þessi sókn né endurtekning eftir bilun (ensureLiveRF reynir allt að þrisvar) les gamalt svar.
+  var _frBeinSokn = 0;
+  function frKrefjastFersks(){ _frBeinSokn = Date.now() + 35000; }
   // 17.12.2026 (verk 4a578011, ein sókn per töflu): staðir félaganna voru sóttir í allt að sex litlum köllum á fyrirtaeki
   // (customer_base_id IN … og kennitala IN …, 80 í hverju) við HVERJA ræsingu — á sömu töflu og leitarlisti Sölu (114) sækir
   // í fullu lagi nokkrum hundruðum millisekúndna fyrr. Listinn ber allar súlurnar og sömu síu (deleted_at IS NULL), svo svarið
   // er síað hér og skilar nákvæmlega sömu röðum. Ekkert sameiginlegt til (eða listinn tómur/mjór) → sama sókn og áður.
   async function fyrirtaekiIn(SB, cols, column, ids, tweak){
     try {
-      if (window.LeitarFyrirtaekiSia && ids && ids.length) {
+      if (window.LeitarFyrirtaekiSia && ids && ids.length && Date.now() >= _frBeinSokn) {
         var set = {};
         ids.forEach(function(x){ set[String(x)] = 1; });
         var deilt = await window.LeitarFyrirtaekiSia(function(r){ return r[column] != null && set[String(r[column])] === 1; },
@@ -1813,6 +1818,7 @@
     if(refBtn) refBtn.addEventListener('click', async function(){
       refBtn.disabled=true; var old=refBtn.textContent; refBtn.textContent='↻ Sæki…';
       invalidateBru(); invalidateEquip();
+      frKrefjastFersks();   // sækja fyrirtaeki beint — ekki úr sameiginlega leitarlistanum (114, allt að 30 sek. gamall)
       _liveRF=null; _liveRFPromise=null; _liveTries=0;
       try{ await ensureLiveRF(); }catch(e){}
       await renderView();

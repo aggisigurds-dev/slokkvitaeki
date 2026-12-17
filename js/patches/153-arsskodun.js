@@ -1269,11 +1269,13 @@
     var minni = await urMinni();
     if (minni) {
       const byFid = {};
+      let nullFkMinni = 0;   // sama yfirborð og netskönnunin hér að neðan: virk tæki án starfsstöðvar-FK
       minni.forEach(u => {
         if (taekiUrNotkun(u.status)) return;
-        if (u.fyrirtaeki_id == null) return;
+        if (u.fyrirtaeki_id == null) { nullFkMinni++; return; }
         (byFid[u.fyrirtaeki_id] = byFid[u.fyrirtaeki_id] || []).push(u);
       });
+      if (nullFkMinni > 0) { try { if (window.logProblem) window.logProblem('uttaeki_null_fid', nullFkMinni + ' virk tæki án starfsstöðvar-FK — teljast á engum stað (bíða tengingar)', { fingerprint: 'uttaeki_null_fid' }); } catch (_) {} }
       return byFid;
     }
     const byFid = {};

@@ -425,11 +425,20 @@
     target.appendChild(wrap);
   }
 
-  // ── Athugasemdir á verkbeiðnar-tæki sem eru ekki í uttaeki: á þjóninum, ekki bara í þessum vafra ─────────────────────────────
+  // ── Athugasemdir á verkbeiðnar-tæki sem eru ekki í uttaeki: á þjóninum, ekki bara í þessum vafra ────────────────────────────
   // Verk 840ed3ce (17.12.2026): textinn bjó AÐEINS í localStorage („vistuð staðbundið") — athugasemd sem verkstæðismaður skrifaði í
   // einni tölvunni sást ekki í hinum og fór með vafranum. Nú er hún á þjóninum: AppSettings `verkstaedi_linunotur` =
   // { <raðnúmer>: { t: texti, ts } } (kort eftir raðnúmeri, svo athugasemdir á ólíkum tækjum glata aldrei hver annarri).
-  // localStorage `_wra_line_note_<raðnúmer>` er áfram skyndiminni ({ t, p }: p=1 merkir texta sem komst ekki upp).
+  // localStorage `_wra_line_note_<raðnúmer>` er áfram skyndiminni ({ t, p, ts }: p=1 merkir texta sem notandinn skrifaði hér og komst
+  // ekki upp; ts = hvenær hann skrifaði hann).
+  //
+  // RÝNI 17.12.2026 (CUTS-A-WIRE): fyrsta útgáfan sendi upp hverja staðbundna athugasemd sem „vantaði" í yfirlitið (p=0 og
+  // `!m[serial]`) við hleðslu og við hverja stillingabreytingu. AppSettings.isLoaded() er true líka eftir misheppnaðan lestur, svo
+  // tæki með tómt yfirlit yfirskrifaði NÝRRI athugasemd annars tækis með gamalli. Nú fer AÐEINS þetta upp af sjálfu sér:
+  //   · p=1 — texti sem notandinn skrifaði hér og komst ekki upp (eftir STAÐFESTAN lestur þjónsins, AppSettings.serverRead());
+  //   · gamall staðbundinn texti (hreinn texti, frá því fyrir samstillingu) — líka aðeins eftir staðfestan lestur, og hann fer
+  //     ALDREI yfir athugasemd sem þjónninn á: hún helst og gamli textinn bætist aftan við (ekkert tapast).
+  // p=0 (komið upp) er aldrei sent aftur, sama hvað yfirlitið segir.
   const LINU_SRV = 'verkstaedi_linunotur';
   function linuSrv(serial) {
     try {
@@ -439,50 +448,67 @@
     } catch (_) { return null; }
   }
   const LINU_LS = '_wra_line_note_';
-  // Skyndiminni þessa vafra: { t, p } — p=1: textinn er ekki kominn á þjóninn. Eldri færslur (hreinn texti) teljast „ekki komnar upp".
+  // Skyndiminni þessa vafra: { t, p, g, ts } — p=1: skrifað hér og ekki komið upp; g=1: eldri færsla (hreinn texti) sem aldrei var send.
   function linuStadbundin(serial) {
     let raw = null;
     try { raw = localStorage.getItem(LINU_LS + serial); } catch (_) {}
-    if (!raw) return { t: '', p: 0 };
-    if (raw.charAt(0) === '{') { try { const o = JSON.parse(raw); if (o && typeof o.t === 'string') return { t: o.t, p: o.p ? 1 : 0 }; } catch (_) {} }
-    return { t: raw, p: 1 };
+    if (!raw) return { t: '', p: 0, g: 0, ts: 0 };
+    if (raw.charAt(0) === '{') { try { const o = JSON.parse(raw); if (o && typeof o.t === 'string') return { t: o.t, p: o.p ? 1 : 0, g: 0, ts: +o.ts || 0 }; } catch (_) {} }
+    return { t: raw, p: 0, g: 1, ts: 0 };
   }
-  function linuSetjaStadbundna(serial, t, p) { try { localStorage.setItem(LINU_LS + serial, JSON.stringify({ t: t, p: p ? 1 : 0 })); } catch (_) {} }
-  // Texti athugasemdarinnar: þjónninn ræður nema þessi vafri eigi texta sem ekki komst upp.
+  function linuSetjaStadbundna(serial, t, p, ts) { try { localStorage.setItem(LINU_LS + serial, JSON.stringify({ t: t, p: p ? 1 : 0, ts: ts || 0 })); } catch (_) {} }
+  // Merkir texta sem komst upp — en aðeins ef staðbundna færslan er enn sú sem var send (notandinn gæti hafa skrifað nýrri á meðan).
+  function linuKvitta(serial, sentur, nytt, ts) {
+    if (linuStadbundin(serial).t === sentur) linuSetjaStadbundna(serial, nytt, 0, ts);
+  }
+  // Texti athugasemdarinnar: þjónninn ræður nema þessi vafri eigi texta sem ekki komst upp (eða eldri texta sem bíður flutnings).
   function linuNota(serial) {
     const f = linuSrv(serial), l = linuStadbundin(serial);
-    if (f && !l.p) return f.t;
+    if (f && !l.p && !l.g) return f.t;
     return l.t || (f ? f.t : '');
   }
   function linuVista(serial, texti) {
-    linuSetjaStadbundna(serial, texti, 1);
+    const ts = Date.now();
+    linuSetjaStadbundna(serial, texti, 1, ts);
     const AS = window.AppSettings;
     if (!(AS && AS.save && AS.isLoaded && AS.isLoaded())) return Promise.resolve(false);
-    const p = {}; p[LINU_SRV] = {}; p[LINU_SRV][serial] = { t: texti, ts: Date.now() };
+    const p = {}; p[LINU_SRV] = {}; p[LINU_SRV][serial] = { t: texti, ts: ts };
     return Promise.resolve(AS.save(p)).then(ok => {
       if (ok === false) return false;
-      linuSetjaStadbundna(serial, texti, 0);
+      linuKvitta(serial, texti, texti, ts);
       return true;
     }, () => false);
   }
-  // Texti sem bíður (eða er til aðeins hér) fer upp þegar AppSettings er til — gamlar staðbundnar athugasemdir flytjast þannig líka.
+  // Texti sem bíður fer upp þegar lestur þjónsins er STAÐFESTUR — ekki fyrr, því án hans veit tækið ekki hvað þjónninn á.
   function linuFlytja() {
     try {
       const AS = window.AppSettings;
       if (!AS || !AS.save || !AS.isLoaded || !AS.isLoaded()) return;
-      const m = (AS.path && AS.path(LINU_SRV)) || {};
-      const upp = {};
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i) || '';
-        if (k.indexOf(LINU_LS) !== 0) continue;
+      if (!(AS.serverRead && AS.serverRead())) return;
+      const upp = {}, adur = {}, lyklar = [];
+      for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i) || ''; if (k.indexOf(LINU_LS) === 0) lyklar.push(k); }
+      lyklar.forEach(k => {
         const serial = k.slice(LINU_LS.length), l = linuStadbundin(serial);
-        if (l.t && (l.p || !m[serial])) upp[serial] = { t: l.t, ts: Date.now() };
-      }
+        if (!l.t || !(l.p || l.g)) return;                       // komið upp (p=0): aldrei sent aftur
+        const f = linuSrv(serial);
+        if (l.p) {                                                // skrifað hér og ekki staðfest af þjóninum
+          if (f && f.t === l.t) { linuSetjaStadbundna(serial, l.t, 0, l.ts); return; }
+          upp[serial] = { t: l.t, ts: l.ts || Date.now() };
+        } else if (!f) {                                          // gamall texti, þjónninn á ekkert → flytja
+          upp[serial] = { t: l.t, ts: Date.now() };
+        } else if (f.t === l.t || f.t.indexOf(l.t) >= 0) {        // þjónninn á hann þegar
+          linuSetjaStadbundna(serial, f.t, 0, +f.ts || 0); return;
+        } else {                                                  // þjónninn á ANNAN texta → hann helst, gamli bætist aftan við
+          upp[serial] = { t: f.t + '\n\n' + l.t, ts: Date.now() };
+        }
+        adur[serial] = l.t;
+      });
       if (!Object.keys(upp).length) return;
       const p = {}; p[LINU_SRV] = upp;
-      Promise.resolve(AS.save(p)).then(ok => { if (ok !== false) Object.keys(upp).forEach(sn => linuSetjaStadbundna(sn, upp[sn].t, 0)); }, () => {});
+      Promise.resolve(AS.save(p)).then(ok => { if (ok !== false) Object.keys(upp).forEach(sn => linuKvitta(sn, adur[sn], upp[sn].t, upp[sn].ts)); }, () => {});
     } catch (_) {}
   }
+
   (function linuTengja() {
     const AS = window.AppSettings;
     if (!AS || !AS.onChange) { setTimeout(linuTengja, 700); return; }

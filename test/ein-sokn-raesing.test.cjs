@@ -114,7 +114,7 @@ function umhverfi175(sia) {
   const ctx = { window: { LeitarFyrirtaekiSia: sia }, console: { log() {}, warn() {} }, String, Object, Array };
   ctx.fetchAllIn = async (SB, tafla, cols, dalkur, ids) => { kall.push({ tafla, dalkur, ids }); return [{ id: 999, uppruni: 'netid' }]; };
   vm.createContext(ctx);
-  vm.runInContext(blokk(les('js/patches/175-rekstrarfelog.js'), '  async function fyrirtaekiIn(', '  // ---- inline SVG icons') + ';this.fyrirtaekiIn=fyrirtaekiIn;', ctx);
+  vm.runInContext(blokk(les('js/patches/175-rekstrarfelog.js'), '  var _frBeinSokn = 0;', '  // ---- inline SVG icons') + ';this.fyrirtaekiIn=fyrirtaekiIn;', ctx);
   return { ctx, kall };
 }
 const SITECOLS = 'id,nafn,kennitala,heimilisfang,netfang,simi,customer_base_id,bokunarnumer,stadur_nr,plan_note,er_i_thjonustu';
