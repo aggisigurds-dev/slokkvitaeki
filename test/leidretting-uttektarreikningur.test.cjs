@@ -284,6 +284,8 @@ test('skoðunarárið fylgir: 233 (PDF), 516 → 168 (ný skýrsla)', () => {
 test('útgáfumerki hækkuð á breyttu skránum', () => {
   const h = les('index.html');
   for (const f of ['142-sale-editor', '166-krofu-yfirlit', '168-company-inspection-report', '233-uttekt-pdf-autosave', '254-receipt-sender', '369-krofu-vinnugluggi', '516-skyrsla-solu', '517-reikningur-solu']) {
-    assert.match(h, new RegExp('js/patches/' + f + '\\.js\\?v=20261216bry'), f);
+    // 17.12.2026: 142, 166 og 516 fengu nýtt merki með „Breyta reikningi" (580) — hér dugar að merkið sé frá 16.12. eða síðar (ekki eldra).
+    const m = new RegExp('js/patches/' + f + '\\.js\\?v=(\\d{8})\\w*').exec(h);
+    assert.ok(m && m[1] >= '20261216', f + ' ber gamalt útgáfumerki');
   }
 });

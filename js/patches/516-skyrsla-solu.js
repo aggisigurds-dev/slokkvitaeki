@@ -70,7 +70,8 @@
           'Gamla skýrslan er ekki snert — hún er merkt „leyst af hólmi" og fylgir ekki framar.'
         : (opts.texti || 'Þetta var önnur úttekt ársins.') + '\n\n' + (sk ? 'Skýrslan sem fylgir núna er frá ' + (sk.dags || '?') + '. ' : '') +
           'Búa til NÝJA úttektarskýrslu svo hún stemmi við nýja reikninginn? Gamla skýrslan er ekki snert — hún er merkt „leyst af hólmi".';
-      const ok = (window.Confirm && Confirm.show) ? await Confirm.show(msg, { okText: 'Búa til skýrslu', cancelText: 'Seinna' }) : window.confirm(msg);
+      // 17.12.2026 (580 „Breyta reikningi"): Agnar hefur þegar staðfest alla röðina, þar á meðal nýja skýrslu — engin önnur spurning.
+      const ok = (opts && opts.anSpurningar) ? true : ((window.Confirm && Confirm.show) ? await Confirm.show(msg, { okText: 'Búa til skýrslu', cancelText: 'Seinna' }) : window.confirm(msg));
       if (ok) endurnyja(j.customer_id, { astaeda: astaeda || 'breyting' }).catch((e) => { try { window.logProblem && logProblem('skyrsla_endurnyjun_brast', String(saleId) + ': ' + String((e && e.message) || e).slice(0, 120)); } catch (_) {} });
       else if (window.Toast && Toast.show) Toast.show('⚠ Mundu nýja úttektarskýrslu áður en krafan er send — sending með rangri skýrslu stöðvast.');
       return j;
@@ -80,7 +81,8 @@
   }
 
   // 142 sendir 'sale-edited' eftir hverja vistun í ritlinum (Vista breytingar / Vista sem drög / Klára sölu).
-  document.addEventListener('sale-edited', (e) => { const d = e && e.detail; if (d && d.id) eftirBreytingu(d.id, 'ritill'); });
+  // 580: `ekkiSkyrsla` = röðin „Breyta reikningi" hefur þegar séð um skýrsluna; `anSpurningar` = ritill í breytingahami (staðfest fyrir fram).
+  document.addEventListener('sale-edited', (e) => { const d = e && e.detail; if (d && d.id && !d.ekkiSkyrsla) eftirBreytingu(d.id, 'ritill', { anSpurningar: !!d.anSpurningar }); });
   // Aðrar leiðir mega senda 'sala-breytt' { id, astaeda } — sama meðhöndlun.
   document.addEventListener('sala-breytt', (e) => { const d = e && e.detail; if (d && d.id) eftirBreytingu(d.id, d.astaeda || 'breyting'); });
 

@@ -254,7 +254,8 @@ test('142: „sale-edited" ber auðkenni sölunnar (close() núllar _sale — á
   assert.ok(i > 0, 'auðkennið lesið');
   const eftir = k.slice(i, i + 700);
   assert.ok(eftir.indexOf('close();') > 0 && eftir.indexOf('close();') < eftir.indexOf("new CustomEvent('sale-edited'"), 'lesið á undan close()');
-  assert.match(eftir, /new CustomEvent\('sale-edited', \{ detail: \{ id: _vistadId, finalize \} \}\)/);
+  // 17.12.2026 (580): atburðurinn ber líka `anSpurningar` (breytingahamur: staðfest fyrir fram → ný skýrsla án spurningar).
+  assert.match(eftir, /new CustomEvent\('sale-edited', \{ detail: \{ id: _vistadId, finalize, anSpurningar: _hamur \} \}\)/);
 });
 test('516: kt EÐA nafn eitt og sér (nýr greiðandi) truflar ekki — engin spurning eftir Vista', async () => {
   const v = vafri(athSvar({ skyrsla: { stemmir: false, stodvar: false, misraemi: [{ svid: 'kt', stodvar: false, texti: 'x' }], lysing: {} } }), true);

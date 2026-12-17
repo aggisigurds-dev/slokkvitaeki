@@ -684,7 +684,25 @@
     };
   }
 
-  window.CreditInvoice = { open: openCreditDialog, openEdit: openCreditEditDialog, print: printCreditNote };
+  // ── Fullt kredit án glugga (17.12.2026, „Breyta reikningi" — 580) ────────────────────────────
+  // „Staðfesta breytingu" á leiðréttingu þarf að kreditfæra gamla reikninginn í EINNI röð með afturköllun og nýjum reikningi,
+  // án þess að opna kreditgluggann. Hér er EIN lína: sama createCreditNote og glugginn notar, með ÖLLUM línum sölunnar (fullt kredit).
+  // Kallandinn (580) afturkallar kröfuna í Payday á undan og les til baka; createCreditNote kallar sjálft á afturköllun þegar krafan
+  // er enn skráð á móðurinni (afturkallaKrofuIPayday) og hún er þá ekki endurtekin. `solurRod` er HRÁ röð úr solur.
+  async function kreditFullt(solurRod, astaeda) {
+    if (!solurRod || !solurRod.id) throw new Error('Salan vantar');
+    if (solurRod.is_credit) throw new Error('Kredit á kredit');
+    const salan = {
+      id: solurRod.id, num: solurRod.num, customer: solurRod.customer_nafn || '', customer_id: solurRod.customer_id,
+      customer_kt: solurRod.customer_kt || null, customer_base_id: solurRod.customer_base_id || null,
+      total: +(solurRod.samtals || 0), ex: +(solurRod.upphaed_an_vsk || 0), vsk: +(solurRod.vsk_upphaed || 0),
+      lines: Array.isArray(solurRod.linur) ? solurRod.linur : [], payment: solurRod.greitt_med
+    };
+    if (!salan.lines.length) throw new Error('Salan hefur engar línur til að kreditfæra');
+    return createCreditNote(salan, salan.lines.map(l => ({ ...l })), astaeda || '');
+  }
+
+  window.CreditInvoice = { open: openCreditDialog, openEdit: openCreditEditDialog, print: printCreditNote, kreditFullt };
   console.log('[credit-invoice] installed');
 })();
 /* === END CREDIT INVOICE === */
