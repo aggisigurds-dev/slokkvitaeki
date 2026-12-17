@@ -617,7 +617,7 @@
       B+'.rf-gold{background:#fbf6eb;border-color:#eadcbd;box-shadow:none;color:#533b18}',
       B+'.rf-gold__l,'+B+'.rf-gold__s{color:#725825}',
       B+'.rf-gold__v{color:#493215}',
-      B+'.rf-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}',
+      B+'.rf-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}',
       B+'.rf-stat{min-width:0;padding:10px 13px;background:#f7f9fc;border:1px solid #dfe7f0;border-radius:9px;box-shadow:none}',
       B+'.rf-stat__l{color:#526983;letter-spacing:.045em;line-height:1.3}',
       B+'.rf-stat__v{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap;font:750 21px/1.2 "IBM Plex Sans",system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#193659}',
@@ -647,7 +647,23 @@
       B+'.rf-build-key{margin-top:9px;color:#526983;font-size:12px}',
       B+'.rf-build-key summary{cursor:pointer;font-weight:600;width:fit-content}',
       B+'.rf-build-key ul{margin:6px 0 0;padding-inline-start:19px;line-height:1.55}',
-      '@media(max-width:760px),(pointer:coarse) and (max-device-width:700px){'+B+'.rf-stats{grid-template-columns:repeat(2,minmax(0,1fr))}'+B+'.rf-bsearch{flex-basis:100%;margin-left:0}'+B+'.rf-goldrow,'+B+'.rf-gold{margin-left:0}}',
+      // ── Fínpússun (17.12.2026, verk 3fdb49ab) ──
+      // Síustikan: síur → leit (vex í lausa plássið) → aukastýringar í eigin hópi lengst til hægri.
+      B+'.rf-bsearch{margin-left:0;flex:1 1 200px;max-width:360px}',
+      B+'.rf-svctools{display:inline-flex;align-items:center;gap:7px;flex-wrap:wrap;margin-left:auto;padding-left:9px;border-left:1px solid rgba(120,140,170,.35)}',
+      // Tekjurnar eru aukareitur, ekki stöðumerki: afmarkaðar með skilum frá pillunum.
+      B+'.rf-goldrow{padding-left:10px;border-left:1px solid rgba(120,140,170,.35)}',
+      // Heiti eignar og næsta skoðun lesast fyrst í röðinni (ekki í dökka V4 — þar ræður 538/545 litnum).
+      '#view-rekstrarfelog:not([data-rf-thema="v4"]) .rf-buildings .rf-bname,#view-rekstrarfelog:not([data-rf-thema="v4"]) .rf-buildings .rf-bname a{color:#142c4b;font-weight:650}',
+      '#view-rekstrarfelog:not([data-rf-thema="v4"]) .rf-buildings .rf-next--ok{color:#193659;font-weight:600}',
+      // Þrjár stöður: tómur listi (með aðgerð), engin leitarniðurstaða (með „Hreinsa leit"), hleðsla/villa (P — utan flipans).
+      B+'.rf-build-empty .rf-build-empty-add{margin-top:12px}',
+      B+'.rf-nores-clear{margin-left:6px;min-height:30px;padding:4px 11px;border:1px solid #d4dfec;border-radius:7px;background:#fff;color:#193b62;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}',
+      B+'.rf-nores-clear:hover{background:#edf3fa}',
+      B+'.rf-nores{color:#526983}',
+      P+'.rf-build-loading{padding:18px 16px;color:#526983;font-size:13px}',
+      P+'.rf-build-error{margin:12px 16px;padding:11px 14px;border:1px solid #f1d5da;border-left:4px solid #b91c1c;border-radius:8px;background:#fdf2f3;color:#8f1d2a;font-size:13px}',
+      '@media(max-width:760px),(pointer:coarse) and (max-device-width:700px){'+B+'.rf-stats{grid-template-columns:repeat(2,minmax(0,1fr))}'+B+'.rf-stat:last-child:nth-child(odd){grid-column:1/-1}'+B+'.rf-bsearch{flex-basis:100%;max-width:none;margin-left:0}'+B+'.rf-svctools{margin-left:0;padding-left:0;border-left:0}'+B+'.rf-goldrow,'+B+'.rf-gold{margin-left:0}'+B+'.rf-goldrow{padding-left:0;border-left:0;padding-top:8px;border-top:1px solid rgba(120,140,170,.35)}}',
       B+'.rf-tek__v{color:#193659}',
       B+'.rf-tek__lines>span{color:#526680}',
       // ── SPJÖLD (29.11.2026, Agnar: „bæta við card view með hverri eign"): sama tafla, ein bygging á hverju spjaldi.
@@ -2264,7 +2280,7 @@
   // eilífu ef eitthvað í samsetningunni kastaði (equip-index, skjalalisti,
   // gölluð byggingarröð). Nú: try/catch utan um allt + ↺ Reyna aftur.
   async function fillBody(body, name, info){
-    body.innerHTML='<div style="color:var(--ink4);font-size:13px">Hleð…</div>';
+    body.innerHTML='<div class="rf-build-loading" role="status" aria-live="polite">Hleð byggingum…</div>';
     try {
       // Always re-read live merge so an accordion opened on the seed snapshot
       // (4 Heimaleiga aliases) picks up all 15 sites once ensureLiveRF finishes.
@@ -2272,7 +2288,7 @@
       await _fillBodyInner(body, name, fresh);
     } catch (e) {
       console.warn('[rekstrarfelog] fillBody', e);
-      body.innerHTML='<div style="color:#b91c1c;font-size:13px;padding:6px 0">⚠ Villa við að hlaða: '+esc((e&&e.message)||String(e))+
+      body.innerHTML='<div class="rf-build-error" role="alert"><strong>⚠ Ekki tókst að hlaða byggingunum.</strong> '+esc((e&&e.message)||String(e))+
         ' <button class="_rf_retry" type="button" style="margin-left:8px;padding:4px 10px;border:1px solid var(--brd2);background:var(--surface);border-radius:6px;cursor:pointer;font:inherit;font-size:12px">↺ Reyna aftur</button></div>';
       var rb=body.querySelector('._rf_retry');
       if(rb) rb.onclick=function(){ fillBody(body,name,info); };
@@ -3042,7 +3058,7 @@
       : 'enginn reikningur · sumt byrjaði '+CURY;
     var goldHasAaetlun = !!(planFirm.aaetlun || unitEst || realN);
     var goldBox =
-      '<div class="rf-goldrow">'+
+      '<div class="rf-goldrow" role="group" aria-label="Tekjur og áætlaðar árstekjur">'+
         '<div class="rf-gold" title="Reikningar '+PREVY+' m. vsk — tómt ef félagið/staðir byrjuðu fyrst '+CURY+'.">'+
           '<div class="rf-gold__l">'+PREVY+' TEKJUR M. VSK</div>'+
           '<div class="rf-gold__v">'+_rfKr(invPrev)+'</div>'+
@@ -3067,7 +3083,7 @@
     var summary='<div class="rf-chiprow _ovr-totals">'+
       '<span class="rf-pill rf-pill--done">✓ '+n2026+' með úttekt</span>'+
       '<span class="rf-pill rf-pill--pending">⚠ '+nNeed+' vantar</span>'+
-      '<span class="rf-pill rf-pill--overdue">🔴 '+nOverdue+' liðin</span>'+
+      '<span class="rf-pill rf-pill--overdue" title="Byggingar með liðna skoðun">🔴 '+nOverdue+' liðin</span>'+
       goldBox+
       '</div>';
     // ── þjónusturofi + skýring + leit innan félagsins ─────────────────────────
@@ -3075,25 +3091,29 @@
     var svcBar='<div class="rf-svcbar"><div class="rf-svcrow">'+
       '<span class="rf-svclab">SÝNA</span>'+
       svcBtn('both','Bæði')+svcBtn('sl','🧯 Slökkvitæki')+svcBtn('br','🚨 Brunakerfi')+
-      '<span class="rf-svcsep"></span>'+
+      // 17.12.2026 (verk 3fdb49ab): leitin strax á eftir þjónustusíunum svo hún sjáist fyrst; aukastýringarnar
+      // (útvíkkun, prentun, spjöld, myndir) í eigin hópi til hægri sem vefst undir í þröngu.
+      '<span class="rf-bsearch">'+
+        '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#9aa3b5" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3"></path></svg>'+
+        '<input class="_rf_bq" aria-label="Leita að byggingu" placeholder="Leita að byggingu…">'+
+      '</span>'+
+      '<span class="rf-svctools">'+
       '<button type="button" class="rf-svcbtn _rf_expandall" title="Sýna/fela smáatriði allra bygginga í einu">'+(_state.spjold?'▾ Opna allar':'▸ Fela allar')+'</button>'+
       '<button type="button" class="rf-svcbtn _rf_printco" title="Prenta skýrslu fyrir þetta rekstrarfélag">🖨 Prenta</button>'+
       '<button type="button" class="rf-svcbtn _rf_spjold'+(_state.spjold?' is-on':'')+'" aria-pressed="'+(_state.spjold?'true':'false')+'" title="Ein bygging á hverju spjaldi — mynd, nafn, heimilisfang og staða. ▸ opnar smáatriðin.">Spjöld</button>'+
       '<button type="button" class="rf-svcbtn _rf_myndir'+(_state.myndir?' is-on':'')+'" aria-pressed="'+(_state.myndir?'true':'false')+'" title="Sýna húsmynd hverrar byggingar lengst til vinstri (eins og í Þjónustugátt)">Með myndum</button>'+
-      '<span class="rf-bsearch">'+
-        '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#9aa3b5" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3"></path></svg>'+
-        '<input class="_rf_bq" aria-label="Leita að byggingu" placeholder="Leita að byggingu…">'+
       '</span>'+
       '</div></div>';
     function statCard(cls,label,val,sub){
       return '<div class="rf-stat rf-stat--'+cls+'"><div class="rf-stat__l">'+label+'</div>'+
         '<div class="rf-stat__v">'+val+'<span class="rf-stat__s">'+esc(sub)+'</span></div></div>';
     }
+    // 17.12.2026 (verk 3fdb49ab): „SKOÐUN LIÐIN"-spjaldið endurtók 🔴-pilluna (sama nOverdue) og línan undir töflunni
+    // endurtók byggingafjöldann og skýrslutölurnar. Hver tala stendur nú á EINUM stað.
     var statsHtml='<div class="rf-stats">'+
       statCard('byg','BYGGINGAR',blds.length,'í yfirliti')+
       statCard('sl','🧯 SLÖKKVITÆKI',totSl,slDoneCur+' skýrslur '+CURY)+
       statCard('br','🚨 BRUNAKERFI',totBr,brDoneCur+' skýrslur '+CURY)+
-      statCard('od','SKOÐUN LIÐIN',nOverdue,'byggingar með liðna skoðun')+
       '</div>';
     var docs=[];
     try{ docs=(await listFirmDocs(name))||[]; }catch(e){ console.warn('[rekstrarfelog] docs',e); }
@@ -3187,7 +3207,8 @@
           '<button type="button" class="_rf_addb rf-build-add">+ Bæta við byggingu</button></div>'+
           summary + statsHtml + svcBar +
           '<div class="rf-tblwrap'+(blds.length?'':' rf-tblwrap--empty')+(_state.spjold?' rf-spjold':'')+'">'+
-          (blds.length?'':'<div class="rf-build-empty" role="status"><span aria-hidden="true">'+SVG.building+'</span><strong>Engar byggingar á skrá</strong><p>Bættu við byggingu til að halda utan um tæki og skoðanir.</p></div>')+
+          (blds.length?'':'<div class="rf-build-empty" role="status"><span aria-hidden="true">'+SVG.building+'</span><strong>Engar byggingar á skrá</strong><p>Bættu við byggingu til að halda utan um tæki og skoðanir.</p>'+
+            '<button type="button" class="rf-build-add rf-build-empty-add">+ Bæta við byggingu</button></div>')+
           '<div class="rf-tblscroll"><table class="rf-tbl">'+
           // fastar súlubreiddir (table-layout:fixed) — 02.12.2026: heimilisfang undir heiti,
           // stærri árskassar + 2025/2026 tekjudálkar. Summa ≈ 1280+ (sbr. min-width).
@@ -3210,13 +3231,12 @@
           '<th class="c" title="'+CURY+': komnir reikningar + áætlun úr '+PREVY+' á ókláruðum þjónustum">'+CURY+' tekjur</th>'+
           '<th>Næsta skoðun'+svcKey()+'</th>'+
           '<th></th></tr></thead><tbody>'+rows+
-          '<tr class="_rf_norow" style="display:none"><td colspan="8" class="rf-nores">Engin bygging passar við leitina.</td></tr>'+
+          '<tr class="_rf_norow" style="display:none"><td colspan="8" class="rf-nores" role="status">Engin bygging passar við „<span class="_rf_noq"></span>“. '+
+            '<button type="button" class="_rf_bqclear rf-nores-clear">Hreinsa leit</button></td></tr>'+
           '</tbody></table></div>'+
-          '<div class="rf-tblfoot"><span><b>'+blds.length+'</b> byggingar'+
-            (showSl?' · <b style="color:#1f9d57">'+slDoneCur+'</b> slökkvitækjaskýrslur '+CURY:'')+
-            (showBr?' · <b style="color:#c0241f">'+brDoneCur+'</b> brunakerfisskýrslur '+CURY:'')+
-            (showBr?' · <b>'+nBruSvc+'</b> í brunakerfisþjónustu':'')+
-          '</span></div></div>'+
+          // Línan undir töflunni ber aðeins það sem stendur hvergi annars staðar (fjöldi í brunakerfisþjónustu).
+          (showBr?'<div class="rf-tblfoot"><span><b>'+nBruSvc+'</b> byggingar í brunakerfisþjónustu</span></div>':'')+
+          '</div>'+
           (blds.length?'<details class="rf-build-key"><summary>Skýringar á skoðunartáknum</summary><ul>'+
             '<li>Tæki efst, brunakerfi neðst. Smelltu á virkt merki til að opna skýrslu.</li>'+
             '<li>Grænn punktur merkir skýrslu á skrá. Blár punktur merkir paraðan reikning.</li>'+
@@ -3335,6 +3355,13 @@
         if(ok) hits++;
       });
       if(none) none.style.display = hits || !blds.length ? 'none' : '';
+      var noq=body.querySelector('._rf_noq'); if(noq) noq.textContent=(bq.value||'').trim();
+    });
+    // „Hreinsa leit" í auðu leitarniðurstöðunni: tæmir reitinn og sýnir allar raðir aftur.
+    var bqClear=body.querySelector('._rf_bqclear');
+    if(bq && bqClear) bqClear.addEventListener('click', function(e){
+      e.preventDefault(); e.stopPropagation();
+      bq.value=''; bq.dispatchEvent(new Event('input')); bq.focus();
     });
 
     // wire building -> company record
@@ -3465,6 +3492,9 @@
       info.buildings = d[name].buildings;
       fillBody(body, name, info);
     });
+    // Tómur listi: hnappurinn í tóma reitnum keyrir SAMA „+ Bæta við byggingu" og hausinn (engin önnur skrifleið).
+    var addEmpty = body.querySelector('.rf-build-empty-add');
+    if (addB && addEmpty) addEmpty.addEventListener('click', function(e){ e.preventDefault(); addB.click(); });
     // ✏️ Breyta byggingu: nafn / kt / heimilisfang / HANDFEST fyrirtækja-tenging
     // (b.co_id — trompar alla sjálfvirka uppflettingu, sjá companyForBld).
     body.querySelectorAll('._rf_editb').forEach(function(x){
