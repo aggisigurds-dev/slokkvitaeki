@@ -126,6 +126,12 @@ Reglur:
 
 Staðan 18.11.2026 eftir lestrarferð: **60 af 72** gátt-erindum bera póst, 433 tengingar, 0 árekstrar. Benna 13/13, Center Hótel 14/14, Heimaleiga 22/23, Nesdekk 5/7. Ótengd eftir: tvö innri Nesdekk-mál (#1675, #1676, enginn póstur til), tvö prófunarerindi Reita, og sex Heimaleigu-mál um kröfur/reikninga frá Eignaumsjón (#1311, #1313, #1316, #1321, #1322, #1327) auk #1307 sem er ÓMÆLT (sjá nótu á málinu).
 
+## Kostnaðaryfirlit og einangrun (17.12.2026, verk e8914fbe)
+
+- **Kostnaðartaflan** (`gatt/vidbot.js`, `kostnadarAr`): síðustu þrjú ár alltaf; eldri ár aftur til 2023 AÐEINS þegar færslur eru á því ári; mest fjórir ársdálkar. Áætlun næsta árs miðast áfram við árin tvö á undan þessu. Próf: `test/gatt-kostnadur-ar.test.cjs`. Breytirðu vidbot.js: hækkaðu `?v=` á skriftunni í `gatt/index.html`.
+- **Einangrun milli viðskiptavina** er prófuð með raunverulegu föllunum (`test/gatt-einangrun.test.cjs`: session, ?c=slug, tákn, rekstrarfélag, skjöl, skrif). Prófið fellur ef `base_id` kemur annars staðar frá en úr undirrituðu tokeni, ef skjalaeign er ekki sannreynd eða ef systurfélag sér hóp höfuðfélagsins.
+- **Opin gátt er stærsta opna áhættan, ekki leki milli viðskiptavina:** 17.12.2026 voru ALLIR 8 gáttaraðgangar virkir án lykilorðs (opinn hamur) og `/api/gatt-slug?site=<id>` skilar slug-i opinnar gáttar án innskráningar — hver sem er getur því gengið auðkennin og lesið reikninga og skýrslur þeirra gátta. Aðeins Agnar ákveður að setja lykilorð (aðgangsregla).
+
 ## Lærdómur
 
 - **03.12.2026** — Samstillt við Charlize 03.12.2026 — 5 nýjar, 1 leiðrétt
