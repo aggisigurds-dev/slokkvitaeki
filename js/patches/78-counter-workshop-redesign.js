@@ -1780,18 +1780,26 @@
         return;
       }
       VorurPicker.open(async p => {
-        const job = DB.getJob(jobId); if (!job) return;
-        const u = (job.units || []).find(x => x.id === unitId); if (!u) return;
-        const parts = Array.isArray(u.parts) ? u.parts.slice() : [];
+        const job = DB.getJob(jobId);
+        const u = job && (job.units || []).find(x => x.id === unitId);
+        if (!u) throw new Error('Tækið fannst ekki á verkinu.');
+        const parts = Array.isArray(u.parts) ? u.parts.map(x => ({ ...x })) : [];
         const ex = parts.find(x => String(x.vara_id) === String(p.id) && x.nafn === p.nafn);
         if (ex) ex.qty = (+ex.qty || 1) + 1;
-        else parts.push({ vara_id: p.id, nafn: p.nafn, verd_an_vsk: +p.verd_an_vsk || 0, vsk_prosenta: +p.vsk_prosenta || 24, qty: 1 });
-        await persistParts(unitId, parts);
+        else parts.push({ vara_id: p.id, nafn: p.nafn, verd_an_vsk: +p.verd_an_vsk || 0, vsk_prosenta: p.vsk_prosenta == null ? 24 : +p.vsk_prosenta, qty: 1 });
+        if (!DB.online || !DB.sb) throw new Error('Gagnatenging er ekki tiltæk.');
+        const saved = await DB.sb.from('verklidur').update({ parts }).eq('id', unitId).select('id').maybeSingle();
+        if (saved.error || !saved.data) throw saved.error || new Error('Vörulínan vistaðist ekki.');
         u.parts = parts;
-        if (Workshop._unitCtx) Workshop._renderUnitModal();
-        Workshop.render();
-        if (window.Toast && Toast.show) Toast.show('🔧 ' + p.nafn + ' bætt við');
-      }, { favorites: true });   // Verkstæði: sýna „⭐ Uppáhald" efst + stjörnu-val (patch 117)
+        // Once saved, a render error must not leave the picker offering a second write.
+        try {
+          if (Workshop._unitCtx) Workshop._renderUnitModal();
+          Workshop.render();
+          if (window.Toast && Toast.show) Toast.show('🔧 ' + p.nafn + ' bætt við');
+        } catch (e) {
+          console.warn('[Workshop.addPartToUnit] saved; refresh failed', e);
+        }
+      }, { context: 'workshop' });
     };
     Workshop.removePartFromUnit = async function(jobId, unitId, idx) {
       const job = DB.getJob(jobId);

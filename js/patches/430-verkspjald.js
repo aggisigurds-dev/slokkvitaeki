@@ -95,6 +95,7 @@
   const thjLysa = u => { const T = TH(); return T ? T.lysaTaeki(u) : { fl: '', st: '', teg: '' }; };
   const thjAf = u => thjLysa(u).teg;   // 'hleðsla' | 'yfirferð' | ''
   const mVsk = p => (+p.verd_an_vsk || 0) * (1 + (p.vsk_prosenta == null ? 24 : +p.vsk_prosenta) / 100);
+  let disposePhone = null;
   let host = null, rot = null, _notaT = null, _framhja = null, _tegundFraVsp = false;   // _framhja: verk sem var beðið um í eldri glugga
 
   // ── stíll (úr Verkspjald.dc.html, Brunastál) ─────────────────────────────
@@ -247,6 +248,44 @@ input,textarea{font-family:inherit}
 .villa{font-size:12.5px;color:#b42318}
 @media (max-width:920px){.stal{grid-template-columns:minmax(0,1fr)}.ov{padding:0}.vsp{border-radius:0;min-height:100%}.haus{border-radius:0}.lina{grid-template-columns:1fr}.fbs .u{display:none}.nafn{font-size:22px}}
 @media (max-width:600px){.haus{flex-wrap:wrap;gap:10px;padding:14px 14px 12px}.merkid{width:44px;height:44px}.haus .grow{flex:1 1 calc(100% - 60px)}.nafn{white-space:normal}.haus>.plata{margin-left:auto}.fbs{padding:9px 10px;gap:6px}.fbs .t{font-size:12px}.stal{padding:10px}.pmenu{right:-50px;width:min(330px,calc(100vw - 20px))}}
+.ov{font-size:14px}.vsp{border-color:#8392a4;background:#f1f4f7}
+.haus{background:#172435;border-bottom-color:#172435;box-shadow:none}
+.haus .hnod,.haus .merkid{display:none}.haus .kicker{letter-spacing:normal;text-transform:none;font:800 21px system-ui,sans-serif;color:#fff}
+.haus .nafn{font:700 15px system-ui,sans-serif;text-shadow:none;color:#e2e8f0}
+.haus .silfur{background:#243449;color:white;border-color:#8291a2;box-shadow:none;min-height:44px}
+.haus .silfur.lok{width:44px}.haus .undir{gap:5px}
+.stal{background:#f1f4f7;grid-template-columns:minmax(0,1fr) minmax(275px,31%);gap:14px;padding:14px}
+.hopur,.spjald{box-shadow:none;border-color:#c6d1dd}
+.vsp-fold{padding:0}.vsp-fold summary{cursor:pointer;font-weight:750;list-style-position:inside;padding:11px 12px;min-height:44px}
+.vsp-fold .inn{padding:0 12px 12px}.vsp-fold .fj{font-weight:400;color:#4c5b6d;font-size:12px;margin-left:8px}
+.vk::before{display:none}.vk-r{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;padding:8px}
+.vk-r .vk-h{width:100%;padding:0;min-height:48px}.vk-r .vk-h.st{padding:0;gap:4px}
+.vk-r .seg{grid-column:1/-1;grid-row:2;justify-self:stretch;display:flex;margin:0;background:#f1f4f7;box-shadow:none}
+.vk-r .seg button{flex:1;white-space:normal;min-height:42px;height:auto;color:#182537;background:#fff;border-color:#c1cdd8}
+.vk-r .seg button.on{background:#e2f3e6;color:#153d23;border-color:#80a98b;box-shadow:none}
+.vk-r .seg button.ony.on{background:#fff0ed;color:#9e3325;border-color:#efa49b}
+.vk-h .tmynd{width:41px;height:48px;object-fit:contain;flex:none;border-radius:6px;background:#f4f6f8}
+.vk-b .vk-act{display:flex;justify-content:flex-end}
+.vk-b .vk-nota{display:grid;grid-template-columns:1fr;gap:8px}
+.vk-b .vk-nota [data-a=hluti]{min-height:44px;width:100%;justify-content:center;background:#fff;border:1px solid #aa4815;color:#8a350c;box-shadow:none;font-weight:750}
+.vk-b .textar{min-height:43px}
+.vsp-skipta .klara{background:#a43c08;color:#fff;border-color:#a43c08;min-height:44px;box-shadow:none}
+.vsp-skipta .klara:disabled{background:#e3e9ef;color:#4d5c6c;border-color:#c7d2dd;opacity:1;filter:none}
+.vsp-skipta .shaus{background:#172435;color:#fff}
+.vsp-skipta .skyr{text-align:left;color:#4c5b6d}
+@media(max-width:920px){.stal{grid-template-columns:minmax(0,1fr)}}
+.ov[data-phone]{padding:0}
+.ov[data-phone] .vsp{border:0;border-radius:0;min-height:100%}
+.ov[data-phone] .stal{grid-template-columns:minmax(0,1fr);padding:10px;gap:10px}
+.ov[data-phone] .haus{padding:10px;gap:6px;flex-wrap:nowrap;border-radius:0}
+.ov[data-phone] .haus>.plata{display:none}
+.ov[data-phone] .haus .silfur{padding:0 8px}
+.ov[data-phone] .fb{display:none}
+.ov[data-phone] .lina{grid-template-columns:minmax(0,1fr)}
+.ov[data-phone] .pwrap .pmenu{right:-44px;max-width:calc(100vw - 24px)}
+.ov[data-phone] .vsp-skipta .stada-l,.ov[data-phone] .vsp-skipta .sbar{display:none}
+.ov[data-phone] .val{min-width:34px;height:34px}
+.ov[data-phone] .vsp-skipta .sinni{padding-bottom:max(12px,env(safe-area-inset-bottom))}
 `;
 
   // ── tákn (inline stroke-SVG, Miðakerfi) ─────────────────────────────────
@@ -303,6 +342,12 @@ input,textarea{font-family:inherit}
     }
     host = document.createElement('div');
     host.id = 'vsp-host';
+    if (!document.getElementById('vsp-app-chrome')) {
+      const css = document.createElement('style');
+      css.id = 'vsp-app-chrome';
+      css.textContent = 'body:has(#vsp-host[data-open]) :is(#_mnav_btn,#_mobnav_btn,#_slokk_hamb,#_app-hdr,#_app-nav){visibility:hidden!important}';
+      document.head.append(css);
+    }
     document.body.appendChild(host);
     rot = host.attachShadow({ mode: 'open' });
     rot.innerHTML = '<style>' + CSS + '</style><div class="ov"><div class="vsp" role="dialog" aria-modal="true" aria-label="Verkspjald"></div></div>';
@@ -332,11 +377,14 @@ input,textarea{font-family:inherit}
     if (salaNum) saekjaSolu(salaNum);
     const s = S.sala && S.sala.num === salaNum ? S.sala : null;
     const ov = r.querySelector('.ov'), skrun = ov ? ov.scrollTop : 0;
+    const folds = new Set([...r.querySelectorAll('details[data-fold][open]')].map(d => d.dataset.fold));
     r.querySelector('.vsp').innerHTML = hausHtml(job, jobs, t, sk, s) + bandHtml(jobs, t, sk, s) +
       '<div class="stal"><div class="dalkur">' + vidskHtml(job, jobs, s) + taekiHtml(jobs, t, sk) + notaHtml(jobs) + '</div>' +
       '<div class="dalkur">' + (sk === 1 ? stadaHtml(jobs, t, s) : sk === 2 ? afhendingHtml(jobs, t, s) : greittHtml(jobs, s)) + '</div></div>';
+    r.querySelectorAll('details[data-fold]').forEach(d => { d.open = folds.has(d.dataset.fold); });
     if (ov) ov.scrollTop = skrun;
     host.style.display = '';
+    host.setAttribute('data-open', '');
   }
 
   function hausHtml(job, jobs, t, sk, s) {
@@ -390,12 +438,12 @@ input,textarea{font-family:inherit}
 
   function vidskHtml(job, jobs, s) {
     const kt = s ? (s.customer_kt || '') : '';
-    return '<div class="hopur"><div class="merki">Viðskiptavinur' + (jobs.length > 1 ? '<span class="fj">breytist á öllum ' + jobs.length + ' verkunum</span>' : '') + '</div>' +
-      '<div class="lina">' +
+    return '<details class="hopur vsp-fold" data-fold="vidsk"><summary>Viðskiptavinur' + (jobs.length > 1 ? '<span class="fj">breytist á öllum ' + jobs.length + ' verkunum</span>' : '') + '</summary>' +
+      '<div class="lina inn">' +
         '<label><span class="lbl">Nafn</span><input class="reitur" data-k="nafn" value="' + esc(job.customer || '') + '" aria-label="Nafn"></label>' +
         '<label><span class="lbl">Kennitala</span><input class="reitur mono" value="' + esc(kt) + '" readonly title="Kennitalan er á sölunni — breytt í línunum (Afhending)" aria-label="Kennitala"></label>' +
         '<label><span class="lbl">Sími</span><input class="reitur mono" data-k="simi-verk" value="' + esc(job.phone || '') + '" placeholder="Sími" aria-label="Sími"></label>' +
-      '</div></div>';
+      '</div></details>';
   }
 
   function taekiHtml(jobs, t, sk) {
@@ -412,19 +460,15 @@ input,textarea{font-family:inherit}
       let b = '';
       if (opid) {
         b = '<div class="vk-b">' +
-          (sk === 1 ? '<div class="vk-act">' +
-            '<button type="button" class="vbtn' + (u.status === 'done' ? ' ok' : '') + '" data-a="stada" data-s="done" data-j="' + j.id + '" data-u="' + u.id + '" aria-pressed="' + (u.status === 'done') + '">' + I.hak + ' Tilbúið</button>' +
-            '<button type="button" class="vbtn' + (u.status === 'broken' ? ' nyt' : '') + '" data-a="stada" data-s="broken" data-j="' + j.id + '" data-u="' + u.id + '" aria-pressed="' + (u.status === 'broken') + '">Ónýtt</button>' +
-            '<button type="button" class="vbtn" data-a="meira" data-u="' + u.id + '" aria-expanded="' + (S.meira === u.id) + '" aria-label="Fleiri aðgerðir" title="Fleiri aðgerðir">' + I.meira + '</button></div>'
-            : '<div class="vk-act" style="grid-template-columns:minmax(0,1fr) 40px"><span class="plata ' + staða[0] + '" style="height:30px;justify-self:start"><i></i>' + staða[1] + '</span>' +
-              '<button type="button" class="vbtn" data-a="meira" data-u="' + u.id + '" aria-label="Fleiri aðgerðir" title="Fleiri aðgerðir">' + I.meira + '</button></div>') +
+          '<div class="vk-act"><button type="button" class="vbtn" data-a="meira" data-u="' + u.id +
+            '" aria-expanded="' + (S.meira === u.id) + '" aria-label="Fleiri aðgerðir" title="Fleiri aðgerðir">' + I.meira + '</button></div>' +
           (S.meira === u.id ? '<div class="meira" role="menu">' +
             '<button type="button" role="menuitem" data-a="mida-eitt" data-j="' + j.id + '" data-u="' + u.id + '">Prenta miða</button>' +
             '<button type="button" role="menuitem" data-a="rnr" data-u="' + u.id + '">Breyta raðnúmeri</button>' +
             (sk === 1 ? '<button type="button" role="menuitem" data-a="tegund" data-j="' + j.id + '" data-u="' + u.id + '">Breyta tegund / þjónustu</button>' : '') +
             (sk === 1 ? '<button type="button" role="menuitem" class="eyda" data-a="eyda" data-j="' + j.id + '" data-u="' + u.id + '">Eyða tæki</button>' : '') +
             '</div>' : '') +
-          (sk === 1 && thjAf(u) ? thjHtml(j, u) : '') +
+          (sk === 1 && S.meira === u.id && thjAf(u) ? thjHtml(j, u) : '') +
           (S.rnr === u.id ? '<div class="rnr"><input class="reitur mono" data-k="rnr" data-u="' + u.id + '" value="' + esc(u.serial || '') + '" aria-label="Raðnúmer"><button type="button" class="vbtn ok" data-a="rnr-vista" data-j="' + j.id + '" data-u="' + u.id + '">Vista</button><button type="button" class="vbtn" data-a="rnr">Hætta við</button></div>' : '') +
           (u.service && u.service !== heitiTaekis(u) ? '<div class="tomt">' + esc(u.service) + '</div>' : '') +
           (parts.length ? '<table class="vk-l">' + parts.map((p, i) => {
@@ -435,7 +479,7 @@ input,textarea{font-family:inherit}
           // 05.11.2026 (Agnar: „þjappa útlitinu"): Varahlutur-takkinn og athugasemdin á EINNI línu; merkimiðinn lifir í placeholder + aria-label.
           // Athugasemd Á TÆKINU (verklidur.notes) — gamli tækjaglugginn hafði hana; hún má ekki hverfa sjónum.
           '<div class="vk-nota' + (sk === 1 ? '' : ' ein') + '">' +
-            (sk === 1 ? '<button type="button" class="vbtn sm" data-a="hluti" data-j="' + j.id + '" data-u="' + u.id + '">' + I.plus + ' Varahlutur / þjónusta</button>' : '') +
+            (sk === 1 ? '<button type="button" class="vbtn sm" data-a="hluti" data-j="' + j.id + '" data-u="' + u.id + '">' + I.plus + ' Bæta við vöru / þjónustu</button>' : '') +
             '<textarea class="textar" data-k="tnota" data-j="' + j.id + '" data-u="' + u.id + '" rows="1" placeholder="Athugasemd á tæki · t.d. skipti um ventil, þrýstiprófað" aria-label="Athugasemd á tæki">' + esc(u.notes || '') + '</textarea></div>' +
         '</div>';
       }
@@ -443,16 +487,18 @@ input,textarea{font-family:inherit}
       // yfirfarið, ónýtt"): hak og rofi Á röðinni, án þess að opna tækið. Röðin er því ekki lengur einn takki: hak · heiti
       // (opnar) · rofi · staða (opnar). Eftir afhendingu (skref 3) er ekkert að breyta og röðin er eins og áður.
       const valid = S.valin.has(u.id);
+      const mynd = window.VorurPicker?.imageForDevice(heitiTaekis(u));
       return '<div class="vk" style="--teg:' + tegLitur(u.type || u.service) + '"><div class="vk-r">' +
         (sk < 3 ? '<button type="button" class="val" role="checkbox" aria-checked="' + valid + '" data-a="velja" data-u="' + u.id + '" aria-label="Velja ' + esc(u.serial || 'tæki') + '" title="Velja tækið">' + I.hak + '</button>' : '') +
         '<button type="button" class="vk-h" data-a="opna" data-u="' + u.id + '" aria-expanded="' + opid + '">' +
+          (mynd ? '<img class="tmynd" src="' + esc(mynd) + '" alt="">' : '') +
           '<span style="min-width:0"><div class="nm">' + esc(heitiTaekis(u)) + '</div><div class="id">' + esc(u.serial || '') + (fleiri ? ' · ' + esc(String(j.num).replace(/^.*-(V\d+)$/i, '$1')) : '') + (thjAf(u) ? ' · ' + thjAf(u) : '') + '</div>' +
             // Saga tækisins (460) — „nýtt 2024 · skoðað 2025 · hlaðið 2026".
             (window.TaekiSaga ? TaekiSaga.linaHtml(u) : '') + '</span>' +
           '<span class="grow"></span>' + (parts.length && !opid ? '<span class="plata">' + parts.length + ' hl.</span>' : '') + '</button>' +
-        (sk < 3 ? segHtml(j, u, sk) : '') +
         '<button type="button" class="vk-h st" data-a="opna" data-u="' + u.id + '" aria-label="' + (opid ? 'Loka' : 'Opna') + ' ' + esc(u.serial || 'tæki') + '">' +
-          '<span class="plata ' + staða[0] + '"><i></i>' + staða[1] + '</span><span class="chev">' + (opid ? I.upp : I.nidur) + '</span></button></div>' + b + '</div>';
+          '<span class="plata ' + staða[0] + '"><i></i>' + staða[1] + '</span><span class="chev">' + (opid ? I.upp : I.nidur) + '</span></button>' +
+        (sk < 3 ? segHtml(j, u, sk) : '') + '</div>' + b + '</div>';
     }).join('');
     // Hausinn: velja öll · hve mörg valin · hópaðgerðir · Eyða · + Tæki. Alltaf í fullri hæð (aðgerðir óvirkar þar til
     // eitthvað er hakað) svo raðirnar hoppi ekki við fyrsta hak.
@@ -460,12 +506,12 @@ input,textarea{font-family:inherit}
     const hbar = sk < 3 ? '<div class="hbar">' +
       '<button type="button" class="val" role="checkbox" aria-checked="' + (nv && nv === t.length ? 'true' : nv ? 'mixed' : 'false') + '" data-a="velja-oll" aria-label="Velja öll tæki" title="Velja öll / ekkert"' + (t.length ? '' : ' disabled') + '>' + I.hak + '</button>' +
       '<span class="hfj">' + (nv ? nv + ' valin' : 'Velja öll') + '</span><span class="grow"></span>' +
-      '<div class="seg" role="group" aria-label="Merkja valin tæki">' +
+      (nv ? '<div class="seg" role="group" aria-label="Merkja valin tæki">' +
         '<button type="button" data-a="hop" data-t="yfirferð"' + (laest ? ' disabled' : '') + '>Yfirferð</button>' +
         '<button type="button" data-a="hop" data-t="hleðsla"' + (laest ? ' disabled' : '') + '>Hleðsla</button>' +
         '<button type="button" class="ony" data-a="hop" data-t="onytt"' + (laest ? ' disabled' : '') + '>Ónýtt</button></div>' +
-      '<button type="button" class="vbtn sm eyd" data-a="eyda-valin"' + (laest ? ' disabled' : '') + '>' + I.xs + ' Eyða</button>' +
-      '<button type="button" class="vbtn sm" data-a="nytt-taeki" data-j="' + jobs[0].id + '"' + (S.vinnur ? ' disabled' : '') + '>' + I.plus + ' Tæki</button>' +
+      '<button type="button" class="vbtn sm eyd" data-a="eyda-valin"' + (laest ? ' disabled' : '') + '>' + I.xs + ' Eyða</button>' : '') +
+      '<button type="button" class="vbtn sm" data-a="nytt-taeki" data-j="' + jobs[0].id + '"' + (S.vinnur ? ' disabled' : '') + '>' + I.plus + ' Bæta við tæki</button>' +
       '</div>' : '';
     return '<div class="hopur"><div class="merki">Tækin<span class="fj">' + t.length + ' tæki · smelltu til að opna</span></div>' + hbar +
       (kort || '<div class="tomt">Engin tæki á verkinu.</div>') + '</div>';
@@ -503,11 +549,11 @@ input,textarea{font-family:inherit}
     const sp = j => (JN && JN.split) ? JN.split(j.notes) : { prefix: '', userNote: String(j.notes || '') };
     const fyrsta = jobs[0], f = sp(fyrsta);
     const adrar = jobs.slice(1).map(j => ({ j, n: sp(j).userNote })).filter(x => x.n);
-    return '<div class="hopur"><div class="merki">Athugasemd<span class="fj">ein á verkinu · innanhúss, prentast ekki</span></div>' +
+    return '<details class="hopur vsp-fold" data-fold="nota"><summary>Athugasemd við verk<span class="fj">Innanhúss</span></summary><div class="inn">' +
       '<textarea class="textar" data-k="nota" data-j="' + fyrsta.id + '" rows="3" placeholder="Skrifaðu athugasemd — sést á Verkstæði og í Afgreiðslu" aria-label="Athugasemd">' + esc(f.userNote) + '</textarea>' +
       (f.prefix ? '<div class="annad">Þjónusta: ' + esc(f.prefix) + '</div>' : '') +
       adrar.map(x => '<div class="annad"><b>' + esc(String(x.j.num).replace(/^.*-(V\d+)$/i, '$1')) + ':</b> ' + esc(x.n) + '</div>').join('') +
-      '</div>' +
+      '</div></details>' +
       // Neyðarútgangur á meðan áfangi 2 stendur: gamli glugginn hafði sjaldgæfa takka (Aflýsa, Setja inn greitt, undirskrift).
       '<button type="button" class="haetta" style="align-self:flex-start" data-a="eldri">Opna í eldri glugga</button>';
   }
@@ -537,7 +583,7 @@ input,textarea{font-family:inherit}
 
   function stadaHtml(jobs, t, s) {
     const tilb = t.filter(x => kominn(x.u)).length, allt = t.length > 0 && tilb === t.length, vb = vidbotVerkst(t, s);
-    return '<div class="spjald"><div class="shaus">' + hnod2 + 'Staða verksins</div><div class="sinni">' +
+    return '<div class="spjald vsp-skipta"><div class="shaus">Staða verksins</div><div class="sinni">' +
       '<div style="display:flex;align-items:baseline;gap:8px"><span class="stort">' + tilb + '</span><span>af ' + t.length + ' tækjum tilbúin</span></div>' +
       '<div class="sbar">' + t.map(x => '<span class="' + (x.u.status === 'done' ? 'ok' : x.u.status === 'broken' ? 'nyt' : '') + '"></span>').join('') + '</div>' +
       '<div>' + t.map(({ u }) => '<div class="stada-l"><b>' + esc(heitiTaekis(u)) + '</b><span class="id">' + esc(u.serial || '') + '</span><span class="grow"></span>' +
@@ -545,7 +591,7 @@ input,textarea{font-family:inherit}
       vidbotLina(vb, s) +
       '<div class="samtals"><span class="l">Á reikningnum</span><span class="t">' + krTala(samtalaSolu(jobs, s) + vb) + '<small>kr</small></span></div>' +
       '<button type="button" class="klara" data-a="senda"' + (allt ? '' : ' disabled') + '>Senda í afgreiðslu ' + I.afram + '</button>' +
-      '<div class="skyr">' + (allt ? 'Verkið fer í Afgreiðslu og bíður þess að vera sótt.' : 'Merktu öll tæki Tilbúið eða Ónýtt fyrst.') + '</div>' +
+      '<div class="skyr">' + (allt ? 'Verkið fer í Afgreiðslu og bíður þess að vera sótt.' : (t.length ? 'Eftir: ' + (t.length - tilb) + '. Merktu þau Tilbúið eða Ónýtt.' : 'Bættu við tæki til að halda áfram.')) + '</div>' +
       '</div></div>';
   }
 
@@ -931,13 +977,6 @@ input,textarea{font-family:inherit}
       case 'kvittun': S.prenta = false; teikna(); if (window.Counter && Counter.prentaKvittun) Counter.prentaKvittun(job.id); return;
       case 'opna': { const uid = +el.dataset.u; S.opid = S.opid === uid ? null : uid; S.meira = null; S.rnr = null; teikna(); return; }
       case 'meira': { const uid = +el.dataset.u; S.meira = S.meira === uid ? null : uid; teikna(); return; }
-      case 'stada': {
-        const { j, u } = finna(el.dataset.j, el.dataset.u); if (!u) return;
-        const ny = u.status === el.dataset.s ? 'received' : el.dataset.s;
-        el.disabled = true;
-        await Workshop.setUnitStatus(j.id, u.id, ny);
-        teikna(); return;
-      }
       case 'hluti': Workshop.addPartToUnit(+el.dataset.j, +el.dataset.u); return;   // vöruvalið (117) — Workshop.render teiknar okkur
       case 'hluti-x': await Workshop.removePartFromUnit(+el.dataset.j, +el.dataset.u, +el.dataset.i); teikna(); return;
       case 'rnr': { const uid = el.dataset.u ? +el.dataset.u : null; S.rnr = uid && S.rnr !== uid ? uid : null; S.meira = null; teikna(); if (S.rnr) { const i = rot.querySelector('[data-k="rnr"]'); if (i) { i.focus(); i.select(); } } return; }
@@ -1036,7 +1075,12 @@ input,textarea{font-family:inherit}
     S.id = id;
     if (unitId != null) S.opid = +unitId;
     else if (nytt) { const t = taekin(verkin(job)); if (t.length === 1) S.opid = t[0].u.id; }
-    if (nytt) document.addEventListener('keydown', onKeyDoc);
+    if (nytt) {
+      const overlay = tryggjaHost().querySelector('.ov');
+      disposePhone?.();
+      disposePhone = window.VorurPicker?.fitPhone(overlay) || null;
+      document.addEventListener('keydown', onKeyDoc);
+    }
     if (nytt || !erAdSkrifa()) teikna(); else S.bidTeikn = true;
     return true;
   }
@@ -1047,7 +1091,9 @@ input,textarea{font-family:inherit}
     if (ta) vistaNotu(ta.dataset.j, ta.value);
     S.id = null; S.opid = null; S.prenta = false; S.meira = null; S.rnr = null;
     document.removeEventListener('keydown', onKeyDoc);
-    if (host) host.style.display = 'none';
+    disposePhone?.();
+    disposePhone = null;
+    if (host) { host.removeAttribute('data-open'); host.style.display = 'none'; }
     if (!fraCounter && window.Counter) {
       Counter.sel = null;
       try { if (Counter.render) Counter.render(); } catch (_) {}
