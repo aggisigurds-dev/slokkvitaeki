@@ -60,7 +60,7 @@
   function rs(sel, css) { out.push(sel + '{' + css + '}'); }   // án !important (gervi-stök o.þ.h.)
 
   /* ══════════════ B31 · Vöruvalslistinn (117) ══════════════ */
-  var VP = 'html body #_vp-dialog';
+  var VP = 'html body div#_vp-dialog';
   r(VP, 'background:rgba(8,10,14,.66)');
   r(VP + ' > div', SHELL + ';width:min(680px,calc(100vw - 24px))');
   r(VP + ' > div > div:first-child', HEAD);
