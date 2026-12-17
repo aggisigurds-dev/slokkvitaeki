@@ -1052,33 +1052,6 @@
     return (row && row._ars) || {};
   }
 
-  // Does the company ALREADY have BOTH an úttektarskýrsla and a reikningur filed
-  // for the current year? (patch 111/199/233 company attachments — explicit
-  // kind:'skyrsla'/'reikningur' tag wins, else sniff the filename.) Used to alert
-  // that a card on the board is in fact fully documented for the year.
-  function docYearOf(f) {
-    if (f.year && f.year !== '0') return String(f.year);
-    const m = String(f.name || '').match(/\b(20[2-3][0-9])\b/);
-    return m ? m[1] : null;
-  }
-  function docKindOf(f) {
-    if (f.kind === 'skyrsla' || f.kind === 'reikningur') return f.kind;
-    const n = String(f.name || '').toLowerCase();
-    if (/reikning|\br-?\d/.test(n)) return 'reikningur';
-    if (/úttekt|uttekt|skýrsl|skyrsl/.test(n)) return 'skyrsla';
-    return null;
-  }
-  function hasFullDocs(coId) {
-    const files = (window.CompanyAttachments && CompanyAttachments.list) ? (CompanyAttachments.list(coId) || []) : [];
-    let sk = false, re = false;
-    for (const f of files) {
-      if (docYearOf(f) !== String(curYear)) continue;
-      const k = docKindOf(f);
-      if (k === 'skyrsla') sk = true; else if (k === 'reikningur') re = true;
-    }
-    return sk && re;
-  }
-
   // Build the three buckets from the company list + arsskodun flags.
   function buckets() {
     const map = arsMap();
@@ -1123,7 +1096,10 @@
         units: +info._unit_count || 0,
         tekjur: +info.estimated_yearly || 0,
         hasDraft: hasDraft,
-        doneDocs: hasFullDocs(co.id),  // already has skýrsla + reikningur for the year
+        // 17.12.2026 (Agnar, skjáskot: „Þegar með úttektarskýrslu + reikning“ ofan á „engin skýrsla 2026“): áður las
+        // viðvörunin viðhengin og giskaði eftir skráarnafni, svo brunakerfis-skýrsla + brunakerfis-reikningur töldust slökkvitækjaúttekt.
+        // Nú les hún SÖMU gögn og kortið sjálft (customer_documents og kröfur, síuð eftir tegund) og getur ekki stangast á við það.
+        doneDocs: hasSkyrsla && hasReik,
         reik2026: hasReikDoc,   // customer_documents á ÞESSUM stað — ekki kt-payday
         hasReik: hasReik,       // reikningur EÐA krafa ársins á þessum stað (sönnun, 18.11.2026)
         skodud: _skodByCo ? (_skodByCo.get(String(co.id)) || null) : null,   // { n, sidast } — tæki með skoðun skráða á árinu
