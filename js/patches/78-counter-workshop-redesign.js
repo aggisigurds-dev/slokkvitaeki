@@ -1779,6 +1779,9 @@
         alert('Vörulisti ekki tilbúinn — endurhladdu síðuna og prófaðu aftur.');
         return;
       }
+      // Merkið í hausnum á valglugganum: tækið sem varan fer á (heiti + raðnúmer), svo notandinn sér hvert hún fer.
+      const u0 = (DB.getJob(jobId)?.units || []).find(x => x.id === unitId);
+      const label = u0 ? [[u0.type, u0.size].filter(Boolean).join(' ') || u0.service, u0.serial].filter(Boolean).join(' · ') : '';
       VorurPicker.open(async p => {
         const job = DB.getJob(jobId);
         const u = job && (job.units || []).find(x => x.id === unitId);
@@ -1795,11 +1798,11 @@
         try {
           if (Workshop._unitCtx) Workshop._renderUnitModal();
           Workshop.render();
-          if (window.Toast && Toast.show) Toast.show('🔧 ' + p.nafn + ' bætt við');
+          if (window.Toast && Toast.show) Toast.show(p.nafn + ' bætt við tækið');
         } catch (e) {
           console.warn('[Workshop.addPartToUnit] saved; refresh failed', e);
         }
-      }, { context: 'workshop' });
+      }, { context: 'workshop', label });
     };
     Workshop.removePartFromUnit = async function(jobId, unitId, idx) {
       const job = DB.getJob(jobId);

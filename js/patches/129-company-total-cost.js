@@ -1886,6 +1886,20 @@
           saveTripState(coId, st);
           _lastKey = '';
           render();
+          // Notandinn kemur aftur á sömu úttektarlínu og sér það sem var bætt við: línan er skrunuð í sjónmál (aðeins
+          // ef hún er utan skjás) og lýst upp stutta stund. Engin breyting á hæð — aðeins bakgrunnslitur.
+          const nyIdx = st.extras.length - 1;
+          requestAnimationFrame(() => {
+            const linan = document.querySelector('#_ctc-section ._ctc-extra-qty[data-i="' + nyIdx + '"]');
+            const tr = linan && linan.closest('tr');
+            if (!tr) return;
+            const r = tr.getBoundingClientRect();
+            if (r.top < 0 || r.bottom > window.innerHeight) tr.scrollIntoView({ block: 'center' });
+            tr.style.transition = 'background-color .5s';
+            tr.style.backgroundColor = '#fff3c4';
+            setTimeout(() => { tr.style.backgroundColor = ''; }, 1800);
+          });
+          try { if (window.Toast && Toast.show) Toast.show((prod.nafn || 'Vara') + ' bætt við úttektina'); } catch (_) {}
         }, { context: 'inspection' });
       });
     }
