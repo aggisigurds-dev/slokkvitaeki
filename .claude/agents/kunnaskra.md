@@ -384,3 +384,8 @@ Segðu ekki „vantar netfang" fyrr en þú hefur leitað í póstinum: kt í te
 Fylltu tómt `customers_base.netfang` aðeins þegar bara einn staður er á kt. Sjá `agents/postur.md` og `charlize/references/tengilidir.md`.
 
 - **03.12.2026** — Samstillt við Charlize 03.12.2026 — 11 nýjar, 3 leiðréttar
+
+## Sameining færslna — hvað fylgir og hvað ekki (17.12.2026)
+- `merge_customers` flytur aðeins sölur og base-tengingar og mjúkeyðir dauðu færslunni. Tæki, pör, skjöl (pörin á undan), viðhengi (`app_settings.company_attachments`) og `thjonusta` færir þú sérstaklega. [C#3743]
+- **Beri dauða færslan annað `customer_base_id` en sú sem lifir, flytur fallið ALLT á því base-i** (sölur, tæki, skjöl, mál, önnur fyrirtæki og viðskiptavini). Aldrei nota það á einn stað sem deilir base með öðrum: taktu þá afrit, mjúkeyddu þeim eina stað og úreltu tækin hans. [C#3752]
+- `thjonusta_setja` skrifar `fyrirtaeki.er_i_thjonustu` aðeins þegar gildið í `thjonusta`-röðinni breytist. Lestu dálkinn til baka eftir kall. [C#3753]
