@@ -26,7 +26,6 @@
  *   node tools/lesa-reikninga-drive.cjs <skrar.json> [--takmarka N]
  */
 const fs = require('fs');
-const pdf = require('pdf-parse');
 
 const SKJAL = 'https://brunaholf.netlify.app/api/skjal?id=';
 
@@ -98,7 +97,12 @@ function lesaReikning(texti) {
   return { nr, dags, kt, uttekt, kredit, vegna, total_devices: total, taekjalinur: taeki.length, linur };
 }
 
-(async () => {
+// 17.12.2026: föllin eru flutt út svo tools/lesa-uttektarreikninga.cjs noti SÖMU tækjareglu (taekiAfLinu) og sama
+// lesara fyrir gamla línusniðið. pdf-parse er aðeins sótt þegar tólið keyrir sjálft.
+module.exports = { nafnlaus, taekiAfLinu, lesaReikning };
+
+if (require.main === module) (async () => {
+  const pdf = require('pdf-parse');
   const skraPath = process.argv[2];
   const takIdx = process.argv.indexOf('--takmarka');
   const tak = takIdx > 0 ? +process.argv[takIdx + 1] : Infinity;
