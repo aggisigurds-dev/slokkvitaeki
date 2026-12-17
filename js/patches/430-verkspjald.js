@@ -345,7 +345,7 @@ input,textarea{font-family:inherit}
     if (!document.getElementById('vsp-app-chrome')) {
       const css = document.createElement('style');
       css.id = 'vsp-app-chrome';
-      css.textContent = 'body:has(#vsp-host[data-open]) :is(#_mnav_btn,#_mobnav_btn,#_slokk_hamb,#_app-hdr,#_app-nav){visibility:hidden!important}';
+      css.textContent = 'body.vsp-open :is(#_mnav_btn,#_mobnav_btn,#_slokk_hamb,#_app-hdr,#_app-nav){visibility:hidden!important}';
       document.head.append(css);
     }
     document.body.appendChild(host);
@@ -384,7 +384,6 @@ input,textarea{font-family:inherit}
     r.querySelectorAll('details[data-fold]').forEach(d => { d.open = folds.has(d.dataset.fold); });
     if (ov) ov.scrollTop = skrun;
     host.style.display = '';
-    host.setAttribute('data-open', '');
   }
 
   function hausHtml(job, jobs, t, sk, s) {
@@ -1079,6 +1078,7 @@ input,textarea{font-family:inherit}
       const overlay = tryggjaHost().querySelector('.ov');
       disposePhone?.();
       disposePhone = window.VorurPicker?.fitPhone(overlay) || null;
+      document.body.classList.add('vsp-open');
       document.addEventListener('keydown', onKeyDoc);
     }
     if (nytt || !erAdSkrifa()) teikna(); else S.bidTeikn = true;
@@ -1093,7 +1093,8 @@ input,textarea{font-family:inherit}
     document.removeEventListener('keydown', onKeyDoc);
     disposePhone?.();
     disposePhone = null;
-    if (host) { host.removeAttribute('data-open'); host.style.display = 'none'; }
+    document.body.classList.remove('vsp-open');
+    if (host) host.style.display = 'none';
     if (!fraCounter && window.Counter) {
       Counter.sel = null;
       try { if (Counter.render) Counter.render(); } catch (_) {}
