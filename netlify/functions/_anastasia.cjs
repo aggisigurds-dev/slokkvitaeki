@@ -146,6 +146,17 @@ function svarSnid(texti) {
   return 'Góðan daginn,\n\n' + (kjarni ? kjarni + '\n\n' : '') + UNDIRSKRIFT;
 }
 
+// Skýrslan sem fylgir reikningi (reglan frá sara-organizer 17.12.2026): 1) parið í document_pairs (skýrsla pöruð við reikningsskjalið),
+// 2) annars nákvæmlega EIN óafrituð úttektarskýrsla með skrá á sama STAÐ (fyrirtaeki_id) og sama ári, 3) annars engin.
+// Aldrei „sú næsta eftir dagsetningu“ og aldrei skýrsla annars staðar á sama grunni (rekstrarfélag með marga staði).
+function veljaSkyrslu({ par, skyrslur, fid, ar }) {
+  const nothaef = (x) => !!x && x.is_duplicate !== true && !!(x.storage_path || x.drive_file_id);
+  if (nothaef(par) && (!fid || Number(par.fyrirtaeki_id) === Number(fid))) return { skjal: par, adferd: 'par' };
+  if (!fid) return null;
+  const l = (skyrslur || []).filter((x) => nothaef(x) && Number(x.fyrirtaeki_id) === Number(fid) && Number(x.year) === Number(ar));
+  return l.length === 1 ? { skjal: l[0], adferd: 'eina' } : null;
+}
+
 // Svarað? SENT-skeyti seinna en pósturinn, í sama þræði eða til sama sendanda með sama efniskjarna.
 function svarad(e, sent) {
   const nf = netfang(e.sender_email), kj = efniKjarni(e.subject), t0 = new Date(e.received_at).getTime();
@@ -176,4 +187,4 @@ async function kennslaFyrirPost(e) {
   } catch (_) { return { flokkur: null, heiti: '', kennsla: '', svarsnid: '', verkferli: [] }; }
 }
 
-module.exports = { HOLF, UNDIRSKRIFT, SNID, svarSnid, lag, netfang, len, lenIMengi, efniKjarni, nyrTexti, ekkiKunni, flokka, liggurA, kennslaTexti, svarad, kennslaFyrirPost, lesa, MERKI_HEITI, GRUNNSTIG };
+module.exports = { HOLF, UNDIRSKRIFT, SNID, svarSnid, veljaSkyrslu, lag, netfang, len, lenIMengi, efniKjarni, nyrTexti, ekkiKunni, flokka, liggurA, kennslaTexti, svarad, kennslaFyrirPost, lesa, MERKI_HEITI, GRUNNSTIG };

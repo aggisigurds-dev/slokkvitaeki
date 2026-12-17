@@ -179,30 +179,36 @@ async function posturinn(digestId) {
 }
 const drogRod = async (e) => (e.message_id ? (await lesa('afgreidsla?select=id,stada,gogn,astaeda&lykill=eq.' + q('svar:' + e.message_id) + '&limit=1'))[0] : null) || null;
 // Úttektarskýrslan sem á heima með reikningnum (Agnar 13.12.2026: „ef einhver býður um reikning, hafa skýrsluna til taks líka“).
-// Sama félag (fyrirtæki/grunnur), skýrsla með skjalsdagsetningu innan 45 daga frá reikningnum; án dagsetningar aðeins sama ár.
-const SKYRSLA_DAGAR = 45;
-const dagaMunur = (a, b) => Math.abs(Math.floor(new Date(a).getTime() / 86400000) - Math.floor(new Date(b).getTime() / 86400000));
+// Valreglan er `veljaSkyrslu` í _anastasia.cjs (par í document_pairs, annars eina skýrslan á staðnum það ár, annars engin).
 async function skyrslurFyrir(svar) {
-  const ids = svar.ids || [], basar = svar.basar || [], eda = [];
-  if (ids.length) eda.push('fyrirtaeki_id.in.(' + ids.join(',') + ')');
-  if (basar.length) eda.push('customer_base_id.in.(' + basar.join(',') + ')');
-  if (!eda.length || !(svar.reikningar || []).length) return {};
-  const d = await lesa('customer_documents?select=id,year,doc_date,file_name,storage_path,drive_file_id&doc_type=eq.uttektarskyrsla&is_duplicate=not.is.true&or=(' + eda.join(',') + ')&order=doc_date.desc.nullslast&limit=80');
-  const nothaef = d.filter((x) => x.storage_path || x.drive_file_id);
+  const rl = (svar.reikningar || []).filter((r) => r.num && r.dags);
+  if (!rl.length) return {};
+  const nums = rl.map((r) => '"' + String(r.num).replace(/"/g, '') + '"');
+  const saleIds = rl.map((r) => r.saleId).filter(Boolean);
+  // Hver reikningur tilheyrir stað: solur.customer_id er fyrirtaeki_id.
+  const sol = saleIds.length ? await lesa('solur?select=id,customer_id&id=in.(' + saleIds.join(',') + ')') : [];
+  const fidAfSolu = new Map(sol.map((x) => [x.id, x.customer_id]));
+  const rskj = await lesa('customer_documents?select=id,invoice_number&doc_type=eq.reikningur&invoice_number=in.(' + nums.join(',') + ')');
+  const docIdAfNum = {}; rskj.forEach((d) => { (docIdAfNum[d.invoice_number] = docIdAfNum[d.invoice_number] || []).push(d.id); });
+  const pr = rskj.length ? await lesa('document_pairs?select=invoice_doc_id,report_doc_id&report_doc_id=not.is.null&invoice_doc_id=in.(' + rskj.map((d) => d.id).join(',') + ')') : [];
+  const fids = [...new Set(rl.map((r) => fidAfSolu.get(r.saleId)).filter(Boolean))];
+  const SVID = 'id,year,doc_date,file_name,storage_path,drive_file_id,is_duplicate,fyrirtaeki_id';
+  const [parSkjol, stadSkjol] = await Promise.all([
+    pr.length ? lesa('customer_documents?select=' + SVID + '&id=in.(' + [...new Set(pr.map((x) => x.report_doc_id))].join(',') + ')') : [],
+    fids.length ? lesa('customer_documents?select=' + SVID + '&doc_type=eq.uttektarskyrsla&is_duplicate=not.is.true&fyrirtaeki_id=in.(' + fids.join(',') + ')&limit=200') : [],
+  ]);
+  const parAfDoc = new Map(pr.map((x) => [x.invoice_doc_id, x.report_doc_id])), skjalAfId = new Map(parSkjol.map((x) => [x.id, x]));
   const grunn = String(P.SUPABASE_URL || '').replace(/\/+$/, '');
   const ut = {};
-  for (const r of svar.reikningar) {
-    if (!r.dags) continue;
-    let best = null, bd = Infinity;
-    for (const x of nothaef) {
-      const dd = x.doc_date ? dagaMunur(x.doc_date, r.dags) : (Number(x.year) === Number(String(r.dags).slice(0, 4)) ? 200 : Infinity);
-      if (dd < bd && (dd <= SKYRSLA_DAGAR || dd === 200)) { best = x; bd = dd; }
-    }
-    if (!best) continue;
-    const ar = best.year || String(best.doc_date || r.dags).slice(0, 4);
+  for (const r of rl) {
+    const fid = fidAfSolu.get(r.saleId) || null;
+    const parDoc = (docIdAfNum[r.num] || []).map((id) => skjalAfId.get(parAfDoc.get(id))).find(Boolean) || null;
+    const v = A.veljaSkyrslu({ par: parDoc, skyrslur: stadSkjol, fid, ar: String(r.dags).slice(0, 4) });
+    if (!v) continue;
+    const best = v.skjal, ar = best.year || String(best.doc_date || r.dags).slice(0, 4);
     const skjalnafn = (/\.pdf$/i.test(String(best.file_name || '')) ? String(best.file_name) : 'Úttektarskýrsla ' + ar + '.pdf').replace(/[\\/:*?"<>|]/g, '-');
     const slod = best.storage_path ? grunn + '/storage/v1/object/public/samningar/' + encodeURI(String(best.storage_path).replace(/^samningar\//, '')) : 'https://drive.google.com/file/d/' + encodeURIComponent(best.drive_file_id) + '/view';
-    ut[r.num] = { id: best.id, ar, dags: best.doc_date || null, skjalnafn, slod,
+    ut[r.num] = { id: best.id, ar, dags: best.doc_date || null, adferd: v.adferd, skjalnafn, slod,
       vidhengi: best.storage_path ? { filename: skjalnafn, url: slod } : { filename: skjalnafn, driveId: best.drive_file_id } };
   }
   return ut;
