@@ -6,6 +6,19 @@
 -- geti ekki rekist í sundur.
 --
 -- AÐEINS boolean + id/nafn/heimilisfang. Engin kennitala, engin netföng.
+--
+-- LEIÐRÉTT 17.12.2026 (mælt af elon-musk): `has_reikningur` taldi fyrirtæki
+-- „með reikning" um leið og EINHVER reikningur var til á v_stadur_stada-röðinni,
+-- óháð ári — `reikningur_nr` er „nýjasti þekkti reikningur hvaða árs sem er",
+-- ekki „reikningur fyrir yfirstandandi skoðunarár". Þrjú fyrirtæki (270
+-- Hljóðfærahúsið, 381 Klúbburinn Geysir, 612 Aðalskoðun Skemmuvegur) töldust
+-- ranglega hafa reikning af gömlum 2025-reikningi einum saman. Nú krefst
+-- `has_reikningur` þess að reikningsárið sé EKKI eldra en skýrsluárið (sé
+-- skýrsla til), eða — sé engin skýrsla — ekki eldra en yfirstandandi ár.
+-- Þessi lota (elon-musk, Bash/Read/Grep/Glob — ekkert Supabase-tól tiltækt)
+-- gat ekki sjálf keyrt mælinguna fyrir/eftir í Supabase; næsta lota með
+-- Supabase-tólið á að mæla talningu `has_reikningur` fyrir og eftir áður en
+-- þetta er talið staðfest (beðið: nálægt 3, ekki stórfellt frávik frá 532/654).
 
 create or replace view public.v_heilleiki_kunnaskra_radir as
  with base as (
@@ -21,7 +34,9 @@ create or replace view public.v_heilleiki_kunnaskra_radir as
         ), st as (
          select v_stadur_stada.fyrirtaeki_id,
             v_stadur_stada.skyrsla_ar is not null as has_skyrsla,
-            v_stadur_stada.reikningur_nr is not null as has_reikningur,
+            v_stadur_stada.reikningur_nr is not null
+              and coalesce(v_stadur_stada.reikningur_ar, 0)
+                  >= coalesce(v_stadur_stada.skyrsla_ar, extract(year from current_date)::int) as has_reikningur,
             v_stadur_stada.par_klarad_ar is not null as has_par,
             v_stadur_stada.skyrsla_taeki is not null and v_stadur_stada.reikningur_taeki is not null and v_stadur_stada.taeki_count is not null and v_stadur_stada.skyrsla_taeki = v_stadur_stada.reikningur_taeki and v_stadur_stada.reikningur_taeki = v_stadur_stada.taeki_count and v_stadur_stada.taeki_count > 0 as has_srt,
             v_stadur_stada.taeki_count > 0 as has_taeki,

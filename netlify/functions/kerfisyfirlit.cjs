@@ -281,7 +281,12 @@ async function gagnagrunnur() {
       const eftirAri = {}; fl.forEach((f) => { eftirAri[+f.ar] = f; });
       ar.forEach((x) => { const f = eftirAri[x.ar]; if (!f) return;
         x.flokkad = n(f.flokkad); x.thj_alls = n(f.thj_alls); x.thj_tengt = n(f.thj_tengt); x.thj_an_stadar = n(f.thj_an_stadar);
-        x.thj_utan_kerfis = n(f.thj_utan_kerfis); x.verslun_alls = n(f.verslun_alls); x.verslun_utan_kerfis = n(f.verslun_utan_kerfis); });
+        x.thj_utan_kerfis = n(f.thj_utan_kerfis); x.verslun_alls = n(f.verslun_alls); x.verslun_utan_kerfis = n(f.verslun_utan_kerfis);
+        // 17.12.2026 (Agnar: „tvískipt … hvað margir þjónustureikningar, slökkvi, brunakerfi, af max … búðarsölur á
+        // kennitölu"): sundurliðun slökkvitæki/brunakerfi hvort fyrir sig + raunveruleg tenging búðarsölu, svo „Eftir
+        // ári" geti sýnt þjónustu og búðarsölu sér — tengt/alls hér er alltaf ≤100% (öfugt við kerfi_reikn/stolpi_alls).
+        x.verslun_tengt = n(f.verslun_tengt); x.uttekt_alls = n(f.uttekt_alls); x.uttekt_tengt = n(f.uttekt_tengt);
+        x.brunak_alls = n(f.brunak_alls); x.brunak_tengt = n(f.brunak_tengt); });
     }
   } catch (_) { /* áætlunin stendur */ }
   return { ar };

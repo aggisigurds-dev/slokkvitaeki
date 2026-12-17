@@ -443,11 +443,23 @@
         { n: uD, kl: 'yr-s-am', t: 'Búðarsölur' },
         { n: uO, kl: 'yr-s-gy', t: 'Óvíst' },
       ], 'Í kerfinu eftir þjónustutegund — alls ' + tala(KKin) + ' (þ.m.t. ' + tala(NY) + ' nýir 2026)');
-      // Eftir ári: komið inn af Stólpa (þakað), bar aldrei yfir 100%. Ár þar sem kerfið á fleiri en Stólpi (2026) sýnir „+N nýir".
+      // Eftir ári — TVÍSKIPT (Agnar 17.12.2026, beiðni #136–138): þjónustureikningar (slökkvi+brunakerfi) og
+      // búðarsala hvor í sínu lagi, tengt/alls INNAN hvors flokks — aldrei >100 % . Gamla útgáfan bar saman
+      // kerfi_reikn (allt í appinu, þ.m.t. búðarsölur sem appið skráir sjálft síðan maí 2026) við stolpi_alls
+      // (aðeins Stólpa-árið) og sýndi 2025 152 % og 2026 281 % „uppfyllt" — röng samanburðarstærð, ekki galli
+      // í gögnunum. „Þjónusta"-línan vefur saman þrjár tölur í titlinum (Agnar: „fjöldi úttekta, fjöldi
+      // úttektarreikninga, fjöldi skráð búið"): skýrslur skráðar · reikningar alls (slökkvi/brunakerfi sér) ·
+      // staðsett/skráð búið. Vanti flokkun ársins (v_stolpi_flokkun náðist ekki) er það sagt beint — ekki giskað.
       const fv = A.map(x => {
-        const bu = x.kerfi_reikn || 0, af = x.stolpi_alls || 0, ny = Math.max(0, bu - af), synt = Math.min(bu, af), pct = af ? Math.round(synt / af * 100) : (bu ? 100 : 0);
-        const titill = x.ar + ': ' + synt + ' af ' + af + ' Stólpa-reikningum komnir í kerfið' + (ny ? ' · ' + ny + ' nýir búnir til beint í kerfinu (aldrei í Stólpa)' : '') + ' · ' + (x.stolpi_stadgreitt || 0) + ' þar af Staðgreitt-búðarsölur';
-        return '<div class="yr-fv" title="' + esc(titill) + '"><span>' + esc(String(x.ar)) + '</span><span class="yr-bar' + (af && bu >= af ? ' yr-bar-gr' : '') + '"><i style="width:' + pct + '%"></i></span><b>' + tala(synt) + '<small> / ' + tala(af) + (ny ? ' <u style="color:#ff9a3d">+' + tala(ny) + '</u>' : '') + '</small></b></div>';
+        const fl = fin(x.thj_alls);
+        if (!fl) return '<div class="yr-fv" title="' + esc(x.ar + ': flokkun ekki tiltæk (v_stolpi_flokkun) — engin tala gefin upp frekar en giskað') + '"><span>' + esc(String(x.ar)) + '</span><span class="yr-bar"></span><b>flokkun vantar</b></div>';
+        const thjMax = x.thj_alls || 0, thjTengt = x.thj_tengt || 0;
+        const budMax = x.verslun_alls || 0, budTengt = x.verslun_tengt || 0;
+        const uA = x.uttekt_alls || 0, uT = x.uttekt_tengt || 0, bA = x.brunak_alls || 0, bT = x.brunak_tengt || 0;
+        const uttektir = x.skyrslur || 0;
+        const thjTitill = x.ar + ': ' + uttektir + ' úttektarskýrslur skráðar · ' + thjMax + ' þjónustureikningar (slökkvi ' + uA + ', brunakerfi ' + bA + ') · ' + thjTengt + ' staðsett/skráð búið (slökkvi ' + uT + '/' + uA + ', brunakerfi ' + bT + '/' + bA + ')';
+        const budTitill = x.ar + ': búðarsölur — ' + budTengt + ' af ' + budMax + ' tengdar. Ekki markmið að tengja þær (Agnar 11.12.2026), sýndar til samanburðar';
+        return framv(String(x.ar), thjTengt, thjMax, thjTitill) + framv('↳ búð', budTengt, budMax, budTitill);
       }).join('');
       cardB = '<div class="yr-lbreid">' + kort('Reikningar í kerfið — aðalverkið', 'Stólpi → kerfi',
         '<div class="yr-lb2"><div class="yr-lbf"><span class="yr-lbh">Komið inn<em>' + tala(KK) + ' af ' + tala(SA) + ' í Stólpa</em></span>' +
@@ -462,7 +474,7 @@
           '<span class="yr-lyf">Í kerfinu eftir þjónustutegund</span>' + teg +
           skyring([{ led: 'gr', t: 'Slökkvitæki', n: uU }, { led: 'bl', t: 'Brunakerfi', n: uB }, { led: 'am', t: 'Búðarsala', n: uD }, { led: 'gy', t: 'Óvíst', n: uO }]) +
           '</div>' +
-          '<div class="yr-lbf"><span class="yr-lbh">Eftir ári<em>komið inn af Stólpa (þakað)</em></span><div class="yr-fvs yr-fvs-w">' + fv + '</div></div></div>',
+          '<div class="yr-lbf"><span class="yr-lbh">Eftir ári<em>þjónusta og búðarsala hvor í sínu lagi</em></span><div class="yr-fvs yr-fvs-w">' + fv + '</div></div></div>',
         led(rlit) + '100%-línan = reikningar úr Stólpa (' + tala(SA) + ') · komið inn ' + tala(KK) + ' · eftir ' + tala(EFTIR) +
           (FL ? ' — að mestu búðarsölur (' + tala(FL.bud) + ', sleppum); úttektir eftir: ' + tala(FL.thj) + (FL.ofl ? ' · ' + tala(FL.ofl) + ' óflokkað ' + esc(FL.oflAr.join(', ')) : '') + ' · úttekt = lína Akstur eða Skýrslugerð'
               : ' (áætlað ' + tala(EFTIRthj) + ' þjónusta + ' + tala(EFTIRbud) + ' búðarsölur — flokkun náðist ekki)') +

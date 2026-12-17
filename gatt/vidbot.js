@@ -155,23 +155,36 @@
 
   /* ── Kostnaður ── */
   function arUr(x) { var m = /^(\d{4})/.exec(String(x || '')); return m ? +m[1] : null; }
+  /* Árin í kostnaðartöflunni (verk e8914fbe, 17.12.2026): síðustu þrjú ár alltaf — og eldri ár, aftur til 2023 (FYRSTA_AR), AÐEINS þegar til eru
+   * færslur á því ári (reikningar Slökkvitækja eða eigin kostnaður). 2023 er fyrsta árið sem gáttin ber reikninga; dálkur án gagna væri bara
+   * tómur. Aldrei fleiri en 4 ársdálkar (HAMARK_DALKA): þegar eldri ár bætast við fellur það elsta út. */
+  var FYRSTA_AR = 2023, HAMARK_DALKA = 4;
+  function kostnadarAr(nuAr, arMedGognum) {
+    var eldri = (arMedGognum || []).map(Number).filter(function (a, i, L) { return a >= FYRSTA_AR && a < nuAr - 2 && L.indexOf(a) === i; }).sort(function (a, c) { return a - c; });
+    var ar = eldri.concat([nuAr - 2, nuAr - 1, nuAr]);
+    while (ar.length > HAMARK_DALKA) ar.shift();
+    return ar;
+  }
   function kostnadurPerEign() {
-    var nuAr = new Date().getFullYear(), ar = [nuAr - 2, nuAr - 1, nuAr], byE = {};
+    var nuAr = new Date().getFullYear(), byE = {};
     var setja = function (nafn, fid, a, u, hvadan) { if (!a || !isFinite(+u)) return; var key = fid != null ? 'f' + fid : 'n' + nafn; var e = byE[key] = byE[key] || { nafn: nafn, fid: fid, ar: {}, okkar: 0, eigin: 0 }; e.ar[a] = (e.ar[a] || 0) + (+u); e[hvadan] += +u; };
     (data().invoices || []).forEach(function (i) { var b = allarEignir().filter(function (x) { return x.nafn === i.bygging; })[0]; setja(i.bygging || 'Ótilgreint', b ? b.id : null, arUr(i.dags) || i.ar, i.upphaed, 'okkar'); });
     skrar('kostnadur').forEach(function (r) { var b = eignAfId(r.fid); setja(b ? b.nafn : 'Ótilgreint', r.fid, arUr(r.gogn.dags), r.gogn.upphaed, 'eigin'); });
     var L = Object.keys(byE).map(function (k) { return byE[k]; }).sort(function (a, c) { return a.nafn.localeCompare(c.nafn, 'is'); });
-    L.forEach(function (e) { var f = [e.ar[ar[0]], e.ar[ar[1]]].filter(function (x) { return x > 0; }); e.aetlun = f.length ? Math.round(f.reduce(function (s, x) { return s + x; }, 0) / f.length * 1.04) : (e.ar[nuAr] ? Math.round(e.ar[nuAr] * 1.04) : 0); });
-    return { ar: ar, L: L };
+    // Áætlunin miðast alltaf við árin tvö á undan þessu — óháð því hvort eldri dálkur sést.
+    L.forEach(function (e) { var f = [e.ar[nuAr - 2], e.ar[nuAr - 1]].filter(function (x) { return x > 0; }); e.aetlun = f.length ? Math.round(f.reduce(function (s, x) { return s + x; }, 0) / f.length * 1.04) : (e.ar[nuAr] ? Math.round(e.ar[nuAr] * 1.04) : 0); });
+    return { nu: nuAr, L: L };
   }
   function kostnadurHtml(b) {
-    var K = kostnadurPerEign(), L = b ? K.L.filter(function (e) { return e.fid === b.id || e.nafn === b.nafn; }) : K.L, ar = K.ar;
+    var K = kostnadurPerEign(), L = b ? K.L.filter(function (e) { return e.fid === b.id || e.nafn === b.nafn; }) : K.L;
+    var arMed = []; L.forEach(function (e) { Object.keys(e.ar).forEach(function (a) { if (e.ar[a] > 0) arMed.push(+a); }); });
+    var ar = kostnadarAr(K.nu, arMed), nu = K.nu;
     var sum = function (a) { return L.reduce(function (s, e) { return s + (a === 'aetlun' ? e.aetlun : (e.ar[a] || 0)); }, 0); };
     var F = skrar('kostnadur').filter(function (r) { return !b || r.fid === b.id; }).sort(function (a, c) { return String(c.gogn.dags || '').localeCompare(String(a.gogn.dags || '')); });
-    return (b ? '' : '<div class="egp-h"><b>Kostnaðaryfirlit</b><span>' + L.length + ' eignir · ' + fmtKr(sum(ar[2])) + ' á þessu ári</span></div>') +
-      (L.length ? '<div class="vb-tw"><table class="vb-t"><thead><tr><th>Eign</th><th>' + ar[0] + '</th><th>' + ar[1] + '</th><th>' + ar[2] + '</th></tr></thead><tbody>' +
-        L.map(function (e) { return '<tr><td>' + esc(e.nafn) + '</td><td>' + (e.ar[ar[0]] ? fmtKr(e.ar[ar[0]]) : '—') + '</td><td>' + (e.ar[ar[1]] ? fmtKr(e.ar[ar[1]]) : '—') + '</td><td><b>' + (e.ar[ar[2]] ? fmtKr(e.ar[ar[2]]) : '—') + '</b></td></tr>'; }).join('') +
-        (L.length > 1 ? '<tr class="vb-sum"><td>Samtals</td><td>' + fmtKr(sum(ar[0])) + '</td><td>' + fmtKr(sum(ar[1])) + '</td><td><b>' + fmtKr(sum(ar[2])) + '</b></td></tr>' : '') + '</tbody></table></div>'
+    return (b ? '' : '<div class="egp-h"><b>Kostnaðaryfirlit</b><span>' + L.length + ' eignir · ' + fmtKr(sum(nu)) + ' á þessu ári</span></div>') +
+      (L.length ? '<div class="vb-tw"><table class="vb-t"><thead><tr><th>Eign</th>' + ar.map(function (a) { return '<th>' + a + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        L.map(function (e) { return '<tr><td>' + esc(e.nafn) + '</td>' + ar.map(function (a) { var t = e.ar[a] ? fmtKr(e.ar[a]) : '—'; return '<td>' + (a === nu ? '<b>' + t + '</b>' : t) + '</td>'; }).join('') + '</tr>'; }).join('') +
+        (L.length > 1 ? '<tr class="vb-sum"><td>Samtals</td>' + ar.map(function (a) { var t = fmtKr(sum(a)); return '<td>' + (a === nu ? '<b>' + t + '</b>' : t) + '</td>'; }).join('') + '</tr>' : '') + '</tbody></table></div>'
         : '<div class="egp-e">Reikningar Slökkvitækja ehf. birtast hér sjálfkrafa per eign og ár. Skráðu eigin kostnað (aðra verktaka, búnað, rekstur) til að fá heildarmyndina og áætlun næsta árs.</div>') +
       (F.length ? '<div class="vb-eign">Eigin færslur</div>' + F.slice(0, b ? 6 : 10).map(function (r) { var g = r.gogn, e0 = eignAfId(r.fid); return '<div class="egp-r vb-r"><span class="egd"><b>' + esc(fmtDate(g.dags).slice(0, 2)) + '</b>' + esc(fmtDate(g.dags).slice(3, 5)) + '/' + esc(String(g.dags || '').slice(2, 4)) + '</span><div class="egt"><b>' + esc(g.lysing) + '</b><span>' + [b ? '' : (e0 ? e0.nafn : ''), g.flokkur, g.verktaki].filter(Boolean).join(' · ') + '</span></div><span class="vb-kr">' + fmtKr(g.upphaed) + '</span><button type="button" class="kbtn sm" data-sr-edit="' + r.id + '" aria-label="Breyta" title="Breyta">' + BLY + '</button></div>'; }).join('') : '') +
       '<div class="vs-dl"><button type="button" class="gbtn sm" data-sr-new="kostnadur"' + (b ? ' data-sr-fid="' + b.id + '"' : '') + '>' + ic('plus', 2.2) + 'Skrá kostnað</button>' + (L.length && !b ? '<button type="button" class="kbtn sm" data-sr-csv="kostnadur">' + ic('pdf', 1.8) + 'CSV</button>' : '') + '</div>' +

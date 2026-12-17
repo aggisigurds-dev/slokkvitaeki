@@ -286,6 +286,37 @@ input,textarea{font-family:inherit}
 .ov[data-phone] .vsp-skipta .stada-l,.ov[data-phone] .vsp-skipta .sbar{display:none}
 .ov[data-phone] .val{min-width:34px;height:34px}
 .ov[data-phone] .vsp-skipta .sinni{padding-bottom:max(12px,env(safe-area-inset-bottom))}
+/* 17.12.2026 (Agnar: einfalda Verkspjald í síma): einn dálkur — haus með verknúmeri og stöðu, tækin strax á eftir, samantekt neðst,
+   „Senda í afgreiðslu" í fastri rönd neðst. Gerð með röð (order), ekki með annarri teikningu, svo tölvan er óbreytt. */
+.ph,.vsp-bar{display:none}
+.ov[data-phone] .vsp{display:flex;flex-direction:column}
+.ov[data-phone] .stal{flex:1 1 auto;display:flex;flex-direction:column;align-items:stretch;gap:10px;grid-template-columns:none}
+.ov[data-phone] .dalkur{display:contents}
+.ov[data-phone] .stal [data-fold=vidsk]{order:1}
+.ov[data-phone] .stal .hopur:not(.vsp-fold){order:2}
+.ov[data-phone] .stal [data-fold=nota]{order:3}
+.ov[data-phone] .stal .spjald{order:4}
+.ov[data-phone] .stal .haetta{order:5}
+.ov[data-phone] .haus .grow{display:none}
+.ov[data-phone] .ph{display:block;flex:1 1 auto;min-width:0}
+.ph-r{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}
+.ph-num{font:800 18px/1.2 ${MONO};color:#fff}
+.ph-nafn{font:600 14px/1.25 system-ui,sans-serif;color:#e2e8f0;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ov[data-phone] .vsp-skipta .klara,.ov[data-phone] .vsp-skipta .skyr{display:none}
+.ov[data-phone] .vsp-bar{display:flex;align-items:center;gap:10px;position:sticky;bottom:0;z-index:4;background:#fff;border-top:1px solid #8392a4;box-shadow:0 -8px 16px -12px rgba(0,0,0,.55);padding:10px 12px max(10px,env(safe-area-inset-bottom))}
+/* snertifletir ≥ 44 px á síma: hakið fær stærra smellsvæði án þess að stækka, takkar og rofar fylla 44 */
+.ov[data-phone] .val{position:relative}
+.ov[data-phone] .val::after{content:"";position:absolute;inset:-5px}
+.ov[data-phone] .hbar .vbtn.sm{min-height:44px}
+.ov[data-phone] .vk-r .vk-h.st{min-width:44px;justify-content:center}
+.ov[data-phone] .vk-r .seg button{min-height:44px}
+.ov[data-phone] .haus .silfur.lok{flex:none}
+.ov[data-phone] .haetta{height:44px}
+.vsp-bar .bar-t{flex:1 1 auto;min-width:0;line-height:1.25}
+.vsp-bar .bar-t b{display:block;font-size:14px;color:#142132}
+.vsp-bar .bar-t span{font-size:12px;color:#4c5b6d}
+.vsp-bar .klara{flex:0 0 auto;width:auto;min-width:150px;min-height:48px;padding:0 14px;font-size:15px;white-space:nowrap;background:#a43c08;color:#fff;border-color:#a43c08;box-shadow:none;text-shadow:none}
+.vsp-bar .klara:disabled{background:#e3e9ef;color:#4d5c6c;border-color:#c7d2dd;opacity:1;filter:none}
 `;
 
   // ── tákn (inline stroke-SVG, Miðakerfi) ─────────────────────────────────
@@ -378,11 +409,18 @@ input,textarea{font-family:inherit}
     const s = S.sala && S.sala.num === salaNum ? S.sala : null;
     const ov = r.querySelector('.ov'), skrun = ov ? ov.scrollTop : 0;
     const folds = new Set([...r.querySelectorAll('details[data-fold][open]')].map(d => d.dataset.fold));
+    // Fókusinn lifir endurteikninguna (skuggaróttin: document.activeElement er hýsillinn, svo Stodugt.vernda sér hann ekki).
+    const fa = r.activeElement, fokus = fa && fa.dataset && fa.dataset.a ? { a: fa.dataset.a, u: fa.dataset.u, t: fa.dataset.t } : null;
     r.querySelector('.vsp').innerHTML = hausHtml(job, jobs, t, sk, s) + bandHtml(jobs, t, sk, s) +
       '<div class="stal"><div class="dalkur">' + vidskHtml(job, jobs, s) + taekiHtml(jobs, t, sk) + notaHtml(jobs) + '</div>' +
-      '<div class="dalkur">' + (sk === 1 ? stadaHtml(jobs, t, s) : sk === 2 ? afhendingHtml(jobs, t, s) : greittHtml(jobs, s)) + '</div></div>';
+      '<div class="dalkur">' + (sk === 1 ? stadaHtml(jobs, t, s) : sk === 2 ? afhendingHtml(jobs, t, s) : greittHtml(jobs, s)) + '</div></div>' +
+      (sk === 1 ? barHtml(t) : '');
     r.querySelectorAll('details[data-fold]').forEach(d => { d.open = folds.has(d.dataset.fold); });
     if (ov) ov.scrollTop = skrun;
+    if (fokus) {
+      const el = r.querySelector('[data-a="' + fokus.a + '"]' + (fokus.u ? '[data-u="' + fokus.u + '"]' : '') + (fokus.t ? '[data-t="' + fokus.t + '"]' : ''));
+      if (el && !el.disabled && el !== r.activeElement) el.focus({ preventScroll: true });
+    }
     host.style.display = '';
   }
 
@@ -399,6 +437,9 @@ input,textarea{font-family:inherit}
         '<div class="nafn">' + esc(job.customer || 'Viðskiptavinur') + '</div>' +
         '<div class="undir"><span>' + numHtml + '</span>' + (kt ? '<span class="d">·</span><span>kt. ' + esc(kt) + '</span>' : '') +
           (job.dropoff ? '<span class="d">·</span><span>móttekið ' + esc(dags(job.dropoff)) + '</span>' : '') + '</div></div>' +
+      // Sími: verknúmer og staða í einni línu, nafn undir. Sama gagn og hér að ofan, aðeins annað snið.
+      '<div class="ph"><div class="ph-r"><b class="ph-num">' + esc(jobs.length > 1 ? num + ' · ' + jobs.length + ' verk' : (job.num || num)) + '</b>' + plata + '</div>' +
+        '<div class="ph-nafn">' + esc(job.customer || 'Viðskiptavinur') + '</div></div>' +
       plata +
       '<div class="pwrap"><button type="button" class="silfur" data-a="prenta" aria-haspopup="menu" aria-expanded="' + S.prenta + '">' + I.prent + ' Prenta ' + (S.prenta ? I.upp : I.nidur) + '</button>' +
         (S.prenta ? prentaHtml(job, t, s) : '') + '</div>' +
@@ -437,7 +478,8 @@ input,textarea{font-family:inherit}
 
   function vidskHtml(job, jobs, s) {
     const kt = s ? (s.customer_kt || '') : '';
-    return '<details class="hopur vsp-fold" data-fold="vidsk"><summary>Viðskiptavinur' + (jobs.length > 1 ? '<span class="fj">breytist á öllum ' + jobs.length + ' verkunum</span>' : '') + '</summary>' +
+    return '<details class="hopur vsp-fold" data-fold="vidsk"><summary>Viðskiptavinur' + (job.phone ? '<span class="fj">' + esc(job.phone) + '</span>' : '') + '</summary>' +
+      (jobs.length > 1 ? '<div class="tomt" style="padding:0 12px 6px">Nafn og sími breytast á öllum ' + jobs.length + ' verkunum.</div>' : '') +
       '<div class="lina inn">' +
         '<label><span class="lbl">Nafn</span><input class="reitur" data-k="nafn" value="' + esc(job.customer || '') + '" aria-label="Nafn"></label>' +
         '<label><span class="lbl">Kennitala</span><input class="reitur mono" value="' + esc(kt) + '" readonly title="Kennitalan er á sölunni — breytt í línunum (Afhending)" aria-label="Kennitala"></label>' +
@@ -580,6 +622,15 @@ input,textarea{font-family:inherit}
   const vidbotLina = (vb, s) => vb ? '<div class="summa" title="Varahlutir og tæki sem bætt var við á verkstæðinu — fara á reikninginn í afhendingu"><span>Viðbót af verkstæði' +
     (afslPrs(s) ? ' (−' + afslPrs(s) + ' %)' : '') + '</span><span>+' + kr(vb) + '</span></div>' : '';
 
+  const eftirTexti = n => n + ' tæki eftir';
+  // Föst rönd neðst á síma: hvað vantar, og „Senda í afgreiðslu" sem aðalaðgerð þegar öll tæki eru afgreidd.
+  function barHtml(t) {
+    const tilb = t.filter(x => kominn(x.u)).length, eftir = t.length - tilb, allt = t.length > 0 && !eftir;
+    return '<div class="vsp-bar"><div class="bar-t"><b>' + (allt ? 'Öll tæki afgreidd' : t.length ? eftirTexti(eftir) : 'Engin tæki á verkinu') + '</b><span>' +
+      tilb + ' af ' + t.length + ' tilbúin</span></div>' +
+      '<button type="button" class="klara" data-a="senda"' + (allt ? '' : ' disabled') + '>Senda í afgreiðslu ' + I.afram + '</button></div>';
+  }
+
   function stadaHtml(jobs, t, s) {
     const tilb = t.filter(x => kominn(x.u)).length, allt = t.length > 0 && tilb === t.length, vb = vidbotVerkst(t, s);
     return '<div class="spjald vsp-skipta"><div class="shaus">Staða verksins</div><div class="sinni">' +
@@ -590,7 +641,7 @@ input,textarea{font-family:inherit}
       vidbotLina(vb, s) +
       '<div class="samtals"><span class="l">Á reikningnum</span><span class="t">' + krTala(samtalaSolu(jobs, s) + vb) + '<small>kr</small></span></div>' +
       '<button type="button" class="klara" data-a="senda"' + (allt ? '' : ' disabled') + '>Senda í afgreiðslu ' + I.afram + '</button>' +
-      '<div class="skyr">' + (allt ? 'Verkið fer í Afgreiðslu og bíður þess að vera sótt.' : (t.length ? 'Eftir: ' + (t.length - tilb) + '. Merktu þau Tilbúið eða Ónýtt.' : 'Bættu við tæki til að halda áfram.')) + '</div>' +
+      '<div class="skyr">' + (allt ? 'Verkið fer í Afgreiðslu og bíður þess að vera sótt.' : (t.length ? eftirTexti(t.length - tilb) + '. Merktu ' + (t.length - tilb === 1 ? 'það Tilbúið eða Ónýtt' : 'þau Tilbúin eða Ónýt') + '.' : 'Bættu við tæki til að halda áfram.')) + '</div>' +
       '</div></div>';
   }
 
