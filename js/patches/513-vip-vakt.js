@@ -77,6 +77,11 @@
     const c = window.DB && DB.sb; if (!c) return;
     if (CO.bid) return CO.bid;
     CO.bid = (async () => {
+      // 17.12.2026 (verk 4a578011): VIP-merkin eru súlur á sömu röðum og leitarlisti Sölu (114) sækir við ræsingu — síað þaðan í
+      // stað sérstaks kalls. Ekkert sameiginlegt til → sama sókn og áður.
+      let deilt = null;
+      try { if (window.LeitarFyrirtaekiSia) deilt = await window.LeitarFyrirtaekiSia((x) => x.vip === true, { sulur: ['vip', 'vip_svartimi_min'], saekja: true }); } catch (_) {}
+      if (deilt) { CO.map = new Map(deilt.map((x) => [String(x.id), { id: x.id, vip: x.vip, vip_svartimi_min: x.vip_svartimi_min }])); CO.hladid = true; return; }
       const r = await c.from('fyrirtaeki').select('id,vip,vip_svartimi_min').eq('vip', true).is('deleted_at', null).limit(1000);
       if (!r.error) { CO.map = new Map((r.data || []).map((x) => [String(x.id), x])); CO.hladid = true; }
     })();

@@ -109,7 +109,15 @@
   }
   async function attachLocations(SB) {
     try {
-      const data = await DB.fetchAll((from, to) => SB.from('verkbeidnir').select('num,status,notes').order('id').range(from, to));
+      // 17.12.2026 (verk 4a578011, ein sókn per töflu): við ræsingu eru verkbeiðnirnar nýkomnar í minni úr heildarsókn db.js (<8 s,
+      // DB.ferskt) — sama súlurnar og sama röð (id) í stað tveggja sókna á alla töfluna. Engin fersk sókn í gangi → sótt eins og áður.
+      let data = null;
+      try {
+        if (window.DB && typeof DB.ferskt === 'function' && await DB.ferskt(4000) && DB.cache && Array.isArray(DB.cache.jobs) && DB.cache.jobs.length) {
+          data = DB.cache.jobs.map(j => ({ id: j.id, num: j.num, status: j.status, notes: j.notes })).sort((x, y) => (x.id > y.id) - (x.id < y.id));
+        }
+      } catch (_) { data = null; }
+      if (!data) data = await DB.fetchAll((from, to) => SB.from('verkbeidnir').select('num,status,notes').order('id').range(from, to));
       const map = {}, notur = {};
       (data || []).forEach(v => {
         const parent = String(v.num || '').replace(/-V\d+$/, '');
@@ -167,6 +175,7 @@
       if (error) { console.warn('[drog-list] load error:', error); return; }
       _items = data || [];
       _count = _items.filter(s => !s.hidden).length;   // badge = active (non-deleted) drög
+      updateBadge();   // 17.12.2026: talan bíður ekki eftir staðsetningunum (attachLocations bíður stundum eftir heildarsókn db.js)
       await attachLocations(SB);
       updateBadge();
       // Lifandi endurnýjun (30s/sale-edited) uppfærir listann þegar viewið er opið.

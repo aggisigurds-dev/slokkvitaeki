@@ -264,7 +264,33 @@ var DB = {
     }
   },
 
+  // 17.12.2026 (verk 4a578011, ein sókn per töflu): ferskt() segir hvort vinnsluminnið (jobs, verklidur, tæki) er úr heildarsókn
+  // sem lauk fyrir minna en 8 sek. Smáar talningar við ræsingu (hliðarstikan 15, Drög 143) lesa þá úr minni í stað þess að spyrja
+  // sömu töflu aftur. Bíður (hám. maxBid ms) eftir heildarsókn sem er Í GANGI en ræsir aldrei sókn. false = engin fersk
+  // sókn til: kallandinn spyr þá þjóninn eins og áður. Engin gögn eru geymd hér — aðeins tímastimpill.
+  _ferskurAt: 0,
+  _saekirNuna: null,
+  ferskt: function(maxBid) {
+    var self = this;
+    var gilt = function() { return !!(self._ferskurAt && Date.now() - self._ferskurAt < 8000); };
+    if (gilt()) return Promise.resolve(true);
+    var p = self._saekirNuna;
+    // Ræsing: fyrsta heildarsóknin er ekki farin af stað (hún bíður eftir innskráningu og ræsi-skyndiminni, mælt ~2,3 s) — beðið eftir
+    // atburðinum í stað þess að segja „ekkert ferskt" og spyrja töfluna sjálfa. Aðeins fyrstu 12 sek. síðunnar og aðeins meðan
+    // engin fersk sókn hefur lokið; komi hún ekki innan tímamarka er spurt eins og áður.
+    if (!p && !self._ferskurAt && typeof performance !== 'undefined' && performance.now() < 12000 && typeof document !== 'undefined' && document.addEventListener) {
+      p = new Promise(function(r) { var f = function() { try { document.removeEventListener('db-ferskt', f); } catch (_) {} r(); }; document.addEventListener('db-ferskt', f); });
+    }
+    if (!p) return Promise.resolve(false);
+    return Promise.race([
+      p.then(function() { return gilt(); }, function() { return false; }),
+      new Promise(function(r) { setTimeout(function() { r(false); }, maxBid || 6000); })
+    ]);
+  },
+
   loadAll: async function(opts) {
+    var _klar, _min = new Promise(function(r) { _klar = r; });
+    this._saekirNuna = _min;
     this.setSyncState('syncing');
     try {
       // 01.10.2026: #company/<id> paints from this company's rows only.
@@ -430,6 +456,8 @@ var DB = {
       this.online = true;
       this._lastLoadOk = Date.now();
       var _le = document.getElementById('db-load-error'); if (_le) _le.style.display = 'none';
+      this._ferskurAt = Date.now();
+      try { document.dispatchEvent(new CustomEvent('db-ferskt')); } catch (_) {}
       App.refreshAll();
     } catch(e) {
       console.error('Load villa:', e);
@@ -437,6 +465,9 @@ var DB = {
       // fake customers). Keep last-good data if we have it; else show a retry
       // error state. setSyncState('error') happens inside showLoadError.
       this.showLoadError(e);
+    } finally {
+      _klar();
+      if (this._saekirNuna === _min) this._saekirNuna = null;
     }
   },
 

@@ -124,6 +124,23 @@
     return out;
   }
 
+  // 17.12.2026 (verk 4a578011, ein sókn per töflu): staðir félaganna voru sóttir í allt að sex litlum köllum á fyrirtaeki
+  // (customer_base_id IN … og kennitala IN …, 80 í hverju) við HVERJA ræsingu — á sömu töflu og leitarlisti Sölu (114) sækir
+  // í fullu lagi nokkrum hundruðum millisekúndna fyrr. Listinn ber allar súlurnar og sömu síu (deleted_at IS NULL), svo svarið
+  // er síað hér og skilar nákvæmlega sömu röðum. Ekkert sameiginlegt til (eða listinn tómur/mjór) → sama sókn og áður.
+  async function fyrirtaekiIn(SB, cols, column, ids, tweak){
+    try {
+      if (window.LeitarFyrirtaekiSia && ids && ids.length) {
+        var set = {};
+        ids.forEach(function(x){ set[String(x)] = 1; });
+        var deilt = await window.LeitarFyrirtaekiSia(function(r){ return r[column] != null && set[String(r[column])] === 1; },
+          { sulur: cols.split(','), saekja: true });
+        if (deilt) return deilt;
+      }
+    } catch(e){}
+    return fetchAllIn(SB, 'fyrirtaeki', cols, column, ids, tweak);
+  }
+
   // ---- inline SVG icons (Lucide-style) + scoped styles for the redesigned cards ----
   // 2026-06-19: cleaner master cards (icon avatar + email chips + building count)
   // + a tidier detail table. Colours come from var(--brand) so the active theme
@@ -843,7 +860,7 @@
         if (baseIds.length){
           var siteCols = 'id,nafn,kennitala,heimilisfang,netfang,simi,customer_base_id,bokunarnumer,stadur_nr,plan_note,er_i_thjonustu';
           var alive = function(q){ return q.is('deleted_at', null); };
-          var siteRows = await fetchAllIn(SB, 'fyrirtaeki', siteCols, 'customer_base_id', baseIds, alive);
+          var siteRows = await fyrirtaekiIn(SB, siteCols, 'customer_base_id', baseIds, alive);
           // Recover sites that share a tagged base's kennitala but are not
           // linked (customer_base_id null). Never steal a site already pinned
           // to another base. Never merge rows — kt+stadur_nr is the identity.
@@ -858,7 +875,7 @@
             }
           });
           if (ktList.length) {
-            var byKt = await fetchAllIn(SB, 'fyrirtaeki', siteCols, 'kennitala', ktList, alive);
+            var byKt = await fyrirtaekiIn(SB, siteCols, 'kennitala', ktList, alive);
             var seen = {};
             siteRows.forEach(function(f){ if (f && f.id != null) seen[f.id] = 1; });
             byKt.forEach(function(f){
@@ -905,7 +922,7 @@
               if (curIds.length) {
                 var have = siteRows.filter(function(f){ return f && curById[f.customer_base_id]; });
                 var vantar = curIds.filter(function(id){ return !bases[id]; });
-                if (vantar.length) have = have.concat(await fetchAllIn(SB, 'fyrirtaeki', siteCols, 'customer_base_id', vantar, alive));
+                if (vantar.length) have = have.concat(await fyrirtaekiIn(SB, siteCols, 'customer_base_id', vantar, alive));
                 have.forEach(function(f){
                   if (!f || f.id == null) return;
                   var nm = curById[f.customer_base_id]; if (!nm) return;

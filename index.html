@@ -608,7 +608,7 @@ html[data-bh="1"],html[data-bh="1"] body{overflow-x:hidden}
 <!-- 451: sýndarvörður — stöðvar hvert skrif á sýndarfyrirtækið (Greining fasteignar) ÁÐUR en supabase-js grípur fetch -->
 <script src="/js/sydarvordur.js?v=20261009a"></script>
 <script src="/js/rest-samnyting.js?v=20261014mjor"></script>
-<script src="/js/db.js?v=20261217saga"></script>
+<script src="/js/db.js?v=20261217einsokn"></script>
 <!-- Problem registry: loads right after db.js so window.logProblem + auto error
      capture are live before every patch below (records problems to app_problems). -->
 <script src="/js/patches/309-problem-registry.js?v=20261216ein"></script>
@@ -633,7 +633,7 @@ html[data-bh="1"],html[data-bh="1"] body{overflow-x:hidden}
 <!-- DJÚPDVALI 13.10.2026 (docs/DJUPDVALI.md): <script defer src="/js/patches/172-thjonustuverk.js?v=20261216stafs"></script> -->
 <script defer src="/js/patches/173-geocode-cache-from-appsettings.js?v=20261008yf"></script>
 <script defer src="/js/patches/174-fyrirtaeki-stada.js?v=20261216letur"></script>
-  <script defer src="/js/patches/175-rekstrarfelog.js?v=20261216serverd2"></script>
+  <script defer src="/js/patches/175-rekstrarfelog.js?v=20261217einsokn"></script>
   <script defer src="/js/patches/537-rekstrarfelag-gatt.js?v=20261127thett"></script><!-- 27.11.2026: Þjónustugátt félagsins í rekstrarfélagskortinu -->
 <script defer src="/js/patches/01-sala-suite.js?v=20261204a"></script>
 <script defer src="/js/patches/02-vidsk-tab.js?v=20261214frys"></script>
@@ -649,7 +649,7 @@ html[data-bh="1"],html[data-bh="1"] body{overflow-x:hidden}
 <script defer src="/js/patches/13-field-company-deeplink.js?v=20260510f"></script>
 <script defer src="/js/patches/14-companies-openedit.js?v=20261216stafs"></script>
 <script defer src="/js/patches/527-audkenni-vidvorun.js?v=20261123h"></script>
-<script defer src="/js/patches/15-sidebar-counts.js?v=20261216ob"></script>
+<script defer src="/js/patches/15-sidebar-counts.js?v=20261217einsokn"></script>
 <script defer src="/js/patches/16-switchview-dispatch.js?v=20260503"></script>
 <script defer src="/js/patches/17-form-validation.js?v=20261117a"></script>
 <script defer src="/js/patches/18-nav-history.js?v=20260928a"></script>
@@ -752,7 +752,7 @@ html[data-bh="1"],html[data-bh="1"] body{overflow-x:hidden}
 <script defer src="/js/patches/112-form-builder.js?v=20261014c"></script>
 <script defer src="/js/patches/117-vorur-picker.js?v=20261217b55"></script>
 <script defer src="/js/patches/113-company-pricing.js?v=20261216stafs"></script>
-<script defer src="/js/patches/114-unified-pos-search.js?v=20261217leit"></script>
+<script defer src="/js/patches/114-unified-pos-search.js?v=20261217einsokn"></script>
 <!-- 115-cart-qty-input.js removed 2026-08-10: superseded — Fjöldi is now a
      native input rendered directly by pos.js (buildLinesHTML), no longer an
      async span-to-input swap. See pos.js for the full history. -->
@@ -1243,7 +1243,7 @@ var Lanstaeki = {
 <script defer src="/js/patches/140-shelf-dropdown.js?v=20260730txt"></script>
 <script defer src="/js/patches/141-companies-enter-fix.js?v=20261119snz"></script>
 <script defer src="/js/patches/142-sale-editor.js?v=20261217br2"></script>
-<script defer src="/js/patches/143-drog-list.js?v=20261216letur"></script>
+<script defer src="/js/patches/143-drog-list.js?v=20261217einsokn"></script>
 <script defer src="/js/patches/501-geymd-drog.js?v=20261110b"></script>
 <script defer src="/js/patches/502-verdlistar.js?v=20261216hopp"></script>
 <!-- hibernated 2026-06-21 (unused, hidden in sidebar): 144-kunnareikningur.js -->
@@ -1646,7 +1646,7 @@ var Lanstaeki = {
 <!-- 511 Tilbúin verk á Þjónustuborðinu (eining 30, 16.11.2026): forunnu verkin úr Afgreiðslu framkvæmd á borðinu sjálfu. -->
 <script defer src="/js/patches/511-bord-afgreidsla.js?v=20261207stjorn"></script>
 <script defer src="/js/patches/512-tekjur-beint.js?v=20261216a"></script>
-<script defer src="/js/patches/513-vip-vakt.js?v=20261216letur"></script>
+<script defer src="/js/patches/513-vip-vakt.js?v=20261217einsokn"></script>
 <script defer src="/js/patches/522-postholf.js?v=20261216letur"></script>
 <!-- 519 Merkja og keyra (lota 14, 17.11.2026): merki á línum Þjónustuborðsins → ▶ Keyra → agentar → Óðinn → Tilbúin verk. Teljari + ljós efst. -->
 <script defer src="/js/patches/519-merkja-keyra.js?v=20261119snz"></script>
