@@ -41,6 +41,7 @@ Rás: **switch → wire → junction → bulb**. Vitlaus litur = slæmur vír e�
 | **12** | **SOURCE vs FILTER** (mánaðar-rásin í tveimur hæðum) |
 | **13** | **Known faults** (Plaza leftover, dual circuits, 317) |
 | **14** | **Punch list — 7 Agnar-skot (2026-08-26)** |
+| **15** | **Yfirsýnarröndin (Þjónustuborð banner) — Rekstur·Gögn·Kerfi·Klára** |
 
 ---
 
@@ -747,3 +748,142 @@ Mismunur = kröfur merktar sendar án `dk_invoice_id`. Payday-push óhreyfður. 
 
 R-108001 = Grandi brunakerfi. Ef engin `solur`-röð, pera áfram `—`.
 
+
+## 15. Yfirsýnarröndin (Þjónustuborð banner) — Rekstur·Gögn·Kerfi·Klára
+
+Kortlagt 17.12.2026 (as-built, engin kóðabreyting). Bannerinn efst á Þjónustuborði Agnars (`view="bord"`,
+teiknað af `368`, sjálf röndin lifir inni í **Shadow DOM**). Fjögur lög á sama rofa (`lagRofi()`,
+`523:648–655`): **Rekstur** (sjálfgefið) · **Gögn** · **Kerfi** · **Klára**.
+
+| Lag | Teiknar | Gögn frá | Skrá |
+|---|---|---|---|
+| Rekstur | `523-yfirsyn-rond.js` (`html()` þegar `lagNu()==='rekstur'`) | `/api/yfirsyn` + `/api/rekstur-yfirlit` | `js/patches/523-yfirsyn-rond.js` |
+| Gögn / Kerfi / Klára | `556-yfirsyn-log.js` (`YfirsynLog.html(lag)`) | `/api/kerfisyfirlit` | `js/patches/556-yfirsyn-log.js` |
+| Bakendi Rekstur | — | `yfirsyn.cjs`, `rekstur-yfirlit.cjs` | `netlify/functions/` |
+| Bakendi Gögn/Kerfi/Klára | — | `kerfisyfirlit.cjs` | `netlify/functions/kerfisyfirlit.cjs` |
+
+Allir þrír `/api/*` endapunktar eru **aðeins stjórnandi** (`LEYFT = ['Agnar','Annþór','Bjarndís','Lota']`,
+`H.stjornandi(event)` fyrst) — 401 óinnskráður, 403 önnur rola/fornafn. **ENGIN skrif** á rekstrargögn
+gerast héðan — eina skrifið í öllum þremur er dagleg mæling `app_kv['yfirsyn_bokhald_saga']`
+(`kerfisyfirlit.cjs:219–254`, ein lína á dag, aldrei kúnnagögn).
+
+### 15.1 Rekstur-lagið — þrjár óháðar klukkur, ekki ein
+
+Lagið les **tvö** aðskilin köll með **sitt hvorri** 10 mín. skyndiminnisklukku:
+
+| Breyta | Köllun | Endapunktur | Fyllir |
+|---|---|---|---|
+| `S` (`S.d`, `S.at`) | `load()` `523:63–78` | `/api/yfirsyn` | rekstur, krofur.{sl,bh,timi_eftir}, osott, sidast.{sl,bh}, timavera, greitt, tekjur_ar, manudurinn, samraemi |
+| `S.r` | `ladaRekstur()` `523:82–93`, kallað **aðeins eftir** að `load()` heppnast (`523:77`) | `/api/rekstur-yfirlit` | `slokkvitaeki.unnid_manudur` (+ `taeki_sund`), `brunaholf.man` |
+
+Þetta eru **tvær aðskildar SOURCE-keðjur fyrir „þessi mánuður í krónum"**, ekki ein tala endurnýtt:
+
+| Reitur á borðinu | Formúla | SOURCE-skrá:fall |
+|---|---|---|
+| **Ársþjónusta** (hero, `arsHtml` `523:292–337`) | `AppSettings.path('yfirsyn_ars')` + `'yfirsyn_bru'` — **pushað** (sjá 15.4) | `153` (Ársskoðun) reiknar og kallar `YfirsynRond.geymaArs()` `523:94–107`; `388` (Brunakerfis skoðun) kallar `geymaBru()` `523:112–123` |
+| **Á leiðinni inn** (`leidinniHtml` `523:418–449`) | `osent+ogreitt(sl)+osent+ogreitt(bh)+osott.kr+timi_eftir.kr` | `/api/yfirsyn` → `krofurSl()` `yfirsyn.cjs:153–185`, `krofurBh()` `:75–105`, `osott()` `:187–205`, `cgSidna()/timiEftirBh()` `:113–124` |
+| **Unnið í mánuðinum** (`samtalsHtml` `523:460–507`) | SL: `unnid_manudur.samtals` · BH: `man[-1].unnid/reikningsfaert/ogefid` | `/api/rekstur-yfirlit` → `lesaSl()` `rekstur-yfirlit.cjs:28–55` (via `_rekstur-yfirlit.cjs`/`_unnid-sl.cjs`) · `bhManudir()` `:59–68` (proxy BH `/api/rekstur-manudir`) |
+| **Virði mánaðarins** (`virdiHtml` `523:339–358`) | `rek.sl.tekjur[3]` + `rek.bh.virdi[3]` × 1,24 | `/api/yfirsyn` → `rekstur(event)` `:62–72`, proxy á BH `/api/rekstrarskyrsla` |
+| **Greitt inn** (`greittHtml` `523:366–398`) | `payday_invoices_slokk` PAID + `solur` búð (kort/reiðufé) + `invoices` PAID + `krofur_yfirlit_meta.paid` | `/api/yfirsyn` → `greittInn()` `:264–318` |
+| **Tekjur ársins** (`arTekjurHtml` `523:222–272`) | `solur` eftir söludegi + `stolpi_reikningar` (fyrir 04.05.2026) + `invoices` PAID/SENT | `/api/yfirsyn` → `tekjurAr()` `:332–373` |
+| **Mánuðurinn í tölum** (`manudurHtml` `523:189–201`) | `customer_documents` úttekt · `brunakerfi_skyrslur` · `payday_invoices_slokk`/`invoices` | `/api/yfirsyn` → `manudurinn()` `:381–397` |
+| **Ósótt tæki** (`osottHtml`+`taekiMan` `523:542–559`,`514–539`) | `verkbeidnir` status=ready + `verklidur` taeki + `taeki_sund` úr `_rekstur-yfirlit` | `/api/yfirsyn` → `osott()` `:187–205` og `S.r.slokkvitaeki.unnid_manudur.taeki_sund` |
+| **Samræmi-tjipp** (`samraemiChip`/`opnaSamraemi` `523:580–614`) | röndin á móti **síðustu skráðu tölu** Kröfu yfirlits (`cg_entries`) | `/api/yfirsyn` → `samraemi()` `:128–143`, lesið úr `cgSidna()` `:113–118` |
+
+**Fimm mismunandi skilgreiningar á „peningar þessa mánaðar" á einni rönd** (Virði = sölud. · Unnið = þjónustumánuður/`klart_at` · Greitt inn = greiðslud. · Tekjur ársins = útgáfu-/bókunardagur reiknings · Mánuðurinn í tölum = skjaladagsetning/útgáfudagur) — allar vel merktar í `title`, en engin þeirra er hin. Sjá 15.5.
+
+### 15.2 LED-reiknireglur — Rekstur
+
+- **Heimildar-LED** (`heimildir()` `523:171–183`, `heimildLed()` `:359`): aldur miðað við `Date.now() - ferskleiki.*` úr `rek` (SL=Payday<26 klst gr/<72 or annars rd; Tímavera dagur≤2 gr/≤4 or annars rd; Ajour dagur≤2/≤5; Greiðslur BH dagur≤7/≤14).
+- **Samræmis-LED**: `vikur.length` (víkur>1kr frá `cg_entries`) → `or`; annars `stemmir===s.length` → `gr`; annars `gy` (`523:586`). Munur dæmdur ±1 kr = námundun (`yfirsyn.cjs:141`).
+- **Mæting-LED** (`maetingChip` `523:620–631`): lifandi Tímaveru-staða (`maetingLifandi()` `yfirsyn.cjs:405–411`) — `live.ok` fellur í frágengnar færslur, merkt „skráðir" en aldrei „mættir".
+- **Ársþjónustu-boginn** (`maelir()` `523:275–290`): hringur = `búið/alls` krónur, hvítt strik = liðinn hluti ársins (`arP`), ekkert `data-elon`, enginn LED-litur (grænn alltaf) — staðan er aðeins lesin af framvindunni, ekki af rauð/gul/græn reglu eins og hin lögin.
+
+### 15.3 Gögn/Kerfi/Klára — EITT kall, þrjár sýnir
+
+`/api/kerfisyfirlit` (`kerfisyfirlit.cjs:374–399`) sækir `gogn()` (`:101–182`) og `kerfi()` (`:327–361`)
+**samtímis** og skilar þeim í einu JSON-svari; framendinn (`556-yfirsyn-log.js`) velur hvaða af þremur
+sýnum það teiknar eftir virkum flipa. Ein skyndiminnisklukka (`YfirsynLog.S`, `NYTT=10 mín`,
+`556:22,54–70`) — **ótengd** Rekstur-laginu klukkunum tveimur í 15.1.
+
+| Undirlag | Teiknifall | Heimildir innan `kerfi()`/`gogn()` |
+|---|---|---|
+| **Gögn** (`gognHtml` `556:174–243`) | gagnalindir (`BH /api/data-sources-status` + Payday SL), pósthólf (5 `HOLF`, `email_digest`), sjálfvirkar keyrslur (hardkóðuð `KEYRSLUR`-tafla `:66–80` á móti `BH /api/stjornstod-stada`) |
+| **Kerfi** (`kerfiHtml` `556:561–604`) | Tengingar (`BH /api/kerfisheilsa`), Vélar (`BH /api/vel-heartbeat`), Gagnagrunnur-svartími (`app_settings select`), Villuvakt (`BH /api/villur`), Bókhald·gangurinn (`BH /api/bok-stada`, kaka áfram), Gagnagrunnur·gangurinn (`v_gagnagrunnur`+`v_stolpi_flokkun`) |
+| **Klára** (`klaraHtml`/`klaraMal` `556:310–448`) | **samsetning** úr `kerfi()`-hlutunum sem þegar eru mældir (gagnagrunnur, kúnnaminni, Hunter-listi, lotur) — **engin ný SQL-fyrirspurn**, aðeins vegið meðaltal af fjórum brautum |
+
+**`klaraMal()` er vegið meðaltal, ekki bein tala** (`556:332–367`): `pct = Σ(braut.pct × vigt) / Σ(vigt)`
+með vigt `reikn=3, minni=2, hunter=1, lotur=1`. Braut sem er ómæld (heimild svaraði ekki) fellur einfaldlega
+út úr bæði teljara og nefnara — hún telst **hvorki búin né ógerð**, svo prósentan á lagrofanum (`ljos('klara')`,
+`556:74–82`) getur hoppað upp eða niður eftir því hvaða heimildir náðust þennan hring, ekki aðeins eftir
+raunverulegri framvindu.
+
+### 15.4 Blobb-í-stað-SOURCE — `yfirsyn_ars`/`yfirsyn_bru` (R1–R8-athugasemd)
+
+**Hero-reiturinn Ársþjónusta er EKKI reiknaður af neinum `/api/*` endapunkti hér.** Hann er `AppSettings.path('yfirsyn_ars')`
+og `'yfirsyn_bru'` — tveir blobbar sem **153** (Ársskoðun) og **388** (Brunakerfis skoðun) skrifa í vafra sínum,
+í hvert sinn sem einhver **opnar þær síður** (`geymaArs()`/`geymaBru()`, `523:94–128`). Rondin sjálf sækir ekkert,
+hún les bara það sem síðast var pústað inn og sýnir aldur (`a.reiknad_at`, `523:333–335`).
+
+Þetta er nákvæmlega sú tegund „blobb í stað view" sem `docs/GAGNALIKAN.md` (R1–R8) flaggar: staðan er **reiknuð í
+vafra á einum stað og geymd sem JSON-blobb**, ekki í `v_thjonusta_stada`/`v_stadur_stada` sem allir lesa. Afleiðing:
+opni enginn Ársskoðun eða Brunakerfis skoðun í marga daga stendur stærsti og mest áberandi reiturinn á rönd Agnars
+kyrr, með aðeins „Reiknað dd.mm." sem vísbendingu — engin sjálfvirk keyrsla heldur honum fersku (öfugt við næstum
+allt annað á rönd­inni, sem er ferskt við hverja hleðslu).
+
+### 15.5 Fimm samhliða "sannleikar" um sama mánuðinn
+
+Taflan í 15.1 sýnir það berum orðum: Virði, Unnið, Greitt inn, Tekjur ársins og Mánuðurinn í tölum eru **fimm
+óháðar skilgreiningar** á "hvað gerðist í [mánuði] hjá SL/BH", með fimm ólíkar dagsetningarreglur (sölud. ·
+þjónustumánuður/`klart_at` · greiðsludagur · útgáfudagur/skráningardagur reiknings · bókunardagur). Hver tala er
+vandlega skýrð í `title`-tooltip ("Ekki leggja saman við virðið — sama féð á leiðinni inn" o.s.frv.) en engin þeirra
+er merkt sem "hin rétta" — þær eru allar réttar fyrir sína reglu. Þetta er ekki villa (sama mynstur og kafli 14.5
+"tveir heimar, ekki röng samlagning"), en þéttleikinn (5 reglur á einni rönd, ólíkt kafla 14.5 sem er tvær) hækkar
+líkur á að Agnar spyrji "af hverju stemma þessar tölur ekki" þegar þær eru bornar saman án samhengis.
+
+### 15.6 Tvíritað reikniverk — `bhOgreitt()` vs `krofurBh()`
+
+`yfirsyn.cjs:krofurBh()` (`:75–105`) og `rekstur-yfirlit.cjs:bhOgreitt()` (`:76–98`) kalla **sama** endapunkt
+(`BH /api/krofu-yfirlit-bru`) og sía debtors með **sömu** reglu (`!i.hidden && !i.done`) — en eru tvær aðskildar
+innfærslur af nánast sömu summu, í tveimur mismunandi skrám. Rondin sýnir í dag aðeins `krofurBh()`-útgáfuna
+(`bhOgreitt()` fer í "Hvernig gengur reksturinn?"/Fjármála-yfirlit, ekki hingað), svo **ekkert notendasýnilegt
+misræmi er mælt núna** — en breytist sían í öðru skjalinu án þess að fylgja hinu eftir (t.d. ný regla um "á bið"
+eða gjaldfallið) sýna tvær síður tvær mismunandi "ógreitt BH" tölur, og `samraemi()`-vörðurinn í 15.1/15.2 ber
+aðeins röndina saman við `cg_entries` (sjálft Kröfu yfirlits-vefsíðuna) — ekki við `rekstur-yfirlit.cjs`. Engin
+sjálfvirk athugun myndi grípa þann rek.
+
+### 15.7 Vantar `data-elon` — eina stóra svæðið án tengibox
+
+Kafli 6 lýsir `317`-stimplinum sem nær yfir `#view-arsskodun` og Rekstrarfélaga-klasa. **Hvorki `523` né `556`
+bera eitt einasta `data-elon`-merki** (staðfest: `grep data-elon` á báðum skrám skilar engu). Þjónustuborðs-röndin
+er að auki teiknuð inni í **Shadow DOM** (staðfest af athugasemd við `opnaKrofur()`, `523:765`: „Borðið býr í Shadow
+DOM (368), svo glugginn situr á document.body"), sem 317's núverandi `MutationObserver`-umfang (kafli 6: „virka
+borðið og sýnilega glugga beint undir `body`") ekki endilega nær í án sérstakrar skugga-rótar-vitundar. Rásin
+„hover title → data-elon → kafli → file:line" sem kafli 0 mælir fyrir **virkar ekki hér** — aðeins venjulegir
+`title`-tooltips, sem eru góð skýring en ekki vélræn rekjanleg eining.
+
+### 15.8 Tillögur (forgangsraðað)
+
+1. **Flytja `yfirsyn_ars`/`yfirsyn_bru` af blobb-pústi yfir á sjálfstæða, sjálfvirkt endurreiknaða SOURCE** —
+   annaðhvort ný lítil SQL-sýn (í anda `v_thjonusta_stada`/`v_stadur_stada`, GAGNALIKAN R5) eða a.m.k. ein
+   áætlunarkeyrsla sem reiknar sömu formúlu og 153/388 og skrifar í `app_kv` óháð því hvort einhver opni þær síður.
+   Þetta er stærsti, mest áberandi reiturinn á rönd Agnars og sá eini sem getur staðið kyrr í daga án viðvörunar —
+   hæsta forgangstala af öllu sem fannst hér (sjá 15.4).
+2. **Sameina `krofurBh()` og `bhOgreitt()` í eitt fall** (t.d. í `_rekstur-yfirlit.cjs` eða nýrri `_bh-krofur.cjs`)
+   sem bæði `yfirsyn.cjs` og `rekstur-yfirlit.cjs` kalla — eitt skilgreiningarstaður fyrir „ógreitt BH", ekki tvö
+   (sjá 15.6). Lítil breyting, kemur í veg fyrir hljóðlausan rek.
+3. **Bæta `data-elon`-stimplun við rondina** (líklega þarf 317 að fá val um að elta inn í Shadow DOM-rætur, eða
+   523/556 stimpla sjálf við teikningu í stað MutationObserver-skanns) svo rásin í kafla 0 virki líka hér — í dag
+   er þetta eina stóra, gagnaþétta borðið í appinu án tengiboxa (sjá 15.7).
+4. **Láta samræmisvörðinn (`samraemi()`) líka bera röndina saman við `/api/rekstur-yfirlit`s eigin `bhOgreitt()`**
+   (ekki aðeins `cg_entries`-skyndimyndina), svo tillaga 2 hér að ofan hafi sjálfvirkan vörð ef einhver síðar
+   klofnar aftur í tvö skjöl.
+5. **Ein setning efst í hverjum af fimm reitunum í 15.5** sem vísar skýrt á hinar fjórar („þetta er EKKI sama tala
+   og Virði/Unnið/Greitt inn — sjá …") — titlarnir eru nú þegar ítarlegir hver fyrir sig, en ekkert tengir þá saman
+   þegar Agnar ber tvo reiti saman með augunum. Ódýr breyting, kemur í veg fyrir næsta „af hverju stemma þessar
+   ekki"-mál.
+6. **Skrá `KEYRSLUR`-töfluna (`kerfisyfirlit.cjs:66–80`) sem vísvitandi handvirkt viðhaldna** einhvers staðar
+   sýnilegt fyrir næsta agent sem breytir `netlify.toml`/Task Scheduler-áætlun — athugasemdin í kóðanum útskýrir
+   AF HVERJU hún er hardkóðuð (ekki `automation_jobs.schedule`, sem er „frjáls texti, rangur á köflum"), en ekkert
+   varar við að hún *detti úr sambandi* þegar áætlun breytist annars staðar. Lægsti forgangur — þekkt og vísvitandi,
+   aðeins skjölunarbót.
