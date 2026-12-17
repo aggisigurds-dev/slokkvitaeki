@@ -94,7 +94,8 @@
   const categoryOf = p => p.flokkur || 'Ýmsar vörur';
   const taxOf = p => p.vsk_prosenta == null ? 24 : +p.vsk_prosenta;
   const compactCO2 = name => /\bco2\s*100g(?:r)?\b/.test(normalize(name));
-  const smallCylinder = '/img/taeki/co2-100g.svg';
+  // Sama ljósmynd og er á KOLDIx-hylkinu í vöruskránni (437), notuð sem smámynd fyrir CO₂ 100 g.
+  const smallCylinder = 'https://osfdzskyvisifcwyjkuk.supabase.co/storage/v1/object/public/vefverslun/upp/2026-12/09eff8c04665036589.jpg';
 
   function photoSrc(value) {
     if (typeof value !== 'string' || !value) return '';
