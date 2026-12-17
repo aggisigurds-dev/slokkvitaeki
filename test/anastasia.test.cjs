@@ -140,3 +140,16 @@ test('undirskrift farsíma („Sent from Outlook …“) er ekki hluti af erindi
   assert.strictEqual(A.nyrTexti('Sent from Outlook for Android<https://aka.ms/AAb9ysg>'), 'Sent from Outlook for Android<https://aka.ms/AAb9ysg>', 'eina línan er ekki klippt (index 0)');
   assert.strictEqual(A.nyrTexti('Getið þið komið á þriðjudag?\n\nSent from Outlook for Android<https://aka.ms/x>'), 'Getið þið komið á þriðjudag?');
 });
+
+test('skýrsla með reikningi: par ræður; annars aðeins EIN skýrsla á sama stað og ári; aldrei sú næsta á dagsetningu eða annar staður á sama grunni', () => {
+  const sk = (id, fid, ar, extra) => Object.assign({ id, fyrirtaeki_id: fid, year: ar, is_duplicate: false, storage_path: 'x/' + id + '.pdf' }, extra);
+  assert.strictEqual(A.veljaSkyrslu({ par: sk(7, 649, 2026), skyrslur: [], fid: 649, ar: 2026 }).adferd, 'par');
+  assert.strictEqual(A.veljaSkyrslu({ par: sk(7, 111, 2026), skyrslur: [], fid: 649, ar: 2026 }), null, 'par á öðrum stað gildir ekki');
+  assert.strictEqual(A.veljaSkyrslu({ skyrslur: [sk(1, 649, 2026)], fid: 649, ar: 2026 }).skjal.id, 1);
+  assert.strictEqual(A.veljaSkyrslu({ skyrslur: [sk(1, 649, 2026), sk(2, 649, 2026)], fid: 649, ar: 2026 }), null, 'tvær á sama stað og ári: óljóst, ekkert viðhengi');
+  assert.strictEqual(A.veljaSkyrslu({ skyrslur: [sk(1, 650, 2026)], fid: 649, ar: 2026 }), null, 'annar staður');
+  assert.strictEqual(A.veljaSkyrslu({ skyrslur: [sk(1, 649, 2023)], fid: 649, ar: 2026 }), null, 'eldra ár');
+  assert.strictEqual(A.veljaSkyrslu({ skyrslur: [sk(1, 649, 2026, { is_duplicate: true })], fid: 649, ar: 2026 }), null, 'afrit');
+  assert.strictEqual(A.veljaSkyrslu({ skyrslur: [sk(1, 649, 2026, { storage_path: null, drive_file_id: null })], fid: 649, ar: 2026 }), null, 'engin skrá');
+  assert.strictEqual(A.veljaSkyrslu({ skyrslur: [sk(1, 649, 2026)], fid: null, ar: 2026 }), null, 'reikningur án staðar: aðeins par');
+});
