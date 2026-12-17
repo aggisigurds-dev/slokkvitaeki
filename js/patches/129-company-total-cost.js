@@ -1880,13 +1880,13 @@
             name: prod.nafn || 'Vara',
             qty: 1,
             unit_price_ex_vat: Number(prod.verd_an_vsk) || 0,
-            vsk_pct: Number(prod.vsk_prosenta) || 24,
+            vsk_pct: prod.vsk_prosenta == null ? 24 : Number(prod.vsk_prosenta),
             vorur_id: prod.id || null
           });
           saveTripState(coId, st);
           _lastKey = '';
           render();
-        });
+        }, { context: 'inspection' });
       });
     }
     // Wire per-extra qty / price / remove controls.

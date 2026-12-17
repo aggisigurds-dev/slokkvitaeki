@@ -1,28 +1,4 @@
-/* === VÖRUR / ÞJÓNUSTA PICKER v2 (flokka-tíglar + mest notað + grúppuð) ===
- *
- * Sameiginleg leitar-popup fyrir vörur og þjónustur — notuð víða:
- *   • 78-counter-workshop   (verkstæði → breyta tæki → bæta við þjónustu)
- *   • 121-pickup-checkout   (Sótt → bæta við vöru)
- *   • 129-company-total-cost(+ Bæta við vöru eða þjónustu)
- *   • 142-sale-editor       (bæta línu á sölu)
- *   • 113/116/158/172       (verðlistar / tilboð / sérkjör)
- *
- * Stillir nafn, sjálfgefið verð (verd_an_vsk) og VSK% sjálfvirkt þegar
- * notandi velur vöru úr listanum, svo ekki þarf að slá inn handvirkt.
- *
- * Notkun (ÓBREYTT frá v1 — allir kallarar virka áfram):
- *   window.VorurPicker.open(function(p){
- *     // p = { id, nafn, flokkur, verd_an_vsk, vsk_prosenta, lysing }
- *   });
- *
- * v2 (2026-07-23): endurhannað eftir Claude Design comp „Voruval Picker.dc.html"
- *   — flokka-tíglar (gler-stíll, litur + íkon per flokk) í stað <select>, „Mest
- *   notað" pillur (nýjustu val + sjálfgefnir skýrslu-liðir) og flokka-borðar
- *   yfir grúppuðum lista. Gagna-/kallara-samningur óbreyttur.
- *
- * Cache: products sótt einu sinni úr Supabase, cachað fyrir session.
- * VorurPicker.refresh() til að hreinsa.
- */
+/* Sameiginlegt vöruval fyrir úttektir, verkstæði, sölu og verðlista. */
 (() => {
   if (window.__vorurPickerInstalled) return;
   window.__vorurPickerInstalled = true;
@@ -35,36 +11,7 @@
   function fmtNum(n) { return Math.round(Number(n) || 0).toLocaleString('is-IS'); }
   function getSB() { return (window.DB && window.DB.sb) || null; }
 
-  // Flokkur → íkon + grunnlitur (hue). Sami og í hönnunar-comp-inu; óþekktir
-  // flokkar fá hlutlausan bláan fallback.
-  const CAT_META = {
-    'Allt':                   { hue: '#1e3a8a' },
-    'Slökkvitæki':            { hue: '#dc2626' },
-    'Brunaslöngur':           { hue: '#c2410c' },
-    'Skilti':                 { hue: '#15803d' },
-    'Reykskynjarar':          { hue: '#7c3aed' },
-    'Brunakerfi':             { hue: '#be123c' },
-    'Varahlutir':             { hue: '#475569' },
-    'Fylgihlutir':            { hue: '#0f766e' },
-    'Ýmsar vörur':            { hue: '#b45309' },
-    'Þjónusta':               { hue: '#0369a1' },
-    'Aukavörur':              { hue: '#7c3aed' },
-    'Brunaslöngurhjól':       { hue: '#c2410c' },
-    'Eldvarnir':              { hue: '#dc2626' },
-    'Hleðsla slökkvitækja':   { hue: '#b45309' },
-    'Skilti, ljós og miðar':  { hue: '#15803d' },
-    'Skynjarar og rafhlöður': { hue: '#7c3aed' },
-    'Tæki':                   { hue: '#475569' },
-    'Viðvörunarkerfi':        { hue: '#be123c' },
-    'Vinna':                  { hue: '#0369a1' },
-    'Vinna og akstur':        { hue: '#0e7490' },
-    'Yfirferð slökkvitækja':  { hue: '#1f9d55' }
-  };
-  function metaFor(cat) { return CAT_META[cat] || { hue: '#1e3a8a' }; }
-  // 2026-08-05 (ósk Agnars: „þessi emoji eru voða barnalegir — meira faglegt"):
-  // emoji-táknin víkja fyrir stroke-teiknuðum SVG úr js/ui-icons.js, sem erfa
-  // lit flokksins og teiknast eins á öllum tækjum.
-  function iconFor(cat, size) { return window.UIIcons ? UIIcons.flokkurSvg(cat, { size: size || 15 }) : ''; }
+  function iconFor(cat, size) { return window.UIIcons ? UIIcons.flokkurSvg(cat, { size }) : ''; }
 
   // „Mest notað" — nýjustu val notandans (localStorage) fyrst, svo sjálfgefnir
   // skýrslu-þjónustuliðir svo reiturinn er aldrei tómur í fyrsta skipti.
@@ -93,11 +40,7 @@
     } catch (_) {}
   }
 
-  // „Uppáhald" — handvalið af notanda (ekki sjálfvirkt eins og „Mest notað").
-  // Geymt sem listi af vöru-ID (strengir). Sýnt EINGÖNGU þegar tíninn er opnaður
-  // með { favorites:true } — í dag aðeins úr Verkstæði (78 → „Laga/varahlutur").
-  // Ósk Agnars 2026-08-21. 15.10.2026 (regla Agnars): geymt í Vidmot (472) — sama uppáhald á öllum vélum,
-  // nýjasta ræður. Gamli localStorage-lykillinn vp_fav_v1 er aðeins einskiptis upphafsgildi og er fjarlægður.
+  // Uppáhaldsvara er valin með stjörnu og deilist milli tækja í Viðmóti.
   const FAV_KEY = 'vp_fav_v1';
   const FAV_V = 'vorur.fav';
   try { if (window.Vidmot && Vidmot.flytja) { Vidmot.flytja(FAV_V, FAV_KEY, v => (Array.isArray(v) && v.length) ? v.map(String) : undefined); localStorage.removeItem(FAV_KEY); } } catch (_) {}
@@ -122,317 +65,316 @@
     if (_cache) return Promise.resolve(_cache);
     if (_loadingPromise) return _loadingPromise;
     const SB = getSB();
-    if (!SB) return Promise.resolve([]);
+    if (!SB) return Promise.reject(new Error('Vörulistinn er ekki tiltækur.'));
     _loadingPromise = SB.from('vorur')
       .select('id,nafn,flokkur,verd_an_vsk,vsk_prosenta,lysing,virkt,krefst_verkbeidni')   // krefst_verkbeidni: 142 addLine (03.11.2026)
       .eq('virkt', true)
       .order('flokkur', { ascending: true })
       .order('nafn', { ascending: true })
       .then(r => {
-        _cache = (r.data || []);
+        if (r.error) throw r.error;
+        _cache = r.data || [];
         _loadingPromise = null;
         return _cache;
       })
       .catch(e => {
         console.warn('[vorur-picker] load failed:', e);
         _loadingPromise = null;
-        return [];
+        throw e;
       });
     return _loadingPromise;
   }
 
-  // Highlight matching tokens in a string (case-insensitive substring per token).
-  function highlight(text, tokens) {
-    const s = esc(text || '');
-    if (!tokens || !tokens.length) return s;
-    let out = s;
-    tokens.forEach(tok => {
-      if (!tok) return;
-      const re = new RegExp('(' + tok.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig');
-      out = out.replace(re, '<mark style="background:#fde68a;color:#78350f;border-radius:2px;padding:0 1px">$1</mark>');
-    });
-    return out;
+  const photoCache = new Map();
+  let activePicker = null;
+
+  const normalize = value => String(value || '').toLowerCase().normalize('NFKD')
+    .replace(/\p{M}/gu, '').replace(/ð/g, 'd').replace(/þ/g, 'th')
+    .replace(/(\d)\s+(?=kg\b|gr?\b|l\b)/g, '$1');
+  const categoryOf = p => p.flokkur || 'Ýmsar vörur';
+  const taxOf = p => p.vsk_prosenta == null ? 24 : +p.vsk_prosenta;
+  const compactCO2 = name => /\bco2\s*100g(?:r)?\b/.test(normalize(name));
+  // Sama ljósmynd og er á KOLDIx-hylkinu í vöruskránni (437), notuð sem smámynd fyrir CO₂ 100 g.
+  const smallCylinder = 'https://osfdzskyvisifcwyjkuk.supabase.co/storage/v1/object/public/vefverslun/upp/2026-12/09eff8c04665036589.jpg';
+
+  function photoSrc(value) {
+    if (typeof value !== 'string' || !value) return '';
+    if (/^data:image\/(?:jpeg|png|webp|gif|avif);base64,/i.test(value)) return value;
+    try {
+      const url = new URL(value, location.href);
+      return url.protocol === 'https:' || url.origin === location.origin ? url.href : '';
+    } catch (_) { return ''; }
+  }
+
+  function imageForDevice(name) {
+    if (compactCO2(name)) return smallCylinder;
+    const p = (_cache || []).find(p => normalize(p.nafn) === normalize(name));
+    if (p && photoCache.get(p.id)) return photoCache.get(p.id);
+    const text = normalize(name);
+    const icon = /\bco2\b|kolsyru/.test(text) ? 'co2' : /abf/.test(text) ? 'abf'
+      : /duft|abc/.test(text) ? 'duft' : /lettvatn/.test(text) ? 'l' : '';
+    return icon ? '/img/taeki/' + icon + '.png' : '';
+  }
+
+  async function loadPhotos(products) {
+    const sb = getSB();
+    const ids = products.map(p => p.id).filter(id => !photoCache.has(id));
+    if (!sb || !ids.length) return;
+    ids.forEach(id => photoCache.set(id, ''));
+    try {
+      const { data, error } = await sb.from('vorur').select('id,mynd').in('id', ids);
+      if (error) throw error;
+      (data || []).forEach(p => photoCache.set(p.id, photoSrc(p.mynd)));
+    } catch (_) { ids.forEach(id => photoCache.delete(id)); }
+  }
+
+  const CSS = `
+#_vp-dialog{box-sizing:border-box;border:1px solid #b6c1cc;border-radius:16px;padding:0;width:min(820px,calc(100% - 32px));max-height:calc(100dvh - 32px);color:#142132;background:#f1f4f7;box-shadow:0 24px 72px #060d1973;font:15px/1.35 system-ui,sans-serif}
+#_vp-dialog[open]{display:flex;flex-direction:column;overflow:hidden}
+#_vp-dialog::backdrop{background:#091322ad}
+#_vp-dialog *{box-sizing:border-box}
+#_vp-dialog button,#_vp-dialog input,#_vp-dialog select{font:inherit}
+#_vp-dialog button{cursor:pointer}
+#_vp-dialog :focus-visible{outline:2px solid #0058a8;outline-offset:2px}
+#_vp-dialog .vp-head{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#172435;color:#fff;padding:16px 22px}
+#_vp-dialog h2{font:800 23px/1.15 system-ui,sans-serif;margin:0;color:inherit}
+#_vp-dialog .vp-sub{font-size:14px;color:#d6e1eb;margin-top:3px}
+#_vp-dialog .vp-close{width:44px;height:44px;border:1px solid #8291a2;background:#243449;color:white;border-radius:9px;font-size:24px;flex:none}
+#_vp-dialog .vp-find{display:grid;gap:10px;padding:14px 20px 12px;border-bottom:1px solid #d3dce5}
+#_vp-dialog input{width:100%;min-height:48px;background:white;color:#142132;border:1px solid #8999aa;border-radius:9px;padding:10px 13px;font-size:16px}
+#_vp-dialog .vp-tools,#_vp-dialog .vp-filters{display:flex;flex-wrap:wrap;gap:7px}
+#_vp-dialog .vp-tools{justify-content:space-between;align-items:center}
+#_vp-dialog .vp-filter,#_vp-dialog .vp-more,#_vp-dialog select{border:1px solid #bac7d5;border-radius:8px;background:#fff;color:#142132;min-height:40px;padding:6px 12px;font-weight:650}
+#_vp-dialog .vp-filter[aria-pressed=true]{background:#a43c08;border-color:#a43c08;color:white}
+#_vp-dialog .vp-list{min-height:0;overflow:auto;overscroll-behavior:contain;padding:12px 20px 20px;display:grid;gap:7px;align-content:start}
+#_vp-dialog .vp-count{margin:0;font-size:13px;font-weight:700;color:#445466}
+#_vp-dialog .vp-row{border:1px solid #c6d1dd;border-radius:10px;background:#fff;display:flex;min-width:0}
+#_vp-dialog .vp-pick{border:0;background:none;color:#172435;min-width:0;min-height:64px;flex:1;display:grid;grid-template-columns:46px minmax(0,1fr) auto 20px;align-items:center;gap:11px;text-align:left;padding:7px 10px}
+#_vp-dialog .vp-pick:hover{background:#edf4fb}
+#_vp-dialog .vp-name,#_vp-dialog .vp-meta{overflow-wrap:anywhere;display:block}
+#_vp-dialog .vp-meta{font-size:12px;color:#4c5b6d}
+#_vp-dialog .vp-photo{display:grid;width:46px;height:46px;place-items:center;color:#48647c;background:#f2f5f8;border-radius:7px;overflow:hidden}
+#_vp-dialog .vp-photo img{width:100%;height:100%;object-fit:contain}
+#_vp-dialog .vp-plus{font-size:23px;font-weight:700;color:#a43c08}
+#_vp-dialog .vp-price{font-weight:700;white-space:nowrap}
+#_vp-dialog .vp-price small{font-size:11px;display:block;text-align:right;color:#4c5b6d}
+#_vp-dialog .vp-star{flex:none;width:44px;align-self:stretch;border:0;border-left:1px solid #dce3ea;border-radius:0 10px 10px 0;background:#fff;color:#7a4210;font-size:20px}
+#_vp-dialog .vp-empty{padding:16px 2px;margin:0}
+#_vp-dialog .vp-alert:empty{display:none}
+#_vp-dialog .vp-alert{padding:8px 20px;color:#8c1e16;font-weight:650}
+#_vp-dialog[data-phone]{border:0;border-radius:0;margin:0;position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none}
+#_vp-dialog[data-phone] .vp-head{padding:10px 12px}
+#_vp-dialog[data-phone] .vp-find,#_vp-dialog[data-phone] .vp-list{padding:10px 12px}
+#_vp-dialog[data-phone] .vp-filter,#_vp-dialog[data-phone] select{min-height:44px;padding:6px 9px}
+#_vp-dialog[data-phone] .vp-pick{grid-template-columns:37px minmax(0,1fr) auto 15px;gap:7px;padding:6px;min-height:60px}
+#_vp-dialog[data-phone] .vp-photo{width:37px;height:42px}
+#_vp-dialog[data-phone] .vp-price{font-size:12px}
+#_vp-dialog[data-phone] .vp-price small{font-size:10px}
+#_vp-dialog[data-phone] .vp-list{padding-bottom:max(12px,env(safe-area-inset-bottom))}
+`;
+
+  // PWA can advertise a 980 px layout viewport on a narrow Android screen.
+  // Scale the overlay itself without modifying the application's viewport or settings.
+  function fitPhone(el) {
+    const vv = window.visualViewport;
+    const phone = matchMedia('(max-width: 640px), (pointer: coarse) and (max-device-width: 640px)').matches;
+    el.toggleAttribute('data-phone', phone);
+    const sync = () => {
+      if (!phone || !vv) return;
+      const scale = Math.min(1, vv.scale || 1);
+      Object.assign(el.style, {
+        zoom: String(1 / scale),
+        width: vv.width * scale + 'px',
+        height: vv.height * scale + 'px',
+        left: vv.offsetLeft * scale + 'px',
+        top: vv.offsetTop * scale + 'px',
+        right: 'auto',
+        bottom: 'auto'
+      });
+    };
+    sync();
+    if (phone && vv) {
+      vv.addEventListener('resize', sync);
+      vv.addEventListener('scroll', sync);
+    }
+    return () => {
+      if (!vv) return;
+      vv.removeEventListener('resize', sync);
+      vv.removeEventListener('scroll', sync);
+    };
   }
 
   function open(onPick, opts) {
-    const wantFav = !!(opts && opts.favorites);
-    let dlg = document.getElementById('_vp-dialog');
-    if (dlg) dlg.remove();
-
-    dlg = document.createElement('div');
+    if (typeof onPick !== 'function') return;
+    if (activePicker && !activePicker()) return;
+    const context = opts?.context || (opts?.favorites ? 'workshop' : '');
+    const filters = context === 'workshop' ? [['parts','Varahlutir'],['service','Þjónusta'],['ext','Slökkvitæki']]
+      : [['sign','Skilti'],['ext','Slökkvitæki']];
+    filters.push(['fav','Uppáhald'],['all','Allt']);
+    const previousFocus = document.activeElement;
+    const dlg = document.createElement('dialog');
     dlg.id = '_vp-dialog';
-    // 2026-05-21: 100080 svo tíninn sitji ALLTAF ofan á host-modal sem opnaði
-    // hann (Þjónustuverk 100070, sölu-ritill, verðlista-gluggar 100050-100070).
-    dlg.style.cssText = 'position:fixed;inset:0;z-index:100080;background:rgba(15,23,42,0.6);display:flex;align-items:center;justify-content:center;padding:16px';
+    dlg.setAttribute('aria-labelledby', '_vp-heading');
+    dlg.innerHTML = '<style>' + CSS + '</style><div class="vp-head"><div><h2 id="_vp-heading">Bæta við vöru</h2>' +
+      (context ? '<div class="vp-sub">' + (context === 'workshop' ? 'Verkstæði' : 'Úttekt') + '</div>' : '') +
+      '</div><button type="button" class="vp-close" aria-label="Loka">×</button></div>' +
+      '<div class="vp-find"><input type="search" autocomplete="off" placeholder="Leita að vöru eða þjónustu…" aria-label="Leita að vöru eða þjónustu">' +
+      '<div class="vp-tools"><div class="vp-filters" role="group" aria-label="Flýtisíur">' +
+      filters.map(([id, name]) => '<button type="button" class="vp-filter" data-filter="' + id + '">' + name + '</button>').join('') +
+      '</div><select aria-label="Vöruflokkur"><option value="">Allir flokkar</option></select></div></div>' +
+      '<div class="vp-alert" role="alert"></div><div class="vp-list" aria-label="Vörur"><p class="vp-empty">Sæki vörur…</p></div>';
+    document.body.append(dlg);
+    const search = dlg.querySelector('input');
+    const categories = dlg.querySelector('select');
+    const list = dlg.querySelector('.vp-list');
+    const alert = dlg.querySelector('.vp-alert');
+    const disposeViewport = fitPhone(dlg);
+    let products = [], filter = 'all', limit = 18, picking = false, closed = false;
 
-    dlg.innerHTML =
-      '<div style="background:#fff;border-radius:14px;box-shadow:0 24px 64px rgba(0,0,0,0.35);width:min(600px,calc(100vw - 24px));max-height:calc(100vh - 40px);display:flex;flex-direction:column;overflow:hidden">' +
-        // ── Haus ──
-        '<div style="background:#1e3a8a;color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center">' +
-          '<div>' +
-            '<div style="font-size:15px;font-weight:800;display:flex;align-items:center;gap:7px">' +
-              (window.UIIcons ? UIIcons.svg('search', { size: 16 }) : '') + 'Velja vöru / þjónustu</div>' +
-            '<div style="font-size:11.5px;opacity:.75">Smelltu á vöru til að nota nafn + verð sjálfvirkt</div>' +
-          '</div>' +
-          '<div id="_vp-x" title="Loka" style="width:32px;height:32px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.15);border-radius:8px;font-size:14px;cursor:pointer">✕</div>' +
-        '</div>' +
-        // ── Leitarglugginn — efst, áberandi, sjálf-fókuserað. Flokka-tíglarnir
-        // (stórar mynda-flísar) eru farnir — óþarflega hægvirkir þegar leitað var
-        // að vöru (Agnar 2026-08-05). Flokkar birtast núna sem samanbrjótanlegur
-        // listi fyrir neðan (sjá renderList), sjálfgefið samanbrotinn.
-        '<div style="padding:12px 16px;border-bottom:1px solid rgba(0,0,0,.07);background:linear-gradient(180deg,#f4f6fa,#e9edf4)">' +
-          '<div style="position:relative">' +
-            '<span style="position:absolute;left:13px;top:50%;transform:translateY(-50%);display:flex;opacity:.55;color:#0f172a;pointer-events:none">' + (window.UIIcons ? UIIcons.svg('search', { size: 15 }) : '') + '</span>' +
-            '<input id="_vp-search" type="text" autocomplete="off" placeholder="Leita að vöru, flokki eða lýsingu…" style="border:1.5px solid rgba(0,0,0,.18);border-radius:10px;padding:13px 36px 13px 34px;font-size:15px;font-weight:600;width:100%;box-sizing:border-box;background:#fff">' +
-            '<div id="_vp-clear" title="Hreinsa leit" style="display:none;position:absolute;right:8px;top:50%;transform:translateY(-50%);width:24px;height:24px;border-radius:99px;background:rgba(0,0,0,.08);color:rgba(0,0,0,.55);font-size:13px;line-height:24px;text-align:center;cursor:pointer">✕</div>' +
-          '</div>' +
-        '</div>' +
-        // B31 (Agnar 30.09: „erfitt að finna eitthvað á honum“): flokkastika — einn smellur skrunar að flokknum
-        '<div id="_vp-cats"></div>' +
-        // ── Uppáhald (handvalið — aðeins þegar wantFav) ──
-        '<div id="_vp-fav-wrap" style="padding:10px 16px 4px;display:none;flex:none">' +
-          '<div style="font-size:10px;font-weight:800;color:#b45309;text-transform:uppercase;letter-spacing:.07em;margin-bottom:6px;display:flex;align-items:center;gap:5px">' + (window.UIIcons ? UIIcons.svg('star', { size: 12 }) : '★') + 'Uppáhald</div>' +
-          '<div id="_vp-fav" style="display:flex;flex-wrap:wrap;gap:6px"></div>' +
-        '</div>' +
-        // ── Mest notað ──
-        '<div id="_vp-recent-wrap" style="padding:10px 16px 4px;display:none;flex:none">' +
-          '<div style="font-size:10px;font-weight:800;color:rgba(0,0,0,.4);text-transform:uppercase;letter-spacing:.07em;margin-bottom:6px;display:flex;align-items:center;gap:5px">' + (window.UIIcons ? UIIcons.svg('star', { size: 12 }) : '') + 'Mest notað í þínum skýrslum</div>' +
-          '<div id="_vp-recent" style="display:flex;flex-wrap:wrap;gap:6px"></div>' +
-        '</div>' +
-        // ── Grúppaður listi ──
-        '<div id="_vp-list" style="flex:1;min-height:130px;overflow:auto;padding:6px 0 10px">' +
-          '<div style="padding:30px;text-align:center;color:#94a3b8;font-size:13px">Hleð inn vörum…</div>' +
-        '</div>' +
-        // ── Fótur ──
-        '<div style="padding:10px 16px;border-top:1px solid rgba(0,0,0,.08);display:flex;justify-content:space-between;align-items:center;gap:12px">' +
-          '<div id="_vp-count" style="font-size:12px;color:rgba(0,0,0,.5)"></div>' +
-          '<div id="_vp-cancel" style="font-size:13px;font-weight:700;border:1px solid rgba(0,0,0,.15);border-radius:9px;padding:9px 16px;color:rgba(0,0,0,.6);cursor:pointer">Hætta við</div>' +
-        '</div>' +
-      '</div>';
-    document.body.appendChild(dlg);
-
-    const search    = dlg.querySelector('#_vp-search');
-    const clearBtn  = dlg.querySelector('#_vp-clear');
-    const favWrap   = dlg.querySelector('#_vp-fav-wrap');
-    const favEl     = dlg.querySelector('#_vp-fav');
-    const recentWrap= dlg.querySelector('#_vp-recent-wrap');
-    const recentEl  = dlg.querySelector('#_vp-recent');
-    const listEl    = dlg.querySelector('#_vp-list');
-    const catsEl    = dlg.querySelector('#_vp-cats');
-    const countEl   = dlg.querySelector('#_vp-count');
-
-    let products = [];
-    const state = { query: '' };
-    // Categories a user has manually expanded THIS time the picker is open.
-    // Always starts empty — "allir Categories Collapsed as default" (Agnar
-    // 2026-08-05) — searching auto-expands matching ones on top of this.
-    const manuallyOpen = new Set();
-    // B31: flokkarnir standa OPNIR sjálfgefið (allt sést, hausarnir límdir, stikan skrunar) — smellur á haus fellir saman.
-    let catsSeeded = false;
-
-    function close() { dlg.remove(); }
-    dlg.addEventListener('click', e => { if (e.target === dlg) close(); });
-    dlg.querySelector('#_vp-x').addEventListener('click', close);
-    dlg.querySelector('#_vp-cancel').addEventListener('click', close);
-
-    function doPick(p) {
-      if (p && typeof onPick === 'function') {
-        onPick({
-          id: p.id,
-          nafn: p.nafn || '',
-          flokkur: p.flokkur || '',
-          verd_an_vsk: +p.verd_an_vsk || 0,
-          vsk_prosenta: +p.vsk_prosenta || 24,
-          lysing: p.lysing || ''
-        });
+    function close() {
+      if (picking) return false;
+      if (closed) return true;
+      closed = true;
+      activePicker = null;
+      disposeViewport();
+      dlg.close();
+      dlg.remove();
+      if (previousFocus?.isConnected) previousFocus.focus({ preventScroll:true });
+      return true;
+    }
+    activePicker = close;
+    dlg.querySelector('.vp-close').addEventListener('click', close);
+    dlg.addEventListener('cancel', event => { event.preventDefault(); event.stopPropagation(); close(); });
+    dlg.addEventListener('keydown', event => {
+      if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(); }
+      if (event.key === 'Enter' && event.target === search && search.value.trim()) {
+        event.preventDefault();
+        list.querySelector('.vp-pick')?.click();
       }
-      pushRecent(p && p.nafn);
-      close();
+    });
+
+    function row(p, favored) {
+      const cat = categoryOf(p), src = compactCO2(p.nafn) ? smallCylinder : photoCache.get(p.id);
+      const price = (+p.verd_an_vsk || 0) * (1 + taxOf(p) / 100);
+      const id = esc(p.id), title = esc(p.nafn);
+      return '<div class="vp-row" data-product="' + id + '"><button type="button" class="vp-pick" data-pick="' + id + '">' +
+        '<span class="vp-photo" aria-hidden="true">' + (src ? '<img alt="" loading="lazy" src="' + esc(src) + '">' : iconFor(cat, 22)) + '</span>' +
+        '<span><strong class="vp-name">' + title + '</strong><span class="vp-meta">' + esc(cat) + '</span></span>' +
+        '<span class="vp-price">' + fmtNum(price) + ' kr<small>m. vsk</small></span><span aria-hidden="true" class="vp-plus">+</span></button>' +
+        '<button type="button" class="vp-star" data-fav="' + id + '" aria-label="Uppáhald: ' + title + '" aria-pressed="' + favored + '">' +
+        (favored ? '★' : '☆') + '</button></div>';
     }
 
-    // Flokkar í CAT_META-röð fyrst, svo hvaðeina sem eftir er.
-    function categories() {
-      const present = [];
-      products.forEach(p => { const c = p.flokkur || 'Ýmsar vörur'; if (present.indexOf(c) < 0) present.push(c); });
-      const ordered = Object.keys(CAT_META).filter(c => c !== 'Allt' && present.indexOf(c) >= 0);
-      present.forEach(c => { if (ordered.indexOf(c) < 0) ordered.push(c); });
-      return ordered;
+    function render(reset = true) {
+      const tokens = normalize(search.value).trim().split(/\s+/).filter(Boolean);
+      const favorites = new Set(getFavs());
+      const matches = products.filter(p => {
+        const category = normalize(categoryOf(p)), name = normalize(p.nafn);
+        if (categories.value && categoryOf(p) !== categories.value) return false;
+        if (filter === 'fav' && !favorites.has(String(p.id))) return false;
+        if (filter === 'sign' && !/skilti/.test(category) && !/skilti|neydarutgang/.test(name)) return false;
+        if (filter === 'ext' && category !== 'slokkvitæki' && !compactCO2(p.nafn)) return false;
+        if (filter === 'parts' && category !== 'varahlutir') return false;
+        if (filter === 'service' && !/thjonusta|hledsla|yfirferd|akstur/.test(category)) return false;
+        return tokens.every(t => (name + ' ' + category + ' ' + normalize(p.lysing)).includes(t));
+      });
+      if (tokens.length) {
+        const query = tokens.join(' ');
+        const rank = p => normalize(p.nafn).startsWith(query) ? 0 : normalize(p.nafn).includes(query) ? 1 : 2;
+        matches.sort((a,b) => rank(a) - rank(b));
+      } else if (filter === 'all' && !categories.value) {
+        const recents = new Map([...new Set([...getRecents(), ...DEFAULT_RECENT])].map((n,i) => [n,i]));
+        const rank = p => favorites.has(String(p.id)) ? -1 : (recents.get(p.nafn) ?? 100);
+        matches.sort((a,b) => rank(a) - rank(b));
+      }
+      dlg.querySelectorAll('[data-filter]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.filter === filter)));
+      const visible = matches.slice(0, limit);
+      const scroll = list.scrollTop;
+      list.innerHTML = '<p class="vp-count" aria-live="polite">' + matches.length + ' niðurstöður</p>' +
+        visible.map(p => row(p, favorites.has(String(p.id)))).join('') +
+        (visible.length < matches.length ? '<button type="button" class="vp-more">Sýna fleiri</button>' : '') +
+        (!matches.length ? '<p class="vp-empty">' + (filter === 'fav' && !tokens.length ? 'Veldu ☆ við vöru til að festa hana í Uppáhald.' : 'Engin vara fannst með þessari leit og síu.') + '</p>' : '');
+      list.scrollTop = reset ? 0 : scroll;
+      loadPhotos(visible.filter(p => !compactCO2(p.nafn))).then(() => {
+        if (closed) return;
+        const current = new Map(visible.map(p => [String(p.id), photoCache.get(p.id)]));
+        list.querySelectorAll('[data-product]').forEach(r => {
+          const src = current.get(r.dataset.product), photo = r.querySelector('.vp-photo');
+          if (!src || photo.querySelector('img')) return;
+          const img = document.createElement('img');
+          img.alt = '';
+          img.loading = 'lazy';
+          img.src = src;
+          photo.replaceChildren(img);
+          img.addEventListener('error', () => img.remove(), { once:true });
+        });
+      });
     }
-
-    // Uppáhald efst (aðeins wantFav) — handvalið, kemur í stað „Mest notað" þar.
-    function renderFav() {
-      if (!wantFav || state.query) { favWrap.style.display = 'none'; return; }
-      favWrap.style.display = '';
-      const byId = {};
-      products.forEach(p => { byId[String(p.id)] = p; });
-      const items = getFavs().map(id => byId[id]).filter(Boolean);
-      if (!items.length) {
-        favEl.innerHTML = '<div style="font-size:11.5px;color:rgba(0,0,0,.45);font-weight:600">Engin uppáhald enn — ýttu á ☆ við vöru að neðan til að festa hana hér.</div>';
+    const start = () => { limit = 18; render(); };
+    categories.addEventListener('change', () => { filter = 'all'; start(); });
+    search.addEventListener('input', start);
+    dlg.querySelector('.vp-filters').addEventListener('click', event => {
+      const b = event.target.closest('[data-filter]');
+      if (!b) return;
+      filter = b.dataset.filter;
+      categories.value = '';
+      start();
+    });
+    list.addEventListener('click', async event => {
+      if (picking) return;
+      const fav = event.target.closest('[data-fav]');
+      if (fav) { toggleFav(fav.dataset.fav); render(false); [...list.querySelectorAll('[data-fav]')].find(b => b.dataset.fav === fav.dataset.fav)?.focus({ preventScroll:true }); return; }
+      if (event.target.closest('.vp-more')) { limit += 18; render(false); return; }
+      const pick = event.target.closest('[data-pick]');
+      if (!pick) return;
+      const p = products.find(p => String(p.id) === pick.dataset.pick);
+      if (!p) return;
+      const selection = { id:p.id, nafn:p.nafn || '', flokkur:p.flokkur || '',
+        verd_an_vsk:+p.verd_an_vsk || 0, vsk_prosenta:taxOf(p), lysing:p.lysing || '' };
+      if (!opts?.context) {
+        // Existing price forms move focus or open a quantity dialog in their callback.
+        close();
+        try { await onPick(selection); pushRecent(p.nafn); }
+        catch (error) {
+          console.warn('[vorur-picker] could not add product', error);
+          window.Toast?.show('Ekki tókst að bæta vörunni við.', 'err');
+        }
         return;
       }
-      favEl.innerHTML = items.map(p => {
-        const priceInc = (+p.verd_an_vsk || 0) * (1 + (+p.vsk_prosenta || 24) / 100);
-        const nm = p.nafn || '—';
-        const label = nm.length > 30 ? nm.slice(0, 29) + '…' : nm;
-        return '<div class="_vp-fav-chip" data-id="' + esc(p.id) + '" style="font-size:12px;font-weight:700;background:rgba(180,83,9,.08);border:1px solid rgba(180,83,9,.3);color:#92400e;padding:8px 8px 8px 12px;border-radius:99px;cursor:pointer;display:inline-flex;align-items:center;gap:8px">' +
-            '<span>' + esc(label) + ' · <b>' + fmtNum(priceInc) + ' kr</b></span>' +
-            '<span class="_vp-fav-x" data-id="' + esc(p.id) + '" title="Taka úr uppáhaldi" style="opacity:.55;font-size:13px;line-height:1;padding:0 2px">✕</span>' +
-          '</div>';
-      }).join('');
-    }
-
-    function renderRecent() {
-      if (wantFav || state.query) { recentWrap.style.display = 'none'; return; }
-      const byName = {};
-      products.forEach(p => { if (!(p.nafn in byName)) byName[p.nafn] = p; });
-      const names = [];
-      getRecents().concat(DEFAULT_RECENT).forEach(n => { if (byName[n] && names.indexOf(n) < 0) names.push(n); });
-      const top = names.slice(0, 6);
-      if (!top.length) { recentWrap.style.display = 'none'; return; }
-      recentWrap.style.display = '';
-      recentEl.innerHTML = top.map(n => {
-        const p = byName[n];
-        const priceInc = (+p.verd_an_vsk || 0) * (1 + (+p.vsk_prosenta || 24) / 100);
-        const label = n.length > 34 ? n.slice(0, 33) + '…' : n;
-        return '<div data-name="' + esc(n) + '" style="font-size:12px;font-weight:700;background:rgba(30,58,138,.07);border:1px solid rgba(30,58,138,.25);color:#1e3a8a;padding:8px 12px;border-radius:99px;cursor:pointer">' +
-          esc(label) + ' · <b>' + fmtNum(priceInc) + ' kr</b></div>';
-      }).join('');
-    }
-
-    // Tókenuð leit (2026-05-10): öll orð verða að finnast (í hvaða röð sem er)
-    // yfir nafn/flokk/lýsingu — svo „duft hleðsla 6" finnur „6 kg. Duft ABC hleðsla".
-    function queryTokens() { return (state.query || '').trim().toLowerCase().split(/\s+/).filter(Boolean); }
-    function matches(p, tokens) {
-      if (!tokens.length) return true;
-      const hay = ((p.nafn || '') + ' ' + (p.flokkur || '') + ' ' + (p.lysing || '')).toLowerCase();
-      return tokens.every(tok => hay.indexOf(tok) >= 0);
-    }
-
-    function headerHtml(cat, count, open) {
-      const m = metaFor(cat);
-      return '<div class="_vp-cat-header" data-cat="' + esc(cat) + '" style="position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:9px;padding:11px 16px;cursor:pointer;background:#fff;border-bottom:1px solid rgba(0,0,0,.06)">' +
-          '<span style="display:inline-flex;transition:transform .15s ease;transform:rotate(' + (open ? '90deg' : '0deg') + ');color:rgba(0,0,0,.4);font-size:12px;flex:none">▶</span>' +
-          '<span style="display:flex;flex:none;color:' + m.hue + '">' + iconFor(cat, 15) + '</span>' +
-          '<span style="font-size:14px;font-weight:800;color:#1a1a1a;flex:1;min-width:0">' + esc(cat) + '</span>' +
-          '<span style="font-size:11.5px;font-weight:700;color:rgba(0,0,0,.4)">' + count + '</span>' +
-        '</div>';
-    }
-
-    function rowHtml(p, tokens) {
-      const priceEx = +p.verd_an_vsk || 0;
-      const vsk = +p.vsk_prosenta || 24;
-      const priceInc = priceEx * (1 + vsk / 100);
-      return '<div class="_vp-row" data-id="' + esc(p.id) + '" style="padding:10px 16px 10px 39px;display:flex;justify-content:space-between;align-items:center;gap:12px;cursor:pointer;border-bottom:1px solid rgba(0,0,0,.04)">' +
-          '<div style="flex:1;min-width:0">' +
-            '<div style="font-size:13.5px;font-weight:700;color:#1a1a1a">' + highlight(p.nafn || '—', tokens) + '</div>' +
-            (p.lysing ? '<div style="font-size:11.5px;color:rgba(0,0,0,.5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + highlight(p.lysing, tokens) + '</div>' : '') +
-          '</div>' +
-          '<div style="text-align:right;flex:none">' +
-            '<div style="font-size:14px;font-weight:800;color:#1a1a1a;font-variant-numeric:tabular-nums">' + fmtNum(priceInc) + ' kr</div>' +
-            '<div style="font-size:10.5px;color:rgba(0,0,0,.45);font-variant-numeric:tabular-nums">' + fmtNum(priceEx) + ' kr án vsk · ' + vsk + '%</div>' +
-          '</div>' +
-          (wantFav ? '<div class="_vp-star" data-id="' + esc(p.id) + '" title="Setja í / úr uppáhaldi" style="flex:none;font-size:19px;line-height:1;cursor:pointer;padding:2px 2px 2px 6px;color:' + (isFav(p.id) ? '#f59e0b' : 'rgba(0,0,0,.22)') + '">' + (isFav(p.id) ? '★' : '☆') + '</div>' : '') +
-        '</div>';
-    }
-
-    function renderList() {
-      const tokens = queryTokens();
-      const searching = tokens.length > 0;
-      const groupMap = {};
-      products.forEach(p => { const c = p.flokkur || 'Ýmsar vörur'; (groupMap[c] = groupMap[c] || []).push(p); });
-      const order = categories().filter(c => groupMap[c]);
-
-      let totalMatches = 0;
-      const html = order.map(c => {
-        const all = groupMap[c];
-        const rows = searching ? all.filter(p => matches(p, tokens)) : all;
-        if (searching && !rows.length) return ''; // hide empty categories while searching
-        totalMatches += rows.length;
-        // While searching, a category with hits is force-expanded regardless of
-        // manual state; otherwise it's exactly what the user toggled (default closed).
-        const open = searching ? true : manuallyOpen.has(c);
-        return headerHtml(c, rows.length, open) +
-          (open ? rows.map(p => rowHtml(p, tokens)).join('') : '');
-      }).join('');
-
-      countEl.textContent = (searching ? totalMatches : products.length) + ' / ' + products.length;
-      listEl.innerHTML = html || '<div style="padding:40px;text-align:center;font-size:13px;color:rgba(0,0,0,.45)">Engin vara fannst — prófaðu annað leitarorð</div>';
-    }
-
-    function renderCats() {
-      if (!catsEl) return;
-      const tokens = queryTokens();
-      const groupMap = {};
-      products.forEach(p => { const c = p.flokkur || 'Ýmsar vörur'; (groupMap[c] = groupMap[c] || []).push(p); });
-      catsEl.innerHTML = categories().filter(c => groupMap[c]).map(c => {
-        const n = tokens.length ? groupMap[c].filter(p => matches(p, tokens)).length : groupMap[c].length;
-        if (tokens.length && !n) return '';
-        return '<span class="_vp-cat" data-cat="' + esc(c) + '" title="Fara í ' + esc(c) + '">' + esc(c) + '<b>' + n + '</b></span>';
-      }).join('');
-    }
-    function render() { if (!catsSeeded && products.length) { catsSeeded = true; categories().forEach(c => manuallyOpen.add(c)); } renderFav(); renderRecent(); renderCats(); renderList(); }
-
-    // ── Atburðir (delegation) ──
-    recentEl.addEventListener('click', e => {
-      const t = e.target.closest('[data-name]'); if (!t) return;
-      const p = products.find(x => x.nafn === t.getAttribute('data-name'));
-      if (p) doPick(p);
-    });
-    favEl.addEventListener('click', e => {
-      const x = e.target.closest('._vp-fav-x');
-      if (x) { e.stopPropagation(); toggleFav(x.getAttribute('data-id')); render(); return; }
-      const chip = e.target.closest('._vp-fav-chip'); if (!chip) return;
-      const p = products.find(y => String(y.id) === String(chip.getAttribute('data-id')));
-      if (p) doPick(p);
-    });
-    listEl.addEventListener('click', e => {
-      // stjörnu-smellur festir/losar úr uppáhaldi — velur EKKI vöruna.
-      const star = e.target.closest('._vp-star');
-      if (star) { e.stopPropagation(); toggleFav(star.getAttribute('data-id')); render(); return; }
-      const row = e.target.closest('._vp-row');
-      if (row) { const p = products.find(x => String(x.id) === String(row.getAttribute('data-id'))); if (p) doPick(p); return; }
-      const hdr = e.target.closest('._vp-cat-header');
-      if (hdr && !state.query) {
-        // Toggling only makes sense outside an active search (search force-expands).
-        const cat = hdr.getAttribute('data-cat');
-        if (manuallyOpen.has(cat)) manuallyOpen.delete(cat); else manuallyOpen.add(cat);
-        renderList();
+      picking = true;
+      dlg.setAttribute('aria-busy','true');
+      alert.textContent = '';
+      try {
+        await onPick(selection);
+        pushRecent(p.nafn);
+        picking = false;
+        close();
+      } catch (error) {
+        console.warn('[vorur-picker] could not add product', error);
+        alert.textContent = 'Ekki tókst að bæta vörunni við. Athugaðu línurnar áður en þú reynir aftur.';
+      } finally {
+        picking = false;
+        dlg.removeAttribute('aria-busy');
       }
     });
-    if (catsEl) catsEl.addEventListener('click', e => {
-      const t = e.target.closest('._vp-cat'); if (!t) return;
-      const cat = t.getAttribute('data-cat');
-      if (!manuallyOpen.has(cat)) { manuallyOpen.add(cat); renderList(); }
-      const hdr = Array.prototype.slice.call(listEl.querySelectorAll('._vp-cat-header')).filter(h => h.getAttribute('data-cat') === cat)[0];
-      if (hdr) listEl.scrollTop = hdr.offsetTop - listEl.offsetTop;
-      catsEl.querySelectorAll('._vp-cat').forEach(x => x.classList.toggle('on', x === t));
-    });
-    listEl.addEventListener('mouseover', e => { const r = e.target.closest('._vp-row'); if (r) r.style.background = 'rgba(30,58,138,.05)'; });
-    listEl.addEventListener('mouseout',  e => { const r = e.target.closest('._vp-row'); if (r) r.style.background = ''; });
-
-    function updateClearVisibility() { clearBtn.style.display = search.value ? 'block' : 'none'; }
-    search.addEventListener('input', () => { state.query = search.value; updateClearVisibility(); render(); });
-    search.addEventListener('keydown', e => {
-      if (e.key === 'Escape') { e.preventDefault(); if (search.value) { search.value = ''; state.query = ''; updateClearVisibility(); render(); } else close(); }
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        const first = listEl.querySelector('._vp-row');
-        if (first) first.click();
-      }
-    });
-    clearBtn.addEventListener('click', () => { search.value = ''; state.query = ''; updateClearVisibility(); render(); search.focus(); });
-
-    setTimeout(() => search.focus(), 80);
-
-    loadProducts().then(p => { products = p; render(); });
+    dlg.showModal();
+    if (dlg.hasAttribute('data-phone')) dlg.querySelector('.vp-close').focus({ preventScroll:true });
+    else search.focus({ preventScroll:true });
+    loadProducts().then(items => {
+      if (closed) return;
+      products = items;
+      [...new Set(items.map(categoryOf))].sort((a,b) => a.localeCompare(b,'is')).forEach(cat => categories.add(new Option(cat,cat)));
+      render();
+    }).catch(() => { if (!closed) list.textContent = 'Ekki tókst að sækja vörulistann. Lokaðu og reyndu aftur.'; });
   }
 
   window.VorurPicker = {
     open,
-    refresh: () => { _cache = null; _loadingPromise = null; },
+    refresh: () => { _cache = null; _loadingPromise = null; photoCache.clear(); },
+    imageForDevice,
+    fitPhone,
     list: () => _cache || []
   };
 
-  console.log('[vorur-picker] installed v2 — VorurPicker.open(callback) til að velja vöru/þjónustu');
 })();
 /* === END VÖRUR PICKER v2 === */

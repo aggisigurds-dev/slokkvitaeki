@@ -72,6 +72,24 @@
   let _lastFetchTs = 0;
   const PREFETCH_TTL_MS = 60 * 1000;
 
+  // 16.12.2026 (verk 4a578011): ein sókn á leitarlista fyrirtækja við ræsingu — forsóknin hér og kúnnaleit úr pósti (381)
+  // báðu um sömu raðir. Svarinu er deilt í 30 sek.; ferskt=true (endurnýjun) og misheppnuð sókn sækja aftur.
+  let _listaP = null, _listaT = 0;
+  function leitarListi(ferskt) {
+    if (!ferskt && _listaP && Date.now() - _listaT < 30000) return _listaP;
+    const SB = window.DB.sb;
+    const p = DB.fetchAll((from, to) => SB.from('fyrirtaeki')
+      .select('id,nafn,simi,kennitala,heimilisfang,netfang,afslattur_pct,athugasemdir,er_i_thjonustu,stadur_nr,banner_note,plan_note')
+      .is('deleted_at', null)
+      .order('nafn')
+      .order('id')
+      .range(from, to));
+    _listaP = p; _listaT = Date.now();
+    p.catch(() => { if (_listaP === p) _listaP = null; });
+    return p;
+  }
+  window.LeitarFyrirtaeki = leitarListi;
+
   function prefetchCustomers(force) {
     const SB = window.DB && window.DB.sb;
     if (!SB) {
@@ -86,12 +104,10 @@
     }
     _prefetchPromise = Promise.all([
       // fyrirtaeki is >1000 rows — page through the Supabase cap, then re-shape
-      // to { data } so the consumer below stays unchanged.
-      DB.fetchAll((from, to) => SB.from('fyrirtaeki')
-        .select('id,nafn,simi,kennitala,heimilisfang,netfang,afslattur_pct,athugasemdir,er_i_thjonustu,stadur_nr,banner_note,plan_note')
-        .is('deleted_at', null)
-        .order('nafn')
-        .range(from, to)).then(rows => ({ data: rows })),
+      // to { data } so the consumer below stays unchanged. Fyrsta sóknin er
+      // deild (leitarListi); endurnýjun sækir alltaf ferskt. .slice(): listinn
+      // má verða Companies.list og þá má enginn annar eiga sama fylkið.
+      leitarListi(!!force || _lastFetchTs > 0).then(rows => ({ data: rows.slice() })),
       SB.from('vidskiptavinir')
         .select('id,nafn,kennitala,simi,farsimi,heimilisfang,netfang,afslattur_pct,athugasemdir')
         .is('deleted_at', null)   // 2026-08-19 (Agnar #9): sömu sía og fyrirtaeki að ofan — eyddir einstaklingar hurfu ekki úr POS-leit

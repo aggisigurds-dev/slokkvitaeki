@@ -96,7 +96,16 @@ async function einKeyrsla(browser, heiti, leid) {
   const sum = (a) => ({ n: a.length, kB: Math.round(a.reduce((x, b) => x + b.bytes, 0) / 1024) });
   const hopur = (a) => ({ allt: sum(a), js: sum(a.filter((b) => b.teg === 'script')), gogn: sum(a.filter((b) => b.teg === 'fetch' || b.teg === 'xhr')), rest: sum(a.filter((b) => /supabase\.co\/rest/.test(b.u))), mynd: sum(a.filter((b) => b.teg === 'image')), letur: sum(a.filter((b) => b.teg === 'font')) });
   const stytt = (b) => b.u.replace(/^https:\/\/[^/]+/, '').replace(/eyJ[\w.-]+/g, '…').slice(0, 130);
+  // Tvíteknar sóknir (sama slóð ORÐRÉTT, MAELINGAR §3 — stytt aðeins til birtingar) og köll per töflu, fram að „nothæf".
+  const telja = (lyklar) => Object.entries(lyklar.reduce((m, k) => { m[k] = (m[k] || 0) + 1; return m; }, {})).sort((a, b) => b[1] - a[1]);
+  const gogn = fyrir.filter((b) => b.m === 'GET' && (b.teg === 'fetch' || b.teg === 'xhr'));
+  const tvitekin = telja(gogn.map((b) => b.u)).filter(([, n]) => n > 1).map(([u, n]) => {
+    const eins = gogn.filter((b) => b.u === u);
+    return n + '× ' + Math.round(eins.reduce((a, b) => a + b.bytes, 0) / 1024) + ' kB @' + eins.map((b) => Math.round(b.t)).join(',') + ' ' + stytt({ u });
+  });
+  const toflur = telja(gogn.map((b) => (b.u.match(/\/rest\/v1\/([^?]+)/) || [])[1]).filter(Boolean)).map(([t, n]) => n + '× ' + t);
   const ut = {
+    tvitekin, toflur,
     heiti, mode: MODE, stada: STADA, syn: p.syn, slod: p.slod, fcp: p.fcp && Math.round(p.fcp), dcl: Math.round(p.dcl || 0), hula: p.hula && Math.round(p.hula), efni: p.tilbuid && Math.round(p.tilbuid), nothaef: nothaef && Math.round(nothaef),
     longFyrir: Math.round(p.lt.filter((e) => nothaef == null || e[0] < nothaef).reduce((a, e) => a + e[1], 0)),
     skriftaS: nothaefMetrics && +nothaefMetrics.ScriptDuration.toFixed(2), jsOpidKB: Math.round(p.jsOpid / 1024),
