@@ -206,7 +206,7 @@
   function open(onPick, opts) {
     if (typeof onPick !== 'function') return;
     if (activePicker && !activePicker()) return;
-    const context = opts?.context;
+    const context = opts?.context || (opts?.favorites ? 'workshop' : '');
     const filters = context === 'workshop' ? [['parts','Varahlutir'],['service','Þjónusta'],['ext','Slökkvitæki']]
       : [['sign','Skilti'],['ext','Slökkvitæki']];
     filters.push(['fav','Uppáhald'],['all','Allt']);
@@ -328,13 +328,23 @@
       if (!pick) return;
       const p = products.find(p => String(p.id) === pick.dataset.pick);
       if (!p) return;
+      const selection = { id:p.id, nafn:p.nafn || '', flokkur:p.flokkur || '',
+        verd_an_vsk:+p.verd_an_vsk || 0, vsk_prosenta:taxOf(p), lysing:p.lysing || '' };
+      if (!opts?.context) {
+        // Existing price forms move focus or open a quantity dialog in their callback.
+        close();
+        try { await onPick(selection); pushRecent(p.nafn); }
+        catch (error) {
+          console.warn('[vorur-picker] could not add product', error);
+          window.Toast?.show('Ekki tókst að bæta vörunni við.', 'err');
+        }
+        return;
+      }
       picking = true;
       dlg.setAttribute('aria-busy','true');
       alert.textContent = '';
       try {
-        await onPick({ id:p.id, nafn:p.nafn || '', flokkur:p.flokkur || '',
-          verd_an_vsk:+p.verd_an_vsk || 0, vsk_prosenta:taxOf(p), lysing:p.lysing || '',
-          krefst_verkbeidni:p.krefst_verkbeidni });
+        await onPick(selection);
         pushRecent(p.nafn);
         picking = false;
         close();
