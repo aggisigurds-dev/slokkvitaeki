@@ -48,13 +48,13 @@
     // ekki táknið — hausinn las „⚙ Þ" og „⤓ Se" í hverju einasta appi. 261 vefur
     // orðin nú í <i class="_applbl">; með hann falinn stendur táknið eitt eftir,
     // miðjað, sem er það sem þessi blokk hefur alltaf meint.
-    A + '#_app-hdr{height:48px;padding:0 6px;gap:4px}',
+    A + '#_app-hdr{height:48px;padding:0 6px;gap:3px}',
     A + '#_app-hdr .nm{font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
-    A + '#_app-hdr button{height:44px;min-height:44px;min-width:44px;padding:0 8px;font-size:13px}',
+    A + '#_app-hdr button{height:36px;min-height:36px;min-width:32px;padding:0 6px;font-size:13px}',
     A + '#_app-hdr ._applbl{display:none}',
     A + '#_app-hdr #_app-pages,' + A + '#_app-hdr #_app-inst2,' +
     A + '#_app-hdr #_app-style,' + A + '#_app-hdr #_app-exit' +
-      '{width:44px;min-width:44px;max-width:44px;padding:0;font-size:18px;line-height:44px;' +
+      '{width:34px;min-width:34px;max-width:34px;padding:0;font-size:16px;line-height:36px;' +
        'overflow:hidden;white-space:nowrap;text-align:center}',
     // .view padding-top/bottom: 353 mælir (Öpp-villa 19). Ekki festa 52/94 px hér.
 
@@ -152,6 +152,7 @@
 
     // ── Mjór gluggi (≤900px, óháð Sími/Tafla/Skjár): hreinsa ☰, toppbil og neðri fljótandi bólur ──
     '@media (max-width:900px){',
+    '  html body.has-mobnav:not(.appmode) #bstal-banner{top:0!important;left:0!important;right:0!important}',
     '  html body.has-mobnav:not(.appmode):not(.bs-active):not(.ks-active) #_mnav_btn{top:10px!important;left:10px!important;width:40px!important;height:40px!important;background:rgba(255,255,255,.08)!important;border:1px solid rgba(255,255,255,.22)!important;color:#eef1f5!important;border-radius:10px!important;box-shadow:none!important}',
     '  html body.has-mobnav:not(.appmode) #bstal-banner .bb-face{padding-left:56px!important}',
     '  html body.has-mobnav:not(.appmode) #bstal-banner .bb-logo,html body.has-mobnav:not(.appmode) #bstal-banner .bb-logo *{background:transparent!important}',
