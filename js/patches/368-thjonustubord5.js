@@ -1063,6 +1063,11 @@
   // (og sameiginleg verk á „Allir") og HANS dagnótur. Valið fylgir þeim sem er við borðið, by_staff.<nafn>.dagskra_syn.
   const DN_EIG = 'Allir';   // grein sameiginlegu dagskrárinnar/nótanna (27.09.2026)
   const _dgSynBid = {};
+  // 18.12.2026 (Agnar: „það hefur dottið út að ég geti flett vikum í dagskrá, það var komið"): vikuflettingin sem áður
+  // bjó í gamla Verkborðinu (231/303) dó þegjandi þegar 231 var fjarlægt (d3eb1b784) — 303 er enn hlaðið en finnur
+  // aldrei sitt gamla DOM-slot. Hér er flettingin endurgerð BEINT á 368's eigin viku — bara hvaða viku er horft á
+  // núna, sama ætt og opin/lokuð eining; þarf ekki að samstillast á þjón (tímabundin skoðunarstaða, ekki gögn).
+  let _dgOffset = 0;
   const dagskraFolk = () => folk().filter(x => x !== AI_WORKER && x !== DN_EIG).concat([DN_EIG]);
   function dagskraSyn() {
     const n = nu();
@@ -1070,12 +1075,15 @@
     return v && dagskraFolk().indexOf(String(v)) >= 0 ? String(v) : DN_EIG;
   }
   function week() {
-    const syn = dagskraSyn(), out = [], d0 = new Date();
+    const syn = dagskraSyn(), out = [], d0 = new Date(), idagLykill = ymd(new Date());
+    d0.setDate(d0.getDate() + _dgOffset * 7);
     const jobs = allirJobs().filter(j => syn === DN_EIG || j._n === syn || j._n === DN_EIG);
     for (let i = 0; i < 7; i++) {
       const d = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + i), key = ymd(d);
       out.push({
-        key, d: DAG[d.getDay()], n: d.getDate(), today: i === 0, wd: d.getDay(), m: d.getMonth(),
+        // „today" er rauntíma-dagurinn í dag, ekki bara fyrsti dagur sýndu vikunnar — annars virtist fyrsti dagur
+        // flettrar viku (fyrri/næsta) vera „í dag" þegar _dgOffset ≠ 0 (18.12.2026, vikuflettingin).
+        key, d: DAG[d.getDay()], n: d.getDate(), today: key === idagLykill, wd: d.getDay(), m: d.getMonth(),
         jobs: jobs.filter(j => String(j.date || '').slice(0, 10) === key)
           .sort((a, b) => (a.allday ? 0 : 1) - (b.allday ? 0 : 1) || String(a.time || '').localeCompare(String(b.time || '')))
       });
@@ -3868,7 +3876,15 @@
     const syn = dagskraSyn();
     const val = '<label class="dgsyn"><span class="lbl">Dagskrá</span><select data-t5="dg-syn" aria-label="Hvers dagskrá er sýnd">' +
       dagskraFolk().map(x => '<option value="' + esc(x) + '"' + (x === syn ? ' selected' : '') + '>' + esc(x) + '</option>').join('') + '</select></label>';
-    const action = val + '<button type="button" class="btn gold sm" data-t5="job-new" data-date="' + days[0].key + '">+ Skrá verk</button>';
+    // 18.12.2026 (Agnar: „það hefur dottið út að ég geti flett vikum í dagskrá, það var komið"): ‹ fyrri viku ·
+    // Í dag (aðeins virk/sýnileg þegar flett er burt) · næsta vika ›. Sama hugmynd og gamla Verkborðið (303) hafði,
+    // en 368's eigin data-t5 og .btn.iv — sjá onClick „dg-fyrri/dg-idag/dg-naesta".
+    const nav = '<span class="dgnav" style="display:inline-flex;gap:4px;margin:0 8px 0 0">' +
+      '<button type="button" class="btn iv sm" data-t5="dg-fyrri" title="Fyrri vika" aria-label="Fyrri vika" style="width:30px;padding:0">‹</button>' +
+      (_dgOffset !== 0 ? '<button type="button" class="btn iv sm" data-t5="dg-idag" title="Fara á núverandi viku">Í dag</button>' : '') +
+      '<button type="button" class="btn iv sm" data-t5="dg-naesta" title="Næsta vika" aria-label="Næsta vika" style="width:30px;padding:0">›</button>' +
+      '</span>';
+    const action = nav + val + '<button type="button" class="btn gold sm" data-t5="job-new" data-date="' + days[0].key + '">+ Skrá verk</button>';
     // 21.11.2026 (teikning Agnars): „Dagskrá | 21.–27. nóvember" — vikan sem sést, ekki talning. Talningin er í title.
     const d0 = days[0], d6 = days[6];
     const vika = d0.m === d6.m ? d0.n + '.–' + d6.n + '. ' + MAN[d6.m] : d0.n + '. ' + MAN[d0.m] + ' – ' + d6.n + '. ' + MAN[d6.m];
@@ -7835,6 +7851,10 @@
       case 'adgangsstyring': if (window.Adgangsstyring) Adgangsstyring.opna(); return;   // 495
       case 'adgangar-nyr': window.open('https://brunaholf.netlify.app/adgangar.html?nyr=1', '_blank', 'noopener'); return;
       case 'reload': load(); return;
+      // 18.12.2026 — vikuflettingin í Dagskrá, sjá dagskraHtml(). Tímabundin skoðunarstaða, ekki vistað á þjón.
+      case 'dg-fyrri': _dgOffset--; render(); return;
+      case 'dg-naesta': _dgOffset++; render(); return;
+      case 'dg-idag': _dgOffset = 0; render(); return;
     }
   }
   function onChange(e) {
