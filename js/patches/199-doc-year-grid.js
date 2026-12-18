@@ -697,11 +697,14 @@
     var d=String(kt).replace(/\D/g,''); if(d.length<7) return {};
     var dash=d.length===10?(d.slice(0,6)+'-'+d.slice(6)):d;
     try{
-      var r=await DB.fetchAll(function(from,to){ return sb.from('solur').select('num,source,vidskiptategund,samtals').or('customer_kt.eq.'+d+',customer_kt.eq.'+dash).order('id').range(from,to); }).then(function(rows){ return { data: rows }; }, function(e){ return { error: e }; });
+      var r=await DB.fetchAll(function(from,to){ return sb.from('solur').select('id,num,source,vidskiptategund,samtals').or('customer_kt.eq.'+d+',customer_kt.eq.'+dash).order('id').range(from,to); }).then(function(rows){ return { data: rows }; }, function(e){ return { error: e }; });
       if(r.error||!r.data) return {};
       // Pakki 7: vidskiptategund (uttekt/bud/ovisst) er nákvæmari en source —
       // geymum bæði; chipInvSrc lætur tegundina ráða þegar hún er til.
-      var m={}; r.data.forEach(function(s){ var k=numKey(s.num); if(k) m[k]={ src:s.source||'pos', teg:s.vidskiptategund||null, samtals:(s.samtals!=null?+s.samtals:null) }; }); return m;
+      // 18.12.2026: id líka geymt (ekki bara num) svo flokkur-breyting (sjá wire())
+      // geti speglað í SÖMU sölu-röðina með .eq('id', …) — num-samsvörun ein og sér
+      // er ónákvæm þegar númeraform skjalsins og sölunnar eru ekki stafrétt eins.
+      var m={}; r.data.forEach(function(s){ var k=numKey(s.num); if(k) m[k]={ id:s.id, src:s.source||'pos', teg:s.vidskiptategund||null, samtals:(s.samtals!=null?+s.samtals:null) }; }); return m;
     }catch(_){ return {}; }
   }
   // Reikningur-sölur kúnnans (greitt_med='reikningur' — sömu og Kröfu yfirlit
@@ -765,6 +768,14 @@
   // dregist inn á úttektarkortið og litað árið grænt. Þess vegna er 'uttekt' úr pari
   // hunsað — það breytir engu sem virkar í dag.
   var _parKind = {};                       // customer_documents.id → 'brunakerfi' | 'slokkvikerfi'
+  var _anyPairType = {};                   // customer_documents.id → service_type (allar, líka 'uttekt')
+  // 18.12.2026 (Agnar: röngum flokki á Hreyfingar-línu verður að geta breytt —
+  // R-107956/R-107080 merkt „Verslun" í stað „Slökkvitæki"): sami listi og
+  // invoiceServiceKind() þekkir, í ÚTRASCOPE svo bæði render (hreyf.map) og
+  // wire() nái í hann án tvítekningar.
+  var HR_TEG = { uttekt:{i:'🧯',t:'Slökkvitæki'}, bud:{i:'🏪',t:'Verslun'},
+                 brunakerfi:{i:'🔥',t:'Brunakerfi'}, slokkvikerfi:{i:'🍳',t:'Slökkvikerfi'},
+                 vatnsudakerfi:{i:'💦',t:'Úðaslökkvikerfi'}, stigleidsla:{i:'🚒',t:'Stigleiðsla'} };
   function invoiceServiceKind(d, srcByNum){
     var pk = d && d.id != null ? _parKind[String(d.id)] : null;
     if (pk === 'brunakerfi' || pk === 'slokkvikerfi') return pk;
@@ -1205,10 +1216,16 @@
     // strax á eftir og þarf að vita hvaða þjónustu parið segir að reikningurinn tilheyri.
     var pairs = await _pairsP;
     _parKind = {};
+    _anyPairType = {};
     pairs.forEach(function(pr){
       if(pr.fyrirtaeki_id!=null && +pr.fyrirtaeki_id!==+coId) return;   // á öðrum stað
       if(pr.invoice_doc_id==null) return;
       var stp = String(pr.service_type||"").toLowerCase();
+      // 18.12.2026: ÖLL service_type (líka 'uttekt', hunsað af _parKind hér fyrir ofan)
+      // skráð hér — flokkur-breytingin (wire()) þarf að vita af pöruninni til að geta
+      // varað/staðfest ÁÐUR en breytt er, því auto_pair_customer_document()-triggerinn
+      // losar klarad-par við hvaða vidskiptategund-breytingu sem er, ekki bara b/s.
+      if(stp) _anyPairType[String(pr.invoice_doc_id)] = stp;
       if(stp==="brunakerfi"||stp==="slokkvikerfi") _parKind[String(pr.invoice_doc_id)] = stp;
     });
     var paydaySiteSafe = sibs.length <= 1;
@@ -1884,9 +1901,9 @@
                upph: (d.amount!=null && d.amount!=='') ? +d.amount : null };
     }).sort(function(x,y){ return String(y.dags).localeCompare(String(x.dags)); });
 
-    var HR_TEG = { uttekt:{i:'🧯',t:'Slökkvitæki'}, bud:{i:'🏪',t:'Verslun'},   // 25.11.2026 (Agnar): flokkarnir heita Slökkvitæki · Brunakerfi · Verslun (allt keypt eða afgreitt á staðnum)
-                   brunakerfi:{i:'🔥',t:'Brunakerfi'}, slokkvikerfi:{i:'🍳',t:'Slökkvikerfi'},
-                   vatnsudakerfi:{i:'💦',t:'Úðaslökkvikerfi'}, stigleidsla:{i:'🚒',t:'Stigleiðsla'} };   // 28.11.2026 (Agnar, R-001236): úðaslökkvikerfi er eigin flokkur
+    // HR_TEG er sameiginlegt (sjá _parKind hér að ofan) — 25.11.2026 (Agnar): flokkarnir heita
+    // Slökkvitæki · Brunakerfi · Verslun (allt keypt eða afgreitt á staðnum); 28.11.2026
+    // (Agnar, R-001236): úðaslökkvikerfi er eigin flokkur.
     var hreyfHtml='';
     if(hreyf.length){
       // 17.11.2026 (517): kreditfærður reikningur er sýndur (yfirstrikaður) en ekki talinn með — kreditnótan á sér enga skjalaröð.
@@ -1900,8 +1917,19 @@
           '<div class="sk-strip-r" style="flex-direction:column;align-items:stretch;gap:0">'+
             hreyf.map(function(x){
               var g = HR_TEG[x.knd] || { i:'🧾', t:'Óflokkað' };
+              // 18.12.2026 (Agnar: leyfa að breyta flokki á rangt merktri línu): parað
+              // skjal (_parKind brunakerfi/slokkvikerfi) RÆÐUR merkinu óháð þessu vali —
+              // sjá invoiceServiceKind() — svo takkinn er samt sýndur en aðvarar um það.
+              var _par = x.d && x.d.id!=null ? _parKind[String(x.d.id)] : null;
+              var _tegTitle = 'Breyta flokki' + (_par ? ' — ATH: þetta skjal er PARAÐ sem "'+esc(HR_TEG[_par]?HR_TEG[_par].t:_par)+'" og sú pörun ræður birtingu óháð þessu vali' : '');
+              // 18.12.2026: sölu-id (ekki bara númer) með svo wire() geti speglað í
+              // NÁKVÆMLEGA þá sölu-röð með .eq('id', …) — sjá fetchSolurSrc (m[k].id).
+              var _saleNk = numKey(x.d.invoice_number);
+              var _saleEntry = _saleNk && srcByNum && srcByNum[_saleNk];
+              var _saleId = (_saleEntry && typeof _saleEntry==='object' && _saleEntry.id!=null) ? _saleEntry.id : '';
               return '<div style="display:flex;align-items:center;gap:8px;padding:3px 0;border-bottom:1px solid var(--brd1,rgba(0,0,0,.06))">'+
-                '<span class="sk-sub" style="flex:0 0 96px;white-space:nowrap" title="'+esc(g.t)+'">'+g.i+' '+esc(g.t)+'</span>'+
+                '<button type="button" class="sk-sub hr-teg-edit" data-teg-edit="1" data-doc-id="'+esc(x.d.id)+'" data-inv="'+esc(x.d.invoice_number||'')+'" data-sale-id="'+esc(_saleId)+'" data-cur="'+esc(x.knd)+'" '+
+                  'style="flex:0 0 96px;white-space:nowrap;text-align:left;background:none;border:none;cursor:pointer;color:inherit;font:inherit;padding:0" title="'+_tegTitle+'">'+g.i+' '+esc(g.t)+' ✎</button>'+
                 '<span class="sk-sub" style="flex:0 0 86px;white-space:nowrap;font-variant-numeric:tabular-nums">'+esc(x.dags||'—')+'</span>'+
                 '<span style="flex:1 1 auto;min-width:0">'+invDocChip(x.d, srcByNum)+'</span>'+
                 '<span class="sk-sub" style="flex:0 0 auto;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:700">'+
@@ -2010,6 +2038,74 @@
               }).then(function(){},function(){});
             }
           }catch(_){}
+          render(section, coId);
+        });
+        return;
+      }
+
+      // 🏷️ Flokkur á Hreyfingar-línu — smellur opnar innfellt val (sama mynstur
+      // og 📅 hér að ofan). 18.12.2026 (Agnar: röngum flokki verður að geta
+      // breytt, t.d. „Verslun" á R-107956/R-107080 sem áttu að heita „Slökkvitæki").
+      var tegBtn=e.target.closest('[data-teg-edit]');
+      if(tegBtn){
+        e.preventDefault();
+        if(tegBtn.parentNode && tegBtn.parentNode.querySelector('select[data-teg-sel]')) return;
+        var docId=tegBtn.getAttribute('data-doc-id');
+        var invNum=tegBtn.getAttribute('data-inv');
+        var saleId=tegBtn.getAttribute('data-sale-id')||'';
+        var curKnd=tegBtn.getAttribute('data-cur');
+        var pairType=_anyPairType[String(docId)];
+        if(pairType && !confirm('Þetta skjal er í pörun (document_pairs, tegund „'+pairType+'") við skýrslu/reikning. '+
+            'Að breyta flokki getur losað þá pörun. Halda áfram?')) return;
+        var tsel=document.createElement('select');
+        tsel.setAttribute('data-teg-sel','1');
+        tsel.style.cssText='min-height:26px;padding:1px 4px;border:2px solid #6366f1;border-radius:6px;font:inherit;font-size:11px;background:var(--surface);color:var(--ink1);outline:none;cursor:pointer;max-width:120px';
+        var topts=Object.keys(HR_TEG).map(function(k){ return '<option value="'+k+'"'+(k===curKnd?' selected':'')+'>'+HR_TEG[k].i+' '+esc(HR_TEG[k].t)+'</option>'; }).join('');
+        tsel.innerHTML=topts;
+        tegBtn.replaceWith(tsel);
+        tsel.focus();
+        var tdone=false;
+        var tcancel=function(){ if(tdone)return; tdone=true; render(section, coId); };
+        tsel.addEventListener('keydown', function(ev){ if(ev.key==='Escape'){ ev.stopPropagation(); tcancel(); } });
+        tsel.addEventListener('blur', function(){ setTimeout(tcancel,150); });
+        tsel.addEventListener('change', async function(){
+          if(tdone) return; tdone=true;
+          var val=tsel.value;
+          tsel.disabled=true;
+          try{
+            var sbx=SB(); if(!sbx) throw new Error('Engin gagnabankatenging');
+            // Uppfæra EFTIR invoice_number+doc_type (sama regla og 11-bokhalds-yfirlit.js
+            // :1250), ekki aðeins .eq('id',docId) — annars standa hljóðar tvíteknar raðir
+            // (sama R-númer lesið inn oftar en einu sinni, sjá _erAfrit/_frumId hér ofar)
+            // eftir á gamla flokknum, sem 187/gatt.cjs geta enn lesið úr.
+            var up1 = invNum
+              ? await sbx.from('customer_documents').update({vidskiptategund:val}).eq('invoice_number',invNum).eq('doc_type','reikningur').select('id')
+              : await sbx.from('customer_documents').update({vidskiptategund:val}).eq('id',docId).select('id');
+            if(up1.error) throw up1.error;
+            // RLS getur hljóðlega síað UPDATE út (ekkert villa, engin röð breytt) — það
+            // má ALDREI sýnast sem „✓ uppfært" (sjá 2026-11-28-athugasemd hér fyrir neðan
+            // um nákvæmlega þessa þögn í eldra flæðinu).
+            if(!up1.data || !up1.data.length) throw new Error('Engin röð uppfærðist (RLS eða rangt skjal) — ekkert vistað');
+            // Spegla í solur EFTIR id (ekki num — numKey-samsvörun er ónákvæm þegar
+            // númeraform skjalsins og sölunnar eru ekki stafrétt eins). Ekki þögul eins
+            // og upprunalega mynstrið í 11-bokhalds-yfirlit.js: mistakist speglun er
+            // Agnar sagt frá, því tekjureglur (_tekjulidir.cjs o.fl.) lesa solur.
+            if(saleId){
+              try{
+                var up2=await sbx.from('solur').update({vidskiptategund:val}).eq('id',saleId).select('id');
+                if((up2.error || !up2.data || !up2.data.length) && window.Toast && Toast.show) Toast.show('⚠ Flokkur vistaður á skjalið en speglun í sölu mistókst: '+((up2.error&&up2.error.message)||'engin röð breyttist'));
+              }catch(e2){ if(window.Toast && Toast.show) Toast.show('⚠ Flokkur vistaður á skjalið en speglun í sölu mistókst'); }
+            }
+            try{
+              var coObj2=getCompany(coId);
+              sbx.from('override_log').insert({
+                co_id:coId, co_nafn:(coObj2&&coObj2.nafn)||null, field:'vidskiptategund',
+                old_value:(HR_TEG[curKnd]?HR_TEG[curKnd].t:curKnd)||'—', new_value:(HR_TEG[val]?HR_TEG[val].t:val)||'—',
+                page:'doc-year-grid'
+              }).then(function(){},function(){});
+            }catch(_){}
+            if(window.Toast && Toast.show) Toast.show('✓ Flokkur uppfærður');
+          }catch(err){ alert('Villa við að breyta flokki: '+(err.message||err)); }
           render(section, coId);
         });
         return;
