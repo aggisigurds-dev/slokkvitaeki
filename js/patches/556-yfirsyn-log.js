@@ -463,11 +463,18 @@
       const fv = A.map(x => {
         const fl = fin(x.thj_alls);
         if (!fl) return '<div class="yr-fv" title="' + esc(x.ar + ': flokkun ekki tiltæk (v_stolpi_flokkun) — engin tala gefin upp frekar en giskað') + '"><span>' + esc(String(x.ar)) + '</span><span class="yr-bar"></span><b>flokkun vantar</b></div>';
-        const thjMax = x.thj_alls || 0, thjTengt = x.thj_tengt || 0;
+        // 18.12.2026 (Agnar, beiðni #140: „hve margar fundnar miðað við HEILD — ekki fundnar af fundnum"):
+        // thj_alls er EKKI heildin — það er bara þeir reikningar sem Stólpa-lesturinn náði að flokka, svo
+        // tengt/thj_alls (t.d. 355/355 = 100% fyrir 2025) sýndi hlutfall af sjálfum sér, ekki af vinnunni sem
+        // raunverulega fór fram. skyrslur (úttektarskýrslur skráðar, óháð Stólpa) er næsta mat á heildinni —
+        // heildin notuð hér er sú STÆRRI af (þjónustureikningar flokkaðir, skýrslur skráðar), svo hlutfallið
+        // fellur aldrei yfir 100% en lækkar strax þegar skýrslur eru fleiri en reikningar (t.d. 2026: 200/628 = 32%).
+        const uttektir = x.skyrslur || 0;
+        const thjAlls = x.thj_alls || 0, thjTengt = x.thj_tengt || 0;
+        const thjMax = Math.max(thjAlls, uttektir);
         const budMax = x.verslun_alls || 0, budTengt = x.verslun_tengt || 0;
         const uA = x.uttekt_alls || 0, uT = x.uttekt_tengt || 0, bA = x.brunak_alls || 0, bT = x.brunak_tengt || 0;
-        const uttektir = x.skyrslur || 0;
-        const thjTitill = x.ar + ': ' + uttektir + ' úttektarskýrslur skráðar · ' + thjMax + ' þjónustureikningar (slökkvi ' + uA + ', brunakerfi ' + bA + ') · ' + thjTengt + ' staðsett/skráð búið (slökkvi ' + uT + '/' + uA + ', brunakerfi ' + bT + '/' + bA + ')';
+        const thjTitill = x.ar + ': ' + thjTengt + ' reikningar staðsettir af ' + thjMax + ' (stærra af: ' + thjAlls + ' þjónustureikningar flokkaðir skv. Stólpa, ' + uttektir + ' úttektarskýrslur skráðar) · slökkvi ' + uT + '/' + uA + ', brunakerfi ' + bT + '/' + bA;
         const budTitill = x.ar + ': búðarsölur — ' + budTengt + ' af ' + budMax + ' tengdar. Ekki markmið að tengja þær (Agnar 11.12.2026), sýndar til samanburðar';
         return framv(String(x.ar), thjTengt, thjMax, thjTitill) + framv('↳ búð', budTengt, budMax, budTitill);
       }).join('');
@@ -844,5 +851,5 @@
     ].join('\n');
   }
 
-  window.YfirsynLog = { html, css, smellur, load, ljos, athygli, S, version: '2026-12-17a' };
+  window.YfirsynLog = { html, css, smellur, load, ljos, athygli, S, version: '2026-12-18a' };
 })();
