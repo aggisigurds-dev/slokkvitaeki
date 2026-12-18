@@ -2118,10 +2118,18 @@
             // RLS getur hljóðlega síað UPDATE út (ekkert villa, engin röð breytt) — það
             // má ALDREI sýnast sem „✓ uppfært" (sjá 2026-11-28-athugasemd hér fyrir neðan
             // um nákvæmlega þessa þögn í eldra flæðinu).
-            if(!up1.data || !up1.data.length) throw new Error('Engin röð uppfærðist (RLS eða rangt skjal) — ekkert vistað');
+            if(!up1.data || !up1.data.length){
+              // 18.12.2026 (leiðrétt eftir ráðgjöf netvordur): skrá í villuskrána (309) líka —
+              // áður fór þessi bilun EINGÖNGU í alert(), ósýnileg vaktinni. Aldrei kt í texta.
+              try{ if(window.logProblem) window.logProblem('hreyf_teg_breyting_failed', 'docId '+docId+': engin röð uppfærðist'); }catch(_){}
+              throw new Error('Engin röð uppfærðist (RLS eða rangt skjal) — ekkert vistað');
+            }
             // 18.12.2026 (leiðrétt eftir ráðgjöf): HELMINGUR dupIds má heldur ekki sýnast
             // full „✓ uppfært" — t.d. ef RLS stöðvar eina af tveimur afrit-röðum þegjandi.
-            if(up1.data.length < dupIds.length) throw new Error('Aðeins '+up1.data.length+' af '+dupIds.length+' röðum uppfærðist (RLS?) — athugaðu handvirkt');
+            if(up1.data.length < dupIds.length){
+              try{ if(window.logProblem) window.logProblem('hreyf_teg_breyting_failed', 'docId '+docId+': '+up1.data.length+' af '+dupIds.length+' dupIds uppfærðust'); }catch(_){}
+              throw new Error('Aðeins '+up1.data.length+' af '+dupIds.length+' röðum uppfærðist (RLS?) — athugaðu handvirkt');
+            }
             // Spegla í solur EFTIR id (ekki num — numKey-samsvörun er ónákvæm þegar
             // númeraform skjalsins og sölunnar eru ekki stafrétt eins). Ekki þögul eins
             // og upprunalega mynstrið í 11-bokhalds-yfirlit.js: mistakist speglun er
@@ -2129,8 +2137,14 @@
             if(saleId){
               try{
                 var up2=await sbx.from('solur').update({vidskiptategund:val}).eq('id',saleId).select('id');
-                if((up2.error || !up2.data || !up2.data.length) && window.Toast && Toast.show) Toast.show('⚠ Flokkur vistaður á skjalið en speglun í sölu mistókst: '+((up2.error&&up2.error.message)||'engin röð breyttist'));
-              }catch(e2){ if(window.Toast && Toast.show) Toast.show('⚠ Flokkur vistaður á skjalið en speglun í sölu mistókst'); }
+                if(up2.error || !up2.data || !up2.data.length){
+                  try{ if(window.logProblem) window.logProblem('hreyf_teg_breyting_failed', 'saleId '+saleId+': speglun í solur mistókst — '+((up2.error&&up2.error.message)||'engin röð breyttist')); }catch(_){}
+                  if(window.Toast && Toast.show) Toast.show('⚠ Flokkur vistaður á skjalið en speglun í sölu mistókst: '+((up2.error&&up2.error.message)||'engin röð breyttist'));
+                }
+              }catch(e2){
+                try{ if(window.logProblem) window.logProblem('hreyf_teg_breyting_failed', 'saleId '+saleId+': speglun í solur kastaði — '+String((e2&&e2.message)||e2).slice(0,160)); }catch(_){}
+                if(window.Toast && Toast.show) Toast.show('⚠ Flokkur vistaður á skjalið en speglun í sölu mistókst');
+              }
             }
             try{
               var coObj2=getCompany(coId);

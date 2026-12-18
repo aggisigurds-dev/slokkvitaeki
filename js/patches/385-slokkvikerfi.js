@@ -212,7 +212,14 @@
         const rows = await load();
         _rows = erIApp() ? rows.filter(r => PROF_FID.indexOf(+r.fyrirtaeki_id) < 0) : rows;
         _lastLoad = Date.now();
-      } catch (e) { console.warn('[thjonustuskra] radir', FLOKKUR.key, e); }
+      } catch (e) {
+        console.warn('[thjonustuskra] radir', FLOKKUR.key, e);
+        // 18.12.2026 (leiðrétt eftir ráðgjöf netvordur): án geymds svars (fyrsta sókn
+        // mistekst) má villan EKKI gleypast í [] — 166's "Í vinnslu"-flipi myndi þá sýna
+        // "ekkert í vinnslu" í stað villuboðs. Með geymt svar (bakgrunns-endurnýjun
+        // mistekst) er öruggt að skila gamla svarinu þegjandi, eins og reload() gerir annars.
+        if (_rows == null) throw e;
+      }
     }
     return _rows || [];
   }
