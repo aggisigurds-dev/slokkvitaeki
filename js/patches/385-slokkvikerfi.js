@@ -268,7 +268,11 @@
   // 18.12.2026 (Agnar: „Kerfin" á eiga að nota sömu kassa og Fyrirtæki í þjónustu): hvort skoðunarmánuður
   // yfirstandandi árs sé kominn/liðinn — SAMA próf og arHtml notar fyrir ._yr.now/.penda, deilt hér svo
   // arHtml3 (brunakerfi, langflest ár á #brunaskra) fái sama rautt/gult-mat en ekki sér eintak af prófinu.
-  function kominnMan(r) { return !r.skodunarmanudur || (new Date().getMonth() + 1) >= r.skodunarmanudur; }
+  // 18.12.2026 (leiðrétt eftir ráðgjöf elon-musk): var <= (lét yfirstandandi OG ótilgreindan
+  // mánuð teljast "kominn"/rautt) — á skjön við RAFKERFI.md 2.1 (187 yrCls: notDue=!(_im<_curMonth)
+  // → "ágúst er enn gull"). Rétt: AÐEINS strangt LIÐINN mánuður (_im>0 && _im<curMonth) telst kominn;
+  // ótilgreindur mánuður og yfirstandandi mánuður eru BÆÐI enn gult/pending, ekki rautt.
+  function kominnMan(r) { return !!r.skodunarmanudur && (new Date().getMonth() + 1) > r.skodunarmanudur; }
   function arHtml3(r) {
     const medSkyrslu = (r.ar_med_skyrslu || []).map(Number);
     const medReikn = (r.ar_med_reikningur || []).map(Number);
@@ -317,7 +321,10 @@
       else if (y === fyrriAr) { cls = ' on'; tt = 'Skoðað ' + dm(r.fyrri_skodun) + ' af ' + (r.fyrri_adili || 'öðrum þjónustuaðila'); }
       else if (y === r.ar_nu && r.i_thjonustu) {
         const kominn = kominnMan(r);
-        cls = kominn ? ' now' : ' penda'; tt = kominn ? 'Skoðun ' + y + ' vantar' : 'Skoðun ' + y + ' er í ' + MON_FULL[r.skodunarmanudur - 1];
+        cls = kominn ? ' now' : ' penda';
+        // 18.12.2026: kominnMan() má núna skila false líka þegar skodunarmanudur er ósettur
+        // (sjá athugasemd við fallið) — MON_FULL[-1] væri "undefined" í tooltip-textanum.
+        tt = kominn ? 'Skoðun ' + y + ' vantar' : (r.skodunarmanudur ? 'Skoðun ' + y + ' er í ' + MON_FULL[r.skodunarmanudur - 1] : 'Skoðun ' + y + ' vantar — mánuður ósettur');
       }
       const slod = r.ar_slod && r.ar_slod[y];
       return slod ? '<a class="_sk-yr' + cls + '" href="' + esc(slod) + '" target="_blank" rel="noopener" title="' + esc(tt) + ' — opna skýrsluna">' + String(y).slice(2) + '</a>'
