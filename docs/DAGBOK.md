@@ -8,13 +8,13 @@ Agnar 18.12.2026: „Dayly registry … til að sjá villur og ókláruð verk s
 | Hvað | Hvar |
 |---|---|
 | Taflan | `dagbok` — append-only. Enginn UPDATE/DELETE; INSERT aðeins um `dagbok_skra` / `dagbok_skra_fall` (security definer, aðeins service_role) |
-| Hver gerði það | JWT `sub = 'hub:<id>'` → `hub_adgangar.nafn`; Netlify-föll gefa nafnið upp sjálf (`_dagbok.cjs`); annars „Kerfi" |
+| Hver gerði það | JWT `sub = 'hub:<id>'` → `hub_adgangar.nafn`. Netlify-föll sem skrifa með þjónustulykli kalla `_dagbok.merkja(tafla, röð, event)` á undan (payday-push gerir það: krafa, bókhald, afturköllun) → `dagbok_hver_setja` geymir nafnið 3 mín fyrir EINA röð; `dagbok_skra` les það. Án merkis (cron, sync) stendur „Kerfi" |
 | Rofi | `app_kv` `dagbok_stilling`.virkt = false |
 | Þröskuldar ókláraðra | `app_kv` `dagbok_throskuldar` |
 | Ókláruð | `dagbok_oklarad()` (Admin/service_role; annars tómt) |
 
 ## Hvað er skráð (kveikjur `zz_dagbok`, AFTER, lesa eingöngu, gleypa villur)
-`solur` (reikningur · kredit · staða · krafa send · greitt · sent í bókhald · falið/eytt) · `verkbeidnir` (tæki tekið inn · tilbúið · afhent · eytt) ·
+`solur` (reikningur · kredit · staða · krafa send (aðeins þegar `krafa_sent_at` verður til — `krafa_sendir_at` er frátektarlás, ekki sending) · krafa afturkölluð · greitt · sent í bókhald · falið/eytt) · `verkbeidnir` (tæki tekið inn · tilbúið · afhent · eytt) ·
 `uttaeki` (vörsluskipti; INSERT ekki — tækjaskráin er flutt inn í lotum) · `thjonustubeidni` (staða: Í vinnslu/Tilbúið/Lokað) ·
 `fyrirtaeki` (kennitala · inn/út úr þjónustu · afsláttur · fjarlægt) · `tilbod` · `dagskra` · `vorur` (verð, lager) · `birgdir` · `vorur_hreyfingar` ·
 `sms_saga`. Póstur úr kerfinu: `postur-senda.cjs` kallar á `_dagbok.cjs` (efnislína, aldrei meginmál/viðhengi).
@@ -34,4 +34,4 @@ Verkstæði ekki afhent (27) · reikningur án kröfu/greiðslu (16) · dagskrá
 Síðustu 30 dagar úr solur/verkbeidnir/tilbod/kt_breyting_log, merkt `heimild = 'bakfyllt'`. Afturkalla: `delete from dagbok where heimild = 'bakfyllt'`.
 
 ## Skrár
-`sql/2026-12-18_dagbok.sql` · `…_dagbok_2.sql` · `…_dagbok_3_oklarad.sql` · `js/patches/581-dagbok.js` · `netlify/functions/_dagbok.cjs` · `test/dagbok-sia.test.cjs` · `test/postur-tvisending.test.cjs` (Dagbókar-prófið)
+`sql/2026-12-18_dagbok.sql` · `…_dagbok_2.sql` · `…_dagbok_3_oklarad.sql` · `…_dagbok_4_nafn_og_tvitekning.sql` · `js/patches/581-dagbok.js` · `netlify/functions/_dagbok.cjs` · `test/dagbok-sia.test.cjs` · `test/dagbok-merkja.test.cjs` · `test/postur-tvisending.test.cjs` (Dagbókar-prófið)

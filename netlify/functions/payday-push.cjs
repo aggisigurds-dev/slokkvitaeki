@@ -31,6 +31,7 @@ const SS = require('./_skyrsla-solu.cjs');
 const RS = require('./_reikningur-solu.cjs');   // 517: leiðréttingar-dómurinn (sama og viðmótið)
 const H = require('./_starfshlid.cjs');   // lota 13: starfsmannahliðið
 const _starfshlid = (event) => H.krefjastStarfsmanns(event);
+const DAGBOK = require('./_dagbok.cjs');   // Dagbókin (18.12.2026): merkir söluna með nafni starfsmanns áður en skrifað er — aldrei fellt
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const CLIENT_ID = process.env.PAYDAY_CLIENT_ID;
 const CLIENT_SECRET = process.env.PAYDAY_CLIENT_SECRET;
@@ -93,6 +94,7 @@ exports.handler = async (event) => {
   if (body.action === 'cancel') {
     try {
       let paydayId = body.payday_invoice_id || null;
+      if (body.sale_id) await DAGBOK.merkja('solur', body.sale_id, event);
       if (!paydayId && body.sale_id) {
         const saleRow = await fetchSale(body.sale_id);
         paydayId = saleRow && saleRow.dk_invoice_id;
@@ -110,6 +112,7 @@ exports.handler = async (event) => {
   const dry = !!body.dry;
   const mode = body.mode === 'draft' ? 'draft' : 'send'; // 'draft' = aðeins drög í Payday (engin sjálfvirk afhending)
   if (!saleId) return json(400, { error: 'sale_id vantar' });
+  if (!dry && !body.skyrsla_athugun) await DAGBOK.merkja('solur', saleId, event);
 
   try {
     const sale = await fetchSale(saleId);
