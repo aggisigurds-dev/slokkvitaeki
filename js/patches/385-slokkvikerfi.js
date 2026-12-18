@@ -203,6 +203,19 @@
     }
     render();
   }
+  // 18.12.2026 (Agnar: flipi á Kröfu yfirliti sem sýnir allt sem er í vinnslu þvert á þjónustur):
+  // gagna-helmingur reload() (176) klofinn út ÁN render()-kallsins — síður sem lesa AÐRA flokka en
+  // sinn eigin (166-krofu-yfirlit.js) eiga ekki að teikna inn í falda sýn þessa flokks í leiðinni.
+  async function radir() {
+    if (_rows == null || (Date.now() - _lastLoad) >= CACHE_MS) {
+      try {
+        const rows = await load();
+        _rows = erIApp() ? rows.filter(r => PROF_FID.indexOf(+r.fyrirtaeki_id) < 0) : rows;
+        _lastLoad = Date.now();
+      } catch (e) { console.warn('[thjonustuskra] radir', FLOKKUR.key, e); }
+    }
+    return _rows || [];
+  }
   // Vistun les svarið áður en „✓" er sagt (skill heidarlegt-vidmot): uppfærslan skilar röðinni
   // og gildið er borið saman við það sem var sent. RLS sem þegir skilar tómu fylki → villa.
   async function vistaKerfi(kerfiId, patch) {
@@ -869,6 +882,11 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 
   console.log('[patch-385] þjónustuskrá: ' + FLOKKUR.titill);
+  // 18.12.2026: skrá þessa þjónustu í sameiginlega skrá — EIN leið fyrir utanaðkomandi síðu (166) að
+  // lesa öll FJÓGUR kerfi (slökkvikerfi/brunakerfi/vatnsúðakerfi/stigleiðsla) án þess að 388/549 þurfi
+  // að breytast (þau kalla hvort eð er buaTil(FLOKKUR) sjálf — skráningin gerist því gagnsæ fyrir þau).
+  window.Thjonustuskra.skrar = window.Thjonustuskra.skrar || {};
+  window.Thjonustuskra.skrar[FLOKKUR.key] = { titill: FLOKKUR.titill, radir, stada, verd };
   return { open, reload: () => reload(true), _stada: stada, _naest: naest };
   }   // buaTil
 

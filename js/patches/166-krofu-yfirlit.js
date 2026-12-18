@@ -597,6 +597,9 @@
     ['greiddar',   '✅ Greiddar'],
     ['allt',       '📚 Allt'],
     ['sesthvergi', '🔍 Sést hvergi'],
+    // 18.12.2026 (Agnar: flipi sem sýnir það sem er í vinnslu þvert á þjónustur): sjálfstæð leið
+    // eins og 'sesthvergi' — les hvorki `solur` né snertir kröfu/Payday-flæðið, sjá loadIVinnslu.
+    ['ivinnslu',   '🔧 Í vinnslu'],
   ];
   // Sami flipa-borði fyrir allar sýnir — ein uppspretta svo þeir reki ekki í
   // sundur. Skilar NÁKVÆMLEGA sama HTML og áður fyrir flipana fjóra.
@@ -693,6 +696,13 @@
     // payday-push, Krafa send / Greitt / Afturkalla) — séu bókstaflega ósnert.
     if ((_state.viewFilter || 'krofur') === 'sesthvergi') {
       await loadHvergi(SB, main, thmWrap);
+      return;
+    }
+    // ── 🔧 Í vinnslu (18.12.2026) — SJÖTTA sýnin, sjálfstæð leið eins og sesthvergi ──
+    // Les EKKERT úr `solur` — dregur saman "í vinnslu" þvert á fyrirtæki-í-þjónustu og
+    // kerfin fjögur (sjá loadIVinnslu), svo hin flæðin (kröfur/Payday) eru ósnert.
+    if ((_state.viewFilter || 'krofur') === 'ivinnslu') {
+      await loadIVinnslu(SB, main, thmWrap);
       return;
     }
 
@@ -3751,6 +3761,8 @@
   const HV_SOTT = /\[?\s*S[óo]tt\s*(\d{4}-\d{2}-\d{2})?/i;
 
   let _hv = { felog: [], nofn: [], busy: false, villa: '', taldar: 0 };
+  // 18.12.2026: slokk = [{id,nafn,kr}] úr Fyrirtæki í þjónustu; kerfi = {lykill: {titill, rows:[{id,nafn,heiti,kr}], villa}}
+  let _iv = { slokk: [], slokkVilla: '', kerfi: {} };
 
   function hvErFelag(nafn) { return HV_FELAG.test(String(nafn || '')); }
   function hvSott(s) {
@@ -3990,6 +4002,130 @@
     main.querySelector('._hv-reload')?.addEventListener('click', () => load(_state.month || new Date()));
     main.querySelectorAll('._hv-ikrofu').forEach(b => b.addEventListener('click', () => hvAdgerd(b, 'ikrofu')));
     main.querySelectorAll('._hv-greitt').forEach(b => b.addEventListener('click', () => hvAdgerd(b, 'greitt')));
+  }
+
+  // ── 🔧 Í vinnslu (18.12.2026, Agnar: "sýnir það sem er í þjónustuverkstæði eða í vinnslu,
+  // skv. fyrirtæki í þjónustu, brunakerfisþjónustu og hinar þjónusturnar") ───────────────────
+  // Les ENGIN sölugögn — tvær, algjörlega sjálfstæðar heimildir:
+  //   1) Fyrirtæki í þjónustu (slökkvitæki): EIN "í vinnslu"-regla, 476-i-vinnslu-kjarni.js —
+  //      sama fall sem Þjónustuverkstæðisborðið og Fjármála-yfirlitið lesa (sjá 304 skjölun).
+  //      Upphæðin er `estimated_yearly` (153) — ÁÆTLUÐ, Í REYND NÆRRI "m. vsk" (sjá 153:596-603:
+  //      hún nálgast rauntöluna sem er samtals MEÐ vsk af úttektinni).
+  //   2) Kerfin fjögur (slökkvikerfi/brunakerfi/vatnsúðakerfi/stigleiðsla): Thjonustuskra.skrar
+  //      skráin sem 385 fyllir sjálft út fyrir hvert FLOKKUR sem kallar buaTil() — ekkert breytt
+  //      í 388/549 til að ná í þau. `stada(r).k==='vinnsla'` er SAMA "í vinnslu"-reglan sem
+  //      litar þjónustuskrárnar sjálfar. verd(r) er ÁN VSK (385:152-158, "Án vsk" í athugasemd).
+  // ATH VSK-GRUNNUR: slökkvitækja-talan er (áætluð) MEÐ vsk, kerfa-upphæðirnar ERU ÁN vsk —
+  // ÓLÍKIR grunnar. Birt í SITT HVORU lagi með skýrum merkingum; ENGIN samtala þvert á þau tvö,
+  // svo villandi "nákvæm" heildartala sé ekki sýnd (sjá ráðgjöf 18.12.2026).
+  async function loadIVinnslu(SB, main, thmWrap) {
+    _iv.slokk = []; _iv.slokkVilla = ''; _iv.kerfi = {};
+    try {
+      if (window.Arsskodun && Arsskodun.loadAll && window.Companies && window.IVinnslu && IVinnslu.er) {
+        if (!(Arsskodun._cache && Arsskodun._cache.list && Arsskodun._cache.list.length)) await Arsskodun.loadAll();
+        const L = (Arsskodun._cache && Arsskodun._cache.list) || [];
+        const arsInfo = id => { const row = L.find(x => String(x.id) === String(id)); return (row && row._ars) || {}; };
+        _iv.slokk = (Companies.list || [])
+          .filter(co => co && !co.deleted_at && co.er_i_thjonustu !== false && IVinnslu.er(co.id))
+          .map(co => ({ id: co.id, nafn: co.nafn || ('#' + co.id), kr: Math.round(+arsInfo(co.id).estimated_yearly || 0) || null }))
+          .sort((a, b) => (b.kr || 0) - (a.kr || 0));
+      } else {
+        _iv.slokkVilla = 'Ársskoðunarlistinn (Fyrirtæki í þjónustu) er ekki hlaðinn — opnaðu þá síðu einu sinni og reyndu aftur.';
+      }
+    } catch (e) { _iv.slokkVilla = String((e && e.message) || e); }
+
+    const skrar = (window.Thjonustuskra && Thjonustuskra.skrar) || {};
+    for (const key of Object.keys(skrar)) {
+      const s = skrar[key];
+      try {
+        const rows = await s.radir();
+        const vinnsla = rows.filter(r => { try { return s.stada(r).k === 'vinnsla'; } catch (_) { return false; } })
+          .map(r => ({ id: r.fyrirtaeki_id, nafn: r.nafn || ('#' + r.fyrirtaeki_id), heiti: r.heiti || '', kr: s.verd(r) }))
+          .sort((a, b) => (b.kr || 0) - (a.kr || 0));
+        _iv.kerfi[key] = { titill: s.titill, rows: vinnsla, villa: '' };
+      } catch (e) {
+        _iv.kerfi[key] = { titill: s.titill, rows: [], villa: String((e && e.message) || e) };
+      }
+    }
+    renderIVinnslu(main, thmWrap);
+  }
+
+  function ivRowHtml(r) {
+    const krTxt = r.kr == null ? '—' : fmtKr(r.kr);
+    return '<div class="_iv-row" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 13px;border-bottom:1px solid rgba(20,24,34,.06)">' +
+      '<a href="#" class="_ky-co-link" data-co-id="' + esc(r.id) + '" style="color:#1d4ed8;font-weight:700;text-decoration:none;flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(r.nafn) + (r.heiti ? ' <span style="color:#64748b;font-weight:500">· ' + esc(r.heiti) + '</span>' : '') + '</a>' +
+      '<span class="ky-num" style="font-weight:700;white-space:nowrap">' + krTxt + '</span>' +
+      '</div>';
+  }
+  function ivSectionHtml(titill, lysing, rows, villa) {
+    const kr = rows.reduce((s, r) => s + (r.kr || 0), 0);
+    const vantar = rows.filter(r => r.kr == null).length;
+    return '<div class="_iv-section" style="background:#fff;border:1px solid rgba(20,24,34,.08);border-radius:14px;margin-bottom:14px;overflow:hidden">' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 15px;background:#f8fafc;border-bottom:1px solid rgba(20,24,34,.08)">' +
+        '<div><b style="font-size:13.5px">' + esc(titill) + '</b><div style="font-size:11.5px;color:#64748b">' + esc(lysing) + '</div></div>' +
+        '<div style="text-align:right"><div class="ky-num" style="font-weight:800;font-size:15px">' + fmtKr(kr) + '</div>' +
+          '<div style="font-size:11px;color:#64748b">' + rows.length + ' fyrirtæki' + (vantar ? ' · ' + vantar + ' án verðs' : '') + '</div></div>' +
+      '</div>' +
+      (villa ? '<div style="padding:10px 15px;color:#b91c1c;font-size:12.5px;font-weight:700">⚠️ ' + esc(villa) + '</div>' : '') +
+      (!villa && !rows.length ? '<div style="padding:14px 15px;color:#64748b;font-size:12.5px">Ekkert í vinnslu núna.</div>' : '') +
+      rows.map(ivRowHtml).join('') +
+      '</div>';
+  }
+  function renderIVinnslu(main, thmWrap) {
+    main = main || document.getElementById('ky-main');
+    if (!main) return;
+    const slokkKr = _iv.slokk.reduce((s, r) => s + (r.kr || 0), 0);
+    const kerfiKeys = Object.keys(_iv.kerfi);
+    const kerfiKr = kerfiKeys.reduce((s, k) => s + _iv.kerfi[k].rows.reduce((s2, r) => s2 + (r.kr || 0), 0), 0);
+    const kerfiN = kerfiKeys.reduce((s, k) => s + _iv.kerfi[k].rows.length, 0);
+    main.innerHTML = `
+      <div class="thm"><div class="app-page"><main class="app-main">
+
+        <div class="page-title">
+          <div class="page-title__lead">
+            <span class="page-title__icon">🔧</span>
+            <div>
+              <h1>Í vinnslu</h1>
+              <p>Allt sem er á borðinu núna, þvert á þjónustur — smelltu á fyrirtæki til að klára</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="stat-row">
+          <div class="stat-card stat-card--amber"><span class="stat-card__icon">🧯</span><div><div class="stat-card__label">Slökkvitæki · ${_iv.slokk.length} fyrirtæki · áætlað m. vsk</div><div class="stat-card__value ky-num">${fmtKr(slokkKr)}</div></div></div>
+          <div class="stat-card"><span class="stat-card__icon">🔥</span><div><div class="stat-card__label">Kerfin fjögur · ${kerfiN} fyrirtæki · án vsk</div><div class="stat-card__value ky-num">${fmtKr(kerfiKr)}</div></div></div>
+        </div>
+
+        <div class="ky-filterbar" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:14px">
+          ${filterChipsHtml()}
+          <button class="_iv-reload ky-navbtn" type="button" title="Endurhlaða" style="padding:6px 10px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;cursor:pointer;font:inherit;font-size:12px;font-weight:700;color:#475569">↻ Endurhlaða</button>
+        </div>
+
+        <div class="ky-hint" style="font-size:12.5px;color:#1e293b;margin-bottom:14px;padding:11px 15px;background:#fff;border:1px solid rgba(20,24,34,.08);border-radius:14px;box-shadow:0 8px 22px -16px rgba(25,35,60,.18);line-height:1.5">
+          🔧 <b>Í vinnslu</b> = sama regla og annars staðar í appinu (skoðun hafin, óklárað drög, eða tæki/kerfi merkt í vinnslu). Slökkvitæki og kerfin fjögur eru sýnd <b>sitt í hvoru lagi</b> — upphæðirnar eru á ólíkum vsk-grunni (slökkvitæki áætlað <b>m. vsk</b>, kerfin <b>án vsk</b>) og eru því <b>ekki lagðar saman</b>.
+        </div>
+
+        ${ivSectionHtml('🧯 Fyrirtæki í þjónustu — slökkvitæki', 'Úttekt hafin, óklárað drög eða tæki á verkstæðinu', _iv.slokk, _iv.slokkVilla)}
+        ${kerfiKeys.map(k => ivSectionHtml((_iv.kerfi[k].titill || k) + ' — kerfi', 'Í vinnslu samkvæmt þjónustuskránni', _iv.kerfi[k].rows, _iv.kerfi[k].villa)).join('')}
+        ${!kerfiKeys.length ? '<div class="ky-hint" style="font-size:12px;color:#64748b;padding:10px 15px">Kerfin fjögur eru ekki skráð ennþá (þjónustuskráin er rétt að ræsa sig) — ýttu á ↻ Endurhlaða eftir nokkrar sekúndur.</div>' : ''}
+
+      </main></div></div>
+      <div id="ky-bulkbar"></div>`;
+
+    main.querySelectorAll('._ky-vf').forEach(b => b.addEventListener('click', () => {
+      if (_state.viewFilter === b.dataset.vf) return;
+      _state.viewFilter = b.dataset.vf;
+      _state.selected.clear();
+      load(_state.month || new Date());
+    }));
+    main.querySelector('._iv-reload')?.addEventListener('click', () => load(_state.month || new Date()));
+    main.querySelectorAll('._ky-co-link').forEach(a => {
+      a.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        const id = a.dataset.coId;
+        if (id && typeof window._openCompanySafe === 'function') window._openCompanySafe(id);
+      });
+    });
   }
 
   // ── Aðgerðir — EIN sala í einu, alltaf með staðfestingu ────────────────────
