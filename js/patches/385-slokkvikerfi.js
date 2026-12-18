@@ -900,7 +900,11 @@
   // lesa öll FJÓGUR kerfi (slökkvikerfi/brunakerfi/vatnsúðakerfi/stigleiðsla) án þess að 388/549 þurfi
   // að breytast (þau kalla hvort eð er buaTil(FLOKKUR) sjálf — skráningin gerist því gagnsæ fyrir þau).
   window.Thjonustuskra.skrar = window.Thjonustuskra.skrar || {};
-  window.Thjonustuskra.skrar[FLOKKUR.key] = { titill: FLOKKUR.titill, radir, stada, verd };
+  // 18.12.2026 (leiðrétt eftir ráðgjöf kodafraedingur): verdVsk MEÐ í skráningunni — 166 má
+  // ALDREI giska á vsk-grunn út frá FLOKKUR.key (lyklarnir eru 'slokkvikerfi'/'brunaskra'/
+  // 'kerfi-vatnsudakerfi'/'kerfi-stigleidsla', ekki mannamálsheitin — sbr. kóðinn hér rétt
+  // fyrir ofan sem notar FLOKKUR.verdVsk, ekki FLOKKUR.key, í sömu ástæðu).
+  window.Thjonustuskra.skrar[FLOKKUR.key] = { titill: FLOKKUR.titill, radir, stada, verd, verdVsk: FLOKKUR.verdVsk || null };
   return { open, reload: () => reload(true), _stada: stada, _naest: naest };
   }   // buaTil
 

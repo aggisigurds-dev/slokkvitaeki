@@ -4056,9 +4056,14 @@
         const vinnsla = rows.filter(r => { try { return s.stada(r).k === 'vinnsla'; } catch (_) { return false; } })
           .map(r => ({ id: r.fyrirtaeki_id, nafn: r.nafn || ('#' + r.fyrirtaeki_id), heiti: r.heiti || '', kr: s.verd(r) }))
           .sort((a, b) => (b.kr || 0) - (a.kr || 0));
-        _iv.kerfi[key] = { titill: s.titill, rows: vinnsla, villa: '' };
+        // 18.12.2026 (leiðrétt eftir ráðgjöf kodafraedingur): vsk-grunnur lesinn af SKRÁNINGUNNI
+        // sjálfri (s.verdVsk, sem 385 fyllir út úr FLOKKUR.verdVsk) — EKKI giskað út frá `key`.
+        // `key` er FLOKKUR.key ('slokkvikerfi'/'brunaskra'/'kerfi-vatnsudakerfi'/'kerfi-
+        // stigleidsla'), ekki mannamálsheitið "brunakerfi" sem fyrri útgáfa bar ranglega saman
+        // við — sá samanburður small aldrei, svo vsk-leiðréttingin frá 2c2cb4ca var dauður kóði.
+        _iv.kerfi[key] = { titill: s.titill, rows: vinnsla, villa: '', verdVsk: s.verdVsk || null };
       } catch (e) {
-        _iv.kerfi[key] = { titill: s.titill, rows: [], villa: String((e && e.message) || e) };
+        _iv.kerfi[key] = { titill: s.titill, rows: [], villa: String((e && e.message) || e), verdVsk: s.verdVsk || null };
       }
     }
     renderIVinnslu(main, thmWrap);
@@ -4090,17 +4095,16 @@
     if (!main) return;
     const slokkKr = _iv.slokk.reduce((s, r) => s + (r.kr || 0), 0);
     const kerfiKeys = Object.keys(_iv.kerfi);
-    // 18.12.2026 (leiðrétt eftir ráðgjöf sala-reikningar): verd(r) ER EKKI "án vsk" fyrir ÖLL
-    // fjögur kerfin — brunakerfi setur verd_fast=virdiKerfis (388), sem er STAÐFEST m. vsk
-    // (388:310 verdVsk:'m. vsk', úr customer_documents.amount/solur.samtals eða drög×1,24).
-    // vatnsúðakerfi/stigleiðsla (549) og slökkvikerfi (385) ERU án vsk. Samtalan hér deildi
-    // því óvart saman tveimur vsk-grunnum INNAN "kerfin fjögur" hópsins — nákvæmlega sú
-    // blöndun sem hönnunin reyndi að forðast milli slökkvitækis og kerfanna. Brunakerfi
-    // normalíserað með /1,24 ÁÐUR en lagt er saman — AÐEINS fyrir þessa EINU samtölu; hver
-    // kassi (ivSectionHtml) sýnir áfram sína RAUNVERULEGU tölu (og brunakerfi merkt "m. vsk").
-    const VSK_HLUTFALL = 1.24;
+    // 18.12.2026 (leiðrétt eftir ráðgjöf sala-reikningar, SVO leiðrétt aftur eftir ráðgjöf
+    // kodafraedingur): verd(r) ER EKKI "án vsk" fyrir ÖLL fjögur kerfin — brunakerfi setur
+    // verd_fast=virdiKerfis (388), sem er STAÐFEST m. vsk (388:310 verdVsk:'m. vsk', úr
+    // customer_documents.amount/solur.samtals eða drög×1,24). Fyrri lagfæring bar `k` (FLOKKUR.
+    // key — 'slokkvikerfi'/'brunaskra'/'kerfi-vatnsudakerfi'/'kerfi-stigleidsla') saman við
+    // STRENGINN 'brunakerfi', sem ALDREI er lykill í skránni — sá samanburður small því aldrei
+    // og vsk-leiðréttingin var dauður kóði. Lesið núna af SJÁLFRI skráningunni (s.verdVsk, sem
+    // 385 fyllir úr FLOKKUR.verdVsk) í staðinn fyrir að giska af lyklinum.
     const kerfiKr = kerfiKeys.reduce((s, k) => {
-      const deilir = k === 'brunakerfi' ? VSK_HLUTFALL : 1;
+      const deilir = _iv.kerfi[k].verdVsk ? 1.24 : 1;
       return s + _iv.kerfi[k].rows.reduce((s2, r) => s2 + (r.kr != null ? r.kr / deilir : 0), 0);
     }, 0);
     const kerfiN = kerfiKeys.reduce((s, k) => s + _iv.kerfi[k].rows.length, 0);
@@ -4132,7 +4136,7 @@
         </div>
 
         ${ivSectionHtml('🧯 Fyrirtæki í þjónustu — slökkvitæki', 'Úttekt hafin, óklárað drög eða tæki á verkstæðinu', _iv.slokk, _iv.slokkVilla)}
-        ${kerfiKeys.map(k => ivSectionHtml((_iv.kerfi[k].titill || k) + ' — kerfi' + (k === 'brunakerfi' ? ' (m. vsk)' : ' (án vsk)'), 'Í vinnslu samkvæmt þjónustuskránni', _iv.kerfi[k].rows, _iv.kerfi[k].villa)).join('')}
+        ${kerfiKeys.map(k => ivSectionHtml((_iv.kerfi[k].titill || k) + ' — kerfi' + (_iv.kerfi[k].verdVsk ? ' (' + esc(_iv.kerfi[k].verdVsk) + ')' : ' (án vsk)'), 'Í vinnslu samkvæmt þjónustuskránni', _iv.kerfi[k].rows, _iv.kerfi[k].villa)).join('')}
         ${!kerfiKeys.length ? '<div class="ky-hint" style="font-size:12px;color:#64748b;padding:10px 15px">Kerfin fjögur eru ekki skráð ennþá (þjónustuskráin er rétt að ræsa sig) — ýttu á ↻ Endurhlaða eftir nokkrar sekúndur.</div>' : ''}
 
       </main></div></div>

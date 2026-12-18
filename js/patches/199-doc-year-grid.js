@@ -2134,16 +2134,21 @@
             // númeraform skjalsins og sölunnar eru ekki stafrétt eins). Ekki þögul eins
             // og upprunalega mynstrið í 11-bokhalds-yfirlit.js: mistakist speglun er
             // Agnar sagt frá, því tekjureglur (_tekjulidir.cjs o.fl.) lesa solur.
+            // 18.12.2026 (leiðrétt eftir ráðgjöf kodafraedingur): Toast (js/utils.js) er EIN
+            // deild DOM-eining — seinna Toast.show() yfirskrifar það fyrra samstundis, ekkert
+            // raðast. Viðvörunin um mistekna sölu-speglun hvarf því ALLTAF strax á eftir undir
+            // skilyrðislausu „✓ Flokkur uppfærður" fyrir neðan. Safnað í eitt skilaboð í staðinn.
+            var _speglVilla = '';
             if(saleId){
               try{
                 var up2=await sbx.from('solur').update({vidskiptategund:val}).eq('id',saleId).select('id');
                 if(up2.error || !up2.data || !up2.data.length){
-                  try{ if(window.logProblem) window.logProblem('hreyf_teg_breyting_failed', 'saleId '+saleId+': speglun í solur mistókst — '+((up2.error&&up2.error.message)||'engin röð breyttist')); }catch(_){}
-                  if(window.Toast && Toast.show) Toast.show('⚠ Flokkur vistaður á skjalið en speglun í sölu mistókst: '+((up2.error&&up2.error.message)||'engin röð breyttist'));
+                  _speglVilla = (up2.error&&up2.error.message)||'engin röð breyttist';
+                  try{ if(window.logProblem) window.logProblem('hreyf_teg_breyting_failed', 'saleId '+saleId+': speglun í solur mistókst — '+_speglVilla); }catch(_){}
                 }
               }catch(e2){
-                try{ if(window.logProblem) window.logProblem('hreyf_teg_breyting_failed', 'saleId '+saleId+': speglun í solur kastaði — '+String((e2&&e2.message)||e2).slice(0,160)); }catch(_){}
-                if(window.Toast && Toast.show) Toast.show('⚠ Flokkur vistaður á skjalið en speglun í sölu mistókst');
+                _speglVilla = String((e2&&e2.message)||e2).slice(0,160);
+                try{ if(window.logProblem) window.logProblem('hreyf_teg_breyting_failed', 'saleId '+saleId+': speglun í solur kastaði — '+_speglVilla); }catch(_){}
               }
             }
             try{
@@ -2154,7 +2159,7 @@
                 page:'doc-year-grid'
               }).then(function(){},function(){});
             }catch(_){}
-            if(window.Toast && Toast.show) Toast.show('✓ Flokkur uppfærður');
+            if(window.Toast && Toast.show) Toast.show(_speglVilla ? '⚠ Flokkur vistaður á skjalið en speglun í sölu mistókst: '+_speglVilla : '✓ Flokkur uppfærður');
           }catch(err){ alert('Villa við að breyta flokki: '+(err.message||err)); }
           render(section, coId);
         });
