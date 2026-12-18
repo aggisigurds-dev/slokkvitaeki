@@ -203,7 +203,7 @@
   function lineVskPct(l){ return (l && l.vsk_pct!=null) ? (+l.vsk_pct||0) : 24; }
   // ex-VAT einingarverð EFTIR línu-afslátt (rúnnað — sama tala og fer í `linur`
   // svo prentaði reikningurinn endurgeri þessar tölur nákvæmlega).
-  function lineUnitEx(l){ var d=lineDiscPct(l), b=+(l&&l.unit_price_ex_vat)||0; return d>0 ? Math.round(b*(1-d/100)) : b; }
+  function lineUnitEx(l){ var d=lineDiscPct(l), b=+(l&&l.unit_price_ex_vat)||0; return d>0 ? Math.round(b*(1-d/100)*100)/100 : b; }
   // Fullt (grunn, fyrir-afslátt) einingarverð m. VSK — talan sem flísarnar sýna.
   function lineUnitInc(l){ return (+(l&&l.unit_price_ex_vat)||0) * (1 + lineVskPct(l)/100); }
   // Línu-samtala m. VSK EFTIR línu-afslátt (talan hægra megin á hverri körfu-
@@ -216,7 +216,7 @@
     return state.lines.map(function(l){
       var d = lineDiscPct(l);
       var nl = { type:l.type, desc:l.desc||'', qty:+l.qty||0, unit_price_ex_vat:(+l.unit_price_ex_vat||0), vsk_pct:lineVskPct(l), ref:l.ref||'', product_id:l.product_id };
-      if (d>0) { nl.unit_price_ex_vat = lineUnitEx(l); nl.desc = String(l.desc||'') + ' · −' + fmtPct(d) + '% afsl.'; }
+      if (d>0) { nl.unit_price_before_discount_ex_vat = nl.unit_price_ex_vat; nl.unit_price_ex_vat = lineUnitEx(l); nl.desc = String(l.desc||'') + ' · −' + fmtPct(d) + '% afsl.'; }
       return nl;
     });
   }
