@@ -213,7 +213,17 @@
       K + '._pkc-thj._pkc-onytt.on{background:#fff0ed!important;border-color:#fca5a5!important;color:#c0341d!important;box-shadow:none!important}' +
       K + '._pkc-thj:disabled{opacity:.38!important;pointer-events:none}' +
       K + '._pkc-line-disc.virk{border-color:#f59e0b!important;background:#fffbeb!important;color:#92400e!important}' +
-      K + '._pkc-line-tot.afsl{color:#b45309!important}';
+      K + '._pkc-line-tot.afsl{color:#b45309!important}' +
+      '@media(max-width:620px){' +
+      K + '._pkc-priced-row{display:grid!important;grid-template-columns:auto auto minmax(0,1fr);gap:6px 10px!important}' +
+      K + '._pkc-priced-row._pkc-extra-row{grid-template-columns:auto auto minmax(0,1fr) auto}' +
+      K + '._pkc-priced-name{grid-column:1/-1}' +
+      K + '._pkc-priced-row input{min-height:36px;box-sizing:border-box}' +
+      K + '#_pkc-body{padding:12px!important}' +
+      K + '#_pkc-foot{grid-template-columns:minmax(0,1fr)!important}' +
+      K + '#_pkc-loka{border-right:0!important;padding:8px 12px!important}' +
+      K + '#_pkc-totals{padding:8px 12px!important}' +
+      '}';
     document.head.appendChild(st);
   }
   // Samtala einnar sölulínu m. vsk, að frádregnum línuafslætti (17.11.2026). Sama regla og calcTotals/finalizePickup.
@@ -552,8 +562,8 @@
           const vsk = (l.vsk_pct == null ? 24 : +l.vsk_pct);
           const disc = Math.max(0, Math.min(100, +l.discount_pct || 0));
           const lineTot = linuTot(l);
-          html += '<div style="display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid #f1f5f9">' +
-            '<div style="flex:1;min-width:0">' +
+          html += '<div class="_pkc-priced-row" style="display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid #f1f5f9">' +
+            '<div class="_pkc-priced-name" style="flex:1;min-width:0">' +
               '<div style="font-size:13px;font-weight:600;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(l.desc || l.name || 'Lína') + '</div>' +
               '<div style="font-size:11px;color:#64748b;margin-top:3px;display:flex;align-items:center;gap:5px">' +
                 '<input class="_pkc-line-price" data-li="' + li + '" type="number" min="0" step="1" value="' + Math.round(price * (1 + vsk / 100)) + '" style="width:84px;padding:3px 7px;border:1px solid #cbd5e1;border-radius:6px;font:inherit;font-size:12px;text-align:right;font-variant-numeric:tabular-nums">' +
@@ -610,8 +620,8 @@
           const wsTag = (ex._fromWorkshop
             ? ' <span style="font-size:9px;background:#fee2e2;color:#991b1b;padding:1px 7px;border-radius:99px;font-weight:700;vertical-align:middle">🔧 frá verkstæði</span>'
             : '') + (sleppt ? ' <span style="font-size:9px;background:#e2e8f0;color:#475569;padding:1px 7px;border-radius:99px;font-weight:700;vertical-align:middle">ekki rukkað — tækið fer ekki út</span>' : '');
-          html += '<div style="display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid #f1f5f9' + (sleppt ? ';opacity:.55' : '') + '">' +
-            '<div style="flex:1;min-width:0">' +
+          html += '<div class="_pkc-priced-row _pkc-extra-row" style="display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid #f1f5f9' + (sleppt ? ';opacity:.55' : '') + '">' +
+            '<div class="_pkc-priced-name" style="flex:1;min-width:0">' +
               '<div style="font-size:13px;font-weight:600;color:#0f172a">' + esc(ex.name) + wsTag + '</div>' +
               // 2026-07-01: unit price is now inline-editable so the operator can
               // adjust what a replacement/extra costs at Sótt (before this only qty
