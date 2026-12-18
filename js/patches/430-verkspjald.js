@@ -92,6 +92,14 @@
   // „Léttvatnstækis 6L. hleðsla" (26 af 56 tækjum á verkstæði þann dag) né „CO₂ 5 kg. yfirferd" (án ð): rofann
   // vantaði eða hann sagði „Fann ekki". Nú parað eftir tegund + stærð + þjónustu.
   const TH = () => window.ThjSkipti || null;
+  const pricing = () => window.PickupCheckout?.pricing;
+  const partTotal = p => {
+    const l = { qty: +p.qty || 1, unit_price_ex_vat: p.verd_an_vsk, vsk_pct: p.vsk_prosenta, discount_pct: p.discount_pct };
+    return pricing()?.linuTot(l) ?? l.qty * (+l.unit_price_ex_vat || 0) * (1 + (l.vsk_pct ?? 24) / 100);
+  };
+  const afslHtml = (key, attrs, d, name) =>
+    '<label class="linuafsl"><input type="number" min="0" max="100" step="0.01" data-k="' + key + '" ' + attrs +
+    ' aria-label="Afsláttur á ' + esc(name) + '" value="' + d + '"' + (d ? ' class="virkur"' : '') + '> %</label>';
   const thjLysa = u => { const T = TH(); return T ? T.lysaTaeki(u) : { fl: '', st: '', teg: '' }; };
   const thjAf = u => thjLysa(u).teg;   // 'hleðsla' | 'yfirferð' | ''
   const mVsk = p => (+p.verd_an_vsk || 0) * (1 + (p.vsk_prosenta == null ? 24 : +p.vsk_prosenta) / 100);
@@ -288,6 +296,10 @@ input,textarea{font-family:inherit}
 .ov[data-phone] .vsp-skipta .sinni{padding-bottom:max(12px,env(safe-area-inset-bottom))}
 /* 17.12.2026 (Agnar: einfalda Verkspjald í síma): einn dálkur — haus með verknúmeri og stöðu, tækin strax á eftir, samantekt neðst,
    „Senda í afgreiðslu" í fastri rönd neðst. Gerð með röð (order), ekki með annarri teikningu, svo tölvan er óbreytt. */
+.linuafsl{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;font-size:12px}
+.linuafsl input{width:52px;min-height:32px;border:1px solid #8995a3;border-radius:6px;padding:3px;text-align:center;background:#fff;color:#182233;font:inherit}
+.linuafsl input.virkur{border-color:#a66913;background:#fff2d5}
+.ov[data-phone] .linuafsl input{min-height:44px}
 .ph,.vsp-bar{display:none}
 .ov[data-phone] .vsp{display:flex;flex-direction:column}
 .ov[data-phone] .stal{flex:1 1 auto;display:flex;flex-direction:column;align-items:stretch;gap:10px;grid-template-columns:none}
@@ -345,7 +357,7 @@ input,textarea{font-family:inherit}
     if (!afl && S.salaNum === num && S.sala && Date.now() - S.salaSott < 15000) return;
     S.salaNum = num;
     try {
-      const r = await DB.sb.from('solur').select('id,num,status,greitt_med,paid_at,afslattur,samtals,upphaed_an_vsk,vsk_upphaed,customer_nafn,customer_kt,customer_id,linur,is_credit,invoiced_at,krafa_sent_at').eq('num', num).maybeSingle();
+      const r = await DB.sb.from('solur').select('id,num,status,greitt_med,paid_at,afslattur,samtals,upphaed_an_vsk,vsk_upphaed,customer_nafn,customer_kt,customer_id,linur,is_credit,invoiced_at,krafa_sent_at,krafa_sendir_at,dk_invoice_id,updated_at').eq('num', num).maybeSingle();
       if (S.salaNum !== num) return;
       S.sala = (r && r.data) || null;
       S.salaVilla = r && r.error ? (r.error.message || 'villa') : '';
@@ -355,10 +367,13 @@ input,textarea{font-family:inherit}
   }
   function linurSolu() {
     const l = (S.sala && Array.isArray(S.sala.linur)) ? S.sala.linur : [];
-    return l.map(x => {
-      const q = +x.qty || 0, v = +x.unit_price_ex_vat || 0, vsk = (x.vsk_pct == null ? 24 : +x.vsk_pct);
-      const d = Math.max(0, Math.min(100, +x.discount_pct || 0));
-      return { desc: String(x.desc || ''), q, d, mVsk: v * (1 + vsk / 100), samt: v * q * (1 + vsk / 100) * (1 - d / 100) };
+    const P = pricing();
+    return l.map(row => {
+      const x = P ? P.opnaVerðlínu(row) : row;
+      const q = +x.qty || 0, v = +x.unit_price_ex_vat || 0, vsk = x.vsk_pct ?? 24;
+      const d = P ? P.afslPct(x.discount_pct) : (+x.discount_pct || 0);
+      return { desc: String(x.desc || ''), q, d, mVsk: v * (1 + vsk / 100),
+        samt: P ? P.linuTot(x) : v * q * (1 + vsk / 100) * (1 - d / 100) };
     });
   }
 
@@ -513,8 +528,10 @@ input,textarea{font-family:inherit}
           (S.rnr === u.id ? '<div class="rnr"><input class="reitur mono" data-k="rnr" data-u="' + u.id + '" value="' + esc(u.serial || '') + '" aria-label="Raðnúmer"><button type="button" class="vbtn ok" data-a="rnr-vista" data-j="' + j.id + '" data-u="' + u.id + '">Vista</button><button type="button" class="vbtn" data-a="rnr">Hætta við</button></div>' : '') +
           (u.service && u.service !== heitiTaekis(u) ? '<div class="tomt">' + esc(u.service) + '</div>' : '') +
           (parts.length ? '<table class="vk-l">' + parts.map((p, i) => {
-            const v = (+p.verd_an_vsk || 0) * (1 + (p.vsk_prosenta == null ? 24 : +p.vsk_prosenta) / 100) * (+p.qty || 1);
-            return '<tr><td>' + esc(p.nafn || 'Varahlutur') + (+p.qty > 1 ? '<span class="q">×' + (+p.qty) + '</span>' : '') + '</td><td class="k">' + kr(v) +
+            const d = pricing()?.afslPct(p.discount_pct) || 0;
+            const afsl = sk === 1 && pricing() ? afslHtml('hlut-afsl', 'data-j="' + j.id + '" data-u="' + u.id + '" data-i="' + i + '"', d, p.nafn || 'varahlut') : (d ? d + ' %' : '');
+            return '<tr><td>' + esc(p.nafn || 'Varahlutur') + (+p.qty > 1 ? '<span class="q">×' + (+p.qty) + '</span>' : '') +
+              '</td><td>' + afsl + '</td><td class="k">' + kr(partTotal(p)) +
               (sk === 1 ? '<button type="button" class="fjarl" data-a="hluti-x" data-j="' + j.id + '" data-u="' + u.id + '" data-i="' + i + '" aria-label="Taka ' + esc(p.nafn || 'varahlut') + ' af" title="Taka af">' + I.xs + '</button>' : '') + '</td></tr>';
           }).join('') + '</table>' : (sk === 1 ? '' : '<div class="tomt">Engir varahlutir.</div>')) +
           // 05.11.2026 (Agnar: „þjappa útlitinu"): Varahlutur-takkinn og athugasemdin á EINNI línu; merkimiðinn lifir í placeholder + aria-label.
@@ -616,7 +633,7 @@ input,textarea{font-family:inherit}
   const vidbotVerkst = (t, s) => {
     if (!s) return 0;
     const g = Math.round(t.reduce((a, { u }) => a + (Array.isArray(u.parts) ? u.parts : []).reduce((b, p) =>
-      b + (+p.verd_an_vsk || 0) * (1 + (p.vsk_prosenta == null ? 24 : +p.vsk_prosenta) / 100) * (+p.qty || 1), 0), 0));
+      b + partTotal(p), 0), 0));
     return g - Math.round(g * afslPrs(s) / 100);
   };
   const vidbotLina = (vb, s) => vb ? '<div class="summa" title="Varahlutir og tæki sem bætt var við á verkstæðinu — fara á reikninginn í afhendingu"><span>Viðbót af verkstæði' +
@@ -638,19 +655,24 @@ input,textarea{font-family:inherit}
       '<div class="sbar">' + t.map(x => '<span class="' + (x.u.status === 'done' ? 'ok' : x.u.status === 'broken' ? 'nyt' : '') + '"></span>').join('') + '</div>' +
       '<div>' + t.map(({ u }) => '<div class="stada-l"><b>' + esc(heitiTaekis(u)) + '</b><span class="id">' + esc(u.serial || '') + '</span><span class="grow"></span>' +
         (u.status === 'done' ? '<span class="plata ok"><i></i>Tilbúið</span>' : u.status === 'broken' ? '<span class="plata rautt"><i></i>Ónýtt</span>' : '<span class="plata"><i></i>Móttekið</span>') + '</div>').join('') + '</div>' +
-      vidbotLina(vb, s) +
+      (s ? linuTafla(s, true) : '') + vidbotLina(vb, s) +
       '<div class="samtals"><span class="l">Á reikningnum</span><span class="t">' + krTala(samtalaSolu(jobs, s) + vb) + '<small>kr</small></span></div>' +
       '<button type="button" class="klara" data-a="senda"' + (allt ? '' : ' disabled') + '>Senda í afgreiðslu ' + I.afram + '</button>' +
       '<div class="skyr">' + (allt ? 'Verkið fer í Afgreiðslu og bíður þess að vera sótt.' : (t.length ? eftirTexti(t.length - tilb) + '. Merktu ' + (t.length - tilb === 1 ? 'það Tilbúið eða Ónýtt' : 'þau Tilbúin eða Ónýt') + '.' : 'Bættu við tæki til að halda áfram.')) + '</div>' +
       '</div></div>';
   }
 
-  function linuTafla(s) {
+  function linuTafla(s, breyta = false) {
     const l = linurSolu();
     if (!s) return '<div class="tomt">' + (S.salaVilla ? '<span class="villa">Náði ekki í söluna: ' + esc(S.salaVilla) + '</span>' : 'Engin sala tengd verkinu.') + '</div>';
     if (!l.length) return '<div class="tomt">Engar línur á sölunni.</div>';
     return '<table class="tafla"><thead><tr><th>Vara</th><th class="h">Magn</th><th class="h">Afsl.</th><th class="h">Samtals</th></tr></thead><tbody>' +
-      l.map(x => '<tr><td><div style="font-weight:700">' + esc(x.desc.replace(/\s*·\s*[−-]\s*[\d.,]+\s*%\s*afsl\.?\s*$/i, '')) + '</div><div class="vu">' + kr(x.mVsk) + ' stk.</div></td><td class="h">' + x.q + '</td><td class="h">' + (x.d ? x.d + ' %' : '—') + '</td><td class="h">' + kr(x.samt) + '</td></tr>').join('') +
+      l.map((x, i) => {
+        const virkur = breyta && pricing() && !salaLaest(s) && window.SaleEditor?.erIPayday?.(s) === false;
+        const afsl = virkur ? afslHtml('sala-afsl', 'data-i="' + i + '"', x.d, x.desc) : x.d + ' %';
+        return '<tr><td><div style="font-weight:700">' + esc(x.desc) + '</div><div class="vu">' + kr(x.mVsk) +
+          ' stk.</div></td><td class="h">' + x.q + '</td><td class="h">' + afsl + '</td><td class="h">' + kr(x.samt) + '</td></tr>';
+      }).join('') +
       '</tbody></table>';
   }
   function summaHtml(s) {
@@ -754,7 +776,7 @@ input,textarea{font-family:inherit}
   // 17.11.2026: eitt fall fyrir eitt tæki og mörg (hópaðgerðin) — ein sókn á söluna, allar línur færðar í minni, ein vistun.
   function samtolurSolu(s, linur) {
     let ex = 0, vs = 0;
-    linur.forEach(l => { const e = (+l.qty || 0) * (+l.unit_price_ex_vat || 0) * (1 - (+l.discount_pct || 0) / 100); ex += e; vs += e * ((+l.vsk_pct || 24) / 100); });
+    linur.forEach(l => { const e = (+l.qty || 0) * (+l.unit_price_ex_vat || 0) * (1 - (+l.discount_pct || 0) / 100); ex += e; vs += e * ((l.vsk_pct ?? 24) / 100); });
     const t0 = ex + vs, a0 = Math.max(0, Math.round(+s.afslattur || 0)), g0 = Math.round(+s.samtals || 0) + a0;
     const pr = a0 && g0 > 0 ? 100 * a0 / g0 : 0, prH = pr && Math.abs(pr - Math.round(pr)) < 0.06 ? Math.round(pr) : 0;
     const afsl = Math.max(0, Math.min(Math.round(t0), prH ? Math.round(Math.round(t0) * prH / 100) : a0));
@@ -770,6 +792,61 @@ input,textarea{font-family:inherit}
     const rv = await DB.sb.from('solur').select('samtals').eq('id', s.id).maybeSingle();
     if (rv.error || !rv.data || Math.round(+rv.data.samtals) !== upd.samtals) return 'henni var breytt á sama tíma — opnaðu verkið aftur';
     return '';
+  }
+  let afslVistun;
+  async function vistaAfslatt(el, key) {
+    const P = pricing();
+    if (!P) return;
+    const d = P.afslPct(el.value), i = +el.dataset.i;
+    const id = S.id, fyrriVistun = afslVistun;
+    el.disabled = true;
+    const vistun = afslVistun = (async () => {
+      if (fyrriVistun) await fyrriVistun.catch(() => {});
+      if (S.id !== id) return;
+      if (key === 'hlut-afsl') {
+        const { u } = finna(el.dataset.j, el.dataset.u);
+        if (!u || !u.parts?.[i] || P.afslPct(u.parts[i].discount_pct) === d) return;
+        const parts = u.parts.map((p, j) => j === i ? { ...p, discount_pct: d } : p);
+        const r = await DB.sb.from('verklidur').update({ parts }).eq('id', u.id)
+          .eq('parts', JSON.stringify(u.parts)).select('id').maybeSingle();
+        if (r.error || !r.data) throw new Error(r.error?.message || 'Varahlutunum var breytt annars staðar.');
+        u.parts = parts;
+      } else {
+        const synileg = S.sala;
+        const r = await saekjaFerskaSolu(synileg.num);
+        const fersk = r.data;
+        if (r.error || !fersk || fersk.updated_at !== synileg.updated_at || !fersk.linur?.[i]) {
+          throw new Error('Salan hefur breyst. Opnaðu verkið aftur.');
+        }
+        if (salaLaest(fersk) || window.SaleEditor?.erIPayday?.(fersk) !== false ||
+            (fersk.krafa_sendir_at && Date.now() - Date.parse(fersk.krafa_sendir_at) < 180000)) {
+          throw new Error('Salan er greidd, send eða í sendingu.');
+        }
+        const lina = P.opnaVerðlínu(fersk.linur[i]);
+        if (P.afslPct(lina.discount_pct) === d) return;
+        const linur = fersk.linur.slice();
+        linur[i] = P.vistaVerðlínu({ ...lina, discount_pct: d });
+        const breyting = samtolurSolu(fersk, linur);
+        let q = DB.sb.from('solur').update(breyting).eq('id', fersk.id)
+          .is('paid_at', null).is('krafa_sent_at', null).is('invoiced_at', null).is('dk_invoice_id', null);
+        q = fersk.updated_at == null ? q.is('updated_at', null) : q.eq('updated_at', fersk.updated_at);
+        const vistud = await q.select('*').maybeSingle();
+        if (vistud.error || !vistud.data) throw new Error(vistud.error?.message || 'Sölunni var breytt annars staðar.');
+        if (S.id === id) S.sala = vistud.data;
+        document.dispatchEvent(new CustomEvent('sale-edited'));
+      }
+      toast('Línuafsláttur vistaður');
+    })();
+    try { await afslVistun; }
+    catch (error) {
+      alert('Afslátturinn vistaðist ekki. ' + error.message);
+      if (S.id === id && S.salaNum) saekjaSolu(S.salaNum, true);
+    } finally {
+      if (afslVistun === vistun) {
+        afslVistun = null;
+        if (S.id === id) teiknaSidar();
+      }
+    }
   }
   const saekjaFerskaSolu = sn => DB.sb.from('solur').select('*').eq('num', sn).maybeSingle();
   // Ber tækið verð sitt sjálft (þjónustan í verklidur.parts)? Skilar sæti hlutarins eða −1.
@@ -1053,6 +1130,10 @@ input,textarea{font-family:inherit}
       case 'eyda': { const f = finna(el.dataset.j, el.dataset.u); if (f.u) eydaTaekjum([f]); return; }   // sama leið og hópeyðingin (línan fer með tækinu)
       case 'nytt-taeki': Workshop.addUnit(+el.dataset.j); return;   // lítill gluggi (78, z 9000) — Workshop.render teiknar okkur
       case 'senda': {
+        if (afslVistun) {
+          try { await afslVistun; } catch (_) { return; }
+          if (DB.getJob(S.id) !== job || !taekin(verkin(job)).every(x => kominn(x.u))) return;
+        }
         // Takkinn er aðeins virkur þegar ÖLL tæki eru Tilbúin eða Ónýt (teikningin). 78 sendGroupToAfgreidsla telur
         // Ónýtt sem ótilbúið og spurði „1/2 tilbúin. Senda samt?" — óþörf spurning hér, svo staðan er sett beint.
         const verk = verkin(job).filter(j => j.status !== 'collected' && j.status !== 'ready');
@@ -1093,7 +1174,8 @@ input,textarea{font-family:inherit}
   }
   function onChange(e) {
     const k = e.target && e.target.dataset ? e.target.dataset.k : null;
-    if (k === 'nafn') vistaVidsk('nafn', String(e.target.value || '').trim());
+    if (k === 'sala-afsl' || k === 'hlut-afsl') vistaAfslatt(e.target, k);
+    else if (k === 'nafn') vistaVidsk('nafn', String(e.target.value || '').trim());
     else if (k === 'simi-verk') vistaVidsk('simi', String(e.target.value || '').trim());
   }
   function onInput(e) {
