@@ -1892,6 +1892,17 @@
       if(_nrLykill(d)) _frumNr[_nrLykill(d)] = 1;
     });
     var _erAfrit = function(d){ return !!d.is_duplicate && (!!_frumId[d.dup_of] || !!_frumNr[_nrLykill(d)]); };
+    // 18.12.2026 (leiðrétt eftir ráðgjöf): flokkur-breyting (wire(), hr-teg-edit) MÁ EKKI
+    // uppfæra eftir invoice_number ein og sér — R-númer eru EKKI einstök kerfisvítt
+    // (sala-reikningar.md: R-000528 á TVEIMUR final sölum). Safna því hér í STAÐINN öllum
+    // id-um ÞESSA FYRIRTÆKIS/staðar (docs er þegar afmarkað við það, sjá filterDocsToLocation
+    // ofar) sem bera sama _nrLykill — nær yfir afrit-raðir án þess að geta snert annað félag.
+    var _dupIds = function(d){
+      var k = _nrLykill(d); if(!k) return [d.id];
+      var out = [];
+      docs.forEach(function(d2){ if(d2.doc_type==='reikningur' && _nrLykill(d2)===k) out.push(d2.id); });
+      return out.length ? out : [d.id];
+    };
     var hreyf = docs.filter(function(d){
       return d.doc_type==='reikningur' && !isVoidInvoiceDoc(d) && !_erAfrit(d);
     }).map(function(d){
@@ -1927,8 +1938,9 @@
               var _saleNk = numKey(x.d.invoice_number);
               var _saleEntry = _saleNk && srcByNum && srcByNum[_saleNk];
               var _saleId = (_saleEntry && typeof _saleEntry==='object' && _saleEntry.id!=null) ? _saleEntry.id : '';
+              var _dupIdsStr = _dupIds(x.d).join(',');
               return '<div style="display:flex;align-items:center;gap:8px;padding:3px 0;border-bottom:1px solid var(--brd1,rgba(0,0,0,.06))">'+
-                '<button type="button" class="sk-sub hr-teg-edit" data-teg-edit="1" data-doc-id="'+esc(x.d.id)+'" data-inv="'+esc(x.d.invoice_number||'')+'" data-sale-id="'+esc(_saleId)+'" data-cur="'+esc(x.knd)+'" '+
+                '<button type="button" class="sk-sub hr-teg-edit" data-teg-edit="1" data-doc-id="'+esc(x.d.id)+'" data-dup-ids="'+esc(_dupIdsStr)+'" data-inv="'+esc(x.d.invoice_number||'')+'" data-sale-id="'+esc(_saleId)+'" data-cur="'+esc(x.knd)+'" '+
                   'style="flex:0 0 96px;white-space:nowrap;text-align:left;background:none;border:none;cursor:pointer;color:inherit;font:inherit;padding:0" title="'+_tegTitle+'">'+g.i+' '+esc(g.t)+' ✎</button>'+
                 '<span class="sk-sub" style="flex:0 0 86px;white-space:nowrap;font-variant-numeric:tabular-nums">'+esc(x.dags||'—')+'</span>'+
                 '<span style="flex:1 1 auto;min-width:0">'+invDocChip(x.d, srcByNum)+'</span>'+
@@ -2051,7 +2063,7 @@
         e.preventDefault();
         if(tegBtn.parentNode && tegBtn.parentNode.querySelector('select[data-teg-sel]')) return;
         var docId=tegBtn.getAttribute('data-doc-id');
-        var invNum=tegBtn.getAttribute('data-inv');
+        var dupIds=(tegBtn.getAttribute('data-dup-ids')||String(docId)).split(',').filter(Boolean);
         var saleId=tegBtn.getAttribute('data-sale-id')||'';
         var curKnd=tegBtn.getAttribute('data-cur');
         var pairType=_anyPairType[String(docId)];
@@ -2074,13 +2086,13 @@
           tsel.disabled=true;
           try{
             var sbx=SB(); if(!sbx) throw new Error('Engin gagnabankatenging');
-            // Uppfæra EFTIR invoice_number+doc_type (sama regla og 11-bokhalds-yfirlit.js
-            // :1250), ekki aðeins .eq('id',docId) — annars standa hljóðar tvíteknar raðir
-            // (sama R-númer lesið inn oftar en einu sinni, sjá _erAfrit/_frumId hér ofar)
-            // eftir á gamla flokknum, sem 187/gatt.cjs geta enn lesið úr.
-            var up1 = invNum
-              ? await sbx.from('customer_documents').update({vidskiptategund:val}).eq('invoice_number',invNum).eq('doc_type','reikningur').select('id')
-              : await sbx.from('customer_documents').update({vidskiptategund:val}).eq('id',docId).select('id');
+            // Uppfæra eftir id-lista (dupIds, safnað við teikningu úr ÞESSA fyrirtækis/
+            // staðar docs-fylki — sjá _dupIds ofar), EKKI eftir invoice_number eitt og sér:
+            // R-númer eru EKKI einstök kerfisvítt (sala-reikningar.md: R-000528 á TVEIMUR
+            // final sölum) — .eq('invoice_number', …) hefði getað breytt skjali ANNARS
+            // fyrirtækis sem deilir sama númeri fyrir slysni. .in('id', dupIds) nær samt
+            // yfir hljóðar tvíteknar raðir (_erAfrit) ÞESSA korts, án þeirrar áhættu.
+            var up1 = await sbx.from('customer_documents').update({vidskiptategund:val}).in('id',dupIds).select('id');
             if(up1.error) throw up1.error;
             // RLS getur hljóðlega síað UPDATE út (ekkert villa, engin röð breytt) — það
             // má ALDREI sýnast sem „✓ uppfært" (sjá 2026-11-28-athugasemd hér fyrir neðan
