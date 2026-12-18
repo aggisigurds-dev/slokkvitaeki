@@ -80,6 +80,7 @@
       vsk_pct: ny.vsk_prosenta == null ? 24 : +ny.vsk_prosenta,
       unit_price_ex_vat: bakad ? Math.round(anVsk * (1 - bakad / 100) * 100) / 100 : anVsk
     });
+    if (bakad) nyL.unit_price_before_discount_ex_vat = anVsk;
     if ((+L.qty || 1) > 1) { L.qty = (+L.qty) - 1; linur.splice(i + 1, 0, nyL); return i + 1; }
     linur[i] = nyL;
     return i;
