@@ -162,6 +162,7 @@
       // 16.12.2026 (Agnar: „sett það sem er inní [Checklista 3] í popup box á þjónustuborðinu"): uppskrift morgunskýrslunnar (565).
       (window.Morgunskyrsla ? '<button type="button" class="sj-lit sj-msk" data-t5="sj-morgun" aria-haspopup="dialog" title="Það sem farið er yfir á hverjum morgni">Morgunskýrsla' +
         (Morgunskyrsla.fjoldi() ? ' <span class="sj-c">' + Morgunskyrsla.fjoldi() + '</span>' : '') + '</button>' : '') +
+      '<button type="button" class="sj-lit" data-t5="sj-dagbok" title="Dagbók: hvað er gert í kerfinu, hver og hvenær">Dagbók</button>' +
       '<button type="button" class="sj-lit" data-t5="sj-fleira" aria-pressed="' + S.fleira + '" title="Hamir, einingar og aðrar síður borðsins">Fleira ' + (S.fleira ? '▴' : '▾') + '</button>' +
       '<button type="button" class="sj-lit" data-t5="sj-gamla" title="Fara aftur á gamla borðið (vistast á þjóni)">Gamla borðið</button>' +
       '</div>';
@@ -340,6 +341,7 @@
         if (b && b.opnaMal) b.opnaMal(Number(el.dataset.id)); else teikna();
         return true;
       }
+      case 'sj-dagbok': try { if (window.App && App.switchView) App.switchView('dagbok'); else if (window.Dagbok) Dagbok.opna(); else location.hash = '#dagbok'; } catch (_) { location.hash = '#dagbok'; } return true;
       case 'sj-gamla': stjornstodVista(false); return true;
       case 'sj-morgun': if (window.Morgunskyrsla) Morgunskyrsla.opna(el); else toast('Morgunskýrslan er ekki hlaðin. Endurhlaðið síðuna.', true); return true;
       case 'sj-nytt': stjornstodVista(true); return true;

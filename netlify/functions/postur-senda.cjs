@@ -22,6 +22,7 @@ const crypto = require('crypto');
 const P = require('./_portal.cjs');
 const H = require('./_starfshlid.cjs');   // starfsmannahliðið (15.11.2026)
 const HUB = require('./hub-adgangar.cjs'); // póst-tókinn (sameiginlegur lykill beggja vefja)
+const DAGBOK = require('./_dagbok.cjs');   // Dagbókin (18.12.2026): hver sendi hvað — gleypir allar villur
 
 const MARK = 'https://brunaholf.netlify.app/api/gmail-send';
 const PRUFA_MARK = 'https://brunaholf.netlify.app/api/hub-adgangar?postur_prufa=1';
@@ -112,6 +113,11 @@ function tviSvar(t) {
   return P.json(409, { error: 'TVISENDING', message: 'Nákvæmlega sami póstur ' + hvad + '. Hann var EKKI sendur aftur.' });
 }
 
+// Nafn starfsmannsins fyrir Dagbókina — sótt EFTIR sendingu og aldrei látið fella neitt (hliðið sjálft er óbreytt hér að ofan).
+async function nafnStarfsmanns(event) {
+  try { return (H.starfsmadur && (await H.starfsmadur(event)).nafn) || null; } catch (_) { return null; }
+}
+
 exports.handler = async (event) => {
   const t0 = Date.now();
   if (event.httpMethod === 'OPTIONS') return { statusCode: 204, headers: P.secHeaders(), body: '' };
@@ -123,12 +129,17 @@ exports.handler = async (event) => {
   const toki = await HUB.posturToki();
   if (!toki) return P.json(503, { error: 'POSTUR_TOKI', message: 'Náði ekki í póstlykilinn — reyndu aftur eftir smá stund. Pósturinn var EKKI sendur.' });
   const hausar = { [HAUS]: toki, 'user-agent': 'slokkvitaeki-postur-senda' };
-  let body = null, lykill = null, reikningar = [];
+  let body = null, lykill = null, reikningar = [], dagbokPostur = null;
   if (event.httpMethod === 'POST') {
     body = event.isBase64Encoded ? Buffer.from(event.body || '', 'base64').toString('utf8') : (event.body || '{}');
     let b = null;
     try { b = JSON.parse(body); } catch (_) { /* ólæsilegt fer óbreytt áfram — gmail-send hafnar því sjálfur */ }
     if (b && !b.prufa) reikningar = sendirReikningar(b);
+    // Dagbókin (18.12.2026): efnislínan eingöngu — viðtakandi og efni, aldrei meginmál né viðhengi.
+    if (b && !b.prufa && b.to && b.subject != null) {
+      const til = [].concat(b.to).map((x) => String(x).trim()).filter(Boolean);
+      dagbokPostur = { til: til[0] || '?', fleiri: Math.max(0, til.length - 1), efni: String(b.subject).slice(0, 90), vidhengi: [].concat(b.attachments || []).length };
+    }
     if (b && !b.prufa && b.to && b.subject != null) {
       const aftur = b.senda_aftur === true;
       if ('senda_aftur' in b) { delete b.senda_aftur; body = JSON.stringify(b); }
@@ -171,6 +182,11 @@ exports.handler = async (event) => {
   await Promise.all([ // samhliða: bætir engu við tímann sem fallið hefur
     merkja(lykill, sendur ? 'sendur' : (hafnad ? 'hafnad' : 'ovist'), hafnad),
     sendur && !(pj0.warnings && pj0.warnings.length) ? skraReikninga(reikningar) : null,
+    dagbokPostur ? nafnStarfsmanns(event).then((nafn) => DAGBOK.skra({
+      notandi: nafn, flokkur: 'sent_ut', adgerd: sendur ? 'post_sendur' : (hafnad ? 'post_hafnad' : 'post_ovist'), tafla: 'postur-senda', villa: !sendur,
+      lysing: 'Póstur ' + (sendur ? 'sendur' : hafnad ? 'HAFNAÐ (' + r.status + ')' : 'ÓVÍST hvort fór (' + r.status + ')') + ' til ' + dagbokPostur.til +
+        (dagbokPostur.fleiri ? ' +' + dagbokPostur.fleiri : '') + ': „' + dagbokPostur.efni + '“' + (dagbokPostur.vidhengi ? ' · ' + dagbokPostur.vidhengi + ' viðhengi' : ''),
+    })) : null,
   ]);
   // Heilsupróf: tekur brunaholf við tóka héðan? (sendir ekkert; svarið sést þótt gmail-send sé enn opið)
   if (event.httpMethod === 'POST' && /"prufa"\s*:\s*true/.test(String(event.body || ''))) {

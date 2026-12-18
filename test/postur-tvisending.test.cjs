@@ -19,12 +19,14 @@ stubb('hub-adgangar.cjs', { POSTUR_HAUS: 'x-postur-toki', posturToki: async () =
 const PS = require(path.join(FN, 'postur-senda.cjs'));
 
 // Hermdur grunnur (app_kv með einkvæmum lykli og updated_at-síu) og hermdur póstþjónn.
-const kv = new Map(), sent = [];
+const kv = new Map(), sent = [], dagbok = [];
 let gmail = () => ({ status: 200, json: { ok: true } }), kvNidri = false;
 const svar = (status, j) => ({ status, ok: status >= 200 && status < 300, json: async () => j, text: async () => JSON.stringify(j) });
 global.fetch = async (url, o = {}) => {
   const u = new URL(url);
   if (u.hostname === 'gervi.supabase.co') {
+    // Dagbókin (18.12.2026): rpc dagbok_skra_fall — skráð til athugunar, aldrei sem app_kv-röð.
+    if (u.pathname.endsWith('/rpc/dagbok_skra_fall')) { dagbok.push(JSON.parse(o.body)); return svar(200, null); }
     if (kvNidri) throw new Error('grunnur niðri');
     const key = (u.searchParams.get('key') || '').replace(/^eq\./, '');
     const body = o.body ? JSON.parse(o.body) : null;
@@ -41,7 +43,7 @@ global.fetch = async (url, o = {}) => {
   const g = await gmail(b);
   return svar(g.status, g.json);
 };
-const nytt = () => { kv.clear(); sent.length = 0; kvNidri = false; gmail = () => ({ status: 200, json: { ok: true } }); };
+const nytt = () => { kv.clear(); sent.length = 0; dagbok.length = 0; kvNidri = false; gmail = () => ({ status: 200, json: { ok: true } }); };
 const postur = { account: 'bokhald@daemi.is', to: ['kunni@daemi.is'], subject: 'Reikningur R-009001', html: '<p>Góðan daginn</p>',
   attachments: [{ filename: 'Reikningur R-009001.pdf', content: 'A'.repeat(400) }] };
 const senda = async (b) => { const r = await PS.handler({ httpMethod: 'POST', headers: {}, body: JSON.stringify(b) }); return { s: r.statusCode, j: JSON.parse(r.body) }; };
@@ -153,4 +155,23 @@ test('email-send (Resend) fær Idempotency-Key sem er stöðugur innan gluggans 
   assert.notStrictEqual(idempotencyLykill('{"a":1}', 1000), idempotencyLykill('{"a":2}', 1000));
   assert.notStrictEqual(idempotencyLykill('{"a":1}', 1000), idempotencyLykill('{"a":1}', 1000 + 600000));
   assert.match(fs.readFileSync(path.join(FN, 'email-send.js'), 'utf8'), /'Idempotency-Key': idempotencyLykill\(meginmal\)/);
+});
+
+test('Dagbókin: sendur póstur skráist (efnislína, engin meginmál); hafnaður sem villa; Dagbókin fellir aldrei sendingu', async () => {
+  nytt();
+  assert.strictEqual((await senda(postur)).s, 200);
+  assert.strictEqual(dagbok.length, 1);
+  const d = dagbok[0];
+  assert.strictEqual(d.p_flokkur, 'sent_ut');
+  assert.strictEqual(d.p_adgerd, 'post_sendur');
+  assert.strictEqual(d.p_villa, false);
+  assert.match(d.p_lysing, /kunni@daemi\.is/);
+  assert.match(d.p_lysing, /1 viðhengi/);
+  assert.ok(!JSON.stringify(d).includes('Góðan daginn'), 'meginmál póstsins fer aldrei í Dagbókina');
+  nytt();
+  gmail = () => ({ status: 422, json: { error: 'ATTACHMENTS_FAILED' } });
+  assert.strictEqual((await senda(postur)).s, 422);
+  assert.strictEqual(dagbok.length, 1);
+  assert.strictEqual(dagbok[0].p_adgerd, 'post_hafnad');
+  assert.strictEqual(dagbok[0].p_villa, true);
 });
