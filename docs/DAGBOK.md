@@ -25,6 +25,8 @@ Agnar 18.12.2026: „Dayly registry … til að sjá villur og ókláruð verk s
 - `gatt-admin.cjs` — `svara-post` (svar með pósti, flokkur `svar`), `svara-mal` og `reply-msg` (svör í gáttinni, `svar_gatt` / `svar_gatt_skilabod`); aðgangspóstur gáttar fer um `email-send` með nafni starfsmanns.
 - `email-send.js` (Resend: reikningar, skýrslur, gáttarpóstur úr vafranum) — nafn úr innskráningu. Innri sendingar frá þjóni (gáttin, vikupóstur, sjálfvirkar viðvaranir) bera innri tóka; nafn berst aðeins í `x-dagbok-nafn` og er AÐEINS virt með gildum innri tóka (`_starfshlid.dagbokNafn`), annars er hausinn hunsaður. Án nafns stendur „Kerfi".
 
+**Saga (18.12.2026):** fyrsta útgáfa `dagbok_skra_fall` skráði ALDREI neitt úr föllunum — `er_lota` er NOT NULL og `(null = 10)` er null, svo hvert insert kastaði og undantekningin var gleypt (`sql/2026-12-18_dagbok_5_fall_er_lota.sql`). Lagað sama dag; póstur sem fór áður en lagfæringin kom (þ.m.t. sá sem `postur-senda` sendi fyrr um daginn) er EKKI í Dagbókinni. Einingaprófin herma rpc-ið og sáu þetta ekki — sjáist engin lifandi röð með `heimild = 'fall'` eftir raunverulega sendingu er skráningin biluð aftur.
+
 **Ekki skráð enn:** skjöl vistuð í Drive, sameining félaga, skýrsla opnuð, vikupóstur gáttar sendur með „Senda núna" (stendur sem „Kerfi"), póstur sem berst beint úr Gmail/Thunderbird (sendur utan kerfisins). Bætist við sem kveikja eða `_dagbok.cjs`-kall.
 
 ## Síur (fjölval)
