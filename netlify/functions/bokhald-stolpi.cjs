@@ -26,7 +26,7 @@
 'use strict';
 const P = require('./_portal.cjs');
 const H = require('./_starfshlid.cjs');
-const { sb, timeoutInit } = require('./_sl-lestur.cjs');
+const { sbOll, timeoutInit } = require('./_sl-lestur.cjs');
 
 const FRA = '2026-01-01', TIL = '2026-05-01';   // sama bil og mv_tekjulidir_stolpi_linur (haldast í hendur — breyta báðum saman)
 // Staðfest regla Agnars (lota fyrr sama dag): úttektar-/ársskoðunarreikningur ber ALLTAF línu Akstur eða
@@ -42,9 +42,12 @@ function flokka(kt10, linur) {
 
 async function lesa() {
   const init = timeoutInit(7000);
+  // 18.12.2026 (kóðayfirferð): blaðsíðuflett eins og annars staðar í þessari pípu (sjá _sl-lestur.cjs) —
+  // stök .select() með háu limit-i skilar samt aðeins 1000 röðum (PostgREST-þak, óháð umbeðnu limit-i); mv-ið
+  // ber núna 1.550 línur, svo stakt kall missti af öllu eftir ~1000. sbOll() bætir sínu eigin &limit/&offset við.
   const [hausar, linur] = await Promise.all([
-    sb(`stolpi_reikningar?select=reikn_nr,dags,nafn,kt10,upphaed,stada,greitt_dags&tegund=eq.reikningur&dags=gte.${FRA}&dags=lt.${TIL}&order=dags.asc`, init),
-    sb('mv_tekjulidir_stolpi_linur?select=reikn_nr,lysing,magn,einingaverd,upphaed&order=reikn_nr.asc&limit=20000', init),
+    sbOll(`stolpi_reikningar?select=reikn_nr,dags,nafn,kt10,upphaed,stada,greitt_dags&tegund=eq.reikningur&dags=gte.${FRA}&dags=lt.${TIL}&order=dags.asc`, init),
+    sbOll('mv_tekjulidir_stolpi_linur?select=reikn_nr,lysing,magn,einingaverd,upphaed&order=reikn_nr.asc', init),
   ]);
   if (!Array.isArray(hausar) || !hausar.length) throw new Error('Stólpa-reikningalesturinn skilaði engu fyrir ' + FRA + '–' + TIL);
   const linurByKey = new Map();
