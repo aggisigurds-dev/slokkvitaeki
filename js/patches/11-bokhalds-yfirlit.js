@@ -960,6 +960,7 @@
           </thead>
           <tbody>${lineRows}</tbody>
         </table>
+        ${erStolpi(sale) ? '<div style="margin-top:8px;font-size:11.5px;color:#94a3b8">VSK er ekki þekkt línu fyrir línu úr Stólpa — hver lína sýnir 0%/0 kr. VSK hér, en VSK-talan í röðinni sjálfri (dálkurinn „VSK") er rétt, reiknuð af heildarupphæð reikningsins.</div>' : ''}
       </div>
     `;
   }
