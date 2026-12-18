@@ -174,24 +174,11 @@
       // 18.12.2026 (Agnar: "SÍÐASTA SKOÐUN"/"NÆSTA SKOÐUN" allt of stórir á síma):
       // .dd-date-text (149) er flex:1 1 auto án breiddar — inni í skrunræmunni (strip
       // að ofan) tognaði hvor ut-bulk-datewrap í 270-290px, langtum stærri en hinir
-      // chip-arnir í röðinni. Þjappað hér í chip-stærð svo báðir raðist smekklega
-      // hlið við hlið með hinum aðgerðunum í staðinn fyrir að verða tvö risastór spjöld.
-      both('#companies-main .ut-bulk .ut-bulk-datewrap' + P)
-        + '{flex:0 0 auto!important;gap:4px!important;margin-left:4px!important;'
-        + 'padding-left:6px!important}',
-      both('#companies-main .ut-bulk .ut-bulk-lbl' + P)
-        + '{font-size:10px!important}',
-      both('#companies-main .ut-bulk .dd-date-wrap' + P)
-        + '{flex:0 0 auto!important}',
-      both('#companies-main .ut-bulk .dd-date-wrap input.dd-date-text' + P)
-        + '{flex:0 0 auto!important;width:64px!important;min-width:0!important;'
-        + 'height:30px!important;padding:0 4px!important;font-size:11px!important}',
-      both('#companies-main .ut-bulk .dd-date-wrap button.dd-date-btn' + P)
-        + '{height:30px!important;padding:0 6px!important}',
-      both('#companies-main .ut-bulk .ut-bulk-lastset' + P) + ','
-        + both('#companies-main .ut-bulk .ut-bulk-dateset' + P)
-        + '{flex:0 0 auto!important;height:30px!important;padding:0 8px!important;'
-        + 'font-size:11px!important;white-space:nowrap!important}',
+      // chip-arnir í röðinni. SJÁLF ÞJÖPPUNIN BÝR Í 402 (sjá þar, 18.12.2026): 402's
+      // eigin .ut-bulk button/.ut-bulk input reglur (sama ham, S2) hafa 6 ID-ígildi í
+      // sértækni en reglur hér höfðu aðeins 4 — 402 vann og gerði hæð/letur-breytingar
+      // hér að dauðum kóða (staðfest af kodafraedingur-rýni). Ein heimili fyrir eina
+      // reglu: fjarlægt héðan, sett sem sértækari undirveljari beint í 402 í staðinn.
       both('#companies-main #_ctc-section' + P)
         + '{overflow-x:auto!important;-webkit-overflow-scrolling:touch}',
 
