@@ -593,9 +593,12 @@
     // sannreynt með getComputedStyle-prófi.
     p('.ut-bulk .ut-bulk-datewrap.ut-bulk-datewrap', 'flex:0 0 auto!important;gap:4px!important;margin-left:4px!important;padding-left:6px!important'),
     p('.ut-bulk-datewrap .ut-bulk-lbl', 'font-size:10px!important'),
-    p('.dd-date-wrap', 'flex:0 0 auto!important'),
-    p('.dd-date-wrap input.dd-date-text', 'flex:0 0 auto!important;width:64px!important;min-width:0!important;height:30px!important;padding:0 4px!important;font-size:11px!important'),
-    p('.dd-date-wrap button.dd-date-btn', 'height:30px!important;padding:0 6px!important'),
+    // 18.12.2026 (leiðrétt eftir ráðgjöf): þessar þrjár vantaði .ut-bulk-forskeytið sem þær höfðu
+    // í 338 — án þess hittu þær HVERN .dd-date-wrap sem er á síðunni í þessum ham (149 pakkar ALLA
+    // dagsetningareiti, ekki bara tæki-bulk toolbar-ið), ekki bara þá sem eiga heima í þessum kassa.
+    p('.ut-bulk .dd-date-wrap', 'flex:0 0 auto!important'),
+    p('.ut-bulk .dd-date-wrap input.dd-date-text', 'flex:0 0 auto!important;width:64px!important;min-width:0!important;height:30px!important;padding:0 4px!important;font-size:11px!important'),
+    p('.ut-bulk .dd-date-wrap button.dd-date-btn', 'height:30px!important;padding:0 6px!important'),
     // .ut-bulk-lastset/.ut-bulk-dateset ein og sér (0,1,0) tapar fyrir .ut-bulk
     // button hér fyrir ofan (0,1,1) — því .ut-bulk sem forföður-veljara hér
     // (0,2,0), sannreynt með getComputedStyle-prófi (sjá verkefnalista-athugasemd).

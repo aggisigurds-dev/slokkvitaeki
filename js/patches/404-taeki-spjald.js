@@ -375,9 +375,19 @@
       r('.b404-valstika.b404-samanfelld > *:not(.ut-selall):not(.ut-bulk-cnt):not(.b404-valtoggle)', 'display:none!important'),
       r('.b404-valstika .b404-valtoggle', 'background:transparent!important;border:1px solid rgba(255,255,255,.22)!important;box-shadow:none!important;color:#eef1f4!important;font-family:' + MONO + '!important;font-size:10.5px!important;font-weight:700!important;letter-spacing:.08em;text-transform:uppercase;height:28px;padding:0 8px 0 10px!important;border-radius:6px!important;display:inline-flex;align-items:center;gap:4px;cursor:pointer;margin-left:2px'),
       r('.b404-valstika .b404-valtoggle.opin svg', 'transform:rotate(180deg)'),
-      r('.b404-valstika .ut-bulk-datewrap', 'border-left:1px solid rgba(255,255,255,.14)!important;margin-left:4px!important;padding-left:8px!important;gap:6px!important'),
+      r('.b404-valstika .ut-bulk-datewrap', 'flex:0 0 auto!important;border-left:1px solid rgba(255,255,255,.14)!important;margin-left:4px!important;padding-left:8px!important;gap:6px!important'),
       r('.b404-valstika .ut-bulk-lbl', 'font-family:' + MONO + '!important;font-size:10.5px!important;font-weight:700!important;letter-spacing:.1em;text-transform:uppercase;color:#d5dbe6!important'),
       r('.b404-valstika input[type="date"]', 'height:30px!important;padding:0 8px!important;border:1px solid rgba(20,24,34,.14)!important;border-radius:6px!important;background:#eef1f6!important;color:#141822!important;box-shadow:inset 0 2px 5px rgba(0,0,0,.18)!important;font-family:' + MONO + '!important;font-size:12px!important'),
+      // 18.12.2026 (Agnar, HEIMATÖLVA/desktop: "SÍÐASTA SKOÐUN"/"NÆSTA SKOÐUN" allt of stórir):
+      // 149 pakkar native <input type="date"> inn í .dd-date-wrap > .dd-date-text (sýnilega reitinn)
+      // án breiddar (flex:1 1 auto) — ofangreind .b404-valstika input[type="date"] regla hittir
+      // AÐEINS faldu upprunalegu inntakið, ekki .dd-date-text sem notandinn sér. Á SKJÁ (ekki appmode/
+      // sími, sjá 402 fyrir þann ham) var engin breiddartakmörkun til á 404, svo .dd-date-text
+      // teygði sig yfir alla línuna þegar .ut-bulk fór í flex-wrap (sjá rautt skjáskot Agnars).
+      r('.b404-valstika .dd-date-wrap', 'flex:0 0 auto!important'),
+      r('.b404-valstika .dd-date-wrap input.dd-date-text', 'flex:0 0 auto!important;width:76px!important;min-width:0!important;height:30px!important;padding:0 6px!important;font-size:12px!important'),
+      r('.b404-valstika .dd-date-wrap button.dd-date-btn', 'height:30px!important;padding:0 6px!important'),
+      r('.b404-valstika .ut-bulk-lastset,.b404-valstika .ut-bulk-dateset', 'flex:0 0 auto!important;height:30px!important;padding:0 10px!important;font-size:12px!important;white-space:nowrap!important'),
       // hópar
       r('.b404-grp .ut-grp-h', 'width:100%;display:flex;align-items:center;gap:10px;padding:8px 12px 6px 14px;background:transparent!important;border:0!important;cursor:pointer;font-family:' + SANS + ';text-align:left'),
       r('.b404-grp .ut-grp-h::before', 'content:"";width:4px;height:20px;border-radius:2px;background:#8a93a3;flex:none'),
