@@ -268,6 +268,8 @@
     // reconstruct the full unit price. Lines with no suffix (or already carrying a
     // discount_pct) are left untouched.
     _sale.linur = _sale.linur.map(function (l) {
+      const pricing = window.PickupCheckout?.pricing;
+      if (pricing) return pricing.opnaVerðlínu(l);
       var mm = /\s*·\s*[−-]\s*([\d.,]+)\s*%\s*afsl\.?\s*$/i.exec(String(l.desc || ''));
       if (mm && !(+l.discount_pct)) {
         var d = parseFloat(mm[1].replace(',', '.')) || 0;
@@ -1043,6 +1045,8 @@
       _sale.linur = _sale.linur.map(l => {
         const d = Math.max(0, Math.min(100, +l.discount_pct || 0));
         if (!d) return l;
+        const pricing = window.PickupCheckout?.pricing;
+        if (pricing) return pricing.vistaVerðlínu(l);
         const nl = { ...l };
         nl.unit_price_ex_vat = Math.round((+l.unit_price_ex_vat || 0) * (1 - d / 100));
         nl.desc = String(l.desc || '') + ' · −' + d + '% afsl.';
