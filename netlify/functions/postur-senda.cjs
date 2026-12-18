@@ -138,7 +138,7 @@ exports.handler = async (event) => {
     // Dagbókin (18.12.2026): efnislínan eingöngu — viðtakandi og efni, aldrei meginmál né viðhengi.
     if (b && !b.prufa && b.to && b.subject != null) {
       const til = [].concat(b.to).map((x) => String(x).trim()).filter(Boolean);
-      dagbokPostur = { til: til[0] || '?', fleiri: Math.max(0, til.length - 1), efni: String(b.subject).slice(0, 90), vidhengi: [].concat(b.attachments || []).length };
+      dagbokPostur = { til: til[0] || '?', fleiri: Math.max(0, til.length - 1), efni: String(b.subject).slice(0, 90), vidhengi: [].concat(b.attachments || []).length, svar: !!b.inReplyTo };
     }
     if (b && !b.prufa && b.to && b.subject != null) {
       const aftur = b.senda_aftur === true;
@@ -183,8 +183,9 @@ exports.handler = async (event) => {
     merkja(lykill, sendur ? 'sendur' : (hafnad ? 'hafnad' : 'ovist'), hafnad),
     sendur && !(pj0.warnings && pj0.warnings.length) ? skraReikninga(reikningar) : null,
     dagbokPostur ? nafnStarfsmanns(event).then((nafn) => DAGBOK.skra({
-      notandi: nafn, flokkur: 'sent_ut', adgerd: sendur ? 'post_sendur' : (hafnad ? 'post_hafnad' : 'post_ovist'), tafla: 'postur-senda', villa: !sendur,
-      lysing: 'Póstur ' + (sendur ? 'sendur' : hafnad ? 'HAFNAÐ (' + r.status + ')' : 'ÓVÍST hvort fór (' + r.status + ')') + ' til ' + dagbokPostur.til +
+      // Svar við pósti (inReplyTo) fær eigin flokk „svar" svo hægt sé að sía svörin sér; ósvarað/misheppnað helst undir „Sent úr kerfi".
+      notandi: nafn, flokkur: dagbokPostur.svar && sendur ? 'svar' : 'sent_ut', adgerd: sendur ? (dagbokPostur.svar ? 'post_svar' : 'post_sendur') : (hafnad ? 'post_hafnad' : 'post_ovist'), tafla: 'postur-senda', villa: !sendur,
+      lysing: (dagbokPostur.svar && sendur ? 'Svar sent' : 'Póstur ' + (sendur ? 'sendur' : hafnad ? 'HAFNAÐ (' + r.status + ')' : 'ÓVÍST hvort fór (' + r.status + ')')) + ' til ' + dagbokPostur.til +
         (dagbokPostur.fleiri ? ' +' + dagbokPostur.fleiri : '') + ': „' + dagbokPostur.efni + '“' + (dagbokPostur.vidhengi ? ' · ' + dagbokPostur.vidhengi + ' viðhengi' : ''),
     })) : null,
   ]);

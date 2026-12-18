@@ -17,6 +17,7 @@
 import { createHash } from 'node:crypto';
 import './_bh-toki.cjs'; // lota 13: köll á föll Brunahólfs fá tíma-tóka (x-hub-toki)
 import H from './_starfshlid.cjs'; // lota 13 (17.11.2026): starfsmannahliðið
+import DAGBOK from './_dagbok.cjs'; // Dagbókin (18.12.2026): hver sendi hvað — gleypir allar villur
 export default async (req) => {
   // 204 má ekki hafa meginmál — `new Response('', {status:204})` kastar
   // "Invalid response status code 204" og Netlify skilar 502. Sjá landnr.js.
@@ -121,17 +122,35 @@ export default async (req) => {
       body: meginmal,
     });
     const text = await r.text();
+    await dagbokaPost(req, payload, r.status);
     return new Response(text, {
       status: r.status,
       headers: { 'Content-Type': 'application/json', ...cors() },
     });
   } catch (e) {
+    await dagbokaPost(req, payload, 0);
     return new Response(JSON.stringify({ error: String((e && e.message) || e) }), {
       status: 500,
       headers: cors(),
     });
   }
 };
+
+// Dagbókin (18.12.2026): efnislínan eingöngu — viðtakandi, efni, fjöldi viðhengja; aldrei meginmál, viðhengi né lykill.
+// Staða 0 = beiðnin til Resend kastaði (ÓVÍST hvort pósturinn fór). Skráningin fellir aldrei sendinguna.
+async function dagbokaPost(req, payload, status) {
+  try {
+    const sendur = status >= 200 && status < 300, hafnad = status >= 400 && status < 500;
+    const til = [].concat(payload.to || []).map((x) => String(x).trim()).filter(Boolean);
+    const nafn = await H.dagbokNafn(req);
+    await DAGBOK.skra({
+      notandi: nafn, flokkur: 'sent_ut', adgerd: sendur ? 'post_sendur' : (hafnad ? 'post_hafnad' : 'post_ovist'), tafla: 'email-send', villa: !sendur,
+      lysing: 'Póstur ' + (sendur ? 'sendur' : hafnad ? 'HAFNAÐ (' + status + ')' : 'ÓVÍST hvort fór' + (status ? ' (' + status + ')' : '')) + ' til ' + (til[0] || '?') +
+        (til.length > 1 ? ' +' + (til.length - 1) : '') + ': „' + String(payload.subject || '').slice(0, 90) + '“' +
+        ((payload.attachments || []).length ? ' · ' + payload.attachments.length + ' viðhengi' : '') + ' (Resend)',
+    });
+  } catch (_) { /* Dagbókin má aldrei fella sendingu */ }
+}
 
 // 16.12.2026 (verk 95ee6b8f): sami póstur tvisvar innan sama 10 mín glugga fer einu sinni (Resend geymir lykilinn og
 // skilar fyrra svarinu). Glugginn er í lyklinum, svo viljandi endursending seinna er aldrei þögguð.

@@ -17,9 +17,15 @@ Agnar 18.12.2026: „Dayly registry … til að sjá villur og ókláruð verk s
 `solur` (reikningur · kredit · staða · krafa send (aðeins þegar `krafa_sent_at` verður til — `krafa_sendir_at` er frátektarlás, ekki sending) · krafa afturkölluð · greitt · sent í bókhald · falið/eytt) · `verkbeidnir` (tæki tekið inn · tilbúið · afhent · eytt) ·
 `uttaeki` (vörsluskipti; INSERT ekki — tækjaskráin er flutt inn í lotum) · `thjonustubeidni` (staða: Í vinnslu/Tilbúið/Lokað) ·
 `fyrirtaeki` (kennitala · inn/út úr þjónustu · afsláttur · fjarlægt) · `tilbod` · `dagskra` · `vorur` (verð, lager) · `birgdir` · `vorur_hreyfingar` ·
-`sms_saga`. Póstur úr kerfinu: `postur-senda.cjs` kallar á `_dagbok.cjs` (efnislína, aldrei meginmál/viðhengi).
+`sms_saga`.
 
-**Ekki skráð enn:** `email-send.js` (Resend-leiðin), gáttarsendingar, skjöl vistuð í Drive, sameining félaga, skýrsla opnuð. Bætist við sem kveikja eða `_dagbok.cjs`-kall.
+**Sendur póstur og svör (18.12.2026, beiðni 8)** — föll kalla á `_dagbok.cjs` (efnislína: hver, til hvers, efni, fjöldi viðhengja; aldrei meginmál):
+- `postur-senda.cjs` (Þjónustuborðs-appið, Tölvupóstar) — svar við pósti (`inReplyTo`) fer í flokkinn **Svar til kúnna** (`svar`/`post_svar`), annar póstur í **Sent úr kerfi** (`sent_ut`/`post_sendur`); hafnað eða óvíst helst í `sent_ut` sem villa.
+- `afgreidsla.cjs` (Afgreiðsla, „Senda" á tölvupóstverki) — sama regla, nafn úr innskráningu; krafa úr sama spjaldi skráist af kveikjunni á `solur`.
+- `gatt-admin.cjs` — `svara-post` (svar með pósti, flokkur `svar`), `svara-mal` og `reply-msg` (svör í gáttinni, `svar_gatt` / `svar_gatt_skilabod`); aðgangspóstur gáttar fer um `email-send` með nafni starfsmanns.
+- `email-send.js` (Resend: reikningar, skýrslur, gáttarpóstur úr vafranum) — nafn úr innskráningu. Innri sendingar frá þjóni (gáttin, vikupóstur, sjálfvirkar viðvaranir) bera innri tóka; nafn berst aðeins í `x-dagbok-nafn` og er AÐEINS virt með gildum innri tóka (`_starfshlid.dagbokNafn`), annars er hausinn hunsaður. Án nafns stendur „Kerfi".
+
+**Ekki skráð enn:** skjöl vistuð í Drive, sameining félaga, skýrsla opnuð, vikupóstur gáttar sendur með „Senda núna" (stendur sem „Kerfi"), póstur sem berst beint úr Gmail/Thunderbird (sendur utan kerfisins). Bætist við sem kveikja eða `_dagbok.cjs`-kall.
 
 ## Síur (fjölval)
 Innan síu = EÐA, milli sía = OG. Flokkur · Starfsmaður · Tafla · Tímabil (Í dag/Í gær/7/30/90 dagar/frá–til) · Texti · Upphæð frá–til · Aðeins villur ·

@@ -175,3 +175,18 @@ test('Dagbókin: sendur póstur skráist (efnislína, engin meginmál); hafnaðu
   assert.strictEqual(dagbok[0].p_adgerd, 'post_hafnad');
   assert.strictEqual(dagbok[0].p_villa, true);
 });
+
+test('Dagbókin: svar við pósti (inReplyTo) fer í flokkinn „svar"; hafnað svar helst „sent_ut" sem villa', async () => {
+  nytt();
+  assert.strictEqual((await senda({ ...postur, inReplyTo: '<abc@mail>', subject: 'Re: Beiðni' })).s, 200);
+  assert.strictEqual(dagbok.length, 1);
+  assert.strictEqual(dagbok[0].p_flokkur, 'svar');
+  assert.strictEqual(dagbok[0].p_adgerd, 'post_svar');
+  assert.match(dagbok[0].p_lysing, /^Svar sent til kunni@daemi\.is/);
+  nytt();
+  gmail = () => ({ status: 422, json: { error: 'ATTACHMENTS_FAILED' } });
+  assert.strictEqual((await senda({ ...postur, inReplyTo: '<abc@mail>', subject: 'Re: Annað' })).s, 422);
+  assert.strictEqual(dagbok[0].p_flokkur, 'sent_ut');
+  assert.strictEqual(dagbok[0].p_adgerd, 'post_hafnad');
+  assert.strictEqual(dagbok[0].p_villa, true);
+});
