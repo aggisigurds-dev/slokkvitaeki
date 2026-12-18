@@ -252,6 +252,10 @@
   // 16.12.2026 (Agnar, tilvísunarmyndir: „þrem skynjurum/perum á hverju ári, sem nemur, skýrslu og reikning,
   // og hvort sé staðfest par"): brunaskra-flokkurinn (388) sendir ar_nemur/ar_med_reikningur/ar_stadfest á
   // hverri röð — aðrir flokkar (slökkvikerfi, úðakerfi) gera það ekki og halda því gömlu einnar-peru pillunni.
+  // 18.12.2026 (Agnar: „Kerfin" á eiga að nota sömu kassa og Fyrirtæki í þjónustu): hvort skoðunarmánuður
+  // yfirstandandi árs sé kominn/liðinn — SAMA próf og arHtml notar fyrir ._yr.now/.penda, deilt hér svo
+  // arHtml3 (brunakerfi, langflest ár á #brunaskra) fái sama rautt/gult-mat en ekki sér eintak af prófinu.
+  function kominnMan(r) { return !r.skodunarmanudur || (new Date().getMonth() + 1) >= r.skodunarmanudur; }
   function arHtml3(r) {
     const medSkyrslu = (r.ar_med_skyrslu || []).map(Number);
     const medReikn = (r.ar_med_reikningur || []).map(Number);
@@ -260,6 +264,11 @@
     return '<span class="_sk-yrs _sk-yrs3">' + arin(r).map(y => {
       const hasSkyrsla = medSkyrslu.indexOf(y) >= 0;
       const hasReikn = medReikn.indexOf(y) >= 0;
+      // 18.12.2026: ytri kassalitur — SAMA merking og ._yr (RAFKERFI.md 2.1): bæði skýrsla og reikningur
+      // = grænt (both), yfirstandandi ár án skýrslu = rautt (liðið) eða gult (ekki komið) (now/penda).
+      // „stadfest" (parað skjal) er SITT EIGIÐ merki — heldur sinni rönd óháð kassalitnum hér.
+      const boxCls = (hasSkyrsla && hasReikn) ? 'both'
+        : (y === r.ar_nu && r.i_thjonustu) ? (kominnMan(r) ? 'now' : 'penda') : '';
       const nemurTal = (r.ar_nemur && r.ar_nemur[y] != null) ? +r.ar_nemur[y] : null;
       // 16.12.2026 (code review): askrift er NÚVERANDI áskriftarstærð — 388 geymir enga sögu um hana. Að bera
       // eldri ár saman við hana myndi merkja ár sem stemmdu fullkomlega á sínum tíma sem „stemmir ekki" ef
@@ -277,22 +286,22 @@
           '<i class="d-s' + (hasSkyrsla ? ' on' : '') + '" title="Skýrsla"></i>' +
           '<i class="d-r' + (hasReikn ? ' on' : '') + '" title="Reikningur"></i>' +
         '</span>';
+      const cls = '_sk-yr3' + (boxCls ? ' ' + boxCls : '') + (erStadfest ? ' stadfest' : '');
       return slod
-        ? '<a class="_sk-yr3' + (erStadfest ? ' stadfest' : '') + '" href="' + esc(slod) + '" target="_blank" rel="noopener" title="' + esc(tt) + '">' + innra + '</a>'
-        : '<span class="_sk-yr3' + (erStadfest ? ' stadfest' : '') + '" title="' + esc(tt) + '">' + innra + '</span>';
+        ? '<a class="' + cls + '" href="' + esc(slod) + '" target="_blank" rel="noopener" title="' + esc(tt) + '">' + innra + '</a>'
+        : '<span class="' + cls + '" title="' + esc(tt) + '">' + innra + '</span>';
     }).join('') + '</span>';
   }
   function arHtml(r) {
     if (r.ar_nemur) return arHtml3(r);
     const med = (r.ar_med_skyrslu || []).map(Number);
     const fyrriAr = r.fyrri_skodun ? +String(r.fyrri_skodun).slice(0, 4) : 0;
-    const nu = new Date();
     return '<span class="_sk-yrs">' + arin(r).map(y => {
       let cls = '', tt = 'Ekki í þjónustu þetta ár';
       if (med.indexOf(y) >= 0) { cls = (y === r.ar_nu && r.reikningur_at) ? ' lit both' : ' lit on'; tt = 'Skoðunarskýrsla ' + y + (cls.indexOf('both') > 0 ? ' · reikningur' : ''); }
       else if (y === fyrriAr) { cls = ' on'; tt = 'Skoðað ' + dm(r.fyrri_skodun) + ' af ' + (r.fyrri_adili || 'öðrum þjónustuaðila'); }
       else if (y === r.ar_nu && r.i_thjonustu) {
-        const kominn = !r.skodunarmanudur || (nu.getMonth() + 1) >= r.skodunarmanudur;
+        const kominn = kominnMan(r);
         cls = kominn ? ' now' : ' penda'; tt = kominn ? 'Skoðun ' + y + ' vantar' : 'Skoðun ' + y + ' er í ' + MON_FULL[r.skodunarmanudur - 1];
       }
       const slod = r.ar_slod && r.ar_slod[y];

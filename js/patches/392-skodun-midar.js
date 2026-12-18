@@ -124,6 +124,21 @@
       R('._sk-yr.penda::before', 'background:#f7e6a8!important'),
       R('._sk-yr.lit::before', 'background:#23a35a!important;box-shadow:none!important'),
 
+      // 18.12.2026 (Agnar: „Kerfin" eiga að nota sömu kassa og Fyrirtæki í þjónustu): _sk-yr3 er
+      // þriggja-díóðu kassinn sem brunakerfi (388/#brunaskra) notar — EINA afbrigðið sem birtist þar
+      // (ekki _sk-yr). Kassalitur sjálfur fær SÖMU GREEN/RED/GOLD og ._yr/._sk-yr (both/now/penda,
+      // sett af arHtml3 í 385), en díóðurnar þrjár (nemur/skýrsla/reikningur) halda sér OFAN Á —
+      // „af" díóðan er annars ósýnileg (svart-á-svörtu) á málmgrunni, því lýst upp hér.
+      R('._sk-yr3.both', 'background:' + GREEN + '!important;border-color:rgba(52,168,98,.45)!important'),
+      R('._sk-yr3.now', 'background:' + RED + '!important;border-color:rgba(190,32,28,.55)!important'),
+      R('._sk-yr3.penda', 'background:' + GOLD + '!important;border-color:rgba(190,150,60,.5)!important'),
+      R('._sk-yr3.both ._sk-yr3-y,._sk-yr3.now ._sk-yr3-y,._sk-yr3.penda ._sk-yr3-y', 'color:#fff!important;text-shadow:0 1px 1px rgba(0,0,0,.5)'),
+      R('._sk-yr3.both ._sk-yr3-dots i,._sk-yr3.now ._sk-yr3-dots i,._sk-yr3.penda ._sk-yr3-dots i', 'background:rgba(255,255,255,.3)!important'),
+      R('._sk-yr3.both ._sk-yr3-dots i.on', 'background:#7fe0a8!important'),
+      R('._sk-yr3.now ._sk-yr3-dots i.on', 'background:#ff9d95!important'),
+      R('._sk-yr3.penda ._sk-yr3-dots i.on', 'background:#f7e6a8!important'),
+      R('._sk-yr3.both ._sk-yr3-dots i.warn,._sk-yr3.now ._sk-yr3-dots i.warn,._sk-yr3.penda ._sk-yr3-dots i.warn', 'background:#ffb020!important'),
+
       // Skrefin: ferkantaðar mono-flísar
       R('._sk-skref i', 'border-radius:3px!important;font-family:' + MONO + '!important;background:' + SILVER + '!important;border:1px solid #d7dbe2!important;color:#8a93a3!important'),
       R('._sk-skref i.on', 'background:' + GREEN + '!important;border-color:rgba(52,168,98,.45)!important;color:#fff!important;text-shadow:0 1px 1px rgba(0,0,0,.5)'),
