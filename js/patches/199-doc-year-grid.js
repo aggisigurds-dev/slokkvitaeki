@@ -697,14 +697,20 @@
     var d=String(kt).replace(/\D/g,''); if(d.length<7) return {};
     var dash=d.length===10?(d.slice(0,6)+'-'+d.slice(6)):d;
     try{
-      var r=await DB.fetchAll(function(from,to){ return sb.from('solur').select('id,num,source,vidskiptategund,samtals').or('customer_kt.eq.'+d+',customer_kt.eq.'+dash).order('id').range(from,to); }).then(function(rows){ return { data: rows }; }, function(e){ return { error: e }; });
+      var r=await DB.fetchAll(function(from,to){ return sb.from('solur').select('id,num,source,vidskiptategund,samtals,customer_id').or('customer_kt.eq.'+d+',customer_kt.eq.'+dash).order('id').range(from,to); }).then(function(rows){ return { data: rows }; }, function(e){ return { error: e }; });
       if(r.error||!r.data) return {};
       // Pakki 7: vidskiptategund (uttekt/bud/ovisst) er nákvæmari en source —
       // geymum bæði; chipInvSrc lætur tegundina ráða þegar hún er til.
       // 18.12.2026: id líka geymt (ekki bara num) svo flokkur-breyting (sjá wire())
       // geti speglað í SÖMU sölu-röðina með .eq('id', …) — num-samsvörun ein og sér
       // er ónákvæm þegar númeraform skjalsins og sölunnar eru ekki stafrétt eins.
-      var m={}; r.data.forEach(function(s){ var k=numKey(s.num); if(k) m[k]={ id:s.id, src:s.source||'pos', teg:s.vidskiptategund||null, samtals:(s.samtals!=null?+s.samtals:null) }; }); return m;
+      // 18.12.2026 (leiðrétt eftir ráðgjöf): customer_id líka geymt — fyrirspurnin er
+      // EINGÖNGU eftir kt, og systkinastaðir rekstrarfélags deila kt (sjá siblingsForKt).
+      // numKey(num) er grófur tölustafadráttur — tvær sölur hjá TVEIMUR systkinastöðum
+      // sem deila tölustöfum í num gætu annars lent í sama lykli (síðasta sala vinnur) og
+      // wire() myndi þá speglað flokk-breytingu á sölu ANNARS staðar. customer_id borið
+      // saman við coId áður en _saleId er treyst (sjá hreyf.map hér fyrir neðan).
+      var m={}; r.data.forEach(function(s){ var k=numKey(s.num); if(k) m[k]={ id:s.id, src:s.source||'pos', teg:s.vidskiptategund||null, samtals:(s.samtals!=null?+s.samtals:null), customer_id:(s.customer_id!=null?+s.customer_id:null) }; }); return m;
     }catch(_){ return {}; }
   }
   // Reikningur-sölur kúnnans (greitt_med='reikningur' — sömu og Kröfu yfirlit
@@ -1895,12 +1901,18 @@
     // 18.12.2026 (leiðrétt eftir ráðgjöf): flokkur-breyting (wire(), hr-teg-edit) MÁ EKKI
     // uppfæra eftir invoice_number ein og sér — R-númer eru EKKI einstök kerfisvítt
     // (sala-reikningar.md: R-000528 á TVEIMUR final sölum). Safna því hér í STAÐINN öllum
-    // id-um ÞESSA FYRIRTÆKIS/staðar (docs er þegar afmarkað við það, sjá filterDocsToLocation
-    // ofar) sem bera sama _nrLykill — nær yfir afrit-raðir án þess að geta snert annað félag.
+    // id-um ÞESSA FYRIRTÆKIS/staðar sem bera sama _nrLykill — nær yfir afrit-raðir án þess
+    // að geta snert annað félag.
+    // 18.12.2026 (leiðrétt eftir ráðgjöf #2): docs er AÐEINS afmarkað við staðinn þegar `kt`
+    // er sannur (filterDocsToLocation keyrir bara þá, sjá ofar) — vanti kennitölu á félagið
+    // getur fetchDocs skilað skjölum ANNARS fyrirtækis (sameiginlegt customer_base_id). Því
+    // ber _dupIds sjálft, ALLTAF, saman d2.fyrirtaeki_id við d.fyrirtaeki_id — óháð því hvort
+    // filterDocsToLocation keyrði.
     var _dupIds = function(d){
       var k = _nrLykill(d); if(!k) return [d.id];
+      var fid = d.fyrirtaeki_id;
       var out = [];
-      docs.forEach(function(d2){ if(d2.doc_type==='reikningur' && _nrLykill(d2)===k) out.push(d2.id); });
+      docs.forEach(function(d2){ if(d2.doc_type==='reikningur' && _nrLykill(d2)===k && d2.fyrirtaeki_id===fid) out.push(d2.id); });
       return out.length ? out : [d.id];
     };
     var hreyf = docs.filter(function(d){
@@ -1937,7 +1949,12 @@
               // NÁKVÆMLEGA þá sölu-röð með .eq('id', …) — sjá fetchSolurSrc (m[k].id).
               var _saleNk = numKey(x.d.invoice_number);
               var _saleEntry = _saleNk && srcByNum && srcByNum[_saleNk];
-              var _saleId = (_saleEntry && typeof _saleEntry==='object' && _saleEntry.id!=null) ? _saleEntry.id : '';
+              // 18.12.2026 (leiðrétt eftir ráðgjöf): treysta _saleId AÐEINS þegar salan er
+              // staðfest á ÞENNAN stað (customer_id===coId) — sjá athugasemd við fetchSolurSrc.
+              // Ótryggt customer_id (null — eldri sölur/kt-víð) eða á öðrum stað: SLEPPA
+              // sölu-speglun frekar en að giska; aðalskrifið (customer_documents, dupIds) er
+              // samt gert, það er eingöngu þetta auka-spegilskref sem er of ótryggt að treysta.
+              var _saleId = (_saleEntry && typeof _saleEntry==='object' && _saleEntry.id!=null && _saleEntry.customer_id===+coId) ? _saleEntry.id : '';
               var _dupIdsStr = _dupIds(x.d).join(',');
               return '<div style="display:flex;align-items:center;gap:8px;padding:3px 0;border-bottom:1px solid var(--brd1,rgba(0,0,0,.06))">'+
                 '<button type="button" class="sk-sub hr-teg-edit" data-teg-edit="1" data-doc-id="'+esc(x.d.id)+'" data-dup-ids="'+esc(_dupIdsStr)+'" data-inv="'+esc(x.d.invoice_number||'')+'" data-sale-id="'+esc(_saleId)+'" data-cur="'+esc(x.knd)+'" '+
@@ -2066,7 +2083,11 @@
         var dupIds=(tegBtn.getAttribute('data-dup-ids')||String(docId)).split(',').filter(Boolean);
         var saleId=tegBtn.getAttribute('data-sale-id')||'';
         var curKnd=tegBtn.getAttribute('data-cur');
+        // 18.12.2026 (leiðrétt eftir ráðgjöf): athuga pörun á ÖLLUM dupIds, ekki bara docId
+        // (röðin sem var smellt á) — sé það einmitt AFRIT-röðin sem er pöruð (ekki frumritið),
+        // á viðvörunin samt að birtast, því uppfærslan hér fer á allar raðirnar saman.
         var pairType=_anyPairType[String(docId)];
+        if(!pairType) for(var _pi=0;_pi<dupIds.length;_pi++){ var _pt=_anyPairType[String(dupIds[_pi])]; if(_pt){ pairType=_pt; break; } }
         if(pairType && !confirm('Þetta skjal er í pörun (document_pairs, tegund „'+pairType+'") við skýrslu/reikning. '+
             'Að breyta flokki getur losað þá pörun. Halda áfram?')) return;
         var tsel=document.createElement('select');
@@ -2098,6 +2119,9 @@
             // má ALDREI sýnast sem „✓ uppfært" (sjá 2026-11-28-athugasemd hér fyrir neðan
             // um nákvæmlega þessa þögn í eldra flæðinu).
             if(!up1.data || !up1.data.length) throw new Error('Engin röð uppfærðist (RLS eða rangt skjal) — ekkert vistað');
+            // 18.12.2026 (leiðrétt eftir ráðgjöf): HELMINGUR dupIds má heldur ekki sýnast
+            // full „✓ uppfært" — t.d. ef RLS stöðvar eina af tveimur afrit-röðum þegjandi.
+            if(up1.data.length < dupIds.length) throw new Error('Aðeins '+up1.data.length+' af '+dupIds.length+' röðum uppfærðist (RLS?) — athugaðu handvirkt');
             // Spegla í solur EFTIR id (ekki num — numKey-samsvörun er ónákvæm þegar
             // númeraform skjalsins og sölunnar eru ekki stafrétt eins). Ekki þögul eins
             // og upprunalega mynstrið í 11-bokhalds-yfirlit.js: mistakist speglun er
