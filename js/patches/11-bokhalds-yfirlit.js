@@ -330,6 +330,13 @@
               <input type="search" id="by-search" class="by-input by-search" placeholder="Salnúmer, viðskiptavinur, vöruheiti, kennitala…">
               <select id="by-payment" class="by-input"><option value="">— Allar greiðslur —</option></select>
               <select id="by-staff" class="by-input"><option value="">— Allir starfsmenn —</option></select>
+              <select id="by-tegund" class="by-input">
+                <option value="">— Allir flokkar —</option>
+                <option value="bud">🏪 Búðarsala</option>
+                <option value="uttekt">🧯 Úttekt slökkvitækja</option>
+                <option value="brunakerfi">🔥 Brunakerfisþjónusta</option>
+                <option value="adrar">❔ Aðrar</option>
+              </select>
               <label style="display:inline-flex;align-items:center;gap:6px;min-width:0;font-size:12px;color:#475569;font-weight:600;text-transform:none;letter-spacing:0;cursor:pointer;user-select:none;background:#fff;border:1px solid #cbd5e1;border-radius:6px;padding:6px 10px">
                 <input type="checkbox" id="by-include-drafts" style="cursor:pointer" checked>📝 Sýna drög
               </label>
@@ -541,6 +548,7 @@
     const q = (document.getElementById('by-search')?.value || '').trim().toLowerCase();
     const pay = document.getElementById('by-payment')?.value || '';
     const staff = document.getElementById('by-staff')?.value || '';
+    const tegund = document.getElementById('by-tegund')?.value || '';
     const includeDrafts = !!document.getElementById('by-include-drafts')?.checked;
     const fromTs = from ? new Date(from + 'T00:00:00').getTime() : -Infinity;
     const toTs = to ? new Date(to + 'T23:59:59').getTime() : Infinity;
@@ -551,6 +559,14 @@
       if (ts < fromTs || ts > toTs) return false;
       if (pay && s.payment !== pay) return false;
       if (staff && s.staff !== staff) return false;
+      // Reikninga-tegund (2026-12-18, Agnar): bud/uttekt/brunakerfi beint af
+      // solur.vidskiptategund; "adrar" = allt annað (vatnsudakerfi, stigleidsla,
+      // eða ósett/óflokkað) svo ekkert dettur úr síunni.
+      if (tegund) {
+        const vt = s.vidskiptategund || '';
+        if (tegund === 'adrar') { if (['bud', 'uttekt', 'brunakerfi'].includes(vt)) return false; }
+        else if (vt !== tegund) return false;
+      }
       if (q) {
         const hay = [s.num, s.customer, s.staff, s.notes, getKt(s),
           ...s.lines.map(l => (l.desc||'') + ' ' + (l.ref||''))].join(' ').toLowerCase();
@@ -1056,6 +1072,7 @@
     document.getElementById('by-search')?.addEventListener('input', onChange);
     document.getElementById('by-payment')?.addEventListener('change', onChange);
     document.getElementById('by-staff')?.addEventListener('change', onChange);
+    document.getElementById('by-tegund')?.addEventListener('change', onChange);
     document.getElementById('by-include-drafts')?.addEventListener('change', onChange);
 
     document.querySelectorAll('#'+VIEW_ID+' .by-preset').forEach(b => {
