@@ -21,6 +21,18 @@
   const MON = ['jan', 'feb', 'mar', 'apr', 'maí', 'jún', 'júl', 'ágú', 'sep', 'okt', 'nóv', 'des'];
   const MON_FULL = ['janúar', 'febrúar', 'mars', 'apríl', 'maí', 'júní', 'júlí', 'ágúst', 'september', 'október', 'nóvember', 'desember'];
 
+  // 18.12.2026 (Agnar: "brunakerfisþjónusta á að notast við eins kassa og á fyrirtæki
+  // í þjónustu"): sömu málm-gljáar og skjáborðs-pillan ._yr í 153 (_ars-mock-css,
+  // ._yr.both/.now) — LITIRNIR, ekki fallið sjálft (._yr ber aðra rökfærslu: skýrsla
+  // + reikningur + mánuður; brunakerfi hefur enga þá flóknu stöðu, aðeins skýrsla
+  // þessa árs já/nei). ALDREI endurstíla ._yr sjálft (elon-musk.md) — þetta er
+  // sjálfstæður litapappi með sömu gildum, ekki sömu klasar.
+  const YR_DONE_BG = 'linear-gradient(145deg,#1c7a45 0%,#0f4f2b 42%,#062815 72%,#0c3f22 100%)';
+  const YR_DONE_BD = '#041c0e';
+  const YR_DUE_BG = 'linear-gradient(145deg,#d84f4a 0%,#b0201b 42%,#6e100d 72%,#9c1d18 100%)';
+  const YR_DUE_BD = '#4d0a08';
+  const YR_SHADOW = 'inset 0 1.5px 0 rgba(255,255,255,.2),inset 0 -2px 4px rgba(0,0,0,.26)';
+
   const state = { sortCol: 'name', sortDir: 'asc', search: '', month: 0, filter: 'all',
     // ☰ þétt / ▤ ítarlegt (ósk Agnars 2026-07-21 — símarnir sýndu ~8 raðir)
     // Sjálfgefið ÞÉTT á síma-breidd (uppsetta Brunakerfi-appið opnast í símaham),
@@ -155,21 +167,22 @@
   function yearCell(r, y) {
     const cmp = state.view === 'thett';
     const tdPad = cmp ? '3px 2px' : '6px 4px';
-    const pill = cmp ? 'padding:2px 6px;font-size:10.5px' : 'padding:3px 9px;font-size:12px';
-    const dotSz = cmp ? '6px' : '7px';
+    const w = cmp ? '42px' : '52px', h = cmp ? '18px' : '20px', fs = cmp ? '10px' : '11px';
+    const base = 'display:inline-flex;align-items:center;justify-content:center;width:' + w + ';height:' + h +
+      ';border-radius:6px;font-family:var(--mono,ui-monospace,monospace);font-size:' + fs + ';font-weight:700;text-decoration:none;';
     const url = hasReport(r, y) ? r.years[y] : '';
     const yy = y.slice(-2);
     if (url) {
       return '<td class="_bky-yr" style="text-align:center;padding:' + tdPad + '"><a href="' + esc(url) + '" target="_blank" rel="noopener" title="Opna skýrslu ' + y + '" ' +
-        'style="display:inline-flex;align-items:center;gap:4px;' + pill + ';border-radius:99px;background:#DBEEE3;border:1px solid rgba(28,143,96,.35);color:#0F5E3F;font-weight:700;text-decoration:none">' +
-        '<span style="width:' + dotSz + ';height:' + dotSz + ';border-radius:50%;background:#1C8F60;display:inline-block"></span>' + yy + '</a></td>';
+        'style="' + base + 'background:' + YR_DONE_BG + ';border:1px solid ' + YR_DONE_BD + ';color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.35);box-shadow:' + YR_SHADOW + '">' + yy + '</a></td>';
     }
     const due = (y === String(NOW));
-    const bg = due ? '#FBEAC6' : '#F0EFEA', bd = due ? 'rgba(217,146,6,.5)' : '#D5D8DE', col = due ? '#8A5C04' : '#6B7280';
-    const dot = due ? 'background:#D99206' : 'box-shadow:inset 0 0 0 1.5px #C7CAD0';
-    return '<td class="_bky-yr" style="text-align:center;padding:' + tdPad + '"><span title="' + (due ? 'Vantar skoðun ' + y : 'Engin skýrsla ' + y) + '" ' +
-      'style="display:inline-flex;align-items:center;gap:4px;' + pill + ';border-radius:99px;background:' + bg + ';border:1px solid ' + bd + ';color:' + col + ';font-weight:700">' +
-      '<span style="width:' + dotSz + ';height:' + dotSz + ';border-radius:50%;display:inline-block;' + dot + '"></span>' + yy + '</span></td>';
+    if (due) {
+      return '<td class="_bky-yr" style="text-align:center;padding:' + tdPad + '"><span title="Vantar skoðun ' + y + '" ' +
+        'style="' + base + 'background:' + YR_DUE_BG + ';border:1px solid ' + YR_DUE_BD + ';color:#fff;box-shadow:' + YR_SHADOW + '">' + yy + '</span></td>';
+    }
+    return '<td class="_bky-yr" style="text-align:center;padding:' + tdPad + '"><span title="Engin skýrsla ' + y + '" ' +
+      'style="' + base + 'background:#f4f6f9;border:1px solid #e7eaf0;color:#aab3c0">' + yy + '</span></td>';
   }
   // ── Staða: „Í vinnslu" (2026-07-28, ósk Agnars) ────────────────────────────
   // Brunakerfis-skoðun sem er BYRJUÐ en ekki búin átti hvergi heima — hún sást
@@ -223,15 +236,13 @@
     const yrs = YEARS.map(y => {
       const url = hasReport(r, y) ? r.years[y] : '';
       const yy = "\u2019" + y.slice(-2);
-      const bas = 'flex:1 1 0;min-width:0;min-height:38px;display:inline-flex;align-items:center;justify-content:center;gap:5px;' +
-        'border-radius:10px;font-size:13.5px;font-weight:800;text-decoration:none;border:1px solid;';
+      const bas = 'flex:1 1 0;min-width:0;min-height:38px;display:inline-flex;align-items:center;justify-content:center;' +
+        'border-radius:10px;font-family:var(--mono,ui-monospace,monospace);font-size:13.5px;font-weight:800;text-decoration:none;border:1px solid;';
       if (url) return '<a href="' + esc(url) + '" target="_blank" rel="noopener" title="Opna sk\u00fdrslu ' + y + '" style="' + bas +
-        'background:#DBEEE3;border-color:rgba(28,143,96,.45);color:#0F5E3F">' +
-        '<span style="width:8px;height:8px;border-radius:50%;background:#1C8F60;flex:none"></span>' + yy + '</a>';
+        'background:' + YR_DONE_BG + ';border-color:' + YR_DONE_BD + ';color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.35);box-shadow:' + YR_SHADOW + '">' + yy + '</a>';
       const d = (y === String(NOW));
       return '<span title="' + (d ? 'Vantar sko\u00f0un ' + y : 'Engin sk\u00fdrsla ' + y) + '" style="' + bas +
-        (d ? 'background:#FBEAC6;border-color:rgba(217,146,6,.55);color:#8A5C04' : 'background:#F0EFEA;border-color:#D5D8DE;color:#6B7280') + '">' +
-        '<span style="width:8px;height:8px;border-radius:50%;flex:none;' + (d ? 'background:#D99206' : 'box-shadow:inset 0 0 0 1.5px #C7CAD0') + '"></span>' + yy + '</span>';
+        (d ? ('background:' + YR_DUE_BG + ';border-color:' + YR_DUE_BD + ';color:#fff;box-shadow:' + YR_SHADOW) : 'background:#f4f6f9;border-color:#e7eaf0;color:#aab3c0') + '">' + yy + '</span>';
     }).join('');
     const last = r.latest ? (MON[(r.latestMonth || 1) - 1] + ' ' + r.latest) : 'engin sk\u00fdrsla enn';
     return '<div class="_bky-row _bky-kort" data-id="' + r.id + '">' +
