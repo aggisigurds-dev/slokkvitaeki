@@ -19,16 +19,26 @@
 // pípu); VSK er því reiknað á REIKNINGS-stigi: stolpi_reikningar.upphaed (með vsk, heimild) − Σ lína (án vsk).
 //
 // FLOKKUN (einfölduð, ekki sama regla og flokkaLinu í _tekjulidir.cjs): staðgreitt (kt 999999-9999) → 'bud';
-// lína með Akstur/Skýrslugerð/Yfirferð/Hleðsla í texta → 'uttekt' (staðfest regla Agnars: úttektarreikningur ber
-// alltaf eina af þessum línum); annars 'annad' (lendir í "Aðrar" í Bókhalds-síunni). Brunakerfi-greining er EKKI
-// með hér — sama takmörkun og _tekjulidir-stolpi.cjs lýsir (v_stolpi_tegund fjarlægt 13.12.2026, aldrei endurvakið);
-// Stólpa-brunakerfissölur lenda því í "Aðrar" þar til sú greining er endurvakin annars staðar. Ekki ágiskun — fyrirvari.
+// lína með orðinu "brunakerfi" í texta → 'brunakerfi' (sama "ÖLL salan" regla og vt='brunakerfi' í `solur` —
+// sjá _tekjulidir.cjs línu 9); annars lína með Akstur/Skýrslugerð í texta → 'uttekt' (staðfest regla Agnars:
+// úttektarreikningur ber alltaf eina af þessum línum); annars 'annad' (lendir í "Aðrar" í Bókhalds-síunni).
+//
+// Brunakerfi-greiningin HÉR ER SÉR REGLA — ekki sú sem _tekjulidir-stolpi.cjs lýsir sem óvirka (v_stolpi_tegund-
+// taflan sem gaf tegund_solu='kerfi' var fjarlægð 13.12.2026 vegna statement timeout, aldrei endurvakin). Þetta
+// er hrein textaleit í staðinn, mæld 18.12.2026: Stólpa-reikningar úr þessu tímabili (jan.–apríl 2026) báru enn
+// gömlu, einföldu Stólpa-orðalagi ("Ársskoðun brunakerfis" sem EIN lína), ekki sundurliðuðu skoðunarliðina sem
+// appið notar frá maí 2026 (Skoðun á aðalstöð/handboðum/bjöllum o.s.frv.) — því dugar einfalt /brunakerfi/i á
+// línutexta. Fann 2 reikninga svona (107992, 108001); báðir bera líka Akstur+Skýrslugerð-línur og hefðu annars
+// ranglega lent í 'uttekt' — því verður "brunakerfi" að athugast Á UNDAN UTTEKT_MYNSTUR. Fyrirvari: nái Stólpa-
+// málið einhvern tíma aftur í eldra orðalag en þetta (t.d. "Skoðun brunaviðvörunarkerfis" eitt sér, enga línu
+// með orðinu "brunakerfi"), missir þessi regla af því — ekki ágiskun, bara takmörkun textaleitar.
 'use strict';
 const P = require('./_portal.cjs');
 const H = require('./_starfshlid.cjs');
 const { sbOll, timeoutInit } = require('./_sl-lestur.cjs');
 
 const FRA = '2026-01-01', TIL = '2026-05-01';   // sama bil og mv_tekjulidir_stolpi_linur (haldast í hendur — breyta báðum saman)
+const BRUNAKERFI_MYNSTUR = /brunakerfi/i;
 // Staðfest regla Agnars (lota fyrr sama dag): úttektar-/ársskoðunarreikningur ber ALLTAF línu Akstur eða
 // Skýrslugerð — ekki yfirferð/hleðsla (þær línur koma líka fyrir á öðrum reikningum). Sama regla og notuð var
 // til að mæla "168 Stólpa-úttektir jan.–03.05.2026" fyrr í þessari lotu — haldist í hendur, breyta ekki sér.
@@ -36,7 +46,9 @@ const UTTEKT_MYNSTUR = /akstur|sk[yý]rslugerð|sk[yý]rslugerd/i;
 
 function flokka(kt10, linur) {
   if (String(kt10 || '').replace(/\D/g, '') === '9999999999') return 'bud';
-  if ((linur || []).some((l) => UTTEKT_MYNSTUR.test(String(l.lysing || '')))) return 'uttekt';
+  const ls = linur || [];
+  if (ls.some((l) => BRUNAKERFI_MYNSTUR.test(String(l.lysing || '')))) return 'brunakerfi';
+  if (ls.some((l) => UTTEKT_MYNSTUR.test(String(l.lysing || '')))) return 'uttekt';
   return 'annad';
 }
 
