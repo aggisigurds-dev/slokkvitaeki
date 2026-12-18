@@ -270,6 +270,13 @@ async function gagnagrunnur() {
     // tenging óháð uppruna (Stólpi-innlestur FYRIR skiptin í maí, nýja kerfið EFTIR), ólíkt v_stolpi_flokkun
     // sem er Stólpa-annállinn einn og sér og nær því ekki yfir júní-des 2026.
     k_uttekt_tengt: n(r.k_uttekt_tengt), k_brunak_tengt: n(r.k_brunak_tengt),
+    // 18.12.2026 (Agnar, beidni #142-143: „þetta passar ekki, vorum bara rúmlega 500 úttektir 2026"): BÚGGUR
+    // fannst — customer_documents hefur tvíteknar raðir fyrir sama reikningsnúmer (endurteknar doc-index/
+    // multitool-keyrslur), svo k_uttekt/k_brunak (count(*)) ofmáta verulega (868 hrátt vs 612 stök 2026).
+    // k_*_dedup = count(distinct invoice_number) — notað í „Eftir ári" í stað hráu talnanna.
+    k_uttekt_dedup: n(r.k_uttekt_dedup), k_brunak_dedup: n(r.k_brunak_dedup),
+    k_uttekt_dedup_tengt: n(r.k_uttekt_dedup_tengt), k_brunak_dedup_tengt: n(r.k_brunak_dedup_tengt),
+    k_thj_an_reikningsnumers: n(r.k_thj_an_reikningsnumers),
     skyrslur: n(r.skyrslur), hlekkir_daudir: n(r.hlekkir_daudir), hlekkir_lifandi: n(r.hlekkir_lifandi),
     hlekkir_oprofad: n(r.hlekkir_oprofad), alls_skjol: n(r.alls_skjol),
     full_par: n(r.full_par), par_med_taekjatolu: n(r.par_med_taekjatolu), samraemi_taeki: n(r.samraemi_taeki),
