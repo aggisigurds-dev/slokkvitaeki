@@ -264,11 +264,13 @@
     return '<span class="_sk-yrs _sk-yrs3">' + arin(r).map(y => {
       const hasSkyrsla = medSkyrslu.indexOf(y) >= 0;
       const hasReikn = medReikn.indexOf(y) >= 0;
-      // 18.12.2026: ytri kassalitur — SAMA merking og ._yr (RAFKERFI.md 2.1): bæði skýrsla og reikningur
-      // = grænt (both), yfirstandandi ár án skýrslu = rautt (liðið) eða gult (ekki komið) (now/penda).
+      // 18.12.2026 (leiðrétt eftir ráðgjöf): ytri kassalitur — SAMA merking og ._yr (RAFKERFI.md 2.1):
+      // bæði skýrsla og reikningur = grænt (both). now/penda eiga EINGÖNGU við þegar ENGIN skýrsla er
+      // til (nákvæmlega eins og arHtml, sem aðeins nær því greinarskili þegar `med.indexOf(y) < 0`) —
+      // annars myndi ár með skýrslu en án reiknings (hasSkyrsla && !hasReikn) ranglega lýsast rautt/gult.
       // „stadfest" (parað skjal) er SITT EIGIÐ merki — heldur sinni rönd óháð kassalitnum hér.
       const boxCls = (hasSkyrsla && hasReikn) ? 'both'
-        : (y === r.ar_nu && r.i_thjonustu) ? (kominnMan(r) ? 'now' : 'penda') : '';
+        : (!hasSkyrsla && y === r.ar_nu && r.i_thjonustu) ? (kominnMan(r) ? 'now' : 'penda') : '';
       const nemurTal = (r.ar_nemur && r.ar_nemur[y] != null) ? +r.ar_nemur[y] : null;
       // 16.12.2026 (code review): askrift er NÚVERANDI áskriftarstærð — 388 geymir enga sögu um hana. Að bera
       // eldri ár saman við hana myndi merkja ár sem stemmdu fullkomlega á sínum tíma sem „stemmir ekki" ef

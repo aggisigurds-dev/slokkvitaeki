@@ -388,6 +388,12 @@
       r('.b404-valstika .dd-date-wrap input.dd-date-text', 'flex:0 0 auto!important;width:76px!important;min-width:0!important;height:30px!important;padding:0 6px!important;font-size:12px!important'),
       r('.b404-valstika .dd-date-wrap button.dd-date-btn', 'height:30px!important;padding:0 6px!important'),
       r('.b404-valstika .ut-bulk-lastset,.b404-valstika .ut-bulk-dateset', 'flex:0 0 auto!important;height:30px!important;padding:0 10px!important;font-size:12px!important;white-space:nowrap!important'),
+      // 18.12.2026 (leiðrétt eftir ráðgjöf: "hlið við hlið" þýðir BÁÐAR raðirnar á SAMA top, ekki
+      // bara mjórri hvor í sínu lagi). Merkið ("SÍÐASTA SKOÐUN") á sína eigin línu INNAN kassans
+      // (flex-basis:100%) svo restin af kassanum (dagsetning+takki, ~166px) rúmist tvisvar hlið við
+      // hlið á þeirri ~398px breidd sem .ut-bulk hefur.
+      r('.b404-valstika .ut-bulk-datewrap', 'flex-wrap:wrap!important;align-content:flex-start!important;width:176px!important'),
+      r('.b404-valstika .ut-bulk-lbl', 'flex-basis:100%!important'),
       // hópar
       r('.b404-grp .ut-grp-h', 'width:100%;display:flex;align-items:center;gap:10px;padding:8px 12px 6px 14px;background:transparent!important;border:0!important;cursor:pointer;font-family:' + SANS + ';text-align:left'),
       r('.b404-grp .ut-grp-h::before', 'content:"";width:4px;height:20px;border-radius:2px;background:#8a93a3;flex:none'),
