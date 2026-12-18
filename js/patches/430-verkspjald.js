@@ -336,6 +336,10 @@ input,textarea{font-family:inherit}
 .ov[data-phone] .vk-l .q,.ov[data-phone] .annad b,.ov[data-phone] .stada-l .id,.ov[data-phone] .samtals .l,
 .ov[data-phone] .tafla .vu{font-size:12px}
 .ov[data-phone] .vk-act .vbtn{min-width:44px;min-height:44px}
+/* seinni mæling sama dag: töfluhausar og Tækjasögu-flögur (460, .tsg-f) voru enn undir 12 px; flagan fær stærra smellsvæði með ::after eins og hakið */
+.ov[data-phone] .tafla th{font-size:12px}
+.ov[data-phone] .tsg-f{font-size:12px;position:relative}
+.ov[data-phone] .tsg-f::after{content:"";position:absolute;inset:-10px -4px}
 `;
 
   // ── tákn (inline stroke-SVG, Miðakerfi) ─────────────────────────────────
