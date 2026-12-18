@@ -4006,7 +4006,8 @@
 
   // ── 🔧 Í vinnslu (18.12.2026, Agnar: "sýnir það sem er í þjónustuverkstæði eða í vinnslu,
   // skv. fyrirtæki í þjónustu, brunakerfisþjónustu og hinar þjónusturnar") ───────────────────
-  // Les ENGIN sölugögn — tvær, algjörlega sjálfstæðar heimildir:
+  // Les/skrifar ENGIN sölu- eða kröfugögn (solur, customer_documents, Payday) — tvær,
+  // algjörlega sjálfstæðar heimildir:
   //   1) Fyrirtæki í þjónustu (slökkvitæki): EIN "í vinnslu"-regla, 476-i-vinnslu-kjarni.js —
   //      sama fall sem Þjónustuverkstæðisborðið og Fjármála-yfirlitið lesa (sjá 304 skjölun).
   //      Upphæðin er `estimated_yearly` (153) — ÁÆTLUÐ, Í REYND NÆRRI "m. vsk" (sjá 153:596-603:
@@ -4014,7 +4015,11 @@
   //   2) Kerfin fjögur (slökkvikerfi/brunakerfi/vatnsúðakerfi/stigleiðsla): Thjonustuskra.skrar
   //      skráin sem 385 fyllir sjálft út fyrir hvert FLOKKUR sem kallar buaTil() — ekkert breytt
   //      í 388/549 til að ná í þau. `stada(r).k==='vinnsla'` er SAMA "í vinnslu"-reglan sem
-  //      litar þjónustuskrárnar sjálfar. verd(r) er ÁN VSK (385:152-158, "Án vsk" í athugasemd).
+  //      litar þjónustuskrárnar sjálfar. verd(r) er ÁN VSK fyrir slökkvikerfi/vatnsúðakerfi/
+  //      stigleiðslu, en M. VSK fyrir brunakerfi (sjá VSK-athugasemd við kerfiKr hér neðar).
+  //      ATH (ráðgjöf sala-reikningar): brunakerfi.radir() keyrir FLOKKUR.saekja() sem endar í
+  //      YfirsynRond.geymaBru() (523) — sú ketja GETUR skrifað app_settings.yfirsyn_bru. Það er
+  //      núverandi hegðun 388/523, ekki ný hér, og snertir hvorki solur né customer_documents.
   // ATH VSK-GRUNNUR: slökkvitækja-talan er (áætluð) MEÐ vsk, kerfa-upphæðirnar ERU ÁN vsk —
   // ÓLÍKIR grunnar. Birt í SITT HVORU lagi með skýrum merkingum; ENGIN samtala þvert á þau tvö,
   // svo villandi "nákvæm" heildartala sé ekki sýnd (sjá ráðgjöf 18.12.2026).
@@ -4023,11 +4028,20 @@
     try {
       if (window.Arsskodun && Arsskodun.loadAll && window.Companies && window.IVinnslu && IVinnslu.er) {
         if (!(Arsskodun._cache && Arsskodun._cache.list && Arsskodun._cache.list.length)) await Arsskodun.loadAll();
+        // 18.12.2026 (leiðrétt eftir ráðgjöf sala-reikningar): IVinnslu.er() les _verkst
+        // (tæki á verkstæði) — án þess að bíða eftir hlada() fyrst gæti það mengi ekki verið
+        // komið við fyrstu teikningu þessa flipa (hann er ekki á 476:227-238's endurteiknunar-
+        // lista fyrir ivinnslu:breytt), svo fyrirtæki sem EINGÖNGU eiga tæki á verkstæðinu
+        // (ekkert flagg/drög) gætu vantað þar til notandi ýtir ↻ handvirkt.
+        await IVinnslu.hlada();
         const L = (Arsskodun._cache && Arsskodun._cache.list) || [];
         const arsInfo = id => { const row = L.find(x => String(x.id) === String(id)); return (row && row._ars) || {}; };
         _iv.slokk = (Companies.list || [])
           .filter(co => co && !co.deleted_at && co.er_i_thjonustu !== false && IVinnslu.er(co.id))
-          .map(co => ({ id: co.id, nafn: co.nafn || ('#' + co.id), kr: Math.round(+arsInfo(co.id).estimated_yearly || 0) || null }))
+          // 18.12.2026 (leiðrétt eftir ráðgjöf): `Math.round(x) || null` breytir LÖGMÆTU 0
+          // (unnið en ekkert kostar) í null líka — `0 || null` er `null` í JS. Athuga null/
+          // undefined beint í staðinn svo raunverulegt 0 kr sýnist „0 kr", ekki „—".
+          .map(co => { const est = arsInfo(co.id).estimated_yearly; return { id: co.id, nafn: co.nafn || ('#' + co.id), kr: (est == null ? null : Math.round(+est)) }; })
           .sort((a, b) => (b.kr || 0) - (a.kr || 0));
       } else {
         _iv.slokkVilla = 'Ársskoðunarlistinn (Fyrirtæki í þjónustu) er ekki hlaðinn — opnaðu þá síðu einu sinni og reyndu aftur.';
@@ -4076,7 +4090,19 @@
     if (!main) return;
     const slokkKr = _iv.slokk.reduce((s, r) => s + (r.kr || 0), 0);
     const kerfiKeys = Object.keys(_iv.kerfi);
-    const kerfiKr = kerfiKeys.reduce((s, k) => s + _iv.kerfi[k].rows.reduce((s2, r) => s2 + (r.kr || 0), 0), 0);
+    // 18.12.2026 (leiðrétt eftir ráðgjöf sala-reikningar): verd(r) ER EKKI "án vsk" fyrir ÖLL
+    // fjögur kerfin — brunakerfi setur verd_fast=virdiKerfis (388), sem er STAÐFEST m. vsk
+    // (388:310 verdVsk:'m. vsk', úr customer_documents.amount/solur.samtals eða drög×1,24).
+    // vatnsúðakerfi/stigleiðsla (549) og slökkvikerfi (385) ERU án vsk. Samtalan hér deildi
+    // því óvart saman tveimur vsk-grunnum INNAN "kerfin fjögur" hópsins — nákvæmlega sú
+    // blöndun sem hönnunin reyndi að forðast milli slökkvitækis og kerfanna. Brunakerfi
+    // normalíserað með /1,24 ÁÐUR en lagt er saman — AÐEINS fyrir þessa EINU samtölu; hver
+    // kassi (ivSectionHtml) sýnir áfram sína RAUNVERULEGU tölu (og brunakerfi merkt "m. vsk").
+    const VSK_HLUTFALL = 1.24;
+    const kerfiKr = kerfiKeys.reduce((s, k) => {
+      const deilir = k === 'brunakerfi' ? VSK_HLUTFALL : 1;
+      return s + _iv.kerfi[k].rows.reduce((s2, r) => s2 + (r.kr != null ? r.kr / deilir : 0), 0);
+    }, 0);
     const kerfiN = kerfiKeys.reduce((s, k) => s + _iv.kerfi[k].rows.length, 0);
     main.innerHTML = `
       <div class="thm"><div class="app-page"><main class="app-main">
@@ -4093,7 +4119,7 @@
 
         <div class="stat-row">
           <div class="stat-card stat-card--amber"><span class="stat-card__icon">🧯</span><div><div class="stat-card__label">Slökkvitæki · ${_iv.slokk.length} fyrirtæki · áætlað m. vsk</div><div class="stat-card__value ky-num">${fmtKr(slokkKr)}</div></div></div>
-          <div class="stat-card"><span class="stat-card__icon">🔥</span><div><div class="stat-card__label">Kerfin fjögur · ${kerfiN} fyrirtæki · án vsk</div><div class="stat-card__value ky-num">${fmtKr(kerfiKr)}</div></div></div>
+          <div class="stat-card"><span class="stat-card__icon">🔥</span><div><div class="stat-card__label">Kerfin fjögur · ${kerfiN} fyrirtæki · án vsk (brunakerfi deilt 1,24)</div><div class="stat-card__value ky-num">${fmtKr(kerfiKr)}</div></div></div>
         </div>
 
         <div class="ky-filterbar" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:14px">
@@ -4102,11 +4128,11 @@
         </div>
 
         <div class="ky-hint" style="font-size:12.5px;color:#1e293b;margin-bottom:14px;padding:11px 15px;background:#fff;border:1px solid rgba(20,24,34,.08);border-radius:14px;box-shadow:0 8px 22px -16px rgba(25,35,60,.18);line-height:1.5">
-          🔧 <b>Í vinnslu</b> = sama regla og annars staðar í appinu (skoðun hafin, óklárað drög, eða tæki/kerfi merkt í vinnslu). Slökkvitæki og kerfin fjögur eru sýnd <b>sitt í hvoru lagi</b> — upphæðirnar eru á ólíkum vsk-grunni (slökkvitæki áætlað <b>m. vsk</b>, kerfin <b>án vsk</b>) og eru því <b>ekki lagðar saman</b>.
+          🔧 <b>Í vinnslu</b> = sama regla og annars staðar í appinu (skoðun hafin, óklárað drög, eða tæki/kerfi merkt í vinnslu). Slökkvitæki og kerfin fjögur eru sýnd <b>sitt í hvoru lagi</b> — upphæðirnar eru á ólíkum vsk-grunni (slökkvitæki áætlað <b>m. vsk</b>, kerfin <b>án vsk</b>) og eru því <b>ekki lagðar saman</b>. Innan „kerfin fjögur" er brunakerfi sjálft <b>m. vsk</b> (ólíkt hinum þremur) — samtalan hér deilir því með 1,24, en kassinn hans að neðan sýnir áfram raun-töluna m. vsk.
         </div>
 
         ${ivSectionHtml('🧯 Fyrirtæki í þjónustu — slökkvitæki', 'Úttekt hafin, óklárað drög eða tæki á verkstæðinu', _iv.slokk, _iv.slokkVilla)}
-        ${kerfiKeys.map(k => ivSectionHtml((_iv.kerfi[k].titill || k) + ' — kerfi', 'Í vinnslu samkvæmt þjónustuskránni', _iv.kerfi[k].rows, _iv.kerfi[k].villa)).join('')}
+        ${kerfiKeys.map(k => ivSectionHtml((_iv.kerfi[k].titill || k) + ' — kerfi' + (k === 'brunakerfi' ? ' (m. vsk)' : ' (án vsk)'), 'Í vinnslu samkvæmt þjónustuskránni', _iv.kerfi[k].rows, _iv.kerfi[k].villa)).join('')}
         ${!kerfiKeys.length ? '<div class="ky-hint" style="font-size:12px;color:#64748b;padding:10px 15px">Kerfin fjögur eru ekki skráð ennþá (þjónustuskráin er rétt að ræsa sig) — ýttu á ↻ Endurhlaða eftir nokkrar sekúndur.</div>' : ''}
 
       </main></div></div>
