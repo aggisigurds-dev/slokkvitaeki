@@ -266,6 +266,10 @@ async function gagnagrunnur() {
     stolpi_alls: n(r.stolpi_alls), stolpi_stadgreitt: n(r.stolpi_stadgreitt),
     kerfi_reikn: n(r.kerfi_reikn), kerfi_tengt: n(r.kerfi_tengt),
     k_uttekt: n(r.k_uttekt), k_bud: n(r.k_bud), k_brunak: n(r.k_brunak), k_ovisst: n(r.k_ovisst),
+    // 18.12.2026 (Agnar, beidni #141: „Stólpi er bara jan-maí. Síðan nýja kerfið" — fyrir 2026): kerfisvíð
+    // tenging óháð uppruna (Stólpi-innlestur FYRIR skiptin í maí, nýja kerfið EFTIR), ólíkt v_stolpi_flokkun
+    // sem er Stólpa-annállinn einn og sér og nær því ekki yfir júní-des 2026.
+    k_uttekt_tengt: n(r.k_uttekt_tengt), k_brunak_tengt: n(r.k_brunak_tengt),
     skyrslur: n(r.skyrslur), hlekkir_daudir: n(r.hlekkir_daudir), hlekkir_lifandi: n(r.hlekkir_lifandi),
     hlekkir_oprofad: n(r.hlekkir_oprofad), alls_skjol: n(r.alls_skjol),
     full_par: n(r.full_par), par_med_taekjatolu: n(r.par_med_taekjatolu), samraemi_taeki: n(r.samraemi_taeki),

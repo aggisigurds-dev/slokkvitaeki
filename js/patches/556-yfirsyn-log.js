@@ -453,28 +453,20 @@
         { n: uD, kl: 'yr-s-am', t: 'Búðarsölur' },
         { n: uO, kl: 'yr-s-gy', t: 'Óvíst' },
       ], 'Í kerfinu eftir þjónustutegund — alls ' + tala(KKin) + ' (þ.m.t. ' + tala(NY) + ' nýir 2026)');
-      // Eftir ári — TVÍSKIPT (Agnar 17.12.2026, beiðni #136–138): þjónustureikningar (slökkvi+brunakerfi) og
-      // búðarsala hvor í sínu lagi, tengt/alls INNAN hvors flokks — aldrei >100 % . Gamla útgáfan bar saman
-      // kerfi_reikn (allt í appinu, þ.m.t. búðarsölur sem appið skráir sjálft síðan maí 2026) við stolpi_alls
-      // (aðeins Stólpa-árið) og sýndi 2025 152 % og 2026 281 % „uppfyllt" — röng samanburðarstærð, ekki galli
-      // í gögnunum. „Þjónusta"-línan vefur saman þrjár tölur í titlinum (Agnar: „fjöldi úttekta, fjöldi
-      // úttektarreikninga, fjöldi skráð búið"): skýrslur skráðar · reikningar alls (slökkvi/brunakerfi sér) ·
-      // staðsett/skráð búið. Vanti flokkun ársins (v_stolpi_flokkun náðist ekki) er það sagt beint — ekki giskað.
+      // Eftir ári — TVÍSKIPT (Agnar 17.–18.12.2026, beiðni #136–141): þjónustureikningar (slökkvi+brunakerfi) og
+      // búðarsala hvor í sínu lagi, tengt/alls INNAN hvors flokks — aldrei >100 %. Fyrri útgáfan notaði Stólpa-
+      // annálinn (v_stolpi_flokkun/thj_alls) sem „heild", en Agnar benti á (#141) að Stólpi nær bara jan-maí 2026 —
+      // eftir það tekur nýja kerfið við, og Stólpa-annállinn sér þau skjöl aldrei. Nú er nefnarinn KERFISVÍÐUR
+      // (k_uttekt+k_brunak úr customer_documents, v_gagnagrunnur) — telur reikninga óháð uppruna, hvort heldur
+      // Stólpi (fyrir skiptin) eða nýja kerfið (eftir), svo 2026 fær rétta mynd af öllu árinu, ekki bara jan-maí.
       const fv = A.map(x => {
-        const fl = fin(x.thj_alls);
-        if (!fl) return '<div class="yr-fv" title="' + esc(x.ar + ': flokkun ekki tiltæk (v_stolpi_flokkun) — engin tala gefin upp frekar en giskað') + '"><span>' + esc(String(x.ar)) + '</span><span class="yr-bar"></span><b>flokkun vantar</b></div>';
-        // 18.12.2026 (Agnar, beiðni #140: „hve margar fundnar miðað við HEILD — ekki fundnar af fundnum"):
-        // thj_alls er EKKI heildin — það er bara þeir reikningar sem Stólpa-lesturinn náði að flokka, svo
-        // tengt/thj_alls (t.d. 355/355 = 100% fyrir 2025) sýndi hlutfall af sjálfum sér, ekki af vinnunni sem
-        // raunverulega fór fram. skyrslur (úttektarskýrslur skráðar, óháð Stólpa) er næsta mat á heildinni —
-        // heildin notuð hér er sú STÆRRI af (þjónustureikningar flokkaðir, skýrslur skráðar), svo hlutfallið
-        // fellur aldrei yfir 100% en lækkar strax þegar skýrslur eru fleiri en reikningar (t.d. 2026: 200/628 = 32%).
+        const fl = fin(x.k_uttekt_tengt);
+        if (!fl) return '<div class="yr-fv" title="' + esc(x.ar + ': kerfistenging ekki tiltæk — engin tala gefin upp frekar en giskað') + '"><span>' + esc(String(x.ar)) + '</span><span class="yr-bar"></span><b>gögn vantar</b></div>';
+        const uA = x.k_uttekt || 0, uT = x.k_uttekt_tengt || 0, bA = x.k_brunak || 0, bT = x.k_brunak_tengt || 0;
+        const thjMax = uA + bA, thjTengt = uT + bT;
         const uttektir = x.skyrslur || 0;
-        const thjAlls = x.thj_alls || 0, thjTengt = x.thj_tengt || 0;
-        const thjMax = Math.max(thjAlls, uttektir);
         const budMax = x.verslun_alls || 0, budTengt = x.verslun_tengt || 0;
-        const uA = x.uttekt_alls || 0, uT = x.uttekt_tengt || 0, bA = x.brunak_alls || 0, bT = x.brunak_tengt || 0;
-        const thjTitill = x.ar + ': ' + thjTengt + ' reikningar staðsettir af ' + thjMax + ' (stærra af: ' + thjAlls + ' þjónustureikningar flokkaðir skv. Stólpa, ' + uttektir + ' úttektarskýrslur skráðar) · slökkvi ' + uT + '/' + uA + ', brunakerfi ' + bT + '/' + bA;
+        const thjTitill = x.ar + ': ' + thjTengt + ' reikningar staðsettir af ' + thjMax + ' þjónustureikningum í kerfinu (slökkvi ' + uT + '/' + uA + ', brunakerfi ' + bT + '/' + bA + ') · ' + uttektir + ' úttektarskýrslur skráðar';
         const budTitill = x.ar + ': búðarsölur — ' + budTengt + ' af ' + budMax + ' tengdar. Ekki markmið að tengja þær (Agnar 11.12.2026), sýndar til samanburðar';
         return framv(String(x.ar), thjTengt, thjMax, thjTitill) + framv('↳ búð', budTengt, budMax, budTitill);
       }).join('');
@@ -851,5 +843,5 @@
     ].join('\n');
   }
 
-  window.YfirsynLog = { html, css, smellur, load, ljos, athygli, S, version: '2026-12-18a' };
+  window.YfirsynLog = { html, css, smellur, load, ljos, athygli, S, version: '2026-12-18b' };
 })();
