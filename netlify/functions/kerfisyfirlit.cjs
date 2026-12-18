@@ -277,6 +277,12 @@ async function gagnagrunnur() {
     k_uttekt_dedup: n(r.k_uttekt_dedup), k_brunak_dedup: n(r.k_brunak_dedup),
     k_uttekt_dedup_tengt: n(r.k_uttekt_dedup_tengt), k_brunak_dedup_tengt: n(r.k_brunak_dedup_tengt),
     k_thj_an_reikningsnumers: n(r.k_thj_an_reikningsnumers),
+    // 18.12.2026 (Agnar, beidni #145: „það vantar ennþá tengdar skýrslur f 2026, svo getur ekki verið 100%"):
+    // k_uttekt_dedup_tengt/k_uttekt_dedup mældi hvort REIKNINGUR hafði fundinn stað — sjálfkrafa ~100%, því
+    // reikningur án reikningsnúmers er hvort eð er úti. Raunveruleg heild er document_pairs: ÚTTEKT SEM VAR
+    // FRAMKVÆMD (report_doc_id), tengt = sú úttekt MEÐ pöruðum reikningi (invoice_doc_id). 2026: 480/520 (92%).
+    p_uttekt_skyrsla: n(r.p_uttekt_skyrsla), p_uttekt_bada: n(r.p_uttekt_bada),
+    p_brunak_skyrsla: n(r.p_brunak_skyrsla), p_brunak_bada: n(r.p_brunak_bada),
     skyrslur: n(r.skyrslur), hlekkir_daudir: n(r.hlekkir_daudir), hlekkir_lifandi: n(r.hlekkir_lifandi),
     hlekkir_oprofad: n(r.hlekkir_oprofad), alls_skjol: n(r.alls_skjol),
     full_par: n(r.full_par), par_med_taekjatolu: n(r.par_med_taekjatolu), samraemi_taeki: n(r.samraemi_taeki),

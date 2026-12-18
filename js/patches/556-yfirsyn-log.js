@@ -453,24 +453,19 @@
         { n: uD, kl: 'yr-s-am', t: 'Búðarsölur' },
         { n: uO, kl: 'yr-s-gy', t: 'Óvíst' },
       ], 'Í kerfinu eftir þjónustutegund — alls ' + tala(KKin) + ' (þ.m.t. ' + tala(NY) + ' nýir 2026)');
-      // Eftir ári — ÞRÍSKIPT (Agnar 17.–18.12.2026, beiðni #136–144): slökkvitæki, brunakerfi og búðarsala
-      // hvor í sínu lagi, tengt/alls INNAN hvors flokks — aldrei >100 %. #141: nefnarinn er kerfisvíður
-      // (customer_documents, v_gagnagrunnur) — nær bæði Stólpa (fyrir maí-skiptin 2026) og nýja kerfið (eftir).
-      // #142-143 (Agnar: „þetta passar ekki, vorum bara rúmlega 500 úttektir 2026"): FANN BÚGG — customer_documents
-      // hefur tvíteknar raðir fyrir sama reikningsnúmer úr endurteknum doc-index/multitool-keyrslum (t.d. R-107808
-      // x6). k_*_dedup (count DISTINCT invoice_number) í stað hráu talnanna lagar það: 2026 fór úr 868 í 612.
-      // #144 (Agnar: „bara fjöldinn í slökkvitækjaþjónustu td"): slökkvitæki og brunakerfi voru áður LÖGÐ SAMAN
-      // í eina „Þjónusta"-línu — nú sitt hvor línan, svo aðaltalan er hrein slökkvitækjaúttektartala (2026: 586).
-      // 139 skjöl 2026 bera ekkert reikningsnúmer og eru ÚTI (ekki giskað hvort þau eru ný eða tvítekning) —
-      // sést í titlinum svo talan sé ekki tekin sem endanleg.
+      // Eftir ári — ÞRÍSKIPT (Agnar 17.–18.12.2026, beiðni #136–145): slökkvitæki, brunakerfi og búðarsala
+      // hvor í sínu lagi, tengt/alls INNAN hvors flokks — aldrei >100 %.
+      // #145 (Agnar: „það vantar ennþá tengdar skýrslur f 2026, svo getur ekki verið 100%"): #144 notaði
+      // k_uttekt_dedup_tengt/k_uttekt_dedup — hvort REIKNINGUR hafði fundinn stað, sem er sjálfkrafa ~100%
+      // (reikningur án númers er hvort eð er úti). Raunveruleg heild er document_pairs: ÚTTEKT SEM VAR
+      // FRAMKVÆMD (p_uttekt_skyrsla), tengt = sú úttekt MEÐ pöruðum reikningi (p_uttekt_bada). 2026: 480/520 (92%).
       const fv = A.map(x => {
-        const fl = fin(x.k_uttekt_dedup_tengt);
-        if (!fl) return '<div class="yr-fv" title="' + esc(x.ar + ': kerfistenging ekki tiltæk — engin tala gefin upp frekar en giskað') + '"><span>' + esc(String(x.ar)) + '</span><span class="yr-bar"></span><b>gögn vantar</b></div>';
-        const uA = x.k_uttekt_dedup || 0, uT = x.k_uttekt_dedup_tengt || 0, bA = x.k_brunak_dedup || 0, bT = x.k_brunak_dedup_tengt || 0;
-        const uttektir = x.skyrslur || 0, anNr = x.k_thj_an_reikningsnumers || 0;
+        const fl = fin(x.p_uttekt_skyrsla);
+        if (!fl) return '<div class="yr-fv" title="' + esc(x.ar + ': pörun ekki tiltæk — engin tala gefin upp frekar en giskað') + '"><span>' + esc(String(x.ar)) + '</span><span class="yr-bar"></span><b>gögn vantar</b></div>';
+        const uA = x.p_uttekt_skyrsla || 0, uT = x.p_uttekt_bada || 0, bA = x.p_brunak_skyrsla || 0, bT = x.p_brunak_bada || 0;
         const budMax = x.verslun_alls || 0, budTengt = x.verslun_tengt || 0;
-        const slokkTitill = x.ar + ': ' + uT + ' slökkvitækjareikningar staðsettir af ' + uA + ' stökum reikningsnúmerum · ' + uttektir + ' úttektarskýrslur skráðar' + (anNr ? ' · ' + anNr + ' skjöl án reikningsnúmers, ekki talin með' : '');
-        const brunakTitill = x.ar + ': ' + bT + ' brunakerfisreikningar staðsettir af ' + bA + ' stökum reikningsnúmerum';
+        const slokkTitill = x.ar + ': ' + uT + ' af ' + uA + ' framkvæmdum úttektum eiga pöraðan reikning (' + (uA - uT) + ' úttekt án reiknings)';
+        const brunakTitill = x.ar + ': ' + bT + ' af ' + bA + ' framkvæmdum brunakerfisúttektum eiga pöraðan reikning';
         const budTitill = x.ar + ': búðarsölur — ' + budTengt + ' af ' + budMax + ' tengdar. Ekki markmið að tengja þær (Agnar 11.12.2026), sýndar til samanburðar';
         return framv(String(x.ar), uT, uA, slokkTitill) + framv('↳ brunakerfi', bT, bA, brunakTitill) + framv('↳ búð', budTengt, budMax, budTitill);
       }).join('');
@@ -847,5 +842,5 @@
     ].join('\n');
   }
 
-  window.YfirsynLog = { html, css, smellur, load, ljos, athygli, S, version: '2026-12-18d' };
+  window.YfirsynLog = { html, css, smellur, load, ljos, athygli, S, version: '2026-12-18e' };
 })();
