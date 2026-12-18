@@ -329,6 +329,13 @@ input,textarea{font-family:inherit}
 .vsp-bar .bar-t span{font-size:12px;color:#4c5b6d}
 .vsp-bar .klara{flex:0 0 auto;width:auto;min-width:150px;min-height:48px;padding:0 14px;font-size:15px;white-space:nowrap;background:#a43c08;color:#fff;border-color:#a43c08;box-shadow:none;text-shadow:none}
 .vsp-bar .klara:disabled{background:#e3e9ef;color:#4d5c6c;border-color:#c7d2dd;opacity:1;filter:none}
+/* 18.12.2026 (óháð yfirferð á cd847ed2, mælt í 360–412 px): enginn texti undir 12 px í Verkspjaldi í síma og „Fleiri aðgerðir"
+   fær 44 px snertiflöt (var 36×40). Aðeins síminn — tölvan er óbreytt. */
+.ov[data-phone] .kicker,.ov[data-phone] .plata,.ov[data-phone] .pm-i .u,.ov[data-phone] .pm-f,.ov[data-phone] .fbs .u,
+.ov[data-phone] .merki,.ov[data-phone] .lbl,.ov[data-phone] .vk-h .id,.ov[data-phone] .hbar .hfj,.ov[data-phone] .thj .v,
+.ov[data-phone] .vk-l .q,.ov[data-phone] .annad b,.ov[data-phone] .stada-l .id,.ov[data-phone] .samtals .l,
+.ov[data-phone] .tafla .vu{font-size:12px}
+.ov[data-phone] .vk-act .vbtn{min-width:44px;min-height:44px}
 `;
 
   // ── tákn (inline stroke-SVG, Miðakerfi) ─────────────────────────────────
