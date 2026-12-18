@@ -453,24 +453,26 @@
         { n: uD, kl: 'yr-s-am', t: 'Búðarsölur' },
         { n: uO, kl: 'yr-s-gy', t: 'Óvíst' },
       ], 'Í kerfinu eftir þjónustutegund — alls ' + tala(KKin) + ' (þ.m.t. ' + tala(NY) + ' nýir 2026)');
-      // Eftir ári — TVÍSKIPT (Agnar 17.–18.12.2026, beiðni #136–143): þjónustureikningar (slökkvi+brunakerfi) og
-      // búðarsala hvor í sínu lagi, tengt/alls INNAN hvors flokks — aldrei >100 %. #141: nefnarinn er kerfisvíður
+      // Eftir ári — ÞRÍSKIPT (Agnar 17.–18.12.2026, beiðni #136–144): slökkvitæki, brunakerfi og búðarsala
+      // hvor í sínu lagi, tengt/alls INNAN hvors flokks — aldrei >100 %. #141: nefnarinn er kerfisvíður
       // (customer_documents, v_gagnagrunnur) — nær bæði Stólpa (fyrir maí-skiptin 2026) og nýja kerfið (eftir).
       // #142-143 (Agnar: „þetta passar ekki, vorum bara rúmlega 500 úttektir 2026"): FANN BÚGG — customer_documents
       // hefur tvíteknar raðir fyrir sama reikningsnúmer úr endurteknum doc-index/multitool-keyrslum (t.d. R-107808
       // x6). k_*_dedup (count DISTINCT invoice_number) í stað hráu talnanna lagar það: 2026 fór úr 868 í 612.
+      // #144 (Agnar: „bara fjöldinn í slökkvitækjaþjónustu td"): slökkvitæki og brunakerfi voru áður LÖGÐ SAMAN
+      // í eina „Þjónusta"-línu — nú sitt hvor línan, svo aðaltalan er hrein slökkvitækjaúttektartala (2026: 586).
       // 139 skjöl 2026 bera ekkert reikningsnúmer og eru ÚTI (ekki giskað hvort þau eru ný eða tvítekning) —
       // sést í titlinum svo talan sé ekki tekin sem endanleg.
       const fv = A.map(x => {
         const fl = fin(x.k_uttekt_dedup_tengt);
         if (!fl) return '<div class="yr-fv" title="' + esc(x.ar + ': kerfistenging ekki tiltæk — engin tala gefin upp frekar en giskað') + '"><span>' + esc(String(x.ar)) + '</span><span class="yr-bar"></span><b>gögn vantar</b></div>';
         const uA = x.k_uttekt_dedup || 0, uT = x.k_uttekt_dedup_tengt || 0, bA = x.k_brunak_dedup || 0, bT = x.k_brunak_dedup_tengt || 0;
-        const thjMax = uA + bA, thjTengt = uT + bT;
         const uttektir = x.skyrslur || 0, anNr = x.k_thj_an_reikningsnumers || 0;
         const budMax = x.verslun_alls || 0, budTengt = x.verslun_tengt || 0;
-        const thjTitill = x.ar + ': ' + thjTengt + ' reikningar staðsettir af ' + thjMax + ' stökum reikningsnúmerum (slökkvi ' + uT + '/' + uA + ', brunakerfi ' + bT + '/' + bA + ') · ' + uttektir + ' úttektarskýrslur skráðar' + (anNr ? ' · ' + anNr + ' skjöl án reikningsnúmers, ekki talin með' : '');
+        const slokkTitill = x.ar + ': ' + uT + ' slökkvitækjareikningar staðsettir af ' + uA + ' stökum reikningsnúmerum · ' + uttektir + ' úttektarskýrslur skráðar' + (anNr ? ' · ' + anNr + ' skjöl án reikningsnúmers, ekki talin með' : '');
+        const brunakTitill = x.ar + ': ' + bT + ' brunakerfisreikningar staðsettir af ' + bA + ' stökum reikningsnúmerum';
         const budTitill = x.ar + ': búðarsölur — ' + budTengt + ' af ' + budMax + ' tengdar. Ekki markmið að tengja þær (Agnar 11.12.2026), sýndar til samanburðar';
-        return framv(String(x.ar), thjTengt, thjMax, thjTitill) + framv('↳ búð', budTengt, budMax, budTitill);
+        return framv(String(x.ar), uT, uA, slokkTitill) + framv('↳ brunakerfi', bT, bA, brunakTitill) + framv('↳ búð', budTengt, budMax, budTitill);
       }).join('');
       cardB = '<div class="yr-lbreid">' + kort('Reikningar í kerfið — aðalverkið', 'Stólpi → kerfi',
         '<div class="yr-lb2"><div class="yr-lbf"><span class="yr-lbh">Komið inn<em>' + tala(KK) + ' af ' + tala(SA) + ' í Stólpa</em></span>' +
@@ -845,5 +847,5 @@
     ].join('\n');
   }
 
-  window.YfirsynLog = { html, css, smellur, load, ljos, athygli, S, version: '2026-12-18c' };
+  window.YfirsynLog = { html, css, smellur, load, ljos, athygli, S, version: '2026-12-18d' };
 })();
