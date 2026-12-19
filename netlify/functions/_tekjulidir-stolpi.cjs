@@ -29,6 +29,16 @@
 //       úr 04 á sama hátt þótt þau beri líka thjonusta='nytt'. Fyrirvari stendur: hrein textaleit á Stólpa-
 //       orðalagi þessa tímabils (sama regla og bokhald-stolpi.cjs notar) — týpa sem finnst ekki fellur áfram í
 //       04, sem er áfram rétt heimkynni fyrir raunverulega ótengjanlegt nýtt tæki (t.d. Kolsýrukútur, stakt).
+//       Mælt í grunni 19.12.2026: Eldvarnarteppi/Skilti/Skyndihjálparpúði bera thjonusta='annad', EKKI 'nytt'
+//       (aðeins slökkvitæki og reykskynjarar fá 'nytt') — stolpiVara() er því reynt á ÖLLUM línum, ekki bara
+//       þeim sem bera 'nytt'.
+//   (3) STÆRRI GALLI, fannst við að sannreyna (1)+(2) á lifandi síðu: lesturinn notaði EITT `sb()`-kall með
+//       `limit=20000` í slóðinni — en PostgREST hunsar hátt `limit` í slóð og þakar samt við sjálfgefið max-rows
+//       (1000), nákvæmlega sama gildra og bokhald-stolpi.cjs rakst á (sjá þess skjal). mv_tekjulidir_stolpi_linur
+//       ber núna ~1.550 línur — því vantaði allt frá línu 1.001 og restin af tímabilinu (sannreynt: 03 hækkaði
+//       aðeins um 134 stk í stað réttra ~269 eftir fyrstu útgáfu þessarar lagfæringar). `sbOll()` (sama og
+//       `_sl-lestur.cjs` notar fyrir `solur`) síðuskiptir núna lesturinn — óhætt hér því viðið er MATERIALIZED
+//       (frosinn snapshot, breytist ekki milli síðna innan einnar HTTP-beiðni), ólíkt lifandi view-i.
 //   Einnig: STYKKJAFJÖLDI (stk) var alls ekki talinn fyrir Stólpa-línur áður (aðeins krónur) — tekjulidirStolpi()
 //   skilar núna líka `flokkarStk` (heildarfjöldi stk per flokkur, taekjaflokkar einir) og sameinaStolpa() leggur
 //   hann við `f.stk` sem tekjulidir() reiknaði úr `solur`.
@@ -44,7 +54,7 @@
 const TL = require('./_tekjulidir.cjs');
 // sb/timeoutInit endurnotuð úr _sl-lestur.cjs (kóðayfirferð 13.12.2026): eigin afrit þessara falla skorti
 // 7s-tímamörkin sem allir aðrir lestrar hér fá — endurnotkun fær þau sjálfkrafa, engin tvöföld útfærsla.
-const { sb, timeoutInit } = require('./_sl-lestur.cjs');
+const { sb, sbOll, timeoutInit } = require('./_sl-lestur.cjs');
 
 // Sama Stólpa-tímabil og mv_tekjulidir_stolpi_linur er afmarkað við (brunaholf/sql/2026-12-14_mv_tekjulidir_stolpi_linur.sql)
 // — notað hér aðeins til að sækja kt10 á sömu reikninga, ekki til að endursíu línulesturinn. Breyta báðum saman.
@@ -118,15 +128,19 @@ function stolpiDesc(l) {
 async function stolpiSynduSolur() {
   const init = timeoutInit(7000);
   const [rows, hausar] = await Promise.all([
-    sb('mv_tekjulidir_stolpi_linur?select=reikn_nr,dags,lysing,magn,einingaverd,upphaed,vorunumer,thjonusta,tegund,tegund_solu&order=reikn_nr.asc&limit=20000', init),
-    sb(`stolpi_reikningar?select=reikn_nr,kt10&tegund=eq.reikningur&dags=gte.${STOLPI_FRA}&dags=lt.${STOLPI_TIL}&limit=2000`, init),
+    sbOll('mv_tekjulidir_stolpi_linur?select=reikn_nr,dags,lysing,magn,einingaverd,upphaed,vorunumer,thjonusta,tegund,tegund_solu&order=reikn_nr.asc', init),
+    sbOll(`stolpi_reikningar?select=reikn_nr,kt10&tegund=eq.reikningur&dags=gte.${STOLPI_FRA}&dags=lt.${STOLPI_TIL}`, init),
   ]);
   const kt10Map = new Map();
   for (const h of hausar || []) kt10Map.set(String(h.reikn_nr || '').replace(/\D/g, ''), h.kt10);
   const perReikn = new Map();
   for (const r of rows) {
     if (!perReikn.has(r.reikn_nr)) perReikn.set(r.reikn_nr, { dags: r.dags, linur: [] });
-    const vara = r.thjonusta === 'nytt' ? stolpiVara(r.lysing) : null;
+    // 19.12.2026 (kóðayfirferð — mælt í grunni): Eldvarnarteppi/Skilti/Skyndihjálparpúði bera thjonusta='annad'
+    // í reikningslinur, EKKI 'nytt' (aðeins slökkvitæki og reykskynjarar fá 'nytt') — stolpiVara() er því reynt á
+    // ÖLLUM línum, ekki bundið við thjonusta='nytt'. Mynstrin eru nógu sértæk (byrja á slökkvitæki/reykskynjari/
+    // eldvarnarteppi/skilti/skyndihjálparpúði) til að geta aldrei ruglast við Akstur/Yfirferð/Hleðsla-línur.
+    const vara = stolpiVara(r.lysing);
     perReikn.get(r.reikn_nr).linur.push({
       desc: stolpiDesc(r), qty: Number(r.magn) || 1, unit_price_ex_vat: Number(r.einingaverd) || 0, product_id: null,
       upphaed: Number(r.upphaed) || 0, lysing: r.lysing, vara,

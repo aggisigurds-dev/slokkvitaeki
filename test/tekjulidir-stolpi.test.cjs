@@ -47,6 +47,26 @@ test('reikningsTegund: staðgreitt kt = bud, brunakerfi-lína = brunakerfi (á u
   assert.strictEqual(ST.reikningsTegund('123456789', [{ lysing: 'Yfirferð Léttvatn' }]), null, 'engin þvinguð gisk án akstur/skýrslugerð/brunakerfi');
 });
 
+test('stolpiSynduSolur: síðuskiptir lesturinn — áður glataðist allt umfram 1.000 línur (PostgREST-þak), sannreynt beint 19.12.2026', () => {
+  return (async () => {
+    const ALLT = 1250;   // > 1000: mv_tekjulidir_stolpi_linur ber nú þegar ~1.550 línur í alvörunni
+    global.fetch = async (url) => {
+      const u = new URL(url);
+      const t = u.pathname.split('/').pop(), off = Number(u.searchParams.get('offset') || 0);
+      const svar = (d) => ({ ok: true, status: 200, text: async () => JSON.stringify(d), json: async () => d });
+      if (t === 'stolpi_reikningar') return svar([]);
+      if (t !== 'mv_tekjulidir_stolpi_linur') throw new Error('óvænt slóð ' + url);
+      const linur = [];
+      for (let i = off; i < Math.min(off + 1000, ALLT); i++) {
+        linur.push({ reikn_nr: String(100000 + i), dags: '2026-02-01', lysing: 'Akstur', magn: 1, einingaverd: 1000, upphaed: 1000, vorunumer: '200', thjonusta: 'annad', tegund: null, tegund_solu: 'oflokkad' });
+      }
+      return svar(linur);
+    };
+    const solur = await ST.stolpiSynduSolur();
+    assert.strictEqual(solur.length, ALLT, 'hver reikningur er stakur hér — öll ' + ALLT + ' eiga að skila sér, ekki bara fyrstu 1.000');
+  })();
+});
+
 // Svarar bæði mv_tekjulidir_stolpi_linur (línurnar) og stolpi_reikningar (kt10 per reikning, 19.12.2026-viðbót).
 // `kt10Byreikn` er valkvætt: { '107900': '9999999999' } — sjálfgefið engin kennitala þekkt (kt10: null).
 function stubView(rows, kt10Byreikn) {
