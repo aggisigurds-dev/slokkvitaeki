@@ -495,6 +495,15 @@
       H + ' .dpt{display:inline}',
       H + ' .day.mjor .dpt{display:none}',
       H + ' .day.mjor .dplus{font-size:16px;font-weight:600}',
+      // 19.12.2026: „+ Bæta við" þarf 158 px dálk (mælt: dagur 62 + bil 4 + takki 76 + fylling og rammi 22; í dag-dálki með hring 158).
+      // Í vikugrind þar sem dálkur er mjórri stóð takkinn út yfir næsta dálk og ofan á dagsetningunni — þar er aðeins „+".
+      // Dálkurinn er (breidd − 72 − helgardálkar) / fjöldi: með tvo mjóa helgardálka (.mjor, 116 px hvor) dugar 1100 px, án þeirra 1180 px.
+      // Bilin eru aðskilin (901–1180 og ≤900) svo reglurnar rekist ekki á í sértækni; í vikulista (≤900 px, 368) er nóg pláss fyrir
+      // textann aftur, líka á helgardögum (.mjor).
+      '@container rail (min-width: 901px) and (max-width: 1180px){' + H + ' .week:not(:has(.day.mjor)) .day .dh span.dpt{display:none}}',
+      '@container rail (min-width: 901px) and (max-width: 1100px){' + H + ' .week .day .dh span.dpt{display:none}}',
+      '@container rail (max-width: 900px){' + H + ' .week .day .dh span.dpt,' + H + ' .week .day.mjor .dh span.dpt{display:inline}' +
+        H + ' .week .day.mjor .dh button.dplus{font-size:12.5px;font-weight:500}}',
       H + ' .job,' + H + ' .today .job{padding:6px 10px;border:0;border-left:3px solid #2f6fe4;border-radius:6px;background:#ebf0fe;color:#101e43;font:13px/1.4 var(--body)}',
       H + ' .job::before{display:none}',
       H + ' .job b,' + H + ' .today .job b{font:700 13.5px/1.4 var(--body);color:#101e43}',

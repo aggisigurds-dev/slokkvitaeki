@@ -260,6 +260,8 @@
       V + ' .week{gap:8px;padding:12px}',
       V + ' .day{min-height:150px;padding:10px;border:0;border-radius:12px;color:' + INK2 + ';background:linear-gradient(180deg,rgba(0,4,14,.6),rgba(0,10,28,.35) 40%,rgba(14,40,80,.35));box-shadow:inset 0 2px 8px rgba(0,0,0,.85),inset 0 0 0 1px rgba(0,0,0,.5),inset 0 -1px 0 rgba(255,255,255,.05),0 1px 0 rgba(255,255,255,.10)}',
       V + ' .day.mjor:not(.today){background:linear-gradient(180deg,rgba(0,4,14,.7),rgba(0,8,22,.5))}',
+      // 19.12.2026: í vikulista (368, ≤900 px) á dagur ekki að vera 150 px hár — nóta og verk ráða hæðinni.
+      '@container rail (max-width: 900px){' + V + ' .day{min-height:0}}',
       V + ' .day.today{background:radial-gradient(120% 70% at 50% 0%,rgba(255,103,2,.22),transparent 65%),linear-gradient(180deg,rgba(0,4,14,.6),rgba(30,20,20,.35));box-shadow:inset 0 0 0 1.5px #ff8a1f,inset 0 0 22px -6px rgba(255,120,30,.7),0 0 22px -6px rgba(255,103,2,.8),0 1px 0 rgba(255,255,255,.1)}',
       V + ' .dn,' + V + ' .day:not(.today) .dn,' + V + ' .day.today .dn{font:600 11.5px/1 var(--body);letter-spacing:.08em;text-transform:uppercase;color:' + MUTED + '}',
       V + ' .dd{color:#fff}',

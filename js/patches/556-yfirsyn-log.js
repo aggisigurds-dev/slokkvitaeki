@@ -345,13 +345,16 @@
   // null = viewið náðist ekki (þá sýnir spjaldið áætlunina).
   function stolpiFlokkun(A) {
     if (!Array.isArray(A) || !A.some(x => fin(x.flokkad))) return null;
-    let thj = 0, bud = 0, ofl = 0; const oflAr = [];
+    let thj = 0, bud = 0, ofl = 0, utan = 0; const oflAr = [];
     A.forEach(x => {
       thj += (x.thj_an_stadar || 0) + (x.thj_utan_kerfis || 0); bud += x.verslun_utan_kerfis || 0;
+      // utan = Stólpa-reikningar sem eru ekki í kerfinu yfirleitt (úttekt utan kerfis + búðarsölur utan kerfis) — SAMA flokkun,
+      // aðeins summan sem vantaði svo „komið inn" + „eftir" leggist á Stólpa alls (19.12.2026: 3.493 + 1.602 með 1.860 búðarsölur „sleppum" stóðst ekki).
+      utan += (x.thj_utan_kerfis || 0) + (x.verslun_utan_kerfis || 0);
       const sa = x.stolpi_alls || 0, f = x.flokkad || 0;
       if (sa && f < sa * 0.9 && (x.kerfi_reikn || 0) < sa) { ofl += sa - f; oflAr.push(x.ar); }
     });
-    return { thj: thj, bud: bud, ofl: ofl, oflAr: oflAr };
+    return { thj: thj, bud: bud, ofl: ofl, oflAr: oflAr, utan: utan };
   }
   const KL_BRAUT = { reikn: { kl: 'yr-s-am', led: 'am' }, daudir: { kl: 'yr-s-rd', led: 'rd' }, minni: { kl: 'yr-s-b2', led: 'bl' }, hunter: { kl: 'yr-s-gy', led: 'gy' }, lotur: { kl: 'yr-s-gr', led: 'gr' }, amber: { kl: 'yr-s-bl', led: 'bl' }, gleymt: { kl: 'yr-s-or', led: 'or' } };
   function klaraMal(k) {
@@ -371,19 +374,26 @@
         // reikningar; annars gamla áætlunin (allt ekki-staðgreitt talið þjónusta, sem ofmat verkið: 1.684 í stað ~116).
         const fl = stolpiFlokkun(A);
         const sEftir = fl ? fl.thj + fl.ofl : A.reduce((s, x) => s + Math.max(0, ((x.stolpi_alls || 0) - (x.stolpi_stadgreitt || 0)) - Math.max(0, (x.kerfi_reikn || 0) - (x.k_bud || 0))), 0);
-        if (ex) B.push({ key: 'reikn', heiti: 'Reikningar í kerfið', bu: kk, alls: sa || ex, eftir: sEftir, v: 3 });
+        // 19.12.2026 (Agnar: „tölur skrítnar á yfirliti"): áður bu = kk = ALLIR reikningar í kerfinu (5.395, líka þeir sem komu aldrei úr
+        // Stólpa) á móti alls = Stólpi (5.095) → 5.395 / 5.095 = 106 %. Nú: grunnurinn er það sem telst til verksins — Stólpi alls að frádregnum
+        // búðarsölum utan kerfis (sleppum, #47) — og „búið" = grunnur − eftir, aldrei yfir grunninn. Sama „eftir" og áður (32), engin ný mæling.
+        const sleppt = fl ? fl.bud : A.reduce((s, x) => s + Math.max(0, (x.stolpi_stadgreitt || 0) - (x.k_bud || 0)), 0);
+        const grunnur = Math.max(0, (sa || ex) - sleppt), buRe = Math.max(0, grunnur - sEftir);
+        if (ex) B.push({ key: 'reikn', heiti: 'Reikningar í kerfið', bu: buRe, alls: grunnur, eftir: sEftir, v: 3,
+          undir: tala(buRe) + ' af ' + tala(grunnur) + ' komið inn · ' + tala(sleppt) + ' búðarsölur sleppt' + (fl ? '' : ' (áætlað)'),
+          skyr: tala(sEftir) + ' úttektir eru komnar inn en vantar stað (eða eru ekki komnar inn). Búðarsölur (' + tala(sleppt) + ') eru ekki taldar með — á ekki að tengja þær (Agnar 11.12.2026)' });
       }
     }
     const m = k.minni;
-    if (ok(m) && fin(m.felog) && m.af) B.push({ key: 'minni', heiti: 'Kúnnaminni — þekja félaga', bu: m.felog, alls: m.af, eftir: Math.max(0, m.af - m.felog), v: 2 });
+    if (ok(m) && fin(m.felog) && m.af) B.push({ key: 'minni', heiti: 'Kúnnaminni — þekja félaga', bu: m.felog, alls: m.af, eftir: Math.max(0, m.af - m.felog), v: 2, ein: 'félögum með færslu' });
     const h = k.hunter;
     if (ok(h) && h.alls) {
       const reitir = [h.netfang, h.tengilidur, h.naesta_skref, h.simi, h.kennitala, h.tengt];
       const bu = reitir.reduce((x, y) => x + (y || 0), 0), alls = reitir.length * h.alls;
-      B.push({ key: 'hunter', heiti: 'Sölulisti — reitir fylltir', bu: bu, alls: alls, eftir: Math.max(0, alls - bu), v: 1 });
+      B.push({ key: 'hunter', heiti: 'Sölulisti — reitir fylltir', bu: bu, alls: alls, eftir: Math.max(0, alls - bu), v: 1, ein: 'reitum fylltir' });
     }
     const lo = k.lotur;
-    if (ok(lo) && fin(lo.lotur) && lo.lotur) B.push({ key: 'lotur', heiti: 'Lotur sem skrá í kúnnaminni', bu: lo.lotur - (lo.olokid || 0), alls: lo.lotur, eftir: lo.olokid || 0, v: 1 });
+    if (ok(lo) && fin(lo.lotur) && lo.lotur) B.push({ key: 'lotur', heiti: 'Lotur sem skrá í kúnnaminni', bu: lo.lotur - (lo.olokid || 0), alls: lo.lotur, eftir: lo.olokid || 0, v: 1, ein: 'lotum skráðar' });
     // 17.12.2026 (Agnar, JARVIS „Meginmarkmið — Skýrsluþekja 2026"): tvær af þeim brautum hingað — EKKI allar fimm
     // (hinar þrjár — Rukkuð án skýrslu, Skýrsla án reiknings, Reikningur án skýrslu — eru annaðhvort of líkar
     // „Reikningar í kerfið" að ofan eða sama tegund gloppu og „Skoðuð en engin skýrsla"). bu/alls hér er
@@ -391,10 +401,11 @@
     // í Brautirnar-listanum, ekki bara punkt í súlunni (eins og Dauðir hlekkir).
     const sv = k.skyrsluvakt;
     if (ok(sv) && fin(sv.amber_felog) && fin(sv.stadir_i_thjonustu) && sv.stadir_i_thjonustu)
-      B.push({ key: 'amber', heiti: 'Skoðuð en engin skýrsla', bu: Math.max(0, sv.stadir_i_thjonustu - sv.amber_felog), alls: sv.stadir_i_thjonustu, eftir: sv.amber_felog, v: 1 });
+      B.push({ key: 'amber', heiti: 'Skoðuð en engin skýrsla', bu: Math.max(0, sv.stadir_i_thjonustu - sv.amber_felog), alls: sv.stadir_i_thjonustu, eftir: sv.amber_felog, v: 1, ein: 'stöðum án þessarar gloppu' });
     if (ok(sv) && fin(sv.gleymd_felog) && fin(sv.felog_i_thjonustu) && sv.felog_i_thjonustu)
-      B.push({ key: 'gleymt', heiti: 'Gleymd félög', bu: Math.max(0, sv.felog_i_thjonustu - sv.gleymd_felog), alls: sv.felog_i_thjonustu, eftir: sv.gleymd_felog, v: 1 });
-    B.forEach(b => { b.pct = b.alls ? b.bu / b.alls : null; });
+      B.push({ key: 'gleymt', heiti: 'Gleymd félög', bu: Math.max(0, sv.felog_i_thjonustu - sv.gleymd_felog), alls: sv.felog_i_thjonustu, eftir: sv.gleymd_felog, v: 1, ein: 'félögum ekki gleymd' });
+    // „búið" fer aldrei yfir heildina (5.395 / 5.095 sást 19.12.2026) og „eftir" er það sem lesandinn sér fyrst í hverri línu
+    B.forEach(b => { b.bu = Math.min(Math.max(0, b.bu || 0), b.alls || 0); b.pct = b.alls ? b.bu / b.alls : null; });
     const vigt = B.filter(b => b.pct != null);
     const pct = vigt.length ? vigt.reduce((s, b) => s + b.pct * b.v, 0) / vigt.reduce((s, b) => s + b.v, 0) : null;
     const eftirAlls = B.reduce((s, b) => s + (fin(b.eftir) ? b.eftir : 0), 0) + (fin(daudir) ? daudir : 0);
@@ -405,10 +416,13 @@
     if (!B.length && !fin(daudir)) return '<div class="yr-lbreid">' + omaeltKort('Að klára kerfið', { omaelt: 'engin af brautunum mældist' }) + '</div>';
     const plit = pct == null ? 'gy' : pct >= 0.9 ? 'gr' : pct >= 0.6 ? 'or' : 'rd';
 
-    // brautir raðaðar eftir því sem MEST er eftir (mest áberandi efst); mest 5 sýndar
-    const radad = B.slice().sort((a, b) => (b.eftir || 0) - (a.eftir || 0)).slice(0, 5);
+    // 19.12.2026 (Agnar: „tölur skrítnar á yfirliti"): áður var listinn skorinn við 5 brautir (lotur, 2 atriði, féll af en taldist
+    // með í „atriði eftir" → 1.535 á móti sundurliðun sem lagðist í 1.533) og Dauðir hlekkir (180) voru í sundurliðuninni en ekki í
+    // listanum. Nú: ALLAR brautir + Dauðir hlekkir bæði í sundurliðun og lista, svo summan sem sést = talan í hausnum.
+    // Hver lína sýnir „N eftir" fyrst (það sem raðað er eftir) og „búið af heild" sem aukalínu — ekki búið-talan eins og áður.
+    const dl = fin(daudir) && daudir > 0 ? { key: 'daudir', heiti: 'Dauðir hlekkir', eftir: daudir, undir: 'tenglar sem svara ekki', skyr: 'Hlekkir á skjöl sem svara ekki lengur — þarf að endurtengja' } : null;
+    const radad = B.concat(dl ? [dl] : []).sort((a, b) => (b.eftir || 0) - (a.eftir || 0));
     const hlutar = radad.filter(b => b.eftir > 0).map(b => ({ n: b.eftir, kl: KL_BRAUT[b.key].kl, led: KL_BRAUT[b.key].led, t: b.heiti }));
-    if (fin(daudir) && daudir > 0) hlutar.push({ n: daudir, kl: KL_BRAUT.daudir.kl, led: KL_BRAUT.daudir.led, t: 'Dauðir hlekkir' });
 
     const hero = '<div class="yr-lbf"><span class="yr-lbh">Að klára kerfið<em>vegið yfirlit</em></span>' +
       brunnur(bogi(pct, plit, pct == null ? '—' : Math.round(pct * 100) + '<small>%</small>', 'fyllt'),
@@ -417,7 +431,20 @@
       (hlutar.length ? '<span class="yr-lyf">Hvaðan það sem eftir er kemur</span>' + stafli(hlutar, 'Atriði eftir að fylla inn, eftir uppruna') +
         skyring(hlutar.map(x => ({ led: x.led, t: x.t, n: x.n }))) : '') + '</div>';
 
-    const brautLina = b => framv(b.heiti, b.bu, b.alls, b.heiti + ': ' + tala(b.bu) + ' af ' + tala(b.alls) + ' komið · ' + tala(b.eftir) + ' eftir að fylla inn');
+    // lína: [heiti + aukalína „búið af heild"] · stika (búið, aldrei > 100 %) · „N eftir" — talan sem sést er alltaf það sem EFTIR er
+    const brautLina = b => {
+      const hefurHeild = fin(b.alls) && b.alls > 0;
+      const undir = b.undir || (hefurHeild ? tala(b.bu) + ' af ' + tala(b.alls) + ' ' + (b.ein || 'komið') : '');
+      const titill = b.heiti + ': ' + tala(b.eftir) + ' eftir að fylla inn' + (hefurHeild ? ' · ' + tala(b.bu) + ' af ' + tala(b.alls) + ' búið' : '') + (b.skyr ? ' · ' + b.skyr : '');
+      const fyllt = hefurHeild && b.eftir <= 0;
+      const stika = hefurHeild
+        ? '<span class="yr-bar' + (fyllt ? ' yr-bar-gr' : '') + '"><i style="width:' + Math.min(100, Math.round(b.bu / b.alls * 100)) + '%"></i></span>'
+        : '<span class="yr-bar"></span>';
+      // <strong>/<em> í stað <span>/<small>: global regla í appinu (.muted, small → #3a4250 !important) gerði aukalínuna ólæsilega á navy,
+      // og Stílstjóra-reglan `div > div:nth-of-type(1) > div:nth-of-type(1) > span:nth-of-type(1){font-size:14px !important}` stækkaði fyrsta heiti listans.
+      return '<div class="yr-fv yr-fe" title="' + esc(titill) + '"><strong class="yr-fe-l">' + esc(b.heiti) + (undir ? '<em class="yr-fe-u">' + esc(undir) + '</em>' : '') + '</strong>' + stika +
+        '<b>' + (b.eftir > 0 ? tala(b.eftir) + '<em class="yr-fe-e"> eftir</em>' : '<em class="yr-fe-e">búið</em>') + '</b></div>';
+    };
     const listi = '<div class="yr-lbf"><span class="yr-lbh">Brautirnar<em>mest eftir efst</em></span>' +
       '<div class="yr-fvs yr-fvs-l">' + radad.map(brautLina).join('') + '</div></div>';
 
@@ -436,12 +463,19 @@
       const SA = A.reduce((s, x) => s + (x.stolpi_alls || 0), 0);                                          // Stólpi alls (incl. kredit) = 5095
       const SG = A.reduce((s, x) => s + (x.stolpi_stadgreitt || 0), 0);                                    // Staðgreitt-búðarsölur í Stólpa alls = 1308
       const KKin = A.reduce((s, x) => s + (x.kerfi_reikn || 0), 0);                                        // alls í kerfinu (incl. nýir) = 2808
-      const KK = A.reduce((s, x) => s + Math.min(x.kerfi_reikn || 0, x.stolpi_alls || 0), 0);              // komið inn AF STÓLPA (þakað) = 2522
-      const NY = Math.max(0, KKin - KK);                                                                   // nýir í kerfinu, aldrei í Stólpa (2026) = 286
-      const EFTIR = A.reduce((s, x) => s + Math.max(0, (x.stolpi_alls || 0) - (x.kerfi_reikn || 0)), 0);   // eftir í Stólpa = 2573
-      const EFTIRbud = A.reduce((s, x) => s + Math.max(0, (x.stolpi_stadgreitt || 0) - (x.k_bud || 0)), 0); // þar af búðarsölur (sleppum) = 889
-      const EFTIRthj = Math.max(0, EFTIR - EFTIRbud);                                                      // ÁÆTLUN (ofmat, aðeins varaleið): 1684
-      const FL = stolpiFlokkun(A);                                                                         // raunveruleg flokkun: { thj, bud, ofl, oflAr } eða null
+      const KKtal = A.reduce((s, x) => s + Math.min(x.kerfi_reikn || 0, x.stolpi_alls || 0), 0);           // komið inn AF STÓLPA (fjöldi á móti fjölda, þakað per ár) — varaleið
+      const NYar = A.filter(x => (x.kerfi_reikn || 0) > (x.stolpi_alls || 0)).map(x => String(x.ar));      // ár þar sem kerfið hefur fleiri reikninga en Stólpi
+      const NY = A.reduce((s, x) => s + Math.max(0, (x.kerfi_reikn || 0) - (x.stolpi_alls || 0)), 0);      // reikningar í kerfinu sem eru ekki úr Stólpa (2025–2026: 1.903)
+      const EFTIRtal = A.reduce((s, x) => s + Math.max(0, (x.stolpi_alls || 0) - (x.kerfi_reikn || 0)), 0); // eftir í Stólpa á móti fjölda — varaleið
+      const EFTIRbud = A.reduce((s, x) => s + Math.max(0, (x.stolpi_stadgreitt || 0) - (x.k_bud || 0)), 0); // þar af búðarsölur (sleppum) — varaleið
+      const FL = stolpiFlokkun(A);                                                                         // raunveruleg flokkun: { thj, bud, ofl, oflAr, utan } eða null
+      // 19.12.2026 (Agnar: „tölur skrítnar á yfirliti"): með flokkuninni leggst „komið inn" + „eftir" á Stólpa alls og „eftir" er það sem
+      // er EKKI í kerfinu (1.860, allt búðarsölur → sleppum) — áður 3.493 + 1.602 (fjöldi á móti fjölda, þar sem kerfið á líka reikninga
+      // sem aldrei voru í Stólpa) með 1.860 búðarsölur „sleppum" í sömu línu, sem er meira en „eftir".
+      const EFTIR = FL ? FL.utan + FL.ofl : EFTIRtal;
+      const KK = FL ? Math.max(0, SA - EFTIR) : KKtal;
+      const EFTIRthj = Math.max(0, EFTIRtal - EFTIRbud);                                                   // ÁÆTLUN (ofmat, aðeins varaleið)
+      const NYtxt = NYar.length ? ' (' + NYar.join(', ') + ')' : '';
       const uU = A.reduce((s, x) => s + (x.k_uttekt || 0), 0);           // slökkvitækjaþjónusta (úttekt)
       const uB = A.reduce((s, x) => s + (x.k_brunak || 0), 0);           // brunakerfisþjónusta
       const uD = A.reduce((s, x) => s + (x.k_bud || 0), 0);              // búðarsölur
@@ -452,7 +486,7 @@
         { n: uB, kl: 'yr-s-b2', t: 'Brunakerfisþjónusta' },
         { n: uD, kl: 'yr-s-am', t: 'Búðarsölur' },
         { n: uO, kl: 'yr-s-gy', t: 'Óvíst' },
-      ], 'Í kerfinu eftir þjónustutegund — alls ' + tala(KKin) + ' (þ.m.t. ' + tala(NY) + ' nýir 2026)');
+      ], 'Í kerfinu eftir þjónustutegund — alls ' + tala(KKin) + (NY ? ' (þar af ' + tala(NY) + ' sem eru ekki úr Stólpa' + NYtxt + ')' : ''));
       // Eftir ári — ÞRÍSKIPT (Agnar 17.–18.12.2026, beiðni #136–145): slökkvitæki, brunakerfi og búðarsala
       // hvor í sínu lagi, tengt/alls INNAN hvors flokks — aldrei >100 %.
       // #145 (Agnar: „það vantar ennþá tengdar skýrslur f 2026, svo getur ekki verið 100%"): #144 notaði
@@ -477,16 +511,16 @@
                 '<span class="yr-kp yr-ks" title="Búðarsölur (engin Akstur/Skýrslugerð-lína, líka á raunkennitölu) sem eru ekki í kerfinu — á ekki að tengja (Agnar 11.12.2026)">' + tala(FL.bud) + ' búðarsölur — sleppum</span>' +
                 (FL.ofl ? '<span class="yr-kp yr-ks" title="Stólpa-reikningar ' + esc(FL.oflAr.join(', ')) + ' sem flokkunin hefur ekki lesið enn — óvíst hvort þeir eru úttektir eða búðarsölur">' + tala(FL.ofl) + ' óflokkað ' + esc(FL.oflAr.join(', ')) + '</span>' : '')
               : '<span class="yr-kp yr-ks" title="ÁÆTLUN (flokkunin náðist ekki): allt ekki-staðgreitt talið þjónusta — ofmetur verkið, flest er búðarsala á kennitölu">áætlað: ' + tala(EFTIRthj) + ' þjónusta · ' + tala(EFTIRbud) + ' búðarsala</span>') +
-            (NY ? '<span class="yr-kp yr-g" title="Reikningar 2026 búnir til beint í kerfinu — voru aldrei í Stólpa, því gat 2026 litið út fyrir að vera yfir 100%">+' + tala(NY) + ' nýir 2026 í kerfinu</span>' : '') +
+            (NY ? '<span class="yr-kp yr-g" title="Reikningar í kerfinu umfram Stólpa' + esc(NYtxt) + ' — búnir til beint í kerfinu og voru aldrei í Stólpa. Ekki taldir með í „komið inn“, því annars færi talan yfir 100%">+' + tala(NY) + ' í kerfinu umfram Stólpa</span>' : '') +
             (fin(daudir) ? '<span class="yr-kp ' + (daudir ? 'yr-r' : 'yr-g') + '" title="Hlekkir á skjöl sem svara ekki lengur — þarf að endurtengja">' + (daudir ? tala(daudir) + ' dauðir hlekkir' : 'engir dauðir hlekkir') + '</span>' : '')) +
           '<span class="yr-lyf">Í kerfinu eftir þjónustutegund</span>' + teg +
           skyring([{ led: 'gr', t: 'Slökkvitæki', n: uU }, { led: 'bl', t: 'Brunakerfi', n: uB }, { led: 'am', t: 'Búðarsala', n: uD }, { led: 'gy', t: 'Óvíst', n: uO }]) +
           '</div>' +
           '<div class="yr-lbf"><span class="yr-lbh">Eftir ári<em>þjónusta og búðarsala hvor í sínu lagi</em></span><div class="yr-fvs yr-fvs-w">' + fv + '</div></div></div>',
         led(rlit) + '100%-línan = reikningar úr Stólpa (' + tala(SA) + ') · komið inn ' + tala(KK) + ' · eftir ' + tala(EFTIR) +
-          (FL ? ' — að mestu búðarsölur (' + tala(FL.bud) + ', sleppum); úttektir eftir: ' + tala(FL.thj) + (FL.ofl ? ' · ' + tala(FL.ofl) + ' óflokkað ' + esc(FL.oflAr.join(', ')) : '') + ' · úttekt = lína Akstur eða Skýrslugerð'
+          (FL ? ' — þar af búðarsölur ' + tala(FL.bud) + ' (sleppum); úttektir komnar inn en án staðar: ' + tala(FL.thj) + (FL.ofl ? ' · ' + tala(FL.ofl) + ' óflokkað ' + esc(FL.oflAr.join(', ')) : '') + ' · úttekt = lína Akstur eða Skýrslugerð'
               : ' (áætlað ' + tala(EFTIRthj) + ' þjónusta + ' + tala(EFTIRbud) + ' búðarsölur — flokkun náðist ekki)') +
-          ' · 2026: ' + tala(NY) + ' búnir til beint í kerfinu' +
+          (NY ? ' · auk þess ' + tala(NY) + ' í kerfinu umfram Stólpa' + esc(NYtxt) : '') +
         '<a class="yr-lnk" href="' + BHS + '/#gagnagrunnur" target="_blank" rel="noopener">Opna Gagnagrunn ↗</a>', { ic: 'kvittun' }) + '</div>';
     }
     // 17.12.2026 (Agnar: „aðeins meira töff og skipulagt"): þrjú síðustu kortin eru stuðningsgögn (kúnnaminni,
@@ -821,7 +855,13 @@
       // 13.12.2026: „Gamalt eða úrelt" stendur efst í Gögnum — allt sést (brotnar í línur, ekkert dofnar út)
       '.yr-lf{padding-bottom:10px}.yr-lf .yr-fl{height:auto;min-height:44px;padding-top:6px;padding-bottom:6px}.yr-lf .yr-rail{flex-wrap:wrap;overflow:visible;-webkit-mask-image:none;mask-image:none}',
       '.yr-fvs-l .yr-fv{grid-template-columns:clamp(112px,36%,168px) minmax(0,1fr) 66px}.yr-fvs-l .yr-fv>span:first-child{white-space:normal;overflow-wrap:anywhere;line-height:1.25}',
-      '.yr-fvs-w .yr-fv{grid-template-columns:44px minmax(0,1fr) 112px}',
+      // 19.12.2026: „↳ brunakerfi" / „↳ búð" brotnaði í tvær línur í 44 px dálki → 84 px
+      '.yr-fvs-w .yr-fv{grid-template-columns:84px minmax(0,1fr) 112px}',
+      // global regla í appinu (.muted, small → #3a4250 !important) gerði einingarorðin við stóru tölurnar („atriði eftir", „reikningar eftir í Stólpa") og „/ 334" ólæsileg á navy
+      '.yr-fr .yr-kn small,.yr-fr .yr-fv small{color:#c6d4ea !important}.yr-fr .yr-kn small{white-space:normal}',
+      // Brautirnar (Klára): heiti + aukalína „búið af heild" til vinstri, „N eftir" til hægri (19.12.2026)
+      '.yr-fvs-l .yr-fv.yr-fe{grid-template-columns:clamp(124px,40%,196px) minmax(0,1fr) 78px}.yr-fe-l{font-weight:500;font-size:12px;line-height:1.25;color:#e3ecf9;white-space:normal;overflow-wrap:anywhere}',
+      '.yr-fe-u{display:block;margin-top:2px;font-style:normal;font-weight:400;font-size:11px;line-height:1.3;color:#c6d4ea}.yr-fe-e{font-style:normal;font-weight:500;font-size:11px;color:#c6d4ea}',
       '.yr-lb2.yr-lb3{grid-template-columns:repeat(3,minmax(0,1fr))}',
       '@container yr (max-width: 1150px){.yr-lb2.yr-lb3{grid-template-columns:repeat(2,minmax(0,1fr))}}',
       '@container yr (max-width: 760px){.yr-lb2.yr-lb3{grid-template-columns:minmax(0,1fr)}}',

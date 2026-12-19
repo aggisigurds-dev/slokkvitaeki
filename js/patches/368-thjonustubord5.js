@@ -1831,7 +1831,15 @@
       '@container t5 (max-width: 760px){.layout.selh .rail.right{display:none}}',
       '@container main (min-width: 1500px){.board{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto;grid-template-areas:"master mine sel"}}',
       // Mjór dálkur (hliðardálkur á breiðum skjá eða sími): vikan sem listi, eitt spjald í röð.
-      '@container rail (max-width: 560px){.week{display:flex;flex-direction:column;gap:6px;padding:10px 12px}.day{flex-direction:row;align-items:flex-start;gap:10px}.dh{flex:0 0 100px}.djobs{flex:1}' +
+      // 19.12.2026 (Agnar, skjáskot af Dagskrá í síma á 65 %: sjö dálkar í ~115 px, „+ Bæta við" ofan á dagsetningunum og
+      // textinn brotinn eitt orð í línu): vikulistinn byrjar nú við 900 px (áður 560 — síminn á 65 % er ~590 px og slapp því
+      // framhjá). Dagur = fyrirsögn efst (dagur til vinstri, „+" 44 px til hægri), verkin og nótan í fullri breidd undir.
+      // Raðirnar eru með .week .day … (0,4,x) svo þemun (507/535 setja .dplus/.day með meiri sértækni) víki ekki þessu fyrir sér.
+      '@container rail (max-width: 900px){.week{display:flex;flex-direction:column;gap:6px;padding:10px 12px}' +
+        '.week .day{flex-direction:column;align-items:stretch;gap:4px;min-height:0}' +
+        '.week .day .dh{flex:none;min-height:44px;gap:8px}.week .day .dlink{min-height:44px;align-items:center}' +
+        '.week .day .dh button.dplus{width:auto;min-width:44px;height:44px;padding:0 12px;white-space:nowrap}.week .day .djobs{flex:none}}',
+      '@container rail (max-width: 560px){' +
         '.cards{grid-template-columns:minmax(0,1fr)}.lrow{grid-template-columns:44px minmax(0,1fr)}' +
         '.lrow .btn,.lrow .lock,.lrow .tag,.lrow .lakt,.lrow .akacts{grid-column:2;justify-self:start}.lrow .lakt{justify-content:flex-start}}',
       // 03.11.2026 (útlitsúttekt): .modgrid er 60 dálkar með 14 px bili → 59 × 14 = 826 px lágmarksbreidd þótt dálkarnir sjálfir séu minmax(0,1fr).
@@ -3853,7 +3861,7 @@
     const hefurEfni = d => d.jobs.length > 0 || String(S.dnDrog[eigD + '|' + d.key] != null ? S.dnDrog[eigD + '|' + d.key] : dagNota(eigD, d.key)).trim() !== '';
     const mjor = d => !d.today && (d.wd === 0 || d.wd === 6) && !hefurEfni(d);   // dagurinn í dag mjókkar aldrei (rýni 21.11)
     const mjoir = days.some(d => !mjor(d) && hefurEfni(d)) ? days.map(mjor) : days.map(() => false);
-    const vikuDalkar = mjoir.some(Boolean) ? ' style="grid-template-columns:' + mjoir.map(x => x ? 'minmax(84px,.55fr)' : 'minmax(0,1fr)').join(' ') + '"' : '';
+    const vikuDalkar = mjoir.some(Boolean) ? ' style="grid-template-columns:' + mjoir.map(x => x ? 'minmax(116px,.55fr)' : 'minmax(0,1fr)').join(' ') + '"' : '';
     const body = '<div class="week"' + vikuDalkar + '>' + days.map((d, i) =>
       '<div class="day' + (d.today ? ' today' : '') + (mjoir[i] ? ' mjor' : '') + '">' +
         '<div class="dh"><button type="button" class="dlink" data-t5="mod-open" data-m="dagskra" aria-label="' + d.d + ' ' + d.n + '., ' + d.jobs.length + ' verk">' +
