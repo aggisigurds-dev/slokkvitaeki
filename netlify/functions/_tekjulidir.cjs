@@ -245,4 +245,4 @@ const SKILGREINING = {
   flokkar: 'Flokkun: 05 Brunakerfi (öll salan) · 16 Úðaslökkvikerfi (öll salan) · 01 Yfirferð · 02 Hleðsla · 03 Ný slökkvitæki úr vörulista · 04 Ný án vörutengingar · 06 Skýrslugerð · 07 CO₂ · 08 Akstur · 09 Vinna/uppsetning/ráðgjöf · 10 Reykskynjarar · 11 Skilti og skoðunarmiðar · 12 Leiga · 13 Eldvarnarvörur/festingar/varahlutir · 14 Skoðun slökkvikerfa · 15 Smávörur/annað.',
 };
 
-module.exports = { SKILGREINING, FLOKKAR, HOPAR, FL_HEITI, FL_HOPUR, SOLUTEGUNDIR, flokkaLinu, heitiLinu, vorurKort, solulinaVara, tekjulidir, toppFlokkar };
+module.exports = { SKILGREINING, FLOKKAR, HOPAR, FL_HEITI, FL_HOPUR, SOLUTEGUNDIR, TEGUND_UR_VT, TAEKJAFLOKKAR, flokkaLinu, heitiLinu, vorurKort, solulinaVara, tekjulidir, toppFlokkar };

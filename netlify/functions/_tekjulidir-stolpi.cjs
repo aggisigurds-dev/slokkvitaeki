@@ -11,10 +11,27 @@
 // áætluð: hún er `reikningslinur.upphaed`, þegar sannreynt af hleðsluáætlun (fjöldi × verð × afsláttur = upphæð,
 // summa með vsk = „Til greiðslu" á PDF-inu — reikningur sem stemmir ekki er ekki notaður sem heimild, sjá view-ið).
 //
-// FYRIRVARI (ekki villa — engin fjárhæð tapast, aðeins fín-flokkunin er grófari): Stólpa-línur eru ALDREI paraðar
-// við vörulista appsins (engin samsvörun til), svo „03 Ný slökkvitæki" og „10 Reykskynjarar" nást ekki úr þessum
-// mánuðum — ný sala lendir í „04 Ný slökkvitæki (án vörutengingar)", ný reykskynjarasala og ótextagreind vara í
-// „15 Smávörur og annað". Sama regla og gildir nú þegar fyrir ALLAR ótengdar línur í flokkaLinu().
+// 19.12.2026 (Agnar: „farðu yfir ótengt og reyndu setja allt á réttan stað, eða sirka réttan stað" + „fylla
+// sundurliðunina svo hún passi við heildarsölu" — skjáskot af Rekstrarskýrslunni sýndi „04 Ný slökkvitæki (án
+// vörutengingar)" með aðeins 44 stk fyrir ALLT árið, þótt Stólpi einn og sér seldi 340 ný tæki jan.–maí; og
+// „Eftir söluflokkun" sýndi nær alla Stólpa-krónuna í „Annað"): TVÆR lagfæringar ofan á upprunalegu útgáfuna —
+//   (1) vidskiptategund á reiknings-stigi er núna mæld á sama hátt og brunaholf/netlify/functions/bokhald-
+//       stolpi.cjs gerir (sama regla, tvö repó — ekki hægt að deila kóða milli þeirra): staðgreitt kt (9999999999)
+//       → 'bud'; lína með orðinu "brunakerfi" → 'brunakerfi' (ÖLL salan, sama og vt='brunakerfi' gerir nú þegar í
+//       flokkaLinu); annars lína með Akstur/Skýrslugerð → 'uttekt' (staðfest regla Agnars: úttektarreikningur ber
+//       ALLTAF eina af þessum línum); annars null (óflokkað — engin þvinguð gisk). Áður var þetta alltaf 'annad'
+//       því tegund_solu-dálkurinn í mv_tekjulidir_stolpi_linur er núna alltaf 'oflokkad' (join sem gaf 'kerfi'/
+//       'uttekt' var fjarlægt 13.12.2026 vegna statement timeout, aldrei endurvakið).
+//   (2) „nýtt"-línur (ný tæki) fá núna týpuna sína greinda af texta — stolpiVara() — og send sem SAMSETT vara-
+//       hlutur (flokkur+nafn) í gegnum flokkaLinu(l, vt, vara), nákvæmlega eins og alvöru sölulína með
+//       vörutengingu. Slökkvitæki-týpur (Duft/Léttvatn/CO₂/ABF) lenda því í „03 Ný slökkvitæki (vörulisti)" en
+//       ekki „04 (án vörutengingar)"; reykskynjarar (10), skilti (11) og eldvarnarteppi/skyndihjálp (13) sleppa
+//       úr 04 á sama hátt þótt þau beri líka thjonusta='nytt'. Fyrirvari stendur: hrein textaleit á Stólpa-
+//       orðalagi þessa tímabils (sama regla og bokhald-stolpi.cjs notar) — týpa sem finnst ekki fellur áfram í
+//       04, sem er áfram rétt heimkynni fyrir raunverulega ótengjanlegt nýtt tæki (t.d. Kolsýrukútur, stakt).
+//   Einnig: STYKKJAFJÖLDI (stk) var alls ekki talinn fyrir Stólpa-línur áður (aðeins krónur) — tekjulidirStolpi()
+//   skilar núna líka `flokkarStk` (heildarfjöldi stk per flokkur, taekjaflokkar einir) og sameinaStolpa() leggur
+//   hann við `f.stk` sem tekjulidir() reiknaði úr `solur`.
 //
 // AF HVERJU EKKI BARA SKEYTT VIÐ g.solur (reynt fyrst, 13.12.2026): hvert ógreint "fyrir maí" í _unnid-sl.cjs
 // er hart sett í fötuna "fyrir_yfirtoku" óháð heimild (lína 243: `if (m < T.SL_FRA) { annad.fyrir_yfirtoku_kr…}`)
@@ -29,13 +46,60 @@ const TL = require('./_tekjulidir.cjs');
 // 7s-tímamörkin sem allir aðrir lestrar hér fá — endurnotkun fær þau sjálfkrafa, engin tvöföld útfærsla.
 const { sb, timeoutInit } = require('./_sl-lestur.cjs');
 
-// Sama forskeyti-regla og flokkaLinu (_tekjulidir.cjs) þekkir nú þegar fyrir alvöru sölulínur — sjá þar.
+// Sama Stólpa-tímabil og mv_tekjulidir_stolpi_linur er afmarkað við (brunaholf/sql/2026-12-14_mv_tekjulidir_stolpi_linur.sql)
+// — notað hér aðeins til að sækja kt10 á sömu reikninga, ekki til að endursíu línulesturinn. Breyta báðum saman.
+const STOLPI_FRA = '2026-01-01', STOLPI_TIL = '2026-05-01';
+// Sömu mynstur og brunaholf/netlify/functions/bokhald-stolpi.cjs notar (flokka()) — tvö repó, ein regla, enginn
+// sameiginlegur kóði mögulegur milli þeirra. Haldast í hendur: breytist annað skjalið breytist hitt.
+const BRUNAKERFI_MYNSTUR = /brunakerfi/i;
+const UTTEKT_MYNSTUR = /akstur|sk[yý]rslugerð|sk[yý]rslugerd/i;
+
+// ── vidskiptategund á reiknings-stigi (= bokhald-stolpi.cjs flokka(), endurnefnt í þennan orðaforða) ──────────
+// Skilar null/'bud'/'brunakerfi'/'uttekt' — ALDREI 'annad' hér (það er TEGUND_UR_VT-fallback, ekki þessi regla).
+function reikningsTegund(kt10, linur) {
+  if (String(kt10 || '').replace(/\D/g, '') === '9999999999') return 'bud';
+  const ls = linur || [];
+  if (ls.some((l) => BRUNAKERFI_MYNSTUR.test(String(l.lysing || '')))) return 'brunakerfi';
+  if (ls.some((l) => UTTEKT_MYNSTUR.test(String(l.lysing || '')))) return 'uttekt';
+  return null;
+}
+
+// ── „nýtt"-línur: greina týpu af texta svo þær fái vöru-flokk (vf) í stað þess að falla í 04 „án vörutengingar" ──
+// Hvert mynstur: [regex á lysing, { flokkur, nafn }]. Fyrsta sem passar ræður. Heiti miðar við raunveruleg nöfn í
+// `vorur` þegar til (sannreynt 19.12.2026) svo „topp"-listinn í 03 beri sömu nöfn og alvöru vörulistasölur.
+const TAEKJA_MYNSTUR = [
+  [/^slökkvitæki léttvatn 6 ?ltr/i, { flokkur: 'Slökkvitæki', nafn: 'Léttvatn 6 kg. AB Slökkvitæki' }],
+  [/léttvatnsstæki 6ltr/i, { flokkur: 'Slökkvitæki', nafn: 'Léttvatn 6 kg. AB Slökkvitæki' }],
+  [/^slökkvitæki abf/i, { flokkur: 'Slökkvitæki', nafn: 'ABF 6 l. Slökkvitæki' }],
+  [/^slökkvitæki duft 6 ?kg/i, { flokkur: 'Slökkvitæki', nafn: 'Duft 6 kg. ABC Slökkvitæki' }],
+  [/^slökkvitæki duft 2 ?kg/i, { flokkur: 'Slökkvitæki', nafn: 'Duft 2 kg. ABC Slökkvitæki' }],
+  [/^slökkvitæki co2 2 ?kg/i, { flokkur: 'Slökkvitæki', nafn: 'CO₂ 2 kg. Slökkvitæki' }],
+  [/^slökkvitæki co2 5 ?kg/i, { flokkur: 'Slökkvitæki', nafn: 'CO₂ 5 kg. Slökkvitæki' }],
+  [/^reykskynjari mini/i, { flokkur: 'Skynjarar og rafhlöður', nafn: 'Reykskynjari MINI' }],
+  [/^reykskynjarar? samtengd/i, { flokkur: 'Skynjarar og rafhlöður', nafn: 'Reykskynjari samtengdur' }],
+  [/^reykskynjari/i, { flokkur: 'Skynjarar og rafhlöður', nafn: 'Reykskynjari optískur' }],
+  [/^eldvarnarteppi/i, { flokkur: 'Eldvarnir', nafn: 'Eldvarnarteppi' }],
+  [/^skilti/i, { flokkur: 'Skilti, ljós og miðar', nafn: null }],   // nafn:null → heitiLinu notar hreinsaðan línutexta sjálfan
+  [/^skyndihjálparpúði/i, { flokkur: 'Sjúkratöskur', nafn: 'Skyndihjálparpúði' }],
+];
+function stolpiVara(lysing) {
+  const d = String(lysing || '').trim();
+  for (const [re, v] of TAEKJA_MYNSTUR) if (re.test(d)) return v.nafn ? v : { flokkur: v.flokkur, nafn: d };
+  return null;   // óþekkt týpa — fellur í 04 „án vörutengingar" (sjá stolpiDesc), sem er rétt heimkynni fyrir hana
+}
+
+// Sama forskeyti-regla og flokkaLinu (_tekjulidir.cjs) þekkir nú þegar fyrir alvöru sölulínur — sjá þar. Fyrir
+// 'nytt' reynir stolpiVara() fyrst að greina týpu (→ engin forskeyti, flokkaLinu notar vf-ið sem fylgir línunni í
+// staðinn); aðeins óþekkt týpa fær gamla „Nýtt · " forskeytið og lendir í 04.
 function stolpiDesc(l) {
   const lysing = String(l.lysing || '').trim();
   if (l.thjonusta === 'yfirferd') return 'Yfirferð · ' + lysing.replace(/^yfirferð\s*/i, '');
   if (l.thjonusta === 'hledsla') return 'Hleðsla · ' + lysing.replace(/^hleðsla\s*/i, '');
-  if (l.thjonusta === 'nytt') return 'Nýtt · ' + lysing.replace(/^slökkvitæki\s*/i, '');
-  return lysing;   // Akstur, Skýrslugerð, Skilti, Leiga, O-hringur o.fl. — lysing sjálf passar núverandi reglur
+  if (l.thjonusta === 'nytt') {
+    if (stolpiVara(lysing)) return lysing;   // vf-ið sem fylgir (sjá stolpiSynduSolur) ber flokkunina, enginn forskeyta-gríma
+    return 'Nýtt · ' + lysing.replace(/^slökkvitæki\s*/i, '');
+  }
+  return lysing;   // Akstur, Skýrslugerð, Skilti (ekki 'nytt'), Leiga, O-hringur o.fl. — lysing sjálf passar núverandi reglur
 }
 
 // → [{ id, status, credit_of:null, vidskiptategund, upphaed_an_vsk, created_at, linur, … }] — sama snið og `solur`,
@@ -49,27 +113,32 @@ function stolpiDesc(l) {
 // `select public.refresh_tekjulidir_stolpi();`. EIN afmörkuð sókn, ekki síðuskipt: `reikn_nr` er EKKI
 // einkvæmt (margar línur per reikningur) — limit/offset-síðuskipting á þeim dálki væri ótraust ef viewið
 // breyttist milli síðna. Eitt, nógu stórt limit sneiðir þá áhættu af.
+// kt10 (19.12.2026): sér, lítil sókn beint á stolpi_reikningar (612 raðir á tímabilinu, hröð) — mv-ið sjálft ber
+// enga kennitölu. Samhliða lestur, ekki röð: sama ástæða og hin tvö samhliða köllin í tekjulidir.cjs lesa().
 async function stolpiSynduSolur() {
-  const rows = await sb('mv_tekjulidir_stolpi_linur?select=reikn_nr,dags,lysing,magn,einingaverd,upphaed,vorunumer,thjonusta,tegund,tegund_solu&order=reikn_nr.asc&limit=20000', timeoutInit(7000));
+  const init = timeoutInit(7000);
+  const [rows, hausar] = await Promise.all([
+    sb('mv_tekjulidir_stolpi_linur?select=reikn_nr,dags,lysing,magn,einingaverd,upphaed,vorunumer,thjonusta,tegund,tegund_solu&order=reikn_nr.asc&limit=20000', init),
+    sb(`stolpi_reikningar?select=reikn_nr,kt10&tegund=eq.reikningur&dags=gte.${STOLPI_FRA}&dags=lt.${STOLPI_TIL}&limit=2000`, init),
+  ]);
+  const kt10Map = new Map();
+  for (const h of hausar || []) kt10Map.set(String(h.reikn_nr || '').replace(/\D/g, ''), h.kt10);
   const perReikn = new Map();
   for (const r of rows) {
-    if (!perReikn.has(r.reikn_nr)) perReikn.set(r.reikn_nr, { dags: r.dags, tegund_solu: r.tegund_solu, linur: [] });
+    if (!perReikn.has(r.reikn_nr)) perReikn.set(r.reikn_nr, { dags: r.dags, linur: [] });
+    const vara = r.thjonusta === 'nytt' ? stolpiVara(r.lysing) : null;
     perReikn.get(r.reikn_nr).linur.push({
       desc: stolpiDesc(r), qty: Number(r.magn) || 1, unit_price_ex_vat: Number(r.einingaverd) || 0, product_id: null,
-      upphaed: Number(r.upphaed) || 0,
+      upphaed: Number(r.upphaed) || 0, lysing: r.lysing, vara,
     });
   }
   const ut = [];
   for (const [reikn_nr, g] of perReikn) {
     const upphaed_an_vsk = g.linur.reduce((a, l) => a + l.upphaed, 0);
-    // Brunakerfi-þvingunin hér (vidskiptategund:'brunakerfi' → öll salan í 05) er ÓVIRK EINS OG STENDUR:
-    // v_tekjulidir_stolpi_linur (brunaholf) var einfaldað 13.12.2026 (fjarlægði join á v_stolpi_tegund, sem
-    // olli statement timeout) og skilar nú alltaf tegund_solu='oflokkad', svo greinin hér að neðan slær aldrei
-    // til. Línurnar flokka sig því núna aðeins eftir eigin texta (stolpiDesc → flokkaLinu), sem er nákvæmt fyrir
-    // heildartöluna en grófara fyrir þessa einu undirtegund — sjá fyrirvarann efst í skránni.
+    const kt10 = kt10Map.get(String(reikn_nr).replace(/\D/g, ''));
     ut.push({
       id: 'stolpi-' + reikn_nr, num: null, status: 'final', credit_of: null, is_credit: upphaed_an_vsk < 0,
-      vidskiptategund: g.tegund_solu === 'kerfi' ? 'brunakerfi' : null,
+      vidskiptategund: reikningsTegund(kt10, g.linur),
       upphaed_an_vsk, created_at: g.dags + 'T00:00:00Z', paid_at: null, greitt_med: null,
       customer_base_id: null, customer_id: null, linur: g.linur,
     });
@@ -77,13 +146,13 @@ async function stolpiSynduSolur() {
   return ut;
 }
 
-// Flokkar Stólpa-sýndarsölurnar BEINT (ekki gegnum _unnid-sl.cjs — sjá skýringuna efst) og skilar kr. per flokkur
-// og sölutegund, hvort tveggja eftir mánuði. Sama afsláttar-dreifing og flokkaLinu-forgangsröð og alvöru sölur
-// (_tekjulidir.cjs: summa = Σ qty×verð, lína fær (qty×verð×san)/summa) — bara engin verkstæðis-/skoðunarmánaðar-
-// tilfærsla, því Stólpa-reikningur er þegar lokaður reikningur á þekktum degi.
-const TEGUND_UR_VT_STOLPI = { brunakerfi: 'brunakerfi' };    // aðeins kerfi-þvingunin hér; annars 'annad' eins og appið
+// Flokkar Stólpa-sýndarsölurnar BEINT (ekki gegnum _unnid-sl.cjs — sjá skýringuna efst) og skilar kr. OG stk. per
+// flokkur og sölutegund, hvort tveggja eftir mánuði (kr) eða samtals (stk — sama og tekjulidir() gerir fyrir alvöru
+// sölur: stk er ekki sundurliðað eftir mánuði í úttakinu, aðeins krónur). Sama afsláttar-dreifing og flokkaLinu-
+// forgangsröð og alvöru sölur (_tekjulidir.cjs: summa = Σ qty×verð, lína fær (qty×verð×san)/summa) — bara engin
+// verkstæðis-/skoðunarmánaðar-tilfærsla, því Stólpa-reikningur er þegar lokaður reikningur á þekktum degi.
 function tekjulidirStolpi(stolpiSolur) {
-  const flokkar = {}, tegundir = {};
+  const flokkar = {}, flokkarStk = {}, tegundir = {};
   let heild = 0;
   for (const s of stolpiSolur || []) {
     const san = Number(s.upphaed_an_vsk) || 0;
@@ -93,23 +162,26 @@ function tekjulidirStolpi(stolpiSolur) {
     const vt = s.vidskiptategund;
     const linur = Array.isArray(s.linur) ? s.linur : [];
     const summa = linur.reduce((a, l) => a + (Number(l.qty != null ? l.qty : 1) || 0) * (Number(l.unit_price_ex_vat) || 0), 0);
-    const leggja = (id, v) => { const f = flokkar[id] = flokkar[id] || {}; f[man] = (f[man] || 0) + v; };
+    const leggja = (id, v, q) => {
+      const f = flokkar[id] = flokkar[id] || {}; f[man] = (f[man] || 0) + v;
+      if (TL.TAEKJAFLOKKAR.has(id)) flokkarStk[id] = (flokkarStk[id] || 0) + q;
+    };
     if (summa !== 0 && linur.length) {
       for (const l of linur) {
         const q = Number(l.qty != null ? l.qty : 1) || 0, p = Number(l.unit_price_ex_vat) || 0;
-        leggja(TL.flokkaLinu(l, vt, null), (q * p * san) / summa);
+        leggja(TL.flokkaLinu(l, vt, l.vara || null), (q * p * san) / summa, q);
       }
     } else if (san !== 0) {
-      leggja(TL.flokkaLinu({}, vt, null), san);
+      leggja(TL.flokkaLinu({}, vt, null), san, 0);
     }
-    const tg = TEGUND_UR_VT_STOLPI[vt] || 'annad';
+    const tg = TL.TEGUND_UR_VT[vt] || 'annad';
     const t = tegundir[tg] = tegundir[tg] || {}; t[man] = (t[man] || 0) + san;
   }
-  return { flokkar, tegundir, heild };
+  return { flokkar, flokkarStk, tegundir, heild };
 }
 
 // Leggur tekjulidirStolpi()-niðurstöðu OFAN Á alvöru-útkomu TL.tekjulidir() — nýir mánuðir bætast við, flokkar/hópar/
-// sölutegundir/samtals endurreiknaðir. Breytir `r` í stað (ekkert afrit — kallandinn á `r` hvort eð er).
+// sölutegundir/samtals/stk endurreiknaðir. Breytir `r` í stað (ekkert afrit — kallandinn á `r` hvort eð er).
 function sameinaStolpa(r, stolpi) {
   if (!stolpi || !Object.keys(stolpi.flokkar).length) return r;
   const manSet = new Set(r.manudir);
@@ -120,6 +192,12 @@ function sameinaStolpa(r, stolpi) {
     const f = byId[id]; if (!f) continue;
     for (const m of Object.keys(stolpi.flokkar[id])) f.man[m] = Math.round((f.man[m] || 0) + stolpi.flokkar[id][m]);
   }
+  // 19.12.2026: stk vantaði alveg áður (aðeins kr var lagt saman) — Stólpi seldi 340 ný tæki jan.–maí 2026 sem
+  // hvergi sáust í „03/04 … stk". TAEKJAFLOKKAR-reitirnir einir bera stk; hinir flokkarnir hafa enga stk-tölu.
+  for (const id of Object.keys(stolpi.flokkarStk || {})) {
+    const f = byId[id]; if (!f || f.stk === undefined) continue;
+    f.stk = Math.round((f.stk || 0) + stolpi.flokkarStk[id]);
+  }
   for (const f of r.flokkar) { for (const m of manudir) f.man[m] = f.man[m] || 0; f.samtals = manudir.reduce((a, m) => a + f.man[m], 0); }
   for (const h of r.hopar) {
     const medlimir = h.flokkar.map((id) => byId[id]).filter(Boolean);
@@ -128,9 +206,8 @@ function sameinaStolpa(r, stolpi) {
   }
   if (Array.isArray(r.solutegundir)) {
     const tgById = Object.fromEntries(r.solutegundir.map((t) => [t.id, t]));
-    const TG_MAP = { brunakerfi: 'brunakerfi', annad: 'annad' };
     for (const stg of Object.keys(stolpi.tegundir)) {
-      const t = tgById[TG_MAP[stg] || stg]; if (!t) continue;
+      const t = tgById[stg]; if (!t) continue;
       for (const m of Object.keys(stolpi.tegundir[stg])) t.man[m] = Math.round((t.man[m] || 0) + stolpi.tegundir[stg][m]);
     }
     for (const t of r.solutegundir) { for (const m of manudir) t.man[m] = t.man[m] || 0; t.samtals = manudir.reduce((a, m) => a + t.man[m], 0); }
@@ -147,4 +224,4 @@ function sameinaStolpa(r, stolpi) {
   return r;
 }
 
-module.exports = { stolpiSynduSolur, stolpiDesc, tekjulidirStolpi, sameinaStolpa };
+module.exports = { stolpiSynduSolur, stolpiDesc, stolpiVara, reikningsTegund, tekjulidirStolpi, sameinaStolpa };
