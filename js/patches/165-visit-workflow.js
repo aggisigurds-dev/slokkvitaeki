@@ -133,13 +133,24 @@
   // the left-side reference reads "Framkvæmd í Maí 2026" and the right-side
   // "Dagsetning:" uses the exact typed date; otherwise we keep the legacy
   // "Vegna heimsókn DD.MM.YYYY" line and today's date.
+  // 17.12.2026 (Agnar: „Alltaf setja á reikninginn mánuðinn og árið sem ársþjónustan/skýrslan segir til um“): „Vegna“-línan á
+  // úttektarreikningi er ALLTAF „ársskoðunar á slökkvitækjum í <mánuður> <ár>“ — mánuðurinn og árið koma úr framkvæmdarmánuðinum sem
+  // skýrslan fær (SlokkVisitDate), ekki úr reikningsdeginum. Heitið er skrifað rétt og með lágstöfum („mai“ → „maí“). Skrifi notandinn
+  // eigin „Texta á reikning“ ræður hann (án forskeytisins „Vegna“ — prentarinn bætir því við).
+  const _MAN_LAG = ['janúar', 'febrúar', 'mars', 'apríl', 'maí', 'júní', 'júlí', 'ágúst', 'september', 'október', 'nóvember', 'desember'];
+  function vegnaSkodunar(vd, today) {
+    const eigin = vd && String(vd.invoice_text || '').trim().replace(/^vegna\s+/i, '');
+    if (eigin) return eigin;
+    const SVD = window.SlokkVisitDate;
+    let man = (vd && vd.manudur && SVD && SVD.manadarheiti) ? SVD.manadarheiti(vd.manudur) : '';
+    const t = new Date((today || todayIso()) + 'T12:00:00');
+    if (!man) man = _MAN_LAG[(isNaN(t) ? new Date() : t).getMonth()];
+    const ar = (vd && +vd.year >= 2000 && +vd.year <= 2100) ? +vd.year : (isNaN(t) ? new Date() : t).getFullYear();
+    return 'ársskoðunar á slökkvitækjum í ' + man + ' ' + ar;
+  }
   function visitInvoiceOpts(vd, today) {
     const o = {
-      // The "🧾 Texti á reikning" free-text line wins when set, else the
-      // Framkvæmd-í-… phrase, else a default.
-      vegnaRaw: (vd && vd.invoice_text) ? vd.invoice_text
-        : (vd && vd.phrase) ? vd.phrase
-        : 'Vegna heimsókn ' + isoToDDMM(today)
+      vegnaRaw: 'Vegna ' + vegnaSkodunar(vd, today)
     };
     if (vd && vd.dags) o.dateStr = vd.dags;
     return o;
@@ -428,7 +439,10 @@
       }
     } catch (_) { /* lesturinn má aldrei stöðva heimsóknina */ }
     let trip = {}; try { trip = loadTrip(coId) || {}; } catch (_) {}
-    if (!String(trip.skodunaradili || '').trim() && !String((document.querySelector('#_ctc-skodun') || {}).value || '').trim()) vv.push({ t: 'Skoðunaraðila vantar', el: q('#_ctc-skodun') });
+    if (!String(trip.skodunaradili || '').trim() && !String((document.querySelector('#_ctc-skodun') || {}).value || '').trim()) vv.push({ t: 'Skoðunaraðila vantar', nanar: 'Annars fer sjálfgefið nafn (Hákon) á skýrsluna og reikninginn.', el: q('#_ctc-skodun') });
+    // 17.12.2026 (Agnar: „viðvörun í gerð skýrslu og útgáfu reiknings ef þessir reitir eru tómir“): úttektartexti („Annað“) og „Fyrir hönd“.
+    if (!String(trip.notes || '').trim() && !String((document.querySelector('#_ctc-notes-ta') || {}).value || '').trim()) vv.push({ t: 'Úttektartexta („Annað“) vantar', nanar: 'Skýrslan sýnir þá „—“ undir Annað. Skrifaðu hann, t.d. „Öll 4 slökkvitæki yfirfarin og vottuð í lagi.“', el: q('#_ctc-notes-ta') });
+    if (!String(trip.undirritun || '').trim()) vv.push({ t: '„Fyrir hönd“ (undirritun) vantar', nanar: 'Annars fer sjálfgefið nafn (Agnar Sigurðsson) á skýrsluna.' });
     if (document.querySelector('#_ctc-skyrslu') && document.querySelector('#_ctc-drive-qty') && !(tala('#_ctc-skyrslu') > 0) && !(tala('#_ctc-drive-qty') * (document.querySelector('#_ctc-drive') ? tala('#_ctc-drive') : 1) > 0))
       vv.push({ t: 'Hvorki akstur né skýrslugerð er á reikningnum', nanar: 'Úttekt ber að jafnaði annað hvort eða bæði.', el: () => [document.querySelector('#_ctc-skyrslu'), document.querySelector('#_ctc-drive-qty')].filter(Boolean) });
     // 16.12.2026: viðvörunin „skýrsla ársins er ekki vistuð enn" féll burt — klaraSkyrsluBord býr hana nú til á eftir.
@@ -489,7 +503,7 @@
     const total = tot.total;
     // 2026-05-20: starfsmadur now comes from the Skoðunaraðili field on the
     // company page (e.g. "Elías"). Falls back to "Kassi" if not set.
-    const starfsmadur = visit.skodunaradili || 'Kassi';
+    const starfsmadur = visit.skodunaradili || ((window.UttektUndirritun && UttektUndirritun.skodunaradili) || 'Hákon');   // 17.12.2026: sjálfgefinn skoðunarmaður er ALLTAF Hákon
     const previewSale = {
       num: '(Forskoðun — óvistað)',
       customer_nafn: coNafn,
@@ -780,7 +794,8 @@
         // 2026-08-05 (Agnar): stop auto-writing "Heimsókn … tæki, næsta skoðun …"
         // onto the invoice (unwanted + the device count was wrong). Beiðni nr
         // (if any) is still worth keeping.
-        athugasemdir: (() => { const _po = (window.BeidniGate && BeidniGate.take(coId)) || ''; return _po ? `Beiðni nr: ${_po}` : ''; })(),
+        // 17.12.2026: „Vegna“-línan (mánuður og ár skýrslunnar) fylgir ALLTAF — hún prentast sem „vegna <þetta>“ og er í geymda PDF-inu.
+        athugasemdir: (() => { const _po = (window.BeidniGate && BeidniGate.take(coId)) || ''; return [vegnaSkodunar(vd, today), _po ? `Beiðni nr: ${_po}` : ''].filter(Boolean).join(' · '); })(),
         // 2026-09-12 (Verkefnalisti c091f2ff): ástæðan sem 328 krefst fyrir ANNARRI úttekt sama
         // árs var aldrei vistuð. Hún fylgir nú sölunni — aðeins fyrir sama stað, innan 30 mínútna.
         krafa_note: (() => {

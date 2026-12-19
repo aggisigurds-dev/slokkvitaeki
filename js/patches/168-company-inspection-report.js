@@ -347,7 +347,10 @@
       +window.CIR_VIDBOT.month >= 1 && +window.CIR_VIDBOT.month <= 12) ? window.CIR_VIDBOT : null;
     // 16.12.2026 (leiðrétting á reikningi, 369 → 516): skoðunarár og -mánuður gamla reikningsins, ekki dagsins í dag.
     const _nyAr = (window.CIR_NY && String(window.CIR_NY.coId) === String(coId) && Date.now() < window.CIR_NY.until) ? window.CIR_NY : null;
-    const manudur = _vb0 ? MONTHS_IS[_vb0.month - 1] : ((_nyAr && MONTHS_IS[_nyAr.month - 1]) || ((vd && vd.manudur) ? vd.manudur : MONTHS_IS[now.getMonth()]));
+    // 17.12.2026 (Pallett: „í mai 2026“): mánuðurinn sem notandinn skrifaði fer í gegnum SlokkVisitDate.manadarheiti svo hann prentist
+    // rétt skrifaður („Maí“, „Júní“ …); skilst hann ekki stendur textinn óbreyttur.
+    const _canonMan = (h) => { try { const n = (window.SlokkVisitDate && SlokkVisitDate.manadarheiti) ? SlokkVisitDate.manadarheiti(h) : ''; return n ? n.charAt(0).toUpperCase() + n.slice(1) : h; } catch (_) { return h; } };
+    const manudur = _vb0 ? MONTHS_IS[_vb0.month - 1] : ((_nyAr && MONTHS_IS[_nyAr.month - 1]) || ((vd && vd.manudur) ? _canonMan(vd.manudur) : MONTHS_IS[now.getMonth()]));
     const arYear  = _vb0 ? _vb0.year : ((_nyAr && _nyAr.year) || ((vd && vd.year) ? vd.year : now.getFullYear()));
     const monthPhrase = 'í ' + manudur + ' ' + arYear;
     // 17.11.2026 (óháð rýni, galli 2 — regla eigandans: handskrifaður úttektartexti er ALDREI yfirskrifaður):
@@ -606,6 +609,18 @@
         const ja = (window.Confirm && Confirm.show) ? await Confirm.show(msg, { okText: 'Vista samt', cancelText: 'Hætta við' }) : confirm(msg);
         if (!ja) return;
       }
+      // 17.12.2026 (Agnar: „viðvörun í gerð skýrslu … ef þessir reitir eru tómir“): vistun er ALDREI læst, en tómur úttektartexti,
+      // skoðunaraðili eða „Fyrir hönd“ er sagt strax (líka þegar skýrslan er gerð sjálfvirkt úr 516).
+      try {
+        const _vantar = [];
+        if (ctx && !String(ctx.annad || '').trim()) _vantar.push('úttektartexta („Annað“)');
+        if (ctx && !String(ctx.skodunaradili || '').trim()) _vantar.push('skoðunaraðila');
+        if (ctx && !String(ctx.undirritun || '').trim()) _vantar.push('„Fyrir hönd“');
+        if (_vantar.length) {
+          if (window.Toast && Toast.show) Toast.show('⚠ Skýrslan er án ' + _vantar.join(', ') + ' — skrifaðu það og gerðu skýrsluna aftur.');
+          if (window.logProblem) window.logProblem('uttektarskyrsla_reitir_tomir', 'co ' + (co && co.id) + ': ' + _vantar.join(', '));
+        }
+      } catch (_) {}
       const orig = _cirSaveBtn ? _cirSaveBtn.textContent : '';
       if (_cirSaveBtn) { _cirSaveBtn.disabled = true; _cirSaveBtn.textContent = '⏳ Vista…'; }
       try {

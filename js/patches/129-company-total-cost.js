@@ -415,10 +415,15 @@
   // 2026" phrase + exact date from the per-company trip state.
   // Mánaðarheiti → 0–11 (sama forskeytaregla og viðvaranirnar á skýrslutakkanum); -1 = skilst ekki.
   const MAN_STUTT = ['jan', 'feb', 'mar', 'apr', 'maí', 'jún', 'júl', 'ágú', 'sep', 'okt', 'nóv', 'des'];
+  // 17.12.2026 (Pallett: skýrslan sagði „í mai 2026“): mánaðarheitið er borið saman án broddstafa, svo „mai“ og „jun“ þekkjast
+  // eins og „maí“ og „jún“ — og fullt, rétt heiti (með broddstöfum, lágstöfum) fæst með manadarheiti().
+  const _an = x => String(x || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const MAN_HEITI = ['janúar', 'febrúar', 'mars', 'apríl', 'maí', 'júní', 'júlí', 'ágúst', 'september', 'október', 'nóvember', 'desember'];
   function _manNr(heiti) {
-    const s = String(heiti || '').trim().toLowerCase();
-    return s ? MAN_STUTT.findIndex(m => s.indexOf(m) === 0) : -1;
+    const s = _an(heiti);
+    return s ? MAN_STUTT.findIndex(m => s.indexOf(_an(m)) === 0) : -1;
   }
+  const _manadarheiti = heiti => { const i = _manNr(heiti); return i >= 0 ? MAN_HEITI[i] : ''; };
   // 16.12.2026: hve gamall má valinn framkvæmdarmánuður vera og samt ráða dagsetningum tækja. Mánuður og dagsetning
   // lifa í ferðinni milli ára (KEEP í 165/328), svo eldra en þetta er leif frá fyrri heimsókn, ekki þessi skoðun.
   const MAX_MANUDIR = 9;
@@ -499,7 +504,8 @@
       }
       return { sidast, naesta: _plusOneYearKeepDay(sidast), valinn: sidast !== today, hafnad, manudur: ix };
     },
-    manadarnr: _manNr
+    manadarnr: _manNr,
+    manadarheiti: _manadarheiti   // „mai“ → „maí“ (lágstafir, rétt stafsetning); tómt ef það skilst ekki
   };
 
   function tripStateKey(coId) { return 'slokk_trip_' + coId; }
@@ -1802,7 +1808,12 @@
           const q = (sel) => () => S().querySelector(sel);
           const MAN = ['jan', 'feb', 'mar', 'apr', 'maí', 'jún', 'júl', 'ágú', 'sep', 'okt', 'nóv', 'des'];
           const sk = String((skodunInp && skodunInp.value) || '').trim(), mn = String((manudurInp && manudurInp.value) || '').trim(), dg = String((dagsInp && dagsInp.value) || '').trim();
-          if (!sk) vv.push({ t: 'Skoðunaraðila vantar', nanar: 'Annars fer sjálfgefið nafn á skýrsluna.', el: q('#_ctc-skodun') });
+          if (!sk) vv.push({ t: 'Skoðunaraðila vantar', nanar: 'Annars fer sjálfgefið nafn (Hákon) á skýrsluna.', el: q('#_ctc-skodun') });
+          // 17.12.2026 (Agnar: „viðvörun í gerð skýrslu og útgáfu reiknings ef þessir reitir eru tómir“): úttektartexti og „Fyrir hönd“.
+          const _annadTa = S().querySelector('#_ctc-notes-ta');
+          if (!(_annadTa && String(_annadTa.value || '').trim())) vv.push({ t: 'Úttektartexta („Annað“) vantar', nanar: 'Skýrslan sýnir þá „—“ undir Annað. Skrifaðu hann, t.d. „Öll 4 slökkvitæki yfirfarin og vottuð í lagi.“', el: q('#_ctc-notes-ta') });
+          let _undir = ''; try { _undir = String((JSON.parse(localStorage.getItem('slokk_trip_' + coId) || '{}')).undirritun || '').trim(); } catch (_) {}
+          if (!_undir) vv.push({ t: '„Fyrir hönd“ (undirritun) vantar', nanar: 'Annars fer sjálfgefið nafn (Agnar Sigurðsson) á skýrsluna.' });
           const fyrri = (window.SlokkVisitDate && SlokkVisitDate.get) ? SlokkVisitDate.get(coId) : {};
           if (fyrri.manudurFyrri) vv.push({ t: 'Framkvæmdarmánuðurinn „' + fyrri.manudurFyrri + '“ er úr fyrri heimsókn', nanar: 'Skýrslan fær mánuðinn sem er núna. Veldu mánuðinn aftur ef hann á við.', el: q('#_ctc-manudur') });
           if (fyrri.dagsFyrri) vv.push({ t: 'Dagsetningin „' + fyrri.dagsFyrri + '“ er úr fyrri heimsókn', nanar: 'Hún er ekki notuð. Skrifaðu hana aftur ef hún á við.', el: q('#_ctc-dags') });
