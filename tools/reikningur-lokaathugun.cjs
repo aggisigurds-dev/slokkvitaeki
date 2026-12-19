@@ -120,6 +120,43 @@ function lesaSkyrsluTexta(t) {
   const undir = (t.split(/\n\s*Fyrir hönd[^\n]*\n/)[1] || '').trim();
   return { kts: [...new Set(kts)], taeki, hand: hand.trim(), undirritun: undir, texti: t };
 }
+// FASTIR REITIR í „klára skýrslu og reikning“ (Agnar 19.12.2026 — sala-reikningar.md, kafli M). Hreint fall: s = salan, P = lesaReikningsTexta, Q = lesaSkyrsluTexta.
+// Skilar lista af villum (strengir). Reglurnar: vegna-lína með mánuði og ári SKÝRSLUNNAR, starfsmaður (ekki tómt/„Kassi"), úttektartexti („Annað"),
+// „Fyrir hönd" með nafni og „Skoðunaraðili" á skýrslunni, mánaðarheitið rétt skrifað og eins á skýrslu og reikningi.
+const MAN_HEITI = ['janúar', 'febrúar', 'mars', 'apríl', 'maí', 'júní', 'júlí', 'ágúst', 'september', 'október', 'nóvember', 'desember'];
+function fastirReitir(s, P, Q) {
+  const v = [];
+  const vegna = String(s.athugasemdir || '').split(/\s·\s|\n/).map((x) => x.trim()).filter((x) => x && !/^Beiðni nr/i.test(x))[0] || '';
+  const starf = String(s.starfsmadur || '').trim();
+  let vm = null;
+  if (!vegna) v.push('„vegna"-línan er tóm (athugasemdir sölunnar) — á að vera „ársskoðunar á slökkvitækjum í <mánuður> <ár>" skýrslunnar');
+  else {
+    const m = vegna.match(/(?:^|\s)í\s+([a-záðéíóúýþæö]+)\s+(\d{4})(?:\s|$)/i);   // \b virkar ekki með „í"
+    if (!m) v.push('„vegna"-línan „' + vegna.slice(0, 60) + '" ber ekki mánuð og ár skýrslunnar');
+    else if (MAN_HEITI.indexOf(m[1]) < 0) v.push('mánuðurinn „' + m[1] + '" í „vegna"-línunni er ekki rétt skrifaður (litlir stafir, með broddum: maí, júní, júlí …)');
+    else vm = { man: m[1], ar: m[2] };
+  }
+  if (!starf || /^kassi$/i.test(starf)) v.push('starfsmaður sölunnar er ' + (starf ? '„' + starf + '"' : 'tómur') + ' — sjálfgefinn skoðunaraðili er Hákon');
+  if (P && P.texti) {
+    if (vegna && !/\bvegna\s+\S/i.test(P.texti)) v.push('reiknings-PDF-ið ber enga „vegna"-línu (afritið var gert áður en hún var sett — gerðu nýtt afrit)');
+    if (starf && !P.texti.includes(starf)) v.push('reiknings-PDF-ið ber ekki starfsmanninn „' + starf + '" (afritið er eldra en breytingin — gerðu nýtt afrit)');
+  }
+  if (Q && Q.texti) {
+    // lesaSkyrsluTexta gleypir „Athugasemdir:" inn í hand þegar „Annað" er tómt — klippum þann kafla af áður en tómið er dæmt.
+    const annad = String(Q.hand || '').split(/(?:^|\n)\s*Athugasemdir:/)[0].trim();
+    if (!annad) v.push('skýrslan: „Annað" (úttektartextinn) er tómt');
+    if (!/Skoðunaraðili:\s*\S/.test(Q.texti)) v.push('skýrslan: „Skoðunaraðili" vantar');
+    const fh = (Q.texti.match(/Fyrir hönd[^\n]*\n\s*([^\n]*)/) || [])[1] || '';
+    if (!fh.trim() || /^Skoðunaraðili/.test(fh.trim())) v.push('skýrslan: „Fyrir hönd" er án nafns');
+    const sm = Q.texti.match(/yfirfarin af [^\n]*? í ([^\s\d]+)\s+(\d{4})/);
+    if (sm) {
+      const heiti = sm[1];
+      if (MAN_HEITI.indexOf(heiti.toLowerCase()) < 0 || heiti[0] !== heiti[0].toUpperCase()) v.push('skýrslan: mánuðurinn „' + heiti + '" er ekki rétt skrifaður (Janúar … Desember)');
+      else if (vm && (heiti.toLowerCase() !== vm.man || sm[2] !== vm.ar)) v.push('mánuður skýrslunnar (' + heiti + ' ' + sm[2] + ') ≠ „vegna"-línu reikningsins (' + vm.man + ' ' + vm.ar + ')');
+    } else v.push('skýrslan: línan „Tæki voru yfirfarin af Slökkvitæki ehf í <mánuður> <ár>" finnst ekki');
+  }
+  return v;
+}
 const linur = (s) => String(s || '').split(/\n+/).map((x) => x.replace(/\s+/g, ' ').trim()).filter((x) => x && !/^Athugasemdir:?$/i.test(x));
 const innihelt = (texti, nafn) => { const a = SS.nafnNorm(texti), b = SS.nafnNorm(nafn); return !!b && a.includes(b); };
 
@@ -236,6 +273,13 @@ function daema(g) {
     }
     rodur.push(skRod);
   } else if (erUttekt && vilEkki) vid('Úttektarskýrsla', 'staðurinn vill ekki skýrslu með kröfu (skyrsla_med_krofu=false) — ekki dæmd');
+
+  // 4b. FASTIR REITIR (Agnar 19.12.2026): vegna-lína, starfsmaður, úttektartexti, Fyrir hönd, Skoðunaraðili, mánuður skýrslunnar = reikningsins.
+  if (erUttekt) {
+    const P2 = g.pdfTexti ? lesaReikningsTexta(g.pdfTexti) : null;
+    const Q2 = g.skTexti && !vilEkki ? lesaSkyrsluTexta(g.skTexti) : null;
+    for (const t of fastirReitir(s, P2, Q2)) villa('Fastir reitir', t);
+  }
 
   // 5. ELDRI SKJÖL — kreditfærður reikningur og gömul skýrsla merkt og opnast ekki sem gildandi.
   if (RS && g.kredit) {
@@ -411,7 +455,7 @@ async function saekja(num, opt) {
   return g;
 }
 
-module.exports = { daema, prenta, saekja, ktGild, samtala, listaverd, lesaReikningsTexta, lesaSkyrsluTexta };
+module.exports = { fastirReitir, daema, prenta, saekja, ktGild, samtala, listaverd, lesaReikningsTexta, lesaSkyrsluTexta };
 
 if (require.main === module) {
   const a = process.argv.slice(2);
