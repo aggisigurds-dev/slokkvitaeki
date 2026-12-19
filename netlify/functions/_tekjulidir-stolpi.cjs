@@ -64,14 +64,26 @@ const STOLPI_FRA = '2026-01-01', STOLPI_TIL = '2026-05-01';
 const BRUNAKERFI_MYNSTUR = /brunakerfi/i;
 const UTTEKT_MYNSTUR = /akstur|sk[yý]rslugerð|sk[yý]rslugerd/i;
 
-// ── vidskiptategund á reiknings-stigi (= bokhald-stolpi.cjs flokka(), endurnefnt í þennan orðaforða) ──────────
-// Skilar null/'bud'/'brunakerfi'/'uttekt' — ALDREI 'annad' hér (það er TEGUND_UR_VT-fallback, ekki þessi regla).
+// ── vidskiptategund á reiknings-stigi (= bokhald-stolpi.cjs flokka(), útvíkkað 19.12.2026 — sjá neðar) ─────────
+// Skilar 'bud'/'brunakerfi'/'uttekt' — ALDREI null og ALDREI 'annad' hér (það er TEGUND_UR_VT-fallback, ekki þessi regla).
+//
+// 19.12.2026 (Agnar: „skoða annað, reyna láta þetta allt passa fullkomlega"): mælt í grunni að 222 af 560 Stólpa-
+// reikningum jan.–maí lentu í „Annað" með upprunalegu regluna (null hér) — EN langflestir þeirra (310 af þeim 222+
+// restinni) bera línu með thjonusta='yfirferd' eða 'hledsla' (þjónusta á tæki sem þegar er til — jafn afgerandi
+// merki um úttekt og Akstur/Skýrslugerð, bara á hreinum, uppbyggðum reit í stað textaleitar). Með því bættu við
+// standa aðeins 84 eftir, og ÖLL þeirra eru hrein ný-tæki-sala (thjonusta í {nytt,annad}, engin yfirferð/hleðsla/
+// akstur/skýrslugerð/brunakerfi) — nákvæmlega sú staða sem Agnar sjálfur skilgreindi 13.12.2026 (#58): „Þetta eru
+// allt búðarsölur... það á alltaf að standa akstur eða skýrslugerð á ársskoðunarreikningum" — þ.e. REGLAN ER TVÍÁTTA:
+// akstur/skýrslugerð (eða yfirferð/hleðsla) til staðar → úttekt; EKKI til staðar → búðarsala, hvort sem kt er
+// staðgreitt eða ekki (fyrirtæki kaupir líka slökkvitæki á reikning án þess að fá úttekt). Fallbakkinn hér er því
+// 'bud', ekki null — mælt beint: 310 uttekt + 248 bud + 2 brunakerfi = öll 560 reikningar tímabilsins, kr-summa
+// upp á krónu á móti heildarsölu Stólpa jan.–maí (sjá sameinaStolpa-prófið „stemmir").
 function reikningsTegund(kt10, linur) {
   if (String(kt10 || '').replace(/\D/g, '') === '9999999999') return 'bud';
   const ls = linur || [];
   if (ls.some((l) => BRUNAKERFI_MYNSTUR.test(String(l.lysing || '')))) return 'brunakerfi';
-  if (ls.some((l) => UTTEKT_MYNSTUR.test(String(l.lysing || '')))) return 'uttekt';
-  return null;
+  if (ls.some((l) => UTTEKT_MYNSTUR.test(String(l.lysing || '')) || l.thjonusta === 'yfirferd' || l.thjonusta === 'hledsla')) return 'uttekt';
+  return 'bud';
 }
 
 // ── „nýtt"-línur: greina týpu af texta svo þær fái vöru-flokk (vf) í stað þess að falla í 04 „án vörutengingar" ──
@@ -143,7 +155,7 @@ async function stolpiSynduSolur() {
     const vara = stolpiVara(r.lysing);
     perReikn.get(r.reikn_nr).linur.push({
       desc: stolpiDesc(r), qty: Number(r.magn) || 1, unit_price_ex_vat: Number(r.einingaverd) || 0, product_id: null,
-      upphaed: Number(r.upphaed) || 0, lysing: r.lysing, vara,
+      upphaed: Number(r.upphaed) || 0, lysing: r.lysing, thjonusta: r.thjonusta, vara,
     });
   }
   const ut = [];

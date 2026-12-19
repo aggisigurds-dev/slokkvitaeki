@@ -39,12 +39,14 @@ test('stolpiDesc: sama forskeyti og flokkaLinu þekkir fyrir alvöru sölulínur
   assert.strictEqual(TL.flokkaLinu({ desc: ST.stolpiDesc({ thjonusta: 'annad', lysing: 'Skýrslugerð og vottun.' }) }, null, null), '06');
 });
 
-test('reikningsTegund: staðgreitt kt = bud, brunakerfi-lína = brunakerfi (á undan úttekt), akstur/skýrslugerð = uttekt, annars null', () => {
+test('reikningsTegund: staðgreitt kt = bud, brunakerfi-lína = brunakerfi (á undan úttekt), akstur/skýrslugerð/yfirferð/hleðsla = uttekt, annars bud (19.12.2026: ekki lengur null)', () => {
   assert.strictEqual(ST.reikningsTegund('9999999999', [{ lysing: 'Yfirferð Léttvatn' }]), 'bud');
   assert.strictEqual(ST.reikningsTegund('123456789', [{ lysing: 'Ársskoðun brunakerfis' }, { lysing: 'Akstur' }]), 'brunakerfi', 'brunakerfi-lína ræður þótt Akstur sé líka til staðar');
   assert.strictEqual(ST.reikningsTegund('123456789', [{ lysing: 'Yfirferð Léttvatn' }, { lysing: 'Akstur' }]), 'uttekt');
   assert.strictEqual(ST.reikningsTegund('123456789', [{ lysing: 'Yfirferð Léttvatn' }, { lysing: 'Skýrslugerð og vottun.' }]), 'uttekt');
-  assert.strictEqual(ST.reikningsTegund('123456789', [{ lysing: 'Yfirferð Léttvatn' }]), null, 'engin þvinguð gisk án akstur/skýrslugerð/brunakerfi');
+  assert.strictEqual(ST.reikningsTegund('123456789', [{ lysing: 'Yfirferð Léttvatn', thjonusta: 'yfirferd' }]), 'uttekt', '19.12.2026: yfirferð/hleðsla-þjónustulína ein og sér er líka úttekt-merki, án akstur/skýrslugerð');
+  assert.strictEqual(ST.reikningsTegund('123456789', [{ lysing: 'Hleðsla Duft 6-12 kg.', thjonusta: 'hledsla' }]), 'uttekt');
+  assert.strictEqual(ST.reikningsTegund('123456789', [{ lysing: 'Slökkvitæki Duft 6 kg.', thjonusta: 'nytt' }]), 'bud', '19.12.2026 (Agnar #58): engin akstur/skýrslugerð/yfirferð/hleðsla → búðarsala, ekki ágiskun — mælt: lokar 84 síðustu „Annað"-reikninganna af 560 (öll 560 flokkast núna)');
 });
 
 test('stolpiSynduSolur: síðuskiptir lesturinn — áður glataðist allt umfram 1.000 línur (PostgREST-þak), sannreynt beint 19.12.2026', () => {
