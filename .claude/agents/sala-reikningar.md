@@ -39,6 +39,7 @@ og hvað er SANNAÐ eða ÓSANNAÐ eru í „Handbók: fjögur daglegu reikninga
 3. Farðu yfir kostnaðinn. Ein lína á hvert tæki á listanum. Akstur og Skýrslugerð koma úr verðskránni
    (`app_settings.slokk_visit_defaults`; Skýrslugerð 4.600). Afsláttur félagsins fer á EINN veg.
 4. Ýttu einu sinni á „✓ Klára heimsókn — búa til reikning“. Salan verður til `final` og ÓSEND. 233 vistar reiknings-PDF-ið.
+   **Fastir reitir (M) eru hluti af þessu skrefi: Annað, Skoðunaraðili (Hákon), Fyrir hönd (Agnar), „vegna“ með mánuði og ári skýrslunnar.**
 5. „📄 Búa til úttektarskýrslu“ á staðnum. Skýrslan fær kt og nafn staðarins og textann óskertan.
 6. Lestu `solur`-röðina til baka (num, kt, nafn, línur, samtals).
 7. **L.**
@@ -159,6 +160,52 @@ Tilefni: umsýsluaðili (t.d. Eignarekstur) skrifar að húsfélag hafi verið s
 Fyrsta tilvikið: mál #1744 / krofu_verkferli #9 (R-001340, 39.340 kr., Payday nr. 494), regla 50 í `odin_reglur`. **Dómur Agnars eftir fyrstu
 keyrslu er kennslan:** rétt/rangt á úrskurð (`odin_urskurdir`), og breyti hann þrepi uppfærist regla 50 og þessi kafli.
 
+### M. „Klára skýrslu og reikning“ — FASTIR REITIR, alltaf (Agnar 19.12.2026)
+
+Orð Agnars (orðrétt): „Eg bað um að claude myndi klára reikninga en það hefur gleymst að setja allt inn, textann um úttekt, skoðunarmaður, fyrir hönd og vegna“ ·
+„skráð það i sölu agient að það eigi alltaf að gera það þegar ég byð um að klára skýrslu og reiking“ · „Alltaf setja á reikninginn mánuðinn og árið sem
+ársþjónustan skýrslan segir til um, regla“ · „láttu default Hákon alltaf vera skoðunarmann, Agnar sem fyrir hönd þegar claude gerir, og að það komi viðvörun í
+gerð skýrslu og útgáfu reiknings ef þessir reitir eru tómir“ · „Farðu yfir allt í kröfuyfirlit“ · „Passa að réttar útfærslur séu í kröfuyfirliti“.
+
+**Tilefni (mælt 19.12.2026):** tveir reikningar og skýrslur í Kröfuyfirliti (R-001658, R-001659) voru „kláruð“ án fjögurra reita. Yfirferð sýndi „vegna“-línuna
+TÓMA á öllum ósendum úttektarreikningum, starfsmann tóman eða „Kassi“ og mánuðinn skrifaðan „mai“ / „jun“ á skýrslum. Ein sala bar „Heimsókn 2026-09-21“ í
+athugasemdum, sem prentast sem „vegna Heimsókn 2026-09-21“.
+
+**Þegar Agnar biður þig að klára skýrslu og reikning er EKKERT af þessu valfrjálst — fimm reitir, í sömu lotu:**
+
+| # | Reitur | Hvar | Regla |
+|---|---|---|---|
+| 1 | **Úttektartexti** („Annað“) | skýrslan (`trip.notes`) | Texti úr 294 / húsmáli: „Öll N slökkvitæki yfirfarin og vottuð í lagi.“ Aldrei tómt og aldrei „—“. Brunaslöngu-VOTTUN er aldrei skrifuð sjálfkrafa (ábyrgð); texta sem maður skrifaði er aldrei skertur. |
+| 2 | **Skoðunaraðili** | skýrslan (`trip.skodunaradili`) + `solur.starfsmadur` | **Hákon, sjálfgefið.** Annar aðeins ef Agnar nefnir hann (Elías, Brynjar) eða starfsmaðurinn skráði heimsóknina. Sama nafn á skýrslu og reikningi. Aldrei „Kassi“ og aldrei tómt. |
+| 3 | **Fyrir hönd** (undirritun) | skýrslan (`trip.undirritun`) | **Agnar Sigurðsson** þegar Claude gerir skýrsluna. Skýrsla sem starfsmaður undirritaði heldur sinni undirritun. |
+| 4 | **„vegna“-lína** | `solur.athugasemdir` | **`ársskoðunar á slökkvitækjum í <mánuður> <ár>`** — mánuðurinn og árið sem SKÝRSLAN segir til um (heimsóknin), ekki dagsetning reikningsins. Litlir stafir, með broddum (maí, júní, júlí, ágúst). Reiturinn geymir AÐEINS það sem kemur EFTIR „vegna“ (sniðmátið prentar „vegna “ á undan); innri nótur fara í `krafa_note`, aldrei í `athugasemdir`. |
+| 5 | **Mánuður skýrslunnar** | skýrslan | Rétt skrifaður („Maí 2026“, ekki „mai“/„jun“) og sá sami og í „vegna“-línunni. |
+
+**Kóðinn gerir fjögur af fimm sjálfur (PR #1168, 19.12.2026):** „✓ Klára heimsókn“ (165, `vegnaSkodunar`) setur „vegna“-línuna úr heimsóknarmánuðinum og `starfsmadur` verður
+Hákon; 129 (`SlokkVisitDate.manadarheiti`) og 168 leiðrétta „mai“ → „maí“; viðvaranir (ekki stöðvun — „alltaf leyfa vistun“) birtast í 129 (skýrsluhnappur), 165 (heimsókn), 168 (vistun
+skýrslu) og 142 („Klára sölu“) ef Annað, Skoðunaraðili, Fyrir hönd eða „vegna“ er tómt. Reikningar sem verða til AÐRA leið (vinnublað, handvirk sala, Breyta reikningi) fá ekki
+„vegna“-línuna sjálfkrafa: þar setur þú hana. Mánuðinn lest þú úr skýrslunni (`pdftotext`: „Tæki voru yfirfarin af Slökkvitæki ehf í <Mánuður> <ár>“).
+
+**Lokaathugunin (L) fellur nú á þessu** (`fastirReitir` í `tools/reikningur-lokaathugun.cjs`, rauð lína „Fastir reitir“): „vegna“ tómt / án mánaðar og árs / mánuður rangt skrifaður · starfsmaður tómur eða „Kassi“ ·
+reiknings-PDF-ið ber ekki „vegna“-línuna eða starfsmanninn · skýrslan án Annað, án Skoðunaraðila eða án nafns á Fyrir hönd · mánuður skýrslunnar rangt skrifaður eða ≠ „vegna“-línunni.
+Segðu aldrei „klárað“ fyrr en `Fastir reitir` er hreint.
+
+**Yfirferð á Kröfuyfirliti („farðu yfir allt í kröfuyfirlit“) — svona, og svona EKKI:**
+1. **Veldu rétta listann.** Kröfuyfirlit = `solur` með `status='final'`, `is_credit=false`, `greitt_med='reikningur'`, sendimerkin þrjú (`krafa_sent_at`, `invoiced_at`, `dk_invoice_id`) og `paid_at` tóm,
+   **EKKI kreditfærð** (engin röð með `is_credit` og `credit_of = s.id` eða `kredit_a = s.num`) og til í `v_krofu_forskodun`. **Mælt 19.12.2026: fimm af ellefu sem fyrsta úrtakið tók voru kreditfærðir og birtast ekki í
+   Kröfuyfirliti** — vinnan á þeim var óþörf. Teldu `i_forskodun` og `kreditnotur` áður en nokkuð er lagað.
+2. **Lestu skýrsluna sem Kröfuyfirlit opnar** (166 `resolveSkyrsla`: nýjasta virka viðhengi `kind='skyrsla'` ársins, annars `customer_documents` `uttektarskyrsla`) með `pdftotext` og berðu saman við söluna —
+   ekki skýrslu sem þú gerir ráð fyrir að sé þar.
+3. **Laga söluna** (aðeins ÓSENDA): `update solur set athugasemdir=…, starfsmadur=…` + lína í `krafa_note`. Lestu til baka.
+4. **Gerðu skýrsluna aftur** ef reitir vantar: `localStorage['slokk_trip_<coId>']` = `{"notes":…,"skodunaradili":…,"undirritun":…}` (+ `athugasemdir_skyrsla` ef maður skrifaði athugasemdir), svo
+   `SkyrslaSolu.endurnyja(coId,{astaeda:'breyting',year,month})`. Gamla viðhengið fær `leyst_af`, `customer_documents`-röðin uppfærist á staðnum. Texti sem maður skrifaði (t.d. lekandi brunaslanga) fylgir orðrétt.
+   Sala sem Agnar setti á BIÐ (`krafa_note` „⏸ BÍÐA“) fær ekki nýja skýrslu fyrr en verkinu er lokið — segðu frá, gerðu ekki tvær útgáfur.
+5. **Gerðu reiknings-PDF-ið aftur.** 517 endurnýjar það AÐEINS þegar R-númer, kt eða upphæð stemmir ekki — **breyting á `athugasemdir` eða `starfsmadur` endurnýjar það EKKI**, svo afritið sem fylgir
+   pósti væri enn án „vegna“-línunnar. Aðferð: `CompanyAttachments.supersede(coId, [id gamla viðhengisins], '<heiti>')` FYRST, svo `UttektInvoicePdf.saveForSale(coId, saleRow, { leysirAf: ['samningar/<gamla slóðin>'] })`
+   — röðin í `customer_documents` bendir þá á nýja afritið án nýrrar raðar. Allt með þröngu skrifaleyfi (aðeins Supabase; `solur`, `document_pairs`, Drive-brúin stöðvað). Engu er eytt.
+6. **Sannreyndu með `pdftotext`:** „vegna ársskoðunar á slökkvitækjum í <mánuður> <ár>“, „Starfsmaður: <nafn>“ á reikningnum; mánuður, Annað, Fyrir hönd og Skoðunaraðili á skýrslunni. Keyrðu svo `L` á hverja sölu.
+7. Ekkert er sent. Verkið endar sem ÓSEND krafa; taflan fer til Agnars (hvað var lagað, hvað er óákveðið).
+
 ### L — LOKAATHUGUN (skylda áður en nokkuð er sagt tilbúið)
 Keyrðu í repórótinni:
 
@@ -182,6 +229,7 @@ Tólið ber saman:
 - **úttektarskýrslan sem fylgir:** valin og dæmd með `_skyrsla-solu.cjs`, sama og payday-push. Það les innihaldið (kt,
   nafn, tækjafjöldi). Handskrifaði textinn (Annað og Athugasemdir) á að vera óskertur miðað við eldri skýrsluna.
 - **eldri skjöl:** kreditfærður reikningur og gömul skýrsla eru merkt (kreditfært / leyst af hólmi) og opnast ekki sem gildandi.
+- **fastir reitir (M, 19.12.2026):** „vegna“-lína með mánuði og ári skýrslunnar, starfsmaður (ekki tómt/„Kassi“) á sölu og reiknings-PDF, og á skýrslunni Annað, Skoðunaraðili, Fyrir hönd og rétt skrifaður mánuður (rauð lína „Fastir reitir“).
 - **sendiglugginn:** forskoðun Kröfuyfirlits (`v_krofu_forskodun`) sýnir enga rauða viðvörun og krafan stendur ÓSEND.
 
 **Skil til Agnars eru alltaf taflan sem tólið prentar:**
