@@ -1095,7 +1095,10 @@
         // og gagnagrunns-vörður heldur plan_note í takt. Gamli sv_note er ekki
         // lengur lesinn — gildin fjögur sem í honum voru fóru inn í banner_note.
         note: co.banner_note || '',
-        markedAt: +a.sv_mark_at || 0,   // hvenær síðast merkt (fyrir "Nýlega merkt" röðun)
+        // hvenær síðast merkt (fyrir "Nýlega merkt" röðun). 19.12.2026 (Agnar: „nýjast sé sorted efst"): áður las röðunin aðeins
+        // sv_mark_at, sem aðeins handvirka merkið á þessu spjaldi setur — félag sem Bílstjóri-appið eða ársskoðun setti í vinnslu
+        // (steps_meta_<ár>.<skref>.at) hafði því 0 og raðaðist eftir nafni. Nú gildir nýjasti tími af báðu.
+        markedAt: Math.max(+a.sv_mark_at || 0, ...Object.values(a[STEPS_META_KEY] || {}).map(m => Date.parse(m && m.at) || 0)),
         units: +info._unit_count || 0,
         tekjur: +info.estimated_yearly || 0,
         hasDraft: hasDraft,
