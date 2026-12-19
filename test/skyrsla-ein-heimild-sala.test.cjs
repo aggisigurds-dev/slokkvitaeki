@@ -62,6 +62,16 @@ test('kjarni: tækjum bætt við (salan > skýrslan) → misræmi „taeki" — 
   assert.strictEqual(SS.taekiISolu([{ qty: 2, desc: 'Léttvatnstæki 6L. yfirferð' }, { qty: 1, desc: 'Akstur' }, { qty: 1, desc: 'Skýrslugerð' }]), 2);
 });
 
+test('taekiISolu telur „Yfirferð Brunaslanga" (þjónustuorðið á undan tækinu) — R-001448/R-001116 voru taldir einu tæki of lágt', () => {
+  const lin = [{ qty: 2, desc: 'Duft 6 kg. ABC yfirferð' }, { qty: 1, desc: 'Léttvatnstæki 6L. yfirferð' }, { qty: 2, desc: 'CO₂ 5 kg. yfirferð' },
+    { qty: 1, desc: 'Yfirferð Brunaslanga' }, { qty: 1, desc: 'Akstur' }, { qty: 1, desc: 'Skýrslugerð' }];
+  assert.strictEqual(SS.taekiISolu(lin), 6, 'slangan telst með');
+  assert.strictEqual(SS.taekiISolu([{ qty: 1, desc: 'Hleðsla kútur 6 kg' }, { qty: 1, desc: 'Akstur' }]), 1);
+  assert.strictEqual(SS.taekiISolu([{ qty: 1, desc: 'Yfirferð brunaslanga' }]), 1, 'lítill stafur');
+  assert.strictEqual(SS.taekiISolu([{ qty: 2, desc: 'Yfirferð slanga' }]), 2, 'slang-greinin');
+  assert.strictEqual(SS.taekiISolu([{ qty: 1, desc: 'Akstur' }, { qty: 1, desc: 'Skýrslugerð' }, { qty: 1, desc: 'Yfirferðargjald' }]), null, 'ekki tæki → null, ekki 0');
+});
+
 // ── 2. payday-push á hermdu neti ──────────────────────────────────────────────────────────────────
 function svar(status, body, bytes) {
   const t = typeof body === 'string' ? body : JSON.stringify(body);
