@@ -1061,7 +1061,12 @@
       // 2026-05-14: use the non-blocking Confirm.show instead of native
       // confirm() — native confirm freezes the renderer + blocks any
       // browser automation / popups.
-      const msg = 'Klára sölu og senda krafa?\n\n' + (nafn || '—') + ' · ' + fmtKr(t.total);
+      let msg = 'Klára sölu og senda krafa?\n\n' + (nafn || '—') + ' · ' + fmtKr(t.total);
+      // 17.12.2026 (Agnar: „viðvörun í … útgáfu reiknings ef þessir reitir eru tómir“): úttektarreikningur án „Vegna“-línu (mánuður og ár
+      // skýrslunnar). Aðeins viðvörun — salan er kláruð ef notandinn vill.
+      if ((_sale.source === 'uttekt' || _sale.source === 'vinnublad') && !String(_sale.athugasemdir || '').trim()) {
+        msg += '\n\n⚠ „Vegna“-línan er tóm. Á úttektarreikningi á að standa mánuðurinn og árið sem skýrslan segir til um, t.d. „ársskoðunar á slökkvitækjum í júlí 2026“. Klárað er samt ef þú velur það — vegna-línan er sett sjálfkrafa þegar reikningur er gerður úr „Klára heimsókn“.';
+      }
       let ok;
       if (window.Confirm && typeof Confirm.show === 'function') {
         ok = await Confirm.show(msg, { okText: 'Klára', cancelText: 'Hætta við' });
