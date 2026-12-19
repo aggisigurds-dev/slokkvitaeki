@@ -143,7 +143,12 @@
         texti: n + (n === 1 ? ' tæki er' : ' tæki eru') + ' á verkstæðinu hjá okkur',
         hlekkur: '#verkstaedi', hlekkTexti: 'Opna Verkstæði', fjoldi: n });
     }
-    if (drog(coId)) {
+    /* 19.12.2026 (Agnar: „ef við erum búin að klára heimsókn og senda reikning, þá á það að detta úr Þjónustuverkstæði"):
+     * vistuð drög héldu félagi í vinnslu þótt árið væri lokað MEÐ reikningi (Slippurinn RVK: öll fjögur skref græn, reikningur
+     * kominn, drög eftir í skýinu). Nú heldur drögin félaginu aðeins þegar ekki er bæði lokað ár og reikningsskref græn.
+     * Verkstæðið heldur áfram að ganga framar — tæki hjá okkur er óklárað verk. */
+    var lokidMedReikningi = buid(coId, a) && ((a['steps_' + ar()] || {}).reikningur === true);
+    if (drog(coId) && !lokidMedReikningi) {
       out.push({ lykill: 'drog', texti: 'Óklárað úttekt vistuð', eftirAf: true,
         hlekkur: '#company/' + coId, hlekkTexti: 'Opna fyrirtækið' });
     }
