@@ -452,6 +452,7 @@
   // 05.10.2026: samhengið sem „Ógreitt" og uppruni kreditnóta þurfa, sótt fyrir ALLT tímabilið svo Mán/Ár-sýnin fái
   // það líka (kreditnóta í október á reikning úr september). Aðeins lesið — engu skrifað.
   let _hlKredAllt = new Set();     // id upprunareikninga sem einhver kreditnóta vísar á
+  let _hlKredOgild = new Set();   // 19.12.2026: upprunareikningar sem eru sjálfir ógiltir (void)
   let _hlKredUppr = new Map();     // id upprunareiknings → source hans (uppruni kreditnótunnar)
   let _hlAfgrNum = new Set();      // num draga sem bíða í afgreiðslu (verkbeiðni „ready", engin á verkstæði — 143)
   //   ALLAR verkbeiðnir, ekki bara „R-…-V1": sumar heita sama nafni og salan (R-001002) — 143 les þær líka.
@@ -611,15 +612,16 @@
         DB.fetchAll((from, to) => SB.from('verkbeidnir').select('id,num,status').in('status', ['received', 'inprogress', 'in_progress', 'ready']).order('id').range(from, to))
       ]);
       const upp = Array.from(new Set((kr || []).map(r => String(r.credit_of))));
-      const uppr = new Map();
+      const uppr = new Map(), ogild = new Set();
       for (let i = 0; i < upp.length; i += 200) {
-        const r = await SB.from('solur').select('id,source').in('id', upp.slice(i, i + 200));
-        (r.data || []).forEach(x => uppr.set(String(x.id), x.source || null));
+        const r = await SB.from('solur').select('id,source,status').in('id', upp.slice(i, i + 200));
+        (r.data || []).forEach(x => { uppr.set(String(x.id), x.source || null); if (String(x.status || '') === 'void') ogild.add(String(x.id)); });
       }
       const st = {};
       (vb || []).forEach(v => { const p = String(v.num || '').replace(/-V\d+$/, ''); if (p) (st[p] = st[p] || new Set()).add(v.status); });
       _hlKredAllt = new Set(upp);
       _hlKredUppr = uppr;
+      _hlKredOgild = ogild;
       _hlAfgrNum = new Set(Object.keys(st).filter(p => st[p].has('ready') && !st[p].has('received') && !st[p].has('inprogress') && !st[p].has('in_progress')));
     } catch (e) { console.warn('[167] ógreitt-samhengi:', e); }
   }
@@ -856,7 +858,10 @@
       const total = +s.samtals || 0;
       const _u = uppruni(s), u = upp[_u.k];
       if (_u.k === 'annad') annadSrc.add(String(s.source || '(ekkert)'));
-      if (s.is_credit) { credits += Math.abs(total); nKredit++; u.kredit += Math.abs(total); }
+      /* 19.12.2026 (Agnar: „Já, laga það"): kredit dróst frá óháð stöðu — líka bakfærðar kreditnótur og nótur á sölur sem
+       * eru sjálfar ógiltar (salan er þá þegar úti úr Sölum). Það var tvífrádráttur: 590.323 kr án vsk 2026. Nú sama regla og
+       * tekjureglan (_tekjur.cjs / Rekstrarskýrslan): aðeins lokuð kreditnóta á sölu sem er ekki ógild dregst frá. */
+      if (s.is_credit) { if (String(s.status || '') === 'final' && !(s.credit_of != null && _hlKredOgild.has(String(s.credit_of)))) { credits += Math.abs(total); u.kredit += Math.abs(total); } nKredit++; }
       else if (String(s.status || '') !== 'final') { /* aðeins kláraðar sölur teljast — drög og ógilt ekki */ }
       else {
         sales += total; nSala++; u.sala += total; u.n++;
