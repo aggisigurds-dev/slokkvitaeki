@@ -525,7 +525,8 @@
     '#companies-main .p2-haus .p2-thjonustustada :is(.p2-skod,.p2-merkid) *{min-width:0;white-space:normal!important;overflow-wrap:break-word}' +
     '#companies-main .p2-haus .p2-thjonustustada .t{letter-spacing:.02em!important}' +
     '#companies-main .p2-haus ._sm-tk{min-height:44px}' +
-    '#companies-main .p2-glugg{grid-template-columns:1fr;grid-template-rows:none;padding:10px 0}' +
+    /* 21.12.2026: !important — ≤1180px-reglan (repeat(2,…)!important) vann þessa og kassinn var tvískiptur í síma (ferðanótan 160 px) */
+    '#companies-main .p2-glugg{grid-template-columns:1fr!important;grid-template-rows:none;padding:10px 0}' +
     '#companies-main .p2-mynd,#companies-main .p2-athug,#companies-main .p2-d1,#companies-main .p2-d2,#companies-main .p2-d3{grid-column:1!important;grid-row:auto!important}' +
     '#companies-main .p2-mynd{order:4}#companies-main .p2-athug{order:5;margin-top:0;padding:10px 14px 14px}' +
     '#companies-main .p2-kv .k{width:96px}' +
