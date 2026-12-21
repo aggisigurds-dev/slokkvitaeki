@@ -464,6 +464,8 @@
     '#companies-main .p2-samsk .p2-sia button span{color:#4b5563;margin-left:2px}' +
     '#companies-main .p2-samsk .p2-sia button[aria-pressed="true"]{background:#1f2530;color:#fff;border-color:#1f2530}#companies-main .p2-samsk .p2-sia button[aria-pressed="true"] span{color:#d1d5db}' +
     '#companies-main .p2-samsk .p2-sia button:focus-visible{outline:3px solid rgba(190,32,28,.55);outline-offset:1px}' +
+    /* síminn kvarðar síðuna (≈0,75): 44 px eins og aðrir takkar prófílsins, svo snertiflöturinn haldist */
+    '@media (max-width:900px){#companies-main .p2-samsk .p2-sia button{min-height:44px!important}}' +
     '#companies-main .p2-samsk .flip button{border:0;background:none;color:#3a4250;padding:6px 0;font:600 13.5px "IBM Plex Sans",system-ui,sans-serif;cursor:pointer;border-bottom:3px solid transparent}' +
     '#companies-main .p2-samsk .flip button[aria-selected="true"]{color:#11141c;font-weight:700;border-bottom-color:#c92a2a}' +
     '#companies-main .p2-samsk .msg{display:flex;gap:10px;align-items:center;padding:9px 12px;border-radius:10px;background:#eceff4;box-shadow:inset 0 0 0 1px rgba(20,24,34,.16),0 1px 2px rgba(20,24,34,.14)}' +
