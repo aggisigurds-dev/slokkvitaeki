@@ -31,7 +31,11 @@ test('„mai“ skilst sem maí og skrifast rétt (Pallett: „í mai 2026“)',
 // ── 165: vegna-línan ─────────────────────────────────────────────────────────────────────
 const k165 = les('js/patches/165-visit-workflow.js');
 const fn = k165.slice(k165.indexOf('const _MAN_LAG = ['), k165.indexOf('  function visitInvoiceOpts'));
-const kassi165 = { window: { SlokkVisitDate: { manadarheiti: (h) => kassi.heiti(h) } }, todayIso: () => '2026-12-19' };
+// 21.12.2026: manudurUrDags er sótt úr 129 sjálfu (ekki afrit) — sama fall og appið notar.
+const dagsBrot = k129.slice(k129.indexOf('function _manudurUrDags'), k129.indexOf('window.SlokkVisitDate = {'));
+const kassiDags = { MAN_HEITI: ['janúar', 'febrúar', 'mars', 'apríl', 'maí', 'júní', 'júlí', 'ágúst', 'september', 'október', 'nóvember', 'desember'] };
+vm.runInNewContext('const MAN_HEITI = this.MAN_HEITI;\n' + dagsBrot + '\nthis.f = _manudurUrDags;', kassiDags);
+const kassi165 = { window: { SlokkVisitDate: { manadarheiti: (h) => kassi.heiti(h), manudurUrDags: (d) => kassiDags.f(d) } }, todayIso: () => '2026-12-19' };
 vm.runInNewContext(fn + '\nthis.vegna = vegnaSkodunar;', kassi165);
 const vegna = (vd, idag) => kassi165.vegna(vd, idag);
 
@@ -68,4 +72,42 @@ test('168: sjálfgefinn skoðunarmaður er Hákon og „Fyrir hönd“ er Agnar;
 test('129: skýrsluhnappurinn varar við tómum úttektartexta og undirritun (aldrei læsing)', () => {
   assert.match(k129, /Úttektartexta \(„Annað“\) vantar/); assert.match(k129, /„Fyrir hönd“ \(undirritun\) vantar/);
   assert.match(k129, /manadarheiti: _manadarheiti/);
+});
+
+
+// ── 21.12.2026 (Stakkholt): reikningurinn er ALLTAF dagsettur í dag; mánuður verksins stendur í „vegna“-línunni ─────────────────
+test('manudurUrDags: full dagsetning gefur mánuð og ár; frjáls texti án dagsetningar gefur null', () => {
+  const f = (d) => { const r = kassiDags.f(d); return r && [r.manudur, r.ar]; };
+  assert.deepStrictEqual(f('22/07/2026'), ['júlí', 2026]);
+  assert.deepStrictEqual(f('22.7.2026'), ['júlí', 2026]);
+  assert.deepStrictEqual(f('2026-07-22'), ['júlí', 2026]);
+  assert.deepStrictEqual(f('Skoðað 3-8-2026 kl 14'), ['ágúst', 2026]);
+  assert.strictEqual(f('kl 1400'), null);
+  assert.strictEqual(f(''), null);
+  assert.strictEqual(f('31/13/2026'), null, 'mánuður 13 er ekki til');
+  assert.strictEqual(f('22/07/1999'), null, 'ár utan 20xx er ekki dagsetning þessa kerfis');
+});
+test('vegna-lína: enginn mánuður valinn en skoðunardagur sleginn inn → mánuður og ár dagsins (ekki mánuðurinn núna)', () => {
+  assert.strictEqual(vegna({ manudur: '', dags: '22/07/2026', year: 2026 }, '2026-12-21'), 'ársskoðunar á slökkvitækjum í júlí 2026');
+  assert.strictEqual(vegna({ manudur: '', dags: '22/07/2025', year: 2026 }, '2026-12-21'), 'ársskoðunar á slökkvitækjum í júlí 2025', 'árið kemur úr dagsetningunni');
+  assert.strictEqual(vegna({ manudur: 'Ágúst', dags: '22/07/2026', year: 2026 }, '2026-12-21'), 'ársskoðunar á slökkvitækjum í ágúst 2026', 'valinn mánuður gengur framar dagsetningunni');
+  assert.strictEqual(vegna({ manudur: '', dags: 'kl 1400', year: 2026 }, '2026-12-21'), 'ársskoðunar á slökkvitækjum í desember 2026', 'dagsetning sem skilst ekki → mánuðurinn núna');
+});
+test('165: dagsetning reiknings er ALLTAF í dag — skoðunardagurinn úr „Dags.“ fer aldrei í dateStr (Stakkholt, 22/07/2026)', () => {
+  const upphaf = k165.indexOf('  function visitInvoiceOpts');
+  const fall = k165.slice(upphaf, k165.indexOf('\n  }\n', upphaf) + 5);
+  assert.ok(fall.includes('vegnaRaw'), 'vegna-línan fylgir enn');
+  assert.ok(!/dateStr/.test(fall), 'visitInvoiceOpts setur ekki dateStr');
+  assert.ok(!/vd\.dags/.test(fall), 'og les ekki vd.dags');
+  const k = { window: { SlokkVisitDate: { manadarheiti: (h) => kassi.heiti(h), manudurUrDags: (d) => kassiDags.f(d) } }, todayIso: () => '2026-12-21' };
+  vm.runInNewContext(k165.slice(k165.indexOf('const _MAN_LAG = ['), k165.indexOf('  function esc(s)')) + '\nthis.o = visitInvoiceOpts;', k);
+  const o = k.o({ manudur: '', dags: '22/07/2026', year: 2026 }, '2026-12-21');
+  assert.strictEqual(o.dateStr, undefined, 'engin dateStr → prentarinn notar daginn í dag');
+  assert.strictEqual(o.vegnaRaw, 'Vegna ársskoðunar á slökkvitækjum í júlí 2026');
+});
+test('168: skýrslan fær mánuð og ár skoðunardagsins þegar enginn mánuður er valinn — sama og „vegna“-línan', () => {
+  const k = les('js/patches/168-company-inspection-report.js');
+  assert.match(k, /const _dagsMan = \(vd && !vd\.manudur && vd\.dags[^\n]*manudurUrDags\(vd\.dags\)/);
+  assert.match(k, /\(_dagsMan \? _canonMan\(_dagsMan\.manudur\) : MONTHS_IS\[now\.getMonth\(\)\]\)/);
+  assert.match(k, /\(_dagsMan \? _dagsMan\.ar : /);
 });
