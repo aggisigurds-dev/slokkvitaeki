@@ -59,7 +59,9 @@
     var el = at.querySelector(':scope > .ath583');
     if (el && el.getAttribute('data-sig') === sig) return;
     stilar();
-    var opid = !!(el && el.classList.contains('opid') && el.getAttribute('data-id') === String(id));
+    /* 21.12.2026 (Agnar: „hafa þetta default opið á meðan ég fer í gegnum þetta"): opið sjálfgefið; lokað helst lokað
+       á sama fyrirtæki þar til flett er annað. ATH583_OPID = false gerir línuna aftur samanbrotna sjálfgefið. */
+    var opid = (el && el.getAttribute('data-id') === String(id)) ? el.classList.contains('opid') : (window.ATH583_OPID !== false);
     if (!el) { el = document.createElement('div'); el.className = 'ath583'; at.appendChild(el); }
     el.setAttribute('data-sig', sig); el.setAttribute('data-id', String(id));
     el.classList.toggle('med', !!txt); el.classList.toggle('opid', opid);
@@ -89,5 +91,5 @@
   }, true);
 
   setInterval(tikk, 600);
-  window.AthPera583 = { tikk: tikk, version: '2026-12-21a' };
+  window.AthPera583 = { tikk: tikk, version: '2026-12-21b' };
 })();
