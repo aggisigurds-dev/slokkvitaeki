@@ -229,7 +229,7 @@
     // 21.12.2026 (Agnar, „litasamsetning … línan efst og svona"): fast vörumerkis-appelsínugult (lógó-logninn), óháð
     // rúllandi þema (t.dark) — notað aðeins sem kveikja á greinanúmerinu, ekki á gegnumgangandi liti skjalsins.
     const VORUMERKI_APPELSINA = '#F07A1E';
-    const gr = (n, heiti) => '<div style="margin:15px 0 7px;padding-bottom:4px;border-bottom:1px solid #cbd5e1;font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;break-after:avoid"><span style="color:' + VORUMERKI_APPELSINA + '">' + n + '. gr.</span> <span style="color:' + t.dark + '">· ' + heiti + '</span></div>';
+    const gr = (n, heiti) => '<div style="margin:15px 0 7px;padding-bottom:4px;border-bottom:1px solid #cbd5e1;break-after:avoid;display:flex;align-items:baseline;gap:9px"><span style="font-size:11px;font-weight:800;letter-spacing:.03em;color:' + VORUMERKI_APPELSINA + '">' + n + '. gr.</span><span style="font-size:15px;font-weight:800;color:' + t.dark + '">' + heiti + '</span></div>';
     const adili = (hlutverk, nafn, kt, linur) => '<div style="flex:1;min-width:0;border:1px solid #cbd5e1;border-radius:8px;padding:10px 13px">' +
       '<div style="font-size:9.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#64748b">' + hlutverk + '</div>' +
       '<div style="font-size:14px;font-weight:800;margin-top:3px">' + eda(nafn, 150) + '</div>' +
