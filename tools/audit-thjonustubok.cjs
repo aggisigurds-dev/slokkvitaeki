@@ -4,7 +4,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const source=fs.readFileSync(process.argv[2]||path.join(__dirname,'../js/patches/584-thjonustubok.js'),'utf8');
 const fakeDoc={getElementById:()=>true,addEventListener:()=>{}};
 const sandbox={window:{location:{origin:'https://example.invalid'}},document:fakeDoc,URL,Date,console:{log(){},error(){}}};
-const inject=' window.__test584={makePages,impose,printHtml,makeState,saveBook,loadBook,loadGuides,saveGuide,realRows,format,guideSelection};';
+const inject=' window.__test584={makePages,impose,printHtml,makeState,saveBook,loadBook,loadGuides,saveGuide,realRows,format,guideSelection,bookPanel};';
 vm.createContext(sandbox);vm.runInContext(source.replace(' entryStyle();',inject+' entryStyle();'),sandbox);
 const T=sandbox.window.__test584;assert(T,'test hooks');
 const company={id:19,nafn:'Prófun <script>alert(1)</script>',heimilisfang:'Prófunargata 1',kennitala:'000000-0000'};
@@ -13,7 +13,27 @@ const g={company,bok:structuredClone(existing),rows:[]};let s=T.makeState(g,'bru
 assert.equal(s.selected.length,1,'old snapshot must migrate');
 assert.equal(s.fmt.size,'a5');assert.equal(s.fmt.flip,'long');s.selected=[];
 let p=T.makePages(s),sheets=T.impose(p,s.fmt);assert.equal(p.length,4);assert.deepEqual(JSON.parse(JSON.stringify(sheets.map(x=>x.items.map(y=>y.n)))),[[4,1],[2,3]]);assert.equal(sheets[1].rot,true);assert.equal(sheets[0].rot,false);
-const h=T.printHtml(s,p,sheets);assert(h.includes('A4 landscape'));assert(h.includes('565 4080'));assert(h.includes('860 8087'));assert(!h.includes('<script>'));assert(h.includes('paper rot'));assert.equal((h.match(/class="paper/g)||[]).length,2);
+const h=T.printHtml(s,p,sheets);assert(h.includes('A4 landscape'));assert(h.includes('565 4080'));assert(h.includes('850 5083'));assert(!h.includes('<script>'));assert(h.includes('paper rot'));assert.equal((h.match(/class="paper/g)||[]).length,2);
+
+// Official contact by system, including books saved under the former default.
+for(const [teg,expected,other] of [['brunakerfi','850 5083','850 1780'],['slokkvikerfi','850 1780','850 5083'],['udakerfi','850 1780','850 5083']]){
+  for(const saved of [undefined,'860 8087','8608087','777 1234']){
+    const bok=structuredClone(existing);
+    if(saved!==undefined)bok.kerfisupplysingar.simi2=saved;
+    const state=T.makeState({company,bok,rows:[]},teg);
+    state.fmt.info=true;
+    const pages=T.makePages(state),html=T.printHtml(state,pages,T.impose(pages,state.fmt));
+    assert.equal(state.ku.simi2,saved==='777 1234'?saved:expected);
+    assert(html.includes(expected),teg+' printed emergency');
+    assert(pages[0].html.includes(expected),teg+' cover');
+    assert(pages.at(-1).html.includes(expected),teg+' back cover');
+    assert(pages.find(x=>x.kind==='info').html.includes(expected),teg+' system details');
+    assert(T.bookPanel(state).includes(expected),teg+' workspace');
+    assert(!html.includes(other));assert(!html.includes('860 8087'));
+    if(saved==='777 1234')assert(html.includes('777 1234'));
+  }
+}
+
 s.fmt.flip='short';assert.equal(T.impose(p,s.fmt)[1].rot,false);s.fmt.size='a4';assert(T.printHtml(s,T.makePages(s),T.impose(T.makePages(s),s.fmt)).includes('A3 landscape'));s.fmt.size='a4flat';assert.equal(T.impose(T.makePages(s),s.fmt)[0].items.length,1);
 s.fmt.size='a5';s.fmt.info=true;s.ku.stodvar=[{model:'Model A',nr:'1',stadsetning:'Inngangur'}];s.selected=[{stodvargerd:'Model A',framleidandi:'Prófun A',heimild:'Prófunarheimild A',virkja_hnappa:'X '.repeat(300),vidbrogd_eld:'Lokaorð G1'},{stodvargerd:'Model B',framleidandi:'Prófun B',heimild:'Prófunarheimild B',vidbrogd_bilun:'Lokaorð G2'}];s.rows=[{id:1,dags:'2026-12-21',lysing:'Langur texti '.repeat(100)+'END-ATVIK',kvittun:'Prófun'}];
 p=T.makePages(s);sheets=T.impose(p,s.fmt);assert.equal(p.length%4,0);assert(sheets.flatMap(x=>x.items).length===p.length);assert.equal(new Set(sheets.flatMap(x=>x.items.map(y=>y.n))).size,p.length);
