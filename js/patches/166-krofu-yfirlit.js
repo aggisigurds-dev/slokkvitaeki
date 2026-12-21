@@ -584,6 +584,10 @@
     try { return (window.Vidmot && Vidmot.lesa(SORT_V, null)) || 'updated_desc'; } catch (_) { return 'updated_desc'; }
   }
   function saveSort(v) { try { if (window.Vidmot) Vidmot.setja(SORT_V, v); } catch (_) {} }   // aðeins úr change-hlustara
+  // 21.12.2026 (Agnar: „hverjir fengu engan póst eða rafræn skjöl … sía"): valið „✉ Enginn póstur" vistast á þjóninn (eins á öllum vélum).
+  const EP_V = 'krofur.enginpostur';
+  function loadEP() { try { return !!(window.Vidmot && Vidmot.lesa(EP_V, false)); } catch (_) { return false; } }
+  function saveEP(v) { try { if (window.Vidmot) Vidmot.setja(EP_V, v ? true : null); } catch (_) {} }   // aðeins úr smellihlustara
 
   // Sýnarsíu-flipar. Fyrstu FJÓRIR eru óbreyttir og keyra allir undir hörðu
   // síunni `greitt_med = 'reikningur'` í load(). FIMMTI — 'sesthvergi'
@@ -615,6 +619,8 @@
                  // Sýnarsía: 'krofur' (útistandandi, eins og áður) · 'osendar' ·
                  // 'greiddar' · 'allt' (bæði ógreiddar OG greiddar).
                  viewFilter: 'krofur',
+                 // „✉ Enginn póstur": aðeins sendar kröfur sem hvorki fóru rafrænt né í pósti (afhendingarstaða úr /api/rafraent-stada).
+                 enginPostur: loadEP(), epN: null, afhAlltSott: false, afhAlltIGangi: false, afhAlltVilla: false,
                  // Síma/app: hvaða kröfu-raðir eru opnar (aðgerðir + minnispunktur).
                  openSales: new Set() };
 
@@ -688,6 +694,7 @@
     // sókn sem klárast á eftir nýrri skrifar hvorki gögn né teiknar.
     const rid = (_state.req = (_state.req || 0) + 1);
     _state.afh = null; // ný sókn → afhendingarstaðan lesin upp á nýtt
+    _state.afhAlltSott = false; _state.afhAlltVilla = false; _state.epN = null;   // „Enginn póstur"-sían les allt upp á nýtt
 
     // ── 🔍 Sést hvergi (2026-09-09) — FIMMTA sýnin, sjálfstæð leið ───────────
     // Hún les allt ANNAÐ en `greitt_med='reikningur'` og má því ALDREI fara í
@@ -1343,11 +1350,18 @@
     }).join('');
     return '<div class="kym-tabs" role="tablist" aria-label="Sýn">' + tabs + '</div>';
   }
+  // „✉ Enginn póstur" — sía ofan á flipann: aðeins sendar kröfur sem hvorki fóru rafrænt né í pósti (sjá enginPosturSala).
+  const EP_SKYRING = 'Sýnir aðeins sendar kröfur þar sem rafræna reikningnum var hafnað og enginn póstur fór („⚠ Fór ekki" / „⚠ Hafnað"), drög sem fóru aldrei og „⚠ Ekki rafrænt" án netfangs. Óstaðfest (Payday tók við) og kröfur frá því fyrir 14.09.2026 teljast ekki með.';
+  function epChipHtml(klasi, stillt) {
+    const on = !!_state.enginPostur;
+    return '<button type="button" class="_ky-engpostur ' + klasi + (on ? ' is-on is-active' : '') + '" aria-pressed="' + on + '" title="' + esc(EP_SKYRING) + '"' + (stillt || '') + '>✉ Enginn póstur' + (_state.epN != null ? ' · ' + _state.epN : '') + '</button>';
+  }
   function midarToolbarHtml() {
     return `
         <div class="kym-toolbar">
           ${midarTabsHtml()}
           <button class="_ky-sync kym-sync" type="button" title="Uppfæra úr Payday: sækja stöðu reikninga (drög / send / greitt) og merkja greiddar kröfur sjálfkrafa">${MIC.sync}<span>Sækja stöðu úr Payday</span></button>
+          ${epChipHtml('kym-ep')}
           <label class="kym-search">${MIC.search}<input class="_ky-search" type="search" aria-label="Leita" placeholder="Leita (nafn · kt · R-nr)…" value="${esc(_state.search)}"></label>
         </div>
         <div class="kym-hint">${MIC.info}<span>Útistandandi kröfur per fyrirtæki sem þarf að setja í heimabankann. Merktu greitt með „Greitt" — eða „Sækja stöðu úr Payday" merkir greiddar sjálfkrafa.</span></div>`;
@@ -1389,7 +1403,9 @@
   }
   const MID_SORT_LBL = { updated_desc: 'nýlega breytt efst', created_desc: 'nýjast stofnað efst', created_asc: 'elst stofnað efst', amount_desc: 'hæsta upphæð efst', amount_asc: 'lægsta upphæð efst' };
   function midarSectionHtml(shownLen, coLen, q, shownTotal) {
-    const sub = q
+    const sub = _state.enginPostur
+      ? shownLen + ' af ' + coLen + ' fyrirtækjum · aðeins kröfur sem hvorki fóru rafrænt né í pósti'
+      : q
       ? shownLen + ' af ' + coLen + ' fyrirtækjum passa við „' + esc(_state.search) + '"'
       : coLen + ' fyrirtæki · ' + (MID_SORT_LBL[_state.sort] || MID_SORT_LBL.updated_desc);
     return '<div class="kym-section"><div><h2>Per fyrirtæki</h2><span>' + sub + '</span></div><b>' + midarNum(shownTotal) + ' <small>kr</small></b></div>';
@@ -1450,7 +1466,43 @@
     if (!main) return;
     main.querySelectorAll('._ky-afh[data-id="' + id + '"]').forEach(el => { el.hidden = true; el.style.display = 'none'; el.onclick = null; });
     _state.afh = null;
+    _state.afhAlltSott = false;
     fyllaAfhendingu(main);
+    if (_state.enginPostur) render();   // sían les stöðuna upp á nýtt og sendi reikningurinn dettur út af listanum
+  }
+  // „✉ Enginn póstur" (21.12.2026): kröfunni var HVORKI skilað rafrænt NÉ í pósti. Sömu merki og hér að ofan:
+  // „⚠ Fór ekki" / „⚠ Hafnað" (rafræna reikningnum hafnað, enginn póstur), drög sem fóru aldrei, og „⚠ Ekki rafrænt" án netfangs.
+  // „✉ Fór í pósti", „✉ Sent", „⏳ Óstaðfest" (Payday tók við) og eldra en 14.09.2026 (staða óþekkt) teljast EKKI með.
+  function enginPosturSala(s) {
+    if (!s || !s.krafa_sent_at) return false;
+    const v = _state.afh && _state.afh.get(String(s.id));
+    if (!v) return false;
+    if (v.s === 'hafnad') return v.postur !== true;
+    if (v.s === 'drog') return true;
+    if (v.s === 'sleppt') return !afhNetfang(s);
+    return false;
+  }
+  // Sækir afhendingarstöðuna fyrir ALLAR sendar kröfur sýnarinnar (ekki bara þær sem eru teiknaðar) og teiknar svo aftur.
+  async function afhSaekjaAllt() {
+    if (_state.afhAlltSott || _state.afhAlltIGangi) return;
+    const rid = _state.req;
+    _state.afhAlltIGangi = true;
+    const cache = _state.afh || (_state.afh = new Map());
+    const ids = Array.from(new Set((_state.all || []).filter(s => s.krafa_sent_at).map(s => String(s.id)))).filter(id => !cache.get(id));
+    let villa = false;
+    try {
+      for (let i = 0; i < ids.length; i += AFH_BUNKI) {
+        const bunki = ids.slice(i, i + AFH_BUNKI);
+        const r = await fetch('/api/rafraent-stada?ids=' + bunki.join(','), { credentials: 'same-origin' });
+        const j = await r.json();
+        if (!r.ok || !j.ok) throw new Error(j.error || ('HTTP ' + r.status));
+        bunki.forEach(id => cache.set(id, (j.stada || {})[id] || null));
+      }
+    } catch (_) { villa = true; }
+    _state.afhAlltIGangi = false;
+    if (rid !== _state.req) return;   // ný sókn tók við — þessi á ekkert erindi lengur
+    _state.afhAlltSott = !villa; _state.afhAlltVilla = villa;
+    render();
   }
   async function fyllaAfhendingu(main) {
     const cache = _state.afh || (_state.afh = new Map());
@@ -1699,6 +1751,9 @@
       V + '.kym-tab:not(.is-active):hover{background:rgba(255,255,255,.6)!important}',
       V + '.kym-sync{height:40px;display:inline-flex;align-items:center;gap:8px;padding:0 14px;border:1px solid rgba(52,168,98,.55);border-radius:3px;background:' + GREEN + ';color:#fff;font:700 13px "IBM Plex Sans",system-ui,sans-serif;text-shadow:0 1px 1px rgba(0,0,0,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 0 14px -5px rgba(22,140,72,.65);cursor:pointer}',
       V + '.kym-sync:hover{filter:brightness(1.2)}',
+      V + '.kym-ep{height:40px;display:inline-flex;align-items:center;gap:6px;padding:0 14px;border:1px solid #b42318;border-radius:3px;background:#fff;color:#b42318;font:700 13px "IBM Plex Sans",system-ui,sans-serif;cursor:pointer;white-space:nowrap}',
+      V + '.kym-ep:hover{background:#fbe4e1}',
+      V + '.kym-ep.is-on{background:#b42318;color:#fff}',
       V + '.kym-search{flex:1 1 220px;display:flex;align-items:center;gap:9px;height:40px;padding:0 12px;background:#eef1f6;border:1px solid rgba(20,24,34,.18);border-radius:3px;box-shadow:inset 0 2px 5px rgba(0,0,0,.14);color:#5b6472}',
       V + '.kym-search input{flex:1;min-width:0;height:auto!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;font:400 13px "IBM Plex Sans",system-ui,sans-serif!important;color:#11141c!important;outline:none}',
       V + '.kym-hint{display:flex!important;align-items:center;gap:8px;margin:0 2px 16px!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;font-size:12.5px!important;color:#1f2530!important}',
@@ -1925,12 +1980,26 @@
       const rec = (_state.nameKt || {})[keyName(g.display)];
       return (s0.customer_kt) || (fy && fy.kennitala) || (baseRow && baseRow.kennitala) || (rec && rec.kt) || '';
     }
-    const shown = !q ? companies : companies.filter(g => {
+    let shown = !q ? companies : companies.filter(g => {
       if (normName(g.display).indexOf(q) !== -1) return true;
       if (qDigits.length >= 3 && ktDigits(coKt(g)).indexOf(qDigits) !== -1) return true;
       if (g.sales.some(s => String(s.num || '').toLowerCase().indexOf(q) !== -1)) return true;
       return false;
     });
+    // ── „✉ Enginn póstur" (21.12.2026): ofan á flipann/leitina — aðeins kröfurnar sem hvorki fóru rafrænt né í pósti.
+    let epTxt = '';
+    _state.epN = _state.afhAlltSott ? all.filter(enginPosturSala).length : null;
+    if (_state.enginPostur) {
+      if (_state.afhAlltVilla) { shown = []; epTxt = 'Náði ekki að sækja afhendingarstöðuna. Smelltu á „Enginn póstur" tvisvar til að reyna aftur.'; }
+      else if (!_state.afhAlltSott) { shown = []; epTxt = 'Sæki afhendingarstöðu sendra krafna…'; afhSaekjaAllt(); }
+      else {
+        shown = shown.map(g => {
+          const ss = g.sales.filter(enginPosturSala);
+          return ss.length ? Object.assign({}, g, { sales: ss, sum: ss.reduce((a, x) => a + (parseFloat(x.samtals) || 0), 0) }) : null;
+        }).filter(Boolean);
+        if (!shown.length) epTxt = 'Engin send krafa í þessari sýn fór án pósts og rafræns reiknings.';
+      }
+    }
 
     const monthLabel = _state.month.getFullYear() + ' · ' +
       ['Janúar','Febrúar','Mars','Apríl','Maí','Júní','Júlí','Ágúst','September','Október','Nóvember','Desember'][_state.month.getMonth()];
@@ -1957,7 +2026,7 @@
         ${midarToolbarHtml()}
         ${shown.length
           ? midarSectionHtml(shown.length, companies.length, q, shownTotal) + shown.map(renderCompanyMidar).join('')
-          : midarEmpty(q ? 'Ekkert fyrirtæki passar við „' + esc(_state.search) + '"' : 'Engar útistandandi kröfur')}
+          : midarEmpty(epTxt ? esc(epTxt) : q ? 'Ekkert fyrirtæki passar við „' + esc(_state.search) + '"' : 'Engar útistandandi kröfur')}
       </main></div></div>
       <div id="ky-bulkbar" class="kym-bulk"></div>`;
     } else
@@ -2006,6 +2075,7 @@
         <div class="ky-filterbar" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:14px">
           ${filterChipsHtml()}
           <button class="_ky-sync" type="button" title="Uppfæra úr Payday: sækja stöðu reikninga (drög / send / greitt) og merkja greiddar kröfur sjálfkrafa" style="padding:6px 10px;border-radius:8px;cursor:pointer;font:inherit;font-size:12px;font-weight:700;border:1px solid #0f7a43;background:linear-gradient(180deg,#17945a,#0f6e3a);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 3px 8px -4px rgba(0,0,0,.4)">🔄 Payday</button>
+          ${epChipHtml('filter-chip', ' style="padding:6px 10px;font-size:12px"')}
           <input class="_ky-search ky-navbtn darkfield" type="search" placeholder="🔍 Leita (nafn · kt · R-nr)…" value="${esc(_state.search)}" style="flex:1 1 160px;min-width:130px;margin-left:auto;padding:7px 11px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;font:inherit;font-size:13px">
         </div>
 
@@ -2019,7 +2089,9 @@
         ${shown.length
           ? (getViewMode() === 'table' ? renderTable(shown)
              : shown.map(renderCompany).join(''))
-          : (q
+          : (epTxt
+              ? '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:9px;padding:40px;text-align:center;color:#475569;font-style:italic">' + esc(epTxt) + '</div>'
+            : q
               ? '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:9px;padding:40px;text-align:center;color:#94a3b8;font-style:italic">Ekkert fyrirtæki passar við „' + esc(_state.search) + '"</div>'
               : '<div style="background:#fff;border:1px solid #e2e8f0;border-radius:9px;padding:40px;text-align:center;color:#94a3b8;font-style:italic">Engar útistandandi kröfur 🎉</div>')}
 
@@ -2059,6 +2131,14 @@
       _state.viewFilter = b.dataset.vf;
       _state.selected.clear();
       load(_state.month || new Date());
+    }));
+    // „✉ Enginn póstur": kveikt/slökkt (vistast á þjón); smellt aftur eftir villu reynir upp á nýtt
+    main.querySelectorAll('._ky-engpostur').forEach(b => b.addEventListener('click', () => {
+      _state.enginPostur = !_state.enginPostur;
+      saveEP(_state.enginPostur);
+      _state.afhAlltVilla = false;
+      _state.selected.clear();
+      render();
     }));
     // Stækkanleg samantektarspjöld — víxla opnun/lokun á listanum
     main.querySelectorAll('._ky-exp').forEach(b => b.addEventListener('click', () => {
