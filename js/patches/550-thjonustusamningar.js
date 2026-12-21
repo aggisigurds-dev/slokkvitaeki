@@ -158,6 +158,32 @@
     (document.head || document.documentElement).appendChild(st);
   }
 
+  // ───────────────────────────── verðskrá í viðauka (21.12.2026) ─────────────────────────────
+  // Agnar: „kanski óþarflega þétt … taka út sundurliðunina á hverju tæki … hafa það frekar sem viðauka á sér blaðsíðu."
+  // Verðskrá sem er skrifuð í Sérákvæði á forminu („Verð — skv. samþykktum kjörum …", fyrirsagnir með „(20% afsláttur):", línur
+  // „• Duft 6 kg ABC — 2.710 kr") er lesin hér og prentuð sem VIÐAUKI 1 á síðu 2; samningurinn sjálfur fær aðeins samantekt á kjörum.
+  // Ekkert er fundið upp: allt kemur orðrétt úr textanum. Skiljist textinn ekki (lagið er annað) skilar fallið null og
+  // Sérákvæði prentast eins og áður. „(Heimild: …)" er innri tilvísun og prentast ekki á skjal til viðskiptavinar.
+  function lesaVerdskra(txt) {
+    const s = String(txt || '').replace(/\r/g, '').trim();
+    if (!/^Verð\s*[—–-]/.test(s) || s.indexOf('•') < 0) return null;
+    const ut = { inngangur: '', hopar: [], stakar: [], skilmalar: [] };
+    let cur = null, linur = 0, m;
+    s.split('\n').map(x => x.trim()).filter(Boolean).forEach(l => {
+      if (!ut.inngangur && /^Verð\s*[—–-]/.test(l)) { ut.inngangur = l.replace(/:\s*$/, '.'); return; }
+      if (/^\(Heimild:/i.test(l)) return;
+      if ((m = /^(.+?)\s*\(([^)]*)\):\s*$/.exec(l))) { cur = { heiti: m[1].trim(), kjor: m[2].trim(), linur: [] }; ut.hopar.push(cur); return; }
+      if ((m = /^•\s*(.+?)\s+[—–]\s+([\d.]+)\s*kr\.?\s*$/.exec(l)) && cur) { cur.linur.push([m[1].trim(), m[2]]); linur++; return; }
+      if ((m = /^(.+?)\s+[—–]\s+([\d.]+)\s*kr\.?\s*$/.exec(l))) {
+        const k = /\s*\(([^)]*)\)\s*$/.exec(m[1]);
+        ut.stakar.push({ heiti: k ? m[1].slice(0, k.index).trim() : m[1].trim(), kjor: k ? k[1].trim() : '', verd: m[2] }); linur++; cur = null; return;
+      }
+      if ((m = /^(.+?)\s+[—–]\s+(.+)$/.exec(l)) && !/\.$/.test(m[1])) { ut.stakar.push({ heiti: m[1].trim(), kjor: m[2].trim(), verd: '' }); cur = null; return; }
+      ut.skilmalar.push(l); cur = null;
+    });
+    return (ut.hopar.length && linur >= 5) ? ut : null;
+  }
+
   // ───────────────────────────── prentskjal ─────────────────────────────
   function html(o) {
     const h = vf(); if (!h) return '';
@@ -180,6 +206,25 @@
     const sigFor = n => { try { return (window.UttektUndirritun && UttektUndirritun.fyrir && UttektUndirritun.fyrir(n)) || ''; } catch (_) { return ''; } };
     const undir = (felag, nafn, sig) => '<div style="flex:1;min-width:0"><div style="height:46px' + (sig ? ';display:flex;align-items:flex-end;justify-content:center' : '') + '">' + (sig ? '<img src="' + sig + '" alt="" style="max-height:44px;max-width:92%;object-fit:contain">' : '') + '</div><div style="border-top:1px solid ' + t.dark + ';padding-top:6px;font-size:11px;color:#475569">F.h. ' + eda(felag, 130) +
       (nafn ? '<div style="font-size:12.5px;font-weight:700;color:#0f172a;margin-top:2px">' + esc(nafn) + '</div>' : '') + '</div></div>';
+    // Verðskrá í Sérákvæði → samantekt á kjörum í samningnum + Viðauki 1 á sér síðu (sjá lesaVerdskra).
+    const vs = lesaVerdskra(o.serakvaedi);
+    const pct = k => { const m2 = /(\d+)\s*%/.exec(k || ''); return m2 ? m2[1] : ''; };
+    const kjorChip = txt => '<span style="display:inline-block;padding:3px 11px;border:1px solid ' + t.dark + ';border-radius:12px;font-size:11.5px;font-weight:700;color:' + t.dark + '">' + esc(txt) + '</span>';
+    const kjorSamantekt = !vs ? '' : '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 4px">' +
+      vs.hopar.concat(vs.stakar).map(x => pct(x.kjor) ? kjorChip(x.heiti + ' −' + pct(x.kjor) + '%') : (/^fast/i.test(x.heiti) ? kjorChip(x.heiti + ' · ' + x.kjor) : '')).join('') + '</div>';
+    const hausT = (heiti, kjor) => '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;background:' + t.dark + ';color:#fff;padding:8px 12px;font-size:13px;font-weight:800"><span>' + esc(heiti) + '</span><span style="font-weight:600;font-size:11.5px">' + esc(kjor) + '</span></div>';
+    const radT = (a, b) => '<div style="display:flex;justify-content:space-between;gap:10px;padding:5px 12px;font-size:12px;border-top:1px solid #e2e8f0"><span>' + esc(a) + '</span><b style="white-space:nowrap">' + (b ? esc(b) + ' kr.' : '') + '</b></div>';
+    const kassi = inn => '<div style="border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;break-inside:avoid">' + inn + '</div>';
+    const fastir = vs ? vs.hopar.filter(g => /^fast/i.test(g.heiti)) : [];
+    const verdTofl = vs ? vs.hopar.filter(g => !/^fast/i.test(g.heiti)) : [];
+    const vidauki = !vs ? '' : '<div style="break-before:page;page-break-before:always;padding-top:2px">' +
+      '<div style="display:flex;justify-content:space-between;align-items:baseline;border-bottom:3px solid ' + t.dark + ';padding-bottom:8px;margin-bottom:12px"><div style="font-size:20px;font-weight:800;color:' + t.dark + '">Viðauki 1 · Verðskrá</div><div style="font-size:11.5px;color:#475569;text-align:right">' + esc(c.nafn || '') + '</div></div>' +
+      '<p style="' + P + '">' + esc(vs.inngangur) + '</p>' +
+      fastir.map(g => '<div style="margin-bottom:12px">' + kassi(hausT(g.heiti, g.kjor) + '<div style="display:flex;flex-wrap:wrap">' + g.linur.map(l => '<div style="flex:1 1 30%;display:flex;justify-content:space-between;gap:8px;padding:7px 12px;font-size:12px;border-top:1px solid #e2e8f0"><span>' + esc(l[0]) + '</span><b style="white-space:nowrap">' + esc(l[1]) + ' kr.</b></div>').join('') + '</div>') + '</div>').join('') +
+      (verdTofl.length ? '<div style="display:grid;grid-template-columns:' + (verdTofl.length > 1 ? '1fr 1fr' : '1fr') + ';gap:14px;margin-bottom:12px;align-items:start">' + verdTofl.map(g => kassi(hausT(g.heiti, g.kjor) + g.linur.map(l => radT(l[0], l[1])).join(''))).join('') + '</div>' : '') +
+      (vs.stakar.length ? '<div style="margin-bottom:12px">' + kassi(vs.stakar.map((x, i) => '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:7px 12px;font-size:12px;' + (i ? 'border-top:1px solid #e2e8f0' : '') + '"><span><b>' + esc(x.heiti) + '</b></span><span style="color:#475569;flex:1;text-align:right">' + esc(x.kjor) + '</span>' + (x.verd ? '<b style="white-space:nowrap;min-width:78px;text-align:right">' + esc(x.verd) + ' kr.</b>' : '') + '</div>').join('')) + '</div>' : '') +
+      (vs.skilmalar.length ? '<p style="' + P + ';font-weight:700;margin-top:10px">' + esc(vs.skilmalar.join(' ')) + '</p>' : '') +
+      '<div style="margin-top:14px;font-size:10.5px;color:#64748b;border-top:1px solid #e2e8f0;padding-top:6px">Viðauki 1 með ' + esc(K.heiti.charAt(0).toLowerCase() + K.heiti.slice(1)) + ' milli ' + esc(v.nafn || K.verktaki) + ' og ' + esc(c.nafn || '') + ' · ' + esc(dags(o.date)) + '</div></div>';
     const inner =
       '<div style="text-align:center;margin:2px 0 14px"><div style="font-size:21px;font-weight:800;color:' + t.dark + '">' + esc(K.heiti) + '</div></div>' +
       '<div style="display:flex;gap:12px;margin-bottom:6px">' +
@@ -200,11 +245,15 @@
       '</table>') +
       gr(o.an_2gr ? 2 : 3, 'Gildistími samnings og uppsögn') +
       '<p style="' + P + '">Gildistími samnings: frá ' + (manAr(o.gildir_fra) ? '<b>' + manAr(o.gildir_fra) + '</b>' : autt(80)) + (manAr(o.gildir_til) ? ' til og með <b>' + manAr(o.gildir_til) + '</b>' : '') + '. Samningi þessum skal segja upp með minnst ' + eda(o.uppsogn, 70) + ' fyrirvara á netfangið ' + NETFANG + (b.phone ? ' eða í síma ' + esc(b.phone) : '') + '.</p>' +
-      (o.serakvaedi ? gr(o.an_2gr ? 3 : 4, 'Sérákvæði') + '<p style="' + P + ';white-space:pre-wrap">' + esc(o.serakvaedi) + '</p>' : '') +
+      (o.serakvaedi ? (vs
+        ? gr(o.an_2gr ? 3 : 4, 'Verð og kjör') + '<p style="' + P + '">' + esc(vs.inngangur) + '</p>' + kjorSamantekt +
+          '<p style="' + P + ';margin-top:8px">Verð einstakra tækja og þjónustuliða er í <b>Viðauka 1</b> á síðu 2 og er hluti af samningnum.' + (vs.skilmalar.length ? ' ' + esc(vs.skilmalar.join(' ')) : '') + '</p>'
+        : gr(o.an_2gr ? 3 : 4, 'Sérákvæði') + '<p style="' + P + ';white-space:pre-wrap">' + esc(o.serakvaedi) + '</p>') : '') +
       '<div style="break-inside:avoid"><div style="margin-top:20px;font-size:12px">' + esc([o.stadur_undir, dags(o.date)].filter(Boolean).join(', ')) + '</div>' +
         '<div style="display:flex;gap:44px">' + undir(v.nafn, v.undirritar, sigFor(v.undirritar)) + undir(c.nafn, c.undirritar) + '</div>' +
         '<div style="margin-top:16px;padding:9px 12px;border:1px solid #cbd5e1;border-radius:8px;display:flex;align-items:center;gap:9px;font-size:12px"><span style="display:inline-block;width:14px;height:14px;border:1.5px solid ' + t.dark + ';border-radius:3px;text-align:center;line-height:13px;font-weight:800">' + (o.undirritadur ? '✓' : '&nbsp;') + '</span><span><b>Staðfest undirritun með tölvupósti</b> (' + NETFANG + ')' + (o.undirritadur && o.undirritad_dags ? ' · ' + dags(o.undirritad_dags) : '') + '</span></div>' +
-        '<div style="margin-top:16px;text-align:center;font-size:11.5px;font-style:italic;color:#475569">Við leggjum áherslu á persónulega og vandaða þjónustu.</div></div>';
+        '<div style="margin-top:16px;text-align:center;font-size:11.5px;font-style:italic;color:#475569">Við leggjum áherslu á persónulega og vandaða þjónustu.</div></div>' +
+      vidauki;
     return h.docShell('Þjónustusamningur', dags(o.date), '', inner, h.skjalNafn([K.heiti, c.nafn]), '');
   }
 
