@@ -316,7 +316,7 @@
         '<div style="margin-top:16px;padding:9px 12px;border:1px solid #cbd5e1;border-radius:8px;display:flex;align-items:center;gap:9px;font-size:12px"><span style="display:inline-block;width:14px;height:14px;border:1.5px solid ' + t.dark + ';border-radius:3px;text-align:center;line-height:13px;font-weight:800">' + (o.undirritadur ? '✓' : '&nbsp;') + '</span><span><b>Staðfest undirritun með tölvupósti</b> (' + NETFANG + ')' + (o.undirritadur && o.undirritad_dags ? ' · ' + dags(o.undirritad_dags) : '') + '</span></div>' +
         '<div style="margin-top:16px;text-align:center;font-size:11.5px;font-style:italic;color:#475569">Við leggjum áherslu á persónulega og vandaða þjónustu.</div></div>' +
       vidauki;
-    return h.docShell('Þjónustusamningur', dags(o.date), '', inner, h.skjalNafn([K.heiti, c.nafn]), '');
+    return h.docShell('Þjónustusamningur', dags(o.date), '', inner, h.skjalNafn([K.heiti, c.nafn]), '', true);
   }
 
   // ───────────────────────────── gögn ─────────────────────────────

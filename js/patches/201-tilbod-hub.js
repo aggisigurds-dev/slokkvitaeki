@@ -130,16 +130,23 @@
 
   // 17.09.2026: `skjalHeiti` er AÐEINS <title> (og þar með skráarnafnið);
   // `titleBadge` er áfram merkið sem sést á skjalinu sjálfu.
-  function docShell(titleBadge, dateStr, custBlock, inner, skjalHeiti, skyring) {
+  // topBar (21.12.2026, Agnar: „afhverju geturðu ekki bara fylgt þessu" — mynd af appelsínugulum/dökkum ræmu efst á
+  // blaðinu): valfrjáls fastur vörumerkis-renda (appelsínugult ~15% + dökkt restin), fyrir utan .sheet-paddinguna svo
+  // hún nái alveg út í jaðar blaðsins bæði á skjá og á prenti. Óbreytt hegðun (engin renda) nema kallandi biðji um hana —
+  // snertir því ekki tilboðs-/sérverðsskjölin sem nota sama docShell, aðeins þjónustusamninginn sem biður um hana.
+  function docShell(titleBadge, dateStr, custBlock, inner, skjalHeiti, skyring, topBar) {
     const b = branding();
     const primary = theme().primary, dark = theme().dark;
     const logo = (b.logo_url || '').trim();
     const head = logo ? `<img src="${esc(logo)}" alt="" style="max-height:56px;max-width:240px">` : `<div style="font-size:24px;font-weight:800;color:${dark}">${esc(b.company_name || 'Slökkvitæki ehf')}</div>`;
+    const rendaHtml = topBar ? '<div style="height:7px;background:linear-gradient(90deg,#F07A1E 0,#F07A1E 15%,' + dark + ' 15%,' + dark + ' 100%)"></div>' : '';
     return '<!DOCTYPE html><html lang="is"><head><meta charset="utf-8"><title>' + esc(skjalHeiti || titleBadge) + '</title>' +
       '<style>@page{size:A4;margin:12mm}html,body{margin:0;font-family:Arial,Helvetica,sans-serif;color:#0f172a;background:#eef1f4}' +
-      '.sheet{max-width:760px;margin:22px auto;background:#fff;padding:28px 34px;box-shadow:0 6px 24px rgba(0,0,0,.14);border-radius:5px}' +
+      '.sheet{max-width:760px;margin:22px auto;background:#fff;box-shadow:0 6px 24px rgba(0,0,0,.14);border-radius:5px;overflow:hidden}' +
+      '.sheet-body{padding:28px 34px}' +
       'table{width:100%;border-collapse:collapse}.btn{padding:9px 18px;border-radius:8px;border:none;cursor:pointer;font-size:13px;font-weight:700}' +
-      '@media print{html,body{background:#fff}.sheet{margin:0;max-width:none;box-shadow:none;border-radius:0;padding:0}.no-print{display:none!important}}</style></head><body><div class="sheet">' +
+      '@media print{html,body{background:#fff}.sheet{margin:0;max-width:none;box-shadow:none;border-radius:0}.sheet-body{padding:0}.no-print{display:none!important}}</style></head><body><div class="sheet">' +
+      rendaHtml + '<div class="sheet-body">' +
       '<div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid ' + primary + ';padding-bottom:10px;margin-bottom:16px">' +
         '<div>' + head + '<div style="font-size:11px;color:#475569;margin-top:8px;line-height:1.4">' +
           (b.address1 ? esc(b.address1) + (b.address2 ? ', ' + esc(b.address2) : '') + '<br>' : '') +
@@ -151,7 +158,7 @@
       // 17.09.2026: nánari skil frá Agnari. Tómt gildi prentar ekkert.
       (skyring ? '<div style="margin-top:20px;padding:11px 13px;background:#fbfaf7;border:1px solid #e7e2d7;border-radius:8px;font-size:12px;line-height:1.55;color:#334155;white-space:pre-wrap">' + esc(skyring) + '</div>' : '') +
       '<div class="no-print" style="margin-top:24px;text-align:center"><button class="btn" style="background:' + primary + ';color:#fff" onclick="window.print()">🖨 Prenta / vista PDF</button></div>' +
-      '</div></body></html>';
+      '</div></div></body></html>';
   }
   const custPrintBlock = c => '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:11px 14px;margin-bottom:14px">' +
     '<div style="font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.05em">Viðskiptavinur</div>' +
