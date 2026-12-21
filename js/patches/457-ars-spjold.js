@@ -263,7 +263,11 @@
     ];
     var s = document.createElement('style');
     s.id = '_ars-spjold-css';
-    s.textContent = '@media (min-width:901px){\n' + R.join('\n') + '\n}\n' + miniCss();
+    // Eldra Spjöld-sniðið virkar líka í þröngum símaglugga; tölvureglurnar haldast óbreyttar.
+    var mobileCards = R.filter(function (x) { return x.indexOf('html.ars-spjold') === 0; }).map(function (x) {
+      return x.split('html.ars-spjold').join('html.ars-spjold.ars-mini-capable');
+    }).join('\n');
+    s.textContent = '@media (min-width:901px){\n' + R.join('\n') + '\n}\n@media (max-width:900px){\n' + mobileCards + '\n}\n' + miniCss();
     document.head.appendChild(s);
   }
 
