@@ -63,3 +63,34 @@ test('samningurinn er tengdur: samantekt á síðu 1, Viðauki 1 á sér síðu,
   assert.match(src, /gr\(o\.an_2gr \? 3 : 4, 'Sérákvæði'\) \+ '<p style="' \+ P \+ ';white-space:pre-wrap">'/, 'gamla leiðin stendur fyrir texta sem skilst ekki');
   assert.match(src, /\+\s*\n\s*vidauki;/, 'viðaukinn er á eftir undirskriftarblokkinni');
 });
+
+// ── þétta sniðið (aðeins prósentur) og innri „Heimild"-línan ──
+const mk = /function lesaKjor\(txt\) \{[\s\S]*?\n  \}\n/.exec(src);
+const mh = /const an_heimildar = txt => [^\n]*\n/.exec(src);
+const lesaKjor = mk ? new Function(mk[0] + '\nreturn lesaKjor;')() : null;
+const anHeimildar = mh ? new Function(mh[0] + '\nreturn an_heimildar;')() : null;
+const THETT = [
+  'Verð — skv. samþykktum kjörum Center Hotels (Melissa M. Munguia, staðfest 03.–04.12.2026), af gildandi verðskrá Brunahólfs Slökkvitækis ehf.:',
+  'Yfirferð: 20% afsláttur', 'Hleðsla: 25% afsláttur', 'Brunaslöngur, yfirferð: 35% afsláttur', 'Reykskynjari, yfirferð: 20% afsláttur',
+  'Ný tæki: 20% afsláttur af listaverði', 'Fastir liðir (akstur, skýrslugerð og vottun, uppsetning): enginn afsláttur',
+  'Verð án vsk. Greiðslufrestur 22 dagar.', '(Heimild: discount_tiers id 2, samþykkt 03.–04.12.2026.)'
+].join('\n');
+
+test('þétta sniðið: kjarabox með sex línum, skilmálar, engin heimild og enginn tvöfaldur punktur', () => {
+  assert.ok(lesaKjor && anHeimildar, 'föllin vantar');
+  assert.strictEqual(lesa(THETT), null, 'ekki full verðskrá (engin tæki)');
+  const r = lesaKjor(THETT);
+  assert.ok(r);
+  assert.strictEqual(r.linur.length, 6);
+  assert.deepStrictEqual(r.linur[0], ['Yfirferð', '20% afsláttur']);
+  assert.deepStrictEqual(r.linur[5], ['Fastir liðir (akstur, skýrslugerð og vottun, uppsetning)', 'enginn afsláttur']);
+  assert.deepStrictEqual(r.skilmalar, ['Verð án vsk. Greiðslufrestur 22 dagar.']);
+  assert.ok(!/\.\.$/.test(r.inngangur));
+  assert.ok(!JSON.stringify(r).includes('discount_tiers'));
+});
+
+test('„(Heimild: …)" er tekin út úr texta sem prentast sem Sérákvæði', () => {
+  assert.strictEqual(anHeimildar('Línan.\n(Heimild: discount_tiers id 2.)\nÖnnur'), 'Línan.\nÖnnur');
+  assert.strictEqual(lesaKjor('Verð — eitt.\nYfirferð: 20% afsláttur'), null, 'aðeins ein kjaralína er ekki kjarabox');
+  assert.match(src, /esc\(an_heimildar\(o\.serakvaedi\)\)/, 'gamla leiðin síar Heimild-línuna');
+});

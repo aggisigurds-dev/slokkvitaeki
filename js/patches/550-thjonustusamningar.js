@@ -184,6 +184,23 @@
     return (ut.hopar.length && linur >= 5) ? ut : null;
   }
 
+  // Þétta sniðið (án tækjaverða): „Yfirferð: 20% afsláttur" … — prentast sem kjarabox í stað beins texta. Skilar null ef ≥ 2 línur finnast ekki.
+  function lesaKjor(txt) {
+    const s = String(txt || '').replace(/\r/g, '').trim();
+    if (!/^Verð\s*[—–-]/.test(s)) return null;
+    const ut = { inngangur: '', linur: [], skilmalar: [] };
+    let m;
+    s.split('\n').map(x => x.trim()).filter(Boolean).forEach(l => {
+      if (!ut.inngangur && /^Verð\s*[—–-]/.test(l)) { ut.inngangur = l.replace(/\.?:\s*$/, '.'); return; }
+      if (/^\(Heimild:/i.test(l)) return;
+      if ((m = /^(.+?):\s*(.*afsláttur.*)$/i.exec(l))) { ut.linur.push([m[1].trim(), m[2].trim()]); return; }
+      ut.skilmalar.push(l);
+    });
+    return ut.linur.length >= 2 ? ut : null;
+  }
+  // Innri „(Heimild: …)"-tilvísun á aldrei erindi á samning til viðskiptavinar.
+  const an_heimildar = txt => String(txt || '').split('\n').filter(l => !/^\s*\(Heimild:/i.test(l)).join('\n').trim();
+
   // ───────────────────────────── prentskjal ─────────────────────────────
   function html(o) {
     const h = vf(); if (!h) return '';
@@ -208,6 +225,7 @@
       (nafn ? '<div style="font-size:12.5px;font-weight:700;color:#0f172a;margin-top:2px">' + esc(nafn) + '</div>' : '') + '</div></div>';
     // Verðskrá í Sérákvæði → samantekt á kjörum í samningnum + Viðauki 1 á sér síðu (sjá lesaVerdskra).
     const vs = lesaVerdskra(o.serakvaedi);
+    const kj = vs ? null : lesaKjor(o.serakvaedi);
     const pct = k => { const m2 = /(\d+)\s*%/.exec(k || ''); return m2 ? m2[1] : ''; };
     const kjorChip = txt => '<span style="display:inline-block;padding:3px 11px;border:1px solid ' + t.dark + ';border-radius:12px;font-size:11.5px;font-weight:700;color:' + t.dark + '">' + esc(txt) + '</span>';
     const kjorSamantekt = !vs ? '' : '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 4px">' +
@@ -248,7 +266,11 @@
       (o.serakvaedi ? (vs
         ? gr(o.an_2gr ? 3 : 4, 'Verð og kjör') + '<p style="' + P + '">' + esc(vs.inngangur) + '</p>' + kjorSamantekt +
           '<p style="' + P + ';margin-top:8px">Verð einstakra tækja og þjónustuliða er í <b>Viðauka 1</b> á síðu 2 og er hluti af samningnum.' + (vs.skilmalar.length ? ' ' + esc(vs.skilmalar.join(' ')) : '') + '</p>'
-        : gr(o.an_2gr ? 3 : 4, 'Sérákvæði') + '<p style="' + P + ';white-space:pre-wrap">' + esc(o.serakvaedi) + '</p>') : '') +
+        : kj
+        ? gr(o.an_2gr ? 3 : 4, 'Verð og kjör') + '<p style="' + P + '">' + esc(kj.inngangur) + '</p>' +
+          '<div style="border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;margin:2px 0 8px;break-inside:avoid">' + kj.linur.map((x, i) => '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:6px 12px;font-size:12.5px;' + (i ? 'border-top:1px solid #e2e8f0' : '') + '"><span>' + esc(x[0]) + '</span><b style="text-align:right">' + esc(x[1]) + '</b></div>').join('') + '</div>' +
+          (kj.skilmalar.length ? '<p style="' + P + '">' + esc(kj.skilmalar.join(' ')) + '</p>' : '')
+        : gr(o.an_2gr ? 3 : 4, 'Sérákvæði') + '<p style="' + P + ';white-space:pre-wrap">' + esc(an_heimildar(o.serakvaedi)) + '</p>') : '') +
       '<div style="break-inside:avoid"><div style="margin-top:20px;font-size:12px">' + esc([o.stadur_undir, dags(o.date)].filter(Boolean).join(', ')) + '</div>' +
         '<div style="display:flex;gap:44px">' + undir(v.nafn, v.undirritar, sigFor(v.undirritar)) + undir(c.nafn, c.undirritar) + '</div>' +
         '<div style="margin-top:16px;padding:9px 12px;border:1px solid #cbd5e1;border-radius:8px;display:flex;align-items:center;gap:9px;font-size:12px"><span style="display:inline-block;width:14px;height:14px;border:1.5px solid ' + t.dark + ';border-radius:3px;text-align:center;line-height:13px;font-weight:800">' + (o.undirritadur ? '✓' : '&nbsp;') + '</span><span><b>Staðfest undirritun með tölvupósti</b> (' + NETFANG + ')' + (o.undirritadur && o.undirritad_dags ? ' · ' + dags(o.undirritad_dags) : '') + '</span></div>' +
