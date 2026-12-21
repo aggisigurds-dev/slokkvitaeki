@@ -112,7 +112,7 @@ function guideWrap(raw,cap){
  const out=[];
  for(const paragraph of String(raw??'').split(/\r?\n/)){
    let line=paragraph.trim();
-   if(!line){out.push({html:'',cost:.55});continue}
+   if(!line){out.push({html:'',cost:.55,start:true});continue}
    const m=/^(?:[•●▪–-]|\d+[.)])\s+/.exec(line),marker=m?m[0].trim():'';
    if(m)line=line.slice(m[0].length);
    const pieces=[],pattern=/\*\*([^*]+)\*\*|Stöðva bjöllur|Endursetja|\b(?:Enter|ESC|Reset|Silence)\b|(?<!\d)112(?!\d)|↑+/giu;
@@ -127,7 +127,7 @@ function guideWrap(raw,cap){
    const limit=cap-(marker?4:0);
    const flush=()=>{
      if(!html)return;
-     out.push({html:'<div class="guide-line'+(marker?' bullet-line':'')+(first?' para-start':'')+'">'+(marker?'<span class="guide-bullet">'+(first?esc(marker):'')+'</span>':'')+'<span>'+html+'</span></div>',cost:first?1.24:1});
+     out.push({html:'<div class="guide-line'+(marker?' bullet-line':'')+(first?' para-start':'')+'">'+(marker?'<span class="guide-bullet">'+(first?esc(marker):'')+'</span>':'')+'<span>'+html+'</span></div>',cost:first?1.24:1,start:first});
      html='';n=0;pending='';first=false;
    };
    for(const part of pieces)for(let token of part.text.match(/\S+|\s+/g)||[]){
@@ -143,7 +143,7 @@ function guideWrap(raw,cap){
 }
 function guidePages(g,small){
  const sections=[['Virkja hnappa á stöð','normal',g.virkja_hnappa],['Viðbrögð við eldástandi','fire',g.vidbrogd_eld],['Viðbrögð við bilunarástandi','fault',g.vidbrogd_bilun],['Heimild','source',g.heimild]].filter(x=>nonempty(x[2]));
- const limit=small?25:35,cap=small?51:73, pages=[];
+ const limit=small?26:35,cap=small?63:89, pages=[];
  let html=[],used=0;
  const flush=()=>{if(html.length)pages.push(html.join(''));html=[];used=0};
  for(const [title,kind,value] of sections){
@@ -151,9 +151,16 @@ function guidePages(g,small){
    let i=0;
    while(i<lines.length){
      if(lines[i].html===''&&!used){i++;continue}
-     if(used+2.25+lines[i].cost>limit)flush();
+     // Keep an ordinary bullet/paragraph together if it fits on one page.
+     const paragraphCost=k=>{let n=lines[k].cost;for(let j=k+1;j<lines.length&&!lines[j].start;j++)n+=lines[j].cost;return n};
+     const firstCost=paragraphCost(i);
+     if(used+2.25+(firstCost<=limit-2.25?firstCost:lines[i].cost)>limit)flush();
      html.push('<h2 class="guide-section '+kind+'">'+esc(title)+(i?' · framhald':'')+'</h2>');used+=2.25;
-     for(;i<lines.length;i++){const l=lines[i];if(used+l.cost>limit)break;html.push(l.html||'<div class="guide-gap"></div>');used+=l.cost}
+     for(;i<lines.length;i++){
+       const l=lines[i],cost=l.start?paragraphCost(i):l.cost;
+       if(used+l.cost>limit||(l.start&&cost<=limit-2.25&&used+cost>limit))break;
+       html.push(l.html||'<div class="guide-gap"></div>');used+=l.cost
+     }
      if(i<lines.length)flush();
    }
  }
@@ -232,12 +239,12 @@ function printHtml(st,pages,sheets,opts={}){
  .guide-kicker{font-size:${small?2.6:3.5}mm;font-weight:700;color:#ffc49b;text-transform:uppercase;letter-spacing:.18mm}
  .guide-banner h1{font-size:${small?5.7:8}mm;margin:1mm 0 .6mm;line-height:1.12;color:#fff}
  .guide-meta{font-size:${small?2.7:3.6}mm;color:#e7edf3}
- .guide-text{font-size:${small?3.45:4.55}mm;line-height:1.34;overflow-wrap:anywhere}
- .guide-section{font-size:${small?4.5:6}mm;font-weight:850;line-height:1.12;margin:${small?2.4:3.2}mm 0 ${small?1.5:2}mm;padding:0 0 1mm;border-bottom:.35mm solid #aab7c5;color:#202d42}
+ .guide-text{font-size:${small?3.8:4.8}mm;line-height:1.31;overflow-wrap:anywhere}
+ .guide-section{font-size:${small?4.9:6.3}mm;font-weight:850;line-height:1.12;margin:${small?2.4:3.2}mm 0 ${small?1.5:2}mm;padding:0 0 1mm;border-bottom:.35mm solid #aab7c5;color:#202d42}
  .guide-section.fire{color:#a82020;border-color:#c02626}.guide-section.fault{color:#815000;border-color:#d69a28}.guide-section.source{font-size:${small?3.65:4.9}mm;color:#4d6379}
  .guide-line{display:flex;align-items:flex-start;min-height:1.34em;gap:0}.guide-line.para-start{margin-top:.95mm}
  .guide-line>span:last-child{min-width:0;flex:1}.guide-bullet{flex:0 0 ${small?5:7}mm;color:#e45011;font-weight:800}
- .guide-key{font-weight:850;font-size:1.04em;color:#142238}.guide-gap{height:.65em}
+ .guide-key{font-weight:850;font-size:1.06em;color:#142238}.guide-gap{height:.65em}
  .note-lines div{height:${small?8.5:10}mm;border-bottom:.18mm solid #c5cfda}.note-contact{position:absolute;bottom:${small?17:23}mm;left:${small?9:13}mm;right:${small?9:13}mm;background:#f0f3f7;padding:3mm;border-left:1mm solid #ff4c00;font-size:${small?3.1:4.2}mm}.note-contact>div{display:flex;justify-content:space-between;margin-top:3mm}.note-contact strong{display:block;font-size:${small?4.5:6}mm}
  footer{position:absolute;bottom:${small?5.5:7.5}mm;left:${small?9:13}mm;right:${small?9:13}mm;display:flex;justify-content:space-between;border-top:.22mm solid #c8d0dc;padding-top:1.5mm;color:#52637b;font-size:${small?2.6:3.5}mm}
  @media screen{body{zoom:${scale};background:#e0e5eb}.paper{box-shadow:0 1mm 3mm #a3adbd}.paper:last-child{margin-bottom:0}}
