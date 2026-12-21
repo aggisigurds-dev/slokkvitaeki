@@ -1,501 +1,398 @@
-/* === 584 - THJONUSTUBOK (STAFRAEN) - 21.12.2026 ===
- * Agnar: setja Thjonustubokarformin svo hann geti fyllt ut, vistad/tengt felagi, og prentad
- * aftur ut. Logbundid skjal (HMS 6.038 / byggrgl. 9.4.2), ekki mockup.
- *
- * UTLIT: snidmat (forsida + kerfisupplysingar + thjonustu-/atvikaskra) af samthykktu Valkosti B
- * ur brunaholf-lotunni. A SKJA og i PRENTUN notar thetta appsins EIGID prentkerfi (TilbodHub.vf)
- * svo thjonustubokin litur ut eins og ONNUR skjol ur thessu appi.
- *
- * THRJAR KERFISTEGUNDIR - kodar ur EXISTING taxonomiu (v_thjonusta_stada.kerfi):
- *   brunakerfi   -> 'brunavidvorunarkerfi'  (Brunakerfi)
- *   slokkvikerfi -> 'slokkvikerfi_eldhus'   (Slokkvikerfi - eldhusHAFAkaefikerfi)
- *   udakerfi     -> 'vatnsudakerfi'         (Udakerfi - vatnsudakerfi/sprinkler)
- * Sja sql/2026-12-21_thjonustubok.sql fyrir rokstudning.
- *
- * GOGN: thjonustubok (haus, jsonb kerfisupplysingar) + thjonustubok_faerslur (skrain) +
- * thjonustubok_leidbeiningar (leidbeiningasafn per stodvargerd). Heimilisfang/kennitala eru
- * LESIN af fyrirtaeki, aldrei tvitekin. ALLTAF LEYFA VISTUN.
- *
- * UI: Thjonustubok.takki(fid, teg) a profilnum (500); "Thjonustubaekur" i haus 385/388.
- * API: window.Thjonustubok = { takki, opna, leita, KERFI }
+/* 584 — Þjónustubækur, Brunahólf / Slökkvitæki ehf.
+ * Uses the existing company, book, event and instruction tables. Print preferences
+ * and selected instruction snapshots live in the existing kerfisupplysingar JSON.
+ * No migration, no new customer records; printing never writes to Supabase.
  */
 (() => {
-  if (window.Thjonustubok) return;
-
-  const KERFI = {
-    brunakerfi:   { kerfi: 'brunavidvorunarkerfi', heiti: 'Brunakerfi',   stutt: 'brunakerfi',   bunadur: [['Reyksogskerfi',''],['Slökkvikerfi',''],['Spennugjafar','']] },
-    slokkvikerfi: { kerfi: 'slokkvikerfi_eldhus',  heiti: 'Slökkvikerfi', stutt: 'slökkvikerfi', bunadur: [] },
-    udakerfi:     { kerfi: 'vatnsudakerfi',        heiti: 'Úðakerfi',     stutt: 'úðakerfi',     bunadur: [] }
-  };
-  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const SB = () => (window.DB && window.DB.sb) || null;
-  const vf = () => (window.TilbodHub && window.TilbodHub.vf) || null;
-  const iDag = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); };
-  const dmy = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || '')); return m ? m[3] + '.' + m[2] + '.' + m[1] : ''; };
-  const nyId = () => 'ny-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
-
-  // ───────── gagnalag ─────────
-  async function saekjaBok(fid, teg) {
-    const sb = SB(), K = KERFI[teg]; if (!sb || !K || !fid) throw new Error('Vantar tengingu eða félag');
-    const [f, b] = await Promise.all([
-      sb.from('fyrirtaeki').select('id,nafn,kennitala,heimilisfang,postnumer,netfang,tengilidur').eq('id', fid).maybeSingle(),
-      sb.from('thjonustubok').select('*').eq('fyrirtaeki_id', fid).eq('kerfi', K.kerfi).maybeSingle()
-    ]);
-    if (f.error) throw f.error;
-    if (b.error) throw b.error;
-    const nyKerfisuppl = K.bunadur.length ? { annar_bunadur: K.bunadur.map(([t]) => ({ tegund: t, fjoldi: '', ath: '' })) } : {};
-    const bok = b.data || { id: null, fyrirtaeki_id: +fid, kerfi: K.kerfi, kerfisupplysingar: nyKerfisuppl, athugasemdir: '' };
-    let faerslur = [];
-    if (bok.id) {
-      const r = await sb.from('thjonustubok_faerslur').select('*').eq('bok_id', bok.id).eq('eytt', false).order('dags', { ascending: true }).order('id', { ascending: true });
-      if (r.error) throw r.error;
-      faerslur = r.data || [];
+'use strict';
+if (window.Thjonustubok) return;
+const KERFI = {
+ brunakerfi:{kerfi:'brunavidvorunarkerfi',heiti:'Brunakerfi',prentHeiti:'Brunaviðvörunarkerfi',stutt:'brunakerfi',bunadur:[['Reyksogskerfi',''],['Slökkvikerfi',''],['Spennugjafar','']]},
+ slokkvikerfi:{kerfi:'slokkvikerfi_eldhus',heiti:'Slökkvikerfi',prentHeiti:'Slökkvikerfi',stutt:'slökkvikerfi',bunadur:[]},
+ udakerfi:{kerfi:'vatnsudakerfi',heiti:'Úðakerfi',prentHeiti:'Úðakerfi',stutt:'úðakerfi',bunadur:[]}
+};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SB=()=>window.DB?.sb;
+const vf=()=>window.TilbodHub?.vf;
+const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
+const dmy=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s||'');return m?m[3]+'.'+m[2]+'.'+m[1]:''};
+const id=()=> 'ny-'+Date.now()+'-'+Math.random().toString(36).slice(2);
+const clone=x=>JSON.parse(JSON.stringify(x));
+const arr=x=>Array.isArray(x)?x:[];
+const nonempty=x=>String(x??'').trim().length>0;
+const cleanGuide=x=>({id:x.id||null,stodvargerd:String(x.stodvargerd||'').trim(),framleidandi:x.framleidandi||'',virkja_hnappa:x.virkja_hnappa||'',vidbrogd_eld:x.vidbrogd_eld||'',vidbrogd_bilun:x.vidbrogd_bilun||'',heimild:x.heimild||''});
+const guideKey=g=>String(g.stodvargerd||'').trim().toLocaleLowerCase('is');
+const fail=(kind,e)=>{console.error('[584]',kind,e);try{window.logProblem?.('thjonustubok_'+kind,'Þjónustubók: '+kind)}catch(_){};return e?.message||String(e)};
+const db=()=>{const s=SB();if(!s)throw new Error('Gagnagrunnur ekki tengdur. Endurhladdu síðuna.');return s};
+const get=r=>{if(r.error)throw r.error;return r.data};
+const logoURL=()=>new URL('/img/brunaholf-logo.png',window.location.origin).href;
+const phone='565 4080',emergency='860 8087';
+const baseFormat={size:'a5',flip:'long',info:false,blank:24};
+function format(ku){
+ const f=ku._prent||{};
+ return {size:['a5','a4','a4flat'].includes(f.size)?f.size:'a5',flip:f.flip==='short'?'short':'long',info:f.info===true,blank:[12,24,36].includes(+f.blank)?+f.blank:24};
+}
+function guideSelection(ku){
+ const a=Array.isArray(ku._leidbeiningar)?ku._leidbeiningar:(ku._leidbeining?[ku._leidbeining]:[]);
+ return a.filter(x=>x&&nonempty(x.stodvargerd)).map(cleanGuide);
+}
+async function loadBook(fid,teg){
+ const s=db(), K=KERFI[teg];if(!K||!Number.isInteger(+fid)||+fid<=0)throw new Error('Ógilt fyrirtæki eða kerfi');
+ const [f,b]=await Promise.all([s.from('fyrirtaeki').select('id,nafn,kennitala,heimilisfang,postnumer,netfang,tengilidur').eq('id',+fid).maybeSingle(),s.from('thjonustubok').select('*').eq('fyrirtaeki_id',+fid).eq('kerfi',K.kerfi).maybeSingle()]);
+ const company=get(f);if(!company)throw new Error('Fyrirtæki fannst ekki');
+ const bok=get(b)||{id:null,fyrirtaeki_id:+fid,kerfi:K.kerfi,kerfisupplysingar:{annar_bunadur:K.bunadur.map(([t])=>({tegund:t,fjoldi:'',ath:''}))},athugasemdir:''};
+ let rows=[];
+ if(bok.id){for(let p=0;;p+=500){const a=get(await s.from('thjonustubok_faerslur').select('*').eq('bok_id',bok.id).eq('eytt',false).order('dags',{ascending:true}).order('id',{ascending:true}).range(p,p+499))||[];rows.push(...a);if(a.length<500)break}}
+ return {company,bok,rows};
+}
+async function loadGuides(){
+ const s=db(),rows=[];
+ for(let p=0;;p+=500){const a=get(await s.from('thjonustubok_leidbeiningar').select('*').order('stodvargerd').range(p,p+499))||[];rows.push(...a);if(a.length<500)break}
+ return rows.map(cleanGuide);
+}
+async function saveGuide(g,editing){
+ const s=db(), data=cleanGuide(g);delete data.id;
+ if(!data.stodvargerd||!nonempty(data.heimild))throw new Error('Skráðu gerð og heimild (t.d. handbók framleiðanda).');
+ if(![data.virkja_hnappa,data.vidbrogd_eld,data.vidbrogd_bilun].some(nonempty))throw new Error('Skráðu leiðbeiningatexta.');
+ const payload={...data,updated_at:new Date().toISOString()};
+ const query=editing?.id?s.from('thjonustubok_leidbeiningar').update(payload).eq('id',editing.id):s.from('thjonustubok_leidbeiningar').insert(payload);
+ return cleanGuide(get(await query.select('*').single()));
+}
+function realRows(rows){return rows.filter(r=>!String(r.id||'').startsWith('ny-')||nonempty(r.dags)||nonempty(r.lysing)||nonempty(r.kvittun))}
+async function saveBook(st){
+ const s=db(),b=st.bok;
+ const payload={fyrirtaeki_id:b.fyrirtaeki_id,kerfi:b.kerfi,kerfisupplysingar:{...st.ku,_prent:{...st.fmt},_leidbeiningar:st.selected.map(cleanGuide),_leidbeining:st.selected[0]||null},athugasemdir:b.athugasemdir||'',updated_at:new Date().toISOString()};
+ // Existing records use their original version; a stale window must not overwrite another employee's work.
+ let result;
+ if(b.id){let q=s.from('thjonustubok').update(payload).eq('id',b.id);if(b.updated_at)q=q.eq('updated_at',b.updated_at);result=get(await q.select('id,updated_at').maybeSingle());if(!result)throw new Error('Bókin var uppfærð annars staðar. Opnaðu hana aftur áður en þú vistar.')}
+ else result=get(await s.from('thjonustubok').insert(payload).select('id,updated_at').single());
+ b.id=result.id;b.updated_at=result.updated_at;b.kerfisupplysingar=payload.kerfisupplysingar;
+ // Only touched lines are written. Existing rows remain intact if an unrelated field changes.
+ for(const rid of [...st.removed]){
+   if(String(rid).startsWith('ny-')){st.removed.delete(rid);continue}
+   get(await s.from('thjonustubok_faerslur').update({eytt:true,updated_at:new Date().toISOString()}).eq('id',rid).eq('bok_id',b.id).select('id').single());st.removed.delete(rid)
+ }
+ for(const r of realRows(st.rows)){
+   if(!r._changed&&!String(r.id||'').startsWith('ny-'))continue;
+   const data={bok_id:b.id,dags:r.dags||today(),lysing:r.lysing||'',kvittun:r.kvittun||'',updated_at:new Date().toISOString()};
+   if(String(r.id||'').startsWith('ny-')||!r.id){const z=get(await s.from('thjonustubok_faerslur').insert(data).select('id').single());r.id=z.id}
+   else get(await s.from('thjonustubok_faerslur').update(data).eq('id',r.id).eq('bok_id',b.id).select('id').single());
+   r.dags=data.dags;r._changed=false
+ }
+ st.dirty=false;
+}
+function makeState(g,teg){
+ const ku={thjonustuadili:'Slökkvitæki ehf.',simi1:phone,simi2:emergency,fjargaesla:'',stadur_kerfis:g.company.heimilisfang||'',stodvar:[],annar_bunadur:[],adrar_upplysingar:'',...clone(g.bok.kerfisupplysingar||{})};
+ ku.stodvar=arr(ku.stodvar).map(s=>({...s,slaufur:s.slaufur??s.fjoldi_slaufa??''}));ku.annar_bunadur=arr(ku.annar_bunadur);
+ return {teg,company:g.company,bok:g.bok,ku,fmt:format(ku),selected:guideSelection(ku),rows:g.rows.map(r=>({...r,_changed:false})),removed:new Set(),dirty:false,tab:'book',previewMode:'book',previewIndex:0,library:null,guideDraft:null,guideEdit:null,guideDirty:false,saving:false};
+}
+// Print composition. Logical pages are separate from physical imposed sheets.
+const chunks=(a,n)=>Array.from({length:Math.ceil(a.length/n)},(_,i)=>a.slice(i*n,(i+1)*n));
+function wrapText(s,w){
+ return String(s??'').split(/\r?\n/).flatMap(line=>{
+   if(!line)return [''];let rows=[],part='';
+   for(let word of line.split(/\s+/)){while(word.length>w){if(part){rows.push(part);part=''}rows.push(word.slice(0,w));word=word.slice(w)}
+     if(!word)continue;if(part&&(part.length+1+word.length>w)){rows.push(part);part=word}else part+=(part?' ':'')+word
+   }if(part)rows.push(part);return rows.length?rows:['']
+ });
+}
+const soft=(a)=>a.map(esc).join('<br>');
+const cover=(st,K)=>'<div class="cover-top"><img class="cover-logo" src="'+esc(logoURL())+'" alt="Brunahólf · Slökkvitæki ehf."></div><div class="cover-dark"><div class="cover-title">ÞJÓNUSTUBÓK</div><div class="cover-sub">'+esc(K.prentHeiti)+'</div><div class="orange-rule"></div><div class="cover-address"><b>Heimilisfang</b><div>'+esc(st.ku.stadur_kerfis||st.company.heimilisfang||'')+'</div></div><div class="cover-contact"><div><small>Sími Brunahólfs</small><strong>'+phone+'</strong></div><div><small>Neyðarnúmer</small><strong>'+emergency+'</strong></div></div><div class="cover-site">brunaholf.is</div></div>';
+function innerPage(title,body){return '<img class="inner-logo" src="'+esc(logoURL())+'" alt="Brunahólf"><h1>'+esc(title)+'</h1><div class="orange-rule"></div>'+body}
+const table=(headers,rows,klass='')=>'<table class="'+klass+'"><thead><tr>'+headers.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+function makePages(st){
+ const K=KERFI[st.teg],small=st.fmt.size==='a5',pages=[{kind:'cover',html:cover(st,K)}];
+ if(st.fmt.info){
+   const info=[['Fyrirtæki',st.company.nafn],['Kennitala',st.company.kennitala],['Heimilisfang',st.ku.stadur_kerfis||st.company.heimilisfang],['Þjónustuaðili',st.ku.thjonustuadili],['Sími',st.ku.simi1],['Neyðarsími',st.ku.simi2],['Fjargæsla',st.ku.fjargaesla],...arr(st.ku.stodvar).filter(x=>['stjornstod','slaufur','model','stadsetning'].some(k=>nonempty(x[k]))).map(x=>['Stöð '+(x.nr||''),[x.stjornstod,x.model,x.slaufur?'Slaufur: '+x.slaufur:'',x.stadsetning].filter(nonempty).join(' · ')]),...arr(st.ku.annar_bunadur).filter(x=>nonempty(x.tegund)||nonempty(x.fjoldi)||nonempty(x.ath)).map(x=>[x.tegund,[x.fjoldi,x.ath].filter(nonempty).join(' · ')]),['Aðrar upplýsingar',st.ku.adrar_upplysingar]].filter(x=>nonempty(x[1]));
+   const lines=info.flatMap(([k,v])=>wrapText(v,small?47:67).map((l,i)=>[i?'':k,l]));
+   for(const c of chunks(lines,small?24:34))pages.push({kind:'info',html:innerPage('Kerfisupplýsingar',table(['Atriði','Upplýsingar'],c.map(r=>r.map(esc)),'info-table'))});
+ }
+ // Source-backed instructions only. Preserve the exact selected text; split long documents across pages.
+ for(const g of st.selected){
+   const sections=[['Virkja hnappa á stöð',g.virkja_hnappa],['Viðbrögð við eldástandi',g.vidbrogd_eld],['Viðbrögð við bilunarástandi',g.vidbrogd_bilun],['Heimild',g.heimild]].filter(x=>nonempty(x[1]));
+   const lines=sections.flatMap(([label,value])=>[{heading:true,text:label},...wrapText(value,small?55:79).map(text=>({text}))]);
+   const gs=chunks(lines,small?23:34);
+   gs.forEach((c,i)=>pages.push({kind:'guide',html:innerPage('Notkunarleiðbeining','<div class="guide-name">'+esc(g.stodvargerd)+(g.framleidandi?' · '+esc(g.framleidandi):'')+(gs.length>1?' · '+(i+1)+'/'+gs.length:'')+'</div><div class="guide-text">'+c.map(l=>l.heading?'<b>'+esc(l.text)+'</b>':'<div>'+esc(l.text||' ')+'</div>').join('')+'</div>')}));
+ }
+ const logLines=realRows(st.rows).flatMap(r=>{
+    const desc=chunks(wrapText(r.lysing,small?41:58),2), sig=chunks(wrapText(r.kvittun,small?14:20),2);
+    return Array.from({length:Math.max(desc.length,sig.length,1)},(_,i)=>[i?'':dmy(r.dags),soft(desc[i]||[]),soft(sig[i]||[])])
+ });
+ const rowsPer=small?12:16;
+ const target=Math.max(st.fmt.blank,logLines.length+1,rowsPer);
+ while(logLines.length<target||logLines.length%rowsPer)logLines.push(['','','']);
+ for(const c of chunks(logLines,rowsPer))pages.push({kind:'log',html:innerPage('Þjónustu- og atvikaskrá',table(['Dags.','Viðvörun / þjónusta','Kvittun'],c,'log-table'))});
+ const note=()=>({kind:'notes',html:innerPage('Athugasemdir','<div class="note-lines">'+Array.from({length:small?12:18},()=>'<div></div>').join('')+'</div><div class="note-contact"><b>Brunahólf – '+esc(K.stutt)+'sþjónusta</b><div><span>Sími <strong>'+phone+'</strong></span><span>Neyðarnúmer <strong>'+emergency+'</strong></span></div></div>')});
+ if(st.fmt.size!=='a4flat')while((pages.length+1)%4)pages.push(note());
+ pages.push(note());return pages;
+}
+function impose(pages,fmt){
+ if(fmt.size==='a4flat')return pages.map((p,i)=>({items:[{page:p,n:i+1}],rot:false}));
+ const out=[];for(let i=0;i<pages.length/4;i++){const lo=2*i,hi=pages.length-1-2*i;
+   out.push({items:[{page:pages[hi],n:hi+1},{page:pages[lo],n:lo+1}],rot:false});
+   out.push({items:[{page:pages[lo+1],n:lo+2},{page:pages[hi-1],n:hi}],rot:fmt.flip==='long'});
+ }return out;
+}
+function dims(fmt){return fmt.size==='a5'?{w:148.5,h:210,paper:'A4 landscape'}:fmt.size==='a4'?{w:210,h:297,paper:'A3 landscape'}:{w:210,h:297,paper:'A4 portrait'}}
+function printHtml(st,pages,sheets,opts={}){
+ const d=dims(st.fmt),single=opts.single===true, w=d.w*(single?1:(st.fmt.size==='a4flat'?1:2)),h=d.h,small=st.fmt.size==='a5',scale=opts.scale||1;
+ const css=`
+ *{box-sizing:border-box}html,body{margin:0;padding:0;font-family:Arial,Helvetica,sans-serif;color:#202d42;background:#e0e5eb}
+ @page{size:${d.paper};margin:0}
+ .paper{margin:0 auto 5mm;width:${w}mm;height:${h}mm;display:flex;background:white;position:relative;break-after:page;page-break-after:always}
+ .paper:last-child{break-after:auto;page-break-after:auto}.paper.rot{transform:rotate(180deg)}
+ .p{width:${d.w}mm;height:${h}mm;position:relative;padding:${small?9:13}mm;overflow:hidden;background:#fff;flex:none}
+ .p + .p:before{content:"";position:absolute;left:0;top:0;bottom:0;border-left:.2mm solid #d4dbe4}
+ .p-cover{padding:${small?6.5:9}mm}.cover-top{height:27%;display:flex;align-items:center;justify-content:flex-start;flex-direction:column;padding-top:${small?4:7}mm;gap:1.5mm;color:#203047;font-size:${small?4:5.5}mm;font-weight:800;letter-spacing:.55mm}
+ .cover-logo{width:94%;height:100%;object-fit:contain}.cover-dark{height:73%;background:#202d42;border-top:1.5mm solid #ff4c00;color:#fff;padding:${small?8:12}mm;display:flex;flex-direction:column;background-image:linear-gradient(135deg,transparent 65%,#283951 65%,#283951 65.3%,transparent 65.3%),linear-gradient(45deg,transparent 85%,#2b3c54 85%,#2b3c54 85.3%,transparent 85.3%)}
+ .cover-title{font-weight:900;font-size:${small?8.9:12.5}mm;letter-spacing:.05mm;margin-top:3mm;line-height:1.1}.cover-sub{font-size:${small?5.4:7.4}mm;margin-top:2.5mm}
+ .orange-rule{height:1mm;width:16mm;background:#ff4c00;margin:3mm 0 5mm;flex:none}.cover-dark .orange-rule{margin-top:4mm}
+ .cover-address{background:white;color:#202d42;padding:${small?4.5:7}mm;margin-top:auto;margin-bottom:auto;min-height:${small?24:32}mm}.cover-address b{font-size:${small?3.1:4.2}mm}.cover-address div{padding:3mm 0 1mm;border-bottom:.22mm solid #8794a5;font-weight:600;min-height:9mm;font-size:${small?3.5:5}mm;overflow-wrap:anywhere}
+ .cover-contact{display:grid;grid-template-columns:1fr 1fr;gap:4mm;padding:2mm 0 3mm}.cover-contact>div+div{border-left:.2mm solid #77869c;padding-left:4mm}.cover-contact small{font-size:${small?2.9:4}mm;font-weight:700;display:block;color:#e3e9f0}.cover-contact>div+div small{color:#ffba83}.cover-contact strong{display:block;font-size:${small?5.1:7}mm;margin-top:2mm;white-space:nowrap}.cover-site{text-align:center;font-size:${small?3.4:4.6}mm;font-weight:700;margin-top:5mm}
+ .inner-logo{display:block;width:${small?72:100}mm;height:${small?22:30}mm;object-fit:contain;object-position:left center}.p h1{font-size:${small?5.3:7}mm;line-height:1.1;margin:2mm 0 0}
+ table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:${small?3.05:4}mm;color:#202d42}th{background:#202d42;color:white;font-size:${small?2.85:3.75}mm;text-align:left;padding:2.5mm 2mm}td{border:.18mm solid #9eacbd;padding:1.5mm 2mm;overflow-wrap:anywhere;vertical-align:top;line-height:1.18}tr:nth-child(even) td{background:#f2f4f7}
+ .log-table th:first-child{width:21%}.log-table th:last-child{width:20%}.log-table td{height:${small?10.8:12.1}mm}.info-table th:first-child{width:33%}.info-table td{padding:1mm 1.7mm;font-size:${small?2.8:3.5}mm;line-height:1.1}
+ .guide-name{font-size:${small?3.5:4.5}mm;font-weight:700;padding:3mm;background:#eef2f6;border-left:1mm solid #ff4c00;margin-bottom:3mm;overflow-wrap:anywhere}
+ .guide-text{font-size:${small?3.15:4.05}mm;line-height:1.28;overflow-wrap:anywhere}.guide-text b{display:block;margin:1.8mm 0 .6mm}.guide-text div{min-height:1em}
+ .note-lines div{height:${small?8.5:10}mm;border-bottom:.18mm solid #c5cfda}.note-contact{position:absolute;bottom:${small?17:23}mm;left:${small?9:13}mm;right:${small?9:13}mm;background:#f0f3f7;padding:3mm;border-left:1mm solid #ff4c00;font-size:${small?3.1:4.2}mm}.note-contact>div{display:flex;justify-content:space-between;margin-top:3mm}.note-contact strong{display:block;font-size:${small?4.5:6}mm}
+ footer{position:absolute;bottom:${small?5.5:7.5}mm;left:${small?9:13}mm;right:${small?9:13}mm;display:flex;justify-content:space-between;border-top:.22mm solid #c8d0dc;padding-top:1.5mm;color:#52637b;font-size:${small?2.6:3.5}mm}
+ @media screen{body{zoom:${scale};background:#e0e5eb}.paper{box-shadow:0 1mm 3mm #a3adbd}.paper:last-child{margin-bottom:0}}
+ @media print{html,body{background:white;print-color-adjust:exact;-webkit-print-color-adjust:exact}.paper{box-shadow:none;margin:0}.p+.p:before{border:0}.paper.rot{transform:rotate(180deg)}}
+ `;
+ const body=sheets.map(s=>'<div class="paper'+(s.rot?' rot':'')+'">'+s.items.map(({page,n})=>'<article class="p '+(page.kind==='cover'?'p-cover':'')+'">'+page.html+(page.kind==='cover'?'':'<footer><span>Brunahólf · Slökkvitæki ehf.</span><span>'+n+'/'+pages.length+'</span></footer>')+'</article>').join('')+'</div>').join('');
+ return '<!doctype html><html lang="is"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>'+esc('Þjónustubók – '+KERFI[st.teg].prentHeiti+' – '+st.company.nafn)+'</title><style>'+css+'</style></head><body>'+body+'</body></html>';
+}
+// Small, isolated workspace. Does not restyle the company or inspection pages.
+const CSS=`
+ :host{all:initial;position:fixed;inset:0;z-index:99990;display:block;font-family:Inter,"IBM Plex Sans",system-ui,sans-serif;color:#182337}
+ *{box-sizing:border-box}button,input,textarea,select{font:inherit}button{cursor:pointer}button:disabled{opacity:.55;cursor:wait}
+ .veil{position:absolute;inset:0;background:#0b1426b8;backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:20px}
+ .win{background:#f4f6f9;width:min(1190px,96vw);height:min(820px,92vh);height:min(820px,92dvh);border:1px solid #44546b;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 26px 80px #0008}
+ .head{display:flex;align-items:center;gap:12px;padding:15px 20px;background:linear-gradient(115deg,#1b2c43,#111e31);color:white;border-bottom:3px solid #ff5b20;flex:none}
+ .bookico{display:grid;place-items:center;width:41px;height:41px;border-radius:9px;background:#ffffff13;font-size:22px;border:1px solid #ffffff26;flex:none}
+ .head h1{font-size:19px;font-weight:760;margin:0;letter-spacing:-.4px}.head small{display:block;margin-top:3px;color:#c0cbd9;font-size:12px;line-height:1.5}
+ .grow{flex:1;min-width:0}.close{font-size:21px;color:#fff;border:1px solid #ffffff32;background:#ffffff12;border-radius:8px;width:34px;height:34px}
+ .body{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);overflow:hidden}
+ .left{min-width:0;min-height:0;display:flex;flex-direction:column;background:#f7f9fc;border-right:1px solid #dfe5ec}
+ .tabs{display:flex;gap:4px;padding:12px 14px 0;background:#fff;border-bottom:1px solid #dbe2eb;overflow-x:auto;flex:none}
+ .tab{white-space:nowrap;border:0;border-bottom:3px solid transparent;background:transparent;color:#5d6e83;padding:10px 7px;font-size:12px;font-weight:700}
+ .tab.active{color:#1e344f;border-color:#ff5b20}.cnt{font-size:10px;background:#e4eaf2;border-radius:6px;margin-left:4px;padding:2px 5px}
+ .panel{padding:16px;min-height:0;overflow:auto;flex:1;scrollbar-width:thin}
+ .section{background:#fff;border:1px solid #dfe5ed;border-radius:11px;padding:14px;margin:0 0 12px;box-shadow:0 2px 5px #18324c06}
+ .section h2{font-size:14px;margin:0 0 11px;color:#253b55;font-weight:750}.section h3{font-size:13px;margin:12px 0 8px}.hint{font-size:12px;color:#68798e;line-height:1.5;margin:5px 0 10px}
+ .row{display:flex;gap:8px;align-items:center}.wrap{flex-wrap:wrap}.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.field{display:flex;flex-direction:column;gap:5px;font-size:11.5px;font-weight:700;color:#43546c;min-width:0;margin-bottom:10px}
+ input,textarea,select{display:block;width:100%;min-width:0;border:1px solid #cfd8e4;background:white;border-radius:7px;color:#182337;padding:9px 10px;outline:none;font-size:13px;font-weight:400}
+ input:focus,textarea:focus,select:focus{border-color:#f26728;box-shadow:0 0 0 2px #ff5c2018}textarea{min-height:70px;resize:vertical}input[type=checkbox]{width:17px;height:17px;accent-color:#f45e24;padding:0;flex:none}
+ .choice{background:#fff;border:1px solid #d5dee9;color:#25374f;min-width:0;border-radius:10px;padding:12px 9px;text-align:left;display:flex;flex-direction:column;gap:5px;align-items:flex-start}
+ .choice strong{font-size:13px}.choice small{font-size:11px;line-height:1.4;color:#65758b}.choice .big{font-size:20px;font-weight:800;letter-spacing:-.5px}
+ .choice.on{border:2px solid #f56627;padding:11px 8px;background:#fff8f3;box-shadow:0 2px 8px #e9572310}
+ .paper-symbol{display:inline-block;width:26px;height:33px;border:1px solid #8b9eb3;border-radius:2px;background:#f5f8fc;position:relative}.paper-symbol.fold:after{content:"";position:absolute;left:50%;height:100%;border-left:1px dashed #b3c0ce}.choice.on .paper-symbol{border-color:#f56627}
+ .opt{display:flex;gap:9px;align-items:center;padding:9px 0;color:#253b55;font-size:13px;font-weight:600;cursor:pointer}.pill{border:1px solid #cdd8e4;border-radius:7px;padding:7px 10px;background:#fdfefe;color:#36516c;font-weight:650;font-size:12px}.pill.on{background:#203449;color:#fff;border-color:#203449}
+ .btn{border:1px solid #ccd6e2;border-radius:8px;padding:9px 12px;background:#fff;color:#233b55;font-weight:700;font-size:12px;white-space:nowrap}.btn:hover{border-color:#879aaf;background:#f2f6fa}.primary{background:#f45d20;border-color:#e64d13;color:white}.primary:hover{background:#d94e18;border-color:#d94e18}.dark{background:#20364f;border-color:#20364f;color:white}.dark:hover{background:#304b67;color:white}.subtle{background:transparent;border-color:transparent}.danger{background:#fff5f2;border-color:#ffd7cc;color:#ad3526}.sm{padding:6px 8px;font-size:11px}.iconbtn{width:30px;height:30px;padding:0;flex:none}
+ .summary{padding:11px;border:1px solid #dce5ee;border-radius:8px;background:#f6f9fc;font-size:13px;line-height:1.6}.summary b{color:#20354d}.muted{color:#68798e;font-size:12px}
+ .tablewrap{overflow:auto;border:1px solid #dfe5ed;border-radius:8px;margin-bottom:8px}.edit-table{width:100%;border-collapse:collapse;font-size:11px;min-width:390px}.edit-table th{text-align:left;padding:8px;background:#eef2f7;color:#3b536e;white-space:nowrap}.edit-table td{padding:5px;border-top:1px solid #e7ecf2;vertical-align:top}.edit-table input,.edit-table textarea{padding:7px;font-size:12px;min-width:65px}.edit-table textarea{min-height:40px}.edit-table td:last-child{width:34px}
+ .right{min-width:0;display:flex;flex-direction:column;min-height:0;background:#e9eef4;padding:13px}
+ .pre-head{display:flex;justify-content:space-between;align-items:center;gap:7px;margin-bottom:10px;flex-wrap:wrap}.pre-head b{font-size:13px;color:#20364f}.preview-area{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:auto;background:radial-gradient(circle at 50% 10%,#f4f7fb,#dce4ed);border:1px solid #d1dbe6;border-radius:10px;padding:12px}
+ .preview-frame{display:block;flex:none;border:0;box-shadow:0 7px 25px #32475e30;background:#fff;max-width:100%}
+ .pre-foot{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px 0 0;color:#526780;font-size:12px;flex:none}
+ .foot{display:flex;gap:9px;align-items:center;padding:12px 16px;background:#fff;border-top:1px solid #dbe3ed;flex:none}.status{font-size:12px;color:#57697e;flex:1;min-width:0}.status.error{color:#b12222}.status.ok{color:#147b50}
+ .full{flex:1;min-height:0;overflow:auto;padding:15px 18px;background:#f5f7fa}
+ .hubgrid{display:grid;grid-template-columns:1.15fr .85fr;gap:14px}.hubgrid .section{align-self:start}
+ .list-item{width:100%;display:flex;align-items:center;gap:10px;padding:11px 10px;border:1px solid #e0e6ee;background:#fff;border-radius:8px;margin:6px 0;text-align:left;color:#223953}
+ .list-item:hover{background:#f5f8fc;border-color:#b2c1d2}.list-item b{display:block;font-size:13px}.list-item small{display:block;font-size:11px;color:#667b90;margin-top:3px}.arrow{font-weight:800;font-size:18px;color:#f45d20}
+ .tag{border-radius:5px;padding:4px 6px;background:#eaf1f8;font-size:10px;color:#455b74;white-space:nowrap;font-weight:700}.tag.green{background:#e2f5e9;color:#187449}
+ .guide-card{border:1px solid #dce5ee;border-radius:9px;padding:10px;background:#fff;margin-bottom:7px}.guide-card b{font-size:13px}.guide-card .hint{margin:4px 0 3px}
+ .notice{background:#fff7ed;border:1px solid #ffdfbc;color:#805125;border-radius:8px;padding:10px;font-size:12px;line-height:1.45;margin-bottom:10px}
+ .empty{padding:16px 8px;text-align:center;font-size:12px;color:#6c7e94}.loading{padding:22px;text-align:center;color:#5e7288;font-size:13px}
+ @media(max-width:780px){.veil{padding:0;align-items:stretch}.win{width:100%;height:100%;border-radius:0;max-height:none}.head{padding:12px}.head h1{font-size:16px}.head small{font-size:11px}.body{display:flex;flex-direction:column;overflow:auto}.left{flex:none;border-right:0;min-height:0}.panel{max-height:none;overflow:visible;padding:12px}.right{min-height:420px;flex:none}.tabs{padding-top:5px}.hubgrid{grid-template-columns:1fr}.foot{padding:9px;flex-wrap:wrap}.status{flex-basis:100%}.head .bookico{width:34px;height:34px}.choice strong{font-size:12px}}
+ @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+ `;
+ let host=null,root=null,state=null,hub=null,request=0,resizeObserver=null,previousFocus=null,previewTimer=null;
+ const $=sel=>root?.querySelector(sel);
+ const lockControls=()=>{const a=[...root.querySelectorAll('button,input,textarea,select')].filter(x=>!x.disabled);a.forEach(x=>x.disabled=true);return ()=>a.forEach(x=>x.disabled=false)};
+ const status=(s,kind='')=>{const el=$('.status');if(el){el.textContent=s;el.className='status '+kind}};
+ function mount(){
+   if(host)return;
+   previousFocus=document.activeElement;host=document.createElement('div');host.id='_tb-workspace-host';root=host.attachShadow({mode:'open'});document.body.appendChild(host);
+   root.innerHTML='<style>'+CSS+'</style><div class="veil"><section class="win" role="dialog" aria-modal="true" aria-label="Þjónustubækur"></section></div>';
+   root.addEventListener('keydown',e=>{
+      if(e.key==='Escape'){if(document.getElementById('_th-print-modal'))return;e.stopPropagation();close()}
+      if(e.key==='Tab'){const els=[...root.querySelectorAll('button:not([disabled]),input:not([disabled]),textarea:not([disabled]),select:not([disabled]),[tabindex="0"]')].filter(x=>x.getClientRects().length);if(!els.length)return;const a=root.activeElement;if(e.shiftKey&&a===els[0]){e.preventDefault();els.at(-1).focus()}else if(!e.shiftKey&&a===els.at(-1)){e.preventDefault();els[0].focus()}}
+   });
+ }
+ function canLeave(){if(state?.saving||hub?.saving)return false;return !((state?.dirty||state?.guideDirty||hub?.guideDirty))||window.confirm('Óvistaðar breytingar. Loka án þess að vista?')}
+ function close(){if(!canLeave())return;request++;clearTimeout(previewTimer);resizeObserver?.disconnect();resizeObserver=null;host?.remove();host=null;root=null;state=null;hub=null;previousFocus?.focus?.()}
+ function shell(title,subtitle,html,foot){
+   mount();const previous=$('.win'),el=previous.cloneNode(false);previous.replaceWith(el);el.innerHTML='<header class="head"><span class="bookico" aria-hidden="true">▤</span><div class="grow"><h1>'+esc(title)+'</h1><small>'+esc(subtitle)+'</small></div><button class="close" data-action="close" aria-label="Loka">×</button></header>'+html+'<footer class="foot">'+foot+'</footer>';
+   for(const button of el.querySelectorAll('[data-action="close"]'))button.onclick=e=>{e.stopPropagation();close()};
+ }
+ function field(label,key,value,attr='data-ku',type='text',ph=''){return '<label class="field">'+esc(label)+'<input '+attr+'="'+esc(key)+'" type="'+type+'" value="'+esc(value)+'" placeholder="'+esc(ph)+'"></label>'}
+ function area(label,key,value,attr='data-ku',ph=''){return '<label class="field">'+esc(label)+'<textarea '+attr+'="'+esc(key)+'" placeholder="'+esc(ph)+'">'+esc(value)+'</textarea></label>'}
+ const btn=(label,a,cls='btn',more='')=>'<button type="button" class="'+cls+'" data-action="'+a+'" '+more+'>'+esc(label)+'</button>';
+ function cardsFormat(st){
+   const a=[['a5','A5 bók','A4 blað, brotið í miðju'],['a4','A4 bók','A3 blað, brotið í miðju'],['a4flat','A4 síður','A4 blöð, óbrotin']];
+   return '<div class="three">'+a.map(([key,name,sub])=>'<button class="choice '+(st.fmt.size===key?'on':'')+'" data-format="'+key+'" aria-pressed="'+(st.fmt.size===key)+'"><span class="paper-symbol '+(key==='a4flat'?'':'fold')+'"></span><strong>'+name+'</strong><small>'+sub+'</small></button>').join('')+'</div>';
+ }
+ function bookPanel(st){
+   return '<div class="section"><h2>Prentform</h2>'+cardsFormat(st)+'<div class="hint" style="margin-top:10px">'+(st.fmt.size==='a5'?'A5 lokuð · A4 liggjandi, tvíhliða.':'a4'===st.fmt.size?'A4 lokuð · A3 liggjandi, tvíhliða.':'A4 standandi, venjuleg skjöl.')+'</div>'+
+    (st.fmt.size==='a4flat'?'':'<span class="muted">Snúningur við tvíhliða prentun</span><div class="row" style="margin:6px 0 0">'+['long','short'].map(k=>'<button class="pill '+(st.fmt.flip===k?'on':'')+'" data-flip="'+k+'">'+(k==='long'?'Langri brún':'Styttri brún')+'</button>').join('')+'</div>')+'</div>'+
+    '<div class="section"><h2>Forsíða</h2><div class="summary"><b>'+esc(st.company.nafn)+'</b><br>'+esc(st.company.kennitala||'')+'</div><div style="height:10px"></div>'+field('Heimilisfang á bók','stadur_kerfis',st.ku.stadur_kerfis)+'<div class="two"><div class="summary"><span class="muted">Sími Brunahólfs</span><br><b>'+phone+'</b></div><div class="summary"><span class="muted">Neyðarnúmer þjónustu</span><br><b>'+emergency+'</b></div></div></div>'+
+    '<div class="section"><h2>Innihald bókar</h2><label class="opt"><input type="checkbox" data-info '+(st.fmt.info?'checked':'')+'> Kerfisupplýsingar í prentuðu bókinni</label><div class="row"><label class="field grow">Skráningarlínur að lágmarki<select data-blank>'+[12,24,36].map(n=>'<option '+(st.fmt.blank===n?'selected':'')+' value="'+n+'">'+n+' línur</option>').join('')+'</select></label></div><div class="summary"><b>'+st.selected.length+' leiðbeining'+(st.selected.length===1?'':'ar')+'</b> valdar <span class="muted">· bæta við í flipanum Leiðbeiningar</span></div></div>';
+ }
+ function rowTable(type,rows,columns){
+   return '<div class="tablewrap"><table class="edit-table"><thead><tr>'+columns.map(k=>'<th>'+esc(k[1])+'</th>').join('')+'<th></th></tr></thead><tbody>'+rows.map((r,i)=>'<tr data-index="'+i+'">'+columns.map(([key,label,t])=>'<td>'+(t==='textarea'?'<textarea rows="2" data-row="'+type+'" data-key="'+key+'" aria-label="'+esc(label)+'">'+esc(r[key])+'</textarea>':'<input data-row="'+type+'" data-key="'+key+'" aria-label="'+esc(label)+'" type="'+(t||'text')+'" value="'+esc(r[key]??'')+'">')+'</td>').join('')+'<td>'+btn('×','remove-'+type,'btn danger iconbtn','data-index="'+i+'" aria-label="Fjarlægja línu"')+'</td></tr>').join('')+'</tbody></table></div>';
+ }
+ function systemPanel(st){const k=st.ku;return '<div class="section"><h2>Upplýsingar um kerfið</h2><div class="two">'+field('Þjónustuaðili','thjonustuadili',k.thjonustuadili)+field('Fjargæsla','fjargaesla',k.fjargaesla)+field('Sími','simi1',k.simi1)+field('Sími 2','simi2',k.simi2)+'</div></div><div class="section"><div class="row"><h2 class="grow">Stöðvar / kerfi</h2>'+btn('+ Stöð','add-stodvar','btn sm')+'</div>'+rowTable('stodvar',k.stodvar,[['nr','Nr.'],['stjornstod','Stjórnstöð'],['slaufur','Slaufur'],['model','Model'],['stadsetning','Staðsetning']])+'</div><div class="section"><div class="row"><h2 class="grow">Annar búnaður</h2>'+btn('+ Búnaður','add-annar_bunadur','btn sm')+'</div>'+rowTable('annar_bunadur',k.annar_bunadur,[['tegund','Tegund'],['fjoldi','Fjöldi'],['ath','Athugasemdir']])+area('Aðrar upplýsingar','adrar_upplysingar',k.adrar_upplysingar)+'</div>'}
+ function logPanel(st){return '<div class="section"><div class="row"><h2 class="grow">Þjónustu- og atvikaskrá</h2>'+btn('+ Færsla','add-rows','btn primary sm')+'</div><p class="hint">Skráðar færslur fylgja bókinni. Auðar prentlínur eru sjálfvirkar og vistast ekki sem atvik.</p>'+rowTable('rows',st.rows,[['dags','Dags.','date'],['lysing','Viðvörun / þjónusta','textarea'],['kvittun','Kvittun']])+(st.rows.length?'':'<div class="empty">Engar færslur skráðar.</div>')+'</div>'}
+ function guideForm(ctx){
+   const g=ctx.guideDraft;
+   return '<div class="section"><div class="row"><h2 class="grow">'+(ctx.guideEdit?'Breyta leiðbeiningu í safni':'Ný kerfisleiðbeining')+'</h2>'+btn('Hætta við','cancel-guide','btn sm')+'</div><div class="notice">Notaðu staðfestar leiðbeiningar frá framleiðanda eða viðurkenndum þjónustuaðila. Leiðbeiningum er ekki bætt við sjálfkrafa út frá gerðarheiti.</div><div class="two">'+field('Gerð / model','stodvargerd',g.stodvargerd,'data-guide')+field('Framleiðandi','framleidandi',g.framleidandi,'data-guide')+'</div>'+area('Virkja hnappa á stöð','virkja_hnappa',g.virkja_hnappa,'data-guide')+area('Viðbrögð við eldástandi','vidbrogd_eld',g.vidbrogd_eld,'data-guide')+area('Viðbrögð við bilunarástandi','vidbrogd_bilun',g.vidbrogd_bilun,'data-guide')+area('Heimild (nauðsynleg)','heimild',g.heimild,'data-guide','Handbók, skjal, útgáfa eða staðfest heimild')+btn('Vista í leiðbeiningasafni','save-guide','btn primary')+'</div>';
+ }
+ function guideList(ctx,st){
+   if(ctx.library===null)return '<div class="loading">Sæki leiðbeiningasafn…</div>';
+   if(ctx.libraryError)return '<div class="notice">Ekki náðist í leiðbeiningar. '+esc(ctx.libraryError)+'</div>'+btn('Reyna aftur','reload-guides');
+   const models=st?arr(st.ku.stodvar).map(s=>String(s.model||'').trim().toLowerCase()).filter(Boolean):[];
+   const all=ctx.library.map((g,i)=>({g,i,match:models.some(m=>m===guideKey(g))})).sort((a,b)=>Number(b.match)-Number(a.match)||a.g.stodvargerd.localeCompare(b.g.stodvargerd,'is'));
+   return '<label class="field">Leita í leiðbeiningasafni<input data-guide-search placeholder="Gerð eða framleiðandi" value="'+esc(ctx.guideSearch||'')+'"></label><div id="guide-results">'+all.map(({g,i,match})=>'<div class="guide-card" data-guide-result="'+esc((g.stodvargerd+' '+g.framleidandi).toLowerCase())+'"><div class="row"><div class="grow"><b>'+esc(g.stodvargerd)+'</b>'+(match?' <span class="tag green">Passar við model</span>':'')+'<p class="hint">'+esc(g.framleidandi||'')+'</p></div>'+ (st?(st.selected.some(x=>guideKey(x)===guideKey(g))?'<span class="tag green">Valið</span>':btn('+ Velja','select-guide','btn sm','data-index="'+i+'"')):'')+btn('Breyta','edit-guide','btn sm','data-index="'+i+'"')+'</div><details><summary class="muted">Sjá leiðbeiningu og heimild</summary><div class="hint">'+[g.virkja_hnappa,g.vidbrogd_eld,g.vidbrogd_bilun,g.heimild].filter(nonempty).map(s=>'<p style="white-space:pre-wrap">'+esc(s)+'</p>').join('')+'</div></details></div>').join('')+(all.length?'':'<p class="empty">Engar leiðbeiningar skráðar.</p>')+'</div>';
+ }
+ function guidePanel(ctx,st){
+   return (st?'<div class="section"><h2>Leiðbeiningar í þessari bók ('+st.selected.length+')</h2>'+st.selected.map((g,i)=>'<div class="guide-card"><div class="row"><div class="grow"><b>'+esc(g.stodvargerd)+'</b><p class="hint">'+esc(g.framleidandi||'')+'</p></div>'+btn('×','unselect-guide','btn danger iconbtn','data-index="'+i+'" aria-label="Taka úr bók"')+'</div></div>').join('')+(st.selected.length?'':'<p class="hint">Veldu eina eða fleiri úr safninu. Þær fá eigin prentsíður.</p>')+'</div>':'')+
+   (ctx.guideDraft?guideForm(ctx):'<div class="section"><div class="row"><h2 class="grow">Kerfisleiðbeiningasafn</h2>'+btn('+ Ný leiðbeining','new-guide','btn sm')+'</div>'+guideList(ctx,st)+'</div>');
+ }
+ function drawEditor(st){
+   state=st;hub=null;const tabs=[['book','Bókin'],['system','Kerfi'],['guides','Leiðbeiningar'],['log','Atvikaskrá']];
+   const html='<div class="body"><div class="left"><nav class="tabs">'+tabs.map(([id,name])=>'<button class="tab '+(id===st.tab?'active':'')+'" data-tab="'+id+'">'+name+(id==='guides'?'<span class="cnt">'+st.selected.length+'</span>':id==='log'?'<span class="cnt">'+st.rows.length+'</span>':'')+'</button>').join('')+'</nav><div class="panel"></div></div><aside class="right"><div class="pre-head"><b>Forskoðun</b><div class="row"><button class="pill" data-preview="book">Bók</button><button class="pill" data-preview="print">Prentarkir</button></div></div><div class="preview-area"><iframe title="Forskoðun þjónustubókar" class="preview-frame" sandbox=""></iframe></div><div class="pre-foot"><button class="btn sm" data-action="prev" aria-label="Fyrri síða">‹ Fyrri</button><span id="preview-label"></span><button class="btn sm" data-action="next" aria-label="Næsta síða">Næsta ›</button></div></aside></div>';
+   shell('Þjónustubók · '+KERFI[st.teg].heiti,st.company.nafn+' · '+(st.company.heimilisfang||'') ,html,'<div class="status">'+(st.bok.id?'Vistuð bók':'Ný bók · ekki vistuð')+'</div>'+btn('Til baka','back')+btn('Prenta / PDF','print','btn dark')+btn('Vista bók','save','btn primary'));
+   bindEditor(st);renderPanel(st);refreshPreview();
+   resizeObserver?.disconnect();if(window.ResizeObserver){resizeObserver=new ResizeObserver(()=>schedulePreview());resizeObserver.observe($('.preview-area'))}
+   $('.tab.active')?.focus();
+ }
+ function renderPanel(st){
+   const p=$('.panel');if(!p)return;const top=p.scrollTop;p.innerHTML=st.tab==='book'?bookPanel(st):st.tab==='system'?systemPanel(st):st.tab==='log'?logPanel(st):guidePanel(st,st);
+   p.scrollTop=top;for(const b of root.querySelectorAll('[data-tab]')){b.classList.toggle('active',b.dataset.tab===st.tab);if(b.dataset.tab==='guides')b.querySelector('.cnt').textContent=st.selected.length;if(b.dataset.tab==='log')b.querySelector('.cnt').textContent=st.rows.length}
+   if(st.tab==='guides'){filterGuides(st);if(st.library===null&&!st.loadingGuides)fetchGuides(st)}
+ }
+ function schedulePreview(){clearTimeout(previewTimer);previewTimer=setTimeout(refreshPreview,110)}
+ function refreshPreview(){
+   const st=state,box=$('.preview-area'),frame=$('.preview-frame');if(!st||!box||!frame)return;
+   const pages=makePages(st),print=st.previewMode==='print',sheets=print?impose(pages,st.fmt):pages.map((p,i)=>({items:[{page:p,n:i+1}],rot:false}));
+   st.previewIndex=Math.min(Math.max(st.previewIndex,0),sheets.length-1);
+   const d=dims(st.fmt),single=!print||st.fmt.size==='a4flat',w=d.w*(single?1:2)*96/25.4,h=d.h*96/25.4;
+   const scale=Math.max(.1,Math.min(1,(box.clientWidth-24)/w,(box.clientHeight-24)/h));
+   const fwidth=Math.ceil(w*scale),fheight=Math.ceil(h*scale);frame.style.width=fwidth+'px';frame.style.height=fheight+'px';
+   frame.srcdoc=printHtml(st,pages,[sheets[st.previewIndex]],{single,scale});
+   $('#preview-label').textContent=(print?'Prentflötur ':'Síða ')+(st.previewIndex+1)+' / '+sheets.length+' · '+pages.length+' bókarsíður';
+   $('[data-action="prev"]').disabled=st.previewIndex===0;$('[data-action="next"]').disabled=st.previewIndex===sheets.length-1;
+   for(const x of root.querySelectorAll('[data-preview]'))x.classList.toggle('on',x.dataset.preview===st.previewMode);
+ }
+ function mark(st){st.dirty=true;status('Óvistaðar breytingar');schedulePreview()}
+ function filterGuides(ctx){const q=String(ctx.guideSearch||'').toLocaleLowerCase('is').trim();for(const el of root?.querySelectorAll('[data-guide-result]')||[])el.hidden=!!q&&!el.dataset.guideResult.includes(q)}
+ async function fetchGuides(ctx){
+   if(ctx.loadingGuides)return;ctx.loadingGuides=true;ctx.libraryError='';
+   try{ctx.library=await loadGuides()}catch(e){ctx.library=[];ctx.libraryError=fail('leidbeiningar_lestur',e)}
+   ctx.loadingGuides=false;if(ctx===state&&ctx.tab==='guides')renderPanel(ctx);else if(ctx===hub&&ctx.tab==='guides')drawHubContent(ctx)
+ }
+ function newGuide(ctx,editing=null){ctx.guideEdit=editing;ctx.guideDraft=editing?clone(editing):cleanGuide({});ctx.guideDirty=false}
+ async function guideAction(ctx,a,b,redraw,st){
+   if(a==='new-guide'){newGuide(ctx);redraw();return true}
+   if(a==='edit-guide'){newGuide(ctx,ctx.library[+b.dataset.index]);redraw();return true}
+   if(a==='cancel-guide'){if(ctx.guideDirty&&!window.confirm('Hætta við óvistaða leiðbeiningu?'))return true;ctx.guideDraft=null;ctx.guideEdit=null;ctx.guideDirty=false;redraw();return true}
+   if(a==='reload-guides'){ctx.library=null;ctx.libraryError='';redraw();return true}
+   if(a==='select-guide'&&st){const g=ctx.library[+b.dataset.index];if(g&&!st.selected.some(x=>guideKey(x)===guideKey(g)))st.selected.push(cleanGuide(g));mark(st);redraw();return true}
+   if(a==='unselect-guide'&&st){st.selected.splice(+b.dataset.index,1);mark(st);redraw();return true}
+   if(a==='save-guide'){
+      if(ctx.guideEdit&&!window.confirm('Vista breytingu í sameiginlegu leiðbeiningasafni? Vistuð eintök í öðrum bókum breytast ekki.'))return true;
+      if(b.disabled)return true;const unlock=lockControls();ctx.saving=true;
+      try{const saved=await saveGuide(ctx.guideDraft,ctx.guideEdit);ctx.guideDraft=null;ctx.guideEdit=null;ctx.guideDirty=false;if(st){const ix=st.selected.findIndex(x=>guideKey(x)===guideKey(saved));if(ix<0)st.selected.push(saved);else st.selected[ix]=saved;mark(st)}ctx.library=null;redraw();status('Leiðbeining vistuð','ok')}
+      catch(e){status(fail('leidbeining_vistun',e),'error')}
+      finally{ctx.saving=false;unlock()}return true
+   }
+   return false
+ }
+ function bindEditor(st){
+  const el=$('.win');
+  el.addEventListener('input',e=>{
+    const x=e.target;if(x.hasAttribute('data-ku')){st.ku[x.dataset.ku]=x.value;mark(st)}
+    else if(x.hasAttribute('data-row')){const rows=x.dataset.row==='rows'?st.rows:st.ku[x.dataset.row],r=rows[+x.closest('tr').dataset.index];if(r){r[x.dataset.key]=x.value;if(x.dataset.row==='rows')r._changed=true;mark(st)}}
+    else if(x.hasAttribute('data-guide')){st.guideDraft[x.dataset.guide]=x.value;st.guideDirty=true}
+    else if(x.hasAttribute('data-guide-search')){st.guideSearch=x.value;filterGuides(st)}
+  });
+  el.addEventListener('change',e=>{const x=e.target;if(x.hasAttribute('data-info')){st.fmt.info=x.checked;mark(st)}else if(x.hasAttribute('data-blank')){st.fmt.blank=+x.value;mark(st)}});
+  el.addEventListener('click',async e=>{
+    const b=e.target.closest('button');if(!b||b.disabled)return;
+    if(b.dataset.tab){st.tab=b.dataset.tab;renderPanel(st);return}
+    if(b.dataset.format){st.fmt.size=b.dataset.format;st.previewIndex=0;mark(st);renderPanel(st);return}
+    if(b.dataset.flip){st.fmt.flip=b.dataset.flip;mark(st);renderPanel(st);return}
+    if(b.dataset.preview){st.previewMode=b.dataset.preview;st.previewIndex=0;refreshPreview();return}
+    const a=b.dataset.action;if(!a||a==='close')return;
+    if(a==='prev'||a==='next'){st.previewIndex+=a==='prev'?-1:1;refreshPreview();return}
+    if(a==='back'){if(canLeave())openHub(st.teg,true);return}
+    if(a==='print'){
+      if(st.guideDirty){status('Vistaðu eða hættu við leiðbeiningu áður en þú prentar.','error');return}
+      const h=vf();if(!h?.printDoc){status('Prentkerfi ekki hlaðið. Endurhladdu síðuna.','error');return}
+      const p=makePages(st);h.printDoc(printHtml(st,p,impose(p,st.fmt)));if(st.dirty)status('Prentun notar óvistaðar breytingar; vistaðu bókina ef þú vilt geyma þær.');return
     }
-    return { fyrirtaeki: f.data || { id: +fid, nafn: '' }, bok, faerslur };
-  }
-
-  async function vistaHaus(bok) {
-    const sb = SB(); if (!sb) throw new Error('Vantar tengingu við gagnagrunn');
-    const data = { fyrirtaeki_id: bok.fyrirtaeki_id, kerfi: bok.kerfi, kerfisupplysingar: bok.kerfisupplysingar || {}, athugasemdir: bok.athugasemdir || '', updated_at: new Date().toISOString() };
-    const sv = await sb.from('thjonustubok').upsert(data, { onConflict: 'fyrirtaeki_id,kerfi' }).select('id').single();
-    if (sv.error) throw sv.error;
-    return sv.data.id;
-  }
-
-  // Vistar/uppfærir línur, merkir eyddar sem `eytt` (mjúk eyðing — engin DELETE-heimild).
-  async function vistaFaerslur(bokId, faerslur, eyddar) {
-    const sb = SB(); if (!sb) throw new Error('Vantar tengingu við gagnagrunn');
-    for (const id of (eyddar || [])) {
-      if (String(id).startsWith('ny-')) continue;
-      const u = await sb.from('thjonustubok_faerslur').update({ eytt: true }).eq('id', id);
-      if (u.error) throw u.error;
+    if(a==='save'){
+      if(st.saving)return;st.saving=true;const unlock=lockControls();status('Vista…');
+      try{await saveBook(st);status('✓ Þjónustubókin vistuð','ok');renderPanel(st);refreshPreview()}
+      catch(err){st.dirty=true;status('Vistun tókst ekki að fullu: '+fail('vistun',err),'error')}
+      finally{st.saving=false;unlock()}return
     }
-    for (const r of faerslur) {
-      const data = { bok_id: bokId, dags: r.dags || iDag(), lysing: r.lysing || '', kvittun: r.kvittun || '', updated_at: new Date().toISOString() };
-      if (r.id && !String(r.id).startsWith('ny-')) {
-        const u = await sb.from('thjonustubok_faerslur').update(data).eq('id', r.id);
-        if (u.error) throw u.error;
-      } else {
-        const ins = await sb.from('thjonustubok_faerslur').insert(data).select('id').single();
-        if (ins.error) throw ins.error;
-        r.id = ins.data.id;
-      }
-    }
-  }
-
-  async function saekjaLeidbeiningu(stodvargerd) {
-    const sb = SB(); if (!sb || !stodvargerd || !stodvargerd.trim()) return null;
-    try {
-      const r = await sb.from('thjonustubok_leidbeiningar').select('*').ilike('stodvargerd', stodvargerd.trim()).maybeSingle();
-      if (r.error) return null;
-      return r.data || null;
-    } catch (_) { return null; }
-  }
-  async function vistaLeidbeiningu(o) {
-    const sb = SB(); if (!sb) throw new Error('Vantar tengingu við gagnagrunn');
-    const sv = await sb.from('thjonustubok_leidbeiningar').upsert(o, { onConflict: 'stodvargerd' }).select('id').single();
-    if (sv.error) throw sv.error;
-    return sv.data.id;
-  }
-
-  // ───────── takkinn (prófíll) ─────────
-  function takki(fid, teg) {
-    const K = KERFI[teg]; if (!K || !+fid) return '';
-    return '<button type="button" class="_tb-tk" data-thbok="' + teg + '" data-fid="' + (+fid) + '" title="' +
-      esc('Þjónustubók — ' + K.heiti + ' — opna, fylla út og prenta') + '">📘 Þjónustubók · ' + esc(K.stutt) + '</button>';
-  }
-
-  function stilar() {
-    if (document.getElementById('_tb-stil')) return;
-    const N = ':not(#_sm1):not(#_sm2):not(#_sm3):not(#_sm4)';
-    const T = 'html body button._tb-tk' + N;
-    const M = '#_th-modal ';   // sama íðauðkenni og modal() setur sjálft — sjá 550
-    const css = [
-      T + '{all:unset;box-sizing:border-box!important;display:inline-flex!important;align-items:center;justify-content:center;width:auto!important;min-width:132px!important;height:26px!important;min-height:26px!important;padding:0 10px!important;margin:3px 0 0!important;border-radius:6px!important;border:1px solid #2c4a63!important;background:linear-gradient(180deg,#eef6fb 0%,#cfe3f0 55%,#aecbdd 100%)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 1px 2px rgba(0,0,0,.14)!important;font:700 11px/1 "IBM Plex Sans",system-ui,sans-serif!important;color:#0f2f44!important;cursor:pointer;white-space:nowrap}',
-      T + ':hover{border-color:#1b3a52!important}',
-      T + ':focus-visible{outline:2px solid #0f2f44!important;outline-offset:1px}',
-      'html[data-viewmode="mobile"] body button._tb-tk' + N + ',body.appmode button._tb-tk' + N + '{height:40px!important;min-height:40px!important;min-width:160px!important;font-size:13px!important}',
-      M + '{font:13px "IBM Plex Sans",system-ui,sans-serif;color:#141822}',
-      M + '._tb-k{border:1px solid #b9bfca;border-radius:12px;overflow:hidden;margin:0 0 14px;box-shadow:0 6px 16px -8px rgba(10,14,22,.35)}',
-      M + '._tb-k>h3{margin:0;padding:11px 16px;font:600 14px/1.2 "IBM Plex Sans",system-ui,sans-serif;color:#f2f4f8;background:linear-gradient(180deg,#3a3d45 0%,#1b1d22 100%);border-bottom:1px solid #000}',
-      M + '._tb-in{padding:13px 16px 15px;background:#fff}',
-      M + '._tb-g{display:grid;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr))}',
-      M + '._tb-g+._tb-g{margin-top:10px}',
-      M + '._tb-2{grid-column:span 2}' + M + '._tb-allt{grid-column:1 / -1}',
-      M + '._tb-l{display:flex;flex-direction:column;align-items:stretch;min-width:0;font-size:11px;font-weight:700;color:#525b6b}',
-      M + '._tb-l input,' + M + '._tb-l select,' + M + '._tb-l textarea{display:block;width:100%;box-sizing:border-box;margin:3px 0 0;padding:9px 11px;min-height:40px;border:1px solid rgba(20,24,34,.16);border-radius:8px;background:#fbfcfd;box-shadow:inset 0 1px 3px rgba(0,0,0,.08);font:400 13px "IBM Plex Sans",system-ui,sans-serif;color:#141822}',
-      M + '._tb-l textarea{resize:vertical;line-height:1.5}',
-      M + '._tb-hint{margin:8px 0 0;font-size:12px;line-height:1.45;color:#525b6b}',
-      M + ' table._tb-tbl{width:100%;border-collapse:collapse;border:1px solid #d8dde6;border-radius:6px;overflow:hidden}',
-      M + ' table._tb-tbl th{background:#1b1d22;color:#fff;text-align:left;font-size:10.5px;font-weight:700;letter-spacing:.03em;padding:7px 8px}',
-      M + ' table._tb-tbl td{border-top:1px solid #e5e8ee;padding:4px 6px;vertical-align:middle}',
-      M + ' table._tb-tbl tbody tr:nth-child(even){background:#f7f8fa}',
-      M + ' table._tb-tbl input,' + M + ' table._tb-tbl textarea{width:100%;box-sizing:border-box;border:1px solid #d8dde6;border-radius:5px;padding:6px 7px;font:400 12.5px "IBM Plex Sans",system-ui,sans-serif;background:#fff}',
-      M + ' table._tb-tbl textarea{resize:vertical;min-height:34px}',
-      M + ' ._tb-rm{border:none;background:#fde8e6;color:#9c2b20;border-radius:5px;width:26px;height:26px;cursor:pointer;font-weight:800}',
-      M + ' ._tb-add{margin-top:8px;border:1px dashed #94a3b8;background:#f8fafc;color:#334155;border-radius:7px;padding:7px 12px;cursor:pointer;font:600 12px "IBM Plex Sans",system-ui,sans-serif}',
-      M + ' ._tb-leid{background:#fffaf0;border:1px solid #e9d8a6;border-radius:8px;padding:11px 13px}',
-      M + ' ._tb-leid h4{margin:0 0 6px;font-size:12.5px;color:#7a5600}',
-      M + ' ._tb-leid pre{white-space:pre-wrap;font:400 12.5px/1.55 "IBM Plex Sans",system-ui,sans-serif;margin:0 0 10px;color:#141822}',
-      '@media (max-width:700px){' + M + '._tb-g{grid-template-columns:minmax(0,1fr)}' + M + '._tb-2{grid-column:auto}}'
-    ].join('\n');
-    const st = document.createElement('style'); st.id = '_tb-stil'; st.textContent = css;
-    (document.head || document.documentElement).appendChild(st);
-  }
-
-  // ───────── prentskjal ─────────
-  // ÁKVÖRÐUN 21.12.2026 (Agnar, eftir margar umferðir hönnunar með Joker í brunaholf-lotu
-  // — Valkostur A/B/C, docs/design-boss/pages/thjonustubok-*mockup.html): þjónustubókin
-  // notar EKKI appsins almenna Brunastál-prentkerfi (h.docShell/h.theme — rautt/appelsínugult,
-  // Arial). Hún fær SITT EIGIÐ útlit hér, sama navy/appelsínugult/Poppins og samþykkta
-  // mockupið, byggt beint sem heilt HTML-skjal og sent óbreytt í h.printDoc(html) (sem tekur
-  // hvaða HTML-streng sem er — docShell er AÐEINS einn mögulegur innihaldsgjafi, ekki krafa).
-  // Breyttu þessu útliti aldrei í átt að Brunastál aftur nema Agnar biðji sérstaklega um það.
-  function prentHtml(fyrirtaeki, bok, faerslur) {
-    const h = vf(); if (!h) return '';
-    const K = KERFI[Object.keys(KERFI).find(k => KERFI[k].kerfi === bok.kerfi)] || KERFI.brunakerfi;
-    const b = h.branding() || {};
-    const ku = bok.kerfisupplysingar || {};
-    const logo = (b.logo_url || '').trim();
-    const stodvar = (ku.stodvar || []).filter(s => s && (s.nr || s.stjornstod || s.slaufur || s.model || s.stadsetning));
-    const bunadur = (ku.annar_bunadur || []).filter(x => x && (x.tegund || x.fjoldi || x.ath));
-    const NAVY = '#222f47', NAVY_DEEP = '#18213a', ORANGE = '#ff4001', MIST = '#f0f2f7', INK = '#1b2338', MUTED = '#515d78', LINE = '#d5dae6';
-    const fTable = (heiti, cols, rows) => !rows.length ? '' :
-      '<div class="tb-h">' + esc(heiti) + '</div>' +
-      '<table class="tb-tbl"><thead><tr>' + cols.map(c => '<th>' + esc(c) + '</th>').join('') + '</tr></thead><tbody>' +
-      rows.map(r => '<tr>' + r.map(c => '<td>' + esc(c || '') + '</td>').join('') + '</tr>').join('') + '</tbody></table>';
-    const stodvarHtml = fTable('Stöðvar', ['Nr. stöðvar', 'Stjórnstöð/undirstöð', 'Fjöldi slaufa', 'Model heiti', 'Staðsetning'],
-      stodvar.map(s => [s.nr, s.stjornstod, s.slaufur, s.model, s.stadsetning]));
-    const bunadurHtml = fTable('Annar búnaður', ['Tegund', 'Fjöldi', 'Athugasemdir'], bunadur.map(x => [x.tegund, x.fjoldi, x.ath]));
-    const leidHtml = ku._leidbeining ? '<div class="tb-leid">' +
-      '<div class="tb-leid-t">Notkunarleiðbeining — ' + esc(ku._leidbeining.stodvargerd || '') + '</div>' +
-      (ku._leidbeining.virkja_hnappa ? '<div class="tb-leid-h">Virkja hnappa á stöð</div><div class="tb-leid-p">' + esc(ku._leidbeining.virkja_hnappa) + '</div>' : '') +
-      (ku._leidbeining.vidbrogd_eld ? '<div class="tb-leid-h">Viðbrögð við eldástandi</div><div class="tb-leid-p">' + esc(ku._leidbeining.vidbrogd_eld) + '</div>' : '') +
-      (ku._leidbeining.vidbrogd_bilun ? '<div class="tb-leid-h">Viðbrögð við bilunarástandi</div><div class="tb-leid-p">' + esc(ku._leidbeining.vidbrogd_bilun) + '</div>' : '') +
-      '</div>' : '';
-    const auduRadir = Math.max(0, 6 - (faerslur || []).length);
-    const faerslurHtml = '<table class="tb-tbl tb-log"><thead><tr><th>Dags.</th><th>Viðvörun / þjónusta</th><th>Kvittun</th></tr></thead><tbody>' +
-      (faerslur || []).map(r => '<tr><td>' + esc(dmy(r.dags)) + '</td><td class="tb-wrap">' + esc(r.lysing) + '</td><td>' + esc(r.kvittun) + '</td></tr>').join('') +
-      Array.from({ length: auduRadir }).map(() => '<tr><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>').join('') + '</tbody></table>';
-    const headLogo = logo ? '<img src="' + esc(logo) + '" alt="" class="tb-logo">' : '<div class="tb-wordmark">' + esc(b.company_name || 'Brunahólf') + '</div>';
-    const SIMI = b.phone || '565 4080', NEYD = '860 8087';   // neyðarnúmer: ekki í branding(), sama fasta gildi og samþykktu PDF-sniðmátin Agnars.
-    // ───── Síða 1: forsíðukápa (eins og samþykkt mockup — stórt ÞJÓNUSTUBÓK + raunverulegt heimilisfang úr kerfinu, ekki auð lína) ─────
-    const coverHtml = '<div class="sheet tb-page">' +
-      '<div class="tb-cover-top">' + headLogo + '<div class="tb-cover-sub">SLÖKKVITÆKI EHF.</div></div>' +
-      '<div class="tb-cover-rule"></div>' +
-      '<div class="tb-cover-navy">' +
-      '<div class="tb-cover-deco"><svg viewBox="0 0 400 480" xmlns="http://www.w3.org/2000/svg"><g stroke="#fff" stroke-width="1.6" fill="none"><rect x="20" y="20" width="200" height="140"/><rect x="240" y="20" width="140" height="90"/><rect x="20" y="180" width="360" height="160"/><line x1="20" y1="360" x2="380" y2="360"/></g></svg></div>' +
-      '<div class="tb-cover-h">ÞJÓNUSTUBÓK</div><div class="tb-cover-h2">' + esc(K.heiti) + '</div><div class="tb-cover-hrule"></div>' +
-      '<div class="tb-cover-field"><div class="tb-cover-flbl">Heimilisfang</div><div class="tb-cover-flval">' + esc(ku.stadur_kerfis || fyrirtaeki.heimilisfang || '&nbsp;') + '</div></div>' +
-      '<div class="tb-cover-bottom"><div class="tb-cover-contacts">' +
-      '<div class="tb-cc"><span class="tb-cclbl sim">Sími Brunahólfs</span><span class="tb-ccval">' + esc(SIMI) + '</span></div>' +
-      '<div class="tb-ccdiv"></div>' +
-      '<div class="tb-cc"><span class="tb-cclbl ney">Neyðarnúmer</span><span class="tb-ccval">' + esc(NEYD) + '</span></div>' +
-      '</div><div class="tb-cover-site">brunaholf.is</div></div>' +
-      '</div></div>';
-    // ───── Síða 2: Athugasemdir (auðar línur + sami tengiliðakassi og á pappírsþjónustubókum í dag) ─────
-    const athugHtml = '<div class="sheet tb-page tb-note">' +
-      headLogo.replace('tb-logo', 'tb-logo tb-logo-sm') + '<div class="tb-note-h">Athugasemdir</div><div class="tb-note-rule"></div>' +
-      '<div class="tb-note-lines">' + Array.from({ length: 9 }).map(() => '<div class="tb-note-ln"></div>').join('') + '</div>' +
-      '<div class="tb-note-box"><div class="tb-note-boxt">Brunahólf – ' + esc(K.stutt) + 'þjónusta</div>' +
-      '<div class="tb-note-cols"><div><span class="tb-lbl">Sími</span><div class="tb-val">' + esc(SIMI) + '</div></div><div><span class="tb-lbl">Neyðarnúmer</span><div class="tb-val">' + esc(NEYD) + '</div></div></div></div>' +
-      '<div class="tb-note-foot"><span>Brunahólf · Slökkvitæki ehf.</span><span>brunaholf.is</span></div>' +
-      '</div>';
-    const kontaktLina = [b.address1 ? esc(b.address1) + (b.address2 ? ', ' + esc(b.address2) : '') : '', b.phone ? 'Sími ' + esc(b.phone) : '', b.email ? esc(b.email) : '', b.kennitala ? 'kt. ' + esc(b.kennitala) : ''].filter(Boolean).join(' · ');
-    const haus = '<div class="tb-badge-row"><div class="tb-badge">ÞJÓNUSTUBÓK · ' + esc(K.heiti.toUpperCase()) + '</div><div class="tb-date">' + esc(dmy(bok.updated_at) || '') + '</div></div>';
-    const inner =
-      '<div class="tb-block">' +
-      '<div class="tb-l">Fyrirtæki</div>' +
-      '<div class="tb-v2">' + esc(fyrirtaeki.nafn || '—') + '</div>' +
-      '<div class="tb-sub">' + (fyrirtaeki.kennitala ? 'kt. ' + esc(fyrirtaeki.kennitala) : '') + (fyrirtaeki.heimilisfang ? (fyrirtaeki.kennitala ? ' · ' : '') + esc(fyrirtaeki.heimilisfang) : '') + '</div></div>' +
-      '<div class="tb-block">' +
-      '<div class="tb-l">Kerfisupplýsingar</div>' +
-      '<table class="tb-kv"><tbody>' +
-      '<tr><td>Þjónustuaðili</td><td><strong>' + esc(ku.thjonustuadili || b.company_name || 'Slökkvitæki ehf') + '</strong>' + (ku.simi1 ? ' · sími ' + esc(ku.simi1) : '') + (ku.simi2 ? ' / ' + esc(ku.simi2) : '') + '</td></tr>' +
-      (ku.fjargaesla ? '<tr><td>Fjargæsla</td><td>' + esc(ku.fjargaesla) + '</td></tr>' : '') +
-      '<tr><td>Staður kerfis</td><td>' + esc(ku.stadur_kerfis || fyrirtaeki.heimilisfang || '') + '</td></tr>' +
-      '</tbody></table></div>' +
-      stodvarHtml + bunadurHtml +
-      (ku.adrar_upplysingar ? '<div class="tb-frjals">' + esc(ku.adrar_upplysingar) + '</div>' : '') +
-      leidHtml +
-      '<div class="tb-h" style="margin-top:20px">Þjónustu- og atvikaskrá</div>' +
-      '<div class="tb-sub" style="margin-bottom:6px">Orsök allra boða er stjórnstöð kerfisins gerir viðvart um, ástæður þjónustuheimsóknar, staðfesting reglubundins eftirlits og önnur atriði sem varða öryggi kerfisins.</div>' +
-      faerslurHtml;
-    const html = '<!DOCTYPE html><html lang="is"><head><meta charset="utf-8"><title>' + esc(h.skjalNafn(['Þjónustubók', K.heiti, fyrirtaeki.nafn])) + '</title>' +
-      '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' +
-      '<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">' +
-      '<style>' +
-      ':root{--navy:' + NAVY + ';--navy-deep:' + NAVY_DEEP + ';--orange:' + ORANGE + ';--mist:' + MIST + ';--ink:' + INK + ';--muted:' + MUTED + ';--line:' + LINE + '}' +
-      '*{box-sizing:border-box}@page{size:A4;margin:0}html,body{margin:0;background:#8c8678;font-family:"Poppins",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink)}' +
-      '.sheet{max-width:184mm;margin:18px auto;background:#fff;padding:0;box-shadow:0 18px 50px -14px rgba(0,0,0,.45)}' +
-      // Forsíðukápa + Athugasemdir-síða eru EIGIN full-A4 blöð (eins og samþykkt mockup), hvort með
-      // page-break-after svo þau fari hvort á sína prentsíðu; efnis-"sheet"-ið flæðir svo frjálst áfram.
-      '.tb-page{width:210mm;min-height:297mm;max-width:none;padding:0;margin:18px auto;display:flex;flex-direction:column}' +
-      '.tb-cover-top{padding:16mm 14mm 10mm;text-align:center}.tb-logo{height:62px;width:auto}.tb-wordmark{font-size:30px;font-weight:800;color:var(--navy)}' +
-      '.tb-cover-sub{margin-top:8px;font-weight:700;font-size:12px;letter-spacing:.22em;color:var(--navy)}' +
-      '.tb-cover-rule{height:5px;background:var(--orange)}' +
-      '.tb-cover-navy{position:relative;flex:1;background:linear-gradient(165deg,var(--navy) 0%,var(--navy-deep) 100%);padding:16mm 14mm 10mm;display:flex;flex-direction:column;overflow:hidden}' +
-      '.tb-cover-deco{position:absolute;inset:0;opacity:.14;pointer-events:none}.tb-cover-deco svg{position:absolute;right:-6%;top:6%;width:62%;height:70%}' +
-      '.tb-cover-h{position:relative;z-index:1;color:#fff;font-weight:800;font-size:32px;letter-spacing:.01em;margin:0}' +
-      '.tb-cover-h2{position:relative;z-index:1;color:#dce3f0;font-weight:500;font-size:17px;margin:6px 0 0}' +
-      '.tb-cover-hrule{position:relative;z-index:1;width:56px;height:3px;background:var(--orange);margin:14px 0 22px;border-radius:2px}' +
-      '.tb-cover-field{position:relative;z-index:1;background:#fff;border-radius:10px;padding:16px 18px 18px;box-shadow:0 10px 26px -12px rgba(0,0,0,.5)}' +
-      '.tb-cover-flbl{font-size:12px;font-weight:700;color:var(--navy)}.tb-cover-flval{margin-top:8px;padding-bottom:8px;border-bottom:1px solid #c7cdda;font-size:14px;font-weight:600;color:var(--ink);min-height:1.3em}' +
-      '.tb-cover-bottom{position:relative;z-index:1;margin-top:auto}.tb-cover-contacts{display:flex;gap:28px;padding-top:4px}' +
-      '.tb-cc{display:flex;flex-direction:column;gap:2px}.tb-cclbl{font-size:10px;font-weight:500}.tb-cclbl.sim{color:#c7cedf}.tb-cclbl.ney{color:var(--orange)}' +
-      '.tb-ccval{font-size:18px;font-weight:800;color:#fff}.tb-ccdiv{width:1px;align-self:stretch;background:rgba(255,255,255,.25)}' +
-      '.tb-cover-site{margin-top:14px;color:#fff;font-weight:700;font-size:13px}' +
-      // tb-page er flex-column (align-items:stretch sjálfgefið) — logóið er beinn flex-liður hér
-      // (ólíkt tb-cover-top sem er ekki flex), svo það ÞARF align-self:flex-start annars teygist
-      // það út í fulla breidd flex-foreldris og aflagast (sama ljóta "teigt"-vandamál og í mockup-unum).
-      '.tb-note{padding:14mm 14mm 12mm}.tb-logo-sm{height:34px;align-self:flex-start}' +
-      '.tb-note-h{font-size:20px;font-weight:700;color:var(--navy);margin:12px 0 0}.tb-note-rule{width:44px;height:4px;background:var(--orange);margin:9px 0 24px;border-radius:2px}' +
-      '.tb-note-lines{flex:1}.tb-note-ln{height:30px;border-bottom:1px solid var(--line)}' +
-      '.tb-note-box{margin-top:18px;background:var(--mist);border-left:4px solid var(--orange);border-radius:0 6px 6px 0;padding:13px 16px}' +
-      '.tb-note-boxt{font-weight:700;font-size:12.5px;color:var(--navy);margin-bottom:10px}.tb-note-cols{display:flex;gap:40px}' +
-      '.tb-lbl{font-size:10px;color:var(--muted);font-weight:500}.tb-val{font-size:14px;color:var(--navy);font-weight:700;margin-top:2px}' +
-      '.tb-note-foot{margin-top:14px;padding-top:10px;border-top:1px solid var(--line);display:flex;justify-content:space-between;font-size:9.5px;color:var(--muted);font-weight:500}' +
-      '.tb-badge-row{display:flex;justify-content:space-between;align-items:center;background:var(--navy);padding:9px 12mm}' +
-      '.tb-badge{display:inline-block;color:#fff;font-weight:800;font-size:11px;letter-spacing:.08em}' +
-      '.tb-date{color:#c7cedf;font-size:11px;font-weight:600}' +
-      '.tb-pad{padding:0 12mm}' +
-      '.tb-block{padding:10px 12mm;border-bottom:1px solid var(--line)}' +
-      '.tb-l{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}' +
-      '.tb-v2{font-size:15px;font-weight:700;margin-top:3px;color:var(--navy)}' +
-      '.tb-sub{font-size:11px;color:var(--muted);margin-top:2px}' +
-      '.tb-kv{width:100%;margin-top:6px}.tb-kv td{font-size:12.5px;padding:2px 0;vertical-align:top}.tb-kv td:first-child{color:var(--muted);width:150px;font-size:11.5px}' +
-      '.tb-h{margin:0 12mm 7px;padding-top:10px;font-size:12px;font-weight:800;color:var(--navy);text-transform:uppercase;letter-spacing:.04em}' +
-      '.tb-tbl{width:calc(100% - 24mm);margin:0 12mm 4px;border-collapse:collapse;border:1px solid var(--line);border-radius:4px;overflow:hidden}' +
-      '.tb-tbl th{background:var(--navy);color:#fff;text-align:left;font-size:10px;font-weight:700;letter-spacing:.03em;padding:7px 8px}' +
-      '.tb-tbl td{border-top:1px solid var(--line);padding:6px 8px;font-size:12px}' +
-      '.tb-tbl tbody tr:nth-child(even){background:var(--mist)}.tb-wrap{white-space:pre-wrap}' +
-      '.tb-log td{height:26px}' +
-      '.tb-frjals{margin:10px 12mm;font-size:12px;white-space:pre-wrap;padding:10px 12px;background:var(--mist);border-left:3px solid var(--orange);border-radius:0 6px 6px 0}' +
-      '.tb-leid{margin:10px 12mm;padding:11px 13px;background:#fffaf0;border:1px solid #e9d8a6;border-radius:8px}' +
-      '.tb-leid-t{font-weight:800;font-size:12.5px;margin-bottom:6px;color:#7a5600}' +
-      '.tb-leid-h{font-size:11.5px;font-weight:700;margin-top:8px}.tb-leid-p{font-size:12px;white-space:pre-wrap}' +
-      '.tb-foot{display:flex;justify-content:space-between;padding:10px 12mm 14mm;font-size:9.5px;color:var(--muted);border-top:1px solid var(--line);margin-top:10px}' +
-      '.tb-contact{padding:8px 12mm 2px;font-size:10.5px;color:var(--muted);text-align:center}' +
-      '.no-print{text-align:center;margin:16px 0}.btn{padding:9px 18px;border-radius:8px;border:none;cursor:pointer;font-size:13px;font-weight:700;background:var(--navy);color:#fff}' +
-      '@media print{html,body{background:#fff}.sheet{margin:0;max-width:none;box-shadow:none}.tb-page{break-after:page;margin:0}.no-print{display:none!important}}' +
-      '</style></head><body>' +
-      coverHtml + athugHtml +
-      '<div class="sheet">' +
-      haus + inner +
-      '<div class="tb-contact">' + kontaktLina + '</div>' +
-      '<div class="tb-foot"><span>Brunahólf · Slökkvitæki ehf.</span><span>brunaholf.is</span></div>' +
-      '<div class="no-print"><button class="btn" onclick="window.print()">🖨 Prenta / vista PDF</button></div>' +
-      '</div></body></html>';
-    return html;
-  }
-
-  // ───────── ritillinn ─────────
-  let opnarNuna = false;
-  async function opna(fid, teg) {
-    const h = vf(), K = KERFI[teg];
-    if (!K) return;
-    if (!h) { alert('Grunnform skjala eru ekki hlaðin — endurhladdu síðuna.'); return; }
-    if (opnarNuna) return;
-    opnarNuna = true;
-    let gogn;
-    try { gogn = await saekjaBok(fid, teg); }
-    catch (e) { opnarNuna = false; alert('Náði ekki í þjónustubókina: ' + ((e && e.message) || e)); return; }
-    opnarNuna = false;
-    teikna(h, K, gogn);
-  }
-
-  function teikna(h, K, gogn) {
-    stilar();
-    const fyrirtaeki = gogn.fyrirtaeki, bok = gogn.bok;
-    const ku = Object.assign({ thjonustuadili: '', simi1: '', simi2: '', fjargaesla: '', stadur_kerfis: fyrirtaeki.heimilisfang || '', stodvar: [], annar_bunadur: [], adrar_upplysingar: '' }, bok.kerfisupplysingar || {});
-    if (!ku.stodvar.length) ku.stodvar = [{ nr: '1', stjornstod: '', slaufur: '', model: '', stadsetning: '' }];
-    const state = { faerslur: (gogn.faerslur || []).map(r => Object.assign({}, r)), eyddar: [], leidbeining: null };
-    if (!state.faerslur.length) state.faerslur.push({ id: nyId(), dags: '', lysing: '', kvittun: '' });
-
-    const txt = (m, id, g, ph, kl, teg2) => '<label class="_tb-l' + (kl ? ' ' + kl : '') + '">' + m + '<input id="' + id + '" type="' + (teg2 || 'text') + '" value="' + esc(g == null ? '' : g) + '" placeholder="' + esc(ph || '') + '"></label>';
-    const svaedi = (m, id, g, rows, ph, kl) => '<label class="_tb-l' + (kl ? ' ' + kl : '') + '">' + m + '<textarea id="' + id + '" rows="' + rows + '" placeholder="' + esc(ph || '') + '">' + esc(g || '') + '</textarea></label>';
-    const kafli = (heiti, innihald, id) => '<div class="_tb-k"' + (id ? ' id="' + id + '"' : '') + '><h3>' + heiti + '</h3><div class="_tb-in">' + innihald + '</div></div>';
-
-    function stodvarRodHtml(s, i) {
-      return '<tr data-i="' + i + '">' +
-        '<td style="width:70px"><input data-stf="nr" value="' + esc(s.nr || '') + '"></td>' +
-        '<td><input data-stf="stjornstod" value="' + esc(s.stjornstod || '') + '" placeholder="Stjórnstöð / undirstöð"></td>' +
-        '<td style="width:90px"><input data-stf="slaufur" value="' + esc(s.slaufur || '') + '" placeholder="Fjöldi slaufa"></td>' +
-        '<td><input data-stf="model" value="' + esc(s.model || '') + '" placeholder="Model heiti"></td>' +
-        '<td><input data-stf="stadsetning" value="' + esc(s.stadsetning || '') + '" placeholder="Staðsetning"></td>' +
-        '<td style="width:30px"><button type="button" class="_tb-rm" data-rm-st="' + i + '" aria-label="Eyða stöð">✕</button></td></tr>';
-    }
-    function bunadurRodHtml(x, i) {
-      return '<tr data-i="' + i + '">' +
-        '<td><input data-bnf="tegund" value="' + esc(x.tegund || '') + '" placeholder="Tegund"></td>' +
-        '<td style="width:90px"><input data-bnf="fjoldi" value="' + esc(x.fjoldi || '') + '"></td>' +
-        '<td><input data-bnf="ath" value="' + esc(x.ath || '') + '" placeholder="Athugasemdir"></td>' +
-        '<td style="width:30px"><button type="button" class="_tb-rm" data-rm-bn="' + i + '" aria-label="Eyða línu">✕</button></td></tr>';
-    }
-    function faerslaRodHtml(r, i) {
-      return '<tr data-i="' + i + '">' +
-        '<td style="width:120px"><input data-ff="dags" type="date" value="' + esc(r.dags || '') + '"></td>' +
-        '<td><textarea data-ff="lysing" rows="1">' + esc(r.lysing || '') + '</textarea></td>' +
-        '<td style="width:140px"><input data-ff="kvittun" value="' + esc(r.kvittun || '') + '" placeholder="Hver"></td>' +
-        '<td style="width:30px"><button type="button" class="_tb-rm" data-rm-f="' + i + '" aria-label="Eyða línu">✕</button></td></tr>';
-    }
-    function leidbeiningHtml() {
-      const model = (ku.stodvar[0] && ku.stodvar[0].model) || '';
-      if (!model.trim()) return '<p class="_tb-hint">Fylltu út „Model heiti" á fyrstu stöðinni hér fyrir ofan til að tengja notkunarleiðbeiningu fyrir þá stöðvargerð.</p>';
-      if (state.leidbeining === null) { saekjaLeidbeiningu(model).then(l => { state.leidbeining = l || false; endurteikna(); }); return '<p class="_tb-hint">Leita að leiðbeiningu fyrir „' + esc(model) + '" …</p>'; }
-      if (!state.leidbeining) return '<p class="_tb-hint">Engin leiðbeining skráð enn fyrir „' + esc(model) + '".</p>' +
-        '<button type="button" class="_tb-add" id="_tb-leid-ny">＋ Bæta við leiðbeiningu fyrir þessa stöðvargerð</button>';
-      const l = state.leidbeining;
-      return '<div class="_tb-leid"><h4>' + esc(l.stodvargerd) + (l.framleidandi ? ' · ' + esc(l.framleidandi) : '') + '</h4>' +
-        (l.virkja_hnappa ? '<b style="font-size:11.5px">Virkja hnappa á stöð</b><pre>' + esc(l.virkja_hnappa) + '</pre>' : '') +
-        (l.vidbrogd_eld ? '<b style="font-size:11.5px">Viðbrögð við eldástandi</b><pre>' + esc(l.vidbrogd_eld) + '</pre>' : '') +
-        (l.vidbrogd_bilun ? '<b style="font-size:11.5px">Viðbrögð við bilunarástandi</b><pre>' + esc(l.vidbrogd_bilun) + '</pre>' : '') +
-        '<button type="button" class="_tb-add" id="_tb-leid-breyta">✎ Breyta leiðbeiningu</button></div>';
-    }
-    function leidbeiningFormHtml(fyrir) {
-      const model = (ku.stodvar[0] && ku.stodvar[0].model) || '';
-      const l = fyrir || { stodvargerd: model, framleidandi: '', virkja_hnappa: '', vidbrogd_eld: '', vidbrogd_bilun: '', heimild: '' };
-      return '<div class="_tb-g">' + txt('Stöðvargerð', '_tb-l-stod', l.stodvargerd, 't.d. Junior – Global Fire') + txt('Framleiðandi', '_tb-l-fra', l.framleidandi, '') + '</div>' +
-        '<div class="_tb-g">' + svaedi('Virkja hnappa á stöð', '_tb-l-virkja', l.virkja_hnappa, 2, '', '_tb-allt') + '</div>' +
-        '<div class="_tb-g">' + svaedi('Viðbrögð við eldástandi', '_tb-l-eld', l.vidbrogd_eld, 4, '', '_tb-allt') + '</div>' +
-        '<div class="_tb-g">' + svaedi('Viðbrögð við bilunarástandi', '_tb-l-bilun', l.vidbrogd_bilun, 4, '', '_tb-allt') + '</div>' +
-        '<div class="_tb-g">' + svaedi('Heimild (hvaðan efnið kemur)', '_tb-l-heimild', l.heimild, 2, 't.d. ljósmynd af bók framleiðanda, dags.', '_tb-allt') + '</div>' +
-        '<button type="button" class="_tb-add" id="_tb-leid-vista">💾 Vista leiðbeiningu</button> <button type="button" class="_tb-add" id="_tb-leid-hætta">Hætta við</button>';
-    }
-
-    let leidModus = 'syna';
-    const body =
-      kafli('Fyrirtæki',
-        '<div class="_tb-g"><div class="_tb-l">Nafn<div style="margin-top:3px;padding:9px 11px;border:1px solid #e5e8ee;border-radius:8px;background:#f7f8fa;font-weight:700">' + esc(fyrirtaeki.nafn || '—') + '</div></div>' +
-        '<div class="_tb-l">Kennitala<div style="margin-top:3px;padding:9px 11px;border:1px solid #e5e8ee;border-radius:8px;background:#f7f8fa">' + esc(fyrirtaeki.kennitala || '—') + '</div></div>' +
-        '<div class="_tb-l _tb-2">Heimilisfang<div style="margin-top:3px;padding:9px 11px;border:1px solid #e5e8ee;border-radius:8px;background:#f7f8fa">' + esc(fyrirtaeki.heimilisfang || '—') + '</div></div></div>' +
-        '<p class="_tb-hint">Lesið af fyrirtækjaskránni — breytt í „Breyta" á prófílnum, ekki hér.</p>') +
-      kafli('Upplýsingar um kerfið',
-        '<div class="_tb-g">' + txt('Þjónustuaðili', '_tb-thj', ku.thjonustuadili, 'Slökkvitæki ehf') + txt('Sími', '_tb-s1', ku.simi1, '') + txt('Sími 2', '_tb-s2', ku.simi2, '') + '</div>' +
-        '<div class="_tb-g">' + txt('Fjargæsla', '_tb-fg', ku.fjargaesla, '') + txt('Staður kerfis', '_tb-stk', ku.stadur_kerfis, '', '_tb-2') + '</div>' +
-        '<div style="margin-top:14px;overflow:auto"><table class="_tb-tbl" id="_tb-stodvar-tbl"><thead><tr><th>Nr. stöðvar</th><th>Stjórnstöð / undirstöð</th><th>Fjöldi slaufa</th><th>Model heiti</th><th>Staðsetning</th><th></th></tr></thead><tbody id="_tb-stodvar-body">' +
-          ku.stodvar.map(stodvarRodHtml).join('') + '</tbody></table><button type="button" class="_tb-add" id="_tb-stodvar-add">＋ Bæta við stöð</button></div>' +
-        '<div style="margin-top:16px;overflow:auto"><table class="_tb-tbl" id="_tb-bunadur-tbl"><thead><tr><th>Annar búnaður — Tegund</th><th>Fjöldi</th><th>Athugasemdir</th><th></th></tr></thead><tbody id="_tb-bunadur-body">' +
-          ku.annar_bunadur.map(bunadurRodHtml).join('') + '</tbody></table><button type="button" class="_tb-add" id="_tb-bunadur-add">＋ Bæta við línu</button></div>' +
-        '<div class="_tb-g" style="margin-top:14px">' + svaedi('Aðrar upplýsingar', '_tb-adrar', ku.adrar_upplysingar, 3, '', '_tb-allt') + '</div>') +
-      kafli('Notkunarleiðbeining stöðvar', '<div id="_tb-leid-rot">' + leidbeiningHtml() + '</div>', '_tb-leid-k') +
-      kafli('Þjónustu- og atvikaskrá',
-        '<p class="_tb-hint">Orsök allra boða er stjórnstöð kerfisins gerir viðvart um, ástæður þjónustuheimsóknar, staðfesting reglubundins eftirlits og önnur atriði sem varða öryggi kerfisins.</p>' +
-        '<div style="overflow:auto"><table class="_tb-tbl" id="_tb-faerslur-tbl"><thead><tr><th style="width:120px">Dags.</th><th>Viðvörun / þjónusta</th><th style="width:140px">Kvittun</th><th></th></tr></thead><tbody id="_tb-faerslur-body">' +
-          state.faerslur.map(faerslaRodHtml).join('') + '</tbody></table><button type="button" class="_tb-add" id="_tb-faerslur-add">＋ Bæta við línu</button></div>');
-
-    // Fótur endurnýtir h.footBtns (_th-cancel/_th-print/_th-save) — SAMA auðkenni og modal() vírar sjálft
-    // upp fyrir Loka; eigin "_tb-cancel" id hér væri dautt, nákvæmlega eins og 550 gerir það.
-    const foot = h.footBtns;
-
-    const m = h.modal('📘 Þjónustubók — ' + esc(K.heiti), body, foot);
-    const ov = m.ov;
-    if (window.innerWidth < 700 || document.body.classList.contains('appmode') || document.documentElement.dataset.viewmode === 'mobile') ov.style.paddingBottom = '96px';
-    const g = id => ov.querySelector('#' + id);
-
-    function endurteikna() {
-      const rot = g('_tb-leid-rot'); if (rot) rot.innerHTML = leidModus === 'breyta' ? leidbeiningFormHtml(state.leidbeining || null) : leidbeiningHtml();
-      tengjaLeidbeining();
-    }
-    function tengjaLeidbeining() {
-      const ny = g('_tb-leid-ny'); if (ny) ny.onclick = () => { leidModus = 'breyta'; endurteikna(); };
-      const breyta = g('_tb-leid-breyta'); if (breyta) breyta.onclick = () => { leidModus = 'breyta'; endurteikna(); };
-      const haetta = g('_tb-leid-hætta'); if (haetta) haetta.onclick = () => { leidModus = 'syna'; endurteikna(); };
-      const vista = g('_tb-leid-vista');
-      if (vista) vista.onclick = async () => {
-        const stod = (g('_tb-l-stod') || {}).value || ''; if (!stod.trim()) { alert('Sláðu inn stöðvargerð (t.d. „Junior – Global Fire").'); return; }
-        vista.disabled = true;
-        try {
-          await vistaLeidbeiningu({ stodvargerd: stod.trim(), framleidandi: (g('_tb-l-fra') || {}).value || '', virkja_hnappa: (g('_tb-l-virkja') || {}).value || '', vidbrogd_eld: (g('_tb-l-eld') || {}).value || '', vidbrogd_bilun: (g('_tb-l-bilun') || {}).value || '', heimild: (g('_tb-l-heimild') || {}).value || '' });
-          state.leidbeining = await saekjaLeidbeiningu(stod); leidModus = 'syna'; endurteikna();
-          h.toast('✓ Leiðbeining vistuð');
-        } catch (e) { alert('Vistun tókst ekki: ' + ((e && e.message) || e)); } finally { vista.disabled = false; }
-      };
-    }
-    tengjaLeidbeining();
-
-    ov.addEventListener('click', e => {
-      const rmSt = e.target.closest('[data-rm-st]'); if (rmSt) { ku.stodvar.splice(+rmSt.dataset.rmSt, 1); if (!ku.stodvar.length) ku.stodvar.push({ nr: '1', stjornstod: '', slaufur: '', model: '', stadsetning: '' }); g('_tb-stodvar-body').innerHTML = ku.stodvar.map(stodvarRodHtml).join(''); return; }
-      const rmBn = e.target.closest('[data-rm-bn]'); if (rmBn) { ku.annar_bunadur.splice(+rmBn.dataset.rmBn, 1); g('_tb-bunadur-body').innerHTML = ku.annar_bunadur.map(bunadurRodHtml).join(''); return; }
-      const rmF = e.target.closest('[data-rm-f]'); if (rmF) { const i = +rmF.dataset.rmF; const row = state.faerslur[i]; if (row && row.id) state.eyddar.push(row.id); state.faerslur.splice(i, 1); if (!state.faerslur.length) state.faerslur.push({ id: nyId(), dags: '', lysing: '', kvittun: '' }); g('_tb-faerslur-body').innerHTML = state.faerslur.map(faerslaRodHtml).join(''); return; }
-      if (e.target.id === '_tb-stodvar-add') { ku.stodvar.push({ nr: String(ku.stodvar.length + 1), stjornstod: '', slaufur: '', model: '', stadsetning: '' }); g('_tb-stodvar-body').innerHTML = ku.stodvar.map(stodvarRodHtml).join(''); return; }
-      if (e.target.id === '_tb-bunadur-add') { ku.annar_bunadur.push({ tegund: '', fjoldi: '', ath: '' }); g('_tb-bunadur-body').innerHTML = ku.annar_bunadur.map(bunadurRodHtml).join(''); return; }
-      if (e.target.id === '_tb-faerslur-add') {
-        state.faerslur.push({ id: nyId(), dags: iDag(), lysing: '', kvittun: '' });
-        g('_tb-faerslur-body').innerHTML = state.faerslur.map(faerslaRodHtml).join('');
-        const rows = g('_tb-faerslur-body').querySelectorAll('tr'); const last = rows[rows.length - 1]; const inp = last && last.querySelector('[data-ff="lysing"]'); if (inp) inp.focus();
-        return;
-      }
-    });
-    ov.addEventListener('input', e => {
-      const stf = e.target.closest('[data-stf]'); if (stf) { const i = +stf.closest('tr').dataset.i; ku.stodvar[i][stf.dataset.stf] = e.target.value; if (stf.dataset.stf === 'model' && i === 0) { state.leidbeining = null; leidModus = 'syna'; endurteikna(); } return; }
-      const bnf = e.target.closest('[data-bnf]'); if (bnf) { const i = +bnf.closest('tr').dataset.i; ku.annar_bunadur[i][bnf.dataset.bnf] = e.target.value; return; }
-      const ff = e.target.closest('[data-ff]'); if (ff) { const i = +ff.closest('tr').dataset.i; state.faerslur[i][ff.dataset.ff] = e.target.value; return; }
-    });
-
-    function lesaHaus() {
-      ku.thjonustuadili = (g('_tb-thj') || {}).value || ''; ku.simi1 = (g('_tb-s1') || {}).value || ''; ku.simi2 = (g('_tb-s2') || {}).value || '';
-      ku.fjargaesla = (g('_tb-fg') || {}).value || ''; ku.stadur_kerfis = (g('_tb-stk') || {}).value || ''; ku.adrar_upplysingar = (g('_tb-adrar') || {}).value || '';
-      if (state.leidbeining) ku._leidbeining = state.leidbeining;
-    }
-    g('_th-print').onclick = () => { lesaHaus(); h.printDoc(prentHtml(fyrirtaeki, Object.assign({}, bok, { kerfisupplysingar: ku }), state.faerslur)); };
-    g('_th-save').onclick = async () => {
-      const btn = g('_th-save'); if (btn.disabled) return; btn.disabled = true;
-      try {
-        lesaHaus();
-        bok.kerfisupplysingar = ku;
-        const bokId = await vistaHaus(bok);
-        bok.id = bokId;
-        await vistaFaerslur(bokId, state.faerslur, state.eyddar);
-        state.eyddar = [];
-        h.toast('✓ Þjónustubókin vistuð');
-      } catch (e) { alert('Vistun tókst ekki: ' + ((e && e.message) || e)); } finally { btn.disabled = false; }
-    };
-  }
-
-  // ───────── leitarglugginn (listasíður) ─────────
-  let leitarOpinn = false;
-  async function leita(teg) {
-    const h = vf(), K = KERFI[teg];
-    if (!K) return;
-    if (!h) { alert('Grunnform skjala eru ekki hlaðin — endurhladdu síðuna.'); return; }
-    if (leitarOpinn) return; leitarOpinn = true;
-    stilar();
-    const body = '<label class="_tb-l">Leita að fyrirtæki<input id="_tb-leit-inp" type="text" placeholder="Sláðu inn nafn fyrirtækis" autocomplete="off"></label>' +
-      '<div id="_tb-leit-nidur" style="margin-top:10px;max-height:44vh;overflow:auto"></div>';
-    const m = h.modal('📘 Opna þjónustubók — ' + esc(K.heiti), body, '<button id="_th-cancel" type="button" style="padding:10px 16px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;cursor:pointer;font:inherit;font-size:13px;color:#475569">Loka</button>');
-    leitarOpinn = false;
-    const ov = m.ov;
-    const inp = ov.querySelector('#_tb-leit-inp'); const nidur = ov.querySelector('#_tb-leit-nidur');
-    let t = null;
-    inp.addEventListener('input', () => {
-      clearTimeout(t);
-      const q = inp.value.trim();
-      if (q.length < 2) { nidur.innerHTML = ''; return; }
-      t = setTimeout(async () => {
-        const sb = SB(); if (!sb) return;
-        try {
-          const r = await sb.from('fyrirtaeki').select('id,nafn,heimilisfang').ilike('nafn', '%' + q + '%').order('nafn').limit(20);
-          if (r.error) { nidur.innerHTML = '<p class="_tb-hint">Leit tókst ekki: ' + esc(r.error.message) + '</p>'; return; }
-          const rows = r.data || [];
-          nidur.innerHTML = rows.length ? rows.map(x => '<button type="button" class="_tb-leit-row" data-fid="' + x.id + '" style="display:block;width:100%;text-align:left;border:1px solid #e5e8ee;border-radius:8px;padding:8px 11px;margin-top:6px;background:#fff;cursor:pointer;font:inherit"><b>' + esc(x.nafn) + '</b>' + (x.heimilisfang ? '<br><small style="color:#64748b">' + esc(x.heimilisfang) + '</small>' : '') + '</button>').join('') : '<p class="_tb-hint">Ekkert fyrirtæki fannst.</p>';
-        } catch (e) { nidur.innerHTML = '<p class="_tb-hint">Leit tókst ekki.</p>'; }
-      }, 250);
-    });
-    nidur.addEventListener('click', e => { const b = e.target.closest('[data-fid]'); if (!b) return; m.close(); opna(+b.dataset.fid, teg); });
-    inp.focus();
-  }
-
-  // Einn hlustari í gripfasa: smellur á takkann opnar bókina en ekki fyrirtækið undir röðinni.
-  document.addEventListener('click', e => {
-    const b = e.target.closest && e.target.closest('button[data-thbok]');
-    if (!b) return;
-    e.preventDefault(); e.stopImmediatePropagation();
-    opna(+b.dataset.fid, b.dataset.thbok);
-  }, true);
-
-  stilar();
-  window.Thjonustubok = { takki, opna, leita, KERFI };
-  console.log('[patch-584] Þjónustubók uppsett');
+    if(a.startsWith('add-')){const k=a.slice(4);if(k==='rows')st.rows.push({id:id(),dags:today(),lysing:'',kvittun:'',_changed:true});else if(k==='stodvar')st.ku.stodvar.push({nr:'',stjornstod:'',slaufur:'',model:'',stadsetning:''});else if(k==='annar_bunadur')st.ku.annar_bunadur.push({tegund:'',fjoldi:'',ath:''});mark(st);renderPanel(st);return}
+    if(a.startsWith('remove-')){const k=a.slice(7),rows=k==='rows'?st.rows:st.ku[k],i=+b.dataset.index;if(!Array.isArray(rows)||!rows[i])return;if(k==='rows'&&!String(rows[i].id).startsWith('ny-')){if(!window.confirm('Merkja þessa vistuðu færslu sem eydda við næstu vistun?'))return;st.removed.add(rows[i].id)}rows.splice(i,1);mark(st);renderPanel(st);return}
+    await guideAction(st,a,b,()=>renderPanel(st),st);
+  });
+ }
+ async function openBook(fid,teg){
+  if(!KERFI[teg])return;
+  const ticket=++request;mount();state=null;hub=null;resizeObserver?.disconnect();
+  shell('Þjónustubók','Sæki upplýsingar um fyrirtæki…','<div class="full"><div class="loading">Hleð þjónustubók…</div></div>','<div class="status">Sæki gögn</div>'+btn('Loka','close','btn','onclick=""'));
+  try{const g=await loadBook(fid,teg);if(ticket!==request||!host)return;drawEditor(makeState(g,teg))}
+  catch(e){if(ticket!==request||!host)return;shell('Þjónustubók','Ekki náðist að opna bók','<div class="full"><div class="notice">'+esc(fail('opnun',e))+'</div>'+btn('Aftur í þjónustubækur','retry-hub')+'</div>','<div class="status error">Gögn voru ekki skrifuð.</div>');$('[data-action="retry-hub"]').onclick=()=>openHub(teg,true)}
+ }
+ function hubType(ctx){return '<div class="row wrap">'+Object.entries(KERFI).map(([k,K])=>'<button class="pill '+(ctx.teg===k?'on':'')+'" data-hub-type="'+k+'">'+esc(K.heiti)+'</button>').join('')+'</div>'}
+ function companyRow(c,has){return '<button class="list-item" data-company="'+(+c.id)+'"><div class="grow"><b>'+esc(c.nafn)+'</b><small>'+esc(c.heimilisfang||'')+'</small></div>'+(has?'<span class="tag green">Vistuð bók</span>':'<span class="tag">Opna / ný</span>')+'<span class="arrow">›</span></button>'}
+ function drawHubContent(ctx){
+   const el=$('.full');if(!el)return;
+   if(ctx.tab==='guides'){el.innerHTML=guidePanel(ctx,null);filterGuides(ctx);if(ctx.library===null&&!ctx.loadingGuides)fetchGuides(ctx);return}
+   el.innerHTML='<div class="hubgrid"><div class="section"><h2>Veldu kerfi og fyrirtæki</h2>'+hubType(ctx)+'<label class="field" style="margin-top:13px">Leita eftir nafni eða heimilisfangi<input data-company-search value="'+esc(ctx.q||'')+'" placeholder="Leita í fyrirtækjaskrá" autocomplete="off"></label><div id="company-results">'+(ctx.searchError?'<div class="notice">'+esc(ctx.searchError)+'</div>':ctx.searching?'<div class="loading">Leita…</div>':ctx.q?.length>=2?(ctx.results?.length?ctx.results.map(c=>companyRow(c,ctx.recent?.some(r=>r.company.id===c.id))).join(''):'<div class="empty">Engin fyrirtæki fundust.</div>'):'<div class="empty">Sláðu inn að minnsta kosti tvo stafi.</div>')+'</div></div><div class="section"><div class="row"><h2 class="grow">Nýlega vistaðar bækur</h2><span class="tag">'+esc(KERFI[ctx.teg].heiti)+'</span></div><div id="recent-results">'+(ctx.recentError?'<div class="notice">'+esc(ctx.recentError)+'</div>':ctx.recent===null?'<div class="loading">Sæki vistaðar bækur…</div>':ctx.recent.length?ctx.recent.map(x=>companyRow(x.company,true)).join(''):'<div class="empty">Engar vistaðar bækur í þessum flokki.</div>')+'</div></div></div>';
+ }
+ async function recent(ctx){
+   const teg=ctx.teg,seq=++ctx.recentSeq;ctx.recent=null;ctx.recentError='';
+   try{const s=db(),books=get(await s.from('thjonustubok').select('fyrirtaeki_id,updated_at').eq('kerfi',KERFI[teg].kerfi).order('updated_at',{ascending:false}).limit(25))||[];const ids=[...new Set(books.map(b=>b.fyrirtaeki_id))];const cs=ids.length?get(await s.from('fyrirtaeki').select('id,nafn,heimilisfang').in('id',ids))||[]:[];if(hub!==ctx||seq!==ctx.recentSeq)return;ctx.recent=books.map(b=>({company:cs.find(c=>+c.id===+b.fyrirtaeki_id),updated:b.updated_at})).filter(x=>x.company)}
+   catch(e){if(hub!==ctx||seq!==ctx.recentSeq)return;ctx.recent=[];ctx.recentError=fail('listi_lestur',e)}
+   if(ctx.tab==='books'){const p=$('#recent-results');if(p)p.innerHTML=ctx.recentError?'<div class="notice">'+esc(ctx.recentError)+'</div>':ctx.recent.length?ctx.recent.map(x=>companyRow(x.company,true)).join(''):'<div class="empty">Engar vistaðar bækur í þessum flokki.</div>'}
+ }
+ async function searchCompanies(ctx,q){
+   const seq=++ctx.searchSeq;ctx.q=q;ctx.searchError='';ctx.results=[];const el=$('#company-results');if(q.trim().length<2){ctx.searching=false;if(el)el.innerHTML='<div class="empty">Sláðu inn að minnsta kosti tvo stafi.</div>';return}
+   ctx.searching=true;if(el)el.innerHTML='<div class="loading">Leita…</div>';
+   try{const s=db(),pattern='%'+q.trim().replace(/[%_]/g,'')+'%';const a=await Promise.all(['nafn','heimilisfang'].map(k=>s.from('fyrirtaeki').select('id,nafn,heimilisfang').ilike(k,pattern).order('nafn').limit(25)));const rows=[...new Map(a.flatMap(r=>get(r)||[]).map(c=>[c.id,c])).values()].slice(0,35);if(hub!==ctx||seq!==ctx.searchSeq)return;ctx.results=rows}
+   catch(e){if(hub!==ctx||seq!==ctx.searchSeq)return;ctx.searchError=fail('fyrirtaekjaleit',e)}
+   ctx.searching=false;const p=$('#company-results');if(p&&ctx.tab==='books')p.innerHTML=ctx.searchError?'<div class="notice">'+esc(ctx.searchError)+'</div>':ctx.results.length?ctx.results.map(c=>companyRow(c,ctx.recent?.some(r=>r.company.id===c.id))).join(''):'<div class="empty">Engin fyrirtæki fundust.</div>'
+ }
+ function openHub(teg='brunakerfi',force=false){
+   if(!KERFI[teg])teg='brunakerfi';if(!force&&host&&!canLeave())return;
+   request++;state=null;resizeObserver?.disconnect();const ctx={teg,tab:'books',q:'',results:[],recent:null,recentSeq:0,searchSeq:0,library:null,guideDraft:null,guideEdit:null};hub=ctx;
+   shell('Þjónustubækur','Búa til, opna og prenta bók','<nav class="tabs"><button class="tab active" data-hub-tab="books">Bækur</button><button class="tab" data-hub-tab="guides">Leiðbeiningasafn</button></nav><main class="full"></main>','<div class="status">Veldu fyrirtæki til að opna bók.</div>'+btn('Loka','close'));
+   drawHubContent(ctx);recent(ctx);
+   let timer;const el=$('.win');
+   el.addEventListener('input',e=>{const x=e.target;if(x.hasAttribute('data-company-search')){clearTimeout(timer);ctx.q=x.value;ctx.searchSeq++;timer=setTimeout(()=>searchCompanies(ctx,x.value),220)}else if(x.hasAttribute('data-guide')){ctx.guideDraft[x.dataset.guide]=x.value;ctx.guideDirty=true}else if(x.hasAttribute('data-guide-search')){ctx.guideSearch=x.value;filterGuides(ctx)}});
+   el.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
+     if(b.dataset.hubTab){ctx.tab=b.dataset.hubTab;for(const x of root.querySelectorAll('[data-hub-tab]'))x.classList.toggle('active',x.dataset.hubTab===ctx.tab);drawHubContent(ctx);return}
+     if(b.dataset.hubType){ctx.teg=b.dataset.hubType;drawHubContent(ctx);recent(ctx);return}
+     if(b.dataset.company){if(canLeave())openBook(+b.dataset.company,ctx.teg);return}
+     if(b.dataset.action==='close'){close();return}
+     await guideAction(ctx,b.dataset.action,b,()=>drawHubContent(ctx),null)
+   });$('[data-company-search]')?.focus();
+ }
+ function takki(fid,teg){const K=KERFI[teg];if(!K||!+fid)return '';return '<button type="button" class="_tb-tk" data-thbok="'+teg+'" data-fid="'+(+fid)+'" title="'+esc('Opna þjónustubók – '+K.heiti)+'">📘 Þjónustubók · '+esc(K.stutt)+'</button>'}
+ function entryStyle(){
+   if(document.getElementById('_tb-stil'))return;
+   const st=document.createElement('style');st.id='_tb-stil';st.textContent='html body button._tb-tk{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:auto!important;min-height:27px!important;padding:4px 10px!important;border-radius:6px!important;border:1px solid #8098b1!important;background:#eef5fc!important;font:700 11px system-ui,sans-serif!important;color:#1d3b5a!important;cursor:pointer!important;white-space:nowrap!important}html body button._tb-tk:hover{background:#dbe9f7!important}';document.head.appendChild(st)
+ }
+ document.addEventListener('click',e=>{const b=e.target.closest?.('button[data-thbok]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();if(!host||canLeave())openBook(+b.dataset.fid,b.dataset.thbok)},true);
+ entryStyle();
+ window.Thjonustubok={takki,opna:(fid,teg)=>{if(!host||canLeave())return openBook(fid,teg)},leita:openHub,KERFI};
+ // Test-only hooks are deliberately not attached to window. Smoke test instruments source locally.
+ console.log('[patch-584] Þjónustubók · vinnuborð');
 })();
-/* === END ÞJÓNUSTUBÓK === */
