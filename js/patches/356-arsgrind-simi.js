@@ -101,6 +101,26 @@
     r(['.sk-card .sk-strip-r .sk-att-wrap .sk-doc'], 'min-width:0!important;max-width:100%!important;flex:1 1 auto!important'),
     r(['.sk-yrwrap'], 'padding:2px 10px 10px!important'),
     r(['.sk-yr-label'], 'font-size:14px!important;margin-bottom:6px!important'),
+    // 21.12.2026: þröng ár/grind — heil þjónustuheiti, samningar og skjöl
+    // á eigin breidd. Stöður og aðgerðir mega vefjast, en ekkert er falið.
+    '@container (max-width:700px){' +
+      r(['.sk-svc-hd b'], 'flex:1 1 75%!important;min-width:0!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:break-word!important') +
+      r(['.sk-svc-hd .sk-svc-st'], 'margin-left:0!important;flex:none!important') +
+      r(['.sk-svc-hd .sk-svc-send', '.sk-svc-hd .sk-svc-ws'], 'margin-left:0!important;flex:0 0 auto!important') +
+      r(['.sk-svc-row:not(:empty)'], 'grid-template-columns:minmax(0,1fr) auto!important;row-gap:5px!important;padding:6px!important') +
+      r(['.sk-svc-row > .sk-svc-tag'], 'grid-column:1!important;grid-row:1!important') +
+      r(['.sk-svc-row > .sk-dot'], 'grid-column:2!important;grid-row:1!important;justify-self:end!important') +
+      r(['.sk-svc-row > .sk-svc-body'], 'grid-column:1 / -1!important;grid-row:2!important;width:100%!important') +
+      r(['.sk-svc-body .sk-att-wrap', '.sk-samn-card .sk-att-wrap'], 'flex:1 1 100%!important;max-width:100%!important;min-width:0!important;margin:0!important') +
+      r(['.sk-svc-body .sk-doc:not(.add)', '.sk-samn-card .sk-doc:not(.add)'], 'display:block!important;min-width:0!important;max-width:100%!important;height:auto!important;min-height:36px!important;padding:8px 9px!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important;text-align:left!important;text-overflow:clip!important') +
+      r(['.sk-svc-body .sk-att-x', '.sk-svc-body .sk-dfc', '.sk-samn-card .sk-att-x', '.sk-samn-card .sk-dfc'], 'flex:none!important;min-height:36px!important') +
+      r(['.sk-samn-card'], 'min-width:0!important;max-width:100%!important;box-sizing:border-box!important;gap:6px!important') +
+      r(['.sk-samn-card > b'], 'flex:1 1 80%!important;white-space:normal!important;min-width:0!important;overflow-wrap:break-word!important') +
+      r(['.sk-samn-card > .sk-doc:not(.add)'], 'flex:1 1 100%!important') +
+      r(['.sk-samn-card .sk-samn-pill'], 'margin-left:auto!important') +
+      r(['.sk-svc-body .sk-svc-amt', '.sk-svc-body .sk-svc-pay'], 'white-space:nowrap!important;flex:none!important') +
+    '}',
+
   ].join('\n');
 
   function mount() {
