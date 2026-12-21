@@ -223,7 +223,7 @@ const CSS=`
  function canLeave(){if(state?.saving||hub?.saving)return false;return !((state?.dirty||state?.guideDirty||hub?.guideDirty))||window.confirm('Óvistaðar breytingar. Loka án þess að vista?')}
  function close(){if(!canLeave())return;request++;clearTimeout(previewTimer);resizeObserver?.disconnect();resizeObserver=null;host?.remove();host=null;root=null;state=null;hub=null;previousFocus?.focus?.()}
  function shell(title,subtitle,html,foot){
-   mount();const el=$('.win');el.innerHTML='<header class="head"><span class="bookico" aria-hidden="true">▤</span><div class="grow"><h1>'+esc(title)+'</h1><small>'+esc(subtitle)+'</small></div><button class="close" data-action="close" aria-label="Loka">×</button></header>'+html+'<footer class="foot">'+foot+'</footer>';
+   mount();const previous=$('.win'),el=previous.cloneNode(false);previous.replaceWith(el);el.innerHTML='<header class="head"><span class="bookico" aria-hidden="true">▤</span><div class="grow"><h1>'+esc(title)+'</h1><small>'+esc(subtitle)+'</small></div><button class="close" data-action="close" aria-label="Loka">×</button></header>'+html+'<footer class="foot">'+foot+'</footer>';
    for(const button of el.querySelectorAll('[data-action="close"]'))button.onclick=e=>{e.stopPropagation();close()};
  }
  function field(label,key,value,attr='data-ku',type='text',ph=''){return '<label class="field">'+esc(label)+'<input '+attr+'="'+esc(key)+'" type="'+type+'" value="'+esc(value)+'" placeholder="'+esc(ph)+'"></label>'}
