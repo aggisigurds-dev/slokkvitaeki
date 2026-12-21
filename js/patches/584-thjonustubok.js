@@ -88,6 +88,8 @@ function makeState(g,teg){
  const ku={thjonustuadili:'Slökkvitæki ehf.',simi1:phone,simi2:emergencyFor(teg),fjargaesla:'',stadur_kerfis:g.company.heimilisfang||'',stodvar:[],annar_bunadur:[],adrar_upplysingar:'',...clone(g.bok.kerfisupplysingar||{})};
  // Refresh the former default on old books, without discarding a separately entered contact.
  if(!nonempty(ku.simi2)||phoneDigits(ku.simi2)==='8608087')ku.simi2=emergencyFor(teg);
+ if(!nonempty(ku.simi1))ku.simi1=phone;
+ if(!nonempty(ku.thjonustuadili))ku.thjonustuadili='Slökkvitæki ehf.';
  ku.stodvar=arr(ku.stodvar).map(s=>({...s,slaufur:s.slaufur??s.fjoldi_slaufa??''}));ku.annar_bunadur=arr(ku.annar_bunadur);
  return {teg,company:g.company,bok:g.bok,ku,fmt:format(ku),selected:guideSelection(ku),rows:g.rows.map(r=>({...r,_changed:false})),removed:new Set(),dirty:false,tab:'book',previewMode:'book',previewIndex:0,library:null,guideDraft:null,guideEdit:null,guideDirty:false,saving:false};
 }
@@ -105,19 +107,87 @@ const soft=(a)=>a.map(esc).join('<br>');
 const cover=(st,K)=>'<div class="cover-top"><img class="cover-logo" src="'+esc(logoURL())+'" alt="Brunahólf · Slökkvitæki ehf."></div><div class="cover-dark"><div class="cover-title">ÞJÓNUSTUBÓK</div><div class="cover-sub">'+esc(K.prentHeiti)+'</div><div class="orange-rule"></div><div class="cover-address"><b>Heimilisfang</b><div>'+esc(st.ku.stadur_kerfis||st.company.heimilisfang||'')+'</div></div><div class="cover-contact"><div><small>Sími Brunahólfs</small><strong>'+phone+'</strong></div><div><small>Neyðarnúmer</small><strong>'+emergencyFor(st.teg)+'</strong></div></div><div class="cover-site">brunaholf.is</div></div>';
 function innerPage(title,body){return '<img class="inner-logo" src="'+esc(logoURL())+'" alt="Brunahólf"><h1>'+esc(title)+'</h1><div class="orange-rule"></div>'+body}
 const table=(headers,rows,klass='')=>'<table class="'+klass+'"><thead><tr>'+headers.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+// Mark common panel labels, or explicitly marked **terms**. Escape every input before HTML.
+function guideWrap(raw,cap){
+ const out=[];
+ for(const paragraph of String(raw??'').split(/\r?\n/)){
+   let line=paragraph.trim();
+   if(!line){out.push({html:'',cost:.55});continue}
+   const m=/^(?:[•●▪–-]|\d+[.)])\s+/.exec(line),marker=m?m[0].trim():'';
+   if(m)line=line.slice(m[0].length);
+   const pieces=[],pattern=/\*\*([^*]+)\*\*|Stöðva bjöllur|Endursetja|\b(?:Enter|ESC|Reset|Silence)\b|(?<!\d)112(?!\d)|↑+/giu;
+   let at=0;
+   for(const match of line.matchAll(pattern)){
+     if(match.index>at)pieces.push({text:line.slice(at,match.index),bold:false});
+     pieces.push({text:match[1]||match[0],bold:true});
+     at=match.index+match[0].length;
+   }
+   if(at<line.length)pieces.push({text:line.slice(at),bold:false});
+   let pending='',html='',n=0,first=true;
+   const limit=cap-(marker?4:0);
+   const flush=()=>{
+     if(!html)return;
+     out.push({html:'<div class="guide-line'+(marker?' bullet-line':'')+(first?' para-start':'')+'">'+(marker?'<span class="guide-bullet">'+(first?esc(marker):'')+'</span>':'')+'<span>'+html+'</span></div>',cost:first?1.24:1});
+     html='';n=0;pending='';first=false;
+   };
+   for(const part of pieces)for(let token of part.text.match(/\S+|\s+/g)||[]){
+     if(/^\s+$/.test(token)){pending=' ';continue}
+     if(n&&n+pending.length+token.length>limit)flush();
+     const mark=x=>part.bold?'<strong class="guide-key">'+esc(x)+'</strong>':esc(x);
+     while(token.length>limit){const k=Math.max(1,limit-n);html+=esc(pending)+mark(token.slice(0,k));token=token.slice(k);flush()}
+     if(token){if(n){html+=esc(pending);n+=pending.length}html+=mark(token);n+=token.length;pending=''}
+   }
+   flush();
+ }
+ return out;
+}
+function guidePages(g,small){
+ const sections=[['Virkja hnappa á stöð','normal',g.virkja_hnappa],['Viðbrögð við eldástandi','fire',g.vidbrogd_eld],['Viðbrögð við bilunarástandi','fault',g.vidbrogd_bilun],['Heimild','source',g.heimild]].filter(x=>nonempty(x[2]));
+ const limit=small?25:35,cap=small?51:73, pages=[];
+ let html=[],used=0;
+ const flush=()=>{if(html.length)pages.push(html.join(''));html=[];used=0};
+ for(const [title,kind,value] of sections){
+   const lines=guideWrap(value,cap);
+   let i=0;
+   while(i<lines.length){
+     if(lines[i].html===''&&!used){i++;continue}
+     if(used+2.25+lines[i].cost>limit)flush();
+     html.push('<h2 class="guide-section '+kind+'">'+esc(title)+(i?' · framhald':'')+'</h2>');used+=2.25;
+     for(;i<lines.length;i++){const l=lines[i];if(used+l.cost>limit)break;html.push(l.html||'<div class="guide-gap"></div>');used+=l.cost}
+     if(i<lines.length)flush();
+   }
+ }
+ flush();return pages;
+}
 function makePages(st){
  const K=KERFI[st.teg],small=st.fmt.size==='a5',pages=[{kind:'cover',html:cover(st,K)}];
  if(st.fmt.info){
-   const info=[['Fyrirtæki',st.company.nafn],['Kennitala',st.company.kennitala],['Heimilisfang',st.ku.stadur_kerfis||st.company.heimilisfang],['Þjónustuaðili',st.ku.thjonustuadili],['Sími',st.ku.simi1],['Neyðarsími',emergencyFor(st.teg)],...(nonempty(st.ku.simi2)&&phoneDigits(st.ku.simi2)!==phoneDigits(emergencyFor(st.teg))?[['Aukasími',st.ku.simi2]]:[]),['Fjargæsla',st.ku.fjargaesla],...arr(st.ku.stodvar).filter(x=>['stjornstod','slaufur','model','stadsetning'].some(k=>nonempty(x[k]))).map(x=>['Stöð '+(x.nr||''),[x.stjornstod,x.model,x.slaufur?'Slaufur: '+x.slaufur:'',x.stadsetning].filter(nonempty).join(' · ')]),...arr(st.ku.annar_bunadur).filter(x=>nonempty(x.tegund)||nonempty(x.fjoldi)||nonempty(x.ath)).map(x=>[x.tegund,[x.fjoldi,x.ath].filter(nonempty).join(' · ')]),['Aðrar upplýsingar',st.ku.adrar_upplysingar]].filter(x=>nonempty(x[1]));
-   const lines=info.flatMap(([k,v])=>wrapText(v,small?47:67).map((l,i)=>[i?'':k,l]));
-   for(const c of chunks(lines,small?24:34))pages.push({kind:'info',html:innerPage('Kerfisupplýsingar',table(['Atriði','Upplýsingar'],c.map(r=>r.map(esc)),'info-table'))});
+   const groups=[
+     ['Upplýsingar og þjónusta',[['Fyrirtæki',st.company.nafn],['Kennitala',st.company.kennitala],['Heimilisfang',st.ku.stadur_kerfis||st.company.heimilisfang],['Þjónustuaðili',st.ku.thjonustuadili],['Sími',st.ku.simi1],['Neyðarsími',emergencyFor(st.teg)],...(nonempty(st.ku.simi2)&&phoneDigits(st.ku.simi2)!==phoneDigits(emergencyFor(st.teg))?[['Aukasími',st.ku.simi2]]:[]),['Fjargæsla',st.ku.fjargaesla]]],
+     ['Stjórnstöðvar / kerfi',arr(st.ku.stodvar).flatMap(x=>[['Stöð '+(x.nr||''),[x.stjornstod,x.model].filter(nonempty).join(' · ')],['Fjöldi slaufa',x.slaufur],['Staðsetning',x.stadsetning]])],
+     ['Annar búnaður',arr(st.ku.annar_bunadur).filter(x=>nonempty(x.tegund)||nonempty(x.fjoldi)||nonempty(x.ath)).map(x=>[x.tegund,[x.fjoldi,x.ath].filter(nonempty).join(' · ')])],
+     ['Athugasemdir',[['Aðrar upplýsingar',st.ku.adrar_upplysingar]]]
+   ];
+   const out=[];let buffer=[],used=0;const limit=small?23:32;
+   const flush=()=>{if(buffer.length)out.push(buffer.join(''));buffer=[];used=0};
+   for(const [title,rows] of groups){
+     if(!rows.length)continue;
+     const lines=rows.flatMap(([k,v])=>wrapText(v,small?42:61).map((l,i)=>[i?'':k,l]));
+     let i=0;
+     while(i<lines.length){
+       if(used+3>limit)flush();
+       buffer.push('<tr class="info-group"><th colspan="2">'+esc(title)+(i?' · framhald':'')+'</th></tr>');used+=1.45;
+       for(;i<lines.length&&used+1<=limit;i++){const [k,v]=lines[i];buffer.push('<tr><td>'+esc(k)+'</td><td>'+esc(v)+'</td></tr>');used+=1}
+       if(i<lines.length)flush();
+     }
+   }
+   flush();
+   for(const rows of out)pages.push({kind:'info',html:innerPage('Kerfisupplýsingar','<table class="info-table"><tbody>'+rows+'</tbody></table>')});
  }
- // Source-backed instructions only. Preserve the exact selected text; split long documents across pages.
+ // Source-backed instructions only; emphasize labels without rewriting any technical instructions.
  for(const g of st.selected){
-   const sections=[['Virkja hnappa á stöð',g.virkja_hnappa],['Viðbrögð við eldástandi',g.vidbrogd_eld],['Viðbrögð við bilunarástandi',g.vidbrogd_bilun],['Heimild',g.heimild]].filter(x=>nonempty(x[1]));
-   const lines=sections.flatMap(([label,value])=>[{heading:true,text:label},...wrapText(value,small?55:79).map(text=>({text}))]);
-   const gs=chunks(lines,small?23:34);
-   gs.forEach((c,i)=>pages.push({kind:'guide',html:innerPage('Notkunarleiðbeining','<div class="guide-name">'+esc(g.stodvargerd)+(g.framleidandi?' · '+esc(g.framleidandi):'')+(gs.length>1?' · '+(i+1)+'/'+gs.length:'')+'</div><div class="guide-text">'+c.map(l=>l.heading?'<b>'+esc(l.text)+'</b>':'<div>'+esc(l.text||' ')+'</div>').join('')+'</div>')}));
+   const gs=guidePages(g,small);
+   gs.forEach((body,i)=>pages.push({kind:'guide',html:'<img class="guide-logo" src="'+esc(logoURL())+'" alt="Brunahólf"><div class="guide-banner"><div class="guide-kicker">Notkunarleiðbeining</div><h1>'+esc(g.stodvargerd)+'</h1><div class="guide-meta">'+esc(g.framleidandi||'')+(gs.length>1?' · '+(i+1)+' / '+gs.length:'')+'</div></div><div class="guide-text">'+body+'</div>'}));
  }
  const logLines=realRows(st.rows).flatMap(r=>{
     const desc=chunks(wrapText(r.lysing,small?41:58),2), sig=chunks(wrapText(r.kvittun,small?14:20),2);
@@ -156,9 +226,18 @@ function printHtml(st,pages,sheets,opts={}){
  .cover-contact{display:grid;grid-template-columns:1fr 1fr;gap:4mm;padding:2mm 0 3mm}.cover-contact>div+div{border-left:.2mm solid #77869c;padding-left:4mm}.cover-contact small{font-size:${small?2.9:4}mm;font-weight:700;display:block;color:#e3e9f0}.cover-contact>div+div small{color:#ffba83}.cover-contact strong{display:block;font-size:${small?5.1:7}mm;margin-top:2mm;white-space:nowrap}.cover-site{text-align:center;font-size:${small?3.4:4.6}mm;font-weight:700;margin-top:5mm}
  .inner-logo{display:block;width:${small?72:100}mm;height:${small?22:30}mm;object-fit:contain;object-position:left center}.p h1{font-size:${small?5.3:7}mm;line-height:1.1;margin:2mm 0 0}
  table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:${small?3.05:4}mm;color:#202d42}th{background:#202d42;color:white;font-size:${small?2.85:3.75}mm;text-align:left;padding:2.5mm 2mm}td{border:.18mm solid #9eacbd;padding:1.5mm 2mm;overflow-wrap:anywhere;vertical-align:top;line-height:1.18}tr:nth-child(even) td{background:#f2f4f7}
- .log-table th:first-child{width:21%}.log-table th:last-child{width:20%}.log-table td{height:${small?10.8:12.1}mm}.info-table th:first-child{width:33%}.info-table td{padding:1mm 1.7mm;font-size:${small?2.8:3.5}mm;line-height:1.1}
- .guide-name{font-size:${small?3.5:4.5}mm;font-weight:700;padding:3mm;background:#eef2f6;border-left:1mm solid #ff4c00;margin-bottom:3mm;overflow-wrap:anywhere}
- .guide-text{font-size:${small?3.15:4.05}mm;line-height:1.28;overflow-wrap:anywhere}.guide-text b{display:block;margin:1.8mm 0 .6mm}.guide-text div{min-height:1em}
+ .log-table th:first-child{width:21%}.log-table th:last-child{width:20%}.log-table td{height:${small?10.8:12.1}mm}.info-table td{padding:1.3mm 1.7mm;font-size:${small?3:3.8}mm;line-height:1.14;height:${small?5.3:7}mm}.info-table td:first-child{width:34%;font-weight:700;color:#29425c}.info-table .info-group th{background:#eaf0f6;color:#193753;border-left:1mm solid #ff4c00;font-size:${small?3.5:4.5}mm;padding:1.8mm 2mm}
+ .guide-logo{display:block;width:${small?58:81}mm;height:${small?15:21}mm;object-fit:contain;object-position:left center;margin-bottom:2mm}
+ .guide-banner{background:#202d42;color:white;border-left:1.5mm solid #ff4c00;padding:${small?3:4.5}mm ${small?4:5.5}mm;margin-bottom:${small?3:4}mm;overflow-wrap:anywhere}
+ .guide-kicker{font-size:${small?2.6:3.5}mm;font-weight:700;color:#ffc49b;text-transform:uppercase;letter-spacing:.18mm}
+ .guide-banner h1{font-size:${small?5.7:8}mm;margin:1mm 0 .6mm;line-height:1.12;color:#fff}
+ .guide-meta{font-size:${small?2.7:3.6}mm;color:#e7edf3}
+ .guide-text{font-size:${small?3.45:4.55}mm;line-height:1.34;overflow-wrap:anywhere}
+ .guide-section{font-size:${small?4.5:6}mm;font-weight:850;line-height:1.12;margin:${small?2.4:3.2}mm 0 ${small?1.5:2}mm;padding:0 0 1mm;border-bottom:.35mm solid #aab7c5;color:#202d42}
+ .guide-section.fire{color:#a82020;border-color:#c02626}.guide-section.fault{color:#815000;border-color:#d69a28}.guide-section.source{font-size:${small?3.65:4.9}mm;color:#4d6379}
+ .guide-line{display:flex;align-items:flex-start;min-height:1.34em;gap:0}.guide-line.para-start{margin-top:.95mm}
+ .guide-line>span:last-child{min-width:0;flex:1}.guide-bullet{flex:0 0 ${small?5:7}mm;color:#e45011;font-weight:800}
+ .guide-key{font-weight:850;font-size:1.04em;color:#142238}.guide-gap{height:.65em}
  .note-lines div{height:${small?8.5:10}mm;border-bottom:.18mm solid #c5cfda}.note-contact{position:absolute;bottom:${small?17:23}mm;left:${small?9:13}mm;right:${small?9:13}mm;background:#f0f3f7;padding:3mm;border-left:1mm solid #ff4c00;font-size:${small?3.1:4.2}mm}.note-contact>div{display:flex;justify-content:space-between;margin-top:3mm}.note-contact strong{display:block;font-size:${small?4.5:6}mm}
  footer{position:absolute;bottom:${small?5.5:7.5}mm;left:${small?9:13}mm;right:${small?9:13}mm;display:flex;justify-content:space-between;border-top:.22mm solid #c8d0dc;padding-top:1.5mm;color:#52637b;font-size:${small?2.6:3.5}mm}
  @media screen{body{zoom:${scale};background:#e0e5eb}.paper{box-shadow:0 1mm 3mm #a3adbd}.paper:last-child{margin-bottom:0}}
@@ -251,7 +330,7 @@ const CSS=`
  function logPanel(st){return '<div class="section"><div class="row"><h2 class="grow">Þjónustu- og atvikaskrá</h2>'+btn('+ Færsla','add-rows','btn primary sm')+'</div><p class="hint">Skráðar færslur fylgja bókinni. Auðar prentlínur eru sjálfvirkar og vistast ekki sem atvik.</p>'+rowTable('rows',st.rows,[['dags','Dags.','date'],['lysing','Viðvörun / þjónusta','textarea'],['kvittun','Kvittun']])+(st.rows.length?'':'<div class="empty">Engar færslur skráðar.</div>')+'</div>'}
  function guideForm(ctx){
    const g=ctx.guideDraft;
-   return '<div class="section"><div class="row"><h2 class="grow">'+(ctx.guideEdit?'Breyta leiðbeiningu í safni':'Ný kerfisleiðbeining')+'</h2>'+btn('Hætta við','cancel-guide','btn sm')+'</div><div class="notice">Notaðu staðfestar leiðbeiningar frá framleiðanda eða viðurkenndum þjónustuaðila. Leiðbeiningum er ekki bætt við sjálfkrafa út frá gerðarheiti.</div><div class="two">'+field('Gerð / model','stodvargerd',g.stodvargerd,'data-guide')+field('Framleiðandi','framleidandi',g.framleidandi,'data-guide')+'</div>'+area('Virkja hnappa á stöð','virkja_hnappa',g.virkja_hnappa,'data-guide')+area('Viðbrögð við eldástandi','vidbrogd_eld',g.vidbrogd_eld,'data-guide')+area('Viðbrögð við bilunarástandi','vidbrogd_bilun',g.vidbrogd_bilun,'data-guide')+area('Heimild (nauðsynleg)','heimild',g.heimild,'data-guide','Handbók, skjal, útgáfa eða staðfest heimild')+btn('Vista í leiðbeiningasafni','save-guide','btn primary')+'</div>';
+   return '<div class="section"><div class="row"><h2 class="grow">'+(ctx.guideEdit?'Breyta leiðbeiningu í safni':'Ný kerfisleiðbeining')+'</h2>'+btn('Hætta við','cancel-guide','btn sm')+'</div><div class="notice">Notaðu staðfestar leiðbeiningar frá framleiðanda eða viðurkenndum þjónustuaðila. Skrifaðu **orð** til að feitletra áhersluorð í prentun. Hnappaheiti eru einnig feitletruð sjálfkrafa.</div><div class="two">'+field('Gerð / model','stodvargerd',g.stodvargerd,'data-guide')+field('Framleiðandi','framleidandi',g.framleidandi,'data-guide')+'</div>'+area('Virkja hnappa á stöð','virkja_hnappa',g.virkja_hnappa,'data-guide')+area('Viðbrögð við eldástandi','vidbrogd_eld',g.vidbrogd_eld,'data-guide')+area('Viðbrögð við bilunarástandi','vidbrogd_bilun',g.vidbrogd_bilun,'data-guide')+area('Heimild (nauðsynleg)','heimild',g.heimild,'data-guide','Handbók, skjal, útgáfa eða staðfest heimild')+btn('Vista í leiðbeiningasafni','save-guide','btn primary')+'</div>';
  }
  function guideList(ctx,st){
    if(ctx.library===null)return '<div class="loading">Sæki leiðbeiningasafn…</div>';
@@ -401,3 +480,4 @@ const CSS=`
  // Test-only hooks are deliberately not attached to window. Smoke test instruments source locally.
  console.log('[patch-584] Þjónustubók · vinnuborð');
 })();
+
