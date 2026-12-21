@@ -350,8 +350,10 @@
     // 17.12.2026 (Pallett: „í mai 2026“): mánuðurinn sem notandinn skrifaði fer í gegnum SlokkVisitDate.manadarheiti svo hann prentist
     // rétt skrifaður („Maí“, „Júní“ …); skilst hann ekki stendur textinn óbreyttur.
     const _canonMan = (h) => { try { const n = (window.SlokkVisitDate && SlokkVisitDate.manadarheiti) ? SlokkVisitDate.manadarheiti(h) : ''; return n ? n.charAt(0).toUpperCase() + n.slice(1) : h; } catch (_) { return h; } };
-    const manudur = _vb0 ? MONTHS_IS[_vb0.month - 1] : ((_nyAr && MONTHS_IS[_nyAr.month - 1]) || ((vd && vd.manudur) ? _canonMan(vd.manudur) : MONTHS_IS[now.getMonth()]));
-    const arYear  = _vb0 ? _vb0.year : ((_nyAr && _nyAr.year) || ((vd && vd.year) ? vd.year : now.getFullYear()));
+    // 21.12.2026 (Stakkholt): enginn mánuður valinn en skoðunardagur sleginn inn („22/07/2026“) → mánuður og ár dagsins (sama og „vegna“-línan, 165).
+    const _dagsMan = (vd && !vd.manudur && vd.dags && window.SlokkVisitDate && SlokkVisitDate.manudurUrDags) ? SlokkVisitDate.manudurUrDags(vd.dags) : null;
+    const manudur = _vb0 ? MONTHS_IS[_vb0.month - 1] : ((_nyAr && MONTHS_IS[_nyAr.month - 1]) || ((vd && vd.manudur) ? _canonMan(vd.manudur) : (_dagsMan ? _canonMan(_dagsMan.manudur) : MONTHS_IS[now.getMonth()])));
+    const arYear  = _vb0 ? _vb0.year : ((_nyAr && _nyAr.year) || (_dagsMan ? _dagsMan.ar : ((vd && vd.year) ? vd.year : now.getFullYear())));
     const monthPhrase = 'í ' + manudur + ' ' + arYear;
     // 17.11.2026 (óháð rýni, galli 2 — regla eigandans: handskrifaður úttektartexti er ALDREI yfirskrifaður):
     // „Annað", athugasemdir og undirritun búa í localStorage á vél skoðunarmannsins. Sé ný skýrsla gerð á ANNARRI vél (t.d.

@@ -144,16 +144,20 @@
     const SVD = window.SlokkVisitDate;
     let man = (vd && vd.manudur && SVD && SVD.manadarheiti) ? SVD.manadarheiti(vd.manudur) : '';
     const t = new Date((today || todayIso()) + 'T12:00:00');
+    let arDags = 0;
+    // 21.12.2026 (Stakkholt): enginn mánuður valinn en skoðunardagur sleginn inn („22/07/2026“) → mánuður og ár dagsins ráða, sama og á skýrslunni (168).
+    if (!man && vd && vd.dags && SVD && SVD.manudurUrDags) { const d = SVD.manudurUrDags(vd.dags); if (d) { man = d.manudur; arDags = d.ar; } }
     if (!man) man = _MAN_LAG[(isNaN(t) ? new Date() : t).getMonth()];
-    const ar = (vd && +vd.year >= 2000 && +vd.year <= 2100) ? +vd.year : (isNaN(t) ? new Date() : t).getFullYear();
+    const ar = arDags || ((vd && +vd.year >= 2000 && +vd.year <= 2100) ? +vd.year : (isNaN(t) ? new Date() : t).getFullYear());
     return 'ársskoðunar á slökkvitækjum í ' + man + ' ' + ar;
   }
+  // 21.12.2026 (Agnar, Stakkholt: „það þarf víst alltaf að senda reikninginn daginn í dag, upp á bókhaldsreglur, þó svo vinnan sé gerð í júlí“):
+  // DAGSETNING REIKNINGSINS ER ALLTAF DAGURINN Í DAG — skoðunardagurinn sem skrifaður er í „Dags.“ er aðeins fyrir tækin og skýrsluna og fer aldrei
+  // á reikninginn (áður yfirskrifaði hann „Dagsetning:“ með 22/07/2026). Hvenær verkið var unnið stendur í „vegna“-línunni (mánuður og ár).
   function visitInvoiceOpts(vd, today) {
-    const o = {
+    return {
       vegnaRaw: 'Vegna ' + vegnaSkodunar(vd, today)
     };
-    if (vd && vd.dags) o.dateStr = vd.dags;
-    return o;
   }
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, c =>

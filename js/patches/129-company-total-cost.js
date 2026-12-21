@@ -460,6 +460,14 @@
     return ix > at.getUTCMonth() ? at.getUTCFullYear() - 1 : at.getUTCFullYear();
   }
 
+  function _manudurUrDags(dags) {
+    const s = String(dags || '');
+    let d = null, m = null, y = null, r;
+    if ((r = /(?:^|\D)(20\d{2})-(\d{1,2})-(\d{1,2})(?!\d)/.exec(s))) { y = +r[1]; m = +r[2]; d = +r[3]; }
+    else if ((r = /(?:^|\D)(\d{1,2})[./-](\d{1,2})[./-](20\d{2})(?!\d)/.exec(s))) { d = +r[1]; m = +r[2]; y = +r[3]; }
+    if (!y || m < 1 || m > 12 || d < 1 || d > 31) return null;
+    return { manudur: MAN_HEITI[m - 1], ar: y };
+  }
   window.SlokkVisitDate = {
     get(coId, idag, opts) {
       let st = {};
@@ -505,7 +513,10 @@
       return { sidast, naesta: _plusOneYearKeepDay(sidast), valinn: sidast !== today, hafnad, manudur: ix };
     },
     manadarnr: _manNr,
-    manadarheiti: _manadarheiti   // „mai“ → „maí“ (lágstafir, rétt stafsetning); tómt ef það skilst ekki
+    manadarheiti: _manadarheiti,   // „mai“ → „maí“ (lágstafir, rétt stafsetning); tómt ef það skilst ekki
+    // 21.12.2026 (Stakkholt: skoðunardagur 22/07/2026 sleginn inn, enginn mánuður valinn): mánuður og ár úr fullri dagsetningu
+    // („22/07/2026“, „22.7.2026“, „2026-07-22“) → { manudur: 'júlí', ar: 2026 }. Frjáls texti án fullrar dagsetningar („kl 1400“) → null.
+    manudurUrDags: _manudurUrDags
   };
 
   function tripStateKey(coId) { return 'slokk_trip_' + coId; }
