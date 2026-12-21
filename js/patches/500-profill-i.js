@@ -539,10 +539,12 @@
     '#companies-main .p2-haus .p2-thjonustustada .t{letter-spacing:.02em!important}' +
     '#companies-main .p2-haus ._sm-tk{min-height:44px}' +
     /* 21.12.2026: !important — ≤1180px-reglan (repeat(2,…)!important) vann þessa og kassinn var tvískiptur í síma (ferðanótan 160 px) */
-    '#companies-main .p2-glugg{grid-template-columns:1fr!important;grid-template-rows:none;padding:10px 0}' +
+    '#companies-main .p2-glugg{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:none;padding:10px 0}' +
     '#companies-main .p2-mynd,#companies-main .p2-athug,#companies-main .p2-d1,#companies-main .p2-d2,#companies-main .p2-d3{grid-column:1!important;grid-row:auto!important}' +
     '#companies-main .p2-mynd{order:4}#companies-main .p2-athug{order:5;margin-top:0;padding:10px 14px 14px}' +
-    '#companies-main .p2-kv .k{width:96px}' +
+    '#companies-main .p2-kv .k{width:clamp(74px,30%,104px);white-space:normal}' +
+    '#companies-main .p2-kv .v{min-width:0;word-break:normal;overflow-wrap:anywhere}' +
+    '#companies-main .p2-dalk{min-width:0;max-width:100%;box-sizing:border-box}' +
     '#companies-main .p2-kpi{grid-template-columns:repeat(2,minmax(0,1fr))!important}' +
     '#companies-main .p2-kp-taeki,#companies-main .p2-kp-bk{grid-column:1/-1;grid-row:auto!important}' +
     '#companies-main .p2-kpi{padding:10px 6px!important;gap:10px!important}' +
@@ -590,17 +592,14 @@
     '#companies-main .p2-athug .alt{margin-top:7px}' +
     G + ' .p2-glugg{padding:14px 12px 24px!important}';
 
-  /* Sími með pláss fyrir tvo dálka (gámur ≥ 500 px; við 70 % síðustærð er hann ~550 px): „Húsið" og „Á staðnum" hlið við
-     hlið, stuttar línur í „Staður og samband" tvær í röð. Heimilisfang og netfang (.p2-br) halda fullri breidd. */
+  /* Staður og samband fær alla breiddina á síma/appi. Tveir dálkar aðeins
+     þegar gámurinn rúmar þá: sama !important og NARROW, annars myndast
+     óbeinn 2. dálkur og gildin geta brotnað staf fyrir staf. */
   var TVEIR =
-    '#companies-main .p2-glugg{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}' +
+    '#companies-main .p2-glugg{grid-template-columns:repeat(2,minmax(0,1fr))!important}' +
     '#companies-main .p2-d1,#companies-main .p2-athug,#companies-main .p2-mynd{grid-column:1 / -1!important}' +
     '#companies-main .p2-d2{grid-column:1!important;border-right:1px solid #c3cad5}' +
-    '#companies-main .p2-d3{grid-column:2!important}' +
-    '#companies-main .p2-d1{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:18px;grid-auto-flow:dense}' +
-    '#companies-main .p2-d1 .p2-sec,#companies-main .p2-d1 .p2-br{grid-column:1 / -1}' +
-    '#companies-main .p2-d1 .p2-kv:last-child{border-bottom:1px solid rgba(20,24,34,.06)}' +
-    '#companies-main .p2-kv .k{width:86px}';
+    '#companies-main .p2-d3{grid-column:2!important}';
 
   function stilar() {
     if (document.getElementById('p2-css')) return;
@@ -616,7 +615,7 @@
         '.p2-tbl .rad.hd', '.p2-flipar .c', '.p2-flipar .u', '.p2-teikn .hl .k', '.p2-samsk .hd', '.p2-samsk .yf .t']
         .map(function (x) { return h + F + FX + ' ' + x; }).join(',') + '{font-size:12px!important}';   // leturgólf á síma/í appi
     }).join('');
-    s.textContent = css + golf + '#companies-main.p2{container:p2c/inline-size}@container p2c (max-width:1100px){' + NARROW + '}@media (max-width:900px){' + NARROW + '}@container p2c (min-width:500px) and (max-width:1100px){' + TVEIR + '}';
+    s.textContent = css + golf + '#companies-main.p2{container:p2c/inline-size}@container p2c (max-width:1100px){' + NARROW + '}@media (max-width:900px){' + NARROW + '}@container p2c (min-width:700px) and (max-width:1100px){' + TVEIR + '}';
     document.head.appendChild(s);
   }
 
