@@ -386,7 +386,10 @@
   function fyrstaLinaIFlokki(r, key) { const g = (r.hopar || []).find(x => x.key === key); return g && g.linur && g.linur[0]; }
   // tímavinnutaxtar stigleiðslu/sprinklers standa aðeins sem orðrétt athugasemd á hópnum (utan %-flokka) — lesin hér
   function timiUrAthugasemd(txt, heiti) {
-    const m = /dagvinna\s+([\d.,]+)[^\d]+yfirvinna\s+([\d.,]+)[^\d]+akstur\s+([\d.,]+)/i.exec(String(txt || ''));
+    // Talnamynstrið (\d{1,3}(\.\d{3})*) grípur AÐEINS gilda þúsundaskipta tölu (t.d. "15.870") og stoppar þar —
+    // laus punktur sem fylgir á eftir (setningarlok) eða komma (næsta atriði) er ekki hluti af tölunni.
+    const n = '(\\d{1,3}(?:\\.\\d{3})*)';
+    const m = new RegExp('dagvinna\\s+' + n + '[^\\d]+yfirvinna\\s+' + n + '[^\\d]+akstur\\s+' + n, 'i').exec(String(txt || ''));
     return m ? heiti + ': tímavinna — dagvinna ' + m[1] + ' kr, yfirvinna ' + m[2] + ' kr, akstur ' + m[3] + ' kr' : null;
   }
   // Byggir Sérákvæði-textann (sama snið og lesaKjor/lesaVerdskra skilja) úr því sem er hakað + raunveruleg gögn úr
