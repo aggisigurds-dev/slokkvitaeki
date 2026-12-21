@@ -32,6 +32,7 @@
   const UPPHAFS_HASH = (location.hash || '').replace(/^#/, '');   // lesið við hleðslu skriftunnar, á undan ræsingu appsins
 
   function buaTil(FLOKKUR) {
+  const THBOK_TEG = ({ brunaskra: 'brunakerfi', slokkvikerfi: 'slokkvikerfi' })[FLOKKUR.key] || null;   // 584-thjonustubok.js
   const VIEW_ID = 'view-' + FLOKKUR.key;
   const NAV_KEY = FLOKKUR.key;
   const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'Maí', 'Jún', 'Júl', 'Ágú', 'Sep', 'Okt', 'Nóv', 'Des'];
@@ -401,7 +402,7 @@
       '<div class="_sk-hd"><h1>' + (FLOKKUR.takn ? FLOKKUR.takn + ' ' : '') + FLOKKUR.titill + ' <small>' + arNu + '</small></h1><span class="_sk-sp"></span>' +
         '<span class="_sk-utlit" role="group" aria-label="Útlit">' + UTLIT.map(([key, label]) =>
           '<button type="button" class="_sk-btn' + (syn === key ? ' on' : '') + '" data-utlit="' + key +
-          '" aria-pressed="' + (syn === key) + '">' + label + '</button>').join('') + '</span><button class="_sk-btn" id="_sk-prenta">🖨 Prenta lista</button>' + (FLOKKUR.nytt === false ? '' : '<button class="_sk-btn _sk-pri" id="_sk-nytt">＋ Nýtt kerfi</button>') + '</div>' +
+          '" aria-pressed="' + (syn === key) + '">' + label + '</button>').join('') + '</span>' + (THBOK_TEG && window.Thjonustubok ? '<button class="_sk-btn" id="_sk-bok">📘 Þjónustubækur</button>' : '') + '<button class="_sk-btn" id="_sk-prenta">🖨 Prenta lista</button>' + (FLOKKUR.nytt === false ? '' : '<button class="_sk-btn _sk-pri" id="_sk-nytt">＋ Nýtt kerfi</button>') + '</div>' +
       (_villa ? '<div class="_sk-villa">⚠ Náði ekki í gögnin: ' + esc(_villa) + ' <button class="_sk-btn" id="_sk-aftur">Reyna aftur</button></div>' : '') +
       (thett
         ? leit + stoduSia + '<details class="_sk-thett-yfirlit" data-sk-details><summary>Mánuðir og yfirlit</summary>' + manadaSia + kpis + '</details>'
@@ -614,6 +615,7 @@
         return render();
       }
       if (t.id === '_sk-nytt') return nyttKerfi();
+      if (t.id === '_sk-bok') { if (THBOK_TEG && window.Thjonustubok) Thjonustubok.leita(THBOK_TEG); return; }
       if (t.id === '_sk-prenta') return prenta();
       if (t.id === '_sk-aftur') return reload(true);
       const opnaTakki = t.closest('[data-sk-opna]');

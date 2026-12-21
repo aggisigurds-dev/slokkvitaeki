@@ -809,7 +809,21 @@
     var S = window.ThjSamningur, fid = window._currentCompanyId; if (!S || !fid) return '';
     var brk = !!bkStada(d), slk = !!(d.naest || d.sidast) || !brk;
     try { if (window.ThjonustuTakkar && ThjonustuTakkar.erOkkar && ThjonustuTakkar.erOkkar(fid, 'slokkvitaeki') === true) slk = true; } catch (_) {}
-    return '<div class="p2-samn" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">' + (slk ? S.takki(fid, 'slk', true) : '') + (brk ? S.takki(fid, 'brk', true) : '') + '</div>';
+    return '<div class="p2-samn" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">' + (slk ? S.takki(fid, 'slk', true) : '') + (brk ? S.takki(fid, 'brk', true) : '') + '</div>' + bokTakkar(d);
+  }
+
+  /* 21.12.2026 (Agnar: „Mátt setja Þjónustubókar formin ... setja inn á brunakerfin, slökkvikerfin,
+     úðakerfin ... opnað þjónustubókina inn á hverju fyrirtæki"): sama staðsetning/stíll og Samningur
+     hér fyrir ofan. Brunakerfi og Úðakerfi birtast aðeins þegar félagið er líklega með þá þjónustu
+     (sömu merki og bkMerki/udMerki nota); Slökkvikerfi (eldhúsháfakæfikerfi) á ekki sambærilegt merki
+     á prófílnum ennþá, svo sá takki stendur alltaf — einn auka takki er lítil áhætta móti því að fela
+     bókina fyrir félagi sem á hana. */
+  function bokTakkar(d) {
+    var B = window.Thjonustubok, fid = window._currentCompanyId; if (!B || !fid) return '';
+    var brk = !!bkStada(d);
+    var ud = false; try { ud = !!udStada(d); } catch (_) {}
+    return '<div class="p2-bok" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">' +
+      (brk ? B.takki(fid, 'brunakerfi') : '') + B.takki(fid, 'slokkvikerfi') + (ud ? B.takki(fid, 'udakerfi') : '') + '</div>';
   }
 
   function haus(d) {
