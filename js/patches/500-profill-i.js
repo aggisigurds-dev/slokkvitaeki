@@ -136,6 +136,12 @@
     G + ' #p2-glugg > .co-banner.p2-open .b405-facts .co-banner-facts a,' + G + ' #p2-glugg > .co-banner.p2-open .b405-facts .co-banner-facts b{color:#eef1f5!important}' +
     '#companies-main #p2-glugg > .co-banner.p2-open .b405-facts .co-banner-facts>span:has(a[data-adr-maps]) a::after{content:none!important}' +
     '#companies-main .p2-sec .p2-gmaps{position:absolute;right:0;top:-5px;bottom:0;display:flex;align-items:center;padding-left:12px;font:700 11.5px system-ui,sans-serif;letter-spacing:0;text-transform:none;color:#b42318;text-decoration:underline;white-space:nowrap}' +
+    // 21.12.2026 (Agnar, skjáskot af Lindaberg með örvum: „og síðan líka inn á félögin, annaðhvort
+    // að gera eða opna núverandi bók"): auk takkanna undir nafninu (bokTakkar) fær "Á staðnum"-dálkurinn
+    // sjálfur litla innfellda tengla við hlið kerfisnafnsins — sama Thjonustubok.opna() á bakvið, bara
+    // léttari stíll (undirstrikaður texti, ekki pilla) svo hann falli að þéttu kv-sniði dálksins.
+    '#companies-main .p2-bok-inline{all:unset;cursor:pointer;margin-left:9px;font:700 11px system-ui,sans-serif;color:#2c5a7c;text-decoration:underline;white-space:nowrap}' +
+    G + ' .p2-bok-inline{color:#8fc3e6!important}' +
     '#companies-main .p2-d3 .p2-sec{position:relative}' +
     G + ' .p2-sec .p2-gmaps{color:#ff9d8a!important}' +
     G + ' #p2-glugg > .co-banner.p2-open .co-mynd-vefja,' + G + ' #p2-glugg > .co-banner.p2-open .co-mynd-flis{background:#0d0d10!important;border-color:rgba(255,255,255,.12)!important}' +
@@ -825,6 +831,13 @@
     return '<div class="p2-bok" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">' +
       (brk ? B.takki(fid, 'brunakerfi') : '') + B.takki(fid, 'slokkvikerfi') + (ud ? B.takki(fid, 'udakerfi') : '') + '</div>';
   }
+  // Lítill tengill inn í eina kv-röð (t.d. "Brunakerfi: Brunaviðvörunarkerfi 📘 Þjónustubók") — sami
+  // vélbúnaður og bokTakkar (Thjonustubok.opna gegnum document-level data-thbok/data-fid hlustarann),
+  // bara án pillu-stílsins svo hann passi inn í þétta línu frekar en að standa undir nafninu.
+  function bokLink(teg) {
+    var B = window.Thjonustubok, fid = window._currentCompanyId; if (!B || !fid) return '';
+    return ' <button type="button" class="p2-bok-inline" data-thbok="' + esc(teg) + '" data-fid="' + (+fid) + '" title="Opna þjónustubók">📘 Þjónustubók</button>';
+  }
 
   function haus(d) {
     var skS = d.naest ? (d.utrunnin ? 'rd' : 'ok') : '';
@@ -1159,7 +1172,7 @@
       kv('Síðasta', esc(d.sidast) + (d.skodMan ? ' · ' + esc(d.skodMan.toLowerCase()) : ''), ' n') +
       kv('Teikningar', d.teiknN ? d.teiknN + (d.teiknN === 1 ? ' hæð' : ' hæðir') : '') +
       kv('Búnaðargr.', esc(d.bgm)) +
-      kv('Brunakerfi', d.bk ? esc((d.bk.undir || '').split(' · ')[0]) : '') +
+      kv('Brunakerfi', d.bk ? esc((d.bk.undir || '').split(' · ')[0]) + bokLink('brunakerfi') : '') +
       kv('Séruppdr.', d.seruppN ? tugir(d.seruppN) + ' blöð' : '', ' n') +
       kv('Aðkoma', esc(d.adkoma) + (d.adkomaAth ? (d.adkoma ? ' · ' : '') + esc(d.adkomaAth) : '')) +
       kv('Kóði', esc(d.kodi), ' n');
