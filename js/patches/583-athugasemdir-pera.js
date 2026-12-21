@@ -61,7 +61,7 @@
     stilar();
     /* 21.12.2026 (Agnar: „hafa þetta default opið á meðan ég fer í gegnum þetta"): opið sjálfgefið; lokað helst lokað
        á sama fyrirtæki þar til flett er annað. ATH583_OPID = false gerir línuna aftur samanbrotna sjálfgefið. */
-    var opid = (el && el.getAttribute('data-id') === String(id)) ? el.classList.contains('opid') : (window.ATH583_OPID !== false);
+    var opid = (el && el.getAttribute('data-id') === String(id)) ? el.classList.contains('opid') : (!!txt && window.ATH583_OPID !== false);
     if (!el) { el = document.createElement('div'); el.className = 'ath583'; at.appendChild(el); }
     el.setAttribute('data-sig', sig); el.setAttribute('data-id', String(id));
     el.classList.toggle('med', !!txt); el.classList.toggle('opid', opid);
