@@ -225,11 +225,11 @@
     const c = o.customer || {}, v = o.verktaki || {};
     const autt = n => '<span style="display:inline-block;min-width:' + (n || 120) + 'px;border-bottom:1px solid #334155">&nbsp;</span>';
     const eda = (s, n) => (s && String(s).trim()) ? esc(String(s).trim()) : autt(n);
-    const P = 'margin:0 0 6px;font-size:12.5px;line-height:1.48;color:#0f172a';
+    const P = 'margin:0 0 5px;font-size:12.5px;line-height:1.4;color:#0f172a';
     // 21.12.2026 (Agnar, „litasamsetning … línan efst og svona"): fast vörumerkis-appelsínugult (lógó-logninn), óháð
     // rúllandi þema (t.dark) — notað aðeins sem kveikja á greinanúmerinu, ekki á gegnumgangandi liti skjalsins.
     const VORUMERKI_APPELSINA = '#F07A1E';
-    const gr = (n, heiti) => '<div style="margin:7px 0 3px;padding-bottom:2px;border-bottom:1px solid #cbd5e1;break-after:avoid;display:flex;align-items:baseline;gap:9px"><span style="font-size:11px;font-weight:800;letter-spacing:.03em;color:' + VORUMERKI_APPELSINA + '">' + n + '. gr.</span><span style="font-size:14px;font-weight:800;color:' + t.dark + '">' + heiti + '</span></div>';
+    const gr = (n, heiti) => '<div style="margin:5px 0 2px;padding-bottom:2px;border-bottom:1px solid #cbd5e1;break-after:avoid;display:flex;align-items:baseline;gap:9px"><span style="font-size:11px;font-weight:800;letter-spacing:.03em;color:' + VORUMERKI_APPELSINA + '">' + n + '. gr.</span><span style="font-size:14px;font-weight:800;color:' + t.dark + '">' + heiti + '</span></div>';
     const adili = (hlutverk, nafn, kt, linur) => '<div style="flex:1;min-width:0;border:1px solid #cbd5e1;border-radius:8px;padding:7px 12px;background:' + t.tint + '">' +
       '<div style="font-size:9.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#64748b">' + hlutverk + '</div>' +
       '<div style="font-size:13.5px;font-weight:800;margin-top:2px">' + eda(nafn, 150) + '</div>' +
