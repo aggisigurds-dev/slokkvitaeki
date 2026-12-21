@@ -460,7 +460,7 @@
     '#companies-main .p2-samsk .c2{display:flex;flex-direction:column;gap:8px;min-width:0;background:linear-gradient(180deg,#d4d9e1,#c1c8d3);color:#11141c;border-radius:12px;padding:8px 12px 12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 0 0 1px rgba(20,24,34,.22)}' +
     '#companies-main .p2-samsk .flip{display:flex;gap:18px;border-bottom:1px solid #9aa3b1}' +
     '#companies-main .p2-samsk .p2-sia{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}' +
-    '#companies-main .p2-samsk .p2-sia button{border:1px solid #9aa3b1;background:#fff;color:#1f2530;border-radius:999px;padding:4px 11px;font:500 12.5px/1.3 "IBM Plex Sans",system-ui,sans-serif;cursor:pointer;min-height:32px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+    '#companies-main .p2-samsk .p2-sia button{border:1px solid #9aa3b1;background:#fff;color:#1f2530;border-radius:999px;padding:6px 12px!important;font:500 12.5px/1.3 "IBM Plex Sans",system-ui,sans-serif;cursor:pointer;min-height:36px!important;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
     '#companies-main .p2-samsk .p2-sia button span{color:#4b5563;margin-left:2px}' +
     '#companies-main .p2-samsk .p2-sia button[aria-pressed="true"]{background:#1f2530;color:#fff;border-color:#1f2530}#companies-main .p2-samsk .p2-sia button[aria-pressed="true"] span{color:#d1d5db}' +
     '#companies-main .p2-samsk .p2-sia button:focus-visible{outline:3px solid rgba(190,32,28,.55);outline-offset:1px}' +
