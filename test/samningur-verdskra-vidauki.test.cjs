@@ -35,6 +35,7 @@ test('Center-textinn: þrjár töflur, þrír stakir liðir, skilmálar — og e
   ]);
   assert.deepStrictEqual(r.skilmalar, ['Verð án vsk. Taka breytingum ef verðskrá breytist. Greiðslufrestur 22 dagar.']);
   assert.match(r.inngangur, /Center Hotels.*\.$/, 'inngangur endar á punkti, ekki tvípunkti');
+  assert.ok(!/\.\.$/.test(r.inngangur), 'enginn tvöfaldur punktur á eftir „ehf.“');
   // öll 15 verðin úr textinum eru í niðurstöðunni (ekkert fellur út)
   const verd = [].concat(...r.hopar.map(g => g.linur.map(l => l[1])), r.stakar.map(x => x.verd).filter(Boolean));
   assert.strictEqual(verd.length, 17);

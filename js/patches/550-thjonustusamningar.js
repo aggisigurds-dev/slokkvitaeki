@@ -170,7 +170,7 @@
     const ut = { inngangur: '', hopar: [], stakar: [], skilmalar: [] };
     let cur = null, linur = 0, m;
     s.split('\n').map(x => x.trim()).filter(Boolean).forEach(l => {
-      if (!ut.inngangur && /^Verð\s*[—–-]/.test(l)) { ut.inngangur = l.replace(/:\s*$/, '.'); return; }
+      if (!ut.inngangur && /^Verð\s*[—–-]/.test(l)) { ut.inngangur = l.replace(/\.?:\s*$/, '.'); return; }
       if (/^\(Heimild:/i.test(l)) return;
       if ((m = /^(.+?)\s*\(([^)]*)\):\s*$/.exec(l))) { cur = { heiti: m[1].trim(), kjor: m[2].trim(), linur: [] }; ut.hopar.push(cur); return; }
       if ((m = /^•\s*(.+?)\s+[—–]\s+([\d.]+)\s*kr\.?\s*$/.exec(l)) && cur) { cur.linur.push([m[1].trim(), m[2]]); linur++; return; }
@@ -217,7 +217,7 @@
     const kassi = inn => '<div style="border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;break-inside:avoid">' + inn + '</div>';
     const fastir = vs ? vs.hopar.filter(g => /^fast/i.test(g.heiti)) : [];
     const verdTofl = vs ? vs.hopar.filter(g => !/^fast/i.test(g.heiti)) : [];
-    const vidauki = !vs ? '' : '<div style="break-before:page;page-break-before:always;padding-top:2px">' +
+    const vidauki = !vs ? '' : '<div style="break-before:page;page-break-before:always;padding-top:2px;margin-top:30px">' +
       '<div style="display:flex;justify-content:space-between;align-items:baseline;border-bottom:3px solid ' + t.dark + ';padding-bottom:8px;margin-bottom:12px"><div style="font-size:20px;font-weight:800;color:' + t.dark + '">Viðauki 1 · Verðskrá</div><div style="font-size:11.5px;color:#475569;text-align:right">' + esc(c.nafn || '') + '</div></div>' +
       '<p style="' + P + '">' + esc(vs.inngangur) + '</p>' +
       fastir.map(g => '<div style="margin-bottom:12px">' + kassi(hausT(g.heiti, g.kjor) + '<div style="display:flex;flex-wrap:wrap">' + g.linur.map(l => '<div style="flex:1 1 30%;display:flex;justify-content:space-between;gap:8px;padding:7px 12px;font-size:12px;border-top:1px solid #e2e8f0"><span>' + esc(l[0]) + '</span><b style="white-space:nowrap">' + esc(l[1]) + ' kr.</b></div>').join('') + '</div>') + '</div>').join('') +
