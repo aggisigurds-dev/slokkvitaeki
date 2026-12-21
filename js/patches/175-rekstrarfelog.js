@@ -1626,7 +1626,14 @@
           if(m.last_inspected) e.last=String(m.last_inspected);
         });
       }catch(e){}
-      var SB=window.__vdaSB||(window.DB&&DB.sb);
+      // 21.12.2026 (Agnar, skjáskot af Bílabúð Benna: „rekstrarfélögin lesa ekki brunakerfisþjónustu-kassana"): sama galli og _liveRF
+      // (28.11) og getEquipIndex (02.12) — fyrsta teikning á #rekstrarfelog kallar hingað áður en DB.sb er til, `if(SB)` slepptist
+      // þegjandi og AÐEINS AppSettings-kortið var fest í _bru út lotuna: Kerfi-raðirnar stóðu á „!" og Brunakerfi-flísin á 0 þótt
+      // skýrsla, pörun og reikningur væru til (532: skýrsla 2026 final) — þar til ↻ Uppfæra. Nú: bíða eftir tengingunni (allt að
+      // 20 sek., innskráði tengillinn DB.sb á undan anon-tengli __vdaSB) og festa ALDREI vísitölu sem var byggð án hennar.
+      var SB=(window.DB&&DB.sb)||window.__vdaSB;
+      for(var _w=0; !SB && _w<80; _w++){ await new Promise(function(r){ setTimeout(r,250); }); SB=(window.DB&&DB.sb)||window.__vdaSB; }
+      var gotSB=!!SB;
       if(SB){
         try{
           var bkRows = await fetchAllRows(SB, 'customer_documents',
@@ -1674,7 +1681,9 @@
         var m = e.month || e.months[String(baseY)] || (e.last?+String(e.last).slice(5,7):0) || 1;
         e.next = (baseY+1)+'-'+('0'+m).slice(-2)+'-01';
       });
-      _bru={ get:function(id){ return id==null?null:(byCo[String(id)]||null); } };
+      var _ix={ get:function(id){ return id==null?null:(byCo[String(id)]||null); } };
+      if(!gotSB){ _bruPromise=null; return _ix; }   // engin tenging fékkst: ekki festa hálftóma vísitölu, næsta teikning reynir aftur
+      _bru=_ix;
       return _bru;
     })().catch(function(e){
       console.warn('[rekstrarfelog] brunakerfis-vísitala', e);
