@@ -241,7 +241,7 @@
       fastir.map(g => '<div style="margin-bottom:12px">' + kassi(hausT(g.heiti, g.kjor) + '<div style="display:flex;flex-wrap:wrap">' + g.linur.map(l => '<div style="flex:1 1 30%;display:flex;justify-content:space-between;gap:8px;padding:7px 12px;font-size:12px;border-top:1px solid #e2e8f0"><span>' + esc(l[0]) + '</span><b style="white-space:nowrap">' + esc(l[1]) + ' kr.</b></div>').join('') + '</div>') + '</div>').join('') +
       (verdTofl.length ? '<div style="display:grid;grid-template-columns:' + (verdTofl.length > 1 ? '1fr 1fr' : '1fr') + ';gap:14px;margin-bottom:12px;align-items:start">' + verdTofl.map(g => kassi(hausT(g.heiti, g.kjor) + g.linur.map(l => radT(l[0], l[1])).join(''))).join('') + '</div>' : '') +
       (vs.stakar.length ? '<div style="margin-bottom:12px">' + kassi(vs.stakar.map((x, i) => '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:7px 12px;font-size:12px;' + (i ? 'border-top:1px solid #e2e8f0' : '') + '"><span><b>' + esc(x.heiti) + '</b></span><span style="color:#475569;flex:1;text-align:right">' + esc(x.kjor) + '</span>' + (x.verd ? '<b style="white-space:nowrap;min-width:78px;text-align:right">' + esc(x.verd) + ' kr.</b>' : '') + '</div>').join('')) + '</div>' : '') +
-      (vs.skilmalar.length ? '<p style="' + P + ';font-weight:700;margin-top:10px">' + esc(vs.skilmalar.join(' ')) + '</p>' : '') +
+      (vs.skilmalar.length ? '<p style="' + P + ';font-weight:700;margin-top:10px">' + vs.skilmalar.map(esc).join('<br>') + '</p>' : '') +
       '<div style="margin-top:14px;font-size:10.5px;color:#64748b;border-top:1px solid #e2e8f0;padding-top:6px">Viðauki 1 með ' + esc(K.heiti.charAt(0).toLowerCase() + K.heiti.slice(1)) + ' milli ' + esc(v.nafn || K.verktaki) + ' og ' + esc(c.nafn || '') + ' · ' + esc(dags(o.date)) + '</div></div>';
     const inner =
       '<div style="text-align:center;margin:2px 0 14px"><div style="font-size:21px;font-weight:800;color:' + t.dark + '">' + esc(K.heiti) + '</div></div>' +
@@ -269,7 +269,7 @@
         : kj
         ? gr(o.an_2gr ? 3 : 4, 'Verð og kjör') + '<p style="' + P + '">' + esc(kj.inngangur) + '</p>' +
           '<div style="border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;margin:2px 0 8px;break-inside:avoid">' + kj.linur.map((x, i) => '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:6px 12px;font-size:12.5px;' + (i ? 'border-top:1px solid #e2e8f0' : '') + '"><span>' + esc(x[0]) + '</span><b style="text-align:right">' + esc(x[1]) + '</b></div>').join('') + '</div>' +
-          (kj.skilmalar.length ? '<p style="' + P + '">' + esc(kj.skilmalar.join(' ')) + '</p>' : '')
+          (kj.skilmalar.length ? '<p style="' + P + '">' + kj.skilmalar.map(esc).join('<br>') + '</p>' : '')
         : gr(o.an_2gr ? 3 : 4, 'Sérákvæði') + '<p style="' + P + ';white-space:pre-wrap">' + esc(an_heimildar(o.serakvaedi)) + '</p>') : '') +
       '<div style="break-inside:avoid"><div style="margin-top:20px;font-size:12px">' + esc([o.stadur_undir, dags(o.date)].filter(Boolean).join(', ')) + '</div>' +
         '<div style="display:flex;gap:44px">' + undir(v.nafn, v.undirritar, sigFor(v.undirritar)) + undir(c.nafn, c.undirritar) + '</div>' +
