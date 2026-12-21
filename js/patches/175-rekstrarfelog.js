@@ -531,6 +531,7 @@
       P+'._rf_card[data-rftab]:not([data-rftab="bygg"]) ._rf_tab_bygg{display:none!important}',
       P+'._rf_card[data-rftab]:not([data-rftab="skjol"]) ._rf_tab_skjol{display:none!important}',
       P+'._rf_card[data-rftab]:not([data-rftab="serverd"]) ._rf_tab_serverd{display:none!important}',
+      P+'._rf_card[data-rftab]:not([data-rftab="hreyfingar"]) ._rf_tab_hreyfingar{display:none!important}',
       P+'._rfh_serverd{color:#f2c26b!important;text-decoration:underline!important;font-weight:700}',   // tengill í navy-haus: sást ekki í bláu á dökku
       // með flipum sést aðeins einn kafli → EINN KASSI hairlines eiga ekki við
       P+'._rf_card[data-rftab] ._rf_body>*+*{border-top:0!important}',
@@ -2223,6 +2224,7 @@
             '<button type="button" data-rft="samskipti">'+rfI('chat')+'Samskipti</button>'+
             '<button type="button" data-rft="skjol">'+rfI('file')+'Skjöl</button>'+
             '<button type="button" data-rft="serverd">'+rfI('tag')+'Sérverð</button>'+
+            '<button type="button" data-rft="hreyfingar">'+rfI('file')+'Hreyfingar</button>'+
           '</div>'+
           // 2026-06-12 (Todoist): athugasemd beint á borðanum — vistast sjálfkrafa
           // 04.10.2026: fjöllína svo löng athugasemd sjáist öll (field-sizing:content í 442) — áður klipptist hún í einni línu
@@ -2237,7 +2239,7 @@
       card.dataset.rftab='bygg';
       function setRfTab(t){ var tabs=card.querySelector('._rf_tabs'); if(!tabs) return; if(t) card.dataset.rftab=t; Array.prototype.forEach.call(tabs.children,function(b){ b.classList.toggle('is-active', b.dataset.rft===card.dataset.rftab); }); }
       setRfTab();
-      (function(){ var tabs=card.querySelector('._rf_tabs'); if(tabs) tabs.addEventListener('click',function(e){ var b=e.target.closest('button[data-rft]'); if(!b) return; setRfTab(b.dataset.rft); if(b.dataset.rft==='serverd' && window.RekfServerd) RekfServerd.opna(card,name); }); })();
+      (function(){ var tabs=card.querySelector('._rf_tabs'); if(tabs) tabs.addEventListener('click',function(e){ var b=e.target.closest('button[data-rft]'); if(!b) return; setRfTab(b.dataset.rft); if(b.dataset.rft==='serverd' && window.RekfServerd) RekfServerd.opna(card,name); if(b.dataset.rft==='hreyfingar' && window.RekfHreyfingar) RekfHreyfingar.opna(card,name,blds); }); })();
       // Navy-haus: „Opna gátt" stekkur á Þjónustugátt-flipann (fulla spjaldið 537 er þar).
       (function(){ var gb=card.querySelector('._rfh_gbtn'); if(gb) gb.addEventListener('click',function(){ setRfTab('gatt'); }); })();
       // 16.12.2026: „sjá sérverð" í hausnum stekkur á Sérverð-flipann
@@ -3286,6 +3288,7 @@
         '</div>'+
         // 16.12.2026 (578): Sérverð — tafla með hverri línu: listaverð → afsláttur hópsins → verð félagsins
         '<div class="_rf_tab_serverd" style="flex:1 1 100%;min-width:0"><div class="_rf_serverd_slot"></div></div>'+
+        '<div class="_rf_tab_hreyfingar" style="flex:1 1 100%;min-width:0"><div class="_rf_hreyfingar_slot"></div></div>'+
       '</div>';
 
     // wire the editable rekstrarfélag info card
