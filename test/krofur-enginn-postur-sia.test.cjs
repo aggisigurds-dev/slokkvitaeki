@@ -48,4 +48,9 @@ test('sían er tengd: hnappur í báðum útlitum, vistast á þjón, sækir all
   assert.match(src, /Vidmot\.setja\(EP_V/, 'valið vistast á þjóninn');
   assert.match(src, /afhSaekjaAllt\(\)/, 'sækir stöðu ALLRA sendra krafna, ekki bara teiknaðra');
   assert.match(src, /_state\.afh = null;\s*\n\s*_state\.afhAlltSott = false/, 'ný sókn núllstillir');
+  // Gildra (mæld á lifandi síðu 21.12.2026): afhSaekjaAllt kallar render() og render() kallar afhSaekjaAllt — án bið klárast fullt skyndiminni
+  // samstillt, innri teikningin sýnir listann og ytri skrifar „Sæki…" yfir hann.
+  const f = /async function afhSaekjaAllt\(\) \{[\s\S]*?\n  \}\n/.exec(src);
+  assert.ok(f, 'afhSaekjaAllt vantar');
+  assert.ok(f[0].indexOf('await Promise.resolve()') > 0 && f[0].indexOf('await Promise.resolve()') < f[0].lastIndexOf('render()'), 'sóknin verður að bíða eitt tif áður en hún getur kallað render()');
 });

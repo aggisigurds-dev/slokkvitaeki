@@ -1487,6 +1487,9 @@
     if (_state.afhAlltSott || _state.afhAlltIGangi) return;
     const rid = _state.req;
     _state.afhAlltIGangi = true;
+    // Aldrei samstillt: er skyndiminnið þegar fullt klárast sóknin strax og render() kallaði á okkur inni í sér — innri teikningin
+    // sýndi þá réttan lista og ytri teikningin skrifaði „Sæki…" yfir hann (mælt á lifandi síðu 21.12.2026).
+    await Promise.resolve();
     const cache = _state.afh || (_state.afh = new Map());
     const ids = Array.from(new Set((_state.all || []).filter(s => s.krafa_sent_at).map(s => String(s.id)))).filter(id => !cache.get(id));
     let villa = false;
