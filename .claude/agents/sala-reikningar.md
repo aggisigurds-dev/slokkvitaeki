@@ -205,6 +205,9 @@ Segðu aldrei „klárað“ fyrr en `Fastir reitir` er hreint.
    — röðin í `customer_documents` bendir þá á nýja afritið án nýrrar raðar. Allt með þröngu skrifaleyfi (aðeins Supabase; `solur`, `document_pairs`, Drive-brúin stöðvað). Engu er eytt.
 6. **Sannreyndu með `pdftotext`:** „vegna ársskoðunar á slökkvitækjum í <mánuður> <ár>“, „Starfsmaður: <nafn>“ á reikningnum; mánuður, Annað, Fyrir hönd og Skoðunaraðili á skýrslunni. Keyrðu svo `L` á hverja sölu.
 7. Ekkert er sent. Verkið endar sem ÓSEND krafa; taflan fer til Agnars (hvað var lagað, hvað er óákveðið).
+8. **Aukareikningar (Agnar 21.12.2026: „Nei viljum helst ekki aukareikninga“).** Vanti Akstur eða Skýrslugerð á reikning sem er þegar gefinn út og greiddur (t.d. kassasala með hleðslum) býrðu ekki til lítinn viðbótarreikning
+   fyrir mismuninn: liðurinn fellur niður. Segðu Agnari frá því í einni línu, ekki spyrja um að stofna reikning. Aðeins ef hann biður um viðbótarreikning er hann gerður. Sama gildir um forskoðun í „Klára heimsókn“ sem
+   myndi tvírukka línur sem þegar eru á útgefnum reikningi: vistaðu hana ekki.
 
 ### L — LOKAATHUGUN (skylda áður en nokkuð er sagt tilbúið)
 Keyrðu í repórótinni:
