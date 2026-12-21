@@ -1,0 +1,32 @@
+/* Static, hermetic tests for 584. No requests or production data. */
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const source=fs.readFileSync(process.argv[2]||path.join(__dirname,'../js/patches/584-thjonustubok.js'),'utf8');
+const fakeDoc={getElementById:()=>true,addEventListener:()=>{}};
+const sandbox={window:{location:{origin:'https://example.invalid'}},document:fakeDoc,URL,Date,console:{log(){},error(){}}};
+const inject=' window.__test584={makePages,impose,printHtml,makeState,saveBook,loadBook,loadGuides,saveGuide,realRows,format,guideSelection};';
+vm.createContext(sandbox);vm.runInContext(source.replace(' entryStyle();',inject+' entryStyle();'),sandbox);
+const T=sandbox.window.__test584;assert(T,'test hooks');
+const company={id:19,nafn:'Prófun <script>alert(1)</script>',heimilisfang:'Prófunargata 1',kennitala:'000000-0000'};
+const existing={id:'bok',fyrirtaeki_id:19,kerfi:'brunavidvorunarkerfi',updated_at:'old',kerfisupplysingar:{unrelated:{keep:true},_leidbeining:{stodvargerd:'Gamalt model',heimild:'Staðfest prófunarheimild',virkja_hnappa:'Prófunartexti'}},athugasemdir:'Varðveita'};
+const g={company,bok:structuredClone(existing),rows:[]};let s=T.makeState(g,'brunakerfi');
+assert.equal(s.selected.length,1,'old snapshot must migrate');
+assert.equal(s.fmt.size,'a5');assert.equal(s.fmt.flip,'long');s.selected=[];
+let p=T.makePages(s),sheets=T.impose(p,s.fmt);assert.equal(p.length,4);assert.deepEqual(JSON.parse(JSON.stringify(sheets.map(x=>x.items.map(y=>y.n)))),[[4,1],[2,3]]);assert.equal(sheets[1].rot,true);assert.equal(sheets[0].rot,false);
+const h=T.printHtml(s,p,sheets);assert(h.includes('A4 landscape'));assert(h.includes('565 4080'));assert(h.includes('860 8087'));assert(!h.includes('<script>'));assert(h.includes('paper rot'));assert.equal((h.match(/class="paper/g)||[]).length,2);
+s.fmt.flip='short';assert.equal(T.impose(p,s.fmt)[1].rot,false);s.fmt.size='a4';assert(T.printHtml(s,T.makePages(s),T.impose(T.makePages(s),s.fmt)).includes('A3 landscape'));s.fmt.size='a4flat';assert.equal(T.impose(T.makePages(s),s.fmt)[0].items.length,1);
+s.fmt.size='a5';s.fmt.info=true;s.ku.stodvar=[{model:'Model A',nr:'1',stadsetning:'Inngangur'}];s.selected=[{stodvargerd:'Model A',framleidandi:'Prófun A',heimild:'Prófunarheimild A',virkja_hnappa:'X '.repeat(300),vidbrogd_eld:'Lokaorð G1'},{stodvargerd:'Model B',framleidandi:'Prófun B',heimild:'Prófunarheimild B',vidbrogd_bilun:'Lokaorð G2'}];s.rows=[{id:1,dags:'2026-12-21',lysing:'Langur texti '.repeat(100)+'END-ATVIK',kvittun:'Prófun'}];
+p=T.makePages(s);sheets=T.impose(p,s.fmt);assert.equal(p.length%4,0);assert(sheets.flatMap(x=>x.items).length===p.length);assert.equal(new Set(sheets.flatMap(x=>x.items.map(y=>y.n))).size,p.length);
+const big=T.printHtml(s,p,sheets);for(const phrase of ['Model A','Model B','Lokaorð G1','Lokaorð G2','END-ATVIK','Prófunarheimild A','Prófunarheimild B','Kerfisupplýsingar'])assert(big.includes(phrase),phrase);
+assert.equal(T.realRows([{id:'ny-x',dags:'',lysing:'',kvittun:''}]).length,0);
+assert.equal(T.format({_prent:{size:'bad',flip:'bad',blank:999}}).size,'a5');
+const records={thjonustubok:[structuredClone(existing)],thjonustubok_faerslur:[{id:1,bok_id:'bok',dags:'2026-12-21',lysing:'Óbreytt',eytt:false}],thjonustubok_leidbeiningar:[]};const writes=[];
+class Q{constructor(t){this.t=t;this.f=[];this.op='select'}select(){return this}eq(k,v){this.f.push(x=>x[k]===v);return this}order(){return this}range(a,b){this.a=a;this.b=b;return this}maybeSingle(){this.one=true;return this}single(){this.one=true;return this}update(v){this.op='update';this.payload=v;return this}insert(v){this.op='insert';this.payload=v;return this}then(resolve){let a=records[this.t],r=a.filter(x=>this.f.every(f=>f(x)));if(this.op==='update'){writes.push([this.t,this.op]);r.forEach(x=>Object.assign(x,this.payload))}if(this.op==='insert'){writes.push([this.t,this.op]);let x={id:'id-'+a.length,...this.payload};a.push(x);r=[x]}if(this.a!==undefined)r=r.slice(this.a,this.b+1);return Promise.resolve({error:null,data:structuredClone(this.one?r[0]||null:r)}).then(resolve)}}
+sandbox.window.DB={sb:{from:t=>new Q(t)}};
+(async()=>{s=T.makeState({company,bok:structuredClone(existing),rows:structuredClone(records.thjonustubok_faerslur)},'brunakerfi');s.selected=[{stodvargerd:'A',heimild:'S',virkja_hnappa:'Test'},{stodvargerd:'B',heimild:'S',virkja_hnappa:'Test'}];s.fmt.size='a4';await T.saveBook(s);assert.equal(records.thjonustubok[0].kerfisupplysingar._leidbeiningar.length,2);assert.equal(records.thjonustubok[0].kerfisupplysingar.unrelated.keep,true);assert.equal(records.thjonustubok[0].athugasemdir,'Varðveita');assert.equal(records.thjonustubok[0].kerfisupplysingar._prent.size,'a4');assert.equal(writes.filter(w=>w[0]==='thjonustubok_faerslur').length,0);
+s.rows.push({id:'ny-1',dags:'2026-12-21',lysing:'Ný færsla',kvittun:'A',_changed:true});await T.saveBook(s);assert.equal(records.thjonustubok_faerslur.length,2);await T.saveBook(s);assert.equal(records.thjonustubok_faerslur.length,2);assert.equal(s.dirty,false);
+await assert.rejects(()=>T.saveBook(T.makeState({company,bok:structuredClone(existing),rows:[]},'brunakerfi')),/uppfærð annars staðar/);
+await assert.rejects(()=>T.saveGuide({stodvargerd:'A',virkja_hnappa:'Texti'},null),/heimild/);
+const guide=await T.saveGuide({stodvargerd:'A',heimild:'Skjal',virkja_hnappa:'Prófun'},null);assert(guide.id);assert.equal((await T.loadGuides()).length,1);
+console.log('PASS: bókarbrot, A4/A5, leiðbeiningar, flæði langra texta, birt gögn escaped, eldri gögn varðveitt, tvítekningar og samtímis vistanir.');
+})().catch(e=>{console.error(e);process.exitCode=1});
