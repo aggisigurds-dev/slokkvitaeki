@@ -230,11 +230,11 @@
     // rúllandi þema (t.dark) — notað aðeins sem kveikja á greinanúmerinu, ekki á gegnumgangandi liti skjalsins.
     const VORUMERKI_APPELSINA = '#F07A1E';
     const gr = (n, heiti) => '<div style="margin:15px 0 7px;padding-bottom:4px;border-bottom:1px solid #cbd5e1;break-after:avoid;display:flex;align-items:baseline;gap:9px"><span style="font-size:11px;font-weight:800;letter-spacing:.03em;color:' + VORUMERKI_APPELSINA + '">' + n + '. gr.</span><span style="font-size:15px;font-weight:800;color:' + t.dark + '">' + heiti + '</span></div>';
-    const adili = (hlutverk, nafn, kt, linur) => '<div style="flex:1;min-width:0;border:1px solid #cbd5e1;border-radius:8px;padding:10px 13px">' +
+    const adili = (hlutverk, nafn, kt, linur) => '<div style="flex:1;min-width:0;border:1px solid #cbd5e1;border-radius:8px;padding:10px 13px;background:' + t.tint + '">' +
       '<div style="font-size:9.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#64748b">' + hlutverk + '</div>' +
       '<div style="font-size:14px;font-weight:800;margin-top:3px">' + eda(nafn, 150) + '</div>' +
       '<div style="font-size:11.5px;line-height:1.65;color:#334155;margin-top:2px">kt. ' + eda(kt, 90) + linur.filter(Boolean).map(x => '<br>' + esc(x)).join('') + '</div></div>';
-    const hakLina = k => { const a = !!(o.hok && o.hok[k[0]]); return '<div style="display:flex;align-items:center;gap:8px;font-size:12.5px;padding:3px 0;color:' + (a ? '#0f172a' : '#64748b') + '"><span style="flex:none;display:inline-block;width:13px;height:13px;border:1.5px solid ' + (a ? t.dark : '#94a3b8') + ';border-radius:3px;font-size:12px;line-height:12px;text-align:center;font-weight:800">' + (a ? '✓' : '&nbsp;') + '</span>' + k[1] + '</div>'; };
+    const hakLina = k => { const a = !!(o.hok && o.hok[k[0]]); return '<div style="display:flex;align-items:center;gap:8px;font-size:12.5px;padding:3px 0;color:' + (a ? t.primary : '#64748b') + '"><span style="flex:none;display:inline-block;width:13px;height:13px;border:1.5px solid ' + (a ? t.primary : '#94a3b8') + ';border-radius:3px;font-size:12px;line-height:12px;text-align:center;font-weight:800;color:' + t.primary + '">' + (a ? '✓' : '&nbsp;') + '</span>' + k[1] + '</div>'; };
     const vr = (merki, gildi) => '<tr><td style="padding:6px 10px;font-size:12px;color:#475569;border-bottom:1px solid #e2e8f0;width:46%">' + merki + '</td><td style="padding:6px 10px;font-size:12.5px;font-weight:700;border-bottom:1px solid #e2e8f0">' + gildi + '</td></tr>';
     const verd = o.verd == null ? null : Number(o.verd);
     // 10.12.2026 (Agnar: „velja hver af okkar starfsfólki er að gera samninginn og undirskriftin komi þar eins og í eldri

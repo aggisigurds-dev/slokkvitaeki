@@ -148,10 +148,12 @@
       '@media print{html,body{background:#fff}.sheet{margin:0;max-width:none;box-shadow:none;border-radius:0}.sheet-body{padding:0}.no-print{display:none!important}}</style></head><body><div class="sheet">' +
       rendaHtml + '<div class="sheet-body">' +
       '<div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid ' + primary + ';padding-bottom:10px;margin-bottom:16px">' +
-        '<div>' + head + '<div style="font-size:11px;color:#475569;margin-top:8px;line-height:1.4">' +
+        // 21.12.2026 (Agnar, rauð strikun á skjáskoti): heimilisfang/sími/kt undir lógóinu er tvítekning af
+        // VERKTAKI-kassanum rétt fyrir neðan — sleppt þegar skjalið hefur sinn eigin topBar/kassa (sjá 550).
+        '<div>' + head + (topBar ? '' : '<div style="font-size:11px;color:#475569;margin-top:8px;line-height:1.4">' +
           (b.address1 ? esc(b.address1) + (b.address2 ? ', ' + esc(b.address2) : '') + '<br>' : '') +
           (b.phone ? 'Sími ' + esc(b.phone) : '') + (b.phone && b.email ? ' · ' : '') + (b.email ? esc(b.email) : '') +
-          (b.kennitala ? '<br>kt. ' + esc(b.kennitala) : '') + '</div></div>' +
+          (b.kennitala ? '<br>kt. ' + esc(b.kennitala) : '') + '</div>') + '</div>' +
         '<div style="text-align:right"><div style="display:inline-block;background:' + primary + ';color:#fff;padding:3px 12px;border-radius:6px;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase">' + esc(titleBadge) + '</div>' +
           '<div style="font-size:11px;color:#64748b;margin-top:8px">' + esc(dateStr) + '</div></div>' +
       '</div>' + custBlock + inner +
