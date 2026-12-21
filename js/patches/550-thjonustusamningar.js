@@ -225,16 +225,16 @@
     const c = o.customer || {}, v = o.verktaki || {};
     const autt = n => '<span style="display:inline-block;min-width:' + (n || 120) + 'px;border-bottom:1px solid #334155">&nbsp;</span>';
     const eda = (s, n) => (s && String(s).trim()) ? esc(String(s).trim()) : autt(n);
-    const P = 'margin:0 0 5px;font-size:12.5px;line-height:1.4;color:#0f172a';
+    const P = 'margin:0 0 4px;font-size:12px;line-height:1.35;color:#0f172a';
     // 21.12.2026 (Agnar, „litasamsetning … línan efst og svona"): fast vörumerkis-appelsínugult (lógó-logninn), óháð
     // rúllandi þema (t.dark) — notað aðeins sem kveikja á greinanúmerinu, ekki á gegnumgangandi liti skjalsins.
     const VORUMERKI_APPELSINA = '#F07A1E';
     const gr = (n, heiti) => '<div style="margin:5px 0 2px;padding-bottom:2px;border-bottom:1px solid #cbd5e1;break-after:avoid;display:flex;align-items:baseline;gap:9px"><span style="font-size:11px;font-weight:800;letter-spacing:.03em;color:' + VORUMERKI_APPELSINA + '">' + n + '. gr.</span><span style="font-size:14px;font-weight:800;color:' + t.dark + '">' + heiti + '</span></div>';
-    const adili = (hlutverk, nafn, kt, linur) => '<div style="flex:1;min-width:0;border:1px solid #cbd5e1;border-radius:8px;padding:7px 12px;background:' + t.tint + '">' +
+    const adili = (hlutverk, nafn, kt, linur) => '<div style="flex:1;min-width:0;border:1px solid #cbd5e1;border-radius:8px;padding:6px 12px;background:' + t.tint + '">' +
       '<div style="font-size:9.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#64748b">' + hlutverk + '</div>' +
       '<div style="font-size:13.5px;font-weight:800;margin-top:2px">' + eda(nafn, 150) + '</div>' +
       '<div style="font-size:11.5px;line-height:1.5;color:#334155;margin-top:1px">kt. ' + eda(kt, 90) + linur.filter(Boolean).map(x => '<br>' + esc(x)).join('') + '</div></div>';
-    const hakLina = k => { const a = !!(o.hok && o.hok[k[0]]); return '<div style="display:flex;align-items:center;gap:8px;font-size:12.5px;padding:2px 0;color:' + (a ? t.primary : '#64748b') + '"><span style="flex:none;display:inline-block;width:13px;height:13px;border:1.5px solid ' + (a ? t.primary : '#94a3b8') + ';border-radius:3px;font-size:12px;line-height:12px;text-align:center;font-weight:800;color:' + t.primary + '">' + (a ? '✓' : '&nbsp;') + '</span>' + k[1] + '</div>'; };
+    const hakLina = k => { const a = !!(o.hok && o.hok[k[0]]); return '<div style="display:flex;align-items:center;gap:8px;font-size:12px;padding:1px 0;color:' + (a ? t.primary : '#64748b') + '"><span style="flex:none;display:inline-block;width:13px;height:13px;border:1.5px solid ' + (a ? t.primary : '#94a3b8') + ';border-radius:3px;font-size:12px;line-height:12px;text-align:center;font-weight:800;color:' + t.primary + '">' + (a ? '✓' : '&nbsp;') + '</span>' + k[1] + '</div>'; };
     const vr = (merki, gildi) => '<tr><td style="padding:6px 10px;font-size:12px;color:#475569;border-bottom:1px solid #e2e8f0;width:46%">' + merki + '</td><td style="padding:6px 10px;font-size:12.5px;font-weight:700;border-bottom:1px solid #e2e8f0">' + gildi + '</td></tr>';
     const verd = o.verd == null ? null : Number(o.verd);
     // 10.12.2026 (Agnar: „velja hver af okkar starfsfólki er að gera samninginn og undirskriftin komi þar eins og í eldri
@@ -258,21 +258,21 @@
     // sjónræna flokki og %-kortin). Kort: lítill ferningur per %-flokk, eða breiðari kassi fyrir tímavinnu-taxta
     // (stigleiðslur/sprinkler, sem eru UTAN afsláttarhópsins — aldrei prósenta, aldrei í sama kassa og %-kortin).
     const fastirBorði = f => !f ? '' : '<div style="border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;margin:3px 0 5px">' +
-      '<div style="display:flex;justify-content:space-between;align-items:baseline;padding:4px 12px;background:#f8fafc;font-size:11px;font-weight:700">' +
+      '<div style="display:flex;justify-content:space-between;align-items:baseline;padding:3px 12px;background:#f8fafc;font-size:11px;font-weight:700">' +
       '<span>Fastir liðir</span><span style="font-weight:600;color:#64748b">' + esc(f.kjor) + '</span></div>' +
-      '<div style="display:flex;flex-wrap:wrap">' + f.linur.map((l, i) => '<div style="flex:1 1 30%;display:flex;justify-content:space-between;gap:8px;padding:5px 12px;font-size:11.5px;' + (i ? 'border-left:1px solid #e2e8f0' : '') + '"><span>' + esc(l[0]) + '</span><b style="white-space:nowrap">' + esc(l[1]) + ' kr.</b></div>').join('') + '</div></div>';
+      '<div style="display:flex;flex-wrap:wrap">' + f.linur.map((l, i) => '<div style="flex:1 1 30%;display:flex;justify-content:space-between;gap:8px;padding:3px 12px;font-size:11px;' + (i ? 'border-left:1px solid #e2e8f0' : '') + '"><span>' + esc(l[0]) + '</span><b style="white-space:nowrap">' + esc(l[1]) + ' kr.</b></div>').join('') + '</div></div>';
     const kjorKassi = k => k.tegund === 'timi'
-      ? '<div style="flex:1 1 170px;min-width:160px;background:' + t.dark + ';color:#fff;border-radius:7px;padding:6px 10px">' +
+      ? '<div style="flex:1 1 170px;min-width:160px;background:' + t.dark + ';color:#fff;border-radius:7px;padding:5px 10px">' +
         '<div style="font-size:9px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;opacity:.75">' + esc(k.heiti) + '</div>' +
-        '<div style="font-size:10.5px;margin-top:2px;line-height:1.4">Dagvinna ' + esc(k.dagvinna) + ' kr · Yfirvinna ' + esc(k.yfirvinna) + ' kr · Akstur ' + esc(k.akstur) + ' kr</div>' +
+        '<div style="font-size:10px;margin-top:1px;line-height:1.35">Dagvinna ' + esc(k.dagvinna) + ' kr · Yfirvinna ' + esc(k.yfirvinna) + ' kr · Akstur ' + esc(k.akstur) + ' kr</div>' +
         '<div style="font-size:8.5px;opacity:.65">tímavinna, ekki í afsláttarhópi</div></div>'
-      : '<div style="flex:1 1 84px;min-width:84px;background:' + t.dark + ';color:#fff;border-radius:7px;padding:6px 8px;text-align:center">' +
+      : '<div style="flex:1 1 84px;min-width:84px;background:' + t.dark + ';color:#fff;border-radius:7px;padding:5px 8px;text-align:center">' +
         '<div style="font-size:8.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;opacity:.8">' + esc(k.heiti) + '</div>' +
         '<div style="font-size:17px;font-weight:800;line-height:1.2">' + esc(k.pct) + '%</div>' +
         '<div style="font-size:8.5px;opacity:.75">afsláttur' + (k.extra ? ' ' + esc(k.extra) : '') + '</div></div>';
     const kjorKassar = kort => !kort.length ? '' : '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:1px 0 4px">' + kort.map(kjorKassi).join('') + '</div>';
     const kjorRodir = rodir => !rodir.length ? '' : '<div style="border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;margin-bottom:6px">' +
-      rodir.map((r, i) => '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:4px 12px;font-size:11.5px;' + (i ? 'border-top:1px solid #e2e8f0' : '') + (i % 2 ? ';background:#f8fafc' : '') + '"><b>' + esc(r.heiti) + '</b><span style="color:#64748b;flex:1;text-align:right">' + esc(r.kjor) + '</span><b style="white-space:nowrap;min-width:78px;text-align:right">' + esc(r.verd) + ' kr.</b></div>').join('') + '</div>';
+      rodir.map((r, i) => '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 12px;font-size:11px;' + (i ? 'border-top:1px solid #e2e8f0' : '') + (i % 2 ? ';background:#f8fafc' : '') + '"><b>' + esc(r.heiti) + '</b><span style="color:#64748b;flex:1;text-align:right">' + esc(r.kjor) + '</span><b style="white-space:nowrap;min-width:78px;text-align:right">' + esc(r.verd) + ' kr.</b></div>').join('') + '</div>';
     const fastir = vs ? vs.hopar.filter(g => /^fast/i.test(g.heiti)) : [];
     const verdTofl = vs ? vs.hopar.filter(g => !/^fast/i.test(g.heiti)) : [];
     const vidauki = !vs ? '' : '<div style="break-before:page;page-break-before:always;padding-top:2px;margin-top:30px">' +
@@ -291,7 +291,7 @@
       '</div>' +
       gr(1, 'Umfang') +
       '<p style="' + P + '">' + esc(v.nafn || K.verktaki) + ' og ' + eda(c.nafn, 160) + ' gera með sér þjónustusamning þess efnis að verktaki ' + esc(o.umfang || K.umfang) + (o.stadur ? ' Þjónustustaður: <b>' + esc(o.stadur) + '</b>.' : '') + '</p>' +
-      '<div style="margin:4px 0 2px;font-size:12px;font-weight:700">Umsjón með:</div><div style="display:grid;grid-template-columns:1fr 1fr 1fr;column-gap:18px">' + HOK.map(hakLina).join('') + '</div>' +
+      '<div style="margin:2px 0 1px;font-size:12px;font-weight:700">Umsjón með:</div><div style="display:grid;grid-template-columns:1fr 1fr 1fr;column-gap:18px">' + HOK.map(hakLina).join('') + '</div>' +
       (o.annad ? '<p style="' + P + ';margin-top:6px">Annað: ' + esc(o.annad) + '</p>' : '') +
       // 08.12.2026 (Agnar): 2. gr. má sleppa (hak í forminu) — greinarnar á eftir færast þá upp um eitt númer.
       (o.an_2gr ? '' : gr(2, 'Skoðun og verð') +
