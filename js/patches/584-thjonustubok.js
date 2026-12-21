@@ -7,9 +7,9 @@
 'use strict';
 if (window.Thjonustubok) return;
 const KERFI = {
- brunakerfi:{kerfi:'brunavidvorunarkerfi',heiti:'Brunakerfi',prentHeiti:'Brunaviðvörunarkerfi',stutt:'brunakerfi',bunadur:[['Reyksogskerfi',''],['Slökkvikerfi',''],['Spennugjafar','']]},
- slokkvikerfi:{kerfi:'slokkvikerfi_eldhus',heiti:'Slökkvikerfi',prentHeiti:'Slökkvikerfi',stutt:'slökkvikerfi',bunadur:[]},
- udakerfi:{kerfi:'vatnsudakerfi',heiti:'Úðakerfi',prentHeiti:'Úðakerfi',stutt:'úðakerfi',bunadur:[]}
+ brunakerfi:{kerfi:'brunavidvorunarkerfi',heiti:'Brunakerfi',prentHeiti:'Brunaviðvörunarkerfi',stutt:'brunakerfi',neydarsimi:'850 5083',bunadur:[['Reyksogskerfi',''],['Slökkvikerfi',''],['Spennugjafar','']]},
+ slokkvikerfi:{kerfi:'slokkvikerfi_eldhus',heiti:'Slökkvikerfi',prentHeiti:'Slökkvikerfi',stutt:'slökkvikerfi',neydarsimi:'850 1780',bunadur:[]},
+ udakerfi:{kerfi:'vatnsudakerfi',heiti:'Úðakerfi',prentHeiti:'Úðakerfi',stutt:'úðakerfi',neydarsimi:'850 1780',bunadur:[]}
 };
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const SB=()=>window.DB?.sb;
@@ -26,7 +26,10 @@ const fail=(kind,e)=>{console.error('[584]',kind,e);try{window.logProblem?.('thj
 const db=()=>{const s=SB();if(!s)throw new Error('Gagnagrunnur ekki tengdur. Endurhladdu síðuna.');return s};
 const get=r=>{if(r.error)throw r.error;return r.data};
 const logoURL=()=>new URL('/img/brunaholf-logo.png',window.location.origin).href;
-const phone='565 4080',emergency='860 8087';
+const phone='565 4080';
+// Official emergency contact follows the system type, not stored print defaults.
+const emergencyFor=teg=>KERFI[teg].neydarsimi;
+const phoneDigits=s=>String(s??'').replace(/\D/g,'');
 const baseFormat={size:'a5',flip:'long',info:false,blank:24};
 function format(ku){
  const f=ku._prent||{};
@@ -82,7 +85,9 @@ async function saveBook(st){
  st.dirty=false;
 }
 function makeState(g,teg){
- const ku={thjonustuadili:'Slökkvitæki ehf.',simi1:phone,simi2:emergency,fjargaesla:'',stadur_kerfis:g.company.heimilisfang||'',stodvar:[],annar_bunadur:[],adrar_upplysingar:'',...clone(g.bok.kerfisupplysingar||{})};
+ const ku={thjonustuadili:'Slökkvitæki ehf.',simi1:phone,simi2:emergencyFor(teg),fjargaesla:'',stadur_kerfis:g.company.heimilisfang||'',stodvar:[],annar_bunadur:[],adrar_upplysingar:'',...clone(g.bok.kerfisupplysingar||{})};
+ // Refresh the former default on old books, without discarding a separately entered contact.
+ if(!nonempty(ku.simi2)||phoneDigits(ku.simi2)==='8608087')ku.simi2=emergencyFor(teg);
  ku.stodvar=arr(ku.stodvar).map(s=>({...s,slaufur:s.slaufur??s.fjoldi_slaufa??''}));ku.annar_bunadur=arr(ku.annar_bunadur);
  return {teg,company:g.company,bok:g.bok,ku,fmt:format(ku),selected:guideSelection(ku),rows:g.rows.map(r=>({...r,_changed:false})),removed:new Set(),dirty:false,tab:'book',previewMode:'book',previewIndex:0,library:null,guideDraft:null,guideEdit:null,guideDirty:false,saving:false};
 }
@@ -97,13 +102,13 @@ function wrapText(s,w){
  });
 }
 const soft=(a)=>a.map(esc).join('<br>');
-const cover=(st,K)=>'<div class="cover-top"><img class="cover-logo" src="'+esc(logoURL())+'" alt="Brunahólf · Slökkvitæki ehf."></div><div class="cover-dark"><div class="cover-title">ÞJÓNUSTUBÓK</div><div class="cover-sub">'+esc(K.prentHeiti)+'</div><div class="orange-rule"></div><div class="cover-address"><b>Heimilisfang</b><div>'+esc(st.ku.stadur_kerfis||st.company.heimilisfang||'')+'</div></div><div class="cover-contact"><div><small>Sími Brunahólfs</small><strong>'+phone+'</strong></div><div><small>Neyðarnúmer</small><strong>'+emergency+'</strong></div></div><div class="cover-site">brunaholf.is</div></div>';
+const cover=(st,K)=>'<div class="cover-top"><img class="cover-logo" src="'+esc(logoURL())+'" alt="Brunahólf · Slökkvitæki ehf."></div><div class="cover-dark"><div class="cover-title">ÞJÓNUSTUBÓK</div><div class="cover-sub">'+esc(K.prentHeiti)+'</div><div class="orange-rule"></div><div class="cover-address"><b>Heimilisfang</b><div>'+esc(st.ku.stadur_kerfis||st.company.heimilisfang||'')+'</div></div><div class="cover-contact"><div><small>Sími Brunahólfs</small><strong>'+phone+'</strong></div><div><small>Neyðarnúmer</small><strong>'+emergencyFor(st.teg)+'</strong></div></div><div class="cover-site">brunaholf.is</div></div>';
 function innerPage(title,body){return '<img class="inner-logo" src="'+esc(logoURL())+'" alt="Brunahólf"><h1>'+esc(title)+'</h1><div class="orange-rule"></div>'+body}
 const table=(headers,rows,klass='')=>'<table class="'+klass+'"><thead><tr>'+headers.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
 function makePages(st){
  const K=KERFI[st.teg],small=st.fmt.size==='a5',pages=[{kind:'cover',html:cover(st,K)}];
  if(st.fmt.info){
-   const info=[['Fyrirtæki',st.company.nafn],['Kennitala',st.company.kennitala],['Heimilisfang',st.ku.stadur_kerfis||st.company.heimilisfang],['Þjónustuaðili',st.ku.thjonustuadili],['Sími',st.ku.simi1],['Neyðarsími',st.ku.simi2],['Fjargæsla',st.ku.fjargaesla],...arr(st.ku.stodvar).filter(x=>['stjornstod','slaufur','model','stadsetning'].some(k=>nonempty(x[k]))).map(x=>['Stöð '+(x.nr||''),[x.stjornstod,x.model,x.slaufur?'Slaufur: '+x.slaufur:'',x.stadsetning].filter(nonempty).join(' · ')]),...arr(st.ku.annar_bunadur).filter(x=>nonempty(x.tegund)||nonempty(x.fjoldi)||nonempty(x.ath)).map(x=>[x.tegund,[x.fjoldi,x.ath].filter(nonempty).join(' · ')]),['Aðrar upplýsingar',st.ku.adrar_upplysingar]].filter(x=>nonempty(x[1]));
+   const info=[['Fyrirtæki',st.company.nafn],['Kennitala',st.company.kennitala],['Heimilisfang',st.ku.stadur_kerfis||st.company.heimilisfang],['Þjónustuaðili',st.ku.thjonustuadili],['Sími',st.ku.simi1],['Neyðarsími',emergencyFor(st.teg)],...(nonempty(st.ku.simi2)&&phoneDigits(st.ku.simi2)!==phoneDigits(emergencyFor(st.teg))?[['Aukasími',st.ku.simi2]]:[]),['Fjargæsla',st.ku.fjargaesla],...arr(st.ku.stodvar).filter(x=>['stjornstod','slaufur','model','stadsetning'].some(k=>nonempty(x[k]))).map(x=>['Stöð '+(x.nr||''),[x.stjornstod,x.model,x.slaufur?'Slaufur: '+x.slaufur:'',x.stadsetning].filter(nonempty).join(' · ')]),...arr(st.ku.annar_bunadur).filter(x=>nonempty(x.tegund)||nonempty(x.fjoldi)||nonempty(x.ath)).map(x=>[x.tegund,[x.fjoldi,x.ath].filter(nonempty).join(' · ')]),['Aðrar upplýsingar',st.ku.adrar_upplysingar]].filter(x=>nonempty(x[1]));
    const lines=info.flatMap(([k,v])=>wrapText(v,small?47:67).map((l,i)=>[i?'':k,l]));
    for(const c of chunks(lines,small?24:34))pages.push({kind:'info',html:innerPage('Kerfisupplýsingar',table(['Atriði','Upplýsingar'],c.map(r=>r.map(esc)),'info-table'))});
  }
@@ -122,7 +127,7 @@ function makePages(st){
  const target=Math.max(st.fmt.blank,logLines.length+1,rowsPer);
  while(logLines.length<target||logLines.length%rowsPer)logLines.push(['','','']);
  for(const c of chunks(logLines,rowsPer))pages.push({kind:'log',html:innerPage('Þjónustu- og atvikaskrá',table(['Dags.','Viðvörun / þjónusta','Kvittun'],c,'log-table'))});
- const note=()=>({kind:'notes',html:innerPage('Athugasemdir','<div class="note-lines">'+Array.from({length:small?12:18},()=>'<div></div>').join('')+'</div><div class="note-contact"><b>Brunahólf – '+esc(K.stutt)+'sþjónusta</b><div><span>Sími <strong>'+phone+'</strong></span><span>Neyðarnúmer <strong>'+emergency+'</strong></span></div></div>')});
+ const note=()=>({kind:'notes',html:innerPage('Athugasemdir','<div class="note-lines">'+Array.from({length:small?12:18},()=>'<div></div>').join('')+'</div><div class="note-contact"><b>Brunahólf – '+esc(K.stutt)+'sþjónusta</b><div><span>Sími <strong>'+phone+'</strong></span><span>Neyðarnúmer <strong>'+emergencyFor(st.teg)+'</strong></span></div></div>')});
  if(st.fmt.size!=='a4flat')while((pages.length+1)%4)pages.push(note());
  pages.push(note());return pages;
 }
@@ -236,13 +241,13 @@ const CSS=`
  function bookPanel(st){
    return '<div class="section"><h2>Prentform</h2>'+cardsFormat(st)+'<div class="hint" style="margin-top:10px">'+(st.fmt.size==='a5'?'A5 lokuð · A4 liggjandi, tvíhliða.':'a4'===st.fmt.size?'A4 lokuð · A3 liggjandi, tvíhliða.':'A4 standandi, venjuleg skjöl.')+'</div>'+
     (st.fmt.size==='a4flat'?'':'<span class="muted">Snúningur við tvíhliða prentun</span><div class="row" style="margin:6px 0 0">'+['long','short'].map(k=>'<button class="pill '+(st.fmt.flip===k?'on':'')+'" data-flip="'+k+'">'+(k==='long'?'Langri brún':'Styttri brún')+'</button>').join('')+'</div>')+'</div>'+
-    '<div class="section"><h2>Forsíða</h2><div class="summary"><b>'+esc(st.company.nafn)+'</b><br>'+esc(st.company.kennitala||'')+'</div><div style="height:10px"></div>'+field('Heimilisfang á bók','stadur_kerfis',st.ku.stadur_kerfis)+'<div class="two"><div class="summary"><span class="muted">Sími Brunahólfs</span><br><b>'+phone+'</b></div><div class="summary"><span class="muted">Neyðarnúmer þjónustu</span><br><b>'+emergency+'</b></div></div></div>'+
+    '<div class="section"><h2>Forsíða</h2><div class="summary"><b>'+esc(st.company.nafn)+'</b><br>'+esc(st.company.kennitala||'')+'</div><div style="height:10px"></div>'+field('Heimilisfang á bók','stadur_kerfis',st.ku.stadur_kerfis)+'<div class="two"><div class="summary"><span class="muted">Sími Brunahólfs</span><br><b>'+phone+'</b></div><div class="summary"><span class="muted">Neyðarnúmer þjónustu</span><br><b>'+emergencyFor(st.teg)+'</b></div></div></div>'+
     '<div class="section"><h2>Innihald bókar</h2><label class="opt"><input type="checkbox" data-info '+(st.fmt.info?'checked':'')+'> Kerfisupplýsingar í prentuðu bókinni</label><div class="row"><label class="field grow">Skráningarlínur að lágmarki<select data-blank>'+[12,24,36].map(n=>'<option '+(st.fmt.blank===n?'selected':'')+' value="'+n+'">'+n+' línur</option>').join('')+'</select></label></div><div class="summary"><b>'+st.selected.length+' leiðbeining'+(st.selected.length===1?'':'ar')+'</b> valdar <span class="muted">· bæta við í flipanum Leiðbeiningar</span></div></div>';
  }
  function rowTable(type,rows,columns){
    return '<div class="tablewrap"><table class="edit-table"><thead><tr>'+columns.map(k=>'<th>'+esc(k[1])+'</th>').join('')+'<th></th></tr></thead><tbody>'+rows.map((r,i)=>'<tr data-index="'+i+'">'+columns.map(([key,label,t])=>'<td>'+(t==='textarea'?'<textarea rows="2" data-row="'+type+'" data-key="'+key+'" aria-label="'+esc(label)+'">'+esc(r[key])+'</textarea>':'<input data-row="'+type+'" data-key="'+key+'" aria-label="'+esc(label)+'" type="'+(t||'text')+'" value="'+esc(r[key]??'')+'">')+'</td>').join('')+'<td>'+btn('×','remove-'+type,'btn danger iconbtn','data-index="'+i+'" aria-label="Fjarlægja línu"')+'</td></tr>').join('')+'</tbody></table></div>';
  }
- function systemPanel(st){const k=st.ku;return '<div class="section"><h2>Upplýsingar um kerfið</h2><div class="two">'+field('Þjónustuaðili','thjonustuadili',k.thjonustuadili)+field('Fjargæsla','fjargaesla',k.fjargaesla)+field('Sími','simi1',k.simi1)+field('Sími 2','simi2',k.simi2)+'</div></div><div class="section"><div class="row"><h2 class="grow">Stöðvar / kerfi</h2>'+btn('+ Stöð','add-stodvar','btn sm')+'</div>'+rowTable('stodvar',k.stodvar,[['nr','Nr.'],['stjornstod','Stjórnstöð'],['slaufur','Slaufur'],['model','Model'],['stadsetning','Staðsetning']])+'</div><div class="section"><div class="row"><h2 class="grow">Annar búnaður</h2>'+btn('+ Búnaður','add-annar_bunadur','btn sm')+'</div>'+rowTable('annar_bunadur',k.annar_bunadur,[['tegund','Tegund'],['fjoldi','Fjöldi'],['ath','Athugasemdir']])+area('Aðrar upplýsingar','adrar_upplysingar',k.adrar_upplysingar)+'</div>'}
+ function systemPanel(st){const k=st.ku;return '<div class="section"><h2>Upplýsingar um kerfið</h2><div class="two">'+field('Þjónustuaðili','thjonustuadili',k.thjonustuadili)+field('Fjargæsla','fjargaesla',k.fjargaesla)+field('Sími','simi1',k.simi1)+field('Sími 2 / aukasími','simi2',k.simi2)+'</div></div><div class="section"><div class="row"><h2 class="grow">Stöðvar / kerfi</h2>'+btn('+ Stöð','add-stodvar','btn sm')+'</div>'+rowTable('stodvar',k.stodvar,[['nr','Nr.'],['stjornstod','Stjórnstöð'],['slaufur','Slaufur'],['model','Model'],['stadsetning','Staðsetning']])+'</div><div class="section"><div class="row"><h2 class="grow">Annar búnaður</h2>'+btn('+ Búnaður','add-annar_bunadur','btn sm')+'</div>'+rowTable('annar_bunadur',k.annar_bunadur,[['tegund','Tegund'],['fjoldi','Fjöldi'],['ath','Athugasemdir']])+area('Aðrar upplýsingar','adrar_upplysingar',k.adrar_upplysingar)+'</div>'}
  function logPanel(st){return '<div class="section"><div class="row"><h2 class="grow">Þjónustu- og atvikaskrá</h2>'+btn('+ Færsla','add-rows','btn primary sm')+'</div><p class="hint">Skráðar færslur fylgja bókinni. Auðar prentlínur eru sjálfvirkar og vistast ekki sem atvik.</p>'+rowTable('rows',st.rows,[['dags','Dags.','date'],['lysing','Viðvörun / þjónusta','textarea'],['kvittun','Kvittun']])+(st.rows.length?'':'<div class="empty">Engar færslur skráðar.</div>')+'</div>'}
  function guideForm(ctx){
    const g=ctx.guideDraft;
