@@ -4,7 +4,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const source=fs.readFileSync(process.argv[2]||path.join(__dirname,'../js/patches/584-thjonustubok.js'),'utf8');
 const fakeDoc={getElementById:()=>true,addEventListener:()=>{}};
 const sandbox={window:{location:{origin:'https://example.invalid'}},document:fakeDoc,URL,Date,console:{log(){},error(){}}};
-const inject=' window.__test584={makePages,impose,printHtml,makeState,saveBook,loadBook,loadGuides,saveGuide,realRows,format,guideSelection,bookPanel};';
+const inject=' window.__test584={makePages,impose,printHtml,makeState,saveBook,loadBook,loadGuides,saveGuide,realRows,format,guideSelection,bookPanel,guidePages,guideWrap};';
 vm.createContext(sandbox);vm.runInContext(source.replace(' entryStyle();',inject+' entryStyle();'),sandbox);
 const T=sandbox.window.__test584;assert(T,'test hooks');
 const company={id:19,nafn:'Prófun <script>alert(1)</script>',heimilisfang:'Prófunargata 1',kennitala:'000000-0000'};
@@ -34,6 +34,10 @@ for(const [teg,expected,other] of [['brunakerfi','850 5083','850 1780'],['slokkv
   }
 }
 
+// Typography preserves source text, explicit emphasis, bullets and untrusted strings.
+const styled=T.guidePages({stodvargerd:'Prófun',virkja_hnappa:'**Áhersla** og Enter',vidbrogd_eld:'• Prófun <script>texti</script> ESC',vidbrogd_bilun:'• Annað atriði',heimild:'Prófunarheimild'},true).join('');
+assert(styled.includes('guide-section fire'));assert(styled.includes('guide-section fault'));assert(styled.includes('guide-bullet'));assert(styled.includes('guide-key">Áhersla</strong>'));assert(styled.includes('guide-key">Enter</strong>'));assert(styled.includes('guide-key">ESC</strong>'));assert(styled.includes('&lt;script&gt;'));assert(!styled.includes('<script>'));
+const longStyled=T.guidePages({virkja_hnappa:('**Áhersla** prófun '.repeat(400))+'LOK-LEIÐBEINING',heimild:'Heimild prófunar'},true);assert(longStyled.length>2);assert(longStyled.join('').includes('LOK-LEIÐBEINING'));assert(longStyled.slice(1).some(x=>x.includes('framhald')));
 s.fmt.flip='short';assert.equal(T.impose(p,s.fmt)[1].rot,false);s.fmt.size='a4';assert(T.printHtml(s,T.makePages(s),T.impose(T.makePages(s),s.fmt)).includes('A3 landscape'));s.fmt.size='a4flat';assert.equal(T.impose(T.makePages(s),s.fmt)[0].items.length,1);
 s.fmt.size='a5';s.fmt.info=true;s.ku.stodvar=[{model:'Model A',nr:'1',stadsetning:'Inngangur'}];s.selected=[{stodvargerd:'Model A',framleidandi:'Prófun A',heimild:'Prófunarheimild A',virkja_hnappa:'X '.repeat(300),vidbrogd_eld:'Lokaorð G1'},{stodvargerd:'Model B',framleidandi:'Prófun B',heimild:'Prófunarheimild B',vidbrogd_bilun:'Lokaorð G2'}];s.rows=[{id:1,dags:'2026-12-21',lysing:'Langur texti '.repeat(100)+'END-ATVIK',kvittun:'Prófun'}];
 p=T.makePages(s);sheets=T.impose(p,s.fmt);assert.equal(p.length%4,0);assert(sheets.flatMap(x=>x.items).length===p.length);assert.equal(new Set(sheets.flatMap(x=>x.items.map(y=>y.n))).size,p.length);
@@ -50,3 +54,4 @@ await assert.rejects(()=>T.saveGuide({stodvargerd:'A',virkja_hnappa:'Texti'},nul
 const guide=await T.saveGuide({stodvargerd:'A',heimild:'Skjal',virkja_hnappa:'Prófun'},null);assert(guide.id);assert.equal((await T.loadGuides()).length,1);
 console.log('PASS: bókarbrot, A4/A5, leiðbeiningar, flæði langra texta, birt gögn escaped, eldri gögn varðveitt, tvítekningar og samtímis vistanir.');
 })().catch(e=>{console.error(e);process.exitCode=1});
+
