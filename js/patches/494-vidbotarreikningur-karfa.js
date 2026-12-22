@@ -303,7 +303,7 @@
       '</div>';
     document.body.appendChild(ov);
     ov.addEventListener('click', e => { if (e.target === ov) haetta(); });
-    ov.querySelector('#_vbk-newwork').addEventListener('click',()=>{if(!ST.callout)return;ST.callout.preset=null;ov.querySelector('#_vbk-preset-banner').hidden=true;ov.querySelector('#_vbk-workdate').readOnly=false;ov.querySelector('#_vbk-worktext').value='';ov.querySelector('#_vbk-worker').value='';ov.querySelector('#_vbk-worktext').focus()});
+    ov.querySelector('#_vbk-newwork').addEventListener('click',()=>{if(!ST.callout)return;ST.callout.preset=null;ov.querySelector('#_vbk-preset-banner').hidden=true;ov.querySelector('#_vbk-workdate').readOnly=false;ov.querySelector('#_vbk-worktext').value='';ov.querySelector('#_vbk-worker').value='';ST.lines.forEach(l=>{if(/^vinna pr\.? klst\.?$/i.test(l.desc))l.qty=1});teiknaKorfu();ov.querySelector('#_vbk-worktext').focus()});
     ov.querySelector('#_vbk-loka').addEventListener('click', haetta);
     ov.querySelector('#_vbk-haetta').addEventListener('click', haetta);
     ov.querySelector('#_vbk-vista').addEventListener('click', forskoda);
@@ -442,7 +442,7 @@
         '<div class="_vbk-kb">' +
           '<div class="_vbk-pcust"><div><span class="_vbk-merki">Greiðandi</span><b>' + esc(ST.co.nafn || '') + '</b><span class="_vbk-hint">kt. ' + esc(ST.co.kennitala || '—') + '</span></div>' +
             '<div><span class="_vbk-merki">Greiðslumáti</span><b>Reikningur (krafa í heimabanka)</b><span class="_vbk-hint">sendist úr Kröfu yfirliti — ekkert fer núna</span></div>' +
-            '<div><span class="_vbk-merki">Tengist</span><b>Brunakerfisskoðun ' + esc(ST.year) + '</b><span class="_vbk-hint">sjálfstæður reikningur, ekki skoðunarreikningur ársins</span></div></div>' +
+            '<div><span class="_vbk-merki">Tengist</span><b>'+(ST.callout?'Brunakerfi · útkall ':'Brunakerfisskoðun ') + esc(ST.year) + '</b><span class="_vbk-hint">sjálfstæður reikningur, ekki skoðunarreikningur ársins</span></div></div>' +
           '<div class="_vbk-tbl"><div class="_vbk-th _vbk-pth"><span>Lýsing á reikningi</span><span>Magn</span><span>Ein.verð án vsk</span><span>Vsk</span><span>Samtals m. vsk</span></div>' +
             linur.map(l => '<div class="_vbk-tr _vbk-ptr"><span class="_vbk-pdesc">' + esc(l.desc) + '</span><span class="_vbk-sum">' + esc(l.qty) + '</span><span class="_vbk-sum">' + fmtKr(l.unit_price_ex_vat) + '</span><span class="_vbk-sum">' + esc(l.vsk_pct) + ' %</span><span class="_vbk-sum">' + fmtKr(l.qty * l.unit_price_ex_vat * (1 + l.vsk_pct / 100)) + '</span></div>').join('') +
           '</div>' +
@@ -469,6 +469,7 @@
     ST.coId = +coId || null; ST.co = opts.co || null; ST.year = opts.year || new Date().getFullYear();
     ST.lines = []; ST.pct = 0; ST.note = ''; ST.tier = null; ST.busy = false; ST.leit = ''; ST.prev = false;
     ST.callout=opts.mode==='utkall'?{preset:opts.preset||null,report:opts.report||null,onReport:opts.onReport}:null;
+    if(ST.callout)ST.busy=true; // fresh company/discount must load before a prefilled basket can be submitted
     ov.querySelector('#_vbk-callout').hidden=!ST.callout;
     ov.querySelector('#_vbk-title').textContent=ST.callout?'Útkall / aukaverk · Brunakerfi':'Viðbótarreikningur';
     ov.querySelector('#_vbk-modehint').textContent=ST.callout?'Sérstakur brunakerfisreikningur og færslu í þjónustubók. Engin krafa sendist núna.':'Sjálfstæður reikningur fyrir það sem gleymdist eða seldist í leiðinni — skoðunarreikningur ársins er ósnertur. Verður til sem ÓSEND drög í Kröfu yfirliti; þú sendir hann þaðan.';
@@ -494,7 +495,7 @@
     teiknaVerdlista(); teiknaKorfu();
     // félagið: nafn, kt, greiðandi, afsláttur, afsláttarhópur — lesið FERSKT af þjóni (aldrei sala án kennitölu úr gömlu minni)
     const sb = SB();
-    if (!sb || !ST.coId) { ov.querySelector('#_vbk-st').textContent = 'Engin gagnagrunnstenging — ekki hægt að vista.'; ov.querySelector('#_vbk-vista').disabled = true; return; }
+    if (!sb || !ST.coId) { ST.busy=false; ov.querySelector('#_vbk-st').textContent = 'Engin gagnagrunnstenging — ekki hægt að vista.'; ov.querySelector('#_vbk-vista').disabled = true; return; }
     try {
       const cr = await sb.from('fyrirtaeki').select('id,nafn,kennitala,customer_base_id,afslattur_pct,discount_tier_id').eq('id', ST.coId).maybeSingle();
       if (cr.error) throw cr.error;
@@ -510,9 +511,9 @@
       }
       ov.querySelector('#_vbk-st').textContent = (ST.co.kennitala ? 'Kt. ' + ST.co.kennitala : 'Engin kennitala skráð') +
         (ST.pct > 0 ? ' · ' + fmtPct(ST.pct) + ' % afsláttur félagsins' : '') + (ST.tier ? ' · afsláttarhópur ' + (ST.tier.nafn || ST.tier.name || ST.tier.id) : '');
-      samtolur();
+      ST.busy=false; samtolur();
     } catch (e) {
-      skra('vidbotkarfa_fyrirtaeki_brast', 'co ' + ST.coId + ': ' + String((e && e.message) || e).slice(0, 120));
+      ST.busy=false; skra('vidbotkarfa_fyrirtaeki_brast', 'co ' + ST.coId + ': ' + String((e && e.message) || e).slice(0, 120));
       ov.querySelector('#_vbk-st').textContent = 'Gat ekki lesið félagið: ' + ((e && e.message) || e) + ' — ekki hægt að vista.';
       ST.co = null; samtolur(); ov.querySelector('#_vbk-vista').disabled = true;
     }
