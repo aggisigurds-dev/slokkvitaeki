@@ -92,6 +92,7 @@
     '.tkb-rk td:first-child{font-family:inherit;color:#475569}.tkb-rk td.tkb-u{font-weight:700;color:#0f766e}.tkb-rk td.tkb-om{color:#b45309;font-family:inherit}.tkb-rk tr.tkb-nu td{background:rgba(15,118,110,.07)}' +
     '.tkb-rk td sup{color:#b45309;font-weight:700}.tkb-rk .tkb-ne{color:#b91c1c}' +
     '.tkb-rk-l{font-size:11px;color:#334155;margin:2px 0}.tkb-rk-l b{color:#0f172a}.tkb-rk-l a{color:#2f5fe0;cursor:pointer;text-decoration:underline}.tkb-rk-l .tkb-i{cursor:help;color:#64748b}' +
+    '.tkb-fl i.tkb-anvsk{font-style:normal;font-weight:600;opacity:.9;overflow:visible;text-overflow:clip}' +
     '@media (max-width:600px){.tkb-fel{flex-basis:100%}.tkb-form{margin-left:0}.tkb-fl{max-width:none}.tkb-rk-fel section{flex-basis:100%}}';
   function stilar() {
     if (document.getElementById('tkb-css')) return;
@@ -105,7 +106,10 @@
   function au(n, sub) { return n == null ? sub : 'án vsk ' + mkr(n) + (sub ? ' · ' + sub : ''); }
   function fl(lbl, val, sub, cls, attr, flagg) {
     if (val === 'ómælt' && !/tkb-omaelt/.test(cls || '')) cls = (cls ? cls + ' ' : '') + 'tkb-omaelt';
-    return '<div class="tkb-fl' + (cls ? ' ' + cls : '') + '"' + (attr || '') + '><b title="' + esc(lbl) + '">' + esc(lbl) + '</b><span>' + esc(val) + '</span>' + (sub ? '<i title="' + esc(sub) + '">' + esc(sub) + '</i>' : '') +
+    // „án vsk …“ (úr au()) fær eigin línu svo hún klippist aldrei af með ellipsu
+    var anv = '';
+    if (sub && /^án vsk /.test(sub)) { var ix = sub.indexOf(' · '); anv = ix < 0 ? sub : sub.slice(0, ix); sub = ix < 0 ? '' : sub.slice(ix + 3); }
+    return '<div class="tkb-fl' + (cls ? ' ' + cls : '') + '"' + (attr || '') + '><b title="' + esc(lbl) + '">' + esc(lbl) + '</b><span>' + esc(val) + '</span>' + (anv ? '<i class="tkb-anvsk">' + esc(anv) + '</i>' : '') + (sub ? '<i title="' + esc(sub) + '">' + esc(sub) + '</i>' : '') +
       (flagg ? '<i class="tkb-flagg" title="' + esc(flagg) + '">' + esc(flagg) + '</i>' : '') + '</div>';
   }
   // Tæki: „yfirf. 412 · hlaðin 88 · ný 12“ (núll sleppt, allt núll → „engin tæki“)
