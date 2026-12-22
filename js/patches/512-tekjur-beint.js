@@ -145,7 +145,10 @@
     // CO₂ (25.11.2026): patrónuverk telst ein hleðsla; magnið sem fór í hleðslur sést hér í kg
     t += fl('Samtals unnið · ' + nm + ' til dags', mkr(mv(m.samtals.kr)), au(m.samtals.kr, taekiTexti(m.samtals.taeki) + (m.samtals.co2_kg ? ' · CO₂ ' + String(m.samtals.co2_kg).replace('.', ',') + ' kg' : '')), 'tkb-unnid');
     if (f) t += fl('Samtals unnið · ' + manNafn(u.fyrri_man), mkr(mv(f.samtals.kr)), au(f.samtals.kr, 'heill mánuður'), 'tkb-unnid');
-    t += fl('Unnið · ' + u.manudur.slice(0, 4) + ' til dags', mkr(mv(u.ar_til_dags_kr)), au(u.ar_til_dags_kr, u.ar_fra === '2026-05' ? 'frá yfirtöku 04.05' : 'frá 1. jan'), 'tkb-unnid');
+    var st = s.stolpi_ar, stAn = st && st.kr_an_vsk != null ? st.kr_an_vsk : null;
+    t += stAn != null && u.ar_til_dags_kr != null
+      ? fl('Unnið · ' + u.manudur.slice(0, 4) + ' til dags', mkr(mv(u.ar_til_dags_kr + stAn)), au(u.ar_til_dags_kr + stAn, 'app ' + mkr(mv(u.ar_til_dags_kr)) + ' + Stólpi ' + mkr(st.kr_m_vsk)), 'tkb-unnid')
+      : fl('Unnið · ' + u.manudur.slice(0, 4) + ' til dags', mkr(mv(u.ar_til_dags_kr)), au(u.ar_til_dags_kr, (u.ar_fra === '2026-05' ? 'aðeins appið, frá 04.05' : 'frá 1. jan') + ' · Stólpi ómældur'), 'tkb-unnid');
     if (u.i_vinnslu_kr) t += fl('Á verkstæði núna', mkr(mv(u.i_vinnslu_kr)), au(u.i_vinnslu_kr, 'í vinnslu · telst ekki enn'), 'tkb-pipa');
     return t;
   }
@@ -236,7 +239,9 @@
     var unnidRodS = s.unnid !== undefined && s.unnid !== null ? '<div class="tkb-rod"><div class="tkb-fel">Slökkvitæki<small>unnið · m. VSK</small></div>' + unnidSl(s) + '</div>' : '';
     var rodS = unnidRodS + '<div class="tkb-rod"><div class="tkb-fel">Slökkvitæki<small>söluskráð · m. VSK</small></div>' +
       fl(manNafn(s.manudur) + ' til dags', mkr(mv(s.manudur_til_dags)), s.omaelt || au(s.manudur_til_dags, 'eftir söludegi · kredit dregið frá')) +
-      fl(s.manudur.slice(0, 4) + ' til dags', mkr(mv(s.ar_til_dags)), au(s.ar_til_dags, s.ar_fra === '2026-05' ? 'frá yfirtöku 04.05' : 'frá 1. jan')) +
+      (s.stolpi_ar && s.stolpi_ar.kr_an_vsk != null && s.ar_til_dags != null
+        ? fl(s.manudur.slice(0, 4) + ' til dags', mkr(mv(s.ar_til_dags + s.stolpi_ar.kr_an_vsk)), au(s.ar_til_dags + s.stolpi_ar.kr_an_vsk, 'app ' + mkr(mv(s.ar_til_dags)) + ' + Stólpi ' + mkr(s.stolpi_ar.kr_m_vsk)))
+        : fl(s.manudur.slice(0, 4) + ' til dags', mkr(mv(s.ar_til_dags)), au(s.ar_til_dags, (s.ar_fra === '2026-05' ? 'aðeins appið, frá 04.05' : 'frá 1. jan') + ' · Stólpi ómældur'))) +
       fl(manNafn(s.fyrri_man), mkr(mv(s.fyrri_manudur)), au(s.fyrri_manudur, 'heill mánuður')) +
       fl('Í pípunni', mkr(mv(s.pipa.kr_an_vsk)), au(s.pipa.kr_an_vsk, s.pipa.fjoldi + ' drög · ekki í tekjum'), 'tkb-pipa') +
       (fv && fv.thak_pct != null ? fl('Framlegð vöru · ' + manNafn(s.fyrri_man), mkr(fv.framlegd), 'aðeins ' + String(fv.thak_pct).replace('.', ',') + ' % sölu með kostnaðarverð') : fl('Framlegð vöru', 'ómælt', 'kostnaðarverð vantar', 'tkb-omaelt')) +
