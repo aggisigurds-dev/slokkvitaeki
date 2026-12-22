@@ -221,12 +221,7 @@
   }
   function arTekjurHtml(ta) {
     if (!ok(ta) || !Array.isArray(ta.manudir) || ta.manudir.length !== 12) return '<span class="yr-ks">' + led('or') + 'Tekjur ársins ómældar' + (ta && ta.omaelt ? ' — ' + esc(ta.omaelt) : '') + '</span>';
-    const M = ta.manudir, H = 40, W = 20, BW = 13;
-    // 11.12.2026 (Agnar: „finna út hvað heildartekjur ársins eru og verða"): SPÁ um árslok, hvort félag fyrir sig.
-    //   SL: líðandi mánuður framreiknaður eftir dögum (sölur dreifast jafnt á mánuðinn).
-    //   BH: reikningar fara mest út í mánaðarlok, svo framreikningur eftir dögum vanmetur — tekið er það hærra af honum og
-    //       meðaltali þriggja síðustu heilu mánaða.
-    //   Mánuðir sem eftir eru (ef einhverjir) = sami mánuður í fyrra.
+    const M = ta.manudir, H = 58, W = 20, BW = 13.5;
     const nuI = M.findIndex(m => m.til_dags), nuR = nuI >= 0 ? M[nuI] : null;
     const dNu = new Date(), dLid = dNu.getDate(), dMan = new Date(dNu.getFullYear(), dNu.getMonth() + 1, 0).getDate();
     const fyrri3 = nuI >= 3 ? M.slice(nuI - 3, nuI) : [];
@@ -241,18 +236,20 @@
     const spaBh = nuR ? ta.bh_alls - (nuR.bh || 0) + spaNuBh + framBh : null;
     const spa = nuR ? spaSl + spaBh : null;
     const mx = Math.max(1, spaNu, ...M.map(m => (m.sl || 0) + (m.bh || 0)));
-    let s = '';
+    let s = '<line x1="2" y1="' + (H * 0.33).toFixed(1) + '" x2="238" y2="' + (H * 0.33).toFixed(1) + '" stroke="rgba(160,190,235,.10)" stroke-dasharray="2 3"/>' +
+      '<line x1="2" y1="' + (H * 0.66).toFixed(1) + '" x2="238" y2="' + (H * 0.66).toFixed(1) + '" stroke="rgba(160,190,235,.10)" stroke-dasharray="2 3"/>' +
+      '<line x1="2" y1="' + H + '" x2="238" y2="' + H + '" stroke="rgba(160,190,235,.18)"/>';
     M.forEach((m, i) => {
       const x = (i * W + (W - BW) / 2).toFixed(1), mi = +String(m.man).slice(5, 7) - 1;
       if (m.framtid) { s += '<rect x="' + x + '" y="' + (H - 1.5) + '" width="' + BW + '" height="1.5" rx=".7" class="yr-yf"/>'; return; }
       const sl = m.sl || 0, st = Math.min(sl, m.stolpi || 0), bh = m.bh || 0;
       const hb = bh / mx * H, hs = (sl - st) / mx * H, hst = st / mx * H;
-      if (m.til_dags && spaNu > (m.sl || 0) + (m.bh || 0)) s += '<rect x="' + x + '" y="' + (H - spaNu / mx * H).toFixed(1) + '" width="' + BW + '" height="' + (spaNu / mx * H).toFixed(1) + '" rx="1.2" class="yr-yspa"><title>' + esc(MANUDUR[mi] || m.man) + ' spá: ' + isk(spaNu) + ' kr (til dags framreiknað á ' + dMan + ' daga)</title></rect>';
+      if (m.til_dags && spaNu > (m.sl || 0) + (m.bh || 0)) s += '<rect x="' + x + '" y="' + (H - spaNu / mx * H).toFixed(1) + '" width="' + BW + '" height="' + (spaNu / mx * H).toFixed(1) + '" rx="1.6" class="yr-yspa"><title>' + esc(MANUDUR[mi] || m.man) + ' spá: ' + isk(spaNu) + ' kr (til dags framreiknað á ' + dMan + ' daga)</title></rect>';
       s += '<g><title>' + esc(MANUDUR[mi] || m.man) + (m.til_dags ? ' til dags' : '') + ': ' + isk(sl + bh) + ' kr ' + (ta.vsk ? 'm.' : 'án') + ' vsk · SL ' + isk(sl) + (st ? ' (þar af Stólpi ' + isk(st) + ')' : '') + ' · BH ' + isk(bh) + '</title>';
       let y = H;
-      if (hb > .3) { y -= hb; s += '<rect x="' + x + '" y="' + y.toFixed(1) + '" width="' + BW + '" height="' + hb.toFixed(1) + '" rx="1.2" class="yr-cb"/>'; }
-      if (hs > .3) { y -= hs; s += '<rect x="' + x + '" y="' + y.toFixed(1) + '" width="' + BW + '" height="' + hs.toFixed(1) + '" rx="1.2" class="yr-cs"/>'; }
-      if (hst > .3) { y -= hst; s += '<rect x="' + x + '" y="' + y.toFixed(1) + '" width="' + BW + '" height="' + hst.toFixed(1) + '" rx="1.2" class="yr-cs yr-cst"/>'; }
+      if (hb > .3) { y -= hb; s += '<rect x="' + x + '" y="' + y.toFixed(1) + '" width="' + BW + '" height="' + hb.toFixed(1) + '" rx="1.5" class="yr-cb"/>'; }
+      if (hs > .3) { y -= hs; s += '<rect x="' + x + '" y="' + y.toFixed(1) + '" width="' + BW + '" height="' + hs.toFixed(1) + '" rx="1.5" class="yr-cs"/>'; }
+      if (hst > .3) { y -= hst; s += '<rect x="' + x + '" y="' + y.toFixed(1) + '" width="' + BW + '" height="' + hst.toFixed(1) + '" rx="1.5" class="yr-cs yr-cst"/>'; }
       s += '</g>';
     });
     const spaT = spa != null ? '\nSpá um árslok: ' + isk(spa) + ' kr (SL ' + isk(spaSl) + ' · BH ' + isk(spaBh) + ').' +
@@ -260,13 +257,10 @@
       '\nBH ' + (MANUDUR[+String(nuR.man).slice(5, 7) - 1] || 'mánuðurinn') + ': ' + isk(nuR.bh || 0) + ' kr til dags; spá ' + isk(spaNuBh) + ' kr = hæst af framreikningi (' + isk(bhDagar) + ') og meðaltali 3 síðustu mánaða (' + isk(Math.round(bhMedal)) + '), því reikningar BH fara mest út í mánaðarlok.' +
       (spaFram ? '\nMánuðir sem eftir eru eins og í fyrra: ' + isk(spaFram) + ' kr.' : '') : '';
     return '<a class="yr-lk yr-yr" href="' + SIDA.tekjur.h + '" title="' + esc('Tekjur ' + ta.ar + ' per mánuð: ' + (ta.regla || '') + spaT + '\nOpna ' + SIDA.tekjur.t) + '">' +
-      '<span class="yr-yh">Tekjur ' + esc(ta.ar) + '<b>' + mkr(ta.alls, 1) + ' m</b></span>' +
+      '<span class="yr-yh">Samtals ' + esc(ta.ar) + '<b>' + mkr(ta.alls, 1) + ' m</b></span>' +
       (spa != null ? '<span class="yr-yspa-l">Spá árslok <b>' + mkr(spa, 1) + ' m</b> · SL ' + mkr(spaSl, 1) + ' · BH ' + mkr(spaBh, 1) + '</span>' : '') +
       '<svg viewBox="0 0 240 ' + H + '" aria-hidden="true">' + s + '</svg>' +
       '<span class="yr-ym">' + M.map(m => { const mi = +String(m.man).slice(5, 7) - 1; return '<span' + (m.til_dags ? ' class="yr-nu"' : '') + '>' + esc((MAN[mi] || '?').charAt(0).toUpperCase()) + '</span>'; }).join('') + '</span>' +
-      '<span class="yr-yl"><i class="yr-ldsl"></i>SL <b>' + mkr(ta.sl_alls, 1) + '</b><i class="yr-ldbh"></i>BH <b>' + mkr(ta.bh_alls, 1) + '</b></span>' +
-      // Fyrra ár, AÐEINS árið (Agnar 25.11.2026: „gaman að sjá að þetta sé allt að vaxa“ → „Bara árið. Ekki mánuð“): heildin í fyrra og vöxtur
-      // miðað við SAMA TÍMABIL í fyrra (1. jan til sama dags), svo hálfnað ár sé ekki borið við heilt ár.
       fyrraHtml(ta) +
     '</a>';
   }
@@ -339,10 +333,14 @@
   // Árstekjur hvors félags m. vsk (22.12.2026) — tvær línur, SL og BH, aldrei samtala.
   function arTvaer(ta) {
     if (!ok(ta) || !fin(ta.sl_alls) || !fin(ta.bh_alls)) return '<span class="yr-vars"><span class="yr-ks">Árstekjur ómældar</span></span>';
-    const lina = (f, n, t) => lk('tekjur', '<i class="' + (f === 'SL' ? 'yr-ldsl' : 'yr-ldbh') + '"></i>' + f + '<b>' + mkr(n, 1) + '<small> m</small></b>', 'yr-var', t);
-    return '<span class="yr-vars">' +
-      lina('SL', ta.sl_alls, 'Slökkvitæki ' + ta.ar + ' til dags, MEÐ VSK: ' + isk(ta.sl_alls) + ' kr — sölur úr appinu (samtals m. vsk) og reikningar Stólpa fyrir yfirtöku 04.05.' + ta.ar) +
-      lina('BH', ta.bh_alls, 'Brunahólf ' + ta.ar + ' til dags, MEÐ VSK: ' + isk(ta.bh_alls) + ' kr — Payday-reikningar greiddir eða sendir, eftir útgáfudegi') +
+    const alls = (ta.sl_alls || 0) + (ta.bh_alls || 0) || 1;
+    const lina = (f, nafn, n, t) => lk('tekjur',
+      '<span class="yr-var-h"><i class="' + (f === 'SL' ? 'yr-ldsl' : 'yr-ldbh') + '"></i><span>' + nafn + '</span><b>' + mkr(n, 1) + '<small> m</small></b></span>' +
+      '<span class="yr-var-b"><i class="' + (f === 'SL' ? 'yr-var-bsl' : 'yr-var-bbh') + '" style="width:' + Math.round(n / alls * 100) + '%"></i></span>',
+      'yr-var yr-var-p yr-var-' + f.toLowerCase(), t);
+    return '<span class="yr-vars yr-vars-p">' +
+      lina('SL', 'Slökkvitæki', ta.sl_alls, 'Slökkvitæki ' + ta.ar + ' til dags, MEÐ VSK: ' + isk(ta.sl_alls) + ' kr — sölur úr appinu (samtals m. vsk) og reikningar Stólpa fyrir yfirtöku 04.05.' + ta.ar) +
+      lina('BH', 'Brunahólf', ta.bh_alls, 'Brunahólf ' + ta.ar + ' til dags, MEÐ VSK: ' + isk(ta.bh_alls) + ' kr — Payday-reikningar greiddir eða sendir, eftir útgáfudegi') +
     '</span>';
   }
 
@@ -357,19 +355,15 @@
     // það er áfram í Rekstrarskýrslunni. Talan, prósentan af fyrri mánuði og SL/BH standa.
     const p = pct(v, fyrr), lidid = Math.round(dagurNu / dim * 100);
     const fyrriNafn = MANUDUR[manOf(T[4].fra)] || 'fyrri mánuður';
-    return '<div class="yr-k" title="Virði ' + esc(MANUDUR[mi] || '') + ' MEÐ VSK (Rekstrarskýrslan × 1,24), uppsafnað dag fyrir dag: SL tekjur ' + isk(sl) + ' kr + BH áunnið ' + isk(bh) + ' kr. Allur ' + esc(fyrriNafn) + ': ' + isk(fyrr) + ' kr. ' + lidid + ' % af mánuðinum liðið.">' +
+    return '<div class="yr-k yr-k-tekjur" title="Virði ' + esc(MANUDUR[mi] || '') + ' MEÐ VSK (Rekstrarskýrslan × 1,24), uppsafnað dag fyrir dag: SL tekjur ' + isk(sl) + ' kr + BH áunnið ' + isk(bh) + ' kr. Allur ' + esc(fyrriNafn) + ': ' + isk(fyrr) + ' kr. ' + lidid + ' % af mánuðinum liðið.">' +
       // stutt mánaðarheiti (25.11: „VIRÐI NÓVEMBER án vsk" var skorið í „án vsl", 148/184 px) — fullt heiti í title flísarinnar
       // 22.12.2026: fyrirsögnin ber árið (reiturinn er ~165 px og „SL 2026 60,8 m“ komst ekki fyrir við hlið mánaðarins)
       '<span class="yr-kl">' + ic('virdi') + 'Tekjur ' + esc((D && D.tekjur_ar && D.tekjur_ar.ar) || ar) + '<em>m. vsk</em></span>' +
-      // 22.12.2026 (Agnar, skjáskot: rautt X yfir „62 % af nóv.“ → „færa des yfir til hægri og gera pláss til að sýna raun heildartekjurnar
-      // fyrir Slökkvitæki m vsk og líka Brunahólf heildar árstekjurnar m vsk í staðinn“): vinstra megin árstekjur hvors félags fyrir sig
-      // (sömu tölur og Tekjur-gröfið hér fyrir neðan: tekjur_ar.sl_alls / bh_alls, raunupphæðir m. vsk), mánuðurinn til hægri.
-      // Aldrei lagt saman í eina tölu (mælar hlið við hlið = sinn flokkur hver). Prósentan af fyrri mánuði er í title.
-      '<span class="yr-row yr-vrow">' + arTvaer(D && D.tekjur_ar) +
-        '<span class="yr-vdes"><i>' + esc(MAN[mi] ? MAN[mi] + '.' : '') + ' til dags</i>' + lk('rekstur', mkr(v) + '<small>m</small>', 'yr-kn', 'Virði ' + (MANUDUR[mi] || '') + ' til dags: ' + isk(v) + ' kr m. vsk' + (p != null ? ' · ' + p + ' % af ' + (MANUDUR[manOf(T[4].fra)] || 'fyrri mánuði') : '')) + '</span></span>' +
-      '<span class="yr-ks" title="SL = tekjur eftir söludegi (önnur regla en „Unnið í mánuðinum“, sem miðar við skoðunarmánuð/klart_at). BH = unnið, sama tala og í „Unnið í mánuðinum“.">' + lk('tekjur', 'SL sala <b>' + mkr(sl) + '</b>', '', 'SL sala ' + isk(sl) + ' kr m. vsk') + ' · ' + lk('rekstur', 'BH <b>' + mkr(bh) + '</b>', '', 'BH unnið ' + isk(bh) + ' kr m. vsk') + '</span>' +
+      '<span class="yr-row yr-vrow">' + arTvaer(D && D.tekjur_ar) + '</span>' +
       (D ? arTekjurHtml(D.tekjur_ar) : '') +
-      '<span class="yr-kf">' + heimildLed(rek, 'Payday SL') + 'Payday SL<s>|</s>' + heimildLed(rek, 'Tímavera') + 'Tímavera ' + dd(rek.ferskleiki && rek.ferskleiki.timavera && rek.ferskleiki.timavera.nyjast) + '</span>' +
+      '<span class="yr-fms yr-fms-v"><a class="yr-fm" href="' + REKSTUR_URL + '" target="_blank" rel="noopener" title="Rekstrarskýrsla: tekjur dagsins, mánaðarins og ársins (þetta ár og síðasta ár) ↗">Rekstrarskýrsla →</a>' +
+        '<a class="yr-fm" href="https://brunaholf.netlify.app/#fjarmalyfirlit" target="_blank" rel="noopener" title="Fjármála-yfirlit: ógreitt, ósent og unnið en ekki gefið út">Fjármála-yfirlit →</a></span>' +
+      '<span class="yr-kf">' + heimildLed(rek, 'Payday SL') + 'Payday SL</span>' +
     '</div>';
   }
   const heimildLed = (rek, n) => { const h = heimildir(rek).find(x => x.n === n); return led(h ? h.lit : 'gy', h ? n + ': ' + h.t : n); };
@@ -409,7 +403,7 @@
       '<a class="yr-lk yr-gm" href="' + REKSTUR_URL + '" target="_blank" rel="noopener" title="Greitt inn hvern mánuð — Rekstrarskýrsla Brunahólfs ↗">' + M.map((m, i) => '<span' + (i === 3 ? ' class="yr-nu"' : '') + '>' + esc(MAN[manOf(m.fra)] || '') + '<b>' + mkr(m.alls, 1) + '</b><i style="width:' + Math.max(4, Math.round((m.alls || 0) / max * 100)) + '%"></i></span>').join('') + '</a>' +
       '<div class="yr-gl" title="Síðustu inngreiðslur — Payday SL og greiðslur Brunahólfs, nýjast fyrst">' + radir + vant + '</div>' +
       teya +
-      '<span class="yr-kf" title="Payday SL og BH + BH-reikningar merktir greiddir í Kröfu yfirliti + Teya-uppgjör úr pósti">' + heimildLed(rek, 'Payday SL') + 'Payday SL<s>|</s>' + heimildLed(rek, 'Greiðslur BH') + 'BH</span>' +
+      '<span class="yr-kf" title="Payday SL og BH + BH-reikningar merktir greiddir í Kröfu yfirliti + Teya-uppgjör úr pósti + Tímavera">' + heimildLed(rek, 'Payday SL') + 'Payday SL<s>|</s>' + heimildLed(rek, 'Greiðslur BH') + 'BH<s>|</s><span class="yr-kf-i">' + heimildLed(rek, 'Tímavera') + 'Tímav. ' + dd(rek && rek.ferskleiki && rek.ferskleiki.timavera && rek.ferskleiki.timavera.nyjast) + '</span></span>' +
     '</div>';
   }
 
@@ -460,7 +454,8 @@
       '</div>' +
       // „BH áunnið · göt · tímar" fór héðan 25.11 (sama tala stendur á Unnið-flísinni) svo „Tími eftir" kæmist fyrir
       felagBar(sl, bh, te) +
-      '<span class="yr-kf">' + (vantar.length ? led('or') + 'ómælt: ' + esc(vantar.join(', ')) : led('gr') + 'Kröfur SL · Kröfu yfirlit BH') + '</span>' +
+      '<span class="yr-kf"><span class="yr-kf-l">' + (vantar.length ? led('or') + 'ómælt: ' + esc(vantar.join(', ')) : led('gr') + 'Kröfur SL · Kröfu yfirlit BH') + '</span>' +
+        '<a class="yr-fm yr-lnk" href="https://brunaholf.netlify.app/#gagnagrunnur" target="_blank" rel="noopener" title="Gagnagrunnur: Excel-reikningsyfirlit borið saman við kerfið, ár fyrir ár ↗">Gagnagrunnur →</a></span>' +
     '</div>';
   }
 
@@ -475,15 +470,22 @@
   const smatt = n => { if (!fin(n)) return 'ómælt'; const x = stor(n); return x.t + ' ' + x.e; };
   function samtalsHtml(rek) {
     const r = S.r;
-    const lnk = REKSTUR_URL + '#tekjulidir', fjarm = 'https://brunaholf.netlify.app/#fjarmalyfirlit';
+    const lnk = REKSTUR_URL + '#tekjulidir';
     const nm = r ? (MANUDUR[manOf(r.idag)] || 'mánuðinum') : 'mánuðinum';
     const aj = rek && rek.ferskleiki && rek.ferskleiki.ajour && rek.ferskleiki.ajour.nyjast;
-    // 11.12.2026 (Agnar): + Gagnagrunnur-flipinn (brunaholf #gagnagrunnur).
-    // 11.12.2026 (Agnar): tengill á Rekstrarskýrsluna (Þetta ár / Síðasta ár, tekjuliðir) við hlið Fjármála-yfirlits.
-    const kf = '<span class="yr-fms"><a class="yr-fm" href="' + REKSTUR_URL + '" target="_blank" rel="noopener" title="Rekstrarskýrsla: tekjur dagsins, mánaðarins og ársins (þetta ár og síðasta ár) ↗">Rekstrarskýrsla →</a>' +
-      '<a class="yr-fm" href="' + fjarm + '" target="_blank" rel="noopener" title="Fjármála-yfirlit: ógreitt, ósent og unnið en ekki gefið út">Fjármála-yfirlit →</a>' +
-      '<a class="yr-fm" href="https://brunaholf.netlify.app/#gagnagrunnur" target="_blank" rel="noopener" title="Gagnagrunnur: Excel-reikningsyfirlit borið saman við kerfið, ár fyrir ár ↗">Gagnagrunnur →</a></span>' +
-      '<span class="yr-kf">' + heimildLed(rek, 'Tímavera') + 'Tímavera<s>|</s>' + heimildLed(rek, 'Ajour (göt)') + 'göt: Ajour ' + esc(dd(aj)) + '</span>';
+    const kf = '<span class="yr-kf">' + heimildLed(rek, 'Tímavera') + 'Tímavera<s>|</s>' + heimildLed(rek, 'Ajour (göt)') + 'göt: Ajour ' + esc(dd(aj)) + '</span>';
+    let desTop = '';
+    if (ok(rek) && Array.isArray(rek.timabil) && rek.timabil[3]) {
+      const T = rek.timabil, v = mv(rek.badir.tekjur[3]), fyrr = mv(rek.badir.tekjur[4]);
+      const slV = mv(rek.sl.tekjur[3]), bhV = mv(rek.bh.virdi[3]), mi = manOf(T[3].fra), p = pct(v, fyrr);
+      desTop = '<div class="yr-sam-des">' +
+        '<span class="yr-vdes yr-vdes-s"><i>' + esc(MAN[mi] ? MAN[mi] + '.' : '') + ' til dags</i>' +
+          lk('rekstur', mkr(v) + '<small>m</small>', 'yr-kn', 'Virði ' + (MANUDUR[mi] || '') + ' til dags: ' + isk(v) + ' kr m. vsk' + (p != null ? ' · ' + p + ' % af ' + (MANUDUR[manOf(T[4].fra)] || 'fyrri mánuði') : '')) + '</span>' +
+        '<span class="yr-ks" title="SL = tekjur eftir söludegi (önnur regla en „Unnið í mánuðinum“, sem miðar við skoðunarmánuð/klart_at). BH = unnið, sama tala og í „Unnið í mánuðinum“.">' +
+          lk('tekjur', 'SL sala <b>' + mkr(slV) + '</b>', '', 'SL sala ' + isk(slV) + ' kr m. vsk') + ' · ' +
+          lk('rekstur', 'BH <b>' + mkr(bhV) + '</b>', '', 'BH unnið ' + isk(bhV) + ' kr m. vsk') + '</span>' +
+      '</div>';
+    }
     const om = (nafn, astaeda) => '<div class="yr-well"><span class="yr-v">' + esc(nafn) + ' <span class="yr-e">ómælt</span></span><span class="yr-n" title="' + esc(astaeda) + '">' + esc(astaeda) + '</span></div>';
     let wells;
     if (!r) wells = '<div class="yr-well"><span class="yr-v"><span class="yr-e">' + (S.rVilla ? 'ómælt' : '…') + '</span></span><span class="yr-n" title="' + esc(S.rVilla || '') + '">' + esc(S.rVilla || 'sæki samtölu mánaðarins …') + '</span></div>';
@@ -517,8 +519,9 @@
       'Virði mánaðarins sýnir SL eftir söludegi (önnur regla); BH er sama talan og hér. Vikutölurnar (tímar, göt, reikningar) eru í Rekstrarskýrslunni undir „Þessi vika“ og „Síðasta vika“. Smelltu til að opna Tekjuliði.';
     const gamalt = r && S.rVilla ? '<span class="yr-n" title="' + esc('Síðasta endurnýjun mistókst: ' + S.rVilla) + '">' + led('or') + 'tölur frá kl. ' + esc(klukka(r.maelt_at)) + ' — endurnýjun mistókst</span>' : '';
     return '<div class="yr-k yr-sam" title="' + esc(tit + (gamalt ? '\nSíðasta endurnýjun mistókst: ' + S.rVilla : '')) + '">' +
+      '<span class="yr-kl">' + ic('klukka') + 'Unnið í ' + esc(nm) + '<em>m. vsk</em></span>' +
+      desTop +
       '<a class="yr-samlnk" href="' + lnk + '" target="_blank" rel="noopener">' +
-        '<span class="yr-kl">' + ic('klukka') + 'Unnið í ' + esc(nm) + '<em>m. vsk</em></span>' +
         '<div class="yr-vk yr-vk1">' + wells + '</div></a>' + gamalt + kf + '</div>';
   }
 
@@ -910,7 +913,7 @@
       // flísar — dökkar, upphleyptar, ljós brún
       // röð frá 25.11: Ársþjónusta · Á leiðinni inn · Unnið · Virði · Greitt inn · Ósótt/tæki. Ósótt fékk 0,1 frá Greitt inn
       // (súlurnar þola það): mælt í 1700 px var Ósótt 185 px og fjórar línur skornar um 9–28 px.
-      '.yr-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1.6fr) minmax(0,1.35fr) minmax(0,1fr) minmax(0,1.1fr) minmax(0,1.15fr);gap:10px;padding:0 14px 12px}',
+      '.yr-grid{display:grid;grid-template-columns:minmax(0,1.42fr) minmax(0,1.34fr) minmax(0,1.24fr) minmax(0,1.42fr) minmax(0,1.18fr) minmax(0,1.18fr);gap:10px;padding:0 14px 12px}',
       '.yr-k{position:relative;display:flex;flex-direction:column;gap:7px;min-width:0;padding:13px 14px 10px;border-radius:15px;' +
         'background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,0) 36%),radial-gradient(90% 80% at 50% 42%,rgba(70,130,210,.32),transparent 70%),linear-gradient(180deg,#0f2b52,#081a36);' +
         'box-shadow:inset 0 1px 0 rgba(255,255,255,.24),inset 0 0 0 1px rgba(150,185,235,.22),inset 0 -1px 0 rgba(0,0,0,.55),0 0 0 1px rgba(0,0,0,.5),0 16px 26px -14px rgba(0,0,0,.95)}',
@@ -930,7 +933,17 @@
       '.yr-ks{font-size:12.5px;color:#b8c6dd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.yr-ks b{font-weight:600;color:#fff}',
       '.yr-row{display:flex;align-items:center;gap:9px;min-width:0}.yr-row .yr-ks,.yr-row .yr-kp.yr-r{margin-left:auto}',
       '.yr-vrow{flex-direction:column;align-items:stretch;gap:3px}.yr-vars{display:flex;flex-direction:column;gap:1px;min-width:0}' +
+      '.yr-vars-p{gap:5px}' +
       '.yr-var{display:flex;align-items:center;gap:5px;font-size:12px;color:#b8c6dd;white-space:nowrap;text-decoration:none}.yr-var i{width:8px;height:8px;border-radius:2px;flex:none}' +
+      '.yr-var-p{flex-direction:column;align-items:stretch;gap:3px;padding:5px 9px 6px;border-radius:9px;background:rgba(0,8,22,.45);box-shadow:inset 0 1px 3px rgba(0,0,0,.7),0 1px 0 rgba(255,255,255,.08)}' +
+      '.yr-var-sl{border-left:2.5px solid #ff8a1f}.yr-var-bh{border-left:2.5px solid #5b8ff0}' +
+      '.yr-var-h{display:flex;align-items:baseline;gap:6px;font-size:12px;font-weight:500;color:#d6e2f5}.yr-var-h i{width:8px;height:8px;border-radius:2px;flex:none}' +
+      '.yr-var-h b{margin-left:auto;font-size:19px;font-weight:700;line-height:1;color:#fff;letter-spacing:-.01em}.yr-var-h b small{font-size:11px;font-weight:500;color:#a9b8d0}' +
+      '.yr-var-b{display:block;height:4px;border-radius:999px;background:rgba(0,6,20,.65);overflow:hidden}' +
+      '.yr-var-b i{display:block;height:100%;width:0;border-radius:999px}.yr-var-bsl{background:linear-gradient(90deg,#e05600,#ffb066)}.yr-var-bbh{background:linear-gradient(90deg,#2563eb,#93c5fd)}' +
+      '.yr-k-tekjur{box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 0 0 1px rgba(255,176,102,.28),inset 0 -1px 0 rgba(0,0,0,.55),0 0 0 1px rgba(0,0,0,.5),0 18px 28px -14px rgba(0,0,0,.95),0 0 26px -14px rgba(255,138,31,.42)}' +
+      '.yr-k-tekjur .yr-yr{padding:7px 9px 6px;gap:4px;background:radial-gradient(90% 80% at 50% 0%,rgba(91,143,240,.16),transparent 70%),linear-gradient(180deg,rgba(0,8,24,.72),rgba(0,6,18,.48))}' +
+      '.yr-k-tekjur .yr-yh b{font-size:14.5px;color:#ffb37a;text-shadow:0 0 12px rgba(255,138,31,.45)}' +
       '.yr-var b{margin-left:auto;padding-left:5px;font-size:20px;font-weight:600;color:#fff;letter-spacing:-.01em}.yr-var b small{font-size:11px;font-weight:500;color:#b8c6dd}' +
       '.yr-vdes{display:flex;align-items:baseline;justify-content:flex-end;gap:6px;min-width:0;padding-top:3px;border-top:1px solid rgba(150,180,230,.18)}.yr-vdes .yr-kn{font-size:17px}.yr-vdes .yr-kn small{font-size:11px;margin-left:3px}' +
       '.yr-vdes i{font-style:normal;font-size:11px;color:#8fa3c4;white-space:nowrap}',
@@ -940,7 +953,10 @@
       '.yr-r{background:rgba(220,38,38,.18);border:1px solid rgba(248,113,113,.6);color:#ffaaa3}',
       '.yr-a{background:rgba(242,193,78,.16);border:1px solid rgba(242,193,78,.55);color:#f8d98d}',
       '.yr-g{background:rgba(22,163,74,.18);border:1px solid rgba(74,222,128,.5);color:#86efac}',
-      '.yr-kf{display:flex;align-items:center;gap:6px;margin-top:auto;padding-top:8px;border-top:1px solid rgba(255,255,255,.10);font-size:11px;color:#a9b8d0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+      '.yr-kf{display:flex;align-items:center;gap:6px;margin-top:auto;padding-top:8px;border-top:1px solid rgba(255,255,255,.10);font-size:11px;color:#a9b8d0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+      '.yr-kf-l{display:inline-flex;align-items:center;gap:6px;min-width:0;overflow:hidden;text-overflow:ellipsis}' +
+      '.yr-kf-i{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}' +
+      '.yr-gi .yr-kf{flex-wrap:wrap;white-space:normal;overflow:visible;row-gap:2px}',
       '.yr-kf .yr-led{width:7px;height:7px}.yr-kf s{text-decoration:none;color:rgba(255,255,255,.22);padding:0 3px}',
       '.yr-lnk{margin-left:auto;padding:0;border:0;background:none;color:#ffb37a;font:600 11px Poppins,system-ui,sans-serif;cursor:pointer}',
       '.yr-hr{height:2px;margin:2px 0;background:linear-gradient(180deg,rgba(0,0,0,.45) 0 1px,rgba(255,255,255,.08) 1px 2px)}',
@@ -1050,7 +1066,10 @@
       '.yr-vk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.yr-vk1{grid-template-columns:minmax(0,1fr)}',
       '.yr-samlnk{display:flex;flex-direction:column;gap:7px;min-width:0;color:inherit;text-decoration:none!important;border-radius:12px;cursor:pointer}.yr-samlnk:hover .yr-well{box-shadow:inset 0 1px 3px rgba(0,0,0,.7),0 0 0 1px rgba(255,176,102,.45)}',
       '.yr-samlnk:focus-visible,.yr-fm:focus-visible{outline:2px solid #ffb066;outline-offset:2px}',
-      '.yr-fms{align-self:flex-end;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px 14px}',
+      '.yr-fms{align-self:flex-end;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px 14px}' +
+      '.yr-fms-v{align-self:stretch;justify-content:space-between;gap:2px 8px}' +
+      '.yr-sam-des{display:flex;flex-direction:column;gap:2px;padding:4px 8px 5px;border-radius:9px;background:rgba(0,8,22,.38);box-shadow:inset 0 1px 3px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.06)}' +
+      '.yr-vdes-s{justify-content:space-between;padding-top:0;border-top:0}',
       '.yr-fm{align-self:flex-end;border-radius:6px;color:#ffb37a;font:600 11px Poppins,system-ui,sans-serif;text-decoration:none!important;white-space:nowrap}.yr-fm:hover{color:#ffd0a6}',
       '.yr-n b{font-weight:600;color:#fff}',
       '.yr-v .yr-e{font-size:11px;font-weight:500;color:#b8c6dd;margin-left:-2px}.yr-n .yr-e{font-size:10.5px;font-weight:500;color:#a9b8d0}',
