@@ -366,7 +366,7 @@
       // (sömu tölur og Tekjur-gröfið hér fyrir neðan: tekjur_ar.sl_alls / bh_alls, raunupphæðir m. vsk), mánuðurinn til hægri.
       // Aldrei lagt saman í eina tölu (mælar hlið við hlið = sinn flokkur hver). Prósentan af fyrri mánuði er í title.
       '<span class="yr-row yr-vrow">' + arTvaer(D && D.tekjur_ar) +
-        '<span class="yr-vdes">' + lk('rekstur', mkr(v) + '<small>m</small>', 'yr-kn', 'Virði ' + (MANUDUR[mi] || '') + ' til dags: ' + isk(v) + ' kr m. vsk' + (p != null ? ' · ' + p + ' % af ' + (MANUDUR[manOf(T[4].fra)] || 'fyrri mánuði') : '')) + '<i>' + esc(MAN[mi] ? MAN[mi] + '.' : '') + ' til dags</i></span></span>' +
+        '<span class="yr-vdes"><i>' + esc(MAN[mi] ? MAN[mi] + '.' : '') + ' til dags</i>' + lk('rekstur', mkr(v) + '<small>m</small>', 'yr-kn', 'Virði ' + (MANUDUR[mi] || '') + ' til dags: ' + isk(v) + ' kr m. vsk' + (p != null ? ' · ' + p + ' % af ' + (MANUDUR[manOf(T[4].fra)] || 'fyrri mánuði') : '')) + '</span></span>' +
       '<span class="yr-ks" title="SL = tekjur eftir söludegi (önnur regla en „Unnið í mánuðinum“, sem miðar við skoðunarmánuð/klart_at). BH = unnið, sama tala og í „Unnið í mánuðinum“.">' + lk('tekjur', 'SL sala <b>' + mkr(sl) + '</b>', '', 'SL sala ' + isk(sl) + ' kr m. vsk') + ' · ' + lk('rekstur', 'BH <b>' + mkr(bh) + '</b>', '', 'BH unnið ' + isk(bh) + ' kr m. vsk') + '</span>' +
       (D ? arTekjurHtml(D.tekjur_ar) : '') +
       '<span class="yr-kf">' + heimildLed(rek, 'Payday SL') + 'Payday SL<s>|</s>' + heimildLed(rek, 'Tímavera') + 'Tímavera ' + dd(rek.ferskleiki && rek.ferskleiki.timavera && rek.ferskleiki.timavera.nyjast) + '</span>' +
@@ -929,10 +929,10 @@
       '.yr-k2{font-size:21px;font-weight:600;line-height:1;color:#fff;white-space:nowrap;text-shadow:0 1px 0 rgba(0,0,0,.6)}',
       '.yr-ks{font-size:12.5px;color:#b8c6dd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.yr-ks b{font-weight:600;color:#fff}',
       '.yr-row{display:flex;align-items:center;gap:9px;min-width:0}.yr-row .yr-ks,.yr-row .yr-kp.yr-r{margin-left:auto}',
-      '.yr-vrow{align-items:flex-end;gap:8px}.yr-vars{display:flex;flex-direction:column;gap:2px;min-width:0}' +
+      '.yr-vrow{flex-direction:column;align-items:stretch;gap:3px}.yr-vars{display:flex;flex-direction:column;gap:1px;min-width:0}' +
       '.yr-var{display:flex;align-items:center;gap:5px;font-size:12px;color:#b8c6dd;white-space:nowrap;text-decoration:none}.yr-var i{width:8px;height:8px;border-radius:2px;flex:none}' +
-      '.yr-var b{margin-left:auto;padding-left:5px;font-size:16px;font-weight:600;color:#fff;letter-spacing:-.01em}.yr-var b small{font-size:11px;font-weight:500;color:#b8c6dd}' +
-      '.yr-vdes{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;min-width:0}.yr-vdes .yr-kn{font-size:19px}.yr-vdes .yr-kn small{font-size:12px;margin-left:3px}' +
+      '.yr-var b{margin-left:auto;padding-left:5px;font-size:20px;font-weight:600;color:#fff;letter-spacing:-.01em}.yr-var b small{font-size:11px;font-weight:500;color:#b8c6dd}' +
+      '.yr-vdes{display:flex;align-items:baseline;justify-content:flex-end;gap:6px;min-width:0;padding-top:3px;border-top:1px solid rgba(150,180,230,.18)}.yr-vdes .yr-kn{font-size:17px}.yr-vdes .yr-kn small{font-size:11px;margin-left:3px}' +
       '.yr-vdes i{font-style:normal;font-size:11px;color:#8fa3c4;white-space:nowrap}',
       '.yr-kp{display:inline-flex;align-items:center;gap:5px;align-self:flex-start;height:23px;padding:0 10px;border-radius:999px;font:600 12px Poppins,system-ui,sans-serif;white-space:nowrap;cursor:default}',
       'button.yr-kp{cursor:pointer}',
