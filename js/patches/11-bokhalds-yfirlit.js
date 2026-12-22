@@ -719,7 +719,7 @@
     // kreditnótur meðtaldar — líka á bakfærðar sölur, faldar úti) og sýnir því aðra tölu en Tekjur í beinni fyrir ofan
     // (tekjuregla _tekjur.cjs). Reglunni er EKKI breytt hér — spjöldin segja hvað talan er.
     const nyjust400 = _loadedMode === 'recent' && !getRangeFromInputs().from && !getRangeFromInputs().to;
-    cards.push({ lbl: 'Heildarsala m. VSK', val: fmtKr(totalSamtals), cls: 'accent', sub: real.length + (real.length === 1 ? ' færsla' : ' færslur') + (nyjust400 ? ' · nýjustu 400, ekki tímabil' : ' · valið tímabil') + ' · bókhaldsyfirlit' });
+    cards.push({ lbl: 'Heildarsala m. VSK', val: fmtKr(totalSamtals), cls: 'accent', sub: 'án VSK ' + fmtKr(totalEx) + ' · ' + real.length + (real.length === 1 ? ' færsla' : ' færslur') + (nyjust400 ? ' · nýjustu 400, ekki tímabil' : ' · valið tímabil') + ' · bókhaldsyfirlit' });
     cards.push({ lbl: 'Án VSK', val: fmtKr(totalEx), sub: 'sömu færslur · kredit meðtalið, líka á bakfært · ekki tekjuregla flísanna' });
     // VSK by rate
     const sortedRates = [...byRate.keys()].sort((a,b) => b - a);

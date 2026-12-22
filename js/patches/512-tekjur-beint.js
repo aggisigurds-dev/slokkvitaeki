@@ -98,6 +98,11 @@
     var st = document.createElement('style'); st.id = 'tkb-css'; st.textContent = CSS; document.head.appendChild(st);
   }
 
+  // 22.12.2026 (Agnar: „heroboxes sýna með vsk … án vsk lítið undir“): tekjuflísarnar sýna stóru töluna MEÐ vsk
+  // (án vsk × 1,24, sama regla og Rekstrarskýrslan) og „án vsk …“ smátt undir. Hagnaður/framlegð standa áfram án vsk.
+  var VSK_F = 1.24;
+  function mv(n) { return n == null ? null : n * VSK_F; }
+  function au(n, sub) { return n == null ? sub : 'án vsk ' + mkr(n) + (sub ? ' · ' + sub : ''); }
   function fl(lbl, val, sub, cls, attr, flagg) {
     if (val === 'ómælt' && !/tkb-omaelt/.test(cls || '')) cls = (cls ? cls + ' ' : '') + 'tkb-omaelt';
     return '<div class="tkb-fl' + (cls ? ' ' + cls : '') + '"' + (attr || '') + '><b title="' + esc(lbl) + '">' + esc(lbl) + '</b><span>' + esc(val) + '</span>' + (sub ? '<i title="' + esc(sub) + '">' + esc(sub) + '</i>' : '') +
@@ -127,17 +132,17 @@
       (sk.leidrett_fjoldi ? ' · ' + sk.leidrett_fjoldi + ' með leiðréttu ári' : '');
     var vkFlagg = vk.aaetlad_kr ? 'áætlað ' + mkr(vk.aaetlad_kr) + ' (klart_at vantar)' : '';
     var t = '';
-    t += fl('Skoðanir · ' + nm + ' til dags', mkr(sk.kr), taekiTexti(sk.taeki), 'tkb-unnid', ' title="' + esc(skTip) + '"', skFlagg.join(' · '));
-    t += fl('Verkstæði · ' + nm + ' til dags', mkr(vk.kr), taekiTexti(vk.taeki), 'tkb-unnid', '', vkFlagg);
+    t += fl('Skoðanir · ' + nm + ' til dags', mkr(mv(sk.kr)), au(sk.kr, taekiTexti(sk.taeki)), 'tkb-unnid', ' title="' + esc(skTip) + '"', skFlagg.join(' · '));
+    t += fl('Verkstæði · ' + nm + ' til dags', mkr(mv(vk.kr)), au(vk.kr, taekiTexti(vk.taeki)), 'tkb-unnid', '', vkFlagg);
     // „skýrslur sendar“ telja eftir raunverulegum kláradegi í kerfinu (Agnar 21.11), ekki skoðunarmánuði
     if (sk.skyrslur_klaradar != null) t += fl('Skýrslur kláraðar · ' + nm, tal(sk.skyrslur_klaradar), 'þar af ' + tal(sk.skyrslur_sidbuin || 0) + ' síðbúnar · eftir kláradegi', 'tkb-unnid');
     // 25.11.2026 (Agnar: seld tæki „miðast bæði við sölu úr búð og úttektum", „bara slökkvitæki"): ný slökkvitæki úr búð
-    t += fl('Verslun · ' + nm + ' til dags', mkr(m.verslun.kr), (m.verslun.taeki && m.verslun.taeki.nytt) ? 'ný slökkvitæki ' + tal(m.verslun.taeki.nytt) : 'sala án tækja úr skoðun', 'tkb-unnid');
+    t += fl('Verslun · ' + nm + ' til dags', mkr(mv(m.verslun.kr)), au(m.verslun.kr, (m.verslun.taeki && m.verslun.taeki.nytt) ? 'ný slökkvitæki ' + tal(m.verslun.taeki.nytt) : 'sala án tækja úr skoðun'), 'tkb-unnid');
     // CO₂ (25.11.2026): patrónuverk telst ein hleðsla; magnið sem fór í hleðslur sést hér í kg
-    t += fl('Samtals unnið · ' + nm + ' til dags', mkr(m.samtals.kr), taekiTexti(m.samtals.taeki) + (m.samtals.co2_kg ? ' · CO₂ ' + String(m.samtals.co2_kg).replace('.', ',') + ' kg' : ''), 'tkb-unnid');
-    if (f) t += fl('Samtals unnið · ' + manNafn(u.fyrri_man), mkr(f.samtals.kr), 'heill mánuður · skoðanir ' + mkr(f.skodanir.kr), 'tkb-unnid');
-    t += fl('Unnið · ' + u.manudur.slice(0, 4) + ' til dags', mkr(u.ar_til_dags_kr), u.ar_fra === '2026-05' ? 'frá yfirtöku 04.05' : 'frá 1. jan', 'tkb-unnid');
-    if (u.i_vinnslu_kr) t += fl('Á verkstæði núna', mkr(u.i_vinnslu_kr), 'í vinnslu · telst ekki enn', 'tkb-pipa');
+    t += fl('Samtals unnið · ' + nm + ' til dags', mkr(mv(m.samtals.kr)), au(m.samtals.kr, taekiTexti(m.samtals.taeki) + (m.samtals.co2_kg ? ' · CO₂ ' + String(m.samtals.co2_kg).replace('.', ',') + ' kg' : '')), 'tkb-unnid');
+    if (f) t += fl('Samtals unnið · ' + manNafn(u.fyrri_man), mkr(mv(f.samtals.kr)), au(f.samtals.kr, 'heill mánuður'), 'tkb-unnid');
+    t += fl('Unnið · ' + u.manudur.slice(0, 4) + ' til dags', mkr(mv(u.ar_til_dags_kr)), au(u.ar_til_dags_kr, u.ar_fra === '2026-05' ? 'frá yfirtöku 04.05' : 'frá 1. jan'), 'tkb-unnid');
+    if (u.i_vinnslu_kr) t += fl('Á verkstæði núna', mkr(mv(u.i_vinnslu_kr)), au(u.i_vinnslu_kr, 'í vinnslu · telst ekki enn'), 'tkb-pipa');
     return t;
   }
   function hagnFl(felag, h, fm) {
@@ -224,27 +229,27 @@
 
   function teikna(el, d) {
     var s = d.slokkvitaeki, b = d.brunaholf, fv = s.framlegd_voru && s.framlegd_voru.fyrri_manudur;
-    var unnidRodS = s.unnid !== undefined && s.unnid !== null ? '<div class="tkb-rod"><div class="tkb-fel">Slökkvitæki<small>unnið · án VSK</small></div>' + unnidSl(s) + '</div>' : '';
-    var rodS = unnidRodS + '<div class="tkb-rod"><div class="tkb-fel">Slökkvitæki<small>söluskráð · án VSK</small></div>' +
-      fl(manNafn(s.manudur) + ' til dags', mkr(s.manudur_til_dags), s.omaelt || 'eftir söludegi · kredit dregið frá') +
-      fl(s.manudur.slice(0, 4) + ' til dags', mkr(s.ar_til_dags), s.ar_fra === '2026-05' ? 'frá yfirtöku 04.05' : 'frá 1. jan') +
-      fl(manNafn(s.fyrri_man), mkr(s.fyrri_manudur), 'heill mánuður') +
-      fl('Í pípunni', mkr(s.pipa.kr_an_vsk), s.pipa.fjoldi + ' drög · ekki í tekjum', 'tkb-pipa') +
+    var unnidRodS = s.unnid !== undefined && s.unnid !== null ? '<div class="tkb-rod"><div class="tkb-fel">Slökkvitæki<small>unnið · m. VSK</small></div>' + unnidSl(s) + '</div>' : '';
+    var rodS = unnidRodS + '<div class="tkb-rod"><div class="tkb-fel">Slökkvitæki<small>söluskráð · m. VSK</small></div>' +
+      fl(manNafn(s.manudur) + ' til dags', mkr(mv(s.manudur_til_dags)), s.omaelt || au(s.manudur_til_dags, 'eftir söludegi · kredit dregið frá')) +
+      fl(s.manudur.slice(0, 4) + ' til dags', mkr(mv(s.ar_til_dags)), au(s.ar_til_dags, s.ar_fra === '2026-05' ? 'frá yfirtöku 04.05' : 'frá 1. jan')) +
+      fl(manNafn(s.fyrri_man), mkr(mv(s.fyrri_manudur)), au(s.fyrri_manudur, 'heill mánuður')) +
+      fl('Í pípunni', mkr(mv(s.pipa.kr_an_vsk)), au(s.pipa.kr_an_vsk, s.pipa.fjoldi + ' drög · ekki í tekjum'), 'tkb-pipa') +
       (fv && fv.thak_pct != null ? fl('Framlegð vöru · ' + manNafn(s.fyrri_man), mkr(fv.framlegd), 'aðeins ' + String(fv.thak_pct).replace('.', ',') + ' % sölu með kostnaðarverð') : fl('Framlegð vöru', 'ómælt', 'kostnaðarverð vantar', 'tkb-omaelt')) +
       hagnFl('slokkvitaeki', s.hagnadur, s.fyrri_man) + '</div>' + (_opid.slokkvitaeki && !blokkVirk('slokkvitaeki') ? forsForm('slokkvitaeki', s.hagnadur) : '');
     // 21.11.2026 (Agnar: Brunahólf telst eftir unnu verki skv. tímaskýrslu og Ajour Done-degi): „Unnið" er nú fyrst og útgáfudagstalan
     // heitir „Reikningsfært". Unnið er áætlun úr Rekstrarskýrslu Brunahólfs — ómælt með ástæðu ef hún næst ekki, aldrei 0.
     var u = b.unnid || {};
     var unnidFl = (u.manudur_til_dags != null
-      ? fl('Unnið · ' + manNafn(b.manudur) + ' til dags', mkr(u.manudur_til_dags), 'áætlun · tímar og göt' + (u.ajour_til ? ' · göt til ' + String(u.ajour_til).slice(8, 10) + '.' + String(u.ajour_til).slice(5, 7) : ''), 'tkb-unnid') +
-        fl('Unnið · ' + manNafn(b.fyrri_man), mkr(u.fyrri_manudur), 'heill mánuður · áætlun', 'tkb-unnid')
+      ? fl('Unnið · ' + manNafn(b.manudur) + ' til dags', mkr(mv(u.manudur_til_dags)), au(u.manudur_til_dags, 'áætlun · tímar og göt') + (u.ajour_til ? ' · göt til ' + String(u.ajour_til).slice(8, 10) + '.' + String(u.ajour_til).slice(5, 7) : ''), 'tkb-unnid') +
+        fl('Unnið · ' + manNafn(b.fyrri_man), mkr(mv(u.fyrri_manudur)), au(u.fyrri_manudur, 'heill mánuður · áætlun'), 'tkb-unnid')
       : fl('Unnið', 'ómælt', u.omaelt || 'náðist ekki', 'tkb-omaelt'));
-    var greittFl = u.greitt_manudur_til_dags != null ? fl('Greitt · ' + manNafn(b.manudur) + ' til dags', mkr(u.greitt_manudur_til_dags), 'Payday + handfært') : '';
-    var rodB = '<div class="tkb-rod"><div class="tkb-fel">Brunahólf<small>án VSK</small></div>' + unnidFl +
-      fl('Reikningsfært · ' + manNafn(b.manudur) + ' til dags', mkr(b.manudur_til_dags), b.omaelt || 'eftir útgáfudegi') + greittFl +
-      fl('Reikningsfært · ' + b.manudur.slice(0, 4) + ' til dags', mkr(b.ar_til_dags), 'Payday greitt + sent') +
-      fl('Reikningsfært · ' + manNafn(b.fyrri_man), mkr(b.fyrri_manudur), 'heill mánuður') +
-      (b.pipa.kr_m_vsk != null ? fl('Í pípunni (m. VSK)', mkr(b.pipa.kr_m_vsk), b.pipa.fjoldi + ' ósent · sama og Kröfu yfirlit', 'tkb-pipa') : fl('Í pípunni', 'ómælt', b.pipa.omaelt || 'náðist ekki', 'tkb-omaelt')) +
+    var greittFl = u.greitt_manudur_til_dags != null ? fl('Greitt · ' + manNafn(b.manudur) + ' til dags', mkr(mv(u.greitt_manudur_til_dags)), au(u.greitt_manudur_til_dags, 'Payday + handfært')) : '';
+    var rodB = '<div class="tkb-rod"><div class="tkb-fel">Brunahólf<small>m. VSK</small></div>' + unnidFl +
+      fl('Reikningsfært · ' + manNafn(b.manudur) + ' til dags', mkr(mv(b.manudur_til_dags)), b.omaelt || au(b.manudur_til_dags, 'eftir útgáfudegi')) + greittFl +
+      fl('Reikningsfært · ' + b.manudur.slice(0, 4) + ' til dags', mkr(mv(b.ar_til_dags)), au(b.ar_til_dags, 'Payday greitt + sent')) +
+      fl('Reikningsfært · ' + manNafn(b.fyrri_man), mkr(mv(b.fyrri_manudur)), au(b.fyrri_manudur, 'heill mánuður')) +
+      (b.pipa.kr_m_vsk != null ? fl('Í pípunni', mkr(b.pipa.kr_m_vsk), au(b.pipa.kr_m_vsk != null ? b.pipa.kr_m_vsk / VSK_F : null, b.pipa.fjoldi + ' ósent · sama og Kröfu yfirlit'), 'tkb-pipa') : fl('Í pípunni', 'ómælt', b.pipa.omaelt || 'náðist ekki', 'tkb-omaelt')) +
       hagnFl('brunaholf', b.hagnadur, b.fyrri_man) + '</div>' + (_opid.brunaholf && !blokkVirk('brunaholf') ? forsForm('brunaholf', b.hagnadur) : '');
     var sk = d.skilgreining || {};
     var nedst = '<div class="tkb-nedst">Mælt ' + dags(d.maelt_at) + ' kl. ' + String(d.maelt_at || '').slice(11, 16) + ' · <a data-tkb-endur>↻ uppfæra</a> · <span title="' +

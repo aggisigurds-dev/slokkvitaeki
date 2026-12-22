@@ -590,7 +590,7 @@ test('512: „Hvernig gengur reksturinn?“ — hvort félag sér, sjö mánuði
   assert.match(bhHluti, /data-tkb-hagn="brunaholf"/);
   assert.doesNotMatch(blokk, /<td>0 kr<\/td>.*Hagnaður/, 'ekkert „0 kr“ fyrir hagnað');
   // flísarnar fyrir neðan standa
-  assert.match(h, /Slökkvitæki<small>söluskráð/); assert.match(h, /Brunahólf<small>án VSK/);
+  assert.match(h, /Slökkvitæki<small>söluskráð/); assert.match(h, /Brunahólf<small>m. VSK/);
 });
 
 test('512: reksturinn bregst → „Ómælt — ástæða“ í blokkinni og flísarnar standa; 403 → blokkin hverfur; óvænt snið og net niðri hrynja ekki', async () => {
