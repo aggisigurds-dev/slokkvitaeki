@@ -11,6 +11,10 @@ const company={id:19,nafn:'Prófun <script>alert(1)</script>',heimilisfang:'Pró
 const existing={id:'bok',fyrirtaeki_id:19,kerfi:'brunavidvorunarkerfi',updated_at:'old',kerfisupplysingar:{unrelated:{keep:true},_leidbeining:{stodvargerd:'Gamalt model',heimild:'Staðfest prófunarheimild',virkja_hnappa:'Prófunartexti'}},athugasemdir:'Varðveita'};
 const g={company,bok:structuredClone(existing),rows:[]};let s=T.makeState(g,'brunakerfi');
 assert.equal(s.selected.length,1,'old snapshot must migrate');
+assert.equal(s.tab,'log','open on event register by default');
+const emptyDate={id:24,dags:'2049-02-18',lysing:'',kvittun:''};
+const emptyState=T.makeState({company,bok:structuredClone(existing),rows:[emptyDate]},'brunakerfi');
+assert(!T.makePages(emptyState).filter(p=>p.kind==='log').map(p=>p.html).join('').includes('18.02.2049'),'date-only rows must not print');
 assert.equal(s.fmt.size,'a5');assert.equal(s.fmt.flip,'long');s.selected=[];
 let p=T.makePages(s),sheets=T.impose(p,s.fmt);assert.equal(p.length,4);assert.deepEqual(JSON.parse(JSON.stringify(sheets.map(x=>x.items.map(y=>y.n)))),[[4,1],[2,3]]);assert.equal(sheets[1].rot,true);assert.equal(sheets[0].rot,false);
 const h=T.printHtml(s,p,sheets);assert(h.includes('A4 landscape'));assert(h.includes('565 4080'));assert(h.includes('850 5083'));assert(!h.includes('<script>'));assert(h.includes('paper rot'));assert.equal((h.match(/class="paper/g)||[]).length,2);

@@ -250,11 +250,11 @@
     ov.innerHTML =
       '<div class="_vbk-p" role="dialog" aria-label="Viðbótarreikningur">' +
         '<header class="_vbk-hd">' +
-          '<div class="_vbk-t"><i class="_vbk-led"></i>Viðbótarreikningur</div>' +
+          '<div class="_vbk-t"><i class="_vbk-led"></i><span id="_vbk-title">Viðbótarreikningur</span></div>' +
           '<div class="_vbk-co" id="_vbk-co"></div>' +
           '<span class="_vbk-plata" id="_vbk-ar"><i></i>Viðbót</span>' +
           '<button type="button" class="_vbk-silfur" id="_vbk-loka">Loka</button>' +
-          '<span class="_vbk-hint">Sjálfstæður reikningur fyrir það sem gleymdist eða seldist í leiðinni — skoðunarreikningur ársins er ósnertur. Verður til sem ÓSEND drög í Kröfu yfirliti; þú sendir hann þaðan.</span>' +
+          '<span class="_vbk-hint" id="_vbk-modehint">Sjálfstæður reikningur fyrir það sem gleymdist eða seldist í leiðinni — skoðunarreikningur ársins er ósnertur. Verður til sem ÓSEND drög í Kröfu yfirliti; þú sendir hann þaðan.</span>' +
         '</header>' +
         '<div class="_vbk-b">' +
           '<section class="_vbk-k">' +
@@ -270,6 +270,12 @@
           '<section class="_vbk-k">' +
             '<div class="_vbk-kh">Karfa <span class="n" id="_vbk-kn">0 línur</span></div>' +
             '<div class="_vbk-kb">' +
+              '<div id="_vbk-callout" hidden style="padding:12px;margin-bottom:10px;border:1px solid #adb9c9;border-radius:8px;background:rgba(105,133,160,.09)">' +
+                '<div id="_vbk-preset-banner" hidden style="margin-bottom:8px">Færsla sótt úr þjónustubók <button type="button" class="_vbk-silfur" id="_vbk-newwork">Nýtt útkall í staðinn</button></div><div style="display:flex;gap:8px;flex-wrap:wrap"><label style="flex:1">Dagsetning<input id="_vbk-workdate" type="date" class="_vbk-leit" style="width:100%"></label><label style="flex:1">Unnið af<input id="_vbk-worker" class="_vbk-leit" placeholder="Starfsmaður" style="width:100%"></label></div>' +
+                '<label>Verklýsing · fer á reikning og í þjónustubók<textarea id="_vbk-worktext" class="_vbk-note" rows="3" placeholder="Hvað var gert?"></textarea></label>' +
+                '<label style="display:block;padding:8px 0"><input type="checkbox" id="_vbk-workreport"> Bæta dagsettri verklýsingu við samantekt skýrslu <span id="_vbk-reportlabel"></span></label>' +
+                '<div class="_vbk-hint">✓ Skráist í þjónustubók. Reikningslínur breyta ekki búnaðartalningu. Ef hakað er við skýrslu þarftu að yfirfara og uppfæra PDF sérstaklega.</div>' +
+              '</div>' +
               '<div class="_vbk-tbl" id="_vbk-tbl"></div>' +
               '<div class="_vbk-undir">' +
                 '<span>Án vsk <b id="_vbk-ex">0 kr</b></span>' +
@@ -297,6 +303,7 @@
       '</div>';
     document.body.appendChild(ov);
     ov.addEventListener('click', e => { if (e.target === ov) haetta(); });
+    ov.querySelector('#_vbk-newwork').addEventListener('click',()=>{if(!ST.callout)return;ST.callout.preset=null;ov.querySelector('#_vbk-preset-banner').hidden=true;ov.querySelector('#_vbk-workdate').readOnly=false;ov.querySelector('#_vbk-worktext').value='';ov.querySelector('#_vbk-worker').value='Brynjar';ST.lines.forEach(l=>{if(/^vinna pr\.? klst\.?$/i.test(l.desc))l.qty=1});teiknaKorfu();ov.querySelector('#_vbk-worktext').focus()});
     ov.querySelector('#_vbk-loka').addEventListener('click', haetta);
     ov.querySelector('#_vbk-haetta').addEventListener('click', haetta);
     ov.querySelector('#_vbk-vista').addEventListener('click', forskoda);
@@ -402,6 +409,7 @@
     const ov = ensure();
     if (!ST.co || !ST.co.id) return toast('Félagið náðist ekki — ekki hægt að stofna reikning', true), false;
     if (!ST.lines.length) return toast('Karfan er tóm', true), false;
+    if(ST.callout){const work=calloutFields();if(!work.dags||!work.text)return toast('Dagsetningu og verklýsingu vantar.',true),false;if(totals().total<=0)return toast('Reikningur þarf jákvæða upphæð.',true),false;}
     const tomar = ST.lines.filter(l => !String(l.desc || '').trim());
     if (tomar.length) { toast('Lýsingu vantar á ' + tomar.length + (tomar.length === 1 ? ' línu' : ' línur'), true); const f = ov.querySelector('[data-i="' + ST.lines.indexOf(tomar[0]) + '"] [data-k="desc"]'); if (f) f.focus(); return false; }
     if (ST.lines.some(l => num(l.qty) <= 0)) return toast('Magn verður að vera stærra en 0', true), false;
@@ -416,8 +424,13 @@
     ov.querySelector('#_vbk-vista').hidden = ST.prev;
     ov.querySelector('#_vbk-tilbaka').hidden = !ST.prev;
     ov.querySelector('#_vbk-drog').hidden = !ST.prev;
-    ov.querySelector('#_vbk-klara').hidden = !ST.prev;
+    ov.querySelector('#_vbk-klara').hidden = !ST.prev || !!ST.callout;
   }
+  function calloutFields(){
+    const ov=ensure(), c=ST.callout||{};
+    return {dags:ov.querySelector('#_vbk-workdate').value,text:ov.querySelector('#_vbk-worktext').value.trim(),tech:ov.querySelector('#_vbk-worker').value.trim(),report:ov.querySelector('#_vbk-workreport').checked&&!ov.querySelector('#_vbk-workreport').disabled,rowId:c.preset?.rowId,original:c.preset?.original,hours:ST.lines.filter(l=>/^vinna (?:pr\.? klst\.?|rafvirkja)/i.test(l.desc)).reduce((n,l)=>n+num(l.qty),0)};
+  }
+  function workNote(w){return 'Útkall '+w.dags.split('-').reverse().join('.')+' – '+w.text}
   function forskoda() {
     if (ST.busy || !athugaKorfu()) return;
     const ov = ensure(); const t = totals(); const linur = bakedLines();
@@ -429,21 +442,21 @@
         '<div class="_vbk-kb">' +
           '<div class="_vbk-pcust"><div><span class="_vbk-merki">Greiðandi</span><b>' + esc(ST.co.nafn || '') + '</b><span class="_vbk-hint">kt. ' + esc(ST.co.kennitala || '—') + '</span></div>' +
             '<div><span class="_vbk-merki">Greiðslumáti</span><b>Reikningur (krafa í heimabanka)</b><span class="_vbk-hint">sendist úr Kröfu yfirliti — ekkert fer núna</span></div>' +
-            '<div><span class="_vbk-merki">Tengist</span><b>Brunakerfisskoðun ' + esc(ST.year) + '</b><span class="_vbk-hint">sjálfstæður reikningur, ekki skoðunarreikningur ársins</span></div></div>' +
+            '<div><span class="_vbk-merki">Tengist</span><b>'+(ST.callout?'Brunakerfi · útkall ':'Brunakerfisskoðun ') + esc(ST.year) + '</b><span class="_vbk-hint">sjálfstæður reikningur, ekki skoðunarreikningur ársins</span></div></div>' +
           '<div class="_vbk-tbl"><div class="_vbk-th _vbk-pth"><span>Lýsing á reikningi</span><span>Magn</span><span>Ein.verð án vsk</span><span>Vsk</span><span>Samtals m. vsk</span></div>' +
             linur.map(l => '<div class="_vbk-tr _vbk-ptr"><span class="_vbk-pdesc">' + esc(l.desc) + '</span><span class="_vbk-sum">' + esc(l.qty) + '</span><span class="_vbk-sum">' + fmtKr(l.unit_price_ex_vat) + '</span><span class="_vbk-sum">' + esc(l.vsk_pct) + ' %</span><span class="_vbk-sum">' + fmtKr(l.qty * l.unit_price_ex_vat * (1 + l.vsk_pct / 100)) + '</span></div>').join('') +
           '</div>' +
           '<div class="_vbk-undir"><span>Án vsk <b>' + fmtKr(ex) + '</b></span>' + (afsl > 0 ? '<span class="afsl">Afsláttur á heild <b>−' + fmtKr(afsl) + '</b></span>' : '') + '<span>Vsk <b>' + fmtKr(vsk) + '</b></span></div>' +
           '<div class="_vbk-big"><span>Samtals með vsk</span><span>' + fmtKr(samtals) + '</span></div>' +
           '<div class="_vbk-merki">Kröfunóta <small>innri texti, sést í Kröfu yfirliti — prentast ekki á reikninginn</small></div>' +
-          '<div class="_vbk-pnote">' + esc(MARKI + ST.year + (note ? ' · ' + note : '')) + '</div>' +
-          '<div class="_vbk-hint">Reikningstexti („vegna") er auður — skrifaðu hann í Kröfu yfirliti ef þú vilt línu á reikninginn.</div>' +
+          '<div class="_vbk-pnote">' + esc(MARKI + ST.year + (ST.callout?' · '+workNote(calloutFields()):'')+(note ? ' · ' + note : '')) + '</div>' +
+          (ST.callout?'<div class="_vbk-merki">Texti á reikning og þjónustubók</div><div class="_vbk-pnote">'+esc(workNote(calloutFields()))+'</div><div class="_vbk-hint">'+(calloutFields().report?'✓ Samantekt skýrslu verður uppfærð; yfirfarðu og endurgerðu PDF.':'Ársskoðunarskýrsla helst óbreytt.')+'</div>':'<div class="_vbk-hint">Reikningstexti („vegna") er auður — skrifaðu hann í Kröfu yfirliti ef þú vilt línu á reikninginn.</div>') +
           '<div class="_vbk-pval"><div>' + LINEHTML('Geyma sem drög', 'Reikningurinn verður til sem DRÖG á þetta félag. Þú getur lagað línur og klárað hann seinna í Kröfu yfirliti / Drögum.') + '</div>' +
-            '<div>' + LINEHTML('Klára sölu — reikningur í Kröfu yfirlit', 'Salan klárast á þetta félag. Reikningurinn verður ÓSEND krafa í Kröfu yfirliti — þú velur hann þar og sendir í Payday.') + '</div></div>' +
+            (ST.callout?'':'<div>' + LINEHTML('Klára sölu — reikningur í Kröfu yfirlit', 'Salan klárast á þetta félag. Reikningurinn verður ÓSEND krafa í Kröfu yfirliti — þú velur hann þar og sendir í Payday.') + '</div>')+'</div>' +
         '</div>' +
       '</section>';
     synaHam(true);
-    ov.querySelector('#_vbk-st').textContent = 'Ekkert hefur verið vistað enn — veldu „Geyma sem drög" eða „Klára sölu".';
+    ov.querySelector('#_vbk-st').textContent = ST.callout?'Ekkert vistað — geymdu drög til að skrá reikning og þjónustubók.':'Ekkert hefur verið vistað enn — veldu „Geyma sem drög" eða „Klára sölu".';
     try { ov.scrollTop = 0; } catch (_) {}
   }
   const LINEHTML = (h, t) => '<b>' + esc(h) + '</b><span class="_vbk-hint">' + esc(t) + '</span>';
@@ -455,6 +468,24 @@
     const ov = ensure();
     ST.coId = +coId || null; ST.co = opts.co || null; ST.year = opts.year || new Date().getFullYear();
     ST.lines = []; ST.pct = 0; ST.note = ''; ST.tier = null; ST.busy = false; ST.leit = ''; ST.prev = false;
+    ST.callout=opts.mode==='utkall'?{preset:opts.preset||null,report:opts.report||null,onReport:opts.onReport}:null;
+    if(ST.callout)ST.busy=true; // fresh company/discount must load before a prefilled basket can be submitted
+    ov.querySelector('#_vbk-callout').hidden=!ST.callout;
+    ov.querySelector('#_vbk-title').textContent=ST.callout?'Útkall / aukaverk · Brunakerfi':'Viðbótarreikningur';
+    ov.querySelector('#_vbk-modehint').textContent=ST.callout?'Sérstakur brunakerfisreikningur og færslu í þjónustubók. Engin krafa sendist núna.':'Sjálfstæður reikningur fyrir það sem gleymdist eða seldist í leiðinni — skoðunarreikningur ársins er ósnertur. Verður til sem ÓSEND drög í Kröfu yfirliti; þú sendir hann þaðan.';
+    const now=new Date(), today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+    ov.querySelector('#_vbk-workdate').value=opts.preset?.dags||today;
+    ov.querySelector('#_vbk-workdate').readOnly=!!opts.preset?.rowId;
+    ov.querySelector('#_vbk-preset-banner').hidden=!opts.preset?.rowId;
+    ov.querySelector('#_vbk-worker').value=opts.preset?.tech||(ST.callout?'Brynjar':'');
+    ov.querySelector('#_vbk-worktext').value=opts.preset?.text||'';
+    ov.querySelector('#_vbk-workreport').checked=false;
+    ov.querySelector('#_vbk-workreport').disabled=!ST.callout?.report;
+    ov.querySelector('#_vbk-reportlabel').textContent=ST.callout?.report?'('+ST.callout.report+')':'(engin skýrsla valin)';
+    // Only load price from the actual current price list; never invent a unit price.
+    if(ST.callout){const it=thjonustuListi().find(x=>/^vinna pr\.? klst\.?$/i.test(String(x.name).trim())&&num(x.price)>0);
+      if(it)ST.lines.push({type:'service',desc:it.name,qty:opts.preset?.hours||1,unit_price_ex_vat:num(it.price),vsk_pct:VAT,disc_pct:0,ref:'',product_id:null,flokkur:''});}
+    
     synaHam(false);
     ov.querySelector('#_vbk-leit').value = ''; ov.querySelector('#_vbk-note').value = ''; ov.querySelector('#_vbk-pct').value = '';
     ov.querySelector('#_vbk-co').textContent = (ST.co && ST.co.nafn) || '';
@@ -464,7 +495,7 @@
     teiknaVerdlista(); teiknaKorfu();
     // félagið: nafn, kt, greiðandi, afsláttur, afsláttarhópur — lesið FERSKT af þjóni (aldrei sala án kennitölu úr gömlu minni)
     const sb = SB();
-    if (!sb || !ST.coId) { ov.querySelector('#_vbk-st').textContent = 'Engin gagnagrunnstenging — ekki hægt að vista.'; ov.querySelector('#_vbk-vista').disabled = true; return; }
+    if (!sb || !ST.coId) { ST.busy=false; ov.querySelector('#_vbk-st').textContent = 'Engin gagnagrunnstenging — ekki hægt að vista.'; ov.querySelector('#_vbk-vista').disabled = true; return; }
     try {
       const cr = await sb.from('fyrirtaeki').select('id,nafn,kennitala,customer_base_id,afslattur_pct,discount_tier_id').eq('id', ST.coId).maybeSingle();
       if (cr.error) throw cr.error;
@@ -480,9 +511,9 @@
       }
       ov.querySelector('#_vbk-st').textContent = (ST.co.kennitala ? 'Kt. ' + ST.co.kennitala : 'Engin kennitala skráð') +
         (ST.pct > 0 ? ' · ' + fmtPct(ST.pct) + ' % afsláttur félagsins' : '') + (ST.tier ? ' · afsláttarhópur ' + (ST.tier.nafn || ST.tier.name || ST.tier.id) : '');
-      samtolur();
+      ST.busy=false; samtolur();
     } catch (e) {
-      skra('vidbotkarfa_fyrirtaeki_brast', 'co ' + ST.coId + ': ' + String((e && e.message) || e).slice(0, 120));
+      ST.busy=false; skra('vidbotkarfa_fyrirtaeki_brast', 'co ' + ST.coId + ': ' + String((e && e.message) || e).slice(0, 120));
       ov.querySelector('#_vbk-st').textContent = 'Gat ekki lesið félagið: ' + ((e && e.message) || e) + ' — ekki hægt að vista.';
       ST.co = null; samtolur(); ov.querySelector('#_vbk-vista').disabled = true;
     }
@@ -500,7 +531,7 @@
   // mode: 'drog' = geyma sem drög (laga/klára seinna) · 'final' = klára sölu, ósend krafa í Kröfu yfirliti (eins og kassasala með reikningi)
   async function vista(mode) {
     if (ST.busy) return;
-    const status = mode === 'final' ? 'final' : 'drog';
+    const status = mode === 'final' && !ST.callout ? 'final' : 'drog';
     const ov = ensure();
     const sb = SB();
     if (!sb) return toast('Engin gagnagrunnstenging — ekkert vistað', true);
@@ -512,19 +543,22 @@
     ST.busy = true; samtolur(); ov.querySelector('#_vbk-st').textContent = 'Stofna reikningsdrög…';
     const ktd = String(ST.co.kennitala || '').replace(/\D/g, '');
     const kt = ktd.length === 10 ? ktd.slice(0, 6) + '-' + ktd.slice(6) : (ST.co.kennitala || null);
-    const note = String(ST.note || '').trim();
+    const note = String(ST.note || '').trim(), callout=ST.callout, work=callout?calloutFields():null, category='bud';
+    // The existing utkall-* source is deliberately classified as bud by set_vidskiptategund.
+    // Service-specific views use the source, not the annual-inspection bucket.
+    if(callout&&!window.Thjonustubok?.skraUtkall){ST.busy=false;samtolur();return toast('Þjónustubók er ekki hlaðin — ekkert vistað.',true)}
     const row = {
       customer_nafn: ST.co.nafn || '', customer_id: ST.co.id, customer_kt: kt || null, customer_base_id: ST.co.customer_base_id || null,
-      starfsmadur: 'Kassi', linur,
+      starfsmadur: work?.tech || 'Kassi', linur,
       upphaed_an_vsk: ex, vsk_upphaed: vsk, afslattur: afsl, samtals,
-      greitt_med: 'reikningur', status, source: SOURCE, vidskiptategund: 'bud',
+      greitt_med: 'reikningur', status, source: callout?'utkall-brunakerfi':SOURCE, vidskiptategund: category,
       // innri texti fer í krafa_note (Kröfu yfirlit sýnir hana), ALDREI í athugasemdir — þær prentast á reikninginn (05.10.2026)
-      krafa_note: MARKI + ST.year + (note ? ' · ' + note : ''),
-      athugasemdir: ''
+      krafa_note: MARKI + ST.year + (work?' · '+workNote(work):'') + (note ? ' · ' + note : ''),
+      athugasemdir: work?workNote(work):''
     };
     const ins = await sb.from('solur').insert(row).select('id,num,samtals,status').single();
-    ST.busy = false;
     if (ins.error) {
+      ST.busy = false;
       skra('vidbotkarfa_vistun_brast', 'co ' + ST.co.id + ': ' + String(ins.error.message || '').slice(0, 140));
       ov.querySelector('#_vbk-st').textContent = 'Reikningsdrögin urðu ekki til: ' + (ins.error.message || '') + ' — karfan stendur óbreytt.';
       samtolur();
@@ -533,12 +567,19 @@
     const sala = ins.data;
     // Gikkurinn trg_vidskiptategund (set_vidskiptategund) yfirskrifar tegundina við INSERT eftir source/greitt_med — óþekktur
     // uppruni → 'ovisst' (mælt 02.11.2026 á R-001243). Við UPDATE virðir hann skýra breytingu, svo tegundin er sett hér á eftir.
-    const up = await sb.from('solur').update({ vidskiptategund: 'bud' }).eq('id', sala.id).select('vidskiptategund').single();
-    if (up.error || !up.data || up.data.vidskiptategund !== 'bud') {
+    const up = await sb.from('solur').update({ vidskiptategund: category }).eq('id', sala.id).select('vidskiptategund').single();
+    if (up.error || !up.data || up.data.vidskiptategund !== category) {
       skra('vidbotkarfa_tegund_brast', sala.num + ': ' + ((up.error && up.error.message) || ('tegund ' + (up.data && up.data.vidskiptategund))).slice(0, 120));
-      toast('Reikningur ' + (sala.num || '') + ' varð til en merktist ekki sem lausasala (bud) — merktu hann í Bókhalds yfirliti', true);
+      toast('Reikningur ' + (sala.num || '') + ' varð til en fékk ekki rétta þjónustutegund — merktu hann í Bókhalds yfirliti', true);
     }
-    ST.lines = []; synaHam(false); loka();
+    let issue='';
+    if(callout){
+      try{await window.Thjonustubok.skraUtkall(ST.co.id,work,sala)}catch(e){issue='Þjónustubók vistaðist EKKI: '+(e?.message||e)}
+      if(work.report&&!issue&&callout.onReport){try{await callout.onReport(work,sala)}catch(e){issue='Samantekt skýrslu vistaðist EKKI: '+(e?.message||e)}}
+      if(up.error||up.data?.vidskiptategund!==category)issue+=(issue?' · ':'')+'Reikningur fékk ekki rétta tegund.';
+    }
+    ST.busy=false;ST.lines = []; synaHam(false); loka();
+    if(issue){alert('Reikningsdrög '+(sala.num||'')+' voru vistuð. '+issue+' — ekki stofna sama reikning aftur.');}
     toast(status === 'final'
       ? 'Sala kláruð — reikningur ' + (sala.num || '') + ' · ' + fmtKr(sala.samtals) + ' · ósend krafa í Kröfu yfirliti'
       : 'Reikningsdrög ' + (sala.num || '') + ' geymd — ' + fmtKr(sala.samtals) + ' · í Kröfu yfirliti / Drögum');
@@ -554,7 +595,7 @@
       } catch (e) { skra('vidbotkarfa_pdf_brast', (sala.num || '') + ': ' + String((e && e.message) || e).slice(0, 120)); }
     }
     try { document.dispatchEvent(new CustomEvent('vidbot-karfa:vistad', { detail: { coId: ST.co.id, sala } })); } catch (_) {}
-    try { if (window.BrunakerfiFyrirtaeki && BrunakerfiFyrirtaeki.reload) BrunakerfiFyrirtaeki.reload(); } catch (_) {}
+    try { if (!(work?.report&&!issue)&&window.BrunakerfiFyrirtaeki && BrunakerfiFyrirtaeki.reload) BrunakerfiFyrirtaeki.reload(); } catch (_) {}
   }
 
   window.VidbotKarfa = { open, erVidbot, MARKI, SOURCE };

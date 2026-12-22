@@ -130,7 +130,7 @@ function makeState(g,teg){
  if(!nonempty(ku.simi1))ku.simi1=phone;
  if(!nonempty(ku.thjonustuadili))ku.thjonustuadili='Slökkvitæki ehf.';
  ku.stodvar=arr(ku.stodvar).map(s=>({...s,slaufur:s.slaufur??s.fjoldi_slaufa??''}));ku.annar_bunadur=arr(ku.annar_bunadur);
- return {teg,company:g.company,bok:g.bok,ku,fmt:format(ku),layout:layout(ku._snid,teg),templates:null,templateName:'',templateChoice:'',selected:guideSelection(ku),rows:g.rows.map(r=>({...r,_changed:false})),removed:new Set(),dirty:false,tab:'book',previewMode:'book',previewIndex:0,library:null,guideDraft:null,guideEdit:null,guideDirty:false,saving:false};
+ return {teg,company:g.company,bok:g.bok,ku,fmt:format(ku),layout:layout(ku._snid,teg),templates:null,templateName:'',templateChoice:'',selected:guideSelection(ku),rows:g.rows.map(r=>({...r,_changed:false})),removed:new Set(),dirty:false,tab:'log',previewMode:'book',previewIndex:0,library:null,guideDraft:null,guideEdit:null,guideDirty:false,saving:false};
 }
 // Print composition. Logical pages are separate from physical imposed sheets.
 const chunks=(a,n)=>Array.from({length:Math.ceil(a.length/n)},(_,i)=>a.slice(i*n,(i+1)*n));
@@ -247,7 +247,7 @@ function makePages(st){
  }
  const cols=visibleColumns(st),totalWidth=cols.reduce((n,c)=>n+c.width,0);
  const widthFor=k=>Math.max(8,Math.floor((small?41:58)*(cols.find(c=>c.key===k)?.width||20)/59*100/totalWidth));
- const logLines=realRows(st.rows).flatMap(r=>{
+ const logLines=realRows(st.rows).filter(r=>nonempty(r.lysing)||nonempty(r.kvittun)).flatMap(r=>{
     const desc=chunks(wrapText(r.lysing,widthFor('lysing')),2),sig=chunks(wrapText(r.kvittun,widthFor('kvittun')),2);
     return Array.from({length:Math.max(desc.length,sig.length,1)},(_,i)=>cols.map(c=>c.key==='dags'?(i?'':dmy(r.dags)):c.key==='lysing'?soft(desc[i]||[]):c.key==='kvittun'?soft(sig[i]||[]):''))
  });
@@ -434,7 +434,7 @@ const CSS=`
    (ctx.guideDraft?guideForm(ctx):'<div class="section"><div class="row"><h2 class="grow">Kerfisleiðbeiningasafn</h2>'+btn('+ Ný leiðbeining','new-guide','btn sm')+'</div>'+guideList(ctx,st)+'</div>');
  }
  function drawEditor(st){
-   state=st;hub=null;const tabs=[['book','Bókin'],['layout','Snið'],['system','Kerfi'],['guides','Leiðbeiningar'],['log','Atvikaskrá']];
+   state=st;hub=null;if(st.tab==='log')st.previewIndex=Math.max(0,makePages(st).findIndex(p=>p.kind==='log'));const tabs=[['book','Bókin'],['layout','Snið'],['system','Kerfi'],['guides','Leiðbeiningar'],['log','Atvikaskrá']];
    const html='<div class="body"><div class="left"><nav class="tabs">'+tabs.map(([id,name])=>'<button class="tab '+(id===st.tab?'active':'')+'" data-tab="'+id+'">'+name+(id==='guides'?'<span class="cnt">'+st.selected.length+'</span>':id==='log'?'<span class="cnt">'+st.rows.length+'</span>':'')+'</button>').join('')+'</nav><div class="panel"></div></div><aside class="right"><div class="pre-head"><b>Forskoðun</b><div class="row"><button class="pill" data-preview="book">Bók</button><button class="pill" data-preview="print">Prentarkir</button></div></div><div class="preview-area"><iframe title="Forskoðun þjónustubókar" class="preview-frame" sandbox=""></iframe></div><div class="pre-foot"><button class="btn sm" data-action="prev" aria-label="Fyrri síða">‹ Fyrri</button><span id="preview-label"></span><button class="btn sm" data-action="next" aria-label="Næsta síða">Næsta ›</button></div></aside></div>';
    shell('Þjónustubók · '+KERFI[st.teg].heiti,st.company.nafn+' · '+(st.company.heimilisfang||'') ,html,'<div class="status">'+(st.bok.id?'Vistuð bók':'Ný bók · ekki vistuð')+'</div>'+btn('Til baka','back')+btn('Prenta / PDF','print','btn dark')+btn('Vista bók','save','btn primary'));
    bindEditor(st);renderPanel(st);refreshPreview();
@@ -507,7 +507,7 @@ const CSS=`
   });
   el.addEventListener('click',async e=>{
     const b=e.target.closest('button');if(!b||b.disabled)return;
-    if(b.dataset.tab){st.tab=b.dataset.tab;renderPanel(st);return}
+    if(b.dataset.tab){st.tab=b.dataset.tab;renderPanel(st);if(st.tab==='log'&&st.previewMode==='book'){st.previewIndex=Math.max(0,makePages(st).findIndex(p=>p.kind==='log'));refreshPreview()}return}
     if(b.dataset.format){st.fmt.size=b.dataset.format;st.previewIndex=0;mark(st);renderPanel(st);return}
     if(b.dataset.flip){st.fmt.flip=b.dataset.flip;mark(st);renderPanel(st);return}
     if(b.dataset.preview){st.previewMode=b.dataset.preview;st.previewIndex=0;refreshPreview();return}
@@ -547,11 +547,11 @@ const CSS=`
     await guideAction(st,a,b,()=>renderPanel(st),st);
   });
  }
- async function openBook(fid,teg){
+ async function openBook(fid,teg,importReport){
   if(!KERFI[teg])return;
   const ticket=++request;mount();state=null;hub=null;resizeObserver?.disconnect();
   shell('Þjónustubók','Sæki upplýsingar um fyrirtæki…','<div class="full"><div class="loading">Hleð þjónustubók…</div></div>','<div class="status">Sæki gögn</div>'+btn('Loka','close','btn','onclick=""'));
-  try{const g=await loadBook(fid,teg);if(ticket!==request||!host)return;drawEditor(makeState(g,teg))}
+  try{const g=await loadBook(fid,teg);if(ticket!==request||!host)return;const st=makeState(g,teg);if(importReport){const r=importReport;if(!st.rows.some(x=>String(x.lysing||'').includes('Skýrsla '+r.nr))){st.rows.push({id:id(),dags:r.dags,lysing:'Ársskoðun. Skýrsla '+r.nr+': '+r.text,kvittun:r.tech?r.tech+' (skýrsla)':'',_changed:true});st.dirty=true}}drawEditor(st)}
   catch(e){if(ticket!==request||!host)return;shell('Þjónustubók','Ekki náðist að opna bók','<div class="full"><div class="notice">'+esc(fail('opnun',e))+'</div>'+btn('Aftur í þjónustubækur','retry-hub')+'</div>','<div class="status error">Gögn voru ekki skrifuð.</div>');$('[data-action="retry-hub"]').onclick=()=>openHub(teg,true)}
  }
  function hubType(ctx){return '<div class="row wrap">'+Object.entries(KERFI).map(([k,K])=>'<button class="pill '+(ctx.teg===k?'on':'')+'" data-hub-type="'+k+'">'+esc(K.heiti)+'</button>').join('')+'</div>'}
@@ -596,7 +596,33 @@ const CSS=`
  }
  document.addEventListener('click',e=>{const b=e.target.closest?.('button[data-thbok]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();if(!host||canLeave())openBook(+b.dataset.fid,b.dataset.thbok)},true);
  entryStyle();
- window.Thjonustubok={takki,opna:(fid,teg)=>{if(!host||canLeave())return openBook(fid,teg)},leita:openHub,KERFI};
+ // Load an existing unbilled event from today's book; never infer an older event or technician.
+ async function utkallUndirbun(fid){
+   const g=await loadBook(fid,'brunakerfi'),r=[...g.rows].reverse().find(x=>x.dags===today()&&nonempty(x.lysing)&&!/(?:Reikn\.|R-\d+|Skýrsla )/i.test(x.lysing));
+   if(!r)return null;
+   const m=String(r.lysing).match(/\s*·\s*(\d+(?:[.,]\d+)?)\s*klst\.?\s*$/i);
+   return {rowId:r.id,original:r.lysing,dags:r.dags,text:m?r.lysing.slice(0,m.index):r.lysing,tech:r.kvittun||'',hours:m?Number(m[1].replace(',','.')):1};
+ }
+ async function skraUtkall(fid,event,sale){
+   if(!event?.dags||!nonempty(event.text)||!sale?.num)throw new Error('Dags., lýsingu eða reikningsnúmer vantar.');
+   const g=await loadBook(fid,'brunakerfi'),ref='Reikn. '+sale.num;
+   if(g.rows.some(r=>String(r.lysing||'').includes(ref)))return;
+   const desc=event.text.trim()+(event.hours>0?' · '+event.hours+' klst.':'')+' · '+ref;
+   const st=makeState(g,'brunakerfi'),r=event.rowId?st.rows.find(x=>x.id===event.rowId&&x.lysing===event.original&&x.dags===event.dags):null;
+   if(event.rowId&&!r)throw new Error('Færslan hefur breyst; tengdu reikningsnúmerið við hana handvirkt.');
+   if(r){r.lysing=desc;if(!nonempty(r.kvittun))r.kvittun=event.tech||'';r._changed=true}
+   else st.rows.push({id:id(),dags:event.dags,lysing:desc,kvittun:event.tech||'',_changed:true});
+   await saveBook(st);
+ }
+ async function urSkyrslu(fid,rid){
+   if(host&&!canLeave())return;
+   try{
+     const r=get(await db().from('brunakerfi_skyrslur').select('uttekt_nr,data,status').eq('id',rid).eq('fyrirtaeki_id',+fid).maybeSingle());
+     if(!r||r.status!=='final'||!r.uttekt_nr||!r.data?.meta?.dags||!nonempty(r.data?.samantekt))throw new Error('Vistuð lokaskýrsla með samantekt og dagsetningu fannst ekki.');
+     await openBook(fid,'brunakerfi',{nr:r.uttekt_nr,dags:r.data.meta.dags,text:r.data.samantekt,tech:r.data.meta.madur});
+   }catch(e){alert(fail('skyrsla_lestur',e))}
+ }
+ window.Thjonustubok={takki,utkallUndirbun,skraUtkall,urSkyrslu,opna:(fid,teg)=>{if(!host||canLeave())return openBook(fid,teg)},leita:openHub,KERFI};
  // Test-only hooks are deliberately not attached to window. Smoke test instruments source locally.
  console.log('[patch-584] Þjónustubók · vinnuborð');
 })();
