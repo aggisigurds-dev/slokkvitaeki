@@ -498,8 +498,11 @@
         '<div class="yr-kpi-h"><span>Stuðningsgögn</span><small>yfirlit</small></div>' +
         '<div class="yr-kpi-mini">' +
           '<span>' + led(ok(m) ? m.lit : 'gy') + 'Minni <b>' + (mPct != null ? mPct + '%' : '—') + '</b>' + (ok(m) && m.bid ? ' (' + tala(m.bid) + ' bið)' : '') + '</span>' +
+          '<span class="yr-bar' + (mPct >= 80 ? ' yr-bar-gr' : '') + '"><i style="width:' + (mPct || 0) + '%"></i></span>' +
           '<span>' + led(ok(h) ? 'or' : 'gy') + 'Hunter <b>' + (hPct != null ? hPct + '%' : '—') + '</b>' + (ok(h) ? ' (' + tala(h.alls) + ')' : '') + '</span>' +
+          '<span class="yr-bar' + (hPct >= 80 ? ' yr-bar-gr' : '') + '"><i style="width:' + (hPct || 0) + '%"></i></span>' +
           '<span>' + led(ok(a) && a.raudir ? 'rd' : ok(a) && a.gulir ? 'or' : ok(a) ? 'gr' : 'gy') + 'Agentar <b>' + (ok(a) ? tala(a.agentar) : '—') + '</b>' + (ok(a) ? ' (' + aGr + '/' + a.gulir + '/' + a.raudir + ')' : '') + '</span>' +
+          (ok(a) ? stafli([{ n: aGr, kl: 'yr-s-gr', t: 'Í lagi' }, { n: a.gulir, kl: 'yr-s-am', t: 'Gulir' }, { n: a.raudir, kl: 'yr-s-rd', t: 'Rauðir' }], 'Staða agentaskrárinnar') : '<span class="yr-bar"></span>') +
         '</div>' +
       '</div>' +
     '</div></div>';
@@ -892,7 +895,7 @@
       '.yr-kpi-h b{font-size:18px;line-height:1;color:#fff}.yr-kpi-h small{font-size:11px;font-weight:500;color:#a9b8d0}',
       '.yr-kpi-s{font-size:11.5px;color:#a9b8d0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.yr-kpi-s b{color:#fff;font-weight:600}',
       '.yr-kpi-gr{color:#4ade80;font-weight:600}',
-      '.yr-kpi-mini{display:flex;flex-direction:column;gap:2px;font-size:11.5px;color:#b8c6dd}.yr-kpi-mini span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.yr-kpi-mini b{color:#fff;font-weight:600}',
+      '.yr-kpi-mini{display:grid;grid-template-columns:minmax(0,1fr) 52px;align-items:center;gap:3px 8px;font-size:11.5px;color:#b8c6dd}.yr-kpi-mini>span:nth-child(odd){display:inline-flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.yr-kpi-mini b{color:#fff;font-weight:600}.yr-kpi-mini .yr-bar,.yr-kpi-mini .yr-sb{display:block;width:100%;height:5px}',
       '.yr-ktbl-2col{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}',
       '.yr-ktbl-badges{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:2px}',
       '.yr-tbl{width:100%;border-collapse:collapse;font-size:11.5px;color:#c9d6eb}',
@@ -902,7 +905,7 @@
       '.yr-tbl tr:last-child td{border-bottom:0}',
       '.yr-tb-n{display:flex;align-items:center;gap:6px;max-width:190px;overflow:hidden;text-overflow:ellipsis;color:#e6eefb}',
       '.yr-tb-n .yr-led{width:6px;height:6px;flex:none}',
-      '.yr-tb-b{width:32%;min-width:48px}.yr-tb-b .yr-bar,.yr-tb-cell .yr-bar{height:5px}',
+      '.yr-tb-b{width:32%;min-width:48px}.yr-tb-b .yr-bar{display:block;width:100%}.yr-tb-b .yr-bar,.yr-tb-cell .yr-bar{height:5px}',
       '.yr-tb-v{color:#dbe6f6;font-variant-numeric:tabular-nums}.yr-tb-v small{color:#9db2d4 !important}',
       '.yr-tb-e b{color:#fff;font-weight:600;font-variant-numeric:tabular-nums}.yr-tb-e small{color:#4ade80 !important;font-weight:600}',
       '.yr-tb-p{color:#9db2d4;width:32px;font-variant-numeric:tabular-nums}',
