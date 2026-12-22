@@ -201,31 +201,29 @@
     const keyrLina = (j, takki, id) => { const k = keyr(j); if (!k) return ''; const u = (id === 'payday-greitt' ? 'greiddar kröfur merktar · ' : '') + esc(k.aetlun) + (k.stada && !/^(success|ok)$/i.test(k.stada) ? ' · <u class="yr-lv">' + esc(k.stada) + '</u>' : ''); return lina(k.lit, id === 'payday-greitt' ? 'Payday greitt · Slökkvitæki' : esc(k.heiti), id ? samUndir(id, u) : u, hve(k.sidast), takki || ''); };
     const lindirKort = (titill, inni, fotur, icoKey, cls) => L ? kort(titill, '', '<div class="yr-ll">' + inni + '</div>', fotur, { ic: icoKey, cls: cls }) : omaeltKort(titill, g.lindir);
 
-    const timar = lindirKort('Tímar, verk og efni',
-      lindLina(lind('timavera'), samTakki('timavera'), 'timavera') + lindLina(lind('ajour'), hlekkur(BHS + '/#ajour', 'Opna', 'Ajour á ekkert API: brúartölvan sækir. Opna Ajour-síðuna í Brunahólfi.')) +
-      lindLina(lind('redder'), hlekkur(BHS + '/#dagurinn', 'Opna', 'Redder er lesið af brúartölvunni og úr Drive. Opna Daginn í Brunahólfi.')),
-      led('gr') + 'Tímavera: skýið á 2 klst. fresti<s>|</s>Ajour og Redder: brúartölva', 'klukka');
-    const st = samSt('kostnadur');
-    const reikn = lindirKort('Reikningar og kröfur',
-      lindLina(lind('invoices'), samTakki('payday-bh'), 'payday-bh') + lindLina(lind('payday-sl'), samTakki('payday-slokk'), 'payday-slokk') +
+    const reiknBanki = lindirKort('Reikningar og tímar',
+      lindLina(lind('invoices'), samTakki('payday-bh'), 'payday-bh') +
+      lindLina(lind('payday-sl'), samTakki('payday-slokk'), 'payday-slokk') +
       keyrLina('payday-sync-cron', samTakki('payday-greitt', 'Merkja'), 'payday-greitt') +
-      (sam() ? lina(st.villa ? 'rd' : 'gy', 'Kostnaður úr pósti', samUndir('kostnadur', 'viðhengi úr eldklar@ lesin og flokkuð'), st.tima ? hve(st.tima) : '', samTakki('kostnadur', 'Lesa')) : ''),
-      'Payday greitt og Kostnaður eru ekki í „Sækja allt"', 'kvittun');
-    const banki = lindirKort('Banki og kort',
-      lindLina(lind('bank'), '') + lindLina(lind('islandsbanki'), '') + lindLina(lind('teya'), ''),
-      hlekkur(BHS + '/#dagurinn', 'Setja inn yfirlit', 'Bankayfirlit og Teya-skýrslur eru settar inn sem skrá í Bókhaldi Brunahólfs. Opna Daginn.'), 'kort');
+      (sam() ? lina(st.villa ? 'rd' : 'gy', 'Kostnaður úr pósti', samUndir('kostnadur', 'viðhengi úr eldklar@'), st.tima ? hve(st.tima) : '', samTakki('kostnadur', 'Lesa')) : '') +
+      lindLina(lind('timavera'), samTakki('timavera'), 'timavera') +
+      lindLina(lind('ajour'), hlekkur(BHS + '/#ajour', 'Opna', 'Ajour á ekkert API: brúartölvan sækir.')) +
+      lindLina(lind('redder'), hlekkur(BHS + '/#dagurinn', 'Opna', 'Redder er lesið af brúartölvunni og úr Drive.')),
+      led('gr') + 'Tímavera á 2 klst. fresti · Ajour/Redder: brúartölva', 'kvittun');
 
     const P = g.postholf || [];
     const D7 = Array.isArray(g.dagar) ? g.dagar : [];
     const postAlls = P.every(p => Array.isArray(p.dag)) ? P.reduce((a, p) => a + p.dag.reduce((x, y) => x + y, 0), 0) : null;
-    const postur = kort('Pósthólf', postAlls == null ? P.length + ' hólf' : tala(postAlls) + ' póstar á 7 d.', '<div class="yr-ll">' + P.map(p => {
+    const postBanki = kort('Pósthólf og banki', postAlls == null ? P.length + ' hólf' : tala(postAlls) + ' póstar · 7 d.', '<div class="yr-ll">' + P.map(p => {
       const undir = (p.leid === 'gmail' ? 'Gmail · skýið' : 'Thunderbird · brúartölvur') + (p.merki ? ' · ' + esc(p.merki) : '') +
         ' · lesið ' + hve(p.lesid || p.bru_sidast) + (p.tengt === false ? ' · <u class="yr-lv">ótengt</u>' : '');
       const n7 = Array.isArray(p.dag) ? p.dag.reduce((x, y) => x + y, 0) : null;
       return lina(p.lit, esc(p.netfang), p.sam ? samUndir(p.sam, undir) : undir,
         '<span class="yr-lq">' + smasulur(p.dag, 'Póstar á dag síðustu 7 daga: ' + (p.dag || []).join(' · ') + ' (alls ' + n7 + ')') + '<small>' + (p.nyjast ? hve(p.nyjast) : (fin(p.aldur) ? p.aldur + ' d.' : '—')) + '</small></span>',
         p.sam ? samTakki(p.sam, 'Lesa') : '', 'Nýjasti póstur ' + hve(p.nyjast || p.lesid));
-    }).join('') + '</div>', 'Súlur: póstar á dag í 7 daga<s>|</s>Thunderbird-hólfin les brúin sjálf', { ic: 'umslag' });
+    }).join('') +
+      (L ? lindLina(lind('bank'), '') + lindLina(lind('islandsbanki'), '') + lindLina(lind('teya'), '') : '') +
+      '</div>', hlekkur(BHS + '/#dagurinn', 'Setja inn bankayfirlit', 'Bankayfirlit og Teya-skýrslur eru settar inn í Bókhaldi Brunahólfs.'), { ic: 'umslag' });
 
     // Sjálfvirkar keyrslur: súlur á dag + þétt tafla (ljós · heiti · síðast). Enginn skrunlisti.
     const KD = Array.isArray(g.keyrslur_dag) ? g.keyrslur_dag : null;
@@ -264,7 +262,7 @@
     // staðan, reikningar og banki; keyrslurnar og pósthólfin (skrár til uppflettingar) neðar.
     return '<div class="yr-foot yr-lf"><div class="yr-fl"><span class="yr-kl yr-fk">Gamalt eða úrelt</span><div class="yr-rail">' + (gamalt || '<span class="yr-ks">Allar gagnalindir ferskar</span>') + '</div></div>' +
       '<div class="yr-fl yr-lfh">' + allt + '</div></div>' +
-      '<div class="yr-grid yr-lg6 yr-rek-gogn">' + stada + reikn + banki + timar + postur + keyrslur + '</div>';
+      '<div class="yr-grid yr-lg4 yr-rek-gogn">' + stada + reiknBanki + postBanki + keyrslur + '</div>';
   }
 
   /* ── LAG 3: KERFI ──────────────────────────────────────────────────────────── */
@@ -926,11 +924,13 @@
       '.yr-ktbl-2c b{font-size:12px;color:#fff}.yr-ktbl-2c small{color:#9db2d4 !important}.yr-ktbl-2c .yr-bar{display:block;width:100%;height:4px}',
       '.yr-ktbl-scroll{max-height:220px;overflow-y:auto;padding-right:2px}',
       '.yr-tb-pcell{display:grid;grid-template-columns:minmax(18px,1fr) auto;align-items:center;gap:3px}.yr-tb-pcell .yr-bar{display:block;width:100%;height:5px}.yr-tb-pcell small{font-size:10px;color:#9db2d4 !important}',
+      '.yr-grid.yr-lg4{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,1.3fr) minmax(0,1.45fr);align-items:stretch;gap:8px}',
       '.yr-grid.yr-lg6{grid-template-columns:repeat(6,minmax(0,1fr));align-items:stretch;gap:8px}',
-      '.yr-rek-gogn .yr-li{padding:3px 6px;min-height:28px;gap:5px}.yr-rek-gogn .yr-lt b{font-size:11.5px}.yr-rek-gogn .yr-lt i{font-size:10px}.yr-rek-gogn .yr-lb{height:22px;padding:0 7px;font-size:10.5px}.yr-rek-gogn .yr-lq .yr-kv{width:34px}.yr-rek-gogn .yr-kt{grid-template-columns:minmax(0,1fr)}',
+      '.yr-rek-gogn .yr-li{padding:3px 6px;min-height:28px;gap:5px}.yr-rek-gogn .yr-lt b{font-size:11.5px}.yr-rek-gogn .yr-lt i{font-size:10px}.yr-rek-gogn .yr-lb{height:22px;padding:0 7px;font-size:10.5px}.yr-rek-gogn .yr-lq .yr-kv{width:34px}',
       '@container yr (max-width: 1450px){.yr-grid.yr-lg6{grid-template-columns:repeat(3,minmax(0,1fr))}}',
+      '@container yr (max-width: 1200px){.yr-grid.yr-lg4{grid-template-columns:repeat(2,minmax(0,1fr))}}',
       '@container yr (max-width: 1150px){.yr-ktbl-top{grid-template-columns:repeat(2,minmax(0,1fr))}.yr-ktbl-2col,.yr-ktbl-hl3{grid-template-columns:minmax(0,1fr)}}',
-      '@container yr (max-width: 760px){.yr-ktbl-top,.yr-ktbl-hgrid,.yr-grid.yr-lg6{grid-template-columns:minmax(0,1fr)}}',
+      '@container yr (max-width: 760px){.yr-ktbl-top,.yr-ktbl-hgrid,.yr-grid.yr-lg6,.yr-grid.yr-lg4{grid-template-columns:minmax(0,1fr)}}',
       // 17.12.2026 (Agnar: „laga flipa-röðina svo 'Klára' klippist ekki af"): fjórir takkar (Rekstur|Gögn|Kerfi|Klára)
       // í einni óskiptri röð eru breiðari en 523's .yr-mb (overflow:hidden) á símabreidd — síðasti bókstafurinn í „Klára"
       // klipptist því af þegjandi í stað þess að síðan segði til um það. Brýtur rofann í 2×2 í staðinn fyrir eina mjóa röð.
