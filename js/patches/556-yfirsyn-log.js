@@ -484,9 +484,9 @@
     const h = k.hunter, hPct = ok(h) && h.alls ? Math.round([h.netfang, h.tengilidur, h.naesta_skref, h.simi, h.kennitala, h.tengt].reduce((x, y) => x + (y || 0), 0) / (6 * h.alls) * 100) : null;
     const a = k.agentar, aAlls = ok(a) ? (fin(a.alls) ? a.alls : a.agentar + a.skills) : 0, aGr = ok(a) ? Math.max(0, aAlls - a.gulir - a.raudir) : 0;
 
-    const brautCard = kort('Að klára kerfið', (pct == null ? '—' : Math.round(pct * 100) + '%') + ' · ' + tala(eftirAlls) + ' eftir',
+    const brautCard = kort('Að klára kerfið', (pct == null ? '—' : Math.round(pct * 100) + '%') + ' · ' + tala(eftirAlls),
       (hlutar.length ? stafli(hlutar, 'Atriði eftir að fylla inn') : '') +
-      '<table class="yr-tbl"><thead><tr><th>Braut</th><th>Staða</th><th class="yr-tb-r">Eftir</th></tr></thead>' +
+      '<table class="yr-tbl"><thead><tr><th>Braut</th><th class="yr-tb-bh">Staða</th><th class="yr-tb-r">Eftir</th></tr></thead>' +
       '<tbody>' + radad.map(b => {
         const hefurHeild = fin(b.alls) && b.alls > 0, p = hefurHeild ? Math.min(100, Math.round(b.bu / b.alls * 100)) : 0;
         return '<tr title="' + esc(b.heiti + ': ' + tala(b.eftir) + ' eftir' + (hefurHeild ? ' · ' + tala(b.bu) + '/' + tala(b.alls) : '')) + '">' +
@@ -497,8 +497,8 @@
       led(plit) + 'vegin heild: ' + (pct == null ? '—' : Math.round(pct * 100) + '%'), { ic: 'skot', cls: 'yr-k-top' });
 
     const arCard = !rInfo
-      ? omaeltKort('Reikningar · Stólpi', k.gagnagrunnur)
-      : kort('Reikningar · Stólpi', (rInfo.tP != null ? rInfo.tP + '% · ' : '') + tala(rInfo.EFTIR) + ' eftir',
+      ? omaeltKort('Reikningar', k.gagnagrunnur)
+      : kort('Reikningar', (rInfo.tP != null ? rInfo.tP + '% · ' : '') + tala(rInfo.EFTIR),
         '<div class="yr-ktbl-badges">' +
           (rInfo.FL ? '<span class="yr-kp ' + (rInfo.FL.thj ? 'yr-a' : 'yr-g') + '">' + tala(rInfo.FL.thj) + ' úttektir</span>' +
             '<span class="yr-kp yr-ks">' + tala(rInfo.FL.bud) + ' búð</span>' : '') +
@@ -517,14 +517,17 @@
             c(x.p_brunak_bada || 0, x.p_brunak_skyrsla || 0, x.ar + ': bruna ' + (x.p_brunak_bada || 0) + '/' + (x.p_brunak_skyrsla || 0)) +
             c(x.verslun_tengt || 0, x.verslun_alls || 0, x.ar + ': búð ' + (x.verslun_tengt || 0) + '/' + (x.verslun_alls || 0)) +
             '</tr>';
-        }).join('') + '</tbody></table>',
+        }).join('') + '</tbody></table>' +
+        stafli([{ n: rInfo.uU, kl: 'yr-s-gr', t: 'Slökkvitæki' }, { n: rInfo.uB, kl: 'yr-s-b2', t: 'Brunakerfi' }, { n: rInfo.uD, kl: 'yr-s-am', t: 'Búðarsala' }, { n: rInfo.uO, kl: 'yr-s-gy', t: 'Óvíst' }], 'Í kerfinu eftir tegund') +
+        skyring([{ led: 'gr', t: 'Slökkvi', n: rInfo.uU }, { led: 'bl', t: 'Bruna', n: rInfo.uB }, { led: 'am', t: 'Búð', n: rInfo.uD }]),
         led(rInfo.rlit) + tala(rInfo.KK) + '/' + tala(rInfo.SA) + '<a class="yr-lnk" href="' + BHS + '/#gagnagrunnur" target="_blank" rel="noopener">Gagnagrunnur ↗</a>', { ic: 'kvittun' });
 
     const hlCard = heilleikiKort(k);
     const hlOpen = S.hl ? '<div class="yr-lbreid">' + heilleikiListiHtml() + '</div>' : '';
+    const minniAgCol = '<div class="yr-ktbl-vcol">' + minniKort(k, maelt) + agentarLoturKort(k) + '</div>';
 
-    return '<div class="yr-grid yr-lg6">' + brautCard + arCard + hlCard +
-      minniKort(k, maelt) + hunterKort(k) + agentarLoturKort(k) + hlOpen + '</div>';
+    return '<div class="yr-grid yr-lg5-klara">' + brautCard + arCard + hlCard +
+      hunterKort(k) + minniAgCol + hlOpen + '</div>';
   }
 
   // Heilleiki kúnnaskrár (Agnar 11.12.2026, #42–#44): hve margir af fyrirtækjunum í þjónustu hafa hvert atriði fyllt —
@@ -552,10 +555,12 @@
         '<td class="yr-tb-b"><span class="yr-bar' + (d && val >= d ? ' yr-bar-gr' : '') + '"><i style="width:' + pct + '%"></i></span></td>' +
         '<td class="yr-tb-p">' + pct + '%</td></tr>';
     };
-    const tbl = '<div class="yr-ktbl-scroll"><table class="yr-tbl yr-tbl-hl"><tbody>' +
-      HL_ATR.map(row).join('') + '</tbody></table></div>';
-    return kort('Heilleiki kúnnaskrár', (avg == null ? '—' : Math.round(avg * 100) + '% · ') + tala(d),
-      tbl, led(litP(avg)) + 'smelltu á línu til að sjá vantar', { ic: 'folk' });
+    const mid = Math.ceil(HL_ATR.length / 2);
+    const c1 = '<table class="yr-tbl yr-tbl-hl"><tbody>' + HL_ATR.slice(0, mid).map(row).join('') + '</tbody></table>';
+    const c2 = '<table class="yr-tbl yr-tbl-hl"><tbody>' + HL_ATR.slice(mid).map(row).join('') + '</tbody></table>';
+    return kort('Heilleiki kúnnaskrár', (avg == null ? '—' : Math.round(avg * 100) + '% · ') + tala(d) + ' í þjónustu',
+      '<div class="yr-ktbl-hl2">' + c1 + c2 + '</div>',
+      led(litP(avg)) + 'smelltu á línu til að sjá fyrirtækin sem vantar', { ic: 'folk' });
   }
   function heilleikiListiHtml() {
     const h = S.hl;
@@ -587,47 +592,46 @@
     if (!ok(k.minni)) return omaeltKort('Kúnnaminni', k.minni);
     const m = k.minni, hl = fin(m.felog) && m.af ? m.felog / m.af : null, pct = hl == null ? null : Math.round(hl * 100);
     const V = Array.isArray(m.vikur) ? m.vikur : null;
-    return kort('Kúnnaminni', (pct != null ? pct + '% · ' : '') + tala(m.virkar) + ' færslur',
+    return kort('Kúnnaminni', (pct != null ? pct + '% · ' : '') + tala(m.virkar),
       '<div class="yr-ktbl-stat"><span><b>' + tala(m.felog) + '</b><small> / ' + tala(m.af) + ' félög</small></span>' +
         (V ? smasulur(V, 'Nýjar færslur á viku (síðustu 8 vikur)') : '') + '</div>' +
       '<table class="yr-tbl"><tbody>' +
-        '<tr><td class="yr-tb-n">' + led(m.lit) + 'Biðstofa</td><td class="yr-tb-v">' + (m.bid ? tala(m.bid) + ' í bið · ' + (m.elsti_dagar || 0) + ' d.' : 'ekkert bíður') + '</td><td class="yr-tb-e">' + hlekkur(BHS + '/jarvis.html', 'Samþykkja', 'Biðstofan er á Jarvis-síðunni') + '</td></tr>' +
+        '<tr><td class="yr-tb-n">' + led(m.lit) + 'Biðstofa</td><td class="yr-tb-v">' + (m.bid ? tala(m.bid) + ' · ' + (m.elsti_dagar || 0) + 'd' : 'tóm') + '</td><td class="yr-tb-e">' + hlekkur(BHS + '/jarvis.html', 'Opna', 'Biðstofan á Jarvis') + '</td></tr>' +
       '</tbody></table>',
-      tala(m.faerslur) + ' kúnnafærslur · ' + tala(m.ureltar) + ' úreltar · ' + tala(m.rangar) + ' rangar', { ic: 'net' });
+      tala(m.faerslur) + ' færslur · ' + tala(m.ureltar) + ' úrelt', { ic: 'net' });
   }
   function hunterKort(k) {
     const h = k.hunter;
-    if (!ok(h)) return omaeltKort('Hunter · sölulisti', h);
+    if (!ok(h)) return omaeltKort('Hunter', h);
     const unnid = (h.stada && h.stada.unnid) || 0, reitir = [h.netfang, h.tengilidur, h.naesta_skref, h.simi, h.kennitala, h.tengt];
     const fyllt = reitir.reduce((x, y) => x + (y || 0), 0) / (reitir.length * h.alls);
     const NAFN = { bidur: 'bíður', svar: 'svar', sidar: 'síðar', hafnad: 'hafnað', rangt: 'rangt', unnid: 'unnið' };
     const flds = [['Netfang', h.netfang], ['Tengiliður', h.tengilidur], ['Næsta skref', h.naesta_skref], ['Sími', h.simi], ['Kennitala', h.kennitala], ['Tengt félagi', h.tengt]];
-    const cells = flds.map(([n, v]) => {
+    const rows = flds.map(([n, v]) => {
       const p = h.alls ? Math.round((v || 0) / h.alls * 100) : 0;
-      return '<div class="yr-ktbl-hf"><span>' + esc(n) + '</span><span class="yr-bar' + (h.alls && v >= h.alls ? ' yr-bar-gr' : '') + '"><i style="width:' + p + '%"></i></span><b>' + tala(v) + '<small>/' + tala(h.alls) + '</small></b></div>';
+      return '<tr><td class="yr-tb-n">' + esc(n) + '</td><td class="yr-tb-b"><span class="yr-bar' + (h.alls && v >= h.alls ? ' yr-bar-gr' : '') + '"><i style="width:' + p + '%"></i></span></td><td class="yr-tb-v">' + tala(v) + '<small>/' + tala(h.alls) + '</small></td></tr>';
     }).join('');
-    return kort('Hunter · sölulisti', Math.round(fyllt * 100) + '% · ' + h.alls + ' aðilar',
+    return kort('Hunter', Math.round(fyllt * 100) + '% · ' + h.alls,
       '<div class="yr-ktbl-badges"><span class="yr-kp yr-ks">' + tala(h.sent) + ' sent</span><span class="yr-kp yr-a">' + tala(h.svar) + ' svar</span><span class="yr-kp yr-g">' + tala(unnid) + ' unnið</span></div>' +
-      '<div class="yr-ktbl-hgrid">' + cells + '</div>',
-      Object.keys(h.stada || {}).sort((x, y) => h.stada[y] - h.stada[x]).map(s => esc(NAFN[s] || s) + ' ' + h.stada[s]).join(' · ') +
+      '<table class="yr-tbl"><tbody>' + rows + '</tbody></table>',
+      Object.keys(h.stada || {}).sort((x, y) => h.stada[y] - h.stada[x]).slice(0, 3).map(s => esc(NAFN[s] || s) + ' ' + h.stada[s]).join(' · ') +
       '<button type="button" class="yr-lnk" data-t5="yr-fara" data-to="hunter">Opna ›</button>', { ic: 'leit' });
   }
   function agentarLoturKort(k) {
     const u = k.utgafur && k.utgafur.bh, a = k.agentar, lo = k.lotur;
     const aAlls = ok(a) ? (fin(a.alls) ? a.alls : a.agentar + a.skills) : 0, aGr = ok(a) ? Math.max(0, aAlls - a.gulir - a.raudir) : 0;
     const LD = ok(lo) && Array.isArray(lo.dag) && Array.isArray(lo.dagar) ? lo : null;
-    return kort('Agentar og lotur', ok(a) ? a.agentar + ' agentar · ' + a.skills + ' skills' : '',
+    return kort('Agentar & lotur', ok(a) ? a.agentar + ' · ' + a.skills + ' skills' : '',
       '<div class="yr-ktbl-stat">' +
         (ok(a) ? '<span class="yr-ktbl-ag">' + led('gr') + aGr + ' ' + led('am') + a.gulir + ' ' + led('rd') + a.raudir + '</span>' : '<span class="yr-ks">ómælt</span>') +
         (LD ? smasulur(LD.dag, 'Lotur á dag (síðustu 7 dagar)') : '') +
       '</div>' +
       '<table class="yr-tbl"><tbody>' +
-        (ok(lo) ? '<tr><td class="yr-tb-n">' + led(lo.olokid ? 'or' : 'gr') + tala(lo.lotur) + ' lotur (7 d.)</td><td class="yr-tb-v">' + (lo.olokid ? lo.olokid + ' án skráningar' : 'allar skráðar') + '</td><td class="yr-tb-e">' + hlekkur(BHS + '/jarvis.html', 'Opna', 'Agentaskráin á Jarvis') + '</td></tr>'
+        (ok(lo) ? '<tr><td class="yr-tb-n">' + led(lo.olokid ? 'or' : 'gr') + tala(lo.lotur) + ' lotur</td><td class="yr-tb-v">' + (lo.olokid ? lo.olokid + ' óskráð' : 'í lagi') + '</td><td class="yr-tb-e">' + hlekkur(BHS + '/jarvis.html', 'Opna', 'Jarvis') + '</td></tr>'
           : '<tr><td class="yr-tb-n">' + led('gy') + 'Lotur</td><td colspan="2" class="yr-tb-v">ómælt</td></tr>') +
-        (ok(u) ? '<tr><td class="yr-tb-n">' + led('gr') + 'Brunahólf í loftinu</td><td class="yr-tb-v">' + esc(u.commit || '?') + '</td><td class="yr-tb-e">' + hve(u.time) + '</td></tr>'
+        (ok(u) ? '<tr><td class="yr-tb-n">' + led('gr') + 'Brunahólf</td><td class="yr-tb-v">' + esc(u.commit || '?') + '</td><td class="yr-tb-e">' + stutt(u.time) + '</td></tr>'
           : '<tr><td class="yr-tb-n">' + led('gy') + 'Brunahólf</td><td colspan="2" class="yr-tb-v">ómælt</td></tr>') +
       '</tbody></table>',
-      (ok(a) ? 'agentaskrá uppfærð ' + hve(a.nyjast) : '') +
       '<a class="yr-lnk" href="' + BHS + '/#jarvis" target="_blank" rel="noopener">Agentanetið ↗</a>', { ic: 'bot' });
   }
 
@@ -887,18 +891,21 @@
       '.yr-kpi-mini{display:grid;grid-template-columns:minmax(0,1fr) 52px;align-items:center;gap:3px 8px;font-size:11.5px;color:#b8c6dd}.yr-kpi-mini>span:nth-child(odd){display:inline-flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.yr-kpi-mini b{color:#fff;font-weight:600}.yr-kpi-mini .yr-bar,.yr-kpi-mini .yr-sb{display:block;width:100%;height:5px}',
       '.yr-ktbl-2col{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}',
       '.yr-ktbl-badges{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:2px}',
-      '.yr-tbl{width:100%;border-collapse:collapse;font-size:11.5px;color:#c9d6eb}',
-      '.yr-tbl th{font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#8fa6cc;text-align:left;padding:2px 5px 4px;border-bottom:1px solid rgba(160,190,235,.18)}',
-      '.yr-tbl th.yr-tb-r,.yr-tbl td.yr-tb-v,.yr-tbl td.yr-tb-e,.yr-tbl td.yr-tb-p{text-align:right}',
-      '.yr-tbl td{padding:3px 5px;border-bottom:1px solid rgba(160,190,235,.08);vertical-align:middle;white-space:nowrap}',
+      '.yr-tbl{width:100%;border-collapse:collapse;font-size:11px;color:#c9d6eb}',
+      '.yr-tbl th{font-size:9.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:#8fa6cc;text-align:left;padding:2px 4px 3px;border-bottom:1px solid rgba(160,190,235,.18);white-space:nowrap}',
+      '.yr-tbl th.yr-tb-r,.yr-tbl td.yr-tb-v,.yr-tbl td.yr-tb-e,.yr-tbl td.yr-tb-p{text-align:right;width:1%;white-space:nowrap}',
+      '.yr-tbl th.yr-tb-bh{width:52px}',
+      '.yr-tbl td{padding:2.5px 4px;border-bottom:1px solid rgba(160,190,235,.08);vertical-align:middle;white-space:nowrap}',
       '.yr-tbl tr:last-child td{border-bottom:0}',
-      '.yr-tb-n{display:flex;align-items:center;gap:6px;max-width:190px;overflow:hidden;text-overflow:ellipsis;color:#e6eefb}',
-      '.yr-tb-n .yr-led{width:6px;height:6px;flex:none}',
-      '.yr-tb-b{width:32%;min-width:48px}.yr-tb-b .yr-bar{display:block;width:100%}.yr-tb-b .yr-bar,.yr-tb-cell .yr-bar{height:5px}',
+      '.yr-tb-n{color:#e6eefb;width:99%;max-width:0;overflow:hidden;text-overflow:ellipsis}',
+      '.yr-tb-n .yr-led{width:6px;height:6px;display:inline-block;vertical-align:middle;margin-right:5px}',
+      '.yr-tb-b{width:52px;min-width:42px}.yr-tb-b .yr-bar{display:block;width:100%}.yr-tb-b .yr-bar,.yr-tb-cell .yr-bar{height:5px}',
+      '.yr-tbl-hl .yr-tb-b{width:38px;min-width:34px}',
+      '.yr-tbl-ar td:not(.yr-tb-y){width:33%}',
       '.yr-tb-v{color:#dbe6f6;font-variant-numeric:tabular-nums}.yr-tb-v small{color:#9db2d4 !important}',
-      '.yr-tb-e b{color:#fff;font-weight:600;font-variant-numeric:tabular-nums}.yr-tb-e small{color:#4ade80 !important;font-weight:600}',
-      '.yr-tb-p{color:#9db2d4;width:32px;font-variant-numeric:tabular-nums}',
-      '.yr-tb-y{font-weight:700;color:#fff;width:36px}',
+      '.yr-tb-e b{color:#fff;font-weight:600;font-variant-numeric:tabular-nums}.yr-tb-e small{color:#4ade80 !important;font-weight:600}.yr-tb-e .yr-lb{height:20px;padding:0 6px;font-size:10px}',
+      '.yr-tb-p{color:#9db2d4;font-variant-numeric:tabular-nums}',
+      '.yr-tb-y{font-weight:700;color:#fff;width:1%;white-space:nowrap}',
       '.yr-tb-cell{display:grid;grid-template-columns:minmax(36px,1fr) auto;align-items:center;gap:5px}',
       '.yr-ktbl-gaps{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding-bottom:2px}',
       '.yr-ktbl-hl3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px}',
@@ -924,13 +931,16 @@
       '.yr-ktbl-2c b{font-size:12px;color:#fff}.yr-ktbl-2c small{color:#9db2d4 !important}.yr-ktbl-2c .yr-bar{display:block;width:100%;height:4px}',
       '.yr-ktbl-scroll{max-height:220px;overflow-y:auto;padding-right:2px}',
       '.yr-tb-pcell{display:grid;grid-template-columns:minmax(18px,1fr) auto;align-items:center;gap:3px}.yr-tb-pcell .yr-bar{display:block;width:100%;height:5px}.yr-tb-pcell small{font-size:10px;color:#9db2d4 !important}',
+      '.yr-ktbl-hl2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}',
+      '.yr-ktbl-vcol{display:flex;flex-direction:column;gap:8px;min-width:0}.yr-ktbl-vcol>.yr-k{flex:1}',
+      '.yr-grid.yr-lg5-klara{grid-template-columns:minmax(0,1.15fr) minmax(0,1.15fr) minmax(0,1.8fr) minmax(0,1fr) minmax(0,1.25fr);align-items:stretch;gap:8px}',
       '.yr-grid.yr-lg4{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,1.3fr) minmax(0,1.45fr);align-items:stretch;gap:8px}',
       '.yr-grid.yr-lg6{grid-template-columns:repeat(6,minmax(0,1fr));align-items:stretch;gap:8px}',
       '.yr-rek-gogn .yr-li{padding:3px 6px;min-height:28px;gap:5px}.yr-rek-gogn .yr-lt b{font-size:11.5px}.yr-rek-gogn .yr-lt i{font-size:10px}.yr-rek-gogn .yr-lb{height:22px;padding:0 7px;font-size:10.5px}.yr-rek-gogn .yr-lq .yr-kv{width:34px}',
-      '@container yr (max-width: 1450px){.yr-grid.yr-lg6{grid-template-columns:repeat(3,minmax(0,1fr))}}',
-      '@container yr (max-width: 1200px){.yr-grid.yr-lg4{grid-template-columns:repeat(2,minmax(0,1fr))}}',
+      '@container yr (max-width: 1450px){.yr-grid.yr-lg6,.yr-grid.yr-lg5-klara{grid-template-columns:repeat(3,minmax(0,1fr))}}',
+      '@container yr (max-width: 1200px){.yr-grid.yr-lg4,.yr-grid.yr-lg5-klara{grid-template-columns:repeat(2,minmax(0,1fr))}}',
       '@container yr (max-width: 1150px){.yr-ktbl-top{grid-template-columns:repeat(2,minmax(0,1fr))}.yr-ktbl-2col,.yr-ktbl-hl3{grid-template-columns:minmax(0,1fr)}}',
-      '@container yr (max-width: 760px){.yr-ktbl-top,.yr-ktbl-hgrid,.yr-grid.yr-lg6,.yr-grid.yr-lg4{grid-template-columns:minmax(0,1fr)}}',
+      '@container yr (max-width: 760px){.yr-ktbl-top,.yr-ktbl-hgrid,.yr-ktbl-hl2,.yr-grid.yr-lg6,.yr-grid.yr-lg4,.yr-grid.yr-lg5-klara{grid-template-columns:minmax(0,1fr)}}',
       // 17.12.2026 (Agnar: „laga flipa-röðina svo 'Klára' klippist ekki af"): fjórir takkar (Rekstur|Gögn|Kerfi|Klára)
       // í einni óskiptri röð eru breiðari en 523's .yr-mb (overflow:hidden) á símabreidd — síðasti bókstafurinn í „Klára"
       // klipptist því af þegjandi í stað þess að síðan segði til um það. Brýtur rofann í 2×2 í staðinn fyrir eina mjóa röð.
