@@ -321,8 +321,8 @@ async function greittInn() {
 // SÖMU reglur og Tekjur í beinni (_tekjur.cjs, engin ný regla), en MEÐ VSK (Agnar 25.11.2026: „Geturðu haft allar tölur með vsk“) — raunupphæðir
 // reikninganna, ekki × 1,24: solur.samtals, invoices.upphaed_total og upphæð Stólpa eins og hún stendur:
 //   SL = solur final eftir söludegi, kreditnóta á mánuð frumsölunnar (slokkvitaekiManudirFrumsala) — solur hefst 04.05.2026 (yfirtakan).
-//        Mánuðirnir á undan eru reikningar fyrri eiganda (stolpi_reikningar, upphæð MEÐ vsk, tekin eins og hún er), aðeins dags < 04.05.2026 svo
-//        ekkert telst tvisvar. Merkt `stolpi` per mánuð svo röndin geti sýnt það sér.
+//        Reikningar fyrri eiganda (stolpi_reikningar, upphæð MEÐ vsk, tekin eins og hún er) teljast allir, líka þeir sem Stólpi gaf út eftir
+//        04.05.2026 (sama og Rekstrarskýrslan og Bókhald, 22.12.2026). Merkt `stolpi` per mánuð svo röndin geti sýnt það sér.
 //   BH = Payday-reikningar PAID/SENT, upphæð m. vsk (upphaed_total), eftir útgáfudegi (brunaholfManudir) — REIKNINGSFÆRT, ekki „unnið“.
 const T = require('./_tekjur.cjs');
 const YFIRTAKA = '2026-05-04';
@@ -335,7 +335,9 @@ async function tekjurAr() {
     sbOll(`solur?select=id,status,credit_of,is_credit,samtals,created_at&status=eq.final&created_at=gte.${fra}&order=id.asc`),
     sbOll('solur?select=id&status=eq.void&order=id.asc').then(r => r.map(x => x.id)),
     sbOll(`invoices?select=status,source,upphaed_total,gjalddagi,utgafudagur&source=eq.payday&status=in.(PAID,SENT)&or=(utgafudagur.gte.${fra},and(utgafudagur.is.null,gjalddagi.gte.${fra}))&order=id.asc`),
-    fra < YFIRTAKA ? sbOll(`stolpi_reikningar?select=reikn_nr,tegund,dags,upphaed&dags=gte.${fra}&dags=lt.${YFIRTAKA}&order=reikn_nr.asc,tegund.asc,dags.asc`) : Promise.resolve([]),
+    // 22.12.2026: ALLIR Stólpa-reikningar ársins, líka eftir 04.05 (1,29 m m. vsk í maí) — sama regla og Rekstrarskýrslan og Bókhald
+    // (_rekstur.js les stolpi_reikningar fra–til án skila). Áður sleppti Yfirsýnin þeim og SL-árið var 1,3 m lægra en þar.
+    fra < YFIRTAKA ? sbOll(`stolpi_reikningar?select=reikn_nr,tegund,dags,upphaed&dags=gte.${fra}&order=reikn_nr.asc,tegund.asc,dags.asc`) : Promise.resolve([]),
   ]);
   if (!bh.length) return { omaelt: 'reikningalestur Brunahólfs skilaði engu' };
   const hef = new Set(sl.map(r => String(r.id))), voidSet = new Set(voidIds.map(String));
