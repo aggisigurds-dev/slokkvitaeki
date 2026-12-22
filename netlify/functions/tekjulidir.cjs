@@ -41,7 +41,7 @@ async function lesa(nu) {
   // um tíma vera LÆGRI en Rekstrarskýrsla Brunahólfs sýnir fyrir sömu mánuði (hún les alla stolpi_reikningar.upphaed
   // beint, óháð lestrarstöðu). Ekki villa — fyrirvari. Orðalagið nefnir ekki „þar til lesturinn er búinn": engin
   // leið að vita héðan hvort honum er lokið, og sú fullyrðing yrði úrelt (en skaðlaus) texti eftir að hann klárast.
-  const stolpiFyrirvari = 'Mánuðir fyrir maí 2026 koma úr Stólpa-reikningum, lesnir línu fyrir línu af hleðsluáætlun-vélinni — talan getur hækkað lítillega eftir því sem lesturinn vinnur sig áfram og má um tíma vera lægri en á Rekstrarskýrslu.';
+  const stolpiFyrirvari = 'Stólpa-reikningar 2026 (jan.–maí) eru flokkaðir eftir línum sem hleðsluáætlun-vélin les af PDF-unum; reikningur sem ekki er lesinn enn telst samt, óflokkaður (upphæð ÷ 1,24). Heildin er sú sama og á Rekstrarskýrslu.';
   return { maelt_at: nuIso, ...r, skilgreining: TL.SKILGREINING, hopar_heiti: TL.HOPAR, stolpi_villa: stolpiVilla, stolpi_fyrirvari: stolpiVilla ? null : stolpiFyrirvari };
 }
 

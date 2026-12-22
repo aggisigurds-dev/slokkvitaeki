@@ -58,7 +58,10 @@ const { sb, sbOll, timeoutInit } = require('./_sl-lestur.cjs');
 
 // Sama Stólpa-tímabil og mv_tekjulidir_stolpi_linur er afmarkað við (brunaholf/sql/2026-12-14_mv_tekjulidir_stolpi_linur.sql)
 // — notað hér aðeins til að sækja kt10 á sömu reikninga, ekki til að endursíu línulesturinn. Breyta báðum saman.
-const STOLPI_FRA = '2026-01-01', STOLPI_TIL = '2026-05-01';
+// 22.12.2026 (Agnar: „Mátt reyna samræma allt“): ALLT Stólpa-árið 2026, líka maí (Stólpi gaf út reikninga til 27.05) — sama
+// mengi og Rekstrarskýrslan, Tekjur ársins og Yfirsýnin telja. mv-ið var víkkað sama dag (dags >= 2026-01-01).
+const STOLPI_FRA = '2026-01-01', STOLPI_TIL = '2027-01-01';
+const VSK = 1.24;
 // Sömu mynstur og brunaholf/netlify/functions/bokhald-stolpi.cjs notar (flokka()) — tvö repó, ein regla, enginn
 // sameiginlegur kóði mögulegur milli þeirra. Haldast í hendur: breytist annað skjalið breytist hitt.
 const BRUNAKERFI_MYNSTUR = /brunakerfi/i;
@@ -141,10 +144,12 @@ async function stolpiSynduSolur() {
   const init = timeoutInit(7000);
   const [rows, hausar] = await Promise.all([
     sbOll('mv_tekjulidir_stolpi_linur?select=reikn_nr,dags,lysing,magn,einingaverd,upphaed,vorunumer,thjonusta,tegund,tegund_solu&order=reikn_nr.asc', init),
-    sbOll(`stolpi_reikningar?select=reikn_nr,kt10&tegund=eq.reikningur&dags=gte.${STOLPI_FRA}&dags=lt.${STOLPI_TIL}`, init),
+    // 22.12.2026: reikningar OG kreditnótur, með upphæð — hausinn ræður upphæðinni (sjá neðar)
+    sbOll(`stolpi_reikningar?select=reikn_nr,kt10,dags,upphaed,tegund&dags=gte.${STOLPI_FRA}&dags=lt.${STOLPI_TIL}&order=reikn_nr.asc`, init),
   ]);
+  const lykill = (n) => String(n || '').replace(/\D/g, '');
   const kt10Map = new Map();
-  for (const h of hausar || []) kt10Map.set(String(h.reikn_nr || '').replace(/\D/g, ''), h.kt10);
+  for (const h of hausar || []) kt10Map.set(lykill(h.reikn_nr), h.kt10);
   const perReikn = new Map();
   for (const r of rows) {
     if (!perReikn.has(r.reikn_nr)) perReikn.set(r.reikn_nr, { dags: r.dags, linur: [] });
@@ -158,10 +163,17 @@ async function stolpiSynduSolur() {
       upphaed: Number(r.upphaed) || 0, lysing: r.lysing, thjonusta: r.thjonusta, vara,
     });
   }
+  // 22.12.2026 (samræming við Rekstrarskýrsluna): reikningur eða kreditnóta sem ENGIN lína er lesin af enn telst samt,
+  // í heild og óflokkuð, með upphæð ÷ 1,24 (sama regla og _rekstur.js). Áður datt hún út og Tekjuliðir voru lægri en
+  // Rekstrarskýrslan. Mælt 22.12: þar sem línur eru lesnar stemmir línusumman við haus ÷ 1,24 upp á 12 kr alls (599 reikn.).
+  const medLinum = new Set([...perReikn.keys()].map(lykill));
+  for (const h of hausar || []) {
+    if (!medLinum.has(lykill(h.reikn_nr))) perReikn.set(h.reikn_nr, { dags: h.dags, linur: [], hausAnVsk: (Number(h.upphaed) || 0) / VSK });
+  }
   const ut = [];
   for (const [reikn_nr, g] of perReikn) {
-    const upphaed_an_vsk = g.linur.reduce((a, l) => a + l.upphaed, 0);
-    const kt10 = kt10Map.get(String(reikn_nr).replace(/\D/g, ''));
+    const upphaed_an_vsk = g.hausAnVsk != null ? g.hausAnVsk : g.linur.reduce((a, l) => a + l.upphaed, 0);
+    const kt10 = kt10Map.get(lykill(reikn_nr));
     ut.push({
       id: 'stolpi-' + reikn_nr, num: null, status: 'final', credit_of: null, is_credit: upphaed_an_vsk < 0,
       vidskiptategund: reikningsTegund(kt10, g.linur),
