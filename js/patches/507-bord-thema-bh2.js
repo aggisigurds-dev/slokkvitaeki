@@ -63,7 +63,7 @@
 
   function stilla(host, nafn) {
     if (!host) return;
-    host.toggleAttribute('data-agnar-dagskra', nafn === 'Agnar');
+    host.toggleAttribute('data-agnar-dagskra', true);
     const u = utgafa(nafn);
     if (u) {
       letur();
