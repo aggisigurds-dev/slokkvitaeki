@@ -443,37 +443,28 @@
     const r = B.find(x => x.key === 'reikn');
     let rInfo = null;
     if (r && A) {
-      const SA = A.reduce((s, x) => s + (x.stolpi_alls || 0), 0);
-      const KKin = A.reduce((s, x) => s + (x.kerfi_reikn || 0), 0);
-      const KKtal = A.reduce((s, x) => s + Math.min(x.kerfi_reikn || 0, x.stolpi_alls || 0), 0);
-      const NYar = A.filter(x => (x.kerfi_reikn || 0) > (x.stolpi_alls || 0)).map(x => String(x.ar));
-      const NY = A.reduce((s, x) => s + Math.max(0, (x.kerfi_reikn || 0) - (x.stolpi_alls || 0)), 0);
-      const EFTIRtal = A.reduce((s, x) => s + Math.max(0, (x.stolpi_alls || 0) - (x.kerfi_reikn || 0)), 0);
-      const EFTIRbud = A.reduce((s, x) => s + Math.max(0, (x.stolpi_stadgreitt || 0) - (x.k_bud || 0)), 0);
-      const FL = stolpiFlokkun(A);
+      // Efstu tölur og % í Reikningar-spjaldinu miðast eingöngu við 2025–2026 (Agnar 22.12.2026)
+      const A25 = A.filter(x => Number(x.ar) >= 2025);
+      const Ar = A25.length ? A25 : A;
+      const SA = Ar.reduce((s, x) => s + (x.stolpi_alls || 0), 0);
+      const KKin = Ar.reduce((s, x) => s + (x.kerfi_reikn || 0), 0);
+      const KKtal = Ar.reduce((s, x) => s + Math.min(x.kerfi_reikn || 0, x.stolpi_alls || 0), 0);
+      const NYar = Ar.filter(x => (x.kerfi_reikn || 0) > (x.stolpi_alls || 0)).map(x => String(x.ar));
+      const NY = Ar.reduce((s, x) => s + Math.max(0, (x.kerfi_reikn || 0) - (x.stolpi_alls || 0)), 0);
+      const EFTIRtal = Ar.reduce((s, x) => s + Math.max(0, (x.stolpi_alls || 0) - (x.kerfi_reikn || 0)), 0);
+      const EFTIRbud = Ar.reduce((s, x) => s + Math.max(0, (x.stolpi_stadgreitt || 0) - (x.k_bud || 0)), 0);
+      const FL = stolpiFlokkun(Ar);
       const EFTIR = FL ? FL.utan + FL.ofl : EFTIRtal;
       const KK = FL ? Math.max(0, SA - EFTIR) : KKtal;
       const EFTIRthj = Math.max(0, EFTIRtal - EFTIRbud);
       const NYtxt = NYar.length ? ' (' + NYar.join(', ') + ')' : '';
-      const uU = A.reduce((s, x) => s + (x.k_uttekt || 0), 0);
-      const uB = A.reduce((s, x) => s + (x.k_brunak || 0), 0);
-      const uD = A.reduce((s, x) => s + (x.k_bud || 0), 0);
-      const uO = A.reduce((s, x) => s + (x.k_ovisst || 0), 0);
+      const daudirR = Ar.reduce((s, x) => s + (x.hlekkir_daudir || 0), 0);
+      const uU = Ar.reduce((s, x) => s + (x.k_uttekt || 0), 0);
+      const uB = Ar.reduce((s, x) => s + (x.k_brunak || 0), 0);
+      const uD = Ar.reduce((s, x) => s + (x.k_bud || 0), 0);
+      const uO = Ar.reduce((s, x) => s + (x.k_ovisst || 0), 0);
       const tP = SA ? Math.round(KK / SA * 100) : null, rlit = tP == null ? 'gy' : tP >= 90 ? 'gr' : tP >= 70 ? 'or' : 'rd';
-      const arRows = A.map(x => {
-        const fl = fin(x.p_uttekt_skyrsla);
-        if (!fl) return '<tr><td class="yr-tb-y">' + esc(String(x.ar)) + '</td><td colspan="3" class="yr-tb-v"><small>gögn vantar</small></td></tr>';
-        const uA = x.p_uttekt_skyrsla || 0, uT = x.p_uttekt_bada || 0, uP = uA ? Math.round(uT / uA * 100) : 0;
-        const bA = x.p_brunak_skyrsla || 0, bT = x.p_brunak_bada || 0, bP = bA ? Math.round(bT / bA * 100) : 0;
-        const budMax = x.verslun_alls || 0, budTengt = x.verslun_tengt || 0, budP = budMax ? Math.round(budTengt / budMax * 100) : 0;
-        const cell = (t, a, p, tit) => '<td title="' + esc(tit) + '"><div class="yr-tb-cell"><span class="yr-bar' + (a && t >= a ? ' yr-bar-gr' : '') + '"><i style="width:' + p + '%"></i></span><span class="yr-tb-v">' + tala(t) + '<small>/' + tala(a) + '</small></span></div></td>';
-        return '<tr><td class="yr-tb-y">' + esc(String(x.ar)) + '</td>' +
-          cell(uT, uA, uP, x.ar + ': ' + uT + ' af ' + uA + ' framkvæmdum úttektum eiga pöraðan reikning') +
-          cell(bT, bA, bP, x.ar + ': ' + bT + ' af ' + bA + ' framkvæmdum brunakerfisúttektum eiga pöraðan reikning') +
-          cell(budTengt, budMax, budP, x.ar + ': búðarsölur — ' + budTengt + ' af ' + budMax + ' tengdar (samanburður)') +
-          '</tr>';
-      }).join('');
-      rInfo = { SA, KKin, KK, NY, NYtxt, EFTIR, EFTIRbud, EFTIRthj, FL, uU, uB, uD, uO, tP, rlit, arRows };
+      rInfo = { SA, KKin, KK, NY, NYtxt, EFTIR, EFTIRbud, EFTIRthj, FL, daudirR, uU, uB, uD, uO, tP, rlit };
     }
 
     const H = k.heilleiki, hlOk = ok(H), hlD = hlOk ? (H.denom || 0) : 0;
@@ -502,7 +493,7 @@
 
     const arCard = !rInfo
       ? omaeltKort('Reikningar', k.gagnagrunnur)
-      : kort('Reikningar', 'Stólpi → kerfi',
+      : kort('Reikningar', '2025–2026',
         '<div class="yr-ktbl-bm">' +
           '<span class="yr-ktbl-pct">' + (rInfo.tP != null ? rInfo.tP + '%' : '—') + '<small> komið</small></span>' +
           '<span class="yr-ktbl-kr"><b>' + tala(rInfo.EFTIR) + '</b><small> eftir</small></span>' +
@@ -511,24 +502,25 @@
           (rInfo.FL ? '<span class="yr-kp ' + (rInfo.FL.thj ? 'yr-a' : 'yr-g') + '">' + tala(rInfo.FL.thj) + ' úttektir</span>' +
             '<span class="yr-kp yr-ks">' + tala(rInfo.FL.bud) + ' búð</span>' : '') +
           (rInfo.NY ? '<span class="yr-kp yr-g">+' + tala(rInfo.NY) + '</span>' : '') +
-          (fin(daudir) && daudir ? '<span class="yr-kp yr-r">' + tala(daudir) + ' dauðir</span>' : '') +
+          (rInfo.daudirR ? '<span class="yr-kp yr-r">' + tala(rInfo.daudirR) + ' dauðir</span>' : '') +
         '</div>' +
         '<table class="yr-tbl yr-tbl-ar"><thead><tr><th>Ár</th><th>Slökkvi</th><th>Bruna</th><th>Búð</th></tr></thead>' +
         '<tbody>' + A.map(x => {
-          if (!fin(x.p_uttekt_skyrsla)) return '<tr><td class="yr-tb-y">' + esc(String(x.ar)) + '</td><td colspan="3" class="yr-tb-v"><small>vantar</small></td></tr>';
+          const eldra = Number(x.ar) < 2025 ? ' class="yr-tb-old"' : '';
+          if (!fin(x.p_uttekt_skyrsla)) return '<tr' + eldra + '><td class="yr-tb-y">' + esc(String(x.ar)) + '</td><td colspan="3" class="yr-tb-v"><small>vantar</small></td></tr>';
           const c = (t, a, tit) => {
             const p = a ? Math.round(t / a * 100) : 0;
             return '<td title="' + esc(tit) + '"><div class="yr-tb-pcell"><span class="yr-bar' + (a && t >= a ? ' yr-bar-gr' : '') + '"><i style="width:' + p + '%"></i></span><small>' + p + '%</small></div></td>';
           };
-          return '<tr><td class="yr-tb-y">' + esc(String(x.ar)) + '</td>' +
+          return '<tr' + eldra + '><td class="yr-tb-y">' + esc(String(x.ar)) + '</td>' +
             c(x.p_uttekt_bada || 0, x.p_uttekt_skyrsla || 0, x.ar + ': slökkvi ' + (x.p_uttekt_bada || 0) + '/' + (x.p_uttekt_skyrsla || 0)) +
             c(x.p_brunak_bada || 0, x.p_brunak_skyrsla || 0, x.ar + ': bruna ' + (x.p_brunak_bada || 0) + '/' + (x.p_brunak_skyrsla || 0)) +
             c(x.verslun_tengt || 0, x.verslun_alls || 0, x.ar + ': búð ' + (x.verslun_tengt || 0) + '/' + (x.verslun_alls || 0)) +
             '</tr>';
         }).join('') + '</tbody></table>' +
-        stafli([{ n: rInfo.uU, kl: 'yr-s-gr', t: 'Slökkvitæki' }, { n: rInfo.uB, kl: 'yr-s-b2', t: 'Brunakerfi' }, { n: rInfo.uD, kl: 'yr-s-am', t: 'Búðarsala' }, { n: rInfo.uO, kl: 'yr-s-gy', t: 'Óvíst' }], 'Í kerfinu eftir tegund') +
+        stafli([{ n: rInfo.uU, kl: 'yr-s-gr', t: 'Slökkvitæki' }, { n: rInfo.uB, kl: 'yr-s-b2', t: 'Brunakerfi' }, { n: rInfo.uD, kl: 'yr-s-am', t: 'Búðarsala' }, { n: rInfo.uO, kl: 'yr-s-gy', t: 'Óvíst' }], 'Í kerfinu 2025–2026 eftir tegund') +
         skyring([{ led: 'gr', t: 'Slökkvi', n: rInfo.uU }, { led: 'bl', t: 'Bruna', n: rInfo.uB }, { led: 'am', t: 'Búð', n: rInfo.uD }]),
-        led(rInfo.rlit) + tala(rInfo.KK) + '/' + tala(rInfo.SA) + '<a class="yr-lnk" href="' + BHS + '/#gagnagrunnur" target="_blank" rel="noopener">Gagnagrunnur ↗</a>', { ic: 'kvittun' });
+        led(rInfo.rlit) + '25–26: ' + tala(rInfo.KK) + '/' + tala(rInfo.SA) + '<a class="yr-lnk" href="' + BHS + '/#gagnagrunnur" target="_blank" rel="noopener">Gagnagrunnur ↗</a>', { ic: 'kvittun' });
 
     const hlCard = heilleikiKort(k);
     const hlOpen = S.hl ? '<div class="yr-lbreid">' + heilleikiListiHtml() + '</div>' : '';
@@ -915,7 +907,7 @@
       '.yr-tb-n .yr-led{width:6px;height:6px;display:inline-block;vertical-align:middle;margin-right:5px}',
       '.yr-tb-b{width:52px;min-width:42px}.yr-tb-b .yr-bar{display:block;width:100%}.yr-tb-b .yr-bar,.yr-tb-cell .yr-bar{height:5px}',
       '.yr-tbl-hl .yr-tb-b{width:38px;min-width:34px}',
-      '.yr-tbl-ar td:not(.yr-tb-y){width:33%}',
+      '.yr-tbl-ar td:not(.yr-tb-y){width:33%}.yr-tbl-ar tr.yr-tb-old{opacity:.68}',
       '.yr-tb-v{color:#dbe6f6;font-variant-numeric:tabular-nums}.yr-tb-v small{color:#9db2d4 !important}',
       '.yr-tb-e b{color:#fff;font-weight:600;font-variant-numeric:tabular-nums}.yr-tb-e small{color:#4ade80 !important;font-weight:600}.yr-tb-e small.yr-tb-st{color:#9db2d4 !important;font-weight:500}.yr-tb-e .yr-lb{height:20px;padding:0 6px;font-size:10px}',
       '.yr-tb-p{color:#9db2d4;font-variant-numeric:tabular-nums}',
