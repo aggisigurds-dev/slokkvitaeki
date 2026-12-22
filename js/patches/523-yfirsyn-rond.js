@@ -339,7 +339,7 @@
   // Árstekjur hvors félags m. vsk (22.12.2026) — tvær línur, SL og BH, aldrei samtala.
   function arTvaer(ta) {
     if (!ok(ta) || !fin(ta.sl_alls) || !fin(ta.bh_alls)) return '<span class="yr-vars"><span class="yr-ks">Árstekjur ómældar</span></span>';
-    const lina = (f, n, t) => lk('tekjur', '<i class="' + (f === 'SL' ? 'yr-ldsl' : 'yr-ldbh') + '"></i>' + f + ' ' + esc(ta.ar) + '<b>' + mkr(n, 1) + '<small> m</small></b>', 'yr-var', t);
+    const lina = (f, n, t) => lk('tekjur', '<i class="' + (f === 'SL' ? 'yr-ldsl' : 'yr-ldbh') + '"></i>' + f + '<b>' + mkr(n, 1) + '<small> m</small></b>', 'yr-var', t);
     return '<span class="yr-vars">' +
       lina('SL', ta.sl_alls, 'Slökkvitæki ' + ta.ar + ' til dags, MEÐ VSK: ' + isk(ta.sl_alls) + ' kr — sölur úr appinu (samtals m. vsk) og reikningar Stólpa fyrir yfirtöku 04.05.' + ta.ar) +
       lina('BH', ta.bh_alls, 'Brunahólf ' + ta.ar + ' til dags, MEÐ VSK: ' + isk(ta.bh_alls) + ' kr — Payday-reikningar greiddir eða sendir, eftir útgáfudegi') +
@@ -359,7 +359,8 @@
     const fyrriNafn = MANUDUR[manOf(T[4].fra)] || 'fyrri mánuður';
     return '<div class="yr-k" title="Virði ' + esc(MANUDUR[mi] || '') + ' MEÐ VSK (Rekstrarskýrslan × 1,24), uppsafnað dag fyrir dag: SL tekjur ' + isk(sl) + ' kr + BH áunnið ' + isk(bh) + ' kr. Allur ' + esc(fyrriNafn) + ': ' + isk(fyrr) + ' kr. ' + lidid + ' % af mánuðinum liðið.">' +
       // stutt mánaðarheiti (25.11: „VIRÐI NÓVEMBER án vsk" var skorið í „án vsl", 148/184 px) — fullt heiti í title flísarinnar
-      '<span class="yr-kl">' + ic('virdi') + 'Virði ' + esc(MAN[mi] ? MAN[mi] + '.' : '') + '<em>m. vsk</em></span>' +
+      // 22.12.2026: fyrirsögnin ber árið (reiturinn er ~165 px og „SL 2026 60,8 m“ komst ekki fyrir við hlið mánaðarins)
+      '<span class="yr-kl">' + ic('virdi') + 'Tekjur ' + esc((D && D.tekjur_ar && D.tekjur_ar.ar) || ar) + '<em>m. vsk</em></span>' +
       // 22.12.2026 (Agnar, skjáskot: rautt X yfir „62 % af nóv.“ → „færa des yfir til hægri og gera pláss til að sýna raun heildartekjurnar
       // fyrir Slökkvitæki m vsk og líka Brunahólf heildar árstekjurnar m vsk í staðinn“): vinstra megin árstekjur hvors félags fyrir sig
       // (sömu tölur og Tekjur-gröfið hér fyrir neðan: tekjur_ar.sl_alls / bh_alls, raunupphæðir m. vsk), mánuðurinn til hægri.
@@ -930,8 +931,8 @@
       '.yr-row{display:flex;align-items:center;gap:9px;min-width:0}.yr-row .yr-ks,.yr-row .yr-kp.yr-r{margin-left:auto}',
       '.yr-vrow{align-items:flex-end;gap:8px}.yr-vars{display:flex;flex-direction:column;gap:2px;min-width:0}' +
       '.yr-var{display:flex;align-items:center;gap:5px;font-size:12px;color:#b8c6dd;white-space:nowrap;text-decoration:none}.yr-var i{width:8px;height:8px;border-radius:2px;flex:none}' +
-      '.yr-var b{margin-left:auto;padding-left:6px;font-size:17px;font-weight:600;color:#fff;letter-spacing:-.01em}.yr-var b small{font-size:11px;font-weight:500;color:#b8c6dd}' +
-      '.yr-vdes{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;min-width:0}.yr-vdes .yr-kn{font-size:22px}.yr-vdes .yr-kn small{font-size:12px;margin-left:3px}' +
+      '.yr-var b{margin-left:auto;padding-left:5px;font-size:16px;font-weight:600;color:#fff;letter-spacing:-.01em}.yr-var b small{font-size:11px;font-weight:500;color:#b8c6dd}' +
+      '.yr-vdes{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;min-width:0}.yr-vdes .yr-kn{font-size:19px}.yr-vdes .yr-kn small{font-size:12px;margin-left:3px}' +
       '.yr-vdes i{font-style:normal;font-size:11px;color:#8fa3c4;white-space:nowrap}',
       '.yr-kp{display:inline-flex;align-items:center;gap:5px;align-self:flex-start;height:23px;padding:0 10px;border-radius:999px;font:600 12px Poppins,system-ui,sans-serif;white-space:nowrap;cursor:default}',
       'button.yr-kp{cursor:pointer}',
