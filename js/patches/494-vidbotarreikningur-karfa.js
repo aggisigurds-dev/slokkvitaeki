@@ -303,7 +303,7 @@
       '</div>';
     document.body.appendChild(ov);
     ov.addEventListener('click', e => { if (e.target === ov) haetta(); });
-    ov.querySelector('#_vbk-newwork').addEventListener('click',()=>{if(!ST.callout)return;ST.callout.preset=null;ov.querySelector('#_vbk-preset-banner').hidden=true;ov.querySelector('#_vbk-workdate').readOnly=false;ov.querySelector('#_vbk-worktext').value='';ov.querySelector('#_vbk-worker').value='';ST.lines.forEach(l=>{if(/^vinna pr\.? klst\.?$/i.test(l.desc))l.qty=1});teiknaKorfu();ov.querySelector('#_vbk-worktext').focus()});
+    ov.querySelector('#_vbk-newwork').addEventListener('click',()=>{if(!ST.callout)return;ST.callout.preset=null;ov.querySelector('#_vbk-preset-banner').hidden=true;ov.querySelector('#_vbk-workdate').readOnly=false;ov.querySelector('#_vbk-worktext').value='';ov.querySelector('#_vbk-worker').value='Brynjar';ST.lines.forEach(l=>{if(/^vinna pr\.? klst\.?$/i.test(l.desc))l.qty=1});teiknaKorfu();ov.querySelector('#_vbk-worktext').focus()});
     ov.querySelector('#_vbk-loka').addEventListener('click', haetta);
     ov.querySelector('#_vbk-haetta').addEventListener('click', haetta);
     ov.querySelector('#_vbk-vista').addEventListener('click', forskoda);
@@ -477,7 +477,7 @@
     ov.querySelector('#_vbk-workdate').value=opts.preset?.dags||today;
     ov.querySelector('#_vbk-workdate').readOnly=!!opts.preset?.rowId;
     ov.querySelector('#_vbk-preset-banner').hidden=!opts.preset?.rowId;
-    ov.querySelector('#_vbk-worker').value=opts.preset?.tech||'';
+    ov.querySelector('#_vbk-worker').value=opts.preset?.tech||(ST.callout?'Brynjar':'');
     ov.querySelector('#_vbk-worktext').value=opts.preset?.text||'';
     ov.querySelector('#_vbk-workreport').checked=false;
     ov.querySelector('#_vbk-workreport').disabled=!ST.callout?.report;
