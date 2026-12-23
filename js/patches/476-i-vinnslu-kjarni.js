@@ -150,12 +150,26 @@
     if (!_skilad || !coId) return 0;
     a = a || ars(coId) || {};
     if (+a.field_inspected_year === -1) return 0;
-    return (_skilad.felag.get(String(coId)) || []).filter(function (r) {
-      return !(+a.last_year_inspected >= r.ar || (a['steps_' + r.ar] || {}).reikningur === true);
-    }).length;
+    return (_skilad.felag.get(String(coId)) || []).filter(function (r) { return !rukkad(a, r.ar); }).length;
   }
+  // Árinu sem afhent var á er lokað eða reikningur þess kominn.
+  function rukkad(a, arid) { return +a.last_year_inspected >= arid || (a['steps_' + arid] || {}).reikningur === true; }
   // Síðasta afhending tækis: { at, dags, sc } eða null. 224 les hana svo röðin segi hvað var gert (Hlaðið / Yfirfarið / Nýtt).
   function skiladTaeki(uid) { return (_skilad && _skilad.taeki.get(String(uid))) || null; }
+  function skiladVitad() { return !!_skilad; }
+
+  /* ÓNÝTT TÆKI SEM VAR SÓTT RUKKAST Á YFIRFERÐARVERÐI (Agnar 23.12.2026: „Já, rukka yfirferð"; sama regla og í ársskoðun frá
+   * 28.09.2026: „vinnan var unnin"). 269 setur status='onytt' við afhendingu, svo tækið fer úr tækjaskránni, og þar með hvarf
+   * það líka af kostnaðinum. Hér er spurt: á þetta tæki heima á reikningi félagsins? Já, út afhendingarárið (spjaldið sýnir þá
+   * sömu tölu fyrir og eftir reikning, eins og um önnur tæki) og áfram þar til reikningur þess árs er kominn. Tæki sem er ónýtt
+   * af öðrum ástæðum (engin afhending) á aldrei við. Fjöldi tækja breytist EKKI neins staðar: tækið er farið. */
+  function onyttAfhent(u) {
+    if (!u || !/^(onytt|ónýtt)$/i.test(String(u.status || ''))) return false;
+    var s = skiladTaeki(u.id);
+    if (!s || s.sc !== 'onytt') return false;
+    var arid = +s.at.slice(0, 4) || 0;
+    return arid === new Date().getFullYear() || !rukkad(ars(u.fyrirtaeki_id) || {}, arid);
+  }
 
   function drog(coId) {
     try { return !!(window.SavedReports && SavedReports.has && SavedReports.has(coId)); } catch (_) { return false; }
@@ -274,6 +288,8 @@
     verkstaediVitad: verkstaediVitad,
     skilad: skilad,
     skiladTaeki: skiladTaeki,
+    skiladVitad: skiladVitad,
+    onyttAfhent: onyttAfhent,
     er: er,
     astaedur: astaedur,
     bond: bond,

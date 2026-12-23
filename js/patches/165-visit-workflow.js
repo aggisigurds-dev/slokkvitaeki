@@ -229,7 +229,9 @@
     // 2026-09-08: úrelt tæki voru ekki síuð út — þau gátu ratað í reikninginn
     // og fengið nýja skoðunardagsetningu þótt þau séu farin. 129/168 sía þau
     // þegar (NONBILL); þessi leið gerði það ekki.
-    units = units.filter(u => String(u.status) !== 'urelt');
+    // 23.12.2026: ónýtt tæki er líka farið. Það er rukkað í töflunni (129, „Ónýtt" á yfirferðarverði) sem línurnar eru lesnar
+    // úr, en fær enga nýja skoðunardagsetningu og er ekki á skýrslunni („Í lagi: Já") — áður taldist það þjónustað hér.
+    units = units.filter(u => !taekiUrNotkun(u.status));
     const servicedIds = [];
     const grouped = {}; // {type|size|kind: count}
     // 2026-08-05 (Agnar: refused to finish an invoice for a visit that was

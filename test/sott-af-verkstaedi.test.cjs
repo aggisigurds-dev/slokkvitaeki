@@ -186,3 +186,64 @@ test('villa í lestri afhendinga fellir hvorki verkstæðistöluna né fyrra sva
   await win.IVinnslu.hlada(true);
   assert.deepStrictEqual([win.IVinnslu.er(5), win.IVinnslu.er(6)], [true, true]);
 });
+
+// ── Ónýtt tæki, sótt af verkstæðinu → rukkað á yfirferðarverði (Agnar 23.12.2026: „Já, rukka yfirferð") ──
+const S129 = lesa('129-company-total-cost.js');
+// fetchUnits (129) er innri: tekin orðrétt úr skránni og keyrð með reglunni úr 476 — sama val tækja og kostnaðartaflan fær.
+function kostnadarval(win) {
+  const a = S129.indexOf('  let _unitIdx = null;'), b = S129.indexOf('  // 2026-07-14 (ósk Agnars): þegar úttektarskýrsla');
+  assert.ok(a > 0 && b > a, 'fetchUnits fannst ekki í 129');
+  return vm.runInContext('(() => {' + S129.slice(a, b) + '; return fetchUnits; })()', win);
+}
+const onytt = (id, co, auka) => taeki(id, co, Object.assign({ status: 'onytt', custody_status: null, service_choice: null }, auka));
+const onyttLog = (id, uid, dags) => afhending(id, uid, dags, { adur: { service_choice: 'onytt' }, eftir: { status: 'onytt' } });
+
+test('ónýtt tæki er á kostnaðinum fyrir OG eftir sótt, og valið er Ónýtt', async () => {
+  const { win } = umhverfi({ ars: { 5: {} }, uttaeki: [taeki(1, 5, { service_choice: 'onytt' }), taeki(2, 5, { status: 'active', custody_status: null })] });
+  win.Companies.list.push({ id: 5, nafn: 'Prófhús' });
+  const val = kostnadarval(win);
+  assert.deepStrictEqual(Array.from(await val('Prófhús', 5), (u) => u.id), [1, 2]);
+  await win.VkLoaned.sottTaeki(1); await bid(); await win.IVinnslu.hlada(true);
+  assert.strictEqual(win.DB.cache.units.find((u) => u.id === 1).status, 'onytt');
+  assert.deepStrictEqual(Array.from(await val('Prófhús', 5), (u) => u.id), [1, 2], 'hvarf af kostnaðinum við sótt');
+  assert.strictEqual(win.UnitServicePicker.val['5|1'], 'onytt');
+  assert.match(win.UttektTaeki.buildHtml(5, win.DB.cache.units.filter((u) => u.status !== 'onytt')), /rukkað sem yfirferð: Léttvatn 6 L 1 \(/);
+});
+
+test('ónýtt án afhendingar, og úrelt tæki, rukkast aldrei', async () => {
+  const { win } = umhverfi({ ars: { 5: {} }, uttaeki: [onytt(1, 5), taeki(2, 5, { status: 'urelt' }), onytt(3, 5)], log: [afhending(1, 2, AR + '-06-01'), afhending(2, 3, AR + '-06-01')] });
+  await win.IVinnslu.hlada(true);
+  assert.deepStrictEqual(Array.from(await kostnadarval(win)('Prófhús', 5)), []);   // #3 var sótt HLAÐIÐ og dæmt ónýtt síðar
+});
+
+test('áramót: rukkað ónýtt tæki í fyrra kemur ekki aftur á reikning, órukkað fylgir þar til reikningur er kominn', async () => {
+  const d = (AR - 1) + '-12-23', fyrra = 'steps_' + (AR - 1);
+  const { win, ars } = umhverfi({ ars: { 5: { [fyrra]: { reikningur: true } }, 6: {} }, uttaeki: [onytt(1, 5), onytt(2, 6)], log: [onyttLog(1, 1, d), onyttLog(2, 2, d)] });
+  await win.IVinnslu.hlada(true);
+  const val = kostnadarval(win);
+  assert.strictEqual((await val('Prófhús', 5)).length, 0, 'tvírukkun');
+  assert.strictEqual((await val('Prófhús', 6)).length, 1);
+  ars[6].last_year_inspected = AR;
+  assert.strictEqual((await val('Prófhús', 6)).length, 0);
+});
+
+test('talan stendur út árið eftir reikning — spjaldið sýnir sömu upphæð og reikningurinn', async () => {
+  const { win } = umhverfi({ ars: { 5: { last_year_inspected: AR, ['steps_' + AR]: { reikningur: true } } }, uttaeki: [onytt(1, 5)], log: [onyttLog(1, 1, AR + '-02-01')] });
+  await win.IVinnslu.hlada(true);
+  assert.strictEqual((await kostnadarval(win)('Prófhús', 5)).length, 1);
+  assert.strictEqual(win.IVinnslu.er(5), false);
+});
+
+test('afhendingar ekki komnar → kostnaðurinn bíður eftir þeim í stað þess að sleppa tækinu þegjandi', async () => {
+  const { win } = umhverfi({ ars: { 5: {} }, uttaeki: [onytt(1, 5)], log: [onyttLog(1, 1, AR + '-06-01')] });
+  assert.strictEqual((await kostnadarval(win)('Prófhús', 5)).length, 1);
+});
+
+test('Afturkalla á ónýtt tæki: aftur á verkstæðið og talið einu sinni', async () => {
+  const { win, sb } = umhverfi({ ars: { 5: {} }, uttaeki: [taeki(1, 5, { service_choice: 'onytt' })] });
+  await win.VkLoaned.sottTaeki(1); await bid();
+  win.document.querySelectorAll = (s) => (/bw-sh-body/.test(s) ? [{ querySelector: () => null, insertAdjacentHTML() {} }] : []);
+  await win.VkLoaned.inject(); await win.VkLoaned.afturkalla(sb.toflur.uttaeki_sott_log[0].id); await bid(); await win.IVinnslu.hlada(true);
+  assert.strictEqual(win.DB.cache.units[0].status, 'loaned');
+  assert.strictEqual((await kostnadarval(win)('Prófhús', 5)).length, 1);
+});

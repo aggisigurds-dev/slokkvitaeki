@@ -576,7 +576,17 @@
     return _unitIdx;
   }
 
+  // 23.12.2026: ónýtt tæki sem var sótt af verkstæðinu er rukkað sem yfirferð — reglan stendur í 476 (onyttAfhent).
+  const onyttAfhent = (u) => { try { return !!(window.IVinnslu && IVinnslu.onyttAfhent && IVinnslu.onyttAfhent(u)); } catch (_) { return false; } };
   async function fetchUnits(client, coId) {
+    // Afhendingarnar eru sóttar einu sinni við ræsingu (476). Séu þær ekki komnar má kostnaðurinn ekki vanta tæki þegjandi:
+    // beðið er eftir þeim, en aðeins eigi félagið ónýtt tæki — annars er þetta engin sókn.
+    try {
+      if (coId != null && window.IVinnslu && IVinnslu.skiladVitad && !IVinnslu.skiladVitad()) {
+        const c = (window.DB && DB.cache && Array.isArray(DB.cache.units)) ? DB.cache.units : [];
+        if (c.some(u => u && +u.fyrirtaeki_id === +coId && taekiUrNotkun(u.status) && String(u.status) !== 'urelt')) await IVinnslu.hlada();
+      }
+    } catch (_) {}
     const NONBILL_PRE = { onytt: 1, geymsla: 1, urelt: 1, i_vinnslu: 1 };
     const normStPre = (window.Companies && Companies._normStatus) ? Companies._normStatus : function (s) {
       const c = String(s == null ? '' : s).toLowerCase();
@@ -601,7 +611,7 @@
         if (!list) return;
         for (let i = 0; i < list.length; i++) {
           const u = list[i];
-          if (!u || seen.has(u.id) || NONBILL_PRE[normStPre(u.status)]) continue;
+          if (!u || seen.has(u.id) || (NONBILL_PRE[normStPre(u.status)] && !onyttAfhent(u))) continue;
           seen.add(u.id);
           rows.push(u);
         }
@@ -648,7 +658,7 @@
       if (/vinnsl/.test(c)) return 'i_vinnslu';
       return 'active';
     };
-    return all.filter(u => !NONBILL[normSt(u.status)]);
+    return all.filter(u => !NONBILL[normSt(u.status)] || onyttAfhent(u));
   }
 
   // 2026-07-14 (ósk Agnars): þegar úttektarskýrsla er búin til á að færa næstu
@@ -1031,14 +1041,14 @@
       const typeNorm = normalizeTypeFamily(u.type);
       const key = typeNorm + '|' + (u.size || '');
       if (!agg[key]) agg[key] = { key, type: typeNorm, size: u.size || '', hledsla: 0, yfirferd: 0, nyitt: 0, onytt: 0, skip: 0 };
-      const choice = getUnitChoice(coId, u.id, u.type);
+      const choice = onyttAfhent(u) ? 'onytt' : getUnitChoice(coId, u.id, u.type);
       if (choice === 'hledsla') agg[key].hledsla++;
       else if (choice === 'yfirferd') agg[key].yfirferd++;
       else if (choice === 'nyitt') agg[key].nyitt++;
       // 28.09.2026 (Agnar): ónýtt tæki var yfirfarið — vinnan var unnin og er
       // rukkuð á yfirferðarverði. Áður datt það í `skip` og hvarf af reikningnum.
-      // Á AÐEINS við ársskoðun slökkvitækja (þessa síðu); verkstæðisleiðin (269)
-      // setur status='onytt' og er óbreytt.
+      // 23.12.2026 (Agnar: „Já, rukka yfirferð"): gildir líka um tæki sem var dæmt ónýtt á
+      // verkstæðinu og sótt þaðan (269 setur status='onytt') — sjá onyttAfhent í fetchUnits.
       else if (choice === 'onytt') agg[key].onytt++;
       else agg[key].skip++;
     });

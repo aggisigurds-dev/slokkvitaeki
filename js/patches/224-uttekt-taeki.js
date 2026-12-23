@@ -195,10 +195,18 @@
   function onytNota(coId){
     var c=(window.Companies&&Companies.list||[]).find(function(x){return x.id==coId;});
     if(!c) return '';
-    var n=((window.DB&&DB.cache&&DB.cache.units)||[]).filter(function(u){
+    var onyt=((window.DB&&DB.cache&&DB.cache.units)||[]).filter(function(u){
       if(!taekiUrNotkun(u.status) || String(u.status)==='urelt') return false;
       return (u.fyrirtaeki_id!=null) ? (Number(u.fyrirtaeki_id)===Number(c.id)) : (u.client===c.nafn);
-    }).length;
+    });
+    // 23.12.2026: ónýtt tæki sem var sótt af verkstæðinu er á reikningnum (129) — segja hvaðan línan kemur.
+    var rukk=onyt.filter(function(u){ try{ return IVinnslu.onyttAfhent(u); }catch(_){ return false; } });
+    if(rukk.length){
+      return '<div class="ut-onyt-nota" style="padding:6px 4px;font-size:12px;color:#7f1d1d">Ónýtt, sótt af verkstæðinu — ekki talið með tækjunum en rukkað sem yfirferð: '+
+        rukk.map(function(u){ var s=IVinnslu.skiladTaeki(u.id); return esc([u.type,u.size].filter(Boolean).join(' ')+' '+String(u.serial||'').replace(/^.*-/,''))+(s?' ('+ddmm(s.at)+')':''); }).join(' · ')+
+        (onyt.length>rukk.length ? '. Önnur ónýt: '+(onyt.length-rukk.length) : '')+'.</div>';
+    }
+    var n=onyt.length;
     return n ? '<div class="ut-onyt-nota" style="padding:6px 4px;font-size:12px;color:#7f1d1d">'+n+(n%10===1&&n%100!==11 ? ' ónýtt tæki, ekki talið með.' : ' ónýt tæki, ekki talin með.')+'</div>' : '';
   }
   function inner(coId, units){
@@ -395,7 +403,10 @@
     try{
       var w=document.querySelector('#companies-main .ut-list[data-uw-co]'); if(!w) return;
       var ids=[]; w.querySelectorAll('.ut-chk[data-uid]').forEach(function(c){ ids.push(+c.dataset.uid); });
-      if(ids.length) window.UttektTaeki.uppfaeraRadir(+w.dataset.uwCo, ids);
+      var ico=+w.dataset.uwCo, enn=unitsFor(ico).map(function(u){ return +u.id; });
+      // Tæki sem fór (dæmt ónýtt og sótt) eða kom aftur (Afturkalla): raðirnar sjálfar breytast og kostnaðurinn með.
+      if(enn.length!==ids.length || enn.some(function(i){ return ids.indexOf(i)<0; })){ window.UttektTaeki.rerender(ico); recompute(); }
+      else if(ids.length) window.UttektTaeki.uppfaeraRadir(ico, ids);
     }catch(_){}
   });
 
