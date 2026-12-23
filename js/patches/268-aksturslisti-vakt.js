@@ -495,6 +495,8 @@
       const local = _shop.find(u => String(u.id) === String(id));
       if (local) Object.assign(local, p);
       const ok = await saveCustody(id, p);
+      // 23.12.2026: valið fylgir tækinu á fyrirtækið, sama fall og á Verkstæðinu (269)
+      if (ok && p.service_choice && window.VkLoaned && VkLoaned.thjonustaAFelag) VkLoaned.thjonustaAFelag(local, p.service_choice).catch(() => {});
       if (ok) render(); else { b.disabled = false; b.style.opacity = '1'; }
     }));
     ensureLeaflet().then(() => drawMap(agg));

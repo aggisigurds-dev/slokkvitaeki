@@ -130,6 +130,21 @@ krefja(/await loadShop\(true\);\s*[\r\n]+\s*const minir/.test(lesa('js/patches/2
   '269: `sottFyrirFelag` sækir ekki borðið fyrst. `close` les fyrra ástand tækisins '
 + 'úr _shop; sé það ósótt verður afhendingin ÓAFTURKALLANLEG (sjá örið frá 12.10.2026).');
 
+/* ── 4a. Sótt er ekki lokið (23.12.2026) ─────────────────────────────────────
+ * Agnar: „þegar ég skrái það sótt þá dettur það úr vinnslu, þó verkið sé ekki búið
+ * að klára að senda reikning fyrir". Afhendingin (uttaeki_sott_log) verður að taka
+ * við af 'loaned', og þjónustan sem var valin á verkstæðinu að fylgja tækinu heim. */
+{
+  const v269 = lesa('js/patches/269-verkstaedi-loaned.js');
+  krefja(/uttaeki_sott_log/.test(kjarni) && /lykill: 'skilad'/.test(kjarni),
+    '476: afhent tæki halda félaginu ekki lengur í vinnslu. Þá dettur það út um leið og síðasta tækið er sótt, '
+  + 'þótt reikningurinn sé eftir.');
+  krefja(/hladid: 'hledsla'/.test(v269) && (v269.match(/thjonustaAFelag\(/g) || []).length >= 3,
+    '269: þjónustuvalið á verkstæðinu fer ekki á fyrirtækið — hlaðið tæki rukkast þá sem yfirferð.');
+  krefja(/close\(u\.id, \{ urVinnslu: true \}\)/.test(v269),
+    '269: `sottFyrirFelag` kveikir aftur á félagi sem notandinn er einmitt að taka úr vinnslu.');
+}
+
 /* ── 4b. Eini leyfilegi munurinn á tölunum er SAGÐUR ───────────────────────
  * MÆLT 21.10.2026: flagan sagði 31 og borðið 32 þótt reglan væri sú sama.
  * Munurinn var eitt FALIÐ félag (🕶) — Ársskoðun felur þau úr öllum sýnum nema

@@ -1082,10 +1082,12 @@
       const hasKrafa = _krafaCoIds.has(String(co.id));
       const hasReik = hasReikDoc || hasKrafa;
       if (hasReik) _reikCoIds.add(co.id);
+      // 23.12.2026: tæki sótt af verkstæðinu, reikningur eftir (476). Sama sönnun og tæki sem stendur þar enn: það var farið.
+      const skiladN = (window.IVinnslu && IVinnslu.skilad) ? IVinnslu.skilad(co.id) : 0;
       const card = {
         id: co.id, nafn: co.nafn || ('#' + co.id), kennitala: co.kennitala || '',
         month: m, aminning: (a.aminning || '').trim(),
-        steps: effSteps(a, hasReik, hasSkyrsla, _verkstByCo ? (_verkstByCo.get(String(co.id)) || 0) : 0),   // 153-staða + eigin skýrsla/reikningur/krafa + tæki á verkstæði
+        steps: effSteps(a, hasReik, hasSkyrsla, (_verkstByCo ? (_verkstByCo.get(String(co.id)) || 0) : 0) + skiladN),   // 153-staða + eigin skýrsla/reikningur/krafa + tæki á verkstæði
         stepsMeta: a[STEPS_META_KEY] || {},   // hver setti hvaða skref og hvenær
         mark: a.sv_mark || '',          // bráðabirgða-merking (single-select)
         // 24.09.2026 (Agnar: „sync these three text boxes together ... saved and
@@ -1113,7 +1115,8 @@
         adr: co.heimilisfang || co.heimilisFang || '',   // undir húsmyndinni á Spjöld (21.10.2026)
         docs: docs,   // {skyrsla,reik} ársins, fyrirtaeki_id
         pd: _pdByCo ? (_pdByCo.get(String(co.id)) || null) : null,   // krafa ársins á þessum stað
-        verkst: _verkstByCo ? (_verkstByCo.get(String(co.id)) || 0) : 0   // óskiluð tæki á verkstæðinu
+        verkst: _verkstByCo ? (_verkstByCo.get(String(co.id)) || 0) : 0,   // óskiluð tæki á verkstæðinu
+        skilad: skiladN   // sótt af verkstæðinu, reikningur eftir
       };
       /* Röðin skiptir máli: „í vinnslu" gengur FRAMAR „búið í ár". Tæki félagsins
        * á verkstæðinu hjá okkur heldur verkinu opnu þótt árið sé merkt búið
@@ -1238,10 +1241,12 @@
     // Talan er aðeins sýnd þegar hún er raunverulega > 0: sóknarvilla skilur
     // _verkstByCo eftir null og þá segir kortið EKKERT — ekki „0 á verkstæði".
     const verkstChip = r.verkst > 0 ? '<span title="Tæki hjá okkur á verkstæðinu sem er ekki búið að skila" style="font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:7px;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;white-space:nowrap">🔧 ' + r.verkst + ' á verkstæði</span>' : '';
-    if (!(r.units > 0 || r.tekjur > 0 || draftChip || verkstChip)) return '';
+    const skiladChip = r.skilad > 0 ? '<span title="Tæki sótt af verkstæðinu — reikningur er eftir" style="font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:7px;background:#ecfdf5;color:#0b6b3a;border:1px solid #a7f3d0;white-space:nowrap">' + r.skilad + ' sótt · reikningur eftir</span>' : '';
+    if (!(r.units > 0 || r.tekjur > 0 || draftChip || verkstChip || skiladChip)) return '';
     return '<div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center">' +
       draftChip +
       verkstChip +
+      skiladChip +
       (r.units > 0 ? '<span style="font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:7px;background:#eef1f6;color:#475569;border:1px solid #cbd5e1;white-space:nowrap">🧯 ' + r.units + ' einingar</span>' : '') +
       (r.tekjur > 0 ? '<span style="font-family:\'JetBrains Mono\',ui-monospace,monospace;font-size:12px;font-weight:700;color:#11141c;align-self:center" title="Áætlaðar tekjur: yfirferðir + skýrslugerð + akstur, m. vsk">áætl. ' + fmtKr(r.tekjur) + '</span>' : '') +
       '</div>';
@@ -1477,6 +1482,7 @@
         (r.kennitala ? '<span class="sv-kt">kt. ' + esc(fmtKt(r.kennitala)) + '</span>' : '') + '</div>' +
       (r.hasDraft ? '<span class="sv-spj-pilla" title="Óklárað úttekt vistuð — heldur áfram á fyrirtækjasíðunni">Óklárað vistað</span>' : '') +
       (r.verkst > 0 ? '<span class="sv-spj-verkst" title="Tæki hjá okkur á verkstæðinu sem er ekki búið að skila">🔧 ' + r.verkst + ' á verkstæði</span>' : '') +
+      (r.skilad > 0 ? '<span class="sv-spj-verkst" title="Tæki sótt af verkstæðinu — reikningur er eftir">' + r.skilad + ' sótt · reikn. eftir</span>' : '') +
       (r.units > 0 ? '<span class="sv-spj-plata">' + r.units + ' einingar</span>' : '') +
       (r.tekjur > 0 ? '<span class="sv-spj-aetl" title="Áætlaðar tekjur: yfirferðir + skýrslugerð + akstur, m. vsk">áætl. ' + fmtKr(r.tekjur) + '</span>' : '') +
     '</div>';
@@ -1577,6 +1583,7 @@
     if (!_skodLoaded) { _skodLoaded = true; loadSkodud(); }   // tæki með skoðun skráða á árinu → vísbending í „Á dagskrá“
     if (!_verkstLoaded) { _verkstLoaded = true; loadVerkst(); }   // óskiluð tæki á verkstæðinu → ein fyrirspurn, endurteiknar
     else if (!_verkstBusy && Date.now() - _verkstAt > 20000) loadVerkst();   // ný tæki á verkstæði sjást án endurhleðslu
+    try { if (window.IVinnslu && IVinnslu.hlada) IVinnslu.hlada(); } catch (_) {}   // 23.12.2026: afhendingar af öðrum vélum (476 sækir mest á mínútu fresti)
     if (!_vbLoaded) { _vbLoaded = true; loadVinnublad(); }          // útklippur af vinnublöðum → ein fyrirspurn, endurteiknar
     const b = buckets();
     b.vinnsla.sort(SORTERS[_sort] || SORTERS.name);   // röðun valin af notanda

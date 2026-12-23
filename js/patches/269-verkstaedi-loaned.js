@@ -59,6 +59,9 @@
       const u = await DB.sb.from('uttaeki').update(rad.adur).eq('id', rad.uttaeki_id);
       if (u.error) throw u.error;
       const m = await DB.sb.from('uttaeki_sott_log').update({ afturkallad_at: new Date().toISOString() }).eq('id', rad.id);
+      // Færslan sem þessi afhending bjó til í tækjasögunni — og engin önnur (merkið ber númer afhendingarinnar).
+      try { await DB.sb.from('taeki_saga').delete().eq('uttaeki_id', rad.uttaeki_id).eq('heimild', sogumerki(rad.id)); } catch (_) {}
+      try { const c = ((DB.cache && DB.cache.units) || []).find(x => +x.id === +rad.uttaeki_id); if (c) Object.assign(c, rad.adur); } catch (_) {}
       // Tækið er komið til baka hvað sem þessu líður — en segðu satt ef merkið
       // festist ekki, annars stendur röðin áfram í listanum og lítur út fyrir
       // að afturköllunin hafi ekki tekist.
@@ -369,6 +372,63 @@
     Print.showJob({ customer: client, phone: (c && c.simi) || '', units: items.map(u => ({ serial: u.serial || '', type: u.type || '', size: u.size || '' })) });
   }
 
+  /* ── ÞJÓNUSTAN FYLGIR TÆKINU HEIM Á FYRIRTÆKIÐ (23.12.2026) ──────────────────────────────────────────────
+   * Agnar: „þegar sótt þá er staðan ekki að uppfærast inn á fyrirtækinu, en það ætti að uppfærast í hleðslu."
+   * Valið á verkstæðinu (service_choice) bjó aðeins á tækinu og var HREINSAÐ við „Sækja", svo fyrirtækið stóð áfram á
+   * sjálfgefinni Yfirferð: röðin, kostnaðarspjaldið (129), skýrslan og reikningurinn. Mælt á Stigahlíð 26: 4 tæki
+   * hlaðin, öll sýnd sem Yfirfarið. Nú fer valið á sama stað og smellur á Yfirferð | Hleðsla | Nýtt í úttektinni (131,
+   * speglað á þjóninn af 227), bæði þegar þjónustan er valin og aftur við afhendingu.
+   *
+   * Ár sem er lokað MEÐ reikningi er ósnert: ferðin er geymd eins og hún var rukkuð (165).
+   * Ferðin er lesin fersk af þjóninum fyrst (mest á mínútu fresti): 227 sendir ALLA ferð félagsins upp, svo gamalt
+   * eintak á verkstæðisvélinni gæti annars skrifað yfir það sem bílstjórinn sló inn í símann. */
+  const VAL_AF = { yfirferd: 'yfirferd', hladid: 'hledsla', nytt: 'nyitt', onytt: 'onytt' };
+  const SAGA_AF = { yfirferd: 'skodad', hladid: 'hladid', nytt: 'nytt', onytt: 'onytt' };
+  const arsFaersla = (coId) => { try { return (AppSettings.path('arsskodun_customers') || {})[String(coId)] || {}; } catch (_) { return {}; } };
+  const felagTaekis = (u) => (u && (u.fyrirtaeki_id || coFor(u.client))) || null;
+  let _stillingarAt = 0;
+  async function thjonustaAFelag(u, sc) {
+    const coId = felagTaekis(u), val = VAL_AF[sc];
+    if (!coId || !val || !(window.UnitServicePicker && UnitServicePicker.setChoice)) return false;
+    if (window.AppSettings && AppSettings.load && Date.now() - _stillingarAt > 60000) {
+      try { await AppSettings.load(); _stillingarAt = Date.now(); } catch (_) {}
+    }
+    const a = arsFaersla(coId), ar = new Date().getFullYear();
+    if (+a.last_year_inspected === ar && (a['steps_' + ar] || {}).reikningur === true) return false;
+    if (UnitServicePicker.getChoice(coId, u.id, u.type) === val) return false;
+    UnitServicePicker.setChoice(coId, u.id, val);
+    return true;
+  }
+
+  /* Nýtt verk er hafið á félaginu (tæki tekið inn eða afhent): gamalt „tekið úr vinnslu" á ekki lengur við og má ekki
+   * fela það. Aðeins skrifað standi slökkt-merki. */
+  async function verkHafid(coId) {
+    if (!coId || !(window.AppSettings && AppSettings.save)) return false;
+    const a = arsFaersla(coId), p = {};
+    if (+a.field_inspected_year === -1) p.field_inspected_year = 0;
+    if (a.sv_force_unstarted) p.sv_force_unstarted = false;
+    if (!Object.keys(p).length) return false;
+    try { return !!(await AppSettings.save({ arsskodun_customers: { [String(coId)]: p } })); } catch (_) { return false; }
+  }
+
+  /* Hleðslan í sögu tækisins („svo ég sjái td hvenær þarf að hlaða næst", 460). 466 skrifar hana þegar VERKBEIÐNI er
+   * afgreidd; tæki sem fara þessa leið (28 frá október, öll hlaðin) skildu enga færslu eftir. Merkið í `heimild` er
+   * lykillinn sem „Afturkalla" notar til að taka NÁKVÆMLEGA þessa færslu út aftur. */
+  const sogumerki = (logId) => 'sótt af verkstæði · afhending #' + logId;
+  async function skraSogu(u, sc, dags, logId) {
+    const v = SAGA_AF[sc];
+    if (!v || !u || logId == null || !(window.DB && DB.sb)) return;
+    try {
+      const r = await DB.sb.from('taeki_saga').insert({
+        serial: u.serial || ('T-' + u.id), uttaeki_id: u.id, ar: +dags.slice(0, 4), vidburdur: v, dags: dags,
+        heimild: sogumerki(logId), created_by: 'app'
+      });
+      if (r && r.error && String(r.error.code) !== '23505') throw r.error;   // 23505 = þegar skráð þetta ár
+    } catch (e) {
+      try { if (window.logProblem) window.logProblem('taeki_saga_verkstaedi', 'uttaeki ' + u.id + ': ' + String((e && e.message) || e).slice(0, 160)); } catch (_) {}
+    }
+  }
+
   async function act(id, a) {
     if (a === 'sott') return close(id);   // lokun með þjónustu-skráningu (Fasi 2)
     const P = { komid: { custody_status: 'komid' }, yfirferd: { custody_status: 'tilbuid', service_choice: 'yfirferd' },
@@ -377,7 +437,8 @@
     if (!P) return;
     const local = _shop.find(u => String(u.id) === String(id)); if (local) Object.assign(local, P);
     _loadedAt = Date.now(); await inject(false);   // sýna nýja stöðu strax
-    await saveCustody(id, P);
+    const vistad = await saveCustody(id, P);
+    if (vistad && P.service_choice) thjonustaAFelag(local, P.service_choice).catch(() => {});   // ekki beðið — takkinn á ekki að tefjast
     // Leidda „i vinnslu"-stadan a felaginu (165) hvilir a thvi hvort TAEKI se a
     // verkstaedinu — hun verdur ad gleyma thegar thad breytist.
     try { if (window.VisitWorkflowVerkst) VisitWorkflowVerkst.gleyma(); } catch(_){}
@@ -392,7 +453,7 @@
   //   • yfirferð/hleðsla/nýtt → status='active' + last_insp=í dag, next_insp=+12 mán
   //     (yfirfarið & í gildi — sama og Bílstjóri 219 gerir á „🟢 Yfirfarið")
   // custody_status/service_choice hreinsast svo tækið fer af verkstæðis-borðinu.
-  async function close(id) {
+  async function close(id, opts) {
     const u = _shop.find(x => String(x.id) === String(id));
     const sc = u && u.service_choice;
     const today = new Date().toISOString().slice(0, 10);
@@ -412,13 +473,15 @@
     _shop = _shop.filter(x => String(x.id) !== String(id));   // hverfa strax af borðinu
     _loadedAt = Date.now(); await inject(false);
     const ok = await saveCustody(id, patch);
+    let logId = null;
     if (ok && adur && DB.sb) {
       try {
         const lg = await DB.sb.from('uttaeki_sott_log').insert({
           uttaeki_id: u.id, serial: u.serial || null,
           felag: u.client || null, adur: adur, eftir: patch, created_by: 'app'
-        });
+        }).select('id').maybeSingle();
         if (lg && lg.error) throw lg.error;
+        logId = lg && lg.data ? lg.data.id : null;
       } catch (e) {
         /* Afhendingin sjálf stendur — hún er þegar vistuð. En afhending án
          * loggfærslu er afhending sem EKKI er hægt að afturkalla, og þögn um
@@ -427,6 +490,14 @@
         try { if (window.Toast) Toast.show('⚠ Afhent — EN afturköllun var ekki skráð (' + ((e && e.message) || 'óþekkt villa') + '). Þetta tæki birtist ekki í „Eldri · afhent".'); } catch (_) {}
         try { if (window.logProblem) window.logProblem('sott_log_insert_failed', 'uttaeki ' + u.id + ': ' + String((e && e.message) || e).slice(0, 160)); } catch (_) {}
       }
+    }
+    if (ok && u) {
+      // prófíllinn les DB.cache.units — sama röð, ekki endurhleðsla
+      try { const c = ((DB.cache && DB.cache.units) || []).find(x => +x.id === +u.id); if (c) Object.assign(c, patch); } catch (_) {}
+      // Ekkert af þessu er beðið eftir og ekkert þeirra stöðvar afhendinguna sjálfa — hún er þegar vistuð.
+      thjonustaAFelag(u, sc).catch(() => {});
+      if (logId != null) skraSogu(u, sc, today, logId);
+      if (!(opts && opts.urVinnslu)) verkHafid(felagTaekis(u)).catch(() => {});
     }
     try { if (ok && window.Toast && Toast.show) Toast.show('✓ Afhent' + (sc ? ' · ' + (DISP[sc] || sc) + ' skráð' : '')); } catch (_) {}
     // Leidda „i vinnslu"-stadan a felaginu (165) hvilir a thvi hvort TAEKI se a
@@ -458,8 +529,16 @@
     const minir = _shop.filter(u => String(u.fyrirtaeki_id) === String(coId));
     if (!minir.length) return 0;
     let n = 0;
-    for (const u of minir) { try { await close(u.id); n++; } catch (_) {} }
+    // urVinnslu: notandinn er einmitt að taka félagið úr vinnslu — ekki kveikja á því aftur (sjá verkHafid).
+    for (const u of minir) { try { await close(u.id, { urVinnslu: true }); n++; } catch (_) {} }
     return n;
+  }
+  // Eitt tæki, kallað af fyrirtækjasíðunni (224). Borðið sótt fyrst af sömu ástæðu og hér að ofan: án þess er ekkert `adur`.
+  async function sottTaeki(id) {
+    await loadShop(true);
+    if (!_shop.some(u => String(u.id) === String(id))) return false;
+    await close(id);
+    return true;
   }
 
   async function del(id) {
@@ -552,7 +631,7 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch);
   else watch();
 
-  window.VkLoaned = { inject: () => inject(true), act: act, del: del, close: close, hluti: hluti, prenta: prenta, afturkalla: afturkalla, sottFyrirFelag: sottFyrirFelag };
+  window.VkLoaned = { inject: () => inject(true), act: act, del: del, close: close, hluti: hluti, prenta: prenta, afturkalla: afturkalla, sottFyrirFelag: sottFyrirFelag, sottTaeki: sottTaeki, thjonustaAFelag: thjonustaAFelag, verkHafid: verkHafid };
   console.log('[verkstaedi-loaned] v7 installed (+ rólegur stíll eins og VERK-súlan)');
 })();
 /* === END VERKSTÆÐI: KOMIÐ ÚR ÞJÓNUSTU === */

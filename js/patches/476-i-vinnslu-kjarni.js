@@ -18,7 +18,16 @@
  *   í vinnslu  =  ekki afmerkt handvirkt
  *                 OG ( úttekt hafin á árinu
  *                      EÐA óklárað úttektardrög vistuð
- *                      EÐA tæki félagsins er á verkstæðinu hjá okkur )
+ *                      EÐA tæki félagsins er á verkstæðinu hjá okkur
+ *                      EÐA tæki var sótt af verkstæðinu og reikningurinn er eftir )
+ *
+ * SÓTT ER EKKI LOKIÐ (Agnar 23.12.2026: „þegar ég skrái það sótt þá dettur það úr vinnslu, þó verkið sé ekki búið að
+ * klára að senda reikning fyrir"). Félagið hékk í vinnslu AÐEINS á stöðunni 'loaned', svo um leið og síðasta tækið var
+ * sótt stóð það aftur „Á eftir" (Stigahlíð 26: 4 hlaðin tæki sótt, enginn reikningur). Nú tekur afhendingin sjálf við:
+ * `uttaeki_sott_log` (269 skrifar hana við hvert „Sækja") heldur félaginu þar til ár afhendingarinnar er lokað eða
+ * reikningsskref þess er grænt. LEITT, EKKI SKRIFAÐ, af sömu ástæðu og áður: `field_inspected_year` er lesið sem
+ * „úttekt búin" á borðinu (190 effSteps) og tæki sem fór heim segir ekkert um hana. „Afturkalla" slekkur því sjálft.
+ * Mælt 23.12.2026: 17 félög hafa sótt tæki; 16 voru þegar lokuð eða merkt, reglan bætir aðeins við því sem datt út.
  *
  * „Tæki á verkstæðinu" er með af ásettu ráði, líka þótt árið sé merkt búið
  * (Agnar 21.10: „when It sækja inn úr fyrirtæki the company goes into í Vinnslu
@@ -58,11 +67,39 @@
    * félögum, mælt 21.10.2026) — PostgREST klippir þegjandi við 1000.
    */
   var _verkst = null;        // Map<String(coId), fjöldi> — null = ekki sótt enn
-  var _sottAt = 0, _iGangi = null, _fingrafar = null;
+  var _skilad = null;        // { felag: Map<coId,[{at,ar}]>, taeki: Map<uid,{at,dags,sc}> } — null = ekki sótt enn
+  var _sottAt = 0, _iGangi = null, _aftur = null, _fingrafar = null;
   var FERSKT_MS = 60 * 1000;
 
+  /* Afhent af verkstæðinu og ekki afturkallað (269). Frá ársbyrjun í fyrra, svo tæki sem var sótt á Þorláksmessu detti
+   * ekki úr vinnslu um áramótin. Félagið er lesið af tækinu sjálfu, ekki nafninu í skránni. */
+  async function saekjaSkilad(sb) {
+    var fra = (new Date().getFullYear() - 1) + '-01-01';
+    var rows = await DB.fetchAll(function (from, to) {
+      return sb.from('uttaeki_sott_log').select('id,uttaeki_id,sott_at,adur,eftir,uttaeki(fyrirtaeki_id)')
+        .is('afturkallad_at', null).gte('sott_at', fra).order('id').range(from, to);
+    });
+    var f = new Map(), t = new Map();
+    (rows || []).forEach(function (r) {
+      var at = String(r.sott_at || ''), dags = String((r.eftir && r.eftir.last_insp) || at).slice(0, 10);
+      t.set(String(r.uttaeki_id), { at: at, dags: dags, sc: (r.adur && r.adur.service_choice) || '' });   // nýjasta ræður
+      var co = r.uttaeki && r.uttaeki.fyrirtaeki_id;
+      if (co == null) return;
+      var k = String(co);
+      if (!f.has(k)) f.set(k, []);
+      f.get(k).push({ at: at, ar: +at.slice(0, 4) || 0 });
+    });
+    return { felag: f, taeki: t, merki: (rows || []).map(function (r) { return r.id; }).join(',') };
+  }
+
   function hlada(force) {
-    if (_iGangi) return _iGangi;
+    /* Þvinguð sókn á meðan önnur er á lofti: sú á lofti getur hafa lesið FYRIR skriftina sem kallaði á þetta. Bíða og
+     * sækja einu sinni enn; margir kallarar deila þeirri einu. */
+    if (_iGangi) {
+      if (!force) return _iGangi;
+      if (!_aftur) _aftur = _iGangi.then(function () { _aftur = null; return hlada(true); });
+      return _aftur;
+    }
     if (!force && _verkst && Date.now() - _sottAt < FERSKT_MS) return Promise.resolve(_verkst);
     _iGangi = (async function () {
       try {
@@ -77,11 +114,13 @@
           if (!k || k === 'null' || k === 'undefined') return;
           m.set(k, (m.get(k) || 0) + 1);
         });
+        // Bregðist seinni sóknin stendur fyrra svar hennar — hin talan á ekki að líða fyrir það.
+        try { _skilad = await saekjaSkilad(sb); } catch (_) { try { console.warn('[476] afhent tæki ekki lesin', _); } catch (__) {} }
         /* Aðeins tilkynnt þegar mengið BREYTTIST. Óskilyrt tilkynning myndi vekja
          * endurteikningu á hverri mínútu og það er einmitt hoppið sem reglan um
          * stöðugt viðmót bannar. */
         var adur = _fingrafar;
-        _fingrafar = Array.from(m.entries()).sort().map(function (p) { return p[0] + ':' + p[1]; }).join(',');
+        _fingrafar = Array.from(m.entries()).sort().map(function (p) { return p[0] + ':' + p[1]; }).join(',') + '|' + ((_skilad && _skilad.merki) || '');
         _verkst = m; _sottAt = Date.now();
         if (adur !== _fingrafar) { try { window.dispatchEvent(new CustomEvent('ivinnslu:breytt')); } catch (_) {} }
       } catch (_) {
@@ -100,7 +139,23 @@
     return _verkst.get(String(coId)) || 0;
   }
   function verkstaediVitad() { return !!_verkst; }
-  function gleyma() { _verkst = null; _sottAt = 0; }
+  /* 23.12.2026: `gleyma` núllaði kortið og ENGINN sótti það aftur fyrr en einhver listi teiknaði sig. Á meðan svaraði
+   * verkstaedi() 0 um öll félög, svo vísirinn á prófílnum slokknaði við hverja breytingu á verkstæðinu. Nú stendur gamla
+   * svarið þar til nýtt er komið, og það er sótt strax. */
+  function gleyma() { _sottAt = 0; hlada(true); }
+
+  /* Tæki sem voru sótt og enginn reikningur kominn fyrir. Miðað er við ÁR AFHENDINGARINNAR, ekki daginn í dag: annars
+   * kviknuðu öll félög síðasta árs aftur 1. janúar. -1 = handvirkt slökkt (153/165) og er virt. */
+  function skilad(coId, a) {
+    if (!_skilad || !coId) return 0;
+    a = a || ars(coId) || {};
+    if (+a.field_inspected_year === -1) return 0;
+    return (_skilad.felag.get(String(coId)) || []).filter(function (r) {
+      return !(+a.last_year_inspected >= r.ar || (a['steps_' + r.ar] || {}).reikningur === true);
+    }).length;
+  }
+  // Síðasta afhending tækis: { at, dags, sc } eða null. 224 les hana svo röðin segi hvað var gert (Hlaðið / Yfirfarið / Nýtt).
+  function skiladTaeki(uid) { return (_skilad && _skilad.taeki.get(String(uid))) || null; }
 
   function drog(coId) {
     try { return !!(window.SavedReports && SavedReports.has && SavedReports.has(coId)); } catch (_) { return false; }
@@ -142,6 +197,12 @@
       out.push({ lykill: 'verkstaedi', eftirAf: true,
         texti: n + (n === 1 ? ' tæki er' : ' tæki eru') + ' á verkstæðinu hjá okkur',
         hlekkur: '#verkstaedi', hlekkTexti: 'Opna Verkstæði', fjoldi: n });
+    }
+    var sk = skilad(coId, a);
+    if (sk > 0) {
+      out.push({ lykill: 'skilad', eftirAf: false, fjoldi: sk,
+        texti: sk + ' tæki sótt af verkstæðinu — reikningur eftir',
+        hlekkur: '#company/' + coId, hlekkTexti: 'Opna fyrirtækið' });
     }
     /* 19.12.2026 (Agnar: „ef við erum búin að klára heimsókn og senda reikning, þá á það að detta úr Þjónustuverkstæði"):
      * vistuð drög héldu félagi í vinnslu þótt árið væri lokað MEÐ reikningi (Slippurinn RVK: öll fjögur skref græn, reikningur
@@ -211,6 +272,8 @@
     gleyma: gleyma,
     verkstaedi: verkstaedi,
     verkstaediVitad: verkstaediVitad,
+    skilad: skilad,
+    skiladTaeki: skiladTaeki,
     er: er,
     astaedur: astaedur,
     bond: bond,

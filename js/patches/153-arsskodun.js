@@ -3701,7 +3701,10 @@
       // Lesið af SÝNDU stöðunni (c._ars), ekki hráu stillingunni — annars gerði fyrsti
       // smellur á sjálfvirkt kveikt merki ekkert sýnilegt (hann setti bara handvirka gildið).
       const _cRow = (_cache.list || []).find(x => +x.id === coId);
-      const isCurrentlyMarked = +(((_cRow && _cRow._ars) || entry).field_inspected_year) === curYear;
+      // 23.12.2026: félag sem er í vinnslu af því að tæki var sótt og reikningurinn er eftir (476 `skilad`) er líka kveikt —
+      // annars setti fyrsti smellur bara handvirka merkið og sá annar slökkti.
+      const isCurrentlyMarked = +(((_cRow && _cRow._ars) || entry).field_inspected_year) === curYear
+        || !!(window.IVinnslu && IVinnslu.skilad && IVinnslu.skilad(coId) > 0);
       // -1 = handvirkt SLÖKKT. Áður 0, en 0 er ógreinanlegt frá „aldrei snert" og
       // sjálfvirka merkið hefði kveikt aftur við næstu hleðslu — notandinn hefði ekki
       // getað slökkt á því.

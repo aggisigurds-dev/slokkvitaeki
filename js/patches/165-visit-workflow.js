@@ -1073,8 +1073,9 @@
     const on = erIVinnslu(getCompanyId());
     if (btn.classList.contains('on') !== on) btn.classList.toggle('on', on);
     const t = vinnslaAfVerkstaedi(getCompanyId())
-      ? 'Í vinnslu — tæki félagsins er á verkstæðinu. Slokknar sjálft þegar það fer heim.'
-      : on ? 'Í vinnslu — smelltu til að taka af' : 'Merkja í vinnslu (úttekt búin, skýrsla/reikningur eftir)';
+      ? 'Í vinnslu — tæki félagsins er á verkstæðinu. Helst þar til tækið er sótt og reikningurinn kominn.'
+      : on ? ((window.IVinnslu && IVinnslu.skilad && IVinnslu.skilad(getCompanyId()) > 0)
+          ? 'Í vinnslu — tæki sótt af verkstæðinu, reikningur eftir. Smelltu til að taka af' : 'Í vinnslu — smelltu til að taka af') : 'Merkja í vinnslu (úttekt búin, skýrsla/reikningur eftir)';
     if (btn.getAttribute('aria-pressed') !== String(on)) btn.setAttribute('aria-pressed', String(on));
     if (btn.title !== t) btn.title = t;
     const led = btn.querySelector('._vw-led');
@@ -1086,7 +1087,7 @@
     if (vinnslaAfVerkstaedi(coId)) {
       // Ekkert geymt flagg er kveikt — að skrifa -1 hér myndi engu breyta og
       // takkinn hrykki strax til baka. Segðu frekar af hverju hann logar.
-      if (window.Toast && Toast.show) Toast.show('Félagið er í vinnslu af því að tæki þess er á verkstæðinu — það slokknar þegar tækið fer heim.');
+      if (window.Toast && Toast.show) Toast.show('Félagið er í vinnslu af því að tæki þess er á verkstæðinu — það helst þar til tækið er sótt og reikningurinn kominn.');
       return;
     }
     const varA = erIVinnslu(coId);
