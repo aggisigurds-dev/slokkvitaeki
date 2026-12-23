@@ -1870,7 +1870,11 @@
       openDrawer(Number(open.dataset.gsOpen ?? open.dataset.gsBook));
       if(open.hasAttribute('data-gs-book')) requestAnimationFrame(()=>{
         const node=$('#dr-body .gs-book');
-        if(node){node.open=true;node.scrollIntoView({block:'start'});}
+        if(node){
+          node.open=true;
+          const body=$('#dr-body');
+          body.scrollTop+=node.getBoundingClientRect().top-body.getBoundingClientRect().top-8;
+        }
       });
       return;
     }
@@ -2299,7 +2303,7 @@
   function erindiHtml(b) {
     if (!synOf().erindi) return '';
     var L = erindiEignar(b), op = L.filter(function (e) { return e.stada !== 'lokid'; }).length;
-    return '<section class="dsec dsec-erindi"><h4>Erindi <span class="cnt">' + (L.length ? op + ' opin · ' + (L.length - op) + ' lokið' : '') + '</span>' +
+    return '<section class="dsec dsec-erindi"><h4>Erindi <span class="cnt">' + (L.length ? 'Opin · ' + op + ' &nbsp; Lokið · ' + (L.length - op) : '') + '</span>' +
       (L.length ? '<a href="#" class="dsec-meira" data-er-eign="' + b.id + '">Öll erindi eignarinnar í Erindi →</a>' : '') + '</h4>' +
       (L.length ? '<div class="dpanel elist">' + L.slice(0, 8).map(function (e) { return erindiRod(e, false); }).join('') + '</div>'
         : '<div class="dpanel"><div class="dempty">Engin erindi enn — sendu fyrirspurn eða verkbeiðni hér að neðan og fylgstu með stöðunni hér.</div></div>') +
@@ -2398,7 +2402,7 @@
     if (syn.erindi) {
       var er = ((state.data && state.data.erindi) || []).slice().sort(function (a, c) { return (a.stada === 'lokid') - (c.stada === 'lokid') || String(c.dags).localeCompare(String(a.dags)); });
       var op = er.filter(function (e) { return e.stada !== 'lokid'; }).length;
-      panels.push('<div class="egp egp-wide"><div class="egp-h"><b>Erindi</b><span>' + (er.length ? op + ' opin · ' + (er.length - op) + ' lokið' : 'síðustu 12 mánuði') + '</span></div>' +
+      panels.push('<div class="egp egp-wide"><div class="egp-h"><b>Erindi</b><span>' + (er.length ? 'Opin · ' + op + ' &nbsp; Lokið · ' + (er.length - op) : 'síðustu 12 mánuði') + '</span></div>' +
         (er.length ? '<div class="elist">' + er.slice(0, 6).map(function (e) { return erindiRod(e, true); }).join('') + '</div>'
           : '<div class="egp-e">Engin erindi enn. Fyrirspurnir, verkbeiðnir og beiðnir um þjónustu birtast hér með stöðu.</div>') + '</div>');
     }

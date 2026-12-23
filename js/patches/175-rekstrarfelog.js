@@ -2269,7 +2269,7 @@
         var cls=pill&&pill.classList.contains('vara')?'vara':(pill&&pill.classList.contains('gott')?'gott':'ovirk');
         var html='';
         if(pill) html+='<div class="_rfh_crow">'+rfI('key')+'<span>Aðgangur: <span class="_rfh_pill '+cls+'">'+esc(pill.textContent||'')+'</span></span></div>';
-        if(mm) html+='<div class="_rfh_crow">'+rfI('chat')+'<span><b>'+mm[1]+'</b> opin erindi</span></div>';
+        if(mm) html+='<div class="_rfh_crow">'+rfI('chat')+'<span><b>'+mm[1]+'</b> '+(Number(mm[1])%10===1 && Number(mm[1])%100!==11?'opið erindi':'opin erindi')+'</span></div>';
         sum.innerHTML=html||'<div class="_rfh_crow _rfh_dim">'+rfI('key')+'<span>Engin opin gátt skráð</span></div>';
         return true;
       }catch(e){ return false; } }
