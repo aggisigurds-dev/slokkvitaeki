@@ -118,8 +118,22 @@
     return l;
   }
 
+  /* ── Sundurlidun (524): samantektin verður rofi ─────────────────────────────────────────────────────────────── */
+  // Flísin fær data-t5="sd-skipta" á rótina (smellur hvar sem er opnar) og fyrsti haus hennar verður takki með aria-expanded (lyklaborð/skjálesari).
+  // Hlekkir og takkar INNI í flísinni halda sinni hegðun (nálægasti data-t5 vinnur; hlekkur opnar ekki sundurliðunina). Engin Sundurlidun = flísin óbreytt.
+  function sdFlis(k, h) {
+    const SD = window.Sundurlidun;
+    if (!SD || !SD.REG[k]) return h;
+    const opid = SD.opid() === k;
+    const rot = h.replace('<div class="yr-k', '<div' + SD.attr(k) + ' class="yr-k yr-sd' + (opid ? ' yr-open' : ''));
+    if (rot === h) return h;
+    return rot.replace(/<span class="yr-kl">([\s\S]*?)<\/span>(?=<)/, (m, inni) => SD.takki(k, inni + '<span class="sd-chev" aria-hidden="true">' + (opid ? '▴' : '▾') + '</span>', 'yr-kl yr-sdb'));
+  }
+  const sdCtx = ctx => ({ D: S.d, rek: S.d && S.d.rekstur, r: S.r, rVilla: S.rVilla, ars: (window.AppSettings && AppSettings.path) ? AppSettings.path('yfirsyn_ars') : null, opin: ctx && ctx.opin });
+
   /* ── flísarnar ───────────────────────────────────────────────────────────── */
-  function arsHtml() {
+  function arsHtml() { const h = arsHtml0(); return h.indexOf('yr-hero') >= 0 ? sdFlis('ars', h) : h; }
+  function arsHtml0() {
     const a = (window.AppSettings && AppSettings.path) ? AppSettings.path('yfirsyn_ars') : null;
     if (!a || !fin(a.total)) {
       return '<div class="yr-k"><span class="yr-kl">' + ic('ars') + 'Ársþjónusta</span><span class="yr-ks">Virðið reiknast á Ársskoðun.</span>' +
@@ -156,7 +170,8 @@
     '</div>';
   }
 
-  function virdiHtml(rek) {
+  function virdiHtml(rek) { return sdFlis('virdi', virdiHtml0(rek)); }
+  function virdiHtml0(rek) {
     if (!ok(rek)) return omaelt('Virði mánaðarins', rek && rek.omaelt);
     const T = rek.timabil, v = rek.badir.tekjur[3], fyrr = rek.badir.tekjur[4];
     const sl = rek.sl.tekjur[3], bh = rek.bh.virdi[3];
@@ -205,7 +220,8 @@
   const heimildLed = (rek, n) => { const h = heimildir(rek).find(x => x.n === n); return led(h ? h.lit : 'gy', h ? n + ': ' + h.t : n); };
 
   // Greitt inn MEÐ VSK (yfirsyn.cjs greittInn): Payday SL + búð SL + Payday BH + BH merkt greitt í Kröfu yfirliti.
-  function greittHtml(gi, rek) {
+  function greittHtml(gi, rek) { return sdFlis('greitt', greittHtml0(gi, rek)); }
+  function greittHtml0(gi, rek) {
     if (!ok(gi) || !Array.isArray(gi.manudir) || gi.manudir.length < 4) return omaelt('Greitt inn', gi && gi.omaelt);
     const M = gi.manudir, nu = M[3];
     const fullir = M.slice(0, 3).map(m => m.alls).filter(fin);
@@ -228,7 +244,8 @@
     '</div>';
   }
 
-  function leidinniHtml(D) {
+  function leidinniHtml(D) { return sdFlis('leid', leidinniHtml0(D)); }
+  function leidinniHtml0(D) {
     const sl = D.krofur && D.krofur.sl, bh = D.krofur && D.krofur.bh, os = D.osott;
     if (!ok(sl) && !ok(bh)) return omaelt('Á leiðinni inn', (sl && sl.omaelt) || (bh && bh.omaelt));
     const osent = (ok(sl) ? sl.osent.kr : 0) + (ok(bh) ? bh.osent.kr : 0);
@@ -261,7 +278,8 @@
   const minus = t => String(t).replace('-', '−');
   const stor = n => (n === 0 || Math.abs(n) >= 5000) ? { t: minus(mkr(n)), e: 'm' } : { t: minus(isk(n)), e: 'kr' };
   const smatt = n => { if (!fin(n)) return 'ómælt'; const x = stor(n); return x.t + ' ' + x.e; };
-  function samtalsHtml(rek) {
+  function samtalsHtml(rek) { return sdFlis('unnid', samtalsHtml0(rek)); }
+  function samtalsHtml0(rek) {
     const r = S.r;
     const lnk = REKSTUR_URL + '#tekjulidir', fjarm = 'https://brunaholf.netlify.app/#fjarmalyfirlit';
     const nm = r ? (MANUDUR[manOf(r.idag)] || 'mánuðinum') : 'mánuðinum';
@@ -297,12 +315,13 @@
       'Virði mánaðarins sýnir SL eftir söludegi (önnur regla); BH er sama talan og hér. Vikutölurnar (tímar, göt, reikningar) eru í Rekstrarskýrslunni undir „Þessi vika“ og „Síðasta vika“. Smelltu til að opna Tekjuliði.';
     const gamalt = r && S.rVilla ? '<span class="yr-n" title="' + esc('Síðasta endurnýjun mistókst: ' + S.rVilla) + '">' + led('or') + 'tölur frá kl. ' + esc(klukka(r.maelt_at)) + ' — endurnýjun mistókst</span>' : '';
     return '<div class="yr-k yr-sam" title="' + esc(tit + (gamalt ? '\nSíðasta endurnýjun mistókst: ' + S.rVilla : '')) + '">' +
-      '<a class="yr-samlnk" href="' + lnk + '" target="_blank" rel="noopener">' +
+      '<div class="yr-samlnk">' +
         '<span class="yr-kl">' + ic('klukka') + 'Unnið í ' + esc(nm) + '<em>án vsk</em></span>' +
-        '<div class="yr-vk yr-vk1">' + wells + '</div></a>' + gamalt + kf + '</div>';
+        '<div class="yr-vk yr-vk1">' + wells + '</div></div>' + gamalt + kf + '</div>';
   }
 
-  function osottHtml(D, rek) {
+  function osottHtml(D, rek) { return sdFlis('osott', osottHtml0(D, rek)); }
+  function osottHtml0(D, rek) {
     const os = D.osott, vk = ok(rek) && rek.sl && rek.sl.verkstaedi;
     if (!ok(os)) return omaelt('Ósótt tæki', os && os.omaelt);
     return '<div class="yr-k" title="Verkbeiðnir tilbúnar til afhendingar sem bíða þess að vera sóttar">' +
@@ -320,17 +339,17 @@
   function athygli(D, rek) {
     const l = [];
     const bh = D.krofur && D.krofur.bh, sl = D.krofur && D.krofur.sl, os = D.osott;
-    if (ok(bh)) bh.eldri45.reikn.sort((a, b) => b.kr - a.kr).forEach(r => l.push({ lit: 'rd', t: '<b>' + esc(r.nr + ' ' + String(r.kunni).split(/\s+/)[0]) + '</b> ' + mkr(r.kr) + ' m &gt;45 d.', titill: r.nr + ' ' + r.kunni + ' · ' + isk(r.kr) + ' kr · ' + r.dagar + ' dagar frá gjalddaga' }));
-    if (ok(sl) && sl.eldri45.n) l.push({ lit: 'or', t: '<b>' + sl.eldri45.n + ' kröfur SL</b> &gt;45 d. · ' + mkr(sl.eldri45.kr) + ' m', titill: 'Ógreiddar kröfur Slökkvitækja eldri en 45 daga' });
+    if (ok(bh)) bh.eldri45.reikn.sort((a, b) => b.kr - a.kr).forEach(r => l.push({ k: 'a-bh45', lit: 'rd', t: '<b>' + esc(r.nr + ' ' + String(r.kunni).split(/\s+/)[0]) + '</b> ' + mkr(r.kr) + ' m &gt;45 d.', titill: r.nr + ' ' + r.kunni + ' · ' + isk(r.kr) + ' kr · ' + r.dagar + ' dagar frá gjalddaga' }));
+    if (ok(sl) && sl.eldri45.n) l.push({ k: 'a-sl45', lit: 'or', t: '<b>' + sl.eldri45.n + ' kröfur SL</b> &gt;45 d. · ' + mkr(sl.eldri45.kr) + ' m', titill: 'Ógreiddar kröfur Slökkvitækja eldri en 45 daga' });
     const gi = D.greitt;
     if (ok(gi) && Array.isArray(gi.manudir) && gi.manudir.length === 4) {
       const M = gi.manudir, nu = M[3], full = M.slice(0, 3).map(x => x.alls).filter(fin);
       const m = full.length ? full.reduce((a, b) => a + b, 0) / full.length : null;
       const mi = manOf(nu.fra), dim = new Date(+nu.fra.slice(0, 4), mi + 1, 0).getDate(), lidid = +nu.til.slice(8, 10) / dim;
-      if (m && nu.alls / m < lidid * 0.75) l.push({ lit: 'or', t: '<b>Greitt inn</b> ' + pct(nu.alls, m) + ' % af meðaltali', titill: Math.round(lidid * 100) + ' % af mánuðinum liðið · m. vsk' });
+      if (m && nu.alls / m < lidid * 0.75) l.push({ k: 'a-greitt', lit: 'or', t: '<b>Greitt inn</b> ' + pct(nu.alls, m) + ' % af meðaltali', titill: Math.round(lidid * 100) + ' % af mánuðinum liðið · m. vsk' });
     }
-    if (ok(os) && os.yfir30) l.push({ lit: 'or', t: '<b>' + os.yfir30 + ' tæki</b> tilbúin &gt;30 d.', titill: 'Verkbeiðnir tilbúnar lengur en 30 daga' });
-    if (ok(sl) && sl.a_bid.n) l.push({ lit: 'gy', t: '<b>' + sl.a_bid.n + ' á bið</b> SL · ' + mkr(sl.a_bid.kr) + ' m', titill: 'Kröfur Slökkvitækja á bið' });
+    if (ok(os) && os.yfir30) l.push({ k: 'a-osott30', lit: 'or', t: '<b>' + os.yfir30 + ' tæki</b> tilbúin &gt;30 d.', titill: 'Verkbeiðnir tilbúnar lengur en 30 daga' });
+    if (ok(sl) && sl.a_bid.n) l.push({ k: 'a-bid', lit: 'gy', t: '<b>' + sl.a_bid.n + ' á bið</b> SL · ' + mkr(sl.a_bid.kr) + ' m', titill: 'Kröfur Slökkvitækja á bið' });
     if (ok(bh) && bh.likleg_greidd && bh.likleg_greidd.n) l.push({ lit: 'bl', t: '<b>' + bh.likleg_greidd.n + ' líklega greidd</b> BH', titill: 'Fannst greitt í banka en enn ógreitt í Payday' });
     heimildir(rek).filter(h => h.lit === 'rd').forEach(h => l.push({ lit: 'rd', t: '<b>' + esc(h.n) + '</b> úrelt', titill: h.t }));
     return l;
@@ -341,7 +360,7 @@
     return '<header class="yr-top">' +
       '<div class="yr-brand"><span class="yr-mark">Yfirsýn</span><span class="yr-upd">' + led(S.villa ? 'or' : 'gr') + (S.loading && !S.d ? 'Sæki tölur…' : 'Uppfært ' + (S.d ? klukka(S.d.maelt_at) : '')) + '</span></div>' +
       '<div class="yr-chips">' +
-        (ctx && fin(ctx.master) ? '<span class="yr-chip" title="Opin mál á borðinu · þar af á þínu borði">Opin mál <b>' + isk(ctx.master) + '</b>' + (fin(ctx.mine) ? ' · þín <b>' + isk(ctx.mine) + '</b>' : '') + '</span>' : '') +
+        (ctx && fin(ctx.master) ? (window.Sundurlidun && Array.isArray(ctx.opin) && ctx.opin.length ? Sundurlidun.takki('opin', 'Opin mál <b>' + isk(ctx.master) + '</b>' + (fin(ctx.mine) ? ' · þín <b>' + isk(ctx.mine) + '</b>' : '') + '<span class="sd-chev" aria-hidden="true">' + (Sundurlidun.opid() === 'opin' ? '▴' : '▾') + '</span>', 'yr-chip yr-chipb').replace('class="sd-b yr-chip yr-chipb"', 'class="sd-b yr-chip yr-chipb" title="Opin mál á borðinu eftir flokki — smelltu til að sjá sundurliðun"') : '<span class="yr-chip" title="Opin mál á borðinu · þar af á þínu borði">Opin mál <b>' + isk(ctx.master) + '</b>' + (fin(ctx.mine) ? ' · þín <b>' + isk(ctx.mine) + '</b>' : '') + '</span>') : '') +
         (ok(tv) ? '<span class="yr-chip" title="Starfsmenn með skráða tíma í Tímaveru">' + led(tv.idag ? 'gr' : 'gy') + isk(tv.idag) + ' við vinnu · <b>' + isk(tv.igaer) + '</b> í gær</span>' : '') +
         (hm.length ? '<span class="yr-chip" title="' + esc(hm.map(h => h.n + ': ' + h.t).join(' · ')) + '">Heimildir ' + hm.map(h => led(h.lit)).join('') + '</span>' : '') +
       '</div>' +
@@ -360,7 +379,7 @@
     const pi = (felag, x) => ok(x) ? '<span class="yr-pi" title="' + esc(dd(x.dags) + ' · ' + x.nr + ' ' + x.kunni + ' · ' + isk(x.kr) + ' kr') + '"><u>' + felag + '</u><b>' + esc(String(x.kunni).split(/\s+/).slice(0, 2).join(' ')) + '</b>' + (x.kr >= 1e6 ? mkr(x.kr) + ' m' : isk(x.kr)) + '</span>' : '';
     return '<div class="yr-foot">' +
       '<div class="yr-fl"><span class="yr-kl yr-fk">' + ic('vidv', 'color:#f87171') + 'Þarf athygli' + (at.length ? ' <span class="yr-cnt">' + at.length + '</span>' : '') + '</span>' +
-        '<div class="yr-rail">' + (at.length ? at.map(a => '<span class="yr-ach" title="' + esc(a.titill || '') + '">' + led(a.lit) + a.t + '</span>').join('') : '<span class="yr-ks">Ekkert sem stendur upp úr</span>') + '</div></div>' +
+        '<div class="yr-rail">' + (at.length ? at.map(a => (a.k && window.Sundurlidun && Sundurlidun.REG[a.k] ? Sundurlidun.takki(a.k, led(a.lit) + a.t, 'yr-ach').replace('class="sd-b yr-ach"', 'class="sd-b yr-ach yr-achb' + (Sundurlidun.opid() === a.k ? ' yr-open' : '') + '" title="' + esc(a.titill || '') + '"') : '<span class="yr-ach" title="' + esc(a.titill || '') + '">' + led(a.lit) + a.t + '</span>')).join('') : '<span class="yr-ks">Ekkert sem stendur upp úr</span>') + '</div></div>' +
       '<div class="yr-fl"><span class="yr-kl yr-fk">' + ic('greitt', 'color:#4ade80') + 'Síðast greitt</span>' + pi('SL', ssl) + pi('BH', sbh) + '</div>' +
     '</div>';
   }
@@ -413,7 +432,10 @@
     let midja;
     if (!D) midja = '<div class="yr-tomt">' + (S.villa ? led('or') + esc(S.villa) : 'Sæki tölur beggja félaga…') + '</div>';
     else {
-      midja ='<div class="yr-grid">' + arsHtml() + virdiHtml(rek) + greittHtml(D.greitt, rek) + leidinniHtml(D) + samtalsHtml(rek) + osottHtml(D, rek) + '</div>' + footHtml(D, rek);
+      const SD = window.Sundurlidun, opn = SD ? SD.opid() : null, sdC = sdCtx(ctx);
+      const sdFlisK = ['ars', 'virdi', 'greitt', 'leid', 'unnid', 'osott', 'opin'];
+      midja = '<div class="yr-grid">' + arsHtml() + virdiHtml(rek) + greittHtml(D.greitt, rek) + leidinniHtml(D) + samtalsHtml(rek) + osottHtml(D, rek) + '</div>' +
+        (opn && sdFlisK.indexOf(opn) >= 0 ? SD.html(opn, sdC, 'dark') : '') + footHtml(D, rek) + (opn && opn.indexOf('a-') === 0 ? SD.html(opn, sdC, 'dark') : '');
     }
     return '<div class="yr-fr">' + DEFS + '<section class="yr-mb" aria-label="Yfirsýn">' + topHtml(n, ctx, rek, D && D.timavera) +
       (S.villa && D ? '<div class="yr-villa">' + led('or') + esc(S.villa) + ' — sýni tölur frá kl. ' + esc(klukka(D.maelt_at)) + '</div>' : '') + midja + '</section></div>';
@@ -524,6 +546,13 @@
       '.yr-samlnk:focus-visible,.yr-fm:focus-visible{outline:2px solid #ffb066;outline-offset:2px}',
       '.yr-fm{align-self:flex-end;border-radius:6px;color:#ffb37a;font:600 11px Poppins,system-ui,sans-serif;text-decoration:none!important;white-space:nowrap}.yr-fm:hover{color:#ffd0a6}',
       '.yr-n b{font-weight:600;color:#fff}',
+      // Sundurlidun (524): rofinn er haus flísarinnar; smellur hvar sem er á flísina opnar líka
+      '.yr-sd{cursor:pointer}.yr-sd:hover{box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1px rgba(255,176,102,.45),inset 0 -1px 0 rgba(0,0,0,.55),0 0 0 1px rgba(0,0,0,.5),0 16px 26px -14px rgba(0,0,0,.95)}',
+      '.yr-open{box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 2px rgba(255,176,102,.7),0 16px 26px -14px rgba(0,0,0,.95)}',
+      'button.yr-sdb{appearance:none;border:0;background:none;padding:0;margin:0;width:100%;text-align:left;cursor:pointer;font-family:inherit;color:#eef3fb}button.yr-sdb .sd-chev{margin-left:auto;color:#ffb37a;opacity:1}',
+      'button.yr-sdb:focus-visible,button.yr-achb:focus-visible,button.yr-chipb:focus-visible{outline:2px solid #ffb066;outline-offset:2px;border-radius:8px}',
+      'button.yr-achb{appearance:none;font-family:inherit;cursor:pointer}button.yr-achb.yr-open{border-color:#ffb066}',
+      'button.yr-chipb{appearance:none;font-family:inherit;cursor:pointer;color:#e6edf8}',
       '.yr-v .yr-e{font-size:11px;font-weight:500;color:#b8c6dd;margin-left:-2px}.yr-n .yr-e{font-size:10.5px;font-weight:500;color:#a9b8d0}',
       '.yr-well{display:flex;flex-direction:column;gap:4px;min-width:0;padding:7px 9px 6px}',
       '.yr-v{display:flex;align-items:baseline;gap:5px;font-size:16px;font-weight:600;line-height:1.1;white-space:nowrap}.yr-v small{font-size:11px;font-weight:500;color:#b8c6dd;margin-left:-2px}.yr-v s{text-decoration:none;font-size:11px;font-weight:600}',
