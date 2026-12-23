@@ -96,7 +96,7 @@
     'br-vinnubok': 'doc', 'br-eydublod': 'doc', 'br-skyrslustod': 'doc', 'br-drogstod': 'inbox',
     'br-maeting': 'clock', 'br-dagurinn': 'sun', 'br-nlsh': 'hospital', 'br-jarvis': 'cpu',
     'br-raddminni': 'mic', 'br-kerfisheilsa': 'shield', 'br-thjonustugatt': 'users', turbopaint: 'brush', '3dwork': 'cube', brunaaaetlun: 'flame',
-    'br-driveleit': 'search', 'br-postleit': 'mail', 'br-efnisnotkun': 'cube', 'br-fra-verkstad': 'wrench', adalmal: 'list',
+    'br-driveleit': 'search', 'br-postleit': 'mail', 'br-multitool': 'wrench', 'br-efnisnotkun': 'cube', 'br-fra-verkstad': 'wrench', adalmal: 'list',
     'gera-rukkun': 'receipt', 'kerfi-vatnsudakerfi': 'drop', 'kerfi-stigleidsla': 'ladder'
   };
   function pgIcon(p) {
@@ -207,6 +207,10 @@
     // Póstleit í öllum vinnupósthólfum + póstsaga eftir kennitölu.
     { k: 'br-driveleit',    label: 'Drive-leit (Brunahólf)',          short: 'Drive-leit', emoji: '🔎', url: 'https://brunaholf.netlify.app/?embed=1#driveleit' },
     { k: 'br-postleit',     label: 'Póstleit (Brunahólf)',            short: 'Póstleit',   emoji: '✉️', url: 'https://brunaholf.netlify.app/?embed=1#postleit' },
+    // 23.12.2026 (Agnar: „app page fyrir multitool af brunaholf og setja í öpp. The Box"): Skjala-multitool úr Brunahólfi —
+    // Drive-skrár, möppur, kennitölur og skjalaflokkun á einum stað. Sjálfstæð síða (multitool.html, ekki hash-flipi í
+    // index.html) með eigin haus og mjóa framsetningu undir 900/700 px, svo bein slóð eins og hjá Kerfisheilsu og Raddminni.
+    { k: 'br-multitool',    label: 'Skjala-multitool (Brunahólf)',    short: 'Multitool',  en: 'Doc multitool', emoji: '🗂️', url: 'https://brunaholf.netlify.app/multitool.html?embed=1' },
     // 14.10.2026 (Agnar: „TurboPaint layoutið er ekki að virka vel í öpp … vantar botnstikuna og alla aðgerðarhnappana"):
     // `touch: true` = síðan á sitt eigið símaútlit og ramminn hennar fylgir KRÓM-zoominu (353), ekki síðuzoominu (333).
     // Síðuzoom 1,55 gaf rammanum 633 px viðmót (tölvuútlit í smáu letri); 2,6+ gaf 377 px og klippti stikurnar af.
@@ -270,7 +274,7 @@
     { key: 'brunaholf', emoji: '🔥', name: 'Brunahólf', color: '#0b0b0d', dark: '#000000',
       manifest: '/manifest-brunaholf.json', home: 'br-dagurinn',
       blurb: 'Brunahólf-hubbið í símanum — Dagurinn, Krófur, Reikningagerð, Vinnubók, Mæting o.fl.',
-      defaults: ['br-dagurinn', 'br-jarvis', 'br-verkkaupar', 'br-skyrslustod', 'br-driveleit', 'br-postleit', 'br-krofur', 'br-krofuyfirlit', 'br-gerdreikninga', 'br-vinnubok', 'br-maeting', 'turbopaint'] },
+      defaults: ['br-dagurinn', 'br-jarvis', 'br-verkkaupar', 'br-skyrslustod', 'br-driveleit', 'br-postleit', 'br-multitool', 'br-krofur', 'br-krofuyfirlit', 'br-gerdreikninga', 'br-vinnubok', 'br-maeting', 'turbopaint'] },
     // J.A.R.V.I.S. sem sitt eigið app (Agnar 04.11.2026: „gera app útgáfu af þessu og setja í Þjónustuborð öpp"). Ein síða —
     // J.A.R.V.I.S.-HUD-ið (brunaholf jarvis.html?embed=1: Agentanetið, Biðstofa Charlize, Kerfi, Fjármál) á fullum skjá, með
     // eigið tákn (29-jarvis.svg) og manifest. Aðrar síður má haka við á kortinu. Innbyggðu lyklar lesnir úr APPS
@@ -916,6 +920,9 @@
         insertOnce('__pl1',   'br-postleit',  'br-driveleit',   'brunaholf');
         insertOnce('__dl2',   'br-driveleit', 'br-skyrslustod', 'xthebox');
         insertOnce('__pl2',   'br-postleit',  'br-driveleit',   'xthebox');
+        // Skjala-multitool (23.12.2026): í Brunahólf-appið og notendabúna appið „The Box", rétt á eftir Póstleit.
+        insertOnce('__mt1',   'br-multitool', 'br-postleit',    'brunaholf');
+        insertOnce('__mt2',   'br-multitool', 'br-postleit',    'xthebox');
         // __bord1 (11.09.2026): Þjónustuborð 2 ('bord', patch 368) kemur í stað gamla mobíl-borðsins
         // ('thjonustubord', 306) í öllum vistuðum öppum og fer á undan 'verkbord' í Verkefni og Boss.
         // Flaggið brennur aðeins ef einhver vistuð app-stilling er til (annars sjá `defaults` um það).
