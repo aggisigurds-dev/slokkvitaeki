@@ -20,7 +20,11 @@ exports.handler = async (event) => {
 
   // Auðkenning: innskráð session EÐA opinn aðgangur um ?c=<slug> (félag virkt
   // MEÐ EKKERT lykilorð). Skjöl læsast sjálfkrafa um leið og lykilorð er sett.
-  const session = P.getSession(event);
+  let session = P.getSession(event);
+  if (session?.auth_provider === 'google') {
+    session = await require('./_gatt-google.cjs').refresh(session, require('./_gatt-google-store.cjs'));
+    if (!session) return P.json(401, {error:'Innskráning er útrunnin eða aðgangur hefur breyst.'});
+  }
   let baseId = null;
   if (session) {
     baseId = session.base_id;
