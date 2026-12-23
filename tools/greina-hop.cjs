@@ -48,6 +48,8 @@ const KLST = args.includes('--klst') ? +args[args.indexOf('--klst') + 1] : 3;
 //   --hamark N         aðeins fyrstu N heimilisföngin (eftir röðun)
 //   --leidrett <json>  { "<heimilisfang eins og það er skráð>": "<heimilisfang á HMS-sniði>" | "" (sleppa) } — ofan á LEIDRETT
 const ROD = args.includes('--rod') ? args[args.indexOf('--rod') + 1] : null;
+//   --bitur i/n        aðeins i-ti hluti af n (1/4, 2/4 …) svo keyra megi fleiri en eina samhliða; fjöldinn er sá sami
+const BITUR = args.includes('--bitur') ? args[args.indexOf('--bitur') + 1].split('/').map(Number) : null;
 const HAMARK = args.includes('--hamark') ? +args[args.indexOf('--hamark') + 1] : 0;
 const LEIDRETT_SKRA = args.includes('--leidrett') ? args[args.indexOf('--leidrett') + 1] : null;
 const stimpill = () => new Date().toISOString().slice(11, 19);
@@ -58,13 +60,17 @@ const getAll = async (q) => { const out = []; for (let off = 0; ; off += 1000) {
 // heimilisföng eins og Staðfangaskrá HMS skrifar þau (fyrirtaeki.heimilisfang er handslegið)
 const LEIDRETT = Object.assign({ 'Vegamótastígur 9, 101 Reykjavik': 'Vegamótastígur 9, 101 Reykjavík', '17 júnítorg 1-7, 101 Reykjavík': '17. júnítorg 1, 101 Reykjavík' }, LEIDRETT_SKRA ? JSON.parse(fs.readFileSync(LEIDRETT_SKRA, 'utf8')) : {});
 // „Laugavegur 18, 101 Reykjavík (3.–6. hæð)" → „Laugavegur 18, 101 Reykjavík"; „Flatahraun 5a, 220 Hafnarfirði" óbreytt (fallið skilur það)
-const hreinsa = a => { const h = String(a || '').replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s+/g, ' ').trim(); return LEIDRETT[h] || h; };
+// 23.12.2026: leiðréttingin ræður aðeins UPPFLETTINGUNNI (uppfletting). Röðin er vistuð undir heimilisfanginu eins og það er skráð hjá
+// okkur (hreinsa) — 468 og heilleikasýnin leita að því, svo röð undir leiðrétta rithættinum fannst aldrei á prófílnum.
+const snyrta = a => String(a || '').replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s+/g, ' ').trim();
+const hreinsa = a => { const h = snyrta(a); return LEIDRETT[h] === '' ? '' : h; };
+const uppfletting = h => LEIDRETT[h] || h;
 const lykillEignar = e => e && e.landnr ? 'eign:' + e.landnr + (e.svf && e.heitinr ? ':' + e.heitinr : '') : null;
 
 async function byggingUppl(adr) {
   const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 60000);
   try {
-    const r = await fetch(SITE + '/.netlify/functions/bygging-uppl?heimilisfang=' + encodeURIComponent(adr), { signal: ctl.signal });
+    const r = await fetch(SITE + '/.netlify/functions/bygging-uppl?heimilisfang=' + encodeURIComponent(adr), { signal: ctl.signal, headers: process.env.HUB_USER ? { Cookie: 'hub_user=' + process.env.HUB_USER } : {} });   // 23.12.2026: fallið er bak við starfsmannahliðið — HUB_USER=<kaka lotunnar> í sama kalli
     const txt = await r.text(); let j = null; try { j = JSON.parse(txt); } catch (_) { return { error: 'ógilt svar ' + r.status + ': ' + txt.slice(0, 80) }; }
     return j;
   } catch (e) { return { error: String(e.message || e) }; } finally { clearTimeout(t); }
@@ -93,6 +99,7 @@ async function byggingUppl(adr) {
     eftirAdr = new Map(rod.slice(0, HAMARK || rod.length).map(([a, fl, n]) => { fl.forEach(f => { f.taeki = n; }); return [a, fl]; }));
     console.log('RÖÐUN' + (ROD === 'taeki' ? ' eftir tækjafjölda' : '') + (HAMARK ? ' · þak ' + HAMARK : '') + ' · ' + eftirAdr.size + ' heimilisföng · tæki alls ' + [...eftirAdr.values()].reduce((s, fl) => s + (fl[0].taeki || 0), 0));
   }
+  if (BITUR) eftirAdr = new Map([...eftirAdr.entries()].filter((_, i) => i % BITUR[1] === BITUR[0] - 1));
   console.log('GREINING Í HÓP — ' + stadir.length + ' staðir (' + stadir.filter(s => s.hopur === 'brunakerfi').length + ' brunakerfi · ' + stadir.filter(s => s.hopur === 'heimaleiga').length + ' Heimaleiga · ' + stadir.filter(s => s.hopur === 'brunaholf').length + ' Brunahólf), ' + eftirAdr.size + ' heimilisföng' + (SKRIFA ? ' · SKRIFAR eign-raðir' : '') + (OCR ? ' · SETUR OCR-BEIÐNIR' : '') + (!SKRIFA && !OCR ? ' · ÞURRKEYRSLA' : ''));
   stadir.filter(s => s.sleppt).forEach(s => console.log('  SLEPPT ' + s.id + ' ' + s.nafn + ' — ' + s.sleppt + ' („' + s.heimilisfang + '")'));
 
@@ -105,7 +112,7 @@ async function byggingUppl(adr) {
   const bidlisti = [];   // dreyping: staðir sem eiga ólesin skjöl en fengu ekki beiðni strax
   async function vinnaStad(adr, felog, ocrLeyft) {
     const heiti = felog.map(f => f.nafn).join(' / ') + (felog[0].taeki != null ? ' (' + felog[0].taeki + ' tæki)' : '');
-    const j = await byggingUppl(adr);
+    const j = await byggingUppl(uppfletting(adr));
     const lina = { adr, felog: felog.map(f => ({ id: f.id, nafn: f.nafn, hopur: f.hopur })) };
     if (!j || (j.error && !j.eign)) { lina.stada = 'fannst ekki'; lina.villa = j && j.error; ut.push(lina); console.log('  ✗ ' + adr.padEnd(44) + ' ' + heiti.slice(0, 40).padEnd(40) + ' fannst ekki: ' + (j && j.error)); return lina; }
     const e = j.eign || {}; lina.landnr = e.landnr; lina.heitinr = e.heitinr; lina.safn = e.safn; lina.oviss = !!(j.oviss || e.oviss);
@@ -115,11 +122,15 @@ async function byggingUppl(adr) {
     // 2. eign-röð
     if (lina.oviss) lina.stada = 'óviss eign — velja matshluta í 451';
     else if (SKRIFA) {
-      const lyk = lykillEignar(e);
+      let lyk = lykillEignar(e);
       if (!lyk) lina.stada = 'ekkert landnúmer';
       else {
         const fyrri = await get('fasteign_greining?lykill=eq.' + encodeURIComponent(lyk) + '&select=gogn');
         const teikn = fyrri[0] && fyrri[0].gogn && fyrri[0].gogn.teikn ? fyrri[0].gogn.teikn : null;
+        // 23.12.2026: önnur hús (eða annar ritháttur) á sömu lóð eiga röðina þegar — 468 og heilleikasýnin finna röð eftir gogn.adr,
+        // svo yfirskrift hefði tekið upplýsingarnar af hinum staðnum. Þá fær þetta heimilisfang sína eigin röð við hlið hinnar.
+        const adrFyrri = fyrri[0] && fyrri[0].gogn && fyrri[0].gogn.adr;
+        if (adrFyrri && adrFyrri !== adr) lyk += '|' + adr;
         const gogn = { bygg: j, teikn, adr, saott: new Date().toISOString(), utgafa: 1 };
         const r = await fetch(U + '/rest/v1/fasteign_greining?on_conflict=lykill', { method: 'POST', headers: Object.assign({ Prefer: 'resolution=merge-duplicates,return=minimal' }, H), body: JSON.stringify({ lykill: lyk, tegund: 'eign', landnr: e.landnr, heitinr: e.svf ? e.heitinr : null, heimilisfang: e.label || adr, gogn, uppruni: 'greining-hop-20261014' }) });
         lina.stada = r.ok ? 'eign-röð skrifuð' : 'eign-röð brást ' + r.status + ' ' + (await r.text()).slice(0, 120);

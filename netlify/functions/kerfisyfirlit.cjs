@@ -195,7 +195,7 @@ async function minni() {
   const k = st.knowledge || {}, ku = st.kunni || {}, bid = (st.inbox && st.inbox.pending) || 0;
   const elstiD = elsti[0] ? dagarFra(elsti[0].created_at) : null, sidastD = sidast[0] ? dagarFra(sidast[0].created_at) : null;
   const lit = !bid ? 'gr' : (elstiD > 14 || sidastD > 14) ? 'rd' : (elstiD > 7 || sidastD > 7) ? 'or' : 'gr';
-  return { virkar: k.active, ureltar: k.superseded, rangar: k.wrong, svid: k.per_scope || {}, faerslur: ku.faerslur, felog: ku.felog, af: ku.af,
+  return { virkar: k.active, ureltar: k.superseded, rangar: k.wrong, svid: k.per_scope || {}, faerslur: ku.faerslur, felog: ku.felog, af: ku.af, i_thjonustu: ku.i_thjonustu || null,
     bid, elsti_bid: elsti[0] ? elsti[0].created_at : null, elsti_dagar: elstiD, sidast_ur_bid: sidast[0] ? sidast[0].created_at : null, sidast_dagar: sidastD,
     ny_vika: nyV, fyrri_vika: fyrriV, vikur, lit };
 }

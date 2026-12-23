@@ -392,7 +392,10 @@
       }
     }
     const m = k.minni;
-    if (ok(m) && fin(m.felog) && m.af) B.push({ key: 'minni', heiti: 'Kúnnaminni — þekja félaga', bu: m.felog, alls: m.af, eftir: Math.max(0, m.af - m.felog), v: 2, ein: 'félögum með færslu' });
+    // 23.12.2026: stikan telur félög Í ÞJÓNUSTU (kúnnaminni er aðeins skráð fyrir þau); öll kennitöluskráin er varaleið eldri svara.
+    const mt = ok(m) && m.i_thjonustu && fin(m.i_thjonustu.felog) && m.i_thjonustu.af ? m.i_thjonustu : null;
+    if (mt) B.push({ key: 'minni', heiti: 'Kúnnaminni — félög í þjónustu', bu: mt.felog, alls: mt.af, eftir: Math.max(0, mt.af - mt.felog), v: 2, ein: 'félögum með færslu' });
+    else if (ok(m) && fin(m.felog) && m.af) B.push({ key: 'minni', heiti: 'Kúnnaminni — þekja félaga', bu: m.felog, alls: m.af, eftir: Math.max(0, m.af - m.felog), v: 2, ein: 'félögum með færslu' });
     const h = k.hunter;
     if (ok(h) && h.alls) {
       const reitir = [h.netfang, h.tengilidur, h.naesta_skref, h.simi, h.kennitala, h.tengt];
