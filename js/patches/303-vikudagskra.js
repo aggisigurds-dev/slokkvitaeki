@@ -221,12 +221,12 @@
   }
 
   function jobHTML(j, small) {
-    const dot = small ? 7 : 8, tf = small ? 10 : 11, nf = small ? 11 : 12;
+    const tf = small ? 10 : 11, nf = small ? 11 : 12;
     return '<div title="' + esc(j.note || 'Smella til að breyta · draga á Skipulagsbord') + '" data-vd="job" data-vd-id="' + esc(j.id) + '" data-vd-stop="1" draggable="true" ' +
       'style="display:flex;align-items:center;gap:' + (small ? 5 : 6) + 'px;background:#fff;border:1px solid #e5e7eb;' +
-      'border-radius:' + (small ? 8 : 9) + 'px;padding:' + (small ? '2px 5px 2px 7px' : '4px 5px 4px 7px') + ';' +
+      'border-radius:' + (small ? 8 : 9) + 'px;padding:' + (small ? '3px 5px' : '5px 6px') + ';' +
       'box-shadow:0 1px 2px rgba(0,0,0,.06);cursor:pointer">' +
-        '<span style="width:' + dot + 'px;height:' + dot + 'px;border-radius:50%;background:' +
+        '<span style="width:4px;align-self:stretch;min-height:' + (small ? 12 : 16) + 'px;border-radius:3px;background:' +
           (COLOR[j.type] || '#8a8f98') + ';flex:none"></span>' +
         (j.allday ? '' :
           '<span style="font-family:ui-monospace,\'Cascadia Mono\',Consolas,monospace;font-size:' + tf +
@@ -326,7 +326,7 @@
           '<div style="display:flex;gap:14px;margin-top:10px;padding:0 2px;flex-wrap:wrap">' +
             TYPES.map(t =>
               '<span style="display:flex;align-items:center;gap:5px;font-size:11px;font-weight:600;color:#9aa0aa">' +
-                '<span style="width:8px;height:8px;border-radius:50%;background:' + t[1] + '"></span>' + t[0] +
+                '<span style="width:4px;height:12px;border-radius:2px;background:' + t[1] + '"></span>' + t[0] +
               '</span>').join('') +
           '</div>' +
         '</div>' +
@@ -419,10 +419,21 @@
                   'background:#f6f7f9;cursor:pointer;font-size:15px;flex-shrink:0;font-family:inherit">🏢</button>' +
               '</div>' +
               '<div id="vd-err" style="display:none;font-size:11px;font-weight:600;color:' + ACCENT + ';margin-top:4px">Vantar nafn viðskiptavinar</div></div>' +
-            '<div><div style="' + lbl + '">Tegund verks</div>' +
+            '<div><div style="' + lbl + '">Tegund verks (litur í dagskrá)</div>' +
+              '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:6px">' +
+                TYPES.map(t => {
+                  const on = f.type === t[0];
+                  return '<button type="button" data-vd="pick-type" data-vd-type="' + esc(t[0]) + '" aria-pressed="' + (on ? 'true' : 'false') + '" ' +
+                    'style="position:relative;display:flex;align-items:center;padding:7px 9px 7px 14px;border:1px solid ' + (on ? t[1] : '#dce4ef') + ';' +
+                    'border-radius:8px;background:' + (on ? '#f8fafc' : '#fff') + ';box-shadow:' + (on ? '0 0 0 1px ' + t[1] : '0 1px 2px rgba(2,25,60,.04)') + ';' +
+                    'cursor:pointer;font-family:inherit;font-size:12.5px;font-weight:' + (on ? '700' : '600') + ';color:#101e43;text-align:left">' +
+                    '<span style="position:absolute;left:4px;top:5px;bottom:5px;width:4px;border-radius:4px;background:' + t[1] + '"></span>' +
+                    esc(t[0]) + '</button>';
+                }).join('') +
+              '</div>' +
               '<select id="vd-type" data-original="' + esc(f.type) + '" style="' + fld + ';cursor:pointer;' +
                 'border-left:4px solid ' + (COLOR[f.type] || '#888') + ';padding-left:8px" ' +
-                'onchange="(function(s){var c=window._vdTC;if(c)s.style.borderLeftColor=c[s.value]||(s.style.borderLeftColor=\'#888\')})(this)">' +
+                'onchange="(function(s){if(window._vdSyncType)window._vdSyncType(s.value);else{var c=window._vdTC;if(c)s.style.borderLeftColor=c[s.value]||\'#888\'}})(this)">' +
                 TYPES.map(t => '<option value="' + t[0] + '"' + (f.type === t[0] ? ' selected' : '') +
                   ' style="background:' + t[1] + ';color:#fff;font-weight:700">' + t[0] + '</option>').join('') +
               '</select></div>' +
@@ -459,7 +470,26 @@
     }
   }
 
+  function syncTypeUI(val) {
+    const sel = document.getElementById('vd-type');
+    if (sel) {
+      if (sel.value !== val) sel.value = val;
+      sel.style.borderLeftColor = COLOR[val] || '#888';
+    }
+    const host = document.getElementById(HOST_ID);
+    if (!host) return;
+    host.querySelectorAll('[data-vd="pick-type"]').forEach(btn => {
+      const t = btn.getAttribute('data-vd-type') || '';
+      const on = t === val, c = COLOR[t] || '#888';
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      btn.style.borderColor = on ? c : '#dce4ef';
+      btn.style.background = on ? '#f8fafc' : '#fff';
+      btn.style.boxShadow = on ? '0 0 0 1px ' + c : '0 1px 2px rgba(2,25,60,.04)';
+      btn.style.fontWeight = on ? '700' : '600';
+    });
+  }
   window._vdTC = COLOR;   // color map for the select onchange handler above
+  window._vdSyncType = syncTypeUI;
 
   function readForm() {
     const v = id => { const el = document.getElementById(id); return el ? el.value : ''; };
@@ -521,6 +551,7 @@
     if (act === 'job')      { ev.stopPropagation(); const j = state.jobs.find(x => x && x.id === hit.getAttribute('data-vd-id')); if (j) openModal(j.date, j); return; }
     if (act === 'close')    { if (!throughSolid) closeModal(); return; }
     if (act === 'day')      { if (!throughSolid) openModal(hit.getAttribute('data-vd-date')); return; }
+    if (act === 'pick-type'){ ev.stopPropagation(); syncTypeUI(hit.getAttribute('data-vd-type') || 'Árskoðun'); return; }
     if (act === 'openco') {
       ev.stopPropagation();
       const nameEl = document.getElementById('vd-name');

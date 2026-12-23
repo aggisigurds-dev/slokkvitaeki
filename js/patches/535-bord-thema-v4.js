@@ -269,13 +269,16 @@
       V + ' .dplus,' + V + ' .today .dplus{background:transparent;box-shadow:none;color:' + OR_INK + ';font:600 11.5px/1 var(--body)}',
       V + ' .dplus:hover{background:rgba(255,255,255,.07);color:#fff}',
       V + ' .dnone,' + V + ' .today .dnone{color:' + PENDING + '}',
-      // Verk: blátt gler; litur tegundar (inline border-left-color úr 368) lifir.
-      V + ' .job,' + V + ' .today .job{border-radius:8px;background:linear-gradient(180deg,rgba(91,143,240,.30),rgba(47,111,228,.14));color:' + INK2 + ';box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 0 0 1px rgba(0,0,0,.5),0 4px 10px -4px rgba(0,0,0,.8)}',
+      // Verk: dökkur brunnur með upplýstri 4 px litalínu til vinstri (--jc eftir tegund úr 368).
+      V + ' .job,' + V + ' .today .job{border:1px solid rgba(140,175,230,.18);border-radius:8px;background:linear-gradient(180deg,rgba(10,26,56,.88),rgba(6,18,40,.92));color:' + INK2 + ';box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 4px 10px -4px rgba(0,0,0,.8)}',
+      V + ' .job:hover,' + V + ' .today .job:hover{border-color:rgba(160,195,245,.34);background:linear-gradient(180deg,rgba(16,38,78,.92),rgba(10,26,56,.95))}',
+      V + ' .job::before{box-shadow:0 0 8px var(--jc,#5b8ff0)}',
       V + ' .job b,' + V + ' .today .job b{color:#fff}',
-      V + ' .job small{color:' + SOFT + '}',
-      V + ' .dnota textarea{color:' + INK2 + ';background:transparent}',
-      V + ' .dnota textarea:focus{background:' + WELL + ';outline:2px solid #ffb066;outline-offset:0;box-shadow:none}',
-      V + ' .day:hover .dnota textarea::placeholder,' + V + ' .dnota textarea:focus::placeholder{color:' + PENDING + '}',
+      V + ' .job small,' + V + ' .job small.jnote{color:' + SOFT + '}',
+      V + ' .dnota textarea{border-color:rgba(140,175,230,.16);color:' + INK2 + ';background:rgba(4,12,28,.55)}',
+      V + ' .dnota textarea:hover{border-color:rgba(160,195,245,.28);background:rgba(8,20,44,.7)}',
+      V + ' .dnota textarea:focus{background:' + WELL + ';border-color:#ffb066;outline:2px solid #ffb066;outline-offset:0;box-shadow:none}',
+      V + ' .dnota textarea::placeholder{color:' + PENDING + '}',
       V + ' .legend{color:' + INK2 + '}',
       // „Í vikunni, ótímasett" (500): minnismiðar sem brunnar með litaðri brún til vinstri.
       V + ' .ov{padding:0 12px 14px}',

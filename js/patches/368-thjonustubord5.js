@@ -1401,11 +1401,12 @@
       '.dots{display:flex;gap:4px;flex-wrap:wrap;min-height:8px}',
       '.dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}',
       '.dnone{font-size:12px;color:var(--mute)}.today .dnone{color:var(--on3)}',
-      '.job{display:grid;gap:1px;width:100%;padding:6px 7px;border-radius:3px;background:rgba(255,255,255,.7);border:1px solid var(--rule2);border-left:3px solid #8f8776;font:12.5px/1.3 var(--body);color:var(--ink2);text-align:left;overflow-wrap:anywhere;cursor:pointer}',
+      '.job{position:relative;display:grid;gap:2px;width:100%;padding:7px 9px 7px 14px;border-radius:6px;background:#fff;border:1px solid var(--rule2);font:12.5px/1.35 var(--body);color:var(--ink2);text-align:left;overflow-wrap:anywhere;cursor:pointer}',
+      '.job::before{content:"";position:absolute;left:4px;top:5px;bottom:5px;width:4px;border-radius:4px;background:var(--jc,#8f8776)}',
       'span.job{cursor:default}',
-      '.job b{font-family:var(--mono);font-size:11.5px;font-weight:600;color:var(--ink)}.job small{font-size:12px;color:var(--mute)}',
-      '.today .job{background:rgba(255,255,255,.06);border-color:#2a2823;color:var(--on2)}.today .job b{color:var(--on)}',
-      '.legend{display:flex;flex-wrap:wrap;gap:6px 14px;padding:0 16px 12px;font-size:12.5px;color:var(--mute)}.legend span{display:inline-flex;align-items:center;gap:6px}',
+      '.job b{font:700 13px/1.3 var(--body);color:var(--ink)}.job small{font-size:12px;color:var(--mute)}',
+      '.today .job{background:rgba(255,255,255,.07);border-color:#2a2823;color:var(--on2)}.today .job b{color:var(--on)}',
+      '.legend{display:flex;flex-wrap:wrap;gap:6px 14px;padding:0 16px 12px;font-size:12.5px;color:var(--mute)}.legend span{display:inline-flex;align-items:center;gap:6px}.legend .dot{width:4px;height:12px;border-radius:2px}',
       // 21.11.2026: „+ Bæta við" er orðið í V2 (507); í Boss stendur takkinn „+" eins og áður.
       '.dpt{display:none}',
       // 21.11.2026 — „Annað á borðinu" (nedstHtml): það sem Agnar færði neðst, samanbrotið.
@@ -3810,7 +3811,7 @@
     const st = S.dnStada[dk];
     return '<div class="dnota">' +
       '<textarea data-dn="' + esc(dk) + '" rows="' + Math.min(10, Math.max(2, g.split('\n').length + 1)) + '"' +
-        ' aria-label="Nóta ' + d.d + ' ' + d.n + '." placeholder="Skrifaðu hér…">' + esc(g) + '</textarea>' +
+        ' aria-label="Nóta ' + d.d + ' ' + d.n + '." placeholder="Dagnóta…">' + esc(g) + '</textarea>' +
       '<span class="dnst ' + (st ? st.t : '') + '" data-dnst="' + esc(dk) + '">' + esc(st ? st.s : '') + '</span>' +
     '</div>';
   }
@@ -3848,10 +3849,19 @@
     const open = isOpen('dagskra'), days = week();
     const total = days.reduce((s, d) => s + d.jobs.length, 0);
     const jobHtml = j => {
-      const inni = '<b>' + esc(j.allday ? 'Allan daginn' : (j.time || '')) + (j._n && j._n !== 'Allir' ? ' · ' + esc(j._n) : '') + '</b>' + esc(j.name || '') + (j.note ? '<small>' + esc(String(j.note).slice(0, 90)) + '</small>' : '');
+      const litur = vdLitur(j.type);
+      const meta = [
+        j.type || '',
+        j.allday ? 'Allan daginn' : (j.time ? 'kl. ' + j.time : ''),
+        j._n && j._n !== 'Allir' ? j._n : ''
+      ].filter(Boolean).join(' · ');
+      const inni = '<b>' + esc(j.name || 'Ónefnt verk') + '</b>' +
+        (meta ? '<small class="jmeta">' + esc(meta) + '</small>' : '') +
+        (j.note ? '<small class="jnote">' + esc(String(j.note).slice(0, 90)) + '</small>' : '');
+      const st = '--jc:' + litur + ';border-left-color:' + litur;
       return j.id
-        ? '<button type="button" class="job" data-t5="job-edit" data-jid="' + esc(j.id) + '" style="border-left-color:' + vdLitur(j.type) + '" title="' + esc(j.type || '') + ' — smelltu til að breyta">' + inni + '</button>'
-        : '<span class="job" style="border-left-color:' + vdLitur(j.type) + '">' + inni + '</span>';
+        ? '<button type="button" class="job" data-t5="job-edit" data-jid="' + esc(j.id) + '" style="' + st + '" title="' + esc((j.type || '') + ' — smelltu til að breyta') + '">' + inni + '</button>'
+        : '<span class="job" style="' + st + '">' + inni + '</span>';
     };
     /* 21.11.2026 (Agnar: „Laugardagur og sunnudagar mættu alveg dragast aðeins saman þegar mikill texti er
      * annarsstaðar"): auður helgardagur (engin verk, engin nóta) fær 0,55 af breidd virks dags — en aðeins þegar
