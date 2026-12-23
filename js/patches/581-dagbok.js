@@ -33,6 +33,7 @@
     taeki_afhent: { t: 'Tæki afhent',           e: '📦' },
     tilbod:       { t: 'Tilboð',                e: '📝' },
     i_vinnslu:    { t: 'Staða máls / Í vinnslu', e: '⏳' },
+    bilstjori:    { t: 'Bílstjóra-appið',      e: '🚚' },
     sent_ut:      { t: 'Sent úr kerfi',         e: '✉️' },
     svar:         { t: 'Svar til kúnna',        e: '💬' },
     kt_breyting:  { t: 'Kennitala breytt',      e: '🆔' },
@@ -586,7 +587,7 @@
     rot.addEventListener('hashchange', function () { if ((location.hash || '').replace(/^#/, '') === NAV_KEY) opna(); });
   }
 
-  rot.Dagbok = { version: '581c', opna: opna, S: S, passar: passar, bil: bil, flokkar: FLOKKAR, sjalfgefid: sjalfgefid, saekja: saekja, saekjaOkl: saekjaOkl };
+  rot.Dagbok = { version: '581d', opna: opna, S: S, passar: passar, bil: bil, flokkar: FLOKKAR, sjalfgefid: sjalfgefid, saekja: saekja, saekjaOkl: saekjaOkl };
   if (typeof document === 'undefined') return;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })(typeof window !== 'undefined' ? window : globalThis);
