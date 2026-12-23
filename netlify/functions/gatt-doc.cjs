@@ -36,6 +36,8 @@ exports.handler = async (event) => {
     if (baseId == null) return P.json(401, { error: 'Ekki innskráð(ur)' });
   }
 
+  const q = event.queryStringParameters || {};
+  if (q.felag && (!session || String(session.base_id)!==q.felag)) return P.json(409,{error:'Virk gátt hefur breyst.'});
   const docId = parseInt((event.queryStringParameters || {}).doc, 10);
   if (!docId) return P.json(400, { error: 'doc vantar' });
 
@@ -61,11 +63,13 @@ exports.handler = async (event) => {
     // 27.11.2026: skjal eða eign sem starfsfólk hefur falið í gátt félagsins (stillingar.falin_skjol / faldar_eignir) er
     // ekki afhent heldur, þótt einhver eigi gamla slóð.
     try {
-      const sr = await P.sbGet(`portal_users?base_id=eq.${Number(baseId)}&select=stillingar&limit=1`);
-      const st = ((sr.ok ? await sr.json() : [])[0] || {}).stillingar || {};
+      const sr = await P.sbGet(`portal_users?base_id=eq.${Number(baseId)}&active=eq.true&select=slug,stillingar&order=show_details.desc,created_at.asc&limit=1`);
+      const acct = (sr.ok ? await sr.json() : [])[0];
+      if (!acct || (q.c && q.c!==acct.slug)) return P.json(403,{error:'Enginn aðgangur að skjali.'});
+      const st = acct.stillingar || {};
       const inni = (L, v) => Array.isArray(L) && v != null && L.map(Number).includes(Number(v));
       if (inni(st.falin_skjol, doc.id) || inni(st.faldar_eignir, doc.fyrirtaeki_id)) return P.json(404, { error: 'Skjal finnst ekki' });
-    } catch (_) {}
+    } catch (_) { return P.json(503,{error:'Ekki tókst að staðfesta aðgang.'}); }
     // Notandi með afmarkaðar eignir (leigutaki, eldvarnarfulltrúi einnar eignar): aðeins skjöl þeirra eigna
     if (session && Array.isArray(session.eignir) && session.eignir.length && !(doc.fyrirtaeki_id != null && session.eignir.includes(Number(doc.fyrirtaeki_id)))) return P.json(403, { error: 'Óheimill aðgangur' });
 

@@ -31,7 +31,7 @@
   function api(body) {
     var s = st();
     if (s.demo) return Promise.resolve({ ok: true, j: { ok: true, demo: true } });
-    var purl = s.open ? ('/api/gatt?c=' + encodeURIComponent(G().SLUG())) : '/api/gatt';
+    var purl = G().apiUrl();
     return fetch(purl, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
       .catch(function () { return { ok: false, j: { error: 'Engin tenging' } }; });

@@ -173,8 +173,8 @@ exports.handler = async (event) => {
       // 27.11.2026 (537): talning gáttarerinda per félag (öll mál með tagið gatt eða source gatt) fyrir rekstrarfélagsyfirlitið
       const erindi_talning = {};
       try {
-        const tr = await P.sbGet(`thjonustubeidni?or=(source.eq.gatt,tags.cs.${encodeURIComponent('["gatt"]')})&deleted_at=is.null&select=customer_base_id,status&limit=5000`);
-        if (tr.ok) (await tr.json()).forEach((m) => { const b = m.customer_base_id; if (b == null) return; const t = erindi_talning[b] || (erindi_talning[b] = { opin: 0, lokid: 0 }); if (m.status === 'lokad' || m.status === 'klarad') t.lokid++; else t.opin++; });
+        const tr = await P.sbGet(`thjonustubeidni?or=(source.eq.gatt,tags.cs.${encodeURIComponent('["gatt"]')})&deleted_at=is.null&select=customer_base_id,status,tags&limit=5000`);
+        if (tr.ok) (await tr.json()).forEach((m) => { const b = m.customer_base_id; if (b == null) return; const t = erindi_talning[b] || (erindi_talning[b] = { opin: 0, lokid: 0 }); if (m.status === 'lokad' || m.status === 'klarad') t.lokid++; else if (m.tags?.includes('saga-eftir-a')) t.saga=(t.saga||0)+1; else t.opin++; });
       } catch (_) {}
       const bannerG = await M.globalBanner(3600);
       return P.json(200, {

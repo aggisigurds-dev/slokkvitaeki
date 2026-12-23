@@ -307,7 +307,7 @@
         // 887 → 314 ms, Center Hótel (350 póstar, 214 KB) 776 → 444 ms, auk fyrirtaeki-raðarinnar
         // hér að ofan sem hinar þurfa customer_base_id úr.
         const base = f.customer_base_id;
-        const [fsRes, vkRes, sibRes, bsRes, hRes, sentFra, umRes, ktRes] = await Promise.all([
+        const [fsRes, vkRes, sibRes, bsRes, bsCount, hRes, sentFra, umRes, ktRes] = await Promise.all([
           client.from("felag_samskipti")
             .select("email_id,sender_name,sender_email,subject,snippet,is_question,fra_okkur,received_at,fyrirtaeki_id,fyrirtaeki_nafn,via")
             .eq("customer_base_id", base).order("received_at", { ascending: false }).limit(400),
@@ -320,9 +320,13 @@
           // BEIÐNUM en þær sáust hvergi — aðeins fjöldinn rataði í punktana. Hér koma sjálf
           // málin af Þjónustuborðinu (sama tafla, 231).
           client.from("thjonustubeidni")
-            .select("id,title,notes,summary,status,type,flokkur,important,due_at,created_at,source,channel_ref")
+            .select("id,title,notes,summary,status,type,flokkur,important,due_at,created_at,source,channel_ref,tags")
             .eq("customer_base_id", base).is("deleted_at", null)
             .order("created_at", { ascending: false }).limit(12),
+          // Talning á þessari eign, óháð 12 nýjustu samskiptum félagsins.
+          client.from("thjonustubeidni").select("id", {count:"exact",head:true})
+            .eq("fyrirtaeki_id",fid).is("deleted_at",null).in("status",["nytt","i_vinnslu"])
+            .or('tags.is.null,tags.not.cs.["saga-eftir-a"]'),
           // ✓-staðan (samskipti_stada) — spurning eldri en hún telst afgreidd
           client.from("samskipti_stada")
             .select("handled_at").eq("fyrirtaeki_id", fid).maybeSingle(),
@@ -358,6 +362,7 @@
         // raðað: röð án ORDER BY getur flakkað milli kalla og liti þá út eins og breyting á kortinu
         out.siblings = (skra(sibRes, "systkini") || []).map(x => x.id).sort((a, b) => a - b);
         if (!out.siblings.length) out.siblings = [fid];
+        out.opnarBeidnir = bsCount?.count ?? null;
         out.beidnir = skra(bsRes, "thjonustubeidni") || [];
         const h = skra(hRes, "samskipti_stada");
         out.handled = (h && h.handled_at) || "";
@@ -491,7 +496,7 @@
     const arFra = Date.now() - 365 * 864e5;
     const sidastaAr = data.mails.filter(m => new Date(m.received_at).getTime() >= arFra);
     const fraKunna = sidastaAr.filter(m => !m.fra_okkur).length, fraOkkur = sidastaAr.length - fraKunna;
-    const opnarBeidnir = (data.beidnir || []).filter(b => b.status !== "lokid").length;
+    const opnarBeidnir = data.opnarBeidnir;
     const teng = f["tengiliður"] || f.tengilidur || "";
     const simi = f.farsimi || f.simi || "";
 
@@ -543,11 +548,11 @@
       : '<div class="_skx-daufur" style="padding:6px 0">' + (sia ? "Engir póstar á " + esc(sia) + "." : "Engir póstar fundust á netfangi tengiliðar.") + "</div>";
     const beidnirHtml = (data.beidnir || []).length
       ? data.beidnir.map(b => {
-          const lokid = b.status === "lokid";
+          const lokid = ["lokid","lokad","klarad"].includes(b.status);
           const merki = [b.flokkur, b.type].filter(Boolean).map(t => '<span class="_skx-chip">' + esc(t) + "</span>").join(" ");
           const txt = (b.summary || b.notes || "").trim();
           return '<div class="_skx-beidni' + (lokid ? " lokid" : "") + '">' +
-            '<div class="_skx-meta"><span class="_skx-chip' + (lokid ? "" : " okkur") + '">' + esc(lokid ? "✓ lokið" : b.status === "i_vinnslu" ? "í vinnslu" : "nýtt") + "</span>" +
+            '<div class="_skx-meta"><span class="_skx-chip' + (lokid ? "" : " okkur") + '">' + esc(lokid ? "✓ lokið" : b.tags?.includes("saga-eftir-a") ? "eldri póstur" : b.status === "i_vinnslu" ? "í vinnslu" : "nýtt") + "</span>" +
               "<span>" + esc(fmtD(b.created_at)) + "</span>" + (b.due_at ? "<span>· gjalddagi " + esc(fmtD(b.due_at)) + "</span>" : "") +
               (b.important ? '<span class="_skx-chip osvarad">áríðandi</span>' : "") + merki + "</div>" +
             '<div class="_skx-subj" style="font-size:13px">' + esc(b.title || "(ónefnt)") + "</div>" +
@@ -868,7 +873,7 @@
   // ── HLEÐSLUKORT, BAKGRUNNSUPPFÆRSLA, ENDURTEIKNING (10.09.2026, sjá GEYMSLA) ──
   const medTima = (p, ms, vara) => Promise.race([p, new Promise(r => setTimeout(() => r(vara), ms))]);
   const eittBox = () => { try { if (window.SamskiptiEitt && SamskiptiEitt.athuga) SamskiptiEitt.athuga(); } catch (_) {} };
-  const geymsluHluti = d => ({ f: d.f, mails: d.mails, beidnir: d.beidnir, handled: d.handled || "", siblings: d.siblings, sentFra: d.sentFra || "" });
+  const geymsluHluti = d => ({ f: d.f, mails: d.mails, beidnir: d.beidnir, opnarBeidnir: d.opnarBeidnir, handled: d.handled || "", siblings: d.siblings, sentFra: d.sentFra || "" });
   const undirskrift = d => { try { return JSON.stringify(geymsluHluti(d)); } catch (_) { return String(Math.random()); } };
 
   // Sami rammi og kortið (sömu flísar, svipuð hæð) svo ekkert hoppi þegar gögnin koma. Viljandi

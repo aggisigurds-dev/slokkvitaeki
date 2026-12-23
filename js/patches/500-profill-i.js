@@ -846,7 +846,7 @@
       /* 30.11.2026 (Agnar, skjáskot með heitum skrifuðum yfir merkin: „skýra allar þjónustur"): græna merkið sagði
          aðeins „Í lagi" og ekkert um HVAÐA þjónustu það á við. Hvert merki ber nú heiti þjónustunnar efst, eins og
          brunakerfismerkið gerði, og stigleiðslan fékk sitt eigið merki (hún var hvergi í hausnum). */
-      ? '<div class="p2-skod" data-s="' + skS + '"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#7fe0a8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg><div><div class="t">SLÖKKVITÆKJAÞJÓNUSTA</div><b>' + esc(d.naest ? skTxt : 'Skoðun') + '</b><small>' + (d.sidast ? 'síðast ' + esc(d.sidast) : '') + (d.sidast && d.naest ? ', ' : '') + (d.naest ? 'næst ' + esc(d.naest) : '') + '</small></div></div>' : '';
+      ? '<div class="p2-skod" data-s="' + skS + '"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#7fe0a8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg><div><div class="t">SLÖKKVITÆKJAÞJÓNUSTA</div><b>' + esc(d.naest ? skTxt : 'Skoðun') + '</b><small>' + (d.sidast ? 'síðast ' + esc(d.sidast) : '') + (d.sidast && d.naest ? ', ' : '') + (d.naest ? 'næst skv. tækjaskrá ' + esc(d.naest) : '') + '</small></div></div>' : '';
     var stodur = skod + bkMerki(d) + udMerki(d) + stMerki(d);
     var lh = '<button type="button" class="p2-til" data-p2="til" aria-label="Til baka">‹ Til baka</button>' +
       '<div class="p2-mono">' + esc(d.mono || (d.nafn || '?').slice(0, 2).toUpperCase()) + '</div>' +
@@ -1071,7 +1071,7 @@
         : '<div><span class="big ord">Í lagi</span></div>';
       k.push('<div class="p2-kp p2-kp-taeki"><div class="cap ' + (stS === 'r' ? 'r' : stS === 'y' ? 'y' : 'g') + '"></div><div class="in"><div class="khd"><span class="lb">Slökkvitæki</span>' + manPilla(Ms, stS, 'Skoðunarmánuður slökkvitækja') + '</div>' +
         storS + manBordi(Ms, stS) +
-        '<div class="flis3"><span><small>Tæki</small><b class="p2-n">' + nT + '</b></span><span><small>Síðast</small><b class="p2-n">' + esc(d.sidast || '—') + '</b></span><span><small>Næst</small><b class="p2-n">' + esc(d.naest || '—') + '</b></span></div>' +
+        '<div class="flis3"><span><small>Tæki</small><b class="p2-n">' + nT + '</b></span><span><small>Síðast</small><b class="p2-n">' + esc(d.sidast || '—') + '</b></span><span><small>Tækjaskrá</small><b class="p2-n">' + esc(d.naest || '—') + '</b></span></div>' +
         '<div class="bar2" role="img" aria-label="' + esc(teg.map(function (g) { return g + ' ' + d.gerdir[g]; }).join(', ')) + '">' + teg.map(function (g, i) { return '<i style="flex:' + d.gerdir[g] + ' 1 0;background:' + litur(g, i) + '"></i>'; }).join('') + '</div>' +
         '<div class="leg2">' + teg.slice(0, 8).map(function (g, i) { return '<span><i class="dot" style="background:' + litur(g, i) + '"></i>' + esc(g) + ' <b class="p2-n">' + d.gerdir[g] + '</b></span>'; }).join('') + '</div>' +
         (teg.length > 8 ? '<span class="ft">+' + (teg.length - 8) + ' gerðir í viðbót</span>' : '') +
@@ -1168,7 +1168,7 @@
       kv('Flatarmál', h['m²'] ? esc(tugir(h['m²'])) + ' m²' : esc(bs['brúttó'] || ''), ' n') + kv('Byggt', h['byggt'] ? esc(h['byggt']) : esc((bs['byggingarár'] || '').replace(/\s*\(.*\)\s*$/, '')), ' n') +
       kv('Notkun', esc(d.fl));
     var dalkur2 = '<div class="p2-sec">Húsið</div>' + (hus || '<div class="p2-kv"><span class="v" style="font-weight:500;color:#4a5363">Óskráð — sjá Breyta</span></div>');
-    var stad = kv('Næsta skoðun', d.naest ? '<span style="color:' + (d.utrunnin ? '#a01818' : '#845400') + '">' + esc(d.naest) + '</span>' + (d.utrunnin ? ' · ' + d.utrunnin + ' útrunnin' : '') : '', ' n') +
+    var stad = kv('Næst skv. tækjaskrá', d.naest ? '<span style="color:' + (d.utrunnin ? '#a01818' : '#845400') + '">' + esc(d.naest) + '</span>' + (d.utrunnin ? ' · ' + d.utrunnin + ' útrunnin' : '') : '', ' n') +
       kv('Síðasta', esc(d.sidast) + (d.skodMan ? ' · ' + esc(d.skodMan.toLowerCase()) : ''), ' n') +
       kv('Teikningar', d.teiknN ? d.teiknN + (d.teiknN === 1 ? ' hæð' : ' hæðir') : '') +
       kv('Búnaðargr.', esc(d.bgm)) +

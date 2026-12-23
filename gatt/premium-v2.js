@@ -52,7 +52,7 @@
     var bar = document.createElement('div');
     bar.id = 'v2-top';
     bar.innerHTML = '<a class="v2-logo" href="#" data-go="yfirlit"><img src="/gatt/myndir/brunaholf/brunaholf-logo-hvitt.webp" alt="Brunahólf" width="500" height="150"></a>' +
-      '<div class="v2-topnav" role="navigation" aria-label="Aðalvalmynd"></div>' +
+      '<div class="gs-current"></div><div class="v2-topnav" role="navigation" aria-label="Aðalvalmynd"></div>' +
       '<div class="v2-tools">' +
       '<button type="button" class="v2-find" data-act="leit">' + ic('search') + '<span>Leita í eignum, verkum, skjölum</span></button>' +
       '<button type="button" class="v2-ib" data-act="bell" aria-label="Skilaboð og erindi">' + ic('bell') + '<i class="v2-dot" hidden></i></button>' +
@@ -67,7 +67,7 @@
     sideTabs().forEach(function (t) {
       var a = document.createElement('a');
       a.href = '#'; a.className = 'v2-tl'; a.setAttribute('data-go', t.getAttribute('data-view'));
-      a.textContent = (t.childNodes[0] && t.childNodes[0].nodeType === 3 ? t.childNodes[0].textContent : t.textContent).trim();
+      var copy=t.cloneNode(true); copy.querySelectorAll('.nbadge,svg').forEach(el=>el.remove()); a.textContent=copy.textContent.trim();
       tn.appendChild(a);
     });
     bar.addEventListener('click', function (e) {
@@ -85,6 +85,9 @@
 
   function sync() {
     var bar = document.getElementById('v2-top'); if (!bar) return;
+    const name=G()?.state?.data?.account?.name || '';
+    const current=bar.querySelector('.gs-current');
+    if(current && current.textContent!==name) current.textContent=name;
     var dot = false;
     sideTabs().forEach(function (t) {
       var v = t.getAttribute('data-view');
@@ -110,7 +113,10 @@
   function heroes() {
     var sections = document.querySelectorAll('#portal main > section[id^="v-"]');
     Array.prototype.forEach.call(sections, function (sec) {
-      if (sec.querySelector(':scope > .v2-hero')) return;
+      if (sec.querySelector(':scope > .v2-hero')) {
+        if(sec.id==='v-yfirlit' && G()?.state?.data?.account?.name) sec.querySelector('.v2-hero h1').textContent=G().state.data.account.name;
+        return;
+      }
       var v = sec.id.slice(2);
       var kick = sec.querySelector(':scope > .kicker');
       var h2 = sec.querySelector(':scope > h2.page') || sec.querySelector(':scope > .vs-haus > h2.page');
@@ -193,7 +199,7 @@
       if (m) b.eign.banner_url = m.data; else delete b.eign.banner_url;
       drawerBanner(); toast('Sýnishorn — myndin er ekki vistuð'); return;
     }
-    var slug = g.SLUG ? g.SLUG() : '', purl = g.state && g.state.open ? ('/api/gatt?c=' + encodeURIComponent(slug)) : '/api/gatt';
+    var slug = g.SLUG ? g.SLUG() : '', purl = g.apiUrl();
     var body = { action: 'eign_banner', site_id: b.id, mynd: m ? m.data : null, mynd_w: m ? m.w : null, mynd_h: m ? m.h : null };
     var head = document.querySelector('#drawer .dr-head'); if (head) head.classList.add('v2-bn-vinnur');
     fetch(purl, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
@@ -276,6 +282,7 @@
     return out;
   }
   function stadaKort(b) {
+    if(b.services?.length) return '';
     var N = naestu(b), d = new Date(), nu = d.getFullYear() * 12 + (d.getMonth() + 1);
     var seint = N.filter(function (x) { return x.idx < nu; });
     var ham, hed, und;
@@ -579,7 +586,7 @@
       var sk = (G() && G().skodanirEignar) ? G().skodanirEignar(b) : [];
       sk.forEach(function (x) {
         var n = x.n || {};
-        T.push([x.k === 'brunavidvorunarkerfi' ? 'Næsta kerfisskoðun' : 'Næsta tækjaskoðun',
+        T.push([x.heiti || 'Næsta skoðun',
           (n.m != null ? (n.m < 10 ? '0' : '') + n.m + '/' + n.y : '—')]);
       });
       if (!T.length) return [];

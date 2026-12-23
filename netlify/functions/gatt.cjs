@@ -14,6 +14,7 @@
 // öruggum reitum. Skjöl sótt gegnum /api/gatt-doc (eignarhaldsprófað).
 
 const P = require('./_portal.cjs');
+const Sk = require('./_gatt-skodanir.cjs');
 const { pickHose, slokkMinusHose } = require('./_gatt-eq.cjs');
 const GY = require('./_gatt-years.cjs');
 const M = require('./_gatt-myndir.cjs');
@@ -133,7 +134,7 @@ const ABYRGD = ['okkar', 'eigandi', 'annar'];
 // Síun erinda: mál af þjónustuvef (source gatt) EÐA mál sem starfsfólk merkti kúnnanum (tags ∋ 'gatt', t.d. verkefni
 // með abyrgd 'eigandi' stofnuð á Þjónustuborðinu).
 const ERINDI_FILT = 'or=(source.eq.gatt,tags.cs.' + encodeURIComponent('["gatt"]') + ')';
-const ERINDI_SEL = 'id,fyrirtaeki_id,title,summary,status,created_at,updated_at,tags,punktur,myndir,eftirmyndir,abyrgd,lokid_at,lokid_lysing,due_at,einkunn,einkunn_ath,einkunn_at,svar,svarad_at,visun';
+const ERINDI_SEL = 'id,source,fyrirtaeki_id,title,summary,status,created_at,updated_at,tags,punktur,myndir,eftirmyndir,abyrgd,lokid_at,lokid_lysing,due_at,einkunn,einkunn_ath,einkunn_at,svar,svarad_at,visun';
 // Ein röð erindis eins og kúnninn má sjá hana: titill, staða, punktur, myndir (undirritaðar), ábyrgð — aldrei innri nótur.
 const VISUN_T = ['reikningur', 'skyrsla', 'samningur'];
 function visunHreint(v) {
@@ -168,7 +169,7 @@ function erindiRod(r, slod) {
   const tegund = tags.includes('eldvarnabok') ? 'eldvarnabok' : tags.includes('verkbeidni') ? 'verkbeidni' : tags.includes('verkefni') ? 'verkefni'
     : tags.includes('thjonusta') ? 'thjonusta' : tags.includes('gogn') ? 'gogn' : tags.includes('reikningur') ? 'reikningur' : tags.includes('pontun') ? 'pontun' : tags.includes('annad') ? 'annad' : 'fyrirspurn';
   const flTag = tags.find((t) => typeof t === 'string' && t.indexOf('fl:') === 0 && ERINDI_FLOKKAR[t.slice(3)]);
-  return { id: r.id, fid: r.fyrirtaeki_id, titill: erindiTitill(r.title), lysing: r.summary || null, stada, rstada: r.status, tegund,
+  return { id: r.id, postur: r.source === 'email', saga: tags.includes('saga-eftir-a'), fid: r.fyrirtaeki_id, titill: erindiTitill(r.title), lysing: r.summary || null, stada, rstada: r.status, tegund,
     flokkur: flTag ? flTag.slice(3) : null, flokkur_heiti: flTag ? ERINDI_FLOKKAR[flTag.slice(3)] : null,
     dags: r.created_at, uppf: r.updated_at, frestur: r.due_at || null,
     abyrgd: ABYRGD.includes(r.abyrgd) ? r.abyrgd : 'okkar', punktur: r.punktur && typeof r.punktur === 'object' ? r.punktur : null,
@@ -216,11 +217,12 @@ exports.handler = async (event) => {
   let acct = openAcct;
   if (!acct) {
     try {
-      const ar0 = await P.sbGet(`portal_users?base_id=eq.${baseId}&active=eq.true&select=theme,show_details,display_name,syn,stillingar&order=show_details.desc,created_at.asc&limit=1`);
+      const ar0 = await P.sbGet(`portal_users?base_id=eq.${baseId}&active=eq.true&select=slug,theme,show_details,display_name,syn,stillingar&order=show_details.desc,created_at.asc&limit=1`);
       if (ar0.ok) acct = (await ar0.json())[0] || null;
     } catch (_) {}
   }
   // 22.10.2026 (Agnar: „mátt setja hann default allstaðar“): eignasíðan er opin öllum aðgöngum nema stjórnsíðan slökkvi á henni (show_details = false)
+  if (!Sk.guard(event, session, acct)) return P.json(409, {error:'Önnur gátt er virk. Opnaðu rétta gátt áður en þú heldur áfram.'});
   const showDetails = !!(acct && acct.show_details !== false);
   const syn = lesaSyn(acct);
   // ── Hlutverk og eignir notanda (12.10.2026): stjórnandi sér allt; eldvarnarfulltrúi sér sínar eignir og skrifar;
@@ -889,6 +891,7 @@ exports.handler = async (event) => {
     const falinNr = new Set();
     const sites = (fr.ok ? await fr.json() : []).filter((s) => (!leyfd || leyfd.has(Number(s.id))) && !faldarEignir.has(Number(s.id)));
     const siteIds = sites.map((s) => s.id);
+    const books = Sk.books(P, {session, acct, sites, syn, leigutaki, showDetails});
     // ── 26.10.2026 (Agnar: „gáttin er leiðinlega lengi að opnast"): mælt 28 raðbundnar fyrirspurnir, 3,2 s af 4,0 s, þótt
     //    22 þeirra þurfi aðeins base/sites. Þær fara nú af stað SAMHLIÐA hér og hver kafli bíður síns loforðs (Q.*).
     //    Strengirnir eru óbreyttir — aðeins tímasetningin. Ekkert loforð er lesið tvisvar.
@@ -906,7 +909,7 @@ exports.handler = async (event) => {
         naest: g(`v_next_inspection?${BF('base_id')}&select=site_id,inspect_month`),
         docs: g(`customer_documents?${filtQ}&select=id,doc_type,year,doc_date,amount,invoice_number,fyrirtaeki_id,customer_base_id,is_duplicate,storage_path,drive_file_id,vidskiptategund,skodun_ar_man,skyrsla_taeki_alls,skyrsla_texti,skyrsla_vidbot,notes`),
         app: g('app_settings?id=eq.1&select=settings'),
-        bru: siteIds.length ? g(`brunakerfi_skyrslur?fyrirtaeki_id=in.(${siteIds.join(',')})&select=fyrirtaeki_id,year,status,bunadur:data->bunadur&order=year.desc`) : null,
+        bru: siteIds.length ? g(`brunakerfi_skyrslur?fyrirtaeki_id=in.(${siteIds.join(',')})&select=fyrirtaeki_id,year,status,verkdagur:data->meta->>dags,bunadur:data->bunadur&order=year.desc`) : null,
         facts: siteIds.length ? g(`arsskodun_report_facts?fyrirtaeki_id=in.(${idsQ})&select=fyrirtaeki_id,report_year,equipment,total_devices&order=report_year.desc`) : null,
         rollup: siteIds.length ? g(`v_uttaeki_fid_rollup?fyrirtaeki_id=in.(${idsQ})&select=fyrirtaeki_id,bsl`) : null,
         taeki: siteIds.length ? g(`uttaeki?fyrirtaeki_id=in.(${siteIds.join(',')})&status=not.in.(urelt,onytt)&select=fyrirtaeki_id,type,size,location,serial,last_insp,next_insp,status&order=type.asc,size.asc,location.asc&limit=5000`) : null,
@@ -914,7 +917,7 @@ exports.handler = async (event) => {
         beidni: g(`thjonustubeidni?source=eq.gatt&${BF('customer_base_id')}&status=in.(nytt,i_vinnslu)&deleted_at=is.null&select=fyrirtaeki_id`),
         kerfi: siteIds.length ? g(`v_stadur_kerfi?fyrirtaeki_id=in.(${idsQ})&select=fyrirtaeki_id,kerfi,til_stadar,skylt,krafa_heimild,krafa_url,skilyrdi,thjonustuadili`) : null,
         // 30.11.2026: stigleiðsla úr nýju þjónustutöflunni (v_thjonusta_stada — R6 í docs/GAGNALIKAN.md: lesarar lesa viewin)
-        thj: siteIds.length ? g(`v_thjonusta_stada?fyrirtaeki_id=in.(${idsQ})&kerfi=eq.stigleidsla&i_thjonustu=is.true&select=fyrirtaeki_id,manudur,sidasta_skodun`) : null,
+        thj: siteIds.length ? g(`v_thjonusta_stada?fyrirtaeki_id=in.(${idsQ})&i_thjonustu=is.true&select=fyrirtaeki_id,kerfi,kerfi_heiti,tidni_man,manudur,sidasta_skodun,naesta_skodun,stada_ars,skyrsla_ar`) : null,
         flokkun: siteIds.length ? g(`v_stadur_flokkun?fyrirtaeki_id=in.(${idsQ})&select=fyrirtaeki_id,tegund_heiti,notkunarflokkur,m2,haedir`) : null,
         erindi: g(`thjonustubeidni?${ERINDI_FILT}&${BF('customer_base_id')}&deleted_at=is.null&created_at=gte.${encodeURIComponent(sinceQ)}&select=${ERINDI_SEL}&order=created_at.desc&limit=300`),
         eb: siteIds.length ? g(`eldvarnabok?fyrirtaeki_id=in.(${siteIds.join(',')})&manudur=gte.${fraQ}&select=fyrirtaeki_id,manudur,svor,stada,undirritad_af,undirritad_at,updated_at,erindi_id&order=manudur.desc`) : null,
@@ -1015,7 +1018,7 @@ exports.handler = async (event) => {
     // einingafjöldi brunakerfis = SKÝRSLAN (brunakerfi_skyrslur, nýjasta ár, final fremur en drög — sama summa og
     // „196 einingar í kerfinu" í 274: iLagi + ekki per búnaðarlínu), annars unit_count áskriftarkortsins. Arnarhvoll:
     // kortið sagði 0, skýrslan 196 — gáttin sýndi aðeins „Já".
-    const bruEinById = {};
+    const bruEinById = {}, bruDates = {};
     const bruEinByIdAr = {};   // fid → { ár → einingar } fyrir skýrslulistann (Agnar 23.10: „tækjafjöldi og einingafjöldi má koma hérna")
     try {
       if (siteIds.length) {
@@ -1027,6 +1030,9 @@ exports.handler = async (event) => {
             const bun = Array.isArray(r.bunadur) ? r.bunadur : [];
             const nAr = bun.reduce((t, x) => t + (+(x && x.iLagi) || 0) + (+(x && x.ekki) || 0), 0);
             const fin = r.status === 'final';
+            if (fin && /^\d{4}-\d{2}-\d{2}$/.test(r.verkdagur) && Number(r.verkdagur.slice(0,4))===Number(r.year)) {
+              (bruDates[r.fyrirtaeki_id+'-'+r.year] ||= []).push(r.verkdagur);
+            }
             if (nAr > 0) {
               const m = bruEinByIdAr[r.fyrirtaeki_id] = bruEinByIdAr[r.fyrirtaeki_id] || {};
               if (m[+r.year] == null || (fin && !m[+r.year].fin)) m[+r.year] = { n: nAr, fin };
@@ -1214,7 +1220,7 @@ exports.handler = async (event) => {
         // Varaleið þar til migration 2026-10-11_verkbeidnapunktar.sql er beitt (nýju dálkarnir vantar → 400): gamla valið
         if (!er.ok) er = await P.sbGet(`thjonustubeidni?source=eq.gatt&${BF('customer_base_id')}&deleted_at=is.null&created_at=gte.${encodeURIComponent(since)}&select=id,fyrirtaeki_id,title,status,created_at,updated_at,tags&order=created_at.desc&limit=200`);
         if (er.ok) {
-          const rows = (await er.json()).filter((r) => !leyfd || (r.fyrirtaeki_id != null && leyfd.has(Number(r.fyrirtaeki_id))));
+          const rows = (await er.json()).filter(r => !faldarEignir.has(Number(r.fyrirtaeki_id)) && (!leyfd || (r.fyrirtaeki_id != null && leyfd.has(Number(r.fyrirtaeki_id)))));
           const slod = await M.undirrita(myndaSlodir(rows), 600);
           erindi = rows.map((r) => erindiRod(r, slod));
         }
@@ -1241,7 +1247,16 @@ exports.handler = async (event) => {
 
     // Skoðanasaga: mánuður hverrar skýrslu eins og hann stendur í skýrslunni sjálfri (customer_documents.skodun_ar_man, YYYY-MM).
     // 23.10.2026: annars mánuður skjalsins (doc_date) — brunakerfisskýrslur bera hann þar.
-    const skMan = (d) => { const m = String(d.skodun_ar_man || '') || (d.doc_date ? String(d.doc_date).slice(0, 7) : ''); return /^\d{4}-(0[1-9]|1[0-2])$/.test(m) ? m : null; };
+    // A unique final inspection date takes precedence over the document's archive date.
+    const bkCount = {};
+    docs.filter(d => d.doc_type==='brunakerfi' && !d.is_duplicate).forEach(d => {
+      const k = d.fyrirtaeki_id+'-'+d.year;
+      bkCount[k] = (bkCount[k] || 0) + 1;
+    });
+    const skMan = (d) => {
+      const key = d.fyrirtaeki_id+'-'+d.year;
+      const final = d.doc_type==='brunakerfi' && bkCount[key]===1 && bruDates[key]?.length===1 && bruDates[key][0].slice(0,7);
+      const m = String(d.skodun_ar_man || final || '') || (d.doc_date ? String(d.doc_date).slice(0, 7) : ''); return /^\d{4}-(0[1-9]|1[0-2])$/.test(m) ? m : null; };
     const sagaById = {};
     docs.forEach((d) => {
       if (d.is_duplicate || d.fyrirtaeki_id == null || !skMan(d)) return;
@@ -1262,8 +1277,11 @@ exports.handler = async (event) => {
     const udaOkkar = (sid) => (kerfiById[sid] || []).some((x) => /vatnsúðakerfi|vatnsudakerfi/i.test(String(x.k || '')) && x.adili === 'okkar');
     // 30.11.2026 (Agnar: „já á að sjást"): stigleiðsla í byggingarhaus við hlið Tæki/Kerfi/Úðakerfi. Aðild, skoðunarmánuður og
     // síðasta skoðun koma úr v_thjonusta_stada. Bregðist sóknin stendur gáttin óbreytt (engin stigleiðslulína).
-    const stiglById = {};
-    try { const tr = Q.thj ? await Q.thj : null; if (tr && tr.ok) (await tr.json()).forEach((r) => { stiglById[r.fyrirtaeki_id] = { m: r.manudur != null ? Number(r.manudur) : null, s: r.sidasta_skodun ? String(r.sidasta_skodun).slice(0, 7) : null }; }); } catch (_) {}
+    const stiglById = {}, services = {}, bookById = await books;
+    try { const tr = Q.thj ? await Q.thj : null; if (tr && tr.ok) (await tr.json()).forEach((r) => {
+      (services[r.fyrirtaeki_id] ||= []).push({k:r.kerfi, name:r.kerfi_heiti, every:r.tidni_man, month:r.manudur, last:r.sidasta_skodun, next:r.naesta_skodun, year:r.skyrsla_ar, status:r.stada_ars});
+      if (r.kerfi !== 'stigleidsla') return;
+      stiglById[r.fyrirtaeki_id] = { m: r.manudur != null ? Number(r.manudur) : null, s: r.sidasta_skodun ? String(r.sidasta_skodun).slice(0, 7) : null }; }); } catch (_) {}
     const udaSkodun = (sid) => { const sk = (sagaById[sid] || []).filter((e) => e.t === 'ud')[0]; return (sk && sk.m) || udaReikn[sid] || null; };
     const buildings = sites.map((s) => {
       const st = stById[s.id] || {};
@@ -1272,7 +1290,8 @@ exports.handler = async (event) => {
       const arSlokk = [...(slokkYearsByFy[s.id] || [])].sort();
       const arBru = [...(bruYearsByFy[s.id] || [])].sort();
       const bruEntry = bruMap[s.id] || bruMap[String(s.id)] || null;
-      const bruOn = GY.bruInService(bruMap, s.id);
+      const plans = services[s.id] || [];
+      const bruOn = GY.bruInService(bruMap, s.id) || plans.some(p=>p.k==='brunavidvorunarkerfi');
       return {
         id: s.id, nafn: s.nafn, heimilisfang: s.heimilisfang || '',
         // Eign systkinafélags í rekstrarfélaginu (annað base_id) → nafn eiganda/greiðanda; null fyrir eigin eignir
@@ -1285,8 +1304,8 @@ exports.handler = async (event) => {
         // Óvirkur staður (status 'óvirkur', t.d. Reitir 11.10.2026: skráðir í þjónustu en óvirkir svo
         // allt kerfið nái til þeirra) telst EKKI í þjónustu í gáttinni.
         i_thjonustu: s.er_i_thjonustu !== false && !/^(óvirkur|ovirkur|inactive)$/i.test(String(s.status || '')),
-        bru_i_thjonustu: bruOn,
-        uda_i_thjonustu: udaOkkar(s.id),
+        bru_i_thjonustu: bruOn, plans, brunabok: bookById[s.id],
+        uda_i_thjonustu: udaOkkar(s.id) || plans.some(p=>p.k==='vatnsudakerfi'),
         uda_skodun: udaSkodun(s.id),
         uda_tidni: 4,
         stigl_i_thjonustu: !!stiglById[s.id],
@@ -1599,7 +1618,8 @@ exports.handler = async (event) => {
 
     // Yfirlit: aðeins staðir í annarri hvorri þjónustunni. Þverholt 14 er
     // lögheimili/samningur, ekki hótel á slökk- eða brunakerfisborði.
-    const onBoard = buildings.filter((b) => b.i_thjonustu || b.bru_i_thjonustu);
+    const enrolled = b => b.i_thjonustu || b.bru_i_thjonustu || b.plans.length || b.stigl_i_thjonustu;
+    const onBoard = buildings.filter(enrolled);
     // 26.10.2026 (Agnar: „láttu það ekki sjást á gáttinni í bili"): reikningar sem stjórnsíðan/stillingar fela —
     //    portal_users.stillingar.falin_reikningar = ["R-107909", …]. Ekkert eytt; takist listinn úr sést reikningurinn aftur.
     try {
@@ -1610,12 +1630,12 @@ exports.handler = async (event) => {
     // Eignasafn: eignir félagsins UTAN þjónustu sem bera eign-upplýsingar (skráðar viljandi sem
     // fasteignir, t.d. Reitir 11.10.2026) — kúnninn getur skráð þær í þjónustu í gáttinni.
     // Lögheimilis-/samningsstaðir án eign-gildis (Þverholt 14) birtast ekki.
-    const eignirUtan = buildings.filter((b) => !(b.i_thjonustu || b.bru_i_thjonustu) && b.eign)
+    const eignirUtan = buildings.filter((b) => !enrolled(b) && b.eign)
       .map((b) => ({ id: b.id, nafn: b.nafn, heimilisfang: b.heimilisfang, eign: b.eign, beidni: b.beidni, teikning: b.teikning || null, kerfi: b.kerfi, flokkun: b.flokkun }))
       .sort((a, c) => (nrById[a.id] || 999) - (nrById[c.id] || 999));   // röð eins og staðirnir voru skráðir
     const inService = onBoard.filter((b) => b.i_thjonustu);
     const stats = {
-      byggingar: inService.length,
+      byggingar: onBoard.length,
       i_lagi: onBoard.filter((b) => b.stada === 'ok').length,
       vantar: onBoard.filter((b) => b.i_thjonustu && b.stada === 'engin_skyrsla').length,
       taeki_alls: inService.reduce((n, b) => n + (b.taeki || 0), 0),
@@ -1704,7 +1724,7 @@ exports.handler = async (event) => {
     return P.json(200, {
       banner_global_url: bannerG ? bannerG.url : null,
       serkjor,
-      account: { name: name || '', base_id: Number(baseId), theme: theme, open: openMode, netfang: session ? (session.email || '') : '', details: showDetails, syn: syn, stillingar: (acct && acct.stillingar && typeof acct.stillingar === 'object') ? acct.stillingar : {},
+      account: { name: name || '', base_id: Number(baseId), theme: theme, open: openMode, netfang: session ? (session.email || '') : '', details: showDetails, syn: syn, stillingar: Object.fromEntries(Object.entries(acct?.stillingar || {}).filter(([k])=>k!=='brunabok_eignir')),
         notandi: session ? { nafn: session.name || '', hlutverk, eignir: leyfd ? [...leyfd] : null, staff: !!session.staff } : null },
       stats, buildings: onBoard, eignir_utan: eignirUtan, reports, invoices: leigutaki ? [] : invoices, samningar: (leigutaki || openMode) ? [] : samningar, messages, erindi, items, checklist, vidhald, skrar,
       // teikningar fylgja líka eignum utan þjónustu (eignirUtan.teikning) svo punktar virki þar

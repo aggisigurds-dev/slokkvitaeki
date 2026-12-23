@@ -3146,7 +3146,7 @@
     // endurtók byggingafjöldann og skýrslutölurnar. Hver tala stendur nú á EINUM stað.
     var statsHtml='<div class="rf-stats">'+
       statCard('byg','BYGGINGAR',blds.length,'í yfirliti')+
-      statCard('sl','🧯 SLÖKKVITÆKI',totSl,slDoneCur+' skýrslur '+CURY)+
+      statCard('sl','🧯 TÆKI OG SLÖNGUR',totSl,slDoneCur+' skýrslur '+CURY)+
       statCard('br','🚨 BRUNAKERFI',totBr,brDoneCur+' skýrslur '+CURY)+
       '</div>';
     var docs=[];
