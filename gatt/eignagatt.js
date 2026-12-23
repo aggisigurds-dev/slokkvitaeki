@@ -330,7 +330,8 @@
     var g = $('#hnot'); if (g) g.remove();
     if (!n) return;
     document.body.classList.add('hl-' + n.hlutverk);
-    var ht = $('#htag'); if (ht) ht.insertAdjacentHTML('afterend', '<span class="hnot" id="hnot">' + esc(n.nafn || '') + (n.nafn ? ' · ' : '') + esc(HL_H[n.hlutverk] || n.hlutverk) + (n.eignir ? ' · ' + n.eignir.length + (n.eignir.length === 1 ? ' eign' : ' eignir') : '') + '</span>');
+    var accountName=n.nafn===data().account.name?'':n.nafn;
+    var ht = $('#htag'); if (ht) ht.insertAdjacentHTML('afterend', '<span class="hnot" id="hnot">' + esc(accountName || '') + (accountName ? ' · ' : '') + esc(HL_H[n.hlutverk] || n.hlutverk) + (n.eignir ? ' · ' + n.eignir.length + (n.eignir.length === 1 ? ' eign' : ' eignir') : '') + '</span>');
   }
   function renderVinnusvaedi() {
     notandiLifga();

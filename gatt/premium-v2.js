@@ -673,7 +673,13 @@
     if (head) {
       var sp = head.querySelector('.v2-stpill');
       if (!sp) { sp = document.createElement('div'); sp.className = 'v2-stpill'; head.appendChild(sp); }
-      if (b && b.i_thjonustu === true) { sp.className = 'v2-stpill ok'; sp.textContent = 'Í þjónustu'; sp.hidden = false; }
+      if (b?.services?.length) {
+        const status=GattPlan.status(b.services);
+        sp.className='v2-stpill gs-'+status;
+        sp.textContent=({ok:'✓ Í skilum',start:'Að hefjast',late:'Fram yfir tíma',due:'Komið að skoðun',unknown:'Vantar gögn'})[status];
+        sp.hidden=false;
+      }
+      else if (b && b.i_thjonustu === true) { sp.className = 'v2-stpill ok'; sp.textContent = 'Í þjónustu'; sp.hidden = false; }
       else if (b && b.i_thjonustu === false) { sp.className = 'v2-stpill'; sp.textContent = 'Utan þjónustu'; sp.hidden = false; }
       else sp.hidden = true;
     }
@@ -694,8 +700,7 @@
     if (tk) rows.push(['Teikningar', tk]);
     if (b.sl != null && b.sl !== '') rows.push(['Slökkvitæki', b.sl]);
     if (b.slo != null && b.slo !== '') rows.push(['Brunaslöngur', b.slo]);
-    if (b.i_thjonustu === true) rows.push(['Þjónusta', 'Í þjónustu']);
-    else if (b.i_thjonustu === false) rows.push(['Þjónusta', 'Utan þjónustu']);
+    if (b.bru_ein) rows.push(['Brunakerfiseiningar', b.bru_ein]);
     if (!rows.length) { if (old) old.remove(); return; }
     var strip = old || document.createElement('div');
     strip.id = 'v2-dr-summary';

@@ -216,8 +216,12 @@
     };
     box.append(document.createElement('br'),change);
   }
-  function notifySession(){try{localStorage.setItem('gatt-session-change',String(Date.now()));}catch(_){}}
-  window.addEventListener('storage',e=>{ if(e.key==='gatt-session-change' && !state.demo && state.data) location.reload(); });
+  let accountChannel;
+  try {
+    accountChannel=new BroadcastChannel('gatt-account');
+    accountChannel.onmessage=()=>{ if(!state.demo && state.data) location.reload(); };
+  } catch (_) {}
+  function notifySession(){ accountChannel?.postMessage('reload'); }
   window.addEventListener('pageshow',e=>{ if(e.persisted && !state.demo) location.reload(); });
   function boot() {
     var demo = /[?&]demo=1/.test(location.search);
@@ -854,23 +858,12 @@
     container.innerHTML=bldgs?.length ? GattPlan.overview(bldgs,{det,syn:synOf(),img:imgW,icon:svgIc,address:gataTxt,company:eignHeiti,open:opinErindi}):'';
     $('#yf-body').innerHTML=bldgs?.length?'':'<tr><td colspan="7" class="empty">Engar byggingar skráðar</td></tr>';
     $('#yf-tbl').classList.toggle('gs-outside',!!bldgs?.length);
-    // 28.11.2026 (Agnar: „þau þurfa samt að sjást svo þau geti sett í þjónustu"): eignir félagsins UTAN þjónustu standa í
-    // SÖMU töflu, neðan við þær sem eru í þjónustu, með takkanum „Skrá í þjónustu". Þær voru áður aðeins sem spjöld neðar
-    // á síðunni og sáust ekki nema skrunað væri fram hjá erindunum. Engin data-i: síurnar og eignasíðan snerta þær ekki.
-    var utanT = (state.data && state.data.eignir_utan) || [];
-    if ((bldgs || []).length && utanT.length) {
-      container.insertAdjacentHTML('beforeend','<button class="gs-more" type="button" aria-expanded="false" data-gs-out>Utan þjónustu · '+utanT.length+' eignir  +</button>');
-      $('#yf-tbl').classList.remove('gs-unfold');
-      $('#yf-body').innerHTML += '<tr class="yf-utan-h"><td colspan="7">Ekki í þjónustu enn — ' + utanT.length + (utanT.length === 1 ? ' eign' : ' eignir') + '</td></tr>' +
-        utanT.map(function (b, j) {
-          return '<tr class="yf-utan"><td><div class="bcell" data-utan="' + j + '" style="cursor:pointer" title="Skoða eign">' + (b.eign && b.eign.mynd ? '<span class="bic ph" style="background-image:url(\'' + esc(imgW(b.eign.mynd, 360)) + '\')"></span>' : '<span class="bic">' + svgIc('Byggingar') + '</span>') +
-            '<div><div class="bname">' + esc(eignHeiti(b)) + '</div><div class="baddr">' + esc(gataTxt(b)) + '</div>' +
-              // takkinn stendur undir heitinu svo hann sjáist í síma án þess að skruna töfluna til hliðar
-              (b.beidni ? '<span class="eok">' + svgIc('hak', 2) + 'Beiðni móttekin</span>' : '<button type="button" class="kbtn xs yf-utan-b" data-skra="' + j + '">Skrá í þjónustu</button>') + '</div></div></td>' +
-            '<td class="num">—</td><td class="num">—</td><td class="num">—</td>' +
-            '<td colspan="2"><span class="dim">' + esc((b.eign && b.eign.tegund) || 'Ekki í þjónustu') + '</span></td>' +
-            '<td class="r"></td></tr>';
-        }).join('');
+    // Ein fellilistaútgáfa notar sömu eignaspjöld og fjöldaskráning.
+    const outside=$('#eignasafn'), nOutside=state.data?.eignir_utan?.length || 0;
+    outside.hidden=!!(bldgs?.length && nOutside);
+    if(outside.hidden){
+      container.insertAdjacentHTML('beforeend','<button class="gs-more" type="button" aria-controls="eignasafn" aria-expanded="false" data-gs-out>Utan þjónustu · '+nOutside+(nOutside===1?' eign':' eignir')+'  +</button>');
+      container.after(outside);
     }
     foot('#yf-foot', (bldgs || []).length, (bldgs || []).length, ['bygging', 'byggingar'], ['byggingu', 'byggingum'], '');
     if (yfSia.q || yfSia.s) yfSiaBeita();
@@ -1871,13 +1864,13 @@
   document.addEventListener('click', function (e) {
     var t = e.target;
     const more=t.closest('[data-gs-out]');
-    if(more){ const on=$('#yf-tbl').classList.toggle('gs-unfold');more.setAttribute('aria-expanded',String(on));more.textContent=more.textContent.slice(0,-1)+(on?'−':'+');return; }
+    if(more){ const box=$('#eignasafn'); const on=box.hidden;box.hidden=!on;more.setAttribute('aria-expanded',String(on));more.textContent=more.textContent.slice(0,-1)+(on?'−':'+');return; }
     const open=t.closest('[data-gs-open],[data-gs-book]');
     if(open) {
       openDrawer(Number(open.dataset.gsOpen ?? open.dataset.gsBook));
       if(open.hasAttribute('data-gs-book')) requestAnimationFrame(()=>{
         const node=$('#dr-body .gs-book');
-        if(node){node.open=true;node.scrollIntoView({block:'center'});}
+        if(node){node.open=true;node.scrollIntoView({block:'start'});}
       });
       return;
     }
@@ -1995,6 +1988,7 @@
     var box = $('#eignasafn'); if (!box) return;
     var prospect = !inni.length && utan.length > 0;
     $('#yf-tbl').classList.toggle('hidden', prospect);
+    $('#v-yfirlit').classList.toggle('gs-prospect',!!prospect);
     if (prospect) {
       $('#v-yfirlit h2.page').textContent = 'Eignasafn';
       $('#yf-kicker').textContent = 'Þjónustugátt Slökkvitækja ehf. · eignir ' + ((d.account && d.account.name) || 'félagsins');
@@ -2347,7 +2341,10 @@
       var b = bl[+tr.getAttribute('data-i')], ok = !!b && yfPassar(b);
       tr.hidden=!ok; if (ok) n++;
     });
-    const empty=$('#gs-overview .gs-empty'); if(empty) empty.hidden=!!n;
+    const empty=$('#gs-overview .gs-empty'); if(empty) {
+      empty.hidden=!!n;
+      empty.textContent=yfSia.s==='ath' && !yfSia.q ? 'Engar skoðanir þurfa athugun núna.' : 'Engin eign passar við leitina.';
+    }
     var lbl = yfSia.q ? '„' + yfSia.q + '“' : ({ erindi: 'opin erindi', eldvarnabok: 'eldvarnabók óundirrituð', oskrad: 'óskráð kerfi' })[yfSia.s] || '';
     foot('#yf-foot', n, bl.length, ['bygging', 'byggingar'], ['byggingu', 'byggingum'], lbl);
   }

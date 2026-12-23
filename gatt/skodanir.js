@@ -26,12 +26,12 @@
       const typ = {slokkvitaeki:'slokk',brunavidvorunarkerfi:'bru',vatnsudakerfi:'ud',stigleidsla:'st'}[k];
       const actual = [...new Set((b.saga||[]).filter(x=>x.t===typ).map(x=>index(x.m)).filter(x=>x && x<=cur))].sort((a,b)=>b-a);
       const sprinkler = k==='vatnsudakerfi';
-      const interval = sprinkler ? 3 : (Number(p.every)||12);
+      const interval = sprinkler ? 3 : (Number.isInteger(+p.every) && +p.every>0 ? +p.every : 12);
       const last = actual[0] || (p.year && Number(p.year)===year(index(p.last)) && index(p.last)<=cur && index(p.last)) || null;
       const slots = [];
       let next = index(p.next), state = 'unknown';
       // Þjónusta í undirbúningi: engin tilbúin dagsetning út frá samningsdegi.
-      if (sprinkler && !last && !p.month && !next)
+      if (sprinkler && !last && !next)
         return {k,name,interval,last,next:null,state:'start',slots};
       if (interval<12 && interval>0 && 12%interval===0) {
         // Fyrsta skýrsla festir upphaf lotu. Ein færsla fyllir aðeins sína lotu.
@@ -47,7 +47,11 @@
           next = slots.find(x=>!x.done)?.idx || first+12;
         }
       } else if(last && p.month>0 && p.month<=12 && !next) next=(year(last)+1)*12+Number(p.month);
-      if (next) state=next<cur?'late':next===cur?'due':last && last<=cur && last<next && (interval<12 || year(last)>=year(next)-1)?'ok':'unknown';
+      if (next) {
+        if(next<cur) state='late';
+        else if(next===cur) state='due';
+        else if(last && last<=cur && last<next && (interval<12 || year(last)>=year(next)-1)) state='ok';
+      }
       if(b.prufa) state='unknown';
       return {k,name,interval,last,next,state,slots};
     }).sort((a,b)=>Object.keys(labels).indexOf(a.k)-Object.keys(labels).indexOf(b.k));
@@ -63,6 +67,10 @@
   });
   const esc = v => String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const mark = (s,label=states[s]) => '<span class="gs-mark gs-'+s+'"><i aria-hidden="true">'+({ok:'✓',start:'◷',late:'!',unknown:'?',due:'!'})[s]+'</i>'+esc(label)+'</span>';
+  function dueText(s) {
+    if(!s.next) return '';
+    return '<small>'+(s.state==='late'?'Átti að skoða í ':s.state==='due'?'Áætlað í ':'Næst í ')+fmt(s.next)+'</small>';
+  }
   function strip(s) {
     if(!s.slots.length) return '';
     return '<div class="gs-dates">'+s.slots.map(x=>'<span class="gs-'+(x.done?'ok':x.idx===s.next?s.state==='ok'?'next':s.state:'future')+'" title="'+esc(fmt(x.idx))+'">'+(x.done?'✓ ':'')+months[month(x.idx)-1].slice(0,3)+'</span>').join('')+'</div>';
@@ -71,7 +79,7 @@
     return '<div class="gs-plan">'+b.services.map(s=>'<div class="gs-line"><div><strong>'+esc(s.name)+'</strong><small>'+
       (12%s.interval===0?(12/s.interval)+'× á ári':'Á '+s.interval+' mánaða fresti')+
       (s.last?' · síðast í '+fmt(s.last):'')+'</small></div><div>'+mark(s.state)+
-      (s.next?'<small>Næst í '+fmt(s.next)+'</small>':'')+'</div>'+strip(s)+'</div>').join('')+'</div>';
+      dueText(s)+'</div>'+strip(s)+'</div>').join('')+'</div>';
   }
   function row(b,i,ctx){
     const address=ctx.address(b), company=ctx.company(b), src=b.eign?.mynd || b.eign?.banner_url;
@@ -81,7 +89,7 @@
       const qty=s.k==='slokkvitaeki' ? [b.sl!=null?b.sl+' tæki':'',b.slo!=null?b.slo+(b.slo===1?' slanga':' slöngur'):''].filter(Boolean).join(' · '):
         s.k==='brunavidvorunarkerfi' && b.bru_ein ? b.bru_ein+' einingar' : (12%s.interval===0?(12/s.interval)+'× á ári':'');
       return '<div class="gs-unit"><div><strong>'+esc(s.name)+'</strong><small>'+esc(qty)+'</small></div><div>'+mark(s.state)+
-        (s.next?'<small>Næst í '+fmt(s.next)+'</small>':'')+'</div>'+strip(s)+'</div>';
+        dueText(s)+'</div>'+strip(s)+'</div>';
     }).join('');
     const op=ctx.open(b);
     return '<article class="gs-row" data-i="'+i+'"><'+btn+' class="gs-address" '+(ctx.det?'type="button" data-gs-open="'+i+'"':'')+'><span class="gs-photo">'+pic+'</span><span><strong>'+
