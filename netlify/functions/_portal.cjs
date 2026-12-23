@@ -96,7 +96,8 @@ function getSession(event) {
   if (!p || !p.base_id) return null;
   return { base_id: p.base_id, email: p.email, theme: p.theme || 'steel', name: p.name || '', uid: p.uid || null,
     hlutverk: ['stjornandi', 'eldvarnarfulltrui', 'skodandi', 'leigutaki'].includes(p.hlutverk) ? p.hlutverk : 'stjornandi',
-    eignir: Array.isArray(p.eignir) ? p.eignir.map(Number).filter(Boolean) : null, staff: !!p.staff };
+    eignir: Array.isArray(p.eignir) ? p.eignir.map(Number).filter(Boolean) : null, staff: !!p.staff,
+    auth_provider: p.auth_provider === 'google' ? 'google' : undefined, google_sub: p.auth_provider === 'google' ? p.google_sub : undefined, google_slug: p.auth_provider === 'google' ? p.google_slug : undefined };
 }
 
 // ── Supabase (service-role — aðeins server-megin) ────────────────────────────
