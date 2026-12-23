@@ -398,7 +398,8 @@
     else if (ok(m) && fin(m.felog) && m.af) B.push({ key: 'minni', heiti: 'Kúnnaminni — þekja félaga', bu: m.felog, alls: m.af, eftir: Math.max(0, m.af - m.felog), v: 2, ein: 'félögum með færslu' });
     const h = k.hunter;
     if (ok(h) && h.alls) {
-      const reitir = [h.netfang, h.tengilidur, h.naesta_skref, h.simi, h.kennitala, h.tengt];
+      // tenging við fyrirtækjaskrána er ekki reitur til að fylla: 32 af 39 eru ný félög sem eru ekki viðskiptavinir (23.12.2026)
+      const reitir = [h.netfang, h.tengilidur, h.naesta_skref, h.simi, h.kennitala];
       const bu = reitir.reduce((x, y) => x + (y || 0), 0), alls = reitir.length * h.alls;
       B.push({ key: 'hunter', heiti: 'Sölulisti — reitir fylltir', bu: bu, alls: alls, eftir: Math.max(0, alls - bu), v: 1, ein: 'reitum fylltir' });
     }
@@ -475,7 +476,7 @@
     const hlLit = hlAvg == null ? 'gy' : hlAvg >= 0.8 ? 'gr' : hlAvg >= 0.5 ? 'or' : 'rd';
 
     const m = k.minni, mPct = ok(m) && fin(m.felog) && m.af ? Math.round(m.felog / m.af * 100) : null;
-    const h = k.hunter, hPct = ok(h) && h.alls ? Math.round([h.netfang, h.tengilidur, h.naesta_skref, h.simi, h.kennitala, h.tengt].reduce((x, y) => x + (y || 0), 0) / (6 * h.alls) * 100) : null;
+    const h = k.hunter, hPct = ok(h) && h.alls ? Math.round([h.netfang, h.tengilidur, h.naesta_skref, h.simi, h.kennitala].reduce((x, y) => x + (y || 0), 0) / (5 * h.alls) * 100) : null;
     const a = k.agentar, aAlls = ok(a) ? (fin(a.alls) ? a.alls : a.agentar + a.skills) : 0, aGr = ok(a) ? Math.max(0, aAlls - a.gulir - a.raudir) : 0;
 
     const brautCard = kort('Að klára kerfið', 'yfirlit',
@@ -606,7 +607,7 @@
   function hunterKort(k) {
     const h = k.hunter;
     if (!ok(h)) return omaeltKort('Hunter', h);
-    const unnid = (h.stada && h.stada.unnid) || 0, reitir = [h.netfang, h.tengilidur, h.naesta_skref, h.simi, h.kennitala, h.tengt];
+    const unnid = (h.stada && h.stada.unnid) || 0, reitir = [h.netfang, h.tengilidur, h.naesta_skref, h.simi, h.kennitala];
     const fyllt = h.alls ? reitir.reduce((x, y) => x + (y || 0), 0) / (reitir.length * h.alls) : 0;
     const NAFN = { bidur: 'bíður', svar: 'svar', sidar: 'síðar', hafnad: 'hafnað', rangt: 'rangt', unnid: 'unnið' };
     const flds = [['Netfang', h.netfang], ['Tengiliður', h.tengilidur], ['Næsta skref', h.naesta_skref], ['Sími', h.simi], ['Kennitala', h.kennitala], ['Tengt félagi', h.tengt]];
