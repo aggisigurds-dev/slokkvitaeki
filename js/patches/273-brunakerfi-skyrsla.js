@@ -2072,11 +2072,17 @@
   }
 
   // ── opnun ───────────────────────────────────────────────────────────────────
+  // 23.12.2026 (Center Hótel Plaza): númerið var 1 + FJÖLDI raða í allri töflunni. Eyðing draga (eða röð frá öðru ári) fækkaði röðunum og
+  // næsta skýrsla fékk númer sem var þegar í notkun — 26-0023 er nú á tveimur skýrslum (Hlíðasmári 17 og Plaza), 26-0003 á tveimur. Nú: hæsta
+  // númer ÁRSINS + 1, svo númer eru aldrei endurnotuð þótt röð sé eytt. Ekki hægt að lesa töfluna → áður sama varaleið (tilviljanakennd).
   async function nextNr() {
+    const yy = String(new Date().getFullYear()).slice(-2);
     try {
-      const r = await SB().from('brunakerfi_skyrslur').select('id', { count: 'exact', head: true });
-      return String(new Date().getFullYear()).slice(-2) + '-' + String(1 + (r.count || 0)).padStart(4, '0');
-    } catch (_) { return String(new Date().getFullYear()).slice(-2) + '-' + String(Date.now()).slice(-4); }
+      const r = await SB().from('brunakerfi_skyrslur').select('uttekt_nr').like('uttekt_nr', yy + '-%').order('uttekt_nr', { ascending: false }).limit(1);
+      if (r && r.error) throw r.error;
+      const haest = r && r.data && r.data[0] ? parseInt(String(r.data[0].uttekt_nr).split('-')[1], 10) : 0;
+      return yy + '-' + String((isNaN(haest) ? 0 : haest) + 1).padStart(4, '0');
+    } catch (_) { return yy + '-' + String(Date.now()).slice(-4); }
   }
   async function fetchCo(coId) {
     const sb = SB(); if (!sb) return null;
