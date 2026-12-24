@@ -199,11 +199,31 @@
       krafa_note: 'Leiðrétting á ' + sale.num + ' — sami reikningur endurgerður, ekki ný úttekt'
     };
   }
+  // 24.12.2026: leiðrétting á sama reikningi sem er þegar til (ekki ógild) er opnuð í stað þess að önnur verði til — sama regla og
+  // 580 „Breyta". null = engin til · undefined = leitin brást og notandinn hætti við (ekkert verður til).
+  async function leidrettingSemErTil(SB, num) {
+    for (;;) {
+      let r;
+      try { r = await SB.from('solur').select('id,num,status,is_credit,krafa_note').like('krafa_note', 'Leiðrétting á ' + num + '%'); } catch (e) { r = { error: e }; }
+      if (r && !r.error) return (r.data || []).filter((x) => !x.is_credit && x.status !== 'void' && (LEIDR.exec(String(x.krafa_note || '')) || [])[1] === num).pop() || null;
+      const m = '⚠ Gat ekki athugað hvort leiðrétting á ' + num + ' er þegar til. Ekkert var búið til. Reyna aftur?';
+      if (!((window.Confirm && typeof Confirm.show === 'function') ? await Confirm.show(m, { okText: 'Reyna aftur', cancelText: 'Hætta við' }) : window.confirm(m))) return undefined;
+    }
+  }
   let _leidrIGangi = false;
   async function leidretta(ur369) {
     const SB = getSB();
     if (!SB || !_sale || (ur369 !== true && !maLeidretta(_sale)) || _leidrIGangi) return;
     const fra = _sale;
+    _leidrIGangi = true;
+    let til; try { til = await leidrettingSemErTil(SB, fra.num); } finally { _leidrIGangi = false; }
+    if (til === undefined) return;
+    if (til) {
+      close();
+      try { if (window.Toast && Toast.show) Toast.show('Leiðrétting á ' + fra.num + ' er þegar til — ' + (til.num || '') + ' opnuð'); } catch (_) {}
+      await openById(til.id);
+      return { id: til.id, num: til.num };
+    }
     const msg = 'Breyta ' + fra.num + '?\n\nÞað verða til ný DRÖG með sömu línum, verðum og kúnna í BREYTINGAHAMI (rauður rammi). Þú breytir því sem þarf ' +
       '(línum, magni, afslætti, texta, kennitölu) og ýtir á „Staðfesta breytingu".\n\n' + fra.num + ' stendur óbreyttur þar til þú staðfestir. ' +
       'Við staðfestingu er hann afturkallaður í Payday (ef hann er sendur og ógreiddur), kreditfærður, og nýr reikningur bíður ÓSENDUR í Kröfuyfirliti.';

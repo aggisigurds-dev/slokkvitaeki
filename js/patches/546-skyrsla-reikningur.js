@@ -156,20 +156,22 @@
   async function hlada(st) {
     const sb = SB(); if (!sb) return;
     let breytt = false;
-    if (!st.coLesid && !st.coP) {
+    if ((!st.coLesid || st.coVilla) && !st.coP) {
       st.coP = (async () => {
+        let villa = false;   // 24.12.2026: brostinn lestur ≠ „engin kennitala, enginn afsláttur" — buaTil/uppfaeraDrog stöðva á coVilla
         try {
           const cr = await sb.from('fyrirtaeki').select('id,nafn,kennitala,heimilisfang,afslattur_pct,discount_tier_id').eq('id', st.cfg.fid).maybeSingle();
+          if (cr && cr.error) throw cr.error;
           if (cr && cr.data) {
             st.co = cr.data;
             let pct = Math.max(0, Math.min(100, +(cr.data.afslattur_pct) || 0));
             if (cr.data.discount_tier_id != null) {
-              try { const tr = await sb.from('discount_tiers').select('*').eq('id', cr.data.discount_tier_id).maybeSingle(); if (tr && tr.data && tr.data.virkt !== false) { const tp = +(tr.data.afslattur_pct || 0); if (tp > pct) pct = tp; } } catch (_) {}
+              try { const tr = await sb.from('discount_tiers').select('*').eq('id', cr.data.discount_tier_id).maybeSingle(); if (tr && tr.error) throw tr.error; if (tr && tr.data && tr.data.virkt !== false) { const tp = +(tr.data.afslattur_pct || 0); if (tp > pct) pct = tp; } } catch (_) { villa = true; }
             }
             st.coPct = pct;
           }
-        } catch (e) { console.warn('[546] félag', e); }
-        st.coLesid = true; st.coP = null;
+        } catch (e) { villa = true; console.warn('[546] félag', e); }
+        st.coVilla = villa; st.coLesid = true; st.coP = null;
       })();
       await st.coP; breytt = true;
     }
@@ -217,6 +219,7 @@
       if (!s || s.status === 'void') return { stada: 'enginn' };
       st.inv = s; st.invId = s.id; st.invLesid = true;
       if (!osend(s)) return { stada: 'ekki-drog', num: s.num };
+      if (st.coVilla) { await hlada(st); if (st.coVilla) throw new Error('afsláttur félagsins náðist ekki'); }   // annars hyrfi afslátturinn þegjandi af drögunum
       const r = reikna(st.w, st.coPct);
       if (!r.linur.length || !(r.to > 0)) return { stada: 'engar-linur', num: s.num };   // tómar línur þurrka drögin ALDREI
       const textiSett = typeof st.w.texti === 'string', texti = String(st.w.texti || '').trim();
@@ -254,7 +257,8 @@
       if (st.invVilla) { toast('⚠ Náði ekki að lesa reikninginn sem er tengdur — engin ný drög stofnuð. Reyndu aftur.'); return; }
       if (st.inv) { toast('🧾 Reikningur ' + (st.inv.num || '') + ' er þegar til — engin ný drög stofnuð.'); return; }
     }
-    if (!st.coLesid) await hlada(st);
+    if (st.coP) await st.coP;
+    if (!st.coLesid || st.coVilla) await hlada(st);
     const ex = await sb.from('solur').select(INV_REITIR).eq('source', c.kerfi).eq('customer_id', c.fid).neq('status', 'void').ilike('krafa_note', '%' + merki(c) + '%').order('created_at', { ascending: false }).limit(1);
     if (!ex || ex.error) { toast('⚠ Náði ekki að athuga hvort reikningur er þegar til — engin drög stofnuð. Reyndu aftur.'); return; }
     if (ex.data && ex.data[0]) {
@@ -263,6 +267,7 @@
       toast('🧾 Reikningur ' + (st.inv.num || '') + ' er þegar til fyrir ' + c.heiti + ' — tengdur, engin ný drög stofnuð.');
       return;
     }
+    if (st.coVilla) { toast('⚠ Náði ekki að lesa félagið (kennitala og afsláttur) — engin drög stofnuð. Reyndu aftur.'); return; }
     const r = reikna(st.w, st.coPct);
     if (!r.linur.length || !(r.to > 0)) { toast('⚠ Engin lína með verði — settu verð á línurnar (eða í verðlistann) fyrst.'); return; }
     const co = st.co || {};

@@ -57,24 +57,29 @@
   // ── idempotency: finna reikning skýrslu-árs fyrirtækisins ──────────────────
   // Lykill: non-void solur-röð, source='brunakerfi', customer_id=coId og
   // (saleId úr data.verd EÐA created_at innan ársins EÐA „úttekt YY-" í aths).
-  async function findInvoice(coId, year, saleId) {
-    const sb = SB(); if (!sb) return null;
+  async function findInvoice(coId, year, saleId) { return (await finnaReikning(coId, year, saleId)).row; }
+  // 24.12.2026: { row, villa } — villa = lestur brást, svo „enginn" er óvíst. onFinal stofnar þá engin drög (gætu verið til).
+  async function finnaReikning(coId, year, saleId) {
+    const sb = SB(); if (!sb) return { row: null, villa: 'engin gagnabankatenging' };
+    let villa = '';
     if (saleId) {
       try {
         const r = await sb.from('solur').select('id,num,status,samtals,athugasemdir,paid_at,krafa_sent_at,invoiced_at').eq('id', saleId).limit(1);   // 07.09.2026: staða reiknings á ársyfirlit 274
+        if (r && r.error) throw r.error;
         const row = r && r.data && r.data[0];
-        if (row && row.status !== 'void') return row;
-      } catch (_) {}
+        if (row && row.status !== 'void') return { row, villa: '' };
+      } catch (e) { villa = String((e && e.message) || e); }
     }
     try {
       const q = await sb.from('solur').select('id,num,status,samtals,created_at,athugasemdir,paid_at,krafa_sent_at,invoiced_at')
         .eq('source', 'brunakerfi').eq('customer_id', coId).neq('status', 'void')
         .order('created_at', { ascending: false }).limit(50);
+      if (q && q.error) throw q.error;
       const rows = (q && q.data) || [];
       const yy = String(year).slice(-2);
       const re = new RegExp('úttekt\\s+' + yy + '-');
-      return rows.find(x => String(x.created_at || '').slice(0, 4) === String(year) || re.test(x.athugasemdir || '')) || null;
-    } catch (e) { console.warn('[bkr] findInvoice', e); return null; }
+      return { row: rows.find(x => String(x.created_at || '').slice(0, 4) === String(year) || re.test(x.athugasemdir || '')) || null, villa };
+    } catch (e) { console.warn('[bkr] findInvoice', e); return { row: null, villa: String((e && e.message) || e) }; }
   }
 
   // ── sölulíkami úr ctx (SAMA stærðfræði og 273 createInvoice) ───────────────
@@ -159,7 +164,12 @@
   async function onFinal(ctx) {
     try {
       const sb = SB(); if (!sb || !ctx || !ctx.co || !ctx.co.id) return null;
-      const ex = await findInvoice(ctx.co.id, ctx.year, ctx.saleId || null);
+      const leit = await finnaReikning(ctx.co.id, ctx.year, ctx.saleId || null), ex = leit.row;
+      if (!ex && leit.villa) {
+        toast('⚠ Náði ekki að athuga hvort reikningur er þegar til fyrir ' + ctx.year + ' — engin drög stofnuð. Reyndu aftur með „Stofna drög" á prófílnum.', true);
+        try { if (window.logProblem) window.logProblem('bkr-leit-brast', 'fyrirtaeki ' + ctx.co.id + ' ' + ctx.year + ': ' + leit.villa.slice(0, 120)); } catch (_) {}
+        return null;
+      }
       if (ex) {
         // þegar til → tengja við skýrsluna (ef ótengt) og ENGIN ný drög
         if (!ctx.saleId && ctx.linkSale) { try { await ctx.linkSale(ex); } catch (_) {} }
