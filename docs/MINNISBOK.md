@@ -5,9 +5,9 @@
 > Breyting hér tapast við næstu uppfærslu. Til að bæta við staðreynd:
 > `node tools/minni.cjs --skra "..." --topic <efni>`
 
-Sótt 2026-12-24 06:18 · 4320 virkar staðreyndir — 1779 prentaðar hér
+Sótt 2026-12-24 07:13 · 4323 virkar staðreyndir — 1781 prentaðar hér
 
-> ⚠ **Bókin er ekki allt minnið:** 209 eldri staðreyndum er sleppt (mest 40 í hverju efni) og kúnnaminnið (2286 færslur) er aldrei skrifað hingað.
+> ⚠ **Bókin er ekki allt minnið:** 210 eldri staðreyndum er sleppt (mest 40 í hverju efni) og kúnnaminnið (2286 færslur) er aldrei skrifað hingað.
 > Finnist ekkert hér er það ekki sönnun um að ekkert sé skráð — leitaðu í allri töflunni:
 > `node tools/minni.cjs --ferskt --leit "<orð>"` — eða spurðu grunninn beint:
 > `select topic, fact, detail from v_charlize_active where topic = '<efni>' or fact ilike '%<orð>%' order by created_at desc;`
@@ -33,8 +33,8 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
 |---|---:|
 | [kerfi](#kerfi) | 138 |
 | [postur](#postur) | 74 |
+| [solur](#solur) | 63 |
 | [skjol](#skjol) | 63 |
-| [solur](#solur) | 62 |
 | [teikningar](#teikningar) | 56 |
 | [sopun](#sopun) | 54 |
 | [taeki](#taeki) | 42 |
@@ -251,6 +251,116 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
   <br><sub>2026-11-07 · slokkvitaeki · claude-code · claude-code</sub>
 - _…og 34 til viðbótar í töflunni._
 
+### solur
+
+- **supabase-js kastar ekki villu: uppfletting á undan insert í solur verður að lesa error, og týnt svar er ekki misheppnuð skrif. Leitað er að eins færslu (credit_of, kredit_a, sama upphæð) og spurt áður en önnur sala eða kreditnóta verður til (26, 121, 142, 165, 580, pos.js)**
+  <br><sub>2026-12-24 · slokkvitaeki · claude-code · claude-code</sub>
+- **Fjórar kreditnótur nefna tvær ólíkar sölur (credit_of og kredit_a stangast á): K2606002, R-000779, K2606001, R-000174. Hvorug heimildin er sjálfkrafa rétt; Payday sker úr**
+  <br>Mælt 24.12.2026. Að láta credit_of ráða hefði endurvakið sölu sem Payday felldi. v_solur_lifandi telur því báðar bakfærðar áfram; aðeins ógild kreditnóta hætti að fella sölu.
+  <br><sub>2026-12-24 · slokkvitaeki · sql · claude-code</sub>
+- **„Setja í reikning“ í greiðsluglugga Sölu SENDIR kröfuna í Payday strax (krafa_sent_at + dk_invoice_id, Payday status SENT) — salan stendur ekki ósend í Kröfuyfirliti.**
+  <br>Mælt 23.12.2026: geymd drög (sala_geymd) opnuð í Sölu → ÁFRAM → „Setja í reikning“ gaf R-001678/R-001679 SENT í Payday innan 10 s. Til að skilja reikning eftir ÓSENDAN má ekki fara þessa leið; söluborðið setur líka vidskiptategund=uttekt og starfsmadur=Kassi.
+  <br><sub>2026-12-23 · slokkvitaeki · sql · claude-code</sub>
+- **solur.customer_base_id er id í customers_base, EKKI fyrirtaeki.id — tenging solur við fyrirtaeki á customer_base_id = fyrirtaeki.id gefur rangar sölur hjá öðrum félögum.**
+  <br>Kostaði rangan samanburð 23.12.2026 (Skipholt 50d): fid 222/399/244/1233 lentu á sölum Bílaklæðningar, CampEasy, Sáningar og Istanbul Market (477.106 kr ofmat í 2026-heild af sölum, 502.593 með EA Law-afriti). Tengdu solur við fyrirtæki á customer_kt eða fyrirtaeki.customer_base_id, og staðfestu all
+  <br><sub>2026-12-23 · slokkvitaeki · sql · claude-code</sub>
+- **Binni Firestarter v2 (04.12.2026): vinnudrög útkalla í töflunni utkall_drog (548 Gera reikning). Drög fá ekkert R-númer fyrr en „Búa til reikningsdrög"; þá er solur_id skrifað og drögin læsast. Einfalt borð Binna er patch 551 (550 = þjónustusamningar, önnur lota) (aðeins Dagskrá + Checklisti 3, aðeins þegar Binni sjálfur er innskráður og í Mitt-ham).**
+  <br>utkall_drog: RLS aðeins starfsfólk (Admin/Starfsmaður/Afgreiðsla), mjúk eyðing deleted_at, bjartsýn samtímavörn með .eq(updated_at). Myndir í geymslu vasinn undir utkall-drog/<id>/; „Mynd af nótu" fer líka í vasinn-töfluna (Vasinn.setja, 491) svo innkaupabókarinn les hana. nytt (jsonb) = fyrirtæki s
+  <br><sub>2026-12-04 · slokkvitaeki · lota 04.12.2026 (binni-v2) · claude-code</sub>
+- **Binni Firestarter (04.12.2026): app 'binni' í 261 á /app/binni/ (manifest-binni.json). Síðan Gera reikning er patch 548 með view-lykil gera-rukkun — EKKI gera-reikning, því 00-legacy wireNav rænir öllum nav-lyklum sem passa /Reikning/i og opnar gamla Reikningar-glugganum. Útkall/búðarsala búa til solur-drög (status drog) með source 'utkall-<kerfi>' eða 'pos'; útkall fær vidskiptategund 'bud' (gikkur set_vidskiptategund, sql/2026-12-04_utkall_er_sala.sql) svo það telst SALA, aldrei ársskoðun.**
+  <br>Af hverju bud: 'ovisst' lesa 187/199/190/auto_pair sem slökkvitækjaúttekt ársins; kerfistegund (brunakerfi, vatnsudakerfi) lesa 388/gatt.cjs sem ársreikning kerfisins. 549 = Úðakerfis-/Stigleiðsluþjónusta (view kerfi-vatnsudakerfi / kerfi-stigleidsla, les v_thjonusta_stada). 333 BYRJUN fær gera-rukk
+  <br><sub>2026-12-04 · slokkvitaeki · claude-code · claude-code</sub>
+- **Ný reikningstegund (vidskiptategund) þarf að fara á SEX staði utan kóðalistanna: v_solur_uttektarreikningar (157), paraleit 187 loadPairs (.in listi eins og 153), gatt/portal.js INV_TEG, gatt.cjs TEG_L, v_thjonusta_stada og v_stadur_stada.**
+  <br>02.12.2026: stigleidsla bættist við. Netvörður fann fjögur göt eftir að 12 kóðalistar voru uppfærðir. uttekt_reikningur_facts er fyllt handvirkt (síðast 07.09.2026), engin kveikja — sala lendir ekki þar sjálfkrafa. Tekjuliðir (_tekjulidir.cjs, _unnid-sl.cjs) þekkja stigleidsla ekki enn.
+  <br><sub>2026-12-02 · slokkvitaeki · sql + kóði · claude-code</sub>
+- **FALSKT VIÐVÖRUNARMERKI — TELDU ALDREI DRÖG SEM ÓRUKKAÐA SÖLU: status='drog' ER NORMAL ENDASTAÐA fyrir kassasölu með greitt_med='greitt_sidar'. Mælt 21.11.2026: 71 röð í solur eru drög+greitt_sidar+paid_at NULL, samtals 812.486 kr frá 19.05.2026 — og það er EKKI tekjuleki. Einu greitt_sidar-raðirnar sem eru ekki drög eru 'void' eða 'final' með NEGATÍFRI upphæð (kreditnótur/bakfærslur); enginn 'final'-farvegur með plúsupphæð er til fyrir greitt_sidar. paid_at er auk þess NULL á 94 af 98 greitt_sidar-sölum, svo paid_at er einfaldlega ekki fyllt út fyrir þennan greiðslumáta.**
+  <br>Mælt 21.11.2026 í sjálfvirku heilsu-sópuninni með publishable-lykli (count=exact): solur status=drog 73, greitt_med=greitt_sidar 98, greitt_sidar+paid_at NULL 94, drog+greitt_sidar+paid_at NULL 71 (812.486 kr). Sannreyning á mótdæminu: allar 15 nýjustu greitt_sidar-raðir með status<>'drog' eru void 
+  <br><sub>2026-11-21 · slokkvitaeki · sql · claude-code</sub>
+- **Sótt/Verkspjald 17.11.2026 (b1fb92db): (1) GREIDD eða send sala stöðvar EKKI þjónustuskiptin í Verkspjaldinu (430) — verklidur.service breytist, reikningurinn og verkbeidnir.verd standa, tilkynningin segir frá. Áður hafnaði rofinn öllu og þar sem flestar Sótt-sölur eru greiddar með korti virkaði hann nánast hvergi. (2) Afsláttur á STÖKU LÍNU í Sótt (121) undir 'Verð á seldum tækjum': %-reitur sem skrifar í line.discount_pct — calcTotals og finalizePickup lásu hann þegar, finalize bakar hann í verðið með '· −N% afsl.'. Afslátturinn neðst reiknast áfram ofan á heildina. GILDRA: þemað málar reiti/texta með !important yfir inline-stíl — gulur litur á virkum afslætti þurfti klasa í stílblaði (sama og _pkc-thj).**
+  <br><sub>2026-11-17 · slokkvitaeki · claude-code · claude-code</sub>
+- **Verkspjald (430) 17.11.2026 (378b32f): hver tækjaröð ber hak + rofa Yfirferð | Hleðsla | Ónýtt (án þess að opna tækið); smellur merkir tækið Tilbúið með þeirri þjónustu (verð fylgir um 518 ThjSkipti), smellur á valið tekur merkinguna af á verkstæði. Efst í Tækjum: velja öll, hópaðgerðir fyrir hökuð tæki, Eyða og + Tæki. EYÐING tækis á ÓSENDRI sölu tekur línu þess af reikningnum og geymir hana á tækinu (verklidur.parts) — endurheimt tæki ber verðið aftur í afhendinguna (121 rukkar parts); áður stóð línan eftir. Farin sala breytist ekki. Gildra í prófi: Uppgerd.blandad les sölu af þjóni, svo skilyrt vistun (lestur til baka) fellur nema solur sé höfð í minni ofan á uppgerðina.**
+  <br><sub>2026-11-17 · slokkvitaeki · claude-code · claude-code</sub>
+- **Sótt/afhending (121) 17.11.2026: hvert tæki ber rofa Yfirferð | Hleðsla | Ónýtt (eins og í Ársskoðun). Skipting færir sölulínuna (eða viðbótina, hafi tækinu verið bætt við á verkstæði) og vistast við 'Klára sölu og afhenda': verklidur.service + lína 'Þjónustu breytt við afhendingu' í athugasemd sölunnar. Ónýtt = hak af = ekki rukkað, og dregur SÍNA línu frá (áður magnmestu línuna). Sala komin í Payday: aðeins tækið og athugasemdin breytast. Pörun tæki ↔ þjónustuvara ↔ sölulína er í js/patches/518-thj-skipti.js (ThjSkipti) eftir tegund + stærð + þjónustu, EKKI heiti — vörulistinn skrifar 'Léttvatnstækis 6L. hleðsla' / 'Léttvatnstæki 6L. yfirferð' / 'CO₂ 5 kg. yfirferd'. Verkspjaldið (430) notar sömu pörun.**
+  <br><sub>2026-11-17 · slokkvitaeki · claude-code · claude-code</sub>
+- **4 kreditnótur í solur vísa á BAKFÆRÐA (void) sölu, samtals −372.711 kr án VSK (R-000097, R-000572, R-000667, R-001108). Tekjureglan telur þær ekki, annars dregst sama salan frá tvisvar.**
+  <br>R-000096 (upprunasala R-000097) ber upphæð 0 en kreditnótan −260.751. Gagnavilla — bókari ákveður; ekki leiðrétt.
+  <br><sub>2026-11-17 · slokkvitaeki · lota 4 Powerplan, SQL 17.11.2026 · claude-code</sub>
+- **Kútur sem bætt er við sölu í söluritlinum (142) fær nú eigið verk: verkLinurTilStofnunar stofnar verk fyrir hverja nýja tækjalínu (_ny) með síma og sóttmáta systurverks.**
+  <br>Lagað 16.11.2026 (53adc900). Áður fengu línur sem bættust við eftir stofnun sölu ekkert verk og týndust á verkstæðinu. Próf: tools/test-sala-ritill-verk.cjs. linurTilVistunar hreinsar _ny áður en vistað er.
+  <br><sub>2026-11-16 · slokkvitaeki · kóði · claude-code</sub>
+- **Að fela sölu í gagnagrunni krefst hidden=true — hidden_at eitt og sér felur ekkert; viðmótið (143, 193, 197) les hidden.**
+  <br>Mál #1426: framkvæmdin 08.11.2026 setti aðeins hidden_at á 23 drög; 15 stóðu sýnileg þar til 11.11. Lestu hidden til baka eftir hverja falningu.
+  <br><sub>2026-11-11 · slokkvitaeki · Columbo 11.11.2026, mál #1426 · samthykktir</sub>
+- **Sala án stofnunar helst óskráð alla leið: Sótt ✓ (121) og Klára í Drög stofna engan viðskiptavin, audit_vernd_guard á solur skráir aðeins eldri röð (stöðvar ekkert), og reikningurinn prentar nafn eða „Viðskiptavinur" ásamt raun-kennitölunni.**
+  <br>Mælt 10.11.2026: SalaInvoice.renderFromSale á sölu með kt 110989-2889 og engan customer_id → „Viðskiptavinur 110989-2889" / „Ásgeir Prófari 110989-2889", aldrei 999999-9999. Greiðsluglugginn (07) segir „Án stofnunar — enginn viðskiptavinur verður stofnaður". Raunveruleg sala án stofnunar á lifandi e
+  <br><sub>2026-11-10 · slokkvitaeki · kóði + mæling án skrifa 10.11.2026 · claude-code</sub>
+- **Greitt síðar án viðskiptavinar er eðlilegt, ekki bilun (Agnar 10.11.2026): einstaklingur greiðir þegar hann sækir og getur ekki fengið sendan reikning — hann er „óskráður viðskiptavinur".**
+  <br>Drög (143) sýna grátt „Óskráður viðskiptavinur"; rauða merkið og kassaviðvörunin (sala_krafa_an_kunna, „KRÖFUNA er ekki hægt að senda") kvikna aðeins þegar greiðslumáti er reikningur án kennitölu. Samræmist reglunni „einstaklingar staðgreiða; kröfur aðeins á félög".
+  <br><sub>2026-11-10 · slokkvitaeki · Agnar 10.11.2026 · claude-code</sub>
+- **Afgreiðsla án stofnunar: „+ Afgreiðsla án stofnunar" í leit Sölu afgreiðir kennitölu ÁN þess að stofna viðskiptavin — salan ber raun-kt í customer_kt, engin röð verður til í customers_base/fyrirtaeki, og solur.an_stofnunar = true merkir ásetninginn.**
+  <br>Annars auto-stofnar pos.js checkout customers_base + fyrirtaeki fyrir HVERJA óþekkta 10 stafa kt (frá 09.09.2026). Sala með kt en án base er því ekki lengur alltaf bilun — lesa an_stofnunar fyrst. audit-solu-id undanskilur aðeins greitt_sidar + merki; v_gengid_inn_osott nær yfir merktar sölur. 7 sta
+  <br><sub>2026-11-10 · slokkvitaeki · kóði + mæling m. uppgerðum skrifum 10.11.2026 · claude-code</sub>
+- **Geymd drög eru KARFA, ekki sala: „Geyma sem drög" í greiðsluglugga Sölu vistar POS-körfuna í töfluna sala_geymd — ekkert R-númer er tekið og ekkert fer í solur, Bókhald, Kröfu yfirlit eða Payday.**
+  <br>js/patches/501-geymd-drog.js (GeymdDrog.vista/opna/eyda/endurheimta), 07 (takkinn), 143 (flokkurinn „Geymd drög" efst í Drög + chip hægra megin). „Opna í Sölu" hleður körfuna og merkir röðina deleted_at. Af hverju ekki solur-drög: status drog krefst greiðsluaðferðar og source verður að vera pos/sott
+  <br><sub>2026-11-10 · slokkvitaeki · kóði, prófað 10.11.2026 · claude-code</sub>
+- **1,42 m.kr. voru ALDREI KRAFIN: fra mars 2026 voru Stolpa-krofur stofnadar a 80% af reikningi + 295 kr krofugjald, a 89 olikum kennitolum. Maelt 08.11.2026: af 96 greiddum reikningum mars-mai fellur ENGINN a upphaed/1,24 (vsk-tilgatan) en 62 falla upp a kronu a upphaed*0,80+295. 295 er sama talan a 13.900 kr reikningi og 933.904 kr reikningi, svo thad er krofugjald en ekki hlutfall. Umskiptin eru ROFIN, ekki stigvaxandi: sept-feb voru 97-100% fullgreiddir og NULL a 80%-mynstrinu; fra mars snyst thad alveg vid. opid_upphaed er 0 a 91 af 96 svo Stolpi synir ekkert utistandandi — enginn mun bidja um thessi 20%. Og thetta helt afram EFTIR yfirtokuna 07.05.**
+  <br><sub>2026-11-08 · slokkvitaeki · claude-code · claude-code</sub>
+- **Spurningin 'er krafan send?' er svarad a ELLEFU stodum i kodanum (audit-ein-heimild-krofur fryst grunnlina). Af theim lesa FIMM Payday-spegilinn (166, 190, 368, 369, 420) og SEX ekki (142, 197, 386, 430, 489 Vinnusamantekt, brunaholf fjarmal-yfirlit). Reikningur sem var sendur og kreditfaerdur I PAYDAY ber hvorki credit_of ne dk_invoice_id i solur og litur thar ut eins og osendur — sex af 23 eru thannig (221.231 kr). Their sex geta thvi ekki sagt hverjar MA SENDA; su spurning a ad fara i v_krafa_ekki_send_adgerd (7 radir / 618.409 kr).**
+  <br><sub>2026-11-08 · slokkvitaeki · claude-code · claude-code</sub>
+- **v_kredit_an_endurgerdar (992.163 kr) er EKKI tapstala. Handlestur 07.11.2026: 670.658 kr eru reikningar sem voru endurgerdir, sendir OG greiddir. Syn missti thá af tveimur astaedum: endurgerdin var stofnud A UNDAN kreditinu (Grillvagninn R-000548 sama dag) eda a ANNARRI kennitolu sama vidskiptavinar. Nyr dalkur endurgerd_greidd sannar 7 radir / 461.664 kr sjalfvirkt. Eina opna talan er Prinsinn R-000310 20.190 kr og hun tharf NYJAN REIKNING, ekki krofu. Eclipse R-000727 1.211.117 var endurgerdur sem R-000940 og greiddur.**
+  <br><sub>2026-11-07 · slokkvitaeki · claude-code · claude-code</sub>
+- **audit-solu-id.cjs leitar ad osottum gengid-inn solum fra FASTRI dagsetningu 2026-09-01. Golfdagsetningin var sett svo sala eldist ekki ut ur verdinum, en hun gerir vordinn BLINDAN a allt eldra: 23 rodir alls, adeins 4 innan vaktar, 19 eldri (183.722 kr, elst 172 dagar) hafa aldrei sest. Syn v_gengid_inn_osott (dalkurinn innan_vaktar) synir hvort tveggja. OMAELT hvort thaer voru stadgreiddar og paid_at aldrei sett.**
+  <br><sub>2026-11-07 · slokkvitaeki · claude-code · claude-code</sub>
+- **v_krofu_forskodun er LEITARTAFLA, ekki listi: hún inniheldur status=void viljandi því patch 166 slær upp í hana per sölu eftir að hafa síað void burt. Sá sem telur hana sem lista fær 9 rauðar ábendingar þar sem 8 eru 'ógild sala'. Rétt mæling: where litur=rautt and status <> void — eftir stendur eitt raunverulegt mál.**
+  <br><sub>2026-11-07 · slokkvitaeki · claude-code · claude-code</sub>
+- **Söluborð (Sala) 04.11.2026, patch 497-sala-malmhausar.js: málmhausar Stálspjalds á Viðskiptavinur/Þjónusta/Vörur/Karfa (aðeins CSS, :has-valin, --s497-pad 16 tölva / 8 og 10 sími) + flokkasía efst í Þjónustu-spjaldinu (Allt · Hleðsla/Yfirferð/Áfylling/Önnur lesið úr heiti þjónustu, því allar þjónustur hafa vorur.flokkur='Þjónusta' · vöruflokkar úr vorur.flokkur). Síar með einu stílblaði (#_s497-sia) eftir data-id — pos.js og karfan ósnert; valið er tímabundið (breyta), ekkert skrifað. Settið frýs meðan leitað er (443 opnar Sjá aðrar vörur). BETA-merki 299 fjarlægt. Agnar: bíða með flokkalínur í flísaveggnum. Deploy cdd04695.**
+  <br>Gagnamál sem sást: 'Duft 9 kg. ABC Helðsla' og '3L léttvatn yfirferð' eru skráðar sem vörur í flokki Slökkvitæki.
+  <br><sub>2026-11-04 · slokkvitaeki · claude-code · claude-code</sub>
+- **Aðeins eitt R-númer er enn tvítekið í solur (04.11.2026): R-000528 (id 573, 59.520 kr og id 575, 39.680 kr), báðir greiddir í Payday (nr. 159 og 135). Kemur í stað C#87 sem segir fimm.**
+  <br>select num, count(*) from solur group by num having count(*)>1 → 1 röð. Ákvörðun um hvor heldur númerinu enn ósvöruð (sala-reikningar.md lærdómur 16.10 lið 12). payday_invoices_slokk.reference='R-000528' skilar tveimur Payday-reikningum.
+  <br><sub>2026-11-04 · slokkvitaeki · artifact: greining-04.11:04-sala-reikningar.inbox.json · greining-04</sub>
+- **Græni takkinn '✓ Klára heimsókn — búa til reikning' býr til nýja sölu í hvert sinn; vörnin á að vera sýnileg merking um að skýrsla og reikningur ársins séu þegar til auk blokkandi glugga þar sem annar reikningur krefst þess að skrifa 'NÝR' og ástæðu í krafa_note.** _(likely)_
+  <br>[decision; agents: sala-reikningar, sara-coworker, rukkari] Húsf. Stóragerði 20 var tvígreitt: R-000351 og R-000417, báðir 48.659 kr, báðir sendir og greiddir í júlí. Strandasel 9 var sama mynstur en kreditfært 07.08.
+  <br><sub>2026-11-04 · slokkvitaeki · artifact: session-uppskera 2026-10-28: lota 2b47ca79 2026-08-30 · claude-code</sub>
+- **Úttektarspjaldið á að hafa tvær stöður: enginn reikningur ársins gefur lifandi áætlun, en reikningur ársins til gefur staðreynd lesna úr solur (linur, upphaed_an_vsk, vsk_upphaed, samtals) og læsta.** _(likely)_
+  <br>[decision; agents: sala-reikningar, sara-coworker, framendi] Fornhagi 11-17: reikningur R-000845 upp á 170.346 varð 129.853 á skjá sekúndum síðar af því að valið núllstillist og spjaldið endurreiknaði. Valið (hök, þjónustuval, akstur) er geymt í localStorage slokk_trip_<fyrirtaekiId> og er…
+  <br><sub>2026-11-04 · slokkvitaeki · artifact: session-uppskera 2026-10-28: lota 2b47ca79 2026-08-30 · claude-code</sub>
+- **Uppruni sölu í solur.source er pos/sott = Búð/söluborð, uttekt = Ársskoðun, brunakerfi = Brunakerfis skoðun og slokkvikerfi = Slökkvikerfis skoðun.** _(likely)_
+  <br>[terminology; agents: sala-reikningar, rukkari] Agnar vill sjá sölur sundurliðaðar eftir þessum fjórum uppruna í Hreyfingarlista.
+  <br><sub>2026-11-04 · slokkvitaeki · artifact: session-uppskera 2026-10-28: lota 6db7868a 2026-10-10 · claude-code</sub>
+- **Söluborð 03.11.2026: (1) Aðeins vörur með vorur.krefst_verkbeidni=true fá verk á Verkstæði (pos.js og nú 142 addLine — áður merkti 142 allan flokkinn Þjónusta). 23 þjónustuliðir merktir (hleðsla/yfirferð/CO₂ áfylling); Yfirferð brunaslöngu/reykskynjara EKKI (unnið á staðnum). (2) Röðun flísa = vorur.rodun (10,20,30…), stillt með 'Raða' (496) eða í Vörur-glugganum. (3) Vörumyndir þjónustuliða eru eitt tákn per tegund í vorur.mynd (base64): Duft = id 6, CO₂ = id 39, Léttvatn = id 27. (4) 252 hægir á öllum MutationObserver niður í rAF — vakt sem verður að bregðast við fyrir málun notar window.__NativeMutationObserver.**
+  <br><sub>2026-11-03 · slokkvitaeki · claude-code · claude-code</sub>
+- **Verkspjald 430 (03.11.2026, a4796156): 'Bæta við tæki' á sölu-verki (R-NNN-Vn) stofnar nýja verkbeiðni -V(n+1) + TMP-raðnr. og setur verð þjónustunnar í verklidur.parts (121 rukkar það sem 'Ný tæki / aukalega'). Hleðsla|Yfirferð hnappar í opnu tæki breyta verklidur.service OG sölulínunni (ósend sala aðeins, regla 142 isUnsentFinal; %-afsláttur fylgir ef heil prósenta). Gildra: 121 leggur sölu-afsláttinn á sem FASTA kr-tölu nema reitnum sé breytt — parts/viðbót fá því engan afslátt sjálfkrafa.**
+  <br><sub>2026-11-03 · slokkvitaeki · claude-code · claude-code</sub>
+- **494 umferð 2 (02.11.2026): Vörur-dálkur körfunnar sýnir aðeins brunakerfisvörur (vörulínur verðlistans + flokkar 'Skynjarar og rafhlöður' / 'Vinna og akstur', VORU_FLOKKAR) og '+ Óskráð vara'. Lokin: 'Forskoða reikning' → 'Geyma sem drög' (status drog) eða 'Klára sölu' (status final + 233 saveForSale PDF, ósend krafa í Kröfu yfirliti). Gildra: flex-dálkur með overflow:auto kremur takka í 1,6 px nema flex:none.**
+  <br><sub>2026-11-02 · slokkvitaeki · claude-code · claude-code</sub>
+- **Viðbótarreikningur-karfa (494, 02.11.2026): tengillinn „Gera viðbótarreikning“ á Brunakerfis skoðun-spjaldinu (274) opnar körfu sem vistar BÚÐARSÖLU-drög í solur — source 'vidbot-brunakerfi', vidskiptategund 'bud', krafa_note byrjar á „Viðbót við brunakerfisskoðun <ár>“ (488 erVidbot þekkir forskeytið). Úttektarreikningur 291/273 ósnertur. Gildra: gikkurinn trg_vidskiptategund yfirskrifar vidskiptategund við INSERT eftir source (óþekkt → 'ovisst'), virðir UPDATE — 494 setur 'bud' með UPDATE á eftir. Confirm.show (z 100200) liggur undir yfirlagi sem er yfir app-króminu; 494 lyftir #_cfm-dialog.**
+  <br><sub>2026-11-02 · slokkvitaeki · claude-code · claude-code</sub>
+- **↩ Bakfæra (kreditreikningur, 26-credit-invoice afturkallaKrofuIPayday) afturkallar nú KRÖFUNA Í PAYDAY — aðeins FULL kredit og aðeins ógreidd krafa (hlutakredit hefði fellt niður 52.519 kr kröfu); mistakist það segir borðinn frá. „⊘ Afturkalla í Payday" (payday-push action cancel → CANCELLED + clearSaleInvoiced) er sér takki og lætur söluna detta aftur í Ósendar.**
+  <br>Lota d677398f 08.10.2026.
+  <br><sub>2026-10-16 · slokkvitaeki · afrit lotu d677398f · claude-code</sub>
+- **solur_status_check leyfir aðeins drog | final | void. 291 skrifaði draft svo „Stofna drög" undir brunakerfi virkaði ALDREI (0 raðir draft, 51 drog) — lestur á röngu gildi þegir og skilar tómu. Vörður tools/audit-solu-stada.cjs (neikvætt prófaður).**
+  <br>Lota d677398f 30.09.2026.
+  <br><sub>2026-10-16 · slokkvitaeki · afrit lotu d677398f · claude-code</sub>
+- **Regla Agnars 14.08.2026: „það má aldrei breyta dagsetningunni á eldri reikning svona" — endurprentun vistaðrar sölu prentar created_at (SalaInvoice féll áður á „í dag" ef engin dagsetning var send); sérdagsetning aðeins úr heimsóknarflæði.**
+  <br>Lota 9c26b335 14.08.2026 ~17:00.
+  <br><sub>2026-10-16 · slokkvitaeki · afrit lotu 9c26b335 · claude-code</sub>
+- **Trip-sync (227 TripCloudSync + AppSettings.inspection_trips) gallar 17.08.2026: (1) „Klára heimsókn" (165 clearTrip) skrifaði keep-reiti með setItem, ekki removeItem → legsteinn kviknaði aldrei og gömul heimsókn gekk aftur á hinum vélunum (lagað í 317 með removeItem-legstein); (2) 129 render() skrifaði computed við það eitt að OPNA fyrirtæki → vél sem bara horfði varð nýjasti skrifari (lagað 18.08: computed án _ts/skýs); (3) deep-merge (SQL jsonb_deep_merge OG client) EYÐIR ALDREI lyklum; hvert hak sendir allan ferðahlutinn, engin realtime-áskrift á app_settings → stöðnuð vél getur yfirskrifað — hönnunarverk #32 (dirty-field + realtime) OPIÐ. Bráðabirgða: ekki vinna í sama fyrirtæki á tveimur vélum.**
+  <br>Lota 9c26b335.
+  <br><sub>2026-10-16 · slokkvitaeki · afrit lotu 9c26b335 · claude-code</sub>
+- **vorur.krefst_verkbeidni (boolean, default false; 16 af 112 vörum true 13.08.2026 = hleðslur, yfirferð slökkvitækja, þrif) stýrir hvort Söluborð stofnar verkbeiðni + QR. Rótin var pos.js: hver lína með flokkur=Þjónusta varð verkbeiðni (~1292) + QR-gluggi (patch 106:338). Gátreitur pi-wb í vöruritli (patch 55), flaggið borið í línur í pos.js, 299, 87/352. „Yfirferð Reykskynjari" = false.**
+  <br>Lota „Equipment disappearing" 13.08.2026. Byrjunargjald er aldrei verk (15.10).
+  <br><sub>2026-10-16 · slokkvitaeki · afrit lotu 9c26b335 · claude-code</sub>
+- **Drög úr samþykktu vinnublaði = INSERT í solur (solur_set_num gefur R-númer, línur úr sara_yfirferd.linur + Akstur 3.600 + Skýrslugerð 5.600, source vinnublad, status final, greitt_med reikningur, krafa_sent_at null = Ósent) — en INSERT skráir ENGA heimsókn: tæki, skoðun og skýrsla verða til aðeins um viðmótið („Staðfesta lista" → „Vista / í vinnslu", EKKI „Klára heimsókn" sem býr til nýjan reikning). Innri texti fer í krafa_note; athugasemdir PRENTAST.**
+  <br>Leiðréttir #782 sem sagði öfugt um krafa_note/athugasemdir. 12.10.2026: Suðurlandsbraut 30 (R-001111) og Tjarnarból 2 (R-001114) stóðu með reikning en óskráða heimsókn. 0 kr í SARA-línu = óverðlagt, ekki ókeypis (Duft 6 kg hleðsla 6.782 kr sleppt).
+  <br><sub>2026-10-16 · slokkvitaeki · spjall 12.10 + uppgjör lota 16.10 · claude-code</sub>
+- **Hreyfingarlisti (167) Ógreitt = Kröfu yfirlit (reikningur, ógreitt, ekki void, ekki kreditfært) + Til að rukka (final greitt_sidar) + drög sem bíða í afgreiðslu (verkbeiðni ready, engin á verkstæði — sama regla og Drög 143, ALLAR verkbeiðnir líka þær sem heita eins og salan). Áður taldist öll ógreidd reikningur/greitt_sidar sala: 6.955.840 kr 05.10.2026, rétt 2.348.149. Sölur/Nettó telja enn drög + bakfært (~2 m) — opin spurning til Agnars.**
+  <br>commits 39a519d3, 6d1fd945 (05.10.2026)
+  <br><sub>2026-10-07 · slokkvitaeki · claude-code · claude-code</sub>
+- **Slökkvikerfisreikningur (05.10.2026): 386 býr til reikning úr lokinni slökkvikerfisskoðun eins og 165 Ársskoðun — solur final, source/vidskiptategund 'slokkvikerfi', skoðun.sala_id+reikningur_at tengja. Kröfu yfirlit (166) og payday-push festa AÐEINS slökkvikerfisskýrsluna (skoðun.sala_id→doc_id) á slíka kröfu, aldrei slökkvitækjaskýrslu staðarins. 187/190 telja hann ekki sem slökkvitækjaúttekt. Vörður: tools/audit-slokkvikerfi-reikningur.cjs.**
+  <br><sub>2026-10-05 · slokkvitaeki · claude-code · claude-code</sub>
+- _…og 23 til viðbótar í töflunni._
+
 ### skjol
 
 - **Dauður tengill án skráar er ekki skjal: 181 slík lína fór 23.12.2026 heil í customer_documents_daudir og hvarf úr customer_documents (Agnar: betra að henda þeim út svo sjáist hvað vantar).**
@@ -366,116 +476,6 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
   <br>Hreinsað 21.08.2026: 30 af 33 voru úttektarskýrslur, allar með raunverulegt skjal, dreifðar á 32 starfsstöðvar. Dæmi: skýrsla Urðarhvarfs 4 2025 (#366) benti á #528 sem er „Pure Deli" á allt öðrum base. REGLA: dup_of má aðeins hafa gildi þegar is_duplicate=true. Eftirlit: select count(*) from custom
   <br><sub>2026-08-21 · slokkvitaeki · sql · cowork</sub>
 - _…og 23 til viðbótar í töflunni._
-
-### solur
-
-- **Fjórar kreditnótur nefna tvær ólíkar sölur (credit_of og kredit_a stangast á): K2606002, R-000779, K2606001, R-000174. Hvorug heimildin er sjálfkrafa rétt; Payday sker úr**
-  <br>Mælt 24.12.2026. Að láta credit_of ráða hefði endurvakið sölu sem Payday felldi. v_solur_lifandi telur því báðar bakfærðar áfram; aðeins ógild kreditnóta hætti að fella sölu.
-  <br><sub>2026-12-24 · slokkvitaeki · sql · claude-code</sub>
-- **„Setja í reikning“ í greiðsluglugga Sölu SENDIR kröfuna í Payday strax (krafa_sent_at + dk_invoice_id, Payday status SENT) — salan stendur ekki ósend í Kröfuyfirliti.**
-  <br>Mælt 23.12.2026: geymd drög (sala_geymd) opnuð í Sölu → ÁFRAM → „Setja í reikning“ gaf R-001678/R-001679 SENT í Payday innan 10 s. Til að skilja reikning eftir ÓSENDAN má ekki fara þessa leið; söluborðið setur líka vidskiptategund=uttekt og starfsmadur=Kassi.
-  <br><sub>2026-12-23 · slokkvitaeki · sql · claude-code</sub>
-- **solur.customer_base_id er id í customers_base, EKKI fyrirtaeki.id — tenging solur við fyrirtaeki á customer_base_id = fyrirtaeki.id gefur rangar sölur hjá öðrum félögum.**
-  <br>Kostaði rangan samanburð 23.12.2026 (Skipholt 50d): fid 222/399/244/1233 lentu á sölum Bílaklæðningar, CampEasy, Sáningar og Istanbul Market (477.106 kr ofmat í 2026-heild af sölum, 502.593 með EA Law-afriti). Tengdu solur við fyrirtæki á customer_kt eða fyrirtaeki.customer_base_id, og staðfestu all
-  <br><sub>2026-12-23 · slokkvitaeki · sql · claude-code</sub>
-- **Binni Firestarter v2 (04.12.2026): vinnudrög útkalla í töflunni utkall_drog (548 Gera reikning). Drög fá ekkert R-númer fyrr en „Búa til reikningsdrög"; þá er solur_id skrifað og drögin læsast. Einfalt borð Binna er patch 551 (550 = þjónustusamningar, önnur lota) (aðeins Dagskrá + Checklisti 3, aðeins þegar Binni sjálfur er innskráður og í Mitt-ham).**
-  <br>utkall_drog: RLS aðeins starfsfólk (Admin/Starfsmaður/Afgreiðsla), mjúk eyðing deleted_at, bjartsýn samtímavörn með .eq(updated_at). Myndir í geymslu vasinn undir utkall-drog/<id>/; „Mynd af nótu" fer líka í vasinn-töfluna (Vasinn.setja, 491) svo innkaupabókarinn les hana. nytt (jsonb) = fyrirtæki s
-  <br><sub>2026-12-04 · slokkvitaeki · lota 04.12.2026 (binni-v2) · claude-code</sub>
-- **Binni Firestarter (04.12.2026): app 'binni' í 261 á /app/binni/ (manifest-binni.json). Síðan Gera reikning er patch 548 með view-lykil gera-rukkun — EKKI gera-reikning, því 00-legacy wireNav rænir öllum nav-lyklum sem passa /Reikning/i og opnar gamla Reikningar-glugganum. Útkall/búðarsala búa til solur-drög (status drog) með source 'utkall-<kerfi>' eða 'pos'; útkall fær vidskiptategund 'bud' (gikkur set_vidskiptategund, sql/2026-12-04_utkall_er_sala.sql) svo það telst SALA, aldrei ársskoðun.**
-  <br>Af hverju bud: 'ovisst' lesa 187/199/190/auto_pair sem slökkvitækjaúttekt ársins; kerfistegund (brunakerfi, vatnsudakerfi) lesa 388/gatt.cjs sem ársreikning kerfisins. 549 = Úðakerfis-/Stigleiðsluþjónusta (view kerfi-vatnsudakerfi / kerfi-stigleidsla, les v_thjonusta_stada). 333 BYRJUN fær gera-rukk
-  <br><sub>2026-12-04 · slokkvitaeki · claude-code · claude-code</sub>
-- **Ný reikningstegund (vidskiptategund) þarf að fara á SEX staði utan kóðalistanna: v_solur_uttektarreikningar (157), paraleit 187 loadPairs (.in listi eins og 153), gatt/portal.js INV_TEG, gatt.cjs TEG_L, v_thjonusta_stada og v_stadur_stada.**
-  <br>02.12.2026: stigleidsla bættist við. Netvörður fann fjögur göt eftir að 12 kóðalistar voru uppfærðir. uttekt_reikningur_facts er fyllt handvirkt (síðast 07.09.2026), engin kveikja — sala lendir ekki þar sjálfkrafa. Tekjuliðir (_tekjulidir.cjs, _unnid-sl.cjs) þekkja stigleidsla ekki enn.
-  <br><sub>2026-12-02 · slokkvitaeki · sql + kóði · claude-code</sub>
-- **FALSKT VIÐVÖRUNARMERKI — TELDU ALDREI DRÖG SEM ÓRUKKAÐA SÖLU: status='drog' ER NORMAL ENDASTAÐA fyrir kassasölu með greitt_med='greitt_sidar'. Mælt 21.11.2026: 71 röð í solur eru drög+greitt_sidar+paid_at NULL, samtals 812.486 kr frá 19.05.2026 — og það er EKKI tekjuleki. Einu greitt_sidar-raðirnar sem eru ekki drög eru 'void' eða 'final' með NEGATÍFRI upphæð (kreditnótur/bakfærslur); enginn 'final'-farvegur með plúsupphæð er til fyrir greitt_sidar. paid_at er auk þess NULL á 94 af 98 greitt_sidar-sölum, svo paid_at er einfaldlega ekki fyllt út fyrir þennan greiðslumáta.**
-  <br>Mælt 21.11.2026 í sjálfvirku heilsu-sópuninni með publishable-lykli (count=exact): solur status=drog 73, greitt_med=greitt_sidar 98, greitt_sidar+paid_at NULL 94, drog+greitt_sidar+paid_at NULL 71 (812.486 kr). Sannreyning á mótdæminu: allar 15 nýjustu greitt_sidar-raðir með status<>'drog' eru void 
-  <br><sub>2026-11-21 · slokkvitaeki · sql · claude-code</sub>
-- **Sótt/Verkspjald 17.11.2026 (b1fb92db): (1) GREIDD eða send sala stöðvar EKKI þjónustuskiptin í Verkspjaldinu (430) — verklidur.service breytist, reikningurinn og verkbeidnir.verd standa, tilkynningin segir frá. Áður hafnaði rofinn öllu og þar sem flestar Sótt-sölur eru greiddar með korti virkaði hann nánast hvergi. (2) Afsláttur á STÖKU LÍNU í Sótt (121) undir 'Verð á seldum tækjum': %-reitur sem skrifar í line.discount_pct — calcTotals og finalizePickup lásu hann þegar, finalize bakar hann í verðið með '· −N% afsl.'. Afslátturinn neðst reiknast áfram ofan á heildina. GILDRA: þemað málar reiti/texta með !important yfir inline-stíl — gulur litur á virkum afslætti þurfti klasa í stílblaði (sama og _pkc-thj).**
-  <br><sub>2026-11-17 · slokkvitaeki · claude-code · claude-code</sub>
-- **Verkspjald (430) 17.11.2026 (378b32f): hver tækjaröð ber hak + rofa Yfirferð | Hleðsla | Ónýtt (án þess að opna tækið); smellur merkir tækið Tilbúið með þeirri þjónustu (verð fylgir um 518 ThjSkipti), smellur á valið tekur merkinguna af á verkstæði. Efst í Tækjum: velja öll, hópaðgerðir fyrir hökuð tæki, Eyða og + Tæki. EYÐING tækis á ÓSENDRI sölu tekur línu þess af reikningnum og geymir hana á tækinu (verklidur.parts) — endurheimt tæki ber verðið aftur í afhendinguna (121 rukkar parts); áður stóð línan eftir. Farin sala breytist ekki. Gildra í prófi: Uppgerd.blandad les sölu af þjóni, svo skilyrt vistun (lestur til baka) fellur nema solur sé höfð í minni ofan á uppgerðina.**
-  <br><sub>2026-11-17 · slokkvitaeki · claude-code · claude-code</sub>
-- **Sótt/afhending (121) 17.11.2026: hvert tæki ber rofa Yfirferð | Hleðsla | Ónýtt (eins og í Ársskoðun). Skipting færir sölulínuna (eða viðbótina, hafi tækinu verið bætt við á verkstæði) og vistast við 'Klára sölu og afhenda': verklidur.service + lína 'Þjónustu breytt við afhendingu' í athugasemd sölunnar. Ónýtt = hak af = ekki rukkað, og dregur SÍNA línu frá (áður magnmestu línuna). Sala komin í Payday: aðeins tækið og athugasemdin breytast. Pörun tæki ↔ þjónustuvara ↔ sölulína er í js/patches/518-thj-skipti.js (ThjSkipti) eftir tegund + stærð + þjónustu, EKKI heiti — vörulistinn skrifar 'Léttvatnstækis 6L. hleðsla' / 'Léttvatnstæki 6L. yfirferð' / 'CO₂ 5 kg. yfirferd'. Verkspjaldið (430) notar sömu pörun.**
-  <br><sub>2026-11-17 · slokkvitaeki · claude-code · claude-code</sub>
-- **4 kreditnótur í solur vísa á BAKFÆRÐA (void) sölu, samtals −372.711 kr án VSK (R-000097, R-000572, R-000667, R-001108). Tekjureglan telur þær ekki, annars dregst sama salan frá tvisvar.**
-  <br>R-000096 (upprunasala R-000097) ber upphæð 0 en kreditnótan −260.751. Gagnavilla — bókari ákveður; ekki leiðrétt.
-  <br><sub>2026-11-17 · slokkvitaeki · lota 4 Powerplan, SQL 17.11.2026 · claude-code</sub>
-- **Kútur sem bætt er við sölu í söluritlinum (142) fær nú eigið verk: verkLinurTilStofnunar stofnar verk fyrir hverja nýja tækjalínu (_ny) með síma og sóttmáta systurverks.**
-  <br>Lagað 16.11.2026 (53adc900). Áður fengu línur sem bættust við eftir stofnun sölu ekkert verk og týndust á verkstæðinu. Próf: tools/test-sala-ritill-verk.cjs. linurTilVistunar hreinsar _ny áður en vistað er.
-  <br><sub>2026-11-16 · slokkvitaeki · kóði · claude-code</sub>
-- **Að fela sölu í gagnagrunni krefst hidden=true — hidden_at eitt og sér felur ekkert; viðmótið (143, 193, 197) les hidden.**
-  <br>Mál #1426: framkvæmdin 08.11.2026 setti aðeins hidden_at á 23 drög; 15 stóðu sýnileg þar til 11.11. Lestu hidden til baka eftir hverja falningu.
-  <br><sub>2026-11-11 · slokkvitaeki · Columbo 11.11.2026, mál #1426 · samthykktir</sub>
-- **Sala án stofnunar helst óskráð alla leið: Sótt ✓ (121) og Klára í Drög stofna engan viðskiptavin, audit_vernd_guard á solur skráir aðeins eldri röð (stöðvar ekkert), og reikningurinn prentar nafn eða „Viðskiptavinur" ásamt raun-kennitölunni.**
-  <br>Mælt 10.11.2026: SalaInvoice.renderFromSale á sölu með kt 110989-2889 og engan customer_id → „Viðskiptavinur 110989-2889" / „Ásgeir Prófari 110989-2889", aldrei 999999-9999. Greiðsluglugginn (07) segir „Án stofnunar — enginn viðskiptavinur verður stofnaður". Raunveruleg sala án stofnunar á lifandi e
-  <br><sub>2026-11-10 · slokkvitaeki · kóði + mæling án skrifa 10.11.2026 · claude-code</sub>
-- **Greitt síðar án viðskiptavinar er eðlilegt, ekki bilun (Agnar 10.11.2026): einstaklingur greiðir þegar hann sækir og getur ekki fengið sendan reikning — hann er „óskráður viðskiptavinur".**
-  <br>Drög (143) sýna grátt „Óskráður viðskiptavinur"; rauða merkið og kassaviðvörunin (sala_krafa_an_kunna, „KRÖFUNA er ekki hægt að senda") kvikna aðeins þegar greiðslumáti er reikningur án kennitölu. Samræmist reglunni „einstaklingar staðgreiða; kröfur aðeins á félög".
-  <br><sub>2026-11-10 · slokkvitaeki · Agnar 10.11.2026 · claude-code</sub>
-- **Afgreiðsla án stofnunar: „+ Afgreiðsla án stofnunar" í leit Sölu afgreiðir kennitölu ÁN þess að stofna viðskiptavin — salan ber raun-kt í customer_kt, engin röð verður til í customers_base/fyrirtaeki, og solur.an_stofnunar = true merkir ásetninginn.**
-  <br>Annars auto-stofnar pos.js checkout customers_base + fyrirtaeki fyrir HVERJA óþekkta 10 stafa kt (frá 09.09.2026). Sala með kt en án base er því ekki lengur alltaf bilun — lesa an_stofnunar fyrst. audit-solu-id undanskilur aðeins greitt_sidar + merki; v_gengid_inn_osott nær yfir merktar sölur. 7 sta
-  <br><sub>2026-11-10 · slokkvitaeki · kóði + mæling m. uppgerðum skrifum 10.11.2026 · claude-code</sub>
-- **Geymd drög eru KARFA, ekki sala: „Geyma sem drög" í greiðsluglugga Sölu vistar POS-körfuna í töfluna sala_geymd — ekkert R-númer er tekið og ekkert fer í solur, Bókhald, Kröfu yfirlit eða Payday.**
-  <br>js/patches/501-geymd-drog.js (GeymdDrog.vista/opna/eyda/endurheimta), 07 (takkinn), 143 (flokkurinn „Geymd drög" efst í Drög + chip hægra megin). „Opna í Sölu" hleður körfuna og merkir röðina deleted_at. Af hverju ekki solur-drög: status drog krefst greiðsluaðferðar og source verður að vera pos/sott
-  <br><sub>2026-11-10 · slokkvitaeki · kóði, prófað 10.11.2026 · claude-code</sub>
-- **1,42 m.kr. voru ALDREI KRAFIN: fra mars 2026 voru Stolpa-krofur stofnadar a 80% af reikningi + 295 kr krofugjald, a 89 olikum kennitolum. Maelt 08.11.2026: af 96 greiddum reikningum mars-mai fellur ENGINN a upphaed/1,24 (vsk-tilgatan) en 62 falla upp a kronu a upphaed*0,80+295. 295 er sama talan a 13.900 kr reikningi og 933.904 kr reikningi, svo thad er krofugjald en ekki hlutfall. Umskiptin eru ROFIN, ekki stigvaxandi: sept-feb voru 97-100% fullgreiddir og NULL a 80%-mynstrinu; fra mars snyst thad alveg vid. opid_upphaed er 0 a 91 af 96 svo Stolpi synir ekkert utistandandi — enginn mun bidja um thessi 20%. Og thetta helt afram EFTIR yfirtokuna 07.05.**
-  <br><sub>2026-11-08 · slokkvitaeki · claude-code · claude-code</sub>
-- **Spurningin 'er krafan send?' er svarad a ELLEFU stodum i kodanum (audit-ein-heimild-krofur fryst grunnlina). Af theim lesa FIMM Payday-spegilinn (166, 190, 368, 369, 420) og SEX ekki (142, 197, 386, 430, 489 Vinnusamantekt, brunaholf fjarmal-yfirlit). Reikningur sem var sendur og kreditfaerdur I PAYDAY ber hvorki credit_of ne dk_invoice_id i solur og litur thar ut eins og osendur — sex af 23 eru thannig (221.231 kr). Their sex geta thvi ekki sagt hverjar MA SENDA; su spurning a ad fara i v_krafa_ekki_send_adgerd (7 radir / 618.409 kr).**
-  <br><sub>2026-11-08 · slokkvitaeki · claude-code · claude-code</sub>
-- **v_kredit_an_endurgerdar (992.163 kr) er EKKI tapstala. Handlestur 07.11.2026: 670.658 kr eru reikningar sem voru endurgerdir, sendir OG greiddir. Syn missti thá af tveimur astaedum: endurgerdin var stofnud A UNDAN kreditinu (Grillvagninn R-000548 sama dag) eda a ANNARRI kennitolu sama vidskiptavinar. Nyr dalkur endurgerd_greidd sannar 7 radir / 461.664 kr sjalfvirkt. Eina opna talan er Prinsinn R-000310 20.190 kr og hun tharf NYJAN REIKNING, ekki krofu. Eclipse R-000727 1.211.117 var endurgerdur sem R-000940 og greiddur.**
-  <br><sub>2026-11-07 · slokkvitaeki · claude-code · claude-code</sub>
-- **audit-solu-id.cjs leitar ad osottum gengid-inn solum fra FASTRI dagsetningu 2026-09-01. Golfdagsetningin var sett svo sala eldist ekki ut ur verdinum, en hun gerir vordinn BLINDAN a allt eldra: 23 rodir alls, adeins 4 innan vaktar, 19 eldri (183.722 kr, elst 172 dagar) hafa aldrei sest. Syn v_gengid_inn_osott (dalkurinn innan_vaktar) synir hvort tveggja. OMAELT hvort thaer voru stadgreiddar og paid_at aldrei sett.**
-  <br><sub>2026-11-07 · slokkvitaeki · claude-code · claude-code</sub>
-- **v_krofu_forskodun er LEITARTAFLA, ekki listi: hún inniheldur status=void viljandi því patch 166 slær upp í hana per sölu eftir að hafa síað void burt. Sá sem telur hana sem lista fær 9 rauðar ábendingar þar sem 8 eru 'ógild sala'. Rétt mæling: where litur=rautt and status <> void — eftir stendur eitt raunverulegt mál.**
-  <br><sub>2026-11-07 · slokkvitaeki · claude-code · claude-code</sub>
-- **Söluborð (Sala) 04.11.2026, patch 497-sala-malmhausar.js: málmhausar Stálspjalds á Viðskiptavinur/Þjónusta/Vörur/Karfa (aðeins CSS, :has-valin, --s497-pad 16 tölva / 8 og 10 sími) + flokkasía efst í Þjónustu-spjaldinu (Allt · Hleðsla/Yfirferð/Áfylling/Önnur lesið úr heiti þjónustu, því allar þjónustur hafa vorur.flokkur='Þjónusta' · vöruflokkar úr vorur.flokkur). Síar með einu stílblaði (#_s497-sia) eftir data-id — pos.js og karfan ósnert; valið er tímabundið (breyta), ekkert skrifað. Settið frýs meðan leitað er (443 opnar Sjá aðrar vörur). BETA-merki 299 fjarlægt. Agnar: bíða með flokkalínur í flísaveggnum. Deploy cdd04695.**
-  <br>Gagnamál sem sást: 'Duft 9 kg. ABC Helðsla' og '3L léttvatn yfirferð' eru skráðar sem vörur í flokki Slökkvitæki.
-  <br><sub>2026-11-04 · slokkvitaeki · claude-code · claude-code</sub>
-- **Aðeins eitt R-númer er enn tvítekið í solur (04.11.2026): R-000528 (id 573, 59.520 kr og id 575, 39.680 kr), báðir greiddir í Payday (nr. 159 og 135). Kemur í stað C#87 sem segir fimm.**
-  <br>select num, count(*) from solur group by num having count(*)>1 → 1 röð. Ákvörðun um hvor heldur númerinu enn ósvöruð (sala-reikningar.md lærdómur 16.10 lið 12). payday_invoices_slokk.reference='R-000528' skilar tveimur Payday-reikningum.
-  <br><sub>2026-11-04 · slokkvitaeki · artifact: greining-04.11:04-sala-reikningar.inbox.json · greining-04</sub>
-- **Græni takkinn '✓ Klára heimsókn — búa til reikning' býr til nýja sölu í hvert sinn; vörnin á að vera sýnileg merking um að skýrsla og reikningur ársins séu þegar til auk blokkandi glugga þar sem annar reikningur krefst þess að skrifa 'NÝR' og ástæðu í krafa_note.** _(likely)_
-  <br>[decision; agents: sala-reikningar, sara-coworker, rukkari] Húsf. Stóragerði 20 var tvígreitt: R-000351 og R-000417, báðir 48.659 kr, báðir sendir og greiddir í júlí. Strandasel 9 var sama mynstur en kreditfært 07.08.
-  <br><sub>2026-11-04 · slokkvitaeki · artifact: session-uppskera 2026-10-28: lota 2b47ca79 2026-08-30 · claude-code</sub>
-- **Úttektarspjaldið á að hafa tvær stöður: enginn reikningur ársins gefur lifandi áætlun, en reikningur ársins til gefur staðreynd lesna úr solur (linur, upphaed_an_vsk, vsk_upphaed, samtals) og læsta.** _(likely)_
-  <br>[decision; agents: sala-reikningar, sara-coworker, framendi] Fornhagi 11-17: reikningur R-000845 upp á 170.346 varð 129.853 á skjá sekúndum síðar af því að valið núllstillist og spjaldið endurreiknaði. Valið (hök, þjónustuval, akstur) er geymt í localStorage slokk_trip_<fyrirtaekiId> og er…
-  <br><sub>2026-11-04 · slokkvitaeki · artifact: session-uppskera 2026-10-28: lota 2b47ca79 2026-08-30 · claude-code</sub>
-- **Uppruni sölu í solur.source er pos/sott = Búð/söluborð, uttekt = Ársskoðun, brunakerfi = Brunakerfis skoðun og slokkvikerfi = Slökkvikerfis skoðun.** _(likely)_
-  <br>[terminology; agents: sala-reikningar, rukkari] Agnar vill sjá sölur sundurliðaðar eftir þessum fjórum uppruna í Hreyfingarlista.
-  <br><sub>2026-11-04 · slokkvitaeki · artifact: session-uppskera 2026-10-28: lota 6db7868a 2026-10-10 · claude-code</sub>
-- **Söluborð 03.11.2026: (1) Aðeins vörur með vorur.krefst_verkbeidni=true fá verk á Verkstæði (pos.js og nú 142 addLine — áður merkti 142 allan flokkinn Þjónusta). 23 þjónustuliðir merktir (hleðsla/yfirferð/CO₂ áfylling); Yfirferð brunaslöngu/reykskynjara EKKI (unnið á staðnum). (2) Röðun flísa = vorur.rodun (10,20,30…), stillt með 'Raða' (496) eða í Vörur-glugganum. (3) Vörumyndir þjónustuliða eru eitt tákn per tegund í vorur.mynd (base64): Duft = id 6, CO₂ = id 39, Léttvatn = id 27. (4) 252 hægir á öllum MutationObserver niður í rAF — vakt sem verður að bregðast við fyrir málun notar window.__NativeMutationObserver.**
-  <br><sub>2026-11-03 · slokkvitaeki · claude-code · claude-code</sub>
-- **Verkspjald 430 (03.11.2026, a4796156): 'Bæta við tæki' á sölu-verki (R-NNN-Vn) stofnar nýja verkbeiðni -V(n+1) + TMP-raðnr. og setur verð þjónustunnar í verklidur.parts (121 rukkar það sem 'Ný tæki / aukalega'). Hleðsla|Yfirferð hnappar í opnu tæki breyta verklidur.service OG sölulínunni (ósend sala aðeins, regla 142 isUnsentFinal; %-afsláttur fylgir ef heil prósenta). Gildra: 121 leggur sölu-afsláttinn á sem FASTA kr-tölu nema reitnum sé breytt — parts/viðbót fá því engan afslátt sjálfkrafa.**
-  <br><sub>2026-11-03 · slokkvitaeki · claude-code · claude-code</sub>
-- **494 umferð 2 (02.11.2026): Vörur-dálkur körfunnar sýnir aðeins brunakerfisvörur (vörulínur verðlistans + flokkar 'Skynjarar og rafhlöður' / 'Vinna og akstur', VORU_FLOKKAR) og '+ Óskráð vara'. Lokin: 'Forskoða reikning' → 'Geyma sem drög' (status drog) eða 'Klára sölu' (status final + 233 saveForSale PDF, ósend krafa í Kröfu yfirliti). Gildra: flex-dálkur með overflow:auto kremur takka í 1,6 px nema flex:none.**
-  <br><sub>2026-11-02 · slokkvitaeki · claude-code · claude-code</sub>
-- **Viðbótarreikningur-karfa (494, 02.11.2026): tengillinn „Gera viðbótarreikning“ á Brunakerfis skoðun-spjaldinu (274) opnar körfu sem vistar BÚÐARSÖLU-drög í solur — source 'vidbot-brunakerfi', vidskiptategund 'bud', krafa_note byrjar á „Viðbót við brunakerfisskoðun <ár>“ (488 erVidbot þekkir forskeytið). Úttektarreikningur 291/273 ósnertur. Gildra: gikkurinn trg_vidskiptategund yfirskrifar vidskiptategund við INSERT eftir source (óþekkt → 'ovisst'), virðir UPDATE — 494 setur 'bud' með UPDATE á eftir. Confirm.show (z 100200) liggur undir yfirlagi sem er yfir app-króminu; 494 lyftir #_cfm-dialog.**
-  <br><sub>2026-11-02 · slokkvitaeki · claude-code · claude-code</sub>
-- **↩ Bakfæra (kreditreikningur, 26-credit-invoice afturkallaKrofuIPayday) afturkallar nú KRÖFUNA Í PAYDAY — aðeins FULL kredit og aðeins ógreidd krafa (hlutakredit hefði fellt niður 52.519 kr kröfu); mistakist það segir borðinn frá. „⊘ Afturkalla í Payday" (payday-push action cancel → CANCELLED + clearSaleInvoiced) er sér takki og lætur söluna detta aftur í Ósendar.**
-  <br>Lota d677398f 08.10.2026.
-  <br><sub>2026-10-16 · slokkvitaeki · afrit lotu d677398f · claude-code</sub>
-- **solur_status_check leyfir aðeins drog | final | void. 291 skrifaði draft svo „Stofna drög" undir brunakerfi virkaði ALDREI (0 raðir draft, 51 drog) — lestur á röngu gildi þegir og skilar tómu. Vörður tools/audit-solu-stada.cjs (neikvætt prófaður).**
-  <br>Lota d677398f 30.09.2026.
-  <br><sub>2026-10-16 · slokkvitaeki · afrit lotu d677398f · claude-code</sub>
-- **Regla Agnars 14.08.2026: „það má aldrei breyta dagsetningunni á eldri reikning svona" — endurprentun vistaðrar sölu prentar created_at (SalaInvoice féll áður á „í dag" ef engin dagsetning var send); sérdagsetning aðeins úr heimsóknarflæði.**
-  <br>Lota 9c26b335 14.08.2026 ~17:00.
-  <br><sub>2026-10-16 · slokkvitaeki · afrit lotu 9c26b335 · claude-code</sub>
-- **Trip-sync (227 TripCloudSync + AppSettings.inspection_trips) gallar 17.08.2026: (1) „Klára heimsókn" (165 clearTrip) skrifaði keep-reiti með setItem, ekki removeItem → legsteinn kviknaði aldrei og gömul heimsókn gekk aftur á hinum vélunum (lagað í 317 með removeItem-legstein); (2) 129 render() skrifaði computed við það eitt að OPNA fyrirtæki → vél sem bara horfði varð nýjasti skrifari (lagað 18.08: computed án _ts/skýs); (3) deep-merge (SQL jsonb_deep_merge OG client) EYÐIR ALDREI lyklum; hvert hak sendir allan ferðahlutinn, engin realtime-áskrift á app_settings → stöðnuð vél getur yfirskrifað — hönnunarverk #32 (dirty-field + realtime) OPIÐ. Bráðabirgða: ekki vinna í sama fyrirtæki á tveimur vélum.**
-  <br>Lota 9c26b335.
-  <br><sub>2026-10-16 · slokkvitaeki · afrit lotu 9c26b335 · claude-code</sub>
-- **vorur.krefst_verkbeidni (boolean, default false; 16 af 112 vörum true 13.08.2026 = hleðslur, yfirferð slökkvitækja, þrif) stýrir hvort Söluborð stofnar verkbeiðni + QR. Rótin var pos.js: hver lína með flokkur=Þjónusta varð verkbeiðni (~1292) + QR-gluggi (patch 106:338). Gátreitur pi-wb í vöruritli (patch 55), flaggið borið í línur í pos.js, 299, 87/352. „Yfirferð Reykskynjari" = false.**
-  <br>Lota „Equipment disappearing" 13.08.2026. Byrjunargjald er aldrei verk (15.10).
-  <br><sub>2026-10-16 · slokkvitaeki · afrit lotu 9c26b335 · claude-code</sub>
-- **Drög úr samþykktu vinnublaði = INSERT í solur (solur_set_num gefur R-númer, línur úr sara_yfirferd.linur + Akstur 3.600 + Skýrslugerð 5.600, source vinnublad, status final, greitt_med reikningur, krafa_sent_at null = Ósent) — en INSERT skráir ENGA heimsókn: tæki, skoðun og skýrsla verða til aðeins um viðmótið („Staðfesta lista" → „Vista / í vinnslu", EKKI „Klára heimsókn" sem býr til nýjan reikning). Innri texti fer í krafa_note; athugasemdir PRENTAST.**
-  <br>Leiðréttir #782 sem sagði öfugt um krafa_note/athugasemdir. 12.10.2026: Suðurlandsbraut 30 (R-001111) og Tjarnarból 2 (R-001114) stóðu með reikning en óskráða heimsókn. 0 kr í SARA-línu = óverðlagt, ekki ókeypis (Duft 6 kg hleðsla 6.782 kr sleppt).
-  <br><sub>2026-10-16 · slokkvitaeki · spjall 12.10 + uppgjör lota 16.10 · claude-code</sub>
-- **Hreyfingarlisti (167) Ógreitt = Kröfu yfirlit (reikningur, ógreitt, ekki void, ekki kreditfært) + Til að rukka (final greitt_sidar) + drög sem bíða í afgreiðslu (verkbeiðni ready, engin á verkstæði — sama regla og Drög 143, ALLAR verkbeiðnir líka þær sem heita eins og salan). Áður taldist öll ógreidd reikningur/greitt_sidar sala: 6.955.840 kr 05.10.2026, rétt 2.348.149. Sölur/Nettó telja enn drög + bakfært (~2 m) — opin spurning til Agnars.**
-  <br>commits 39a519d3, 6d1fd945 (05.10.2026)
-  <br><sub>2026-10-07 · slokkvitaeki · claude-code · claude-code</sub>
-- **Slökkvikerfisreikningur (05.10.2026): 386 býr til reikning úr lokinni slökkvikerfisskoðun eins og 165 Ársskoðun — solur final, source/vidskiptategund 'slokkvikerfi', skoðun.sala_id+reikningur_at tengja. Kröfu yfirlit (166) og payday-push festa AÐEINS slökkvikerfisskýrsluna (skoðun.sala_id→doc_id) á slíka kröfu, aldrei slökkvitækjaskýrslu staðarins. 187/190 telja hann ekki sem slökkvitækjaúttekt. Vörður: tools/audit-slokkvikerfi-reikningur.cjs.**
-  <br><sub>2026-10-05 · slokkvitaeki · claude-code · claude-code</sub>
-- **CO₂-áfyllingar fyrir fólk án kennitölu eru skráðar sem drög með „greitt síðar" og kt 999999-9999 og greiðast yfirleitt með korti við afhendingu (dæmi: Ármann R-000953). audit-solu-id verður rauður á meðan þær bíða; mál #1076 (R-000972) og #1077 (R-000957) spyrja Agnar 21.09.2026 hvort vörðurinn eigi að undanskilja slík drög.**
-  <br><sub>2026-09-21 · slokkvitaeki · claude-code · claude-code</sub>
-- _…og 22 til viðbótar í töflunni._
 
 ### teikningar
 
@@ -3362,6 +3362,34 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
   <br>Sjá verd.md: brunaslanga verður að hafa stærð (30/25/20 m). Þrjú tæki hjá Hagstáli (id 9144-9146) eru með size NULL. Val á stærð á alltaf að segja Agnari frá.
   <br><sub>2026-09-09 · slokkvitaeki · sql · claude-code</sub>
 
+### krofuyfirlit
+
+- **Eftirlitslínur (588) efst í Kröfu yfirliti og Ársskoðun lesa aðeins: fram yfir eindaga (v_krafa_ogreidd + final_due_date), greitt síðar til félaga eldri en 7 daga, og staðir án skráðrar skoðunar á liðnum mánuðum (v_stadur_osamraemi, skodun_komin_a_tima)**
+  <br><sub>2026-12-24 · slokkvitaeki · claude-code · claude-code</sub>
+- **Master-yfirlit Tímaveru (/api/verkkaupar?timavera_master=1) tekur frá 18.12.2026 mark á krofur_yfirlit_meta: merkt greitt = greitt (merkt_greitt), falið eða „Krafa send“ = utan ógreidds (ogreitt_falid). Áður taldi það 14,5 m. ógreitt þegar Viðskiptavinalistinn sýndi 9,4 m.**
+  <br>Munurinn var R-364 (greidd á kt Slökkvitækis), R-314 og R-360 (falin). K.beitaHandvirkum í _krofu-flokkun.js, próf test/krofu-flokkun-handvirkt-master.test.js, commit 5f67a25. Sjá #3255: bankinn ræður, en handvirk merking Kröfu yfirlits ræður þegar greiðslan fór á annað félag.
+  <br><sub>2026-12-18 · brunaholf · kóði · claude-code</sub>
+- **„Óparaðir" Payday-reikningar (enginn verkstaður) eru stakir reikningar gerðir beint í Payday á kúnna sem eiga engan verkstað í pricing_guide/customer_worksite_map og engin drög — ekki villa í pörun.**
+  <br>Mælt 11.12.2026: 7 reikningar 2026, alls 1.907.000, allir greiddir. Reikningur á kúnna með marga verkstaði (Reitir 373) parast ekki nema worksite_match sé sett.
+  <br><sub>2026-12-11 · brunaholf · sql · claude-code</sub>
+- **Drög (invoice_drafts) eru oftast EKKI tengd Payday-reikningnum sem varð úr þeim (payday_invoice_id tómt) — para þarf eftir upphæð (±0,5 %) og kt, annars sýnist sendur mánuður órukkaður.**
+  <br>Dæmi 10.12.2026: Fjallaböðin júní = Payday 337 og Stangarhylur = 367; drögin aldrei tengd. kortleggjaReikninga() í netlify/functions/verkkaupar.js parar: worksite_match → payday_invoice_id → upphæð → kúnni með einn verkstað.
+  <br><sub>2026-12-11 · brunaholf · kóði · claude-code</sub>
+- **Kröfu yfirlit (166) finnur skýrslu þjónustukerfis (úðakerfi 539, stigleiðsla 543) eftir doc_type = kóða kerfisins og lyklinum [kóði:tímabil] í solur.krafa_note**
+  <br>Áður þekkti það aðeins uttektarskyrsla/brunakerfi/slokkvikerfi og sagði „Engin úttektarskýrsla". payday-push hengir ENN enga skýrslu við kröfu þessara kerfa (varin leið, ólagað 03.12.2026).
+  <br><sub>2026-12-03 · slokkvitaeki · prófun á lifandi síðu 03.12.2026 · claude-code</sub>
+- **Kröfu yfirlit telur AÐEINS það sem er falið á þjóninum (inv.hidden / hidden_keys úr krofur_yfirlit_meta) síðan 25.11.2026; gamla staðbundna felan (localStorage ky_hidden_v1) felur ekkert lengur, heldur birtir borða „N raðir voru faldar aðeins á þessari vél“ með „Fela á öllum vélum“ (vistaHidden) eða „Sýna þær“ (hreinsar minnið).**
+  <br>Agnar 25.11.2026 („Já, laga það“) eftir að sama síða sýndi ólíkt Ósent á ólíkum vélum (Dalvegur 18, 185.160 kr, falin aðeins á vél Agnars — nú falin á þjóni að ósk hans). Commit f10330f (brunaholf index.html: invHidden, beitaHidden, .kyf-lokal-banner). Prófað án skrifa 8/8 og lifandi. Sama mynstur (
+  <br><sub>2026-11-25 · brunaholf · agnar · claude-code</sub>
+- **Sjálfvirk tenging draga við Payday í Kröfu yfirliti er aðeins reiknuð í svari krofu-yfirlit-bru (sjalfvirk_tenging, haldid_eftir); payday_invoice_id á drögunum helst null, og invoice_drafts.stadfesting er sér dálkur utan materials_jsonb.**
+  <br>Mælt 10.11.2026: drög #343 Heklu reitur (4.798.428) tengjast Payday 387 og #344 Landsspitalinn (5.006.681) Payday 388 (4.756.347 = 95 %, haldið eftir 250.334) án þess að payday_invoice_id sé skrifað. Afleiðing: nlsh-stada frystir ekki mánuðinn sjálft (verkefnalisti 67fa36c2) og Brunaþéttingar-appið 
+  <br><sub>2026-11-10 · brunaholf · sql · claude-code</sub>
+- **Kröfu yfirlit (brunaholf index.html) 10.11.2026: sendur reikningur á þrepi 1 sem er í sjalfvirk_tenging fær tengilinn 'Efnislisti · sundurliðun' ([data-ky-sendpdf]) á PDF-ið úr EFDOCS[verkstaður|mánuður]. Aðeins lestur. PDF sendra Efnislista býr í efnislisti_documents (doc_type efnislisti_pdf, public_url) þótt drögin beri ekki Payday-númer.**
+  <br><sub>2026-11-10 · brunaholf · claude-code · claude-code</sub>
+- **Í Kröfuyfirliti má velja mörg ósend drög (þrep 2) og sameina í eitt þar sem allar tímabækur verða ein tímabók og einn efnislisti.**
+  <br>[decision; agents: rukkari, bokari, kunnaskra] 03.08 Agnar. Aðeins gerð-drög (inv_key draftinv|<verkstaður>|<mán>, invoice_drafts) má sameina. Sama sniðmát vill hann við sameiningu afrita fyrirtækja: haka við bæði og velja ‚Sameina‘ í haus (13.06).
+  <br><sub>2026-11-04 · brunaholf · artifact: session-uppskera 2026-10-28: lotur 177227fe, 532a8e1d · claude-code</sub>
+
 ### simi
 
 - **Neðsta stikan á síma (#_simi-dock, 528) fær display:flex!important beint á hnútinn úr lyftaBolu(), svo CSS með display:none nær ekki til hennar**
@@ -3546,32 +3574,6 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
 - **ÓÐINN (agent odin, ráðinn af Agnari 16.11.2026) er umsjónarmaður samþykkta og Verkefnalistans: lotur og verðir fletta upp í reglubók hans (odin_reglur, where virk) ÁÐUR en þau stofna samþykkismál á Agnar eða verk á listann. Regla með heimild sjalfur → afgreitt og skráð í odin_urskurdir; leggja_til → undirbúið svo Agnar ýti einu sinni; engin regla → þá fyrst til Agnars.**
   <br>Heimild „sjalfur“ veitir AÐEINS Agnar, regla fyrir reglu; „Óðinn: …“ frá honum er ný regla skráð orðrétt í heimildarord. 16.11: 9 virkar reglur úr fyrri ákvörðunum hans + 1 óvirk tillaga (#10, Payday „XML hafnað“: hann lokaði 24 af 26). Agentaskrá: slokkvitaeki/.claude/agents/odin.md (afrit í brunah
   <br><sub>2026-11-16 · baedi · Claude Code 16.11.2026 · odin</sub>
-
-### krofuyfirlit
-
-- **Master-yfirlit Tímaveru (/api/verkkaupar?timavera_master=1) tekur frá 18.12.2026 mark á krofur_yfirlit_meta: merkt greitt = greitt (merkt_greitt), falið eða „Krafa send“ = utan ógreidds (ogreitt_falid). Áður taldi það 14,5 m. ógreitt þegar Viðskiptavinalistinn sýndi 9,4 m.**
-  <br>Munurinn var R-364 (greidd á kt Slökkvitækis), R-314 og R-360 (falin). K.beitaHandvirkum í _krofu-flokkun.js, próf test/krofu-flokkun-handvirkt-master.test.js, commit 5f67a25. Sjá #3255: bankinn ræður, en handvirk merking Kröfu yfirlits ræður þegar greiðslan fór á annað félag.
-  <br><sub>2026-12-18 · brunaholf · kóði · claude-code</sub>
-- **„Óparaðir" Payday-reikningar (enginn verkstaður) eru stakir reikningar gerðir beint í Payday á kúnna sem eiga engan verkstað í pricing_guide/customer_worksite_map og engin drög — ekki villa í pörun.**
-  <br>Mælt 11.12.2026: 7 reikningar 2026, alls 1.907.000, allir greiddir. Reikningur á kúnna með marga verkstaði (Reitir 373) parast ekki nema worksite_match sé sett.
-  <br><sub>2026-12-11 · brunaholf · sql · claude-code</sub>
-- **Drög (invoice_drafts) eru oftast EKKI tengd Payday-reikningnum sem varð úr þeim (payday_invoice_id tómt) — para þarf eftir upphæð (±0,5 %) og kt, annars sýnist sendur mánuður órukkaður.**
-  <br>Dæmi 10.12.2026: Fjallaböðin júní = Payday 337 og Stangarhylur = 367; drögin aldrei tengd. kortleggjaReikninga() í netlify/functions/verkkaupar.js parar: worksite_match → payday_invoice_id → upphæð → kúnni með einn verkstað.
-  <br><sub>2026-12-11 · brunaholf · kóði · claude-code</sub>
-- **Kröfu yfirlit (166) finnur skýrslu þjónustukerfis (úðakerfi 539, stigleiðsla 543) eftir doc_type = kóða kerfisins og lyklinum [kóði:tímabil] í solur.krafa_note**
-  <br>Áður þekkti það aðeins uttektarskyrsla/brunakerfi/slokkvikerfi og sagði „Engin úttektarskýrsla". payday-push hengir ENN enga skýrslu við kröfu þessara kerfa (varin leið, ólagað 03.12.2026).
-  <br><sub>2026-12-03 · slokkvitaeki · prófun á lifandi síðu 03.12.2026 · claude-code</sub>
-- **Kröfu yfirlit telur AÐEINS það sem er falið á þjóninum (inv.hidden / hidden_keys úr krofur_yfirlit_meta) síðan 25.11.2026; gamla staðbundna felan (localStorage ky_hidden_v1) felur ekkert lengur, heldur birtir borða „N raðir voru faldar aðeins á þessari vél“ með „Fela á öllum vélum“ (vistaHidden) eða „Sýna þær“ (hreinsar minnið).**
-  <br>Agnar 25.11.2026 („Já, laga það“) eftir að sama síða sýndi ólíkt Ósent á ólíkum vélum (Dalvegur 18, 185.160 kr, falin aðeins á vél Agnars — nú falin á þjóni að ósk hans). Commit f10330f (brunaholf index.html: invHidden, beitaHidden, .kyf-lokal-banner). Prófað án skrifa 8/8 og lifandi. Sama mynstur (
-  <br><sub>2026-11-25 · brunaholf · agnar · claude-code</sub>
-- **Sjálfvirk tenging draga við Payday í Kröfu yfirliti er aðeins reiknuð í svari krofu-yfirlit-bru (sjalfvirk_tenging, haldid_eftir); payday_invoice_id á drögunum helst null, og invoice_drafts.stadfesting er sér dálkur utan materials_jsonb.**
-  <br>Mælt 10.11.2026: drög #343 Heklu reitur (4.798.428) tengjast Payday 387 og #344 Landsspitalinn (5.006.681) Payday 388 (4.756.347 = 95 %, haldið eftir 250.334) án þess að payday_invoice_id sé skrifað. Afleiðing: nlsh-stada frystir ekki mánuðinn sjálft (verkefnalisti 67fa36c2) og Brunaþéttingar-appið 
-  <br><sub>2026-11-10 · brunaholf · sql · claude-code</sub>
-- **Kröfu yfirlit (brunaholf index.html) 10.11.2026: sendur reikningur á þrepi 1 sem er í sjalfvirk_tenging fær tengilinn 'Efnislisti · sundurliðun' ([data-ky-sendpdf]) á PDF-ið úr EFDOCS[verkstaður|mánuður]. Aðeins lestur. PDF sendra Efnislista býr í efnislisti_documents (doc_type efnislisti_pdf, public_url) þótt drögin beri ekki Payday-númer.**
-  <br><sub>2026-11-10 · brunaholf · claude-code · claude-code</sub>
-- **Í Kröfuyfirliti má velja mörg ósend drög (þrep 2) og sameina í eitt þar sem allar tímabækur verða ein tímabók og einn efnislisti.**
-  <br>[decision; agents: rukkari, bokari, kunnaskra] 03.08 Agnar. Aðeins gerð-drög (inv_key draftinv|<verkstaður>|<mán>, invoice_drafts) má sameina. Sama sniðmát vill hann við sameiningu afrita fyrirtækja: haka við bæði og velja ‚Sameina‘ í haus (13.06).
-  <br><sub>2026-11-04 · brunaholf · artifact: session-uppskera 2026-10-28: lotur 177227fe, 532a8e1d · claude-code</sub>
 
 ### sara
 
@@ -4634,6 +4636,14 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
   <br>Aðalskoðun er fjórir staðir á 540994-2269. Staðfestu á HEIMILISFANGI þegar kt á fleiri en einn stað.
   <br><sub>2026-08-07 · baedi · greining · chat</sub>
 
+### heilsa
+
+- **Heilsupósturinn (daily-health) les Gmail-lykilinn úr sama gagnagrunni og þegir þegar grunnurinn dettur út; Grunnvaktin (tools/grunnvakt.cjs, .github/workflows/grunnvakt.yml) keyrir á GitHub utan beggja kerfa og fall hennar sendir eiganda repósins póst**
+  <br><sub>2026-12-24 · slokkvitaeki · claude-code · claude-code</sub>
+- **Heilsuprófið keyrist með heilsucheck_keyra_allt() og markmiðið er 0 í öllum mælingum (t.d. sala_kt_ne_kt_stadar, payday_kt_ne_kerfi_kt, void_sala_med_greidslu).** _(unverified)_
+  <br>Staðan hjá Slökkvitækjum 30.08 (11 mælingar).
+  <br><sub>2026-11-04 · slokkvitaeki · artifact: https://claude.ai/artifact/SakwYLSyq9bwLgJzJtJbMN · skjol</sub>
+
 ### skjalatenging
 
 - **Sama viðvörun og kunnaskra: v_bundle_coverage/document_pairs pörun má ekki treysta invoice_number einu — eitt dæmi fannst þar sem tengda skjalið var fyrir aðra kennitölu en salan.** _(likely)_
@@ -5152,12 +5162,6 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
 - **Kerfið er í fimm lögum: notandi (sími/tölva) → Netlify-föll (/api/, 90+) → Supabase (gögn + minni) → vélar (lífsmark, róbót) → ytri kerfi (Drive, Gmail, Payday, Tímavera, Ajour, Landsbanki).** _(unverified)_
   <br>Heildarmyndin 31.07.
   <br><sub>2026-11-04 · baedi · artifact: https://claude.ai/artifact/5YwgKhmUx1LaC9CYPeR4bA · skjol</sub>
-
-### heilsa
-
-- **Heilsuprófið keyrist með heilsucheck_keyra_allt() og markmiðið er 0 í öllum mælingum (t.d. sala_kt_ne_kt_stadar, payday_kt_ne_kerfi_kt, void_sala_med_greidslu).** _(unverified)_
-  <br>Staðan hjá Slökkvitækjum 30.08 (11 mælingar).
-  <br><sub>2026-11-04 · slokkvitaeki · artifact: https://claude.ai/artifact/SakwYLSyq9bwLgJzJtJbMN · skjol</sub>
 
 ### verdir
 
