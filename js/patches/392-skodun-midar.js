@@ -38,6 +38,27 @@
   const REDP = 'linear-gradient(145deg,#100203 0%,#330607 30%,#6b1114 55%,#2a0506 80%,#0c0102 100%)';
   const GOLDP = 'linear-gradient(145deg,#120c02 0%,#2f2105 30%,#7a5a0e 55%,#2a1e05 80%,#0f0a01 100%)';
 
+  // Árskassar kerfistöflunnar (_sk-yr3) í litum ._yr. Sér fall síðan 24.12.2026: síminn (≤ 900 px) fær þá líka á #brunaskra — þar voru þeir gráir og flatir.
+  function arskassar(V) {
+    const R = (sel, body) => V.map(id => 'html body #' + id + ' ' + sel).join(',') + '{' + body + '}';
+    return [
+      R('._sk-yr3.both', 'background:' + GREEN + '!important;border-color:rgba(52,168,98,.45)!important'),
+      R('._sk-yr3.now', 'background:' + RED + '!important;border-color:rgba(190,32,28,.55)!important'),
+      R('._sk-yr3.penda', 'background:' + GOLD + '!important;border-color:rgba(190,150,60,.5)!important'),
+      R('._sk-yr3.both ._sk-yr3-y', 'color:#fff!important;text-shadow:0 1px 1px rgba(0,0,0,.5)'),
+      R('._sk-yr3.now ._sk-yr3-y', 'color:#fff!important;text-shadow:0 1px 1px rgba(0,0,0,.5)'),
+      R('._sk-yr3.penda ._sk-yr3-y', 'color:#fff!important;text-shadow:0 1px 1px rgba(0,0,0,.5)'),
+      R('._sk-yr3.both ._sk-yr3-dots i', 'background:rgba(255,255,255,.3)!important'),
+      R('._sk-yr3.now ._sk-yr3-dots i', 'background:rgba(255,255,255,.3)!important'),
+      R('._sk-yr3.penda ._sk-yr3-dots i', 'background:rgba(255,255,255,.3)!important'),
+      R('._sk-yr3.both ._sk-yr3-dots i.on', 'background:#7fe0a8!important'),
+      R('._sk-yr3.now ._sk-yr3-dots i.on', 'background:#ff9d95!important'),
+      R('._sk-yr3.penda ._sk-yr3-dots i.on', 'background:#f7e6a8!important'),
+      R('._sk-yr3.both ._sk-yr3-dots i.warn', 'background:#ffb020!important'),
+      R('._sk-yr3.now ._sk-yr3-dots i.warn', 'background:#ffb020!important'),
+      R('._sk-yr3.penda ._sk-yr3-dots i.warn', 'background:#ffb020!important'),
+    ].join('\n');
+  }
   function css(V) {
     V = V || VIEWS;
     // Eitt regluspjald fyrir báðar sýnirnar: hver regla er skrifuð fyrir bæði auðkennin.
@@ -116,21 +137,7 @@
       // (leiðrétt eftir ráðgjöf: R() sameinar EKKI kommu-lista — hvert mynstur sem fylgir fyrstu
       // kommu í einum streng fær ENGA #view-id sviðsetningu og yrði því alheimsregla. Eitt R()-kall
       // á hvern veljara.)
-      R('._sk-yr3.both', 'background:' + GREEN + '!important;border-color:rgba(52,168,98,.45)!important'),
-      R('._sk-yr3.now', 'background:' + RED + '!important;border-color:rgba(190,32,28,.55)!important'),
-      R('._sk-yr3.penda', 'background:' + GOLD + '!important;border-color:rgba(190,150,60,.5)!important'),
-      R('._sk-yr3.both ._sk-yr3-y', 'color:#fff!important;text-shadow:0 1px 1px rgba(0,0,0,.5)'),
-      R('._sk-yr3.now ._sk-yr3-y', 'color:#fff!important;text-shadow:0 1px 1px rgba(0,0,0,.5)'),
-      R('._sk-yr3.penda ._sk-yr3-y', 'color:#fff!important;text-shadow:0 1px 1px rgba(0,0,0,.5)'),
-      R('._sk-yr3.both ._sk-yr3-dots i', 'background:rgba(255,255,255,.3)!important'),
-      R('._sk-yr3.now ._sk-yr3-dots i', 'background:rgba(255,255,255,.3)!important'),
-      R('._sk-yr3.penda ._sk-yr3-dots i', 'background:rgba(255,255,255,.3)!important'),
-      R('._sk-yr3.both ._sk-yr3-dots i.on', 'background:#7fe0a8!important'),
-      R('._sk-yr3.now ._sk-yr3-dots i.on', 'background:#ff9d95!important'),
-      R('._sk-yr3.penda ._sk-yr3-dots i.on', 'background:#f7e6a8!important'),
-      R('._sk-yr3.both ._sk-yr3-dots i.warn', 'background:#ffb020!important'),
-      R('._sk-yr3.now ._sk-yr3-dots i.warn', 'background:#ffb020!important'),
-      R('._sk-yr3.penda ._sk-yr3-dots i.warn', 'background:#ffb020!important'),
+      arskassar(V),
 
       // Skrefin: ferkantaðar mono-flísar
       R('._sk-skref i', 'border-radius:3px!important;font-family:' + MONO + '!important;background:' + SILVER + '!important;border:1px solid #d7dbe2!important;color:#8a93a3!important'),
@@ -227,7 +234,7 @@
     }
     const st = document.createElement('style');
     st.id = '_skm-css';
-    st.textContent = flotur() + '\n@media (min-width: 901px){\n' + css() + '\n}\n@media (max-width: 900px){\n' + css(ALLTAF) + '\n}';
+    st.textContent = flotur() + '\n@media (min-width: 901px){\n' + css() + '\n}\n@media (max-width: 900px){\n' + css(ALLTAF) + '\n' + arskassar(['view-brunaskra']) + '\n}';
     (document.head || document.documentElement).appendChild(st);
   }
 
