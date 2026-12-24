@@ -284,7 +284,7 @@
       W + '.vkl-x:hover{background:rgba(201,42,42,.12);color:#b42318}',
       W + '.vkl-body{padding:5px 21px 4px 8px}',
       W + '.vkl-ty{font-size:10px;font-weight:600;line-height:1.3;color:#11141c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-      W + '.vkl-ser{margin-top:1px;font-family:' + MONO + ';font-size:9px;line-height:1.3;font-weight:500;color:#6b7483}',
+      W + '.vkl-ser{margin-top:1px;font-family:' + MONO + ';font-size:9px;line-height:1.3;font-weight:500;color:#5b6472}',
       W + '.vkl-ser--opna{cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:2px}',
       W + '.vkl-st{display:flex;align-items:center;gap:4px;margin-top:3px;font-size:9.5px;line-height:1.3;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
       W + '.vkl-st i{flex:none;width:6px;height:6px;border-radius:50%}',
@@ -314,7 +314,7 @@
       W + '.vkl-eldri-r{display:flex;align-items:center;gap:8px;padding:4px 2px;border-bottom:1px solid rgba(20,24,34,.06);font-size:11px}',
       W + '.vkl-eldri-s{font-family:' + MONO + ';font-size:10px;color:#3a4250;white-space:nowrap}',
       W + '.vkl-eldri-f{flex:1;min-width:0;color:#11141c;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
-      W + '.vkl-eldri-t{font-family:' + MONO + ';font-size:10px;color:#6b7483;white-space:nowrap}',
+      W + '.vkl-eldri-t{font-family:' + MONO + ';font-size:10px;color:#5b6472;white-space:nowrap}',
       W + '.vkl-eldri-b{height:22px;padding:0 8px;border-radius:6px;border:1px solid rgba(20,24,34,.18);background:#fff;color:#3a4250;font:600 10px "IBM Plex Sans",system-ui,sans-serif;cursor:pointer;white-space:nowrap}',
       W + '.vkl-eldri-b:hover{border-color:#1d4ed8;color:#1d4ed8}',
       // 422: tæki í opinni verkbeiðni — plata í stað takka

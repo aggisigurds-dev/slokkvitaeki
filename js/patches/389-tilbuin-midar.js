@@ -532,7 +532,7 @@
       V + '.tbm-linur{flex:none;display:flex;flex-wrap:wrap;gap:8px;padding:8px 8px 0}',
       V + '.tbm-lina{flex:1 1 140px;min-width:0;box-sizing:border-box;display:flex;align-items:center;gap:9px;min-height:44px;padding:0 16px;border:1px solid #000;border-radius:12px;background:' + METAL + ';box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 6px 14px -8px rgba(0,0,0,.6);-webkit-font-smoothing:antialiased}',
       V + '.tbm-lina-h{flex:1 1 auto;font-family:' + MONO + ';font-size:11.5px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;white-space:nowrap;color:#3cc47c}',
-      V + '.tbm-lina--mot .tbm-lina-h{color:#f0584c}' + V + '.tbm-lina--vin .tbm-lina-h{color:#f6b545}',
+      V + '.tbm-lina--mot .tbm-lina-h{color:#ff7a6e}' + V + '.tbm-lina--vin .tbm-lina-h{color:#f6b545}',
       V + '.tbm-lina b{font-family:"Playfair Display",Georgia,serif;font-size:20px;font-weight:800;line-height:1;font-variant-numeric:lining-nums;color:#fff}',
       // Færri en þrír dálkar: 340/337 þvinga [data-pe-kanban] í þrjá 220 px dálka og 680 px lágmark með !important.
       ...[1, 2].map(n => 'html body #view-counter#view-counter#view-counter .cw-bord--' + n + '{grid-template-columns:repeat(' + n + ',minmax(0,1fr))!important;min-width:0!important}'),
@@ -546,7 +546,7 @@
       V + '.tbm-head .cw-col-title.tbm-title{display:flex;align-items:center;gap:9px;font-family:' + MONO + '!important;font-size:11.5px!important;font-weight:700!important;letter-spacing:.2em!important;text-transform:uppercase;color:#3cc47c!important}',
       V + '.tbm-led{flex:none;width:8px;height:8px;border-radius:50%;background:#3cc47c;box-shadow:0 0 0 3px rgba(60,196,124,.16),0 0 12px rgba(60,196,124,.8)}',
       // Móttekin rauður, Í vinnslu gulbrúnn — sömu litir og Agnar setti á dálkaheitin í Stílstjóra
-      V + '.tbm-head--mot .cw-col-title.tbm-title{color:#f0584c!important}',
+      V + '.tbm-head--mot .cw-col-title.tbm-title{color:#ff7a6e!important}',
       V + '.tbm-head--mot .tbm-led,' + V + '.tbm-lina--mot .tbm-led{background:#f0584c;box-shadow:0 0 0 3px rgba(240,88,76,.18),0 0 12px rgba(240,88,76,.85)}',
       V + '.tbm-head--vin .cw-col-title.tbm-title{color:#f6b545!important}',
       V + '.tbm-head--vin .tbm-led,' + V + '.tbm-lina--vin .tbm-led{background:#f6b545;box-shadow:0 0 0 3px rgba(246,181,69,.18),0 0 12px rgba(246,181,69,.85)}',
@@ -562,7 +562,7 @@
       V + '.tbm-bar--tom span{flex-grow:1;background:rgba(255,255,255,.12)}',
       V + '.tbm-legend{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:4px 16px;width:100%}',
       V + '.tbm-legend span{display:inline-flex;align-items:center;gap:6px;font-weight:500;color:#d5dbe6!important}',
-      V + '.tbm-legend span.is-zero,' + V + '.tbm-legend span.is-zero b{color:#8e97a6!important}',
+      V + '.tbm-legend span.is-zero,' + V + '.tbm-legend span.is-zero b{color:#a9b1bd!important}',
       V + '.tbm-legend i{width:7px;height:7px;border-radius:2px}',
       V + '.tbm-legend b{font-weight:700;color:#fff!important}',
       // málmáferð á litalínunum í hausnum (sama og takkarnir): ljós brún efst, dökk rönd í miðjunni
@@ -592,7 +592,7 @@
       // tegundar-röndin (typeStripe) — sama lína og gömlu kortin báru
       V + '.tbm-stub::before,' + V + '.tbm-row-stub::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--tbm-type,none)}',
       V + '.tbm-num{font-family:' + MONO + ';font-size:14px;font-weight:700;letter-spacing:-.02em;line-height:1.2;color:#11141c;white-space:nowrap;overflow:hidden}',
-      V + '.tbm-num0{color:#a1a9b6}',
+      V + '.tbm-num0{color:#5b6472}',
       V + '.tbm-age{display:flex;align-items:center;gap:5px;font-family:' + MONO + ';font-size:11px;font-weight:700;line-height:1.2;white-space:nowrap}',
       V + '.tbm-age i{flex:none;width:6px;height:6px;border-radius:50%}',
       V + '.tbm-age--dag{color:#0b6b3a}' + V + '.tbm-age--dag i{background:#16783f}',
@@ -612,7 +612,7 @@
       V + '.tbm-ext{display:block;flex:none}',
       V + '.tbm-item{font-weight:500;color:#2b313c;min-width:0;overflow:hidden;text-overflow:ellipsis}',
       V + '.tbm-qty{flex:none;padding:0 5px;border-radius:5px;background:#eceff4;font-family:' + MONO + ';font-size:11px;font-weight:700;color:#1f2530}',
-      V + '.tbm-sep{flex:none;color:#a1a9b6}',
+      V + '.tbm-sep{flex:none;color:#5b6472}',
       V + '.tbm-phone{flex:none;margin-left:auto;padding-left:4px;display:inline-flex;align-items:center;gap:4px;font-family:' + MONO + ';font-size:11.5px;color:#3a4250}',
       V + '.tbm-date{flex:none;font-family:' + MONO + ';font-size:11.5px}',
       V + '.tbm-acts{grid-area:acts;display:flex;align-items:center;gap:6px;padding:0 12px 0 4px}',

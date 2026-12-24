@@ -69,7 +69,7 @@
   const CUSTODY = {
     'null':    { label: 'Nýkomið', col: '#94a3b8' },
     komid:     { label: 'Komið á verkstæði', col: '#2563eb' },
-    tilbuid:   { label: 'Tilbúið', col: '#059669' },
+    tilbuid:   { label: 'Tilbúið', col: '#047857' },
     farid:     { label: 'Farið af verkstæði', col: '#7c3aed' },
   };
   const DISP = { hladid: '🔋 Hlaðið', onytt: '❌ Ónýtt', nytt: '🆕 Keypt nýtt' };
@@ -369,7 +369,7 @@
             let actions = '';
             if (cs === 'null') actions = stBtn(u.id, 'komid', '✅ Komið á verkstæði', '#2563eb');
             else if (cs === 'komid') actions = stBtn(u.id, 'hladid', '🔋 Hlaðið', '#16a34a') + stBtn(u.id, 'onytt', '❌ Ónýtt', '#dc2626') + stBtn(u.id, 'nytt', '🆕 Nýtt', '#d97706');
-            else if (cs === 'tilbuid') actions = '<span style="font-size:11.5px;color:#fff;background:#059669;border-radius:99px;padding:3px 10px;font-weight:700">' + (DISP[u.service_choice] || 'Tilbúið') + '</span>' + stBtn(u.id, 'farid', '➡️ Farið af verkstæði', '#7c3aed');
+            else if (cs === 'tilbuid') actions = '<span style="font-size:11.5px;color:#fff;background:#047857;border-radius:99px;padding:3px 10px;font-weight:700">' + (DISP[u.service_choice] || 'Tilbúið') + '</span>' + stBtn(u.id, 'farid', '➡️ Farið af verkstæði', '#7c3aed');
             else if (cs === 'farid') actions = '<span style="font-size:11.5px;color:#6d28d9;background:#ede9fe;border:1px solid #c4b5fd;border-radius:99px;padding:3px 10px;font-weight:800">🚚 Bíður skila hjá bílstjóra</span>';
             return '<div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:8px 0;border-top:1px solid #eef2f7">' +
               '<span style="width:9px;height:9px;border-radius:50%;flex:none;background:' + pill.col + '"></span>' +

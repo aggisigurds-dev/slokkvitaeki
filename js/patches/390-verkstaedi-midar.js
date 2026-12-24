@@ -241,7 +241,7 @@
       V + '.vkm-stub{position:relative;display:flex;flex-direction:column;gap:6px;padding:14px 0 12px 12px;background:#f4f6f9;border-right:1.5px dashed #c3cad5;min-width:0}',
       V + '.vkm-stub::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--tbm-type,none)}',
       V + '.vkm-num{font-family:' + MONO + ';font-size:13.5px;font-weight:700;letter-spacing:-.02em;line-height:1.2;color:#11141c;white-space:nowrap;overflow:hidden}',
-      V + '.vkm-num0{color:#a1a9b6}',
+      V + '.vkm-num0{color:#5b6472}',
       V + '.vkm-age{display:flex;align-items:center;gap:5px;font-family:' + MONO + ';font-size:11px;font-weight:700;line-height:1.2;white-space:nowrap}',
       V + '.vkm-age i{flex:none;width:6px;height:6px;border-radius:50%}',
       V + '.vkm-age--dag{color:#0b6b3a}' + V + '.vkm-age--dag i{background:#16783f}',

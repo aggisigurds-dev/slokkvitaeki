@@ -119,7 +119,7 @@
       R + '.rf-btn{background:#fff!important;background-image:none!important;color:#101e43!important;border:0!important;border-radius:10px!important;box-shadow:' + RING + ',0 1px 2px rgba(2,25,60,.06)!important;text-shadow:none!important;font-weight:600!important}',
       R + '.rf-btn:hover{background:#f6f9fd!important}',
       R + '.rf-btn.is-on{background:#0b2d5f!important;color:#fff!important;box-shadow:none!important}',
-      R + '#_rf_add{background:' + APP + '!important;color:#fff!important;box-shadow:' + GLOD + '!important}',
+      R + '#_rf_add{background:' + APP + '!important;color:#101e43!important;box-shadow:' + GLOD + '!important}',
       R + '.rf-search{background:#fff!important;border-radius:10px!important;box-shadow:' + RING + '!important;border:0!important}',
       R + '.rf-search input{color:#101e43!important}',
       // Haus félagsins (spjaldið sem opnast): navy flötur, hvítt letur.
@@ -176,7 +176,7 @@
       '#' + ID + ' .rf-thema{display:inline-flex;border-radius:10px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(120,130,150,.5);vertical-align:middle;margin-right:8px}',
       '#' + ID + ' .rf-thema button{border:0;background:rgba(255,255,255,.9);color:#101e43;font:600 12px/1 Poppins,system-ui,sans-serif;padding:9px 12px;cursor:pointer}',
       '#' + ID + ' .rf-thema button+button{box-shadow:inset 1px 0 0 rgba(120,130,150,.35)}',
-      '#' + ID + ' .rf-thema button[aria-pressed="true"]{background:#ff6702;color:#fff}',
+      '#' + ID + ' .rf-thema button[aria-pressed="true"]{background:#ff6702;color:#101e43}',
 
       // ════════════════════════════════ V4 (dökkt: navy-gler + appelsínugult) ════════════════════════════════
       D + '{background:radial-gradient(90% 40% at 50% 0%,rgba(70,130,210,.28),transparent 70%),#07152f!important}',
@@ -186,7 +186,7 @@
       D + '.rf-btn{background:' + GLER + '!important;color:#dbe6f6!important;border:0!important;border-radius:10px!important;box-shadow:' + SH4 + '!important;text-shadow:0 1px 0 rgba(0,0,0,.5)!important;font-weight:600!important}',
       D + '.rf-btn:hover{color:#fff!important;filter:brightness(1.12)}',
       D + '.rf-btn.is-on{background:rgba(255,103,2,.18)!important;color:#ffb37a!important;box-shadow:inset 0 0 0 1px rgba(255,138,31,.6)!important}',
-      D + '#_rf_add{background:' + APP4 + '!important;color:#fff!important;box-shadow:' + GLOD4 + '!important}',
+      D + '#_rf_add{background:' + APP4 + '!important;color:#101e43!important;box-shadow:' + GLOD4 + '!important}',
       D + '.rf-search{background:rgba(0,8,22,.45)!important;border-radius:10px!important;box-shadow:' + WELL4 + '!important;border:0!important}',
       D + '.rf-search input,' + D + '.rf-bsearch input{color:#fff!important}',
       D + '.rfa{border-radius:14px!important;box-shadow:' + SH4 + '!important;overflow:hidden;background:#081a36!important}',
@@ -250,16 +250,16 @@
       D + '.rf-ym>u>i.rep{background:#4ade80!important}',
       D + '.rf-ym>u>i.inv{background:#5b8ff0!important}',
       D + '.rf-thema button{background:rgba(15,43,82,.9)!important;color:#dbe6f6!important}',
-      D + '.rf-thema button[aria-pressed="true"]{background:#ff6702!important;color:#fff!important}',
+      D + '.rf-thema button[aria-pressed="true"]{background:#ff6702!important;color:#101e43!important}',
       // Uppröðun Byggingar-flipans (eftir litina, svo hún vinni .rf-stat-reglurnar hér ofar).
       ...flipi(R, '#fff', '#e7ecf3', '#101e43', '#5a6882', '#fff'),
-      R + '._rf_addb{background:' + APP + '!important;color:#fff!important;box-shadow:' + GLOD + '!important}',
+      R + '._rf_addb{background:' + APP + '!important;color:#101e43!important;box-shadow:' + GLOD + '!important}',
       ...flipi(D, GLER, 'rgba(150,185,235,.16)', '#fff', '#a9b8d0', 'rgba(0,8,22,.35)'),
       ...ljomi(R),
       ...ljomi(D),
       ...rod(R),
       ...rod(D),
-      D + '._rf_addb{background:' + APP4 + '!important;color:#fff!important;box-shadow:' + GLOD4 + '!important}',
+      D + '._rf_addb{background:' + APP4 + '!important;color:#101e43!important;box-shadow:' + GLOD4 + '!important}',
     ].join('\n');
   }
 

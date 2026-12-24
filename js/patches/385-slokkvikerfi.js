@@ -685,7 +685,7 @@
       V + '._sk-kpi b{font-family:var(--mono,ui-monospace,monospace);font-size:24px;font-weight:700}' + V + '._sk-kpi.warn b{color:#b0201b}',
       V + '._sk-sia{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-bottom:8px}',
       V + '._sk-chip{border:1px solid #d8dde6;background:#fff;border-radius:99px;padding:4px 10px;font:600 12px var(--ui,system-ui);color:#3a4250;cursor:pointer}',
-      V + '._sk-chip b{font-family:var(--mono,monospace);font-weight:700;margin-left:5px;opacity:.65}',
+      V + '._sk-chip b{font-family:var(--mono,monospace);font-weight:700;margin-left:5px;opacity:.85}',
       V + '._sk-chip.on{color:#fff;background:linear-gradient(180deg,#3a3d45 0%,#1b1d22 100%);border-color:#000}',
       V + '._sk-chip.tom{opacity:.4}',
       V + '._sk-inp{border:1px solid #d8dde6;border-radius:8px;padding:8px 10px;font:13px var(--ui,system-ui);background:#fff;color:#0f172a;max-width:280px;width:100%;box-sizing:border-box}',

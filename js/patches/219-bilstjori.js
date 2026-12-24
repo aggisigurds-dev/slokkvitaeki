@@ -776,7 +776,7 @@ html:not(.bs-tafla) #view-bilstjori .bt .topbar>.icon-btn:first-child{display:no
 .bt .icon-btn{width:38px;height:38px;flex:none;border-radius:11px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#fff;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .bt .pill{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;color:#fff;padding:3px 10px;border-radius:8px;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 2px 5px -2px rgba(0,0,0,.4);text-shadow:0 1px 1px rgba(0,0,0,.3)}
 .bt .pill--overdue{background:linear-gradient(145deg,#e2555f,#a01820 55%,#6c0e14);border:1px solid #4a0a0e}
-.bt .pill--pending{background:linear-gradient(145deg,#e6b45a,#b47f1e 55%,#7a5210);border:1px solid #4a3208}
+.bt .pill--pending{background:linear-gradient(145deg,#9a6a16,#865c12 55%,#6a470d);border:1px solid #4a3208}
 .bt .pill--done{background:var(--green);border:1px solid #0c5e30}
 .bt .progress{height:7px;border-radius:5px;background:rgba(255,255,255,.1);overflow:hidden;box-shadow:inset 0 1px 2px #000}
 .bt .progress__bar{height:100%;background:linear-gradient(90deg,#2bbf6c,#4fd08a);box-shadow:0 0 10px rgba(43,191,108,.6)}
@@ -787,7 +787,7 @@ html:not(.bs-tafla) #view-bilstjori .bt .topbar>.icon-btn:first-child{display:no
 .bt .bs-pin{width:26px;height:26px}
 .bt .bs-pin .pin{position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50% 50% 50% 2px;rotate:45deg;border:2px solid #fff;box-shadow:0 3px 6px rgba(0,0,0,.5)}
 .bt .bs-pin b{position:absolute;left:0;top:0;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:12px;font-weight:700;color:#fff}
-.bt .pin--done{background:#1f9d57}.bt .pin--overdue{background:#e23232}.bt .pin--pending{background:#e0a93e}
+.bt .pin--done{background:#167a42}.bt .pin--overdue{background:#d02424}.bt .pin--pending{background:#e0a93e}.bt .pin--pending+b{color:#1b1405}
 .bt .stop{position:relative;border-radius:16px;background:#fff;border:1px solid rgba(20,24,34,.08);box-shadow:0 10px 26px -16px rgba(15,23,42,.35);overflow:hidden;transition:box-shadow .14s,transform .14s}
 .bt .stop:active{transform:scale(.995)}
 .bt .stop__rail{position:absolute;left:0;top:0;bottom:0;width:5px}
@@ -796,8 +796,8 @@ html:not(.bs-tafla) #view-bilstjori .bt .topbar>.icon-btn:first-child{display:no
 .bt .stop.is-vinnsla,.bt ._bs-rad.is-vinnsla{opacity:1}   /* í vinnslu er EKKI dofið eins og búið — bílstjóri þarf að sjá það og klára */
 .bt .stop__body{display:flex;gap:13px;padding:14px 14px 14px 18px}
 .bt .badge{width:34px;height:34px;flex:none;border-radius:50%;border:2px solid #fff;box-shadow:0 3px 7px -2px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:14px;font-weight:700;color:#fff}
-.bt .badge--done{background:radial-gradient(circle at 35% 30%,#4fd08a,#0f6e3a)}
-.bt .badge--todo{background:radial-gradient(circle at 35% 30%,#ff6a5e,#a01820)}
+.bt .badge--done{background:radial-gradient(circle at 35% 30%,#198044,#0f6e3a)}
+.bt .badge--todo{background:radial-gradient(circle at 35% 30%,#d03a30,#a01820)}
 .bt .stop__name{font-size:15.5px;font-weight:700;color:var(--ink);line-height:1.2}
 .bt .stop__addr{font-size:12.5px;color:var(--muted);margin-top:2px}
 .bt .stop__meta{font-family:var(--mono);font-size:11.5px;color:var(--faint)}
@@ -805,7 +805,7 @@ html:not(.bs-tafla) #view-bilstjori .bt .topbar>.icon-btn:first-child{display:no
 .bt .bs-ars{display:flex;align-items:center;gap:11px;flex-wrap:wrap;margin-top:9px}
 .bt .bs-arsyrs{display:flex;gap:4px}
 .bt .bs-yrcol{display:flex;flex-direction:column;align-items:center;gap:3px}
-.bt .bs-yr{min-width:30px;height:22px;border-radius:6px;color:#9aa3b2;font:700 11px var(--mono);display:flex;align-items:center;justify-content:center;gap:4px;background:#eef1f5;border:1px solid #e1e5ec}
+.bt .bs-yr{min-width:30px;height:22px;border-radius:6px;color:#5b6472;font:700 11px var(--mono);display:flex;align-items:center;justify-content:center;gap:4px;background:#eef1f5;border:1px solid #e1e5ec}
 .bt .bs-yr.skyrsla{color:#fff;background:var(--ars-yr-both-bg,linear-gradient(145deg,#1c7a45,#0f4f2b 42%,#062815 72%,#0c3f22));border-color:#041c0e;text-shadow:0 1px 1px rgba(0,0,0,.35);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.2),inset 0 -2px 4px rgba(0,0,0,.26)}
 .bt .bs-yr.skodad{color:#fff8e6;background:var(--ars-yr-penda-bg,linear-gradient(150deg,#8a6410,#c99a1e 44%,#5a3f08));border-color:rgba(255,220,130,.45);text-shadow:0 1px 1px rgba(0,0,0,.35);box-shadow:inset 0 1px 0 rgba(255,240,190,.28),inset 0 -2px 4px rgba(0,0,0,.25)}
 .bt .bs-led{width:5px;height:5px;border-radius:50%;background:#ccd2da;flex:none}

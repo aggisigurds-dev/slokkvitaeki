@@ -71,21 +71,23 @@
 
       // ── Flokkar ─────────────────────────────────────────────────────────
       V + '.vorur-cat{border-radius:2px!important;border:1px solid rgba(20,24,34,.16)!important;background:' + SILVER + '!important;color:#3a4250!important;font:600 12px ' + SANS + '!important}',
-      V + '.vorur-cat span,' + V + '.vorur-cat b{font-family:' + MONO + '!important;font-weight:700!important;font-size:10.5px!important;color:#6b7483!important}',
+      V + '.vorur-cat span,' + V + '.vorur-cat b{font-family:' + MONO + '!important;font-weight:700!important;font-size:10.5px!important;color:#5b6472!important}',
       V + '.vorur-cat.is-active,' + V + '.vorur-cat[aria-pressed="true"]{background-image:' + STRIPE + METAL + '!important;border-color:#000!important;color:#fff!important}',
       V + '.vorur-cat.is-active span,' + V + '.vorur-cat[aria-pressed="true"] span{color:rgba(255,255,255,.8)!important}',
 
       // ── Flokkahaus („ÞJÓNUSTA 21") ──────────────────────────────────────
-      // Svarti hnappurinn verður fyrirsögn: Playfair + hárlína þvert yfir.
-      // Hausinn er dökkur hnappur í 170. línu js/vorur.js; hér verður hann
-      // fyrirsögn á síðunni sjálfri: gagnsær flötur, Playfair-texti og hárlína.
-      V + 'div:has(>span[style*="text-transform:uppercase"][style*="font-weight:800"]){background:transparent!important;border:0!important;border-radius:0!important;padding:0!important;box-shadow:none!important;border-bottom:1px solid rgba(20,24,34,.16)!important;margin:6px 0 10px!important;display:flex!important;align-items:baseline!important;gap:10px!important;padding-bottom:7px!important}',
-      V + 'span[style*="text-transform:uppercase"][style*="font-weight:800"]{font-family:' + DISPLAY + '!important;font-weight:800!important;font-size:19px!important;letter-spacing:-.01em!important;text-transform:none!important;color:#11141c!important;text-shadow:none!important}',
-      V + 'div:has(>span[style*="text-transform:uppercase"][style*="font-weight:800"])>span:not([style*="text-transform:uppercase"]){font-family:' + MONO + '!important;font-size:11px!important;font-weight:700!important;color:#6b7483!important;background:transparent!important;border:0!important;padding:0!important}',
+      // Hausinn er dökkur með hvítu letri í js/vorur.js og í símanum (534). Hér var hann gerður gagnsær með dökku letri, en
+      // Agnar hafði málað fyrsta hausinn dökkbláan í Stílstjóranum, svo dökkt letur lenti á dökku (mælt 1,16:1).
+      // Síðan 24.12.2026 eru allir hausarnir í þeim lit sem hann valdi, breiðir með Playfair-heiti í hvítu.
+      V + 'div:has(>span[style*="text-transform:uppercase"][style*="font-weight:800"]){background:#19232e!important;border:1px solid rgba(255,255,255,.22)!important;border-radius:3px!important;box-shadow:none!important;margin:6px 0 10px!important;display:flex!important;align-items:baseline!important;gap:10px!important;padding:6px 14px 8px!important}',
+      V + 'span[style*="text-transform:uppercase"][style*="font-weight:800"]{font-family:' + DISPLAY + '!important;font-weight:800!important;font-size:19px!important;letter-spacing:-.01em!important;text-transform:none!important;color:#fff!important;text-shadow:none!important}',
+      V + 'div:has(>span[style*="text-transform:uppercase"][style*="font-weight:800"])>span:not([style*="text-transform:uppercase"]){font-family:' + MONO + '!important;font-size:11px!important;font-weight:700!important;color:#d5dbe6!important;background:transparent!important;border:0!important;padding:0!important}',
 
       // ── Hausinn og „+ Ný vara/þjónusta" ────────────────────────────────
       V + '.page-title h1{font-family:' + DISPLAY + '!important;font-weight:800!important;letter-spacing:-.02em!important}',
       V + '.page-title p{font-family:' + MONO + '!important;font-size:12px!important}',
+      // „Verðlistar" er ::before í 469 og á engan lit: erfði dökkt blek á dökka bandinu
+      'html[data-thm-preset="brunastal"] body #view-vorur .page-title__tools::before{color:#d5dbe6}',
       V + '.page-title__tools button:first-child{background-image:' + STRIPE + GREEN + '!important;border:1px solid rgba(52,168,98,.45)!important;border-radius:3px!important;color:#fff!important;text-shadow:0 1px 1px rgba(0,0,0,.5)!important;font-family:' + SANS + '!important;font-weight:700!important}',
     ].join('\n');
   }
