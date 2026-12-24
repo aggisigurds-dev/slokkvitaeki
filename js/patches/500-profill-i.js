@@ -193,7 +193,7 @@
     '#companies-main .p2-kv:last-child{border-bottom:0}' +
     '#companies-main .p2-kv .k{flex:none;width:104px;color:#4a5363;font-size:12.5px}' +
     '#companies-main .p2-kv .v{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}' +
-    '#companies-main .p2-kv .v.p2-heilt{white-space:nowrap;overflow-wrap:normal}' +   /* símanúmer brotnar aldrei milli tölustafa */
+    '#companies-main .p2-kv .v.p2-heilt{white-space:normal;overflow-wrap:normal;word-break:normal}' +   /* símanúmer brotnar aldrei milli tölustafa; tvö númer brotna á bilinu á milli */
     '#companies-main .p2-kv .v a{color:inherit;text-decoration:none}' +
     '#companies-main .p2-kv .v a:hover{text-decoration:underline}' +
     '#companies-main .p2-kv .n,#companies-main .p2-n{font-family:' + MONO + ';font-weight:700;font-variant-numeric:tabular-nums}' +
@@ -592,20 +592,30 @@
     '#companies-main .p2-athug .alt{margin-top:7px}' +
     G + ' .p2-glugg{padding:14px 12px 24px!important}';
 
-  /* Sími með pláss fyrir tvo dálka (gámur ≥ 500 px; við 70 % síðustærð er hann ~550 px): „Húsið" og „Á staðnum" hlið við
+  /* Sími með pláss fyrir tvo dálka (gámur ≥ 430 px, þ.e. frá 360 px síma; við 70 % síðustærð er hann ~550 px): „Húsið" og „Á staðnum" hlið við
      hlið, stuttar línur í „Staður og samband" tvær í röð. Heimilisfang og netfang (.p2-br) halda fullri breidd. */
   var TVEIR =
     /* 24.12.2026 (Agnar, skjáskot við 65 % síðustærð): !important — NARROW fékk 1fr!important 21.12 og vann þessa, svo aðeins EINN dálkur var
        skilgreindur. „1 / -1" náði þá yfir hálft spjaldið og símanúmerið braut einn staf á línu. */
-    '#companies-main .p2-glugg{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}' +
+    '#companies-main .p2-glugg{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr)!important}' +
     '#companies-main .p2-d1,#companies-main .p2-athug,#companies-main .p2-mynd{grid-column:1 / -1!important}' +
     '#companies-main .p2-d2{grid-column:1!important;border-right:1px solid #c3cad5}' +
     '#companies-main .p2-d3{grid-column:2!important}' +
-    '#companies-main .p2-d1{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:18px;grid-auto-flow:dense}' +
-    '#companies-main .p2-d1 .p2-sec,#companies-main .p2-d1 .p2-br{grid-column:1 / -1}' +
+    /* 24.12.2026 (Agnar: „Aldrei skilja svona mikið tómt pláss á skjánum. Færa frekar í 2 eða 3 dálka röðun"): línurnar pakkast eins margar í
+       röð og komast fyrir og fylla hana, svo Sími + Netfang standa saman í stað þess að skilja hálfa röð eftir auða. */
+    '#companies-main .p2-d1{display:flex;flex-wrap:wrap;column-gap:18px}' +
+    '#companies-main .p2-d1 .p2-sec{flex:0 0 100%;box-sizing:border-box}' +
+    '#companies-main .p2-d1 .p2-kv{flex:1 1 auto;max-width:100%;min-width:0;box-sizing:border-box}#companies-main .p2-d1 .p2-kv:not(.p2-br){align-items:center}' +
     '#companies-main .p2-d1 .p2-kv:last-child{border-bottom:1px solid rgba(20,24,34,.06)}' +
     '#companies-main .p2-kv .k{width:86px}' +
-    '#companies-main .p2-d3 .p2-kv .k{width:68px}';   /* svo „Brunaviðvörunarkerfi" standi í einni línu */
+    '#companies-main .p2-d2 .p2-kv .k{width:74px}#companies-main .p2-d3 .p2-kv .k{width:68px}';   /* svo „Brunaviðvörunarkerfi" standi í einni línu */
+
+  /* Fartölva, spjaldtölva og sími á hlið (gámur 760–1100 px): kaflarnir þrír hlið við hlið — sama regla um tómt pláss. Kemur á eftir TVEIR. */
+  var THRIR =
+    '#companies-main .p2-glugg{grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr) minmax(0,1.1fr)!important}' +
+    '#companies-main .p2-d1{display:block;grid-column:1!important;border-right:1px solid #c3cad5}' +
+    '#companies-main .p2-d2{grid-column:2!important}' +
+    '#companies-main .p2-d3{grid-column:3!important}';
 
   function stilar() {
     if (document.getElementById('p2-css')) return;
@@ -621,7 +631,7 @@
         '.p2-tbl .rad.hd', '.p2-flipar .c', '.p2-flipar .u', '.p2-teikn .hl .k', '.p2-samsk .hd', '.p2-samsk .yf .t']
         .map(function (x) { return h + F + FX + ' ' + x; }).join(',') + '{font-size:12px!important}';   // leturgólf á síma/í appi
     }).join('');
-    s.textContent = css + golf + '#companies-main.p2{container:p2c/inline-size}@container p2c (max-width:1100px){' + NARROW + '}@media (max-width:900px){' + NARROW + '}@container p2c (min-width:500px) and (max-width:1100px){' + TVEIR + '}';
+    s.textContent = css + golf + '#companies-main.p2{container:p2c/inline-size}@container p2c (max-width:1100px){' + NARROW + '}@media (max-width:900px){' + NARROW + '}@container p2c (min-width:430px) and (max-width:1100px){' + TVEIR + '}@container p2c (min-width:760px) and (max-width:1100px){' + THRIR + '}';
     document.head.appendChild(s);
   }
 

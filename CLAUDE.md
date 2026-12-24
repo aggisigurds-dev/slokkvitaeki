@@ -622,6 +622,11 @@ curl -X POST \
   gilda um hverja breytingu og eru mældar (layout-shift + rammi fyrir ramma í Playwright 1600 px) áður en sagt er
   „búið". Þegar nýr hlutur verður til í þessu útliti fer hann líka inn í kerfið (kafli, kort, tákn) í sömu lotu —
   ein skrá í hverju publish-kalli, indexið síðast.
+- **EKKERT STÓRT TÓMT PLÁSS — regla frá 24.12.2026** (Agnar: „Regla. Aldrei skilja svona mikið tómt pláss á skjánum. Færa frekar
+  í 2 eða 3 dálka röðun"): spjald sem skilur hálfa röð eða meira eftir auða er ekki tilbúið. Raðaðu köflum í 3 dálka þegar gámurinn er
+  ≥ 760 px, 2 dálka frá 430 px (líka í síma) og láttu stuttar línur pakkast saman (`display:flex;flex-wrap:wrap` + `flex:1 1 auto`) í
+  stað þess að gefa hverri línu heila röð. Mælt á GÁMNUM (`@container`), ekki glugganum. Texti má aldrei brotna í miðju orði eða flæða
+  út fyrir. Fyrirmynd: `TVEIR` og `THRIR` í `js/patches/500-profill-i.js`. Gildir um báða vefina og Kjarna.
 - **STÖÐUGT VIÐMÓT — regla frá 23.09.2026** (Agnar: „hindra hopp þegar maður er að ýta á eitthvað eða stimpla inn"):
   teiknir þú lista með `rot.innerHTML = …` þá HVERFUR allt sem hékk í gamla trénu — skrunstaðan (líka lárétta skrunið
   á síma), fókusinn í reitnum sem verið er að skrifa í og textavalið. Notaðu hjálparann `js/patches/388-stodugt-vidmot.js`:
