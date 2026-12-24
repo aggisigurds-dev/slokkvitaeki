@@ -678,7 +678,7 @@
       // þó ég sé búinn að haka úr þeirri þjónustu“): hér stóð `hasArs || hasBru`, svo brunakerfisaðild hélt stað á þessum lista
       // hvað sem hakið „Slökkvitæki“ sagði (Akrotiri 1830/1832 o.fl.). Listinn er slökkvitækjaþjónustan ein; brunakerfin eiga sinn
       // eigin lista (Brunakerfisþjónusta/Brunakerfis skoðun, 388). Staður í báðum er hér áfram með 🚨-merkið. Sama regla í 185 og 198.
-      // Bílstjóri/Leiðsögn/kort (219/161/155) telja brunakerfin ÁFRAM með — þangað þarf að keyra.
+      // Bílstjóri og Leiðsögn (219/161) telja brunakerfin ÁFRAM með — þangað þarf að keyra. Kortið hér (155) fylgir listanum.
       // 08.09.2026 (Agnar: „fyrirtæki að þvælast inn á Fyrirtæki í þjónustu sem eru ekkert í
       // þjónustu … stendur „Setja aftur í þjónustu" … næ ekki að losna við þetta af borðinu"):
       // lifandi tæki EIN OG SÉR setja fyrirtæki ekki lengur á borðið. 17 raðir sem tækjaskrár-

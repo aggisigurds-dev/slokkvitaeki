@@ -139,8 +139,7 @@
       var a=arsMap[String(c.id)];
       if(window.InServiceClients&&InServiceClients.afskrad&&InServiceClients.afskrad(c,a)) return false;
       if(a&&(a.subscribed===true||(a.equipment&&Object.values(a.equipment).some(function(v){return +v>0})))) return true;
-      if(window.InServiceClients&&InServiceClients.hasCo) return InServiceClients.hasCo(c);
-      return false;
+      return false;   // tæki ein og sér setja stað ekki í þjónustu — sama og 153 (08.09.2026)
     });
   }
 
