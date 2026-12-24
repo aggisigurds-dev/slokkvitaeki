@@ -32,6 +32,7 @@ function stillinn(){
   st.textContent=T+'{display:table!important;table-layout:fixed!important;width:100%!important}'+
     BREIDD.map(function(b,i){return T+'>thead>tr>th:nth-child('+(i+1)+'){width:'+b+'%!important}';}).join('')+
     T+'>tbody>tr>td:first-child{overflow-wrap:anywhere}'+
+    '#view-companies ._cl_wrap ._cl_subtitle{display:inline-block;background:#1c1e23;color:#eef1f4!important;padding:4px 10px;border-radius:3px}'+   // var dökkt letur á dökku
     '#view-companies ._cl_table td._cl-ovirkt::after{content:"Óvirkt";display:inline-block;margin-left:8px;padding:1px 8px;border-radius:99px;background:#fef3c7;color:#92400e;font-size:11px;font-weight:700}';
   document.head.appendChild(st);
 }
