@@ -205,3 +205,20 @@ test('fjöldasending: allar með skýrslu → enginn aukatexti', async () => {
   const r = await senda([SALA], { 501: { attached_report: { name: 'x.pdf', bytes: 9 } } }, { 7: [d(1)] });
   assert.doesNotMatch(r.spurt + r.sagt, /skýrsla/i);
 });
+
+test('kerfisskyrslaArsins: nýja árið aðeins þegar gamla árið er sannanlega tómt; bregðist lesturinn er kastað villu', async () => {
+  const vm = require('node:vm'), src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'netlify/functions/payday-push.cjs'), 'utf8').replace(/\r\n/g, '\n');
+  const m = /async function kerfisskyrslaArsins\([\s\S]*?\n\}\n/.exec(src); assert.ok(m);
+  const keyra = (svar) => vm.runInNewContext(m[0] + ';kerfisskyrslaArsins(sale, "brunakerfi")', {
+    SUPABASE_URL: 'x', SUPABASE_KEY: 'x', encodeURIComponent, Array, Date, String, Error,
+    sale: { customer_id: 3, created_at: '2026-01-10T12:00:00Z', uttektar_ar: 2025 },
+    fetch: async (u) => { const v = svar[/year=eq\.(\d+)/.exec(u)[1]]; if (v instanceof Error) throw v; return typeof v === 'number' ? { ok: false, status: v } : { ok: true, json: async () => v }; },
+    veljaSkyrslu: async (s, l) => l[0] || null,
+  });
+  const a = { id: 1, storage_path: 'a.pdf' }, b = { id: 2, storage_path: 'b.pdf' }, drive = { id: 3, drive_file_id: 'd' };
+  assert.equal((await keyra({ 2025: [a], 2026: [b] })).storage_path, 'a.pdf');
+  assert.equal((await keyra({ 2025: [], 2026: [b] })).storage_path, 'b.pdf');
+  assert.equal(await keyra({ 2025: [drive], 2026: [b] }), null, 'gamla skýrslan er aðeins á Drive: röng skýrsla fer ekki í staðinn');
+  await assert.rejects(keyra({ 2025: 500, 2026: [b] }), /HTTP 500/);
+  await assert.rejects(keyra({ 2025: new Error('net'), 2026: [b] }), /net/);
+});

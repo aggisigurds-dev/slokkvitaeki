@@ -7,7 +7,8 @@
 //   1. reikningur annars staðar komi á spjald sem á ekki klárað par á hann;
 //   2. sama R-númer standi tvisvar á spjaldi staðar (og teljist tvisvar í Hreyfingum);
 //   3. misheppnuð sókn líti út eins og „enginn reikningur";
-//   4. reikningur úr pari ýti út reikningi staðarins sjálfs, eða ✕ á honum eyði skjali annars staðar.
+//   4. reikningur úr pari ýti út reikningi staðarins sjálfs, eða ✕ á honum eyði skjali annars staðar;
+//   5. það eitt að opna spjald visti NÝTT par á reikning úr pari: þá lítur órukkuð skoðun út fyrir að vera rukkuð.
 // Öll gögn eru tilbúin (repóið er opinbert).
 'use strict';
 const test = require('node:test');
@@ -32,7 +33,7 @@ function hlada(svar) {
   return { keyra: async (d, p, c) => [...await ctx.keyra(d, p, c)], kall, villur };
 }
 const reikn = (id, stadur, nr, auka) => ({ id, doc_type: 'reikningur', year: 2026, fyrirtaeki_id: stadur, invoice_number: nr, ...auka });
-const par = (stadur, doc, status) => ({ fyrirtaeki_id: stadur, invoice_doc_id: doc, status: status || 'klarad' });
+const par = (stadur, doc, status) => ({ fyrirtaeki_id: stadur, invoice_doc_id: doc, status: status || 'klarad', year: 2026 });
 
 test('klárað par á reikning annars staðar: hann er sóttur og merktur svo hann teljist ekki í Hreyfingum', async () => {
   const f = hlada(() => ({ data: [reikn(90, 7, 'R-000090')] }));
@@ -81,6 +82,33 @@ test('staðurinn á sjálfur gildan reikning sömu þjónustu það ár: par á 
     f = hlada(() => ({ data: [reikn(90, 7, 'R-000090')] }));
     assert.deepEqual((await f.keyra([reikn(61, 3, 'R-000061', { vidskiptategund: 'uttekt', ...o })], [{ ...p }], 3)).map((d) => d.id), [61, 90], JSON.stringify(o));
   }
+});
+
+test('reikningur merktur öðru ári en parið fyllir ekkert ár', async () => {
+  const f = hlada(() => ({ data: [reikn(90, 7, 'R-000090')] }));
+  const ut = await f.keyra([{ id: 1, doc_type: 'uttektarskyrsla', year: 2026, fyrirtaeki_id: 3 }], [{ ...par(3, 90), year: 2025, service_type: 'uttekt' }], 3);
+  assert.deepEqual(ut.map((d) => d.id), [1], 'annars yrði hann reikningur skoðunar 2026');
+});
+
+test('kredit er metið á númerið: ómerkt aukaeintak af kreditfærðum reikningi heldur parinu ekki úti', async () => {
+  const p = { ...par(3, 90), service_type: 'uttekt' };
+  let f = hlada(() => ({ data: [reikn(90, 7, 'R-000090')] }));
+  assert.deepEqual((await f.keyra([reikn(61, 3, 'R-000061', { stolpi_stada: 'kreditfaert' }), reikn(62, 3, 'R-000061')], [p], 3)).map((d) => d.id), [61, 62, 90]);
+  // Kredit á ÖÐRUM stað fellir ekki gildan reikning þessa staðar.
+  f = hlada(() => ({ data: [reikn(90, 7, 'R-000090')] }));
+  assert.deepEqual((await f.keyra([reikn(61, 4, 'R-000061', { stolpi_stada: 'kreditfaert' }), reikn(62, 3, 'R-000061')], [{ ...p }], 3)).map((d) => d.id), [61, 62]);
+});
+
+test('sjálfvirk pörun: eigin reikningur vistast, reikningur úr pari aldrei', async () => {
+  const butur = /        if\(autoSave && baseId && !svc\.ekkiVista\)\{[\s\S]*?\n        \}\n(?=        \/\/ Óháð rýni 17\.11 \(2\))/.exec(SRC);
+  assert.ok(butur, 'fannst ekki í 199: sjálfvirka pörunin');
+  const vista = async (inv) => {
+    const vistad = [];
+    vm.runInNewContext(butur[0], { autoSave: true, baseId: 5, svc: { kind: 'uttekt' }, repArr: [{ id: 1 }], inv, y: 2026, coId: 3, console, baseErFersk: async () => true, savePair: (...a) => vistad.push(a) });
+    await new Promise((r) => setImmediate(r)); return vistad.length;
+  };
+  assert.equal(await vista({ id: 61 }), 1, 'mælirinn sér skrif þegar þau verða');
+  assert.equal(await vista({ id: 90, _ur_pari: 1 }), 0);
 });
 
 test('parið fylgir eintakinu sem stendur, svo fullbúið ár verði ekki að vali um reikning', async () => {

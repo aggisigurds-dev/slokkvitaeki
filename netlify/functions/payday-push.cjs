@@ -1293,16 +1293,14 @@ async function fetchReportFacts(coId, year) {
 // Varaleið brunakerfis og slökkvikerfis: skýrsla SAMA staðar og árs. Leiðrétting ber ár gömlu sölunnar (uttektar_ar); sé engin skýrsla
 // merkt því ári er ár nýju sölunnar reynt, svo leiðrétting yfir áramót fari ekki skýrslulaus (óháð rýni 24.12.2026). 166 gerir eins.
 // Nýja árið er AÐEINS reynt þegar lesturinn tókst og ekkert skjal er til fyrir gamla árið, líka ekki á Drive: annars færi röng skýrsla með.
+// Bregðist lesturinn er kastað villu: kallarinn segir þá „skýrslu-sókn brást“, ekki „engin skýrsla fannst“.
 async function kerfisskyrslaArsins(sale, teg) {
   const nytt = String(new Date(sale.created_at).getFullYear()), gamalt = String(sale.uttektar_ar || nytt);
   for (const ar of gamalt === nytt ? [nytt] : [gamalt, nytt]) {
-    let l;
-    try {
-      const r = await fetch(`${SUPABASE_URL}/rest/v1/customer_documents?fyrirtaeki_id=eq.${encodeURIComponent(sale.customer_id)}&doc_type=eq.${teg}&year=eq.${encodeURIComponent(ar)}&or=(is_duplicate.is.null,is_duplicate.eq.false)&select=id,storage_path,drive_file_id,year,doc_date,skodun_ar_man,created_at&order=id`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` } });
-      if (!r.ok) return null;
-      l = await r.json();
-    } catch (_) { return null; }
-    if (!Array.isArray(l)) return null;
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/customer_documents?fyrirtaeki_id=eq.${encodeURIComponent(sale.customer_id)}&doc_type=eq.${teg}&year=eq.${encodeURIComponent(ar)}&or=(is_duplicate.is.null,is_duplicate.eq.false)&select=id,storage_path,drive_file_id,year,doc_date,skodun_ar_man,created_at&order=id`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` } });
+    if (!r.ok) throw new Error('skýrslur ' + ar + ' HTTP ' + r.status);
+    const l = await r.json();
+    if (!Array.isArray(l)) throw new Error('skýrslur ' + ar + ' óvænt svar');
     const d = await veljaSkyrslu(sale, l.filter((x) => x.storage_path));
     if (d) return { storage_path: d.storage_path, ar };
     if (l.some((x) => x.drive_file_id)) return null;

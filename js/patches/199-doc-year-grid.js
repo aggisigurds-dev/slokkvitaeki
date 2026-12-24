@@ -225,14 +225,19 @@
   }
   // Eigi staðurinn sjálfur EINN gildan, númeraðan reikning sömu þjónustu það ár stendur sá, ekki reikningur parsins. Eigi hann engan, eða
   // fleiri en einn, ræður klárað par. Beri reikningur parsins sama númer og eintak staðarins kemur hann inn svo parið færist yfir á það.
+  // Reikningur sem er merktur öðru ári en parið fyllir ekkert: hann lenti á röngu ári og leit þar út fyrir að vera reikningur skoðunar.
+  // Kredit er metið á NÚMERIÐ, ekki eintakið: ómerkt aukaeintak af kreditfærðum reikningi er ekki gildur reikningur.
   function urPariSemFylla(sott, docs, pairs, coId){
+    var kredit={}; docs.forEach(function(e){
+      if(e.doc_type==='reikningur' && /kredit/.test(String(e.stolpi_stada||'')) && e.fyrirtaeki_id!=null && +e.fyrirtaeki_id===+coId){ var k=numKey(e.invoice_number); if(k) kredit[k]=1; }
+    });
     return sott.filter(function(d){
       return (pairs||[]).some(function(p){
-        if(p.invoice_doc_id!==d.id || p.status!=='klarad' || +p.fyrirtaeki_id!==+coId) return false;
+        if(p.invoice_doc_id!==d.id || p.status!=='klarad' || +p.fyrirtaeki_id!==+coId || +d.year!==+p.year) return false;
         var nr={}; docs.forEach(function(e){
           if(e.doc_type!=='reikningur' || e.is_duplicate || isVoidInvoiceDoc(e) || /kredit/.test(String(e.stolpi_stada||'')) || e.fyrirtaeki_id==null || +e.fyrirtaeki_id!==+coId || +e.year!==+p.year) return;
           if(e.vidskiptategund && e.vidskiptategund!=='ovisst' && p.service_type && e.vidskiptategund!==p.service_type) return;
-          var k=numKey(e.invoice_number); if(k) nr[k]=1;
+          var k=numKey(e.invoice_number); if(k && !kredit[k]) nr[k]=1;
         });
         var l=Object.keys(nr);
         return l.length!==1 || l[0]===numKey(d.invoice_number);
@@ -1716,7 +1721,8 @@
         if(svc.kerfi) ambiguous=false;   // kerfi með fleiri en eina skoðun á ári (úðakerfi 4×) á marga reikninga — allir sýndir, ekkert val
         if(autoSave && baseId && !svc.ekkiVista){
           var rep=repArr[0];
-          if(rep && inv && !rep._att && !inv._att && !inv._fromSolur && rep.id!=null && inv.id!=null){
+          // Reikningur úr pari (_ur_pari) er aldrei grunnur að NÝJU pari: hann á þegar sitt par (óháð rýni 24.12.2026).
+          if(rep && inv && !rep._att && !inv._att && !inv._fromSolur && !inv._ur_pari && rep.id!=null && inv.id!=null){
             (function(b0, y0, k0, c0, p0){
               baseErFersk(b0, c0).then(function(ok){
                 if(ok) savePair(b0, y0, k0, c0, p0);
