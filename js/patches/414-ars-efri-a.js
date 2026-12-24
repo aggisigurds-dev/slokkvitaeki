@@ -264,10 +264,9 @@
     var hlutS = txt(g.querySelector('._kpi--hlut ._kpi-s'));         // síað: „77 raðir í töflunni · af 636 á borðinu"
     var radir = /raðir í töflunni/.test(hlutS) ? heil(hlutS) : NaN;
     var fjoldiAf = heil((hlutS.match(/af\s+(\d[\d.]*)\s+á borðinu/) || [])[1]);
-    // hetjan: „Búið 18,6 m.kr · 366 staðir / Eftir 11,3 m.kr · 262 staðir" — staðatölur virðisins eru ÓSÍAÐAR
-    var ht = txt(hero);
-    var buidStadir = heil((ht.match(/Búið[^·]*·\s*(\d[\d.]*)\s*staði/) || [])[1]);
-    var eftirStadir = heil((ht.match(/Eftir[^·]*·\s*(\d[\d.]*)\s*staði/) || [])[1]);
+    // staðatölur virðisins eru ÓSÍAÐAR eins og krónurnar — 153 skrifar þær á hetjuna (24.12.2026: textinn í 394 bar síuðu töluna)
+    var buidStadir = heil(hero.getAttribute('data-buid-stadir'));
+    var eftirStadir = heil(hero.getAttribute('data-eftir-stadir'));
     var buid = heil(txt(g.querySelector('._kpi--graent ._kpi-n')));
     var eftir = heil(txt(g.querySelector('._kpi--rautt ._kpi-n')));
     var gs = txt(g.querySelector('._kpi--graent ._kpi-s'));        // „58% af borðinu · 375 með 2026-skýrslu skjalfesta" | síað: „79% af borðinu · af 366 á borðinu"
@@ -339,7 +338,7 @@
           '</div>' +
           '<div style="display:flex;align-items:flex-end;gap:14px;min-width:0">' +
             '<div class="b414-t gull">' + esc(mkr(d.total)) + '<small>' + esc(d.eining) + '</small></div>' +
-            '<span class="b414-l" style="padding-bottom:5px"><span><i class="gr" aria-hidden="true"></i>Búið <b>' + esc(mkr(d.buidM)) + ' ' + esc(d.eining) + '</b><small>' + isk(isFinite(d.buidStadir) ? d.buidStadir : d.buid) + ' staðir</small></span><span><i class="gu" aria-hidden="true"></i>Eftir <b>' + esc(mkr(d.eftirM)) + ' ' + esc(d.eining) + '</b><small>' + isk(isFinite(d.eftirStadir) ? d.eftirStadir : d.eftir) + ' staðir</small></span></span>' +
+            '<span class="b414-l" style="padding-bottom:5px"><span><i class="gr" aria-hidden="true"></i>Búið <b>' + esc(mkr(d.buidM)) + ' ' + esc(d.eining) + '</b><small>' + isk(d.buidStadir) + ' staðir</small></span><span><i class="gu" aria-hidden="true"></i>Eftir <b>' + esc(mkr(d.eftirM)) + ' ' + esc(d.eining) + '</b><small>' + isk(d.eftirStadir) + ' staðir</small></span></span>' +
           '</div>' +
           '<div class="b414-s stor" role="img" aria-label="' + (isFinite(pctBuid) ? pctBuid + '% af virðinu búið' : '') + '"><span class="gr" style="width:' + w(d.buidM, d.total) + '"></span><span class="gu" style="width:' + w(d.eftirM, d.total) + '"></span></div>' +
           // 11.12.2026 (Agnar: „viljum sjá hvað allt er virði, og þá getum við áætlað söluna fyrir næsta ár"):
