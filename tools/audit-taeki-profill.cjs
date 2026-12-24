@@ -55,6 +55,7 @@ if (!/for \(let i = 0; !SB && i < 40; i\+\+\)/.test(ars)) fail('153 bíður ekki
 
 // (5) lifandi tæki ein og sér = ekki í þjónustu
 if (/return hasArs \|\| hasBru \|\| hasUnits;/.test(ars)) fail('153 inService telur tæki ein og sér sem þjónustu aftur.');
+if (/return hasArs \|\| hasBru/.test(ars)) fail('153 inService heldur stað í slökkvitækjalistanum á brunakerfisaðild einni (24.12.2026).');
 if (/\|\| unitCount > 0,/.test(av)) fail('157 _hasArs telur tæki ein og sér sem þjónustu aftur.');
 
 // DATA — upplýsandi

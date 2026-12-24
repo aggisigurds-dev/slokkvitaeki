@@ -634,7 +634,7 @@
     _cache.klaradCur = await klaradCurP;   // Set<fyrirtaeki_id(str)> með klarad úttektar-par í ár
 
     // 2026-05-19: Only include companies that are ACTUALLY in service
-    // (subscribed to ársskoðun, subscribed to brunakerfi, OR — new — they have
+    // (subscribed to ársskoðun, OR — new — they have
     // real active tæki in uttaeki). Companies without any service belong in
     // Allir Viðskiptavinir only.
     function inService(c) {
@@ -649,10 +649,8 @@
       // competitor, still had 10+10 equipment + 20 units, would not go away).
       // The stamp lives on in the blob; its EFFECT is overridden the moment the
       // company is re-activated on the fyrirtaeki row (er_i_thjonustu=true —
-      // patch 198/280) OR re-subscribed (subscribed=true — patch 158/280). An
-      // active brunakerfi subscription still wins (!bruMap): removal clears the
-      // slökkvitæki service, never a live fire-system contract.
-      if (a && a.removed_from_service_at && c.er_i_thjonustu !== true && a.subscribed !== true && !bruMap[key]) return false;
+      // patch 198/280) OR re-subscribed (subscribed=true — patch 158/280).
+      if (a && a.removed_from_service_at && c.er_i_thjonustu !== true && a.subscribed !== true) return false;
       // A company qualifies if it has equipment with counts > 0 (legacy
       // migration data) OR was explicitly subscribed via the button (patch 158
       // stamps `subscribed: true`) OR has real active units in uttaeki.
@@ -676,7 +674,11 @@
         a.subscribed === true ||
         (a.equipment && Object.values(a.equipment).some(v => +v > 0))
       )));
-      const hasBru = !!bruMap[key];
+      // 24.12.2026 (Agnar: „þegar fyrirtæki eru bara í brunakerfisþjónustu, þau eru alltaf föst inni í slökkvitækjaþjónustunni
+      // þó ég sé búinn að haka úr þeirri þjónustu“): hér stóð `hasArs || hasBru`, svo brunakerfisaðild hélt stað á þessum lista
+      // hvað sem hakið „Slökkvitæki“ sagði (Akrotiri 1830/1832 o.fl.). Listinn er slökkvitækjaþjónustan ein; brunakerfin eiga sinn
+      // eigin lista (Brunakerfisþjónusta/Brunakerfis skoðun, 388). Staður í báðum er hér áfram með 🚨-merkið. Sama regla í 185 og 198.
+      // Bílstjóri/Leiðsögn/kort (219/161/155) telja brunakerfin ÁFRAM með — þangað þarf að keyra.
       // 08.09.2026 (Agnar: „fyrirtæki að þvælast inn á Fyrirtæki í þjónustu sem eru ekkert í
       // þjónustu … stendur „Setja aftur í þjónustu" … næ ekki að losna við þetta af borðinu"):
       // lifandi tæki EIN OG SÉR setja fyrirtæki ekki lengur á borðið. 17 raðir sem tækjaskrár-
@@ -686,7 +688,7 @@
       // „er_i_thjonustu ER þjónustuflokks-merkið"); tæki án flaggs = „á tæki, ekki í þjónustu" —
       // sést í Allir viðskiptavinir (🧯 Hefur tæki) og fer inn með „Setja í þjónustu". Sama regla
       // í 157 (_hasArs) svo síðurnar tvær flokki eins.
-      return hasArs || hasBru;
+      return hasArs;
     }
 
     // 2026-07-17: fjöldi staða per base — notað í sönnunar-stöðunni að neðan

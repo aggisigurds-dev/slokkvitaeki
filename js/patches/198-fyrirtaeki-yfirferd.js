@@ -192,15 +192,14 @@
   let fFilter = 'all';
   // Yfirflokkur: 'all' = öll fyrirtæki · 'ars' = aðeins þau sem standa á Ársskoðunar-borðinu.
   // SAMA regla og inService() í 153-arsskodun.js (flaggið á röðinni, áskrift/tæki í
-  // arsskodun_customers-blobbinu eða brunakerfissamningur; handvirk úrtaka úr þjónustu vinnur
+  // arsskodun_customers-blobbinu; brunakerfissamningur einn telst EKKI með, 24.12.2026; handvirk úrtaka úr þjónustu vinnur
   // nema fyrirtækið hafi verið virkjað aftur). Breytist reglan þar þarf hún að breytast hér.
   let fScope = 'all';
   function iArsskodun(f) {
     const P = (window.AppSettings && AppSettings.path) ? (k => AppSettings.path(k) || {}) : (() => ({}));
-    const key = String(f.id), a = P('arsskodun_customers')[key], bru = !!P('brunakerfi_customers')[key];
-    if (a && a.removed_from_service_at && !B(f.er_i_thjonustu) && a.subscribed !== true && !bru) return false;
-    const hasArs = B(f.er_i_thjonustu) || !!(a && (a.subscribed === true || (a.equipment && Object.values(a.equipment).some(v => +v > 0))));
-    return hasArs || bru;
+    const key = String(f.id), a = P('arsskodun_customers')[key];
+    if (a && (a.removed_from_service_at || a.subscribed === false) && !B(f.er_i_thjonustu) && a.subscribed !== true) return false;   // sama og _afskrad í 153
+    return B(f.er_i_thjonustu) || !!(a && (a.subscribed === true || (a.equipment && Object.values(a.equipment).some(v => +v > 0))));
   }
   const iScope = f => !f.deleted_at && (fScope !== 'ars' || iArsskodun(f));
 

@@ -128,18 +128,17 @@
 
   function inServiceList(){
     var cos=(window.Companies&&Companies.list)||[];
-    // 2026-07-09 (audit): sama regla og patch 153 — líka blob-áskrift/tæki og brunakerfi.
-    var arsMap={}, bruMap={};
+    // 2026-07-09 (audit): sama regla og patch 153 — líka blob-áskrift/tæki. 24.12.2026: brunakerfisaðild ein telst ekki með (153).
+    var arsMap={};
     // 2026-09-17: þögnin er RÉTT — lestur með {} sem fallbakk, ekkert skrif. Þetta er
     // AÐEINS síunarleið (hverjir teljast í þjónustu); hún bætir við, hendir engu út og
     // skrifar hvergi. Fyrsta skilyrðið (er_i_thjonustu úr DB) stendur óháð stillingunum.
-    try{ if(window.AppSettings&&AppSettings.path){ arsMap=AppSettings.path('arsskodun_customers')||{}; bruMap=AppSettings.path('brunakerfi_customers')||{}; } }catch(e){}
+    try{ if(window.AppSettings&&AppSettings.path){ arsMap=AppSettings.path('arsskodun_customers')||{}; } }catch(e){}
     return cos.filter(function(c){
       if(c.er_i_thjonustu===true) return true;
       var a=arsMap[String(c.id)];
-      if(window.InServiceClients&&InServiceClients.afskrad&&InServiceClients.afskrad(c,a)) return !!bruMap[String(c.id)];
+      if(window.InServiceClients&&InServiceClients.afskrad&&InServiceClients.afskrad(c,a)) return false;
       if(a&&(a.subscribed===true||(a.equipment&&Object.values(a.equipment).some(function(v){return +v>0})))) return true;
-      if(bruMap[String(c.id)]) return true;
       if(window.InServiceClients&&InServiceClients.hasCo) return InServiceClients.hasCo(c);
       return false;
     });

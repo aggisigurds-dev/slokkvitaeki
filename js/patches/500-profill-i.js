@@ -448,7 +448,7 @@
     M + ' .p2-flipar button[data-t="st"]:hover{filter:brightness(1.12)}' +
     M + ' .p2-flipar button[data-t="st"][aria-selected="true"]{background:linear-gradient(180deg,#c98a28,#774a0d);color:#fff;box-shadow:inset 0 3px 0 #ffd999,inset 0 1px 0 rgba(255,255,255,.28),0 -4px 16px rgba(233,189,106,.4)}' +
     M + ' .p2-flipar button[data-t="st"][hidden]{display:none!important}' +
-    M + ' .p2-flipar button[data-t="sk"][hidden]{display:none!important}' +
+    M + ' .p2-flipar button[data-t="sk"][hidden],' + M + ' .p2-flipar button[data-t="slt"][hidden]{display:none!important}' +
     M + '[data-p2tab] > .p2-flipar ~ [data-p2t]{border-radius:0 0 14px 14px}' +
     /* Teikningar-flipinn */
     '#companies-main .p2-teikn{background:#fff;border-radius:0 0 14px 14px;padding:16px 18px;color:#11141c;box-shadow:inset 0 1px 0 rgba(20,24,34,.08)}' +
@@ -708,6 +708,7 @@
     var ul = sel(m, '.uttekt-col-l'); var ult = ul ? txt(ul) : '';
     var mt = /(\d+)\s*slökkvitæki/i.exec(ult);
     d.nSlt = mt ? parseInt(mt[1], 10) : 0;
+    d.sltFela = sltFela(m);
     d.flokkar = allt(m, '.ut-grp-h').map(txt);
     var naest = null, sidast = 0, utrunnin = 0, idag = new Date(); idag.setHours(0, 0, 0, 0);
     allt(m, '.ut-row').forEach(function (r) {
@@ -1258,6 +1259,20 @@
      stadur_atburdir, en taflan var endurteiknuð úr 450-flísunum áður en þær höfðu lesið aftur — svo hakið slokknaði
      þótt gagnið væri satt). Þessi brú heldur valinu í allt að 45 s og hverfur sjálf um leið og undirlagið er sammála. */
   var _hakYfir = {};
+  /* 24.12.2026 (Agnar: „bara í brunakerfisþjónustu … föst inni í slökkvitækjaþjónustunni þó ég sé búinn að haka úr“): flipinn
+     „Slökkvitækjaþjónusta“ stóð alltaf. Hann hverfur þegar hakið er af, ENGIN tæki eru á staðnum og hann er í annarri þjónustu hjá
+     okkur. Staður með tæki, eða í engri þjónustu, heldur honum — annars kæmist enginn í tækjalistann. Óvíst svar felur ekkert. */
+  function sltFela(m) {
+    try {
+      var T = window.ThjonustuTakkar, fid = window._currentCompanyId;
+      if (!fid || !T || !T.erOkkar || !((window.Companies && Companies.list) || []).some(function (c) { return +c.id === +fid; })) return false;
+      if (T.erOkkar(fid, 'slokkvitaeki') !== false) return false;
+      var n = /Slökkvitæki\s*\((\d+)\)/.exec((sel(m, '.uttekt-cols') || {}).textContent || '');
+      if (!n || +n[1] > 0) return false;
+      return ['brunavidvorunarkerfi', 'vatnsudakerfi', 'stigleidsla'].some(function (k) { return T.erOkkar(fid, k) === true; }) || !!sel(m, '#_sks-tabs ._sks-tab[data-flipi="slokk"]');
+    } catch (_) { return false; }
+  }
+
   function hakStada(x) {
     var raun = /okkar/i.test(x.hver || '');
     /* 03.12.2026: plata 450 er aðeins til fyrir kerfi sem eiga röð í stadur_kerfi. Slökkvitæki og brunakerfi eiga þjónusturöð
@@ -1489,8 +1504,9 @@
   document.addEventListener('sks:beint', function (e) {
     var fl = e && e.detail && e.detail.flipi, want = fl === 'slokk' ? 'sk' : (fl === 'bru' ? 'bk' : (fl === 'ars' ? 'slt' : ''));
     if (!want) return;
-    window.__p2flipi = want;
     var m = document.getElementById('companies-main');
+    if (want === 'slt' && m && sltFela(m)) return;   // flipinn er falinn (sltFela) — prófíllinn yrði auður
+    window.__p2flipi = want;
     if (!m || !m.getAttribute('data-p2tab') || m.getAttribute('data-p2tab') === want) return;
     m.setAttribute('data-p2tab', want);
     allt(m, '#p2-flipar button').forEach(function (x) { x.setAttribute('aria-selected', x.getAttribute('data-t') === want ? 'true' : 'false'); });
@@ -1544,6 +1560,8 @@
       var u = sel(m, '#p2-flipar button[data-t="' + p[0] + '"] .u'); if (!u) return;
       var s = p[1] || ''; if (u.textContent !== s) u.textContent = s; u.hidden = !s;
     });
+    var slb = sel(m, '#p2-flipar button[data-t="slt"]');
+    if (slb) { if (slb.hidden !== !!d.sltFela) slb.hidden = !!d.sltFela; if (d.sltFela && m.getAttribute('data-p2tab') === 'slt') velja(m, 'skjol'); }
     var ub = sel(m, '#p2-flipar button[data-t="ud"]');
     if (ub) { var uOk = !!_udS; if (ub.hidden !== !uOk) ub.hidden = !uOk; if (!uOk && m.getAttribute('data-p2tab') === 'ud') velja(m, 'skjol'); }
     /* 30.11.2026: stigleiðsluflipinn — sýnilegur aðeins í þjónustu; undirlínan ber skoðunarmánuð og síðustu yfirferð (543 les viewið) */
@@ -1682,7 +1700,7 @@
   function smellur(e) {
     var m = e.currentTarget;
     var sk = e.target.closest('#_sks-tabs ._sks-tab');
-    if (sk && !m.__p2sks) { var want = sk.getAttribute('data-flipi') === 'ars' ? 'slt' : (sk.getAttribute('data-flipi') === 'slokk' ? 'sk' : 'bk'); if (m.getAttribute('data-p2tab') !== want) { m.setAttribute('data-p2tab', want); allt(m, '#p2-flipar button').forEach(function (x) { x.setAttribute('aria-selected', x.getAttribute('data-t') === want ? 'true' : 'false'); }); window.__p2flipi = want; } return; }
+    if (sk && !m.__p2sks) { var want = sk.getAttribute('data-flipi') === 'ars' ? 'slt' : (sk.getAttribute('data-flipi') === 'slokk' ? 'sk' : 'bk'); if (want === 'slt' && sltFela(m)) return; if (m.getAttribute('data-p2tab') !== want) { m.setAttribute('data-p2tab', want); allt(m, '#p2-flipar button').forEach(function (x) { x.setAttribute('aria-selected', x.getAttribute('data-t') === want ? 'true' : 'false'); }); window.__p2flipi = want; } return; }
     var f = e.target.closest('#p2-flipar button[data-t]');
     if (f) { velja(m, f.getAttribute('data-t')); return; }
     if (e.target.closest('[data-p2="baeta-taeki"]')) { var upp0 = sel(m, '._bulkadd_btn'); if (upp0) upp0.click(); return; }
