@@ -145,7 +145,7 @@ async function stolpiSynduSolur(ar = STOLPI_AR) {
   const bil = `dags=gte.${ar}-01-01&dags=lt.${ar + 1}-01-01`;
   const init = timeoutInit(7000);
   const [rows, hausar] = await Promise.all([
-    sbOll(`mv_tekjulidir_stolpi_linur?select=reikn_nr,dags,lysing,magn,einingaverd,upphaed,vorunumer,thjonusta,tegund,tegund_solu&${bil}&order=rl_id.asc`, init),   // rl_id er einkvæmt: örugg síðuskipting
+    sbOll(`mv_tekjulidir_stolpi_linur${ar < STOLPI_AR ? '_eldra' : ''}?select=reikn_nr,dags,lysing,magn,einingaverd,upphaed,vorunumer,thjonusta,tegund,tegund_solu&${bil}&order=rl_id.asc`, init),   // rl_id er einkvæmt: örugg síðuskipting
     // 22.12.2026: reikningar OG kreditnótur, með upphæð — hausinn ræður upphæðinni (sjá neðar)
     sbOll(`stolpi_reikningar?select=reikn_nr,kt10,dags,upphaed,tegund&${bil}&order=reikn_nr.asc`, init),
   ]);

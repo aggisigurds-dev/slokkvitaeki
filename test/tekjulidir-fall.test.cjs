@@ -85,7 +85,7 @@ test('tekjulidir ?ar=2025: allt úr Stólpa (engar solur), mánuðir 2025, topp-
     const svar = (d) => ({ ok: true, status: 200, text: async () => JSON.stringify(d), json: async () => d });
     if (Number(u.searchParams.get('offset') || 0) > 0 || tomt) return svar([]);
     const lina = (nr, dags) => ({ reikn_nr: nr, dags, lysing: 'Akstur', magn: 1, einingaverd: 1000, upphaed: 1000, thjonusta: 'annad' });
-    if (t === 'mv_tekjulidir_stolpi_linur') return svar([lina('1', '2025-03-02'), lina('2', '2025-04-02')]);
+    if (t === 'mv_tekjulidir_stolpi_linur_eldra') return svar([lina('1', '2025-03-02'), lina('2', '2025-04-02')]);
     if (t === 'stolpi_reikningar') return svar([{ reikn_nr: '1', kt10: '9999999999', dags: '2025-03-02', upphaed: 1240 }, { reikn_nr: '2', kt10: '1111111111', dags: '2025-04-02', upphaed: 1240 }, { reikn_nr: '3', kt10: '1111111111', dags: '2025-04-05', upphaed: 620 }]);
     throw new Error('óvænt slóð ' + url);
   };
