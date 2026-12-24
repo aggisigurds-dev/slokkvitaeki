@@ -101,7 +101,7 @@
     try {
       const sb = getSB();
       const [statusRes, baseRes] = await Promise.all([
-        sb.from('customer_doc_status').select('customer_base_id,kennitala,has_samningur,uttektir,reikningar,total_docs'),
+        DB.fetchAll((from, to) => sb.from('customer_doc_status').select('customer_base_id,kennitala,has_samningur,uttektir,reikningar,total_docs').order('customer_base_id').range(from, to)).then(rows => ({ data: rows })), // 24.12.2026: 1.323 raðir, eitt kall fékk 1000
         DB.fetchAll((from, to) => sb.from('customers_base').select('id,source_v_id').range(from, to)).then(rows => ({ data: rows })) // 1.043 raðir — blaðsíðuflett gegnum 1000-raða þakið
       ]);
       const byBase = new Map();

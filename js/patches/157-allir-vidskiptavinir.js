@@ -222,8 +222,9 @@
   async function loadDocStatus() {
     const SB = (window.DB && window.DB.sb); if (!SB) return;
     try {
-      const { data } = await SB.from('customer_doc_status')
-        .select('customer_base_id,kennitala,has_samningur,uttektir,reikningar,total_docs');
+      // 24.12.2026: sýnin er 1.323 raðir og eitt kall fékk 1000, svo 323 viðskiptavinir sýndust skjalalausir („Vantar skjöl").
+      const data = await DB.fetchAll((fra, til) => SB.from('customer_doc_status')
+        .select('customer_base_id,kennitala,has_samningur,uttektir,reikningar,total_docs').order('customer_base_id').range(fra, til));
       _docByBase = new Map(); _docByKt = new Map();
       (data || []).forEach(s => {
         const rec = { samningur: !!s.has_samningur, uttektir: +s.uttektir || 0, reikningar: +s.reikningar || 0, total: +s.total_docs || 0 };
