@@ -18,15 +18,16 @@
 (() => {
   if (window.ThjSamningur) return;
 
+  // `heiti` fer á skjöl, póst og takka; `merki` er stutta heitið á merkinu í lista Tilboða (aðeins birting).
   const KINDS = {
     brk: {
-      teg: 'brksamn', heiti: 'Samningur um brunakerfisþjónustu', stutt: 'brunakerfi', kerfi: 'brunavidvorunarkerfi',
+      teg: 'brksamn', heiti: 'Samningur um brunakerfisþjónustu', merki: 'Brunakerfissamningur', stutt: 'brunakerfi', kerfi: 'brunavidvorunarkerfi',
       tafla: 'Brunakerfi', verktaki: 'Slökkvitæki ehf',
       umfang: 'muni sjá um árlega þjónustu á brunaviðvörunarkerfum og tengdum búnaði.',
       hok: ['brunavidvorun']
     },
     slk: {
-      teg: 'slksamn', heiti: 'Samningur um slökkvitækjaþjónustu', stutt: 'slökkvitæki', kerfi: 'slokkvitaeki',
+      teg: 'slksamn', heiti: 'Samningur um slökkvitækjaþjónustu', merki: 'Slökkvitækjasamningur', stutt: 'slökkvitæki', kerfi: 'slokkvitaeki',
       tafla: 'Slökkvitæki', verktaki: 'Brunahólf Slökkvitæki ehf.',
       umfang: 'annist reglubundna þjónustu, eftirlit og viðhald á þeim brunavarna- og öryggisbúnaði sem samningur þessi tekur til.',
       hok: ['slokkvitaeki']
@@ -671,7 +672,7 @@
     Object.keys(KINDS).forEach(k => {
       const K = KINDS[k];
       T.skra(K.teg, {
-        label: K.heiti, stutt: 'Samningar', plata: 'gull', flokkur: 'samningur',
+        label: K.heiti, merki: K.merki, stutt: 'Samningar', plata: 'gull', flokkur: 'samningur',
         takki: K.heiti, titill: K.heiti + ' — útfyllanlegt form',
         opna: f => { if (f && f.fid) return opna(f.fid, k); segjaListann(k); }, html: html,
         undir: f => (f.undirritadur ? 'Staðfestur ✓' : f.sent_at ? 'Sent, bíður staðfestingar' : 'Drög') + ((f.customer && f.customer.heimilisfang) ? ' · ' + f.customer.heimilisfang : '')

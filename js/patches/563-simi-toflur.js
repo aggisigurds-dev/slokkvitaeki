@@ -67,6 +67,23 @@
   const gl = (sel, breidd, haed, mest) => S + sel + P + '{zoom:' + Z + '!important;max-height:' + haed + '!important'
     + (breidd ? ';width:' + breidd + '!important' : '') + (mest ? ';max-width:' + mest + '!important' : '') + '}';
 
+  // 24.12.2026: sömu reglur á venjulegum síma (≤ 760 px); þar stóð fyrsta fyrirtækið 1.184 px neðar en efsta brún.
+  const efriFelld = S => [
+    S + '#view-arsskodun .b414-grid>.b414-allt' + P + '{display:flex!important;grid-column:1/-1;align-self:start;align-items:center;justify-content:center;height:46px!important;min-height:0!important;border-radius:8px;border:1px solid #6a7589;background:#2b313c;color:#fff;font-size:15px;font-weight:600;cursor:pointer}',
+    S + '#view-arsskodun .b414-allt .l' + P + ',' + S + '#view-arsskodun.b414-opid .b414-allt .o' + P + '{display:none!important}',
+    S + '#view-arsskodun.b414-opid .b414-allt .l' + P + '{display:inline!important}',
+    S + '#view-arsskodun:not(.b414-opid) .b414-k.gull :is(.b414-naesta,.b414-f3)' + P + ',' + S + '#view-arsskodun:not(.b414-opid) .b414-k:not(.gull) .b414-i>:not(.b414-m):not(.b414-t):not(.hn):not(.b414-s)' + P + '{display:none!important}',
+    // Felld spjöld eru lægri: neðri hnoðin lentu undir stóru tölunni (útlitsrýni 14.12).
+    S + '#view-arsskodun:not(.b414-opid) .b414-k>.b414-i' + P + P + P + '{padding-bottom:18px!important}',
+
+    // Fyrsta fyrirtækið á fyrsta skjá (útlitsrýni 14.12): endurtekningar og mánaðastrimillinn bíða á bak við „Sýna meira".
+    // Strimillinn stendur áfram sé mánuður eða „Gleymt" valið, svo virk sía felist aldrei.
+    S + '#view-arsskodun:not(.b414-opid) .b414-k.stal' + P + P + P + ',' + S + '#view-arsskodun:not(.b414-opid) ._ars-sub' + P + P + P + ',' + S + '#view-arsskodun:not(.b414-opid) .arsm-sec h2' + P + P + P + '{display:none!important}',
+    S + '#view-arsskodun:not(.b414-opid) .b414-top--strim:not(:has(.b414-man button.on:not(.all)))' + P + P + P + '{display:none!important}',
+  ];
+
+  const KORT = '#_arsmap-wrapper:has(>#_arsmap-panel:is([style*="display:none"],[style*="display: none"]))';
+
   const css = [].concat(
     /* ── Fyrirtæki: nafn · næsta skoðun / 🧯 🚒 🚨 alls ─────────────────── */
     grunnur(F, 'tr'), radaHaus(F),
@@ -171,17 +188,15 @@
 
     /* ── Ársskoðun: virðiskortin í símanum sýna titil og stóru töluna; aukalínurnar koma með „Sýna allt" (414). ── */
     'html body #view-arsskodun .b414-allt{display:none}',
-    S + '#view-arsskodun .b414-grid>.b414-allt' + P + '{display:flex!important;grid-column:1/-1;align-self:start;align-items:center;justify-content:center;height:46px!important;min-height:0!important;border-radius:8px;border:1px solid #6a7589;background:#2b313c;color:#fff;font-size:15px;font-weight:600;cursor:pointer}',
-    S + '#view-arsskodun .b414-allt .l' + P + ',' + S + '#view-arsskodun.b414-opid .b414-allt .o' + P + '{display:none!important}',
-    S + '#view-arsskodun.b414-opid .b414-allt .l' + P + '{display:inline!important}',
-    S + '#view-arsskodun:not(.b414-opid) .b414-k.gull :is(.b414-naesta,.b414-f3)' + P + ',' + S + '#view-arsskodun:not(.b414-opid) .b414-k:not(.gull) .b414-i>:not(.b414-m):not(.b414-t):not(.hn):not(.b414-s)' + P + '{display:none!important}',
-    // Felld spjöld eru lægri: neðri hnoðin lentu undir stóru tölunni (útlitsrýni 14.12).
-    S + '#view-arsskodun:not(.b414-opid) .b414-k>.b414-i' + P + P + P + '{padding-bottom:18px!important}',
-
-    // Fyrsta fyrirtækið á fyrsta skjá (útlitsrýni 14.12): endurtekningar og mánaðastrimillinn bíða á bak við „Sýna meira".
-    // Strimillinn stendur áfram sé mánuður eða „Gleymt" valið, svo virk sía felist aldrei.
-    S + '#view-arsskodun:not(.b414-opid) .b414-k.stal' + P + P + P + ',' + S + '#view-arsskodun:not(.b414-opid) ._ars-sub' + P + P + P + ',' + S + '#view-arsskodun:not(.b414-opid) .arsm-sec h2' + P + P + P + '{display:none!important}',
-    S + '#view-arsskodun:not(.b414-opid) .b414-top--strim:not(:has(.b414-man button.on:not(.all)))' + P + P + P + '{display:none!important}',
+    ...efriFelld(S),
+    '@media (max-width:760px){' + efriFelld(M).join('')
+      + M + '#view-arsskodun #ars-main h1' + P + '{font-size:20px!important;line-height:1.2!important}'
+      + M + '#view-arsskodun:not(.b414-opid) .b414-k .b414-s' + P + P + P + '{margin-top:0!important}'
+      // Leitin fyllir röðina; „Sýna kort" og Númer deila einni línu á meðan kortið er lokað.
+      + M + '#view-arsskodun ._ars-filterstrip>#_ars-search' + P + P + '{flex:1 1 100%!important;width:100%!important;max-width:none!important}'
+      + M + '#view-arsskodun ' + KORT + P + '{position:relative!important;z-index:2;height:0!important;margin:0!important}'
+      + M + '#view-arsskodun ' + KORT + '>div:first-child' + P + '{width:max-content!important;margin:0 0 0 auto!important}'
+      + M + '#view-arsskodun ' + KORT + '+#_ars-pnr-row' + P + '{margin:0 0 10px!important;min-height:36px;padding-right:112px!important}}',
 
     /* ── Snertiflötur þriggja lítilla takka (rýnin 14.12): aðeins flöturinn stækkar, útlitið er eins. Eyða-takkar óbreyttir. ── */
     S + '#view-sala ._pip-btn' + P + '::after{content:"";position:absolute;inset:-18px}',

@@ -439,15 +439,21 @@
     const nPant = window.Pantanir ? Pantanir.fjoldi() : null;
     const pontFlis = window.Pantanir ? `<button type="button" class="stk-ham${iPant ? ' on' : ''}" onclick="window.Stock._setHam('${PANT_HAM}')" title="Innkaupapantanir: panta, móttaka og á lager">Pantanir <span class="stk-ham-n" id="pant-ham-n">${nPant == null ? '' : nPant}</span></button>` : '';
     const samkFlis = `<button type="button" class="stk-ham${iSamk ? ' on' : ''}" onclick="window.Stock._setHam('${SAMK_HAM}')" title="Verð samkeppnisaðila, ódýrara innkaup, birgjar og verðin sem við höfum borgað">Samkeppnisaðilar – Vörur <span class="stk-ham-n" id="samk-ham-n">${nSamk == null ? '' : nSamk}</span></button>`;
-    const toppur = takkar => `<div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:10px">
-      <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+    // 24.12.2026: á síma falla aukaflipar og aukatakkar undir „Fleira" (587) svo fyrsta varan sjáist á fyrsta skjá; hún stóð
+    // 1.397 px neðar en efsta brún. Flipi eða sía sem er virk felst aldrei. Ástandið hangir á #birgdir-main, sem lifir teikningar.
+    const SF = window.SimiFleira;
+    if (SF) { el.dataset.flRot = 'birgdir'; el.dataset.fl = SF.opid('birgdir') ? '1' : '0'; stilarC(); }
+    const fal = virk => virk ? '' : ' fl-falid';
+    const toppur = takkar => `<div class="stk-topp" style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:10px">
+      <div class="stk-topp-v" style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
         <div style="font-size:19px;font-weight:600">Birgðir</div>
-        <div class="stk-hamar">${HAMIR.map(hamFlis).join('')}</div>
+        <div class="stk-hamar stk-hamar--adal">${HAMIR.map(hamFlis).join('')}</div>
         <div class="stk-hamar stk-hamar-panta">${pantaFlis}</div>
-        ${pontFlis ? `<div class="stk-hamar">${pontFlis}</div>` : ''}
-        <div class="stk-hamar">${giskFlis}</div>
-        <div class="stk-hamar">${innflFlis}</div>
-        <div class="stk-hamar">${samkFlis}</div>
+        ${SF ? SF.takki('birgdir') : ''}
+        ${pontFlis ? `<div class="stk-hamar${fal(iPant)}">${pontFlis}</div>` : ''}
+        <div class="stk-hamar${fal(_giskFilter)}">${giskFlis}</div>
+        <div class="stk-hamar${fal(iInnfl)}">${innflFlis}</div>
+        <div class="stk-hamar${fal(iSamk)}">${samkFlis}</div>
       </div>
       ${takkar}
     </div>`;
@@ -501,17 +507,17 @@
 
     stilarC();
     const syn = synin();
-    let html = toppur(`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+    let html = toppur(`<div class="stk-topp-t" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
         <div class="stk-rofi" role="group" aria-label="Sýn listans">
           <button type="button" aria-pressed="${syn === 'tafla'}" onclick="window.Stock._setSyn('tafla')" title="Tafla — allir dálkar, verð breytt beint">${ik('tafla', 14)}Tafla</button>
           <button type="button" aria-pressed="${syn === 'spjold'}" onclick="window.Stock._setSyn('spjold')" title="Spjöld — ein vara á spjaldi, hentar síma">${ik('spjold', 14)}Spjöld</button>
         </div>
-        <button class="btn btn-outline btn-sm" onclick="Stock.exportCsv()">${ik('nidur', 14)} CSV</button>
-        ${window.LagmarkTillaga && _hamur !== 'nyjar' && _hamur !== 'verkstaedi' ? `<button class="btn btn-outline btn-sm" onclick="Stock._lagmarkTillaga()" title="Tillaga að lágmarki út frá sölu síðustu 30 og 90 daga">${ik('stjarna', 14)} Lágmörk</button>` : ''}
-        ${window.Vorutalning && _hamur !== 'nyjar' && _hamur !== 'verkstaedi' ? `<button class="btn btn-outline btn-sm" onclick="Vorutalning.opna()" title="Telja lagerinn — líka á síma">${ik('stadfest', 14)} Talning</button>` : ''}
-        ${iPanta ? '' : `<button class="btn btn-primary btn-sm" onclick="Stock.openNew()">${esc(nyr)}</button>`}
+        <button class="btn btn-outline btn-sm fl-falid" onclick="Stock.exportCsv()">${ik('nidur', 14)} CSV</button>
+        ${window.LagmarkTillaga && _hamur !== 'nyjar' && _hamur !== 'verkstaedi' ? `<button class="btn btn-outline btn-sm fl-falid" onclick="Stock._lagmarkTillaga()" title="Tillaga að lágmarki út frá sölu síðustu 30 og 90 daga">${ik('stjarna', 14)} Lágmörk</button>` : ''}
+        ${window.Vorutalning && _hamur !== 'nyjar' && _hamur !== 'verkstaedi' ? `<button class="btn btn-outline btn-sm fl-falid" onclick="Vorutalning.opna()" title="Telja lagerinn — líka á síma">${ik('stadfest', 14)} Talning</button>` : ''}
+        ${iPanta ? '' : `<button class="btn btn-primary btn-sm stk-ny" onclick="Stock.openNew()">${esc(nyr)}</button>`}
       </div>`) + `
-    <div class="stk-undir"><div class="stk-lysing">${q ? `Leitað í öllum hömum &middot; ${leitad.length} niðurstöður` : esc(hamLysing) + ' &middot; ' + iHam.length + ' hlutir'}${lowCount > 0 ? ` &middot; <span style="color:#b42318;font-weight:600">${lowCount} undir lágmarki</span>` : ''}${nPanta ? ` &middot; <span style="color:#8a5a00;font-weight:600">${ik('stjarna', 11, true)} ${nPanta} þarf að panta</span>` : ''}</div>
+    <div class="stk-undir${q ? '' : ' fl-falid'}"><div class="stk-lysing">${q ? `Leitað í öllum hömum &middot; ${leitad.length} niðurstöður` : esc(hamLysing) + ' &middot; ' + iHam.length + ' hlutir'}${lowCount > 0 ? ` &middot; <span style="color:#b42318;font-weight:600">${lowCount} undir lágmarki</span>` : ''}${nPanta ? ` &middot; <span style="color:#8a5a00;font-weight:600">${ik('stjarna', 11, true)} ${nPanta} þarf að panta</span>` : ''}</div>
     ${!q && _hamur === 'slokkvitaeki' ? (() => { const t = talningaMeta(); if (!t) return ''; const ld = t.linur || []; return `<details class="stk-tal"><summary>Rauntalning ${esc(t.dags)}${ld.length ? ' &middot; ' + ld.length + (ld.length === 1 ? ' vara' : ' vörur') : ''}</summary><div class="stk-tal-efni">${ld.map(l => `<span style="white-space:nowrap">${esc(l.nafn)} ${l.eldri ? l.eldri + ' eldri + ' + l.nyrri + ' nýrri' : l.nyrri + ' nýrri'} = ${l.samtals}</span>`).join(' &middot; ')}</div></details>`; })() : ''}</div>
     ${L && !q && _hamur !== 'nyjar' && _hamur !== 'verkstaedi' ? L.html(L.reikna(_items, nu), lykil, _seltVantar) : ''}
     <div class="stk-siur">
@@ -538,7 +544,7 @@
     } else {
       toflustilar();   // fastur haus + fastur nafnadalkur (12.10.2026)
       html += `<div class="stk-plata"><div class="tcard"><table class="dtbl"><thead><tr>
-        <th style="width:46px"></th><th>Nafn</th><th>Magn</th><th title="Selt frá upphafi kerfisins (maí 2026), nettó eftir kreditreikninga">Selt</th><th>Lágmark</th><th>Eining</th><th title="Það sem greitt var, eftir afslátt, án VSK — Enter eða smella út vistar">Kaupverð (án VSK)</th><th title="Listaverð birgjans án VSK (fyrir afslátt) — Enter eða smella út vistar">Listaverð (án VSK)</th><th title="Söluverð með VSK — sama verð og í Vörum og þjónustu og á Sölu. Enter eða smella út vistar.">Söluverð (m/VSK)</th><th title="(söluverð án VSK − kaupverð) / kaupverð">Álagning</th><th>Birgir</th><th style="position:sticky;right:0;background:inherit"></th>
+        <th style="width:46px"></th><th>Nafn</th><th>Magn</th><th title="Selt frá upphafi kerfisins (maí 2026), nettó eftir kreditreikninga">Selt</th><th>Lágmark</th><th>Eining</th><th title="Það sem greitt var, eftir afslátt, án VSK — Enter eða smella út vistar">Kaupverð <span class="stk-nw">(án VSK)</span></th><th title="Listaverð birgjans án VSK (fyrir afslátt) — Enter eða smella út vistar">Listaverð <span class="stk-nw">(án VSK)</span></th><th title="Söluverð með VSK — sama verð og í Vörum og þjónustu og á Sölu. Enter eða smella út vistar.">Söluverð <span class="stk-nw">(m/VSK)</span></th><th title="(söluverð án VSK − kaupverð) / kaupverð">Álagning</th><th class="stk-birgir">Birgir</th><th style="position:sticky;right:0;background:inherit"></th>
       </tr></thead><tbody>`;
       hopar().forEach(([f, rodir]) => {
         html += `<tr class="stk-hopur${f === PANTA ? ' stk-hopur--panta' : ''}"><td colspan="12">${esc(f)} <span class="stk-hopur-n">· ${rodir.length}</span>${f === BRUNAKERFI ? '<span class="stk-hopur-sk">selt gegnum Brunakerfis skoðun, ekki á Sölu</span>' : ''}${f === PANTA ? '<span class="stk-hopur-sk">stjarnan á línunni tekur af listanum</span>' : ''}</td></tr>`;
@@ -550,6 +556,8 @@
     const aftur = (window.Stodugt && Stodugt.vernda) ? Stodugt.vernda(el) : null;
     el.innerHTML = html;
     if (aftur) aftur();
+    // Síuraðirnar skruna til hliðar á síma: valda flagan á að sjást.
+    el.querySelectorAll('.stk-stodur,.stk-flokkar').forEach(r => { const a = r.querySelector('.btn-primary'); if (a && r.scrollWidth > r.clientWidth + 1 && (a.offsetLeft < r.scrollLeft || a.offsetLeft + a.offsetWidth > r.scrollLeft + r.clientWidth)) r.scrollLeft = Math.max(0, a.offsetLeft - 44); });
     tengjaVerd(el);
     fyllaMyndir();
   }
@@ -700,7 +708,53 @@
       V + '.stk-al--rautt{color:#b42318!important}' + V + '.stk-al--gult{color:#8a5a00!important}' + V + '.stk-al--graent{color:#16783f!important}',
       // Á síma (Sími-hamur eða mjór skjár): rofinn er snertiflötur — 44 px eins og spjaldatakkarnir.
       'html[data-viewmode="mobile"] ' + V + '.stk-rofi button{height:44px!important;min-height:44px!important}',
+      // Sími: hausinn í tveimur dálkum, síuraðirnar í einni línu hvor sem skrunar til hliðar, tvær fyrstu lykiltölurnar (hinar undir „Fleira").
+      '@media (max-width:760px){' + [
+        ['#birgdir-main', 'padding:12px!important'],
+        ['.stk-topp', 'display:block!important;margin-bottom:8px!important'],
+        ['.stk-topp-v', 'display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important;align-items:stretch!important'],
+        ['.stk-topp-v>:first-child', 'grid-column:1 / -1'],
+        ['.stk-hamar', 'display:flex!important;min-width:0;padding:0!important;border:0!important;background:transparent!important'],
+        ['.stk-hamar:empty', 'display:none!important'],
+        ['.stk-hamar--adal', 'display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important;grid-column:1 / -1'],
+        ['.stk-ham', 'flex:1 1 auto;min-width:0;height:auto!important;min-height:44px!important;padding:4px 8px!important;justify-content:center;white-space:normal!important;line-height:1.2!important;font-size:13px!important;border:1px solid rgba(20,24,34,.16)!important;border-radius:9px!important'],
+        ['.stk-ham:not(.on)', 'background:' + SILVER + '!important;color:#1f2530!important'],
+        ['.stk-ham-panta:not(.on)', 'background:linear-gradient(180deg,#fff6db 0%,#f1d98f 100%)!important;color:#6b4500!important'],
+        ['.stk-topp-t', 'gap:8px!important;margin-top:8px'],
+        ['.stk-topp-t>.btn', 'flex:1 1 28%'],
+        ['.stk-topp-t>.stk-rofi', 'order:-2;flex:1 1 calc(50% - 4px);display:flex!important;min-width:0;box-sizing:border-box'],
+        ['.stk-topp-t>.stk-ny', 'order:-1;flex:1 1 calc(50% - 4px)'],
+        ['.stk-topp-t>.stk-rofi button', 'flex:1 1 0;min-width:0;padding:0 4px!important;justify-content:center'],
+        ['.stk-topp-t>.btn', 'height:auto!important;min-height:44px!important;margin:0!important;justify-content:center;font-size:13px!important'],
+        ['.stk-undir', 'margin:0 0 8px!important'],
+        ['.stk-lyklar', 'grid-template-columns:repeat(2,minmax(0,1fr))!important;margin:0 0 8px!important'],
+        ['.stk-lyk', 'min-height:0!important;padding:6px 10px!important;display:flex!important;flex-direction:column;justify-content:flex-start;align-items:stretch'],
+        ['.stk-lyk>span', 'letter-spacing:0!important'],
+        ['.stk-lyk>b', 'font-size:20px!important'],
+        ['.stk-siur', 'gap:8px!important;margin-bottom:8px!important'],
+        ['.stk-siur>#stk-leit', 'flex:1 1 100%!important;min-height:44px!important;font-size:16px!important'],
+        ['.stk-siur>.stk-stodur', 'flex:1 1 100%;min-width:0;flex-wrap:nowrap!important;overflow-x:auto;position:relative;scrollbar-width:none;-webkit-overflow-scrolling:touch'],
+        ['.stk-siur>.stk-flokkar', 'flex:1 1 100%;min-width:0;flex-wrap:nowrap!important;overflow-x:auto;position:relative;scrollbar-width:none;-webkit-overflow-scrolling:touch'],
+        ['.stk-siur .btn', 'flex:0 0 auto;min-height:44px!important;margin:0!important'],
+      ].map(([s, d]) => V + s + '{' + d + '}').join('') + '#view-birgdir #birgdir-main[data-fl="0"]:not(#_stk1):not(#_stk2):not(#_stk3) .stk-lyklar>:nth-child(n+3):not([aria-pressed="true"]){display:none!important}}',
       '@media (max-width:640px){' + V + '.stk-plata{padding:8px;border-radius:12px}' + V + '.stk-rofi button{height:44px!important;min-height:44px!important}}',
+      /* 24.12.2026 — takkadálkurinn (límdur hægra megin) lá OFAN Á söluverðinu: taflan er 1.465 px en gámurinn 1.168 í
+         1440 px glugga og 1.008 í 1280, svo hægri helmingur verðreitsins var undir takka í öllum 103 röðum. Undir
+         1.500 px GÁMI (ekki glugga: hliðarstikan tekur 220) rúmast taflan öll: birgirinn fer undir nafnið, takkarnir í
+         tvær línur (röðin er 82 px há hvort sem er) og sellubilið minnkar. Yfir 1.500 er allt eins og áður. */
+      V + '.stk-plata{container-type:inline-size;container-name:stk}',
+      V + '.stk-birgir-undir{display:none}',
+      '@container stk (max-width:1500px){' + [
+        V + '.dtbl .stk-birgir{display:none}',
+        V + '.dtbl .stk-birgir-undir{display:block;margin-top:2px;font-size:12px;line-height:1.3;color:#4a5262}',
+        V + '.dtbl thead th,' + V + '.dtbl tr.stk-rod>td{padding-left:7px!important;padding-right:7px!important}',
+        V + '.dtbl thead th{white-space:normal!important;line-height:1.35;letter-spacing:.05em!important}' + V + '.stk-nw{white-space:nowrap}',
+        V + '.dtbl{width:100%!important;min-width:0!important}' + V + '.dtbl tr.stk-rod>td:nth-child(2){min-width:150px;left:50px;white-space:normal!important}' + V + '.dtbl thead th:nth-child(2){left:50px}',
+        V + '.dtbl .stk-tkar{flex-wrap:wrap;width:114px}' + V + '.dtbl .stk-tkar--vs{width:128px}'
+      ].join('') + '}',
+      // Símabreidd (tafla valin þar): nafn + takkar límd báðum megin skildu aðeins 50 px eftir handa reitunum, svo þar
+      // fylgja takkarnir röðinni. Á spjaldtölvu og stærra eru þeir límdir áfram og nást án hliðarskruns.
+      '@container stk (max-width:600px){' + V + '.dtbl tr.stk-rod>td:last-child,' + V + '.dtbl thead th:last-child{position:static!important;box-shadow:none!important}}',
       // leturgólf á síma/í appi (16.12.2026): ekkert undir 12 px
       ['html[data-viewmode="mobile"] ', 'body.appmode '].map((h) => ['.stk-plate', '.stk-plata .dtbl thead th', '.stk-plata .dtbl tr.stk-hopur>td', '.stk-hopband', '.stk-ham-p']
         .map((x) => h + V + x).join(',') + '{font-size:12px!important}').join('\n')
@@ -724,7 +778,7 @@
     const panta = erPanta(i), sjalf = !m.panta && erLagt(i);
     return `<tr class="stk-rod"${panta ? ' data-panta="1" style="background:#fffbeb"' : ''}>
       <td style="padding:6px 8px">${mynd}</td>
-      <td style="max-width:460px"><strong${opna}>${panta ? `<span class="stk-gull" style="margin-right:4px">${ik('stjarna', 12, true)}</span>` : ''}${esc(i.nafn)}</strong>${vara ? '' : '<span style="margin-left:6px;font-size:10px;color:var(--ink3)">verkstæði</span>'}${i.notes && (!vara || i.flokkur === BRUNAKERFI)?`<div style="font-size:11px;color:var(--ink3);overflow-wrap:anywhere;white-space:normal">${linkify(i.notes)}</div>`:''}</td>
+      <td style="max-width:460px"><strong${opna}>${panta ? `<span class="stk-gull" style="margin-right:4px">${ik('stjarna', 12, true)}</span>` : ''}${esc(i.nafn)}</strong>${vara ? '' : '<span style="margin-left:6px;font-size:10px;color:var(--ink3)">verkstæði</span>'}${i.notes && (!vara || i.flokkur === BRUNAKERFI)?`<div style="font-size:11px;color:var(--ink3);overflow-wrap:anywhere;white-space:normal">${linkify(i.notes)}</div>`:''}${i.birgi ? `<div class="stk-birgir-undir">${esc(i.birgi)}</div>` : ''}</td>
       <td data-stk-magnreit="${esc(i.k)}">${magnHtml(i)}${isLow?'<span class="stk-plate stk-plate--rautt" style="margin-left:4px">lítið</span>':''}</td>
       <td>${vara ? `<strong>${Math.round(i.selt)}</strong>${i.selt30 > 0 ? `<div style="font-size:10px;color:var(--ink3)">${Math.round(i.selt30)} sl. 30 d.</div>` : ''}` : '<span style="color:var(--ink3)">—</span>'}</td>
       <td data-stk-lagreit="${esc(i.k)}">${lagmarkHtml(i)}</td>
@@ -733,8 +787,8 @@
       <td data-stk-lv="${esc(i.k)}">${vara ? reiturHtml(i, 'lv') : '<span style="color:var(--ink3)">—</span>'}</td>
       <td data-stk-sv="${esc(i.k)}">${vara ? svHtml(i) : '<span style="color:var(--ink3)">—</span>'}</td>
       <td data-stk-al="${esc(i.k)}">${alagningHtml(i)}</td>
-      <td style="color:var(--ink3)">${esc(i.birgi||'—')}</td>
-      <td style="position:sticky;right:0;background:${panta ? '#fffbeb' : 'var(--bg1)'};box-shadow:-6px 0 8px -6px rgba(0,0,0,.15)"><div style="display:flex;gap:4px">
+      <td class="stk-birgir" style="color:var(--ink3)">${esc(i.birgi||'—')}</td>
+      <td style="position:sticky;right:0;background:${panta ? '#fffbeb' : 'var(--bg1)'};box-shadow:-6px 0 8px -6px rgba(0,0,0,.15)"><div class="stk-tkar${vara ? '' : ' stk-tkar--vs'}" style="display:flex;gap:4px">
         <button class="btn btn-ghost btn-sm stk-tk stk-tk--ik${sjalf ? ' stk-tk--sjalf' : panta ? ' stk-tk--gull' : ''}" onclick="Stock.togglePanta(${kq})" title="${stjarnaSkyring(i)}" aria-label="${panta ? 'Taka af pöntunarlista' : 'Þarf að panta'}" aria-pressed="${panta}">${ik('stjarna', 15, panta)}</button>
         ${m.slod
           ? `<a class="btn btn-ghost btn-sm stk-tk stk-tk--ik" href="${esc(m.slod)}" target="_blank" rel="noopener" oncontextmenu="Stock.setjaSlod(${kq});return false" title="Opna hjá birgja: ${esc(hostur(m.slod))} · hægrismella til að breyta eða fjarlægja" aria-label="Opna hjá birgja">${ik('tengill', 15)}</a>`
