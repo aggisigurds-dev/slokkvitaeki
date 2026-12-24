@@ -100,7 +100,7 @@ export default async (req, context) => {
       if (lengd > HAMARK) return villa(413, 'Skjalið er stærra en 40 MB');
       const headers = new Headers(cors);
       headers.set('X-Teikn-Leid', leid);   // prof-teikningar.cjs sýnir hvort blaðið kom beint eða úr speglinum
-      headers.set('Content-Type', beinTif ? 'image/tiff' : 'application/pdf');
+      headers.set('Content-Type', beinTif ? 'image/tiff' : 'application/pdf'); headers.set('X-Content-Type-Options', 'nosniff');
       // 19.10.2026 (síðar sama dag): .tif er ekki lengur sjálfkrafa niðurhal — 384/451 afkóða hana í vafranum (UTIF) og
       // birta sem mynd. ?nidurhal=1 gildir áfram fyrir ⬇ Sækja, með nafni skjalsins.
       if (new URL(req.url).searchParams.get('nidurhal')) {
@@ -123,7 +123,7 @@ export default async (req, context) => {
     if (lengd > HAMARK) return villa(413, 'Skjalið er stærra en 40 MB');
     const headers = new Headers(cors);
     headers.set('X-Teikn-Leid', leid);
-    headers.set('Content-Type', tif ? 'image/tiff' : 'application/pdf');
+    headers.set('Content-Type', tif ? 'image/tiff' : 'application/pdf'); headers.set('X-Content-Type-Options', 'nosniff');
     // ?nidurhal=1 (384, „Sækja í fullum gæðum"): vista sem skrá með nafni skjalsins í stað þess að opna í flipa.
     if (new URL(req.url).searchParams.get('nidurhal')) {
       const nafn = decodeURIComponent(target.pathname.split('/').pop() || 'teikning.pdf.info').replace(/\.info$/i, '').replace(/[^\w.\-]+/g, '_');

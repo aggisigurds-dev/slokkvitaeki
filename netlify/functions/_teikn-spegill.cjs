@@ -63,12 +63,16 @@ const spegilSlod = (slod) => GEYMSLA + '/storage/v1/object/public/' + FATA + '/'
 const upphalSlod = (slod) => GEYMSLA + '/storage/v1/object/' + FATA + '/' + spegilLykill(slod);
 
 // Svar spegilsins (200 með bætum) eða null.
+// Þakið gildir þar til HAUSARNIR koma, ekki á lestur skrárinnar: 10 MB skönnun á hægu neti klipptist annars í miðju (sbr. teikn-pdf
+// 04.10.2026). Aðeins teikningasnið: annað í geymslunni er ekki blað og fer aldrei áfram á okkar léni.
+const TEIKNISNID = /^(image\/(jpeg|png|webp|tiff)|application\/(pdf|octet-stream))\b/i;
 async function saekjaSpegil(slod, ms, lykill) {
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms || 8000);
   try {
-    const r = await fetch(lykill ? lykilSlod(lykill) : spegilSlod(slod), { signal: AbortSignal.timeout(ms || 8000) });
-    if (r.status === 200 && r.body) return r;
+    const r = await fetch(lykill ? lykilSlod(lykill) : spegilSlod(slod), { signal: ac.signal });
+    if (r.status === 200 && r.body && TEIKNISNID.test(r.headers.get('content-type') || '')) return r;
     try { if (r.body) await r.body.cancel(); } catch (_) {}
-  } catch (_) {}
+  } catch (_) {} finally { clearTimeout(t); }
   return null;
 }
 
@@ -83,6 +87,7 @@ function heilt(b, lengd) {
 async function vista(lykill, baeti, lengd) {
   const tegund = heilt(baeti, lengd), k = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
   if (!tegund || !k) return false;
+  if (/\/mynd\//.test(lykill) && tegund !== 'image/jpeg') return false;   // glugginn teiknar þetta eintak í <img>; TIF eða PDF birtist þar ekki
   const r = await fetch(GEYMSLA + '/storage/v1/object/' + FATA + '/' + lykill, {
     method: 'POST',
     headers: { apikey: k, Authorization: 'Bearer ' + k, 'Content-Type': tegund, 'x-upsert': 'false', 'Cache-Control': 'max-age=31536000' },

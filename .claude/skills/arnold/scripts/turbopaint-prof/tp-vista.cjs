@@ -1,6 +1,6 @@
 // „Vista í úttekt" á framleiðslu eftir breytingar kvöldsins (opnun í skoðun / beint): fer vistunin af stað? Skrifin eru GRIPIN
 // (ekkert vistast) en skráð: við viljum sjá skrif í turbopaint_boards (borðið verður til) OG teikning_bord (hæðin).
-const { chromium } = require('C:/projects/luna-bridge/node_modules/playwright');
+const { chromium } = require('../_playwright.cjs');
 const BASE = process.env.BASE || 'https://slokkvitaeki.vercel.app';
 const CID = process.env.CID || '532', HAED = process.env.HAED || 'hc532x170aa';
 (async () => {

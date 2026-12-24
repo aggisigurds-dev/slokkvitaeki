@@ -154,3 +154,25 @@ test('óbreytt teikning skrifar ekkert, en breyting eftir það gerir það', as
   const u = await simi.vista(); assert.equal(u.error, null); assert.equal(u.obreytt, true); assert.equal(T.rod.updated_at, t0);
   simi.hs()[0].markers[0].x += 30; assert.equal((await simi.vista()).obreytt, undefined); assert.notEqual(T.rod.updated_at, t0);
 });
+
+/* Netið dettur út við vistun: breytingin bíður í vafranum og fer við næstu opnun, líka hafi önnur vél vistað á meðan. */
+async function anNets(breyta, aMedan) {
+  const T = thjonn(ROD()), ls = new Map(), simi = taeki(T, ls); await simi.opna();
+  T.bilar.net = true; breyta(simi.hs());
+  assert.ok((await simi.V.skrifa(CID, { company_id: CID, markers: simi.hs()[0].markers, image_url: simi.hs()[0].image_url, haedir: J(simi.hs()) })).error);
+  T.bilar.net = false; if (aMedan) T.breyta(aMedan);
+  const aftur = taeki(T, ls); await aftur.opna(); await lota();
+  assert.equal(ls.has('fp_ov_' + CID), false, 'biðröðin tæmdist');
+  assert.deepEqual(aftur.hs().map((h) => h.nafn), T.rod.haedir.map((h) => h.nafn), 'glugginn sýnir það sem er á þjóni');
+  return T;
+}
+test('án nets: ný hæð, nýtt heiti og eydd hæð lifa næstu opnun', async () => {
+  let T = await anNets((hs) => hs.push({ id: 'c', nafn: '3. hæð', image_url: 'm3', markers: [M(8, 5, 5)] }));
+  assert.deepEqual(T.rod.haedir.map((h) => h.id), ['a', 'b', 'c']); assert.deepEqual(merki(T, 'c'), { 8: '5,5' });
+  T = await anNets((hs) => { hs[0].nafn = 'Kjallari'; }); assert.equal(T.rod.haedir[0].nafn, 'Kjallari');
+  T = await anNets((hs) => hs.splice(1, 1)); assert.deepEqual(T.rod.haedir.map((h) => h.id), ['a']);
+});
+test('án nets: tæki fært hér og myndinni skipt fyrir geymt eintak á annarri vél, hvort tveggja stendur', async () => {
+  const T = await anNets((hs) => { hs[0].markers[0].x = 300; }, (r) => { r.haedir[0].source_image_url = 'm1'; r.haedir[0].image_url = 'eintak'; r.haedir[1].markers.push(M(6, 9, 9)); });
+  assert.equal(merki(T, 'a')[1], '300,10'); assert.equal(T.rod.haedir[0].image_url, 'eintak'); assert.equal(merki(T, 'b')[6], '9,9');
+});

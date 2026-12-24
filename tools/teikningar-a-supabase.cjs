@@ -73,7 +73,7 @@ async function lidir(n, listi, fall) { let i = 0; await Promise.all(Array.from({
       if (!r.ok) throw new Error('svar ' + r.status);
       const b = Buffer.from(await r.arrayBuffer()), lengd = r.headers.get('content-encoding') ? 0 : Number(r.headers.get('content-length') || 0);
       const teg = S.heilt(b, lengd || b.length); if (!teg) throw new Error('ekki heilt skjal (' + (r.headers.get('content-type') || '?').slice(0, 30) + ', ' + b.length + ' b)');
-      if (v.teg === 'mynd' && teg !== 'image/jpeg') throw new Error('mynd er ' + teg);
+      if (v.teg === 'mynd' && (teg !== 'image/jpeg' || (r.headers.get('x-plan-val') || '0') !== '0')) throw new Error('safnið gaf ekki stóru myndina (' + teg + ')');
       if (!(await S.vista(v.l, b, lengd || b.length))) throw new Error('geymslan tók ekki við');
       ok++; mb += b.length / 1048576;
     } catch (e) { const k = new URL(v.s).hostname + ': ' + String(e.message).slice(0, 70); (brast[k] = brast[k] || []).push([...blod.get(v.s)][0]); }

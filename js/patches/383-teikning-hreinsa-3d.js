@@ -4693,6 +4693,7 @@
   function vistaNyjarHaedir() {   // úr tikk: teikning komin á hæð sem átti enga
     if (_skipanGengur || _skipanBid || !G.frum || !FPx().bgImage) return;
     if (!ovistadarHaedir().nyjar.length) return;
+    if (window.TeiknVistun && TeiknVistun.ovistad && TeiknVistun.ovistad(FPx().companyId)) return;   // vistun brást: 375 reynir aftur sjálft (20–90 s), ekki hér á 1,5 s fresti með nýrri tilkynningu í hvert sinn
     _skipanBid = setTimeout(() => {
       _skipanBid = 0;
       const n = modalSynnilegt() ? ovistadarHaedir().nyjar : [];
@@ -6972,6 +6973,7 @@
       // opinn sjái líka það sem kom úr búnaðargreiningu, annarri vél eða TurboPaint sem var opnað annars staðar.
       if (!modalSynnilegt() || !FPx() || !FPx().companyId || G.rodKomin !== FPx().companyId) return;
       if (document.visibilityState === 'hidden') return;
+      if (ovistadarHaedir().skipt.length) return;   // skipt um teikningu hér og ekki vistað: hljóðlát endurlesa setti þá gömlu inn aftur
       endurlesa(true);
     };
     window.addEventListener('focus', () => { clearTimeout(_tpBid); _tpBid = setTimeout(lesa, 500); });
@@ -7084,7 +7086,7 @@
     try {
       if (hljodlatt) {   // tímastimpillinn einn fyrst (nokkur bæti): oftast hefur ekkert breyst
         const t = await DB.sb.from('teikning_bord').select('updated_at').eq('company_id', cid).limit(1);
-        if (t.error || !t.data || !t.data.length || !((Date.parse(t.data[0].updated_at) || 0) > TeiknVistun.sidast(cid))) return;
+        if (t.error || !t.data || !t.data.length || (Date.parse(t.data[0].updated_at) || 0) === TeiknVistun.sidast(cid)) return;   // annar tími, ekki „nýrri“: tíminn kemur af klukku þeirrar vélar sem skrifaði
       }
       const r = await DB.sb.from('teikning_bord').select('markers,image_url,haedir,updated_at,updated_by').eq('company_id', cid).limit(1);
       if (r.error || !r.data || !r.data.length) throw new Error((r.error && r.error.message) || 'engin röð');
@@ -7099,7 +7101,7 @@
       if (hljodlatt) {
         const nytt = Date.parse(row.updated_at) || 0;
         const sed = (window.TeiknVistun && TeiknVistun.sidast) ? (TeiknVistun.sidast(cid) || 0) : 0;
-        if (!(nytt > sed)) return;
+        if (nytt === sed) return;
       }
       // 24.12.2026: um 375 taka(): merki sem voru snert hér og eru á leiðinni haldast, allt annað fylgir þjóninum. Áður vissi 375
       // ekki af þessum lestri, svo tæki sem TurboPaint bætti við og var svo eytt hér kom aftur við næstu vistun.

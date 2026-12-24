@@ -21,7 +21,7 @@ function heimur(safn) {
   };
   return { geymt, safnkoll, fetch };
 }
-const svar = (b, t, l) => new Response(b, { headers: { 'content-type': t, 'content-length': String(l || b.length) } });
+const svar = (b, t, l, val = '0') => new Response(b, { headers: { 'content-type': t, 'content-length': String(l || b.length), 'x-plan-val': val } });
 async function kalla(H, fall, slod, auka = '') {
   const f0 = global.fetch, bid = []; global.fetch = H.fetch;
   try { const { default: g } = await import(pathToFileURL(path.join(F, fall + '.js')).href); const r = await g(new Request('https://x.test/?url=' + encodeURIComponent(slod) + auka), { waitUntil: (p) => bid.push(p) }); const b = Buffer.from(await r.arrayBuffer()); await Promise.all(bid); return { r, b }; } finally { global.fetch = f0; }
@@ -44,10 +44,20 @@ test('klippt skrá, villusíða og óþekkt snið verða aldrei að eintakinu ok
   for (const [b, t, l] of [[JPG.subarray(0, 2500), 'image/jpeg', 0], [JPG, 'image/jpeg', JPG.length + 900], [Buffer.from('<html>'.padEnd(4000, 'x')), 'image/jpeg', 0]]) {
     const H = heimur(() => svar(b, t, l)); await kalla(H, 'teikn-mynd', RVK).catch(() => {}); assert.equal(H.geymt.size, 0);
   }
+  // safnið svaraði villu á stóru myndinni og fetch-plan skilaði næsta kosti: vafrinn fær hann, geymslan ekki (merkin eru í pixlum þeirrar stóru)
+  for (const s of [() => svar(JPG, 'image/jpeg', 0, '1'), () => svar(TIF, 'image/tiff')]) { const H = heimur(s), a = await kalla(H, 'teikn-mynd', RVK); assert.equal(a.r.status, 200); assert.equal(H.geymt.size, 0); }
   assert.equal(S.heilt(PDF.subarray(0, 2600), 0), ''); assert.equal(S.heilt(TIF, 0), '', 'TIF án þekktrar lengdar er ekki sannanlega heil');
 });
 test('safnið niðri: blað sem er geymt opnast samt', async () => {
   const H = heimur(() => { throw new Error('safnið svarar ekki'); }); H.geymt.set(S.myndLykill(RVK), { b: JPG, t: 'image/jpeg' });
   assert.equal((await kalla(H, 'teikn-mynd', RVK)).r.status, 200);
   assert.equal((await kalla(H, 'teikn-mynd', RVK.replace('957', '958'))).r.status, 502);
+});
+test('stórt blað á hægu neti: þakið gildir um hausana, ekki lesturinn', async () => {
+  const f0 = global.fetch; global.fetch = async (u, o) => new Response(new ReadableStream({ async start(c) { c.enqueue(JPG.subarray(0, 1000)); await new Promise((r) => setTimeout(r, 120)); if (o.signal.aborted) c.error(new Error('slitið')); else { c.enqueue(JPG.subarray(1000)); c.close(); } } }), { headers: { 'content-type': 'image/jpeg' } });
+  try { const r = await S.saekjaSpegil(RVK, 40, S.myndLykill(RVK)); assert.ok(Buffer.from(await r.arrayBuffer()).equals(JPG)); } finally { global.fetch = f0; }
+});
+test('aðeins teikningasnið fara út úr geymslunni', async () => {
+  const H = heimur(() => svar(JPG, 'image/jpeg')); H.geymt.set(S.myndLykill(RVK), { b: Buffer.from('<svg/>'.padEnd(3000)), t: 'image/svg+xml' });
+  const a = await kalla(H, 'teikn-mynd', RVK); assert.equal(a.r.headers.get('x-teikn-leid'), 'beint'); assert.ok(a.b.equals(JPG)); assert.equal(a.r.headers.get('x-content-type-options'), 'nosniff');
 });

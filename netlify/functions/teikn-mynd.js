@@ -97,7 +97,8 @@ export default async (req, context) => {
     });
     if (!r.ok || !r.body) return villa(r.status || 502, 'Myndin fékkst ekki (' + r.status + ')');
     const headers = new Headers(cors);
-    headers.set('Content-Type', r.headers.get('content-type') || 'application/octet-stream');
+    headers.set('Content-Type', eintak ? 'image/jpeg' : r.headers.get('content-type') || 'application/octet-stream');
+    headers.set('X-Content-Type-Options', 'nosniff');
     const len = r.headers.get('content-length');
     if (len) headers.set('Content-Length', len);
     // 13.10.2026 (Agnar: „auka hraðann á teikningaglugganum"): fyrsta sókn fer gegnum Kjarna til skjalasafnsins og tók
@@ -111,7 +112,9 @@ export default async (req, context) => {
     headers.set('Netlify-Cache-ID', 'teikn-mynd');
     headers.set('X-Teikn-Leid', eintak ? 'spegill' : 'beint');
     // staerd sem féll á fullu myndina er líka full mynd — geymd undir sama lykli
-    return new Response(eintak ? r.body : Spegill.geymaMed(r, lykill, context), { status: 200, headers });
+    // Aðeins FYRSTI kostur safnsins er geymdur (x-plan-val 0): svari hann villu skilar fetch-plan þeim næsta, oft minni mynd, og hún
+    // má ekki festast sem mynd blaðsins — merkin og skurðurinn eru í pixlum þeirrar stóru.
+    return new Response(eintak || r.headers.get('x-plan-val') !== '0' ? r.body : Spegill.geymaMed(r, lykill, context), { status: 200, headers });
   } catch (_) {
     return villa(502, 'Náði ekki í mynd');
   }

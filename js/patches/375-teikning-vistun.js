@@ -239,6 +239,12 @@
     _ov[cid] = { t: Date.now(), grunnur: _sed[cid] || null };
     try { localStorage.setItem(OV + cid, JSON.stringify(_ov[cid])); } catch (_) { /* fullt: minnið dugar meðan flipinn lifir */ }
   }
+  // Útboxið er grunnurinn OG röðin sjálf. Ný hæð eða nýtt heiti sem komst ekki á þjóninn var hvergi í vafranum (aðeins sumar
+  // leiðir skrifuðu fp_) og hvarf þegar flipinn var endurhlaðinn, þótt röndin lofaði nýrri tilraun.
+  function geymaHer(cid, row) {
+    if (!row || !Array.isArray(row.haedir) || !row.haedir.length) return false;
+    try { localStorage.setItem('fp_' + cid, JSON.stringify({ markers: row.markers || [], imageUrl: row.image_url || null, haedir: row.haedir })); return true; } catch (_) { return false; }
+  }
   function hreinsaOv(cid) { delete _ov[cid]; delete _tilr[cid]; try { localStorage.removeItem(OV + cid); } catch (_) {} rond(cid, null); }
   function rond(cid, texti, anTilraunar) {
     try {
@@ -309,7 +315,7 @@
       var bt = 'Teikningin er enn aðeins til í þessum vafra (' + blob.join(', ') + ') — hún myndi birtast auð hjá öllum öðrum. Sæktu teikninguna af sveitarfélaginu eða hlaðið henni upp áður en þú vistar.';
       return Promise.resolve({ error: new Error(bt) });
     }
-    merkjaOv(cid);
+    merkjaOv(cid); geymaHer(cid, row);
     // Grunnurinn er sá sem gilti ÞEGAR kallað var: berist röð þjónsins á meðan (taka) eru þessar hæðir enn byggðar á þeim eldri.
     // Séu önnur skrif í gangi er þetta framhald af þeim: takist þau er grunnurinn það sem þau sendu.
     var g0 = _sed[cid] || null, framhald = (_fj[cid] || 0) > 0;
@@ -517,11 +523,11 @@
   // fylgir þjóninum. Óvistuð breyting frá því áður (samband datt út) er felld inn og vistuð.
   function taka(cid, row) {
     var grunnur = _sed[cid] || null, plan = FloorPlan.plans[cid] || (FloorPlan.plans[cid] = { markers: [] });
-    var ov = lesaOv(cid), b = medRitli(cid, row, grunnur), r0 = ov && !ov.grunnur && !_fj[cid] ? rodUrMinni(cid) : null;
-    if (r0 && Array.isArray(row.haedir) && row.haedir.length) {   // óvistað frá því áður en röðin sást nokkurn tíma: það sem er hér ofan á þjóninn
-      var hb = sameinaVidFerska(r0.haedir, row.haedir, null);
-      b = { row: Object.assign({}, row, { haedir: hb, markers: (hb[0] && hb[0].markers) || [] }), breytt: true };
-    }
+    var ov = lesaOv(cid), r0 = ov && !_fj[cid] && Array.isArray(row.haedir) && row.haedir.length ? rodUrMinni(cid) : null, b;
+    if (r0) {   // óvistað bíður: sama sameining og við vistun, svo nýjar og eyddar hæðir, heiti og skipt teikning haldist, ekki aðeins merki
+      var hb = sameinaVidFerska(r0.haedir, row.haedir, grunnur);
+      b = { row: Object.assign({}, row, { haedir: hb, markers: (hb[0] && hb[0].markers) || [], image_url: (hb[0] && hb[0].image_url) || row.image_url || null }), breytt: !somuHaedir(hb, row.haedir) };
+    } else b = medRitli(cid, row, grunnur);
     sja(cid, row.updated_at, row.haedir);
     row = b.row;
     plan.markers = Array.isArray(row.markers) ? row.markers : [];
@@ -534,6 +540,10 @@
         markers: plan.markers, imageUrl: plan.imageUrl,
         haedir: Array.isArray(row.haedir) && row.haedir.length ? row.haedir : undefined
       }));
+      if (ov && b.breytt) {   // það sem bíður er nú byggt á þessari röð
+        _ov[cid] = { t: ov.t, grunnur: _sed[cid] };
+        localStorage.setItem(OV + cid, JSON.stringify(_ov[cid]));
+      }
     } catch (_) {}
     // 383: hæðirnar fylgja röðinni; merkin eru hér í frummyndarhnitum (ritillinn hliðrar þeim sjálfur við skurð).
     try { if (typeof FloorPlan.__eftirSokn === 'function') FloorPlan.__eftirSokn(cid, row); } catch (_) {}
