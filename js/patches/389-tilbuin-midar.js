@@ -351,10 +351,18 @@
       cards.forEach(c => { body += one(c); });
     }
     const n = (jobs || []).length;
-    return '<div class="cw-col tbm-col tbm-col--' + K.cls + '" style="display:flex;flex-direction:column;background:#fff;border-radius:14px;border:1px solid #e5e7eb;overflow:hidden;min-height:0;min-width:0">' +
+    return '<div class="cw-col tbm-col tbm-col--' + K.cls + '" data-dalkur="' + kind + '" style="display:flex;flex-direction:column;background:#fff;border-radius:14px;border:1px solid #e5e7eb;overflow:hidden;min-height:0;min-width:0">' +
       headHtml(K, n, ctx.total == null ? n : ctx.total, counts, !!ctx.searching) +
       '<div class="cw-col-scroll tbm-scroll" style="overflow-y:auto;padding:6px;flex:1;min-height:0">' + body + '</div>' +
     '</div>';
+  }
+
+  // ── Tómur dálkur = ein mjó málmlína: ljós, heiti og 0 (24.12.2026) ─────────
+  // 78 velur hvaða dálkar eru tómir; um leið og verk kemur teiknast fulli dálkurinn aftur.
+  function lina(kind) {
+    const K = KINDS[kind] || KINDS.ready;
+    return '<div class="tbm-lina tbm-lina--' + K.cls + '" title="Ekkert verk. Dálkurinn opnast um leið og verk kemur.">' +
+      '<span class="tbm-led" aria-hidden="true"></span><span class="tbm-lina-h">' + K.title + '</span><b>0</b></div>';
   }
 
   // ── ⋯ valmyndin (fljótandi, í <body> svo skrunhólfið klippi hana ekki) ─────
@@ -464,7 +472,7 @@
 
   // ── Opinbert viðmót ────────────────────────────────────────────────────────
   const TM = window.TilbuinMidar = {
-    column,
+    column, lina,
     open(id) { closePop(false); if (window.Counter && Counter.select) Counter.select(id); },
     sott(id) { closePop(false); if (window.Counter && Counter.markCollected) Counter.markCollected(id); },
     toggle(kind, i) {
@@ -520,6 +528,15 @@
       V + '.tbm-col{container-type:inline-size;container-name:tbm}',
       V + '.tbm-scroll{background-color:#e2e6ec!important;background-image:repeating-linear-gradient(108deg,rgba(255,255,255,.34) 0 1px,transparent 1px 4px),linear-gradient(180deg,#e8ebf0 0%,#dce1e8 100%)!important;padding:8px 10px 16px!important}',
       V + '.tbm-empty{padding:22px;color:#525b6b;font-size:12px;text-align:center}',
+      // tómu dálkarnir: ein röð af mjóum málmlínum ofan við borðið
+      V + '.tbm-linur{flex:none;display:flex;flex-wrap:wrap;gap:8px;padding:8px 8px 0}',
+      V + '.tbm-lina{flex:1 1 140px;min-width:0;box-sizing:border-box;display:flex;align-items:center;gap:9px;min-height:44px;padding:0 16px;border:1px solid #000;border-radius:12px;background:' + METAL + ';box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 6px 14px -8px rgba(0,0,0,.6);-webkit-font-smoothing:antialiased}',
+      V + '.tbm-lina-h{flex:1 1 auto;font-family:' + MONO + ';font-size:11.5px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;white-space:nowrap;color:#3cc47c}',
+      V + '.tbm-lina--mot .tbm-lina-h{color:#f0584c}' + V + '.tbm-lina--vin .tbm-lina-h{color:#f6b545}',
+      V + '.tbm-lina b{font-family:"Playfair Display",Georgia,serif;font-size:20px;font-weight:800;line-height:1;font-variant-numeric:lining-nums;color:#fff}',
+      // Færri en þrír dálkar: 340/337 þvinga [data-pe-kanban] í þrjá 220 px dálka og 680 px lágmark með !important.
+      ...[1, 2].map(n => 'html body #view-counter#view-counter#view-counter .cw-bord--' + n + '{grid-template-columns:repeat(' + n + ',minmax(0,1fr))!important;min-width:0!important}'),
+      'html body #view-counter .cw-bord--1 .cw-col:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){max-width:none!important}',
       // hausinn
       V + '.cw-col-head.tbm-head{position:relative;display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;gap:12px!important;padding:16px 18px 14px!important;background:' + METAL + '!important;border-bottom:1px solid #000!important}',
       V + '.tbm-rivet{position:absolute;width:7px;height:7px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f4f6f8 0%,#aab1bb 40%,#3b3f46 100%);box-shadow:0 1px 1px rgba(0,0,0,.7)}',
@@ -530,9 +547,9 @@
       V + '.tbm-led{flex:none;width:8px;height:8px;border-radius:50%;background:#3cc47c;box-shadow:0 0 0 3px rgba(60,196,124,.16),0 0 12px rgba(60,196,124,.8)}',
       // Móttekin rauður, Í vinnslu gulbrúnn — sömu litir og Agnar setti á dálkaheitin í Stílstjóra
       V + '.tbm-head--mot .cw-col-title.tbm-title{color:#f0584c!important}',
-      V + '.tbm-head--mot .tbm-led{background:#f0584c;box-shadow:0 0 0 3px rgba(240,88,76,.18),0 0 12px rgba(240,88,76,.85)}',
+      V + '.tbm-head--mot .tbm-led,' + V + '.tbm-lina--mot .tbm-led{background:#f0584c;box-shadow:0 0 0 3px rgba(240,88,76,.18),0 0 12px rgba(240,88,76,.85)}',
       V + '.tbm-head--vin .cw-col-title.tbm-title{color:#f6b545!important}',
-      V + '.tbm-head--vin .tbm-led{background:#f6b545;box-shadow:0 0 0 3px rgba(246,181,69,.18),0 0 12px rgba(246,181,69,.85)}',
+      V + '.tbm-head--vin .tbm-led,' + V + '.tbm-lina--vin .tbm-led{background:#f6b545;box-shadow:0 0 0 3px rgba(246,181,69,.18),0 0 12px rgba(246,181,69,.85)}',
       // talningarlínan í letri Kröfu yfirlits (Playfair Display ExtraBold — ósk Agnars 22.09)
       V + '.tbm-head .cw-col-sub.tbm-count{display:flex;align-items:baseline;gap:10px;margin:0!important;font-family:"Playfair Display",Georgia,serif!important;font-size:16px!important;font-weight:700;color:#d9dee6!important;min-width:0}',
       V + '.tbm-count b{font-family:"Playfair Display",Georgia,serif;font-size:38px;font-weight:800;line-height:1;letter-spacing:-.02em;font-variant-numeric:lining-nums;color:#fff!important;text-shadow:0 1px 0 rgba(0,0,0,.6),0 2px 6px rgba(0,0,0,.35)}',
@@ -614,6 +631,17 @@
       V + '.tbm-row-body{min-width:0;display:flex;align-items:center;gap:8px;padding:0 8px 0 16px;font-size:13px;color:#5b6472;white-space:nowrap;overflow:hidden;cursor:pointer;outline:none}',
       V + '.tbm-row-body b{font-weight:600;color:#1f2530;min-width:0;overflow:hidden;text-overflow:ellipsis}',
       V + '.tbm-row-acts{display:flex;align-items:center;gap:6px;padding:0 12px 0 4px}',
+      // 24.12.2026 — breiður dálkur: 2 miðar í röð frá 430 px, 3 frá 760 px (reglan um autt pláss). Miðinn er
+      // sjálfur tbm-gámur, svo 470-reglan hér að neðan les breidd MIÐANS, ekki dálksins.
+      V + '.tbm-scroll>.tbm-wrap{container-type:inline-size;container-name:tbm}',
+      '@container tbm (min-width: 430px){' +
+        V + '.tbm-scroll{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:8px;align-content:start}' +
+        V + '.tbm-scroll>.tbm-sec,' + V + '.tbm-scroll>.tbm-empty{grid-column:1/-1}' +
+        V + '.tbm-scroll>.tbm-wrap:not(.tbm-wrap--group)>.tbm-ticket{height:100%;box-sizing:border-box}' +
+        // opinn hópur er hár: hinir í röðinni teygjast þá ekki með honum
+        V + '.tbm-scroll:has(>.tbm-wrap.is-open){align-items:start}' +
+      '}',
+      '@container tbm (min-width: 760px){' + V + '.tbm-scroll{grid-template-columns:repeat(3,minmax(0,1fr))}}',
       // mjór dálkur (≈1280 px gluggi, Sími/app, 337-pönnun): takkarnir í eigin röð
       '@container tbm (max-width: 470px){' +
         V + '.tbm-ticket{--tbm-stub:78px;grid-template-columns:var(--tbm-stub) minmax(0,1fr);grid-template-rows:auto auto;grid-template-areas:"stub body" "stub acts"}' +
@@ -623,6 +651,7 @@
         V + '.tbm-meta{flex-wrap:wrap;row-gap:2px}' +
         V + '.tbm-meta .tbm-sep{display:none}' +
         V + '.tbm-name-row{flex-wrap:wrap;row-gap:2px}' +
+        V + '.tbm-name{white-space:normal}' +
         V + '.tbm-phone{margin-left:0;padding-left:0}' +
         V + '.tbm-acts{padding:4px 10px 10px 14px}' +
         V + '.tbm-acts .tbm-sott{flex:1 1 auto;height:40px}' +

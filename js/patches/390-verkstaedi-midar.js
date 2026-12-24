@@ -190,6 +190,8 @@
     const GREEN_METAL = 'linear-gradient(145deg,#010d05 0%,#06331a 20%,#0e5a2e 43%,#16783f 53%,#073a1d 74%,#010f06 100%)';
     const RED_METAL = 'linear-gradient(145deg,#0d0102 0%,#380506 20%,#6c0d10 43%,#971515 53%,#420607 74%,#100102 100%)';
     const STEEL = 'repeating-linear-gradient(108deg,rgba(255,255,255,.34) 0 1px,transparent 1px 4px),linear-gradient(180deg,#e8ebf0 0%,#dce1e8 100%)';
+    // Samningshafar án verka (.bw-row) og án tækja úr þjónustu (.vkl-empty, 269).
+    const TOMT_SH = '.bw-flow:has(>.bw-sh-col .vkl-empty):not(:has(>.bw-sh-col .bw-row))';
     const TRASH = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='3 6 5 6 21 6'/%3E%3Cpath d='M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2'/%3E%3Cline x1='10' y1='11' x2='10' y2='17'/%3E%3Cline x1='14' y1='11' x2='14' y2='17'/%3E%3C/svg%3E\")";
     const css = [
       // síðuhausinn: Verkröð í letri Kröfu yfirlits. 313 þvingar titilinn dökkan (#view-workshop
@@ -207,11 +209,29 @@
       V + '.bw-shd-t{color:#8fb6ff!important}' + V + '.bw-shd-t::before{background:#8fb6ff;box-shadow:0 0 0 3px rgba(143,182,255,.18),0 0 12px rgba(143,182,255,.8)}',
       V + '.bw-cnum,' + V + '.bw-shd-n{font-family:' + DISPLAY + '!important;font-size:17px!important;font-weight:700!important;color:#e8ecf2!important;letter-spacing:-.005em}',
       V + '.bw-shd ._sr-btn{flex-basis:100%;height:40px;margin-top:4px!important;border-radius:10px!important;font-size:13px!important;font-weight:700!important}',
+      // breitt spjald: takkinn í hausröðinni sjálfri, ekki 1.100 px breiður borði í eigin röð
+      '@container vkm (min-width: 720px){' + V + '.bw-shd ._sr-btn{flex:0 0 auto!important;margin-top:0!important;padding:0 18px!important}}',
       V + '.bw-sh-col{border-radius:14px!important;border:1px solid rgba(20,24,34,.22)!important;box-shadow:0 14px 32px -16px rgba(0,0,0,.6)!important}',
       V + '.bw-sh-body{background:' + STEEL + ';padding:12px 12px 14px!important}',
       // 04.10.2026 (Agnar: „það mætti alveg gefa fyrirtækjaglugganum aðeins meira pláss"): Samningshafar / Komið úr
       // þjónustu 1/3 → 2/5 (Verk 3/5). Aðeins á breiðum skjá — undir 900 px staflast dálkarnir (78) og flex þar má ekki breytast.
       '@media (min-width:901px){' + V + '.bw-card{flex:3 1 0!important}' + V + '.bw-sh-col{flex:2 1 0!important;min-width:300px}}',
+      // 24.12.2026 (autt pláss): ekkert verk → VERK er mjó lína efst (heiti og 0) og Samningshafar fær alla breiddina.
+      // Tvöfalt auðkenni vinnur 314 (.bw-sh-col{width:auto!important}) og @media-regluna hér að ofan.
+      ...['.bw-flow--tomt', TOMT_SH].map(f => {
+        const F = '#view-workshop#view-workshop ' + f;
+        return F + '{flex-direction:column!important;align-items:stretch!important;gap:8px!important}' +
+          F + '>.bw-card,' + F + '>.bw-sh-col{flex:none!important;width:100%!important;min-width:0!important;max-width:none!important;align-self:stretch!important}' +
+          F + '>.bw-sh-col{position:static!important;max-height:none!important}';
+      }),
+      V + '.bw-flow--tomt>.bw-card>.bw-chd{padding:10px 18px!important;border-bottom:0}',
+      // Samningshafar tómir (engin verk og ekkert komið úr þjónustu): sami háttur, en takkarnir tveir standa.
+      V + TOMT_SH + '>.bw-sh-col{order:-1}',
+      V + TOMT_SH + '>.bw-sh-col>.bw-shd{padding:8px 18px!important}',
+      V + TOMT_SH + '>.bw-sh-col>.bw-shd ._sr-btn{flex:0 0 auto!important;margin-top:0!important}',
+      V + TOMT_SH + '>.bw-sh-col>.bw-sh-body{padding:8px 12px!important}',
+      V + TOMT_SH + '>.bw-sh-col>.bw-sh-body>div:not(#_vk-loaned),' + V + TOMT_SH + ' .vkl-empty{display:none!important}',
+      V + TOMT_SH + ' #_vk-loaned{margin-bottom:0!important}',
       // miðinn (viðskiptavinur)
       V + '.vkm-wrap{position:relative;margin-bottom:5px;filter:drop-shadow(0 1px 1px rgba(15,20,30,.22)) drop-shadow(0 6px 12px rgba(15,20,30,.12))}',
       V + '.bw-row.vkm-row{--vkm-stub:88px;display:grid;grid-template-columns:var(--vkm-stub) minmax(0,1fr);margin:0!important;padding:0!important;border:0!important;border-radius:12px!important;overflow:hidden;background:#fff!important;box-shadow:inset 0 0 0 1px rgba(20,24,34,.07)!important;' +

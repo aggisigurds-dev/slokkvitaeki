@@ -273,8 +273,13 @@
       W + '.vkl-grp-h{display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 9px;margin-bottom:6px}',
       W + '.vkl-name{font-size:13.5px;font-weight:600;color:#11141c}',
       W + '.vkl-meta{font-size:11px;color:#5b6472}',
-      W + '.vkl-tiles{display:flex;flex-wrap:wrap;gap:6px}',
-      W + '.vkl-tile{position:relative;width:132px;overflow:hidden;border:1px solid rgba(20,24,34,.13);border-radius:9px;background:#fff;box-shadow:inset 3px 0 0 var(--vkm-type,transparent),0 1px 2px rgba(15,20,30,.1),0 4px 10px -6px rgba(15,20,30,.25)}',
+      // 24.12.2026 (autt pláss): flísarnar (spjöldin) fylla röðina í stað fastra 132 px, og fyrirtækin raðast í 2 dálka
+      // frá 720 px og 3 frá 1400 px (gámurinn vkm í 390). Þrír dálkar strax í 1.170 px gáfu 2 flísar í röð og hærri síðu.
+      W + '.vkl-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:6px}',
+      '@container vkm (min-width: 720px){#view-workshop #_vk-loaned{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:8px;align-items:start}' +
+        W + '.vkl-sec,' + W + '.vkl-empty,' + W + '.vkl-eldri{grid-column:1/-1}}',
+      '@container vkm (min-width: 1400px){#view-workshop #_vk-loaned{grid-template-columns:repeat(3,minmax(0,1fr))}}',
+      W + '.vkl-tile{position:relative;min-width:0;overflow:hidden;border:1px solid rgba(20,24,34,.13);border-radius:9px;background:#fff;box-shadow:inset 3px 0 0 var(--vkm-type,transparent),0 1px 2px rgba(15,20,30,.1),0 4px 10px -6px rgba(15,20,30,.25)}',
       W + '.vkl-x{position:absolute;top:0;right:0;width:20px;height:20px;display:flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:0 0 0 7px;background:transparent;color:#8a93a3;cursor:pointer}',
       W + '.vkl-x:hover{background:rgba(201,42,42,.12);color:#b42318}',
       W + '.vkl-body{padding:5px 21px 4px 8px}',
