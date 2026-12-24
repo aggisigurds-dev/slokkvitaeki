@@ -53,21 +53,29 @@
   /* ── Sími: létta eintakið, annars JPEG-ið beint ───────────────────────────────────────────────────────────── */
   function lett(img, url, p, oB, self) {
     var bid = (img._lettBid = (img._lettBid || 0) + 1);
-    var origErr = img.onerror;
+    // 24.12.2026: hlustari í stað img.onerror. Sá sem setti onerror á EFTIR bindSrc (forskoðun 374) þurrkaði varaleiðina út og
+    // sýndi villu fyrir blað sem er til. onerror þess sem kallar bíður hér og er vakið aðeins ef JPEG-ið bregst líka.
+    var origErr = img.onerror || img._lettOrig || null;
+    img._lettOrig = origErr; img.onerror = null;
     img._sja = url; img._gaedi = 'lett:' + url;            // 375/383/463 þekkja slóð hæðarinnar á þessum merkjum
     img.crossOrigin = 'anonymous';                          // annars uppruna: strigi má ekki mengast (Vista, 3D, Hreinsa)
-    img.onerror = function (e) {
-      if (img._lettBid !== bid) { if (origErr) return origErr.call(img, e); return; }
-      til[p] = false; img._lettBid++; img.onerror = origErr;
+    var losa = function () { img.removeEventListener('load', komin); img.removeEventListener('error', brast); };
+    var skila = function () { if (!img.onerror) img.onerror = origErr; img._lettOrig = null; };
+    var brast = function (e) {
+      losa();
+      if (img._lettBid !== bid) return;                     // nýrri hleðsla á sama <img> á þennan atburð
+      e.stopImmediatePropagation();
+      til[p] = false; img._lettBid++; skila();
       img.src = url;                                        // JPEG-ið beint (gamla myndin, sama stærð)
     };
     var komin = function () {
-      img.removeEventListener('load', komin);
+      losa();
       if (img._lettBid !== bid) return;
-      til[p] = true; img.onerror = origErr;
+      til[p] = true; skila();
       forsaekjaSeinna();
     };
     img.addEventListener('load', komin);
+    img.addEventListener('error', brast);
     img.src = lesUrl(p);
   }
 
@@ -149,7 +157,11 @@
       if (simi()) {
         if (p && til[p] !== false) return lett(img, url, p, oB, this);
         // sími án eintaks: JPEG-ið beint — ekki vigur-PDF endurteiknað ofan á (pdf.js + 26 MP þjöppun í símanum)
-        if (p) { img._sja = url; img._gaedi = 'lett:' + url; img.src = url; return; }
+        if (p) {
+          img._lettBid = (img._lettBid || 0) + 1;            // eldri létt hleðsla á sama <img> á ekki þessa mynd
+          if (!img.onerror && img._lettOrig) img.onerror = img._lettOrig;
+          img._lettOrig = null; img._sja = url; img._gaedi = 'lett:' + url; img.src = url; return;
+        }
         return oB.apply(this, arguments);
       }
       var r = oB.apply(this, arguments);

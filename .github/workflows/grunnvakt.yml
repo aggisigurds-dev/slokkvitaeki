@@ -26,6 +26,7 @@ jobs:
         with:
           sparse-checkout: |
             tools/grunnvakt.cjs
+            netlify/functions/_grunnvakt.cjs
             js/config.js
           sparse-checkout-cone-mode: false
       - uses: actions/setup-node@v4

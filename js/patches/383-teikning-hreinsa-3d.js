@@ -4764,7 +4764,11 @@
           FP.bgImage = img; if (c) c.style.display = 'block'; if (dm) dm.style.display = 'none';
           beita(); try { FP._renderCanvas(); FP._renderPanel(); } catch (_) {}
         };
-        img.onerror = () => segja('⚠ Náði ekki í teikningu hæðarinnar „' + h.nafn + '".');
+        FP.__myndVilla = null;
+        img.onerror = e => {
+          segja('⚠ Náði ekki í teikningu hæðarinnar „' + h.nafn + '".');
+          if (G.skipti === skipti) FP.__myndVilla = { url: h.image_url, texti: (e && e.message) || 'Náði ekki í teikningu hæðarinnar.' };   // 438 sýnir
+        };
         if (window.TeiknGaedi && TeiknGaedi.bindSrc) TeiknGaedi.bindSrc(img, h.image_url);
         else if (window.TeiknSja && TeiknSja.bindSrc) TeiknSja.bindSrc(img, h.image_url);
         else img.src = h.image_url;

@@ -121,6 +121,7 @@ SELECT * FROM service_prices WHERE service_kind = '<service_kind>' ORDER BY vend
 - TÖLVA = FULL GÆÐI alls staðar (Agnar: „vill top gæði í tölvunni"), líka forskoðun og útprentun. Létt-fyrst-og-svo-full var
   prófað og HAFNAÐ: á 100 Mbps fyrsta hæð 2,8 → 3,5 s; tölvan bíður eftir afkóðun 26 MP, ekki niðurhali (~0,2 s).
   Tölvan smíðar eintak sem vantar (vinnuþráður, x-upsert:false). 294 af 296 forsmíðuð 10.12.2026; 2 náðust ekki úr skjalasafni.
+  24.12.2026: innflutt blöð (15.–23.12) höfðu ekkert eintak því engin tölva hafði opnað þau; 155 forsmíðuð. Eftir fjöldainnflutning þarf að smíða þau.
 - Hýsing mæld frá Íslandi: Supabase-geymsla = Cloudflare í Keflavík (fyrsta bæti 0,07–0,16 s); teikn-mynd = Netlify Frankfurt (0,22–0,55 s).
 - 374: „Veldu teikningu" opnast sjálft fyrst eftir 30 s án raðar þjónsins (var 10 s — spratt upp yfir teikningu í síma).
   375: í síma hleðst sama myndin ekki aftur við röð þjónsins (`skerpist` ósatt þegar 558 á við).
