@@ -114,6 +114,7 @@ exports.handler = async (event) => {
   if (!saleId) return json(400, { error: 'sale_id vantar' });
   if (!dry && !body.skyrsla_athugun) await DAGBOK.merkja('solur', saleId, event);
 
+  let tekid = false;   // tók ÞETTA kall frátektina? Aðeins þá má það losa hana (24.12.2026)
   try {
     const sale = await fetchSale(saleId);
     if (!sale) return json(404, { error: 'Sala fannst ekki: ' + saleId });
@@ -416,6 +417,7 @@ exports.handler = async (event) => {
     // 3 mín (deyi fallið) og er losuð á öllum villuleiðum hér fyrir neðan. Engin yfirskrift — bíða og reyna aftur.
     const fratekt = await takaFra(sale.id);
     if (!fratekt.ok) return json(409, { gate: 'sending', error: fratekt.villa });
+    tekid = true;
 
     const token = await getAccessToken();
     // Payday requires customer to exist first — find by ssn or create.
@@ -514,7 +516,8 @@ exports.handler = async (event) => {
     // 21.09.2026 (úttekt): óvænt villa EFTIR frátekt (t.d. Payday-innskráning brást) má ekki skilja söluna eftir
     // „í sendingu" í 3 mín — þá fengi notandinn „þegar í sendingu" við næstu tilraun þótt ekkert hefði farið.
     // losaFratekt snertir aðeins krafa_sendir_at; hafi merkingin þegar tekist er dálkurinn hvort eð er null.
-    try { await losaFratekt(saleId); } catch (_) {}
+    // 24.12.2026: forskoðun (dry) sem féll losaði áður frátekt ANNARRAR sendingar á sömu sölu → tveir reikningar í Payday.
+    if (tekid) { try { await losaFratekt(saleId); } catch (_) {} }
     return json(500, { error: String(e.message || e) });
   }
 };

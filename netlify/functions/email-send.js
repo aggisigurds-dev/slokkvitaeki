@@ -124,10 +124,10 @@ export default async (req) => {
       });
     }
     payload.attachments = out;
-    // If the caller asked for attachments but NONE resolved, fail loudly rather
-    // than silently sending a doc-less email.
-    if (!out.length && warnings.length) {
-      return new Response(JSON.stringify({ error: 'ATTACHMENT_FAILED', message: 'Viðhengi náðist ekki: ' + warnings.join('; ') }), {
+    // Náist EITT skjal ekki fer pósturinn ekki. Áður fór hann án þess þegar önnur náðust og enginn frétti af því (24.12.2026).
+    if (warnings.length) {
+      await dagbokaPost(req, payload, 424);   // „hafnað“ í Dagbókinni: 5xx þar þýðir ÓVÍST hvort fór, en hér fór ekkert
+      return new Response(JSON.stringify({ error: 'ATTACHMENT_FAILED', message: 'Viðhengi náðist ekki. Pósturinn var EKKI sendur (' + warnings.join('; ') + ')' }), {
         status: 502, headers: { 'Content-Type': 'application/json', ...cors() },
       });
     }

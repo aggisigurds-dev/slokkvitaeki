@@ -2684,12 +2684,16 @@
       if (sendTakki) { sendTakki.disabled = true; sendTakki.textContent = 'Athuga afhendingu…'; }
       try { adeins = await adeinsKrafaTexti(sel); } catch (_) {}
       _state.sending = false;
+      // Hak sem var tekið af (eða „Hreinsa“) á meðan athugað var má aldrei fara út: listinn er bundinn í `sel` áður en biðin hófst.
+      const nu = new Set(selectedSales().map(s => String(s.id)));
+      if (nu.size !== sel.length || sel.some(s => !nu.has(String(s.id)))) { updateBulkBar(); alert('Valið breyttist á meðan afhendingin var athuguð. Ekkert var sent. Ýttu aftur á „Senda“.'); return; }
     }
     if (!confirm((mode === 'draft' ? 'Stofna drög fyrir ' : 'Senda ') + sel.length + ' ' + (sel.length === 1 ? 'kröfu' : 'kröfur') + ' í Payday?\n\nEin og ein, ~6 sek á milli. ' + note + adeins)) { updateBulkBar(); return; }
     _state.sending = true; _state.stop = false;
     const DELAY = 6000;
     const results = [];
     function renderProgress(done, statusText) {
+      const bar = document.getElementById('ky-bulkbar');   // sótt í hvert sinn: endurteiknist listinn er gamla stikan horfin og „Stöðva“ með
       if (!bar) return;
       const pct = Math.round((done / sel.length) * 100);
       bar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:100060;background:#0f172a;color:#fff;box-shadow:0 -8px 24px rgba(0,0,0,.28);padding:12px 18px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap';
@@ -3172,7 +3176,7 @@
       const ob = wrap.querySelector('#_ky-send-open');
       if (ob) ob.addEventListener('click', () => { openSkyrsla(res).catch(e => alert('Villa: ' + (e.message || e))); });
       if (sale && sale.id) synaLeidrettingu(wrap.querySelector('#_ky-send-leidr'), wrap.querySelector('#_ky-send-go'), sale);
-      const afhP = (sale && sale.id ? synaAfhendingu(wrap.querySelector('#_ky-send-afh'), sale) : Promise.resolve(null)).then(a => { afh = a || {}; if (afh.ekkertAdRukka) go.disabled = true; });
+      const afhP = (sale && sale.id ? synaAfhendingu(wrap.querySelector('#_ky-send-afh'), sale) : Promise.resolve(null)).then(a => { afh = a || {}; if (afh.ekkertAdRukka) { go.dataset.nullkr = '1'; go.disabled = true; } });
       if (sale && sale.id) synaReikning(wrap.querySelector('#_ky-send-reikn'), sale);
       if (sale && sale.id && (sale.source === 'uttekt' || sale.source === 'vinnublad')) synaSkyrslu(wrap.querySelector('#_ky-send-skyrsla'), sale);
     });
@@ -3191,7 +3195,7 @@
       box.innerHTML = '<div class="_ky-leidr-las" style="margin:0 0 12px;padding:11px 14px;background:#fef2f2;border:1px solid #fecaca;border-radius:10px;font-size:12.5px;color:#991b1b;line-height:1.45">🔒 <b>' + esc(d.texti) + '</b></div>';
       return;
     }
-    takki.disabled = false;
+    takki.disabled = takki.dataset.nullkr === '1';   // 0 kr lásinn stendur þótt þetta svar komi á eftir
     if (d) box.innerHTML = '<div class="_ky-leidr-ok" style="margin:0 0 12px;padding:9px 12px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;font-size:12.5px;color:#14532d">✓ ' + esc(d.num) + ' er kreditfærður — nýi reikningurinn má fara.' +
       (d.greiddur ? ' <b>⚠ ' + esc(d.num) + ' er þegar greiddur: endurgreiðsla eða inneign er þín ákvörðun.</b>' : '') + '</div>';
   }

@@ -99,5 +99,5 @@ test('sendingin ber aðeins netfang sem notandinn hakaði við', () => {
   const g = fall('openKrafaSendDialog');
   assert.match(g, /const annar = wrap\.querySelector\('\._ky-nf-val:checked'\)/);
   assert.match(g, /email_override: gilt \? tNf : null/);
-  assert.match(SRC, /adeins = await adeinsKrafaTexti\(sel\)[\s\S]{0,400}if \(!confirm\(/, 'fjöldasendingin athugar á undan staðfestingunni');
+  assert.match(SRC, /adeins = await adeinsKrafaTexti\(sel\)[\s\S]{0,900}if \(!confirm\(/, 'fjöldasendingin athugar á undan staðfestingunni');
 });

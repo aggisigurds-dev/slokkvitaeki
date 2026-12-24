@@ -25,12 +25,13 @@ const HUNDRAD = () => sala({ samtals: 0, upphaed_an_vsk: 0, afslattur: 2976 });
 // Upphæðin sem Payday reiknar úr línunum (án VSK).
 const netto = (s) => buildPayload(s, null, {}).lines.reduce((t, l) => t + l.quantity * l.unitPriceExcludingVat * (1 - l.discountPercentage / 100), 0);
 
-async function push(s, body) {
+async function push(s, body, bilar) {
   const log = [];
   const svar = (st, j) => ({ ok: st < 300, status: st, json: async () => j, text: async () => JSON.stringify(j) });
   const upp = globalThis.fetch;
   globalThis.fetch = async (url, opt) => {
     url = String(url); const m = ((opt || {}).method || 'GET').toUpperCase(); log.push({ url, m, body: opt && opt.body });
+    if (bilar && bilar(url, m)) throw new Error('net niðri (hermt)');
     if (url.startsWith(API)) {
       if (url.includes('/customers?ssn=')) return svar(200, []);
       return svar(200, { id: 'pd-1', number: 777 });
@@ -99,4 +100,17 @@ test('kreditnóta og neikvæð upphæð: línurnar óbreyttar og hliðið snerti
     const r = await push(s, { dry: true });
     assert.equal(r.s, 200, JSON.stringify(r.j).slice(0, 200));
   }
+});
+
+test('forskoðun sem fellur losar ALDREI frátekt annarrar sendingar; sending sem fellur losar sína eigin', async () => {
+  const losad = (r) => r.frataka.filter((x) => JSON.parse(x.body).krafa_sendir_at === null).length;
+  const salan = (url, m) => m === 'GET' && url.includes('/rest/v1/solur?id=eq.');
+  for (const body of [{ dry: true, force_duplicate: true }, {}]) {
+    const r = await push(sala(), body, salan);   // lestur sölunnar fellur, frátekt var aldrei tekin
+    assert.equal(r.s, 500);
+    assert.equal(losad(r), 0, 'annar sendandi getur átt frátektina: ' + JSON.stringify(body));
+  }
+  const r = await push(sala(), {}, (url) => url.startsWith(API));   // Payday fellur EFTIR frátekt
+  assert.ok(r.s >= 500);
+  assert.equal(losad(r), 1, 'eigin frátekt er losuð svo hægt sé að reyna aftur');
 });

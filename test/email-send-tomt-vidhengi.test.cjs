@@ -27,7 +27,7 @@ const svar = (status, j) => ({ status, ok: status < 300, json: async () => j, te
 global.fetch = async (url, o = {}) => {
   const u = new URL(url);
   if (u.hostname === 'api.resend.com') { SENT.push(JSON.parse(o.body)); return svar(200, { id: 'gervi' }); }
-  if (u.pathname === '/api/drive-download') return svar(200, DRIVE);
+  if (u.pathname === '/api/drive-download') return svar(DRIVE.stada || 200, DRIVE);
   if (u.hostname === 'gervi.supabase.co') return svar(200, null);
   throw new Error('óvænt net: ' + url);
 };
@@ -93,4 +93,12 @@ test('tengill sem `url` fer sem `path` (féll áður þegjandi úr póstinum); p
   assert.strictEqual((await senda(undefined)).s, 200);
   assert.strictEqual((await senda([])).s, 200);
   assert.strictEqual((await senda([null])).s, 200, 'null-færslu er sleppt eins og í gmail-send');
+});
+
+test('eitt skjal af tveimur næst ekki úr Drive: pósturinn fer EKKI án þess, skjalið er nefnt', async () => {
+  DRIVE = { stada: 404, error: 'fannst ekki' };
+  const r = await senda([{ filename: 'Reikningur.pdf', content: pdf(TEXTI) }, { filename: 'Skýrsla.pdf', driveId: 'x' }]);
+  assert.deepStrictEqual([r.s, r.j.error, r.sent.length], [502, 'ATTACHMENT_FAILED', 0]);
+  assert.match(r.j.message, /EKKI sendur \(Skýrsla\.pdf: fannst ekki\)/);
+  DRIVE = {};
 });
