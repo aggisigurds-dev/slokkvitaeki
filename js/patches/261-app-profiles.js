@@ -1732,7 +1732,7 @@
         return;
       }
       // 320 ekki hlaðinn (t.d. eldri skyndiminnisútgáfa) — gamla hegðunin.
-      if (p.url) { window.open(p.url, '_blank', 'noopener'); return; }
+      if (p.url) { if (window.TurboPaintBru) TurboPaintBru.opna(p.url); else window.open(p.url, '_blank', 'noopener'); return; }
       try { if (window.App && App.switchView) App.switchView(p.k); else location.hash = '#' + p.k; }
       catch (_) { location.hash = '#' + p.k; }
     }); });

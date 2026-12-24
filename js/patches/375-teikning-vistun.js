@@ -25,49 +25,110 @@
    * Eftir sameinuð skrif er ritillinn uppfærður með niðurstöðunni, svo næstu skrif byggi ekki á úreltu minni. */
   var _sed = {};      // cid → { t, ids, merki } — röðin eins og ÞESSI vafri sá hana síðast (sókn eða eigin skrif)
   function timi(t) { var n = Date.parse(t); return isNaN(n) ? 0 : n; }
-  function sja(cid, updated_at, haedir) {
-    var hs = Array.isArray(haedir) ? haedir : [], merki = {};
-    hs.forEach(function (h) { if (h && h.id) merki[h.id] = (h.markers || []).map(function (m) { return m && m.unitId != null ? String(m.unitId) : null; }).filter(Boolean); });
-    _sed[cid] = { t: timi(updated_at), ids: hs.map(function (h) { return h && h.id; }).filter(Boolean), merki: merki };
+  /* ── ÞRÍHLIÐA SAMANBURÐUR (24.12.2026) ──
+   * _sed bar aðeins AUÐKENNI merkjanna. Sameiningin vissi því ekki hver breytti hverju og merki þessa vafra unnu alltaf: sími
+   * sem hafði legið opinn frá morgni færði tæki aftur á gamla staðinn, lífgaði við merki og hæðir sem hin vélin (eða
+   * TurboPaint) hafði eytt og setti gömlu teikninguna yfir þá nýju, um leið og eitt merki var snert. Nú geymir _sed gildin
+   * sjálf eins og þau voru síðast á þjóninum: það sem er ÓBREYTT HÉR fylgir þjóninum, það sem var breytt hér stendur. */
+  var HAEDARREITIR = ['nafn', 'image_url', 'frum', 'stimpilStaerd', 'golfRymi'];
+  function lykill(m) { return m && m.unitId != null ? String(m.unitId) : null; }
+  function sneid(haedir, updated_at) {   // eintak (ekki tilvísun): ritillinn breytir hæðunum í minni á eftir
+    var hs = Array.isArray(haedir) ? haedir : [], ut = { t: timi(updated_at), ids: [], merki: {}, gildi: {}, reitir: {} };
+    hs.forEach(function (h) {
+      if (!h || !h.id) return;
+      var g = {}, r = {};
+      (h.markers || []).forEach(function (m) { var k = lykill(m); if (k) g[k] = JSON.stringify(m); });
+      HAEDARREITIR.forEach(function (k) { if (h[k] !== undefined) r[k] = JSON.stringify(h[k]); });
+      ut.ids.push(h.id); ut.merki[h.id] = Object.keys(g); ut.gildi[h.id] = g; ut.reitir[h.id] = r;
+    });
+    return ut;
   }
+  function einsMerki(a, b) {   // hliðrun skurðarins fram og til baka má muna broti úr díl
+    if (!a || !b) return false;
+    if (Math.abs((+a.x || 0) - (+b.x || 0)) > 0.51 || Math.abs((+a.y || 0) - (+b.y || 0)) > 0.51) return false;
+    var K = {}; Object.keys(a).concat(Object.keys(b)).forEach(function (k) { if (k !== 'x' && k !== 'y') K[k] = 1; });
+    return Object.keys(K).every(function (k) { return JSON.stringify(a[k]) === JSON.stringify(b[k]); });
+  }
+  // Merki einnar hæðar. Skilar { halda: merki héðan (eða nýrri útgáfa þjónsins af þeim), baeta: merki þjónsins sem vantar hér }
+  function merkiHaedar(minM, fersM, sed, hid) {
+    var grunn = (sed && sed.gildi && sed.gildi[hid]) || null, sedHer = (sed && sed.merki && sed.merki[hid]) || null;
+    var F = {}, her = {}; (fersM || []).forEach(function (m) { var k = lykill(m); if (k) F[k] = m; });
+    var halda = [];
+    (minM || []).forEach(function (m) {
+      var k = lykill(m); if (!k) { halda.push(m); return; }
+      her[k] = 1;
+      var g = grunn && grunn[k] ? JSON.parse(grunn[k]) : null, obreytt = !!g && einsMerki(m, g);
+      if (obreytt) { if (F[k]) halda.push(F[k]); return; }            // óbreytt hér: þjónninn ræður, líka um eyðingu og flutning
+      if (g && F[k] && sed.gamalt && !einsMerki(F[k], g)) { halda.push(F[k]); return; }   // gömul óvistuð breyting víkur fyrir nýrri
+      halda.push(m);
+    });
+    var baeta = (fersM || []).filter(function (m) {
+      var k = lykill(m);
+      if (!k || her[k]) return false;
+      return !(sedHer && sedHer.indexOf(k) >= 0);                     // var séð hér áður og vantar nú → eytt hér
+    });
+    return { halda: halda, baeta: baeta };
+  }
+  function obreyttHaed(h, sed) {
+    var g = sed && sed.gildi && sed.gildi[h.id], r = sed && sed.reitir && sed.reitir[h.id];
+    if (!g || !r) return false;
+    var n = 0, ok = (h.markers || []).every(function (m) { var k = lykill(m); if (!k) return false; n++; return !!g[k] && einsMerki(m, JSON.parse(g[k])); });
+    return ok && n === Object.keys(g).length && JSON.stringify(h.image_url === undefined ? null : h.image_url) === (r.image_url || 'null');
+  }
+  function sja(cid, updated_at, haedir) { _sed[cid] = sneid(haedir, updated_at); }
   // HREIN: hæðir þessa vafra (minar) ofan á ferskar hæðir þjónsins. sed = það sem þessi vafri sá síðast, eða null.
   function sameinaVidFerska(minar, ferskar, sed) {
     if (!Array.isArray(ferskar) || !ferskar.length) return minar;
     if (!Array.isArray(minar) || !minar.length) return ferskar;
-    var lyk = function (m) { return m && m.unitId != null ? String(m.unitId) : null; };
     var eftirId = {}; ferskar.forEach(function (f) { if (f && f.id) eftirId[f.id] = f; });
     var notad = {}, minMerki = {};
-    minar.forEach(function (l) { ((l && l.markers) || []).forEach(function (m) { var k = lyk(m); if (k) minMerki[k] = 1; }); });
-    var ut = minar.map(function (l) {
-      if (!l) return l;
+    var breytt = function (l, f, k) {   // var reitnum breytt HÉR síðan röðin sást síðast? (án grunns: já, eins og áður)
+      var r = sed && sed.reitir && sed.reitir[f.id];
+      return !r || JSON.stringify(l[k]) !== r[k];
+    };
+    var lidir = minar.map(function (l) {
+      if (!l) return { l: l };
       var f = l.id && eftirId[l.id];
       // Þessi vafri sá röðina aldrei (sed === null): auðkenni hæðar hér getur verið gervi — þá ræður sama mynd.
-      if (!f && !sed && l.image_url) f = ferskar.filter(function (q) { return q && q.id && !notad[q.id] && !minar.some(function (o) { return o && o.id === q.id; }) && q.image_url === l.image_url; })[0];   // 10.11.2026: aldrei para tvær myndlausar hæðir (null === null)
-      if (!f) return l;                                                   // ný hæð hér
+      if (!f && !sed && l.image_url) f = ferskar.filter(function (q) { return q && q.id && !notad[q.id] && !minar.some(function (o) { return o && o.id === q.id; }) && q.image_url === l.image_url; })[0];   // 10.11.2026: aldrei para tvær myndlausar hæðir (null===null)
+      if (!f) {
+        // Hæð sem þjónninn þekkir ekki: ný hér → stendur. Eytt annars staðar og óbreytt hér → fer. Tóm gervihæð (glugginn
+        // opnaður áður en röðin kom, sed === null) → fer, annars varð til auð „1. hæð" fremst.
+        var nyHer = window.TeiknBord && TeiknBord.erNyHer && TeiknBord.erNyHer(l.id);
+        if (sed && sed.ids && sed.ids.indexOf(l.id) >= 0 && !nyHer && obreyttHaed(l, sed)) return null;
+        if (!sed && !nyHer && !l.image_url && !(l.markers || []).length) return null;
+        return { l: l };
+      }
       notad[f.id] = 1;
       var samaMynd = (l.image_url || null) === (f.image_url || null);
       var festHjaMer = !!l.image_url && !!f.image_url && l.source_image_url === f.image_url;
       var festAThjoni = !!l.image_url && f.source_image_url === l.image_url;
-      if (!samaMynd && !festHjaMer && !festAThjoni) return l;
+      if (!samaMynd && !festHjaMer && !festAThjoni) {
+        // Önnur teikning á hæðinni. Var skipt um hana annars staðar (óbreytt hér) fylgir hæðin þjóninum; merki sem voru sett
+        // HÉR á gömlu myndina haldast með svo ekkert týnist. Annars var skipt um hana hér og hæðin héðan stendur.
+        if (!sed || !sed.reitir || !sed.reitir[f.id] || breytt(l, f, 'image_url')) return { l: l };
+        var g = (sed.gildi && sed.gildi[f.id]) || {}, a = {}; (f.markers || []).forEach(function (m) { var k = lykill(m); if (k) a[k] = 1; });
+        return { l: l, f: f, ny: true, merki: { halda: (f.markers || []).slice(), baeta: (l.markers || []).filter(function (m) { var k = lykill(m); return k && !g[k] && !a[k]; }) } };
+      }
+      return { l: l, f: f, festHjaMer: festHjaMer, merki: merkiHaedar(l.markers, f.markers, sed, f.id) };
+    }).filter(Boolean);
+    lidir.forEach(function (x) { ((x.f ? x.merki.halda : (x.l && x.l.markers)) || []).forEach(function (m) { var k = lykill(m); if (k) minMerki[k] = 1; }); });
+    var ut = lidir.map(function (x) {
+      var l = x.l, f = x.f; if (!f) return l;
       var n = {}; Object.keys(f).forEach(function (k) { n[k] = f[k]; });  // stillingar þjónsins
-      var sedHer = (sed && sed.merki && sed.merki[f.id]) || null, herna = {};
-      (l.markers || []).forEach(function (m) { var k = lyk(m); if (k) herna[k] = 1; });
-      n.markers = (l.markers || []).concat((f.markers || []).filter(function (m) {
-        var k = lyk(m);
-        if (!k || herna[k] || minMerki[k]) return false;                  // er hér þegar (þessi hæð eða önnur)
-        return !(sedHer && sedHer.indexOf(k) >= 0);                       // var séð hér áður og vantar nú → eytt hér
-      }));
-      if (festHjaMer) {
+      n.markers = x.merki.halda.concat(x.merki.baeta.filter(function (m) { return !minMerki[lykill(m)]; }));   // er þegar hér (þessi hæð eða önnur) → ekki tvisvar
+      if (x.ny) return n;
+      if (x.festHjaMer) {
         n.image_url = l.image_url;
         n.source_image_url = l.source_image_url;
         n.source_storage_image_url = l.source_storage_image_url;
         n.source_pdf_url = l.source_pdf_url;
         n.source_tiff_url = l.source_tiff_url;
       }
-      n.nafn = l.nafn;
-      if (l.frum) n.frum = l.frum;
-      if (l.stimpilStaerd !== undefined) n.stimpilStaerd = l.stimpilStaerd;
-      if (l.golfRymi !== undefined) n.golfRymi = l.golfRymi;                  // máluð gólf (383 „Gólf“) — annars kæmi gildi þjónsins í staðinn
+      if (breytt(l, f, 'nafn')) n.nafn = l.nafn;
+      if (l.frum && breytt(l, f, 'frum')) n.frum = l.frum;
+      if (l.stimpilStaerd !== undefined && breytt(l, f, 'stimpilStaerd')) n.stimpilStaerd = l.stimpilStaerd;
+      if (l.golfRymi !== undefined && breytt(l, f, 'golfRymi')) n.golfRymi = l.golfRymi;   // máluð gólf (383 „Gólf“) — annars kæmi gildi þjónsins í staðinn
       // Föst vinnumynd hæðarinnar (445): sú nýrri gildir, hvorum megin sem hún var smíðuð.
       if (l.vinnumynd && (!f.vinnumynd || String(l.vinnumynd.t || '') > String(f.vinnumynd.t || ''))) n.vinnumynd = l.vinnumynd;
       return n;
@@ -76,20 +137,49 @@
       if (!f || !f.id || notad[f.id]) return;
       if (sed && sed.ids && sed.ids.indexOf(f.id) >= 0) return;           // var séð hér áður og vantar nú → eytt hér
       var n = {}; Object.keys(f).forEach(function (k) { n[k] = f[k]; });
-      n.markers = (f.markers || []).filter(function (m) { var k = lyk(m); return !k || !minMerki[k]; });
+      n.markers = (f.markers || []).filter(function (m) { var k = lykill(m); return !k || !minMerki[k]; });
       ut.push(n);                                                         // hæð sem önnur vél bætti við
     });
-    return ut;
+    return ut.length ? ut : ferskar;
   }
-  function uppfaeraRitil(cid, row, tilraun) {
+  // Röð þjónsins er komin og glugginn er opinn: hæðir og stillingar þjónsins gilda, en merki sem voru sett, færð eða tekin HÉR
+  // síðan grunnurinn (sed) var lesinn haldast. Án grunns ræður þjónninn einn. HREIN.
+  function beraMerkiYfir(ferskar, minar, sed) {
+    if (!sed || !sed.gildi || !Array.isArray(ferskar) || !Array.isArray(minar)) return { haedir: ferskar, breytt: false };
+    var eftirId = {}; minar.forEach(function (l) { if (l && l.id) eftirId[l.id] = l; });
+    var lidir = ferskar.map(function (f) {
+      var l = f && f.id && eftirId[f.id];
+      if (!l || !sed.gildi[f.id] || (l.image_url || null) !== (f.image_url || null)) return { f: f };
+      return { f: f, merki: merkiHaedar(l.markers, f.markers, sed, f.id) };
+    });
+    var minMerki = {}, breytt = false;
+    lidir.forEach(function (x) { if (x.merki) x.merki.halda.forEach(function (m) { var k = lykill(m); if (k) minMerki[k] = 1; }); });
+    var ut = lidir.map(function (x) {
+      if (!x.f) return x.f;
+      var m = x.merki ? x.merki.halda.concat(x.merki.baeta.filter(function (q) { return !minMerki[lykill(q)]; })) : (x.f.markers || []).filter(function (q) { var k = lykill(q); return !k || !minMerki[k]; });
+      var a = {}; (x.f.markers || []).forEach(function (q) { var k = lykill(q); if (k) a[k] = q; });
+      if (m.length !== (x.f.markers || []).length || m.some(function (q) { var k = lykill(q); return k && !einsMerki(q, a[k]); })) breytt = true;
+      return Object.assign({}, x.f, { markers: m });
+    });
+    return { haedir: breytt ? ut : ferskar, breytt: breytt };
+  }
+  function uppfaeraRitil(cid, row, grunnur, tilraun) {
     try {
       if (!window.FloorPlan || FloorPlan.companyId !== cid) return;
-      if (window.TeiknMerking && TeiknMerking.iDragi && TeiknMerking.iDragi() && (tilraun || 0) < 6) { setTimeout(function () { uppfaeraRitil(cid, row, (tilraun || 0) + 1); }, 700); return; }
+      if (window.TeiknMerking && TeiknMerking.iDragi && TeiknMerking.iDragi() && (tilraun || 0) < 6) { setTimeout(function () { uppfaeraRitil(cid, row, grunnur, (tilraun || 0) + 1); }, 700); return; }
       var plan = FloorPlan.plans[cid] || (FloorPlan.plans[cid] = { markers: [] });
+      row = medRitli(cid, row, grunnur).row;   // merki sem voru snert meðan skrifin voru á leiðinni
       plan.markers = Array.isArray(row.markers) ? row.markers : [];
       if (typeof FloorPlan.__eftirSokn === 'function') FloorPlan.__eftirSokn(cid, row);
       beitaAServer(cid, row);
     } catch (e) { console.warn('[375] uppfæra ritil', e && e.message); }
+  }
+  function medRitli(cid, row, grunnur) {
+    var plan = window.FloorPlan && FloorPlan.companyId === cid && FloorPlan.plans[cid];
+    if (!grunnur || !plan || !Array.isArray(plan.haedir) || !plan.haedir.length || !Array.isArray(row.haedir) || !row.haedir.length) return { row: row, breytt: false };
+    try { if (window.TeiknBord && TeiknBord.samstilla) TeiknBord.samstilla(); } catch (_) {}
+    var b = beraMerkiYfir(row.haedir, plan.haedir, grunnur);
+    return b.breytt ? { row: Object.assign({}, row, { haedir: b.haedir, markers: (b.haedir[0] && b.haedir[0].markers) || [] }), breytt: true } : { row: row, breytt: false };
   }
   /* 23.10.2026 — Agnar vistaði teikningu á Steypustöðina Borgarnesi og slóðin sem
    * fór á þjóninn var `blob:https://slokkvitaeki.netlify.app/4f306091-…`.
@@ -137,45 +227,156 @@
     });
     return n;
   }
-  // Skilar loforði um { error, sameinad }. row = { company_id, markers, image_url, updated_at, haedir? }.
-  function skrifa(cid, row) {
-    return new Promise(function (res) {
-      if (!cid || !row || !window.DB || !DB.sb) { res({ error: new Error('engin tenging') }); return; }
-      var blob = blobSlodir(row);
-      if (blob.length) {
-        res({ error: new Error('Teikningin er enn aðeins til í þessum vafra (' + blob.join(', ') + ') — hún myndi birtast auð hjá öllum öðrum. Sæktu teikninguna af sveitarfélaginu eða hlaðið henni upp áður en þú vistar.') });
-        return;
+  /* ── ÓVISTAÐ SÉST OG ER REYNT AFTUR (24.12.2026) ──
+   * Færsla merkis í lélegu sambandi brást með console.warn einu saman; næsta opnun sótti röð þjónsins og færslan var horfin.
+   * Nú: rauð rönd í glugganum, ný tilraun þegar samband kemst á (og á 20–90 s fresti), og grunnurinn sem breytingin var gerð
+   * ofan á geymist í vafranum (fp_ov_<félag>) svo hún finnist aftur þótt flipanum sé lokað. */
+  // fp_ov_<staður>: útbox, ekki staða — breyting sem komst ekki á þjóninn bíður hér og fer um leið og vistun tekst
+  var OV = 'fp_ov_', _rod = {}, _fj = {}, _ov = {}, _tilr = {}, _bid = 0;
+  function lesaOv(cid) { if (_ov[cid]) return _ov[cid]; try { return JSON.parse(localStorage.getItem(OV + cid) || 'null'); } catch (_) { return null; } }
+  function merkjaOv(cid) {
+    if (lesaOv(cid)) return;
+    _ov[cid] = { t: Date.now(), grunnur: _sed[cid] || null };
+    try { localStorage.setItem(OV + cid, JSON.stringify(_ov[cid])); } catch (_) { /* fullt: minnið dugar meðan flipinn lifir */ }
+  }
+  function hreinsaOv(cid) { delete _ov[cid]; delete _tilr[cid]; try { localStorage.removeItem(OV + cid); } catch (_) {} rond(cid, null); }
+  function rond(cid, texti, anTilraunar) {
+    try {
+      var el = document.getElementById('fp-ovistad'), m = document.getElementById('modal-floorplan');
+      if (!texti || !m || !window.FloorPlan || FloorPlan.companyId !== cid) { if (el) el.remove(); return; }
+      var hys = m.querySelector('#fp-main') || m;
+      if (!el || !hys.contains(el)) {
+        if (el) el.remove();
+        el = document.createElement('div'); el.id = 'fp-ovistad'; el.setAttribute('role', 'alert');
+        el.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);bottom:64px;z-index:9;display:flex;align-items:center;gap:10px;max-width:calc(100% - 20px);padding:8px 8px 8px 14px;border-radius:10px;background:#8a1010;color:#fff;font:600 13px/1.35 system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.45)';
+        hys.appendChild(el);
       }
-      var senda = function (sameinad) {
-        DB.sb.from(TAFLA).upsert(row, { onConflict: 'company_id' }).then(function (r) {
-          var villa = r && r.error;
-          if (!villa) {
-            if (Array.isArray(row.haedir)) sja(cid, row.updated_at, row.haedir); else if (_sed[cid]) _sed[cid].t = timi(row.updated_at);
-            if (sameinad) uppfaeraRitil(cid, row);
-            document.dispatchEvent(new CustomEvent('profill:verk-vistad', { detail: { companyId: cid } }));
-          }
-          res({ error: villa || null, sameinad: !!sameinad });
-        }, function (e) { res({ error: e || new Error('náði ekki í þjóninn') }); });
-      };
-      if (!Array.isArray(row.haedir) || !row.haedir.length) { senda(false); return; }
-      if (einkvaemAudkenni(row.haedir)) row.markers = (row.haedir[0] && row.haedir[0].markers) || row.markers;
-      DB.sb.from(TAFLA).select('haedir,updated_at').eq('company_id', cid).limit(1).then(function (r) {
-        var f = r && !r.error && r.data && r.data[0], s = _sed[cid] || null;
-        if (f && Array.isArray(f.haedir) && f.haedir.length && (!s || timi(f.updated_at) !== s.t)) {
-          einkvaemAudkenni(f.haedir);
-          row.haedir = sameinaVidFerska(row.haedir, f.haedir, s);
+      el.textContent = '';
+      var t = document.createElement('span'); t.textContent = texti; el.appendChild(t);
+      if (!anTilraunar) {
+        var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Reyna núna';
+        b.style.cssText = 'flex:none;min-height:44px;padding:0 16px;border:0;border-radius:8px;background:#fff;color:#8a1010;font:700 13px system-ui,sans-serif;cursor:pointer';
+        b.addEventListener('click', function (e) { e.stopPropagation(); t.textContent = 'Vista…'; endurreyna(cid); });
+        el.appendChild(b);
+      }
+    } catch (_) {}
+  }
+  // Röðin eins og hún stendur hér: opni ritillinn, annars skyndiminnið
+  function rodUrMinni(cid) {
+    var p = null;
+    if (window.FloorPlan && FloorPlan.companyId === cid && FloorPlan.plans[cid] && document.getElementById('modal-floorplan')) {
+      try { if (window.TeiknBord && TeiknBord.samstilla) TeiknBord.samstilla(); } catch (_) {}
+      p = FloorPlan.plans[cid];
+    }
+    if (!p || !Array.isArray(p.haedir) || !p.haedir.length) { try { p = JSON.parse(localStorage.getItem('fp_' + cid) || 'null'); } catch (_) { p = null; } }
+    if (!p || !Array.isArray(p.haedir) || !p.haedir.length) return null;
+    var hs = JSON.parse(JSON.stringify(p.haedir)); hs.forEach(function (h) { delete h.pdfReynt; });
+    return { company_id: cid, markers: hs[0].markers || [], image_url: hs[0].image_url || null, haedir: hs, updated_at: new Date().toISOString() };
+  }
+  function endurreyna(cid) {
+    var r = lesaOv(cid) && rodUrMinni(cid);
+    if (!r) { hreinsaOv(cid); return Promise.resolve({ error: null }); }
+    if (!_sed[cid]) _sed[cid] = grunnurOv(cid);
+    return skrifa(cid, r);
+  }
+  function grunnurOv(cid) {   // grunnur óvistaðrar breytingar; eldri en sólarhringur víkur hún fyrir nýrri breytingu á sama merki
+    var o = lesaOv(cid); if (!o) return null;
+    return o.grunnur ? Object.assign({}, o.grunnur, { t: 0, gamalt: Date.now() - (o.t || 0) > 864e5 }) : null;
+  }
+  function tilrauna() {
+    clearTimeout(_bid);
+    var opid = window.FloorPlan && FloorPlan.companyId, biða = Object.keys(_ov);
+    if (!biða.length) return;
+    var n = Math.max.apply(null, biða.map(function (c) { return _tilr[c] || 0; }));
+    _bid = setTimeout(function () {
+      Object.keys(_ov).forEach(function (c) { if (!_fj[c] && (_tilr[c] || 0) < 12) endurreyna(isNaN(+c) ? c : +c); });
+    }, opid && _ov[opid] && n < 3 ? 20000 : 90000);
+  }
+  window.addEventListener('online', function () { Object.keys(_ov).forEach(function (c) { _tilr[c] = 0; if (!_fj[c]) endurreyna(isNaN(+c) ? c : +c); }); });
+
+  function medFresti(kall) {
+    return new Promise(function (ok, nei) {
+      var t = setTimeout(function () { nei(new Error('þjónninn svaraði ekki')); }, 25000);
+      Promise.resolve(kall).then(function (r) { clearTimeout(t); ok(r); }, function (e) { clearTimeout(t); nei(e); });
+    });
+  }
+  // Skilar loforði um { error, sameinad }. row = { company_id, markers, image_url, updated_at, haedir? }.
+  // Ein skrif í einu á félag: tvær hraðar færslur skrifuðu áður samhliða ofan á sama lestur.
+  function skrifa(cid, row) {
+    if (!cid || !row || !window.DB || !DB.sb) return Promise.resolve({ error: new Error('engin tenging') });
+    var blob = blobSlodir(row);
+    if (blob.length) {
+      var bt = 'Teikningin er enn aðeins til í þessum vafra (' + blob.join(', ') + ') — hún myndi birtast auð hjá öllum öðrum. Sæktu teikninguna af sveitarfélaginu eða hlaðið henni upp áður en þú vistar.';
+      return Promise.resolve({ error: new Error(bt) });
+    }
+    merkjaOv(cid);
+    // Grunnurinn er sá sem gilti ÞEGAR kallað var: berist röð þjónsins á meðan (taka) eru þessar hæðir enn byggðar á þeim eldri.
+    // Séu önnur skrif í gangi er þetta framhald af þeim: takist þau er grunnurinn það sem þau sendu.
+    var g0 = _sed[cid] || null, framhald = (_fj[cid] || 0) > 0;
+    _fj[cid] = (_fj[cid] || 0) + 1;
+    var p = (_rod[cid] || Promise.resolve()).then(function (fyrri) { return skrifaNu(cid, row, framhald && fyrri && !fyrri.error && fyrri.sent ? fyrri.sent : g0); }).catch(function (e) { return { error: e || new Error('náði ekki í þjóninn') }; }).then(function (r) {
+      _fj[cid]--;
+      if (r && r.error) {
+        _tilr[cid] = (_tilr[cid] || 0) + 1;
+        console.warn('[375] vistun', r.error.message || r.error);
+        rond(cid, '⚠ Óvistað: ' + (navigator.onLine === false ? 'ekkert netsamband' : (r.error.message || 'náði ekki í þjóninn')) + '. Reyni aftur sjálfkrafa.');
+        tilrauna();
+      } else if (!_fj[cid]) hreinsaOv(cid);
+      return r;
+    });
+    _rod[cid] = p;
+    return p;
+  }
+  async function skrifaNu(cid, row, grunnur) {
+    var minar = Array.isArray(row.haedir) && row.haedir.length ? row.haedir : null;
+    if (minar && einkvaemAudkenni(minar)) row.markers = (minar[0] && minar[0].markers) || row.markers;
+    for (var tilraun = 0; tilraun < 4; tilraun++) {
+      var r = await medFresti(DB.sb.from(TAFLA).select('haedir,image_url,updated_at').eq('company_id', cid).limit(1));
+      // Bregðist lesturinn er EKKERT skrifað: áður fór öll röðin blint yfir það sem hinar vélarnar höfðu gert.
+      if (!r || r.error) return { error: (r && r.error) || new Error('náði ekki í þjóninn') };
+      var f = r.data && r.data[0], s = grunnur, sameinad = false;
+      var ferskar = f && Array.isArray(f.haedir) && f.haedir.length ? f.haedir : null;
+      if (ferskar && !minar && (row.image_url || null) === (ferskar[0].image_url || null)) {
+        // Merkt áður en hæðirnar bárust glugganum: merkin eiga við fyrstu hæð (áður fóru þau aðeins í efsta reitinn, sem enginn les)
+        minar = [Object.assign({}, ferskar[0], { markers: row.markers || [] })]; s = null;
+      }
+      if (ferskar && minar) {
+        einkvaemAudkenni(ferskar);
+        if (!s || timi(f.updated_at) !== s.t) {
+          row.haedir = sameinaVidFerska(minar, ferskar, s);
           row.markers = (row.haedir[0] && row.haedir[0].markers) || [];
           row.image_url = (row.haedir[0] && typeof row.haedir[0].image_url === 'string' && row.haedir[0].image_url) || row.image_url || null;
           console.info('[375] röðin hafði breyst á þjóninum — sameinað í stað þess að yfirskrifa');
-          senda(true);
-        } else senda(false);
-      }, function () { senda(false); });
-    });
+          sameinad = true;
+        } else row.haedir = minar;
+      }
+      row.updated_at = new Date().toISOString();
+      var mynd = Array.isArray(row.haedir) ? sneid(row.haedir, row.updated_at) : null;   // eins og hún FER, ekki eins og hún verður þegar svarið kemur
+      var sent = minar ? (sameinad ? Object.assign(sneid(minar, 0), { t: 0 }) : mynd) : null;
+      var w, T = DB.sb.from(TAFLA);
+      if (f) {
+        // Skrifað aðeins sé röðin enn eins og hún var lesin (sama vörn og 383 sjálfvistun, 474 og TurboPaint)
+        var u = T.update(row).eq('company_id', cid);
+        w = await medFresti((f.updated_at == null ? u.is('updated_at', null) : u.eq('updated_at', f.updated_at)).select('company_id'));
+        if (w && !w.error && (!w.data || !w.data.length)) continue;                       // önnur vél á milli → lesa aftur
+      } else {
+        w = await medFresti(T.insert(row).select('company_id'));
+        if (w && w.error && w.error.code === '23505') continue;                           // önnur vél stofnaði röðina á milli
+      }
+      if (!w || w.error) return { error: (w && w.error) || new Error('náði ekki í þjóninn') };
+      if (mynd) _sed[cid] = mynd; else if (_sed[cid]) _sed[cid].t = timi(row.updated_at);
+      if (sameinad) uppfaeraRitil(cid, row, s);
+      document.dispatchEvent(new CustomEvent('profill:verk-vistad', { detail: { companyId: cid } }));
+      return { error: null, sameinad: sameinad, sent: sent };
+    }
+    return { error: new Error('önnur vél er að vista sömu teikningu') };
   }
   // 25.11.2026 (A-1): tími (ms) sem ÞESSI vafri sá röðina síðast — sókn eða eigin skrif. 383 notar þetta til að vita hvort
   // þjónninn hafi raunverulega eitthvað nýtt (t.d. frá TurboPaint) áður en sjálfvirk endurlesa yfirskrifar opinn ritil.
   function sidast(cid) { return _sed[cid] ? _sed[cid].t : 0; }
-  window.TeiknVistun = { skrifa: skrifa, sja: sja, sameinaVidFerska: sameinaVidFerska, einkvaemAudkenni: einkvaemAudkenni, sidast: sidast };
+  // síðasta vistun staðarins sem var sett í röð — þeir sem þurfa að bíða eftir henni (484 „Vista mínar fyrst“) bíða á þessu
+  function lokid(cid) { return _rod[cid] || Promise.resolve(null); }
+  window.TeiknVistun = { lokid: lokid, skrifa: skrifa, sja: sja, sameinaVidFerska: sameinaVidFerska, einkvaemAudkenni: einkvaemAudkenni, sidast: sidast, taka: taka, ovistad: function (cid) { return !!lesaOv(cid); } };
 
   function serverUpsert(cid, plan) {
     if (!cid || !plan || !window.DB || !DB.sb) return;
@@ -234,7 +435,7 @@
   function adalslod(row) {
     if (!row) return null;
     var h = Array.isArray(row.haedir) && row.haedir[0];
-    return row.image_url || (h && h.image_url) || null;
+    return (h && h.image_url) || row.image_url || null;   // 24.12.2026: hæðin ræður — 7 raðir báru aðra teikningu í efsta reitnum og hún birtist undir merkjunum
   }
 
   function beitaAServer(cid, row) {
@@ -295,6 +496,40 @@
     }
   }
 
+  // Röð þjónsins inn í gluggann (opnun, ↻, fókus kemur til baka). Merki sem voru snert HÉR síðan síðast haldast; allt annað
+  // fylgir þjóninum. Óvistuð breyting frá því áður (samband datt út) er felld inn og vistuð.
+  function taka(cid, row) {
+    var grunnur = _sed[cid] || null, plan = FloorPlan.plans[cid] || (FloorPlan.plans[cid] = { markers: [] });
+    var ov = lesaOv(cid), b = medRitli(cid, row, grunnur), r0 = ov && !ov.grunnur && !_fj[cid] ? rodUrMinni(cid) : null;
+    if (r0 && Array.isArray(row.haedir) && row.haedir.length) {   // óvistað frá því áður en röðin sást nokkurn tíma: það sem er hér ofan á þjóninn
+      var hb = sameinaVidFerska(r0.haedir, row.haedir, null);
+      b = { row: Object.assign({}, row, { haedir: hb, markers: (hb[0] && hb[0].markers) || [] }), breytt: true };
+    }
+    sja(cid, row.updated_at, row.haedir);
+    row = b.row;
+    plan.markers = Array.isArray(row.markers) ? row.markers : [];
+    var slodRod = adalslod(row);
+    if (slodRod) plan.imageUrl = slodRod;
+    // 04.10.2026: hæðirnar (skurður, Skýrari/fest, veggir) fylgja skyndiminninu — annars opnaðist glugginn með allt
+    // blaðið og án Skýrari veggja þangað til röð þjónsins barst (15–40 s á prófílnum, Agnar: „open sooner").
+    try {
+      localStorage.setItem('fp_' + cid, JSON.stringify({
+        markers: plan.markers, imageUrl: plan.imageUrl,
+        haedir: Array.isArray(row.haedir) && row.haedir.length ? row.haedir : undefined
+      }));
+    } catch (_) {}
+    // 383: hæðirnar fylgja röðinni; merkin eru hér í frummyndarhnitum (ritillinn hliðrar þeim sjálfur við skurð).
+    try { if (typeof FloorPlan.__eftirSokn === 'function') FloorPlan.__eftirSokn(cid, row); } catch (_) {}
+    if (FloorPlan.companyId === cid) beitaAServer(cid, row);   // borðið opið → uppfæra sýn
+    if (ov && !_fj[cid]) {
+      if (!b.breytt) hreinsaOv(cid);                            // breytingin er þegar á þjóninum
+      else skrifa(cid, { company_id: cid, markers: row.markers, image_url: slodRod, haedir: JSON.parse(JSON.stringify(row.haedir)), updated_at: '' }).then(function (r) {
+        if (!r.error) try { if (window.Toast && Toast.show) Toast.show('✓ Óvistuð merki frá því áður eru komin á þjóninn'); } catch (_) {}
+      });
+    }
+    return b.breytt;
+  }
+
   function serverFetch(cid) {
     if (!cid || !window.DB || !DB.sb) return;
     try {
@@ -304,23 +539,7 @@
           // yfir teikningunni ef röð þjónsins var lengur en 0,7 s á leiðinni — fyrsta opnun án skyndiminnis).
           FloorPlan.__soknLokid = cid;
           if (!r || r.error || !r.data || !r.data.length) return;
-          var row = r.data[0];
-          sja(cid, row.updated_at, row.haedir);
-          var plan = FloorPlan.plans[cid] || (FloorPlan.plans[cid] = { markers: [] });
-          plan.markers = Array.isArray(row.markers) ? row.markers : [];
-          var slodRod = adalslod(row);
-          if (slodRod) plan.imageUrl = slodRod;
-          // 04.10.2026: hæðirnar (skurður, Skýrari/fest, veggir) fylgja skyndiminninu — annars opnaðist glugginn með allt
-          // blaðið og án Skýrari veggja þangað til röð þjónsins barst (15–40 s á prófílnum, Agnar: „open sooner").
-          try {
-            localStorage.setItem('fp_' + cid, JSON.stringify({
-              markers: plan.markers, imageUrl: plan.imageUrl,
-              haedir: Array.isArray(row.haedir) && row.haedir.length ? row.haedir : undefined
-            }));
-          } catch (_) {}
-          // 383: hæðirnar fylgja röðinni; merkin eru hér í frummyndarhnitum (ritillinn hliðrar þeim sjálfur við skurð).
-          try { if (typeof FloorPlan.__eftirSokn === 'function') FloorPlan.__eftirSokn(cid, row); } catch (_) {}
-          if (FloorPlan.companyId === cid) beitaAServer(cid, row);   // borðið opið → uppfæra sýn
+          taka(cid, r.data[0]);
         }, function () { FloorPlan.__soknLokid = cid; });
     } catch (_) {}
   }
@@ -355,6 +574,14 @@
     var _load = FloorPlan.load.bind(FloorPlan);
     FloorPlan.load = function (cid) {
       _load(cid);          // localStorage strax (offline / skyndiminni)
+      // Grunnurinn sem breytingar héðan í frá eru bornar við: staðan eins og hún opnast. Bíði óvistuð breyting (ov) er það
+      // staðan sem hún var gerð ofan á, svo hún þekkist sem breyting þegar röð þjónsins kemur.
+      if (!_fj[cid]) {
+        var g0 = FloorPlan.plans && FloorPlan.plans[cid], ov0 = lesaOv(cid);
+        if (ov0) { _ov[cid] = ov0; _sed[cid] = grunnurOv(cid); if (!_sed[cid]) delete _sed[cid]; }
+        else if (g0 && Array.isArray(g0.haedir) && g0.haedir.length) _sed[cid] = Object.assign(sneid(g0.haedir, 0), { t: 0 });
+        else delete _sed[cid];
+      }
       // Slóðin sem grunn-load var að byrja að hlaða — beitaAServer bíður eftir þeirri mynd frekar en að sækja hana aftur.
       var pl = FloorPlan.plans && FloorPlan.plans[cid];
       FloorPlan.__hledurSlod = pl && pl.imageUrl ? { cid: cid, url: pl.imageUrl, t: Date.now() } : null;

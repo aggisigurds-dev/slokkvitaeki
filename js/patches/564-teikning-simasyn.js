@@ -116,7 +116,46 @@
       '#modal-floorplan.fp-simi.t442-h-teikn #fp-s564-veggir{display:inline-flex!important;align-items:center;min-height:44px;margin-right:auto;color:#fff!important;background:#10233a!important;border-color:#455977!important}',
       '#modal-floorplan.fp-simi > .modal-ft{padding:6px 10px!important;background:#0e121a!important;border-top:1px solid rgba(255,255,255,.12)!important}',
       '#modal-floorplan.fp-simi #fp-info{display:none!important}',
-      '#modal-floorplan.fp-simi #fp-panel{max-height:36dvh!important;overflow-y:auto!important;background:#11151f!important}'
+      '#modal-floorplan.fp-simi #fp-panel{max-height:36dvh!important;overflow-y:auto!important;background:#11151f!important}',
+
+      // 24.12.2026 — snertisvæði. Síminn hans Agnars teiknar 980 px síðu á 411 dp skjá og glugginn er í stærð sem hann valdi
+      // sjálfur (333), svo takkarnir mældust 17–25 dp háir. Útlitið er óbreytt; ósýnilegt svæði utan um takkann tekur við fingri.
+      // --s = helmingur þess sem vantar upp á 48 dp (stillaSnertingu), hvergi inn á næsta takka.
+      ...['.modal-hd .modal-x', '#t442-hamir button', '#fp-main > #fp-haedir > button', '#fp-zoom button', '#fp-vm-zoom button', '#fp-synval button', '#fp-s564-bar button', '.modal-ft button', '#fp-panel .fp-stimpill', '#t442-haus button'].flatMap(q => [
+        '#modal-floorplan.fp-simi ' + q + '{position:relative!important}',
+        '#modal-floorplan.fp-simi ' + q + '::after{content:"";position:absolute;inset:calc(-1*var(--s,8px)) -2px;background:none;border:0;pointer-events:auto}'
+      ]),
+      '#modal-floorplan.fp-simi .modal-hd .modal-x::after{inset:-9px -16px calc(-1*var(--s,8px)) calc(-2*var(--s,8px))}',
+      '#modal-floorplan.fp-simi #t442-hamir{overflow:visible!important}',
+      '#modal-floorplan.fp-simi #fp-main > #fp-haedir{top:0!important;left:0!important;padding:8px 8px var(--s,8px)!important;max-width:calc(100% - 172px)!important;box-sizing:border-box!important;scrollbar-width:none}',
+      '#modal-floorplan.fp-simi #fp-main > #fp-haedir > button::after{inset:-8px -2px calc(-1*var(--s,8px))}',
+      '#modal-floorplan.fp-simi #fp-main > #fp-zoom,#modal-floorplan.fp-simi #fp-vinnusyn > #fp-vm-zoom{gap:8px!important}',
+      '#modal-floorplan.fp-simi #fp-zoom button::after,#modal-floorplan.fp-simi #fp-vm-zoom button::after{inset:-8px -4px calc(-1.5*var(--s,8px))}',
+      '#modal-floorplan.fp-simi #fp-zoom button:first-of-type::after,#modal-floorplan.fp-simi #fp-vm-zoom button:first-of-type::after{left:-14px}',
+      '#modal-floorplan.fp-simi #fp-synval button::after{inset:calc(-1.5*var(--s,8px)) 0 -8px}',
+      '#modal-floorplan.fp-simi #fp-synval div{overflow:visible!important}',
+      '#modal-floorplan.fp-simi #fp-synval div>button:first-child{border-radius:9px 0 0 9px!important}#modal-floorplan.fp-simi #fp-synval div>button:last-child{border-radius:0 9px 9px 0!important}',
+      // síuflögur tækjalistans: 14 dp háar og nafnið „Leita“ við hliðina 47 dp — sama hæð á röðinni, stærri flögur
+      '#modal-floorplan.fp-simi #fp-tl-sia .tl-fl{padding:8px 0!important}',
+      '#modal-floorplan.fp-simi #fp-tl-sia .tl-fl button{position:relative!important;height:32px!important;padding:0 11px!important}',
+      '#modal-floorplan.fp-simi #fp-tl-sia .tl-fl button::after{content:"";position:absolute;inset:-8px -2px}',
+      '#modal-floorplan.fp-simi #fp-s564-bar{gap:7px!important}',
+      '#modal-floorplan.fp-simi #fp-s564-bar button::after{inset:calc(-1.5*var(--s,8px)) -4px -12px}',
+      '#modal-floorplan.fp-simi #fp-s564-bar button[data-s564="siur"]::after{left:-12px}',
+      'html body #modal-floorplan.fp-simi #fp-s564-bar button:not([data-s564="siur"]){min-width:32px!important}',
+      '#modal-floorplan.fp-simi .modal-ft button::after{inset:-8px -5px}',
+      '#modal-floorplan.fp-simi #fp-panel .fp-stimpill{min-height:36px!important}',
+      '#modal-floorplan.fp-simi #fp-panel .fp-stimpill::after{inset:-6px -2px}',
+      '#modal-floorplan.fp-simi #fp-panel #fp-bunadur,#modal-floorplan.fp-simi #fp-panel #fp-stimpil{padding-top:5px!important;padding-bottom:6px!important}',
+      // dökkt letur á dökku spjaldi: fyrirsögnin „Merki“ og plúsinn sáust ekki (kontrast 2,3:1)
+      'html body #modal-floorplan.fp-simi #t442-haus .t442-fella,html body #modal-floorplan.fp-simi #t442-haus .t442-plus{color:#e2e8f0!important;-webkit-text-fill-color:#e2e8f0!important}',
+      'html body #modal-floorplan.fp-simi #t442-haus .t442-plus{border-color:rgba(255,255,255,.4)!important}',
+      '#modal-floorplan.fp-simi #t442-haus .t442-fella{min-height:32px}',
+
+      // Tölva: ✕ var hvítt á hvítu, „Spyrja sérfræðing“ lá yfir leiðbeiningunni neðst til vinstri og síur tækjalistans klipptust
+      'html body #modal-floorplan.modal.open:not(.fp-simi) > .modal-hd .modal-x{background:linear-gradient(180deg,#283040,#141821)!important;border:1px solid rgba(255,255,255,.3)!important}',
+      '#modal-floorplan.modal.open:not(.fp-simi) ~ .sa494{left:50%!important;bottom:20px!important;transform:translateX(-50%)}',
+      '#modal-floorplan:not(.fp-simi) #fp-tl-sia .tl-fl{flex-wrap:wrap!important;overflow:visible!important}'
     ].join('\n');
     (document.head || document.documentElement).appendChild(st);
   }
@@ -216,6 +255,14 @@
     });
   }
 
+  // Hve mörg staðbundin px eru í 48 dp: síðan er teiknuð breiðari en skjárinn (innerWidth/screen.width) og glugginn með eigin zoom
+  function stillaSnertingu(m) {
+    const z = m.offsetWidth ? m.getBoundingClientRect().width / m.offsetWidth : 1;
+    const sk = window.screen && screen.width ? Math.max(1, innerWidth / screen.width) : 1;
+    const s = Math.round(Math.min(26, Math.max(6, (48 * sk / (z || 1) - 34) / 2))) + 'px';
+    if (m.style.getPropertyValue('--s') !== s) m.style.setProperty('--s', s);
+  }
+
   let _wasOpen = false;
   function ensure() {
     injectCss();
@@ -248,6 +295,7 @@
     if (!m.classList.contains('fp-simi')) return;
     enforceReadableHeader(m);
     polishHamButtons(m);
+    stillaSnertingu(m);
 
     const footer = m.querySelector(':scope > .modal-ft');
     if (footer && window.TeiknTurboPaint && !footer.querySelector('#fp-s564-veggir')) {

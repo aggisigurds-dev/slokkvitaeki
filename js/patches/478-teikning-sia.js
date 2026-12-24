@@ -53,10 +53,12 @@
       if (/vatn|duft|co2|slökk|slokk/.test(t)) return 'slt';
       return 'annad';
     }
-    const u = (units || (FP() && FP().units) || []).find(q => q && q.id === m.unitId);
+    const listi = units || (FP() && FP().units) || [], u = listi.find(q => q && q.id === m.unitId);
+    if (!u && listi.length) return 'annad';   // tækið er ekki lengur á tækjalistanum: ekki sýna það sem slökkvitæki
     const t = String((u && u.type) || '').toLowerCase();
     if (/slang|kefli|slong/.test(t)) return 'slanga';
     if (/reyk|hita/.test(t)) return 'skyn';
+    if (/teppi/.test(t)) return 'annad';
     return 'slt';
   }
   // RAUNSÆ TÁKN (434): myndir af tækjunum í stað málmplötutákns — sjálfgefið kveikt, eitt val fyrir allar vélar
@@ -159,7 +161,8 @@
     teiknaStiku(el, allar, fela);
   }
   function tikk() {
-    if (!document.getElementById('modal-floorplan')) return;
+    const gl = document.getElementById('modal-floorplan');
+    if (!gl || (gl.style.display === 'none' && !gl.classList.contains('open'))) return;
     const d3 = document.getElementById('fp-3d');
     // 2D og vinnumynd: lóðrétt röð hægra megin undir þysjuninni (neðst til vinstri er leiðbeiningalína vinnumyndarinnar); falin meðan 3D er opið
     festa(document.getElementById('fp-main'), 'fp-sia', 'right:10px;top:58px;flex-direction:column;align-items:flex-end;max-width:240px', false, !!d3);
