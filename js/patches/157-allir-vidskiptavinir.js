@@ -620,6 +620,17 @@
   }
 
   // ── Render ─────────────────────────────────────────────────────────────
+  // 24.12.2026: sé síðan opnuð beint af slóð eða endurhlaðin keyrir show() á undan gagnatengingunni (DB.sb). Hleðslararnir þrír hættu þá þegjandi
+  // og reyndu ekki aftur, svo „Vantar skjöl" sýndi ALLA (1.372 í stað 195) og bankagreiðendur stóðu í listanum. Nú er beðið eftir tengingunni.
+  let _tengingP = null;
+  function tenging() {
+    const til = () => !!(window.DB && window.DB.sb && window.DB.fetchAll);
+    if (til()) return Promise.resolve(true);
+    return _tengingP || (_tengingP = new Promise(resolve => {
+      const mork = Date.now() + 60000;
+      const t = setInterval(() => { if (til() || Date.now() > mork) { clearInterval(t); _tengingP = null; resolve(til()); } }, 150);
+    }));
+  }
   function show() {
     ensureView();
     const main = document.getElementById('_av-main');
@@ -627,17 +638,17 @@
     lesaVal();   // val frá annarri vél tekur gildi við opnun (Vidmot)
     render(main);
     // Load the document counter once, then refresh so the badges fill in.
-    if (!_docLoaded) loadDocStatus().then(() => {
+    if (!_docLoaded) tenging().then(loadDocStatus).then(() => {
       const m = document.getElementById('_av-main');
       if (m) render(m);
     });
     // Load the per-year doc sets once, then refresh so the year filter chips fill in.
-    if (!_docYearsLoaded) loadDocYears().then(() => {
+    if (!_docYearsLoaded) tenging().then(loadDocYears).then(() => {
       const m = document.getElementById('_av-main');
       if (m) render(m);
     });
     // Load the bank-only flag set once, then refresh so they drop out of view.
-    if (!_bankLoaded) loadBankOnly().then(() => {
+    if (!_bankLoaded) tenging().then(loadBankOnly).then(() => {
       const m = document.getElementById('_av-main');
       if (m) render(m);
     });
@@ -773,7 +784,7 @@
           ${(() => {
             const XOPT = [
               ['review',      'Til skoðunar',       cntReview],
-              ['missing-docs','Vantar skjöl',       cntMissingDocs],
+              ['missing-docs','Vantar skjöl',       _docLoaded ? cntMissingDocs : '…'],
               ...(_docLoaded ? [['has-samningur', 'Þjónustusamningur', cntSamningur]] : []),
               ...(_docYearsLoaded ? arsSiur('uttekt', 2, '_uttektYears', 'Úttekt') : []),
               ['has-email',   'Með netfang',        cntWithEmail],
