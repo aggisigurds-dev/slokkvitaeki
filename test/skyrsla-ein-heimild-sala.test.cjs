@@ -72,6 +72,30 @@ test('taekiISolu telur „Yfirferð Brunaslanga" (þjónustuorðið á undan tæ
   assert.strictEqual(SS.taekiISolu([{ qty: 1, desc: 'Akstur' }, { qty: 1, desc: 'Skýrslugerð' }, { qty: 1, desc: 'Yfirferðargjald' }]), null, 'ekki tæki → null, ekki 0');
 });
 
+// 24.12.2026: vöruheiti verðlistans (66-pricelist-seed.js) hafa þjónustuorðið á undan tækinu. „Hleðsla Léttvatn" var á tveimur sölum 2026, ótalin.
+test('taekiISolu telur slökkvitæki sem heita „Yfirferð/Hleðsla <tegund>" í vöruskránni (léttvatn, duft, ABF, CO₂)', () => {
+  for (const d of ['Hleðsla Léttvatn', 'Yfirferð Léttvatn', 'Hleðsla Duft', 'Yfirferð Duft', 'Hleðsla Duft 2 kg', 'Hleðsla ABF 6 ltr', 'Yfirferð ABF 6 ltr',
+    'Hleðsla CO₂ 5 kg', 'Yfirferð CO₂ 2 kg', 'Yfirferð CO2 5 kg', 'yfirferd duft', 'Hleðsla Léttvatn · −10% afsl.']) {
+    assert.strictEqual(SS.taekiISolu([{ qty: 3, desc: d }, { qty: 1, desc: 'Akstur' }]), 3, d);
+  }
+  assert.strictEqual(SS.taekiISolu([{ magn: 2, nafn: 'Hleðsla Léttvatn' }]), 2, 'eldra snið: magn/nafn');
+  assert.strictEqual(SS.taekiISolu([{ qty: 10, desc: 'Hleðsla Léttvatn' }, { qty: 1, desc: 'Yfirferð Brunaslanga' }, { qty: 2, desc: 'Yfirferð · Duft 6 kg. ABC yfirferð' }]), 13);
+});
+test('taekiISolu telur „Yfirferð Reykskynjari" eins og „Yfirferð · Reykskynjari" — skýrslan (168) telur þá í sér línu og í heildinni (270)', () => {
+  assert.strictEqual(SS.taekiISolu([{ qty: 4, desc: 'Yfirferð · Reykskynjari' }]), 4);
+  assert.strictEqual(SS.taekiISolu([{ qty: 4, desc: 'Yfirferð Reykskynjari' }]), 4);
+  // Heimildin fest: hætti skýrslan að telja þá á þetta próf að falla.
+  const les = (f) => fs.readFileSync(path.join(__dirname, '..', 'js', 'patches', f), 'utf8');
+  assert.match(les('168-company-inspection-report.js'), /\{ k: 'reyk',\s+label: 'Reykskynjarar' \}/);
+  assert.match(les('270-report-facts-sync.js'), /const BUCKETS = \[[^\]]*'reykskynjarar'/);
+});
+test('taekiISolu telur ekki stigleiðslulínu, gjöld né CO₂ í grömmum (þar er magnið þyngd, ekki tæki)', () => {
+  for (const d of ['Yfirferð inntaks og slöngutengja', 'CO₂ byrjunargjald', 'CO₂ 100 gr.', 'Hleðsla CO₂ 100 gr.', 'Akstur', 'Skýrslugerð', 'Yfirferðargjald']) {
+    assert.strictEqual(SS.taekiISolu([{ qty: 20, desc: d }]), null, d);
+  }
+  assert.strictEqual(SS.taekiISolu([{ qty: 6, desc: 'Yfirferð inntaks og slöngutengja' }, { qty: 2, desc: 'Yfirferð Duft' }]), 2);
+});
+
 // ── 2. payday-push á hermdu neti ──────────────────────────────────────────────────────────────────
 function svar(status, body, bytes) {
   const t = typeof body === 'string' ? body : JSON.stringify(body);

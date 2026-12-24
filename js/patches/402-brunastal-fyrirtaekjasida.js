@@ -580,29 +580,13 @@
     p('.ut-bulk button,.ut-bulk .ut-selall', 'height:32px!important;min-height:0!important;padding:0 10px!important;font-size:12.5px!important;line-height:1!important;white-space:nowrap!important;flex:0 0 auto!important'),
     p('.ut-bulk input', 'height:32px!important;min-height:0!important;font-size:13px!important;padding:0 8px!important'),
     p('.ut-bulk .ut-bulk-lbl', 'font-size:10.5px!important;white-space:nowrap!important'),
-    p('.ut-bulk .ut-bulk-datewrap', 'gap:6px!important;flex:0 0 auto!important'),
-    // 18.12.2026 (Agnar: "SÍÐASTA SKOÐUN"/"NÆSTA SKOÐUN" allt of stórir á síma —
-    // sjá 338): .dd-date-text (149) er flex:1 1 auto án breiddar, svo hvor
-    // .ut-bulk-datewrap tognaði í 270-290px inni í skrunræmunni (373's strip).
-    // Heimili reglunnar er HÉR, ekki í 338: sértækari undirveljarar en .ut-bulk
-    // button/input hér fyrir ofan vinna sjálfkrafa (fleiri klasar/element í
-    // veljaranum), án þess að þurfa að elta sértækni 402's F-viðskeytis í öðru
-    // skjali — fyrri tilraun í 338 (lægra :not()-ígildi) varð dauður kóði.
-    // .ut-bulk-datewrap ein og sér (0,1,0) tapar fyrir .ut-bulk .ut-bulk-datewrap
-    // hér fyrir ofan (0,2,0, gap:6px) — því .ut-bulk sem forföður hér líka,
-    // sannreynt með getComputedStyle-prófi.
-    p('.ut-bulk .ut-bulk-datewrap.ut-bulk-datewrap', 'flex:0 0 auto!important;gap:4px!important;margin-left:4px!important;padding-left:6px!important'),
-    p('.ut-bulk-datewrap .ut-bulk-lbl', 'font-size:10px!important'),
-    // 18.12.2026 (leiðrétt eftir ráðgjöf): þessar þrjár vantaði .ut-bulk-forskeytið sem þær höfðu
-    // í 338 — án þess hittu þær HVERN .dd-date-wrap sem er á síðunni í þessum ham (149 pakkar ALLA
-    // dagsetningareiti, ekki bara tæki-bulk toolbar-ið), ekki bara þá sem eiga heima í þessum kassa.
-    p('.ut-bulk .dd-date-wrap', 'flex:0 0 auto!important'),
-    p('.ut-bulk .dd-date-wrap input.dd-date-text', 'flex:0 0 auto!important;width:64px!important;min-width:0!important;height:30px!important;padding:0 4px!important;font-size:11px!important'),
-    p('.ut-bulk .dd-date-wrap button.dd-date-btn', 'height:30px!important;padding:0 6px!important'),
-    // .ut-bulk-lastset/.ut-bulk-dateset ein og sér (0,1,0) tapar fyrir .ut-bulk
-    // button hér fyrir ofan (0,1,1) — því .ut-bulk sem forföður-veljara hér
-    // (0,2,0), sannreynt með getComputedStyle-prófi (sjá verkefnalista-athugasemd).
-    p('.ut-bulk .ut-bulk-lastset,.ut-bulk .ut-bulk-dateset', 'flex:0 0 auto!important;height:30px!important;padding:0 8px!important;font-size:11px!important;white-space:nowrap!important'),
+    // Dagsetningarnar tvær (24.12.2026): 404 setur þær í einn ramma (.b404-dags) sem tekur eigin línu, hlið við hlið. Sömu gildi og í 404;
+    // þær þurfa að standa hér líka því .ut-bulk button/input hér fyrir ofan eru sértækari en reglurnar í 404.
+    p('.ut-bulk', 'flex-wrap:wrap!important;overflow:visible!important'),
+    p('.ut-bulk .ut-bulk-datewrap .ut-bulk-lbl', 'font-size:10.5px!important'),
+    p('.ut-bulk .dd-date-wrap input.dd-date-text', 'flex:1 1 84px!important;width:84px!important;min-width:0!important;height:32px!important;padding:0 6px!important;font-size:12px!important'),
+    p('.ut-bulk .dd-date-wrap button.dd-date-btn', 'flex:0 0 30px!important;width:30px!important;height:32px!important;padding:0!important'),
+    p('.ut-bulk .ut-bulk-lastset,.ut-bulk .ut-bulk-dateset', 'flex:1 0 auto!important;height:32px!important;padding:0 10px!important;font-size:12px!important'),
     // „Í VINNSLU" í eigin röð: á milli hennar og tækjalistans geta staðið teikningaborði/verkbeiðnir, svo hún er ekki
     // hífð upp á fyrirsagnarlínuna (myndi skarast) — röðin er bara þjöppuð.
     p('> div:has(> ._vw-topbtn)', 'margin:2px 0 4px!important;min-height:0!important'),

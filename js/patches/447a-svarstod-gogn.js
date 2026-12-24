@@ -352,7 +352,7 @@
     /* ── Payday ── */
     { id: 'payday-krafa', kodi: 'SV-17', gluggi: 'Enginn sér gluggi (takki í Kröfu yfirliti)', ras: 'payday', stada: 'fast', felag: 'Slökkvitæki',
       heiti: 'Krafa í Payday — Senda kröfu',
-      hvadan: 'Kröfu yfirlit → „Senda kröfu" · „Senda valdar í Payday" · „Í Payday sem drög"', hvert: 'Payday → bankakrafa á kennitölu + póstur Payday sjálfs',
+      hvadan: 'Kröfu yfirlit → „Senda kröfu" · „Senda valdar í Payday" · „Í Payday sem drög" · Söluborð → „Setja í reikning" (fer strax, eftir staðfestingu)', hvert: 'Payday → bankakrafa á kennitölu + póstur Payday sjálfs',
       sendir: 'Payday (sitt eigið sniðmát)', breytur: '{staður} {nr} {heimilisfang} {nóta} {R-númer}',
       textar: [{ heiti: 'Lýsing reiknings', t: 'Vegna: {staður} – nr. {nr} – {heimilisfang} · {nóta, hreinsuð}' },
                { heiti: 'Lýsing línu', t: '{lýsing línu}   (annars nafn vöru, annars „Vara")' },

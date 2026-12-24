@@ -380,8 +380,10 @@
   /* ── SÆKJA ÖLL 4 KERFIN ─────────────────────────────────────────────────── */
   async function loadAllItems() {
     const sb = await waitForSb();
-    const [coRes, asRes, thjRes, slokkRes] = await Promise.all([
-      sb.from('fyrirtaeki').select('id,nafn,kennitala,heimilisfang,postnumer,simi,farsimi,netfang,tengilidur,er_i_thjonustu,customer_base_id'),
+    // 24.12.2026: fyrirtækin voru sótt í EINU kalli og PostgREST skar í 1000 af 1.462 án villu. Fyrirtæki sem lenti utan við
+    // datt þegjandi af listanum: 13 af 42 brunakerfum sáust ekki í appinu. fetchAll flettir og kastar villu, sem show() sýnir.
+    const [fyrirtaeki, asRes, thjRes, slokkRes] = await Promise.all([
+      DB.fetchAll((fra, til) => sb.from('fyrirtaeki').select('id,nafn,kennitala,heimilisfang,postnumer,simi,farsimi,netfang,tengilidur,er_i_thjonustu,customer_base_id').order('id').range(fra, til)),
       sb.from('app_settings').select('settings').eq('id', 1).maybeSingle(),
       sb.from('v_thjonusta_stada').select('*').in('kerfi', ['vatnsudakerfi', 'stigleidsla']),
       sb.from('v_slokkvikerfi_yfirlit').select('*')
@@ -389,7 +391,7 @@
     if (asRes && asRes.data && asRes.data.settings && typeof asRes.data.settings === 'object') {
       _asCache = asRes.data.settings; _asLesid = true;
     }
-    const cos = new Map((coRes.data || []).map(c => [Number(c.id), c]));
+    const cos = new Map((fyrirtaeki || []).map(c => [Number(c.id), c]));
     const bkMap = asPath('brunakerfi_customers');
     const cy = arNu();
     const items = [];

@@ -72,13 +72,16 @@
     });
     if (!parts.length) return { rows: [], ktNafn: ktNafn, idNafn: idNafn };
 
-    var r = await sb.from('solur')
-      .select('id,num,customer_nafn,customer_id,customer_kt,samtals,greitt_med,created_at,paid_at,is_credit,credit_of,status,source')
-      .or(parts.join(','))
-      .order('created_at', { ascending: false })
-      .limit(3000);
-    if (r.error) throw r.error;
-    var v = { rows: r.data || [], ktNafn: ktNafn, idNafn: idNafn };
+    // 24.12.2026: .limit(3000) fékk aldrei fleiri en 1000 raðir (þak PostgREST, án villu) og samtölurnar hefðu orðið of lágar
+    // án þess að nokkuð sæist. Flett blaðsíðu fyrir blaðsíðu; id brýtur jafntefli svo engin sala lendi á tveimur síðum.
+    var solur = await DB.fetchAll(function (fra, til) {
+      return sb.from('solur')
+        .select('id,num,customer_nafn,customer_id,customer_kt,samtals,greitt_med,created_at,paid_at,is_credit,credit_of,status,source')
+        .or(parts.join(','))
+        .order('created_at', { ascending: false }).order('id', { ascending: false })
+        .range(fra, til);
+    });
+    var v = { rows: solur || [], ktNafn: ktNafn, idNafn: idNafn };
     _geymt[felag] = { t: Date.now(), v: v };
     return v;
   }
