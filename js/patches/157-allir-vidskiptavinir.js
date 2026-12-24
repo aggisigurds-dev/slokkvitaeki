@@ -1107,9 +1107,9 @@
     const MONO = "'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace";
     s.textContent = [
       V+'.data-table-wrap{border-radius:16px;border:1px solid rgba(20,24,34,.08);background:#fff;overflow:hidden;box-shadow:0 10px 28px -16px rgba(25,35,60,.16)}',
-      V+'.data-table-scroll{overflow-x:auto}',
-      // Dálkasumman í <colgroup> er 1188 px = innihaldsbreiddin við 1440 px skjá með hliðarstiku;
-      // breiðari skjár teygir dálkana hlutfallslega, mjórri skrunar inni í .data-table-scroll.
+      V+'.data-table-scroll{overflow-x:auto;container:avtbl/inline-size}',
+      // Dálkasumman í <colgroup> er 1374 px og gildir þar sem hún rúmast. Undir því (1440 px skjár með hliðarstiku gefur
+      // ~1190 px) taka þéttu breiddirnar aftast í blaðinu við, svo Athugasemdin sjáist án þess að skruna til hliðar.
       V+'.data-table{width:100%;min-width:1100px;border-collapse:collapse;table-layout:fixed;font:inherit}',
       V+'.data-table thead{position:sticky;top:0;z-index:2}',
       // 245 (Brunastál content-skin) málar `.view table th` ljósgrá með !important — sama vopn og 153.
@@ -1164,7 +1164,18 @@
       V+'._pager button[disabled]{opacity:.45;cursor:default}',
       // patch 261 (app-hamur) þvingar .view button/input í 50 px — sama vörn og 153 notar
       'body.appmode '+V+'._note{height:22px!important;min-height:22px!important;font-size:12px!important;padding:0 2px!important}',
-      'body.appmode '+V+'._pager button{min-height:26px!important;height:26px!important;font-size:12px!important;padding:0 11px!important}'
+      'body.appmode '+V+'._pager button{min-height:26px!important;height:26px!important;font-size:12px!important;padding:0 11px!important}',
+      // 24.12.2026: þéttari dálkar þar sem 1374 px rúmast ekki (Athugasemdin var klippt við 45 px í 1440 px skjá)
+      '@container avtbl (max-width:1373.9px){'
+        + [184,150,78,76,88,126,82,126,168].map((b,i)=>V+'.data-table col:nth-child('+(i+1)+'){width:'+b+'px!important}').join('')
+        + V+'.data-table col:nth-child(10){width:auto!important}'
+        + V+'.data-table{min-width:1168px}'
+        + V+'.data-table th{padding-left:8px;padding-right:4px;letter-spacing:.04em}'
+        + V+'.data-table th.center{padding-left:4px}'
+        + V+'.data-table .sort-ar{margin-left:3px}'
+        + V+'.data-table tbody td:not(.right){padding-left:8px!important;padding-right:6px!important}'
+        + V+'._av-last{gap:5px}'
+        + '}'
     ].join('\n');
     document.head.appendChild(s);
   }

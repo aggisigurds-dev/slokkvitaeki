@@ -94,3 +94,22 @@ for (const [heiti, siad] of [['desember', { buid: 37, eftir: 18 }], ['Allir', { 
     assert.match(t, /Eftir\s+3,6 m\.kr\s+· 72 staðir/);
   });
 }
+
+// 24.12.2026 (netvörður): talan stóð á flögunni 'pending2026' (mánuðurinn kominn) og hefði fallið úr 600 í 50 í janúar.
+test('153: „eftir" á borðinu er sama regla og rauða spjaldið, óháð því hvaða mánuður er núna', () => {
+  const src = lesa('js/patches/153-arsskodun.js');
+  const lina = src.split('\n').find((l) => l.includes('const eftirAnIVBord = '));
+  const spjald = src.split('\n').find((l) => l.trim().startsWith('pending2026: filtered.filter('));
+  const regla = (l) => l.slice(l.indexOf('.filter('), l.lastIndexOf('.length'));
+  assert.equal(regla(lina), regla(spjald), 'borðtalan og rauða spjaldið telja eftir sömu síu');
+  const bord = [
+    ...Array.from({ length: 6 }, (_, i) => ({ id: i, _ars: { inspect_month: i * 2 + 1 } })),   // jan … nóv, allt óbúið
+    { id: 10, _ars: { equipment: { co2: 2 } } },          // óbúið án mánaðar: krónurnar þess eru í virðinu
+    { id: 11, buid: true, _ars: { inspect_month: 3 } }, { id: 12, _ars: {} }, { id: 13, iv: true, _ars: { inspect_month: 4 } },
+  ];
+  const n = vm.runInNewContext(lina.replace('const eftirAnIVBord =', 'globalThis.ut =') + '\nut', {
+    curYear: 2027, listByStatus: (s) => { assert.equal(s, 'all'); return bord; }, isDoneYear: (c) => !!c.buid, _erIVopid: (c) => !!c.iv,
+    _erOvist: (c) => !c._ars.inspect_month && !c._ars.equipment,
+  });
+  assert.equal(n, 7);
+});

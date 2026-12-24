@@ -69,7 +69,7 @@
   const CUSTODY = {
     'null':    { label: 'Nýkomið', col: '#94a3b8' },
     komid:     { label: 'Komið á verkstæði', col: '#2563eb' },
-    tilbuid:   { label: 'Tilbúið', col: '#059669' },
+    tilbuid:   { label: 'Tilbúið', col: '#047857' },
     farid:     { label: 'Farið af verkstæði', col: '#7c3aed' },
   };
   const DISP = { hladid: '🔋 Hlaðið', onytt: '❌ Ónýtt', nytt: '🆕 Keypt nýtt' };
@@ -306,7 +306,7 @@
     }).join('') : '<div style="padding:26px 8px;text-align:center;color:' + INK3 + ';font-size:13px">Engin skráð virkni þennan dag.</div>';
 
     root.innerHTML =
-      '<div style="max-width:1000px;margin:0 auto;padding:18px 16px 44px">' +
+      '<div style="max-width:1400px;margin:0 auto;padding:18px 16px 44px">' +
         '<div style="font-size:23px;font-weight:800;color:#fff;margin-bottom:2px;text-shadow:0 1px 2px rgba(0,0,0,.4)">🚚 Aksturslisti</div>' +
         '<div style="font-size:13px;color:#c9cfd8;margin-bottom:16px">Rakning á því sem bílstjórarnir gera yfir daginn.</div>' +
 
@@ -341,7 +341,8 @@
                 '<span style="font-size:14px;font-weight:800;color:' + INK + '">🚗 Akstur ' + k + '</span>' +
                 '<span style="margin-left:auto;font-size:11.5px;color:' + INK2 + '"><b style="color:' + INK + '">' + done + '</b>/' + rows.length + ' kláruð</span>' +
               '</div>' +
-              (rows.length ? '<div style="display:flex;flex-direction:column;gap:5px;max-height:230px;overflow:auto">' + rows.map(r =>
+              // 24.12.2026 (autt pláss): breitt spjald (spjaldtölva) tekur tvo staði í röð — nafnið og „Keyra" stóðu 500 px hvort frá öðru
+              (rows.length ? '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));align-content:start;gap:5px 22px;max-height:230px;overflow:auto">' + rows.map(r =>
                 '<div style="display:flex;align-items:center;gap:8px;font-size:12.5px">' +
                   '<span style="width:8px;height:8px;border-radius:50%;flex:none;background:' + (r.done ? '#16a34a' : '#cbd5e1') + '"></span>' +
                   '<span style="color:' + (r.done ? '#94a3b8' : INK) + ';overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 auto;min-width:0' + (r.done ? ';text-decoration:line-through' : '') + '">' + esc(r.nafn) + '</span>' +
@@ -368,7 +369,7 @@
             let actions = '';
             if (cs === 'null') actions = stBtn(u.id, 'komid', '✅ Komið á verkstæði', '#2563eb');
             else if (cs === 'komid') actions = stBtn(u.id, 'hladid', '🔋 Hlaðið', '#16a34a') + stBtn(u.id, 'onytt', '❌ Ónýtt', '#dc2626') + stBtn(u.id, 'nytt', '🆕 Nýtt', '#d97706');
-            else if (cs === 'tilbuid') actions = '<span style="font-size:11.5px;color:#fff;background:#059669;border-radius:99px;padding:3px 10px;font-weight:700">' + (DISP[u.service_choice] || 'Tilbúið') + '</span>' + stBtn(u.id, 'farid', '➡️ Farið af verkstæði', '#7c3aed');
+            else if (cs === 'tilbuid') actions = '<span style="font-size:11.5px;color:#fff;background:#047857;border-radius:99px;padding:3px 10px;font-weight:700">' + (DISP[u.service_choice] || 'Tilbúið') + '</span>' + stBtn(u.id, 'farid', '➡️ Farið af verkstæði', '#7c3aed');
             else if (cs === 'farid') actions = '<span style="font-size:11.5px;color:#6d28d9;background:#ede9fe;border:1px solid #c4b5fd;border-radius:99px;padding:3px 10px;font-weight:800">🚚 Bíður skila hjá bílstjóra</span>';
             return '<div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:8px 0;border-top:1px solid #eef2f7">' +
               '<span style="width:9px;height:9px;border-radius:50%;flex:none;background:' + pill.col + '"></span>' +
@@ -380,7 +381,7 @@
           const body = grp.length ? grp.map(g =>
             '<div style="padding:6px 0 2px">' +
               '<div style="font-size:13.5px;font-weight:800;color:' + INK + ';margin-bottom:2px">' + esc(g.client) + ' <span style="font-weight:600;color:' + INK3 + ';font-size:12px">· ' + g.items.length + ' tæki</span></div>' +
-              g.items.map(row).join('') +
+              '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));column-gap:28px">' + g.items.map(row).join('') + '</div>' +
             '</div>').join('')
             : '<div style="padding:16px 6px;color:' + INK3 + ';font-size:13px">Engin tæki á verkstæði núna. 👍</div>';
           return secHdr('🔧 Á VERKSTÆÐI — Á EFTIR AÐ SKILA', total ? total + ' tæki · ' + grp.length + ' staðir' : '') +

@@ -1807,7 +1807,7 @@
       V + '.kym-doc{display:inline-flex;align-items:center;gap:6px;padding:0 11px;border:0;border-radius:0;background:transparent;color:#3a4250;font:600 12px "IBM Plex Sans",system-ui,sans-serif;cursor:pointer;white-space:nowrap}',
       V + '.kym-doc+.kym-doc{border-left:1px solid rgba(20,24,34,.12)}',
       V + '.kym-doc:hover{background:rgba(255,255,255,.7)}',
-      V + '.kym-doc.is-found{color:#0b6b3a}' + V + '.kym-doc.is-missing{color:#6b7483}' + V + '.kym-doc.is-missing svg{opacity:.5}',
+      V + '.kym-doc.is-found{color:#0b6b3a}' + V + '.kym-doc.is-missing{color:#5b6472}' + V + '.kym-doc.is-missing svg{opacity:.5}',
       V + '.kym-note{flex:1 1 140px;min-width:80px;height:auto!important;padding:2px 4px 3px!important;border:0!important;border-bottom:1px dashed #cfd5de!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;font:400 12.5px "IBM Plex Sans",system-ui,sans-serif!important;color:#2b313c!important;outline:none}',
       V + '.kym-note:focus,' + V + '.kym-note:hover:focus{border:0!important;border-bottom:1px solid #c92a2a!important;background:#fbfcfe!important}',
       V + '.kym-note::placeholder{color:#8a93a3}',
@@ -3534,9 +3534,9 @@
                     ${(_state.paydayDraftIds && s.dk_invoice_id && _state.paydayDraftIds.has(String(s.dk_invoice_id))) ? '<span class="ky-drog-pill" title="Aðeins drög í Payday — krafan hefur ekki farið til kúnna. Sendu hana úr Payday." style="align-self:center;font-size:11px;font-weight:800;color:#6d28d9;background:#f5f3ff;border:1px solid #ddd6fe;border-radius:99px;padding:2px 8px;white-space:nowrap">📝 Drög</span>' : ''}
                     ${kyAbtn('_ky-krafa-toggle', 'data-id="' + s.id + '"' + (s.krafa_sent_at ? ' data-on="1"' : ''), '🏦', s.krafa_sent_at ? 'Krafa send' : 'Senda Kröfu', '#0f7a43', s.krafa_sent_at ? ('Krafa send ' + fmtDate(s.krafa_sent_at) + ' — smelltu til að afhaka') : 'Senda kröfu í Payday (drag)', !!s.krafa_sent_at)}
                     ${kyAbtn('_ky-mark-paid', 'data-id="' + s.id + '"' + (s.paid_at ? ' data-on="1"' : ''), '✓', 'Greitt', '#0f7a43', s.paid_at ? ('Greitt ' + fmtDate(s.paid_at) + ' — smelltu til að afhaka') : 'Merkja sem greitt', !!s.paid_at)}
-                    ${kyAbtn('_ky-open-editor', 'data-num="' + esc(s.num) + '"', '✎', 'Breyta', '#c2410c', 'Opna í sölu-editor', false)}
-                    ${kyAbtn('_ky-kredit', 'data-id="' + s.id + '"', '↩', 'Bakfæra', '#dc2626', 'Bakfæra (kreditfæra) reikninginn', false)}
-              ${s.dk_invoice_id ? kyAbtn('_ky-afturkalla', 'data-id="' + s.id + '"', '⊘', 'Afturkalla', '#b45309', 'Afturkalla kröfuna í Payday (fella niður kröfu + reikning)', false) : ''}
+                    ${kyAbtn('_ky-open-editor', 'data-num="' + esc(s.num) + '"', '✎', 'Breyta', '#9a3412', 'Opna í sölu-editor', false)}
+                    ${kyAbtn('_ky-kredit', 'data-id="' + s.id + '"', '↩', 'Bakfæra', '#b42318', 'Bakfæra (kreditfæra) reikninginn', false)}
+              ${s.dk_invoice_id ? kyAbtn('_ky-afturkalla', 'data-id="' + s.id + '"', '⊘', 'Afturkalla', '#92400e', 'Afturkalla kröfuna í Payday (fella niður kröfu + reikning)', false) : ''}
                     ${kyAbtn('_ky-nyjan', 'data-kt="' + esc(s.customer_kt || '') + '" data-nafn="' + esc(s.customer_nafn || '') + '"', '＋', 'Nýr', '#0f7a43', 'Ný sala fyrir þennan viðskiptavin (opnar Sölu með kt tilbúið)', false)}
                   </div>
                 </div>

@@ -100,7 +100,7 @@
     r('.b425-s .gr', 'background:' + GR), r('.b425-s .gu', 'background:' + GU), r('.b425-s .ra', 'background:' + RA), r('.b425-s .st', 'background:' + ST), r('.b425-s .bl', 'background:' + BL),
     r('.b425-l', 'display:flex;flex-wrap:wrap;gap:6px 16px;font-family:' + MONO + ';font-size:11.5px;color:#d5dbe6;align-items:center;min-width:0'),
     r('.b425-l i', 'width:9px;height:9px;border-radius:2px;display:inline-block;margin-right:6px;vertical-align:-1px;border:1px solid rgba(0,0,0,.4)'),
-    r('.b425-l b', 'color:#fff;font-weight:700'), r('.b425-l small', 'color:#8e97a6;margin-left:5px;font-size:11px'),
+    r('.b425-l b', 'color:#fff;font-weight:700'), r('.b425-l small', 'color:#c9d0da;margin-left:5px;font-size:11px'),
     r('.b425-l .gr', 'background:#1f6f42'), r('.b425-l .gu', 'background:#9c7c2c'), r('.b425-l .ra', 'background:#8a2020'), r('.b425-l .st', 'background:#8f98a8'), r('.b425-l .bl', 'background:#3d68c9'),
     // ── 02.10.2026 (Agnar: „can you redesign the filters in allir viðskiptavinir"): sama síuröð og á Fyrirtæki í þjónustu
     //    (394) og skoðunarsíðunum (418) — EIN röð: tegundarstikan (silfur, virk í málmi, talan undir) · „Fleiri síur" með
@@ -118,7 +118,7 @@
     r('.b425-sia ._av-ft.on b', 'color:rgba(34,20,9,.78)'),
     r('.b425-more', 'position:relative;flex:none;display:inline-flex'),
     r('#_av-more', 'height:44px;display:inline-flex;align-items:center;gap:8px;padding:0 13px;margin:0;border:1px solid rgba(20,24,34,.16);border-radius:3px;background:' + SILVER + ';box-shadow:none;color:#3a4250;font-family:' + SANS + ';font-size:12.5px;font-weight:600;cursor:pointer;text-shadow:none'),
-    r('#_av-more b', 'display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:2px;background:' + R_RAUTT + ';color:#fff;font-family:' + MONO + ';font-size:10px;font-weight:700'),
+    r('#_av-more b', 'display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:2px;background:#b42318;color:#fff;font-family:' + MONO + ';font-size:10px;font-weight:700'),
     r('.b425-menu', 'position:absolute;top:50px;left:0;z-index:60;width:320px;max-height:440px;overflow:auto;box-sizing:border-box;display:flex;flex-direction:column;gap:2px;padding:6px;background:#fff;border:1px solid rgba(20,24,34,.14);border-radius:3px;box-shadow:0 18px 40px -12px rgba(10,14,22,.5)'),
     r('.b425-menu[hidden]', 'display:none'),
     r('.b425-menu ._av-xft', 'display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;margin:0;border:0;border-radius:2px;background:transparent;box-shadow:none;color:#1f2530;font-family:' + SANS + ';font-size:13px;font-weight:500;letter-spacing:0;text-transform:none;text-align:left;cursor:pointer;text-shadow:none'),
@@ -135,7 +135,8 @@
     r('.b425-tags > i', 'font-family:' + MONO + ';font-size:10.5px;font-weight:700;font-style:normal;letter-spacing:.14em;text-transform:uppercase;color:#c9d0da'),
     r('.b425-tag', 'display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 10px 0 0;margin:0;overflow:hidden;border:1px solid rgba(20,24,34,.16);border-radius:3px;background:' + SILVER + ';box-shadow:none;color:#3a4250;font-family:' + SANS + ';font-size:11.5px;font-weight:600;letter-spacing:0;text-transform:none;cursor:pointer;text-shadow:none'),
     r('.b425-tag > span', 'align-self:stretch;width:4px;background:linear-gradient(180deg,#ff9d95 0%,#e25555 40%,#971515 60%,#b52020 100%)'),
-    r('#_av-clear-x', 'background:transparent;border:0;padding:0 4px;color:#ff9d95;font-family:' + MONO + ';font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;cursor:pointer'),
+    // á stálinu, ekki dökka bandinu: ljósbleikt letur var 1,1:1 — sama silfurplata og flísarnar við hliðina
+    r('#_av-clear-x', 'height:28px;background:' + SILVER + ';border:1px solid rgba(20,24,34,.16);border-radius:3px;padding:0 10px;color:#b42318;font-family:' + MONO + ';font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;cursor:pointer'),
     r('.b425-sec', 'display:flex;align-items:baseline;gap:12px;margin:4px 2px 10px'),
     r('.b425-sec h2', 'margin:0;padding:0;border:0;background:none;font-family:' + DISPLAY + ';font-size:24px;font-weight:800;line-height:1.1;letter-spacing:-.02em;color:#fff;text-shadow:0 1px 0 rgba(0,0,0,.6)'),
     r('.b425-sec > span', 'font-family:' + MONO + ';font-size:11.5px;font-weight:500;line-height:1.4;color:#c9d0da'),

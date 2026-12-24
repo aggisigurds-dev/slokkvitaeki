@@ -673,7 +673,7 @@
       r('.b190-l.dalk', 'flex-direction:column;align-items:flex-start;gap:6px;padding-bottom:5px'),
       r('.b190-l i', 'width:9px;height:9px;border-radius:2px;display:inline-block;margin-right:6px;vertical-align:-1px;border:1px solid rgba(0,0,0,.4)'),
       r('.b190-l i.bl', 'background:#2f5fb0'), r('.b190-l i.ra', 'background:#8a2020'), r('.b190-l i.gu', 'background:#9c7c2c'),
-      r('.b190-l b', 'color:#fff;font-weight:700'), r('.b190-l small', 'color:#8e97a6;margin-left:5px;font-size:11px'),
+      r('.b190-l b', 'color:#fff;font-weight:700'), r('.b190-l small', 'color:#c9d0da;margin-left:5px;font-size:11px'),
       r('.b190-tikk', 'display:flex;flex-direction:column;gap:6px;min-height:60px'),
       r('.b190-tikk .r', 'display:grid;grid-template-columns:104px minmax(0,1fr) 30px;gap:8px;align-items:center;font-family:' + MONO + ';font-size:11px;color:#d5dbe6'),
       r('.b190-tikk .r b', 'color:#fff;text-align:right;font-weight:700'),
@@ -913,7 +913,7 @@
         // Action row
         '#' + VIEW_ID + ' .sv-acts{border-top:0!important;padding-top:0!important;gap:8px!important}',
         '#' + VIEW_ID + ' .sv-acts ._sv-act{height:36px!important;padding:0 13px!important;border-radius:10px!important;border:1px solid rgba(20,24,34,.14)!important;background:#f1f5f9!important;color:#3a4250!important;font-family:"IBM Plex Sans",-apple-system,"Segoe UI",sans-serif!important;font-size:12.5px!important;font-weight:600!important;cursor:pointer!important}',
-        '#' + VIEW_ID + ' .sv-acts ._sv-act[data-act="buid"]{border:1px solid #156e3a!important;background:linear-gradient(150deg,#2bbf6c,#0f6e3a)!important;color:#fff!important;font-weight:700!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)!important}',
+        '#' + VIEW_ID + ' .sv-acts ._sv-act[data-act="buid"]{border:1px solid #156e3a!important;background:linear-gradient(150deg,#1a7d46,#0f6e3a)!important;color:#fff!important;font-weight:700!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)!important}',
         '#' + VIEW_ID + ' .sv-acts ._sv-act[data-act="unstart"]{border:1px solid #f3c6c4!important;background:#fdecec!important;color:#c0241f!important;flex:1 1 100%!important;order:99!important}',
         '#' + VIEW_ID + ' .sv-acts ._sv-act[data-act="report"]{background:linear-gradient(145deg,#08080a 0%,#26262c 26%,#3a3a41 50%,#19191d 74%,#070709 100%)!important;border-color:#0a0b0d!important;color:#fff!important}',
         // Wide-mode right pane — make action stack tidy
@@ -960,7 +960,12 @@
       // grid (cards mode)
       '#' + VIEW_ID + ' .sv-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}',
       '@media(max-width:760px){#' + VIEW_ID + ' .sv-grid{grid-template-columns:1fr}}',
-      '#' + VIEW_ID + ' .sv-list{display:flex;flex-direction:column;gap:10px;max-width:640px}',
+      // 24.12.2026 (autt pláss): var einn 640 px dálkur — hálfur skjárinn auður og 21 spjald 8.900 px hátt. Nú 2–3 spjöld í
+      // röð eftir breidd (360 px lágmark). Spjöld í sömu röð eru jafnhá og minnisreiturinn tekur það sem umfram er.
+      '#' + VIEW_ID + ' .sv-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:12px}',
+      '#' + VIEW_ID + ' .sv-list>.sv-card>.sv-note{flex:1 1 auto}',
+      // „Afmerkja" fyllir afganginn af takkaröðinni sé pláss, annars er hún áfram ein í röð undir hinum
+      '#' + VIEW_ID + ' .sv-list .sv-acts ._sv-act[data-act="unstart"]{flex:1 1 150px!important}',
       // 04.10.2026 (Agnar, S26-ramminn: „asnaleg hlutföll þarna" · „fyrirtækjanafnið allt of lítið"): í appham/síma
       // blés 261 + simi-compact-layer hvern takka upp í 17 px / 46 px meðan nafnið var 13,5 px. Nafnið verður
       // Playfair (eins og í töflunum), takkarnir hóflegir. Tvöfalt auðkenni + !important vinnur á uppblásturinn.
@@ -974,7 +979,8 @@
           r('._sv-step,.sv-mark', 'font-size:12.5px!important;font-weight:700!important;min-height:32px!important;height:auto!important;padding:5px 11px!important;line-height:1.2!important'),
           r('._sv-act', 'font-size:13px!important;min-height:36px!important;height:auto!important;padding:6px 12px!important'),
           r('.sv-note', 'font-size:13px!important;min-height:44px!important'),
-          r('.sv-list', 'max-width:none!important')
+          // sími: spjöldin eru stærri þar, svo dálkurinn þarf 460 px (412 px sími = einn dálkur, 980 px síða = tveir)
+          r('.sv-list', 'grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr))!important')
         ];
       })(),
       // wide mode — full-width, short rows; note + actions on the right

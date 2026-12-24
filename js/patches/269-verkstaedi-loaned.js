@@ -273,13 +273,18 @@
       W + '.vkl-grp-h{display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 9px;margin-bottom:6px}',
       W + '.vkl-name{font-size:13.5px;font-weight:600;color:#11141c}',
       W + '.vkl-meta{font-size:11px;color:#5b6472}',
-      W + '.vkl-tiles{display:flex;flex-wrap:wrap;gap:6px}',
-      W + '.vkl-tile{position:relative;width:132px;overflow:hidden;border:1px solid rgba(20,24,34,.13);border-radius:9px;background:#fff;box-shadow:inset 3px 0 0 var(--vkm-type,transparent),0 1px 2px rgba(15,20,30,.1),0 4px 10px -6px rgba(15,20,30,.25)}',
+      // 24.12.2026 (autt pláss): flísarnar (spjöldin) fylla röðina í stað fastra 132 px, og fyrirtækin raðast í 2 dálka
+      // frá 720 px og 3 frá 1400 px (gámurinn vkm í 390). Þrír dálkar strax í 1.170 px gáfu 2 flísar í röð og hærri síðu.
+      W + '.vkl-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:6px}',
+      '@container vkm (min-width: 720px){#view-workshop #_vk-loaned{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:8px;align-items:start}' +
+        W + '.vkl-sec,' + W + '.vkl-empty,' + W + '.vkl-eldri{grid-column:1/-1}}',
+      '@container vkm (min-width: 1400px){#view-workshop #_vk-loaned{grid-template-columns:repeat(3,minmax(0,1fr))}}',
+      W + '.vkl-tile{position:relative;min-width:0;overflow:hidden;border:1px solid rgba(20,24,34,.13);border-radius:9px;background:#fff;box-shadow:inset 3px 0 0 var(--vkm-type,transparent),0 1px 2px rgba(15,20,30,.1),0 4px 10px -6px rgba(15,20,30,.25)}',
       W + '.vkl-x{position:absolute;top:0;right:0;width:20px;height:20px;display:flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:0 0 0 7px;background:transparent;color:#8a93a3;cursor:pointer}',
       W + '.vkl-x:hover{background:rgba(201,42,42,.12);color:#b42318}',
       W + '.vkl-body{padding:5px 21px 4px 8px}',
       W + '.vkl-ty{font-size:10px;font-weight:600;line-height:1.3;color:#11141c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-      W + '.vkl-ser{margin-top:1px;font-family:' + MONO + ';font-size:9px;line-height:1.3;font-weight:500;color:#6b7483}',
+      W + '.vkl-ser{margin-top:1px;font-family:' + MONO + ';font-size:9px;line-height:1.3;font-weight:500;color:#5b6472}',
       W + '.vkl-ser--opna{cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:2px}',
       W + '.vkl-st{display:flex;align-items:center;gap:4px;margin-top:3px;font-size:9.5px;line-height:1.3;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
       W + '.vkl-st i{flex:none;width:6px;height:6px;border-radius:50%}',
@@ -309,7 +314,7 @@
       W + '.vkl-eldri-r{display:flex;align-items:center;gap:8px;padding:4px 2px;border-bottom:1px solid rgba(20,24,34,.06);font-size:11px}',
       W + '.vkl-eldri-s{font-family:' + MONO + ';font-size:10px;color:#3a4250;white-space:nowrap}',
       W + '.vkl-eldri-f{flex:1;min-width:0;color:#11141c;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
-      W + '.vkl-eldri-t{font-family:' + MONO + ';font-size:10px;color:#6b7483;white-space:nowrap}',
+      W + '.vkl-eldri-t{font-family:' + MONO + ';font-size:10px;color:#5b6472;white-space:nowrap}',
       W + '.vkl-eldri-b{height:22px;padding:0 8px;border-radius:6px;border:1px solid rgba(20,24,34,.18);background:#fff;color:#3a4250;font:600 10px "IBM Plex Sans",system-ui,sans-serif;cursor:pointer;white-space:nowrap}',
       W + '.vkl-eldri-b:hover{border-color:#1d4ed8;color:#1d4ed8}',
       // 422: tæki í opinni verkbeiðni — plata í stað takka
