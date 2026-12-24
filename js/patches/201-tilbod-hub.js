@@ -651,9 +651,11 @@
       r('.th-leit svg', 'position:absolute;left:10px;color:#5b6472;pointer-events:none'),
       r('.th-leit input', 'width:260px;max-width:100%;height:34px;padding:0 12px 0 30px;background:#eef1f6;color:#141822;border:1px solid rgba(20,24,34,.14);border-radius:4px;box-shadow:inset 0 2px 5px rgba(0,0,0,.18);font-family:' + SANS + ';font-size:13px;box-sizing:border-box'),
       r('.th-listi', 'display:flex;flex-direction:column;gap:6px'),
-      r('.th-row', 'display:grid;grid-template-columns:150px minmax(0,1fr) auto auto;align-items:center;gap:14px;padding:10px 12px 10px 14px;background:#fff;border:0;border-radius:6px;box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 0 0 1px rgba(20,24,34,.12),0 2px 4px rgba(10,14,22,.12);transition:box-shadow .15s'),
+      r('.th-row', 'display:grid;grid-template-columns:170px minmax(0,1fr) auto auto;align-items:center;gap:14px;padding:10px 12px 10px 14px;background:#fff;border:0;border-radius:6px;box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 0 0 1px rgba(20,24,34,.12),0 2px 4px rgba(10,14,22,.12);transition:box-shadow .15s'),
       r('.th-row:hover', 'box-shadow:inset 0 0 0 1px rgba(20,24,34,.22),0 4px 10px -2px rgba(10,14,22,.2)'),
-      r('.th-plotu', 'justify-self:start;display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:3px;font-family:' + MONO + ';font-size:9.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;border:1px solid rgba(20,24,34,.12)'),
+      // 24.12.2026: „Samningur um slökkvitækjaþjónustu" var 233 px í 150 px dálki og lá yfir nafninu. Merkið er stytt (`merki` í
+      // skráningunni, fullt heiti í title) og getur aldrei flætt út úr dálkinum þótt nýtt og lengra heiti bætist við.
+      r('.th-plotu', 'justify-self:start;display:inline-block;line-height:20px;max-width:100%;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;height:22px;padding:0 9px;border-radius:3px;font-family:' + MONO + ';font-size:9.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;border:1px solid rgba(20,24,34,.12)'),
       r('.th-plotu.rautt', 'background:' + BSTAL + ';border-color:rgba(190,32,28,.55);color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.55)'),
       r('.th-plotu.malmur', 'background:' + METAL_BTN + ';border-color:#000;color:#eef1f4;text-shadow:0 1px 1px rgba(0,0,0,.4)'),
       r('.th-plotu.silfur', 'background:' + SILVER + ';color:#11141c;box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 1px 2px rgba(0,0,0,.12)'),
@@ -664,6 +666,8 @@
       r('.th-upph.sv', 'font-family:' + MONO + ';font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#5b6472;-webkit-text-fill-color:#5b6472'),
       r('.th-akt', 'display:flex;gap:6px'),
       r('.th-akt button', btnSilfur + ';width:34px;height:34px;padding:0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;min-height:0'),
+      // textatakkarnir (Sérverð, Afrit): inline-breiddin þeirra tapaði fyrir 34 px reglunni hér fyrir ofan og textinn flæddi út
+      r('.th-akt button[data-act="serverd"],.th-akt button[data-act="afrit"]', 'width:auto;min-width:44px;padding:0 9px;font-size:12px;font-weight:700;white-space:nowrap'),
       r('.th-akt button:hover', 'filter:brightness(.96)'),
       r('.th-akt button[data-act="del"]', 'color:#b42318'),
       r('.th-tomt', 'padding:26px;text-align:center;font-family:' + MONO + ';font-size:12px;letter-spacing:.06em;color:#5b6472;background:#fff;border-radius:6px;box-shadow:inset 0 0 0 1px rgba(20,24,34,.12)'),
@@ -673,11 +677,22 @@
         r('.th-haus', 'padding:16px 18px 14px'),
         r('.th-haus h1', 'font-size:25px'),
         r('.th-telj .tl-vsk', 'display:none'),
-        r('.th-teljarar', 'grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px'),
+        // 24.12.2026: fyrsta form listans stóð 1.147 px neðar en efsta brún. Teljararnir eru tvær þéttar línur (tala og upphæð
+        // saman), haustakkarnir hlið við hlið og aukaformin/verkfærin undir „Fleira" (587).
+        r('.th-haustakkar', 'flex:1 1 100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))'),
+        r('.th-haustakkar button', 'height:44px;min-height:44px;min-width:0;padding:0 8px;justify-content:center;font-size:13px'),
+        r('.th-haustakkar button small', 'display:none'),
+        r('.th-teljarar', 'grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px'),
+        r('.th-telj', 'display:grid;grid-template-columns:auto minmax(0,1fr);align-items:baseline;gap:2px 9px;padding:8px 10px'),
+        r('.th-telj .tl-m', 'grid-column:1 / -1;font-size:12px;letter-spacing:.04em'),
         r('.th-telj .tl-t', 'font-size:22px'),
-        r('.th-ny', 'flex:1 1 calc(50% - 10px);justify-content:center;padding:0 10px;font-size:12.5px;min-height:44px'),
-        r('.th-verdskra', 'flex:1 1 100%;margin-left:0;justify-content:center;min-height:44px'),
-        r('.th-tolhop', 'flex:1 1 100%;margin-left:0'),
+        r('.th-telj .tl-u', 'font-size:12px;letter-spacing:0;text-align:right'),
+        r('.th-plata', 'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px;margin:0 0 12px'),
+        r('.th-ny', 'justify-content:center;min-width:0;padding:0 8px;font-size:12.5px;height:auto;min-height:44px;line-height:1.2;white-space:normal'),
+        r('.th-plata .fl-takki', 'grid-column:1 / -1'),
+        r('.th-verdskra', 'margin-left:0;justify-content:center;min-width:0;padding:0 8px;height:auto;min-height:44px;line-height:1.2;white-space:normal'),
+        r('.th-verdskra small', 'font-size:12px;letter-spacing:0;text-transform:none'),
+        r('.th-tolhop', 'grid-column:1 / -1;margin-left:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px'),
         r('.th-leit', 'flex:1 1 100%'), r('.th-leit input', 'width:100%;height:40px'),
         r('.th-row', 'grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;padding:10px 12px'),
         r('.th-plotu', 'grid-column:1;grid-row:1'),
@@ -707,7 +722,8 @@
     const teljari = k => { const tm = TYPE_META[k], t = telj[k];
       const u = k === 'serverd' ? (t.n === 1 ? 'verðlisti' : 'verðlistar') : (t.n ? fmtKr(t.s) + '<span class="tl-vsk"> m. vsk</span>' : '—');
       return `<button type="button" class="th-telj${thSia === k ? ' on' : ''}" data-sia="${k}" aria-pressed="${thSia === k}"><span class="tl-m"><span class="tl-d" style="background:${DOT[tm.plata]}"></span>${tm.stutt}</span><span class="tl-t">${t.n}</span><span class="tl-u">${u}</span></button>`; };
-    const ny = (id, t, ti) => `<button id="${id}" type="button" class="th-ny"${ti ? ' title="' + esc(ti) + '"' : ''}>${TH_ICON.plus}${t}</button>`;
+    const SF = window.SimiFleira;   // 587: á síma falla aukaformin og verkfærin undir „Fleira"
+    const ny = (id, t, ti, auka) => `<button id="${id}" type="button" class="th-ny${auka ? ' fl-falid' : ''}"${ti ? ' title="' + esc(ti) + '"' : ''}>${TH_ICON.plus}${t}</button>`;
     main.innerHTML = `<div class="th-wrap">
       <div class="th-haus"><span class="th-hnod-n"></span>
         <div class="th-efst">
@@ -720,13 +736,14 @@
         </div>
         <div class="th-teljarar">${['brunakerfi', 'slokkvitaeki', 'serverd', 'samningur'].map(teljari).join('')}</div>
       </div>
-      <div class="th-plata">
+      <div class="th-plata" ${SF ? SF.rot('tilbod') : ''}>
         ${ny('_th-new-bk', 'Brunakerfi-tilboð')}
         ${ny('_th-new-sl', 'Slökkvitæki-tilboð')}
         ${ny('_th-new-sv', 'Sérverð')}
         ${ny('_th-new-mn', 'Þjónustusamningur')}
-        ${Object.keys(AUKA).map(k => ny('_th-new-x-' + k, esc(AUKA[k].takki || AUKA[k].label), AUKA[k].titill)).join('')}
-        <div class="th-tolhop">${TOL.map((t, i) => '<button type="button" class="th-verdskra th-tol" data-tol="' + i + '"' + (t.titill ? ' title="' + esc(t.titill) + '"' : '') + '>' + TH_ICON.sheet + esc(t.texti) + (t.undir ? '<small>' + esc(t.undir) + '</small>' : '') + '</button>').join('')}
+        ${SF ? SF.takki('tilbod', 'Fleiri form og verkfæri') : ''}
+        ${Object.keys(AUKA).map(k => ny('_th-new-x-' + k, esc(AUKA[k].takki || AUKA[k].label), AUKA[k].titill, true)).join('')}
+        <div class="th-tolhop fl-falid">${TOL.map((t, i) => '<button type="button" class="th-verdskra th-tol" data-tol="' + i + '"' + (t.titill ? ' title="' + esc(t.titill) + '"' : '') + '>' + TH_ICON.sheet + esc(t.texti) + (t.undir ? '<small>' + esc(t.undir) + '</small>' : '') + '</button>').join('')}
         <a class="th-verdskra" href="https://docs.google.com/spreadsheets/d/1g36r9NL8bcKZOweav4NSRy0rl6zTdhVY/edit?usp=sharing&ouid=104349985258847227699&rtpof=true&sd=true" target="_blank" rel="noopener" title="Opna tengt verðskrár-/vöruskjal í Google Sheets">${TH_ICON.sheet}Verðskrá<small>Google Sheet ↗</small></a></div>
       </div>
       <div class="th-listhaus"><h2>Vistuð form<span id="_th-fjoldi"></span></h2>
@@ -769,7 +786,7 @@
     const sub = AUKA[f.type] ? esc(AUKA[f.type].undir ? AUKA[f.type].undir(f) : '') : f.type === 'samningur' ? esc(f.thjonusta || '') : ((f.lines ? f.lines.filter(l => !l.heading).length : 0) + (f.type === 'serverd' ? ' tæki' : ' liðir'));
     const amount = f.type === 'serverd' ? '<div class="th-upph sv">Sérverð</div>' : '<div class="th-upph">' + fmtKr(f.m_vsk) + '</div>';
     return `<div class="th-row" data-id="${esc(f.id)}" data-type="${f.type}">
-      <span class="th-plotu ${tm.plata}" title="${tm.label}">${tm.label}</span>
+      <span class="th-plotu ${tm.plata}" title="${esc(tm.label)}">${esc(tm.merki || tm.label)}</span>
       <div class="th-mid" style="min-width:0"><div class="th-nafn">${esc(f.customer && f.customer.nafn || '—')}</div>
         <div class="th-meta">${esc(fmtDate(f.date))} · ${sub}</div></div>
       ${amount}

@@ -394,10 +394,23 @@
 
   var sidast = { grid: '', strim: '' };
   var maeltHaus = null, maelaAftur = true, ro = null;
+  // 24.12.2026: opið/lokað á síma lifir endurhleðslu og fylgir milli tækja (Vidmot, þjónninn geymir). Lesið við fyrstu teikningu og
+  // þegar Vidmot segir frá; skrifað aðeins við smell.
+  var opidLesid = false;
+  function stillaOpid() {
+    var v = document.getElementById('view-arsskodun'); if (!v || !window.Vidmot) return;
+    opidLesid = true;
+    var o = Vidmot.lesaTaeki('ars.efriOpid', false) === true;
+    if (v.classList.contains('b414-opid') !== o) v.classList.toggle('b414-opid', o);
+  }
+  document.addEventListener('vidmot-breytt', function (e) {
+    var d = e.detail || {}, v = document.getElementById('view-arsskodun');
+    if (String(d.lykill || '').indexOf('ars.efriOpid') === 0 && (d.heima || !v || !v.offsetParent)) stillaOpid();   // annað tæki: ekkert hopp á opinni síðu
+  });
   function smellur(e) {
     var main = document.getElementById('ars-main');
     var b = e.target.closest('[data-b414]'); if (!b || !main) return;
-    if (b.dataset.b414 === 'allt') { var v = document.getElementById('view-arsskodun'); if (v) v.classList.toggle('b414-opid'); return; }
+    if (b.dataset.b414 === 'allt') { var v = document.getElementById('view-arsskodun'); if (v) { var o2 = v.classList.toggle('b414-opid'); if (window.Vidmot) Vidmot.setjaTaeki('ars.efriOpid', o2); } return; }
     if (b.dataset.b414 === 'refresh') { var o = document.getElementById('_ars-virdi-refresh'); if (o) o.click(); return; }
     if (b.dataset.b414 === 'man') { var m = (lesa(main) || { man: [] }).man[+b.dataset.i]; if (m && m.el) m.el.click(); }
   }
@@ -414,6 +427,7 @@
     var main = document.getElementById('ars-main'); if (!main) return;
     if (!scope()) { if (view.classList.contains('b414-scope')) view.classList.remove('b414-scope'); view.classList.remove('b414-on'); Array.prototype.slice.call(main.querySelectorAll('.b414-top')).forEach(function (n) { n.remove(); }); sidast = { grid: '', strim: '' }; return; }
     if (!view.classList.contains('b414-scope')) view.classList.add('b414-scope');
+    if (!opidLesid) stillaOpid();
     var grid = main.querySelector('._ars-statgrid');
     if (!grid || !grid.querySelector('.bstal-hero') || !grid.querySelector('._kpi--rautt ._kpi-n')) { return; }   // 153 ekki búin — bíða næstu teikningar
     var d = lesa(main); if (!d || !isFinite(d.fjoldi)) return;
