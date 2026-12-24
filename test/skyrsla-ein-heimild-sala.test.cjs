@@ -118,6 +118,7 @@ function net(st) {
     if (url.includes('/rest/v1/app_settings')) return svar(200, [{ settings: { company_attachments: { 9: st.vidhengi } } }]);
     if (url.includes('/rest/v1/document_pairs') && st.porVilla) return svar(500, 'niðri');
     if (url.includes('/rest/v1/document_pairs') && st.grunnur) return st.grunnur.sbGet(url.split('/rest/v1/')[1]);
+    if (st.arsVilla && url.includes('/rest/v1/customer_documents') && url.includes('year=eq.' + st.arsVilla)) return svar(500, 'niðri');
     if (url.includes('/rest/v1/customer_documents') && st.grunnur) return st.grunnur.sbGet(url.split('/rest/v1/')[1]);   // síað í alvöru
     if (url.includes('/rest/v1/customer_documents')) return svar(200, st.skjol || []);
     if (url.includes('/rest/v1/arsskodun_report_facts')) return svar(200, st.facts ? [st.facts] : []);
@@ -271,6 +272,11 @@ test('payday-push: tvær gildar skýrslur ársins → par við reikninginn, svo 
       const y = await keyra({ sala: sala({ source, num: 'R-900001', uttektar_ar: String(+ar - 1) }), vidhengi: [], grunnur: bua({ customer_documents: [rod(12)] }) }, { dry: true });
       assert.ok(y.j.would_attach && y.nidurhal.every((u) => u.endsWith('/x/12_x.pdf')), source + ' yfir áramót: ' + JSON.stringify(y.j.attach_skip_reason));
       assert.ok(y.j.attachment.name.endsWith('-' + ar + '.pdf'), y.j.attachment.name);
+      // … en ekki þegar skýrsla gamla ársins er til á Drive, né þegar lestur gamla ársins bregst: þá færi röng skýrsla með.
+      const dr = await keyra({ sala: sala({ source, num: 'R-900001', uttektar_ar: String(+ar - 1) }), vidhengi: [], grunnur: bua({ customer_documents: [rod(11, { year: +ar - 1, storage_path: null, drive_file_id: 'gervi' }), rod(12)] }) }, { dry: true });
+      assert.strictEqual(dr.nidurhal.length, 0, source + ' Drive: ' + dr.nidurhal.join(' | '));
+      const vi = await keyra({ sala: sala({ source, num: 'R-900001', uttektar_ar: String(+ar - 1) }), vidhengi: [], arsVilla: +ar - 1, grunnur: bua({ customer_documents: [rod(11, { year: +ar - 1 }), rod(12)] }) }, { dry: true });
+      assert.strictEqual(vi.nidurhal.length, 0, source + ' lestrarvilla: ' + vi.nidurhal.join(' | '));
     }
     // Náist pörin ekki ræður dagsetning og id; krafan fer ekki án skýrslu þess vegna.
     const b = await keyra({ sala: sala({ source, num: 'R-900001' }), vidhengi: [], porVilla: true, grunnur: bua({ customer_documents: [rod(11), rod(12)] }) }, { dry: true });

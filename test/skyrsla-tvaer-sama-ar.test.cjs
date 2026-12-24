@@ -99,6 +99,8 @@ test('166: leiðrétting yfir áramót sýnir skýrslu nýja ársins finnist eng
     let r = F.resolveSkyrsla(s); assert.equal(r.doc.id, 30, teg); assert.equal(r.year, String(AR));
     w._state.docsByCo = { 7: [d(30, { doc_type: teg }), d(29, { doc_type: teg, year: AR - 1 })] };
     r = F.resolveSkyrsla(s); assert.equal(r.doc.id, 29, teg + ': ár gömlu sölunnar gengur fyrir'); assert.equal(r.year, String(AR - 1));
+    w._state.docsByCo = { 7: [d(30, { doc_type: teg })] }; w._state.skjolVilla = true;
+    assert.equal(F.resolveSkyrsla(s).found, false, teg + ': lesturinn brást'); w._state.skjolVilla = false;
   }
   w._state.docsByCo = { 7: [d(30)] };
   assert.equal(F.resolveSkyrsla(Object.assign({}, SALA, { uttektar_ar: String(AR - 1) })).found, false, 'úttekt: óbreytt');

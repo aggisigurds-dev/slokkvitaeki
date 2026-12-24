@@ -214,16 +214,30 @@
   }
   // Pörin vita um reikning sem hvorki er merktur staðnum né greiðanda hans (reikningurinn fór á aðra kennitölu, eða skjalið liggur
   // á öðrum stað sama félags). Spjaldið sagði „vantar reikning" þótt klárað par benti á hann. Aðeins klárað par ÞESSA staðar telst,
-  // og aðeins fylli hann í eyðu: eigi staðurinn sjálfur gildan reikning sömu þjónustu það ár stendur sá.
+  // og hann kemur aðeins í eyðu (urPariSemFylla).
   function parReikningarSemVantar(docs, pairs, coId){
     var til={}, ut=[]; docs.forEach(function(d){ til[d.id]=1; });
     (pairs||[]).forEach(function(p){
       if(p.status!=='klarad' || p.invoice_doc_id==null || p.fyrirtaeki_id==null || +p.fyrirtaeki_id!==+coId) return;
-      if(docs.some(function(d){ return d.doc_type==='reikningur' && !d.is_duplicate && !isVoidInvoiceDoc(d) && d.fyrirtaeki_id!=null && +d.fyrirtaeki_id===+coId && +d.year===+p.year &&
-        (!d.vidskiptategund || d.vidskiptategund==='ovisst' || !p.service_type || d.vidskiptategund===p.service_type); })) return;
       if(!til[p.invoice_doc_id] && ut.indexOf(p.invoice_doc_id)<0) ut.push(p.invoice_doc_id);
     });
     return ut;
+  }
+  // Eigi staðurinn sjálfur EINN gildan, númeraðan reikning sömu þjónustu það ár stendur sá, ekki reikningur parsins. Eigi hann engan, eða
+  // fleiri en einn, ræður klárað par. Beri reikningur parsins sama númer og eintak staðarins kemur hann inn svo parið færist yfir á það.
+  function urPariSemFylla(sott, docs, pairs, coId){
+    return sott.filter(function(d){
+      return (pairs||[]).some(function(p){
+        if(p.invoice_doc_id!==d.id || p.status!=='klarad' || +p.fyrirtaeki_id!==+coId) return false;
+        var nr={}; docs.forEach(function(e){
+          if(e.doc_type!=='reikningur' || e.is_duplicate || isVoidInvoiceDoc(e) || /kredit/.test(String(e.stolpi_stada||'')) || e.fyrirtaeki_id==null || +e.fyrirtaeki_id!==+coId || +e.year!==+p.year) return;
+          if(e.vidskiptategund && e.vidskiptategund!=='ovisst' && p.service_type && e.vidskiptategund!==p.service_type) return;
+          var k=numKey(e.invoice_number); if(k) nr[k]=1;
+        });
+        var l=Object.keys(nr);
+        return l.length!==1 || l[0]===numKey(d.invoice_number);
+      });
+    });
   }
   async function fetchParReikninga(ids){
     var sb=SB(); if(!sb||!ids.length) return [];
@@ -1263,7 +1277,7 @@
     var pairs = await _pairsP;
     var _vantarPar = parReikningarSemVantar(docs, pairs, coId);
     if(_vantarPar.length){
-      (await fetchParReikninga(_vantarPar)).forEach(function(d){ d._ur_pari=1; docs.push(d); });   // sést á ársspjaldinu; telst ekki í Hreyfingum (samreikningur teldist þá einu sinni á hverjum stað)
+      urPariSemFylla(await fetchParReikninga(_vantarPar), docs, pairs, coId).forEach(function(d){ d._ur_pari=1; docs.push(d); });   // sést á ársspjaldinu; telst ekki í Hreyfingum (samreikningur teldist þá einu sinni á hverjum stað)
     }
     docs = eittEintakANumer(docs, coId, pairs);
     _parKind = {};

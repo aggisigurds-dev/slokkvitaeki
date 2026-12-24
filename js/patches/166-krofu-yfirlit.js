@@ -3030,9 +3030,10 @@
     const teg = slokkvikerfi ? 'slokkvikerfi' : brunakerfi ? 'brunakerfi' : 'uttektarskyrsla';
     const arsins = y => docs.filter(d => d.doc_type === teg && String(d.year || '') === y && (d.drive_file_id || d.storage_path));
     let gild = arsins(yr);
-    // Leiðrétting yfir áramót: skýrsla kerfisins getur verið merkt ári nýju sölunnar, ekki þeirrar gömlu — sama varaleið og payday-push.
+    // Leiðrétting yfir áramót: skýrsla kerfisins getur verið merkt ári nýju sölunnar, ekki þeirrar gömlu — sama varaleið og payday-push,
+    // og aðeins þegar lesturinn tókst og ekkert skjal er til fyrir gamla árið (heldur ekki á Drive).
     const arNyju = String(new Date(s.created_at || Date.now()).getFullYear());
-    if ((slokkvikerfi || brunakerfi) && arNyju !== yr && !gild.some(d => d.storage_path) && arsins(arNyju).some(d => d.storage_path)) { yr = arNyju; gild = arsins(yr); }
+    if ((slokkvikerfi || brunakerfi) && arNyju !== yr && !gild.length && !_state.skjolVilla && arsins(arNyju).some(d => d.storage_path)) { yr = arNyju; gild = arsins(yr); }
     // 2) fyrirtækjaviðhengi (Supabase samningar-bucket) — slökkvitækjaskýrslur; slökkvikerfis- og brunakerfisskýrslur eru aldrei þar
     if (!slokkvikerfi && !brunakerfi) try {
       if (window.CompanyAttachments && CompanyAttachments.list) {

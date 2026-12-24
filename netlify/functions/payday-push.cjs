@@ -1292,11 +1292,20 @@ async function fetchReportFacts(coId, year) {
 
 // Varaleið brunakerfis og slökkvikerfis: skýrsla SAMA staðar og árs. Leiðrétting ber ár gömlu sölunnar (uttektar_ar); sé engin skýrsla
 // merkt því ári er ár nýju sölunnar reynt, svo leiðrétting yfir áramót fari ekki skýrslulaus (óháð rýni 24.12.2026). 166 gerir eins.
-async function kerfisskyrslaArsins(sale, teg, sok) {
+// Nýja árið er AÐEINS reynt þegar lesturinn tókst og ekkert skjal er til fyrir gamla árið, líka ekki á Drive: annars færi röng skýrsla með.
+async function kerfisskyrslaArsins(sale, teg) {
   const nytt = String(new Date(sale.created_at).getFullYear()), gamalt = String(sale.uttektar_ar || nytt);
   for (const ar of gamalt === nytt ? [nytt] : [gamalt, nytt]) {
-    const d = await veljaSkyrslu(sale, await sok(`${SUPABASE_URL}/rest/v1/customer_documents?fyrirtaeki_id=eq.${encodeURIComponent(sale.customer_id)}&doc_type=eq.${teg}&year=eq.${encodeURIComponent(ar)}&storage_path=not.is.null&or=(is_duplicate.is.null,is_duplicate.eq.false)&select=id,storage_path,year,doc_date,skodun_ar_man,created_at&order=id`));
+    let l;
+    try {
+      const r = await fetch(`${SUPABASE_URL}/rest/v1/customer_documents?fyrirtaeki_id=eq.${encodeURIComponent(sale.customer_id)}&doc_type=eq.${teg}&year=eq.${encodeURIComponent(ar)}&or=(is_duplicate.is.null,is_duplicate.eq.false)&select=id,storage_path,drive_file_id,year,doc_date,skodun_ar_man,created_at&order=id`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` } });
+      if (!r.ok) return null;
+      l = await r.json();
+    } catch (_) { return null; }
+    if (!Array.isArray(l)) return null;
+    const d = await veljaSkyrslu(sale, l.filter((x) => x.storage_path));
     if (d) return { storage_path: d.storage_path, ar };
+    if (l.some((x) => x.drive_file_id)) return null;
   }
   return null;
 }
@@ -1315,7 +1324,7 @@ async function findSlokkvikerfiPdf(sale) {
     if (d[0] && d[0].storage_path) path = d[0].storage_path;
   }
   if (!path && sale.customer_id) {
-    const d = await kerfisskyrslaArsins(sale, 'slokkvikerfi', sok);
+    const d = await kerfisskyrslaArsins(sale, 'slokkvikerfi');
     if (d) { path = d.storage_path; ar = d.ar; }
   }
   if (!path) return null;
@@ -1382,7 +1391,7 @@ async function findBrunakerfiPdf(sale) {
     if (d[0] && d[0].storage_path) path = d[0].storage_path;
   }
   if (!path && sale.customer_id) {
-    const d = await kerfisskyrslaArsins(sale, 'brunakerfi', sok);
+    const d = await kerfisskyrslaArsins(sale, 'brunakerfi');
     if (d) { path = d.storage_path; ar = d.ar; }
   }
   if (!path) return null;

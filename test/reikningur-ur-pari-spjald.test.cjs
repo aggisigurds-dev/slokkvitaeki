@@ -26,7 +26,7 @@ function hlada(svar) {
   const butur = taka(/    var _vantarPar = [\s\S]*?docs = eittEintakANumer\(docs, coId, pairs\);\n/);
   vm.runInNewContext([
     taka(/  function numKey\(v\)\{.*\}\n/), taka(/  function isVoidInvoiceDoc\(d\)\{[\s\S]*?\n  \}\n/), taka(/  function eittEintakANumer\([\s\S]*?\n  \}\n/),
-    taka(/  function parReikningarSemVantar\([\s\S]*?\n  \}\n/), taka(/  async function fetchParReikninga\([\s\S]*?\n  \}\n/),
+    taka(/  function parReikningarSemVantar\([\s\S]*?\n  \}\n/), taka(/  function urPariSemFylla\([\s\S]*?\n  \}\n/), taka(/  async function fetchParReikninga\([\s\S]*?\n  \}\n/),
     'this.keyra = async function(docs, pairs, coId){\n' + butur + '\nreturn docs; };'
   ].join('\n'), ctx);
   return { keyra: async (d, p, c) => [...await ctx.keyra(d, p, c)], kall, villur };
@@ -71,10 +71,13 @@ test('óstaðsettur reikningur án eintaks á staðnum stendur áfram; afrit fel
 
 test('staðurinn á sjálfur gildan reikning sömu þjónustu það ár: par á reikning annars staðar bætir engu við', async () => {
   const p = { ...par(3, 90), year: 2026, service_type: 'uttekt' };
-  let f = hlada(() => { throw new Error('mátti ekki spyrja'); });
+  let f = hlada(() => ({ data: [reikn(90, 7, 'R-000090')] }));
   assert.deepEqual((await f.keyra([reikn(61, 3, 'R-000061', { vidskiptategund: 'uttekt' })], [p], 3)).map((d) => d.id), [61]);
-  // Önnur þjónusta, annað ár, ógilt, afrit eða reikningur annars staðar fylla ekki eyðuna.
-  for (const o of [{ vidskiptategund: 'brunakerfi' }, { year: 2025 }, { notes: '(CANCELLED)' }, { is_duplicate: true }, { fyrirtaeki_id: null }]) {
+  // Tveir eigin reikningar með ólíku númeri: klárað par ræður.
+  f = hlada(() => ({ data: [reikn(90, 7, 'R-000090')] }));
+  assert.deepEqual((await f.keyra([reikn(61, 3, 'R-000061'), reikn(62, 3, 'R-000062')], [{ ...p }], 3)).map((d) => d.id), [61, 62, 90]);
+  // Önnur þjónusta, annað ár, ógilt, kreditfært, afrit, án númers eða annars staðar fyllir ekki eyðuna.
+  for (const o of [{ vidskiptategund: 'brunakerfi' }, { year: 2025 }, { notes: '(CANCELLED)' }, { stolpi_stada: 'kreditfaert' }, { is_duplicate: true }, { invoice_number: null }, { fyrirtaeki_id: null }]) {
     f = hlada(() => ({ data: [reikn(90, 7, 'R-000090')] }));
     assert.deepEqual((await f.keyra([reikn(61, 3, 'R-000061', { vidskiptategund: 'uttekt', ...o })], [{ ...p }], 3)).map((d) => d.id), [61, 90], JSON.stringify(o));
   }
@@ -85,6 +88,10 @@ test('parið fylgir eintakinu sem stendur, svo fullbúið ár verði ekki að va
   assert.deepEqual((await f.keyra([reikn(50, null, 'R-000500'), reikn(61, 3, 'R-000500')], [p, annars], 3)).map((d) => d.id), [61]);
   assert.equal(p.invoice_doc_id, 61);
   assert.equal(annars.invoice_doc_id, 50, 'par annars staðar er ósnert');
+  // Óstaðsetta eintakið er falið á spjaldinu (kennitala með marga staði): parið færist samt.
+  const g = hlada(() => ({ data: [reikn(50, null, 'R-000500')] })), q = { ...par(3, 50), year: 2026, service_type: 'uttekt' };
+  assert.deepEqual((await g.keyra([reikn(61, 3, 'R-000500')], [q], 3)).map((d) => d.id), [61]);
+  assert.equal(q.invoice_doc_id, 61);
 });
 
 test('ógilt eintak staðarins fellir ekki gilt frumrit', async () => {

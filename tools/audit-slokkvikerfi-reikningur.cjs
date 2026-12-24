@@ -64,14 +64,14 @@ const fbk = fall(pp, 'findBrunakerfiPdf');
 if (!fbk) brot.push('payday-push: findBrunakerfiPdf finnst ekki');
 else {
   if (/company_attachments|fetchAppSettings|report_storage_path|explicit/i.test(fbk)) brot.push('payday-push: findBrunakerfiPdf les fyrirtækjaviðhengi eða slóð frá vafranum — þar eru slökkvitækjaskýrslur');
-  if ((fbk.match(/doc_type=eq\.brunakerfi/g) || []).length < 1 || !/kerfisskyrslaArsins\(sale, 'brunakerfi', sok\)/.test(fbk) || /kerfisskyrslaArsins\(sale, '(?!brunakerfi')/.test(fbk)) brot.push('payday-push: findBrunakerfiPdf síar ekki báðar leitir á doc_type=brunakerfi');
+  if ((fbk.match(/doc_type=eq\.brunakerfi/g) || []).length < 1 || !/kerfisskyrslaArsins\(sale, 'brunakerfi'\)/.test(fbk) || /kerfisskyrslaArsins\(sale, '(?!brunakerfi')/.test(fbk)) brot.push('payday-push: findBrunakerfiPdf síar ekki báðar leitir á doc_type=brunakerfi');
   if (!/brunakerfi_skyrslur\?data->verd->>sale_id=eq\./.test(fbk)) brot.push('payday-push: findBrunakerfiPdf fer ekki fyrst um tengingu úttektarinnar (sale_id → doc_id)');
 }
 const fsk = fall(pp, 'findSlokkvikerfiPdf');
 if (!fsk) brot.push('payday-push: findSlokkvikerfiPdf finnst ekki');
 else {
   if (/company_attachments|fetchAppSettings|report_storage_path|explicit/i.test(fsk)) brot.push('payday-push: findSlokkvikerfiPdf les fyrirtækjaviðhengi eða slóð frá vafranum — þar eru slökkvitækjaskýrslur');
-  if ((fsk.match(/doc_type=eq\.slokkvikerfi/g) || []).length < 1 || !/kerfisskyrslaArsins\(sale, 'slokkvikerfi', sok\)/.test(fsk) || /kerfisskyrslaArsins\(sale, '(?!slokkvikerfi')/.test(fsk)) brot.push('payday-push: findSlokkvikerfiPdf síar ekki báðar leitir á doc_type=slokkvikerfi');
+  if ((fsk.match(/doc_type=eq\.slokkvikerfi/g) || []).length < 1 || !/kerfisskyrslaArsins\(sale, 'slokkvikerfi'\)/.test(fsk) || /kerfisskyrslaArsins\(sale, '(?!slokkvikerfi')/.test(fsk)) brot.push('payday-push: findSlokkvikerfiPdf síar ekki báðar leitir á doc_type=slokkvikerfi');
   if (!/slokkvikerfi_skodanir\?sala_id=eq\./.test(fsk)) brot.push('payday-push: findSlokkvikerfiPdf fer ekki fyrst um tengingu skoðunarinnar (sala_id → doc_id)');
 }
 
