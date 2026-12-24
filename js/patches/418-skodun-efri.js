@@ -288,11 +288,28 @@
     r('._sk-lbl', 'color:#c9d0da;font:500 12.5px ' + SANS + '!important'),
     r('._sk-sia ._sk-sp + ._sk-lbl', 'background:' + SILVER + '!important;color:#1f2530;border:1px solid rgba(20,24,34,.12)!important;height:24px;padding:0 9px;border-radius:3px;font-family:' + MONO + '!important;font-size:11px!important;font-weight:700!important'),
     // ── taflan: hólfið eins og 415 ──
-    r('._sk-tblwrap', 'border:1px solid #000!important;border-radius:10px!important;box-shadow:0 18px 40px -12px rgba(10,14,22,.6)!important;background:#fff!important;overflow-x:auto'),
+    r('._sk-tblwrap', 'margin-left:0!important;margin-right:0!important;border:1px solid #000!important;border-radius:10px!important;box-shadow:0 18px 40px -12px rgba(10,14,22,.6)!important;background:#fff!important;overflow-x:auto'),
     r('table._sk-tbl th', 'height:38px!important;font-family:' + MONO + '!important;font-size:10px!important;font-weight:700!important;letter-spacing:.14em!important;text-transform:uppercase!important;color:#d9dee6;border-bottom:1px solid #000!important'),
     r('table._sk-tbl tbody td', 'height:58px!important;padding:6px 10px!important;border-top:1px solid #edf0f4!important;color:#1f2530;vertical-align:middle!important'),
     r('table._sk-tbl tbody tr._sk-row:nth-child(odd) td', 'background:#fafbfd'),
-    r('table._sk-tbl tbody tr._sk-row:hover td', 'background:#f3f5f9!important')
+    r('table._sk-tbl tbody tr._sk-row:hover td', 'background:#f3f5f9!important'),
+    // 24.12.2026: ársmerkin (196 px) fylla dálkinn sinn og mega aldrei snerta mánuðinn við hliðina
+    r('table._sk-tbl tbody td:nth-child(4)', 'padding-left:4px!important;padding-right:4px!important'),
+    // Þéttari töflubreiddin (undir 1450 px, breiddirnar í 385): Reikningur og Staða sjást án þess að skruna til hliðar.
+    // Nótan sýnir tvær línur í stað einnar og opnast í 300 px þegar skrifað er í hana.
+    '@container sktbl (max-width:1449.9px){',
+    r('table._sk-tbl th', 'padding-left:8px!important;padding-right:6px!important;letter-spacing:.05em!important'),
+    r('table._sk-tbl th[data-sort="ein"]', 'padding-left:4px!important;padding-right:8px!important;letter-spacing:0!important'),
+    r('table._sk-tbl tbody td:not(:nth-child(4))', 'padding-left:8px!important;padding-right:8px!important'),
+    r('table._sk-tbl ._sk-addr', 'font-size:11.5px!important;letter-spacing:-.03em'),
+    r('table._sk-tbl ._sk-kt', 'letter-spacing:-.03em'),
+    r('table._sk-tbl ._sk-kerfi', 'letter-spacing:-.01em'),
+    r('table._sk-tbl ._sk-skref i', 'width:24px!important'),
+    r('table._sk-tbl ._sk-stcell', 'gap:6px;max-width:100%'),
+    r('table._sk-tbl ._sk-st', 'flex:0 1 auto;min-width:112px!important;height:auto!important;padding:3px 8px!important;font-size:11px!important;line-height:1.15;white-space:normal;text-align:left'),
+    r('table._sk-tbl td textarea._sk-nota:not(:focus):not(:placeholder-shown)', 'height:36px!important;white-space:normal!important;line-height:16px!important'),
+    r('table._sk-tbl td textarea._sk-nota:focus', 'width:300px!important'),
+    '}'
   ]; }
   var css = '@media (min-width:901px){' + reglur().join('\n') + '}';
   // Síminn (549): sömu reglur fyrir ALLTAF-sýnirnar + símalagið — hetjan og Fjöldi í fullri breidd, Búið/Eftir hlið við hlið (eins og 414/417)
