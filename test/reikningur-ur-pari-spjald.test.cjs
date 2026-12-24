@@ -1,0 +1,76 @@
+// Próf: ársspjald fyrirtækis (199-doc-year-grid) og reikningur sem parið þekkir en staðurinn ekki (24.12.2026).
+//   node --test test/reikningur-ur-pari-spjald.test.cjs
+//
+// AF HVERJU: reikningur sem fór á aðra kennitölu, eða liggur á öðrum stað sama félags, fannst ekki á spjaldinu þótt klárað par benti á
+// hann — spjaldið sagði „vantar reikning" og næsti maður hefði getað rukkað aftur. Samreikningur margra staða stóð á móti tvisvar.
+// Það sem má ALDREI gerast:
+//   1. reikningur annars staðar komi á spjald sem á ekki klárað par á hann;
+//   2. sama R-númer standi tvisvar á spjaldi staðar (og teljist tvisvar í Hreyfingum);
+//   3. misheppnuð sókn líti út eins og „enginn reikningur".
+// Öll gögn eru tilbúin (repóið er opinbert).
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const SRC = fs.readFileSync(path.join(__dirname, '..', 'js/patches/199-doc-year-grid.js'), 'utf8').replace(/\r\n/g, '\n');
+
+function hlada(svar) {
+  const taka = (re) => { const m = re.exec(SRC); assert.ok(m, 'fannst ekki í 199: ' + re); return m[0]; };
+  const kall = [], villur = [];
+  const sb = { from: (t) => ({ select: () => ({ in: (k, v) => ({ eq: async (k2, v2) => { kall.push({ t, k, v: [...v], k2, v2 }); return svar(); } }) }) }) };
+  const ctx = { SB: () => sb, soknVilla: (h, e) => { villur.push(h + ': ' + (e && e.message)); return []; }, Promise };
+  // Bútur render() milli parsóknar og flokkunar, keyrður eins og hann stendur.
+  const butur = taka(/    var _vantarPar = [\s\S]*?docs = eittEintakANumer\(docs, coId\);\n/);
+  vm.runInNewContext([
+    taka(/  function numKey\(v\)\{.*\}\n/), taka(/  function eittEintakANumer\([\s\S]*?\n  \}\n/),
+    taka(/  function parReikningarSemVantar\([\s\S]*?\n  \}\n/), taka(/  async function fetchParReikninga\([\s\S]*?\n  \}\n/),
+    'this.keyra = async function(docs, pairs, coId){\n' + butur + '\nreturn docs; };'
+  ].join('\n'), ctx);
+  return { keyra: async (d, p, c) => [...await ctx.keyra(d, p, c)], kall, villur };
+}
+const reikn = (id, stadur, nr, auka) => ({ id, doc_type: 'reikningur', year: 2026, fyrirtaeki_id: stadur, invoice_number: nr, ...auka });
+const par = (stadur, doc, status) => ({ fyrirtaeki_id: stadur, invoice_doc_id: doc, status: status || 'klarad' });
+
+test('klárað par á reikning annars staðar: hann er sóttur og merktur svo hann teljist ekki í Hreyfingum', async () => {
+  const f = hlada(() => ({ data: [reikn(90, 7, 'R-000090')] }));
+  const ut = await f.keyra([{ id: 1, doc_type: 'uttektarskyrsla', year: 2026, fyrirtaeki_id: 3 }], [par(3, 90)], 3);
+  assert.deepEqual(ut.map((d) => d.id), [1, 90]);
+  assert.equal(ut[1]._ur_pari, 1);
+  assert.deepEqual(f.kall, [{ t: 'customer_documents', k: 'id', v: [90], k2: 'doc_type', v2: 'reikningur' }]);
+  assert.match(SRC, /d\.doc_type==='reikningur' && !d\._ur_pari && !isVoidInvoiceDoc\(d\)/, 'Hreyfingar sleppa reikningi úr pari');
+});
+
+test('par annars staðar, óklárað par og par án staðar sækja ekkert', async () => {
+  const f = hlada(() => { throw new Error('mátti ekki spyrja'); });
+  const ut = await f.keyra([], [par(4, 90), par(3, 91, 'vantar_skyrslu'), par(null, 92)], 3);
+  assert.equal(ut.length, 0);
+  assert.equal(f.kall.length, 0);
+});
+
+test('reikningur sem er þegar á spjaldinu er ekki sóttur aftur', async () => {
+  const f = hlada(() => { throw new Error('mátti ekki spyrja'); });
+  const ut = await f.keyra([reikn(90, 3, 'R-000090')], [par(3, 90)], 3);
+  assert.deepEqual(ut.map((d) => d.id), [90]);
+});
+
+test('samreikningur: eintak staðarins stendur eitt, óstaðsett frumrit víkur og kemur ekki inn um parið', async () => {
+  const f = hlada(() => ({ data: [reikn(50, null, 'R-000500')] }));
+  assert.deepEqual((await f.keyra([reikn(50, null, 'R-000500'), reikn(61, 3, 'R-000500')], [par(3, 50)], 3)).map((d) => d.id), [61]);
+  assert.deepEqual((await f.keyra([reikn(61, 3, 'R-000500')], [par(3, 50)], 3)).map((d) => d.id), [61]);
+});
+
+test('óstaðsettur reikningur án eintaks á staðnum stendur áfram; afrit fellir ekki frumrit', async () => {
+  const f = hlada(() => ({ data: [] }));
+  assert.deepEqual((await f.keyra([reikn(50, null, 'R-000500')], [], 3)).map((d) => d.id), [50]);
+  assert.deepEqual((await f.keyra([reikn(50, null, 'R-000500'), reikn(61, 3, 'R-000500', { is_duplicate: true })], [], 3)).map((d) => d.id), [50, 61]);
+  assert.deepEqual((await f.keyra([reikn(50, null, null), reikn(61, 3, null)], [], 3)).map((d) => d.id), [50, 61], 'reikningar án númers bera ekkert saman');
+});
+
+test('misheppnuð sókn er tilkynnt, ekki þögul', async () => {
+  const f = hlada(() => ({ error: { message: 'statement timeout' } }));
+  const ut = await f.keyra([], [par(3, 90)], 3);
+  assert.equal(ut.length, 0);
+  assert.deepEqual(f.villur, ['paraðan reikning: statement timeout']);
+});

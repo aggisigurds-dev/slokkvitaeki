@@ -210,7 +210,7 @@
     // 23.12.2026 (Agnar: „app page fyrir multitool af brunaholf og setja í öpp. The Box"): Skjala-multitool úr Brunahólfi —
     // Drive-skrár, möppur, kennitölur og skjalaflokkun á einum stað. Sjálfstæð síða (multitool.html, ekki hash-flipi í
     // index.html) með eigin haus og mjóa framsetningu undir 900/700 px, svo bein slóð eins og hjá Kerfisheilsu og Raddminni.
-    { k: 'br-multitool',    label: 'Skjala-multitool (Brunahólf)',    short: 'Multitool',  en: 'Doc multitool', emoji: '🗂️', url: 'https://brunaholf.netlify.app/multitool.html?embed=1' },
+    { k: 'br-multitool',    label: 'Skjala-multitool (Brunahólf)',    short: 'Multitool',  en: 'Doc multitool', emoji: '🗂️', url: 'https://brunaholf.netlify.app/multitool.html?embed=1', touch: true },
     // 14.10.2026 (Agnar: „TurboPaint layoutið er ekki að virka vel í öpp … vantar botnstikuna og alla aðgerðarhnappana"):
     // `touch: true` = síðan á sitt eigið símaútlit og ramminn hennar fylgir KRÓM-zoominu (353), ekki síðuzoominu (333).
     // Síðuzoom 1,55 gaf rammanum 633 px viðmót (tölvuútlit í smáu letri); 2,6+ gaf 377 px og klippti stikurnar af.

@@ -193,6 +193,29 @@
     }catch(e){}
     return out;
   }
+  // 24.12.2026 (samreikningur 8 staða; reikningur á aðra kennitölu): eitt R-númer er EINN reikningur á spjaldi staðarins.
+  // Beri skjal merkt staðnum sama númer víkur óstaðsetta eintakið — annars stóð samreikningurinn tvisvar í Hreyfingum og taldist tvisvar.
+  function eittEintakANumer(docs, coId){
+    var min={};
+    docs.forEach(function(d){ if(d.doc_type==='reikningur' && !d.is_duplicate && d.fyrirtaeki_id!=null && +d.fyrirtaeki_id===+coId){ var k=numKey(d.invoice_number); if(k) min[k]=1; } });
+    return docs.filter(function(d){ return !(d.doc_type==='reikningur' && d.fyrirtaeki_id==null && min[numKey(d.invoice_number)]); });
+  }
+  // Pörin vita um reikning sem hvorki er merktur staðnum né greiðanda hans (reikningurinn fór á aðra kennitölu, eða skjalið liggur
+  // á öðrum stað sama félags). Spjaldið sagði „vantar reikning" þótt klárað par benti á hann. Aðeins klárað par ÞESSA staðar telst.
+  function parReikningarSemVantar(docs, pairs, coId){
+    var til={}, ut=[]; docs.forEach(function(d){ til[d.id]=1; });
+    (pairs||[]).forEach(function(p){
+      if(p.status!=='klarad' || p.invoice_doc_id==null || p.fyrirtaeki_id==null || +p.fyrirtaeki_id!==+coId) return;
+      if(!til[p.invoice_doc_id] && ut.indexOf(p.invoice_doc_id)<0) ut.push(p.invoice_doc_id);
+    });
+    return ut;
+  }
+  async function fetchParReikninga(ids){
+    var sb=SB(); if(!sb||!ids.length) return [];
+    try{ var r=await sb.from('customer_documents').select('id,doc_type,year,drive_file_id,storage_path,invoice_number,amount,doc_date,notes,file_name,fyrirtaeki_id,is_duplicate,dup_of,found_by,vidskiptategund,stolpi_stada,stolpi_skyring').in('id', ids).eq('doc_type','reikningur');
+      if(r.error) return soknVilla('paraðan reikning', r.error);
+      return r.data||[]; }catch(e){ return soknVilla('paraðan reikning', e); }
+  }
   // Brunakerfis-skoðanir (doc_type='brunakerfi') eru lyklaðar á fyrirtaeki_id —
   // patch 273 skrifar customer_base_id NULL — svo base-leiðin (fetchDocs) nær þeim
   // EKKI þegar staðurinn er ekki tengdur grunnskrá. Sækjum þær beint eftir
@@ -1221,6 +1244,12 @@
     // Pörin sótt HÉR (áður neðar) því kortaflokkun reikninga (pushInvByService) keyrir
     // strax á eftir og þarf að vita hvaða þjónustu parið segir að reikningurinn tilheyri.
     var pairs = await _pairsP;
+    var _vantarPar = parReikningarSemVantar(docs, pairs, coId);
+    if(_vantarPar.length){
+      var _tilNr={}; docs.forEach(function(d){ if(d.doc_type==='reikningur' && !d.is_duplicate){ var k=numKey(d.invoice_number); if(k) _tilNr[k]=1; } });
+      (await fetchParReikninga(_vantarPar)).forEach(function(d){ if(!_tilNr[numKey(d.invoice_number)]){ d._ur_pari=1; docs.push(d); } });   // sést á ársspjaldinu; telst ekki í Hreyfingum (samreikningur teldist þá einu sinni á hverjum stað)
+    }
+    docs = eittEintakANumer(docs, coId);
     _parKind = {};
     _anyPairType = {};
     pairs.forEach(function(pr){
@@ -1916,7 +1945,7 @@
       return out.length ? out : [d.id];
     };
     var hreyf = docs.filter(function(d){
-      return d.doc_type==='reikningur' && !isVoidInvoiceDoc(d) && !_erAfrit(d);
+      return d.doc_type==='reikningur' && !d._ur_pari && !isVoidInvoiceDoc(d) && !_erAfrit(d);
     }).map(function(d){
       var knd = invoiceServiceKind(d, srcByNum);
       return { d:d, knd:knd,
