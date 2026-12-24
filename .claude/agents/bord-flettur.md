@@ -561,7 +561,7 @@ umferðum undir límdu stikuna. Teiknað EINU SINNI þegar öll gögn eru komin.
   nýr lykill sem er ekki þar lendir NEÐST; settu hann á réttan stað í þjóns-gildinu (atómísk SQL á app_settings eða
   AppSettings.save) eftir að síðan er komin í loftið. (4) Síðuval appa: `PAGES` í 261. `insertOnce(...)` með nýju
   flaggi brýtur `audit-app-sidulisti` (FLOGG-listinn þar er fastur) — bættu flagginu þar líka eða slepptu insertOnce.
-  (5) Nýr `localStorage`-lykill brýtur `audit-vafrastada` (grunnlína 152) — slepptu honum eða rökstyddu og hækkaðu.
+  (5) Nýr `localStorage`-lykill brýtur `audit-vafrastada` — slepptu honum eða skráðu hann með ástæðu í tools/vafrastada-lyklar.json (24.12.2026).
   (6) Hjálparfall sem gluggar annarra pappa nota við ræsingu (t.d. `window.svKodi`) verður að hlaðast SNEMMA í
   index.html (447a stendur á undan 00-legacy). (7) Fangaðu smelli inni í Shadow DOM með `e.composedPath()`.
 
@@ -914,3 +914,5 @@ verk, með þessum mun:
 - **Borð 368 byggir stílblaðið við ræsingu (13.12.2026):** skrár neðar í `index.html` (553, 562) eru ekki komnar þegar appið opnast beint á `#bord` — flipaslá Stjórnstöðvar birtist sem hráir takkar frá 07.12. til 13.12. Ný skrá með `X.css()` í `cssText()` verður að fara í `cssSafn()`. **Prófaðu alltaf bæði beint `#bord` og `/` → borð**, á byggðri útgáfu (`node build-dist.js`; lifandi síðan notar `_bundle-*.js`, svo skrárskipti á `js/patches/*` ná ekki í gegn).
 
 - **16.12.2026** — Þjónustuverkstæði (190, 16.12.2026): takkinn „Vinnublöð N“ í haus borðsins (.sv-vbf, Vidmot verkstaedi.vinnublad) sýnir ÖLL félög með útklippu í vinnublad_utklippur — nýjasta efst, hluturinn opinn, merki Í vinnslu/Á dagskrá/Búið í ár/Utan borðsins og „sett inn dd.mm.“ (vbBord). Útklippan sést annars aðeins á spjöldum í vinnslu. Prófið test/verkstaedi-sonnun.test.cjs festir línuna sem velur milli yfirlitsins og mkBar+hólfanna.
+
+- **24.12.2026** — Breytingar 16.–24.12. lesnar úr git. (1) `218`: síða sem er ekki SMÍÐUÐ enn er ekki óþekkt síða — smíðuð → þangað, hnappur í hliðarstiku → hann opnar, annars villuborðið; áður skildi `App.switchView` skjáinn eftir auðan (84 slóðir). Leitin (56) les síðuskrána. Vörður: tools/audit-sidur-til.cjs, próf: osmidud-sida. (2) Ný app-síða (dæmi `br-multitool`, 23.12.) snertir PAGES, B48_PGMAP, `defaults` og `insertOnce` í 261 OG flögg-listann í audit-app-sidulisti. (3) Dagskráin (368): vikuflettingin ‹ · Í dag · › datt út og kom aftur 18.12. — „í dag" er aðeins til í viku 0; vikulistinn byrjar við 900 px. Spjaldið er teiknað í 368 en litað í 303, 507 og 535: breyttu öllum fjórum. (4) Brunahólfs-síða í ramma byrjar í 70 % á síma (333), vistuð stærð ræður. (5) „Í vinnslu" eftir „Sótt ✓" af verkstæði er leitt af afhendingunni í 476, ekki skrifað (269/122/268 lesa það).
