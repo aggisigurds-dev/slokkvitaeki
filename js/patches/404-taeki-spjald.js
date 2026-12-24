@@ -156,6 +156,7 @@
     var stal = el('div', 'b404-stal');
     // ── valstika (= .ut-bulk, óbreytt innihald) ──
     bulk.classList.add('b404-valstika');
+    var ramma = bulk.querySelector('.ut-bulk-takkar'); if (ramma) { while (ramma.firstChild) bulk.insertBefore(ramma.firstChild, ramma); ramma.remove(); }   // takkarammi 224 er fyrir símann; hér standa takkarnir beint í stikunni
     // B42 (Agnar 30.09: „valstikan … samanfelld sjálfgefið, hægt að opna"): aðgerðirnar (Yfirferð · Hleðsla · Ónýtt · Breyta stærð ·
     // Síðasta/Næsta skoðun · Prenta QR · Eyða) eru faldar þar til opnað er með „Aðgerðir" eða tæki er valið (val = ætlun um aðgerð).
     // Valið er munað í Vidmot ('profill.valstika', 472 — eitt val fyrir allar vélar, 15.10.2026; var localStorage valstika_opin).
@@ -175,10 +176,6 @@
     Array.prototype.slice.call(bulk.querySelectorAll('button')).forEach(function (b) { if (b.classList.contains('ut-bulk-clear')) { b.innerHTML = svg('<path d="M18 6 6 18M6 6l12 12"/>', 2.5, 14); b.setAttribute('aria-label', 'Hætta við val'); return; } if (b.classList.contains('dd-date-btn')) { b.innerHTML = svg('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>', 2, 14); b.setAttribute('aria-label', 'Opna dagatal'); return; } b.textContent = stripEmoji(txt(b)).replace(/^[─-◿]\s*/, ''); });
     Array.prototype.slice.call(bulk.querySelectorAll('.ut-bulk-lbl')).forEach(function (s) { s.textContent = stripEmoji(txt(s)); });
     var sel = bulk.querySelector('.ut-selall'); if (sel) sel.textContent = /Hreinsa/.test(txt(sel)) ? 'Hreinsa val' : 'Velja allt';
-    // 24.12.2026 (Agnar 18.12: „setja þá smekklega upp hlið við hlið"): báðar dagsetningarnar í EINUM ramma sem tekur eigin línu.
-    // Sem lausir reitir í flex-wrap lentu þær hvor í sinni línu á 390, 980 (síminn hans) og 1280 px — fast breiddargildi dugði aðeins á 1366.
-    var dagar = Array.prototype.slice.call(bulk.querySelectorAll('.ut-bulk-datewrap'));
-    if (dagar.length) { var dags = el('span', 'b404-dags'); bulk.insertBefore(dags, dagar[0]); dagar.forEach(function (d) { dags.appendChild(d); }); }
     stal.appendChild(bulk);
     var uh = list.querySelector(':scope > .ut-head'); if (uh) { uh.classList.add('b404-falid'); stal.appendChild(uh); }
     // ── hópar ──
@@ -383,7 +380,7 @@
       r('.b404-valstika input[type="date"]', 'height:30px!important;padding:0 8px!important;border:1px solid rgba(20,24,34,.14)!important;border-radius:6px!important;background:#eef1f6!important;color:#141822!important;box-shadow:inset 0 2px 5px rgba(0,0,0,.18)!important;font-family:' + MONO + '!important;font-size:12px!important'),
       // Dagsetningarnar (24.12.2026, leysir breiddarreglurnar frá 18.12 af hólmi): merki efst, reitur + dagatal + Uppfæra undir.
       // Reiturinn teygir sig innan 230 px kassa; þar sem kassinn er þrengri (sími) fer Uppfæra í eigin línu undir reitinn. Sömu gildi í 402 (app).
-      r('.b404-valstika .b404-dags', 'display:flex!important;flex:1 1 100%!important;flex-wrap:nowrap!important;gap:12px!important;min-width:0!important;margin:2px 0 0!important'),
+      r('.b404-valstika .ut-bulk-dags', 'display:flex!important;flex:1 1 100%!important;flex-wrap:nowrap!important;gap:12px!important;min-width:0!important;margin:2px 0 0!important'),
       r('.b404-valstika .ut-bulk-datewrap', 'display:flex!important;flex:1 1 0!important;flex-wrap:wrap!important;align-content:flex-start!important;gap:4px!important;min-width:0!important;max-width:230px!important;width:auto!important;margin:0!important;padding:0!important;border:0!important'),
       r('.b404-valstika .ut-bulk-datewrap .ut-bulk-lbl', 'flex:1 0 100%!important'),
       r('.b404-valstika .dd-date-wrap', 'flex:1000 1 116px!important;min-width:0!important'),

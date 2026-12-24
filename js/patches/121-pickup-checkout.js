@@ -1206,7 +1206,7 @@
   }
   async function spyrjaUmKrofu(upphaed, info) {
     const texti = krofuTexti(upphaed, info);
-    return (window.Confirm && Confirm.show) ? !!(await Confirm.show(texti, { okText: 'Afhenda og senda kröfu', cancelText: 'Hætta við' })) : window.confirm(texti);
+    return (window.Confirm && Confirm.show) ? !!(await Confirm.show(texti, { okText: 'Afhenda og senda kröfu', cancelText: 'Hætta við', varlega: true })) : window.confirm(texti);
   }
 
   /* ── SEND SALA (17.11.2026, Verkefnalisti 60d00882 · Óðinn #33) ───────────────────────────────────────────────

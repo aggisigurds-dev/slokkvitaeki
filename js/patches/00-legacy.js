@@ -2469,7 +2469,7 @@ console.log('[patch-master] loaded with all fixes');
     // hverja breytingu; MutationObserver-inn hér að neðan setur parið þá
     // aftur inn (varið með ._pm_quick_inspect-tékkinu efst).
     // Fallback: gamli staðurinn við ._vw-topbtn ef stikan finnst ekki.
-    var bulkBar = main.querySelector('.ut-bulk');
+    var bulkBar = main.querySelector('.ut-bulk .ut-bulk-takkar') || main.querySelector('.ut-bulk');
     if (bulkBar) {
       mSel.style.marginLeft = 'auto';   // ýtir parinu í auða plássið hægra megin
       mSel.style.flexShrink = '0';

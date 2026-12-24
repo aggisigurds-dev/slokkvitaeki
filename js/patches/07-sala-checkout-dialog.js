@@ -243,7 +243,7 @@
   }
   async function stadfestaKrofu() {
     const q = krofuSpurning();
-    return (window.Confirm && Confirm.show) ? !!(await Confirm.show(q.texti, { okText: q.okText, cancelText: 'Hætta við' })) : window.confirm(q.texti);
+    return (window.Confirm && Confirm.show) ? !!(await Confirm.show(q.texti, { okText: q.okText, cancelText: 'Hætta við', varlega: true })) : window.confirm(q.texti);
   }
 
   function showDialog(originalBtn) {
@@ -375,6 +375,8 @@
             if (window.Toast && Toast.show) Toast.show('Greiðsluglugginn var lokaður. Engin sala var vistuð og ekkert sent.');
             return;
           }
+          // Glugginn stendur á meðan R-númerið er sótt. Seinni smellur tvísmells lenti á „Senda tilboð" undir já-takkanum og opnaði tilboðspóst.
+          modal.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); }, true);
         }
         const doReceipt = modal.querySelector('#scd-receipt').checked;
         const doBarcodes = false; // strikamerki checkbox removed (54×17mm format retired)

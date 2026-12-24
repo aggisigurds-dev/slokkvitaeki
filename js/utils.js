@@ -98,9 +98,10 @@ var Confirm = {
       dlg.querySelector('#_cfm-no').addEventListener('click', function(){done(false);});
       dlg.querySelector('#_cfm-ok').addEventListener('click', function(){done(true);});
       dlg.addEventListener('click', function(e){if(e.target===dlg)done(false);});
-      function onKey(e){if(e.key==='Enter'){e.preventDefault();done(true);}else if(e.key==='Escape'){e.preventDefault();done(false);}}
+      // opts.varlega (24.12.2026): fyrir spurningar sem senda eitthvað út. Enter þýðir þá ekki „já" og fókusinn er á „Hætta við", svo tvö Enter í röð senda ekkert.
+      function onKey(e){if(e.key==='Enter'){if(opts.varlega)return;e.preventDefault();done(true);}else if(e.key==='Escape'){e.preventDefault();done(false);}}
       document.addEventListener('keydown', onKey);
-      setTimeout(function(){var ok=dlg.querySelector('#_cfm-ok');if(ok)ok.focus();},30);
+      setTimeout(function(){var ok=dlg.querySelector(opts.varlega?'#_cfm-no':'#_cfm-ok');if(ok)ok.focus();},30);
     });
   }
 };

@@ -132,7 +132,7 @@
       const data = await window.DB.fetchAll((from, to) =>
         window.DB.sb.from('customer_documents')
           .select('customer_base_id,fyrirtaeki_id,year,doc_type,is_duplicate,vidskiptategund')
-          .range(from, to)
+          .order('id').range(from, to)
       );
       _docYearsByBase = new Map(); _docYearsByFyrirtaeki = new Map();
       _uttektYearsByBase = new Map(); _uttektYearsByFyrirtaeki = new Map();
@@ -232,7 +232,7 @@
         const kt = _normKt(s.kennitala); if (kt) _docByKt.set(kt, rec);
       });
       _docLoaded = true;
-    } catch (_) { /* view may be unavailable */ }
+    } catch (e) { console.warn('[allir-vidsk] customer_doc_status', e); }   // reynt aftur við næstu opnun
   }
   function docsFor(c) {
     const rec = (c.customer_base_id != null && _docByBase.get(String(c.customer_base_id))) || _docByKt.get(_normKt(c.kennitala)) || null;
