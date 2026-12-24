@@ -103,7 +103,10 @@ test('446 (sími): engin eigin skilgreining — hún kemur úr 368', () => {
 // 19.11.2026 — Agnar um efsta lag borðsins: „Ég næ ekkert að nota þetta, né collapsað það, svo mátt bara færa þetta í
 // burtu“ (Í dag), „Þetta er ekki tengt við neitt“ (VIP-línan og Merkja-og-keyra-teljarinn í núlli).
 test('efsta lag borðsins: „Í dag" er farinn, VIP og Merkja-og-keyra þegja þegar ekkert bíður', () => {
-  assert.match(T368, /const idagBordi = '';/, '„Í dag" er ekki teiknaður lengur');
+  // 07.12.2026: plássið efst ber Stjórnstöðina (553, aðeins borð Agnars) — og ekkert annað. „Í dag"-spjaldið kemur ekki þangað aftur.
+  const b = /const idagBordi = (.+);\n/.exec(T368); assert.ok(b, 'idagBordi fannst ekki í 368');
+  assert.equal(b[1], "(() => { try { return window.Stjornstod ? Stjornstod.html(n) : ''; } catch (_) { return ''; } })()", '„Í dag" er ekki teiknaður lengur, aðeins Stjórnstöð');
+  assert.match(lesa('js/patches/553-stjornstod.js'), /function html\(n\) \{\n\s*if \(n !== EIGANDI\) return '';/, 'aðrir starfsmenn fá ekkert efst');
   assert.ok(!/first\.unshift\('idag'\)/.test(T368), 'og hann er ekki settur sjálfkrafa á vinnuborðið');
   assert.match(T368, /idag:\s*\{ n: '31'/, 'einingin sjálf stendur óbreytt og má taka upp aftur');
   assert.match(lesa('js/patches/513-vip-vakt.js'), /if \(!l\.length\) return '';/);

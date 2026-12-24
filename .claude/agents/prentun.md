@@ -128,3 +128,5 @@ Og `QR.svg()` í `js/utils.js:107` er **FALSKUR QR** (hash+LCG random-fylling,
 5. Boðhlaup (Agnar 04.11.2026): keflið fellur ALDREI á jörðina. Fáirðu verk utan þíns sviðs vinnurðu það ekki þegjandi og sleppir því ekki — þú réttir það eiganda síðunnar/gagnanna (síðukort, gagnakort, Tengsl) með einni línu um hvað er beðið um og hvað þú veist þegar, og segir Agnari hver tók við. Finnist enginn eigandi tekur jarvis við og skráir gat.
 
 - **03.12.2026** — Samstillt við Charlize 03.12.2026 — 0 nýjar, 2 leiðréttar
+
+- **24.12.2026** — Átta skrár sem breyttust 03.–24.12. lesnar úr git: engin prentleið, miðastærð né raðnúmeraregla breyttist. (1) 08, 106, qrprint, scanner og newfeatures: aðeins sýnilegur texti (villan „Tókst ekki að sækja QR-safnið" var áður á ensku; leitaðu að nýja textanum). (2) `AppSettings` (85) fékk `serverRead()`: true aðeins þegar þjónninn skilaði stillingum — notaðu það, ekki `isLoaded()`, áður en prentstilling er borin saman eða send upp. (3) PDF sem fer um `htmlToPdfBase64` (176) er skjámynd, ekki prentun: `@media print` gildir ekki þar og `.no-print` er fjarlægt úr afritinu sérstaklega (21.12.).

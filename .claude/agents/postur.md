@@ -279,3 +279,5 @@ pósthólfanna, svo við sjáum þar að þessu hafi verið svarað, svona framv
 ## Lærdómur
 
 - **03.12.2026** — Samstillt við Charlize 03.12.2026 — 12 nýjar, 11 leiðréttar
+
+- **24.12.2026** — Breytingar 12.–24.12. lesnar úr git. (1) Sendingargluggarnir 29 (SV-04), 176 (SV-06) og 309 (SV-20) féllu aftur á gömlu Resend-leiðina þegar `AppMail` hafði ekki hlaðist; hún er dauð fyrir eldklar.is. Síðan 16.12. stöðvast þeir með „Ekkert var sent". Gluggarnir hafa ekki verið raunprófaðir með sendingu eftir breytinguna. (2) Skýrsla með reikningi í svari (netlify/functions/_anastasia.cjs, regla 17.12.): parið í `document_pairs` ræður; annars nákvæmlega EIN óafrituð úttektarskýrsla á sama stað og ári; annars engin. Dagsetningarnánd dugar ekki. (3) „Í dag" hjá Anastasiu = barst í dag; forgangurinn heitir „Fljótt"; tilvitnaður þráður ræður ekki flokki. (4) VIP-vaktin (513) les VIP-merkin úr sameiginlega leitarlistanum (114) og spyr töfluna aðeins vanti hann.

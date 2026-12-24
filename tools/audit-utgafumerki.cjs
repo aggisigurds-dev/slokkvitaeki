@@ -37,8 +37,10 @@ const html = fs.readFileSync(path.join(rot, 'index.html'), 'utf8');
  * Nú er hver skrifta sem index.html hleður stök (ekki `_bundle`) mæld, svo listinn getur ekki orðið
  * úreltur aftur. `build-dist.js` bunkar samliggjandi skriftur í `_bundle-N.<hash>.js` og þær bera
  * sitt eigið efnishass — þær eiga ekkert erindi hingað. */
-const STAKAR = [...new Set([...html.matchAll(/src="\/(js\/[^"?]+\.js)\?v=/g)].map((m) => m[1]))]
-  .filter((s) => !/_bundle/.test(s));
+// 24.12.2026: listinn tók ALLAR skriftur með ?v, líka þær sem lenda í búnti (13 falskar viðvaranir; þær bera efnishass).
+// Nú er hópunin úr build-dist notuð, sama fall og í audit-cache-bump, svo aðeins skriftur sem birtast stakar eru mældar.
+const { skriftur } = require('./audit-cache-bump.cjs');
+const STAKAR = [...new Set(skriftur(html).filter((s) => s.stok).map((s) => s.skra))];
 
 function merkiFyrir(skra) {
   const re = new RegExp('src="/' + skra.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\?v=([^"]+)"');

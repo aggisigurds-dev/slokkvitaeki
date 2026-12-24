@@ -97,7 +97,10 @@ try {
     if (f !== vaent) villur.push('434: lykillFyrir(' + JSON.stringify(m) + ') = ' + f + ', átti að vera ' + vaent);
   }
 } catch (e) { villur.push('434: lykillFyrir hleðst ekki (' + e.message + ')'); }
-krefst(s434, /if \(erNytt\(mk\)\) nyttMidi\(ctx, mk, mx, my, size\);/, '434: Nýtt-merki fá miðann „Nýtt · <tegund>" undir tákninu í 2D');
+// 24.12.2026: frá e176fa29 (14.12.2026) fer kallið um TeiknTakn svo 564 geti falið miðann á síma nema merkið sé valið.
+krefst(s434, /if \(erNytt\(mk\)\) \(TT && TT\.nyttMidi \? TT\.nyttMidi : nyttMidi\)\(ctx, mk, mx, my, size\);/, '434: Nýtt-merki fá miðann „Nýtt · <tegund>" undir tákninu í 2D');
+krefst(s434, /window\.TeiknTakn = \{[^}]*\bnyttMidi\b/, '434: TeiknTakn verður að bera nyttMidi (564 vefur það)');
+krefst(les('js/patches/564-teikning-simasyn.js'), /if \(isSimiModal\(\)\) \{[\s\S]{0,320}?if \(sel !== m\) return;\s*\}\s*return origMidi\.call\(this, ctx, m, mx, my, s\);/, '564: miðinn má aðeins hverfa á síma þegar merkið er óvalið, annars teiknast hann');
 krefst(s434, /const texti = 'Nýtt · ' \+ \(m\.tegund \|\| 'tæki'\);/, '434: miðinn er „Nýtt · <tegund>"');
 
 // ── 5. 383 undirbua ──────────────────────────────────────────────────────────────────────────────────────────────
