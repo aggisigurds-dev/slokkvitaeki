@@ -132,7 +132,7 @@ function heimsokn(o = {}) {
   const kallad = [];
   const gogn = Object.assign({ fyrirtaeki: { kennitala: '0101010190', customer_base_id: 3 }, customer_documents: [] }, o.gogn || {});
   const sb = { from: (t) => {
-    const k = { select: () => k, eq: () => k, limit: () => k, maybeSingle: () => k, then: (res) => Promise.resolve({ data: gogn[t], error: null }).then(res) };
+    const k = { select: () => k, eq: () => k, or: () => k, limit: () => k, maybeSingle: () => k, then: (res) => Promise.resolve({ data: gogn[t], error: null }).then(res) };
     return k;
   } };
   const win = {

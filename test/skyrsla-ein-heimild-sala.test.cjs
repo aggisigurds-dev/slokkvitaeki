@@ -92,6 +92,7 @@ function net(st) {
     if (url.includes('/rest/v1/solur') && m === 'PATCH') return svar(200, [{ id: st.sala.id }]);
     if (url.includes('/rest/v1/solur')) return svar(200, []);
     if (url.includes('/rest/v1/app_settings')) return svar(200, [{ settings: { company_attachments: { 9: st.vidhengi } } }]);
+    if (url.includes('/rest/v1/customer_documents') && st.grunnur) return st.grunnur.sbGet(url.split('/rest/v1/')[1]);   // síað í alvöru
     if (url.includes('/rest/v1/customer_documents')) return svar(200, st.skjol || []);
     if (url.includes('/rest/v1/arsskodun_report_facts')) return svar(200, st.facts ? [st.facts] : []);
     if (url.includes('/storage/v1/object/samningar/')) return st.storageVilla ? svar(400, 'ekki til') : svar(200, '', Buffer.from('%PDF-gervi'));
@@ -190,6 +191,20 @@ test('payday-push: skjalaröð ársins (customer_documents) án viðhengis fer u
     notes: 'Gamla félagið - Gervigata 1 - ' + KT_A + ' - ' + ar + ' - október - úttektarskýrsla - #9.pdf' };
   const r = await keyra({ sala: sala(), vidhengi: [], skjol: [skjal] }, { dry: true });
   assert.strictEqual(r.res.statusCode, 409, JSON.stringify(r.j)); assert.strictEqual(r.j.gate, 'skyrsla_stemmir');
+});
+// 24.12.2026 (verk 00ac7e87): röð merkt tvítak vísar oft á skýrslu annars staðar — hún má ekki fylgja kröfu.
+test('payday-push: skjalaröð merkt tvítak er aldrei valin — gild röð ársins ræður, annars engin', async () => {
+  const { bua } = require('./_fake-postgrest.cjs');
+  const rod = (id, manudur, o) => Object.assign({ id, fyrirtaeki_id: 9, year: +ar, doc_type: 'uttektarskyrsla', is_duplicate: false, storage_path: 'samningar/company_attachments/9/' + id + '_x.pdf',
+    doc_date: ar + '-0' + manudur + '-07', created_at: ar + '-0' + manudur + '-07T10:00:00+00:00', notes: 'Nýja félagið ehf - Gervigata 1 - ' + KT_B + ' - ' + ar + ' - mars - úttektarskýrsla - #9.pdf' }, o || {});
+  const tvitak = rod(2, 5, { is_duplicate: true, dup_of: 77, notes: 'Gamla félagið - Gervigata 1 - ' + KT_A + ' - ' + ar + ' - maí - úttektarskýrsla - #8.pdf' });
+  const b = await keyra({ sala: sala(), vidhengi: [], grunnur: bua({ customer_documents: [tvitak, rod(1, 3)] }) }, { dry: true });
+  assert.strictEqual(b.res.statusCode, 200, JSON.stringify(b.j));
+  assert.ok(b.nidurhal.length >= 1 && b.nidurhal.every((u) => u.includes('/9/1_x.pdf')), 'sótt: ' + b.nidurhal.join(' | '));
+  const e = await keyra({ sala: sala(), vidhengi: [], grunnur: bua({ customer_documents: [tvitak] }) }, { skyrsla_athugun: true });
+  assert.strictEqual(e.res.statusCode, 200, JSON.stringify(e.j));
+  assert.deepStrictEqual(e.j.skyrsla.misraemi.map((m) => m.svid), ['engin']);
+  assert.strictEqual(e.payday.length, 0);
 });
 
 // ── 3. 516 SkyrslaSolu í hermdum vafra ───────────────────────────────────────────────────────────

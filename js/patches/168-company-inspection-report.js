@@ -694,9 +694,12 @@
                   if (_n <= _rm && _n >= _rm - 11) rec.skodun_ar_man = _y + '-' + String(_mi).padStart(2, '0');
                 }
               } catch (_) { /* skoðunarmánuður er bónus — vistunin má aldrei stranda á honum */ }
+              // 24.12.2026 (verk 00ac7e87, skjal 583): röð merkt tvítak var valin og yfirskrifuð, og skýrslan sat áfram falin sem tvítak.
+              // Aðeins GILD röð er uppfærð, sú nýjasta (sama röð og payday-push festir við kröfu). Engin gild → ný röð.
               const ex = await sb.from('customer_documents')
                 .select('id').eq('fyrirtaeki_id', co.id).eq('year', +ar)
-                .eq('doc_type', 'uttektarskyrsla').limit(1);
+                .eq('doc_type', 'uttektarskyrsla').or('is_duplicate.is.null,is_duplicate.eq.false')
+                .order('created_at', { ascending: false }).limit(1);
               if (ex && ex.error) throw ex.error;
               // Viðbótarskýrsla: dagsetning skýrslunnar (skoðunardagurinn) breytist ekki við endurgerð, og tækjatalan sem handverkfæri
               // skráðu (skyrsla_taeki_alls, notuð í Gátt) er úrelt — null svo Gátt fallist á facts.

@@ -58,7 +58,7 @@ const inn = (ids) => 'in.(' + [...new Set(ids.filter((x) => x != null))].join(',
     get('fyrirtaeki?select=id,nafn,kennitala,skyrsla_med_krofu&id=' + inn(coIds)),
     get('customers_base?select=id,nafn,kennitala&id=' + inn(baseIds)),
     get('arsskodun_report_facts?select=fyrirtaeki_id,total_devices,report_year,parsed_at&fyrirtaeki_id=' + inn(coIds)),
-    get('customer_documents?select=fyrirtaeki_id,notes,year,doc_date,storage_path,created_at&doc_type=in.(uttektarskyrsla,uttektarsk%C3%BDrsla)&storage_path=not.is.null&fyrirtaeki_id=' + inn(coIds) + '&order=created_at.desc'),
+    get('customer_documents?select=fyrirtaeki_id,notes,year,doc_date,storage_path,created_at&doc_type=in.(uttektarskyrsla,uttektarsk%C3%BDrsla)&storage_path=not.is.null&or=(is_duplicate.is.null,is_duplicate.eq.false)&fyrirtaeki_id=' + inn(coIds) + '&order=created_at.desc'),
   ]);
   const S = new Map(stadir.map((r) => [String(r.id), r])), B = new Map(greidendur.map((r) => [String(r.id), r]));
 
