@@ -168,7 +168,7 @@ const VERDIR = [
   { k: 'redder-bridge', l: 'Redder', gult: 45, rautt: 75 },            // á 30 mín fresti
   { k: 'timavera-pull', l: 'Tímavera', gult: 130, rautt: 190 },        // á 2 klst fresti
   { k: 'payday-sync-cron', l: 'Payday', gult: 26 * 60, rautt: 29 * 60 },   // 10:00 og 15:00
-  { k: 'storage-backup', l: 'Afrit', gult: 26 * 60, rautt: 29 * 60 },      // einu sinni á sólarhring
+  { k: 'storage-backup', l: 'Afrit', gult: 26 * 60, rautt: 29 * 60 },      // þrisvar á nóttu
 ];
 async function saekjaVerdi(stadaFl) {
   const [runs, net, velar] = await Promise.all([
@@ -181,7 +181,7 @@ async function saekjaVerdi(stadaFl) {
   // Sama verk getur keyrt á fleiri en einni vél (luna-bridge: skrifstofa + önnur). Ljósið ræðst af NÝJUSTU HEPPNUÐU
   // keyrslunni (er verkið unnið?), og villa í nýjustu keyrslunni — t.d. frá hinni vélinni — gerir það gult með skýringu.
   // (Raunprófun 10.11.2026: „Póstinnsog“ var rautt þótt póstur skilaði sér, því DESKTOP-M5FO3I6 skilar villu í hverri keyrslu.)
-  const erOk = (r) => /^(ok|success)$/i.test(String(r.status || ''));
+  const erOk = (r) => /^(ok|success|warn(ing)?)$/i.test(String(r.status || ''));   // warn = gekk en eitthvað bíður: gult, ekki rautt
   VERDIR.forEach((v) => {
     const allar = runs.filter((r) => r.job_name === v.k);
     if (!allar.length) { ut.push({ l: v.l, ljos: 'rautt', t: 'engin keyrsla síðustu 30 klst' }); return; }
@@ -191,8 +191,9 @@ async function saekjaVerdi(stadaFl) {
     const villa = bilud ? ' · keyrsla á ' + String(bilud.source || '?').replace(/^.*:/, '') + ' fyrir ' + aldur(bilud.started_at) + ' mín skilaði ' + bilud.status + ': ' + hreinn(bilud.detail, 160) : '';
     if (!sidOk) { ut.push({ l: v.l, ljos: 'rautt', at: sid.started_at, t: 'engin heppnuð keyrsla síðustu 30 klst' + villa }); return; }
     const a = aldur(sidOk.started_at);
-    ut.push({ l: v.l, ljos: a > v.rautt ? 'rautt' : (a > v.gult || villa) ? 'gult' : 'graent', at: sidOk.started_at,
-      t: 'síðast í lagi fyrir ' + a + ' mín' + (sidOk.source ? ' (' + String(sidOk.source).replace(/^.*:/, '') + ')' : '') + villa });
+    const varad = /^warn/i.test(String(sidOk.status)) ? ' · ' + hreinn(sidOk.detail, 160) : '';
+    ut.push({ l: v.l, ljos: a > v.rautt ? 'rautt' : (a > v.gult || villa || varad) ? 'gult' : 'graent', at: sidOk.started_at,
+      t: 'síðast í lagi fyrir ' + a + ' mín' + (sidOk.source ? ' (' + String(sidOk.source).replace(/^.*:/, '') + ')' : '') + varad + villa });
   });
   if (net.length) {
     const kid = net[0].keyrsla_id, sidasta = net.filter((r) => r.keyrsla_id === kid);
