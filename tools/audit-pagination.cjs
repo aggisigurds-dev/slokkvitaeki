@@ -103,25 +103,43 @@ const SUPA = 'https://osfdzskyvisifcwyjkuk.supabase.co';
 const KEY = 'sb_publishable_YVpznM5EK01qOdevQwOcIg_rMjTkT7f';
 const NALAEGD = 700;
 
+// ── 24.12.2026 — LÉTT TALNING ────────────────────────────────────────────────
+// Áður: count=exact á ALLAR 151 töflur og sýnir, allar í einu, í hverri keyrslu. Nú:
+//   • Aðeins töflur sem eiga ópagaða fyrirspurn eru taldar; hinar geta ekki breytt niðurstöðunni.
+//   • count=estimated: PostgREST telur nákvæmlega upp að þakinu (1000) og notar áætlun skipuleggjandans þar fyrir ofan.
+//     Talan er því nákvæm einmitt þar sem hún skiptir máli, og limit=0 sækir engar raðir.
+//   • Mest 3 í einu, niðurstaðan geymd í sólarhring utan git (_lettsokn.cjs). `--ferskt` telur upp á nýtt.
+//   • Sýnir (v_…) eru ALDREI taldar: talning á sýn reiknar hana alla. Sjá SYNIR hér að neðan.
+const { samhlida, geymsla } = require('./_lettsokn.cjs');
 async function teljaRadir(toflur) {
-  const ut = {};
-  await Promise.all(toflur.map(async (t) => {
+  const ut = {}, g = geymsla('radafjoldi');
+  let sott = 0;
+  await samhlida(toflur, async (t) => {
+    const n0 = g.lesa(t);
+    if (n0 !== undefined) { ut[t] = n0; return; }
     try {
-      const c = new AbortController();
-      const tm = setTimeout(() => c.abort(), 8000);
-      const r = await fetch(`${SUPA}/rest/v1/${t}?select=*`, {
+      const r = await fetch(`${SUPA}/rest/v1/${t}?select=*&limit=0`, {
         method: 'HEAD',
-        headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, Prefer: 'count=exact', Range: '0-0' },
-        signal: c.signal,
+        headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, Prefer: 'count=estimated' },
+        signal: AbortSignal.timeout(8000),
       });
-      clearTimeout(tm);
-      const cr = r.headers.get('content-range') || '';
-      const n = parseInt(String(cr).split('/')[1], 10);
-      if (Number.isFinite(n)) ut[t] = n;
-    } catch (_) { /* taflan gæti verið view eða lokuð — sleppum henni */ }
-  }));
+      const n = r.ok ? parseInt(String(r.headers.get('content-range') || '').split('/')[1], 10) : NaN;
+      if (Number.isFinite(n)) { ut[t] = n; sott++; g.setja(t, n); }
+    } catch (_) { /* ótalin tafla: sagt frá því að neðan */ }
+  });
+  // Óinnskráð keyrsla les 0 raðir úr læstum töflum (RLS). Það er ekki mæling: ekkert er þá notað né geymt.
+  if (sott && Object.values(ut).every((n) => n === 0)) return {};
+  if (sott) g.vista();
   return ut;
 }
+
+/* SÝNIR sem kóðinn les án blaðsíðuflettingar, hver mæld einu sinni. Sýn sem er ekki hér er vöktuð eins og hún væri yfir
+ * þakinu: ný ópöguð sýnarfyrirspurn er því rauð þar til hún er blaðsíðuflett eða mæld og skráð með dagsetningu. */
+const SYNIR = {
+  // Mælt 24.12.2026, ein talning á hverja:
+  v_krofu_forskodun: 25, v_bakendi_missing_kt: 141, v_bakendi_rf_docs: 17, v_vorur_selt: 80,
+  v_taeki_tegundir: 24, v_bgr_yfirlit: 156, v_gleymt_ad_rukka_uttekt: 1,
+};
 
 const root = process.argv[2] || 'js';
 const files = [];
@@ -142,18 +160,26 @@ for (const f of files) {
 }
 
 (async () => {
-const taldar = await teljaRadir([...oll]);
+const erSyn = (t) => /^v_/.test(t);
+const allar = opagadar();   // allar ópagaðar fyrirspurnir, óháð stærð töflu
+const vafi = [...new Set(allar.map((h) => h.tbl))].filter((t) => !erSyn(t) && !BIG.includes(t));
+const taldar = await teljaRadir(vafi);
 const maeltOk = Object.keys(taldar).length > 0;
 const NALAEGAR = Object.entries(taldar).filter(([, n]) => n >= NALAEGD).map(([t]) => t);
-const VAKTADAR = [...new Set(BIG.concat(NALAEGAR))];
+const VAKTADAR = [...new Set(BIG.concat(NALAEGAR, [...oll].filter((t) => erSyn(t) && !(SYNIR[t] < NALAEGD))))];
 if (maeltOk) {
   const nyjar = NALAEGAR.filter((t) => !BIG.includes(t));
-  console.log('   mælt: ' + Object.keys(taldar).length + ' töflur · ' + VAKTADAR.length + ' vaktaðar (>=' + NALAEGD + ' raðir eða á föstum lista)' +
+  const otaldar = vafi.filter((t) => !(t in taldar));
+  if (otaldar.length) console.log('   (ótaldar, svöruðu ekki: ' + otaldar.join(', ') + ')');
+  console.log('   mælt: ' + Object.keys(taldar).length + ' töflur með ópagaða fyrirspurn · ' + VAKTADAR.length + ' vaktaðar (>=' + NALAEGD + ' raðir eða á föstum lista)' +
     (nyjar.length ? ' · NÝJAR NÁLÆGT ÞAKINU: ' + nyjar.map((t) => t + ' ' + taldar[t]).join(', ') : ''));
 } else {
   console.log('   ⚠ raðatalning brást (ekkert net?) — fell á fasta listann, ' + BIG.length + ' töflur.');
 }
 
+const risky = allar.filter((h) => VAKTADAR.includes(h.tbl));
+
+function opagadar() {
 const risky = [];
 for (const f of files) {
   const src = fs.readFileSync(f, 'utf8');
@@ -161,9 +187,9 @@ for (const f of files) {
   let m;
   while ((m = re.exec(src))) {
     const tbl = m[1];
-    if (!VAKTADAR.includes(tbl)) continue;
     // Horfum líka aðeins AFTUR fyrir — fyrirspurnin gæti verið vafin í fetchAll(...)
     const pre = src.slice(Math.max(0, m.index - 120), m.index);
+    if (/\.storage\s*$/.test(pre)) continue;   // .storage.from(…) er geymslufata, ekki tafla
     // 14.09.2026: segmentið endar líka við næsta .from( — fyrirspurnir í sama Promise.all-fylki
     // földu hver aðra (.range/.in í SEINNI fyrirspurn lét þá fyrri líta út fyrir að vera afmörkuð).
     let seg = src.slice(m.index, m.index + 700).split(/;\s*\n/)[0];
@@ -184,6 +210,9 @@ for (const f of files) {
     risky.push({ file: f.split(path.sep).join('/'), line: src.slice(0, m.index).split('\n').length,
                  tbl, seg: seg.replace(/\s+/g, ' ').slice(0, 140) });
   }
+}
+
+return risky;
 }
 
 /* ── FASTUR GLUGGI STÆRRI EN ÞAKIÐ ───────────────────────────────────────────
@@ -262,7 +291,7 @@ if (ofstor.length) {
   console.log('\nPostgREST sker í 1000 og segir EKKI frá — hvorki við .range() né .limit(). Blaðsíðuflettu í staðinn:');
   console.log('    DB.fetchAll((from, to) => <fyrirspurn>.order(<einkvæmur dálkur>).range(from, to))');
   console.log('RED: fastur gluggi eða .limit() yfir 1000 er alltaf rangur — engin grunnlína á þessari reglu.');
-  process.exit(1);
+  process.exitCode = 1; return;
 }
 
 // BASELINE 0 frá 10.09.2026. Stóð á 4 frá 20.08 og þaggaði fjórar þekktar
@@ -289,15 +318,15 @@ if (ofstor.length) {
 const BASELINE = 20;
 if (!risky.length) {
   console.log('✅ audit-pagination: ekkert grunsamlegt (' + files.length + ' skrár skoðaðar).');
-  process.exit(0);
+  process.exitCode = 0; return;
 }
 console.log((risky.length > BASELINE ? '❌' : '⚠️ ') + ' audit-pagination: ' + risky.length + ' fyrirspurn(ir) gætu lent á 1000-raða þakinu:\n');
 risky.forEach(h => console.log('  ' + h.tbl.padEnd(20) + h.file + ':' + h.line + '\n      ' + h.seg + '\n'));
 console.log('Lagfæring:  DB.fetchAll((from, to) => <fyrirspurn>.range(from, to))');
 if (risky.length > BASELINE) {
   console.log('RED: ' + risky.length + ' > baseline ' + BASELINE + ' — NÝ ópöguð fyrirspurn bættist við. Lagaðu hana (eða ALLOW ef örugglega <1000).');
-  process.exit(1);
+  process.exitCode = 1; return;
 }
 console.log('OK — ' + risky.length + ' þekktar (<= baseline ' + BASELINE + '); engin NÝ ópöguð fyrirspurn.');
-process.exit(0);
-})().catch((e) => { console.log('RED: audit-pagination féll — ' + (e && e.message || e)); process.exit(1); });
+process.exitCode = 0; return;
+})().catch((e) => { console.log('RED: audit-pagination féll — ' + (e && e.message || e)); process.exitCode = 1; });
