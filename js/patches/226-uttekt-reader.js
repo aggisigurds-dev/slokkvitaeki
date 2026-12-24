@@ -84,9 +84,11 @@
     return '<div class="rdr-srcbar">📌 '+lab+': '+link+when+'</div>';
   }
 
+  // 24.12.2026: tegund/stærð eins og „+ Bæta við tæki" (73) skrifar þær — 'CO₂', 'ABC Duft', '6 L' — svo tæki úr
+  // reikningi/skýrslu passi við verðlistann og tækjalistann (áður 'CO2' / 'Duft' / '6 ltr').
   var CATMAP = {
-    lettvatn:['Léttvatn','6 ltr'], duft2:['Duft','2 kg'], duft6:['Duft','6 kg'],
-    co2_2:['CO2','2 kg'], co2_5:['CO2','5 kg'], slanga:['Brunaslanga',''],
+    lettvatn:['Léttvatn','6 L'], duft2:['ABC Duft','2 kg'], duft6:['ABC Duft','6 kg'],
+    co2_2:['CO₂','2 kg'], co2_5:['CO₂','5 kg'], slanga:['Brunaslanga',''],
     teppi:['Eldvarnateppi',''], reyk:['Reykskynjari','']
   };
 
@@ -208,10 +210,46 @@
   //                sjálfkrafa; notandi verður að staðfesta rétta starfsstöð.
   //   • Reikningar án customer_id lenda í `own` AÐEINS ef kt er ekki
   //     rekstrarfélag; annars fara þeir í `sibling` (óviss).
+  //   • 24.12.2026 (Verkefnalisti e91cb4d9, „Innvoicið ræður“): Stólpa-reikningar (jan.–maí 2026, t.d. R-108114)
+  //     eru EKKI í solur — línur þeirra eru lesnar af PDF-inu í reikningslinur (lykill reikningslestur.reikningur_nr).
+  //     Þeir bætast í `own` AÐEINS ef reikningslestur.fyrirtaeki_id === co.id eða reikningsskjal ÞESSA staðar
+  //     (customer_documents.fyrirtaeki_id) vísar á þá — aldrei á kt. Sama númer í solur ræður (nýrri heimild).
+  async function fetchStolpiInvoices(co){
+    var sb=SB(); if(!sb||!co||co.id==null) return [];
+    try{
+      var dr=await sb.from('customer_documents').select('id').eq('fyrirtaeki_id', co.id).eq('doc_type','reikningur');
+      var docIds=(dr.data||[]).map(function(x){ return x.id; });
+      var lq=sb.from('reikningslestur').select('reikningur_nr,dags,ar,kredit');
+      lq = docIds.length ? lq.or('fyrirtaeki_id.eq.'+co.id+',doc_id.in.('+docIds.join(',')+')') : lq.eq('fyrirtaeki_id', co.id);
+      var lr=await lq;
+      var lestur=(lr.data||[]).filter(function(l){ return l && l.reikningur_nr && !l.kredit; });
+      if(!lestur.length) return [];
+      var nrs=lestur.map(function(l){ return l.reikningur_nr; });
+      var rr=await sb.from('reikningslinur').select('reikningur_nr,lysing,magn').in('reikningur_nr', nrs).gt('magn', 0);
+      var eftirNr={}; (rr.data||[]).forEach(function(l){ (eftirNr[l.reikningur_nr]=eftirNr[l.reikningur_nr]||[]).push(l); });
+      var out=[], seen={};
+      lestur.forEach(function(l){
+        if(seen[l.reikningur_nr]) return; seen[l.reikningur_nr]=1;
+        var counts={};
+        (eftirNr[l.reikningur_nr]||[]).forEach(function(x){ var c=descToCat(x.lysing); if(!c) return; var n=Math.round(Number(String(x.magn).replace(',','.'))||0); if(n>0) counts[c]=(counts[c]||0)+n; });
+        var date=l.dags||((l.ar||'')+'-01-01');
+        var year=new Date(date).getFullYear()||(+l.ar)||new Date().getFullYear();
+        var lines=Object.keys(counts).map(function(k){ return { category:k, cnt:counts[k], year:year }; });
+        if(lines.length) out.push({ lines:lines, num:l.reikningur_nr, date:date, year:year });
+      });
+      return out;
+    }catch(e){ return []; }
+  }
   async function fetchInvoices(co, sibsPre){
     var sb=SB(); if(!sb||!co) return { own:[], siblings:[], multiloc:false };
     var d=String(co.kennitala||'').replace(/\D/g,'');
-    if(d.length!==10) return { own:[], siblings:[], multiloc:false };
+    var stolpi=await fetchStolpiInvoices(co);
+    function medStolpa(own){
+      var til={}; own.forEach(function(iv){ til[digits(iv.num)]=1; });
+      return own.concat(stolpi.filter(function(iv){ return !til[digits(iv.num)]; }))
+        .sort(function(a,b){ return (Date.parse(b.date)||0)-(Date.parse(a.date)||0); });
+    }
+    if(d.length!==10) return { own:medStolpa([]).slice(0,12), siblings:[], multiloc:false };
     var dashed=d.slice(0,6)+'-'+d.slice(6);
     var sibs=sibsPre || await siblingLocations(co);
     var multiloc=sibs.length>0;
@@ -231,8 +269,8 @@
         iv.owner_id=cid;
         siblings.push(iv);
       });
-      return { own:own.slice(0,12), siblings:siblings.slice(0,12), multiloc:multiloc };
-    }catch(e){ return { own:[], siblings:[], multiloc:multiloc }; }
+      return { own:medStolpa(own).slice(0,12), siblings:siblings.slice(0,12), multiloc:multiloc };
+    }catch(e){ return { own:medStolpa([]).slice(0,12), siblings:[], multiloc:multiloc }; }
   }
 
   async function createFromLines(coId, nafn, lines, source){
@@ -257,14 +295,16 @@
     });
     var have={}; existing.forEach(function(u){ var c=catOf(u); if(c) have[c]=(have[c]||0)+1; });
     var rows=[], used={}, summary=[];
+    var heimild=(source&&/^Reikningur/i.test(source.name||''))?'reikningur':'skýrsla';
     lines.forEach(function(l){
       var m=CATMAP[l.category]; var n=parseInt(l.cnt,10)||0; if(!m||n<=0) return;
       var existN=have[l.category]||0;
       var add=Math.max(0, n-existN);
       var label=m[0]+(m[1]?' '+m[1]:'');
-      summary.push('• '+label+': skýrsla '+n+' · skráð '+existN+' → '+(add>0?('bæti við '+add):'fullt ✓'));
+      // Fleiri skráð en heimildin segir: ekkert eytt, en sagt frá svo hægt sé að taka umframtækin úr handvirkt.
+      summary.push('• '+label+': '+heimild+' '+n+' · skráð '+existN+' → '+(add>0?('bæti við '+add):(existN>n?('⚠ '+(existN-n)+' umfram — ekkert eytt'):'fullt ✓')));
       for(var i=0;i<add;i++){ var s; do{ s=tmpSerial(); }while(used[s]); used[s]=1;
-        var _r={ serial:s, type:m[0], size:m[1], client:nafn, location:'',
+        var _r={ serial:s, type:m[0], size:m[1]||null, client:nafn, location:'',
           last_insp:lastInsp, next_insp:nextInsp, status:'active', pressure:14 };
         // Án fyrirtaeki_id verður tækið draugur — sjá 73-bulk-add-units.
         if(_fidNum!=null){
@@ -278,8 +318,8 @@
     // Remember which report this came from (proof), even if nothing new is added.
     var src = Object.assign({ name:'Skýrsla '+y, year:y, ts:Date.now() }, source||{});
     try{ await saveSource(coId, src); }catch(_){}
-    if(!rows.length){ alert('✓ Öll tæki úr skýrslu '+y+' eru þegar skráð — ekkert bætt við.\n\n'+summary.join('\n')); try{ if(window.Companies&&Companies.openDetail) Companies.openDetail(coId); }catch(_){} return; }
-    if(!confirm('Skýrsla '+y+' — samræmt við skráð tæki hjá „'+nafn+'":\n\n'+summary.join('\n')+'\n\nBæta '+rows.length+' tækjum við sem vantar? (TMP-númer, uppfært við fyrstu skoðun)')) return;
+    if(!rows.length){ alert('✓ Öll tæki úr '+src.name+' ('+y+') eru þegar skráð — ekkert bætt við.\n\n'+summary.join('\n')); try{ if(window.Companies&&Companies.openDetail) Companies.openDetail(coId); }catch(_){} return; }
+    if(!confirm(src.name+' ('+y+') — samræmt við skráð tæki hjá „'+nafn+'":\n\n'+summary.join('\n')+'\n\nBæta '+rows.length+' tækjum við sem vantar? (TMP-númer, uppfært við fyrstu skoðun)')) return;
     try{
       var r=await sb.from('uttaeki').insert(rows).select();
       if(r.error) throw r.error;
@@ -287,7 +327,7 @@
       try{ if(window.UttektTaeki&&UttektTaeki.rerender) UttektTaeki.rerender(coId); }catch(_){}
       try{ if(window.recomputeCompanyTotalCost) recomputeCompanyTotalCost(); }catch(_){}
       try{ if(window.Companies&&Companies.openDetail) Companies.openDetail(coId); }catch(_){}
-      alert('✓ ' + rows.length + ' tæki bætt við úr skýrslu ' + y + '.');
+      alert('✓ ' + rows.length + ' tæki bætt við úr ' + src.name + ' (' + y + ').');
     }catch(e){ alert('Villa: ' + (e.message||e)); }
   }
 
@@ -705,5 +745,7 @@
     ].join('\n');
     var st=document.createElement('style'); st.id='uttekt-reader-css'; st.textContent=css; document.head.appendChild(st);
   }
+  // 24.12.2026: „+ Bæta við tæki" (73) býður samræmingu úr reikningi staðarins þótt kassinn hér sé falinn.
+  window.UttektReader = { fetchInvoices: fetchInvoices, invSummary: invSummary, invOptLabel: invOptLabel, createFromLines: createFromLines, getCo: getCo };
   console.log('[patch-226] úttektarskýrslu-reader box installed');
 })();
