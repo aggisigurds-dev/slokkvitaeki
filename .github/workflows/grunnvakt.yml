@@ -2,7 +2,8 @@ name: Grunnvaktin
 
 # 24.12.2026: gagnagrunnurinn lá niðri í um tvær mínútur aðfaranótt 24.12 og enginn fékk að vita það. Heilsupósturinn les Gmail-lykilinn úr
 # sama grunni og þegir þegar grunnurinn er niðri. Þessi vakt keyrir utan beggja kerfa; falli hún sendir GitHub eigandanum póst.
-# GitHub keyrir áætlanir með töf (oft 10–30 mín), svo örstutt útfall getur sloppið. Slökkva: Actions → Grunnvaktin → Disable workflow.
+# VARALEIÐ: GitHub keyrir áætlanir þessa repós seint (mælt 18.–23.12: 5 til 9 klst. töf). Aðalvaktin er Netlify-fallið grunnvakt-cron;
+# þessi nær því þegar Netlify er sjálft niðri. Slökkva: Actions → Grunnvaktin → Disable workflow.
 on:
   schedule:
     - cron: '7,22,37,52 * * * *'
