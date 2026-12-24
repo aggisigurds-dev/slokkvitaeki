@@ -600,7 +600,7 @@
     container.innerHTML = html;
     // flettari: sýna virka dálkinn í síma-ham (CSS felur hinn eftir data-shtab)
     try {
-      const _tab = (Workshop.shTab === 'sh') ? 'sh' : 'verk';
+      const _tab = (Workshop.lesaShTab ? Workshop.lesaShTab() : Workshop.shTab) === 'sh' ? 'sh' : 'verk';
       container.dataset.shtab = _tab;
       container.querySelectorAll('.bw-shtab').forEach(b => b.classList.toggle('on', b.getAttribute('data-shtab-btn') === _tab));
     } catch (_) {}
@@ -1428,15 +1428,19 @@
 
     Workshop.expandedCos = Workshop.expandedCos || {};
     Workshop.render = preserveColScroll('view-workshop', workshopRender);
-    // Samningshafar-flettari (08.12.2026): hvaða dálkur er sýndur í síma-ham. Tímabundin útlitsstaða
-    // eins vafra (opinn flipi) → localStorage er leyfilegt (SAMSTILLT-reglan undanskilur „opinn flipi").
-    if (Workshop.shTab == null) {
-      try { Workshop.shTab = localStorage.getItem('slokk_workshop_shtab') === 'sh' ? 'sh' : 'verk'; } catch (_) { Workshop.shTab = 'verk'; }
-    }
+    // Samningshafar-flettari (08.12.2026): hvaða dálkur er sýndur í síma-ham. 24.12.2026 (regla Agnars 15.10.): valið býr í
+    // Vidmot (472) — eins á öllum vélum. Lesið við teikningu, því 472 hleðst á eftir þessari skrá. Gamli lykillinn er aðeins upphafsgildi.
+    const SHTAB_VAL = 'verkrod.dalkur';
+    Workshop.lesaShTab = function () {
+      if (Workshop.shTab) return Workshop.shTab;              // valið í þessari lotu
+      let gamalt = 'verk';
+      try { if (localStorage.getItem('slokk_workshop_shtab') === 'sh') gamalt = 'sh'; } catch (_) {}
+      try { return (window.Vidmot ? Vidmot.lesa(SHTAB_VAL, gamalt) : gamalt) === 'sh' ? 'sh' : 'verk'; } catch (_) { return gamalt; }
+    };
     Workshop.setShTab = function (tab) {
       tab = (tab === 'sh') ? 'sh' : 'verk';
+      try { if (window.Vidmot && Workshop.lesaShTab() !== tab) Vidmot.setja(SHTAB_VAL, tab); } catch (_) {}
       Workshop.shTab = tab;
-      try { localStorage.setItem('slokk_workshop_shtab', tab); } catch (_) {}
       const c = document.getElementById('view-workshop');
       if (!c) return;
       c.dataset.shtab = tab;                                  // CSS skiptir dálkunum — engin endurteikning

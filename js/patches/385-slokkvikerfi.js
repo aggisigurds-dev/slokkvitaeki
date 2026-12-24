@@ -55,10 +55,15 @@
   } } catch (_) {}
 
   const state = Object.assign({ stada: 'allt', man: 0, leit: '', postnr: '', felaUr: FLOKKUR.felaSjalfgefid !== false, sort: 'man', dir: 1 }, lesaSiu());
-  // Geymum aðeins beinlínis valin þétt spjöld á þessu tæki, fyrir hvern flokk.
-  // Tafla og venjuleg spjöld fylgja áfram sjálfgefnu útliti við endurhleðslu.
+  // Geymum aðeins beinlínis valin þétt spjöld, fyrir hvern flokk. Tafla og venjuleg spjöld fylgja áfram sjálfgefnu útliti við endurhleðslu.
+  // 24.12.2026 (regla Agnars 15.10.): valið býr í Vidmot (472) — eins á öllum vélum. Það er lesið við teikningu, ekki við hleðslu: stillingar
+  // þjónsins eru ekki komnar þá. Gamli lykillinn í vafranum er aðeins lesinn sem upphafsgildi.
   delete state.utlit;
-  try { if (localStorage.getItem(THETT_VAL) === '1') state.utlit = 'thett'; } catch (_) {}
+  function thettValid() {
+    let gamalt = false;
+    try { gamalt = localStorage.getItem(THETT_VAL) === '1'; } catch (_) {}
+    try { return window.Vidmot ? Vidmot.lesa(THETT_VAL, gamalt) === true : gamalt; } catch (_) { return gamalt; }
+  }
   let _rows = null, _loading = false, _villa = '';
   // Prófunarfélögin: 1404 „Test fyrirtæki" (fastur prófari lotnanna) og 1988 „PRÓFUN B - NewEmpire ehf." (03.12.2026).
   const PROF_FID = [1404, 1988];
@@ -72,7 +77,7 @@
   // Agnar 21.09 (S26 í appinu): „myndi bara vilja ef ég zooma þá sæi ég meira af töflunni" — taflan er því
   // sjálfgefin, líka í app-ham (þar er html[data-viewmode] alltaf 'mobile', svo hann má ekki ráða). Spjöld aðeins
   // þegar glugginn er í raun mjór (≤ 900 px útlitsbreidd) eða þegar þau eru valin með rofanum.
-  function utlit() { return UTLIT.some(([key]) => key === state.utlit) ? state.utlit : ((window.innerWidth || 1200) <= 900 ? 'spjold' : 'tafla'); }
+  function utlit() { return UTLIT.some(([key]) => key === state.utlit) ? state.utlit : thettValid() ? 'thett' : ((window.innerWidth || 1200) <= 900 ? 'spjold' : 'tafla'); }
   function lesaSiu() { try { const s = window.Vidmot ? Vidmot.lesa(V_SIA, null) : null; return (s && typeof s === 'object' && !Array.isArray(s)) ? s : {}; } catch (_) { return {}; } }
   // Aðeins úr smell-/change-hlustara. Alltaf allir sex reitirnir — hluturinn sameinast á þjóninum (deepMerge).
   function vistaSiu() { try { if (window.Vidmot) Vidmot.setja(V_SIA, { stada: state.stada, man: state.man, postnr: state.postnr, felaUr: state.felaUr, sort: state.sort, dir: state.dir }); } catch (_) {} }
@@ -608,10 +613,7 @@
       const ub = t.closest('[data-utlit]');
       if (ub) {
         state.utlit = ub.dataset.utlit;
-        try {
-          if (state.utlit === 'thett') localStorage.setItem(THETT_VAL, '1');
-          else localStorage.removeItem(THETT_VAL);
-        } catch (_) {}
+        try { if (window.Vidmot && thettValid() !== (state.utlit === 'thett')) Vidmot.setja(THETT_VAL, state.utlit === 'thett'); } catch (_) {}
         return render();
       }
       if (t.id === '_sk-nytt') return nyttKerfi();
