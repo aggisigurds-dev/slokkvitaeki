@@ -347,6 +347,18 @@ test('26 kredit: sé fyrri nótan notuð og krafan enn í Payday er spurt um aft
   const b = kredit([m, nota]); b.v.svor = [true, true]; await b.v.kredit(); assert.deepEqual(b.v.sent, [{ action: 'cancel', sale_id: 1 }]);
   assert.equal(a.g.skrif().length + b.g.skrif().length, 0);
 });
+test('26 kredit: krafa sem Payday segir afturkallaða, kreditfærða eða greidda er aldrei send í afturköllun aftur', async () => {
+  const nota = { id: 3, num: 'K2612009', is_credit: true, credit_of: 1, status: 'final', samtals: -2480 }, m = Object.assign({ dk_invoice_id: 'pd-1' }, MOD);
+  for (const status of ['CANCELLED', 'CREDIT', 'PAID']) {
+    const { g, v } = kredit([m, nota]); g.toflur.payday_invoices_slokk = [{ payday_id: 'pd-1', status }]; v.svor = [true, true]; await v.kredit();
+    assert.deepEqual(v.sent, [], status); assert.equal(v.spurt.length, 1, status + ': aðeins spurt um nótuna'); assert.doesNotMatch(v.sagt.join(' '), /stendur enn/);
+    if (status === 'PAID') assert.match(v.sagt.join(' '), /GREIDD í Payday/);
+  }
+});
+test('26 kredit: eldri nóta sem ber aðeins kredit_a finnst líka', async () => {
+  const { v } = kredit([MOD, { id: 3, num: 'K2612009', is_credit: true, kredit_a: 'R-000501', status: 'final', samtals: -2480 }]); v.svor = [true]; const ut = await v.kredit();
+  assert.equal(ut.num, 'K2612009'); assert.equal(v.kreditar().length, 1);
+});
 test('26 „Kredit + breyta": týnist svarið verður ekki til annar leiðréttur reikningur; sé hinn öðruvísi er ekkert vistað', async () => {
   const { g, v } = kredit(); tynaFyrsta(g);
   await assert.rejects(() => v.nyr()); v.svor = [true]; const ut = await v.nyr();

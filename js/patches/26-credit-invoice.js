@@ -261,6 +261,10 @@
     if (r.error) { if (window.Toast && Toast.show) Toast.show('⚠ Ekki tókst að athuga hvort krafan er í Payday — athugaðu hana þar.'); return; }
     if (!r.data || !r.data.dk_invoice_id) return;
     const num = r.data.num || '';
+    // Payday-spegillinn veit hvort krafan er þegar farin eða greidd; þá er engu að afturkalla og ekkert sent. Náist hann ekki er spurt.
+    let ps = ''; try { const p = await SB.from('payday_invoices_slokk').select('status').eq('payday_id', String(r.data.dk_invoice_id)).limit(1); ps = String((p && !p.error && p.data && p.data[0] && p.data[0].status) || '').toUpperCase(); } catch (_) {}
+    if (ps === 'CANCELLED' || ps === 'CREDIT') return;
+    if (ps === 'PAID') { if (window.Toast && Toast.show) Toast.show('⚠ ' + num + ' er GREIDD í Payday. Endurgreiðsla, ekki afturköllun.'); return; }
     if (r.data.paid_at || await spyrja('⚠ Krafan ' + num + ' stendur enn í Payday þótt reikningurinn sé kreditfærður. Afturkalla hana núna?', { okText: 'Afturkalla kröfuna', cancelText: 'Láta standa' })) await afturkallaKrofuIPayday(modirId, isFull);
     else if (window.Toast && Toast.show) Toast.show('⚠ Krafan ' + num + ' stendur enn í Payday.');
   }
@@ -311,6 +315,10 @@
     // Eins kreditnóta (sama móðursala, sama upphæð) þegar til? Hlutakredit með annarri upphæð fer beint í gegn. Á undan númerinu.
     if (origSale.id) {
       const tr = await SB.from('solur').select('*').eq('credit_of', origSale.id).eq('is_credit', true);
+      if (!tr.error && origSale.num) {   // eldri nótur bera aðeins `kredit_a` (R-númerið), sama regla og 580
+        const ga = await SB.from('solur').select('*').eq('kredit_a', origSale.num).eq('is_credit', true);
+        if (ga && !ga.error && Array.isArray(ga.data)) tr.data = (tr.data || []).concat(ga.data.filter(x => x && !(tr.data || []).some(y => y.id === x.id)));
+      }
       if (tr.error && !/does not exist|schema cache/i.test(tr.error.message || '')) throw new Error('Náði ekki að athuga hvort ' + (origSale.num || 'reikningurinn') + ' er þegar kreditfærður — ekkert var vistað. Reyndu aftur.');
       const til = (tr.data || []).filter(x => x && x.status !== 'void' && Math.round(+x.samtals || 0) === Math.round(total)).pop();
       if (til && !(await viljaAdra('⚠ ' + (origSale.num || 'Reikningurinn') + ' er ÞEGAR kreditfærður um sömu upphæð: ' + (til.num || '') + ' (' + fmtKr(til.samtals) + ').', 'Nota ' + (til.num || 'hana'), 'Gefa út aðra'))) {
