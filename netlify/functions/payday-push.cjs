@@ -1165,7 +1165,7 @@ function annadIPayday(til, sale, mode) {
   if (mode !== 'draft' && /^draft/i.test(String(til.status || ''))) return { gate: 'drog_i_payday', payday_created: true, created: til,
     error: 'Aðeins DRÖG að þessari kröfu eru í Payday (nr. ' + nr + '), frá fyrri tilraun. Ekkert fór til viðskiptavinarins. Sendu drögin úr Payday.' };
   if (til.amountIncludingVat != null && Math.abs(num(til.amountIncludingVat) - num(sale.samtals)) > 2) return { gate: 'onnur_upphaed', payday_created: true, created: til,
-    error: 'Krafan fór þegar í Payday (nr. ' + nr + ') en á annarri upphæð: ' + Math.round(num(til.amountIncludingVat)) + ' kr, salan er nú ' + Math.round(num(sale.samtals)) + ' kr. Ekkert nýtt var sent. Sé nýja upphæðin rétt þarf að afturkalla kröfuna í Payday og senda aftur.' };
+    error: 'Krafan fór þegar í Payday (nr. ' + nr + ') en á annarri upphæð: ' + Math.round(num(til.amountIncludingVat)) + ' kr, salan er nú ' + Math.round(num(sale.samtals)) + ' kr. Ekkert nýtt var sent. Sé nýja upphæðin rétt: endurhladdu Kröfu yfirlit, ýttu á Afturkalla á þessari sölu og sendu aftur.' };
   return null;
 }
 
