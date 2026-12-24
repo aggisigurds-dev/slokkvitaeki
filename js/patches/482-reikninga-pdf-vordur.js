@@ -28,7 +28,7 @@
     var q = SB.from('solur').select('*').eq('status', 'final').eq('greitt_med', 'reikningur')
       .or('is_credit.is.null,is_credit.eq.false').not('customer_id', 'is', null).order('created_at', { ascending: false }).limit(opts.allt ? 1000 : 600);
     if (!opts.allt) q = q.gte('created_at', new Date(Date.now() - (opts.dagar || DAGAR) * 864e5).toISOString());
-    var r = await q; var sales = (r && r.data) || [];
+    var r = await q; var sales = ((r && r.data) || []).filter(function (s) { return !s.hidden; });   // 24.12.2026: falin sala er tekin úr umferð; hún bjó til skjalaröð aftur (14306)
     var nums = sales.map(function (s) { return s.num; }).filter(Boolean);
     var docs = {};
     for (var i = 0; i < nums.length; i += 200) {

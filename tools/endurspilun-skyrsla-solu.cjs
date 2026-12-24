@@ -15,6 +15,7 @@
 'use strict';
 const path = require('path');
 const SS = require(path.join(__dirname, '..', 'netlify', 'functions', '_skyrsla-solu.cjs'));
+const RS = require(path.join(__dirname, '..', 'netlify', 'functions', '_reikningur-solu.cjs'));   // veljaSkyrslu: sama val og payday-push
 const SUPA = 'https://osfdzskyvisifcwyjkuk.supabase.co';
 const KEY = 'sb_publishable_YVpznM5EK01qOdevQwOcIg_rMjTkT7f';
 const AR = (process.argv.find((a) => a.startsWith('--ar=')) || '--ar=' + new Date().getFullYear()).split('=')[1];
@@ -54,11 +55,12 @@ const inn = (ids) => 'in.(' + [...new Set(ids.filter((x) => x != null))].join(',
   const att = (st && st[0] && st[0].att) || {}, vb = (st && st[0] && st[0].vb) || {};
   if (Object.keys(att).length < 50) { console.log('VILLA: of fá viðhengi lásust (' + Object.keys(att).length + ') — RLS/lykill?'); process.exit(1); }
   const coIds = solur.map((s) => s.customer_id), baseIds = solur.map((s) => s.customer_base_id);
-  const [stadir, greidendur, facts, skjol] = await Promise.all([
+  const [stadir, greidendur, facts, skjol, por] = await Promise.all([
     get('fyrirtaeki?select=id,nafn,kennitala,skyrsla_med_krofu&id=' + inn(coIds)),
     get('customers_base?select=id,nafn,kennitala&id=' + inn(baseIds)),
     get('arsskodun_report_facts?select=fyrirtaeki_id,total_devices,report_year,parsed_at&fyrirtaeki_id=' + inn(coIds)),
-    get('customer_documents?select=fyrirtaeki_id,notes,year,doc_date,storage_path,created_at&doc_type=in.(uttektarskyrsla,uttektarsk%C3%BDrsla)&storage_path=not.is.null&or=(is_duplicate.is.null,is_duplicate.eq.false)&fyrirtaeki_id=' + inn(coIds) + '&order=created_at.desc'),
+    get('customer_documents?select=id,fyrirtaeki_id,notes,year,doc_date,skodun_ar_man,storage_path,created_at&doc_type=in.(uttektarskyrsla,uttektarsk%C3%BDrsla)&storage_path=not.is.null&or=(is_duplicate.is.null,is_duplicate.eq.false)&fyrirtaeki_id=' + inn(coIds) + '&order=created_at.desc'),
+    get('document_pairs?select=report_doc_id,solur_id,status,reikn:customer_documents!invoice_doc_id(invoice_number)&report_doc_id=not.is.null&fyrirtaeki_id=' + inn(coIds) + '&order=id'),
   ]);
   const S = new Map(stadir.map((r) => [String(r.id), r])), B = new Map(greidendur.map((r) => [String(r.id), r]));
 
@@ -69,13 +71,14 @@ const inn = (ids) => 'in.(' + [...new Set(ids.filter((x) => x != null))].join(',
     ut.alls++; const send = !!(s.dk_invoice_id || s.invoiced_at || s.krafa_sent_at); if (send) ut.sendar++;
     const arS = String(new Date(s.created_at).getFullYear());
     const list = att[String(s.customer_id)];
-    const d = skjol.find((x) => String(x.fyrirtaeki_id) === String(s.customer_id) && String(x.year) === arS) || null;
+    const arsins = skjol.filter((x) => String(x.fyrirtaeki_id) === String(s.customer_id) && String(x.year) === arS);
+    const d = RS.veljaSkyrslu(s, arsins, por).skjal;
     const skjal = d ? { name: d.notes || '', storage_path: d.storage_path, year: String(d.year), doc_date: d.doc_date, uppruni: 'skjal' } : null;
     const f = facts.find((x) => String(x.fyrirtaeki_id) === String(s.customer_id) && String(x.report_year) === arS) || null;
     const lst = vb[String(s.customer_id)] && vb[String(s.customer_id)].sala_nums;
     const erVb = /^Viðbótarúttekt við /.test(String(s.krafa_note || '')) || (Array.isArray(lst) && lst.map(String).indexOf(String(s.num)) >= 0);
 
-    const gamla = slod(gamlaValid(s, list, d));
+    const gamla = slod(gamlaValid(s, list, arsins[0] || null));
     const nySk = SS.velja(s, Array.isArray(list) ? list : [], site, skjal);
     const ny = slod(nySk && (nySk.path || nySk.storage_path));
     const r = SS.bera(s, nySk, { site, base: B.get(String(s.customer_base_id)) || null, facts: f, vidbot: erVb });

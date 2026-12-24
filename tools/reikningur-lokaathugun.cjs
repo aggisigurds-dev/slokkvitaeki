@@ -415,10 +415,10 @@ async function saekja(num, opt) {
     // kreditnótur sem vísa á sölur staðarins (eða á þessa sölu): credit_of / kredit_a
     coId != null ? get('solur?select=id,num,credit_of,kredit_a,status,is_credit,customer_id&customer_id=eq.' + coId) : get('solur?select=id,num,credit_of,kredit_a,status,is_credit&or=(id.eq.' + sale.id + ',credit_of.eq.' + sale.id + ',kredit_a.eq.' + num + ')'),
     get('v_krofu_forskodun?select=id,litur,rautt,gult&id=eq.' + sale.id).then((x) => x[0] || null),
-    coId != null ? get('customer_documents?select=id,doc_type,invoice_number,amount,year,doc_date,notes,file_name,storage_path,drive_file_id,is_duplicate,created_at&fyrirtaeki_id=eq.' + coId + '&order=created_at.desc')
-      : get('customer_documents?select=id,doc_type,invoice_number,amount,year,doc_date,notes,file_name,storage_path,drive_file_id,is_duplicate,created_at&invoice_number=eq.' + encodeURIComponent(num)),
+    coId != null ? get('customer_documents?select=id,doc_type,invoice_number,amount,year,doc_date,skodun_ar_man,notes,file_name,storage_path,drive_file_id,is_duplicate,created_at&fyrirtaeki_id=eq.' + coId + '&order=created_at.desc')
+      : get('customer_documents?select=id,doc_type,invoice_number,amount,year,doc_date,skodun_ar_man,notes,file_name,storage_path,drive_file_id,is_duplicate,created_at&invoice_number=eq.' + encodeURIComponent(num)),
     coId != null ? get('arsskodun_report_facts?select=fyrirtaeki_id,total_devices,report_year,parsed_at&fyrirtaeki_id=eq.' + coId + '&report_year=eq.' + ar) : [],
-    coId != null ? get('document_pairs?select=id,year,service_type,invoice_doc_id,report_doc_id,customer_base_id&fyrirtaeki_id=eq.' + coId + '&year=eq.' + ar + '&service_type=eq.uttekt&order=id.desc') : [],
+    coId != null ? get('document_pairs?select=id,year,service_type,invoice_doc_id,report_doc_id,customer_base_id,solur_id,status,reikn:customer_documents!invoice_doc_id(invoice_number)&fyrirtaeki_id=eq.' + coId + '&year=eq.' + ar + '&service_type=eq.uttekt&order=id.desc') : [],
     erAppMed517(),
   ]);
   if (site && ktT(site.kennitala).length === 10) kts.push(ktT(site.kennitala));
@@ -430,7 +430,8 @@ async function saekja(num, opt) {
   const vb = (st && st[0] && st[0].vb) || null;
   const vidbot = /^Viðbótarúttekt við /.test(String(sale.krafa_note || '')) || !!(vb && Array.isArray(vb.sala_nums) && vb.sala_nums.map(String).includes(String(sale.num)));
   const skjolReikn = skjol.filter((d) => d.doc_type === 'reikningur');
-  const ds = skjol.find((d) => /^uttektarsk/.test(String(d.doc_type)) && !d.is_duplicate && String(d.year) === String(ar) && d.storage_path);
+  const gild = skjol.filter((d) => /^uttektarsk/.test(String(d.doc_type)) && !d.is_duplicate && String(d.year) === String(ar) && d.storage_path);
+  const ds = RS ? RS.veljaSkyrslu(sale, gild, par).skjal : gild[0];   // sama val og payday-push
   const skjalSkyrsla = ds ? { name: ds.notes || ds.file_name || '', storage_path: ds.storage_path, year: String(ds.year), doc_date: ds.doc_date, uppruni: 'skjal' } : null;
   // Pör eru lykluð á (greiðandi, ár, tegund, staður): eftir kt-breytingu situr gamla parið hjá gamla greiðandanum (saga).
   // Parið sem gildir fyrir þessa sölu er því par HENNAR greiðanda; annars nýjasta parið (26.11.2026, R-001390).

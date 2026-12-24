@@ -273,10 +273,11 @@
       var t = await sb.from('discount_tiers').select('*').eq('id', id).maybeSingle(); if (t.error) throw t.error;
       var vo = await DB.fetchAll(function (fra, til) { return sb.from('vorur').select('id,nafn,flokkur,verd_an_vsk,virkt').order('nafn').order('id').range(fra, til); });   // 24.12.2026: .limit(2000) fékk aldrei fleiri en 1000
       var dl = await sb.from('rekstrarfelag_afslattur').select('rekstrarfelag').eq('discount_tier_id', id);
+      if (dl.error) throw dl.error;   // annars hyrfi viðvörunin „hópurinn er líka notaður af …" þegjandi
       var br = [];
       try { br = (window.BrunakerfiSkyrsla && BrunakerfiSkyrsla.priceItems) ? BrunakerfiSkyrsla.priceItems() : []; } catch (_) { br = []; }
       var ov = {}; try { ov = (window.AppSettings && AppSettings.path && AppSettings.path('afslattarflokkar_vorur')) || {}; } catch (_) { ov = {}; }
-      v = { tier: t.data || null, vorur: vo || [], brunakerfi: br, overrides: ov, deilt: ((dl && dl.data) || []).map(function (x) { return x.rekstrarfelag; }) };
+      v = { tier: t.data || null, vorur: vo || [], brunakerfi: br, overrides: ov, deilt: (dl.data || []).map(function (x) { return x.rekstrarfelag; }) };
     }
     _geymt[felag] = { t: Date.now(), v: v };
     return v;

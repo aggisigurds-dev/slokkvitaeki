@@ -152,5 +152,5 @@ test('tólin sem herma eftir payday-push nota sömu síu og fallið', () => {
     const l = les(f).split('\n').filter((x) => /customer_documents\?.*uttektarsk%C3%BDrsla/.test(x));
     assert.strictEqual(l.length, 1, f); assert.ok(l[0].includes(SIA), f);
   }
-  assert.match(les('tools/reikningur-lokaathugun.cjs'), /const ds = skjol\.find\(\(d\) => \/\^uttektarsk\/\.test\(String\(d\.doc_type\)\) && !d\.is_duplicate && /);
+  assert.match(les('tools/reikningur-lokaathugun.cjs'), /const gild = skjol\.filter\(\(d\) => \/\^uttektarsk\/\.test\(String\(d\.doc_type\)\) && !d\.is_duplicate && /);
 });

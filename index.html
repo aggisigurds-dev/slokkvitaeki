@@ -1280,9 +1280,9 @@ var Lanstaeki = {
 <script defer src="/js/patches/165-visit-workflow.js?v=20261224x"></script>
 <script defer src="/js/patches/372-payday-spegill.js?v=20260911a"></script>
 <script defer src="/js/patches/373-leidsogn-uttektarplan.js?v=20260925afk"></script>
-<script defer src="/js/patches/166-krofu-yfirlit.js?v=20261224void"></script>
+<script defer src="/js/patches/166-krofu-yfirlit.js?v=20261224val3"></script>
 <script defer src="/js/patches/167-hreyfingarlisti.js?v=20261224s"></script>
-<script defer src="/js/patches/168-company-inspection-report.js?v=20261224x"></script>
+<script defer src="/js/patches/168-company-inspection-report.js?v=20261224y"></script>
 <script defer src="/js/patches/176-company-report-email.js?v=20261216stafs"></script>
 <!-- DJÚPDVALI 13.10.2026 (docs/DJUPDVALI.md): <script defer src="/js/patches/178-beidnir.js?v=20261119snz"></script> -->
 <!-- DJÚPDVALI 13.10.2026 (docs/DJUPDVALI.md): <script defer src="/js/patches/179-mottaka-arrival.js?v=20261216sm"></script> -->
@@ -1304,7 +1304,7 @@ var Lanstaeki = {
 <script defer src="/js/patches/196-sidebar-settle.js?v=20260613a"></script>
 <script defer src="/js/patches/197-bokhald-yfirferd.js?v=20261216dk"></script>
 <script defer src="/js/patches/198-fyrirtaeki-yfirferd.js?v=20261224w"></script>
-<script defer src="/js/patches/199-doc-year-grid.js?v=20261218a"></script>
+<script defer src="/js/patches/199-doc-year-grid.js?v=20261224par4"></script>
 <script defer src="/js/patches/200-brunakerfi-tilbod.js?v=20261216tb"></script>
 <script defer src="/js/patches/201-tilbod-hub.js?v=20261224s"></script>
 <script defer src="/js/patches/503-sprinkler-samningur.js?v=20261111e"></script>
@@ -1354,7 +1354,7 @@ var Lanstaeki = {
 <script defer src="/js/patches/254-receipt-sender.js?v=20261216bry"></script>
 <script defer src="/js/patches/255-auto-discount.js?v=20261119snz"></script>
 <!-- hibernated 2026-07-09 (rangur dökkur titil-bar úr #260, ekki í comps): 260-global-titlebar.js -->
-<script defer src="/js/patches/261-app-profiles.js?v=20261224leit"></script>
+<script defer src="/js/patches/261-app-profiles.js?v=20261224mt"></script>
 <script defer src="/js/patches/262-sidebar-polish.js?v=20260705c"></script>
 <script defer src="/js/patches/262-page-editor.js?v=20261211uv"></script>
 <script defer src="/js/patches/319-column-drag.js?v=20261119snz"></script>
@@ -1425,10 +1425,10 @@ var Lanstaeki = {
 <script defer src="/js/discount-engine.js?v=20261216sv"></script>
 <script defer src="/js/patches/296-afslattarhopar.js?v=20261216sv"></script>
 <script defer src="/js/patches/554-afslattarvordur.js?v=20261216sv"></script><!-- 09.12.2026: afsláttarvörður — afsláttarhópur félagsins sést í verðspjaldi brunakerfis/úðakerfis/stigleiðslu og er sannreyndur (547) áður en reikningur verður til; breytir aldrei verði sjálfur -->
-<script defer src="/js/patches/578-rekstrarfelag-serverd.js?v=20261224a"></script><!-- 16.12.2026: Sérverð-flipi á prófíl rekstrarfélags — hver lína: listaverð → afsláttur hópsins → verð félagsins (Agnar: „gera sér flipa með sérverðum") -->
+<script defer src="/js/patches/578-rekstrarfelag-serverd.js?v=20261224b"></script><!-- 16.12.2026: Sérverð-flipi á prófíl rekstrarfélags — hver lína: listaverð → afsláttur hópsins → verð félagsins (Agnar: „gera sér flipa með sérverðum") -->
 <script defer src="/js/patches/585-rekstrarfelag-hreyfingar.js?v=20261224a"></script><!-- 21.12.2026 (beiðni #224): Hreyfingar-flipi á prófíl rekstrarfélags — sama solur-ledger og þjónustugáttin, samanlagt fyrir allar byggingar félagsins (Agnar: „setja inn hreyfingarlistann fyrir heildar rekstrarfélögin") -->
 <script defer src="/js/patches/588-eftirlitslinur.js?v=20261224v"></script><!-- 24.12.2026: samanbrotnar línur efst í Kröfu yfirliti (fram yfir eindaga, „greitt síðar“ sem gleymdist) og Ársskoðun (ekkert skráð á liðinn mánuð) — aðeins lestur -->
-<script defer src="/js/patches/579-tilbod-afrit.js?v=20261224a"></script><!-- 16.12.2026: afrit af hverju tilboði, vörn gegn yfirskrift, „Gera að sérverði" (Agnar: „skjölin fyrir öll tilboð sem við gerum") -->
+<script defer src="/js/patches/579-tilbod-afrit.js?v=20261224b"></script><!-- 16.12.2026: afrit af hverju tilboði, vörn gegn yfirskrift, „Gera að sérverði" (Agnar: „skjölin fyrir öll tilboð sem við gerum") -->
 <script defer src="/js/patches/299-sala-vorulisti-beta.js?v=20261105a"></script>
 <!-- 03.11.2026: Raða — draga flísar Söluborðsins í röð (vorur.rodun), takki við Flísar/Listi (299). 05.11.2026: vistast sjálf (engin Vista-takki) -->
 <script defer src="/js/patches/496-sala-rodun.js?v=20261105a"></script>
@@ -1625,7 +1625,7 @@ var Lanstaeki = {
 <script defer src="/js/patches/543-stigleidsla-vinnuform.js?v=20261203v"></script><!-- 30.11.2026: Stigleiðsla sem eigin þjónustuflipi á prófílnum (messing) með skýrsluformi árlegrar / 5 ára yfirferðar; aðild lesin úr v_thjonusta_stada, gögn í AppSettings.stigleidsla_vinnuform; yfirferð með degi verður að skýrsluröð (customer_documents doc_type stigleidsla) sem kveikja gerir að atburði -->
 <script defer src="/js/patches/544-stigl-skyrsla-pdf.js?v=20261203a"></script><!-- 30.11.2026: Yfirferð stigleiðslu með degi verður að PDF (jsPDF, verkfæri úr 541) í samningar/stigleidsla-skyrslur — Þjónustugáttin sýnir hana kúnnanum sem Stigleiðsla -->
 <script defer src="/js/patches/541-uda-skyrsla-pdf.js?v=20261203a"></script><!-- 29.11.2026: Úðakerfisskoðun með degi verður að PDF-skýrslu (jsPDF) í samningar/udakerfi-skyrslur — skýrsluröðin ber storage_path og Þjónustugáttin sýnir hana kúnnanum sem Úðaslökkvikerfi --><!-- Rönd efst á fyrirtækjaprófílnum: einn smellur til að bæta/fjarlægja eign úr Slökkvitækjaþjónustu og Brunakerfisþjónustu (sama vistun og 157 toggleService) -->
-<script defer src="/js/patches/482-reikninga-pdf-vordur.js?v=20261023a"></script>
+<script defer src="/js/patches/482-reikninga-pdf-vordur.js?v=20261224a"></script>
 <!-- 26.10.2026: Fyrirtækjasíða — „Þjónustugátt ↗“ í nafnaröð borðans: opin gátt félagsins (eða höfuðfélags rekstrarfélagsins) beint á þessa eign -->
 <script defer src="/js/patches/486-gatt-hlekkur.js?v=20261026a"></script>
 <!-- 26.10.2026: Hunter — sölulistar (#hunter): aðilar sem við viljum í viðskipti úr eldklar@-póstum (hunter_adilar, sql/hunter.sql), spjald með gátlista, fasteignum og svari í þræði -->
@@ -1665,7 +1665,7 @@ var Lanstaeki = {
 <script defer src="/js/patches/581-dagbok.js?v=20261223a"></script><!-- 18.12.2026: Dagbók — hvað er gert í kerfinu (taflan dagbok, kveikjur í grunni), fjölvals-síur, aðeins Admin; síða #dagbok -->
 <script defer src="/js/patches/582-stolpi-hratt-yfirlit.js?v=20261224s"></script><!-- 20.12.2026 (beiðni #192/#195): Hrátt Stólpa-yfirlit í Hreyfingarlista — hnappur opnar modal, les /api/stolpi-hratt -->
 <script defer src="/js/patches/580-breyta-reikningi.js?v=20261224v"></script><!-- 17.12.2026: Breyta reikningi — ein röð: klára nýjan · afturkalla í Payday · kreditfæra · skýrsla · lesið til baka -->
-<script defer src="/js/patches/517-reikningur-solu.js?v=20261216bry"></script><!-- Reiknings-PDF fylgir sölu: ein regla (velja/bera/kredit) fyrir 199, 233, 254, 166, 311, afgreidsla, gatt -->
+<script defer src="/js/patches/517-reikningur-solu.js?v=20261224val3"></script><!-- Reiknings-PDF fylgir sölu: ein regla (velja/bera/kredit) fyrir 199, 233, 254, 166, 311, afgreidsla, gatt -->
 <!-- 29.10.2026: Nýskráning — kennitala sem er til er notuð (aldrei tvískráð) + skýr „Nýr staður"-leið á sömu kennitölu (Krókur 77: Nýtt fyrirtæki + Nýr í þjónustu bjuggu til tvær raðir) -->
 <script defer src="/js/patches/490-nyskraning-vorn.js?v=20261029e"></script>
 <!-- 11.10.2026: Ársskoðun — Staðirnir sem spjöld (rofi „Spjöld / Listi“ í hlutahausnum; aðeins CSS ofan á töflu 153) -->

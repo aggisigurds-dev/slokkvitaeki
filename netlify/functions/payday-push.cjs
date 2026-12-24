@@ -1217,12 +1217,15 @@ async function skyrslaFyrirSolu(sale, site, base, vidbot) {
   const year = String(sale.uttektar_ar || new Date(sale.created_at).getFullYear());   // uttektar_ar: leiðrétting (skoðunarárið)
   const coId = sale.customer_id;
   let sk = null;
+  const semSkjal = (d) => ({ name: d.notes || '', storage_path: d.storage_path, year: String(d.year || year), doc_date: d.doc_date || null, uppruni: 'skjal' });
+  // Skýrsla sem dómurinn stöðvar (gamalt nafn og kt, eða eldri en viðbótin) víkur fyrir annarri skýrslu ársins sem stemmir (24.12.2026).
+  const faerAdFylgja = (d) => { const r = SS.bera(sale, semSkjal(d), { site, base, vidbot: !!vidbot }); return !r.stodvar && !r.misraemi.some((m) => m.svid === 'vidbot'); };
   if (coId) {
     // Óháð rýni 17.11.2026 (galli 1): skjalaröð ársins er sótt FYRIR valið — hún er varaleiðin þegar nýjasta viðhengi
     // ársins er Drive-tengill (ekki sækjanlegt), og skýrsla ársins gengur alltaf fyrir skýrslu annars árs.
-    const [settings, cd] = await Promise.all([fetchAppSettings(), fetchReportDoc(coId, year)]);
+    const [settings, cd] = await Promise.all([fetchAppSettings(), fetchReportDoc(sale, year, faerAdFylgja)]);
     const list = settings && settings.company_attachments && settings.company_attachments[String(coId)];
-    const skjal = (cd && cd.storage_path) ? { name: cd.notes || '', storage_path: cd.storage_path, year: String(cd.year || year), doc_date: cd.doc_date || null, uppruni: 'skjal' } : null;
+    const skjal = (cd && cd.storage_path) ? semSkjal(cd) : null;
     sk = SS.velja(sale, Array.isArray(list) ? list : [], site, skjal);
   }
   const facts = (sk && coId) ? await fetchReportFacts(coId, year) : null;
@@ -1287,6 +1290,23 @@ async function fetchReportFacts(coId, year) {
   } catch (_) { return null; }
 }
 
+// Varaleið brunakerfis og slökkvikerfis: skýrsla SAMA staðar og árs. Leiðrétting ber ár gömlu sölunnar (uttektar_ar); sé engin skýrsla
+// merkt því ári er ár nýju sölunnar reynt, svo leiðrétting yfir áramót fari ekki skýrslulaus (óháð rýni 24.12.2026). 166 gerir eins.
+// Nýja árið er AÐEINS reynt þegar lesturinn tókst og ekkert skjal er til fyrir gamla árið, líka ekki á Drive: annars færi röng skýrsla með.
+// Bregðist lesturinn er kastað villu: kallarinn segir þá „skýrslu-sókn brást“, ekki „engin skýrsla fannst“.
+async function kerfisskyrslaArsins(sale, teg) {
+  const nytt = String(new Date(sale.created_at).getFullYear()), gamalt = String(sale.uttektar_ar || nytt);
+  for (const ar of gamalt === nytt ? [nytt] : [gamalt, nytt]) {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/customer_documents?fyrirtaeki_id=eq.${encodeURIComponent(sale.customer_id)}&doc_type=eq.${teg}&year=eq.${encodeURIComponent(ar)}&or=(is_duplicate.is.null,is_duplicate.eq.false)&select=id,storage_path,drive_file_id,year,doc_date,skodun_ar_man,created_at&order=id`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` } });
+    if (!r.ok) throw new Error('skýrslur ' + ar + ' HTTP ' + r.status);
+    const l = await r.json();
+    if (!Array.isArray(l)) throw new Error('skýrslur ' + ar + ' óvænt svar');
+    const d = await veljaSkyrslu(sale, l.filter((x) => x.storage_path));
+    if (d) return { storage_path: d.storage_path, ar };
+    if (l.some((x) => x.drive_file_id)) return null;
+  }
+  return null;
+}
 // Slökkvikerfisreikningur (source 'slokkvikerfi', 386): skýrslan sem skoðunin sjálf vísar á —
 // slokkvikerfi_skodanir.sala_id = sölunni → doc_id → customer_documents (doc_type 'slokkvikerfi').
 // Varaleið: slökkvikerfisskýrsla SAMA staðar og árs. Engin slóð frá vafranum, engin fyrirtækjaviðhengi
@@ -1294,7 +1314,7 @@ async function fetchReportFacts(coId, year) {
 async function findSlokkvikerfiPdf(sale) {
   const h = { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` };
   const sok = async url => { const r = await fetch(url, { headers: h }); if (!r.ok) return []; const j = await r.json().catch(() => []); return Array.isArray(j) ? j : []; };
-  let path = null;
+  let path = null, ar = String(sale.uttektar_ar || new Date(sale.created_at).getFullYear());   // uttektar_ar: leiðrétting (skoðunarárið), eins og 166
   const sk = await sok(`${SUPABASE_URL}/rest/v1/slokkvikerfi_skodanir?sala_id=eq.${encodeURIComponent(sale.id)}&select=doc_id&limit=1`);
   const docId = sk[0] && sk[0].doc_id;
   if (docId != null) {
@@ -1302,14 +1322,13 @@ async function findSlokkvikerfiPdf(sale) {
     if (d[0] && d[0].storage_path) path = d[0].storage_path;
   }
   if (!path && sale.customer_id) {
-    const year = String(new Date(sale.created_at).getFullYear());
-    const d = await sok(`${SUPABASE_URL}/rest/v1/customer_documents?fyrirtaeki_id=eq.${encodeURIComponent(sale.customer_id)}&doc_type=eq.slokkvikerfi&year=eq.${encodeURIComponent(year)}&storage_path=not.is.null&or=(is_duplicate.is.null,is_duplicate.eq.false)&select=storage_path&order=id.desc&limit=1`);
-    if (d[0] && d[0].storage_path) path = d[0].storage_path;
+    const d = await kerfisskyrslaArsins(sale, 'slokkvikerfi');
+    if (d) { path = d.storage_path; ar = d.ar; }
   }
   if (!path) return null;
   const skjal = await downloadReport(path);
   // geymsluheitið (2026_2_1791207520678.pdf) segir viðtakandanum ekkert
-  skjal.name = 'Slokkvikerfisskyrsla-' + String(new Date(sale.created_at).getFullYear()) + '.pdf';
+  skjal.name = 'Slokkvikerfisskyrsla-' + ar + '.pdf';
   return skjal;
 }
 
@@ -1361,7 +1380,7 @@ async function findKerfisPdf(sale, ks) {
 async function findBrunakerfiPdf(sale) {
   const h = { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` };
   const sok = async url => { const r = await fetch(url, { headers: h }); if (!r.ok) return []; const j = await r.json().catch(() => []); return Array.isArray(j) ? j : []; };
-  let path = null;
+  let path = null, ar = String(sale.uttektar_ar || new Date(sale.created_at).getFullYear());   // uttektar_ar: leiðrétting (skoðunarárið), eins og 166
   let bk = await sok(`${SUPABASE_URL}/rest/v1/brunakerfi_skyrslur?data->verd->>sale_id=eq.${encodeURIComponent(sale.id)}&doc_id=not.is.null&select=doc_id&limit=1`);
   if (!bk.length && sale.num) bk = await sok(`${SUPABASE_URL}/rest/v1/brunakerfi_skyrslur?data->verd->>sale_num=eq.${encodeURIComponent(sale.num)}&doc_id=not.is.null&select=doc_id&limit=1`);
   const docId = bk[0] && bk[0].doc_id;
@@ -1370,13 +1389,12 @@ async function findBrunakerfiPdf(sale) {
     if (d[0] && d[0].storage_path) path = d[0].storage_path;
   }
   if (!path && sale.customer_id) {
-    const year = String(new Date(sale.created_at).getFullYear());
-    const d = await sok(`${SUPABASE_URL}/rest/v1/customer_documents?fyrirtaeki_id=eq.${encodeURIComponent(sale.customer_id)}&doc_type=eq.brunakerfi&year=eq.${encodeURIComponent(year)}&storage_path=not.is.null&or=(is_duplicate.is.null,is_duplicate.eq.false)&select=storage_path&order=id.desc&limit=1`);
-    if (d[0] && d[0].storage_path) path = d[0].storage_path;
+    const d = await kerfisskyrslaArsins(sale, 'brunakerfi');
+    if (d) { path = d.storage_path; ar = d.ar; }
   }
   if (!path) return null;
   const skjal = await downloadReport(path);
-  skjal.name = 'Brunakerfisskyrsla-' + String(new Date(sale.created_at).getFullYear()) + '.pdf';
+  skjal.name = 'Brunakerfisskyrsla-' + ar + '.pdf';
   return skjal;
 }
 
@@ -1403,15 +1421,32 @@ async function fetchAppSettings() {
     return (rows[0] && rows[0].settings) || null;
   } catch (_) { return null; }
 }
+// Fleiri en ein gild skýrsla á staðnum sama ár og sömu tegund (24.12.2026): 517 velur, sama fall og Kröfu yfirlit, svo sendiglugginn
+// nefni skjalið sem er fest. Pörin eru aðeins sótt þegar val þarf; náist þau ekki ræður skoðunardagsetningin og svo id.
+// faerAdFylgja (valfrjálst): stemmi einhver skýrslanna við söluna er aðeins valið úr þeim.
+async function veljaSkyrslu(sale, skjol, faerAdFylgja) {
+  if (!Array.isArray(skjol) || !skjol.length) return null;
+  if (faerAdFylgja && skjol.length > 1) { const g = skjol.filter(faerAdFylgja); if (g.length) skjol = g; }
+  let por = [];
+  if (skjol.length > 1) {
+    try {
+      const r = await fetch(`${SUPABASE_URL}/rest/v1/document_pairs?report_doc_id=in.(${skjol.map(d => d.id).join(',')})&select=report_doc_id,solur_id,status,reikn:customer_documents!invoice_doc_id(invoice_number)`, {
+        headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+      });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      por = await r.json();
+    } catch (e) { console.warn('[payday-push] document_pairs', e && e.message); }
+  }
+  return RS.veljaSkyrslu(sale, skjol, por).skjal;
+}
 // Tvítök (is_duplicate) eru síuð frá eins og hjá brunakerfi og slökkvikerfi hér að ofan (24.12.2026): þau vísa oft á skýrslu annars staðar.
-async function fetchReportDoc(coId, year) {
+async function fetchReportDoc(sale, year, faerAdFylgja) {
   try {
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/customer_documents?fyrirtaeki_id=eq.${encodeURIComponent(coId)}&doc_type=in.(uttektarskyrsla,uttektarsk%C3%BDrsla)&year=eq.${encodeURIComponent(year)}&storage_path=not.is.null&or=(is_duplicate.is.null,is_duplicate.eq.false)&select=storage_path,notes,year,doc_date&order=created_at.desc&limit=1`, {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/customer_documents?fyrirtaeki_id=eq.${encodeURIComponent(sale.customer_id)}&doc_type=in.(uttektarskyrsla,uttektarsk%C3%BDrsla)&year=eq.${encodeURIComponent(year)}&storage_path=not.is.null&or=(is_duplicate.is.null,is_duplicate.eq.false)&select=id,storage_path,notes,year,doc_date,skodun_ar_man,created_at&order=id`, {
       headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
     });
     if (!r.ok) return null;
-    const rows = await r.json();
-    return rows[0] || null;
+    return await veljaSkyrslu(sale, await r.json(), faerAdFylgja);
   } catch (_) { return null; }
 }
 

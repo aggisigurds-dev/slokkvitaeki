@@ -116,6 +116,9 @@ function net(st) {
     if (url.includes('/rest/v1/solur') && m === 'PATCH') return svar(200, [{ id: st.sala.id }]);
     if (url.includes('/rest/v1/solur')) return svar(200, []);
     if (url.includes('/rest/v1/app_settings')) return svar(200, [{ settings: { company_attachments: { 9: st.vidhengi } } }]);
+    if (url.includes('/rest/v1/document_pairs') && st.porVilla) return svar(500, 'niðri');
+    if (url.includes('/rest/v1/document_pairs') && st.grunnur) return st.grunnur.sbGet(url.split('/rest/v1/')[1]);
+    if (st.arsVilla && url.includes('/rest/v1/customer_documents') && url.includes('year=eq.' + st.arsVilla)) return svar(500, 'niðri');
     if (url.includes('/rest/v1/customer_documents') && st.grunnur) return st.grunnur.sbGet(url.split('/rest/v1/')[1]);   // síað í alvöru
     if (url.includes('/rest/v1/customer_documents')) return svar(200, st.skjol || []);
     if (url.includes('/rest/v1/arsskodun_report_facts')) return svar(200, st.facts ? [st.facts] : []);
@@ -150,6 +153,18 @@ test('payday-push: slóð úr vafranum (report_storage_path) er HUNSUÐ — ský
   const r = await keyra({ sala: sala(), vidhengi: [gamla, ny] }, { report_storage_path: gamla.path });
   assert.strictEqual(r.res.statusCode, 200, JSON.stringify(r.j));
   assert.ok(r.nidurhal.length >= 1 && r.nidurhal.every((u) => u.includes(KT_B) && !u.includes(KT_A)), 'sótt: ' + r.nidurhal.join(' | '));
+});
+test('payday-push: skýrsla með gömlu nafni og kennitölu víkur fyrir annarri skýrslu ársins sem stemmir; sé hún ein er sendingin stöðvuð áfram', async () => {
+  const { bua } = require('./_fake-postgrest.cjs');
+  const rod = (id, kt, nafn, o) => Object.assign({ id, fyrirtaeki_id: 9, year: +ar, doc_type: 'uttektarskyrsla', is_duplicate: false, doc_date: null, skodun_ar_man: null, storage_path: 'samningar/x/' + id + '_x.pdf',
+    notes: nafn + ' - Gervigata 1 - ' + kt + ' - ' + ar + ' - úttektarskýrsla - #9.pdf', created_at: ar + '-0' + id + '-01T10:00:00+00:00' }, o || {});
+  const gild = rod(1, KT_B, 'Nýja félagið ehf'), gomul = rod(2, KT_A, 'Gamla félagið');   // sú gamla skráð síðar: reglan ein hefði valið hana
+  for (const l of [[gild, gomul], [gomul, gild]]) {
+    const r = await keyra({ sala: sala(), vidhengi: [], grunnur: bua({ customer_documents: l, document_pairs: [] }) }, { skyrsla_athugun: true });
+    assert.strictEqual(r.j.skyrsla.stodvar, false, JSON.stringify(r.j.skyrsla)); assert.strictEqual(r.j.skyrsla.lysing.kt, KT_B);
+  }
+  const e = await keyra({ sala: sala(), vidhengi: [], grunnur: bua({ customer_documents: [gomul], document_pairs: [] }) }, { skyrsla_athugun: true });
+  assert.strictEqual(e.j.skyrsla.stodvar, true);
 });
 test('payday-push skyrsla_athugun: dómurinn án Payday-kalls og án niðurhals — sama val og sendingin', async () => {
   const gamla = sk(KT_A, 'Gamla félagið', Date.now() - 40 * 864e5);
@@ -229,6 +244,44 @@ test('payday-push: skjalaröð merkt tvítak er aldrei valin — gild röð árs
   assert.strictEqual(e.res.statusCode, 200, JSON.stringify(e.j));
   assert.deepStrictEqual(e.j.skyrsla.misraemi.map((m) => m.svid), ['engin']);
   assert.strictEqual(e.payday.length, 0);
+});
+
+// 24.12.2026 (verkefni c77bd319): tvær gildar skýrslur sama ár og sömu tegund — reglan er í 517 (test/skyrsla-tvaer-sama-ar.test.cjs), hér er
+// sannað að sendingin noti hana hjá öllum þremur tegundunum, hver sem röðin úr grunninum er, og að búðarsala fái enga.
+test('payday-push: tvær gildar skýrslur ársins → par við reikninginn, svo nýjasta skoðun, svo hæsta id; sama val hver sem röðin er', async () => {
+  const { bua } = require('./_fake-postgrest.cjs');
+  for (const [source, teg] of [['uttekt', 'uttektarskyrsla'], ['vinnublad', 'uttektarskyrsla'], ['brunakerfi', 'brunakerfi'], ['slokkvikerfi', 'slokkvikerfi']]) {
+    const rod = (id, o) => Object.assign({ id, fyrirtaeki_id: 9, year: +ar, doc_type: teg, is_duplicate: false, storage_path: 'samningar/x/' + id + '_x.pdf', doc_date: null, skodun_ar_man: null, notes: '',
+      created_at: ar + '-0' + (id - 9) + '-01T10:00:00+00:00' }, o || {});
+    const par = (id, o) => Object.assign({ report_doc_id: id, solur_id: null, status: 'klarad', reikn: { invoice_number: 'R-900002' } }, o || {});
+    for (const [heiti, skjol, por, id] of [
+      ['par um solur_id', [rod(11), rod(12, { skodun_ar_man: ar + '-10' }), rod(17)], [par(11, { solur_id: 92001 })], 11],
+      ['par um R-númer', [rod(11), rod(12)], [par(11, { reikn: { invoice_number: 'R-900001' } })], 11],
+      ['par annars reiknings', [rod(11, { doc_date: ar + '-08-01' }), rod(12)], [par(12)], 11],
+      ['hæsta id', [rod(11), rod(12), rod(18)], [], 18]]) for (const l of [skjol, skjol.slice().reverse()]) {
+      const r = await keyra({ sala: sala({ source, num: 'R-900001' }), vidhengi: [], grunnur: bua({ customer_documents: l, document_pairs: por }) }, { dry: true });
+      assert.strictEqual(r.res.statusCode, 200, JSON.stringify(r.j));
+      assert.ok(r.nidurhal.length >= 1 && r.nidurhal.every((u) => u.endsWith('/x/' + id + '_x.pdf')), source + ' · ' + heiti + ': ' + r.nidurhal.join(' | '));
+    }
+    // Leiðrétting ber skoðunarár gömlu sölunnar (uttektar_ar): skýrsla ÞESS árs fylgir, eins og 166 sýnir, og skráarheitið ber árið.
+    const l = await keyra({ sala: sala({ source, num: 'R-900001', uttektar_ar: String(+ar - 1) }), vidhengi: [], grunnur: bua({ customer_documents: [rod(11, { year: +ar - 1 }), rod(12)] }) }, { dry: true });
+    assert.ok(l.nidurhal.length >= 1 && l.nidurhal.every((u) => u.endsWith('/x/11_x.pdf')), source + ' leiðrétting: ' + l.nidurhal.join(' | '));
+    if (teg === source) assert.ok(l.j.attachment.name.endsWith('-' + (+ar - 1) + '.pdf'), l.j.attachment.name);
+    // Ber engin skýrsla ár gömlu sölunnar: kerfisskýrsla nýja ársins fylgir (áður fór krafan skýrslulaus).
+    if (teg === source) {
+      const y = await keyra({ sala: sala({ source, num: 'R-900001', uttektar_ar: String(+ar - 1) }), vidhengi: [], grunnur: bua({ customer_documents: [rod(12)] }) }, { dry: true });
+      assert.ok(y.j.would_attach && y.nidurhal.every((u) => u.endsWith('/x/12_x.pdf')), source + ' yfir áramót: ' + JSON.stringify(y.j.attach_skip_reason));
+      assert.ok(y.j.attachment.name.endsWith('-' + ar + '.pdf'), y.j.attachment.name);
+      // … en ekki þegar skýrsla gamla ársins er til á Drive, né þegar lestur gamla ársins bregst: þá færi röng skýrsla með.
+      const dr = await keyra({ sala: sala({ source, num: 'R-900001', uttektar_ar: String(+ar - 1) }), vidhengi: [], grunnur: bua({ customer_documents: [rod(11, { year: +ar - 1, storage_path: null, drive_file_id: 'gervi' }), rod(12)] }) }, { dry: true });
+      assert.strictEqual(dr.nidurhal.length, 0, source + ' Drive: ' + dr.nidurhal.join(' | '));
+      const vi = await keyra({ sala: sala({ source, num: 'R-900001', uttektar_ar: String(+ar - 1) }), vidhengi: [], arsVilla: +ar - 1, grunnur: bua({ customer_documents: [rod(11, { year: +ar - 1 }), rod(12)] }) }, { dry: true });
+      assert.strictEqual(vi.nidurhal.length, 0, source + ' lestrarvilla: ' + vi.nidurhal.join(' | '));
+    }
+    // Náist pörin ekki ræður dagsetning og id; krafan fer ekki án skýrslu þess vegna.
+    const b = await keyra({ sala: sala({ source, num: 'R-900001' }), vidhengi: [], porVilla: true, grunnur: bua({ customer_documents: [rod(11), rod(12)] }) }, { dry: true });
+    assert.ok(b.j.would_attach && b.nidurhal.every((u) => u.endsWith('/x/12_x.pdf')), source + ': ' + JSON.stringify(b.j.attach_skip_reason));
+  }
 });
 
 // ── 3. 516 SkyrslaSolu í hermdum vafra ───────────────────────────────────────────────────────────
