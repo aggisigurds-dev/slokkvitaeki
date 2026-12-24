@@ -309,3 +309,139 @@ test('Sala (pos): kennitala kúnnans lesin aftur einu sinni; náist hún ekki er
   const brast = await sala((k) => (er('fyrirtaeki')(k) ? 'villa' : null), { vidskiptavinir: [{ id: 7, nafn: 'Óskyldur', kennitala: '111111-1111' }] });
   assert.equal(brast.kt, '999999-9999'); assert.equal(brast.sagt.length, 1); assert.match(brast.sagt[0], /R-000099 vistaðist ÁN kennitölu/);
 });
+
+/* ── Svarið týnist eftir að skrifin tókust: ýtt aftur má ekki búa til annað eintak (24.12.2026) ───────────── */
+const MOD = { id: 1, num: 'R-000501', customer_id: 7, customer_kt: '000000-0000', customer_base_id: 70, samtals: 2480, upphaed_an_vsk: 2000, vsk_upphaed: 480, linur: [{ desc: 'Yfirferð', qty: 2, unit_price_ex_vat: 1000, vsk_pct: 24 }] };
+function kredit(solur) {
+  const g = grunnur({ solur: solur || [MOD] }), v = umhverfi(g, { fetch: async (u, o) => { v.sent.push(JSON.parse(o.body)); return { ok: true, json: async () => ({ ok: true }) }; } }); v.sent = [];
+  keyra(v, les('patches/26-credit-invoice.js').replace('window.CreditInvoice = {', 'window._nyr = createCorrectedSale; window.CreditInvoice = {'), '26');
+  v.kredit = (r) => v.c.CreditInvoice.kreditFullt(r || MOD, 'próf');
+  v.nyr = (linur, borgun) => v.c._nyr({ id: 1, num: 'R-000501', customer: 'Prófun ehf', customer_id: 7 }, linur || [{ desc: 'Yfirferð', qty: 1, unit_price_ex_vat: 1000, vsk_pct: 24 }], borgun || 'reikningur');
+  v.kreditar = () => g.toflur.solur.filter((r) => r.is_credit);
+  v.nyir = () => g.toflur.solur.filter((r) => /^Leiðrétting á/.test(r.krafa_note || ''));
+  return { g, v };
+}
+const tynaFyrsta = (g) => { let n = 0; g.bilun = (k) => (k.tafla === 'solur' && k.ad === 'insert' && n++ === 0 ? 'svartynt' : null); };
+test('26 kredit: týnist svarið og ýtt er aftur er númerið sagt og engin önnur kreditnóta verður til nema með tveimur skýrum svörum', async () => {
+  const { g, v } = kredit(); tynaFyrsta(g);
+  await assert.rejects(() => v.kredit()); assert.equal(v.kreditar().length, 1);
+  v.svor = [true]; const ut = await v.kredit();
+  assert.equal(v.kreditar().length, 1); assert.equal(ut.num, v.kreditar()[0].num); assert.match(v.spurt[0], new RegExp('R-000501 er ÞEGAR kreditfærður um sömu upphæð: ' + ut.num));
+  v.svor = [false, false]; await v.kredit(); assert.equal(v.kreditar().length, 1, 'Esc tvisvar = engin ný');
+  v.svor = [false, true]; await v.kredit(); assert.equal(v.kreditar().length, 2, 'raunveruleg önnur er áfram möguleg');
+});
+test('26 kredit: bregðist leitin að fyrri kreditnótu er ekkert vistað og það sagt', async () => {
+  const { g, v } = kredit(); g.bilun = (k) => (er('solur', 'credit_of')(k) ? 'villa' : null);
+  await assert.rejects(() => v.kredit(), /Náði ekki að athuga hvort R-000501 er þegar kreditfærður — ekkert var vistað/); assert.equal(g.skrif().length, 0);
+});
+test('26 kredit: venjuleg leið, ógild nóta og hlutakredit með annarri upphæð ganga án spurningar, nákvæmlega ein ný', async () => {
+  const nota = (x) => Object.assign({ id: 3, num: 'K2612009', is_credit: true, credit_of: 1, status: 'final', samtals: -1240 }, x);
+  for (const fyrir of [[], [nota()], [nota({ samtals: -2480, status: 'void' })], [nota({ samtals: -2480, credit_of: 99 })]]) {
+    const { g, v } = kredit([MOD].concat(fyrir)); const ut = await v.kredit();
+    assert.equal(g.nyjar().length, 1); assert.equal(ut.samtals, -2480); assert.deepEqual(v.spurt, []); assert.deepEqual(v.sagt, []); assert.deepEqual(v.sent, []);
+  }
+});
+test('26 kredit: sé fyrri nótan notuð og krafan enn í Payday er spurt um afturköllun — ekkert sent án svars', async () => {
+  const nota = { id: 3, num: 'K2612009', is_credit: true, credit_of: 1, status: 'final', samtals: -2480 }, m = Object.assign({ dk_invoice_id: 'pd-1' }, MOD);
+  const a = kredit([m, nota]); a.v.svor = [true, false]; await a.v.kredit(); assert.deepEqual(a.v.sent, []); assert.match(a.v.sagt.join(' '), /R-000501 stendur enn í Payday/);
+  const b = kredit([m, nota]); b.v.svor = [true, true]; await b.v.kredit(); assert.deepEqual(b.v.sent, [{ action: 'cancel', sale_id: 1 }]);
+  assert.equal(a.g.skrif().length + b.g.skrif().length, 0);
+});
+test('26 „Kredit + breyta": týnist svarið verður ekki til annar leiðréttur reikningur; sé hinn öðruvísi er ekkert vistað', async () => {
+  const { g, v } = kredit(); tynaFyrsta(g);
+  await assert.rejects(() => v.nyr()); v.svor = [true]; const ut = await v.nyr();
+  assert.equal(v.nyir().length, 1); assert.equal(ut.id, v.nyir()[0].id); assert.match(v.spurt[0], new RegExp('Leiðrétting á R-000501 er ÞEGAR til: ' + ut.num));
+  v.svor = [true]; await assert.rejects(() => v.nyr([{ desc: 'Hleðsla', qty: 1, unit_price_ex_vat: 5000, vsk_pct: 24 }]), new RegExp('Ekkert var vistað\\. ' + ut.num));
+  v.svor = [true]; await assert.rejects(() => v.nyr(null, 'kort'), /Ekkert var vistað/); assert.equal(v.nyir().length, 1);
+});
+test('26 „Kredit + breyta": brostin leit vistar ekkert; venjuleg leið stofnar einn án spurningar', async () => {
+  const a = kredit(); a.g.bilun = (k) => (er('solur', 'krafa_note')(k) ? 'villa' : null);
+  await assert.rejects(() => a.v.nyr(), /ekkert var vistað/); assert.equal(a.g.skrif().length, 0);
+  const b = kredit([MOD, { id: 8, num: 'R-000600', krafa_note: 'Leiðrétting á R-0005011 — annar', samtals: 1240 }]); await b.v.nyr();
+  assert.equal(b.g.nyjar().length, 1); assert.deepEqual(b.v.spurt, []);
+});
+
+const HLUTUR = (nafn, qty, verd) => ({ nafn, qty, verd_an_vsk: verd, vsk_prosenta: 24 });
+const OSEND = { id: 41, num: 'R-000041', status: 'drog', greitt_med: 'greitt_sidar', customer_nafn: 'Prófun ehf', customer_id: 7, samtals: 1240, upphaed_an_vsk: 1000, vsk_upphaed: 240, athugasemdir: 'upphafleg',
+  linur: [{ desc: 'Yfirferð', qty: 1, unit_price_ex_vat: 1000, vsk_pct: 24 }], updated_at: '2026-11-01T10:00:00Z' };
+// Opnar afhendinguna eins og takkinn gerir og klárar hana með því sem glugginn forfyllti.
+function afhending(sala, parts) {
+  const verk = { id: 1, num: 'R-000041-V1', customer: 'Prófun ehf', units: [{ id: 1, serial: 'A1', parts }] };
+  const g = grunnur({ solur: sala ? [sala] : [] }), v = umhverfi(g, { SaleEditor: { erIPayday: (s) => !!s.krafa_sent_at } });
+  v.c.DB.getJob = () => verk; v.c.DB.cache.jobs = [verk]; v.verk = verk;
+  keyra(v, les('patches/121-pickup-checkout.js').replace('window.PickupCheckout = {', 'window.PickupCheckout = { _extras: () => pickupExtras,'), '121');
+  v.opna = async () => { v.c.PickupCheckout.open(1); await new Promise((r) => setTimeout(r, 20)); return v.c.PickupCheckout._extras().map((x) => x.qty + '× ' + x.name); };
+  v.salan = () => g.toflur.solur.find((s) => s.num === 'R-000041');
+  v.klara = (borgun) => v.c.PickupCheckout._sendSala.finalizePickup(verk, afrit(v.salan()) || null, [{ checked: true, unit: verk.units[0] }], v.c.PickupCheckout._extras(), borgun || 'reikningur', null, null, 0, 0, '', false);
+  return { g, v };
+}
+test('121: afhending opnuð aftur rukkar varahluti af verkstæðinu ekki í annað sinn', async () => {
+  const { v } = afhending(OSEND, [HLUTUR('Slanga', 1, 3000)]);
+  assert.deepEqual(await v.opna(), ['1× Slanga'], 'fyrsta opnun óbreytt'); await v.klara(); assert.equal(v.salan().samtals, 4960);
+  assert.deepEqual(await v.opna(), []); await v.klara(); assert.equal(v.salan().samtals, 4960);
+});
+test('121 leið B: týnist svarið við stofnuninni og afhendingin er opnuð aftur stendur upphæðin í stað', async () => {
+  const { g, v } = afhending(null, [HLUTUR('Slanga', 1, 3000)]); tynaFyrsta(g);
+  await v.opna(); await assert.rejects(() => v.klara()); const upph = v.salan().samtals; assert.ok(upph > 0);
+  await v.opna(); await v.klara(); assert.equal(v.salan().samtals, upph); assert.equal(g.toflur.solur.length, 1);
+});
+test('121: varahlutur sem bættist við eftir „Sótt" týnist ekki — borið saman per hlut og magn', async () => {
+  const { v } = afhending(OSEND, [HLUTUR('Slanga', 1, 3000)]); await v.opna(); await v.klara();
+  v.verk.units[0].parts = [HLUTUR('Slanga', 3, 3000), HLUTUR('Slanga 2', 1, 500), HLUTUR('Mælir, 6 kg', 1, 700)];
+  assert.deepEqual(await v.opna(), ['2× Slanga', '1× Slanga 2', '1× Mælir, 6 kg']); await v.klara(); assert.equal(v.salan().samtals, 4960 + 7440 + 620 + 868);
+  assert.deepEqual(await v.opna(), [], 'nú er allt komið á söluna');
+});
+test('121: sama heiti á sölulínu sem kom EKKI úr afhendingunni felur ekki varahlutinn, og lína sem var tekin af kemur aftur', async () => {
+  const a = afhending(Object.assign({}, OSEND, { linur: [{ desc: 'Slanga', qty: 1, unit_price_ex_vat: 3000, vsk_pct: 24 }], athugasemdir: 'x\n\n[Sótt 2026-12-01]' }), [HLUTUR('Slanga', 1, 3000)]);
+  assert.deepEqual(await a.v.opna(), ['1× Slanga']);
+  const b = afhending(Object.assign({}, OSEND, { athugasemdir: 'x\n\n[Sótt 2026-12-01]\nViðbót: 1× Slanga' }), [HLUTUR('Slanga', 1, 3000)]);
+  assert.deepEqual(await b.v.opna(), ['1× Slanga']);
+});
+test('121: þjónustu tækis skipt í afhendingu og svarið týnt — hleðslan er á sölunni, yfirferðin bætist ekki við; nýtt tæki stendur', async () => {
+  const YF = 'Duft 6 kg. ABC yfirferð', HL = 'Duft 6 kg. ABC hleðsla';
+  const { v } = afhending(Object.assign({}, OSEND, { linur: [{ desc: HL, qty: 1, unit_price_ex_vat: 8000, vsk_pct: 24 }], athugasemdir: 'x\n\n[Sótt 2026-12-01]\nViðbót: 1× ' + HL }), [HLUTUR(YF, 1, 4000)]);
+  v.verk.units[0].service = YF; keyra(v, les('patches/518-thj-skipti.js'), '518');
+  assert.deepEqual(await v.opna(), []);
+  v.verk.units.push({ id: 2, serial: 'A2', service: YF, parts: [HLUTUR(YF, 1, 4000)] }); assert.deepEqual(await v.opna(), ['1× ' + YF]);
+});
+test('121: sala komin í Payday — viðbótin á fyrri viðbótarsölu bætist ekki við aftur; brostin leit opnar ekki gluggann', async () => {
+  const { g, v } = afhending(Object.assign({}, OSEND, { status: 'final', krafa_sent_at: 'x', greitt_med: 'reikningur' }), [HLUTUR('Slanga', 1, 3000)]);
+  assert.deepEqual(await v.opna(), ['1× Slanga']); await v.klara(); assert.equal(g.toflur.solur.length, 2);
+  assert.deepEqual(await v.opna(), []); assert.deepEqual(v.spurt, []);
+  g.bilun = (k) => (er('solur', 'source')(k) ? 'villa' : null); const adur = v.stofnud; await v.opna();
+  assert.equal(v.stofnud, adur, 'enginn gluggi'); assert.match(v.sagt.join(' '), /afhendingin opnaðist ekki\. Ekkert var vistað/);
+});
+test('121: annar greiðslumáti en á fyrri viðbót — báðir sagðir, fyrir og eftir, og fyrri salan stendur óbreytt', async () => {
+  const { g, v } = sott([SEND]); const fyrri = (await v.klara(SEND, null, 'reikningur')).vidbot; v.svor = [false]; v.sagt.length = 0;
+  await v.klara(SEND, null, 'kort');
+  assert.match(v.spurt[0], /ANNAR GREIÐSLUMÁTI: R-000\d+ er skráð „Á reikning" og ógreidd, en nú er valið „Kort"/);
+  assert.match(v.sagt.join(' '), new RegExp('greiðslumáti ' + fyrri.num + ' breyttist EKKI[\\s\\S]*„Á reikning"[\\s\\S]*„Kort"'));
+  const nu = g.toflur.solur.find((s) => s.num === fyrri.num); assert.equal(nu.greitt_med, 'reikningur'); assert.equal(nu.paid_at, null); assert.equal(g.toflur.solur.length, 2);
+});
+test('121: sami greiðslumáti — spurningin er orðrétt eins og áður og engin viðvörun', async () => {
+  const { v } = sott([SEND]); const n = (await v.klara(SEND)).vidbot.num; v.svor = [false]; await v.klara(SEND);
+  assert.equal(v.spurt[0], '⚠ Þessi viðbót er ÞEGAR á sölu ' + n + ' (Greitt núna: 12.400 kr).\n\nStofna AÐRA sölu samt?\n(Ýttu á „Hætta við" til að nota ' + n + ' — engin ný sala verður til.)'); assert.deepEqual(v.sagt, []);
+});
+
+function leidretta142(solur) {
+  const g = grunnur({ solur }), opnad = [];
+  const v = umhverfi(g, { getSB: () => g.sb, _sale: afrit(GAMALL), isLocked: () => true, isDraft: () => false, isUnsentFinal: () => false, linurTilVistunar: (l) => l, close() {}, openById: async (id) => { opnad.push(id); } });
+  keyra(v, brot(les('patches/142-sale-editor.js'), '  const LEIDR = ', '  // ── Open ──') + '\nthis.leidr = leidretta; this.leidrById = leidrettaById;', '142');
+  return { g, v, opnad };
+}
+test('142 „Leiðrétta": sé leiðrétting á reikningnum þegar til er hún opnuð, engin ný drög — líka eftir týnt svar', async () => {
+  const a = leidretta142([GAMALL, NYR]); const ut = await a.v.c.leidr();
+  assert.equal(a.g.nyjar().length, 0); assert.deepEqual(a.opnad, [2]); assert.deepEqual(afrit(ut), { id: 2, num: 'R-000510' }); assert.deepEqual(a.v.spurt, []);
+  const b = leidretta142([GAMALL]); tynaFyrsta(b.g); b.v.svor = [true]; await b.v.c.leidr(); await b.v.c.leidr();
+  assert.equal(b.g.toflur.solur.length, 2); assert.equal(b.opnad.length, 1);
+});
+test('142 „Leiðrétta": brostin leit spyr — „Hætta við" stofnar ekkert, „Reyna aftur" finnur þá sem er til', async () => {
+  const a = leidretta142([GAMALL, NYR]); a.g.bilun = (k) => (er('solur', 'krafa_note')(k) ? 'villa' : null); a.v.svor = [false]; await a.v.c.leidr();
+  assert.equal(a.g.skrif().length, 0); assert.deepEqual(a.opnad, []); assert.match(a.v.spurt[0], /Gat ekki athugað hvort leiðrétting á R-000501 er þegar til\. Ekkert var búið til/);
+  let n = 0; a.g.bilun = (k) => (er('solur', 'krafa_note')(k) && n++ === 0 ? 'villa' : null); a.v.svor = [true]; await a.v.c.leidr(); assert.deepEqual(a.opnad, [2]);
+});
+test('142 „Leiðrétta": venjuleg leið óbreytt — ein staðfesting, ein ný drög; ógild leiðrétting og annað númer telja ekki', async () => {
+  const { g, v, opnad } = leidretta142([GAMALL, Object.assign({}, NYR, { status: 'void' }), Object.assign({}, NYR, { id: 4, krafa_note: 'Leiðrétting á R-0005011 — annar' })]); v.svor = [true];
+  const ut = await v.c.leidr();
+  assert.equal(g.nyjar().length, 1); assert.equal(v.spurt.length, 1); assert.match(v.spurt[0], /^Breyta R-000501\?/); assert.deepEqual(opnad, [ut.id]);
+});

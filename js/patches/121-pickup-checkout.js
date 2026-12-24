@@ -107,7 +107,11 @@
     });
 
     // Async: fetch the original sale row
-    fetchSaleByNum(saleNum).then(sale => {
+    fetchSaleByNum(saleNum).then(async sale => {
+      // 24.12.2026: opnað aftur eftir „Sótt" → varahlutir sem eru þegar rukkaðir bætast ekki við í annað sinn (sleppaRukkudum).
+      const rukkad = sleppaRukkudum(pickupExtras, sale, await linurRukkadar(getSB(), sale));
+      pickupExtras.length = 0; pickupExtras.push(...rukkad.eftir);
+      pickupRukkad = rukkad.rukkad;
       // Útgáfuvörn (8d0cbdfa): munað hvernig salan var þegar glugginn opnaðist — finalizePickup ber saman.
       if (sale && window.SaleEditor && SaleEditor._utgafa) sale._utgafa = SaleEditor._utgafa(sale);
       // 2026-06-23: seed the editable "Athugasemd á reikning" from the sale's
@@ -261,6 +265,43 @@
     if (!d) return vistud;
     return { ...vistud, desc: (l.desc || '') + ' · −' + d + '% afsl.',
       unit_price_before_discount_ex_vat: +l.unit_price_ex_vat || 0, unit_price_ex_vat: nettVerd(l) };
+  }
+
+  /* ── OPNAÐ AFTUR EFTIR „SÓTT" (24.12.2026) ──────────────────────────────────────────────────────────────────────
+   * Varahlutir af verkstæðinu (verklidur.parts) eru forfylltir við hverja opnun. Beri salan „[Sótt" fóru þeir á hana síðast og
+   * rukkuðust þá tvisvar (3.720 varð 7.440 kr). Borið saman PER HLUT OG MAGN: rukkað = það sem stendur BÆÐI á „Viðbót:" í
+   * [Sótt]-nótunni og á línunum. Það sem bættist við á verkstæðinu eftir á stendur því áfram, og glugginn segir hverju var sleppt. */
+  let pickupRukkad = [];   // ['1× heiti', …] — sýnt í glugganum svo ekkert hverfi þegjandi
+  // Sala sem var þegar komin í kröfu fékk viðbótina á AÐRA sölu — línur hennar teljast með.
+  async function linurRukkadar(SB, sale) {
+    const linur = (sale && Array.isArray(sale.linur)) ? sale.linur : [];
+    if (!sale || !String(sale.athugasemdir || '').includes('[Sótt') || erSendSala(sale) !== true) return linur;
+    try { return linur.concat(...(await vidbotarsolur(SB, sale)).map(s => Array.isArray(s.linur) ? s.linur : [])); }
+    catch (e) { e.lesturBrast = true; throw e; }
+  }
+  function sleppaRukkudum(extras, sale, linur) {
+    const ath = String((sale && sale.athugasemdir) || '').replace(/\r/g, '');
+    if (!ath.includes('[Sótt')) return { eftir: extras.slice(), rukkad: [] };
+    const heiti = [...new Set((linur || []).map(l => String(opnaVerðlínu(l).desc || '')))].filter(Boolean);
+    const birgdir = new Map(heiti.map(nafn => {
+      const re = new RegExp('(?:\\nViðbót: |, )(\\d+(?:\\.\\d+)?)× ' + nafn.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=, \\d|\\n|$)', 'g');
+      let iNotu = 0; for (const m of ath.matchAll(re)) iNotu += +m[1];
+      return [nafn, Math.min(iNotu, linur.filter(l => String(opnaVerðlínu(l).desc || '') === nafn).reduce((a, l) => a + (+l.qty || 0), 0))];
+    }));
+    const w = extras.map(ex => ({ ex, eftir: +ex.qty || 0 })), rukkad = [];
+    const taka = (x, nafn) => {
+      const n = Math.min(birgdir.get(nafn) || 0, x.eftir); if (!(n > 0)) return;
+      birgdir.set(nafn, birgdir.get(nafn) - n); x.eftir -= n; rukkad.push(n + '× ' + nafn);
+    };
+    w.forEach(x => taka(x, String(x.ex.name || '')));
+    // Þjónustu tækis var skipt í glugganum (Yfirferð ⇄ Hleðsla) en það náði ekki á verkliðinn: sama tæki, annað heiti á sölunni.
+    const t = TS();
+    if (t) w.filter(x => x.ex._thj && x.eftir > 0).forEach(x => {
+      const d = t.lysa(x.ex.name);
+      heiti.forEach(nafn => { const b = t.lysa(nafn); if (d.fl && d.st && b.teg && b.fl === d.fl && b.st === d.st) taka(x, nafn); });
+    });
+    const eftir = w.filter(x => x.eftir > 0 || !(+x.ex.qty)).map(x => x.eftir === x.ex.qty ? x.ex : { ...x.ex, qty: x.eftir });
+    return { eftir, rukkad };
   }
 
   const vidbotarLina = ex => ({ desc: ex.name, qty: ex.qty, unit_price_ex_vat: ex.unit_price_ex_vat,
@@ -618,6 +659,7 @@
         '<div style="font-size:12px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.05em">Ný tæki / aukalega</div>' +
         '<button id="_pkc-add-extra" type="button" style="padding:5px 11px;background:#dbeafe;border:1px solid #bfdbfe;color:#1e40af;border-radius:6px;cursor:pointer;font:inherit;font-size:12px;font-weight:600">+ Bæta við</button>' +
       '</div>';
+      if (pickupRukkad.length) html += '<div id="_pkc-rukkad" style="font-size:12px;color:#334155;margin-bottom:6px"><b>Þegar rukkað í fyrri afhendingu, ekki bætt við aftur:</b> ' + esc(pickupRukkad.join(', ')) + '</div>';
       if (pickupExtras.length) {
         html += '<div style="border:1px solid #e2e8f0;border-radius:8px;overflow:hidden">';
         pickupExtras.forEach((ex, i) => {
@@ -1178,6 +1220,7 @@
   function athEftirKrofu(unitState, extras) {
     unitState.forEach(s => { if (s.nafn != null && !extras.some(x => x && x._thj && x._unitId === s.unit.id)) s.ath = ATH_SEND; });
   }
+  const greidsluHeiti = m => ({ kort: 'Kort', reidufe: 'Reiðufé', pening: 'Reiðufé', reikningur: 'Á reikning' })[String(m || '').toLowerCase()] || String(m || 'óskráð');
   // Hvernig viðbótin var gerð upp: „Setja í reikning" er ekki greiðsla.
   function greittTexti(vidbot) {
     return (vidbot && vidbot.greitt_med === 'reikningur' ? 'Á reikning: ' : 'Greitt núna: ') + fmtKr(vidbot ? +vidbot.samtals || 0 : 0);
@@ -1212,11 +1255,15 @@
   }
   // Sama viðbót (línur og upphæð) við sömu sölu sem er þegar til: fyrri tilraun komst inn en svarið týndist, eða síðan lokaðist áður
   // en verkin voru merkt sótt. Brostin leit stöðvar — óvíst er ekki „engin til".
-  async function vidbotSemErTil(SB, heiti, v) {
-    const r = await SB.from('solur').select('*').eq('source', 'sott').like('athugasemdir', heiti + '%');
+  const vidbotarHeiti = sale => 'Viðbót við afhendingu á ' + (sale.num || 'sölu ' + sale.id) + ' (';
+  async function vidbotarsolur(SB, sale) {
+    const r = await SB.from('solur').select('*').eq('source', 'sott').like('athugasemdir', vidbotarHeiti(sale) + '%');
     if (r && r.error) throw new Error('Náði ekki að athuga hvort viðbótin er þegar til á annarri sölu — ekkert var vistað, reynið aftur.');
+    return (r && Array.isArray(r.data) ? r.data : []).filter(x => x && !x.is_credit && x.status !== 'void');
+  }
+  async function vidbotSemErTil(SB, sale, v) {
     const mynd = l => JSON.stringify((l || []).map(x => [String(x.desc || ''), +x.qty || 0, Math.round((+x.unit_price_ex_vat || 0) * 100)]));
-    const eins = (r && Array.isArray(r.data) ? r.data : []).filter(x => x && !x.is_credit && x.status !== 'void' &&
+    const eins = (await vidbotarsolur(SB, sale)).filter(x =>
       Math.round(+x.samtals || 0) === v.samtals && mynd(x.linur) === mynd(v.linur));
     return eins[eins.length - 1] || null;
   }
@@ -1232,16 +1279,19 @@
       (medVidbot ? '; viðbótin fór á nýja sölu' + (nyNum ? ' ' + nyNum : '') : '');
     if (!medVidbot) { await baetaVidAthugasemd(SB, sale, nota()); return { vidbot: null }; }
     const v = vidbotarSala(o.extras, o.discountPct, o.discountKrManual);
-    const heiti = 'Viðbót við afhendingu á ' + (sale.num || 'sölu ' + sale.id) + ' (';
     // Næst ekki í gömlu söluna er ekkert stofnað (athugasemdin kæmist þá ekki heldur).
     const gamla = await SB.from('solur').select('athugasemdir').eq('id', sale.id).maybeSingle();
     if ((gamla && gamla.error) || !(gamla && gamla.data)) throw new Error('Náði ekki að lesa athugasemd sölunnar — ekkert var vistað, reynið aftur.');
-    const fyrri = await vidbotSemErTil(SB, heiti, v);
-    if (fyrri && !confirm('⚠ Þessi viðbót er ÞEGAR á sölu ' + (fyrri.num || '') + ' (' + greittTexti(fyrri) + ').\n\nStofna AÐRA sölu samt?\n(Ýttu á „Hætta við" til að nota ' + (fyrri.num || 'hana') + ' — engin ný sala verður til.)')) {
-      if (fyrri.num && String(gamla.data.athugasemdir || '').includes('nýja sölu ' + fyrri.num)) return { vidbot: fyrri };
-      return { vidbot: fyrri, notuVilla: await notaEftirA(SB, sale, nota(fyrri.num)) };
-    }
     const greittNu = ['kort', 'reidufe', 'pening'].includes(String(o.payMethod || ''));
+    const fyrri = await vidbotSemErTil(SB, sale, v);
+    // Annar greiðslumáti en síðast: fyrri salan heldur sínum. Hún er ALDREI merkt greidd héðan — það er sagt, fyrir og eftir.
+    const matar = fyrri ? [greidsluHeiti(fyrri.greitt_med), greidsluHeiti(greittNu ? o.payMethod : 'reikningur')] : [];
+    const greidslaOlik = matar[0] === matar[1] ? null : 'greiðslumáti ' + (fyrri.num || 'fyrri sölunnar') + ' breyttist EKKI: hún er skráð „' + matar[0] + '"' + (fyrri.paid_at ? '' : ' og ÓGREIDD') + ', en nú var valið „' + matar[1] + '"';
+    if (fyrri && !confirm('⚠ Þessi viðbót er ÞEGAR á sölu ' + (fyrri.num || '') + ' (' + greittTexti(fyrri) + ').\n\n' +
+      (greidslaOlik ? 'ANNAR GREIÐSLUMÁTI: ' + (fyrri.num || 'hún') + ' er skráð „' + matar[0] + '"' + (fyrri.paid_at ? '' : ' og ógreidd') + ', en nú er valið „' + matar[1] + '". Notir þú hana stendur hún óbreytt — lagaðu greiðslumátann á henni.\n\n' : '') + 'Stofna AÐRA sölu samt?\n(Ýttu á „Hætta við" til að nota ' + (fyrri.num || 'hana') + ' — engin ný sala verður til.)')) {
+      if (fyrri.num && String(gamla.data.athugasemdir || '').includes('nýja sölu ' + fyrri.num)) return { vidbot: fyrri, greidslaOlik };
+      return { vidbot: fyrri, greidslaOlik, notuVilla: await notaEftirA(SB, sale, nota(fyrri.num)) };
+    }
     const nySala = {
       starfsmadur: 'Verkstæði',
       source: 'sott',
@@ -1254,7 +1304,7 @@
       samtals: v.samtals,
       greitt_med: greittNu ? o.payMethod : 'reikningur',
       paid_at: greittNu ? new Date().toISOString() : null,
-      athugasemdir: heiti + 'sú sala var þegar komin í Payday)' + o.auditNote,
+      athugasemdir: vidbotarHeiti(sale) + 'sú sala var þegar komin í Payday)' + o.auditNote,
       status: 'final'
     };
     if (sale.customer_kt || o.customerKt) nySala.customer_kt = sale.customer_kt || o.customerKt;
@@ -1445,10 +1495,10 @@
         if (annars.length) throw new Error((nu.num || 'Salan') + ' breyttist annars staðar meðan glugginn var opinn (' + annars.join(', ') + '). Ekkert var vistað — lokaðu glugganum og opnaðu afhendinguna aftur.');
       }
     }
-    let vidbot = null, notuVilla = null;
+    let vidbot = null, notuVilla = null, greidslaOlik = null;
     if (sendSala) {
       // Send sala (17.11.2026): línur og upphæðir standa; viðbót á nýja sölu — sjá SEND SALA ofar.
-      ({ vidbot, notuVilla } = await vistaSendaSolu(SB, sale, { extras, payMethod, discountPct: discPct, discountKrManual, auditNote, ktAuditNote, ekkiAfhent: unchecked, customerKt: customerKtToSave }));
+      ({ vidbot, notuVilla, greidslaOlik } = await vistaSendaSolu(SB, sale, { extras, payMethod, discountPct: discPct, discountKrManual, auditNote, ktAuditNote, ekkiAfhent: unchecked, customerKt: customerKtToSave }));
     } else if (sale && sale.id) {
       // Path A: update the existing draft sale → final.
       const updates = {
@@ -1533,6 +1583,7 @@
       try { if (window.logProblem) window.logProblem(lykill, hvad + ': ' + ((villa && villa.message) || villa)); } catch (_) {}
       console.warn('[Sótt] ' + hvad, villa);
     };
+    if (greidslaOlik) _skraVillu('sott-vidbotargreidsla', greidslaOlik, 'annar greiðslumáti en fyrri viðbótarsala');
     if (notuVilla) _skraVillu('sott-vidbotarnota', 'athugasemd um viðbótina (' + ((vidbot && vidbot.num) || 'ný sala') + ') fór EKKI á ' + (sale.num || 'gömlu söluna'), notuVilla);
     const allJobs = jobsForSaleNum(parentSaleNum(job.num));
     for (const j of allJobs) {

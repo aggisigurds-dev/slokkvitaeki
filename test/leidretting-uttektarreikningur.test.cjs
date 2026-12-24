@@ -181,7 +181,7 @@ test('26: nýi reikningurinn úr „Kredit + breyta" ber merkið, svo hann fer e
   const m = /async function createCorrectedSale\(origSale, lines, payMethod\) \{[\s\S]*?\n  \}\n/.exec(s);
   assert.ok(m, 'createCorrectedSale fannst ekki');
   let rod = null;
-  const ctx = { getSB: () => ({ from: () => ({ insert: (r) => { rod = r; return { select: () => ({ single: async () => ({ data: Object.assign({ id: 702 }, r) }) }) }; } }) }) };
+  const ctx = { getSB: () => ({ from: () => ({ select: () => ({ like: async () => ({ data: [], error: null }) }), insert: (r) => { rod = r; return { select: () => ({ single: async () => ({ data: Object.assign({ id: 702 }, r) }) }) }; } }) }) };
   vm.runInNewContext(m[0] + 'this.f = createCorrectedSale;', ctx);
   await ctx.f({ id: 700, num: 'R-000901', customer_id: 9, customer: 'Gervifélag ehf', customer_kt: KT }, [{ desc: 'Akstur', qty: 1, unit_price_ex_vat: 1000 }], 'reikningur');
   assert.equal(R.leidrettirNum(rod), 'R-000901');
