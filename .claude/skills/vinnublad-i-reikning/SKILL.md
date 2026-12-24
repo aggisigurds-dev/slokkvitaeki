@@ -82,6 +82,15 @@ endurgera, kt-flutningur, bæta tækjum við, **lokaathugun síðast**). Það s
 
 - **Samþykkt = grænt ljós.** Meðan `stada = 'bidur_samthykkis'` / `sara_yfirferd.stada = 'bidur'` er ekkert snert í kerfinu; tillagan
   stendur og Agnar hakar (reglan í `sara`: „Sara-borðið").
+- **Afsláttur félagsins ÁÐUR en verð fer í línu (24.12.2026).** Blaðið nefnir hann aldrei. Flettu kjörunum upp fyrir staðinn, í þessari röð:
+  ```sql
+  select f.id, f.nafn, f.afslattur_pct, t.* from fyrirtaeki f left join discount_tiers t on t.id = f.discount_tier_id and t.virkt where f.id = <id>;
+  ```
+  Hópurinn (`discount_tier_id`) gengur framar almenna afslættinum; auður flokkur í hópi = almenni afslátturinn gildir þar; fast verð (`…_verd`) gengur
+  framar prósentu; akstur og skýrslugerð bera almenna afsláttinn líka. **`afslattur_pct = 0` þýðir EKKI „enginn afsláttur":** mælt 24.12.2026 eru 65 staðir í
+  hópi og allir 65 með 0 í þeim reit. Afslátturinn fer á EINN veg (bakaður í línuverð með „· −X% afsl." eða heildarafsláttur, aldrei bæði).
+  Reiknaðu samtöluna með og án kjaranna og berðu þá réttu saman við `samtals` áður en salan er vistuð; skrifaðu kjörin í `krafa_note`.
+  Félag án skráðra kjara: ekkert giskað, fullt verð. Reglurnar í heild: `sala-reikningar` kafli K.
 - Drög úr samþykktri línu: eitt INSERT í `solur` (`sara` → „Drög úr samþykktri SARA-línu"): `source='vinnublad'`,
   `status='final'`, `greitt_med='reikningur'`, `krafa_sent_at` null. **0 kr í línu = óverðlagt, ekki ókeypis.** Innri texti
   í `krafa_note`, **aldrei** í `athugasemdir` (prentast á reikninginn).
