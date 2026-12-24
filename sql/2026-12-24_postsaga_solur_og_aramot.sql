@@ -10,7 +10,7 @@
 --    tæmdist á miðnætti 31.12. Nú: árið í ár og síðustu 12 mánuðir (aldrei fyrir yfirtökuna 2026), og reikningur telst þótt
 --    hann sé gefinn út eftir áramót (allt að 120 dögum eftir skýrsluna). Óbreytt útkoma þann dag sem þetta var keyrt.
 --
--- AFTURKÖLLUN: eldri skilgreiningar í innri.afrit_20261224_synir (nafn, skilgreining): create or replace view … as <skilgreining>.
+-- KEYRT 24.12.2026. AFTURKÖLLUN: eldri skilgreiningar í innri.afrit_20261224_synir (nafn, skilgreining): create or replace view … as <skilgreining>.
 
 create table if not exists innri.afrit_20261224_synir as
 select c.relname as nafn, pg_get_viewdef(c.oid, true) as skilgreining, now() as tekid
