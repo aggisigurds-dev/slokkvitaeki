@@ -93,29 +93,28 @@
     _felog = Object.keys(m); _felogTs = Date.now(); return _felog;
   }
 
+  function lesid(r) { if (!r || r.error) throw (r && r.error) || new Error('lestur brást'); return r.data || []; }
+
   // Hvaða Skjöl fá afritið: rekstrarfélag (customers_base.rekstrarfelag á kennitölunni) · eitt fyrirtæki á kennitölunni · tilbod:<kt>
+  // 24.12.2026: KASTAR ef lesturinn bregst eða tengingin er ekki komin. Áður var villan gleypt og leit út eins og „ekkert félag":
+  // afritið lenti á tilbod:<kt> þar sem enginn leitar, og glugginn sagði „Ekkert afrit er til" um tilboð sem átti afrit.
   async function lykill(customer) {
     customer = customer || {};
     var sb = SB();
     var kt = digits(customer.kennitala);
-    if (kt.length === 10 && sb) {
+    if (!sb && (kt.length === 10 || customer.nafn)) throw new Error('engin tenging við gagnagrunn');
+    if (kt.length === 10) {
       var fm = [kt.slice(0, 6) + '-' + kt.slice(6), kt];
-      try {
-        var r = await sb.from('customers_base').select('id,rekstrarfelag').in('kennitala', fm).limit(10);
-        var rf = r && r.data && r.data.filter(function (x) { return x.rekstrarfelag; })[0];
-        if (rf) return { key: 'rf:' + rf.rekstrarfelag, felag: rf.rekstrarfelag, kt: kt };
-      } catch (_) { /* næsta leið */ }
+      var rf = lesid(await sb.from('customers_base').select('id,rekstrarfelag').in('kennitala', fm).limit(10)).filter(function (x) { return x.rekstrarfelag; })[0];
+      if (rf) return { key: 'rf:' + rf.rekstrarfelag, felag: rf.rekstrarfelag, kt: kt };
     }
     // Tilboð án kennitölu (eða kennitala sem finnst ekki): nafn kúnnans á móti rekstrarfélögum („Center Hotel" → „Center Hótel")
-    if (sb && customer.nafn) {
-      try { var b = felagAfNafni(customer.nafn, await felagsnofn(sb)); if (b) return { key: 'rf:' + b, felag: b, kt: kt }; } catch (_) { /* næsta leið */ }
+    if (customer.nafn) {
+      var b = felagAfNafni(customer.nafn, await felagsnofn(sb)); if (b) return { key: 'rf:' + b, felag: b, kt: kt };
     }
-    if (kt.length === 10 && sb) {
-      var fm2 = [kt.slice(0, 6) + '-' + kt.slice(6), kt];
-      try {
-        var f = await sb.from('fyrirtaeki').select('id').in('kennitala', fm2).limit(3);
-        if (f && f.data && f.data.length === 1) return { key: String(f.data[0].id), felag: null, kt: kt };
-      } catch (_) { /* næsta leið */ }
+    if (kt.length === 10) {
+      var f = lesid(await sb.from('fyrirtaeki').select('id').in('kennitala', fm).limit(3));
+      if (f.length === 1) return { key: String(f[0].id), felag: null, kt: kt };
     }
     var slug = kt.length === 10 ? kt : (normNafn(customer.nafn).replace(/[áàä]/g, 'a').replace(/ð/g, 'd').replace(/é/g, 'e').replace(/í/g, 'i').replace(/[óö]/g, 'o')
       .replace(/ú/g, 'u').replace(/ý/g, 'y').replace(/þ/g, 'th').replace(/æ/g, 'ae').slice(0, 40) || 'oskrad');   // ASCII: lykillinn lendir í slóð í geymslunni
@@ -124,19 +123,28 @@
 
   function listi(key) { try { return (window.CompanyAttachments && CompanyAttachments.list) ? (CompanyAttachments.list(key) || []) : []; } catch (_) { return []; } }
 
+  // Skilar skjalinu, eða null þegar sama innihald á þegar afrit. KASTAR ef afritið varð ekki til, svo „þegar til" og „mistókst" ruglist ekki.
+  async function geraAfrit(tegund, o, html) {
+    if (!window.CompanyAttachments || !CompanyAttachments.upload || typeof File === 'undefined') throw new Error('skjalageymslan er ekki hlaðin');
+    var k = await lykill(o.customer || {});
+    var h = hash(strip(o));
+    var til = listi(k.key);
+    if (til.some(function (a) { return a && a.tilbod_id === o.id && a.hash === h; })) return null;   // sama innihald og seinasta afrit
+    var ts = new Date().toISOString();
+    var nafn = ['Tilboð', o.customer && o.customer.nafn, VSK_HEITI[tegund] || tegund, (o.date || ts).slice(0, 10), 'v' + ts.slice(11, 19).replace(/:/g, '')]
+      .filter(Boolean).join(' - ').replace(/[\\/:*?"<>|]+/g, '-') + ENDING;
+    var skra = new File([JSON.stringify({ v: 1, tegund: tegund, id: o.id, ts: ts, offer: o, html: html || '' })], nafn, { type: 'application/json' });
+    var m = await CompanyAttachments.upload(k.key, skra, { kind: 'tilbod', extra: { tilbod_id: o.id, tegund: tegund, hash: h, afrit_ts: ts } });
+    if (!m) throw new Error('upphlaðning tókst ekki');
+    return m;
+  }
+  // Kastar aldrei (vistun tilboðsins má ekki stöðvast) en þegir ekki heldur: notandinn sér að afritið vantar.
   async function afrita(tegund, o, html) {
-    try {
-      if (!window.CompanyAttachments || !CompanyAttachments.upload || typeof File === 'undefined') return null;
-      var k = await lykill(o.customer || {});
-      var h = hash(strip(o));
-      var til = listi(k.key);
-      if (til.some(function (a) { return a && a.tilbod_id === o.id && a.hash === h; })) return null;   // sama innihald og seinasta afrit
-      var ts = new Date().toISOString();
-      var nafn = ['Tilboð', o.customer && o.customer.nafn, VSK_HEITI[tegund] || tegund, (o.date || ts).slice(0, 10), 'v' + ts.slice(11, 19).replace(/:/g, '')]
-        .filter(Boolean).join(' - ').replace(/[\\/:*?"<>|]+/g, '-') + ENDING;
-      var skra = new File([JSON.stringify({ v: 1, tegund: tegund, id: o.id, ts: ts, offer: o, html: html || '' })], nafn, { type: 'application/json' });
-      return await CompanyAttachments.upload(k.key, skra, { kind: 'tilbod', extra: { tilbod_id: o.id, tegund: tegund, hash: h, afrit_ts: ts } });
-    } catch (e) { console.warn('[579] afrit mistókst', e); return null; }
+    try { return await geraAfrit(tegund, o, html); } catch (e) {
+      console.warn('[579] afrit mistókst', e);
+      toast('⚠ Tilboðið er vistað en afrit af því varð ekki til (' + (e && e.message || e) + '). Tilboð → Afrit → „Vista afrit núna".');
+      return null;
+    }
   }
 
   // v: niðurstaða vernda(); htmlFor(tegund, færsla) → HTML textinn sem prentast. Aldrei kastað — vistunin er þegar búin.
@@ -198,7 +206,8 @@
   }
 
   async function listaModal(f) {
-    var k = await lykill(f.customer || {});
+    var k;
+    try { k = await lykill(f.customer || {}); } catch (e) { console.warn('[579] afrit', e); alert('Næ ekki í afritin núna (' + (e && e.message || e) + '). Reyndu aftur.'); return; }
     var afrit = listi(k.key).filter(function (a) { return a && a.tilbod_id === f.id; }).sort(function (a, b) { return String(b.afrit_ts || b.uploaded_at).localeCompare(String(a.afrit_ts || a.uploaded_at)); });
     var gamall = document.getElementById('_ta-modal'); if (gamall) gamall.remove();
     var rod = afrit.length ? afrit.map(function (a, i) {
@@ -214,7 +223,8 @@
       tk[0].disabled = true; tk[0].textContent = 'Vista…';
       var t = f.type || (f.lines && f.lines[0] && f.lines[0].n !== undefined ? 'brunakerfi' : 'tilboð'), html = '';
       try { html = (window.TilbodHub && TilbodHub.htmlFor) ? TilbodHub.htmlFor(t, f) : ''; } catch (_) { html = ''; }
-      var m = await afrita(t, f, html);
+      var m;
+      try { m = await geraAfrit(t, f, html); } catch (e) { console.warn('[579] afrit', e); tk[0].disabled = false; tk[0].textContent = 'Reyna aftur'; alert('Afritið vistaðist ekki: ' + (e && e.message || e)); return; }
       ov.remove(); if (m) { toast('✓ Afrit vistað á Skjölum'); listaModal(f); } else toast('Afrit af þessari útgáfu er þegar til.');
     };
     ov.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button[data-i]'); if (b) opna(afrit[+b.dataset.i]); });
