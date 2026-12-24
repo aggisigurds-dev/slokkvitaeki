@@ -438,17 +438,20 @@
     adgerdir.prepend(ny);
     rod.dataset.vl5Sig = sig;
   }
+  // 24.12.2026: aðeins #view-vorur er vaktað (js/vorur.js býr sýnina til við ræsingu), ekki hver breyting á allri síðunni.
   (function vakta() {
-    if (!document.body) { setTimeout(vakta, 200); return; }
+    const syn = document.getElementById('view-vorur');
+    if (!syn) { setTimeout(vakta, 200); return; }
     new MutationObserver(ms => { for (const m of ms) { const t = m.target; if (t && t.closest && t.closest('[data-vl5-takki],#' + P + '-bak,#' + P + '-f')) continue;
       // 16.12.2026 (verk cc44fd5a): nýteiknaður haus fær takkana strax (áður en hann málast) — áður bættust þeir við
       // eftir á og ýttu vörulistanum niður um 41 px á tölvu og 118 px í síma (CLS 0,33 / 0,2).
       const rod = document.querySelector('#view-vorur .page-title__tools');
-      if (rod && !rod.dataset.vl5Sig) { try { settaTakka(); } catch (e) { console.error('[502]', e); } } else schedule(); return; } }).observe(document.body, { childList: true, subtree: true });
+      if (rod && !rod.dataset.vl5Sig) { try { settaTakka(); } catch (e) { console.error('[502]', e); } } else schedule(); return; } }).observe(syn, { childList: true, subtree: true });
     if (window.AppSettings && AppSettings.onChange) AppSettings.onChange(() => schedule());
     schedule();
   })();
-  setInterval(() => { if (!document.hidden) schedule(); }, 1500);
+  const vorurOpnar = () => { const v = document.getElementById('view-vorur'); return !!v && v.classList.contains('active'); };
+  setInterval(() => { if (!document.hidden && vorurOpnar()) schedule(); }, 1500);   // sefur þegar Vörur eru ekki opnar
 
   // ── glugginn ───────────────────────────────────────────────────────────────────────────────────────────────
   const bakEl = () => document.getElementById(P + '-bak');
