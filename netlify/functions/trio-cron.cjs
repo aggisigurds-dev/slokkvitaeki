@@ -22,6 +22,7 @@
 // Aðeins keyrt á PRODUCTION — áætlanir keyra ekki á deploy-previews.
 
 const { skra } = require('./_keyrsluskra.cjs');
+const HUB = require('./hub-adgangar.cjs');   // innri tóki (x-sl-toki): áætlun á enga köku. Án hans svaraði /api/trio 401 frá 22.11 til 24.12.2026
 
 exports.handler = async () => {
   const started_at = new Date().toISOString();
@@ -29,7 +30,7 @@ exports.handler = async () => {
   try {
     const t0 = Date.now();
     const r = await fetch(base + '/api/trio?skra=1', {
-      headers: { accept: 'application/json', 'x-eldklar-key': process.env.EDGE_SHARED_KEY || '' },
+      headers: { accept: 'application/json', 'x-eldklar-key': process.env.EDGE_SHARED_KEY || '', ...(await HUB.innriHausar()) },
     });
     const d = await r.json().catch(() => null);
 

@@ -14,6 +14,7 @@
 // öruggum reitum. Skjöl sótt gegnum /api/gatt-doc (eignarhaldsprófað).
 
 const P = require('./_portal.cjs');
+const HUB = require('./hub-adgangar.cjs');   // innri tóki á fasteign-opin (krefst starfsmanns síðan 17.11.2026)
 const Sk = require('./_gatt-skodanir.cjs');
 const { pickHose, slokkMinusHose } = require('./_gatt-eq.cjs');
 const GY = require('./_gatt-years.cjs');
@@ -481,7 +482,8 @@ exports.handler = async (event) => {
     let hnit = null, svf = '', pn = postnr;
     try {
       const q = heitinr ? 'heitinr=' + heitinr : 'heimilisfang=' + encodeURIComponent(heiti + (postnr ? ', ' + postnr : ''));
-      const fo = await fetch(origin(event) + '/.netlify/functions/fasteign-opin?' + q, { signal: AbortSignal.timeout(9000) });
+      // Föst slóð, ekki Host-hausinn: tókinn má aldrei fara á lén sem sendandinn ræður. Kúnninn sér tókann aldrei.
+      const fo = await fetch((process.env.URL || 'https://slokkvitaeki.netlify.app').replace(/\/+$/, '') + '/.netlify/functions/fasteign-opin?' + q, { headers: await HUB.innriHausar(), signal: AbortSignal.timeout(9000) });
       if (fo.ok) {
         const j = await fo.json();
         if (j && j.eign && innanIslands(+j.eign.lat, +j.eign.lon)) hnit = { lat: +(+j.eign.lat).toFixed(6), lng: +(+j.eign.lon).toFixed(6), uppruni: 'stadfangaskra' };

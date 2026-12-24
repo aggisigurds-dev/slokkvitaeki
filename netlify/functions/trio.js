@@ -93,7 +93,7 @@ async function maela(cfg) {
 
 export default async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors() });
-  const _hlid = await Hlid.vefHlid(req); if (_hlid) return _hlid;
+  const _hlid = await Hlid.vefHlid(req, { innri: true }); if (_hlid) return _hlid;   // innri: trio-cron kallar án köku (24.12.2026)
 
   let cfg;
   try { cfg = config(); } catch (e) { return json(500, { villa: String(e.message) }); }

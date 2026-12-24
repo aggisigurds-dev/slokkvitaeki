@@ -199,7 +199,7 @@ async function vefur(raw) {
 
 export default async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
-  const _hlid = await Hlid.vefHlid(req); if (_hlid) return _hlid;
+  const _hlid = await Hlid.vefHlid(req, { innri: true }); if (_hlid) return _hlid;   // innri: gatt.cjs kallar án köku (24.12.2026)
   const sp = new URL(req.url).searchParams;
   // ?staerdir=1&u=<pdf>&u=… — stærð PDF-blaða teikningasafna (HEAD) svo skemmd blöð sjáist án þess að sækja þau.
   // Mælt 09.10.2026: þrjár loftræsiteikningar Dalshrauns 10 hjá Hafnarfirði eru 742 bæti (tómar). Aðeins söfnin fjögur.
