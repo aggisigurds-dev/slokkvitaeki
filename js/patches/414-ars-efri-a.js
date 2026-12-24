@@ -450,7 +450,7 @@
       var haus = main.firstElementChild && main.firstElementChild.firstElementChild;
       if (haus && haus !== top && (haus !== maeltHaus || maelaAftur)) {
         maelaAftur = false;
-        if (haus !== maeltHaus) { maeltHaus = haus; try { if (!ro && window.ResizeObserver) ro = new ResizeObserver(function () { maelaAftur = true; schedule(); }); if (ro) { ro.disconnect(); ro.observe(haus); ro.observe(view); } } catch (_) { maelaAftur = true; } }
+        if (haus !== maeltHaus) { maeltHaus = haus; try { if (!ro && window.ResizeObserver) ro = new ResizeObserver(function () { maelaAftur = true; schedule(); }); if (ro) { ro.disconnect(); ro.observe(haus); ro.observe(view); var efl = document.getElementById('efl-ars'); if (efl) ro.observe(efl); /* 588: listinn fyrir ofan opnast og lokast */ } } catch (_) { maelaAftur = true; } }
         // brotin haus-röð (sími, 417): takkinn efst í hægri kantinum, ekki í miðju 200 px hárrar raðar
         var hausH = haus.offsetHeight;
         var y = Math.round(haus.getBoundingClientRect().top - view.getBoundingClientRect().top + (hausH > 96 ? 6 : (hausH - 36) / 2));

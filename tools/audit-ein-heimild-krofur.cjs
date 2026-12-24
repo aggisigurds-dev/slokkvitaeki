@@ -55,6 +55,9 @@ const LEYFDAR = [
   // 17.12.2026: 580 „Breyta reikningi" spyr um EINA sölu (má hún fara í sendingar-/afturköllunarröðina?), ekki „hvaða kröfur eru ósendar" — hún þarf
   // dk_invoice_id og sendimerkin til að afturkalla rétt og lesa til baka. Ekkert lista- eða talningarmál; sama regla og 142 `erIPayday` + Payday-spegillinn.
   'slokkvitaeki/js/patches/580-breyta-reikningi.js',
+  // 24.12.2026: 588 spyr um sölur í „greitt síðar" (gleymdist að rukka eða merkja greitt?), ekki „hvaða kröfur eru ósendar". Báðar v_krafa_ekki_send-sýnirnar
+  // lesa aðeins greitt_med='reikningur' og ná ekki yfir þær. Sendimerkin eru þar einungis til að SLEPPA sölu sem er þegar farin; listinn sendir ekkert.
+  'slokkvitaeki/js/patches/588-eftirlitslinur.js',
   'brunaholf/netlify/functions/fjarmal-yfirlit.js',
 ];
 
