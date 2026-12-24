@@ -49,7 +49,10 @@
     const SB = getSB();
     if (!SB || !num) return null;
     const r = await SB.from('solur').select('*').eq('num', num).maybeSingle();
-    return r.error ? null : (r.data || null);
+    // 24.12.2026: brostinn lestur er ekki „engin sala" — glugginn opnaðist þá tómur og afhendingin stofnaði AÐRA sölu á sama
+    // R-númeri (leið B í finalizePickup). null þýðir nú aðeins að salan er ekki til.
+    if (r.error) { const e = new Error(r.error.code === 'PGRST116' ? 'fleiri en ein sala ber þetta númer' : (r.error.message || String(r.error))); e.lesturBrast = true; throw e; }
+    return r.data || null;
   }
 
   // Get all units for a verkbeiðni group sharing the same sale num.
@@ -117,7 +120,12 @@
       // and no second open can slip in during the gap.
       _pkcOpening = false;
       renderPickupModal(job, sale, allUnits);
-    }).catch(() => { _pkcOpening = false; });
+    }).catch((e) => {
+      _pkcOpening = false;
+      if (!(e && e.lesturBrast)) return;
+      try { if (window.logProblem) window.logProblem('sott-sala-olaesileg', saleNum + ': ' + e.message); } catch (_) {}
+      alert('⚠ Náði ekki að sækja söluna ' + saleNum + ', svo afhendingin opnaðist ekki. Ekkert var vistað.\n\nReyndu aftur. (' + e.message + ')');
+    });
   }
 
   // Items added during pickup (replacements customer wants to buy)
@@ -1202,14 +1210,37 @@
     }
     throw new Error('Salan er að breytast annars staðar — ekkert var vistað, reynið aftur.');
   }
-  // Skrifar afhendingu á senda sölu: athugasemd á hana + (ef viðbót) ný sala. Skilar { vidbot: nýja salan | null }.
+  // Sama viðbót (línur og upphæð) við sömu sölu sem er þegar til: fyrri tilraun komst inn en svarið týndist, eða síðan lokaðist áður
+  // en verkin voru merkt sótt. Brostin leit stöðvar — óvíst er ekki „engin til".
+  async function vidbotSemErTil(SB, heiti, v) {
+    const r = await SB.from('solur').select('*').eq('source', 'sott').like('athugasemdir', heiti + '%');
+    if (r && r.error) throw new Error('Náði ekki að athuga hvort viðbótin er þegar til á annarri sölu — ekkert var vistað, reynið aftur.');
+    const mynd = l => JSON.stringify((l || []).map(x => [String(x.desc || ''), +x.qty || 0, Math.round((+x.unit_price_ex_vat || 0) * 100)]));
+    const eins = (r && Array.isArray(r.data) ? r.data : []).filter(x => x && !x.is_credit && x.status !== 'void' &&
+      Math.round(+x.samtals || 0) === v.samtals && mynd(x.linur) === mynd(v.linur));
+    return eins[eins.length - 1] || null;
+  }
+  // Skrifar afhendingu á senda sölu: athugasemd á hana + (ef viðbót) ný sala. Skilar { vidbot: nýja salan | null, notuVilla }.
+  // 24.12.2026: viðbótin er stofnuð FYRST og athugasemdin ber svo númerið hennar. Áður sagði athugasemdin „viðbótin fór á nýja
+  // sölu" þótt stofnunin mistækist. Mistakist athugasemdin eftir á er EKKI kastað (kast = ýtt aftur = önnur sala): notuVilla
+  // fer í listann „Salan vistaðist, EN …" í finalizePickup.
   async function vistaSendaSolu(SB, sale, o) {
-    const sentNote = '\n⚠ Salan var þegar komin í Payday — línum og upphæð EKKI breytt við afhendingu' +
+    const medVidbot = (o.extras || []).length > 0;
+    const nota = (nyNum) => (o.ktAuditNote || '') + o.auditNote +
+      '\n⚠ Salan var þegar komin í Payday — línum og upphæð EKKI breytt við afhendingu' +
       (o.ekkiAfhent > 0 ? '; ' + o.ekkiAfhent + ' tæki fóru ekki út — kredit er ákvörðun Agnars (Kröfu-vinnugluggi)' : '') +
-      ((o.extras || []).length ? '; viðbótin fór á nýja sölu' : '');
-    await baetaVidAthugasemd(SB, sale, (o.ktAuditNote || '') + o.auditNote + sentNote);
-    if (!(o.extras || []).length) return { vidbot: null };
+      (medVidbot ? '; viðbótin fór á nýja sölu' + (nyNum ? ' ' + nyNum : '') : '');
+    if (!medVidbot) { await baetaVidAthugasemd(SB, sale, nota()); return { vidbot: null }; }
     const v = vidbotarSala(o.extras, o.discountPct, o.discountKrManual);
+    const heiti = 'Viðbót við afhendingu á ' + (sale.num || 'sölu ' + sale.id) + ' (';
+    // Næst ekki í gömlu söluna er ekkert stofnað (athugasemdin kæmist þá ekki heldur).
+    const gamla = await SB.from('solur').select('athugasemdir').eq('id', sale.id).maybeSingle();
+    if ((gamla && gamla.error) || !(gamla && gamla.data)) throw new Error('Náði ekki að lesa athugasemd sölunnar — ekkert var vistað, reynið aftur.');
+    const fyrri = await vidbotSemErTil(SB, heiti, v);
+    if (fyrri && !confirm('⚠ Þessi viðbót er ÞEGAR á sölu ' + (fyrri.num || '') + ' (' + greittTexti(fyrri) + ').\n\nStofna AÐRA sölu samt?\n(Ýttu á „Hætta við" til að nota ' + (fyrri.num || 'hana') + ' — engin ný sala verður til.)')) {
+      if (fyrri.num && String(gamla.data.athugasemdir || '').includes('nýja sölu ' + fyrri.num)) return { vidbot: fyrri };
+      return { vidbot: fyrri, notuVilla: await notaEftirA(SB, sale, nota(fyrri.num)) };
+    }
     const greittNu = ['kort', 'reidufe', 'pening'].includes(String(o.payMethod || ''));
     const nySala = {
       starfsmadur: 'Verkstæði',
@@ -1223,7 +1254,7 @@
       samtals: v.samtals,
       greitt_med: greittNu ? o.payMethod : 'reikningur',
       paid_at: greittNu ? new Date().toISOString() : null,
-      athugasemdir: 'Viðbót við afhendingu á ' + (sale.num || 'sölu ' + sale.id) + ' (sú sala var þegar komin í Payday)' + o.auditNote,
+      athugasemdir: heiti + 'sú sala var þegar komin í Payday)' + o.auditNote,
       status: 'final'
     };
     if (sale.customer_kt || o.customerKt) nySala.customer_kt = sale.customer_kt || o.customerKt;
@@ -1234,7 +1265,12 @@
       ri = await SB.from('solur').insert(rest).select().single();
     }
     if (ri && ri.error) throw ri.error;
-    return { vidbot: (ri && ri.data) || null };
+    const vidbot = (ri && ri.data) || null;
+    return { vidbot, notuVilla: await notaEftirA(SB, sale, nota(vidbot && vidbot.num)) };
+  }
+  // Viðbótin er orðin til: villa í athugasemdinni er sögð, aldrei kastað.
+  async function notaEftirA(SB, sale, texti) {
+    try { await baetaVidAthugasemd(SB, sale, texti); return null; } catch (e) { return e; }
   }
   /* ── /SEND SALA ── */
 
@@ -1409,10 +1445,10 @@
         if (annars.length) throw new Error((nu.num || 'Salan') + ' breyttist annars staðar meðan glugginn var opinn (' + annars.join(', ') + '). Ekkert var vistað — lokaðu glugganum og opnaðu afhendinguna aftur.');
       }
     }
-    let vidbot = null;
+    let vidbot = null, notuVilla = null;
     if (sendSala) {
       // Send sala (17.11.2026): línur og upphæðir standa; viðbót á nýja sölu — sjá SEND SALA ofar.
-      vidbot = (await vistaSendaSolu(SB, sale, { extras, payMethod, discountPct: discPct, discountKrManual, auditNote, ktAuditNote, ekkiAfhent: unchecked, customerKt: customerKtToSave })).vidbot;
+      ({ vidbot, notuVilla } = await vistaSendaSolu(SB, sale, { extras, payMethod, discountPct: discPct, discountKrManual, auditNote, ktAuditNote, ekkiAfhent: unchecked, customerKt: customerKtToSave }));
     } else if (sale && sale.id) {
       // Path A: update the existing draft sale → final.
       const updates = {
@@ -1470,6 +1506,11 @@
         status: 'final'
       };
       if (customerKtToSave) newSale.customer_kt = customerKtToSave;   // 2026-08-20: vista innslegna kt
+      // 24.12.2026: salan gæti hafa orðið til eftir að glugginn opnaðist (önnur vél, eða fyrri tilraun hér sem týndi svarinu) —
+      // aldrei önnur sala á sama R-númeri.
+      const til = await SB.from('solur').select('id').eq('num', newSale.num).limit(1);
+      if (til.error) throw new Error('Náði ekki að athuga hvort salan ' + newSale.num + ' er þegar til — ekkert var vistað, reynið aftur.');
+      if (Array.isArray(til.data) && til.data.length) throw new Error('Salan ' + newSale.num + ' er þegar til. Ekkert var vistað — lokaðu glugganum og opnaðu afhendinguna aftur.');
       let r = await SB.from('solur').insert(newSale).select().single();
       if (r.error && /status/i.test(r.error.message || '')) {
         const { status, ...rest } = newSale;
@@ -1492,6 +1533,7 @@
       try { if (window.logProblem) window.logProblem(lykill, hvad + ': ' + ((villa && villa.message) || villa)); } catch (_) {}
       console.warn('[Sótt] ' + hvad, villa);
     };
+    if (notuVilla) _skraVillu('sott-vidbotarnota', 'athugasemd um viðbótina (' + ((vidbot && vidbot.num) || 'ný sala') + ') fór EKKI á ' + (sale.num || 'gömlu söluna'), notuVilla);
     const allJobs = jobsForSaleNum(parentSaleNum(job.num));
     for (const j of allJobs) {
       try {

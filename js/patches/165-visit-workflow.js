@@ -760,20 +760,26 @@
     //    var ýtt tvisvar (aðskildar forskoðanir, mínútum í sundur) og EKKERT stöðvaði
     //    annan reikning. Ef reikningur úr úttektarflæði (source=uttekt, final) er ÞEGAR
     //    til fyrir sama fyrirtæki SAMA DAG → spyrja áður en annar er búinn til.
-    //    Fellur leitin (t.d. nettengingarvilla) → höldum áfram (ALLTAF LEYFA VISTUN).
+    //    Fellur leitin (t.d. nettengingarvilla) → SPURT, aldrei stöðvað (ALLTAF LEYFA VISTUN). 24.12.2026: áður hélt
+    //    brostin leit þegjandi áfram eins og enginn reikningur væri til (supabase-js kastar ekki — villan er í dup.error).
     try {
       const _t2 = new Date(today + 'T00:00:00Z'); _t2.setUTCDate(_t2.getUTCDate() + 1);
       const _tomo = _t2.toISOString().slice(0, 10);
       const dup = await sb.from('solur').select('num')
         .eq('customer_nafn', coNafn).eq('source', 'uttekt').eq('status', 'final')
         .gte('created_at', today + 'T00:00:00').lt('created_at', _tomo + 'T00:00:00');
+      if (dup.error) throw dup.error;
       const existing = (dup.data || []).map(s => s.num).filter(Boolean);
       if (existing.length && !confirm(
         '⚠️ Reikningur úr úttekt er ÞEGAR til fyrir „' + coNafn + '" í dag:\n' +
         existing.join(', ') + '\n\nBúa til ANNAN reikning samt?\n(Ýttu á „Hætta við" til að sleppa — kemur í veg fyrir tvítekningu.)')) {
         return;   // notandinn hætti við — engin tvítekning, ferðin helst óbreytt
       }
-    } catch (_) { /* ALLTAF LEYFA VISTUN */ }
+    } catch (e) {
+      try { window.logProblem && window.logProblem('uttekt_tvitokuleit_brast', 'co ' + coId + ': ' + String((e && e.message) || e).slice(0, 120)); } catch (_) {}
+      if (!confirm('⚠️ Gat ekki athugað hvort reikningur dagsins er til fyrir „' + coNafn + '". Halda áfram?\n\n' +
+        '(„Í lagi" vistar heimsóknina og býr til reikning. „Hætta við" breytir engu — þú getur þá athugað reikninginn fyrst.)')) return;
+    }
 
     // 1. Bump last_insp + next_insp on all serviced units.
     // Valinn mánuður getur verið liðinn: tæki sem ber þegar NÝRRI skoðun (annan dag en í dag) heldur henni.
@@ -795,11 +801,14 @@
     // customer_base_id (nafna-endurheimtin þar nær kt-inu en aldrei netfanginu).
     // Sama uppfletting og 233-uttekt-pdf-autosave.js notar nú þegar fyrir
     // reikningsins customer_documents-afrit — bara aldrei gerð fyrir solur-röðina.
-    let visitKt = null, visitBaseId = null;
-    try {
-      const cr = await sb.from('fyrirtaeki').select('kennitala,customer_base_id').eq('id', coId).maybeSingle();
-      if (cr.data) { visitKt = cr.data.kennitala || null; visitBaseId = cr.data.customer_base_id || null; }
-    } catch (_) {}
+    // 24.12.2026: bregðist lesturinn er reynt einu sinni aftur; annars vistast salan samt en það er sagt (skref 4c).
+    let visitKt = null, visitBaseId = null, felagOlesid = true;
+    for (let i = 0; i < 2 && felagOlesid; i++) {
+      try {
+        const cr = await sb.from('fyrirtaeki').select('kennitala,customer_base_id').eq('id', coId).maybeSingle();
+        if (!cr.error && cr.data) { felagOlesid = false; visitKt = cr.data.kennitala || null; visitBaseId = cr.data.customer_base_id || null; }
+      } catch (_) {}
+    }
     let saleId = null, saleNum = null;
     try {
       const ins = await sb.from('solur').insert({
@@ -911,6 +920,12 @@
     if (saleId) {
       try { await afritEftirUttekt(coId, visit, saleNum); }
       catch (e) { try { window.logProblem && window.logProblem('uttekt_afrit_brast', 'co ' + coId + ' ' + (saleNum || '') + ': ' + String((e && e.message) || e).slice(0, 120)); } catch (_) {} }
+    }
+
+    // 4c. Félagið náðist ekki: salan er vistuð (customer_id fylgir) en ber enga kennitölu. Á eftir prentglugganum, sjá 4b.
+    if (saleId && felagOlesid) {
+      try { window.logProblem && window.logProblem('uttekt_kt_vantar', 'co ' + coId + ' ' + (saleNum || '')); } catch (_) {}
+      alert('⚠️ Reikningur ' + (saleNum || '') + ' vistaðist ÁN KENNITÖLU: ekki náðist að lesa félagið (reynt tvisvar).\n\nOpnaðu reikninginn og settu kennitöluna á hann áður en krafan er send.');
     }
 
     // 5. Refresh company detail.

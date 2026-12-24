@@ -1128,10 +1128,12 @@
     // 16.12.2026 (Agnar: „koma 2 reikningar", R-001590/R-001591 sömu skýrslu með 24 sek. millibili): TVÍTAKAVÖRN í gagnagrunninum, ekki
     // aðeins í drögunum — reikningur sem er þegar til (sama félag, brunakerfi, sama upphæð, síðustu 36 klst., ekki niðurfelldur) er TENGDUR
     // við skýrsluna í stað þess að búa til annan. Dugar þótt vistun draganna eftir fyrri reikninginn hafi brugðist eða hinn fyrsti hafi verið gerður á annarri vél.
+    let leitBrast = '';   // 24.12.2026: brostin leit er sögð í staðfestingunni, ekki lesin sem „enginn til" (vistun er samt leyfð)
     try {
       const toG = Math.round(m.verdTotal);
       const dyr = await sb.from('solur').select('id,num,samtals,status,created_at').eq('customer_id', S.co.id).eq('source', 'brunakerfi').neq('status', 'void')
         .gte('created_at', new Date(Date.now() - 36 * 3600 * 1000).toISOString());
+      if (dyr && dyr.error) throw dyr.error;
       const eins = ((dyr && dyr.data) || []).filter(x => Math.abs(Number(x.samtals) - toG) <= 1);
       if (eins.length) {
         const x = eins[0];
@@ -1140,7 +1142,7 @@
         alert('Reikningur ' + x.num + ' upp á ' + fmtKr(toG) + ' m. vsk var búinn til fyrir þetta félag síðustu 36 klst. Annar eins var EKKI búinn til.\n\nHann er í Kröfu yfirliti og tengdur við þessa skýrslu. Þurfi annan reikning, breyttu þá línum eða upphæð.');
         return;
       }
-    } catch (e) { console.warn('[bks] tvítakavörn', e); }
+    } catch (e) { console.warn('[bks] tvítakavörn', e); leitBrast = '⚠ Gat ekki athugað hvort eins reikningur er þegar til fyrir þetta félag.\n\n'; }
     // 09.12.2026 (554): afsláttarhópur félagsins er sannreyndur ÁÐUR en reikningurinn verður til — ábending, aldrei læsing
     if (window.Vidvaranir && Vidvaranir.spyrja) {
       let vv;
@@ -1151,7 +1153,7 @@
       } catch (_) { vv = [{ t: 'Afsláttarhópur félagsins var ekki sannreyndur', nanar: 'Athugaðu afsláttinn á línunum.' }]; }
       if (vv.length && !(await Vidvaranir.spyrja('bks-afsl:' + S.co.id, vv, { titill: 'Áður en reikningur er búinn til', afram: 'Búa til reikning samt' }))) return;
     }
-    if (!confirm((prev ? 'Reikningur ' + prev + ' er þegar til fyrir þessa skýrslu.\nBúa til ANNAN reikning?\n\n' : '') +
+    if (!confirm(leitBrast + (prev ? 'Reikningur ' + prev + ' er þegar til fyrir þessa skýrslu.\nBúa til ANNAN reikning?\n\n' : '') +
       'Búa til reikning upp á ' + fmtKr(m.verdTotal) + ' m. vsk fyrir ' + (S.co.nafn || '') + ' og setja í Kröfu yfirlit?')) return;
     // Línu-afslátturinn er BAKAÐUR inn í einingaverðið og merktur í lýsingunni
     // (165-venjan). Patch 10 les merkið aftur og sýnir Afsl.%-dálkinn á PDF-inu

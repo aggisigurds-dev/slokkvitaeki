@@ -214,8 +214,13 @@
     let modir = null;
     try {
       const r = await SB.from('solur').select('num,dk_invoice_id,paid_at').eq('id', modirId).maybeSingle();
+      if (r && r.error) throw r.error;
       modir = r && r.data;
-    } catch (_) { return null; }
+    } catch (e) {
+      // 24.12.2026: brostinn lestur er ekki „aldrei farin í Payday" — krafan gæti staðið áfram hjá kúnnanum.
+      if (window.Toast && Toast.show) Toast.show('⚠ Kreditfært, EN ekki tókst að athuga hvort krafan er í Payday — athugaðu hana þar.');
+      return { error: String((e && e.message) || e) };
+    }
     if (!modir || !modir.dk_invoice_id) return null;          // aldrei farin í Payday
     if (modir.paid_at) {
       if (window.Toast && Toast.show) {
@@ -319,15 +324,20 @@
     // `customer`). Enginn þeirra bar `customer_kt` né `customer_base_id`.
     // Þess vegna treystum við ekki lengur á það sem berst: auðkennin eru sótt
     // ÚR MÓÐURSÖLUNNI sjálfri. Hún er alltaf til — `credit_of` vísar á hana.
-    let modir = null;
-    try {
-      if (origSale && origSale.id) {
+    let modir = null, modirVilla = null;
+    if (origSale && origSale.id) for (let i = 0; i < 2 && !modir; i++) {
+      modirVilla = null;
+      try {
         const mr = await SB.from('solur')
           .select('customer_id,customer_kt,customer_nafn,customer_base_id')
           .eq('id', origSale.id).maybeSingle();
-        if (mr && mr.data) modir = mr.data;
-      }
-    } catch (_) { /* fellur á það sem barst */ }
+        if (mr && mr.error) throw mr.error;
+        modir = (mr && mr.data) || null;
+        break;
+      } catch (e) { modirVilla = e; }
+    }
+    // 24.12.2026: brostinn lestur (reynt tvisvar) og engin kennitala í því sem barst → kreditfærslan yrði ótengd kúnnanum. Ekkert skrifað.
+    if (modirVilla && !origSale.customer_kt) throw new Error('Náði ekki að lesa reikninginn sem á að kreditfæra — engin kreditfærsla varð til. Reyndu aftur.');
 
     const row = {
       num,

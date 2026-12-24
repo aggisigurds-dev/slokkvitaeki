@@ -79,12 +79,14 @@
     // Duplicate-credit check only works when credit_of column exists.
     if (!data._kreditColsMissing) {
       try {
-        const { data: existingCredits } = await DB.fetchAll((from, to) => SB
+        const { data: existingCredits, brast } = await DB.fetchAll((from, to) => SB
           .from('solur')
           .select('id,num')
           .eq('credit_of', data.id)
           .order('id').range(from, to))
-          .then(rows => ({ data: rows }), () => ({ data: null }));
+          .then(rows => ({ data: rows }), () => ({ data: null, brast: true }));
+        // 24.12.2026: brostin leit er ekki „aldrei kreditfærður".
+        if (brast && !confirm('⚠ Gat ekki athugað hvort reikningur ' + num + ' hefur þegar verið kreditfærður.\n\nHalda samt áfram með nýja kreditfærslu?')) return;
         if (existingCredits && existingCredits.length) {
           const proceed = confirm('Reikningur ' + num + ' var áður kreditfærður (' +
             existingCredits.map(c => c.num).join(', ') +
