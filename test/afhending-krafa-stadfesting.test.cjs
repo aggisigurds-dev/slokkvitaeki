@@ -65,3 +65,12 @@ test('klára-takkinn: spurt er á undan finalizePickup, og „nei" og lokaður g
   assert.match(smellur, /if \(!dlg\.isConnected\)/);
   assert.match(smellur, /if \(!ja\) finalBtn\.disabled = false/);   // takkinn verður aftur virkur eftir „Hætta við"
 });
+
+test('tómur eða rangur kt-reitur: kennitala sölunnar er sýnd, því krafan fer á hana', () => {
+  const K = hlada().k;
+  const sala = { id: 1, customer_kt: '111111-1119' };
+  assert.match(K.krofuTexti(1000, { nafn: 'A', kt: '' }, sala), /Kennitala: 111111-1119 \(skráð á söluna/);
+  assert.match(K.krofuTexti(1000, { nafn: 'A', kt: '222222-2229' }, sala), /Kennitala: 222222-2229\n/);
+  assert.match(K.krofuTexti(1000, { nafn: 'A', kt: '' }, { id: 1, customer_kt: '999999-9999' }), /engin í glugganum/);
+  assert.match(K.krofuTexti(1000, { nafn: 'A', kt: '' }, null), /engin í glugganum/);
+});
