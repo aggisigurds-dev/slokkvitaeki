@@ -175,6 +175,7 @@
     if (bd && /bida|pending|running/.test(bd.status)) ocrTxt = ' — OCR-beiðni ' + (bd.status === 'running' ? 'í vinnslu' : 'bíður') + ' á skrifstofutölvunni; ýttu á Uppfæra þegar henni lýkur.';
     else if (bd && bd.status === 'done' && bd.finished_at && Date.parse(bd.finished_at) > saottT) ocrTxt = ' — OCR-lestri lauk ' + dags(bd.finished_at) + ', eftir að þessi röð var sótt: ýttu á <b>Uppfæra</b>.';
     else if (bd && bd.status === 'done') ocrTxt = ' — OCR-lestur ' + dags(bd.finished_at || bd.requested_at) + ' fann enga töflu sem stemmir; opnaðu Greiningu til að sjá skjölin.';
+    else if (bd && bd.status === 'error' && /^Teikningavefurinn er lokaður/.test(bd.result || '')) ocrTxt = ' — teikningavefurinn er lokaður; lesturinn er reyndur aftur sjálfkrafa daglega.';
     else if (bd && bd.status === 'error') ocrTxt = ' — OCR-lestur brást ' + dags(bd.finished_at || bd.requested_at) + '; pantaðu aftur í Greiningu.';
     const tomt = !linur.length && !bruna ? '<div class="bs-tomt">' + (heim.length ? 'Engar tölur lesnar enn úr ' + heim.length + (heim.length === 1 ? ' skjali' : ' skjölum') + ' hússins' + ocrTxt : 'Engin skráningartafla eða byggingarlýsing fannst í skjalasafni sveitarfélagsins fyrir þetta heimilisfang.') + '</div>' : '';
     const saott = u.rod.gogn && u.rod.gogn.saott ? '<div class="bs-uppruni">Sótt ' + esc(dags(u.rod.gogn.saott)) + (e.safn ? ' úr ' + esc(e.safn) : '') + ' · ' + heim.length + (heim.length === 1 ? ' skjal' : ' skjöl') + ' í safninu, ' + lesin + ' lesin · skrifast aldrei í reiti fyrirtækisins</div>' : '';
