@@ -43,7 +43,8 @@
     ['467', function () { if (window.Hledsluspa) Hledsluspa.tick(); }],                     // Hleðsluspá-spjaldið yfir tækjadálkunum (14.10.2026, var 465 — 465-djupdvali tók númerið sama kvöld)
     ['468', function () { if (window.ByggingSpjald) ByggingSpjald.tick(); }],                 // Byggingarupplýsingar (14.10.2026)
     ['405b', function () { if (window.Efsta405) Efsta405.tick(); }],                       // það sem ofantalið færði inn
-    ['500', function () { if (window.Prof2 && Prof2.tikk) Prof2.tikk(); }]                  // hönnun I (?prof=2) — glugginn í sama tifi (10.11.2026); án rofans er Prof2.tikk ekki til
+    ['500', function () { if (window.Prof2 && Prof2.tikk) Prof2.tikk(); }],                 // hönnun I (?prof=2) — glugginn í sama tifi (10.11.2026); án rofans er Prof2.tikk ekki til
+    ['583', function () { if (window.AthPera583 && AthPera583.tikk) AthPera583.tikk(); }]   // athugasemdirnar í glugganum (24.12.2026: komu 0,2–0,6 s síðar, 48–284 px hopp)
   ];
 
   // 363/367/432 lesa félagið úr slóðinni (#company/<id>). 235 setur hana í sama kalli og teikninguna, svo hún er rétt
@@ -60,7 +61,7 @@
   function festa() {
     var main = document.getElementById('companies-main'); if (!main) return;
     var bn = main.querySelector(':scope > .co-banner');
-    if (!bn || bn === sidastBordi) return;
+    if (!bn || bn === sidastBordi) { if (window.Prof2 && Prof2.merkja) { try { Prof2.merkja(main); } catch (_) {} } return; }
     sidastBordi = bn;
     var rett = slodRett(main);
     for (var i = 0; i < SKREF.length; i++) {

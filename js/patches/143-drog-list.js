@@ -161,9 +161,15 @@
     catch (e) { console.warn('[drog-list] geymd:', e); _geymd = []; }
   }
 
+  // 24.12.2026: DB.sb verður til 2–3 s eftir ræsingu (innskráningin er sótt fyrst) en fyrsta sóknin er á 600 ms. Hún hætti þá þegjandi og
+  // merkið í valmyndinni stóð á 0 þar til sala var vistuð — ýmist í síma eða tölvu eftir því hvor var fljótari. Nú er beðið eftir tengingunni.
+  let _bidSB = 0, _bidT = null;
   async function loadDrog() {
     const SB = getSB();
-    if (!SB) return;
+    if (!SB) {
+      if (!_bidT && _bidSB++ < 120) _bidT = setTimeout(() => { _bidT = null; loadDrog(); }, 500);
+      return;
+    }
     try {
       await loadGeymd();   // geymd drög (sér tafla) — óháð því hvort sölulistinn hleðst
       // audit-pagination:ok — drög, .limit(100) í næsta skrefi

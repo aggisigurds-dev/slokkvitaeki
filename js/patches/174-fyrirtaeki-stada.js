@@ -135,7 +135,9 @@
 
     // If everything got filtered out, show a friendly empty hint
     let hint = main.querySelector('._stada-empty');
-    if (visible === 0 && cards.length > 0) {
+    // 24.12.2026: spjöldin eru aðeins þau fyrstu — ábendingin fer eftir öllum listanum, ekki þeim
+    const einhver = (Companies.list || []).some(c => cur === 'all' || isOvirk(c) === (cur === 'ovirk'));
+    if (!einhver && cards.length > 0) {
       if (!hint) {
         hint = document.createElement('div');
         hint.className = '_stada-empty';

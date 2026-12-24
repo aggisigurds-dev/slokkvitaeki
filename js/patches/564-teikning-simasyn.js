@@ -226,7 +226,7 @@
     const open = m.classList.contains('open');
     if (!open) {
       _wasOpen = false;
-      m.classList.remove('fp-s564-siur');
+      if (m.classList.contains('fp-s564-siur')) m.classList.remove('fp-s564-siur');   // remove() skrifar class-eigindið þótt klasann vanti og vekur vaktir
       return;
     }
 

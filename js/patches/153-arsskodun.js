@@ -3066,7 +3066,9 @@
             <div class="_kpi-n">${sy.pending2026}</div>
             <div class="_kpi-s" title="⏳ Komið á tíma = óbúið og skoðunarmánuðurinn er kominn eða liðinn (t.o.m. ${MAN_IS[_curMon - 1]}). Án mánaðar = óbúið en enginn mánuður skráður. Það sem eftir stendur bíður seinni hluta ársins.">⏳ ${sy.aTima} komin á tíma${sy.anManadar ? ` · ${sy.anManadar} án mánaðar` : ''}${afBordi(eftirAnIVBord)}</div>
           </div>
-          <div class="bstal-hero" style="background:var(--thm-sumh);color:#fff;border:1px solid var(--brand);border-radius:10px;padding:11px 13px">
+          <!-- 24.12.2026: krónurnar hér eru allt árið, svo staðafjöldinn sem 394 og 414 setja við þær er líka allt
+               borðið (sömu tölur og yfirsyn_ars) en ekki ._kpi-n spjaldanna, sem fylgir mánaðar- og póstnúmerasíunni. -->
+          <div class="bstal-hero" data-buid-stadir="${buidMedIVBord}" data-eftir-stadir="${eftirAnIVBord}" style="background:var(--thm-sumh);color:#fff;border:1px solid var(--brand);border-radius:10px;padding:11px 13px">
             <!-- 2026-09-08 (Agnar): talan er nú í ÞÚSUNDUM og byggir á RAUN-tölum
                  reiknivélarinnar þar sem þær eru til (inspection_trips.computed.total,
                  sama tala og stendur neðst á úttektinni), annars á áætluninni.
