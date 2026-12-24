@@ -160,6 +160,11 @@ exports.handler = async (event) => {
     if (String(sale.status || '') === 'void') {
       return json(409, { gate: 'void', error: 'Salan er void (afturkölluð) — void sala fer aldrei í kröfu. Endurvektu hana fyrst („gild") ef þetta er rangt.' });
     }
+    // 1b) 0 kr sala: ekkert að rukka (24.12.2026, R-001360: 100% heildarafsláttur féll út og fullt verð fór í banka). Engin yfirskrift;
+    //     hvorki sending, drög né forskoðun. Kreditnótur og neikvæðar upphæðir fara óbreyttar framhjá.
+    if (ekkertAdRukka(sale)) {
+      return json(422, { gate: 'ekkert_ad_rukka', error: 'Ekkert að rukka: salan er 0 kr' + (num(sale.afslattur) > 0 ? ' eftir afslátt' : '') + '. Engin krafa var stofnuð. Sé upphæðin röng þarf að laga söluna fyrst.' });
+    }
     // 2) Krafa án customer_base_id er órekjanleg á kúnna (15 slíkar fundust 13.08).
     if (!sale.customer_base_id && !body.force_no_base) {
       return json(422, { gate: 'base_id', error: 'Söluna vantar customer_base_id — krafan yrði órekjanleg á kúnna. Tengdu söluna við kúnna fyrst, eða sendu aftur með force_no_base:true ef þetta er meðvitað.' });
@@ -531,6 +536,11 @@ function greidslufrestDagar(...skilmalar) {
   return 10;
 }
 
+// 0 kr sala: BÆÐI samtals og upphæð án VSK eru 0. Kreditnóta er það aldrei, og beri annar hvor dálkurinn upphæð er salan ekki dæmd hér.
+function ekkertAdRukka(sale) {
+  return !sale.is_credit && Math.round(num(sale.samtals)) === 0 && Math.round(num(sale.upphaed_an_vsk)) === 0;
+}
+
 function buildPayload(sale, customer, opts) {
   const mode = (opts && opts.mode) || 'send'; // 'send' = SENT+afhent · 'draft' = aðeins drög í Payday
   const linur = Array.isArray(sale.linur) ? sale.linur : tryParseJson(sale.linur) || [];
@@ -670,6 +680,8 @@ function buildPayload(sale, customer, opts) {
       let lineDiscountPct = 0;
       if (lineTotalEx > 0 && targetExVat > 0 && targetExVat < lineTotalEx - 0.5) {
         lineDiscountPct = Math.max(0, Math.min(100, (1 - targetExVat / lineTotalEx) * 100));
+      } else if (lineTotalEx > 0 && ekkertAdRukka(sale)) {
+        lineDiscountPct = 100;   // 0 kr sala: aldrei fullt línuverð. Hliðið ofar (ekkert_ad_rukka) stöðvar hana; þetta er varnaglinn.
       }
       return linur.map(l => mapLine(l, lineDiscountPct));
     })(),
