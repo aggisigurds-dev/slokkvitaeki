@@ -5,9 +5,9 @@
 > Breyting hér tapast við næstu uppfærslu. Til að bæta við staðreynd:
 > `node tools/minni.cjs --skra "..." --topic <efni>`
 
-Sótt 2026-12-24 07:13 · 4323 virkar staðreyndir — 1781 prentaðar hér
+Sótt 2026-12-24 08:20 · 4325 virkar staðreyndir — 1782 prentaðar hér
 
-> ⚠ **Bókin er ekki allt minnið:** 210 eldri staðreyndum er sleppt (mest 40 í hverju efni) og kúnnaminnið (2286 færslur) er aldrei skrifað hingað.
+> ⚠ **Bókin er ekki allt minnið:** 211 eldri staðreyndum er sleppt (mest 40 í hverju efni) og kúnnaminnið (2286 færslur) er aldrei skrifað hingað.
 > Finnist ekkert hér er það ekki sönnun um að ekkert sé skráð — leitaðu í allri töflunni:
 > `node tools/minni.cjs --ferskt --leit "<orð>"` — eða spurðu grunninn beint:
 > `select topic, fact, detail from v_charlize_active where topic = '<efni>' or fact ilike '%<orð>%' order by created_at desc;`
@@ -36,7 +36,7 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
 | [solur](#solur) | 63 |
 | [skjol](#skjol) | 63 |
 | [teikningar](#teikningar) | 56 |
-| [sopun](#sopun) | 54 |
+| [sopun](#sopun) | 55 |
 | [taeki](#taeki) | 42 |
 | [arsskodun](#arsskodun) | 40 |
 | [reikningar](#reikningar) | 40 |
@@ -584,6 +584,9 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
 
 ### sopun
 
+- **SÓPUN 24.12.2026 ~08 UTC: tilkynnt um tvær rauðar keyrslur. (1) trio-cron HTTP 401, 3 tilraunir kl. 06:01. (2) company-mail-upphitun: 4 villur 06:01–07:45 (tv_history_sites svarar ekki innan 6 s), 4 keyrslur tókust á milli, síðast 08:00. Ekki tilkynna aftur óbreytt.**
+  <br>app_problems óbreytt frá 22.12 nema payday_xml_hafnad 52 (+1, þekkt mynstur). tv_history_sites(365) mældist 3,2 s í stakri mælingu. Gmail-lesturinn lifir (gmail-ingest ok 06:35). Ekkert merkt leyst.
+  <br><sub>2026-12-24 · slokkvitaeki · heilsu-sópun 24.12.2026 · —</sub>
 - **SÓPUN 22.12.2026 ~18 UTC: allt grænt, engin tilkynning. vidbot_uppfaersla_brast 50 raðir 14:06–17:49 (permission denied for table solur, #company/192 @330a9ee) = sami gleymdi flipinn og venjulega, merkt resolved_by=sweep. payday_xml_hafnad 51 óbreytt frá 21.12 ~18 UTC (síðast 21.12 15:40). Allar aðrar opnar tegundir óbreyttar (count og last_seen). automation_runs 15:01-18:00 UTC: allt success/ok, Gmail-tókinn lifir (gmail-ingest ok). Engin ný tegund vandamála, engin ný rótarorsök, engin aðgerð umfram resolve-merkingu.**
   <br><sub>2026-12-22 · kerfi · sopun · sopun</sub>
 - **SÓPUN 22.12.2026 ~13 UTC: allt grænt, engin tilkynning. v_app_problems_open ÓBREYTT í öllu (count og last_seen) frá sópun 22.12 ~08 UTC: payday_xml_hafnad 51, kerfisyfirlit-net 1, inservice_rows_fetch_incomplete 24, kerfisyfirlit-svar 3, afslattarvordur-lestur-brast 1, localstorage_fullt 112, bilstjori_vakt_failed 1, sidebar_save_failed 5, canon_stadur_empty 1 + canon_stadur_load_failed 5, promise_rejection 70, arsskodun 4, ky_autosync_failed 2, sala_krafa_an_kunna 2, sms_send_failed 1. vidbot_uppfaersla_brast fjarverandi (dagsmynstur 14-17:48 UTC, ekki enn byrjað kl 13 UTC). automation_runs 10:01-13:00 UTC: allt success/ok (redder-bridge, luna-bridge:skrifstofa og :DESKTOP-M5FO3I6 báðar án FÖST PÓSTHÓLF-villu í þessum glugga, gmail-ingest 0 nýir bæði skipti Gmail-tókinn lifir, drog-timar, skra-stada, timavera-pull, payday-sync-cron greidslur/spegill OK). Engin ný tegund vandamála, engin ný rótarorsök, engin aðgerð framkvæmd.**
@@ -684,10 +687,7 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
 - **SÓPUN 07.12.2026 ~18 UTC: allt grænt, engin tilkynning. Eina breyting frá sópun ~13 UTC: gleymdi flipinn #company/192 @330a9ee kom aftur með vidbot_uppfaersla_brast (50 raðir 13:55–17:32, „permission denied for table solur“) — sama þekkta meinlausa orsök, merkt resolved_by=sweep. Þagnar ekki fyrr en flipanum er lokað/endurhlaðinn.**
   <br>Aðrar opnar tegundir óbreyttar frá síðustu sópun: payday_xml_hafnad 39 (last 12:31, þekkt hönnuð hegðun C#576/#583, látið opið), localstorage_fullt 15 (1 ný 13:43, sjálf-grædd skyndiminnishreinsun), promise_rejection 70 (27.11), inservice_rows_fetch_incomplete 20 (27.11), canon_stadur_load_failed 5 
   <br><sub>2026-12-07 · slokkvitaeki · sweep · odin</sub>
-- **SÓPUN 07.12.2026 ~13 UTC: allt grænt, engin tilkynning. Eina breyting frá sópun ~18 UTC 06.12: payday_xml_hafnad óx 36→39 (3 nýjar raðir, síðast 12:31 „Customer does not accept electronic invoices" R-001465 Norðnorðvestur) — þekkt hönnuð hegðun (C#576/#583), póstur fór sem öryggisnet og mál fer á Þjónustuborðið. Látið opið, ekki merkt resolved.**
-  <br>Allar aðrar opnar app_problems óbreyttar (last_seen eldri en síðasta sópun): promise_rejection 70 (27.11), inservice_rows_fetch_incomplete 20 (27.11), localstorage_fullt 13 (02.12), canon_stadur_load_failed 5 (30.11), sidebar_save_failed 5 (01.12), arsskodun 4, ky_autosync_failed 2, sala_krafa_an_ku
-  <br><sub>2026-12-07 · kerfi · sweep · sweep</sub>
-- _…og 14 til viðbótar í töflunni._
+- _…og 15 til viðbótar í töflunni._
 
 ### taeki
 
@@ -3971,6 +3971,22 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
   <br>Mælt 04.11.2026: uttaeki 6.571 raðir; af 9.364 í afritinu eru 2.764 enn til og 6.600 horfnar, 3.122 þeirra líka í uttaeki_backup_20260715. Mismunur _0714/_0715 = nákvæmlega 3.478 horfnar + 497 nýjar (frá 14.07 22:21 UTC). 1.477 TMP-raðanna báru last_insp. Engin skýring í kóða, docs, 4.750 commit-ski
   <br><sub>2026-11-04 · kerfi · artifact: greining-04.11:13-afrit-rambo.inbox.json · greining-13</sub>
 
+### netlify
+
+- **Áætlað fall sem kallar á eigið /api-fall fær 401 nema BÆÐI kallarinn sendi HUB.innriHausar() (x-sl-toki) OG viðtakandinn noti vefHlid(req, { innri: true }). trio-cron vantar hvort tveggja og fellur á HTTP 401.**
+  <br>Lesið úr kóða 24.12.2026: trio-cron.cjs:32 sendir aðeins x-eldklar-key, trio.js:96 kallar vefHlid(req) án innri. Síðasta röð í trio_saga er 21.11.2026; keyrslan var fyrst skráð í automation_runs 24.12, svo stoppið sást ekki fyrr. Upphafsdagur bilunar er ályktun, ekki mældur. Ólagað þegar þetta er sk
+  <br><sub>2026-12-24 · slokkvitaeki · heilsu-sópun 24.12.2026 · —</sub>
+- **Netlify-föll tímast út um ~10 s; til að lesa heilt ár af Ajour (~21 þús. raðir) er fyrst sóttur fjöldi með HEAD + Prefer: count=exact og síðan síður samhliða, 8 í einu (alltSamhlida í rekstrarskyrsla.js).**
+  <br><sub>2026-12-11 · kerfi · kóði · claude-code</sub>
+- **Áætluð föll Netlify hafa 30 sek. þak (docs.netlify.com). Fall sem kallar á Claude (1–2 mín.) á að vera -background-fall sem stutt áætlað fall ræsir yfir HTTP, sbr. radgjafinn-morgun.cjs og trio-cron. Að -background-fall sé sjálft áætlað er ekki skjalfest og var tekið út 15.11.2026.**
+  <br><sub>2026-11-15 · kerfi · claude-code · claude-code</sub>
+- **Netlify lokaði síðunum vegna usage_exceeded í september 2026; safna breytingum og deploya sjaldnar.** _(unverified)_
+  <br>Beiðnaröðin 07.09.
+  <br><sub>2026-11-04 · kerfi · artifact: https://claude.ai/artifact/Vn74EpYKLenP81EAUqKV2H · skjol</sub>
+- **Netlify sker samstillt fall við 10 s — fall sem keðjar ytri köll (Staðfangaskrá → kjarni-API → map.is) mældist 10,7 s í heild þegar allt var kalt; slík föll þurfa sameiginlegan frest (~8,5 s) og eiga að skila hlutasvari með reynaAftur í stað þess að deyja.**
+  <br>Mælt 14.09.2026 á hus-upplysingar (Strandgata 6, fyrsta kall). Mynstrið: deadline = Date.now()+8500, hvert fetch fær AbortSignal.timeout(min(hámark, deadline-now)); við tímaþrot skilar fallið því sem fannst (eign + tengill) + error + reynaAftur:true með 200 og geymir svarið ekki í minni; framendinn 
+  <br><sub>2026-09-14 · slokkvitaeki · kóði · claude-code</sub>
+
 ### maelingar
 
 - **Janúarpróf: færðu klukku vafrans fram með Date sem GENGUR (hliðrun); fryst klukka (setFixedTime) heldur ræsiskjánum uppi og lýgur að appið sé bilað**
@@ -4273,19 +4289,6 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
 - **Stólpi-afslátturinn ER til (gagnstætt BEIDNIR B8): frjáls texti „Áminning (Stolpi): …" á 52 félögum, 30 bera prósentu, 23 stemma við sjálfvirka afsláttinn, 7 ekki (Véltindar 30 % vs 25 %, Hlekkir sf 50 % af CO₂ vs 0 %, 5 Center Hótel 20 % úr hópnum); banner 363 sýnir Stólpi-línu með gulu merki, afritar aldrei sjálfkrafa. Afsláttarlög: afslattur_pct (skrifstaðir 255/158/285/03/188) < discount_tier_id (tier vinnur, jafnvel 0 %) < fast tilboðsverð; 129 effectivePct: handvirkt gildi á ferð (líka 0) trompar.**
   <br>Lota 487c5a12 09.09.2026. Sjá docs/AFSLATTA-YFIRFERD.md.
   <br><sub>2026-10-16 · slokkvitaeki · afrit lotu 487c5a12 · claude-code</sub>
-
-### netlify
-
-- **Netlify-föll tímast út um ~10 s; til að lesa heilt ár af Ajour (~21 þús. raðir) er fyrst sóttur fjöldi með HEAD + Prefer: count=exact og síðan síður samhliða, 8 í einu (alltSamhlida í rekstrarskyrsla.js).**
-  <br><sub>2026-12-11 · kerfi · kóði · claude-code</sub>
-- **Áætluð föll Netlify hafa 30 sek. þak (docs.netlify.com). Fall sem kallar á Claude (1–2 mín.) á að vera -background-fall sem stutt áætlað fall ræsir yfir HTTP, sbr. radgjafinn-morgun.cjs og trio-cron. Að -background-fall sé sjálft áætlað er ekki skjalfest og var tekið út 15.11.2026.**
-  <br><sub>2026-11-15 · kerfi · claude-code · claude-code</sub>
-- **Netlify lokaði síðunum vegna usage_exceeded í september 2026; safna breytingum og deploya sjaldnar.** _(unverified)_
-  <br>Beiðnaröðin 07.09.
-  <br><sub>2026-11-04 · kerfi · artifact: https://claude.ai/artifact/Vn74EpYKLenP81EAUqKV2H · skjol</sub>
-- **Netlify sker samstillt fall við 10 s — fall sem keðjar ytri köll (Staðfangaskrá → kjarni-API → map.is) mældist 10,7 s í heild þegar allt var kalt; slík föll þurfa sameiginlegan frest (~8,5 s) og eiga að skila hlutasvari með reynaAftur í stað þess að deyja.**
-  <br>Mælt 14.09.2026 á hus-upplysingar (Strandgata 6, fyrsta kall). Mynstrið: deadline = Date.now()+8500, hvert fetch fær AbortSignal.timeout(min(hámark, deadline-now)); við tímaþrot skilar fallið því sem fannst (eign + tengill) + error + reynaAftur:true með 200 og geymir svarið ekki í minni; framendinn 
-  <br><sub>2026-09-14 · slokkvitaeki · kóði · claude-code</sub>
 
 ### prof
 
@@ -4638,7 +4641,7 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
 
 ### heilsa
 
-- **Heilsupósturinn (daily-health) les Gmail-lykilinn úr sama gagnagrunni og þegir þegar grunnurinn dettur út; Grunnvaktin (tools/grunnvakt.cjs, .github/workflows/grunnvakt.yml) keyrir á GitHub utan beggja kerfa og fall hennar sendir eiganda repósins póst**
+- **Áætluð störf mega ekki treysta á GitHub Actions: áætlun kl. 06:10 fór af stað kl. 11:53 til 14:56 (mælt 18.–23.12.2026) og ný 15 mín. áætlun keyrði aldrei fyrstu klukkustundina. Grunnvaktin er því Netlify-fallið grunnvakt-cron (15 mín., póstur beint um Resend án grunnsins); GitHub er varaleið þegar Netlify er sjálft niðri**
   <br><sub>2026-12-24 · slokkvitaeki · claude-code · claude-code</sub>
 - **Heilsuprófið keyrist með heilsucheck_keyra_allt() og markmiðið er 0 í öllum mælingum (t.d. sala_kt_ne_kt_stadar, payday_kt_ne_kerfi_kt, void_sala_med_greidslu).** _(unverified)_
   <br>Staðan hjá Slökkvitækjum 30.08 (11 mælingar).
