@@ -114,3 +114,5 @@ SKRIF: Agnars — ekkert uppfært
 - **17.11.2026** — 17.11.2026 (útlitslota, verk 87c972cf + a65d87c2): Birgðalistinn í Brunastáli C eins og Innflutningur (507) — stálplata, málmband á hópum, tafla C, silfurplötur; emoji í flipum/takkarönd/röðum (246 stk.) víkja fyrir inline SVG (ik() í 36). Ný sýn „Spjöld“ (rofi Tafla | Spjöld): sjálfgefin á síma, geymd per tækjaflokk í Vidmot ('birgdir.syn'); spjaldið SÝNIR aðeins (magn, kaup/sala/álagning) — verð og magn er áfram breytt í töflunni og ± Nota. Gervi-auðkennin #_stk1–4 þarf svo hamarinn í appham blási ekki upp 44 px takkana.
 
 - **03.12.2026** — Samstillt við Charlize 03.12.2026 — 2 nýjar, 2 leiðréttar
+
+- **24.12.2026** — Viðbót við afhendingu á sölu sem er komin í Payday verður NÝ sala (source='sott', 121 vistaSendaSolu); selda magnið telst þar, ekki á gömlu sölunni. Týnist svarið er leitað að eins viðbót og spurt áður en önnur verður til, svo sama vara dregst ekki tvisvar af lager. Lestur sem bregst er sagður, aldrei lesinn sem 0. (js/patches/121-pickup-checkout.js, js/pos.js)
