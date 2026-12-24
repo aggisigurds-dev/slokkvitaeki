@@ -457,6 +457,17 @@ ber tengiliði og aðgengi, og skráin er committuð í opinbert repó. `--uppfa
 
 **Slétt tala sem er jöfn þaki er ekki talning. Berðu fjöldann sem þú fékkst við heildina sem þjónninn gefur upp.**
 
+## 23. Fryst klukka — janúarprófið sem sagði appið bilað
+
+24.12.2026 átti að sjá appið eins og það verður 5. janúar. Klukka vafrans var FRYST á þeim degi og ræsiskjárinn hvarf aldrei: appið
+bíður eftir að tími líði (`Date.now() - byrjun > …`) og hann leið ekki. Það leit út eins og bilun sem kæmi um áramót. Hún var í
+mælitækinu. Með klukku sem GENGUR en er hliðruð opnuðust allar síður.
+
+Sama dag sýndi sama próf raunverulega villu: ártalið var tekið úr dagatalinu, svo opin úttekt frá 2026 lokaðist á 2027 (`IVinnslu.verkAr`).
+
+**Prófirðu annan dag: hliðraðu klukkunni, frystu hana ekki. Og opnaðu síðuna fyrst með SÖMU aðferð á deginum í dag. Bili hún þá líka er
+það mælitækið.**
+
 ## Gátlisti áður en sagt er „mælt"
 
 1. Hvaða útgáfa svaraði? (`build.json` / `?v=`)
@@ -477,3 +488,4 @@ ber tengiliði og aðgengi, og skráin er committuð í opinbert repó. `--uppfa
 16. Er tillagan mín eldri en nýjasta ákvörðun Agnars um sama efni? (kafli 20)
 17. Bar ég saman per lykil, eða bara tvær summur? (kafli 21)
 18. Er talan mín slétt og jöfn þaki (1000)? Bar ég sóttar raðir við heildina í `content-range`? (kafli 22)
+19. Gekk klukkan í prófinu, eða stóð hún? (kafli 23)
