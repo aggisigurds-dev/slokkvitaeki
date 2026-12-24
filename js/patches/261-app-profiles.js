@@ -2446,6 +2446,7 @@
     saveAsApp: saveAsApp,
     pageByKey: pageByKey,
     allPages: allPages,
+    stjornandaSida: function (k) { return !!STJORNANDA_SIDUR[k]; },   // leitin (56) sýnir þær aðeins stjórnanda
     isApp: function (key) { return !!APP_BY_KEY[key]; },
     isBuiltin: function (key) { var a = APP_BY_KEY[key]; return !!(a && !a.custom); },
     builtinKeys: function () { return APPS.filter(function (a) { return a && !a.custom; }).map(function (a) { return a.key; }); }

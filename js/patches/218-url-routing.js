@@ -68,7 +68,7 @@
     // er auka-innleið.
     'thjonustu-verkstaedi': 'thjonustu-verkstaedi', thjonustuverkstaedi: 'thjonustu-verkstaedi',
     opp: 'opp',   // 📱 Öpp launcher (patch 261)
-    thjonustubord: 'thjonustubord',  // 🔧 Þjónustuborð (mobíl, patch 306)
+    thjonustubord: 'bord',   // gamla mobíl-borðið (306) teiknar ekkert lengur — sama vísun og pagesFor() í 261 (24.12.2026)
     uppferslubord: 'uppferslubord', 'uppfærslubord': 'uppferslubord',  // Uppfærsluborð (431)
     hunter: 'hunter', solulistar: 'hunter'   // 🎯 Hunter — sölulistar (487)
   };
@@ -145,12 +145,53 @@
     } catch (_) { _suppress = false; }
   }
 
+  // ── ÓSMÍÐUÐ SÍÐA ER EKKI ÓÞEKKT SÍÐA (24.12.2026, systkinaleit) ─────────────────────────────────────────────
+  // Margar síður eru smíðaðar við fyrstu opnun. Þangað til er ekkert `view-<nafn>` í skjalinu, og það var lesið sem
+  // „síðan er ekki til". Mælt á lifandi vef, 84 slóðir í opnu appi:
+  //   · slóð: #samskiptabord, #kerfi og #minar-sidur breyttu slóðinni en sátu eftir á fyrri síðu. Svæfðu borðin (465) þögðu.
+  //   · App.switchView: grunnurinn slekkur á öllum síðum ÁÐUR en hann leitar, svo skjárinn varð AUÐUR (Mínar síður, Kerfi,
+  //     Kerfisskoðun í aðalappinu, „Sjá reikning" eftir sölu).
+  // Reglan er ein og sér ekki um einstök nöfn: smíðuð → 218 fer þangað · á hnapp í stikunni → hnappurinn opnar (sama leið og
+  // notandinn) · sefur → 465 svarar · annars er síðan óþekkt og fyrri síðan stendur. Ný síða þarf enga undanþágu hér.
+  function til(v) { return !!document.getElementById('view-' + v); }
+  function virkSyn() { return document.querySelector('.view.active, [id^="view-"].active'); }
+  function sefur(v) { try { return !!(window.Djupdvali && Djupdvali.sofandi(v)); } catch (_) { return false; } }
+  function hnappur(v) { return document.querySelector('.vnav-btn[data-view="' + String(v).replace(/["\\]/g, '') + '"]'); }
+  var _smidar = false;   // hnappur sem kallar switchView á sömu ósmíðuðu síðu má ekki vekja okkur aftur
+  function opnaOsmidada(v) {
+    if (_smidar) return false;
+    _smidar = true;
+    try {
+      if (sefur(v)) { App.switchView(v); return true; }
+      var b = hnappur(v);
+      if (!b) return false;
+      b.click();
+      if (til(v)) syncNav(v);
+      return !!virkSyn();
+    } catch (_) { return false; } finally { _smidar = false; }
+  }
+  // Kallað eftir hvert switchView sem fann ekki síðuna. Ræsingin er undanskilin (348/154 eiga hana): þar eru síður enn að mætast.
+  function vaktaAutt(v, fyrri) {
+    if (_smidar || !userTouched || til(v)) return;
+    setTimeout(function () {
+      if (virkSyn()) return;
+      var rett = resolveView(v);
+      if (rett !== v && til(rett)) { App.switchView(rett); return; }
+      if (opnaOsmidada(rett)) return;
+      var aftur = fyrri && fyrri.id ? fyrri.id.replace(/^view-/, '') : 'bord';
+      try { console.warn('[218] síðan „' + v + '" er ekki til — ' + aftur + ' stendur áfram'); } catch (_) {}
+      App.switchView(aftur);
+    }, 0);
+  }
+
   function wrap() {
     if (!window.App || typeof App.switchView !== 'function') { setTimeout(wrap, 100); return; }
     if (App.switchView.__urlRouted) return;
     var orig = App.switchView;
     var wrapped = function (v) {
+      var fyrri = virkSyn();
       var r = orig.apply(this, arguments);
+      if (v && typeof v === 'string') vaktaAutt(v, fyrri);
       try {
         if (!_suppress && v && typeof v === 'string') {
           var pending = cleanHash();
@@ -178,7 +219,22 @@
     App.switchView = wrapped;
   }
 
-  window.addEventListener('hashchange', function () { if (!_suppress) applyHash(); });
+  var _virkFyrir = '';   // virka síðan áður en nokkur pappi brást við slóðinni (capture keyrir á undan hinum hlustendunum)
+  window.addEventListener('hashchange', function () { var a = virkSyn(); _virkFyrir = a ? a.id : ''; }, true);
+  window.addEventListener('hashchange', function () {
+    if (_suppress) return;
+    applyHash();
+    var s = cleanHash(); if (!s) return;
+    var v = resolveView(s), fyrir = _virkFyrir;
+    if (til(v)) return;
+    // Eftir að allir hinir hafa fengið að svara: sumar síður eiga sinn eigin hlustara, ein undir öðru id (#brunayfirlit).
+    setTimeout(function () {
+      if (cleanHash() !== s || til(v)) return;
+      var nu = virkSyn();
+      if ((nu ? nu.id : '') !== fyrir) return;
+      opnaOsmidada(v);
+    }, 0);
+  });
 
   function boot() {
     wrap();

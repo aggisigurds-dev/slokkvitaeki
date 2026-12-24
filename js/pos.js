@@ -1923,7 +1923,11 @@
     }
     document.getElementById('_ps-view').onclick = function(){
       closeOv();
-      if (window.App && App.switchView) App.switchView('reikningar');
+      // 24.12.2026: síðan „reikningar" er ekki til, svo takkinn skildi skjáinn eftir auðan. Nú opnast reikningurinn sjálfur (235),
+      // í sama smelli svo sprettigluggavörnin stöðvi hann ekki.
+      var leid = window.SubRoutes && SubRoutes._routes && SubRoutes._routes.sale;
+      if (info.num && leid && typeof leid.open === 'function') { leid.open(info.num); return; }
+      if (window.App && App.switchView) App.switchView('bokhalds-yfirlit');
     };
     document.getElementById('_ps-reprint').onclick = function(){
       var btn = this;

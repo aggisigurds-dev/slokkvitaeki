@@ -58,9 +58,10 @@
 
   // ── síðurnar, lesnar lifandi úr viðmótinu ─────────────────────────────────
   function sidur() {
-    const ut = [];
+    const ut = [], iStiku = new Set();
     // 1) hliðarstikan
     document.querySelectorAll('.vnav-btn').forEach(b => {
+      if (b.dataset && b.dataset.view) iStiku.add(b.dataset.view);
       const t = (b.textContent || '').replace(/\s+/g, ' ').trim().replace(/\s*\d+$/, '');
       if (!t || t.length > 40) return;
       ut.push({ type: 'sida', icon: '→', title: t, meta: 'Hliðarstika', key: norm(t), opna: () => b.click() });
@@ -95,7 +96,24 @@
         })
       }));
     } catch (_) {}
-    // 4) stakar síður
+    // 4) SÍÐUSKRÁIN (261 PAGES) — 24.12.2026. Leitin las aðeins hnappana, svo 39 síður sem eru bara í öppunum fundust
+    //    ekki (Anastasia, Dagbók, Tölvupóstar, Erindi, Kerfisskoðun, Samþykkja …). Skráin er eina heimildin um hvaða síður
+    //    eru til: ný síða þar finnst hér án þess að nokkur bæti henni við. Hnappur í stikunni ræður sé hann til.
+    try {
+      const A = window.AppProfiles;
+      const skra = A && typeof A.allPages === 'function' ? A.allPages() : [];
+      skra.forEach(p => {
+        if (!p || !p.k || p.k === 'bord' || iStiku.has(p.k)) return;
+        if (!stjornandi && typeof A.stjornandaSida === 'function' && A.stjornandaSida(p.k)) return;
+        const t = String(p.label || p.short || p.k);
+        ut.push({
+          type: 'sida', icon: '→', title: t,
+          meta: p.url ? (/brunaholf\.netlify/.test(p.url) ? 'Brunahólf' : /kjarni/.test(p.url) ? 'Kjarni' : 'Sér síða') : p.minarId ? 'Mínar síður' : 'Síða í öppunum',
+          key: norm(t + ' ' + (p.short || '') + ' ' + p.k), opna: () => opnaSkrasidu(p)
+        });
+      });
+    } catch (_) {}
+    // 5) stakar síður
     STAKAR.forEach(s => ut.push({
       type: 'sida', icon: '→', title: s.l, meta: /^https?:/.test(s.u) ? 'Annar vefur' : 'Sér síða',
       key: norm(s.l + ' ' + s.o), opna: () => { location.href = s.u; }
@@ -104,6 +122,27 @@
     const sed = new Set();
     return ut.filter(r => { const k = r.type + '|' + r.key; if (sed.has(k)) return false; sed.add(k); return true; })
       .map(r => { r.key2 = r.key.replace(/ /g, ''); return r; });
+  }
+
+  // embed=1 er rammaútlit appanna; úr leitinni opnast síðan í heild
+  const anRamma = u => String(u).replace(/([?&])embed=1(&?)/, (_, a, b) => (b ? a : ''));
+  function opnaSkrasidu(p) {
+    if (p.url) { location.href = anRamma(p.url); return; }
+    if (p.minarId && window.MinarSidur && typeof MinarSidur.openPage === 'function') { MinarSidur.openPage(p.minarId); return; }
+    if ((location.hash || '') === '#' + p.k) sv(p.k); else hash('#' + p.k);
+  }
+
+  // Rólan kemur úr innskráningarstöðunni (475). Óþekkt róla = ekki stjórnandi, sama regla og í 261.
+  let stjornandi = false, rolaSott = false;
+  const opinn = () => { const m = document.getElementById('gs-modal'); return !!(m && m.classList.contains('show')); };
+  function saekjaRolu() {
+    if (rolaSott) return;
+    const P = window.__hubNotandiP; if (!P || typeof P.then !== 'function') return;
+    rolaSott = true;
+    P.then(st => {
+      stjornandi = !!(st && st.authed && st.user && st.user.rola === 'Admin');
+      if (stjornandi && opinn()) { SIDUR = sidur(); if (gildi.trim().length < 2) synaStrax(); }
+    }, () => {});
   }
 
   let SIDUR = [];
@@ -187,6 +226,7 @@
 
   function open() {
     ensureModal();
+    saekjaRolu();
     SIDUR = sidur();
     gildi = '';
     document.getElementById('gs-modal').classList.add('show');

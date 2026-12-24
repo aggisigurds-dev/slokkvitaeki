@@ -1944,10 +1944,14 @@
     }));
   }
 
+  let _faldar = [];
   async function show() {
     injectCss();
     const v = ensureView();
-    document.querySelectorAll('[id^="view-"]').forEach(el => { el.style.display = 'none'; el.classList.remove('active'); });
+    document.querySelectorAll('[id^="view-"]').forEach(el => {
+      if (el !== v && !_faldar.some(f => f[0] === el)) _faldar.push([el, el.style.display]);
+      el.style.display = 'none'; el.classList.remove('active');
+    });
     v.style.display = 'block'; v.classList.add('active');
     document.body.classList.add('ks-active');
     if (LOCKED) {
@@ -2030,6 +2034,9 @@
   function hide() {
     const v = document.getElementById(VIEW_ID);
     if (v) { v.style.display = 'none'; v.classList.remove('active'); }
+    // show() faldi hinar síðurnar með style — án þessa stóðu þær faldar áfram þótt þær yrðu virkar
+    _faldar.forEach(([el, d]) => { if (el.style.display === 'none') el.style.display = d; });
+    _faldar = [];
     document.body.classList.remove('ks-active');
     document.documentElement.style.zoom = '';
   }
@@ -2043,6 +2050,33 @@
     if (LOCKED || h === NAV_KEY) show();
     else hide();
   });
+  // 24.12.2026: flipinn „Kerfisskoðun" í aðalappinu (261 navTo → App.switchView) skilaði AUÐUM skjá — síðan opnaðist aðeins
+  // af slóð. Nú svarar hún switchView eins og hin borðin, og víkur þegar önnur síða er valin (skiptin þar nota replaceState,
+  // sem kveikir ekki hashchange, svo hlustarinn hér að ofan sér þau ekki).
+  if (!LOCKED) {
+    const opin = () => document.body.classList.contains('ks-active');
+    (function hook() {
+      if (!window.App || typeof App.switchView !== 'function') { setTimeout(hook, 200); return; }
+      if (App.switchView.__ks553) return;
+      const orig = App.switchView;
+      const wrapped = function (v) {
+        if (v === NAV_KEY) {
+          if ((location.hash || '') === '#' + NAV_KEY) show(); else location.hash = NAV_KEY;
+          return;
+        }
+        if (opin()) hide();
+        return orig.apply(this, arguments);
+      };
+      for (const k in orig) { try { wrapped[k] = orig[k]; } catch (_) {} }
+      wrapped.__ks553 = true;
+      App.switchView = wrapped;
+    })();
+    document.addEventListener('click', (e) => {
+      if (!opin()) return;
+      const t = e.target && e.target.closest && e.target.closest('.vnav-btn,._app-tab');
+      if (t && (t.dataset.view || t.dataset.k) !== NAV_KEY) hide();
+    }, true);
+  }
   if (LOCKED) {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(boot, 120));
     else setTimeout(boot, 120);

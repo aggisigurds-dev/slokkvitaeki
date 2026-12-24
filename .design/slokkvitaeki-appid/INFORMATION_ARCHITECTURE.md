@@ -205,13 +205,15 @@ Aðeins heitin á skjánum breytast. Slóðir, takkar í kóða og vistaðar sti
   eigin heilskjár og var ekki staðfestur þannig. Þrjár skiptu slóðinni en sátu eftir á fyrri síðu: `#maelabord`, `#minar-sidur` og
   `#samskiptabord`. Þær virka við ferska hleðslu og með smelli í stikunni. Orsök: `applyHash` í `218` hunsar síðu sem hefur ekki verið
   smíðuð enn, nema Leiðsögn og Rekstrarfélög.
+- **Lagað sama dag (systkinaleit, 84 slóðir):** reglan í `218` á nú við allar síður, ekki tvö nöfn. Sama rót skildi skjáinn eftir auðan
+  þegar appið sjálft skipti yfir á ósmíðaða síðu. Vörður: `tools/audit-sidur-til.cjs`.
 - Engri slóð er breytt eða eytt: þær eru í bókamerkjum, uppsettum öppum og póstum.
 - Heiti sem breytist fær nýja slóð **til viðbótar** í `ALIAS` (`218`). Dæmi: `#skodanir-arsins` → `thjonustu-verkstaedi`.
 - Sía og flipi eru geymd á þjóninum, ekki í slóðinni (regla Agnars 15.10.2026).
 
 ## Röðin
 
-1. **Leitin les síðuskrána** (`56` + `261`). Engin breyting á útliti. Sannreynt með heitunum tíu.
+1. ✔ **Leitin les síðuskrána** (`56` + `261`), gert 24.12.2026. Engin breyting á útliti. Sannreynt með heitunum tíu.
    Í sömu umferð: slóðirnar þrjár sem sitja eftir (`218`).
 2. **Síminn fær kaflana og „Sjá meira"** (`391`). Sannreynt í hermi á 360, 390 og 412 px.
 3. **Heitin** (tíu í töflunni). Breytir því sem allir starfsmenn sjá, svo Agnar segir já fyrst.
