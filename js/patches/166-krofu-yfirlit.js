@@ -733,8 +733,10 @@
       // 15.10.2026 (Agnar: „bæta við í filter ógreiddar"): SENDAR kröfur sem bíða greiðslu — krafa_sent_at, invoiced_at eða
       // dk_invoice_id sett, paid_at autt. „Kröfur" = allt útistandandi (sendar + ósendar); „Ósendar" + „Ógreiddar" skipta því í tvennt.
       else if (vf === 'ogreiddar') q = q.is('paid_at', null).neq('status', 'void').or('krafa_sent_at.not.is.null,invoiced_at.not.is.null,dk_invoice_id.not.is.null');
-      else if (vf === 'greiddar') q = q.not('paid_at', 'is', null);              // greiddar kröfur
-      // 'allt' → engin paid_at-sía (bæði ógreiddar OG greiddar)
+      else if (vf === 'greiddar') q = q.not('paid_at', 'is', null).or('status.is.null,status.neq.void'); // greiddar kröfur
+      // 'allt' → engin paid_at-sía (bæði ógreiddar OG greiddar) — en ógild sala (void) er aldrei krafa, hvorki greidd né ógreidd.
+      // 24.12.2026: „Allt" sýndi R-001076 (void drög Arnarhvolls) með virkum „Senda kröfu"-takka við hliðina á greidda R-001082.
+      else if (vf === 'allt')     q = q.or('status.is.null,status.neq.void');
       return q.order('updated_at', { ascending: false }).order('id').range(from, to);
     }).then(data => ({ data, error: null }), error => ({ data: null, error }));
     if (rid !== _state.req) return;   // nýrri sókn er farin af stað — þessi er úrelt
