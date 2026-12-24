@@ -873,7 +873,7 @@
     if (!main.querySelector('._dt-filled-section')) {
       const filled = document.createElement('div');
       filled.className = '_dt-filled-section';
-      filled.style.cssText = 'max-width:1180px;margin:24px auto 0;padding-top:18px;border-top:1px dashed #e2e8f0';
+      filled.style.cssText = 'max-width:min(1180px,100%);margin:24px auto 0;padding-top:18px;border-top:1px dashed #e2e8f0';
       filled.innerHTML = renderFilledSection();
       main.appendChild(filled);
       wireFilledSection(filled);
