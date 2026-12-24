@@ -1044,6 +1044,15 @@
       const finalBtn = dlg.querySelector('#_pkc-finalize');
       const btnTexti = finalBtn.textContent;
       finalBtn.disabled = true;
+      if (paySelect && krafaFerUt(sale, payMethod)) {
+        let ja = false;
+        try { ja = await spyrjaUmKrofu(t.grand, customerInfo); } finally { if (!ja) finalBtn.disabled = false; }
+        if (!ja) return;   // glugginn stendur óbreyttur, ekkert vistað
+        if (!dlg.isConnected) {   // bakktakkinn lokaði glugganum á meðan spurt var
+          if (window.Toast && Toast.show) Toast.show('Glugginn var lokaður. Ekkert var vistað og ekkert sent.');
+          return;
+        }
+      }
       finalBtn.textContent = 'Vista…';
       try {
         // 2026-05-24: Pass the pickup-time discount % and free-text note
@@ -1184,6 +1193,22 @@
   }
 
   // ── Finalize: update solur, mark verkbeidnir collected, mark units done ─
+  // 24.12.2026: sala á reikning fer STRAX út í Payday við afhendingu (offerReceiptPrint → 166 sendaIReit). Sama spurning og á söluborðinu (07),
+  // áður en nokkuð vistast. Á ekki við um senda sölu: þar bíður viðbótin ósend. Sendileiðin sjálf er óbreytt.
+  function krafaFerUt(sale, payMethod) { return payMethod === 'reikningur' && erSendSala(sale) !== true; }
+  function krofuTexti(upphaed, info) {
+    const kt = String((info && info.kt) || '').replace(/[^0-9]/g, '');
+    const gild = kt.length === 10 && kt !== '9999999999';
+    return 'Reikningurinn og krafan fara STRAX út í Payday þegar þú staðfestir.\n\n' +
+      'Viðskiptavinur: ' + ((info && info.nafn) || 'nafn vantar') + '\n' +
+      'Kennitala: ' + (gild ? kt.slice(0, 6) + '-' + kt.slice(6) : 'engin í glugganum. Finnist engin á viðskiptavininum fer krafan ekki út') + '\n' +
+      'Upphæð: ' + fmtKr(upphaed) + ' m. vsk';
+  }
+  async function spyrjaUmKrofu(upphaed, info) {
+    const texti = krofuTexti(upphaed, info);
+    return (window.Confirm && Confirm.show) ? !!(await Confirm.show(texti, { okText: 'Afhenda og senda kröfu', cancelText: 'Hætta við' })) : window.confirm(texti);
+  }
+
   /* ── SEND SALA (17.11.2026, Verkefnalisti 60d00882 · Óðinn #33) ───────────────────────────────────────────────
    * Sala sem er KOMIN Í PAYDAY/DK (SaleEditor.erIPayday í 142 — ein heimild) er LÆST. Leið A hér að neðan breytti
    * línum og upphæðum hennar við afhendingu (viðbót eða tæki tekin af) en Payday-reikningurinn stóð óbreyttur — viðbótin
@@ -1801,6 +1826,7 @@
 
   // Public API
   window.PickupCheckout = {
+    _krafa: { krafaFerUt, krofuTexti, spyrjaUmKrofu },   // próf: test/afhending-krafa-stadfesting.test.cjs
     open: openPickupModal,
     pricing: { afslPct, opnaVerðlínu, vistaVerðlínu, linuTot },
     _sendSala: { erSendSala, vidbotarSala, finalizePickup, sendSamantekt, greittTexti, athEftirKrofu },   // fyrir próf/greiningu (17.11.2026)
