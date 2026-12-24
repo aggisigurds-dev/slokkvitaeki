@@ -77,8 +77,8 @@
   const udStada = (fid) => ktStada('ud', fid);
   document.addEventListener('ud539:uppfaert', (e) => { const fid = e && e.detail && +e.detail.fid; if (fid) Object.keys(KT).forEach((k) => _kt.delete(k + ':' + fid)); try { festa(); } catch (_) {} });
 
-  /* ── VISTUN — nákvæmlega eins og 158 toggleService ──────────────────────────────────────────────────────────
-   * ars: AppSettings.arsskodun_customers (equipment-blobbið) OG per-röð skrif á fyrirtaeki.er_i_thjonustu — það er
+  /* ── VISTUN — sama leið og 157 og 158 ──────────────────────────────────────────────────────────
+   * ars: FyrirtaekjaThjonusta.setja (157): nóta í AppSettings.arsskodun_customers OG per-röð skrif á fyrirtaeki.er_i_thjonustu — það er
    *      HIÐ raunverulega þjónustuflokks-merki (153:595), ónæmt fyrir stale settings-blobbi annarrar vélar.
    * bk:  AppSettings.brunakerfi_customers. null fjarlægir (deepMerge fjarlægir ekki lykil).
    * Þröngur patch: AÐEINS þetta félag fer í vistun. */
@@ -101,44 +101,14 @@
       } catch (e) { console.warn('[534] ' + kodi, e); return false; }
     }
     if (!AS() || !AS().save) { alert('AppSettings ekki tilbúið'); return false; }
-    const KEY = svc === 'ars' ? 'arsskodun_customers' : 'brunakerfi_customers';
-    const map = Object.assign({}, (AS().path && AS().path(KEY)) || {});
-    const cur = map[String(fid)] || {};
-    if (add) {
-      if (svc === 'ars') {
-        map[String(fid)] = Object.assign({}, cur, {
-          equipment: cur.equipment || {},
-          inspect_month: cur.inspect_month || 0,
-          last_year_inspected: cur.last_year_inspected || 0,
-        });
-      } else {
-        map[String(fid)] = Object.assign({}, cur, {
-          co_id: +fid,
-          inspect_month: cur.inspect_month || 0,
-          unit_count: cur.unit_count || 0,
-        });
-      }
-    } else {
-      map[String(fid)] = null;   // null = „ekki í þjónustu" (_hasArs krefst .equipment, _hasBru er !!gildi)
-    }
-    let ok;
-    try { ok = (await AS().save({ [KEY]: map })) !== false; }
-    catch (_) { ok = false; }
-    if (!ok) return false;
-    // Slökkvitækjaþjónusta lifir LÍKA á fyrirtaeki.er_i_thjonustu (158:470) — per-röð skrif sem stale blob annarrar
-    // vélar getur ekki yfirskrifað. Án þessa stæði eignin áfram „í þjónustu" (flaggið satt) þótt blobbið væri hreinsað.
     if (svc === 'ars') {
-      try {
-        const sb = window.DB && window.DB.sb;
-        if (sb) {
-          const r = await sb.from('fyrirtaeki').update({ er_i_thjonustu: add }).eq('id', fid);
-          if (r && r.error) throw r.error;
-          const c = company(fid); if (c) c.er_i_thjonustu = add;   // speglað í minni → 157/153 listar sýna strax
-          try { await sb.from('override_log').insert({ co_id: +fid, co_nafn: (company(fid) || {}).nafn || null, field: 'er_i_thjonustu', old_value: String(!add), new_value: String(add), page: 'thjonustu-takkar' }); } catch (_) {}
-        }
-      } catch (e) { console.warn('[534] er_i_thjonustu', e); return false; }
+      // 24.12.2026: sama fall og 157/158 (merkið á fyrirtaeki, þröng nóta, saga). Áður fór ALLT kortið upp og úrskráning setti nótuna á null.
+      try { if (!(await window.FyrirtaekjaThjonusta.setja(fid, add, 'thjonustu-takkar'))) alert(window.FyrirtaekjaThjonusta.BID); return true; }
+      catch (e) { console.warn('[534] er_i_thjonustu', e); return false; }
     }
-    return true;
+    // null = „ekki í þjónustu" (_hasBru er !!gildi)
+    try { return (await AS().save({ brunakerfi_customers: { [String(fid)]: add ? { co_id: +fid } : null } })) !== false; }
+    catch (_) { return false; }
   }
 
   /* ── CSS ────────────────────────────────────────────────────────────────────────────────────────────────── */

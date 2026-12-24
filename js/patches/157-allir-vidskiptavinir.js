@@ -1645,75 +1645,59 @@
     const main = document.getElementById('_av-main'); if (main) render(main);
   }
 
+  // 24.12.2026: EIN leið í og úr fyrirtækjaþjónustu (157, 158 og 534) — sömu skrif og takeOutOfService / setBackInService í 153:
+  // merkið á fyrirtaeki (villan LESIN), nóta með aðeins þeim reitum sem breytast og lína í override_log. Nótan fer aldrei á null:
+  // það þurrkaði skoðunarmánuð og síðasta skoðunarár félagsins, og félagið sat samt áfram í þjónustu (er_i_thjonustu stóð satt).
+  // Kastar ef merkið vistaðist ekki. Skilar false ef aðeins nótan er eftir í vistunarbiðröð (85 reynir hana aftur).
+  async function setjaThjonustu(coId, i, sida) {
+    const SB = window.DB && window.DB.sb;
+    if (!SB) throw new Error('Engin nettenging');
+    const r = await SB.from('fyrirtaeki').update({ er_i_thjonustu: i }).eq('id', coId).select('id');
+    if (r.error) throw r.error;
+    if (!(r.data && r.data.length)) throw new Error('Félagið fannst ekki í gagnagrunninum');
+    const c = (window.Companies && Companies.list || []).find(x => +x.id === +coId);
+    if (c) c.er_i_thjonustu = i;
+    const nota = i ? { equipment: {}, subscribed: true, removed_from_service_at: null }
+                   : { subscribed: false, removed_from_service_at: new Date().toISOString().slice(0, 10) };
+    const ok = (await window.AppSettings.save({ arsskodun_customers: { [String(coId)]: nota } })) === true;
+    try {
+      const l = await SB.from('override_log').insert({ co_id: +coId, co_nafn: (c && c.nafn) || null, field: 'er_i_thjonustu', old_value: String(!i), new_value: String(i), page: sida });
+      if (l && l.error) throw l.error;
+    } catch (e) {
+      try { if (window.logProblem) window.logProblem('override_log_failed', sida + ' co ' + coId + ': ' + String((e && e.message) || e), { severity: 'warn' }); } catch (_) {}
+    }
+    return ok;
+  }
+  window.FyrirtaekjaThjonusta = { setja: setjaThjonustu, BID: 'Þjónustumerkið er vistað, en áskriftarnótan er enn í vistunarbiðröð. Hún fer inn þegar samband næst.' };
+
   async function toggleService(coId, svc, action) {
     if (!window.AppSettings || !window.AppSettings.save) {
       alert('AppSettings ekki tilbúið');
       return;
     }
-    const STORAGE_KEY = svc === 'ars' ? 'arsskodun_customers'
-                      : svc === 'ferda' ? 'ferdathjonusta_customers'
-                      : 'brunakerfi_customers';
-    const svcLabelOf = s => s === 'ars' ? 'fyrirtækjaþjónustu' : s === 'ferda' ? 'ferðaþjónustu' : 'brunakerfi';
-    const map = Object.assign({}, window.AppSettings.path(STORAGE_KEY) || {});
+    const STORAGE_KEY = svc === 'ferda' ? 'ferdathjonusta_customers' : 'brunakerfi_customers';   // 'ars' fer um setjaThjonustu
+    const svcLabel = svc === 'ars' ? 'fyrirtækjaþjónustu' : svc === 'ferda' ? 'ferðaþjónustu' : 'brunakerfi';
     const company = (window.Companies && Companies.list || []).find(c => +c.id === +coId);
     const name = (company && company.nafn) || ('co#' + coId);
+    const add = action === 'add';
 
-    if (action === 'add') {
-      const svcLabel = svcLabelOf(svc);
-      if (!confirm('Skrá "' + name + '" í ' + svcLabel + '?')) return;
-      if (svc === 'ars') {
-        // Minimal arsskodun entry — equipment object is what _hasArs checks.
-        map[String(coId)] = Object.assign({}, map[String(coId)] || {}, {
-          equipment: (map[String(coId)] && map[String(coId)].equipment) || {},
-          inspect_month: (map[String(coId)] && map[String(coId)].inspect_month) || 0,
-          last_year_inspected: (map[String(coId)] && map[String(coId)].last_year_inspected) || 0,
-          subscribed: true
-        });
-        // 14.12.2026 (Agnar — vill geta tekið fyrirtæki ÚR þjónustu OG AFTUR Í hana úr sama
-        // Utan þjónustu-flokki, einum smelli í hvora átt): þessi '+' takki keyrði áður AÐEINS
-        // ofangreinda blob-ritun. Fyrir _utanThjonustu fyrirtæki dugir það ekki — _afskrad
-        // (takeOutOfService, 153:4007) stimplar BÆÐI removed_from_service_at OG subscribed:false,
-        // og _hasArs/_afskrad (lína 350) lesa removed_from_service_at sem varanlegt nei óháð
-        // subscribed hér. EINA örugga leiðin til baka er sama og patch 280 notar: skrifa
-        // fyrirtaeki.er_i_thjonustu=true BEINT — það er FYRSTA OR-greinin í bæði _hasArs (157)
-        // og inService() (153) og vinnur óháð removed_from_service_at/_afskrad. Mælt 14.12.2026:
-        // án þessa biður takkinn 'tókst' en röðin er áfram í Utan þjónustu við næstu teiknun.
-        try {
-          const SB = window.DB && window.DB.sb;
-          if (SB) {
-            const rUpd = await SB.from('fyrirtaeki').update({ er_i_thjonustu: true }).eq('id', coId);
-            if (rUpd && rUpd.error) throw rUpd.error;
-            if (company) company.er_i_thjonustu = true;
-          }
-        } catch (e) {
-          if (window.logProblem) window.logProblem('allir-vidsk-virkja-aftur-brast', 'co ' + coId + ': ' + String((e && e.message) || e));
-        }
-      } else if (svc === 'ferda') {
+    if (!confirm(add ? 'Skrá "' + name + '" í ' + svcLabel + '?'
+      : 'Fjarlægja "' + name + '" úr ' + svcLabel + '?\n\n(Gögn um búnað haldast — bara samningsmerkið fer.)')) return;
+    if (svc === 'ars') {
+      try { if (!(await setjaThjonustu(coId, add, 'allir-vidskiptavinir'))) alert(name + ': ' + window.FyrirtaekjaThjonusta.BID); }
+      catch (e) { alert('Villa: ' + ((e && e.message) || e)); return; }
+    } else {
+      // AÐEINS færsla þessa félags fer upp (24.12.2026). Allt kortið úr flipanum skrifaði gamalt yfir breytingar annarra véla.
+      // null fjarlægir: vistunin sameinar og eyðir aldrei lykli, og _hasBru / _hasFerda eru !!gildi.
+      const fyrri = (window.AppSettings.path(STORAGE_KEY) || {})[String(coId)] || {};
+      const faersla = !add ? null
         // Ferðaþjónusta: no contract, flexible drop-offs. Any truthy entry
         // flags _hasFerda; serviced units route through seasonal_job (§4).
-        map[String(coId)] = Object.assign({}, map[String(coId)] || {}, {
-          co_id: +coId,
-          flexible: true,
-          marked_at: (map[String(coId)] && map[String(coId)].marked_at) || new Date().toISOString().slice(0, 10)
-        });
-      } else {
-        // Minimal brunakerfi entry.
-        map[String(coId)] = Object.assign({}, map[String(coId)] || {}, {
-          co_id: +coId,
-          inspect_month: (map[String(coId)] && map[String(coId)].inspect_month) || 0,
-          unit_count: (map[String(coId)] && map[String(coId)].unit_count) || 0
-        });
-      }
-    } else if (action === 'remove') {
-      const svcLabel = svcLabelOf(svc);
-      if (!confirm('Fjarlægja "' + name + '" úr ' + svcLabel + '?\n\n(Gögn um búnað haldast — bara samningsmerkið fer.)')) return;
-      // AppSettings.save() deep-merges; delete doesn't propagate. Set to
-      // null instead — _hasArs requires .equipment and _hasBru is !!bru
-      // so null is treated as "not subscribed".
-      map[String(coId)] = null;
+        : svc === 'ferda' ? { co_id: +coId, flexible: true, marked_at: fyrri.marked_at || new Date().toISOString().slice(0, 10) }
+        : { co_id: +coId };
+      const ok = await window.AppSettings.save({ [STORAGE_KEY]: { [String(coId)]: faersla } });
+      if (!ok) { alert('Vista mistókst'); return; }
     }
-    const ok = await window.AppSettings.save({ [STORAGE_KEY]: map });
-    if (!ok) { alert('Vista mistókst'); return; }
     // Re-render to reflect the new state
     const main = document.getElementById('_av-main');
     if (main) render(main);

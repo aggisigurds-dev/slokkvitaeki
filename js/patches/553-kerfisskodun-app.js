@@ -314,11 +314,38 @@
     (document.head || document.documentElement).appendChild(st);
   }
 
-  let _asCache = {};
+  let _asCache = {}, _asLesid = false;
   function asPath(key) {
     const p = (window.AppSettings && AppSettings.path) ? AppSettings.path(key) : null;
     if (p && typeof p === 'object' && Object.keys(p).length) return p;
     return (_asCache && _asCache[key] && typeof _asCache[key] === 'object') ? _asCache[key] : {};
+  }
+  // Vinnuform félagsins (úðakerfi, stigleiðsla). Hafi stillingarnar aldrei náðst af þjóninum og ekkert eintak er til hér er það
+  // villa, ekki „engin skoðun til" (24.12.2026): autt blað sem er vistað skrifar yfir það sem fyrir er.
+  function vinnuformAf(key, fid) {
+    const f = asPath(key)[String(fid)] || (_asCache[key] || {})[String(fid)] || null;
+    if (!f && !_asLesid && !(window.AppSettings && AppSettings.serverRead && AppSettings.serverRead())) throw new Error('ekkert samband við þjóninn');
+    return f;
+  }
+  const I_BID = '⚠ Ekki komið á þjóninn enn. Geymt og reynt aftur sjálfkrafa, ekki loka appinu';
+  const erHlutur = x => !!x && typeof x === 'object' && !Array.isArray(x);
+  // Aðeins reitirnir sem breyttust frá því sem var lesið. Vistunin sameinar, svo hitt stendur eins og það er á þjóninum núna.
+  function adeinsBreytt(nytt, gamalt) {
+    const ut = {};
+    Object.keys(nytt).forEach(k => {
+      const a = nytt[k], b = (gamalt || {})[k];
+      if (JSON.stringify(a) !== JSON.stringify(b)) ut[k] = (erHlutur(a) && erHlutur(b)) ? adeinsBreytt(a, b) : a;
+    });
+    return ut;
+  }
+  // Er eitthvað skráð á blaðið, eða er það eins og það var stofnað? (haus og sjálfgefin gildi teljast ekki með)
+  const SJALFGEFID = new Set(['meta', 'customer', 'cNew', 'label', 'key', 'custom', 'gerd', 'pct', 'ending', 'dags', 'madur']);
+  const hefurEfni = v => (v && typeof v === 'object') ? Object.keys(v).some(k => !SJALFGEFID.has(k) && hefurEfni(v[k])) : !!v;
+  function vinnuformPatch(st) {
+    const p = adeinsBreytt(st.vf, st.fyrir), til = (st.fyrir && st.fyrir.skodanir) || {};
+    // tímabil sem var aðeins flett í gegnum fer ekki upp sem skoðun
+    Object.keys(p.skodanir || {}).forEach(k => { if (k !== st.k && !til[k] && !hefurEfni(p.skodanir[k])) delete p.skodanir[k]; });
+    return p;
   }
   function myndUrlOf(fid) {
     const bm = (window.ByggingMynd && ByggingMynd.lesaMynd) ? ByggingMynd.lesaMynd(fid) : null;
@@ -359,7 +386,7 @@
       sb.from('v_slokkvikerfi_yfirlit').select('*')
     ]);
     if (asRes && asRes.data && asRes.data.settings && typeof asRes.data.settings === 'object') {
-      _asCache = asRes.data.settings;
+      _asCache = asRes.data.settings; _asLesid = true;
     }
     const cos = new Map((coRes.data || []).map(c => [Number(c.id), c]));
     const bkMap = asPath('brunakerfi_customers');
@@ -1219,7 +1246,8 @@
 
     try {
       if (it.kerfi === 'bruna') {
-        const { data } = await sb.from('brunakerfi_skyrslur').select('*').eq('fyrirtaeki_id', it.fid).eq('year', cy).order('updated_at', { ascending: false }).limit(1);
+        const { data, error } = await sb.from('brunakerfi_skyrslur').select('*').eq('fyrirtaeki_id', it.fid).eq('year', cy).order('updated_at', { ascending: false }).limit(1);
+        if (error) throw error;
         const row = (data && data[0]) || null;
         const customRows = ((asPath('brunakerfi_verdlisti').custom_bunadur) || []).filter(c => c && c.dflt).map(c => ({ label: c.label, iLagi: 0, ekki: 0, vantar: 0, nytt: 0, custom: true, key: c.key }));
         const d = (row && row.data && typeof row.data === 'object') ? JSON.parse(JSON.stringify(row.data)) : {
@@ -1246,20 +1274,20 @@
         renderBruna(bodyEl, km, state);
         renderBillingCard(billEl, it, km, state);
       } else if (it.kerfi === 'uda') {
-        const all = asPath('vatnsudakerfi_vinnuform');
-        const vf = JSON.parse(JSON.stringify(all[String(it.fid)] || { tidni: 4, einingar: null, fra: '', skodanir: {} }));
+        const fyrir = vinnuformAf('vatnsudakerfi_vinnuform', it.fid);
+        const vf = JSON.parse(JSON.stringify(fyrir || { tidni: 4, einingar: null, fra: '', skodanir: {} }));
         if (!vf.skodanir) vf.skodanir = {};
         const q = Math.floor(new Date().getMonth() / 3) + 1;
         const h = new Date().getMonth() < 6 ? 1 : 2;
         const defK = vf.tidni === 1 ? String(cy) : vf.tidni === 2 ? (cy + '-H' + h) : vf.tidni === 12 ? (cy + '-M' + String(manNu()).padStart(2, '0')) : (cy + '-Q' + q);
         if (!vf.skodanir[defK]) vf.skodanir[defK] = { dags: idag(), madur: madur(), atridi: {}, nota: '' };
         else if (!vf.skodanir[defK].madur || vf.skodanir[defK].madur === 'Elías') vf.skodanir[defK].madur = madur();
-        state = { collapsed, vf, k: defK, billEl, rawAth: (it.raw && it.raw.athugasemd) ? String(it.raw.athugasemd) : '' };
+        state = { collapsed, vf, fyrir: JSON.parse(JSON.stringify(fyrir)), k: defK, billEl, rawAth: (it.raw && it.raw.athugasemd) ? String(it.raw.athugasemd) : '' };
         renderUda(bodyEl, km, state, () => { state.bill = null; renderBillingCard(billEl, it, km, state); });
         renderBillingCard(billEl, it, km, state);
       } else if (it.kerfi === 'stigl') {
-        const all = asPath('stigleidsla_vinnuform');
-        const vf = JSON.parse(JSON.stringify(all[String(it.fid)] || { kerfi: { tegund: 'thurr', fjoldi: 1, inntak: '', tengi: '', thrystingur: '', uttok_stadir: [] }, skodanir: {} }));
+        const fyrir = vinnuformAf('stigleidsla_vinnuform', it.fid);
+        const vf = JSON.parse(JSON.stringify(fyrir || { kerfi: { tegund: 'thurr', fjoldi: 1, inntak: '', tengi: '', thrystingur: '', uttok_stadir: [] }, skodanir: {} }));
         if (!vf.kerfi) vf.kerfi = { tegund: 'thurr', fjoldi: 1, inntak: '', tengi: '', thrystingur: '', uttok_stadir: [] };
         if (!vf.skodanir) vf.skodanir = {};
         if (!vf.skodanir[String(cy)]) {
@@ -1268,7 +1296,7 @@
         } else if (!vf.skodanir[String(cy)].madur || vf.skodanir[String(cy)].madur === 'Elías') {
           vf.skodanir[String(cy)].madur = madur();
         }
-        state = { collapsed, vf, k: String(cy), onBillSync: () => renderBillingCard(billEl, it, km, state) };
+        state = { collapsed, vf, fyrir: JSON.parse(JSON.stringify(fyrir)), k: String(cy), onBillSync: () => renderBillingCard(billEl, it, km, state) };
         renderStigl(bodyEl, km, state);
         renderBillingCard(billEl, it, km, state);
       } else if (it.kerfi === 'slokk') {
@@ -1276,6 +1304,7 @@
           sb.from('slokkvikerfi_skodanir').select('*').eq('kerfi_id', it.kerfi_id).eq('ar', cy).limit(1),
           sb.from('slokkvikerfi').select('*').eq('id', it.kerfi_id).maybeSingle()
         ]);
+        if (skRes.error || kerfiRes.error) throw (skRes.error || kerfiRes.error);
         const row = (skRes.data && skRes.data[0]) || null;
         const kRow = (kerfiRes && kerfiRes.data) || {};
         const grunn = Array.isArray(kRow.bunadur) ? kRow.bunadur : [];
@@ -1297,13 +1326,41 @@
         renderBillingCard(billEl, it, km, state);
       }
       syncFoldBtn();
+      state.opid = true;   // aðeins blað sem opnaðist heilt má vista
     } catch (e) {
-      bodyEl.innerHTML = '<div class="_ks-box" style="padding:16px;color:#b91c1c">⚠ Villa við að sækja gögn: ' + esc((e && e.message) || e) + '</div>';
+      billEl.innerHTML = '';
+      bodyEl.innerHTML = '<div class="_ks-box" style="padding:16px;color:#b91c1c">⚠ Náði ekki að sækja skýrsluna, reyndu aftur. Ekkert var vistað.<div style="margin:6px 0 10px;font-size:12px">' + esc((e && e.message) || e) + '</div><button type="button" class="_ks-eign-btn" id="_ks-aftur">↻ Reyna aftur</button></div>';
+      bodyEl.querySelector('#_ks-aftur').addEventListener('click', async () => {
+        if (window.AppSettings && AppSettings.serverRead && !AppSettings.serverRead()) { try { await AppSettings.load(); } catch (_) {} }
+        sheet.remove(); openSheet(it);
+      });
+    }
+
+    // Annað eintak af skýrslunni er til en það sem er opið hér: aldrei skrifa yfir það, notandinn velur.
+    const annadEintak = m => Object.assign(new Error(m), { annadEintak: true });
+    // Uppfæra aðeins ef enginn hefur breytt röðinni síðan hún var lesin (sama regla og 386). Týnist svarið við okkar eigin vistun
+    // þekkist hún á tímanum sem við sendum, svo næsta tilraun heldur áfram í stað þess að kenna annarri vél um.
+    async function uppfaeraRod(tafla, gildi, timi) {
+      const sent = state.sent = (state.sent || []).concat(Date.parse(gildi[timi]));
+      for (let i = 0; i < 2; i++) {
+        const r = await sb.from(tafla).update(gildi).eq('id', state.row.id).eq('updated_at', state.row.updated_at).select('*');
+        if (r.error) throw r.error;
+        if (r.data && r.data[0]) { state.row = r.data[0]; state.sent = []; return; }
+        const n = await sb.from(tafla).select('*').eq('id', state.row.id).maybeSingle();
+        if (n.error) throw n.error;
+        if (!n.data || !sent.includes(Date.parse(n.data[timi]))) break;
+        state.row = n.data;
+      }
+      throw annadEintak('Skýrslunni var breytt annars staðar eftir að hún var opnuð hér.');
     }
 
     async function saveDraft(markInProgress) {
+      if (!state.opid) { toast('⚠ Skýrslan er ekki opin — sæktu hana aftur fyrst'); return; }
+      if (state.vistar) { toast('⏳ Vistun er í gangi, reyndu aftur eftir augnablik'); return; }
+      state.vistar = true;
       const saveBtn = sheet.querySelector('#_ks-save');
       saveBtn.textContent = '⏳ Vista…'; saveBtn.disabled = true;
+      let iBid = '';   // stillingar sem þjónninn tók ekki við: 85 geymir þær í biðröð og reynir aftur
       try {
         if (state.bill) commitBillModel(it.kerfi, co, state, state.bill);
         if (it.kerfi === 'bruna') {
@@ -1314,25 +1371,23 @@
           d.meta.dags = (bodyEl.querySelector('#_ks-dags') || {}).value || idag();
           d.meta.madur = (bodyEl.querySelector('#_ks-madur') || {}).value || madur();
           if (!state.row && window.BrunakerfiSkyrsla && typeof BrunakerfiSkyrsla.stofnaDrog === 'function') {
-            try {
-              const stRes = await BrunakerfiSkyrsla.stofnaDrog(co);
-              if (stRes && stRes.id) {
-                const { data: ex } = await sb.from('brunakerfi_skyrslur').select('*').eq('id', stRes.id).maybeSingle();
-                if (ex) { state.row = ex; if (ex.uttekt_nr && !d.meta.nr) d.meta.nr = ex.uttekt_nr; }
-              }
-            } catch (_) {}
+            // stofnaDrog skilar drögunum sem fyrir eru séu þau til. Séu þau auð höldum við áfram í þeim, annars á notandinn valið.
+            const stRes = await BrunakerfiSkyrsla.stofnaDrog(co);
+            const { data: ex, error } = await sb.from('brunakerfi_skyrslur').select('*').eq('id', stRes.id).maybeSingle();
+            if (error) throw error;
+            if (!ex) throw new Error('drögin fundust ekki');
+            if (hefurEfni(ex.data)) throw annadEintak('Drög að skýrslu ársins eru þegar til og voru ekki opin hér.');
+            state.row = ex; if (ex.uttekt_nr && !d.meta.nr) d.meta.nr = ex.uttekt_nr;
           }
           if (state.row) {
-            const { data, error } = await sb.from('brunakerfi_skyrslur').update({ data: d, updated_at: new Date().toISOString() }).eq('id', state.row.id).select('*');
-            if (error) throw error; if (data && data[0]) state.row = data[0];
+            await uppfaeraRod('brunakerfi_skyrslur', { data: d, updated_at: new Date().toISOString() }, 'updated_at');
           } else {
             const { data, error } = await sb.from('brunakerfi_skyrslur').insert({ fyrirtaeki_id: it.fid, year: cy, status: 'draft', data: d, updated_at: new Date().toISOString() }).select('*');
             if (error) throw error; if (data && data[0]) state.row = data[0];
           }
           if (markInProgress) {
-            const cur = asPath('brunakerfi_customers');
-            const prev = (cur[String(it.fid)] && typeof cur[String(it.fid)] === 'object') ? cur[String(it.fid)] : {};
-            await AppSettings.save({ brunakerfi_customers: Object.assign({}, cur, { [String(it.fid)]: Object.assign({}, prev, { co_id: it.fid, in_progress_year: cy }) }) });
+            // AÐEINS reitirnir sem breytast hjá þessu félagi (24.12.2026): allt kortið úr flipanum skrifaði gamalt yfir hin félögin
+            if (!(await AppSettings.save({ brunakerfi_customers: { [String(it.fid)]: { co_id: it.fid, in_progress_year: cy } } }))) iBid = '✓ Drögin vistuð. Merkingin „í vinnslu" bíður sambands og fer sjálfkrafa';
             it.vinnsla = true;
           }
         } else if (it.kerfi === 'uda') {
@@ -1342,10 +1397,9 @@
           sk.nota = (bodyEl.querySelector('#_ks-nota') || {}).value || '';
           sk.vistad = new Date().toISOString(); sk.af = madur() || 'sími';
           if (markInProgress) { state.vf.in_progress_year = cy; it.vinnsla = true; }
-          const all = Object.assign({}, asPath('vatnsudakerfi_vinnuform'));
-          all[String(it.fid)] = state.vf;
-          await AppSettings.save({ vatnsudakerfi_vinnuform: all });
-          _asCache.vatnsudakerfi_vinnuform = all;
+          if (await AppSettings.save({ vatnsudakerfi_vinnuform: { [String(it.fid)]: vinnuformPatch(state) } })) state.fyrir = JSON.parse(JSON.stringify(state.vf));
+          else iBid = I_BID;
+          _asCache.vatnsudakerfi_vinnuform = Object.assign({}, _asCache.vatnsudakerfi_vinnuform, { [String(it.fid)]: state.vf });
         } else if (it.kerfi === 'stigl') {
           const sk = state.vf.skodanir[state.k];
           sk.dags = (bodyEl.querySelector('#_ks-dags') || {}).value || idag();
@@ -1356,10 +1410,9 @@
             state.vf.kerfi.uttok_stadir = sk.uttok.map(u => String(u.st || '').trim()).filter(Boolean);
           }
           if (markInProgress) { state.vf.in_progress_year = cy; it.vinnsla = true; }
-          const all = Object.assign({}, asPath('stigleidsla_vinnuform'));
-          all[String(it.fid)] = state.vf;
-          await AppSettings.save({ stigleidsla_vinnuform: all });
-          _asCache.stigleidsla_vinnuform = all;
+          if (await AppSettings.save({ stigleidsla_vinnuform: { [String(it.fid)]: vinnuformPatch(state) } })) state.fyrir = JSON.parse(JSON.stringify(state.vf));
+          else iBid = I_BID;
+          _asCache.stigleidsla_vinnuform = Object.assign({}, _asCache.stigleidsla_vinnuform, { [String(it.fid)]: state.vf });
         } else if (it.kerfi === 'slokk') {
           const d = state.d;
           d.haus = d.haus || {};
@@ -1377,21 +1430,31 @@
             updated_by: madur() || 'sími'
           };
           if (state.row) {
-            const { data, error } = await sb.from('slokkvikerfi_skodanir').update(payload).eq('id', state.row.id).select('*');
-            if (error) throw error; if (data && data[0]) state.row = data[0];
+            await uppfaeraRod('slokkvikerfi_skodanir', payload, 'skodad_at');
           } else {
+            state.sent = (state.sent || []).concat(Date.parse(payload.skodad_at));
             const { data, error } = await sb.from('slokkvikerfi_skodanir').insert(Object.assign({ kerfi_id: it.kerfi_id, fyrirtaeki_id: it.fid, ar: cy }, payload)).select('*');
-            if (error) throw error; if (data && data[0]) state.row = data[0];
+            if (error && String(error.code) === '23505') {   // unique(kerfi_id, ar): skoðun ársins er þegar til — okkar eigin (svarið týndist) eða annars
+              const n = await sb.from('slokkvikerfi_skodanir').select('*').eq('kerfi_id', it.kerfi_id).eq('ar', cy).maybeSingle();
+              if (n.error) throw n.error;
+              if (!n.data || !state.sent.includes(Date.parse(n.data.skodad_at))) throw annadEintak('Skoðun ársins er þegar til og var ekki opin hér.');
+              state.row = n.data; await uppfaeraRod('slokkvikerfi_skodanir', payload, 'skodad_at');
+            } else if (error) throw error;
+            else if (data && data[0]) state.row = data[0];
           }
           if (markInProgress) it.vinnsla = true;
         }
         const vb = sheet.querySelector('#_ks-vinn');
         if (vb && it.vinnsla) { vb.classList.add('is-on'); vb.textContent = '✓ Í vinnslu ' + cy; }
-        toast(markInProgress ? '✓ Drög, vörur & tími vistuð — merkt í vinnslu' : '✓ Drög, vörur & tími vistuð');
+        toast(iBid ? iBid : markInProgress ? '✓ Drög, vörur & tími vistuð — merkt í vinnslu' : '✓ Drög, vörur & tími vistuð');
         const root = document.getElementById('_ks-root'); if (root) renderList(root);
       } catch (err) {
-        toast('⚠ Villa við vistun: ' + ((err && err.message) || err));
+        if (err && err.annadEintak) {
+          if (window.confirm(err.message + '\n\nSækja þá útgáfu? Það sem er skráð á þetta blað fer þá ekki með.\n\n„Hætta við" heldur blaðinu opnu, óvistuðu.')) { sheet.remove(); openSheet(it); }
+          else toast('⚠ Ekki vistað');
+        } else toast('⚠ Villa við vistun: ' + ((err && err.message) || err) + ' — blaðið er enn opið, reyndu aftur');
       } finally {
+        state.vistar = false;
         saveBtn.textContent = '💾 Vista drög'; saveBtn.disabled = false;
       }
     }
