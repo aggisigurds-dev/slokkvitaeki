@@ -75,3 +75,32 @@ test('tekjulidir: aðeins stjórnandi — óinnskráður 401, önnur rola 403, n
     assert.equal(r3.statusCode, 503); assert.doesNotMatch(r3.body, /kaboom|leyndarmál/, 'hrátexti úr Supabase fer aldrei út');
   } finally { aftur(); }
 });
+
+test('tekjulidir ?ar=2025: allt úr Stólpa (engar solur), mánuðir 2025, topp-línur; tómur Stólpa-lestur = 503, ógilt ár = 400', async () => {
+  const aftur = notandi(ADMIN);
+  const slodir = [];
+  let tomt = false;
+  global.fetch = async (url) => {
+    const u = new URL(url), t = u.pathname.split('/').pop(); slodir.push(t + u.search);
+    const svar = (d) => ({ ok: true, status: 200, text: async () => JSON.stringify(d), json: async () => d });
+    if (Number(u.searchParams.get('offset') || 0) > 0 || tomt) return svar([]);
+    const lina = (nr, dags) => ({ reikn_nr: nr, dags, lysing: 'Akstur', magn: 1, einingaverd: 1000, upphaed: 1000, thjonusta: 'annad' });
+    if (t === 'mv_tekjulidir_stolpi_linur') return svar([lina('1', '2025-03-02'), lina('2', '2025-04-02')]);
+    if (t === 'stolpi_reikningar') return svar([{ reikn_nr: '1', kt10: '9999999999', dags: '2025-03-02', upphaed: 1240 }, { reikn_nr: '2', kt10: '1111111111', dags: '2025-04-02', upphaed: 1240 }, { reikn_nr: '3', kt10: '1111111111', dags: '2025-04-05', upphaed: 620 }]);
+    throw new Error('óvænt slóð ' + url);
+  };
+  try {
+    const r = await TF.handler({ httpMethod: 'GET', headers: {}, queryStringParameters: { ar: '2025' } });
+    assert.equal(r.statusCode, 200);
+    const d = JSON.parse(r.body);
+    assert.deepEqual(d.manudir, ['2025-03', '2025-04']); assert.equal(d.ar, 2025);
+    assert.equal(d.heild, 2500); assert.equal(d.heild_solur, 2500); assert.equal(d.stemmir, true);
+    assert.ok(d.flokkar.some((f) => f.topp.some((x) => x.heiti === 'Akstur' && x.kr === 2000)), 'topp-línur fylgja');
+    assert.ok(slodir.every((s) => !s.startsWith('solur')), 'engar solur lesnar fyrir 2025');
+    assert.ok(slodir.filter((s) => !s.includes('offset=1000')).every((s) => s.includes('dags=gte.2025-01-01') && s.includes('dags=lt.2026-01-01')));
+    tomt = true;
+    const r2 = await TF.handler({ httpMethod: 'GET', headers: {}, queryStringParameters: { ar: '2025' } });
+    assert.equal(r2.statusCode, 503); assert.equal(JSON.parse(r2.body).flokkar, undefined);
+    assert.equal((await TF.handler({ httpMethod: 'GET', headers: {}, queryStringParameters: { ar: '1999' } })).statusCode, 400);
+  } finally { aftur(); }
+});

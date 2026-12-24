@@ -60,7 +60,8 @@ const { sb, sbOll, timeoutInit } = require('./_sl-lestur.cjs');
 // — notað hér aðeins til að sækja kt10 á sömu reikninga, ekki til að endursíu línulesturinn. Breyta báðum saman.
 // 22.12.2026 (Agnar: „Mátt reyna samræma allt“): ALLT Stólpa-árið 2026, líka maí (Stólpi gaf út reikninga til 27.05) — sama
 // mengi og Rekstrarskýrslan, Tekjur ársins og Yfirsýnin telja. mv-ið var víkkað sama dag (dags >= 2026-01-01).
-const STOLPI_FRA = '2026-01-01', STOLPI_TIL = '2027-01-01';
+// 24.12.2026 (Agnar: „sett allt 2025 tekjuliðina líka“): árið er nú breyta (GET /api/tekjulidir?ar=2025); mv-ið nær frá 2025-01-01.
+const STOLPI_AR = Number(require('./_tekjur.cjs').SL_FRA.slice(0, 4));   // árið sem appið tók við — sjálfgefið ár
 const VSK = 1.24;
 // Sömu mynstur og brunaholf/netlify/functions/bokhald-stolpi.cjs notar (flokka()) — tvö repó, ein regla, enginn
 // sameiginlegur kóði mögulegur milli þeirra. Haldast í hendur: breytist annað skjalið breytist hitt.
@@ -140,12 +141,13 @@ function stolpiDesc(l) {
 // breyttist milli síðna. Eitt, nógu stórt limit sneiðir þá áhættu af.
 // kt10 (19.12.2026): sér, lítil sókn beint á stolpi_reikningar (612 raðir á tímabilinu, hröð) — mv-ið sjálft ber
 // enga kennitölu. Samhliða lestur, ekki röð: sama ástæða og hin tvö samhliða köllin í tekjulidir.cjs lesa().
-async function stolpiSynduSolur() {
+async function stolpiSynduSolur(ar = STOLPI_AR) {
+  const bil = `dags=gte.${ar}-01-01&dags=lt.${ar + 1}-01-01`;
   const init = timeoutInit(7000);
   const [rows, hausar] = await Promise.all([
-    sbOll('mv_tekjulidir_stolpi_linur?select=reikn_nr,dags,lysing,magn,einingaverd,upphaed,vorunumer,thjonusta,tegund,tegund_solu&order=reikn_nr.asc', init),
+    sbOll(`mv_tekjulidir_stolpi_linur?select=reikn_nr,dags,lysing,magn,einingaverd,upphaed,vorunumer,thjonusta,tegund,tegund_solu&${bil}&order=rl_id.asc`, init),   // rl_id er einkvæmt: örugg síðuskipting
     // 22.12.2026: reikningar OG kreditnótur, með upphæð — hausinn ræður upphæðinni (sjá neðar)
-    sbOll(`stolpi_reikningar?select=reikn_nr,kt10,dags,upphaed,tegund&dags=gte.${STOLPI_FRA}&dags=lt.${STOLPI_TIL}&order=reikn_nr.asc`, init),
+    sbOll(`stolpi_reikningar?select=reikn_nr,kt10,dags,upphaed,tegund&${bil}&order=reikn_nr.asc`, init),
   ]);
   const lykill = (n) => String(n || '').replace(/\D/g, '');
   const kt10Map = new Map();
@@ -190,7 +192,7 @@ async function stolpiSynduSolur() {
 // forgangsröð og alvöru sölur (_tekjulidir.cjs: summa = Σ qty×verð, lína fær (qty×verð×san)/summa) — bara engin
 // verkstæðis-/skoðunarmánaðar-tilfærsla, því Stólpa-reikningur er þegar lokaður reikningur á þekktum degi.
 function tekjulidirStolpi(stolpiSolur) {
-  const flokkar = {}, flokkarStk = {}, tegundir = {};
+  const flokkar = {}, flokkarStk = {}, tegundir = {}, topp = {};
   let heild = 0;
   for (const s of stolpiSolur || []) {
     const san = Number(s.upphaed_an_vsk) || 0;
@@ -200,14 +202,19 @@ function tekjulidirStolpi(stolpiSolur) {
     const vt = s.vidskiptategund;
     const linur = Array.isArray(s.linur) ? s.linur : [];
     const summa = linur.reduce((a, l) => a + (Number(l.qty != null ? l.qty : 1) || 0) * (Number(l.unit_price_ex_vat) || 0), 0);
-    const leggja = (id, v, q) => {
+    const leggja = (id, v, q, l) => {
+      if (l) {
+        const heiti = TL.heitiLinu(l, l.vara || null), t = (topp[id] = topp[id] || new Map()), k = heiti.toLowerCase();
+        const e = t.get(k) || { heiti, kr: 0, stk: 0, n: 0, vara: !!l.vara, man: {}, stk_man: {} };
+        e.kr += v; e.stk += q; e.n++; e.man[man] = (e.man[man] || 0) + v; e.stk_man[man] = (e.stk_man[man] || 0) + q; t.set(k, e);
+      }
       const f = flokkar[id] = flokkar[id] || {}; f[man] = (f[man] || 0) + v;
       if (TL.TAEKJAFLOKKAR.has(id)) flokkarStk[id] = (flokkarStk[id] || 0) + q;
     };
     if (summa !== 0 && linur.length) {
       for (const l of linur) {
         const q = Number(l.qty != null ? l.qty : 1) || 0, p = Number(l.unit_price_ex_vat) || 0;
-        leggja(TL.flokkaLinu(l, vt, l.vara || null), (q * p * san) / summa, q);
+        leggja(TL.flokkaLinu(l, vt, l.vara || null), (q * p * san) / summa, q, l);
       }
     } else if (san !== 0) {
       leggja(TL.flokkaLinu({}, vt, null), san, 0);
@@ -215,7 +222,7 @@ function tekjulidirStolpi(stolpiSolur) {
     const tg = TL.TEGUND_UR_VT[vt] || 'annad';
     const t = tegundir[tg] = tegundir[tg] || {}; t[man] = (t[man] || 0) + san;
   }
-  return { flokkar, flokkarStk, tegundir, heild };
+  return { flokkar, flokkarStk, tegundir, topp, heild };
 }
 
 // Leggur tekjulidirStolpi()-niðurstöðu OFAN Á alvöru-útkomu TL.tekjulidir() — nýir mánuðir bætast við, flokkar/hópar/
@@ -262,4 +269,21 @@ function sameinaStolpa(r, stolpi) {
   return r;
 }
 
-module.exports = { stolpiSynduSolur, stolpiDesc, stolpiVara, reikningsTegund, tekjulidirStolpi, sameinaStolpa };
+// Stærstu línur hvers flokks fyrir ár sem kemur EINGÖNGU úr Stólpa (2025): sama regla og tekjulidir() — 8 stærstu sem koma
+// fyrir ≥ 2 sinnum eða bera vöru, afgangurinn í „stakar línur“. Kallað EFTIR sameinaStolpa (r.manudir þarf að vera kominn).
+function toppStolpa(r, stolpi) {
+  const kr = (x) => Math.round(x || 0), einn = (x) => Math.round((x || 0) * 10) / 10;
+  for (const f of r.flokkar) {
+    const lista = [...((stolpi.topp && stolpi.topp[f.id]) || new Map()).values()];
+    const sjanlegar = lista.filter((x) => x.n >= 2 || x.vara), stakar = lista.filter((x) => !(x.n >= 2 || x.vara));
+    f.topp = sjanlegar.sort((a, b) => Math.abs(b.kr) - Math.abs(a.kr)).slice(0, 8).map((x) => {
+      const man = {}, stkMan = {};
+      for (const m of r.manudir) { man[m] = kr(x.man[m]); stkMan[m] = einn(x.stk_man[m]); }
+      return { heiti: x.heiti, stk: einn(x.stk), kr: kr(x.kr), man, stk_man: stkMan, i_vinnslu: 0, fyrir_yfirtoku: 0 };
+    });
+    if (stakar.length) f.topp.push({ heiti: 'Stakar línur (ekki sýndar hver fyrir sig)', stk: einn(stakar.reduce((a, x) => a + x.stk, 0)), kr: kr(stakar.reduce((a, x) => a + x.kr, 0)), stakar: stakar.length });
+  }
+  return r;
+}
+
+module.exports = { STOLPI_AR, toppStolpa, stolpiSynduSolur, stolpiDesc, stolpiVara, reikningsTegund, tekjulidirStolpi, sameinaStolpa };
