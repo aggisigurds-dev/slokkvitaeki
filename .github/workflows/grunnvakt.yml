@@ -1,0 +1,45 @@
+name: Grunnvaktin
+
+# 24.12.2026: gagnagrunnurinn lá niðri í um tvær mínútur aðfaranótt 24.12 og enginn fékk að vita það. Heilsupósturinn les Gmail-lykilinn úr
+# sama grunni og þegir þegar grunnurinn er niðri. Þessi vakt keyrir utan beggja kerfa; falli hún sendir GitHub eigandanum póst.
+# GitHub keyrir áætlanir með töf (oft 10–30 mín), svo örstutt útfall getur sloppið. Slökkva: Actions → Grunnvaktin → Disable workflow.
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: grunnvakt
+  cancel-in-progress: false
+
+jobs:
+  vakt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tools/grunnvakt.cjs
+            js/config.js
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Langt útfall á að gefa EINN póst, ekki fjóra á klukkustund: falli síðasta keyrsla líka er þessi þögul (græn með aðvörun).
+      - name: Var þegar búið að láta vita?
+        id: adur
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          s=$(gh api "repos/${{ github.repository }}/actions/workflows/grunnvakt.yml/runs?status=failure&per_page=1" --jq '.workflow_runs[0].created_at // empty' || true)
+          if [ -n "$s" ] && [ $(( $(date +%s) - $(date -d "$s" +%s) )) -lt 10800 ]; then echo "nylega=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Svara grunnurinn og vefirnir?
+        run: |
+          if node tools/grunnvakt.cjs; then exit 0; fi
+          if [ "${{ steps.adur.outputs.nylega }}" = "true" ]; then echo "::warning::Enn niðri. Póstur fór á síðustu þremur klukkustundum."; exit 0; fi
+          exit 1
