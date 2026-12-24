@@ -1167,9 +1167,9 @@
       'body.appmode '+V+'._pager button{min-height:26px!important;height:26px!important;font-size:12px!important;padding:0 11px!important}',
       // 24.12.2026: þéttari dálkar þar sem 1374 px rúmast ekki (Athugasemdin var klippt við 45 px í 1440 px skjá)
       '@container avtbl (max-width:1373.9px){'
-        + [184,150,78,64,88,126,82,126,168].map((b,i)=>V+'.data-table col:nth-child('+(i+1)+'){width:'+b+'px!important}').join('')
+        + [184,150,78,76,88,126,82,126,168].map((b,i)=>V+'.data-table col:nth-child('+(i+1)+'){width:'+b+'px!important}').join('')
         + V+'.data-table col:nth-child(10){width:auto!important}'
-        + V+'.data-table{min-width:1156px}'
+        + V+'.data-table{min-width:1168px}'
         + V+'.data-table th{padding-left:8px;padding-right:4px;letter-spacing:.04em}'
         + V+'.data-table th.center{padding-left:4px}'
         + V+'.data-table .sort-ar{margin-left:3px}'
