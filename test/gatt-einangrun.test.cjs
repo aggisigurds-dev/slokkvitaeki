@@ -110,10 +110,19 @@ test('innskráður viðskiptavinur 1 sér AÐEINS sín gögn (eignir, reikninga,
   assert.ok(!r.texti.includes('R-MERKI-TVO'));
 });
 
-test('viðskiptavinur 1 getur ekki sótt gögn viðskiptavinar 2 með ?c=<slug> á meðan hann er innskráður', async () => {
-  const r = await kallGatt({ kaka: kaka(1), q: { c: 'slug-tvo' } });
-  assert.equal(r.status, 200);
-  assert.deepEqual(merki(r.texti), ['EITT'], 'innskráningin ræður; slugið er hunsað');
+// 23.12.2026: áður var slugið hunsað og gögn innskráðs félags birtust undir slóð hins. Nú er kallinu hafnað (409) og ENGIN gögn fylgja.
+test('viðskiptavinur 1 getur ekki sótt gögn viðskiptavinar 2 með ?c=<slug> eða ?felag= á meðan hann er innskráður', async () => {
+  for (const q of [{ c: 'slug-tvo' }, { felag: '2' }, { c: 'slug-eitt', felag: '2' }, { c: 'slug-tvo', felag: '1' }, { c: 'slug-oþekkt' }]) {
+    const r = await kallGatt({ kaka: kaka(1), q });
+    assert.equal(r.status, 409, JSON.stringify(q));
+    assert.deepEqual(merki(r.texti), [], 'hvorki gögn 2 né 1 fylgja höfnuninni: ' + JSON.stringify(q));
+    assert.deepEqual(Object.keys(r.json), ['error'], 'aðeins villutexti');
+  }
+  for (const q of [{ c: 'slug-eitt' }, { felag: '1' }, { c: 'slug-eitt', felag: '1' }]) {
+    const r = await kallGatt({ kaka: kaka(1), q });
+    assert.equal(r.status, 200, 'eigin gátt opnast áfram: ' + JSON.stringify(q)); assert.deepEqual(merki(r.texti), ['EITT']);
+  }
+  assert.equal((await kallGatt({ q: { c: 'slug-tvo', felag: '2' } })).status, 409, 'óinnskráður getur ekki valið félag');
 });
 
 test('session sem vísar á base_id 2 gefur gögn 2 — en base_id kemur aðeins úr undirrituðu tokeni', async () => {
@@ -160,6 +169,9 @@ test('skjöl: eigin skjal opnast (undirrituð slóð), skjal annars viðskiptavi
   assert.equal(eigin.status, 302);
   assert.match(eigin.loc, /object\/sign\/leyni/);
   for (const id of ['201', '202', '301', '401', '501']) assert.equal((await kallDoc({ kaka: kaka(1), q: { doc: id } })).status, 403, 'skjal ' + id);
+  // innskráður 1 undir slóð 2: hvorki skjal 2 né eigið skjal (síðan stendur á annarri gátt)
+  for (const id of ['101', '201', '202']) { const d = await kallDoc({ kaka: kaka(1), q: { c: 'slug-tvo', doc: id } }); assert.equal(d.status, 403, 'röng gátt, skjal ' + id); assert.ok(!d.loc, 'engin slóð'); }
+  assert.equal((await kallDoc({ kaka: kaka(1), q: { c: 'slug-eitt', doc: '101' } })).status, 302, 'eigin gátt');
   assert.equal((await kallDoc({ q: { c: 'slug-tvo', doc: '101' } })).status, 403, 'opin gátt 2 nær ekki í skjal 1');
   assert.equal((await kallDoc({ q: { c: 'slug-tvo', doc: '202' } })).status, 302, 'opin gátt 2 nær í eigin skýrslu');
   assert.equal((await kallDoc({ q: { c: 'slug-tvo', doc: '203' } })).status, 401, 'samningar aðeins innskráðum');

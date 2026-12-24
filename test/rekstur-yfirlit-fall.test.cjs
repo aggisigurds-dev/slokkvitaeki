@@ -99,6 +99,9 @@ test('rekstur-yfirlit: hvort félag sér — mánuðir, setning, ógreitt, innhe
   assert.equal(bh.man[6].ogefid, 7000000 - 3000000);
   assert.equal(bh.ogreitt.kr_m_vsk, 9000000); assert.equal(bh.ogreitt.gjaldfallid_kr_m_vsk, 8000000, 'gjalddagi liðinn (falið undanskilið)'); assert.equal(bh.ogreitt.yfir45_kr_m_vsk, 5000000);
   assert.equal(bh.innheimta.hlutfall, 88.5);
+  // 24.12.2026: gjaldfallið miðast við daginn sem fallið FÆR, ekki klukku þjónsins (prófið rann út 21.12 þegar þriðji gjalddaginn leið)
+  const sidar = (await RY._lesa(new Date('2026-12-28T10:00:00Z'), EV)).brunaholf.ogreitt;
+  assert.equal(sidar.gjaldfallid_kr_m_vsk, 9000000, '28.12: allir þrír gjalddagarnir liðnir'); assert.equal(sidar.yfir45_kr_m_vsk, 8000000);
   assert.deepEqual(sl.ogreitt.osent, { kr_m_vsk: 3720, n: 2 }, 'ósent núna SL = v_krafa_ekki_send_adgerd'); assert.deepEqual(bh.ogreitt.osent, { kr_m_vsk: 500000, n: 2 }, 'ósent núna BH = Kröfu yfirlit þrep 2');
   assert.deepEqual(sl.ferskleiki, { payday_samstillt: '2026-11-21T03:00:00Z', nyjasti_reikningur: '2026-11-18' });
   assert.equal(sl.man[2].ogefid, null, 'júlí: ógefið út ómælt (ber reikninga fyrir júnívinnu)'); assert.match(sl.man[2].ogefid_omaelt, /júní/);
@@ -165,6 +168,8 @@ test('rekstur-yfirlit: aðeins stjórnandi — óinnskráður 401, önnur rola 4
 
 // ── Yfirsýnarröndin (523): VIKAN-flísin víkur fyrir „Unnið í mánuðinum“ (fasi 3c, 22.11.2026) ──
 // Röndin er keyrð í vm með tilbúnu `window`: html() fær tilbúin gögn og skilar HTML sem við skoðum.
+// 25.11.2026 (Agnar: „Geturðu haft allar tölur með vsk“): /api/rekstur-yfirlit skilar án vsk, flísin sýnir × 1,24. Tölurnar hér eru
+// því gögnin × 1,24 — SL 2,10 → 2,60 · BH 7,00 → 8,68 · göt 3,00 → 3,72 · tímar 4,00 → 4,96.
 function rondIVm(lina) {
   const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
   const src = fs.readFileSync(path.join(__dirname, '..', 'js', 'patches', '523-yfirsyn-rond.js'), 'utf8');
@@ -176,6 +181,10 @@ function rondIVm(lina) {
   return Y;
 }
 const MAN_NU = (ogefid, rf = 3000000) => ({ man: '2026-11', unnid: 7000000, reikningsfaert: rf, greitt: 3500000, ogefid, hlutar: { tima: 4000000, landspitali: 2800000, heklureitur: 200000 } });
+const sjalegt = (h) => h.replace(/ title="[^"]*"/g, '');   // það sem sést á skjánum — skýringarnar (title) bera líka setninguna án vsk
+// Svar /api/yfirsyn um líðandi mánuð (Rekstrarskýrslan): þegar það vantar fellur Tekjur-flísin í „ómælt“ og með henni tenglarnir
+const REK = { timabil: [{}, {}, {}, { fra: '2026-11-01', til: '2026-11-22' }, { fra: '2026-10-01', til: '2026-10-31' }], badir: { tekjur: [0, 0, 0, 9000000, 12000000] },
+  sl: { tekjur: [0, 0, 0, 2000000] }, bh: { virdi: [0, 0, 0, 7000000] }, ferskleiki: {} };
 const REKSTUR = (over) => ({ idag: '2026-11-22', slokkvitaeki: { man: [{ man: '2026-11', unnid: 2100000 }], unnid_manudur: { man: '2026-11', skodanir: 1200000, verkstaedi: 500000, verslun: 400000, samtals: 2100000, taeki: 1234 },
   setning: { setning: 'Nóvember til dags: unnið 2,10 m', aaetlun: { texti: 'ÁÆTLUN (línuleg, ekki spá): um 2,94 m' } } },
 brunaholf: { man: [MAN_NU(4000000)], setning: { setning: 'Nóvember til dags: unnið 7,00 m', aaetlun: null } }, ...(over || {}) });
@@ -184,32 +193,36 @@ test('Yfirsýnarröndin (523): „Unnið í mánuðinum“ hjá hvoru félagi ke
   const fs = require('node:fs'), path = require('node:path');
   const src = fs.readFileSync(path.join(__dirname, '..', 'js', 'patches', '523-yfirsyn-rond.js'), 'utf8');
   assert.doesNotMatch(src, /vikanHtml|unnidFlis|'tekjur vikunnar'/, 'gamla VIKAN-flísin er farin');
-  assert.match(src, /fetch\('\/api\/rekstur-yfirlit'/); assert.match(src, /leidinniHtml\(D\) \+ samtalsHtml\(rek\) \+ virdiHtml\(rek\) \+ greittHtml/); assert.match(src, /ladaRekstur\(force\)/);
+  assert.match(src, /fetch\('\/api\/rekstur-yfirlit'/); assert.match(src, /leidinniHtml\(D\) \+ samtalsHtml\(rek\) \+ virdiHtml\(rek, D\) \+ greittHtml/); assert.match(src, /ladaRekstur\(force\)/);
   const Y = rondIVm(false); Y.S.r = REKSTUR();
   Y.S.d.krofur.bh = { osent: { n: 2, kr: 8520000 }, ogreitt: { n: 3, kr: 10220000 }, eldri45: { n: 0, kr: 0, reikn: [] } };
   const h = Y.html('Agnar', {});
-  assert.match(h, /Unnið í nóvember<em>án vsk<\/em>/);
-  assert.match(h, /2,10<span class="yr-e">m Slökkvitæki<\/span>/); assert.match(h, /úttektir <b>1,20 m<\/b> · verkstæði <b>0,50 m<\/b>/); assert.match(h, /verslun <b>0,40 m<\/b> · 1\.234 tæki/);
-  assert.match(h, /7,00<span class="yr-e">m Brunahólf<\/span>/); assert.match(h, /Göt <b>3,00 m<\/b> · Landspítali 2,80 m · Heklureitur 0,20 m/); assert.match(h, /Rukkanlegir tímar <b>4,00 m<\/b>/); assert.match(h, /reikningsfært <b>3,00 m<\/b>/); assert.match(h, /ógefið út <b>4,00 m<\/b>/);
-  assert.match(h, /BH áunnið · göt <b>3,00 m<\/b> · rukkanlegir tímar <b>4,00 m<\/b>/); assert.match(h, /Kröfu yfirlit BH · ósent <b>8,52 m<\/b> · ógreitt <b>10,22 m<\/b>/);
-  assert.match(h, /href="https:\/\/brunaholf\.netlify\.app\/rekstur#tekjulidir"/); assert.match(h, /href="https:\/\/brunaholf\.netlify\.app\/#fjarmalyfirlit"[^>]*>Fjármála-yfirlit →</);
+  assert.match(h, /Unnið í nóvember<em>m\. vsk<\/em>/);
+  assert.match(h, /2,60<span class="yr-e">m Slökkvitæki<\/span>/); assert.match(h, /úttektir <b>1,49 m<\/b> · verkstæði <b>0,62 m<\/b>/); assert.match(h, /verslun <b>0,50 m<\/b> · 1\.234 tæki/, 'fjöldi tækja fær ekki vsk');
+  assert.match(h, /8,68<span class="yr-e">m Brunahólf<\/span>/); assert.match(h, /Göt <b>3,72 m<\/b> · Landspítali 3,47 m · Heklureitur 0,25 m/); assert.match(h, /Rukkanlegir tímar <b>4,96 m<\/b>/); assert.match(h, /reikningsfært <b>3,72 m<\/b>/); assert.match(h, /ógefið út <b>4,96 m<\/b>/);
+  assert.doesNotMatch(sjalegt(h), /2,10|7,00|án vsk/, 'engin tala án vsk við hliðina á tölum m. vsk');
+  // „BH áunnið · göt · tímar“ fór af Á leiðinni inn 25.11 (sama tala stendur á Unnið-flísinni); kröfur BH standa í línunum og á félagsstikunni
+  assert.match(sjalegt(h), /Ósent<b>8,52<small>m<\/small><\/b>/); assert.match(sjalegt(h), /Ógreitt<b>10,22<small>m<\/small><\/b>/); assert.match(sjalegt(h), /BH · 100 %<\/span><b>18,74<small>m<\/small><\/b>/); assert.doesNotMatch(h, /BH áunnið · göt/);
+  assert.match(h, /href="https:\/\/brunaholf\.netlify\.app\/rekstur#tekjulidir"/); 
+  Y.S.d.rekstur = REK; const hr = Y.html('Agnar', {}); Y.S.d.rekstur = { omaelt: 'prófun' };
+  assert.match(hr, /href="https:\/\/brunaholf\.netlify\.app\/#fjarmalyfirlit"[^>]*>Fjármála-yfirlit →</); assert.match(sjalegt(hr), /SL sala <b>2,48<\/b>/); assert.match(sjalegt(hr), /BH <b>8,68<\/b>/, 'BH er sama talan og í „Unnið í mánuðinum“');
   assert.match(h, /göt: Ajour/, 'ferskleikaflögur haldast'); assert.match(h, /Tímavera<s>\|<\/s>/);
   assert.match(h, /Þessi vika“ og „Síðasta vika/, 'ⓘ vísar vikutölunum á Rekstrarskýrsluna'); assert.match(h, /félögin eru aldrei lögð saman/);
-  assert.doesNotMatch(h, /Vikan<em>/, 'engin VIKAN-flís'); assert.doesNotMatch(h, /9,10|9,1\d/, 'engin samlögð tala beggja félaga (2,10 + 7,00)');
-  assert.match(src, /SL sala <b>' \+ mkr\(sl\)/, '„Virði“-flísin segir að SL sé eftir söludegi'); assert.match(src, /BH <b>' \+ mkr\(bh\)/, 'stutt lína — skýringin er í title'); assert.doesNotMatch(src, /aria-label="' \+ esc\('Unnið í/, 'hlekkurinn heitir eftir innihaldinu (tölunum)');
+  assert.doesNotMatch(h, /Vikan<em>/, 'engin VIKAN-flís'); assert.doesNotMatch(h, /9,10|11,28/, 'engin samlögð tala beggja félaga (2,10 + 7,00, eða 2,60 + 8,68)');
+  assert.match(hr, /SL = tekjur eftir söludegi \(önnur regla/, '„Virði“ segir að SL sé eftir söludegi'); assert.doesNotMatch(src, /aria-label="' \+ esc\('Unnið í/, 'hlekkurinn heitir eftir innihaldinu (tölunum)');
 });
 
 test('Yfirsýnarröndin (523): ómælt með ástæðu, aldrei 0 — SL ómælt, BH ógefið út ≤ 0, BH reikningsfært vantar, gögn ekki komin, Lína-hamur', () => {
   let Y = rondIVm(false);
   Y.S.r = REKSTUR({ slokkvitaeki: { omaelt: 'Slökkvitækjahluti náðist ekki' }, brunaholf: { man: [MAN_NU(-300000)] } });
   let h = Y.html('Agnar', {});
-  assert.match(h, /Slökkvitæki <span class="yr-e">ómælt<\/span>/); assert.match(h, /Slökkvitækjahluti náðist ekki/); assert.match(h, /ógefið út <b>ekkert<\/b> <span class="yr-e"[^>]*>\(umfram 0,30 m\)/, 'reikningsfært umfram unnið → „ekkert“, ekki neikvæð tala');
+  assert.match(h, /Slökkvitæki <span class="yr-e">ómælt<\/span>/); assert.match(h, /Slökkvitækjahluti náðist ekki/); assert.match(h, /ógefið út <b>ekkert<\/b> <span class="yr-e"[^>]*>\(umfram 0,37 m\)/, 'reikningsfært umfram unnið → „ekkert“, ekki neikvæð tala');
   Y = rondIVm(false); Y.S.r = REKSTUR({ brunaholf: { man: [{ ...MAN_NU(null, null), ogefid: null }] } });
   h = Y.html('Agnar', {});
   assert.match(h, /reikningsfært ómælt/); assert.match(h, /ógefið út ómælt/);
   Y = rondIVm(false); Y.S.r = REKSTUR({ brunaholf: { omaelt: 'Rekstur Brunahólfs náðist ekki', man: [{ man: '2026-11', unnid: null, omaelt: 'Rekstrarskýrsla Brunahólfs náðist ekki' }] } });
   h = Y.html('Agnar', {});
-  assert.match(h, /Brunahólf <span class="yr-e">ómælt<\/span>/); assert.match(h, /Rekstrarskýrsla Brunahólfs náðist ekki/); assert.match(h, /2,10<span class="yr-e">m Slökkvitæki/, 'hitt félagið stendur');
+  assert.match(h, /Brunahólf <span class="yr-e">ómælt<\/span>/); assert.match(h, /Rekstrarskýrsla Brunahólfs náðist ekki/); assert.match(h, /2,60<span class="yr-e">m Slökkvitæki/, 'hitt félagið stendur');
   Y = rondIVm(false); Y.S.r = null; Y.S.rVilla = 'Reksturinn svaraði 502';
   h = Y.html('Agnar', {});
   assert.match(h, /<span class="yr-e">ómælt<\/span>/); assert.match(h, /Reksturinn svaraði 502/); assert.doesNotMatch(h, /0,00/, 'engin núll-tala þegar gögn vantar');
@@ -217,7 +230,7 @@ test('Yfirsýnarröndin (523): ómælt með ástæðu, aldrei 0 — SL ómælt, 
   assert.match(Y.html('Agnar', {}), /sæki samtölu mánaðarins/);
   Y = rondIVm(true); Y.S.r = REKSTUR();
   const l = Y.html('Agnar', {});
-  assert.match(l, /Unnið <b>SL 2,10 m · BH 7,00 m<\/b>/); assert.doesNotMatch(l, />Vikan </, 'Lína-hamur: „Vikan“-flaga farin');
+  assert.match(l, /Unnið <b>SL 2,60 m · BH 8,68 m<\/b>/); assert.doesNotMatch(l, />Vikan </, 'Lína-hamur: „Vikan“-flaga farin');
   assert.equal(rondIVm(false).html('Gestur', {}), '', 'aðeins Agnar og Anni sjá röndina');
 });
 
@@ -227,11 +240,11 @@ test('Yfirsýnarröndin (523): lítil og neikvæð gildi birtast í krónum (ald
     setning: { setning: 'x', aaetlun: null } } });
   let h = Y.html('Agnar', {});
   assert.doesNotMatch(h, /-0,00|>0,00</, 'ekkert „0,00“ sem lítur út eins og núll þegar gildið er lítið');
-  assert.match(h, /−300<span class="yr-e">kr Slökkvitæki<\/span>/); assert.match(h, /verkstæði <b>3\.200 kr<\/b>/); assert.match(h, /verslun <b>−300 kr<\/b> · −2 tæki/); assert.match(h, /úttektir <b>0,00 m<\/b>/, 'raunverulegt núll er „0,00“');
+  assert.match(h, /−372<span class="yr-e">kr Slökkvitæki<\/span>/); assert.match(h, /verkstæði <b>3\.968 kr<\/b>/); assert.match(h, /verslun <b>−372 kr<\/b> · −2 tæki/); assert.match(h, /úttektir <b>0,00 m<\/b>/, 'raunverulegt núll er „0,00“');
   Y = rondIVm(false); Y.S.r = { ...REKSTUR(), maelt_at: '2026-11-22T09:30:00Z' }; Y.S.rVilla = 'Reksturinn svaraði 500';
   h = Y.html('Agnar', {});
   assert.match(h, /tölur frá kl\. \d\d:\d\d — endurnýjun mistókst/); assert.match(h, /Síðasta endurnýjun mistókst: Reksturinn svaraði 500/);
-  assert.match(h, /2,10<span class="yr-e">m Slökkvitæki/, 'gömlu tölurnar standa en eru merktar');
+  assert.match(h, /2,60<span class="yr-e">m Slökkvitæki/, 'gömlu tölurnar standa en eru merktar');
   Y = rondIVm(false); Y.S.r = REKSTUR(); Y.S.rVilla = null;
   assert.doesNotMatch(Y.html('Agnar', {}), /endurnýjun mistókst/);
 });

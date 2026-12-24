@@ -73,7 +73,7 @@ async function bhReikningsfaert() {
   return rows.length ? { rows } : { omaelt: 'reikningalesturinn skilaði engu' };
 }
 // Ógreitt núna hjá BH = sama tala og Kröfu yfirlit (þrep 1, m. vsk) — eins og yfirsyn.cjs. Gjaldfallið/yfir 45 d úr gjalddaga reikninganna.
-async function bhOgreitt() {
+async function bhOgreitt(nu) {
   const headers = { accept: 'application/json' };
   if (typeof HUB.hubApiToki === 'function') {
     const toki = await HUB.hubApiToki().catch(() => '');
@@ -84,7 +84,7 @@ async function bhOgreitt() {
   const d = await r.json();
   const t1 = d && d.tier1;
   if (!t1 || !Number.isFinite(Number(t1.total))) return { omaelt: 'Kröfu yfirlit Brunahólfs: óvænt snið' };
-  const idag = dagur(new Date().toISOString()), t0 = Date.parse(idag);
+  const idag = dagur(nu.toISOString()), t0 = Date.parse(idag);   // sami dagur og í hinum tölunum, ekki klukka þjónsins
   const ogr = [];
   (t1.debtors || []).forEach((db) => (db.invoices || []).forEach((i) => { if (!i.hidden && !i.done) ogr.push(i); }));   // sama mengi og samtala Kröfu yfirlits
   const dagarFraGj = (i) => (i.gjalddagi ? Math.floor((t0 - Date.parse(dagur(i.gjalddagi))) / 86400000) : null);
@@ -113,7 +113,7 @@ async function lesa(nu, event) {
     mael('Slökkvitækjahluti', () => lesaSl(nu)),
     mael('Rekstur Brunahólfs', () => bhManudir(event)),
     mael('Reikningar Brunahólfs', bhReikningsfaert),
-    mael('Kröfu yfirlit Brunahólfs', bhOgreitt),
+    mael('Kröfu yfirlit Brunahólfs', () => bhOgreitt(nu)),
   ]);
   let slut = sl;
   if (!sl.omaelt) slut = { ...sl, setning: setningFyrir(sl.man, nuIso) };

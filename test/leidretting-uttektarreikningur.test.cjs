@@ -72,6 +72,10 @@ async function keyra(st, body) {
 }
 
 // ── Þjónninn: payday-push ──────────────────────────────────────────────────────
+// Dagbókarmerkið (18.12.2026, _dagbok.cjs) segir HVER er að verki, bundið einni röð í 3 mínútur. Það er leyft; allt annað er skrif á söluna eða gögnin.
+const erDagbokarmerki = (x) => x.m === 'POST' && new URL(x.url).pathname === '/rest/v1/rpc/dagbok_hver_setja';
+const gagnaskrif = (r) => r.skrif.filter((x) => !erDagbokarmerki(x)).map((x) => x.m + ' ' + x.url);
+
 test('ókreditfærður gamli reikningur → nýi fer HVORKI í Payday sem sending NÉ drög, ekkert skrifað', async () => {
   for (const body of [{}, { mode: 'draft' }, { force_duplicate: true, force_skyrsla: true, force_no_base: true }]) {
     const r = await keyra({ sala: nyja() }, body);
@@ -79,7 +83,8 @@ test('ókreditfærður gamli reikningur → nýi fer HVORKI í Payday sem sendin
     assert.equal(r.j.gate, 'leidretting_kredit');
     assert.match(r.j.error, /R-000901.*EKKI kreditfærður/);
     assert.equal(r.payday.length, 0, 'ekkert má fara til Payday');
-    assert.equal(r.skrif.length, 0, 'hvorki frátekt né merking á sölunni');
+    assert.deepEqual(gagnaskrif(r), [], 'hvorki frátekt né merking á sölunni');
+    assert.ok(r.skrif.length <= 1, 'mest eitt dagbókarmerki á kall');
   }
 });
 
