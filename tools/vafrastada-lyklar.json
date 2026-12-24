@@ -45,6 +45,7 @@
       "ds_open_kost",
       "email_to",
       "gr_snapshot_v1",
+      "heimdall.fjarmal.felag",
       "jarvis_notandi_v2",
       "jarvis_thema_v1",
       "keepit:eyda",
@@ -229,8 +230,6 @@
       "vidmot_cache_v1",
       "visit_tech_name"
     ],
-    "ui": [
-
-    ]
+    "ui": []
   }
 }
