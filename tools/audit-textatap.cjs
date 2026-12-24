@@ -75,108 +75,72 @@ function hreinsa(linur) {
 // ── A ─────────────────────────────────────────────────────────────────────
 // Fyrir hvert `<nafn>.from(` finnum við hvort `<nafn>` sé í gildi þar.
 //
-// MIKILVÆGT: `var` LYFTIST í fall-svið, ekki blokk. Fyrsta útgáfa varðarins
-// taldi það blokk-bundið og flaggaði því 199-doc-year-grid ranglega: þar er
-// `var sb=SB()` inni í `try{}` ofar í SAMA falli og gildir því áfram. Þess vegna
-// er haldið utan um STAFLA af fall-sviðum: `var` festist við innsta FALLIÐ,
-// `let`/`const` við blokkina. Uppfletting lítur á allan staflann.
-// 175-gallinn sleppur ekki í gegn: þar voru lýsingarnar í SYSTKINA-föllum, sem
-// eru löngu farin af staflanum þegar kallið kemur.
+// `var` og viðföng gilda í FALLINU, `let`/`const`/`catch` í BLOKKINNI. Skráin er lesin tákn fyrir tákn og haldið
+// er utan um stafla af opnum föllum; fall fer af staflanum þegar slaufusvigi LÍKAMANS lokast.
+//
+// 24.12.2026: áður var lesið línu fyrir línu og lokað fall stóð áfram á staflanum þar til næsta fall opnaðist. `var SB`
+// sem kom á eftir innra falli (175 getBruIndex: `function rec(id){…}` og svo `var SB=…`) skráðist þá á DAUÐA fallið og
+// hvarf með því, og vörðurinn sagði réttan kóða bilaðan. 175-gallinn sjálfur (09.09.2026, lýsingarnar í SYSTKINA-föllum)
+// sést áfram: systkinið er farið af staflanum þegar kallið kemur. Próf: test/vordur-textatap.test.cjs.
 const NOFN = ['SB', 'sb'];
+const EKKI_ADFERD = new Set(['if', 'for', 'while', 'switch', 'catch', 'with', 'function', 'return', 'await', 'typeof']);
 
-function oskilgreindKoll(skra) {
-  const hrar = fs.readFileSync(path.join(ROT, skra), 'utf8').split(/\r?\n/);
-  const l = hreinsa(hrar);
+function oskilgreindITexta(texti) {
+  const hrar = texti.split(/\r?\n/);
+  const t = hreinsa(hrar).join('\n');
   const gloss = new Set();                       // window.SB = ... → hnattrænt
-  l.forEach(t => { const m = t.match(/window\.(SB|sb)\s*=/); if (m) gloss.add(m[1]); });
+  for (const m of t.matchAll(/window\.(SB|sb)\s*=/g)) gloss.add(m[1]);
 
-  // Viðfangalistar geta spannað margar línur og verið afbyggðir
-  // (`function f({ coId, sb, ... })`). Lesum þá með svigajöfnun og skráum á
-  // hvaða línu hvert nafn birtist sem viðfang.
-  const vidfongALinu = new Map();                 // línuvísir → Set(nöfn)
-  {
-    const heild = l.join("\n");
-    const rx = /function\b/g;
-    let m;
-    while ((m = rx.exec(heild))) {
-      const opna = heild.indexOf("(", m.index);
-      if (opna < 0) continue;
-      let d = 0, j = opna;
-      for (; j < heild.length; j++) {
-        if (heild[j] === "(") d++;
-        else if (heild[j] === ")") { d--; if (!d) break; }
-      }
-      const blokk = heild.slice(opna, j + 1);
-      const lina = heild.slice(0, m.index).split("\n").length - 1;
-      for (const nafn of NOFN) {
-        if (new RegExp('(?:^|[^\\w.$])' + nafn + '\\s*(?:[,:}=)]|$)').test(blokk)) {
-          if (!vidfongALinu.has(lina)) vidfongALinu.set(lina, new Set());
-          vidfongALinu.get(lina).add(nafn);
-        }
-      }
-    }
-  }
+  const lokaSviga = (i) => { let d = 0; for (; i < t.length; i++) { if (t[i] === '(') d++; else if (t[i] === ')' && !--d) return i; } return t.length; };
+  const opnaSviga = (i) => { let d = 0; for (; i >= 0; i--) { if (t[i] === ')') d++; else if (t[i] === '(' && !--d) return i; } return 0; };
+  const nofnI = (vidfong) => new Set(NOFN.filter((n) => new RegExp('(?:^|[^\\w.$])' + n + '(?![\\w$])').test(vidfong)));
 
-  const virk = [];                               // { nafn, dypt }  — let/const/catch
-  const follStafli = [{ dypt: 0, vars: new Set() }];   // innsta fall síðast
-  let dypt = 0;
+  // likami: 0 = beðið eftir `{` líkamans · 1 = líkaminn opinn · -1 = ör-fall án slaufusviga (gildir út setninguna)
+  const foll = [{ dypt: -1, likami: 1, vars: new Set() }];
+  const blokk = [];                              // { nafn, dypt } — let/const/catch
   const brot = [];
-  for (let i = 0; i < l.length; i++) {
-    const t = l[i];
-
-    // Ný fall-svið: hver `function` eða `=>` á línunni opnar eitt.
-    // Fall-sviðið er skráð á dýpt LYKILORÐSINS, ekki líkamans. Ástæðan er
-    // afbyggð viðföng: `function f({ a, sb })` opnar og lokar slaufusviga í
-    // hausnum, og með dýpt+1 poppaðist sviðið um leið og hausnum lauk — rétt
-    // áður en líkaminn opnaðist. 165-visit-workflow lenti í því (fimm fölsk
-    // flögg). Systkinaföll eru samt aðskilin: nýtt svið á sömu dýpt POPPAR
-    // það fyrra, svo `var SB` í einu falli lekur ekki í næsta — sem er
-    // einmitt gildran sem 175 féll í.
-    const nyFoll = (t.match(/function\b|=>/g) || []).length;
-    for (let k = 0; k < nyFoll; k++) {
-      while (follStafli.length > 1 && follStafli[follStafli.length - 1].dypt >= dypt) follStafli.pop();
-      follStafli.push({ dypt, vars: new Set() });
-    }
-    const vf = vidfongALinu.get(i);
-    if (vf && follStafli.length) vf.forEach(nafn => follStafli[follStafli.length - 1].vars.add(nafn));
-
-    for (const n of NOFN) {
-      if (new RegExp('\\bvar\\s+' + n + '\\b').test(t)) {
-        follStafli[follStafli.length - 1].vars.add(n);   // lyftist í fallið
-      }
-      if (new RegExp('\\b(?:let|const)\\s+' + n + '\\b').test(t)) virk.push({ nafn: n, dypt });
-      // viðfang falls eða ör-falls: (SB, ...) / (sb) =>
-      const vidf = new RegExp('(?:function[^(]*|=>\\s*|\\()\\s*\\([^)]*\\b' + n + '\\b[^)]*\\)');
-      if (vidf.test(t) || new RegExp('function[^(]*\\([^)]*\\b' + n + '\\b').test(t)) {
-        // Viðfang gildir í LÍKAMA fallsins — ekki á þeirri dýpt sem hausinn
-        // stendur á. Fyrsta útgáfa ýtti því líka í `virk` á núverandi dýpt; í 175
-        // stendur `function fetchAllRows(SB, ...)` á dýpt 1 og gerði SB þar með
-        // „í gildi" út alla skrána — svo raunverulegi gallinn á línu 2343/2363
-        // slapp í gegn. Aðeins fall-staflinn heldur viðföngum héðan af.
-        follStafli[follStafli.length - 1].vars.add(n);
-      }
-      if (new RegExp('catch\\s*\\(\\s*' + n + '\\s*\\)').test(t)) virk.push({ nafn: n, dypt });
-    }
-
-    // Notkun: <nafn>.from(  — það er vistunar/lestrarkall á Supabase.
-    for (const n of NOFN) {
-      if (!new RegExp('(?:^|[^\\w.$])' + n + '\\s*\\.\\s*from\\s*\\(').test(t)) continue;
-      if (gloss.has(n)) continue;
-      const iGildi = virk.some(v => v.nafn === n) || follStafli.some(f => f.vars.has(n));
-      if (!iGildi) brot.push({ lina: i + 1, texti: hrar[i].trim().slice(0, 96) });
-    }
-
-    for (const ch of t) {
-      if (ch === '{') dypt++;
-      else if (ch === '}') {
-        dypt--;
-        for (let k = virk.length - 1; k >= 0; k--) if (dypt < virk[k].dypt) virk.splice(k, 1);
-        while (follStafli.length > 1 && dypt < follStafli[follStafli.length - 1].dypt) follStafli.pop();
-      }
+  let dypt = 0, m;
+  const TAKN = /\bfunction\b|=>|[{};]|\bvar\s+(?:SB|sb)\b|\b(?:let|const)\s+(?:SB|sb)\b|\bcatch\s*\(\s*(?:SB|sb)\s*\)|(?<![\w.$])(?:SB|sb)\s*\.\s*from\s*\(|(?<![\w.$])[A-Za-z_$][\w$]*(?=\s*\([^(){}]*\)\s*\{)/g;
+  while ((m = TAKN.exec(t))) {
+    const k = m[0];
+    const nafn = (k.match(/\b(SB|sb)\b/) || [])[1];
+    if (k === 'function') {
+      const o = t.indexOf('(', m.index); if (o < 0) continue;
+      const l = lokaSviga(o);
+      foll.push({ dypt, likami: 0, vars: nofnI(t.slice(o, l + 1)) });
+      TAKN.lastIndex = l + 1;                    // afbyggð viðföng ({ a, sb }) eru ekki líkaminn
+    } else if (k === '=>') {
+      let e = m.index - 1; while (e >= 0 && /\s/.test(t[e])) e--;
+      const vidfong = t[e] === ')' ? t.slice(opnaSviga(e), e + 1) : (t.slice(0, e + 1).match(/[\w$]+$/) || [''])[0];
+      foll.push({ dypt, likami: /^\s*\{/.test(t.slice(m.index + 2, m.index + 60)) ? 0 : -1, vars: nofnI(vidfong) });
+    } else if (k === '{') {
+      const f = foll[foll.length - 1]; if (f.likami === 0) f.likami = 1;
+      dypt++;
+    } else if (k === '}') {
+      dypt--;
+      while (blokk.length && blokk[blokk.length - 1].dypt > dypt) blokk.pop();
+      while (foll.length > 1 && (foll[foll.length - 1].dypt > dypt || (foll[foll.length - 1].dypt === dypt && foll[foll.length - 1].likami === 1))) foll.pop();
+    } else if (k === ';') {
+      while (foll.length > 1 && foll[foll.length - 1].likami === -1 && foll[foll.length - 1].dypt >= dypt) foll.pop();
+    } else if (/^var\b/.test(k)) {
+      for (let i = foll.length - 1; i >= 0; i--) if (foll[i].likami === 1) { foll[i].vars.add(nafn); break; }
+    } else if (/^(?:let|const)\b/.test(k)) {
+      blokk.push({ nafn, dypt });
+    } else if (/^catch\b/.test(k)) {
+      blokk.push({ nafn, dypt });
+    } else if (/from\s*\($/.test(k)) {
+      if (gloss.has(nafn) || blokk.some((v) => v.nafn === nafn) || foll.some((f) => f.vars.has(nafn))) continue;
+      const lina = t.slice(0, m.index).split('\n').length;
+      brot.push({ lina, texti: hrar[lina - 1].trim().slice(0, 96) });
+    } else if (!EKKI_ADFERD.has(k)) {            // aðferð í hlut: `saekja(sb) { … }`
+      const o = t.indexOf('(', m.index), l = lokaSviga(o);
+      foll.push({ dypt, likami: 0, vars: nofnI(t.slice(o, l + 1)) });
+      TAKN.lastIndex = l + 1;
     }
   }
   return brot;
 }
+const oskilgreindKoll = (skra) => oskilgreindITexta(fs.readFileSync(path.join(ROT, skra), 'utf8'));
 
 // ── B ─────────────────────────────────────────────────────────────────────
 // Skrá sem BÆÐI sækir fyrirtaeki/vidskiptavinir með TALDAR súlur OG skrifar
@@ -217,6 +181,9 @@ function mjottYfirBreitt(skra) {
   }
   return brot;
 }
+
+module.exports = { oskilgreindITexta };
+if (require.main !== module) return;
 
 // ── Keyrsla ───────────────────────────────────────────────────────────────
 const skrar = jsSkrar();

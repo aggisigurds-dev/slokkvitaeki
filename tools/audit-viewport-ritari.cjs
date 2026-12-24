@@ -9,8 +9,10 @@
  */
 const fs = require('fs');
 const path = require('path');
+const { ovistad } = require('./_ovistad.cjs');
 
 const rot = path.join(__dirname, '..');
+const sleppa = ovistad(rot);   // 24.12.2026: gömul afrit í .claude/worktrees voru talin ritarar
 const LEYFI = new Set([
   'js/patches/336-viewport-brunaholf-zoom.js',
   'index.html',
@@ -20,6 +22,7 @@ function skrár(dir, út) {
   for (const name of fs.readdirSync(dir)) {
     if (name === 'node_modules' || name === 'dist' || name === 'graphify-out' || name === '.git') continue;
     const p = path.join(dir, name);
+    if (sleppa(path.relative(rot, p))) continue;
     const st = fs.statSync(p);
     if (st.isDirectory()) skrár(p, út);
     else if (/\.(js|cjs|mjs|html)$/.test(name)) út.push(p);
@@ -36,7 +39,7 @@ for (const abs of allar) {
   if (rel.startsWith('tools/')) continue;
   const text = fs.readFileSync(abs, 'utf8');
   const kodi = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
-  const leitar = /meta\[name=["']viewport["']\]|setAttribute\(\s*["']name["']\s*,\s*["']viewport["']\)/.test(kodi);
+  const leitar = /meta\[name=["']?viewport["']?\]|setAttribute\(\s*["']name["']\s*,\s*["']viewport["']\)/.test(kodi);
   const skrif = /setAttribute\(\s*["']content["']/.test(kodi);
   if (leitar && skrif) brot.push(rel);
 }
