@@ -446,9 +446,9 @@
       '<span class="yr-row">' + lk('fjarm', mkr(osent + ogr + osk + tek) + '<small>m</small>', 'yr-kn', 'Á leiðinni inn: ' + isk(osent + ogr + osk + tek) + ' kr m. vsk') + (eldri > 0 ? lk('fjarm', mkr(eldri) + ' m &gt;45 d.', 'yr-kp yr-r', eldriN + ' ógreiddar kröfur eldri en 45 daga') : '') + '</span>' +
       '<span class="yr-sb"><i class="yr-s-bl" style="width:' + w(osent) + '"></i><i class="yr-s-rd" style="width:' + w(ogr) + '"></i><i class="yr-s-or" style="width:' + w(osk) + '"></i>' + (tek ? '<i class="yr-s-gy" style="width:' + w(tek) + '"></i>' : '') + '</span>' +
       '<div class="yr-lrs">' +
-        lk('fjarm', led('bl') + 'Ósent<b>' + mkr(osent) + '<small>m</small></b>', 'yr-lr', 'SL ' + (ok(sl) ? sl.osent.n + ' · ' + isk(sl.osent.kr) + ' kr' : 'ómælt') + ' · BH ' + (ok(bh) ? bh.osent.n + ' · ' + isk(bh.osent.kr) + ' kr' : 'ómælt')) +
-        lk('fjarm', led('rd') + 'Ógreitt<b>' + mkr(ogr) + '<small>m</small></b>', 'yr-lr', 'SL ' + (ok(sl) ? sl.ogreitt.n + ' · ' + isk(sl.ogreitt.kr) + ' kr' : 'ómælt') + ' · BH ' + (ok(bh) ? bh.ogreitt.n + ' · ' + isk(bh.ogreitt.kr) + ' kr' : 'ómælt')) +
-        lk('verkst', led('or') + 'Ósótt<b>' + mkr(osk) + '<small>m</small></b>', 'yr-lr', ok(os) ? os.n + ' verkbeiðnir tilbúnar · ' + isk(os.kr) + ' kr' : 'ómælt') +
+        lk('fjarm', led('bl') + 'Ósent<b>' + (ok(sl) || ok(bh) ? mkr(osent) + '<small>m</small>' : '<small>ómælt</small>') + '</b>', 'yr-lr', 'SL ' + (ok(sl) ? sl.osent.n + ' · ' + isk(sl.osent.kr) + ' kr' : 'ómælt') + ' · BH ' + (ok(bh) ? bh.osent.n + ' · ' + isk(bh.osent.kr) + ' kr' : 'ómælt')) +
+        lk('fjarm', led('rd') + 'Ógreitt<b>' + (ok(sl) || ok(bh) ? mkr(ogr) + '<small>m</small>' : '<small>ómælt</small>') + '</b>', 'yr-lr', 'SL ' + (ok(sl) ? sl.ogreitt.n + ' · ' + isk(sl.ogreitt.kr) + ' kr' : 'ómælt') + ' · BH ' + (ok(bh) ? bh.ogreitt.n + ' · ' + isk(bh.ogreitt.kr) + ' kr' : 'ómælt')) +
+        lk('verkst', led('or') + 'Ósótt<b>' + (ok(os) ? mkr(osk) + '<small>m</small>' : '<small>ómælt</small>') + '</b>', 'yr-lr', ok(os) ? os.n + ' verkbeiðnir tilbúnar · ' + isk(os.kr) + ' kr' : 'ómælt') +
         lk('kBh', led(teGamalt || !ok(te) ? 'or' : 'gy') + 'Áunnið' + (teGamalt ? ' <small class="yr-e">(' + esc(dd(te.uppfaert)) + ')</small>' : '') +
           '<b>' + (ok(te) ? mkr(tek) + '<small>m</small>' : '<small>ómælt</small>') + '</b>', 'yr-lr', teTitill) +
       '</div>' +

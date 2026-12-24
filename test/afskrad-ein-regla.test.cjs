@@ -42,3 +42,9 @@ test('Spjaldtölvan (396), yfirlitið (185) og hnitavinnan (156, 159, 178) spyrj
   const s = heimur(); const f178 = vm.runInNewContext('(' + fall('178-manual-geocode.js', 'function inServiceCompanies() {', '\n  }') + ')', s);
   assert.equal(nofn(f178()), '2,3,4');
 });
+
+test('Leiðsögn (161): akstursleiðin (Akstur 1–3) sleppir afskráðu félagi en heldur brunakerfissamningi', () => {
+  const f = vm.runInNewContext('const readGc=()=>({}),lookupCoord=()=>({lat:1,lng:2}),statusFor=()=>({key:""}),tspNearestNeighbor=(x)=>x,aksturAf=()=>3;' +
+    'const afskrad=(c,a)=>InServiceClients.afskrad(c,a);(' + fall('161-leidsogn.js', 'function aksturStops(n, sleppaSkodudum) {', '\n  }') + ')', heimur());
+  assert.equal(nofn(f(3, false).stops), '2,3,4');
+});

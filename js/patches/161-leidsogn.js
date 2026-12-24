@@ -871,12 +871,14 @@
   function aksturStops(n, sleppaSkodudum) {
     const cos = (window.Companies && Companies.list) || [];
     const arsMap = (window.AppSettings && window.AppSettings.path && window.AppSettings.path('arsskodun_customers')) || {};
+    const bruMap = (window.AppSettings && window.AppSettings.path && window.AppSettings.path('brunakerfi_customers')) || {};
     const gc = readGc();
     const stops = [], anHnita = [];
     let skodadir = 0;
     cos.forEach(c => {
       const ars = arsMap[String(c.id)] || {};
       if (aksturAf(c, ars) !== n) return;
+      if (afskrad(c, ars) && !bruMap[String(c.id)]) return;   // sama regla og hjá Bílstjóra (219): afskráð félag án brunakerfis fer ekki á leið
       const k = statusFor(c, ars).key;
       if (sleppaSkodudum && (k === 'done' || k === 'in_progress')) { skodadir++; return; }
       const p = lookupCoord(gc, c);
