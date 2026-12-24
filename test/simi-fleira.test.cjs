@@ -69,8 +69,9 @@ test('Birgðir: aukaflipar og aukatakkar eru undir „Fleira", virki flipinn ald
   const s = lesa(P + '36-stock-management.js');
   assert.match(s, /const fal = virk => virk \? '' : ' fl-falid';/);
   for (const v of ['iPant', '_giskFilter', 'iInnfl', 'iSamk']) assert.ok(s.includes('stk-hamar${fal(' + v + ')}'), v);
-  for (const k of ['Stock.exportCsv()', 'Stock._lagmarkTillaga()', 'Vorutalning.opna()']) assert.match(s, new RegExp('fl-falid" onclick="' + k.replace(/[.()]/g, '\\$&')), k + ' vantar');
+  for (const k of ['Stock.exportCsv()', 'Stock._lagmarkTillaga()']) assert.match(s, new RegExp('fl-falid" onclick="' + k.replace(/[.()]/g, '\\$&')), k + ' vantar');
   assert.ok(!/fl-falid" onclick="Stock\.openNew/.test(s), '„+ Ný" á alltaf að sjást');
+  assert.ok(!/fl-falid" onclick="Vorutalning/.test(s), 'Talning er símaverk og á alltaf að sjást');
 });
 
 test('Tilboð: aukaform og verkfæri eru undir „Fleiri form og verkfæri", föstu takkarnir fjórir sjást', () => {

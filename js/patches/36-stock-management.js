@@ -514,7 +514,7 @@
         </div>
         <button class="btn btn-outline btn-sm fl-falid" onclick="Stock.exportCsv()">${ik('nidur', 14)} CSV</button>
         ${window.LagmarkTillaga && _hamur !== 'nyjar' && _hamur !== 'verkstaedi' ? `<button class="btn btn-outline btn-sm fl-falid" onclick="Stock._lagmarkTillaga()" title="Tillaga að lágmarki út frá sölu síðustu 30 og 90 daga">${ik('stjarna', 14)} Lágmörk</button>` : ''}
-        ${window.Vorutalning && _hamur !== 'nyjar' && _hamur !== 'verkstaedi' ? `<button class="btn btn-outline btn-sm fl-falid" onclick="Vorutalning.opna()" title="Telja lagerinn — líka á síma">${ik('stadfest', 14)} Talning</button>` : ''}
+        ${window.Vorutalning && _hamur !== 'nyjar' && _hamur !== 'verkstaedi' ? `<button class="btn btn-outline btn-sm stk-talning" onclick="Vorutalning.opna()" title="Telja lagerinn — líka á síma">${ik('stadfest', 14)} Talning</button>` : ''}
         ${iPanta ? '' : `<button class="btn btn-primary btn-sm stk-ny" onclick="Stock.openNew()">${esc(nyr)}</button>`}
       </div>`) + `
     <div class="stk-undir${q ? '' : ' fl-falid'}"><div class="stk-lysing">${q ? `Leitað í öllum hömum &middot; ${leitad.length} niðurstöður` : esc(hamLysing) + ' &middot; ' + iHam.length + ' hlutir'}${lowCount > 0 ? ` &middot; <span style="color:#b42318;font-weight:600">${lowCount} undir lágmarki</span>` : ''}${nPanta ? ` &middot; <span style="color:#8a5a00;font-weight:600">${ik('stjarna', 11, true)} ${nPanta} þarf að panta</span>` : ''}</div>
@@ -748,7 +748,7 @@
         V + '.dtbl .stk-birgir{display:none}',
         V + '.dtbl .stk-birgir-undir{display:block;margin-top:2px;font-size:12px;line-height:1.3;color:#4a5262}',
         V + '.dtbl thead th,' + V + '.dtbl tr.stk-rod>td{padding-left:7px!important;padding-right:7px!important}',
-        V + '.dtbl thead th{white-space:normal!important;line-height:1.35;letter-spacing:.05em!important}' + V + '.stk-nw{white-space:nowrap}',
+        V + '.dtbl thead th{white-space:normal!important;line-height:1.35;letter-spacing:.05em!important}' + V + '.dtbl thead th .stk-nw{white-space:nowrap;color:inherit!important;-webkit-text-fill-color:currentColor!important}',
         V + '.dtbl{width:100%!important;min-width:0!important}' + V + '.dtbl tr.stk-rod>td:nth-child(2){min-width:150px;left:50px;white-space:normal!important}' + V + '.dtbl thead th:nth-child(2){left:50px}',
         V + '.dtbl .stk-tkar{flex-wrap:wrap;width:114px}' + V + '.dtbl .stk-tkar--vs{width:128px}'
       ].join('') + '}',
