@@ -73,6 +73,25 @@
     try { localStorage.setItem(CHOICE_KEY + coId, JSON.stringify(st || {})); }
     catch (_) {}
   }
+  // 24.12.2026: opnun prófíls skrifaði sjálfgefna undirritandann í ferðina, líka á heimsókn sem var þegar rukkuð, og 227
+  // sendi alla ferðina í skýið. Nú SÉST nafnið í valinu en vistast fyrst þegar notandi velur það, vistar eða klárar.
+  // Vistað nafn ræður alltaf. „— velja —" er skýrt val um ekkert nafn og stöðvar frágang áfram.
+  const undirritunCanon = (n) => ((window.UttektUndirritun && UttektUndirritun.canon) || ((x) => (x === 'Bjarndís' ? 'Bjarndís Helenudóttir' : x)))(String(n || '').trim());
+  const undirritendur = () => (window.UttektUndirritun && UttektUndirritun.listi) || ['Agnar Sigurðsson', 'Bjarndís Helenudóttir', 'Brynjar'];
+  function syndUndirritun(coId) {
+    const geymt = undirritunCanon((loadTrip(coId) || {}).undirritun);
+    if (geymt) return geymt;
+    const sel = document.getElementById('_vw-undirritun');
+    return (sel && sel.dataset.undirCo === String(coId)) ? String(sel.value || '').trim() : '';
+  }
+  function vistaSyndaUndirritun(coId) {
+    const st = loadTrip(coId) || {}, nafn = syndUndirritun(coId);
+    if (nafn && nafn !== st.undirritun) { st.undirritun = nafn; saveTrip(coId, st); }
+    return nafn;
+  }
+  // Talan sem kostnaðartaflan (129) SÝNIR núna. Rukkuð heimsókn (_invoice) heldur sinni vistuðu tölu, svo ný rukkun á henni
+  // þarf að bera sig saman við skjáinn en ekki við gamla reikninginn.
+  const syndTala = (coId) => { const s = window.CtcSyndTala; return (s && s.coId === String(coId)) ? s.computed : null; };
   // 2026-07-29 (Agnar: „finnst ársskoðunar svæðið mjög óöruggt"): frágangur
   // heimsóknar hreinsaði ALLT trip-state-ið — líka reitina sem starfsmaðurinn
   // hafði slegið inn (Skoðunaraðili, Framkvæmd, Dags., athugasemdir, texti á
@@ -275,8 +294,7 @@
         : Math.max(0, Math.min(100, Number(trip.discount_pct) || 0)),
       // Samtalan sem taflan SÝNDI notandanum (129 vistar computed.total á
       // hverjum render) — varðan í forskoðuninni ber reikninginn saman við hana.
-      table_total: (trip.computed && isFinite(+trip.computed.total))
-        ? Math.round(+trip.computed.total) : null
+      table_total: ((c) => (c && isFinite(+c.total)) ? Math.round(+c.total) : null)((trip._invoice && syndTala(coId)) || trip.computed)
     };
   }
 
@@ -476,7 +494,7 @@
     // þá eru skýrslurnar ógildar"): vörn í viðbót við sjálfgefna valið — hafi
     // notandinn samt valið „— velja —" (hreinsar trip.undirritun í null) er
     // heimsókn stöðvuð hér, ekki kláruð með ógildri skýrslu.
-    if (!String(loadTrip(coId).undirritun || '').trim()) {
+    if (!vistaSyndaUndirritun(coId)) {
       alert('Veldu hver undirritar f.h. Slökkvitækis (efst hægra megin) áður en heimsókn er kláruð — annars verður skýrslan ógild.');
       return;
     }
@@ -854,6 +872,7 @@
       // Það sem var hunsað sem leif úr fyrri heimsókn má ekki lifna aftur á skýrslunni sem verður til á eftir.
       if (vd && vd.manudurFyrri) _fin.skodun_manudur_at = null;
       if (vd && vd.dagsFyrri) _fin.skodun_dagsetning_at = null;
+      if (_fin._invoice && syndTala(coId)) _fin.computed = syndTala(coId);   // rukkað aftur → talan fylgir nýja reikningnum
       _fin._locked = true;
       _fin._invoice = {
         num: saleNum || null,
@@ -899,40 +918,35 @@
     return { saleId, saleNum };   // 17.11.2026: kallandinn spyr SkyrslaSolu (516) um skýrslu nýju sölunnar
   }
 
+  // 19.11.2026 (Agnar: „má ekki senda skýrslurnar út án þess að sé merkt við, þá eru skýrslurnar ógildar"): sjálfgefið á
+  // fyrsta nafn listans (Agnar Sigurðsson) svo reiturinn standi aldrei auður óvart. 24.12.2026: aðeins SÝNT, aldrei vistað hér.
+  // Berist vistað nafn úr skýinu eftir að stikan teiknaðist fylgir valið því.
+  function stillaUndirritunarval(sel) {
+    const coId = getCompanyId();
+    if (!sel || !coId) return;
+    const geymt = undirritunCanon((loadTrip(coId) || {}).undirritun);
+    const sama = sel.dataset.undirCo === String(coId);
+    if (sama && (!geymt || document.activeElement === sel)) return;
+    const nafn = geymt || undirritendur()[0] || 'Agnar Sigurðsson';
+    const gildi = Array.from(sel.options).some(o => o.value === nafn) ? nafn : '';
+    if (sel.value !== gildi) sel.value = gildi;
+    sel.dataset.undirCo = String(coId);
+  }
+
   function injectButtons() {
     const section = document.getElementById('_ctc-section');
     if (!section) return;
-    if (section.querySelector('._vw-bar')) return; // already injected
+    if (section.querySelector('._vw-bar')) { stillaUndirritunarval(section.querySelector('#_vw-undirritun')); return; } // already injected
     const bar = document.createElement('div');
     bar.className = '_vw-bar';
     bar.style.cssText = 'display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;justify-content:flex-end';
     // 10.11.2026 (Agnar): hver skrifar undir „Fyrir hönd Slökkvitæki ehf" á skýrslunni. Nafnið skrifað þar til undirskriftarmynd
     // er komin (app_settings.undirskriftir[nafn]); þá kemur myndin sjálfkrafa. Vistast í trip.undirritun (samstillist milli véla).
-    const _coU = getCompanyId();
-    const _listU = (window.UttektUndirritun && UttektUndirritun.listi) || ['Agnar Sigurðsson', 'Bjarndís Helenudóttir', 'Brynjar'];
-    const _canonU = (window.UttektUndirritun && UttektUndirritun.canon) || ((n) => (n === 'Bjarndís' ? 'Bjarndís Helenudóttir' : n));
-    const _tripU0 = _coU ? loadTrip(_coU) : {};
-    let _curU = _canonU((_tripU0.undirritun || '').trim());
-    // 19.11.2026 (Agnar: „má ekki senda skýrslurnar út án þess að sé merkt við,
-    // þá eru skýrslurnar ógildar"): sjálfgefið á fyrsta nafn listans (Agnar
-    // Sigurðsson) um leið og heimsókn hefst, svo reiturinn standi aldrei auður
-    // óvart. Skrifað strax í trip-state (ekki bara birt), svo 168 (skýrslan)
-    // sjái sama gildi þótt notandinn snerti aldrei þetta val.
-    // 24.11.2026: gamla „Bjarndís" → „Bjarndís Helenudóttir" svo valið standi rétt.
-    if (_curU && _curU !== (_tripU0.undirritun || '').trim() && _coU) {
-      _tripU0.undirritun = _curU;
-      saveTrip(_coU, _tripU0);
-    }
-    if (!_curU && _coU) {
-      _curU = _listU[0] || 'Agnar Sigurðsson';
-      _tripU0.undirritun = _curU;
-      saveTrip(_coU, _tripU0);
-    }
     bar.innerHTML =
       '<label style="display:flex;align-items:center;gap:6px;margin-right:auto;font-size:12px;font-weight:700;color:#334155">✍ Undirritar f.h. Slökkvitækis' +
       '<select id="_vw-undirritun" style="padding:8px 10px;border:1px solid #94a3b8;border-radius:8px;font:inherit;font-size:13px;background:#fff;color:#0f172a">' +
       '<option value="">— velja —</option>' +
-      _listU.map(n => '<option value="' + n + '"' + (n === _curU ? ' selected' : '') + '>' + n + '</option>').join('') +
+      undirritendur().map(n => '<option value="' + n + '">' + n + '</option>').join('') +
       '</select></label>' +
       // Blár „Vista / í Vinnslu": setur fyrirtækið í vinnslu → birtist á
       // ÞjónustuVerkstæði (áminning: skýrsla ekki búin) + blátt á Fyrirtæki í
@@ -942,6 +956,7 @@
       '<button id="_vw-finish" type="button" style="padding:10px 18px;background:#166534;color:#fff;border:none;border-radius:8px;cursor:pointer;font:inherit;font-size:14px;font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.15)">' +
       '✓ Klára heimsókn — búa til reikning</button>';
     section.appendChild(bar);
+    stillaUndirritunarval(section.querySelector('#_vw-undirritun'));
     section.querySelector('#_vw-undirritun').addEventListener('change', (ev) => {
       const id = getCompanyId(); if (!id) return;
       const st = loadTrip(id) || {};
@@ -959,6 +974,7 @@
     if (!coId) { alert('Fyrirtæki ekki fundið — opnaðu fyrirtæki að nýju.'); return; }
     const orig = b.textContent;
     b.disabled = true; b.textContent = '⏳ Vista…';
+    vistaSyndaUndirritun(coId);
     const ok = window.ArsWorkflow ? await ArsWorkflow.markInVinnsla(coId) : false;
     b.textContent = ok ? '✓ Í vinnslu' : orig; b.disabled = !ok;
     // 21.09.2026 (úttekt): markInVinnsla skilar nú raunniðurstöðu (266). Áður þagði takkinn
@@ -1186,7 +1202,7 @@
   window.VisitWorkflowVerkst = { gleyma: gleymaVerkstaedi, erAVerkstaedi: taekiAVerkstaedi };
   // 28.10.2026: viðbótarúttekt (488) reiknar samtölur og hreinsar töflutexta með SÖMU föllum og reikningurinn.
   window.VisitWorkflowReikn = { totalsFromLinur, hreinnTexti, afritEftirUttekt };
-  window.VisitWorkflowBord = { vidvaranirHeimsoknar, afslattarAtridi, klaraSkyrsluBord, skyrslaArsinsTil };   // próf (affd7ea8)
+  window.VisitWorkflowBord = { vidvaranirHeimsoknar, afslattarAtridi, klaraSkyrsluBord, skyrslaArsinsTil, syndUndirritun, vistaSyndaUndirritun };   // próf (affd7ea8)
   console.log('[visit-workflow] installed');
 })();
 /* === END VISIT WORKFLOW v1 === */

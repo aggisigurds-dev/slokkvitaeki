@@ -1420,6 +1420,10 @@
     // rekstrarfélags-yfirlitið (175) geti sýnt RAUNVERULEGA „Samtals m. vsk"
     // per byggingu í gullkassanum í stað almennrar áætlunar. Skrifum aðeins
     // þegar talan breytist (annars myndi hver render ýta á cloud-sync 227).
+    // 24.12.2026: rukkuð heimsókn (_invoice) heldur þeirri tölu sem var rukkuð — opnun prófílsins má aldrei endurreikna hana.
+    // Talan á skjánum fer í minnið svo 165 geti borið nýjan reikning saman við það sem taflan sýnir.
+    const _synd = { ex: netSubEx, vsk: netVsk, total: totalInc, units: activeUnits, at: new Date().toISOString().slice(0, 10) };
+    window.CtcSyndTala = { coId: String(coId), computed: _synd };
     try {
       const _c = tripState.computed || {};
       if (_c.total !== totalInc || _c.ex !== netSubEx) {
@@ -1430,11 +1434,11 @@
         // Vél sem bara horfði varð „nýjasti skrifari" og skyggði á alvöru
         // breytingar annarra véla. Núna skrifast computed AÐEINS þegar ferðin
         // hefur raunverulegt innihald frá notanda.
-        const _substance = !!((_st.units && Object.keys(_st.units).length) ||
+        const _substance = !_st._invoice && !!((_st.units && Object.keys(_st.units).length) ||
           (Array.isArray(_st.extras) && _st.extras.length) || _st._locked ||
           String(_st.notes || '').trim());
         if (_substance) {
-          _st.computed = { ex: netSubEx, vsk: netVsk, total: totalInc, units: activeUnits, at: new Date().toISOString().slice(0, 10) };
+          _st.computed = _synd;
           // 2026-08-18: computed er AFLEIDD tala — skrifuð HLJÓÐLÁTT (ekkert
           // _ts-bump, engin skýjaspeglun). Venjulega leiðin endursendi allan
           // ferðahlutinn ferskan við það eitt að opna fyrirtæki, svo stöðnuð
@@ -1757,6 +1761,8 @@
     // Wire "💾 Vista óklárað" — the working state is already in localStorage
     // (saved on every edit); push it to the cloud now so it's safe + reopens on
     // any device. Patch 227 provides TripCloudSync.
+    // Undirritandinn sem SÉST í vali 165 vistast með þegar notandi vistar eða gerir skýrslu (24.12.2026, ekki við opnun).
+    const vistaUndirritun = () => { try { window.VisitWorkflowBord && VisitWorkflowBord.vistaSyndaUndirritun(coId); } catch (_) {} };
     const vistaBtn = section.querySelector('#_ctc-vista');
     if (vistaBtn) {
       vistaBtn.addEventListener('click', () => {
@@ -1764,6 +1770,7 @@
         // „✓ Vistað" þótt EKKERT færi í skýið — ferðin lá aðeins í localStorage
         // þessa tækis og hvarf við hreinsun. saveNow skilar true/false; nú ræður
         // sú niðurstaða því hvað takkinn segir. Þetta eru rukkanlegu línurnar.
+        vistaUndirritun();
         const hefurSky = !!(window.TripCloudSync && window.TripCloudSync.saveNow);
         const p = hefurSky ? window.TripCloudSync.saveNow(coId) : Promise.resolve(false);
         vistaBtn.disabled = true; vistaBtn.textContent = '⏳ Vista…';
@@ -1833,7 +1840,7 @@
           // 17.12.2026 (Agnar: „viðvörun í gerð skýrslu og útgáfu reiknings ef þessir reitir eru tómir“): úttektartexti og „Fyrir hönd“.
           const _annadTa = S().querySelector('#_ctc-notes-ta');
           if (!(_annadTa && String(_annadTa.value || '').trim())) vv.push({ t: 'Úttektartexta („Annað“) vantar', nanar: 'Skýrslan sýnir þá „—“ undir Annað. Skrifaðu hann, t.d. „Öll 4 slökkvitæki yfirfarin og vottuð í lagi.“', el: q('#_ctc-notes-ta') });
-          let _undir = ''; try { _undir = String((JSON.parse(localStorage.getItem('slokk_trip_' + coId) || '{}')).undirritun || '').trim(); } catch (_) {}
+          let _undir = ''; try { _undir = window.VisitWorkflowBord ? VisitWorkflowBord.syndUndirritun(coId) : String((JSON.parse(localStorage.getItem('slokk_trip_' + coId) || '{}')).undirritun || '').trim(); } catch (_) {}
           if (!_undir) vv.push({ t: '„Fyrir hönd“ (undirritun) vantar', nanar: 'Annars fer sjálfgefið nafn (Agnar Sigurðsson) á skýrsluna.' });
           const fyrri = (window.SlokkVisitDate && SlokkVisitDate.get) ? SlokkVisitDate.get(coId) : {};
           if (fyrri.manudurFyrri) vv.push({ t: 'Framkvæmdarmánuðurinn „' + fyrri.manudurFyrri + '“ er úr fyrri heimsókn', nanar: 'Skýrslan fær mánuðinn sem er núna. Veldu mánuðinn aftur ef hann á við.', el: q('#_ctc-manudur') });
@@ -1850,6 +1857,7 @@
         // tvísmellur opnar skýrsluna ekki tvisvar (og dagsetningar tækjanna reiknast aðeins einu sinni)
         skyrsluBtn.disabled = true; setTimeout(() => { try { skyrsluBtn.disabled = false; } catch (_) {} }, 2500);
         // Save inspector + custom date first so the report picks them up.
+        vistaUndirritun();
         if (skodunInp || manudurInp || dagsInp) {
           const st = loadTripState(coId);
           if (skodunInp)  st.skodunaradili     = skodunInp.value;
