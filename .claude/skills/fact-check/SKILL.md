@@ -37,6 +37,9 @@ node tools/trio.cjs --fid 443      # eitt félag
 
 ## Reglurnar sem greina á milli
 
+- **Jafnaðu listann aldrei við reikning ef skýrsla er til** (24.12.2026: 11 félög leiðrétt til baka eftir slíka jöfnun).
+- **Berðu saman eftir TEGUND, ekki heildartölu**, og lestu „Annað" og „Athugasemdir": taflan telur ónýt tæki með og sleppir stundum nýjum.
+- **Úrskurður á félagið** (`review_note`: LAGAÐ · RÉTT · STANGAST Á). Sé lína þar yngri en skjölin er ekki mælt aftur.
 - **Úttekt eða búð:** reikningur sem ber **„Akstur" EÐA „Skýrslugerð og vottun"**
   er útkall. Hvorugt → búðarsala, og hún á ekki heima í samanburðinum.
 - **Talning:** yfirferð + hleðsla + sala **lögð saman** (mælt: 61% á móti

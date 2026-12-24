@@ -101,7 +101,7 @@ async function allar(q) {
        meðal. Patch 129 ber athugasemd um sömu villu: „server-side
        .eq('status','active'), which silently dropped any unit." */
     allar(`uttaeki?select=id,fyrirtaeki_id&status=not.in.(${Rok.UR_NOTKUN})&order=id`),
-    allar('arsskodun_report_facts?select=fyrirtaeki_id,report_year,total_devices,parse_ok&order=fyrirtaeki_id'),
+    allar('arsskodun_report_facts?select=fyrirtaeki_id,report_year,total_devices,parse_ok,reyk:equipment->reykskynjarar&order=fyrirtaeki_id'),
     allar('solur?select=id,customer_id,created_at,linur,samtals,is_credit,credit_of,status,vidskiptategund,krafa_note&order=created_at.desc'),
     /* 2026-09-07 (Agnar: „ætti að vera 544 trio"): POS-salan nær aðeins yfir 125
        af þeim 555 sem eiga bæði prófíl og skýrslu — 405 eru rukkuð annars staðar
@@ -115,7 +115,7 @@ async function allar(q) {
   ut.forEach(u => { if (u.fyrirtaeki_id == null) return; const k = String(u.fyrirtaeki_id); profill.set(k, (profill.get(k) || 0) + 1); });
 
   const skyrsla = new Map();
-  facts.forEach(f => { if (f.total_devices != null) skyrsla.set(String(f.fyrirtaeki_id), { n: +f.total_devices, ar: f.report_year, ok: f.parse_ok }); });
+  facts.forEach(f => { if (f.total_devices != null) skyrsla.set(String(f.fyrirtaeki_id), { n: +f.total_devices, ar: f.report_year, ok: f.parse_ok, reyk: +f.reyk || 0 }); });
 
   // Síðasta gilda úttektarsala per fyrirtæki — eða sölur ársins samtals (netlify/functions/_trio-rok.cjs).
   const reikn = new Map();
@@ -139,7 +139,7 @@ async function allar(q) {
     const ar = +r.invoice_year || 0;
     if (!sk || +sk.ar !== ar) return;              // ekkert að bera saman við
     const fyrri = urSkjali.get(k);
-    if (fyrri && fyrri.ar >= ar) return;
+    if (fyrri && fyrri.n >= +r.total_devices) return;   // hæsti reikningur ársins (docs/FACT-CHECK-YFIRFERD.md)
     urSkjali.set(k, { ar, n: +r.total_devices, dags: r.invoice_date || (ar ? String(ar) : '—') });
   });
   urSkjali.forEach((v, k) => reikn.set(k, { n: v.n, dags: v.dags, hvadan: 'skjal' }));
@@ -167,7 +167,7 @@ async function allar(q) {
     const til = [p, s, r].filter(x => x != null && x > 0).length;
     if (til === 3) allar3++; else if (til === 2) tvaer++; else if (til === 1) ein++; else engin++;
     if (til < 3) return;
-    if (p === s && s === r) stemmir.push({ c, p, s, r });
+    if (p === s && Rok.reikningurStemmir(s, r, skyrsla.get(k).reyk)) stemmir.push({ c, p, s, r });
     else vikur.push({ c, p, s, r });
   });
 

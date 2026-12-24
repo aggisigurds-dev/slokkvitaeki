@@ -168,3 +168,21 @@ var stærst nákvæmlega þar sem talan skipti mestu máli.
 **Regla:** teljari á síu-flögu skal fenginn úr sama fallinu og sían sjálf, með
 þeirri einu vídd sem flagan stýrir tekna út (`filteredSorted({ignoreMonths:true})`
 — sama mynstur og póstnúmera-teljararnir nota).
+
+## Uppgjör 24.12.2026 — reikningsjöfnunin 16.–17.12 fór öfugt að heimildaröðinni
+
+Mælt með `tools/trio.cjs`: 86% félaga sammála á öllum þremur heimildum fyrir, 92% eftir. Skýrslurnar voru lesnar sem PDF, ekki úr
+`arsskodun_report_facts`. Úrskurður hvers félags er í `fyrirtaeki.review_note` („Sannreynt 24.12.2026 (fact-check, PDF lesin)", 38 félög);
+afrit: `innri.afrit_20261224_fc_*` og `innri.afrit_20261224_fc2_*`.
+
+1. **Tækjalistar allt að 45 félaga höfðu verið jafnaðir við REIKNING** (16.12 „samræming tækjaskrár", 17.12 „T=S=I"). Hjá 11 félögum var skýrslan rétt
+   og listanum snúið til baka. Röðin stendur: skýrsla, svo reikningur, svo tækjaskrá.
+2. **Heildartalan getur stemmt þótt tegundirnar séu rangar.** 13 félög höfðu rétta tölu en ranga samsetningu og tríóið sá það ekki.
+   Reikningar gamla kerfisins í apríl 2026 bera „Duft 2 kg" þar sem skýrslurnar segja CO₂ 2 kg. Berðu alltaf saman eftir tegund.
+3. **Lestu textann, ekki aðeins töfluna.** Ónýt tæki eru talin með í töflunni („Í lagi: Já") og ný tæki stundum aðeins nefnd í „Annað".
+   Þess vegna er skýrslutala sem er hærri en listinn oft rétt skýrð: 6 = 2 ónýt + 2 hlaðin + 2 ný → 4 tæki á staðnum.
+4. **Mælitækið taldi rangt á þrjá vegu, lagað:** (a) `uttekt_reikningur_facts.total_devices` með heimild `reikningur-060` sleppti brunaslöngum
+   (103 raðir leiðréttar), (b) minni sala eftir úttektina felldi hana (nú gildir hæsti reikningur ársins stemmi hann), (c) reykskynjarar sem eru
+   taldir en ekki rukkaðir töldust frávik.
+5. **Stangist skýrsla og reikningur á og engin þriðja heimild sker úr stendur listinn óbreyttur**, það er skráð á félagið og talið í næstu úttekt.
+   Yfirferð + hleðsla á sama tæki eru stundum tvær línur á eldri reikningum; þá er summan of há þótt ekkert sé að.
