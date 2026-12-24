@@ -126,13 +126,15 @@ function umhverfi(rf) {
   const uploads = [], lista = {};
   const sb = { from: (t) => ({ select: () => ({
     in: () => ({ limit: async () => ({ data: t === 'customers_base' ? (rf && rf.kt ? [{ id: 1, rekstrarfelag: rf.felag }] : []) : [], error: null }) }),
-    not: () => ({ limit: async () => ({ data: t === 'customers_base' && rf ? [{ rekstrarfelag: rf.felag }, { rekstrarfelag: 'Colas' }] : [], error: null }) }),
+    not: () => ({ order: () => ({ range: async (fra, til) => ({ data: (t === 'customers_base' && rf ? [...Array.from({ length: 1000 }, (_, i) => ({ id: i, rekstrarfelag: 'Colas' })), { id: 1000, rekstrarfelag: rf.felag }] : []).slice(fra, til + 1), error: null }) }) }),
   }) }) };
   const CompanyAttachments = {
     list: (k) => lista[k] || [],
     upload: async (k, file, opts) => { const m = Object.assign({ name: file.name, kind: opts.kind }, opts.extra); (lista[k] = lista[k] || []).unshift(m); uploads.push({ k, file, opts }); return m; },
   };
-  const w = hlada({ DB: { sb }, CompanyAttachments });
+  // sama fletting og DB.fetchAll (js/db.js): félagið í gögnunum er í röð 1001, svo eitt ópagað kall fyndi það ekki
+  const fetchAll = async (f) => { let ut = []; for (let i = 0; ; i += 1000) { const r = await f(i, i + 999); if (r.error) throw r.error; ut = ut.concat(r.data); if (r.data.length < 1000) return ut; } };
+  const w = hlada({ DB: { sb, fetchAll }, CompanyAttachments });
   return { w, uploads, lista };
 }
 const O = { id: 'T9', date: '2026-11-02', type: 'brunakerfi', customer: { nafn: 'Center Hótel', kennitala: '450905-1430' }, lines: [{ n: 'X', verd: 1, magn: 1 }] };

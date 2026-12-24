@@ -87,8 +87,9 @@
   var _felog = null, _felogTs = 0;
   async function felagsnofn(sb) {
     if (_felog && Date.now() - _felogTs < 300000) return _felog;
-    var r = await sb.from('customers_base').select('rekstrarfelag').not('rekstrarfelag', 'is', null).limit(3000);
-    var m = {}; ((r && r.data) || []).forEach(function (x) { if (x.rekstrarfelag) m[x.rekstrarfelag] = 1; });
+    // 24.12.2026: .limit(3000) fékk aldrei fleiri en 1000 raðir (þak PostgREST, án villu) — flett blaðsíðu fyrir blaðsíðu.
+    var l = await DB.fetchAll(function (fra, til) { return sb.from('customers_base').select('id,rekstrarfelag').not('rekstrarfelag', 'is', null).order('id').range(fra, til); });
+    var m = {}; (l || []).forEach(function (x) { if (x.rekstrarfelag) m[x.rekstrarfelag] = 1; });
     _felog = Object.keys(m); _felogTs = Date.now(); return _felog;
   }
 
