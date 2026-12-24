@@ -107,7 +107,7 @@ const dags = (t) => (t ? new Date(t).toISOString().slice(0, 10) : '—');
 
 // Slóðir sem agent-skrá getur vísað í. Aðeins raunverulegar kóðaslóðir —
 // ekki hvaða orð sem er sem inniheldur skástrik.
-const VISAR = /(js\/patches\/[0-9A-Za-z_\-.]+\.js|netlify\/functions\/[0-9A-Za-z_\-.]+\.(?:js|cjs)|js\/[0-9A-Za-z_\-.]+\.js|docs\/[0-9A-Za-z_\-.]+\.md|tools\/[0-9A-Za-z_\-.]+\.(?:cjs|js))/g;
+const VISAR = /(js\/patches\/[0-9A-Za-z_\-.]+\.js|netlify\/functions\/[0-9A-Za-z_\-.]+\.(?:js|cjs)|js\/[0-9A-Za-z_\-.]+\.js|docs\/[0-9A-Za-z_\-.]+\.md|tools\/[0-9A-Za-z_\-.]+\.(?:cjs|js)(?![0-9A-Za-z]))/g;   // (?!…): `x.json` er ekki dauður vísir í `x.js` (24.12.2026)
 
 // Systur-repóið. Agentarnir þjóna báðum öppunum og vísa réttilega í skrár
 // þar — `netlify/functions/company-mail.js` er í Brunahólfi, ekki hér.
