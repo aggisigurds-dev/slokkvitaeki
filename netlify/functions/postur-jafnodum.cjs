@@ -28,7 +28,7 @@ exports.handler = async (event) => {
     // Samstillt keyrsla (greining / handvirkt): bíður eftir vinnunni og skilar niðurstöðu MEÐ villum. Smá budget svo
     // það haldist innan tímamarka samstillts falls. Notað til að sjá nákvæmlega hvað brást (villur-fylkið).
     if (qs.keyra === 'sync') {
-      const r = await BG.vinna({ budget: Math.min(3, Number(qs.budget) || BG.NY_I_KEYRSLU) });
+      const r = await BG.keyra({ budget: Math.min(3, Number(qs.budget) || BG.NY_I_KEYRSLU) });
       return P.json(200, Object.assign({ ok: true, synced: true }, r));
     }
     // Handvirk keyrsla: ræsa bakgrunnsfallið (15 mín. þak þar) og skila strax — ekkert beðið eftir Sonnet.
