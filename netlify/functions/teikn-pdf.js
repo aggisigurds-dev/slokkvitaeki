@@ -80,8 +80,10 @@ export default async (req) => {
         const t0 = Date.now();
         try {
           const b = await saekjaMedThaki(target.href, lokar ? 4000 : 9000, { redirect: 'follow' });
-          if (b.status === 200 && b.body) { r = b; leid = 'beint'; break; }
-          stada = b.status; try { if (b.body) await b.body.cancel(); } catch (_) {}
+          // 24.12.2026: safnið svarar stundum 200 með VEFSÍÐU (lokunarsíðu) í stað blaðsins; hún fór áður út merkt sem PDF og opnaðist auð
+          const vefsida = /text\/html/i.test(b.headers.get('content-type') || '');
+          if (b.status === 200 && b.body && !vefsida) { r = b; leid = 'beint'; break; }
+          stada = vefsida && b.status === 200 ? 403 : b.status; try { if (b.body) await b.body.cancel(); } catch (_) {}
           if (b.status < 500) break;                       // 403/404 lagast ekki við endurtilraun
         } catch (_) { stada = 0; }
         if (Date.now() - t0 > 3000) break;                 // tímaþakið rann út — engin tími í aðra umferð
