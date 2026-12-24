@@ -114,6 +114,7 @@ exports.handler = async (event) => {
   if (!saleId) return json(400, { error: 'sale_id vantar' });
   if (!dry && !body.skyrsla_athugun) await DAGBOK.merkja('solur', saleId, event);
 
+  let tekid = false;   // tók ÞETTA kall frátektina? Aðeins þá má það losa hana (24.12.2026)
   try {
     const sale = await fetchSale(saleId);
     if (!sale) return json(404, { error: 'Sala fannst ekki: ' + saleId });
@@ -159,6 +160,11 @@ exports.handler = async (event) => {
     // 1) void = afturkölluð sala. Hún má aldrei rukkast — engin yfirskrift.
     if (String(sale.status || '') === 'void') {
       return json(409, { gate: 'void', error: 'Salan er void (afturkölluð) — void sala fer aldrei í kröfu. Endurvektu hana fyrst („gild") ef þetta er rangt.' });
+    }
+    // 1b) 0 kr sala: ekkert að rukka (24.12.2026, R-001360: 100% heildarafsláttur féll út og fullt verð fór í banka). Engin yfirskrift;
+    //     hvorki sending, drög né forskoðun. Kreditnótur og neikvæðar upphæðir fara óbreyttar framhjá.
+    if (ekkertAdRukka(sale)) {
+      return json(422, { gate: 'ekkert_ad_rukka', error: 'Ekkert að rukka: salan er 0 kr' + (num(sale.afslattur) > 0 ? ' eftir afslátt' : '') + '. Engin krafa var stofnuð. Sé upphæðin röng þarf að laga söluna fyrst.' });
     }
     // 2) Krafa án customer_base_id er órekjanleg á kúnna (15 slíkar fundust 13.08).
     if (!sale.customer_base_id && !body.force_no_base) {
@@ -411,6 +417,7 @@ exports.handler = async (event) => {
     // 3 mín (deyi fallið) og er losuð á öllum villuleiðum hér fyrir neðan. Engin yfirskrift — bíða og reyna aftur.
     const fratekt = await takaFra(sale.id);
     if (!fratekt.ok) return json(409, { gate: 'sending', error: fratekt.villa });
+    tekid = true;
 
     const token = await getAccessToken();
     // Payday requires customer to exist first — find by ssn or create.
@@ -509,7 +516,8 @@ exports.handler = async (event) => {
     // 21.09.2026 (úttekt): óvænt villa EFTIR frátekt (t.d. Payday-innskráning brást) má ekki skilja söluna eftir
     // „í sendingu" í 3 mín — þá fengi notandinn „þegar í sendingu" við næstu tilraun þótt ekkert hefði farið.
     // losaFratekt snertir aðeins krafa_sendir_at; hafi merkingin þegar tekist er dálkurinn hvort eð er null.
-    try { await losaFratekt(saleId); } catch (_) {}
+    // 24.12.2026: forskoðun (dry) sem féll losaði áður frátekt ANNARRAR sendingar á sömu sölu → tveir reikningar í Payday.
+    if (tekid) { try { await losaFratekt(saleId); } catch (_) {} }
     return json(500, { error: String(e.message || e) });
   }
 };
@@ -529,6 +537,11 @@ function greidslufrestDagar(...skilmalar) {
     return n >= 10 && n <= 90 ? n : 10;
   }
   return 10;
+}
+
+// 0 kr sala: BÆÐI samtals og upphæð án VSK eru 0. Kreditnóta er það aldrei, og beri annar hvor dálkurinn upphæð er salan ekki dæmd hér.
+function ekkertAdRukka(sale) {
+  return !sale.is_credit && Math.round(num(sale.samtals)) === 0 && Math.round(num(sale.upphaed_an_vsk)) === 0;
 }
 
 function buildPayload(sale, customer, opts) {
@@ -670,6 +683,8 @@ function buildPayload(sale, customer, opts) {
       let lineDiscountPct = 0;
       if (lineTotalEx > 0 && targetExVat > 0 && targetExVat < lineTotalEx - 0.5) {
         lineDiscountPct = Math.max(0, Math.min(100, (1 - targetExVat / lineTotalEx) * 100));
+      } else if (lineTotalEx > 0 && ekkertAdRukka(sale)) {
+        lineDiscountPct = 100;   // 0 kr sala: aldrei fullt línuverð. Hliðið ofar (ekkert_ad_rukka) stöðvar hana; þetta er varnaglinn.
       }
       return linur.map(l => mapLine(l, lineDiscountPct));
     })(),

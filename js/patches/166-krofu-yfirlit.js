@@ -2637,6 +2637,23 @@
     bar.querySelector('#_ky-bulk-send').addEventListener('click', () => sendSelectedQueue('send'));
   }
 
+  // Fjöldasending: hvaða völdu kröfur skila kúnnanum AÐEINS kröfu (ekkert netfang og rafrænu hafnað)? Forskoðun hjá payday-push, þrjár í einu,
+  // mest 15 s. Skilar texta í staðfestinguna, eða '' ef engin er. Svari athugunin ekki um allar er það sagt.
+  async function adeinsKrafaTexti(sel) {
+    const bid = sel.slice(), adeins = []; let svorud = 0, runnid = false;
+    const lina = async () => {
+      while (bid.length && !runnid) {
+        const s = bid.shift(), a = await synaAfhendingu(null, s);
+        if (a) svorud++;
+        if (a && a.adeinsKrafa) adeins.push(s);
+      }
+    };
+    await Promise.race([Promise.all([lina(), lina(), lina()]), new Promise(r => setTimeout(r, 15000)).then(() => { runnid = true; })]);
+    return (adeins.length ? '\n\nEkkert netfang og rafrænum reikningi hafnað: kúnninn fær aðeins kröfu (' + adeins.length + '):\n' +
+        adeins.map(s => '• ' + (s.num || '?') + ' ' + (s.customer_nafn || '')).join('\n') + '\nHættu við og sendu þær stakar til að velja netfang.' : '') +
+      (svorud < sel.length ? '\n\nEkki tókst að athuga afhendingu á ' + (sel.length - svorud) + ' af ' + sel.length + '.' : '');
+  }
+
   async function sendSelectedQueue(mode) {
     if (_state.sending) return;
     mode = mode === 'draft' ? 'draft' : 'send';
@@ -2659,12 +2676,24 @@
     const note = mode === 'draft'
       ? 'Aðeins DRÖG verða stofnuð í Payday — þú sendir þau handvirkt þaðan.'
       : 'Reikningar SENDAST sjálfkrafa (rafrænt ef kúnni tekur við því, annars í tölvupósti).';
-    if (!confirm((mode === 'draft' ? 'Stofna drög fyrir ' : 'Senda ') + sel.length + ' ' + (sel.length === 1 ? 'kröfu' : 'kröfur') + ' í Payday?\n\nEin og ein, ~6 sek á milli. ' + note)) return;
-    _state.sending = true; _state.stop = false;
     const bar = document.getElementById('ky-bulkbar');
+    let adeins = '';
+    if (mode !== 'draft') {
+      _state.sending = true;   // stikan stendur kyrr og tvísmellur gerir ekkert á meðan athugað er
+      const sendTakki = bar && bar.querySelector('#_ky-bulk-send');
+      if (sendTakki) { sendTakki.disabled = true; sendTakki.textContent = 'Athuga afhendingu…'; }
+      try { adeins = await adeinsKrafaTexti(sel); } catch (_) {}
+      _state.sending = false;
+      // Hak sem var tekið af (eða „Hreinsa“) á meðan athugað var má aldrei fara út: listinn er bundinn í `sel` áður en biðin hófst.
+      const nu = new Set(selectedSales().map(s => String(s.id)));
+      if (nu.size !== sel.length || sel.some(s => !nu.has(String(s.id)))) { updateBulkBar(); alert('Valið breyttist á meðan afhendingin var athuguð. Ekkert var sent. Ýttu aftur á „Senda“.'); return; }
+    }
+    if (!confirm((mode === 'draft' ? 'Stofna drög fyrir ' : 'Senda ') + sel.length + ' ' + (sel.length === 1 ? 'kröfu' : 'kröfur') + ' í Payday?\n\nEin og ein, ~6 sek á milli. ' + note + adeins)) { updateBulkBar(); return; }
+    _state.sending = true; _state.stop = false;
     const DELAY = 6000;
     const results = [];
     function renderProgress(done, statusText) {
+      const bar = document.getElementById('ky-bulkbar');   // sótt í hvert sinn: endurteiknist listinn er gamla stikan horfin og „Stöðva“ með
       if (!bar) return;
       const pct = Math.round((done / sel.length) * 100);
       bar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:100060;background:#0f172a;color:#fff;box-shadow:0 -8px 24px rgba(0,0,0,.28);padding:12px 18px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap';
@@ -3098,7 +3127,7 @@
         reportHtml = '<div style="margin:14px 0;padding:12px 14px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;font-size:13px;color:#64748b">📄 Engin ' + skNafn.toLowerCase() + ' fundin fyrir ' + esc(res.year) + ' — sending er samt leyfð.</div>';
       }
       wrap.innerHTML =
-        '<div style="background:#fff;border-radius:16px;padding:22px 24px;max-width:520px;width:100%;box-shadow:0 24px 60px rgba(0,0,0,.35)">' +
+        '<div style="background:#fff;border-radius:16px;padding:22px 24px;max-width:520px;width:100%;max-height:calc(100dvh - 40px);overflow-y:auto;box-shadow:0 24px 60px rgba(0,0,0,.35)">' +
           '<div style="font-size:17px;font-weight:800;color:#11141c;margin-bottom:4px">🏦 Senda kröfu í Payday</div>' +
           '<div style="font-size:13px;color:#334155">' + esc((sale && sale.num) || '') + ' · ' + esc((sale && sale.customer_nafn) || '') + ' · <b class="ky-num">' + fmtKr(sale && sale.samtals) + '</b></div>' +
           reportHtml +
@@ -3116,23 +3145,38 @@
       const done = (v) => { wrap.remove(); resolve(v); };
       wrap.addEventListener('click', e => { if (e.target === wrap) done(null); });
       wrap.querySelector('#_ky-send-cancel').addEventListener('click', () => done(null));
-      wrap.querySelector('#_ky-send-go').addEventListener('click', () => {
+      const go = wrap.querySelector('#_ky-send-go');
+      let afh = null;   // svar afhendingarathugunar (synaAfhendingu); null = ókomið
+      go.addEventListener('click', async () => {
+        // 24.12.2026: ýtt áður en svarið kom → beðið eftir því (mest 8 s). Fái kúnninn aðeins kröfu birtist viðvörunin og þarf að ýta aftur.
+        if (!afh) {
+          const texti = go.textContent;
+          go.disabled = true; go.textContent = 'Athuga afhendingu…';
+          await Promise.race([afhP, new Promise(r => setTimeout(r, 8000))]);
+          if (!wrap.isConnected) return;
+          go.disabled = !!(afh && afh.ekkertAdRukka); go.textContent = texti;
+          const nytt = afh; afh = afh || {};
+          if (nytt && (nytt.adeinsKrafa || nytt.ekkertAdRukka)) return;
+        }
         const cb = wrap.querySelector('#_ky-send-attach');
         // Varanetfangið fer AÐEINS með ef notandinn hakaði sjálfur við það (ágiskun, aldrei sjálfgefið).
         const tOk = wrap.querySelector('#_ky-send-tillaga-ok');
         const tIn = wrap.querySelector('#_ky-send-tillaga');
-        const tNf = (tOk && tOk.checked && tIn) ? String(tIn.value || '').trim() : '';
+        const annar = wrap.querySelector('._ky-nf-val:checked');   // netfang af öðrum stað sömu kennitölu, hakað af notanda
+        const tNf = annar ? annar.value : (tOk && tOk.checked && tIn) ? String(tIn.value || '').trim() : '';
+        const gilt = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(tNf);
+        if (tOk && tOk.checked && !annar && !gilt) { tIn.focus(); tIn.style.borderColor = '#b91c1c'; return; }   // hakað en ógilt: áður fór krafan þegjandi án netfangs
         done({
           attach: cb ? !!cb.checked : true,
           path: (res.att && res.att.path) || (res.doc && res.doc.storage_path) || null,
-          email_override: /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(tNf) ? tNf : null,
+          email_override: gilt ? tNf : null,
           force_skyrsla: !!(wrap.querySelector('#_ky-sk-samt') && wrap.querySelector('#_ky-sk-samt').checked),   // aðeins hak notandans
         });
       });
       const ob = wrap.querySelector('#_ky-send-open');
       if (ob) ob.addEventListener('click', () => { openSkyrsla(res).catch(e => alert('Villa: ' + (e.message || e))); });
       if (sale && sale.id) synaLeidrettingu(wrap.querySelector('#_ky-send-leidr'), wrap.querySelector('#_ky-send-go'), sale);
-      if (sale && sale.id) synaAfhendingu(wrap.querySelector('#_ky-send-afh'), sale);
+      const afhP = (sale && sale.id ? synaAfhendingu(wrap.querySelector('#_ky-send-afh'), sale) : Promise.resolve(null)).then(a => { afh = a || {}; if (afh.ekkertAdRukka) { go.dataset.nullkr = '1'; go.disabled = true; } });
       if (sale && sale.id) synaReikning(wrap.querySelector('#_ky-send-reikn'), sale);
       if (sale && sale.id && (sale.source === 'uttekt' || sale.source === 'vinnublad')) synaSkyrslu(wrap.querySelector('#_ky-send-skyrsla'), sale);
     });
@@ -3151,7 +3195,7 @@
       box.innerHTML = '<div class="_ky-leidr-las" style="margin:0 0 12px;padding:11px 14px;background:#fef2f2;border:1px solid #fecaca;border-radius:10px;font-size:12.5px;color:#991b1b;line-height:1.45">🔒 <b>' + esc(d.texti) + '</b></div>';
       return;
     }
-    takki.disabled = false;
+    takki.disabled = takki.dataset.nullkr === '1';   // 0 kr lásinn stendur þótt þetta svar komi á eftir
     if (d) box.innerHTML = '<div class="_ky-leidr-ok" style="margin:0 0 12px;padding:9px 12px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;font-size:12.5px;color:#14532d">✓ ' + esc(d.num) + ' er kreditfærður — nýi reikningurinn má fara.' +
       (d.greiddur ? ' <b>⚠ ' + esc(d.num) + ' er þegar greiddur: endurgreiðsla eða inneign er þín ákvörðun.</b>' : '') + '</div>';
   }
@@ -3258,29 +3302,48 @@
   // afhendist: (a) kt sem hefur hafnað rafrænum reikningi → XML sleppt, sagt fyrirfram; (b) ekkert netfang → viðvörun
   // og, sé lén kúnnans þekkt, TILLAGA bokhald@<lén> merkt sem ágiskun. Hakið er AF sjálfgefið; ekkert er notað nema
   // notandinn haki við. Bilun í athuguninni breytir engu — glugginn virkar þá eins og áður.
+  // 24.12.2026 (úttekt: 13 ógreiddar kröfur höfðu farið á kúnna sem fékk hvorki rafrænan reikning né póst): eigi (a) og (b) BÆÐI við segir ein
+  // viðvörun það berum orðum og netföng af öðrum stöðum sömu kennitölu bjóðast sem óhökuð tillaga. Án `box` (fjöldasending) aðeins svarið.
+  // Skilar { adeinsKrafa, ekkertAdRukka } eða null ef athugunin svaraði ekki. force_duplicate á aðeins við dry: tvítakaspurningin kemur við sendingu.
   async function synaAfhendingu(box, sale) {
-    if (!box) return;
     let j = null;
     try {
       const r = await fetch('/api/payday-push', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sale_id: sale.id, dry: true, attach_report: false }),
+        body: JSON.stringify({ sale_id: sale.id, dry: true, attach_report: false, force_duplicate: true }),
       });
       j = await r.json().catch(() => null);
-      if (!r.ok || !j || !j.ok) return;
-    } catch (_) { return; }
-    if (!box.isConnected) return;
+      if (j && j.gate === 'ekkert_ad_rukka') {
+        if (box && box.isConnected) box.innerHTML = '<div class="_ky-afh-null" style="margin:0 0 10px;padding:10px 12px;background:#fef2f2;border:1px solid #fecaca;border-radius:10px;font-size:12.5px;color:#7f1d1d">' + esc(j.error) + '</div>';
+        return { adeinsKrafa: false, ekkertAdRukka: true };
+      }
+      if (!r.ok || !j || !j.ok) return null;
+    } catch (_) { return null; }
+    const svar = { adeinsKrafa: !!(j.rafraent_sleppt && !j.has_email), ekkertAdRukka: false };
+    if (!box) return svar;
+    const annars = j.has_email ? [] : await netfongAnnarraStada((j.payload && j.payload.customer && j.payload.customer.ssn) || sale.customer_kt, sale.customer_id);
+    if (!box.isConnected) return svar;
     const dags = x => { const d = String(x || '').slice(0, 10).split('-'); return d.length === 3 ? d[2] + '.' + d[1] + '.' + d[0] : ''; };
     let h = '';
-    if (j.rafraent_sleppt) {
+    if (j.rafraent_sleppt && j.has_email) {
       h += '<div class="_ky-afh-rafr" style="margin:0 0 10px;padding:10px 12px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;font-size:12.5px;color:#1e3a8a">' +
         '⚡ <b>Rafrænt sleppt</b> — Payday hafnaði rafrænum reikningi fyrir þessa kennitölu' +
         (j.rafraent_sleppt.hafnad_fyrst ? ' (fyrst ' + esc(dags(j.rafraent_sleppt.hafnad_fyrst)) + ')' : '') +
-        '. Krafan fer í banka' + (j.has_email ? ' og reikningurinn í tölvupósti.' : '.') + '</div>';
+        '. Krafan fer í banka og reikningurinn í tölvupósti.</div>';
     }
     if (!j.has_email) {
-      h += '<div class="_ky-afh-netfang" style="margin:0 0 10px;padding:10px 12px;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;font-size:12.5px;color:#78350f">' +
-        '✉ <b>Ekkert netfang skráð</b> — reikningurinn og skýrslan berast kúnnanum ekki' + (j.rafraent_sleppt ? '' : ' nema hann taki við rafrænum reikningi') + '; aðeins krafa í banka.';
+      h += svar.adeinsKrafa
+        ? '<div class="_ky-afh-netfang _ky-afh-adeins" style="margin:0 0 10px;padding:11px 14px;background:#fef2f2;border:1px solid #f87171;border-radius:10px;font-size:12.5px;line-height:1.45;color:#7f1d1d">' +
+          '<b style="font-size:13.5px">Ekkert netfang og rafrænum reikningi hafnað: kúnninn fær aðeins kröfu.</b><br>' +
+          'Reikningurinn og skýrslan berast honum ekki.' + (j.rafraent_sleppt.hafnad_fyrst ? ' Payday hafnaði rafrænum reikningi fyrst ' + esc(dags(j.rafraent_sleppt.hafnad_fyrst)) + '.' : '')
+        : '<div class="_ky-afh-netfang" style="margin:0 0 10px;padding:10px 12px;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;font-size:12.5px;color:#78350f">' +
+          '✉ <b>Ekkert netfang skráð</b> — reikningurinn og skýrslan berast kúnnanum ekki nema hann taki við rafrænum reikningi; aðeins krafa í banka.';
+      if (annars.length) {
+        h += '<div style="margin-top:8px;font-weight:700">Netfang á öðrum stað með sömu kennitölu (hakaðu við til að senda reikninginn þangað):</div>' +
+          annars.map(a => '<label style="display:flex;align-items:center;gap:9px;min-height:44px;cursor:pointer">' +
+            '<input type="checkbox" class="_ky-nf-val" value="' + esc(a.netfang) + '" style="width:18px;height:18px;cursor:pointer;flex-shrink:0">' +
+            '<span style="overflow-wrap:anywhere"><b>' + esc(a.netfang) + '</b><br>' + esc(a.stadur) + '</span></label>').join('');
+      }
       const t = j.netfang_tillaga;
       if (t && t.netfang) {
         h += '<div style="margin-top:8px;display:flex;flex-direction:column;gap:6px">' +
@@ -3294,6 +3357,33 @@
       h += '</div>';
     }
     box.innerHTML = h;
+    // Eitt netfang í einu: ný hökun tekur hina af. Ekkert er hakað fyrr en notandinn gerir það.
+    const hok = Array.from(box.querySelectorAll('._ky-nf-val, #_ky-send-tillaga-ok'));
+    hok.forEach(c => c.addEventListener('change', () => { if (c.checked) hok.forEach(x => { if (x !== c) x.checked = false; }); }));
+    return svar;
+  }
+
+  // Netföng af ÖÐRUM stöðum sömu kennitölu (fyrirtaeki), mest fjögur. Aðeins lestur og aðeins sýnt sem tillaga. Göngukúnna-kennitalan og okkar
+  // eigin netföng koma aldrei. Bili lesturinn er engin tillaga sýnd og viðvörunin stendur ein.
+  async function netfongAnnarraStada(ktHra, stadurId) {
+    const SB = getSB(), kt = String(ktHra || '').replace(/\D/g, '');
+    if (!SB || kt.length !== 10 || kt === '9999999999') return [];
+    try {
+      const r = await SB.from('fyrirtaeki').select('id,nafn,heimilisfang,netfang').or('kennitala.eq.' + kt + ',kennitala.eq.' + kt.slice(0, 6) + '-' + kt.slice(6))
+        .is('deleted_at', null).not('netfang', 'is', null).order('id').limit(40);
+      if (r.error) return [];
+      const ut = [], sed = new Set();
+      (r.data || []).forEach(f => {
+        if (stadurId != null && String(f.id) === String(stadurId)) return;
+        String(f.netfang || '').split(/[,;\s]+/).forEach(n => {
+          const lykill = n.toLowerCase();
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(n) || /@(?:eldklar|brunaholf)\./.test(lykill) || sed.has(lykill)) return;
+          sed.add(lykill);
+          ut.push({ netfang: n, stadur: [f.nafn, f.heimilisfang].filter(Boolean).join(', ') });
+        });
+      });
+      return ut.slice(0, 4);
+    } catch (_) { return []; }
   }
 
   // ── 📱 Sími — same company cards as Skjár / Brunahólf (not 2-col tiles) ──
