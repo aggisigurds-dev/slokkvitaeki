@@ -413,3 +413,28 @@ test('galli 2: handskrifaður texti — geymdur með skýrslunni, tekinn úr fyr
   // ovist-athugunin kemur Á EFTIR „þegar til"-skilyrðinu — venjuleg opnun eldri skýrslu á skrifstofuvél breytist ekki
   assert.ok(k.indexOf("if (ctx && ctx.textiUppruni === 'ovist')") > k.indexOf('if (auto && !_vb && !_ny) {'));
 });
+// Netvörður 24.12.2026: tilvikin sem sluppu fram hjá verði og prófum (3c, 3e, 3f, 3g, 1n, 1o, 2e, 2h).
+test('NV payday-push: valið á skýrslu ársins — stöðvun stendur, viðbót, kt ein og sér, staður, tvítök, dálkar', async () => {
+  const { bua } = require('./_fake-postgrest.cjs');
+  const rod = (id, kt, nafn, o) => Object.assign({ id, fyrirtaeki_id: 9, year: +ar, doc_type: 'uttektarskyrsla', is_duplicate: false, doc_date: null, skodun_ar_man: null, storage_path: 'samningar/x/' + id + '_x.pdf',
+    notes: nafn + ' - Gervigata 1 - ' + kt + ' - ' + ar + ' - úttektarskýrsla - #9.pdf', created_at: ar + '-0' + id + '-01T10:00:00+00:00' }, o || {});
+  const ath = async (docs, s) => (await keyra({ sala: sala(s), vidhengi: [], grunnur: bua({ customer_documents: docs, document_pairs: [] }) }, { skyrsla_athugun: true })).j.skyrsla;
+  // 3c: allar skýrslur ársins rangar → sendingin er stöðvuð, ekki send án skýrslu
+  const r = await ath([rod(1, KT_A, 'Gamla félagið'), rod(2, KT_A, 'Gamla félagið')]);
+  assert.strictEqual(r.stodvar, true); assert.ok(r.path);
+  // 3f/3g: misfella sem stöðvar ekki (aðeins kt önnur, nafnið stemmir) fellir ekki nýrri skýrslu
+  assert.match((await ath([rod(1, KT_B, 'Nýja félagið ehf'), rod(2, KT_A, 'Nýja félagið ehf')])).path, /\/2_x\.pdf$/);
+  // 3e: viðbót — skýrsla eldri en viðbótin víkur þótt reglan setji hana fremst
+  const t0 = Date.now(), v = { krafa_note: 'Viðbótarúttekt við R-900000', created_at: new Date(t0).toISOString() };
+  const ny = rod(1, KT_B, 'Nýja félagið ehf', { storage_path: 'samningar/x/' + (t0 + 60000) + '_ny.pdf' }), eldri = rod(2, KT_B, 'Nýja félagið ehf', { storage_path: 'samningar/x/' + (t0 - 864e5) + '_eldri.pdf' });
+  assert.match((await ath([ny, eldri], v)).path, /_ny\.pdf$/);
+  // 1n/1o: varaleið kerfanna — annar staður og tvítak koma aldrei til greina
+  for (const teg of ['brunakerfi', 'slokkvikerfi']) {
+    const k = await keyra({ sala: sala({ source: teg, num: 'R-900001' }), vidhengi: [], grunnur: bua({ customer_documents: [rod(1, KT_B, 'x', { doc_type: teg }), rod(2, KT_B, 'x', { doc_type: teg, fyrirtaeki_id: 10 }), rod(3, KT_B, 'x', { doc_type: teg, is_duplicate: true })], document_pairs: [] }) }, { dry: true });
+    assert.ok(k.nidurhal.length && k.nidurhal.every((u) => u.endsWith('/x/1_x.pdf')), teg + ': ' + k.nidurhal.join(' | '));
+  }
+  // 2e–2h: gervið hunsar select, svo dálkarnir sem reglan les eru festir í textanum (báðar leitir payday-push og 166)
+  const pp = fs.readFileSync(path.join(__dirname, '..', 'netlify/functions/payday-push.cjs'), 'utf8'), k166 = fs.readFileSync(path.join(__dirname, '..', 'js/patches/166-krofu-yfirlit.js'), 'utf8');
+  assert.strictEqual((pp.match(/select=id,storage_path,(?:notes|drive_file_id),year,doc_date,skodun_ar_man,created_at&order=id/g) || []).length, 2);
+  assert.match(k166, /\.select\('id,[^']*year,[^']*storage_path,doc_date,skodun_ar_man,created_at,/);
+});
