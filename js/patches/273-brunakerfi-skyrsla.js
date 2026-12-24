@@ -1952,15 +1952,24 @@
 
   async function saveDraft() {
     const sb = SB(); if (!sb) throw new Error('engin gagnabankatenging');
-    const rec = { fyrirtaeki_id: S.co.id, year: yearOf(), uttekt_nr: S.data.meta.nr || null,
-      status: S.status || 'draft', data: S.data, updated_at: new Date().toISOString() };
-    if (S.id) {
-      const r = await sb.from('brunakerfi_skyrslur').update(rec).eq('id', S.id);
+    const s = S, ar = yearOf();   // skýrslan sem er vistuð, þótt annarri sé flett upp á meðan beðið er
+    if (!s.data.meta.nr) {        // númerið fékkst ekki við opnun (netlaus kjallari): sótt nú, og sést í reitnum
+      const nr = await nextNr();
+      if (nr && !s.data.meta.nr) {
+        s.data.meta.nr = nr;
+        const reitur = S === s && document.querySelector('#_bks-overlay [data-k="meta.nr"]');
+        if (reitur && !reitur.value) reitur.value = nr;
+      }
+    }
+    const rec = { fyrirtaeki_id: s.co.id, year: ar, uttekt_nr: s.data.meta.nr || null,
+      status: s.status || 'draft', data: s.data, updated_at: new Date().toISOString() };
+    if (s.id) {
+      const r = await sb.from('brunakerfi_skyrslur').update(rec).eq('id', s.id);
       if (r.error) throw r.error;
     } else {
       const r = await sb.from('brunakerfi_skyrslur').insert(rec).select('id').single();
       if (r.error) throw r.error;
-      S.id = r.data.id;
+      s.id = r.data.id;
     }
     _dirty = false; _reports = null;
     try { localStorage.removeItem('bks_mirror'); } catch (_) {}
@@ -2074,15 +2083,17 @@
   // ── opnun ───────────────────────────────────────────────────────────────────
   // 23.12.2026 (Center Hótel Plaza): númerið var 1 + FJÖLDI raða í allri töflunni. Eyðing draga (eða röð frá öðru ári) fækkaði röðunum og
   // næsta skýrsla fékk númer sem var þegar í notkun — 26-0023 er nú á tveimur skýrslum (Hlíðasmári 17 og Plaza), 26-0003 á tveimur. Nú: hæsta
-  // númer ÁRSINS + 1, svo númer eru aldrei endurnotuð þótt röð sé eytt. Ekki hægt að lesa töfluna → áður sama varaleið (tilviljanakennd).
+  // númer ÁRSINS + 1, svo númer eru aldrei endurnotuð þótt röð sé eytt.
+  // 24.12.2026: sé ekki hægt að lesa töfluna fær skýrslan EKKERT númer í bili. Áður kom það úr klukkunni (26-9xxx) og hefði orðið „hæsta númer" ársins.
   async function nextNr() {
     const yy = String(new Date().getFullYear()).slice(-2);
     try {
-      const r = await SB().from('brunakerfi_skyrslur').select('uttekt_nr').like('uttekt_nr', yy + '-%').order('uttekt_nr', { ascending: false }).limit(1);
-      if (r && r.error) throw r.error;
-      const haest = r && r.data && r.data[0] ? parseInt(String(r.data[0].uttekt_nr).split('-')[1], 10) : 0;
-      return yy + '-' + String((isNaN(haest) ? 0 : haest) + 1).padStart(4, '0');
-    } catch (_) { return yy + '-' + String(Date.now()).slice(-4); }
+      const r = await SB().from('brunakerfi_skyrslur').select('uttekt_nr').like('uttekt_nr', yy + '-%').order('uttekt_nr', { ascending: false }).limit(1000);
+      if (!r || r.error) throw (r && r.error) || new Error('ekkert svar');
+      // Númerið má slá inn í höndunum: aðeins sniðið ÁÁ-NNNN telur, svo „26-A" endurræsir ekki röðina.
+      const haest = (r.data || []).reduce((h, x) => { const m = /^\d{2}-(\d{4})$/.exec(String(x.uttekt_nr || '')); return m ? Math.max(h, +m[1]) : h; }, 0);
+      return yy + '-' + String(haest + 1).padStart(4, '0');
+    } catch (e) { console.warn('[brunakerfi] næsta númer fékkst ekki', e); return ''; }   // ekkert númer enn; saveDraft reynir aftur
   }
   async function fetchCo(coId) {
     const sb = SB(); if (!sb) return null;
@@ -2133,7 +2144,7 @@
     const nr = await nextNr();
     const data = blank(co, nr);
     const m = String(data.meta.dags || '').match(/^(\d{4})/);
-    const r = await sb.from('brunakerfi_skyrslur').insert({ fyrirtaeki_id: co.id, year: m ? +m[1] : ar, uttekt_nr: nr, status: 'draft', data, updated_at: new Date().toISOString() }).select('id').single();
+    const r = await sb.from('brunakerfi_skyrslur').insert({ fyrirtaeki_id: co.id, year: m ? +m[1] : ar, uttekt_nr: nr || null, status: 'draft', data, updated_at: new Date().toISOString() }).select('id').single();
     if (r.error) throw r.error;
     _reports = null;
     return { id: r.data.id, nytt: true };

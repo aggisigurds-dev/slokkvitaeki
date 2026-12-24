@@ -19,18 +19,18 @@ function nextNrMed(raedir, opts) {
       select: () => ({
         like: (_d, mynstur) => ({
           order: (_d2, o) => ({
-            limit: async () => {
+            limit: async (hamark) => {
               if (opts.villa) return { data: null, error: { message: 'permission denied' } };
               const re = new RegExp('^' + mynstur.replace('%', '.*') + '$');
               const l = raedir.filter(x => re.test(x)).sort(); if (o && o.ascending === false) l.reverse();
-              return { data: l.slice(0, 1).map(x => ({ uttekt_nr: x })), error: null };
+              return { data: l.slice(0, hamark).map(x => ({ uttekt_nr: x })), error: null };
             }
           })
         })
       })
     })
   });
-  const kassi = { SB: sb, Date: opts.Date || Date, String, parseInt, isNaN };
+  const kassi = { SB: sb, Date: opts.Date || Date, String, Math, Error, console: { warn() {} } };
   vm.runInNewContext(fall + '\nthis.f = nextNr;', kassi);
   return kassi.f();
 }
@@ -56,9 +56,48 @@ test('tóm tafla eða engin röð ársins → 0001; röð frá öðru ári telur
   assert.strictEqual(await nextNrMed(['01-0099', '99-0500']), ar + '-0001');
 });
 
-test('villa við lestur → varaleið (ekki hrun, rétt ársforskeyti)', async () => {
-  const nr = await nextNrMed([ar + '-0007'], { villa: true });
-  assert.match(nr, new RegExp('^' + ar + '-\\d{1,4}$'));
+test('villa við lestur → ekkert númer, aldrei skáldað númer sem yrði hæsta númer ársins', async () => {
+  assert.strictEqual(await nextNrMed([ar + '-0007'], { villa: true }), '');
+  assert.ok(!/Date\.now\(\)/.test(fall), 'ekkert númer úr klukkunni');
+});
+
+test('handslegið númer í öðru sniði endurræsir ekki röðina', async () => {
+  assert.strictEqual(await nextNrMed([ar + '-A', ar + '-23', ar + '-0023', ar + '-0009']), ar + '-0024');
+});
+
+// saveDraft úr patch-skránni, keyrt gegn hermdri töflu
+async function vista(meta, nr, id) {
+  const u = k.indexOf('  async function saveDraft()');
+  const f = k.slice(u, k.indexOf('  async function finalize(', u));
+  const skrif = [], reitur = { value: '' };
+  const sb = { from: () => ({
+    insert: (r) => { skrif.push(['insert', JSON.parse(JSON.stringify(r))]); return { select: () => ({ single: async () => ({ data: { id: 'ny' }, error: null }) }) }; },
+    update: (r) => { skrif.push(['update', JSON.parse(JSON.stringify(r))]); return { eq: async () => ({ error: null }) }; },
+  }) };
+  const S = { id: id || null, co: { id: 7 }, status: 'draft', data: { meta } };
+  const kassi = { S, SB: () => sb, yearOf: () => 2026, nextNr: async () => { kassi.sott++; return nr; }, sott: 0, _dirty: true, _reports: 1,
+    document: { querySelector: () => reitur }, localStorage: { removeItem() {} }, Date, Error };
+  vm.runInNewContext(f + '\nthis.f = saveDraft;', kassi);
+  await kassi.f();
+  return { skrif, S, reitur, sott: kassi.sott };
+}
+
+test('vistun: vanti númer er það sótt og fer í röðina, gögnin og reitinn', async () => {
+  const r = await vista({ nr: '' }, '26-0024');
+  assert.strictEqual(r.skrif[0][1].uttekt_nr, '26-0024');
+  assert.strictEqual(r.skrif[0][1].data.meta.nr, '26-0024');
+  assert.strictEqual(r.reitur.value, '26-0024');
+  assert.strictEqual(r.S.id, 'ny');
+});
+
+test('vistun: númer sem er til stendur óbreytt og ekkert er sótt', async () => {
+  const r = await vista({ nr: '26-0005' }, '26-0024', 'gamalt');
+  assert.deepStrictEqual([r.skrif[0][0], r.skrif[0][1].uttekt_nr, r.sott], ['update', '26-0005', 0]);
+});
+
+test('vistun: fáist númerið ekki vistast skýrslan samt, án númers', async () => {
+  const r = await vista({ nr: '' }, '');
+  assert.strictEqual(r.skrif[0][1].uttekt_nr, null);
 });
 
 test('273: nextNr les EKKI lengur fjölda raða (count) til að búa til númer', () => {
