@@ -115,6 +115,7 @@ exports.handler = async (event) => {
   if (!dry && !body.skyrsla_athugun) await DAGBOK.merkja('solur', saleId, event);
 
   let tekid = false;   // tók ÞETTA kall frátektina? Aðeins þá má það losa hana (24.12.2026)
+  let ovist = false;   // gæti krafan þegar verið til í Payday? Þá er frátektin EKKI losuð fyrr en búið er að gá (24.12.2026)
   try {
     const sale = await fetchSale(saleId);
     if (!sale) return json(404, { error: 'Sala fannst ekki: ' + saleId });
@@ -419,17 +420,39 @@ exports.handler = async (event) => {
     if (!fratekt.ok) return json(409, { gate: 'sending', error: fratekt.villa });
     tekid = true;
 
+    // 24.12.2026: ÓVISS SENDING. Slitni tengingin, svari Payday 5xx eða deyi fallið í miðju kafi getur reikningurinn samt orðið til,
+    // og næsti smellur stofnaði þá annan. Frátektin stendur því eftir óvissa sendingu, og standi gömul frátekt á sölunni er fyrst gáð
+    // í Payday að R-númeri hennar (reference): finnist reikningurinn er salan merkt send, annars er sent. Náist ekki að gá fer ekkert.
+    ovist = !!sale.krafa_sendir_at;
     const token = await getAccessToken();
+    let created = null, fellBackToNonElectronic = false, xmlVilla = '', varIPayday = false;
+    if (ovist) {
+      created = await finnaIPayday(token, sale);
+      varIPayday = !!created;
+      ovist = false;
+    }
+    const stofna = async () => {
+      try { return await createInvoice(token, payload, attachment); }
+      catch (e) {
+        if (!e.ovist) throw e;
+        ovist = true;
+        const til = await finnaIPayday(token, sale).catch(() => null);
+        if (!til) throw e;
+        ovist = false; varIPayday = true;
+        return til;
+      }
+    };
+    const ovistSvar = (villa) => json(502, { gate: 'ovist', error: 'Óvíst hvort krafan fór: Payday svaraði ekki rétt (' + String(villa).slice(0, 200) + '). Reyndu aftur eftir 3 mínútur. Kerfið gáir þá fyrst í Payday og sendir ekki aftur sé hún þegar komin.' });
     // Payday requires customer to exist first — find by ssn or create.
-    const custResult = await findOrCreateCustomer(token, payload.customer);
+    const custResult = created ? {} : await findOrCreateCustomer(token, payload.customer);
     const customerId = custResult.customerId;
     // Payday wants customer object with guid id (docs verified 2026-06-30).
-    payload.customer = { id: customerId };
-    let created, fellBackToNonElectronic = false, xmlVilla = '';
+    if (!created) payload.customer = { id: customerId };
     try {
-      created = await createInvoice(token, payload, attachment);
+      if (!created) created = await stofna();
     } catch (invErr) {
       const msg = String(invErr.message || invErr);
+      if (ovist) return ovistSvar(msg);
       // Kúnni tekur EKKI við rafrænum reikningum (Payday 400) → reyna aftur án
       // rafræns svo reikningurinn lendi samt í Payday (senda frekar í tölvupósti
       // ef netfang er til). Þetta lagar „Customer does not accept electronic invoices".
@@ -447,9 +470,10 @@ exports.handler = async (event) => {
         // 17.11.2026 (lota 9): muna höfnunina á kennitöluna svo næsta sending sleppi XML (ekkert nýtt mál þá).
         if (/does not accept/i.test(msg)) await munaRafraentHafnad(ktSolu, sale.id, msg);
         try {
-          created = await createInvoice(token, payload, attachment);
+          created = await stofna();
         } catch (invErr2) {
           const msg2 = String(invErr2.message || invErr2);
+          if (ovist) return ovistSvar(msg2);
           const bord_mal_id = await skraXmlHofnun(event, sale, msg,
             'endurtilraun án XML mistókst líka — salan er EKKI merkt send; athugaðu í Payday hvort reikningur varð samt til. Payday (án XML): ' + msg2.slice(0, 400),
             { created: null, fyrirtaeki_id: _siteTrusted ? site.id : null });
@@ -499,7 +523,7 @@ exports.handler = async (event) => {
     }
 
     return json(200, {
-      ok: true, mode, fellBackToNonElectronic, payload, created, customerId,
+      ok: true, mode, fellBackToNonElectronic, payload, created, customerId, var_i_payday: varIPayday,
       xml_villa: fellBackToNonElectronic ? xmlVilla.slice(0, 500) : null,
       bord_mal_id,
       bord_sleppt,
@@ -517,7 +541,7 @@ exports.handler = async (event) => {
     // „í sendingu" í 3 mín — þá fengi notandinn „þegar í sendingu" við næstu tilraun þótt ekkert hefði farið.
     // losaFratekt snertir aðeins krafa_sendir_at; hafi merkingin þegar tekist er dálkurinn hvort eð er null.
     // 24.12.2026: forskoðun (dry) sem féll losaði áður frátekt ANNARRAR sendingar á sömu sölu → tveir reikningar í Payday.
-    if (tekid) { try { await losaFratekt(saleId); } catch (_) {} }
+    if (tekid && !ovist) { try { await losaFratekt(saleId); } catch (_) {} }
     return json(500, { error: String(e.message || e) });
   }
 };
@@ -1112,33 +1136,59 @@ async function cancelInvoice(token, invoiceId) {
   return { method: 'PUT', steps, data: inv.data };
 }
 
-async function createInvoice(token, payload, attachment) {
-  let r;
-  if (attachment && attachment.bytes) {
-    // Multipart: Payday "Create invoice with attachment" — field `data` holds
-    // the invoice JSON, `attachment1` the PDF. fetch sets the multipart
-    // Content-Type + boundary itself (do NOT set it manually).
-    const fd = new FormData();
-    fd.append('data', JSON.stringify(payload));
-    fd.append('attachment1', new Blob([attachment.bytes], { type: 'application/pdf' }), attachment.name || 'skyrsla.pdf');
-    r = await fetch(API_BASE + INVOICES_PATH, {
-      method: 'POST',
+// Reikningur í Payday sem ber R-númer sölunnar (reference), stofnaður síðan tveimur dögum fyrir fyrri tilraun; ógiltur og kredit telst ekki.
+// Mælt 24.12.2026: allir 221 reikningar frá október bera R-númerið. Kastar náist listinn ekki heill: „fannst ekki" má aldrei þýða „náði ekki að gá".
+async function finnaIPayday(token, sale) {
+  if (!sale.num) throw new Error('Salan ber ekkert númer, svo ekki er hægt að gá í Payday hvort krafan sé þegar til');
+  const fra = new Date(Date.parse(sale.krafa_sendir_at || '') || Date.now());
+  fra.setUTCDate(fra.getUTCDate() - 2);
+  for (let page = 1; page <= 20; page++) {
+    const r = await fetch(API_BASE + INVOICES_PATH + '?' + new URLSearchParams({ perpage: '100', page: String(page), dateFrom: fra.toISOString().slice(0, 10) }), {
       headers: { Accept: 'application/json', Authorization: `Bearer ${token}`, 'Api-Version': API_VERSION },
-      body: fd,
     });
-  } else {
-    r = await fetch(API_BASE + INVOICES_PATH, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json', Accept: 'application/json',
-        Authorization: `Bearer ${token}`, 'Api-Version': API_VERSION,
-      },
-      body: JSON.stringify(payload),
-    });
+    const d = r.ok ? await r.json().catch(() => null) : null;
+    const listi = Array.isArray(d) ? d : d && (d.data || d.items || d.invoices);
+    if (!Array.isArray(listi)) throw new Error('Náði ekki að gá í Payday hvort krafan sé þegar til (' + r.status + '). Ekkert var sent. Reyndu aftur eftir 3 mínútur');
+    const til = listi.find((x) => x && String(x.reference || '').trim() === String(sale.num) && !/^(cancel|credit)/i.test(String(x.status || '')));
+    if (til) return til;
+    if (listi.length < 100) return null;
   }
-  const txt = await r.text();
+  throw new Error('Náði ekki að fara yfir allan reikningalistann í Payday. Ekkert var sent');
+}
+
+async function createInvoice(token, payload, attachment) {
+  // ovist = svarið segir ekki hvort reikningurinn varð til: tengingin slitnaði, 408 eða 5xx. Önnur 4xx er skýr höfnun.
+  const ovissVilla = (texti) => Object.assign(new Error(texti), { ovist: true });
+  let r, txt;
+  try {
+    if (attachment && attachment.bytes) {
+      // Multipart: Payday "Create invoice with attachment" — field `data` holds
+      // the invoice JSON, `attachment1` the PDF. fetch sets the multipart
+      // Content-Type + boundary itself (do NOT set it manually).
+      const fd = new FormData();
+      fd.append('data', JSON.stringify(payload));
+      fd.append('attachment1', new Blob([attachment.bytes], { type: 'application/pdf' }), attachment.name || 'skyrsla.pdf');
+      r = await fetch(API_BASE + INVOICES_PATH, {
+        method: 'POST',
+        headers: { Accept: 'application/json', Authorization: `Bearer ${token}`, 'Api-Version': API_VERSION },
+        body: fd,
+      });
+    } else {
+      r = await fetch(API_BASE + INVOICES_PATH, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json', Accept: 'application/json',
+          Authorization: `Bearer ${token}`, 'Api-Version': API_VERSION,
+        },
+        body: JSON.stringify(payload),
+      });
+    }
+    txt = await r.text();
+  } catch (e) { throw ovissVilla('tengingin slitnaði: ' + String((e && e.message) || e)); }
   let data; try { data = JSON.parse(txt); } catch(_) { data = { raw: txt }; }
-  if (!r.ok) throw new Error(`Payday invoice ${r.status}: ${txt.slice(0,500)}`);
+  const villa = `Payday invoice ${r.status}: ${txt.slice(0,500)}`;
+  if (r.status >= 500 || r.status === 408) throw ovissVilla(villa);
+  if (!r.ok) throw new Error(villa);
   return data;
 }
 
