@@ -116,6 +116,8 @@ function net(st) {
     if (url.includes('/rest/v1/solur') && m === 'PATCH') return svar(200, [{ id: st.sala.id }]);
     if (url.includes('/rest/v1/solur')) return svar(200, []);
     if (url.includes('/rest/v1/app_settings')) return svar(200, [{ settings: { company_attachments: { 9: st.vidhengi } } }]);
+    if (url.includes('/rest/v1/document_pairs') && st.porVilla) return svar(500, 'niðri');
+    if (url.includes('/rest/v1/document_pairs') && st.grunnur) return st.grunnur.sbGet(url.split('/rest/v1/')[1]);
     if (url.includes('/rest/v1/customer_documents') && st.grunnur) return st.grunnur.sbGet(url.split('/rest/v1/')[1]);   // síað í alvöru
     if (url.includes('/rest/v1/customer_documents')) return svar(200, st.skjol || []);
     if (url.includes('/rest/v1/arsskodun_report_facts')) return svar(200, st.facts ? [st.facts] : []);
@@ -229,6 +231,33 @@ test('payday-push: skjalaröð merkt tvítak er aldrei valin — gild röð árs
   assert.strictEqual(e.res.statusCode, 200, JSON.stringify(e.j));
   assert.deepStrictEqual(e.j.skyrsla.misraemi.map((m) => m.svid), ['engin']);
   assert.strictEqual(e.payday.length, 0);
+});
+
+// 24.12.2026 (verkefni c77bd319): tvær gildar skýrslur sama ár og sömu tegund — reglan er í 517 (test/skyrsla-tvaer-sama-ar.test.cjs), hér er
+// sannað að sendingin noti hana hjá öllum þremur tegundunum, hver sem röðin úr grunninum er, og að búðarsala fái enga.
+test('payday-push: tvær gildar skýrslur ársins → par við reikninginn, svo nýjasta skoðun, svo hæsta id; sama val hver sem röðin er', async () => {
+  const { bua } = require('./_fake-postgrest.cjs');
+  for (const [source, teg] of [['uttekt', 'uttektarskyrsla'], ['vinnublad', 'uttektarskyrsla'], ['brunakerfi', 'brunakerfi'], ['slokkvikerfi', 'slokkvikerfi']]) {
+    const rod = (id, o) => Object.assign({ id, fyrirtaeki_id: 9, year: +ar, doc_type: teg, is_duplicate: false, storage_path: 'samningar/x/' + id + '_x.pdf', doc_date: null, skodun_ar_man: null, notes: '',
+      created_at: ar + '-0' + (id % 9 + 1) + '-01T10:00:00+00:00' }, o || {});
+    const par = (id, o) => Object.assign({ report_doc_id: id, solur_id: null, status: 'klarad', reikn: { invoice_number: 'R-900002' } }, o || {});
+    for (const [heiti, skjol, por, id] of [
+      ['par um solur_id', [rod(11), rod(12, { skodun_ar_man: ar + '-10' }), rod(17)], [par(11, { solur_id: 92001 })], 11],
+      ['par um R-númer', [rod(11), rod(12)], [par(11, { reikn: { invoice_number: 'R-900001' } })], 11],
+      ['par annars reiknings', [rod(11, { doc_date: ar + '-08-01' }), rod(12)], [par(12)], 11],
+      ['hæsta id', [rod(11), rod(12), rod(18)], [], 18]]) for (const l of [skjol, skjol.slice().reverse()]) {
+      const r = await keyra({ sala: sala({ source, num: 'R-900001' }), vidhengi: [], grunnur: bua({ customer_documents: l, document_pairs: por }) }, { dry: true });
+      assert.strictEqual(r.res.statusCode, 200, JSON.stringify(r.j));
+      assert.ok(r.nidurhal.length >= 1 && r.nidurhal.every((u) => u.endsWith('/x/' + id + '_x.pdf')), source + ' · ' + heiti + ': ' + r.nidurhal.join(' | '));
+    }
+    // Leiðrétting ber skoðunarár gömlu sölunnar (uttektar_ar): skýrsla ÞESS árs fylgir, eins og 166 sýnir, og skráarheitið ber árið.
+    const l = await keyra({ sala: sala({ source, num: 'R-900001', uttektar_ar: String(+ar - 1) }), vidhengi: [], grunnur: bua({ customer_documents: [rod(11, { year: +ar - 1 }), rod(12)] }) }, { dry: true });
+    assert.ok(l.nidurhal.length >= 1 && l.nidurhal.every((u) => u.endsWith('/x/11_x.pdf')), source + ' leiðrétting: ' + l.nidurhal.join(' | '));
+    if (teg === source) assert.ok(l.j.attachment.name.endsWith('-' + (+ar - 1) + '.pdf'), l.j.attachment.name);
+    // Náist pörin ekki ræður dagsetning og id; krafan fer ekki án skýrslu þess vegna.
+    const b = await keyra({ sala: sala({ source, num: 'R-900001' }), vidhengi: [], porVilla: true, grunnur: bua({ customer_documents: [rod(11), rod(12)] }) }, { dry: true });
+    assert.ok(b.j.would_attach && b.nidurhal.every((u) => u.endsWith('/x/12_x.pdf')), source + ': ' + JSON.stringify(b.j.attach_skip_reason));
+  }
 });
 
 // ── 3. 516 SkyrslaSolu í hermdum vafra ───────────────────────────────────────────────────────────

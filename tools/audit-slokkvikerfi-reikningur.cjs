@@ -79,10 +79,11 @@ if (!rs) brot.push('166: resolveSkyrsla finnst ekki');
 else {
   // 05.10.2026: brunakerfissala (source 'brunakerfi') fékk sömu vörn — skilyrðið er nú `!slokkvikerfi && !brunakerfi`
   if (!/if \(!slokkvikerfi(?: && !brunakerfi)?\) try \{[\s\S]{0,200}CompanyAttachments/.test(rs)) brot.push('166: slökkvikerfissala getur fengið fyrirtækjaviðhengi (slökkvitækjaskýrslu)');
-  if (!/slokkvikerfi \?[^:]*gild\.find\(d => d\.doc_type === 'slokkvikerfi'\)\)\s*:/.test(rs.replace(/\n\s*/g, ' '))) brot.push('166: slökkvikerfissala velur ekki eingöngu doc_type slokkvikerfi');
+  // 24.12.2026: tegundin ræðst af sölunni (teg) og `gild` ber aðeins hana; allt val, líka tengda skýrslan, er úr `gild`.
+  if (!/const teg = slokkvikerfi \? 'slokkvikerfi' : brunakerfi \? 'brunakerfi' : 'uttektarskyrsla';\s*const gild = docs\.filter\(d => d\.doc_type === teg && /.test(rs)) brot.push('166: skýrsla er ekki síuð á kerfi sölunnar — slökkvikerfis-/brunakerfissala getur fengið skýrslu úr öðru kerfi');
+  if (!/const beint = tengd != null && gild\.find\(/.test(rs) || !/veljaSkyrslu\(s, gild, /.test(rs)) brot.push('166: skýrslan er ekki valin úr skýrslum kerfisins (gild)');
   // Brunakerfisreikningur (R-001081/R-001082, 05.10.2026): aldrei slökkvitækjaskýrsla — hvorki viðhengi né úttektarskýrsla
   if (!/if \(!slokkvikerfi && !brunakerfi\) try \{[\s\S]{0,200}CompanyAttachments/.test(rs)) brot.push('166: brunakerfissala getur fengið fyrirtækjaviðhengi (slökkvitækjaskýrslu)');
-  if (!/brunakerfi \?[^:]*gild\.find\(d => d\.doc_type === 'brunakerfi'\)\)\s*:/.test(rs.replace(/\n\s*/g, ' '))) brot.push('166: brunakerfissala velur ekki eingöngu doc_type brunakerfi');
   // 05.10.2026: ársskoðunar-/söluborðsreikningur fær aldrei skýrslu úr öðru kerfi (enginn `|| gild[0]`)
   if (/\|\|\s*gild\[0\]/.test(rs)) brot.push('166: annar reikningur getur gripið hvaða skýrslu sem er (|| gild[0]) — líka brunakerfis-/slökkvikerfisskýrslu');
 }

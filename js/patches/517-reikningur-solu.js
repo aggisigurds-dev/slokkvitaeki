@@ -10,6 +10,7 @@
  *                                   aldrei hlutstrengur), ekki leyst af hólmi; nýjast vinnur.
  *   bera(sale, pdf, { kredit, skjal }) → stemmir PDF-ið við söluna? R-númer og kt (stöðva), upphæð og nafn (vara),
  *                                   kreditfærð sala (stöðvar: PDF-ið er ekki gildandi reikningur).
+ *   veljaSkyrslu(sale, skjol, por) → hvaða SKÝRSLA ársins fylgir þegar staðurinn á fleiri en eina gilda (24.12.2026).
  *   kreditMap(kreditnotur, solur) → { 'R-…': 'R-kredit' } — kreditfærsla er staðreynd í solur (credit_of / kredit_a),
  *                                   ekki merki sem þarf að muna að setja: gildir því líka aftur í tímann.
  * Engu eytt: eldra PDF fær `leyst_af` (111 supersede) þegar nýtt kemur í staðinn og kreditfært PDF er merkt, ekki falið
@@ -82,6 +83,38 @@
     var d = dlist.filter(function (x) { return x.storage_path || x.drive_file_id; }).sort(function (a, b) { return Number(b.id || 0) - Number(a.id || 0); })[0];
     if (d) return { name: d.file_name || d.notes || ('Reikningur ' + num + '.pdf'), storage_path: d.storage_path || null, drive_file_id: d.drive_file_id || null, uppruni: 'skjal', skjal: d };
     return null;
+  }
+
+  // ── HVAÐA SKÝRSLUSKJAL ÁRSINS FYLGIR SÖLUNNI (24.12.2026, verkefni c77bd319) ────────────────────────────────────────
+  // Staður getur átt tvær gildar skýrslur sama ár og sömu tegund (71 dæmi mæld). Áður réð röðin sem grunnurinn skilaði, og
+  // sendiglugginn (166) gat nefnt aðra skýrslu en payday-push festi við kröfuna. Báðir spyrja nú hér:
+  //   1. skýrslan sem er pöruð við ÞENNAN reikning (document_pairs: solur_id, eða R-númer reikningsins í parinu);
+  //   2. nýjasta skoðunin: skodun_ar_man, annars doc_date. Í appskýrslum er doc_date VISTUNARDAGURINN (168), svo hann sker
+  //      aðeins úr innan skoðunarmánaðarins. Dagsett skýrsla gengur fyrir ódagsettri;
+  //   3. hæsta id.
+  // Skýrsla sem er aðeins á Drive víkur fyrir skýrslu í geymslunni: payday-push getur ekki fest hana.
+  // skjol: customer_documents (sami staður, ár og tegund, tvítök síuð frá). por: document_pairs með reikn:{ invoice_number }.
+  // Skilar { skjal, fjoldi (allar sem komu til greina), astaeda: 'ein'|'geymsla'|'par'|'dagsetning'|'id' }; skjal er null ef listinn er tómur.
+  function skodunDags(d) {
+    var man = /^20\d\d-\d\d$/.test(d.skodun_ar_man || '') ? d.skodun_ar_man : '', dags = String(d.doc_date || '').slice(0, 10);
+    return !man || dags.slice(0, 7) === man ? dags : man + '-00';
+  }
+  function veljaSkyrslu(sale, skjol, por) {
+    var l = (Array.isArray(skjol) ? skjol : []).filter(Boolean), num = String((sale && sale.num) || '');
+    var alls = l.length, iGeymslu = l.filter(function (d) { return d.storage_path; });
+    if (iGeymslu.length) l = iGeymslu;
+    var parad = {};
+    (Array.isArray(por) ? por : []).forEach(function (p) {
+      if (!p || p.status === 'urelt_endurgerd') return;
+      var nr = String((p.reikn && p.reikn.invoice_number) || '');
+      if ((p.solur_id != null && sale && String(p.solur_id) === String(sale.id)) || (RNUM.test(num) && nr === num)) parad[String(p.report_doc_id)] = 1;
+    });
+    l = l.slice().sort(function (a, b) {
+      var da = skodunDags(a), db = skodunDags(b);
+      return (parad[String(b.id)] || 0) - (parad[String(a.id)] || 0) || (da === db ? Number(b.id) - Number(a.id) : da < db ? 1 : -1);
+    });
+    return { skjal: l[0] || null, fjoldi: alls,
+      astaeda: alls < 2 ? 'ein' : l.length < 2 ? 'geymsla' : parad[String(l[0].id)] ? 'par' : skodunDags(l[0]) !== skodunDags(l[1]) ? 'dagsetning' : 'id' };
   }
 
   // kreditnotur: solur-raðir með is_credit (credit_of, kredit_a, num, status). solur: [{id,num}] reikninganna sem spurt er um.
@@ -272,7 +305,7 @@
     } finally { setTimeout(function () { delete _iGangi[saleId]; }, 3000); }
   }
 
-  var api = { lysa: lysa, rnumSama: rnumSama, velja: velja, bera: bera, urelt: urelt, kreditMap: kreditMap, kreditStada: kreditStada, saekjaKredit: saekjaKredit, ktTolur: ktTolur, nafnNorm: nafnNorm, eftirBreytingu: eftirBreytingu,
+  var api = { lysa: lysa, rnumSama: rnumSama, velja: velja, veljaSkyrslu: veljaSkyrslu, skodunDags: skodunDags, bera: bera, urelt: urelt, kreditMap: kreditMap, kreditStada: kreditStada, saekjaKredit: saekjaKredit, ktTolur: ktTolur, nafnNorm: nafnNorm, eftirBreytingu: eftirBreytingu,
     leidrettirNum: leidrettirNum, upprunaleg: upprunaleg, leidrettingDomur: leidrettingDomur, saekjaLeidrettingu: saekjaLeidrettingu };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root && !root.ReikningurSolu) {

@@ -1220,7 +1220,7 @@ async function skyrslaFyrirSolu(sale, site, base, vidbot) {
   if (coId) {
     // Óháð rýni 17.11.2026 (galli 1): skjalaröð ársins er sótt FYRIR valið — hún er varaleiðin þegar nýjasta viðhengi
     // ársins er Drive-tengill (ekki sækjanlegt), og skýrsla ársins gengur alltaf fyrir skýrslu annars árs.
-    const [settings, cd] = await Promise.all([fetchAppSettings(), fetchReportDoc(coId, year)]);
+    const [settings, cd] = await Promise.all([fetchAppSettings(), fetchReportDoc(sale, year)]);
     const list = settings && settings.company_attachments && settings.company_attachments[String(coId)];
     const skjal = (cd && cd.storage_path) ? { name: cd.notes || '', storage_path: cd.storage_path, year: String(cd.year || year), doc_date: cd.doc_date || null, uppruni: 'skjal' } : null;
     sk = SS.velja(sale, Array.isArray(list) ? list : [], site, skjal);
@@ -1302,14 +1302,14 @@ async function findSlokkvikerfiPdf(sale) {
     if (d[0] && d[0].storage_path) path = d[0].storage_path;
   }
   if (!path && sale.customer_id) {
-    const year = String(new Date(sale.created_at).getFullYear());
-    const d = await sok(`${SUPABASE_URL}/rest/v1/customer_documents?fyrirtaeki_id=eq.${encodeURIComponent(sale.customer_id)}&doc_type=eq.slokkvikerfi&year=eq.${encodeURIComponent(year)}&storage_path=not.is.null&or=(is_duplicate.is.null,is_duplicate.eq.false)&select=storage_path&order=id.desc&limit=1`);
-    if (d[0] && d[0].storage_path) path = d[0].storage_path;
+    const year = String(sale.uttektar_ar || new Date(sale.created_at).getFullYear());   // uttektar_ar: leiðrétting (skoðunarárið), eins og 166
+    const d = await veljaSkyrslu(sale, await sok(`${SUPABASE_URL}/rest/v1/customer_documents?fyrirtaeki_id=eq.${encodeURIComponent(sale.customer_id)}&doc_type=eq.slokkvikerfi&year=eq.${encodeURIComponent(year)}&storage_path=not.is.null&or=(is_duplicate.is.null,is_duplicate.eq.false)&select=id,storage_path,doc_date,skodun_ar_man&order=id`));
+    if (d) path = d.storage_path;
   }
   if (!path) return null;
   const skjal = await downloadReport(path);
   // geymsluheitið (2026_2_1791207520678.pdf) segir viðtakandanum ekkert
-  skjal.name = 'Slokkvikerfisskyrsla-' + String(new Date(sale.created_at).getFullYear()) + '.pdf';
+  skjal.name = 'Slokkvikerfisskyrsla-' + String(sale.uttektar_ar || new Date(sale.created_at).getFullYear()) + '.pdf';
   return skjal;
 }
 
@@ -1370,13 +1370,13 @@ async function findBrunakerfiPdf(sale) {
     if (d[0] && d[0].storage_path) path = d[0].storage_path;
   }
   if (!path && sale.customer_id) {
-    const year = String(new Date(sale.created_at).getFullYear());
-    const d = await sok(`${SUPABASE_URL}/rest/v1/customer_documents?fyrirtaeki_id=eq.${encodeURIComponent(sale.customer_id)}&doc_type=eq.brunakerfi&year=eq.${encodeURIComponent(year)}&storage_path=not.is.null&or=(is_duplicate.is.null,is_duplicate.eq.false)&select=storage_path&order=id.desc&limit=1`);
-    if (d[0] && d[0].storage_path) path = d[0].storage_path;
+    const year = String(sale.uttektar_ar || new Date(sale.created_at).getFullYear());   // uttektar_ar: leiðrétting (skoðunarárið), eins og 166
+    const d = await veljaSkyrslu(sale, await sok(`${SUPABASE_URL}/rest/v1/customer_documents?fyrirtaeki_id=eq.${encodeURIComponent(sale.customer_id)}&doc_type=eq.brunakerfi&year=eq.${encodeURIComponent(year)}&storage_path=not.is.null&or=(is_duplicate.is.null,is_duplicate.eq.false)&select=id,storage_path,doc_date,skodun_ar_man&order=id`));
+    if (d) path = d.storage_path;
   }
   if (!path) return null;
   const skjal = await downloadReport(path);
-  skjal.name = 'Brunakerfisskyrsla-' + String(new Date(sale.created_at).getFullYear()) + '.pdf';
+  skjal.name = 'Brunakerfisskyrsla-' + String(sale.uttektar_ar || new Date(sale.created_at).getFullYear()) + '.pdf';
   return skjal;
 }
 
@@ -1403,15 +1403,30 @@ async function fetchAppSettings() {
     return (rows[0] && rows[0].settings) || null;
   } catch (_) { return null; }
 }
+// Fleiri en ein gild skýrsla á staðnum sama ár og sömu tegund (24.12.2026): 517 velur, sama fall og Kröfu yfirlit, svo sendiglugginn
+// nefni skjalið sem er fest. Pörin eru aðeins sótt þegar val þarf; náist þau ekki ræður skoðunardagsetningin og svo id.
+async function veljaSkyrslu(sale, skjol) {
+  if (!Array.isArray(skjol) || !skjol.length) return null;
+  let por = [];
+  if (skjol.length > 1) {
+    try {
+      const r = await fetch(`${SUPABASE_URL}/rest/v1/document_pairs?report_doc_id=in.(${skjol.map(d => d.id).join(',')})&select=report_doc_id,solur_id,status,reikn:customer_documents!invoice_doc_id(invoice_number)`, {
+        headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+      });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      por = await r.json();
+    } catch (e) { console.warn('[payday-push] document_pairs', e && e.message); }
+  }
+  return RS.veljaSkyrslu(sale, skjol, por).skjal;
+}
 // Tvítök (is_duplicate) eru síuð frá eins og hjá brunakerfi og slökkvikerfi hér að ofan (24.12.2026): þau vísa oft á skýrslu annars staðar.
-async function fetchReportDoc(coId, year) {
+async function fetchReportDoc(sale, year) {
   try {
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/customer_documents?fyrirtaeki_id=eq.${encodeURIComponent(coId)}&doc_type=in.(uttektarskyrsla,uttektarsk%C3%BDrsla)&year=eq.${encodeURIComponent(year)}&storage_path=not.is.null&or=(is_duplicate.is.null,is_duplicate.eq.false)&select=storage_path,notes,year,doc_date&order=created_at.desc&limit=1`, {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/customer_documents?fyrirtaeki_id=eq.${encodeURIComponent(sale.customer_id)}&doc_type=in.(uttektarskyrsla,uttektarsk%C3%BDrsla)&year=eq.${encodeURIComponent(year)}&storage_path=not.is.null&or=(is_duplicate.is.null,is_duplicate.eq.false)&select=id,storage_path,notes,year,doc_date,skodun_ar_man&order=id`, {
       headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
     });
     if (!r.ok) return null;
-    const rows = await r.json();
-    return rows[0] || null;
+    return await veljaSkyrslu(sale, await r.json());
   } catch (_) { return null; }
 }
 
