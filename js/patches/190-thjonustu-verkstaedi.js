@@ -960,7 +960,12 @@
       // grid (cards mode)
       '#' + VIEW_ID + ' .sv-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}',
       '@media(max-width:760px){#' + VIEW_ID + ' .sv-grid{grid-template-columns:1fr}}',
-      '#' + VIEW_ID + ' .sv-list{display:flex;flex-direction:column;gap:10px;max-width:640px}',
+      // 24.12.2026 (autt pláss): var einn 640 px dálkur — hálfur skjárinn auður og 21 spjald 8.900 px hátt. Nú 2–3 spjöld í
+      // röð eftir breidd (360 px lágmark). Spjöld í sömu röð eru jafnhá og minnisreiturinn tekur það sem umfram er.
+      '#' + VIEW_ID + ' .sv-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:12px}',
+      '#' + VIEW_ID + ' .sv-list>.sv-card>.sv-note{flex:1 1 auto}',
+      // „Afmerkja" fyllir afganginn af takkaröðinni sé pláss, annars er hún áfram ein í röð undir hinum
+      '#' + VIEW_ID + ' .sv-list .sv-acts ._sv-act[data-act="unstart"]{flex:1 1 150px!important}',
       // 04.10.2026 (Agnar, S26-ramminn: „asnaleg hlutföll þarna" · „fyrirtækjanafnið allt of lítið"): í appham/síma
       // blés 261 + simi-compact-layer hvern takka upp í 17 px / 46 px meðan nafnið var 13,5 px. Nafnið verður
       // Playfair (eins og í töflunum), takkarnir hóflegir. Tvöfalt auðkenni + !important vinnur á uppblásturinn.
@@ -974,7 +979,8 @@
           r('._sv-step,.sv-mark', 'font-size:12.5px!important;font-weight:700!important;min-height:32px!important;height:auto!important;padding:5px 11px!important;line-height:1.2!important'),
           r('._sv-act', 'font-size:13px!important;min-height:36px!important;height:auto!important;padding:6px 12px!important'),
           r('.sv-note', 'font-size:13px!important;min-height:44px!important'),
-          r('.sv-list', 'max-width:none!important')
+          // sími: spjöldin eru stærri þar, svo dálkurinn þarf 460 px (412 px sími = einn dálkur, 980 px síða = tveir)
+          r('.sv-list', 'grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr))!important')
         ];
       })(),
       // wide mode — full-width, short rows; note + actions on the right

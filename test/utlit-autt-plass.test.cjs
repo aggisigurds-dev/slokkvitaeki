@@ -55,3 +55,17 @@ test('389: miðarnir raðast í 2 dálka frá 430 px og 3 frá 760 px eftir brei
 test('78: Samningshafar fá fulla breidd á spjaldtölvu (voru 2 px)', () => {
   assert.match(lesa('js/patches/78-counter-workshop-redesign.js'), /\.bw-sh-col\{width:auto;align-self:stretch;/);
 });
+
+test('190: verkin í vinnslu raðast í 2–3 dálka á tölvu og spjaldtölvu, sími þarf 460 px á spjald', () => {
+  const s = lesa('js/patches/190-thjonustu-verkstaedi.js');
+  assert.match(s, /' \.sv-list\{display:grid;grid-template-columns:repeat\(auto-fit,minmax\(min\(100%,360px\),1fr\)\)/);
+  assert.doesNotMatch(s, /\.sv-list\{[^}]*max-width:640px/);
+  assert.match(s, /r\('\.sv-list', 'grid-template-columns:repeat\(auto-fit,minmax\(min\(100%,460px\),1fr\)\)!important'\)/);
+});
+
+test('268 og 316: Aksturslisti fyllir breiddina og símareglan í 316 finnur sama hólf', () => {
+  const s = lesa('js/patches/268-aksturslisti-vakt.js');
+  assert.match(s, /max-width:1400px;margin:0 auto/);
+  assert.match(lesa('js/patches/316-simi-boards.js'), /#view-aksturslisti \[style\*="max-width:1400px"\]/);
+  assert.match(s, /repeat\(auto-fit,minmax\(min\(100%,430px\),1fr\)\)/);   // tækin á verkstæði
+});
