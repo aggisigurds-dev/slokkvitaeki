@@ -39,8 +39,9 @@
       T + ' tbody ' + RAD + ' > td:nth-child(n)' + P + '{order:4}'
     ];
   }
+  // min-content (24.12.2026): nafnið mjókkar aldrei niður fyrir lengsta orðið — áður lá „Starfsgreinafélag" yfir dagsetningunni; nú víkur hún í næstu línu.
   const nafn = (T, RAD, n) => T + ' tbody ' + RAD + ' > td:nth-child(' + n + ')' + P
-    + '{order:1!important;flex:1 1 0!important;font-size:15px!important;font-weight:700!important;color:#0f172a!important}';
+    + '{order:1!important;flex:1 1 0!important;min-width:min-content!important;max-width:100%!important;overflow-wrap:break-word;font-size:15px!important;font-weight:700!important;color:#0f172a!important}';
   const haegri = (T, RAD, n) => T + ' tbody ' + RAD + ' > td:nth-child(' + n + ')' + P
     + '{order:2!important;flex:0 0 auto!important;text-align:right!important;font-size:14px!important;font-weight:700!important}';
   const rod = (T, RAD, n, o) => T + ' tbody ' + RAD + ' > td:nth-child(' + n + ')' + P + '{order:' + o + '!important}';
