@@ -77,7 +77,7 @@
         ok = !!ReportFactsSync.hasComplete({}, atts, year, {}).report;
         const sb = window.DB && DB.sb;
         if (!ok && sb) {
-          const d = await sb.from('customer_documents').select('id').eq('fyrirtaeki_id', coId).eq('year', year).eq('doc_type', 'uttektarskyrsla').limit(1);
+          const d = await sb.from('customer_documents').select('id').eq('fyrirtaeki_id', coId).eq('year', year).eq('doc_type', 'uttektarskyrsla').or('is_duplicate.is.null,is_duplicate.eq.false').limit(1);   // tvítak sannar ekkert
           ok = !!(d.data && d.data.length);
         }
         if (!ok && sb) {

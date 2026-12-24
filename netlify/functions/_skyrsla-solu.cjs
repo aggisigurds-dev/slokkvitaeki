@@ -68,7 +68,10 @@ const TAEKI_FORSKEYTI = /^(Yfirferð|Hleðsla|Nýtt|Óyfirfarið|Ónýtt)\s*·/i
 const TAEKI_GAMALT = /(tæki|slanga|kútur|kútar|co2|co₂|duft|léttvatn|froðu|vatns)[^·]*(yfirferð|yfirferd|hleðsla)/i;
 // 19.12.2026 (R-001448, R-001116): vörunafnið „Yfirferð Brunaslanga" (vorur 128) hefur þjónustuorðið Á UNDAN tækinu, svo TAEKI_GAMALT taldi hvorki slönguna né kútinn —
 // salan taldist einu tæki of lág á móti skýrslunni (lokaathugun sýndi „skýrslan telur 6 tæki en salan 5"). Sama regla, orðaröðin á hinn veginn.
-const TAEKI_YFIRFERD_FYRST = /^(yfirferð|yfirferd|hleðsla)\s+(brunaslang|slang|kút)/i;
+// 24.12.2026: sama orðaröð á slökkvitækjum í vöruskránni (66: „Hleðsla Léttvatn", „Yfirferð Duft", „… ABF 6 ltr", „… CO₂ 5 kg") og „Yfirferð Reykskynjari" —
+// skýrslan (168) telur skynjara í sér línu og 270 í heildinni, og „Yfirferð · Reykskynjari" taldist þegar. „Yfirferð inntaks og slöngutengja" er stigleiðsla, ekki
+// tæki. Lína í grömmum („CO₂ 100 gr.") telst ekki: þar er magnið þyngd.
+const TAEKI_YFIRFERD_FYRST = /^(yfirferð|yfirferd|hleðsla)\s+(?![^·]*\d\s*gr)(brunaslang|slang|kút|léttvatn|duft|abf|co2|co₂|reykskynj)/i;
 function taekiISolu(linur) {
   if (!Array.isArray(linur)) return null;
   let n = 0, fannst = false;

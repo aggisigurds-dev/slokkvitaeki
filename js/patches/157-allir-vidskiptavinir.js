@@ -132,7 +132,7 @@
       const data = await window.DB.fetchAll((from, to) =>
         window.DB.sb.from('customer_documents')
           .select('customer_base_id,fyrirtaeki_id,year,doc_type,is_duplicate,vidskiptategund')
-          .range(from, to)
+          .order('id').range(from, to)
       );
       _docYearsByBase = new Map(); _docYearsByFyrirtaeki = new Map();
       _uttektYearsByBase = new Map(); _uttektYearsByFyrirtaeki = new Map();
@@ -222,8 +222,9 @@
   async function loadDocStatus() {
     const SB = (window.DB && window.DB.sb); if (!SB) return;
     try {
-      const { data } = await SB.from('customer_doc_status')
-        .select('customer_base_id,kennitala,has_samningur,uttektir,reikningar,total_docs');
+      // 24.12.2026: sýnin er 1.323 raðir og eitt kall fékk 1000, svo 323 viðskiptavinir sýndust skjalalausir („Vantar skjöl").
+      const data = await DB.fetchAll((fra, til) => SB.from('customer_doc_status')
+        .select('customer_base_id,kennitala,has_samningur,uttektir,reikningar,total_docs').order('customer_base_id').range(fra, til));
       _docByBase = new Map(); _docByKt = new Map();
       (data || []).forEach(s => {
         const rec = { samningur: !!s.has_samningur, uttektir: +s.uttektir || 0, reikningar: +s.reikningar || 0, total: +s.total_docs || 0 };
@@ -231,7 +232,7 @@
         const kt = _normKt(s.kennitala); if (kt) _docByKt.set(kt, rec);
       });
       _docLoaded = true;
-    } catch (_) { /* view may be unavailable */ }
+    } catch (e) { console.warn('[allir-vidsk] customer_doc_status', e); }   // reynt aftur við næstu opnun
   }
   function docsFor(c) {
     const rec = (c.customer_base_id != null && _docByBase.get(String(c.customer_base_id))) || _docByKt.get(_normKt(c.kennitala)) || null;
@@ -619,6 +620,17 @@
   }
 
   // ── Render ─────────────────────────────────────────────────────────────
+  // 24.12.2026: sé síðan opnuð beint af slóð eða endurhlaðin keyrir show() á undan gagnatengingunni (DB.sb). Hleðslararnir þrír hættu þá þegjandi
+  // og reyndu ekki aftur, svo „Vantar skjöl" sýndi ALLA (1.372 í stað 195) og bankagreiðendur stóðu í listanum. Nú er beðið eftir tengingunni.
+  let _tengingP = null;
+  function tenging() {
+    const til = () => !!(window.DB && window.DB.sb && window.DB.fetchAll);
+    if (til()) return Promise.resolve(true);
+    return _tengingP || (_tengingP = new Promise(resolve => {
+      const mork = Date.now() + 60000;
+      const t = setInterval(() => { if (til() || Date.now() > mork) { clearInterval(t); _tengingP = null; resolve(til()); } }, 150);
+    }));
+  }
   function show() {
     ensureView();
     const main = document.getElementById('_av-main');
@@ -626,17 +638,17 @@
     lesaVal();   // val frá annarri vél tekur gildi við opnun (Vidmot)
     render(main);
     // Load the document counter once, then refresh so the badges fill in.
-    if (!_docLoaded) loadDocStatus().then(() => {
+    if (!_docLoaded) tenging().then(loadDocStatus).then(() => {
       const m = document.getElementById('_av-main');
       if (m) render(m);
     });
     // Load the per-year doc sets once, then refresh so the year filter chips fill in.
-    if (!_docYearsLoaded) loadDocYears().then(() => {
+    if (!_docYearsLoaded) tenging().then(loadDocYears).then(() => {
       const m = document.getElementById('_av-main');
       if (m) render(m);
     });
     // Load the bank-only flag set once, then refresh so they drop out of view.
-    if (!_bankLoaded) loadBankOnly().then(() => {
+    if (!_bankLoaded) tenging().then(loadBankOnly).then(() => {
       const m = document.getElementById('_av-main');
       if (m) render(m);
     });
@@ -772,7 +784,7 @@
           ${(() => {
             const XOPT = [
               ['review',      'Til skoðunar',       cntReview],
-              ['missing-docs','Vantar skjöl',       cntMissingDocs],
+              ['missing-docs','Vantar skjöl',       _docLoaded ? cntMissingDocs : '…'],
               ...(_docLoaded ? [['has-samningur', 'Þjónustusamningur', cntSamningur]] : []),
               ...(_docYearsLoaded ? arsSiur('uttekt', 2, '_uttektYears', 'Úttekt') : []),
               ['has-email',   'Með netfang',        cntWithEmail],

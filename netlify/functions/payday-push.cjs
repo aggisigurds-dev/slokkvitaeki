@@ -1403,9 +1403,10 @@ async function fetchAppSettings() {
     return (rows[0] && rows[0].settings) || null;
   } catch (_) { return null; }
 }
+// Tvítök (is_duplicate) eru síuð frá eins og hjá brunakerfi og slökkvikerfi hér að ofan (24.12.2026): þau vísa oft á skýrslu annars staðar.
 async function fetchReportDoc(coId, year) {
   try {
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/customer_documents?fyrirtaeki_id=eq.${encodeURIComponent(coId)}&doc_type=in.(uttektarskyrsla,uttektarsk%C3%BDrsla)&year=eq.${encodeURIComponent(year)}&storage_path=not.is.null&select=storage_path,notes,year,doc_date&order=created_at.desc&limit=1`, {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/customer_documents?fyrirtaeki_id=eq.${encodeURIComponent(coId)}&doc_type=in.(uttektarskyrsla,uttektarsk%C3%BDrsla)&year=eq.${encodeURIComponent(year)}&storage_path=not.is.null&or=(is_duplicate.is.null,is_duplicate.eq.false)&select=storage_path,notes,year,doc_date&order=created_at.desc&limit=1`, {
       headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
     });
     if (!r.ok) return null;

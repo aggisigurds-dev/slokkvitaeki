@@ -430,7 +430,7 @@ async function saekja(num, opt) {
   const vb = (st && st[0] && st[0].vb) || null;
   const vidbot = /^Viðbótarúttekt við /.test(String(sale.krafa_note || '')) || !!(vb && Array.isArray(vb.sala_nums) && vb.sala_nums.map(String).includes(String(sale.num)));
   const skjolReikn = skjol.filter((d) => d.doc_type === 'reikningur');
-  const ds = skjol.find((d) => /^uttektarsk/.test(String(d.doc_type)) && String(d.year) === String(ar) && d.storage_path);
+  const ds = skjol.find((d) => /^uttektarsk/.test(String(d.doc_type)) && !d.is_duplicate && String(d.year) === String(ar) && d.storage_path);
   const skjalSkyrsla = ds ? { name: ds.notes || ds.file_name || '', storage_path: ds.storage_path, year: String(ds.year), doc_date: ds.doc_date, uppruni: 'skjal' } : null;
   // Pör eru lykluð á (greiðandi, ár, tegund, staður): eftir kt-breytingu situr gamla parið hjá gamla greiðandanum (saga).
   // Parið sem gildir fyrir þessa sölu er því par HENNAR greiðanda; annars nýjasta parið (26.11.2026, R-001390).
