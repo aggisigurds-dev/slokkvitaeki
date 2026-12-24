@@ -31,7 +31,8 @@ function stillinn(){
   var T='html:not([data-viewmode="mobile"]) body #view-companies ._cl_wrap table._cl_table',st=document.createElement('style');st.id='_cl-fast';
   st.textContent=T+'{display:table!important;table-layout:fixed!important;width:100%!important}'+
     BREIDD.map(function(b,i){return T+'>thead>tr>th:nth-child('+(i+1)+'){width:'+b+'%!important}';}).join('')+
-    T+'>tbody>tr>td:first-child{overflow-wrap:anywhere}';
+    T+'>tbody>tr>td:first-child{overflow-wrap:anywhere}'+
+    '#view-companies ._cl_table td._cl-ovirkt::after{content:"Óvirkt";display:inline-block;margin-left:8px;padding:1px 8px;border-radius:99px;background:#fef3c7;color:#92400e;font-size:11px;font-weight:700}';
   document.head.appendChild(st);
 }
 function tomt(){return {ext:0,hose:0,smoke:0,other:0,nextInsp:null};}
@@ -111,6 +112,14 @@ function applySearch(rows){
     return r.leit[0].indexOf(q)>=0 || r.leit[1].indexOf(q)>=0 || (qKt.length>=3 && r.kt.indexOf(qKt)>=0);
   });
 }
+/* 24.12.2026: síurnar Virk / Óvirk / Allir (174) ná nú yfir töfluna. Áður földu þær aðeins spjöldin undir henni og taflan sýndi öll
+   1.372 félögin þótt „Virk 1280" væri valið. Leitin nær alltaf yfir öll félögin svo óvirkt félag finnist; röðin ber þá merkið „Óvirkt". */
+function ovirkt(c){var S=window.FyrirtaekiStada;return !!(S&&S.isOvirk(c));}
+function applyStada(rows){
+  var S=window.FyrirtaekiStada, sia=S?S.sia():'all';
+  if(sia==='all'||_state.search.trim())return rows;
+  return rows.filter(function(r){return ovirkt(r.co)===(sia==='ovirk');});
+}
 /* 2026-05-08: Raðirnar eru geymdar svo innsláttur í leit smíði þær ekki aftur; refreshCompaniesList hreinsar.
    24.12.2026: lesnar úr Companies.list (með númeri) í stað földu spjaldanna — þau eru nú aðeins örfá (SPJOLD). */
 var _allRowsCache=null;
@@ -134,7 +143,7 @@ function gerRod(row){var d=row.data;var total=d.ext+d.hose+d.smoke+d.other;var d
   /* Númer félagsins: 237 setur punktinn eftir því og 146 opnar félagið. 24.12.2026: EKKI data-co-id — um 20 pappar (199, 255,
      286 …) lesa fyrsta [data-co-id] undir #companies-main sem OPNA félagið og settu skjöl, afslátt og nótur fyrsta félagsins neðan við listann. */
   tr.setAttribute('data-felag-id',row.id);
-  tr.style.cssText='border-bottom:1px solid #f3f4f6;cursor:pointer;transition:background .1s;';tr.onmouseover=function(){this.style.background='#f9fafb';};tr.onmouseout=function(){this.style.background='';};tr.innerHTML='<td style="padding:12px 14px;font-weight:600;color:#111;">'+escHtml(row.name)+'</td><td style="padding:12px 10px;text-align:center;font-weight:600;color:'+(d.ext>0?'#dc2626':'#cbd5e1')+';">'+d.ext+'</td><td style="padding:12px 10px;text-align:center;font-weight:600;color:'+(d.hose>0?'#0ea5e9':'#cbd5e1')+';">'+d.hose+'</td><td style="padding:12px 10px;text-align:center;font-weight:600;color:'+(d.smoke>0?'#f59e0b':'#cbd5e1')+';">'+d.smoke+'</td><td style="padding:12px 10px;text-align:center;font-weight:700;color:#111;">'+total+'</td><td style="padding:12px 14px;"><div style="font-weight:600;color:#111;">'+fmtDate(d.nextInsp)+'</div><div style="font-size:12px;color:'+dueColor+';font-weight:600;">'+dueText+'</div></td><td style="padding:12px 14px;text-align:right;color:#9ca3af;font-size:14px;">›</td>';tr.onclick=function(){
+  tr.style.cssText='border-bottom:1px solid #f3f4f6;cursor:pointer;transition:background .1s;';tr.onmouseover=function(){this.style.background='#f9fafb';};tr.onmouseout=function(){this.style.background='';};tr.innerHTML='<td'+(ovirkt(row.co)?' class="_cl-ovirkt"':'')+' style="padding:12px 14px;font-weight:600;color:#111;">'+escHtml(row.name)+'</td><td style="padding:12px 10px;text-align:center;font-weight:600;color:'+(d.ext>0?'#dc2626':'#cbd5e1')+';">'+d.ext+'</td><td style="padding:12px 10px;text-align:center;font-weight:600;color:'+(d.hose>0?'#0ea5e9':'#cbd5e1')+';">'+d.hose+'</td><td style="padding:12px 10px;text-align:center;font-weight:600;color:'+(d.smoke>0?'#f59e0b':'#cbd5e1')+';">'+d.smoke+'</td><td style="padding:12px 10px;text-align:center;font-weight:700;color:#111;">'+total+'</td><td style="padding:12px 14px;"><div style="font-weight:600;color:#111;">'+fmtDate(d.nextInsp)+'</div><div style="font-size:12px;color:'+dueColor+';font-weight:600;">'+dueText+'</div></td><td style="padding:12px 14px;text-align:right;color:#9ca3af;font-size:14px;">›</td>';tr.onclick=function(){
   // 2026-05-11: Skip the brittle "find hidden card → find button → click"
   // dance and call openDetail() ourselves, by id. The old flow silently no-op'd
   // when cards were detached (after realtime sync), forcing the user to refresh.
@@ -172,7 +181,7 @@ function vaktaMeira(){
   _vakt=new IntersectionObserver(function(e){if(e.some(function(x){return x.isIntersecting;}))naesti();},{root:(rot&&rot!==document.body)?rot:null,rootMargin:'1200px 0px'});
   _vakt.observe(m);
 }
-function renderTbody(){var v=document.getElementById('view-companies');var tbody=v.querySelector('._cl_table tbody');var sub=v.querySelector('._cl_subtitle');if(!tbody)return;var rows=buildAllRows();_synileg=applySort(applySearch(rows));tbody.innerHTML='';if(sub)sub.textContent='Listi · '+_synileg.length+' / '+rows.length+' fyrirtæki';
+function renderTbody(){var v=document.getElementById('view-companies');var tbody=v.querySelector('._cl_table tbody');var sub=v.querySelector('._cl_subtitle');if(!tbody)return;var rows=buildAllRows();_synileg=applySort(applySearch(applyStada(rows)));tbody.innerHTML='';if(sub)sub.textContent='Listi · '+_synileg.length+' / '+rows.length+' fyrirtæki';
   teiknaAd(_fjoldi);vaktaMeira();}
 function setSort(key){if(_state.sortBy===key){_state.sortDir=_state.sortDir==='asc'?'desc':'asc';}else{_state.sortBy=key;_state.sortDir=key==='name'?'asc':'desc';}updateSortIndicators();_fjoldi=SKAMMTUR;renderTbody();}
 function updateSortIndicators(){var v=document.getElementById('view-companies');if(!v)return;var ths=v.querySelectorAll('._cl_table th[data-sort]');Array.prototype.forEach.call(ths,function(th){var k=th.dataset.sort;var arrow=th.querySelector('._cl_arrow');if(!arrow)return;if(_state.sortBy===k){arrow.textContent=_state.sortDir==='asc'?' ▲':' ▼';arrow.style.color='#2563eb';th.style.color='#2563eb';}else{arrow.textContent=' ⇅';arrow.style.color='#5b6472';th.style.color='#6b7280';}});}

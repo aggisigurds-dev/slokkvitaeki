@@ -42,6 +42,8 @@
     return s === 'óvirkur' || s === 'ovirkur' || s === 'inactive';
   }
 
+  window.FyrirtaekiStada = { isOvirk: isOvirk, sia: getFilter };   // fyrirtækjataflan (js/companieslist.js) síar eftir sömu reglu
+
   // ── Wrap Companies.render ──────────────────────────────────────────────
   function applyFilterPills() {
     const main = document.getElementById('companies-main');

@@ -55,7 +55,7 @@ function listinn(felog, taeki) {
   vm.runInContext(src.replace('\nsetupObserver();\n', '\nwindow.__p={loadData:loadData,renderTbody:renderTbody,setSort:setSort,state:_state,naesti:typeof naesti==="function"?naesti:null};\n'), ctx);
   tilbuin = true;
   const radir = () => tbody.children.map((r) => { const c = r.cells.map((x) => x.textContent); return { nafn: c[0], slt: +c[1], bsl: +c[2], rs: +c[3], alls: +c[4] }; });
-  return { p: ctx.__p, radir, sub, meira, tbody };
+  return { p: ctx.__p, radir, sub, meira, tbody, glugginn: ctx };
 }
 
 const FELOG = [
@@ -121,4 +121,19 @@ test('falin spjöld undir töflunni eru aðeins örfá', () => {
   const L = Array.from({ length: 1372 }, (_, i) => i);
   const val = vm.runInNewContext('(' + hluti.slice(hluti.indexOf("+ ") + 2) + ')', { L, window: { CompaniesListSpjold: 60 } });
   assert.equal(val.length, 60);
+});
+
+test('síurnar Virk / Óvirk / Allir ná yfir töfluna, leitin yfir öll félögin', async () => {
+  const src = lesa('js/patches/174-fyrirtaeki-stada.js');
+  const regla = vm.runInNewContext(bitur(src, '  function isOvirk(c) {', '\n  }\n') + '\n  }\nisOvirk');
+  assert.match(src, /window\.FyrirtaekiStada = \{ isOvirk: isOvirk, sia: getFilter \}/);
+  const l = listinn(FELOG.map((c) => Object.assign({}, c, { status: c.id === 2 ? 'óvirkur' : 'virkur' })), tk(1, 1, 'Alfa ehf', 'Léttvatn'));
+  let sia = 'virk'; l.glugginn.FyrirtaekiStada = { isOvirk: regla, sia: () => sia };
+  const nofn = () => { l.p.renderTbody(); return l.radir().map((r) => r.nafn).join(); };
+  await l.p.loadData();
+  assert.equal(nofn(), 'Alfa ehf,Gamma hf,Gamma hf'); assert.match(l.sub.textContent, /3 \/ 4/);
+  sia = 'ovirk'; assert.equal(nofn(), 'Beta húsfélag');
+  sia = 'all'; assert.equal(l.p.state.search, ''); assert.equal(nofn().split(',').length, 4);
+  sia = 'virk'; l.p.state.search = 'beta'; assert.equal(nofn(), 'Beta húsfélag', 'óvirkt félag finnst í leit');
+  assert.match(l.tbody.children[0].innerHTML, /^<td class="_cl-ovirkt"/);
 });

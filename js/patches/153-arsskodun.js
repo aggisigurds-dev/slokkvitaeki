@@ -2772,7 +2772,7 @@
     const ivOpidBord = listByStatus('ivinnslu').filter(_erIVopid).length;
     const buidMedIVBord = cnt.done + ivOpidBord;
     // 24.12.2026 (netvörður): SAMA regla og rauða spjaldið (sy.pending2026), ekki flagan 'pending2026' — hún telur aðeins félög sem eiga
-    // mánuðinn kominn, svo í janúar hefði borðið sagt 50 eftir í stað 600 við hlið króna alls ársins, og staði án mánaðar vantaði (609 af 622).
+    // mánuðinn kominn, svo í janúar hefði borðið sagt 50 eftir í stað 600 við hlið króna alls ársins. Í desember er talan sú sama (72, mælt).
     const eftirAnIVBord = listByStatus('all').filter(c => !isDoneYear(c, curYear) && !_erOvist(c, curYear) && !_erIVopid(c)).length;
     /* 21.10.2026 — MÆLT: flagan sagði 31 og ÞjónustuVerkstæðið 32 á sama
      * augnabliki, og reglan var þó sú SAMA á báðum stöðum (476). Munurinn var
