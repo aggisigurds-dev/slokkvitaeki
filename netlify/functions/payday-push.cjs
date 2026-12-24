@@ -522,6 +522,8 @@ exports.handler = async (event) => {
         { created, fyrirtaeki_id: _siteTrusted ? site.id : null, postur: !!payload.sendEmail, drog: mode === 'draft' });
     }
 
+    const annad = varIPayday && annadIPayday(created, sale, mode);
+    if (annad) return json(409, annad);
     return json(200, {
       ok: true, mode, fellBackToNonElectronic, payload, created, customerId, var_i_payday: varIPayday,
       xml_villa: fellBackToNonElectronic ? xmlVilla.slice(0, 500) : null,
@@ -1136,11 +1138,12 @@ async function cancelInvoice(token, invoiceId) {
   return { method: 'PUT', steps, data: inv.data };
 }
 
-// Reikningur í Payday sem ber R-númer sölunnar (reference), stofnaður síðan tveimur dögum fyrir fyrri tilraun; ógiltur og kredit telst ekki.
+// Reikningur í Payday sem ber R-númer sölunnar (reference), dagsettur eftir að salan varð til; ógiltur og kredit telst ekki.
+// Miðað er við stofnun sölunnar, ekki síðustu tilraun: tilraun sem nær ekki í Payday endurnýjar frátektina og glugginn færðist þá fram hjá reikningnum.
 // Mælt 24.12.2026: allir 221 reikningar frá október bera R-númerið. Kastar náist listinn ekki heill: „fannst ekki" má aldrei þýða „náði ekki að gá".
 async function finnaIPayday(token, sale) {
   if (!sale.num) throw new Error('Salan ber ekkert númer, svo ekki er hægt að gá í Payday hvort krafan sé þegar til');
-  const fra = new Date(Date.parse(sale.krafa_sendir_at || '') || Date.now());
+  const fra = new Date(Math.min(Date.parse(sale.created_at || '') || Date.now(), Date.parse(sale.krafa_sendir_at || '') || Date.now()));
   fra.setUTCDate(fra.getUTCDate() - 2);
   for (let page = 1; page <= 20; page++) {
     const r = await fetch(API_BASE + INVOICES_PATH + '?' + new URLSearchParams({ perpage: '100', page: String(page), dateFrom: fra.toISOString().slice(0, 10) }), {
@@ -1154,6 +1157,16 @@ async function finnaIPayday(token, sale) {
     if (listi.length < 100) return null;
   }
   throw new Error('Náði ekki að fara yfir allan reikningalistann í Payday. Ekkert var sent');
+}
+
+// Fannst reikningurinn í Payday en er ekki það sem beðið var um núna? Drög hafa ekki farið til kúnnans, og sölu getur hafa verið breytt á milli tilrauna.
+function annadIPayday(til, sale, mode) {
+  const nr = til.number || til.invoiceNumber || til.id;
+  if (mode !== 'draft' && /^draft/i.test(String(til.status || ''))) return { gate: 'drog_i_payday', payday_created: true, created: til,
+    error: 'Aðeins DRÖG að þessari kröfu eru í Payday (nr. ' + nr + '), frá fyrri tilraun. Ekkert fór til viðskiptavinarins. Sendu drögin úr Payday.' };
+  if (til.amountIncludingVat != null && Math.abs(num(til.amountIncludingVat) - num(sale.samtals)) > 2) return { gate: 'onnur_upphaed', payday_created: true, created: til,
+    error: 'Krafan fór þegar í Payday (nr. ' + nr + ') en á annarri upphæð: ' + Math.round(num(til.amountIncludingVat)) + ' kr, salan er nú ' + Math.round(num(sale.samtals)) + ' kr. Ekkert nýtt var sent. Sé nýja upphæðin rétt þarf að afturkalla kröfuna í Payday og senda aftur.' };
+  return null;
 }
 
 async function createInvoice(token, payload, attachment) {

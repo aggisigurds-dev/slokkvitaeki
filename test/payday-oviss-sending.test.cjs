@@ -26,7 +26,7 @@ function heimur(o) {
         return svar(200, { data: H.reikn.filter((x) => x.invoiceDate >= q.get('dateFrom')).slice((p - 1) * per, p * per) });
       }
       const h = H.svar(H.log.filter((l) => /^POST .*\/invoices/.test(l)).length, JSON.parse(opt.body));
-      const nyr = () => { const r = { id: 'pd-' + (H.reikn.length + 1), number: 700 + H.reikn.length, reference: JSON.parse(opt.body).reference, status: 'SENT', invoiceDate: new Date(H.nu).toISOString().slice(0, 10) }; H.reikn.push(r); return r; };
+      const nyr = () => { const r = { id: 'pd-' + (H.reikn.length + 1), number: 700 + H.reikn.length, reference: JSON.parse(opt.body).reference, status: JSON.parse(opt.body).status, amountIncludingVat: H.sala.samtals, invoiceDate: new Date(H.nu).toISOString().slice(0, 10) }; H.reikn.push(r); return r; };
       if (h === 'ok') return svar(200, nyr());
       if (h === 'til en slitnar') { nyr(); throw new Error('ECONNRESET'); }
       if (h === 'til en 504') { nyr(); return svar(504, { message: 'Gateway Timeout' }); }
@@ -95,6 +95,28 @@ test('ógiltur reikningur og annað R-númer teljast ekki; reikningur á annarri
   assert.equal((await H.senda()).j.var_i_payday, false); assert.equal(H.lifandi(), 1);
   const M = heimur({ sala: gamall, reikn: Array.from({ length: 130 }, (_, i) => ({ id: 'm' + i, reference: i === 125 ? 'R-009001' : 'R-1' + i, status: 'PAID', invoiceDate: dag })) });
   assert.equal((await M.senda()).j.var_i_payday, true); assert.equal(M.sala.dk_invoice_id, 'm125'); assert.equal(M.reikn.length, 130);
+});
+
+test('Payday niðri dögum saman: uppflettingin nær aftur til sölunnar þótt hver tilraun endurnýi frátektina', async () => {
+  const H = heimur({ nu: Date.parse('2026-12-24T12:00:00Z'), svar: () => 'til en slitnar', listi: 'nidri' }); assert.equal((await H.senda()).j.gate, 'ovist');
+  H.svar = () => 'ok'; H.bida(3 * 1440); assert.notEqual((await H.senda()).s, 200);
+  H.bida(3 * 1440); assert.notEqual((await H.senda()).s, 200);
+  H.listi = 'i lagi'; H.bida(3 * 1440); const r = await H.senda();
+  assert.equal(r.s, 200, JSON.stringify(r.j).slice(0, 300)); assert.equal(r.j.var_i_payday, true); assert.equal(H.reikn.length, 1);
+});
+
+test('óviss DRÖG og svo „Senda": sagt að aðeins drög séu til, ekki að krafan sé farin; drög aftur sem drög eru í lagi', async () => {
+  const H = heimur({ svar: () => 'til en slitnar', listi: 'nidri' }); assert.equal((await H.senda({ mode: 'draft' })).j.gate, 'ovist');
+  H.listi = 'i lagi'; H.svar = () => 'ok'; H.bida(4); const r = await H.senda();
+  assert.equal(r.s, 409); assert.equal(r.j.gate, 'drog_i_payday'); assert.match(r.j.error, /Ekkert fór til viðskiptavinarins/); assert.equal(H.reikn.length, 1);
+  const D = heimur({ svar: () => 'til en slitnar', listi: 'nidri' }); await D.senda({ mode: 'draft' }); D.listi = 'i lagi'; D.bida(4);
+  assert.equal((await D.senda({ mode: 'draft' })).s, 200); assert.equal(D.reikn.length, 1);
+});
+
+test('sölunni breytt á milli tilrauna: fyrri krafan stendur og munurinn er sagður, ekkert nýtt sent', async () => {
+  const H = heimur({ svar: () => 'til en slitnar', listi: 'nidri' }); await H.senda();
+  Object.assign(H.sala, { samtals: 5952, upphaed_an_vsk: 4800, linur: [{ desc: 'A', qty: 2, unit_price_ex_vat: 2400 }] }); H.listi = 'i lagi'; H.svar = () => 'ok'; H.bida(4);
+  const r = await H.senda(); assert.equal(r.s, 409); assert.equal(r.j.gate, 'onnur_upphaed'); assert.match(r.j.error, /2976 kr, salan er nú 5952 kr/); assert.equal(H.reikn.length, 1);
 });
 
 test('skýr höfnun (400): ekkert varð til, frátektin losnar strax eins og áður', async () => {
