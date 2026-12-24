@@ -42,7 +42,7 @@
     const a = m[String(fid)];
     if (!a) return false;
     if (a.removed_from_service_at || a.subscribed === false) return false;
-    return a.subscribed === true || (!!a.equipment && typeof a.equipment === 'object');
+    return a.subscribed === true || Object.values(a.equipment || {}).some((v) => +v > 0);   // tómur reitur er ekki þjónusta — sama og 153
   }
 
   /* ── VATNSÚÐAKERFI (28.11.2026, Agnar: „hafa í samræmi … í þjónustu") ─────────────────────────────────────────
