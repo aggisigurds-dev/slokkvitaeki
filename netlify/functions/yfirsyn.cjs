@@ -78,6 +78,8 @@ async function krofurBh() {
   const d = await r.json();
   const t1 = d && d.tier1, t2 = d && d.tier2;
   if (!t1 || !t2) return { omaelt: 'Kröfu yfirlit Brunahólfs: óvænt snið' };
+  // 24.12.2026: Kröfu yfirlit svarar 200 þótt eigin lestur þess bregðist og nefnir þá töflurnar í `brast`. Talan er þá röng (mælt: 13,6 m í stað 5,97 m).
+  if ((d.brast || []).length) return { omaelt: 'Kröfu yfirlit Brunahólfs las ekki ' + d.brast.join(', ') };
   const ogr = [], osentL = [];
   // Áunnið í mánuðinum (Agnar 26.11.2026): Kröfu yfirlit færði drög LÍÐANDI mánaðar úr Ósent (CG-02) yfir í „Áunnið í
   // mánuðinum" (CG-03) — ósent er nú aðeins fyrri mánuðir. Röndin verður að flokka EINS, annars tvíteljast drög líðandi

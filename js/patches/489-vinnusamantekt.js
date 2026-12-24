@@ -172,7 +172,8 @@
       // 11.11.2026: staða verkferlisins „Sannreyna fyrirtæki" (skill sannreyna-fyrirtaeki) — keyrslur skráðar á þjón.
       verkferliKeyrslur: async () => { const r = await fyrirspurn(c.from('app_settings').select('s:settings->verkferli_keyrslur').limit(1)); return (r[0] && r[0].s) || {}; },
       sannreyna: async () => { const r = await fyrirspurn(c.from('app_settings').select('s:settings->sannreyna_fyrirtaeki').limit(1)); return (r[0] && r[0].s) || {}; },
-      kyb: () => bhGet('/api/krofu-yfirlit-bru'),
+      // 24.12.2026: `brast` = Kröfu yfirlit las ekki allt og talan yrði röng; línurnar segja þá „Náði ekki að mæla“ og fara ekki í söguna.
+      kyb: async () => { const d = await bhGet('/api/krofu-yfirlit-bru'); if ((d.brast || []).length) throw new Error('Kröfu yfirlit las ekki ' + d.brast.join(', ')); return d; },
       fjarmal: () => bhGet('/api/fjarmal-yfirlit'),
       nlsh: () => bhGet('/api/nlsh-dashboard'),
       heilsa: () => bhGet('/api/kerfisheilsa'),

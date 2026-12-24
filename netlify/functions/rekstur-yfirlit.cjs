@@ -84,6 +84,8 @@ async function bhOgreitt(nu) {
   const d = await r.json();
   const t1 = d && d.tier1;
   if (!t1 || !Number.isFinite(Number(t1.total))) return { omaelt: 'Kröfu yfirlit Brunahólfs: óvænt snið' };
+  // 24.12.2026: Kröfu yfirlit svarar 200 þótt eigin lestur þess bregðist og nefnir þá töflurnar í `brast`. Talan er þá röng (mælt: 13,6 m í stað 5,97 m).
+  if ((d.brast || []).length) return { omaelt: 'Kröfu yfirlit Brunahólfs las ekki ' + d.brast.join(', ') };
   const idag = dagur(nu.toISOString()), t0 = Date.parse(idag);   // sami dagur og í hinum tölunum, ekki klukka þjónsins
   const ogr = [];
   (t1.debtors || []).forEach((db) => (db.invoices || []).forEach((i) => { if (!i.hidden && !i.done) ogr.push(i); }));   // sama mengi og samtala Kröfu yfirlits
