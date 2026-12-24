@@ -221,11 +221,7 @@
       const takeOutOk = (window.Confirm && Confirm.show) ? await Confirm.show(takeOutMsg) : window.confirm(takeOutMsg);
       if (!takeOutOk) return;
       try {
-        const r = await sb.from('fyrirtaeki').update({ er_i_thjonustu: false }).eq('id', _currentId);
-        if (r.error) throw r.error;
-        const row = (window.Companies && Array.isArray(Companies.list))
-          ? Companies.list.find(x => +x.id === _currentId) : null;
-        if (row) row.er_i_thjonustu = false;
+        if (!(await window.FyrirtaekjaThjonusta.setja(_currentId, false, 'vidsk-detail'))) alert(nafn + ': ' + window.FyrirtaekjaThjonusta.BID);
         if (window.Toast && Toast.show) Toast.show('↩ „' + nafn + '" fært í Allir viðskiptavinir');
         goBack();
       } catch (e) {
@@ -448,54 +444,21 @@
       alert('AppSettings ekki tilbúið');
       return;
     }
-    const STORAGE_KEY = svc === 'ars' ? 'arsskodun_customers' : 'brunakerfi_customers';
-    const map = Object.assign({}, window.AppSettings.path(STORAGE_KEY) || {});
-    const c = getCompany(_currentId);
-    const name = (c && c.nafn) || ('co#' + _currentId);
-
-    if (action === 'add') {
-      const svcLabel = svc === 'ars' ? 'fyrirtækjaþjónustu' : 'brunakerfi';
-      if (!confirm('Skrá "' + name + '" í ' + svcLabel + '?')) return;
-      if (svc === 'ars') {
-        // 2026-05-21: explicit `subscribed: true` so patch 153 knows this is a
-        // real subscription (not a migration leftover with empty equipment).
-        // Fixes "I assigned Hátún 8 but it won't show in Fyrirtæki í þjónustu".
-        map[String(_currentId)] = Object.assign({}, map[String(_currentId)] || {}, {
-          equipment: (map[String(_currentId)] && map[String(_currentId)].equipment) || {},
-          inspect_month: (map[String(_currentId)] && map[String(_currentId)].inspect_month) || 0,
-          last_year_inspected: (map[String(_currentId)] && map[String(_currentId)].last_year_inspected) || 0,
-          subscribed: true
-        });
-      } else {
-        map[String(_currentId)] = Object.assign({}, map[String(_currentId)] || {}, {
-          co_id: +_currentId,
-          inspect_month: (map[String(_currentId)] && map[String(_currentId)].inspect_month) || 0,
-          unit_count: (map[String(_currentId)] && map[String(_currentId)].unit_count) || 0
-        });
-      }
-    } else if (action === 'remove') {
-      const svcLabel = svc === 'ars' ? 'fyrirtækjaþjónustu' : 'brunakerfi';
-      if (!confirm('Fjarlægja "' + name + '" úr ' + svcLabel + '?\n\n(Gögn um búnað haldast — bara samningsmerkið fer.)')) return;
-      // AppSettings.save() deep-merges, so `delete map[id]` doesn't
-      // propagate — the existing key would survive the merge. Set the
-      // value to null instead. Our subscription checks treat null as
-      // "not subscribed" (_hasArs requires .equipment; _hasBru requires
-      // a truthy value).
-      map[String(_currentId)] = null;
-    }
-    const ok = await window.AppSettings.save({ [STORAGE_KEY]: map });
-    if (!ok) { alert('Vista mistókst'); return; }
-    // 2026-06-02: ársþjónusta subscription now ALSO lives on the real
-    // fyrirtaeki.er_i_thjonustu column — a per-row write that can't be
-    // clobbered by another computer's stale save of the whole settings blob.
+    const id = _currentId, add = action === 'add';
+    const c = getCompany(id);
+    const name = (c && c.nafn) || ('co#' + id);
+    const svcLabel = svc === 'ars' ? 'fyrirtækjaþjónustu' : 'brunakerfi';
+    if (!confirm(add ? 'Skrá "' + name + '" í ' + svcLabel + '?'
+      : 'Fjarlægja "' + name + '" úr ' + svcLabel + '?\n\n(Gögn um búnað haldast — bara samningsmerkið fer.)')) return;
     if (svc === 'ars') {
-      try {
-        const sb = window.DB && window.DB.sb;
-        if (sb) await sb.from('fyrirtaeki').update({ er_i_thjonustu: action === 'add' }).eq('id', _currentId);
-        // Speglað á in-memory röðina líka svo re-render (og patch 157 listinn)
-        // sýni breytinguna strax án þess að Companies þurfi að endurhlaðast.
-        if (c) c.er_i_thjonustu = (action === 'add');
-      } catch (e) { console.warn('[vidsk-detail] er_i_thjonustu update failed', e); }
+      // Sama leið og listinn (157) og Ársskoðun (153): merkið á fyrirtaeki + þröng nóta + saga.
+      try { if (!(await window.FyrirtaekjaThjonusta.setja(id, add, 'vidsk-detail'))) alert(name + ': ' + window.FyrirtaekjaThjonusta.BID); }
+      catch (e) { alert('Villa: ' + ((e && e.message) || e)); return; }
+      if (c) c.er_i_thjonustu = add;
+    } else {
+      // AÐEINS færsla þessa félags; null fjarlægir (vistunin sameinar og eyðir aldrei lykli, _hasBru er !!gildi).
+      const ok = await window.AppSettings.save({ brunakerfi_customers: { [String(id)]: add ? { co_id: +id } : null } });
+      if (!ok) { alert('Vista mistókst'); return; }
     }
     render();
   }
@@ -587,10 +550,12 @@
     // kúnnar sem eru í þjónustu (er_i_thjonustu / subscribed / alvöru tæki)
     // sýndust „Ekki skráð" með „+ Skrá í fyrirtækjaþjónustu" takka. Nú sama
     // regla og inService() í patch 153.
-    const hasArs = c.er_i_thjonustu === true || !!(ars && (
+    // 24.12.2026: skýr úrskráning ræður (sama og 157 og 153). Tækin haldast í nótunni, svo án þessa stæði félagið áfram „skráð" hér.
+    const afskrad = !!(ars && (ars.removed_from_service_at || ars.subscribed === false));
+    const hasArs = c.er_i_thjonustu === true || (!afskrad && (!!(ars && (
       ars.subscribed === true ||
       (ars.equipment && Object.values(ars.equipment).some(v => +v > 0))
-    )) || units.length > 0;
+    )) || units.length > 0));
     const hasBru = !!bru;
     const kt = ktDigits(c.kennitala);
     const initial = (c.nafn || '?').trim().charAt(0).toUpperCase();

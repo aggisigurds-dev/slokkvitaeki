@@ -28,7 +28,7 @@ test('386 hlustar á gögnin sjálf: hver skráningarleið (534, 450, yfirlitin,
   assert.match(P386, /_bkSed = \{ fid, v: bkAskrift\(fid\) \};/, 'grunnstaðan er tekin þegar fyrirtækið opnast');
   const P450 = les('js/patches/450-kerfi-thjonusta.js');
   assert.match(P450, /AS\.save\(\{ brunakerfi_customers: \{ \[String\(fid\)\]:/, '450 („+ Skrá í brunakerfisþjónustu") skrifar um AppSettings.save');
-  assert.match(P534, /const KEY = svc === 'ars' \? 'arsskodun_customers' : 'brunakerfi_customers';/, '534 skrifar sama lykil um AppSettings.save');
+  assert.match(P534, /AS\(\)\.save\(\{ brunakerfi_customers: \{ \[String\(fid\)\]:/, '534 skrifar sama lykil um AppSettings.save');
   assert.ok(!/SK\.endurlesa/.test(P534), '534 kallar ekki sjálft — ein leið, ekki tvær');
 });
 
