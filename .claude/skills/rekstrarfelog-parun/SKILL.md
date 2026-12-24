@@ -21,7 +21,8 @@ Nýtt félag = ný skrá hér + lína í þessum lista.
 Agnar 06.10.2026: „para burtséð frá heitum / heimilisföngum" · „Invoice = skýrsla =
 tækjalisti" · „ekki alltaf að marka eldri skjöl". Skráarheiti á Drive ljúga (öll blöð
 Steypustöðvarinnar heita „Malarhöfða 38"); tölurnar 17/20/1/2 eru Borgarnes hvað sem
-blaðið heitir. Heimildaröðin úr `fact-check` gildir: **skýrsla > reikningur > tækjaskrá**.
+blaðið heitir. Heimildaröðin úr `fact-check` gildir: **fjöldinn fylgir
+reikningi, tegundin skýrslu, tækjaskráin er löguð eftir þeim** (leiðrétt 24.12.2026: hér stóð „skýrsla > reikningur > tækjaskrá").
 
 ## Tólin
 
@@ -33,7 +34,7 @@ blaðið heitir. Heimildaröðin úr `fact-check` gildir: **skýrsla > reikningu
 | `tools/renna-rekstrarfelag.cjs <kt> […]` | Rennir heilu félagi í gegnum lifandi fallið: les ólesnar skýrslur → parar það sem er öruggt → prentar töfluna. **Lesaðeins nema `--skrifa`.** |
 
 Talið per tegund: léttvatn · duft 6–12 · duft 2 · CO₂ 2 · CO₂ 5 · slöngur · teppi.
-**Reykskynjarar aldrei** (taldir í skýrslu, aldrei rukkaðir). Reikningur = yfirferð + hleðsla
+**Reykskynjarar eru utan samanburðar tólanna** (leiðrétt 24.12.2026: hér stóð „aldrei rukkaðir", sjá 08.11 hér að neðan). Reikningur = yfirferð + hleðsla
 (= skoðuð) og „Slökkvitæki …"-línur (= ný). Besti reikningur innan −1..+4 mánaða; frávik =
 Σ|mismunur| (móti skoðuð eða skoðuð+ný) + 0,5 per mánuð; öruggt ef frávik ≤ max(2, 10 %).
 

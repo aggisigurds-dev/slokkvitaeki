@@ -7,7 +7,8 @@ description: Charlize er sameiginlegi þekkingar- og minnisgrunnur Agnars fyrir 
 
 Sara skráir úttektir. **Charlize man.**
 
-Agnar keyrir tvö fyrirtæki, þrjú til fjögur AI-verkfæri og hátt í hundrað töflur. Sama
+Agnar keyrir tvö fyrirtæki, þrjú til fjögur AI-verkfæri og tæplega 400 töflur (auk 502 afrita;
+mælt 24.12.2026, leiðrétt 24.12.2026: hér stóð „hátt í hundrað töflur“). Sama
 uppgötvunin hefur verið gerð þrisvar af því hún lifði bara í einu spjalli. Charlize er staðurinn
 þar sem lærdómurinn lifir af lotuna — ein tafla, læsileg öllum verkfærunum.
 
@@ -94,10 +95,12 @@ eru þekkt. Kennitalan er lykillinn af því hún lifir af nafnabreytingar og pa
 Fyrir heimsókn eða póstsvar:
 
 ```sql
-select topic, fact, detail from v_charlize_kunni where kennitala = '<kt>';
+select topic, fact, detail from v_charlize_kunni where kennitala = '<kt með bandstriki>';
 ```
 
-**Aldrei hér inni:** aðgangskóðar og lyklaboxkóðar (RLS er slökkt — vefurinn les þessa töflu),
+Kennitalan er skráð MEÐ bandstriki og samanburðurinn er nákvæmur; án þess kemur tómt svar þótt minnið sé til.
+
+**Aldrei hér inni:** aðgangskóðar og lyklaboxkóðar (allt starfsfólk les þessa töflu; leiðrétt 24.12.2026: hér stóð „RLS er slökkt“, RLS er kveikt),
 persónukennitölur eða einkanúmer, skoðanir á fólki, tækjalistinn sjálfur (hann er í `uttaeki`).
 
 Uppsetning: `scripts/setup-kunnar.sql`. Fullar reglur: `references/kunnaminni.md` — **lestu
@@ -141,7 +144,7 @@ Allt lendir sem `status='pending'` — lén-pörun er ágiskun og þarf yfirfer�
 **Yfirlit fyrir eitt fyrirtæki**, áður en þú svarar pósti eða ferð í heimsókn:
 
 ```sql
-select charlize_yfirlit('<kt>');
+select charlize_yfirlit('<kt með bandstriki>');
 ```
 
 Skilar textablokk: heiti, tengiliðir með hlutverki, og allt kúnnaminnið flokkað eftir efni.

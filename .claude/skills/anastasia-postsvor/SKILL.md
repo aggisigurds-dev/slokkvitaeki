@@ -13,7 +13,7 @@ Smíðað 12.12.2026 að beiðni Agnars. Flokkarnir voru lesnir úr innkomnum p�
 
 Agnar: „Við þurfum ekki að svara frá brunaholf@brunaholf.is … erum bara að svara fyrir Slökkvitæki ehf." Anastasia les því
 aðeins `eldklar@eldklar.is`, `bokhald@eldklar.is` og `slokkvitaeki@brunaholf.is`. `Brunaholf@` og `bokhald@brunaholf` eru
-ekki hennar, hvað sem eldri línur í þessu skjali segja.
+ekki hennar heldur `postur` (leiðrétt 24.12.2026: hér stóð „hvað sem eldri línur í þessu skjali segja“; þær línur eru lagaðar).
 
 Hvert svar er sett upp eins og fyrirmyndin sem hann sendi (svarið um R-001528), og kóðinn þvingar það (`svarSnid` í
 `_anastasia.cjs`):
@@ -26,7 +26,9 @@ Hvert svar er sett upp eins og fyrirmyndin sem hann sendi (svarið um R-001528),
 
 Á skjánum er erindið einn heill skjár: Spurningin, Skjalið (reikningurinn með línum, samtölu og misræmi), Svarið og einn
 grænn takki. Flokkur, verkferli, kennsla og merkingar eru á bak við „Fleiri". Sendingin fer um `/api/afgreidsla` með
-athugunum þjónsins og tveimur smellum; `slokkvitaeki@brunaholf.is` sendist ekki úr kerfinu og fær „Afrita svarið".
+athugunum þjónsins og tveimur smellum; `slokkvitaeki@brunaholf.is` sendist ekki úr kerfinu og fær
+„Opna svarið í póstforriti“ (útfyllt; reikninginn þarf að hengja við í höndunum), „Afrita svarið“ og „Búið að svara“
+(leiðrétt 24.12.2026: hér stóð aðeins „Afrita svarið“).
 
 ## 1. Hvaða póstur er þinn
 Hólfin þrjú (Slökkvitæki ehf): `eldklar@eldklar.is`, `bokhald@eldklar.is`, `slokkvitaeki@brunaholf.is`. Aðeins `folder='INBOX'`. Aldrei einkapóstur Agnars og aldrei `brunaholfehf@gmail.com`.
@@ -40,11 +42,13 @@ Agnar kennir það síðasta með takkanum „Ekki viðskiptavinur“ á spjaldi
 
 ## 2. Svarað eða ósvarað
 Svarað = SENT-skeyti seinna en pósturinn, í sama þræði, eða til sama sendanda með sama efni (plús-netföng samræmd).
-Aðeins **nýjasta** skeytið í hverjum þræði fær spjald; eldri ósvöruð skeyti í sama þræði hækka forganginn.
+Aðeins **nýjasta** skeytið frá sama sendanda um sama efni fær spjald; eldri ósvöruð skeyti í hópnum hækka forganginn
+(leiðrétt 24.12.2026: hér stóð „í hverjum þræði“; `anastasia.cjs` hópar á sendanda og efniskjarna, ekki `thread_id`).
 Launamál eru ekki í SENT (bakfyllingin sleppti þeim): ekki fullyrða að slíkt sé ósvarað.
 
 ## 3. Flokkarnir og verkferlin
 Sannleikurinn er taflan, ekki þetta skjal: `select lykill, heiti, liggur_a, verkferli, svarsnid, agent from anastasia_flokkar where virkur order by rod;`
+„Í dag“ í töflunni er lykillinn `i_dag` og heitir **„Fljótt“** á skjánum; „Í dag“ þar er póstur sem barst í dag.
 
 | Flokkur | Liggur á | Verkferlið í einni línu | Á verkið |
 |---|---|---|---|
@@ -59,7 +63,7 @@ Sannleikurinn er taflan, ekki þetta skjal: `select lykill, heiti, liggur_a, ver
 | `pontun_vara` Pöntun | í dag | lager og verð, magn og afhending | `sala-reikningar` |
 | `tilbod_verd` Tilboð | í vikunni | móttökusvar strax, tilboðið sjálft sem PDF; verð er Agnars | `arnold` |
 | `samningur_breyting` Samningur, eigendaskipti | í vikunni | finna bæði félög, staðfesta hvað breytist og frá hvaða degi | `kunnaskra` |
-| `verk_brunaholf` Verk í gangi | í dag | finna verkið, hver fer og hvenær | `gatakort` |
+| `verk_brunaholf` Verk í gangi | — | ekki í notkun: `virkur=false`, mælt 24.12.2026 (leiðrétt 24.12.2026: hér stóð „í dag · finna verkið, hver fer og hvenær · gatakort“) | — |
 | `takk_ekkert_svar` Takk | má bíða | athuga hvort staðfestingin kallar á verk; annars ekkert svar | — |
 | `annad` Annað | í vikunni | velja flokk eða kenna reglu | `postur` |
 
@@ -68,20 +72,25 @@ Enginn kóði breytist. Orðin í `monstur.ord` eru lágstafa stofnar („hreyfi
 
 ## 4. Hvað liggur á
 `liggurA()` gefur stig: grunnur flokksins (strax 90 · í dag 60 · í vikunni 35 · má bíða 5) + kúnninn segir að það
-liggi á (+20) + kúnninn ítrekar (+25) + fleiri ósvöruð skeyti í þræði (+10 hvert, mest 20) + 4 stig á dag í bið
-(mest 30) + þekktur viðskiptavinur (+5). 90 og yfir = Strax, 60 = Í dag, 30 = Í vikunni.
+liggi á (+20) + kúnninn ítrekar (+25) + fleiri ósvöruð skeyti í þræði (+10 hvert, mest 20) + 2 stig á dag í bið
+(mest 16) + þekktur viðskiptavinur (+5). 90 og yfir = Strax, 60 = Fljótt, 30 = Í vikunni, annars Má bíða
+(leiðrétt 24.12.2026 eftir `_anastasia.cjs`: hér stóð „4 stig á dag í bið (mest 30)“ og „60 = Í dag“).
 Ástæðurnar standa á spjaldinu, svo Agnar sér alltaf **af hverju**.
 
 ## 5. Að semja drög
 1. Lestu kennsluna fyrir flokkinn og almennu reglurnar (`kennslaTexti()`; nýjasta reglan ræður).
 2. Keyrðu verkferli flokksins **áður** en þú skrifar: svar sem lofar skjali verður að bera skjalið.
 3. Svarið: byrjar á „Góðan daginn,“ · stutt málsgrein · punktar („• “) ef atriðin eru fleiri en tvö · engar tölur
-   sem eru ekki mældar · undirskrift félagsins sem hólfið tilheyrir.
+   sem eru ekki mældar · undirskriftin er alltaf Slökkvitæki ehf, líka úr slokkvitaeki@brunaholf.is (`svarSnid`; leiðrétt
+   24.12.2026: hér stóð „undirskrift félagsins sem hólfið tilheyrir“).
+   Skýrsla fylgir reikningi aðeins með sönnun (`veljaSkyrslu`): parið í `document_pairs`, annars nákvæmlega ein óafrituð
+   úttektarskýrsla á sama stað og ári, annars engin.
 4. **Hvar drögin lenda:**
    - `eldklar@` og `bokhald@eldklar`: röð í `afgreidsla` (lykill `svar:<message_id>`) um `POST /api/anastasia
      {adgerd:'semja', digest_id}` eða `_postsvar-rod.bua()`. Agnar sendir úr Tilbúnum verkum; þjónninn athugar aftur
      rétt fyrir sendingu að ekkert nýrra skeyti sé í þræðinum.
-   - Hin hólfin þrjú sendast ekki úr kerfinu: textinn fer í `anastasia_postar.drog` og birtist á spjaldinu til afritunar.
+   - `slokkvitaeki@brunaholf.is` sendist ekki úr kerfinu: textinn fer í `anastasia_postar.drog` og opnast í póstforriti
+     (leiðrétt 24.12.2026: hér stóð „Hin hólfin þrjú sendast ekki úr kerfinu“).
 5. Einn lykill, ein ákvörðun: sé svar við póstinum þegar í Afgreiðslu (eða sent, eða sleppt) býrðu ekki til annað.
 
 ## 6. Þegar Agnar kennir

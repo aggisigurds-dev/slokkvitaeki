@@ -37,8 +37,8 @@ part-dups eru þegar 17+ talsins. Skrifaðu hana alltaf, líka þótt `customer_
 
 ## Hvað á EKKI heima hér
 
-- **Aðgangskóðar, lyklaboxkóðar, lykilorð.** RLS er slökkt á töflunum — anon-lykillinn les
-  allt. Kóði sem opnar hús fer ekki í töflu sem vefurinn getur lesið. Skrifaðu „lyklabox við
+- **Aðgangskóðar, lyklaboxkóðar, lykilorð.** Allt innskráð starfsfólk les minnið (leiðrétt 24.12.2026: hér stóð „RLS er
+  slökkt á töflunum“). Kóði sem opnar hús fer ekki í töflu sem vefurinn getur lesið. Skrifaðu „lyklabox við
   bakdyr, kóði hjá Agnari", ekki kóðann.
 - **Kennitölur einstaklinga.** Fyrirtækjakennitala já, persónukennitala nei. Símanúmer og netföng TENGILIÐA
   mega standa (Agnar 16.11.2026: „símanúmer tengiliða er fínt líka").

@@ -21,8 +21,8 @@ Supabase-verkefni `osfdzskyvisifcwyjkuk` (execute_sql gegnum MCP).
 
 1. **Tækjalistinn**: `uttaeki` þar sem `status != 'urelt'` (active + ok +
    `Í lagi` + i_vinnslu teljast — fjögur orð yfir lifandi tæki; talning á `active`
-   einni sér sleppti heilum félögum 03.11.2026). Tenging við fyrirtæki: `lower(trim(client)) =
-   lower(trim(fyrirtaeki.nafn))`, `deleted_at IS NULL`; tvítekin nöfn → lægsta id.
+   einni sér sleppti heilum félögum 03.11.2026). Tenging við fyrirtæki: `uttaeki.fyrirtaeki_id = fyrirtaeki.id`,
+   `deleted_at IS NULL` (leiðrétt 24.12.2026: hér stóð nafnatenging á `client`; ekkert lifandi tæki er lengur án `fyrirtaeki_id`).
    Gróf flokkun: slökkvitæki (Léttvatn/CO₂/Duft/ABC), brunaslöngur
    (Brunaslanga/Slönguskápur), reykskynjarar.
 2. **Skýrslan**: `arsskodun_report_facts.total_devices` fyrir `report_year = <ár>`
@@ -40,7 +40,10 @@ Supabase-verkefni `osfdzskyvisifcwyjkuk` (execute_sql gegnum MCP).
    status human/claude/gap) og `app_settings.settings->'arsskodun_customers'-><id>
    ->'last_year_inspected'`.
 
-„Skoðað á árinu" = uttaeki með last_insp á árinu EÐA facts-röð fyrir árið.
+„Skoðað á árinu" = úttektarskýrsla ársins eða gildur úttektarreikningur ársins á staðnum (Agnar 23.12.2026, C#4813; leiðrétt
+24.12.2026: hér stóð „uttaeki með last_insp á árinu EÐA facts-röð"). `last_insp` og heimsókn bílstjóra eru ekki skoðun.
+
+Stangist skýrsla og reikningur á fylgir FJÖLDINN reikningnum og TEGUNDIN skýrslunni (C#4820); línan fer samt á listann.
 
 ## Grænt merki
 

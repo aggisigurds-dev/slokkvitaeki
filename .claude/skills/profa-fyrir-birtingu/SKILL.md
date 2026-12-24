@@ -42,7 +42,7 @@ skýrslugerð." Þetta ferli er skilyrði, ekki tillaga: **breyting sem fór ekk
    Tvær eða fleiri mælingar; ein mæling er ekki mæling.
 
 ## Skref — birting og EFTIR hana
-7. Birta: eitt commit með `[deploy]` (aldrei orðin „skip ci" í skilaboðum), aðeins þínar skrár í `git add`.
+7. Birta: eitt commit með `[deploy]` í FYRIRSÖGN, haus-commit á master (leiðrétt 24.12.2026: hér stóð „eitt commit með `[deploy]`“; aldrei orðin „skip ci" í skilaboðum), aðeins þínar skrár í `git add`.
 8. **Bíða eftir réttri útgáfu:** `curl -s https://slokkvitaeki.netlify.app/build.json` þar til `commit` er þitt
    commit. Falli build-ið (málfræðivörður) stendur síðan á fyrri útgáfu — lestu Actions-villuna, laga, aftur skref 1.
 9. **Lesa lifandi síðuna:** breytingin sést (texti/tala á réttum stað) og reykprófin úr skrefi 6 endurtekin á

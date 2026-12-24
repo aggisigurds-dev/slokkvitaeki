@@ -55,6 +55,8 @@ tillögu (fjöldi + staðsetning) — ekki bara reglutilvitnun.
 | `references/sameina-blod.md` | **Sameina klofin blöð** (09.11.2026, Krókháls 9): þegar grunnmynd hæðar er í 2+ hlutum (A/B) og ekkert heilt blað er til — sauma hlutana saman (`scripts/sameina-blod/`), geyma í `turbopaint/teikningar-mynd/sameinad/`, setja inn sem eina hæð og **flytja merki/veggjalínur hlutanna yfir** áður en þeim er eytt; hvað tapast (raster, enginn blaðkvarði) |
 | `references/turbopaint-stada.md` | **Staða Teikning-gluggans og TurboPaint** (nóv. 2026): hvað var lagað og hvernig það var mælt (halli, Húsið, engin læsing, opnun án borðs, HÆÐATAPIÐ 383/375), skrifvarin prófunarmynstur (framleiðsla + vinnutré), höktið við veggjabreytingar (11.11), veggjavélin (U-Net, tölur 07.11 og næturþjálfun 11.11 — hvaða líkan er kandídat og hvaða húsgerð vantar), endurprófun 16.11 með skriftunum í `scripts/turbopaint-prof/` (skrifvarin próf á framleiðslu), hvað er enn opið — **lestu áður en eitthvað af þessu er „lagað aftur“** |
 | `references/stodvargerdir.md` | **Stöðvargerðir brunaviðvörunarkerfa í þjónustu** (21.12.2026): hvaða merki eru STAÐFEST í notkun hjá kúnnum (Global Fire Junior/Junior Zeos/Juno/G-One, Siemens, Notifier — úr raunskýrslum, ekki ágiskun), hvaða notkunarleiðbeiningar eru staðfestar (`thjonustubok_leidbeiningar`, aðeins Junior) og af hverju Notifier/Siemens eru VILJANDI auð þar til Agnar sendir ljósmynd af aðgerðaspjaldi á staðnum — lestu áður en þú svarar um stöðvargerðir eða bætir leiðbeiningu við |
+| `references/eigid-eftirlit.md` | Eigið eldvarnaeftirlit eiganda, viðbragðs- og rýmingaráætlun |
+| `references/taeki-tillogur.md` | Tillögur um áætlaða þörf og staðsetningu tækja (Agnar 22.10.2026) |
 | `../brunaveggir-greining/SKILL.md` | **Brunaveggir af teikningu** (11.12.2026): finna brunaveggi á vigur-PDF og skönnuðum blöðum, mæla á móti veggjum Agnars, meta göt gagnvart þeim. Lifandi leiðarvísir — lestu fyrst og bættu lærdómi neðst |
 | `references/kaflar.json` | Kaflaskrá **Reglur-síðunnar** í appinu (`#reglur`, patch 449) — síðan birtir references-skrárnar beint; ný skrá verður kafli með einni línu þar |
 
@@ -78,7 +80,8 @@ sig í tilboðsgerð per kerfategund. Ég held regluverkinu, teikningalesturinum
 | `randy-couture` | Randy Couture 🤼 | Teikninga-túlkur | Teikning berst → hvert tilboð? |
 
 **Delegation:** þegar Agnar bendir á mig um tilboð í tilteknu kerfi, sendi ég á viðeigandi
-meðlim. Ég svara sjálfur um kröfur, reglur, flokka og teikningar.
+meðlim: aðallotan ræsir hann með Agent-tólinu (undiragent nefnir hann og verkbeiðnina í skilunum;
+leiðrétt 24.12.2026: hér stóð aðeins „sendi ég á viðeigandi meðlim“). Ég svara sjálfur um kröfur, reglur, flokka og teikningar.
 
 ## Vinnulag
 

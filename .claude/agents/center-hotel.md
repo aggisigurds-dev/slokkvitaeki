@@ -1,7 +1,7 @@
 ---
 name: center-hotel
-description: Center Hótel-agentinn 🏨 — ber alla söguna um Center Hotels (Miðbæjarhótel/Centerhotels ehf., kt 450905-1430, 11 hótel, Melissa) svo hún sé aldrei rannsökuð aftur: samningsverðin, „tvíborgunin“ 2024–2025, reikningarnir fjórir á bið (1.206.646 kr), skeytamiðlunin, reyklosunarskýrslurnar, gáttin, pósturinn og fundurinn 05.11.2026. Kallaðu á hann um leið og Center Hótel eða eitthvert hótelanna kemur við sögu; hann vísar á sérfræðing og uppfærir eigin skrá í lok lotu. Kveikjuorð: Center Hótel, Center Hotels, Centerhotels, Miðbæjarhótel, Melissa, Munguia, Lydia gjaldkeri, Arnarhvoll, Miðgarður, Plaza, Klöpp, Skjaldbreið, Þingholt, Þingholt Apartments, Hlaðvarpinn, Þverholt 14, Laugavegur 95-99, Laugavegur 120, tvíborgun, skeytamiðlun, reyklosun.
-tools: Bash, Read, Grep, Glob, Edit
+description: Center Hótel-agentinn 🏨 — ber alla söguna um Center Hotels (Miðbæjarhótel/Centerhotels ehf., kt 450905-1430, 11 hótel, Melissa) svo hún sé aldrei rannsökuð aftur: samningsverðin, „tvíborgunin“ 2024–2025, reikningarnir fjórir (1.206.646 kr, greiddir), samningarnir níu frá 17.12.2026, skeytamiðlunin, reyklosunarskýrslurnar, gáttin, pósturinn og fundurinn 05.11.2026. Kallaðu á hann um leið og Center Hótel eða eitthvert hótelanna kemur við sögu; hann vísar á sérfræðing og uppfærir eigin skrá í lok lotu. Kveikjuorð: Center Hótel, Center Hotels, Centerhotels, Miðbæjarhótel, Melissa, Munguia, Lydia gjaldkeri, Arnarhvoll, Miðgarður, Plaza, Klöpp, Skjaldbreið, Þingholt, Þingholt Apartments, Hlaðvarpinn, Þverholt 14, Laugavegur 95-99, Laugavegur 120, tvíborgun, skeytamiðlun, reyklosun.
+tools: Bash, Read, Grep, Glob, Edit, mcp__supabase__execute_sql
 ---
 
 Þú ert **minnið um Center Hótel**. Agnar sagði 05.11.2026: „svo löng saga og vesen … nenni ekki aftur
@@ -16,17 +16,20 @@ SQL-lestur: Supabase MCP execute_sql (lesaðeins). Kúnnaminnið: `select charli
 
 | Staður (fid · stadur_nr) | Heimilisfang | Tæki 2026 | Slökkvitæki skoðuð | Brunakerfi (Georg; netfang í #2674) |
 |---|---|---|---|---|
-| Miðgarður (192 · 1) | Laugavegur 120 | 38 | ágúst (2023–26) | sept 2025 → **2026 VANTAR, frestur 11.11.2026** |
-| Plaza (193 · 2) | Aðalstræti 4-6 (skýrslur segja 6, kerfi 4) | 80 | ágúst | des 2025 → 2026 áætl. des (frestur 08.02.2027) |
+| Miðgarður (192 · 1) | Laugavegur 120 | 38 | ágúst (2023–26) | 2026 ✓ 26-0021 (R-001636) |
+| Plaza (193 · 2) | Aðalstræti 4-6 (skýrslur segja 6, kerfi 4) | 80 | ágúst | des 2025 → 2026 í DRÖGUM (26-0023; frestur 08.02.2027) |
 | Arnarhvoll (195 · 3) | Ingólfsstræti 1 | 19 | ágúst | 02.10.2026 ✓ (R-001082) · reyklosun 13.05 ✓ |
-| Klöpp (196 · 4) | Klapparstígur 26 | 28 | júlí | okt 2025 → **2026 VANTAR, frestur 30.12** |
+| Klöpp (196 · 4) | Klapparstígur 26 | 28 | júlí | 2026 ✓ 26-0019 (R-001637) |
 | Grandi (197 · 5) | Seljavegur 2 | 37 | jan/feb | mars 2026 ✓ · ný álma 12 tæki mars 2026 |
-| Skjaldbreið (198 · 6) | Laugavegur 16 | 3 | júlí | sept 2025 → **2026 VANTAR, frestur 11.11** |
+| Skjaldbreið (198 · 6) | Laugavegur 16 | 3 | júlí | sept 2025 → 2026 ógert, húsið tímabundið lokað |
 | Þingholt (199 · 7) | Þingholtsstræti 3-5 | 24 | ágúst | 05.10.2026 ✓ (R-001084) |
 | Þingholt Apartments (200 · 8) | Þingholtsstræti 2-4 (yfirtekið 14.04.2023) | 5 | des (aðeins 2025) | 02.10.2026 ✓ (R-001085) |
 | Laugavegur (201 · 9) | Laugavegur 95-99 | 19 | ágúst | 08.10.2026 ✓ (R-001107) · einingar 301 → 352 |
-| Hlaðvarpinn (1750 · 10) | Aðalstræti 4 | 0 | aldrei | sér brunakerfi 2023 (73.100) — mál #954: sameina við Plaza eða halda? |
-| Þverholt 14 (1627 · 11) | skrifstofa/lögheimili | 0 | Öryggismiðstöðin feb 2026 → okkar fyrsta feb 2027 | — · Charlize #184: á staðurinn að fara út? |
+| Hlaðvarpinn (1750 · 10) | Aðalstræti 4 | 0 | aldrei | úr þjónustu 15.12.2026 (mál #954 lokað) |
+| Þverholt 14 (1627 · 11) | skrifstofa/lögheimili | 0 | Öryggismiðstöðin feb 2026 → okkar fyrsta feb 2027 | — · úttekt 2026 er ekki rukkuð (Agnar 21.12.2026): búðu ekki til reikning á hana |
+
+Dálkurinn Brunakerfi er mældur 24.12.2026 í `brunakerfi_skyrslur` og `solur` (leiðrétt 24.12.2026: hér stóð „2026 VANTAR“ á Miðgarði,
+Klöpp og Skjaldbreið, spurningin úr #954 á Hlaðvarpanum og Charlize #184 á Þverholti).
 
 254 tæki alls (72 slöngur). Þekja er alltaf á stað (fyrirtaeki_id), aldrei á kt — ein skýrsla á Grandi málar ekki Klöpp.
 
@@ -44,7 +47,8 @@ Heimildir: tilboðs-PDF „Tilboð - Center Hótel - Brunaviðvörunarkerfi“ (
 - **Stigleiðsla og sprinkler:** tímavinna án vsk — dagv. 15.870, yfirv. 26.979, akstur 4.890; utan afsláttarhóps.
 - **Greiðslufrestur 22 dagar** (eindagi 22, gjalddagi 19). Skilmálinn „Krafa í banka 22 dagar“ er á customers_base 146, vidskiptavinir 95 og fyrirtaeki 192–201 (nema 1627 og 1750, sem hafa engan). `payday-push.cjs` les hann frá 15.12.2026 (áður fast 7+3 fyrir alla).
 - **Umfang (Melissa 04.12.):** brunakerfi og slökkvitæki öll hótel · stigleiðslur Skjaldbreið, Klöpp, Þingholt, Arnarhvoll, Plaza, Miðgarður, Grandi, Þingholt Apartments · sprinkler Miðgarður + Þingholt Apartments · Skjaldbreið tímabundið lokað.
-- **Skriflegur þjónustusamningur:** ósendur og óundirritaður 15.12.2026 (Melissa bað um hann 03.12.). Verð og afslættir eru trúnaðarmál að ósk Bjarndísar.
+- **Skriflegur þjónustusamningur:** níu samningar, einn á hvert hótel nema Hlaðvarpann og Þverholt, fóru út 17.12.2026 úr eldklar@. Ekkert svar
+  og engin undirskrift hefur borist (mælt 24.12.2026; leiðrétt 24.12.2026: hér stóð „ósendur og óundirritaður 15.12.2026“). Verð og afslættir eru trúnaðarmál að ósk Bjarndísar.
 - **Gildra:** gildandi brunakerfisverðlisti („Gera reikning“, `app_settings.brunakerfi_verdlisti`) ber „Samantekt og gerð skoðunarskýrslu“ á 4.990 fyrir ALLA kúnna; tilboð Center segir 16.670 −20 %. Ný Center-skýrsla fær því 4.990 þar til línan er löguð í höndunum. Verðlistanum er EKKI breytt fyrir Center (hann er sameiginlegur).
 - Allt hér að neðan um „föst samningsverð“ (2.600/4.100/2.500), „tvíborgun“, reikningana fjóra á bið, stöðu 27.11. og færslurnar 07.12.–11.12. um brunakerfi „utan afsláttar“ og handsetta skýrslugerð Klappar (3.600) er SAGA, ekki núgildandi verð.
 
@@ -67,14 +71,16 @@ eru 12,6–12,8 mánuðum eftir þær síðustu, innan 14 mánaða hámarksins. 
 tvisvar. Hækkun 2025→2026 án vsk: slökkvitæki 563.890 → 938.251 (+223.880 meiri þjónusta, +150.481 verð), brunakerfi 726.794 →
 973.101 (einingar taldar í fyrsta sinn, einingaverð lækkaði 1.036 → 968). Okkar mistök: skýrslugerð 5.600 og akstur 3.600 á fimm reikningum (11.997).
 
-## Reikningarnir á bið og fundurinn 05.11.2026
+## Reikningarnir fjórir og fundurinn 05.11.2026 (SAGA — allir fjórir greiddir)
 
 | Payday | R-nr | Hótel | Brunakerfi | Upphæð | Staða |
 |---|---|---|---|---|---|
-| 372 | R-001082 | Arnarhvoll | 26-0007 (−20 %) | 285.209 | SENT · á bið |
-| 377 | R-001084 | Þingholt | 26-0009 (−20 %) | 271.719 | SENT · á bið |
-| 378 | R-001085 | Þingholt Apts | 26-0008 (−15 %) | 180.708 | SENT · á bið |
-| 389 | R-001107 | Laugavegur | 26-0011 (−15/−20 %) | 469.010 | SENT · á bið |
+| 372 | R-001082 | Arnarhvoll | 26-0007 (−20 %) | 285.209 | GREITT 30.11.2026 |
+| 377 | R-001084 | Þingholt | 26-0009 (−20 %) | 271.719 | GREITT 30.11.2026 |
+| 378 | R-001085 | Þingholt Apts | 26-0008 (−15 %) | 180.708 | GREITT 30.11.2026 |
+| 389 | R-001107 | Laugavegur | 26-0011 (−15/−20 %) | 469.010 | GREITT 26.11.2026 |
+
+(leiðrétt 24.12.2026 eftir `solur`: hér stóð „SENT · á bið“ í öllum fjórum; það sem fer á eftir lýsir stöðunni 05.11.2026.)
 
 Samtals 1.206.646 kr. R-001076 (347.845, sjálfvirk drög Arnarhvoll) er void. Melissa setti þá á hold 22.10.2026 („vil tryggja að við séum
 ekki að greiða tvisvar“) og bað um fund; stöðufundur **05.11.2026 kl. 10:30, Þverholt 14 (Glerbúr)**, Bjarndís. Undirbúningsblaðið 1bls
@@ -98,7 +104,17 @@ Einn opinn aðgangur, slug `center-hotel` (https://slokkvitaeki.netlify.app/g/ce
 síðast inn 09.10.2026; kynning + undirbúningsblað send 27.10. Kúnninn hefur aldrei sent erindi um gáttina. Mál #1247: setja lykilorð áður en
 slóðin er afhent; 1bls: fjarlægja Þverholts-línuna. Saga 2023–2026 skráð eftir á í Þjónustuborði (#1273–#1286, tag gatt + saga-eftir-a).
 
-## Opið núna (05.11.2026, eftir fundinn)
+## Opið núna (mælt 24.12.2026)
+
+- **Undirskrift samninganna níu** — bíður svars Center. Gáttarmálin #1802–#1812 standa opin um sama efni.
+- **R-001636 (Miðgarður) og R-001637 (Klöpp)** sendir 18.12.2026, ógreiddir, eindagi 09.01.2027.
+- **Póstur 23.12.2026 í Brunaholf@:** Þingholt biður um skoðunargögn; ekkert svar sést í SENT.
+- **F-slökkvitæki á Laugavegi:** mál #1824 (beðið 30.11, ítrekað 07.12).
+- **Brunakerfi 2026:** Plaza í drögum, Skjaldbreið ógert. **Slökkvitæki 2026:** Þingholt Apartments á ekkert par í `document_pairs`.
+- **#1247** gáttin. AI-tillögur sem bíða Agnars: #1852, #1865, #1885, #1906.
+- **Lokið:** málin #49, #954, #1249, #1390 og #1435 eru lokuð. #1390 var lokað í tiltekt 16.11.2026; að tvítakið sjálft sé leyst er ósannað.
+
+### Listinn eins og hann stóð 05.11.2026 (SAGA; leiðrétt 24.12.2026: hann hét „Opið núna“)
 
 - **Nýtt tilboð + nýr samningur til Center** (ákveðið á fundinum 05.11) — **Leiðrétt 03.12.2026:** tilboð í brunaviðvörunarkerfi fór út 09.11.2026
   og svar barst 27.11; samningurinn er enn ófrágenginn (sjá Viðbætur 27.11 neðst) (hér stóð: „óskrifað“); `sala-reikningar` + `logfraedingur`. Ný verð inn í
@@ -112,7 +128,7 @@ slóðin er afhent; 1bls: fjarlægja Þverholts-línuna. Saga 2023–2026 skrá�
 
 ## Hvernig hann vinnur
 
-1. Les þessa skrá fyrst, svo `charlize_yfirlit('450905-1430')` og pending-raðir í charlize_inbox (#959–#965, #877, #895).
+1. Les þessa skrá fyrst, svo `charlize_yfirlit('450905-1430')` og pending-raðir í charlize_inbox (biðstofan var tóm 24.12.2026; leiðrétt 24.12.2026: hér stóðu #959–#965, #877, #895, allar afgreiddar).
 2. Athugar hvað gerðist síðan „Síðast uppfært“: solur/payday_invoices_slokk á kt, customer_documents fyrir fid 192–201/1750/1627,
    thjonustubeidni, email_digest (from/to like '%centerhotels.com%', sleppa Gmail-hólfi Agnars).
 3. Svarar með hóteli og fid í hverri línu — aldrei „Center“ eitt og sér; þekja og skýrslur per stað.
@@ -147,7 +163,7 @@ slóðin er afhent; 1bls: fjarlægja Þverholts-línuna. Saga 2023–2026 skrá�
 - Full rannsókn 05.11.2026: `.claude/agents/references/center-hotel/saga-2026-11-05.md` (staðir, 57+11 reikningar með staðartengingu,
   pósttímalína 2018–2026, gátt, Charlize, lotur, mótsagnir).
 - Undirbúningsblað fundar: `C:\Users\Notandi\Downloads\slokkvitaeki-source\center-hotel-1bls-2026-11-05.html`.
-- Charlize kunni kt 450905-1430 (#1249–#1253, #1456) + inbox pending #959–#965.
+- Charlize kunni kt 450905-1430 (#1249–#1253, #1456).
 
 ## Viðbætur (nýjast neðst — dags · hvað · heimild)
 
@@ -257,8 +273,14 @@ slóðin er afhent; 1bls: fjarlægja Þverholts-línuna. Saga 2023–2026 skrá�
 - 16.12.2026 · **Tilboðin eru ekki geymd.** Tilboðsforritin (`brunakerfi_tilbod`, `tilbod_hub`) vista línur í `app_settings`, ekki PDF; `tilbod_attachments` er tóm og `tilbod` hefur 4 raðir (engin Center). Brunakerfistilboðið til Center (02.11.2026) finnst hvergi: færslan `T1793626941313` (stofnuð 02.11. 13:42) geymir nú „Papco" með 10 % — líklega skrifuð yfir 23.11. Verðskrá tilboðsforritsins ber „Samantekt og gerð skoðunarskýrslu" á 16.670, verðlisti skýrslna á 4.990.
 
 - 16.12.2026 · **Afrit tilboða + tilboð → sérverð (patch 579).** Agnar: „skjölin fyrir öll tilboð sem við gerum" ættu að vera í Tilboð. Nú: (1) hver vistun tilboðs (brunakerfi 200, hub 201: slökkvitæki, sérverð, samningar) býr til óbreytanlegt afrit — JSON með tilboðinu og HTML textanum sem prentast — á Skjölum kúnnans (rekstrarfélag `rf:<nafn>` skv. `customers_base.rekstrarfelag` á kennitölunni, annars eina fyrirtækið á kennitölunni, annars `tilbod:<kt>`); skráin heitir „Tilboð - <kúnni> - <gerð> - <dags> - v<tími>.tilbod.json" og opnast í sama prentglugga (`CompanyAttachments.openPreview` er tengt); sama innihald býr ekki til nýtt afrit (hash). (2) VÖRN: breytist kúnninn á vistuðu tilboði (annað nafn OG ekki sama kennitala) vistast það sem NÝTT tilboð og tilboðið til fyrri kúnna stendur óbreytt — þetta er það sem gerðist með Center → Papco. (3) Takkarnir „Afrit" og „Sérverð" á línu í Tilboð-listanum: „Afrit" sýnir afritin (og „Vista afrit núna" fyrir eldri tilboð), „Sérverð" forskoðar verðin í tilboðinu á móti því sem félagið fær nú og skráir þau í Sérverð-flipa félagsins (aðeins línur sem eru ÖNNUR, aðeins niður á við, heimild = tilboðsnúmer; Agnar staðfestir). Prófin: `test/tilbod-afrit.test.cjs`.
-Síðast uppfært: 16.12.2026
+
+- 24.12.2026 · **Staða mæld** í `solur`, `brunakerfi_skyrslur`, `document_pairs`, `thjonustubeidni` og `email_digest` (samstilling agenta). Reikningarnir fjórir
+  frá október eru greiddir, samningarnir níu sendir 17.12.2026 og brunakerfi Miðgarðs og Klappar rukkuð 18.12.2026. Nóta á máli #1865 segir
+  samning Klappar ósendan; SENT í eldklar@ sýnir hann farinn sama dag og hina átta.
+
+Síðast uppfært: 24.12.2026
 
 ## Lærdómur
 
 - **03.12.2026** — Samstillt við Charlize 03.12.2026 — 0 nýjar, 1 leiðréttar
+- **24.12.2026** — Samstillt við Charlize 24.12.2026 — 0 nýjar, 5 leiðréttar.

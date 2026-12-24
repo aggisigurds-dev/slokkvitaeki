@@ -1,12 +1,12 @@
 ---
 name: frontend-profiler
-description: Finnur sjálfvirkar DOM-lykkjur, pappa sem berjast um sama DOM-ið, layout-thrashing og örgjörva-/rafhlöðuleka í Slökkvitæki-appinu (vanilla JS, 320+ pappar, ekkert framework). Kveikjuorð — „render loop", „thrashing", „étur örgjörva", „rafhlaða", „hleður endalaust", „flöktir", „debounce hleypur aldrei", „infinite loop", „34 sinnum á sekúndu".
+description: Finnur sjálfvirkar DOM-lykkjur, pappa sem berjast um sama DOM-ið, layout-thrashing og örgjörva-/rafhlöðuleka í Slökkvitæki-appinu (vanilla JS, 560+ pappar, ekkert framework). Kveikjuorð — „render loop", „thrashing", „étur örgjörva", „rafhlaða", „hleður endalaust", „flöktir", „debounce hleypur aldrei", „infinite loop", „34 sinnum á sekúndu".
 ---
 
 # Frontend profiler — Slökkvitæki-appið
 
-Appið er ekki React/Vue. Það eru ~324 sjálfstæðir pappar (`js/patches/*.js`) sem allir mega snerta
-sama DOM-ið, og **165 þeirra eiga MutationObserver**. Lykkjurnar hér heita því ekki `useEffect` með
+Appið er ekki React/Vue. Það er 561 sjálfstæður pappi (`js/patches/*.js`) og allir mega snerta
+sama DOM-ið, og **222 þeirra eiga MutationObserver** (mælt 24.12.2026; leiðrétt 24.12.2026: hér stóð „~324“ og „165“). Lykkjurnar hér heita því ekki `useEffect` með
 ranga dependency-fylkingu, heldur:
 
 | Mynstur | Dæmi (fundið 06.09.2026) | Afleiðing |

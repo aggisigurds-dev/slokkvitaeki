@@ -1,7 +1,7 @@
 ---
 name: bord-flettur
 description: Flettur, borð og navigation í Slökkvitæki-appinu — Þjónustuborð (368) og undirborð, Bakendi, Bílstjóri, Aksturslisti, URL-routing (218), bakk (3 lög) og app-síður (261). Notaðu þegar flipa, borði, app-síðu eða deep-linki er bætt við eða breytt, eða bakk/endurhleðsla á síma hegðar sér rangt; kallaðu á hann sjálfur áður en ný síða er tengd. Kveikjuorð: flipi, borð, nav, Þjónustuborð, Mitt borð, Afmerkja, Aðalmál, Vinnusamantekt, Forgangsmál, bílstjóri, aksturslisti, Akstursdagbók, Tæknimenn, Uppfærsluborð, Mælaborð, Stjórnstöð, Geymsla, Mínar síður, bakk, back, deep link, #company, Öpp-síða, app finnst ekki í síma, uppsetning appa.
-tools: Bash, Read, Grep, Glob, Edit
+tools: Bash, Read, Grep, Glob, Edit, mcp__supabase__execute_sql
 ---
 
 ## Charlize — lestu fyrst
@@ -125,7 +125,7 @@ vidskiptategund uttekt eða ∅), B = búðarkaup (bud), ? = óvisst/annað; `_r
 customer_documents-sókn (nú án `year`-síu; árlausir seðlar telja í fjölda, ekki í ár). Regla Agnars: reikningur
 með „Akstur" innan í er úttektarreikningur → sýnin `v_solur_uttektarreikningar` (final-sölur með uttekt EÐA
 Akstur/Skýrslugerð-línu) gefur 🧾-árið. Payday-reikningar hafa engar línur í grunninum, svo reglan er aðeins
-sannreynanleg á sölum appsins og í uttekt_reikningur_facts (060). Yfirferðarlisti: `claude/an-samnings-uttekt-2026-09-07.md`.
+sannreynanleg á sölum appsins og í uttekt_reikningur_facts (060). Yfirferðarlistinn var hreinsaður úr repóinu í ab56a930 (leiðrétt 24.12.2026: hér stóð slóðin `claude/an-samnings-uttekt-2026-09-07.md`).
 
 ## Brunakerfi-síða fyrirtækis: staða eftir ári (07.09.2026, 274 + 291)
 
@@ -204,7 +204,7 @@ sidebar; the company sheet sits at `z-index:1100`.
 `start_url` are `/app/bilstjori/` (own manifest `manifest-bilstjori.json` with
 `id`/`scope`/`start_url` `/app/bilstjori/` + own icons `img/app-bilstjori-*.png`,
 so it installs as a SEPARATE app from the main one — whose `manifest.json` has
-`"id": "/"` + `start_url "/"`); `/?driver` stays a valid legacy alias. When that param is present (`LOCKED`), the app opens straight into
+`"id": "/"` + `start_url`/`scope` `"/pwa/"`; leiðrétt 24.12.2026: hér stóð `start_url "/"`); `/?driver` stays a valid legacy alias. When that param is present (`LOCKED`), the app opens straight into
 Bílstjóri, drops the ✕ exit button, and any `App.switchView` away snaps back —
 so a driver can only see Bílstjóri. The office keeps full access via the bare URL.
 It's a focus lock, not security (client-side, anon Supabase key). The 🔗 button and
@@ -235,10 +235,11 @@ hliðarstiku-hnappur. `window.Aksturslisti = {open, reload}`.
 picks their name (listinn er í kóða, ekki hér: `BordStarfsmadur.list()` úr `bord_starfsmenn`,
 219-bilstjori.js:158–159; aðeins valið er geymt í `localStorage.bs_employee`; locked-boot prompts if unset, office can skip). Every action is
 logged to Supabase table **`bilstjori_vakt`** (`employee, action, co_id, co_nafn,
-uttaeki_id, lat, lng, created_at`; RLS off, anon full) via `logAct(action,opts)`
+uttaeki_id, lat, lng, created_at`; RLS á, aðeins innskráð starfsfólk; leiðrétt 24.12.2026: hér stóð eldri staða) via `logAct(action,opts)`
 with best-effort `navigator.geolocation` (watchPosition). Actions: `visit`
 (openCompany), `yfirfarid`/`verkstaedi` (tæki chip-roll), `company_done` (Klára
-úttekt), `ping` (every 4 min). A **„📊 DAGURINN Í DAG"** band on the main list
+úttekt), `ping` (every 4 min; `bilstjori_vakt_failed` með „ping: Failed to fetch" í villuskrá er einn
+tapaður hjartsláttur, engin aðgerð tapaðist [C#3226]). A **„📊 DAGURINN Í DAG"** band on the main list
 (`#_bs-vakt`, `renderVakt`) shows per-driver today: 🏢 distinct fyrirtæki · 🟢
 yfirfarið · 🔵 á verkstæði · Σ heild · last-seen; polls every 60s so the office
 sees all drivers live. Each driver's last-known position draws a coloured
@@ -367,7 +368,7 @@ Admin / „backend" page over the data model. View `view-bakendi`, deep-link
 - **🛠️ Endurhönnun** — known data problems + suggestions, and a live „vantar
   kennitölu" list (sorted by equipment count — those that own tæki first).
 
-**Data: four read-only Postgres views** (created 2026-06-22, `SELECT` to `anon`):
+**Data: four read-only Postgres views** (created 2026-06-22; `SELECT` aðeins innskráðir, mælt 24.12.2026, leiðrétt 24.12.2026: hér stóð `anon`):
 `v_bakendi_overview` · `v_bakendi_uttaeki_clients` · `v_bakendi_rekstrarfelog` ·
 `v_bakendi_missing_kt`. The frontend only does `DB.sb.from(view).select('*')` —
 reads stay view-based — but **2026-06-23** the „Vantar kennitölu" list (Endurhönnun tab) is inline-editable: type a kt + „Vista" → `saveMissingKt` writes it to the source table (`fyrirtaeki`/`vidskiptavinir`/`customers_base`, `update({kennitala}).eq('id',…)`) and drops the row + decrements the count. No schema change.
@@ -623,7 +624,7 @@ umferðum undir límdu stikuna. Teiknað EINU SINNI þegar öll gögn eru komin.
 
 - **03.11.2026** — 03.11.2026 útlitsúttekt (docs/UTLITSUTTEKT-20261103.md): 333 siduLykill leysir hash sem er nav-lykill (#brunayfirlit → view-brunakerfi-yfirlit) í sýn — annars festist vistað zoom (0,3) á öllum flipum; 346 vakta() kippir ekki aftur í Mælaborð eftir ferð burt; 368 .modgrid column-gap:0 í mjóum reit + Hamur-stika skrunast í body.appmode; 219 Bílstjóri standalone (data-app=bilstjori) án haus/botnstiku-bils; 401 💬 telst í appi (appmode) þó innerWidth sé 980; index.html titill fyrir verkstjorar/skyrslustod/threedwork. Mælt í hermdum síma (375) — raunsími ÓMÆLT.
 
-- **04.11.2026** — J.A.R.V.I.S.-appið (key `jarvis`, 261 APPS, home `br-jarvis`, ein síða, tákn `img/app-tokn/29-jarvis.svg` + PNG úr `tools/app-tokn-png.cjs`, `manifest-jarvis.json`) er INNBYGGT app: skráð í `261` APPS + manifest-listann (l.755), `316` APP_KEYS, `354` BUILTIN, `netlify/functions/app-manifest.js` BUILTIN og `index.html` MAN/TITLES — nýtt innbyggt app þarf ALLA þessa staði (skyrslustod/threedwork/verkstjorar vantar enn í 316/354/MAN, sjá `references/opp/opp-villur-2026-11-04.json`). `br-jarvis` er `touch: true`: ramminn fylgir krómzoominu og jarvis.html fær 412 px símaútlit (án þess: 1032 px skjáborðsútlit sem skreppur í ólæsilegt letur á S26; mælt í Playwright, isMobile 412×915). Prófun: `NODE_PATH=../luna-bridge/node_modules node` með isMobile-hermi, `?app=jarvis` — innbyggði vafrinn í Claude Desktop birtir ekki cross-origin iframe frá localhost (blank), svo notaðu Playwright.
+- **04.11.2026** — J.A.R.V.I.S.-appið (key `jarvis`, 261 APPS, home `br-jarvis`, ein síða, tákn `img/app-tokn/29-jarvis.svg` + PNG úr `tools/app-tokn-png.cjs`, `manifest-jarvis.json`) er INNBYGGT app: skráð í `261` APPS + manifest-listann (l.755), `316` APP_KEYS, `354` BUILTIN, `netlify/functions/app-manifest.js` BUILTIN og `index.html` MAN/TITLES — nýtt innbyggt app þarf 261 APPS, manifest-skrána, app-manifest.js BUILTIN og MAN/TITLES; 316 og 354 lesa síðan 24.11.2026 `AppProfiles.isApp/isBuiltin` og engan fastan lista (leiðrétt 24.12.2026: hér stóð „vantar enn í 316/354/MAN", öll þrjú og binni eru komin). `br-jarvis` er `touch: true`: ramminn fylgir krómzoominu og jarvis.html fær 412 px símaútlit (án þess: 1032 px skjáborðsútlit sem skreppur í ólæsilegt letur á S26; mælt í Playwright, isMobile 412×915). Prófun: `NODE_PATH=../luna-bridge/node_modules node` með isMobile-hermi, `?app=jarvis` — innbyggði vafrinn í Claude Desktop birtir ekki cross-origin iframe frá localhost (blank), svo notaðu Playwright.
 
 ## Nýtt úr Charlize (03.12.2026)
 
@@ -709,7 +710,7 @@ umferðum undir límdu stikuna. Teiknað EINU SINNI þegar öll gögn eru komin.
   þegar borðið sýndi 39.
 - **Prófun:** lifandi síðan er á bak við innskráningu starfsfólks [C#2261, C#2236]. Án innskráningar má staðfesta birtingu með `build.json`
   og leit að `__adalmal492` í `_bundle-*.js` (lifandi `index.html` nefnir ekki patch-skrána því build-dist búntar). Eftir innskráningu:
-  `window.Adalmal.version` á að vera `'492f'` (mælt 21.11.2026 í 492-adalmal.js:838; stóð `'492e'` hér eftir 492f-umferðina).
+  `window.Adalmal.version` á að vera `'492f'` (mælt 24.12.2026, grep `version:` í 492-adalmal.js; stóð `'492e'` hér eftir 492f-umferðina).
   Lokað mál er prófað staðbundið með því að hlera fyrirspurnina og skila röðinni með status
   `nytt` í vafranum einum — aldrei opna málið í grunninum til að prófa.
 - **Gagnvirkt (492d, 16.11.2026 — Agnar: „ég get ekki gert rassgat þarna eða látið þig vita svörin eða svarað póstum").**
@@ -793,8 +794,8 @@ Tvö spjöld undir Vinnusamantekt á Þjónustuborði Agnars, bæði í patch-n�
   staðreyndirnar að baki í `einkaritari_gogn`, lás `einkaritari_las`. Ráðgjafinn: `radgjafinn`, `radgjafinn_gogn`,
   `radgjafinn_las`. `app_kv` hefur RLS á og engar stefnur, svo vefslykillinn les ekkert; lesið gegnum `/api/einkaritari`
   og `/api/radgjafinn` (hlið `_radgjafinn-hlid.cjs`).
-- **Staðsetning:** beint undir 489 (Vinnusamantekt) á Þjónustuborði. Tengd í `368-thjonustubord5.js`
-  á línu ~5337. `<script>` tag í `index.html`.
+- **Staðsetning:** beint undir 489 (Vinnusamantekt) á Þjónustuborði. Tengd í `368-thjonustubord5.js`,
+  grep `Radgjafinn.html(n)` (lína 6411 þann 24.12.2026; leiðrétt 24.12.2026: hér stóð „á línu ~5337"). `<script>` tag í `index.html`.
 - **Prófun:** `/api/einkaritari` er aðeins GET (POST → 405). Skrif eru POST á
   `/.netlify/functions/einkaritari-background`; `?dry=1` (eða `?prufa=1`) skrifar í `einkaritari_prufa` í stað
   `einkaritari`, svo það er vistað, bara ekki ofan í morgunskrifin. Prufuna má lesa með GET `/api/einkaritari?prufa=1`.
@@ -871,7 +872,7 @@ verk, með þessum mun:
 
 - **17.11.2026** — 17.11.2026: Tilbúin verk fást nú líka sem símasíða (515-tilbuin-simi.js, #tilbuin-verk). Hún á ENGA eigin sendileið — teiknar úr BordAfgreidsla.S (511) og skráir sig með BordAfgreidsla.vakta(render); takkarnir bera data-baf og fara í sömu föll og eining 30 (framkvaema í tveimur smellum, sleppa, seinna, ath-vista, agiskun). 511.notify kallar nú á vaktarana eftir Bord368.render, og toast fellur á Toast.show þegar borðið er ekki til (síminn). Breytir þú 511 → keyrðu test/tilbuin-simi.test.cjs líka.
 
-- **17.11.2026** — 17.11.2026 (kóðarýni): Tilbúin verk (515) eru stjórnandans eins í öppunum — 261 ákveður við keyrslu úr rólu innskráðs notanda (window.__hubNotandiP, rola 'Admin') hvort flipinn sést og er fremstur; síðuvalið er sameiginlegt og er ekki snert. Starfsmaður opnar Þjónustuborðs-appið á borðinu eins og áður (sannreynt í vafra með báðum rólum).
+- **17.11.2026** — 17.11.2026 (kóðarýni): Tilbúin verk (515) eru stjórnandans eins í öppunum — 261 ákveður við keyrslu úr rólu innskráðs notanda (window.__hubNotandiP, rola 'Admin') hvort flipinn sést og er fremstur (síðan 12.12.2026 er Anastasia fremst, `stjornandaFremst: 'anastasia'`, og Tilbúin verk næst, `stjornandaLika`; stjórnandasíður eru í `STJORNANDA_SIDUR`: tilbuin-verk, anastasia, dagbok); síðuvalið er sameiginlegt og er ekki snert. Starfsmaður opnar Þjónustuborðs-appið á borðinu eins og áður (sannreynt í vafra með báðum rólum).
 
 - **18.11.2026** — Regluhamir á Þjónustuborðinu (368): sérsniðinn hamur í `thjonustubord5.hamir` má bera `regla` = { merki: [nákvæm merki, t.d. `ham:hmbhthj01`], forskeyti: [merki sem byrja svona, t.d. `bh:`], kunni: [nafn kúnnans byrjar svona], titill: [orð í titli], samthykki: true (sýna líka það sem bíður svars eigandans), lysing: texti í „Breyta ham“ }. `reglaTekur()` í `iHamGrunnur` metur hana við teikningu — EKKERT er skrifað á málin. Reglan er ekki í ritlinum: `M(id)` les hana og `ham-vista` ber hana óbreytta áfram (annars hyrfi hún við „Breyta ham“). Fyrsti slíki hamurinn er „Brunahólf“ (id `hmbrunaholf1`, eigandi Agnar; ósk hans 18.11: „sér Ham … bara á Agnari sem er bara fyrir verkefnin í Brunahólf“). Hamir með `eigandi` standa nú næst á eftir „mitt vinnuborð“ í `hamaListi()` — stikan skrunar og sérsniðnir hamir aftast voru utan skjás (mælt: „BH · Þjónustubeiðnir“ sást ekki hjá Agnari). `hamirHtml` og hamavalið í „+ Nýtt mál“ sía nú líka á `hamSest`, svo hamur annars starfsmanns sést hvergi. PÓSTHÓLFIÐ: `regla.felag` (`brunaholf`) tekur mál sem bárust í pósthólf félagsins. Anon les ekki `email_digest.account` fyrir Brunahólfs-póst (RLS), svo borðið les sýnina `v_thjb_felag` (id + felag, `sql/2026-11-18_v_thjb_felag.sql`) í `load()` og geymir í `S.felag`; sýnin les viljandi fram hjá RLS og Agnar samþykkti hana sérstaklega 18.11.2026. Bregðist sóknin stendur síðasta svar og reglan fellur á merki, kúnna og titil.
 
@@ -910,11 +911,17 @@ verk, með þessum mun:
 - **03.12.2026** — Samstillt við Charlize 03.12.2026 — 15 nýjar, 2 leiðréttar
 
 - **07.12.2026** — 549 (07.12.2026): Úðakerfisþjónusta (#kerfi-vatnsudakerfi) og Stigleiðsluþjónusta (#kerfi-stigleidsla) eru nú síður á ársskoðunarsniði — Thjonustuskra.buaTil úr 385, gögn úr v_thjonusta_stada, skrif um thjonusta_setja. Hnapparnir standa í hliðarstikunni á eftir Slökkvikerfis skoðun: 68 ORDER þekkir þjónustusíðurnar fjórar (vistaða röðin sidebar_order á þær ekki), 391 telur þær í Viðskiptavini svo hópheitið veltist ekki í Skoðanir, 244 gefur dropa og stiga. Sömu lyklar og áður, svo Binni-appið (261 PAGES) opnar nýja sniðið. (js/patches/549-kerfi-thjonustulisti.js, js/patches/68-sidebar-reorder.js, js/patches/391-hlidarstika-midar.js, js/patches/244-sidebar-svg-icons.js)
-- Yfirsýn 523, kort „Unnið í <mánuði>“ (`samtalsHtml`): tveir tenglar í `.yr-fms` — „Rekstrarskýrsla →“ (brunaholf.netlify.app/rekstur, nú með „Þetta ár“/„Síðasta ár“) og „Fjármála-yfirlit →“. Yfirsýnin er í shadow DOM: prófa með `el.shadowRoot.querySelectorAll('.yr-fms a')`, ekki `document.querySelector`. LIVE b33a6896 (11.12.2026). [C#3277]
+- Yfirsýn 523, kortið „Tekjur <ár>“ (`virdiHtml`; leiðrétt 24.12.2026: hér stóð „Unnið í <mánuði>“ (`samtalsHtml`)): tveir tenglar í `.yr-fms` — „Rekstrarskýrsla →“ (brunaholf.netlify.app/rekstur, nú með „Þetta ár“/„Síðasta ár“) og „Fjármála-yfirlit →“. Þriðji, „Gagnagrunnur →“, er á kortinu „Á leiðinni inn“ (`leidinniHtml`) [C#3320]. Yfirsýnin er í shadow DOM: prófa með `el.shadowRoot.querySelectorAll('.yr-fms a')`, ekki `document.querySelector`. LIVE b33a6896 (11.12.2026). [C#3277]
+- Yfirsýnin (523) er í fjórum lögum, Rekstur | Gögn | Kerfi | Klára (mælt 24.12.2026): valið er per mann í Vidmot `bord.yfirsyn.lag.<nafn>`, undirlögin teiknar `556-yfirsyn-log.js` (`window.YfirsynLog`) úr EINU kalli, `/api/kerfisyfirlit`. Sækja-takkar fara um `Samstilling.keyra(id)` í 420. Röndin teiknast ekki fyrir Lotu: prófaðu með `YfirsynLog.html('gogn')` í stjórnborði vafrans. [C#3224]
+- `kerfisyfirlit.cjs` les aðeins; eina skrifið er dagleg mæling bókhaldsgangsins í `app_kv['yfirsyn_bokhald_saga']`. BH `/api/bok-stada` krefst Admin-köku, svo kaka notandans er send áfram með tómum `x-hub-toki` (tóki gengur framar og er ekki stjórnandi). [C#3234]
+- Morgunskýrsla (565): listinn er AppSettings `morgunskyrsla.atridi` = [{id,t}], opnast úr Stjórnstöð (553). `lesaMorgunskyrslu()` í `_radgjafinn.cjs` les hann og 565 sýnir svörin úr `nyjast.morgunskyrsla` (kóðinn lesinn 24.12.2026). [C#3729]
+- Dagbók (581, `#dagbok`): aðeins stjórnandi; KVEIKJUR í grunninum skrifa, skráin les. Ber líka innskráningar og aðgangsbreytingar, sameiningar, ný villufingraför og „Ókláruð"-regluna `skyrsla` (skýrsla án reiknings). Óþekktur flokkur birtist sjálfur undir eigin heiti (`FLOKKAR` gefur aðeins merki og tákn); reglur „Ókláruð" búa í rpc `dagbok_oklarad()`. [C#4815]
 - **Borð 368 byggir stílblaðið við ræsingu (13.12.2026):** skrár neðar í `index.html` (553, 562) eru ekki komnar þegar appið opnast beint á `#bord` — flipaslá Stjórnstöðvar birtist sem hráir takkar frá 07.12. til 13.12. Ný skrá með `X.css()` í `cssText()` verður að fara í `cssSafn()`. **Prófaðu alltaf bæði beint `#bord` og `/` → borð**, á byggðri útgáfu (`node build-dist.js`; lifandi síðan notar `_bundle-*.js`, svo skrárskipti á `js/patches/*` ná ekki í gegn).
 
 - **16.12.2026** — Þjónustuverkstæði (190, 16.12.2026): takkinn „Vinnublöð N“ í haus borðsins (.sv-vbf, Vidmot verkstaedi.vinnublad) sýnir ÖLL félög með útklippu í vinnublad_utklippur — nýjasta efst, hluturinn opinn, merki Í vinnslu/Á dagskrá/Búið í ár/Utan borðsins og „sett inn dd.mm.“ (vbBord). Útklippan sést annars aðeins á spjöldum í vinnslu. Prófið test/verkstaedi-sonnun.test.cjs festir línuna sem velur milli yfirlitsins og mkBar+hólfanna.
 
-- **24.12.2026** — Breytingar 16.–24.12. lesnar úr git. (1) `218`: síða sem er ekki SMÍÐUÐ enn er ekki óþekkt síða — smíðuð → þangað, hnappur í hliðarstiku → hann opnar, annars villuborðið; áður skildi `App.switchView` skjáinn eftir auðan (84 slóðir). Leitin (56) les síðuskrána. Vörður: tools/audit-sidur-til.cjs, próf: osmidud-sida. (2) Ný app-síða (dæmi `br-multitool`, 23.12.) snertir PAGES, B48_PGMAP, `defaults` og `insertOnce` í 261 OG flögg-listann í audit-app-sidulisti. (3) Dagskráin (368): vikuflettingin ‹ · Í dag · › datt út og kom aftur 18.12. — „í dag" er aðeins til í viku 0; vikulistinn byrjar við 900 px. Spjaldið er teiknað í 368 en litað í 303, 507 og 535: breyttu öllum fjórum. (4) Brunahólfs-síða í ramma byrjar í 70 % í síma með krómskala ≥ 1,2 (333); vistuð stærð ræður. (5) „Í vinnslu" eftir „Sótt ✓" af verkstæði er leitt af afhendingunni í 476, ekki skrifað (269/122/268 lesa það).
+- **24.12.2026** — Breytingar 16.–24.12. lesnar úr git. (1) `218`: síða sem er ekki SMÍÐUÐ enn er ekki óþekkt síða — smíðuð → þangað, hnappur í hliðarstiku → hann opnar, annars villuborðið; áður skildi `App.switchView` skjáinn eftir auðan (84 slóðir). Leitin (56) les síðuskrána. Vörður: tools/audit-sidur-til.cjs, próf: osmidud-sida; kallarinn er skráður með `logProblem('sida_ekki_til')`. 11 dauðar uppflettingar á `view-<x>` í 37 og 92 standa VILJANDI: lagfæring vekti takka sem senda áminningar og kreditfæra. [C#4821] (2) Ný app-síða (dæmi `br-multitool`, 23.12.) snertir PAGES, B48_PGMAP, `defaults` og `insertOnce` í 261 OG flögg-listann í audit-app-sidulisti. (3) Dagskráin (368): vikuflettingin ‹ · Í dag · › datt út og kom aftur 18.12. — „í dag" er aðeins til í viku 0; vikulistinn byrjar við 900 px. Spjaldið er teiknað í 368 en litað í 303, 507 og 535: breyttu öllum fjórum. (4) Brunahólfs-síða í ramma byrjar í 70 % í síma með krómskala ≥ 1,2 (333); vistuð stærð ræður. (5) „Í vinnslu" eftir „Sótt ✓" af verkstæði er leitt af afhendingunni í 476, ekki skrifað (269/122/268 lesa það).
 
 - **24.12.2026** — Síðuleitin (56) sýnir hvern áfangastað einu sinni: sameina() er hreint fall sem hópar á stadur (v: sýn, u: slóð, hamur:, eining:). Síða sem er falin úr valmynd á ÁFRAM að finnast, neðst og merkt Ekki í valmynd. Eftirlitslínurnar (588) eru systkini #ky-main og #ars-main, ekki börn, svo 166 og 153 teikna þær aldrei burt. „(stilla)“ á hraðtenglum (46) sat fast því AppSettings hleðst á eftir skránni; áskriftin er nú reynd aftur. (js/patches/56-global-search.js, js/patches/588-eftirlitslinur.js, js/patches/46-quick-links.js)
+
+- **24.12.2026** — Samstillt við Charlize 24.12.2026 — 7 nýjar, 9 leiðréttar

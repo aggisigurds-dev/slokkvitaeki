@@ -30,8 +30,9 @@ tölur daglega (`tekjur()`).
 
 ## Hagnaður
 
-**ÓMÆLANLEGUR Í DAG.** Laun eru hjá bókara og ekki í kerfinu, bankagögn eru mánaða gömul,
-kostnaðarverð vantar á flestar vörur og fastur kostnaður er hvergi skráður.
+**ÓMÆLANLEGUR Í DAG.** Laun eru hjá bókara og ekki í kerfinu (`app_kv` `tekjur_forsendur` er ekki til) og fastur kostnaður er
+hvergi skráður. Kostnaðarverð er komið á 103 af 142 virkum vörum og `bok_bankafaerslur` ná til 08.12.2026 (Slökkvitæki) og 04.12.2026
+(Brunahólf). Mælt 24.12.2026. (leiðrétt 24.12.2026: hér stóð „bankagögn eru mánaða gömul, kostnaðarverð vantar á flestar vörur“)
 
 Sagðu „ómælt", aldrei 0, og fyrsta atriði plansins er að gera hagnaðinn mælanlegan.
 Launamál sjálf eru ekki fyrir Agnar — aðeins mánaðarleg heildartala frá bókara til að
@@ -46,7 +47,7 @@ reikna hagnað.
 
 ## Markmiðslistinn
 
-Síðan Markmið (hliðarstikan): 51 markmið í 8 flokkum. Töflurnar `markmid` og `markmid_maelingar`.
+Síðan Markmið (hliðarstikan): 54 markmið í 9 flokkum (mælt 24.12.2026; leiðrétt 24.12.2026: hér stóð „51 markmið í 8 flokkum“). Töflurnar `markmid` og `markmid_maelingar`.
 Mælingarnar skilgreindar í `markmid_maela(lykill)` (`sql/markmid.sql`) og `YTRA` í
 `netlify/functions/markmid.cjs`. `markmid-cron` mælir kl. 06:20 UTC.
 

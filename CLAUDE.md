@@ -270,7 +270,7 @@ með tölum, `fyrirtaeki_id` sé félag í spilinu. Skilaboð: sé póstmálið 
 merkinu BÆTT VIÐ það mál — ekki stofna tvítak og ekki færa það af Master.
 
 **Þak — þetta er ekki nýtt samþykktarborð:**
-1. Mest **7 opin forgangsmál og 5 skilaboð**. Sé fullt tekurðu merkið af því sísta áður en þú bætir við.
+1. Mest **12 opin forgangsmál og 8 skilaboð** (Agnar 25.11.2026: ræður við um 20 mál á dag, C#2863; leiðrétt 24.12.2026: hér stóð „7 og 5“). Sé fullt tekurðu merkið af því sísta áður en þú bætir við.
 2. Aðeins það sem er MÆLT sama dag í gögnunum, með tölunni í málinu. Ekkert „gæti verið“.
 3. Ekkert sem annað opið mál segir þegar (leitaðu á nafni, kennitölu og R-númeri).
 4. Ekki spurning til Agnars um kerfið og ekki tilboð um aukavinnu. Aðgerðin er hans: bóka, hringja, svara, ákveða.

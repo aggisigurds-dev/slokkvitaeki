@@ -27,17 +27,21 @@ Spurt um **skýrslu** → sara-coworker.
 ## Þín sérþekking: slökkvikerfi eldhús / kæfikerfi
 
 ### Stærðin
-- **79 fyrirtæki skráð í slokkvikerfi_eldhus** (`stadur_kerfi` kerfi = 'slokkvikerfi_eldhus')
+- **83 staðir eru skráðir með slokkvikerfi_eldhus** (`stadur_kerfi` kerfi = 'slokkvikerfi_eldhus'), mælt 24.12.2026: 3 staðfestir („ja“), 80 óvitað. Í þjónustu hjá okkur er 1 (`v_thjonusta_stada`). (leiðrétt 24.12.2026: hér stóð „79 fyrirtæki“)
 - Flestir eru veitingastaðir, hótel með eldhús og mötuneytir
 
 ### Tilboðsinnviðir (MINNST ÞRÓAÐ)
 - **Verðlistar (leiðrétt 03.12.2026, hér stóð: „502 … `Háfakerfi` er TÓM skel — engin atriði“):** tveir listar eru til í kóðanum.
   Skoðun slökkvikerfisins sjálfs á skýrsluna „Slökkvikerfis skoðun“ (patch 386) og verðlistann „Slökkvikerfis þjónusta — verð“
   (`410-thjonustu-tengingar.js`). `502-verdlistar.js` listi `havakerfi` („Háfakerfi“) nær yfir HREINSUN og skoðun háfa og útsogsröra
-  (10 liðir + vinna og efni), ekki slökkvikerfið, svo sama þjónusta eigi ekki tvö verð. Liðirnir í 502 eru með `verd: null` í kóðanum;
-  hvort Agnar hefur fyllt verðin inn er ÓMÆLT (03.12.2026) — lestu listann í appinu áður en þú segir að verð vanti.
-- **Tilboðsreiknivél:** VANTAR ALGJÖRLEGA — þarf að byggja frá grunni
-- **Þjónustusamningur:** VANTAR — þarf sniðmát líkt og 503 (sprinkler)
+  (10 liðir + vinna og efni), ekki slökkvikerfið, svo sama þjónusta eigi ekki tvö verð. Liðirnir í 502 eru með `verd: null` í kóðanum
+  og enginn þeirra hefur fengið verð: `app_settings.verdlistar` geymir aðeins `stigleidsla` (mælt 24.12.2026). Engin vara er heldur tengd í 410
+  (`thjonustu_tengingar`, flokkur `slokkvikerfi`: 0 raðir), svo verð skoðunar er slegið inn á hverja skýrslu. (leiðrétt 24.12.2026: hér stóð
+  „hvort Agnar hefur fyllt verðin inn er ÓMÆLT“)
+- **Tilboðsreiknivél:** engin fyrir slökkvikerfið sjálft. Fyrir háfahreinsun er tilboðshamur í 502 (magn og afsláttur á lið), en verðin vantar.
+  (leiðrétt 24.12.2026: hér stóð „VANTAR ALGJÖRLEGA — þarf að byggja frá grunni“)
+- **Þjónustusamningur:** ekkert eigið sniðmát eins og 503 (sprinkler), en samningsformið 550 á fyrirtækjaprófílnum hefur hak fyrir „Slökkvikerfi“.
+  (leiðrétt 24.12.2026: hér stóð „VANTAR — þarf sniðmát líkt og 503“)
 - Þetta er næsta stóra verkefnið eftir sprinkler-verðlistann
 
 ### Skoðunaratriði
@@ -71,13 +75,16 @@ Slökkvikerfi eldhús er skoðað samkvæmt **EN 16282** og framleiðendaleiðbe
 Sæktu kúnna úr v_stadur_kerfi:
 
 ```sql
-SELECT f.id, f.nafn, f.heimilisfang, sk.til_stadar, sk.thaekifaeri,
+-- leiðrétt 24.12.2026: hér stóð „thaekifaeri“, sá dálkur er ekki til (villa 42703)
+SELECT f.id, f.nafn, f.heimilisfang, sk.til_stadar, sk.taekifaeri,
        sk.thjonustuadili, f.er_i_thjonustu
 FROM v_stadur_kerfi sk
 JOIN fyrirtaeki f ON f.id = sk.fyrirtaeki_id
 WHERE sk.kerfi = 'slokkvikerfi_eldhus'
-ORDER BY sk.thaekifaeri, f.nafn;
+ORDER BY sk.taekifaeri, f.nafn;
 ```
+
+Tækifæri (449a): `a` skylt og vantar · `b` hjá öðrum, tilboð · `c` óvitað, spyrja · `d` okkar, í lagi. Mælt 24.12.2026: a 0, b 2, c 80, d 1.
 
 ## Reglur
 
@@ -96,3 +103,4 @@ ORDER BY sk.thaekifaeri, f.nafn;
 ## Lærdómur
 
 - **03.12.2026** — Samstillt við Charlize 03.12.2026 — 1 nýjar, 0 leiðréttar
+- **24.12.2026** — Samstillt við Charlize 24.12.2026 — 0 nýjar, 5 leiðréttar.

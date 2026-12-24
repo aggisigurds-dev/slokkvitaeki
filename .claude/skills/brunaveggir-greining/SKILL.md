@@ -21,7 +21,7 @@ guide sem þú síðan notast við til að gangi alltaf betur og betur að gera 
 | Hlutur | Staður |
 |---|---|
 | Greiningartólið | `kjarni` repó: `apps/slokkvitaeki/tools/skraning-brunaveggir-pdf.py` |
-| Veggirnir á kortinu | `apps/slokkvitaeki/app/kjarni/skraning/kort/brunaveggir/t<teikning_id>.json` → `{seg:[x1,y1,x2,y2,…]}` í JPEG-dílum |
+| Veggirnir á kortinu | `kjarni` repó: `apps/slokkvitaeki/app/kjarni/skraning/kort/brunaveggir/t<teikning_id>.json` → `{seg:[x1,y1,x2,y2,…]}` í JPEG-dílum |
 | Skráning í kortið | `BRUNAVEGGIR` í `KortClient.tsx` (eitt `id: () => import(...)` á blað) |
 | Það sem Agnar teiknar | `skr_verk.stillingar`: `vegglinur[id]` (rauðar), `hurdalinur[id]` (bláar = hurðaop í brunavegg), `brunaveggirFaldir[id]` (sjálfvirkir bútar sem hann strokaði út) |
 | PDF og JPEG blaðanna | `luna-bridge/ajour-export/<verk>/teikningar/<fileId>.pdf` / `.jpg`; kvarði k = JPEG-breidd / `page.rect.width` |
@@ -82,7 +82,8 @@ veggjum á ská.
 7. **EI-merki í allar áttir** (Agnar: „EI60 EI30 EI90 lestur frá öllum áttum til að finna veggina“). Lestu
    merkin með `get_text('dict')`, þar sem hver lína hefur stefnu (`dir`), svo merki á ská lesast líka. Merki sem hefur
    engan brunavegg innan 40 px smellur á næstu svörtu veggjarlínu (0,40–0,9 pt) **í sömu stefnu og textinn** (±10°,
-   innan 25 pt). Merkið smellur líka á miðlínu grárrar steypufyllingar án útlínu. Tól: `tools/skraning-brunaveggir-smella.py`.
+   innan 25 pt). Merkið smellur líka á miðlínu grárrar steypufyllingar án útlínu. Tól: `apps/slokkvitaeki/tools/skraning-brunaveggir-smella.py` í `kjarni`-repóinu
+   (leiðrétt 24.12.2026: hér stóð „`tools/skraning-brunaveggir-smella.py`“).
    Þannig fundust 45° veggir brunastúkna á L170 K0. Merki í skýringarreit (hægri jaðar) og lyftuhurðir (`EI2 60-C`)
    standa eftir og eru í lagi.
 
@@ -94,6 +95,8 @@ veggjum á ská.
 - Skýringarreiturinn hægra megin er klipptur af.
 
 ### Skipanirnar
+
+Keyrðar úr `apps/slokkvitaeki` í `kjarni`-repóinu; tólin eru ekki í Slökkvitæki-repóinu (mælt 24.12.2026).
 
 ```
 python tools/skraning-brunaveggir-pdf.py <pdf> <teikning_id> <breidd_px>               # vigur-PDF

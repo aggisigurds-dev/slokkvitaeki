@@ -41,8 +41,9 @@ Stöðugi kjarninn. Breytist eitthvað hér, skrifaðu leiðréttinguna í `char
 `verkefnalisti` (verkefnaborð), `automation_triggers` (luna-bridge watcher, pollar á mínútu),
 `charlize_knowledge` (þessi skill).
 
-Öryggisathugasemd sem stendur: **RLS er slökkt á 66 töflum** — anon-lykillinn getur lesið og
-skrifað allt. Skráð sem áhætta, ekki leyst.
+RLS er kveikt á kúnna-, sölu-, skjala- og minnistöflunum (mælt 24.12.2026; leiðrétt 24.12.2026: hér stóð „RLS er slökkt á
+66 töflum … ekki leyst“). Lestur þarf innskráða lotu eða þjónustulykil: tómt svar getur verið lokað hlið, ekki tóm tafla.
+Staða öryggismála er hjá agentinum `oryggi` og er mæld hverju sinni, aldrei skrifuð hér: repóið er opinbert.
 
 ## Deploy — Slökkvitæki
 

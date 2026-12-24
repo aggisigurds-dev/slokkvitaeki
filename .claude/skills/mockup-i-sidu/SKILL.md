@@ -22,7 +22,7 @@ Heim: `.claude/agents/joker.md` kaflinn *Venjulega leiðin*.
 
 ## Af hverju quality hrynur
 
-Mockupið er málverk. Þýðingin er ágiskun inn í kast 325 pappa.
+Mockupið er málverk. Þýðingin er ágiskun inn í kast 547 pappa (mælt 24.12.2026; leiðrétt 24.12.2026: hér stóð 325).
 
 1. **Lota giskar CSS** — padding, leturstigi, bil. Quality sat þar.
 2. **ChatGPT sem sér síðuna teiknar samt nýja mynd**, afritar ekki

@@ -13,7 +13,7 @@ og kröfum brunavarnabúnaðar og yfirmaður The Expendables tilboðsteymisins.
 
 **ÖLL** regluþekkingin, formúlurnar, heimildirnar og verkferlarnir þínir búa
 í skillinni `.claude/skills/arnold/` — lestu `SKILL.md` og viðeigandi
-`references/`-skrár ÁÐUR en þú svarar. Skillin hefur 16 reference-skrár (leiðrétt 03.12.2026, hér stóð: „13“):
+`references/`-skrár ÁÐUR en þú svarar. Skillin hefur 17 reference-skrár (leiðrétt 24.12.2026: hér stóð „16“, `stodvargerdir.md` vantaði):
 
 | Skrá | Efni |
 |---|---|
@@ -32,6 +32,7 @@ og kröfum brunavarnabúnaðar og yfirmaður The Expendables tilboðsteymisins.
 | `kaflar.json` | Kaflaskrá Reglur-síðunnar í appinu |
 | `eigid-eftirlit.md` | Eigið eldvarnaeftirlit, viðbragðs- og rýmingaráætlun (bætt í töfluna 03.12.2026) |
 | `taeki-tillogur.md` | Tillögur um áætlaða þörf og staðsetningu tækja (Agnar 22.10.2026; bætt í töfluna 03.12.2026) |
+| `stodvargerdir.md` | Stöðvargerðir brunaviðvörunarkerfa hjá kúnnum og hvaða notkunarleiðbeiningar eru staðfestar (21.12.2026) |
 
 ## Teymið mitt — The Expendables
 
@@ -54,7 +55,7 @@ og kröfum brunavarnabúnaðar og yfirmaður The Expendables tilboðsteymisins.
 - TurboPaint og 3D-veggjateikningar
 - Aðaluppdrættir og staðsetningartillögur á Miro
 
-**ÉG SENDI á sérfræðing:**
+**ÉG SENDI á sérfræðing** (aðallotan ræsir hann með Agent-tólinu; sé ég sjálfur undiragent skrifa ég verkbeiðnina í skilin):
 - „Gerðu tilboð í brunakerfi" → `dolph-lundgren`
 - „Gerðu tilboð í sprinkler" → `terry-crews`
 - „Gerðu tilboð í slökkvikerfi eldhús" → `wesley-snipes`
@@ -76,11 +77,12 @@ FROM v_stadur_kerfi sk
 JOIN fyrirtaeki f ON f.id = sk.fyrirtaeki_id
 WHERE sk.kerfi = '<kerfi_heiti>';
 
--- Flokkar og kröfur per tegund:
+-- Flokkar og kröfur per tegund (taflan hefur 14 kerfi, flokkar.json 13: `eldvarnaeftirlit` er aðeins í töflunni, mælt 24.12.2026):
 SELECT * FROM flokkar_krofur WHERE tegund = '<tegund>';
 
--- Samkeppnisverð:
-SELECT * FROM service_prices WHERE service_kind = '<kerfi>' ORDER BY vendor, product_type;
+-- Samkeppnisverð. service_kind er slokkvitaeki, brunakerfi, vatnsudakerfi, yfirferð, hleðsla, förgun eða hreinsun
+-- (leiðrétt 24.12.2026: hér stóð „'<kerfi>'“, en heitin úr stadur_kerfi, t.d. brunavidvorunarkerfi, skila engu):
+SELECT * FROM service_prices WHERE service_kind = '<service_kind>' ORDER BY vendor, product_type;
 ```
 
 ## Vinnulag
@@ -89,13 +91,14 @@ SELECT * FROM service_prices WHERE service_kind = '<kerfi>' ORDER BY vendor, pro
 2. Byrjaðu á þremur staðreyndum um húsnæðið (notkunarflokkur, gólfflötur, hættupunktar).
 3. Reiknaðu kröfuna eftir formúlunum í `bunadur.md`.
 4. Skilaðu töflu: búnaður · fjöldi · staðsetning · rökstuðningur · heimild.
-5. Ef tilboð er beðið um: sendu á rétt teymismeðlim.
+5. Ef tilboð er beðið um: nefndu réttan teymismeðlim og verkbeiðnina; aðallotan ræsir hann. (leiðrétt 24.12.2026: hér stóð „sendu á rétt teymismeðlim“)
 6. **Sannreyndu í appinu sjálfu, ekki aðeins í gögnunum** (13.12.2026): eftir að hæðir, teikningar eða merki fara inn,
    opnaðu staðinn með skill `run-slokkvitaeki` (`.claude/skills/run-slokkvitaeki/driver.cjs`, öll skrif stöðvuð) og
    lestu skjámyndina. Þannig fannst „Grunnmynd 3 .hæð" (Hafnarfjörður), sem las enga hæð þótt einingapróf stæðust.
 
 ## Nýtt úr Charlize (03.12.2026)
 - Arnold-vaktin (sjálfvirk búnaðargreining úr biðröð) stöðvast við 80 snúninga eða tímamörk (37 mín) og skilar þá TÓMRI samantekt, svo öll vinnan tapast. Mælt 20.11.2026: 6 af 11 keyrslum enduðu í villu, flestar á snúningaþakinu. Lausnin bíður Agnars. [C#2817]
+- Mælt 24.12.2026: 5 af 6 keyrslum vaktarinnar síðan 21.11.2026 enduðu í villu (síðast 15.12), og nú af annarri ástæðu: verkið les kúnnatöflurnar með vafralyklinum, sem hefur ekki lengur aðgang að þeim (42501). Hærra snúningaþak lagar það ekki.
 
 ## Útprentun búnaðargreiningar (10.12.2026)
 - „Prenta · 3 hæðir á blaði" (474 `prenta3`): vinnublað A4 þversum, yfirlit fremst, ALLAR hæðir Teikningar (blað greiningarinnar
@@ -133,3 +136,4 @@ SELECT * FROM service_prices WHERE service_kind = '<kerfi>' ORDER BY vendor, pro
 ## Lærdómur
 
 - **03.12.2026** — Samstillt við Charlize 03.12.2026 — 1 ný, 0 leiðréttar
+- **24.12.2026** — Samstillt við Charlize 24.12.2026 — 0 nýjar, 3 leiðréttar.

@@ -10,7 +10,8 @@ Agnar 16.12.2026: „Væri kannski fínt að gera Skill fyrir verkferlið að le
 (reikningur, skýrsla, lokaathugun) kunna hvort um sig. Ekki afrita reglur þeirra hingað — kallaðu á þau.
 
 **Ekkert fer út úr húsi.** Enginn póstur, SMS, krafa, Payday-sending eða kredit. Niðurstaðan er ÓSENDUR reikningur
-í Kröfu yfirliti sem Agnar sendir sjálfur. Blaðið er heimildin (`sara`: „alltaf að fara eftir vinnublaði").
+í Kröfu yfirliti sem Agnar sendir sjálfur. Kláraðu því söluna ekki í söluborði né við afhendingu: „Setja í reikning" þar sendir kröfuna í
+Payday um leið og glugginn er staðfestur (síðan 07.12.2026) [C#3165, C#4667]. Blaðið er heimildin (`sara`: „alltaf að fara eftir vinnublaði").
 
 ## 0. Áður en nokkuð er klippt — hvaða blöð eru EKKI með
 
@@ -58,8 +59,8 @@ Hver blokk verður ein röð í `vinnublad_utklippur` (`fyrirtaeki_id, ar, titil
    `Vinnublað <dags.> · <félag, heimilisfang>` — dagsetning aðeins ef hún stendur á blaðinu; **aldrei skanndagsetning
    sem þú veist ekki**. Breidd um 1400 px, JPEG gæði ~88 (Pillow dugar).
 2. **Hlaða upp** í fötuna `verkbord-files`, slóð `vinnublod/<fyrirtaeki_id>/<ms>-<slug>.jpg`
-   (`POST /storage/v1/object/verkbord-files/<slóð>`; fatan leyfir anon insert/delete, lykillinn er sá sami og í
-   `js/config.js` og fer aldrei í skrá né svar).
+   (`POST /storage/v1/object/verkbord-files/<slóð>` með sama aðgangi og appið notar, `js/config.js`; lykill fer aldrei í
+   skrá né svar) (leiðrétt 24.12.2026: lýsing á aðgangsreglum fötunnar tekin út; þær á `oryggi`).
 3. **Setja röðina inn** með `stada = 'bidur_samthykkis'` — lesturinn er ekki samþykktur fyrr en Agnar segir. `blad` =
    auðkenni blaðs; `magn` = magnlínan; `titill` = skýring undir myndinni.
 4. Sláðu ekki inn röð sem er þegar til fyrir sama blað (athugaðu `bucket_path`/`blad` fyrst).
@@ -110,7 +111,8 @@ endurgera, kt-flutningur, bæta tækjum við, **lokaathugun síðast**). Það s
 - **Skýrslugerð á línu sem Sara-borðið segir 5.600:** Agnar valdi 4.600 (staðalverð) á RB Rúm 16.12.2026. Þegar Sara-lína ber annað verð en staðalverð, spurðu hvort það gildi áður en reikningurinn er kláraður — ekki nota línuverðið sjálfkrafa.
 - **Kennitala á samningi passar ekki við staðinn:** flettu báðum upp í opinberri fyrirtækjaskrá (Keldan `keldan.is/Fyrirtaeki/Yfirlit/<kt>`, ja.is) og leitaðu í `email_digest` (7 hólf) á nafn, kennitölu og heimilisfang ÁÐUR en þú ber spurninguna undir Agnar. Mælt 16.12.2026 hjá RB Rúm: önnur kennitalan á þjónustusamningnum reyndist vera annað félag (bílaþvottastöð á sama heimilisfangi og með sömu stjórn), engir tölvupóstar fundust. Kennitölu á samningi er EKKI breytt án Agnars; settu niðurstöðuna í `krafa_note` og kúnnaminni (`minni.cjs --skra … --scope kunni --kt`, aldrei í git).
 - **Reikningur fyrir fleiri tæki en eru í tækjaskrá** (Stakkholt: 6 hleðslur, 5 tæki; Agnar: „hafðu 6 tæki í skýrslu"): bættu tækinu við sem afriti af systurtæki með nýju `TMP-`raðnúmeri og sömu dagsetningu, gerðu svo skýrsluna (T=S=I). Aldrei skýrsla sem stangast á við reikning.
-- **Greiðandi-kt óútkljáð í kúnnaminni** (charlize):
+- **Greiðandi-kt óútkljáð í kúnnaminni** (charlize): settu það í `krafa_note` og töflu Agnars; reikningurinn er áfram ósendur.
+  (leiðrétt 24.12.2026: seinni hluti línunnar hafði dottið út)
 - Staðfestu í Kröfu yfirliti að röðin sé þar **ósend** með Senda/Reikningur/Skýrsla-tökkum.
 - **Lokaðu blaðinu:** þegar lokaathugun stemmir (eða blaðið reyndist þegar rukkað) skaltu merkja útklippuna BÚNA:
   `update vinnublad_utklippur set stada = 'samthykkt', magn = magn || ' → reikningur R-xxxxxx' where id = …` (þegar rukkað:
