@@ -84,7 +84,7 @@ export default async (req) => {
       if (!r && !lokar) r = await Spegill.saekjaSpegil(target.href, 6000);
       if (!r) {
         const bidrod = lokar && (!stada || stada === 403) ? await Spegill.skraIBidrod(target.href) : false;
-        return svara(502, { villa: Spegill.villaTexti(target.href, stada, bidrod), bidrod });
+        return svara(502, { villa: Spegill.villaTexti(target.href, stada, bidrod), bidrod: bidrod === true });
       }
       const bl = await pdfBlad(r);
       return bl ? svara(200, { ...bl, heimild: 'pdf' }, true) : svara(422, { villa: 'Engin MediaBox' });

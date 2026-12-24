@@ -247,8 +247,8 @@
       if (Array.isArray(t)) { TENGD = new Set(t.map(x => +x.fyrirtaeki_id)); TENGD_REIKNAD = t[0] ? t[0].reiknad : null; }
     } catch (_) { TENGD = null; }
     try {
-      const tk = await DB.fetchAll((from, to) => SB.from('teikning_bord').select('company_id,image_url,markers').order('company_id').range(from, to));
-      if (Array.isArray(tk)) TEIKN = new Set(tk.filter(x => x.image_url || (Array.isArray(x.markers) && x.markers.length)).map(x => +x.company_id));
+      const tk = await DB.fetchAll((from, to) => SB.from('teikning_bord').select('company_id,image_url,haed1:haedir->0->>image_url,markers').order('company_id').range(from, to));
+      if (Array.isArray(tk)) TEIKN = new Set(tk.filter(x => x.image_url || x.haed1 || (Array.isArray(x.markers) && x.markers.length)).map(x => +x.company_id));
     } catch (_) { TEIKN = null; }
     MYND = (window.AppSettings && AppSettings.path && AppSettings.path('co_bygging_mynd')) || {};
     FROWS = (r.data || []).map(f => ({ ...f, _rek: f.customer_base_id != null ? (BASE_REK[f.customer_base_id] || '') : '' }));

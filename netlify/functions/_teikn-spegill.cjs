@@ -66,19 +66,23 @@ async function saekjaSpegil(slod, ms) {
 // 02.12.2026 (síðar sama dag): blað sem er ekki í speglinum fer í biðröðina teikn_spegill_bidrod; vaktin á
 // Skrifstofutölvunni (tools/teikn-spegill-vakt.cjs, á mínútu fresti, íslensk tenging) speglar það og skoðarinn (451)
 // reynir sjálfkrafa aftur. Skilar true ef skráð. Kastar aldrei — biðröðin má aldrei fella svarið.
+// 24.12.2026: 'lokad' ef vaktin fékk lokunarsíðu síðast (Hafnarfjarðarbær yfir jólin). Blaðið fer samt í biðröð, en kallarinn segir
+// strax frá lokuninni í stað þess að lofa blaðinu „innan mínútu“ og reyna í 1,5 mín.
 async function skraIBidrod(slod) {
   const lykill = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
   if (!lykill) return false;
   let host = ''; try { host = new URL(slod).hostname; } catch (_) { return false; }
   try {
-    const r = await fetch(GEYMSLA + '/rest/v1/teikn_spegill_bidrod?on_conflict=slod', {
+    const r = await fetch(GEYMSLA + '/rest/v1/teikn_spegill_bidrod?on_conflict=slod&select=villa', {
       method: 'POST',
-      headers: { apikey: lykill, Authorization: 'Bearer ' + lykill, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
+      headers: { apikey: lykill, Authorization: 'Bearer ' + lykill, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=representation' },
       // lokid_at: null → blað sem hvarf úr speglinum fer aftur í biðröð; tilraunir haldast (vaktin hættir eftir 5)
       body: JSON.stringify({ slod, hysill: host, bedid_at: new Date().toISOString(), lokid_at: null }),
       signal: AbortSignal.timeout(2000),
     });
-    return r.ok;
+    if (!r.ok) return false;
+    const rod = await r.json().catch(() => null);
+    return /lokaður/.test(String((rod && rod[0] && rod[0].villa) || '')) ? 'lokad' : true;
   } catch (_) { return false; }
 }
 
@@ -86,6 +90,7 @@ async function skraIBidrod(slod) {
 function villaTexti(slod, stada, bidrod) {
   let host = ''; try { host = new URL(slod).hostname; } catch (_) {}
   const safn = SAFN_NAFN[host] ? 'Teikningasafn ' + SAFN_NAFN[host] : 'Teikningasafnið';
+  if (bidrod === 'lokad') return 'Teikningavefur ' + (SAFN_NAFN[host] || 'sveitarfélagsins') + ' er lokaður hjá þeim núna og blaðið er ekki til í afritinu okkar. Reyndu aftur síðar.';
   if (bidrod) return 'Sæki blaðið af teikningasafni ' + (SAFN_NAFN[host] || '') + ' — tekur venjulega innan við mínútu. Reyni sjálfkrafa aftur…';
   // lokunin sést sem ekkert svar (https) eða 403 (http) — annað svar (404 o.s.frv.) er safnið sjálft að svara
   if (LOKAR_ERLENDUM.has(host) && (!stada || stada === 403)) return safn + ' hleypir ekki netþjóninum okkar að og blaðið er ekki komið í spegilinn — opnaðu það beint hjá safninu.';

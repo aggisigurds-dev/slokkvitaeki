@@ -93,7 +93,7 @@ export default async (req) => {
         const lokad = lokar && (!stada || stada === 403);
         // ekki í speglinum og safnið lokar → í biðröð fyrir vaktina á Skrifstofutölvunni; 451 reynir sjálfkrafa aftur
         const bidrod = lokad ? await Spegill.skraIBidrod(target.href) : false;
-        return villa(502, Spegill.villaTexti(target.href, stada, bidrod), { beint: target.href, lokad, bidrod });
+        return villa(502, Spegill.villaTexti(target.href, stada, bidrod), { beint: target.href, lokad, bidrod: bidrod === true });
       }
       const lengd = Number(r.headers.get('content-length') || 0);
       if (lengd > HAMARK) return villa(413, 'Skjalið er stærra en 40 MB');

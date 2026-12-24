@@ -228,13 +228,22 @@
     try { return !!(window.TeiknSja && TeiknSja.pdfSlodUrMynd && TeiknSja.pdfSlodUrMynd(url)); } catch (_) { return false; }
   }
 
+  /* 24.12.2026 (Agnar: „20+ sekúndur að sækja“): 103 af 294 röðum báru image_url = null en slóðina á fyrstu hæð — innflutningar frá
+   * 15.12. skrifuðu aðeins haedir. beitaAServer las tómu slóðina, sótti því aldrei neina mynd og „Sæki teikninguna…“ stóð endalaust.
+   * Efsta slóðin er spegill af fyrstu hæð (383 save) — vanti hana gildir hæðin sjálf. */
+  function adalslod(row) {
+    if (!row) return null;
+    var h = Array.isArray(row.haedir) && row.haedir[0];
+    return row.image_url || (h && h.image_url) || null;
+  }
+
   function beitaAServer(cid, row) {
     var virk = (window.TeiknBord && typeof TeiknBord.virk === 'function') ? TeiknBord.virk() : 0;
     if (virk !== 0) {
       try { FloorPlan._renderCanvas(); FloorPlan._renderPanel(); } catch (_) {}
       return;
     }
-    var c = document.getElementById('fp-canvas'), url = row.image_url;
+    var c = document.getElementById('fp-canvas'), url = adalslod(row);
     if (url && FloorPlan._srvImg !== url) {
       // 13.10.2026: glugginn opnast úr skyndiminninu með SÖMU slóð og röð þjónsins ber. Nýja myndin hér tók yfir sem
       // bgImage, svo 26 MP blaðið var afkóðað aftur (868 ms) og fyrsti skurður af því tók 861 ms á aðalþræðinum
@@ -271,6 +280,13 @@
         var dm = document.getElementById('fp-drop-msg'); if (dm) dm.style.display = 'none';
         try { FloorPlan._renderCanvas(); FloorPlan._renderPanel(); } catch (_) {}
       };
+      // Bregðist myndin segir 438 frá því í stað „Sæki teikninguna…“ endalaust, og næsta opnun reynir aftur.
+      FloorPlan.__myndVilla = null;
+      img.onerror = function (e) {
+        if (FloorPlan.companyId !== cid) return;
+        FloorPlan._srvImg = null;
+        FloorPlan.__myndVilla = { url: url, texti: (e && e.message) || 'Náði ekki í teikninguna. Lokaðu glugganum og opnaðu aftur.' };
+      };
       if (window.TeiknGaedi && TeiknGaedi.bindSrc) TeiknGaedi.bindSrc(img, url);
       else if (window.TeiknSja && TeiknSja.bindSrc) TeiknSja.bindSrc(img, url);
       else img.src = url;
@@ -292,7 +308,8 @@
           sja(cid, row.updated_at, row.haedir);
           var plan = FloorPlan.plans[cid] || (FloorPlan.plans[cid] = { markers: [] });
           plan.markers = Array.isArray(row.markers) ? row.markers : [];
-          if (row.image_url) plan.imageUrl = row.image_url;
+          var slodRod = adalslod(row);
+          if (slodRod) plan.imageUrl = slodRod;
           // 04.10.2026: hæðirnar (skurður, Skýrari/fest, veggir) fylgja skyndiminninu — annars opnaðist glugginn með allt
           // blaðið og án Skýrari veggja þangað til röð þjónsins barst (15–40 s á prófílnum, Agnar: „open sooner").
           try {

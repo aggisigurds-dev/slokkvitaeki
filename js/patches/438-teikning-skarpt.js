@@ -435,20 +435,21 @@
     const m = document.getElementById('modal-floorplan');
     const main = m && m.classList.contains('open') ? m.querySelector('#fp-main') : null;
     let e = document.getElementById('fp-saeki');
-    let a = false;
+    let a = false, url = null;
     if (main && window.FloorPlan && !FloorPlan.bgImage) {
       const p = FloorPlan.plans && FloorPlan.plans[FloorPlan.companyId];
       const hs = p && p.haedir, h = hs && window.TeiknBord ? hs[TeiknBord.virk()] : null;
-      a = !!((h && h.image_url) || (p && p.imageUrl));
+      url = (h && h.image_url) || (p && p.imageUrl) || null; a = !!url;
     }
     if (!a) { if (e) e.remove(); return; }
     if (!e || e.parentNode !== main) {
       if (e) e.remove();
       e = document.createElement('div'); e.id = 'fp-saeki';
-      e.style.cssText = 'position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;background:#1a1814;color:rgba(255,255,255,.78);font:600 14px system-ui,sans-serif;pointer-events:none';
-      e.textContent = 'Sæki teikninguna…';
+      e.style.cssText = 'position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;background:#1a1814;color:rgba(255,255,255,.78);font:600 14px system-ui,sans-serif;pointer-events:none;padding:0 24px;text-align:center;line-height:1.5';
       main.appendChild(e);
     }
+    const v = FloorPlan.__myndVilla, t = v && v.url === url ? '⚠ ' + v.texti : 'Sæki teikninguna…';   // 24.12.2026: brást → sagt frá
+    if (e.textContent !== t) e.textContent = t;
   }
 
   // 13.10.2026 (afköst í kyrrstöðu): lykkjan keyrði í HVERJUM ramma alla ævi síðunnar, líka með teikningagluggann lokaðan

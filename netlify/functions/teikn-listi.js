@@ -152,6 +152,22 @@ async function kortisTeikningar(landnr) {
   return rows.map(kortisTeikning).filter(x => x && !sed.has(x.infoUrl) && sed.add(x.infoUrl))
     .sort((a, b) => (b.dags || '').localeCompare(a.dags || ''));
 }
+// 24.12.2026: Hafnarfjarðarbær lokaði gáttunum yfir jólin. map.is svaraði þá 200 með tómum lista fyrir HVERT hús (Norðurhella 17:
+// 75 blöð → 0) og glugginn sagði „ekki með teikningar í rafrænu safni“. Hús sem á alltaf teikningar er spurt með: sé það líka
+// tómt er safnið sjálft lokað — svarið ber þá safnLokad og geymist stutt, svo teikningarnar birtist um leið og bærinn opnar.
+const VISSUHUS = { 1400: { landnr: 204728, heitinr: 1118607, nafn: 'Hafnarfjörður' }, 1000: { landnr: 114530, heitinr: 1164622, nafn: 'Kópavogur' } };
+const vissa = {};                       // svf → { t, tomt }
+async function safnTomt(svf) {
+  const v = VISSUHUS[svf]; if (!v) return null;
+  if (vissa[svf] && Date.now() - vissa[svf].t < 5 * 60 * 1000) return vissa[svf].tomt ? v.nafn : null;
+  try {
+    const r = await fetch(KJARNI + '?landnr=' + v.landnr + '&heitinr=' + v.heitinr + '&svf=' + svf, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(8000) });
+    const d = r.ok ? await r.json() : null;
+    if (!d || d.error || !Array.isArray(d.results)) return null;   // náðist ekki → ekkert fullyrt
+    vissa[svf] = { t: Date.now(), tomt: d.results.length === 0 };
+    return vissa[svf].tomt ? v.nafn : null;
+  } catch (_) { return null; }
+}
 const lodarTeikningar = (landnr, svf) => (MAPIS_SVF[svf] && MAPIS_SVF[svf].kortis ? kortisTeikningar(landnr) : mapisTeikningar(landnr, svf, 0));
 function mapisSvar(d, landnr, heitinr, svf, dr, lod) {
   return {
@@ -246,6 +262,10 @@ export default async (req) => {
           const lod = await lodarTeikningar(Number(landnr), Number(svf));
           if (lod && lod.length) return json(mapisSvar(d, landnr, heitinr, svf, lod, true));
         } catch (_) { /* svar Kjarna stendur */ }
+        if (d && !d.error && Array.isArray(d.results)) {
+          const lokad = await safnTomt(Number(svf));
+          if (lokad) { d.safnLokad = lokad; txt = JSON.stringify(d); }
+        }
       }
     }
     // 13.10.2026 (hraði teikningagluggans): þrjár raðbundnar sóknir (heimilisfang → landnr) tóku 1,7 + 0,6 + 0,8 s í
@@ -265,6 +285,8 @@ export default async (req) => {
         headers['Cache-Control'] = 'public, max-age=3600';
         headers['Netlify-CDN-Cache-Control'] = 'public, durable, s-maxage=604800, stale-while-revalidate=2592000';
         headers['Netlify-Cache-ID'] = 'teikn-listi';   // lifir birtingar; hreinsað með merkinu ef úttakið breytist
+      } else if (d && d.safnLokad) {
+        headers['Netlify-CDN-Cache-Control'] = 'public, s-maxage=600';
       } else if (d && !d.error && Array.isArray(d.results)) {
         // Tómt svar ræðst af sniði heimilisfangsins (fullt „…, 112 Reykjavík" finnst ekki; glugginn reynir svo styttra) —
         // geymt í sólarhring, án bakgrunns-endurnýjunar, svo raunveruleg breyting skili sér daginn eftir.
