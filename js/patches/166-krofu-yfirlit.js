@@ -676,7 +676,7 @@
     let skjol;
     try {
       skjol = await DB.fetchAll((from, to) => SB.from('customer_documents')
-        .select('id,customer_base_id,fyrirtaeki_id,year,doc_type,drive_file_id,storage_path,doc_date,skodun_ar_man,k:skyrsla_vidbot->>k')
+        .select('id,customer_base_id,fyrirtaeki_id,year,doc_type,drive_file_id,storage_path,doc_date,skodun_ar_man,created_at,k:skyrsla_vidbot->>k')
         // 30.09.2026 (Agnar, R-001009 Akrotiri ehf.: „þetta er reikningur fyrir
         // brunakerfisúttektinni"): leitin tók AÐEINS doc_type='uttektarskyrsla', svo
         // 📄 Skýrsla sagði „Engin úttektarskýrsla fundin fyrir 2026" þótt skýrslan væri
@@ -2988,7 +2988,7 @@
     return num && RS.leidrettirNum({ krafa_note: ny }) !== num ? 'Leiðrétting á ' + num + (ny ? ' · ' + ny : '') : ny;
   }
   function resolveSkyrsla(s) {
-    const yr = String(s.uttektar_ar || new Date(s.created_at || Date.now()).getFullYear());
+    let yr = String(s.uttektar_ar || new Date(s.created_at || Date.now()).getFullYear());
     const candidateIds = [];
     if (s.customer_id) candidateIds.push(s.customer_id);
     const rec = (_state.nameKt || {})[keyName(s.customer_nafn)] || null;
@@ -3028,7 +3028,11 @@
     // 05.10.2026 (Agnar: „skýrslurnar haldast við reikningana úr sínu kerfi"): hver reikningur fær AÐEINS skýrslu úr sínu
     // kerfi. Annar reikningur (ársskoðun, söluborð) fær aðeins úttektarskýrslu.
     const teg = slokkvikerfi ? 'slokkvikerfi' : brunakerfi ? 'brunakerfi' : 'uttektarskyrsla';
-    const gild = docs.filter(d => d.doc_type === teg && String(d.year || '') === yr && (d.drive_file_id || d.storage_path));
+    const arsins = y => docs.filter(d => d.doc_type === teg && String(d.year || '') === y && (d.drive_file_id || d.storage_path));
+    let gild = arsins(yr);
+    // Leiðrétting yfir áramót: skýrsla kerfisins getur verið merkt ári nýju sölunnar, ekki þeirrar gömlu — sama varaleið og payday-push.
+    const arNyju = String(new Date(s.created_at || Date.now()).getFullYear());
+    if ((slokkvikerfi || brunakerfi) && arNyju !== yr && !gild.some(d => d.storage_path) && arsins(arNyju).some(d => d.storage_path)) { yr = arNyju; gild = arsins(yr); }
     // 2) fyrirtækjaviðhengi (Supabase samningar-bucket) — slökkvitækjaskýrslur; slökkvikerfis- og brunakerfisskýrslur eru aldrei þar
     if (!slokkvikerfi && !brunakerfi) try {
       if (window.CompanyAttachments && CompanyAttachments.list) {

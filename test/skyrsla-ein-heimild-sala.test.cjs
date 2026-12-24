@@ -153,6 +153,18 @@ test('payday-push: slóð úr vafranum (report_storage_path) er HUNSUÐ — ský
   assert.strictEqual(r.res.statusCode, 200, JSON.stringify(r.j));
   assert.ok(r.nidurhal.length >= 1 && r.nidurhal.every((u) => u.includes(KT_B) && !u.includes(KT_A)), 'sótt: ' + r.nidurhal.join(' | '));
 });
+test('payday-push: skýrsla með gömlu nafni og kennitölu víkur fyrir annarri skýrslu ársins sem stemmir; sé hún ein er sendingin stöðvuð áfram', async () => {
+  const { bua } = require('./_fake-postgrest.cjs');
+  const rod = (id, kt, nafn, o) => Object.assign({ id, fyrirtaeki_id: 9, year: +ar, doc_type: 'uttektarskyrsla', is_duplicate: false, doc_date: null, skodun_ar_man: null, storage_path: 'samningar/x/' + id + '_x.pdf',
+    notes: nafn + ' - Gervigata 1 - ' + kt + ' - ' + ar + ' - úttektarskýrsla - #9.pdf', created_at: ar + '-0' + id + '-01T10:00:00+00:00' }, o || {});
+  const gild = rod(1, KT_B, 'Nýja félagið ehf'), gomul = rod(2, KT_A, 'Gamla félagið');   // sú gamla skráð síðar: reglan ein hefði valið hana
+  for (const l of [[gild, gomul], [gomul, gild]]) {
+    const r = await keyra({ sala: sala(), vidhengi: [], grunnur: bua({ customer_documents: l, document_pairs: [] }) }, { skyrsla_athugun: true });
+    assert.strictEqual(r.j.skyrsla.stodvar, false, JSON.stringify(r.j.skyrsla)); assert.strictEqual(r.j.skyrsla.lysing.kt, KT_B);
+  }
+  const e = await keyra({ sala: sala(), vidhengi: [], grunnur: bua({ customer_documents: [gomul], document_pairs: [] }) }, { skyrsla_athugun: true });
+  assert.strictEqual(e.j.skyrsla.stodvar, true);
+});
 test('payday-push skyrsla_athugun: dómurinn án Payday-kalls og án niðurhals — sama val og sendingin', async () => {
   const gamla = sk(KT_A, 'Gamla félagið', Date.now() - 40 * 864e5);
   const r = await keyra({ sala: sala(), vidhengi: [gamla] }, { skyrsla_athugun: true });
@@ -239,7 +251,7 @@ test('payday-push: tvær gildar skýrslur ársins → par við reikninginn, svo 
   const { bua } = require('./_fake-postgrest.cjs');
   for (const [source, teg] of [['uttekt', 'uttektarskyrsla'], ['vinnublad', 'uttektarskyrsla'], ['brunakerfi', 'brunakerfi'], ['slokkvikerfi', 'slokkvikerfi']]) {
     const rod = (id, o) => Object.assign({ id, fyrirtaeki_id: 9, year: +ar, doc_type: teg, is_duplicate: false, storage_path: 'samningar/x/' + id + '_x.pdf', doc_date: null, skodun_ar_man: null, notes: '',
-      created_at: ar + '-0' + (id % 9 + 1) + '-01T10:00:00+00:00' }, o || {});
+      created_at: ar + '-0' + (id - 9) + '-01T10:00:00+00:00' }, o || {});
     const par = (id, o) => Object.assign({ report_doc_id: id, solur_id: null, status: 'klarad', reikn: { invoice_number: 'R-900002' } }, o || {});
     for (const [heiti, skjol, por, id] of [
       ['par um solur_id', [rod(11), rod(12, { skodun_ar_man: ar + '-10' }), rod(17)], [par(11, { solur_id: 92001 })], 11],
@@ -254,6 +266,12 @@ test('payday-push: tvær gildar skýrslur ársins → par við reikninginn, svo 
     const l = await keyra({ sala: sala({ source, num: 'R-900001', uttektar_ar: String(+ar - 1) }), vidhengi: [], grunnur: bua({ customer_documents: [rod(11, { year: +ar - 1 }), rod(12)] }) }, { dry: true });
     assert.ok(l.nidurhal.length >= 1 && l.nidurhal.every((u) => u.endsWith('/x/11_x.pdf')), source + ' leiðrétting: ' + l.nidurhal.join(' | '));
     if (teg === source) assert.ok(l.j.attachment.name.endsWith('-' + (+ar - 1) + '.pdf'), l.j.attachment.name);
+    // Ber engin skýrsla ár gömlu sölunnar: kerfisskýrsla nýja ársins fylgir (áður fór krafan skýrslulaus).
+    if (teg === source) {
+      const y = await keyra({ sala: sala({ source, num: 'R-900001', uttektar_ar: String(+ar - 1) }), vidhengi: [], grunnur: bua({ customer_documents: [rod(12)] }) }, { dry: true });
+      assert.ok(y.j.would_attach && y.nidurhal.every((u) => u.endsWith('/x/12_x.pdf')), source + ' yfir áramót: ' + JSON.stringify(y.j.attach_skip_reason));
+      assert.ok(y.j.attachment.name.endsWith('-' + ar + '.pdf'), y.j.attachment.name);
+    }
     // Náist pörin ekki ræður dagsetning og id; krafan fer ekki án skýrslu þess vegna.
     const b = await keyra({ sala: sala({ source, num: 'R-900001' }), vidhengi: [], porVilla: true, grunnur: bua({ customer_documents: [rod(11), rod(12)] }) }, { dry: true });
     assert.ok(b.j.would_attach && b.nidurhal.every((u) => u.endsWith('/x/12_x.pdf')), source + ': ' + JSON.stringify(b.j.attach_skip_reason));

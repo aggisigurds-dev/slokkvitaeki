@@ -90,7 +90,8 @@
   // sendiglugginn (166) gat nefnt aðra skýrslu en payday-push festi við kröfuna. Báðir spyrja nú hér:
   //   1. skýrslan sem er pöruð við ÞENNAN reikning (document_pairs: solur_id, eða R-númer reikningsins í parinu);
   //   2. nýjasta skoðunin: skodun_ar_man, annars doc_date. Í appskýrslum er doc_date VISTUNARDAGURINN (168), svo hann sker
-  //      aðeins úr innan skoðunarmánaðarins. Dagsett skýrsla gengur fyrir ódagsettri;
+  //      aðeins úr innan skoðunarmánaðarins. Ódagsett skýrsla raðast á daginn sem hún var skráð (created_at), sé það sama ár
+  //      og skýrslan; annars víkur hún. Eldri dagsett skýrsla má ekki fella nýrri ódagsetta (óháð rýni 24.12.2026);
   //   3. hæsta id.
   // Skýrsla sem er aðeins á Drive víkur fyrir skýrslu í geymslunni: payday-push getur ekki fest hana.
   // skjol: customer_documents (sami staður, ár og tegund, tvítök síuð frá). por: document_pairs með reikn:{ invoice_number }.
@@ -98,6 +99,10 @@
   function skodunDags(d) {
     var man = /^20\d\d-\d\d$/.test(d.skodun_ar_man || '') ? d.skodun_ar_man : '', dags = String(d.doc_date || '').slice(0, 10);
     return !man || dags.slice(0, 7) === man ? dags : man + '-00';
+  }
+  function radDags(d) {
+    var k = skodunDags(d), sk = String(d.created_at || '').slice(0, 10);
+    return k || (sk && sk.slice(0, 4) === String(d.year || '') ? sk : '');
   }
   function veljaSkyrslu(sale, skjol, por) {
     var l = (Array.isArray(skjol) ? skjol : []).filter(Boolean), num = String((sale && sale.num) || '');
@@ -110,11 +115,11 @@
       if ((p.solur_id != null && sale && String(p.solur_id) === String(sale.id)) || (RNUM.test(num) && nr === num)) parad[String(p.report_doc_id)] = 1;
     });
     l = l.slice().sort(function (a, b) {
-      var da = skodunDags(a), db = skodunDags(b);
+      var da = radDags(a), db = radDags(b);
       return (parad[String(b.id)] || 0) - (parad[String(a.id)] || 0) || (da === db ? Number(b.id) - Number(a.id) : da < db ? 1 : -1);
     });
     return { skjal: l[0] || null, fjoldi: alls,
-      astaeda: alls < 2 ? 'ein' : l.length < 2 ? 'geymsla' : parad[String(l[0].id)] ? 'par' : skodunDags(l[0]) !== skodunDags(l[1]) ? 'dagsetning' : 'id' };
+      astaeda: alls < 2 ? 'ein' : l.length < 2 ? 'geymsla' : parad[String(l[0].id)] ? 'par' : skodunDags(l[0]) && radDags(l[0]) !== radDags(l[1]) ? 'dagsetning' : 'id' };
   }
 
   // kreditnotur: solur-raðir með is_credit (credit_of, kredit_a, num, status). solur: [{id,num}] reikninganna sem spurt er um.

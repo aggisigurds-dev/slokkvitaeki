@@ -195,17 +195,32 @@
   }
   // 24.12.2026 (samreikningur 8 staða; reikningur á aðra kennitölu): eitt R-númer er EINN reikningur á spjaldi staðarins.
   // Beri skjal merkt staðnum sama númer víkur óstaðsetta eintakið — annars stóð samreikningurinn tvisvar í Hreyfingum og taldist tvisvar.
-  function eittEintakANumer(docs, coId){
-    var min={};
-    docs.forEach(function(d){ if(d.doc_type==='reikningur' && !d.is_duplicate && d.fyrirtaeki_id!=null && +d.fyrirtaeki_id===+coId){ var k=numKey(d.invoice_number); if(k) min[k]=1; } });
-    return docs.filter(function(d){ return !(d.doc_type==='reikningur' && d.fyrirtaeki_id==null && min[numKey(d.invoice_number)]); });
+  // Reikningur úr pari (_ur_pari) víkur fyrir hvaða eintaki sem er á spjaldinu. Ógilt eintak fellir aldrei gilt. Par sem benti á eintak sem
+  // víkur fylgir yfir á það sem stendur (aðeins í minni) — annars yrði fullbúið ár að vali um reikning (óháð rýni 24.12.2026).
+  function eittEintakANumer(docs, coId, pairs){
+    var stendur={}, vikur={};
+    docs.forEach(function(d){
+      if(d.doc_type!=='reikningur' || d.is_duplicate || d._ur_pari || isVoidInvoiceDoc(d)) return;
+      var k=numKey(d.invoice_number), minn=d.fyrirtaeki_id!=null && +d.fyrirtaeki_id===+coId;
+      if(k && (!stendur[k] || (minn && !stendur[k].minn))) stendur[k]={ id:d.id, minn:minn };
+    });
+    var ut=docs.filter(function(d){
+      var s=d.doc_type==='reikningur' && stendur[numKey(d.invoice_number)];
+      if(!s || s.id===d.id || !(d._ur_pari || (d.fyrirtaeki_id==null && s.minn))) return true;
+      vikur[d.id]=s.id; return false;
+    });
+    (pairs||[]).forEach(function(p){ if(vikur[p.invoice_doc_id] && (p.fyrirtaeki_id==null || +p.fyrirtaeki_id===+coId)) p.invoice_doc_id=vikur[p.invoice_doc_id]; });
+    return ut;
   }
   // Pörin vita um reikning sem hvorki er merktur staðnum né greiðanda hans (reikningurinn fór á aðra kennitölu, eða skjalið liggur
-  // á öðrum stað sama félags). Spjaldið sagði „vantar reikning" þótt klárað par benti á hann. Aðeins klárað par ÞESSA staðar telst.
+  // á öðrum stað sama félags). Spjaldið sagði „vantar reikning" þótt klárað par benti á hann. Aðeins klárað par ÞESSA staðar telst,
+  // og aðeins fylli hann í eyðu: eigi staðurinn sjálfur gildan reikning sömu þjónustu það ár stendur sá.
   function parReikningarSemVantar(docs, pairs, coId){
     var til={}, ut=[]; docs.forEach(function(d){ til[d.id]=1; });
     (pairs||[]).forEach(function(p){
       if(p.status!=='klarad' || p.invoice_doc_id==null || p.fyrirtaeki_id==null || +p.fyrirtaeki_id!==+coId) return;
+      if(docs.some(function(d){ return d.doc_type==='reikningur' && !d.is_duplicate && !isVoidInvoiceDoc(d) && d.fyrirtaeki_id!=null && +d.fyrirtaeki_id===+coId && +d.year===+p.year &&
+        (!d.vidskiptategund || d.vidskiptategund==='ovisst' || !p.service_type || d.vidskiptategund===p.service_type); })) return;
       if(!til[p.invoice_doc_id] && ut.indexOf(p.invoice_doc_id)<0) ut.push(p.invoice_doc_id);
     });
     return ut;
@@ -541,7 +556,9 @@
   // 2026-08-23 (ósk Agnars): sama og docWrap en með 3-stiga factcheck-checkmarki
   // fremst — AÐEINS á skýrslum og reikningum. dfcMark skilar tómu fyrir skjöl án
   // customer_documents-id (t.d. _fromSolur sölu-reikningar) svo þau fá aðeins ✕.
-  function docWrapFc(chip, id){
+  // Reikningur úr pari (_ur_pari) er skráður á annan stað eða aðra kennitölu: ✕ hér hefði eytt skráningunni þar og losað pör hans.
+  function docWrapFc(chip, id, urPari){
+    if(urPari) return '<span class="sk-att-wrap" title="Skráður á annan stað eða aðra kennitölu — hér vegna pörunar við skýrslu ársins">'+dfcMark(id)+chip+'<span class="sk-doc stolpi">úr pari</span></span>';
     return '<span class="sk-att-wrap">'+dfcMark(id)+chip+'<button type="button" class="sk-att-x" data-deldoc="'+esc(id)+'" title="Eyða skráningu af síðunni">✕</button></span>';
   }
   // 2026-06-24: same ✕ for MANUAL / auto-saved attachments (company_attachments)
@@ -607,10 +624,10 @@
   var SUSPECT_FOUND = /^(cowork-regen|cowork-payday-backfill|cowork-backfill|claude-code:fasi0)/i;
   // 17.11.2026 (517, Agnar: „ennþá vitlaus kennitala á bölv reikningnum"): kreditfærður reikningur stóð ómerktur við hlið
   // þess nýja og parið hélt honum sem reikningi ársins. Nú: grátt, yfirstrikað, „kreditfært (R-…)" — opnast enn (engu eytt).
-  function kreditChip(inner, kredit, idWrap, isAtt){
+  function kreditChip(inner, kredit, idWrap, isAtt, urPari){
     var t='Kreditfærður með '+kredit+' — þetta PDF er EKKI gildandi reikningur.';
     var html='<span class="sk-doc inv kredit" title="'+esc(t)+'">'+inner+' <b>· kreditfært ('+esc(kredit)+')</b></span>';
-    return isAtt ? attWrap(html, idWrap) : docWrapFc(html, idWrap);
+    return isAtt ? attWrap(html, idWrap) : docWrapFc(html, idWrap, urPari);
   }
   function hlutiMerki(x){
     var h=x && x._kreditHluti; if(!h) return '';
@@ -621,7 +638,7 @@
     var u=docUrl(d); var lab=invLabel(d.invoice_number);
     if(d && d._kredit){
       var _in = u ? '<a href="'+esc(u)+'" target="_blank" rel="noopener" style="color:inherit;text-decoration:line-through">🧾 '+esc(lab)+'</a>' : '<s>🧾 '+esc(lab)+'</s>';
-      return kreditChip(_in, d._kredit, d.id, false);
+      return kreditChip(_in, d._kredit, d.id, false, d._ur_pari);
     }
     // Reikninga-tegund (2026-08-22, Agnar): táknið á reikninga-chippi fylgir
     // vidskiptategund — 🧯 slökkvitæki (uttekt) · 🔥 brunakerfi · 🏪 almennt/búð (bud).
@@ -639,8 +656,8 @@
           : ('bakfyllt/endurgert eintak: ' + String(d.found_by||''));
         return docWrapFc(
           '<button type="button" class="sk-doc inv" data-invopen="'+esc(d.invoice_number)+'" title="Opna reikninginn úr Sölu — Kröfuyfirlits-eintakið gildir">'+_ico+' '+esc(lab)+'</button>' +
-          '<span class="sk-doc inv miss" title="⚠ '+esc(_why)+' — sölu-reikningurinn er rétthærri. Smelltu á ✕ til að fjarlægja skráninguna.">⚠</span>'+hlutiMerki(d),
-          d.id);
+          '<span class="sk-doc inv miss" title="⚠ '+esc(_why)+' — sölu-reikningurinn er rétthærri.'+(d._ur_pari?'':' Smelltu á ✕ til að fjarlægja skráninguna.')+'">⚠</span>'+hlutiMerki(d),
+          d.id, d._ur_pari);
       }
     }
     if(u){
@@ -657,7 +674,7 @@
       chip = '<span class="sk-doc inv" title="Skráning úr eldra bókhaldi — ekkert PDF-skjal né sölureikningur í kerfinu">'+_ico+' '+esc(lab)+'</span>';
     }
     chip += stolpiMerki(d) + hlutiMerki(d);
-    return docWrapFc(chip, d.id);
+    return docWrapFc(chip, d.id, d._ur_pari);
   }
   // 2026-09-11 (Agnar): reikningar úr Stólpa (tímabil fyrri eigenda) bera stöðu úr Stólpa-bókinni og
   // bankayfirliti 0528-26-006005 — customer_documents.stolpi_stada/stolpi_skyring (sql/2026-09-11_stolpi_bok.sql).
@@ -1246,10 +1263,9 @@
     var pairs = await _pairsP;
     var _vantarPar = parReikningarSemVantar(docs, pairs, coId);
     if(_vantarPar.length){
-      var _tilNr={}; docs.forEach(function(d){ if(d.doc_type==='reikningur' && !d.is_duplicate){ var k=numKey(d.invoice_number); if(k) _tilNr[k]=1; } });
-      (await fetchParReikninga(_vantarPar)).forEach(function(d){ if(!_tilNr[numKey(d.invoice_number)]){ d._ur_pari=1; docs.push(d); } });   // sést á ársspjaldinu; telst ekki í Hreyfingum (samreikningur teldist þá einu sinni á hverjum stað)
+      (await fetchParReikninga(_vantarPar)).forEach(function(d){ d._ur_pari=1; docs.push(d); });   // sést á ársspjaldinu; telst ekki í Hreyfingum (samreikningur teldist þá einu sinni á hverjum stað)
     }
-    docs = eittEintakANumer(docs, coId);
+    docs = eittEintakANumer(docs, coId, pairs);
     _parKind = {};
     _anyPairType = {};
     pairs.forEach(function(pr){
@@ -2300,10 +2316,12 @@
         // ReceiptSender.invoiceAttachment (254/517) notar vistaða PDF-ið aðeins ef það stemmir við söluna, teiknar annars
         // úr henni og sendir aldrei kreditfærðan reikning. Vistaða skráin er hengd beint við aðeins þegar engin sala er til.
         var invSid = inv ? (inv._saleId || (section._saleIdByNum||{})[numKey(chipInvNum(inv))]) : null;
+        // Reikningur úr pari er á öðrum stað eða annarri kennitölu: boðinn, en aldrei hakaður sjálfgefið.
+        var urPari=!!(inv && inv._ur_pari), urTxt=urPari?' (skráður á annan stað eða kennitölu)':'';
         if(invSid && window.ReceiptSender && ReceiptSender.invoiceAttachment){
-          choices.push({ label:'🧾 Reikningur '+(inv.invoice_number||chipInvNum(inv)||y), checked:true, build:function(){ return ReceiptSender.invoiceAttachment(invSid); } });
+          choices.push({ label:'🧾 Reikningur '+(inv.invoice_number||chipInvNum(inv)||y)+urTxt, checked:!urPari, build:function(){ return ReceiptSender.invoiceAttachment(invSid); } });
         } else if(hasFile(inv)){
-          choices.push({ label:'🧾 Reikningur '+(inv&&inv.invoice_number?inv.invoice_number:y), checked:true, build:function(){ return entryAttachment(inv,'Reikningur '+y+'.pdf'); } });
+          choices.push({ label:'🧾 Reikningur '+(inv&&inv.invoice_number?inv.invoice_number:y)+urTxt, checked:!urPari, build:function(){ return entryAttachment(inv,'Reikningur '+y+'.pdf'); } });
         }
         if(!choices.length){ alert('Engin skjöl til að senda fyrir '+y+'.'); return; }
         ReceiptSender.compose({ kodi: 'SV-07',

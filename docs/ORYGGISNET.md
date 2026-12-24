@@ -747,6 +747,13 @@ baseline rows and lowering the constant is how the net tightens over time.
   forskoðun 29.000 + 6.960 = 35.960 kr, röð skrifa tak → sala → tenging, PDF-vistun kölluð með R-númerinu; Kröfu
   yfirlit með gervisölu sýnir „Slökkvikerfisskýrsla 2026 fylgir" og payday-push-beiðnin (stöðvuð) ber slóð skjals
   10103; `findSlokkvikerfiPdf` sótti 44 kB %PDF af Varmalandi og null á stað án slökkvikerfis.
+- **2026-12-24 — Skýrsla ársins valin eins alls staðar, og reikningur úr pari á ársspjaldinu.** Ein regla (`517 veljaSkyrslu` = `_reikningur-solu.cjs`):
+  par við þennan reikning → nýjasta skoðun (ódagsett skýrsla raðast á skráningardaginn, sé hann sama ár) → hæsta id. Snertir **`payday-push`**
+  (`fetchReportDoc`, `kerfisskyrslaArsins`) og `166 resolveSkyrsla`. Á þjóninum víkur skýrsla með gömlu nafni og kennitölu fyrir annarri skýrslu ársins
+  sem stemmir; sé hún ein er sendingin stöðvuð áfram. Leiðrétting yfir áramót reynir ár gömlu sölunnar, svo ár þeirrar nýju. `199`: reikningur
+  úr pari fyllir aðeins eyðu, ber ekkert ✕ (það eyddi skráningunni á hinum staðnum) og er ekki hakaður í „Senda“. **Vörður:**
+  `audit-slokkvikerfi-reikningur` festir síulínu 166 út á enda og bannar óflokkaða listann eftir hana; sannreyndur með sex plöntuðum veikingum,
+  allar RAUÐAR. Próf: `skyrsla-tvaer-sama-ar`, `skyrsla-ein-heimild-sala`, `reikningur-ur-pari-spjald`.
 - *Add a line here every time you make something bulletproof.*
 
 ---

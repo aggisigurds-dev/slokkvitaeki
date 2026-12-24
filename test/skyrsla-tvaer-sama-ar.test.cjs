@@ -30,6 +30,8 @@ const TILVIK = [
   ['úrelt par ræður engu', [d(10), d(20)], [par(10, { solur_id: 501, status: 'urelt_endurgerd' })], 20, 'id'],
   ['nýjasta skoðunin, þótt id sé lægra', [d(10, { doc_date: AR + '-09-01' }), d(20, { doc_date: AR + '-02-01' })], [], 10, 'dagsetning'],
   ['dagsett skýrsla gengur fyrir ódagsettri', [d(10, { doc_date: AR + '-02-01' }), d(20)], [], 10, 'dagsetning'],
+  ['eldri dagsett skýrsla fellir ekki nýrri ódagsetta: skráningardagurinn telur', [d(10, { doc_date: AR + '-02-01' }), d(20, { created_at: AR + '-06-01T10:00:00Z' })], [], 20, 'id'],
+  ['… en skráningardagur annars árs en skýrslunnar segir ekkert um röðina', [d(10, { doc_date: AR + '-02-01' }), d(20, { created_at: (AR + 1) + '-06-01T10:00:00Z' })], [], 10, 'dagsetning'],
   ['skoðunarmánuður gengur fyrir doc_date (vistunardegi)', [d(10, { skodun_ar_man: AR + '-08', doc_date: AR + '-08-03' }), d(20, { skodun_ar_man: AR + '-05', doc_date: AR + '-12-19' })], [], 10, 'dagsetning'],
   ['engin dagsetning: hæsta id', [d(9), d(100), d(20)], [], 100, 'id'],
   ['skýrsla aðeins á Drive víkur', [d(10), d(20, { storage_path: null, drive_file_id: 'x', doc_date: AR + '-10-01' })], [], 10, 'geymsla'],
@@ -88,6 +90,18 @@ test('166: ein skýrsla → enginn texti; slökkvikerfi og brunakerfi: tengda sk
     st.porSkyrslu = [par(31, { solur_id: 501 })]; st.bkDocBySala = st.skDocBySala = { 501: '30' };
     assert.equal(F.resolveSkyrsla(s).doc.id, 30, teg + ' tengt'); assert.match(F.valTexti(s, F.resolveSkyrsla(s)), /skoðunin sjálf vísar á hana/);
   }
+});
+test('166: leiðrétting yfir áramót sýnir skýrslu nýja ársins finnist engin á því gamla — aðeins kerfisskýrslur, eins og payday-push', () => {
+  const w = hlada(), F = keyra(w, VAL, 'resolveSkyrsla, valTexti: typeof valTexti === "function" ? valTexti : () => ""');
+  for (const teg of ['brunakerfi', 'slokkvikerfi']) {
+    const s = Object.assign({}, SALA, { source: teg, uttektar_ar: String(AR - 1) });
+    w._state.docsByCo = { 7: [d(30, { doc_type: teg })] };
+    let r = F.resolveSkyrsla(s); assert.equal(r.doc.id, 30, teg); assert.equal(r.year, String(AR));
+    w._state.docsByCo = { 7: [d(30, { doc_type: teg }), d(29, { doc_type: teg, year: AR - 1 })] };
+    r = F.resolveSkyrsla(s); assert.equal(r.doc.id, 29, teg + ': ár gömlu sölunnar gengur fyrir'); assert.equal(r.year, String(AR - 1));
+  }
+  w._state.docsByCo = { 7: [d(30)] };
+  assert.equal(F.resolveSkyrsla(Object.assign({}, SALA, { uttektar_ar: String(AR - 1) })).found, false, 'úttekt: óbreytt');
 });
 test('166: viðhengi fyrirtækisins gengur áfram fyrir, og sagt er frá þegar skýrslur ársins eru fleiri en ein', () => {
   const att = (id, dags) => ({ id, kind: 'skyrsla', year: String(AR), name: id + '.pdf', path: 'c/' + id + '.pdf', uploaded_at: AR + '-' + dags });

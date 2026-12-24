@@ -6,7 +6,8 @@
 // Það sem má ALDREI gerast:
 //   1. reikningur annars staðar komi á spjald sem á ekki klárað par á hann;
 //   2. sama R-númer standi tvisvar á spjaldi staðar (og teljist tvisvar í Hreyfingum);
-//   3. misheppnuð sókn líti út eins og „enginn reikningur".
+//   3. misheppnuð sókn líti út eins og „enginn reikningur";
+//   4. reikningur úr pari ýti út reikningi staðarins sjálfs, eða ✕ á honum eyði skjali annars staðar.
 // Öll gögn eru tilbúin (repóið er opinbert).
 'use strict';
 const test = require('node:test');
@@ -22,9 +23,9 @@ function hlada(svar) {
   const sb = { from: (t) => ({ select: () => ({ in: (k, v) => ({ eq: async (k2, v2) => { kall.push({ t, k, v: [...v], k2, v2 }); return svar(); } }) }) }) };
   const ctx = { SB: () => sb, soknVilla: (h, e) => { villur.push(h + ': ' + (e && e.message)); return []; }, Promise };
   // Bútur render() milli parsóknar og flokkunar, keyrður eins og hann stendur.
-  const butur = taka(/    var _vantarPar = [\s\S]*?docs = eittEintakANumer\(docs, coId\);\n/);
+  const butur = taka(/    var _vantarPar = [\s\S]*?docs = eittEintakANumer\(docs, coId, pairs\);\n/);
   vm.runInNewContext([
-    taka(/  function numKey\(v\)\{.*\}\n/), taka(/  function eittEintakANumer\([\s\S]*?\n  \}\n/),
+    taka(/  function numKey\(v\)\{.*\}\n/), taka(/  function isVoidInvoiceDoc\(d\)\{[\s\S]*?\n  \}\n/), taka(/  function eittEintakANumer\([\s\S]*?\n  \}\n/),
     taka(/  function parReikningarSemVantar\([\s\S]*?\n  \}\n/), taka(/  async function fetchParReikninga\([\s\S]*?\n  \}\n/),
     'this.keyra = async function(docs, pairs, coId){\n' + butur + '\nreturn docs; };'
   ].join('\n'), ctx);
@@ -66,6 +67,39 @@ test('óstaðsettur reikningur án eintaks á staðnum stendur áfram; afrit fel
   assert.deepEqual((await f.keyra([reikn(50, null, 'R-000500')], [], 3)).map((d) => d.id), [50]);
   assert.deepEqual((await f.keyra([reikn(50, null, 'R-000500'), reikn(61, 3, 'R-000500', { is_duplicate: true })], [], 3)).map((d) => d.id), [50, 61]);
   assert.deepEqual((await f.keyra([reikn(50, null, null), reikn(61, 3, null)], [], 3)).map((d) => d.id), [50, 61], 'reikningar án númers bera ekkert saman');
+});
+
+test('staðurinn á sjálfur gildan reikning sömu þjónustu það ár: par á reikning annars staðar bætir engu við', async () => {
+  const p = { ...par(3, 90), year: 2026, service_type: 'uttekt' };
+  let f = hlada(() => { throw new Error('mátti ekki spyrja'); });
+  assert.deepEqual((await f.keyra([reikn(61, 3, 'R-000061', { vidskiptategund: 'uttekt' })], [p], 3)).map((d) => d.id), [61]);
+  // Önnur þjónusta, annað ár, ógilt, afrit eða reikningur annars staðar fylla ekki eyðuna.
+  for (const o of [{ vidskiptategund: 'brunakerfi' }, { year: 2025 }, { notes: '(CANCELLED)' }, { is_duplicate: true }, { fyrirtaeki_id: null }]) {
+    f = hlada(() => ({ data: [reikn(90, 7, 'R-000090')] }));
+    assert.deepEqual((await f.keyra([reikn(61, 3, 'R-000061', { vidskiptategund: 'uttekt', ...o })], [{ ...p }], 3)).map((d) => d.id), [61, 90], JSON.stringify(o));
+  }
+});
+
+test('parið fylgir eintakinu sem stendur, svo fullbúið ár verði ekki að vali um reikning', async () => {
+  const f = hlada(() => { throw new Error('mátti ekki spyrja'); }), p = par(3, 50), annars = par(4, 50);
+  assert.deepEqual((await f.keyra([reikn(50, null, 'R-000500'), reikn(61, 3, 'R-000500')], [p, annars], 3)).map((d) => d.id), [61]);
+  assert.equal(p.invoice_doc_id, 61);
+  assert.equal(annars.invoice_doc_id, 50, 'par annars staðar er ósnert');
+});
+
+test('ógilt eintak staðarins fellir ekki gilt frumrit', async () => {
+  const f = hlada(() => ({ data: [] }));
+  assert.deepEqual((await f.keyra([reikn(50, null, 'R-000500'), reikn(61, 3, 'R-000500', { notes: 'x (CANCELLED)' })], [], 3)).map((d) => d.id), [50, 61]);
+});
+
+test('reikningur úr pari: ekkert ✕ á flísinni og ekki hakaður í „Senda"', () => {
+  const w = vm.runInNewContext('(function(){' + ['docWrapFc', 'kreditChip'].map((n) => new RegExp('  function ' + n + '\\([\\s\\S]*?\\n  \\}\\n').exec(SRC)[0]).join('') + 'return { docWrapFc, kreditChip }; })()',
+    { dfcMark: () => '', esc: String, attWrap: (h) => h, FC: {}, isViewer: () => false });
+  assert.match(w.docWrapFc('<a>x</a>', 90), /data-deldoc/);
+  assert.doesNotMatch(w.docWrapFc('<a>x</a>', 90, 1), /data-deldoc/);
+  assert.doesNotMatch(w.kreditChip('x', 'R-1', 90, false, 1), /data-deldoc/);
+  assert.equal((SRC.match(/docWrapFc\([^;]*?d\.id, d\._ur_pari\)/g) || []).length >= 2, true, 'reikningaflísin segir docWrapFc frá parinu');
+  assert.equal((SRC.match(/checked:!urPari/g) || []).length, 2);
 });
 
 test('misheppnuð sókn er tilkynnt, ekki þögul', async () => {

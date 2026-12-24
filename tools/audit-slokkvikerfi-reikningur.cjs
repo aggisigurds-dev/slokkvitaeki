@@ -57,18 +57,21 @@ if (!/_kerfisSala = await kerfisSala\(sale\)/.test(pp) || !/attachment = _kerfis
 }
 // 17.11.2026: úttektar-/vinnublaðssala fer um skyrslaFyrirSolu (ein heimild, _skyrsla-solu.cjs) — slóð úr vafranum er ekki notuð.
 if (!/sale\.source === 'slokkvikerfi'\s*\?\s*await findSlokkvikerfiPdf\(sale\)\s*:\s*sale\.source === 'brunakerfi'\s*\?\s*await findBrunakerfiPdf\(sale\)\s*:[\s\S]{0,600}?_skVal = await skyrslaFyrirSolu\(sale, site, customer,/.test(pp)) brot.push('payday-push: slökkvikerfis-/brunakerfissala sækir ekki skýrslu um sitt eigið fall (findSlokkvikerfiPdf / findBrunakerfiPdf)');
+// 24.12.2026: varaleiðin (staður + ár, og ár nýju sölunnar við leiðréttingu yfir áramót) er eitt fall fyrir bæði kerfin; tegundin er færibreyta.
+const fka = fall(pp, 'kerfisskyrslaArsins');
+if (!fka || !/doc_type=eq\.\$\{teg\}&/.test(fka) || /doc_type=in|company_attachments|fetchAppSettings|report_storage_path/.test(fka)) brot.push('payday-push: kerfisskyrslaArsins síar ekki á tegund kerfisins — brunakerfis-/slökkvikerfissala getur fengið skýrslu úr öðru kerfi');
 const fbk = fall(pp, 'findBrunakerfiPdf');
 if (!fbk) brot.push('payday-push: findBrunakerfiPdf finnst ekki');
 else {
   if (/company_attachments|fetchAppSettings|report_storage_path|explicit/i.test(fbk)) brot.push('payday-push: findBrunakerfiPdf les fyrirtækjaviðhengi eða slóð frá vafranum — þar eru slökkvitækjaskýrslur');
-  if ((fbk.match(/doc_type=eq\.brunakerfi/g) || []).length < 2) brot.push('payday-push: findBrunakerfiPdf síar ekki báðar leitir á doc_type=brunakerfi');
+  if ((fbk.match(/doc_type=eq\.brunakerfi/g) || []).length < 1 || !/kerfisskyrslaArsins\(sale, 'brunakerfi', sok\)/.test(fbk) || /kerfisskyrslaArsins\(sale, '(?!brunakerfi')/.test(fbk)) brot.push('payday-push: findBrunakerfiPdf síar ekki báðar leitir á doc_type=brunakerfi');
   if (!/brunakerfi_skyrslur\?data->verd->>sale_id=eq\./.test(fbk)) brot.push('payday-push: findBrunakerfiPdf fer ekki fyrst um tengingu úttektarinnar (sale_id → doc_id)');
 }
 const fsk = fall(pp, 'findSlokkvikerfiPdf');
 if (!fsk) brot.push('payday-push: findSlokkvikerfiPdf finnst ekki');
 else {
   if (/company_attachments|fetchAppSettings|report_storage_path|explicit/i.test(fsk)) brot.push('payday-push: findSlokkvikerfiPdf les fyrirtækjaviðhengi eða slóð frá vafranum — þar eru slökkvitækjaskýrslur');
-  if ((fsk.match(/doc_type=eq\.slokkvikerfi/g) || []).length < 2) brot.push('payday-push: findSlokkvikerfiPdf síar ekki báðar leitir á doc_type=slokkvikerfi');
+  if ((fsk.match(/doc_type=eq\.slokkvikerfi/g) || []).length < 1 || !/kerfisskyrslaArsins\(sale, 'slokkvikerfi', sok\)/.test(fsk) || /kerfisskyrslaArsins\(sale, '(?!slokkvikerfi')/.test(fsk)) brot.push('payday-push: findSlokkvikerfiPdf síar ekki báðar leitir á doc_type=slokkvikerfi');
   if (!/slokkvikerfi_skodanir\?sala_id=eq\./.test(fsk)) brot.push('payday-push: findSlokkvikerfiPdf fer ekki fyrst um tengingu skoðunarinnar (sala_id → doc_id)');
 }
 
@@ -80,7 +83,14 @@ else {
   // 05.10.2026: brunakerfissala (source 'brunakerfi') fékk sömu vörn — skilyrðið er nú `!slokkvikerfi && !brunakerfi`
   if (!/if \(!slokkvikerfi(?: && !brunakerfi)?\) try \{[\s\S]{0,200}CompanyAttachments/.test(rs)) brot.push('166: slökkvikerfissala getur fengið fyrirtækjaviðhengi (slökkvitækjaskýrslu)');
   // 24.12.2026: tegundin ræðst af sölunni (teg) og `gild` ber aðeins hana; allt val, líka tengda skýrslan, er úr `gild`.
-  if (!/const teg = slokkvikerfi \? 'slokkvikerfi' : brunakerfi \? 'brunakerfi' : 'uttektarskyrsla';\s*const gild = docs\.filter\(d => d\.doc_type === teg && /.test(rs)) brot.push('166: skýrsla er ekki síuð á kerfi sölunnar — slökkvikerfis-/brunakerfissala getur fengið skýrslu úr öðru kerfi');
+  // Síulínan er fest út á enda og óflokkaði listinn (docs) má ekki sjást eftir hana (netvordur 24.12: `v.skjal || docs[0]` slapp annars).
+  const SIA = /const teg = slokkvikerfi \? 'slokkvikerfi' : brunakerfi \? 'brunakerfi' : 'uttektarskyrsla';\s*const arsins = y => docs\.filter\(d => d\.doc_type === teg && String\(d\.year \|\| ''\) === y && \(d\.drive_file_id \|\| d\.storage_path\)\);/;
+  const eftirSiu = rs.split(SIA)[1];
+  if (!eftirSiu) brot.push('166: skýrsla er ekki síuð á kerfi sölunnar — slökkvikerfis-/brunakerfissala getur fengið skýrslu úr öðru kerfi');
+  else {
+    if (/\bdocs\b|docsBy(?:Co|Base)/.test(eftirSiu)) brot.push('166: skýrsla er valin úr óflokkuðum lista (docs) á eftir tegundarsíunni — varaleið getur gripið skýrslu úr öðru kerfi');
+    if ((eftirSiu.match(/\bgild = /g) || []).length !== (eftirSiu.match(/\bgild = arsins\(yr\);/g) || []).length || !/let gild = arsins\(yr\);/.test(eftirSiu)) brot.push('166: gild er sett úr öðru en síaða listanum');
+  }
   if (!/const beint = tengd != null && gild\.find\(/.test(rs) || !/veljaSkyrslu\(s, gild, /.test(rs)) brot.push('166: skýrslan er ekki valin úr skýrslum kerfisins (gild)');
   // Brunakerfisreikningur (R-001081/R-001082, 05.10.2026): aldrei slökkvitækjaskýrsla — hvorki viðhengi né úttektarskýrsla
   if (!/if \(!slokkvikerfi && !brunakerfi\) try \{[\s\S]{0,200}CompanyAttachments/.test(rs)) brot.push('166: brunakerfissala getur fengið fyrirtækjaviðhengi (slökkvitækjaskýrslu)');
