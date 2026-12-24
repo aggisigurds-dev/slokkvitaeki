@@ -193,6 +193,7 @@
     '#companies-main .p2-kv:last-child{border-bottom:0}' +
     '#companies-main .p2-kv .k{flex:none;width:104px;color:#4a5363;font-size:12.5px}' +
     '#companies-main .p2-kv .v{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}' +
+    '#companies-main .p2-kv .v.p2-heilt{white-space:nowrap;overflow-wrap:normal}' +   /* símanúmer brotnar aldrei milli tölustafa */
     '#companies-main .p2-kv .v a{color:inherit;text-decoration:none}' +
     '#companies-main .p2-kv .v a:hover{text-decoration:underline}' +
     '#companies-main .p2-kv .n,#companies-main .p2-n{font-family:' + MONO + ';font-weight:700;font-variant-numeric:tabular-nums}' +
@@ -256,6 +257,7 @@
     G + ' .p2-kv .k{color:#a9b1bf!important}' +
     G + ' .p2-kv .v{color:#fff!important}' +
     G + ' .p2-kv .v a{color:#f3d98a!important}' +
+    G + ' .p2-kv .v .hfv-landnr-lina{color:#a9b1bf!important}' + G + ' .p2-kv .v .hfv-landnr-lina b{color:#fff!important}' +   /* 533 ber dökkgráan texta fyrir ljósan flöt */
     G + ' .p2-kv .v [style*="#845400"]{color:#f3d98a!important}' + G + ' .p2-kv .v [style*="#a01818"]{color:#ff8a80!important}' +
     G + ' .p2-meira{color:#c9d0da!important}' +
     G + ' .p2-dalk{border-right-color:rgba(255,255,255,.1)!important}' +
@@ -593,14 +595,17 @@
   /* Sími með pláss fyrir tvo dálka (gámur ≥ 500 px; við 70 % síðustærð er hann ~550 px): „Húsið" og „Á staðnum" hlið við
      hlið, stuttar línur í „Staður og samband" tvær í röð. Heimilisfang og netfang (.p2-br) halda fullri breidd. */
   var TVEIR =
-    '#companies-main .p2-glugg{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}' +
+    /* 24.12.2026 (Agnar, skjáskot við 65 % síðustærð): !important — NARROW fékk 1fr!important 21.12 og vann þessa, svo aðeins EINN dálkur var
+       skilgreindur. „1 / -1" náði þá yfir hálft spjaldið og símanúmerið braut einn staf á línu. */
+    '#companies-main .p2-glugg{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}' +
     '#companies-main .p2-d1,#companies-main .p2-athug,#companies-main .p2-mynd{grid-column:1 / -1!important}' +
     '#companies-main .p2-d2{grid-column:1!important;border-right:1px solid #c3cad5}' +
     '#companies-main .p2-d3{grid-column:2!important}' +
     '#companies-main .p2-d1{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:18px;grid-auto-flow:dense}' +
     '#companies-main .p2-d1 .p2-sec,#companies-main .p2-d1 .p2-br{grid-column:1 / -1}' +
     '#companies-main .p2-d1 .p2-kv:last-child{border-bottom:1px solid rgba(20,24,34,.06)}' +
-    '#companies-main .p2-kv .k{width:86px}';
+    '#companies-main .p2-kv .k{width:86px}' +
+    '#companies-main .p2-d3 .p2-kv .k{width:68px}';   /* svo „Brunaviðvörunarkerfi" standi í einni línu */
 
   function stilar() {
     if (document.getElementById('p2-css')) return;
@@ -1158,7 +1163,7 @@
     var bs = d.bs || {};
     var dalkur1 = '<div class="p2-sec">Staður og samband</div>' +
       kv('Heimilisfang', d.heimilisfang ? (d.heimilisfangHref ? '<a href="' + esc(d.heimilisfangHref) + '" target="_blank" rel="noopener" title="Opna heimilisfangið í korti">' + esc(d.heimilisfang) + '</a>' : esc(d.heimilisfang)) +
-        /* 02.12.2026: ✓/⚠ staðfang í HMS — fyllt af 533 (HeimilisfangVal.skanna) */ '<span class="hfv-pmerki" data-adr="' + esc(d.heimilisfang) + '"></span>' : '') + kv('Sími', esc(d.simi), ' n') +
+        /* 02.12.2026: ✓/⚠ staðfang í HMS — fyllt af 533 (HeimilisfangVal.skanna) */ '<span class="hfv-pmerki" data-adr="' + esc(d.heimilisfang) + '"></span>' : '') + kv('Sími', esc(d.simi), ' n p2-heilt') +
       kv('Netfang', esc((d.netfang || '').split(/\s*,\s*/)[0]) + (d.fleiri ? ' <button type="button" class="p2-meira" data-p2="fleiri">' + esc(d.fleiri) + '</button>' : '')) +
       kv('Tengiliður', esc(d.tengilidur || (d.sam && d.sam.tengi.nafn) || '')) +
       (d.rf ? kv('Rekstrarfélag', '<a href="#rekstrarfelog" data-p2="rf">' + esc(d.rf) + '</a>') : '') +
