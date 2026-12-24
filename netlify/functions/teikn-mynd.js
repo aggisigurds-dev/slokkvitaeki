@@ -1,4 +1,5 @@
 import Hlid from './_starfshlid.cjs';
+import Spegill from './_teikn-spegill.cjs';
 // teikn-mynd — same-origin proxy fyrir gólfplan-myndina.
 //
 // Tekur FotoWeb .info-permalink (úr teikn-listi), sækir myndina gegnum
@@ -27,7 +28,7 @@ function villa(status, error) {
   });
 }
 
-export default async (req) => {
+export default async (req, context) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
   const _hlid = await Hlid.vefHlid(req); if (_hlid) return _hlid;
 
@@ -86,9 +87,12 @@ export default async (req) => {
       }
       // forskoðunin brást (lykillinn getur hafa skipst MILLI uppflettingar og sóknar) — full mynd fyrir neðan
     }
+    // 24.12.2026: eintakið okkar á Supabase fyrst — safnið er aðeins spurt um blað sem hefur aldrei verið sótt
+    const lykill = Spegill.myndLykill(target.href);
+    const eintak = staerd ? null : await Spegill.saekjaSpegil(target.href, 6000, lykill);
     // prefer=image: fetch-plan skilar bráðum upprunalegu VIGUR-PDF fyrir .pdf-permalinka (kjarni#124, fyrir TurboPaint).
     // Hér fer myndin í <img> og á <canvas> — PDF myndi brjóta „Sækja teikningu". Vigurinn sækir teikn-pdf sér.
-    const r = await fetch(FETCH_PLAN + '?prefer=image&url=' + encodeURIComponent(raw), {
+    const r = eintak || await fetch(FETCH_PLAN + '?prefer=image&url=' + encodeURIComponent(raw), {
       signal: AbortSignal.timeout(60000),
     });
     if (!r.ok || !r.body) return villa(r.status || 502, 'Myndin fékkst ekki (' + r.status + ')');
@@ -105,7 +109,9 @@ export default async (req) => {
     // Ný birting tæmir skyndiminnið sjálfgefið (og hér er birt nánast daglega) — merkið heldur myndunum yfir birtingar.
     // Breytist ÚTTAK fallsins þarf að hreinsa merkið (Netlify purge, cache_tags: ["teikn-mynd"]).
     headers.set('Netlify-Cache-ID', 'teikn-mynd');
-    return new Response(r.body, { status: 200, headers });
+    headers.set('X-Teikn-Leid', eintak ? 'spegill' : 'beint');
+    // staerd sem féll á fullu myndina er líka full mynd — geymd undir sama lykli
+    return new Response(eintak ? r.body : Spegill.geymaMed(r, lykill, context), { status: 200, headers });
   } catch (_) {
     return villa(502, 'Náði ekki í mynd');
   }

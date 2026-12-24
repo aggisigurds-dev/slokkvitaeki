@@ -327,6 +327,15 @@
     _rod[cid] = p;
     return p;
   }
+  // Sama gildi óháð röð lykla (jsonb raðar þeim sjálft); undefined og reitir sem JSON sleppir teljast ekki með
+  function kanon(v) { return Array.isArray(v) ? v.map(kanon) : v && typeof v === 'object' ? Object.keys(v).sort().reduce(function (o, k) { if (v[k] !== undefined) o[k] = kanon(v[k]); return o; }, {}) : v; }
+  function sama(a, b) { return JSON.stringify(kanon(a)) === JSON.stringify(kanon(b)); }
+  function somuHaedir(a, b) {
+    return a.length === b.length && a.every(function (h, i) {
+      var g = b[i], ma = h.markers || [], mb = g.markers || [];
+      return ma.length === mb.length && ma.every(function (m, j) { return einsMerki(kanon(m), kanon(mb[j])); }) && sama(Object.assign({}, h, { markers: 0 }), Object.assign({}, g, { markers: 0 }));
+    });
+  }
   async function skrifaNu(cid, row, grunnur) {
     var minar = Array.isArray(row.haedir) && row.haedir.length ? row.haedir : null;
     if (minar && einkvaemAudkenni(minar)) row.markers = (minar[0] && minar[0].markers) || row.markers;
@@ -349,6 +358,14 @@
           console.info('[375] röðin hafði breyst á þjóninum — sameinað í stað þess að yfirskrifa');
           sameinad = true;
         } else row.haedir = minar;
+      }
+      // 24.12.2026: sama og þjónninn á þegar → ekkert skrifað. „Opna í TurboPaint“ og lokun gluggans vistuðu áður óbreytta teikningu,
+      // færðu updated_at og hver opin vél sótti þá alla röðina aftur.
+      if (ferskar && minar && somuHaedir(row.haedir, ferskar) && (row.image_url || null) === (f.image_url || null)) {
+        var obreytt = sneid(ferskar, f.updated_at);
+        _sed[cid] = obreytt;
+        if (sameinad) uppfaeraRitil(cid, row, s);
+        return { error: null, sameinad: sameinad, obreytt: true, sent: sameinad ? Object.assign(sneid(minar, 0), { t: 0 }) : obreytt };
       }
       row.updated_at = new Date().toISOString();
       var mynd = Array.isArray(row.haedir) ? sneid(row.haedir, row.updated_at) : null;   // eins og hún FER, ekki eins og hún verður þegar svarið kemur

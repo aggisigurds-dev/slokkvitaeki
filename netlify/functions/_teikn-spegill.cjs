@@ -50,17 +50,56 @@ function spegilLykill(slod) {
   const taeting = crypto.createHash('sha1').update(u.hostname + u.pathname).digest('hex').slice(0, 10);
   return MAPPA + '/' + u.hostname + '/' + stofn + '-' + taeting + ending;
 }
+// 24.12.2026 (Agnar: „ég vil bara að teikningar séu geymdar á Supabase"): ÖLL blöð eru nú lesin þaðan fyrst, ekki aðeins úr söfnum
+// sem loka. Það sem er ekki til er sótt í safnið og geymt um leið (geymaMed), svo hvert blað er sótt þangað mest einu sinni.
+// Skjalasafn Reykjavíkur á tvær myndir af hverju blaði: frumritið (PDF/TIF, spegilLykill) og 6006 px JPEG-ið sem glugginn
+// teiknar (myndLykill). Merki, skurður og veggir eru í pixlum JPEG-sins, svo það er geymt óbreytt.
+const myndLykill = (slod) => {
+  const l = spegilLykill(slod), i = l.lastIndexOf('/');
+  return l.slice(0, i) + '/mynd/' + l.slice(i + 1).replace(/\.info$/, '') + '.jpg';
+};
+const lykilSlod = (lykill) => GEYMSLA + '/storage/v1/object/public/' + FATA + '/' + lykill;
 const spegilSlod = (slod) => GEYMSLA + '/storage/v1/object/public/' + FATA + '/' + spegilLykill(slod);
 const upphalSlod = (slod) => GEYMSLA + '/storage/v1/object/' + FATA + '/' + spegilLykill(slod);
 
 // Svar spegilsins (200 með bætum) eða null.
-async function saekjaSpegil(slod, ms) {
+async function saekjaSpegil(slod, ms, lykill) {
   try {
-    const r = await fetch(spegilSlod(slod), { signal: AbortSignal.timeout(ms || 8000) });
+    const r = await fetch(lykill ? lykilSlod(lykill) : spegilSlod(slod), { signal: AbortSignal.timeout(ms || 8000) });
     if (r.status === 200 && r.body) return r;
     try { if (r.body) await r.body.cancel(); } catch (_) {}
   } catch (_) {}
   return null;
+}
+
+// Er skjalið heilt? Klippt sókn eða villusíða má aldrei verða að eintakinu okkar.
+function heilt(b, lengd) {
+  if (!b || b.length < 2000 || (lengd && b.length !== lengd)) return '';
+  if (b[0] === 0xFF && b[1] === 0xD8) return b.subarray(-64).includes(Buffer.from([0xFF, 0xD9])) ? 'image/jpeg' : '';
+  if (b.subarray(0, 1024).includes('%PDF-')) return b.subarray(-2048).includes('%%EOF') ? 'application/pdf' : '';
+  if ((b[0] === 0x49 && b[1] === 0x49 && b[2] === 42) || (b[0] === 0x4D && b[1] === 0x4D && b[3] === 42)) return lengd ? 'image/tiff' : '';
+  return '';
+}
+async function vista(lykill, baeti, lengd) {
+  const tegund = heilt(baeti, lengd), k = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+  if (!tegund || !k) return false;
+  const r = await fetch(GEYMSLA + '/storage/v1/object/' + FATA + '/' + lykill, {
+    method: 'POST',
+    headers: { apikey: k, Authorization: 'Bearer ' + k, 'Content-Type': tegund, 'x-upsert': 'false', 'Cache-Control': 'max-age=31536000' },
+    body: baeti,
+    signal: AbortSignal.timeout(60000),
+  });
+  return r.ok || r.status === 409 || r.status === 400;   // 400/409: blaðið er þegar til
+}
+// Straumurinn fer óbreyttur til vafrans; sama eintak safnast til hliðar og fer í geymsluna eftir svarið. Bregst aldrei svarinu.
+function geymaMed(r, lykill, context) {
+  if (!r.body || !process.env.SUPABASE_SERVICE_ROLE_KEY) return r.body;
+  const lengd = r.headers.get('content-encoding') ? 0 : Number(r.headers.get('content-length') || 0);
+  if (lengd > 40 * 1024 * 1024) return r.body;
+  const [ut, eintak] = r.body.tee();
+  const verk = new Response(eintak).arrayBuffer().then((a) => vista(lykill, Buffer.from(a), lengd)).catch(() => false);
+  if (context && typeof context.waitUntil === 'function') context.waitUntil(verk);
+  return ut;
 }
 
 // 02.12.2026 (síðar sama dag): blað sem er ekki í speglinum fer í biðröðina teikn_spegill_bidrod; vaktin á
@@ -98,4 +137,4 @@ function villaTexti(slod, stada, bidrod) {
   return safn + ' svaraði ekki í tæka tíð — reyndu aftur eða opnaðu blaðið beint hjá safninu.';
 }
 
-module.exports = { GEYMSLA, FATA, MAPPA, LOKAR_ERLENDUM, SAFN_NAFN, spegilLykill, spegilSlod, upphalSlod, saekjaSpegil, villaTexti, skraIBidrod };
+module.exports = { GEYMSLA, FATA, MAPPA, LOKAR_ERLENDUM, SAFN_NAFN, spegilLykill, myndLykill, lykilSlod, heilt, vista, geymaMed, spegilSlod, upphalSlod, saekjaSpegil, villaTexti, skraIBidrod };

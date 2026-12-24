@@ -149,3 +149,8 @@ test('hæð þjónsins ræður myndinni þótt efsta slóðin sé önnur', async
   const r = ROD(); r.image_url = 'RANGT HUS'; const T = thjonn(r), simi = taeki(T); await simi.opna();
   assert.equal(simi.w.FloorPlan.plans[CID].imageUrl, 'm1');
 });
+test('óbreytt teikning skrifar ekkert, en breyting eftir það gerir það', async () => {
+  const T = thjonn(ROD()), simi = taeki(T); await simi.opna(); const t0 = T.rod.updated_at;
+  const u = await simi.vista(); assert.equal(u.error, null); assert.equal(u.obreytt, true); assert.equal(T.rod.updated_at, t0);
+  simi.hs()[0].markers[0].x += 30; assert.equal((await simi.vista()).obreytt, undefined); assert.notEqual(T.rod.updated_at, t0);
+});
