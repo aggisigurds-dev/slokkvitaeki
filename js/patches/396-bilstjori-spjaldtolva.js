@@ -275,7 +275,7 @@
     let buid = 0, vinnsla = 0, eftir = 0;
     cos.forEach(c => {
       const a = ars[String(c.id)] || null;
-      const inSv = (c && c.er_i_thjonustu === true) || (a && (a.subscribed === true || a.equipment)) || !!bru[String(c.id)];
+      const inSv = (c && c.er_i_thjonustu === true) || (a && !(window.InServiceClients && InServiceClients.afskrad && InServiceClients.afskrad(c, a)) && (a.subscribed === true || a.equipment)) || !!bru[String(c.id)];
       if (!inSv || !a || +a.inspect_month !== cm) return;
       if (+a.last_year_inspected === cy) buid++;
       else if (+a.field_inspected_year === cy) vinnsla++;

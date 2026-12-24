@@ -156,6 +156,7 @@
     // 2026-07-09 (audit): sama regla og patch 153 — er_i_thjonustu dálkurinn er
     // source-of-truth; áður gat áskrifandi án tækja-blobs VANTAÐ á aksturslistann.
     if (c && c.er_i_thjonustu === true) return true;
+    if (window.InServiceClients && InServiceClients.afskrad && InServiceClients.afskrad(c, ars)) return !!bru;   // skýrt afskráð: tækjatalan heldur félaginu ekki inni
     return (ars && (ars.subscribed === true || ars.equipment)) || !!bru ||
       (window.InServiceClients && window.InServiceClients.hasCo && window.InServiceClients.hasCo(c));
   }

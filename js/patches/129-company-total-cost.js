@@ -1434,7 +1434,8 @@
         // Vél sem bara horfði varð „nýjasti skrifari" og skyggði á alvöru
         // breytingar annarra véla. Núna skrifast computed AÐEINS þegar ferðin
         // hefur raunverulegt innihald frá notanda.
-        const _substance = !_st._invoice && !!((_st.units && Object.keys(_st.units).length) ||
+        // Aðeins heimsókn sem er rukkuð Á ÞESSU ÁRI er frosin; annars stæði samtala fyrra árs áfram eftir áramót.
+        const _substance = !(_st._invoice && +_st._invoice.year === new Date().getFullYear()) && !!((_st.units && Object.keys(_st.units).length) ||
           (Array.isArray(_st.extras) && _st.extras.length) || _st._locked ||
           String(_st.notes || '').trim());
         if (_substance) {

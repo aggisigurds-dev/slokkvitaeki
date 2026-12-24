@@ -170,6 +170,7 @@
     return cos.filter(c => {
       const a = arsMap[String(c.id)];
       const b = bruMap[String(c.id)];
+      if (window.InServiceClients && InServiceClients.afskrad && InServiceClients.afskrad(c, a)) return !!b;
       return (a && a.equipment) || !!b || (window.InServiceClients && window.InServiceClients.hasCo(c));
     });
   }

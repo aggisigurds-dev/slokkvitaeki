@@ -327,6 +327,7 @@
     if (!f && !_asLesid && !(window.AppSettings && AppSettings.serverRead && AppSettings.serverRead())) throw new Error('ekkert samband við þjóninn');
     return f;
   }
+  const _grunnur = {};   // kort|fid → það sem þjónninn á meðan síðasta vistun er óstaðfest
   const I_BID = '⚠ Ekki komið á þjóninn enn. Geymt og reynt aftur sjálfkrafa, ekki loka appinu';
   const erHlutur = x => !!x && typeof x === 'object' && !Array.isArray(x);
   // Aðeins reitirnir sem breyttust frá því sem var lesið. Vistunin sameinar, svo hitt stendur eins og það er á þjóninum núna.
@@ -1282,7 +1283,7 @@
         const defK = vf.tidni === 1 ? String(cy) : vf.tidni === 2 ? (cy + '-H' + h) : vf.tidni === 12 ? (cy + '-M' + String(manNu()).padStart(2, '0')) : (cy + '-Q' + q);
         if (!vf.skodanir[defK]) vf.skodanir[defK] = { dags: idag(), madur: madur(), atridi: {}, nota: '' };
         else if (!vf.skodanir[defK].madur || vf.skodanir[defK].madur === 'Elías') vf.skodanir[defK].madur = madur();
-        state = { collapsed, vf, fyrir: JSON.parse(JSON.stringify(fyrir)), k: defK, billEl, rawAth: (it.raw && it.raw.athugasemd) ? String(it.raw.athugasemd) : '' };
+        state = { collapsed, vf, fyrir: JSON.parse(JSON.stringify(("vatnsudakerfi_vinnuform|" + it.fid) in _grunnur ? _grunnur["vatnsudakerfi_vinnuform|" + it.fid] : fyrir)), k: defK, billEl, rawAth: (it.raw && it.raw.athugasemd) ? String(it.raw.athugasemd) : '' };
         renderUda(bodyEl, km, state, () => { state.bill = null; renderBillingCard(billEl, it, km, state); });
         renderBillingCard(billEl, it, km, state);
       } else if (it.kerfi === 'stigl') {
@@ -1296,7 +1297,7 @@
         } else if (!vf.skodanir[String(cy)].madur || vf.skodanir[String(cy)].madur === 'Elías') {
           vf.skodanir[String(cy)].madur = madur();
         }
-        state = { collapsed, vf, fyrir: JSON.parse(JSON.stringify(fyrir)), k: String(cy), onBillSync: () => renderBillingCard(billEl, it, km, state) };
+        state = { collapsed, vf, fyrir: JSON.parse(JSON.stringify(("stigleidsla_vinnuform|" + it.fid) in _grunnur ? _grunnur["stigleidsla_vinnuform|" + it.fid] : fyrir)), k: String(cy), onBillSync: () => renderBillingCard(billEl, it, km, state) };
         renderStigl(bodyEl, km, state);
         renderBillingCard(billEl, it, km, state);
       } else if (it.kerfi === 'slokk') {
@@ -1397,8 +1398,8 @@
           sk.nota = (bodyEl.querySelector('#_ks-nota') || {}).value || '';
           sk.vistad = new Date().toISOString(); sk.af = madur() || 'sími';
           if (markInProgress) { state.vf.in_progress_year = cy; it.vinnsla = true; }
-          if (await AppSettings.save({ vatnsudakerfi_vinnuform: { [String(it.fid)]: vinnuformPatch(state) } })) state.fyrir = JSON.parse(JSON.stringify(state.vf));
-          else iBid = I_BID;
+          if (await AppSettings.save({ vatnsudakerfi_vinnuform: { [String(it.fid)]: vinnuformPatch(state) } })) { state.fyrir = JSON.parse(JSON.stringify(state.vf)); delete _grunnur["vatnsudakerfi_vinnuform|" + it.fid]; }
+          else { iBid = I_BID; _grunnur["vatnsudakerfi_vinnuform|" + it.fid] = state.fyrir; }
           _asCache.vatnsudakerfi_vinnuform = Object.assign({}, _asCache.vatnsudakerfi_vinnuform, { [String(it.fid)]: state.vf });
         } else if (it.kerfi === 'stigl') {
           const sk = state.vf.skodanir[state.k];
@@ -1410,8 +1411,8 @@
             state.vf.kerfi.uttok_stadir = sk.uttok.map(u => String(u.st || '').trim()).filter(Boolean);
           }
           if (markInProgress) { state.vf.in_progress_year = cy; it.vinnsla = true; }
-          if (await AppSettings.save({ stigleidsla_vinnuform: { [String(it.fid)]: vinnuformPatch(state) } })) state.fyrir = JSON.parse(JSON.stringify(state.vf));
-          else iBid = I_BID;
+          if (await AppSettings.save({ stigleidsla_vinnuform: { [String(it.fid)]: vinnuformPatch(state) } })) { state.fyrir = JSON.parse(JSON.stringify(state.vf)); delete _grunnur["stigleidsla_vinnuform|" + it.fid]; }
+          else { iBid = I_BID; _grunnur["stigleidsla_vinnuform|" + it.fid] = state.fyrir; }
           _asCache.stigleidsla_vinnuform = Object.assign({}, _asCache.stigleidsla_vinnuform, { [String(it.fid)]: state.vf });
         } else if (it.kerfi === 'slokk') {
           const d = state.d;

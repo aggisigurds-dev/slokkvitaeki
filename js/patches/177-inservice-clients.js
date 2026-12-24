@@ -52,7 +52,7 @@
   async function fetchSet() {
     const out = new Set();
     const idOut = new Set();
-    if (!window.SUPABASE_URL || !window.SUPABASE_KEY) return out;
+    if (!window.SUPABASE_URL || !window.SUPABASE_KEY) return { nofn: out, ids: idOut };
     // 21.09.2026 (afköst, mælt): þessi skönnun sótti ALLA uttaeki-töfluna (5.781 raðir, 6 köll, ~580 ms) við HVERJA
     // síðuhleðslu til þess eins að búa til settin tvö. Sýnin v_uttaeki_i_notkun skilar sömu pörum einkvæmum
     // (637 raðir, 1 kall, ~80 ms) — borið saman 21.09: nöfn 636=636, auðkenni 637=637. Sama regla (allt nema 'urelt').
@@ -139,6 +139,10 @@
       if (_ids && co.id != null && _ids.has(+co.id)) return true;
       return _set ? _set.has(foldName(co.nafn)) : false;
     },
+    // Skýr afskráning vinnur (sama regla og inService í 153): félag sem einhver TÓK úr þjónustu er úti þótt tækjatalan standi enn á
+    // árskortinu, nema röðin í fyrirtaeki segi í þjónustu. Lifandi brunakerfissamningur er athugaður af kallandanum.
+    // 24.12.2026: reglan var afrituð í átta skrár og vantaði í þeim öllum, svo Leiðsögn og Bílstjóri sýndu afskráð félög áfram.
+    afskrad: (co, ars) => !!(ars && !(co && co.er_i_thjonustu === true) && (ars.removed_from_service_at || ars.subscribed === false)),
     loaded: () => _set !== null,
     onReady: fn => { if (_set) { try { fn(); } catch (_) {} } else _listeners.push(fn); },
   };

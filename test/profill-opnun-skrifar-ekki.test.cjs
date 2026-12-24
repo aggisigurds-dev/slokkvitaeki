@@ -113,19 +113,25 @@ test('stika sem lifir af skipti á félagi vistar ekki nafn fyrra félagsins á 
 
 // ── 129: samtalan sem er vistuð í ferðina við teikningu ──
 const k129 = les('129-company-total-cost.js');
-function teikna(st, tala) {
+const dagur = (nu) => class extends Date { constructor(...x) { super(...(x.length ? x : [nu])); } static now() { return Date.parse(nu); } };
+function teikna(st, tala, nu = '2026-12-24T10:00:00Z') {
   const a = k129.indexOf('const activeUnits = units.length - groups'), b = k129.indexOf('// 10.11.2026 (Agnar: „Hákon sjálfgefinn', a);
   assert.ok(a > 0 && b > a, 'fann ekki samtölukaflann í 129');
   const skrif = [];
   const win = { TripCloudSync: { silentSet: (co, s) => skrif.push(JSON.parse(JSON.stringify(s))) } };
   vm.runInNewContext(k129.slice(a, b), { window: win, TripCloudSync: win.TripCloudSync, units: [1], groups: [], totalInc: tala, netSubEx: tala / 1.24, netVsk: tala - tala / 1.24, coId: 7,
-    tripState: st, loadTripState: () => JSON.parse(JSON.stringify(st)), saveTripState: () => skrif.push('ský'), Date, JSON, Object, Array, String });
+    tripState: st, loadTripState: () => JSON.parse(JSON.stringify(st)), saveTripState: () => skrif.push('ský'), Date: dagur(nu), JSON, Object, Array, String });
   return { skrif, win };
 }
 test('129: rukkuð heimsókn er aldrei endurreiknuð við teikningu, en talan á skjánum er til í minni', () => {
   const r = teikna(RUKKUD, 72001);
   assert.deepStrictEqual(r.skrif, []);
   assert.strictEqual(r.win.CtcSyndTala.coId, '7'); assert.strictEqual(r.win.CtcSyndTala.computed.total, 72001);
+});
+test('129: áramót — merki um reikning fyrra árs frystir ekki samtölu nýrrar heimsóknar, sama ár gerir það', () => {
+  const med = (year) => ({ ...JSON.parse(JSON.stringify(RUKKUD)), units: { 1: 'yfirferd' }, _invoice: { ...RUKKUD._invoice, year } });
+  assert.strictEqual(teikna(med(2026), 98000, '2027-03-05T10:00:00Z').skrif[0].computed.total, 98000);
+  assert.deepStrictEqual(teikna(med(2027), 98000, '2027-03-05T10:00:00Z').skrif, []);
 });
 test('129: ókláruð heimsókn fær töluna áfram hljóðlátt, og læsing án reiknings líka', () => {
   assert.strictEqual(teikna({ units: { 1: 'yfirferd' } }, 5000).skrif[0].computed.total, 5000);
@@ -148,6 +154,10 @@ test('165: samanburðartalan er sú sem taflan sýnir, líka þegar gamla rukkun
   assert.strictEqual(reikna(RUKKUD, null), 73241);
   assert.strictEqual(reikna({ computed: { total: 5000.4 } }, { total: 9 }), 5000, 'óbreytt fyrir venjulega heimsókn');
   assert.strictEqual(reikna({}, null), null);
+  assert.strictEqual(reikna({}, { total: 33654 }), 33654, 'ný heimsókn þar sem engu var breytt: samanburðurinn á að vera til');
+});
+test('165: talan sem stóð í töflunni vistast við frágang, líka þegar engu var breytt', () => {
+  assert.match(k165, /\n      if \(syndTala\(coId\)\) _fin\.computed = syndTala\(coId\);/);
 });
 
 // ── 168: skýrsla fer aldrei út án nafns ──

@@ -137,6 +137,7 @@
     return cos.filter(function(c){
       if(c.er_i_thjonustu===true) return true;
       var a=arsMap[String(c.id)];
+      if(window.InServiceClients&&InServiceClients.afskrad&&InServiceClients.afskrad(c,a)) return !!bruMap[String(c.id)];
       if(a&&(a.subscribed===true||(a.equipment&&Object.values(a.equipment).some(function(v){return +v>0})))) return true;
       if(bruMap[String(c.id)]) return true;
       if(window.InServiceClients&&InServiceClients.hasCo) return InServiceClients.hasCo(c);

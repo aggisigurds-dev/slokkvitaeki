@@ -192,14 +192,17 @@
       const bru = bruMap[String(c.id)];
       // In service via manual snapshot OR real active tæki in uttaeki
       // (patch 177 — matches the Fyrirtæki í Þjónustu list).
-      const hasContract = (ars && ars.equipment) || !!bru ||
-        (window.InServiceClients && window.InServiceClients.hasCo(c));
+      const hasContract = !!bru || (!afskrad(c, ars) && ((ars && ars.equipment) ||
+        (window.InServiceClients && window.InServiceClients.hasCo(c))));
       if (!hasContract) return null;
       const coord = lookupCoord(gc, c);
       if (!coord) return null;
       return { co: c, ars: ars || {}, bru: bru || {}, coord, status: statusFor(c, ars) };
     }).filter(Boolean);
   }
+
+  // Skýrt afskráð félag (177) á ekki heima á leiðinni þótt tækjatalan standi enn á árskortinu.
+  function afskrad(c, ars) { return !!(window.InServiceClients && InServiceClients.afskrad && InServiceClients.afskrad(c, ars)); }
 
   // Same as getCustomers but KEEPS rows without a geocode (coord:null) — used
   // by the "Eftir að skoða" box so a filtered selection lists every matching
@@ -212,8 +215,8 @@
     return cos.map(c => {
       const ars = arsMap[String(c.id)];
       const bru = bruMap[String(c.id)];
-      const hasContract = (ars && ars.equipment) || !!bru ||
-        (window.InServiceClients && window.InServiceClients.hasCo(c));
+      const hasContract = !!bru || (!afskrad(c, ars) && ((ars && ars.equipment) ||
+        (window.InServiceClients && window.InServiceClients.hasCo(c))));
       if (!hasContract) return null;
       return { co: c, ars: ars || {}, bru: bru || {}, coord: lookupCoord(gc, c), status: statusFor(c, ars) };
     }).filter(Boolean);
@@ -630,8 +633,8 @@
     cos.forEach(c => {
       const ars = arsMap[String(c.id)];
       const bru = bruMap[String(c.id)];
-      const hasContract = (ars && ars.equipment) || !!bru ||
-        (window.InServiceClients && window.InServiceClients.hasCo(c));
+      const hasContract = !!bru || (!afskrad(c, ars) && ((ars && ars.equipment) ||
+        (window.InServiceClients && window.InServiceClients.hasCo(c))));
       if (!hasContract) return;
       cnt.all++;
       const y = yearOf(ars);
@@ -749,8 +752,9 @@
     const inService = c => {
       if (c.er_i_thjonustu === true) return true;
       const ars = arsMap[String(c.id)];
-      if (ars && (ars.subscribed === true || ars.equipment)) return true;
       if (bruMap[String(c.id)]) return true;
+      if (afskrad(c, ars)) return false;
+      if (ars && (ars.subscribed === true || ars.equipment)) return true;
       return !!(window.InServiceClients && window.InServiceClients.hasCo(c));
     };
     const counts = {};

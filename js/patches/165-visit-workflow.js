@@ -294,7 +294,7 @@
         : Math.max(0, Math.min(100, Number(trip.discount_pct) || 0)),
       // Samtalan sem taflan SÝNDI notandanum (129 vistar computed.total á
       // hverjum render) — varðan í forskoðuninni ber reikninginn saman við hana.
-      table_total: ((c) => (c && isFinite(+c.total)) ? Math.round(+c.total) : null)((trip._invoice && syndTala(coId)) || trip.computed)
+      table_total: ((c) => (c && isFinite(+c.total)) ? Math.round(+c.total) : null)((trip._invoice && syndTala(coId)) || trip.computed || syndTala(coId))
     };
   }
 
@@ -872,7 +872,7 @@
       // Það sem var hunsað sem leif úr fyrri heimsókn má ekki lifna aftur á skýrslunni sem verður til á eftir.
       if (vd && vd.manudurFyrri) _fin.skodun_manudur_at = null;
       if (vd && vd.dagsFyrri) _fin.skodun_dagsetning_at = null;
-      if (_fin._invoice && syndTala(coId)) _fin.computed = syndTala(coId);   // rukkað aftur → talan fylgir nýja reikningnum
+      if (syndTala(coId)) _fin.computed = syndTala(coId);   // talan sem stóð í töflunni fylgir reikningnum, líka þegar engu var breytt fyrir „Klára"
       _fin._locked = true;
       _fin._invoice = {
         num: saleNum || null,

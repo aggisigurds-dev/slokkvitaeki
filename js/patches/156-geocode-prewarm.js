@@ -105,6 +105,7 @@
       // 2026-09-12: staður á aksturslista (267, akstur 1–3) er þangað sem á að keyra, líka nýr samningshafi
       // án tækjaskrár — án hnita datt hann af leiðinni í Leiðsögn (6 af 19 mældust án hnita).
       const aksturslisti = !!(ars && +ars.akstur >= 1 && +ars.akstur <= 3);
+      if (ISC && ISC.afskrad && ISC.afskrad(c, ars)) return aksturslisti || bru;
       return (ars && ars.equipment) || aksturslisti || bru || (ISC && ISC.has(c.nafn));
     });
   }
