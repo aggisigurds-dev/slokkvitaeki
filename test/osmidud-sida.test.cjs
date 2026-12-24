@@ -24,6 +24,8 @@ function heimur({ sidur = ['sala'], hnappar = {}, sofa = [] } = {}) {
   }));
   const location = { _h: '#sala', get hash() { return this._h; }, set hash(h) { this._h = h; } };
   const window = { App, addEventListener: (n, f, o) => hlust.push({ n, f, fyrst: o === true || !!(o && o.capture) }) };
+  const vandi = [];
+  window.logProblem = (k, t) => vandi.push([k, t]);
   window.Djupdvali = { sofandi: (v) => sofa.includes(v) };
   const document = {
     readyState: 'complete', addEventListener() {}, querySelectorAll: () => takkar,
@@ -34,7 +36,7 @@ function heimur({ sidur = ['sala'], hnappar = {}, sofa = [] } = {}) {
   vm.runInNewContext(les('js/patches/218-url-routing.js'), { window, App, Djupdvali: window.Djupdvali, location, history, document, setTimeout, console: { log() {}, warn() {} } });
   const kveikja = (n) => hlust.filter((h) => h.n === n).sort((a, b) => b.fyrst - a.fyrst).forEach((h) => h.f({}));
   syna('sala');
-  return { App, smellir, svaef, virk: () => (virk() || { id: '' }).id, hlust, buaTil, syna,
+  return { App, smellir, svaef, vandi, virk: () => (virk() || { id: '' }).id, hlust, buaTil, syna,
     snerta: () => kveikja('mousedown'), slod: (s) => { location.hash = '#' + s; kveikja('hashchange'); } };
 }
 const smidar = (v) => ({ buaTil, syna }) => { buaTil(v); syna(v); };
@@ -78,6 +80,25 @@ test('hnappur sem kallar switchView á sömu ósmíðuðu síðu fer ekki í hri
   h.snerta(); h.App.switchView('x'); await bida();
   assert.deepEqual(h.smellir, ['x']);
   assert.equal(h.virk(), 'view-sala');
+});
+
+test('engin síða til að fara aftur á: enginn hringur', async () => {
+  const h = heimur({ sidur: ['sala'] });
+  let koll = 0; const f = h.App.switchView; h.App.switchView = (v) => { koll++; return f(v); };
+  h.snerta(); h.syna('ekkert'); h.App.switchView('reikningar'); await bida(); await bida();
+  assert.ok(koll <= 3, koll + ' köll');
+});
+
+test('kallari sem slökkti sjálfur á sinni síðu: farið á síðuna sem slóðin nefndi', async () => {
+  const h = heimur({ sidur: ['sala', 'vorur', 'bord'] });
+  h.snerta(); h.App.switchView('vorur'); h.syna('ekkert'); h.App.switchView('reikningar'); await bida();
+  assert.equal(h.virk(), 'view-vorur');
+});
+
+test('óþekkt síða fer á villuborðið', async () => {
+  const h = heimur({ sidur: ['sala'] });
+  h.snerta(); h.App.switchView('reikningar'); await bida();
+  assert.deepEqual(h.vandi, [['sida_ekki_til', 'reikningar (fór aftur á sala)']]);
 });
 
 test('ræsingin er undanskilin: fyrir fyrstu snertingu er engu svissað til baka', async () => {

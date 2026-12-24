@@ -171,16 +171,19 @@
     } catch (_) { return false; } finally { _smidar = false; }
   }
   // Kallað eftir hvert switchView sem fann ekki síðuna. Ræsingin er undanskilin (348/154 eiga hana): þar eru síður enn að mætast.
-  function vaktaAutt(v, fyrri) {
+  // `slodFyrir` = síðan sem slóðin nefndi áður: sumir pappar (309, 239, 346 …) taka .active af sinni síðu ÁÐUR en þeir kalla hingað.
+  function vaktaAutt(v, fyrri, slodFyrir) {
     if (_smidar || !userTouched || til(v)) return;
     setTimeout(function () {
       if (virkSyn()) return;
       var rett = resolveView(v);
       if (rett !== v && til(rett)) { App.switchView(rett); return; }
       if (opnaOsmidada(rett)) return;
-      var aftur = fyrri && fyrri.id ? fyrri.id.replace(/^view-/, '') : 'bord';
-      try { console.warn('[218] síðan „' + v + '" er ekki til — ' + aftur + ' stendur áfram'); } catch (_) {}
-      App.switchView(aftur);
+      var aftur = fyrri && fyrri.id ? fyrri.id.replace(/^view-/, '') : slodFyrir && slodFyrir !== rett && til(slodFyrir) ? slodFyrir : 'bord';
+      // Sést á villuborðinu (ORYGGISNET regla 3): kallarinn nefnir síðu sem er ekki til og á að lagast þar.
+      try { if (window.logProblem) window.logProblem('sida_ekki_til', v + ' (fór aftur á ' + aftur + ')'); else console.warn('[218] síða ekki til: ' + v); } catch (_) {}
+      _smidar = true;   // endurheimtin má ekki vekja vörnina aftur: hringur ef síðan sem fara á til vantar líka
+      try { App.switchView(aftur); if (!virkSyn()) App.switchView('bord'); } finally { _smidar = false; }
     }, 0);
   }
 
@@ -189,9 +192,9 @@
     if (App.switchView.__urlRouted) return;
     var orig = App.switchView;
     var wrapped = function (v) {
-      var fyrri = virkSyn();
+      var fyrri = virkSyn(), slodFyrir = resolveView(cleanHash());
       var r = orig.apply(this, arguments);
-      if (v && typeof v === 'string') vaktaAutt(v, fyrri);
+      if (v && typeof v === 'string') vaktaAutt(v, fyrri, slodFyrir);
       try {
         if (!_suppress && v && typeof v === 'string') {
           var pending = cleanHash();
