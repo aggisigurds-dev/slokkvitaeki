@@ -226,7 +226,7 @@
     try {
       if (!window.AppSettings || !AppSettings.save || !AppSettings.path) return;
       const KEY = 'arsskodun_customers';
-      const cy = new Date().getFullYear();
+      const cy = (window.IVinnslu && IVinnslu.verkAr && IVinnslu.verkAr(coId)) || new Date().getFullYear();   // opin úttekt frá fyrra ári heldur sínu ári
       const map = AppSettings.path(KEY) || {};
       const e = Object.assign({}, map[String(coId)] || {});
       if (+e.last_year_inspected === cy || +e.field_inspected_year === cy) return; // already done / blue

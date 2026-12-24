@@ -838,11 +838,13 @@
 
     // 2b. Reikningur búinn til → „Reikningur sendur" grænt á ÞjónustuVerkstæði.
     //     Þegar öll 4 þrepin eru græn (skýrsla vistuð fyrst) færist það í „Lokið".
+    //     Árið er lesið Á UNDAN: markInvoice getur lokað opinni úttekt frá fyrra ári, og þá væri svarið orðið nýja árið.
+    const verkAr = (window.ArsWorkflow && ArsWorkflow.verkAr && ArsWorkflow.verkAr(coId)) || new Date().getFullYear();
     if (saleId && window.ArsWorkflow) { try { await ArsWorkflow.markInvoice(coId); } catch (_) {} }
     // 2c. (2026-07-16) Reikningur + skýrsla bæði til → staðan á Fyrirtæki í
     //     þjónustu fer sjálfkrafa úr bláa ✓ í grænt „Skoðað <ár>" (patch 270).
     if (saleId && window.ReportFactsSync && ReportFactsSync.maybeComplete) {
-      try { await ReportFactsSync.maybeComplete(coId, new Date().getFullYear(), { invoice: true }); } catch (_) {}
+      try { await ReportFactsSync.maybeComplete(coId, verkAr, { invoice: true }); } catch (_) {}
     }
 
     // 3. FERÐIN ER KLÁRUÐ — HÚN ER EKKI HREINSUÐ.

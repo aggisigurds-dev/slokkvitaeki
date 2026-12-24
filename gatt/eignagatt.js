@@ -926,7 +926,7 @@
   var GR_HLUTAR = [['eignin', 'Eignin'], ['bygging', 'Byggingarupplýsingar'], ['brunavarnir', 'Brunavarnir úr byggingarlýsingu'], ['krofur', 'Kröfur eftir tegund'], ['skjalasafn', 'Teikningar úr skjalasafni']];
   var grCache = {};
   function grStill() { var s = (data().account && data().account.stillingar && data().account.stillingar.greining) || {}, o = {}; GR_HLUTAR.forEach(function (h) { o[h[0]] = s[h[0]] !== false; }); return o; }
-  function grTala(n) { return n == null || n === '' ? '—' : Number(n).toLocaleString('is-IS'); }
+  function grTala(n) { return n == null || n === '' ? '—' : isTala(n); }
   function grEignHtml(b) {
     if (!syn().fasteign || !b || b.id == null) return '';
     var st2 = grStill();

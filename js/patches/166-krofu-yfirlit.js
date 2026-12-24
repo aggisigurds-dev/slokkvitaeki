@@ -644,9 +644,16 @@
       if (resp && resp.attached_report) patch.send = true;
       // 21.09.2026 (úttekt): setti „í vinnslu"-árið skilyrðislaust → eftirá-reikningur á félagi sem var LOKIÐ stökk
       // aftur í blátt. Sama vörn og 266 markReport/markInvoice: ári sem er lokið er ekki hreyft.
-      let lokid = false;
-      try { const a = ((window.AppSettings && AppSettings.path && AppSettings.path('arsskodun_customers')) || {})[String(sale.customer_id)] || {}; lokid = +a.last_year_inspected === +ArsWorkflow.curYear; } catch (_) {}
-      ArsWorkflow._write(sale.customer_id, patch, lokid ? {} : { field_inspected_year: ArsWorkflow.curYear });
+      // 24.12.2026 (áramót): krafa sem varð til í fyrra tilheyrir úttekt þess árs þótt hún sé send í janúar; annars ræður opna úttektin
+      // (266 verkAr). Án þessa kveikti desemberkrafa send í janúar „í vinnslu" á nýja árinu hjá félagi sem var lokið.
+      const nu = +ArsWorkflow.curYear, soluAr = +String(sale.created_at || '').slice(0, 4) || nu;
+      let a = {};
+      try { a = ((window.AppSettings && AppSettings.path && AppSettings.path('arsskodun_customers')) || {})[String(sale.customer_id)] || {}; } catch (_) {}
+      // Reikningur gerður í janúar á opna úttekt fyrra árs lokaði henni um leið (266); sending kröfunnar tilheyrir þá líka fyrra ári.
+      const lokadIFyrra = +a.last_year_inspected === nu - 1 && +a.field_inspected_year !== nu && (a['steps_' + (nu - 1)] || {}).reikningur === true;
+      const arid = lokadIFyrra ? nu - 1 : soluAr < nu ? soluAr : (ArsWorkflow.verkAr ? ArsWorkflow.verkAr(sale.customer_id) : nu);
+      const lokid = +a.last_year_inspected >= arid || +a.field_inspected_year > arid;
+      ArsWorkflow._write(sale.customer_id, patch, lokid ? {} : { field_inspected_year: arid }, arid);
     } catch (_) {}
   }
 

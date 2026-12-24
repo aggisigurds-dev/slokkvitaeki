@@ -114,6 +114,9 @@
   let _docYearsByBase = new Map(), _docYearsByFyrirtaeki = new Map(), _docYearsLoaded = false;
   // Parallel maps scoped to doc_type='uttektarskyrsla' only — for the úttektarskýrsla 2025/26 chips.
   let _uttektYearsByBase = new Map(), _uttektYearsByFyrirtaeki = new Map();
+  // Árin í síunum „Úttekt <ár>" og „Skjöl <ár>" (24.12.2026): síðustu `fj` árin (Ar, js/is-snid.js) og þau ár sem eru þegar valin,
+  // svo vistað val eins og has-uttekt-2026 síar áfram og sést með heiti þótt árið detti út úr glugganum.
+  const arISiu = (teg, fj) => [...new Set(Ar.sidustu(fj).concat(state.xfilter.map(k => +(String(k).match('^has-' + teg + '-(\\d{4})$') || [])[1]).filter(Boolean)))].sort();
   // 07.09.2026 (Agnar): „sýna hvenær síðasta úttektarskýrsla eða úttektar-reikningur var gerð —
   // hvaða ár". Síðasta ár per STAÐ (fyrirtaeki_id — aldrei kennitala, sbr. villuleit/systkini-kt);
   // customer_base_id aðeins til vara þegar staðurinn á ekkert skjal með fyrirtaeki_id, og þá
@@ -475,16 +478,8 @@
     if (state.xfilter.includes('has-samningur')) {
       result = result.filter(c => c._docs && c._docs.samningur);
     }
-    if (state.xfilter.includes('has-uttekt-2025')) {
-      result = result.filter(c => c._uttektYears && c._uttektYears.has(2025));
-    }
-    if (state.xfilter.includes('has-uttekt-2026')) {
-      result = result.filter(c => c._uttektYears && c._uttektYears.has(2026));
-    }
-    for (const yr of [2023, 2024, 2025, 2026]) {
-      if (state.xfilter.includes('has-docs-' + yr)) {
-        result = result.filter(c => c._docYears && c._docYears.has(yr));
-      }
+    for (const [teg, svid] of [['uttekt', '_uttektYears'], ['docs', '_docYears']]) {
+      for (const yr of arISiu(teg, 0)) result = result.filter(c => c[svid] && c[svid].has(yr));
     }
 
     // Free-text search. NB: the kennitala check digit-strips both sides,
@@ -698,12 +693,7 @@
     const cntReview      = nonBank.filter(c => !!c.review_flag).length;
     const cntMissingDocs = nonBank.filter(c => !c._docs || c._docs.total === 0).length;
     const cntSamningur   = nonBank.filter(c => c._docs && c._docs.samningur).length;
-    const cntUttekt2025  = nonBank.filter(c => c._uttektYears && c._uttektYears.has(2025)).length;
-    const cntUttekt2026  = nonBank.filter(c => c._uttektYears && c._uttektYears.has(2026)).length;
-    const docYearCounts = {};
-    [2023, 2024, 2025, 2026].forEach(yr => {
-      docYearCounts[yr] = nonBank.filter(c => c._docYears && c._docYears.has(yr)).length;
-    });
+    const arsSiur = (teg, fj, svid, heiti) => arISiu(teg, fj).map(yr => ['has-' + teg + '-' + yr, heiti + ' ' + yr, nonBank.filter(c => c[svid] && c[svid].has(yr)).length]);
 
     // theme.css (2026-07-09): viewið flush svo .thm .app-page bandið eigi útlitið.
     if (!document.getElementById('av-thm-style')) {
@@ -784,16 +774,13 @@
               ['review',      'Til skoðunar',       cntReview],
               ['missing-docs','Vantar skjöl',       cntMissingDocs],
               ...(_docLoaded ? [['has-samningur', 'Þjónustusamningur', cntSamningur]] : []),
-              ...(_docYearsLoaded ? [
-                ['has-uttekt-2025', 'Úttekt 2025', cntUttekt2025],
-                ['has-uttekt-2026', 'Úttekt 2026', cntUttekt2026]
-              ] : []),
+              ...(_docYearsLoaded ? arsSiur('uttekt', 2, '_uttektYears', 'Úttekt') : []),
               ['has-email',   'Með netfang',        cntWithEmail],
               ['no-email',    'Vantar netfang',     cntNoEmail],
               ['has-gps',     'GPS-staðsetning',    cntWithGps],
               ['has-units',   'Hefur tæki',         cntWithUnits],
               ['no-address',  'Vantar heimilisfang', cntNoAddress],
-              ...(_docYearsLoaded ? [2023, 2024, 2025, 2026].map(yr => ['has-docs-' + yr, 'Skjöl ' + yr, docYearCounts[yr]]) : [])
+              ...(_docYearsLoaded ? arsSiur('docs', 4, '_docYears', 'Skjöl') : [])
             ];
             const heiti = {}; XOPT.forEach(x => { heiti[x[0]] = x[1]; });
             const KROSS = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';

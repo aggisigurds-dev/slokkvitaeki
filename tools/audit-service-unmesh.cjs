@@ -11,6 +11,9 @@ const fs = require('fs');
 const path = require('path');
 const GY = require('../netlify/functions/_gatt-years.cjs');
 
+// Föst ár: tilvikin hér að neðan eru frá 2023–2026 og mega ekki breyta svari 1. janúar (glugginn sjálfur er prófaður í test/aramot.test.cjs)
+const ticks4 = (b) => GY.yearsFromDocs(b, ['2023', '2024', '2025', '2026']);
+
 const root = path.join(__dirname, '..');
 const portal = fs.readFileSync(path.join(root, 'gatt/portal.js'), 'utf8');
 const gatt = fs.readFileSync(path.join(root, 'netlify/functions/gatt.cjs'), 'utf8');
@@ -23,21 +26,21 @@ function fail(msg) {
 }
 
 // ── helper unit tests ──────────────────────────────────────────────────────
-const midgardur = GY.yearsFromDocs({ ar_slokk: ['2023', '2024', '2026'], ar_bru: ['2022', '2024', '2025'] });
+const midgardur = ticks4({ ar_slokk: ['2023', '2024', '2026'], ar_bru: ['2022', '2024', '2025'] });
 if (midgardur[2][0] !== 'no') fail('Miðgarður 2025 slökk must be no (no úttektarskýrsla that year).');
 if (midgardur[3][0] !== 'ok') fail('Miðgarður 2026 slökk must be ok.');
 if (midgardur[3][1] !== 'no') fail('Miðgarður 2026 brunakerfi must be no.');
 if (midgardur[2][1] !== 'ok') fail('Miðgarður 2025 brunakerfi must be ok.');
 
-const plaza = GY.yearsFromDocs({ ar_slokk: ['2023', '2024', '2025'], ar_bru: ['2024', '2025'] });
+const plaza = ticks4({ ar_slokk: ['2023', '2024', '2025'], ar_bru: ['2024', '2025'] });
 if (plaza[3][0] !== 'no') fail('Plaza 2026 slökk filled forward — must stay no without a 2026 report.');
 if (plaza[3][1] !== 'no') fail('Plaza 2026 brunakerfi must be no.');
 
-const arnar = GY.yearsFromDocs({ ar_slokk: ['2022', '2024', '2025'], ar_bru: ['2024', '2025', '2026'] });
+const arnar = ticks4({ ar_slokk: ['2022', '2024', '2025'], ar_bru: ['2024', '2025', '2026'] });
 if (arnar[3][0] !== 'no') fail('Arnarhvoll 2026 slökk must be no (brunakerfi report is not an úttekt).');
 if (arnar[3][1] !== 'ok') fail('Arnarhvoll 2026 brunakerfi must be ok.');
 
-const hlad = GY.yearsFromDocs({ ar_slokk: [], ar_bru: [] });
+const hlad = ticks4({ ar_slokk: [], ar_bru: [] });
 if (hlad.some((p) => p[0] === 'ok' || p[1] === 'ok')) fail('Hlaðvarpinn with no docs must not tick either service.');
 
 if (GY.bruInService({ '195': { inspect_month: 9 } }, 195) !== true) fail('bruInService must read numeric fid on the map.');
@@ -156,18 +159,18 @@ async function pageAll(pathAndQuery) {
   // úr appinu). Þá sagði netið RED þótt ekkert væri að.
   [[193, 'Plaza'], [195, 'Arnarhvoll']].forEach((site) => {
     const slokk = years(site[0], 'uttektarskyrsla');
-    const ticks = GY.yearsFromDocs({ ar_slokk: slokk, ar_bru: years(site[0], 'brunakerfi') });
+    const ticks = ticks4({ ar_slokk: slokk, ar_bru: years(site[0], 'brunakerfi') });
     if ((ticks[3][0] === 'ok') !== (slokk.indexOf('2026') >= 0)) {
       fail('Live ' + site[1] + ' 2026 slökk tick must follow the úttektarskýrsla, not the brunakerfi report.');
     }
   });
-  const arnarTicks = GY.yearsFromDocs({ ar_slokk: years(195, 'uttektarskyrsla'), ar_bru: years(195, 'brunakerfi') });
+  const arnarTicks = ticks4({ ar_slokk: years(195, 'uttektarskyrsla'), ar_bru: years(195, 'brunakerfi') });
   if (arnarTicks[3][1] !== 'ok') fail('Live Arnarhvoll 2026 brunakerfi report missing from ar_bru.');
   // 28.10.2026: Hlaðvarpinn (1750) fékk raunveruleg skjöl 27.10 (brunakerfisskýrsla 2023 + reikningur R-104072, tengd úr Drive) — fastinn
   // „hefur engin skjöl“ varð rangur þótt ekkert væri að. Reglan er sú sama og fyrir Plaza/Arnarhvol hér að ofan: slökk-tikkið fylgir
   // ÚTTEKTARSKÝRSLU, ekki brunakerfisskýrslu systurstaðar eða eigin brunakerfisskýrslu — svo hann er prófaður á reglunni, ekki á tómu.
   const hladSlokk = years(1750, 'uttektarskyrsla');
-  const hladTicks = GY.yearsFromDocs({ ar_slokk: hladSlokk, ar_bru: years(1750, 'brunakerfi') });
+  const hladTicks = ticks4({ ar_slokk: hladSlokk, ar_bru: years(1750, 'brunakerfi') });
   if (hladTicks.some((t) => t[0] === 'ok') !== (hladSlokk.length > 0)) fail('Hlaðvarpinn slökk tick must follow its own úttektarskýrsla only (brunakerfi report must not light it).');
 
   const grandiInv = await pageAll('customer_documents?fyrirtaeki_id=eq.197&doc_type=eq.reikningur&year=eq.2026&select=invoice_number,vidskiptategund');
@@ -177,6 +180,6 @@ async function pageAll(pathAndQuery) {
   }
 
   console.log('Center Hótel sites: ' + center.length + ' (ids ' + center.map((x) => x.id).sort((a, b) => a - b).join(',') + ')');
-  console.log('Plaza 2026 slökk tick: ' + GY.yearsFromDocs({ ar_slokk: years(193, 'uttektarskyrsla'), ar_bru: years(193, 'brunakerfi') })[3][0] + ' · Arnarhvoll 2026: sl=' + arnarTicks[3][0] + ' br=' + arnarTicks[3][1]);
+  console.log('Plaza 2026 slökk tick: ' + ticks4({ ar_slokk: years(193, 'uttektarskyrsla'), ar_bru: years(193, 'brunakerfi') })[3][0] + ' · Arnarhvoll 2026: sl=' + arnarTicks[3][0] + ' br=' + arnarTicks[3][1]);
   console.log('GREEN: slökk and brunakerfi stay independent per fyrirtaeki_id (11 Center Hotel houses, not one mesh).');
 })().catch((e) => fail(String((e && e.message) || e)));

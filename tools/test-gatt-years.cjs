@@ -15,7 +15,7 @@ const y = GY.yearsFromDocs({
   sidasta_ar: 2026,
   ar_slokk: ['2024', '2026'],
   ar_bru: ['2025'],
-});
+}, ['2023', '2024', '2025', '2026']);   // föst ár, annars félli prófið 1. janúar
 ok('2023 slökk stays no even when sidasta_ar is 2026', y[0][0] === 'no');
 ok('2024 slökk ok from ar_slokk', y[1][0] === 'ok');
 ok('2025 slökk stays no (gap year)', y[2][0] === 'no');

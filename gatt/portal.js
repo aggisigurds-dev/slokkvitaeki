@@ -307,7 +307,7 @@
       }),
       invoices: (d.invoices || []).map(function (i) {
         // 17.11.2026: hlutakreditaður reikningur gildir og stendur — kreditið nefnt í lýsingunni (þjónninn: kreditad_ad_hluta).
-        var kh = i.kreditad_ad_hluta, khTxt = kh ? 'Kreditað að hluta: ' + Math.round(Number(kh.upphaed) || 0).toLocaleString('de-DE') + ' kr' + (kh.notur && kh.notur.length ? ' (' + kh.notur.join(', ') + ')' : '') : '';
+        var kh = i.kreditad_ad_hluta, khTxt = kh ? 'Kreditað að hluta: ' + isTala(Math.round(Number(kh.upphaed) || 0)) + ' kr' + (kh.notur && kh.notur.length ? ' (' + kh.notur.join(', ') + ')' : '') : '';
         return { docId: i.docId, nr: i.nr, dags: i.dags || i.ar, bygging: i.bygging, lysing: [i.lysing || '', khTxt].filter(Boolean).join(' · '), upphaed: i.upphaed, tegund: INV_TEG[i.tegund] || i.tegund || '', stada: i.stada || null, fid: i.fid != null ? Number(i.fid) : null };
       }),
       // 17.11.2026 (3ea52600): þjónustusamningar — sýndir í Skjöl-sýninni og á eignasíðunni eins og skýrslur.
@@ -465,7 +465,7 @@
     // Aldrei fylla slökk áfram frá sidasta_ar (Miðgarður '25 / Plaza '26).
     var sl = {}; (b.ar_slokk || []).forEach(function (y) { sl[String(y)] = 1; });
     var bru = {}; (b.ar_bru || []).forEach(function (y) { bru[String(y)] = 1; });
-    return ['2023', '2024', '2025', '2026'].map(function (y) {
+    return Ar.sidustu(4).map(function (y) {   // sami gluggi og inspectionYears les
       return [sl[y] ? 'ok' : 'no', bru[y] ? 'ok' : 'no'];
     });
   }
@@ -752,7 +752,7 @@
     if (!B.length || !A.name) { box.hidden = true; return; }
     var es = '<span class="pf-es">' + EKKI_SKRAD + '</span>';
     var sum = function (f) { var n = 0, til = false; B.forEach(function (b) { var x = f(b); if (x != null && x !== '' && !isNaN(+x)) { n += +x; til = true; } }); return til ? n : null; };
-    var tal = function (n, et, ft) { return n == null ? es : '<b>' + n.toLocaleString('is-IS') + '</b> ' + (n === 1 ? et : ft); };
+    var tal = function (n, et, ft) { return n == null ? es : '<b>' + isTala(n) + '</b> ' + (n === 1 ? et : ft); };
     var kts = []; B.forEach(function (b) { if (b.greidandi_kt && kts.indexOf(b.greidandi_kt) < 0) kts.push(b.greidandi_kt); });
     // Rekstrarfélag (dæmi mælt 17.11: 13 kennitölur): haus sýnir kt félagsins SJÁLFS og fjölda félaga, ekki allar kennitölur.
     var eigin = []; B.forEach(function (b) { if (b.greidandi_kt && b.greidandi === A.name && eigin.indexOf(b.greidandi_kt) < 0) eigin.push(b.greidandi_kt); });
@@ -820,8 +820,9 @@
       return '<span class="ymark" role="img" aria-label="' + esc(title) + '" title="' + esc(title) + '">' +
         '<span aria-hidden="true" class="' + (report ? 'ok">✓' : value === 'due' ? 'due">!' : 'no">—') + '</span></span>';
     }
+    var ARIN = Ar.sidustu(4);   // b.y ber fjögur ár í þessari röð (yearsFromStatus)
     var boxes = (b.y || []).map(function (pair, index) {
-      var year = 2023 + index;
+      var year = ARIN[index];
       return '<div class="yb"><div class="yy">’' + String(year).slice(-2) + '</div><div class="mk">' +
         mark(pair[0], year, 'Slökkvitæki') +
         (solo ? '' : mark(pair[1], year, 'Brunakerfi')) + '</div></div>';
@@ -1907,17 +1908,7 @@
      myndaspjöld; hver eign opnar eignasíðu (mynd, um eignina, þjónustan, skrefin) og
      „Skrá í þjónustu" sendir beiðni sem verður mál á Þjónustuborðinu. */
   function imgW(u, w) { return /images\.prismic\.io/.test(u || '') ? u + (u.indexOf('?') > -1 ? '&' : '?') + 'w=' + w : (u || ''); }
-  // 07.11.2026: reiknað snið, ekki toLocaleString('is-IS') — vafrinn féll til baka á en-US og
-  // sýndi „12,298 m²" og „2,001.2 m²" í gáttinni. Íslenskt: punktur í þúsundum, komma í tugabrot.
-  function fmtTala(n) {
-    var v = Number(n);
-    if (!isFinite(v)) return '';
-    var neg = v < 0; v = Math.abs(v);
-    var heil = Math.floor(v), brot = v - heil;
-    var ut = String(heil).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-    if (brot > 0) ut += ',' + String(Math.round(brot * 100) / 100).slice(2);
-    return (neg ? '-' : '') + ut;
-  }
+  // Tölur: isTala (js/is-snid.js), aldrei toLocaleString('is-IS') — vafrinn féll til baka á en-US og sýndi „12,298 m²" (07.11.2026).
   function utanAt(j) { return ((state.data && state.data.eignir_utan) || [])[j] || null; }
   var SVC_KORT = [
     ['Slökkvitæki', 'Slökkvitæki', 'Árleg skoðun, áfylling og viðhald. Hvert tæki skráð með staðsetningu og næstu skoðun.'],
@@ -1952,10 +1943,10 @@
     var tot = [['Slökkvitæki', sum('slokkvitaeki'), '#0f9488'], ['Kolsýrutæki', sum('co2'), '#111827'], ['Slöngukefli', sum('slongur'), '#be123c'],
       ['Útljós', sum('utljos'), '#15803d'], ['Neyðarljós', sum('neydarljos'), '#ca8a04'], ['Gistiherbergi · rýmingaruppdráttur', sum('herbergi'), '#64748b']];
     var chips = tot.filter(function (x) { return x[1] > 0; }).map(function (x) {
-      return '<span class="gchip"><i class="gdot" style="background:' + x[2] + '"></i><b>' + fmtTala(x[1]) + '</b>' + esc(x[0]) + '</span>';
+      return '<span class="gchip"><i class="gdot" style="background:' + x[2] + '"></i><b>' + isTala(x[1]) + '</b>' + esc(x[0]) + '</span>';
     }).join('');
     var rows = t.haedir.map(function (h) {
-      return '<tr><td style="font-weight:600;color:var(--ink)">' + esc(h.nafn) + '</td><td class="num r">' + (h.m2 ? fmtTala(h.m2) : '—') + '</td>' +
+      return '<tr><td style="font-weight:600;color:var(--ink)">' + esc(h.nafn) + '</td><td class="num r">' + (h.m2 ? isTala(h.m2) : '—') + '</td>' +
         '<td class="num r">' + (h.slokkvitaeki || 0) + '</td><td class="num r">' + (h.co2 || '—') + '</td><td class="num r">' + (h.slongur || '—') + '</td>' +
         '<td class="num r">' + (h.utljos || '—') + '</td><td class="num r">' + (h.neydarljos || '—') + '</td></tr>';
     }).join('');
@@ -1981,7 +1972,7 @@
         (e.tegund ? '<span class="etag">' + esc(e.tegund) + '</span>' : '') +
         '<span class="estat">' + (b.beidni ? 'Beiðni í vinnslu' : 'Ekki í þjónustu') + '</span></div>' +
       '<div class="ebody"><h3>' + esc(b.nafn) + '</h3><div class="baddr">' + esc(b.heimilisfang) + '</div>' +
-        '<div class="efacts">' + (e.staerd_m2 ? '<span>' + fmtTala(e.staerd_m2) + ' m²</span>' : '') + (e.byggingarar ? '<span>Byggt ' + esc(e.byggingarar) + '</span>' : '') + '</div></div>' +
+        '<div class="efacts">' + (e.staerd_m2 ? '<span>' + isTala(e.staerd_m2) + ' m²</span>' : '') + (e.byggingarar ? '<span>Byggt ' + esc(e.byggingarar) + '</span>' : '') + '</div></div>' +
       '<div class="efoot"><button type="button" class="kbtn" data-utan="' + j + '">Skoða eign</button>' +
         (b.beidni ? '<span class="eok">' + svgIc('hak', 2) + 'Beiðni móttekin</span>' : '<button type="button" class="gbtn" data-skra="' + j + '">Skrá í þjónustu</button>') +
       '</div></article>';
@@ -2001,7 +1992,7 @@
       var bn = utan.filter(function (b) { return b.beidni; }).length;
       renderCards([
         { k: 'Eignir', v: String(utan.length) },
-        { k: 'Fermetrar', v: m2 ? fmtTala(m2) : '—', s: 'm²' },
+        { k: 'Fermetrar', v: m2 ? isTala(m2) : '—', s: 'm²' },
         { k: 'Byggingarár', v: ar.length ? String(Math.min.apply(null, ar)) : '—', s: ar.length > 1 ? 'til ' + Math.max.apply(null, ar) : '' },
         { k: 'Beiðnir í vinnslu', v: String(bn) },
         { k: 'Í þjónustu', v: '0', s: 'af ' + utan.length, dark: true },
@@ -2035,7 +2026,7 @@
     function kp(k, v, t) { return '<div class="dk' + (t ? ' t' : '') + '"><div class="k">' + k + '</div><div class="v">' + (v == null || v === '' ? '—' : esc(v)) + '</div></div>'; }
     var html = (b.beidni ? '<div class="ebanner">' + svgIc('hak', 2) + '<div><b>Beiðni um þjónustu er móttekin</b><span>Við höfum samband til að skipuleggja fyrstu úttekt.</span></div></div>' : '') +
       '<section class="dsec"><h4>Um eignina</h4><div class="dkpis k4">' +
-        kp('Tegund', e.tegund, true) + kp('Stærð', e.staerd_m2 ? fmtTala(e.staerd_m2) + ' m²' : null) + kp('Byggt', e.byggingarar) + kp('Staða', b.beidni ? 'Beiðni í vinnslu' : 'Ekki í þjónustu', true) + '</div>' +
+        kp('Tegund', e.tegund, true) + kp('Stærð', e.staerd_m2 ? isTala(e.staerd_m2) + ' m²' : null) + kp('Byggt', e.byggingarar) + kp('Staða', b.beidni ? 'Beiðni í vinnslu' : 'Ekki í þjónustu', true) + '</div>' +
         (e.lysing ? '<p class="elys">' + esc(e.lysing || '') + '</p>' : '') +
         (e.heimild ? '<div class="gnote">Mynd og lýsing: ' + esc(e.heimild) + '</div>' : '') + '</section>' +
       (window.GattGreining ? GattGreining.eignHtml(b) : '') + kerfiHtml(b, true) +
@@ -2242,7 +2233,7 @@
     return '<section class="dsec"><h4>Um eignina</h4><div class="dkpis k4">' +
       kp('Tegund', f.tegund || e.tegund, true) +
       kp('Notkunarflokkur', f.flokkur ? 'Flokkur ' + f.flokkur : null, true) +
-      kp('Stærð', m2 != null ? fmtTala(m2) + ' m²' : null, false, husHeimild(b, 'm2')) +
+      kp('Stærð', m2 != null ? isTala(m2) + ' m²' : null, false, husHeimild(b, 'm2')) +
       kp(fjordi[0], fjordi[1], false, fjordi[3] || husHeimild(b, fjordi[2])) + '</div>' +
       (e.lysing ? '<p class="elys">' + esc(e.lysing || '') + '</p>' : '') + '</section>';
   }

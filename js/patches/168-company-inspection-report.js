@@ -765,7 +765,7 @@
             : ('⚠ Skýrslan er vistuð sem PDF, EN skjalaskráning ' + ar + ' mistókst — hún telst enn ógerð í árdálkum og kröfuyfirliti. Vistaðu aftur.'));
           // Skýrsla þessa árs raunverulega vistuð → „Skýrsla tilbúin/send" grænt
           // á ÞjónustuVerkstæði. Aðeins fyrir árið í ár (curYear) — ekki afturvirkt.
-          if (window.ArsWorkflow && String(ar) === String(ArsWorkflow.curYear)) {
+          if (window.ArsWorkflow && (String(ar) === String(ArsWorkflow.curYear) || (ArsWorkflow.verkAr && +ar === ArsWorkflow.verkAr(co.id)))) {   // skýrsla fyrra árs vistuð í janúar á opna úttekt
             try { ArsWorkflow.markReport(co.id); } catch (_) {}
           }
         }

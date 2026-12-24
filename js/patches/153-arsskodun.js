@@ -742,7 +742,7 @@
           const _handvirkt = +manual.field_inspected_year || 0;
           if (_handvirkt !== _cy && _handvirkt !== -1) {
             const _fv = ferdVinnsla(c.id);
-            if (_fv) { _ars.field_inspected_year = _cy; _ars._vinnsla_sjalfv = _fv; }
+            if (_fv && _fv.ar === _cy) { _ars.field_inspected_year = _cy; _ars._vinnsla_sjalfv = _fv; }
           }
         }
         const units = unitsByFid[c.id] || [];
@@ -1708,7 +1708,8 @@
       const hok = Array.isArray(t._doneIds) ? t._doneIds.length : 0;
       if (!hok) return null;
       const ts = +t._ts || 0;
-      return { hok: hok, dagar: ts ? Math.floor((Date.now() - ts) / 86400000) : null };
+      // `ar`: ferð frá fyrra ári kveikir ekki ljós nýja ársins (24.12.2026) — annars hefðu lokaðar ferðir logað 1. janúar og fyrsti smellur slökkt.
+      return { hok: hok, ar: ts ? new Date(ts).getFullYear() : new Date().getFullYear(), dagar: ts ? Math.floor((Date.now() - ts) / 86400000) : null };
     } catch (_) { return null; }
   }
 
@@ -1981,7 +1982,7 @@
     // eru þeir efnið) og ekki meðan leitað er (leitin fer alltaf yfir allt, sbr.
     // hasSearch að ofan) — annars myndi kúnni „hverfa" úr leit án skýringar.
     if (state.hideSkipped && !hasSearch && state.status !== 'skipped2025' && state.status !== 'exservice') {
-      arr = arr.filter(c => !isSkippedLastYear(c, curYear));
+      arr = arr.filter(c => !isSkippedLastYear(c, curYear) || _erIVopid(c));   // opið verk er aldrei falið
     }
     // Akstursleiðin röðuð 1 → 2 → 3 svo listinn lesist eins og keyrsludagurinn.
     if (state.status === 'akstur') {
@@ -3708,7 +3709,8 @@
       // 23.12.2026: félag sem er í vinnslu af því að tæki var sótt og reikningurinn er eftir (476 `skilad`) er líka kveikt —
       // annars setti fyrsti smellur bara handvirka merkið og sá annar slökkti.
       const isCurrentlyMarked = +(((_cRow && _cRow._ars) || entry).field_inspected_year) === curYear
-        || !!(window.IVinnslu && IVinnslu.skilad && IVinnslu.skilad(coId) > 0);
+        || !!(window.IVinnslu && IVinnslu.skilad && IVinnslu.skilad(coId) > 0)
+        || !!(window.IVinnslu && IVinnslu.hafidAr && IVinnslu.hafidAr(coId) > 0);   // úttekt sem hófst í fyrra og er órukkuð er líka kveikt
       // -1 = handvirkt SLÖKKT. Áður 0, en 0 er ógreinanlegt frá „aldrei snert" og
       // sjálfvirka merkið hefði kveikt aftur við næstu hleðslu — notandinn hefði ekki
       // getað slökkt á því.

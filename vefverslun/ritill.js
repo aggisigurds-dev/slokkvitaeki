@@ -19,6 +19,8 @@
   const R = { val: null, saga: [], fram: [], sidastaSaga: 0, sidastiLykill: '', vistT: null, vistar: false, ovistad: false, villa: '', vistadKl: null, spjald: 'val', forskoda: false, allar: null, breytir: null, endurhladaVorur: false };
   const hluti = (n) => { if (!VV.efni[n] || typeof VV.efni[n] !== 'object' || Array.isArray(VV.efni[n])) VV.efni[n] = {}; return VV.efni[n]; };
   const klst = (d) => { const x = d ? new Date(d) : new Date(); return String(x.getHours()).padStart(2, '0') + ':' + String(x.getMinutes()).padStart(2, '0'); };
+  // d.m.áááá (og kl.) reiknað hér: toLocaleString('is-IS') fellur í enska dagsetningu (12/24/2026) í vöfrum án íslensku
+  const dagur = (d, medKl) => { const x = new Date(d); return x.getDate() + '.' + (x.getMonth() + 1) + '.' + x.getFullYear() + (medKl ? ', ' + klst(x) + ':' + String(x.getSeconds()).padStart(2, '0') : ''); };
   const sel = (teg, k) => `#vv-app [data-${teg}="${CSS.escape(k)}"]`;
 
   // ── Útlit ritilsins (eigin litir, ekki þema verslunarinnar) ───────────────
@@ -147,7 +149,7 @@ body.vv-ritill-a #vv-app .vvr-drop{outline:3px dashed #16a34a!important;outline-
     const sidur = [['#/', 'Verslun (forsíða)']].concat(VV.synilegar().map((v) => ['#/vara/' + v.id, (VV.efni.t && VV.efni.t[`vara.${v.id}.nafn`] && VV.efni.t[`vara.${v.id}.nafn`].x) || v.nafn]), [['#/karfa', 'Karfa']]);
     const nu = location.hash || '#/';
     bar.innerHTML = `<span class="vvr-merki${virk ? ' virk' : ''}">${virk ? 'VIRK' : 'PRUFUÚTGÁFA'}</span>
-<span class="vvr-stada">${virk ? 'Útgáfa ' + VV.utgafa + (VV.virkjad ? ' · virkjuð ' + new Date(VV.virkjad).toLocaleDateString('is-IS') : '') : 'Ekki virk · aðeins drög'}</span>
+<span class="vvr-stada">${virk ? 'Útgáfa ' + VV.utgafa + (VV.virkjad ? ' · virkjuð ' + dagur(VV.virkjad) : '') : 'Ekki virk · aðeins drög'}</span>
 <select data-r="sida" aria-label="Síða">${sidur.map(([h, n]) => `<option value="${esc(h)}"${h === nu ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>
 <button type="button" data-r="breyta" aria-pressed="${VV.ritill}">${ic('blyantur')}Breyta</button>
 <button type="button" data-r="thema" aria-pressed="${VV.ritill && R.spjald === 'thema'}">${ic('palletta')}Þema</button>
@@ -853,7 +855,7 @@ ${fast ? '<p class="vvr-hint">Þessi rammi lagar sig að kaflanum; stærðinni e
       } else if (a === 'saga') {
         const d = await fetch(VV.API + '?saga=1', { cache: 'no-store' }).then((x) => x.json()).catch(() => ({ saga: [] }));
         const l = d.saga || [];
-        const h = gluggi(`<h3>Útgáfusaga</h3>${l.length ? `<ul>${l.map((s) => `<li><button type="button" class="vvr-h" style="width:100%;justify-content:space-between" data-saga="${s.id}"><span>Útgáfa ${s.utgafa}</span><small>${new Date(s.created_at).toLocaleString('is-IS')}</small></button></li>`).join('')}</ul><p class="vvr-hint">Smelltu á útgáfu til að setja hana í drögin.</p>` : '<p>Engin útgáfa hefur verið virkjuð ennþá.</p>'}`, []);
+        const h = gluggi(`<h3>Útgáfusaga</h3>${l.length ? `<ul>${l.map((s) => `<li><button type="button" class="vvr-h" style="width:100%;justify-content:space-between" data-saga="${s.id}"><span>Útgáfa ${s.utgafa}</span><small>${dagur(s.created_at, true)}</small></button></li>`).join('')}</ul><p class="vvr-hint">Smelltu á útgáfu til að setja hana í drögin.</p>` : '<p>Engin útgáfa hefur verið virkjuð ennþá.</p>'}`, []);
         h.addEventListener('click', async (e2) => {
           const b2 = e2.target.closest('[data-saga]'); if (!b2) return;
           h.remove();

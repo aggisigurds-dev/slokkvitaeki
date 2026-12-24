@@ -31,7 +31,7 @@
   // 2026 = hvenær síðast var skoðað) og mánuðirnir urðu FJÖLVAL — hægt að
   // haka við marga mánuði í einu. Gömlu lyklarnir (leidsogn_filter /
   // leidsogn_month) eru ekki lesnir lengur.
-  const VM_YEAR   = 'leidsogn.year';    // 'all' | '2024' | '2025' | '2026'
+  const VM_YEAR   = 'leidsogn.year';    // 'all' eða ártal ('2026')
   const VM_MONTHS = 'leidsogn.months';  // fylki [2,3,5] — tómt = allir
   const VM_FLOKK  = 'leidsogn.flokkur'; // all | klarad | oklarad | aridandi
   const vmLesa = (k, d) => { try { return (window.Vidmot && Vidmot.lesa) ? Vidmot.lesa(k, d) : d; } catch (_) { return d; } };
@@ -228,6 +228,11 @@
   function yearOf(ars) {
     const a = ars || {};
     return Math.max(+a.last_year_inspected || 0, +a.field_inspected_year || 0);
+  }
+  // Árs-flögurnar: líðandi ár og tvö á undan (Ar, js/is-snid.js). Vistað val á eldra ári heldur sinni flögu, annars væri sían virk en falin.
+  function flogurAr() {
+    const ar = Ar.sidustu(3).map(String), v = String(_state.year || '');
+    return /^\d{4}$/.test(v) && !ar.includes(v) ? [v].concat(ar) : ar;
   }
   function applyYear(list) {
     if (!_state.year || _state.year === 'all') return list;
@@ -628,7 +633,7 @@
     const cos = (window.Companies && Companies.list) || [];
     const arsMap = (window.AppSettings && window.AppSettings.path && window.AppSettings.path('arsskodun_customers')) || {};
     const bruMap = (window.AppSettings && window.AppSettings.path && window.AppSettings.path('brunakerfi_customers')) || {};
-    const cnt = { all: 0, 2024: 0, 2025: 0, 2026: 0 };
+    const cnt = { all: 0 }; flogurAr().forEach(y => { cnt[y] = 0; });
     const cnt2 = { klarad: 0, oklarad: 0, aridandi: 0 };
     cos.forEach(c => {
       const ars = arsMap[String(c.id)];
@@ -1224,12 +1229,8 @@
   function renderFilterChips() {
     const row = document.getElementById('_lds-chip-row');
     if (!row) return;
-    const yearChips = [
-      ['all',  'Allt',  '#0f172a'],
-      ['2024', '2024',  '#dc2626'],
-      ['2025', '2025',  '#b45309'],
-      ['2026', '2026',  '#1a7f4b']
-    ].map(([k, lbl, color]) => {
+    const LITIR = ['#1a7f4b', '#b45309', '#dc2626'];   // líðandi ár grænt, í fyrra gult, eldra rautt
+    const yearChips = [['all', 'Allt', '#0f172a']].concat(flogurAr().map(y => [y, y, LITIR[Ar.nu() - y] || '#dc2626'])).map(([k, lbl, color]) => {
       const sel = _state.year === k;
       return '<button data-year="' + k + '" class="_lds-chip" type="button" style="padding:6px 11px;border:1px solid ' + (sel?'#0f172a':'#cbd5e1') + ';background:' + (sel?'#0f172a':'#fff') + ';color:' + (sel?'#fff':'#475569') + ';border-radius:99px;cursor:pointer;font:inherit;font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:50%;background:' + color + ';display:inline-block"></span>' + esc(lbl) + ' <span class="_lds-count" style="opacity:.7;font-weight:500">·</span></button>';
     }).join('');

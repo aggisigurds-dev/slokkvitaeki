@@ -447,11 +447,11 @@
     wireSection(section, coId);
   }
 
-  // 2026-06: yfirlits-grid — úttektarskýrslur + reikningar per ár (2023–2026)
+  // 2026-06: yfirlits-grid — úttektarskýrslur + reikningar per ár (líðandi ár og þrjú á undan)
   // úr SÖMU skjölum (flokkað eftir ári + heiti). Chip-arnir endurnýta sömu
   // _cat-open/_cat-download smelli-meðhöndlun og listinn að neðan.
   function docYearGridHtml(list) {
-    const YEARS = [2026, 2025, 2024, 2023];
+    const YEARS = Ar.sidustu(4).reverse();
     const cell = {}; // cell[year][type] = [files]
     (list || []).forEach(f => {
       const nm = String(f.name || '');
@@ -499,7 +499,7 @@
     return '<div style="margin-bottom:16px;background:var(--surface);border:1px solid var(--brd);border-radius:12px;overflow:hidden">' +
       '<div style="display:flex;align-items:center;justify-content:space-between;padding:11px 14px;border-bottom:1px solid var(--brd)">' +
         '<h3 style="margin:0;font-size:14px;font-weight:800;color:var(--ink1)">📁 Skjöl eftir ári</h3>' +
-        '<span style="font-size:11px;color:var(--ink4)">2023–2026</span>' +
+        '<span style="font-size:11px;color:var(--ink4)">' + YEARS[3] + '–' + YEARS[0] + '</span>' +
       '</div>' +
       '<table style="width:100%;border-collapse:collapse;font-size:12.5px">' +
         '<thead><tr style="background:var(--surface2);color:var(--ink2);font-size:10px;text-transform:uppercase;letter-spacing:.04em">' +
@@ -533,7 +533,8 @@
           'Ár:' +
           '<select class="_cat-year" data-id="' + esc(f.id) + '" onclick="event.stopPropagation()" style="font:inherit;font-size:11px;padding:2px 4px;border:1px solid ' + (eff ? '#86efac' : 'var(--brd)') + ';border-radius:6px;background:' + (eff ? '#f0fdf4' : '#fff') + ';color:var(--ink1)">' +
             '<option value=""' + (!eff ? ' selected' : '') + '>—</option>' +
-            ['2023','2024','2025','2026'].map(y => '<option value="' + y + '"' + (eff === y ? ' selected' : '') + '>' + y + '</option>').join('') +
+            Ar.sidustu(Ar.nu() - 2022).map(String).map(y =>   // 2023 til líðandi árs: eldri ár hverfa aldrei úr valinu
+              '<option value="' + y + '"' + (eff === y ? ' selected' : '') + '>' + y + '</option>').join('') +
           '</select>' +
           (eff ? '<span title="Birtist í ' + esc(eff) + ' dálki í Fyrirtæki í þjónustu listanum' + (f.year ? '' : ' (sjálfvirkt af skráarnafni)') + '" style="color:#15803d;font-weight:700">📄→' + esc(eff.slice(2)) + (f.year ? '' : '<span style="color:var(--ink4);font-weight:500"> sjálfv.</span>') + '</span>' : '') +
         '</div>'; })() +

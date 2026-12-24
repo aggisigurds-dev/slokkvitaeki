@@ -1740,6 +1740,22 @@
            list.find(function(x){ return x.year==null && new RegExp('\\b'+y+'\\b').test(String(x.name||'')) && fileMatchesBuilding(x,b); }) || null;
   }
 
+  // ÁRSDÁLKARNIR (24.12.2026): líðandi ár og þrjú á undan (Ar, js/is-snid.js); 2026 var áður fast í dálkum, síum og textum.
+  // Eldri heimildirnar tvær gilda aðeins fyrir föst ár og færast aldrei á nýtt ár: rf_uttekt_att er fylki [2024,2025,2026]
+  // og talning tækja á last_insp (y2024–y2026) er til fyrir þau þrjú. Frá 2027 telst ár aðeins skoðað með skýrslu, skjali
+  // eða hlekk: last_insp er gervigildi og sannar enga skoðun.
+  function arsStada(st, att, lks, skraFyrir){
+    var gluggi=Ar.sidustu(4).map(String), oll=[], ar={};
+    for(var y=Math.min(2023,+gluggi[0]); y<=+gluggi[3]; y++) oll.push(String(y));
+    oll.forEach(function(y){
+      var i=+y-2024, fast=i>=0&&i<=2, rep=fast&&!!att[i], file=skraFyrir(y);
+      ar[y]={ done:(fast&&!!st&&(+st['y'+y]||0)>0)||rep||!!lks[y]||!!file, rep:rep, file:file };
+    });
+    return { gluggi:gluggi, ar:ar, nu:ar[gluggi[3]].done, fyrri:ar[gluggi[2]].done||ar[gluggi[1]].done,
+      einhver:oll.some(function(y){ return ar[y].done; }),
+      hasRep:oll.some(function(y){ return +y>2023&&(ar[y].rep||!!ar[y].file); }) };
+  }
+
   // ---- view rendering ----
   // sortKey/'sortDir': röðun yfirlitstöflunnar — '' = sjálfgefin (félag+bygging)
   // svc = hvaða þjónusta sést í byggingatöflunni: 'both' | 'sl' | 'br' (vistað)
@@ -1866,18 +1882,14 @@
     var att=((!ktShared)&&co&&(attMap[co.id]||attMap[String(co.id)]))||[0,0,0];
     var lks=linkMap[bldLinkKey(b)]||(ktShared?null:linkMap[digits(b.kt)])||{};
     var akey=bldAttachKey(b,co);
-    var f23=fileForYearBld(caMap,akey,'2023',b,ktShared),f24=fileForYearBld(caMap,akey,'2024',b,ktShared),
-        f25=fileForYearBld(caMap,akey,'2025',b,ktShared),f26=fileForYearBld(caMap,akey,'2026',b,ktShared);
     var units=st?st.units:0;
-    var e24=st?st.y2024:0,e25=st?st.y2025:0,e26=st?st.y2026:0;
-    var d24=(e24>0)||!!att[0]||!!lks['2024']||!!f24, d25=(e25>0)||!!att[1]||!!lks['2025']||!!f25, d26=(e26>0)||!!att[2]||!!lks['2026']||!!f26;
-    var hasRep=!!(att[0]||att[1]||att[2]||f24||f25||f26);
-    var lkYears=Object.keys(lks);
-    var hasData=units>0||hasRep||d24||d25||d26||lkYears.length>0||!!f23;
+    var A=arsStada(st,att,lks,function(y){ return fileForYearBld(caMap,akey,y,b,ktShared); });
+    var hasRep=A.hasRep;
+    var hasData=units>0||hasRep||A.einhver||Object.keys(lks).length>0;
     var next=st?st.next:null;
     var overdue=!!(next&&next<today&&hasData);
-    var cls = !hasData?'none':(d26?'done':((d24||d25)?'need':'other'));
-    return {co:co,units:units,att:att,lks:lks,akey:akey,f23:f23,f24:f24,f25:f25,f26:f26,d23:(!!lks['2023'])||!!f23,d24:d24,d25:d25,d26:d26,hasRep:hasRep,next:next,overdue:overdue,cls:cls,hasData:hasData};
+    var cls = !hasData?'none':(A.nu?'done':(A.fyrri?'need':'other'));
+    return {co:co,units:units,att:att,lks:lks,akey:akey,ar:A.ar,hasRep:hasRep,next:next,overdue:overdue,cls:cls,hasData:hasData};
   }
   // shared link renderer for a year-tagged file: Drive-external files
   // (drive_url, no Storage path) link straight out; Storage uploads open via
@@ -1916,6 +1928,7 @@
     var tot={byg:all.length,done:0,need:0,none:0,overdue:0};
     all.forEach(function(r){ if(r.s.cls==='done')tot.done++; else if(r.s.cls==='need')tot.need++; else if(r.s.cls==='none')tot.none++; if(r.s.overdue)tot.overdue++; });
     var f=_state.fltr||'all', q=_state.q.toLowerCase().trim();
+    var AR4=Ar.sidustu(4).map(String), CUR=AR4[3];
     var rows=all.filter(function(r){
       if(q && !(r.firm.toLowerCase().indexOf(q)>=0 || (r.b.nafn||'').toLowerCase().indexOf(q)>=0 || digits(r.b.kt).indexOf(q.replace(/\D/g,''))>=0)) return false;
       if(f==='done')return r.s.cls==='done'; if(f==='need')return r.s.cls==='need'; if(f==='none')return r.s.cls==='none'; if(f==='overdue')return r.s.overdue; return true;
@@ -1928,12 +1941,9 @@
         case 'byg':   return r.b.nafn||'';
         case 'kt':    return digits(r.b.kt)||'';
         case 'taeki': return +r.s.units||0;
-        case 'y23':   return (r.s.d23?1:0)*100000+(+r.s.units||0);
-        case 'y24':   return (r.s.d24?1:0)*100000+(+r.s.units||0);
-        case 'y25':   return (r.s.d25?1:0)*100000+(+r.s.units||0);
-        case 'y26':   return (r.s.d26?1:0)*100000+(+r.s.units||0);
         case 'next':  return r.s.next||'9999-12-31';
-        default: return '';
+        default:      // 'y2026' = ársdálkur
+          return /^y\d{4}$/.test(k) ? ((r.s.ar[k.slice(1)]||{}).done?1:0)*100000+(+r.s.units||0) : '';
       }
     }
     rows.sort(function(a,b){
@@ -1955,27 +1965,27 @@
     var sep='<span style="width:1px;height:26px;background:var(--brd)"></span>';
     var totHtml='<div class="_ovr-totals" style="display:flex;align-items:center;gap:20px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--brd);border-radius:12px;padding:12px 18px;margin-bottom:14px;box-shadow:0 1px 2px rgba(16,24,40,.04)">'+
       stat('',firms,'félög')+sep+stat('var(--hairline)',tot.byg,'byggingar')+sep+
-      stat('#1C8F60',tot.done,'með úttekt 2026','#15803d')+
-      stat('#D99206',tot.need,'vantar 2026','#b7791f')+
+      stat('#1C8F60',tot.done,'með úttekt '+CUR,'#15803d')+
+      stat('#D99206',tot.need,'vantar '+CUR,'#b7791f')+
       stat('#f97316',tot.none,'engin gögn','#b45309')+
       stat('#ef4444',tot.overdue,'skoðun liðin','#b91c1c')+
       '</div>';
     function chip(key,label){ var on=f===key; return '<button class="_rf_fchip" data-f="'+key+'" style="padding:6px 12px;border:1px solid '+(on?'var(--brand)':'var(--brd2)')+';background:'+(on?'var(--brand)':'var(--surface)')+';color:'+(on?'#fff':'var(--ink2)')+';border-radius:99px;font-size:12.5px;font-weight:600;cursor:pointer">'+label+'</button>'; }
     var chips='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">'+
-      chip('all','Allir ('+all.length+')')+chip('done','✓ Með úttekt 2026 ('+tot.done+')')+chip('need','⏳ Vantar 2026 ('+tot.need+')')+chip('none','⚠ Engin gögn ('+tot.none+')')+chip('overdue','⏰ Skoðun liðin ('+tot.overdue+')')+'</div>';
+      chip('all','Allir ('+all.length+')')+chip('done','✓ Með úttekt '+CUR+' ('+tot.done+')')+chip('need','⏳ Vantar '+CUR+' ('+tot.need+')')+chip('none','⚠ Engin gögn ('+tot.none+')')+chip('overdue','⏰ Skoðun liðin ('+tot.overdue+')')+'</div>';
     var bd='1px solid var(--brd)';
     var trs=rows.map(function(r){
       var b=r.b, s=r.s;
       var bname = s.co ? '<a href="#" data-coid="'+s.co.id+'" class="_rf_open" style="color:var(--brand);text-decoration:none">'+esc(b.nafn)+'</a>' : esc(b.nafn)+' <span style="color:var(--brd2);font-size:11px">(ekki í skrá)</span>';
       if (b.stadur_nr!=null && b.stadur_nr!=='') bname += ' <span style="color:#5b6475;font-size:11px;font-family:\'JetBrains Mono\',ui-monospace,monospace">nr. '+esc(String(b.stadur_nr))+'</span>';
       var unitCell='<td style="padding:5px 6px;border-bottom:'+bd+';text-align:center;'+(s.units>0?'font-weight:600':'color:#b45309')+'">'+(s.units>0?s.units:(s.hasRep?'–':'0'))+'</td>';
-      var y23=yCellO(s.d23,false,s.units,s.lks['2023'],s.f23,'2023'),y24=yCellO(s.d24,!!s.att[0],s.units,s.lks['2024'],s.f24,'2024'),y25=yCellO(s.d25,!!s.att[1],s.units,s.lks['2025'],s.f25,'2025'),y26=yCellO(s.d26,!!s.att[2],s.units,s.lks['2026'],s.f26,'2026');
+      var yCells=AR4.map(function(y){ var a=s.ar[y]; return yCellO(a.done,a.rep,s.units,s.lks[y],a.file,y); }).join('');
       var nextCell = s.next ? '<td style="padding:5px 6px;border-bottom:'+bd+';text-align:center;'+(s.overdue?'background:#fef2f2;color:#b91c1c;font-weight:700;':'color:var(--ink2);')+'font-variant-numeric:tabular-nums;white-space:nowrap" title="'+esc(s.next)+'">'+esc(monthLabel(s.next))+'</td>' : '<td style="padding:5px 6px;border-bottom:'+bd+';text-align:center;color:var(--brd2)">—</td>';
       return '<tr>'+
         '<td style="padding:5px 6px;border-bottom:'+bd+';color:var(--ink2);white-space:nowrap">'+esc(r.firm)+'</td>'+
         '<td style="padding:5px 6px;border-bottom:'+bd+'">'+bname+'</td>'+
         '<td style="padding:5px 6px;border-bottom:'+bd+';color:var(--ink3);font-variant-numeric:tabular-nums;white-space:nowrap">'+fmtKt(b.kt)+'</td>'+
-        unitCell+y23+y24+y25+y26+nextCell+'</tr>';
+        unitCell+yCells+nextCell+'</tr>';
     }).join('');
     if(!trs) trs='<tr><td colspan="9" style="padding:16px;text-align:center;color:var(--ink4)">Ekkert fannst.</td></tr>';
     box.innerHTML='<div class="noprint" style="display:flex;justify-content:flex-end;margin-bottom:8px"><button id="_rf_print" style="padding:7px 13px;border:1px solid var(--brand);background:var(--brand);color:#fff;border-radius:8px;font-weight:600;font-size:13px;cursor:pointer">🖨 Prenta skýrslu</button></div>'+totHtml+chips+
@@ -1984,10 +1994,7 @@
       sth('byg','Bygging','left','6px')+
       sth('kt','Kennitala','left','6px')+
       sth('taeki','Tæki','center','4px')+
-      sth('y23','2023','center','4px')+
-      sth('y24','2024','center','4px')+
-      sth('y25','2025','center','4px')+
-      sth('y26','2026','center','4px')+
+      AR4.map(function(y){ return sth('y'+y,y,'center','4px'); }).join('')+
       sth('next','Næsta skoðun','center','6px')+
       '</tr></thead><tbody>'+trs+'</tbody></table></div>';
     function sth(k,label,align,pad){
@@ -2377,11 +2384,11 @@
     var sharedKt=sharedKtSet();
     var today=_todayStr();
     // per-firm tally
-    var n2026=0, nNeed=0, nNone=0, nOverdue=0;
+    var nDone=0, nNeed=0, nNone=0, nOverdue=0;
     var bd='1px solid var(--brd)';
     // 2026-07-27: brunakerfið kemur inn við hliðina á slökkvitækjunum.
     var bru = await getBruIndex();
-    var CURY = String(new Date().getFullYear());
+    var AR4 = Ar.sidustu(4).map(String), CURY = AR4[3];
     var showSl = _state.svc!=='br', showBr = _state.svc!=='sl';
     var totSl=0, totBr=0, slDoneCur=0, brDoneCur=0, nBruSvc=0;
     // 2026-07-29 (ósk Agnars): raunverulegar heimsóknartölur (Samtals m. vsk úr
@@ -2757,15 +2764,11 @@
       // Lifandi skjöl úr customer_documents trompa gamlar handfærslur.
       if (co && liveDocs[String(co.id)]) { lks = Object.assign({}, lks, liveDocs[String(co.id)]); }
       var akey = bldAttachKey(b, co);
-      var f23=fileForYearBld(caMap,akey,'2023',b,ktShared), f24=fileForYearBld(caMap,akey,'2024',b,ktShared),
-          f25=fileForYearBld(caMap,akey,'2025',b,ktShared), f26=fileForYearBld(caMap,akey,'2026',b,ktShared);
       var units = st ? st.units : 0;
-      var e24=st?st.y2024:0, e25=st?st.y2025:0, e26=st?st.y2026:0;
-      var d23=!!lks['2023']||!!f23;
-      var d24=(e24>0)||!!att[0]||!!lks['2024']||!!f24, d25=(e25>0)||!!att[1]||!!lks['2025']||!!f25, d26=(e26>0)||!!att[2]||!!lks['2026']||!!f26;
-      var hasRep = !!(att[0]||att[1]||att[2]||f24||f25||f26);
+      var A = arsStada(st, att, lks, function(y){ return fileForYearBld(caMap,akey,y,b,ktShared); });
+      var hasRep = A.hasRep;
       var lkYears = Object.keys(lks);
-      var slHasData = units>0 || hasRep || d24 || d25 || d26 || lkYears.length>0 || !!f23;
+      var slHasData = units>0 || hasRep || A.einhver || lkYears.length>0;
       // ── brunakerfis-hlið sömu byggingar (sami staður = sama fyrirtaeki-röð) ──
       var bx = co ? bru.get(co.id) : null;
       // Ef viewið segir í þjónustu en AppSettings-kortið vantar: búa til létt bx
@@ -2792,7 +2795,7 @@
       if (firstTime(co,b)) {
         if (bruInSvc) nBruSvc++;
         totSl += units; totBr += bUnits;
-        if (d26) slDoneCur++;
+        if (A.nu) slDoneCur++;
         if (bY[CURY] && bY[CURY].kind==='rep') brDoneCur++;
         // raunveruleg heimsóknartala þessa árs (frá 129), ef til
         // Raunveruleg heimsóknartala þessa árs (frá 129) dekkar tækin sem hún
@@ -2840,11 +2843,11 @@
       }
       // Samtölur borðans fylgja völdum þjónusturofa.
       var hasData = (showSl&&slHasData) || (showBr&&bHasData);
-      var curDone = (showSl&&d26) || (showBr&&!!bY[CURY]);
-      var anyOlder = (showSl&&(d24||d25)) || (showBr&&(!!bY[String(+CURY-1)]||!!bY[String(+CURY-2)]));
-      if(!hasData) nNone++; else if(curDone) n2026++; else if(anyOlder) nNeed++;
-      // links for years outside the 2023-2026 columns (e.g. older skýrslur) shown after the name
-      var oldLinks = lkYears.filter(function(y){return y<'2023';}).sort().map(function(y){
+      var curDone = (showSl&&A.nu) || (showBr&&!!bY[CURY]);
+      var anyOlder = (showSl&&A.fyrri) || (showBr&&(!!bY[String(+CURY-1)]||!!bY[String(+CURY-2)]));
+      if(!hasData) nNone++; else if(curDone) nDone++; else if(anyOlder) nNeed++;
+      // links for years outside the four year columns (e.g. older skýrslur) shown after the name
+      var oldLinks = lkYears.filter(function(y){return y<AR4[0];}).sort().map(function(y){
         return ' <a href="'+esc(lks[y])+'" target="_blank" rel="noopener" title="Úttektarskýrsla '+y+' í Drive" style="font-size:11px;color:#15803d;text-decoration:none;white-space:nowrap">📄'+y+'↗</a>'; }).join('');
       // TÆKI: 🧯 slökkvitæki + 🚨 brunakerfis-búnaður, hvor á sinni línu
       var slCntTxt = units>0 ? String(units) : (hasRep||lkYears.length?'–':'0');
@@ -2911,8 +2914,8 @@
       var isOver=false;
       if(st && st.next){ isOver = st.next < today; }
       var slMarks=[], brMarks=[];
-      ['2023','2024','2025','2026'].forEach(function(y,i){
-        var done=[d23,d24,d25,d26][i], rep=[false,!!att[0],!!att[1],!!att[2]][i], file=[f23,f24,f25,f26][i];
+      AR4.forEach(function(y){
+        var done=A.ar[y].done, rep=A.ar[y].rep, file=A.ar[y].file;
         var slBundled = !!(bldPairs && bldPairs[y+'|uttekt']);
         var brBundled = !!(bldPairs && bldPairs[y+'|brunakerfi']);
         slMarks.push(yrMiniSl(y, done, rep, lks[y], file, units, slBundled, y===CURY, slInSvc && slHasData, isOver, !!(st&&st.next)));
@@ -2937,7 +2940,7 @@
         var _lab = (showSl ? '<span style="color:#1d4ed8" title="🧯 Slökkvitæki'+(bgrSl?esc(bgrTxt):'')+'">Tæki'+(units>0?' <b>'+units+'</b>':'')+'</span>' : '') +
                    (_showBrRow ? '<span style="color:#b91c1c" title="🚨 Brunakerfi'+(bgrBr?esc(bgrTxt):'')+'">Kerfi'+(bUnits>0?' <b>'+bUnits+'</b>':'')+'</span>' : '') +
                    _adr.map(function(r){ return '<span style="color:'+(_KERFI_LIT[r.kerfi]||'#64748b')+'" title="'+esc(r.kerfi_heiti||r.kerfi)+'">'+esc(_THJ_LINA[r.kerfi] || String(r.kerfi_heiti||r.kerfi).slice(0,9))+'</span>'; }).join('');
-        var _boxes = ['2023','2024','2025','2026'].map(function(y,i){
+        var _boxes = AR4.map(function(y,i){
           return '<div class="rf-yb"><div class="rf-yb__y">’'+y.slice(-2)+'</div><div class="rf-yb__mk">'+
             (showSl ? slMarks[i] : '')+(_showBrRow ? brMarks[i] : '')+
             _adr.map(function(r){ return yrMiniAnnad(y, r, y===CURY); }).join('')+'</div></div>';
@@ -2951,7 +2954,7 @@
         nextPill(bx?bx.next:null,'br',bOver), 'rf-nextcell', bruInSvc, adrarPillur(co));
       // 4px litarönd vinstra megin: rauð = skoðun liðin, græn = eitthvert ár
       // með úttekt/skýrslu, annars grá (blánar á hover gegnum CSS).
-      var anyDone = (showSl&&(d23||d24||d25||d26)) || (showBr&&Object.keys(bY).length>0);
+      var anyDone = (showSl&&AR4.some(function(y){ return A.ar[y].done; })) || (showBr&&Object.keys(bY).length>0);
       var anyOver = (showSl&&isOver&&slHasData) || (showBr&&bOver);
       var railCls = anyOver ? 'rf-rail--overdue' : (anyDone ? 'rf-rail--done' : 'rf-rail--none');
       // ── collapsed-row summary (2026-08-05, ósk Agnars: "meshy collection mesh"
@@ -2960,7 +2963,7 @@
       // ár + næsta skoðun); ▸-takki opnar sömu frumur og áður (tæki/ár-dálkar/
       // akstur/næst/aðgerðir) — engu var eytt, bara falið þar til smellt er.
       var sumParts=[];
-      if(showSl) sumParts.push('<span class="rf-sum-chip'+(units<=0?' is-zero':'')+'">🧯'+(units>0?units:'–')+(d26?' ✓'+CURY:(slHasData?' …':''))+'</span>');
+      if(showSl) sumParts.push('<span class="rf-sum-chip'+(units<=0?' is-zero':'')+'">🧯'+(units>0?units:'–')+(A.nu?' ✓'+CURY:(slHasData?' …':''))+'</span>');
       if(showBr && bruInSvc) sumParts.push('<span class="rf-sum-chip">🚨'+(bUnits>0?bUnits:'–')+(bY[CURY]?' ✓'+CURY:' …')+'</span>');
       var sumNextDate = (st&&st.next) || (bx&&bx.next) || null;
       var sumOver = (showSl&&isOver&&slHasData)||(showBr&&bOver);
@@ -3115,7 +3118,7 @@
     // (186-print-overview.js) tíni þennan kassa með sjálfkrafa án breytinga
     // þar (það leitar að fyrsta ._ovr-totals + fyrsta <table> í boxinu).
     var summary='<div class="rf-chiprow _ovr-totals">'+
-      '<span class="rf-pill rf-pill--done">✓ '+n2026+' með úttekt</span>'+
+      '<span class="rf-pill rf-pill--done">✓ '+nDone+' með úttekt</span>'+
       '<span class="rf-pill rf-pill--pending">⚠ '+nNeed+' vantar</span>'+
       '<span class="rf-pill rf-pill--overdue" title="Byggingar með liðna skoðun">🔴 '+nOverdue+' liðin</span>'+
       goldBox+
@@ -3250,7 +3253,7 @@
             '<col style="width:'+(_state.myndir?472:250)+'px">'+   // Bygging (nafn + heimilisfang + kt)
             '<col style="width:110px">'+   // Nóta
             '<col style="width:130px">'+   // Tæki (48px pilla + 8 + 66px yfirlit + 8 fylling)
-            '<col style="width:260px">'+  // Skoðanir · Skjöl (stærri árskassar 2023–2026)
+            '<col style="width:260px">'+  // Skoðanir · Skjöl (stærri árskassar, fjögur ár)
             '<col style="width:118px">'+   // 2025 tekjur
             '<col style="width:118px">'+   // 2026 tekjur
             '<col style="width:140px">'+   // Næsta skoðun
@@ -3260,7 +3263,7 @@
           '<th>Bygging</th>'+
           '<th>Nóta</th>'+
           '<th class="c">Tæki'+svcKey()+'</th>'+
-          '<th class="c rf-yh rf-yrs-th" title="Skoðunarár 2023–2026 · smelltu á merkið til að opna skýrsluna · grænn punktur = skýrsla á skrá, blár = reikningur paraður">Skoðanir · Skjöl</th>'+
+          '<th class="c rf-yh rf-yrs-th" title="Skoðunarár '+AR4[0]+'–'+CURY+' · smelltu á merkið til að opna skýrsluna · grænn punktur = skýrsla á skrá, blár = reikningur paraður">Skoðanir · Skjöl</th>'+
           '<th class="c" title="Reikningar '+PREVY+' m. vsk — slökkvitæki og brunakerfi. Tómt ef byrjaði '+CURY+'.">'+PREVY+' tekjur</th>'+
           '<th class="c" title="'+CURY+': komnir reikningar + áætlun úr '+PREVY+' á ókláruðum þjónustum">'+CURY+' tekjur</th>'+
           '<th>Næsta skoðun'+svcKey()+'</th>'+

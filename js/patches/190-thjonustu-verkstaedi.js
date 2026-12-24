@@ -42,11 +42,11 @@
   // sjálfkrafa um áramót. Þegar öll eru ✓ færist kortið sjálfkrafa í Búið.
   // 2026-07-22 (ósk Agnars): „Farið á verkstað" bætt við FREMST — skrefið sem
   // segir að búið sé að mæta á staðinn, á undan því að úttektin sjálf klárist.
-  const STEPS_KEY = 'steps_' + curYear;
+  // Skrefin fylgja árinu sem úttektin hófst (24.12.2026): opin úttekt frá fyrra ári sýnir sín skref eftir áramót í stað tómra.
+  const verkAr = id => { try { return (window.IVinnslu && IVinnslu.verkAr && IVinnslu.verkAr(id)) || curYear; } catch (_) { return curYear; } };
   // Hver setti hvaða skref og hvenær — { farid:{by,at}, uttekt:{…}, … }.
   // Sama arsskodun_customers-blob og skrefin sjálf, svo þetta samstillist strax
   // milli tækja og allir sjá hver er kominn í hvaða skýrslu.
-  const STEPS_META_KEY = 'steps_meta_' + curYear;
   // Ártalið sem tækjalistinn var staðfestur í ársskoðun (patch 224 skrifar það
   // við „✅ Staðfesta lista"). Ártal en ekki bool svo það núllist um áramót eins
   // og hin skrefin — sami samstillti blob, svo allar vélar sjá staðfestinguna.
@@ -86,11 +86,12 @@
   // (field_inspected_year === curYear) telst með úttektina búna, og fullklárað
   // ár (last_year_inspected === curYear) sýnir öll skrefin græn — nema
   // skrefið hafi verið afhakað sérstaklega (explicit false vinnur alltaf).
-  function effSteps(a, hasReik, hasSkyrsla, verkstN) {
+  function effSteps(a, hasReik, hasSkyrsla, verkstN, arid) {
     a = a || {};
-    const s = Object.assign({}, a[STEPS_KEY] || {});
-    if (s.uttekt === undefined && +a.field_inspected_year === curYear) s.uttekt = true;
-    if (+a.last_year_inspected === curYear) STEP_DEFS.forEach(([k]) => { if (s[k] === undefined) s[k] = true; });
+    arid = arid || curYear;
+    const s = Object.assign({}, a['steps_' + arid] || {});
+    if (s.uttekt === undefined && +a.field_inspected_year === arid) s.uttekt = true;
+    if (+a.last_year_inspected === arid) STEP_DEFS.forEach(([k]) => { if (s[k] === undefined) s[k] = true; });
     // 2026-07-15: reikningur ársins þegar á skrá í customer_documents (sama
     // gögn og græna „Reikningur <ár> sendur" borðinn) ⇒ Reikningur-skrefið
     // telst búið þó enginn hafi smellt á það — send-leiðirnar (Kröfuyfirlit,
@@ -112,7 +113,7 @@
     // og er líka lesinn beint úr ársskoðunar-lásnum (`listi_stadfest_<ár>`) sem
     // patch 224 skrifar við „✅ Staðfesta lista" — svo hakið kviknar þótt enginn
     // smelli hér. Skýrt afhak (false) vinnur alltaf, eins og á öðrum skrefum.
-    if (s.taekjalisti === undefined && +a[LISTI_KEY] === curYear) s.taekjalisti = true;
+    if (s.taekjalisti === undefined && +a[LISTI_KEY] === arid) s.taekjalisti = true;
     if (s.taekjalisti === undefined && s.uttekt) s.taekjalisti = true;
     if (s.averkstaedi === undefined && (s.uttekt || s.taekjalisti)) s.averkstaedi = true;
     if (s.farid === undefined && (s.uttekt || s.averkstaedi || s.taekjalisti)) s.farid = true;
@@ -233,7 +234,7 @@
         const a = map[String(co.id)] || {};
         const fy = +a.field_inspected_year || 0;
         const ly = +a.last_year_inspected || 0;
-        if (fy === curYear && ly !== curYear) markBuid(co.id);
+        if ((fy === curYear && ly !== curYear) || (fy === curYear - 1 && ly < fy)) markBuid(co.id);
       }
     } catch (_) {}
     render();
@@ -1090,11 +1091,12 @@
       if (hasReik) _reikCoIds.add(co.id);
       // 23.12.2026: tæki sótt af verkstæðinu, reikningur eftir (476). Sama sönnun og tæki sem stendur þar enn: það var farið.
       const skiladN = (window.IVinnslu && IVinnslu.skilad) ? IVinnslu.skilad(co.id) : 0;
+      const arid = verkAr(co.id), META = 'steps_meta_' + arid;
       const card = {
         id: co.id, nafn: co.nafn || ('#' + co.id), kennitala: co.kennitala || '',
         month: m, aminning: (a.aminning || '').trim(),
-        steps: effSteps(a, hasReik, hasSkyrsla, (_verkstByCo ? (_verkstByCo.get(String(co.id)) || 0) : 0) + skiladN),   // 153-staða + eigin skýrsla/reikningur/krafa + tæki á verkstæði
-        stepsMeta: a[STEPS_META_KEY] || {},   // hver setti hvaða skref og hvenær
+        steps: effSteps(a, hasReik, hasSkyrsla, (_verkstByCo ? (_verkstByCo.get(String(co.id)) || 0) : 0) + skiladN, arid),   // 153-staða + eigin skýrsla/reikningur/krafa + tæki á verkstæði
+        stepsMeta: a[META] || {},   // hver setti hvaða skref og hvenær
         mark: a.sv_mark || '',          // bráðabirgða-merking (single-select)
         // 24.09.2026 (Agnar: „sync these three text boxes together ... saved and
         // connectable to all devices"): minnispunkturinn hér, ✍ Athugasemd á
@@ -1106,7 +1108,7 @@
         // hvenær síðast merkt (fyrir "Nýlega merkt" röðun). 19.12.2026 (Agnar: „nýjast sé sorted efst"): áður las röðunin aðeins
         // sv_mark_at, sem aðeins handvirka merkið á þessu spjaldi setur — félag sem Bílstjóri-appið eða ársskoðun setti í vinnslu
         // (steps_meta_<ár>.<skref>.at) hafði því 0 og raðaðist eftir nafni. Nú gildir nýjasti tími af báðu.
-        markedAt: Math.max(+a.sv_mark_at || 0, ...Object.values(a[STEPS_META_KEY] || {}).map(m => Date.parse(m && m.at) || 0)),
+        markedAt: Math.max(+a.sv_mark_at || 0, ...Object.values(a[META] || {}).map(m => Date.parse(m && m.at) || 0)),
         units: +info._unit_count || 0,
         tekjur: +info.estimated_yearly || 0,
         hasDraft: hasDraft,
@@ -1177,7 +1179,8 @@
   // the server (see patches 157/158). So every transition must SET the flags to
   // 0 (which all readers treat as "not set" via `|| 0`), never rely on _delete.
   const startVinnsla = id => setFlag(id, { field_inspected_year: curYear, last_year_inspected: 0, sv_force_unstarted: false });
-  const markBuid     = id => setFlag(id, { last_year_inspected: curYear, field_inspected_year: 0 });
+  // Lokast á árið sem úttektin hófst (verkAr efst): heimsókn frá fyrra ári sem er rukkuð í janúar telst ekki búin á nýja árinu.
+  const markBuid     = id => setFlag(id, { last_year_inspected: verkAr(id), field_inspected_year: 0 });
   const reopen       = id => setFlag(id, { field_inspected_year: 0, last_year_inspected: 0 });
   // Afmerkja: andhverfan á bláa hnappnum — núllar vinnslu-flaggið svo kortið
   // dettur úr 🔵 (fer í ⏳ Á dagskrá ef skoðunarmánuður er kominn, annars af borðinu).
@@ -1855,7 +1858,8 @@
       e.stopPropagation();
       const id = +bn.dataset.id, k = bn.dataset.step;
       const a = arsMap()[String(id)] || {};
-      const cur = effSteps(a, _reikCoIds.has(id), !!( _yearDocs && _yearDocs.get(String(id)) && _yearDocs.get(String(id)).skyrsla ), _verkstByCo ? (_verkstByCo.get(String(id)) || 0) : 0);
+      const arid = verkAr(id), STEPS_KEY = 'steps_' + arid, STEPS_META_KEY = 'steps_meta_' + arid;
+      const cur = effSteps(a, _reikCoIds.has(id), !!( _yearDocs && _yearDocs.get(String(id)) && _yearDocs.get(String(id)).skyrsla ), _verkstByCo ? (_verkstByCo.get(String(id)) || 0) : 0, arid);
       const next = Object.assign({}, a[STEPS_KEY] || {}, cur, { [k]: !cur[k] });
       // Kveikt á úttektinni ⇒ „Farið á verkstað" kviknar með (undanfari), og
       // afhak á ferðinni slekkur á úttektinni. Þannig getur stikan aldrei sýnt
@@ -1863,7 +1867,7 @@
       if (k === 'uttekt' && next.uttekt) next.farid = true;
       if (k === 'farid' && !next.farid) next.uttekt = false;
       const extra = {};
-      if (next[k] && +a.last_year_inspected !== curYear) extra.field_inspected_year = curYear;
+      if (next[k] && +a.last_year_inspected !== arid) extra.field_inspected_year = arid;
       // 2026-07-29 (Agnar: „starfsmennirnir mjög óöruggir hvernig staðan er …
       // sést svo illa ef einhver er búinn að vinna í henni"): þrepin geymdu
       // AÐEINS já/nei — hvergi var skráð hver setti hakið né hvenær, svo appið

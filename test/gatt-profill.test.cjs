@@ -30,6 +30,7 @@ function fall(nafn) {
 }
 // Fastur dagur (24.12.2026): „næsta skoðun“ má ekki breyta svari prófsins þegar árið líður
 class FasturDagur extends Date { constructor(...a) { if (a.length) super(...a); else super('2026-12-24T12:00:00Z'); } }
+const SNID = fs.readFileSync(path.join(ROT, 'js/is-snid.js'), 'utf8');   // isTala og Ar, hlaðið á undan portal.js
 const VERKFAERI = fs.readFileSync(path.join(ROT, 'gatt/verkfaeri.js'), 'utf8');   // hvaða hlutar gáttarinnar eru til og sjálfgefnir (synOf)
 const breyta = (nafn) => { const m = new RegExp('var ' + nafn + ' = (\\{[^;]+\\}|\\[[^;]+\\]);').exec(PORTAL); assert.ok(m, nafn + ' fannst ekki í gatt/portal.js'); return m[0]; };
 // Kassi prófílsins (#yf-profill); samtölulínan (#gs-totals) er sett strax á eftir honum
@@ -43,7 +44,7 @@ function samhengi(extra) {
     sagaMerki: (m) => m, Date: FasturDagur, GattPlan, state: { data: null }, document: { createElement: () => ({}) },
   }, extra || {});
   vm.createContext(ctx);
-  ctx.window = {}; vm.runInContext(VERKFAERI, ctx);
+  ctx.window = {}; vm.runInContext(SNID + ';var isTala = window.isTala, Ar = window.Ar;', ctx); vm.runInContext(VERKFAERI, ctx);
   vm.runInContext(breyta('MAN_STUTT'), ctx);
   const syn = /var SYN_DEF = [\s\S]*?(?=\n  function synOf\()/.exec(PORTAL); assert.ok(syn, 'SYN_DEF fannst ekki í gatt/portal.js'); vm.runInContext(syn[0], ctx);
   for (const f of ['lastDocYear', 'gataSemHeiti', 'nextInspText', 'sidastaSkodunLinur', 'gataTxt', 'synOf', 'naestaSkodun', 'skodanirEignar', 'renderProfill']) vm.runInContext(fall(f), ctx);

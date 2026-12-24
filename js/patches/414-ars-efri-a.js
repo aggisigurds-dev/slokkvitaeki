@@ -239,6 +239,11 @@
   function scope() { var h = document.documentElement; return h.getAttribute('data-thm-preset') === 'brunastal' && (innerWidth >= 901 || h.classList.contains('ars-wide-table') || h.classList.contains('ars-simi-phone')); }
   function txt(e) { return String((e && e.textContent) || '').replace(/\s+/g, ' ').trim(); }
   function tala(s) { var m = String(s || '').replace(/ /g, ' ').match(/-?\d[\d.]*(?:,\d+)?/); if (!m) return NaN; return parseFloat(m[0].replace(/\./g, '').replace(',', '.')); }
+  // 153 styttir hvora tölu fyrir sig: „2,0M" en „400þ". Í janúar er búið undir milljón og 400þ las sig sem 400,0 m.kr (24.12.2026).
+  function buidIEiningu(s, eining) {
+    var n = tala(s), fra = /M/.test(s) ? 1e6 : /þ/.test(s) ? 1e3 : 0, i = eining === 'm.kr' ? 1e6 : eining === 'þ.kr' ? 1e3 : 1;
+    return fra ? n * fra / i : n;
+  }
   function heil(s) { var m = String(s || '').match(/\d[\d.]*/); return m ? parseInt(m[0].replace(/\./g, ''), 10) : NaN; }
   function isk(n) { return isFinite(n) ? Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '—'; }
   function mkr(n) { return isFinite(n) ? (Math.round(n * 10) / 10).toFixed(1).replace('.', ',') : '—'; }
@@ -254,7 +259,7 @@
     var hra = hk[1] ? txt(hk[1]) : '';   // 394-hetjan skrifar „30,0 m.kr", 153-hetjan „30M" — hvort tveggja er m.kr
     var eining = (/M/.test(totalTxt) || /m.?kr/i.test(hra)) ? 'm.kr' : ((/þ/.test(totalTxt) || /þ.?kr/i.test(hra)) ? 'þ.kr' : 'kr');
     var buidTxt = hk[2] ? txt(hk[2]) : '';
-    var buidM = tala((buidTxt.match(/þar af\s*([\d.,]+\s*[Mþ]?)/) || [])[1] || '');
+    var buidM = buidIEiningu((buidTxt.match(/þar af\s*([\d.,]+\s*[Mþ]?)/) || [])[1] || '', eining);
     var raun = heil(txt(hero.querySelector('.arsm-raun')) || (buidTxt.match(/(\d[\d.]*)\s*raunreiknu/) || [])[1]);
     // 11.12.2026: staðir sem bera Stólpa-reikning (rukkað af fyrri eiganda fyrir yfirtökuna) — 153 merkir þá sér.
     var stEl = hero.querySelector('._ars-stolpi');
