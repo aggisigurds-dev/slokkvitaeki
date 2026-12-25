@@ -839,7 +839,8 @@
       ? '<div class="yrm-sec"><div class="yrm-sh">' + led('gy') + 'Áunnið í mánuðinum<b>' + isk(tek) + ' kr</b></div><table class="yrm-t"><tbody><tr><td class="yrm-ku">' +
         'Vinna líðandi mánaðar, unnin en ekki send í bókun né komin í Payday (drög líðandi mánaðar + óinnheimtir Tímavera-tímar × taxti + Landspítala-viðbót). Sundurliðun: <a href="https://brunaholf.netlify.app/#krofuyfirlit" target="_blank" rel="noopener" style="color:#ffb37a">Kröfu yfirlit →</a>' +
         '</td><td class="yrm-dg">' + esc(dd(te.uppfaert)) + ' ' + esc(klukka(te.uppfaert)) + '</td></tr></tbody></table></div>'
-      : '<div class="yrm-sec"><div class="yrm-sh">' + led('or') + 'Áunnið í mánuðinum<b>ómælt</b></div></div>';
+      : '<div class="yrm-sec"><div class="yrm-sh">' + led('or') + 'Áunnið í mánuðinum<b>ómælt</b></div>' + (te.omaelt ? '<table class="yrm-t"><tbody><tr><td class="yrm-ku">' + esc(te.omaelt) +
+        ' <a href="https://brunaholf.netlify.app/#krofuyfirlit" target="_blank" rel="noopener" style="color:#ffb37a">Kröfu yfirlit</a></td></tr></tbody></table>' : '') + '</div>';
     const back = document.createElement('div');
     back.className = 'yrm-back';
     back.innerHTML = '<div class="yrm-box" role="dialog" aria-modal="true" aria-label="' + esc('Kröfur ' + heiti) + '">' +

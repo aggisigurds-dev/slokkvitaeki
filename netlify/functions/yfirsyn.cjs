@@ -119,9 +119,12 @@ async function cgSidna() {
   return m;
 }
 const aldurKlst = t => Math.round((Date.now() - Date.parse(t)) / 36e5 * 10) / 10;
-function timiEftirBh(cg) {
+// MÁNAÐAMÓT (25.12.2026): 1. janúar færast desemberdrögin úr Áunnið yfir í Ósent (krofurBh) en CG-03 er frá desember þar til Kröfu
+// yfirlit er opnað. Drögin teldust þá tvisvar (mælt: 4,6 m). Tala úr fyrri mánuði er því ómæld. Sama regla: fjarmal-yfirlit.js í brunaholf.
+function timiEftirBh(cg, nu = idag()) {
   const t = cg && cg['CG-03'];
   if (!t) return { omaelt: 'Kröfu yfirlit hefur ekki skráð „Tími eftir"' };
+  if (String(t.t).slice(0, 7) < nu.slice(0, 7)) return { omaelt: 'Talan er frá fyrri mánuði og þau drög eru nú í Ósent. Opnaðu Kröfu yfirlit til að reikna hana upp á nýtt.', fyrri_manudur: true, uppfaert: t.t };
   return { kr: t.v, uppfaert: t.t, aldur_klst: aldurKlst(t.t) };
 }
 // SAMRÆMISVÖRÐUR (Agnar 25.11.2026: „vill að þetta sé allt hárréttar tölur þarna og alltaf syncanlegar"): hver krafa-tala
@@ -457,6 +460,7 @@ exports.greittInn = greittInn;
 exports.teyaUppgjor = teyaUppgjor;
 exports.krofurSl = krofurSl;   // „kröfur yfir 45 daga" í Morgunskýrslunni — sama regla og „Þarf athygli" á röndinni
 exports.krofurBh = krofurBh;
+exports.timiEftirBh = timiEftirBh;
 
 exports.handler = async (event) => {
   if (event.httpMethod === 'OPTIONS') return { statusCode: 204, headers: P.secHeaders(), body: '' };
