@@ -105,7 +105,7 @@ test('þjónninn svarar aldrei: ekkert skrifað og sagt að heitið og færslan 
 });
 test('skipt á aðra hæð meðan beðið er: röng hæð færist ekki og sagt er frá', async () => {
   const t = takkarnir(['Kjallari', '1. hæð', 'Ris'], { rodKemur: 5 }); t.w.faeraHaed(-1); t.w.G.virk = 2; await t.kyrrt();
-  assert.deepEqual(t.nofn(), ['Kjallari', '1. hæð', 'Ris']); assert.equal(t.skrif.length, 0); assert.match(t.sagt.join('|'), /⚠ Hæðin færðist ekki/);
+  assert.deepEqual(t.nofn(), ['Kjallari', '1. hæð', 'Ris']); assert.equal(t.skrif.length, 0); assert.match(t.sagt.join('|'), /⚠ Hæðin „1\. hæð“ færðist ekki/);
 });
 
 /* ── blað úr forskoðuninni (384) ── */
