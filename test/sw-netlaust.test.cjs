@@ -9,22 +9,25 @@ const vm = require('node:vm');
 const KODI = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
 
 function thradur({ fetch, addRoutes = true } = {}) {
-  const hlust = {}, kall = { eytt: [], preload: 0, claim: 0, leidir: null };
+  const hlust = {}, kall = { eytt: [], claim: 0, slokkt: 0, leidir: null };
   const banna = (n) => () => { throw new Error('sw.js má ekki nota caches.' + n); };
-  const self = { addEventListener: (t, f) => { hlust[t] = f; }, skipWaiting: async () => {}, clients: { claim: async () => { kall.claim++; } }, registration: { navigationPreload: { enable: async () => { kall.preload++; } } } };
+  const self = { addEventListener: (t, f) => { hlust[t] = f; }, skipWaiting: async () => {}, clients: { claim: async () => { kall.claim++; } }, registration: { navigationPreload: { enable: () => { throw new Error('forsókn tvöfaldar GET á föll og skrár'); }, disable: async () => { kall.slokkt++; } } } };
   const ctx = { self, URL, Promise, console, Response, fetch: fetch || (async () => { throw new TypeError('Failed to fetch'); }),
     caches: { keys: async () => ['gamalt'], delete: async (k) => { kall.eytt.push(k); return true; }, open: banna('open'), match: banna('match') } };
   vm.createContext(ctx); vm.runInContext(KODI, ctx);
   const keyra = async (t, e = {}) => { const bid = []; hlust[t]({ waitUntil: (p) => bid.push(p), ...(addRoutes ? { addRoutes: async (r) => { kall.leidir = r; } } : {}), ...e }); await Promise.all(bid); };
-  const saekja = (url, r = {}, preloadResponse) => { let svar; hlust.fetch({ request: { url: 'https://x.test' + url, method: 'GET', mode: 'navigate', destination: 'document', ...r }, preloadResponse, respondWith: (p) => { svar = p; } }); return svar; };
+  const saekja = (url, r = {}) => { let svar; hlust.fetch({ request: { url: 'https://x.test' + url, method: 'GET', mode: 'navigate', destination: 'document', ...r }, respondWith: (p) => { svar = p; } }); return svar; };
   return { kall, keyra, saekja };
 }
 
 test('ekkert er geymt: Cache Storage er aðeins tæmt, aldrei opnað', async () => {
   assert.doesNotMatch(KODI, /caches\.(open|match)|\.put\(|\.addAll\(|indexedDB/);
+  // Forsókn kveikt = tvær beiðnir á hvert fall, skrá og iframe sem er opnað beint (mælt 25.12.2026).
+  assert.doesNotMatch(KODI, /navigationPreload\.enable|preloadResponse/);
   for (const addRoutes of [true, false]) {
     const t = thradur({ addRoutes }); await t.keyra('install'); await t.keyra('activate');
-    assert.deepEqual(t.kall.eytt, ['gamalt']); assert.equal(t.kall.claim, 1); assert.equal(t.kall.preload, 1);
+    assert.deepEqual(t.kall.eytt, ['gamalt']); assert.equal(t.kall.claim, 1);
+    assert.equal(t.kall.slokkt, 1, 'tæki sem fengu útgáfuna með forsókn losna við hana');
   }
 });
 
@@ -41,14 +44,13 @@ test('með neti skilar síðuhleðsla SAMA svarhlut og netið gaf, líka villum 
     const svar = new Response('app', { status }); let sott = 0;
     const t = thradur({ fetch: async () => { sott++; return svar; } });
     for (const u of ['/', '/pwa/', '/app/fjarmal/', '/gatt/', '/skoda.html']) assert.equal(await t.saekja(u), svar, u);
-    assert.equal(sott, 5);
-    assert.equal(await t.saekja('/', {}, Promise.resolve(svar)), svar); assert.equal(sott, 5, 'forsótta svarið er notað, ekki sótt tvisvar');
+    assert.equal(sott, 5, 'ein beiðni á hverja síðuhleðslu');
   }
 });
 
 test('án nets birtist síðan: 503, no-store, á íslensku og án utanaðkomandi skráa', async () => {
-  for (const forsott of [undefined, Promise.reject(new TypeError('net'))]) {
-    const r = await thradur().saekja('/pwa/', {}, forsott);
+  {
+    const r = await thradur().saekja('/pwa/');
     assert.equal(r.status, 503); assert.equal(r.headers.get('cache-control'), 'no-store'); assert.match(r.headers.get('content-type'), /text\/html/);
     const h = await r.text();
     assert.match(h, /<html lang="is">/); assert.match(h, /Ekkert netsamband/); assert.match(h, /Reyna aftur/);

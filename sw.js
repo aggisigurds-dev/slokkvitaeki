@@ -71,8 +71,9 @@ self.addEventListener('activate', (event) => {
       const keys = await caches.keys();
       await Promise.all(keys.map((k) => caches.delete(k)));
     } catch (_) { /* Cache Storage unavailable */ }
-    // Vafrinn sækir síðuna um leið og hann vekur þráðinn, svo hleðslan bíður ekki eftir honum.
-    try { if (self.registration.navigationPreload) await self.registration.navigationPreload.enable(); } catch (_) { /* ignore */ }
+    // Útgáfan sem var í loftinu 25.12.2026 kl. 14:58–15:30 kveikti á navigationPreload og vafrinn geymir þá stillingu með skráningunni:
+    // hér er slökkt á henni á hverju tæki sem fékk hana. Línan má standa.
+    try { if (self.registration.navigationPreload) await self.registration.navigationPreload.disable(); } catch (_) { /* ignore */ }
     try { await self.clients.claim(); } catch (_) { /* ignore */ }
     // Keep CACHE_NAME referenced so the string cannot be tree-shaken out of
     // the file (browsers compare SW bytes; the version must stay in the body).
@@ -85,9 +86,11 @@ self.addEventListener('fetch', (event) => {
   // with the network's own response untouched. Everything else uses the
   // browser's normal HTTP cache (hashed _bundle-*.js, ?v= patches). Cache
   // Storage is never written.
+  // ALDREI kveikja á navigationPreload hér: vafrinn sækti þá föll, skrár og iframe TVISVAR (forsókn + venjuleg beiðni,
+  // mælt 25.12.2026) og GET á fall getur keyrt verk.
   if (!erSida(event.request)) return;
   event.respondWith((async () => {
-    try { return (await event.preloadResponse) || (await fetch(event.request)); } catch (_) {
+    try { return await fetch(event.request); } catch (_) {
       return new Response(NETLAUST, { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
     }
   })());

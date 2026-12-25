@@ -37,8 +37,6 @@ const BANN = [
 // ── 2. Grunnlína — LEYFÐIR vafra-lyklar per repó (talning frá 06.09.2026, nafnalisti frá 24.12.2026) ────────
 //    Bættu aðeins við með rökstuðningi hér. Lykill sem hverfur er alltaf í lagi. Færslurnar næst á eftir eru saga
 //    talningarinnar („ls 91 -> 92"); hver lykill sem þær rökstyðja er á listanum.
-// 25.12.2026: slokkvitaeki ls 113 -> 114. Nýi lykillinn er `netlaust_endurhlod` (sw.js, sessionStorage): tímasetningar síðustu
-// sjálfvirku endurhleðslna á netleysissíðunni, svo hún lendi aldrei í lykkju. Lifir í einum flipa í tvær mínútur, engin staða gagna.
 // 18.09.2026: brunaholf ui 49 -> 50. Nýi lykillinn er `drive_leit_val` úr
 // Drive-leitarflipanum (556cdea). Hann geymir { folder: <valin mappa> } — hvaða
 // möppu notandinn valdi síðast, þ.e. stilling ÞESSA vafra. Möppulistinn sjálfur
@@ -117,6 +115,7 @@ const BANN = [
 // Nú er strengurinn lesinn úr fastanum þegar hann er í sömu skrá. Listinn = það sem var í kóðanum þegar talningin var
 // síðast rökstudd (slokkvitaeki 1e4f2e4f 16.12., 95 nöfn · brunaholf 74a1e7a1 14.11., 41 + 53 nöfn) og þetta, lesið í dag:
 //   slokkvitaeki adstod_watchlist_pending_v1 (238)  punktar sem þjónninn hefur ekki staðfest; merkið tæmist þegar hann gerir það
+//   slokkvitaeki netlaust_endurhlod (sw.js, 25.12.)  lykkjuvörn „Ekkert netsamband“-síðunnar: tímar síðustu endurhleðslna, sessionStorage, gildir í 2 mín.
 //   slokkvitaeki av554: (554)                       síðasti góði lestur afsláttarhóps, sessionStorage, 12 klst. skyndiminni
 //   brunaholf keepit:sync · keepit:eyda · keepit:ui-afrit (keepit-sync)  samstillingarstaða, bið og afrit; sannleikur í app-state bh_keepit
 //   brunaholf <k> js/drog.js · <k> js/vistun-taekja.js · bh_vistun_ohreint:  skyndiminni og biðmerki fyrir bh_drog / bh_notandi á þjóni
