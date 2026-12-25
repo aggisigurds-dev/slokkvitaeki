@@ -4676,7 +4676,7 @@
     const hs = haedir(), i = G.virk, j = i + (d < 0 ? -1 : 1);
     if (!hs[i] || j < 0 || j >= hs.length) return false;
     if (!thjonninnA()) {
-      bidaRadar(hs[i].id, 'Hæðin „' + hs[i].nafn + '“ færðist ekki').then(h => { if (h && (h !== virkHaed() || !faeraHaed(d))) segja('⚠ Hæðin færðist ekki. Hæðirnar breyttust á meðan, reyndu aftur.'); });
+      bidaRadar(hs[i].id, 'Hæðin „' + hs[i].nafn + '“ færðist ekki').then(h => { if (h && (h !== virkHaed() || !faeraHaed(d))) segja('⚠ Hæðin „' + h.nafn + '“ færðist ekki.'); });
       return true;
     }
     samstillaVirka();
