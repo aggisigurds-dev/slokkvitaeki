@@ -251,7 +251,7 @@ Rannsókn 08.10.2026 fyrir Slökkvitæki ehf. Allar tilvitnanir eru orðréttar 
 
 ## Heimildir
 
-- Byggingarreglugerð 112/2012 (útgáfa í gildi frá 2. sept. 2025): 9.4.12, 9.5.11, 9.1.3 (tafla 9.01), 9.1.4, 9.2.5, 9.6.24, 3.8.2, 1.1.2 – https://island.is/reglugerdir/nr/0112-2012 · PDF: https://files.reglugerd.is/pdf/0112-2012/current
+- Byggingarreglugerð 112/2012 (lesin í útgáfu frá 2. sept. 2025; ný útgáfa tók gildi 1. maí 2026 með sömu greinanúmerum 9.4.12 og 9.5.11, orðalagið er ekki endurlesið): 9.4.12, 9.5.11, 9.1.3 (tafla 9.01), 9.1.4, 9.2.5, 9.6.24, 3.8.2, 1.1.2 – https://island.is/reglugerdir/nr/0112-2012 · PDF: https://files.reglugerd.is/pdf/0112-2012/current
 - HMS leiðbeining 9.4.12 Neyðarlýsing (útg. 1.5, 31.03.2026), m.a. Tafla 1 og Fylgiblað 1 – https://www.byggingarreglugerd.is/leidbeiningar/neydarlysing
 - HMS leiðbeining 9.5.11 Leiðamerkingar á flóttaleiðum – https://www.byggingarreglugerd.is/leidbeiningar/leidamerkingar-a-flottaleidum
 - Reglugerð um eldvarnir og eldvarnareftirlit 723/2017 (síðast breytt 29.10.2024): 3.–6., 10., 11., 19. og 26. gr. – https://island.is/reglugerdir/nr/0723-2017

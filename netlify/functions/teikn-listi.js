@@ -124,7 +124,7 @@ async function mapisTeikningar(landnr, svf, heitinr) {
   if (r.status === 403) r = await spyrja(await mapisSeta(sv.slug, true));
   if (!r.ok) return null;
   const t = (await r.text()).trim();
-  if (!t.startsWith('[')) return [];
+  if (!t.startsWith('[')) return !t || t === 'null' || t === '{}' ? [] : null;   // 24.12.2026: villusíða safnsins er bilun (null), ekki „engar teikningar"
   let rows; try { rows = JSON.parse(t); } catch (_) { return null; }
   return rows.map(teikning).filter(Boolean).sort((a, b) => (a.urelt !== b.urelt ? (a.urelt ? 1 : -1) : (b.dags || '').localeCompare(a.dags || '')));
 }

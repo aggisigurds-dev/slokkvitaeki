@@ -46,7 +46,9 @@ test('tóm aðalslóð í röðinni: fyrsta hæðin gildir', () => {
   const s = les('js/patches/375-teikning-vistun.js'), a = s.indexOf('  function adalslod(row) {');
   const w = {}; vm.createContext(w); vm.runInContext(s.slice(a, s.indexOf('\n  }\n', a) + 5) + '\nthis.f = adalslod;', w);
   assert.equal(w.f({ image_url: null, haedir: [{ image_url: '/a' }, { image_url: '/b' }] }), '/a');
-  assert.equal(w.f({ image_url: '/x', haedir: [{ image_url: '/a' }] }), '/x');
+  // 24.12.2026: hæðin ræður þegar reitirnir stangast á — merkin og skurðurinn tilheyra teikningu hæðarinnar
+  assert.equal(w.f({ image_url: '/x', haedir: [{ image_url: '/a' }] }), '/a');
+  assert.equal(w.f({ image_url: '/x', haedir: [{ image_url: null }] }), '/x');
   assert.equal(w.f({ image_url: null, haedir: null }), null); assert.equal(w.f(null), null);
   assert.doesNotMatch(s.slice(s.indexOf('function beitaAServer')), /url = row\.image_url/);
 });

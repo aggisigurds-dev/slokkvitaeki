@@ -3,7 +3,7 @@
 // endurheimtanleg). Notar appið sjálft (111 upload + AppSettings.save, sama þrönga patch og 111). Aðeins þau skrif út.
 // node skipta_skyrslu.cjs <cid> <ný.pdf> <nafn án ártals> <id gömlu færslunnar>
 const fs = require('fs');
-const { chromium } = require('C:/Users/Slokkvitaeki/luna-bridge/node_modules/playwright');
+const { chromium } = require('../../_playwright.cjs');
 const [CID, SKRA, NAFN, GAMALT] = process.argv.slice(2);
 if (!+CID || !fs.existsSync(SKRA) || !NAFN || /\b20[2-3]\d\b/.test(NAFN) || !GAMALT) { console.error('VILLA: rök'); process.exit(1); }
 (async () => {

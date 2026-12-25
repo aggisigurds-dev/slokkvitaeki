@@ -60,7 +60,7 @@ async function saekjaMedThaki(slod, ms, valkostir) {
   finally { clearTimeout(t); }
 }
 
-export default async (req) => {
+export default async (req, context) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
   const _hlid = await Hlid.vefHlid(req); if (_hlid) return _hlid;
 
@@ -75,7 +75,9 @@ export default async (req) => {
       // Safn sem lokar: spegillinn fyrst, beina leiðin með stuttu þaki (opni safnið aftur nýtist það strax). Hin söfnin:
       // beint eins og áður, ein endurtilraun á snöggri netvillu, og spegillinn sem varaleið.
       const lokar = Spegill.LOKAR_ERLENDUM.has(target.hostname) && target.hostname !== GEYMSLA;
-      let r = lokar ? await Spegill.saekjaSpegil(target.href, 6000) : null, stada = 0, leid = r ? 'spegill' : '';
+      // 24.12.2026: eintakið á Supabase fyrst fyrir ÖLL söfn (vantar það: ~0,1 s og svo beint)
+      const okkar = target.hostname === GEYMSLA;
+      let r = okkar ? null : await Spegill.saekjaSpegil(target.href, 6000), stada = 0, leid = r ? 'spegill' : '';
       for (let tilraun = 0; !r && tilraun < (lokar ? 1 : 2); tilraun++) {
         const t0 = Date.now();
         try {
@@ -88,7 +90,6 @@ export default async (req) => {
         } catch (_) { stada = 0; }
         if (Date.now() - t0 > 3000) break;                 // tímaþakið rann út — engin tími í aðra umferð
       }
-      if (!r && !lokar && target.hostname !== GEYMSLA) { r = await Spegill.saekjaSpegil(target.href, 6000); if (r) leid = 'spegill'; }
       if (!r) {
         const lokad = lokar && (!stada || stada === 403);
         // ekki í speglinum og safnið lokar → í biðröð fyrir vaktina á Skrifstofutölvunni; 451 reynir sjálfkrafa aftur
@@ -99,7 +100,7 @@ export default async (req) => {
       if (lengd > HAMARK) return villa(413, 'Skjalið er stærra en 40 MB');
       const headers = new Headers(cors);
       headers.set('X-Teikn-Leid', leid);   // prof-teikningar.cjs sýnir hvort blaðið kom beint eða úr speglinum
-      headers.set('Content-Type', beinTif ? 'image/tiff' : 'application/pdf');
+      headers.set('Content-Type', beinTif ? 'image/tiff' : 'application/pdf'); headers.set('X-Content-Type-Options', 'nosniff');
       // 19.10.2026 (síðar sama dag): .tif er ekki lengur sjálfkrafa niðurhal — 384/451 afkóða hana í vafranum (UTIF) og
       // birta sem mynd. ?nidurhal=1 gildir áfram fyrir ⬇ Sækja, með nafni skjalsins.
       if (new URL(req.url).searchParams.get('nidurhal')) {
@@ -108,13 +109,32 @@ export default async (req) => {
       }
       if (lengd) headers.set('Content-Length', String(lengd));
       geyma(headers);
-      return new Response(r.body, { status: 200, headers });
+      return new Response(leid === 'beint' && !okkar ? Spegill.geymaMed(r, Spegill.spegilLykill(target.href), context) : r.body, { status: 200, headers });
     } catch (_) { return villa(502, Spegill.villaTexti(target.href, 0), { beint: target.href }); }
   }
   if (target.protocol !== 'https:' || !LEYFDIR.has(target.hostname)) return villa(403, 'Hýsillinn er ekki leyfður');
   // 05.10.2026 (438): skannaðar teikningar (.tif.info) — frumritið er taplaust og skarpara en 6006 px JPEG-ið.
   const tif = /\.tiff?\.info$/i.test(target.pathname);
   if (!tif && !/\.pdf\.info$/i.test(target.pathname)) return villa(415, 'Teikningin er ekki PDF — enginn vigur til að lesa.');
+
+  // Svarið er eins hvort sem það kemur úr geymslunni okkar eða beint úr safninu
+  const svara = (r, leid) => {
+    const lengd = Number(r.headers.get('content-length') || 0);
+    if (lengd > HAMARK) return villa(413, 'Skjalið er stærra en 40 MB');
+    const headers = new Headers(cors);
+    headers.set('X-Teikn-Leid', leid);
+    headers.set('Content-Type', tif ? 'image/tiff' : 'application/pdf'); headers.set('X-Content-Type-Options', 'nosniff');
+    // ?nidurhal=1 (384, „Sækja í fullum gæðum"): vista sem skrá með nafni skjalsins í stað þess að opna í flipa.
+    if (new URL(req.url).searchParams.get('nidurhal')) {
+      const nafn = decodeURIComponent(target.pathname.split('/').pop() || 'teikning.pdf.info').replace(/\.info$/i, '').replace(/[^\w.\-]+/g, '_');
+      headers.set('Content-Disposition', 'attachment; filename="' + nafn + '"');
+    }
+    if (lengd) headers.set('Content-Length', String(lengd));
+    geyma(headers);
+    return new Response(leid === 'beint' ? Spegill.geymaMed(r, Spegill.spegilLykill(target.href), context) : r.body, { status: 200, headers });
+  };
+  const eintak = await Spegill.saekjaSpegil(target.href, 6000);
+  if (eintak) return svara(eintak, 'spegill');
 
   const base = target.protocol + '//' + target.host;
   try {
@@ -139,18 +159,7 @@ export default async (req) => {
       if (r.status === 200) {
         const tegund = r.headers.get('content-type') || '';
         if (/text\/html|json/i.test(tegund)) continue;               // enn í vinnslu
-        const lengd = Number(r.headers.get('content-length') || 0);
-        if (lengd > HAMARK) return villa(413, 'Skjalið er stærra en 40 MB');
-        const headers = new Headers(cors);
-        headers.set('Content-Type', tif ? 'image/tiff' : 'application/pdf');
-        // ?nidurhal=1 (384, „Sækja í fullum gæðum"): vista sem skrá með nafni skjalsins í stað þess að opna í flipa.
-        if (new URL(req.url).searchParams.get('nidurhal')) {
-          const nafn = decodeURIComponent(target.pathname.split('/').pop() || 'teikning.pdf.info').replace(/\.info$/i, '').replace(/[^\w.\-]+/g, '_');
-          headers.set('Content-Disposition', 'attachment; filename="' + nafn + '"');
-        }
-        if (lengd) headers.set('Content-Length', String(lengd));
-        geyma(headers);
-        return new Response(r.body, { status: 200, headers });
+        return svara(r, 'beint');
       }
       if (r.status >= 400 && r.status !== 404) return villa(502, 'Skjalasafnið svaraði ' + r.status);
     }

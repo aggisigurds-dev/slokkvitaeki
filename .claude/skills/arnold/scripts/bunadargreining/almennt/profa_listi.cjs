@@ -1,6 +1,6 @@
 // Prófíll Kvarna (1871) staðbundið (eða lifandi með argv[2]): spjöldin 456 með búnaðarlista + stór sýn. Öll skrif lokuð.
 const path = require('path');
-const { chromium } = require('C:/Users/Slokkvitaeki/luna-bridge/node_modules/playwright');
+const { chromium } = require('../../_playwright.cjs');
 const BASE = process.argv[2] || 'http://localhost:5599';
 (async () => {
   const b = await chromium.launch({ headless: true });

@@ -1,6 +1,6 @@
 // „Teikning greiningarinnar" (474): spjöld teiknuð, stór sýn með lista, prentun með blöðunum — skrif lokuð.
 const path = require('path');
-const { chromium } = require('C:/Users/Slokkvitaeki/luna-bridge/node_modules/playwright');
+const { chromium } = require('../../_playwright.cjs');
 const BASE = process.argv[2] || 'http://localhost:5599';
 (async () => {
   const b = await chromium.launch({ headless: true });

@@ -1,6 +1,6 @@
 // Útlit í 3D á framleiðslu, án skrifa: opna hæð → 3D → Útlit-reitur til? velja parket + veggjalit → vistast í uttekt.utlit3d á borðinu?
 // sviðið endurbyggist án villna? Skjáskot reynt (WebGL í SwiftShader getur tímað út — ekki krafa).
-const { chromium } = require('C:/projects/luna-bridge/node_modules/playwright');
+const { chromium } = require('../_playwright.cjs');
 const path = require('path');
 const BASE = process.env.BASE || 'https://slokkvitaeki.vercel.app';
 const CID = process.env.CID || '532', HAED = process.env.HAED || 'hc532x170aa';

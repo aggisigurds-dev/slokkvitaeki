@@ -77,11 +77,10 @@ export default async (req) => {
       if (!/\.pdf$/i.test(target.pathname)) return svara(415, { villa: 'Ekki PDF' });
       // 02.12.2026: safn sem lokar á erlenda netþjóna (Hafnarfjörður) → spegillinn fyrst; hin söfnin beint, spegill til vara.
       const lokar = Spegill.LOKAR_ERLENDUM.has(target.hostname);
-      let r = lokar ? await Spegill.saekjaSpegil(target.href, 6000) : null, stada = 0;
+      let r = await Spegill.saekjaSpegil(target.href, 6000), stada = 0;   // 24.12.2026: eintakið á Supabase fyrst, öll söfn
       if (!r) {
         try { const b = await saekjaMedThaki(target.href, lokar ? 4000 : 9000, { redirect: 'follow' }); if (b.status === 200) r = b; else stada = b.status; } catch (_) {}
       }
-      if (!r && !lokar) r = await Spegill.saekjaSpegil(target.href, 6000);
       if (!r) {
         const bidrod = lokar && (!stada || stada === 403) ? await Spegill.skraIBidrod(target.href) : false;
         return svara(502, { villa: Spegill.villaTexti(target.href, stada, bidrod), bidrod: bidrod === true });

@@ -2192,7 +2192,7 @@
       '<span class="gr-lz" role="group" aria-label="Aðdráttur"><button type="button" class="ssp-btn" data-gr-lz="-1" title="Minnka (−)" aria-label="Minnka">−</button><span class="gr-lzt">100 %</span>' +
       '<button type="button" class="ssp-btn" data-gr-lz="1" title="Stækka (+) — líka skrunhjól og tvísmellur" aria-label="Stækka">+</button><button type="button" class="ssp-btn" data-gr-lz="0" title="Passa í glugga (0)">Passa</button></span>' +
       '<button type="button" class="ssp-btn" data-gr-lsafn hidden>Vista í safn</button>' +
-      '<a class="ssp-btn" data-gr-ltp hidden target="_blank" rel="noopener">Skoða í TurboPaint</a>' +
+      '<a class="ssp-btn" data-gr-ltp hidden target="_blank" rel="opener">Skoða í TurboPaint</a>' +
       '<a class="ssp-btn" data-gr-lnidurhal hidden title="Sækja TIF-skrána úr kortasjánni með nafni skjalsins">⬇ Sækja TIF</a>' +
       '<button type="button" class="ssp-btn" data-gr-lfsk hidden title="Opnar forskoðun teikninganna (384): þysja, prenta, sækja í fullum gæðum">Forskoðun</button><button type="button" class="ssp-btn" data-gr-loka>Loka</button></div>' +
       '<div class="gr-lb"><span class="gr-lbid">Sæki mynd…</span><img alt="" hidden draggable="false"><span class="gr-lhr" hidden>Hleð skarpri útgáfu…</span></div>' +
@@ -3801,7 +3801,7 @@
   /* ── SMELLIR Í SPJÖLDUNUM ────────────────────────────────────────────────────────────────────────────────── */
   function smellur(e) {
     const tpEl = e.target.closest && e.target.closest('.gr-fsk-tp[data-tp]');
-    if (tpEl) { e.preventDefault(); e.stopPropagation(); window.open(tpEl.getAttribute('data-tp'), '_blank', 'noopener'); return; }
+    if (tpEl) { e.preventDefault(); e.stopPropagation(); if (window.TurboPaintBru) TurboPaintBru.opna(tpEl.getAttribute('data-tp')); else window.open(tpEl.getAttribute('data-tp'), '_blank'); return; }
     const dlEl = e.target.closest && e.target.closest('.gr-fsk-dl[data-nidurhal]');
     if (dlEl) {
       // ⬇ í horni TIF-flísar: skráin sótt um teikn-pdf?nidurhal=1 (sama rót, nafn skjalsins) — opnar ekki skoðarann

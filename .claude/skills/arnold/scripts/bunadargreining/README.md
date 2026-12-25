@@ -3,7 +3,7 @@
 Skrifturnar sem greindu fyrstu staðina 19.10.2026. Aðferðin sjálf er í `../../references/bunadargreining.md`.
 Þær eru **fyrirmyndir**, ekki tilbúið tól: slóðir á skrár og hnit eru fyrir hvern stað. Keyrðu í vinnumöppu
 (scratchpad) með afriti af skjölunum — Python: `C:\Users\Slokkvitaeki\teikning-greining\.venv\Scripts\python.exe -X utf8 -I`,
-Node: Playwright úr `C:/Users/Slokkvitaeki/luna-bridge/node_modules/playwright`. Lyklar lesnir við keyrslu
+Node: Playwright úr luna-bridge (`../_playwright.cjs`; `LUNA_BRIDGE` ræður möppunni). Lyklar lesnir við keyrslu
 (`slokkvitaeki/js/config.js` opinberi lykillinn, `luna-bridge/.env` aðeins fyrir upphleðslu í geymslu) — engir lyklar hér.
 
 **Skrifar á framleiðslu:** `vista_*`, `merkja_texta`, `baeta_*`, `teikningar_greininga`, `skipta_skyrslu`, `vista_vidhengi`.
@@ -12,6 +12,8 @@ Bash-tólinu — skrifaðu skriftu með Write og keyrðu hana.
 
 | Mappa | Skrá | Hvað |
 |---|---|---|
+| `samstilla/` | `bgr_samstilla.cjs` | ber leiðréttingar Agnars á teikningunni (`teikning_bord`) inn í búnaðargreininguna; þurrkeyrsla nema `--skrifa`, tekur afrit fyrst |
+| `gatt-yfirlag/` | `gogn.cjs` → `gera.py` → `hladaupp.cjs` | yfirlagsmyndir greiningarinnar fyrir Þjónustugáttina og prófílinn (ferlið er í `references/taeki-tillogur.md`) |
 | `alfhella-9/` (1871) | `merkja.py` | hnit tákna af 1-bita skönnun (200 dpi) → 6000-díla rammi + merktar myndir |
 | | `vista_bord.cjs` | ný `teikning_bord`-röð: 3 hæðir, skurður, Nýtt-merki (hættir ef röð er til) |
 | | `merkja_texta.cjs` | `audkenni` + `stadur` á merkin (pörun á næsta punkt, skilyrt) |

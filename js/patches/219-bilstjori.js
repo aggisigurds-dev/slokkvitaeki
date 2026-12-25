@@ -1849,7 +1849,11 @@ html.app-krom-zoomed #view-bilstjori .bt .topbar__title ._bs-app{display:none}
     });
     const _teiknBtn = sheet.querySelector('#_bs-teikn-btn');
     if (_teiknBtn) _teiknBtn.addEventListener('click', () => {
-      try { if (window.FloorPlan && typeof FloorPlan.open === 'function') FloorPlan.open(coId); } catch (_) {}
+      // sama leið og prófíllinn: nafn og tækjalisti staðarins fylgja. Áður opnaðist hún nafnlaus með engum tækjum.
+      try {
+        if (window.Companies && typeof Companies.opnaTeikningu === 'function') Companies.opnaTeikningu(+coId);
+        else if (window.FloorPlan && typeof FloorPlan.open === 'function') FloorPlan.open(coId, c.nafn, []);
+      } catch (_) {}
     });
     // Sækja síðustu ársskýrslur & reikninga (collapsed sjálfgefið, opnast í nýjum flipa við smell)
     (async () => {
@@ -2353,6 +2357,17 @@ html.app-krom-zoomed #view-bilstjori .bt .topbar__title ._bs-app{display:none}
     if (_backGuard) return; _backGuard = true;
     window.addEventListener('popstate', () => {
       if (!document.body.classList.contains('bs-active')) return;   // ekki í Bílstjóra
+      // 24.12.2026: teikningin liggur OFAN á spjaldinu. Bakk lokaði spjaldinu undir henni og teikningin stóð eftir. Eitt skref í einu: valmynd → 3D → gluggi.
+      const tg = document.getElementById('modal-floorplan');
+      if (tg && tg.classList.contains('open')) {
+        const vm = document.getElementById('fp-valmynd'), hb = document.getElementById('hb557'), d3 = document.getElementById('fp-3d');
+        if (vm) vm.remove();
+        else if (hb) { const lk = hb.querySelector('[data-a="loka"]') || hb.querySelector('[data-a="haetta"]'); if (lk) lk.click(); else hb.remove(); }
+        else if (d3) { const x = d3.querySelector('#fp-3d-x'); if (x) x.click(); else d3.remove(); }
+        else { try { window.closeFP(); } catch (_) { tg.classList.remove('open'); } }
+        armBack();
+        return;
+      }
       const sheet = document.querySelector('._bs-sheet.in');
       if (sheet) {
         sheet.style.transform = '';   // endurvekja transition fyrir út-rennsli

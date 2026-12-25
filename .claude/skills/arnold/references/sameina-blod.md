@@ -8,7 +8,7 @@ sem EINA hæð.
 
 ## Hvenær á þetta við — og hvenær ekki
 
-1. **Fyrst**: leitaðu að heilu blaði í skjalasafninu (`teikn-listi`, sjá „Að finna teikningar“ í SKILL.md). Oft er til
+1. **Fyrst**: leitaðu að heilu blaði í skjalasafninu (`teikn-listi`, sjá `../verkferli/finna-teikningar.md`). Oft er til
    eldri eða nýrri umsókn þar sem öll hæðin er á einu blaði — þá þarf ekkert að sauma. Á Krókhálsi 9 voru ALLAR
    grunnmyndir 2007–2023 klofnar, svo saumurinn var eina leiðin.
 2. Saumurinn virkar vel þegar hlutarnir eru **teiknaðir úr sama vigur-PDF** (sama CAD-skjal, sami kvarði): þá er munurinn
@@ -52,7 +52,7 @@ Allt keyrt staðbundið í Python 3 (cv2, numpy, Pillow — allt til á vélinni
 7. **Eyða hlutunum** (eftir að allt er flutt) og setja nýju hæðirnar í röðina Kjallari → 1. hæð → 2. hæð → Lóð;
    `markers`/`image_url` raðarinnar spegla fyrstu hæð.
 8. **Sannreyna án skrifa**: opna `/kjarni/turbopaint?uttekt=<félag>&haed=<id>` með Playwright og hlera öll
-   Supabase-skrif (sjá „Prófunaraðferð“ í SKILL.md); skjáskot. TurboPaint þarf hýsilinn `osfdzskyvisifcwyjkuk.supabase.co`
+   Supabase-skrif (sjá `../verkferli/prof-an-skrifa.md`); skjáskot. TurboPaint þarf hýsilinn `osfdzskyvisifcwyjkuk.supabase.co`
    á leyfilista `/api/turbopaint/fetch-plan` (kjarni PR #294, 09.11.2026) — fyrir hann hafnaði TurboPaint slíkri hæð
    með „Hýsillinn … er ekki á leyfilistanum“ þótt Teikning-glugginn sýndi hana.
 

@@ -206,7 +206,16 @@
     const takkar = t.takkar || [['Hætta við', null], [t.ok, 'ok', 'ok']];
     return gluggi({ titill: t.titill, html: t.html, takkar }).then(async v => {
       if (!v) return null;
-      if (v === 'vista') { try { if (window.TeiknMerking && TeiknMerking.vistaAdThjoni) TeiknMerking.vistaAdThjoni(); } catch (_) {} await new Promise(r => setTimeout(r, 1800)); }
+      if (v === 'vista') {
+        // beðið eftir vistuninni sjálfri, ekki föstum 1,8 sek — á hægu neti sótti „Sækja“ annars yfir óvistuðu breytingarnar
+        const cid = FP() && FP().companyId; let r = null;
+        try { if (window.TeiknMerking && TeiknMerking.vistaAdThjoni) TeiknMerking.vistaAdThjoni(); } catch (_) {}
+        try { r = window.TeiknVistun && TeiknVistun.lokid ? await TeiknVistun.lokid(cid) : await new Promise(k => setTimeout(k, 1800)); } catch (e) { r = { error: e }; }
+        if ((r && r.error) || (window.TeiknVistun && TeiknVistun.ovistad && TeiknVistun.ovistad(cid))) {
+          try { if (window.Modal && Modal.toast) Modal.toast('Náði ekki að vista þínar breytingar — ekkert var sótt. Reyndu aftur.', 'error'); } catch (_) {}
+          return null;
+        }
+      }
       if (t.afrit) await taka(k, t.titill.split(' —')[0]);
       return v;
     });

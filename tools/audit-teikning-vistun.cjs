@@ -88,11 +88,14 @@ if (sam) {
 }
 
 // Enginn skrifar framhjá skrifa(): eina upsert-kallið á töfluna í 375 er inni í skrifa(), og 433 / 383 nota það.
-krefst(s375, /if \(f && Array\.isArray\(f\.haedir\) && f\.haedir\.length && \(!s \|\| timi\(f\.updated_at\) !== s\.t\)\) \{\s+(?:einkvaemAudkenni\(f\.haedir\);\s+)?row\.haedir = sameinaVidFerska\(row\.haedir, f\.haedir, s\);/, '375: skrifa() verður að lesa röðina ferska og sameina þegar einhver annar hefur skrifað síðan þessi vafri sá hana');
+krefst(s375, /if \(!s \|\| timi\(f\.updated_at\) !== s\.t\) \{\s+row\.haedir = sameinaVidFerska\(minar, ferskar, s\);/, '375: skrifa() verður að lesa röðina ferska og sameina þegar einhver annar hefur skrifað síðan þessi vafri sá hana');
+krefst(s375, /if \(!r \|\| r\.error\) return \{ error:/, '375: bregðist lesturinn á undan má EKKERT skrifa (24.12.2026: öll röðin fór blint yfir)');
+krefst(s375, /u\.eq\('updated_at', f\.updated_at\)/, '375: skrifin verða að vera skilyrt á updated_at — annars tapast það sem önnur vél skrifar á milli');
 krefst(s375, /skrifa\(cid, row\)\.then\(function \(r\) \{/, '375: Vista (serverUpsert) verður að fara um skrifa()');
-krefst(s375, /sja\(cid, row\.updated_at, row\.haedir\);\s+var plan = FloorPlan\.plans\[cid\]/, '375: sókn raðarinnar verður að skrá hvað þessi vafri sá (sja) — annars er ekkert til að bera saman við');
-krefst(s375, /if \(sameinad\) uppfaeraRitil\(cid, row\);/, '375: eftir sameinuð skrif verður ritillinn að fá niðurstöðuna — annars byggja næstu skrif á úreltu minni og skrifa yfir');
-if ((s375.match(/\.upsert\(/g) || []).length !== 1) villur.push('375: aðeins EITT upsert-kall má vera í skránni (inni í skrifa) — fann ' + (s375.match(/\.upsert\(/g) || []).length);
+krefst(s375, /b = medRitli\(cid, row, grunnur\)[\s\S]{0,700}sja\(cid, row\.updated_at, row\.haedir\);/, '375: sókn raðarinnar verður að halda merkjum sem voru snert hér og skrá hvað þessi vafri sá (sja)');
+krefst(s375, /if \(sameinad\) uppfaeraRitil\(cid, row, s\);/, '375: eftir sameinuð skrif verður ritillinn að fá niðurstöðuna — annars byggja næstu skrif á úreltu minni og skrifa yfir');
+if (/\.upsert\(/.test(s375)) villur.push('375: ekkert upsert — það skrifar yfir röðina óháð því hver breytti henni á milli');
+// hegðunin sjálf (tvö tæki, samband dettur út, lestur bregst) er prófuð í test/teikning-vistun.test.cjs
 krefst(s433, /window\.TeiknVistun && TeiknVistun\.skrifa\s+\? TeiknVistun\.skrifa\(cid, row\)/, '433: færsla merkis verður að vistast um TeiknVistun.skrifa (sameinað við ferska röð)');
 krefst(s383, /window\.TeiknVistun && TeiknVistun\.skrifa\s+\? await TeiknVistun\.skrifa\(cid, rodin\)/, '383: „Opna í TurboPaint" verður að vista um TeiknVistun.skrifa');
 krefst(s383, /TeiknVistun\.sja\(cid, uppf, nyjar\)/, '383: sjálfvistun stillinga verður að láta 375 vita að þessi vafri skrifaði röðina (sja) — annars sameinar næsta merkjavistun að óþörfu');

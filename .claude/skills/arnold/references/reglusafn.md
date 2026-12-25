@@ -65,7 +65,7 @@ Síðast yfirfarið 11.11.2026 (eldhúsháfar bætt við; 10.11 ársskoðun anna
 ## 5. Forgangsröð heimilda þegar þær stangast á
 
 1. **Samþykkt brunahönnun / byggingarlýsing hússins** — hún er forsenda byggingarleyfisins (723/2017, 3. gr.) og gengur framar almennri reglu. Ef hún segir hvar búnaður á að vera, ræður hún. Sjá `byggingargogn.md`.
-2. **Teikningin sjálf** (brunaskýrslublað, SLT/BRSL-tákn, EI-merkingar) — sjá SKILL.md „Lestu táknmál teikningarinnar".
+2. **Teikningin sjálf** (brunaskýrslublað, SLT/BRSL-tákn, EI-merkingar) — sjá „Lestu táknmál teikningarinnar" í `../verkferli/miro-yfirlogn.md`.
 3. **Byggingarreglugerð 112/2012 + leiðbeiningar HMS** — lágmarkskrafan.
 4. **165.BR1** — reikniaðferð fyrir slökkvitæki.
 5. **Staðlar** — útfærsla.

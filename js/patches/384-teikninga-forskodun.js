@@ -591,7 +591,8 @@
     }
     const q = ['plan=' + encodeURIComponent(plan)];
     if (S.coId) q.push('uttekt=' + encodeURIComponent(S.coId));
-    window.open(TURBOPAINT + '?' + q.join('&'), '_blank', 'noopener');
+    // 24.12.2026: TurboPaint sækir nafn og tæki staðarins í þennan flipa (566) — noopener sleit á milli
+    if (window.TurboPaintBru) TurboPaintBru.opna(TURBOPAINT + '?' + q.join('&')); else window.open(TURBOPAINT + '?' + q.join('&'), '_blank');
   }
   function saekjaFrumrit() {
     const d = S.valin; if (!d) return;
