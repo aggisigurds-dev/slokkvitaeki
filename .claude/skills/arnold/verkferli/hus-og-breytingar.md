@@ -103,6 +103,16 @@ Agnar 25.12.2026: „endurmeta hvort við náum 5 hurðum eða lækkum í 4 … 
 - **Settu slökkvitæki og slöngukefli á grunnmyndina** (`references/bunadur.md`). Í L-laga rými þarf kefli í hvorn arm.
 - **Veggur sem er ekki EI-merktur og er inni í einu skráðu rými telst ekki vera þar.** Reiknaðu hann sem nýjan þar til hann sést á staðnum.
 
+### 10c. Berist uppkast frá öðrum: mældu það áður en þú teiknar
+- **Skáhorft yfirlit úr teikniforriti er samsíða vörpun.** Finndu tvo vigra á myndinni, eitt súlubil eftir framhliðinni og dýpt hússins
+  inn, og leystu hvern punkt í (súlubil, dýpt). Þá færðu breidd hurða, stað lyfta og stærð herbergja í metrum. Beri breidd rýmis saman
+  við súlubilið er kvarðinn réttur.
+- **Haltu hugmyndinni, lagaðu það sem gengur ekki upp** og segðu hverju var breytt og hvers vegna. Gáðu fyrst að þessu:
+  lokar nýtt herbergi leiðinni að rýminu á bak við? Stendur sófi fyrir dyrum? Hverfa gönguhurðir þegar innkeyrsluhurð breikkar?
+- **Breið hurð (6 m) í 6,9 m súlubili rúmar tvo bíla hlið við hlið** með um 1,3 m á milli og 0,3 m að karmi. Notaðu skæralyftur þar;
+  tvær tveggja pósta lyftur fylla bilið pósta á milli. Athugaðu að akrein hvers bíls liggi innan opsins. Færri en breiðari hurðir losa
+  bil fyrir lager, en öll opin eru ný og burðarvirkishönnuður þarf að meta stífingu.
+
 ### 11. Settu borðið upp
 Skrifaðu húsið sem verklýsingu í metrum (snið: `scripts/hus-og-breytingar/daemi.cjs`) og keyrðu:
 

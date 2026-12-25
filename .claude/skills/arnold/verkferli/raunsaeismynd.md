@@ -48,6 +48,10 @@ Agnar 25.12.2026 um þessa aðferð: „þetta hefur aldrei nokkurntímann gengi
 - **Afgreiðsla að götunni** (`mott` með `framan: true`): framhliðin er útveggur hússins, glerveggur að verkstæðinu og starfsmannadyr
   aftast. `hlid_fra` er y-gildið þar sem kaffistofan við hliðina endar, svo tveir glerveggir lendi ekki saman.
 
+- **Afgreiðsla með merkisvegg** (`mott` með `utlit: "V1"`): rauður veggur með merki, vörusýning, hvítt borð með ljósri eik, rauðir sófar,
+  glerveggur og glerhurð að verkstæðinu og dekk til sýnis í glugganum. Myndavélar sem reyndust vel: frá innganginum að borðinu, úr
+  borðinu út um glervegginn, og að sófahorninu.
+
 ### Reitir í `innrett.json` fyrir þetta
 
 | Reitur | Hvað |
@@ -62,6 +66,9 @@ Agnar 25.12.2026 um þessa aðferð: „þetta hefur aldrei nokkurntímann gengi
 | `kassar` | `[efni, x0, y0, z0, x1, y1, z1]`: salerni, plata undir 2. hæð. Stjarna aftan við efnið = ekki á yfirlitsmynd |
 | `loftljos` | `[x, y, z]`: ljós undir plötu 2. hæðar |
 | `ledurstolar` | fjöldi svartra leðurstóla í afgreiðslu |
+| `raudrond` | rauð rönd neðst á framhlið og svartir karmar í inngangi |
+| `["kaffistofa_speglud", x0, y0, x1, y1]` | kaffistofa vestan við hurðirnar, setið snýr í austur |
+| `gluggar` með `inn: true` og `dyr` breiðari en 1,4 m | tvöföld glerhurð |
 | `thakopY` í `myndir` | hve langt inn þakið er opnað á yfirlitsmynd |
 
 ## Gildrur

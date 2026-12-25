@@ -4,12 +4,12 @@
 import math
 
 
-def ledur(bpy):
-    m = bpy.data.materials.new('svart leður'); m.use_nodes = True; nt = m.node_tree; N, L = nt.nodes, nt.links; p = N['Principled BSDF']
+def ledur(bpy, rgb=(.012, .0115, .011)):
+    m = bpy.data.materials.new('leður'); m.use_nodes = True; nt = m.node_tree; N, L = nt.nodes, nt.links; p = N['Principled BSDF']
     tc = N.new('ShaderNodeTexCoord')
     hr = N.new('ShaderNodeTexNoise'); hr.inputs['Scale'].default_value = 7; hr.inputs['Detail'].default_value = 5; L.new(tc.outputs['Object'], hr.inputs['Vector'])      # slitið leður glansar misjafnt
     rp = N.new('ShaderNodeMapRange'); rp.inputs[3].default_value = .30; rp.inputs[4].default_value = .50; L.new(hr.outputs[0], rp.inputs[0]); L.new(rp.outputs[0], p.inputs['Roughness'])
-    p.inputs['Base Color'].default_value = (.012, .0115, .011, 1); p.inputs['Specular IOR Level'].default_value = .55
+    p.inputs['Base Color'].default_value = (*rgb, 1); p.inputs['Specular IOR Level'].default_value = .55
     vo = N.new('ShaderNodeTexVoronoi'); vo.feature = 'DISTANCE_TO_EDGE'; vo.inputs['Scale'].default_value = 260; L.new(tc.outputs['Object'], vo.inputs['Vector'])            # leðurkorn
     kr = N.new('ShaderNodeTexNoise'); kr.inputs['Scale'].default_value = 11; kr.inputs['Detail'].default_value = 3; kr.inputs['Distortion'].default_value = 1.4; L.new(tc.outputs['Object'], kr.inputs['Vector'])   # mjúkar krumpur
     b1 = N.new('ShaderNodeBump'); b1.inputs['Strength'].default_value = .35; b1.inputs['Distance'].default_value = .012; L.new(kr.outputs[0], b1.inputs['Height'])
@@ -17,9 +17,11 @@ def ledur(bpy):
     return m
 
 
-def ledurstoll(bpy, nafn='ledurstoll'):
+def ledurstoll(bpy, nafn='ledurstoll', saeti=1, rgb=(.012, .0115, .011), br=.474):
+    """saeti > 1 gefur sófa; br = breidd hvers sætis. Heildarbreidd = saeti × br + 0,346 m."""
     from mathutils import Matrix, Vector
-    L = ledur(bpy); K = bpy.data.materials.new('króm'); K.use_nodes = True; q = K.node_tree.nodes['Principled BSDF']; q.inputs['Base Color'].default_value = (.62, .63, .64, 1); q.inputs['Metallic'].default_value = 1; q.inputs['Roughness'].default_value = .16
+    hb = saeti * br / 2 - .237
+    L = ledur(bpy, rgb); K = bpy.data.materials.new('króm'); K.use_nodes = True; q = K.node_tree.nodes['Principled BSDF']; q.inputs['Base Color'].default_value = (.62, .63, .64, 1); q.inputs['Metallic'].default_value = 1; q.inputs['Roughness'].default_value = .16
     S = bpy.data.collections.new(nafn)
 
     def pudi(n, midja, mal, r, bolga=(0, 0, 0), halli=0., saumur=None):
@@ -53,12 +55,14 @@ def ledurstoll(bpy, nafn='ledurstoll'):
                 for z_, o in zip(sp.points, Q): z_.co = (*o, 1)
                 S.objects.link(bpy.data.objects.new(n + 'saumur', cu))
 
-    pudi('grind', (0, .02, .195), (.80, .74, .19), .025)
-    for s in (-1, 1): pudi('armur', (s * .325, -.005, .335), (.17, .79, .50), .055, (.010, .006, .014), 0, 'x')
-    pudi('bak', (0, .315, .43), (.56, .17, .70), .06, (0, .012, .014), math.radians(-5), 'y')
-    pudi('seta', (0, -.075, .385), (.474, .62, .17), .05, (.004, .012, .030), math.radians(2), 'z')
-    pudi('bakpudi', (0, .175, .60), (.468, .16, .37), .06, (.004, .035, .010), math.radians(-13), 'y')
-    for x in (-.33, .33):
+    pudi('grind', (0, .02, .195), (.80 + 2 * hb, .74, .19), .025)
+    for s in (-1, 1): pudi('armur', (s * (.325 + hb), -.005, .335), (.17, .79, .50), .055, (.010, .006, .014), 0, 'x')
+    pudi('bak', (0, .315, .43), (.56 + 2 * hb, .17, .70), .06, (0, .012, .014), math.radians(-5), 'y')
+    for i in range(saeti):
+        x = (i - (saeti - 1) / 2) * br
+        pudi('seta', (x, -.075, .385), (br, .62, .17), .05, (.004, .012, .030), math.radians(2), 'z')
+        pudi('bakpudi', (x, .175, .60), (br - .006, .16, .37), .06, (.004, .035, .010), math.radians(-13), 'y')
+    for x in (-.33 - hb, .33 + hb):
         for y in (-.31, .33):
             me = bpy.data.meshes.new('fotur'); R, H = .02, .1; n = 24; V = [(x + R * math.cos(2 * math.pi * i / n), y + R * math.sin(2 * math.pi * i / n), z) for z in (0, H) for i in range(n)]
             me.from_pydata(V, [], [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)] + [tuple(range(n))[::-1]]); me.polygons.foreach_set('use_smooth', [True] * n + [False]); me.materials.append(K); S.objects.link(bpy.data.objects.new('fotur', me))
