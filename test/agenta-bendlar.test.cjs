@@ -42,3 +42,23 @@ test('lestrarleiðin er GET með innskráningu og ber engan lykil', () => {
   const js = /-e '([\s\S]*?)' "/.exec(blokk)[1];
   assert.doesNotThrow(() => new Function('process', 'require', 'fetch', js));
 });
+
+test('lýsing og kveikjuorð koma af aðalgrein origin þótt aðaleintakið sé á eldri grein', (t) => {
+  const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), { execFileSync } = require('node:child_process');
+  const { nyjastar, lesa } = require('../tools/agenta-bendlar.cjs');
+  const rot = fs.mkdtempSync(path.join(os.tmpdir(), 'bendlar-')), dir = path.join(rot, '.claude', 'agents');
+  t.after(() => fs.rmSync(rot, { recursive: true, force: true }));
+  const git = (...x) => execFileSync('git', ['-C', rot, '-c', 'user.name=p', '-c', 'user.email=p@p', '-c', 'core.autocrlf=false', ...x], { stdio: ['ignore', 'pipe', 'ignore'] });
+  const skrifa = (n, d) => fs.writeFileSync(path.join(dir, n), `---\nname: ${n.slice(0, -3)}\ndescription: ${d}\ntools: Read\n---\ntexti þ\n`);
+  fs.mkdirSync(dir, { recursive: true }); git('init', '-q');
+  skrifa('a.md', 'ný lýsing: milliloft'); skrifa('b.md', 'óbreytt'); git('add', '-A'); git('commit', '-qm', 'nýtt');
+  git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+  skrifa('a.md', 'gömul lýsing'); skrifa('c.md', 'aðeins á diski');
+  const n = nyjastar(rot, 'origin/main', ['a.md', 'b.md', 'c.md']);
+  assert.match(lesa(path.join(dir, 'a.md'), n.get('a.md')).fm, /ný lýsing: milliloft/);
+  assert.match(lesa(path.join(dir, 'b.md'), n.get('b.md')).fm, /óbreytt/);
+  assert.equal(n.has('c.md'), false, 'skrá sem er ekki á greininni kemur af diskinum');
+  assert.match(lesa(path.join(dir, 'c.md'), n.get('c.md')).fm, /aðeins á diski/);
+  assert.equal(nyjastar(rot, null, ['a.md']).size, 0);
+  assert.equal(nyjastar(rot, 'origin/ekki-til', ['a.md']).size, 0);
+});

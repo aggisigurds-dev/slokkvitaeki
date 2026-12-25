@@ -44,8 +44,28 @@ function adalrot() {
   return her;
 }
 
-function lesa(skra) {
-  const txt = fs.readFileSync(skra, 'utf8').replace(/^﻿/, '').replace(/\r\n/g, '\n');
+// Nýjasta útgáfa agentaskránna á aðalgrein origin, allar í einu kalli. Aðaleintakið á disknum er oft á annarri grein, og
+// kveikjuorð sem agent fékk náðu þess vegna ekki í bendilinn (mælt 25.12.2026). Án git eða greinar: autt, diskurinn ræður.
+function nyjastar(rot, grein, skrar) {
+  const ut = new Map();
+  if (!grein || !skrar.length) return ut;
+  try {
+    const b = execFileSync('git', ['-C', rot, 'cat-file', '--batch'],
+      { input: skrar.map((f) => `${grein}:.claude/agents/${f}`).join('\n') + '\n', stdio: ['pipe', 'pipe', 'ignore'], maxBuffer: 64 << 20 });
+    let i = 0;
+    for (const f of skrar) {
+      const lok = b.indexOf(10, i), haus = b.toString('utf8', i, lok).split(' ');
+      i = lok + 1;
+      if (haus[1] !== 'blob') continue; // „… missing“: skráin er ekki á greininni
+      ut.set(f, b.toString('utf8', i, i + Number(haus[2])));
+      i += Number(haus[2]) + 1;
+    }
+  } catch (_) { return new Map(); }
+  return ut;
+}
+
+function lesa(skra, texti) {
+  const txt = (texti ?? fs.readFileSync(skra, 'utf8')).replace(/^﻿/, '').replace(/\r\n/g, '\n');
   const m = /^---\n([\s\S]*?)\n---\n?/.exec(txt);
   if (!m) return null;
   const nafn = (/^name:\s*["']?([A-Za-z0-9_-]+)["']?\s*$/m.exec(m[1]) || [])[1];
@@ -60,9 +80,11 @@ function heimaskrar() {
     const dir = path.join(r, '.claude', 'agents');
     if (!fs.existsSync(dir)) continue;
     const grein = adalgrein(r);
-    for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.md')).sort()) {
+    const skrar = fs.readdirSync(dir).filter((x) => x.endsWith('.md')).sort();
+    const nytt = nyjastar(r, grein, skrar);
+    for (const f of skrar) {
       const skra = path.resolve(dir, f);
-      const a = lesa(skra);
+      const a = lesa(skra, nytt.get(f));
       if (!a || a.afrit) continue;
       if (!agentar.has(a.nafn)) agentar.set(a.nafn, { fm: a.fm, heim: [] });
       agentar.get(a.nafn).heim.push({ repo: path.basename(path.resolve(r)), skra, rot: path.resolve(r), grein, innan: '.claude/agents/' + f });
