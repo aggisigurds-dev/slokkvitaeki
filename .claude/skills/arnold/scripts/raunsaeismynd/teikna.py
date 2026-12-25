@@ -71,10 +71,10 @@ def limtre(n, sula=False):
 E = dict(
     golf=aferd('golf', 'concrete_floor_worn_001', 5., (.30, .31, .32), .55, (-.12, .62), .06, (.35, 1.)), steypa=aferd('steypa', 'concrete_wall_008', 2.7, (.46, .46, .45), .3),
     klaedning=barujarn('klæðning', (.50, .51, .52)), thak=aferd('thak', 'box_profile_metal_sheet', 2., (.20, .22, .24), .8, (.2, .7), .5, (.1, 1.)),
-    loft=aferd('loft', 'box_profile_metal_sheet', 2., (.78, .79, .79), .85, (.2, .7), .35, (0., 1.)), malbik=aferd('malbik', 'clean_asphalt', 3.2, (.150, .143, .134), .30, (.3, .7), .6, (.5, 1.15)),
+    loft=aferd('loft', 'box_profile_metal_sheet', 2., (.78, .79, .79), .85, (.2, .7), .35, (0., 1.)), malbik=aferd('malbik', 'clean_asphalt', 3.2, (.150, .143, .134), .30, (.3, .7), .6, (.5, 1.15)) if SNID else aferd('malbik', 'asphalt_02', 4.2, (.175, .165, .152), .35, (.25, .75), .8, (.45, 1.25)),
     parket=aferd('parket', 'laminate_floor_02', 1.7, None, 0, (0, .8), .05), eikarplata=aferd('eik', 'wood_table_001', 1.5), krossvidur=aferd('krossvidur', 'plywood', 1.2, (.72, .66, .56), .35),
     limtre=limtre('limtré'), sula=limtre('súla', True), veggur=veggmalning('veggur', (.105, .125, .15), (.74, .745, .74), (.85, .42, .02)), hvitt=litur('hvítt', (.78, .78, .76), .6), dokkt=litur('dökkt', (.02, .022, .025), .4), stal=litur('stál', (.35, .36, .37), .35, .9),
-    galv=litur('galv', (.55, .56, .57), .42, .85), gult=litur('gult', (.80, .45, .02), .45), gler=litur('gler', (.93, .97, .96), .02, 0, 1.), rautt=litur('rauð súla', (.42, .012, .022), .4, 0, 0, 0, 1, .3), hvitmalm=litur('þakrönd', (.72, .73, .73), .45, .1), grahurd=litur('grá hurð', (.10, .115, .13), .5, .2), lyfturautt=litur('lyfturautt', (.50, .02, .015), .38, .1, 0, 0, 1, .4), gumm=litur('gúmmí', (.02, .02, .02), .8), eldrautt=litur('ei90', (.55, .015, .012), .5), hurdblatt=litur('brunahurð', (.12, .16, .20), .45),
+    galv=litur('galv', (.55, .56, .57), .42, .85), gult=litur('gult', (.80, .45, .02), .45), gler=litur('gler', (.93, .97, .96), .02, 0, 1.), rautt=litur('rauð súla', (.42, .012, .022), .4, 0, 0, 0, 1, .3), hvitmalm=litur('þakrönd', (.72, .73, .73), .45, .1), skiltarautt=litur('skiltarautt', (.50, .010, .022), .38, 0, 0, .06, 1, .3), talnablatt=litur('talnablátt', (.022, .035, .17), .45), skjablatt=litur('skjár', (.10, .32, .75), .3, 0, 0, 1.6), grahurd=litur('grá hurð', (.10, .115, .13), .5, .2), lyfturautt=litur('lyfturautt', (.50, .02, .015), .38, .1, 0, 0, 1, .4), gumm=litur('gúmmí', (.02, .02, .02), .8), eldrautt=litur('ei90', (.55, .015, .012), .5), hurdblatt=litur('brunahurð', (.12, .16, .20), .45),
     glaerplata=litur('glær plata', (.05, .45, .40), .6, 0, 0, 0, .06), ljos=litur('ljós', (1, .97, .92), .5, 0, 0, INN.get('ljosstyrkur', 14)), dagsljos=litur('dagsljós', (.86, .93, 1), .5, 0, 0, 5.), afgangur=litur('annað rými', (.50, .50, .49), .8), stafir=litur('stafir', (.95, .95, .93), .4, 0, 0, .8), kolgratt=litur('kolgrátt', (.055, .065, .075), .55))
 
 # ---------------------------------------------------------------- rúmfræði: allt sama efnis fer í eitt net
@@ -92,7 +92,7 @@ hus = next(h for h in HUS if h['t'] == 'hus'); X0, Y0, X1, Y1 = hus['r']; YM = (
 def thakh(y): return ZV + (ZM - ZV) * (1 - abs(y - YM) / (YM - Y0))          # neðri brún þakklæðningar
 def bitih(y):
     y = min(y, Y1 - y); s = BI['sula']; return BI['vidVegg'] + (s['haed'] - BI['vidVegg']) * y / s['fra'] if y < s['fra'] else s['haed'] + (BI['iMaeni'] - s['haed']) * (y - s['fra']) / (YM - s['fra'])
-holf = next(h for h in HUS if h['t'] == 'holf')['p']; hurdir = [h for h in HUS if h['t'] == 'hurd']; loft = [h for h in HUS if h['t'] == 'milliloft']; veggir = [h for h in HUS if h['t'] == 'veggur']
+holf = next(h for h in HUS if h['t'] == 'holf')['p']; SLEPPA = set(INN.get('sleppa_hurdum', [])); hurdir = [h for h in HUS if h['t'] == 'hurd' and round((h['l'][0] + h['l'][2]) / 2, 1) not in SLEPPA]; loft = [h for h in HUS if h['t'] == 'milliloft']; veggir = [h for h in HUS if h['t'] == 'veggur']
 def inni(x, y):
     r = False
     for (ax, ay), (bx, by) in zip(holf, holf[1:] + holf[:1]):
@@ -118,6 +118,8 @@ def suðurveggur(x0, x1, z1):
     z1 = min(z1, SK) if SNID and x1 <= XA + .1 else z1
     kassi('steypa', x0, -.24, 0, x1, 0, min(SK, z1))
     if z1 > SK: kassi('klaedning', x0, -.26, SK, x1, -.08, z1); kassi('veggur', x0, -.08, SK, x1, 0, z1)
+def ljosflotur(x, y, z, b, l, w, lit=(1, .95, .88)):
+    d = bpy.data.lights.new('l', 'AREA'); d.shape = 'RECTANGLE'; d.size = b; d.size_y = l; d.energy = w; d.color = lit; o = bpy.data.objects.new('l', d); o.location = (x, y, z); SC.collection.objects.link(o); o.visible_camera = False; return o
 def gluggi(x0, x1, zt, dyr):
     """Eining við hlið hurðar eins og á húsinu: gluggar ofan við 2,1 m, gönguhurð og plata neðan."""
     for y0, y1, e in ((-.2, -.12, 'hvitmalm'),):
@@ -126,17 +128,35 @@ def gluggi(x0, x1, zt, dyr):
         for i in range(nz + 1): z = 2.1 + (zt - 2.1) * i / nz; kassi(e, x0, y0, z - .04, x1, y1, z + .04)
     if zt > 2.3: kassi('gler', x0 + .05, -.165, 2.14, x1 - .05, -.155, zt - .04)
     d0, d1 = dyr; kassi('grahurd' if zt > 3.2 else 'hvitmalm', x0, -.185, .02, x1, -.135, 2.06); kassi('hvitmalm', d0, -.215, .02, d1, -.18, 2.06); kassi('stal', d1 - .14, -.27, 1.0, d1 - .04, -.21, 1.03)
-x = X0 - .1; op = [(h['l'][0], h['l'][2], h, None) for h in suður] + ([] if SNID else [(g['x'][0], g['x'][1], dict(h=g['h']), g['dyr']) for g in INN.get('gluggar', [])])
+def veggrudur(x0, x1, z0, z1):
+    """Gluggi með syllu í suðurvegg."""
+    suðurveggur(x0, x1, z0)
+    kassi('klaedning', x0, -.26, z1, x1, -.08, ZV); kassi('veggur', x0, -.08, z1, x1, 0, ZV); kassi('gler', x0 + .04, -.165, z0 + .04, x1 - .04, -.155, z1 - .04)
+    for q in (x0 + .03, x1 - .03): kassi('hvitmalm', q - .04, -.27, z0, q + .04, .01, z1)
+    for z in (z0 + .03, z1 - .03): kassi('hvitmalm', x0, -.27, z - .04, x1, .01, z + .04)
+def inngangur(x0, x1, zt, dyr):
+    d0, d1 = dyr; P = sorted([x0 + .04, d0, d1, x1 - .04] + [x0 + (d0 - x0) / 2] + [d1 + (x1 - d1) / 2])
+    for q in P: kassi('hvitmalm', q - .04, -.22, 0, q + .04, -.12, zt)
+    for z in (.06, 2.18, zt - .04): kassi('hvitmalm', x0, -.22, z - .05, d0 if z < 1 else x1, -.12, z + .05)
+    kassi('hvitmalm', d1, -.22, .01, x1, -.12, .11); kassi('gler', x0 + .06, -.172, .1, d0 - .03, -.164, zt - .06); kassi('gler', d1 + .03, -.172, .1, x1 - .06, -.164, zt - .06); kassi('gler', d0, -.172, 2.22, d1, -.164, zt - .06)
+    for q in (d0 + .08, d1 - .08): kassi('talnablatt', q - .05, -.20, .03, q + .05, -.14, 2.12)
+    kassi('talnablatt', d0 + .05, -.20, .03, d1 - .05, -.14, .22); kassi('talnablatt', d0 + .05, -.20, 2.02, d1 - .05, -.14, 2.12); kassi('gler', d0 + .1, -.174, .2, d1 - .1, -.166, 2.04); kassi('stal', d1 - .2, -.26, .9, d1 - .17, -.23, 1.5)
+x = X0 - .1; op = [(h['l'][0], h['l'][2], h, None) for h in suður] + ([(g['x'][0], g['x'][1], dict(h=SK, inn='snid'), g['dyr']) for g in INN.get('gluggar', []) if g.get('inn')] if SNID else [(g['x'][0], g['x'][1], dict(h=g['h'], inn=g.get('inn'), sylla=g.get('sylla')), g.get('dyr')) for g in INN.get('gluggar', [])])
 for a_, b_, h, dyr in sorted(op, key=lambda q: q[0]):
     if a_ - x > .02: suðurveggur(x, a_, ZV)
     x = b_
+    if h.get('inn') == 'snid':                                                 # inngangurinn á yfirlitsmyndinni: lágt gler með opi
+        for q0, q1 in ((a_, dyr[0]), (dyr[1], b_)): kassi('gler', q0, -.17, .05, q1, -.16, SK); kassi('hvitmalm', q0, -.2, SK, q1, -.12, SK + .06); kassi('hvitmalm', q0, -.2, 0, q1, -.12, .08)
+        for q in (a_, *dyr, b_): kassi('hvitmalm', q - .05, -.24, 0, q + .05, -.06, SK + .06)
+        continue
+    if h.get('sylla'): veggrudur(a_, b_, h['sylla'], h['h']); continue
     if dyr:
-        gluggi(a_, b_, h['h'], dyr); kassi('klaedning', a_, -.26, h['h'], b_, -.08, ZV); kassi('veggur', a_, -.08, h['h'], b_, 0, ZV); continue
+        (inngangur if h.get('inn') else gluggi)(a_, b_, h['h'], dyr); kassi('klaedning', a_, -.26, h['h'], b_, -.08, ZV); kassi('veggur', a_, -.08, h['h'], b_, 0, ZV); continue
     if not SNID: kassi('klaedning', a_, -.26, h['h'], b_, -.08, ZV); kassi('veggur', a_, -.08, h['h'], b_, 0, ZV)
     for q in (a_, b_): kassi('galv', q - .06, -.29, 0, q + .06, .02, h['h'] + .06)
     kassi('galv', a_ - .06, -.29, h['h'], b_ + .06, .02, h['h'] + .12)
 suðurveggur(x, XA + .1, ZV); suðurveggur(XA + .1, X1 + .2, ZV)
-# rauðu súlurnar á hverjum ás, hvít þakrönd og flóðljós yfir hurðum
+# rauðu súlurnar á hverjum ás, hvít þakrönd og flóðljós yfir hurðum — eins og húsið er í dag (ja.is og Google, 2024)
 for i in range(int((X1 - X0) / BIL) + 2):
     q = min(i * BIL, X1 + .05)
     if SNID and q <= XA + .2: continue
@@ -145,7 +165,7 @@ xr = XA + .1 if SNID else X0 - .5; kassi('hvitmalm', xr, -.62, ZV - .42, X1 + .5
 if not SNID:
     for a_, b_ in ((-.41, YM), (YM, Y1 + .4)): P = [(X0 - .5, a_), (X0 - .3, a_), (X0 - .3, b_), (X0 - .5, b_)]; z = [thakh(max(q[1], 0) if q[1] < YM else min(q[1], Y1)) for q in P]; strendingur('hvitmalm', P, [q - .42 for q in z], [q + TH + .06 for q in z])
     for v_, w_ in ((-.16, .02),): kassi('rautt', X0 - .24, v_, SK * .85, X0 - .1, w_ + .1, ZV - .35)
-    for h in suður: q = (h['l'][0] + h['l'][2]) / 2; z = max(h['h'] + .45, 4.75); kassi('dokkt', q - .14, -.62, z, q + .14, -.44, z + .2); kassi('dokkt', q - .02, -.46, z + .08, q + .02, -.26, z + .12)
+    for h in suður: q = (h['l'][0] + h['l'][2]) / 2 + 1.35; z = max(h['h'] + .45, 4.75); kassi('dokkt', q - .14, -.62, z, q + .14, -.44, z + .2); kassi('dokkt', q - .02, -.46, z + .08, q + .02, -.26, z + .12)
 def gafl(x0, x1, y0, y1, z0=0., z1=None):
     for a_, b_ in ((y0, min(y1, YM)), (max(y0, YM), y1)):
         if b_ - a_ < .02: continue
@@ -242,6 +262,52 @@ def skaeralyfta(x, y, h, bill=None, snua=0):
         biti('stal', (cx, y - .55, .14), (cx, y + .25, .12 + dz * .62), .07, .07)
     kassi('lyfturautt', x - 1.75, y - 1.3, 0, x - 1.4, y - 1.0, 1.15); kassi('dokkt', x - 1.72, y - 1.315, .8, x - 1.43, y - 1.3, 1.1)
     if bill: setja(bill, x, y, h - BILAR[bill], snua)
+def stafir(texti, x, y, z, haed=None, breidd=None, snua=0, efni='talnablatt', dypt=.05, letur='ariblk.ttf', lina='CENTER'):
+    """Upphleyptir stafir á vegg; z er neðri brún stafanna, framhlið snýr í −y við snúning 0. Skilar hástafahæð."""
+    t = bpy.data.curves.new('stafir', 'FONT'); t.body = texti; t.font = bpy.data.fonts.load('C:/Windows/Fonts/' + letur, check_existing=True); t.align_x = lina; t.materials.append(E[efni]); o = bpy.data.objects.new('stafir', t); SC.collection.objects.link(o)
+    bpy.context.view_layer.update(); k = breidd / o.dimensions.x if breidd else haed / .716; t.size = k; t.extrude = dypt / 2; t.bevel_depth = min(.006, .01 * k)
+    r = math.radians(snua); o.location = (x + math.sin(r) * dypt / 2, y - math.cos(r) * dypt / 2, z); o.rotation_euler = (math.pi / 2, 0, r); return k * .716
+def raudskilti(x, y, z, b, snua=0, dypt=.12):
+    """Tvær jafnbreiðar línur: nafnið stórt og starfsemin undir; z er miðja skiltisins."""
+    a, u = INN['skilti_texti']; hu = .36 * b / 5.6; bil = .16 * b / 5.6; ha = .90 * b / 5.6; z0 = z - (ha + hu + bil) / 2
+    h2 = stafir(u, x, y, z0, breidd=b, snua=snua, efni='skiltarautt', dypt=dypt * .7); stafir(a, x, y, z0 + h2 + bil, breidd=b, snua=snua, efni='skiltarautt', dypt=dypt)
+def hjolastilling(x, y, bill=None, h=.30):
+    """Hjólastilling: akstursbrautir á fjórum súlum, rampar að sunnan, myndavélabiti og skápur að norðan. Bíllinn snýr nefi í norður."""
+    L, V_ = 2.75, .82
+    for v in (-1, 1):
+        cx = x + v * V_; kassi('lyfturautt', cx - .31, y - L, h - .13, cx + .31, y + L, h); kassi('dokkt', cx - .27, y - L + .05, h, cx + .27, y + L - .05, h + .006); kassi('stal', cx - .24, y + 1.05, h + .004, cx + .24, y + 1.55, h + .022); kassi('stal', cx - .26, y - 1.75, h + .004, cx + .26, y - .75, h + .018)
+        strendingur('lyfturautt', [(cx - .31, y - L - 1.25), (cx + .31, y - L - 1.25), (cx + .31, y - L), (cx - .31, y - L)], [0, 0, h - .13, h - .13], [.015, .015, h, h]); kassi('lyfturautt', cx - .31, y + L - .04, h, cx + .31, y + L, h + .14)
+        for w in (-1, 1): sx = x + v * 1.52; sy = y + w * (L - .35); kassi('lyfturautt', sx - .09, sy - .11, 0, sx + .09, sy + .11, 1.95); kassi('dokkt', sx - .17, sy - .2, 0, sx + .17, sy + .2, .02)
+    for w in (-1, 1): sy = y + w * (L - .35); kassi('lyfturautt', x - 1.45, sy - .08, h - .2, x + 1.45, sy + .08, h - .05)
+    yb = y + L + 1.75; kassi('dokkt', x - .16, yb - .1, 0, x + .16, yb + .12, 2.35); kassi('lyfturautt', x - 1.45, yb - .2, 1.95, x + 1.45, yb - .06, 2.12)
+    for v in (-1, 1): q = x + v * 1.28; kassi('dokkt', q - .17, yb - .33, 1.88, q + .17, yb - .08, 2.19); kassi('skjablatt', q - .07, yb - .336, 1.99, q + .07, yb - .33, 2.08)
+    kx = x + 2.15; kassi('lyfturautt', kx - .38, yb - .35, .08, kx + .38, yb + .2, 1.02); kassi('dokkt', kx - .40, yb - .38, 1.02, kx + .40, yb + .22, 1.06); kassi('dokkt', kx - .36, yb - .02, 1.18, kx + .36, yb + .03, 1.62); kassi('skjablatt', kx - .335, yb - .026, 1.205, kx + .335, yb - .02, 1.595); kassi('dokkt', kx - .04, yb, 1.05, kx + .04, yb + .06, 1.2)
+    if bill:
+        setja(bill, x, y + .05, h + .01, 180)
+        for w in (-1.36, 1.38):                                                # mæliplötur á hjólunum
+            for v in (-1, 1): q = x + v * 1.06; kassi('dokkt', q - .02, y + w - .13, h + .22, q + .02, y + w + .13, h + .50); kassi('hvitmalm', q + v * .021 - .002, y + w - .1, h + .25, q + v * .021 + .002, y + w + .1, h + .47)
+def kaffistofa(x0, y0, x1, y1, h=2.5):
+    """Lítil kaffistofa við suðurvegg: gler í vestur (hurðirnar) og austur (inngangurinn), dyr og vaskur að norðan."""
+    t = .1; kassi('parket', x0, y0, 0, x1, y1, .012)
+    for vx, br in ((x0, .9), (x1 - t, 1.08)):                                  # hálfveggir með gleri ofan á
+        kassi('hvitt', vx, y0, 0, vx + t, y1, br); kassi('dokkt', vx - .01, y0, br, vx + t + .01, y1, br + .04); kassi('dokkt', vx, y0, h - .16, vx + t, y1, h - .06)
+        kassi('gler', vx + .046, y0 + .03, br + .04, vx + .054, y1 - .03, h - .16)
+        for q in (y0 + .03, (y0 + y1) / 2, y1 - .05): kassi('dokkt', vx + .01, q - .03, br, vx + t - .01, q + .03, h - .1)
+    d0, d1 = x0 + t + .04, x0 + t + .94                                        # norðurveggur með glerhurð
+    kassi('hvitt', d1, y1 - t, 0, x1, y1, h - .06); kassi('hvitt', x0, y1 - t, 2.12, d1, y1, h - .06)
+    for q in (d0, d1): kassi('dokkt', q - .04, y1 - t - .01, 0, q + .04, y1 + .01, 2.12)
+    kassi('dokkt', d0, y1 - t - .01, 2.06, d1, y1 + .01, 2.14); kassi('gler', d0 + .04, y1 - .055, .05, d1 - .04, y1 - .045, 2.06); kassi('stal', d1 - .16, y1 - .02, .95, d1 - .12, y1 + .05, 1.35)
+    if not SNID: kassi('hvitt', x0 - .03, y0, h - .06, x1 + .03, y1 + .03, h)
+    kassi('eikarplata', x0 + t, y0 + .25, 1.0, x0 + t + .42, y1 - 1.1, 1.04)   # borðplata við glerið, setið snýr að hurðunum
+    for q in (y0 + .6, y1 - 1.45): kassi('dokkt', x0 + t, q - .02, .82, x0 + t + .36, q + .02, 1.0)
+    for i in range(3): setja('vinnukollur', x0 + t + .72, y0 + .62 + i * .68, 0, 30 * i, 1.32)
+    ex = x1 - t; ey0, ey1 = y1 - t - 1.9, y1 - t                               # eldhúsinnrétting með vaski
+    kassi('hvitt', ex - .52, ey0, .1, ex, ey1, .88); kassi('dokkt', ex - .48, ey0, 0, ex, ey1, .1); kassi('eikarplata', ex - .55, ey0 - .02, .88, ex, ey1, .92)
+    for i in range(3): kassi('dokkt', ex - .525, ey0 + .63 * i + .625, .1, ex - .519, ey0 + .63 * i + .635, .88)
+    kassi('stal', ex - .44, ey0 + .72, .921, ex - .1, ey0 + 1.16, .926); kassi('dokkt', ex - .41, ey0 + .75, .925, ex - .13, ey0 + 1.13, .928); kassi('stal', ex - .09, ey0 + .92, .92, ex - .06, ey0 + .95, 1.16); kassi('stal', ex - .24, ey0 + .92, 1.13, ex - .06, ey0 + .95, 1.16)
+    setja('kaffivel', ex - .28, ey0 + .32, .92, -90)
+    if not SNID: kassi('ljos', (x0 + x1) / 2 - .3, y0 + 1.2, h - .07, (x0 + x1) / 2 + .3, y0 + 1.8, h - .062)
+    ljosflotur((x0 + x1) / 2, y0 + 1.5, h - .09, .6, .6, INN.get('ljos_kaffi', 16))
 SKILTI = bpy.data.images.load(V + '/skilti.png') if os.path.exists(V + '/skilti.png') else None
 def skilti(x, y, z, b, snua=0, ljos=.0, thykkt=.16, bak=True):
     """Skiltakassi; (x, y) er veggflöturinn, framhlið snýr í −y við snúning 0."""
@@ -252,9 +318,11 @@ def skilti(x, y, z, b, snua=0, ljos=.0, thykkt=.16, bak=True):
     me = bpy.data.meshes.new('flotur'); me.from_pydata([(-b / 2, -thykkt - .004, -h / 2), (b / 2, -thykkt - .004, -h / 2), (b / 2, -thykkt - .004, h / 2), (-b / 2, -thykkt - .004, h / 2)], [], [(0, 1, 2, 3)]); u = me.uv_layers.new()
     for i, q in enumerate(((0, 0), (1, 0), (1, 1), (0, 1))): u.data[i].uv = q
     me.materials.append(m); o = bpy.data.objects.new('flotur', me); o.matrix_world = M; SC.collection.objects.link(o)
-if SKILTI:
-    for q in INN.get('skilti', []):
-        if not (SNID and q[2] > SK): skilti(*q)
+for q in INN.get('skilti', []):
+    if SNID and q[2] > SK: continue
+    raudskilti(*q) if INN.get('skilti_texti') else skilti(*q)
+if not SNID:
+    for t_, x_, z_, h_ in INN.get('veggtexti', []): stafir(t_, x_, -.285, z_, haed=h_, dypt=.03)
 LEAF = ('.01', '.02', '.03', '.04', '.05', '.06')
 afbrigdi('hurdarkarmur', 'bilhurd', lambda n: not n.startswith(tuple('bilhurd' + q for q in LEAF)))
 afbrigdi('hurdarblad', 'bilhurd', lambda n: n.startswith(tuple('bilhurd' + q for q in LEAF)), lambda o: Matrix.Rotation(-math.pi / 2, 4, 'X') @ Matrix.Translation((0, -.49, 0)))
@@ -281,6 +349,8 @@ for r in LISTI:
     if n == 'rod' and i_mott(v[1], v[2], v[3]): continue
     if n == 'lyfta': lyfta(*v)
     elif n == 'skaeralyfta': skaeralyfta(*v)
+    elif n == 'hjolastilling': hjolastilling(*v)
+    elif n == 'kaffistofa': kaffistofa(*v)
     elif n == 'stafli': stafli(*v)
     elif n == 'rod': (m_, x, y, z, snua, fj, dx, dy) = v; [setja(m_, x + i * dx, y + i * dy, z, snua) for i in range(fj)]
     elif n == 'hjolavegg': (x, y, z, fj, dx) = v; [setja('felga', x + i * dx, y, z, 0, 1.15) for i in range(fj)]
@@ -293,7 +363,7 @@ for x0, x1, y, z in INN.get('handrid', []):
 def mottaka(x0, y0, x1, y1, zl):
     W, D = x1 - x0, y1 - y0; djup = D > 5; kassi('parket', x0, y0, 0, x1, y1, .012)
     if not (SNID and A.mott == 'A'): kassi('hvitt', x0, y0, zl - .03, x1, y1, zl - .005)
-    kassi('hvitt', x0 - .02, y0, 0, x0 + .03, y1, zl); kassi('hvitt', x1 - .03, y0, 0, x1 + .05, y1, zl); kassi('kolgratt', x0, y1 - .06, 0, x1, y1, zl); kassi('eikarplata', x0, y1 - .075, .92, x1, y1 - .06, 1.02)
+    kassi('hvitt', x0 - .02, y0, 0, x0 + .03, y1, zl); kassi('hvitt', x1 - .03, y0, 0, x1 + .05, y1, zl); kassi('hvitt' if INN.get('skilti_texti') else 'kolgratt', x0, y1 - .06, 0, x1, y1, zl); kassi('eikarplata', x0, y1 - .075, .92, x1, y1 - .06, 1.02)
     dyr = (x0 + W * .60, x0 + W * .60 + 1.25); P = [x0, x0 + W * .2, x0 + W * .4, *dyr, x1]                                        # glerveggur með dyraopi
     for i, p in enumerate(P):
         kassi('dokkt', p - .03, y0 - .04, 0, p + .03, y0 + .04, zl)
@@ -307,7 +377,8 @@ def mottaka(x0, y0, x1, y1, zl):
         dx0, dx1 = x1 - 1.5, x1 - .3; kassi('dokkt', dx0 - .07, y1 - .10, 0, dx1 + .07, y1 - .05, 2.17); kassi('hurdblatt', dx0, y1 - .125, .012, dx1, y1 - .09, 2.1); kassi('gler', dx0 + .5, y1 - .13, 1.1, dx1 - .5, y1 - .122, 1.8); kassi('stal', dx0 + .08, y1 - .18, 1.0, dx0 + .22, y1 - .12, 1.03)
     else: setja('drawer_cabinet', x1 - .75, y1 - .33)
     setja('prentari', x1 - 1.95, y1 - .32, .86); kassi('hvitt', x0 + W * .47, y1 - .58, 0, x1 - 1.45, y1 - .06, .84); kassi('dokkt', x0 + W * .47, y1 - .6, .84, x1 - 1.43, y1 - .06, .86); setja('kaffivel', x0 + W * .47 + .38, y1 - .34, .86)
-    if SKILTI: skilti(x0 + 1.75, y1 - .06, 1.85, 2.3 if djup else 1.9, 0, .25, .05)
+    if INN.get('skilti_texti'): raudskilti(x0 + 1.95, y1 - .06, 1.86, 2.9 if djup else 2.2, 0, .05)
+    elif SKILTI: skilti(x0 + 1.75, y1 - .06, 1.85, 2.3 if djup else 1.9, 0, .25, .05)
     if zl > 2.45 or not djup:
         t = bpy.data.curves.new('merki', 'FONT'); t.body = 'AFGREIÐSLA'; t.size = .19; t.extrude = .012; t.space_character = 1.15; t.align_x = 'CENTER'; t.materials.append(E['stafir']); o = bpy.data.objects.new('merki', t); o.location = (x0 + W * .70, y0 - .06, zl + .08); o.rotation_euler = (math.pi / 2, 0, 0); SC.collection.objects.link(o)
     setja('planta_har', x1 - .45, y0 + .5, 0, 30, 1.45)
@@ -321,8 +392,6 @@ def mottaka(x0, y0, x1, y1, zl):
             q = (x0 + W * (i + .5) / 3, y0 + D * (j + .5) / (3 if djup else 1))
             if not (SNID and A.mott == 'A'): kassi('ljos', q[0] - .3, q[1] - .3, zl - .04, q[0] + .3, q[1] + .3, zl - .032)
             ljosflotur(*q, zl - .06, .6, .6, INN.get('ljos_mott', 26))
-def ljosflotur(x, y, z, b, l, w, lit=(1, .95, .88)):
-    d = bpy.data.lights.new('l', 'AREA'); d.shape = 'RECTANGLE'; d.size = b; d.size_y = l; d.energy = w; d.color = lit; o = bpy.data.objects.new('l', d); o.location = (x, y, z); SC.collection.objects.link(o); o.visible_camera = False; return o
 mr = INN['mott'][A.mott]; mottaka(*mr['r'], mr['z'])
 
 # ---------------------------------------------------------------- lýsing

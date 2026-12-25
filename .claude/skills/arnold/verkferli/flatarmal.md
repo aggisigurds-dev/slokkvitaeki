@@ -1,5 +1,16 @@
 # Flatarmál af teikningum
 
+## Skráðir fermetrar á einni mínútu (Reykjavík)
+
+`node .claude/skills/arnold/scripts/fermetrar/fermetrar.mjs "<gata í nefnifalli>" <númer>` les opin gögn Borgarvefsjár og sýnir hvern eignarhluta: m², m³, notkun og byggingarár.
+
+1. Tölurnar eru **brúttó og loft eignarhlutans eru talin með.** Gólfið eitt og sér stendur í skráningartöflunni á teikningunni (dálkur „Botnflötur“).
+2. **Hvaða hluti er hvað?** Notkunin („Iðnaður“, „Verslun“) er vísbending, ekki sönnun. Opnaðu nýjustu samþykktu grunnmynd 1. hæðar (`finna-teikningar.md`, svæðið `stor` er nógu skýrt) og finndu rýmið þar.
+3. Segðu báðar tölurnar: „461 m² á gólfi, 655 m² með loftunum“.
+4. Berðu eigin rúmfræði við skráða tölu. Skeiki meira en 2 % er annað hvort rangt lesið eða annað afmarkað.
+
+Gildra: `curl` í Git Bash skemmir íslenska stafi í breytum og svarið verður tómt án villu. Notaðu tólið eða `fetch` í Node.
+
 ## Mælireglur flatarmáls (fyrir úttektir og skýrslur)
 
 - **Opinberar skráðar stærðir eru ytra mál** (brúttó, með útveggjum).

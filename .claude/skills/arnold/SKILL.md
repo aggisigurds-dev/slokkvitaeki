@@ -59,7 +59,7 @@ Lestu skrána í hægri dálkinum áður en þú svarar. Ein skrá dugar oftast.
 | Finna brunaveggi á teikningu | `../brunaveggir-greining/SKILL.md` |
 | Merkja staðsetningar á Miro-borð | `verkferli/miro-yfirlogn.md` |
 | Leggja til áætlaða þörf tækja | `references/taeki-tillogur.md` |
-| Reikna flatarmál fyrir úttekt | `verkferli/flatarmal.md` |
+| Reikna flatarmál fyrir úttekt, eða „hvað er bilið margir fermetrar?“ (uppflettitól) | `verkferli/flatarmal.md` |
 | Skilja útprentun, herbergiskassa eða létt eintök í síma | `verkferli/glugginn-i-smaatridum.md` |
 | Flokka göt eftir veggjum á Ajour-blöðum | `verkferli/brunaveggir-a-ajour.md` |
 | Vita hvort eitthvað í Teikningu eða TurboPaint hefur verið lagað áður | `references/turbopaint-stada.md` |

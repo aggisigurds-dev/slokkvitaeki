@@ -30,9 +30,32 @@ Mælt 25.12.2026 á heimatölvunni (Intel HD 630, ekkert sérstakt skjákort, 16
 5. **Mátaðu áður en þú teiknar:** lyfta með bíl kemst undir bita; engar lyftur undir millilofti; brunahurðir og gönguleiðir auðar; innréttingin lokar ekki eina ganginum inn í annan hluta rýmisins.
 6. **Drög fyrst:** `--br 760 --sm 12` (~1 mín). Opnaðu hverja mynd og skoðaðu. Eftir hverja breytingu þarf að teikna aftur ALLAR myndir sem hún snertir, ekki bara þá sem þú varst að laga.
 7. **Sendu drögin strax**, svo Agnar geti stýrt áður en lokamyndirnar taka tölvuna.
-8. **Lokamyndir** í bakgrunni, ein í einu: `--br 1920 --sm 56`. Tvær samtímis fylla minnið.
+8. **Lokamyndir** í bakgrunni, ein í einu: `--br 1920 --sm 56` úti, `--br 1600 --sm 48` inni. Tvær samtímis fylla minnið. Komi ábending á meðan: stöðvaðu þær, breyttu og byrjaðu aftur á drögum.
 9. **Merkingar** með `merkja.py` (hnit koma úr `merki` í `innrett.json`), helst á yfirlitsmyndina.
 10. **Svarið:** hvað er mælt og hvað er til skýringar. Vélar, bílar, litir og skilti eru tillaga, ekki búnaður sem á að kaupa.
+
+## Innrétting verkstæðis: það sem reyndist best
+
+Agnar 25.12.2026 um þessa aðferð: „þetta hefur aldrei nokkurntímann gengið svona vel“. Hann stýrði eftir drögum í lágri upplausn, svo hver ábending varð að nýrri mynd á nokkrum mínútum.
+
+- **Skoðaðu gamla staðinn fyrst.** Grunnmynd eldra húsnæðisins sýnir hvernig fyrirtækið vinnur í raun: hvar kaffistofan er, hve margar hurðir, hvar rekkarnir standa. Raðaðu nýja staðnum eins þar sem það gengur, líka númerum hurða.
+- **Hjólastilling út í enda.** Hún þarf langt og ótruflað stæði (brautir 5,5 m, rampar og myndavélar bæði við bílinn og framan við hann, alls um 9 m í líkaninu; staðfestu málin hjá seljanda) og bíllinn stendur þar lengi.
+- **Lager og rekkar við hinn endann,** næst vöruhurðinni.
+- **Kaffistofa sem sér hurðirnar** (Agnar: „ca 6 fm, sem þeir sjá samt ef einhver bíll kemur inn“): við framhliðina, milli síðustu hurðar og inngangs viðskiptavina. Gluggi út á plan, hálfveggur með gleri í átt að hurðunum og borðplata með stólum við glerið. Meðfram framhliðinni er autt belti milli hurða og lyfta, svo sjónlínan helst þótt bílar séu á öllum lyftum. Undir millilofti eða við bakvegg skyggja lyfturnar á.
+- **Sannreyndu sjónlínu með myndavél,** ekki með orðum: settu `fra` í augnhæð í stólnum og teiknaðu.
+- Reglur um húsnæði vinnustaða nr. 581/1995 gilda um kaffistofur. Texti þeirra fannst ekki á vefnum 25.12.2026 (reglugerd.is svarar 404), svo nefndu ekki lágmarksstærð nema þú hafir lesið hana.
+
+### Reitir í `innrett.json` fyrir þetta
+
+| Reitur | Hvað |
+|---|---|
+| `skilti_texti` + `skilti` | Upphleyptir rauðir stafir í tveimur jafnbreiðum línum. Vanti `skilti_texti` er notuð myndin `skilti.png` |
+| `veggtexti` | `[texti, x, z, hæð]` á framhlið: hurðanúmer, AFGREIÐSLA, LAGER |
+| `sleppa_hurdum` | miðja x á hurðum úr `hus.json` sem á ekki að teikna, svo greiningin sjálf haldist óbreytt |
+| `gluggar` með `inn: true` | glerinngangur viðskiptavina, sést líka á yfirlitsmyndinni |
+| `gluggar` með `sylla: 1.0` | gluggi með syllu í vegg |
+| `["hjolastilling", x, y, "bíll"]` | brautir, fjórar súlur, rampar, myndavélabiti og skápur með skjá |
+| `["kaffistofa", x0, y0, x1, y1]` | gler til beggja hliða, dyr og vaskur að norðan |
 
 ## Gildrur
 
