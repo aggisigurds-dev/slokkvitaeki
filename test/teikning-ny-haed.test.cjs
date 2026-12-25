@@ -108,6 +108,13 @@ test('skipt á aðra hæð meðan beðið er: röng hæð færist ekki og sagt e
   assert.deepEqual(t.nofn(), ['Kjallari', '1. hæð', 'Ris']); assert.equal(t.skrif.length, 0); assert.match(t.sagt.join('|'), /⚠ Hæðin „1\. hæð“ færðist ekki/);
 });
 
+test('🗑 áður en röð þjónsins er komin: engu eytt, ekki spurt og sagt er frá; eftir komuna eyðist hæðin', async () => {
+  const t = takkarnir(['Kjallari', '1. hæð', 'Ris'], { rodKemur: null }); let spurt = 0; t.w.confirm = () => { spurt++; return true; };
+  t.smella('eyda'); assert.equal(spurt, 0); assert.deepEqual(t.nofn(), ['Kjallari', '1. hæð', 'Ris']); assert.match(t.sagt.join('|'), /⚠ „1\. hæð“ var ekki eytt/);
+  t.w.kemur(); t.smella('eyda'); await t.kyrrt();
+  assert.equal(spurt, 1); assert.deepEqual(t.skrif.map((r) => r.haedir.map((h) => h.nafn)), [['Kjallari', 'Ris']]);
+});
+
 /* ── blað úr forskoðuninni (384) ── */
 for (const seint of [0, 20]) test('„Nota í úttekt" setur blaðið á NÝJA hæð þegar sú virka á teikningu, aldrei ofan á hana' + (seint ? ' — þjónninn svarar seint' : ''), async () => {
   const plan = { imageUrl: seint ? undefined : 'gamla', markers: [{ unitId: 1 }] }, rod = []; let smellir = 0; const timar = [];

@@ -4787,6 +4787,8 @@
           setjaHeiti(window.prompt('Heiti hæðar', virkHaed().nafn || ''));
         } else if (a === 'eyda') {
           const h = virkHaed();
+          // hæð sem var eytt áður en röð þjónsins kom birtist aftur þegjandi (hæðunum er þá skipt út). Eyðing bíður ekki; hún er stöðvuð og sagt frá því.
+          if (hs.length > 1 && !thjonninnA()) { segja('⚠ „' + h.nafn + '“ var ekki eytt, teikningin er enn að berast frá þjóninum. Reyndu aftur eftir augnablik.'); return; }
           if (hs.length < 2 || !window.confirm('Eyða „' + h.nafn + '" með ' + plan().markers.length + ' staðsetningum? Hún hverfur strax hjá öllum.')) return;
           hs.splice(G.virk, 1); plan().markers = []; G.rymi = { x: 0, y: 0 };
           const i = Math.max(0, G.virk - 1); G.virk = -1; virkja(i, true);
