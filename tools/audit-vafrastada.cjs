@@ -37,6 +37,8 @@ const BANN = [
 // ── 2. Grunnlína — LEYFÐIR vafra-lyklar per repó (talning frá 06.09.2026, nafnalisti frá 24.12.2026) ────────
 //    Bættu aðeins við með rökstuðningi hér. Lykill sem hverfur er alltaf í lagi. Færslurnar næst á eftir eru saga
 //    talningarinnar („ls 91 -> 92"); hver lykill sem þær rökstyðja er á listanum.
+// 25.12.2026: slokkvitaeki ls 113 -> 114. Nýi lykillinn er `netlaust_endurhlod` (sw.js, sessionStorage): tímasetningar síðustu
+// sjálfvirku endurhleðslna á netleysissíðunni, svo hún lendi aldrei í lykkju. Lifir í einum flipa í tvær mínútur, engin staða gagna.
 // 18.09.2026: brunaholf ui 49 -> 50. Nýi lykillinn er `drive_leit_val` úr
 // Drive-leitarflipanum (556cdea). Hann geymir { folder: <valin mappa> } — hvaða
 // möppu notandinn valdi síðast, þ.e. stilling ÞESSA vafra. Möppulistinn sjálfur
