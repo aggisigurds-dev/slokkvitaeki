@@ -12,6 +12,7 @@
  *  5. Táknstærð á síma minnkuð sjálfkrafa í 46% (stillanleg − / + í símarammanum
  *     án þess að breyta 52 px skjáborðsstærð á þjóni) í bæði 2D og Vinnumynd, og
  *     „Nýtt · …" textamiðar birtast aðeins í miklum aðdrætti eða þegar tæki er valið.
+ *  6. „▾ Fela tæki / ▴ Sýna tæki" í fætinum fellir listann undir teikningunni í Tækjum og Merkjum (25.12.2026, samsvarar PR 1150).
  * ========================================================================== */
 (() => {
   'use strict';
@@ -116,6 +117,16 @@
       '#modal-floorplan.fp-simi.t442-h-skoda > .modal-ft{display:none!important}',
       '#fp-s564-veggir{display:none!important}',
       '#modal-floorplan.fp-simi.t442-h-teikn #fp-s564-veggir{display:inline-flex!important;align-items:center;min-height:44px;margin-right:auto;color:#fff!important;background:#10233a!important;border-color:#455977!important}',
+      // „Fela tæki“ (25.12.2026): listinn undir teikningunni víkur og hún fær plássið. Valda merkið heldur sínum tökkum (Snúa / Fjarlægja).
+      // Hvor hamur á sinn klasa svo rétt staða sjáist um leið og skipt er um ham, ekki við næsta púls.
+      '#fp-s564-listi{display:none!important}',
+      '#modal-floorplan.fp-simi:is(.t442-h-taeki,.t442-h-merki) #fp-s564-listi{display:inline-flex!important;align-items:center;justify-content:center;flex:none;min-height:44px;min-width:104px;margin-right:12px;white-space:nowrap;color:#fff!important;background:#10233a!important;border-color:#455977!important}',
+      '#modal-floorplan.fp-simi:is(.t442-h-taeki.fp-s564-f-taeki,.t442-h-merki.fp-s564-f-merki) #fp-s564-listi{background:#075daf!important;border-color:#5b9bdc!important}',
+      // takkar valins merkis leggjast YFIR neðsta hluta svæðisins: væru þeir í röðinni minnkaði það og myndin hoppaði þegar tæki er valið (mælt 61–109 px)
+      '#modal-floorplan.fp-simi:is(.t442-h-taeki.fp-s564-f-taeki,.t442-h-merki.fp-s564-f-merki) .modal-bd{position:relative!important}',
+      '#modal-floorplan.fp-simi:is(.t442-h-taeki.fp-s564-f-taeki,.t442-h-merki.fp-s564-f-merki) #fp-panel{position:absolute!important;left:12px!important;right:12px!important;bottom:12px!important;z-index:26!important;padding:0!important;border:0!important;background:transparent!important}',
+      '#modal-floorplan.fp-simi:is(.t442-h-taeki.fp-s564-f-taeki,.t442-h-merki.fp-s564-f-merki) #fp-panel #fp-merki-adgerd{margin:0!important;box-shadow:0 -4px 18px rgba(16,39,68,.28)!important}',
+      '#modal-floorplan.fp-simi:is(.t442-h-taeki.fp-s564-f-taeki,.t442-h-merki.fp-s564-f-merki) #fp-panel>*:not(#fp-merki-adgerd){display:none!important}',
       '#modal-floorplan.fp-simi > .modal-ft{padding:6px 10px!important;background:#0e121a!important;border-top:1px solid rgba(255,255,255,.12)!important}',
       '#modal-floorplan.fp-simi #fp-info{display:none!important}',
       '#modal-floorplan.fp-simi #fp-panel{max-height:36dvh!important;overflow-y:auto!important;background:var(--fp-v3-workspace,#dbe8f4)!important}',
@@ -167,7 +178,7 @@
       '#modal-floorplan.fp-simi #fp-vm-urelt{left:8px!important;right:8px!important;transform:none!important;max-width:none!important;justify-content:space-between!important}',
       // Staða vistunar við hliðina á Vista
       '#fp-s564-stada{flex:none;align-self:center!important;margin-right:14px;font:600 12.5px ' + SANS + ';color:#dbe8f4;white-space:nowrap}#fp-s564-stada._g{color:#a7e8c3}#fp-s564-stada._v{color:#ffd27a}',
-      '#modal-floorplan.fp-simi #fp-s564-stada{margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis}',
+      '#modal-floorplan.fp-simi #fp-s564-stada{flex:0 1 auto;margin-right:auto;min-width:0;overflow:hidden;text-overflow:ellipsis}',
       '#modal-floorplan:not(.fp-simi) #fp-tl-sia .tl-fl{flex-wrap:wrap!important;overflow:visible!important}'
     ].join('\n');
     (document.head || document.documentElement).appendChild(st);
@@ -303,7 +314,7 @@
     const f = m.querySelector(':scope > .modal-ft'), F = window.FloorPlan, TV = window.TeiknVistun;
     if (!f || !F || !F.companyId || !TV || !TV.stada) return;
     let e = f.querySelector('#fp-s564-stada');
-    if (!e) { e = document.createElement('span'); e.id = 'fp-s564-stada'; e.setAttribute('role', 'status'); f.insertBefore(e, f.querySelector(':scope > button:not(#fp-s564-veggir)')); }
+    if (!e) { e = document.createElement('span'); e.id = 'fp-s564-stada'; e.setAttribute('role', 'status'); f.insertBefore(e, f.querySelector(':scope > button:not(#fp-s564-veggir):not(#fp-s564-listi)')); }
     const s = TV.stada(F.companyId);
     let skipt = []; try { skipt = window.TeiknBord && TeiknBord.ovistadarHaedir ? TeiknBord.ovistadarHaedir().skipt : []; } catch (_) {}
     let t = 'Tækin vistast sjálfkrafa', k = '';
@@ -320,6 +331,32 @@
     if (r.classList.contains('fp-tolva-opid') !== a) r.classList.toggle('fp-tolva-opid', a);
   }
 
+  // LISTINN UNDIR TEIKNINGUNNI (25.12.2026): Tæki og Merki opnast með listann sýnilegan eins og áður; takkinn fellir hann og
+  // valið gildir í þeim ham þar til glugganum er lokað. Skoða og Verkfæri hafa engan lista og því engan takka.
+  const LISTAR = { taeki: 'tæki', merki: 'merki' };
+  function synaListatakka(m) {
+    const f = m.querySelector(':scope > .modal-ft'); if (!f || !m.querySelector('#fp-panel')) return;
+    let b = f.querySelector('#fp-s564-listi');
+    if (!b) {
+      b = document.createElement('button'); b.type = 'button'; b.id = 'fp-s564-listi'; b.className = 'btn btn-outline'; b.setAttribute('aria-controls', 'fp-panel');
+      b.addEventListener('click', () => {
+        const h = b.dataset.ham; if (!h) return;
+        m.classList.toggle('fp-s564-f-' + h); synaListatakka(m);
+        const mala = () => { try { window.dispatchEvent(new Event('resize')); } catch (_) {} };   // teikningin tekur við plássinu strax (sbr. 442)
+        requestAnimationFrame(mala); setTimeout(mala, 300);
+      });
+      f.prepend(b);
+      // 442 skiptir um ham í sama smelli; letrið á takkanum fylgir strax
+      m.addEventListener('click', e => { if (e.target.closest && e.target.closest('#t442-hamir')) setTimeout(() => synaListatakka(m), 0); }, true);
+    }
+    const ham = Object.keys(LISTAR).find(h => m.classList.contains('t442-h-' + h)) || '';
+    if (b.dataset.ham !== ham) b.dataset.ham = ham;
+    if (!ham) return;
+    const falinn = m.classList.contains('fp-s564-f-' + ham), t = (falinn ? '▴ Sýna ' : '▾ Fela ') + LISTAR[ham];
+    if (b.textContent !== t) b.textContent = t;
+    if (b.getAttribute('aria-expanded') !== String(!falinn)) b.setAttribute('aria-expanded', String(!falinn));
+  }
+
   let _wasOpen = false;
   function ensure() {
     injectCss();
@@ -331,6 +368,7 @@
     if (!open) {
       _wasOpen = false; _siurVal = null; _siurK = ''; merkjaTolvu(false);
       if (m.classList.contains('fp-s564-siur')) m.classList.remove('fp-s564-siur');   // remove() skrifar class-eigindið þótt klasann vanti og vekur vaktir
+      for (const h in LISTAR) if (m.classList.contains('fp-s564-f-' + h)) m.classList.remove('fp-s564-f-' + h);
       return;
     }
 
@@ -355,6 +393,7 @@
     enforceReadableHeader(m);
     polishHamButtons(m);
     stillaSnertingu(m);
+    synaListatakka(m);
 
     const footer = m.querySelector(':scope > .modal-ft');
     if (footer && window.TeiknTurboPaint && !footer.querySelector('#fp-s564-veggir')) {

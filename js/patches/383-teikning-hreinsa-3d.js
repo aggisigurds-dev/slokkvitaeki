@@ -5107,6 +5107,23 @@
     const g = zGrunnur();
     if (Math.abs(g.s - Z.s) > 0.002 || Math.abs(g.x - Z.x) > 0.5 || Math.abs(g.y - Z.y) > 0.5) { Z.s = g.s; Z.x = g.x; Z.y = g.y; Z.gs = g.s; zBeita(); }
   }
+  // Svæðið breytir um stærð (listinn undir teikningunni felldur eða sýndur, spjaldið breikkað): ÞYSJUÐ teikning stendur kyrr á
+  // skjánum, sama regla og haldaSyn í 445. Mælt 25.12.2026 í síma: 246 % mynd færðist 222 px þegar listinn var felldur, því striginn
+  // er miðjaður í svæðinu. Keyrt í hverjum ramma á meðan glugginn er opinn, svo leiðréttingin kemur í sama ramma og breytingin.
+  let zFyrri = null;
+  function zHaldaSyn() {
+    const main = fpEl('fp-main'), c = fpEl('fp-canvas'), f = zFyrri;
+    if (!main || !c || c.offsetWidth < 2 || main.offsetWidth < 2) { zFyrri = null; return; }
+    const v = zFyrri = { cw: c.offsetWidth, ox: c.offsetLeft, oy: c.offsetTop, W: main.offsetWidth, H: main.offsetHeight, efst: main.getBoundingClientRect().top / zKv(main),
+      mynd: (FPx() || {}).companyId + ':' + G.virk + ':' + (c.width / c.height).toFixed(2) };
+    if (!f || f.mynd !== v.mynd || (f.cw === v.cw && f.ox === v.ox && f.oy === v.oy && f.W === v.W && f.H === v.H && Math.abs(f.efst - v.efst) < 0.5)) return;
+    if (Z.sjalf) { zFylgjaRymi(); return; }
+    if (Z.s <= Z.gs * 1.02 || document.getElementById('fp-3d')) return;
+    const gs = zGrunnur().s, s = Math.min(12, Z.s * f.cw / v.cw);
+    if (s <= gs * 1.02) { zNullstilla(); return; }
+    const breidd = f.W !== v.W, dx = breidd ? (v.W - f.W) / 2 : 0, dy = breidd ? (v.H - f.H) / 2 : f.efst - v.efst;   // sama breidd: kyrr á skjánum; önnur breidd: miðjan í miðju
+    Z.x += f.ox - v.ox + dx; Z.y += f.oy - v.oy + dy; Z.s = s; Z.gs = gs; zBeita();
+  }
   // Vinnumyndin (445) liggur yfir 2D-striganum: hjól og „fara að merki" eiga þá við hana.
   const vinnumyndSynd = () => !!(window.TeiknVinnumynd && TeiknVinnumynd.synd && TeiknVinnumynd.synd());
   function zFaraAd(imgX, imgY) {
@@ -7375,7 +7392,7 @@
       setTimeout(tikk, 0);
       setTimeout(tikk, 60);
       setTimeout(tikk, 200);
-      const lykkja = () => { const m = document.getElementById('modal-floorplan'); if (!m || !document.body.contains(m) || !modalSynnilegt()) return; try { yfirlag(); } catch (_) {} G.raf = requestAnimationFrame(lykkja); };
+      const lykkja = () => { const m = document.getElementById('modal-floorplan'); if (!m || !document.body.contains(m) || !modalSynnilegt()) return; try { zHaldaSyn(); yfirlag(); } catch (_) {} G.raf = requestAnimationFrame(lykkja); };
       G.raf = requestAnimationFrame(lykkja);
       return r;
     };

@@ -111,6 +111,7 @@
 
 #modal-floorplan #fp-panel #fp-unit-list > div > div:nth-child(2),
 #modal-floorplan #fp-panel .fp-stimpil-lbl,
+#modal-floorplan #fp-panel #fp-merki-adgerd :is(.fp-merki-nafn, .fp-tengja-tomt),
 #modal-floorplan #fp-panel #fp-bunadur > .fp-stimpil-lbl::before {
   color: var(--fp-v3-ink) !important;
 }
