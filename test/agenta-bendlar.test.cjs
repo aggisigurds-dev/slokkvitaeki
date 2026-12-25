@@ -54,11 +54,20 @@ test('lýsing og kveikjuorð koma af aðalgrein origin þótt aðaleintakið sé
   skrifa('a.md', 'ný lýsing: milliloft'); skrifa('b.md', 'óbreytt'); git('add', '-A'); git('commit', '-qm', 'nýtt');
   git('update-ref', 'refs/remotes/origin/main', 'HEAD');
   skrifa('a.md', 'gömul lýsing'); skrifa('c.md', 'aðeins á diski');
-  const n = nyjastar(rot, 'origin/main', ['a.md', 'b.md', 'c.md']);
-  assert.match(lesa(path.join(dir, 'a.md'), n.get('a.md')).fm, /ný lýsing: milliloft/);
-  assert.match(lesa(path.join(dir, 'b.md'), n.get('b.md')).fm, /óbreytt/);
-  assert.equal(n.has('c.md'), false, 'skrá sem er ekki á greininni kemur af diskinum');
-  assert.match(lesa(path.join(dir, 'c.md'), n.get('c.md')).fm, /aðeins á diski/);
-  assert.equal(nyjastar(rot, null, ['a.md']).size, 0);
-  assert.equal(nyjastar(rot, 'origin/ekki-til', ['a.md']).size, 0);
+  const A = '.claude/agents/', n = nyjastar(rot, 'origin/main', [A + 'a.md', A + 'b.md', A + 'c.md']);
+  assert.match(lesa(path.join(dir, 'a.md'), n.get(A + 'a.md')).fm, /ný lýsing: milliloft/);
+  assert.match(lesa(path.join(dir, 'b.md'), n.get(A + 'b.md')).fm, /óbreytt/);
+  assert.equal(n.has(A + 'c.md'), false, 'skrá sem er ekki á greininni kemur af diskinum');
+  assert.match(lesa(path.join(dir, 'c.md'), n.get(A + 'c.md')).fm, /aðeins á diski/);
+  assert.equal(nyjastar(rot, null, [A + 'a.md']).size, 0);
+  assert.equal(nyjastar(rot, 'origin/ekki-til', [A + 'a.md']).size, 0);
+});
+
+test('bendill skipunar ber alla möppu skillarinnar saman við aðalgreinina', () => {
+  const { skipunarbendill } = require('../tools/agenta-bendlar.cjs');
+  const s = { fm: 'name: x\ndescription: p', skra: 'C:\\p\\slokkvitaeki\\.claude\\skills\\x\\SKILL.md', repo: 'slokkvitaeki', rot: 'C:\\p\\slokkvitaeki', grein: 'origin/master', innan: '.claude/skills/x' };
+  const t = skipunarbendill('x', s);
+  assert.match(t, /git -C "C:\/p\/slokkvitaeki" diff --stat origin\/master -- \.claude\/skills\/x`/);
+  assert.match(t, /show origin\/master:\.claude\/skills\/x\/<skrá>/);
+  assert.doesNotMatch(skipunarbendill('x', { ...s, grein: null }), /null|diff --stat/);
 });

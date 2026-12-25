@@ -44,14 +44,14 @@ function adalrot() {
   return her;
 }
 
-// Nýjasta útgáfa agentaskránna á aðalgrein origin, allar í einu kalli. Aðaleintakið á disknum er oft á annarri grein, og
+// Nýjasta útgáfa skránna (slóðir miðaðar við rót repósins) á aðalgrein origin, allar í einu kalli. Aðaleintakið á disknum er oft á annarri grein, og
 // kveikjuorð sem agent fékk náðu þess vegna ekki í bendilinn (mælt 25.12.2026). Án git eða greinar: autt, diskurinn ræður.
 function nyjastar(rot, grein, skrar) {
   const ut = new Map();
   if (!grein || !skrar.length) return ut;
   try {
     const b = execFileSync('git', ['-C', rot, 'cat-file', '--batch'],
-      { input: skrar.map((f) => `${grein}:.claude/agents/${f}`).join('\n') + '\n', stdio: ['pipe', 'pipe', 'ignore'], maxBuffer: 64 << 20 });
+      { input: skrar.map((f) => `${grein}:${f}`).join('\n') + '\n', stdio: ['pipe', 'pipe', 'ignore'], maxBuffer: 64 << 20 });
     let i = 0;
     for (const f of skrar) {
       const lok = b.indexOf(10, i), haus = b.toString('utf8', i, lok).split(' ');
@@ -81,10 +81,10 @@ function heimaskrar() {
     if (!fs.existsSync(dir)) continue;
     const grein = adalgrein(r);
     const skrar = fs.readdirSync(dir).filter((x) => x.endsWith('.md')).sort();
-    const nytt = nyjastar(r, grein, skrar);
+    const nytt = nyjastar(r, grein, skrar.map((f) => '.claude/agents/' + f));
     for (const f of skrar) {
       const skra = path.resolve(dir, f);
-      const a = lesa(skra, nytt.get(f));
+      const a = lesa(skra, nytt.get('.claude/agents/' + f));
       if (!a || a.afrit) continue;
       if (!agentar.has(a.nafn)) agentar.set(a.nafn, { fm: a.fm, heim: [] });
       agentar.get(a.nafn).heim.push({ repo: path.basename(path.resolve(r)), skra, rot: path.resolve(r), grein, innan: '.claude/agents/' + f });
@@ -100,14 +100,28 @@ function skipanir() {
   for (const r of [rot, ...SYSTUR.map((s) => path.join(rot, '..', s))]) {
     const dir = path.join(r, '.claude', 'skills');
     if (!fs.existsSync(dir)) continue;
-    for (const d of fs.readdirSync(dir).sort()) {
+    const grein = adalgrein(r);
+    const til = fs.readdirSync(dir).sort().filter((d) => fs.existsSync(path.join(dir, d, 'SKILL.md')));
+    const nytt = nyjastar(r, grein, til.map((d) => `.claude/skills/${d}/SKILL.md`));
+    for (const d of til) {
       const skra = path.resolve(dir, d, 'SKILL.md');
-      if (!fs.existsSync(skra) || !fs.readFileSync(skra, 'utf8').includes(SKIPUN)) continue;
-      const s = lesa(skra);
-      if (s && !m.has(s.nafn)) m.set(s.nafn, { fm: s.fm, skra, repo: path.basename(path.resolve(r)) });
+      const texti = nytt.get(`.claude/skills/${d}/SKILL.md`) ?? fs.readFileSync(skra, 'utf8');
+      if (!texti.includes(SKIPUN)) continue;
+      const s = lesa(skra, texti);
+      if (s && !m.has(s.nafn)) m.set(s.nafn, { fm: s.fm, skra, repo: path.basename(path.resolve(r)), rot: path.resolve(r), grein, innan: '.claude/skills/' + d });
     }
   }
   return m;
+}
+
+// Sama vörn og hjá agentunum, á allri möppunni: skill vísar oft á verkferli/ og references/ við hliðina á sér.
+function nyjastaSkipun(s) {
+  if (!s.grein) return [];
+  const rot = s.rot.split('\\').join('/');
+  return ['', 'Mappan hér að ofan getur verið á eldri útgáfu. Athugaðu það fyrst; skrárnar sem eru taldar upp lestu þá af aðalgreininni '
+    + '(óvistuð viðbót í möppunni gildir líka):', '',
+  `- \`git -C "${rot}" diff --stat ${s.grein} -- ${s.innan}\``,
+  `- \`MSYS_NO_PATHCONV=1 git -C "${rot}" show ${s.grein}:${s.innan}/<skrá>\``];
 }
 
 function skipunarbendill(nafn, s) {
@@ -120,6 +134,7 @@ function skipunarbendill(nafn, s) {
     'Fyrsta verk, á undan öllu öðru: lestu heimaskrána ALLA með Read-tólinu og fylgdu henni. Verkið er textinn sem fylgdi skipuninni.',
     '',
     `- ${s.skra}`,
+    ...nyjastaSkipun(s),
     '',
     'Slóðir sem heimaskráin nefnir (tools/…, docs/…, netlify/…, ../<önnur skipun>/SKILL.md) eru miðaðar við hana og rót þess repós.',
     'Finnist heimaskráin ekki: segðu það í fyrstu línu svarsins og haltu ekki áfram eftir minni.',
@@ -281,4 +296,4 @@ if (require.main === module) {
   process.exit(!skrifa && (st.vantar.length || st.urelt.length || st.munadarlaust.length) ? 1 : 0);
 }
 
-module.exports = { samstilla, bendill, tolalina, nyjastar, lesa, TENGI };
+module.exports = { samstilla, bendill, skipunarbendill, tolalina, nyjastar, lesa, TENGI };

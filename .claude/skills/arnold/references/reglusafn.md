@@ -38,7 +38,7 @@ Tölurnar eru viðmiðunarreglur. Brunahönnun getur sýnt fram á aðra lausn. 
 | **9.2.5** | Við breytingu eða breytta notkun staðfestir hönnuður að brunavarnir uppfylli reglugerðina |
 | **9.3.1** | Flatarmál er brúttó nema annað sé tekið fram |
 | **9.3.2** | Opinn millipallur telst sjálfstæð hæð sé hann yfir 50 % af hæðinni undir, yfir 200 m² í notkunarflokki 1 eða yfir 100 m² í öðrum flokkum |
-| **9.4.6**, tafla 9.03 | Vatnsúðakerfi í lager- og iðnaðarhúsnæði yfir 2.000 m² |
+| **9.4.6**, tafla 9.03 | Vatnsúðakerfi í lager- og iðnaðarhúsnæði yfir 2.000 m². Taflan segir ekki hvort átt er við húsið allt eða brunahólfið; brunahönnuður sker úr |
 | **9.6.11** | Almennt brunahólf a.m.k. EI 60. Brunahólfandi veggur nær alltaf út að ystu vegg- og þakklæðningu eða í gegnum hana. Rými með mikið brunaálag eru sér hólf |
 | **9.6.11**, tafla 9.06 | Meginbrunahólf, ein til tvær hæðir: EI 90 undir 1.600 MJ/m², EI 120 yfir. Þrjár hæðir eða fleiri: EI 90, EI 120 og EI 180 (undir 800, 800–1.600, yfir 1.600). Með úðakerfi má lækka um einn flokk í brunahönnun |
 | **9.6.12**, tafla 9.07 | Hámarksstærð meginbrunahólfs með reyklosun og brunaviðvörun: 2.000 m² undir 800 MJ/m², 1.000 m² yfir. Með úðakerfi: 10.000 og 5.000 m². Allar hæðir hólfsins teljast saman. Með brunahönnun og áhættugreiningu: ekkert hámark |

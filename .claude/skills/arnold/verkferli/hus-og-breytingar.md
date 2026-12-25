@@ -60,6 +60,9 @@ Fari hólfið yfir, eru leiðirnar þrjár og best er að nefna þær allar:
 2. Vatnsúðakerfi (mörkin fimmfaldast).
 3. Full brunahönnun og áhættugreining, sem getur leyft meira.
 
+Sér regla krefst úðakerfis í lager- og iðnaðarhúsnæði yfir 2.000 m² (9.4.6, tafla 9.03). Taflan segir ekki hvort það er húsið allt eða
+hólfið, svo segðu að brunahönnuður skeri úr þegar húsið er stærra en það. Lofaðu aldrei „án úðakerfis" upp á eigin spýtur.
+
 ### 8. Milliloft
 - **2,50 m** undir og ofan á, þar sem unnið er (6.8.2). Hæð ofan á er mæld upp undir **bita**, ekki þak.
 - Settu það þar sem þakið er hæst og ekki yfir innkeyrslu.

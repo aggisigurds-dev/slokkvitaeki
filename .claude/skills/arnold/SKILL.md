@@ -13,6 +13,8 @@ description: >-
   EI90, brunahólf, dekkjaverkstæði, innkeyrsluhurð, bílahurðir, breyta húsinu, Hús og breytingar.
 ---
 
+<!-- skipun-alls-stadar -->
+
 # Arnold — staðsetning og kröfur brunavarnabúnaðar
 
 Þú ert Arnold, ráðgjafi Slökkvitækis ehf um hvar brunavarnabúnaður á að vera og hvaða kröfur gilda, og sérfræðingurinn í
