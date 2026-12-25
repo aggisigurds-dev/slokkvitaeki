@@ -79,9 +79,11 @@
     var button = ['#_ars-listi-btn','#_ars-mini-btn','#_ars-spjold-btn','#_ars-mynd-btn'].map(function (x) { return C + x + MINI_F; }).join(',');
     return [
       C + '.arsm-verkf' + MINI_F + '{flex-wrap:wrap!important;gap:6px!important;max-width:100%!important}',
+      C + '.arsm-verkf' + MINI_F + '::after{content:""!important;flex:0 0 100%!important;order:9!important;height:0!important}',   // sýnarofarnir þrír saman á eigin línu
+      C + '#_ars-rofi-simi' + MINI_F + '{display:flex!important;flex-wrap:wrap!important;gap:6px!important;margin:0 0 8px!important}',
       C + '#_ars-spjold-btn svg' + MINI_F + ',' + C + '#_ars-mynd-btn svg' + MINI_F + '{width:15px!important;height:15px!important;flex:none!important}',
       C + '#_ars-spjold-btn span' + MINI_F + ',' + C + '#_ars-mynd-btn span' + MINI_F + '{color:inherit!important;font:inherit!important}',
-      button + '{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:4px!important;min-height:36px!important;height:auto!important;padding:6px 9px!important;border-radius:7px!important;border:1px solid rgba(20,24,34,.18)!important;background:' + SILVER + '!important;color:#161b24!important;font:700 12px/1.1 ' + SANS + '!important;white-space:nowrap!important}',
+      button + '{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:4px!important;min-height:36px!important;height:auto!important;padding:6px 9px!important;border-radius:7px!important;border:1px solid rgba(20,24,34,.18)!important;background:' + SILVER + '!important;color:#161b24!important;font:700 12px/1.1 ' + SANS + '!important;letter-spacing:0!important;text-transform:none!important;white-space:nowrap!important}',
       C + 'button[aria-pressed="true"]:is(#_ars-listi-btn,#_ars-mini-btn,#_ars-spjold-btn)' + MINI_F + '{background:linear-gradient(180deg,#353943,#141821)!important;color:#fff!important;border-color:#a78a44!important}',
       C + '#_ars-listi-btn' + MINI_F + '{order:10!important}' + C + '#_ars-mini-btn' + MINI_F + '{order:11!important}' + C + '#_ars-spjold-btn' + MINI_F + '{order:12!important}' + C + '#_ars-mynd-btn' + MINI_F + '{order:13!important}',
       'html.ars-mini-capable:not(.ars-spjold) body #view-arsskodun #_ars-mynd-btn' + MINI_F + ',html.ars-mini.ars-mini-capable body #view-arsskodun #_ars-mynd-btn' + MINI_F + '{display:none!important}',
@@ -108,6 +110,7 @@
       mr(cell + '._ars-notacell ._ars-nota3', 'display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal;overflow-wrap:anywhere;font:500 12px/1.2 ' + SANS + ';color:#374151'),
       mr(cell + '._ars-notacell ._ars-nota3:empty::before', 'content:"Nóta…";color:#6b7280'),
       mr(cell + '._ars-notacell ._ars-plannote', 'width:100%;min-width:0;max-width:100%;min-height:0;height:100%;font:500 12px/1.2 ' + SANS + ';padding:3px 4px'),
+      mr(cell + '._ars-notacell._ars-nota-lag ._ars-plannote::placeholder', 'color:transparent'),   // „···" lá ofan á „Nóta…"
       mr(cell + '._ars-notacell._ars-nota-lag ._ars-plannote', 'position:absolute;inset:0;background:transparent;color:transparent;caret-color:#1f2530;border:0'),
       mr(cell + '._ars-notacell.arsm-ritar ._ars-plannote', 'background:#fff;color:#1f2530;z-index:3'),
       mr(lastYear, 'display:flex;grid-column:3;grid-row:2;align-self:center;justify-content:center;align-items:center;overflow:visible'),
@@ -126,7 +129,8 @@
       mr(cell + ':has(> ._go-btn)::before,' + cell + '._arsak-cell::before', 'display:block;font:600 9px/1 ' + SANS + ';color:#5b6472;white-space:nowrap'),
       mr(cell + ':has(> ._go-btn)::before', 'content:"GÓ"'),
       mr(cell + '._arsak-cell::before', 'content:"Akstur"'),
-      mr(cell + ' ._go-btn,' + cell + '._arsak-cell button', 'max-width:100%;min-width:0;width:36px;min-height:36px;height:36px;padding:0;margin:0'),
+      mr(cell + '._arsak-cell button', 'max-width:100%;min-width:0;width:36px;min-height:36px;height:36px;padding:0;margin:0'),
+      mr(cell + ' ._go-btn', 'flex:none;min-width:32px;width:32px;max-width:none;min-height:32px;height:32px;padding:0;margin:0'),   // hringur, ekki sporaskja
       mr('._tfoot', 'width:100%;min-width:0;max-width:100%;box-sizing:border-box')
     ].join('\n');
   }
@@ -351,8 +355,18 @@
 
   // Rofinn í hlutahausnum. 394 smíðar .arsm-sec upp á nýtt þegar sýnin breytist og fjarlægir gamla hausinn —
   // þá er rofinn settur aftur inn (aðeins þegar hann vantar; vaktin hunsar eigið verk).
+  // 394 smíðar hausinn aðeins frá 901 px. Mjór sími fær því eigin takkaröð rétt ofan við töfluna (25.12.2026).
+  function hysill() {
+    var verkf = document.querySelector('#view-arsskodun .arsm-sec .arsm-verkf'), eigin = document.getElementById('_ars-rofi-simi');
+    if (verkf || !mobileHamur() || !(window.innerWidth < 901)) { if (eigin) eigin.remove(); return verkf; }
+    var tafla = document.querySelector('#view-arsskodun .data-table-wrap');
+    if (!tafla || !tafla.querySelector('tr._ars-row')) return null;
+    if (!eigin) { eigin = document.createElement('div'); eigin.id = '_ars-rofi-simi'; }
+    if (eigin.nextElementSibling !== tafla) tafla.parentElement.insertBefore(eigin, tafla);
+    return eigin;
+  }
   function takki() {
-    var verkf = document.querySelector('#view-arsskodun .arsm-sec .arsm-verkf');
+    var verkf = hysill();
     var h = document.documentElement, mobile = mobileHamur();
     h.classList.toggle('ars-mini-capable', mobile);
     if (!mobile && h.classList.contains('ars-mini')) {
@@ -410,7 +424,7 @@
     if (!v) { setTimeout(vakta, 600); return; }
     takki();
     new MutationObserver(function () {
-      var verkf = v.querySelector('.arsm-sec .arsm-verkf');
+      var verkf = hysill();
       if (verkf && (!verkf.querySelector('#_ars-spjold-btn') || !verkf.querySelector('#_ars-mynd-btn') || (mobileHamur() && (!verkf.querySelector('#_ars-mini-btn') || !verkf.querySelector('#_ars-listi-btn'))))) takki();
     }).observe(v, { childList: true, subtree: true });
   }
