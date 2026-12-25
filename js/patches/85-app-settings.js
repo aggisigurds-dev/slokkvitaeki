@@ -232,6 +232,47 @@
     _loadP = p;
     return p;
   }
+
+  /* 25.12.2026 (verk 1d802af5): skráin er 3 MB (um 620 kB þjöppuð) og var sótt öll aftur þegar Ársskoðun og prófíll opnuðust, þótt
+   * ekkert hefði breyst. Nú er fyrst spurt um ÚTGÁFU raðarinnar (~1 kB); sé hún nákvæmlega sú sama er frumritið úr síðustu fullu
+   * sókn notað, annars er öll skráin sótt eins og áður.
+   *
+   * Útgáfan er xmin + ctid (raðarútgáfa Postgres), EKKI updated_at eitt og sér: thjonusta_setja, skodun_samraema (cron) og SQL úr
+   * lotum skrifa í settings án þess að hreyfa updated_at. xmin og ctid breytast við HVERJA uppfærslu, sama hver skrifar.
+   *
+   * Reglurnar sem halda þessu öruggu (test/app-settings-utgafa.test.cjs):
+   *   · „óbreytt" þarf jákvætt svar með ÖLLUM gildum. Villa, tómt svar, vantar gildi eða ólík gildi → full sókn.
+   *   · Eigin vistun síðan frumritið var sótt (_kynslod) → full sókn, og ekki spurt um útgáfu.
+   *   · Frumritið er STRENGUR: deepMerge deilir fylkjum með þeim sem lesa, svo hlutur í minni væri ekki lengur það sem þjónninn á.
+   *     Óvistuð breyting í minni fellur því út við load(), nákvæmlega eins og við fulla sókn. */
+  const UTGAFU_DALKAR = 'v:xmin::text,c:ctid::text,updated_at';
+  let _frumrit = null;            // { json, utgafa, kynslod }
+  let _utgafaStudd = true;        // false = þjónninn hafnaði útgáfudálkunum → full sókn án þeirra það sem eftir er lotunnar
+  function utgafa(d) {
+    if (!d || typeof d.v !== 'string' || !d.v || typeof d.c !== 'string' || !d.c || !d.updated_at) return '';
+    return d.v + '|' + d.c + '|' + d.updated_at;
+  }
+  function saekjaRod(dalkar) {
+    return window.DB.sb.from('app_settings').select(dalkar).eq('id', 1).maybeSingle();
+  }
+  async function obreyttFrumrit(kynslod) {
+    const f = _frumrit;
+    if (!f || f.kynslod !== kynslod) return null;
+    try {
+      const r = await saekjaRod(UTGAFU_DALKAR);
+      if (r.error || utgafa(r.data) !== f.utgafa || kynslod !== _kynslod || f !== _frumrit) return null;
+      return JSON.parse(f.json);
+    } catch (_) { return null; }
+  }
+  async function saekjaHeilt() {
+    if (!_utgafaStudd) return saekjaRod('settings');
+    const r = await saekjaRod('settings,' + UTGAFU_DALKAR);
+    // net-, innskráningar- og þjónsvilla koma dálkunum ekki við: sama svar og áður, engin aukasókn á þjón sem er þegar í vanda
+    if (!r.error || r.status === 0 || r.status === 401 || r.status >= 500) return r;
+    const an = await saekjaRod('settings');
+    if (!an.error) _utgafaStudd = false;
+    return an;
+  }
   async function _loadInner(kynslodVidUpphaf, endurtekid) {
     if (!window.DB || !window.DB.sb) {
       console.warn('[app-settings] DB not ready; using defaults');
@@ -240,18 +281,25 @@
       return _settings;
     }
     try {
-      const r = await window.DB.sb.from('app_settings').select('settings').eq('id', 1).maybeSingle();
+      const frumrit = await obreyttFrumrit(kynslodVidUpphaf);
+      if (!frumrit) kynslodVidUpphaf = _kynslod;   // fulla sóknin hefst NÚNA — vistun sem lenti á meðan spurt var er þegar í henni
+      const r = frumrit ? { data: { settings: frumrit } } : await saekjaHeilt();
       if (r.error) {
         // Table missing or RLS denied — fall back silently.
         console.warn('[app-settings] load skipped:', r.error.message);
       } else if (r.data && r.data.settings) {
         // vistun lenti á meðan sóknin var á lofti → svarið gæti verið eldra en minnið. Sækja einu sinni aftur.
         if (kynslodVidUpphaf !== _kynslod && !endurtekid) return _loadInner(_kynslod, true);
+        if (!frumrit) {
+          // strengurinn er tekinn ÁÐUR en neinn fær hlutinn í hendurnar
+          const u = utgafa(r.data);
+          _frumrit = u ? { json: JSON.stringify(r.data.settings), utgafa: u, kynslod: kynslodVidUpphaf } : null;
+          // Cache the freshly-loaded settings so the next page load can paint
+          // with real values immediately instead of defaults.
+          writeCache(r.data.settings);
+        }
         _settings = deepMerge(JSON.parse(JSON.stringify(DEFAULTS)), r.data.settings);
         _serverRead = true;
-        // Cache the freshly-loaded settings so the next page load can paint
-        // with real values immediately instead of defaults.
-        writeCache(r.data.settings);
         _sidastSott = Date.now(); _sottKynslod = _kynslod;
       }
     } catch (e) {
