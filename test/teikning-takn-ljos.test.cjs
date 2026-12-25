@@ -30,3 +30,15 @@ test('ljósið er sett á Teikningar-takkann einan og tekið af þegar táknin e
   v.merkiVinnustodu(main, [true, true, true], { kveikt: false, texti: '' });
   assert.equal(takkar[0].dataset.takn, undefined); assert.doesNotMatch(takkar[0].title, /slökkvitæki á/); assert.equal(takkar[0].dataset.tilbuid, '1');
 });
+// Mælt 25.12.2026 á 1366 og 1440 px: með ljós á öllum þremur tökkunum varð „Teikningar“ 65–88 px og ljósin lentu hálf út fyrir takkann.
+// Ljósin koma þar að auki seinna en takkarnir, svo þau mega ekki breyta breidd þeirra: bil + breidd + spássíur = 0.
+test('ljósin taka ekkert pláss frá textanum og takkinn verður aldrei mjórri en textinn', () => {
+  const bil = +S.match(/\.tak \.svc-a\{[^}]*gap:(\d+)px/)[1];
+  for (const p of ['\\[data-tilbuid="1"\\]::after', '\\[data-takn="1"\\]::before']) {
+    const m = S.match(new RegExp('\\.tak ' + p + '\\{([^}]*)\\}')); assert.ok(m, 'fann ekki ' + p);
+    const tala = (re) => { const x = m[1].match(re); return x ? +x[1] : 0; };
+    const spassiur = tala(/margin-inline:(-?\d+)px/) + tala(/margin-inline:-?\d+px (-?\d+)px/);
+    assert.equal(bil + tala(/width:(\d+)px/) + spassiur, 0, p);
+  }
+  assert.match(S, /\.tak > button\{[^}]*min-width:min-content/); assert.match(S, /\.p2-mynd \.tak\{[^}]*flex-wrap:wrap/);
+});

@@ -139,10 +139,13 @@
       '#companies-main .p2-mynd .tak .svc-a.bgr{background:linear-gradient(180deg,#3d4048,#1c1e23);color:#eef1f4;border-color:#000;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 2px 6px rgba(0,0,0,.35)}',
       '#companies-main .p2-mynd .tak .svc-a.gr{background:#fff;color:#2b4a6b;border-color:#c0d2e4;box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 1px 3px rgba(10,14,22,.12)}',
       '#companies-main .p2-mynd .tak .svc-a:hover{filter:brightness(1.07)}',
-      '#companies-main .p2-mynd .tak > :is(button,[data-534a]){min-width:0}',
-      '#companies-main .p2-mynd .tak :is(button,.svc-a){min-height:44px;white-space:normal;text-align:center;line-height:1.15;padding-inline:6px}',
-      '#companies-main .p2-mynd .tak [data-tilbuid="1"]::after{content:"";width:8px;height:8px;flex:none;border-radius:50%;background:#35d384;box-shadow:0 0 0 2px #125a3a,0 0 7px #35d38488;margin-inline-start:4px}',
-      '#companies-main .p2-mynd .tak [data-takn="1"]::before{content:"";width:8px;height:8px;flex:none;border-radius:50%;background:#58b8ff;box-shadow:0 0 0 2px #0f3b63,0 0 7px #58b8ff88;margin-inline-end:4px}',
+      '#companies-main .p2-mynd .tak{flex-wrap:wrap;gap:5px}',
+      '#companies-main .p2-mynd .tak > button{min-width:min-content;height:auto}',
+      '#companies-main .p2-mynd .tak :is(button,.svc-a){min-height:44px;white-space:normal;text-align:center;line-height:1.15;padding-inline:13px}',
+      '#companies-main .p2-mynd .tak .svc-a{padding-inline:5px 13px}',
+      /* Ljósin koma á eftir tökkunum og mega ekki breyta breidd þeirra: bil 6 + ljós 7 + spássíur −13 = 0. Þau sitja í innri spássíunni. */
+      '#companies-main .p2-mynd .tak [data-tilbuid="1"]::after{content:"";width:7px;height:7px;flex:none;border-radius:50%;background:#35d384;box-shadow:0 0 0 2px #125a3a,0 0 7px #35d38488;margin-inline:-3px -10px}',
+      '#companies-main .p2-mynd .tak [data-takn="1"]::before{content:"";width:7px;height:7px;flex:none;border-radius:50%;background:#58b8ff;box-shadow:0 0 0 2px #0f3b63,0 0 7px #58b8ff88;margin-inline:-10px -3px}',
       '#companies-main .p2-mynd .tak .svc-a svg{opacity:.85;flex:none}',
     ].join('\n');
     (document.head || document.documentElement).appendChild(st);
