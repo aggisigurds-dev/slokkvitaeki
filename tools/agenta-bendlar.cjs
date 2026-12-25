@@ -281,4 +281,4 @@ if (require.main === module) {
   process.exit(!skrifa && (st.vantar.length || st.urelt.length || st.munadarlaust.length) ? 1 : 0);
 }
 
-module.exports = { samstilla, bendill, tolalina, TENGI };
+module.exports = { samstilla, bendill, tolalina, nyjastar, lesa, TENGI };
