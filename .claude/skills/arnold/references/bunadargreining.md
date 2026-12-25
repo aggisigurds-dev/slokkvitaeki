@@ -251,6 +251,32 @@ sem voru síuð úr bökuðu myndinni). Spjaldið sýnir þær undir „3D-mynd 
 (sprite-myndir úr `img/taeki`), kveikt/slökkt á hverri gerð (forstillingar „Slökkvibúnaður"/„Allt") og lag Búnaðargreining · Raunveruleg tæki · Bæði. Afturkalla beiðni sem hefur fests: `automation_triggers` er aðeins
 skrifanlegt með service-lykli (RLS) — `luna-bridge/.env`, aldrei prenta lykilinn.
 
+## Sýnir upprunalega blaðið slökkvitæki? — `teikning_takn` (25.12.2026)
+
+Agnar 25.12.2026: „hvað margar hæðir sýna einhver slökkvitæki/brunaslöngutákn á teikningum" · „Ekki sem við settum heldur bara í
+orginal teikningu". Svarið er í töflunni `teikning_takn`, ein röð á hæð: `slokkvitaeki` og `slanga` eru true (tákn séð á hæðinni),
+false (blaðið skoðað, ekkert tákn) eða null (ómælt). Merkin sem við setjum á borðið teljast ekki með, og ekki heldur tákn sem stendur
+aðeins í skýringum blaðsins. Bláa ljósið vinstra megin á „Teikningar" í prófílnum (534, `taknStada`) les töfluna og kviknar aðeins á
+`slokkvitaeki = true`.
+
+**Lesturinn gildir um blaðið sem var lesið** (`image_url`). Skipti hæð um blað slokknar ljósið sjálft. Hæðir sem á eftir að lesa:
+
+```sql
+select b.company_id, h->>'nafn' haed from teikning_bord b, jsonb_array_elements(b.haedir) h
+left join teikning_takn t on t.company_id = b.company_id and t.haed_id = h->>'id' and t.image_url = h->>'image_url'
+where coalesce(h->>'image_url','') <> '' and t.slokkvitaeki is null;
+```
+
+Ný hæð er lesin með augunum eins og í verkaðferðinni hér að ofan (skýringarnar fyrst) og röðin skrifuð með service-aðgangi.
+
+**Hvað vélin nær — mælt á blöðum sem áttu þekkt tákn, með sniðmátum úr öðrum húsum eingöngu:** texti og form saman fundu slökkvitæki á
+42 af 69 síðum og slöngu á 36 af 80. Vélin ein svarar því ekki spurningunni; hún raðar stöðum sem maður eða lota skoðar. Það sem bætti
+mestu við var leit INNAN sama húss: táknið klippt af einu blaði og leitað að því á hinum hæðunum. Talan er því „að minnsta kosti".
+
+**Sama tækið, mörg tákn.** Slökkvitæki: `HSL`, `SL`, `SLT`, `slt.`, `sl.t`, `HST`, `HS.`, `SLKV`, `ST` við hlið slöngu, flöskumynd,
+fylltur punktur. Slanga: spírall með 20/25/30/40 m, `BS`, `BSL`, `BRSL`, `Br.sl`, `brs.`. **Ekki slökkvitæki:** `S` í hring (stundum
+segulloki), `HL`, `HB`, `NL`, `BO`, `st.` (ræsting eða sturta) og upphafsstafir teiknara.
+
 ## Í Brunahólfi (20.10.2026)
 
 Viðskiptavinir-síða hubbans (brunaholf.netlify.app) fellir prófílinn og Greininguna inn (flipar „Staðir & teikningar" og „Greining", iframe `https://slokkvitaeki.netlify.app/?bh=1#company/<id>` / `#greining/<heimilisfang>`). **Sama vélin** — Búnaðargreining, Teikning og Greining vista í sömu töflur á STAÐINN (fyrirtaeki á kennitölu greiðandans); "＋ Stofna stað" í hubbanum býr hann til. Greiðandi án staðar → stofna fyrst, svo vista greininguna á hann. Dæmi: Uppspil ehf. (kt 470922-2060) → fyrirtæki 1873, verkstaður Sunnukriki 3 (Mosfellsbær).
