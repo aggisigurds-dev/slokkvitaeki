@@ -119,16 +119,32 @@
     clearTimeout(t._t); t._t = setTimeout(() => { t.style.opacity = '0'; }, 2400);
   };
 
+  // 25.12.2026 (verk 6d43937e): „Brynjar" fór sem skoðunarmaður á skýrslur ALLRA sem höfðu ekki valið nafn. Innskráður starfsmaður
+  // í FOLK fær nú sitt eigið nafn. Stjórnendur halda sjálfgefna nafninu (sett viljandi 14.12, 9ea8230b) og nafn sem var valið ræður alltaf.
+  const FOLK = ['Brynjar', 'Hákon', 'Agnar', 'Bjarndís', 'Binni', 'Kiddi'];
+  let _innskradur = '';
+  (function saekjaInnskradan(tilraun) {
+    const p = window.__hubNotandiP;
+    if (!p || typeof p.then !== 'function') { if (tilraun < 40) setTimeout(saekjaInnskradan, 250, tilraun + 1); return; }
+    p.then(st => {
+      const u = (st && st.authed && st.user) || null;
+      const fornafn = String((u && u.nafn) || '').trim().split(/\s+/)[0];
+      if (!u || u.rola !== 'Starfsmaður' || !FOLK.includes(fornafn)) return;
+      _innskradur = fornafn;
+      const chip = document.getElementById('_ks-emp');
+      if (chip) chip.textContent = '👤 ' + madur();
+    }, () => {});
+  })(0);
   function madur() {
     try {
       const saved = localStorage.getItem(EMP_KEY);
       if (saved && saved !== 'Elías') return saved;
-      return 'Brynjar';
-    } catch (_) { return 'Brynjar'; }
+    } catch (_) {}
+    return _innskradur || 'Brynjar';
   }
   function setMadur(n) { try { if (n) localStorage.setItem(EMP_KEY, n); else localStorage.removeItem(EMP_KEY); } catch (_) {} }
   function folkid() {
-    const f = ['Brynjar', 'Hákon', 'Agnar', 'Bjarndís', 'Binni', 'Kiddi'];
+    const f = FOLK.slice();
     const cur = madur();
     if (cur && !f.includes(cur)) f.unshift(cur);
     return f;

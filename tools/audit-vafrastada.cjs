@@ -141,10 +141,18 @@ function heitiFasta(s, fasti, rel) {
   for (const m of s.matchAll(new RegExp('(?<![\\w.$])' + fasti.replace(/\$/g, '\\$') + '\\s*=\\s*([\'"`])((?:(?!\\1)[^\\n])*)\\1(\\s*\\+)?', 'g'))) gildi.add(m[2] + (m[3] ? '…<' + fasti + '>' : ''));
   return gildi.size === 1 ? [...gildi][0] : '<' + fasti + '> ' + rel;
 }
+// 25.12.2026: hubbinn er klofinn (brunaholf cf048d58), föllin úr index.html búa í hub/*.js. Hér eru þau lesin sem EIN skrá með
+// index.html eins og áður: annars yrðu bannmynstrin græn af því að finna ekkert og lyklar sem fastar bera fengju ný nöfn.
+function lesaKoda(root, f) {
+  let t = fs.readFileSync(f, 'utf8'); const hub = path.join(root, 'hub');
+  if (path.relative(root, f) === 'index.html' && fs.existsSync(hub)) for (const h of fs.readdirSync(hub).sort()) if (h.endsWith('.js')) t += '\n' + fs.readFileSync(path.join(hub, h), 'utf8');
+  return t;
+}
 function lyklar(dir) {
   const ls = new Map(), ui = new Map();
   for (const f of walk(dir, [])) {
-    let s; try { s = fs.readFileSync(f, 'utf8'); } catch { continue; }
+    if (path.relative(dir, f).split(path.sep)[0] === 'hub') continue;   // lesið með index.html
+    let s; try { s = lesaKoda(dir, f); } catch { continue; }
     const rel = path.relative(dir, f).split(path.sep).join('/');
     const skra = (kort, k, i) => { if (!kort.has(k)) kort.set(k, rel + ':' + s.slice(0, i).split('\n').length); };
     for (const m of s.matchAll(/(?:localStorage|sessionStorage)\.setItem\(\s*(?:(['"`])((?:(?!\1).)+)\1|([A-Za-z_$][\w$]*))/g)) skra(ls, m[2] || heitiFasta(s, m[3], rel), m.index);
@@ -157,7 +165,7 @@ let raudt = 0, bann = 0; const linur = [];
 for (const b of BANN) {
   const root = b.repo === 'brunaholf' ? BH : HER; const f = path.join(root, b.skra);
   if (!fs.existsSync(f)) continue;
-  if (b.re.test(fs.readFileSync(f, 'utf8'))) { raudt++; bann++; linur.push('❌ BANNMYNSTUR ' + b.repo + '/' + b.skra + ': ' + b.hvad); }
+  if (b.re.test(lesaKoda(root, f))) { raudt++; bann++; linur.push('❌ BANNMYNSTUR ' + b.repo + '/' + b.skra + ': ' + b.hvad); }
 }
 const nidurstodur = [];
 for (const [nafn, dir] of [['brunaholf', BH], ['slokkvitaeki', HER]]) {

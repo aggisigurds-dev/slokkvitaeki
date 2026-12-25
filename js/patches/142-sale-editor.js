@@ -440,7 +440,7 @@
     const inputStyle = 'width:100%;height:40px;padding:0 12px;border:1px solid rgba(20,24,34,.16);border-radius:8px;font:inherit;font-size:13.5px;box-shadow:inset 0 1px 2px rgba(20,24,34,.08);background:' + (locked ? '#eef0f3' : '#f6f7f9') + ';color:#11141c;box-sizing:border-box;outline:none';
 
     const lockNote = locked
-      ? '<div style="margin-bottom:10px;padding:10px 13px;background:#fff;border:1px solid rgba(20,24,34,.14);border-left:4px solid #c98a14;border-radius:10px;font-size:12.5px;color:#2b313c">Þessi sala er lokuð (' + (_sale.is_credit ? 'kreditfærsla' : 'kláruð') + '). ' + (maLeidretta(_sale) ? '<b>✏️ Leiðrétta</b> býr til ný drög með sömu línum sem þú breytir og klárar; kreditfærðu svo þennan.' : 'Notaðu kreditfærslu til að breyta.') + '</div>'
+      ? '<div style="margin-bottom:10px;padding:10px 13px;background:#fff;border:1px solid rgba(20,24,34,.14);border-left:4px solid #c98a14;border-radius:10px;font-size:12.5px;color:#2b313c">Þessi sala er lokuð (' + (_sale.is_credit ? 'kreditfærsla' : 'kláruð') + '). ' + (maLeidretta(_sale) ? 'Ýttu á <b>✎ Breyta reikningnum</b>: þá verða til ný drög með sömu línum sem þú breytir. Þegar þú staðfestir breytinguna er þessi reikningur kreditfærður sjálfkrafa.' : 'Notaðu kreditfærslu til að breyta.') + '</div>'
       : (isUnsentFinal(_sale)
         ? '<div style="margin-bottom:10px;padding:10px 13px;background:#fff;border:1px solid rgba(20,24,34,.14);border-left:4px solid #1f9d57;border-radius:10px;font-size:12.5px;color:#2b313c">Þessi reikningur er <b>tilbúinn en óSENDUR</b> — óhætt að breyta beint (t.d. bæta við afslætti). Engin kreditfærsla þörf fyrr en hann hefur verið sendur.</div>'
         : '');
