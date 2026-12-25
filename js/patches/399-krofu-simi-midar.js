@@ -53,6 +53,9 @@
       // hvítt á ljósgráu er ólæsilegt (mælt 23.09: rgb(255,255,255) á #9ba1ad).
       // Hausinn fær því sitt eigið málmspjald — sama efni og hitt á síðunni.
       W + '.kym-head{background-image:' + STRIPE + METAL + '!important;background-color:#0a0a0c!important;border:1px solid #23262c!important;border-top:3px solid #971515!important;border-radius:2px!important;padding:14px 16px!important;margin-bottom:12px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 12px 26px -18px rgba(0,0,0,.75)!important}',
+      // 25.12.2026 (bb05f981): síminn teiknar EKKI kym-head heldur .page-title (166), svo titillinn og mánuðurinn stóðu áfram hvítir á
+      // ljósgráu (mælt 2,1:1 og 1,8:1 í 390 og 412 px, mánuðurinn 2,2:1 í 980 px). Sama málmspjald, þéttara.
+      'html[data-viewmode="mobile"] body #view-krofu-yfirlit#view-krofu-yfirlit' + P + ' .page-title{background-image:' + STRIPE + METAL + '!important;background-color:#0a0a0c!important;border:1px solid #23262c!important;border-top:3px solid #971515!important;border-radius:2px!important;padding:8px 10px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 12px 26px -18px rgba(0,0,0,.75)!important}',
       W + '.kym-title{font-size:30px!important;line-height:1!important;color:#fff!important}',
       W + '.kym-head .kym-sub,' + W + '.kym-head p,' + W + '.kym-head>div>div{color:#c9d0db!important}',
 

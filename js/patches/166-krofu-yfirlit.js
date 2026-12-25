@@ -1734,8 +1734,9 @@
       r: 'linear-gradient(180deg,#ff9d95 0%,#e25555 40%,#971515 60%,#b52020 100%)',
     };
     const css = [
-      // haus
-      V + '.kym-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;margin:6px 0 18px;-webkit-font-smoothing:antialiased}',
+      // haus. 25.12.2026 (bb05f981): á eigin málmplötu. Titillinn treysti á dökka hallann efst á síðunni, en greiðsluröndin fyrir ofan ýtir
+      // honum niður á ljósa stálið (mælt í 1440 px: „Innheimta“ 1,6:1, undirlínan 2,1:1). Í ≤ 1100 px ræður 399.
+      V + '.kym-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;margin:6px 0 14px;padding:12px 16px;background:' + METAL + ';border:1px solid rgba(255,255,255,.10);border-radius:4px;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 14px 30px -14px rgba(0,0,0,.8);-webkit-font-smoothing:antialiased}',
       V + '.kym-head-left{display:flex;flex-direction:column;gap:6px;min-width:0}',
       V + '.kym-kicker{display:flex;align-items:center;gap:10px;font-family:' + MONO + ';font-size:11px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:#f0584c}',
       V + '.kym-kicker i{width:26px;height:2px;background:#f0584c}',
