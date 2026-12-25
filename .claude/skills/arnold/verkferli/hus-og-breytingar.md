@@ -127,6 +127,16 @@ node setja-bord.cjs <mappa lotunnar>/husid.cjs https://kjarni.vercel.app skrifa 
   `turbopaint_boards` saman fyrir og eftir: ein ný röð, engin önnur breytt.
 - Skrifaðu ekki í `teikning_bord` og taktu fyrirtæki ekki í þjónustu af þessu tilefni.
 
+- **Tveir bílar við sömu breiðu hurðina:** `s.bill("jeppi", x, d)` setur bíl á ákveðinn stað. Listinn `bilar` setur aðeins einn bíl á hurð.
+- **Herbergi til skýringar:** `...s.rymi("Afgreiðsla\n45 m²", [x0, d0, x1, d1], "#9a3412")` teiknar litaðan kassa með nafni, utan reikningsins.
+- Pallur sem er fyrir þarf `"til"` aftast í `s.milliloft`, annars telst hann nýr. Hurð sem víkur alveg fyrir nýrri fer í nafn nýju
+  hurðarinnar; tvær hurðir á sama stað láta málin skarast á borðinu.
+
+### 11b. Málblað fyrir burðarvirkishönnuð
+Gerðu eitt A3-blað með útliti í réttum hlutföllum þegar ný op eru komin á hreint: ný op græn, op sem víkja rauð og strikuð, mál á opum,
+á veggbútunum sem standa eftir og á súlubilum. Undir því þrír dálkar: hverju er breytt, hverju hönnuðurinn þarf að svara, hvað er vitað.
+Lestu **byggingarlýsinguna** áður en þú skrifar „óvitað“: þar stendur gerð burðarvirkis, hve hátt er steypt og brunamótstaðan (R).
+
 ### 12. Sannreyndu og skilaðu
 1. Opnaðu hlekkinn í hreinum vafra, í tölvu og síma, með öll skrif stöðvuð. Berðu tölurnar í spjaldinu saman við þínar.
 2. Skoðaðu 3D „Í dag" og „Eftir breytingu". Merki eiga ekki að leggjast hvert ofan á annað.
