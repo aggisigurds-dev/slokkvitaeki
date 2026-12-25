@@ -129,6 +129,8 @@ test('313 lætur flokkahausinn í Vörum og útgáfumerkið í friði, og bæði
 test('399: titillinn á Kröfu yfirliti í síma stendur á dökku málmspjaldi eins og á skjánum', () => {
   const s = les('399-krofu-simi-midar.js');
   assert.match(s, /'html\[data-viewmode="mobile"\] body #view-krofu-yfirlit#view-krofu-yfirlit' \+ P \+ ' \.page-title\{background-image:' \+ STRIPE \+ METAL/);
+  // 409 (_s409-nidri) og 166 (appmode) dekkja titilinn þegar hann stendur neðarlega; á dökkri plötu varð hann þá svartur á svörtu.
+  assert.match(s, /P \+ ' \.page-title h1\{color:#fff!important;-webkit-text-fill-color:#fff!important\}'/);
   const metal = s.match(/const METAL = '([^']+)'/)[1].match(/#[0-9a-f]{6}/g);
   for (const m of metal) { nog('titill', '#ffffff', m); nog('mánuður', litur('166-krofu-yfirlit.js', /MA \+ '\.ky-month\{color:(#[0-9a-f]{6})/)[0], m); }
 });
