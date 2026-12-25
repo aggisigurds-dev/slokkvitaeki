@@ -308,8 +308,18 @@
   }
   // Skilar loforði um { error, sameinad }. row = { company_id, markers, image_url, updated_at, haedir? }.
   // Ein skrif í einu á félag: tvær hraðar færslur skrifuðu áður samhliða ofan á sama lestur.
+  /* 25.12.2026: fyrsta hæðin er aðalmynd staðarins — prófíllinn, TurboPaint og opnun gluggans lesa hana. Ný tóm hæð sem á heima
+   * fremst (Kjallari) bíður því aftan við fyrstu hæð sem á teikningu þar til hennar eigin er komin. Glugginn heldur sinni röð og
+   * hún vistast með næstu skrifum. */
+  function tomEkkiFremst(row) {
+    var hs = row.haedir; if (!Array.isArray(hs) || !hs[0] || hs[0].image_url) return;
+    var i = hs.findIndex(function (h) { return h && h.image_url; }); if (i < 1) return;
+    row.haedir = [hs[i]].concat(hs.slice(0, i), hs.slice(i + 1));
+    row.markers = hs[i].markers || []; row.image_url = hs[i].image_url;
+  }
   function skrifa(cid, row) {
     if (!cid || !row || !window.DB || !DB.sb) return Promise.resolve({ error: new Error('engin tenging') });
+    tomEkkiFremst(row);
     var blob = blobSlodir(row);
     if (blob.length) {
       var bt = 'Teikningin er enn aðeins til í þessum vafra (' + blob.join(', ') + ') — hún myndi birtast auð hjá öllum öðrum. Sæktu teikninguna af sveitarfélaginu eða hlaðið henni upp áður en þú vistar.';

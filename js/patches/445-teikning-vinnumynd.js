@@ -256,6 +256,18 @@
     const bs = Math.max(1e-6, Math.min((cw - 20) / M.b, (h0 - spass) / M.h));
     return { bs, ox: (cw - M.b * bs) / 2, oy: ry.efst + (h0 - M.h * bs) / 2, cw, ch };
   }
+  // Glugginn breytir um stærð (tækjalistinn opnast í síma, spjaldið á tölvu): ÞYSJUÐ mynd heldur stærð og stað á skjánum.
+  // V.x/V.y eru miðuð við grunnstærðina, sem breytist með glugganum — mælt 25.12.2026: 332 % í „Skoða" → „Tæki" færði
+  // myndina um hálfan skjá og staðurinn sem verið var að skoða hvarf. Óþysjuð mynd (≤ 102 %) fellur áfram í gluggann.
+  function haldaSyn(efst) {   // efst: hvar gámurinn byrjar á skjánum (staðbundin px)
+    const g = grunnur(), f = V.fyrri, mynd = vmLykill(V.mynd.vm);
+    V.fyrri = { bs: g.bs, ox: g.ox, oy: g.oy, cw: g.cw, ch: g.ch, efst, mynd };
+    if (!f || f.mynd !== mynd || V.s <= 1.02 || (f.bs === g.bs && f.ox === g.ox && f.oy === g.oy && f.cw === g.cw && f.ch === g.ch)) return;
+    const s = Math.min(12, V.s * f.bs / g.bs);
+    if (s <= 1.02) { V.s = 1; V.x = 0; V.y = 0; return; }
+    const breidd = f.cw !== g.cw, dx = breidd ? (g.cw - f.cw) / 2 : 0, dy = breidd ? (g.ch - f.ch) / 2 : f.efst - efst;   // sama breidd: kyrr á skjánum; önnur breidd: miðjan í miðju
+    V.x += f.ox * V.s - g.ox * s + dx; V.y += f.oy * V.s - g.oy * s + dy; V.s = s;
+  }
   // Auðu böndin ofan og neðan við myndina í 100 % (staðbundin px). Flögurnar (445 búnaðargreining, 478 Sía, 564 sími) setjast
   // þangað þegar þær komast fyrir, svo þær liggi ekki ofan á tækjunum. Þysjun breytir böndunum ekki: ekkert hoppar.
   function bond() {
@@ -430,7 +442,8 @@
     const c = V.strigi, g = V.gamur; if (!c || !g || !V.synilegur) return;
     const cw = g.offsetWidth, ch = g.offsetHeight; if (cw < 2 || ch < 2) return;
     const M = V.mynd, F = FP(), p = plan(), T = TB(), rymi = T && T.rymi ? T.rymi() : { x: 0, y: 0 };
-    const r = g.getBoundingClientRect(), dpr = Math.min(3, (window.devicePixelRatio || 1) * (r.width / cw || 1));
+    const r = g.getBoundingClientRect(); if (M) haldaSyn(r.top / (r.width / cw || 1));
+    const dpr = Math.min(3, (window.devicePixelRatio || 1) * (r.width / cw || 1));
     const valid = TM() && TM().valid ? TM().valid() : null;
     const cidG = F && F.companyId; if (cidG && V.grCid !== cidG) grHlada(cidG);
     const ry = V.rymi || { efst: 0, nedst: 0 };

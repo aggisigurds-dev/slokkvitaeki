@@ -646,11 +646,17 @@
     let n = 0;
     const bida = setInterval(() => {
       const m = document.getElementById('modal-floorplan'), flipar = document.getElementById('fp-haedir');
-      if (++n > 40) { clearInterval(bida); return; }
-      if (!m || !flipar || n < 6) return;                              // ~1,8 sek: svar þjónsins um hæðirnar er komið
+      if (++n > 66) { clearInterval(bida); segja('⚠ Teikniglugginn svaraði ekki. Ekkert breyttist — reyndu aftur.'); return; }
+      // 25.12.2026: beðið eftir svari þjónsins um hæðirnar (áður aðeins 1,8 sek; á hægu neti vissi glugginn þá ekki af teikningunni sem fyrir var)
+      if (!m || !flipar || n < 6 || FloorPlan.__soknLokid !== FloorPlan.companyId) return;
       clearInterval(bida);
       const p = FloorPlan.plans[FloorPlan.companyId];
-      if (p && p.imageUrl) { const ny = flipar.querySelector('[data-h="ny"]'); if (ny) ny.click(); }
+      // 25.12.2026: hér var smellt á „+ Hæð“. Sá takki opnar valmynd (484) síðan 25.10., svo engin hæð varð til og blaðið lenti
+      // ofan á teikningunni sem tækin voru merkt á.
+      if (p && p.imageUrl) {
+        if (!window.TeiknBord || !TeiknBord.nyHaed) { segja('⚠ Teikniglugginn er ekki tilbúinn. Ekkert breyttist — reyndu aftur.'); return; }
+        TeiknBord.nyHaed();
+      }
       setTimeout(() => {
         const im = new Image(); let url = '';
         im.onload = () => {
