@@ -21,6 +21,7 @@ Flutt óbreytt af forsíðu skillarinnar 24.12.2026. Forsíðan (`../SKILL.md`) 
 | `references/stodvargerdir.md` | **Stöðvargerðir brunaviðvörunarkerfa í þjónustu** (21.12.2026): hvaða merki eru STAÐFEST í notkun hjá kúnnum (Global Fire Junior/Junior Zeos/Juno/G-One, Siemens, Notifier — úr raunskýrslum, ekki ágiskun), hvaða notkunarleiðbeiningar eru staðfestar (`thjonustubok_leidbeiningar`, aðeins Junior) og af hverju Notifier/Siemens eru VILJANDI auð þar til Agnar sendir ljósmynd af aðgerðaspjaldi á staðnum — lestu áður en þú svarar um stöðvargerðir eða bætir leiðbeiningu við |
 | `references/eigid-eftirlit.md` | Eigið eldvarnaeftirlit eiganda, viðbragðs- og rýmingaráætlun |
 | `references/taeki-tillogur.md` | Tillögur um áætlaða þörf og staðsetningu tækja (Agnar 22.10.2026) |
+| `verkferli/hus-og-breytingar.md` | **Hús og breytingar** (25.12.2026): þrepin tólf þegar breyta á húsi eða notkun þess — salarhæð og frí lofthæð, brunahólf og stærð þess, brunaveggir í EI 90, milliloft, innkeyrsluhurðir, bílar inni og 3D í TurboPaint. Uppsetningin er `scripts/hus-og-breytingar/setja-bord.cjs` (verklýsing í metrum → nýtt borð) |
 | `../brunaveggir-greining/SKILL.md` | **Brunaveggir af teikningu** (11.12.2026): finna brunaveggi á vigur-PDF og skönnuðum blöðum, mæla á móti veggjum Agnars, meta göt gagnvart þeim. Lifandi leiðarvísir — lestu fyrst og bættu lærdómi neðst |
 | `references/kaflar.json` | Kaflaskrá **Reglur-síðunnar** í appinu (`#reglur`, patch 449) — síðan birtir references-skrárnar beint; ný skrá verður kafli með einni línu þar |
 

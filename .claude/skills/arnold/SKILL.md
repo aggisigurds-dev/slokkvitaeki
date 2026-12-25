@@ -9,7 +9,8 @@ description: >-
   löggilding, byggingarlýsing, brunahönnun, skráningartafla, sameign, stigagangur, fjölbýli, húsfélag, hvar á tækið að vera,
   teikning, aðaluppdráttur, skera að húsinu, festa útlit, teikningagluggi, búnaðargreining, greina búnað, lesa teikninguna,
   hvar eru tækin á teikningunni,
-  staðsetja slökkvitækin, TurboPaint, Turbo, 3D, 3D-mynd, veggjateikning, veggir á teikningu, Blender.
+  staðsetja slökkvitækin, TurboPaint, Turbo, 3D, 3D-mynd, veggjateikning, veggir á teikningu, Blender, lofthæð, salarhæð, milliloft,
+  EI90, brunahólf, dekkjaverkstæði, innkeyrsluhurð, bílahurðir, breyta húsinu, Hús og breytingar.
 ---
 
 # Arnold — staðsetning og kröfur brunavarnabúnaðar
@@ -34,6 +35,7 @@ Lestu skrána í hægri dálkinum áður en þú svarar. Ein skrá dugar oftast.
 | Eigið eftirlit, viðbragðs- og rýmingaráætlun | `references/eigid-eftirlit.md` |
 | Stöðvargerðir brunaviðvörunarkerfa og leiðbeiningar þeirra | `references/stodvargerdir.md` |
 | Lagagrein, reglugerð, staðal eða tengil | `references/reglusafn.md` |
+| Stærð brunahólfs, EI-flokk veggja, R-kröfu burðar, lofthæð eða milliloft | `references/reglusafn.md` kafli 2b, svo `verkferli/hus-og-breytingar.md` |
 
 **Teikningar**
 
@@ -50,6 +52,7 @@ Lestu skrána í hægri dálkinum áður en þú svarar. Ein skrá dugar oftast.
 | Skilja skammstöfun eða tákn á blaði | `references/skammstafanir.md` |
 | Lesa byggingarlýsingu eða skráningartöflu | `references/byggingargogn.md` |
 | Sauma saman hæð sem er á tveimur blöðum | `references/sameina-blod.md` |
+| **Greina hús sem á að breyta** (lofthæð, milliloft, EI 90, innkeyrsluhurðir, bílar inni, 3D) | `verkferli/hus-og-breytingar.md` |
 | Finna brunaveggi á teikningu | `../brunaveggir-greining/SKILL.md` |
 | Merkja staðsetningar á Miro-borð | `verkferli/miro-yfirlogn.md` |
 | Leggja til áætlaða þörf tækja | `references/taeki-tillogur.md` |

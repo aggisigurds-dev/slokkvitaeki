@@ -1,0 +1,113 @@
+# Hús og breytingar: lofthæð, milliloft, brunaveggir í EI 90, innkeyrsluhurðir og 3D
+
+Agnar 25.12.2026: „Vantar þar líka helst lofthæðina og svona hálfgert 3d af húsinu … smíða milliloft og breyta brunaveggjum í
+ei90" · „bara sér ham í turboprint" · „Vista þessa vinnuaðferð, þrepin hvernig þetta er gert".
+
+**Hvenær:** breyta á húsi eða notkun þess (verkstæði, lager, milliloft, nýjar innkeyrsluhurðir, hærri brunaflokkur) og spurt er
+hvað kemst fyrir, hvað þarf að breytast og hvernig það lítur út. **Hvar:** hamurinn „Hús og breytingar" í TurboPaint, aldrei í
+Teikning-glugga Slökkvitækja. Kóðinn: `docs/turbopaint-husgerd.md` í kjarna.
+
+**Skil:** hlekkur á borðið, 3D-mynd og stutt svar. Fyrst það sem getur stöðvað verkið, svo hvað kemst fyrir, svo hvað þarf að gera.
+
+## Þrepin
+
+### 1. Finndu húsið og öll blöðin
+Heimilisfang → landnúmer → aðaluppdrættir (`finna-teikningar.md`). Ein grunnmynd dugar ekki. Þú þarft:
+
+| Blað | Gefur |
+|---|---|
+| Grunnmynd hæðar | veggi, ása, hurðir, EI-merkingar, palla („milliflötur") |
+| **Snið** | salarhæð við vegg og í mæni, þykkt þaks, bita, gólf 2. hæðar |
+| **Útlit** | hvaða súlubil eru lokuð og hvar hurðir eru, með hæð þeirra |
+| Skráningartafla | m² og salarhæð hvers rýmis, til að prófa mælinguna |
+| Byggingarlýsing | brunahólf í m², brunaálag, hvað er steypt, burðarvirki |
+| Afstöðumynd | lóðarmörk, bílastæði og athafnasvæði fyrir framan hurðir |
+
+Taktu nýjustu **samþykktu** útgáfu og staðfestu að blaðið eigi við rétt hús og réttan matshluta.
+
+### 2. Leitaðu fyrst að því sem getur stöðvað verkið
+Lestu samþykkta brunahönnun áður en þú mælir nokkuð. Banni hún notkunina eða miði við lægra brunaálag er **ný brunahönnun fyrsta
+skrefið** og það fer efst í svarið. Athugaðu líka hvort önnur greining er þegar til í Viðhengjum fyrirtækisins og í `bunadargreining`.
+
+### 3. Salarhæð er ekki lofthæð
+- **Salarhæð** (skráningartafla, snið) er frá gólfi að efri brún þaks eða næsta gólfs.
+- **Frí hæð** er það sem er eftir þegar þykkt þaksins er dregin frá, og **undir bitum** er hún enn minni.
+- Í risþaki er hún misjöfn eftir stað. Gefðu bilið frá vegg að mæni, og hæð undir efri hæð sér.
+- Biti sem stendur á súlu á miðri leið hefur þrjár hæðir: við vegg, við súlu og í mæni.
+
+### 4. Mældu í metrum frá ásum hússins
+- Veldu núllpunkt þar sem fyrsti ás sker neðstu línu. `x` er til hægri, `d` upp blaðið.
+- Mældu kvarðann á málkeðju **þvers og langs hvorn í sínu lagi**. Skönnuð blöð eru oft teygð í aðra áttina.
+- Prófaðu mælinguna: flatarmál rýmisins á borðinu á að vera innan við 1 % frá byggingarlýsingu eða skráningartöflu.
+- Skrifaðu niður hvaða átt snýr hvert, svo „suðurhlið" sé rétt.
+
+### 5. Afmarkaðu rýmið og veldu brunaálag
+- Dragðu útlínu brunahólfsins eftir **miðjum veggjum** og taktu alla afkima með. Spurðu eða lestu hvaða hluta hússins verkið tekur.
+- Gáðu að **brunatjöldum og rennihurðum inni í rýminu**. Eitt rými á blaði getur verið tvö brunahólf í dag.
+- Brunaálag ræður öllu: undir 800, 800–1.600 eða yfir 1.600 MJ/m². Dekkjalager fer fljótt yfir 800.
+
+### 6. Brunaveggir
+- Merktu hvern vegg með flokki í dag og eftir breytingu. Teldu metra **og** m² upp í þak.
+- **Veggur þarf að ná út að ystu klæðningu þaks og útveggjar** (9.6.11). Þar sem efri hæð er yfir rýminu hættir hann undir henni, og
+  þá þarf **gólfið sjálft** flokkinn (REI) og líka veggurinn ofan á hæðinni.
+- **Hurðir í vegg fá sama flokk og veggurinn** (9.6.13). EI 60-hurð í EI 90-vegg gengur ekki.
+- **Burður fylgir** (9.9.2): súla eða biti sem heldur veggnum má ekki hafa lægri kröfu en veggurinn.
+
+### 7. Stærð hólfsins
+Meginbrunahólf án úðakerfis: mest 2.000 m² undir 800 MJ/m² og 1.000 m² yfir (9.6.12). Pallar teljast með í samanlögðu flatarmáli.
+Fari hólfið yfir, eru leiðirnar þrjár og best er að nefna þær allar:
+1. **Skipta hólfinu í tvennt** með vegg eða tjaldi í sama flokki. Oft er skilveggur þegar til. Reiknaðu hvorn hluta fyrir sig.
+2. Vatnsúðakerfi (mörkin fimmfaldast).
+3. Full brunahönnun og áhættugreining, sem getur leyft meira.
+
+### 8. Milliloft
+- **2,50 m** undir og ofan á, þar sem unnið er (6.8.2). Hæð ofan á er mæld upp undir **bita**, ekki þak.
+- Settu það þar sem þakið er hæst og ekki yfir innkeyrslu.
+- Yfir 200 m² í notkunarflokki 1, eða helming gólfsins undir, telst það **sérstök hæð** (9.3.2).
+- Súlur undir því eru í „meðal" áhættu: R 60, R 90 eða R 120 eftir brunaálagi (tafla 9.10 og 9.11).
+- Skrifaðu „tillaga" í nafnið þegar staðurinn er þín hugmynd.
+
+### 9. Innkeyrsluhurðir
+- Lestu **útlitið**: ein hurð á hvert lokað súlubil, mitt á milli súlna. Endabil hafa oft vindstífingu; láttu þau vera ef hin duga.
+- 4,0 × 3,5 m hentar fólksbílum og jeppum. Sendibíll með háu þaki og breyttur jeppi þurfa að vera mældir sér.
+- Gáðu að fjórum hindrunum: hæð undir bita við vegg, **pöllum yfir hurðinni**, steyptum sökkli neðst í veggnum (hann þarf að saga) og
+  plássi úti fyrir framan (bílastæði við lóðarmörk minnka það).
+- Ný hurð breytir útliti hússins, svo hún er hluti af umsókn um byggingarleyfi. Burðarvirkishönnuður sker úr um stífingu.
+
+### 10. Bílar inni
+Settu einn bíl við hverja hurð í réttri stærð. Hamurinn varar við bíl sem rekst upp undir, stendur út úr rýminu, kemst ekki um neina
+hurð eða er nær næsta bíl en 1 m. Stærðirnar eru dæmigerðar og metrinn er vinnuviðmið, ekki reglugerð.
+
+### 11. Settu borðið upp
+Skrifaðu húsið sem verklýsingu í metrum (snið: `scripts/hus-og-breytingar/daemi.cjs`) og keyrðu:
+
+```bash
+cd .claude/skills/arnold/scripts/hus-og-breytingar
+node setja-bord.cjs <mappa lotunnar>/husid.cjs                                    # þurrkeyrsla, skoðaðu bord.png
+node setja-bord.cjs <mappa lotunnar>/husid.cjs https://kjarni.vercel.app skrifa   # vistar NÝTT borð og skilar hlekknum
+```
+
+- Verklýsing og teikning raunverulegs húss eru í möppu lotunnar, **aldrei í repói**.
+- Skriftan býr alltaf til nýtt borð og hleypir engum öðrum skrifum í gegn. Berðu samt `id` og `updated_at` allra borða í
+  `turbopaint_boards` saman fyrir og eftir: ein ný röð, engin önnur breytt.
+- Skrifaðu ekki í `teikning_bord` og taktu fyrirtæki ekki í þjónustu af þessu tilefni.
+
+### 12. Sannreyndu og skilaðu
+1. Opnaðu hlekkinn í hreinum vafra, í tölvu og síma, með öll skrif stöðvuð. Berðu tölurnar í spjaldinu saman við þínar.
+2. Skoðaðu 3D „Í dag" og „Eftir breytingu". Merki eiga ekki að leggjast hvert ofan á annað.
+3. Sendu hlekk sem opnar 3D beint: `…/kjarni/turbopaint?bord=<id>&ham=husgerd&syn=3d`, og mynd úr „Vista mynd".
+4. Skráðu tölur hússins hjá Charlize á fyrirtækið (kúnnaminni). Regla sem gildir víðar fer í `references/reglusafn.md`.
+
+## Það sem á alltaf að koma fram í svarinu
+
+- Matið er leiðbeinandi. Brunahönnuður, burðarvirkishönnuður og byggingarfulltrúi sveitarfélagsins staðfesta.
+- Hvað er mælt á teikningu, hvað er tillaga og hvað þarf að mæla á staðnum (hæð undir bita, súlubil).
+- Ákvarðanir sem eigandi hússins tekur: hvort skipta eigi hólfinu, hvort pallur víki, hve mörg dekk eru geymd inni.
+
+## Gildrur sem kostuðu tíma
+
+- **Skráð salarhæð var notuð sem lofthæð.** Munurinn var um metri undir bitum.
+- **Rýmið var fyrst of lítið.** Verkstæðið náði yfir tvo merkta hluta hússins, ekki einn. Berðu undir Agnar þegar hlutar eru merktir.
+- **Lágur pallur yfir hurð.** Jeppi kemst inn um hurðina en ekki undir pallinn.
+- **Greinanúmer eftir minni.** Tafla 9.10 flokkar áhættu, tafla 9.11 gefur R-kröfuna. Lestu frumtextann áður en þú vitnar í hann.
+- **Þrír vafrar í einu** gáfu falskar villur. Keyrðu eina skjástærð í einu.
