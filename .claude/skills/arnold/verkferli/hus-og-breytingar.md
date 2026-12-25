@@ -42,7 +42,9 @@ skrefið** og það fer efst í svarið. Athugaðu líka hvort önnur greining e
 - Skrifaðu niður hvaða átt snýr hvert, svo „suðurhlið" sé rétt.
 
 ### 5. Afmarkaðu rýmið og veldu brunaálag
-- Dragðu útlínu brunahólfsins eftir **miðjum veggjum** og taktu alla afkima með. Spurðu eða lestu hvaða hluta hússins verkið tekur.
+- **Staðfestu afmörkunina áður en þú raðar nokkru.** Sendu grunnmyndina með litaðri útlínu og m² tölu og fáðu já. Merki eigandinn
+  svæðið sjálfur: reiknaðu litaða fletina á ásunum og berðu saman við m² töluna sem fylgir. Stemmi þau innan 1 % er útlínan rétt.
+- Dragðu útlínu brunahólfsins eftir **miðjum veggjum** og taktu alla afkima með.
 - Gáðu að **brunatjöldum og rennihurðum inni í rýminu**. Eitt rými á blaði getur verið tvö brunahólf í dag.
 - Brunaálag ræður öllu: undir 800, 800–1.600 eða yfir 1.600 MJ/m². Dekkjalager fer fljótt yfir 800.
 
@@ -81,6 +83,21 @@ hólfið, svo segðu að brunahönnuður skeri úr þegar húsið er stærra en 
 Settu einn bíl við hverja hurð í réttri stærð. Hamurinn varar við bíl sem rekst upp undir, stendur út úr rýminu, kemst ekki um neina
 hurð eða er nær næsta bíl en 1 m. Stærðirnar eru dæmigerðar og metrinn er vinnuviðmið, ekki reglugerð.
 
+### 10b. Stilltu upp 2–3 lausnum þegar pláss er þröngt
+Agnar 25.12.2026: „endurmeta hvort við náum 5 hurðum eða lækkum í 4 … hvar lagerinn er best geymdur" · „koma með 2–3 mögulegar lausnir".
+
+- **Ein lýsing, þrjú afbrigði.** Húsið og rekkarnir eru skrifuð einu sinni, afbrigðin breyta aðeins því sem ólíkt er. Grunnmynd,
+  þrívíddarmynd og tölur koma úr sömu listum, svo taflan og myndin segja alltaf það sama.
+- **Berðu saman það sem skiptir eigandann máli:** bílar inni, nýjar hurðir, afgreiðsla, kaffistofa, lager á gólfi, milliloft, fjöldi
+  dekkja. Sama myndavél á allar lausnirnar.
+- **Notaðu lága rýmið fyrst undir lager.** Undir pöllum og 2. hæð er of lágt fyrir bíla, svo lagerinn kostar ekkert stæði þar.
+- **Afgreiðsla að götunni, ekki innst.** Fylli hún þröngt bil lokar hún lagernum á bak við. Skildu eftir gang í brettabreidd.
+- **Skerðu niður nýja hurð, ekki hurð sem er til.** Sú sem er ódýrust að sleppa er sú sem þarf að saga fyrir.
+- **Lyftur nær hurðinni** (miðja 3,7 m frá hurðarvegg í stað 5,1) gefa rekkavegg á móti. Opin flekahurð liggur þá yfir bílnum:
+  dekkjaskipti (um 1 m lyft) sleppa, full lyftihæð með jeppa þarf lokaða hurð eða háar brautir. Hjólastilling þarf alla dýptina.
+- **Teldu dekkin úr teikningunni:** 7 dekk á hverja 1,84 m hillu. Brennslugildi dekkja er 24–35 MJ/kg eftir heimild (Michelin, CFA);
+  þyngdin, um 9 kg á fólksbíladekk, er áætluð. Berðu útkomuna saman við 1.600 MJ/m², þar sem EI 90 hættir að duga.
+
 ### 11. Settu borðið upp
 Skrifaðu húsið sem verklýsingu í metrum (snið: `scripts/hus-og-breytingar/daemi.cjs`) og keyrðu:
 
@@ -110,7 +127,10 @@ node setja-bord.cjs <mappa lotunnar>/husid.cjs https://kjarni.vercel.app skrifa 
 ## Gildrur sem kostuðu tíma
 
 - **Skráð salarhæð var notuð sem lofthæð.** Munurinn var um metri undir bitum.
-- **Rýmið var fyrst of lítið.** Verkstæðið náði yfir tvo merkta hluta hússins, ekki einn. Berðu undir Agnar þegar hlutar eru merktir.
+- **Rýmið var fyrst of lítið og svo of stórt.** Heill hluti var tekinn með þegar aðeins eitt súlubil hans fylgdi. Öll röðunin og
+  allar myndirnar þurfti að gera aftur. Heiti á borð við „hluti B" er ekki afmörkun; útlína með m² tölu er það.
+- **Veggur á ási sást ekki í minnkaðri mynd.** Klipptu ásinn út úr blaðinu í fullri upplausn og berðu breidd og dökkva línunnar saman
+  við ás þar sem veggur er örugglega og annan þar sem enginn er. Sé hann ekki merktur EI: segðu að hann þurfi að staðfesta á staðnum.
 - **Lágur pallur yfir hurð.** Jeppi kemst inn um hurðina en ekki undir pallinn.
 - **Greinanúmer eftir minni.** Tafla 9.10 flokkar áhættu, tafla 9.11 gefur R-kröfuna. Lestu frumtextann áður en þú vitnar í hann.
 - **Þrír vafrar í einu** gáfu falskar villur. Keyrðu eina skjástærð í einu.

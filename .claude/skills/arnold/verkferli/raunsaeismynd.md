@@ -28,7 +28,7 @@ Mælt 25.12.2026 á heimatölvunni (Intel HD 630, ekkert sérstakt skjákort, 16
 3. **Skoðaðu fyrirtækið.** Vefur þess sýnir merki og hvaða tækjum það er vant. Athugaðu að myndirnar geta verið af eldra húsnæði.
 4. **Innréttingin** fer í `innrett.json`: `hlutir` (nafn úr safninu, x, y, z, snúningur), `mott` (afgreiðsla), `skilti`, `gluggar`, `graar` (gráar hurðir), `opnar`, `linur`, `stigar`, `handrid`, `myndir` (myndavélar).
 5. **Mátaðu áður en þú teiknar:** lyfta með bíl kemst undir bita; engar lyftur undir millilofti; brunahurðir og gönguleiðir auðar; innréttingin lokar ekki eina ganginum inn í annan hluta rýmisins.
-6. **Drög fyrst:** `--br 760 --sm 12` (~1 mín). Opnaðu hverja mynd og skoðaðu. Eftir hverja breytingu þarf að teikna aftur ALLAR myndir sem hún snertir, ekki bara þá sem þú varst að laga.
+6. **Drög fyrst:** `--br 1000 --sm 10` (um 30 sek. á yfirlitsmynd). Opnaðu hverja mynd og skoðaðu. Eftir hverja breytingu þarf að teikna aftur ALLAR myndir sem hún snertir, ekki bara þá sem þú varst að laga.
 7. **Sendu drögin strax**, svo Agnar geti stýrt áður en lokamyndirnar taka tölvuna.
 8. **Lokamyndir** í bakgrunni, ein í einu: `--br 1920 --sm 56` úti, `--br 1600 --sm 48` inni. Tvær samtímis fylla minnið. Komi ábending á meðan: stöðvaðu þær, breyttu og byrjaðu aftur á drögum.
 9. **Merkingar** með `merkja.py` (hnit koma úr `merki` í `innrett.json`), helst á yfirlitsmyndina.
@@ -45,6 +45,9 @@ Agnar 25.12.2026 um þessa aðferð: „þetta hefur aldrei nokkurntímann gengi
 - **Sannreyndu sjónlínu með myndavél,** ekki með orðum: settu `fra` í augnhæð í stólnum og teiknaðu.
 - Reglur um húsnæði vinnustaða nr. 581/1995 gilda um kaffistofur. Texti þeirra fannst ekki á vefnum 25.12.2026 (reglugerd.is svarar 404), svo nefndu ekki lágmarksstærð nema þú hafir lesið hana.
 
+- **Afgreiðsla að götunni** (`mott` með `framan: true`): framhliðin er útveggur hússins, glerveggur að verkstæðinu og starfsmannadyr
+  aftast. `hlid_fra` er y-gildið þar sem kaffistofan við hliðina endar, svo tveir glerveggir lendi ekki saman.
+
 ### Reitir í `innrett.json` fyrir þetta
 
 | Reitur | Hvað |
@@ -56,6 +59,10 @@ Agnar 25.12.2026 um þessa aðferð: „þetta hefur aldrei nokkurntímann gengi
 | `gluggar` með `sylla: 1.0` | gluggi með syllu í vegg |
 | `["hjolastilling", x, y, "bíll"]` | brautir, fjórar súlur, rampar, myndavélabiti og skápur með skjá |
 | `["kaffistofa", x0, y0, x1, y1]` | gler til beggja hliða, dyr og vaskur að norðan |
+| `kassar` | `[efni, x0, y0, z0, x1, y1, z1]`: salerni, plata undir 2. hæð. Stjarna aftan við efnið = ekki á yfirlitsmynd |
+| `loftljos` | `[x, y, z]`: ljós undir plötu 2. hæðar |
+| `ledurstolar` | fjöldi svartra leðurstóla í afgreiðslu |
+| `thakopY` í `myndir` | hve langt inn þakið er opnað á yfirlitsmynd |
 
 ## Gildrur
 
