@@ -301,6 +301,16 @@ html[data-bh="1"],html[data-bh="1"] body{overflow-x:hidden}
     var sr=a.shadowRoot;
     return !!(sr && ((sr.textContent||'').trim().length>40) && sr.querySelector('button,table,input'));
   }
+  // 25.12.2026 (verk 708f5b69): öpp sem opnast á síðu Brunahólfs (Boss, Brunahólf, Fjármál …) eiga enga virka view-*; ramminn ER síðan.
+  // Hulan fann þá aldrei neitt og beið ALLTAF út hámarkið, 6,5 sek eftir load. Nú lyftist hún þegar ramminn hefur hlaðist, í mesta lagi 2,5 sek
+  // eftir að hann opnaðist (síðan í honum sýnir sjálf að hún sé að sækja).
+  var rammiFra=0, rammiBuinn=false;
+  function rammiTilbuinn(nu){
+    var r=document.getElementById('_app-frame'), f=r&&r.style.display==='block'&&r.querySelector('iframe');
+    if(!f||!(f.getAttribute('data-src')||f.getAttribute('src'))) return false;
+    if(!rammiFra){ rammiFra=nu; f.addEventListener('load',function(){ rammiBuinn=true; }); }
+    return rammiBuinn || nu-rammiFra>=2500;
+  }
   var iv=setInterval(function(){
     var nu=Date.now();
     if(document.readyState==='complete' && !loadAt) loadAt=nu;
@@ -316,7 +326,7 @@ html[data-bh="1"],html[data-bh="1"] body{overflow-x:hidden}
     // #company/<id>: borði og tækjalisti eru máluð. Ekki bíða eftir hliðarstiku
     // né eftir kt-lookup / geocode / company-mail sem skrifa í síðuna á eftir.
     var profill=!!window.__coSlicePainted && !!(a && a.querySelector && a.querySelector('.co-banner') && a.querySelector('.ut-list, .empty-state, table.dtbl tbody tr'));
-    var grunnur=a && efni(a) && loadAt && (kyrr || profill) && !window.__coBootHold && !settleUppi;
+    var grunnur=((a && efni(a)) || rammiTilbuinn(nu)) && loadAt && (kyrr || profill) && !window.__coBootHold && !settleUppi;
     if(!grunnur) klarFra=0; else if(!klarFra) klarFra=nu;
     // Kyrrð (DOM 350 ms + net 250 ms) fær MEST 0,8 s umfram gömlu skilyrðin — mælt á framleiðslubúntinum: án þaks
     // beið hulan 3 s lengur á síðum sem fá sífellt smáuppfærslur (hún lenti á hámarkinu), sem er verra en hoppið.
