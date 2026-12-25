@@ -95,8 +95,13 @@ Agnar 25.12.2026: „endurmeta hvort við náum 5 hurðum eða lækkum í 4 … 
 - **Skerðu niður nýja hurð, ekki hurð sem er til.** Sú sem er ódýrust að sleppa er sú sem þarf að saga fyrir.
 - **Lyftur nær hurðinni** (miðja 3,7 m frá hurðarvegg í stað 5,1) gefa rekkavegg á móti. Opin flekahurð liggur þá yfir bílnum:
   dekkjaskipti (um 1 m lyft) sleppa, full lyftihæð með jeppa þarf lokaða hurð eða háar brautir. Hjólastilling þarf alla dýptina.
-- **Teldu dekkin úr teikningunni:** 7 dekk á hverja 1,84 m hillu. Brennslugildi dekkja er 24–35 MJ/kg eftir heimild (Michelin, CFA);
-  þyngdin, um 9 kg á fólksbíladekk, er áætluð. Berðu útkomuna saman við 1.600 MJ/m², þar sem EI 90 hættir að duga.
+- **Teldu dekkin í líkaninu, ekki eftir minni:** 6 dekk á hverja 1,84 m hillu, 12 í rekka. Brennslugildi dekkja er 24–35 MJ/kg eftir
+  heimild (Michelin, CFA); þyngdin, um 9 kg á fólksbíladekk, er áætluð og jeppadekk eru þyngri. Reiknaðu MJ/m² bæði fyrir hólfið allt
+  og fyrir þéttasta lagerinn einan, og berðu saman við 800 (stærð hólfs) og 1.600 (EI 90 hættir að duga).
+- **Reiknaðu hæð undir opinni hurð fyrir hverja hurð.** Flekinn liggur um 15 cm ofan við hurðarhæðina: undir 3,0 m hurð kemst 1,95 m hár
+  jeppi um 1,1 m upp, undir 3,5 m hurð um 1,6 m. Sé frí hæð fyrir ofan leysa háar brautir það.
+- **Settu slökkvitæki og slöngukefli á grunnmyndina** (`references/bunadur.md`). Í L-laga rými þarf kefli í hvorn arm.
+- **Veggur sem er ekki EI-merktur og er inni í einu skráðu rými telst ekki vera þar.** Reiknaðu hann sem nýjan þar til hann sést á staðnum.
 
 ### 11. Settu borðið upp
 Skrifaðu húsið sem verklýsingu í metrum (snið: `scripts/hus-og-breytingar/daemi.cjs`) og keyrðu:
