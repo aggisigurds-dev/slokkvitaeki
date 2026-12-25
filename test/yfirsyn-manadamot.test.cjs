@@ -23,3 +23,13 @@ test('tala úr fyrri mánuði er ómæld með ástæðu, aldrei 0 og aldrei lög
 });
 
 test('vanti töluna er það áfram sagt', () => { assert.match(timiEftirBh({}, '2026-12-25').omaelt, /ekki skráð/); });
+
+test('Ósent á borðinu er CG-02 með sér línu fyrir vinnu án draga, og listinn stemmir við töluna (verk ea2565bb)', () => {
+  const { medCg02 } = require('../netlify/functions/yfirsyn.cjs');
+  const kbh = { osent: { n: 1, kr: 350, reikn: [{ kr: 350 }] }, ogreitt: { kr: 5 } }, c = (v, t) => ({ 'CG-02': { v, t } });
+  const m = medCg02(kbh, c(770, '2026-12-05'), '2026-12-25');
+  assert.strictEqual(m.osent.kr, 770);
+  assert.strictEqual(m.osent.reikn.reduce((a, x) => a + x.kr, 0), 770);
+  for (const g of [c(770, '2026-11-30'), c(100, '2026-12-05'), c(351, '2026-12-05'), {}, null]) assert.strictEqual(medCg02(kbh, g, '2026-12-25').osent.kr, 350);
+  assert.deepStrictEqual(medCg02({ omaelt: 'x' }, c(770, '2026-12-05'), '2026-12-25'), { omaelt: 'x' });
+});
