@@ -242,6 +242,8 @@ function sameinaStolpa(r, stolpi) {
   for (const id of Object.keys(stolpi.flokkarStk || {})) {
     const f = byId[id]; if (!f || f.stk === undefined) continue;
     f.stk = Math.round((f.stk || 0) + stolpi.flokkarStk[id]);
+    const ar = Object.keys(stolpi.flokkar[id] || {})[0];   // Stólpa-lesturinn er eitt ár í senn
+    if (ar) { f.stk_ar = f.stk_ar || {}; f.stk_ar[ar.slice(0, 4)] = (f.stk_ar[ar.slice(0, 4)] || 0) + stolpi.flokkarStk[id]; }
   }
   for (const f of r.flokkar) { for (const m of manudir) f.man[m] = f.man[m] || 0; f.samtals = manudir.reduce((a, m) => a + f.man[m], 0); }
   for (const h of r.hopar) {

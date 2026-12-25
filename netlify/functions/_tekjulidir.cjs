@@ -193,7 +193,11 @@ function tekjulidir(g, nuIso) {
     const man = {};
     for (const m of manudir) man[m] = kr(f.man[m]);
     const e = { id: d.id, heiti: d.heiti, hopur: d.hopur, man, samtals: manudir.reduce((a, m) => a + man[m], 0), i_vinnslu: kr(f.man.i_vinnslu), fyrir_yfirtoku: kr(f.man.fyrir_yfirtoku) };
-    if (TAEKJAFLOKKAR.has(d.id)) { e.stk = Math.round(Object.keys(f.stk_man).reduce((a, m) => a + f.stk_man[m], 0)); }
+    if (TAEKJAFLOKKAR.has(d.id)) { e.stk = Math.round(Object.keys(f.stk_man).reduce((a, m) => a + f.stk_man[m], 0));
+      // stk eftir ári (25.12.2026): samanburður ára á Heimdalli — „stk“ er summa allra ára í gögnunum, svo eftir áramót þarf hvert ár sér. „Á verkstæði“ og „fyrir yfirtöku“ eiga ekkert ár og eru ekki með.
+      e.stk_ar = {};
+      for (const m of manudir) if (f.stk_man[m]) e.stk_ar[m.slice(0, 4)] = (e.stk_ar[m.slice(0, 4)] || 0) + f.stk_man[m];
+    }
     // topp 8: línur sem koma fyrir ≥ 2 sinnum eða eru tengdar vörulista (stakar, ótengdar línur geta verið texti sem á ekki að sjást) — afgangur = „stakar línur“
     const lista = [...(topp[d.id] || new Map()).values()];
     const sjanlegar = lista.filter((x) => x.n >= 2 || x.vara), stakar = lista.filter((x) => !(x.n >= 2 || x.vara));
