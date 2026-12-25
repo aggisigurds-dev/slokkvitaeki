@@ -232,7 +232,7 @@
    * Nú: rauð rönd í glugganum, ný tilraun þegar samband kemst á (og á 20–90 s fresti), og grunnurinn sem breytingin var gerð
    * ofan á geymist í vafranum (fp_ov_<félag>) svo hún finnist aftur þótt flipanum sé lokað. */
   // fp_ov_<staður>: útbox, ekki staða — breyting sem komst ekki á þjóninn bíður hér og fer um leið og vistun tekst
-  var OV = 'fp_ov_', _rod = {}, _fj = {}, _ov = {}, _tilr = {}, _bid = 0;
+  var OV = 'fp_ov_', _rod = {}, _fj = {}, _ov = {}, _tilr = {}, _vistad = {}, _bid = 0;
   function lesaOv(cid) { if (_ov[cid]) return _ov[cid]; try { return JSON.parse(localStorage.getItem(OV + cid) || 'null'); } catch (_) { return null; } }
   function merkjaOv(cid) {
     if (lesaOv(cid)) return;
@@ -327,7 +327,7 @@
         console.warn('[375] vistun', r.error.message || r.error);
         rond(cid, '⚠ Óvistað: ' + (navigator.onLine === false ? 'ekkert netsamband' : (r.error.message || 'náði ekki í þjóninn')) + '. Reyni aftur sjálfkrafa.');
         tilrauna();
-      } else if (!_fj[cid]) hreinsaOv(cid);
+      } else if (!_fj[cid]) { hreinsaOv(cid); _vistad[cid] = Date.now(); }
       return r;
     });
     _rod[cid] = p;
@@ -399,7 +399,9 @@
   function sidast(cid) { return _sed[cid] ? _sed[cid].t : 0; }
   // síðasta vistun staðarins sem var sett í röð — þeir sem þurfa að bíða eftir henni (484 „Vista mínar fyrst“) bíða á þessu
   function lokid(cid) { return _rod[cid] || Promise.resolve(null); }
-  window.TeiknVistun = { lokid: lokid, skrifa: skrifa, sja: sja, sameinaVidFerska: sameinaVidFerska, einkvaemAudkenni: einkvaemAudkenni, sidast: sidast, taka: taka, ovistad: function (cid) { return !!lesaOv(cid); } };
+  // Staðan sem glugginn sýnir við hliðina á Vista (564): í gangi, bíður hér, eða hvenær þjónninn staðfesti síðast
+  function stada(cid) { return { gengur: (_fj[cid] || 0) > 0, ovistad: !!lesaOv(cid), vistad: _vistad[cid] || 0 }; }
+  window.TeiknVistun = { stada: stada, lokid: lokid, skrifa: skrifa, sja: sja, sameinaVidFerska: sameinaVidFerska, einkvaemAudkenni: einkvaemAudkenni, sidast: sidast, taka: taka, ovistad: function (cid) { return !!lesaOv(cid); } };
 
   function serverUpsert(cid, plan) {
     if (!cid || !plan || !window.DB || !DB.sb) return;

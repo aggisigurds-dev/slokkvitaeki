@@ -174,6 +174,12 @@
       '.fp-simi #fp-vm-zoom button{width:36px!important;height:36px!important}.fp-simi #fp-vm-zoom span{height:36px!important;line-height:36px!important;min-width:46px!important}' +
       // Endurteikna vinstra megin við þysjunina; á síma í næstu línu undir henni (rekst ekki á hæðaflipana)
       '#fp-vm-zoom .fp-vm-endur{order:-1}.fp-simi #fp-vm-zoom{max-width:210px}.fp-simi #fp-vm-zoom .fp-vm-endur{order:1;width:auto!important;padding:0 13px!important}' +
+      // Úrelt mynd þar sem pláss er í efstu línunni: skýringin sest við „Endurteikna“ sem er þar fyrir og sá takki gyllist. Áður
+      // stóðu tveir eins takkar hvor undir öðrum. Vanti plássið (og í síma) er borðinn eins og áður með sínum takka.
+      '#fp-vinnusyn.fp-ur-samei #fp-vm-urelt{left:auto!important;transform:none!important;top:10px!important;right:var(--ur-h)!important;height:42px;box-sizing:border-box;padding:0 13px!important;white-space:nowrap}' +
+      '#fp-vinnusyn.fp-ur-vinstri #fp-vm-urelt{left:10px!important;transform:none!important;top:52px!important}' +
+      '#fp-vinnusyn.fp-ur-samei #fp-vm-urelt button{display:none!important}' +
+      '#fp-vinnusyn.fp-ur-samei #fp-vm-zoom .fp-vm-endur{background:' + GULL + '!important;color:#14120f!important;border-color:' + GULL + '!important}' +
       '#fp-synval button:focus-visible,#fp-vm-zoom button:focus-visible{outline:2px solid ' + GULL + ';outline-offset:-2px}';
     document.head.appendChild(st);
   }
@@ -247,6 +253,12 @@
     const ry = V.rymi || { efst: 0, nedst: 0 }, h0 = ch - ry.efst - ry.nedst, spass = ry.efst || ry.nedst ? 0 : 20;
     const bs = Math.max(1e-6, Math.min((cw - 20) / M.b, (h0 - spass) / M.h));
     return { bs, ox: (cw - M.b * bs) / 2, oy: ry.efst + (h0 - M.h * bs) / 2, cw, ch };
+  }
+  // Auðu böndin ofan og neðan við myndina í 100 % (staðbundin px). Flögurnar (445 búnaðargreining, 478 Sía, 564 sími) setjast
+  // þangað þegar þær komast fyrir, svo þær liggi ekki ofan á tækjunum. Þysjun breytir böndunum ekki: ekkert hoppar.
+  function bond() {
+    if (!synd() || !V.mynd || !V.gamur.offsetHeight) return null;
+    const g = grunnur(); return { efst: g.oy, vinstri: g.ox, nedst: g.ch - g.oy - V.mynd.h * g.bs, haed: g.ch, thysjad: V.s > 1.02 };
   }
   const aSkja = (gr, px, py) => [V.x + (gr.ox + px * gr.bs) * V.s, V.y + (gr.oy + py * gr.bs) * V.s];
   const aMynd = (gr, sx, sy) => [((sx - V.x) / V.s - gr.ox) / gr.bs, ((sy - V.y) / V.s - gr.oy) / gr.bs];
@@ -337,9 +349,30 @@
     let y = 10;
     if (fl && fl.offsetParent) y = Math.max(y, (fl.getBoundingClientRect().bottom - mr.top) / zk + 8);
     if (ur && ur.style.display !== 'none') y = Math.max(y, (ur.getBoundingClientRect().bottom - mr.top) / zk + 6);
-    const t = Math.round(y) + 'px', w = main.offsetWidth < 640 ? 'calc(100% - 232px)' : '340px';
+    let t = Math.round(y) + 'px', w = main.offsetWidth < 640 ? 'calc(100% - 232px)' : '340px', r = 'column';
+    // tölva: ein röð í auða bandinu undir myndinni, ofan við sýnarvalið (46 px)
+    const bd = main.offsetWidth >= 640 && !(V.rymi && (V.rymi.efst || V.rymi.nedst)) ? bond() : null;
+    if (bd && bd.nedst - 46 >= 42) { t = Math.round(bd.haed - bd.nedst + (bd.nedst - 46 - 30) / 2) + 'px'; w = 'calc(100% - 20px)'; r = 'row'; }
+    else if (bd && bd.vinstri >= 160 && bd.vinstri < 356) w = Math.floor(bd.vinstri - 14) + 'px';   // upprétt teikning: í auða bandið vinstra megin
+    if (el.style.flexDirection !== r) el.style.flexDirection = r;
     if (el.style.top !== t) el.style.top = t;
     if (el.style.maxWidth !== w) el.style.maxWidth = w;
+  }
+  // Skýringin á úreltri mynd við hliðina á „Endurteikna“ í efstu línunni; aðeins mælt þegar eitthvað af þessu breytist
+  function urStada(main, ur) {
+    const zm = V.gamur.querySelector('#fp-vm-zoom'), eb = zm.querySelector('.fp-vm-endur'), fl = main.querySelector('#fp-haedir');
+    const k = [ur.style.display, main.offsetWidth, zm.offsetWidth, eb.offsetWidth, fl ? fl.childElementCount + ':' + fl.textContent.length + ':' + fl.offsetHeight : '', main.offsetHeight, V.mynd && V.mynd.b + 'x' + V.mynd.h].join('|');
+    if (V.urK === k) return; V.urK = k;
+    let samei = false, vinstri = false;
+    if (ur.style.display !== 'none' && eb.offsetWidth && fl) {
+      const mr = main.getBoundingClientRect(), zk = main.offsetWidth ? mr.width / main.offsetWidth : 1;
+      const h = Array.from(fl.children).reduce((x, b) => Math.max(x, b.getBoundingClientRect().right), mr.left), zv = zm.getBoundingClientRect().left;
+      samei = (zv - h) / zk >= ur.firstElementChild.scrollWidth + 50;
+      if (samei) V.gamur.style.setProperty('--ur-h', Math.round((mr.right - zv) / zk + 8) + 'px');
+      else { const b = bond(); vinstri = !!b && b.efst >= 88 && main.offsetWidth >= 930 && !(V.rymi && (V.rymi.efst || V.rymi.nedst)); }   // síuröðin (478) á hægri helming bandsins
+    }
+    if (V.gamur.classList.contains('fp-ur-vinstri') !== vinstri) V.gamur.classList.toggle('fp-ur-vinstri', vinstri);
+    if (V.gamur.classList.contains('fp-ur-samei') !== samei) V.gamur.classList.toggle('fp-ur-samei', samei);
   }
   const grFingur = () => { const st = GRV(); return st.on && V.gr ? 'g' + (st.af || []).join(',') + ':' + (V.gr.tki || []).length + ':' + V.haedId : ''; };
   // Myndir af tækjunum (img/taeki, 21.10.2026): ótengt tæki úr greiningu = rauða slökkvitækið án texta / rauða slöngukeflið / skynjarinn; aðrar gerðir (ÚT, handboði, stjórnstöð) halda hringnum
@@ -812,6 +845,7 @@
       ur.style.display = urSyn;
       if (urSyn === 'flex') { const fl = main.querySelector('#fp-haedir'), mr = main.getBoundingClientRect(), zk = main.offsetWidth ? mr.width / main.offsetWidth : 1; ur.style.top = Math.max(60, fl ? (fl.getBoundingClientRect().bottom - mr.top) / zk + 8 : 60) + 'px'; }
     }
+    urStada(main, ur);
     grStada();
     // leiðsögn í 8 s þegar myndin sést fyrst í glugganum
     const hint = V.gamur.querySelector('#fp-vm-hint');
@@ -885,6 +919,7 @@
     // 433 strigaHnit: undefined = myndin ekki sýnd (2D ræður) · null = utan myndar · { x, y } = hnit ritilsins
     hnit: e => (synd() ? hnitUr(e) : undefined),
     synd,
+    bond,
     faraAd,
     varpa: (vm, u, v) => varpa(vm, u, v),
     afvarpa: (vm, px, py) => afvarpa(vmLykill(vm), vm, px, py),

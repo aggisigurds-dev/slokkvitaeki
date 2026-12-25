@@ -22,7 +22,7 @@ function heimur(hnutar) {
     MutationObserver: class { constructor(f) { this.f = f; } observe(t, o) { u.vaktir.push({ a: t, o, f: this.f }); } },
     setTimeout: (f) => { u.bid.push(f); return u.bid.length; }, clearTimeout() {},
     setInterval: (f, ms) => { u.klukkur.push({ f, ms }); return u.klukkur.length; },
-    document: { body, hidden: false, readyState: 'complete', getElementById: (id) => u.hnutar[id] || null, querySelector: () => null, addEventListener() {}, createElement: () => ({ style: {}, classList: klasar(), setAttribute() {} }), head: { appendChild() {} } },
+    document: { body, documentElement: { classList: klasar() }, hidden: false, readyState: 'complete', getElementById: (id) => u.hnutar[id] || null, querySelector: () => null, addEventListener() {}, createElement: () => ({ style: {}, classList: klasar(), setAttribute() {} }), head: { appendChild() {} } },
   };
   u.ctx.window = u.ctx; vm.createContext(u.ctx);
   return u;
@@ -71,9 +71,9 @@ test('564 skrifar ekki class-eigindið í hverju tifi á lokuðum teikningaglugg
   const src = lesa('564-teikning-simasyn.js');
   const m = { classList: klasar() };
   const u = heimur({ 'modal-floorplan': m });
-  vm.runInContext('function injectCss() {} function wrapMerking() {} function wrapTakn() {} let _wasOpen = false;\n' + bitur(src, '  function ensure() {', '  setInterval('), u.ctx);
+  vm.runInContext('function injectCss() {} function wrapMerking() {} function wrapTakn() {} let _siurVal = null, _siurK = "";\n' + bitur(src, '  function merkjaTolvu(', '  setInterval('), u.ctx);
   for (let i = 0; i < 10; i++) u.ctx.ensure();
-  assert.equal(m.classList.skrif, 0);
+  assert.equal(m.classList.skrif, 0); assert.equal(u.ctx.document.documentElement.classList.skrif, 0);
   m.classList.add('fp-s564-siur'); u.ctx.ensure();
   assert.equal(m.classList.contains('fp-s564-siur'), false, 'síuhólfið er enn lokað með glugganum');
 });

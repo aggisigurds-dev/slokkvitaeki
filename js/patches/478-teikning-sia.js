@@ -103,24 +103,27 @@
   const hnappur = 'height:26px;padding:0 10px;border-radius:8px;border:1px solid rgba(255,255,255,.25);font:700 11.5px system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;';
   function teiknaStiku(el, allar, fela) {
     const n = talning(allar), af = stada().af;
+    // Ljós grunnur (tölva, 2D og vinnumynd): „Sía“ og slökktar flögur voru ljósgráar á ljósu. Og 2D-myndin heitir það þegar önnur sýn er opin, þar er annar „Vista mynd“ sem vistar hana.
+    const gl = document.getElementById('modal-floorplan'), ljos = !allar && !(gl && gl.classList.contains('fp-simi'));
+    const onnurSyn = allar || !!(el.parentNode && el.parentNode.classList.contains('fp-vm-virk')), slokkt = ljos ? '#4a5563' : '#8d887c', brun = ljos ? 'border-color:rgba(16,39,68,.35);' : '';
     const fl = FL.filter(f => n[f.k]);
-    const fingur = (allar ? 'a' : 'e') + (fela ? 'f' : '') + '|' + fl.map(f => f.k + n[f.k]).join(',') + '|' + af.join(',') + '|' + raunsaett();
+    const fingur = (allar ? 'a' : 'e') + (fela ? 'f' : '') + '|' + fl.map(f => f.k + n[f.k]).join(',') + '|' + af.join(',') + '|' + raunsaett() + '|' + ljos + onnurSyn;
     if (el._fp === fingur) return;
     el._fp = fingur;
     if (!fl.length || fela) { el.style.display = 'none'; el.innerHTML = ''; return; }
     el.style.display = 'flex';
-    el.innerHTML = '<span style="font:700 10.5px ui-monospace,Menlo,monospace;letter-spacing:.08em;text-transform:uppercase;color:#c8c2b4;align-self:center;padding-right:2px">Sía</span>' +
+    el.innerHTML = '<span style="font:700 10.5px ui-monospace,Menlo,monospace;letter-spacing:.08em;text-transform:uppercase;color:' + (ljos ? '#455b72' : '#c8c2b4') + ';align-self:center;padding-right:2px">Sía</span>' +
       fl.map(f => {
         const syn = af.indexOf(f.k) < 0;
         return '<button type="button" data-sia="' + f.k + '" aria-pressed="' + syn + '" title="' + (syn ? 'Fela ' : 'Sýna ') + f.nafn.toLowerCase() + ' á teikningunni (merkin eyðast ekki)" style="' + hnappur +
-          'background:' + (syn ? DOKKT : 'transparent') + ';color:' + (syn ? '#f1ede4' : '#8d887c') + ';' + (syn ? 'border-color:' + GULL + ';' : '') + (syn ? '' : 'text-decoration:line-through;') + '">' +
+          'background:' + (syn ? DOKKT : 'transparent') + ';color:' + (syn ? '#f1ede4' : slokkt) + ';' + (syn ? 'border-color:' + GULL + ';' : brun) + (syn ? '' : 'text-decoration:line-through;') + '">' +
           '<i style="width:9px;height:9px;border-radius:50%;background:' + f.lit + ';display:inline-block;opacity:' + (syn ? 1 : .35) + '"></i>' + f.nafn + ' <b style="font-weight:700;opacity:.8">' + n[f.k] + '</b></button>';
       }).join('') +
       (function () {
         const r = raunsaett();
         return '<button type="button" data-raun="1" aria-pressed="' + r + '" title="Myndir af tækjunum sjálfum í stað tákna" style="' + hnappur +
-          'background:' + (r ? DOKKT : 'transparent') + ';color:' + (r ? '#f1ede4' : '#8d887c') + ';' + (r ? 'border-color:' + GULL + ';' : '') + '">Raunsæ tákn</button>' +
-          '<button type="button" data-mynd="1" title="Vista teikninguna með tækjunum sem PNG í fullum gæðum (upprunaleg upplausn)" style="' + hnappur + 'background:' + DOKKT + ';color:#f1ede4;">Vista mynd</button>';
+          'background:' + (r ? DOKKT : 'transparent') + ';color:' + (r ? '#f1ede4' : slokkt) + ';' + (r ? 'border-color:' + GULL + ';' : brun) + '">Raunsæ tákn</button>' +
+          '<button type="button" data-mynd="1" title="Vista teikninguna með tækjunum sem PNG í fullum gæðum (upprunaleg upplausn)" style="' + hnappur + 'background:' + DOKKT + ';color:#f1ede4;">' + (onnurSyn ? 'Vista 2D-mynd' : 'Vista mynd') + '</button>';
       })();
   }
   // VISTA MYND (Agnar 10.11.2026): teikningin eins og hún er á striganum — í upprunalegri upplausn, með tækjunum (fjólublá „vantar“ með) — sem PNG.
@@ -160,12 +163,24 @@
     }
     teiknaStiku(el, allar, fela);
   }
+  // Tölva: ein röð í auða bandinu milli þysjunarinnar (52 px) og myndarinnar, annars dálkurinn við hægri brún eins og áður.
+  // Síminn á sínar reglur (564) með !important.
+  function rada(el) {
+    if (!el) return;
+    let b = null; try { b = window.TeiknVinnumynd && TeiknVinnumynd.bond ? TeiknVinnumynd.bond() : null; } catch (_) {}
+    const vs = document.getElementById('fp-vinnusyn'), ur = vs && vs.querySelector('#fp-vm-urelt');
+    const laust = !ur || ur.style.display === 'none' || /fp-ur-(samei|vinstri)/.test(vs.className);   // borðinn um úrelta mynd í miðju bandinu
+    const i = !!b && laust && el.parentNode.offsetWidth >= 760 && b.efst >= 88;
+    const s = i ? { flexDirection: 'row', alignItems: 'center', maxWidth: 'calc(100% - 20px)', top: Math.round(52 + (b.efst - 78) / 2) + 'px' } : { flexDirection: 'column', alignItems: 'flex-end', maxWidth: '240px', top: '58px' };
+    Object.keys(s).forEach(k => { if (el.style[k] !== s[k]) el.style[k] = s[k]; });
+  }
   function tikk() {
     const gl = document.getElementById('modal-floorplan');
     if (!gl || (gl.style.display === 'none' && !gl.classList.contains('open'))) return;
     const d3 = document.getElementById('fp-3d');
     // 2D og vinnumynd: lóðrétt röð hægra megin undir þysjuninni (neðst til vinstri er leiðbeiningalína vinnumyndarinnar); falin meðan 3D er opið
     festa(document.getElementById('fp-main'), 'fp-sia', 'right:10px;top:58px;flex-direction:column;align-items:flex-end;max-width:240px', false, !!d3);
+    rada(document.getElementById('fp-sia'));
     festa(d3, 'fp-sia3', 'right:10px;bottom:64px;max-width:calc(100% - 20px);justify-content:flex-end', true);
   }
 
