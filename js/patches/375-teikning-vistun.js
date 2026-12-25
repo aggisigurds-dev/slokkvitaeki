@@ -232,7 +232,7 @@
    * Nú: rauð rönd í glugganum, ný tilraun þegar samband kemst á (og á 20–90 s fresti), og grunnurinn sem breytingin var gerð
    * ofan á geymist í vafranum (fp_ov_<félag>) svo hún finnist aftur þótt flipanum sé lokað. */
   // fp_ov_<staður>: útbox, ekki staða — breyting sem komst ekki á þjóninn bíður hér og fer um leið og vistun tekst
-  var OV = 'fp_ov_', _rod = {}, _fj = {}, _ov = {}, _tilr = {}, _vistad = {}, _bid = 0;
+  var OV = 'fp_ov_', _rod = {}, _fj = {}, _ov = {}, _tilr = {}, _vistad = {}, _hafnad = {}, _bid = 0;
   function lesaOv(cid) { if (_ov[cid]) return _ov[cid]; try { return JSON.parse(localStorage.getItem(OV + cid) || 'null'); } catch (_) { return null; } }
   function merkjaOv(cid) {
     if (lesaOv(cid)) return;
@@ -313,9 +313,10 @@
     var blob = blobSlodir(row);
     if (blob.length) {
       var bt = 'Teikningin er enn aðeins til í þessum vafra (' + blob.join(', ') + ') — hún myndi birtast auð hjá öllum öðrum. Sæktu teikninguna af sveitarfélaginu eða hlaðið henni upp áður en þú vistar.';
+      _hafnad[cid] = true;   // ekkert fór á þjóninn: staðan við hliðina á „Vista“ má ekki segja annað
       return Promise.resolve({ error: new Error(bt) });
     }
-    merkjaOv(cid); geymaHer(cid, row);
+    delete _hafnad[cid]; merkjaOv(cid); geymaHer(cid, row);
     // Grunnurinn er sá sem gilti ÞEGAR kallað var: berist röð þjónsins á meðan (taka) eru þessar hæðir enn byggðar á þeim eldri.
     // Séu önnur skrif í gangi er þetta framhald af þeim: takist þau er grunnurinn það sem þau sendu.
     var g0 = _sed[cid] || null, framhald = (_fj[cid] || 0) > 0;
@@ -400,7 +401,7 @@
   // síðasta vistun staðarins sem var sett í röð — þeir sem þurfa að bíða eftir henni (484 „Vista mínar fyrst“) bíða á þessu
   function lokid(cid) { return _rod[cid] || Promise.resolve(null); }
   // Staðan sem glugginn sýnir við hliðina á Vista (564): í gangi, bíður hér, eða hvenær þjónninn staðfesti síðast
-  function stada(cid) { return { gengur: (_fj[cid] || 0) > 0, ovistad: !!lesaOv(cid), vistad: _vistad[cid] || 0 }; }
+  function stada(cid) { return { gengur: (_fj[cid] || 0) > 0, ovistad: !!lesaOv(cid) || !!_hafnad[cid], vistad: _vistad[cid] || 0 }; }
   window.TeiknVistun = { stada: stada, lokid: lokid, skrifa: skrifa, sja: sja, sameinaVidFerska: sameinaVidFerska, einkvaemAudkenni: einkvaemAudkenni, sidast: sidast, taka: taka, ovistad: function (cid) { return !!lesaOv(cid); } };
 
   function serverUpsert(cid, plan) {
@@ -602,6 +603,7 @@
 
     var _load = FloorPlan.load.bind(FloorPlan);
     FloorPlan.load = function (cid) {
+      delete _hafnad[cid];
       _load(cid);          // localStorage strax (offline / skyndiminni)
       // Grunnurinn sem breytingar héðan í frá eru bornar við: staðan eins og hún opnast. Bíði óvistuð breyting (ov) er það
       // staðan sem hún var gerð ofan á, svo hún þekkist sem breyting þegar röð þjónsins kemur.

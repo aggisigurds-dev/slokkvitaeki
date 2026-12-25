@@ -179,6 +179,8 @@
       '#fp-vinnusyn.fp-ur-samei #fp-vm-urelt{left:auto!important;transform:none!important;top:10px!important;right:var(--ur-h)!important;height:42px;box-sizing:border-box;padding:0 13px!important;white-space:nowrap}' +
       '#fp-vinnusyn.fp-ur-vinstri #fp-vm-urelt{left:10px!important;transform:none!important;top:52px!important}' +
       '#fp-vinnusyn.fp-ur-samei #fp-vm-urelt button{display:none!important}' +
+      // Hæðafliparnir enda þar sem „Endurteikna“ og þysjunin byrja (fliparVikja); 215 px er þysjunin í 2D
+      '#fp-main>#fp-haedir{max-width:calc(100% - var(--zm-b,215px))!important}' +
       '#fp-vinnusyn.fp-ur-samei #fp-vm-zoom .fp-vm-endur{background:' + GULL + '!important;color:#14120f!important;border-color:' + GULL + '!important}' +
       '#fp-synval button:focus-visible,#fp-vm-zoom button:focus-visible{outline:2px solid ' + GULL + ';outline-offset:-2px}';
     document.head.appendChild(st);
@@ -358,6 +360,11 @@
     if (el.style.top !== t) el.style.top = t;
     if (el.style.maxWidth !== w) el.style.maxWidth = w;
   }
+  function fliparVikja(main, synileg) {
+    const zm = V.gamur.querySelector('#fp-vm-zoom'), b = synileg && zm.offsetWidth ? zm.offsetWidth + 22 + 'px' : '';
+    if (main.style.getPropertyValue('--zm-b') === b) return;
+    if (b) main.style.setProperty('--zm-b', b); else main.style.removeProperty('--zm-b');
+  }
   // Skýringin á úreltri mynd við hliðina á „Endurteikna“ í efstu línunni; aðeins mælt þegar eitthvað af þessu breytist
   function urStada(main, ur) {
     const zm = V.gamur.querySelector('#fp-vm-zoom'), eb = zm.querySelector('.fp-vm-endur'), fl = main.querySelector('#fp-haedir');
@@ -369,7 +376,7 @@
       const h = Array.from(fl.children).reduce((x, b) => Math.max(x, b.getBoundingClientRect().right), mr.left), zv = zm.getBoundingClientRect().left;
       samei = (zv - h) / zk >= ur.firstElementChild.scrollWidth + 50;
       if (samei) V.gamur.style.setProperty('--ur-h', Math.round((mr.right - zv) / zk + 8) + 'px');
-      else { const b = bond(); vinstri = !!b && b.efst >= 88 && main.offsetWidth >= 930 && !(V.rymi && (V.rymi.efst || V.rymi.nedst)); }   // síuröðin (478) á hægri helming bandsins
+      else { const b = bond(), nedst = Array.from(fl.children).reduce((x, f) => Math.max(x, (f.getBoundingClientRect().bottom - mr.top) / zk), 0); vinstri = !!b && b.efst >= 88 && nedst <= 48 && main.offsetWidth >= 930 && !(V.rymi && (V.rymi.efst || V.rymi.nedst)); }   // síuröðin (478) á hægri helming bandsins
     }
     if (V.gamur.classList.contains('fp-ur-vinstri') !== vinstri) V.gamur.classList.toggle('fp-ur-vinstri', vinstri);
     if (V.gamur.classList.contains('fp-ur-samei') !== samei) V.gamur.classList.toggle('fp-ur-samei', samei);
@@ -839,6 +846,7 @@
     // stöðutexti meðan myndin er sótt eða smíðuð
     const st = V.gamur.querySelector('#fp-vm-stada'), stTxt = synilegur && !V.mynd ? V.stadaTexti : '';
     if (st._t !== stTxt) { st._t = stTxt; st.textContent = stTxt; st.style.display = stTxt ? 'block' : 'none'; }
+    fliparVikja(main, synilegur);
     // úrelt mynd: lína efst, undir hæðaflipunum
     const ur = V.gamur.querySelector('#fp-vm-urelt'), urSyn = synilegur && V.mynd && V.urelt && !opid3d ? 'flex' : 'none';
     if (ur.style.display !== urSyn) {

@@ -176,3 +176,19 @@ test('án nets: tæki fært hér og myndinni skipt fyrir geymt eintak á annarri
   const T = await anNets((hs) => { hs[0].markers[0].x = 300; }, (r) => { r.haedir[0].source_image_url = 'm1'; r.haedir[0].image_url = 'eintak'; r.haedir[1].markers.push(M(6, 9, 9)); });
   assert.equal(merki(T, 'a')[1], '300,10'); assert.equal(T.rod.haedir[0].image_url, 'eintak'); assert.equal(merki(T, 'b')[6], '9,9');
 });
+
+// 25.12.2026: staðan sem glugginn sýnir við hliðina á „Vista" (564) kemur héðan
+test('staða vistunar: í gangi, vistað, óvistað og aftur vistað', async () => {
+  const T = thjonn(ROD()), simi = taeki(T); await simi.opna();
+  assert.deepEqual(J(simi.V.stada(CID)), { gengur: false, ovistad: false, vistad: 0 });
+  simi.hs()[0].markers[0].x = 11; const p = simi.vista(); assert.equal(simi.V.stada(CID).gengur, true); await p;
+  const a = simi.V.stada(CID); assert.equal(a.gengur || a.ovistad, false); assert.ok(Date.now() - a.vistad < 5000);
+  T.bilar.skrif = true; simi.hs()[0].markers[0].x = 12; await simi.vista(); assert.equal(simi.V.stada(CID).ovistad, true);
+  T.bilar.skrif = false; await simi.vista(); assert.equal(simi.V.stada(CID).ovistad, false);
+});
+test('vistun sem er hafnað (mynd aðeins til í þessum vafra) er óvistuð þar til næsta vistun tekst', async () => {
+  const T = thjonn(ROD()), simi = taeki(T); await simi.opna(); await simi.vista();
+  const gamla = simi.hs()[0].image_url; simi.hs()[0].image_url = 'blob:https://x.test/abc';
+  assert.ok((await simi.vista()).error); assert.equal(simi.V.stada(CID).ovistad, true, 'glugginn sagði „Vistað" þótt vistuninni væri hafnað');
+  simi.hs()[0].image_url = gamla; simi.hs()[0].markers[0].x = 13; await simi.vista(); assert.equal(simi.V.stada(CID).ovistad, false);
+});

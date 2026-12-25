@@ -170,8 +170,15 @@
     let b = null; try { b = window.TeiknVinnumynd && TeiknVinnumynd.bond ? TeiknVinnumynd.bond() : null; } catch (_) {}
     const vs = document.getElementById('fp-vinnusyn'), ur = vs && vs.querySelector('#fp-vm-urelt');
     const laust = !ur || ur.style.display === 'none' || /fp-ur-(samei|vinstri)/.test(vs.className);   // borðinn um úrelta mynd í miðju bandinu
-    const i = !!b && laust && el.parentNode.offsetWidth >= 760 && b.efst >= 88;
-    const s = i ? { flexDirection: 'row', alignItems: 'center', maxWidth: 'calc(100% - 20px)', top: Math.round(52 + (b.efst - 78) / 2) + 'px' } : { flexDirection: 'column', alignItems: 'flex-end', maxWidth: '240px', top: '58px' };
+    const main = el.parentNode, bo = Array.from(el.children).map(c => c.offsetWidth).filter(Boolean), breidd = bo.reduce((n, x) => n + x + 6, -6);
+    const vinstra = laust && ur && ur.style.display !== 'none' && /fp-ur-vinstri/.test(vs.className) ? ur.offsetWidth + 10 : 0;   // borðinn stendur þá í sama bandi
+    let i = !!b && laust && main.offsetWidth >= 760 && breidd <= main.offsetWidth - 20 - vinstra, y = 52;
+    if (i) {   // önnur lína hæðaflipa sem nær undir röðina ýtir henni niður
+      const fl = main.querySelector('#fp-haedir'), mr = main.getBoundingClientRect(), zk = mr.width / main.offsetWidth || 1;
+      if (fl) Array.from(fl.children).forEach(c => { const r = c.getBoundingClientRect(); if (r.height && (r.right - mr.left) / zk > main.offsetWidth - 18 - breidd) y = Math.max(y, (r.bottom - mr.top) / zk + 6); });
+      i = b.efst - y >= 36;
+    }
+    const s = i ? { flexDirection: 'row', alignItems: 'center', maxWidth: 'calc(100% - 20px)', top: Math.round(y + (b.efst - y - 26) / 2) + 'px' } : { flexDirection: 'column', alignItems: 'flex-end', maxWidth: '240px', top: '58px' };
     Object.keys(s).forEach(k => { if (el.style[k] !== s[k]) el.style[k] = s[k]; });
   }
   function tikk() {
