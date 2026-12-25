@@ -142,6 +142,7 @@
       '#companies-main .p2-mynd .tak > :is(button,[data-534a]){min-width:0}',
       '#companies-main .p2-mynd .tak :is(button,.svc-a){min-height:44px;white-space:normal;text-align:center;line-height:1.15;padding-inline:6px}',
       '#companies-main .p2-mynd .tak [data-tilbuid="1"]::after{content:"";width:8px;height:8px;flex:none;border-radius:50%;background:#35d384;box-shadow:0 0 0 2px #125a3a,0 0 7px #35d38488;margin-inline-start:4px}',
+      '#companies-main .p2-mynd .tak [data-takn="1"]::before{content:"";width:8px;height:8px;flex:none;border-radius:50%;background:#58b8ff;box-shadow:0 0 0 2px #0f3b63,0 0 7px #58b8ff88;margin-inline-end:4px}',
       '#companies-main .p2-mynd .tak .svc-a svg{opacity:.85;flex:none}',
     ].join('\n');
     (document.head || document.documentElement).appendChild(st);
@@ -219,11 +220,15 @@
     ['._greining-takki', 'Greining fasteignar', 'Ítarlegar fasteignaupplýsingar tiltækar']
   ];
 
-  function merkiVinnustodu(main, stodur) {
+  function merkiVinnustodu(main, stodur, takn) {
     main.querySelectorAll('.p2-mynd .tak').forEach(tak => {
-      ADGERDIR.forEach(([selector, texti, skyring], i) => {
+      ADGERDIR.forEach(([selector, texti, heiti], i) => {
         const takki = tak.querySelector(selector);
         if (!takki) return;
+        // Bláa ljósið (vinstra megin) á aðeins heima á Teikningar-takkanum — sjá taknStada.
+        const blatt = i === 0 && !!(stodur[0] && takn && takn.kveikt);
+        if (blatt) takki.dataset.takn = '1'; else delete takki.dataset.takn;
+        const skyring = blatt ? heiti + '. ' + takn.texti : heiti;
         if (stodur[i]) {
           takki.dataset.tilbuid = '1';
           takki.setAttribute('aria-description', skyring);
@@ -231,7 +236,7 @@
         } else {
           delete takki.dataset.tilbuid;
           takki.removeAttribute('aria-description');
-          if (takki.title === texti + ' — ' + skyring) takki.removeAttribute('title');
+          if (String(takki.title || '').startsWith(texti + ' — ' + heiti)) takki.removeAttribute('title');
         }
       });
     });
@@ -239,6 +244,18 @@
 
   function giltMyndarslod(h) {
     return !!h && typeof h.image_url === 'string' && /^(https?:\/\/|\/(?!\/))/i.test(h.image_url.trim());
+  }
+
+  /* 25.12.2026 (Agnar: „sett blátt lítið ljós ef það eru slökkvitækjamerki“, „ekki sem við settum heldur bara í orginal
+     teikningu“): `teikning_takn` geymir lesturinn á UPPRUNALEGU blöðunum, ein röð á hæð. Merkin sem við setjum sjálf
+     (`markers`) koma hvergi við sögu. Lesturinn gildir aðeins um myndina sem var lesin: sé skipt um teikningu slokknar ljósið. */
+  function taknStada(radir, haedir) {
+    const lesid = new Map((radir || []).map(r => [String(r.haed_id) + '|' + String(r.image_url || ''), r]));
+    const a = (haedir || []).map(h => lesid.get(String(h && h.id) + '|' + String((h && h.image_url) || ''))).filter(Boolean);
+    const n = k => a.filter(r => r[k] === true).length;
+    const ord = f => f + (f % 10 === 1 && f % 100 !== 11 ? ' hæð' : ' hæðum');
+    const sl = n('slokkvitaeki'), sg = n('slanga');
+    return { kveikt: sl > 0, texti: sl ? 'Upprunalega teikningin sýnir slökkvitæki á ' + ord(sl) + (sg ? ' og brunaslöngu á ' + ord(sg) : '') : '' };
   }
 
   function greiningFyllt(x, adr) {
@@ -259,7 +276,7 @@
     const gata = adr.split(',')[0].trim();
     const skyndi = vinnustada.get(fid);
     if (skyndi && skyndi.adr === adr && (skyndi.bidur || Date.now() - skyndi.kl < 60000)) {
-      merkiVinnustodu(main, skyndi.stodur || []);
+      merkiVinnustodu(main, skyndi.stodur || [], skyndi.takn);
       return;
     }
     const lota = { adr, bidur: true, kl: Date.now(), stodur: [] };
@@ -268,15 +285,17 @@
     Promise.allSettled([
       sb.from('teikning_bord').select('image_url,haedir').eq('company_id', fid).limit(1),
       sb.from('bunadargreining').select('stada,tki,teikningar').eq('company_id', fid).is('fjarlaegt_at', null).order('id', { ascending: false }).limit(1),
-      gata ? sb.from('fasteign_greining').select('heimilisfang,gogn').eq('tegund', 'eign').ilike('heimilisfang', gata.replace(/[%_]/g, '')).limit(12) : null
+      gata ? sb.from('fasteign_greining').select('heimilisfang,gogn').eq('tegund', 'eign').ilike('heimilisfang', gata.replace(/[%_]/g, '')).limit(12) : null,
+      sb.from('teikning_takn').select('haed_id,image_url,slokkvitaeki,slanga').eq('company_id', fid)
     ]).then(rs => {
       const radir = x => x.status === 'fulfilled' && x.value && !x.value.error ? x.value.data || [] : [];
       const t = radir(rs[0])[0], b = radir(rs[1])[0];
       const haedir = t && Array.isArray(t.haedir) && t.haedir.length ? t.haedir : (t ? [{ nafn: '1. hæð', image_url: t.image_url }] : []);
       const gluggi = window.BunadargreiningGluggi;
       const st = [haedir.some(giltMyndarslod), !!gluggi?.prentanlegt(b, haedir), radir(rs[2]).some(x => greiningFyllt(x, adr))];
-      Object.assign(lota, { bidur: false, stodur: st, kl: Date.now() });
-      if (vinnustada.get(fid) === lota && opidFid() === fid && main.querySelector('#p2-haus')) merkiVinnustodu(main, st);
+      const takn = taknStada(radir(rs[3]), haedir);
+      Object.assign(lota, { bidur: false, stodur: st, takn, kl: Date.now() });
+      if (vinnustada.get(fid) === lota && opidFid() === fid && main.querySelector('#p2-haus')) merkiVinnustodu(main, st, takn);
     });
   }
 
