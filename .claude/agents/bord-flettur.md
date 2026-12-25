@@ -925,3 +925,5 @@ verk, með þessum mun:
 - **24.12.2026** — Síðuleitin (56) sýnir hvern áfangastað einu sinni: sameina() er hreint fall sem hópar á stadur (v: sýn, u: slóð, hamur:, eining:). Síða sem er falin úr valmynd á ÁFRAM að finnast, neðst og merkt Ekki í valmynd. Eftirlitslínurnar (588) eru systkini #ky-main og #ars-main, ekki börn, svo 166 og 153 teikna þær aldrei burt. „(stilla)“ á hraðtenglum (46) sat fast því AppSettings hleðst á eftir skránni; áskriftin er nú reynd aftur. (js/patches/56-global-search.js, js/patches/588-eftirlitslinur.js, js/patches/46-quick-links.js)
 
 - **24.12.2026** — Samstillt við Charlize 24.12.2026 — 7 nýjar, 9 leiðréttar
+
+- **25.12.2026** — Teikningin sem lag í bakk-röðinni (24.12.): Bílstjóri (219) og bakk-listinn (276) loka einu í einu, valmynd → Herbergi → 3D → glugginn, og Bílstjóri opnar með Companies.opnaTeikningu (nafn og tæki fylgja). App-hlekkur á TurboPaint (261) fer um TurboPaintBru. Úttekt án reiknings á 368 les nú líka brunakerfisskýrslur 30 daga og eldri (brunaAnReiknings); felldur reikningur og hrein vörusala fela ekki lengur órukkaða úttekt.
