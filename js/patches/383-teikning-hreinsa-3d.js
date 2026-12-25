@@ -4053,7 +4053,7 @@
     } catch (_) { return []; }
   }
 
-  window.Teikn3D = { syna: syna3d, kassarUrGrimu, heilirVeggir, husRammi, greiningarkvardi, eldveggjaLinur, reiknaEld, klippaButa, festaAVegg, raun: { urSidu: raunUrSidu, aukagogn: raunAukagogn, rist: rymiRist, flokkur: flokkurHerb } };
+  window.Teikn3D = { beraSkurdi, syna: syna3d, kassarUrGrimu, heilirVeggir, husRammi, greiningarkvardi, eldveggjaLinur, reiknaEld, klippaButa, festaAVegg, raun: { urSidu: raunUrSidu, aukagogn: raunAukagogn, rist: rymiRist, flokkur: flokkurHerb } };
 
   /* ───────────────────────── 3) TENGING VIÐ TEIKNINGAGLUGGANN (FloorPlan) ─────────────────────────
    *
@@ -4386,6 +4386,17 @@
   // Undir þessu er niðurstaða myndgreiningarinnar slitrur, ekki veggjanet — þá er hún ekki sýnd og fer ekki í 3D.
   const NOTHAEF_THEKJA = 0.04;
 
+  /** Ber sjálfskurði (blekleit, finnaHus) saman við húsið (veggjanet, husRammi). Báðir kassar í dílum blaðsins.
+   * 'osammala' = þeir benda á sitthvorn staðinn (textadálkur/afstöðumynd á móti húsi) · 'hluti' = skurðurinn er innan
+   * hússins en nær ekki yfir helming þess · 'i_lagi' = sami staður. */
+  function beraSkurdi(sk, hus) {
+    if (!sk || !hus || !(sk.w * sk.h > 0) || !(hus.w * hus.h > 0)) return 'i_lagi';
+    const b = Math.max(0, Math.min(sk.x + sk.w, hus.x + hus.w) - Math.max(sk.x, hus.x)), h = Math.max(0, Math.min(sk.y + sk.h, hus.y + hus.h) - Math.max(sk.y, hus.y));
+    const sam = b * h, fs = sk.w * sk.h, fh = hus.w * hus.h;
+    if (sam < Math.min(fs, fh) * 0.5) return 'osammala';
+    return sam < fh * 0.5 ? 'hluti' : 'i_lagi';
+  }
+
   // SKORIÐ AÐ HÚSINU eftir veggjanetinu (husRammi). sjalfkrafa = einu sinni eftir fyrstu opnun (þéttir lausan sjálfskurð);
   // annars takkinn „Að húsinu". Kassinn er víkkaður svo öll merki sem þegar eru til lendi innan hans — sjálfvirkni má
   // aldrei fela staðsetningu. `thett` segir að þéttingin hafi verið reynd, svo hún er ekki endurtekin við hverja opnun.
@@ -4412,7 +4423,12 @@
     x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(iw, x1); y1 = Math.min(ih, y1);
     const nw = x1 - x0, nh = y1 - y0, gamall = h.skurdur;
     h.thett = true;
-    if (sjalfkrafa && gamall && nw * nh > gamall.w * gamall.h * 0.92) { vistaSjalfkrafa('húsleit reynd'); return false; }
+    // BE cars (Tangarhöfði 13, Agnar 25.12.2026): blekleitin skar að byggingarlýsingunni, veggjanetið fann húsið, en var hent
+    // af því að það var STÆRRA en textadálkurinn — „1. hæð" sýndi bara texta. Vísi leitirnar á sitthvorn staðinn er hvorugri
+    // treystandi: þá er ekkert skorið og allt blaðið sést. Aldrei texti í stað teikningar.
+    const samb = sjalfkrafa ? beraSkurdi(gamall, { x: x0, y: y0, w: nw, h: nh }) : 'i_lagi';
+    if (samb === 'osammala') { h.skurdur = null; h.sjalf = true; zNullstilla(); vistaSjalfkrafa('allt blaðið sýnt'); return true; }
+    if (sjalfkrafa && samb !== 'hluti' && gamall && nw * nh > gamall.w * gamall.h * 0.92) { vistaSjalfkrafa('húsleit reynd'); return false; }
     // Sjálfvirk þétting sem skilur eftir innan við fimmtung af fyrri skurði hefur líklega gripið einn klasa af mörgum
     // (álma, annað hús á blaðinu) — þá er ekki skorið sjálfkrafa; takkinn „Að húsinu" stendur til boða.
     if (sjalfkrafa && gamall && nw * nh < gamall.w * gamall.h * 0.2) { vistaSjalfkrafa('húsleit reynd'); return false; }
@@ -4469,7 +4485,8 @@
     // merki sem þegar eru til lendi innan hans — sjálfvirkni má aldrei fela staðsetningu.
     // FEST ÚTLIT (Agnar 03.10.2026: „vista takka þegar ég er orðinn sáttur … og það haldist bara“): engin sjálfvirk
     // skurðarleit, enginn PDF-lestur, engin greining — teikningin opnast nákvæmlega eins og hún var fest.
-    if (!val.fest && h.sjalf !== false && G.sjalfReynt !== G.frum) {
+    // thett án skurðar = húsleitin er búin að ákveða að sýna allt blaðið — blekleitin má ekki skera aftur við næstu opnun.
+    if (!val.fest && h.sjalf !== false && !(h.thett && !h.skurdur) && G.sjalfReynt !== G.frum) {
       G.sjalfReynt = G.frum;
       try {
         const iw = G.frum.naturalWidth || G.frum.width, ih = G.frum.naturalHeight || G.frum.height;
