@@ -3883,7 +3883,7 @@
       SILVER: 'linear-gradient(180deg,#fdfdfe 0%,#e3e7ee 100%)',
       GREEN: 'linear-gradient(145deg,#010d05 0%,#06331a 20%,#0e5a2e 43%,#16783f 53%,#073a1d 74%,#010f06 100%)',
       RED: 'linear-gradient(145deg,#0d0102 0%,#380506 20%,#6c0d10 43%,#971515 53%,#420607 74%,#100102 100%)',
-      GOLD: 'linear-gradient(145deg,#171001 0%,#3d2b05 20%,#8a6410 43%,#d3ab4e 53%,#5a3f07 74%,#171001 100%)',
+      GOLD: 'linear-gradient(145deg,#171001 0%,#3d2b05 20%,#8a6410 43%,#8f6a0c 53%,#5a3f07 74%,#171001 100%)',
       BLUE: 'linear-gradient(145deg,#040d18 0%,#0b2440 20%,#154a7d 43%,#2f7fc9 53%,#0d2b4c 74%,#040d18 100%)',
       INV: 'linear-gradient(145deg,#5a86e0 0%,#2f5fe0 42%,#1a3a8c 72%,#2d55c4 100%)',
       GRAPHITE: 'linear-gradient(180deg,#3d4048 0%,#1c1e23 100%)',
@@ -4341,7 +4341,7 @@
       V2+'._arsm-yr{display:flex;gap:2px}',
 V2+'._arsm-yr i{flex:1;height:17px;border-radius:3px;background:var(--ars-yr-empty-bg,#f4f6f9);border:1px solid var(--ars-yr-empty-bd,#e7eaf0);display:flex;align-items:center;justify-content:center;font-size:8px;color:var(--ars-yr-empty-fg,#aab3c0);font-style:normal;font-weight:700;line-height:1;box-sizing:border-box}',
       V2+'._arsm-yr i.rep{color:#fff;background:var(--ars-yr-both-bg,linear-gradient(145deg,#1c7a45 0%,#0f4f2b 42%,#062815 72%,#0c3f22 100%));border-color:var(--ars-yr-both-bd,#041c0e);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 -1px 2px rgba(0,0,0,.26)}',
-      V2+'._arsm-yr i.gap{color:var(--ars-yr-penda-fg,#fff8e6);background:var(--ars-yr-penda-bg,linear-gradient(150deg,#8a6410,#c99a1e 44%,#5a3f08));border-color:var(--ars-yr-penda-bd,rgba(255,220,130,.45));box-shadow:inset 0 1px 0 rgba(255,240,190,.28),inset 0 -1px 2px rgba(0,0,0,.25)}',
+      V2+'._arsm-yr i.gap{color:var(--ars-yr-penda-fg,#fff8e6);background:var(--ars-yr-penda-bg,linear-gradient(150deg,#8a6410,#8f6a0c 44%,#5a3f08));border-color:var(--ars-yr-penda-bd,rgba(255,220,130,.45));box-shadow:inset 0 1px 0 rgba(255,240,190,.28),inset 0 -1px 2px rgba(0,0,0,.25)}',
       // mánuður (rautt ef núverandi mánuður · grátt „—" ef enginn)
       V+'._arsm-mo{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;font-weight:700;color:var(--ars-texti,#16181c);text-align:center;line-height:1.1;white-space:nowrap}',
       V+'._arsm-mo.none{color:var(--ars-texti-merki,#6f6b63);font-weight:400}',
@@ -4354,7 +4354,7 @@ V2+'._arsm-yr i{flex:1;height:17px;border-radius:3px;background:var(--ars-yr-emp
 // staða — málmhnappar eins og ._st--done/work/late (CSS vars úr ars-simi-vars)
       V+'._arsm-st{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;margin:0 auto;line-height:1;color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.35);border:1px solid transparent;box-sizing:border-box}',
       V+'._arsm-st.done{background:var(--ars-st-done-bg,linear-gradient(145deg,#1c7a45 0%,#0f4f2b 42%,#062815 72%,#0c3f22 100%));border-color:var(--ars-st-done-bd,#041c0e)}',
-      V+'._arsm-st.eftir{color:var(--ars-st-skip-fg,#fff8e6);background:var(--ars-st-skip-bg,linear-gradient(150deg,#8a6410,#c99a1e 44%,#5a3f08));border-color:var(--ars-st-skip-bd,rgba(255,220,130,.45))}',
+      V+'._arsm-st.eftir{color:var(--ars-st-skip-fg,#fff8e6);background:var(--ars-st-skip-bg,linear-gradient(150deg,#8a6410,#8f6a0c 44%,#5a3f08));border-color:var(--ars-st-skip-bd,rgba(255,220,130,.45))}',
       V+'._arsm-st.til{background:var(--ars-st-work-bg,linear-gradient(145deg,#2a4c8f 0%,#183363 45%,#0a1a3a 75%,#122750 100%));border-color:var(--ars-st-work-bd,#060f24)}',
       V+'._arsm-st.vantar{background:var(--ars-st-late-bg,linear-gradient(145deg,#d84f4a 0%,#b0201b 42%,#6e100d 72%,#9c1d18 100%));border-color:var(--ars-st-late-bd,#4d0a08)}',
       // ── app-ham yfirlög: patch 261 þvingar .view button{min-height:50px;
@@ -4868,7 +4868,8 @@ V2+'._arsm-yr i{flex:1;height:17px;border-radius:3px;background:var(--ars-yr-emp
       // EKKI kominn (t.d. Des-skoðun) — rautt er aðeins fyrir mánuð sem er
       // kominn/liðinn án skoðunar. Gull-tónninn er rf-gullið (árs-tekju-
       // kassinn á Rekstrarfélögum) að ósk Agnars — „use this golden color".
-      V+'._yr.penda{color:#fff8e6;background:linear-gradient(150deg,#8a6410,#c99a1e 44%,#5a3f08);border-color:rgba(255,220,130,.45);text-shadow:0 1px 1px rgba(0,0,0,.35);box-shadow:inset 0 1px 0 rgba(255,240,190,.28),inset 0 -2px 4px rgba(0,0,0,.25)}',
+      // 25.12.2026 (Agnar: já): bjartasta stoppið dekkt í #8f6a0c svo talan nái 4,5:1 — gullið er ekki lengur það sama og .rf-gold (175).
+      V+'._yr.penda{color:#fff8e6;background:linear-gradient(150deg,#8a6410,#8f6a0c 44%,#5a3f08);border-color:rgba(255,220,130,.45);text-shadow:0 1px 1px rgba(0,0,0,.35);box-shadow:inset 0 1px 0 rgba(255,240,190,.28),inset 0 -2px 4px rgba(0,0,0,.25)}',
       V+'._devs{display:flex;justify-content:flex-end;align-items:stretch}',
       V+'._devs div{padding:0 10px;text-align:right}',
       V+'._devs div + div{border-left:1px solid #e9ecf1}',
@@ -4904,7 +4905,7 @@ V2+'._arsm-yr i{flex:1;height:17px;border-radius:3px;background:var(--ars-yr-emp
       V+'._st--plan{color:#fff;background:linear-gradient(145deg,#5a86e0 0%,#2f5fe0 42%,#1a3a8c 72%,#2d55c4 100%);border:1px solid #12296b;text-shadow:0 1px 1px rgba(0,0,0,.3);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.35),inset 0 -2px 4px rgba(0,0,0,.22),0 2px 5px -2px rgba(20,40,90,.45)}',
       V+'._st--late{color:#fff;background:linear-gradient(145deg,#d84f4a 0%,#b0201b 42%,#6e100d 72%,#9c1d18 100%);border:1px solid #4d0a08;text-shadow:0 1px 1px rgba(0,0,0,.35);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.28),inset 0 -2px 4px rgba(0,0,0,.26),0 2px 5px -2px rgba(90,15,10,.5)}',
       // Sleppt — sama rf-gull og .penda svo gullið er eitt í töflunni
-      V+'._st--skip{color:#fff8e6;background:linear-gradient(150deg,#8a6410,#c99a1e 44%,#5a3f08);border:1px solid rgba(255,220,130,.45);text-shadow:0 1px 1px rgba(0,0,0,.35);box-shadow:inset 0 1px 0 rgba(255,240,190,.28),inset 0 -2px 4px rgba(0,0,0,.25)}',
+      V+'._st--skip{color:#fff8e6;background:linear-gradient(150deg,#8a6410,#8f6a0c 44%,#5a3f08);border:1px solid rgba(255,220,130,.45);text-shadow:0 1px 1px rgba(0,0,0,.35);box-shadow:inset 0 1px 0 rgba(255,240,190,.28),inset 0 -2px 4px rgba(0,0,0,.25)}',
       V+'._chk{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;border:1px solid #d8dde6;background:#fff;color:#c3cad6;cursor:pointer;padding:0}',
       V+'._chk:hover{border-color:#b9c1cd;color:#7d8794}',
       V+'._chk.on{border-color:#060f24;color:#fff;background:linear-gradient(145deg,#2a4c8f 0%,#183363 45%,#0a1a3a 75%,#122750 100%);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.28),0 2px 6px -2px rgba(10,25,60,.6)}',

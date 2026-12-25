@@ -1433,6 +1433,15 @@
       // standa hlið við hlið (>1100 px): á síma skrunar síðan sjálf (rýni 21.11).
       // Hámarkshæðin er --rod3h (dregin með .efst-hgrip, Vidmot bord.efst.h, sjálfgefið 480 px).
       '@container main (min-width: 1101px){.efst-rod3 .mod{max-height:var(--rod3h,480px);overflow:auto;overscroll-behavior:contain}.efst-rod3 .mod>.phead{position:sticky;top:0;z-index:3}}',
+      // 25.12.2026 (Agnar: „já“ við að láta auða plássið undir Checklistanum hverfa; mælt: Checklisti 886 px, hægri dálkur 1.775 px =
+      // VIP-vakt 633 + VIP-mál 1.142, svo 889 px stóðu auðir). Í tölvu ræður Checklistinn hæð raðarinnar (að hámarki --rod3h, gólf
+      // 600 px) og hægri dálkurinn (VIP-vakt + VIP-mál) fyllir þá hæð og skrunar innan síns kassa. `contain:size` gerir dálkinn að
+      // 0 í hæðarútreikningi raðarinnar; grid teygir hann svo í hæð Checklistans. Dragið .efst-hgrip stillir enn hámarkið.
+      // Rýni Miröndu 25.12: gólf 760 px (tvö VIP-vakt-atriði sjást alltaf), bil + rammi undir VIP-vakt, og aðeins OPINN kassi vex
+      // (samanbrotið VIP-mál verður ekki að stórum tómum kassa). Gólfið gildir líka þegar Checklistinn er stuttur eða samanbrotinn.
+      // Rýni Lisbeth 25.12: gólfið aðeins þegar hægri dálkurinn hefur eitthvað að sýna (opið VIP-mál eða VIP-vakt); stuttur eða samanbrotinn
+      // Checklisti með bæði samanbrotin gefur áfram lága röð. Samanbrotið VIP-mál: VIP-vakt fær þá allt plássið.
+      '@container main (min-width: 1101px){.efst-rod3:has(>.efst-grip~.modcell>.mod.open),.efst-rod3:has(>.efst-grip~.modcell>.vipm-post){min-height:min(var(--rod3h,480px),760px)}.efst-rod3>.modcell:first-child{align-self:start}.efst-rod3>.efst-grip~.modcell{align-self:stretch;contain:size;display:flex;flex-direction:column;min-height:0}.efst-rod3>.efst-grip~.modcell>.vipm-post{flex:0 1 auto;max-height:42%;min-height:min(300px,42%);margin:0 0 10px;border-bottom:1px solid var(--rule,#d8dee9);overflow:auto;overscroll-behavior:contain}.efst-rod3>.efst-grip~.modcell>.vipm-post:not(:has(~.mod.open)){max-height:none;min-height:0}.efst-rod3>.efst-grip~.modcell>.mod{flex:0 1 auto;min-height:0}.efst-rod3>.efst-grip~.modcell>.mod.open{flex:1 1 0;max-height:none}}',
       '.efst-hgrip{display:block;width:100%;height:16px;margin:2px 0 0;padding:0;border:0;background:transparent;cursor:row-resize;position:relative;touch-action:none}',
       '.efst-hgrip::before{content:"";position:absolute;left:50%;top:6px;width:64px;height:4px;margin-left:-32px;border-radius:2px;background:var(--rule2);opacity:.7}',
       '.efst-hgrip:hover::before,.efst-hgrip.dregur::before{opacity:1;background:var(--g5);width:96px;margin-left:-48px}',
@@ -2755,7 +2764,9 @@
     try { g.setPointerCapture(e.pointerId); } catch (_) {}
     const y0 = e.clientY, h0 = efstHaed();
     // Ekki dregið lengra en efni hæsta kassans — annars yrði dautt svæði (max-height hreyfir ekkert umfram efnið). Rýni 21.11.
-    const efni = Math.max(EFST_H_MIN, ...[...rad.querySelectorAll('.mod')].map(m => m.scrollHeight || 0));
+    // 25.12.2026: í tölvu ræður Checklistinn (vinstri kassinn) hæð raðarinnar, hægri dálkurinn fylgir honum — efnið er því aðeins hans.
+    const venstriMod = rad.firstElementChild && rad.firstElementChild.querySelector('.mod');
+    const efni = Math.max(EFST_H_MIN, venstriMod ? (venstriMod.scrollHeight || 0) : 0);
     const hamark = Math.min(EFST_H_MAX, Math.max(h0, efni));
     let h = null;
     const hreyfa = ev => {

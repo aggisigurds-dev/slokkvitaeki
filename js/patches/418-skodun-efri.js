@@ -284,7 +284,7 @@
     r('table._sk-tbl ._sk-st--done', 'background:linear-gradient(145deg,#010d05 0%,#06331a 20%,#0e5a2e 43%,#16783f 53%,#073a1d 74%,#010f06 100%)!important;border:1px solid rgba(52,168,98,.45)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.14)!important'),
     r('table._sk-tbl ._sk-st--work', 'background:linear-gradient(145deg,#040d18 0%,#0b2440 20%,#154a7d 43%,#2f7fc9 53%,#0d2b4c 74%,#040d18 100%)!important;border:1px solid rgba(60,120,200,.45)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.14)!important'),
     r('table._sk-tbl ._sk-st--late', 'background:linear-gradient(145deg,#0d0102 0%,#380506 20%,#6c0d10 43%,#971515 53%,#420607 74%,#100102 100%)!important;border:1px solid rgba(190,32,28,.55)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.14)!important'),
-    r('table._sk-tbl ._sk-st--skip', 'background:linear-gradient(145deg,#171001 0%,#3d2b05 20%,#8a6410 43%,#d3ab4e 53%,#5a3f07 74%,#171001 100%)!important;border:1px solid rgba(190,150,60,.5)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.14)!important'),
+    r('table._sk-tbl ._sk-st--skip', 'background:linear-gradient(145deg,#171001 0%,#3d2b05 20%,#8a6410 43%,#8f6a0c 53%,#5a3f07 74%,#171001 100%)!important;border:1px solid rgba(190,150,60,.5)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.14)!important'),
     r('._sk-lbl', 'color:#c9d0da;font:500 12.5px ' + SANS + '!important'),
     r('._sk-sia ._sk-sp + ._sk-lbl', 'background:' + SILVER + '!important;color:#1f2530;border:1px solid rgba(20,24,34,.12)!important;height:24px;padding:0 9px;border-radius:3px;font-family:' + MONO + '!important;font-size:11px!important;font-weight:700!important'),
     // ── taflan: hólfið eins og 415 ──

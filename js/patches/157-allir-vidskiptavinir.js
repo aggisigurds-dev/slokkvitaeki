@@ -1148,7 +1148,7 @@
       V+'._av-yr{display:inline-flex;align-items:center;gap:3px;font-style:normal;font-size:11px;line-height:1}',
       V+'._av-yr b{font-family:'+MONO+';font-size:11px;font-weight:700;padding:2px 6px;border-radius:6px;border:1px solid #e7eaf0;background:#f4f6f9;color:#aab3c0;line-height:1.2}',
       V+'._av-yr.ok b{color:#fff;background:linear-gradient(145deg,#1c7a45 0%,#0f4f2b 42%,#062815 72%,#0c3f22 100%);border-color:#041c0e;text-shadow:0 1px 1px rgba(0,0,0,.35)}',
-      V+'._av-yr.prev b{color:#fff8e6;background:linear-gradient(150deg,#8a6410,#c99a1e 44%,#5a3f08);border-color:rgba(255,220,130,.45);text-shadow:0 1px 1px rgba(0,0,0,.35)}',
+      V+'._av-yr.prev b{color:#fff8e6;background:linear-gradient(150deg,#8a6410,#8f6a0c 44%,#5a3f08);border-color:rgba(255,220,130,.45);text-shadow:0 1px 1px rgba(0,0,0,.35)}',
       V+'._av-yr.old b{color:#fff;background:linear-gradient(145deg,#d84f4a 0%,#b0201b 42%,#6e100d 72%,#9c1d18 100%);border-color:#4d0a08;text-shadow:0 1px 1px rgba(0,0,0,.35)}',
       V+'._av-yr.none b{color:#c3cad6}',
       V+'._av-yr.kt b{border-style:dashed;opacity:.85}',

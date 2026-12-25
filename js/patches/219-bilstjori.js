@@ -808,7 +808,7 @@ html:not(.bs-tafla) #view-bilstjori .bt .topbar>.icon-btn:first-child{display:no
 .bt .bs-yrcol{display:flex;flex-direction:column;align-items:center;gap:3px}
 .bt .bs-yr{min-width:30px;height:22px;border-radius:6px;color:#5b6472;font:700 11px var(--mono);display:flex;align-items:center;justify-content:center;gap:4px;background:#eef1f5;border:1px solid #e1e5ec}
 .bt .bs-yr.skyrsla{color:#fff;background:var(--ars-yr-both-bg,linear-gradient(145deg,#1c7a45,#0f4f2b 42%,#062815 72%,#0c3f22));border-color:#041c0e;text-shadow:0 1px 1px rgba(0,0,0,.35);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.2),inset 0 -2px 4px rgba(0,0,0,.26)}
-.bt .bs-yr.skodad{color:#fff8e6;background:var(--ars-yr-penda-bg,linear-gradient(150deg,#8a6410,#c99a1e 44%,#5a3f08));border-color:rgba(255,220,130,.45);text-shadow:0 1px 1px rgba(0,0,0,.35);box-shadow:inset 0 1px 0 rgba(255,240,190,.28),inset 0 -2px 4px rgba(0,0,0,.25)}
+.bt .bs-yr.skodad{color:#fff8e6;background:var(--ars-yr-penda-bg,linear-gradient(150deg,#8a6410,#8f6a0c 44%,#5a3f08));border-color:rgba(255,220,130,.45);text-shadow:0 1px 1px rgba(0,0,0,.35);box-shadow:inset 0 1px 0 rgba(255,240,190,.28),inset 0 -2px 4px rgba(0,0,0,.25)}
 .bt .bs-led{width:5px;height:5px;border-radius:50%;background:#ccd2da;flex:none}
 .bt .bs-yr.stadfest .bs-led{background:var(--ars-led-on,#34d17a);box-shadow:0 0 5px rgba(52,209,122,.8)}
 .bt .bs-dots{display:flex;gap:3px}

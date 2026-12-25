@@ -735,7 +735,7 @@
       V + '._sk-yr.on{color:#3a4250;background:#e7ebf2;border-color:#d8dde6}',
       V + '._sk-yr.now{color:#fff;background:linear-gradient(145deg,#d84f4a 0%,#b0201b 42%,#6e100d 72%,#9c1d18 100%);border-color:#4d0a08;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.25)}',
       V + '._sk-yr.both{color:#fff;background:linear-gradient(145deg,#1c7a45 0%,#0f4f2b 42%,#062815 72%,#0c3f22 100%);border-color:#041c0e}' + V + '._sk-yr.both::before{background:#7df0b4}',
-      V + '._sk-yr.penda{color:#fff8e6;background:linear-gradient(150deg,#8a6410,#c99a1e 44%,#5a3f08);border-color:rgba(255,220,130,.45)}',
+      V + '._sk-yr.penda{color:#fff8e6;background:linear-gradient(150deg,#8a6410,#8f6a0c 44%,#5a3f08);border-color:rgba(255,220,130,.45)}',
       // 16.12.2026: þrjár-peru árspillan (brunaskra eingöngu) — nemur/skýrsla/reikningur undir ártalinu, gullrammi þegar árið er „staðfest par".
       V + '._sk-yr3{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:46px;height:30px;border-radius:6px;font-family:var(--mono,monospace);background:#f4f6f9;border:1px solid #e7eaf0;box-sizing:border-box;padding:3px 0}',
       V + 'a._sk-yr3{text-decoration:none;cursor:pointer}',
@@ -763,7 +763,7 @@
       V + '._sk-st--done{background:linear-gradient(145deg,#1c7a45 0%,#0f4f2b 42%,#062815 72%,#0c3f22 100%);border:1px solid #041c0e}',
       V + '._sk-st--plan{background:linear-gradient(145deg,#5a86e0 0%,#2f5fe0 42%,#1a3a8c 72%,#2d55c4 100%);border:1px solid #12296b}',
       V + '._sk-st--late{background:linear-gradient(145deg,#d84f4a 0%,#b0201b 42%,#6e100d 72%,#9c1d18 100%);border:1px solid #4d0a08}',
-      V + '._sk-st--skip{color:#fff8e6;background:linear-gradient(150deg,#8a6410,#c99a1e 44%,#5a3f08);border:1px solid rgba(255,220,130,.45)}',
+      V + '._sk-st--skip{color:#fff8e6;background:linear-gradient(150deg,#8a6410,#8f6a0c 44%,#5a3f08);border:1px solid rgba(255,220,130,.45)}',
       V + '._sk-st--off{color:#64748b;background:#f4f6f9;border:1px solid #e7eaf0;text-shadow:none}',
       V + '._sk-tomt{text-align:center;color:#64748b;padding:26px!important;font-size:13px}',
       V + '._sk-cards{display:none}',   // birt með klasanum _sk-spjold á sýninni
