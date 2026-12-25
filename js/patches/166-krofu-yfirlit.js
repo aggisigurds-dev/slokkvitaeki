@@ -1022,6 +1022,18 @@
       // Án VSK: upphæð Payday-spegilsins þar sem hann las, annars upphaed_an_vsk sölunnar.
       _state.paydayUnpaidAnVsk = _state.paydayUnpaid.reduce((a, s) => a + (spegillOk && anVskPayday.has(String(s.dk_invoice_id)) ? anVskPayday.get(String(s.dk_invoice_id)) : (parseFloat(s.upphaed_an_vsk) || 0)), 0);
       _state.osendar      = rows.filter(s => s.status !== 'void' && !s.krafa_sent_at && !s.invoiced_at && !s.dk_invoice_id); // aldrei send · ógild sala telst aldrei krafa (13.09.2026)
+      // 25.12.2026 (verk f6da76ab): krafa á bið er ekki „ósend“. Sama sýn og 489, Þjónustuborðið, Rekstrarreikningur og Fjármála-yfirlit lesa.
+      // Hún sést áfram undir síunni „Ósendar“ og fjöldinn stendur á spjaldinu. Bregðist sýnin telst allt með og CG-S02 er ekki skráð.
+      _state.osendarBid = [];
+      let bidLas = false;
+      try {
+        const ma = await SB.from('v_krafa_ekki_send_adgerd').select('num');
+        if (ma.error) throw ma.error;
+        const leyfd = new Set((ma.data || []).map(x => String(x.num)));
+        _state.osendarBid = _state.osendar.filter(s => !leyfd.has(String(s.num)));
+        _state.osendar = _state.osendar.filter(s => leyfd.has(String(s.num)));
+        bidLas = true;
+      } catch (e) { try { if (window.logProblem) window.logProblem('krofu-bid', String((e && e.message) || e).slice(0, 200)); } catch (_) {} }
       // 2026-09-12 (Verkefnalisti 9037f691 — „Agnar þorir ekki að senda kröfur af ótta við villur"): forskoðun
       // úr v_krofu_forskodun (sama skilgreining á ósendri kröfu og hér að ofan). ⛔ = kemst ekki rétt til skila
       // (void, 999999-9999, ógild eða óþekkt kt, ótengd sala, tvíýtt úttekt); ⚠ = skoða fyrst (bíður á
@@ -1036,7 +1048,7 @@
       }
       // 664205fc: gildin fara í sameiginlega CG-safnið sem Skýrslur í Brunahólfi lesa.
       const summa = a => a.reduce((s, x) => s + (parseFloat(x.samtals) || 0), 0);
-      cgSkra('CG-S02', summa(_state.osendar));
+      if (bidLas) cgSkra('CG-S02', summa(_state.osendar));
       if (spegillOk) { cgSkra('CG-S01', summa(_state.paydayUnpaid)); cgSkra('CG-S03', summa(_state.paydayDrog)); }
       if (_state.forskodun) cgSkra('CG-S04', summa(_state.osendar.filter(s => (_state.forskodun.get(String(s.id)) || {}).source === 'uttekt')));
     } catch (_) { _state.paydayUnpaid = _state.paydayUnpaid || []; _state.osendar = _state.osendar || []; _state.paydayDrog = _state.paydayDrog || []; _state.paydayUnpaidAnVsk = null; }
@@ -1175,7 +1187,7 @@
   // völdum mánuði á hverri vél. Skrifað aðeins þegar gildið breytist eða 30 mín eru liðnar (skyndiminni á tæki).
   const CG_KY = {
     'CG-S01': { label: '⏳ Ógreiddar kröfur í Payday', formula: 'Σ samtals: reikningar í Payday (dk_invoice_id) sem spegillinn telur ekki drög, ógreiddir, ekki kredit — Kröfuyfirlit Slökkvitækja' },
-    'CG-S02': { label: '📤 Ósendar kröfur', formula: 'Σ samtals: reikningar án krafa_sent_at, invoiced_at og dk_invoice_id, ógreiddir, ekki kredit — Kröfuyfirlit Slökkvitækja' },
+    'CG-S02': { label: '📤 Ósendar kröfur', formula: 'Σ samtals: reikningar án krafa_sent_at, invoiced_at og dk_invoice_id, ógreiddir, ekki kredit og ekki á bið (v_krafa_ekki_send_adgerd) — Kröfuyfirlit Slökkvitækja' },
     'CG-S03': { label: '📝 Drög í Payday — ósend', formula: 'Σ samtals: reikningar í Payday sem spegillinn telur DRAFT — Kröfuyfirlit Slökkvitækja' },
     'CG-S04': { label: '📤 Ósendar úttektarkröfur', formula: 'Σ samtals: ósendar kröfur með source=uttekt (v_krofu_forskodun) — Kröfuyfirlit Slökkvitækja' },
   };
@@ -1333,6 +1345,11 @@
     return midarHead('Innheimta · ' + esc(midarMonthName(m)) + ' ' + m.getFullYear(), 'Kröfu yfirlit',
       '<b>' + allLen + '</b> sölur · <b>' + coLen + '</b> fyrirtæki · ' + esc(midarNowStr()) + ' — krafa í heimabanka, safnað saman í lok mánaðar', tools);
   }
+  // „ · á bið 1 (27.424 kr)“ — ósent sem er á bið er ekki í tölunni en hverfur ekki heldur (25.12.2026)
+  function osentBidTexti() {
+    const b = _state.osendarBid || [];
+    return b.length ? ' · á bið ' + b.length + ' (' + fmtKr(b.reduce((a, s) => a + (parseFloat(s.samtals) || 0), 0)) + '), ekki með í tölunni' : '';
+  }
   function midarExpCard(key, label, count, total, tone, sub, cgId) {
     const open = _state.expandCard === key;
     return '<button type="button" class="_ky-exp kym-exp kym-tone-' + tone + (open ? ' is-open' : '') + '" data-exp="' + key + '" aria-expanded="' + open + '" title="Smelltu til að sjá listann">' +
@@ -1351,7 +1368,7 @@
         'Með VSK' + (_state.paydayUnpaidAnVsk != null ? ' · án VSK ' + fmtKr(_state.paydayUnpaidAnVsk) : '') + ' · allir mánuðir', 'CG-S01'),
       o.paydayDrog.length ? midarExpCard('drog', 'Drög í Payday — ósend', o.paydayDrog.length, o.paydayDrogTotal, 'violet', 'Aðeins drög — sendu þau úr Payday', 'CG-S03') : '',
       midarExpCard('osendar', 'Ósendar kröfur', o.osendarRows.length, o.osendarTotal, 'blue',
-        'Allir mánuðir' + (_state.forskodun ? ' · þar af úttektir ' + fmtKr(o.osendarRows.filter(s => (_state.forskodun.get(String(s.id)) || {}).source === 'uttekt').reduce((a, s) => a + (parseFloat(s.samtals) || 0), 0)) + ' (CG-S04)' : ''), 'CG-S02'),
+        'Allir mánuðir' + (_state.forskodun ? ' · þar af úttektir ' + fmtKr(o.osendarRows.filter(s => (_state.forskodun.get(String(s.id)) || {}).source === 'uttekt').reduce((a, s) => a + (parseFloat(s.samtals) || 0), 0)) + ' (CG-S04)' : '') + osentBidTexti(), 'CG-S02'),
     ].filter(Boolean);
     return `
         <div class="kym-kpis kym-kpis--${cards.length + 1}">
@@ -2098,7 +2115,7 @@
         <div class="ky-exprow">
           ${expCardHtml('payday', '⏳', 'Ógreiddar í Payday', paydayUnpaid.length, paydayUnpaidTotal, '#b45309', '#fff7ed', '#fed7aa', 'Með VSK' + (_state.paydayUnpaidAnVsk != null ? ' · í Payday án VSK: ' + fmtKr(_state.paydayUnpaidAnVsk) : '') + ' · allir mánuðir, ekki hluti af Heildarkröfum', 'CG-S01')}
           ${paydayDrog.length ? expCardHtml('drog', '📝', 'Drög í Payday — ósend', paydayDrog.length, paydayDrogTotal, '#7c3aed', '#f5f3ff', '#ddd6fe', 'Aðeins drög — sendu þau úr Payday', 'CG-S03') : ''}
-          ${expCardHtml('osendar', '📤', 'Ósendar kröfur', osendarRows.length, osendarTotal, '#1d4ed8', '#eff6ff', '#bfdbfe', 'Allir mánuðir — ekki hluti af Heildarkröfum' + (_state.forskodun ? ' · þar af úttektir ' + fmtKr(osendarRows.filter(s => (_state.forskodun.get(String(s.id)) || {}).source === 'uttekt').reduce((a, s) => a + (parseFloat(s.samtals) || 0), 0)) + ' (CG-S04)' : ''), 'CG-S02')}
+          ${expCardHtml('osendar', '📤', 'Ósendar kröfur', osendarRows.length, osendarTotal, '#1d4ed8', '#eff6ff', '#bfdbfe', 'Allir mánuðir — ekki hluti af Heildarkröfum' + (_state.forskodun ? ' · þar af úttektir ' + fmtKr(osendarRows.filter(s => (_state.forskodun.get(String(s.id)) || {}).source === 'uttekt').reduce((a, s) => a + (parseFloat(s.samtals) || 0), 0)) + ' (CG-S04)' : '') + osentBidTexti(), 'CG-S02')}
         </div>
         ${_state.expandCard === 'payday' ? expDetailHtml('payday', '⏳ Ógreiddar kröfur í Payday', paydayUnpaid, paydayUnpaidTotal, '#b45309')
           : _state.expandCard === 'drog' ? expDetailHtml('drog', '📝 Drög í Payday — ósend (aldrei farin til kúnna; sendu úr Payday)', paydayDrog, paydayDrogTotal, '#7c3aed')

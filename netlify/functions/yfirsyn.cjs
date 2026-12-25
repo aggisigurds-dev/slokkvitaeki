@@ -151,7 +151,7 @@ function samraemi(cg, kbh, ksl, te) {
 // þér eru ekki rétt reiknaðar". Áður las röndin kröfusýnirnar (aðeins kröfur sendar í banka, flokkur „innheimta") og sýndi 3,43 m
 // á móti 4,87 m á Kröfu yfirliti. Nú, línu fyrir línu eins og 166:
 //   sölur greiddar með reikningi og ógreiddar (paid_at tómt), hvorki kreditnóta né kreditfærð sala;
-//   ógreitt (CG-S01) = með dk_invoice_id og Payday-spegillinn telur EKKI drög;  ósent (CG-S02) = ekki ógild, ekkert sendimerki.
+//   ógreitt (CG-S01) = með dk_invoice_id og Payday-spegillinn telur EKKI drög;  ósent (CG-S02) = ekki ógild, ekkert sendimerki og ekki á bið.
 // Mælt 25.11 í SQL eftir þessari reglu: 51 · 4.639.884 og 7 · 229.178 = Kröfu yfirlit upp á krónu.
 // Á bið (v_krafa_ogreidd flokkur a_bid) er MERKT á röðunum, ekki dregið frá — Kröfu yfirlit telur þær með í ógreiddu.
 const sumNakv = (l, f) => Math.round(l.reduce((a, r) => a + (Number(f(r)) || 0), 0));   // eins og síðan: summa fyrst, námundað einu sinni
@@ -170,7 +170,13 @@ async function krofurSl() {
     }
   } catch (e) { spegillOk = false; drog.clear(); }   // eins og 166: bregðist spegillinn telst allt í Payday ógreitt
   const ogreidd = medPayday.filter(s => !drog.has(String(s.dk_invoice_id)));
-  const osent = rows.filter(s => s.status !== 'void' && !s.krafa_sent_at && !s.invoiced_at && !s.dk_invoice_id);
+  const osentAllt = rows.filter(s => s.status !== 'void' && !s.krafa_sent_at && !s.invoiced_at && !s.dk_invoice_id);
+  // 25.12.2026 (verk f6da76ab): krafa sem er sett á bið er ekki „ósend“. Sama sýn og 166, 489, Rekstrarreikningur og Fjármála-yfirlit lesa.
+  // Bregðist sýnin telst allt með, eins og áður, og biðin er tóm.
+  let maSenda = null;
+  try { maSenda = new Set((await sbOll('v_krafa_ekki_send_adgerd?select=num&order=num.asc')).map(r => String(r.num))); } catch (_) {}
+  const osent = maSenda ? osentAllt.filter(s => maSenda.has(String(s.num))) : osentAllt;
+  const osentBid = maSenda ? osentAllt.filter(s => !maSenda.has(String(s.num))) : [];
   let bidNum = new Set();
   try { bidNum = new Set((await sbOll('v_krafa_ogreidd?select=num&flokkur=eq.a_bid&order=num.asc')).map(r => String(r.num))); } catch (_) {}
   const dagar = s => dagarFra(s.created_at);
@@ -181,6 +187,7 @@ async function krofurSl() {
     .map(s => ({ nr: s.num ? String(s.num) : '', kunni: s.customer_nafn || '', kr: kr(s.samtals), dagar: dagar(s), tegund, ...(bidNum.has(String(s.num)) ? { a_bid: true } : {}) }));
   return {
     osent: { n: osent.length, kr: sumNakv(osent, s => s.samtals), reikn: radir(osent, 'osent') },
+    osent_bid: { n: osentBid.length, kr: sumNakv(osentBid, s => s.samtals), reikn: radir(osentBid, 'osent') },   // á bið: EKKI í ósendu
     ogreitt: { n: ogreidd.length, kr: sumNakv(ogreidd, s => s.samtals), reikn: radir(ogreidd, 'ogreitt') },
     eldri45: { n: eldri.length, kr: sumNakv(eldri, s => s.samtals) },
     a_bid: { n: bid.length, kr: sumNakv(bid, s => s.samtals) },          // hluti af ógreiddu, ekki viðbót
