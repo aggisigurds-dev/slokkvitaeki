@@ -55,6 +55,18 @@ skrefið** og það fer efst í svarið. Athugaðu líka hvort önnur greining e
 - **Hurðir í vegg fá sama flokk og veggurinn** (9.6.13). EI 60-hurð í EI 90-vegg gengur ekki.
 - **Burður fylgir** (9.9.2): súla eða biti sem heldur veggnum má ekki hafa lægri kröfu en veggurinn.
 
+**Hvernig vegg er komið úr EI 60 í EI 90** (spurt var „hvað þarf að gera"; lesið í heimildum 25.12.2026):
+- **EI 60 á teikningu segir ekki úr hverju veggurinn er.** Opnaðu hann fyrst á einum stað. Engin heimild fannst sem segir „EI 60 og eitt lag
+  í viðbót er EI 90". Leiðirnar eru tvær: fleiri lög báðum megin eftir vottuðu kerfi (þá þarf að komast að hinum megin), eða sjálfstæður
+  veggur þétt við, sem er settur upp frá annarri hliðinni og flokkaður fyrir eldi frá báðum (skaftveggur).
+- **Hæðin ræður kerfinu.** Vottun fellur úr gildi utan við skilyrði sín (leiðbeiningar HMS við 9.6.11). Dæmin í 153.BR1 gilda að 3,0 m.
+  Spurðu alltaf um flokkunarskýrslu (EN 13501-2) fyrir raunhæðina. Í bæklingi og í yfirlýsingu um nothæfi (DoP) getur staðið sitt hvor flokkurinn.
+- **Við þak úr stálsamlokueiningum án brunamótstöðu:** klæða neðan á þakið 60 cm hvoru megin við EI 60-vegg og **120 cm við EI 90**
+  (mynd 5 í leiðbeiningum HMS við 9.6.11). Teldu metrana og margfaldaðu með 2,4. Brunahönnuður þarf að rökstyðja PIR-þak sérstaklega.
+- **Hurðir:** sami flokkur og veggurinn, en einu þrepi lægra má rökstyðja í brunahönnun þegar hinum megin er gangur eða rými með lágu brunaálagi.
+  Lestu fyrst hvað samþykkta brunahönnun hússins leyfir þegar.
+- Teldu líka upp gólf yfir rýminu, límtré í og yfir veggnum, lagnagöt og op í útvegg næst veggnum (9.6.26).
+
 ### 7. Stærð hólfsins
 Meginbrunahólf án úðakerfis: mest 2.000 m² undir 800 MJ/m² og 1.000 m² yfir (9.6.12). Pallar teljast með í samanlögðu flatarmáli.
 Fari hólfið yfir, eru leiðirnar þrjár og best er að nefna þær allar:
