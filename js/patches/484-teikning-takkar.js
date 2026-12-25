@@ -6,7 +6,8 @@
  *
  *  · Stikan sýnir aðeins það sem er hakað (sjálfgefið Skýrari veggir · Útlit fest · Opna í TurboPaint) + „Nánar ▾“. Gæðin (Forskoðun/Miðlungs/Full gæði) eru valin þar.
  *    Hakið í Nánar ræður hvað stendur á stikunni — valið vistast á þjóninum (Vidmot 'teikning.takkar', eins á öllum vélum). Smellt á nafn aðgerðar keyrir hana.
- *  · „+ Hæð“ opnar val: tóm hæð · sækja teikningu úr skjalasafni · finna allt húsið · hlaða upp mynd/PDF — hvert með einni línu um hvað gerist.
+ *  · „+ Hæð“ opnar val: bæta við hæð (heiti + teikning, 25.12.2026) · tóm hæð · finna allt húsið, og fyrir hæðina sem er opin: sækja teikningu úr
+ *    skjalasafni · hlaða upp mynd/PDF · endurnefna · færa framar/aftar — hvert með einni línu um hvað gerist.
  *  · Sjálfvirkt · ↻ Sækja af þjóni · Finna allt húsið · Eyða hæð: fyrst gluggi sem segir HVAÐ GERIST og leyfir að hætta við. Hinar (nema ↻, sem skrifar ekkert) taka afrit
  *    af stöðunni á undan (minni + skrá í geymslu) og á eftir stendur borði „Taka til baka“ sem setur hæðirnar aftur eins og þær voru.
  * Gögn breytast aðeins þegar notandinn velur; engin vöktun í lykkju.
@@ -64,7 +65,8 @@
       '#fp-t484-pop .r:hover{background:rgba(255,255,255,.07)}' +
       '#fp-t484-pop .r input{margin-top:2px;width:16px;height:16px;accent-color:#c9a54a;flex:none;cursor:pointer}' +
       '#fp-t484-pop .r b{display:block;font:700 13px system-ui}' +
-      '#fp-t484-pop .r span{display:block;font:500 11.5px/1.35 system-ui;color:#c9c3b3;margin-top:1px}' +
+      // <small>: almenn regla í _pe-overrides stækkar fyrsta <span> í hverju spjaldi í 14 px. Liturinn er !important því bstal-polish litar <small> dökkt
+      '#fp-t484-pop .r span,#fp-t484-pop .r small{display:block;font:500 11.5px/1.35 system-ui;color:#c9c3b3!important;margin-top:1px}' +
       '#fp-t484-pop .fot{margin:8px 2px 0;font:500 11px/1.35 system-ui;color:#a9a396}' +
       '#fp-t484-dlg{position:absolute;inset:0;z-index:90;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px}' +
       '#fp-t484-dlg .k{width:min(520px,100%);max-height:100%;overflow:auto;padding:16px 18px;border-radius:14px;background:#1b1916;border:1px solid rgba(255,255,255,.22);color:#f1ede4;font:500 13.5px/1.5 system-ui,sans-serif;box-shadow:0 16px 40px rgba(0,0,0,.6)}' +
@@ -75,6 +77,19 @@
       '#fp-t484-dlg .b{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}' +
       '#fp-t484-dlg .b button{height:38px;padding:0 16px;border-radius:9px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#f1ede4;font:700 13px system-ui;cursor:pointer}' +
       '#fp-t484-dlg .b button.ok{background:#c9a54a;border-color:#c9a54a;color:#14120f}' +
+      // „Bæta við hæð“
+      '#fp-t484-dlg .heiti{display:block;margin:0 0 8px;font:700 13px system-ui;color:#e6e0d2}' +
+      '#modal-floorplan #fp-t484-dlg .heiti input{display:block;box-sizing:border-box;width:100%;height:46px!important;margin:5px 0 0;padding:0 12px;border-radius:9px;border:1px solid rgba(255,255,255,.4);background:#fff!important;color:#14120f!important;-webkit-text-fill-color:#14120f;font:600 17px system-ui}' +
+      '#fp-t484-dlg .till{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}' +
+      '#fp-t484-dlg .till button{min-height:44px;padding:0 14px;border-radius:9px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#f1ede4;font:700 14px system-ui;cursor:pointer}' +
+      '#fp-t484-dlg .till button[aria-pressed="true"]{background:#c9a54a;border-color:#c9a54a;color:#14120f}' +
+      '#fp-t484-dlg .hvad{margin:0 0 6px;font:700 13px system-ui;color:#e6e0d2}' +
+      '#fp-t484-dlg .leidir{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}' +
+      '#fp-t484-dlg .leidir>*{display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start;margin:0;padding:11px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#f1ede4;text-align:left;cursor:pointer;white-space:normal;height:auto}' +
+      '#fp-t484-dlg .leidir>*:hover{border-color:#c9a54a;background:rgba(201,165,74,.16)}' +
+      '#fp-t484-dlg .leidir b{display:block;font:700 14.5px system-ui;color:#fff}#fp-t484-dlg .leidir span{display:block;margin-top:2px;font:500 12.5px/1.35 system-ui;color:#d8d2c4}' +
+      '#fp-t484-dlg .leidir input{display:none}' +
+      '#fp-t484-dlg button:focus-visible,#fp-t484-dlg .leidir label:focus-within{outline:3px solid #ffe08a;outline-offset:2px}' +
       '#fp-t484-undo{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:10px;padding:8px 10px 8px 14px;border-radius:11px;background:rgba(27,25,22,.97);border:1px solid #c9a54a;color:#f1ede4;font:600 12.5px system-ui;box-shadow:0 6px 20px rgba(0,0,0,.45);max-width:calc(100% - 20px)}' +
       '#fp-t484-undo button{height:30px;padding:0 12px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#f1ede4;font:700 12px system-ui;cursor:pointer;white-space:nowrap}' +
       '#fp-t484-undo button.ok{background:#c9a54a;border-color:#c9a54a;color:#14120f}';
@@ -98,7 +113,11 @@
     if (nb.parentNode !== g || (x && nb.nextElementSibling !== x)) { if (x) g.insertBefore(nb, x); else g.appendChild(nb); }
   }
 
-  function lokaPop() { const p = document.getElementById('fp-t484-pop'); if (p) p.remove(); }
+  let _popLok = null;   // hlustarinn fer með valmyndinni; sat hann eftir lokaði hann þeirri næstu við fyrsta smell inni í henni (25.12.2026)
+  function lokaPop() {
+    const p = document.getElementById('fp-t484-pop'); if (p) p.remove();
+    if (_popLok) { document.removeEventListener('pointerdown', _popLok, true); _popLok = null; }
+  }
   function pop(festaVid, html) {
     lokaPop();
     const m = modal(); if (!m) return null;
@@ -108,8 +127,8 @@
     p.style.top = Math.min(window.innerHeight - 60, r.bottom + 6) + 'px';
     p.style.left = Math.max(8, Math.min(window.innerWidth - pw - 8, r.right - pw)) + 'px';
     ['pointerdown', 'mousedown'].forEach(ev => p.addEventListener(ev, e => e.stopPropagation()));
-    const lok = e => { if (p.contains(e.target) || festaVid.contains(e.target)) return; lokaPop(); document.removeEventListener('pointerdown', lok, true); };
-    setTimeout(() => document.addEventListener('pointerdown', lok, true), 0);
+    const lok = _popLok = e => { if (p.contains(e.target) || festaVid.contains(e.target)) return; lokaPop(); };
+    setTimeout(() => { if (_popLok === lok) document.addEventListener('pointerdown', lok, true); }, 0);
     return p;
   }
 
@@ -149,19 +168,79 @@
 
   /* ── „+ Hæð“ ── */
   function plusVal(btn) {
-    const rod = [
+    const TB = window.TeiknBord || {}, hs = (TB.haedir && TB.haedir()) || [], vi = (TB.virk && TB.virk()) || 0, h = hs[vi];
+    const lina = r => '<div class="r" data-v="' + r[0] + '"><div><b>' + r[1] + '</b><small>' + r[2] + '</small></div></div>';
+    const p = pop(btn, '<h4>Bæta við</h4>' + [
+      ['nyhaed', 'Bæta við hæð', 'Þú velur heiti og teikningu. Hæðin fer í rétta röð og vistast strax.'],
       ['tom', 'Tóm hæð', 'Bætir við nýrri hæð án teikningar — þú sækir eða hleður upp teikningu á hana á eftir.'],
+      ['fah', 'Finna allt húsið', 'Sækir ÖLL gildandi grunnmyndablöð hússins og bætir við hæðum (spyr fyrst, tekur afrit).']
+    ].map(lina).join('') + '<h4>Þessi hæð' + (h && h.nafn ? ' · ' + esc(h.nafn) : '') + '</h4>' + [
       ['saekja', 'Sækja teikningu úr skjalasafni', 'Leitar að aðaluppdráttum hússins hjá sveitarfélaginu og setur valið blað á þessa hæð.'],
-      ['fah', 'Finna allt húsið', 'Sækir ÖLL gildandi grunnmyndablöð hússins og bætir við hæðum (spyr fyrst, tekur afrit).'],
-      ['upp', 'Hlaða upp mynd eða PDF', 'Velur JPG, PNG eða PDF úr tölvunni og setur á hæðina.']
-    ];
-    const p = pop(btn, '<h4>Bæta við</h4>' + rod.map(r => '<div class="r" data-v="' + r[0] + '"><div><b>' + r[1] + '</b><span>' + r[2] + '</span></div></div>').join(''));
+      ['upp', 'Hlaða upp mynd eða PDF', 'Velur JPG, PNG eða PDF úr tækinu og setur á hæðina.'],
+      ['nafn', 'Endurnefna', 'Teikning og merki standa.'],
+      vi > 0 && ['framar', 'Færa framar', 'Eitt sæti til vinstri í hæðaröðinni. Vistast strax.'],
+      vi < hs.length - 1 && ['aftar', 'Færa aftar', 'Eitt sæti til hægri í hæðaröðinni. Vistast strax.']
+    ].filter(Boolean).map(lina).join(''));
     if (!p) return;
     p.addEventListener('click', e => {
       const r = e.target.closest('[data-v]'); if (!r) return; const v = r.getAttribute('data-v'); lokaPop();
+      if (v === 'nyhaed') { nyHaedGluggi(); return; }
+      if (v === 'nafn') { const b = document.querySelector('#fp-haedir [data-h="nafn"]'); if (b) b.click(); return; }
+      if (v === 'framar' || v === 'aftar') { if (TB.faeraHaed) TB.faeraHaed(v === 'framar' ? -1 : 1); return; }
       if (v === 'tom') { bypass = btn; try { btn.click(); } finally { setTimeout(() => { bypass = null; }, 0); } return; }
       const d = TAKKAR.find(t => t.k === v); if (d) keyra(d);
     });
+  }
+
+  /* ── „Bæta við hæð“ (25.12.2026): heiti og teikning í einum glugga. Hæðin er vistuð um leið og hún verður til og teikningin þegar hún
+   * er komin á hana (383/480), svo ekkert tapast þótt glugganum sé lokað á milli. ── */
+  // Það sem vantar í húsið: götin í röðinni, næsta hæð, og algengu heitin — aldrei það sem er til.
+  function haedaTillogur(nofn) {
+    const til = (nofn || []).map(n => String(n || '').trim().toLowerCase()), numer = [];
+    til.forEach(t => { const m = t.match(/(?:(\d+)\.?\s*[–-]\s*)?(\d+)\.?\s*hæð/); if (m) for (let i = +(m[1] || m[2]); i <= +m[2] && i < 100; i++) numer.push(i); });
+    const haest = Math.max(0, ...numer), ut = [];
+    for (let i = 1; i <= haest + 1 && ut.length < 3; i++) if (!numer.includes(i)) ut.push(i + '. hæð');
+    return ut.concat(['Kjallari', 'Ris', 'Milliloft'].filter(n => !til.some(t => t.indexOf(n.toLowerCase()) >= 0)));
+  }
+  function nyHaedGluggi() {
+    const m = modal(), TB = window.TeiknBord;
+    if (!m || !TB || !TB.nyHaed) { segja('Teikningin er ekki tilbúin. Lokaðu glugganum og opnaðu hann aftur.', true); return; }
+    const e0 = document.getElementById('fp-t484-dlg'); if (e0) e0.remove();
+    const till = haedaTillogur(TB.haedir().map(h => h.nafn));
+    const d = document.createElement('div'); d.id = 'fp-t484-dlg';
+    d.innerHTML = '<div class="k" role="dialog" aria-modal="true" aria-label="Bæta við hæð"><h3>Bæta við hæð</h3>' +
+      '<label class="heiti">Heiti<input type="text" maxlength="24" autocomplete="off" enterkeyhint="done" value="' + esc(till[0]) + '"></label>' +
+      '<div class="till">' + till.map((t, i) => '<button type="button" data-heiti="' + esc(t) + '" aria-pressed="' + !i + '">' + esc(t) + '</button>').join('') + '</div>' +
+      '<div class="hvad">Teikning á hæðina</div><div class="leidir">' +
+        '<button type="button" data-a="safn"><b>Úr skjalasafni</b><span>Aðaluppdrættir hússins hjá sveitarfélaginu</span></button>' +
+        '<label><b>Mynd eða PDF</b><span>Skrá úr þessu tæki</span><input type="file" accept="image/*,application/pdf"></label>' +
+        '<button type="button" data-a="tom"><b>Engin núna</b><span>Hæðin vistast og bíður teikningar</span></button>' +
+      '</div><div class="b"><button type="button" data-a="haetta">Hætta við</button></div></div>';
+    const reitur = d.querySelector('.heiti input'), skra = d.querySelector('input[type=file]'), upphaf = FP() && FP().companyId;
+    const lok = () => { d.remove(); document.removeEventListener('keydown', esc3, true); };
+    const esc3 = ev => { if (ev.key === 'Escape') { ev.stopPropagation(); lok(); } };
+    const merkja = () => d.querySelectorAll('[data-heiti]').forEach(b => b.setAttribute('aria-pressed', b.getAttribute('data-heiti') === reitur.value.trim()));
+    const stofna = () => {
+      const nafn = reitur.value.trim();
+      if (!nafn) { segja('Skrifaðu heiti á hæðina, t.d. Kjallari.', true); reitur.focus(); return null; }
+      lok();
+      if (!FP() || FP().companyId !== upphaf) return null;
+      const h = TB.nyHaed(nafn); TB.vistaNyjaHaed(h).catch(() => {}); return h;
+    };
+    d.addEventListener('click', ev => {
+      if (ev.target === d) { lok(); return; }
+      const t = ev.target.closest('button'); if (!t) return;
+      if (t.hasAttribute('data-heiti')) { reitur.value = t.getAttribute('data-heiti'); merkja(); return; }
+      const a = t.getAttribute('data-a');
+      if (a === 'haetta') lok(); else if (stofna() && a === 'safn') keyra(TAKKAR.find(q => q.k === 'saekja'));
+    });
+    reitur.addEventListener('input', merkja);
+    reitur.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); reitur.blur(); } });
+    skra.addEventListener('change', () => { if (skra.files && skra.files[0] && stofna()) TeiknHladaUpp.hladaUpp(skra, () => segja('Þessa skrá er ekki hægt að lesa hér. Hæðin stendur og bíður teikningar.', true)); });
+    ['pointerdown', 'mousedown', 'touchstart'].forEach(ev => d.addEventListener(ev, e => e.stopPropagation(), { passive: true }));
+    document.addEventListener('keydown', esc3, true);
+    m.appendChild(d);
+    if (!m.classList.contains('fp-simi')) { reitur.focus(); reitur.select(); }   // í síma kæmi lyklaborðið upp yfir valið
   }
 
   /* ── skýringargluggi ── */

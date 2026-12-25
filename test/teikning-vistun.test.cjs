@@ -192,3 +192,12 @@ test('vistun sem er hafnað (mynd aðeins til í þessum vafra) er óvistuð þa
   assert.ok((await simi.vista()).error); assert.equal(simi.V.stada(CID).ovistad, true, 'glugginn sagði „Vistað" þótt vistuninni væri hafnað');
   simi.hs()[0].image_url = gamla; simi.hs()[0].markers[0].x = 13; await simi.vista(); assert.equal(simi.V.stada(CID).ovistad, false);
 });
+test('ný tóm hæð sem á heima fremst bíður aftan við teikninguna og fer fremst þegar hennar eigin er komin', async () => {
+  const T = thjonn(ROD()), a = taeki(T); await a.opna();
+  a.w.FloorPlan.plans[CID].haedir.unshift({ id: 'k', nafn: 'Kjallari', image_url: null, markers: [] });
+  assert.equal((await a.vista()).error, null);
+  assert.deepEqual(T.rod.haedir.map((h) => h.nafn), ['1. hæð', 'Kjallari', '2. hæð']); assert.equal(T.rod.image_url, 'm1'); assert.equal(T.rod.markers.length, 3);
+  assert.deepEqual(a.hs().map((h) => h.nafn), ['Kjallari', '1. hæð', '2. hæð'], 'glugginn heldur sinni röð');
+  a.hs()[0].image_url = 'mk'; assert.equal((await a.vista()).error, null);
+  assert.deepEqual(T.rod.haedir.map((h) => h.nafn), ['Kjallari', '1. hæð', '2. hæð']); assert.equal(T.rod.image_url, 'mk'); assert.deepEqual(merki(T, 'a'), { 1: '10,10', 2: '20,20', 'n:duft:q': '30,30' });
+});

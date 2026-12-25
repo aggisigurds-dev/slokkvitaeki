@@ -4644,15 +4644,43 @@
     s.style.display = html ? 'flex' : 'none';
   }
 
-  // „+ Hæð“: tóm hæð aftast, virk — sama leið úr handfanginu og úr tólum (TeiknBord.nyHaed).
-  function nyHaed() {
-    const hs = haedir();
+  // „+ Hæð“: tóm hæð, virk — sama leið úr handfanginu, valmyndinni (484) og forskoðuninni (384). Án heitis: aftast, næsta
+  // lausa númer. Með heiti (25.12.2026): í rétta röð í húsinu — Kjallari, Jarðhæð, 1. hæð, Milliloft, 2. hæð … Ris; hinar
+  // hæðirnar hreyfast ekki innbyrðis og óþekkt heiti fer aftast.
+  const haedarRod = nafn => {
+    const t = String(nafn || '').toLowerCase();
+    return /jarðh/.test(t) ? 0.5 : /millil/.test(t) ? 1.5 : /þakh/.test(t) ? 999 : fahRod(fahLykill(t));
+  };
+  function saetiHaedar(hs, nafn) {
+    const k = haedarRod(nafn); if (k === 500) return hs.length;
+    let undan = -1, eftir = -1;
+    hs.forEach((h, j) => { const q = haedarRod(h.nafn); if (q === 500) return; if (q <= k) undan = j; else if (eftir < 0) eftir = j; });
+    return undan >= 0 ? undan + 1 : eftir >= 0 ? eftir : hs.length;
+  }
+  function nyHaed(nafn) {
+    const hs = haedir(), heiti = String(nafn == null ? '' : nafn).trim().slice(0, 24);
     samstillaVirka();
-    hs.push({ id: nyttId(), nafn: (hs.length + 1) + '. hæð', image_url: null, markers: [], skurdur: null, veggir: [] });
-    nyHer(hs[hs.length - 1].id);
-    virkja(hs.length - 1);
-    segja('Ný hæð — sæktu eða hlaðu upp teikningu fyrir hana.');
-    return hs[hs.length - 1];
+    const naesta = Math.max(0, ...hs.map(h => +fahLykill(h.nafn) || 0)) + 1;
+    const h = { id: nyttId(), nafn: heiti || naesta + '. hæð', image_url: null, markers: [], skurdur: null, veggir: [] };
+    const i = heiti ? saetiHaedar(hs, heiti) : hs.length;
+    hs.splice(i, 0, h);
+    if (i <= G.virk) G.virk++;   // virka hæðin færðist um sæti; virkja() vistar merkin hennar áður en skipt er
+    nyHer(h.id);
+    virkja(i);
+    if (!heiti) segja('Ný hæð — sæktu eða hlaðu upp teikningu fyrir hana.');
+    return h;
+  }
+  // Virka hæðin um eitt sæti (-1 framar, 1 aftar). Sömu hlutir, sömu merki — aðeins röðin breytist.
+  function faeraHaed(d) {
+    const hs = haedir(), i = G.virk, j = i + (d < 0 ? -1 : 1);
+    if (!hs[i] || j < 0 || j >= hs.length) return false;
+    samstillaVirka();
+    const ny = hs.slice(), h = ny.splice(i, 1)[0]; ny.splice(j, 0, h);
+    if (!ny[0].image_url && ny.some(q => q.image_url)) { segja('Hæð án teikningar getur ekki verið fremst — settu teikningu á hana fyrst.'); return false; }
+    hs.splice(0, hs.length, ...ny);
+    G.virk = j; flipar();
+    vistaHaedaskipan('röð hæða');
+    return true;
   }
   /* ── HÆÐABREYTINGAR TAPAST EKKI (24.12.2026) ──
    * Ný hæð með teikningu, nýtt heiti og eyðing hæðar lifðu aðeins í glugganum þar til ýtt var á Vista: ✕, Escape, smellur utan
@@ -4666,6 +4694,7 @@
     return null;
   }
   const skraThjon = (cid, hs) => { G.thjonnCid = cid; G.thjonn = {}; (hs || []).forEach(h => { if (h && h.id) G.thjonn[h.id] = h.image_url || ''; }); };
+  function skraVistad(cid, hs) { skraThjon(cid, hs); if (G.nyjarHer) (hs || []).forEach(h => G.nyjarHer.delete(h.id)); }   // 480 vistar upphleðslu sjálft; án þessa vistaðist hæðin aftur og tilkynnt var tvisvar
   const gildMynd = u => !!u && !/^(blob|data):/i.test(u);
   function ovistadarHaedir() {
     const a = thjonninnA(); if (!a) return { nyjar: [], skipt: [] };
@@ -4683,12 +4712,18 @@
       const row = { company_id: cid, markers: gogn[0].markers, image_url: gogn[0].image_url || null, haedir: gogn, updated_at: new Date().toISOString() };
       const r = await TeiknVistun.skrifa(cid, row);
       if (r && r.error) { segja('⚠ Hæðin er óvistuð: ' + (r.error.message || r.error)); return false; }
-      skraThjon(cid, row.haedir);
+      skraVistad(cid, row.haedir);
       if (FPx().companyId === cid) G.rodKomin = cid;
-      if (G.nyjarHer) row.haedir.forEach(h => G.nyjarHer.delete(h.id));
       if (hvad) segja('✓ Vistað: ' + hvad);
       return true;
     } finally { _skipanGengur = false; }
+  }
+  // Ný hæð úr valmyndinni vistast strax. Sé röð þjónsins ókomin er beðið eftir henni: hæðin stendur í glugganum á meðan.
+  async function vistaNyjaHaed(h) {
+    const cid = FPx().companyId;
+    for (let i = 0; i < 40 && !thjonninnA(); i++) { await new Promise(r => setTimeout(r, 500)); if (FPx().companyId !== cid) return false; }
+    if (!thjonninnA()) { segja('⚠ „' + h.nafn + '“ er óvistuð — náði ekki í þjóninn. Ýttu á Vista þegar sambandið er komið.'); return false; }
+    return vistaHaedaskipan('„' + h.nafn + '“ bætt við');
   }
   function vistaNyjarHaedir() {   // úr tikk: teikning komin á hæð sem átti enga
     if (_skipanGengur || _skipanBid || !G.frum || !FPx().bgImage) return;
@@ -4839,6 +4874,7 @@
     }
     try { FP._renderPanel(); } catch (_) {}
     flipar(); stika(); hnappar();
+    merkiUtiStika();   // tóm hæð fer ekki í beita(): viðvörun fyrri hæðar („merki utan teikningar“) stóð þá eftir á henni (25.12.2026)
   }
 
   /* ── yfirlag: handdregnir veggir, forskoðunarlína, skurðarkassi ── */
@@ -7434,7 +7470,7 @@
   }
 
   window.TeiknBord = {
-    nyHaed,
+    nyHaed, faeraHaed, vistaNyjaHaed, skraVistad,
     samstilla: samstillaVirka,
     hamur: () => G.hamur,
     rymi: () => G.rymi,

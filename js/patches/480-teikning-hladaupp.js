@@ -61,7 +61,9 @@
     if (!hs || !hs.length || hs.some(h => /^(blob|data):/.test(String(h.image_url || '')))) return false;
     const gogn = JSON.parse(JSON.stringify(hs)); gogn.forEach(h => { delete h.pdfReynt; });
     const r = await TV.skrifa(cid, { company_id: cid, markers: gogn[0].markers, image_url: gogn[0].image_url || null, haedir: gogn, updated_at: new Date().toISOString() });
-    return !(r && r.error);
+    if (r && r.error) return false;
+    if (TB.skraVistad) TB.skraVistad(cid, gogn);
+    return true;
   }
 
   async function hladaUpp(inp, gamla) {
