@@ -263,7 +263,7 @@ def biti(e, p, q, b, h):
     """Bjálki milli tveggja punkta; b = breidd í x, h = þykkt þvert á."""
     p, q = Vector(p), Vector(q); d = (q - p).normalized(); sx = Vector((1, 0, 0)) * b / 2; n = d.cross(Vector((1, 0, 0))).normalized() * h / 2
     flotur(e, [tuple(c + i * sx + j * n) for c in (p, q) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))], [[3, 2, 1, 0], [4, 5, 6, 7]] + [[i, (i + 1) % 4, 4 + (i + 1) % 4, 4 + i] for i in range(4)])
-def skaeralyfta(x, y, h, bill=None, snua=0):
+def skaeralyfta(x, y, h, bill=None, snua=0, hlid=-1):
     """Skæralyfta undir sílsa, tvö sjálfstæð sett."""
     L = 1.0
     for s in (-1, 1):
@@ -275,7 +275,7 @@ def skaeralyfta(x, y, h, bill=None, snua=0):
             for w in (-1, 1): biti('stal', (cx - .27, y + w * (L - .12), .12 + (i + 1) * dz), (cx + .27, y + w * (L - .12), .12 + (i + 1) * dz), .54, .05)
             kassi('stal', cx - .27, y - .03, .12 + (i + .5) * dz - .03, cx + .27, y + .03, .12 + (i + .5) * dz + .03)
         biti('stal', (cx, y - .55, .14), (cx, y + .25, .12 + dz * .62), .07, .07)
-    kassi('lyfturautt', x - 1.75, y - 1.3, 0, x - 1.4, y - 1.0, 1.15); kassi('dokkt', x - 1.72, y - 1.315, .8, x - 1.43, y - 1.3, 1.1)
+    sx = x + hlid * 1.575; kassi('lyfturautt', sx - .175, y - 1.3, 0, sx + .175, y - 1.0, 1.15); kassi('dokkt', sx - .145, y - 1.315, .8, sx + .145, y - 1.3, 1.1)
     if bill: setja(bill, x, y, h - BILAR[bill], snua)
 def stafir(texti, x, y, z, haed=None, breidd=None, snua=0, efni='talnablatt', dypt=.05, letur='ariblk.ttf', lina='CENTER'):
     """Upphleyptir stafir á vegg; z er neðri brún stafanna, framhlið snýr í −y við snúning 0. Skilar hástafahæð."""
@@ -343,7 +343,7 @@ for q in INN.get('skilti', []):
     if SNID and q[2] > SK: continue
     raudskilti(*q) if INN.get('skilti_texti') else skilti(*q)
 if not SNID:
-    for t_, x_, z_, h_ in INN.get('veggtexti', []): stafir(t_, x_, -.285, z_, haed=h_, dypt=.03)
+    for t_, x_, z_, h_ in INN.get('veggtexti', []): stafir(t_, x_, -.285, z_, haed=h_, dypt=.03, efni='dokkt' if INN.get('raudrond') else 'talnablatt')
 LEAF = ('.01', '.02', '.03', '.04', '.05', '.06')
 afbrigdi('hurdarkarmur', 'bilhurd', lambda n: not n.startswith(tuple('bilhurd' + q for q in LEAF)))
 afbrigdi('hurdarblad', 'bilhurd', lambda n: n.startswith(tuple('bilhurd' + q for q in LEAF)), lambda o: Matrix.Rotation(-math.pi / 2, 4, 'X') @ Matrix.Translation((0, -.49, 0)))
