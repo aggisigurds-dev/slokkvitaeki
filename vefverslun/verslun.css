@@ -43,7 +43,7 @@ button{font-family:inherit}
 .vv-leit{flex:1 1 280px;max-width:430px;display:flex;align-items:center;gap:10px;background:var(--c-white);color:var(--c-muted);border-radius:var(--r-btn);padding:0 16px;height:44px}
 .vv-leit input{flex:1;min-width:0;border:0;outline:0;background:none;font:400 14.5px var(--f-body);color:var(--c-ink)}
 .vv-haus-h{margin-left:auto;display:flex;gap:10px;align-items:center}
-.vv-fjoldi{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--c-orange);color:var(--c-white);font-size:12px;font-weight:600}
+.vv-fjoldi{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--c-orange-ink);color:var(--c-white);font-size:12px;font-weight:600}
 .vv-flipar{background:var(--c-navy-deep)}
 .vv-flipar .vv-wrap{display:flex;gap:4px;overflow-x:auto;padding-top:8px;scrollbar-width:none}
 .vv-flipi{flex:none;padding:12px 22px;border-radius:12px 12px 0 0;font:500 15px/1.2 var(--f-body);color:var(--c-tab-ink);white-space:nowrap;text-decoration:none}
@@ -93,7 +93,7 @@ button{font-family:inherit}
 .vv-kort:hover{transform:translateY(-2px);box-shadow:0 14px 30px -18px rgba(24,33,58,.45)}
 .vv-kort-m{position:relative;display:block;border-bottom:1px solid var(--c-line)}
 .vv-merki{position:absolute;left:14px;top:14px;z-index:1;padding:5px 11px;border-radius:999px;background:var(--c-mist);color:var(--c-navy);font:600 12px/1 var(--f-body)}
-.vv-merki.lagt{background:var(--c-orange);color:var(--c-white)}
+.vv-merki.lagt{background:var(--c-orange-ink);color:var(--c-white)}
 .vv-merki.uppselt{background:var(--c-navy);color:var(--c-white)}
 .vv-kort-b{display:flex;flex-direction:column;gap:4px;padding:16px 18px 18px;flex:1}
 .vv-kort-flokkur{font-size:12.5px;font-weight:500;color:var(--c-muted)}
