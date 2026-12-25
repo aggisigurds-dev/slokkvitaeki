@@ -29,7 +29,8 @@
  *   upp í rammann"): heil mynd (contain á hvítu) er sjálfgefin; valið er útlitsval vafrans (localStorage
  *   `spj_mynd_heil_v1`, '0' = fylla) og klasinn html.spj-heil gildir líka um spjöld skoðunarsíðnanna (458).
  *
- *   Aðeins borðtölva (min-width:901px) — síminn teiknar sín eigin _arsm-row spjöld (331/382).
+ *   21.12.2026: Minispjöld eru sérstakur, þéttur hamur í mobile/app. Sömu töfluraðir og
+ *   sömu aðgerðir; listinn er áfram sjálfgefinn og stærri spjöldin óbreytt.
  */
 (function () {
   'use strict';
@@ -60,6 +61,74 @@
     }).join(',') + '{' + css.split(';').filter(Boolean).map(function (d) {
       return /!important\s*$/.test(d) ? d : d + '!important';
     }).join(';') + '}';
+  }
+
+  // Minispjöld: aðeins útlit á UPPRUNALEGRI töflu, engin afrit af tökkum eða gögnum.
+  var MINI_F = F + ':not(#_p457mini1):not(#_p457mini2)';
+  var MINI_P = 'html.ars-mini.ars-mini-capable body #view-arsskodun ';
+  function mr(sel, decl) {
+    return sel.split(',').map(function (x) {
+      x = x.trim(); var i = x.indexOf('::');
+      return i < 0 ? MINI_P + x + MINI_F : MINI_P + x.slice(0, i) + MINI_F + x.slice(i);
+    }).join(',') + '{' + decl.split(';').filter(Boolean).map(function (d) { return d + '!important'; }).join(';') + '}';
+  }
+  function miniCss() {
+    var row = T + 'tbody tr._ars-row', cell = row + ' > td';
+    var lastYear = cell + '[data-yrcell]:not(:has(~ td[data-yrcell]))';
+    var C = 'html.ars-mini-capable body #view-arsskodun ';
+    var button = ['#_ars-listi-btn','#_ars-mini-btn','#_ars-spjold-btn','#_ars-mynd-btn'].map(function (x) { return C + x + MINI_F; }).join(',');
+    return [
+      C + '.arsm-verkf' + MINI_F + '{flex-wrap:wrap!important;gap:6px!important;max-width:100%!important}',
+      C + '#_ars-spjold-btn svg' + MINI_F + ',' + C + '#_ars-mynd-btn svg' + MINI_F + '{width:15px!important;height:15px!important;flex:none!important}',
+      C + '#_ars-spjold-btn span' + MINI_F + ',' + C + '#_ars-mynd-btn span' + MINI_F + '{color:inherit!important;font:inherit!important}',
+      button + '{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:4px!important;min-height:36px!important;height:auto!important;padding:6px 9px!important;border-radius:7px!important;border:1px solid rgba(20,24,34,.18)!important;background:' + SILVER + '!important;color:#161b24!important;font:700 12px/1.1 ' + SANS + '!important;white-space:nowrap!important}',
+      C + 'button[aria-pressed="true"]:is(#_ars-listi-btn,#_ars-mini-btn,#_ars-spjold-btn)' + MINI_F + '{background:linear-gradient(180deg,#353943,#141821)!important;color:#fff!important;border-color:#a78a44!important}',
+      C + '#_ars-listi-btn' + MINI_F + '{order:10!important}' + C + '#_ars-mini-btn' + MINI_F + '{order:11!important}' + C + '#_ars-spjold-btn' + MINI_F + '{order:12!important}' + C + '#_ars-mynd-btn' + MINI_F + '{order:13!important}',
+      'html.ars-mini-capable:not(.ars-spjold) body #view-arsskodun #_ars-mynd-btn' + MINI_F + ',html.ars-mini.ars-mini-capable body #view-arsskodun #_ars-mynd-btn' + MINI_F + '{display:none!important}',
+      mr('.data-table-wrap,._ars-tblscroll,.data-table-scroll', 'background:transparent;border:0;border-radius:0;box-shadow:none;overflow:visible;max-height:none;height:auto;width:100%;min-width:0;max-width:100%;padding:0'),
+      mr(T, 'display:block;width:100%;min-width:0;max-width:100%;border:0;background:transparent;table-layout:auto;zoom:1'),
+      mr(T + 'colgroup', 'display:none'),
+      mr(T + 'thead', 'display:block;position:static;background:transparent;box-shadow:none;border:0;width:100%'),
+      mr(T + 'thead tr', 'display:flex;flex-wrap:wrap;gap:4px;padding:0 0 6px;background:transparent;box-shadow:none;border:0;height:auto'),
+      mr(T + 'thead th', 'display:none'),
+      mr(T + 'thead th._ars-sort,' + T + 'thead th._ars-mailsort', 'display:inline-flex;position:static;align-items:center;gap:4px;width:auto;min-width:0;max-width:none;height:26px;padding:0 6px;border:1px solid rgba(20,24,34,.16);border-radius:4px;background:' + SILVER + ';color:#1f2530;font:600 10px/1 ' + SANS + ';white-space:nowrap'),
+      mr(T + 'tbody', 'display:grid;grid-template-columns:minmax(0,1fr);gap:5px;padding:0 0 10px;background:transparent;width:100%;min-width:0'),
+      mr(row, 'display:grid;grid-template-columns:clamp(68px,18%,110px) minmax(0,1fr) 46px 40px 44px;grid-template-rows:minmax(32px,auto) minmax(40px,auto);column-gap:6px;row-gap:3px;align-items:center;position:relative;box-sizing:border-box;padding:6px;height:auto;min-height:84px;width:100%;min-width:0;max-width:100%;background:#fff;border:1px solid #c4cad4;border-radius:9px;box-shadow:0 2px 5px rgba(10,14,22,.16);overflow:hidden;cursor:pointer'),
+      mr(row + '::before', 'content:"";display:block;grid-column:1;grid-row:1 / 3;align-self:stretch;min-height:0;margin:0;border:0;border-radius:6px;background-color:#262b33;background-image:var(--spj-mini-mynd,' + HUS + ');background-size:var(--spj-mini-str,40px 40px);background-position:center;background-repeat:no-repeat'),
+      mr(row + '::after', 'display:none;content:none'),
+      mr(cell, 'display:none;position:relative;box-sizing:border-box;min-width:0;width:auto;max-width:none;min-height:0;height:auto;padding:0;margin:0;border:0;background:transparent;box-shadow:none;overflow:visible;text-align:left'),
+      mr(cell + '._ars-namecell', 'display:block;grid-column:2 / 4;grid-row:1;align-self:center;min-width:0;padding:0'),
+      mr(cell + '._ars-namecell > :not(._co)', 'display:none'),
+      mr(cell + '._ars-namecell ._co', 'display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;white-space:normal;overflow-wrap:anywhere;word-break:normal;font:750 15px/1.16 ' + SANS + ';color:#111820'),
+      mr(cell + ':has(> ._mo)', 'display:flex;grid-column:1;grid-row:1;align-self:start;justify-self:start;z-index:1;padding:3px 6px;margin:3px;min-height:18px;height:auto;border-radius:5px;background:rgba(16,21,29,.82);color:#fff'),
+      mr(cell + ':has(> ._mo)::before', 'content:none;display:none'),
+      mr(cell + ' > ._mo', 'font:700 11px/1 ' + MONO + ';color:#fff;letter-spacing:.04em'),
+      mr(cell + ' > ._mo[style*="c0241f"]', 'color:#ff9c90'),
+      mr(cell + '._ars-notacell', 'display:flex;grid-column:2;grid-row:2;align-items:center;align-self:stretch;min-width:0;padding:4px 6px;margin:0;border:1px solid #d4dae1;border-radius:6px;background:#f1f3f6;overflow:hidden'),
+      mr(cell + '._ars-notacell ._ars-nota3', 'display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal;overflow-wrap:anywhere;font:500 12px/1.2 ' + SANS + ';color:#374151'),
+      mr(cell + '._ars-notacell ._ars-nota3:empty::before', 'content:"Nóta…";color:#6b7280'),
+      mr(cell + '._ars-notacell ._ars-plannote', 'width:100%;min-width:0;max-width:100%;min-height:0;height:100%;font:500 12px/1.2 ' + SANS + ';padding:3px 4px'),
+      mr(cell + '._ars-notacell._ars-nota-lag ._ars-plannote', 'position:absolute;inset:0;background:transparent;color:transparent;caret-color:#1f2530;border:0'),
+      mr(cell + '._ars-notacell.arsm-ritar ._ars-plannote', 'background:#fff;color:#1f2530;z-index:3'),
+      mr(lastYear, 'display:flex;grid-column:3;grid-row:2;align-self:center;justify-content:center;align-items:center;overflow:visible'),
+      mr(lastYear + ' ._yr', 'min-width:0;max-width:44px;width:100%;min-height:24px;height:24px'),
+      mr(lastYear + ' ._dd', 'min-width:0;max-width:100%;width:100%'),
+      mr(cell + ':has(> ._devs)', 'display:flex;grid-column:4 / -1;grid-row:1;align-items:center;justify-content:flex-end;min-width:0;padding:0'),
+      mr(cell + ':has(> ._devs) > :not(._devs)', 'display:none'),
+      mr(cell + ' > ._devs', 'display:flex;align-items:center;justify-content:flex-end;width:100%;min-width:0;margin:0;padding:0;gap:0'),
+      mr(cell + ' > ._devs > :not(._estcell)', 'display:none'),
+      mr(cell + ' > ._devs > ._estcell', 'display:flex;flex-direction:column;align-items:flex-end;justify-content:center;height:auto;min-width:0;gap:1px;padding:3px 5px;border:0;border-radius:5px;box-shadow:none;background:#edf0f4'),
+      mr(cell + ' > ._devs > ._estcell b', 'font:800 14px/1 ' + SANS + ';width:auto;color:#111820;white-space:nowrap'),
+      mr(cell + ' > ._devs > ._estcell i', 'font:600 9px/1 ' + MONO + ';width:auto;color:#5b6472'),
+      mr(cell + ':has(> ._go-btn)', 'display:flex;grid-column:4;grid-row:2;align-self:stretch;justify-content:center;align-items:center;min-height:40px'),
+      mr(cell + '._arsak-cell', 'display:flex;grid-column:5;grid-row:2;align-self:stretch;justify-content:center;align-items:center;min-height:40px'),
+      mr(cell + ':has(> ._go-btn),' + cell + '._arsak-cell', 'flex-direction:column;gap:1px'),
+      mr(cell + ':has(> ._go-btn)::before,' + cell + '._arsak-cell::before', 'display:block;font:600 9px/1 ' + SANS + ';color:#5b6472;white-space:nowrap'),
+      mr(cell + ':has(> ._go-btn)::before', 'content:"GÓ"'),
+      mr(cell + '._arsak-cell::before', 'content:"Akstur"'),
+      mr(cell + ' ._go-btn,' + cell + '._arsak-cell button', 'max-width:100%;min-width:0;width:36px;min-height:36px;height:36px;padding:0;margin:0'),
+      mr('._tfoot', 'width:100%;min-width:0;max-width:100%;box-sizing:border-box')
+    ].join('\n');
   }
 
   function css() {
@@ -194,13 +263,18 @@
     ];
     var s = document.createElement('style');
     s.id = '_ars-spjold-css';
-    s.textContent = '@media (min-width:901px){\n' + R.join('\n') + '\n}';
+    // Eldra Spjöld-sniðið virkar líka í þröngum símaglugga; tölvureglurnar haldast óbreyttar.
+    var mobileCards = R.filter(function (x) { return x.indexOf('html.ars-spjold') === 0; }).map(function (x) {
+      return x.split('html.ars-spjold').join('html.ars-spjold.ars-mini-capable');
+    }).join('\n');
+    s.textContent = '@media (min-width:901px){\n' + R.join('\n') + '\n}\n@media (max-width:900px){\n' + mobileCards + '\n}\n' + miniCss();
     document.head.appendChild(s);
   }
 
   // ── Myndablaðið: ein regla per stað með mynd → --spj-mynd. Lesið úr sömu heimild og bannerinn (367).
   // Supabase-myndir eru sóttar smækkaðar (render/image, 720 px) — upprunaskráin er óbreytt.
-  function myndSlod(u) {
+  function myndSlod(u, width) {
+    width = width === 240 ? 240 : 720;
     u = String(u || '').trim();
     if (!/^https:\/\//i.test(u)) return '';
     if (u.indexOf('/storage/v1/object/public/') > -1) {
@@ -208,15 +282,19 @@
       // 21.10.2026 (sama villa og á Verkstæðis-spjöldunum, 190): myndaþjónustan SKER með width einu sér (resize=cover
       // sjálfgefið — 813×440 varð 720×440). resize=contain minnkar alla myndina; „Fylla ramma"/„Heil mynd" (--spj-str)
       // klippa svo í vafranum á réttum forsendum.
-      u += (u.indexOf('?') > -1 ? '&' : '?') + 'width=720&quality=72&resize=contain';
+      u += (u.indexOf('?') > -1 ? '&' : '?') + 'width=' + width + '&quality=72&resize=contain';
     } else if (/images\.prismic\.io/i.test(u)) {
-      u += (u.indexOf('?') > -1 ? '&' : '?') + 'w=720';
+      u += (u.indexOf('?') > -1 ? '&' : '?') + 'w=' + width;
     }
     return u.replace(/["\\\s]/g, encodeURIComponent);
   }
   // Fylla: cover á málmi · Heil: contain á hvítu (html.spj-heil velur hvort er notað)
   var MYND_BREYTUR = '--spj-str:cover;--spj-heil-str:contain;--spj-heil-bak:linear-gradient(#fff,#fff)';
   var _myndSig = '';
+  function miniMynd(u) {
+    var slod = myndSlod(u, 240);
+    return slod ? ';--spj-mini-mynd:url("' + slod + '");--spj-mini-str:cover' : '';
+  }
   function myndir() {
     var map = {};
     try { map = (window.AppSettings && AppSettings.path && AppSettings.path('co_bygging_mynd')) || {}; } catch (_) {}
@@ -226,15 +304,15 @@
     Object.keys(map).forEach(function (id) {
       // slóðin ræður: handvalin mynd ofan á eldri „engin mynd"-færslu ber enn engin:true (deep-merge, 367)
       var m = map[id], u = m && m.url ? myndSlod(m.url) : '';
-      if (u && /^\d+$/.test(id)) { sed[id] = 1; reglur.push('#view-arsskodun tr._ars-row[data-co-id="' + id + '"]{--spj-mynd:url("' + u + '");' + MYND_BREYTUR + '}'); }
+      if (u && /^\d+$/.test(id)) { sed[id] = 1; reglur.push('#view-arsskodun tr._ars-row[data-co-id="' + id + '"]{--spj-mynd:url("' + u + '");' + MYND_BREYTUR + miniMynd(m.url) + '}'); }
     });
     listi.forEach(function (c) {
       if (!c || sed[c.id] || !c.eign || !c.eign.mynd) return;
       var u = myndSlod(c.eign.mynd);
-      if (u) reglur.push('#view-arsskodun tr._ars-row[data-co-id="' + (+c.id) + '"]{--spj-mynd:url("' + u + '");' + MYND_BREYTUR + '}');
+      if (u) reglur.push('#view-arsskodun tr._ars-row[data-co-id="' + (+c.id) + '"]{--spj-mynd:url("' + u + '");' + MYND_BREYTUR + miniMynd(c.eign.mynd) + '}');
     });
     var texti = reglur.join('\n');
-    var sig = reglur.length + ':' + texti.length;
+    var sig = texti;
     if (sig === _myndSig) return;
     _myndSig = sig;
     var st = document.getElementById('_ars-spjold-myndir');
@@ -242,11 +320,20 @@
     st.textContent = texti;
   }
 
-  function setja(on) {
-    document.documentElement.classList.toggle('ars-spjold', on);
-    if (on) myndir();
+  function mobileHamur() {
+    var h = document.documentElement, mode = h.getAttribute('data-viewmode');
+    if (mode) return mode === 'mobile';
+    return h.classList.contains('slokk-phone-dev') || !!(document.body && document.body.classList.contains('appmode'));
+  }
+
+  function setjaHamur(mode) {
+    if (mode === 'mini' && !mobileHamur()) mode = 'list';
+    document.documentElement.classList.toggle('ars-mini', mode === 'mini');
+    document.documentElement.classList.toggle('ars-spjold', mode !== 'list');
+    if (mode !== 'list') myndir();
     takki();
   }
+  function setja(on) { setjaHamur(on ? 'cards' : 'list'); }
 
   var IC_SPJOLD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg>';
   var LYKILL_HEIL = 'spj_mynd_heil_v1';   // gamall localStorage-lykill — aðeins einskiptis flutningur
@@ -266,6 +353,11 @@
   // þá er rofinn settur aftur inn (aðeins þegar hann vantar; vaktin hunsar eigið verk).
   function takki() {
     var verkf = document.querySelector('#view-arsskodun .arsm-sec .arsm-verkf');
+    var h = document.documentElement, mobile = mobileHamur();
+    h.classList.toggle('ars-mini-capable', mobile);
+    if (!mobile && h.classList.contains('ars-mini')) {
+      h.classList.remove('ars-mini', 'ars-spjold');
+    }
     if (!verkf) return;
     var b = document.getElementById('_ars-spjold-btn');
     if (!b || b.parentElement !== verkf) {
@@ -273,13 +365,15 @@
       b = document.createElement('button');
       b.id = '_ars-spjold-btn';
       b.type = 'button';
-      b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); setja(!document.documentElement.classList.contains('ars-spjold')); });
+      b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); if (mobileHamur()) setjaHamur('cards'); else setja(!document.documentElement.classList.contains('ars-spjold')); });
       verkf.appendChild(b);
     }
-    var on = document.documentElement.classList.contains('ars-spjold');
-    var html = on ? IC_LISTI + '<span>Listi</span>' : IC_SPJOLD + '<span>Spjöld</span>';
+    var on = h.classList.contains('ars-spjold'), mini = h.classList.contains('ars-mini');
+    var html = !mobile && on ? IC_LISTI + '<span>Listi</span>' : IC_SPJOLD + '<span>Spjöld</span>';
+    if (mobile) { var state = String(on && !mini); if (b.getAttribute('aria-pressed') !== state) b.setAttribute('aria-pressed', state); }
+    else if (b.hasAttribute('aria-pressed')) b.removeAttribute('aria-pressed');
     if (b.innerHTML !== html) b.innerHTML = html;
-    var t = on ? 'Sýna staðina sem töflu' : 'Sýna staðina sem spjöld — sömu upplýsingar og taflan';
+    var t = !mobile && on ? 'Sýna staðina sem töflu' : 'Sýna staðina sem spjöld — sömu upplýsingar og taflan';
     if (b.title !== t) b.title = t;
     // Myndastillingin, strax á eftir spjaldarofanum (falin í listaham)
     var mb = document.getElementById('_ars-mynd-btn');
@@ -296,6 +390,19 @@
     if (mb.innerHTML !== mh) mb.innerHTML = mh;
     var mt = heil ? 'Myndirnar fylla rammann (skornar til)' : 'Sýna alla myndina — hvítt fyllir upp í rammann';
     if (mb.title !== mt) mb.title = mt;
+    // Þrír beinlínis valkostir á síma; borðtölvan heldur gamla rofanum.
+    [['listi','Listi','list',!on],['mini','Minispjöld','mini',mini]].forEach(function (x) {
+      var id = '_ars-' + x[0] + '-btn', btn = document.getElementById(id);
+      if (!mobile) { if (btn) btn.remove(); return; }
+      if (!btn || btn.parentElement !== verkf) {
+        if (btn) btn.remove();
+        btn = document.createElement('button'); btn.id = id; btn.type = 'button';
+        btn.textContent = x[1];
+        btn.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); setjaHamur(x[2]); });
+        verkf.appendChild(btn);
+      }
+      var pressed = String(x[3]); if (btn.getAttribute('aria-pressed') !== pressed) btn.setAttribute('aria-pressed', pressed);
+    });
   }
 
   function vakta() {
@@ -304,7 +411,7 @@
     takki();
     new MutationObserver(function () {
       var verkf = v.querySelector('.arsm-sec .arsm-verkf');
-      if (verkf && (!verkf.querySelector('#_ars-spjold-btn') || !verkf.querySelector('#_ars-mynd-btn'))) takki();
+      if (verkf && (!verkf.querySelector('#_ars-spjold-btn') || !verkf.querySelector('#_ars-mynd-btn') || (mobileHamur() && (!verkf.querySelector('#_ars-mini-btn') || !verkf.querySelector('#_ars-listi-btn'))))) takki();
     }).observe(v, { childList: true, subtree: true });
   }
 
@@ -312,6 +419,7 @@
   window.SpjaldMynd = { slod: myndSlod };
 
   css();
+  document.addEventListener('slokk-viewmode', takki);
   document.documentElement.classList.toggle('spj-heil', lesaHeil());
   document.addEventListener('ars:render', function () { try { takki(); myndir(); } catch (_) {} });
   // Ný mynd á fyrirtækjasíðunni (367) eða af annarri vél → myndablaðið endurreiknað strax
