@@ -65,7 +65,9 @@ exports.handler = async (event) => {
   const hver = await H.stjornandi(event);
   if (hver.villa) return hver.villa;
   const q = String((event.queryStringParameters && event.queryStringParameters.ar) || '');
-  if (q && !(/^20\d\d$/.test(q) && +q >= 2023 && +q <= STOLPI_AR)) return P.json(400, { error: 'ar verður að vera frá 2023 til ' + STOLPI_AR });
+  // 25.12.2026: líðandi ár má biðja um líka eftir áramót (samanburðurinn á Heimdalli). Ár frá STOLPI_AR skila öllum mánuðum appsins; kallandinn velur árið úr mánaðalyklunum.
+  const hamark = Math.max(STOLPI_AR, new Date().getFullYear());
+  if (q && !(/^20\d\d$/.test(q) && +q >= 2023 && +q <= hamark)) return P.json(400, { error: 'ar verður að vera frá 2023 til ' + hamark });
   try {
     return P.json(200, await lesa(new Date(), q ? +q : null));
   } catch (e) {
