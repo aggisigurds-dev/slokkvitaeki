@@ -4640,7 +4640,7 @@
     // Brunakerfin lesast samhliða og bregðast sjálf: villa þar fellir ekki hina kaflana og verður aldrei „0“.
     const brunaLoford = saekjaBruna(c).then(b => ({ b, v: '' }), e => ({ b: null, v: (e && e.message) || String(e) }));
     const [ru, rg, rk, rs] = await Promise.all([
-      c.from('v_gleymt_ad_rukka_uttekt').select('fyrirtaeki_id,nafn,heimilisfang,postnumer,skyrslur,skyrsla_dags,skodun_dags,skodun_heimild,vinnublad_id,vinnublad_manudur,vinnublad_dags,vinnublad_stada,stolpi_sidast_nr,stolpi_sidast_dags,stolpi_sidast_stada,stolpi_sidast_upphaed').order('skodun_dags', { ascending: true }),
+      c.from('v_gleymt_ad_rukka_uttekt').select('fyrirtaeki_id,nafn,heimilisfang,postnumer,skyrslur,skyrsla_dags,skodun_dags,skodun_heimild,vinnublad_id,vinnublad_manudur,vinnublad_dags,vinnublad_stada,stolpi_sidast_nr,stolpi_sidast_dags,stolpi_sidast_stada,stolpi_sidast_upphaed,ekki_rukkun').order('skodun_dags', { ascending: true }),
       DB.fetchAll((from, to) => c.from('solur').select('id,num,customer_nafn,customer_base_id,samtals,created_at,starfsmadur').eq('greitt_med', 'greitt_sidar').eq('status', 'drog').is('paid_at', null).lt('created_at', fjortan).order('created_at', { ascending: true }).order('id').range(from, to)).then(data => ({ data, error: null }), error => ({ data: null, error })),
       DB.fetchAll((from, to) => c.from('solur').select('id,num,customer_nafn,customer_base_id,samtals,created_at,greitt_med,starfsmadur').in('greitt_med', ['kort', 'reidufe']).is('paid_at', null).eq('status', 'final').not('is_credit', 'is', true).order('created_at', { ascending: true }).order('id').range(from, to)).then(data => ({ data, error: null }), error => ({ data: null, error })),
       c.from('v_gleymt_uttekt_stolpi').select('fyrirtaeki_id,nafn,heimilisfang,postnumer,skodun_dags,skodun_heimild,stolpi_nr,stolpi_dags,stolpi_stada,stolpi_upphaed').order('skodun_dags', { ascending: true })
@@ -5784,6 +5784,7 @@
             '<a class="clink" href="#company/' + x.fyrirtaeki_id + '" data-t5="fyr-id" data-fid="' + x.fyrirtaeki_id + '">' + esc(x.nafn || '(ónefnt)') + '</a>' +
             '<span class="s">' + esc([x.heimilisfang, x.postnumer && String(x.heimilisfang || '').indexOf(x.postnumer) < 0 ? x.postnumer : ''].filter(Boolean).join(', ') || 'Vantar heimilisfang') +
               (x.skyrslur > 1 ? ' · ' + x.skyrslur + ' skýrslur' : '') +
+              (x.ekki_rukkun ? ' · <span class="tag" title="Númerið er á staðnum en telst ekki rukkun á úttektinni">' + esc(x.ekki_rukkun) + '</span>' : '') +
               (x.vinnublad_id ? ' · <span class="tag" title="Vinnublað í yfirferð">Á vinnublaði ' + esc(x.vinnublad_manudur || x.vinnublad_dags || '') + ' · ' + esc(VB_STADA_HEITI[x.vinnublad_stada] || x.vinnublad_stada || '—') + '</span>' : '') +
               (x.stolpi_sidast_nr ? ' · <span class="tag" title="Síðasti Stólpa-reikningur á kennitölunni (nr. ' + esc(x.stolpi_sidast_nr) + ') — aðeins verðviðmið, aldrei krafa">Síðast rukkað í Stólpa ' +
                 esc(dagsFull(x.stolpi_sidast_dags)) + ' · ' + kr(x.stolpi_sidast_upphaed) + '</span>' : '') +
@@ -5818,7 +5819,7 @@
             '<div class="more">„✓ Samþykkja" skrifar aðeins stöðu og býr enga sölu til — samþykktin er leyfi, ekki aðgerð.</div>'
           : '') +
           '<div class="sect">Úttekt ' + AR + ' án reiknings (' + uF.synd.length + ')</div>' +
-          (uF.synd.length || uF.falin.length ? '<div class="sectm">Enginn reikningur á stað, kúnna né systurstað — og ekki rukkað gegnum Stólpa. Skoðanir jan.–apr. teljast greiddar fyrri eigendum.</div>' : '') +
+          (uF.synd.length || uF.falin.length ? '<div class="sectm">Enginn gildur úttektarreikningur á stað, kúnna né systurstað — og ekki rukkað gegnum Stólpa. Felldur reikningur og hrein vörusala teljast ekki. Skoðanir jan.–apr. teljast greiddar fyrri eigendum.</div>' : '') +
           (uF.synd.length ? uF.synd.slice(0, 15).map(x => uRod(x)).join('') + (uF.synd.length > 15 ? '<div class="more">+ ' + (uF.synd.length - 15) + ' til viðbótar</div>' : '')
             : uF.falin.length ? '' : '<div class="more">Engin úttekt án reiknings.</div>') +
           falinHtml('gleymt:uttekt', uF.falin.length, () => uF.falin.map(x => uRod(x, true)).join('')) +

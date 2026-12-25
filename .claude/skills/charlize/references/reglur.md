@@ -133,7 +133,9 @@ Skrifaðu það.
 fyrst hvort reikningurinn hafi farið annars staðar" var óþörf:
 `v_uttekt_an_reiknings_grunnur` er þegar búin að bera saman `customer_documents`,
 `solur` (á `customer_id` og `customer_base_id`), systurstað á sömu kennitölu og
-`stolpi_reikningar`. Segðu NIÐURSTÖÐUNA. Það sem kerfið sér ekki og má spyrja um
+`stolpi_reikningar`. Frá 24.12.2026 telst hvorki felldur reikningur né hrein vörusala
+rukkun; dálkurinn `ekki_rukkun` segir hvaða númer það eru. Staður sem er afgreiddur er
+falinn með skýringu í `thjonustubord_falid`. Segðu NIÐURSTÖÐUNA. Það sem kerfið sér ekki og má spyrja um
 er þrengra: reikningur á annan greiðanda með **aðra kennitölu**, samanlögð
 bankagreiðsla, og verk yfir áramót.
 

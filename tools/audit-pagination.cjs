@@ -138,7 +138,7 @@ async function teljaRadir(toflur) {
 const SYNIR = {
   // Mælt 24.12.2026, ein talning á hverja:
   v_krofu_forskodun: 25, v_bakendi_missing_kt: 141, v_bakendi_rf_docs: 17, v_vorur_selt: 80,
-  v_taeki_tegundir: 24, v_bgr_yfirlit: 156, v_gleymt_ad_rukka_uttekt: 1,
+  v_taeki_tegundir: 24, v_bgr_yfirlit: 156, v_gleymt_ad_rukka_uttekt: 7,
 };
 
 const root = process.argv[2] || 'js';
