@@ -114,3 +114,7 @@ node setja-bord.cjs <mappa lotunnar>/husid.cjs https://kjarni.vercel.app skrifa 
 - **Lágur pallur yfir hurð.** Jeppi kemst inn um hurðina en ekki undir pallinn.
 - **Greinanúmer eftir minni.** Tafla 9.10 flokkar áhættu, tafla 9.11 gefur R-kröfuna. Lestu frumtextann áður en þú vitnar í hann.
 - **Þrír vafrar í einu** gáfu falskar villur. Keyrðu eina skjástærð í einu.
+
+## Næsta skref: raunsæ mynd
+
+Vilji Agnar sýna hvernig húsið gæti litið út fullbúið: `raunsaeismynd.md`. Hún les sömu rúmfræði.

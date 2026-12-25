@@ -1,0 +1,110 @@
+{
+ "Bilar": {
+  "duster": [
+   4.32,
+   0
+  ],
+  "tucson": [
+   4.48,
+   0
+  ],
+  "sportage": [
+   4.44,
+   0
+  ],
+  "tesla3": [
+   4.69,
+   0
+  ],
+  "sprinter": [
+   5.91,
+   0
+  ],
+  "hilux": [
+   5.26,
+   0
+  ],
+  "gclass": [
+   4.66,
+   0
+  ],
+  "golf": [
+   4.15,
+   0
+  ],
+  "breyttur": [
+   4.95,
+   0
+  ]
+ },
+ "Dekkjavelar": [
+  "umfelgunarvel",
+  "jafnvaegisvel",
+  "dekkjarekki",
+  "dekkjarekki2",
+  "felga",
+  "dekkjaloft"
+ ],
+ "Verkstaedi": [
+  "lyfta",
+  "loftpressa",
+  "slonguhjol",
+  "golftjakkur",
+  "velagalgi",
+  "oliuvagn",
+  "vinnubord",
+  "verkfaeraskapur",
+  "verkfaeraveggur",
+  "lyklasla",
+  "rafhledsla",
+  "vinnukollur",
+  "oliubrusi",
+  "tool_cart",
+  "bench_vice_01",
+  "Barrel_01"
+ ],
+ "Lager": [
+  "hillur",
+  "brettarekki",
+  "bretti",
+  "brettatjakkur",
+  "lyftari",
+  "steel_frame_shelves_03",
+  "cardboard_box_01",
+  "skapar",
+  "trappa",
+  "sorptunna"
+ ],
+ "Hus": [
+  "bilhurd",
+  "polli",
+  "ristarrenna",
+  "handrid",
+  "loftljos",
+  "ofn",
+  "rafbilahledsla",
+  "mounted_fluorescent_lights",
+  "security_camera_01",
+  "power_box_01",
+  "korean_fire_extinguisher_01",
+  "WetFloorSign_01",
+  "rollershutter_window_01"
+ ],
+ "Afgreidsla": [
+  "afgreidslubord",
+  "kaffivel",
+  "skilrum",
+  "gestastoll",
+  "bidsaeti",
+  "skjar",
+  "lyklabord",
+  "prentari",
+  "kvittanaprentari",
+  "sjonvarp",
+  "vatnsvel",
+  "planta",
+  "planta_har",
+  "sofabord",
+  "drawer_cabinet"
+ ]
+}
