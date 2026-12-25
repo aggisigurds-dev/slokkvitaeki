@@ -62,3 +62,17 @@ test('útskráning gleymir aðeins eigin borði þess sem skráir sig út', asyn
   b.B.gleymaVali();
   assert.strictEqual(b.geymsla.get('vb_starfsmadur'), 'Afgreiðsla');
 });
+
+test('„hver gerði þetta“: eigið nafn þess innskráða, aldrei nafn annars; lota og óinnskráð vél skila tómu', async () => {
+  for (const [nafn, vaent] of [['Bjarndís Jónsdóttir', 'Bjarndís'], ['Annþór Próf', 'Anni'], ['Lena Próf', 'Lena'], ['Lota (Claude)', ''], [undefined, '']]) {
+    assert.strictEqual((await vel({ innskradur: nafn })).B.innskradur(), vaent, String(nafn));
+  }
+  // Borðvalið á vélinni breytir því ekki hver er innskráður.
+  assert.strictEqual((await vel({ innskradur: 'Bjarndís Próf', geymt: 'Afgreiðsla' })).B.innskradur(), 'Bjarndís');
+});
+
+test('bílstjórasíðan skráir ekki staðsetningu á nafn sem enginn valdi', () => {
+  const k = fs.readFileSync(path.join(__dirname, '..', 'js', 'patches', '219-bilstjori.js'), 'utf8');
+  const get = /function getEmp\(\)[^\n]*/.exec(k)[0];
+  assert.ok(!/innskradur/.test(get), 'getEmp ræður logAct (staðsetning) og má aðeins lesa valið nafn');
+});

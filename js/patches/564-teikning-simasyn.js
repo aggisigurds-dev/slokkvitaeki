@@ -145,7 +145,7 @@
       '#modal-floorplan.fp-simi #fp-main > #fp-haedir{top:0!important;left:0!important;padding:8px 8px var(--s,8px)!important;max-width:calc(100% - 172px)!important;box-sizing:border-box!important;scrollbar-width:none}',
       '#modal-floorplan.fp-simi #fp-main > #fp-haedir > button::after{inset:-8px -2px calc(-1*var(--s,8px))}',
       // „+ Hæð“ stendur föst við hægri brún flipalínunnar; í húsi með fimm hæðir eða fleiri var hún utan hennar og sást aðeins með því að skruna
-      '#modal-floorplan.fp-simi #fp-main > #fp-haedir > button[data-h="ny"]{position:sticky!important;right:0;z-index:2}',
+      '#modal-floorplan.fp-simi #fp-main > #fp-haedir > button[data-h="ny"]{position:sticky!important;right:0;z-index:2;background:#14120f!important;box-shadow:-12px 0 10px -2px rgba(20,18,15,.75)}',
       '#modal-floorplan.fp-simi #fp-main > #fp-haedir{scroll-padding-right:64px}',   // flipi sem er skrunað að stöðvast við hliðina á „+ Hæð“, ekki undir henni
       '#modal-floorplan.fp-simi #fp-main > #fp-zoom,#modal-floorplan.fp-simi #fp-vinnusyn > #fp-vm-zoom{gap:8px!important}',
       '#modal-floorplan.fp-simi #fp-zoom button::after,#modal-floorplan.fp-simi #fp-vm-zoom button::after{inset:-8px -4px calc(-1.5*var(--s,8px))}',

@@ -677,7 +677,7 @@
     if (!forceReopen && _vinnslaSent.has(key) && (alreadyVinnsla || alreadyDone) && hasDateToday) return;
     _vinnslaSent.add(key);
     try {
-      const emp = (() => { try { return localStorage.getItem('bs_employee') || ''; } catch (_) { return ''; } })();
+      const emp = (() => { try { return localStorage.getItem('bs_employee') || (window.BordStarfsmadur && BordStarfsmadur.innskradur ? BordStarfsmadur.innskradur() : ''); } catch (_) { return ''; } })();   // aðeins nafnið á heimsóknina; staðsetning (logAct) krefst áfram að nafn sé valið
       const metaKey = 'steps_meta_' + cy;
       const patch = { field_inspected_at: today, farid_at: nowIso };
       const curMeta = (cur && cur[metaKey]) || {};
@@ -931,8 +931,8 @@ html:not(.bs-tafla) #view-bilstjori .bt.screen,html:not(.bs-tafla) #view-bilstjo
 html:not(.bs-tafla) #view-bilstjori .bt .stop__body{display:block!important;padding:12px!important}
 html:not(.bs-tafla) #view-bilstjori .bt .bs-cardimg{display:block;width:100%;height:132px;margin-top:11px;object-fit:cover;border-radius:12px;background:#dfe3ea;border:1px solid rgba(20,24,34,.1)}
 html:not(.bs-tafla) #view-bilstjori .bt .bs-cardimg._tom{height:96px;background:repeating-linear-gradient(135deg,#eef1f5 0 10px,#e7ebf1 10px 20px);border:1px dashed rgba(20,24,34,.18)}
-html:not(.bs-tafla) #view-bilstjori .bt .stop__nameline{padding-right:102px}
-html:not(.bs-tafla) #view-bilstjori .bt ._bs-man{position:absolute!important;top:10px;right:10px;z-index:3;height:24px;background:rgba(255,255,255,.96);box-shadow:0 2px 8px rgba(0,0,0,.28);border-color:rgba(20,24,34,.22)}
+html:not(.bs-tafla) #view-bilstjori .bt .stop__nameline{padding-right:128px}
+html:not(.bs-tafla) #view-bilstjori .bt ._bs-man{position:absolute!important;top:10px;right:10px;z-index:3;height:30px;font-size:13px;padding:0 9px;background:rgba(255,255,255,.96);box-shadow:0 2px 8px rgba(0,0,0,.28);border-color:rgba(20,24,34,.22)}
 html:not(.bs-tafla) #view-bilstjori #_bs-vakt,html:not(.bs-tafla) #view-bilstjori #_bs-syn{display:none!important}
 html:not(.bs-tafla) #view-bilstjori #_bs-mapwrap{overflow:hidden}
 html:not(.bs-tafla) #view-bilstjori .map{height:190px!important;max-height:190px!important}
