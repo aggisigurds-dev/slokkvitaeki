@@ -4657,8 +4657,9 @@
     hs.forEach((h, j) => { const q = haedarRod(h.nafn); if (q === 500) return; if (q <= k) undan = j; else if (eftir < 0) eftir = j; });
     return undan >= 0 ? undan + 1 : eftir >= 0 ? eftir : hs.length;
   }
+  const HEITI_HAMARK = 60;   // var 24: lengri heiti (allt að 40 stafir í notkun) styttust þegjandi við „Endurnefna" → „Í lagi"
   function nyHaed(nafn) {
-    const hs = haedir(), heiti = String(nafn == null ? '' : nafn).trim().slice(0, 24);
+    const hs = haedir(), heiti = String(nafn == null ? '' : nafn).trim().slice(0, HEITI_HAMARK);
     samstillaVirka();
     const naesta = Math.max(0, ...hs.map(h => +fahLykill(h.nafn) || 0)) + 1;
     const h = { id: nyttId(), nafn: heiti || naesta + '. hæð', image_url: null, markers: [], skurdur: null, veggir: [] };
@@ -4674,6 +4675,10 @@
   function faeraHaed(d) {
     const hs = haedir(), i = G.virk, j = i + (d < 0 ? -1 : 1);
     if (!hs[i] || j < 0 || j >= hs.length) return false;
+    if (!thjonninnA()) {
+      bidaRadar(hs[i].id, 'Hæðin „' + hs[i].nafn + '“ færðist ekki').then(h => { if (h && (h !== virkHaed() || !faeraHaed(d))) segja('⚠ Hæðin færðist ekki. Hæðirnar breyttust á meðan, reyndu aftur.'); });
+      return true;
+    }
     samstillaVirka();
     const ny = hs.slice(), h = ny.splice(i, 1)[0]; ny.splice(j, 0, h);
     if (!ny[0].image_url && ny.some(q => q.image_url)) { segja('Hæð án teikningar getur ekki verið fremst — settu teikningu á hana fyrst.'); return false; }
@@ -4681,6 +4686,25 @@
     G.virk = j; flipar();
     vistaHaedaskipan('röð hæða');
     return true;
+  }
+  // Heiti virku hæðarinnar (✎ og „Endurnefna"). Óbreytt heiti skrifar ekkert.
+  async function setjaHeiti(n) {
+    const v = virkHaed(), heiti = String(n == null ? '' : n).trim();
+    if (!heiti || heiti === String(v.nafn || '').trim()) return false;
+    const h = thjonninnA() ? v : await bidaRadar(v.id, 'Heitið „' + heiti + '“ vistaðist ekki');
+    if (!h) return false;
+    h.nafn = heiti.slice(0, HEITI_HAMARK); flipar();
+    return vistaHaedaskipan('heiti hæðar');
+  }
+  // Heiti eða röð sem breytt var áður en röð þjónsins kom hvarf þegjandi þegar hún kom (hæðunum er þá skipt út). Breytingin bíður því
+  // eftir henni (mest 20 s) og er gerð á hæðinni með sama auðkenni; verði ekkert af henni er sagt frá því (ekki).
+  async function bidaRadar(id, ekki) {
+    const cid = FPx().companyId;
+    segja('Bíð eftir þjóninum, breytingin vistast þegar hann svarar…');
+    for (let i = 0; i < 40 && !thjonninnA() && FPx().companyId === cid; i++) await new Promise(r => setTimeout(r, 500));
+    const h = (FPx().companyId === cid && thjonninnA() && haedir().find(q => q.id === id)) || null;
+    if (!h) segja('⚠ ' + ekki + '. Reyndu aftur þegar teikningin er komin.');
+    return h;
   }
   /* ── HÆÐABREYTINGAR TAPAST EKKI (24.12.2026) ──
    * Ný hæð með teikningu, nýtt heiti og eyðing hæðar lifðu aðeins í glugganum þar til ýtt var á Vista: ✕, Escape, smellur utan
@@ -4760,8 +4784,7 @@
         if (a === 'ny') { nyHaed();
         } else if (a === 'saekja') { endurlesa();
         } else if (a === 'nafn') {
-          const n = window.prompt('Heiti hæðar', virkHaed().nafn || ''); if (n != null && n.trim() && n.trim().slice(0, 24) !== virkHaed().nafn) { virkHaed().nafn = n.trim().slice(0, 24); vistaHaedaskipan('heiti hæðar'); }
-          flipar();
+          setjaHeiti(window.prompt('Heiti hæðar', virkHaed().nafn || ''));
         } else if (a === 'eyda') {
           const h = virkHaed();
           if (hs.length < 2 || !window.confirm('Eyða „' + h.nafn + '" með ' + plan().markers.length + ' staðsetningum? Hún hverfur strax hjá öllum.')) return;

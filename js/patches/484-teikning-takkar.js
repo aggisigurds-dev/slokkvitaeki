@@ -89,6 +89,7 @@
       '#fp-t484-dlg .leidir>*:hover{border-color:#c9a54a;background:rgba(201,165,74,.16)}' +
       '#fp-t484-dlg .leidir b{display:block;font:700 14.5px system-ui;color:#fff}#fp-t484-dlg .leidir span{display:block;margin-top:2px;font:500 12.5px/1.35 system-ui;color:#d8d2c4}' +
       '#fp-t484-dlg .leidir input{display:none}' +
+      '#fp-t484-dlg.fingur .b button{height:46px}' +
       '#fp-t484-dlg button:focus-visible,#fp-t484-dlg .leidir label:focus-within{outline:3px solid #ffe08a;outline-offset:2px}' +
       '#fp-t484-undo{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:10px;padding:8px 10px 8px 14px;border-radius:11px;background:rgba(27,25,22,.97);border:1px solid #c9a54a;color:#f1ede4;font:600 12.5px system-ui;box-shadow:0 6px 20px rgba(0,0,0,.45);max-width:calc(100% - 20px)}' +
       '#fp-t484-undo button{height:30px;padding:0 12px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#f1ede4;font:700 12px system-ui;cursor:pointer;white-space:nowrap}' +
@@ -118,14 +119,25 @@
     const p = document.getElementById('fp-t484-pop'); if (p) p.remove();
     if (_popLok) { document.removeEventListener('pointerdown', _popLok, true); _popLok = null; }
   }
-  function pop(festaVid, html) {
+  // Glugginn er þysjaður í síma (333), svo valmynd inni í honum varð 0,65× á 390 px skjá. Hve mikið hún stækkar á móti svo 44 px verði 44 dp á skjánum.
+  function thysjun(m) { return m && m.offsetWidth ? Math.round(100 * m.getBoundingClientRect().width / m.offsetWidth) / 100 : 1; }
+  function staerdSima(m) {
+    if (!m || !m.classList.contains('fp-simi')) return 1;
+    const sk = window.screen && screen.width ? Math.max(1, window.innerWidth / screen.width) : 1;
+    return Math.min(2.4, Math.max(1, Math.ceil(100 * sk / thysjun(m)) / 100));
+  }
+  function pop(festaVid, html, fingur) {
     lokaPop();
     const m = modal(); if (!m) return null;
     const p = document.createElement('div'); p.id = 'fp-t484-pop'; p.innerHTML = html;
     m.appendChild(p);
-    const r = festaVid.getBoundingClientRect(), pw = p.offsetWidth;
-    p.style.top = Math.min(window.innerHeight - 60, r.bottom + 6) + 'px';
-    p.style.left = Math.max(8, Math.min(window.innerWidth - pw - 8, r.right - pw)) + 'px';
+    const k = fingur ? staerdSima(m) : 1, z = thysjun(m) * k;   // z: skjápunktar á hvern punkt í valmyndinni
+    if (k !== 1) p.style.zoom = k;
+    if (z !== 1) p.style.maxWidth = Math.min(380, (window.innerWidth - 16) / z) + 'px';
+    const r = festaVid.getBoundingClientRect(), pw = p.offsetWidth * z, efst = Math.min(window.innerHeight - 60, r.bottom + 6);
+    p.style.top = efst / z + 'px';
+    p.style.left = Math.max(8, Math.min(window.innerWidth - pw - 8, r.right - pw)) / z + 'px';
+    if (z !== 1) p.style.maxHeight = (window.innerHeight - efst - 8) / z + 'px';
     ['pointerdown', 'mousedown'].forEach(ev => p.addEventListener(ev, e => e.stopPropagation()));
     const lok = _popLok = e => { if (p.contains(e.target) || festaVid.contains(e.target)) return; lokaPop(); };
     setTimeout(() => { if (_popLok === lok) document.addEventListener('pointerdown', lok, true); }, 0);
@@ -180,7 +192,7 @@
       ['nafn', 'Endurnefna', 'Teikning og merki standa.'],
       vi > 0 && ['framar', 'Færa framar', 'Eitt sæti til vinstri í hæðaröðinni. Vistast strax.'],
       vi < hs.length - 1 && ['aftar', 'Færa aftar', 'Eitt sæti til hægri í hæðaröðinni. Vistast strax.']
-    ].filter(Boolean).map(lina).join(''));
+    ].filter(Boolean).map(lina).join(''), true);
     if (!p) return;
     p.addEventListener('click', e => {
       const r = e.target.closest('[data-v]'); if (!r) return; const v = r.getAttribute('data-v'); lokaPop();
@@ -209,7 +221,7 @@
     const till = haedaTillogur(TB.haedir().map(h => h.nafn));
     const d = document.createElement('div'); d.id = 'fp-t484-dlg';
     d.innerHTML = '<div class="k" role="dialog" aria-modal="true" aria-label="Bæta við hæð"><h3>Bæta við hæð</h3>' +
-      '<label class="heiti">Heiti<input type="text" maxlength="24" autocomplete="off" enterkeyhint="done" value="' + esc(till[0]) + '"></label>' +
+      '<label class="heiti">Heiti<input type="text" maxlength="60" autocomplete="off" enterkeyhint="done" value="' + esc(till[0]) + '"></label>' +
       '<div class="till">' + till.map((t, i) => '<button type="button" data-heiti="' + esc(t) + '" aria-pressed="' + !i + '">' + esc(t) + '</button>').join('') + '</div>' +
       '<div class="hvad">Teikning á hæðina</div><div class="leidir">' +
         '<button type="button" data-a="safn"><b>Úr skjalasafni</b><span>Aðaluppdrættir hússins hjá sveitarfélaginu</span></button>' +
@@ -239,6 +251,7 @@
     skra.addEventListener('change', () => { if (skra.files && skra.files[0] && stofna()) TeiknHladaUpp.hladaUpp(skra, () => segja('Þessa skrá er ekki hægt að lesa hér. Hæðin stendur og bíður teikningar.', true)); });
     ['pointerdown', 'mousedown', 'touchstart'].forEach(ev => d.addEventListener(ev, e => e.stopPropagation(), { passive: true }));
     document.addEventListener('keydown', esc3, true);
+    const k = staerdSima(m); if (k !== 1) { d.classList.add('fingur'); d.querySelector('.k').style.zoom = k; }
     m.appendChild(d);
     if (!m.classList.contains('fp-simi')) { reitur.focus(); reitur.select(); }   // í síma kæmi lyklaborðið upp yfir valið
   }
