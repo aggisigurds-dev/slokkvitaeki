@@ -93,8 +93,8 @@ async function load(){
    all=all.concat(r.data); if(r.data.length<pg)break; from+=pg;
  }
  var ac={};
- try{var s=await SB.from("app_settings").select("settings").limit(1).single();
-   if(s.data&&s.data.settings&&s.data.settings.arsskodun_customers)ac=s.data.settings.arsskodun_customers;}catch(e){}
+ try{var s=await SB.from("app_settings").select("ac:settings->arsskodun_customers").eq("id",1).single();   // aðeins lykillinn sem listinn les, ekki öll 3 MB skráin
+   if(s.data&&s.data.ac)ac=s.data.ac;}catch(e){}
  DATA=all.map(function(f){
    var a=ac[f.id]||{},st=(a['steps_'+Ar.nu()]||{});
    var t=!!f.er_i_thjonustu;
