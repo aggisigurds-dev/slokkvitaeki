@@ -74,7 +74,7 @@ Agnar 25.12.2026 um þessa aðferð: „þetta hefur aldrei nokkurntímann gengi
 ## Gildrur
 
 - `himinsnua` snýr himninum og þar með sólinni. Lendi framhliðin í skugga: bættu 180 við.
-- Tveir fletir á sama stað gefa svarta bletti. Láttu brunavegg vera 25 cm og hurð standa 2 cm út fyrir.
+- Tveir fletir á sama stað gefa svarta bletti. Láttu brunavegg vera 25 cm og hurð standa 2 cm út fyrir. Sama gildir um gluggakarma: stafir 4 mm dýpri en þverstykkin.
 - Merki af vef fyrirtækis er oft lítið og gallað. `skilti.py` stækkar það með skarpri brún; undirlínuna þarf stundum að skrifa aftur.
 - Bílar úr Objaverse geta verið með lausa hluti eða brotið lakk. Skoðaðu hvern bíl á yfirlitsblaði (`yfirlit.py`) áður en hann fer í safnið.
 - CC BY-hlutir (bílarnir) krefjast þess að höfundur sé nefndur þar sem myndin birtist opinberlega. Listinn er í `README.md` safnsins.

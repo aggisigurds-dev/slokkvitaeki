@@ -124,27 +124,27 @@ def ljosflotur(x, y, z, b, l, w, lit=(1, .95, .88)):
 def gluggi(x0, x1, zt, dyr):
     """Eining við hlið hurðar eins og á húsinu: gluggar ofan við 2,1 m, gönguhurð og plata neðan."""
     for y0, y1, e in ((-.2, -.12, 'hvitmalm'),):
-        for q in (x0 + .04, (x0 + x1) / 2, x1 - .04): kassi(e, q - .04, y0, 0, q + .04, y1, zt)
+        for q in (x0 + .04, (x0 + x1) / 2, x1 - .04): kassi(e, q - .04, y0 - .004, 0, q + .04, y1 + .004, zt + .044)
         nz = max(1, round((zt - 2.1) / 1.1))
-        for i in range(nz + 1): z = 2.1 + (zt - 2.1) * i / nz; kassi(e, x0, y0, z - .04, x1, y1, z + .04)
+        for i in range(nz + 1): z = 2.1 + (zt - 2.1) * i / nz; kassi(e, x0 + .004, y0, z - .04, x1 - .004, y1, z + .04)
     if zt > 2.3: kassi('gler', x0 + .05, -.165, 2.14, x1 - .05, -.155, zt - .04)
     d0, d1 = dyr; kassi('grahurd' if zt > 3.2 else 'hvitmalm', x0, -.185, .02, x1, -.135, 2.06); kassi('hvitmalm', d0, -.215, .02, d1, -.18, 2.06); kassi('stal', d1 - .14, -.27, 1.0, d1 - .04, -.21, 1.03)
 def veggrudur(x0, x1, z0, z1):
     """Gluggi með syllu í suðurvegg."""
     suðurveggur(x0, x1, z0)
     kassi('klaedning', x0, -.26, z1, x1, -.08, ZV); kassi('veggur', x0, -.08, z1, x1, 0, ZV); kassi('gler', x0 + .04, -.165, z0 + .04, x1 - .04, -.155, z1 - .04)
-    for q in (x0 + .03, x1 - .03): kassi('hvitmalm', q - .04, -.27, z0, q + .04, .01, z1)
-    for z in (z0 + .03, z1 - .03): kassi('hvitmalm', x0, -.27, z - .04, x1, .01, z + .04)
+    for q in (x0 + .03, x1 - .03): kassi('hvitmalm', q - .04, -.274, z0 - .014, q + .04, .014, z1 + .014)
+    for z in (z0 + .03, z1 - .03): kassi('hvitmalm', x0 + .004, -.27, z - .04, x1 - .004, .01, z + .04)
 def inngangur(x0, x1, zt, dyr):
     d0, d1 = dyr; hk = 'dokkt' if INN.get('raudrond') else 'talnablatt'; P = sorted([x0 + .04, d0, d1, x1 - .04] + [x0 + (d0 - x0) / 2] + [d1 + (x1 - d1) / 2])
-    for q in P: kassi('hvitmalm', q - .04, -.22, 0, q + .04, -.12, zt)
-    for z in (.06, 2.18, zt - .04): kassi('hvitmalm', x0, -.22, z - .05, d0 if z < 1 else x1, -.12, z + .05)
-    kassi('hvitmalm', d1, -.22, .01, x1, -.12, .11); kassi('gler', x0 + .06, -.172, .1, d0 - .03, -.164, zt - .06); kassi('gler', d1 + .03, -.172, .1, x1 - .06, -.164, zt - .06); kassi('gler', d0, -.172, 2.22, d1, -.164, zt - .06)
+    for q in P: kassi('hvitmalm', q - .04, -.224, 0, q + .04, -.116, zt + .014)      # stafir 4 mm dýpri en þverstykkin: samfallandi fletir verða svartir
+    for z in (.06, 2.18, zt - .04): kassi('hvitmalm', x0 + .004, -.22, z - .05, d0 if z < 1 else x1 - .004, -.12, z + .05)
+    kassi('hvitmalm', d1, -.22, .01, x1 - .004, -.12, .11); kassi('gler', x0 + .06, -.172, .1, d0 - .03, -.164, zt - .06); kassi('gler', d1 + .03, -.172, .1, x1 - .06, -.164, zt - .06); kassi('gler', d0, -.172, 2.22, d1, -.164, zt - .06)
     if d1 - d0 > 1.4:                                                         # tvöföld hurð: miðstafur og handföng beggja megin
         m = (d0 + d1) / 2; kassi(hk, m - .06, -.20, .03, m + .06, -.14, 2.12)
         for q in (m - .16, m + .16): kassi('stal', q - .015, -.26, .8, q + .015, -.23, 1.6)
     for q in (d0 + .08, d1 - .08): kassi(hk, q - .05, -.20, .03, q + .05, -.14, 2.12)
-    kassi(hk, d0 + .05, -.20, .03, d1 - .05, -.14, .22); kassi(hk, d0 + .05, -.20, 2.02, d1 - .05, -.14, 2.12); kassi('gler', d0 + .1, -.174, .2, d1 - .1, -.166, 2.04); kassi('stal', d1 - .2, -.26, .9, d1 - .17, -.23, 1.5) if d1 - d0 <= 1.4 else None
+    kassi(hk, d0 + .05, -.196, .034, d1 - .05, -.144, .22); kassi(hk, d0 + .05, -.196, 2.02, d1 - .05, -.144, 2.116); kassi('gler', d0 + .1, -.174, .2, d1 - .1, -.166, 2.04); kassi('stal', d1 - .2, -.26, .9, d1 - .17, -.23, 1.5) if d1 - d0 <= 1.4 else None
 x = X0 - .1; op = [(h['l'][0], h['l'][2], h, None) for h in suður] + ([(g['x'][0], g['x'][1], dict(h=SK, inn='snid'), g['dyr']) for g in INN.get('gluggar', []) if g.get('inn')] if SNID else [(g['x'][0], g['x'][1], dict(h=g['h'], inn=g.get('inn'), sylla=g.get('sylla')), g.get('dyr')) for g in INN.get('gluggar', [])])
 if SNID: op = [q for q in op if q[0] < XA]                                     # hurðir nágrannans sjást ekki í sniði
 for a_, b_, h, dyr in sorted(op, key=lambda q: q[0]):
