@@ -22,7 +22,7 @@ function run(units, choices, extras) {
   };
   sb.window.Companies = { list: [{ id: 1, nafn: 'X' }] };
   // Tæki er annaðhvort tegundarheiti ('Léttvatn') eða [tegund, stærð] (['CO₂', '5 kg']).
-  sb.window.DB = { cache: { units: units.map((t, i) => Array.isArray(t)
+  sb.window.DB = { cache: { units: units.map((t, i) => (t && typeof t === 'object' && !Array.isArray(t)) ? Object.assign({ id: i + 1, client: 'X', type: 'ABC Duft' }, t) : Array.isArray(t)
     ? { id: i + 1, client: 'X', type: t[0], size: t[1] }
     : { id: i + 1, client: 'X', type: t }) } };
   sb.window.UnitServicePicker = { getChoice: (co, id) => choices[id - 1] };
@@ -80,6 +80,9 @@ TILVIK.push(
     'Eitt slökkvitæki yfirfarið og vottað í lagi. Slökkvitækja V skilti fest upp fyrir ofan slökkvitæki.', [{ name: 'V-Merkingar Slökkvitæki', qty: 1 }]],
 );
 const brot = [];
+// 25.12.2026: textinn telur SÖMU tæki og reikningurinn (129) — auðkenni staðarins ræður og úrelt/ónýtt/geymsla/í vinnslu er ekki með.
+TILVIK.push(['úrelt, ónýtt, geymsla og í vinnslu teljast ekki', [{ status: 'active' }, { status: 'ok' }, { status: 'urelt' }, { status: 'onytt' }, { status: 'geymsla' }, { status: 'i_vinnslu' }], ['yfirferd', 'yfirferd', 'yfirferd', 'yfirferd', 'yfirferd', 'yfirferd'], 'Öll 2 slökkvitæki yfirfarin og vottuð í lagi.']);
+TILVIK.push(['nafni staðurinn á annarri skráningu telst ekki; tæki með gamalt nafn en rétt auðkenni telst', [{ fyrirtaeki_id: 1, client: 'Gamla heitið' }, { fyrirtaeki_id: 1 }, { fyrirtaeki_id: 9 }, { fyrirtaeki_id: 9 }, {}], ['yfirferd', 'yfirferd', 'yfirferd', 'yfirferd', 'yfirferd'], 'Öll 3 slökkvitæki yfirfarin og vottuð í lagi.']);
 for (const [nafn, u, c, vaent, ex] of TILVIK) {
   const ut = run(u, c, ex);
   if (ut !== vaent) brot.push(nafn + ':\n    fékk   ' + JSON.stringify(ut) + '\n    átti að vera ' + JSON.stringify(vaent));

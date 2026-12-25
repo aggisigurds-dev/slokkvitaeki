@@ -1853,6 +1853,10 @@
           const dm = /^(\d{1,2})[.\/-](\d{1,2})(?:[.\/-](\d{2,4}))?\.?$/.exec(dg);
           if (dg && (!dm || +dm[1] < 1 || +dm[1] > 31 || +dm[2] < 1 || +dm[2] > 12)) vv.push({ t: 'Dagsetningin „' + dg + '“ skilst ekki', nanar: 'Skrifaðu dag og mánuð, t.d. ' + todayDDMM + '.', el: q('#_ctc-dags') });
           else if (dm && mIx >= 0 && +dm[2] !== mIx + 1) vv.push({ t: 'Dagsetningin (' + dg + ') er ekki í framkvæmdarmánuðinum (' + mn + ')', el: () => [S().querySelector('#_ctc-dags'), S().querySelector('#_ctc-manudur')].filter(Boolean) });
+          // 25.12.2026 (verk 00ac7e87): „Sleppa“ tekur tækið af reikningnum en skýrslan telur tækjaskrána (og 270 samræmir skrána
+          // við hana), svo talan í skýrslunni má ekki lækka sjálfkrafa. Sagt er frá muninum í staðinn.
+          const slepptu = units.length - activeUnits;
+          if (activeUnits && slepptu > 0) vv.push({ t: slepptu === 1 ? 'Eitt tæki er merkt „Sleppa“' : slepptu + ' tæki eru merkt „Sleppa“', nanar: 'Þau eru ekki á reikningnum en teljast með í skýrslunni. Séu þau ekki lengur á staðnum þarf að merkja þau úrelt í tækjalistanum.', el: () => document.querySelector('.ut-list') });
           if (!activeUnits) vv.push({ t: 'Engin tæki eru í ferðinni', nanar: 'Skýrslan verður þá án tækja.', el: () => document.querySelector('.ut-list') });
           if (!(await Vidvaranir.spyrja('ctc-skyrsla:' + coId, vv, { titill: 'Áður en skýrslan er búin til', afram: 'Búa til skýrslu samt' }))) return;
         }

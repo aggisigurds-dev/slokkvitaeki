@@ -20,14 +20,14 @@ const stak = (id, born, value) => ({ id, born: born || [], value: value || '',
   querySelector(s) { for (const b of this.born) { if ('#' + b.id === s) return b; const d = b.querySelector(s); if (d) return d; } return null; } });
 
 // Smellurinn sjálfur úr 129 (viðvarnakaflinn, óbreyttur) keyrður á hermdum prófíl.
-async function smella(ferd, iReit) {
+async function smella(ferd, iReit, taeki = 2) {
   const geymsla = new Map(ferd ? [['slokk_trip_7', JSON.stringify(ferd)]] : []);
   const localStorage = { getItem: (k) => (geymsla.has(k) ? geymsla.get(k) : null), setItem: (k, v) => geymsla.set(k, String(v)) };
   const section = stak('_ctc-section', [stak('_ctc-skodun'), stak('_ctc-manudur'), stak('_ctc-dags'), stak('_ctc-skyrsla')]);
   const reitur = stak('_ctc-notes-ta', [], iReit), main = stak('companies-main', [stak('_ctc-slot', [stak('_ctc-notes', [reitur, stak('_ctc-athskyrsla')]), section])]);
   let vv = null;
   const win = { Vidvaranir: { spyrja: async (_k, l) => { vv = l; return false; } }, VisitWorkflowBord: { syndUndirritun: () => 'Agnar Sigurðsson' } };
-  const ctx = Object.assign({ window: win, localStorage, section, coId: 7, activeUnits: 2, todayDDMM: '24/12', skyrsluBtn: { disabled: false },
+  const ctx = Object.assign({ window: win, localStorage, section, coId: 7, units: { length: taeki }, activeUnits: 2, todayDDMM: '24/12', skyrsluBtn: { disabled: false },
     skodunInp: { value: 'Hákon' }, manudurInp: { value: 'Desember' }, dagsInp: { value: '' },
     document: { getElementById: (id) => main.querySelector('#' + id), querySelector: (s) => main.querySelector(s) } }, win);
   vm.createContext(ctx);
@@ -66,4 +66,12 @@ test('texti í reitnum sem komst ekki í ferðina → varað við, því skýrsl
   const r = await smella({ undirritun: 'Brynjar' }, 'Óvistaður texti');
   assert.strictEqual(r.annad, '');
   assert.ok(r.vidvorun);
+});
+
+test('tæki merkt „Sleppa“ → sagt frá muninum á skýrslu og reikningi, en ekkert læst', async () => {
+  const T = 'Öll 2 slökkvitæki yfirfarin og vottuð í lagi.';
+  const eitt = await smella({ notes: T }, T, 3), fleiri = await smella({ notes: T }, T, 5);
+  assert.strictEqual(eitt.vv.map((x) => x.t).join('|'), 'Eitt tæki er merkt „Sleppa“');
+  assert.strictEqual(fleiri.vv.map((x) => x.t).join('|'), '3 tæki eru merkt „Sleppa“');
+  assert.match(eitt.vv[0].nanar, /ekki á reikningnum en teljast með í skýrslunni/);
 });
