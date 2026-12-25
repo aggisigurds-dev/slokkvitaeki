@@ -122,11 +122,13 @@
       '#fp-s564-listi{display:none!important}',
       '#modal-floorplan.fp-simi:is(.t442-h-taeki,.t442-h-merki) #fp-s564-listi{display:inline-flex!important;align-items:center;justify-content:center;flex:none;min-height:44px;min-width:104px;margin-right:12px;white-space:nowrap;color:#fff!important;background:#10233a!important;border-color:#455977!important}',
       '#modal-floorplan.fp-simi:is(.t442-h-taeki.fp-s564-f-taeki,.t442-h-merki.fp-s564-f-merki) #fp-s564-listi{background:#075daf!important;border-color:#5b9bdc!important}',
-      // takkar valins merkis leggjast YFIR neðsta hluta svæðisins: væru þeir í röðinni minnkaði það og myndin hoppaði þegar tæki er valið (mælt 61–109 px)
+      // takkar valins merkis leggjast YFIR svæðið: væru þeir í röðinni minnkaði það og myndin hoppaði þegar tæki er valið (mælt 61–109 px).
+      // Þeir standa ofan við Síur og sýnarvalið (--s564-botn, stillaRaemu) og eru jafn stuttir í Merkjum og Tækjum.
       '#modal-floorplan.fp-simi:is(.t442-h-taeki.fp-s564-f-taeki,.t442-h-merki.fp-s564-f-merki) .modal-bd{position:relative!important}',
-      '#modal-floorplan.fp-simi:is(.t442-h-taeki.fp-s564-f-taeki,.t442-h-merki.fp-s564-f-merki) #fp-panel{position:absolute!important;left:12px!important;right:12px!important;bottom:12px!important;z-index:26!important;padding:0!important;border:0!important;background:transparent!important}',
+      '#modal-floorplan.fp-simi:is(.t442-h-taeki.fp-s564-f-taeki,.t442-h-merki.fp-s564-f-merki) #fp-panel{position:absolute!important;left:12px!important;right:12px!important;bottom:var(--s564-botn,12px)!important;z-index:26!important;padding:0!important;border:0!important;background:transparent!important}',
       '#modal-floorplan.fp-simi:is(.t442-h-taeki.fp-s564-f-taeki,.t442-h-merki.fp-s564-f-merki) #fp-panel #fp-merki-adgerd{margin:0!important;box-shadow:0 -4px 18px rgba(16,39,68,.28)!important}',
       '#modal-floorplan.fp-simi:is(.t442-h-taeki.fp-s564-f-taeki,.t442-h-merki.fp-s564-f-merki) #fp-panel>*:not(#fp-merki-adgerd){display:none!important}',
+      '#modal-floorplan.fp-simi.t442-h-merki.fp-s564-f-merki #fp-panel #fp-merki-adgerd :is(.fp-stimpil-lbl,.fp-vm-stimp){display:none!important}',
       '#modal-floorplan.fp-simi > .modal-ft{padding:6px 10px!important;background:#0e121a!important;border-top:1px solid rgba(255,255,255,.12)!important}',
       '#modal-floorplan.fp-simi #fp-info{display:none!important}',
       '#modal-floorplan.fp-simi #fp-panel{max-height:36dvh!important;overflow-y:auto!important;background:var(--fp-v3-workspace,#dbe8f4)!important}',
@@ -341,7 +343,7 @@
       b = document.createElement('button'); b.type = 'button'; b.id = 'fp-s564-listi'; b.className = 'btn btn-outline'; b.setAttribute('aria-controls', 'fp-panel');
       b.addEventListener('click', () => {
         const h = b.dataset.ham; if (!h) return;
-        m.classList.toggle('fp-s564-f-' + h); synaListatakka(m);
+        m.classList.toggle('fp-s564-f-' + h); synaListatakka(m); stillaRaemu(m);
         const mala = () => { try { window.dispatchEvent(new Event('resize')); } catch (_) {} };   // teikningin tekur við plássinu strax (sbr. 442)
         requestAnimationFrame(mala); setTimeout(mala, 300);
       });
@@ -355,6 +357,19 @@
     const falinn = m.classList.contains('fp-s564-f-' + ham), t = (falinn ? '▴ Sýna ' : '▾ Fela ') + LISTAR[ham];
     if (b.textContent !== t) b.textContent = t;
     if (b.getAttribute('aria-expanded') !== String(!falinn)) b.setAttribute('aria-expanded', String(!falinn));
+  }
+
+  // Hve langt frá botni ræma valins merkis á að standa svo hún hylji hvorki Síur, síuflögurnar né Vinnumynd · 2D · 3D
+  function stillaRaemu(m) {
+    const h = ['taeki', 'merki'].find(x => m.classList.contains('t442-h-' + x)), bd = m.querySelector(':scope > .modal-bd'), main = m.querySelector('#fp-main');
+    if (!h || !m.classList.contains('fp-s564-f-' + h) || !bd || !main || !main.offsetHeight) return;
+    const mr = main.getBoundingClientRect(), z = mr.height / main.offsetHeight || 1; let upp = 0;
+    ['#fp-s564-bar', '#fp-synval', '#fp-sia', '#fp-vm-gr'].forEach(s => {
+      const e = main.querySelector(s), r = e && e.getClientRects().length ? e.getBoundingClientRect() : null;
+      if (r && r.height && r.top > mr.top + mr.height * 0.55) upp = Math.max(upp, (mr.bottom - r.top) / z);
+    });
+    const v = Math.round((bd.getBoundingClientRect().bottom - mr.bottom) / z + (upp ? upp + 6 : 0)) + 'px';
+    if (m.style.getPropertyValue('--s564-botn') !== v) m.style.setProperty('--s564-botn', v);
   }
 
   let _wasOpen = false;
@@ -437,6 +452,7 @@
     }
     updateBarUi();
     sjalfarSiur(m);
+    stillaRaemu(m);
   }
 
   setInterval(() => { try { ensure(); } catch (_) {} }, 350);

@@ -77,3 +77,14 @@ test('takkar valins merkis hverfa ekki með listanum og lokaður gluggi gleymir 
   assert.match(s564, /#fp-panel>\*:not\(#fp-merki-adgerd\)\{display:none!important\}/);
   const lokun = s564.slice(s564.indexOf('    if (!open) {'), s564.indexOf('    if (shouldForceSimi()')); assert.match(lokun, /for \(const h in LISTAR\)[^\n]*classList\.remove\('fp-s564-f-' \+ h\)/);
 });
+test('ræma valins merkis stendur ofan við Síur og sýnarvalið, og skrifar aðeins þegar bilið breytist', () => {
+  const i = s564.indexOf('  function stillaRaemu(m) {'), w = { Math }; vm.createContext(w); vm.runInContext(s564.slice(i, s564.indexOf('  let _wasOpen = false;', i)), w);
+  const el = (top, bottom) => ({ getClientRects: () => [1], getBoundingClientRect: () => ({ top, bottom, height: bottom - top }) });
+  const hlutir = { '#fp-s564-bar': el(765, 787), '#fp-synval': el(763, 787), '#fp-sia': el(732, 763), '#fp-vm-gr': el(130, 160) };   // greiningarröndin er efst og telst ekki
+  const main = { offsetHeight: 714, getBoundingClientRect: () => ({ top: 79, bottom: 793, height: 714 }), querySelector: (s) => hlutir[s] || null };
+  const kl = new Set(['t442-h-taeki']), still = {}; let skrif = 0;
+  const m = { classList: { contains: (k) => kl.has(k) }, querySelector: (s) => (s === '#fp-main' ? main : { getBoundingClientRect: () => ({ bottom: 803 }) }), style: { getPropertyValue: (k) => still[k] || '', setProperty(k, v) { still[k] = v; skrif++; } } };
+  w.stillaRaemu(m); assert.equal(skrif, 0, 'listinn sýnilegur: ekkert gert');
+  kl.add('fp-s564-f-taeki'); w.stillaRaemu(m); assert.equal(still['--s564-botn'], '77px'); assert.ok(803 - 77 < 732, 'ofan við síurnar');
+  w.stillaRaemu(m); assert.equal(skrif, 1); hlutir['#fp-sia'] = null; w.stillaRaemu(m); assert.equal(still['--s564-botn'], '46px');
+});
