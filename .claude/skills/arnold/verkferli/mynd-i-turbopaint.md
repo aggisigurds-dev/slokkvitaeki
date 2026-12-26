@@ -9,7 +9,7 @@ Notaðu þetta **fyrst** þegar sýna á hvernig verkstæði gæti litið út. H
 | Þörf | Leið | Tími |
 |---|---|---|
 | Sjá strax, snúa húsinu, prófa hurðir og nafn, líka í síma | **Raunsæ mynd í TurboPaint** (þetta skjal) | um mínúta frá auðu borði |
-| Ljósmyndagæði af sama borði til að senda viðskiptavini | **`sena.mjs` + `sena.py`** (kafli hér neðar) | drög 25 sek., stór mynd 2–4 mín. |
+| Ljósmyndagæði af sama borði til að senda viðskiptavini | **`sena.mjs` + `sena.py`** (kafli hér neðar) | drög 25 sek., stór mynd 2–5 mín. |
 | Sérsmíðuð uppstilling: ákveðnir bílar, gluggar, merki, merkingar á mynd | `teikna.py` og `innrett.json`, sjá `raunsaeismynd.md` | mest handavinna |
 
 Vertu heiðarlegur um muninn: í vafranum eru ljós, speglun og skuggar einfaldari og bílar og vélar með færri fleti. Blender-myndin er nær ljósmynd.
