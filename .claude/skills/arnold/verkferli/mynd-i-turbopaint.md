@@ -32,7 +32,7 @@ Spjaldið „Frá teikningu að mynd“ sýnir næsta skref og takkann fyrir þa
 | 4. Rýmið (má sleppa) | Útlína þess hluta sem verkstæðið fær | Fáðu m² tölu staðfesta. „Hluti B“ er ekki afmörkun |
 | 5. Bílahurðir | Hurð þar sem ekið er inn | Hurð fer í bil milli burðarsúlna |
 | 6. Innrétting | „Raða upp verkstæði“ | Lestu athugasemdirnar sem birtast |
-| 7. Nafn og litur (má sleppa) | Skilti, undirskilti, litur á súlur og kanta, klæðning | Notaðu nafnið, ekki merki úr mynd af vef |
+| 7. Nafn og litur (má sleppa) | Skilti, undirskilti, litur á súlur og kanta, klæðning | Skrifaðu undirskiltið orðrétt eins og það stendur á húsinu eða á mynd sem Agnar hefur samþykkt |
 | 8. Raunsæ mynd | Fjögur sjónarhorn: Yfirlit, Framhlið, Inni í sal, Afgreiðsla. „Vista mynd“ | Bíddu þar til „Fínpússa myndina“ hverfur |
 
 ## Hvað „Raða upp verkstæði“ gerir
@@ -40,7 +40,7 @@ Spjaldið „Frá teikningu að mynd“ sýnir næsta skref og takkann fyrir þa
 Reglurnar koma úr uppstillingunni sem reyndist best (`raunsaeismynd.md`) og eru í `lib/board/innretting.ts` í kjarna:
 
 1. **Framhliðin** er sú hlið sem hefur flesta metra af innkeyrsluhurðum. Leiðin inn af hverri hurð er alltaf auð.
-2. **Afgreiðsla** við framhliðina, helst þar sem gönguhurð er. Hún þarf 3,2 m breiðan vegg án innkeyrsluhurðar.
+2. **Afgreiðsla** við framhliðina, helst þar sem gönguhurð er. Hún þarf 3,2 m breiðan vegg án innkeyrsluhurðar. Glerveggurinn snýr að verkstæðinu og felguveggurinn að útvegg.
 3. **Hjólastilling út í enda**, fjærst afgreiðslunni, séu hurðirnar þrjár eða fleiri og 9,3 m dýpt inn af þeirri ystu. Tækið sjálft er 4,4 × 8,8 m.
 4. **Lyfta við allar hinar hurðirnar**, sú stærsta sem lofthæðin leyfir: bílalyfta þarf 4,1 m, skæralyfta 3,1 m. Séu hurðirnar þrjár eða fleiri fær ein breið hurð (5,6 m eða meira) tvær skæralyftur hlið við hlið. Bílar sem standa þegar á borðinu halda sér og lyftan fer undir þá.
 5. **Umfelgunar- og jafnvægisvél** aftan við hverja lyftu.

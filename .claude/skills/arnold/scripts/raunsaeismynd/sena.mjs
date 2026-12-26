@@ -31,7 +31,7 @@ const T = await import(pathToFileURL(buntur).href); fs.unlinkSync(buntur);
 let doc;
 if (fs.existsSync(HVAD)) doc = JSON.parse(fs.readFileSync(HVAD, "utf8"));
 else {
-  const s = fs.readFileSync(BR + "/supabase.ts", "utf8"), slod = s.match(/https:\/\/\w+\.supabase\.co/)[0], lykill = s.match(/"(eyJ[\w.-]+|sb_publishable_[\w-]+)"/)[1]; // opni lesturinn sem appið sjálft notar
+  const s = fs.readFileSync(BR + "/supabase.ts", "utf8"), slod = s.match(/https:\/\/\w+\.supabase\.co/)[0], lykill = s.match(/"(eyJ[\w.-]+|sb_publishable_[\w-]+)"/)[1]; // sami lestur og appið notar
   const r = await fetch(`${slod}/rest/v1/turbopaint_boards?select=name,doc&id=eq.${encodeURIComponent(HVAD)}`, { headers: { apikey: lykill, authorization: "Bearer " + lykill } }), l = await r.json();
   if (!l.length) { console.error("Borðið fannst ekki:", HVAD); process.exit(1); } doc = l[0].doc; console.log("borð:", l[0].name);
 }

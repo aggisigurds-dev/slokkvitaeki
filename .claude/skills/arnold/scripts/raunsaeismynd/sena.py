@@ -135,7 +135,7 @@ for q in S['skilti']:
         a, b = ('litur', 'hvitt') if q['gerd'] == 'litur' else ('hvitt', 'dokkt'); kassi(a, q['x'], q['y'], q['z'], q['sn'], q['b'], q['h'], .07)
         texti(q['texti'], b, q, q['b'] * .86, q['h'] * (.42 if q.get('undir') else .5), q['h'] * (.12 if q.get('undir') else 0), .045)
         if q.get('undir'): texti(q['undir'], b, q, q['b'] * .8, q['h'] * .15, -q['h'] * .28, .045)
-    else: texti(q['texti'], 'dokkt', q, q['b'], q['h'], 0, .05)
+    else: texti(q['texti'], 'dokkt', q, q['b'], q['h'], 0, .025)
 setja_net()
 
 # ---------------------------------------------------------------- ljós og himinn

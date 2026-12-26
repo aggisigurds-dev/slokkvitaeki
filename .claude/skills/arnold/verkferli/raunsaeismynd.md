@@ -80,7 +80,7 @@ Agnar 25.12.2026 um þessa aðferð: „þetta hefur aldrei nokkurntímann gengi
 
 - `himinsnua` snýr himninum og þar með sólinni. Lendi framhliðin í skugga: bættu 180 við.
 - Tveir fletir á sama stað gefa svarta bletti. Láttu brunavegg vera 25 cm og hurð standa 2 cm út fyrir. Sama gildir um gluggakarma: stafir 4 mm dýpri en þverstykkin.
-- Breið hurð við hlið afgreiðslunnar: haltu glerveggnum 40 cm eða meira frá hurðarkarminum, svo súlan komist fyrir og hurðin hitti ekki í glerið. Færist veggurinn breytast fermetrar afgreiðslunnar; uppfærðu þá alls staðar þar sem þeir standa.
+- **Gler nálægt næsta brunahólfi:** sé op hjá nágranna handan við brunavegginn, haltu glerframhliðinni 1,2 m frá því, mælt á milli brúna. Talan er úr dæmi HMS um íbúðarhús, svo brunahönnuður staðfestir. Athugaðu þetta áður en framhliðin er teiknuð og segðu frá því í svarinu; op í útvegg næst veggnum eru í 6. þrepi í `hus-og-breytingar.md`.
 - Merki af vef fyrirtækis er oft lítið og gallað. `skilti.py` stækkar það með skarpri brún; undirlínuna þarf stundum að skrifa aftur.
 - Bílar úr Objaverse geta verið með lausa hluti eða brotið lakk. Skoðaðu hvern bíl á yfirlitsblaði (`yfirlit.py`) áður en hann fer í safnið.
 - CC BY-hlutir (bílarnir) krefjast þess að höfundur sé nefndur þar sem myndin birtist opinberlega. Listinn er í `README.md` safnsins.
