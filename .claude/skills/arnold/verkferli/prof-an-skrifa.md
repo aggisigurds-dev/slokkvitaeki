@@ -43,6 +43,9 @@ DB.sb.from = t => { const q = f(t); for (const m of ['insert','update','upsert',
   hlustara ef eitthvað gerist tvisvar (hlustarar sem bætast við á hverri opnun ollu 2×, 3× drætti).
 - Opnaðu með `Companies.opnaTeikningu(id)` (sama leið og prófíllinn — tækjalistinn fylgir), dragðu úr tækjaræmunni
   og berðu saman: hnitin þar sem sleppt var = hnitin í minni = hnitin á þjóninum eftir Vista = hnitin eftir opnun aftur.
+- **Skiptu líka um hæð STRAX eftir opnun** (26.12.2026): skarpa útgáfan af 1. hæð er teiknuð úr PDF og kemur allt að 8 sek. seinna. Hún lagðist yfir
+  2. hæð: texti í stað grunnmyndar, og skurður af röngu blaði vistaðist. Haltu svari `teikn-pdf` eftir í prófinu (`route.fetch`, bíða, `fulfill`) svo hún
+  komi örugglega á eftir smellinum; próf sem bíður eftir hverri hæð sér þetta aldrei.
 - **Gildrur sem fundust:** stórar PDF (10 MB) klipptust þegar tímamörk náðu líka yfir lestur svarsins (teikn-pdf, lagað);
   `.pdf.info` (Reykjavík) og `.pdf` (Hafnarfjörður) þurfa bæði að vera leyfð þar sem PDF-slóð er búin til; skipt um hæð
   verður að núllstilla hliðrun skurðarins (annars lenda tæki 2. hæðar skurði 1. hæðar frá sínum stað).

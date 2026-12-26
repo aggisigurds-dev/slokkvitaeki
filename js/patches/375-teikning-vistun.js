@@ -474,9 +474,10 @@
     return (h && h.image_url) || row.image_url || null;   // 24.12.2026: hæðin ræður — 7 raðir báru aðra teikningu í efsta reitnum og hún birtist undir merkjunum
   }
 
+  function virkNu() { return (window.TeiknBord && typeof TeiknBord.virk === 'function') ? TeiknBord.virk() : 0; }
+
   function beitaAServer(cid, row) {
-    var virk = (window.TeiknBord && typeof TeiknBord.virk === 'function') ? TeiknBord.virk() : 0;
-    if (virk !== 0) {
+    if (virkNu() !== 0) {
       try { FloorPlan._renderCanvas(); FloorPlan._renderPanel(); } catch (_) {}
       return;
     }
@@ -507,6 +508,9 @@
       var img = new Image();
       img.onload = function () {
         if (FloorPlan.companyId !== cid) return;
+        // Skipt um hæð á meðan: þetta er blað FYRSTU hæðar og skarpa útgáfan berst allt að 8 sek. eftir opnun. Hún lagðist
+        // yfir 2. hæð (texti í stað grunnmyndar) og skurður af röngu blaði vistaðist (26.12.2026, Síðumúli 20).
+        if (virkNu() !== 0) return;
         // 435 „fullt" rastar aðeins sé myndin bgImage við fyrstu hleðslu — sú leið helst óbreytt.
         if (saman && String(img._gaedi || '').indexOf('fullt:') !== 0 && full(img.currentSrc || img.src) === full(url)) {
           try { FloorPlan._renderPanel(); } catch (_) {}

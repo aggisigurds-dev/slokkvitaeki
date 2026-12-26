@@ -4447,7 +4447,8 @@
   const slodUrParam = s => { try { return new URL(String(s), location.href).searchParams.get('url') || ''; } catch (_) { return ''; } };
   function seinMyndFyrstuHaedar(mynd, h) {
     if (!mynd || !h || !h.image_url || G.virk === 0 || !(Date.now() - (G.opnadi || 0) < 60000)) return false;
-    const s = String(mynd._sja || mynd.src || '');
+    // Skarpa útgáfan (435, teiknuð úr PDF) er blob: og ber slóð blaðsins aðeins í `_gaedi` = '<gæði>:<slóð>' (26.12.2026, Síðumúli 20).
+    const s = String(mynd._sja || String(mynd._gaedi || '').replace(/^[a-z]+:/, '') || mynd.src || '');
     if (!/teikn-mynd/.test(s)) return false;
     const a = slodUrParam(s), mitt = slodUrParam(h.image_url), fyrsta = slodUrParam((haedir()[0] || {}).image_url);
     return !!a && !!mitt && !!fyrsta && a === fyrsta && a !== mitt;
@@ -4461,7 +4462,9 @@
       if (seinMyndFyrstuHaedar(nu, h)) {
         // sein mynd fyrstu hæðar: setja aftur slóð og mynd virku hæðarinnar (eða ekkert fyrr en hennar mynd kemur)
         p.imageUrl = h.image_url;
-        FP.bgImage = G.synd || G.stig1 || G.frum || null;
+        const eigin = G.haedMynd && G.haedMynd !== nu && !seinMyndFyrstuHaedar(G.haedMynd, h) ? G.haedMynd : null;
+        FP.bgImage = G.synd || G.stig1 || G.frum || eigin;
+        if (!G.frum && eigin && FP.bgImage === eigin) { beita(); return; }   // mynd hæðarinnar var enn í afkóðun, eða nyMynd() nýbúin að núllstilla
         try { FP._renderCanvas(); } catch (_) {}
         return;
       }
@@ -4469,7 +4472,7 @@
       // á meðan (drawImage) hefði afkóðað 26 MP á aðalþræðinum og fryst gluggann í ~1 s.
       if (window.TeiknSaman && TeiknSaman.afkodar && TeiknSaman.afkodar(nu)) return;
       faeraMerki(0, 0);
-      G.frum = nu; G.stig1 = null; G.synd = null; G.lykill = ''; G.hrein = null; G.hreinLykill = '';
+      G.frum = G.haedMynd = nu; G.stig1 = null; G.synd = null; G.lykill = ''; G.hrein = null; G.hreinLykill = '';
       G.dauft = null; G.dauftLykill = '';
       if (typeof p.imageUrl === 'string' && h.image_url !== p.imageUrl) {
         // Önnur teikning en hæðin átti: skurður og veggir áttu við gömlu myndina.
@@ -4844,7 +4847,7 @@
   function saekjaHaedMinni(h) {
     const m = G.minni && G.minni[haedMinniLykill(h)];
     if (!m || (m.url || null) !== (h.image_url || null) || !m.frum) return false;
-    G.frum = m.frum; G.stig1 = m.stig1; G.stig1Lykill = m.stig1Lykill;
+    G.frum = G.haedMynd = m.frum; G.stig1 = m.stig1; G.stig1Lykill = m.stig1Lykill;
     G.hrein = m.hrein; G.hreinLykill = m.hreinLykill;
     G.dauft = m.dauft; G.dauftLykill = m.dauftLykill;
     G.lykill = m.lykill; G.synd = m.synd;
@@ -4892,7 +4895,7 @@
       try { beita(); FP._renderCanvas(); FP._renderPanel(); } catch (_) {}
     } else {
       G.frum = null; G.stig1 = null; G.synd = null; G.lykill = ''; G.hrein = null; G.hreinLykill = '';
-      G.dauft = null; G.dauftLykill = ''; G.sjalfReynt = null;
+      G.dauft = null; G.dauftLykill = ''; G.sjalfReynt = null; G.haedMynd = null;
       FP.bgImage = null;
       if (h.image_url) {
         const img = new Image();
@@ -4900,7 +4903,7 @@
             img.onload = () => {
           const nu = haedir()[G.virk];
           if (G.skipti !== skipti || FPx().companyId !== FP.companyId || !nu || nu.id !== h.id) return;
-          FP.bgImage = img; if (c) c.style.display = 'block'; if (dm) dm.style.display = 'none';
+          G.haedMynd = FP.bgImage = img; if (c) c.style.display = 'block'; if (dm) dm.style.display = 'none';
           beita(); try { FP._renderCanvas(); FP._renderPanel(); } catch (_) {}
         };
         FP.__myndVilla = null;
@@ -7405,7 +7408,7 @@
 
     FP.open = function () {
       loka3d(); cancelAnimationFrame(G.raf);
-      Object.assign(G, { frum: null, stig1: null, stig1Lykill: '', synd: null, lykill: '', hrein: null, hreinLykill: '', rymi: { x: 0, y: 0 }, virk: 0, hamur: null, kedja: null, bendill: null, drag: null, teiknad: '', soknKom: 0, rodKomin: 0, _haedirCid: 0, _haedirBid: 0, _festCid: 0, _festModal: null, minni: {}, hreinMinni: {}, skipti: (G.skipti || 0) + 1, pdfBid: false, opnadi: Date.now() });
+      Object.assign(G, { frum: null, haedMynd: null, stig1: null, stig1Lykill: '', synd: null, lykill: '', hrein: null, hreinLykill: '', rymi: { x: 0, y: 0 }, virk: 0, hamur: null, kedja: null, bendill: null, drag: null, teiknad: '', soknKom: 0, rodKomin: 0, _haedirCid: 0, _haedirBid: 0, _festCid: 0, _festModal: null, minni: {}, hreinMinni: {}, skipti: (G.skipti || 0) + 1, pdfBid: false, opnadi: Date.now() });
       const r = opna.apply(this, arguments);
       Z.s = 1; Z.x = 0; Z.y = 0; Z.sjalf = true; Z.gs = 1;
       try { tikk(); } catch (_) {}
