@@ -22,19 +22,41 @@
       return !!(p && p.exp && p.exp*1000 > Date.now()+60000);
     }catch(e){ return false; }
   }
-  var endurnyjun=null;
+  var endurnyjun=null, synjadKl=0;
+  // 26.12.2026: opinn flipi þar sem innskráningin er runnin út sendi útrunnið tákn áfram, grunnurinn svaraði 401 og
+  // síðurnar sýndu tóm gögn án þess að segja neitt (1.439 synjuð köll á sólarhring úr einum flipa). Nú er útrunnið tákn
+  // aldrei notað, þjónninn spurður mest einu sinni á mínútu og rönd efst segir hvað er að. Engin sjálfvirk endurhleðsla:
+  // hálfkláruð úttekt má ekki tapast. Innskráning í öðrum flipa dugar, þá hverfur röndin.
+  function utrunnid(ja){
+    try{
+      var b=document.getElementById('_innskr-utrunnin');
+      if(!ja){ if(b) b.remove(); return; }
+      if(b || !document.body) return;
+      b=document.createElement('div'); b.id='_innskr-utrunnin'; b.setAttribute('role','alert');
+      b.style.cssText='position:fixed;left:0;right:0;top:0;z-index:2147483600;background:#8a1010;color:#fff;font:700 15px/1.4 system-ui,sans-serif;padding:10px 16px;text-align:center';
+      b.appendChild(document.createTextNode('Innskráningin er runnin út. Gögn á síðunni geta vantað og breytingar vistast ekki. '));
+      var a=document.createElement('a'); a.href='/innskraning.html'; a.target='_blank'; a.rel='noopener'; a.textContent='Skrá inn aftur';
+      a.style.cssText='display:inline-block;margin-left:8px;padding:10px 16px;border-radius:8px;background:#fff;color:#8a1010;text-decoration:none';
+      a.addEventListener('click',function(){ synjadKl=0; });
+      b.appendChild(a); document.body.appendChild(b);
+    }catch(e){}
+  }
+  window.addEventListener('focus',function(){ if(document.getElementById('_innskr-utrunnin')){ synjadKl=0; window.__sbToki(); } });
   window.__sbToki=function(){
     if(window.__sbTok && gildur(window.__sbTok)) return Promise.resolve(window.__sbTok);
     if(endurnyjun) return endurnyjun;
+    if(synjadKl && Date.now()-synjadKl<60000) return Promise.resolve(null);
     var fyrst=window.__hubNotandiP||Promise.resolve(null);
     endurnyjun=fyrst.then(function(s){
       if(s && s.sb_jwt && gildur(s.sb_jwt)){ window.__sbTok=s.sb_jwt; endurnyjun=null; return s.sb_jwt; }
       return fetch('/api/hub-adgangar',{credentials:'same-origin',cache:'no-store'}).then(function(r){return r.json();}).then(function(n){
         endurnyjun=null;
-        if(n && n.sb_jwt) window.__sbTok=n.sb_jwt;
-        return window.__sbTok||null;
+        if(n && n.sb_jwt && gildur(n.sb_jwt)){ window.__sbTok=n.sb_jwt; synjadKl=0; utrunnid(false); return n.sb_jwt; }
+        window.__sbTok=null; synjadKl=Date.now();
+        if(n && n.authed===false) utrunnid(true);
+        return null;
       });
-    }).catch(function(){ endurnyjun=null; return window.__sbTok||null; });
+    }).catch(function(){ endurnyjun=null; synjadKl=Date.now()-50000; return null; });
     return endurnyjun;
   };
   // 23.11.2026: Frá 09:36 hefur anon ekkert GRANT á 127 töflum (rls_starfsfolk_20261123). Kóði sem sækir beint
@@ -1379,7 +1401,7 @@ var Lanstaeki = {
 <script defer src="/js/patches/328-simi-table-hscroll.js?v=20260830vp"></script>
 <script defer src="/js/patches/326-dalkastjori.js?v=20260925afk"></script>
 <script defer src="/js/patches/327-sala-simi-hreinsun.js?v=20261003ht"></script>
-<script defer src="/js/patches/328-uttekt-vorn.js?v=20261216rn"></script>
+<script defer src="/js/patches/328-uttekt-vorn.js?v=20261226a"></script>
 <script defer src="/js/patches/329-simi-fljotandi-takkar.js?v=20260829d"></script>
 <script defer src="/js/patches/313-contrast-clarity.js?v=20261225hausar"></script>
 <script defer src="/js/patches/318-color-scheme-light.js?v=20260826a"></script>

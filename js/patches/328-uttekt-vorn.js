@@ -97,8 +97,9 @@
         .eq('doc_type', 'uttektarskyrsla')
         .or('is_duplicate.is.null,is_duplicate.eq.false')
         .limit(1);
+      if (r.error) out.villa = true;
       if (r.data && r.data.length) out.skyrsla = { dags: r.data[0].doc_date, drive: r.data[0].drive_file_id };
-    } catch (_) {} })();
+    } catch (_) { out.villa = true; } })();
     const reikningurP = (async () => { try {
       const r = await s.from('solur')
         .select('num,created_at,samtals,krafa_sent_at,paid_at,krafa_note')
@@ -107,6 +108,9 @@
         .or('hidden.is.null,hidden.eq.false')
         .or('is_credit.is.null,is_credit.eq.false')
         .order('created_at', { ascending: false }).limit(20);
+      // 26.12.2026: synjuð fyrirspurn (t.d. útrunnin innskráning) leit út eins og „enginn reikningur" og vörnin gegn öðrum
+      // reikningi opnaðist. Villa er nú „vitum ekki" og smellurinn spyr.
+      if (r.error) out.villa = true;
       if (r.data && r.data.length) {
         // 28.10.2026 (viðbótarúttekt, 488): aðalreikningur ársins ræður — viðbótin (aðeins ný tæki) má ekki taka sæti hans, því þá
         // hyrfi „Þessi reikningur er GREIDDUR" úr blokkarglugganum (tvígreiðsluvörnin, Stóragerði 20).
@@ -136,6 +140,7 @@
           .or('is_duplicate.is.null,is_duplicate.eq.false')
           .or('stolpi_stada.is.null,stolpi_stada.not.in.(kreditfaert,kreditreikningur)')
           .order('id', { ascending: false }).limit(1);
+        if (d.error) out.villa = true;
         if (d.data && d.data.length) {
           const v = d.data[0];
           out.reikningur = { num: v.invoice_number || ('skjal #' + v.id), dags: v.doc_date || null, samtals: v.amount,
@@ -143,7 +148,7 @@
                              skjal: { id: v.id, drive: v.drive_file_id || null, stolpi: v.stolpi_stada || null } };
         }
       }
-    } catch (_) {} })();
+    } catch (_) { out.villa = true; } })();
     out.kt = await ktP;
     await skyrslaP;
     await reikningurP;
@@ -190,6 +195,7 @@
   function stripHtml(st, year) {
     if (!st) return pill('⏳ athuga stöðu ' + year + '…', 'hlutlaust');
     const parts = [];
+    if (st.villa && !st.reikningur) return pill('⚠ Náði ekki að athuga skýrslu og reikning ' + year, 'gult');
     // 24.09 (Agnar: „þegar ég bý til úttektarskýrslu getuðu látið merkið verða grænt"): skýrsla sem er TIL er lituð,
     // ekki hlutlaus — hlutlaust er fyrir það sem vantar enn.
     // 15.12.2026 (Agnar): bæði merkin verða „malmur" (dökkgrænn málmblær, sama og búinn-takkinn) um leið og skýrslan
@@ -398,6 +404,12 @@
       if (!ok) return;
     }
 
+    if ((!st || st.villa) && !(st && st.reikningur)) {
+      const txt = 'NÁÐI EKKI AÐ ATHUGA\n\nEkki tókst að sjá hvort reikningur ' + year + ' er þegar til.\n' +
+        'Algengasta ástæðan er að innskráningin er runnin út. Skráðu þig inn aftur og reyndu svo aftur.\n\nHalda samt áfram?';
+      const ok = window.Confirm && Confirm.show ? await Confirm.show(txt, { danger: true, okText: 'Halda áfram samt' }) : confirm(txt);
+      if (!ok) return;
+    }
     if (!st || !st.reikningur) {                 // ekkert til → leyfa venjulegt flæði
       btn.dataset.uvOk = '1';
       btn.click();
