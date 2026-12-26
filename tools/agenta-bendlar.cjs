@@ -64,6 +64,18 @@ function nyjastar(rot, grein, skrar) {
   return ut;
 }
 
+// Skrár undir möppu á aðalgrein origin. Nýr agent er kominn á aðalgreinina löngu áður en aðaleintakið á disknum er uppfært
+// (mælt 26.12.2026: kjarni 316 commit á eftir), og án þessa fékk hann engan bendil. Án git eða greinar: autt.
+function aGrein(rot, grein, mappa) {
+  if (!grein) return [];
+  try {
+    return execFileSync('git', ['-C', rot, '-c', 'core.quotepath=false', 'ls-tree', '-r', '--name-only', grein, '--', mappa],
+      { stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 16 << 20 }).toString().split('\n').filter(Boolean);
+  } catch (_) { return []; }
+}
+
+const aDisk = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir) : []);
+
 function lesa(skra, texti) {
   const txt = (texti ?? fs.readFileSync(skra, 'utf8')).replace(/^﻿/, '').replace(/\r\n/g, '\n');
   const m = /^---\n([\s\S]*?)\n---\n?/.exec(txt);
@@ -77,17 +89,20 @@ function heimaskrar() {
   const rot = adalrot();
   const agentar = new Map();
   for (const r of [rot, ...SYSTUR.map((s) => path.join(rot, '..', s))]) {
+    if (!fs.existsSync(r)) continue;
     const dir = path.join(r, '.claude', 'agents');
-    if (!fs.existsSync(dir)) continue;
     const grein = adalgrein(r);
-    const skrar = fs.readdirSync(dir).filter((x) => x.endsWith('.md')).sort();
+    const disk = new Set(aDisk(dir));
+    const skrar = [...new Set([...disk, ...aGrein(r, grein, '.claude/agents/').map((x) => x.slice('.claude/agents/'.length))])]
+      .filter((x) => x.endsWith('.md') && !x.includes('/')).sort();
     const nytt = nyjastar(r, grein, skrar.map((f) => '.claude/agents/' + f));
     for (const f of skrar) {
       const skra = path.resolve(dir, f);
+      if (!disk.has(f) && !nytt.has('.claude/agents/' + f)) continue;
       const a = lesa(skra, nytt.get('.claude/agents/' + f));
       if (!a || a.afrit) continue;
       if (!agentar.has(a.nafn)) agentar.set(a.nafn, { fm: a.fm, heim: [] });
-      agentar.get(a.nafn).heim.push({ repo: path.basename(path.resolve(r)), skra, rot: path.resolve(r), grein, innan: '.claude/agents/' + f });
+      agentar.get(a.nafn).heim.push({ repo: path.basename(path.resolve(r)), skra, rot: path.resolve(r), grein, innan: '.claude/agents/' + f, vantar: !disk.has(f) });
     }
   }
   return agentar;
@@ -98,17 +113,19 @@ function skipanir() {
   const rot = adalrot();
   const m = new Map();
   for (const r of [rot, ...SYSTUR.map((s) => path.join(rot, '..', s))]) {
+    if (!fs.existsSync(r)) continue;
     const dir = path.join(r, '.claude', 'skills');
-    if (!fs.existsSync(dir)) continue;
     const grein = adalgrein(r);
-    const til = fs.readdirSync(dir).sort().filter((d) => fs.existsSync(path.join(dir, d, 'SKILL.md')));
+    const disk = new Set(aDisk(dir).filter((d) => fs.existsSync(path.join(dir, d, 'SKILL.md'))));
+    const til = [...new Set([...disk, ...aGrein(r, grein, '.claude/skills/').map((x) => x.split('/')).filter((x) => x.length === 4 && x[3] === 'SKILL.md').map((x) => x[2])])].sort();
     const nytt = nyjastar(r, grein, til.map((d) => `.claude/skills/${d}/SKILL.md`));
     for (const d of til) {
       const skra = path.resolve(dir, d, 'SKILL.md');
+      if (!disk.has(d) && !nytt.has(`.claude/skills/${d}/SKILL.md`)) continue;
       const texti = nytt.get(`.claude/skills/${d}/SKILL.md`) ?? fs.readFileSync(skra, 'utf8');
       if (!texti.includes(SKIPUN)) continue;
       const s = lesa(skra, texti);
-      if (s && !m.has(s.nafn)) m.set(s.nafn, { fm: s.fm, skra, repo: path.basename(path.resolve(r)), rot: path.resolve(r), grein, innan: '.claude/skills/' + d });
+      if (s && !m.has(s.nafn)) m.set(s.nafn, { fm: s.fm, skra, repo: path.basename(path.resolve(r)), rot: path.resolve(r), grein, innan: '.claude/skills/' + d, vantar: !disk.has(d) });
     }
   }
   return m;
@@ -124,6 +141,10 @@ function nyjastaSkipun(s) {
   `- \`MSYS_NO_PATHCONV=1 git -C "${rot}" show ${s.grein}:${s.innan}/<skrá>\``];
 }
 
+// Heimaskrá sem er aðeins á aðalgreininni: slóð í möppuna fyndi ekkert, svo bendillinn gefur skipunina sem les hana.
+const heimalina = (h, skra) => (h.vantar ? `\`MSYS_NO_PATHCONV=1 git -C "${h.rot.split('\\').join('/')}" show ${h.grein}:${skra}\` `
+  + '(aðeins á aðalgreininni, mappan á þessari vél er eldri: keyrðu skipunina í Bash í stað Read)' : h.skra);
+
 function skipunarbendill(nafn, s) {
   return [
     '---', s.fm, '---',
@@ -133,7 +154,7 @@ function skipunarbendill(nafn, s) {
     '',
     'Fyrsta verk, á undan öllu öðru: lestu heimaskrána ALLA með Read-tólinu og fylgdu henni. Verkið er textinn sem fylgdi skipuninni.',
     '',
-    `- ${s.skra}`,
+    `- ${heimalina(s, s.innan + '/SKILL.md')}`,
     ...nyjastaSkipun(s),
     '',
     'Slóðir sem heimaskráin nefnir (tools/…, docs/…, netlify/…, ../<önnur skipun>/SKILL.md) eru miðaðar við hana og rót þess repós.',
@@ -166,7 +187,7 @@ function tolalina(t) {
 // Hvernig agentinn fær nýjustu útgáfu heimaskrár sinnar þótt aðaleintakið sé á annarri grein eða á eftir.
 function nyjasta(heim) {
   // MSYS_NO_PATHCONV: annars breytir Git Bash „origin/main:.claude/…“ í Windows-slóð og git show fellur.
-  const linur = heim.filter((h) => h.grein).map((h) => {
+  const linur = heim.filter((h) => h.grein && !h.vantar).map((h) => {
     const rot = h.rot.split('\\').join('/');
     return `- ${h.repo}: \`git -C "${rot}" diff --stat ${h.grein} -- ${h.innan}\` `
       + `og ef það er ekki tómt \`MSYS_NO_PATHCONV=1 git -C "${rot}" show ${h.grein}:${h.innan}\``;
@@ -200,7 +221,7 @@ function bendill(nafn, a) {
     '',
     lestu + (a.heim.length > 1 ? margar : ''),
     '',
-    a.heim.map((h) => `- ${h.repo}: ${h.skra}`).join('\n'),
+    a.heim.map((h) => `- ${h.repo}: ${heimalina(h, h.innan)}`).join('\n'),
     ...nyjasta(a.heim),
     ...grunnlestur(),
     '',
@@ -296,4 +317,4 @@ if (require.main === module) {
   process.exit(!skrifa && (st.vantar.length || st.urelt.length || st.munadarlaust.length) ? 1 : 0);
 }
 
-module.exports = { samstilla, bendill, skipunarbendill, tolalina, nyjastar, lesa, TENGI };
+module.exports = { aGrein, samstilla, bendill, skipunarbendill, tolalina, nyjastar, lesa, TENGI };

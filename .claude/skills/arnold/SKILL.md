@@ -55,6 +55,7 @@ Lestu skrána í hægri dálkinum áður en þú svarar. Ein skrá dugar oftast.
 | Lesa byggingarlýsingu eða skráningartöflu | `references/byggingargogn.md` |
 | Sauma saman hæð sem er á tveimur blöðum | `references/sameina-blod.md` |
 | **Greina hús sem á að breyta** (lofthæð, milliloft, EI 90, innkeyrsluhurðir, bílar inni, 3D) | `verkferli/hus-og-breytingar.md` |
+| Hvað breytingarnar kosta, efnislisti, birgjaverð | Verk **Johnny** 🪓 í kjarna (`/kjarni/apex-constructions`); hvað borðið þarf að bera stendur neðst í `verkferli/hus-og-breytingar.md` |
 | **Raunsæ mynd af verkstæði, fyrsta leið** (TurboPaint: leiðsögn í átta skrefum, „Raða upp verkstæði“, mynd í síma; sama borð í ljósmyndagæðum) | `verkferli/mynd-i-turbopaint.md` |
 | **Sérsmíðuð raunsæ mynd** (Blender: ákveðnir bílar, gluggar, merki, merkingar, útlit hússins af ja.is) | `verkferli/raunsaeismynd.md` |
 | Finna brunaveggi á teikningu | `../brunaveggir-greining/SKILL.md` |
