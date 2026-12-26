@@ -4,6 +4,8 @@ Agnar 25.12.2026: „realistic rendering af dekkjaverkstæðinu, með raunverule
 
 Notaðu þetta þegar hús hefur þegar verið greint í „Hús og breytingar“ (`hus-og-breytingar.md`) og á að sýna viðskiptavini hvernig það gæti litið út. Rúmfræðin kemur beint úr þeirri greiningu, svo málin á myndinni eru þau sömu og á teikningunni.
 
+**Byrjaðu á `mynd-i-turbopaint.md`.** Síðan 26.12.2026 raðar TurboPaint sjálft upp verkstæði og sýnir raunsæja mynd, og `sena.mjs` + `sena.py` teikna sama borð í ljósmyndagæðum án handavinnu. Þetta skjal á við þegar þarf meira: ákveðna bíla, glugga á réttum stað, merki fyrirtækis, merkingar á myndina eða nákvæma eftirmynd hússins.
+
 ## Af hverju Blender
 
 Mælt 25.12.2026 á heimatölvunni (Intel HD 630, ekkert sérstakt skjákort, 16 GB):
@@ -19,6 +21,9 @@ Mælt 25.12.2026 á heimatölvunni (Intel HD 630, ekkert sérstakt skjákort, 16
 
 - Safnið er í `C:\projects\3d-safn` (ekki repó): `bokasafn/safn.blend`, `README.md` með leyfum og höfundum, `verk/<verk>/` með húsi og myndum.
 - Forritin eru afrituð í `../scripts/raunsaeismynd/`. Vanti safnið á annarri tölvu: `saekja.py` sækir hlutina, `bua_til_safn.py` byggir það.
+- Breytir þú forriti í safninu: afritaðu það líka hingað, svo hin tölvan fái sömu útgáfu.
+- `bilar_eigin.py` smíðar okkar eigin bíla (fólksbíll, jeppi, breyttur jeppi, sendibíll) án merkis framleiðanda. Notaðu þá þegar myndin birtist opinberlega: þá þarf engan höfund að nefna.
+- `vef/` og `hagaeda/` eru sömu hlutir fyrir vefinn og fyrir `sena.py`, sjá `mynd-i-turbopaint.md`.
 - **Hús viðskiptavinar, myndir og merki fara aldrei í opinbert repó.**
 
 ## Þrepin
@@ -75,6 +80,7 @@ Agnar 25.12.2026 um þessa aðferð: „þetta hefur aldrei nokkurntímann gengi
 
 - `himinsnua` snýr himninum og þar með sólinni. Lendi framhliðin í skugga: bættu 180 við.
 - Tveir fletir á sama stað gefa svarta bletti. Láttu brunavegg vera 25 cm og hurð standa 2 cm út fyrir. Sama gildir um gluggakarma: stafir 4 mm dýpri en þverstykkin.
+- Breið hurð við hlið afgreiðslunnar: haltu glerveggnum 40 cm eða meira frá hurðarkarminum, svo súlan komist fyrir og hurðin hitti ekki í glerið. Færist veggurinn breytast fermetrar afgreiðslunnar; uppfærðu þá alls staðar þar sem þeir standa.
 - Merki af vef fyrirtækis er oft lítið og gallað. `skilti.py` stækkar það með skarpri brún; undirlínuna þarf stundum að skrifa aftur.
 - Bílar úr Objaverse geta verið með lausa hluti eða brotið lakk. Skoðaðu hvern bíl á yfirlitsblaði (`yfirlit.py`) áður en hann fer í safnið.
 - CC BY-hlutir (bílarnir) krefjast þess að höfundur sé nefndur þar sem myndin birtist opinberlega. Listinn er í `README.md` safnsins.

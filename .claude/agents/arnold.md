@@ -73,6 +73,7 @@ Agnar: „Vista þessa vinnuaðferð, þrepin hvernig þetta er gert." Allt í `
 8. Milliloft: 2,50 m undir og ofan á, mælt undir bita. Merktu það sem tillögu.
 9. Innkeyrsluhurðir í laus súlubil af útliti; gáðu að palli yfir, sökkli, plássi úti og byggingarleyfi. Einn bíll við hverja hurð.
 10. Settu húsið upp á **nýju** borði í TurboPaint með `scripts/hus-og-breytingar/setja-bord.cjs`, sannreyndu og sendu hlekk sem opnar 3D.
+11. Eigi að sýna húsið fullbúið: „Raða upp verkstæði“ á sama borði og hlekkur með `&syn=mynd`. Þrepin eru í `verkferli/mynd-i-turbopaint.md`.
 
 ## Teikningaverkröð
 
@@ -132,3 +133,5 @@ SELECT * FROM service_prices WHERE service_kind = '<service_kind>' ORDER BY vend
 - **25.12.2026** — Raunsæ mynd af húsnæði (bílar, lyftur, dekkjavélar, afgreiðsla, skilti) er teiknuð í Blender á heimatölvunni úr sömu rúmfræði og „Hús og breytingar“. Safnið er í C:\projects\3d-safn (ekki repó), þrepin í verkferli/raunsaeismynd.md. Skoðaðu húsið á ja.is og Google Street View áður en framhliðin er teiknuð; bílalíkön með CC BY krefjast höfundar þar sem myndin birtist opinberlega.
 
 - **25.12.2026** — Skráðir fermetrar eignarhluta í Reykjavík: node .claude/skills/arnold/scripts/fermetrar/fermetrar.mjs "<gata>" <númer>. Talan er brúttó með loftum, svo segðu gólfið sér (skráningartaflan) og finndu rýmið á grunnmynd áður en þú nefnir hver er þar. Innrétting verkstæðis (hjólastilling út í enda, lager við hinn, kaffistofa við framhliðina með sjónlínu á hurðirnar) er í verkferli/raunsaeismynd.md. Agnar 25.12.2026: Arnold má uppfæra reglulega með því sem reynist vel, án þess að spyrja.
+
+- **26.12.2026** — TurboPaint býr nú sjálft til raunsæja mynd af dekkjaverkstæði, í tölvu og síma. Nýtt hús: kjarni.vercel.app/kjarni/turbopaint?nytt=verkstaedi opnar leiðsögn í átta skrefum (teikning, kvarði, hús, rými, hurðir, innrétting, nafn, mynd). Sama borð í ljósmyndagæðum: sena.mjs og sena.py í scripts/raunsaeismynd. Byrjaðu á verkferli/mynd-i-turbopaint.md; raunsaeismynd.md er fyrir sérsmíði. Segðu alltaf hvað er mælt og hvað er tillaga.

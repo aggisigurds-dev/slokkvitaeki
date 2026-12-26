@@ -2,6 +2,9 @@
  *
  *   node setja-bord.cjs <verklýsing.cjs> [https://kjarni.vercel.app] [skrifa]
  *
+ * `innretta: true` í lýsingunni ýtir á „Raða upp verkstæði" áður en vistað er og `utlit: { skilti, undirskilti, litur, klaedning }`
+ * setur nafn og lit á húsið, svo hlekkurinn opni raunsæja mynd (`&syn=mynd`). Sjá verkferli/mynd-i-turbopaint.md.
+ *
  * Án orðsins „skrifa" er þetta þurrkeyrsla: allt teiknast, myndir fara í möppu verklýsingarinnar, ekkert vistast.
  * Vörnin: aðeins ein röð fer í gegn, á auðkenni sem appið bjó til í þessari keyrslu og er EKKI til í grunninum, ásamt
  * mynd í geymsluna. Öll önnur skrif stöðvast, og borðalistinn er falinn appinu svo það opni aldrei borð sem er til. */
@@ -50,9 +53,10 @@ const skra = path.resolve(LYSING), mappa = path.dirname(skra), L = require(skra)
     mynd = { x: 0, y: 0, width: (px[0] / L.pxPrMetra.x) * PPM, height: (px[1] / L.pxPrMetra.y) * PPM };
   }
   const hlutir = L.hlutir(smidur({ ppm: PPM, x0: (L.nullpunktur.x / L.pxPrMetra.x) * PPM, y0: (L.nullpunktur.y / L.pxPrMetra.y) * PPM }));
+  if (L.utlit) { const hus = hlutir.find((o) => o.husgerd?.gerd === "hus"); hus.husgerd = { ...hus.husgerd, utlit: L.utlit }; } // skilti, undirskilti, litur, klaedning
   await page.evaluate(([hlutir, mynd, PPM]) => {
     const st = window.__tpStore, s = st.getState(), plan = s.objects.find((o) => o.type === "image"), lag = plan?.layerId ?? s.activeLayerId;
-    const hus = hlutir.find((o) => o.husgerd.gerd === "hus"), r = mynd ?? { x: hus.x - 60, y: hus.y - 60, width: hus.width + 120, height: hus.height + 120 };
+    const hus = hlutir.find((o) => o.husgerd?.gerd === "hus"), r = mynd ?? { x: hus.x - 60, y: hus.y - 60, width: hus.width + 120, height: hus.height + 120 };
     const sv = document.querySelector(".tp-drawing-surface").getBoundingClientRect(), k = Math.min(sv.width / r.width, sv.height / r.height) * 0.98;
     st.setState({ objects: [...(plan ? [{ ...plan, ...mynd, name: "Grunnmynd", locked: true }] : []), ...hlutir.map((o) => ({ ...o, layerId: lag }))], past: [], future: [], selectedIds: [], pixelsPerMeter: PPM,
       camera: { scale: k, x: (sv.width - r.width * k) / 2 - r.x * k, y: (sv.height - r.height * k) / 2 - r.y * k } });
@@ -63,10 +67,14 @@ const skra = path.resolve(LYSING), mappa = path.dirname(skra), L = require(skra)
     await page.locator(`[data-husgerd-bill="${t}"]:visible`).first().click(); await page.waitForTimeout(150);
   }
   await page.evaluate(() => window.__tpStore.getState().setSelected([]));
+  if (L.innretta) { // „Raða upp verkstæði“: lyftur undir bílana, vélar, rekkar, afgreiðsla og kaffistofa
+    await page.locator("[data-innretting-rada]:visible").first().click(); await page.waitForTimeout(800);
+    console.log("innréttað", await page.evaluate(() => { const t = {}; for (const o of window.__tpStore.getState().objects) if (o.husgerd?.gerd === "hlutur" || o.husgerd?.gerd === "herbergi") { const k = o.husgerd.tegund ?? o.husgerd.hlutverk; t[k] = (t[k] || 0) + 1; } return JSON.stringify(t); }));
+  }
   await page.waitForTimeout(6000);
   await page.waitForFunction(() => window.__tpStore.getState().syncState === "synced", null, { timeout: 45000 }).catch(() => {});
   await page.screenshot({ path: path.join(mappa, "bord.png") });
   const e = await stada(); console.log(SKRIFA ? "VISTAÐ" : "ÞURRKEYRSLA", JSON.stringify(e), "villur", villur.length); console.log([...log].join("\n"));
-  if (nytt) console.log(`${BASE}/kjarni/turbopaint?bord=${nytt}&ham=husgerd`);
+  if (nytt) console.log(`${BASE}/kjarni/turbopaint?bord=${nytt}&ham=husgerd${L.innretta ? "&syn=mynd" : ""}`);
   await b.close(); if (villur.length || e.sky !== "synced") process.exit(1);
 })().catch((e) => { console.error(e.message); process.exit(1); });

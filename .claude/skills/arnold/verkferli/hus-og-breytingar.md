@@ -174,4 +174,5 @@ Lestu **byggingarlýsinguna** áður en þú skrifar „óvitað“: þar stendu
 
 ## Næsta skref: raunsæ mynd
 
-Vilji Agnar sýna hvernig húsið gæti litið út fullbúið: `raunsaeismynd.md`. Hún les sömu rúmfræði.
+Vilji Agnar sýna hvernig húsið gæti litið út fullbúið: `mynd-i-turbopaint.md`. „Raða upp verkstæði“ innréttar sama borð og `&syn=mynd` opnar
+myndina beint í símanum. Þurfi meiri gæði eða sérsmíði tekur `raunsaeismynd.md` við með sömu rúmfræði.
