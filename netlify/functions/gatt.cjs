@@ -197,7 +197,11 @@ exports.handler = async (event) => {
   // Auðkenning: annaðhvort innskráð session, EÐA opinn aðgangur um slug.
   // Opna leiðin þjónar AÐEINS þegar félagið er virkt OG ekkert lykilorð sett —
   // annars 401. (Krefst ekki JWT; þess vegna dbReady, ekki envReady.)
-  const session = P.getSession(event);
+  let session = P.getSession(event);
+  if (session?.auth_provider === 'google') {
+    session = await require('./_gatt-google.cjs').refresh(session, require('./_gatt-google-store.cjs'));
+    if (!session) return P.json(401, {error:'Innskráning er útrunnin eða aðgangur hefur breyst.'});
+  }
   let baseId, openMode = false, openAcct = null;
   if (session) {
     baseId = session.base_id;

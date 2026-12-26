@@ -471,7 +471,40 @@
   }
 
   /* ── LOGIN ── */
+  /* Google login is shown only with a dedicated, enabled provider. A named user links once
+     using the existing password sign-in, then can use Google without giving it another password. */
+  let googleButtonsStarted=false;
+  function addGoogleButtons() {
+    if(googleButtonsStarted)return;googleButtonsStarted=true;
+    fetch('/api/gatt-google?action=config',{credentials:'same-origin',cache:'no-store'})
+      .then(r=>r.ok?r.json():null).then(j=>{
+        if(!j||!j.enabled)return;
+        const form=$('#loginForm'), box=document.createElement('div');
+        box.style.cssText='display:grid;gap:9px;margin:16px 0 4px;';
+        const sign=document.createElement('a');sign.textContent='Skrá inn með Google';
+        sign.href='/api/gatt-google?action=start'+(SLUG?'&c='+encodeURIComponent(SLUG):'');
+        sign.className='gbtn';sign.style.cssText='display:block;text-align:center;text-decoration:none;padding:12px;background:#fff;color:#1a1d24;border:1px solid #aeb4bc;border-radius:8px;font-weight:650';
+        const link=document.createElement('button');link.type='button';link.textContent='Tengja Google í fyrsta sinn';link.className='gbtn';link.style.cssText='width:100%;padding:9px';
+        const hint=document.createElement('div');hint.className='lhelp';hint.textContent='Sláðu fyrst inn netfang og lykilorð persónulega gáttarnotandans til að tengja Google.';
+        link.addEventListener('click',async()=>{
+          const email=$('#email').value,password=$('#password').value,err=$('#lerr');err.textContent='';
+          if(!email||!password){err.textContent='Sláðu inn núverandi netfang og lykilorð fyrst.';return}
+          link.disabled=true;
+          try{
+            const r=await fetch('/api/gatt-login',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password,slug:SLUG})});
+            if(!r.ok)throw Error('Núverandi innskráning tókst ekki.');
+            const g=await fetch('/api/gatt-google',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'link',password,slug:SLUG})});
+            const data=await g.json();if(!g.ok||typeof data.url!=='string')throw Error(data.error||'Tenging tókst ekki.');
+            const u=new URL(data.url);if(u.origin!=='https://accounts.google.com')throw Error('Ógild innskráningarslóð.');
+            location.assign(u.href);
+          }catch(e){err.textContent=e.message;link.disabled=false}
+        });
+        box.append(sign,link,hint);form.append(box);
+      }).catch(()=>{});
+  }
   function showLogin(msg) {
+    addGoogleButtons();
+    if(!msg && new URLSearchParams(location.search).has('google_error')) msg='Google-innskráning tókst ekki. Notaðu núverandi innskráningu eða tengdu Google við persónulega notandann.';
     hledurFela();
     $('#portal').classList.add('hidden');
     $('#notready').classList.add('hidden');
