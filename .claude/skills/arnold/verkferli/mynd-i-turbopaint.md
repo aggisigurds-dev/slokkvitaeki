@@ -57,10 +57,27 @@ Reglurnar koma úr uppstillingunni sem reyndist best (`raunsaeismynd.md`) og eru
 3. Lestu mál, hæðir og brunaveggi eftir `hus-og-breytingar.md`. Eigi aðeins að sýna útlit duga útveggir, hæðir og hurðir.
 4. Einfalt hús: farðu leiðsögnina í vafranum. Flóknara hús: verklýsing í metrum og `scripts/hus-og-breytingar/setja-bord.cjs` með `innretta: true` og `utlit`. Þurrkeyrsla fyrst, svo `skrifa`. Hún býr alltaf til **nýtt** borð.
 5. Berðu saman `id` og `updated_at` allra borða fyrir og eftir.
+   Þurrkeyrslan skilar sjónarhornunum fjórum sem myndum (`syn-*.png`) í möppu verklýsingarinnar. Skoðaðu þær **áður** en þú skrifar.
 6. Opnaðu `&syn=mynd` í hreinum vafra með öll skrif stöðvuð og skoðaðu öll fjögur sjónarhornin áður en hlekkurinn fer til Agnars.
 7. Teiknaðu í Blender ef myndin á að fara til viðskiptavinar.
 
 Myndir og borð viðskiptavina fara aldrei í repóin. Þau eru opinber.
+
+### Það sem fyrsta húsið utan Skútuvogs kenndi (26.12.2026)
+
+- **Leitaðu að nýjasta samþykkta setti áður en þú notar blaðið sem er á borðinu.** Borðið var með blað frá 2023, en nýtt sett hafði verið
+  samþykkt mánuði fyrr: úðaklefinn hafði færst, svalir farið og m² talan breyst. Skjalasafn Reykjavíkur: `?q=<landnúmer>` með hausnum
+  `Accept: application/vnd.fotoware.assetlist+json`. PDF-ið sjálft fæst með `fetch-plan?prefer=original`; án þess kemur aðeins forsíðan.
+- **Kvarði af vigurblaði er reiknaður, ekki mældur með línu:** 1:100 er 28,35 PDF-punktar á metra. Staðfestu með skráðri lengd og breidd hússins.
+- **Leggðu málkeðjuna saman** áður en þú setur hurðirnar. Hún á að skila lengd hússins.
+- **Hæð yfir hurðunum ræður lyftunum.** Séu 3,70 m undir 2. hæð koma skæralyftur; bílalyfta þarf 4,1 m. Teiknaðu 2. hæðina með `s.haed`.
+- **Uppröðunin sér ekki veggi innan rýmisins,** aðeins útlínu þess. Láttu útlínuna fylgja brunaveggjunum og settu inn allar gönguhurðir í þeim,
+  líka þær sem liggja í starfsmannarými, annars lendir kaffistofa eða rekki fyrir þeim.
+- **Raunveruleg afgreiðsla og kaffistofa ráða.** `laga` í verklýsingunni setur afgreiðsluna í rétt mál og tekur út kaffistofu sem er þegar annars staðar.
+- **Verkfærið reiknar brunakröfur án úðakerfis** og stingur því upp á EI 90. Sé brunahönnun samþykkt með úðakerfi: hafðu `nu` og `verdur` eins
+  og settu stutta skýringu á borðið. Aldrei leggja til breytingu á samþykktu húsi út frá þeirri tölu.
+- **Nafn og litur:** nafnið orðrétt af samþykktu útliti, liturinn af vef fyrirtækisins. Ekki nota merkið sjálft. Á háum vegg fer nafnið yfir innganginn.
+- **Það sem vantar á myndina:** gluggar á 2. hæð og eigin innréttingar fyrirtækisins. Segðu það í svarinu.
 
 ## Sama borð í ljósmyndagæðum
 

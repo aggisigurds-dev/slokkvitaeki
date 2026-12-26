@@ -4,6 +4,8 @@
  *
  * `innretta: true` í lýsingunni ýtir á „Raða upp verkstæði" áður en vistað er og `utlit: { skilti, undirskilti, litur, klaedning }`
  * setur nafn og lit á húsið, svo hlekkurinn opni raunsæja mynd (`&syn=mynd`). Sjá verkferli/mynd-i-turbopaint.md.
+ * `laga: (hlutir, { X, Y, ppm }) => hlutir` lagar uppstillinguna að húsinu eins og það er (t.d. raunveruleg afgreiðsla) áður en
+ * vistað er. Sjónarhornin fjögur fara sem myndir í möppuna, líka í þurrkeyrslu: skoðaðu þau áður en þú skrifar.
  *
  * Án orðsins „skrifa" er þetta þurrkeyrsla: allt teiknast, myndir fara í möppu verklýsingarinnar, ekkert vistast.
  * Vörnin: aðeins ein röð fer í gegn, á auðkenni sem appið bjó til í þessari keyrslu og er EKKI til í grunninum, ásamt
@@ -16,7 +18,7 @@ if (!LYSING) { console.error("vantar verklýsingu, sjá daemi.cjs"); process.exi
 const skra = path.resolve(LYSING), mappa = path.dirname(skra), L = require(skra), SKRIFA = HAMUR === "skrifa", PPM = 18;
 
 (async () => {
-  const b = await chromium.launch(), ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
+  const b = await chromium.launch({ args: ["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist"] }), ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
   const log = new Set(), villur = []; let nytt = null;
   const tomt = (route) => route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
   await ctx.route("**/*", async (route) => {
@@ -71,9 +73,24 @@ const skra = path.resolve(LYSING), mappa = path.dirname(skra), L = require(skra)
     await page.locator("[data-innretting-rada]:visible").first().click(); await page.waitForTimeout(800);
     console.log("innréttað", await page.evaluate(() => { const t = {}; for (const o of window.__tpStore.getState().objects) if (o.husgerd?.gerd === "hlutur" || o.husgerd?.gerd === "herbergi") { const k = o.husgerd.tegund ?? o.husgerd.hlutverk; t[k] = (t[k] || 0) + 1; } return JSON.stringify(t); }));
   }
+  if (L.laga) {
+    const x0 = (L.nullpunktur.x / L.pxPrMetra.x) * PPM, y0 = (L.nullpunktur.y / L.pxPrMetra.y) * PPM;
+    const ny = L.laga(await page.evaluate(() => window.__tpStore.getState().objects), { X: (x) => x0 + x * PPM, Y: (d) => y0 - d * PPM, ppm: PPM });
+    await page.evaluate((objects) => window.__tpStore.setState({ objects }), ny);
+  }
   await page.waitForTimeout(6000);
   await page.waitForFunction(() => window.__tpStore.getState().syncState === "synced", null, { timeout: 45000 }).catch(() => {});
   await page.screenshot({ path: path.join(mappa, "bord.png") });
+  if (L.innretta) {
+    await page.locator("[data-raunmynd-opna]:visible").first().click();
+    await page.waitForFunction(() => window.__tpRaunmynd && document.querySelector("[data-raunmynd]"), null, { timeout: 40000 });
+    for (const h of ["yfirlit", "framhlid", "salur", "afgreidsla"]) {
+      const t = page.locator(`[data-raunmynd-horn="${h}"]`); if (!(await t.count())) { console.log("vantar sjónarhorn", h); continue; }
+      await t.click(); await page.waitForTimeout(400);
+      await page.waitForFunction(() => window.__tpRaunmynd.stada().syni >= 40, null, { timeout: 40000 }).catch(() => console.log("hægt", h));
+      await page.screenshot({ path: path.join(mappa, `syn-${h}.png`) });
+    }
+  }
   const e = await stada(); console.log(SKRIFA ? "VISTAÐ" : "ÞURRKEYRSLA", JSON.stringify(e), "villur", villur.length); console.log([...log].join("\n"));
   if (nytt) console.log(`${BASE}/kjarni/turbopaint?bord=${nytt}&ham=husgerd${L.innretta ? "&syn=mynd" : ""}`);
   await b.close(); if (villur.length || e.sky !== "synced") process.exit(1);
