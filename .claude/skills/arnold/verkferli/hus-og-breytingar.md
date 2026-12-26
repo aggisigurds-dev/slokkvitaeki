@@ -176,3 +176,16 @@ Lestu **byggingarlýsinguna** áður en þú skrifar „óvitað“: þar stendu
 
 Vilji Agnar sýna hvernig húsið gæti litið út fullbúið: `mynd-i-turbopaint.md`. „Raða upp verkstæði“ innréttar sama borð og `&syn=mynd` opnar
 myndina beint í símanum. Þurfi meiri gæði eða sérsmíði tekur `raunsaeismynd.md` við með sömu rúmfræði.
+
+## Næsta skref: hvað kostar þetta og hvað þarf að kaupa?
+
+Það er verk **Johnny** 🪓 (`kjarni/.claude/agents/johnny.md`, skill `apex-constructions`), ekki þitt. Kerfið er
+`/kjarni/apex-constructions` í Kjarna og les magnið beint af borðinu þínu: hnappurinn „Kostnaður og efnislisti“ er í hamnum.
+Til að talan verði rétt þarf borðið þetta:
+- **Kvarði** staðfestur á blaðinu og hver veggur merktur **nýr** eða **eldri**, með flokki í dag og eftir breytingu. Nýr veggur er
+  reiknaður frá grunni, eldri veggur aðeins með aukaplötu á báðar hliðar.
+- **Hæðir** settar (við vegg og í mæni). Þær ráða m² veggjanna.
+- **Afgreiðsla, kaffistofa og milliloft** teiknuð sem fletir. Veggir, loft, gólf og gler þeirra eru reiknuð út frá þeim.
+- **Ný op** merkt ný, og hurðir með breidd og hæð.
+Breytist borðið: „Uppfæra úr teikningu“ sýnir muninn fyrst og snertir aldrei tölu sem Agnar sló inn. Þitt er áfram að segja hvaða
+uppbygging stenst; „óstaðfest“ í áætluninni hverfur þegar brunahönnuður eða vottun segir til.
