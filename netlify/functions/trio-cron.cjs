@@ -21,12 +21,16 @@
 //
 // Aðeins keyrt á PRODUCTION — áætlanir keyra ekki á deploy-previews.
 
+const { skra } = require('./_keyrsluskra.cjs');
+const HUB = require('./hub-adgangar.cjs');   // innri tóki (x-sl-toki): áætlun á enga köku. Án hans svaraði /api/trio 401 frá 22.11 til 24.12.2026
+
 exports.handler = async () => {
+  const started_at = new Date().toISOString();
   const base = (process.env.URL || process.env.DEPLOY_PRIME_URL || 'https://slokkvitaeki.netlify.app').replace(/\/+$/, '');
   try {
     const t0 = Date.now();
     const r = await fetch(base + '/api/trio?skra=1', {
-      headers: { accept: 'application/json', 'x-eldklar-key': process.env.EDGE_SHARED_KEY || '' },
+      headers: { accept: 'application/json', 'x-eldklar-key': process.env.EDGE_SHARED_KEY || '', ...(await HUB.innriHausar()) },
     });
     const d = await r.json().catch(() => null);
 
@@ -35,6 +39,7 @@ exports.handler = async () => {
       // sjáist í loggi Netlify frekar en að þegja og skilja eftir gamla tölu.
       const skilabod = (d && d.villa) || ('HTTP ' + r.status);
       console.error('[trio-cron] tríó-keyrslan brást:', skilabod);
+      await skra('trio-cron', { status: 'error', detail: String(skilabod), started_at });
       return { statusCode: 500, body: JSON.stringify({ error: skilabod }) };
     }
 
@@ -51,6 +56,7 @@ exports.handler = async () => {
       d.alarm.forEach(a => console.warn('   · ' + (a.nafn || ('fid ' + a.id)) + ' — ' + a.hvad));
     }
 
+    await skra('trio-cron', { started_at, detail: d.profill_vs_skyrsla_sammala + ' af ' + d.profill_vs_skyrsla + ' staðfest, ' + d.vikja + ' víkja, ' + (d.alarm || []).length + ' rofnuðu' });
     return {
       statusCode: 200,
       body: JSON.stringify({
@@ -65,6 +71,7 @@ exports.handler = async () => {
     };
   } catch (e) {
     console.error('[trio-cron] error', e);
+    await skra('trio-cron', { status: 'error', detail: String((e && e.message) || e), started_at });
     return { statusCode: 500, body: JSON.stringify({ error: String((e && e.message) || e) }) };
   }
 };

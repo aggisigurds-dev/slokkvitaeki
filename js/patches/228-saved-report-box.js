@@ -59,7 +59,12 @@
     if (!t || typeof t!=='object') return false;
     if (t._locked===true || (t._invoice && typeof t._invoice==='object')) return true;
     if (!('_invoice' in t)) {
-      try { return !!(window.VisitYearLock && VisitYearLock.isComplete && VisitYearLock.isComplete(coId, new Date().getFullYear())); } catch(_){}
+      // Miðað við árið sem ferðin var síðast vistuð á (eða síðara ár), ekki árið í dag: annars kviknuðu kláraðar ferðir
+      // síðasta árs aftur sem „Óklárað úttekt vistuð" 1. janúar (mælt 24.12.2026 með klukku á 2027: 27 → 144).
+      try {
+        var nu=Ar.nu(), y=+t._ts ? new Date(+t._ts).getUTCFullYear() : nu;
+        if (window.VisitYearLock && VisitYearLock.isComplete) for (y=Math.min(y,nu); y<=nu; y++) if (VisitYearLock.isComplete(coId, y)) return true;
+      } catch(_){}
     }
     return false;
   }

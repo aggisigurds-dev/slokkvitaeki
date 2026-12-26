@@ -12,7 +12,8 @@ Reglugerð 1068/2011, 8. gr.: skylt slökkvitæki skal yfirfara a.m.k. árlega o
 ### 2. Þjónustusamningar sem endurnýjast sjálfir
 Boðnir í hverri heimsókn, verð vísitölutengt. Viðmið söluaðila: þeir bestu fá ~29 % tekna úr
 viðhaldssamningum á móti ~18 % að meðaltali.
-**Eigandi:** sala-reikningar · **Fyrsta skref:** sniðmát samnings, sjálfvirk endurnýjun í kóða.
+**Eigandi:** sala-reikningar · **Fyrsta skref:** sjálfvirk endurnýjun í kóða; sniðmátið er til síðan
+04.12.2026 (patch 550). (leiðrétt 24.12.2026: hér stóð „sniðmát samnings, sjálfvirk endurnýjun í kóða“)
 
 ### 3. Svæðaskipting ferða
 Úttekt hefur glugga: hópa staði eftir póstnúmeri í vikusvæði, mæla úttektir á skoðunarmann á dag.
@@ -21,7 +22,8 @@ viðhaldssamningum á móti ~18 % að meðaltali.
 ### 4. Verðrýni og viðgerðir
 1 % verðhækkun ≈ 8 % meiri rekstrarhagnaður (McKinsey, „The power of pricing").
 Krefst kostnaðarverðs fyrst.
-**Eigandi:** Black Widow (keppinautar) + bokari (kostnaðarverð) · **Fyrsta skref:** kostnaðarverð á 10 helstu vörur.
+**Eigandi:** Black Widow (keppinautar) + bokari (kostnaðarverð) · **Fyrsta skref:** kostnaðarverð á þær 39 virku
+vörur sem vantar það enn; 103 af 142 eru komnar (mælt 24.12.2026). (leiðrétt 24.12.2026: hér stóð „kostnaðarverð á 10 helstu vörur“)
 
 ### 5. Leyfisskyld þjónusta í næsta húsi
 „Eigið eldvarnaeftirlit" (rg. 723/2017) og þjónusta við brunaviðvörunar-/úðakerfi
@@ -47,9 +49,11 @@ Verktakar ~88 daga að innheimta, þeir bestu ~40. Óundirrituð aukaverk eru me
 
 ### 9. Tilboð í brunavarnir (Expendables)
 Stofnað 20.11.2026 — Arnold og fjögur sérfræðiteymi gera tilboð í brunakerfi, sprinkler og
-slökkvikerfi. 697 kúnnar skráðir í `v_stadur_kerfi` — tækifæri a (skylt + vantar) og
-b (keppinautur) eru beinar tekjur.
-**Eigandi:** Arnold (Expendables) · **Fyrsta skref:** fylla verðlista (502) — krefst Agnars.
+slökkvikerfi. 747 raðir eru skráðar á þessi þrjú kerfi í `v_stadur_kerfi`, 41 þeirra staðfest (mælt 24.12.2026). Tækifæri a
+(skylt + vantar) er 0 og b (keppinautur) 4; 708 eru í flokki c (óvitað), svo fyrsta salan er að spyrja kúnnann. (leiðrétt 24.12.2026: hér stóð
+„697 kúnnar skráðir“ og „tækifæri a og b eru beinar tekjur“)
+**Eigandi:** Arnold (Expendables) · **Fyrsta skref:** raunverð á sprinkler og slökkvikerfi — krefst Agnars (brunakerfislistinn er tilbúinn;
+leiðrétt 24.12.2026: hér stóð „fylla verðlista (502)“).
 
 ### 10. Fjölkerfatilboð á stóra staði
 Hótel, verslanir, stofnanir sem þurfa bæði sprinkler + neyðarljós + brunaviðvörun + reyklosun.

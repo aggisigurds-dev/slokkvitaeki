@@ -8,7 +8,7 @@ Unnið 08.10.2026. **Allar tilvitnanir eru úr frumtexta sem var sóttur og lesi
 
 ## ⚠ Greinanúmer — leiðrétting á eldri vísunum
 
-Í útgáfunni sem nú gildir (1. maí 2026) er röð greina í 9.4. kafla þessi — **vísanir í SKILL.md og `krofur.ts` (handslökkvitæki „9.4.5“, slöngukefli „9.4.6“) eru einni grein of hátt**:
+Í útgáfunni sem nú gildir (1. maí 2026) er röð greina í 9.4. kafla þessi — **eldri vísanir (handslökkvitæki „9.4.5“, slöngukefli „9.4.6“) voru einni grein of hátt**; `bunadur.md` og `krofur.ts` bera nú rétt númer (staðfest 24.12.2026):
 
 | Grein | Efni |
 |---|---|

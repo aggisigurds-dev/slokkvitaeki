@@ -157,7 +157,7 @@ og SKRIFIÐ. Mældu bæði. `updated_at` segir hvort nokkuð gerðist yfirleitt.
 ## Vinnulag
 
 - **Prófaðu í gegnum viðmótið**, ekki með API-kalli. Raunverulegur smellur, lesið
-  það sem sést (`feedback_profa_i_gegnum_vidmotid`).
+  það sem sést. (leiðrétt 24.12.2026: hér stóð vísir á minnisskrá sem finnst ekki)
 - **Hreinsaðu eftir þig.** Skrifir þú prófunartexta í raunveruleg gögn skaltu
   skila þeim í fyrra horf og segja frá því.
 - **Vörður fyrir hvern flokk.** `tools/audit-oskodud-skrif.cjs` finnur óskoðuð
@@ -165,4 +165,4 @@ og SKRIFIÐ. Mældu bæði. `updated_at` segir hvort nokkuð gerðist yfirleitt.
   niðurstaða, ekki óþægindi — aldrei hækka grunnlínu til að fá grænt.
 - **Línuskil eru EITT gildi per skrá.** Blandist CRLF og LF saman hætta akkeri
   sem spanna fleiri en eina línu að finnast, þegjandi. Athugaðu áður en þú
-  skiptir út fjöllínu-texta (`feedback_bash_tool_windows`).
+  skiptir út fjöllínu-texta.

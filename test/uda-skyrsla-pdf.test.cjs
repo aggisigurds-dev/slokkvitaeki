@@ -223,6 +223,8 @@ test('6 · portal.js: TYPE_LABEL þekkir vatnsudakerfi → „Úðaslökkvikerfi
   assert.match(ctx.tegundPilla('Brunakerfi'), /class="tb br"/); assert.match(ctx.tegundPilla('Slökkvitæki'), /class="tb sl"/);
   const GI = les('gatt/index.html');
   // 30.11.2026: portal.js fékk nýtt ?v= með stigleiðslunni — krafan er að merkið sé til og dagsett frá 29.11.2026 eða síðar, ekki ein föst dagsetning.
-  const pv = /\/gatt\/portal\.js\?v=(\d{8})/.exec(GI); assert.ok(pv && pv[1] >= '20261129', 'portal.js ber ?v= frá 29.11.2026 eða síðar'); assert.match(GI, /\/gatt\/eignagatt\.js\?v=20261129ud/);
+  const pv = /\/gatt\/portal\.js\?v=(\d{8})/.exec(GI); assert.ok(pv && pv[1] >= '20261129', 'portal.js ber ?v= frá 29.11.2026 eða síðar');
+  // eignagatt.js: sama regla (24.12.2026) — merkið er 20261223c í dag og hækkar við hverja breytingu
+  const ev = /\/gatt\/eignagatt\.js\?v=(\d{8})/.exec(GI); assert.ok(ev && ev[1] >= '20261129', 'eignagatt.js ber ?v= frá 29.11.2026 eða síðar');
   assert.match(les('gatt/eignagatt.js'), /r\.magn \+ ' ' \+ \(r\.eining \|\| 'tæki'\)/);
 });

@@ -441,14 +441,14 @@
     const eldriN = (ok(sl) ? sl.eldri45.n : 0) + (ok(bh) ? bh.eldri45.n : 0);
     const vantar = [!ok(sl) && 'SL', !ok(bh) && 'BH', !ok(os) && 'ósótt', !ok(te) && 'áunnið'].filter(Boolean);
     const w = k => (k / alls * 100).toFixed(1) + '%';
-    return '<div class="yr-k" title="M. vsk, bæði félög. Ósent + ógreitt + ósótt tæki + áunnið í mánuðinum (BH). Ekki leggja saman við virðið — sama féð á leiðinni inn.' + (ok(bh) && bh.staerst ? ' Stærsta krafan: ' + esc(bh.staerst.nr + ' ' + bh.staerst.kunni + ' ' + mkr(bh.staerst.kr) + ' m') + '.' : '') + (ok(sl) && sl.a_bid && sl.a_bid.n ? ' Þar af á bið hjá SL: ' + sl.a_bid.n + ' · ' + mkr(sl.a_bid.kr) + ' m (telst með, eins og á Kröfu yfirliti).' : '') + '">' +
+    return '<div class="yr-k" title="M. vsk, bæði félög. Ósent + ógreitt + ósótt tæki + áunnið í mánuðinum (BH). Ekki leggja saman við virðið — sama féð á leiðinni inn.' + (ok(bh) && bh.staerst ? ' Stærsta krafan: ' + esc(bh.staerst.nr + ' ' + bh.staerst.kunni + ' ' + mkr(bh.staerst.kr) + ' m') + '.' : '') + (ok(sl) && sl.a_bid && sl.a_bid.n ? ' Þar af á bið hjá SL: ' + sl.a_bid.n + ' · ' + mkr(sl.a_bid.kr) + ' m (telst með, eins og á Kröfu yfirliti).' : '') + (ok(sl) && sl.osent_bid && sl.osent_bid.n ? ' Ósent á bið hjá SL: ' + sl.osent_bid.n + ' · ' + isk(sl.osent_bid.kr) + ' kr (telst ekki með).' : '') + '">' +
       '<span class="yr-kl">' + ic('krafa') + 'Á leiðinni inn<em>m. vsk</em></span>' +
       '<span class="yr-row">' + lk('fjarm', mkr(osent + ogr + osk + tek) + '<small>m</small>', 'yr-kn', 'Á leiðinni inn: ' + isk(osent + ogr + osk + tek) + ' kr m. vsk') + (eldri > 0 ? lk('fjarm', mkr(eldri) + ' m &gt;45 d.', 'yr-kp yr-r', eldriN + ' ógreiddar kröfur eldri en 45 daga') : '') + '</span>' +
       '<span class="yr-sb"><i class="yr-s-bl" style="width:' + w(osent) + '"></i><i class="yr-s-rd" style="width:' + w(ogr) + '"></i><i class="yr-s-or" style="width:' + w(osk) + '"></i>' + (tek ? '<i class="yr-s-gy" style="width:' + w(tek) + '"></i>' : '') + '</span>' +
       '<div class="yr-lrs">' +
-        lk('fjarm', led('bl') + 'Ósent<b>' + mkr(osent) + '<small>m</small></b>', 'yr-lr', 'SL ' + (ok(sl) ? sl.osent.n + ' · ' + isk(sl.osent.kr) + ' kr' : 'ómælt') + ' · BH ' + (ok(bh) ? bh.osent.n + ' · ' + isk(bh.osent.kr) + ' kr' : 'ómælt')) +
-        lk('fjarm', led('rd') + 'Ógreitt<b>' + mkr(ogr) + '<small>m</small></b>', 'yr-lr', 'SL ' + (ok(sl) ? sl.ogreitt.n + ' · ' + isk(sl.ogreitt.kr) + ' kr' : 'ómælt') + ' · BH ' + (ok(bh) ? bh.ogreitt.n + ' · ' + isk(bh.ogreitt.kr) + ' kr' : 'ómælt')) +
-        lk('verkst', led('or') + 'Ósótt<b>' + mkr(osk) + '<small>m</small></b>', 'yr-lr', ok(os) ? os.n + ' verkbeiðnir tilbúnar · ' + isk(os.kr) + ' kr' : 'ómælt') +
+        lk('fjarm', led('bl') + 'Ósent<b>' + (ok(sl) || ok(bh) ? mkr(osent) + '<small>m</small>' : '<small>ómælt</small>') + '</b>', 'yr-lr', 'SL ' + (ok(sl) ? sl.osent.n + ' · ' + isk(sl.osent.kr) + ' kr' : 'ómælt') + ' · BH ' + (ok(bh) ? bh.osent.n + ' · ' + isk(bh.osent.kr) + ' kr' : 'ómælt')) +
+        lk('fjarm', led('rd') + 'Ógreitt<b>' + (ok(sl) || ok(bh) ? mkr(ogr) + '<small>m</small>' : '<small>ómælt</small>') + '</b>', 'yr-lr', 'SL ' + (ok(sl) ? sl.ogreitt.n + ' · ' + isk(sl.ogreitt.kr) + ' kr' : 'ómælt') + ' · BH ' + (ok(bh) ? bh.ogreitt.n + ' · ' + isk(bh.ogreitt.kr) + ' kr' : 'ómælt')) +
+        lk('verkst', led('or') + 'Ósótt<b>' + (ok(os) ? mkr(osk) + '<small>m</small>' : '<small>ómælt</small>') + '</b>', 'yr-lr', ok(os) ? os.n + ' verkbeiðnir tilbúnar · ' + isk(os.kr) + ' kr' : 'ómælt') +
         lk('kBh', led(teGamalt || !ok(te) ? 'or' : 'gy') + 'Áunnið' + (teGamalt ? ' <small class="yr-e">(' + esc(dd(te.uppfaert)) + ')</small>' : '') +
           '<b>' + (ok(te) ? mkr(tek) + '<small>m</small>' : '<small>ómælt</small>') + '</b>', 'yr-lr', teTitill) +
       '</div>' +
@@ -831,7 +831,7 @@
             (r.dagar == null ? '' : r.dagar < 0 ? 'eftir ' + esc(-r.dagar) + ' d.' : esc(r.dagar) + ' d.') + '</td><td class="yrm-kr">' + isk(r.kr) + '</td></tr>').join('') +
         '</tbody></table></div>';
     };
-    const ogr = x.ogreitt.reikn, osn = x.osent.reikn, bid = x.a_bid && x.a_bid.reikn;
+    const ogr = x.ogreitt.reikn, osn = x.osent.reikn, bid = x.osent_bid && x.osent_bid.reikn;   // ósent sem er á bið: sýnt, ekki talið (25.12.2026)
     const tomt = Array.isArray(ogr) && Array.isArray(osn) && !ogr.length && !osn.length;
     // BH: „Tími eftir" (CG-03) í samtölunni og sem sérkafli — sundurliðunin sjálf er á Kröfu yfirliti (reiknuð þar í vafranum)
     const te = felag === 'bh' && D.krofur && D.krofur.timi_eftir, tek = ok(te) ? te.kr : 0;
@@ -839,7 +839,8 @@
       ? '<div class="yrm-sec"><div class="yrm-sh">' + led('gy') + 'Áunnið í mánuðinum<b>' + isk(tek) + ' kr</b></div><table class="yrm-t"><tbody><tr><td class="yrm-ku">' +
         'Vinna líðandi mánaðar, unnin en ekki send í bókun né komin í Payday (drög líðandi mánaðar + óinnheimtir Tímavera-tímar × taxti + Landspítala-viðbót). Sundurliðun: <a href="https://brunaholf.netlify.app/#krofuyfirlit" target="_blank" rel="noopener" style="color:#ffb37a">Kröfu yfirlit →</a>' +
         '</td><td class="yrm-dg">' + esc(dd(te.uppfaert)) + ' ' + esc(klukka(te.uppfaert)) + '</td></tr></tbody></table></div>'
-      : '<div class="yrm-sec"><div class="yrm-sh">' + led('or') + 'Áunnið í mánuðinum<b>ómælt</b></div></div>';
+      : '<div class="yrm-sec"><div class="yrm-sh">' + led('or') + 'Áunnið í mánuðinum<b>ómælt</b></div>' + (te.omaelt ? '<table class="yrm-t"><tbody><tr><td class="yrm-ku">' + esc(te.omaelt) +
+        ' <a href="https://brunaholf.netlify.app/#krofuyfirlit" target="_blank" rel="noopener" style="color:#ffb37a">Kröfu yfirlit</a></td></tr></tbody></table>' : '') + '</div>';
     const back = document.createElement('div');
     back.className = 'yrm-back';
     back.innerHTML = '<div class="yrm-box" role="dialog" aria-modal="true" aria-label="' + esc('Kröfur ' + heiti) + '">' +
@@ -849,10 +850,10 @@
         '<span>' + led('bl') + 'Ósent <b>' + isk(x.osent.kr) + ' kr</b><span class="yrm-sn">' + isk(x.osent.n) + '</span></span>' +
         (ok(te) ? '<span>' + led('gy') + 'Áunnið <b>' + isk(tek) + ' kr</b></span>' : '') + '</div>' +
       '<div class="yrm-scr">' + (tomt ? '<div class="yrm-tomt">Engar ógreiddar eða ósendar kröfur.</div>' : hluti(ogr, 'Ógreitt', 'rd', false, x.ogreitt.kr) + hluti(osn, 'Ósent', 'bl', false, x.osent.kr)) + teKafli +
-        (Array.isArray(bid) && bid.length ? hluti(bid, 'Á bið — ekki í samtölunni', 'gy', true) : '') + '</div>' +
+        (Array.isArray(bid) && bid.length ? hluti(bid, 'Ósent á bið, ekki í samtölunni', 'gy', true) : '') + '</div>' +
       '<div class="yrm-foot">Sömu raðir og röndin leggur saman — ' + (felag === 'bh'
         ? 'Kröfu yfirlit Brunahólfs (faldar og kláraðar kröfur ekki með; ósent = drög sem eru ekki send í bókun). Samtalan = „Samtals í pípunni" á Kröfu yfirliti.'
-        : 'Kröfu yfirlit Slökkvitækja (ógreitt = í Payday og ekki greitt; ósent = ekkert sendimerki; „á bið" er merkt og telst með). Samtalan = „Heildarkröfur í sýn".') + ' Dagar = aldur kröfunnar; rautt = eldri en 45 daga.</div>' +
+        : 'Kröfu yfirlit Slökkvitækja (ógreitt = í Payday og ekki greitt; ósent = má senda en er ósent; ósent á bið telst ekki með). Samtalan = „Heildarkröfur í sýn".') + ' Dagar = aldur kröfunnar; rautt = eldri en 45 daga.</div>' +
     '</div>';
     const lyk = e => { if (e.key === 'Escape') loka(); };
     const loka = () => { back.remove(); document.removeEventListener('keydown', lyk); };

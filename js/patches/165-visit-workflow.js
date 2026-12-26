@@ -73,6 +73,25 @@
     try { localStorage.setItem(CHOICE_KEY + coId, JSON.stringify(st || {})); }
     catch (_) {}
   }
+  // 24.12.2026: opnun prófíls skrifaði sjálfgefna undirritandann í ferðina, líka á heimsókn sem var þegar rukkuð, og 227
+  // sendi alla ferðina í skýið. Nú SÉST nafnið í valinu en vistast fyrst þegar notandi velur það, vistar eða klárar.
+  // Vistað nafn ræður alltaf. „— velja —" er skýrt val um ekkert nafn og stöðvar frágang áfram.
+  const undirritunCanon = (n) => ((window.UttektUndirritun && UttektUndirritun.canon) || ((x) => (x === 'Bjarndís' ? 'Bjarndís Helenudóttir' : x)))(String(n || '').trim());
+  const undirritendur = () => (window.UttektUndirritun && UttektUndirritun.listi) || ['Agnar Sigurðsson', 'Bjarndís Helenudóttir', 'Brynjar'];
+  function syndUndirritun(coId) {
+    const geymt = undirritunCanon((loadTrip(coId) || {}).undirritun);
+    if (geymt) return geymt;
+    const sel = document.getElementById('_vw-undirritun');
+    return (sel && sel.dataset.undirCo === String(coId)) ? String(sel.value || '').trim() : '';
+  }
+  function vistaSyndaUndirritun(coId) {
+    const st = loadTrip(coId) || {}, nafn = syndUndirritun(coId);
+    if (nafn && nafn !== st.undirritun) { st.undirritun = nafn; saveTrip(coId, st); }
+    return nafn;
+  }
+  // Talan sem kostnaðartaflan (129) SÝNIR núna. Rukkuð heimsókn (_invoice) heldur sinni vistuðu tölu, svo ný rukkun á henni
+  // þarf að bera sig saman við skjáinn en ekki við gamla reikninginn.
+  const syndTala = (coId) => { const s = window.CtcSyndTala; return (s && s.coId === String(coId)) ? s.computed : null; };
   // 2026-07-29 (Agnar: „finnst ársskoðunar svæðið mjög óöruggt"): frágangur
   // heimsóknar hreinsaði ALLT trip-state-ið — líka reitina sem starfsmaðurinn
   // hafði slegið inn (Skoðunaraðili, Framkvæmd, Dags., athugasemdir, texti á
@@ -275,8 +294,7 @@
         : Math.max(0, Math.min(100, Number(trip.discount_pct) || 0)),
       // Samtalan sem taflan SÝNDI notandanum (129 vistar computed.total á
       // hverjum render) — varðan í forskoðuninni ber reikninginn saman við hana.
-      table_total: (trip.computed && isFinite(+trip.computed.total))
-        ? Math.round(+trip.computed.total) : null
+      table_total: ((c) => (c && isFinite(+c.total)) ? Math.round(+c.total) : null)((trip._invoice && syndTala(coId)) || trip.computed || syndTala(coId))
     };
   }
 
@@ -476,7 +494,7 @@
     // þá eru skýrslurnar ógildar"): vörn í viðbót við sjálfgefna valið — hafi
     // notandinn samt valið „— velja —" (hreinsar trip.undirritun í null) er
     // heimsókn stöðvuð hér, ekki kláruð með ógildri skýrslu.
-    if (!String(loadTrip(coId).undirritun || '').trim()) {
+    if (!vistaSyndaUndirritun(coId)) {
       alert('Veldu hver undirritar f.h. Slökkvitækis (efst hægra megin) áður en heimsókn er kláruð — annars verður skýrslan ógild.');
       return;
     }
@@ -704,7 +722,8 @@
     try {
       const vid = (window.CompanyAttachments && CompanyAttachments.list ? CompanyAttachments.list(coId) : []) || [];
       if (vid.some((a) => a && a.kind === 'skyrsla' && !a.leyst_af && !annadKerfi(a) && String(a.year) === String(ar))) return true;
-      const r = await window.DB.sb.from('customer_documents').select('id').eq('fyrirtaeki_id', coId).eq('doc_type', 'uttektarskyrsla').eq('year', +ar).limit(1);
+      // Röð merkt tvítak er ekki skýrsla þessa staðar og árs (sama sía og vistunin í 168, 24.12.2026).
+      const r = await window.DB.sb.from('customer_documents').select('id').eq('fyrirtaeki_id', coId).eq('doc_type', 'uttektarskyrsla').eq('year', +ar).or('is_duplicate.is.null,is_duplicate.eq.false').limit(1);
       if (!r || r.error) return null;   // óvíst → ekki búin til (tvítekning)
       return !!(r.data || []).length;
     } catch (_) { return null; }
@@ -742,20 +761,26 @@
     //    var ýtt tvisvar (aðskildar forskoðanir, mínútum í sundur) og EKKERT stöðvaði
     //    annan reikning. Ef reikningur úr úttektarflæði (source=uttekt, final) er ÞEGAR
     //    til fyrir sama fyrirtæki SAMA DAG → spyrja áður en annar er búinn til.
-    //    Fellur leitin (t.d. nettengingarvilla) → höldum áfram (ALLTAF LEYFA VISTUN).
+    //    Fellur leitin (t.d. nettengingarvilla) → SPURT, aldrei stöðvað (ALLTAF LEYFA VISTUN). 24.12.2026: áður hélt
+    //    brostin leit þegjandi áfram eins og enginn reikningur væri til (supabase-js kastar ekki — villan er í dup.error).
     try {
       const _t2 = new Date(today + 'T00:00:00Z'); _t2.setUTCDate(_t2.getUTCDate() + 1);
       const _tomo = _t2.toISOString().slice(0, 10);
       const dup = await sb.from('solur').select('num')
         .eq('customer_nafn', coNafn).eq('source', 'uttekt').eq('status', 'final')
         .gte('created_at', today + 'T00:00:00').lt('created_at', _tomo + 'T00:00:00');
+      if (dup.error) throw dup.error;
       const existing = (dup.data || []).map(s => s.num).filter(Boolean);
       if (existing.length && !confirm(
         '⚠️ Reikningur úr úttekt er ÞEGAR til fyrir „' + coNafn + '" í dag:\n' +
         existing.join(', ') + '\n\nBúa til ANNAN reikning samt?\n(Ýttu á „Hætta við" til að sleppa — kemur í veg fyrir tvítekningu.)')) {
         return;   // notandinn hætti við — engin tvítekning, ferðin helst óbreytt
       }
-    } catch (_) { /* ALLTAF LEYFA VISTUN */ }
+    } catch (e) {
+      try { window.logProblem && window.logProblem('uttekt_tvitokuleit_brast', 'co ' + coId + ': ' + String((e && e.message) || e).slice(0, 120)); } catch (_) {}
+      if (!confirm('⚠️ Gat ekki athugað hvort reikningur dagsins er til fyrir „' + coNafn + '". Halda áfram?\n\n' +
+        '(„Í lagi" vistar heimsóknina og býr til reikning. „Hætta við" breytir engu — þú getur þá athugað reikninginn fyrst.)')) return;
+    }
 
     // 1. Bump last_insp + next_insp on all serviced units.
     // Valinn mánuður getur verið liðinn: tæki sem ber þegar NÝRRI skoðun (annan dag en í dag) heldur henni.
@@ -777,11 +802,14 @@
     // customer_base_id (nafna-endurheimtin þar nær kt-inu en aldrei netfanginu).
     // Sama uppfletting og 233-uttekt-pdf-autosave.js notar nú þegar fyrir
     // reikningsins customer_documents-afrit — bara aldrei gerð fyrir solur-röðina.
-    let visitKt = null, visitBaseId = null;
-    try {
-      const cr = await sb.from('fyrirtaeki').select('kennitala,customer_base_id').eq('id', coId).maybeSingle();
-      if (cr.data) { visitKt = cr.data.kennitala || null; visitBaseId = cr.data.customer_base_id || null; }
-    } catch (_) {}
+    // 24.12.2026: bregðist lesturinn er reynt einu sinni aftur; annars vistast salan samt en það er sagt (skref 4c).
+    let visitKt = null, visitBaseId = null, felagOlesid = true;
+    for (let i = 0; i < 2 && felagOlesid; i++) {
+      try {
+        const cr = await sb.from('fyrirtaeki').select('kennitala,customer_base_id').eq('id', coId).maybeSingle();
+        if (!cr.error && cr.data) { felagOlesid = false; visitKt = cr.data.kennitala || null; visitBaseId = cr.data.customer_base_id || null; }
+      } catch (_) {}
+    }
     let saleId = null, saleNum = null;
     try {
       const ins = await sb.from('solur').insert({
@@ -820,11 +848,13 @@
 
     // 2b. Reikningur búinn til → „Reikningur sendur" grænt á ÞjónustuVerkstæði.
     //     Þegar öll 4 þrepin eru græn (skýrsla vistuð fyrst) færist það í „Lokið".
+    //     Árið er lesið Á UNDAN: markInvoice getur lokað opinni úttekt frá fyrra ári, og þá væri svarið orðið nýja árið.
+    const verkAr = (window.ArsWorkflow && ArsWorkflow.verkAr && ArsWorkflow.verkAr(coId)) || new Date().getFullYear();
     if (saleId && window.ArsWorkflow) { try { await ArsWorkflow.markInvoice(coId); } catch (_) {} }
     // 2c. (2026-07-16) Reikningur + skýrsla bæði til → staðan á Fyrirtæki í
     //     þjónustu fer sjálfkrafa úr bláa ✓ í grænt „Skoðað <ár>" (patch 270).
     if (saleId && window.ReportFactsSync && ReportFactsSync.maybeComplete) {
-      try { await ReportFactsSync.maybeComplete(coId, new Date().getFullYear(), { invoice: true }); } catch (_) {}
+      try { await ReportFactsSync.maybeComplete(coId, verkAr, { invoice: true }); } catch (_) {}
     }
 
     // 3. FERÐIN ER KLÁRUÐ — HÚN ER EKKI HREINSUÐ.
@@ -854,6 +884,7 @@
       // Það sem var hunsað sem leif úr fyrri heimsókn má ekki lifna aftur á skýrslunni sem verður til á eftir.
       if (vd && vd.manudurFyrri) _fin.skodun_manudur_at = null;
       if (vd && vd.dagsFyrri) _fin.skodun_dagsetning_at = null;
+      if (syndTala(coId)) _fin.computed = syndTala(coId);   // talan sem stóð í töflunni fylgir reikningnum, líka þegar engu var breytt fyrir „Klára"
       _fin._locked = true;
       _fin._invoice = {
         num: saleNum || null,
@@ -892,6 +923,12 @@
       catch (e) { try { window.logProblem && window.logProblem('uttekt_afrit_brast', 'co ' + coId + ' ' + (saleNum || '') + ': ' + String((e && e.message) || e).slice(0, 120)); } catch (_) {} }
     }
 
+    // 4c. Félagið náðist ekki: salan er vistuð (customer_id fylgir) en ber enga kennitölu. Á eftir prentglugganum, sjá 4b.
+    if (saleId && felagOlesid) {
+      try { window.logProblem && window.logProblem('uttekt_kt_vantar', 'co ' + coId + ' ' + (saleNum || '')); } catch (_) {}
+      alert('⚠️ Reikningur ' + (saleNum || '') + ' vistaðist ÁN KENNITÖLU: ekki náðist að lesa félagið (reynt tvisvar).\n\nOpnaðu reikninginn og settu kennitöluna á hann áður en krafan er send.');
+    }
+
     // 5. Refresh company detail.
     if (window.Companies && typeof Companies.openDetail === 'function') {
       setTimeout(() => Companies.openDetail(coId), 200);
@@ -899,40 +936,35 @@
     return { saleId, saleNum };   // 17.11.2026: kallandinn spyr SkyrslaSolu (516) um skýrslu nýju sölunnar
   }
 
+  // 19.11.2026 (Agnar: „má ekki senda skýrslurnar út án þess að sé merkt við, þá eru skýrslurnar ógildar"): sjálfgefið á
+  // fyrsta nafn listans (Agnar Sigurðsson) svo reiturinn standi aldrei auður óvart. 24.12.2026: aðeins SÝNT, aldrei vistað hér.
+  // Berist vistað nafn úr skýinu eftir að stikan teiknaðist fylgir valið því.
+  function stillaUndirritunarval(sel) {
+    const coId = getCompanyId();
+    if (!sel || !coId) return;
+    const geymt = undirritunCanon((loadTrip(coId) || {}).undirritun);
+    const sama = sel.dataset.undirCo === String(coId);
+    if (sama && (!geymt || document.activeElement === sel)) return;
+    const nafn = geymt || undirritendur()[0] || 'Agnar Sigurðsson';
+    const gildi = Array.from(sel.options).some(o => o.value === nafn) ? nafn : '';
+    if (sel.value !== gildi) sel.value = gildi;
+    sel.dataset.undirCo = String(coId);
+  }
+
   function injectButtons() {
     const section = document.getElementById('_ctc-section');
     if (!section) return;
-    if (section.querySelector('._vw-bar')) return; // already injected
+    if (section.querySelector('._vw-bar')) { stillaUndirritunarval(section.querySelector('#_vw-undirritun')); return; } // already injected
     const bar = document.createElement('div');
     bar.className = '_vw-bar';
     bar.style.cssText = 'display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;justify-content:flex-end';
     // 10.11.2026 (Agnar): hver skrifar undir „Fyrir hönd Slökkvitæki ehf" á skýrslunni. Nafnið skrifað þar til undirskriftarmynd
     // er komin (app_settings.undirskriftir[nafn]); þá kemur myndin sjálfkrafa. Vistast í trip.undirritun (samstillist milli véla).
-    const _coU = getCompanyId();
-    const _listU = (window.UttektUndirritun && UttektUndirritun.listi) || ['Agnar Sigurðsson', 'Bjarndís Helenudóttir', 'Brynjar'];
-    const _canonU = (window.UttektUndirritun && UttektUndirritun.canon) || ((n) => (n === 'Bjarndís' ? 'Bjarndís Helenudóttir' : n));
-    const _tripU0 = _coU ? loadTrip(_coU) : {};
-    let _curU = _canonU((_tripU0.undirritun || '').trim());
-    // 19.11.2026 (Agnar: „má ekki senda skýrslurnar út án þess að sé merkt við,
-    // þá eru skýrslurnar ógildar"): sjálfgefið á fyrsta nafn listans (Agnar
-    // Sigurðsson) um leið og heimsókn hefst, svo reiturinn standi aldrei auður
-    // óvart. Skrifað strax í trip-state (ekki bara birt), svo 168 (skýrslan)
-    // sjái sama gildi þótt notandinn snerti aldrei þetta val.
-    // 24.11.2026: gamla „Bjarndís" → „Bjarndís Helenudóttir" svo valið standi rétt.
-    if (_curU && _curU !== (_tripU0.undirritun || '').trim() && _coU) {
-      _tripU0.undirritun = _curU;
-      saveTrip(_coU, _tripU0);
-    }
-    if (!_curU && _coU) {
-      _curU = _listU[0] || 'Agnar Sigurðsson';
-      _tripU0.undirritun = _curU;
-      saveTrip(_coU, _tripU0);
-    }
     bar.innerHTML =
       '<label style="display:flex;align-items:center;gap:6px;margin-right:auto;font-size:12px;font-weight:700;color:#334155">✍ Undirritar f.h. Slökkvitækis' +
       '<select id="_vw-undirritun" style="padding:8px 10px;border:1px solid #94a3b8;border-radius:8px;font:inherit;font-size:13px;background:#fff;color:#0f172a">' +
       '<option value="">— velja —</option>' +
-      _listU.map(n => '<option value="' + n + '"' + (n === _curU ? ' selected' : '') + '>' + n + '</option>').join('') +
+      undirritendur().map(n => '<option value="' + n + '">' + n + '</option>').join('') +
       '</select></label>' +
       // Blár „Vista / í Vinnslu": setur fyrirtækið í vinnslu → birtist á
       // ÞjónustuVerkstæði (áminning: skýrsla ekki búin) + blátt á Fyrirtæki í
@@ -942,6 +974,7 @@
       '<button id="_vw-finish" type="button" style="padding:10px 18px;background:#166534;color:#fff;border:none;border-radius:8px;cursor:pointer;font:inherit;font-size:14px;font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.15)">' +
       '✓ Klára heimsókn — búa til reikning</button>';
     section.appendChild(bar);
+    stillaUndirritunarval(section.querySelector('#_vw-undirritun'));
     section.querySelector('#_vw-undirritun').addEventListener('change', (ev) => {
       const id = getCompanyId(); if (!id) return;
       const st = loadTrip(id) || {};
@@ -959,6 +992,7 @@
     if (!coId) { alert('Fyrirtæki ekki fundið — opnaðu fyrirtæki að nýju.'); return; }
     const orig = b.textContent;
     b.disabled = true; b.textContent = '⏳ Vista…';
+    vistaSyndaUndirritun(coId);
     const ok = window.ArsWorkflow ? await ArsWorkflow.markInVinnsla(coId) : false;
     b.textContent = ok ? '✓ Í vinnslu' : orig; b.disabled = !ok;
     // 21.09.2026 (úttekt): markInVinnsla skilar nú raunniðurstöðu (266). Áður þagði takkinn
@@ -1186,7 +1220,7 @@
   window.VisitWorkflowVerkst = { gleyma: gleymaVerkstaedi, erAVerkstaedi: taekiAVerkstaedi };
   // 28.10.2026: viðbótarúttekt (488) reiknar samtölur og hreinsar töflutexta með SÖMU föllum og reikningurinn.
   window.VisitWorkflowReikn = { totalsFromLinur, hreinnTexti, afritEftirUttekt };
-  window.VisitWorkflowBord = { vidvaranirHeimsoknar, afslattarAtridi, klaraSkyrsluBord, skyrslaArsinsTil };   // próf (affd7ea8)
+  window.VisitWorkflowBord = { vidvaranirHeimsoknar, afslattarAtridi, klaraSkyrsluBord, skyrslaArsinsTil, syndUndirritun, vistaSyndaUndirritun };   // próf (affd7ea8)
   console.log('[visit-workflow] installed');
 })();
 /* === END VISIT WORKFLOW v1 === */

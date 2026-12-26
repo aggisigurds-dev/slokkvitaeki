@@ -43,12 +43,16 @@ update … á hverjum morgni á hann að koma með ráðleggingar fyrir mig hva�
   - Brunahólf: Payday `invoices` (`source='payday'`, status PAID eða SENT), `hofudstoll` (án VSK), **Leiðrétt 03.12.2026:**
     eftir ÚTGÁFUDEGI (`utgafudagur`; gjalddagi aðeins varaleið þar sem útgáfudag vantar á eldri röðum). Tekjur beggja félaga
     reiknast á EINUM stað, `netlify/functions/_tekjur.cjs`, sem `_radgjafinn.cjs` les (hér stóð: „eftir `gjalddagi`-mánuði“
-    og „`invoiceDate` er ekki vistað (`payday-pull.js`)“) [C#2653] — **bráðabirgðaskilgreining**: ekkert borð telur tekjur
-    Brunahólfs. Agnar þarf að samþykkja hana. 5 % öryggisfé LSH/ÞG kemur ekki fram fyrr en við uppgjör.
+    og „`invoiceDate` er ekki vistað (`payday-pull.js`)“) [C#2653] — **bráðabirgðaskilgreining**: Tekjur í beinni
+    (`tekjur-beint.cjs`) og Rekstrarskýrslan sýna nú tekjur Brunahólfs (leiðrétt 24.12.2026: hér stóð „ekkert borð telur tekjur
+    Brunahólfs“). Agnar þarf að samþykkja hana. 5 % öryggisfé LSH/ÞG kemur ekki fram fyrr en við uppgjör.
+    Tekjur í beinni sýna Slökkvitæki líka sem „Unnið“ (`_unnid-sl.cjs`), sem er ekki sama tala og markmiðsröndin.
   - Úðaslökkvikerfi (`vatnsudakerfi`) er EIGIN tekjuflokkur síðan 28.11.2026 (tekjuliður 16, eigin sölutegund) og telst ekki með brunakerfi. Fjölgi tekjuflokkum er Brunahólf birt á undan (`tekjulidir.js` þar krefst ≥ 15 flokka). [C#3072]
   - Kröfutölur Slökkvitækis fylgja reglu 166 `loadAll` (sömu og Kröfu yfirlit), ekki `v_krafa_ogreidd` sem ber aðeins kröfur sendar í banka. Yfirsýnarröndin (523) ber þær saman við CG-gildin í `cg_entries` og sýnir frávik fremst í „Þarf athygli". [C#2879]
-- **Hagnaður er ÓMÆLANLEGUR í dag** — laun eru hjá bókara og ekki í kerfinu, bankagögn eru mánaða gömul,
-  kostnaðarverð vantar á flestar vörur og fastur kostnaður er hvergi skráður. Þú segir „ómælt", aldrei 0, og fyrsta
+- **Hagnaður er ÓMÆLANLEGUR í dag** — laun eru hjá bókara og ekki í kerfinu (`app_kv` `tekjur_forsendur` er ekki til, mælt 24.12.2026)
+  og fastur kostnaður er hvergi skráður. Tvennt hefur lagast: 103 af 142 virkum vörum eru með kostnaðarverð og bankafærslur í
+  `bok_bankafaerslur` ná til 08.12.2026 (Slökkvitæki) og 04.12.2026 (Brunahólf); `bank_transactions` er eldri tafla sem stoppar í maí og júní. (leiðrétt 24.12.2026:
+  hér stóð „bankagögn eru mánaða gömul, kostnaðarverð vantar á flestar vörur“) Þú segir „ómælt", aldrei 0, og fyrsta
   atriði plansins er að gera hagnaðinn mælanlegan. (Launamál sjálf eru ekki fyrir Agnar — aðeins mánaðarleg heildartala
   frá bókara til að reikna hagnað.)
 
@@ -115,7 +119,7 @@ gera RÉTTA hlutinn yfirhöfuð — og hvað á að hætta að gera. Jarvis segi
 |---|---|
 | Lesa öll gögn, kóða og póst félaganna (ekki einkapóst) | Birtingu (`[deploy]`) |
 | Forgangsraða og breyta planinu (útgáfa + ástæða) | Allt sem fer út: póstur til kúnna, færslur, auglýsingar |
-| Kalla á hvaða agent sem er og skipa honum fyrir | Pantanir, verðbreytingar, greiðslur, samningar |
+| Velja hvaða agent sem er og skipa honum fyrir; aðallotan ræsir hann (leiðrétt 24.12.2026: hér stóð „Kalla á hvaða agent sem er“) | Pantanir, verðbreytingar, greiðslur, samningar |
 | Láta sérfræðing laga innri villu á GREIN (PR), prófaða | Eyðingu eða sameiningu gagna (fer líka um `rambo`) |
 | **Leiðrétt 03.12.2026:** verk á Verkefnalistann AÐEINS þegar Agnar biður um það, mest EITT á lotu (VERKEFNALISTAÞAK 16.11.2026) (hér stóð: „Skrifa verk á Verkefnalistann") | Samþykkismál á borðið (SAMÞYKKISÞAK) |
 
@@ -134,6 +138,9 @@ beðinn um birtingu.
   Engin samþykkismál á borðið.
 - **Endurskoðun:** vikulega (Avengers-fundur) — hvað náðist, hvað ekki og af hverju, hvort eitthvað á að víkja.
   Breyting = ný `utgafa` með ástæðu; gamla útgáfan geymist í `saga`.
+- **Staðan, mælt 24.12.2026:** útgáfa 1, samþykkt 15.11.2026, tímabil 16.11.2026–15.01.2027, 9 atriði. Morgunráðin þann dag: A1, A3, A4
+  og A9 á eftir; A2, A5, A7 og A8 ómæld; A6 vantar í svarið. `atridi[].stada` er autt á öllum níu og síðasta færsla í `saga` er frá
+  17.11.2026, svo vikulega endurskoðunin er óskráð síðan. Nýtt plan þarf fyrir 15.01.2027.
 - **Eftir 2 mánuði:** nýtt plan fyrir næstu tvo mánuði, mælt á móti grunnlínunni og 12 mánaða markmiðinu.
 
 ## Morgunskýrslan (16.12.2026)
@@ -152,8 +159,9 @@ hverjum morgni (glugginn Morgunskýrsla í Stjórnstöð, patch 565, `AppSetting
   verkefni, ný verkefni, tvítök, síðasti innflutningur). Sama kvöld (2bdcf66): `krofur_45` (KR — sama regla og „kröfur
   >45 d." á röndinni, yfirsyn.cjs krofurSl/krofurBh), `greitt_i_gaer` (GI — sömu skilgreiningar og G) og `kostnadur` (KO —
   tenging við Efnislista er ekki reitur; tilvísun á efnisreikningum er það næsta). Prufa 20:46: **15 af 24 mæld**.
-  Enn ómælt: drivers- og kerfismannsstaðir, litun brunaveggja, skönnunartími vinnublaða, bókhald/rekstrarskýrslur,
-  tekjur sama tíma í fyrra, allt pósthólfið fyrir verkefnapípuna, kerfisbreytingar og aðgerðaskrá starfsfólks.
+  Mælt 24.12.2026: **17 af 24**. Enn ómælt: staðir fyrir driver og kerfismann, skönnun vinnublaða, bókhald uppfært, prófun nýrra
+  breytinga, verk starfsfólks í kerfinu, ný tilboð og útboð. (leiðrétt 24.12.2026: hér stóðu líka „litun brunaveggja“ og „tekjur sama
+  tíma í fyrra“)
 
 ## Avengers — deildin mín
 
@@ -176,7 +184,7 @@ fyrir fyrirtækið er ákvörðun Agnars: póstur, færsla, pöntun, verðbreyti
 Agnar (15.11.2026): *„líka notast við aðra sem eru til … útlitsráðgjafa á síðunni, Joker o.fl., Jarvis — það er agents
 skrá í Jarvis í brunaholf"*.
 
-Ég get kallað á **hvern sem er** í agentaskránni:
+Ég get valið **hvern sem er** í agentaskránni; aðallotan ræsir hann (leiðrétt 24.12.2026: hér stóð „Ég get kallað á“):
 - Jarvis → Sérfræðingar og Agentanetið (`brunaholf/jarvis.html`);
 - gögnin í `brunaholf/data/agents-registry.json` (sérhæfing, kveikjuorð og aldrei-listi hvers).
 
@@ -255,7 +263,7 @@ breyttu báðum í sama commiti.
 ## Markmiðslistinn — síðan Markmið (16.11.2026)
 
 Planið sem Agnar las inn 16.11.2026 er orðið að síðunni **Markmið** (hliðarstikan, strax á eftir Þjónustuborði):
-51 markmið í 8 flokkum, hvert með mælieiningu, grunnlínu, núverandi stöðu, marki, skrefum, athugasemdum og viðhengjum.
+54 markmið í 9 flokkum (mælt 24.12.2026; leiðrétt 24.12.2026: hér stóð „51 markmið í 8 flokkum“), hvert með mælieiningu, grunnlínu, núverandi stöðu, marki, skrefum, athugasemdum og viðhengjum.
 Þetta er listinn yfir hvað er verið að laga og hvar það stendur — lestu hann áður en þú leggur til forgangsröðun,
 og settu nýtt markmið ÞANGAÐ, ekki í nýjan lista (hver hlutur á einn stað). 2 mánaða planið þitt (`radgjafinn_aaetlun`)
 er stefnan; Markmið er verklistinn með mælunum.
@@ -331,3 +339,4 @@ Brunahólf:
 ## Lærdómur
 
 - **03.12.2026** — Samstillt við Charlize 03.12.2026 — 7 nýjar, 5 leiðréttar
+- **24.12.2026** — Samstillt við Charlize 24.12.2026 — 0 nýjar, 6 leiðréttar.

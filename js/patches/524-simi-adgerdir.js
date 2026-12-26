@@ -122,7 +122,8 @@
       el.style.setProperty('width', '100%', 'important');
       el.style.setProperty('max-width', '100%', 'important');
       if (el.classList.contains('cw-col')) {
-        el.style.setProperty('padding-bottom', '132px', 'important');
+        // 24.12.2026: bilið er fyrir dokkina og á því aðeins við NEÐSTA dálkinn — hinir skildu eftir 132 px auðn á milli sín.
+        el.style.setProperty('padding-bottom', el.nextElementSibling ? '0px' : '132px', 'important');
         el.style.setProperty('box-sizing', 'border-box', 'important');
         // Sama 337-árekstur: .cw-col fær þar flex:0 0 280px + height:100% —
         // réttmætt þegar dálkarnir panna hlið við hlið, rangt þegar þeir

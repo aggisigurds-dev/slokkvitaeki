@@ -114,6 +114,9 @@
   let _docYearsByBase = new Map(), _docYearsByFyrirtaeki = new Map(), _docYearsLoaded = false;
   // Parallel maps scoped to doc_type='uttektarskyrsla' only — for the úttektarskýrsla 2025/26 chips.
   let _uttektYearsByBase = new Map(), _uttektYearsByFyrirtaeki = new Map();
+  // Árin í síunum „Úttekt <ár>" og „Skjöl <ár>" (24.12.2026): síðustu `fj` árin (Ar, js/is-snid.js) og þau ár sem eru þegar valin,
+  // svo vistað val eins og has-uttekt-2026 síar áfram og sést með heiti þótt árið detti út úr glugganum.
+  const arISiu = (teg, fj) => [...new Set(Ar.sidustu(fj).concat(state.xfilter.map(k => +(String(k).match('^has-' + teg + '-(\\d{4})$') || [])[1]).filter(Boolean)))].sort();
   // 07.09.2026 (Agnar): „sýna hvenær síðasta úttektarskýrsla eða úttektar-reikningur var gerð —
   // hvaða ár". Síðasta ár per STAÐ (fyrirtaeki_id — aldrei kennitala, sbr. villuleit/systkini-kt);
   // customer_base_id aðeins til vara þegar staðurinn á ekkert skjal með fyrirtaeki_id, og þá
@@ -129,7 +132,7 @@
       const data = await window.DB.fetchAll((from, to) =>
         window.DB.sb.from('customer_documents')
           .select('customer_base_id,fyrirtaeki_id,year,doc_type,is_duplicate,vidskiptategund')
-          .range(from, to)
+          .order('id').range(from, to)
       );
       _docYearsByBase = new Map(); _docYearsByFyrirtaeki = new Map();
       _uttektYearsByBase = new Map(); _uttektYearsByFyrirtaeki = new Map();
@@ -219,8 +222,9 @@
   async function loadDocStatus() {
     const SB = (window.DB && window.DB.sb); if (!SB) return;
     try {
-      const { data } = await SB.from('customer_doc_status')
-        .select('customer_base_id,kennitala,has_samningur,uttektir,reikningar,total_docs');
+      // 24.12.2026: sýnin er 1.323 raðir og eitt kall fékk 1000, svo 323 viðskiptavinir sýndust skjalalausir („Vantar skjöl").
+      const data = await DB.fetchAll((fra, til) => SB.from('customer_doc_status')
+        .select('customer_base_id,kennitala,has_samningur,uttektir,reikningar,total_docs').order('customer_base_id').range(fra, til));
       _docByBase = new Map(); _docByKt = new Map();
       (data || []).forEach(s => {
         const rec = { samningur: !!s.has_samningur, uttektir: +s.uttektir || 0, reikningar: +s.reikningar || 0, total: +s.total_docs || 0 };
@@ -228,7 +232,7 @@
         const kt = _normKt(s.kennitala); if (kt) _docByKt.set(kt, rec);
       });
       _docLoaded = true;
-    } catch (_) { /* view may be unavailable */ }
+    } catch (e) { console.warn('[allir-vidsk] customer_doc_status', e); }   // reynt aftur við næstu opnun
   }
   function docsFor(c) {
     const rec = (c.customer_base_id != null && _docByBase.get(String(c.customer_base_id))) || _docByKt.get(_normKt(c.kennitala)) || null;
@@ -475,16 +479,8 @@
     if (state.xfilter.includes('has-samningur')) {
       result = result.filter(c => c._docs && c._docs.samningur);
     }
-    if (state.xfilter.includes('has-uttekt-2025')) {
-      result = result.filter(c => c._uttektYears && c._uttektYears.has(2025));
-    }
-    if (state.xfilter.includes('has-uttekt-2026')) {
-      result = result.filter(c => c._uttektYears && c._uttektYears.has(2026));
-    }
-    for (const yr of [2023, 2024, 2025, 2026]) {
-      if (state.xfilter.includes('has-docs-' + yr)) {
-        result = result.filter(c => c._docYears && c._docYears.has(yr));
-      }
+    for (const [teg, svid] of [['uttekt', '_uttektYears'], ['docs', '_docYears']]) {
+      for (const yr of arISiu(teg, 0)) result = result.filter(c => c[svid] && c[svid].has(yr));
     }
 
     // Free-text search. NB: the kennitala check digit-strips both sides,
@@ -624,6 +620,17 @@
   }
 
   // ── Render ─────────────────────────────────────────────────────────────
+  // 24.12.2026: sé síðan opnuð beint af slóð eða endurhlaðin keyrir show() á undan gagnatengingunni (DB.sb). Hleðslararnir þrír hættu þá þegjandi
+  // og reyndu ekki aftur, svo „Vantar skjöl" sýndi ALLA (1.372 í stað 195) og bankagreiðendur stóðu í listanum. Nú er beðið eftir tengingunni.
+  let _tengingP = null;
+  function tenging() {
+    const til = () => !!(window.DB && window.DB.sb && window.DB.fetchAll);
+    if (til()) return Promise.resolve(true);
+    return _tengingP || (_tengingP = new Promise(resolve => {
+      const mork = Date.now() + 60000;
+      const t = setInterval(() => { if (til() || Date.now() > mork) { clearInterval(t); _tengingP = null; resolve(til()); } }, 150);
+    }));
+  }
   function show() {
     ensureView();
     const main = document.getElementById('_av-main');
@@ -631,17 +638,17 @@
     lesaVal();   // val frá annarri vél tekur gildi við opnun (Vidmot)
     render(main);
     // Load the document counter once, then refresh so the badges fill in.
-    if (!_docLoaded) loadDocStatus().then(() => {
+    if (!_docLoaded) tenging().then(loadDocStatus).then(() => {
       const m = document.getElementById('_av-main');
       if (m) render(m);
     });
     // Load the per-year doc sets once, then refresh so the year filter chips fill in.
-    if (!_docYearsLoaded) loadDocYears().then(() => {
+    if (!_docYearsLoaded) tenging().then(loadDocYears).then(() => {
       const m = document.getElementById('_av-main');
       if (m) render(m);
     });
     // Load the bank-only flag set once, then refresh so they drop out of view.
-    if (!_bankLoaded) loadBankOnly().then(() => {
+    if (!_bankLoaded) tenging().then(loadBankOnly).then(() => {
       const m = document.getElementById('_av-main');
       if (m) render(m);
     });
@@ -698,12 +705,7 @@
     const cntReview      = nonBank.filter(c => !!c.review_flag).length;
     const cntMissingDocs = nonBank.filter(c => !c._docs || c._docs.total === 0).length;
     const cntSamningur   = nonBank.filter(c => c._docs && c._docs.samningur).length;
-    const cntUttekt2025  = nonBank.filter(c => c._uttektYears && c._uttektYears.has(2025)).length;
-    const cntUttekt2026  = nonBank.filter(c => c._uttektYears && c._uttektYears.has(2026)).length;
-    const docYearCounts = {};
-    [2023, 2024, 2025, 2026].forEach(yr => {
-      docYearCounts[yr] = nonBank.filter(c => c._docYears && c._docYears.has(yr)).length;
-    });
+    const arsSiur = (teg, fj, svid, heiti) => arISiu(teg, fj).map(yr => ['has-' + teg + '-' + yr, heiti + ' ' + yr, nonBank.filter(c => c[svid] && c[svid].has(yr)).length]);
 
     // theme.css (2026-07-09): viewið flush svo .thm .app-page bandið eigi útlitið.
     if (!document.getElementById('av-thm-style')) {
@@ -782,18 +784,15 @@
           ${(() => {
             const XOPT = [
               ['review',      'Til skoðunar',       cntReview],
-              ['missing-docs','Vantar skjöl',       cntMissingDocs],
+              ['missing-docs','Vantar skjöl',       _docLoaded ? cntMissingDocs : '…'],
               ...(_docLoaded ? [['has-samningur', 'Þjónustusamningur', cntSamningur]] : []),
-              ...(_docYearsLoaded ? [
-                ['has-uttekt-2025', 'Úttekt 2025', cntUttekt2025],
-                ['has-uttekt-2026', 'Úttekt 2026', cntUttekt2026]
-              ] : []),
+              ...(_docYearsLoaded ? arsSiur('uttekt', 2, '_uttektYears', 'Úttekt') : []),
               ['has-email',   'Með netfang',        cntWithEmail],
               ['no-email',    'Vantar netfang',     cntNoEmail],
               ['has-gps',     'GPS-staðsetning',    cntWithGps],
               ['has-units',   'Hefur tæki',         cntWithUnits],
               ['no-address',  'Vantar heimilisfang', cntNoAddress],
-              ...(_docYearsLoaded ? [2023, 2024, 2025, 2026].map(yr => ['has-docs-' + yr, 'Skjöl ' + yr, docYearCounts[yr]]) : [])
+              ...(_docYearsLoaded ? arsSiur('docs', 4, '_docYears', 'Skjöl') : [])
             ];
             const heiti = {}; XOPT.forEach(x => { heiti[x[0]] = x[1]; });
             const KROSS = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
@@ -1107,9 +1106,9 @@
     const MONO = "'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace";
     s.textContent = [
       V+'.data-table-wrap{border-radius:16px;border:1px solid rgba(20,24,34,.08);background:#fff;overflow:hidden;box-shadow:0 10px 28px -16px rgba(25,35,60,.16)}',
-      V+'.data-table-scroll{overflow-x:auto}',
-      // Dálkasumman í <colgroup> er 1188 px = innihaldsbreiddin við 1440 px skjá með hliðarstiku;
-      // breiðari skjár teygir dálkana hlutfallslega, mjórri skrunar inni í .data-table-scroll.
+      V+'.data-table-scroll{overflow-x:auto;container:avtbl/inline-size}',
+      // Dálkasumman í <colgroup> er 1374 px og gildir þar sem hún rúmast. Undir því (1440 px skjár með hliðarstiku gefur
+      // ~1190 px) taka þéttu breiddirnar aftast í blaðinu við, svo Athugasemdin sjáist án þess að skruna til hliðar.
       V+'.data-table{width:100%;min-width:1100px;border-collapse:collapse;table-layout:fixed;font:inherit}',
       V+'.data-table thead{position:sticky;top:0;z-index:2}',
       // 245 (Brunastál content-skin) málar `.view table th` ljósgrá með !important — sama vopn og 153.
@@ -1149,7 +1148,7 @@
       V+'._av-yr{display:inline-flex;align-items:center;gap:3px;font-style:normal;font-size:11px;line-height:1}',
       V+'._av-yr b{font-family:'+MONO+';font-size:11px;font-weight:700;padding:2px 6px;border-radius:6px;border:1px solid #e7eaf0;background:#f4f6f9;color:#aab3c0;line-height:1.2}',
       V+'._av-yr.ok b{color:#fff;background:linear-gradient(145deg,#1c7a45 0%,#0f4f2b 42%,#062815 72%,#0c3f22 100%);border-color:#041c0e;text-shadow:0 1px 1px rgba(0,0,0,.35)}',
-      V+'._av-yr.prev b{color:#fff8e6;background:linear-gradient(150deg,#8a6410,#c99a1e 44%,#5a3f08);border-color:rgba(255,220,130,.45);text-shadow:0 1px 1px rgba(0,0,0,.35)}',
+      V+'._av-yr.prev b{color:#fff8e6;background:linear-gradient(150deg,#8a6410,#8f6a0c 44%,#5a3f08);border-color:rgba(255,220,130,.45);text-shadow:0 1px 1px rgba(0,0,0,.35)}',
       V+'._av-yr.old b{color:#fff;background:linear-gradient(145deg,#d84f4a 0%,#b0201b 42%,#6e100d 72%,#9c1d18 100%);border-color:#4d0a08;text-shadow:0 1px 1px rgba(0,0,0,.35)}',
       V+'._av-yr.none b{color:#c3cad6}',
       V+'._av-yr.kt b{border-style:dashed;opacity:.85}',
@@ -1164,7 +1163,18 @@
       V+'._pager button[disabled]{opacity:.45;cursor:default}',
       // patch 261 (app-hamur) þvingar .view button/input í 50 px — sama vörn og 153 notar
       'body.appmode '+V+'._note{height:22px!important;min-height:22px!important;font-size:12px!important;padding:0 2px!important}',
-      'body.appmode '+V+'._pager button{min-height:26px!important;height:26px!important;font-size:12px!important;padding:0 11px!important}'
+      'body.appmode '+V+'._pager button{min-height:26px!important;height:26px!important;font-size:12px!important;padding:0 11px!important}',
+      // 24.12.2026: þéttari dálkar þar sem 1374 px rúmast ekki (Athugasemdin var klippt við 45 px í 1440 px skjá)
+      '@container avtbl (max-width:1373.9px){'
+        + [184,150,78,76,88,126,82,126,168].map((b,i)=>V+'.data-table col:nth-child('+(i+1)+'){width:'+b+'px!important}').join('')
+        + V+'.data-table col:nth-child(10){width:auto!important}'
+        + V+'.data-table{min-width:1168px}'
+        + V+'.data-table th{padding-left:8px;padding-right:4px;letter-spacing:.04em}'
+        + V+'.data-table th.center{padding-left:4px}'
+        + V+'.data-table .sort-ar{margin-left:3px}'
+        + V+'.data-table tbody td:not(.right){padding-left:8px!important;padding-right:6px!important}'
+        + V+'._av-last{gap:5px}'
+        + '}'
     ].join('\n');
     document.head.appendChild(s);
   }
@@ -1645,75 +1655,59 @@
     const main = document.getElementById('_av-main'); if (main) render(main);
   }
 
+  // 24.12.2026: EIN leið í og úr fyrirtækjaþjónustu (157, 158 og 534) — sömu skrif og takeOutOfService / setBackInService í 153:
+  // merkið á fyrirtaeki (villan LESIN), nóta með aðeins þeim reitum sem breytast og lína í override_log. Nótan fer aldrei á null:
+  // það þurrkaði skoðunarmánuð og síðasta skoðunarár félagsins, og félagið sat samt áfram í þjónustu (er_i_thjonustu stóð satt).
+  // Kastar ef merkið vistaðist ekki. Skilar false ef aðeins nótan er eftir í vistunarbiðröð (85 reynir hana aftur).
+  async function setjaThjonustu(coId, i, sida) {
+    const SB = window.DB && window.DB.sb;
+    if (!SB) throw new Error('Engin nettenging');
+    const r = await SB.from('fyrirtaeki').update({ er_i_thjonustu: i }).eq('id', coId).select('id');
+    if (r.error) throw r.error;
+    if (!(r.data && r.data.length)) throw new Error('Félagið fannst ekki í gagnagrunninum');
+    const c = (window.Companies && Companies.list || []).find(x => +x.id === +coId);
+    if (c) c.er_i_thjonustu = i;
+    const nota = i ? { equipment: {}, subscribed: true, removed_from_service_at: null }
+                   : { subscribed: false, removed_from_service_at: new Date().toISOString().slice(0, 10) };
+    const ok = (await window.AppSettings.save({ arsskodun_customers: { [String(coId)]: nota } })) === true;
+    try {
+      const l = await SB.from('override_log').insert({ co_id: +coId, co_nafn: (c && c.nafn) || null, field: 'er_i_thjonustu', old_value: String(!i), new_value: String(i), page: sida });
+      if (l && l.error) throw l.error;
+    } catch (e) {
+      try { if (window.logProblem) window.logProblem('override_log_failed', sida + ' co ' + coId + ': ' + String((e && e.message) || e), { severity: 'warn' }); } catch (_) {}
+    }
+    return ok;
+  }
+  window.FyrirtaekjaThjonusta = { setja: setjaThjonustu, BID: 'Þjónustumerkið er vistað, en áskriftarnótan er enn í vistunarbiðröð. Hún fer inn þegar samband næst.' };
+
   async function toggleService(coId, svc, action) {
     if (!window.AppSettings || !window.AppSettings.save) {
       alert('AppSettings ekki tilbúið');
       return;
     }
-    const STORAGE_KEY = svc === 'ars' ? 'arsskodun_customers'
-                      : svc === 'ferda' ? 'ferdathjonusta_customers'
-                      : 'brunakerfi_customers';
-    const svcLabelOf = s => s === 'ars' ? 'fyrirtækjaþjónustu' : s === 'ferda' ? 'ferðaþjónustu' : 'brunakerfi';
-    const map = Object.assign({}, window.AppSettings.path(STORAGE_KEY) || {});
+    const STORAGE_KEY = svc === 'ferda' ? 'ferdathjonusta_customers' : 'brunakerfi_customers';   // 'ars' fer um setjaThjonustu
+    const svcLabel = svc === 'ars' ? 'fyrirtækjaþjónustu' : svc === 'ferda' ? 'ferðaþjónustu' : 'brunakerfi';
     const company = (window.Companies && Companies.list || []).find(c => +c.id === +coId);
     const name = (company && company.nafn) || ('co#' + coId);
+    const add = action === 'add';
 
-    if (action === 'add') {
-      const svcLabel = svcLabelOf(svc);
-      if (!confirm('Skrá "' + name + '" í ' + svcLabel + '?')) return;
-      if (svc === 'ars') {
-        // Minimal arsskodun entry — equipment object is what _hasArs checks.
-        map[String(coId)] = Object.assign({}, map[String(coId)] || {}, {
-          equipment: (map[String(coId)] && map[String(coId)].equipment) || {},
-          inspect_month: (map[String(coId)] && map[String(coId)].inspect_month) || 0,
-          last_year_inspected: (map[String(coId)] && map[String(coId)].last_year_inspected) || 0,
-          subscribed: true
-        });
-        // 14.12.2026 (Agnar — vill geta tekið fyrirtæki ÚR þjónustu OG AFTUR Í hana úr sama
-        // Utan þjónustu-flokki, einum smelli í hvora átt): þessi '+' takki keyrði áður AÐEINS
-        // ofangreinda blob-ritun. Fyrir _utanThjonustu fyrirtæki dugir það ekki — _afskrad
-        // (takeOutOfService, 153:4007) stimplar BÆÐI removed_from_service_at OG subscribed:false,
-        // og _hasArs/_afskrad (lína 350) lesa removed_from_service_at sem varanlegt nei óháð
-        // subscribed hér. EINA örugga leiðin til baka er sama og patch 280 notar: skrifa
-        // fyrirtaeki.er_i_thjonustu=true BEINT — það er FYRSTA OR-greinin í bæði _hasArs (157)
-        // og inService() (153) og vinnur óháð removed_from_service_at/_afskrad. Mælt 14.12.2026:
-        // án þessa biður takkinn 'tókst' en röðin er áfram í Utan þjónustu við næstu teiknun.
-        try {
-          const SB = window.DB && window.DB.sb;
-          if (SB) {
-            const rUpd = await SB.from('fyrirtaeki').update({ er_i_thjonustu: true }).eq('id', coId);
-            if (rUpd && rUpd.error) throw rUpd.error;
-            if (company) company.er_i_thjonustu = true;
-          }
-        } catch (e) {
-          if (window.logProblem) window.logProblem('allir-vidsk-virkja-aftur-brast', 'co ' + coId + ': ' + String((e && e.message) || e));
-        }
-      } else if (svc === 'ferda') {
+    if (!confirm(add ? 'Skrá "' + name + '" í ' + svcLabel + '?'
+      : 'Fjarlægja "' + name + '" úr ' + svcLabel + '?\n\n(Gögn um búnað haldast — bara samningsmerkið fer.)')) return;
+    if (svc === 'ars') {
+      try { if (!(await setjaThjonustu(coId, add, 'allir-vidskiptavinir'))) alert(name + ': ' + window.FyrirtaekjaThjonusta.BID); }
+      catch (e) { alert('Villa: ' + ((e && e.message) || e)); return; }
+    } else {
+      // AÐEINS færsla þessa félags fer upp (24.12.2026). Allt kortið úr flipanum skrifaði gamalt yfir breytingar annarra véla.
+      // null fjarlægir: vistunin sameinar og eyðir aldrei lykli, og _hasBru / _hasFerda eru !!gildi.
+      const fyrri = (window.AppSettings.path(STORAGE_KEY) || {})[String(coId)] || {};
+      const faersla = !add ? null
         // Ferðaþjónusta: no contract, flexible drop-offs. Any truthy entry
         // flags _hasFerda; serviced units route through seasonal_job (§4).
-        map[String(coId)] = Object.assign({}, map[String(coId)] || {}, {
-          co_id: +coId,
-          flexible: true,
-          marked_at: (map[String(coId)] && map[String(coId)].marked_at) || new Date().toISOString().slice(0, 10)
-        });
-      } else {
-        // Minimal brunakerfi entry.
-        map[String(coId)] = Object.assign({}, map[String(coId)] || {}, {
-          co_id: +coId,
-          inspect_month: (map[String(coId)] && map[String(coId)].inspect_month) || 0,
-          unit_count: (map[String(coId)] && map[String(coId)].unit_count) || 0
-        });
-      }
-    } else if (action === 'remove') {
-      const svcLabel = svcLabelOf(svc);
-      if (!confirm('Fjarlægja "' + name + '" úr ' + svcLabel + '?\n\n(Gögn um búnað haldast — bara samningsmerkið fer.)')) return;
-      // AppSettings.save() deep-merges; delete doesn't propagate. Set to
-      // null instead — _hasArs requires .equipment and _hasBru is !!bru
-      // so null is treated as "not subscribed".
-      map[String(coId)] = null;
+        : svc === 'ferda' ? { co_id: +coId, flexible: true, marked_at: fyrri.marked_at || new Date().toISOString().slice(0, 10) }
+        : { co_id: +coId };
+      const ok = await window.AppSettings.save({ [STORAGE_KEY]: { [String(coId)]: faersla } });
+      if (!ok) { alert('Vista mistókst'); return; }
     }
-    const ok = await window.AppSettings.save({ [STORAGE_KEY]: map });
-    if (!ok) { alert('Vista mistókst'); return; }
     // Re-render to reflect the new state
     const main = document.getElementById('_av-main');
     if (main) render(main);

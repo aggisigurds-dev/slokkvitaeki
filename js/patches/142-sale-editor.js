@@ -199,11 +199,31 @@
       krafa_note: 'Leiðrétting á ' + sale.num + ' — sami reikningur endurgerður, ekki ný úttekt'
     };
   }
+  // 24.12.2026: leiðrétting á sama reikningi sem er þegar til (ekki ógild) er opnuð í stað þess að önnur verði til — sama regla og
+  // 580 „Breyta". null = engin til · undefined = leitin brást og notandinn hætti við (ekkert verður til).
+  async function leidrettingSemErTil(SB, num) {
+    for (;;) {
+      let r;
+      try { r = await SB.from('solur').select('id,num,status,is_credit,krafa_note').like('krafa_note', 'Leiðrétting á ' + num + '%'); } catch (e) { r = { error: e }; }
+      if (r && !r.error) return (r.data || []).filter((x) => !x.is_credit && x.status !== 'void' && (LEIDR.exec(String(x.krafa_note || '')) || [])[1] === num).pop() || null;
+      const m = '⚠ Gat ekki athugað hvort leiðrétting á ' + num + ' er þegar til. Ekkert var búið til. Reyna aftur?';
+      if (!((window.Confirm && typeof Confirm.show === 'function') ? await Confirm.show(m, { okText: 'Reyna aftur', cancelText: 'Hætta við' }) : window.confirm(m))) return undefined;
+    }
+  }
   let _leidrIGangi = false;
   async function leidretta(ur369) {
     const SB = getSB();
     if (!SB || !_sale || (ur369 !== true && !maLeidretta(_sale)) || _leidrIGangi) return;
     const fra = _sale;
+    _leidrIGangi = true;
+    let til; try { til = await leidrettingSemErTil(SB, fra.num); } finally { _leidrIGangi = false; }
+    if (til === undefined) return;
+    if (til) {
+      close();
+      try { if (window.Toast && Toast.show) Toast.show('Leiðrétting á ' + fra.num + ' er þegar til — ' + (til.num || '') + ' opnuð'); } catch (_) {}
+      await openById(til.id);
+      return { id: til.id, num: til.num };
+    }
     const msg = 'Breyta ' + fra.num + '?\n\nÞað verða til ný DRÖG með sömu línum, verðum og kúnna í BREYTINGAHAMI (rauður rammi). Þú breytir því sem þarf ' +
       '(línum, magni, afslætti, texta, kennitölu) og ýtir á „Staðfesta breytingu".\n\n' + fra.num + ' stendur óbreyttur þar til þú staðfestir. ' +
       'Við staðfestingu er hann afturkallaður í Payday (ef hann er sendur og ógreiddur), kreditfærður, og nýr reikningur bíður ÓSENDUR í Kröfuyfirliti.';
@@ -420,7 +440,7 @@
     const inputStyle = 'width:100%;height:40px;padding:0 12px;border:1px solid rgba(20,24,34,.16);border-radius:8px;font:inherit;font-size:13.5px;box-shadow:inset 0 1px 2px rgba(20,24,34,.08);background:' + (locked ? '#eef0f3' : '#f6f7f9') + ';color:#11141c;box-sizing:border-box;outline:none';
 
     const lockNote = locked
-      ? '<div style="margin-bottom:10px;padding:10px 13px;background:#fff;border:1px solid rgba(20,24,34,.14);border-left:4px solid #c98a14;border-radius:10px;font-size:12.5px;color:#2b313c">Þessi sala er lokuð (' + (_sale.is_credit ? 'kreditfærsla' : 'kláruð') + '). ' + (maLeidretta(_sale) ? '<b>✏️ Leiðrétta</b> býr til ný drög með sömu línum sem þú breytir og klárar; kreditfærðu svo þennan.' : 'Notaðu kreditfærslu til að breyta.') + '</div>'
+      ? '<div style="margin-bottom:10px;padding:10px 13px;background:#fff;border:1px solid rgba(20,24,34,.14);border-left:4px solid #c98a14;border-radius:10px;font-size:12.5px;color:#2b313c">Þessi sala er lokuð (' + (_sale.is_credit ? 'kreditfærsla' : 'kláruð') + '). ' + (maLeidretta(_sale) ? 'Ýttu á <b>✎ Breyta reikningnum</b>: þá verða til ný drög með sömu línum sem þú breytir. Þegar þú staðfestir breytinguna er þessi reikningur kreditfærður sjálfkrafa.' : 'Notaðu kreditfærslu til að breyta.') + '</div>'
       : (isUnsentFinal(_sale)
         ? '<div style="margin-bottom:10px;padding:10px 13px;background:#fff;border:1px solid rgba(20,24,34,.14);border-left:4px solid #1f9d57;border-radius:10px;font-size:12.5px;color:#2b313c">Þessi reikningur er <b>tilbúinn en óSENDUR</b> — óhætt að breyta beint (t.d. bæta við afslætti). Engin kreditfærsla þörf fyrr en hann hefur verið sendur.</div>'
         : '');

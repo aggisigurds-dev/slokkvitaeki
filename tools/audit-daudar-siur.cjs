@@ -209,33 +209,45 @@ function lesaNotkun() {
   return notkun;
 }
 
-/* ── sækja raunverulega dálkaskrá ─────────────────────────────────────────── */
+/* ── sannreyna dálkana ────────────────────────────────────────────────────────
+ * 24.12.2026 — LÉTT SPURNING. Áður: `select=*&limit=1` á hverja töflu og SÝN (140 stk.), sem reiknaði sýnirnar í heild, og
+ * eitt kall á hvern dálk væri taflan tóm eða læst. Nú eru dálkarnir SEM KÓÐINN NOTAR nefndir í einu kalli með limit=0:
+ * PostgreSQL þáttar fyrirspurnina og svarar 42703 vanti dálk, en keyrir hana aldrei. Það svarar líka rétt um tómar töflur
+ * og töflur sem eru læstar með RLS. Aðeins þegar kallið bregst er spurt um hvern dálk fyrir sig, til að nefna þann rétta.
+ * Mest 3 í einu; dálkur sem ER til er geymdur í sólarhring utan git (_lettsokn.cjs), dálkur sem vantar aldrei. */
+const { samhlida, geymsla } = require('./_lettsokn.cjs');
 async function saekjaSkema(toflur, notkunEftirToflu) {
-  const skema = {};
-  for (const t of toflur) {
+  const skema = {}, g = geymsla('dalkar');
+  const spyrja = async (t, dalkar) => {
+    const r = await fetch(`${SB_URL}/rest/v1/${t}?select=${encodeURIComponent(dalkar.join(','))}&limit=0`, { headers: HAUS, signal: AbortSignal.timeout(20000) });
+    const txt = await r.text();
+    return { ok: r.ok, txt, villa: r.status + ' ' + txt.slice(0, 120) };
+  };
+  await samhlida(toflur, async (t) => {
+    const nota = notkunEftirToflu[t] || [], thekkt = g.lesa(t) || [];
+    const stakir = {};
+    for (const c of nota) if (thekkt.includes(c)) stakir[c] = true;
+    const eftir = nota.filter(c => !stakir[c]);
     try {
-      const r = await fetch(`${SB_URL}/rest/v1/${t}?select=*&limit=1`, { headers: HAUS });
-      if (!r.ok) {
-        const txt = await r.text();
-        skema[t] = { dalkar: null, ekkiTil: /PGRST205/.test(txt), villa: r.status + ' ' + txt.slice(0, 120) };
-        continue;
+      if (eftir.length) {
+        const r = await spyrja(t, eftir);
+        if (r.ok) for (const c of eftir) stakir[c] = true;
+        else if (/PGRST205/.test(r.txt)) { skema[t] = { ekkiTil: true }; return; }
+        else if (!/42703/.test(r.txt)) { skema[t] = { villa: r.villa }; return; }
+        else for (const c of eftir) {
+          const s = eftir.length === 1 ? r : await spyrja(t, [c]);
+          if (s.ok) stakir[c] = true;
+          else if (/42703/.test(s.txt)) stakir[c] = false;
+          else { skema[t] = { villa: s.villa }; return; }
+        }
+        g.setja(t, nota.filter(c => stakir[c]));
       }
-      const d = await r.json();
-      if (Array.isArray(d) && d.length) { skema[t] = { dalkar: Object.keys(d[0]) }; continue; }
-      // TÓM TAFLA: engin röð til að lesa lykla úr. Þá er hver dálkur sem kóðinn
-      // notar prófaður stakur — PostgREST svarar 42703 ef hann er ekki til,
-      // óháð því hvort taflan hafi raðir.
-      const stakir = {};
-      for (const c of notkunEftirToflu[t] || []) {
-        const rr = await fetch(`${SB_URL}/rest/v1/${t}?select=${encodeURIComponent(c)}&limit=1`, { headers: HAUS });
-        stakir[c] = rr.ok;
-        if (!rr.ok) await rr.text();
-      }
-      skema[t] = { dalkar: null, stakir };
+      skema[t] = { stakir };
     } catch (e) {
-      skema[t] = { dalkar: null, netvilla: (e && e.message) || String(e) };
+      skema[t] = { netvilla: (e && e.message) || String(e) };
     }
-  }
+  });
+  g.vista();
   return skema;
 }
 
@@ -252,13 +264,13 @@ async function saekjaSkema(toflur, notkunEftirToflu) {
   } catch (e) {
     console.log('GRÁTT: náði ekki í skemað (' + ((e && e.message) || e) + '). ' +
       'Þessi vörður þarf net — hann er viljandi utan --static keyrslunnar.');
-    process.exit(0);
+    process.exitCode = 0; return;
   }
 
   const netFall = toflur.filter(t => skema[t] && skema[t].netvilla);
   if (netFall.length === toflur.length && toflur.length) {
     console.log('GRÁTT: engin tafla svaraði (' + skema[toflur[0]].netvilla + '). Sleppi — vörðurinn þarf net.');
-    process.exit(0);
+    process.exitCode = 0; return;
   }
 
   const brot = [];
@@ -271,14 +283,8 @@ async function saekjaSkema(toflur, notkunEftirToflu) {
       continue;
     }
     if (s.villa) { oviss.push(n.tafla + ' → ' + s.villa); continue; }
-    if (s.dalkar) {
-      if (!s.dalkar.includes(n.dalkur) && !undanthegid(n.tafla, n.dalkur)) {
-        brot.push({ ...n, hvad: 'dálkurinn er ekki til (taflan hefur ' + s.dalkar.length + ' dálka)' });
-      }
-      continue;
-    }
     if (s.stakir && s.stakir[n.dalkur] === false && !undanthegid(n.tafla, n.dalkur)) {
-      brot.push({ ...n, hvad: 'dálkurinn er ekki til (tóm tafla — prófaður stakur)' });
+      brot.push({ ...n, hvad: 'dálkurinn er ekki til' });
     }
   }
 
@@ -305,7 +311,7 @@ async function saekjaSkema(toflur, notkunEftirToflu) {
       'ekki til í skemanu skaltu fjarlægja fyrirspurnina og segja það hreint út — ' +
       'aldrei skálda dálk. Er hluturinn viljandi ekki til? Þá fer hann í ' +
       'UNDANTHAGA hér að ofan MEÐ ÁSTÆÐU.');
-    process.exit(1);
+    process.exitCode = 1; return;
   }
 
   console.log('✅ GRÆNT dauðar síur: ' + notkun.length + ' dálkvísanir í ' + toflur.length +

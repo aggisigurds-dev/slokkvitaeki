@@ -31,7 +31,7 @@
   // 2026 = hvenær síðast var skoðað) og mánuðirnir urðu FJÖLVAL — hægt að
   // haka við marga mánuði í einu. Gömlu lyklarnir (leidsogn_filter /
   // leidsogn_month) eru ekki lesnir lengur.
-  const VM_YEAR   = 'leidsogn.year';    // 'all' | '2024' | '2025' | '2026'
+  const VM_YEAR   = 'leidsogn.year';    // 'all' eða ártal ('2026')
   const VM_MONTHS = 'leidsogn.months';  // fylki [2,3,5] — tómt = allir
   const VM_FLOKK  = 'leidsogn.flokkur'; // all | klarad | oklarad | aridandi
   const vmLesa = (k, d) => { try { return (window.Vidmot && Vidmot.lesa) ? Vidmot.lesa(k, d) : d; } catch (_) { return d; } };
@@ -192,14 +192,17 @@
       const bru = bruMap[String(c.id)];
       // In service via manual snapshot OR real active tæki in uttaeki
       // (patch 177 — matches the Fyrirtæki í Þjónustu list).
-      const hasContract = (ars && ars.equipment) || !!bru ||
-        (window.InServiceClients && window.InServiceClients.hasCo(c));
+      const hasContract = !!bru || (!afskrad(c, ars) && ((ars && ars.equipment) ||
+        (window.InServiceClients && window.InServiceClients.hasCo(c))));
       if (!hasContract) return null;
       const coord = lookupCoord(gc, c);
       if (!coord) return null;
       return { co: c, ars: ars || {}, bru: bru || {}, coord, status: statusFor(c, ars) };
     }).filter(Boolean);
   }
+
+  // Skýrt afskráð félag (177) á ekki heima á leiðinni þótt tækjatalan standi enn á árskortinu.
+  function afskrad(c, ars) { return !!(window.InServiceClients && InServiceClients.afskrad && InServiceClients.afskrad(c, ars)); }
 
   // Same as getCustomers but KEEPS rows without a geocode (coord:null) — used
   // by the "Eftir að skoða" box so a filtered selection lists every matching
@@ -212,8 +215,8 @@
     return cos.map(c => {
       const ars = arsMap[String(c.id)];
       const bru = bruMap[String(c.id)];
-      const hasContract = (ars && ars.equipment) || !!bru ||
-        (window.InServiceClients && window.InServiceClients.hasCo(c));
+      const hasContract = !!bru || (!afskrad(c, ars) && ((ars && ars.equipment) ||
+        (window.InServiceClients && window.InServiceClients.hasCo(c))));
       if (!hasContract) return null;
       return { co: c, ars: ars || {}, bru: bru || {}, coord: lookupCoord(gc, c), status: statusFor(c, ars) };
     }).filter(Boolean);
@@ -225,6 +228,11 @@
   function yearOf(ars) {
     const a = ars || {};
     return Math.max(+a.last_year_inspected || 0, +a.field_inspected_year || 0);
+  }
+  // Árs-flögurnar: líðandi ár og tvö á undan (Ar, js/is-snid.js). Vistað val á eldra ári heldur sinni flögu, annars væri sían virk en falin.
+  function flogurAr() {
+    const ar = Ar.sidustu(3).map(String), v = String(_state.year || '');
+    return /^\d{4}$/.test(v) && !ar.includes(v) ? [v].concat(ar) : ar;
   }
   function applyYear(list) {
     if (!_state.year || _state.year === 'all') return list;
@@ -625,13 +633,13 @@
     const cos = (window.Companies && Companies.list) || [];
     const arsMap = (window.AppSettings && window.AppSettings.path && window.AppSettings.path('arsskodun_customers')) || {};
     const bruMap = (window.AppSettings && window.AppSettings.path && window.AppSettings.path('brunakerfi_customers')) || {};
-    const cnt = { all: 0, 2024: 0, 2025: 0, 2026: 0 };
+    const cnt = { all: 0 }; flogurAr().forEach(y => { cnt[y] = 0; });
     const cnt2 = { klarad: 0, oklarad: 0, aridandi: 0 };
     cos.forEach(c => {
       const ars = arsMap[String(c.id)];
       const bru = bruMap[String(c.id)];
-      const hasContract = (ars && ars.equipment) || !!bru ||
-        (window.InServiceClients && window.InServiceClients.hasCo(c));
+      const hasContract = !!bru || (!afskrad(c, ars) && ((ars && ars.equipment) ||
+        (window.InServiceClients && window.InServiceClients.hasCo(c))));
       if (!hasContract) return;
       cnt.all++;
       const y = yearOf(ars);
@@ -739,6 +747,7 @@
   function renderMonthRow() {
     const row = document.getElementById('_lds-month-row');
     if (!row) return;
+    uppfaeraSiurTexta();
     const cos = (window.Companies && Companies.list) || [];
     const arsMap = (window.AppSettings && window.AppSettings.path && window.AppSettings.path('arsskodun_customers')) || {};
     // 2026-07-09 (audit): SAMA í-þjónustu regla og patch 153 — er_i_thjonustu
@@ -748,8 +757,9 @@
     const inService = c => {
       if (c.er_i_thjonustu === true) return true;
       const ars = arsMap[String(c.id)];
-      if (ars && (ars.subscribed === true || ars.equipment)) return true;
       if (bruMap[String(c.id)]) return true;
+      if (afskrad(c, ars)) return false;
+      if (ars && (ars.subscribed === true || ars.equipment)) return true;
       return !!(window.InServiceClients && window.InServiceClients.hasCo(c));
     };
     const counts = {};
@@ -866,12 +876,14 @@
   function aksturStops(n, sleppaSkodudum) {
     const cos = (window.Companies && Companies.list) || [];
     const arsMap = (window.AppSettings && window.AppSettings.path && window.AppSettings.path('arsskodun_customers')) || {};
+    const bruMap = (window.AppSettings && window.AppSettings.path && window.AppSettings.path('brunakerfi_customers')) || {};
     const gc = readGc();
     const stops = [], anHnita = [];
     let skodadir = 0;
     cos.forEach(c => {
       const ars = arsMap[String(c.id)] || {};
       if (aksturAf(c, ars) !== n) return;
+      if (afskrad(c, ars) && !bruMap[String(c.id)]) return;   // sama regla og hjá Bílstjóra (219): afskráð félag án brunakerfis fer ekki á leið
       const k = statusFor(c, ars).key;
       if (sleppaSkodudum && (k === 'done' || k === 'in_progress')) { skodadir++; return; }
       const p = lookupCoord(gc, c);
@@ -889,6 +901,8 @@
     const anHnita = [];
     listar.forEach((x, i) => x.anHnita.forEach(c => anHnita.push({ c, n: i + 1 })));
     const skodadir = listar.reduce((s, x) => s + x.skodadir, 0);
+    _anHnita = anHnita.length;
+    uppfaeraSiurTexta();
     const takki = (x, i) => {
       const virkur = x.stops.length > 0;
       return '<button class="_lds-ak-go" data-ak="' + i + '" type="button"' + (virkur ? '' : ' disabled') +
@@ -1110,15 +1124,38 @@
   }
 
   // ── Show ────────────────────────────────────────────────────────────────
+  // 24.12.2026: á síma falla síuraðirnar fjórar undir eina línu, „Síur · <það sem er valið>" (587), svo kortið og listinn
+  // sjáist á fyrsta skjá; kortið byrjaði 957 px neðar en efsta brún. Valið og „án hnita" standa í línunni og felast því aldrei.
+  let _anHnita = 0;
+  function siurTexti() {
+    const h = [_state.year === 'all' ? '' : _state.year,
+      { klarad: 'Klárað', oklarad: 'Óklárað', aridandi: 'Áríðandi' }[_state.flokkur] || '',
+      _state.months.slice().sort((a, b) => a - b).map(m => MONTHS_IS_SHORT[m - 1]).join(', ')].filter(Boolean);
+    return (h.length ? h.join(' · ') : 'Allt') + (_anHnita ? ' · ' + _anHnita + ' án hnita' : '');
+  }
+  function uppfaeraSiurTexta() {
+    const e = document.querySelector('#_lds-main .fl-takki .fl-u');
+    if (e && e.textContent !== siurTexti()) e.textContent = siurTexti();
+  }
+  function simaStill() {
+    if (document.getElementById('_s161-simi')) return;
+    const st = document.createElement('style');
+    st.id = '_s161-simi';
+    st.textContent = '@media (max-width:760px){#view-leidsogn .lds-rammi{padding:10px 4px 32px!important}#view-leidsogn .lds-haus{margin-bottom:10px!important}' +
+      '#view-leidsogn .lds-rammi .fl-takki:not(#_l1):not(#_l2):not(#_l3):not(#_l4):not(#_l5):not(#_l6):not(#_l7){display:flex!important;width:100%!important;margin:0 0 10px!important}' +
+      '#view-leidsogn #_lds-mapcanvas:not(#_l1){height:380px!important;min-height:380px!important}}';
+    document.head.appendChild(st);
+  }
   async function show() {
     ensureView();
+    simaStill();
     const main = document.getElementById('_lds-main');
     if (!main) { setTimeout(show, 200); return; }
     lesaVal();   // ár/mánuðir/flokkur frá annarri vél taka gildi við opnun (Vidmot)
     if (!main.querySelector('#_lds-mapcanvas')) {
       main.innerHTML =
-        '<div style="max-width:1200px;margin:0 auto;padding:18px 20px 40px">' +
-          '<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px;gap:16px;flex-wrap:wrap">' +
+        '<div class="lds-rammi"' + (window.SimiFleira ? ' ' + SimiFleira.rot('leidsogn') : '') + ' style="max-width:1200px;margin:0 auto;padding:18px 20px 40px">' +
+          '<div class="lds-haus" style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px;gap:16px;flex-wrap:wrap">' +
             '<div>' +
               '<h1 style="margin:0 0 4px 0;font-size:23px;font-weight:800;color:#0f172a;display:flex;align-items:center;gap:9px">' +
                 '<span>🗺️</span><span>Leiðsögn</span>' +
@@ -1126,22 +1163,24 @@
               '<div style="font-size:12.5px;color:#64748b">Smelltu á pinn → bætt á leið → keyra. Engin önnur trufla.</div>' +
             '</div>' +
           '</div>' +
+          (window.SimiFleira ? SimiFleira.takki('leidsogn', 'Síur', siurTexti()) : '') +
           // Filter chips (ár + flokkur) — populated/restyled by renderFilterChips()
           // on every show() so the selected chip lights up when clicked.
-          '<div id="_lds-chip-row" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;align-items:center"></div>' +
+          '<div id="_lds-chip-row" class="fl-falid" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;align-items:center"></div>' +
           // Month-chip row (same format as Fyrirtæki í Þjónustu) — filters the
           // map by inspection month. Populated by renderMonthRow().
-          '<div id="_lds-month-row" style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:12px;align-items:center"></div>' +
+          '<div id="_lds-month-row" class="fl-falid" style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:12px;align-items:center"></div>' +
           // 2026-05-26: city-pick row — Aggi can fill the route with all
           // overdue customers in a single city, sorted nearest-neighbor.
-          '<div id="_lds-city-row" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;align-items:center"></div>' +
+          '<div id="_lds-city-row" class="fl-falid" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;align-items:center"></div>' +
           // 2026-09-12 (Verkefnalisti 5e8af41e): aksturslistar 1–3 úr Ársskoðun (267) → leiðin í einum smelli.
-          '<div id="_lds-akstur-row" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;align-items:center"></div>' +
+          '<div id="_lds-akstur-row" class="fl-falid" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;align-items:center"></div>' +
           '<div id="_lds-mapcanvas" style="width:100%;height:480px;background:#f1f5f9;border-radius:12px;border:1px solid #e2e8f0;overflow:hidden"></div>' +
           '<div id="_lds-due-panel" style="margin-top:12px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden"></div>' +
           '<div id="_lds-route-panel" style="margin-top:12px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden"></div>' +
         '</div>';
     }
+    if (window.SimiFleira) SimiFleira.stilla('leidsogn');
     renderFilterChips();
     // 26.09.2026 (hopp-yfirferð): síuraðirnar biðu eftir Leaflet (+100 ms) og ýttu kortinu 131 px
     // niður þegar þær birtust. Þær þurfa ekki kortið — teiknaðar strax, í sömu teikningu og ramminn.
@@ -1190,12 +1229,8 @@
   function renderFilterChips() {
     const row = document.getElementById('_lds-chip-row');
     if (!row) return;
-    const yearChips = [
-      ['all',  'Allt',  '#0f172a'],
-      ['2024', '2024',  '#dc2626'],
-      ['2025', '2025',  '#b45309'],
-      ['2026', '2026',  '#1a7f4b']
-    ].map(([k, lbl, color]) => {
+    const LITIR = ['#1a7f4b', '#b45309', '#dc2626'];   // líðandi ár grænt, í fyrra gult, eldra rautt
+    const yearChips = [['all', 'Allt', '#0f172a']].concat(flogurAr().map(y => [y, y, LITIR[Ar.nu() - y] || '#dc2626'])).map(([k, lbl, color]) => {
       const sel = _state.year === k;
       return '<button data-year="' + k + '" class="_lds-chip" type="button" style="padding:6px 11px;border:1px solid ' + (sel?'#0f172a':'#cbd5e1') + ';background:' + (sel?'#0f172a':'#fff') + ';color:' + (sel?'#fff':'#475569') + ';border-radius:99px;cursor:pointer;font:inherit;font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:50%;background:' + color + ';display:inline-block"></span>' + esc(lbl) + ' <span class="_lds-count" style="opacity:.7;font-weight:500">·</span></button>';
     }).join('');
@@ -1223,6 +1258,7 @@
       renderDueList();              // box mirrors the active filter
     }));
     updateChipCounts();
+    uppfaeraSiurTexta();
   }
 
   // ── Boot ────────────────────────────────────────────────────────────────

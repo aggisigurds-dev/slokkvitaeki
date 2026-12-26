@@ -847,7 +847,7 @@
       // notandinn fær aðvörun þaðan. Tvítekin skilaboð hér bættu engu við.
       try {
         if (window.AppSettings && AppSettings.save && _selectedCompany.id) {
-          const curYear = new Date().getFullYear();
+          const curYear = (window.IVinnslu && IVinnslu.verkAr && IVinnslu.verkAr(_selectedCompany.id)) || new Date().getFullYear();   // opin úttekt frá fyrra ári heldur sínu ári
           await AppSettings.save({ arsskodun_customers: { [String(_selectedCompany.id)]: {
             field_inspected_year: curYear,
             ['steps_' + curYear]: { farid: true, averkstaedi: true }

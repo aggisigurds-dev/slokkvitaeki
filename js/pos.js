@@ -1401,7 +1401,7 @@
       // keeps their kt — and if the row was picked by name and the kt wasn't
       // carried, resolve it from the system (the Gjörvaverk bug). A sale with
       // only name/phone is a walk-in → the synthetic 999999-9999.
-      var custKt;
+      var custKt, _ktOlesin=false;
       var _ktd=(state.customer.kt||'').replace(/[^0-9]/g,'');
       // 2026-08-20 (Agnar — starfsfólk slær kt í NAFN-reitinn í stað kt-reitsins, svo
       // hún tapaðist og 999999-9999 stóð eftir): dragðu 10-stafa kt úr nafninu sem
@@ -1415,17 +1415,22 @@
         custKt='';
         try{
           var _nm=(state.customer.nafn||'').trim().toLowerCase();
-          var _rs=await Promise.all([
+          var _saekjaKt=function(){return Promise.all([
             DB.sb.from('fyrirtaeki').select('nafn,kennitala').eq('id',state.customer.co_id).maybeSingle(),
             DB.sb.from('vidskiptavinir').select('nafn,kennitala').eq('id',state.customer.co_id).maybeSingle()
-          ]);
+          ]);};
+          // 24.12.2026: supabase-js kastar ekki. Bregðist lesturinn er reynt einu sinni aftur; annars vistast salan samt og það er sagt.
+          var _brast=function(r){return !!(r[0]&&r[0].error)||(!(r[0]&&r[0].data)&&!!(r[1]&&r[1].error));};
+          var _rs=await _saekjaKt();
+          if(_brast(_rs))_rs=await _saekjaKt();
+          _ktOlesin=_brast(_rs);
           var _f=_rs[0]&&_rs[0].data, _v=_rs[1]&&_rs[1].data, _pick=null;
           if(_f && (!_nm||String(_f.nafn||'').trim().toLowerCase()===_nm))_pick=_f;
           else if(_v && (!_nm||String(_v.nafn||'').trim().toLowerCase()===_nm))_pick=_v;
-          if(!_pick)_pick=_f||_v;
+          if(!_pick&&!_ktOlesin)_pick=_f||_v;   // ólesið fyrirtaeki: vidskiptavinir á sama id getur verið ANNAR kúnni
           var _k=_pick&&String(_pick.kennitala||'').replace(/[^0-9]/g,'');
           if(_k&&_k.length===10&&_k!=='9999999999')custKt=_pick.kennitala;
-        }catch(_){}
+        }catch(_){_ktOlesin=true;}
         if(!custKt)custKt=_nmKtD||'999999-9999';
       } else {
         custKt=_nmKtD||'999999-9999';
@@ -1501,6 +1506,12 @@
         }catch(_){ }
       }
       var num = sr.data && sr.data.num ? sr.data.num : preNum;
+      if(_ktOlesin&&custKt==='999999-9999'){
+        try{
+          if(window.Toast&&Toast.show)Toast.show('⚠ '+(num||'Salan')+' vistaðist ÁN kennitölu: ekki náðist að lesa kúnnann. Opnaðu söluna og settu kennitöluna á.');
+          if(window.logProblem)logProblem('sala_kt_olesin','sala '+(sr.data&&sr.data.id)+' — kt kúnnans náðist ekki við vistun');
+        }catch(_){ }
+      }
       window._pendingReikningurNum = '';
       window._pendingPaymentMethod = '';
       // Auto-tengja reikning við fyrirtækjaprófílinn (reikningsdálk árstöflunnar,
@@ -1923,7 +1934,11 @@
     }
     document.getElementById('_ps-view').onclick = function(){
       closeOv();
-      if (window.App && App.switchView) App.switchView('reikningar');
+      // 24.12.2026: síðan „reikningar" er ekki til, svo takkinn skildi skjáinn eftir auðan. Nú opnast reikningurinn sjálfur (235),
+      // í sama smelli svo sprettigluggavörnin stöðvi hann ekki.
+      var leid = window.SubRoutes && SubRoutes._routes && SubRoutes._routes.sale;
+      if (info.num && leid && typeof leid.open === 'function') { leid.open(info.num); return; }
+      if (window.App && App.switchView) App.switchView('bokhalds-yfirlit');
     };
     document.getElementById('_ps-reprint').onclick = function(){
       var btn = this;

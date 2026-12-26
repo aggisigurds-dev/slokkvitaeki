@@ -533,8 +533,9 @@
     try {
       const fra = new Date(Date.now() - 180000).toISOString();
       const ex = await sb.from('solur').select('id,num,samtals,created_at').eq('customer_id', S.co.id).eq('status', 'drog').gte('created_at', fra).eq('samtals', r.to).limit(1);
+      if (ex && ex.error) throw ex.error;
       if (ex && ex.data && ex.data[0]) vv.push({ t: 'Eins drög urðu til rétt í þessu (' + (ex.data[0].num || '') + ')', nanar: 'Sama fyrirtæki og sama upphæð fyrir minna en 3 mínútum.' });
-    } catch (_) {}
+    } catch (_) { vv.push({ t: 'Gat ekki athugað hvort eins drög eru þegar til', nanar: 'Leitin í grunninum brást — athugaðu Kröfu yfirlit áður en þú býrð drögin til.' }); }
     if (vv.length && window.Vidvaranir && Vidvaranir.spyrja) {
       const afram = await Vidvaranir.spyrja('gr548', vv, { titill: 'Áður en drögin verða til', afram: 'Búa samt til drög' });
       if (!afram) return;

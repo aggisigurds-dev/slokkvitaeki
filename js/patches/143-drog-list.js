@@ -161,9 +161,15 @@
     catch (e) { console.warn('[drog-list] geymd:', e); _geymd = []; }
   }
 
+  // 24.12.2026: DB.sb verður til 2–3 s eftir ræsingu (innskráningin er sótt fyrst) en fyrsta sóknin er á 600 ms. Hún hætti þá þegjandi og
+  // merkið í valmyndinni stóð á 0 þar til sala var vistuð — ýmist í síma eða tölvu eftir því hvor var fljótari. Nú er beðið eftir tengingunni.
+  let _bidSB = 0, _bidT = null;
   async function loadDrog() {
     const SB = getSB();
-    if (!SB) return;
+    if (!SB) {
+      if (!_bidT && _bidSB++ < 120) _bidT = setTimeout(() => { _bidT = null; loadDrog(); }, 500);
+      return;
+    }
     try {
       await loadGeymd();   // geymd drög (sér tafla) — óháð því hvort sölulistinn hleðst
       // audit-pagination:ok — drög, .limit(100) í næsta skrefi
@@ -298,7 +304,7 @@
       V + '.dr2-stub{display:flex;flex-direction:column;justify-content:center;gap:7px;padding:12px 0 12px 16px;background:#f4f6f9;border-right:1.5px dashed #c3cad5}',
       V + '.dr2-hak{position:absolute;left:129px;width:14px;height:14px;border-radius:50%;background:#e2e6ec}' + V + '.dr2-hak.t{top:-7px}' + V + '.dr2-hak.b{bottom:-7px}',
       V + '.dr2-num{font:700 14px/1.2 ' + MONO + ';letter-spacing:-.02em;color:#11141c;white-space:nowrap}',
-      V + '.dr2-num i{font-style:normal;color:#a1a9b6}',
+      V + '.dr2-num i{font-style:normal;color:#5b6472}',
       V + '.dr2-aldur{display:inline-flex;align-items:center;gap:6px;font:700 11px/1.2 ' + MONO + ';white-space:nowrap}',
       V + '.dr2-aldur i{width:7px;height:7px;border-radius:50%}',
       V + '.dr2-aldur.b-vika{color:#4a5363}',

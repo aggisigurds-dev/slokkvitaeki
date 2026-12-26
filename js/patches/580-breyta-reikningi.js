@@ -119,8 +119,10 @@
       const a = await SB.from('solur').select('id,num,samtals,status,is_credit').eq('credit_of', gamall.id);
       if (a.error) throw new Error('Gat ekki lesið kreditfærslur ' + gamall.num + ': ' + a.error.message);
       const b = await SB.from('solur').select('id,num,samtals,status,is_credit').eq('kredit_a', gamall.num);
+      // 24.12.2026: brostinn lestur er ekki „engin kreditfærsla" — annars yrði önnur kreditnóta til ofan á þá sem er til.
+      if (b.error) throw new Error('Gat ekki lesið kreditfærslur ' + gamall.num + ': ' + b.error.message);
       const seen = new Set();
-      kreditar = [].concat(a.data || [], (b && b.data) || []).filter((k) => k && k.is_credit !== false && !seen.has(k.id) && seen.add(k.id));
+      kreditar = [].concat(a.data || [], b.data || []).filter((k) => k && k.is_credit !== false && !seen.has(k.id) && seen.add(k.id));
       if (gamall.dk_invoice_id) {
         const s = await SB.from('payday_invoices_slokk').select('payday_id,status').eq('payday_id', String(gamall.dk_invoice_id)).maybeSingle();
         if (s.error) throw new Error('Gat ekki lesið Payday-spegilinn: ' + s.error.message);
@@ -289,19 +291,35 @@
     return r;
   }
 
+  // 24.12.2026: brostin leit er ekki „ekkert til". Notandinn fær að reyna aftur; hætti hann við er skilað null og ekkert verður til.
+  async function lesaEdaReynaAftur(leit, texti) {
+    for (;;) {
+      let r = null;
+      try { r = await leit(); } catch (e) { r = { error: e }; }
+      if (r && !r.error) return r;
+      try { if (window.logProblem) window.logProblem('breyta_reikningi_leit_brast', String((r && r.error && r.error.message) || 'ekkert svar').slice(0, 160)); } catch (_) {}
+      const aftur = (window.Confirm && Confirm.show) ? await Confirm.show(texti, { okText: 'Reyna aftur', cancelText: 'Hætta við' }) : window.confirm(texti + '\n\nÍ lagi = reyna aftur');
+      if (!aftur) return null;
+    }
+  }
+
   // „Breyta" úr Kröfuyfirliti. Sendur reikningur → leiðrétting (ein staðfesting, svo ritill í breytingahami); annars opnast ritillinn.
   async function opna(num) {
     const SB = sb(); const SE = window.SaleEditor;
     if (!SE) { alert('Sölu-ritillinn (142) hlóðst ekki — endurhladdu síðuna.'); return; }
     if (!SB) return SE.openByNum(num);
-    const r = await SB.from('solur').select('id,num,status,is_credit,paid_at,invoiced_at,krafa_sent_at,dk_invoice_id,greitt_med').eq('num', num).maybeSingle();
-    const s = r && r.data;
+    const r = await lesaEdaReynaAftur(() => SB.from('solur').select('id,num,status,is_credit,paid_at,invoiced_at,krafa_sent_at,dk_invoice_id,greitt_med').eq('num', num).maybeSingle(),
+      '⚠ Gat ekki lesið ' + num + '. Engu var breytt og ekkert varð til. Reyna aftur?');
+    if (!r) return;
+    const s = r.data;
     if (!s) return SE.openByNum(num);
     const sendur = s.status === 'final' && !s.is_credit && !s.paid_at && SE.erIPayday(s) && s.greitt_med === 'reikningur';
     if (!sendur) return SE.openByNum(num);
     // Leiðrétting á þessum reikningi er þegar til (ekki ógild)? Haltu áfram með hana í stað þess að búa til aðra.
-    const e = await SB.from('solur').select('id,num,status,is_credit,krafa_note').like('krafa_note', 'Leiðrétting á ' + s.num + '%');
-    const til = ((e && e.data) || []).filter((x) => !x.is_credit && x.status !== 'void' && LEIDR.exec(String(x.krafa_note || '')) && LEIDR.exec(String(x.krafa_note))[1] === s.num);
+    const e = await lesaEdaReynaAftur(() => SB.from('solur').select('id,num,status,is_credit,krafa_note').like('krafa_note', 'Leiðrétting á ' + s.num + '%'),
+      '⚠ Gat ekki athugað hvort leiðrétting á ' + s.num + ' er þegar til. Ekkert var búið til. Reyna aftur?');
+    if (!e) return;
+    const til = (e.data || []).filter((x) => !x.is_credit && x.status !== 'void' && LEIDR.exec(String(x.krafa_note || '')) && LEIDR.exec(String(x.krafa_note))[1] === s.num);
     if (til.length) return SE.openById(til[til.length - 1].id);
     return SE.leidrettaById(s.id);
   }

@@ -167,7 +167,8 @@
       prefixed('.view .bstal-hero,.view .bstal-hero *,.view .hero-stat,.view .hero-stat *'),
       '{color:#fff!important}',
 
-      prefixed('.view table thead th,.view table thead th *,.view table thead .sort-ar'),
+      // ._cl_arrow (Fyrirtæki, js/companieslist.js) stendur á ljósum haus: hvítar röðunarörvar sáust ekki (1,1:1)
+      prefixed('.view table thead th,.view table thead th *:where(:not(._cl_arrow)),.view table thead .sort-ar'),
       '{color:#fff!important}',
 
       /* ── 23.09.2026: grái textinn festur í CSS í stað þess að vera lagaður í hverri teikningu ──
@@ -185,7 +186,6 @@
        *     ._av-yr.none b     #c3cad6                js/patches/157-allir-vidskiptavinir.js:1005
        *     ._kt               #8a93a5                js/patches/157-allir-vidskiptavinir.js:982
        *     .vkm-num0          #a1a9b6                js/patches/390-verkstaedi-midar.js:218
-       *     .tbm-sec-n         #2b313c á dökku        js/patches/389-tilbuin-midar.js:561
        *
        * HVER VELJARI VAR MÆLDUR á lifandi síðu áður en hann var skrifaður hér: hann hittir
        * NÁKVÆMLEGA þá hluti sem skannarinn merkti (`[data-cc313]`) og ENGAN annan. Þess vegna
@@ -202,8 +202,7 @@
       '{color:' + INK + '!important}',
       prefixed('.view .vkm-num span.vkm-num0'),
       '{color:' + INK + '!important}',
-      prefixed('.view .tbm-sec span.tbm-sec-n'),
-      '{color:#fff!important}',
+      // 24.12.2026: hvíta reglan á .tbm-sec-n felld burt — pillan er ljósgrá á öllum skjám (mælt 1,44:1); 389 á litinn.
       /* Forgangs-punkturinn án forgangs (175:72 btnHtml — COLORS[0] + opacity .45).
        * `data-pri="0"` er nákvæmlega sá hópur; punktar MEÐ forgang bera 1/2/3 og halda
        * sínum lit. Mælt: 44 af 50 — hinir sex mega ekki breytast. */
@@ -298,7 +297,13 @@
   // Stýriborðshaus, síðuritilshaus, app-hausinn og -dokkinn, nýtt-app-spjaldið og falin-öpp-línan eiga sína liti.
   // Kicker Öpp-síðunnar stendur á dökka bandinu (litbrigði — skannin les það sem ljóst) og á sinn ljósgráa lit.
   // 05.10.2026: Hreyfingarlistinn (167) og Drög (143), Brunastál C, eiga sína liti — skannin las silfurflís sem dökka og hvítaði teljarann.
-  const SKIP_CLOSEST = '#_pe-panel,#bstal-banner,thead,.cw-col-head,.cw-toolbar,#counter-sidebar,.stat-card--hero,.bstal-hero,.hero-stat,.ky-navbtn,.bw-page-hdr,.kym-head,._sk-hd,#_uv-strip,.b412-titill,._uv-rb,.b414-top,.arsm-sec,._ars-summary,._tfoot,.b418-top,.b190-top,.b403-band,.b403-kafli,#_sr-dialog,#view-opp .op-top,#view-opp .op-ny,#view-opp .op-falin,.mx-sum,#_op-styri .st-h,#_app-pgedit ._pe-h,#_app-hdr,#_app-nav,#view-opp .op-kick,.page-title .ky-month,#view-tilbodhub .th-haus,#view-hreyfingarlisti .hl2,#view-drog .dr2,#view-hunter .hu2,.hu2-spjald,.hu2-modal,.innf,.mm,#p2-kpi,#p2-glugg,#p2-msimi';
+  // 24.12.2026 (birtuskil mæld af skjámynd): talningarnar í hausnum á Allir viðskiptavinir standa á dökka bandinu en voru lesnar
+  // sem ljóst stál (1,19:1). Kaflapillurnar (389/269) eru ljósar en voru hvítaðar. Kortapinnar (219) bera litinn á systkini
+  // (.pin), svo skanninn sér hann ekki. Félagahausinn í Rekstrarfélögum (175/538) er dökkblá mynd; „4 hús" var svert á spjaldtölvu (1,17:1).
+  // Allir fjórir hópar eiga sína liti sjálfir.
+  // 25.12.2026 (bb05f981): flokkahausinn í Vörum í síma (534: hvít tala á dökkri plötu, var svert í 2,2:1) og útgáfumerkið neðst í
+  // hliðarstikunni (391: grátt á svörtu, var svert í 1,3:1 eða hvíttað eftir því hvenær skanninn las flötinn).
+  const SKIP_CLOSEST = '.vorur-flokkahaus,._build-stamp,#view-allir-vidsk .page-title,.tbm-sec,.vkl-sec,.bs-pin,.rfa__head,#_pe-panel,#bstal-banner,thead,.cw-col-head,.cw-toolbar,#counter-sidebar,.stat-card--hero,.bstal-hero,.hero-stat,.ky-navbtn,.bw-page-hdr,.kym-head,._sk-hd,#_uv-strip,.b412-titill,._uv-rb,.b414-top,.arsm-sec,._ars-summary,._tfoot,.b418-top,.b190-top,.b403-band,.b403-kafli,#_sr-dialog,#view-opp .op-top,#view-opp .op-ny,#view-opp .op-falin,.mx-sum,#_op-styri .st-h,#_app-pgedit ._pe-h,#_app-hdr,#_app-nav,#view-opp .op-kick,.page-title .ky-month,#view-tilbodhub .th-haus,#view-hreyfingarlisti .hl2,#view-drog .dr2,#view-hunter .hu2,.hu2-spjald,.hu2-modal,.innf,.mm,#p2-kpi,#p2-glugg,#p2-msimi';
   // 01.10.2026 (B51, Agnar: „textarnir sjást illa þarna“): .b403-band — ársbandið í Skjöl-spjaldinu (403) er málmur;
   // stöðumerkið (KOMIÐ/YFIRFARIÐ) og „1 þjónusta“ eru hálfgegnsæ og fengu dökkt blek. Sama gildra og #_uv-strip.
 

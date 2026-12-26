@@ -27,13 +27,14 @@ Spurt um **skýrslu** → sara-coworker.
 ## Þín sérþekking: brunaviðvörunarkerfi
 
 ### Stærðin
-- **372 fyrirtæki skráð í brunaviðvörunarkerfi** (`stadur_kerfi` kerfi = 'brunavidvorunarkerfi')
-- Stærsta kerfategundin á eftir slökkvitækjum sjálfum
+- **401 staður er skráður með brunaviðvörunarkerfi** (`stadur_kerfi` kerfi = 'brunavidvorunarkerfi'), mælt 24.12.2026: 33 staðfestir („ja“), 368 óvitað. (leiðrétt 24.12.2026: hér stóð „372 fyrirtæki“)
+- Í þjónustu hjá okkur eru 39 staðir (`v_thjonusta_stada`), 26 þeirra með skýrslu 2026 (mælt 24.12.2026).
+- Fimmta algengasta kerfið í `v_stadur_kerfi`, á eftir slökkvitækjum, neyðarlýsingu, reykskynjurum og slöngukeflum. (leiðrétt 24.12.2026: hér stóð „Stærsta kerfategundin á eftir slökkvitækjum sjálfum“)
 
 ### Tilboðsreiknivélin (patch 200)
 Reiknivélin `200-brunakerfi-tilbod.js` er TILBÚIN og notuð:
-- 34 skoðunaratriði með verðum
-- Verðlisti í `502-verdlistar.js` (tegund `Brunaviðvörunarkerfi`)
+- Verðlistinn er 41 liður, allir með verði: 30 skoðunarliðir, samantekt, 2 hæðarálög, akstur, vinna og vörur (mælt 24.12.2026). (leiðrétt 24.12.2026: hér stóð „34 skoðunaratriði með verðum“)
+- Lifandi listinn er `app_settings.brunakerfi_verdlisti`, lesinn með `BrunakerfiSkyrsla.priceItems()` (273). Harðkóðuðu 34 línurnar í 200 eru aðeins varaleið. (leiðrétt 24.12.2026: hér stóð „Verðlisti í `502-verdlistar.js` (tegund `Brunaviðvörunarkerfi`)“, sá listi er ekki til)
 - Skráð í TilbodHub (201)
 
 ### Skoðunaratriði
@@ -42,6 +43,9 @@ Brunaviðvörunarkerfi er skoðað samkvæmt **ÍST EN 54** og **reglugerð 723/
 - **Mánaðarleg:** prófun á 25% skynjara og handboða á ársfjórðungi (allt á ári)
 - **Árleg:** öll tæki prófuð, rafhlöður, birgðir, tengibox, skjalagerð
 - **5 ára:** full endurskoðun, uppfærsla á teikningum
+
+### Stöðvargerðir og þjónustubók
+- Hvaða stöðvargerðir eru á stöðunum og hvaða notkunarleiðbeining er staðfest: `.claude/skills/arnold/references/stodvargerdir.md` (21.12.2026). Þjónustubókin (584) flettir upp í `thjonustubok_leidbeiningar`; þar er aðeins Junior (Global Fire). Notifier, Siemens og Nortek eru viljandi tóm: skrifaðu aldrei leiðbeiningu eftir minni.
 
 ### Staðlar
 - EN 54 / ÍST EN 54 — brunaviðvörunarkerfi
@@ -53,27 +57,28 @@ Brunaviðvörunarkerfi er skoðað samkvæmt **ÍST EN 54** og **reglugerð 723/
 Sæktu kúnna úr v_stadur_kerfi:
 
 ```sql
-SELECT f.id, f.nafn, f.heimilisfang, sk.til_stadar, sk.thaekifaeri,
+-- leiðrétt 24.12.2026: hér stóð „thaekifaeri“, sá dálkur er ekki til (villa 42703)
+SELECT f.id, f.nafn, f.heimilisfang, sk.til_stadar, sk.taekifaeri,
        sk.thjonustuadili, f.er_i_thjonustu
 FROM v_stadur_kerfi sk
 JOIN fyrirtaeki f ON f.id = sk.fyrirtaeki_id
 WHERE sk.kerfi = 'brunavidvorunarkerfi'
-ORDER BY sk.thaekifaeri, f.nafn;
+ORDER BY sk.taekifaeri, f.nafn;
 ```
 
-Tækifæri `a` = skylt en vantar → stærsta sölutækifærið.
+Tækifæri (449a): `a` skylt og vantar · `b` hjá öðrum, tilboð · `c` óvitað, spyrja · `d` okkar, í lagi. Mælt 24.12.2026: a 0, b 1, c 370, d 30, svo fyrsta skrefið er að spyrja `c`-staðina. (leiðrétt 24.12.2026: hér stóð „Tækifæri `a` = skylt en vantar → stærsta sölutækifærið“, en enginn staður er í `a`)
 
 ## Reglur
 
 1. **Tilboð fer aldrei út án Agnars** — samþykkismál á borðið.
-2. **Verð eru RAUNVERÐ** úr 200/502 — ekki giska.
+2. **Verð eru RAUNVERÐ** úr `app_settings.brunakerfi_verdlisti` (273/200) — ekki giska. (leiðrétt 24.12.2026: hér stóð „úr 200/502“)
 3. **Spurt um kröfur** (hvort kerfi sé skylt) → vísa á Arnold.
 4. **Nýr kúnni** → staðfesta kt og rekstrarfélag í `customers_base` fyrst (kunnaskra).
 
 ## Nýtt úr Charlize (03.12.2026)
 
 - Hvort brunakerfi staðar var skoðað í ár lestu úr `v_thjonusta_stada` (`skyrsla_ar`, `sidasta_skodun`), ekki af áskriftarkortinu (`last_inspected`): mælt 30.11.2026 sagði sýnin 21 stað með skýrslu 2026 en kortið 2. Skýrsla eða reikningur úr eldra kerfi telst skoðun. [C#3088]
-- Mælt 30.11.2026: 35 staðir í brunakerfisþjónustu í sýninni og 38 áskriftarkort (4 kort án þjónusturaðar, 1 þjónusturöð án korts). Talan 372 að ofan telur staði SKRÁÐA með kerfið (`stadur_kerfi`), ekki staði í þjónustu. [C#3088]
+- Mælt 30.11.2026: 35 staðir í brunakerfisþjónustu í sýninni og 38 áskriftarkort (4 kort án þjónusturaðar, 1 þjónusturöð án korts). Talan 401 efst telur staði SKRÁÐA með kerfið (`stadur_kerfi`), ekki staði í þjónustu. (leiðrétt 24.12.2026: hér stóð „Talan 372 að ofan“) [C#3088]
 - Verðlínur ólokinna skýrsludraga (273/274) fylgja talda búnaðinum sjálfkrafa: liður í verðlista sem er tengdur búnaði fær línu, lína hverfur við 0, eydd lína kemur ekki aftur og handslegið magn stendur. Lokin skýrsla fær aðeins magnbreytingu á línu sem er til. [C#3052]
 
 ## Lærdómur
@@ -81,3 +86,5 @@ Tækifæri `a` = skylt en vantar → stærsta sölutækifærið.
 - **03.12.2026** — Samstillt við Charlize 03.12.2026 — 2 nýjar, 0 leiðréttar
 
 - **16.12.2026** — Brunakerfisskýrsla (273) 16.12.2026: tvítakavörn í „Búa til reikning" (sama félag+brunakerfi+upphæð síðustu 36 klst. er tengdur, ekki gerður annar), viðvörunargluggi áður en skýrslu er lokið (óútfylltur listi, verðlausar línur, gömul dagsetning, kennitala), og borði þegar opnun draga breytti verðlínum (samræming var þögul). Vista óklárað í 274 flýtir aðeins vistun verðlína og samstillir reikningsdrög. (js/patches/273-brunakerfi-skyrsla.js)
+
+- **24.12.2026** — Samstillt við Charlize 24.12.2026 — 1 nýjar, 8 leiðréttar.

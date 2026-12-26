@@ -41,7 +41,9 @@ var Companies = {
       // companies × 3000 units this changes 1.36M iterations into 456
       // hash lookups.
       var _ubc = (DB.cache && DB.cache.unitsByClient) || {};
-      html += '<div class="company-grid">' + L.map(function(c) {
+      // 24.12.2026 (afköst): companieslist.js felur spjöldin og sýnir töflu yfir ÖLL félögin úr Companies.list — aðeins þau
+      // spjöld sem sjást í eitt augnablik á undan töflunni eru teiknuð (mælt fyrir: 1.372 spjöld = 22.000 hnútar sem enginn sá).
+      html += '<div class="company-grid">' + (window.CompaniesListSpjold ? L.slice(0, window.CompaniesListSpjold) : L).map(function(c) {
         var units = _ubc[c.nafn] || [];
         // "Overdue" = active unit whose next inspection is in the past. Real status values
         // are 'active'/'geymsla'/etc. — there's no 'overdue' status string.

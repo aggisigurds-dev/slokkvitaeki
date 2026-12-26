@@ -65,7 +65,7 @@
     YM + '>u>i{width:6px!important;height:6px!important}',
     flis('done', 'linear-gradient(145deg,#010d05 0%,#06331a 20%,#0e5a2e 43%,#16783f 53%,#073a1d 74%,#010f06 100%)', 'rgba(52,168,98,.45)', '#fff', '#7fe0a8'),
     flis('hist', 'linear-gradient(145deg,#040d18 0%,#0b2440 20%,#154a7d 43%,#2f7fc9 53%,#0d2b4c 74%,#040d18 100%)', 'rgba(60,120,200,.45)', '#fff', '#a9d0ff'),
-    flis('due', 'linear-gradient(145deg,#171001 0%,#3d2b05 20%,#8a6410 43%,#d3ab4e 53%,#5a3f07 74%,#171001 100%)', 'rgba(190,150,60,.5)', '#fff', '#ffe0a0'),
+    flis('due', 'linear-gradient(145deg,#171001 0%,#3d2b05 20%,#8a6410 43%,#8f6a0c 53%,#5a3f07 74%,#171001 100%)', 'rgba(190,150,60,.5)', '#fff', '#ffe0a0'),
     flis('overdue', 'linear-gradient(145deg,#0d0102 0%,#380506 20%,#6c0d10 43%,#971515 53%,#420607 74%,#100102 100%)', 'rgba(190,32,28,.55)', '#fff', '#ffa3a3'),
   ];
 

@@ -1128,10 +1128,12 @@
     // 16.12.2026 (Agnar: „koma 2 reikningar", R-001590/R-001591 sömu skýrslu með 24 sek. millibili): TVÍTAKAVÖRN í gagnagrunninum, ekki
     // aðeins í drögunum — reikningur sem er þegar til (sama félag, brunakerfi, sama upphæð, síðustu 36 klst., ekki niðurfelldur) er TENGDUR
     // við skýrsluna í stað þess að búa til annan. Dugar þótt vistun draganna eftir fyrri reikninginn hafi brugðist eða hinn fyrsti hafi verið gerður á annarri vél.
+    let leitBrast = '';   // 24.12.2026: brostin leit er sögð í staðfestingunni, ekki lesin sem „enginn til" (vistun er samt leyfð)
     try {
       const toG = Math.round(m.verdTotal);
       const dyr = await sb.from('solur').select('id,num,samtals,status,created_at').eq('customer_id', S.co.id).eq('source', 'brunakerfi').neq('status', 'void')
         .gte('created_at', new Date(Date.now() - 36 * 3600 * 1000).toISOString());
+      if (dyr && dyr.error) throw dyr.error;
       const eins = ((dyr && dyr.data) || []).filter(x => Math.abs(Number(x.samtals) - toG) <= 1);
       if (eins.length) {
         const x = eins[0];
@@ -1140,7 +1142,7 @@
         alert('Reikningur ' + x.num + ' upp á ' + fmtKr(toG) + ' m. vsk var búinn til fyrir þetta félag síðustu 36 klst. Annar eins var EKKI búinn til.\n\nHann er í Kröfu yfirliti og tengdur við þessa skýrslu. Þurfi annan reikning, breyttu þá línum eða upphæð.');
         return;
       }
-    } catch (e) { console.warn('[bks] tvítakavörn', e); }
+    } catch (e) { console.warn('[bks] tvítakavörn', e); leitBrast = '⚠ Gat ekki athugað hvort eins reikningur er þegar til fyrir þetta félag.\n\n'; }
     // 09.12.2026 (554): afsláttarhópur félagsins er sannreyndur ÁÐUR en reikningurinn verður til — ábending, aldrei læsing
     if (window.Vidvaranir && Vidvaranir.spyrja) {
       let vv;
@@ -1151,7 +1153,7 @@
       } catch (_) { vv = [{ t: 'Afsláttarhópur félagsins var ekki sannreyndur', nanar: 'Athugaðu afsláttinn á línunum.' }]; }
       if (vv.length && !(await Vidvaranir.spyrja('bks-afsl:' + S.co.id, vv, { titill: 'Áður en reikningur er búinn til', afram: 'Búa til reikning samt' }))) return;
     }
-    if (!confirm((prev ? 'Reikningur ' + prev + ' er þegar til fyrir þessa skýrslu.\nBúa til ANNAN reikning?\n\n' : '') +
+    if (!confirm(leitBrast + (prev ? 'Reikningur ' + prev + ' er þegar til fyrir þessa skýrslu.\nBúa til ANNAN reikning?\n\n' : '') +
       'Búa til reikning upp á ' + fmtKr(m.verdTotal) + ' m. vsk fyrir ' + (S.co.nafn || '') + ' og setja í Kröfu yfirlit?')) return;
     // Línu-afslátturinn er BAKAÐUR inn í einingaverðið og merktur í lýsingunni
     // (165-venjan). Patch 10 les merkið aftur og sýnir Afsl.%-dálkinn á PDF-inu
@@ -1950,15 +1952,24 @@
 
   async function saveDraft() {
     const sb = SB(); if (!sb) throw new Error('engin gagnabankatenging');
-    const rec = { fyrirtaeki_id: S.co.id, year: yearOf(), uttekt_nr: S.data.meta.nr || null,
-      status: S.status || 'draft', data: S.data, updated_at: new Date().toISOString() };
-    if (S.id) {
-      const r = await sb.from('brunakerfi_skyrslur').update(rec).eq('id', S.id);
+    const s = S, ar = yearOf();   // skýrslan sem er vistuð, þótt annarri sé flett upp á meðan beðið er
+    if (!s.data.meta.nr) {        // númerið fékkst ekki við opnun (netlaus kjallari): sótt nú, og sést í reitnum
+      const nr = await nextNr();
+      if (nr && !s.data.meta.nr) {
+        s.data.meta.nr = nr;
+        const reitur = S === s && document.querySelector('#_bks-overlay [data-k="meta.nr"]');
+        if (reitur && !reitur.value) reitur.value = nr;
+      }
+    }
+    const rec = { fyrirtaeki_id: s.co.id, year: ar, uttekt_nr: s.data.meta.nr || null,
+      status: s.status || 'draft', data: s.data, updated_at: new Date().toISOString() };
+    if (s.id) {
+      const r = await sb.from('brunakerfi_skyrslur').update(rec).eq('id', s.id);
       if (r.error) throw r.error;
     } else {
       const r = await sb.from('brunakerfi_skyrslur').insert(rec).select('id').single();
       if (r.error) throw r.error;
-      S.id = r.data.id;
+      s.id = r.data.id;
     }
     _dirty = false; _reports = null;
     try { localStorage.removeItem('bks_mirror'); } catch (_) {}
@@ -2070,11 +2081,19 @@
   }
 
   // ── opnun ───────────────────────────────────────────────────────────────────
+  // 23.12.2026 (Center Hótel Plaza): númerið var 1 + FJÖLDI raða í allri töflunni. Eyðing draga (eða röð frá öðru ári) fækkaði röðunum og
+  // næsta skýrsla fékk númer sem var þegar í notkun — 26-0023 er nú á tveimur skýrslum (Hlíðasmári 17 og Plaza), 26-0003 á tveimur. Nú: hæsta
+  // númer ÁRSINS + 1, svo númer eru aldrei endurnotuð þótt röð sé eytt.
+  // 24.12.2026: sé ekki hægt að lesa töfluna fær skýrslan EKKERT númer í bili. Áður kom það úr klukkunni (26-9xxx) og hefði orðið „hæsta númer" ársins.
   async function nextNr() {
+    const yy = String(new Date().getFullYear()).slice(-2);
     try {
-      const r = await SB().from('brunakerfi_skyrslur').select('id', { count: 'exact', head: true });
-      return String(new Date().getFullYear()).slice(-2) + '-' + String(1 + (r.count || 0)).padStart(4, '0');
-    } catch (_) { return String(new Date().getFullYear()).slice(-2) + '-' + String(Date.now()).slice(-4); }
+      const r = await SB().from('brunakerfi_skyrslur').select('uttekt_nr').like('uttekt_nr', yy + '-%').order('uttekt_nr', { ascending: false }).limit(1000);
+      if (!r || r.error) throw (r && r.error) || new Error('ekkert svar');
+      // Númerið má slá inn í höndunum: aðeins sniðið ÁÁ-NNNN telur, svo „26-A" endurræsir ekki röðina.
+      const haest = (r.data || []).reduce((h, x) => { const m = /^\d{2}-(\d{4})$/.exec(String(x.uttekt_nr || '')); return m ? Math.max(h, +m[1]) : h; }, 0);
+      return yy + '-' + String(haest + 1).padStart(4, '0');
+    } catch (e) { console.warn('[brunakerfi] næsta númer fékkst ekki', e); return ''; }   // ekkert númer enn; saveDraft reynir aftur
   }
   async function fetchCo(coId) {
     const sb = SB(); if (!sb) return null;
@@ -2125,7 +2144,7 @@
     const nr = await nextNr();
     const data = blank(co, nr);
     const m = String(data.meta.dags || '').match(/^(\d{4})/);
-    const r = await sb.from('brunakerfi_skyrslur').insert({ fyrirtaeki_id: co.id, year: m ? +m[1] : ar, uttekt_nr: nr, status: 'draft', data, updated_at: new Date().toISOString() }).select('id').single();
+    const r = await sb.from('brunakerfi_skyrslur').insert({ fyrirtaeki_id: co.id, year: m ? +m[1] : ar, uttekt_nr: nr || null, status: 'draft', data, updated_at: new Date().toISOString() }).select('id').single();
     if (r.error) throw r.error;
     _reports = null;
     return { id: r.data.id, nytt: true };

@@ -41,7 +41,7 @@ function draw(el,rows,opts){
  rows.filter(r=>(String(r.date||'').slice(0,4)||'—')===y).map(r=>{const url=r.doc?href(r.doc):'';let link='';
  if(url)link='<a href="'+esc(url)+'" target="_blank" rel="noopener">Opna</a>';
  else if(r.sale&&opts?.openSale){const ix=n++;buttons[ix]=r.sale;link='<button type="button" data-sale-i="'+ix+'">Opna</button>'}
- else if(r.sale?.status==='drog')link='<a href="#krofuyfirlit">Drög</a>';
+ else if(r.sale?.status==='drog')link='<a href="#drog">Drög</a>';
  return '<div class="ts-row"><div class="ts-kind">'+esc(r.type)+'</div><div class="ts-main"><b>'+esc(r.title)+'</b><small>'+day(r.date)+(r.note?' · '+esc(r.note.slice(0,110)):'')+'</small></div><div class="ts-amount">'+(r.amount==null?'':money(r.amount))+'<small>'+esc(r.status)+'</small></div>'+link+'</div>';
  }).join('')+'</details>').join('');
  el.innerHTML='<header><b>Þjónustusaga · skjöl og reikningar</b><span>'+rows.length+'</span></header>'+(section||'<p>Engin flokkuð skjöl eða reikningar á þessum stað.</p>');

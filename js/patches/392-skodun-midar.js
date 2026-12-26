@@ -32,12 +32,33 @@
   const SILVER = 'linear-gradient(180deg,#fdfdfe 0%,#e3e7ee 100%)';
   const GREEN = 'linear-gradient(145deg,#010d05 0%,#06331a 20%,#0e5a2e 43%,#16783f 53%,#073a1d 74%,#010f06 100%)';
   const RED = 'linear-gradient(145deg,#0d0102 0%,#380506 20%,#6c0d10 43%,#971515 53%,#420607 74%,#100102 100%)';
-  const GOLD = 'linear-gradient(145deg,#171001 0%,#3d2b05 20%,#8a6410 43%,#d3ab4e 53%,#5a3f07 74%,#171001 100%)';
+  const GOLD = 'linear-gradient(145deg,#171001 0%,#3d2b05 20%,#8a6410 43%,#8f6a0c 53%,#5a3f07 74%,#171001 100%)';
   const BLUE = 'linear-gradient(145deg,#040d18 0%,#0b2440 20%,#154a7d 43%,#2f7fc9 53%,#0d2b4c 74%,#040d18 100%)';
   const GREENP = 'linear-gradient(145deg,#02100a 0%,#07301c 30%,#0d5130 55%,#062719 80%,#010c07 100%)';
   const REDP = 'linear-gradient(145deg,#100203 0%,#330607 30%,#6b1114 55%,#2a0506 80%,#0c0102 100%)';
   const GOLDP = 'linear-gradient(145deg,#120c02 0%,#2f2105 30%,#7a5a0e 55%,#2a1e05 80%,#0f0a01 100%)';
 
+  // Árskassar kerfistöflunnar (_sk-yr3) í litum ._yr. Sér fall síðan 24.12.2026: síminn (≤ 900 px) fær þá líka á #brunaskra — þar voru þeir gráir og flatir.
+  function arskassar(V) {
+    const R = (sel, body) => V.map(id => 'html body #' + id + ' ' + sel).join(',') + '{' + body + '}';
+    return [
+      R('._sk-yr3.both', 'background:' + GREEN + '!important;border-color:rgba(52,168,98,.45)!important'),
+      R('._sk-yr3.now', 'background:' + RED + '!important;border-color:rgba(190,32,28,.55)!important'),
+      R('._sk-yr3.penda', 'background:' + GOLD + '!important;border-color:rgba(190,150,60,.5)!important'),
+      R('._sk-yr3.both ._sk-yr3-y', 'color:#fff!important;text-shadow:0 1px 1px rgba(0,0,0,.5)'),
+      R('._sk-yr3.now ._sk-yr3-y', 'color:#fff!important;text-shadow:0 1px 1px rgba(0,0,0,.5)'),
+      R('._sk-yr3.penda ._sk-yr3-y', 'color:#fff!important;text-shadow:0 1px 1px rgba(0,0,0,.5)'),
+      R('._sk-yr3.both ._sk-yr3-dots i', 'background:rgba(255,255,255,.3)!important'),
+      R('._sk-yr3.now ._sk-yr3-dots i', 'background:rgba(255,255,255,.3)!important'),
+      R('._sk-yr3.penda ._sk-yr3-dots i', 'background:rgba(255,255,255,.3)!important'),
+      R('._sk-yr3.both ._sk-yr3-dots i.on', 'background:#7fe0a8!important'),
+      R('._sk-yr3.now ._sk-yr3-dots i.on', 'background:#ff9d95!important'),
+      R('._sk-yr3.penda ._sk-yr3-dots i.on', 'background:#f7e6a8!important'),
+      R('._sk-yr3.both ._sk-yr3-dots i.warn', 'background:#ffb020!important'),
+      R('._sk-yr3.now ._sk-yr3-dots i.warn', 'background:#ffb020!important'),
+      R('._sk-yr3.penda ._sk-yr3-dots i.warn', 'background:#ffb020!important'),
+    ].join('\n');
+  }
   function css(V) {
     V = V || VIEWS;
     // Eitt regluspjald fyrir báðar sýnirnar: hver regla er skrifuð fyrir bæði auðkennin.
@@ -93,24 +114,8 @@
       R('table._sk-tbl th', 'font-family:' + MONO + '!important;font-size:10px!important;letter-spacing:.12em!important;color:#aeb6c4!important;padding:10px 12px!important'),
       R('table._sk-tbl tbody td', 'border-top:1px solid #f1f3f7!important;font-family:' + SANS + '!important'),
       R('table._sk-tbl tbody tr._sk-row:hover', 'background:#fbfcfe!important'),
-      // Agnar 22.09: „texta nótusvæðið er óþarflega stórt" — nótan fær fast þak (280px)
-      // og plássið sem losnar fer í nafnadálkinn, sem var að brjóta sig í þrjár línur.
-      // 23.09 (skjámynd Agnars af síma, 980 px Tölvusíðu-hamur): nafndálkurinn er auto en taflan hélt 1170 px lágmarki 385 —
-      // föstu dálkarnir (50+280+150+52+214+110+86+186 = 1128) skildu 41 px eftir handa nafninu, sem braut sig orð fyrir orð.
-      // Lágmarkið rúmar nú nafnið (≥ 200 px); umbúðirnar ._sk-tblwrap skruna lárétt á mjórri skjá.
-      // 23.09 (hönnun D, „smá overlap"): Skoðun-dálkurinn (52px) lét röðunarörina skarast við Ár; Reikningur (86px) braut upphæðir.
-      // 02.10.2026 (Agnar: „allt of stórt bil ennþá þarna" + póstnúmerið fremst í heimilisfangi): Póstur-dálkurinn fór úr
-      // 385, svo dálkanúmerin færðust um einn. Nafnið er ekki lengur auto — það gleypti allt aukaplássið og bjó til bilið
-      // milli nafns og Nótu. Allt er fast nema Staða (8, síðast), sem tekur afganginn aftast í röðinni.
-      // Lágmarkið: 240+250+190+86+214+132+100 = 1212 föst + 186 fyrir hak og stöðuplötu = 1398.
-      R('table._sk-tbl', 'min-width:1398px!important'),
-      R('table._sk-tbl colgroup col:nth-child(1)', 'width:240px!important'),
-      R('table._sk-tbl colgroup col:nth-child(2)', 'width:250px!important'),
-      R('table._sk-tbl colgroup col:nth-child(3)', 'width:190px!important'),
-      // 15.10.2026: Skoðun-dálkurinn (86px) stendur strax hægra megin við Ár — 5. dálkur (Ár 4, Skref 6).
-      R('table._sk-tbl colgroup col:nth-child(5)', 'width:86px!important'),
-      R('table._sk-tbl colgroup col:nth-child(7)', 'width:100px!important'),
-      R('table._sk-tbl colgroup col:nth-child(8)', 'width:auto!important'),
+      // Dálkabreiddirnar búa í 385 (col._sk-c-…) síðan 24.12.2026. Hér voru þær taldar með col:nth-child og 1398 px lágmarki,
+      // sem ýtti Reikningi og Stöðu út fyrir 1440 px skjá og hitti á rangan dálk þar sem Einingar bætast við (brunakerfi).
       R('table._sk-tbl td textarea._sk-nota', 'max-width:none'),
 
       // Ár-flísarnar: sama form og fyrr (46px, díóða) — málmur í stað pastel
@@ -132,21 +137,7 @@
       // (leiðrétt eftir ráðgjöf: R() sameinar EKKI kommu-lista — hvert mynstur sem fylgir fyrstu
       // kommu í einum streng fær ENGA #view-id sviðsetningu og yrði því alheimsregla. Eitt R()-kall
       // á hvern veljara.)
-      R('._sk-yr3.both', 'background:' + GREEN + '!important;border-color:rgba(52,168,98,.45)!important'),
-      R('._sk-yr3.now', 'background:' + RED + '!important;border-color:rgba(190,32,28,.55)!important'),
-      R('._sk-yr3.penda', 'background:' + GOLD + '!important;border-color:rgba(190,150,60,.5)!important'),
-      R('._sk-yr3.both ._sk-yr3-y', 'color:#fff!important;text-shadow:0 1px 1px rgba(0,0,0,.5)'),
-      R('._sk-yr3.now ._sk-yr3-y', 'color:#fff!important;text-shadow:0 1px 1px rgba(0,0,0,.5)'),
-      R('._sk-yr3.penda ._sk-yr3-y', 'color:#fff!important;text-shadow:0 1px 1px rgba(0,0,0,.5)'),
-      R('._sk-yr3.both ._sk-yr3-dots i', 'background:rgba(255,255,255,.3)!important'),
-      R('._sk-yr3.now ._sk-yr3-dots i', 'background:rgba(255,255,255,.3)!important'),
-      R('._sk-yr3.penda ._sk-yr3-dots i', 'background:rgba(255,255,255,.3)!important'),
-      R('._sk-yr3.both ._sk-yr3-dots i.on', 'background:#7fe0a8!important'),
-      R('._sk-yr3.now ._sk-yr3-dots i.on', 'background:#ff9d95!important'),
-      R('._sk-yr3.penda ._sk-yr3-dots i.on', 'background:#f7e6a8!important'),
-      R('._sk-yr3.both ._sk-yr3-dots i.warn', 'background:#ffb020!important'),
-      R('._sk-yr3.now ._sk-yr3-dots i.warn', 'background:#ffb020!important'),
-      R('._sk-yr3.penda ._sk-yr3-dots i.warn', 'background:#ffb020!important'),
+      arskassar(V),
 
       // Skrefin: ferkantaðar mono-flísar
       R('._sk-skref i', 'border-radius:3px!important;font-family:' + MONO + '!important;background:' + SILVER + '!important;border:1px solid #d7dbe2!important;color:#8a93a3!important'),
@@ -243,7 +234,7 @@
     }
     const st = document.createElement('style');
     st.id = '_skm-css';
-    st.textContent = flotur() + '\n@media (min-width: 901px){\n' + css() + '\n}\n@media (max-width: 900px){\n' + css(ALLTAF) + '\n}';
+    st.textContent = flotur() + '\n@media (min-width: 901px){\n' + css() + '\n}\n@media (max-width: 900px){\n' + css(ALLTAF) + '\n' + arskassar(['view-brunaskra']) + '\n}';
     (document.head || document.documentElement).appendChild(st);
   }
 

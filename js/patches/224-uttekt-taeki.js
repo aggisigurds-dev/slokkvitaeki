@@ -230,6 +230,9 @@
     // Bulk bar is ALWAYS visible (so "Velja allt" works on mobile too); the
     // actions appear once something is selected.
     var bulk = '<div class="ut-bulk show'+(n?'':' ut-bulk-tom')+'">'+
+      // 24.12.2026: takkarnir í einum ramma og dagsetningarnar tvær í öðrum (Agnar 18.12: „setja þá smekklega upp hlið við hlið"). Rammarnir verða til HÉR
+      // svo þeir séu í öllum hömum: í síma skrunar aðeins takkaræman (338/402), í tölvu leysir 404 takkarammann upp (display:contents annars).
+      '<span class="ut-bulk-takkar">'+
       '<button class="ut-selall" data-co="'+coId+'">'+(allSel?'☑ Hreinsa val':'☑ Velja allt')+'</button>'+
       '<span class="ut-bulk-cnt">'+(n?n+' valin':'Veldu tæki')+'</span>'+
       (
@@ -237,10 +240,15 @@
         '<button class="ut-bulk-act" data-bulk="hledsla" data-co="'+coId+'">→ Hleðsla</button>'+
         '<button class="ut-bulk-act" data-bulk="onytt" data-co="'+coId+'">🚫 Ónýtt</button>'+
         '<button class="ut-bulk-size" data-co="'+coId+'" title="Breyta stærð á völdum tækjum (t.d. 6-9 ltr → 6 ltr)">📏 Breyta stærð</button>'+
+        '<button class="ut-bulk-qr" data-co="'+coId+'">▦ Prenta QR</button>'+
+        '<button class="ut-bulk-del" data-co="'+coId+'" title="Eyða völdum tækjum">🗑 Eyða</button>'+
+        '<button class="ut-bulk-clear" data-co="'+coId+'" title="Hætta við val">✕</button>'+
+        '</span>'+
+        '<span class="ut-bulk-dags">'+
         // TVÆR dagsetningar, hvor með sínu SKÝRA merki (Agnar 2026-07-31):
         // ↺ Síðasta skoðun (last_insp — „frá síðustu skýrslu", má leiðrétta ranga
         // skráningu eins og Dra ehf) OG 🗓 Næsta skoðun (next_insp). Inline-stílar
-        // svo þetta rendist óháð ytri CSS; röðin lárétt-skrunanleg eins og áður.
+        // svo þetta rendist óháð ytri CSS.
         '<span class="ut-bulk-datewrap" style="display:inline-flex;align-items:center;gap:4px;margin-left:8px;padding-left:8px;border-left:1px solid rgba(255,255,255,.15)">'+
           '<span class="ut-bulk-lbl" style="font-size:11px;color:#93c5fd;font-weight:700;white-space:nowrap">↺ Síðasta skoðun</span>'+
           '<input type="date" class="ut-bulk-lastdate" value="'+(preLast||'')+'" title="Dagsetning SÍÐUSTU skoðunar (frá síðustu skýrslu)">'+
@@ -251,9 +259,7 @@
           '<input type="date" class="ut-bulk-date" value="'+(preNext||'')+'" title="Dagsetning NÆSTU skoðunar">'+
           '<button class="ut-bulk-dateset" data-co="'+coId+'" title="Setja dagsetningu næstu skoðunar á valin tæki">🗓 Uppfæra</button>'+
         '</span>'+
-        '<button class="ut-bulk-qr" data-co="'+coId+'">▦ Prenta QR</button>'+
-        '<button class="ut-bulk-del" data-co="'+coId+'" title="Eyða völdum tækjum">🗑 Eyða</button>'+
-        '<button class="ut-bulk-clear" data-co="'+coId+'" title="Hætta við val">✕</button>'
+        '</span>'
       )+
     '</div>';
     // 24.09.2026: stikan hélt áður aðeins „Velja allt" + talningu þar til fyrsta hakið kom — þá stækkaði hún um ~104 px og allur
@@ -994,6 +1000,8 @@
       '@media(max-width:1420px){.uttekt-cols{flex-direction:column;align-items:stretch}.uttekt-col-l{flex:0 0 auto;width:100%;max-width:100%}.uttekt-col-r{flex:1 1 auto;width:100%;max-width:none;min-width:0}}',
       '.ut-bulk{display:none;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 15px;background:var(--ink1);color:#fff}',
       '.ut-bulk.show{display:flex}',
+      '.ut-bulk-takkar{display:contents}',
+      '.ut-bulk-dags{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}',
       '.ut-bulk.ut-bulk-tom .ut-bulk-act,.ut-bulk.ut-bulk-tom .ut-bulk-size,.ut-bulk.ut-bulk-tom .ut-bulk-datewrap,.ut-bulk.ut-bulk-tom .ut-bulk-qr,.ut-bulk.ut-bulk-tom .ut-bulk-del{opacity:.38;pointer-events:none}',
       '.ut-bulk.ut-bulk-tom .ut-bulk-clear{visibility:hidden}',
       '.ut-bulk-cnt{font-weight:800;font-size:13px}',

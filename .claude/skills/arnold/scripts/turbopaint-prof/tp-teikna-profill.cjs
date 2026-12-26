@@ -1,6 +1,6 @@
 // CPU-prófíll af „endi veggjar dreginn" á framleiðslu (án skrifa): hvaða föll éta tímann? Prentar efstu sjálftíma-föllin
 // með slóð:lína:dálkur og 160 stafa kóðabút úr búntinu á þeim stað (búntið er minnkað — búturinn segir hvað fallið er).
-const { chromium } = require('C:/projects/luna-bridge/node_modules/playwright');
+const { chromium } = require('../_playwright.cjs');
 const BASE = process.env.BASE || 'https://slokkvitaeki.vercel.app';
 const CID = process.env.CID || '532', HAED = process.env.HAED || 'hc532x170aa';
 (async () => {

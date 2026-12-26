@@ -368,6 +368,11 @@
 [functions."radgjafinn-morgun"]
   schedule = "45 6 * * *"
 
+# Grunnvaktin (24.12.2026) — svarar gagnagrunnurinn og svara vefirnir? Á 15 mín. fresti; falli það sama tvisvar fer póstur beint á
+# Agnar (Resend, þarf ekki grunninn). Mínúturnar eru á skjön við störfin sem keyra á heila og hálfa tímanum.
+[functions."grunnvakt-cron"]
+  schedule = "3,18,33,48 * * * *"
+
 # Markmið (16.11.2026) — morgunmæling allra mælanlegra markmiða (markmid-cron.cjs), svo talan á Markmiðum sé fersk
 # þegar Agnar mætir og sagan fái einn punkt á dag. Eitt SQL-kall per markmið, innan 30 sek. þaksins.
 [functions."markmid-cron"]

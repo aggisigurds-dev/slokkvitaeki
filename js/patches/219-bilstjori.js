@@ -156,6 +156,7 @@
     // 2026-07-09 (audit): sama regla og patch 153 — er_i_thjonustu dálkurinn er
     // source-of-truth; áður gat áskrifandi án tækja-blobs VANTAÐ á aksturslistann.
     if (c && c.er_i_thjonustu === true) return true;
+    if (window.InServiceClients && InServiceClients.afskrad && InServiceClients.afskrad(c, ars)) return !!bru;   // skýrt afskráð: tækjatalan heldur félaginu ekki inni
     return (ars && (ars.subscribed === true || ars.equipment)) || !!bru ||
       (window.InServiceClients && window.InServiceClients.hasCo && window.InServiceClients.hasCo(c));
   }
@@ -676,7 +677,7 @@
     if (!forceReopen && _vinnslaSent.has(key) && (alreadyVinnsla || alreadyDone) && hasDateToday) return;
     _vinnslaSent.add(key);
     try {
-      const emp = (() => { try { return localStorage.getItem('bs_employee') || ''; } catch (_) { return ''; } })();
+      const emp = (() => { try { return localStorage.getItem('bs_employee') || (window.BordStarfsmadur && BordStarfsmadur.innskradur ? BordStarfsmadur.innskradur() : ''); } catch (_) { return ''; } })();   // aðeins nafnið á heimsóknina; staðsetning (logAct) krefst áfram að nafn sé valið
       const metaKey = 'steps_meta_' + cy;
       const patch = { field_inspected_at: today, farid_at: nowIso };
       const curMeta = (cur && cur[metaKey]) || {};
@@ -776,7 +777,7 @@ html:not(.bs-tafla) #view-bilstjori .bt .topbar>.icon-btn:first-child{display:no
 .bt .icon-btn{width:38px;height:38px;flex:none;border-radius:11px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#fff;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .bt .pill{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;color:#fff;padding:3px 10px;border-radius:8px;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 2px 5px -2px rgba(0,0,0,.4);text-shadow:0 1px 1px rgba(0,0,0,.3)}
 .bt .pill--overdue{background:linear-gradient(145deg,#e2555f,#a01820 55%,#6c0e14);border:1px solid #4a0a0e}
-.bt .pill--pending{background:linear-gradient(145deg,#e6b45a,#b47f1e 55%,#7a5210);border:1px solid #4a3208}
+.bt .pill--pending{background:linear-gradient(145deg,#9a6a16,#865c12 55%,#6a470d);border:1px solid #4a3208}
 .bt .pill--done{background:var(--green);border:1px solid #0c5e30}
 .bt .progress{height:7px;border-radius:5px;background:rgba(255,255,255,.1);overflow:hidden;box-shadow:inset 0 1px 2px #000}
 .bt .progress__bar{height:100%;background:linear-gradient(90deg,#2bbf6c,#4fd08a);box-shadow:0 0 10px rgba(43,191,108,.6)}
@@ -787,7 +788,7 @@ html:not(.bs-tafla) #view-bilstjori .bt .topbar>.icon-btn:first-child{display:no
 .bt .bs-pin{width:26px;height:26px}
 .bt .bs-pin .pin{position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50% 50% 50% 2px;rotate:45deg;border:2px solid #fff;box-shadow:0 3px 6px rgba(0,0,0,.5)}
 .bt .bs-pin b{position:absolute;left:0;top:0;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:12px;font-weight:700;color:#fff}
-.bt .pin--done{background:#1f9d57}.bt .pin--overdue{background:#e23232}.bt .pin--pending{background:#e0a93e}
+.bt .pin--done{background:#167a42}.bt .pin--overdue{background:#d02424}.bt .pin--pending{background:#e0a93e}.bt .pin--pending+b{color:#1b1405}
 .bt .stop{position:relative;border-radius:16px;background:#fff;border:1px solid rgba(20,24,34,.08);box-shadow:0 10px 26px -16px rgba(15,23,42,.35);overflow:hidden;transition:box-shadow .14s,transform .14s}
 .bt .stop:active{transform:scale(.995)}
 .bt .stop__rail{position:absolute;left:0;top:0;bottom:0;width:5px}
@@ -796,8 +797,8 @@ html:not(.bs-tafla) #view-bilstjori .bt .topbar>.icon-btn:first-child{display:no
 .bt .stop.is-vinnsla,.bt ._bs-rad.is-vinnsla{opacity:1}   /* í vinnslu er EKKI dofið eins og búið — bílstjóri þarf að sjá það og klára */
 .bt .stop__body{display:flex;gap:13px;padding:14px 14px 14px 18px}
 .bt .badge{width:34px;height:34px;flex:none;border-radius:50%;border:2px solid #fff;box-shadow:0 3px 7px -2px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:14px;font-weight:700;color:#fff}
-.bt .badge--done{background:radial-gradient(circle at 35% 30%,#4fd08a,#0f6e3a)}
-.bt .badge--todo{background:radial-gradient(circle at 35% 30%,#ff6a5e,#a01820)}
+.bt .badge--done{background:radial-gradient(circle at 35% 30%,#198044,#0f6e3a)}
+.bt .badge--todo{background:radial-gradient(circle at 35% 30%,#d03a30,#a01820)}
 .bt .stop__name{font-size:15.5px;font-weight:700;color:var(--ink);line-height:1.2}
 .bt .stop__addr{font-size:12.5px;color:var(--muted);margin-top:2px}
 .bt .stop__meta{font-family:var(--mono);font-size:11.5px;color:var(--faint)}
@@ -805,9 +806,9 @@ html:not(.bs-tafla) #view-bilstjori .bt .topbar>.icon-btn:first-child{display:no
 .bt .bs-ars{display:flex;align-items:center;gap:11px;flex-wrap:wrap;margin-top:9px}
 .bt .bs-arsyrs{display:flex;gap:4px}
 .bt .bs-yrcol{display:flex;flex-direction:column;align-items:center;gap:3px}
-.bt .bs-yr{min-width:30px;height:22px;border-radius:6px;color:#9aa3b2;font:700 11px var(--mono);display:flex;align-items:center;justify-content:center;gap:4px;background:#eef1f5;border:1px solid #e1e5ec}
+.bt .bs-yr{min-width:30px;height:22px;border-radius:6px;color:#5b6472;font:700 11px var(--mono);display:flex;align-items:center;justify-content:center;gap:4px;background:#eef1f5;border:1px solid #e1e5ec}
 .bt .bs-yr.skyrsla{color:#fff;background:var(--ars-yr-both-bg,linear-gradient(145deg,#1c7a45,#0f4f2b 42%,#062815 72%,#0c3f22));border-color:#041c0e;text-shadow:0 1px 1px rgba(0,0,0,.35);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.2),inset 0 -2px 4px rgba(0,0,0,.26)}
-.bt .bs-yr.skodad{color:#fff8e6;background:var(--ars-yr-penda-bg,linear-gradient(150deg,#8a6410,#c99a1e 44%,#5a3f08));border-color:rgba(255,220,130,.45);text-shadow:0 1px 1px rgba(0,0,0,.35);box-shadow:inset 0 1px 0 rgba(255,240,190,.28),inset 0 -2px 4px rgba(0,0,0,.25)}
+.bt .bs-yr.skodad{color:#fff8e6;background:var(--ars-yr-penda-bg,linear-gradient(150deg,#8a6410,#8f6a0c 44%,#5a3f08));border-color:rgba(255,220,130,.45);text-shadow:0 1px 1px rgba(0,0,0,.35);box-shadow:inset 0 1px 0 rgba(255,240,190,.28),inset 0 -2px 4px rgba(0,0,0,.25)}
 .bt .bs-led{width:5px;height:5px;border-radius:50%;background:#ccd2da;flex:none}
 .bt .bs-yr.stadfest .bs-led{background:var(--ars-led-on,#34d17a);box-shadow:0 0 5px rgba(52,209,122,.8)}
 .bt .bs-dots{display:flex;gap:3px}
@@ -930,8 +931,8 @@ html:not(.bs-tafla) #view-bilstjori .bt.screen,html:not(.bs-tafla) #view-bilstjo
 html:not(.bs-tafla) #view-bilstjori .bt .stop__body{display:block!important;padding:12px!important}
 html:not(.bs-tafla) #view-bilstjori .bt .bs-cardimg{display:block;width:100%;height:132px;margin-top:11px;object-fit:cover;border-radius:12px;background:#dfe3ea;border:1px solid rgba(20,24,34,.1)}
 html:not(.bs-tafla) #view-bilstjori .bt .bs-cardimg._tom{height:96px;background:repeating-linear-gradient(135deg,#eef1f5 0 10px,#e7ebf1 10px 20px);border:1px dashed rgba(20,24,34,.18)}
-html:not(.bs-tafla) #view-bilstjori .bt .stop__nameline{padding-right:102px}
-html:not(.bs-tafla) #view-bilstjori .bt ._bs-man{position:absolute!important;top:10px;right:10px;z-index:3;height:24px;background:rgba(255,255,255,.96);box-shadow:0 2px 8px rgba(0,0,0,.28);border-color:rgba(20,24,34,.22)}
+html:not(.bs-tafla) #view-bilstjori .bt .stop__nameline{padding-right:128px}
+html:not(.bs-tafla) #view-bilstjori .bt ._bs-man{position:absolute!important;top:10px;right:10px;z-index:3;height:30px;font-size:13px;padding:0 9px;background:rgba(255,255,255,.96);box-shadow:0 2px 8px rgba(0,0,0,.28);border-color:rgba(20,24,34,.22)}
 html:not(.bs-tafla) #view-bilstjori #_bs-vakt,html:not(.bs-tafla) #view-bilstjori #_bs-syn{display:none!important}
 html:not(.bs-tafla) #view-bilstjori #_bs-mapwrap{overflow:hidden}
 html:not(.bs-tafla) #view-bilstjori .map{height:190px!important;max-height:190px!important}
@@ -1848,7 +1849,11 @@ html.app-krom-zoomed #view-bilstjori .bt .topbar__title ._bs-app{display:none}
     });
     const _teiknBtn = sheet.querySelector('#_bs-teikn-btn');
     if (_teiknBtn) _teiknBtn.addEventListener('click', () => {
-      try { if (window.FloorPlan && typeof FloorPlan.open === 'function') FloorPlan.open(coId); } catch (_) {}
+      // sama leið og prófíllinn: nafn og tækjalisti staðarins fylgja. Áður opnaðist hún nafnlaus með engum tækjum.
+      try {
+        if (window.Companies && typeof Companies.opnaTeikningu === 'function') Companies.opnaTeikningu(+coId);
+        else if (window.FloorPlan && typeof FloorPlan.open === 'function') FloorPlan.open(coId, c.nafn, []);
+      } catch (_) {}
     });
     // Sækja síðustu ársskýrslur & reikninga (collapsed sjálfgefið, opnast í nýjum flipa við smell)
     (async () => {
@@ -2352,6 +2357,17 @@ html.app-krom-zoomed #view-bilstjori .bt .topbar__title ._bs-app{display:none}
     if (_backGuard) return; _backGuard = true;
     window.addEventListener('popstate', () => {
       if (!document.body.classList.contains('bs-active')) return;   // ekki í Bílstjóra
+      // 24.12.2026: teikningin liggur OFAN á spjaldinu. Bakk lokaði spjaldinu undir henni og teikningin stóð eftir. Eitt skref í einu: valmynd → 3D → gluggi.
+      const tg = document.getElementById('modal-floorplan');
+      if (tg && tg.classList.contains('open')) {
+        const vm = document.getElementById('fp-valmynd'), hb = document.getElementById('hb557'), d3 = document.getElementById('fp-3d');
+        if (vm) vm.remove();
+        else if (hb) { const lk = hb.querySelector('[data-a="loka"]') || hb.querySelector('[data-a="haetta"]'); if (lk) lk.click(); else hb.remove(); }
+        else if (d3) { const x = d3.querySelector('#fp-3d-x'); if (x) x.click(); else d3.remove(); }
+        else { try { window.closeFP(); } catch (_) { tg.classList.remove('open'); } }
+        armBack();
+        return;
+      }
       const sheet = document.querySelector('._bs-sheet.in');
       if (sheet) {
         sheet.style.transform = '';   // endurvekja transition fyrir út-rennsli

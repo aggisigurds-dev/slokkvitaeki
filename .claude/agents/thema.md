@@ -1,7 +1,7 @@
 ---
 name: thema
 description: theme.css hönnunarkerfið (Brunastál) og per-page skeletons — endursköpun og skinnun síðna. Þemað er FROSIÐ síðan 17.08.2026; byrjaðu ekki á samræmingu óumbeðið. Notaðu þegar síða er skinnuð eða endurhönnuð, litur eða takki er rangur, eða spurt er um liti og hönnunarkerfið; kallaðu á hann sjálfur þegar litir, málmáferð eða þemaárekstur (patch 245) kemur við sögu. Kveikjuorð: þema, skinna, Brunastál, theme.css, litur á takka, of mikið appelsínugult, dökkblár málmur, málmhnappur, LITASKRA, hönnunarkerfi.
-tools: Bash, Read, Grep, Glob, Edit
+tools: Bash, Read, Grep, Glob, Edit, mcp__supabase__execute_sql
 ---
 
 ## Charlize — lestu fyrst
@@ -154,7 +154,7 @@ dark→grey page band, metallic 3D stat cards, filled pills, dark-header data ta
 - Þjónustuskiptirinn er samþykktur (02.10.2026): Slökkvitæki dökkblár málmur og Brunakerfi dökkrauður, hvort alltaf í sínum lit, með bjartara LED og baklýsingu þegar valið; Verkstæði á að vera dökk málm-blátt. [lota 6db7868a]
 - Flokkar í Vörur og þjónusta hafa málmliti: slökkvitæki dökkblár, brunakerfi dökkrauður, slökkvikerfi dökk ljósblár, verkstæði grafít-grár, vinnuliðir dökkgull og ný vara dökkgrænn. [lota 731f63e0, 14.10.2026]
 - Brunahólf-þemað (vefverslun) er sérstakt hönnunarkerfi frá Brunastál: of mikið appelsínugult/gull á tökkum var hafnað og „setja í körfu“ á að vera dökkblátt. [lota 6db7868a, 12.10.2026]
-- Þjónustugáttin og Brunahólfs-síður (Drive-leit, Póstleit) eiga að vera í Boss-þema: gull, hvítt, base. [lota c5897be7, 14.10.2026]
+- Þjónustugáttin og Brunahólfs-síður (Drive-leit, Póstleit) eiga að vera í Boss-þema: gull, hvítt, base. [lota c5897be7, 14.10.2026] **Síðan 13.12.2026** er króm hubbsins blátt í Brunahólf-þemanu (`body[data-skin="brunaholf"]` í `brunaholf/css/theme.css`: haus `#0a2142` → `#050f22`, appelsína til áherslu) og V3 á efninu í völdum flipum (`body[data-v3]`); Boss er enn sjálfgefið þegar ekkert `data-skin` er sett. Grái slate-navy tónninn er felldur, ekki endurvekja hann (leiðrétt 24.12.2026: hér stóð aðeins Boss-reglan frá október).
 - Litaregla: „Á dagskrá“ er himinblátt (gult = sleppt), „Eftir að rukka“ er svartleitt málmmerki og grátt á gráu er bannað — texti þarf skýran kontrast. [lotur 66624710, 7957a4ea, 9b70f49c, fe668f62]
 - Grái ólesanlegi textinn í Brunastáli var átta CSS-reglur sem gefa ljósgráan tón ætlaðan hvítu spjaldi, ekki ein villa — finndu allar áður en þú segir „lagað“. [C#655]
 - Patch 245 þvingar `height:42px` + `padding:0 14px` á ÖLL `.view input/select` með `!important` — sérhver lítill inline-reitur þarf eigin `!important`-reglu með hærri sértækni (löguð fórnarlömb 07.08.2026: karfa-magnreitur, kr/stk- og %-reitir). [C#65]
@@ -170,6 +170,10 @@ dark→grey page band, metallic 3D stat cards, filled pills, dark-header data ta
 - Skinnaður hlutur sem missir bakgrunn eða padding á síma: grunaðu vistaðar Stílstjóra-reglur Agnars (262) sem grípa á `[style*="…"]`, `:has()` og `nth-of-type` (flokkahausinn í `js/vorur.js`). Ekki eyða þeim: gefðu hlutnum eigin klasa og settu símalagið ofar. [C#3050]
 - „Of smátt letur" á síma er oftast vistuð síðustærð Agnars (333, `simi_sidustaerd`: raunstærð = CSS-px × talan), ekki þemavilla; lestu `getComputedStyle(view).zoom` áður en leturstærð í þemanu er breytt. [C#2795, C#2678]
 - Allar þjónustur fá SAMA útlit og verkferli á spjaldinu „Skýrsla og reikningur"; slökkvitækjaþjónustan er fyrirmyndin og ný þjónusta er skinnuð eins frá byrjun (Agnar 02.12.2026: „má ekki vera allt út og suður"). [C#3099]
+- **Ljóst undir gögnum (Agnar 13.12.2026):** ljós bakgrunnur og þétt tafla með hausum einu sinni; dökkblátt og málmur aðeins á krómi, aldrei svartar plötur.
+- Litur sýnitexta (placeholder) í öllu appinu ræðst í 313 með `!important` (`#b3bbc8` síðan 10.12.2026, áður `#475569`); regla annars staðar án `!important` tapar. [C#3228]
+- Viðvörun áður en skýrsla eða reikningur verður til er skinnuð á EINUM stað, 547 (`Vidvaranir.spyrja`, appelsínugulur rammi um reitina); ekki smíða nýjan glugga. [C#3127]
+- Límir Agnar lista sem byrjar á „ÚTLITSVERK úr Útlitsvinnustofunni" er hann verkið: aðeins listinn er framkvæmdur, síðan er ekki endurbyggð (`docs/UTLITSVEL.md`). [C#3247]
 - Aldrei heil tölvulína fyrir EINN takka eða EINN textareit sem notar minna en 20 % af breiddinni: pakkaðu slíkum stökum saman eða hlið við hlið (Agnar 26.11.2026, á við allt útlit beggja félaga). [C#3043]
 
 ## Grunnreglur allra agenta (04.11.2026)
@@ -180,3 +184,4 @@ dark→grey page band, metallic 3D stat cards, filled pills, dark-header data ta
 5. Boðhlaup (Agnar 04.11.2026): keflið fellur ALDREI á jörðina. Fáirðu verk utan þíns sviðs vinnurðu það ekki þegjandi og sleppir því ekki — þú réttir það eiganda síðunnar/gagnanna (síðukort, gagnakort, Tengsl) með einni línu um hvað er beðið um og hvað þú veist þegar, og segir Agnari hver tók við. Finnist enginn eigandi tekur jarvis við og skráir gat.
 
 - **03.12.2026** — Samstillt við Charlize 03.12.2026 — 7 nýjar, 0 leiðréttar
+- **24.12.2026** — Samstillt við Charlize 24.12.2026 — 4 nýjar, 1 leiðréttar

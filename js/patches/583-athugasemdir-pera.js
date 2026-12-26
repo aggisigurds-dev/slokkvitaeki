@@ -53,6 +53,7 @@
   function tikk() {
     if (document.hidden) return;
     var at = document.getElementById('p2-athug'); if (!at) return;
+    var syn = at.closest('#view-companies'); if (syn && syn.style.display === 'none' && !syn.classList.contains('active')) return;   // prófíllinn er ekki opinn
     var id = window._currentCompanyId; var c = fyrirtaeki(id); if (!c) return;
     var txt = String(c.athugasemdir || '').trim();
     var sig = id + '|' + txt;

@@ -7,6 +7,10 @@
  * 07.11.2026). Rautt aðeins ef lykill er í sýninni sem var EKKI í snjómyndinni — því talan ein gæti falið nýtt
  * tilvik á bak við eitt sem var leyst. Leyst tilvik detta sjálfkrafa út; listinn getur aldrei vaxið þögult.
  * Endurstilla:  node tools/audit-<nafn>.cjs --skra-grunnlinu   (skrifar aðeins JSON-skrána; engin gögn).
+ * 24.12.2026 — SKÝRÐ TILVIK: vörður má gefa v.skyring(nyjar, saekja) → Map(lykill → skýring). Hún les GÖGN sem sanna að
+ * tilvikið sé frágengið (t.d. sama verk á öðrum gildum reikningi). Skýrt tilvik er sagt frá í hverri keyrslu en fellir ekki;
+ * hverfi sönnunin verður það rautt aftur. Þetta kemur í stað þess að bæta því á grunnlínuna, sem sleppti því að eilífu.
+ * Bregðist uppflettingin er EKKERT skýrt og tilvikin standa rauð.
  * Lykill: publishable-lykillinn úr js/config.js (RLS) — sömu leið og hinir verðirnir.
  */
 const fs = require('fs');
@@ -22,6 +26,12 @@ const H = { apikey: KEY, Authorization: 'Bearer ' + KEY };
 function fail(msg) { console.log('RED: ' + msg); process.exitCode = 1; }
 const kr = n => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' kr';
 
+async function saekja(slod) {
+  const r = await fetch(URL_ + '/rest/v1/' + slod, { headers: H });
+  const d = r.ok ? await r.json() : null;
+  if (!Array.isArray(d)) throw new Error(slod.split('?')[0] + ' -> ' + r.status);
+  return d;
+}
 async function allar(syn) {
   let ut = [];
   for (let f = 0; ; f += 1000) {
@@ -54,7 +64,14 @@ async function keyra(v) {
   const snjo = lesaSkra()[v.syn];
   if (!snjo) return fail('engin grunnlína fyrir ' + v.syn + ' í tools/_grunnlina-syn.json — keyrðu með --skra-grunnlinu');
   const thekkt = new Set(snjo.lyklar);
-  const nytt = rodir.filter(r => !thekkt.has(v.lykill(r)));
+  let nytt = rodir.filter(r => !thekkt.has(v.lykill(r)));
+  let skyrt = 0;
+  if (nytt.length && v.skyring) {
+    let sk = new Map();
+    try { sk = await v.skyring(nytt, saekja); } catch (e) { console.log('ATH: skýringar náðust ekki (' + e.message + ') — nýju tilvikin standa óskýrð.'); }
+    for (const r of nytt) if (sk.has(v.lykill(r))) { skyrt++; console.log('  · skýrt: ' + v.lysing(r) + ' — ' + sk.get(v.lykill(r))); }
+    nytt = nytt.filter(r => !sk.has(v.lykill(r)));
+  }
   const leyst = snjo.lyklar.length - lyklar.filter(k => thekkt.has(k)).length;
   const nytt$ = v.upphaed ? nytt.reduce((s, r) => s + (Number(v.upphaed(r)) || 0), 0) : null;
 
@@ -67,12 +84,12 @@ async function keyra(v) {
     console.log('NÝ tilvik (' + nytt.length + (nytt$ != null ? ', ' + kr(nytt$) : '') + '), mest 10:');
     nytt.slice(0, 10).forEach(r => console.log('     ' + v.lysing(r)));
     console.log('HVAÐ Á AÐ GERA: ' + v.gera);
-    return fail(nytt.length + ' NÝJAR raðir í ' + v.syn + ' frá ' + v.baselineDags + (nytt$ != null ? ' (' + kr(nytt$) + ')' : '')
+    return fail(nytt.length + ' NÝJAR óskýrðar raðir í ' + v.syn + ' frá ' + v.baselineDags + (nytt$ != null ? ' (' + kr(nytt$) + ')' : '')
       + ' — ' + rodir.length + ' alls, baseline ' + v.baselineTala + '.');
   }
   if (!rodir.length && v.baselineTala > 0) {
     console.log('ATH: sýnin skilaði 0 röðum (baseline ' + v.baselineTala + ') — staðfestu að það sé leyst en ekki tómt RLS-svar.');
   }
-  console.log('OK — ' + tala + (leyst > 0 ? '; ' + leyst + ' þekkt leyst síðan' : '') + '; ekkert nýtt í ' + v.syn + '.');
+  console.log('OK — ' + tala + (leyst > 0 ? '; ' + leyst + ' þekkt leyst síðan' : '') + (skyrt ? '; ' + skyrt + ' nýrri skýrð af gögnum' : '') + '; ekkert óskýrt nýtt í ' + v.syn + '.');
 }
 module.exports = { keyra, fail, kr };

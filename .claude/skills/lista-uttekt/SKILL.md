@@ -22,6 +22,9 @@ skrár, þar af 130 `audit-*`; `brunaholf/tools` 25. Enginn veit hverjar þeirra
 6. Áður en þú segir „búið": farðu yfir kaflann um lok/skil lið fyrir lið og segðu hvað var prófað, hvernig, og hvað ekki.
 
 ## Afurðin: `docs/LISTASKRA.md` (ein skrá, ein lína per hlut)
+Skráin er afurð þessa verkferlis og hefur aldrei verið búin til; engin Charlize-færsla ber heldur topic `listar` (mælt 24.12.2026).
+Ekki leita að henni: fyrsta heila keyrslan skrifar hana í skrefi 7.
+
 | Dálkur | Merking |
 |---|---|
 | Heiti · tegund | LISTI (heldur opnu verki) · MÆLING (tala/staða) · VÖRÐUR (audit, rauður/grænn) · PRÓF (prófskrifta) · SKJAL (stöðuskjal í docs) |
@@ -57,7 +60,8 @@ skrár, þar af 130 `audit-*`; `brunaholf/tools` 25. Enginn veit hverjar þeirra
    úttektinni sjálfri — tillögurnar fara í EITT skjal til Agnars.
 7. **Skrá:** `docs/LISTASKRA.md` skrifuð/uppfærð; staðan í `app_settings.listauttekt` (dags, fjöldi per tegund og
    úrskurð) svo box geti sýnt hana; ein Charlize-færsla, topic `listar`.
-8. **Framkvæmd eftir já Agnars:** opin atriði flutt á Verkefnalistann með hlekk til baka, gamli listinn merktur
+8. **Framkvæmd eftir já Agnars:** opin atriði fara á Verkefnalistann með hlekk til baka AÐEINS ef Agnar velur þau; annars mest EITT nýtt verk
+   á lotu (VERKEFNALISTAÞAK í CLAUDE.md; leiðrétt 24.12.2026: hér stóð „opin atriði flutt á Verkefnalistann“). Gamli listinn merktur
    frystur, nýjar mælingar tengdar í `MAEL` (489) eða combo-yfirlit, verðir í `audit-all.cjs`. Hver flutningur
    lesinn til baka og birtingin athuguð (teljarinn á skjánum breytist).
 

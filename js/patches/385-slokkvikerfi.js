@@ -55,10 +55,15 @@
   } } catch (_) {}
 
   const state = Object.assign({ stada: 'allt', man: 0, leit: '', postnr: '', felaUr: FLOKKUR.felaSjalfgefid !== false, sort: 'man', dir: 1 }, lesaSiu());
-  // Geymum aðeins beinlínis valin þétt spjöld á þessu tæki, fyrir hvern flokk.
-  // Tafla og venjuleg spjöld fylgja áfram sjálfgefnu útliti við endurhleðslu.
+  // Geymum aðeins beinlínis valin þétt spjöld, fyrir hvern flokk. Tafla og venjuleg spjöld fylgja áfram sjálfgefnu útliti við endurhleðslu.
+  // 24.12.2026 (regla Agnars 15.10.): valið býr í Vidmot (472) — eins á öllum vélum. Það er lesið við teikningu, ekki við hleðslu: stillingar
+  // þjónsins eru ekki komnar þá. Gamli lykillinn í vafranum er aðeins lesinn sem upphafsgildi.
   delete state.utlit;
-  try { if (localStorage.getItem(THETT_VAL) === '1') state.utlit = 'thett'; } catch (_) {}
+  function thettValid() {
+    let gamalt = false;
+    try { gamalt = localStorage.getItem(THETT_VAL) === '1'; } catch (_) {}
+    try { return window.Vidmot ? Vidmot.lesa(THETT_VAL, gamalt) === true : gamalt; } catch (_) { return gamalt; }
+  }
   let _rows = null, _loading = false, _villa = '';
   // Prófunarfélögin: 1404 „Test fyrirtæki" (fastur prófari lotnanna) og 1988 „PRÓFUN B - NewEmpire ehf." (03.12.2026).
   const PROF_FID = [1404, 1988];
@@ -72,7 +77,7 @@
   // Agnar 21.09 (S26 í appinu): „myndi bara vilja ef ég zooma þá sæi ég meira af töflunni" — taflan er því
   // sjálfgefin, líka í app-ham (þar er html[data-viewmode] alltaf 'mobile', svo hann má ekki ráða). Spjöld aðeins
   // þegar glugginn er í raun mjór (≤ 900 px útlitsbreidd) eða þegar þau eru valin með rofanum.
-  function utlit() { return UTLIT.some(([key]) => key === state.utlit) ? state.utlit : ((window.innerWidth || 1200) <= 900 ? 'spjold' : 'tafla'); }
+  function utlit() { return UTLIT.some(([key]) => key === state.utlit) ? state.utlit : thettValid() ? 'thett' : ((window.innerWidth || 1200) <= 900 ? 'spjold' : 'tafla'); }
   function lesaSiu() { try { const s = window.Vidmot ? Vidmot.lesa(V_SIA, null) : null; return (s && typeof s === 'object' && !Array.isArray(s)) ? s : {}; } catch (_) { return {}; } }
   // Aðeins úr smell-/change-hlustara. Alltaf allir sex reitirnir — hluturinn sameinast á þjóninum (deepMerge).
   function vistaSiu() { try { if (window.Vidmot) Vidmot.setja(V_SIA, { stada: state.stada, man: state.man, postnr: state.postnr, felaUr: state.felaUr, sort: state.sort, dir: state.dir }); } catch (_) {} }
@@ -408,13 +413,12 @@
         ? leit + stoduSia + '<details class="_sk-thett-yfirlit" data-sk-details><summary>Mánuðir og yfirlit</summary>' + manadaSia + kpis + '</details>'
         : kpis + stoduSia + manadaSia + leit) +
       // 02.10.2026 (Agnar: „allt of stórt bil ennþá þarna, síðan á póstnúmerið að vera fyrir framan heimilisfangið"):
-      // Póstur-dálkurinn er farinn — póstnúmerið stendur fremst í Heimilisfangi eins og á Ársskoðun. Allir dálkar nema
-      // Staða eru fastir; Staða (síðastur) tekur afganginn, svo autt pláss lendir aftast í röðinni, ekki á milli dálka.
-      // 392 á breiddirnar í Brunastáli — dálkanúmerin þar (col:nth-child) fylgja þessari röð.
-      '<div class="_sk-tblwrap"><table class="_sk-tbl" data-_pm-status-done="1"><colgroup><col style="width:240px"><col style="width:' + (FLOKKUR.einingar ? 210 : 250) + 'px"><col style="width:190px"><col style="width:' + (FLOKKUR.einingar ? 196 : 214) + 'px"><col style="width:86px"><col style="width:132px">' + (FLOKKUR.einingar ? '<col style="width:70px">' : '') + '<col style="width:100px"><col></colgroup>' +
+      // Póstur-dálkurinn er farinn — póstnúmerið stendur fremst í Heimilisfangi eins og á Ársskoðun.
+      // 24.12.2026: hver dálkur ber klasa og breiddirnar búa á EINUM stað, í stílblaðinu hér neðar (col._sk-c-…).
+      '<div class="_sk-tblwrap"><table class="_sk-tbl" data-_pm-status-done="1"><colgroup>' + ['nafn', 'nota', 'heim', 'ar', 'man', 'skref'].concat(FLOKKUR.einingar ? ['ein'] : [], ['verd', 'stada']).map(k => '<col class="_sk-c-' + k + '">').join('') + '</colgroup>' +
         '<thead><tr>' + th('nafn', 'Fyrirtæki · kerfi') + th('nota', 'Nóta') + th('heim', 'Heimilisfang') + th('ar', 'Ár', ' style="text-align:center"') + th('man', 'Skoðun') + th('skref', 'Skref ' + arNu) + (FLOKKUR.einingar ? th('ein', 'Einingar', ' style="text-align:right"') : '') + th('verd', FLOKKUR.verdHaus || 'Verð') + th('stada', 'Staða') + '</tr></thead><tbody>' +
         (sia.map(x => { const r = x.r; const aukaTk = FLOKKUR.rodTakki ? FLOKKUR.rodTakki(r) : ''; return '<tr class="_sk-row' + (r.i_thjonustu ? '' : ' ur') + '" data-fid="' + r.fyrirtaeki_id + '" data-kid="' + r.kerfi_id + '">' +
-          '<td><span class="_sk-co">' + esc(r.nafn) + (r.i_arsskodun ? ' <span class="_sk-svc" title="Líka í ársskoðun slökkvitækja">🧯</span>' : '') + '</span>' +
+          '<td><span class="_sk-co">' + esc(r.nafn) + (r.i_arsskodun ? '&nbsp;<span class="_sk-svc" title="Líka í ársskoðun slökkvitækja">🧯</span>' : '') + '</span>' +
             '<span class="_sk-undir">' + (r.kennitala ? '<span class="_sk-kt">kt. ' + esc(fmtKt(r.kennitala)) + '</span>' : '') + '<span class="_sk-kerfi">' + esc(r.heiti) + (r.tegund ? ' · ' + esc(r.tegund) : '') + '</span></span>' + aukaTk + '</td>' +
           '<td class="_sk-notacell"><textarea class="_sk-nota" rows="1" data-kid="' + r.kerfi_id + '" title="' + esc(r.nota || '') + '" placeholder="· · · · · · · ·">' + esc(r.nota || '') + '</textarea><span class="_sk-notast" data-st="' + r.kerfi_id + '"></span></td>' +
           '<td><span class="_sk-addr">' + (r.postnumer ? '<span class="_sk-post">' + esc(r.postnumer) + '</span> ' : '') + esc(r.heimilisfang || '') + '</span></td>' +
@@ -608,10 +612,7 @@
       const ub = t.closest('[data-utlit]');
       if (ub) {
         state.utlit = ub.dataset.utlit;
-        try {
-          if (state.utlit === 'thett') localStorage.setItem(THETT_VAL, '1');
-          else localStorage.removeItem(THETT_VAL);
-        } catch (_) {}
+        try { if (window.Vidmot && thettValid() !== (state.utlit === 'thett')) Vidmot.setja(THETT_VAL, state.utlit === 'thett'); } catch (_) {}
         return render();
       }
       if (t.id === '_sk-nytt') return nyttKerfi();
@@ -686,14 +687,21 @@
       V + '._sk-kpi b{font-family:var(--mono,ui-monospace,monospace);font-size:24px;font-weight:700}' + V + '._sk-kpi.warn b{color:#b0201b}',
       V + '._sk-sia{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-bottom:8px}',
       V + '._sk-chip{border:1px solid #d8dde6;background:#fff;border-radius:99px;padding:4px 10px;font:600 12px var(--ui,system-ui);color:#3a4250;cursor:pointer}',
-      V + '._sk-chip b{font-family:var(--mono,monospace);font-weight:700;margin-left:5px;opacity:.65}',
+      V + '._sk-chip b{font-family:var(--mono,monospace);font-weight:700;margin-left:5px;opacity:.85}',
       V + '._sk-chip.on{color:#fff;background:linear-gradient(180deg,#3a3d45 0%,#1b1d22 100%);border-color:#000}',
       V + '._sk-chip.tom{opacity:.4}',
       V + '._sk-inp{border:1px solid #d8dde6;border-radius:8px;padding:8px 10px;font:13px var(--ui,system-ui);background:#fff;color:#0f172a;max-width:280px;width:100%;box-sizing:border-box}',
       V + '._sk-lbl{font-size:12px;color:#64748b;display:inline-flex;gap:5px;align-items:center}',
-      V + '._sk-tblwrap{width:100%;max-width:100%;overflow-x:auto;background:#fff;border:1px solid #e2e6ee;border-radius:10px}',
+      V + '._sk-tblwrap{container:sktbl/inline-size;max-width:100%;overflow-x:auto;background:#fff;border:1px solid #e2e6ee;border-radius:10px}',
       // sama málmband og Ársskoðun; 245 málar `.view table th` ljósgrátt með !important
-      V + 'table._sk-tbl{display:table!important;width:100%;min-width:1170px!important;border-collapse:collapse;table-layout:fixed}',
+      // 24.12.2026 (Reikningur og Staða sáust ekki í 1440 px, og ársmerkin, 196 px, lágu ofan á mánuðinum): fram að 1450 px
+      // eru dálkarnir með föstu efni (ár, mánuður, skref, upphæð, staða) jafnbreiðir efninu og nafn · nóta · heimilisfang
+      // deila afganginum. Yfir því gildir reglan frá 02.10: fastar breiddir og Staða tekur afganginn, ekkert bil á milli dálka.
+      V + 'table._sk-tbl{display:table!important;width:100%;min-width:1096px!important;border-collapse:collapse;table-layout:fixed}',
+      V + 'col._sk-c-nafn{width:18.8%}' + V + 'col._sk-c-heim{width:12.4%}' + V + 'col._sk-c-ar{width:204px}' + V + 'col._sk-c-man{width:66px}' +
+        V + 'col._sk-c-skref{width:' + (SKREF.length * 27 + 13) + 'px}' + V + 'col._sk-c-ein{width:64px}' + V + 'col._sk-c-verd{width:96px}' + V + 'col._sk-c-stada{width:182px}',
+      '@container sktbl (min-width:1450px){' + V + 'col._sk-c-nafn{width:240px}' + V + 'col._sk-c-nota{width:' + (FLOKKUR.einingar ? 210 : 250) + 'px}' + V + 'col._sk-c-heim{width:190px}' +
+        V + 'col._sk-c-ar{width:216px}' + V + 'col._sk-c-man{width:86px}' + V + 'col._sk-c-skref{width:' + (SKREF.length * 31 + 17) + 'px}' + V + 'col._sk-c-ein{width:96px}' + V + 'col._sk-c-verd{width:116px}' + V + 'col._sk-c-stada{width:auto}}',
       V + 'table._sk-tbl thead{display:table-header-group!important}' + V + 'table._sk-tbl tbody{display:table-row-group!important}' + V + 'table._sk-tbl tr{display:table-row!important}',
       V + 'table._sk-tbl thead tr{background:linear-gradient(180deg,#3a3d45 0%,#2a2d33 45%,#1b1d22 100%)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 -1px 0 #000!important}',
       V + 'table._sk-tbl th{background:transparent!important;color:#f0f2f5!important;text-shadow:0 1px 1px rgba(0,0,0,.4)!important;border:0!important;text-transform:uppercase!important;font-weight:700!important;padding:11px 12px;font-size:10.5px;letter-spacing:.15em;text-align:left;cursor:pointer;white-space:nowrap}',
@@ -727,7 +735,7 @@
       V + '._sk-yr.on{color:#3a4250;background:#e7ebf2;border-color:#d8dde6}',
       V + '._sk-yr.now{color:#fff;background:linear-gradient(145deg,#d84f4a 0%,#b0201b 42%,#6e100d 72%,#9c1d18 100%);border-color:#4d0a08;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.25)}',
       V + '._sk-yr.both{color:#fff;background:linear-gradient(145deg,#1c7a45 0%,#0f4f2b 42%,#062815 72%,#0c3f22 100%);border-color:#041c0e}' + V + '._sk-yr.both::before{background:#7df0b4}',
-      V + '._sk-yr.penda{color:#fff8e6;background:linear-gradient(150deg,#8a6410,#c99a1e 44%,#5a3f08);border-color:rgba(255,220,130,.45)}',
+      V + '._sk-yr.penda{color:#fff8e6;background:linear-gradient(150deg,#8a6410,#8f6a0c 44%,#5a3f08);border-color:rgba(255,220,130,.45)}',
       // 16.12.2026: þrjár-peru árspillan (brunaskra eingöngu) — nemur/skýrsla/reikningur undir ártalinu, gullrammi þegar árið er „staðfest par".
       V + '._sk-yr3{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:46px;height:30px;border-radius:6px;font-family:var(--mono,monospace);background:#f4f6f9;border:1px solid #e7eaf0;box-sizing:border-box;padding:3px 0}',
       V + 'a._sk-yr3{text-decoration:none;cursor:pointer}',
@@ -755,7 +763,7 @@
       V + '._sk-st--done{background:linear-gradient(145deg,#1c7a45 0%,#0f4f2b 42%,#062815 72%,#0c3f22 100%);border:1px solid #041c0e}',
       V + '._sk-st--plan{background:linear-gradient(145deg,#5a86e0 0%,#2f5fe0 42%,#1a3a8c 72%,#2d55c4 100%);border:1px solid #12296b}',
       V + '._sk-st--late{background:linear-gradient(145deg,#d84f4a 0%,#b0201b 42%,#6e100d 72%,#9c1d18 100%);border:1px solid #4d0a08}',
-      V + '._sk-st--skip{color:#fff8e6;background:linear-gradient(150deg,#8a6410,#c99a1e 44%,#5a3f08);border:1px solid rgba(255,220,130,.45)}',
+      V + '._sk-st--skip{color:#fff8e6;background:linear-gradient(150deg,#8a6410,#8f6a0c 44%,#5a3f08);border:1px solid rgba(255,220,130,.45)}',
       V + '._sk-st--off{color:#64748b;background:#f4f6f9;border:1px solid #e7eaf0;text-shadow:none}',
       V + '._sk-tomt{text-align:center;color:#64748b;padding:26px!important;font-size:13px}',
       V + '._sk-cards{display:none}',   // birt með klasanum _sk-spjold á sýninni
@@ -772,7 +780,8 @@
       V + '._sk-cardft{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:8px}',
       ...[SPJ].map(P => [
         P + '._sk-tblwrap{display:none!important}',
-        P + '._sk-cards{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:12px}',
+        // 340 px (24.12.2026): spjaldtölva í 834 px fær tvo dálka; 430 px skildu eftir einn, 15.600 px langa síðu
+        P + '._sk-cards{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px}',
         P + '._sk-root{padding:12px 12px 140px}',
         P + '._sk-hd h1{font-size:26px}',
         P + '._sk-btn{font-size:17px;padding:12px 16px;min-height:48px}',

@@ -36,7 +36,7 @@ const fs = require('fs');
 const path = require('path');
 
 const ROT = path.join(__dirname, '..');
-const HITT_REPO = path.join(ROT, '..', 'brunaholf');
+const HITT_REPO = process.env.BRUNAHOLF_ROOT || path.join(ROT, '..', 'brunaholf');
 
 // ENGAR UNDANÞÁGUR. Fyrsta útgáfa fann sjö skrár og ég ætlaði að frysta fimm
 // þeirra sem "þekktar". Svo kom papp 365 sem sendir blur/change/focusout á
@@ -124,6 +124,9 @@ for (const [merki, rot, undir] of [
   for (const f of skrarUndir(rot, undir)) {
     let txt;
     try { txt = fs.readFileSync(f, 'utf8'); } catch { continue; }
+    // 25.12.2026: föllin úr index.html hubbsins búa í hub/*.js (brunaholf cf048d58). Útskolunin er ein fyrir allan hubbinn, svo hann er lesinn í heild.
+    const hub = path.join(rot, 'hub');
+    if (path.relative(rot, f) === 'index.html' && fs.existsSync(hub)) for (const h of fs.readdirSync(hub)) if (h.endsWith('.js')) txt += '\n' + fs.readFileSync(path.join(hub, h), 'utf8');
     if (!SKRIFAR_A_THJON.test(txt)) continue;
     if (SKOLAR_UT.test(txt)) continue;
 

@@ -210,7 +210,7 @@
     // 23.12.2026 (Agnar: „app page fyrir multitool af brunaholf og setja í öpp. The Box"): Skjala-multitool úr Brunahólfi —
     // Drive-skrár, möppur, kennitölur og skjalaflokkun á einum stað. Sjálfstæð síða (multitool.html, ekki hash-flipi í
     // index.html) með eigin haus og mjóa framsetningu undir 900/700 px, svo bein slóð eins og hjá Kerfisheilsu og Raddminni.
-    { k: 'br-multitool',    label: 'Skjala-multitool (Brunahólf)',    short: 'Multitool',  en: 'Doc multitool', emoji: '🗂️', url: 'https://brunaholf.netlify.app/multitool.html?embed=1' },
+    { k: 'br-multitool',    label: 'Skjala-multitool (Brunahólf)',    short: 'Multitool',  en: 'Doc multitool', emoji: '🗂️', url: 'https://brunaholf.netlify.app/multitool.html?embed=1', touch: true },
     // 14.10.2026 (Agnar: „TurboPaint layoutið er ekki að virka vel í öpp … vantar botnstikuna og alla aðgerðarhnappana"):
     // `touch: true` = síðan á sitt eigið símaútlit og ramminn hennar fylgir KRÓM-zoominu (353), ekki síðuzoominu (333).
     // Síðuzoom 1,55 gaf rammanum 633 px viðmót (tölvuútlit í smáu letri); 2,6+ gaf 377 px og klippti stikurnar af.
@@ -1732,7 +1732,7 @@
         return;
       }
       // 320 ekki hlaðinn (t.d. eldri skyndiminnisútgáfa) — gamla hegðunin.
-      if (p.url) { window.open(p.url, '_blank', 'noopener'); return; }
+      if (p.url) { if (window.TurboPaintBru) TurboPaintBru.opna(p.url); else window.open(p.url, '_blank', 'noopener'); return; }
       try { if (window.App && App.switchView) App.switchView(p.k); else location.hash = '#' + p.k; }
       catch (_) { location.hash = '#' + p.k; }
     }); });
@@ -2446,6 +2446,7 @@
     saveAsApp: saveAsApp,
     pageByKey: pageByKey,
     allPages: allPages,
+    stjornandaSida: function (k) { return !!STJORNANDA_SIDUR[k]; },   // leitin (56) sýnir þær aðeins stjórnanda
     isApp: function (key) { return !!APP_BY_KEY[key]; },
     isBuiltin: function (key) { var a = APP_BY_KEY[key]; return !!(a && !a.custom); },
     builtinKeys: function () { return APPS.filter(function (a) { return a && !a.custom; }).map(function (a) { return a.key; }); }

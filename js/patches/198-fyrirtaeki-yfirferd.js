@@ -192,15 +192,14 @@
   let fFilter = 'all';
   // Yfirflokkur: 'all' = öll fyrirtæki · 'ars' = aðeins þau sem standa á Ársskoðunar-borðinu.
   // SAMA regla og inService() í 153-arsskodun.js (flaggið á röðinni, áskrift/tæki í
-  // arsskodun_customers-blobbinu eða brunakerfissamningur; handvirk úrtaka úr þjónustu vinnur
+  // arsskodun_customers-blobbinu; brunakerfissamningur einn telst EKKI með, 24.12.2026; handvirk úrtaka úr þjónustu vinnur
   // nema fyrirtækið hafi verið virkjað aftur). Breytist reglan þar þarf hún að breytast hér.
   let fScope = 'all';
   function iArsskodun(f) {
     const P = (window.AppSettings && AppSettings.path) ? (k => AppSettings.path(k) || {}) : (() => ({}));
-    const key = String(f.id), a = P('arsskodun_customers')[key], bru = !!P('brunakerfi_customers')[key];
-    if (a && a.removed_from_service_at && !B(f.er_i_thjonustu) && a.subscribed !== true && !bru) return false;
-    const hasArs = B(f.er_i_thjonustu) || !!(a && (a.subscribed === true || (a.equipment && Object.values(a.equipment).some(v => +v > 0))));
-    return hasArs || bru;
+    const key = String(f.id), a = P('arsskodun_customers')[key];
+    if (a && (a.removed_from_service_at || a.subscribed === false) && !B(f.er_i_thjonustu) && a.subscribed !== true) return false;   // sama og _afskrad í 153
+    return B(f.er_i_thjonustu) || !!(a && (a.subscribed === true || (a.equipment && Object.values(a.equipment).some(v => +v > 0))));
   }
   const iScope = f => !f.deleted_at && (fScope !== 'ars' || iArsskodun(f));
 
@@ -248,8 +247,8 @@
       if (Array.isArray(t)) { TENGD = new Set(t.map(x => +x.fyrirtaeki_id)); TENGD_REIKNAD = t[0] ? t[0].reiknad : null; }
     } catch (_) { TENGD = null; }
     try {
-      const tk = await DB.fetchAll((from, to) => SB.from('teikning_bord').select('company_id,image_url,markers').order('company_id').range(from, to));
-      if (Array.isArray(tk)) TEIKN = new Set(tk.filter(x => x.image_url || (Array.isArray(x.markers) && x.markers.length)).map(x => +x.company_id));
+      const tk = await DB.fetchAll((from, to) => SB.from('teikning_bord').select('company_id,image_url,haed1:haedir->0->>image_url,markers').order('company_id').range(from, to));
+      if (Array.isArray(tk)) TEIKN = new Set(tk.filter(x => x.image_url || x.haed1 || (Array.isArray(x.markers) && x.markers.length)).map(x => +x.company_id));
     } catch (_) { TEIKN = null; }
     MYND = (window.AppSettings && AppSettings.path && AppSettings.path('co_bygging_mynd')) || {};
     FROWS = (r.data || []).map(f => ({ ...f, _rek: f.customer_base_id != null ? (BASE_REK[f.customer_base_id] || '') : '' }));

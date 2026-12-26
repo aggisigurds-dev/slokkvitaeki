@@ -76,7 +76,7 @@ const BANN = [
 function saekja(slod) {
   const https = require('https');
   return new Promise((ok, nei) => {
-    const q = https.get(slod, { headers: { apikey: KEY, Authorization: 'Bearer ' + (process.env.SB_JWT || KEY), Connection: 'close' }  /* SB_JWT: _sb-preload nær ekki til node:https (04.12.2026) */ }, res => {
+    const q = https.get(slod, { headers: { apikey: process.env.SB_APIKEY || KEY, Authorization: 'Bearer ' + (process.env.SB_JWT || KEY), Connection: 'close' }  /* SB_JWT: _sb-preload nær ekki til node:https (04.12.2026) */ }, res => {
       let b = '';
       res.setEncoding('utf8');
       res.on('data', d => { b += d; });

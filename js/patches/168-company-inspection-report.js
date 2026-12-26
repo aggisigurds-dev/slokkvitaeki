@@ -694,9 +694,12 @@
                   if (_n <= _rm && _n >= _rm - 11) rec.skodun_ar_man = _y + '-' + String(_mi).padStart(2, '0');
                 }
               } catch (_) { /* skoðunarmánuður er bónus — vistunin má aldrei stranda á honum */ }
+              // 24.12.2026 (verk 00ac7e87, skjal 583): röð merkt tvítak var valin og yfirskrifuð, og skýrslan sat áfram falin sem tvítak.
+              // Aðeins GILD röð er uppfærð, sú nýjasta. Engin gild → ný röð. (Hvaða skýrsla fylgir kröfu ræðst af viðhenginu, annars 517 veljaSkyrslu.)
               const ex = await sb.from('customer_documents')
                 .select('id').eq('fyrirtaeki_id', co.id).eq('year', +ar)
-                .eq('doc_type', 'uttektarskyrsla').limit(1);
+                .eq('doc_type', 'uttektarskyrsla').or('is_duplicate.is.null,is_duplicate.eq.false')
+                .order('created_at', { ascending: false }).limit(1);
               if (ex && ex.error) throw ex.error;
               // Viðbótarskýrsla: dagsetning skýrslunnar (skoðunardagurinn) breytist ekki við endurgerð, og tækjatalan sem handverkfæri
               // skráðu (skyrsla_taeki_alls, notuð í Gátt) er úrelt — null svo Gátt fallist á facts.
@@ -765,7 +768,7 @@
             : ('⚠ Skýrslan er vistuð sem PDF, EN skjalaskráning ' + ar + ' mistókst — hún telst enn ógerð í árdálkum og kröfuyfirliti. Vistaðu aftur.'));
           // Skýrsla þessa árs raunverulega vistuð → „Skýrsla tilbúin/send" grænt
           // á ÞjónustuVerkstæði. Aðeins fyrir árið í ár (curYear) — ekki afturvirkt.
-          if (window.ArsWorkflow && String(ar) === String(ArsWorkflow.curYear)) {
+          if (window.ArsWorkflow && (String(ar) === String(ArsWorkflow.curYear) || (ArsWorkflow.verkAr && +ar === ArsWorkflow.verkAr(co.id)))) {   // skýrsla fyrra árs vistuð í janúar á opna úttekt
             try { ArsWorkflow.markReport(co.id); } catch (_) {}
           }
         }

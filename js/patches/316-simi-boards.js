@@ -87,7 +87,7 @@
     trio('#view-bakendi .bk-top') + '{flex-wrap:wrap;gap:8px}',
 
     // ── Aksturslisti ───────────────────────────────────────────────────────
-    trio('#view-aksturslisti [style*="max-width:1000px"]') +
+    trio('#view-aksturslisti [style*="max-width:1400px"]') +
       '{max-width:none!important;padding:12px 10px 48px!important}',
     trio('#view-aksturslisti [style*="flex:1 1 220px"]') +
       '{flex:1 1 100%!important;min-width:0!important;max-width:100%!important}',

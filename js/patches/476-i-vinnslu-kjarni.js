@@ -174,6 +174,11 @@
   function drog(coId) {
     try { return !!(window.SavedReports && SavedReports.has && SavedReports.has(coId)); } catch (_) { return false; }
   }
+  // Árið sem drögin voru síðast vistuð á (228), ekki árið í dag: annars færu öll lokuð félög síðasta árs aftur í vinnslu 1. janúar.
+  function drogAr(coId) {
+    try { var s = SavedReports.summary(coId); if (s && s.ts) return Math.min(new Date(s.ts).getUTCFullYear(), ar()); } catch (_) {}
+    return ar();
+  }
   function buid(coId, a) {
     a = a || ars(coId) || {};
     return +a.last_year_inspected === ar();
@@ -185,10 +190,18 @@
    * segir því ekki „í vinnslu" — það segir „úttekt var hafin á þessu ári".
    * Verkstæðið og lifandi drögin ganga hins vegar FRAMAR lokuðu ári viljandi:
    * verkinu er ekki lokið meðan við geymum búnaðinn þeirra. */
-  function flagg(coId, a) {
+  /* ÁRAMÓT (24.12.2026): úttekt sem hófst í fyrra og er hvorki lokað né rukkuð er enn óklárað verk 1. janúar. Áður var aðeins borið
+   * við líðandi ár, svo hafnar úttektir hefðu horfið af listanum yfir nótt og reikningurinn gleymst. Skilar árinu sem hófst, annars 0.
+   * 266 og 190 loka verkinu á ÞETTA ár: annars yrði heimsókn frá 2026, rukkuð í janúar, stimpluð 2027 og staðurinn félli úr „eftir" allt árið. */
+  function hafidAr(coId, a) {
     a = a || ars(coId) || {};
-    return +a.field_inspected_year === ar() && !buid(coId, a);
+    var y = +a.field_inspected_year || 0;
+    if (buid(coId, a)) return 0;
+    return y === ar() || (y === ar() - 1 && (+a.last_year_inspected || 0) < y) ? y : 0;
   }
+  function flagg(coId, a) { return hafidAr(coId, a) > 0; }
+  // Árið sem verkið tilheyrir: hafna úttektin ef hún er opin, annars líðandi ár.
+  function verkAr(coId) { return hafidAr(coId) || ar(); }
   function afmerkt(coId, a) {
     a = a || ars(coId) || {};
     return !!a.sv_force_unstarted;
@@ -203,7 +216,7 @@
     if (afmerkt(coId, a)) return [];
     var out = [];
     if (flagg(coId, a)) {
-      out.push({ lykill: 'flagg', texti: 'Úttekt hafin á árinu', eftirAf: false,
+      out.push({ lykill: 'flagg', texti: hafidAr(coId, a) === ar() ? 'Úttekt hafin á árinu' : 'Úttekt hafin ' + hafidAr(coId, a) + ', ekki lokið', eftirAf: false,
         hlekkur: '#arsskodun', hlekkTexti: 'Ársskoðun' });
     }
     var n = verkstaedi(coId);
@@ -222,7 +235,8 @@
      * vistuð drög héldu félagi í vinnslu þótt árið væri lokað MEÐ reikningi (Slippurinn RVK: öll fjögur skref græn, reikningur
      * kominn, drög eftir í skýinu). Nú heldur drögin félaginu aðeins þegar ekki er bæði lokað ár og reikningsskref græn.
      * Verkstæðið heldur áfram að ganga framar — tæki hjá okkur er óklárað verk. */
-    var lokidMedReikningi = buid(coId, a) && ((a['steps_' + ar()] || {}).reikningur === true);
+    var da = drogAr(coId);
+    var lokidMedReikningi = +a.last_year_inspected >= da && ((a['steps_' + da] || {}).reikningur === true || (a['steps_' + ar()] || {}).reikningur === true);
     if (drog(coId) && !lokidMedReikningi) {
       out.push({ lykill: 'drog', texti: 'Óklárað úttekt vistuð', eftirAf: true,
         hlekkur: '#company/' + coId, hlekkTexti: 'Opna fyrirtækið' });
@@ -293,6 +307,8 @@
     er: er,
     astaedur: astaedur,
     bond: bond,
+    hafidAr: hafidAr,
+    verkAr: verkAr,
     spyrjaAdurEnTekidAf: spyrjaAdurEnTekidAf
   };
   /* ── Mengið sótt STRAX, ekki við fyrstu teikningu ────────────────────────

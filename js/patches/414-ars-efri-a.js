@@ -239,6 +239,11 @@
   function scope() { var h = document.documentElement; return h.getAttribute('data-thm-preset') === 'brunastal' && (innerWidth >= 901 || h.classList.contains('ars-wide-table') || h.classList.contains('ars-simi-phone')); }
   function txt(e) { return String((e && e.textContent) || '').replace(/\s+/g, ' ').trim(); }
   function tala(s) { var m = String(s || '').replace(/ /g, ' ').match(/-?\d[\d.]*(?:,\d+)?/); if (!m) return NaN; return parseFloat(m[0].replace(/\./g, '').replace(',', '.')); }
+  // 153 styttir hvora tölu fyrir sig: „2,0M" en „400þ". Í janúar er búið undir milljón og 400þ las sig sem 400,0 m.kr (24.12.2026).
+  function buidIEiningu(s, eining) {
+    var n = tala(s), fra = /M/.test(s) ? 1e6 : /þ/.test(s) ? 1e3 : 0, i = eining === 'm.kr' ? 1e6 : eining === 'þ.kr' ? 1e3 : 1;
+    return fra ? n * fra / i : n;
+  }
   function heil(s) { var m = String(s || '').match(/\d[\d.]*/); return m ? parseInt(m[0].replace(/\./g, ''), 10) : NaN; }
   function isk(n) { return isFinite(n) ? Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '—'; }
   function mkr(n) { return isFinite(n) ? (Math.round(n * 10) / 10).toFixed(1).replace('.', ',') : '—'; }
@@ -254,7 +259,7 @@
     var hra = hk[1] ? txt(hk[1]) : '';   // 394-hetjan skrifar „30,0 m.kr", 153-hetjan „30M" — hvort tveggja er m.kr
     var eining = (/M/.test(totalTxt) || /m.?kr/i.test(hra)) ? 'm.kr' : ((/þ/.test(totalTxt) || /þ.?kr/i.test(hra)) ? 'þ.kr' : 'kr');
     var buidTxt = hk[2] ? txt(hk[2]) : '';
-    var buidM = tala((buidTxt.match(/þar af\s*([\d.,]+\s*[Mþ]?)/) || [])[1] || '');
+    var buidM = buidIEiningu((buidTxt.match(/þar af\s*([\d.,]+\s*[Mþ]?)/) || [])[1] || '', eining);
     var raun = heil(txt(hero.querySelector('.arsm-raun')) || (buidTxt.match(/(\d[\d.]*)\s*raunreiknu/) || [])[1]);
     // 11.12.2026: staðir sem bera Stólpa-reikning (rukkað af fyrri eiganda fyrir yfirtökuna) — 153 merkir þá sér.
     var stEl = hero.querySelector('._ars-stolpi');
@@ -264,10 +269,9 @@
     var hlutS = txt(g.querySelector('._kpi--hlut ._kpi-s'));         // síað: „77 raðir í töflunni · af 636 á borðinu"
     var radir = /raðir í töflunni/.test(hlutS) ? heil(hlutS) : NaN;
     var fjoldiAf = heil((hlutS.match(/af\s+(\d[\d.]*)\s+á borðinu/) || [])[1]);
-    // hetjan: „Búið 18,6 m.kr · 366 staðir / Eftir 11,3 m.kr · 262 staðir" — staðatölur virðisins eru ÓSÍAÐAR
-    var ht = txt(hero);
-    var buidStadir = heil((ht.match(/Búið[^·]*·\s*(\d[\d.]*)\s*staði/) || [])[1]);
-    var eftirStadir = heil((ht.match(/Eftir[^·]*·\s*(\d[\d.]*)\s*staði/) || [])[1]);
+    // staðatölur virðisins eru ÓSÍAÐAR eins og krónurnar — 153 skrifar þær á hetjuna (24.12.2026: textinn í 394 bar síuðu töluna)
+    var buidStadir = heil(hero.getAttribute('data-buid-stadir'));
+    var eftirStadir = heil(hero.getAttribute('data-eftir-stadir'));
     var buid = heil(txt(g.querySelector('._kpi--graent ._kpi-n')));
     var eftir = heil(txt(g.querySelector('._kpi--rautt ._kpi-n')));
     var gs = txt(g.querySelector('._kpi--graent ._kpi-s'));        // „58% af borðinu · 375 með 2026-skýrslu skjalfesta" | síað: „79% af borðinu · af 366 á borðinu"
@@ -339,7 +343,7 @@
           '</div>' +
           '<div style="display:flex;align-items:flex-end;gap:14px;min-width:0">' +
             '<div class="b414-t gull">' + esc(mkr(d.total)) + '<small>' + esc(d.eining) + '</small></div>' +
-            '<span class="b414-l" style="padding-bottom:5px"><span><i class="gr" aria-hidden="true"></i>Búið <b>' + esc(mkr(d.buidM)) + ' ' + esc(d.eining) + '</b><small>' + isk(isFinite(d.buidStadir) ? d.buidStadir : d.buid) + ' staðir</small></span><span><i class="gu" aria-hidden="true"></i>Eftir <b>' + esc(mkr(d.eftirM)) + ' ' + esc(d.eining) + '</b><small>' + isk(isFinite(d.eftirStadir) ? d.eftirStadir : d.eftir) + ' staðir</small></span></span>' +
+            '<span class="b414-l" style="padding-bottom:5px"><span><i class="gr" aria-hidden="true"></i>Búið <b>' + esc(mkr(d.buidM)) + ' ' + esc(d.eining) + '</b><small>' + isk(d.buidStadir) + ' staðir</small></span><span><i class="gu" aria-hidden="true"></i>Eftir <b>' + esc(mkr(d.eftirM)) + ' ' + esc(d.eining) + '</b><small>' + isk(d.eftirStadir) + ' staðir</small></span></span>' +
           '</div>' +
           '<div class="b414-s stor" role="img" aria-label="' + (isFinite(pctBuid) ? pctBuid + '% af virðinu búið' : '') + '"><span class="gr" style="width:' + w(d.buidM, d.total) + '"></span><span class="gu" style="width:' + w(d.eftirM, d.total) + '"></span></div>' +
           // 11.12.2026 (Agnar: „viljum sjá hvað allt er virði, og þá getum við áætlað söluna fyrir næsta ár"):
@@ -394,10 +398,23 @@
 
   var sidast = { grid: '', strim: '' };
   var maeltHaus = null, maelaAftur = true, ro = null;
+  // 24.12.2026: opið/lokað á síma lifir endurhleðslu og fylgir milli tækja (Vidmot, þjónninn geymir). Lesið við fyrstu teikningu og
+  // þegar Vidmot segir frá; skrifað aðeins við smell.
+  var opidLesid = false;
+  function stillaOpid() {
+    var v = document.getElementById('view-arsskodun'); if (!v || !window.Vidmot) return;
+    opidLesid = true;
+    var o = Vidmot.lesaTaeki('ars.efriOpid', false) === true;
+    if (v.classList.contains('b414-opid') !== o) v.classList.toggle('b414-opid', o);
+  }
+  document.addEventListener('vidmot-breytt', function (e) {
+    var d = e.detail || {}, v = document.getElementById('view-arsskodun');
+    if (String(d.lykill || '').indexOf('ars.efriOpid') === 0 && (d.heima || !v || !v.offsetParent)) stillaOpid();   // annað tæki: ekkert hopp á opinni síðu
+  });
   function smellur(e) {
     var main = document.getElementById('ars-main');
     var b = e.target.closest('[data-b414]'); if (!b || !main) return;
-    if (b.dataset.b414 === 'allt') { var v = document.getElementById('view-arsskodun'); if (v) v.classList.toggle('b414-opid'); return; }
+    if (b.dataset.b414 === 'allt') { var v = document.getElementById('view-arsskodun'); if (v) { var o2 = v.classList.toggle('b414-opid'); if (window.Vidmot) Vidmot.setjaTaeki('ars.efriOpid', o2); } return; }
     if (b.dataset.b414 === 'refresh') { var o = document.getElementById('_ars-virdi-refresh'); if (o) o.click(); return; }
     if (b.dataset.b414 === 'man') { var m = (lesa(main) || { man: [] }).man[+b.dataset.i]; if (m && m.el) m.el.click(); }
   }
@@ -414,6 +431,7 @@
     var main = document.getElementById('ars-main'); if (!main) return;
     if (!scope()) { if (view.classList.contains('b414-scope')) view.classList.remove('b414-scope'); view.classList.remove('b414-on'); Array.prototype.slice.call(main.querySelectorAll('.b414-top')).forEach(function (n) { n.remove(); }); sidast = { grid: '', strim: '' }; return; }
     if (!view.classList.contains('b414-scope')) view.classList.add('b414-scope');
+    if (!opidLesid) stillaOpid();
     var grid = main.querySelector('._ars-statgrid');
     if (!grid || !grid.querySelector('.bstal-hero') || !grid.querySelector('._kpi--rautt ._kpi-n')) { return; }   // 153 ekki búin — bíða næstu teikningar
     var d = lesa(main); if (!d || !isFinite(d.fjoldi)) return;
@@ -432,7 +450,7 @@
       var haus = main.firstElementChild && main.firstElementChild.firstElementChild;
       if (haus && haus !== top && (haus !== maeltHaus || maelaAftur)) {
         maelaAftur = false;
-        if (haus !== maeltHaus) { maeltHaus = haus; try { if (!ro && window.ResizeObserver) ro = new ResizeObserver(function () { maelaAftur = true; schedule(); }); if (ro) { ro.disconnect(); ro.observe(haus); ro.observe(view); } } catch (_) { maelaAftur = true; } }
+        if (haus !== maeltHaus) { maeltHaus = haus; try { if (!ro && window.ResizeObserver) ro = new ResizeObserver(function () { maelaAftur = true; schedule(); }); if (ro) { ro.disconnect(); ro.observe(haus); ro.observe(view); var efl = document.getElementById('efl-ars'); if (efl) ro.observe(efl); /* 588: listinn fyrir ofan opnast og lokast */ } } catch (_) { maelaAftur = true; } }
         // brotin haus-röð (sími, 417): takkinn efst í hægri kantinum, ekki í miðju 200 px hárrar raðar
         var hausH = haus.offsetHeight;
         var y = Math.round(haus.getBoundingClientRect().top - view.getBoundingClientRect().top + (hausH > 96 ? 6 : (hausH - 36) / 2));

@@ -55,6 +55,8 @@ async function bhOsent() {
     if (!r.ok) return { omaelt: `Kröfu yfirlit Brunahólfs svaraði ${r.status}${r.status === 401 || r.status === 403 ? ' (lokað — tóki vantar eða ógildur)' : ''}` };
     const d = await r.json();
     const t2 = d && d.tier2;
+    // 24.12.2026: Kröfu yfirlit svarar 200 þótt eigin lestur þess bregðist og nefnir þá töflurnar í `brast`. Talan er þá röng (mælt: 13,6 m í stað 5,97 m).
+    if (d && (d.brast || []).length) return { omaelt: 'Kröfu yfirlit Brunahólfs las ekki ' + d.brast.join(', ') };
     return t2 && Number.isFinite(Number(t2.total)) ? { kr_m_vsk: T.kr(t2.total), fjoldi: Number(t2.n) || 0 } : { omaelt: 'Kröfu yfirlit Brunahólfs: óvænt snið' };
   } catch (e) { return { omaelt: 'Kröfu yfirlit Brunahólfs náðist ekki' }; }
 }

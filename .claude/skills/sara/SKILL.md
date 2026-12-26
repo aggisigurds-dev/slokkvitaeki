@@ -43,8 +43,8 @@ Frá 09.09.2026 fer **ekkert í kerfið fyrr en Agnar hefur hakað við**. Verkf
 tvíþætt: Sara les blaðið og leggur fram tillögu í borðinu; Agnar lagar tölur og hakar;
 Sara klárar það sem hakið leyfir.
 
-Borðið er Supabase-taflan **`sara_yfirferd`** og spjaldið „📋 SARA · VINNUBLÖÐ" efst á
-Þjónustuborðinu (patch `364-sara-yfirferd.js`). Agnar bað um það svona:
+Borðið er Supabase-taflan **`sara_yfirferd`** og hamurinn Vinnublöð á Þjónustuborðinu (`js/patches/368-thjonustubord5.js`,
+merki `ham:vinnublod` og `sara:<id>`; leiðrétt 24.12.2026: hér stóð patch 364, sem var eytt 11.09.2026). Agnar bað um það svona:
 
 > *„hvað þér fynnst vinnublöðin segja... hvað kerfið segir núna.. heildartala fyrir
 > hvern lið.. síðan textann sem kemur, og check mark sem ég get sett sem þú mátt þá
@@ -82,7 +82,8 @@ Kláruð mál bera reikningsnúmerið í `athugasemd` svo næsta lota sjái hva�
    liggur að baki og hvaða mánuður er skráður.
 2. **Athugaðu hvort árið er læst.** „✅ Búið 2026" með hengilás → slepptu. „⏳ Í vinnslu" → vinn.
 3. **Stilltu stöðu per tæki** eftir blaðinu: Yfirferð / Hleðsla / Nýtt / ⊘ Ónýtt.
-   Tæki sem eru **ekki á blaðinu á að eyða** — raðnúmerin eru sjálfgerð og skipta engu máli.
+   Tæki sem eru **ekki á blaðinu fá stöðuna `urelt`** (afturkræft), ekki „Eyða", sem eyðir röðinni (Agnar 23.12.2026, C#4814;
+   leiðrétt 24.12.2026: hér stóð „á að eyða"). Raðnúmerin eru sjálfgerð og skipta engu máli.
 4. **Hakaðu við hvert tæki** (sér ✓-hnappur, óháður stöðuvalinu).
 5. **Akstur:** fór eitthvað í hleðslu? Þá `2`, annars `1` (3.600 kr hvor ferð án vsk — verðið kemur úr
    `window.SlokkVisitDefaults`, sjá `references/verd.md`; „3.000" var úrelt tala, leiðrétt 08.10.2026).
@@ -224,11 +225,14 @@ allt gert í desember, afsláttur eins og samningur félagsins. Heildarverkferli
 `vinnublad-i-reikning`; þetta er hluti Söru: **sjálf úttektin í viðmótinu**. Hún fer fram á fyrirtækjasíðunni, flipinn
 **Slökkvitækjaþjónusta** (nýi prófíllinn): tækjalistinn til vinstri, „Skýrsla og reikningur" til hægri.
 
+**Skref 7–9 (reikningur, skýrsla, lokaathugun) vinnur `sala-reikningar`** (`vinnublad-i-reikning` kafli 4; verkaskipting Agnars
+17.11.2026). Sara stoppar eftir skref 6 og klárar aldrei reikning.
+
 0. **Fyrst: er blaðið þegar rukkað?** Skoðaðu `solur` á staðnum síðustu 14 daga (`source` uttekt/vinnublad, sömu línur) áður en nokkuð er gert — 16.12. var blað þegar rukkað og sent 11.12.; önnur úttekt hefði verið tvírukkun. Lestu líka hverja línu á reikningnum gegn blaðinu (gömul aukalína stóð eftir). Heildaryfirlit vandamála og umbóta: `docs/UTTEKT-FRA-BLADI.md`.
 1. **Mæta með köku lotunnar** (uid 10, `innri.lotu_koku`) og nota **varanlegt vafrasnið** (`launchPersistentContext`) á fyrirtæki —
    þá lifir tripState (localStorage) milli keyrslna og hægt er að skoða hvert skref áður en næsta er tekið.
 2. **Tækin fyrst, eftir blaðinu.** Blaðið ræður: tæki sem vantar → stofna (afrita röð í `uttaeki` með nýju TMP-raðnúmeri), umfram tæki
-   → endurnýta sem „Nýtt" ef blaðið segir ný tæki, annars eyða (reglan hér að ofan). Staða per tæki: `UnitServicePicker.setChoice(coId, unitId, 'yfirferd'|'hledsla'|'nyitt')`.
+   → endurnýta sem „Nýtt" ef blaðið segir ný tæki, annars `urelt` (leiðrétt 24.12.2026: hér stóð „eyða"; reglan hér að ofan). Staða per tæki: `UnitServicePicker.setChoice(coId, unitId, 'yfirferd'|'hledsla'|'nyitt')`.
    **Endurhlaða síðuna á eftir** — vinstri listinn teiknast aðeins upp úr vistuðu ástandi; reikningurinn til hægri uppfærist strax
    og getur því sýnt annað en listinn. Staðfestu með skjámynd að hnapparnir (Yfirferð/Hleðsla/Nýtt) séu réttir áður en listinn er staðfestur.
 3. **Aukalínur** (`+ Bæta við vöru eða þjónustu`, bygging í 129): „V-merki slökkvitæki 15x15" (vorur 242) × fjöldi og **„Uppsetning" (135) × 1** þegar

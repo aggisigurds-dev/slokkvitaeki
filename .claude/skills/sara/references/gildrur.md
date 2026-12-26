@@ -31,9 +31,11 @@ tækjum**. Sá sem opnar til að laga eitt tæki þarf að endurhaka allt.
 
 Gerðu ráð fyrir því: eftir opnun, hakaðu við allt aftur áður en þú staðfestir.
 
-## Tæki sem á ekki að rukka — leyst: eyddu þeim
+## Tæki sem á ekki að rukka — settu þau á `urelt`
 
-Vinnublaðið ræður hvað rukkast. Tæki í kerfinu sem er ekki á blaðinu **á einfaldlega að eyða**.
+Vinnublaðið ræður hvað rukkast. Tæki í kerfinu sem er ekki á blaðinu **fær stöðuna `urelt`** (afturkræft; Agnar 23.12.2026,
+C#4814; leiðrétt 24.12.2026: hér stóð „á einfaldlega að eyða“ og fyrirsögnin „leyst: eyddu þeim“). Raðnúmerið skiptir engu, svo
+ný tæki eru stofnuð í staðinn. Upphaflegu orðin:
 
 Agnar 01.08: *„maður getur valið tæki og síðan bara eyða — tækjanúmerin skipta engu máli,
 maður gerir síðan bara nýtt."*

@@ -76,13 +76,14 @@ const KEYRSLUR = [
   { job: 'ajour-fetch', heiti: 'Ajour skráningar', aetlun: 'kl. 06:45', hvar: 'brú', max: 30 },
   { job: 'ajour-yfirlit', heiti: 'Ajour punktar', aetlun: 'á klst. fresti', hvar: 'brú', max: 5 },
   { job: 'bok-teya-uppfaera', heiti: 'Teya uppgjör', aetlun: 'kl. 13:30', hvar: 'ský', max: 30 },
-  { job: 'storage-backup', heiti: 'Afrit gagna', aetlun: 'kl. 03:00', hvar: 'ský', max: 30 },
+  { job: 'storage-backup', heiti: 'Afrit gagna', aetlun: 'kl. 23:05, 01:05 og 05:05', hvar: 'ský', max: 30 },
 ];
 function keyrslulitur(k, r) {
   if (!r || !r.sidast) return 'gy';
-  if (!/^(success|ok)$/i.test(String(r.stada || ''))) return 'rd';
+  const varad = /^warn/i.test(String(r.stada || ''));   // warn/warning = gekk en eitthvað bíður eða þarf að skoða
+  if (!varad && !/^(success|ok)$/i.test(String(r.stada || ''))) return 'rd';
   const a = klstFra(r.sidast);
-  if (a <= k.max) return 'gr';
+  if (a <= k.max) return varad ? 'or' : 'gr';
   // brúartölvur sofa um nætur og helgar: gult þar til 3 sólarhringar eru liðnir
   return a <= (k.hvar === 'brú' ? 72 : k.max * 3) ? 'or' : 'rd';
 }
@@ -117,7 +118,7 @@ async function gogn() {
     mael('Keyrslur á dag', async () => {
       const [n, v] = await Promise.all([
         Promise.all(D7.map((d) => sbFjoldi(`automation_runs?started_at=gte.${d}&started_at=lt.${naesti(d)}&select=id`))),
-        sb(`automation_runs?started_at=gte.${D7[0]}&status=not.in.(success,ok,running,started)&select=started_at,job_name&order=started_at.desc&limit=500`),
+        sb(`automation_runs?started_at=gte.${D7[0]}&status=not.in.(success,ok,running,started,warn,warning)&select=started_at,job_name&order=started_at.desc&limit=500`),
       ]);
       const full = v.length >= 500;
       return D7.map((d, i) => ({ d, n: n[i], villur: full ? null : v.filter((x) => String(x.started_at).slice(0, 10) === d).length }));
@@ -195,7 +196,7 @@ async function minni() {
   const k = st.knowledge || {}, ku = st.kunni || {}, bid = (st.inbox && st.inbox.pending) || 0;
   const elstiD = elsti[0] ? dagarFra(elsti[0].created_at) : null, sidastD = sidast[0] ? dagarFra(sidast[0].created_at) : null;
   const lit = !bid ? 'gr' : (elstiD > 14 || sidastD > 14) ? 'rd' : (elstiD > 7 || sidastD > 7) ? 'or' : 'gr';
-  return { virkar: k.active, ureltar: k.superseded, rangar: k.wrong, svid: k.per_scope || {}, faerslur: ku.faerslur, felog: ku.felog, af: ku.af,
+  return { virkar: k.active, ureltar: k.superseded, rangar: k.wrong, svid: k.per_scope || {}, faerslur: ku.faerslur, felog: ku.felog, af: ku.af, i_thjonustu: ku.i_thjonustu || null,
     bid, elsti_bid: elsti[0] ? elsti[0].created_at : null, elsti_dagar: elstiD, sidast_ur_bid: sidast[0] ? sidast[0].created_at : null, sidast_dagar: sidastD,
     ny_vika: nyV, fyrri_vika: fyrriV, vikur, lit };
 }

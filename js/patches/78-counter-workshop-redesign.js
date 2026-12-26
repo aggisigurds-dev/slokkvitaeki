@@ -169,6 +169,12 @@
     byStatus.ready.sort(byDateDesc);
     Counter._readyJobs = byStatus.ready;   // fyrir 🖨 Prenta-listann (sama röð)
 
+    // 24.12.2026 (autt pláss): tómur dálkur tók þriðjung skjásins — tómu dálkarnir verða að einni mjórri línu
+    // (389 TilbuinMidar.lina) ofan við borðið og hinir skipta breiddinni á milli sín. Miðað er við ÖLL virk verk,
+    // ekki leitarsíuna, svo borðið hoppi ekki til á meðan skrifað er. Séu allir þrír með verk er borðið óbreytt.
+    const { fullir, tomir } = dalkaskipting(allActive, !!(window.TilbuinMidar && typeof TilbuinMidar.lina === 'function'));
+    const bordCols = fullir.length === 3 ? '1fr 1fr 1fr' : 'repeat(' + fullir.length + ',minmax(0,1fr))';
+
     const html =
       '<div id="counter-sidebar" style="padding:10px 16px;border-bottom:1px solid var(--brd,#e4e6ea);display:flex;align-items:center;gap:10px;background:#f8f9fb;flex-wrap:wrap">' +
         '<button class="btn btn-primary btn-sm" onclick="Counter.openNew()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:13px;height:13px"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Ný verk</button>' +
@@ -185,11 +191,13 @@
       '</div>' +
       // Legacy IDs kept alive (hidden) so editjobbutton.js, searchbox.js work
       '<div style="display:none"><div id="job-list"></div><div id="sidebar-ready"></div></div>' +
-      '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:8px;height:calc(100vh - 110px);overflow:hidden;box-sizing:border-box;min-width:0">' +
-        statusColHtml('received',   byStatus.received,   q, allActive) +
-        statusColHtml('inprogress', byStatus.inprogress, q, allActive) +
-        statusColHtml('ready',      byStatus.ready,      q, allActive) +
-      '</div>' +
+      // <section>, ekki <div>: vistaðar Stílstjóra-reglur (262) telja div:nth-of-type niður að dálkunum.
+      (tomir.length ? '<section class="tbm-linur" aria-label="Tómir dálkar">' + tomir.map(k => TilbuinMidar.lina(k)).join('') + '</section>' : '') +
+      (fullir.length
+        ? '<div class="cw-bord cw-bord--' + fullir.length + '" style="display:grid;grid-template-columns:' + bordCols + ';gap:8px;padding:8px;height:calc(100vh - ' + (tomir.length ? 164 : 110) + 'px);overflow:hidden;box-sizing:border-box;min-width:0">' +
+            fullir.map(k => statusColHtml(k, byStatus[k], q, allActive)).join('') +
+          '</div>'
+        : '') +
       // Detail modal: holds #counter-main + #print-aside so legacy renderDetail/renderPrintAside still work
       '<div id="counter-detail-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:8000;align-items:center;justify-content:center;padding:24px">' +
         '<div style="background:#fff;border-radius:16px;max-width:1100px;width:100%;max-height:90vh;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 28px 80px rgba(0,0,0,.35)">' +
@@ -235,6 +243,14 @@
   function statusKindOf(j) {
     const s = j && j.status === 'in_progress' ? 'inprogress' : (j && j.status);
     return COL_OLD[s] ? s : 'received';     // sama skipting og byStatus í counterRender
+  }
+  // Hvaða dálkar eiga verk og hverjir eru tómir (sama röð og á borðinu). `lina` = 389 kann að teikna línuna;
+  // án hennar standa allir þrír dálkarnir eins og áður.
+  function dalkaskipting(jobs, lina) {
+    const rod = ['received', 'inprogress', 'ready'];
+    const a = {};
+    (jobs || []).forEach(j => { a[statusKindOf(j)] = true; });
+    return { fullir: rod.filter(k => a[k] || !lina), tomir: rod.filter(k => !a[k] && lina) };
   }
   function statusColHtml(kind, list, q, allActive) {
     if (window.TilbuinMidar && typeof TilbuinMidar.column === 'function') {
@@ -575,10 +591,11 @@
         '<button type="button" class="bw-shtab" role="tab" data-shtab-btn="verk" onclick="Workshop.setShTab(\'verk\')">Verk</button>' +
         '<button type="button" class="bw-shtab" role="tab" data-shtab-btn="sh" onclick="Workshop.setShTab(\'sh\')">Samningshafar</button>' +
       '</div>' +
-      '<div class="bw-flow">' +
+      // 24.12.2026 (autt pláss): ekkert verk → VERK er mjó lína (bw-flow--tomt) og Samningshafar fær alla breiddina.
+      '<div class="bw-flow' + (_hdrVerk ? '' : ' bw-flow--tomt') + '">' +
         '<div class="bw-card">' +
           `<div class="bw-chd"><b>VERK</b><span class="bw-cnum">${_hdrVerk} verk</span></div>` +
-          wRenderJobs('all', jobs) +
+          (_hdrVerk ? wRenderJobs('all', jobs) : '') +
         '</div>' +
         '<div class="bw-sh-col">' +
           '<div class="bw-shd">' +
@@ -600,7 +617,7 @@
     container.innerHTML = html;
     // flettari: sýna virka dálkinn í síma-ham (CSS felur hinn eftir data-shtab)
     try {
-      const _tab = (Workshop.shTab === 'sh') ? 'sh' : 'verk';
+      const _tab = (Workshop.lesaShTab ? Workshop.lesaShTab() : Workshop.shTab) === 'sh' ? 'sh' : 'verk';
       container.dataset.shtab = _tab;
       container.querySelectorAll('.bw-shtab').forEach(b => b.classList.toggle('on', b.getAttribute('data-shtab-btn') === _tab));
     } catch (_) {}
@@ -1087,6 +1104,8 @@
       // (.bw-flow er column + align-items:flex-start). Þvingum fulla breidd á virka dálkinn (hærri sértækni en 314).
       'html[data-viewmode="mobile"] #view-workshop[data-shtab="sh"] .bw-sh-col{width:100%!important;align-self:stretch!important}' +
       'html[data-viewmode="mobile"] #view-workshop[data-shtab="verk"] .bw-card{width:100%!important;align-self:stretch!important}' +
+      // Ekkert verk: línan ein og sér skildi eftir auðan skjá — Samningshafar sjást þá beint undir henni.
+      'html[data-viewmode="mobile"] #view-workshop[data-shtab="verk"] .bw-flow--tomt>.bw-sh-col{display:flex}' +
       /* VERK card + Samningshafar panel side by side (panel docked right) */
       '.bw-flow{flex:1;overflow-y:auto;padding:2px 22px 76px;min-height:0;display:flex;align-items:flex-start;gap:14px}' +
       '.bw-card{flex:2 1 0;min-width:0;background:#fff;border:1px solid rgba(20,24,34,.08);border-radius:16px;box-shadow:0 10px 28px -16px rgba(25,35,60,.18);padding:16px 18px 18px}' +
@@ -1102,7 +1121,9 @@
       '.bw-chd{display:flex;align-items:center;gap:10px;margin-bottom:12px}' +
       '.bw-chd b{font-size:14px;font-weight:700;letter-spacing:.12em;color:#3a4250}' +
       '.bw-cnum{margin-left:auto;font-family:"JetBrains Mono",var(--mono,monospace);font-size:12px;color:#9098a6}' +
-      '@media (max-width:900px){.bw-flow{flex-direction:column;align-items:stretch}.bw-card{flex:none}.bw-sh-col{width:auto;position:static;max-height:none}}' +
+      '@media (max-width:900px){.bw-flow{flex-direction:column;align-items:stretch}.bw-card{flex:none}' +
+        // align-self:flex-start (grunnreglan) + container-type (390) gaf 2 px breiðan dálk á spjaldtölvu — Samningshafar sáust ekki.
+        '.bw-sh-col{width:auto;align-self:stretch;position:static;max-height:none}}' +
       '@media (max-width:640px){.bw-cinfo{flex:1 1 100%}.bw-tiles{flex:1 1 100%}' +
         '.bw-page-hdr{flex-wrap:wrap;padding:8px 14px}.bw-hdr-actions{width:100%}.bw-scan{flex:1}.bw-flow{padding:2px 12px 76px}}';
     document.head.appendChild(bw);
@@ -1203,9 +1224,13 @@
     function preserveColScroll(viewId, renderFn) {
       return function () {
         const sel = '#' + viewId + ' .cw-col .cw-col-scroll, #' + viewId + ' .bw-flow';
-        const pos = Array.from(document.querySelectorAll(sel)).map(el => el.scrollTop || 0);
+        // 24.12.2026: lykillinn er dálkurinn sjálfur (data-dalkur, 389), ekki röðin — tómir dálkar detta nú út
+        // úr röðinni og staða Tilbúinna hefði annars lent á öðrum dálki um leið og verk kom í Móttekin.
+        const lykill = (el, i) => { const d = el.closest('[data-dalkur]'); return d ? d.getAttribute('data-dalkur') : '#' + i; };
+        const pos = {};
+        document.querySelectorAll(sel).forEach((el, i) => { pos[lykill(el, i)] = el.scrollTop || 0; });
         const r = renderFn.apply(this, arguments);
-        document.querySelectorAll(sel).forEach((el, i) => { if (pos[i]) el.scrollTop = pos[i]; });
+        document.querySelectorAll(sel).forEach((el, i) => { const t = pos[lykill(el, i)]; if (t) el.scrollTop = t; });
         return r;
       };
     }
@@ -1428,15 +1453,19 @@
 
     Workshop.expandedCos = Workshop.expandedCos || {};
     Workshop.render = preserveColScroll('view-workshop', workshopRender);
-    // Samningshafar-flettari (08.12.2026): hvaða dálkur er sýndur í síma-ham. Tímabundin útlitsstaða
-    // eins vafra (opinn flipi) → localStorage er leyfilegt (SAMSTILLT-reglan undanskilur „opinn flipi").
-    if (Workshop.shTab == null) {
-      try { Workshop.shTab = localStorage.getItem('slokk_workshop_shtab') === 'sh' ? 'sh' : 'verk'; } catch (_) { Workshop.shTab = 'verk'; }
-    }
+    // Samningshafar-flettari (08.12.2026): hvaða dálkur er sýndur í síma-ham. 24.12.2026 (regla Agnars 15.10.): valið býr í
+    // Vidmot (472) — eins á öllum vélum. Lesið við teikningu, því 472 hleðst á eftir þessari skrá. Gamli lykillinn er aðeins upphafsgildi.
+    const SHTAB_VAL = 'verkrod.dalkur';
+    Workshop.lesaShTab = function () {
+      if (Workshop.shTab) return Workshop.shTab;              // valið í þessari lotu
+      let gamalt = 'verk';
+      try { if (localStorage.getItem('slokk_workshop_shtab') === 'sh') gamalt = 'sh'; } catch (_) {}
+      try { return (window.Vidmot ? Vidmot.lesa(SHTAB_VAL, gamalt) : gamalt) === 'sh' ? 'sh' : 'verk'; } catch (_) { return gamalt; }
+    };
     Workshop.setShTab = function (tab) {
       tab = (tab === 'sh') ? 'sh' : 'verk';
+      try { if (window.Vidmot && Workshop.lesaShTab() !== tab) Vidmot.setja(SHTAB_VAL, tab); } catch (_) {}
       Workshop.shTab = tab;
-      try { localStorage.setItem('slokk_workshop_shtab', tab); } catch (_) {}
       const c = document.getElementById('view-workshop');
       if (!c) return;
       c.dataset.shtab = tab;                                  // CSS skiptir dálkunum — engin endurteikning

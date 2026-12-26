@@ -1,7 +1,7 @@
 // Hökt í veggjateikningu á framleiðslu, án skrifa: rammatími (rAF-bil) og löng verk meðan músin hreyfist í
 // (a) Velja-tóli yfir veggjum, (b) Teikna vegg með „Smella á línu" Á, (c) Teikna vegg með „Smella á línu" AF,
 // (d) dregið í enda veggjar, (e) heill veggur færður. MERKI=fyrir|eftir.
-const { chromium } = require('C:/projects/luna-bridge/node_modules/playwright');
+const { chromium } = require('../_playwright.cjs');
 const BASE = process.env.BASE || 'https://slokkvitaeki.vercel.app';
 const CID = process.env.CID || '532', HAED = process.env.HAED || 'hc532x170aa', MERKI = process.env.MERKI || 'fyrir';
 (async () => {

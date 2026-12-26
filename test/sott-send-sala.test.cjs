@@ -38,6 +38,8 @@ function hermdurSB({ fersk = null, lesvilla = null, keppandi = null } = {}) {
         eq(a, b) { k.sia.push([a, b]); return kedja; },
         is(a, b) { k.sia.push([a, b]); return kedja; },
         in(a, b) { k.sia.push([a, b]); return kedja; },
+        like(a, b) { k.sia.push([a, b]); return kedja; },
+        limit() { return kedja; },
         single() { return kedja; },
         maybeSingle() { return kedja; },
         then(res, rej) {

@@ -76,7 +76,7 @@ Agnar 16.11.2026: „laga stafsetningu í búnaðargreiningu … varla hægt að
 3. **Lestu staðina.** Vigur-PDF: textalagið (PyMuPDF `get_text('words')`) gefur nákvæm hnit — leitaðu að táknorðum
    (`slt`, `SLT`, `HSL`, `BRSL`). Skönnun (Hafnarfjörður 1-bita, 200–300 dpi): teiknaðu í 200 dpi, skerðu í
    skarast flísar (~2000 px) og lestu hverja; staðfestu óljósa punkta með nærmynd. Skráðu hnit í dílum myndarinnar
-   og varpaðu í **6000-díla ramma blaðsins** (lengri hlið = 6000; pdf.js-rammi Teikningar).
+   og varpaðu í **díla ramma blaðsins** (`frum` hæðarinnar: lengri hlið 6000 á PDF sem pdf.js teiknar, 6006 á JPEG Skjalasafns Reykjavíkur).
 4. **Berðu saman við texta hönnuðar.** Byggingarlýsing / brunahönnun ræður (723/2017 3. gr.): „tvö slöngukefli sem
    ná um allt húsið … handslökkvitæki við slöngukeflin og á öðrum völdum stöðum" — fjöldinn á teikningunni á að
    stemma. Tegund: notaðu það sem textinn segir („6 L léttvatn, 5 kg kolsýra við aðalrafmagnstöflu"); segi hann ekkert,
@@ -91,7 +91,7 @@ Agnar 16.11.2026: „laga stafsetningu í búnaðargreiningu … varla hægt að
      fyrirvari) → Viðhengi með appinu sjálfu (`CompanyAttachments.upload`, aðeins þau skrif hleypt út).
    - `bunadargreining`-röð: `tki`, `texti` (kaflar, `lykill:true` á slökkvitækja-/þjónustusamningsmálsgreinum),
      `heimildir` (`gildir:false` + skýring á eldri útgáfum), `athugasemdir`, `samantekt`, `skyrsla`.
-7. **Sannreyndu á lifandi síðu með skrif lokuð** (prófunaraðferðin í SKILL.md): hæðirnar opnast, merkin á réttum
+7. **Sannreyndu á lifandi síðu með skrif lokuð** (`../verkferli/prof-an-skrifa.md`): hæðirnar opnast, merkin á réttum
    stað, listinn og spjaldið birtast, ekkert skrifað.
 
 Skriftur (fyrirmyndir, allir staðirnir): `../scripts/bunadargreining/` (README þar). Álfhella 9 (`alfhella-9/`) — `merkja.py` (hnit → 6000-rammi + merktar myndir),
@@ -242,7 +242,7 @@ reykskynjari, hitaskynjari, bjalla, segulloki). Notkun: (1) Teikning (445) teikn
 `luna-bridge/blender/raunsaett.py` leggur myndirnar á vinnuskjalið í stað tákna (`takn/ljosm/`), skilti (ÚT, slöngumerki, rafmagn, handboði) halda táknunum — `sena_greining.py` setur flaggið og velur mynd eftir tegund
 („6 L léttvatn" → L, kolsýra → CO₂, annars rauða án texta).
 
-**3D-mynd úr Turbo (21.10.2026, `bgr_verk.cjs render <id>`):** Turbo gerir nú sjálft 3D-mynd (Blender) af hverri hæð með veggjavinnu: (1) blöð greiningarinnar sem eru ekki mynd borðsins eru skráð á ramma borðsins
+**3D-mynd úr Turbo (21.10.2026, `bgr_verk.cjs render <id>`):** 3D-mynd (Blender) af hverri hæð með veggjavinnu er valkvætt skref, ekki hluti af venjulegum Turbo (leiðrétt 24.12.2026 eftir `verkhringras.md` skrefi 6: hér stóð „Turbo gerir nú sjálft“): (1) blöð greiningarinnar sem eru ekki mynd borðsins eru skráð á ramma borðsins
 (`skra_blad.py`: FFT-krosssamsvörun á línumyndum, grófleit + fínleit, skor < 0,25 = ekki skráð) og vörpunin geymd í `teikningar[].varpa`; (2) `sena_ur_appi.cjs` opnar Teikningu í hausalausum Chromium og kallar á
 `blenderSena()` (383) — sama sena og „Blender-mynd" takkinn; (3) `render_sena.py` setur TÆKI GREININGAR í stað tækja Teikningar (hnit: rammi borðsins → metrar: `golf.x + ((u − skurdur.x)/skurdur.w − ½)·golf.w`),
 `taekjamyndir` (ljósmyndir) og `--vh` (vegghæð, t.d. 3,9) / `--utan r,hiti,hb,st,ut` (sía burt gerðir úr BÖKUÐU myndinni); (4) beiðni í `automation_triggers` (workflow `blender`, requested_by `bgr-verk`) — Blender-vélin
@@ -250,6 +250,32 @@ tekur hana (~3,5 mín á hæð); (5) niðurstaðan fer í `bunadargreining.rende
 sem voru síuð úr bökuðu myndinni). Spjaldið sýnir þær undir „3D-mynd af greiningunni". **Síukerfið:** stóra sýnin á blaði greiningarinnar hefur sýnina „Blender" — hrein mynd + tækin teiknuð í vafranum með sömu vörpun
 (sprite-myndir úr `img/taeki`), kveikt/slökkt á hverri gerð (forstillingar „Slökkvibúnaður"/„Allt") og lag Búnaðargreining · Raunveruleg tæki · Bæði. Afturkalla beiðni sem hefur fests: `automation_triggers` er aðeins
 skrifanlegt með service-lykli (RLS) — `luna-bridge/.env`, aldrei prenta lykilinn.
+
+## Sýnir upprunalega blaðið slökkvitæki? — `teikning_takn` (25.12.2026)
+
+Agnar 25.12.2026: „hvað margar hæðir sýna einhver slökkvitæki/brunaslöngutákn á teikningum" · „Ekki sem við settum heldur bara í
+orginal teikningu". Svarið er í töflunni `teikning_takn`, ein röð á hæð: `slokkvitaeki` og `slanga` eru true (tákn séð á hæðinni),
+false (blaðið skoðað, ekkert tákn) eða null (ómælt). Merkin sem við setjum á borðið teljast ekki með, og ekki heldur tákn sem stendur
+aðeins í skýringum blaðsins. Bláa ljósið vinstra megin á „Teikningar" í prófílnum (534, `taknStada`) les töfluna og kviknar aðeins á
+`slokkvitaeki = true`.
+
+**Lesturinn gildir um blaðið sem var lesið** (`image_url`). Skipti hæð um blað slokknar ljósið sjálft. Hæðir sem á eftir að lesa:
+
+```sql
+select b.company_id, h->>'nafn' haed from teikning_bord b, jsonb_array_elements(b.haedir) h
+left join teikning_takn t on t.company_id = b.company_id and t.haed_id = h->>'id' and t.image_url = h->>'image_url'
+where coalesce(h->>'image_url','') <> '' and t.slokkvitaeki is null;
+```
+
+Ný hæð er lesin með augunum eins og í verkaðferðinni hér að ofan (skýringarnar fyrst) og röðin skrifuð með service-aðgangi.
+
+**Hvað vélin nær — mælt á blöðum sem áttu þekkt tákn, með sniðmátum úr öðrum húsum eingöngu:** texti og form saman fundu slökkvitæki á
+42 af 69 síðum og slöngu á 36 af 80. Vélin ein svarar því ekki spurningunni; hún raðar stöðum sem maður eða lota skoðar. Það sem bætti
+mestu við var leit INNAN sama húss: táknið klippt af einu blaði og leitað að því á hinum hæðunum. Talan er því „að minnsta kosti".
+
+**Sama tækið, mörg tákn.** Slökkvitæki: `HSL`, `SL`, `SLT`, `slt.`, `sl.t`, `HST`, `HS.`, `SLKV`, `ST` við hlið slöngu, flöskumynd,
+fylltur punktur. Slanga: spírall með 20/25/30/40 m, `BS`, `BSL`, `BRSL`, `Br.sl`, `brs.`. **Ekki slökkvitæki:** `S` í hring (stundum
+segulloki), `HL`, `HB`, `NL`, `BO`, `st.` (ræsting eða sturta) og upphafsstafir teiknara.
 
 ## Í Brunahólfi (20.10.2026)
 

@@ -1,6 +1,6 @@
 // „Útveggir úr útlínu" á framleiðslu, án skrifa: opna hæð → Veggir → útlína (skurður hæðarinnar, 1 % inn) sett í borðið →
 // Húsið-spjaldið → takkinn → veggir fyrir/eftir, ⌘Z tekur þá aftur, annar smellur bætir engu við (hliðarnar þaktar).
-const { chromium } = require('C:/projects/luna-bridge/node_modules/playwright');
+const { chromium } = require('../_playwright.cjs');
 const path = require('path');
 const BASE = process.env.BASE || 'https://slokkvitaeki.vercel.app';
 const CID = process.env.CID || '219', HAED = process.env.HAED || 'hc219x4b8e2';

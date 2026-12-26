@@ -170,15 +170,11 @@
         + both('#companies-main .ut-grp-h' + P)
         + '{min-height:0!important;height:auto!important;padding-top:4px!important;'
         + 'padding-bottom:4px!important;font-size:12px!important}',
-      both('#companies-main .ut-bulk' + P) + strip,
-      // 18.12.2026 (Agnar: "SÍÐASTA SKOÐUN"/"NÆSTA SKOÐUN" allt of stórir á síma):
-      // .dd-date-text (149) er flex:1 1 auto án breiddar — inni í skrunræmunni (strip
-      // að ofan) tognaði hvor ut-bulk-datewrap í 270-290px, langtum stærri en hinir
-      // chip-arnir í röðinni. SJÁLF ÞJÖPPUNIN BÝR Í 402 (sjá þar, 18.12.2026): 402's
-      // eigin .ut-bulk button/.ut-bulk input reglur (sama ham, S2) hafa 6 ID-ígildi í
-      // sértækni en reglur hér höfðu aðeins 4 — 402 vann og gerði hæð/letur-breytingar
-      // hér að dauðum kóða (staðfest af kodafraedingur-rýni). Ein heimili fyrir eina
-      // reglu: fjarlægt héðan, sett sem sértækari undirveljari beint í 402 í staðinn.
+      // 24.12.2026: aðeins takkarnir (.ut-bulk-takkar, 224) skruna til hliðar. Dagsetningarnar (.ut-bulk-dags) lágu í sömu ræmu, utan skjás á
+      // 390 px; þær standa nú í eigin línu undir henni. Stærðir og uppröðun þeirra eru í 402.
+      both('#companies-main .ut-bulk' + P)
+        + '{display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;align-items:stretch!important;height:auto!important;max-height:none!important}',
+      both('#companies-main .ut-bulk-takkar' + P) + strip,
       both('#companies-main #_ctc-section' + P)
         + '{overflow-x:auto!important;-webkit-overflow-scrolling:touch}',
 

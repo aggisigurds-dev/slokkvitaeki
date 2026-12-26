@@ -166,7 +166,17 @@
     if (csv) tol.insertBefore(btn, csv); else tol.appendChild(btn);
   }
 
-  new MutationObserver(setjaHnapp).observe(document.body, { childList: true, subtree: true });
-  setjaHnapp();
+  // 24.12.2026: aðeins sýnin sem ber takkastikuna (167) er vöktuð, ekki öll síðan. 167 býr sýnina til við ræsingu og skiptir sjálf yfir í
+  // hana (view-shown berst ekki þaðan), svo beðið er stutt eftir hnútnum í stað þess að treysta á atburðinn.
+  let _vaktad = null, _leit = 0;
+  function vakta() {
+    const v = document.getElementById('view-hreyfingarlisti');
+    if (!v) { if (_leit++ < 60) setTimeout(vakta, 500); return; }
+    if (v === _vaktad) return;
+    _vaktad = v;
+    new MutationObserver(setjaHnapp).observe(v, { childList: true, subtree: true });
+    setjaHnapp();
+  }
+  vakta();
   window.StolpiHratt = { opnaModal };
 })();

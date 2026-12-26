@@ -81,12 +81,24 @@ test('þétta sniðið: kjarabox með sex línum, skilmálar, engin heimild og e
   assert.strictEqual(lesa(THETT), null, 'ekki full verðskrá (engin tæki)');
   const r = lesaKjor(THETT);
   assert.ok(r);
-  assert.strictEqual(r.linur.length, 6);
-  assert.deepStrictEqual(r.linur[0], ['Yfirferð', '20% afsláttur']);
-  assert.deepStrictEqual(r.linur[5], ['Fastir liðir (akstur, skýrslugerð og vottun, uppsetning)', 'enginn afsláttur']);
+  // 21.12.2026: kassarnir bera prósentuna sér (kort), svo rúmist fleiri flokkar og aðrar gerðir af kjörum
+  assert.strictEqual(r.kort.length, 6);
+  assert.deepStrictEqual(r.kort[0], { tegund: 'pct', heiti: 'Yfirferð', pct: '20', extra: '' });
+  assert.deepStrictEqual(r.kort.slice(1, 5).map(k => [k.heiti, k.pct, k.extra]), [['Hleðsla', '25', ''], ['Brunaslöngur, yfirferð', '35', ''], ['Reykskynjari, yfirferð', '20', ''], ['Ný tæki', '20', 'af listaverði']]);
+  assert.deepStrictEqual(r.kort[5], { tegund: 'pct0', heiti: 'Fastir liðir (akstur, skýrslugerð og vottun, uppsetning)', txt: 'enginn afsláttur' });
+  assert.strictEqual(r.fastir, null); assert.deepStrictEqual(r.rodir, []);
   assert.deepStrictEqual(r.skilmalar, ['Verð án vsk. Greiðslufrestur 22 dagar.']);
   assert.ok(!/\.\.$/.test(r.inngangur));
   assert.ok(!JSON.stringify(r).includes('discount_tiers'));
+});
+
+test('þétta sniðið: fastir liðir með verði, tímavinna og verðlínur — hvert verð stendur óbreytt, óþekkt lína fer í skilmála', () => {
+  const r = lesaKjor(['Verð — skv. samþykktum kjörum Prófunarhótela:', 'Yfirferð: 20% afsláttur', 'Fastir liðir (enginn afsláttur): Akstur 3.500 kr, Uppsetning 2.350 kr',
+    'Brunakerfi: tímavinna utan afsláttar — dagvinna 14.900 kr, yfirvinna 22.350 kr, akstur 5.900 kr', 'Ársskoðun stigleiðslu | fast verð | 45.000 kr', 'Greiðslufrestur 22 dagar.'].join('\n'));
+  assert.deepStrictEqual(r.fastir, { kjor: 'enginn afsláttur', linur: [['Akstur', '3.500'], ['Uppsetning', '2.350']] });
+  assert.deepStrictEqual(r.kort[1], { tegund: 'timi', heiti: 'Brunakerfi', dagvinna: '14.900', yfirvinna: '22.350', akstur: '5.900' });
+  assert.deepStrictEqual(r.rodir, [{ heiti: 'Ársskoðun stigleiðslu', kjor: 'fast verð', verd: '45.000' }]);
+  assert.deepStrictEqual(r.skilmalar, ['Greiðslufrestur 22 dagar.']);
 });
 
 test('„(Heimild: …)" er tekin út úr texta sem prentast sem Sérákvæði', () => {

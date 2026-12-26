@@ -24,7 +24,7 @@ test('167 ber Teya-spjald, Sækja Teya og /api/teya-pickup', () => {
   assert.match(SRC, /_hr-teya-saekja/);
   assert.match(SRC, /teyaKpiHtml\(\)/);
   assert.doesNotMatch(SRC, /TEYA_PICKUP_WEBHOOK_SECRET/);
-  assert.match(fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), /167-hreyfingarlisti\.js\?v=20261220teya/);
+  assert.match(fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), /167-hreyfingarlisti\.js\?v=\d{8}/);
 });
 
 test('posiYfirlit telur samþykkt, pörun og síðustu dagsetningu á tímabili', () => {

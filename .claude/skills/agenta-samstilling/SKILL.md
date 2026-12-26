@@ -24,7 +24,7 @@ sagði öfugt við eigin leiðréttingu neðar í skránni, og 160 lína vélar-
   mótsögn við það sem stendur ofar. Sá sem les aðeins fyrri hlutann má ekki fá ranga reglu.
 - **Ein staðreynd, einn staður.** Regla sem á heima hjá öðrum agent er færð þangað og vísað á hana.
 - **Tölur bera dagsetningu** („mælt 04.11.2026") eða eru teknar út. Opinn verkefnalisti í agent-skrá er merktur
-  úreltur eða færður á Verkefnalistann.
+  úreltur með dagsetningu, ekki færður í heilu á Verkefnalistann: þar er þakið mest EITT nýtt verk á lotu (leiðrétt 24.12.2026: hér stóð „eða færður á Verkefnalistann“).
 - **Engin netföng, símar né kúnnaminni í skrár** (repóin eru opinber). `ALDREI`-listi agents breytist aðeins með
   orðum Agnars.
 - Ferlið stofnar ekkert mál á Þjónustuborðið.
@@ -33,6 +33,8 @@ sagði öfugt við eigin leiðréttingu neðar í skránni, og 160 lína vélar-
 1. **Staða repóa:** `git fetch origin && git status -sb` í `slokkvitaeki` og `brunaholf`. Óhreinar agent-skrár frá
    annarri lotu eru ekki snertar — nefndu þær.
 2. **Ferskur Charlize:** `node tools/minni.cjs --ferskt` (slokkvitaeki), síðan `node tools/minni.cjs --uppfaera`.
+   Bæði þurfa innskráningu: `HUB_USER=<kaka lotunnar>` (CLAUDE.md, „Innskráning lotunnar“) eða vél með `luna-bridge/.env`;
+   anon-lykillinn les ekki minnið síðan 23.11.2026.
    Bregðist kallið: ferlið stoppar hér og það er sagt — ekki samstilla á móti gömlu eintaki.
 3. **Mæla ferskleika:** `node tools/agent.cjs` (listi + hversu ferskir) og `node tools/audit-agentar.cjs`
    (A dauður vísir · B úreltur). Þetta er röðin sem unnið er í: rauðir fyrst, svo elstu.
@@ -56,15 +58,15 @@ sagði öfugt við eigin leiðréttingu neðar í skránni, og 160 lína vélar-
    BENDLAR á heimaskrána (stutt skrá sem segir „lestu <slóð>"), ekki afrit. Berðu línufjölda og dagsetningu saman;
    afrit sem er á eftir er endurskrifað sem bendill. Agenta-bendlana skrifar `node tools/agenta-bendlar.cjs --sync`
    (02.12.2026; án rofa sýnir það stöðuna, `--yfirtaka` tekur yfir handgert afrit og geymir það í
-   `~/.claude/agenta-bendlar-afrit/`). Global skill án heimaskrár (t.d. `rannsoknarhamur`,
-   `samthykki-a-bord`) er samstillt eins og agent í skrefi 4.
+   `~/.claude/agenta-bendlar-afrit/`). Skillin `rannsoknarhamur` og `samthykki-a-bord` eiga heimaskrá í
+   `brunaholf/claude-global/skills/` og eru samstillt þar eins og agent í skrefi 4 (leiðrétt 24.12.2026: hér stóð „án heimaskrár“).
 6. **Athugasemdir Agnars:** skill `agent-athugasemdir` (taflan `agent_notes`) — unnar inn í sömu lotu.
 7. **Endurbyggja skrána:** `node tools/build-agents-registry.cjs` í `brunaholf` (skrifar `js/agents-registry.js`
    fyrir Jarvis → Sérfræðingar, `data/agents-registry.json` fyrir leiðarvísinn, `data/sidukort.json`,
    `docs/AGENTASKRA.md`, `docs/TRIGGERS.md`). Lestu viðvaranirnar („engin kveikjuorð") og lagaðu þær sem snerta
    agenta sem breyttust.
-8. **Sannprófa:** fyrir hvern breyttan agent `node tools/router.cjs --dry "<kveikjuorð>"` á þremur orðum — hann á að
-   vera valinn. `node tools/audit-agentar.cjs` aftur: EXIT=0, lesið sér (aldrei í pípu).
+8. **Sannprófa:** fyrir hvern breyttan agent `node tools/router.cjs --dry "<kveikjuorð>"` (í `brunaholf`) á þremur orðum — hann á að
+   vera valinn. `node tools/audit-agentar.cjs` (í `slokkvitaeki`) aftur: EXIT=0, lesið sér (aldrei í pípu).
 9. **Skrá í Charlize:** ein færsla, topic `agentar`: hvaða agentar voru samstilltir, hve margar leiðréttingar, hvað
    var ekki hægt að samstilla og hvers vegna.
 10. **Skil:** tafla `agent · síðast samstilltur · nýtt inn · leiðrétt · dauðir vísar · ósamstillt (ástæða)`.

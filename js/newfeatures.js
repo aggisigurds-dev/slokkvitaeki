@@ -274,8 +274,9 @@ function _coFpSaekja(id) {
   try {
     DB.sb.from('teikning_bord').select('markers,image_url,haedir').eq('company_id', id).limit(1).then(function (r) {
       var row = r && !r.error && r.data && r.data[0];
-      if (!row || !row.image_url) return;
-      var geymt = { markers: Array.isArray(row.markers) ? row.markers : [], imageUrl: row.image_url, haedir: Array.isArray(row.haedir) && row.haedir.length ? row.haedir : undefined };
+      var slod = row && (row.image_url || (Array.isArray(row.haedir) && row.haedir[0] && row.haedir[0].image_url));   // efsta slóðin getur verið tóm, sjá 375 adalslod
+      if (!slod) return;
+      var geymt = { markers: Array.isArray(row.markers) ? row.markers : [], imageUrl: slod, haedir: Array.isArray(row.haedir) && row.haedir.length ? row.haedir : undefined };
       try { localStorage.setItem('fp_' + id, JSON.stringify(geymt)); } catch (e) {}
       if (!FloorPlan.plans[id]) FloorPlan.plans[id] = geymt;
       if (String(window._currentCompanyId) === String(id) && document.getElementById('companies-main') && !document.getElementById('co-fp-section')) _coFpInject(id);

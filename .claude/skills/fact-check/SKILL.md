@@ -20,9 +20,10 @@ hana áður en þú breytir nokkru. Þetta skjal er stutta útgáfan.
 > „Tæknimaður hefur alltaf rétt fyrir sér. Þið hafið endalaust verið að fikta í
 > tækjaskránni og ekkert að marka hana. Hún bara fylgir skýrslunni eða invoice."
 
-1. **Skýrslan** — sannleikurinn.
-2. **Reikningurinn** — næstbest.
-3. **Tækjaskráin (`uttaeki`)** — afleidd. Stemmi hún ekki, er hún röng.
+1. **Skýrslan** ræður TEGUND tækis.
+2. **Reikningurinn** ræður FJÖLDANUM stangist þau á (Agnar 17.12.2026, sjá reglurnar neðar).
+3. **Tækjaskráin (`uttaeki`)** — afleidd. Stemmi hún ekki, er hún röng og löguð eftir hinum; umfram tæki fá `urelt`, aldrei eytt.
+   (leiðrétt 24.12.2026: hér stóð „Skýrslan — sannleikurinn · Reikningurinn — næstbest") [C#4814, C#4820]
 
 **Tækin eru TALA til að rukka eftir, ekki eignaskrá.** Raðnúmerin eru sjálfgerð
 og merkingarlaus — ekki eyða tíma í þau og ekki biðja Agnar að úrskurða um þau.
@@ -37,12 +38,16 @@ node tools/trio.cjs --fid 443      # eitt félag
 
 ## Reglurnar sem greina á milli
 
+- **Telji skýrsla og reikningur misjafnt fylgir FJÖLDINN reikningnum** (Agnar 17.12.2026: „mátt jafna tækjalista fyrirtækjanna við
+  reiknings tækjafjöldann á öllum"); tegundin fylgir skýrslunni. Skráðu mismuninn á félagið.
+- **Berðu saman eftir TEGUND, ekki heildartölu**, og lestu „Annað" og „Athugasemdir": taflan telur ónýt tæki með og sleppir stundum nýjum.
+- **Úrskurður á félagið** (`review_note`: LAGAÐ · RÉTT · STANGAST Á). Sé lína þar yngri en skjölin er ekki mælt aftur.
 - **Úttekt eða búð:** reikningur sem ber **„Akstur" EÐA „Skýrslugerð og vottun"**
   er útkall. Hvorugt → búðarsala, og hún á ekki heima í samanburðinum.
 - **Talning:** yfirferð + hleðsla + sala **lögð saman** (mælt: 61% á móti
   40/39/48% fyrir hinar reglurnar).
-- **Reykskynjarar** eru taldir í skýrslu en **aldrei rukkaðir** → dragðu þá frá
-  skýrslunni (61% → 71%).
+- **Reykskynjarar** eru taldir í skýrslu en aðeins **stundum rukkaðir**: reikningurinn stemmir með þeim EÐA án þeirra
+  (`reikningurStemmir` í `netlify/functions/_trio-rok.cjs`; leiðrétt 24.12.2026: hér stóð „aldrei rukkaðir → dragðu þá frá").
 - **CO₂ 100 gr. og gjaldalínur** eru ekki tæki.
 - **Paraðu við hæsta reikning ársins**, ekki summu allra (71% → 73%).
 - **Skýrsla sem les 0** er gloppa, ekki mæling — slepptu henni (73% → 75%).
@@ -115,8 +120,8 @@ Afritaðu töfluna fyrst (`create table backup_… as select * from …`), keyr�
 2. **Kreditfærslur**: sala með `credit_of` á sig er bakfærð og telst hvorki rukkun né
    ósent; Payday CREDIT/CANCELLED er aldrei greiðsla (`paid_date` á kreditinu villir).
 3. **Búðarsala** (`vidskiptategund='bud'`, R-000531 JDÓ) getur verið úttektin sjálf.
-Auk þess: 139 `uttaeki`-raðir bera status „Í lagi" og teljast ekki með í Ársskoðun
-(`status='active'` er eina sían) — tækjatala úr `uttaeki` getur því verið of lág.
+Auk þess: „Í lagi", ok og `loaned` eru lifandi tæki og TELJAST í Ársskoðun; aðeins `urelt` og `onytt` eru úr notkun
+(`taekiUrNotkun` í `js/db.js`; leiðrétt 24.12.2026: hér stóð „teljast ekki með … `status='active'` er eina sían").
 
 ## Uppgjör 02.11.2026 — eftir október-yfirferðina og Samþykkja-endurmælinguna
 
@@ -132,4 +137,4 @@ Auk þess: 139 `uttaeki`-raðir bera status „Í lagi" og teljast ekki með í 
 ## Úrskurðir Agnars sem gilda (uppgjör lota 16.10.2026)
 - 07.09.2026: „ef uttektarskyrsla eda invoice stemma ekki þá er annahvort ekki a rettum stad" — frávik = mislagt skjal á systkinastað/annarri kt, ekki mæliskekkja. 14 hópar „sami staður, margar kt" (Armar/Armar Vinnulyftur, Hagvagnar hf/þjónusta, Hringdu/SAFÍR, BJB, Glitur/Rafha, Skipholt 50d); pósthólf umsjónarfélags (Þangbakki) er FALSKUR hópur.
 - 08.09.2026 blár punktur (reikningur til, engin skýrsla): skrá tækjafjölda úr reikningnum (`tools/uttekt-graen-af-reikningi.cjs`) og merkja klarad — BÚA ALDREI TIL skýrslu („má ekki þykjast"); tækjatala er tala, ekki saga (generera EINU sinni).
-- Skoðunarsaga liggur á þremur lögum (customer_documents, arsskodun_report_facts, Ársskoðunar-blob) auk uttaeki; PDF-hausinn ræður, ekki skráarnafn (Charlize #850). uttaeki.status „Í lagi"/ok (171 raðir) teljast ekki í Ársskoðun (#849).
+- Skoðunarsaga liggur á þremur lögum (customer_documents, arsskodun_report_facts, Ársskoðunar-blob) auk uttaeki; PDF-hausinn ræður, ekki skráarnafn (Charlize #850). uttaeki.status „Í lagi"/ok TELJAST í Ársskoðun (195 raðir, mælt 24.12.2026; leiðrétt 24.12.2026: hér stóð „teljast ekki", #849).

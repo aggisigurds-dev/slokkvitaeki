@@ -214,6 +214,18 @@
       // þröngt (S26 skjáborðshamur er ~980 px — því container queries, ekki @media)
       '@container hl2 (max-width:1100px){' + V + '.hl2-kpi{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}' + V + '.hl2-uppr{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}}',
       '@container hl2 (max-width:640px){' + V + '.hl2-haus{padding:16px 16px 16px 20px}' + V + '.hl2-titill h1' + K + '{font-size:24px!important}' + V + '.hl2-haus .hl2-reitur{width:100%}' + V + '.hl2-skel-haus .hl2-reitur{flex:1 1 100%;margin-left:0}' + V + '.hl2-tala{font-size:19px}' + V + '.hl2-sidasta .hl2-adg{margin-left:0}}',
+      // 24.12.2026: á síma stóð fyrsta færslan 2.075 px neðar en efsta brún. Lykiltölurnar eru í tveimur dálkum, síurnar í einni línu
+      // sem skrunar til hliðar og aukatakkar, innheimtustrik og uppruni undir „Fleira" (587). Virk upprunasía felst aldrei.
+      '@media (max-width:760px){' + V + '.hl2{gap:10px}' + V + '.hl2-haus{padding:12px 14px 12px 18px;gap:10px}' + V + '.hl2-undir{letter-spacing:.04em}' +
+        V + '.hl2-tol{gap:8px}' + V + '.hl2-tol>.hl2-seg{order:-2;flex:1 1 auto;box-sizing:border-box}' + V + '.hl2-tol>.hl2-seg button' + K + '{flex:1 1 0}' + V + '.hl2-tol>.fl-takki{order:-1;flex:1 1 34%}' +
+        V + '.hl2-tol>:is(._hr-prev,.hl2-man,._hr-next){order:-3}' + V + '.hl2-tol>.hl2-man{flex:1 1 60%;text-align:center}' +
+        V + '.hl2-tol>:is(._hr-teya-saekja,._hr-csv,._sh-open)' + K + '{order:1;flex:1 1 auto;justify-content:center;padding:0 8px!important;white-space:nowrap}' + V + '.hl2-abending{display:none}' + V + '.hl2-reitur{height:44px!important}' + V + '.hl2-up .hl2-skyr{white-space:normal}' +
+        V + '[data-fl="0"] .hl2-tol>._sh-open' + K + '{display:none!important}' +
+        V + '.hl2-plata{padding:10px}' + V + '.hl2-kpi,' + V + '.hl2-uppr{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}' +
+        V + '.hl2-kpi>.hl2-k:not(.teya)' + K + ',' + V + '.hl2-uppr>.hl2-up' + K + '{padding:8px 10px!important;min-width:0!important}' + V + '.hl2-kpi>.teya{grid-column:1 / -1;padding:8px 10px}' +
+        V + '.hl2-kpi .hl2-tala{font-size:17px;white-space:nowrap}' + V + '.hl2-kpi .hl2-skyr{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' + V + '.hl2-kpi .teya .hl2-skyr{white-space:normal}' +
+        V + '.hl2-skel-haus{padding:8px 12px;gap:8px}' + V + '.hl2-sia{flex:1 1 100%;min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}' +
+        V + '.hl2-sia button' + K + '{flex:1 0 auto;height:44px!important;justify-content:center;padding:0 6px!important;gap:4px}' + V + '.hl2-sia button span' + K + '{padding:2px 5px!important}' + V + '.hl2-sidasta{padding:8px 14px;gap:6px 10px}}',
       // ⋯-valmyndin — í <body>, utan sýnarinnar
       '.hl2-pop{position:fixed;z-index:7900;width:264px;box-sizing:border-box;display:flex;flex-direction:column;gap:2px;padding:6px;background:#fff;border:1px solid rgba(20,24,34,.12);border-radius:12px;box-shadow:0 18px 40px -12px rgba(10,14,22,.5),0 2px 6px rgba(10,14,22,.12);font-family:' + SANS + ';color:#1f2530;text-align:left}',
       'body.appmode .hl2-pop,html[data-viewmode="mobile"] .hl2-pop{zoom:var(--app-krom-zoom,1)}',
@@ -517,14 +529,14 @@
   }
   function teyaKpiHtml() {
     if (_posiStada === 'bidur') {
-      return '<div class="hl2-k teya" title="Sæki Teya-posafærslur"><div class="hl2-merki"><span class="hl2-led" aria-hidden="true"></span>Teya posi</div><div class="hl2-tala">—</div><div class="hl2-skyr">Sæki posafærslur…</div></div>';
+      return '<div class="hl2-k teya fl-falid" title="Sæki Teya-posafærslur"><div class="hl2-merki"><span class="hl2-led" aria-hidden="true"></span>Teya posi</div><div class="hl2-tala">—</div><div class="hl2-skyr">Sæki posafærslur…</div></div>';
     }
     if (_posiStada === 'villa') {
       return '<div class="hl2-k teya" title="Náði ekki að lesa bok_posafaerslur"><div class="hl2-merki"><span class="hl2-led rautt" aria-hidden="true"></span>Teya posi</div><div class="hl2-tala">?</div><div class="hl2-skyr">Náði ekki að lesa posann</div></div>';
     }
     const radir = (_posi && _posi.radir) || [];
     if (!radir.length) {
-      return '<div class="hl2-k teya" title="Engar posafærslur sáust — tóm tafla eða enginn aðgangur"><div class="hl2-merki"><span class="hl2-led gull" aria-hidden="true"></span>Teya posi</div><div class="hl2-tala">—</div><div class="hl2-skyr">Engar færslur eða enginn aðgangur</div></div>';
+      return '<div class="hl2-k teya fl-falid" title="Engar posafærslur sáust — tóm tafla eða enginn aðgangur"><div class="hl2-merki"><span class="hl2-led gull" aria-hidden="true"></span>Teya posi</div><div class="hl2-tala">—</div><div class="hl2-skyr">Engar færslur eða enginn aðgangur</div></div>';
     }
     const { fra, til } = posiTimabil();
     const y = posiYfirlit(radir, fra, til);
@@ -533,10 +545,10 @@
     const skyr = y.n
       ? (ft(y.n, 'færsla', 'færslur') + ' · ' + y.parad + ' paraðar · ' + y.oparad + ' óparaðar · síðast ' + sid)
       : ('Engar samþykktar færslur á tímabilinu' + (y.sidast ? ' · síðast ' + sid : ''));
-    return '<div class="hl2-k teya" title="Samþykktar Teya-posafærslur á völdu tímabili. Paraðar = tengdar sölu."><div class="hl2-merki"><span class="hl2-led ' + led + '" aria-hidden="true"></span>Teya posi</div><div class="hl2-tala">' + fmtTala(y.samtals) + '</div><div class="hl2-skyr">' + esc(skyr) + '</div></div>';
+    return '<div class="hl2-k teya fl-falid" title="Samþykktar Teya-posafærslur á völdu tímabili. Paraðar = tengdar sölu."><div class="hl2-merki"><span class="hl2-led ' + led + '" aria-hidden="true"></span>Teya posi</div><div class="hl2-tala">' + fmtTala(y.samtals) + '</div><div class="hl2-skyr">' + esc(skyr) + '</div></div>';
   }
   function teyaSaekjaTakki() {
-    return '<button type="button" class="_hr-teya-saekja hl2-malm" title="Keyrir sjálfvirka sókn á Teya posafærslum"' +
+    return '<button type="button" class="_hr-teya-saekja hl2-malm fl-falid" title="Keyrir sjálfvirka sókn á Teya posafærslum"' +
       (_teyaSaekir ? ' disabled' : '') + '>' + IKON.saekja + (_teyaSaekir ? 'Sæki…' : 'Sækja Teya') + '</button>';
   }
   function teyaBod(msg) {
@@ -996,25 +1008,27 @@
     // STÖÐUGT VIÐMÓT (CLAUDE.md, 23.09.2026): `main.innerHTML = …` hendir öllu sem hékk í gamla trénu — skrunstöðunni
     // (líka láréttu skruni töflunnar á síma), fókusnum og textavalinu. Hjálparinn í 388 gerir þetta allt í sama tifi.
     const _aftur = (window.Stodugt && Stodugt.vernda) ? Stodugt.vernda(main) : null;
+    const SF = window.SimiFleira;   // 587: „Fleira" í síma
     main.innerHTML = `
-      <div class="thm"><div class="app-page"><main class="app-main"><div class="hl2">
+      <div class="thm"><div class="app-page"><main class="app-main"><div class="hl2" ${SF ? SF.rot('hreyfingar') : ''}>
 
         <header class="hl2-haus">${H4}
           <div class="hl2-titill">
             <h1>Hreyfingarlisti</h1>
             ${kt
               ? `<div class="hl2-undir kt"><b>${esc(kt.nafn)}</b>${kt.ktFmt ? ' · kt. ' + esc(kt.ktFmt) : ''} · ${esc(ft(_state.all.length, 'færsla', 'færslur'))}${kt.locs > 1 ? ' · ' + kt.locs + ' staðsetningar' : ''}</div>`
-              : `<div class="hl2-undir">${esc(scopeLabel)} · ${esc(ft(all.length, 'færsla', 'færslur'))} · ${getViewMode() === 'mobile' ? 'veldu röðun fyrir ofan listann' : 'smelltu á dálk til að raða'}</div>`}
+              : `<div class="hl2-undir">${esc(scopeLabel)} · ${esc(ft(all.length, 'færsla', 'færslur'))}${getViewMode() === 'mobile' ? '<span class="hl2-abending"> · veldu röðun fyrir ofan listann</span>' : ' · smelltu á dálk til að raða'}</div>`}
           </div>
           <div class="hl2-tol">
             ${teyaSaekjaTakki()}
+            ${SF ? SF.takki('hreyfingar') : ''}
             ${kt
               ? `<button class="_hr-back hl2-malm" type="button">${IKON.tilbaka}Mánaðaryfirlit</button>`
               : `${_state.scope !== 'all' ? '<button class="_hr-prev hl2-skref" type="button" aria-label="Fyrra tímabil">' + IKON.vinstri + '</button><span class="hl2-man">' + esc(scopeLabel) + '</span><button class="_hr-next hl2-skref" type="button" aria-label="Næsta tímabil">' + IKON.haegri + '</button>' : ''}
                  <div class="hl2-seg" role="group" aria-label="Tímabil">${['month','year','all'].map(s => { const on = _state.scope === s; const lbl = { month: 'Mán', year: 'Ár', all: 'Allt' }[s];
                      return '<button class="_hr-scope' + (on ? ' is-active' : '') + '" data-s="' + s + '" type="button" aria-pressed="' + on + '">' + lbl + '</button>'; }).join('')}</div>`}
             <label class="hl2-reitur" title="Sláðu inn kennitölu eða nafn og ýttu á Enter til að sjá ALLAR sölur/reikninga kúnnans">${IKON.leit}<input class="_hr-ktlookup" type="text" placeholder="Kennitala eða nafn …" aria-label="Kennitala eða nafn — Enter sækir alla sögu kúnnans" value="${kt ? esc(kt.query) : ''}"></label>
-            <button class="_hr-csv hl2-malm" type="button" title="Flytja listann út sem CSV">${IKON.csv}CSV</button>
+            <button class="_hr-csv hl2-malm fl-falid" type="button" title="Flytja listann út sem CSV">${IKON.csv}CSV</button>
           </div>
         </header>
 
@@ -1029,12 +1043,12 @@ ${''/* 08.10.2026 (Agnar: „i dont think i need a sumary of kreditfært"): Kred
             <div class="hl2-k malm" title="Sölur ${esc(fmtKr(sales))} − kreditfært ${esc(fmtKr(credits))}"><div class="hl2-merki">${IKON.sigma}Nettó</div><div class="hl2-tala">${fmtTala(net)}</div><div class="hl2-skyr">${credits ? '− ' + esc(fmtKr(credits)) + ' kreditfært' : 'ekkert kreditfært'}</div></div>
             ${teyaKpiHtml()}
           </div>
-          ${(paidIn + unpaidOut) > 0 ? `<div class="hl2-innh">
+          ${(paidIn + unpaidOut) > 0 ? `<div class="hl2-innh fl-falid">
             <div class="hl2-innh-l"><span class="hl2-merki">Innheimta</span><span><b class="g">${innh}%</b> greitt · <b class="o">${100 - innh}%</b> ógreitt · <b>${esc(fmtKr(unpaidOut))}</b> útistandandi</span></div>
             <div class="hl2-strik" role="img" aria-label="${innh}% greitt, ${100 - innh}% ógreitt"><span class="g" style="width:${innh}%"></span><span class="o" style="width:${100 - innh}%"></span></div>
           </div>` : ''}
-          <div class="hl2-kafli">Eftir uppruna<span>nettó, að frádregnu kredit</span><i aria-hidden="true"></i>${_state.uppr ? '<button type="button" class="hl2-silfur hl2-up-af">Sýna allt</button>' : ''}</div>
-          <div class="hl2-uppr">${UPPRUNI.filter(u => (u.k !== 'annad' && u.k !== 'vbl' && u.k !== 'sjalf') || upp[u.k].n || upp[u.k].kredit).map(u => uTile(u, upp[u.k], [...annadSrc].sort())).join('')}</div>
+          <div class="hl2-kafli${_state.uppr ? '' : ' fl-falid'}">Eftir uppruna<span>nettó, að frádregnu kredit</span><i aria-hidden="true"></i>${_state.uppr ? '<button type="button" class="hl2-silfur hl2-up-af">Sýna allt</button>' : ''}</div>
+          <div class="hl2-uppr${_state.uppr ? '' : ' fl-falid'}">${UPPRUNI.filter(u => (u.k !== 'annad' && u.k !== 'vbl' && u.k !== 'sjalf') || upp[u.k].n || upp[u.k].kredit).map(u => uTile(u, upp[u.k], [...annadSrc].sort())).join('')}</div>
         </section>
 
         <section class="hl2-skel" aria-label="Færslur">
@@ -1043,7 +1057,7 @@ ${''/* 08.10.2026 (Agnar: „i dont think i need a sumary of kreditfært"): Kred
               ${chipDef.map(([k, label, n]) => `<button class="_hr-chip${_state.filter === k ? ' is-active' : ''}" data-k="${k}" type="button" aria-pressed="${_state.filter === k}">${esc(label)}<span>${n}</span></button>`).join('')}
             </div>
             <label class="hl2-reitur">${IKON.leit}<input class="_hr-search" type="text" placeholder="Sía lista — nafn, R-númer, upphæð …" aria-label="Sía lista" value="${esc(_state.search)}"></label>
-            ${_posi && _state.mode !== 'kt' ? '<button type="button" class="_hr-posi-para hl2-silfur" title="Para posann (Teya) aftur við sölurnar — t.d. eftir að gleymd sala er skráð — og sækja listann upp á nýtt">↻ Para posa</button>' +
+            ${_posi && _state.mode !== 'kt' ? '<button type="button" class="_hr-posi-para hl2-silfur fl-falid" title="Para posann (Teya) aftur við sölurnar — t.d. eftir að gleymd sala er skráð — og sækja listann upp á nýtt">↻ Para posa</button>' +
               (_state.posiBod ? '<span class="hl2-dauft" style="font-size:12px">' + esc(_state.posiBod) + '</span>' : '') : ''}
           </div>
           ${sidustu.map((x, i) => sidastaHtml(x, i)).join('')}

@@ -101,7 +101,9 @@ repo-rót). Aðallotan vinnur prófin sjálf í röð — undiragentar aðeins �
 ### E. Tækjalisti ↔ síðasta skýrsla / reikningur
 - Listi: `uttaeki` á `fyrirtaeki_id`, `status <> 'urelt'`, talið per `type` + `size` og sýnt per `status` (sían
   `= 'active'` ein felur heil félög með aðra stöðu). `urelt` telst ekki en er nefnt ef það er tvítak af virku tækjunum.
-- Skýrsla: tölurnar í skýrslutextanum (B) og `arsskodun_report_facts.equipment`. Nýjasta útgáfa ræður.
+- Skýrsla: tölurnar í skýrslutextanum (B) og `arsskodun_report_facts.equipment`. Nýjasta útgáfa skýrslunnar gildir.
+- Telji skýrsla og reikningur misjafnt: FJÖLDINN fylgir reikningnum, TEGUNDIN skýrslunni (fjöldinn: Agnar 17.12.2026; C#4820; leiðrétt
+  24.12.2026: hér stóð aðeins „Nýjasta útgáfa ræður"). Úrskurðurinn er samt SKÝRSLA ≠ REIKNINGUR og fer í töfluna.
 - Reikningur: `solur` (tækjalínur, ekki kredit, `source` uttekt/vinnublad) eða `stolpi_reikningar` á `kt10` fyrir
   07.05.2026. Línur Stólpa-reikninga ERU til: `reikningslinur` þar sem `reikningur_nr = 'R-' || reikn_nr`
   (dálkar `lysing`, `magn`, `thjonusta`). LESTU LÍNURNAR áður en þú segir nokkuð um reikninginn.

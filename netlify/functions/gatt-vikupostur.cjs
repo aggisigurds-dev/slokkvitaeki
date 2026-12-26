@@ -10,6 +10,7 @@
 const P = require('./_portal.cjs');
 const HUB = require('./hub-adgangar.cjs'); // lota 13: innri tóki á email-send (x-sl-toki)
 const VF = require('./_gatt-verkfaeri.cjs');
+const { skra } = require('./_keyrsluskra.cjs');
 const MAIL_FROM = process.env.PORTAL_MAIL_FROM || 'Slökkvitæki ehf <noreply@slokkvitaeki.is>';
 const MAN = ['janúar', 'febrúar', 'mars', 'apríl', 'maí', 'júní', 'júlí', 'ágúst', 'september', 'október', 'nóvember', 'desember'];
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -136,8 +137,10 @@ async function sendaFelagi(u, opts) {
 // Mánudagskeyrslan: öll virk félög með rofann kveiktan
 exports.handler = async () => {
   if (!P.dbReady()) return { statusCode: 503, body: 'db' };
-  const t0 = Date.now();
-  const L = await rows('portal_users?active=eq.true&select=id,base_id,slug,email,display_name,syn,stillingar,active');
+  const t0 = Date.now(), started_at = new Date().toISOString();
+  let L;
+  try { L = await rows('portal_users?active=eq.true&select=id,base_id,slug,email,display_name,syn,stillingar,active'); }
+  catch (e) { await skra('gatt-vikupostur', { status: 'error', detail: String((e && e.message) || e), started_at }); throw e; }
   const ut = [];
   for (const u of L) {
     const syn = VF.lesaSyn(u);
@@ -146,6 +149,9 @@ exports.handler = async () => {
     catch (e) { ut.push({ base_id: u.base_id, ok: false, error: String((e && e.message) || e) }); }
   }
   console.log('[gatt-vikupostur] ' + ut.length + ' félög, ' + ut.filter((x) => x.ok && !x.skipped).length + ' send, ' + (Date.now() - t0) + ' ms', JSON.stringify(ut));
+  const brast = ut.filter((x) => !x.ok && !x.skipped);
+  await skra('gatt-vikupostur', { status: brast.length ? 'warn' : 'success', started_at,
+    detail: ut.filter((x) => x.ok && !x.skipped).length + ' send af ' + ut.length + (brast.length ? ' · ' + brast.length + ' brugðust: ' + brast.map((x) => 'félag ' + x.base_id + ' ' + x.error).join(' ; ') : '') });
   return { statusCode: 200, body: JSON.stringify({ ok: true, felog: ut }) };
 };
 exports.sendaFelagi = sendaFelagi;

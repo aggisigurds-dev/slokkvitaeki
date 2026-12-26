@@ -370,7 +370,7 @@
    * forskoðun (456), prófílspjöldum (485), Búnaðargreiningu (474) og prenti. Brunakerfið er PUNKTUR í lit flokksins (reykskynjari fjólublár, hitaskynjari
    * bleikur, handboði/bjalla appelsínugulur, stjórnstöð dökkfjólublár) — líka skráð tæki af þeim gerðum á Teikningu; slökkvitæki og slöngur raunsæ tákn;
    * útgangur grænt ÚT-skilti. Merki ber `punktur` (litur) eða `takn` (lykill hér) og má bera `kvardi` (stærðarstuðul). ── */
-  const FLOKKA_LITIR = { sl: '#c93c1d', bs: '#1f5fbf', ut: '#2e7d32', r: '#8e24aa', hb: '#f57c00', hiti: '#e91e63', st: '#4527a0' };
+  const FLOKKA_LITIR = { sl: '#c93c1d', bs: '#1f5fbf', ut: '#2e7d32', r: '#8e24aa', hb: '#f57c00', hiti: '#e91e63', st: '#4527a0', an: '#475569' };
   const PUNKTUR_LYK = { reykskynjari: FLOKKA_LITIR.r, hitaskynjari: FLOKKA_LITIR.hiti, handbodi: FLOKKA_LITIR.hb, bjalla: FLOKKA_LITIR.hb };
   function flokkaMerki(k, tegund) {
     const t = String(tegund || '').toLowerCase().replace('\u2082', '2');
@@ -872,8 +872,10 @@
     try { F._renderCanvas(); F._renderPanel(); } catch (_) {}
   }
   function tikk() {
-    try { taekiAftur(); } catch (_) {}
     try { vefjaStriga(); } catch (_) {}
+    const gl = document.getElementById('modal-floorplan');
+    if (!gl || (gl.style.display === 'none' && !gl.classList.contains('open'))) return;   // lokaður gluggi: ekkert að gera við hverja DOM-breytingu í appinu
+    try { taekiAftur(); } catch (_) {}
     try { eiTakki(); } catch (_) {}
     try { stillCss(); } catch (_) {}
   }

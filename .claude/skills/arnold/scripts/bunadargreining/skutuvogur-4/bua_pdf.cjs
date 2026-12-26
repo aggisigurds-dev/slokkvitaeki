@@ -1,7 +1,7 @@
 // Skútuvogur 4 (Álfaborg, 661): Búnaðargreining — PDF (tafla + samanburður, merktar hæðir 2025, brunavarnir MHL 2 orðrétt)
 // og gögnin fyrir bunadargreining-röðina (gogn.json).
 const fs = require('fs'), path = require('path');
-const { chromium } = require('C:/Users/Slokkvitaeki/luna-bridge/node_modules/playwright');
+const { chromium } = require('../../_playwright.cjs');
 const H = __dirname;
 const U = JSON.parse(fs.readFileSync(path.join(H, 'hannad.json'), 'utf8'));
 const BV = JSON.parse(fs.readFileSync(path.join(H, 'brunavarnir_2025.json'), 'utf8'));

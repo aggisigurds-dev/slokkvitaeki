@@ -412,7 +412,7 @@
   async function markHandled(data) {
     const client = sb(); if (!client) return false;
     const nu = new Date().toISOString();
-    let who = ""; try { who = localStorage.getItem("ky_me") || localStorage.getItem("bs_employee") || ""; } catch (_) {}
+    let who = ""; try { who = localStorage.getItem("ky_me") || localStorage.getItem("bs_employee") || (window.BordStarfsmadur && BordStarfsmadur.innskradur ? BordStarfsmadur.innskradur() : ""); } catch (_) {}
     const rows = data.siblings.map(id => ({ fyrirtaeki_id: id, handled_at: nu, handled_by: who, updated_at: nu }));
     const { error } = await client.from("samskipti_stada").upsert(rows, { onConflict: "fyrirtaeki_id" });
     if (error) { console.warn("[samskipti-panel] mark", error); return false; }
@@ -1338,7 +1338,7 @@
     if (rfMk) rfMk.addEventListener("click", async e => {
       e.target.disabled = true; e.target.textContent = "…";
       const nu = new Date().toISOString();
-      let who = ""; try { who = localStorage.getItem("ky_me") || localStorage.getItem("bs_employee") || ""; } catch (_) {}
+      let who = ""; try { who = localStorage.getItem("ky_me") || localStorage.getItem("bs_employee") || (window.BordStarfsmadur && BordStarfsmadur.innskradur ? BordStarfsmadur.innskradur() : ""); } catch (_) {}
       const rows = coids.map(id => ({ fyrirtaeki_id: id, handled_at: nu, handled_by: who, updated_at: nu }));
       try {
         const wr = await fetch(RU + "/rest/v1/samskipti_stada?on_conflict=fyrirtaeki_id", {

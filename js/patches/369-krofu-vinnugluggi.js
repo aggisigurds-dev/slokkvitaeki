@@ -205,7 +205,7 @@
     const c = sb();
     if (!c) throw new Error('Engin tenging við gagnagrunn');
     const fjortan = new Date(Date.now() - 14 * 864e5).toISOString();
-    const [ro, rk, rs, rkort, raud, rg, rv] = await Promise.all([
+    const [ro, rk, rs, rkort, raud, rg, rv, rf] = await Promise.all([
       DB.fetchAll((from, to) => c.from('solur').select('id,num,customer_nafn,customer_kt,customer_base_id,customer_id,samtals,status,greitt_med,paid_at,created_at,krafa_sent_at,invoiced_at,dk_invoice_id,krafa_note,is_credit,credit_of,source,linur')
         .eq('greitt_med', 'reikningur').is('paid_at', null).or('status.is.null,status.neq.void').order('id').range(from, to)).then(data => ({ data, error: null }), error => ({ data: null, error })),
       DB.fetchAll((from, to) => c.from('solur').select('credit_of').eq('is_credit', true).not('credit_of', 'is', null).order('id').range(from, to)).then(data => ({ data, error: null }), error => ({ data: null, error })),
@@ -215,8 +215,10 @@
         .in('greitt_med', ['kort', 'reidufe']).eq('status', 'final').is('paid_at', null).not('is_credit', 'is', true).order('id').range(from, to)).then(data => ({ data, error: null }), error => ({ data: null, error })),
       DB.fetchAll((from, to) => c.from('solur').select('id,num,customer_nafn,customer_kt,customer_base_id,customer_id,samtals,status,greitt_med,paid_at,created_at,krafa_sent_at,invoiced_at,dk_invoice_id,krafa_note,is_credit,credit_of,source,linur')
         .in('status', ['final', 'sott']).or('linur.is.null,linur.eq.[]').order('id').range(from, to)).then(data => ({ data, error: null }), error => ({ data: null, error })),
-      c.from('v_gleymt_ad_rukka_uttekt').select('fyrirtaeki_id,nafn,kennitala,heimilisfang,postnumer,customer_base_id,skyrslur,skyrsla_dags,skodun_dags,skodun_heimild,vinnublad_id,vinnublad_manudur,vinnublad_dags,vinnublad_stada,stolpi_sidast_nr,stolpi_sidast_dags,stolpi_sidast_stada,stolpi_sidast_upphaed'),
-      c.from('krofu_verkferli').select('*')
+      c.from('v_gleymt_ad_rukka_uttekt').select('fyrirtaeki_id,nafn,kennitala,heimilisfang,postnumer,customer_base_id,skyrslur,skyrsla_dags,skodun_dags,skodun_heimild,vinnublad_id,vinnublad_manudur,vinnublad_dags,vinnublad_stada,stolpi_sidast_nr,stolpi_sidast_dags,stolpi_sidast_stada,stolpi_sidast_upphaed,ekki_rukkun'),
+      c.from('krofu_verkferli').select('*'),
+      // Sömu földu línur og á „Gleymst að rukka?“: staður sem er afgreiddur þar með skýringu er ekki kröfumál hér.
+      c.from('thjonustubord_falid').select('lykill').eq('falid', true).like('lykill', 'gleymt:uttekt:fyr:%')
     ]);
     // Aðalsettið og kredit-útilokunin eru fail-LOUD: án credit_of slyppu bakfærðar mæður inn sem ógreiddar.
     if (ro.error) throw ro.error;
@@ -224,7 +226,7 @@
     const vantar = [];
     const taflaVantar = !!(rv.error && taflaEkkiTil(rv.error));
     if (rv.error && !taflaVantar) vantar.push('framvinda (krofu_verkferli): ' + rv.error.message);
-    [['greitt síðar', rs], ['kort og reiðufé', rkort], ['auðar sölur', raud], ['gleymdar úttektir', rg]].forEach(([l, r]) => { if (r.error) vantar.push(l + ': ' + r.error.message); });
+    [['greitt síðar', rs], ['kort og reiðufé', rkort], ['auðar sölur', raud], ['gleymdar úttektir', rg], ['faldar úttektir', rf]].forEach(([l, r]) => { if (r.error) vantar.push(l + ': ' + r.error.message); });
     const vf = rv.error ? [] : (rv.data || []);
     const solurById = {};
     [ro, rs, rkort, raud].forEach(r => (r.data || []).forEach(s => { solurById[s.id] = s; }));
@@ -245,7 +247,8 @@
       if (rp.error) throw rp.error;
       payday = rp.data || [];
     }
-    const gleymt = rg.data || [];
+    const faldar = new Set((rf.data || []).map(f => f.lykill));
+    const gleymt = (rg.data || []).filter(g => !faldar.has('gleymt:uttekt:fyr:' + g.fyrirtaeki_id + ':' + AR()));
     let skjol = [];
     const fids = gleymt.map(g => g.fyrirtaeki_id).filter(Boolean), bids = gleymt.map(g => g.customer_base_id).filter(Boolean);
     if (fids.length) {
@@ -262,8 +265,10 @@
 
   // Verðviðmið gleymdrar úttektar: nýjasti reikningur staðarins, annars kúnnans, annars síðasti Stólpa-reikningur á
   // kennitölunni (v_gleymt_ad_rukka_uttekt.stolpi_sidast_*). Kreditfærðir sleppa. Viðmið er aldrei krafa.
+  // Vörusala segir ekkert um verð yfirferðar og er því ekki viðmið (g.ekki_rukkun: „R-… felldur · R-… aðeins vörusala“).
   function vidmid(g, skjol) {
-    const gilt = d => d && +d.amount > 0 && d.stolpi_stada !== 'kreditfaert' && d.stolpi_stada !== 'kreditreikningur';
+    const vara = String(g.ekki_rukkun || '').split(' · ').filter(t => / vörusala$/.test(t)).map(t => t.split(' ')[0]);
+    const gilt = d => d && +d.amount > 0 && !vara.includes(d.invoice_number) && d.stolpi_stada !== 'kreditfaert' && d.stolpi_stada !== 'kreditreikningur';
     const rod = (a, b) => tStamp(b.doc_date || (b.year + '-01-01')) - tStamp(a.doc_date || (a.year + '-01-01'));
     const afStad = skjol.filter(d => gilt(d) && d.fyrirtaeki_id === g.fyrirtaeki_id).sort(rod);
     if (afStad.length) return Object.assign({ af: 'staðnum' }, afStad[0]);
@@ -271,6 +276,12 @@
     if (afKunna.length) return Object.assign({ af: 'kúnnanum' }, afKunna[0]);
     return +g.stolpi_sidast_upphaed > 0 ? { af: 'Stólpa (fyrri eigendum)', stolpi: true, amount: +g.stolpi_sidast_upphaed, invoice_number: ('Stólpi ' + (g.stolpi_sidast_nr || '')).trim(),
       doc_date: g.stolpi_sidast_dags || null, year: g.stolpi_sidast_dags ? +String(g.stolpi_sidast_dags).slice(0, 4) : null } : null;
+  }
+
+  // Salan sem LÝKUR gleymdri úttekt: sú nýjasta sem telst rukkun. Felldur reikningur og vörusala ljúka engu (þau stóðu sem „✓“).
+  function nySalaUttektar(solur, g) {
+    const ekki = String((g && g.ekki_rukkun) || '').split(' · ').map(t => t.split(' ')[0]);
+    return (solur || []).find(s => !ekki.includes(s.num)) || null;
   }
 
   function flokka(r) {
@@ -548,7 +559,7 @@
     if (m) { opna(m.lykill); return true; }
     if (!lokasvar) return false;
     toast(S.villa ? 'Náði ekki í nýjustu kröfumálin: ' + S.villa
-      : b.teg === 'gleymt' ? 'Engin gleymd úttekt á þessum stað lengur — reikningur hefur verið gerður eða hún var rukkuð gegnum Stólpa. Ýttu á ↻ til að uppfæra listann.'
+      : b.teg === 'gleymt' ? 'Engin gleymd úttekt á þessum stað lengur — reikningur hefur verið gerður, línan er falin með skýringu eða hún var rukkuð gegnum Stólpa. Ýttu á ↻ til að uppfæra listann.'
         : (S.d.utan && S.d.utan[b.id]) || 'Ekkert opið kröfumál á þessari sölu — hún er líklega greidd, bakfærð eða komin af kröfulistunum. Ýttu á ↻ til að uppfæra listann.', true);
     return true;
   }
@@ -598,8 +609,8 @@
         (m.tegund === 'senda_krofu' && s && s.customer_kt && +s.samtals) ? c.from('solur').select('id,num,samtals,krafa_sent_at,customer_kt,status,is_credit').eq('customer_kt', s.customer_kt).eq('samtals', s.samtals).neq('id', s.id).not('krafa_sent_at', 'is', null).limit(5) : tomt,
         markkt.length === 10 ? c.from('customers_base').select('id,nafn,kennitala').or('kennitala.eq.' + ktBirt(markkt) + ',kennitala.eq.' + markkt).limit(5) : tomt,
         markkt.length === 10 ? c.from('fyrirtaeki').select('id,nafn,kennitala,heimilisfang,customer_base_id').or('kennitala.eq.' + ktBirt(markkt) + ',kennitala.eq.' + markkt).is('deleted_at', null).limit(10) : tomt,
-        (m.tegund === 'gleymt' && fid) ? c.from('solur').select('id,num,samtals,created_at,krafa_sent_at,invoiced_at,dk_invoice_id,status').eq('customer_id', fid).gte('created_at', AR() + '-01-01').neq('status', 'void').order('created_at', { ascending: false }).limit(3) : tomt,
-        (m.tegund === 'gleymt' && fid) ? c.from('v_gleymt_ad_rukka_uttekt').select('fyrirtaeki_id').eq('fyrirtaeki_id', fid).limit(1) : tomt,
+        (m.tegund === 'gleymt' && fid) ? c.from('solur').select('id,num,samtals,created_at,krafa_sent_at,invoiced_at,dk_invoice_id,status').eq('customer_id', fid).gte('created_at', AR() + '-01-01').neq('status', 'void').not('is_credit', 'is', true).order('created_at', { ascending: false }).limit(30) : tomt,
+        (m.tegund === 'gleymt' && fid) ? c.from('v_gleymt_ad_rukka_uttekt').select('fyrirtaeki_id,ekki_rukkun').eq('fyrirtaeki_id', fid).limit(1) : tomt,
         s ? c.from('solur').select('id,num,samtals').eq('is_credit', true).eq('credit_of', s.id).limit(10) : tomt,
         // ny_kt: salan sem kom í STAÐINN (sama staður, eftir upphaflegu söluna, ekki kredit/void) og skýrsla ársins (endurgerð skýrsla heldur skjalaröðinni — því engin tímasía, aðeins kt í slóðinni)
         nyKt ? c.from('solur').select('id,num,customer_kt,customer_nafn,customer_base_id,samtals,status,is_credit,krafa_sent_at,invoiced_at,dk_invoice_id,created_at').eq('customer_id', fid).gte('created_at', s.created_at).neq('id', s.id).order('created_at', { ascending: false }).limit(30) : tomt,
@@ -614,7 +625,7 @@
       x.markkt = markkt;
       x.markBase = markkt.length === 10 ? ((rmb.data || [])[0] || null) : undefined;
       x.markStadir = rmf.data || [];
-      x.nySala = (rny.data || [])[0] || null;
+      x.nySala = nySalaUttektar(rny.data, (rsyn.data || [])[0] || m.gleymt);
       x.iSyn = m.tegund === 'gleymt' ? !!((rsyn.data || [])[0]) : undefined;
       x.kreditfaert = !!(s && (s.is_credit || (rkr.data || []).length));
       // FULLT kredit (ny_kt): summa kreditsalna dekkir söluna — hlutakredit er ekki „bakfært“ (reikningurinn stendur að mestu enn).
@@ -889,9 +900,9 @@
         kerfi('skyrsla', 'Úttektarskýrsla ' + AR() + ' skráð á staðnum', true,
           [gg.skyrsla_dags ? (/-01-01$/.test(gg.skyrsla_dags) ? 'Skýrsla ársins (dagsetning óskráð)' : 'Dagsett ' + dags(gg.skyrsla_dags)) + ' · ' + (gg.skyrslur || 1) + (gg.skyrslur > 1 ? ' skýrslur' : ' skýrsla') : '',
             gg.skodun_dags ? 'Skoðun ' + skodunTexti(gg) + (gg.skodun_heimild === 'skyrsla' ? '' : ' (mánuður úr tækjaskrá)') : ''].filter(Boolean).join(' · '));
-        kerfi('enginn_reikningur', 'Enn enginn reikningur ' + AR() + ' — á stað, kúnna, systurstað né í Stólpa', x.iSyn === undefined ? null : x.iSyn,
+        kerfi('enginn_reikningur', 'Enn enginn gildur úttektarreikningur ' + AR() + ' — á stað, kúnna, systurstað né í Stólpa', x.iSyn === undefined ? null : x.iSyn,
           x.iSyn === false ? 'Staðurinn er horfinn úr v_gleymt_ad_rukka_uttekt — reikningur eða sala hefur bæst við, eða úttektin var rukkuð gegnum Stólpa (fyrri eigendur).'
-            : 'Sama regla og „Gleymst að rukka?" (v_gleymt_ad_rukka_uttekt).');
+            : (gg.ekki_rukkun ? 'Telst ekki rukkun: ' + gg.ekki_rukkun + '. ' : '') + 'Sama regla og „Gleymst að rukka?" (v_gleymt_ad_rukka_uttekt).');
         kerfi('upphaed', 'Upphæð áætluð út frá fyrri reikningi', v ? true : null,
           v ? '≈ ' + kr(v.amount) + ' — ' + (v.invoice_number || 'reikningur') + ' (' + (v.doc_date ? dags(v.doc_date) : v.year) + ', af ' + v.af + '). Stólpa-reikningur er aðeins verðviðmið, aldrei krafa.'
             : 'Enginn fyrri reikningur fannst — verðleggja þarf eftir tækjafjölda skýrslunnar.');
@@ -981,7 +992,8 @@
       case 'faera_kt': return 'Reikningurinn á að greiðast af öðrum aðila en honum var sendur á' + (g.markkt ? ' (kt. ' + ktBirt(g.markkt) + (g.marknafn ? ', ' + g.marknafn : '') + ')' : '') + '. Hann er afturkallaður, greiðandinn færður á sölunni og krafan send aftur á rétta kennitölu.' + (g.texti ? ' ' + g.texti : '');
       case 'ny_kt': return 'Félagið er sameinað eða komið með nýja kennitölu' + (g.markkt ? ' (kt. ' + ktBirt(g.markkt) + (g.marknafn ? ', ' + g.marknafn : '') + ')' : '') + ' og reikningurinn var sendur á gömlu kennitöluna. Hann er afturkallaður og bakfærður, kennitala félagsins færð og ný sala og ný skýrsla gerðar á nýju kennitöluna.' + (g.texti ? ' ' + g.texti : '');
       case 'breyta_uttekt': return 'Reikningurinn ' + ((s && s.num) || '') + ' var sendur ' + (dags((s && s.krafa_sent_at) || (p && p.created_date)) || '(dags. óþekkt)') + ' og þarf að breytast' + (g.texti ? ': ' + g.texti : '') + '. Ný drög og ný skýrsla verða til, þú kreditfærir þann gamla og sendir svo nýja reikninginn.';
-      case 'gleymt': return 'Úttektarskýrsla ' + AR() + ' er skráð á staðnum en enginn reikningur — hvorki á staðnum, kúnnanum né systurstað á sömu kennitölu — og úttektin var ekki rukkuð gegnum Stólpa (fyrri eigendur).';
+      case 'gleymt': return 'Úttektarskýrsla ' + AR() + ' er skráð á staðnum en enginn gildur úttektarreikningur — hvorki á staðnum, kúnnanum né systurstað á sömu kennitölu — og úttektin var ekki rukkuð gegnum Stólpa (fyrri eigendur).' +
+        (m.gleymt && m.gleymt.ekki_rukkun ? ' Telst ekki rukkun: ' + m.gleymt.ekki_rukkun + '.' : '');
       case 'greitt_sidar': return 'Sala í „greitt síðar" síðan ' + dags(s && s.created_at) + ' (' + dagaMunur(s && s.created_at) + ' dagar). Hún er hvorki greidd né komin í kröfu.';
       case 'aud_sala': return 'Salan er ' + ((s && s.status) || '') + ' en ber engar línur. Reikningur yrði auður — verðirnir í 233/254 stöðva sendingu, en upphæðin sem átti að rukka er óþekkt.';
       case 'stadfesta_greidslu': return s && s.greitt_med === 'reikningur'

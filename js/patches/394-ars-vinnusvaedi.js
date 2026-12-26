@@ -571,7 +571,9 @@
   // ── 2b · hetjuspjaldið: skiptistika + skýring (eins og á borðinu) ────────
   // Talan „28,3M" segir ekki hvað er búið og hvað er eftir; borðið sýnir það sem
   // eina rönd. Hér er EKKERT reiknað upp á nýtt: heildin og „þar af búið" eru lesin
-  // úr textanum sem 153 skrifar, og staðafjöldinn úr grænu og rauðu spjöldunum.
+  // úr textanum sem 153 skrifar, og staðafjöldinn úr data-reitunum sem 153 setur á
+  // spjaldið sjálft (24.12.2026: áður úr grænu og rauðu spjöldunum, sem eru SÍUÐ eftir
+  // mánuði — „31,8 m.kr · 37 staðir" þegar staðirnir voru 537).
   function hero(root) {
     const h = root.querySelector('.bstal-hero');
     if (!h || h.querySelector('.arsm-herobar')) return;
@@ -586,10 +588,7 @@
     if (!isFinite(heild) || !isFinite(buid) || heild <= 0) return;
     const eftir = Math.max(0, heild - buid);
     const kr = n => n.toFixed(1).replace('.', ',') + ' m.kr';
-    const stadir = sel => {
-      const el = root.querySelector(sel);
-      return el ? String(el.textContent || '').trim() : '';
-    };
+    const stadir = eigind => String(h.getAttribute(eigind) || '').trim();
     const GB = 'linear-gradient(180deg,#7fe0a8 0%,#23a35a 40%,#0b5a2e 60%,#137a41 100%)';
     const AB = 'linear-gradient(180deg,#ffe0a0 0%,#e0a93e 40%,#935f0d 60%,#b27b1c 100%)';
     const raun = (String(cap.textContent || '').match(/(\d+)\s*raunreikn/i) || [])[1];
@@ -611,8 +610,8 @@
       if (fjoldi) em.appendChild(document.createTextNode(' · ' + fjoldi + ' staðir'));
       return em;
     };
-    leg.appendChild(lina(GB, 'Búið', kr(buid), stadir('._kpi--graent ._kpi-n')));
-    leg.appendChild(lina(AB, 'Eftir', kr(eftir), stadir('._kpi--rautt ._kpi-n')));
+    leg.appendChild(lina(GB, 'Búið', kr(buid), stadir('data-buid-stadir')));
+    leg.appendChild(lina(AB, 'Eftir', kr(eftir), stadir('data-eftir-stadir')));
     // (raunreiknuð stendur í rammanum efst til hægri, ekki í skýringarlínunni)
     // Merkimiðinn ber staðafjöldann eins og á borðinu: „VIRÐI ÁRSÞJÓNUSTU 2026 · 620 STAÐIR".
     const kick = h.children[0] && h.children[0].firstElementChild;

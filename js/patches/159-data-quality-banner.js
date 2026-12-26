@@ -103,6 +103,7 @@
     return cos.filter(c => {
       const ars = arsMap[String(c.id)];
       const bru = bruMap[String(c.id)];
+      if (window.InServiceClients && InServiceClients.afskrad && InServiceClients.afskrad(c, ars)) return !!bru;
       return (ars && ars.equipment) || !!bru;
     });
   }

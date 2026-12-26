@@ -55,3 +55,21 @@ test('lokið ár með reikningi og engin drög → ekki í vinnslu (óbreytt)', 
   const iv = load({ 10: { last_year_inspected: AR, steps_2026: { reikningur: true } } }, new Set());
   assert.strictEqual(iv.er(10), false);
 });
+
+// Áramót (24.12.2026): hafin og órukkuð úttekt má ekki hverfa af listanum 1. janúar.
+const arid = (iv, id) => iv.hafidAr(id);
+test('áramót: úttekt sem hófst í fyrra er í vinnslu þar til árinu er lokað', () => {
+  const F = AR - 1, sk = 'steps_' + F;
+  const iv = load({
+    20: { last_year_inspected: F - 1, field_inspected_year: F, [sk]: { uttekt: true } },          // hafin, órukkuð
+    21: { last_year_inspected: F - 1, field_inspected_year: F, [sk]: { reikningur: true } },      // rukkuð, skýrsla eftir: sést áfram, eins og innan ársins
+    22: { last_year_inspected: F, field_inspected_year: F },                                      // fyrra ári lokað
+    23: { last_year_inspected: AR, field_inspected_year: F },                                     // skoðað aftur í ár
+    24: { last_year_inspected: 0, field_inspected_year: F - 1 },                                  // tveggja ára gamalt merki
+    25: { last_year_inspected: F - 1, field_inspected_year: -1 },                                 // handvirkt slökkt
+    26: { last_year_inspected: F - 1, field_inspected_year: F, sv_force_unstarted: true },        // afmerkt á borðinu
+  }, new Set());
+  assert.deepStrictEqual([20, 21, 22, 23, 24, 25, 26].map((id) => iv.er(id)), [true, true, false, false, false, false, false]);
+  assert.strictEqual(arid(iv, 20), F);
+  assert.match(iv.astaedur(20)[0].texti, new RegExp('hafin ' + F));
+});

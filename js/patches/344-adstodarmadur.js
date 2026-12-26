@@ -36,6 +36,8 @@
   /* ── Stílar ────────────────────────────────────────────────────────────── */
   function css() {
     if (document.getElementById('_ad-css')) return;
+    // T = tölva/spjaldtölva með hliðarstiku: hvorki app né sími (980 px símasíðan er líka > 900 px, svo breiddin ein dugar ekki)
+    const T1 = ':not([data-viewmode="mobile"]):not(.slokk-phone-dev) body:not(.appmode)', T = 'html' + T1;
     const s = document.createElement('style');
     s.id = '_ad-css';
     s.textContent = [
@@ -44,6 +46,19 @@
         'border:1px solid #10161f;background:linear-gradient(180deg,#2f5a86,#17324f);color:#eaf1f9;',
         'font-size:22px;line-height:1;cursor:pointer;box-shadow:0 10px 24px -10px rgba(0,0,0,.6);',
         'display:flex;align-items:center;justify-content:center;padding:0}',
+      '#_ad-fab svg{display:block;width:22px;height:22px}',
+      /* 24.12.2026: á tölvu stóð bólan ofan á aðgerðadálkum borðanna (Prenta, ⋯, PDF, Athugasemd). Hún á nú heima í
+         verkfæraröndinni neðst í hliðarstikunni (391, 44 px), við hlið „Spyrja sérfræðing" (494) — sami staður á öllum
+         borðum, ekkert undir. Sími og öpp: 528/524 raða henni áfram í dokkina með inline-stíl. */
+      '@media (min-width:901px){',
+        T + ' #_ad-fab{left:169px;right:auto;bottom:8px;width:44px;height:36px;border-radius:4px;',
+          'border-color:rgba(212,165,58,.6);background:rgba(10,14,20,.9);color:#f0c35c;box-shadow:none}',
+        T + ' #_ad-fab:hover{background:#1a1f28}',
+        /* Bílstjórinn hefur enga hliðarstiku; 396 setur „Spyrja sérfræðing" á neðra horn kortsins og bólan fylgir */
+        'html.bs-spjald' + T1 + ' #_ad-fab{left:591px;bottom:18px}',
+        'html.bs-spjald.bs-myndir' + T1 + ' #_ad-fab{left:711px}',
+        'html.bs-spjald.bs-fyrirtaeki-opid' + T1 + ' #_ad-fab{left:169px;bottom:8px}',
+      '}',
       'html.syn-sala:not(#_h) #_ad-fab{display:none!important}',   // HT-3.10: var html:has(#view-sala.active) — klasinn kemur úr 440, sjá 327
 
       '#_ad-panel{position:fixed;inset:auto 0 0 0;z-index:2147481200;height:min(72vh,620px);',
@@ -51,6 +66,7 @@
         'font:14px/1.45 "IBM Plex Sans",-apple-system,"Segoe UI",system-ui,sans-serif;',
         'box-shadow:0 -14px 40px -18px rgba(0,0,0,.85)}',
       '@media (min-width:900px){#_ad-panel{inset:auto 18px 18px auto;width:420px;border-radius:12px;overflow:hidden}}',
+      '@media (min-width:901px){' + T + ' #_ad-panel{inset:auto auto 12px 232px}}',   // opnast við hlið takkans
 
       '#_ad-hd{display:flex;align-items:center;gap:9px;padding:11px 13px;border-bottom:1px solid #2a2d33;flex:none}',
       '#_ad-hd b{font-size:13.5px;font-weight:600}',
@@ -208,8 +224,9 @@
     if (document.getElementById('_ad-fab')) return;
     const b = document.createElement('button');
     b.id = '_ad-fab'; b.type = 'button';
-    b.textContent = '💬';
+    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 4H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h4v4l5-4h7a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1z"/><path d="M8 9h8M8 12.5h5"/></svg>';
     b.title = 'Aðstoðarmaður — spyrðu á íslensku';
+    b.setAttribute('aria-label', b.title);
     b.addEventListener('click', () => {
       document.getElementById('_ad-panel') ? loka() : opna();
     });

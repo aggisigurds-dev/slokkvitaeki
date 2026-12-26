@@ -114,6 +114,8 @@ exports.handler = async (event) => {
   if (!saleId) return json(400, { error: 'sale_id vantar' });
   if (!dry && !body.skyrsla_athugun) await DAGBOK.merkja('solur', saleId, event);
 
+  let tekid = false;   // tók ÞETTA kall frátektina? Aðeins þá má það losa hana (24.12.2026)
+  let ovist = false;   // gæti krafan þegar verið til í Payday? Þá er frátektin EKKI losuð fyrr en búið er að gá (24.12.2026)
   try {
     const sale = await fetchSale(saleId);
     if (!sale) return json(404, { error: 'Sala fannst ekki: ' + saleId });
@@ -159,6 +161,11 @@ exports.handler = async (event) => {
     // 1) void = afturkölluð sala. Hún má aldrei rukkast — engin yfirskrift.
     if (String(sale.status || '') === 'void') {
       return json(409, { gate: 'void', error: 'Salan er void (afturkölluð) — void sala fer aldrei í kröfu. Endurvektu hana fyrst („gild") ef þetta er rangt.' });
+    }
+    // 1b) 0 kr sala: ekkert að rukka (24.12.2026, R-001360: 100% heildarafsláttur féll út og fullt verð fór í banka). Engin yfirskrift;
+    //     hvorki sending, drög né forskoðun. Kreditnótur og neikvæðar upphæðir fara óbreyttar framhjá.
+    if (ekkertAdRukka(sale)) {
+      return json(422, { gate: 'ekkert_ad_rukka', error: 'Ekkert að rukka: salan er 0 kr' + (num(sale.afslattur) > 0 ? ' eftir afslátt' : '') + '. Engin krafa var stofnuð. Sé upphæðin röng þarf að laga söluna fyrst.' });
     }
     // 2) Krafa án customer_base_id er órekjanleg á kúnna (15 slíkar fundust 13.08).
     if (!sale.customer_base_id && !body.force_no_base) {
@@ -411,18 +418,41 @@ exports.handler = async (event) => {
     // 3 mín (deyi fallið) og er losuð á öllum villuleiðum hér fyrir neðan. Engin yfirskrift — bíða og reyna aftur.
     const fratekt = await takaFra(sale.id);
     if (!fratekt.ok) return json(409, { gate: 'sending', error: fratekt.villa });
+    tekid = true;
 
+    // 24.12.2026: ÓVISS SENDING. Slitni tengingin, svari Payday 5xx eða deyi fallið í miðju kafi getur reikningurinn samt orðið til,
+    // og næsti smellur stofnaði þá annan. Frátektin stendur því eftir óvissa sendingu, og standi gömul frátekt á sölunni er fyrst gáð
+    // í Payday að R-númeri hennar (reference): finnist reikningurinn er salan merkt send, annars er sent. Náist ekki að gá fer ekkert.
+    ovist = !!sale.krafa_sendir_at;
     const token = await getAccessToken();
+    let created = null, fellBackToNonElectronic = false, xmlVilla = '', varIPayday = false;
+    if (ovist) {
+      created = await finnaIPayday(token, sale);
+      varIPayday = !!created;
+      ovist = false;
+    }
+    const stofna = async () => {
+      try { return await createInvoice(token, payload, attachment); }
+      catch (e) {
+        if (!e.ovist) throw e;
+        ovist = true;
+        const til = await finnaIPayday(token, sale).catch(() => null);
+        if (!til) throw e;
+        ovist = false; varIPayday = true;
+        return til;
+      }
+    };
+    const ovistSvar = (villa) => json(502, { gate: 'ovist', error: 'Óvíst hvort krafan fór: Payday svaraði ekki rétt (' + String(villa).slice(0, 200) + '). Reyndu aftur eftir 3 mínútur. Kerfið gáir þá fyrst í Payday og sendir ekki aftur sé hún þegar komin.' });
     // Payday requires customer to exist first — find by ssn or create.
-    const custResult = await findOrCreateCustomer(token, payload.customer);
+    const custResult = created ? {} : await findOrCreateCustomer(token, payload.customer);
     const customerId = custResult.customerId;
     // Payday wants customer object with guid id (docs verified 2026-06-30).
-    payload.customer = { id: customerId };
-    let created, fellBackToNonElectronic = false, xmlVilla = '';
+    if (!created) payload.customer = { id: customerId };
     try {
-      created = await createInvoice(token, payload, attachment);
+      if (!created) created = await stofna();
     } catch (invErr) {
       const msg = String(invErr.message || invErr);
+      if (ovist) return ovistSvar(msg);
       // Kúnni tekur EKKI við rafrænum reikningum (Payday 400) → reyna aftur án
       // rafræns svo reikningurinn lendi samt í Payday (senda frekar í tölvupósti
       // ef netfang er til). Þetta lagar „Customer does not accept electronic invoices".
@@ -440,9 +470,10 @@ exports.handler = async (event) => {
         // 17.11.2026 (lota 9): muna höfnunina á kennitöluna svo næsta sending sleppi XML (ekkert nýtt mál þá).
         if (/does not accept/i.test(msg)) await munaRafraentHafnad(ktSolu, sale.id, msg);
         try {
-          created = await createInvoice(token, payload, attachment);
+          created = await stofna();
         } catch (invErr2) {
           const msg2 = String(invErr2.message || invErr2);
+          if (ovist) return ovistSvar(msg2);
           const bord_mal_id = await skraXmlHofnun(event, sale, msg,
             'endurtilraun án XML mistókst líka — salan er EKKI merkt send; athugaðu í Payday hvort reikningur varð samt til. Payday (án XML): ' + msg2.slice(0, 400),
             { created: null, fyrirtaeki_id: _siteTrusted ? site.id : null });
@@ -491,8 +522,10 @@ exports.handler = async (event) => {
         { created, fyrirtaeki_id: _siteTrusted ? site.id : null, postur: !!payload.sendEmail, drog: mode === 'draft' });
     }
 
+    const annad = varIPayday && annadIPayday(created, sale, mode);
+    if (annad) return json(409, annad);
     return json(200, {
-      ok: true, mode, fellBackToNonElectronic, payload, created, customerId,
+      ok: true, mode, fellBackToNonElectronic, payload, created, customerId, var_i_payday: varIPayday,
       xml_villa: fellBackToNonElectronic ? xmlVilla.slice(0, 500) : null,
       bord_mal_id,
       bord_sleppt,
@@ -509,7 +542,8 @@ exports.handler = async (event) => {
     // 21.09.2026 (úttekt): óvænt villa EFTIR frátekt (t.d. Payday-innskráning brást) má ekki skilja söluna eftir
     // „í sendingu" í 3 mín — þá fengi notandinn „þegar í sendingu" við næstu tilraun þótt ekkert hefði farið.
     // losaFratekt snertir aðeins krafa_sendir_at; hafi merkingin þegar tekist er dálkurinn hvort eð er null.
-    try { await losaFratekt(saleId); } catch (_) {}
+    // 24.12.2026: forskoðun (dry) sem féll losaði áður frátekt ANNARRAR sendingar á sömu sölu → tveir reikningar í Payday.
+    if (tekid && !ovist) { try { await losaFratekt(saleId); } catch (_) {} }
     return json(500, { error: String(e.message || e) });
   }
 };
@@ -529,6 +563,11 @@ function greidslufrestDagar(...skilmalar) {
     return n >= 10 && n <= 90 ? n : 10;
   }
   return 10;
+}
+
+// 0 kr sala: BÆÐI samtals og upphæð án VSK eru 0. Kreditnóta er það aldrei, og beri annar hvor dálkurinn upphæð er salan ekki dæmd hér.
+function ekkertAdRukka(sale) {
+  return !sale.is_credit && Math.round(num(sale.samtals)) === 0 && Math.round(num(sale.upphaed_an_vsk)) === 0;
 }
 
 function buildPayload(sale, customer, opts) {
@@ -670,6 +709,8 @@ function buildPayload(sale, customer, opts) {
       let lineDiscountPct = 0;
       if (lineTotalEx > 0 && targetExVat > 0 && targetExVat < lineTotalEx - 0.5) {
         lineDiscountPct = Math.max(0, Math.min(100, (1 - targetExVat / lineTotalEx) * 100));
+      } else if (lineTotalEx > 0 && ekkertAdRukka(sale)) {
+        lineDiscountPct = 100;   // 0 kr sala: aldrei fullt línuverð. Hliðið ofar (ekkert_ad_rukka) stöðvar hana; þetta er varnaglinn.
       }
       return linur.map(l => mapLine(l, lineDiscountPct));
     })(),
@@ -1097,33 +1138,70 @@ async function cancelInvoice(token, invoiceId) {
   return { method: 'PUT', steps, data: inv.data };
 }
 
-async function createInvoice(token, payload, attachment) {
-  let r;
-  if (attachment && attachment.bytes) {
-    // Multipart: Payday "Create invoice with attachment" — field `data` holds
-    // the invoice JSON, `attachment1` the PDF. fetch sets the multipart
-    // Content-Type + boundary itself (do NOT set it manually).
-    const fd = new FormData();
-    fd.append('data', JSON.stringify(payload));
-    fd.append('attachment1', new Blob([attachment.bytes], { type: 'application/pdf' }), attachment.name || 'skyrsla.pdf');
-    r = await fetch(API_BASE + INVOICES_PATH, {
-      method: 'POST',
+// Reikningur í Payday sem ber R-númer sölunnar (reference), dagsettur eftir að salan varð til; ógiltur og kredit telst ekki.
+// Miðað er við stofnun sölunnar, ekki síðustu tilraun: tilraun sem nær ekki í Payday endurnýjar frátektina og glugginn færðist þá fram hjá reikningnum.
+// Mælt 24.12.2026: allir 221 reikningar frá október bera R-númerið. Kastar náist listinn ekki heill: „fannst ekki" má aldrei þýða „náði ekki að gá".
+async function finnaIPayday(token, sale) {
+  if (!sale.num) throw new Error('Salan ber ekkert númer, svo ekki er hægt að gá í Payday hvort krafan sé þegar til');
+  const fra = new Date(Math.min(Date.parse(sale.created_at || '') || Date.now(), Date.parse(sale.krafa_sendir_at || '') || Date.now()));
+  fra.setUTCDate(fra.getUTCDate() - 2);
+  for (let page = 1; page <= 20; page++) {
+    const r = await fetch(API_BASE + INVOICES_PATH + '?' + new URLSearchParams({ perpage: '100', page: String(page), dateFrom: fra.toISOString().slice(0, 10) }), {
       headers: { Accept: 'application/json', Authorization: `Bearer ${token}`, 'Api-Version': API_VERSION },
-      body: fd,
     });
-  } else {
-    r = await fetch(API_BASE + INVOICES_PATH, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json', Accept: 'application/json',
-        Authorization: `Bearer ${token}`, 'Api-Version': API_VERSION,
-      },
-      body: JSON.stringify(payload),
-    });
+    const d = r.ok ? await r.json().catch(() => null) : null;
+    const listi = Array.isArray(d) ? d : d && (d.data || d.items || d.invoices);
+    if (!Array.isArray(listi)) throw new Error('Náði ekki að gá í Payday hvort krafan sé þegar til (' + r.status + '). Ekkert var sent. Reyndu aftur eftir 3 mínútur');
+    const til = listi.find((x) => x && String(x.reference || '').trim() === String(sale.num) && !/^(cancel|credit)/i.test(String(x.status || '')));
+    if (til) return til;
+    if (listi.length < 100) return null;
   }
-  const txt = await r.text();
+  throw new Error('Náði ekki að fara yfir allan reikningalistann í Payday. Ekkert var sent');
+}
+
+// Fannst reikningurinn í Payday en er ekki það sem beðið var um núna? Drög hafa ekki farið til kúnnans, og sölu getur hafa verið breytt á milli tilrauna.
+function annadIPayday(til, sale, mode) {
+  const nr = til.number || til.invoiceNumber || til.id;
+  if (mode !== 'draft' && /^draft/i.test(String(til.status || ''))) return { gate: 'drog_i_payday', payday_created: true, created: til,
+    error: 'Aðeins DRÖG að þessari kröfu eru í Payday (nr. ' + nr + '), frá fyrri tilraun. Ekkert fór til viðskiptavinarins. Sendu drögin úr Payday.' };
+  if (til.amountIncludingVat != null && Math.abs(num(til.amountIncludingVat) - num(sale.samtals)) > 2) return { gate: 'onnur_upphaed', payday_created: true, created: til,
+    error: 'Krafan fór þegar í Payday (nr. ' + nr + ') en á annarri upphæð: ' + Math.round(num(til.amountIncludingVat)) + ' kr, salan er nú ' + Math.round(num(sale.samtals)) + ' kr. Ekkert nýtt var sent. Sé nýja upphæðin rétt: endurhladdu Kröfu yfirlit, ýttu á Afturkalla á þessari sölu og sendu aftur.' };
+  return null;
+}
+
+async function createInvoice(token, payload, attachment) {
+  // ovist = svarið segir ekki hvort reikningurinn varð til: tengingin slitnaði, 408 eða 5xx. Önnur 4xx er skýr höfnun.
+  const ovissVilla = (texti) => Object.assign(new Error(texti), { ovist: true });
+  let r, txt;
+  try {
+    if (attachment && attachment.bytes) {
+      // Multipart: Payday "Create invoice with attachment" — field `data` holds
+      // the invoice JSON, `attachment1` the PDF. fetch sets the multipart
+      // Content-Type + boundary itself (do NOT set it manually).
+      const fd = new FormData();
+      fd.append('data', JSON.stringify(payload));
+      fd.append('attachment1', new Blob([attachment.bytes], { type: 'application/pdf' }), attachment.name || 'skyrsla.pdf');
+      r = await fetch(API_BASE + INVOICES_PATH, {
+        method: 'POST',
+        headers: { Accept: 'application/json', Authorization: `Bearer ${token}`, 'Api-Version': API_VERSION },
+        body: fd,
+      });
+    } else {
+      r = await fetch(API_BASE + INVOICES_PATH, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json', Accept: 'application/json',
+          Authorization: `Bearer ${token}`, 'Api-Version': API_VERSION,
+        },
+        body: JSON.stringify(payload),
+      });
+    }
+    txt = await r.text();
+  } catch (e) { throw ovissVilla('tengingin slitnaði: ' + String((e && e.message) || e)); }
   let data; try { data = JSON.parse(txt); } catch(_) { data = { raw: txt }; }
-  if (!r.ok) throw new Error(`Payday invoice ${r.status}: ${txt.slice(0,500)}`);
+  const villa = `Payday invoice ${r.status}: ${txt.slice(0,500)}`;
+  if (r.status >= 500 || r.status === 408) throw ovissVilla(villa);
+  if (!r.ok) throw new Error(villa);
   return data;
 }
 
@@ -1139,12 +1217,15 @@ async function skyrslaFyrirSolu(sale, site, base, vidbot) {
   const year = String(sale.uttektar_ar || new Date(sale.created_at).getFullYear());   // uttektar_ar: leiðrétting (skoðunarárið)
   const coId = sale.customer_id;
   let sk = null;
+  const semSkjal = (d) => ({ name: d.notes || '', storage_path: d.storage_path, year: String(d.year || year), doc_date: d.doc_date || null, uppruni: 'skjal' });
+  // Skýrsla sem dómurinn stöðvar (gamalt nafn og kt, eða eldri en viðbótin) víkur fyrir annarri skýrslu ársins sem stemmir (24.12.2026).
+  const faerAdFylgja = (d) => { const r = SS.bera(sale, semSkjal(d), { site, base, vidbot: !!vidbot }); return !r.stodvar && !r.misraemi.some((m) => m.svid === 'vidbot'); };
   if (coId) {
     // Óháð rýni 17.11.2026 (galli 1): skjalaröð ársins er sótt FYRIR valið — hún er varaleiðin þegar nýjasta viðhengi
     // ársins er Drive-tengill (ekki sækjanlegt), og skýrsla ársins gengur alltaf fyrir skýrslu annars árs.
-    const [settings, cd] = await Promise.all([fetchAppSettings(), fetchReportDoc(coId, year)]);
+    const [settings, cd] = await Promise.all([fetchAppSettings(), fetchReportDoc(sale, year, faerAdFylgja)]);
     const list = settings && settings.company_attachments && settings.company_attachments[String(coId)];
-    const skjal = (cd && cd.storage_path) ? { name: cd.notes || '', storage_path: cd.storage_path, year: String(cd.year || year), doc_date: cd.doc_date || null, uppruni: 'skjal' } : null;
+    const skjal = (cd && cd.storage_path) ? semSkjal(cd) : null;
     sk = SS.velja(sale, Array.isArray(list) ? list : [], site, skjal);
   }
   const facts = (sk && coId) ? await fetchReportFacts(coId, year) : null;
@@ -1209,6 +1290,23 @@ async function fetchReportFacts(coId, year) {
   } catch (_) { return null; }
 }
 
+// Varaleið brunakerfis og slökkvikerfis: skýrsla SAMA staðar og árs. Leiðrétting ber ár gömlu sölunnar (uttektar_ar); sé engin skýrsla
+// merkt því ári er ár nýju sölunnar reynt, svo leiðrétting yfir áramót fari ekki skýrslulaus (óháð rýni 24.12.2026). 166 gerir eins.
+// Nýja árið er AÐEINS reynt þegar lesturinn tókst og ekkert skjal er til fyrir gamla árið, líka ekki á Drive: annars færi röng skýrsla með.
+// Bregðist lesturinn er kastað villu: kallarinn segir þá „skýrslu-sókn brást“, ekki „engin skýrsla fannst“.
+async function kerfisskyrslaArsins(sale, teg) {
+  const nytt = String(new Date(sale.created_at).getFullYear()), gamalt = String(sale.uttektar_ar || nytt);
+  for (const ar of gamalt === nytt ? [nytt] : [gamalt, nytt]) {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/customer_documents?fyrirtaeki_id=eq.${encodeURIComponent(sale.customer_id)}&doc_type=eq.${teg}&year=eq.${encodeURIComponent(ar)}&or=(is_duplicate.is.null,is_duplicate.eq.false)&select=id,storage_path,drive_file_id,year,doc_date,skodun_ar_man,created_at&order=id`, { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` } });
+    if (!r.ok) throw new Error('skýrslur ' + ar + ' HTTP ' + r.status);
+    const l = await r.json();
+    if (!Array.isArray(l)) throw new Error('skýrslur ' + ar + ' óvænt svar');
+    const d = await veljaSkyrslu(sale, l.filter((x) => x.storage_path));
+    if (d) return { storage_path: d.storage_path, ar };
+    if (l.some((x) => x.drive_file_id)) return null;
+  }
+  return null;
+}
 // Slökkvikerfisreikningur (source 'slokkvikerfi', 386): skýrslan sem skoðunin sjálf vísar á —
 // slokkvikerfi_skodanir.sala_id = sölunni → doc_id → customer_documents (doc_type 'slokkvikerfi').
 // Varaleið: slökkvikerfisskýrsla SAMA staðar og árs. Engin slóð frá vafranum, engin fyrirtækjaviðhengi
@@ -1216,7 +1314,7 @@ async function fetchReportFacts(coId, year) {
 async function findSlokkvikerfiPdf(sale) {
   const h = { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` };
   const sok = async url => { const r = await fetch(url, { headers: h }); if (!r.ok) return []; const j = await r.json().catch(() => []); return Array.isArray(j) ? j : []; };
-  let path = null;
+  let path = null, ar = String(sale.uttektar_ar || new Date(sale.created_at).getFullYear());   // uttektar_ar: leiðrétting (skoðunarárið), eins og 166
   const sk = await sok(`${SUPABASE_URL}/rest/v1/slokkvikerfi_skodanir?sala_id=eq.${encodeURIComponent(sale.id)}&select=doc_id&limit=1`);
   const docId = sk[0] && sk[0].doc_id;
   if (docId != null) {
@@ -1224,14 +1322,13 @@ async function findSlokkvikerfiPdf(sale) {
     if (d[0] && d[0].storage_path) path = d[0].storage_path;
   }
   if (!path && sale.customer_id) {
-    const year = String(new Date(sale.created_at).getFullYear());
-    const d = await sok(`${SUPABASE_URL}/rest/v1/customer_documents?fyrirtaeki_id=eq.${encodeURIComponent(sale.customer_id)}&doc_type=eq.slokkvikerfi&year=eq.${encodeURIComponent(year)}&storage_path=not.is.null&or=(is_duplicate.is.null,is_duplicate.eq.false)&select=storage_path&order=id.desc&limit=1`);
-    if (d[0] && d[0].storage_path) path = d[0].storage_path;
+    const d = await kerfisskyrslaArsins(sale, 'slokkvikerfi');
+    if (d) { path = d.storage_path; ar = d.ar; }
   }
   if (!path) return null;
   const skjal = await downloadReport(path);
   // geymsluheitið (2026_2_1791207520678.pdf) segir viðtakandanum ekkert
-  skjal.name = 'Slokkvikerfisskyrsla-' + String(new Date(sale.created_at).getFullYear()) + '.pdf';
+  skjal.name = 'Slokkvikerfisskyrsla-' + ar + '.pdf';
   return skjal;
 }
 
@@ -1283,7 +1380,7 @@ async function findKerfisPdf(sale, ks) {
 async function findBrunakerfiPdf(sale) {
   const h = { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` };
   const sok = async url => { const r = await fetch(url, { headers: h }); if (!r.ok) return []; const j = await r.json().catch(() => []); return Array.isArray(j) ? j : []; };
-  let path = null;
+  let path = null, ar = String(sale.uttektar_ar || new Date(sale.created_at).getFullYear());   // uttektar_ar: leiðrétting (skoðunarárið), eins og 166
   let bk = await sok(`${SUPABASE_URL}/rest/v1/brunakerfi_skyrslur?data->verd->>sale_id=eq.${encodeURIComponent(sale.id)}&doc_id=not.is.null&select=doc_id&limit=1`);
   if (!bk.length && sale.num) bk = await sok(`${SUPABASE_URL}/rest/v1/brunakerfi_skyrslur?data->verd->>sale_num=eq.${encodeURIComponent(sale.num)}&doc_id=not.is.null&select=doc_id&limit=1`);
   const docId = bk[0] && bk[0].doc_id;
@@ -1292,13 +1389,12 @@ async function findBrunakerfiPdf(sale) {
     if (d[0] && d[0].storage_path) path = d[0].storage_path;
   }
   if (!path && sale.customer_id) {
-    const year = String(new Date(sale.created_at).getFullYear());
-    const d = await sok(`${SUPABASE_URL}/rest/v1/customer_documents?fyrirtaeki_id=eq.${encodeURIComponent(sale.customer_id)}&doc_type=eq.brunakerfi&year=eq.${encodeURIComponent(year)}&storage_path=not.is.null&or=(is_duplicate.is.null,is_duplicate.eq.false)&select=storage_path&order=id.desc&limit=1`);
-    if (d[0] && d[0].storage_path) path = d[0].storage_path;
+    const d = await kerfisskyrslaArsins(sale, 'brunakerfi');
+    if (d) { path = d.storage_path; ar = d.ar; }
   }
   if (!path) return null;
   const skjal = await downloadReport(path);
-  skjal.name = 'Brunakerfisskyrsla-' + String(new Date(sale.created_at).getFullYear()) + '.pdf';
+  skjal.name = 'Brunakerfisskyrsla-' + ar + '.pdf';
   return skjal;
 }
 
@@ -1325,14 +1421,32 @@ async function fetchAppSettings() {
     return (rows[0] && rows[0].settings) || null;
   } catch (_) { return null; }
 }
-async function fetchReportDoc(coId, year) {
+// Fleiri en ein gild skýrsla á staðnum sama ár og sömu tegund (24.12.2026): 517 velur, sama fall og Kröfu yfirlit, svo sendiglugginn
+// nefni skjalið sem er fest. Pörin eru aðeins sótt þegar val þarf; náist þau ekki ræður skoðunardagsetningin og svo id.
+// faerAdFylgja (valfrjálst): stemmi einhver skýrslanna við söluna er aðeins valið úr þeim.
+async function veljaSkyrslu(sale, skjol, faerAdFylgja) {
+  if (!Array.isArray(skjol) || !skjol.length) return null;
+  if (faerAdFylgja && skjol.length > 1) { const g = skjol.filter(faerAdFylgja); if (g.length) skjol = g; }
+  let por = [];
+  if (skjol.length > 1) {
+    try {
+      const r = await fetch(`${SUPABASE_URL}/rest/v1/document_pairs?report_doc_id=in.(${skjol.map(d => d.id).join(',')})&select=report_doc_id,solur_id,status,reikn:customer_documents!invoice_doc_id(invoice_number)`, {
+        headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+      });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      por = await r.json();
+    } catch (e) { console.warn('[payday-push] document_pairs', e && e.message); }
+  }
+  return RS.veljaSkyrslu(sale, skjol, por).skjal;
+}
+// Tvítök (is_duplicate) eru síuð frá eins og hjá brunakerfi og slökkvikerfi hér að ofan (24.12.2026): þau vísa oft á skýrslu annars staðar.
+async function fetchReportDoc(sale, year, faerAdFylgja) {
   try {
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/customer_documents?fyrirtaeki_id=eq.${encodeURIComponent(coId)}&doc_type=in.(uttektarskyrsla,uttektarsk%C3%BDrsla)&year=eq.${encodeURIComponent(year)}&storage_path=not.is.null&select=storage_path,notes,year,doc_date&order=created_at.desc&limit=1`, {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/customer_documents?fyrirtaeki_id=eq.${encodeURIComponent(sale.customer_id)}&doc_type=in.(uttektarskyrsla,uttektarsk%C3%BDrsla)&year=eq.${encodeURIComponent(year)}&storage_path=not.is.null&or=(is_duplicate.is.null,is_duplicate.eq.false)&select=id,storage_path,notes,year,doc_date,skodun_ar_man,created_at&order=id`, {
       headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
     });
     if (!r.ok) return null;
-    const rows = await r.json();
-    return rows[0] || null;
+    return await veljaSkyrslu(sale, await r.json(), faerAdFylgja);
   } catch (_) { return null; }
 }
 
