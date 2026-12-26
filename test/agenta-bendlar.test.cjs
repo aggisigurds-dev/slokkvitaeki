@@ -71,3 +71,24 @@ test('bendill skipunar ber alla möppu skillarinnar saman við aðalgreinina', (
   assert.match(t, /show origin\/master:\.claude\/skills\/x\/<skrá>/);
   assert.doesNotMatch(skipunarbendill('x', { ...s, grein: null }), /null|diff --stat/);
 });
+
+test('agent og skipun sem eru aðeins á aðalgreininni fá bendil sem les þau með git', (t) => {
+  const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), { execFileSync } = require('node:child_process');
+  const { aGrein, skipunarbendill } = require('../tools/agenta-bendlar.cjs');
+  const rot = fs.mkdtempSync(path.join(os.tmpdir(), 'bendlar-')), dir = path.join(rot, '.claude', 'agents');
+  t.after(() => fs.rmSync(rot, { recursive: true, force: true }));
+  const git = (...x) => execFileSync('git', ['-C', rot, '-c', 'user.name=p', '-c', 'user.email=p@p', ...x], { stdio: ['ignore', 'pipe', 'ignore'] });
+  fs.mkdirSync(dir, { recursive: true }); git('init', '-q');
+  fs.writeFileSync(path.join(dir, 'nyr.md'), '---\nname: nyr\n---\n'); git('add', '-A'); git('commit', '-qm', 'nýr');
+  git('update-ref', 'refs/remotes/origin/main', 'HEAD'); fs.rmSync(path.join(dir, 'nyr.md'));
+  assert.deepEqual(aGrein(rot, 'origin/main', '.claude/agents/'), ['.claude/agents/nyr.md']);
+  assert.deepEqual(aGrein(rot, null, '.claude/agents/'), []);
+  assert.deepEqual(aGrein(rot, 'origin/ekki-til', '.claude/agents/'), []);
+
+  const b = bendill('x', agent('Bash, Read', [heim({ vantar: true })]));
+  assert.match(b, /- slokkvitaeki: `MSYS_NO_PATHCONV=1 git -C "C:\/p\/slokkvitaeki" show origin\/master:\.claude\/agents\/x\.md`/);
+  assert.doesNotMatch(b, /diff --stat|C:\\p\\slokkvitaeki\\\.claude/, 'engin slóð í skrá sem er ekki til');
+  const s = skipunarbendill('x', { fm: 'name: x', skra: 'C:\\p\\k\\x', repo: 'k', rot: 'C:\\p\\k', grein: 'origin/main', innan: '.claude/skills/x', vantar: true });
+  assert.match(s, /show origin\/main:\.claude\/skills\/x\/SKILL\.md`/);
+  assert.doesNotMatch(bendill('x', agent('Bash, Read')), /aðeins á aðalgreininni/);
+});
