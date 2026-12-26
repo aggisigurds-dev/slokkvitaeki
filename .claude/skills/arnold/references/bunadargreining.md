@@ -267,6 +267,13 @@ left join teikning_takn t on t.company_id = b.company_id and t.haed_id = h->>'id
 where coalesce(h->>'image_url','') <> '' and t.slokkvitaeki is null;
 ```
 
+**Hvar táknin standa** (26.12.2026, Agnar um bláa ljósið: „Þá hjálpar þetta ekkert. Geturðu sett einhverjar merkingar einhvers staðar"):
+dálkurinn `stadir` = `[["sl"|"sg", x, y], …]` í tíuþúsundustu af breidd og hæð HEILA blaðsins (ekki skurðarins). 345 hæðir, 1.094 tákn,
+hvert séð á klippu; 42 pör hæðar og tegundar eiga tákn en engan stað og fá þá aðeins textann. Þetta sést á þremur stöðum: texti á mynd
+hússins (534 `merkiMynd`), íkon á hæðaflipa og bláir hringir á teikningunni með línunni „Merkt: 2 slöngur · Fela" (567 `TeiknFrumtakn`).
+Blátt = á upprunalega blaðinu; rauðu merkin eru okkar. Hringirnir fylgja líka Vinnumyndinni, nema búnaðargreiningin sýni tækin þar þegar,
+og fara aldrei í vistaða eða prentaða mynd.
+
 Ný hæð er lesin með augunum eins og í verkaðferðinni hér að ofan (skýringarnar fyrst) og röðin skrifuð með service-aðgangi.
 
 **Hvað vélin nær — mælt á blöðum sem áttu þekkt tákn, með sniðmátum úr öðrum húsum eingöngu:** texti og form saman fundu slökkvitæki á

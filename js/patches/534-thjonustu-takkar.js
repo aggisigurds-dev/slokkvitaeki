@@ -147,6 +147,9 @@
       '#companies-main .p2-mynd .tak [data-tilbuid="1"]::after{content:"";width:7px;height:7px;flex:none;border-radius:50%;background:#35d384;box-shadow:0 0 0 2px #125a3a,0 0 7px #35d38488;margin-inline:-3px -10px}',
       '#companies-main .p2-mynd .tak [data-takn="1"]::before{content:"";width:7px;height:7px;flex:none;border-radius:50%;background:#58b8ff;box-shadow:0 0 0 2px #0f3b63,0 0 7px #58b8ff88;margin-inline:-10px -3px}',
       '#companies-main .p2-mynd .tak .svc-a svg{opacity:.85;flex:none}',
+      '#companies-main .p2-mynd .ram .chips{max-width:calc(100% - 16px)}',
+      '#companies-main .p2-mynd .ram .chips span[data-534t]{background:#0a5cad;text-transform:uppercase;display:inline-flex;align-items:center;gap:5px}',
+      '#companies-main .p2-mynd .ram .chips span[data-534t] svg{width:1.35em;height:1.35em;flex:none}',
     ].join('\n');
     (document.head || document.documentElement).appendChild(st);
   }
@@ -245,6 +248,29 @@
     });
   }
 
+  /* 26.12.2026 (Agnar um bláa ljósið: „Þá hjálpar þetta ekkert. Geturðu sett einhverjar merkingar einhvers staðar“): á mynd hússins stendur í orðum
+     hvaða tákn upprunalega teikningin sýnir og á hvaða hæð, líka þegar þar er aðeins slanga. Hringirnir á teikningunni sjálfri eru í 567. */
+  function merkiMynd(main, takn) {
+    const textar = (takn && takn.textar) || [], lyk = textar.map(x => x.texti).join('|');
+    main.querySelectorAll('.p2-mynd .ram').forEach(ram => {
+      const nu = [...ram.querySelectorAll('[data-534t]')];
+      if (nu.map(x => x.getAttribute('data-534t')).join('|') === lyk) return;
+      nu.forEach(x => x.remove());
+      if (!textar.length) return;
+      let c = ram.querySelector('.chips');
+      if (!c) { c = document.createElement('span'); c.className = 'chips'; ram.appendChild(c); }
+      textar.forEach(x => {
+        const s = document.createElement('span'); s.setAttribute('data-534t', x.texti);
+        s.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true">' + TAKNMYND[x.t] + '</svg>' + x.texti.replace(/[&<>"]/g, '');
+        c.appendChild(s);
+      });
+    });
+  }
+  const TAKNMYND = {
+    sl: '<path d="M5.9 6.4h5.2v6.9a1.2 1.2 0 0 1-1.2 1.2H7.1a1.2 1.2 0 0 1-1.2-1.2z" fill="currentColor"/><path d="M8.5 6.2V3.4M6.2 2.3h4.9M7.9 3.7C5.2 3.6 3.7 5 3.6 8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
+    sg: '<circle cx="8" cy="8" r="1.7" fill="currentColor"/><path d="M13.4 8A5.4 5.4 0 1 0 8 13.4h6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>'
+  };
+
   function giltMyndarslod(h) {
     return !!h && typeof h.image_url === 'string' && /^(https?:\/\/|\/(?!\/))/i.test(h.image_url.trim());
   }
@@ -254,11 +280,14 @@
      (`markers`) koma hvergi við sögu. Lesturinn gildir aðeins um myndina sem var lesin: sé skipt um teikningu slokknar ljósið. */
   function taknStada(radir, haedir) {
     const lesid = new Map((radir || []).map(r => [String(r.haed_id) + '|' + String(r.image_url || ''), r]));
-    const a = (haedir || []).map(h => lesid.get(String(h && h.id) + '|' + String((h && h.image_url) || ''))).filter(Boolean);
-    const n = k => a.filter(r => r[k] === true).length;
+    const a = (haedir || []).map(h => ({ r: lesid.get(String(h && h.id) + '|' + String((h && h.image_url) || '')), h })).filter(x => x.r);
+    const a_ = k => a.filter(x => x.r[k] === true), n = k => a_(k).length;
+    // „1. og 2. hæð“, „Kjallari og 1. hæð“, annars „4 hæðir“: textinn á að rúmast á myndinni í síma
+    const hvar = k => { const q = a_(k).map(x => String(x.h.nafn || '').trim() || 'ónefnd hæð'); return q.length > 2 ? q.length + (q.length % 10 === 1 && q.length % 100 !== 11 ? ' hæð' : ' hæðir') : q.every(x => /^\d+\. hæð$/.test(x)) ? q.map(x => x.replace(' hæð', '')).join(' og ') + ' hæð' : q.join(' og '); };
     const ord = f => f + (f % 10 === 1 && f % 100 !== 11 ? ' hæð' : ' hæðum');
     const sl = n('slokkvitaeki'), sg = n('slanga');
-    return { kveikt: sl > 0, texti: sl ? 'Upprunalega teikningin sýnir slökkvitæki á ' + ord(sl) + (sg ? ' og brunaslöngu á ' + ord(sg) : '') : '' };
+    const textar = [sl && { t: 'sl', texti: 'Slökkvitæki á teikningu: ' + hvar('slokkvitaeki') }, sg && { t: 'sg', texti: 'Brunaslanga á teikningu: ' + hvar('slanga') }].filter(Boolean);
+    return { textar, kveikt: sl > 0, texti: sl ? 'Upprunalega teikningin sýnir slökkvitæki á ' + ord(sl) + (sg ? ' og brunaslöngu á ' + ord(sg) : '') : '' };
   }
 
   function greiningFyllt(x, adr) {
@@ -280,6 +309,7 @@
     const skyndi = vinnustada.get(fid);
     if (skyndi && skyndi.adr === adr && (skyndi.bidur || Date.now() - skyndi.kl < 60000)) {
       merkiVinnustodu(main, skyndi.stodur || [], skyndi.takn);
+      if (!skyndi.bidur) merkiMynd(main, skyndi.takn);
       return;
     }
     const lota = { adr, bidur: true, kl: Date.now(), stodur: [] };
@@ -289,7 +319,7 @@
       sb.from('teikning_bord').select('image_url,haedir').eq('company_id', fid).limit(1),
       sb.from('bunadargreining').select('stada,tki,teikningar').eq('company_id', fid).is('fjarlaegt_at', null).order('id', { ascending: false }).limit(1),
       gata ? sb.from('fasteign_greining').select('heimilisfang,gogn').eq('tegund', 'eign').ilike('heimilisfang', gata.replace(/[%_]/g, '')).limit(12) : null,
-      sb.from('teikning_takn').select('haed_id,image_url,slokkvitaeki,slanga').eq('company_id', fid)
+      sb.from('teikning_takn').select('haed_id,image_url,slokkvitaeki,slanga,stadir').eq('company_id', fid)
     ]).then(rs => {
       const radir = x => x.status === 'fulfilled' && x.value && !x.value.error ? x.value.data || [] : [];
       const t = radir(rs[0])[0], b = radir(rs[1])[0];
@@ -297,8 +327,9 @@
       const gluggi = window.BunadargreiningGluggi;
       const st = [haedir.some(giltMyndarslod), !!gluggi?.prentanlegt(b, haedir), radir(rs[2]).some(x => greiningFyllt(x, adr))];
       const takn = taknStada(radir(rs[3]), haedir);
+      if (window.TeiknFrumtakn && rs[3].status === 'fulfilled' && !rs[3].value.error && opidFid() === fid) TeiknFrumtakn.setja(fid, radir(rs[3]));
       Object.assign(lota, { bidur: false, stodur: st, takn, kl: Date.now() });
-      if (vinnustada.get(fid) === lota && opidFid() === fid && main.querySelector('#p2-haus')) merkiVinnustodu(main, st, takn);
+      if (vinnustada.get(fid) === lota && opidFid() === fid && main.querySelector('#p2-haus')) { merkiVinnustodu(main, st, takn); merkiMynd(main, takn); }
     });
   }
 
@@ -362,7 +393,7 @@
     // tveir sem þessi skrá bætir við hurfu þegjandi við þá endurteikningu (Agnar: „Teikningar remains" eftir 2s).
     new MO((ms) => {
       for (const m of ms) {
-        const breytt = [...m.addedNodes, ...m.removedNodes].some((n) => n.nodeType === 1 && n.id !== ID && n.id !== '_svc534p' && !n.hasAttribute('data-534a'));
+        const breytt = [...m.addedNodes, ...m.removedNodes].some((n) => n.nodeType === 1 && n.id !== ID && n.id !== '_svc534p' && !n.hasAttribute('data-534a') && !n.hasAttribute('data-534t') && !n.classList.contains('chips'));
         if (breytt) { try { festa(); } catch (err) { console.warn('[534]', err); } setTimeout(() => { try { festa(); } catch (_) {} }, 120); return; }
       }
     }).observe(main, { childList: true, subtree: true });

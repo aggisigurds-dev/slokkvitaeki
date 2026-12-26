@@ -450,7 +450,7 @@
     const fingur = [cw, ch, dpr, V.s, V.x, V.y, M ? vmLykill(M.vm) : '-', rymi.x, rymi.y, ry.efst, ry.nedst, F && F._selectedUnitId, valid && valid.unitId,
       M ? staerd100({}, grunnur().bs * M.b) : 0, window.TeiknTakn && TeiknTakn.fingrafar ? TeiknTakn.fingrafar() : '',
       ((p && p.markers) || []).map(m => m ? [m.unitId, m.x, m.y, m.rot || 0, m.staerd || '', m.sign || '', m.takn || '', m.color || ''].join(':') : '').join('|'),
-      T && T.sameign && T.sameign(V.haedId) ? 'sameign' : '', grFingur(), window.TeiknSia ? 'sia:' + TeiknSia.lykill() : ''].join(';');
+      T && T.sameign && T.sameign(V.haedId) ? 'sameign' : '', grFingur(), window.TeiknFrumtakn ? TeiknFrumtakn.lykill(virkHaed()) : '', window.TeiknSia ? 'sia:' + TeiknSia.lykill() : ''].join(';');
     if (!force && fingur === V.teiknad) return;
     V.teiknad = fingur;
     const W = Math.round(cw * dpr), H = Math.round(ch * dpr);
@@ -472,6 +472,16 @@
       } catch (e) { console.warn('[445] sameign', e); }
     }
     teiknaGreiningu(x, M, (u, v) => { const q = varpa(M.vm, u, v); return aSkja(gr, q[0], q[1]); }, s => s * V.s);
+    // Hringir um táknin á upprunalega blaðinu (567), undir okkar eigin merkjum. Vörpunin er sú sama og tækin fá.
+    try {
+      const TF = window.TeiknFrumtakn, h = virkHaed(), bl = TF && ((h && h.frum && h.frum.b && h.frum) || (T && T.frum && T.frum() && { b: T.frum().naturalWidth || T.frum().width, h: T.frum().naturalHeight || T.frum().height }));
+      if (bl) {
+        const skja = (u, v) => { const q = varpa(M.vm, u, v); return aSkja(gr, q[0], q[1]); }, L0 = V.x + gr.ox * V.s, T0 = V.y + gr.oy * V.s, zk = r.width / cw || 1;
+        const kt = M.vm.kort, a0 = skja(kt.sx, kt.sy + (kt.sh || 0)), a1 = skja(kt.sx + (kt.sw || bl.b), kt.sy + (kt.sh || 0));
+        TeiknFrumtakn.teikna(x, { h, W: bl.b, H: bl.h, k: Math.hypot(a1[0] - a0[0], a1[1] - a0[1]) / (kt.sw || bl.b), skja, lagm: TF.lagmark(r.width, zk) / zk,
+          mork: { v: Math.max(0, L0), e: Math.max(0, T0), h: Math.min(cw, L0 + M.b * gr.bs * V.s), n: Math.min(ch, T0 + M.h * gr.bs * V.s) } });
+      }
+    } catch (e) { console.warn('[445] frumtákn', e); }
     teiknaMerkin(x, M, (u, v) => { const q = varpa(M.vm, u, v); return aSkja(gr, q[0], q[1]); }, s => s * V.s, valid || (F && F._selectedUnitId != null ? {} : null));
     const pct = V.gamur.querySelector('#fp-vm-pct'), t = Math.round(V.s * 100) + '%'; if (pct && pct.textContent !== t) pct.textContent = t;
     if (!V.synt) V.synt = performance.now();
@@ -940,6 +950,8 @@
     // 433 strigaHnit: undefined = myndin ekki sýnd (2D ræður) · null = utan myndar · { x, y } = hnit ritilsins
     hnit: e => (synd() ? hnitUr(e) : undefined),
     synd,
+    // Sýnir búnaðargreiningin slökkvitæki og slöngur hæðarinnar á myndinni? (567: þá engir hringir ofan á) — meðan hún er sótt: já, svo hringir blikki ekki
+    synirTaeki: () => synd() && !!GRV().on && (V.gr ? grAtridi().some(a => a.k === 'sl' || a.k === 'bs') : !!V.grSokn || V.grCid == null),
     bond,
     faraAd,
     varpa: (vm, u, v) => varpa(vm, u, v),

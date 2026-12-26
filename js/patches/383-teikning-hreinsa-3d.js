@@ -4815,7 +4815,7 @@
     }
     const hs = haedir(), FL = 'height:30px;padding:0 11px;border-radius:9px;border:1px solid rgba(255,255,255,.22);cursor:pointer;font:inherit;';
     const html = hs.map((h, i) => '<button type="button" data-h="' + i + '" aria-pressed="' + (i === G.virk) + '" style="' + FL + (i === G.virk ? GULL : 'background:rgba(20,18,15,.88);color:#f1ede4') + '">' +
-        esc(h.nafn || (i + 1) + '. hæð') + ' <span style="opacity:.65;font-weight:500">' + (i === G.virk ? plan().markers.length : h.markers.length) + '</span>' +
+        esc(h.nafn || (i + 1) + '. hæð') + ' <span style="opacity:.65;font-weight:500">' + (i === G.virk ? plan().markers.length : h.markers.length) + '</span>' + (window.TeiknFrumtakn ? TeiknFrumtakn.merki(h) : '') +
         // „· sjálfvirkt" (08.10.2026): sjálfvirka verkferlið vistaði veggina og enginn hefur skoðað þá — Agnar sér hvað er eftir.
         (h.leidrett ? (h.leidrett.af === 'sjalfvirkt'
           ? ' <span title="Veggir úr sjálfvirka verkferlinu — ekki enn skoðaðir. Opnaðu í TurboPaint og „Vista í úttekt" þegar þeir eru réttir." style="opacity:.8;font-weight:600;font-size:.85em">· sjálfvirkt</span>'
@@ -4825,6 +4825,7 @@
       (hs.length > 1 ? '<button type="button" data-h="eyda" title="Eyða virku hæðinni" style="' + FL + 'background:rgba(20,18,15,.88);color:#f1ede4">🗑</button>' : '') +
       '<button type="button" data-h="ny" style="' + FL + 'background:rgba(20,18,15,.88);color:#f1ede4">+ Hæð</button>';
     if (f._html !== html) { f.innerHTML = html; f._html = html; }
+    if (window.TeiknFrumtakn) TeiknFrumtakn.stika(main, virkHaed());   // 567: táknin á upprunalega blaðinu
   }
 
   function haedMinniLykill(h) { return String((h && h.id) || '') + '|' + String((h && h.image_url) || ''); }
@@ -4934,7 +4935,7 @@
     const takn = (window.TeiknTakn && TeiknTakn.fingrafar ? TeiknTakn.fingrafar() : '') + (window.TeiknSia ? '|sia:' + TeiknSia.lykill() : '');
     const ei = window.TeiknEi && TeiknEi.fingrafar ? TeiknEi.fingrafar(h) : '';
     const merki = [synilegt ? 1 : 0, Math.round(cr.left - mr.left), Math.round(cr.top - mr.top), Math.round(cr.width), Math.round(cr.height), c.width, G.rymi.x, G.rymi.y,
-      G.hamur, JSON.stringify(h.veggir), h.pdfVeggir.length + ':' + (h.pdfFlokkar || []).join(','), eldveggjaLinur(h).map(v => v.e + ':' + v.p.slice(0, 2).join(',')).join(';'), JSON.stringify(G.kedja), JSON.stringify(G.bendill), JSON.stringify(G.drag), mr.width, mr.height, stimpil, takn, ei,
+      G.hamur, window.TeiknFrumtakn && !vinnumyndSynd() ? TeiknFrumtakn.lykill(h) : '', JSON.stringify(h.veggir), h.pdfVeggir.length + ':' + (h.pdfFlokkar || []).join(','), eldveggjaLinur(h).map(v => v.e + ':' + v.p.slice(0, 2).join(',')).join(';'), JSON.stringify(G.kedja), JSON.stringify(G.bendill), JSON.stringify(G.drag), mr.width, mr.height, stimpil, takn, ei,
       (plan().markers || []).filter(m => m && m.uti).map(m => Math.round(m.x) + ':' + Math.round(m.y)).join(','),
       SAM.syn ? 's' + (sameignHaedar(h.id) ? 1 : 0) + (SAM.hus ? SAM.hus.lykill.length : 0) : ''].join('|');
     if (merki === G.teiknad) return;
@@ -4978,6 +4979,8 @@
       x.fillStyle = 'rgba(20,18,15,.5)'; x.beginPath(); x.rect(ox, oy, cr.width, cr.height); x.rect(X0, Y0, Wd, Hd); x.fill('evenodd');
       x.strokeStyle = '#c9a54a'; x.lineWidth = 2; x.setLineDash([7, 5]); x.strokeRect(X0, Y0, Wd, Hd);
     }
+    // Hringir um táknin á upprunalega blaðinu (567), undir okkar eigin merkjum
+    try { if (window.TeiknFrumtakn && G.frum && !vinnumyndSynd()) TeiknFrumtakn.teikna(x, { h, W: G.frum.naturalWidth || G.frum.width, H: G.frum.naturalHeight || G.frum.height, k, skja: (X, Y) => [sx(X), sy(Y)], lagm: TeiknFrumtakn.lagmark(mr.width, zk), mork: { v: Math.max(ox, 0), e: Math.max(oy, 0), h: Math.min(ox + cr.width, mr.width), n: Math.min(oy + cr.height, mr.height) } }); } catch (e) { console.warn('[383] frumtákn', e); }
     const units = (FP && FP.units) || [];
     (plan().markers || []).forEach(m => {
       if (!m || m.kind !== 'sign') return;

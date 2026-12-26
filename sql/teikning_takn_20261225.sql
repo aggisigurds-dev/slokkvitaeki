@@ -18,3 +18,8 @@ revoke all on public.teikning_takn from anon, authenticated;
 grant select on public.teikning_takn to authenticated;
 drop policy if exists teikning_takn_lesa on public.teikning_takn;
 create policy teikning_takn_lesa on public.teikning_takn for select to authenticated using (true);
+
+-- 26.12.2026 (Agnar: „Geturðu sett einhverjar merkingar einhvers staðar“): hvar táknin standa á blaðinu, fyrir bláu hringina (567).
+-- [["sl"|"sg", x, y], …], x og y í tíuþúsundustu af breidd og hæð heila blaðsins. null = staður ekki merktur (táknið er samt á blaðinu).
+-- Afturköllun: alter table public.teikning_takn drop column stadir;
+alter table public.teikning_takn add column if not exists stadir jsonb;
