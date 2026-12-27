@@ -14,6 +14,9 @@
  * lengur — og þessi gluggi sýnir söguna ef eitthvað fer samt úrskeiðis.
  *
  * SQL: sql/2026-08-05_app_settings_atomisk_vistun.sql
+ *
+ * 27.12.2026: sagan geymir nú aðeins FÆRSLUNA sem breyttist inni í lykli (viðhengi eins félags), ekki allan
+ * lykilinn — `old_row.undirlyklar`, sjá sql/2026-12-27_audit_vernd_undirlyklar.sql. Bæði sniðin eru lesin hér.
  * ========================================================================== */
 (() => {
   if (window.__stillingasagaInstalled) return;
@@ -43,6 +46,14 @@
     const s = String(v);
     return s.length > 40 ? '„' + s.slice(0, 39) + '…"' : '„' + s + '"';
   }
+  // Snið frá 27.12.2026: { gamalt: {færsla: gamla gildið}, fjarlaegja: [færslur sem voru ekki til áður] }
+  function lysingUndir(u) {
+    const nyjar = (u && u.fjarlaegja) || [];
+    const allar = Object.keys((u && u.gamalt) || {}).concat(nyjar);
+    const n = allar.length;
+    return n + (n === 1 ? ' færsla breyttist' : ' færslur breyttust') + (nyjar.length ? ', þar af ' + nyjar.length + (nyjar.length === 1 ? ' ný' : ' nýjar') : '') +
+      ' (' + allar.slice(0, 3).join(', ') + (n > 3 ? ' …' : '') + ')';
+  }
   function dags(ts) {
     try {
       const d = new Date(ts);
@@ -64,11 +75,13 @@
     if (r.error) { console.warn('[stillingasaga]', r.error.message); return []; }
     return (r.data || []).map(x => {
       const st = (x.old_row && x.old_row.settings) || {};
+      const undir = (x.old_row && x.old_row.undirlyklar) || {};
       const form = x.old_row && x.old_row.audit_form;
       return {
         id: x.id, tími: x.changed_at,
         heilt: !form,                       // gamalt heilt afrit (fyrir 5. ágú 2026)
-        lyklar: Object.keys(st).map(k => ({ k, gamalt: st[k] }))
+        lyklar: Object.keys(st).map(k => ({ k, lysing: 'áður: ' + lysing(st[k]) }))
+          .concat(Object.keys(undir).map(k => ({ k, lysing: lysingUndir(undir[k]) })))
       };
     });
   }
@@ -91,7 +104,7 @@
         r.lyklar.map(l =>
           '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">' +
             '<span style="font-size:12px;font-weight:600;color:var(--ink1)">' + esc(lykilNafn(l.k)) + '</span>' +
-            '<span style="font-size:11px;color:var(--ink3)">áður: ' + esc(lysing(l.gamalt)) + '</span>' +
+            '<span style="font-size:11px;color:var(--ink3)">' + esc(l.lysing) + '</span>' +
             '<button class="_ss-back" data-id="' + r.id + '" data-key="' + esc(l.k) + '" type="button" ' +
               'style="margin-left:auto;display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border:1px solid var(--brd);background:var(--surface);color:var(--brand);border-radius:7px;font-size:11px;font-weight:700;cursor:pointer">' +
               ic('refill', 11) + 'Taka til baka</button>' +
