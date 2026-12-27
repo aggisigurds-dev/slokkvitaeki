@@ -131,8 +131,14 @@
       if (Array.isArray(server)) {
         server.forEach(f => { const k = attKey(f); if (k && !remove.has(k)) byId.set(k, f); });
       }
+      // opts.adeins (27.12.2026, fylgimyndir 590): aðeins þessi viðhengi fara úr staðbundna afritinu yfir server-útgáfuna. Tveir sem
+      // skrifa við sína myndina hvor í síma skrifa þá ekki hvor yfir annan, og mynd sem annar eyddi kemur ekki aftur. Náist server
+      // ekki gildir allur staðbundni listinn eins og áður (annars yrði fylkið að þessu eina viðhengi).
+      const adeins = (opts && opts.adeins && Array.isArray(server)) ? new Set(opts.adeins) : null;
       (Array.isArray(list) ? list : []).forEach(f => {
-        const k = attKey(f); if (k && !remove.has(k)) byId.set(k, f);
+        const k = attKey(f); if (!k || remove.has(k)) return;
+        if (adeins && (!adeins.has(k) || !byId.has(k))) return;
+        byId.set(k, f);
       });
       const merged = [...byId.values()].sort((a, b) =>
         String((b && b.uploaded_at) || '').localeCompare(String((a && a.uploaded_at) || '')));
@@ -874,6 +880,16 @@
     return ok;
   }
 
+  // 27.12.2026 (590): mat ('ok' | 'ath' | '') og texti við fylgimynd þjónustu. Aðeins viðhengi með `kerfi`, aðeins þessir tveir reitir.
+  async function setFylgi(coId, id, reitir) {
+    const list = getCompanyAttachments(coId);
+    const f = list.find(x => x && x.id === id);
+    if (!f || !f.kerfi || !reitir) return false;
+    if ('mat' in reitir) f.mat = (reitir.mat === 'ok' || reitir.mat === 'ath') ? reitir.mat : '';
+    if ('ath' in reitir) f.ath = String(reitir.ath == null ? '' : reitir.ath).trim().slice(0, 600);
+    return !!(await saveCompanyAttachments(coId, list, { adeins: [id] }));
+  }
+
   // 17.11.2026 (skýrsla fylgir sölu): ný úttektarskýrsla tekur við af eldri skýrslu sama árs — sú eldri er MERKT
   // (leyst_af = heiti nýju skýrslunnar + dagsetning), aldrei eytt. Kröfusendingin (166 / payday-push) festir aldrei
   // merkta skýrslu við kröfu, og ársreiturinn sýnir hana grána sem „úrelt". Afturkræft: fjarlægja leyst_af-reitinn.
@@ -891,6 +907,7 @@
 
   window.CompanyAttachments = {
     setKind: setKind,
+    setFylgi: setFylgi,
     supersede: supersede,
     list: getCompanyAttachments,
     upload: uploadAttachment,
