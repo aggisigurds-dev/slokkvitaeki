@@ -305,7 +305,7 @@
       const doc = new window.jspdf.jsPDF({ unit: 'pt', format: 'a4' });
       teikna(doc, { felag: b.felag, simi: b.simi, netfang: b.netfang, titill: heiti || kodi, stadur: felagUpplysingar(fid), dags: dmy(nu), myndir: tilbunar });
       const blob = doc.output('blob');
-      const nafn = 'Myndstadfesting - ' + String(heiti || kodi).replace(/[^\w\u00c0-\u024f .-]+/g, '').trim() + ' - ' + dmy(nu).replace(/\//g, '.') + '.pdf';
+      const nafn = 'Myndstadfesting - ' + String(heiti || kodi).replace(/[^\w\u00c0-\u024f .-]+/g, '').trim() + ' - ' + nu.slice(0, 10) + '.pdf';   // ISO-dagur: skráarheiti ber aldrei birtingarsnið (audit-skraarnofn-dags)
       const skra = new File([blob], nafn, { type: 'application/pdf' });
       setjaStodu(fid, kodi, { busy: true, texti: 'Vista skjalið…' });
       const meta = await ca.upload(fid, skra, { kind: 'annad', extra: { kerfi: kodi, fylgi: 'myndstadfesting', mynda_fjoldi: tilbunar.length, myndir_id: fyrst.map((f) => f.id) } });
