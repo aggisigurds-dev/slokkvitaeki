@@ -608,7 +608,20 @@
     for (let i = 0; i < ks.length - 1; i++) o = o[ks[i]];
     o[ks[ks.length - 1]] = val;
   }
-  function markDirty() { _dirty = true; savedNote('· óvistað…'); scheduleAutosave(); }
+  // 595: samantektin fylgir skýrslunni þar til hún er skrifuð í höndunum
+  function semjaSamantekt() {
+    if (!S || S.status === 'final' || !window.BrunakerfiSjalf || !BrunakerfiSjalf.fylgja(S.data)) return;
+    const t = document.querySelector('#_bks-overlay textarea[data-k="samantekt"]'); if (t && document.activeElement !== t) t.value = S.data.samantekt;
+  }
+  // 595: hökin á teikningunni (593) → „Í lagi“ í opnum drögum. Lokin skýrsla og handslegnar tölur eru aldrei snertar.
+  async function saekjaHokin() {
+    const s = S; if (!s || !s.data || s.status === 'final' || !window.BrunakerfiSjalf) return;
+    const h = await BrunakerfiSjalf.hok(s.co.id); if (!h || S !== s || s.status === 'final' || !BrunakerfiSjalf.beita(s.data, h)) return;
+    try { samraemaNyttS(true); } catch (_) {}
+    markDirty(); renderWork(); updStats();
+  }
+  window.addEventListener('bk593:lokad', e => { const o = document.getElementById('_bks-overlay'); if (o && o.style.display === 'block' && S && S.co && +S.co.id === +e.detail.fid) saekjaHokin(); });
+  function markDirty() { semjaSamantekt(); _dirty = true; savedNote('· óvistað…'); scheduleAutosave(); }
 
   function custField(k, label, ph, type, big, span) {
     const v = k.split('.').reduce((o, p) => o[p], S.data);
@@ -803,7 +816,7 @@
                   '<span style="grid-column:2 / span 3;text-align:center;font-size:11px;color:#8b93a1;font-style:italic">falið — birtist ekki í skýrslu</span>' +
                   '<span></span><span></span></div>';
               }
-              return '<div class="_bks-eqrow"><span>' + esc(r.label) + ' ' + hideBtn + delBtn + '</span>' +
+              return '<div class="_bks-eqrow"><span>' + esc(r.label) + ' ' + hideBtn + delBtn + (window.BrunakerfiSjalf && S.status !== 'final' ? BrunakerfiSjalf.merki(r, i) : '') + '</span>' +
                 '<span style="text-align:center">' + step('iLagi', '#1f8a4c') + '</span>' +
                 '<span style="text-align:center">' + step('ekki', '#c93c1d') + '</span>' +
                 '<span style="text-align:center">' + step('vantar', '#b07a10') + '</span>' +
@@ -816,8 +829,8 @@
             '<div class="_bks-athform" id="_bks-athform">' + athFormHtml() + '</div>' +
             '<div id="_bks-athlist"></div>' +
           '</div></div>' +
-          '<div class="_bks-card"><div class="_bks-ch">Samantekt skoðunar<small>lýsir úttektinni — hvað var gert</small></div><div class="_bks-body">' +
-            '<textarea class="_bks-in" data-k="samantekt" placeholder="Stutt lýsing á úttektinni og því sem var gert, t.d.: Kerfið var gangsett og allir skynjarar prófaðir. Rafhlöður mældar í lagi. Boð bárust frá öllum rásum.">' + esc(s.samantekt || '') + '</textarea>' +
+          '<div class="_bks-card"><div class="_bks-ch">Samantekt skoðunar<small>skrifast sjálf úr skýrslunni, má breyta</small><button type="button" id="_bks-semja" class="_bks-add" style="margin-left:auto;font-size:12.5px;padding:7px 12px">↻ Semja texta</button></div><div class="_bks-body">' +
+            '<textarea class="_bks-in" data-k="samantekt" placeholder="Stutt lýsing á úttektinni og því sem var gert, t.d.: Skipt var um 2 reykskynjara á 3. hæð. Brunaboð bárust frá öllum rásum.">' + esc(s.samantekt || '') + '</textarea>' +
           '</div></div>' +
           '<div class="_bks-card"><div class="_bks-ch">Ábendingar</div><div class="_bks-body">' +
             '<textarea class="_bks-in" data-k="abend" placeholder="Ein ábending í hverja línu, t.d.: Mælt er með að skipta út gömlum reykskynjurum">' + esc(s.abend) + '</textarea>' +
@@ -1511,6 +1524,11 @@
       if (!confirm('Fjarlægja „' + (S.data.bunadur[i] || {}).label + '" úr skýrslunni?')) return;
       S.data.bunadur.splice(i, 1); markDirty(); try { samraemaNyttS(true); } catch (_) {} renderWork(); updStats();
     }));
+    w.querySelectorAll('[data-hoknota]').forEach(b => b.addEventListener('click', () => {
+      BrunakerfiSjalf.nota(S.data.bunadur[+b.dataset.hoknota]); try { samraemaNyttS(true); } catch (_) {} markDirty(); renderWork(); updStats();
+    }));
+    const semja = w.querySelector('#_bks-semja');
+    if (semja) semja.addEventListener('click', () => { if (window.BrunakerfiSjalf && BrunakerfiSjalf.semja(S.data)) { markDirty(); renderWork(); } });
     wireAthForm(w);
     wireVerd(w);
     const rep = w.querySelector('#_bks-toreport');
@@ -1989,6 +2007,7 @@
     if (btn) { btn.disabled = true; btn.textContent = '⏳ Bý til PDF…'; }
     let tengiVilla = '';   // 17.09.2026: doc_id-tengingin mistókst → segja frá í lokatoastinu
     try {
+      semjaSamantekt();   // síðustu tölur með í textann (595) — aðeins ef skýrslan var enn drög
       S.status = 'final';
       await saveDraft();
       const pdf = await buildPdfBlob();
@@ -2131,9 +2150,9 @@
       // 16.12.2026: samræmingin var þögul — drögin breyttust (og vistuðust) án þess að nokkur sæi það. Nú sést hvað breyttist.
       if (samr) munur = linuMunur(fyrir, linuStada(S.data.verd.linur));
     }
-    if (S.data) { go(); if (samr) markDirty(); if (munur.length) setTimeout(() => breyttBordi(munur), 300); }
+    if (S.data) { go(); if (samr) markDirty(); if (munur.length) setTimeout(() => breyttBordi(munur), 300); saekjaHokin(); }
     else nextNr().then(nr => {
-      S.data = blank(co, nr); go();
+      S.data = blank(co, nr); go(); setTimeout(saekjaHokin, 1500);   // eftir að drögin hafa fengið röð
       // 23.10.2026 (Agnar: „ef ég fer til baka úr vinnuham þá sloknar á … þarf að velja eitthvað og ýta á reikna"): ný skýrsla var
       // aðeins til í minni þar til eitthvað breyttist (_dirty) — „Til baka" án breytingar týndi henni og spjaldið sagði aftur
       // „engin skoðun enn". Skoðun sem er HAFIN er vistuð strax sem drög; mistakist það tekur sjálfvistunin við.

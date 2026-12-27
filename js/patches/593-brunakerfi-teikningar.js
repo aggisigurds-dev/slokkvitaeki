@@ -14,7 +14,7 @@
  * bútum, m sinnum stærra en myndin. Aðeins bútarnir sem sjást eru sóttir, og ekki fyrr en þysjað er inn; hnit táknanna eru óbreytt.
  * HÖKIN (27.12.2026, Agnar: „geta ýtt á punkt og komi þá grænt check merki og teljari hvað mikið í heild, checkað og eftir“): taflan
  * brunakerfi_teikn_hak, ein röð á punkt og lotu; lykill = hæð|tegund|x,y. HNITIN Í listi.json MEGA ÞVÍ EKKI HREYFAST eftir að byrjað er að haka.
- * Afhakað = skodad false (engu eytt). Skoðunarskýrslan sjálf (brunakerfi_skyrslur) er aldrei snert. Smellur án sambands bíður í vafranum
+ * Afhakað = skodad false (engu eytt). Skoðunarskýrslan er ekki snert HÉR; 595 færir fjöldann í opin drög (Agnar 27.12: „láttu hökin færast sjálfkrafa inn í skýrsluna“). Smellur án sambands bíður í vafranum
  * (bk593_osent, aðeins ósend skrif) og fer á þjóninn um leið og næst samband.
  * Public: window.BrunakerfiTeikn = { opna, takki, listi }
  * ================================================================================================================ */
@@ -80,6 +80,12 @@
     const r = { fyrirtaeki_id: V.fid, ar: H.ar, lykill: l, haed: V.haed, teg: t, skodad: a, hver, skodad_kl: new Date().toISOString() }; osent[okLyk(r)] = r; geyma();
     V.sidasta = TEG.find(q => q[0] === t)[1] + (a ? ' skoðaður. Ýttu aftur til að taka hakið af.' : ': hak tekið af.'); if (navigator.vibrate) try { navigator.vibrate(15); } catch (_) {}
     skyringar(); teljari(); mala(); senda();
+  }
+  // Fjöldi skoðaðra á tegund fyrir skoðunarskýrsluna (595) · null = engin teikning eða hökin náðust ekki (þá er engri tölu breytt)
+  async function skodad(fid) {
+    fid = +fid; if (!(await listi(fid))) return null; await saekjaHok(fid);
+    const H = hak[fid], L = Object.keys(H.kort); if (!H.ok && !L.length) return null;
+    const fj = {}; L.forEach(l => { const t = l.split('|')[1]; fj[t] = (fj[t] || 0) + 1; }); return { ar: H.ar, fj };
   }
   function talning(h, teg) { let n = 0, b = 0; const K = (hak[V.fid] || { kort: {} }).kort; Object.keys(h.takn).forEach(t => { if (teg && t !== teg) return; const P = h.takn[t]; for (let i = 0; i < P.length; i += 2) { n++; if (K[lyk(h.haed, t, P[i], P[i + 1])]) b++; } }); return { n, b }; }
   function teljari() {
@@ -181,7 +187,8 @@
   // Bakk símans: skráð lag í 276 (og 219 í Bílstjóra) — hér er engin eigin sögufærsla.
   function loka() {
     if (!ov) return; window.removeEventListener('keydown', lykill, true); window.removeEventListener('resize', passa);
-    ov.remove(); ov = null; V = null;
+    const fid = V && V.fid; ov.remove(); ov = null; V = null;
+    try { window.dispatchEvent(new CustomEvent('bk593:lokad', { detail: { fid } })); } catch (_) {}   // opin skýrsla sækir hökin strax (595)
   }
   function lykill(e) { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); loka(); } }
 
@@ -236,5 +243,5 @@
   still(); festa(0);
   // ósend hök: strax og samband næst, annars reynt á 15 sek fresti á meðan eitthvað bíður eða skoðarinn er opinn án fyrri haka
   window.addEventListener('online', () => senda()); if (window.setInterval) window.setInterval(() => { if (Object.keys(osent).length) senda(); if (V && hak[V.fid] && !hak[V.fid].ok) saekjaHok(V.fid); }, 15000);
-  window.BrunakerfiTeikn = { opna, takki, listi, loka, _lota: lota };
+  window.BrunakerfiTeikn = { opna, takki, listi, loka, skodad, _lota: lota };
 })();

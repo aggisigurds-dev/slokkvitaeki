@@ -52,7 +52,7 @@ async function simi(kerfi, o = {}) {
   const AppSettings = { path: (k) => v.minn[k], serverRead: () => v.lesid, load: async () => { if (v.samband) { v.minn = afrit(v.thjonn); v.lesid = true; } },
     save: async (p) => { v.sent.push(afrit(p)); if (!v.samband) return false; deepMerge(v.minn, afrit(p)); deepMerge(v.thjonn, afrit(p)); return true; } };
   const it = { kerfi, fid: 7, kerfi_id: 5, co: { id: 7, nafn: 'Prufufélag', kennitala: '' } };
-  const ctx = { console, AppSettings, setTimeout, Date, JSON, SB: () => db.sb, waitForSb: async () => db.sb, arNu: () => AR, manNu: () => new Date().getMonth() + 1, idag: () => AR + '-06-01', madur: () => 'Prófari', fmtKt: (x) => x || '', esc: String,
+  const ctx = { console, AppSettings, setTimeout, Date, JSON, SB: () => db.sb, waitForSb: async () => db.sb, arNu: () => AR, manNu: () => new Date().getMonth() + 1, idag: () => AR + '-06-01', madur: () => 'Prófari', madurBruna: () => 'Prófari', fmtKt: (x) => x || '', esc: String,
     toast: (m) => v.toast.push(m), renderList() {}, renderBillingCard() {}, commitBillModel() {}, renderBruna: (b, k, st) => { v.st = st; }, renderUda: (b, k, st) => { v.st = st; }, renderStigl: (b, k, st) => { v.st = st; }, renderSlokk: (b, k, st) => { v.st = st; },
     BRUNA_BUN_LABELS: ['Reykskynjarar', 'Handboðar'], BRUNA_HLJOD_LABELS: ['Bjöllur'], BRUNA_CHECK_LABELS: ['Rafhlöður'], SLOKK_BUNADUR: [1, 2], SLOKK_VOKTUN: [1],
     BUN_LABELS: ['Reykskynjarar', 'Handboðar'], HLJOD_LABELS: ['Bjöllur'], CHECK_LABELS: ['Rafhlöður'], defaultBunadurRows: () => [{ label: 'Annað', iLagi: 0, ekki: 0, vantar: 0, nytt: 0, custom: true, key: 'x1' }], nextNr: async () => 'BK-9', _reports: null,

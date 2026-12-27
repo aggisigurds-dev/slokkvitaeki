@@ -142,6 +142,12 @@
     } catch (_) {}
     return _innskradur || 'Brynjar';
   }
+  // 27.12.2026 (Agnar: „Brynjar alltaf default skoðunarmaður“): skýrsla brunaviðvörunarkerfis byrjar á Brynjari. Tæknimaður sem hefur VALIÐ
+  // sitt nafn efst í appinu heldur því; skrifstofunöfnin (Agnar, Bjarndís) fara aldrei sjálfkrafa á skýrsluna.
+  function madurBruna() {
+    let v = ''; try { v = localStorage.getItem(EMP_KEY) || ''; } catch (_) {}
+    return v && !['Elías', 'Agnar', 'Bjarndís'].includes(v) ? v : 'Brynjar';
+  }
   function setMadur(n) { try { if (n) localStorage.setItem(EMP_KEY, n); else localStorage.removeItem(EMP_KEY); } catch (_) {} }
   function folkid() {
     const f = FOLK.slice();
@@ -1270,7 +1276,7 @@
         const row = (data && data[0]) || null;
         const customRows = ((asPath('brunakerfi_verdlisti').custom_bunadur) || []).filter(c => c && c.dflt).map(c => ({ label: c.label, iLagi: 0, ekki: 0, vantar: 0, nytt: 0, custom: true, key: c.key }));
         const d = (row && row.data && typeof row.data === 'object') ? JSON.parse(JSON.stringify(row.data)) : {
-          meta: { nr: '', dags: idag(), stadur: 'Hafnarfjörður', madur: madur() },
+          meta: { nr: '', dags: idag(), stadur: 'Hafnarfjörður', madur: madurBruna() },
           customer: { nafn: co.nafn || '', kt: fmtKt(co.kennitala), heimili: co.heimilisfang || '', umbedid: '', tengi: co.tengilidur || '' },
           bunadur: BRUNA_BUN_LABELS.map(label => ({ label, iLagi: 0, ekki: 0, vantar: 0, nytt: 0 })).concat(customRows),
           hljod: BRUNA_HLJOD_LABELS.map(label => ({ label, db: '', st: '' })),
@@ -1279,7 +1285,7 @@
           aths: [], cNew: { fl: 'Reykskynjarar', numer: '', svaedi: '', teg: 'Vantar', lysing: '' },
           abend: '', samantekt: '', verd: { linur: [] }
         };
-        if ((!row || row.status !== 'final') && d.meta && (!d.meta.madur || d.meta.madur === 'Elías')) d.meta.madur = madur();
+        if ((!row || row.status !== 'final') && d.meta && (!d.meta.madur || d.meta.madur === 'Elías')) d.meta.madur = madurBruna();
         if (!Array.isArray(d.bunadur) || !d.bunadur.length) d.bunadur = BRUNA_BUN_LABELS.map(label => ({ label, iLagi: 0, ekki: 0, vantar: 0, nytt: 0 }));
         if (!Array.isArray(d.hljod) || !d.hljod.length) d.hljod = BRUNA_HLJOD_LABELS.map(label => ({ label, db: '', st: '' }));
         if (!d.stod) d.stod = { gerd: 'Rása', fjoldi: '', fjargaesla: '', tegund: '', teiknud: '', checks: [] };
@@ -1289,9 +1295,18 @@
         if (!d.verd) d.verd = { linur: [] };
         if (d.raf.staerd || d.raf.spenna) collapsed.delete('br_raf');
         if (d.hljod.some(h => h.db || h.st)) collapsed.delete('br_hljod');
-        state = { collapsed, row, d, openBun: new Set(), onBillSync: () => renderBillingCard(billEl, it, km, state) };
+        state = { collapsed, row, d, fid: it.fid, openBun: new Set(), onBillSync: () => renderBillingCard(billEl, it, km, state) };
         renderBruna(bodyEl, km, state);
         renderBillingCard(billEl, it, km, state);
+        // 595: hökin á teikningunni fylla „Í lagi“ í opnum drögum; líka um leið og teikningunni er lokað
+        const hokin = async () => {
+          if ((state.row && state.row.status === 'final') || !window.BrunakerfiSjalf) return;
+          const st0 = state, h = await BrunakerfiSjalf.hok(it.fid); if (!h || state !== st0 || !bodyEl.isConnected || (state.row && state.row.status === 'final')) return;
+          if (state.geyma) state.geyma(); if (!BrunakerfiSjalf.beita(state.d, h)) return;
+          BrunakerfiSjalf.fylgja(state.d); renderBruna(bodyEl, km, state); if (state.onBillSync) state.onBillSync();
+        };
+        const vidLokun = e => { if (!bodyEl.isConnected) { window.removeEventListener('bk593:lokad', vidLokun); return; } if (+e.detail.fid === +it.fid) hokin(); };
+        if (window.BrunakerfiSjalf) { window.addEventListener('bk593:lokad', vidLokun); hokin(); }
       } else if (it.kerfi === 'uda') {
         const fyrir = vinnuformAf('vatnsudakerfi_vinnuform', it.fid);
         const vf = JSON.parse(JSON.stringify(fyrir || { tidni: 4, einingar: null, fra: '', skodanir: {} }));
@@ -1388,7 +1403,8 @@
           d.samantekt = (bodyEl.querySelector('#_ks-sam') || {}).value || '';
           d.meta = d.meta || {};
           d.meta.dags = (bodyEl.querySelector('#_ks-dags') || {}).value || idag();
-          d.meta.madur = (bodyEl.querySelector('#_ks-madur') || {}).value || madur();
+          d.meta.madur = (bodyEl.querySelector('#_ks-madur') || {}).value || madurBruna();
+          if ((!state.row || state.row.status !== 'final') && window.BrunakerfiSjalf) BrunakerfiSjalf.fylgja(d);   // 595: textinn semst úr skýrslunni þar til honum er breytt
           if (!state.row && window.BrunakerfiSkyrsla && typeof BrunakerfiSkyrsla.stofnaDrog === 'function') {
             // stofnaDrog skilar drögunum sem fyrir eru séu þau til. Séu þau auð höldum við áfram í þeim, annars á notandinn valið.
             const stRes = await BrunakerfiSkyrsla.stofnaDrog(co);
@@ -1510,6 +1526,7 @@
     const stDone = stod.checks.filter(c => !!c.st).length;
 
     bodyEl.innerHTML = metaCardHtml(st, d.meta && d.meta.dags, d.meta && d.meta.madur) +
+      (window.BrunakerfiTeikn && st.fid ? BrunakerfiTeikn.takki(st.fid, 'bk593-rond') : '') +   // 593: haka við skynjarana á teikningunni
       // Búnaður (iLagi + ekki / vantar / nytt)
       '<div class="_ks-box' + (isCol(st, 'br_bun') ? ' _collapsed' : '') + '" data-sec="br_bun">' +
         secHdr('🔥 Búnaður (Í lagi · Gallar · Nýtt)' + (bunTot > 0 ? ' <small style="font-family:' + MONO + ';font-size:11px;opacity:.85">· ' + bunTot + ' stk</small>' : ''), km.bg) +
@@ -1610,6 +1627,7 @@
       if (ab) d.abend = ab.value;
       if (sm) d.samantekt = sm.value;
     };
+    st.geyma = keepMeta;
 
     bodyEl.querySelectorAll('[data-btog]').forEach(el => el.addEventListener('click', () => {
       keepMeta();
