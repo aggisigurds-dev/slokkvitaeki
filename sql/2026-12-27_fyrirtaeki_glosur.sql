@@ -1,4 +1,4 @@
--- 27.12.2026 — Glósur á fyrirtækjaprófílnum (593). Agnar: „geturðu bætt við auka flipa á alla company profiles, sem heitir Glósur …
+-- 27.12.2026 — Glósur á fyrirtækjaprófílnum (594). Agnar: „geturðu bætt við auka flipa á alla company profiles, sem heitir Glósur …
 -- eitt svoldið öflugt glósuskjal … attacha myndir“ og „svissað á milli excel view og word view eða hafa það sitthvort skjalið“.
 --
 -- 1. fyrirtaeki_glosur: ein röð á skjal (tegund 'skjal' = ritill, 'tafla' = reiknitafla). utgafa hækkar í kveikju við hverja uppfærslu;
@@ -6,7 +6,7 @@
 -- 2. LOKUÐ fata `glosur`: frummyndin í fullri stærð og smámynd. Aðeins innskráð starfsfólk.
 -- Engin DELETE-heimild: skjal er falið með eytt_at og má endurheimta (update fyrirtaeki_glosur set eytt_at = null where id = …).
 --
--- AFTURKÖLLUN: taka 593 úr index.html. Taflan og fatan mega standa.
+-- AFTURKÖLLUN: taka 594 úr index.html. Taflan og fatan mega standa.
 create table if not exists public.fyrirtaeki_glosur (
   id uuid primary key default gen_random_uuid(),
   fyrirtaeki_id bigint not null references public.fyrirtaeki(id) on delete cascade,

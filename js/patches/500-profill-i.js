@@ -77,7 +77,7 @@
 
   var TABS = [
     ['skjol', 'Skjöl og reikningar'],
-    ['glosur', 'Glósur'],      /* 27.12.2026 (Agnar): frjáls skjöl og töflur með myndum (593), á öllum fyrirtækjum */
+    ['glosur', 'Glósur'],      /* 27.12.2026 (Agnar): frjáls skjöl og töflur með myndum (594), á öllum fyrirtækjum */
     ['slt', 'Slökkvitækjaþjónusta'],
     ['bk', 'Brunakerfisþjónusta'],
     ['ud', 'Vatnsúðakerfi'],   /* 28.11.2026 (Agnar): eigin þjónustuflipi, ljósblár — sést aðeins þegar kerfið er í þjónustu hjá okkur (stadur_kerfi) */

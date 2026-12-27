@@ -1,4 +1,4 @@
-/* === 593 — GLÓSUR: FRJÁLS SKJÖL OG TÖFLUR Á HVERJU FYRIRTÆKI — 27.12.2026 ============================================
+/* === 594 — GLÓSUR: FRJÁLS SKJÖL OG TÖFLUR Á HVERJU FYRIRTÆKI — 27.12.2026 ============================================
  *
  * Agnar 27.12.2026: „auka flipa á alla company profiles, sem heitir Glósur … eitt svoldið öflugt glósuskjal, skoðunarmaðurinn fer þarna
  * og er að sjá ýmislegt sem þyrfti að gera, tækifæri, attacha myndir“ · „svipað og google/docs, word, geta breytt stærð letur, gera bold,
