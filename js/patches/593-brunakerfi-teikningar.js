@@ -176,7 +176,7 @@
     ov.querySelector('.h small').textContent = heil ? b.haed + ' · öll hæðin · ' + (b.blod || '') : b.haed + ' · ' + b.hus + ' · blað ' + b.blad + ' · ' + b.ar; skyringar(); teljari();
     ov.querySelector('.f').innerHTML = heil ? 'Sýnir hönnunina, ekki endilega það sem er uppsett. Litirnir eru settir sjálfvirkt, stöku tákn getur vantað.' + (L.athugid && L.athugid[0] ? ' <b>' + esc(L.athugid[0]) + '</b>, svo hún er ekki í tölunni.' : '') : '<b>ORS</b> reykskynjari · <b>HB</b> handboði · <b>BJ</b>/sirena bjalla · <b>RL</b> reykloka. ' + esc([L.heimild || ''].concat(L.athugid || []).join(' · '));
     const bid = ov.querySelector('.b'), img = V.img; bid.textContent = 'Sæki ' + b.haed + ' …'; img.style.visibility = 'hidden'; mala();
-    img.onload = () => { bid.textContent = ''; img.style.visibility = ''; passa(); forsaekja(); };
+    img.onload = () => { if (!ov) return; bid.textContent = ''; img.style.visibility = ''; passa(); forsaekja(); };
     img.onerror = () => { bid.textContent = 'Náði ekki í blaðið. Athugaðu sambandið og ýttu aftur á hæðina.'; };
     img.removeAttribute('src'); img.src = slod(V.fid, b.mynd);
   }
