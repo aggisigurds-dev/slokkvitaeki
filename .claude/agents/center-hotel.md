@@ -286,3 +286,4 @@ Síðast uppfært: 24.12.2026
 - **24.12.2026** — Samstillt við Charlize 24.12.2026 — 0 nýjar, 5 leiðréttar.
 
 - **27.12.2026** — 27.12.2026: neyðarlýsing komin í þjónustu á Plaza (193) að ósk Agnars, skoðun á staðnum sama dag, frávik með myndum í flipanum Neyðarlýsing (591). Skýrslan á að fara til þeirra fyrst; hún birtist í gáttinni um leið og vistað er með skoðunardegi. Þingholt Apartments (200): um 20 ljós, óstaðfest, án skoðunardags.
+- **27.12.2026 (2)** — Plaza (193): 25 smáspennublöð með skynjurum komin í appið („🚨 Skynjarar á teikningu“) og sem PDF til Agnars. 8. hæð vantar blað; vistföng (t.d. 3/14) vantar á 2019-blöðin; teikning ≠ uppsett. Brunakerfisskýrsla 2026 var í drögum hjá manninum á staðnum sama dag — ekki opna þau til prófunar.

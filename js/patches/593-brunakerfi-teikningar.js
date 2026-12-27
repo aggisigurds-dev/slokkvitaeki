@@ -35,7 +35,7 @@
   const CSS = '#bk593{position:fixed;inset:0;z-index:100050;background:#fff;display:flex;flex-direction:column;font-family:"IBM Plex Sans",system-ui,sans-serif;color:#0f172a}' +
     '#bk593 .h{display:flex;align-items:center;gap:10px;padding:8px 10px;background:#0d1726;color:#fff}#bk593 .h b{flex:1;min-width:0;font-size:16px;line-height:1.2}' +
     '#bk593 .h small{display:block;font-weight:500;font-size:13px!important;color:#dbe3ee!important}#bk593 .h button{flex:none;width:46px;height:46px;border-radius:10px;border:1px solid #64748b;background:#1e293b;color:#fff;font-size:20px;cursor:pointer}' +
-    '#bk593 .r{display:flex;gap:6px;padding:7px 10px;overflow-x:auto;background:#eef1f6;border-bottom:1px solid #cbd5e1}' +
+    '#bk593 .r{position:relative;display:flex;gap:6px;padding:7px 10px;overflow-x:auto;background:#eef1f6;border-bottom:1px solid #cbd5e1}' +
     '#bk593 .r button{flex:none;min-height:44px;padding:0 14px;border-radius:9px;border:1px solid #94a3b8;background:#fff;color:#0f172a;font:600 15px "IBM Plex Sans",system-ui,sans-serif;cursor:pointer}' +
     '#bk593 .r button[aria-pressed="true"]{background:#0d1726;border-color:#0d1726;color:#fff}' +
     '#bk593 .s{flex:1;min-height:0;position:relative;overflow:hidden;touch-action:none;cursor:grab;background:#fff}#bk593 .s img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;user-select:none;-webkit-user-drag:none}' +
@@ -58,6 +58,7 @@
     const haedir = L.blod.map(x => x.haed).filter((h, k, a) => a.indexOf(h) === k), sama = L.blod.map((x, k) => ({ x, k })).filter(o => o.x.haed === b.haed);
     ov.querySelector('.r1').innerHTML = haedir.map(h => '<button type="button" data-i="' + L.blod.findIndex(x => x.haed === h) + '" aria-pressed="' + (h === b.haed) + '">' + esc(h) + '</button>').join('');
     ov.querySelector('.r2').innerHTML = sama.map((o, n) => '<button type="button" data-i="' + o.k + '" aria-pressed="' + (o.k === i) + '">' + esc(o.x.hus) + (sama.filter(p => p.x.hus === o.x.hus).length > 1 ? ' (' + (sama.slice(0, n + 1).filter(p => p.x.hus === o.x.hus).length) + ')' : '') + '</button>').join('');
+    ov.querySelectorAll('.r').forEach(r => { const p = r.querySelector('[aria-pressed="true"]'); if (p) r.scrollLeft = p.offsetLeft - (r.clientWidth - p.offsetWidth) / 2; });   // valin hæð sést í röðinni
     ov.querySelector('.h small').textContent = b.haed + ' · ' + b.hus + ' · blað ' + b.blad + ' · ' + b.ar;
     const bid = ov.querySelector('.b'), img = V.img; bid.textContent = 'Sæki ' + b.haed + ' …'; img.style.visibility = 'hidden';
     img.onload = () => { bid.textContent = ''; passa(); img.style.visibility = ''; forsaekja(); };
