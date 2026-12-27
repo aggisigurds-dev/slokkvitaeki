@@ -39,7 +39,7 @@
       #su-modal .su-hd { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; padding:20px 24px; border-bottom:1px solid var(--brd,#e2e8f0); background:linear-gradient(135deg, var(--app-primary, #C93C1D) 0%, #7f1d1d 100%); color:#fff; }
       #su-modal .su-hd h3 { margin:0; font-size:19px; font-weight:800; letter-spacing:-.01em; color:#fff !important; }  /* þemað setur h3 dökkgrátt globalt */
       #su-modal .su-hd .su-sub { color:#fff; margin-top:3px; font-size:12.5px; opacity:.8; max-width:70ch; }
-      #su-modal .su-x { background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.25); color:#fff; padding:7px 12px; border-radius:8px; cursor:pointer; font-size:12.5px; font-weight:600; }
+      #su-modal .su-x { background:#5c1414; border:1px solid rgba(255,255,255,.25); color:#fff; padding:7px 12px; border-radius:8px; cursor:pointer; font-size:12.5px; font-weight:600; }
       #su-modal .su-main { display:grid; grid-template-columns:268px 1fr; align-items:start; }
       /* Hliðarröndin — hver kafli með nafni OG lýsingu, ekki bara flipa-orði. */
       #su-modal .su-tabs { display:flex; flex-direction:column; gap:2px; padding:12px; border-right:1px solid var(--brd,#e2e8f0); background:var(--surface2,#f8fafc); overflow:visible; }
@@ -203,7 +203,7 @@
           '<div><h3>Stillingar</h3>' +
             '<div class="su-sub">Allt sem stýrir því hvernig appið lítur út, hvað birtist hvar og hvernig reikningar og kvittanir eru unnin. Breytingar gilda á öllum tækjum um leið og þú vistar.</div>' +
           '</div>' +
-          '<button class="su-x" type="button" style="color:#fff!important">Loka</button>' +
+          '<button class="su-x" type="button">Loka</button>' +
         '</div>' +
         '<div class="su-main">' +
           '<div class="su-tabs">' +
