@@ -323,6 +323,7 @@ const HL_SULUR = {
   badir_skjol: 'Bæði skjöl', skjal_yfirfarin: 'Skjöl yfirfarin',
   teikningar_haedir: 'Teikningar m/ hæðum',
   byggingarupplysingar: 'Byggingarupplýsingar', bunadargreining: 'Búnaðargreining',
+  bunadur_merktur: 'Búnaður merktur á teikningu', husmynd: 'Mynd af fasteigninni', heimilisfang_passar: 'Heimilisfang = skýrsla',
   osamraemislaus: 'Ósamræmislaust', samskipti: 'Samskipti',
   gatt: 'Í þjónustugátt', samningur: 'Virkur samningur',
 };

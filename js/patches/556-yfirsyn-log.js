@@ -542,7 +542,8 @@
     ['Netfang', 'netfang', 't'], ['Sími', 'simi', 't'], ['Landnúmer tengt', 'landnr_tengt', 't'],
     ['Tæki skráð', 'taeki', 's'], ['Skýrsla til', 'skyrsla', 's'], ['Par klárað', 'par', 's'], ['Reikningur ársins', 'reikningur', 's'], ['Skýrsla=Reikn=Tæki', 'srt', 's'],
     ['Skjöl tengd', 'skjal_tengt', 'd'], ['Hlekkur í lagi', 'skjal_link_ok', 'd'], ['Reikningsskjal', 'reikningdoc', 'd'], ['Skýrsluskjal', 'skyrsludoc', 'd'], ['Bæði skjöl', 'badir_skjol', 'd'], ['Skjöl yfirfarin', 'skjal_yfirfarin', 'd'],
-    ['Teikningar m/ hæðum', 'teikningar_haedir', 'f'], ['Byggingarupplýsingar', 'byggingarupplysingar', 'f'], ['Búnaðargreining', 'bunadargreining', 'f'],
+    ['Teikningar m/ hæðum', 'teikningar_haedir', 'f'], ['Byggingarupplýsingar', 'byggingarupplysingar', 'f'], ['Búnaðargreining', 'bunadargreining', 'f'], ['Búnaður merktur á teikningu', 'bunadur_merktur', 'f'],
+    ['Mynd af fasteigninni', 'husmynd', 'f'], ['Heimilisfang = skýrsla', 'heimilisfang_passar', 'f'],
     ['Osamræmislaust', 'osamraemislaus', 'a'], ['Samskipti', 'samskipti', 'a'], ['Í þjónustugátt', 'gatt', 'a'], ['Virkur samningur', 'samningur', 'a'],
   ];
   const HL_SK = ['yr-s-rd', 'yr-s-am', 'yr-s-b2', 'yr-s-gy', 'yr-s-gr'], HL_LED = ['rd', 'am', 'bl', 'gy', 'gr'];
@@ -554,14 +555,16 @@
     const row = (a) => {
       const val = H[a[1]] || 0, pct = d ? Math.round(val / d * 100) : 0;
       const opid = S.hl && S.hl.atriði === a[1];
-      return '<tr class="yr-tbl-click' + (opid ? ' yr-tbl-on' : '') + '" data-t5="yr-hl" data-hl="' + esc(a[1]) + '" title="' + esc(a[0] + ': ' + tala(val) + ' af ' + tala(d) + ' (' + pct + '%) — smelltu til að sjá hverjir vantar') + '">' +
+      return '<tr class="yr-tbl-click' + (opid ? ' yr-tbl-on' : '') + '" data-t5="yr-hl" data-hl="' + esc(a[1]) + '" title="' + esc(a[0] + ': ' + tala(val) + ' af ' + tala(d) + ' (' + pct + '%), ' + tala(Math.max(0, d - val)) + ' eftir — smelltu til að sjá hverjir vantar') + '">' +
         '<td class="yr-tb-n">' + esc(a[0]) + '</td>' +
+        '<td class="yr-tb-v">' + tala(val) + '</td><td class="yr-tb-ef' + (d > val ? '' : ' yr-tb-ef0') + '">' + tala(Math.max(0, d - val)) + '</td>' +
         '<td class="yr-tb-b"><span class="yr-bar' + (d && val >= d ? ' yr-bar-gr' : '') + '"><i style="width:' + pct + '%"></i></span></td>' +
         '<td class="yr-tb-p">' + pct + '%</td></tr>';
     };
     const mid = Math.ceil(HL_ATR.length / 2);
-    const c1 = '<table class="yr-tbl yr-tbl-hl"><tbody>' + HL_ATR.slice(0, mid).map(row).join('') + '</tbody></table>';
-    const c2 = '<table class="yr-tbl yr-tbl-hl"><tbody>' + HL_ATR.slice(mid).map(row).join('') + '</tbody></table>';
+    const haus = '<thead><tr><th>Atriði</th><th class="yr-tb-r">Komin</th><th class="yr-tb-r">Eftir</th><th></th><th class="yr-tb-r">%</th></tr></thead>';   // Agnar 27.12.2026: „sýna … hve mörg komin og hve mörg eftir"
+    const c1 = '<table class="yr-tbl yr-tbl-hl">' + haus + '<tbody>' + HL_ATR.slice(0, mid).map(row).join('') + '</tbody></table>';
+    const c2 = '<table class="yr-tbl yr-tbl-hl">' + haus + '<tbody>' + HL_ATR.slice(mid).map(row).join('') + '</tbody></table>';
     return kort('Heilleiki kúnnaskrár', (avg == null ? '—' : Math.round(avg * 100) + '% · ') + tala(d) + ' í þjónustu',
       '<div class="yr-ktbl-hl2">' + c1 + c2 + '</div>',
       led(litP(avg)) + 'smelltu á línu til að sjá fyrirtækin sem vantar', { ic: 'folk' });
@@ -911,6 +914,7 @@
       '.yr-tb-n .yr-led{width:6px;height:6px;display:inline-block;vertical-align:middle;margin-right:5px}',
       '.yr-tb-b{width:52px;min-width:42px}.yr-tb-b .yr-bar{display:block;width:100%}.yr-tb-b .yr-bar,.yr-tb-cell .yr-bar{height:5px}',
       '.yr-tbl-hl .yr-tb-b{width:38px;min-width:34px}',
+      '.yr-tbl td.yr-tb-ef{text-align:right;width:1%;white-space:nowrap;color:#ffb066;font-weight:600;font-variant-numeric:tabular-nums}.yr-tbl td.yr-tb-ef0{color:#4ade80}',
       '.yr-tbl-ar td:not(.yr-tb-y){width:33%}.yr-tbl-ar tr.yr-tb-old{opacity:.68}',
       '.yr-tb-v{color:#dbe6f6;font-variant-numeric:tabular-nums}.yr-tb-v small{color:#9db2d4 !important}',
       '.yr-tb-e b{color:#fff;font-weight:600;font-variant-numeric:tabular-nums}.yr-tb-e small{color:#4ade80 !important;font-weight:600}.yr-tb-e small.yr-tb-st{color:#9db2d4 !important;font-weight:500}.yr-tb-e .yr-lb{height:20px;padding:0 6px;font-size:10px}',

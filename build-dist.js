@@ -29,6 +29,7 @@ const SKIP_FILES = new Set([
   'package.json', 'package-lock.json', 'deploy.js', 'build-dist.js', 'verify.js',
   '.mcp.json',                             // MCP-uppsetning fyrir Claude Code — innri stilling
   'backup-supabase.mjs', 'netlify.toml',
+  'skills-lock.json', 'samraeming-uttektir-fyrirtaekjaskra.xlsx',  // vinnuskjöl — engin síða vísar á þau (27.12.2026)
 ]);
 
 function publishable(name) {

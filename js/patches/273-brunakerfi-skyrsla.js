@@ -412,12 +412,20 @@
   function ensureOverlay() {
     let ov = document.getElementById('_bks-overlay'); if (ov) return ov;
     ov = document.createElement('div'); ov.id = '_bks-overlay';
+    // Klasinn fylgir yfirlaginu sjálfu (style/class/hidden): 276, 386 og 408 loka því eða fella það inn í prófílinn án closeOverlay().
+    // Innfelld skýrsla felur EKKI valmyndina, hún hylur þá ekki skjáinn.
+    new MutationObserver(() => {
+      const a = ov.style.display === 'block' && !ov.hidden && ov.parentNode === document.body;
+      if (document.body.classList.contains('bks-opin') !== a) document.body.classList.toggle('bks-opin', a);
+    }).observe(ov, { attributes: true, attributeFilter: ['style', 'class', 'hidden'] });
     ov.innerHTML = '<style>' +
       '#_bks-overlay{position:fixed;inset:0;z-index:9500;background:#e8eaee;overflow-y:auto;display:none;font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;-webkit-overflow-scrolling:touch;color:#16181c}' +
       '#_bks-overlay *{box-sizing:border-box}' +
       '#_bks-overlay ._bks-top{position:sticky;top:0;z-index:30;background:linear-gradient(180deg,#101216,#191c22);border-bottom:1px solid #2a2e36;color:#fff;display:flex;align-items:center;gap:12px;padding:10px 18px;flex-wrap:wrap}' +
       '#_bks-overlay ._bks-logo{background:#fff;border-radius:8px;padding:3px 10px;display:flex;align-items:center}' +
       '#_bks-overlay ._bks-logo img{height:30px;display:block}' +
+      // 27.12.2026 (Agnar, skjáskot): valmyndarhnappurinn lá yfir lógóinu og „← Til baka" í síma meðan skýrslan er opin
+      'body.bks-opin :is(#_mnav_btn,#_mobnav_btn,#_slokk_hamb){visibility:hidden!important}' +
       '#_bks-overlay ._bks-ttl{font-size:14.5px;font-weight:700;line-height:1.2}' +
       '#_bks-overlay ._bks-sub{font-size:11px;color:#8b93a1}' +
       '#_bks-overlay ._bks-tbtns{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center}' +

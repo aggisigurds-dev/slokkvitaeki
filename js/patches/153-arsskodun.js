@@ -2975,6 +2975,12 @@
     const filteredDone = filteredAars
       .filter(c => isDoneYear(c, curYear))
       .reduce((s, c) => s + virdiOf(c), 0);
+    // 27.12.2026 (Agnar, skjáskot með hring um töluna): „Þar af búið" er raunreiknað + áætlun þeirra staða sem eru búnir en
+    // bera engan úttektarreikning. Skiptingin stendur nú undir tölunni svo hún stangist ekki á við „raunreiknað" í textanum.
+    const filteredDoneRaun = filteredAars
+      .filter(c => isDoneYear(c, curYear) && erRaun(c))
+      .reduce((s, c) => s + virdiOf(c), 0);
+    const filteredDoneAaetl = Math.max(0, filteredDone - filteredDoneRaun);
     const filteredRemain = Math.max(0, filteredTotal - filteredDone);
     const filteredRaunN = filteredAars.filter(erRaun).length;
     const filteredStolpiL = filteredAars.filter(c => c._raunHeim === 'stolpi' && ((c._ars || {})._docYears || []).map(Number).includes(curYear));
@@ -3250,6 +3256,8 @@
               <div style="font-size:10.5px;font-weight:700;color:#166534;text-transform:uppercase;letter-spacing:.05em">Þar af búið</div>
               <div style="font-size:18px;font-weight:800;color:#15803d;font-variant-numeric:tabular-nums">${fmtKr(filteredDone)}</div>
               <div style="font-size:10.5px;color:#16a34a">${filteredDonePct}%</div>
+              <div style="font-size:10.5px;color:var(--ink3);font-variant-numeric:tabular-nums">${fmtKr(filteredDoneRaun)} raunreiknað</div>
+              ${filteredDoneAaetl > 0 ? `<div style="font-size:10.5px;color:var(--ink3);font-variant-numeric:tabular-nums">+ ${fmtKr(filteredDoneAaetl)} áætlað (enginn reikningur)</div>` : ''}
             </div>` : ''}
             ${filteredRemain > 0 ? `
             <div style="text-align:right">
@@ -5031,6 +5039,7 @@ V2+'._arsm-yr i{flex:1;height:17px;border-radius:3px;background:var(--ars-yr-emp
                   <td class="_ars-namecell">
                     <span class="_co">${esc(c.nafn || '—')}</span>
                     ${c.kennitala ? `<span class="_kt">${esc(fmtKt(c.kennitala))}</span>` : ''}
+                    ${window.EignaPerur ? EignaPerur.html(c.id) : ''}
                     ${window.ThjSamningur ? ThjSamningur.takki(c.id, 'slk') : ''}
                     ${ars._aths && ars._aths.athugasemdir ? `<button type="button" class="_ars-aths-merki" data-co-id="${c.id}" title="Athugasemd úr skýrslu ${ars._aths.ar || ''}: ${esc(ars._aths.athugasemdir)}" aria-label="Sýna athugasemd úr skýrslu" style="background:none;border:none;cursor:pointer;min-width:28px;min-height:28px;padding:0;font-size:14px;line-height:1;vertical-align:middle">📝</button>` : ''}
                     ${((window.NyttBadge && NyttBadge.is(c.id) && !isDoneYear(c, new Date().getFullYear())) || (window.RekstrarfelagBadge && (c.customer_base_id != null || c.kennitala) && RekstrarfelagBadge.html(c.kennitala, c.customer_base_id)) || rodSleppt || rodExSvc) ? `<span style="display:flex;gap:4px;flex-wrap:wrap;margin-top:2px;align-items:center">${(window.NyttBadge && NyttBadge.is(c.id) && !isDoneYear(c, new Date().getFullYear())) ? NyttBadge.badgeHtml() : ''}${(window.RekstrarfelagBadge && (c.customer_base_id != null || c.kennitala)) ? RekstrarfelagBadge.html(c.kennitala, c.customer_base_id) : ''}${rodSleppt ? ((ars.ekki_sleppt
