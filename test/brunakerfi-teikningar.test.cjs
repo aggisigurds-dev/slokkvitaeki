@@ -25,3 +25,8 @@ test('samsettar hæðir: form á hverja tegund, stöku blöðin áfram, eldri li
   const teg = [...kodi.matchAll(/\['(\w+)', '[^']+', '(#\w{6})', '(\w)'\]/g)]; assert.equal(teg.length, 7); assert.equal(new Set(teg.map(t => t[2])).size, 7);
   teg.forEach(t => assert.match(kodi, new RegExp('[{ ]' + t[3] + ": '<"))); assert.match(kodi, /L\.haedir && L\.haedir\.length \? 'h0' : 0/); assert.match(kodi, /L\.haedir \|\| \[\]/);
 });
+test('hökin: sér tafla, skýrslan ósnert, lota lifir af áramót', () => {
+  assert.match(kodi, /TAFLA = 'brunakerfi_teikn_hak'/); assert.doesNotMatch(kodi, /from\('brunakerfi_skyrslur'\)/); assert.doesNotMatch(kodi, /\.delete\(\)/);
+  const lota = new Function(kodi.match(/function lota\(.*/)[0] + ';return lota')(), d = x => Date.parse(x + 'T12:00:00Z');
+  assert.equal(lota([], d('2026-12-27')), 2026); assert.equal(lota([{ skodad_kl: '2026-12-27T12:00:00Z' }], d('2027-01-05')), 2026); assert.equal(lota([{ skodad_kl: '2026-12-27T12:00:00Z' }], d('2027-11-01')), 2027);
+});
