@@ -1730,6 +1730,7 @@ html.app-krom-zoomed #view-bilstjori .bt .topbar__title ._bs-app{display:none}
           '<div class="_bs-eign-acts">' +
             (!_myndUrl && _jaUrl ? '<a class="_bs-eign-btn" href="' + esc(_jaUrl) + '" target="_blank" rel="noopener">🗺 Já-kort</a>' : '') +
             (_hasTeikn ? '<button type="button" class="_bs-eign-btn" id="_bs-teikn-btn">📐 Teikningar</button>' : '') +
+            (window.BrunakerfiTeikn ? BrunakerfiTeikn.takki(coId, '_bs-eign-btn') : '') +
           '</div>'
         ) : '') +
       '</div>'
@@ -2358,6 +2359,7 @@ html.app-krom-zoomed #view-bilstjori .bt .topbar__title ._bs-app{display:none}
     window.addEventListener('popstate', () => {
       if (!document.body.classList.contains('bs-active')) return;   // ekki í Bílstjóra
       // 24.12.2026: teikningin liggur OFAN á spjaldinu. Bakk lokaði spjaldinu undir henni og teikningin stóð eftir. Eitt skref í einu: valmynd → 3D → gluggi.
+      if (document.getElementById('bk593')) { try { window.BrunakerfiTeikn.loka(); } catch (_) {} armBack(); return; }   // skynjarar á teikningu (593) liggja efst
       const tg = document.getElementById('modal-floorplan');
       if (tg && tg.classList.contains('open')) {
         const vm = document.getElementById('fp-valmynd'), hb = document.getElementById('hb557'), d3 = document.getElementById('fp-3d');

@@ -1,0 +1,23 @@
+'use strict';
+const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), vm = require('node:vm'), path = require('node:path');
+const les = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), kodi = les('js/patches/593-brunakerfi-teikningar.js');
+function heimur(svar) {
+  const kollud = [], takkar = [{ hidden: true }], el = () => ({ style: {}, set textContent(v) {}, appendChild() {} });
+  const w = { console, Promise, Map, setTimeout: () => 0, fetch: u => { kollud.push(u); return svar(); }, history: {}, MutationObserver: function () { this.observe = () => {}; },
+    document: { getElementById: () => null, createElement: el, head: el(), body: el(), addEventListener() {}, querySelectorAll: () => takkar }, addEventListener() {}, removeEventListener() {} };
+  w.window = w; vm.createContext(w); vm.runInContext(kodi, w); return { w, kollud, takkar };
+}
+const J = o => Promise.resolve({ ok: true, json: () => Promise.resolve(o) });
+test('takkinn er falinn þar til blöð finnast og listinn er sóttur einu sinni', async () => {
+  const { w, kollud, takkar } = heimur(() => J({ blod: [{ haed: '1. hæð', mynd: '01.webp' }] }));
+  assert.match(w.BrunakerfiTeikn.takki(193, 'x'), / hidden>/); await w.BrunakerfiTeikn.listi(193);
+  assert.equal(takkar[0].hidden, false); assert.doesNotMatch(w.BrunakerfiTeikn.takki(193, 'x'), / hidden>/); assert.equal(kollud.length, 1);
+});
+test('enginn listi á staðnum: takkinn sést ekki og ekkert opnast', async () => {
+  const { w, takkar } = heimur(() => Promise.resolve({ ok: false })); assert.equal(await w.BrunakerfiTeikn.opna(5), false); assert.equal(takkar[0].hidden, true);
+});
+test('sambandsleysi er ekki geymt sem „ekkert til“', async () => {
+  let n = 0; const { w } = heimur(() => (n++ ? J({ blod: [{}] }) : Promise.reject(new Error('net')))); assert.equal(await w.BrunakerfiTeikn.listi(193), null); assert.ok(await w.BrunakerfiTeikn.listi(193));
+});
+test('skoðarinn skrifar ekkert og kallar ekki í teikningavélina', () => { assert.doesNotMatch(kodi, /method:\s*'(POST|PUT|PATCH|DELETE)'|TeiknVistun|TeiknVinnumynd|Teikn3D/); });
+test('takkinn er tengdur á þremur stöðum', () => { assert.match(les('js/patches/273-brunakerfi-skyrsla.js'), /BrunakerfiTeikn\.takki\(S\.co\.id/); assert.match(les('js/patches/219-bilstjori.js'), /BrunakerfiTeikn\.takki\(coId/); assert.match(les('index.html'), /593-brunakerfi-teikningar\.js\?v=/); });

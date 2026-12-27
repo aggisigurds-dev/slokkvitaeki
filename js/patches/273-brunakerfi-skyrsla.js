@@ -586,6 +586,7 @@
         '<button type="button" class="_bks-hb" data-act="close">← Til baka</button>' +
         '<button type="button" class="_bks-hb _on" data-act="work">Vinnusvæði</button>' +
         '<button type="button" class="_bks-hb" data-act="report">Skýrsla</button>' +
+        (window.BrunakerfiTeikn && S && S.co ? BrunakerfiTeikn.takki(S.co.id, '_bks-hb') : '') +   // 593: hæðirnar með skynjurunum
         '<button type="button" class="_bks-hb" data-act="save">💾 Vista drög</button>' +
         '<button type="button" class="_bks-hb _grn" data-act="print">🖨 Prenta / Vista PDF</button>' +
         '<button type="button" class="_bks-hb _grn" data-act="final">✅ Ljúka &amp; vista PDF</button>' +
