@@ -234,7 +234,7 @@
         const a = b.dataset.syn, T = TB(), opid3d = !!document.getElementById('fp-3d');
         if (a === '3d') { if (!opid3d && T && T.opna3d) T.opna3d({ haedId: V.haedId }); return; }
         V.val = a === '2d' ? '2d' : null;
-        if (a === 'mynd') { delete V.villa[V.haedId + '|' + V.lykill]; const h0 = virkHaed(), vm0 = vmFyrir(h0); if (vm0) delete V.brotin[vmLykill(vm0)]; if (h0) delete V.sjalfReynt[h0.id + '|' + V.lykill]; }
+        if (a === 'mynd') { delete V.villa[V.haedId + '|' + V.lykill]; const h0 = virkHaed(), vm0 = vmFyrir(h0); if (vm0) delete V.brotin[vmLykill(vm0)]; if (h0) { delete V.sjalfReynt[h0.id + '|' + V.lykill]; V.bedid = h0.id + '|' + V.lykill; } }
         if (opid3d && T && T.loka3d) T.loka3d();
         stilla(V.modal, true);
       });
@@ -702,6 +702,7 @@
       const T = TB(), F = FP(); if (!T || !T.haedir || !F || !F.companyId) return;
       const cid = F.companyId;
       if (T.rodKomin && T.rodKomin() !== cid) { bakgrunnsForsmidRadi(); return; }       // bíða eftir röð þjónsins
+      if (!kyrrt()) return;                                                              // verið að vinna í glugganum — tikk ræsir aftur
       if (_bakVirkt || V.festir || Object.keys(V.smidar).length) return;                 // eitthvað að byggjast — tikk ræsir aftur
       const hs = T.haedir() || [], virkId = (virkHaed() || {}).id;
       const h = hs.find(x => x && x.id && x.id !== virkId && tilbuin(x) && !vmFyrir(x) &&
@@ -783,7 +784,20 @@
     return true;
   }
   const SMIDA_TXT = 'Smíða vinnumynd hæðarinnar úr veggjunum — aðeins í þetta eina skipti, svo opnast hún strax.';
+  /* ── SMÍÐIN BÍÐUR ÞAR TIL ENGINN ER AÐ VINNA (Agnar 27.12.2026, Center Hótel Plaza: „gríðalega lengi að opnast hver hæð") ──
+   * Mælt sama dag: ein vinnumynd tekur 34 s og glugginn er frosinn í 31 þeirra, líka í „bakgrunns"-forsmíðinni; á meðan sást
+   * aðeins „Smíða vinnumynd…" en ekki teikningin. Nú sést 2D-teikningin strax á hæð sem á enga mynd og smíðin (virk hæð og hinar)
+   * byrjar aðeins þegar hvorki hefur verið hreyfð mús, snert né slegið á lykil í KYRRT ms. Aldrei í síma. „Vinnumynd"-takkinn
+   * biður um hana strax (V.bedid). forsmidaAllar() er óbreytt: hún er kölluð viljandi. */
+  const KYRRT = 90000;
+  let _hreyft = 0;
+  ['pointerdown', 'pointermove', 'wheel', 'keydown', 'touchstart'].forEach(t => window.addEventListener(t, () => { _hreyft = performance.now(); }, { capture: true, passive: true }));
+  function kyrrt() {
+    const m = modalOpid();
+    return !!m && !m.classList.contains('fp-simi') && performance.now() - Math.max(_hreyft, V.opnad || 0) > KYRRT;
+  }
   function tryggjaMynd(h) {
+    V.bida = false;
     const vm = vmFyrir(h);
     if (vm) {
       const key = vmLykill(vm);
@@ -808,11 +822,13 @@
       if (!tilbuin(h)) { V.villa[h.id + '|' + V.lykill] = 'vistaða myndin fannst ekki'; return null; }
     }
     V.urelt = false;
-    if (V.smidar[h.id]) { V.stadaTexti = SMIDA_TXT; return null; }
+    const bedid = V.bedid === h.id + '|' + V.lykill;
+    if (V.smidar[h.id]) { V.stadaTexti = SMIDA_TXT; V.bida = !bedid; return null; }
     if (!tilbuin(h) || V.sjalfReynt[h.id + '|' + V.lykill]) return null;
     // Engin mynd: smíða og festa — en ekki fyrr en röð þjónsins er komin (önnur vél gæti átt hana), mest 6 s bið.
     const T = TB(), cid = FP().companyId;
     if (T.rodKomin && T.rodKomin() !== cid && performance.now() - V.opnad < 6000) { V.stadaTexti = 'Sæki teikninguna…'; return null; }
+    if (!bedid) { V.bida = true; if (!kyrrt() || V.festir || Object.keys(V.smidar).length) return null; }   // 2D sést á meðan
     V.stadaTexti = SMIDA_TXT;
     smida(h);
     return null;
@@ -841,7 +857,7 @@
     const main = m.querySelector('#fp-main'); if (!main) return;
     if (V.modal !== m) {
       // nýr gluggi: sýnin sjálfgefin aftur (valið er ekki vistað), og myndavalið hreint
-      V.modal = m; V.val = null; V.hRef = null; V.sig = null; V.haedId = null; V.s = 1; V.x = 0; V.y = 0; V.p = null; V.fingur.clear();
+      V.modal = m; V.val = null; V.bedid = ''; V.bida = false; V.hRef = null; V.sig = null; V.haedId = null; V.s = 1; V.x = 0; V.y = 0; V.p = null; V.fingur.clear();
       V.villa = {}; V.brotin = {}; V.sjalfReynt = {}; V.teiknad = ''; V.opnad = performance.now(); V.synt = 0; V.hint = 0; V.gamur = null; V.synval = null; V.gr = null; V.grCid = null;
     }
     tryggjaDom(main);
@@ -858,8 +874,9 @@
     }
     // sýnd á mynd: hæð sem á fasta mynd (líka handfesta á skönnun), eða tilbúin hæð sem fær hana sjálfkrafa
     V.tilbuin = !!h && (tilbuin(h) || !!vmFyrir(h));
-    const ham = hamur(), opid3d = !!document.getElementById('fp-3d');
-    V.mynd = ham === 'mynd' ? tryggjaMynd(h) : null;
+    const ham0 = hamur(), opid3d = !!document.getElementById('fp-3d');
+    V.mynd = ham0 === 'mynd' ? tryggjaMynd(h) : null;
+    const ham = ham0 === 'mynd' && !V.mynd && V.bida ? '2d' : ham0;   // engin mynd til enn: teikningin sjálf, ekki tómur gluggi
     const synilegur = ham === 'mynd';
     if (V.synilegur !== synilegur || strax) {
       V.synilegur = synilegur; V.teiknad = '';
@@ -979,7 +996,7 @@
     },
     // prófanir: staðan eins og hún er
     stada: () => ({
-      ham: V.modal ? hamur() : null, opid3d: !!document.getElementById('fp-3d'), haedId: V.haedId, lykill: V.lykill, tilbuin: V.tilbuin,
+      ham: V.modal ? (V.bida && !V.mynd ? '2d' : hamur()) : null, opid3d: !!document.getElementById('fp-3d'), haedId: V.haedId, lykill: V.lykill, tilbuin: V.tilbuin,
       mynd: !!V.mynd, synd: synd(), urelt: !!(V.mynd && V.urelt), villa: V.villa[V.haedId + '|' + V.lykill] || null, smidar: !!V.smidar[V.haedId], opnad: V.opnad, synt: V.synt, smidadMs: V.smidadMs, tima: V.tima || null,
       vm: V.mynd ? V.mynd.vm : null, skjar: V.mynd && V.gamur ? (() => { const r = V.gamur.getBoundingClientRect(), gr = grunnur(), zk = r.width / V.gamur.offsetWidth; return { left: r.left, top: r.top, zk, bs: gr.bs, ox: gr.ox, oy: gr.oy, s: V.s, x: V.x, y: V.y }; })() : null
     })
