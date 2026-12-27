@@ -66,6 +66,7 @@
   function computeSrc(coId, repDocs){
     var rec=getSource(coId); if(rec&&rec.name) return Object.assign({_basis:true}, rec);
     var atts=((window.CompanyAttachments&&CompanyAttachments.list(coId))||[]).filter(function(a){
+      if(a.kerfi) return false; // 27.12.2026: fylgimyndir og skjöl þjónustu (590) eru aldrei úttektarskýrsla þótt heitið nefni skoðun
       var k=a.kind||''; return k==='skyrsla' || /sko(ð|d)un|(ú|u)ttekt|sk(ý|y)rsl/i.test(a.name||'');
     });
     if(atts.length){ atts.sort(function(x,y){return (Date.parse(y.uploaded_at||0)||0)-(Date.parse(x.uploaded_at||0)||0);}); var a=atts[0]; return {name:a.name, att_id:a.id, year:a.year}; }
