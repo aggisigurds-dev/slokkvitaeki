@@ -14,11 +14,13 @@ function raesa(radir) {
     limit() { return Promise.resolve({ data: radir, error: null }); } };
   let kafli = null;
   const w = { DB: { sb: { from: () => q } }, SettingsUI: { registerSection(k) { kafli = k; return true; } } };
-  const ctx = { window: w, DB: w.DB, SettingsUI: w.SettingsUI, console: { log() {}, warn() {} },
-    document: { getElementById: () => null, querySelector: () => null, addEventListener() {} },
+  const spurt = []; let smellur = null;
+  const ctx = { window: w, DB: w.DB, SettingsUI: w.SettingsUI, console: { log() {}, warn() {} }, confirm(t) { spurt.push(t); return false; },
+    document: { getElementById: () => null, querySelector: () => null, addEventListener(t, f) { if (t === 'click') smellur = f; } },
     setTimeout() {}, setInterval() {}, clearInterval() {}, clearTimeout() {}, MutationObserver: class { observe() {} } };
   vm.runInNewContext(KODI, ctx);
-  return { saga: w.Stillingasaga, kafli: () => kafli, kall };
+  const smella = async (id, key) => { await smellur({ target: { closest: (v) => (v === '._ss-back' ? { dataset: { id, key } } : null) } }); return spurt.pop(); };
+  return { saga: w.Stillingasaga, kafli: () => kafli, kall, smella };
 }
 const html = async (r) => { const body = { innerHTML: '' }; await r.kafli().render(body); return body.innerHTML; };
 
@@ -47,6 +49,15 @@ test('margar færslur: aðeins þær fyrstu taldar upp með nafni', async () => 
     undirlyklar: { arsskodun_customers: { gamalt, fjarlaegja: [] } } } }]));
   assert.match(h, /30 færslur breyttust/);
   assert.ok(!/f12/.test(h), 'langur listi á ekki að flæða út');
+});
+
+test('„Taka til baka" segir hvað fer til baka: aðeins færslurnar í línunni, eða allur lykillinn í eldra sniði', async () => {
+  const r = raesa([{ id: 9, changed_at: '2026-12-27T10:00:00Z', old_row: { audit_form: 'breyttir_lyklar', settings: { sala: 'x' },
+    undirlyklar: { company_attachments: { gamalt: { 238: 1 }, fjarlaegja: ['239'] } } } }]);
+  await html(r);
+  const undir = await r.smella('9', 'company_attachments'), allt = await r.smella('9', 'sala');
+  assert.match(undir, /2 færslur/); assert.match(undir, /238, 239/); assert.match(undir, /aðrar færslur haldast/i);
+  assert.match(allt, /Setja „.+" aftur eins og hann var/); assert.ok(!/færsl/.test(allt));
 });
 
 test('gamla sniðið er óbreytt', async () => {

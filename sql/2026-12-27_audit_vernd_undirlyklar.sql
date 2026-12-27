@@ -23,7 +23,7 @@
 --
 -- AFTURKÖLLUN
 --   Guard: keyra create-skipunina úr sql/2026-08-05_audit_vernd_diff.sql (með 'fjarlaegja', sjá _thjoppun.sql).
---   audit_settings_endurgera á EKKI að afturkalla: raðir í nýja sniðinu þurfa hana.
+--   audit_settings_endurgera og app_settings_endurheimta á EKKI að afturkalla: raðir í nýja sniðinu þurfa þær.
 -- ============================================================================
 
 create or replace function public.audit_settings_endurgera(p_id bigint)
@@ -120,3 +120,43 @@ begin
   if TG_OP = 'DELETE' then return OLD; else return NEW; end if;
 end
 $function$;
+
+-- „Taka til baka" á Sögu stillinga. Áður fór ALLUR lykillinn aftur í gamla stöðu; í nýja sniðinu fara aðeins þær
+-- færslur sem línan nefnir, svo viðhengi annarra félaga spólast ekki aftur með.
+create or replace function public.app_settings_endurheimta(p_id bigint, p_key text)
+returns jsonb
+language plpgsql
+security definer
+as $function$
+declare
+  gamalt jsonb;
+  fannst boolean;
+  u jsonb;
+  rm text[];
+begin
+  select old_row->'undirlyklar'->p_key into u from audit_vernd where id = p_id and table_name = 'app_settings';
+  if u is not null then
+    select coalesce(array_agg(v), '{}'::text[]) into rm
+      from jsonb_array_elements_text(coalesce(u->'fjarlaegja', '[]'::jsonb)) v;
+    update app_settings
+       set settings = jsonb_set(coalesce(settings, '{}'::jsonb), array[p_key],
+             ((case when jsonb_typeof(settings->p_key) = 'object' then settings->p_key else '{}'::jsonb end) - rm)
+               || coalesce(u->'gamalt', '{}'::jsonb), true),
+           updated_at = now()
+     where id = 1;
+    return jsonb_build_object('ok', true, 'lykill', p_key, 'var_til', true,
+      'faerslur', cardinality(rm) + (select count(*) from jsonb_object_keys(coalesce(u->'gamalt', '{}'::jsonb))));
+  end if;
+
+  gamalt := public.audit_settings_endurgera(p_id);
+  fannst := (gamalt ? p_key);
+  if fannst then
+    update app_settings set settings = jsonb_set(coalesce(settings,'{}'::jsonb), array[p_key], gamalt->p_key, true),
+                            updated_at = now() where id = 1;
+  else
+    -- Lykillinn var EKKI til á þeim tíma → endurheimt = fjarlægja hann.
+    update app_settings set settings = coalesce(settings,'{}'::jsonb) - p_key,
+                            updated_at = now() where id = 1;
+  end if;
+  return jsonb_build_object('ok', true, 'lykill', p_key, 'var_til', fannst);
+end $function$;

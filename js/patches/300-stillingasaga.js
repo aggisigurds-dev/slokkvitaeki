@@ -47,12 +47,12 @@
     return s.length > 40 ? '„' + s.slice(0, 39) + '…"' : '„' + s + '"';
   }
   // Snið frá 27.12.2026: { gamalt: {færsla: gamla gildið}, fjarlaegja: [færslur sem voru ekki til áður] }
+  const faerslur = (u) => Object.keys((u && u.gamalt) || {}).concat((u && u.fjarlaegja) || []);
+  const telja = (l) => l.slice(0, 3).join(', ') + (l.length > 3 ? ' …' : '');
   function lysingUndir(u) {
-    const nyjar = (u && u.fjarlaegja) || [];
-    const allar = Object.keys((u && u.gamalt) || {}).concat(nyjar);
-    const n = allar.length;
+    const nyjar = (u && u.fjarlaegja) || [], allar = faerslur(u), n = allar.length;
     return n + (n === 1 ? ' færsla breyttist' : ' færslur breyttust') + (nyjar.length ? ', þar af ' + nyjar.length + (nyjar.length === 1 ? ' ný' : ' nýjar') : '') +
-      ' (' + allar.slice(0, 3).join(', ') + (n > 3 ? ' …' : '') + ')';
+      ' (' + telja(allar) + ')';
   }
   function dags(ts) {
     try {
@@ -81,7 +81,7 @@
         id: x.id, tími: x.changed_at,
         heilt: !form,                       // gamalt heilt afrit (fyrir 5. ágú 2026)
         lyklar: Object.keys(st).map(k => ({ k, lysing: 'áður: ' + lysing(st[k]) }))
-          .concat(Object.keys(undir).map(k => ({ k, lysing: lysingUndir(undir[k]) })))
+          .concat(Object.keys(undir).map(k => ({ k, lysing: lysingUndir(undir[k]), faerslur: faerslur(undir[k]) })))
       };
     });
   }
@@ -184,8 +184,12 @@
       const back = e.target.closest('._ss-back');
       if (back) {
         const id = +back.dataset.id, key = back.dataset.key;
-        if (!confirm('Setja „' + lykilNafn(key) + '" aftur eins og hann var ' + dags(
-              (_raðir.find(x => x.id === id) || {}).tími) + '?\n\nÞessi aðgerð er sjálf skráð og má taka til baka.')) return;
+        const rod = _raðir.find(x => x.id === id) || {}, f = ((rod.lyklar || []).find(l => l.k === key && l.faerslur) || {}).faerslur;
+        // Nýja sniðið: aðeins færslurnar í línunni fara til baka (app_settings_endurheimta), ekki allur lykillinn.
+        const hvad = f
+          ? 'Setja ' + f.length + (f.length === 1 ? ' færslu' : ' færslur') + ' í „' + lykilNafn(key) + '" (' + telja(f) + ') aftur eins og ' + (f.length === 1 ? 'hún var ' : 'þær voru ') + dags(rod.tími) + '? Aðrar færslur haldast óbreyttar.'
+          : 'Setja „' + lykilNafn(key) + '" aftur eins og hann var ' + dags(rod.tími) + '?';
+        if (!confirm(hvad + '\n\nÞessi aðgerð er sjálf skráð og má taka til baka.')) return;
         back.disabled = true; back.textContent = 'Bíð…';
         try {
           const sb = SB();
