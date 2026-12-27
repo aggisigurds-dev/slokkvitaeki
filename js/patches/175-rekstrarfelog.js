@@ -1829,7 +1829,7 @@
           '<button id="_rf_m_all" class="rf-btn _rf_modebtn" type="button">📋 Allar byggingar</button>'+
           '<span style="margin-left:auto;display:inline-flex;gap:8px">'+
           '<button id="_rf_refresh" class="rf-btn" type="button" title="Sækja skýrslur og tæki upp á nýtt úr gagnagrunni">↻ Uppfæra</button>'+
-          '<a href="/rekstrarfelog-uttektir.xlsx" download class="rf-btn">📊 Aðgerðalisti</a>'+
+          '<button id="_rf_listi" class="rf-btn" type="button" title="Sækja allar byggingar í Excel — tekið beint úr kerfinu">📊 Aðgerðalisti</button>'+
           '<button id="_rf_add" class="rf-btn" type="button">+ Nýtt rekstrarfélag</button></span>'+
           '</div>';
     html+='<div id="_rf_list" class="rf-acclist"></div><div id="_rf_overview" style="display:none"></div></div>';
@@ -1868,6 +1868,13 @@
       var nb=viewEl()&&viewEl().querySelector('#_rf_refresh');
       if(nb){ nb.disabled=false; nb.textContent=old; }
     });
+    var liBtn=v.querySelector('#_rf_listi');
+    if(liBtn) liBtn.addEventListener('click', async function(){
+      if(liBtn.disabled) return; liBtn.disabled=true;
+      try{ await saekjaAdgerdalista(); }
+      catch(e){ console.warn('[175] aðgerðalisti:', e); if(window.Toast&&Toast.show) Toast.show('⚠ Listinn varð ekki til — reyndu ↻ Uppfæra og aftur'); }
+      liBtn.disabled=false;
+    });
     v.querySelector('#_rf_m_firms').addEventListener('click', function(){ _state.mode='firms'; applyMode(); });
     v.querySelector('#_rf_m_all').addEventListener('click', function(){ _state.mode='all'; applyMode(); });
     applyMode();
@@ -1890,6 +1897,39 @@
     var overdue=!!(next&&next<today&&hasData);
     var cls = !hasData?'none':(A.nu?'done':(A.fyrri?'need':'other'));
     return {co:co,units:units,att:att,lks:lks,akey:akey,ar:A.ar,hasRep:hasRep,next:next,overdue:overdue,cls:cls,hasData:hasData};
+  }
+  // 27.12.2026: „Aðgerðalisti" var Excel-skrá frá 02.06.2026 með kennitölum sem hver sem er gat sótt af vefnum. Nú býr takkinn
+  // listann til úr SÖMU gögnum og „Allar byggingar" (computeBldStatus), brýnast fyrst. Hrein föll svo prófið nái þeim.
+  function adgerdalistiRadir(all, AR4){
+    var CUR=AR4[AR4.length-1];
+    var STADA={done:'Úttekt '+CUR+' í lagi',need:'Vantar úttekt '+CUR,none:'Engin gögn',other:'Óljóst'};
+    function rod(x){ return x.s.cls==='need'?0:(x.s.overdue?1:(x.s.cls==='none'?2:(x.s.cls==='other'?3:4))); }
+    var haus=['Rekstrarfélag','Bygging','Kennitala','Staða','Skoðun liðin','Tæki'].concat(AR4,['Næsta skoðun']);
+    return [haus].concat(all.slice().sort(function(a,b){
+      return rod(a)-rod(b) || String(a.firm).localeCompare(String(b.firm),'is') || String(a.b.nafn||'').localeCompare(String(b.b.nafn||''),'is');
+    }).map(function(x){
+      return [x.firm,x.b.nafn||'',fmtKt(x.b.kt),STADA[x.s.cls]||'',x.s.overdue?'já':'',x.s.units>0?x.s.units:'']
+        .concat(AR4.map(function(y){ return (x.s.ar[y]||{}).done?'x':''; }),[x.s.next||'']);
+    }));
+  }
+  function adgerdalistiCsv(radir){
+    return '\ufeff'+radir.map(function(r){ return r.map(function(c){
+      var t=String(c==null?'':c); if(/^[=+@-]/.test(t)) t="'"+t;   // Excel má ekki lesa nafn sem formúlu
+      return '"'+t.replace(/"/g,'""')+'"';
+    }).join(';'); }).join('\r\n');
+  }
+  async function saekjaAdgerdalista(){
+    await ensureLiveRF();
+    var data=getData(), equip=await getEquipIndex(), attMap={}, linkMap={};
+    try{ if(window.AppSettings&&AppSettings.path){ attMap=AppSettings.path('rf_uttekt_att')||{}; linkMap=AppSettings.path('rf_uttekt_links')||{}; } }catch(e){}
+    var caMap=getCaMap(), sharedKt=sharedKtSet(), today=_todayStr(), all=[];
+    Object.keys(data).forEach(function(name){ ((data[name].buildings)||[]).forEach(function(b){
+      all.push({firm:name,b:b,s:computeBldStatus(b,equip,attMap,linkMap,today,caMap,sharedKt)}); }); });
+    if(!all.length) throw new Error('engar byggingar hlaðnar');
+    var url=URL.createObjectURL(new Blob([adgerdalistiCsv(adgerdalistiRadir(all, Ar.sidustu(4).map(String)))],{type:'text/csv;charset=utf-8'}));
+    var a=document.createElement('a'); a.href=url; a.download='rekstrarfelog-adgerdalisti-'+today+'.csv';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(url); },4000);
+    if(window.Toast&&Toast.show) Toast.show('📊 Aðgerðalisti sóttur · '+all.length+' byggingar');
   }
   // shared link renderer for a year-tagged file: Drive-external files
   // (drive_url, no Storage path) link straight out; Storage uploads open via
