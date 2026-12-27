@@ -3257,7 +3257,7 @@
               <div style="font-size:18px;font-weight:800;color:#15803d;font-variant-numeric:tabular-nums">${fmtKr(filteredDone)}</div>
               <div style="font-size:10.5px;color:#16a34a">${filteredDonePct}%</div>
               <div style="font-size:10.5px;color:var(--ink3);font-variant-numeric:tabular-nums">${fmtKr(filteredDoneRaun)} raunreiknað</div>
-              ${filteredDoneAaetl > 0 ? `<div style="font-size:10.5px;color:var(--ink3);font-variant-numeric:tabular-nums">+ ${fmtKr(filteredDoneAaetl)} áætlað (enginn reikningur)</div>` : ''}
+              ${filteredDoneAaetl > 0 ? `<div style="font-size:10.5px;color:var(--ink3);font-variant-numeric:tabular-nums">+ ${fmtKr(filteredDoneAaetl)} áætlað (enginn staðfestur reikningur)</div>` : ''}
             </div>` : ''}
             ${filteredRemain > 0 ? `
             <div style="text-align:right">
