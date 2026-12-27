@@ -284,3 +284,5 @@ Síðast uppfært: 24.12.2026
 
 - **03.12.2026** — Samstillt við Charlize 03.12.2026 — 0 nýjar, 1 leiðréttar
 - **24.12.2026** — Samstillt við Charlize 24.12.2026 — 0 nýjar, 5 leiðréttar.
+
+- **27.12.2026** — 27.12.2026: neyðarlýsing komin í þjónustu á Plaza (193) að ósk Agnars, skoðun á staðnum sama dag, frávik með myndum í flipanum Neyðarlýsing (591). Skýrslan á að fara til þeirra fyrst; hún birtist í gáttinni um leið og vistað er með skoðunardegi. Þingholt Apartments (200): um 20 ljós, óstaðfest, án skoðunardags.
