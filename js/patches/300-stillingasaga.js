@@ -100,7 +100,7 @@
         '<span style="font-size:11.5px;color:var(--ink3);min-width:96px">' + esc(dags(r.tími)) + '</span>' +
         '<span style="font-size:11px;color:var(--ink4)">' + r.lyklar.length + (r.lyklar.length === 1 ? ' lykill breyttist' : ' lyklar breyttust') + '</span>' +
       '</div>' +
-      '<div style="display:flex;flex-direction:column;gap:4px;padding-left:106px">' +
+      '<div style="display:flex;flex-direction:column;gap:4px;padding-left:clamp(0px,calc(100cqw - 480px),106px)">' +
         r.lyklar.map(l =>
           '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">' +
             '<span style="font-size:12px;font-weight:600;color:var(--ink1)">' + esc(lykilNafn(l.k)) + '</span>' +
