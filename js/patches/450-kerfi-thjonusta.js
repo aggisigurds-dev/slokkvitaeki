@@ -346,6 +346,8 @@
           ? '<details class="kt-sma-d"><summary>Brunakerfisskrá og teikning <span class="kt-sma-hint">· samanbrotið — í þjónustu hjá okkur</span></summary>' + smaHtml(r.smaatridi) + '</details>'
           : smaHtml(r.smaatridi))
         : '') +
+      // 27.12.2026 (Agnar: „bæta við fylgiskjali neðst, sem sýnir lítið thumbnails" / „fylgimyndir"): reiturinn er í 590.
+      (window.ThjonustuFylgimyndir ? window.ThjonustuFylgimyndir.html(fid, x.k.k) : '') +
     '</div>';
   }
   function ritillHtml(fid, g) {
@@ -505,6 +507,7 @@
           const aftur = (window.Stodugt && Stodugt.vernda) ? Stodugt.vernda(buk) : null;
           buk._kt = html; buk.innerHTML = html;
           if (aftur) aftur();
+          if (window.ThjonustuFylgimyndir) window.ThjonustuFylgimyndir.hydrate(buk);
         }
       }
       return;
@@ -527,6 +530,7 @@
         const aftur = (window.Stodugt && Stodugt.vernda) ? Stodugt.vernda(buk) : null;
         buk._kt = html; buk.innerHTML = html;
         if (aftur) aftur();
+        if (window.ThjonustuFylgimyndir) window.ThjonustuFylgimyndir.hydrate(buk);
       }
     }
   }

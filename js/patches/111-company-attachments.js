@@ -454,6 +454,7 @@
     const YEARS = Ar.sidustu(4).reverse();
     const cell = {}; // cell[year][type] = [files]
     (list || []).forEach(f => {
+      if (f && f.kerfi) return; // 27.12.2026 (590): fylgimyndir og myndstaðfesting þjónustu eru aldrei skýrsla né reikningur, hvað sem skráin heitir
       const nm = String(f.name || '');
       const yr = (f.year && f.year !== '0') ? String(f.year) : ((nm.match(/\b(20[2-3][0-9])\b/) || [])[1] || null);
       if (!yr) return;
