@@ -414,7 +414,7 @@
     ov = document.createElement('div'); ov.id = '_bks-overlay';
     // Klasinn fylgir yfirlaginu sjálfu (style/class/hidden): 276, 386 og 408 loka því eða fella það inn í prófílinn án closeOverlay().
     // Innfelld skýrsla felur EKKI valmyndina, hún hylur þá ekki skjáinn.
-    new MutationObserver(() => {
+    if (typeof MutationObserver === 'function') new MutationObserver(() => {
       const a = ov.style.display === 'block' && !ov.hidden && ov.parentNode === document.body;
       if (document.body.classList.contains('bks-opin') !== a) document.body.classList.toggle('bks-opin', a);
     }).observe(ov, { attributes: true, attributeFilter: ['style', 'class', 'hidden'] });
