@@ -8,6 +8,8 @@
  * og myndirnar við hliðina (webp, um 0,3 MB hver). Vanti listann á staðinn sést enginn takki.
  * TAKKINN: efst í teikningarglugganum · í skoðunarskýrslu brunakerfisins (273) · í spjaldi bílstjórans (219).
  * Allar hæðir staðarins eru sóttar í bakgrunni við opnun, svo hann virki áfram þótt samband detti út í kjallara.
+ * PÚSL (27.12.2026, Agnar: „púsla saman öllum myndabútum fyrir hverja hæð og hafa skynjara og annað í mismunandi litum“): haedir:[{haed,mynd,w,h,blod,takn:{ors:[x,y,…],…}}]
+ * = ein mynd á hæð og táknin sem hnit; litirnir eru teiknaðir ofan á (canvas), svo hægt sé að slökkva á hverri tegund. Stöku blöðin eru áfram í röð 2.
  * Public: window.BrunakerfiTeikn = { opna, takki, listi }
  * ================================================================================================================ */
 (() => {
@@ -32,6 +34,27 @@
 
   /* ── skoðarinn ─────────────────────────────────────────────────────────────────────────────────────────────── */
   let ov = null, V = null;
+  // röðin er teikniröð og röð í skýringunum: litur + eigið form, svo tegundirnar þekkist líka án lita
+  const TEG = [['ors', 'Reykskynjari', '#dc2626', 'o'], ['hb', 'Handboði', '#1d4ed8', 'k'], ['bj', 'Bjalla', '#7c3aed', 'u'], ['rl', 'Reykloka', '#15803d', 't'], ['seg', 'Hurðarsegull', '#c2410c', 'h'], ['io', 'Reyktjald', '#0f766e', 'k'], ['stod', 'Stjórnstöð', '#111827', 's']];
+  const slokkt = {};
+  function form(c, f, x, y, r) {
+    c.beginPath();
+    if (f === 'k') c.rect(x - r * .9, y - r * .9, r * 1.8, r * 1.8);
+    else if (f === 'u') { c.moveTo(x, y - r * 1.2); c.lineTo(x + r * 1.1, y + r * .85); c.lineTo(x - r * 1.1, y + r * .85); c.closePath(); }
+    else if (f === 't') { c.moveTo(x, y - r * 1.25); c.lineTo(x + r * 1.25, y); c.lineTo(x, y + r * 1.25); c.lineTo(x - r * 1.25, y); c.closePath(); }
+    else if (f === 's') c.rect(x - r * 1.5, y - r, r * 3, r * 2);
+    else if (f === 'h') { for (let i = 0; i < 6; i++) c.lineTo(x + r * 1.1 * Math.cos(i * Math.PI / 3), y + r * 1.1 * Math.sin(i * Math.PI / 3)); c.closePath(); }
+    else c.arc(x, y, r, 0, 7);
+  }
+  function mala() {
+    if (!V) return; V.bid = 0; const s = ov.querySelector('.s'), cv = ov.querySelector('canvas'), W = s.offsetWidth, H = s.offsetHeight, d = Math.min(3, (window.devicePixelRatio || 1) * (skali() || 1));
+    if (cv.width !== Math.round(W * d) || cv.height !== Math.round(H * d)) { cv.width = Math.round(W * d); cv.height = Math.round(H * d); }
+    const c = cv.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, W, H); const T = V.takn; if (!T || V.img.style.visibility) return;
+    const r = Math.max(4.5, 18 * V.k), naer = 18 * V.k > 8;                                       // langt frá: heill depill · nálægt: hringur svo táknið sjálft lesist
+    TEG.forEach(([k, , litur, f]) => { const P = T[k]; if (!P || slokkt[k]) return; c.fillStyle = c.strokeStyle = litur;
+      for (let i = 0; i < P.length; i += 2) { const x = V.x + P[i] * V.k, y = V.y + P[i + 1] * V.k; if (x < -40 || y < -40 || x > W + 40 || y > H + 40) continue;
+        form(c, f, x, y, r); if (naer) { c.globalAlpha = .2; c.fill(); c.globalAlpha = 1; c.lineWidth = Math.max(2, 4 * V.k); c.stroke(); } else { c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 1; c.stroke(); c.strokeStyle = litur; } } });
+  }
   const CSS = '#bk593{position:fixed;inset:0;z-index:100050;background:#fff;display:flex;flex-direction:column;font-family:"IBM Plex Sans",system-ui,sans-serif;color:#0f172a}' +
     '#bk593 .h{display:flex;align-items:center;gap:10px;padding:8px 10px;background:#0d1726;color:#fff}#bk593 .h b{flex:1;min-width:0;font-size:16px;line-height:1.2}' +
     '#bk593 .h small{display:block;font-weight:500;font-size:13px!important;color:#dbe3ee!important}#bk593 .h button{flex:none;width:46px;height:46px;border-radius:10px;border:1px solid #64748b;background:#1e293b;color:#fff;font-size:20px;cursor:pointer}' +
@@ -39,6 +62,8 @@
     '#bk593 .r button{flex:none;min-height:44px;padding:0 14px;border-radius:9px;border:1px solid #94a3b8;background:#fff;color:#0f172a;font:600 15px "IBM Plex Sans",system-ui,sans-serif;cursor:pointer}' +
     '#bk593 .r button[aria-pressed="true"]{background:#0d1726;border-color:#0d1726;color:#fff}' +
     '#bk593 .s{flex:1;min-height:0;position:relative;overflow:hidden;touch-action:none;cursor:grab;background:#fff}#bk593 .s img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;user-select:none;-webkit-user-drag:none}' +
+    '#bk593 .s canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#bk593 .l{display:flex;overflow-x:auto;gap:6px;padding:7px 10px 0;background:#eef1f6;border-top:1px solid #cbd5e1}#bk593 .l:empty{display:none}#bk593 .l+.f{border-top:0}' +
+    '#bk593 .l button{flex:none;white-space:nowrap;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 10px;border-radius:9px;border:1px solid #94a3b8;background:#fff;color:#0f172a;font:600 14px "IBM Plex Sans",system-ui,sans-serif;cursor:pointer}#bk593 .l button[aria-pressed="false"]{color:#475569;background:#e2e8f0;text-decoration:line-through}#bk593 .l button[aria-pressed="false"] svg{opacity:.35}#bk593 .l svg{width:16px;height:16px;flex:none}' +
     '#bk593 .b{position:absolute;left:0;right:0;top:40%;text-align:center;font-size:15px;color:#475569;pointer-events:none}' +
     '#bk593 .f{padding:7px 10px;font-size:13px;line-height:1.35;background:#eef1f6;border-top:1px solid #cbd5e1}' +
     '.bk593-rond{display:block;width:calc(100% - 16px);margin:6px 8px;min-height:44px;flex:none;border:1px solid #7f1d1d;border-radius:10px;background:#b91c1c;color:#fff;font:700 15px "IBM Plex Sans",system-ui,sans-serif;cursor:pointer}' +
@@ -46,27 +71,34 @@
   function still() { if (document.getElementById('bk593-css')) return; const s = document.createElement('style'); s.id = 'bk593-css'; s.textContent = CSS; document.head.appendChild(s); }
 
   function skali() { const s = ov.querySelector('.s'); return (s.getBoundingClientRect().width / s.offsetWidth) || 1; }   // CSS-zoom appsins (333/353)
-  function setja() { V.img.style.transform = 'translate(' + V.x + 'px,' + V.y + 'px) scale(' + V.k + ')'; }
+  function setja() { V.img.style.transform = 'translate(' + V.x + 'px,' + V.y + 'px) scale(' + V.k + ')'; if (!V.bid) V.bid = requestAnimationFrame(mala); }
   function passa() {
     const s = ov.querySelector('.s'), w = V.img.naturalWidth, h = V.img.naturalHeight; if (!w) return;
     V.min = Math.min(s.offsetWidth / w, s.offsetHeight / h); V.k = V.min; V.x = (s.offsetWidth - w * V.k) / 2; V.y = (s.offsetHeight - h * V.k) / 2; setja();
   }
-  function zooma(cx, cy, m) { const k = Math.max(V.min * .8, Math.min(3, V.k * m)); V.x = cx - (cx - V.x) * k / V.k; V.y = cy - (cy - V.y) * k / V.k; V.k = k; setja(); }
+  function zooma(cx, cy, m) { const k = Math.max(V.min * .8, Math.min(2.5, V.k * m)); V.x = cx - (cx - V.x) * k / V.k; V.y = cy - (cy - V.y) * k / V.k; V.k = k; setja(); }
 
+  const SVG = { o: '<circle cx="8" cy="8" r="6.5"/>', k: '<rect x="2" y="2" width="12" height="12"/>', u: '<path d="M8 1l7 13H1z"/>', t: '<path d="M8 0l8 8-8 8-8-8z"/>', h: '<path d="M4 1.5h8L16 8l-4 6.5H4L0 8z"/>', s: '<rect x="0" y="4" width="16" height="9"/>' };
+  function skyringar() {
+    ov.querySelector('.l').innerHTML = !V.takn ? '' : TEG.filter(t => V.takn[t[0]] && V.takn[t[0]].length).map(([k, n, l, f]) => '<button type="button" data-t="' + k + '" aria-pressed="' + !slokkt[k] + '"><svg viewBox="0 0 16 16" fill="' + l + '" aria-hidden="true">' + SVG[f] + '</svg>' + n + ' ' + V.takn[k].length / 2 + '</button>').join('');
+  }
+  // i = stakt blað · 'h'+n = samsett hæð
   function syna(i) {
-    const L = listar[V.fid], b = L.blod[i]; V.i = i;
-    const haedir = L.blod.map(x => x.haed).filter((h, k, a) => a.indexOf(h) === k), sama = L.blod.map((x, k) => ({ x, k })).filter(o => o.x.haed === b.haed);
-    ov.querySelector('.r1').innerHTML = haedir.map(h => '<button type="button" data-i="' + L.blod.findIndex(x => x.haed === h) + '" aria-pressed="' + (h === b.haed) + '">' + esc(h) + '</button>').join('');
-    ov.querySelector('.r2').innerHTML = sama.map((o, n) => '<button type="button" data-i="' + o.k + '" aria-pressed="' + (o.k === i) + '">' + esc(o.x.hus) + (sama.filter(p => p.x.hus === o.x.hus).length > 1 ? ' (' + (sama.slice(0, n + 1).filter(p => p.x.hus === o.x.hus).length) + ')' : '') + '</button>').join('');
+    const L = listar[V.fid], HH = L.haedir || [], heil = String(i)[0] === 'h', b = heil ? HH[+String(i).slice(1)] : L.blod[+i]; V.i = i; V.takn = heil ? b.takn : null;
+    const nofn = (HH.length ? HH : []).concat(L.blod).map(x => x.haed).filter((h, k, a) => a.indexOf(h) === k), sama = L.blod.map((x, k) => ({ x, k })).filter(o => o.x.haed === b.haed), hn = h => HH.findIndex(x => x.haed === h);
+    const fyrsta = h => (hn(h) >= 0 ? 'h' + hn(h) : L.blod.findIndex(x => x.haed === h));
+    ov.querySelector('.r1').innerHTML = nofn.map(h => '<button type="button" data-i="' + fyrsta(h) + '" aria-pressed="' + (h === b.haed) + '">' + esc(h) + '</button>').join('');
+    ov.querySelector('.r2').innerHTML = (hn(b.haed) >= 0 ? '<button type="button" data-i="h' + hn(b.haed) + '" aria-pressed="' + heil + '">Öll hæðin í litum</button>' : '') + sama.map((o, n) => '<button type="button" data-i="' + o.k + '" aria-pressed="' + (!heil && o.k === +i) + '">' + esc(o.x.hus) + (sama.filter(p => p.x.hus === o.x.hus).length > 1 ? ' (' + (sama.slice(0, n + 1).filter(p => p.x.hus === o.x.hus).length) + ')' : '') + '</button>').join('');
     ov.querySelectorAll('.r').forEach(r => { const p = r.querySelector('[aria-pressed="true"]'); if (p) r.scrollLeft = p.offsetLeft - (r.clientWidth - p.offsetWidth) / 2; });   // valin hæð sést í röðinni
-    ov.querySelector('.h small').textContent = b.haed + ' · ' + b.hus + ' · blað ' + b.blad + ' · ' + b.ar;
-    const bid = ov.querySelector('.b'), img = V.img; bid.textContent = 'Sæki ' + b.haed + ' …'; img.style.visibility = 'hidden';
-    img.onload = () => { bid.textContent = ''; passa(); img.style.visibility = ''; forsaekja(); };
+    ov.querySelector('.h small').textContent = heil ? b.haed + ' · öll hæðin · ' + (b.blod || '') : b.haed + ' · ' + b.hus + ' · blað ' + b.blad + ' · ' + b.ar; skyringar();
+    ov.querySelector('.f').innerHTML = heil ? 'Sýnir hönnunina, ekki endilega það sem er uppsett. Litirnir eru settir sjálfvirkt, stöku tákn getur vantað.' : '<b>ORS</b> reykskynjari · <b>HB</b> handboði · <b>BJ</b>/sirena bjalla · <b>RL</b> reykloka. ' + esc([L.heimild || ''].concat(L.athugid || []).join(' · '));
+    const bid = ov.querySelector('.b'), img = V.img; bid.textContent = 'Sæki ' + b.haed + ' …'; img.style.visibility = 'hidden'; mala();
+    img.onload = () => { bid.textContent = ''; img.style.visibility = ''; passa(); forsaekja(); };
     img.onerror = () => { bid.textContent = 'Náði ekki í blaðið. Athugaðu sambandið og ýttu aftur á hæðina.'; };
     img.removeAttribute('src'); img.src = slod(V.fid, b.mynd);
   }
   function forsaekja() {
-    if (!V || V.for) return; V.for = true; const fid = V.fid, rod = listar[fid].blod.map(b => b.mynd);
+    if (!V || V.for) return; V.for = true; const fid = V.fid, L = listar[fid], rod = (L.haedir && L.haedir.length ? L.haedir : L.blod).map(b => b.mynd);
     (function naesta(i) { if (!V || V.fid !== fid || i >= rod.length) return; fetch(slod(fid, rod[i]), { priority: 'low' }).then(r => r.blob()).catch(() => {}).then(() => naesta(i + 1)); })(0);
   }
   // Bakk símans: skráð lag í 276 (og 219 í Bílstjóra) — hér er engin eigin sögufærsla.
@@ -80,15 +112,15 @@
     fid = +fid; const L = await listi(fid); if (!L) return false; if (ov) return true;
     still(); ov = document.createElement('div'); ov.id = 'bk593'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Skynjarar á teikningu');
     ov.innerHTML = '<div class="h"><b>Brunakerfi á teikningu<small></small></b><button type="button" data-a="loka" aria-label="Loka">✕</button></div><div class="r r1" role="group" aria-label="Hæð"></div><div class="r r2" role="group" aria-label="Hús"></div>' +
-      '<div class="s"><img alt="Teikning með skynjurum"><div class="b"></div></div><div class="f"><b>ORS</b> reykskynjari · <b>HB</b> handboði · <b>BJ</b>/sirena bjalla · <b>RL</b> reykloka. ' + esc([L.heimild || ''].concat(L.athugid || []).join(' · ')) + '</div>';
+      '<div class="s"><img alt="Teikning með skynjurum"><canvas aria-hidden="true"></canvas><div class="b"></div></div><div class="l" role="group" aria-label="Sýna á teikningu"></div><div class="f"></div>';
     document.body.appendChild(ov); const z0 = skali(); if (z0 < .95) ov.style.zoom = String(1 / z0);   // appið minnkar allt í síma (333/353) — hér þurfa takkar að vera í fullri stærð
-    V = { fid, img: ov.querySelector('img'), k: 1, x: 0, y: 0, min: 1 };
-    ov.addEventListener('click', e => { const t = e.target.closest('button'); if (!t) return; if (t.dataset.a === 'loka') loka(); else if (t.dataset.i) syna(+t.dataset.i); });
+    V = { fid, img: ov.querySelector('img'), k: 1, x: 0, y: 0, min: 1, takn: null, bid: 0 };
+    ov.addEventListener('click', e => { const t = e.target.closest('button'); if (!t) return; if (t.dataset.a === 'loka') loka(); else if (t.dataset.t) { slokkt[t.dataset.t] = !slokkt[t.dataset.t]; skyringar(); mala(); } else if (t.dataset.i) syna(t.dataset.i); });
     const s = ov.querySelector('.s'), P = new Map(); let sidast = 0;
     const stadur = e => { const r = s.getBoundingClientRect(), z = skali(); return { x: (e.clientX - r.left) / z, y: (e.clientY - r.top) / z }; };
     s.addEventListener('pointerdown', e => {
       e.preventDefault(); try { s.setPointerCapture(e.pointerId); } catch (_) {} const p = stadur(e); P.set(e.pointerId, p);
-      if (P.size === 1) { const nu = Date.now(); if (nu - sidast < 300) { if (V.k > V.min * 1.5) passa(); else zooma(p.x, p.y, 3); sidast = 0; } else sidast = nu; } else sidast = 0;
+      if (P.size === 1) { const nu = Date.now(); if (nu - sidast < 300) { if (V.k > V.min * 1.5) passa(); else zooma(p.x, p.y, V.min < .2 ? 5 : 3); sidast = 0; } else sidast = nu; } else sidast = 0;
     });
     s.addEventListener('pointermove', e => {
       const g = P.get(e.pointerId); if (!g) return; const n = stadur(e);
@@ -99,7 +131,7 @@
     ['pointerup', 'pointercancel'].forEach(t => s.addEventListener(t, e => P.delete(e.pointerId)));
     s.addEventListener('wheel', e => { e.preventDefault(); const p = stadur(e); zooma(p.x, p.y, e.deltaY < 0 ? 1.2 : 1 / 1.2); }, { passive: false });
     window.addEventListener('keydown', lykill, true); window.addEventListener('resize', passa);
-    syna(0); return true;
+    syna(L.haedir && L.haedir.length ? 'h0' : 0); return true;
   }
 
   document.addEventListener('click', e => { const t = e.target && e.target.closest && e.target.closest('[data-bk593]'); if (t) { e.preventDefault(); e.stopPropagation(); opna(t.dataset.bk593); } }, true);

@@ -21,3 +21,7 @@ test('sambandsleysi er ekki geymt sem „ekkert til“', async () => {
 });
 test('skoðarinn skrifar ekkert og kallar ekki í teikningavélina', () => { assert.doesNotMatch(kodi, /method:\s*'(POST|PUT|PATCH|DELETE)'|TeiknVistun|TeiknVinnumynd|Teikn3D/); });
 test('takkinn er tengdur á þremur stöðum', () => { assert.match(les('js/patches/273-brunakerfi-skyrsla.js'), /BrunakerfiTeikn\.takki\(S\.co\.id/); assert.match(les('js/patches/219-bilstjori.js'), /BrunakerfiTeikn\.takki\(coId/); assert.match(les('index.html'), /593-brunakerfi-teikningar\.js\?v=/); });
+test('samsettar hæðir: form á hverja tegund, stöku blöðin áfram, eldri listi án hæða virkar', () => {
+  const teg = [...kodi.matchAll(/\['(\w+)', '[^']+', '(#\w{6})', '(\w)'\]/g)]; assert.equal(teg.length, 7); assert.equal(new Set(teg.map(t => t[2])).size, 7);
+  teg.forEach(t => assert.match(kodi, new RegExp('[{ ]' + t[3] + ": '<"))); assert.match(kodi, /L\.haedir && L\.haedir\.length \? 'h0' : 0/); assert.match(kodi, /L\.haedir \|\| \[\]/);
+});
