@@ -162,9 +162,17 @@
   const _siaListi = {}, _endur = {};
   function siaVelja(fid, adr) {
     (_opid[fid] = _opid[fid] || {}).sia = String(adr || "").trim().toLowerCase();
+    _opid[fid].netf = false;   // valið er komið, listinn lokast aftur
     if (_endur[fid]) _endur[fid]();
   }
-  window.SamskiptiNetfong = { listi: fid => _siaListi[fid] || [], valid: siaLesa, velja: siaVelja, kunniAdr };
+  // 27.12.2026: netfangalistinn er samanbrotinn þar til smellt er á „Öll netföng" (sama staða í 500)
+  const netfOpid = fid => !!(_opid[fid] && _opid[fid].netf);
+  function netfVixla(fid) {
+    const o = _opid[fid] = _opid[fid] || {};
+    o.netf = !o.netf;
+    if (_endur[fid]) _endur[fid]();
+  }
+  window.SamskiptiNetfong = { listi: fid => _siaListi[fid] || [], valid: siaLesa, velja: siaVelja, opid: netfOpid, vixla: netfVixla, kunniAdr };
   // ── GEYMD SAMSKIPTI (10.09.2026) ─────────────────────────────────────────
   // Agnar: „láta samskiptin geymast í kerfinu svo það taki ekki of langan tíma að uppfærast,
   // setja frekar loadmerki á gluggann og það komi þegar það er klárt". Síðasta HEILA sókn hvers
@@ -489,8 +497,9 @@
     const nyjastS = syn[0] || null;
     const siaHtml = netf.length > 1
       ? '<div class="_skx-sia" role="group" aria-label="Sía eftir netfangi">' +
-          '<button type="button" class="_skx-sia-b' + (sia ? "" : " a") + '" data-adr="" aria-pressed="' + !sia + '">Öll netföng (' + data.mails.length + ")</button>" +
-          netf.map(x => '<button type="button" class="_skx-sia-b' + (sia === x.adr ? " a" : "") + '" data-adr="' + esc(x.adr) + '" aria-pressed="' + (sia === x.adr) + '" title="' + esc(x.adr) + '">' + esc(x.adr) + " (" + x.n + ")</button>").join("") +
+          '<button type="button" class="_skx-sia-b a" data-netf-opna="1" aria-expanded="' + netfOpid(fid) + '">' + (sia ? esc(sia) : "Öll netföng (" + netf.length + ")") + ' <span aria-hidden="true">' + (netfOpid(fid) ? "▴" : "▾") + "</span></button>" +
+          (sia ? '<button type="button" class="_skx-sia-b" data-adr="">Sýna öll netföng</button>' : "") +
+          (netfOpid(fid) ? netf : []).map(x => '<button type="button" class="_skx-sia-b' + (sia === x.adr ? " a" : "") + '" data-adr="' + esc(x.adr) + '" aria-pressed="' + (sia === x.adr) + '" title="' + esc(x.adr) + '">' + esc(x.adr) + " (" + x.n + ")</button>").join("") +
         "</div>"
       : "";
     const arFra = Date.now() - 365 * 864e5;
@@ -755,7 +764,7 @@
     }
     // „Sýna öll samskiptin" — afhjúpar það sem er þegar teiknað.
     const meira = card.querySelector("._ssk-meira");
-    card.querySelectorAll("._skx-sia-b").forEach(b => b.addEventListener("click", ev => { ev.stopPropagation(); siaVelja(fid, b.getAttribute("data-adr") || ""); }));
+    card.querySelectorAll("._skx-sia-b").forEach(b => b.addEventListener("click", ev => { ev.stopPropagation(); if (b.dataset.netfOpna) netfVixla(fid); else siaVelja(fid, b.getAttribute("data-adr") || ""); }));
     if (meira) meira.addEventListener("click", e => {
       e.stopPropagation();
       const box = card.querySelector("._ssk-eldri");

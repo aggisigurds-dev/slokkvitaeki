@@ -753,6 +753,7 @@
         eidNy: ny ? (ny.getAttribute('data-eid') || '') : '',
         /* 21.12.2026: sía eftir netfangi — listinn og valið koma úr 286 (SamskiptiNetfong), sem teiknar póstana síaða */
         netf: window.SamskiptiNetfong ? SamskiptiNetfong.listi(window._currentCompanyId) : [],
+        netfOpid: !!(window.SamskiptiNetfong && SamskiptiNetfong.opid && SamskiptiNetfong.opid(window._currentCompanyId)),
         sia: window.SamskiptiNetfong ? SamskiptiNetfong.valid(window._currentCompanyId) : '',
         fjoldi: (/·\s*(\d+)/.exec(txt(sel(sc, '._ssk-full > ._skx-lbl'))) || [])[1] || '',
         listi: allt(sc, '._ssk-full ._ssk-mail._skx-rod').slice(0, 6).map(function (r) {
@@ -1430,8 +1431,10 @@
         '<button type="button" role="tab" data-p2="sam-tab-allt" aria-selected="false">Allar færslur</button>' +
         '<button type="button" role="tab" data-p2="sam-tab-vinna" aria-selected="false">Vinnusaga</button></div>' +
         ((x.netf || []).length > 1 ? '<div class="p2-sia" role="group" aria-label="Sía eftir netfangi">' +
-          '<button type="button" data-p2="sam-sia" data-adr="" aria-pressed="' + !x.sia + '">Öll netföng</button>' +
-          x.netf.map(function (n) { return '<button type="button" data-p2="sam-sia" data-adr="' + esc(n.adr) + '" aria-pressed="' + (x.sia === n.adr) + '" title="' + esc(n.adr) + '">' + esc(n.adr) + ' <span>' + n.n + '</span></button>'; }).join('') + '</div>' : '') +
+          /* 27.12.2026 (Agnar: „collapsað öllum netföngum, óþarfi að hafa allt opið"): listinn er lokaður þar til smellt er */
+          '<button type="button" data-p2="sam-sia-opna" aria-expanded="' + !!x.netfOpid + '" aria-pressed="true">' + (x.sia ? esc(x.sia) : 'Öll netföng <span>' + x.netf.length + '</span>') + ' <span aria-hidden="true">' + (x.netfOpid ? '▴' : '▾') + '</span></button>' +
+          (x.sia ? '<button type="button" data-p2="sam-sia" data-adr="">Sýna öll netföng</button>' : '') +
+          (x.netfOpid ? x.netf : []).map(function (n) { return '<button type="button" data-p2="sam-sia" data-adr="' + esc(n.adr) + '" aria-pressed="' + (x.sia === n.adr) + '" title="' + esc(n.adr) + '">' + esc(n.adr) + ' <span>' + n.n + '</span></button>'; }).join('') + '</div>' : '') +
         (x.subj || x.txt ? '<div class="p2-sl-r' + (x.eidNy && _samLes.opid === x.eidNy ? ' a' : '') + '"><button type="button" class="msg"' + (x.eidNy ? ' data-p2="sam-lesa" data-eid="' + esc(x.eidNy) + '" aria-expanded="' + (_samLes.opid === x.eidNy) + '" title="Lesa póstinn allan"' : '') + '><span class="av' + (fraKunna ? '' : ' ok') + '">' + esc(ini) + '</span><span class="tx"><b>' + esc(nafnFra) + '</b> <span class="m">' + esc(x.fra[1] || '') + '</span>' +
           (x.subj ? '<span class="l"><b>' + esc(x.subj) + '</b></span>' : '') + (x.txt ? '<span class="l">' + esc(x.txt) + '</span>' : '') + '</span>' +
           (bidur ? '<span class="p2-pl am">Svar bíður</span>' : '<span class="p2-pl">' + (fraKunna ? 'Svarað' : 'Frá okkur') + '</span>') + '</button>' + samLesBody(x.eidNy) + '</div>' : '<div class="msg"><div class="tx">Engin samskipti skráð</div></div>') +
@@ -1732,6 +1735,7 @@
     else if (a === 'sam-imp') beint((window.SamskiptiMikilvaegt || {})[String(fid)], 'SamskiptiMikilvaegt');
     else if (a === 'sam-saga') { m.classList.add('p2-gam'); beint(SA.saga && function () { SA.saga(); }, 'SamskiptiAdgerdir.saga'); }
     else if (a === 'sam-meira') { m.classList.add('p2-gam'); beint(window.Thett411 && Thett411.samskVixla, 'Thett411.samskVixla'); }
+    else if (a === 'sam-sia-opna') { if (window.SamskiptiNetfong && SamskiptiNetfong.vixla) { SamskiptiNetfong.vixla(fid); sig = ''; setTimeout(function () { try { tikk(); } catch (_) {} var so = document.querySelector('#p2-samsk [data-p2="sam-sia-opna"]'); if (so) so.focus({ preventScroll: true }); }, 0); } else vantar('SamskiptiNetfong'); }
     else if (a === 'sam-sia') { if (window.SamskiptiNetfong) { SamskiptiNetfong.velja(fid, b.getAttribute('data-adr') || ''); sig = ''; setTimeout(function () { try { tikk(); } catch (_) {} }, 0); } else vantar('SamskiptiNetfong'); }
     else if (/^sam-tab-/.test(a)) {
       var tb = a.replace('sam-tab-', ''); m.classList.toggle('p2-gam', tb !== 'samtal');
