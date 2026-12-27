@@ -202,6 +202,12 @@
         try { var T = window.TeiknTakn, tk = window.ProfTeiknSaman && ProfTeiknSaman.taeki && ProfTeiknSaman.taeki(); if (T && T.teiknaMerki) { T.teiknaMerki(x, m, px, py, r * 3.6, tk ? Object.keys(tk).map(function (i) { return { id: +i, type: tk[i] }; }) : []); teiknad = true; if (T.erNytt && T.erNytt(m) && T.nyttMidi && c.width > 700) T.nyttMidi(x, m, px, py, r * 5.2); } } catch (_) {}
         if (!teiknad) { x.beginPath(); x.arc(px, py, r, 0, 2 * Math.PI);
         x.fillStyle = litur; x.fill(); x.lineWidth = Math.max(1, r * 0.35); x.strokeStyle = '#fff'; x.stroke(); }
+        // blár hringur um tækið (474, „Hringir um tæki") — hvít rönd undir svo hann sjáist líka yfir þéttum strikum
+        if (m.hringur) {
+          x.beginPath(); x.arc(px, py, r * 2.7, 0, 2 * Math.PI);
+          x.lineWidth = Math.max(3, r * 1.1); x.strokeStyle = 'rgba(255,255,255,.9)'; x.stroke();
+          x.lineWidth = Math.max(1.8, r * 0.6); x.strokeStyle = '#1257d6'; x.stroke();
+        }
         // auðkennið (S1, BS1 …) við punktinn — sama og í listanum við hliðina
         if (m.audkenni) {
           x.font = '700 ' + Math.round(r * 2.4) + 'px system-ui,sans-serif'; x.textBaseline = 'middle';

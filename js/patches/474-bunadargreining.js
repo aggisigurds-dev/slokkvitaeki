@@ -218,6 +218,11 @@
   var UT_KEY = 'bunadargreining.sja_ut', utMinni = true;
   function sjaUt() { try { return window.Vidmot ? Vidmot.lesa(UT_KEY, true) !== false : utMinni; } catch (_) { return utMinni; } }
   function setjaUt(v) { utMinni = !!v; try { if (window.Vidmot) Vidmot.setja(UT_KEY, !!v); } catch (_) {} }
+  /* HRINGIR UM TÆKIN (Agnar 27.12.2026, skjáskot: hakreitur teiknaður við hlið „Útgangar (ÚT)" og bláir hringir á teikninguna):
+   * merkin sjást illa á litlu blöðunum. Hakið setur bláan hring um hvert tæki á þeim; stóra sýnin og prentunin eru óbreytt. */
+  var HRING_KEY = 'bunadargreining.hringir', hringMinni = true;
+  function sjaHringi() { try { return window.Vidmot ? Vidmot.lesa(HRING_KEY, true) !== false : hringMinni; } catch (_) { return hringMinni; } }
+  function setjaHringi(v) { hringMinni = !!v; try { if (window.Vidmot) Vidmot.setja(HRING_KEY, !!v); } catch (_) {} }
   function syndTki(r) { var allt = sjaUt(); return (r.tki || []).filter(function (t) { return allt || flokkur(t) !== 'flotti'; }); }
   // hæð af Teikningu (ekki blað greiningarinnar): ÚT-skiltin tekin af merkjunum
   function anUt(h) { return sjaUt() ? h : Object.assign({}, h, { markers: (h.markers || []).filter(function (m) { return !(m && m.kind === 'sign' && m.sign === 'ut'); }) }); }
@@ -247,6 +252,7 @@
       (r.skyrsla && r.skyrsla.path ? '<button type="button" class="bgr-t" data-a="skyrsla">Skýrsla (PDF)</button>' : '') +
       ((r.texti || []).length ? '<button type="button" class="bgr-t" data-a="texti">Brunavarnatexti</button>' : '') +
       '<label class="bgr-t bgr-hak-ut" title="Sýna útganga (ÚT) á teikningunum, í yfirlitinu og í prentun"><input type="checkbox" data-a="sja-ut"' + (sjaUt() ? ' checked' : '') + '>Útgangar (ÚT)</label>' +
+      '<label class="bgr-t bgr-hak-ut" title="Blár hringur um hvert tæki á teikningunum hér fyrir neðan"><input type="checkbox" data-a="sja-hringi"' + (sjaHringi() ? ' checked' : '') + '>Hringir um tæki</label>' +
       '<button type="button" class="bgr-t bgr-adal" data-a="prenta-3" title="Vinnublað til útprentunar: yfirlit fremst, svo allar hæðir hússins, þrjár á hverju blaði (A4 þversum)">Prenta · 3 hæðir á blaði</button>' +
       '<button type="button" class="bgr-t" data-a="prenta" title="Samantekt, húsmynd og allar hæðir á einni síðu">Prenta · ein síða</button>' +
       '<button type="button" class="bgr-t" data-a="prenta-haedir" title="Samantekt á fyrstu síðu, svo hver hæð á sér blaði (stór hús)">Prenta · hver hæð sér</button>' +
@@ -329,6 +335,7 @@
       if (!b || !m) return;
       if (!tf) { m.innerHTML = '<div class="cfh-t">Teikningin náðist ekki</div>'; return; }
       var c = document.createElement('canvas');
+      if (sjaHringi()) b.markers.forEach(function (x) { if (x.takn !== 'ut') x.hringur = true; });
       tf.teikna(b, c, 1100).then(function () { if (m.isConnected) { m.innerHTML = ''; m.appendChild(c); } },
         function () { if (m.isConnected) m.innerHTML = '<div class="cfh-t">Teikningin náðist ekki</div>'; });
     });
@@ -1219,6 +1226,7 @@
       var a = b.getAttribute('data-a');
       if (a === 'texti') { var t = el.querySelector('.bgr-tx'); if (t) { t.hidden = !t.hidden; b.setAttribute('aria-pressed', String(!t.hidden)); } }
       else if (a === 'skyrsla' && S.rod && S.rod.skyrsla && window.CompanyAttachments) CompanyAttachments.openPreview(Object.assign({ content_type: 'application/pdf' }, S.rod.skyrsla));
+      else if (a === 'sja-hringi') { setjaHringi(b.checked); teiknaBlod(el, birt(S.rod)); }
       else if (a === 'sja-ut') { setjaUt(b.checked); teikna(el, cid, S.rod); }
       else if (a === 'prenta-3' && S.rod) prenta3(cid, birt(S.rod));
       else if (a === 'prenta' && S.rod) prenta(cid, birt(S.rod), 'ein');
