@@ -20,6 +20,7 @@
 | Búnaðargreining, Teikning, Hreyfingaryfirlit, Brunaáætlun, Rýmingaráætlun, Greining fasteignar | 474/405/370/464/451 | — | — | ✓ umboð: Búnaðargreining + Hreyfingar í glugga; Opna teikningu / Nánari greining / Greining fasteignar / Rýmingaráætlun / Brunaáætlun í Teikningar-flipa |
 | Samskipti (286): teljarar, Svara, Nýr póstur, Póstsaga, Meira, strip, flísar, nýjasti póstur, mikilvægt | 286/359/405 | `postur` | mikilvægt-merki, svör (póstleiðin) | ✓ óbreytt kort **(ekki þrískipt — sjá „Ekki gert")** |
 | Kerfi og þjónusta (flokkar, Opna) | 450 | `kerfi_*` | — | ✓ flipar „Brunakerfisþjónusta" og „Aðrar þjónustur" |
+| Fylgimyndir neðst á spjaldi hverrar þjónustu + „Sameina í myndstaðfestingu" (PDF) | 590 (reiturinn er teiknaður af `rodHtml` í 450) | — | `company_attachments[fid]` á þjóni (viðhengi 111, `kind: 'annad'` + `kerfi` + `fylgi: 'mynd'\|'myndstadfesting'`) · fatinn `samningar` | ✓ sömu spjöld; myndir fara aldrei í ár-dálka skýrslna/reikninga (111 sleppir öllu með `kerfi`) og skjalið fer hvorki í póst né gátt |
 | Byggingarupplýsingar (Uppfæra, Greining fasteignar) | 468/451 | `fasteign_greining` | — | ✓ flipinn „Byggingarupplýsingar" |
 | ＋ Nýr staður, + Bæta við tæki | features/404 | — | `fyrirtaeki`/`uttaeki` | ✓ flipinn „Aðrar þjónustur" |
 | Hleðsluspá | 467 | `uttaeki`, skjöl | — | ✓ flipinn „Slökkvitækjaþjónusta" (sami hnútur) |
