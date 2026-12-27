@@ -81,3 +81,10 @@ test('verðlínur einar eru ekki vistuð skoðun: undirbúin svæði haldast', (
   const s = NV.syna(99, 2026, NV.vfUr({ kerfi: { svaedi: [{ st: 'Allt húsið', fj: 20 }] }, skodanir: { 2026: { verd: { linur: [] } } } }));
   assert.equal(s.sk.svaedi[0].fj, 20);
 });
+
+test('ný skoðun: tilbúnu línurnar halda auðkenni milli lestra, annars týnist innslátturinn', () => {
+  for (const kerfi of [{}, { svaedi: [{ st: '1. hæð', fj: 4 }, { st: '2. hæð', fj: 5 }] }]) {
+    const ids = () => P(NV.syna(98, 2026, NV.vfUr({ kerfi })).sk.svaedi.map((x) => x.id));
+    assert.deepEqual(ids(), ids()); assert.equal(new Set(ids()).size, ids().length);
+  }
+});

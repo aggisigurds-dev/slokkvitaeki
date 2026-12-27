@@ -138,7 +138,8 @@
     const v0 = vf.skodanir[String(Y)], v = v0 && v0.vistad ? v0 : null, g = vf.drog[String(Y)];   // verðlínur einar (546) eru ekki vistuð skoðun
     if (g && typeof g === 'object' && (!v || !v.vistad || String(g.t || '') > String(v.vistad))) { const s = skUr(g); _drog.set(lyk(fid, Y), s); return { sk: s, drog: true }; }
     if (v) return { sk: skUr(v), drog: false };
-    return { sk: skUr({ svaedi: vf.kerfi.svaedi.length ? vf.kerfi.svaedi : [{}] }), drog: false, nytt: true };
+    // föst auðkenni: safna() finnur línuna í DOM eftir id, svo tilbúnu línurnar verða að heita það sama við hvern lestur
+    return { sk: skUr({ svaedi: (vf.kerfi.svaedi.length ? vf.kerfi.svaedi : [{}]).map((x, i) => Object.assign({}, x, { id: 'n' + i })) }), drog: false, nytt: true };
   }
   function stada(fid) {
     const g = _m.get(+fid); if (!g) return null;
