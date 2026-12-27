@@ -146,6 +146,8 @@ function heitiFasta(s, fasti, rel) {
 }
 // 25.12.2026: hubbinn er klofinn (brunaholf cf048d58), föllin úr index.html búa í hub/*.js. Hér eru þau lesin sem EIN skrá með
 // index.html eins og áður: annars yrðu bannmynstrin græn af því að finna ekkert og lyklar sem fastar bera fengju ný nöfn.
+// 27.12.2026 — `glosur_drog_v1` (593): ÓSEND DRÖG glósu á meðan þjónninn hefur ekki svarað (netlaus kjallari). Glósan sjálf er í
+// fyrirtaeki_glosur; lykillinn hverfur um leið og vistun tekst og fer upp við næstu opnun annars. Sami flokkur og önnur ósend drög.
 function lesaKoda(root, f) {
   let t = fs.readFileSync(f, 'utf8'); const hub = path.join(root, 'hub');
   if (path.relative(root, f) === 'index.html' && fs.existsSync(hub)) for (const h of fs.readdirSync(hub).sort()) if (h.endsWith('.js')) t += '\n' + fs.readFileSync(path.join(hub, h), 'utf8');

@@ -77,6 +77,7 @@
 
   var TABS = [
     ['skjol', 'Skjöl og reikningar'],
+    ['glosur', 'Glósur'],      /* 27.12.2026 (Agnar): frjáls skjöl og töflur með myndum (593), á öllum fyrirtækjum */
     ['slt', 'Slökkvitækjaþjónusta'],
     ['bk', 'Brunakerfisþjónusta'],
     ['ud', 'Vatnsúðakerfi'],   /* 28.11.2026 (Agnar): eigin þjónustuflipi, ljósblár — sést aðeins þegar kerfið er í þjónustu hjá okkur (stadur_kerfi) */
@@ -92,6 +93,7 @@
   /* hvaða núverandi kaflar tilheyra hvaða flipa (sami hnúturinn má vera í tveimur — CSS, ekki flutningur) */
   var KAFLAR = [
     ['._dyg-section', 'skjol'],
+    ['#_gl593', 'glosur'],
     ['.uttekt-cols', 'slt'],
     ['#_hsp-spjald', 'slt'],
     ['#vbu-section', 'slt'],
@@ -154,6 +156,7 @@
     G + ' #p2-glugg > .co-banner.p2-open .co-mynd-vefja,' + G + ' #p2-glugg > .co-banner.p2-open .co-mynd-flis{background:#0d0d10!important;border-color:rgba(255,255,255,.12)!important}' +
     G + ' > [data-p2t]{margin-top:10px!important}' +
     G + '[data-p2tab="skjol"] > [data-p2t]:not([data-p2t~="skjol"]),' +
+    G + '[data-p2tab="glosur"] > [data-p2t]:not([data-p2t~="glosur"]),' +
     G + '[data-p2tab="slt"] > [data-p2t]:not([data-p2t~="slt"]),' +
     G + '[data-p2tab="bk"] > [data-p2t]:not([data-p2t~="bk"]),' +
     G + '[data-p2tab="ud"] > [data-p2t]:not([data-p2t~="ud"]),' +
@@ -1592,6 +1595,13 @@
       if (su) { if (su.textContent !== sT) su.textContent = sT; su.hidden = !sT; }
       if (!sOk && m.getAttribute('data-p2tab') === 'st') velja(m, 'skjol');
     }
+    var _gl = null; try { _gl = (window.Glosur && window._currentCompanyId) ? Glosur.stada(window._currentCompanyId) : null; } catch (_) { _gl = null; }
+    var glb = sel(m, '#p2-flipar button[data-t="glosur"]');
+    if (glb) {
+      var glu = glb.querySelector('.u'), glc = glb.querySelector('.c'), glT = _gl && _gl.ogert ? _gl.ogert + ' ógert' : '', glN = _gl && _gl.n ? String(_gl.n) : '';
+      if (glu) { if (glu.textContent !== glT) glu.textContent = glT; glu.hidden = !glT; }
+      if (glc) { if (glc.textContent !== glN) glc.textContent = glN; glc.hidden = !glN; }
+    }
     var _neS = neStada(), neb = sel(m, '#p2-flipar button[data-t="ne"]');
     if (neb) {
       if (neb.hidden !== !_neS) neb.hidden = !_neS;
@@ -1864,4 +1874,5 @@
   document.addEventListener('ud539:uppfaert', function () { sig = ''; try { tikk(); } catch (_) {} });
   document.addEventListener('st543:uppfaert', function () { sig = ''; try { tikk(); } catch (_) {} });
   document.addEventListener('ne591:uppfaert', function () { sig = ''; try { tikk(); } catch (_) {} });
+  document.addEventListener('gl593:uppfaert', function () { sig = ''; try { tikk(); } catch (_) {} });
 })();
