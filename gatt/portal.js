@@ -13,8 +13,8 @@
     var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d));
     return m ? (m[3] + '/' + m[2] + '/' + m[1]) : String(d);
   };
-  var TYPE_LABEL = { uttektarskyrsla: 'Slökkvitæki', brunakerfi: 'Brunakerfi', vatnsudakerfi: 'Úðaslökkvikerfi', stigleidsla: 'Stigleiðsla' };   // 30.11.2026: yfirferð stigleiðslu (543/544), messing-pilla   // 29.11.2026: úðakerfisskýrslur (539/541) — tegundPilla litar þær ljósbláar
-  var SAGA_LABEL = { bru: 'Brunakerfi', ud: 'Úðaslökkvikerfi', st: 'Stigleiðsla' };   // annars Slökkvitæki
+  var TYPE_LABEL = { uttektarskyrsla: 'Slökkvitæki', brunakerfi: 'Brunakerfi', vatnsudakerfi: 'Úðaslökkvikerfi', stigleidsla: 'Stigleiðsla', neydarlysing: 'Neyðarlýsing' };   // 30.11.2026: yfirferð stigleiðslu (543/544), messing-pilla   // 29.11.2026: úðakerfisskýrslur (539/541) — tegundPilla litar þær ljósbláar
+  var SAGA_LABEL = { bru: 'Brunakerfi', ud: 'Úðaslökkvikerfi', st: 'Stigleiðsla', ne: 'Neyðarlýsing' };   // annars Slökkvitæki
 
   /* ── Tákn (stroke = currentColor). Lykill = merkið á spjaldinu. Engin emoji. ── */
   var ICON = {
@@ -68,11 +68,12 @@
     // 28.11.2026 (Agnar): Úðaslökkvikerfi (vatnsúðakerfi) er eigin flokkur, ljósblár — brunakerfi óbreytt.
     if (/^úðaslökkvikerfi|^vatnsúðakerfi/i.test(s)) return '<span class="tb ud">' + svgIc('Úðakerfi', 1.9) + esc(s) + '</span>';
     if (/^stigleiðsla/i.test(s)) return '<span class="tb st">' + esc(s) + '</span>';   // 30.11.2026: messing, án tákns
+    if (/^neyðarlýsing/i.test(s)) return '<span class="tb ne">' + esc(s) + '</span>';
     if (/^brunakerfi/i.test(s)) return '<span class="tb br">' + svgIc('Brunakerfi', 1.9) + esc(s) + '</span>';
     if (/sl[öo]kkvit|uttekt|úttekt/i.test(s)) return '<span class="tb sl">' + svgIc('Slökkvitæki', 1.9) + esc(s) + '</span>';
     return '<span class="tb plain">' + esc(s) + '</span>';
   }
-  var INV_TEG = { uttekt: 'Slökkvitæki', brunakerfi: 'Brunakerfi', vatnsudakerfi: 'Úðaslökkvikerfi', stigleidsla: 'Stigleiðsla', bud: 'Verslun', ovisst: 'Óvíst' };   // 28.11.2026 (Agnar): nýr flokkur vatnsudakerfi = Úðaslökkvikerfi
+  var INV_TEG = { uttekt: 'Slökkvitæki', brunakerfi: 'Brunakerfi', vatnsudakerfi: 'Úðaslökkvikerfi', stigleidsla: 'Stigleiðsla', neydarlysing: 'Neyðarlýsing', bud: 'Verslun', ovisst: 'Óvíst' };   // 28.11.2026 (Agnar): nýr flokkur vatnsudakerfi = Úðaslökkvikerfi
 
   /* ── SÝNISHORN (úr v3 Steel hönnun) ── */
   var DEMO = {

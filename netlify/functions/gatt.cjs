@@ -46,9 +46,9 @@ function kreditSia(invoices, rows, kn) {
 // 'vatnsudakerfi', PDF í storage_path, einingar (úðastútar) í skyrsla_vidbot.einingar. Gáttin sýnir hana sem „Úðaslökkvikerfi".
 // 30.11.2026 (Agnar: „vantar eitthvað skýrsluform líka"): yfirferð stigleiðslu úr skýrsluforminu (543/544) — doc_type 'stigleidsla',
 // PDF í storage_path, úttökin í skyrsla_vidbot.uttok. Gáttin sýnir hana sem „Stigleiðsla".
-const REPORT_TYPES = ['uttektarskyrsla', 'brunakerfi', 'vatnsudakerfi', 'stigleidsla'];
-const EINING = { brunakerfi: 'einingar', vatnsudakerfi: 'einingar', stigleidsla: 'úttök' };   // annars 'tæki'
-const SAGA_T = { brunakerfi: 'bru', vatnsudakerfi: 'ud', stigleidsla: 'st' };   // annars 'slokk' (portal.js SAGA_LABEL þekkir fjögur)
+const REPORT_TYPES = ['uttektarskyrsla', 'brunakerfi', 'vatnsudakerfi', 'stigleidsla', 'neydarlysing'];   // 27.12.2026: + neyðarlýsing (591/592)
+const EINING = { brunakerfi: 'einingar', vatnsudakerfi: 'einingar', stigleidsla: 'úttök', neydarlysing: 'ljós' };   // annars 'tæki'
+const SAGA_T = { brunakerfi: 'bru', vatnsudakerfi: 'ud', stigleidsla: 'st', neydarlysing: 'ne' };   // annars 'slokk' (portal.js SAGA_LABEL þekkir fjögur)
 
 // ── Afmörkun skjala ─────────────────────────────────────────────────────────
 // customer_documents inniheldur oft FLEIRI raðir fyrir sömu skoðun (t.d.
@@ -1374,6 +1374,7 @@ exports.handler = async (event) => {
       if (d.doc_type === 'vatnsudakerfi') { const v = d.skyrsla_vidbot && typeof d.skyrsla_vidbot === 'object' ? d.skyrsla_vidbot : null; const n = v ? Number(v.einingar) : NaN; return Number.isFinite(n) && n > 0 ? Math.round(n) : null; }
       // stigleiðsla (30.11.2026): fjöldi úttaka í skýrslunni sjálfri — ALDREI tækjafjöldi staðarins (félli annars í factTotById hér neðar)
       if (d.doc_type === 'stigleidsla') { const u = d.skyrsla_vidbot && typeof d.skyrsla_vidbot === 'object' && Array.isArray(d.skyrsla_vidbot.uttok) ? d.skyrsla_vidbot.uttok.length : 0; return u > 0 ? u : null; }
+      if (d.doc_type === 'neydarlysing') { const n = d.skyrsla_vidbot && typeof d.skyrsla_vidbot === 'object' ? Number(d.skyrsla_vidbot.ljos_alls) : 0; return n > 0 ? n : null; }   // ljósafjöldi, aldrei tækjafjöldi staðarins
       if (d.skyrsla_taeki_alls != null) return d.skyrsla_taeki_alls;
       const v = d.skyrsla_vidbot && typeof d.skyrsla_vidbot === 'object' ? d.skyrsla_vidbot : null;
       const t = v && Array.isArray(v.taeki) ? v.taeki : null;
@@ -1426,7 +1427,7 @@ exports.handler = async (event) => {
     // 18.11.2026 (Agnar: „ekkert tómt að óþörfu"): „ovisst" er líka tegund — reitur sem segir „Óvíst" er sannari en auður reitur.
     // 28.11.2026 (Agnar, R-001236 „vegna Úðaslökkvikerfi"): NÝR flokkur `vatnsudakerfi` = Úðaslökkvikerfi — sami lykill og kerfið
     // í stadur_kerfi. Brunakerfi stendur óbreytt (brunaviðvörunarkerfi er önnur þjónusta).
-    const TEG_L = { uttekt: 'Úttekt', brunakerfi: 'Brunakerfi', vatnsudakerfi: 'Úðaslökkvikerfi', stigleidsla: 'Stigleiðsla', bud: 'Verslun', ovisst: 'Óvíst' };   // 25.11.2026 (Agnar): búðarkaup heita Verslun   // 25.11.2026 (Agnar): búðarkaup heita Verslun
+    const TEG_L = { uttekt: 'Úttekt', brunakerfi: 'Brunakerfi', vatnsudakerfi: 'Úðaslökkvikerfi', stigleidsla: 'Stigleiðsla', neydarlysing: 'Neyðarlýsing', bud: 'Verslun', ovisst: 'Óvíst' };   // 25.11.2026 (Agnar): búðarkaup heita Verslun   // 25.11.2026 (Agnar): búðarkaup heita Verslun
     invoices.forEach((i) => { if (!i.lysing && i.tegund && TEG_L[i.tegund]) i.lysing = TEG_L[i.tegund]; });
     // 26.10.2026 (hraði): solur-fyllingin hér að neðan fer af stað NÚNA, samhliða reikningslestrinum. Mengið er
     //    yfirmengi þess sem stæði eftir (lesturinn fyllir aðeins lýsingu/byggingu, fyllingin aðeins tóma reiti) → sama svar.

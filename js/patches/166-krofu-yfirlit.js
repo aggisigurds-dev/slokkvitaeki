@@ -2990,7 +2990,7 @@
   // málaði Arnarhvoll með Skjaldbreið. Skilar {found, ...} — aldrei giskað.
   // 03.12.2026: reikningur úr sameiginlega spjaldinu „Skýrsla og reikningur“ (546) ber source = kóða kerfisins og lykilinn
   // „[kóði:tímabil]“ í krafa_note. Slík sala fær AÐEINS skýrslu síns kerfis — aldrei slökkvitækjaskýrslu staðarins.
-  const KERFIS_NOFN = { vatnsudakerfi: 'Vatnsúðakerfisskýrsla', stigleidsla: 'Stigleiðsluskýrsla' };
+  const KERFIS_NOFN = { vatnsudakerfi: 'Vatnsúðakerfisskýrsla', stigleidsla: 'Stigleiðsluskýrsla', neydarlysing: 'Neyðarlýsingarskýrsla' };
   const EKKI_KERFI = { '': 1, uttekt: 1, slokkvikerfi: 1, brunakerfi: 1, vinnublad: 1, pos: 1, sala: 1, bud: 1 };
   function kerfisLykill(s) { const src = String((s && s.source) || '').toLowerCase(); const m = /\[([a-z0-9_]+):([^\]]+)\]/i.exec(String((s && s.krafa_note) || '')); return m && m[1].toLowerCase() === src ? m[2] : ''; }
   function erKerfisSala(s) { const src = String((s && s.source) || '').toLowerCase(); return !EKKI_KERFI[src] && !!(KERFIS_NOFN[src] || kerfisLykill(s)); }

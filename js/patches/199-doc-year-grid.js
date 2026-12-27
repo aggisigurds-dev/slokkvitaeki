@@ -662,7 +662,7 @@
     // Reikninga-tegund (2026-08-22, Agnar): táknið á reikninga-chippi fylgir
     // vidskiptategund — 🧯 slökkvitæki (uttekt) · 🔥 brunakerfi · 🏪 almennt/búð (bud).
     var _teg=(d&&d.vidskiptategund)||(function(){ var k=numKey(d&&d.invoice_number); var e=k?srcByNum[k]:null; return (e&&typeof e==='object')?e.teg:null; })();
-    var _ico=_teg==='brunakerfi'?'🔥':_teg==='slokkvikerfi'?'🍳':_teg==='vatnsudakerfi'?'💦':_teg==='stigleidsla'?'🚒':_teg==='bud'?'🏪':_teg==='uttekt'?'🧯':'🧾';
+    var _ico=_teg==='brunakerfi'?'🔥':_teg==='slokkvikerfi'?'🍳':_teg==='vatnsudakerfi'?'💦':_teg==='stigleidsla'?'🚒':_teg==='neydarlysing'?'💡':_teg==='bud'?'🏪':_teg==='uttekt'?'🧯':'🧾';
     var chip;
     var nk = d.invoice_number ? numKey(d.invoice_number) : '';
     var inSolur = nk && srcByNum && srcByNum[nk];
@@ -840,17 +840,17 @@
   // wire() nái í hann án tvítekningar.
   var HR_TEG = { uttekt:{i:'🧯',t:'Slökkvitæki'}, bud:{i:'🏪',t:'Verslun'},
                  brunakerfi:{i:'🔥',t:'Brunakerfi'}, slokkvikerfi:{i:'🍳',t:'Slökkvikerfi'},
-                 vatnsudakerfi:{i:'💦',t:'Úðaslökkvikerfi'}, stigleidsla:{i:'🚒',t:'Stigleiðsla'} };
+                 vatnsudakerfi:{i:'💦',t:'Úðaslökkvikerfi'}, stigleidsla:{i:'🚒',t:'Stigleiðsla'}, neydarlysing:{i:'💡',t:'Neyðarlýsing'} };
   function invoiceServiceKind(d, srcByNum){
     var pk = d && d.id != null ? _parKind[String(d.id)] : null;
     if (pk === 'brunakerfi' || pk === 'slokkvikerfi') return pk;
     var t=String(d && d.vidskiptategund || '').toLowerCase();
-    if(t==='brunakerfi'||t==='bud'||t==='uttekt'||t==='slokkvikerfi'||t==='vatnsudakerfi'||t==='stigleidsla') return t;
+    if(t==='brunakerfi'||t==='bud'||t==='uttekt'||t==='slokkvikerfi'||t==='vatnsudakerfi'||t==='stigleidsla'||t==='neydarlysing') return t;
     var k=numKey(d && (d.invoice_number || chipInvNum(d)));
     var e=k && srcByNum && srcByNum[k];
     if(e && typeof e==='object'){
       var et=String(e.teg||'').toLowerCase();
-      if(et==='brunakerfi'||et==='bud'||et==='uttekt'||et==='slokkvikerfi'||et==='vatnsudakerfi'||et==='stigleidsla') return et;
+      if(et==='brunakerfi'||et==='bud'||et==='uttekt'||et==='slokkvikerfi'||et==='vatnsudakerfi'||et==='stigleidsla'||et==='neydarlysing') return et;
     }
     var nm=String((d && d._att && d._att.name) || (d && d.file_name) || (d && d.name) || '');
     if(/brunakerfi/i.test(nm)) return 'brunakerfi';
@@ -1309,7 +1309,7 @@
     // 03.12.2026 (prófun á lifandi síðu): þjónustukerfin úr vinnuformunum (539 úðakerfi · 543 stigleiðsla) áttu ekkert spjald hér —
     // skýrsla og reikningur voru til en „Staða eftir ári“ sýndi hvorugt. Hvert kerfi fær nú sitt spjald (sama gerð og 🍳:
     // ekkert par vistað, enginn upphleðslutakki). Nýtt kerfi = ein lína hér.
-    var KERFI_NY = { vatnsudakerfi:{ label:'Vatnsúðakerfisþjónusta', icon:'💦', flipi:'ud' }, stigleidsla:{ label:'Stigleiðsluþjónusta', icon:'🚒', flipi:'st' } };
+    var KERFI_NY = { vatnsudakerfi:{ label:'Vatnsúðakerfisþjónusta', icon:'💦', flipi:'ud' }, stigleidsla:{ label:'Stigleiðsluþjónusta', icon:'🚒', flipi:'st' }, neydarlysing:{ label:'Neyðarlýsing', icon:'💡', flipi:'ne' } };
     var kerfByY = {}; Object.keys(KERFI_NY).forEach(function(k){ kerfByY[k]={ rep:{}, inv:{} }; });
     // Búðarreikningar detta viljandi út úr báðum þjónustuflokkum
     // (pushInvByService) svo þeir liti ekki árið grænt — en þeir sjást í

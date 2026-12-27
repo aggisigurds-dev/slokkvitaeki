@@ -83,6 +83,7 @@
     ['sk', 'Slökkvikerfi'],    /* 03.12.2026 (prófun á lifandi síðu): slökkvikerfisblaðið (386, 🍳) átti engan flipa — flísin þess var falin 28.11 og
                                   blaðið sást aðeins undir „Brunakerfisþjónusta“ eftir komu af síðunni „Slökkvikerfis skoðun“. Sést þegar staðurinn á slökkvikerfi. */
     ['st', 'Stigleiðsla'],     /* 30.11.2026 (Agnar): eigin þjónustuflipi, messing — sést aðeins þegar staðurinn er í stigleiðsluþjónustu (v_thjonusta_stada) */
+    ['ne', 'Neyðarlýsing'],    /* 27.12.2026 (Agnar): skýrsluflipi neyðarlýsingar (591), sést aðeins í þjónustu */
     ['teikn', 'Teikningar'],
     ['bygg', 'Byggingarupplýsingar'],
     ['kjor', 'Sérkjör'],
@@ -100,6 +101,7 @@
     ['#_kt450', 'bk adrar'],
     ['#_ud539', 'ud'],          /* vinnuform vatnsúðakerfis (539) */
     ['#_st543', 'st'],          /* skýrsluform stigleiðslu (543) */
+    ['#_ne591', 'ne'],          /* skýrsluform neyðarlýsingar (591) */
     ['#_bs468', 'bygg'],
     ['#co-fp-section', 'teikn'],
     ['#_bgm477', 'bygg teikn'],
@@ -156,6 +158,7 @@
     G + '[data-p2tab="bk"] > [data-p2t]:not([data-p2t~="bk"]),' +
     G + '[data-p2tab="ud"] > [data-p2t]:not([data-p2t~="ud"]),' +
     G + '[data-p2tab="st"] > [data-p2t]:not([data-p2t~="st"]),' +
+    G + '[data-p2tab="ne"] > [data-p2t]:not([data-p2t~="ne"]),' +
     G + '[data-p2tab="sk"] > [data-p2t]:not([data-p2t~="sk"]),' +
     G + '[data-p2tab="teikn"] > [data-p2t]:not([data-p2t~="teikn"]),' +
     G + '[data-p2tab="bygg"] > [data-p2t]:not([data-p2t~="bygg"]),' +
@@ -376,6 +379,7 @@
     '#companies-main .p2-merkid{display:flex;align-items:center;gap:10px;border-radius:10px;padding:6px 12px;color:#fff;background:' + GRAENN + '}' +
     '#companies-main .p2-merkid.ud:not(.rd):not(.am){background:linear-gradient(145deg,#04101c 0%,#0b3350 20%,#176a9e 43%,#2d8ac6 53%,#0b3350 74%,#04101c 100%)}' +
     '#companies-main .p2-merkid.st:not(.rd):not(.am){background:linear-gradient(145deg,#120a01 0%,#3d2606 20%,#7a4d0e 43%,#a86a17 53%,#452b07 74%,#140b01 100%)}' +   /* ljósblár kassi vatnsúðakerfis (28.11.2026) */
+    '#companies-main .p2-merkid.ne:not(.rd):not(.am){background:linear-gradient(145deg,#021214 0%,#0a3b3f 22%,#14696d 48%,#0a3b3f 76%,#021214 100%)}' +
     '#companies-main .p2-merkid.rd{background:linear-gradient(145deg,#0d0102 0%,#380506 20%,#6c0d10 43%,#971515 53%,#420607 74%,#100102 100%)}' +
     '#companies-main .p2-merkid .t{font:700 10px ' + MONO + ';letter-spacing:.14em;color:#d9dee6}' +
     '#companies-main .p2-merkid b{font:800 16px/1.1 ' + SERIF + ';display:block}' +
@@ -448,6 +452,10 @@
     M + ' .p2-flipar button[data-t="st"]:hover{filter:brightness(1.12)}' +
     M + ' .p2-flipar button[data-t="st"][aria-selected="true"]{background:linear-gradient(180deg,#c98a28,#774a0d);color:#fff;box-shadow:inset 0 3px 0 #ffd999,inset 0 1px 0 rgba(255,255,255,.28),0 -4px 16px rgba(233,189,106,.4)}' +
     M + ' .p2-flipar button[data-t="st"][hidden]{display:none!important}' +
+    M + ' .p2-flipar button[data-t="ne"]{background:linear-gradient(180deg,#14696d,#0a3b3f);color:#e8fbfb;box-shadow:inset 0 2px 0 #7fd6d8}' +
+    M + ' .p2-flipar button[data-t="ne"]:hover{filter:brightness(1.12)}' +
+    M + ' .p2-flipar button[data-t="ne"][aria-selected="true"]{background:linear-gradient(180deg,#177a7e,#0c4a4e);color:#fff;box-shadow:inset 0 3px 0 #a9f0f1,inset 0 1px 0 rgba(255,255,255,.28),0 -4px 16px rgba(127,214,216,.4)}' +
+    M + ' .p2-flipar button[data-t="ne"][hidden]{display:none!important}' +
     M + ' .p2-flipar button[data-t="sk"][hidden],' + M + ' .p2-flipar button[data-t="slt"][hidden]{display:none!important}' +
     M + '[data-p2tab] > .p2-flipar ~ [data-p2t]{border-radius:0 0 14px 14px}' +
     /* Teikningar-flipinn */
@@ -831,7 +839,7 @@
      í sömu stærð. Ekkert er fullyrt um stöðuna, og það sem ekki er komið eftir BID_MS hverfur. */
   var BID_MS = 8000, _bidFra = 0;
   function vaentanlegt(d, fid, nu) {
-    var v = { bk: false, ud: false, st: false, thj: false, sam: false, hreyf: false, skjol: false, fleiri: false };
+    var v = { bk: false, ud: false, st: false, ne: false, thj: false, sam: false, hreyf: false, skjol: false, fleiri: false };
     if (!fid || !_bidFra || nu - _bidFra > BID_MS) return v;
     var rod = null, kerfi = [];
     try { var C = window.CanonStadur; if (C && C.rowOf) rod = C.rowOf(fid); if (C && C.thjonusturOf) kerfi = C.thjonusturOf(fid) || []; } catch (_) {}
@@ -840,6 +848,7 @@
     v.bk = iThj('brunavidvorunarkerfi') && !bkStada(d);
     v.ud = iThj('vatnsudakerfi') && !udStada(d) && !neitar('UdaVinnuform');
     v.st = iThj('stigleidsla') && !stMerki(d) && !neitar('StiglVinnuform');
+    v.ne = iThj('neydarlysing') && !neStada() && !neitar('NeydarVinnuform');
     v.thj = !d.thj.length;
     v.sam = !d.sam;
     var ar = new Date(nu).getFullYear(), reikn = !!rod && +rod.reikningur_ar >= ar - 1;
@@ -904,7 +913,7 @@
          aðeins „Í lagi" og ekkert um HVAÐA þjónustu það á við. Hvert merki ber nú heiti þjónustunnar efst, eins og
          brunakerfismerkið gerði, og stigleiðslan fékk sitt eigið merki (hún var hvergi í hausnum). */
       ? '<div class="p2-skod" data-s="' + skS + '"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#7fe0a8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg><div><div class="t">SLÖKKVITÆKJAÞJÓNUSTA</div><b>' + esc(d.naest ? skTxt : 'Skoðun') + '</b><small>' + (d.sidast ? 'síðast ' + esc(d.sidast) : '') + (d.sidast && d.naest ? ', ' : '') + (d.naest ? 'næst skv. tækjaskrá ' + esc(d.naest) : '') + '</small></div></div>' : '';
-    var stodur = skod + bkMerki(d) + udMerki(d) + (d.vaent && d.vaent.st ? saekiMerki('STIGLEIÐSLUÞJÓNUSTA') : stMerki(d));
+    var stodur = skod + bkMerki(d) + udMerki(d) + (d.vaent && d.vaent.st ? saekiMerki('STIGLEIÐSLUÞJÓNUSTA') : stMerki(d)) + neMerki(d);
     var lh = '<button type="button" class="p2-til" data-p2="til" aria-label="Til baka">‹ Til baka</button>' +
       '<div class="p2-mono">' + esc(d.mono || (d.nafn || '?').slice(0, 2).toUpperCase()) + '</div>' +
       '<div class="p2-nm"><h1 class="p2-nafn">' + esc(d.nafn) + '</h1><div class="p2-ktlina">' +
@@ -1073,6 +1082,13 @@
     if (!s || !s.okkar) return '';
     var sm = [s.man ? 'yfirferð ' + s.man : '', s.sidast ? 'síðast ' + s.sidast : 'engin yfirferð skráð'].filter(Boolean);
     return '<div class="p2-merkid st"><div><div class="t">STIGLEIÐSLUÞJÓNUSTA</div><b>' + esc(s.sidast ? 'Yfirfarið' : 'Í þjónustu') + '</b><small>' + sm.map(esc).join(' · ') + '</small></div></div>';
+  }
+  function neStada() {   // 27.12.2026: neyðarlýsing (591 les v_thjonusta_stada)
+    try { var s = window.NeydarVinnuform && window._currentCompanyId ? NeydarVinnuform.stada(window._currentCompanyId) : null; return s && s.okkar ? s : null; } catch (_) { return null; }
+  }
+  function neMerki(d) {
+    var s = neStada(); if (!s) return d.vaent && d.vaent.ne ? saekiMerki('NEYÐARLÝSINGARÞJÓNUSTA') : '';
+    return '<div class="p2-merkid ne"><div><div class="t">NEYÐARLÝSINGARÞJÓNUSTA</div><b>' + (s.sidast ? 'Skoðað' : 'Í þjónustu') + '</b><small>' + esc([s.ljos ? s.ljos + ' ljós' : '', s.sidast ? 'síðast ' + s.sidast : 'engin skoðun skráð'].filter(Boolean).join(' · ')) + '</small></div></div>';
   }
   function manPilla(M, st, titill) {
     if (!M) return '';
@@ -1269,7 +1285,7 @@
       if (T.erOkkar(fid, 'slokkvitaeki') !== false) return false;
       var n = /Slökkvitæki\s*\((\d+)\)/.exec((sel(m, '.uttekt-cols') || {}).textContent || '');
       if (!n || +n[1] > 0) return false;
-      return ['brunavidvorunarkerfi', 'vatnsudakerfi', 'stigleidsla'].some(function (k) { return T.erOkkar(fid, k) === true; }) || !!sel(m, '#_sks-tabs ._sks-tab[data-flipi="slokk"]');
+      return ['brunavidvorunarkerfi', 'vatnsudakerfi', 'stigleidsla', 'neydarlysing'].some(function (k) { return T.erOkkar(fid, k) === true; }) || !!sel(m, '#_sks-tabs ._sks-tab[data-flipi="slokk"]');
     } catch (_) { return false; }
   }
 
@@ -1573,6 +1589,13 @@
       if (su) { if (su.textContent !== sT) su.textContent = sT; su.hidden = !sT; }
       if (!sOk && m.getAttribute('data-p2tab') === 'st') velja(m, 'skjol');
     }
+    var _neS = neStada(), neb = sel(m, '#p2-flipar button[data-t="ne"]');
+    if (neb) {
+      if (neb.hidden !== !_neS) neb.hidden = !_neS;
+      var neu = neb.querySelector('.u'), neT = _neS ? [_neS.ljos ? _neS.ljos + ' ljós' : 'árleg skoðun', _neS.sidast ? 'síðast ' + _neS.sidast : ''].filter(Boolean).join(' · ') : '';
+      if (neu) { if (neu.textContent !== neT) neu.textContent = neT; neu.hidden = !neT; }
+      if (!_neS && m.getAttribute('data-p2tab') === 'ne') velja(m, 'skjol');
+    }
     /* 03.12.2026: slökkvikerfisflipinn — sýnilegur aðeins þegar staðurinn á slökkvikerfi (flís 386 er til); undirlínan er fjöldi kerfa */
     var skFlis = sel(m, '#_sks-tabs ._sks-tab[data-flipi="slokk"]'), skb = sel(m, '#p2-flipar button[data-t="sk"]');
     if (skb) {
@@ -1836,4 +1859,5 @@
   // 28.11.2026: vinnuform vatnsúðakerfis (539) og þjónustutakkarnir (534) tilkynna breytta stöðu kerfisins → haus/KPI/flipi endurteiknast strax
   document.addEventListener('ud539:uppfaert', function () { sig = ''; try { tikk(); } catch (_) {} });
   document.addEventListener('st543:uppfaert', function () { sig = ''; try { tikk(); } catch (_) {} });
+  document.addEventListener('ne591:uppfaert', function () { sig = ''; try { tikk(); } catch (_) {} });
 })();

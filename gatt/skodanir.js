@@ -1,7 +1,7 @@
 /* Aðskildar þjónustur á hverri eign. Dagsetningar hér eru áætlun, ekki bókun. */
 (function(root) {
   'use strict';
-  const labels = {slokkvitaeki:'Slökkvitæki',brunavidvorunarkerfi:'Brunakerfi',vatnsudakerfi:'Vatnsúðakerfi',stigleidsla:'Stigleiðsla'};
+  const labels = {slokkvitaeki:'Slökkvitæki',brunavidvorunarkerfi:'Brunakerfi',vatnsudakerfi:'Vatnsúðakerfi',stigleidsla:'Stigleiðsla',neydarlysing:'Neyðarlýsing'};
   const months = 'janúar febrúar mars apríl maí júní júlí ágúst september október nóvember desember'.split(' ');
   const states = {late:'Fram yfir tíma',due:'Komið að skoðun',unknown:'Vantar gögn',ok:'Í skilum',start:'Að hefjast'};
   const index = date => {
@@ -23,7 +23,7 @@
     add('stigleidsla',b.stigl_i_thjonustu,b.stigl_manudur);
     return Array.from(plans.values()).map(p=>{
       const k = p.k, name = labels[k] || p.name || k;
-      const typ = {slokkvitaeki:'slokk',brunavidvorunarkerfi:'bru',vatnsudakerfi:'ud',stigleidsla:'st'}[k];
+      const typ = {slokkvitaeki:'slokk',brunavidvorunarkerfi:'bru',vatnsudakerfi:'ud',stigleidsla:'st',neydarlysing:'ne'}[k];
       const actual = [...new Set((b.saga||[]).filter(x=>x.t===typ).map(x=>index(x.m)).filter(x=>x && x<=cur))].sort((a,b)=>b-a);
       const sprinkler = k==='vatnsudakerfi';
       const interval = sprinkler ? 3 : (Number.isInteger(+p.every) && +p.every>0 ? +p.every : 12);

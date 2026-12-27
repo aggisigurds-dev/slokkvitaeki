@@ -148,7 +148,7 @@ test('6 · 543: röðin fer inn með berum storage_path, PDF fyrst, eldra PDF ey
 });
 
 test('7 · gáttin: stigleiðsluskýrsla er skýrsla kúnnans, telur úttök (aldrei tæki staðarins), sagan þekkir hana', () => {
-  assert.match(GATT, /const REPORT_TYPES = \['uttektarskyrsla', 'brunakerfi', 'vatnsudakerfi', 'stigleidsla'\];/);
+  assert.match(GATT, /const REPORT_TYPES = \['uttektarskyrsla', 'brunakerfi', 'vatnsudakerfi', 'stigleidsla', 'neydarlysing'\];/);
   assert.match(GATT, /stigleidsla: 'úttök'/); assert.match(GATT, /stigleidsla: 'st'/);
   const iSt = GATT.indexOf("if (d.doc_type === 'stigleidsla')"), iTaeki = GATT.indexOf('if (d.skyrsla_taeki_alls != null) return d.skyrsla_taeki_alls;'), iFact = GATT.indexOf('const ft = factTotById[d.fyrirtaeki_id]');
   assert.ok(iSt > 0 && iSt < iTaeki && iTaeki < iFact, 'stigleiðsla er afgreidd á undan tækjatalningunni');

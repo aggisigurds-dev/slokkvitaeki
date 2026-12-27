@@ -87,7 +87,8 @@
         // Verð frá Agnari 11.11.2026 (verkferill neyðarlýsingar, 504): tímavinna 14.500 kr./klst. án vsk., lágmark 2 klst. = 29.000 kr.
         V(G('ne-sjon', 'Árleg skoðun neyðar- og útgöngulýsingar — sjónræn ástandsyfirferð', 'skoðun', 'skodun', 'Lágmarksgjald: 2 klst. tímavinna; stærri byggingar eftir tíma. Viðgerðir, rafhlöðuskipti og ljósmælingar ekki innifalin'), 29000, 'fra'),
         G('ne-a', 'Árleg skoðun og prófun neyðarlýsingar', 'skoðun', 'skodun', 'Full ending (60 mín) og álagsprófun rafhlaðna — ÍST EN 50172'),
-        G('ne-ljos', 'Prófun á hvert neyðarljós / útljós', 'stk', 'skodun', 'Verð á hvert ljós'),
+        // Agnar 27.12.2026: „settu bara 1500 kr +vsk á hverja ljós einingu“ — reikningsspjaldið á Neyðarlýsing (591) telur ljósin inn á þennan lið
+        V(G('ne-ljos', 'Skoðun neyðarljóss / útljóss', 'stk', 'skodun', 'Verð á hvert ljós'), 1500),
         G('ne-m', 'Mánaðarleg virkniprófun', 'skoðun', 'skodun', 'ÍST EN 50172'),
         G('ne-midl', 'Álagsprófun miðlægs rafhlöðukerfis', 'kerfi', 'skodun', 'ÍST EN 50171'),
         G('ne-lux', 'Ljósmæling', 'skoðun', 'skodun', 'Við afhendingu og á 5 ára fresti — ÍST EN 50172'),

@@ -1338,7 +1338,7 @@ async function findSlokkvikerfiPdf(sale) {
 // Þekktu kerfin tvö (KERFIS_SKRAARNOFN) teljast kerfissala þótt lykillinn hafi verið strokaður úr nótunni (k = '') — sama regla og
 // skjárinn notar (166 erKerfisSala), svo Kröfu yfirlit og sendingin segja það sama; þá fylgir aðeins EINA skýrsla kerfisins það ár.
 const EKKI_KERFISSALA = new Set(['', 'uttekt', 'vinnublad', 'slokkvikerfi', 'brunakerfi', 'pos', 'sala', 'bud', 'sott']);
-const KERFIS_SKRAARNOFN = { vatnsudakerfi: 'Vatnsudakerfisskyrsla', stigleidsla: 'Stigleidsluskyrsla' };
+const KERFIS_SKRAARNOFN = { vatnsudakerfi: 'Vatnsudakerfisskyrsla', stigleidsla: 'Stigleidsluskyrsla', neydarlysing: 'Neydarlysingarskyrsla' };
 async function kerfisSala(sale) {
   const src = String((sale && sale.source) || '').toLowerCase();
   if (!/^[a-z0-9_]{2,40}$/.test(src) || EKKI_KERFISSALA.has(src)) return null;

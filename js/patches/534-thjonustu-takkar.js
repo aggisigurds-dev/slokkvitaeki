@@ -54,6 +54,7 @@
   const KT = {
     ud: { kerfi: 'vatnsudakerfi', a: '✓ Í vatnsúðakerfisþjónustu', af: '＋ Vatnsúðakerfisþjónusta', merki: 'vatnsúðakerfisþjónustu' },
     st: { kerfi: 'stigleidsla', a: '✓ Í stigleiðsluþjónustu', af: '＋ Stigleiðsluþjónusta', merki: 'stigleiðsluþjónustu' },
+    ne: { kerfi: 'neydarlysing', a: '✓ Í neyðarlýsingarþjónustu', af: '＋ Neyðarlýsingarþjónusta', merki: 'neyðarlýsingarþjónustu' },   // 27.12.2026 (591)
   };
   const UD = KT.ud.kerfi;
   const _kt = new Map();   // 'svc:fid' → { okkar, t, bid }
@@ -129,6 +130,7 @@
       '#_svc534p .svc-p[data-svc="bk"]{background:linear-gradient(145deg,#380506,#971515)}',
       '#_svc534p .svc-p[data-svc="ud"]{background:linear-gradient(145deg,#0b3350,#2d8ac6)}',
       '#_svc534p .svc-p[data-svc="st"]{background:linear-gradient(145deg,#3d2606,#a86a17)}',
+      '#_svc534p .svc-p[data-svc="ne"]{background:linear-gradient(145deg,#0a3b3f,#177a7e)}',
       '#_svc534p .svc-p.engin{background:rgba(255,255,255,.14);color:#d9dee6;text-shadow:none}',
 
       /* ── 2. AÐGERÐIR Í GRÁA KASSANUM ──
@@ -155,10 +157,10 @@
   }
 
   /* ── TEIKNING ───────────────────────────────────────────────────────────────────────────────────────────── */
-  const HEITI = { ars: 'Slökkvitækjaþjónusta', bk: 'Brunakerfisþjónusta', ud: 'Vatnsúðakerfisþjónusta', st: 'Stigleiðsluþjónusta' };
-  const RODIN = ['ars', 'bk', 'ud', 'st'];
+  const HEITI = { ars: 'Slökkvitækjaþjónusta', bk: 'Brunakerfisþjónusta', ud: 'Vatnsúðakerfisþjónusta', st: 'Stigleiðsluþjónusta', ne: 'Neyðarlýsingarþjónusta' };
+  const RODIN = ['ars', 'bk', 'ud', 'st', 'ne'];
   function stodur(fid) {
-    return { ars: inArs(fid), bk: inBk(fid), ud: udStada(fid).okkar, st: ktStada('st', fid).okkar };
+    return { ars: inArs(fid), bk: inBk(fid), ud: udStada(fid).okkar, st: ktStada('st', fid).okkar, ne: ktStada('ne', fid).okkar };
   }
   /* Hausinn: aðeins það sem er Í ÞJÓNUSTU núna. Ekkert í þjónustu → eitt dauft merki sem opnar listann.
      30.11.2026 (eftir „skýra allar þjónustur"): stöðumerkin í hausnum bera nú heiti þjónustunnar sjálf
@@ -201,7 +203,7 @@
 
   /* Skrifleið fyrir hakdálkinn: kerfiskóði (sami og `data-kerfi` í 450) → rétt vistun.
      Kjarnaþjónusturnar fjórar eiga sínar geymslur (blobb / kerfaskrá); allar aðrar fara beint í kerfaskrána. */
-  const KODI_SVC = { slokkvitaeki: 'ars', brunavidvorunarkerfi: 'bk', vatnsudakerfi: 'ud', stigleidsla: 'st' };
+  const KODI_SVC = { slokkvitaeki: 'ars', brunavidvorunarkerfi: 'bk', vatnsudakerfi: 'ud', stigleidsla: 'st', neydarlysing: 'ne' };
   async function vixla(fid, kodi, add) {
     const svc = KODI_SVC[kodi];
     if (svc) return toggle(fid, svc, add);

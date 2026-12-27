@@ -41,7 +41,7 @@
   const pctTxt = (p) => String(Math.round(p * 100) / 100).replace('.', ',') + ' %';
 
   // ── kerfi → lykill sérflokksins í tier.extra ────────────────────────────────
-  const HEITI = { brunakerfi: 'brunakerfisþjónustu', sprinkler: 'úðakerfisþjónustu', stigleidsla: 'stigleiðsluþjónustu', slokkvikerfi: 'slökkvikerfisþjónustu' };
+  const HEITI = { brunakerfi: 'brunakerfisþjónustu', sprinkler: 'úðakerfisþjónustu', stigleidsla: 'stigleiðsluþjónustu', neydarlysing: 'neyðarlýsingarþjónustu', slokkvikerfi: 'slökkvikerfisþjónustu' };
   function lykillAf(kerfi) {
     const k = String(kerfi || '').toLowerCase();
     if (/brunak|brunavi/.test(k)) return 'brunakerfi';

@@ -109,6 +109,10 @@
     return breytt;
   }
 
+  // 27.12.2026 (Agnar: „ég kanski verð að geta breytt því í 0 ef þörf er á, en sýna samt fjöldann af ljósum“): 0 sem er SKRIFAÐ í verðreitinn
+  // er verð — línan fer á reikninginn með magninu og 0 kr. Aðeins auður (eða ólæsilegur) reitur er „verð vantar“.
+  const verdSett = (l) => { const s = String(l.price == null ? '' : l.price).trim(); return num(s) > 0 || /^0+([.,]0+)?(\s*kr\.?)?$/i.test(s); };
+
   /* ── HREINT: eina samlagningin (spjald = drög = reikningur) ─────────────────────────────────────────────── */
   function reikna(w, coPct) {
     const linur = []; let sumEx = 0, vantar = 0;
@@ -116,7 +120,7 @@
       const q = num(l.qty), p = num(l.price), a = Math.min(Math.max(num(l.afsl), 0), 100);
       const heiti = String(l.name || '').trim();
       if (!(q > 0) || !heiti) return;
-      if (!(p > 0)) { vantar++; return; }
+      if (!verdSett(l)) { vantar++; return; }
       const netto = p * (1 - a / 100);
       linur.push({ type: 'service', desc: heiti + (a > 0 ? ' · −' + String(a).replace('.', ',') + '% afsl.' : ''), qty: q, unit_price_ex_vat: netto, vsk_pct: VSK, ref: '' });
       sumEx += q * netto;
@@ -269,7 +273,7 @@
     }
     if (st.coVilla) { toast('⚠ Náði ekki að lesa félagið (kennitala og afsláttur) — engin drög stofnuð. Reyndu aftur.'); return; }
     const r = reikna(st.w, st.coPct);
-    if (!r.linur.length || !(r.to > 0)) { toast('⚠ Engin lína með verði — settu verð á línurnar (eða í verðlistann) fyrst.'); return; }
+    if (!r.linur.length || !(r.to > 0)) { toast('⚠ Reikningurinn er 0 kr. Settu verð á að minnsta kosti eina línu, t.d. tímavinnu úr verðlistanum.'); return; }
     const co = st.co || {};
     const ktd = String(co.kennitala || '').replace(/\D/g, '');
     const row = {
@@ -398,7 +402,7 @@
     return { pc: 'vinnsla', plata: 'Reikningur ' + n + ' · ' + kr + ' · drög, ósend', hint: '<b>Reikningur er ekki farinn út.</b> Drög ' + n + ' · ' + kr + ' bíða og fylgja línunum hér fyrir ofan. Krafan er send úr Kröfu yfirliti.' };
   }
   function linuHtml(l, i) {
-    const s = linuSumma(l), q = num(l.qty) > 0, verdVantar = q && !(num(l.price) > 0) && String(l.name || '').trim();
+    const s = linuSumma(l), q = num(l.qty) > 0, verdVantar = q && !verdSett(l) && String(l.name || '').trim();
     const sjalf = l.sjalfMagn != null && String(l.qty) === String(l.sjalfMagn);
     return '<div class="sr-vr" data-i="' + i + '">' +
       '<div class="nm"><input class="sr-vin" data-srk="name" value="' + esc(l.name) + '" placeholder="Lýsing línu" autocomplete="off" aria-label="Lýsing línu">' +
@@ -465,7 +469,7 @@
       if (!nafn && !(p > 0)) return;   // tóm lína sem enginn hefur skrifað í
       if (!nafn) L.push({ t: 'Lína með verði en án lýsingar fer ekki á reikninginn', el: reitur(i, 'name') });
       else if (!(q > 0)) L.push({ t: '„' + nafn + '“ er með magn 0 og fer ekki á reikninginn', el: reitur(i, 'qty') });
-      else if (!(p > 0)) L.push({ t: '„' + nafn + '“ er án verðs og fer ekki á reikninginn', nanar: 'Skrifaðu verð í línuna eða settu það í verðlistann.', el: reitur(i, 'price') });
+      else if (!verdSett(l)) L.push({ t: '„' + nafn + '“ er án verðs og fer ekki á reikninginn', nanar: 'Skrifaðu verð í línuna eða settu það í verðlistann.', el: reitur(i, 'price') });
       if (a > 50 && a <= 100) L.push({ t: 'Óvenju hár afsláttur á „' + (nafn || 'línu') + '“: ' + String(a).replace('.', ',') + ' %', el: reitur(i, 'afsl') });
       if (a > 100 || a < 0) L.push({ t: 'Afsláttur á „' + (nafn || 'línu') + '“ er utan 0–100 %', el: reitur(i, 'afsl') });
     });
@@ -488,7 +492,7 @@
     const v = el.querySelector('[data-sr-vantar]'); if (v) { v.hidden = !r.vantar; v.textContent = vantarTxt(r.vantar); }
     el.querySelectorAll('.sr-vr').forEach((row) => {
       const l = st.w.linur[+row.dataset.i]; if (!l) return;
-      const q = num(l.qty) > 0, vv = q && !(num(l.price) > 0) && String(l.name || '').trim();
+      const q = num(l.qty) > 0, vv = q && !verdSett(l) && String(l.name || '').trim();
       const sm = row.querySelector('.sr-vsum'); if (sm) { sm.textContent = vv ? 'verð vantar' : fmtKr(linuSumma(l)); sm.classList.toggle('tom', !!vv); }
       const pr = row.querySelector('[data-srk="price"]'); if (pr) pr.classList.toggle('tom', !!vv);
       const sj = row.querySelector('.sr-sj'); if (sj && !(l.sjalfMagn != null && String(l.qty) === String(l.sjalfMagn))) sj.remove();
