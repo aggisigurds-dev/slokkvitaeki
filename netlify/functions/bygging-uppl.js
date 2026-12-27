@@ -80,7 +80,8 @@ function likindi(a, b) {
 /** „Fiskisl60 41" → { gata:'fiskisl60', nr:'41' }. Húsnúmerið er síðasta orðið ef það er tala — annars tölustafir í
  *  enda („Skutuvogur4,104" → 4). OCR les „ó" sem „60", svo tölustafir inni í götuheitinu mega ekki verða húsnúmer. */
 function hlutar(s) {
-  const fyrst = String(s || '').split(',')[0].trim();
+  // „Hverfisgata 105 Skrasetari: …" — skrásetjarinn lendir stundum í sama reit og heimilisfangið
+  const fyrst = String(s || '').split(',')[0].replace(/\s+skr.{0,2}set.*$/i, '').trim();
   const ord = fyrst.split(/\s+/);
   const sid = ord[ord.length - 1];
   if (ord.length > 1 && /^\d+[a-zA-Z]?(-\d+[a-zA-Z]?)?$/.test(sid)) return { gata: lykill(ord.slice(0, -1).join(' ')), nr: sid.split('-')[0].replace(/[a-z]$/i, '') };
@@ -92,6 +93,40 @@ export function samaHus(blad, hus) {
   const a = hlutar(blad), b = hlutar(hus);
   if (!a.nr || !b.nr || a.nr !== b.nr) return false;
   return likindi(a.gata, b.gata) >= 0.75;
+}
+
+/** Smáhýsi á lóðinni (spennistöð, gasgeymsla, sorpgerði, skúr) — á sína eigin töflu, oft nýrri en tafla hússins. */
+const SMAHYSI_M2 = 70;
+function smahysi(l) {
+  return (Number.isFinite(+l.bruttoflotur_m2) && +l.bruttoflotur_m2 > 0 && +l.bruttoflotur_m2 < SMAHYSI_M2) || /spennist/i.test(lykill(String(l.heimilisfang || '').replace(/,/g, ' ')));
+}
+/** Mislesin heildartala: ein hæð getur ekki verið stærri en húsið allt (Hverfisgata 105: „3.818" m², kjallari 833,6). */
+function mislesin(l) {
+  const h = (Array.isArray(l.haedir) ? l.haedir : []).map((x) => +x.brutto_m2 || 0);
+  return l.bruttoflotur_m2 != null && h.length > 0 && Math.max(...h) > +l.bruttoflotur_m2 * 1.05;
+}
+/** Hvaða tafla á við húsið? `lesnar` = lesnar skráningartöflur [{ r, l }], nýjasta fyrst; `fjoldiTaflna` = allar töflur
+ *  lóðarinnar, líka ólesnar. 27.12.2026: nýjasta taflan með heimilisfangi hússins réð ein, svo Klapparstígur 38 fékk 18 m²
+ *  (skúr) og Skeifan 9 16,5 m² (gasgeymir) þótt tafla hússins væri lesin. Smáhýsi og mislesnar töflur ráða aldrei
+ *  sjálfkrafa; þær sjást áfram í `matshlutar` og notandinn getur valið þær (mhl). */
+export function veljaTofla({ lesnar, fjoldiTaflna, husLabel, mhl }) {
+  if (mhl) {
+    const v = lesnar.find((x) => String(x.l.matshluti || '') === String(mhl));
+    if (v) return { valin: v, samsvorun: 'valið af notanda (matshluti ' + mhl + ')', hafnad: 0 };
+  }
+  const nothaefar = lesnar.filter((x) => !smahysi(x.l) && !mislesin(x.l));
+  const hafnad = lesnar.length - nothaefar.length;
+  if (husLabel) {
+    const v = nothaefar.find((x) => x.l.heimilisfang && samaHus(x.l.heimilisfang, husLabel));
+    if (v) return { valin: v, samsvorun: 'heimilisfang á blaðinu', hafnad };
+  }
+  // Allar töflur lóðarinnar lesnar og einn matshluti eftir: blaðið á við þótt heimilisfangið hafi ekki lesist.
+  // EKKI ef aðeins hluti er lesinn — Þverholt 24 fékk annars tölur Þverholts 20 (1 af 11 töflum lesin).
+  const hlutar = new Set(nothaefar.map((x) => x.l.matshluti).filter(Boolean));
+  if (nothaefar.length && hlutar.size <= 1 && lesnar.length === fjoldiTaflna) {
+    return { valin: nothaefar[0], samsvorun: hafnad ? 'aðalhúsið á lóðinni' : 'eini matshluti lóðarinnar', hafnad };
+  }
+  return { valin: null, samsvorun: null, hafnad };
 }
 
 async function fotowebLeit(q, signal) {
@@ -204,31 +239,18 @@ export async function byggingUppl({ heimilisfang, landnr, mhl }) {
   // ── lestur skráningartöflu: nýjasta lesna blaðið sem á við húsið ─────────────
   const lesnar = skran.map((r) => ({ r, l: LESID.get(r.infoUrl) })).filter((x) => x.l && x.l.tegund === 'skraningartafla' && !x.l.ekki_tafla);
   const matshlutar = new Set(lesnar.map((x) => x.l.matshluti).filter(Boolean));
-  let valin = null, samsvorun = null;
   // Hús lóðarinnar (lesnar töflur, nýjasta per matshluta): 451 leyfir að skipta milli þeirra (Höfðatorgsreiturinn:
   // S1 = Bríetartún 9–11, H1 Katrínartún 2, H2, bílageymsla — allar teikningar skráðar á „Borgartún 8-16A")
   const mhlYfirlit = new Map();
   lesnar.forEach((x) => { const k = x.l.matshluti || '—'; if (!mhlYfirlit.has(k)) mhlYfirlit.set(k, { matshluti: x.l.matshluti || null, a_bladi: x.l.heimilisfang || null, m2: x.l.bruttoflotur_m2 ?? null, haedir_ofan: x.l.haedir_ofan ?? null, eignir: Number.isFinite(x.l.eignir) ? x.l.eignir : null, dags: x.r.dags || null, slod: x.r.infoUrl }); });
   ut.matshlutar = [...mhlYfirlit.values()];
-  if (mhl) {
-    valin = lesnar.find((x) => String(x.l.matshluti || '') === String(mhl)) || null;
-    if (valin) samsvorun = 'valið af notanda (matshluti ' + mhl + ')';
-  }
-  if (!valin && husLabel) {
-    valin = lesnar.find((x) => x.l.heimilisfang && samaHus(x.l.heimilisfang, husLabel));
-    if (valin) samsvorun = 'heimilisfang á blaðinu';
-  }
   const tofluSkjol = skran.filter((r) => { const l = LESID.get(r.infoUrl); return !(l && l.ekki_tafla); });
-  if (!valin && lesnar.length && matshlutar.size <= 1 && lesnar.length === tofluSkjol.length) {
-    // Allar töflur lóðarinnar lesnar og einn matshluti: blaðið á við þótt heimilisfangið hafi ekki lesist.
-    // EKKI ef aðeins hluti er lesinn — Þverholt 24 fékk annars tölur Þverholts 20 (1 af 11 töflum lesin).
-    valin = lesnar[0];
-    samsvorun = 'eini matshluti lóðarinnar';
-  }
+  const { valin, samsvorun, hafnad } = veljaTofla({ lesnar, fjoldiTaflna: tofluSkjol.length, husLabel, mhl });
   if (!valin && lesnar.length) {
     const vantar = tofluSkjol.length - lesnar.length;
     ut.athugasemdir.push(`Ekkert lesið blað á við ${husLabel || 'húsið'} — lesnir matshlutar: ${[...matshlutar].sort().join(', ') || '?'}` +
-      (vantar ? `; ${vantar} af ${tofluSkjol.length} töflum ólesnar` : '') + '. Engar tölur sýndar.');
+      (vantar ? `; ${vantar} af ${tofluSkjol.length} töflum ólesnar` : '') +
+      (hafnad ? `; ${hafnad} lesin tafla er af smáhýsi á lóðinni eða mislesin` : '') + '. Engar tölur sýndar.');
   }
   if (!lesnar.length && skran.length) ut.athugasemdir.push((skran.length === 1 ? '1 skráningartafla fannst' : skran.length + ' skráningartöflur fundust') + ' en engin hefur verið lesin enn.');
   if (!skran.length) ut.athugasemdir.push('Engin skráningartafla í teikningasafninu.');
@@ -261,7 +283,7 @@ export async function byggingUppl({ heimilisfang, landnr, mhl }) {
     // hæðir ofanjarðar = flestar, kjallari/ris ef einhver hluti hefur, eignir summa. Aðrar lóðir (Höfðatorg: S1/H1/H2 með ólík
     // heimilisföng) halda einum matshluta eins og áður.
     const samiHlutar = !mhl && matshlutar.size > 1 && husLabel
-      ? [...matshlutar].map((k) => lesnar.filter((x) => x.l.matshluti === k).sort((a, b) => String(b.r.dags || '').localeCompare(String(a.r.dags || '')))[0])
+      ? [...matshlutar].map((k) => lesnar.filter((x) => x.l.matshluti === k && !mislesin(x.l)).sort((a, b) => String(b.r.dags || '').localeCompare(String(a.r.dags || '')))[0])
         .filter((x) => x && x.l.heimilisfang && samaHus(x.l.heimilisfang, husLabel) && Number.isFinite(x.l.bruttoflotur_m2))
       : [];
     if (samiHlutar.length > 1) {
