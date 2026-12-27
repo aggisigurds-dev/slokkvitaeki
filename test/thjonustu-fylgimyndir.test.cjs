@@ -162,3 +162,22 @@ test('html(): bili viðhengjalistinn skilar fallið tómu — spjald þjónustun
   assert.equal(win.ThjonustuFylgimyndir.html(1, 'neydarlysing'), '');
   assert.ok(T.html(1, 'neydarlysing').length > 0, 'heilbrigður hlaðari sýnir reitinn');
 });
+
+test('snidFyrir(): háar símamyndir fá háa reiti (3 × 2) og stærri myndir; breiðar 2 × 3 — alltaf 6 á síðu', () => {
+  const T = hlada([]);
+  const ha = { w: 899, h: 1599 }, breid = { w: 1600, h: 1200 };
+  const S = T.snidFyrir([ha, ha, ha, ha, ha]);
+  assert.equal(S.DALKAR + 'x' + S.RODD, '3x2');
+  assert.equal(T.snidFyrir([breid, breid, ha]).DALKAR, 2);
+  assert.equal(T.snidFyrir([breid, ha]).DALKAR, 2, 'jafnt → óbreytt snið');
+  assert.equal(T.snidFyrir([]).DALKAR, 2);
+  const r = T.rutnet(7, S);
+  assert.equal(r.filter((q) => q.sida === 0).length, 6);
+  r.forEach((q) => assert.ok(q.x + q.w <= S.W - S.M + 0.01 && q.y + q.h + S.TEXTI <= S.H - S.FOT + 0.01, 'innan síðu'));
+  const flatarmal = (snid) => { const p = T.passa(ha.w, ha.h, T.rutnet(1, snid)[0]); return p.w * p.h; };
+  assert.ok(flatarmal(S) > 1.8 * flatarmal(T.SIDA), 'há mynd nær tvöfalt stærri en í breiðum reit');
+  const d = gervidoc(), e = efni(5);
+  e.myndir.forEach((m) => { m.w = 899; m.h = 1599; m.texti = 'Mjög langt heiti á mynd sem kæmist aldrei fyrir í mjóum dálki  27/12/2026'; });
+  T.teikna(d, e);
+  d.k.texti.filter((q) => /^\d\. /.test(q.t)).forEach((q) => assert.ok(q.t.length <= 41, 'myndatexti fer ekki yfir í næsta dálk: ' + q.t.length));
+});

@@ -23,7 +23,7 @@
  * endurteiknaður. Staða (hleður, villa) býr í breytu, ekki í DOM, svo hún lifir endurteikningu spjaldsins.
  *
  * Hreinu föllin rutnet(), passa(), teikna(), myndir(), stadfestingar() og efni() eru prófuð í test/thjonustu-fylgimyndir.test.cjs.
- * Public: window.ThjonustuFylgimyndir = { html, hydrate, myndir, stadfestingar, rutnet, passa, teikna, efni, SIDA }.
+ * Public: window.ThjonustuFylgimyndir = { html, hydrate, myndir, stadfestingar, rutnet, snidFyrir, passa, teikna, efni, SIDA }.
  * ================================================================================================================ */
 (() => {
   if (window.ThjonustuFylgimyndir) return;
@@ -196,6 +196,12 @@
     }
     return ut;
   }
+  // Símamyndir eru oftast háar (9:16): séu þær fleiri en þær breiðu verða reitirnir háir líka (3 dálkar × 2 raðir), annars stæði
+  // helmingur hvers reits auður. Alltaf 6 á síðu.
+  function snidFyrir(l) {
+    const hair = (l || []).filter((m) => m.h > m.w).length;
+    return hair * 2 > (l || []).length ? Object.assign({}, SIDA, { DALKAR: 3, RODD: 2 }) : SIDA;
+  }
   // Mynd í reit með hlutföllin óbreytt, miðjuð.
   function passa(w, h, reitur) {
     const k = Math.min(reitur.w / w, reitur.h / h), bw = w * k, bh = h * k;
@@ -217,7 +223,7 @@
   }
   // e = { felag, simi, netfang, titill, stadur, dags, myndir: [{ url, w, h, texti }] } — hreint, prófað með gervi-doc.
   function teikna(doc, e) {
-    const S = SIDA, n = e.myndir.length, per = S.DALKAR * S.RODD, sidur = Math.max(1, Math.ceil(n / per)), reitir = rutnet(n, S);
+    const S = snidFyrir(e.myndir), n = e.myndir.length, per = S.DALKAR * S.RODD, sidur = Math.max(1, Math.ceil(n / per)), reitir = rutnet(n, S);
     const GRAR = [90, 98, 112], DOKKT = [20, 22, 25];
     const stadurLina = [e.stadur, 'Dags. ' + e.dags, n + (n === 1 ? ' mynd' : ' myndir')].filter(Boolean).join('  ·  ');
     for (let s = 0; s < sidur; s++) {
@@ -238,7 +244,7 @@
         doc.setDrawColor(195, 202, 213); doc.setLineWidth(0.6); doc.rect(reitur.x, reitur.y, reitur.w, reitur.h);
         doc.addImage(m.url, 'JPEG', p.x, p.y, p.w, p.h, undefined, 'FAST');
         doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(GRAR[0], GRAR[1], GRAR[2]);
-        doc.text(txt(styttaTexta((i + 1) + '. ' + (m.texti || ''), 64)), reitur.x, reitur.y + reitur.h + 11);
+        doc.text(txt(styttaTexta((i + 1) + '. ' + (m.texti || ''), Math.floor(reitur.w / 4.1))), reitur.x, reitur.y + reitur.h + 11);
       }
       doc.setDrawColor(195, 202, 213); doc.setLineWidth(0.6); doc.line(S.M, S.H - 40, S.W - S.M, S.H - 40);
       doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(GRAR[0], GRAR[1], GRAR[2]);
@@ -273,7 +279,7 @@
       const w = Math.max(1, Math.round(im.naturalWidth * k)), h = Math.max(1, Math.round(im.naturalHeight * k));
       const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
       const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, w, h); cx.drawImage(im, 0, 0, w, h);
-      return { url: cv.toDataURL('image/jpeg', 0.82), w, h, texti: (f.name || '') + (dmy(f.uploaded_at) ? '  ' + dmy(f.uploaded_at) : '') };
+      return { url: cv.toDataURL('image/jpeg', 0.82), w, h, texti: String(f.name || '').replace(/\.(jpe?g|png|gif|webp|bmp)$/i, '') + (dmy(f.uploaded_at) && dmy(f.uploaded_at) !== dmy(new Date().toISOString()) ? '  ' + dmy(f.uploaded_at) : '') };   // dagur skjalsins stendur í hausnum
     } finally { URL.revokeObjectURL(ou); }
   }
   function felagUpplysingar(fid) {
@@ -362,6 +368,6 @@
   }
   settaCss();
 
-  window.ThjonustuFylgimyndir = { html, hydrate, myndir, stadfestingar, rutnet, passa, teikna, efni: { inni, erMynd, erStadfesting }, SIDA, version: '590' };
+  window.ThjonustuFylgimyndir = { html, hydrate, myndir, stadfestingar, rutnet, snidFyrir, passa, teikna, efni: { inni, erMynd, erStadfesting }, SIDA, version: '590' };
   console.log('[patch-590] fylgimyndir á hverri þjónustu + myndstaðfesting');
 })();
