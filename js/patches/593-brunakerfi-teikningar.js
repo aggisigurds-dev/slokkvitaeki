@@ -10,6 +10,8 @@
  * Allar hæðir staðarins eru sóttar í bakgrunni við opnun, svo hann virki áfram þótt samband detti út í kjallara.
  * PÚSL (27.12.2026, Agnar: „púsla saman öllum myndabútum fyrir hverja hæð og hafa skynjara og annað í mismunandi litum“): haedir:[{haed,mynd,w,h,blod,takn:{ors:[x,y,…],…}}]
  * = ein mynd á hæð og táknin sem hnit; litirnir eru teiknaðir ofan á (canvas), svo hægt sé að slökkva á hverri tegund. Stöku blöðin eru áfram í röð 2.
+ * SKERPAN (27.12.2026, Agnar: „notast við teikningar í sem hæstu gæðum“): flis = { slod, m, st, til:['röð-dálkur',…] } á hæðinni: frumskannið (300 dpi) í
+ * bútum, m sinnum stærra en myndin. Aðeins bútarnir sem sjást eru sóttir, og ekki fyrr en þysjað er inn; hnit táknanna eru óbreytt.
  * HÖKIN (27.12.2026, Agnar: „geta ýtt á punkt og komi þá grænt check merki og teljari hvað mikið í heild, checkað og eftir“): taflan
  * brunakerfi_teikn_hak, ein röð á punkt og lotu; lykill = hæð|tegund|x,y. HNITIN Í listi.json MEGA ÞVÍ EKKI HREYFAST eftir að byrjað er að haka.
  * Afhakað = skodad false (engu eytt). Skoðunarskýrslan sjálf (brunakerfi_skyrslur) er aldrei snert. Smellur án sambands bíður í vafranum
@@ -103,10 +105,21 @@
     else if (f === 'h') { for (let i = 0; i < 6; i++) c.lineTo(x + r * 1.1 * Math.cos(i * Math.PI / 3), y + r * 1.1 * Math.sin(i * Math.PI / 3)); c.closePath(); }
     else c.arc(x, y, r, 0, 7);
   }
+  const butar = new Map();                                                                          // slóð → Image, elstu út (hver bútur er um 4 MB í minni)
+  function skerpa(c, W, H, d) {
+    const F = V.flis; if (!F || V.k * d < 1.1) return; const b = F.st / F.m * V.k, r0 = Math.max(0, Math.floor(-V.y / b)), r1 = Math.floor((H - V.y) / b), d0 = Math.max(0, Math.floor(-V.x / b)), d1 = Math.floor((W - V.x) / b); let n = 0;
+    for (let r = r0; r <= r1; r++) for (let q = d0; q <= d1; q++) {
+      if (!F.safn.has(r + '-' + q)) continue; n++; const u = slod(V.fid, F.slod + r + '-' + q + '.webp'); let m = butar.get(u);
+      if (!m) { m = new Image(); m.decoding = 'async'; m.onload = () => { if (V && !V.bid) V.bid = requestAnimationFrame(mala); }; m.onerror = () => { butar.delete(u); }; m.src = u; } else butar.delete(u);
+      butar.set(u, m); if (!m.complete || !m.naturalWidth) continue;
+      const x = V.x + q * b, y = V.y + r * b, w = m.naturalWidth / F.m * V.k, h = m.naturalHeight / F.m * V.k; c.fillStyle = '#fff'; c.fillRect(x, y, w, h); c.drawImage(m, x, y, w + .5, h + .5);
+    }
+    for (const u of butar.keys()) { if (butar.size <= Math.max(24, n + 4)) break; butar.delete(u); }
+  }
   function mala() {
     if (!V) return; V.bid = 0; const s = ov.querySelector('.s'), cv = ov.querySelector('canvas'), W = s.offsetWidth, H = s.offsetHeight, d = Math.min(3, (window.devicePixelRatio || 1) * (skali() || 1));
     if (cv.width !== Math.round(W * d) || cv.height !== Math.round(H * d)) { cv.width = Math.round(W * d); cv.height = Math.round(H * d); }
-    const c = cv.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, W, H); const T = V.takn; if (!T || V.img.style.visibility) return;
+    const c = cv.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, W, H); const T = V.takn; if (!T || V.img.style.visibility) return; skerpa(c, W, H, d);
     const r = Math.max(4.5, 18 * V.k), naer = 18 * V.k > 8;                                       // langt frá: heill depill · nálægt: hringur svo táknið sjálft lesist
     const K = (hak[V.fid] || { kort: {} }).kort, buin = [];
     TEG.forEach(([k, , litur, f]) => { const P = T[k]; if (!P || slokkt[k]) return; c.fillStyle = c.strokeStyle = litur;
@@ -139,7 +152,7 @@
     const s = ov.querySelector('.s'), w = V.img.naturalWidth, h = V.img.naturalHeight; if (!w) return;
     V.min = Math.min(s.offsetWidth / w, s.offsetHeight / h); V.k = V.min; V.x = (s.offsetWidth - w * V.k) / 2; V.y = (s.offsetHeight - h * V.k) / 2; setja();
   }
-  function zooma(cx, cy, m) { const k = Math.max(V.min * .8, Math.min(2.5, V.k * m)); V.x = cx - (cx - V.x) * k / V.k; V.y = cy - (cy - V.y) * k / V.k; V.k = k; setja(); }
+  function zooma(cx, cy, m) { const k = Math.max(V.min * .8, Math.min(V.flis ? 3 : 2.5, V.k * m)); V.x = cx - (cx - V.x) * k / V.k; V.y = cy - (cy - V.y) * k / V.k; V.k = k; setja(); }
 
   const SVG = { o: '<circle cx="8" cy="8" r="6.5"/>', k: '<rect x="2" y="2" width="12" height="12"/>', u: '<path d="M8 1l7 13H1z"/>', t: '<path d="M8 0l8 8-8 8-8-8z"/>', h: '<path d="M4 1.5h8L16 8l-4 6.5H4L0 8z"/>', s: '<rect x="0" y="4" width="16" height="9"/>' };
   function skyringar() {
@@ -147,7 +160,7 @@
   }
   // i = stakt blað · 'h'+n = samsett hæð
   function syna(i) {
-    const L = listar[V.fid], HH = L.haedir || [], heil = String(i)[0] === 'h', b = heil ? HH[+String(i).slice(1)] : L.blod[+i]; V.i = i; V.takn = heil ? b.takn : null; V.haed = b.haed; V.sidasta = '';
+    const L = listar[V.fid], HH = L.haedir || [], heil = String(i)[0] === 'h', b = heil ? HH[+String(i).slice(1)] : L.blod[+i]; V.i = i; V.takn = heil ? b.takn : null; V.flis = heil && b.flis ? Object.assign({ safn: new Set(b.flis.til) }, b.flis) : null; V.haed = b.haed; V.sidasta = '';
     if (heil && (!hak[V.fid] || Date.now() - hak[V.fid].kl > 20000)) saekjaHok(V.fid);                 // hinir á staðnum haka líka
     const nofn = (HH.length ? HH : []).concat(L.blod).map(x => x.haed).filter((h, k, a) => a.indexOf(h) === k), sama = L.blod.map((x, k) => ({ x, k })).filter(o => o.x.haed === b.haed), hn = h => HH.findIndex(x => x.haed === h);
     const fyrsta = h => (hn(h) >= 0 ? 'h' + hn(h) : L.blod.findIndex(x => x.haed === h));

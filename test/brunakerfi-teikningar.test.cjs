@@ -30,3 +30,6 @@ test('hökin: sér tafla, skýrslan ósnert, lota lifir af áramót', () => {
   const lota = new Function(kodi.match(/function lota\(.*/)[0] + ';return lota')(), d = x => Date.parse(x + 'T12:00:00Z');
   assert.equal(lota([], d('2026-12-27')), 2026); assert.equal(lota([{ skodad_kl: '2026-12-27T12:00:00Z' }], d('2027-01-05')), 2026); assert.equal(lota([{ skodad_kl: '2026-12-27T12:00:00Z' }], d('2027-11-01')), 2027);
 });
+test('skerpan: bútar aðeins sóttir þegar þysjað er inn, minnið takmarkað, eldri listi án búta virkar', () => {
+  assert.match(kodi, /if \(!F \|\| V\.k \* d < 1\.1\) return/); assert.match(kodi, /butar\.size <= Math\.max\(24, n \+ 4\)/); assert.match(kodi, /heil && b\.flis \?/);
+});
