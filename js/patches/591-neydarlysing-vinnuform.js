@@ -357,6 +357,7 @@
         '<span class="ne-pill">' + (s.sidast ? 'síðast skoðað ' + s.sidast : 'engin skoðun skráð enn') + '</span></div>' +
       '<div class="ne-kerfi ne-rod"><label class="r">Tegund kerfis<select data-k="tegund"><option value="">Óskráð</option>' + Object.keys(TEG).map((x) => '<option value="' + x + '"' + (k.tegund === x ? ' selected' : '') + '>' + TEG[x] + '</option>').join('') + '</select></label>' +
         '<label class="r">Teikninganúmer<input type="text" data-k="teikning" value="' + esc(k.teikning) + '" autocomplete="off"></label><label class="r">Löggilding (rafverktaki)<input type="text" data-k="loggilding" value="' + esc(k.loggilding) + '" autocomplete="off"></label></div>' +
+      '<div class="ne-fm"></div>' +
       '<div class="ne-tvo"><div class="ne-bd" data-ar="' + Y + '"><div class="ne-rod"><button type="button" class="ne-b" data-ne="ar" data-d="-1" aria-label="Fyrra ár">‹</button><b style="font-size:20px;align-self:center">Skoðun ' + Y + '</b><button type="button" class="ne-b" data-ne="ar" data-d="1" aria-label="Næsta ár">›</button>' +
         '<label class="r">Skoðunardagur<input type="date" data-s="dags" value="' + esc(sk.dags) + '"></label><label class="r">Skoðunarmaður<input type="text" data-s="madur" value="' + esc(sk.madur) + '" autocomplete="off"></label></div>' +
       '<div class="ne-h">Ljós eftir hæðum og svæðum<small>Prófunarreitir mega vera auðir ef aðeins var sjónskoðað.</small><span class="sam">' + n + ' ljós</span></div>' +
@@ -444,7 +445,7 @@
 
   function tengja(sec) {
     sec.addEventListener('input', (e) => {
-      const fid = +sec.dataset.fid; if (!fid || e.target.closest('.ne-kerfi,.ne-sr') || e.target.dataset.fy || e.target.dataset.inn) return;
+      const fid = +sec.dataset.fid; if (!fid || e.target.closest('.ne-kerfi,.ne-sr,.ne-fm') || e.target.dataset.fy || e.target.dataset.inn) return;
       const d = geyma(sec, fid); if (!d) return;
       const sam = sec.querySelector('.ne-h .sam'); if (sam) sam.textContent = alls(d) + ' ljós';
       if (e.target.dataset.f === 'fj') festaReikning(sec, fid);   // reikningurinn fylgir talningunni um leið
@@ -507,6 +508,15 @@
     if (sec._h !== h || thvinga) { const aftur = (window.Stodugt && Stodugt.vernda) ? Stodugt.vernda(sec) : null; sec._h = h; sec.innerHTML = h; if (aftur) aftur(); }
     fyllaMyndir(sec);
     festaReikning(sec, fid);
+    festaFylgimyndir(sec, fid);
+  }
+  // Fylgimyndir þjónustunnar (590): SÖMU myndir og á spjaldi neyðarlýsingar í „Kerfi og þjónusta“, ekki afrit. Þaðan koma
+  // staðfestingar- og athugasemdaskýrslan. Skoðunarskýrslan hér fyrir neðan er sér skjal með sínar myndir.
+  function festaFylgimyndir(sec, fid) {
+    const el = sec.querySelector('.ne-fm'), T = window.ThjonustuFylgimyndir; if (!el || !T) return;
+    const h = T.html(fid, KERFI);
+    if (el._h === h && el.firstElementChild) return;
+    el._h = h; el.innerHTML = h; T.hydrate(el);
   }
 
   /* ── FESTING Á PRÓFÍLINN (sama mynstur og 543) ──────────────────────────────────────────────────────────── */
