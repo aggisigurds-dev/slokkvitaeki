@@ -70,3 +70,4 @@ assert.equal(view.files(site,d,{skjol:true},()=>'',String),'');
 d.account={notandi:{hlutverk:'skodandi'}};
 const html=view.files(site,d,{skjol:true,erindi:true},()=>'',String);
 assert(html.includes('Reikningur 1')&&!html.includes('Skoðunarskýrsla')&&!html.includes('Tilkynna bilun'));
+assert(html.includes('1 færsla</summary>')&&!html.includes('1 færslur'));

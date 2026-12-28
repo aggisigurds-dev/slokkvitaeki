@@ -4,6 +4,7 @@
 const states={ok:'Í skilum',due:'Komið að skoðun',late:'Fram yfir tíma',start:'Í undirbúningi',unknown:'Vantar gögn'};
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>Math.round(n).toLocaleString('is-IS')+' kr.';
+const count=(n,one,many)=>n+' '+(n%10===1&&n%100!==11?one:many);
 const key=d=>String(d||'').slice(0,7);
 const month=d=>/^\d{4}-(0[1-9]|1[0-2])$/.test(key(d))?Number(d.slice(0,4))*12+Number(d.slice(5,7)):0;
 const current=()=>new Date().toISOString().slice(0,7);
@@ -56,9 +57,9 @@ function files(b,d,syn,docLink,fmtDate){
    const records=docs.concat(entries).filter(r=>(map[r.kind]||r.kind)===s.k);
    const action=syn.erindi&&d.account.notandi?.hlutverk!=='skodandi'?'<button type="button" data-bh-fault="'+i+'">Tilkynna bilun ↗</button>':'';
    if(!records.length&&!action)return '';
-   return '<details class="gs-record"><summary>'+esc(s.name)+' · '+records.length+' færslur</summary>'+list(records)+action+'</details>';
+   return '<details class="gs-record"><summary>'+esc(s.name)+' · '+count(records.length,'færsla','færslur')+'</summary>'+list(records)+action+'</details>';
  }).join('');
- return (cards?'<div class="bh-fold">'+cards+'</div>':'')+(all.length?'<details class="gs-record bh-events"><summary>Þjónustusaga eignar · '+all.length+' færslur</summary>'+list(all)+'</details>':'');
+ return (cards?'<div class="bh-fold">'+cards+'</div>':'')+(all.length?'<details class="gs-record bh-events"><summary>Þjónustusaga eignar · '+count(all.length,'færsla','færslur')+'</summary>'+list(all)+'</details>':'');
 }
 const sum=(rows,k)=>rows.reduce((a,r)=>a+Number(r[k]),0);
 function summary(rows,year,net){
@@ -88,9 +89,9 @@ function finance(rows,d,syn){
  const [year,tax]=el.querySelectorAll('select');
  function draw(){
    const y=+year.value,net=tax.value==='net',s=summary(data,y,net),prev=summary(data,y-1,net);
-   const stat=a=>a.n?money(a.total)+'<small>'+a.n+' af '+a.all+' reikningum</small>':'—';
+   const stat=a=>a.n?money(a.total)+'<small>'+a.n+' af '+count(a.all,'reikningi','reikningum')+'</small>':'—';
    const block=(name,items)=>'<div><b>'+name+'</b>'+items.map(([label,v])=>'<p>'+esc(label)+'<strong>'+money(v)+'</strong></p>').join('')+'</div>';
-   el.lastChild.innerHTML='<div class="bh-stats"><div>'+y+'<b>'+stat(s)+'</b></div><div>'+(y-1)+'<b>'+stat(prev)+'</b></div><div>Skráður línuafsláttur án VSK<b>'+(s.count?money(s.saved)+'<small>'+s.count+' af '+s.all+' reikningum</small>':'—')+'</b></div></div>'+
+   el.lastChild.innerHTML='<div class="bh-stats"><div>'+y+'<b>'+stat(s)+'</b></div><div>'+(y-1)+'<b>'+stat(prev)+'</b></div><div>Skráður línuafsláttur án VSK<b>'+(s.count?money(s.saved)+'<small>'+s.count+' af '+count(s.all,'reikningi','reikningum')+'</small>':'—')+'</b></div></div>'+
    '<small>Byggt á sýnilegum reikningum. Án VSK og afslættir ná aðeins til reikninga með staðfestum fjárhæðum. Fast samningsverð gefur ekki sjálfkrafa upp sparnað.</small>'+
    (s.n?'<details><summary>Sundurliðun '+y+'</summary><div class="bh-split">'+block('Þjónusta',s.types)+block('Eign',s.sites)+'</div></details>':'');
  }
@@ -114,7 +115,7 @@ function preflight(d,syn,contextQuery){
    check(B.length&&ids.size===B.length&&B.every(b=>b.base_id&&b.greidandi_kt&&b.heimilisfang),'Staðfesta eignir, heimilisföng og kennitölur greiðenda');
    check(B.every(b=>b.services.length)&&all.length,'Staðfesta þarf þjónustu eigna');
    const attention=all.filter(s=>['late','unknown','due'].includes(s.state)).length;
-   check(!attention,attention+' þjónustuliðir þarfnast athugunar');
+   check(!attention,count(attention,'þjónustuliður','þjónustuliðir')+' þarfnast athugunar');
    const missing=B.filter(b=>b.services.some(s=>s.k==='slokkvitaeki'&&(b.sl==null||b.slo==null)||s.k==='brunavidvorunarkerfi'&&b.bru_ein==null));
    check(!missing.length,'Búnaðarfjöldi óstaðfestur · '+missing.map(b=>b.heimilisfang).join(', '));
    const mismatches=B.filter(b=>b.services.some(s=>{
@@ -124,12 +125,12 @@ function preflight(d,syn,contextQuery){
    check(!mismatches.length,'Staðfesta þarf skoðunarmánuði · '+mismatches.map(b=>b.heimilisfang).join(', '));
    check(!syn.serkjor||d.serkjor?.lidir?.length,'Engin staðfest verðskrá í gátt');
    check(access.books.every(id=>B.some(b=>+b.id===+id&&Array.isArray(b.brunabok)&&b.brunabok.length)),'Athuga þarf tengingu þjónustubókar eða færslur');
-   check(!d.postSaga.length,d.postSaga.length+' eldri tölvupóstar með óstaðfesta stöðu');
+   check(!d.postSaga.length,count(d.postSaga.length,'eldri tölvupóstur','eldri tölvupóstar')+' með óstaðfesta stöðu');
    const outside=docs.filter(r=>r.fid!=null&&!ids.has(+r.fid));
    check(!outside.length,outside.length+' skjöl tengd eignum utan þjónustuyfirlits');
    const files=[...new Map(docs.filter(r=>r.docId).map(r=>[String(r.docId),r])).values()];
    const missingReports=d.reports.filter(r=>!r.docId).length;
-   check(!syn.skjol||!missingReports,missingReports+' skýrslur án skjals');
+   check(!syn.skjol||!missingReports,count(missingReports,'skýrsla','skýrslur')+' án skjals');
    let cursor=0,ok=0,finished=0;
    const worker=async()=>{
      while(cursor<files.length){
@@ -145,7 +146,7 @@ function preflight(d,syn,contextQuery){
    };
    try{
      await Promise.all([worker(),worker(),worker()]);
-     out.innerHTML='<b>'+B.length+' eignir · '+all.length+' þjónustuliðir · '+(files.length?ok+' af '+files.length+' PDF-skjölum svöruðu':'engin PDF-skjöl prófuð')+'</b>'+
+     out.innerHTML='<b>'+count(B.length,'eign','eignir')+' · '+count(all.length,'þjónustuliður','þjónustuliðir')+' · '+(files.length?ok+' af '+files.length+' PDF-skjölum svöruðu':'engin PDF-skjöl prófuð')+'</b>'+
        (issues.length?'<ul>'+issues.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'<p>Engin frávik fundust í prófuðum liðum.</p>')+
        '<small>Prófið les upphaf tengdra PDF-skjala. Staðfestu efni skjala og aðgang hvers notanda sérstaklega.</small>';
    } finally {button.disabled=false;}
