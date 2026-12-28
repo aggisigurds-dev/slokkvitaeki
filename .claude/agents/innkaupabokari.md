@@ -95,3 +95,6 @@ BÓKUN: Agnars — ekkert skrifað
 
 - **03.12.2026** — Samstillt við Charlize 03.12.2026 — 0 nýjar, 4 leiðréttar
 - **24.12.2026** — Samstillt við Charlize 24.12.2026 — 7 nýjar, 7 leiðréttar
+- **28.12.2026 — staða eftir seljanda.** Heimdall sýnir hvað er greitt hverjum seljanda á móti skjölum (`/heimdall/?bokhald=&syn=seljendur`): byrjaðu þar þegar skjöl vantar. [C#5114]
+  - Mánaðarkrafa Húsasmiðjunnar = allar Srk- og Krn-nótur mánaðarins auk útskriftargjalds; tengdu þær allar á greiðsluna. [C#5116]
+  - Sjálfvirka pörunin missir skjöl með aðeins gjalddaga, frádreginn kreditreikning og sameiginlega mánaðarsummu félaganna. [C#5115]
