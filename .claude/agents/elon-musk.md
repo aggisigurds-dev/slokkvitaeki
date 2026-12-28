@@ -471,6 +471,35 @@ brunakerfisskjal né -reikning á neinu ári og er ekki á `brunakerfi_customers
 
 - **25.12.2026** — Gull á ártölum (25.12.2026, Agnar: já — 'alls staðar eins'): bjartasta stoppið í ártals-gullinu er #8f6a0c (var #d3ab4e 53% og #c99a1e 44%) svo texti nái 4,5:1 (mælt 4,68–4,96). Ártals-gullið er í 153, 157, 219, 317, 385, 392, 393, 402, 403, 418:287 (!important), 545 og css/ars-simi-vars.css. Rekstrarfélags-tekjukassinn (175 .rf-gold) og aðrir GULL-fastar sem ekki eru ártöl (398, 424, 426, 405, 410, 414, 469, 487, 500, 262, 274, 201) eru VILJANDI óbreyttir. Rauðu (._yr.now, 4,09:1) og bláa (planað) ártalapillan eru ekki gull og voru ekki hluti beiðninnar. Reglan 'aldrei endurstíla ._yr' stendur: aðeins bjartasta stoppið breyttist, enginn nýr gradient. (js/patches/153-arsskodun.js, js/patches/392-skodun-midar.js, js/patches/393-ars-midar.js, css/ars-simi-vars.css)
 
+## Innsogs-rafkerfið — hvernig allt tengist saman (21.12.2026)
+
+Fullt as-built kort yfir allar 35 innsogs-lindir beggja repóa (Stólpi, Teya,
+Payday, Ajour, banki, Redder, Tímavera, póstur) er í **`docs/INNSOG-RAFKERFI.md`**
+— sama `RAFKERFI.md`-mynstur (orðabók, vír-per-vír tafla, as-built), bara fyrir
+gagnainnsogslagið en ekki Ársskoðunar-UI. Opnaðu hana þegar spurt er hvaðan
+gögn koma eða hvers vegna tveir „Sækja"-hnappar virðast gera sama hlut.
+
+Stutt útdráttur (fullt kóðalestur, beiðni #207–#211):
+- Sameinaða lagið er `_bok-hragogn.js` (brunaholf) — les beint úr
+  spegiltöflunum (`stolpi_reikningar`, `bok_posafaerslur`, `invoices`,
+  `payday_invoices_slokk`, `bok_bankafaerslur`). Tvö viðmót (Hrátt Stólpi í
+  slokkvitaeki, Bókhald·Hrágögn í brunaholf) lesa sama gagnagrunn — ekki tvö
+  kerfi sem þarf að sameina.
+- **Stólpi er ekkert innsog** (staðfest Agnar 21.12.2026: „við erum hætt með
+  það kerfi"). `stolpi_reikningar` er söguleg skrá, ekki ferskt-haldin
+  spegiltafla — réttilega engin „Sækja"-leið til hennar.
+- Jarvis-mælaborðsins tvö „stopp" (Landsbanki 17d, Íslandsbanki 13d) eru
+  handvirk bankaskjöl á sama 7-daga-þröskuld og allt annað — ekki biluð
+  leiðsla.
+- Teya-webhook kallaður úr tveimur stöðum með ólíkt aðgangsþak (Admin vs
+  hvaða starfsmaður sem er) — sama ytri aðgerð, vert að vita af.
+- Office365-pósthólfin (Brunaholf@/bokhald@brunaholf/slokkvitaeki@) fara
+  enn um luna-bridge borðtölvuna. Skýjaleiðin er SMÍÐUÐ en ekki virk
+  (leiðrétt 24.12.2026, hér stóð „ekkert cloud-API ennþá"): `ms-ingest.js` +
+  `ms-ingest-background.js` í brunaholf (Microsoft Graph). Hún bíður
+  umhverfisbreytnanna MS_TENANT_ID / MS_CLIENT_ID / MS_CLIENT_SECRET og
+  áætlunarinnar sem er kommentuð út í netlify.toml. Ekki smíða aðra.
+
 ## Lærdómur
 - **28.12.2026** — Heilleiki kúnnaskrár (556) og EignaPerur (589) lesa sömu sýn `v_heilleiki_kunnaskra_radir`. Heimilisfang skýrslu býr í `heimilisfang_sannreynt` (fellur úr gildi þegar `fyrirtaeki.heimilisfang` breytist); óhæf mynd í `husmynd_mat` (á url). [C#4908]
 - **28.12.2026** — Byggingarupplýsingar og landnúmer koma aðeins úr `fasteign_greining` (tegund=eign) þar sem adr = heimilisfang staðarins; fyllt með `tools/greina-hop.cjs --skrifa --ocr`. Lóðir án staðfangs eru settar inn eftir Landeignaskrá. [C#5134]
