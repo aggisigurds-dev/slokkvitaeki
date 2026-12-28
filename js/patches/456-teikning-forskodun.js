@@ -116,10 +116,27 @@
     try { var L = window.TeiknLett, p = L && L.slod && L.simi && L.simi() ? L.slod(url) : ''; return p && L.til[p] !== false ? L.lesUrl(p) : ''; } catch (_) { return ''; }
   }
   function simi() { try { return !!(window.TeiknLett && TeiknLett.simi && TeiknLett.simi()); } catch (_) { return false; } }
-  function hladaMynd(url) {
+  // 28.12.2026 (Tjarnarvellir 3): &sida=N á slóðinni var hunsað hér, svo 1. hæð (síða 2 í setti) sýndi og prentaði afstöðumynd og
+  // byggingarlýsingu (síðu 1). Sama lagfæring og í 374/435 (mál #1466).
+  function sidaNr(url) { try { return parseInt(new URL(url, location.href).searchParams.get('sida'), 10) || 1; } catch (_) { return 1; } }
+  // Prentun ein hæð á blaði: vigurblað teiknað stærra en forskoðunin (2200 px). Aðeins síðasta blaðið er geymt (um 100 MB strigi),
+  // svo hæðir á sama blaði deili því; losaStora() sleppir því þegar prentun er tilbúin.
+  var stor = null;
+  function losaStora() { stor = null; }
+  function hladaStora(url, hlid) {
+    var lyk = url + '|' + hlid;
+    if (!stor || stor.lyk !== lyk) {
+      var p = pdfBid(function () { return TeiknGaedi.rasterPdf(pdfSlod(url), hlid, null, null, sidaNr(url)); });
+      stor = { lyk: lyk, p: p };
+      p.catch(function () { if (stor && stor.p === p) stor = null; });
+    }
+    return stor.p;
+  }
+  function hladaMynd(url, hlid) {
+    if (hlid > 2200 && hreintPdf(url) && window.TeiknGaedi && TeiknGaedi.rasterPdf && pdfSlod(url)) return hladaStora(url, hlid);
     if (!myndir.has(url)) {
       var p;
-      if (hreintPdf(url) && window.TeiknGaedi && TeiknGaedi.rasterPdf && pdfSlod(url)) p = pdfBid(function () { return TeiknGaedi.rasterPdf(pdfSlod(url), 2200); });
+      if (hreintPdf(url) && window.TeiknGaedi && TeiknGaedi.rasterPdf && pdfSlod(url)) p = pdfBid(function () { return TeiknGaedi.rasterPdf(pdfSlod(url), 2200, null, null, sidaNr(url)); });
       else {
         var hlada = function () {
           return new Promise(function (res, rej) {
@@ -183,8 +200,8 @@
   }
 
   // Teikning hæðarinnar á striga: skurður (frumdílar → dílar myndarinnar) og tækin sem punktar
-  function teiknaTeikningu(h, c, hamark, merkiK) {   // merkiK: stækkun merkjanna í útprentun (474, 3 hæðir á blaði)
-    return hladaMynd(h.image_url).then(function (img) {
+  function teiknaTeikningu(h, c, hamark, merkiK, hlid) {   // merkiK: stækkun merkjanna í útprentun (474, 3 hæðir á blaði); hlid: langhlið vigurblaðs í prentun
+    return hladaMynd(h.image_url, hlid).then(function (img) {
       var nb = img.naturalWidth || img.width, nh = img.naturalHeight || img.height;
       var f = h.frum && h.frum.b > 0 ? nb / h.frum.b : 1;
       var sk = h.skurdur && h.skurdur.w > 8 && h.skurdur.h > 8 ? h.skurdur : { x: 0, y: 0, w: nb / f, h: nh / f };
@@ -218,8 +235,10 @@
         // auðkennið (S1, BS1 …) við punktinn — sama og í listanum við hliðina
         if (m.audkenni) {
           x.font = '700 ' + Math.round(r * 2.4) + 'px system-ui,sans-serif'; x.textBaseline = 'middle';
-          x.lineWidth = Math.max(2, r * 0.7); x.strokeStyle = '#fff'; x.strokeText(String(m.audkenni), px + r * 1.5, py);
-          x.fillStyle = litur; x.fillText(String(m.audkenni), px + r * 1.5, py);
+          // við hægri brún skarst auðkennið af (BS3 við austurgafl, Tjarnarvellir 3): þá stendur það vinstra megin við táknið
+          var tb = x.measureText(String(m.audkenni)).width, tx = px + r * 1.5 + tb > c.width - 2 ? px - r * 1.9 - tb : px + r * 1.5;
+          x.lineWidth = Math.max(2, r * 0.7); x.strokeStyle = '#fff'; x.strokeText(String(m.audkenni), tx, py);
+          x.fillStyle = litur; x.fillText(String(m.audkenni), tx, py);
         }
       });
     });
@@ -240,7 +259,7 @@
 
   // Búnaðargreining (474) prentar hæðirnar eins og spjöldin sýna þær
   window.TeiknForskodun = {
-    teikna: teiknaTeikningu, listi: listiHaedar,
+    teikna: teiknaTeikningu, listi: listiHaedar, losaStora: losaStora,
     // eftir að merkin fengu auðkenni/stað: spjöldin smíðuð aftur úr ferskri röð
     endurnyja: function () {
       var sec = document.getElementById('co-fp-section'), g = sec && sec.querySelector('#' + ID);
