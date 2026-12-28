@@ -139,3 +139,22 @@ og opinn prófíll heldur ~18% CPU í kyrrstöðu (tímamælar). Ein samsett tei
 - AÐ FÆRA hnút ER breyting: placeSection án skilyrðis endurræsti eigin 500 ms-debounce (7 pappar á #companies-main) → borðar 1,5 s of seint, pappi 265 birtist aldrei; lagað 311/199/361 (1.695→38 ms).
 - Mælitækið `Arekstrar.kyrrd()` telur DOM-hreyfingar á óhreyfðri síðu og nefnir staðinn — keyra fyrir og eftir.
 - companieslist.js decorate() á fremstu brún mældist 2,7× hægari og var bakkað — mæla, ekki álykta.
+
+## 6. Ræsing, hopp og tvítekin köll — verklag og gildrur (28.12.2026)
+
+Aðferðin er úr opnu skillunum `core-web-vitals` og `performance` (addyosmani/web-quality-skills, MIT): mæla, laga mældan flöskuháls,
+mæla aftur við SÖMU skilyrði. Mælarnir standa í `tools/maelingar/` og hlera öll skrif:
+- `raesing.cjs <uppruni> <slóð> <merki>` — köld ræsing: siglingar, köll, tvítekningar, CLS, langar tasks. `BORD=a,b,a` opnar borð á eftir.
+- `profill-opnun.cjs <port> 192,1612,192 [simi]` — prófílar: hvert hopp með hnút, hve oft spjald er teiknað með ÓBREYTTU innihaldi.
+- `thjonn.cjs <rót> <port> <lifandi vefur>` — ber fram smíð af diski en sækir /api á lifandi vefinn. Tvö port = fyrir og eftir hlið við hlið.
+
+| Mynstur | Lagfæring |
+|---|---|
+| Ein undirskrift yfir öll spjöld: ein breyting teiknar sjö spjöld (500: 19–22 teikningar við opnun, 65–90 % óbreyttar) | Undirskrift per HNÚT: `skrifa(el, html)` ber saman við `el.__h500`, aldrei innerHTML |
+| Gögn berast í þrepum og spjaldið vex | „Mundu síðustu hæð“: 500 `haedTaka`, 552, BH `bhPlass`. Fyrsta opnun nokkru sinni á skjánum getur enn hoppað |
+| Staðgengill rennur út á FÖSTUM tíma meðan svarið er á leiðinni (8 s) → allt upp og svo niður | Bíða meðan `RestSamnyting.tolur().ifluga > 0`, með hámarki (`bidurEnn`) |
+| Tveir pappar sækja sömu röðina með nokkurra sekúndna millibili | Eitt `Map(id → Promise)` í gagnalaginu, 15 s, tæmt við skrif á töflurnar sem sýnin les (449a `stadur`) |
+| Service worker sem tekur við í FYRSTA sinn endurhleður síðuna | `controllerchange` endurhleður aðeins ef `navigator.serviceWorker.controller` var til fyrir |
+
+Gildrur: `min-height` á hnút með `display:contents` gerir ekkert · hnútur sem er teiknaður upp á nýtt missir inline-stíl (settu CSS-breytu á
+foreldrið) · undir álagi frá öðrum lotum margfaldast tímar en talningar og CLS halda; berðu tíma aðeins saman mælda til skiptis.

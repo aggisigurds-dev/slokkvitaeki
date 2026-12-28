@@ -1,0 +1,32 @@
+// Prófílar opnaðir hver á fætur öðrum: hopp, endurteikningar með óbreyttu innihaldi og tvítekin köll. Öll skrif hleruð.
+// PW=<mappa playwright> X=<chrome-headless-shell> HUB_USER=<kaka uid 10> [HALD=1 ROD=1 SHOT=1] node tools/maelingar/profill-opnun.cjs <port|slóð> 192,1612,192 [simi]
+const {chromium}=require(process.env.PW);const [,,B0,IDS='192,227,269',SIMI]=process.argv;const B=/^\d+$/.test(B0)?'http://127.0.0.1:'+B0:B0;
+(async()=>{const b=await chromium.launch({executablePath:process.env.X});
+const c=await b.newContext(SIMI?{viewport:{width:393,height:852},isMobile:true,hasTouch:true,deviceScaleFactor:2,userAgent:'Mozilla/5.0 (Linux; Android 15; SM-S942B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36'}:{viewport:{width:1600,height:1000}});
+await c.addCookies([{name:'hub_user',value:process.env.HUB_USER,domain:new URL(B).hostname,path:'/'}]);
+await c.addInitScript(()=>{Navigator.prototype.sendBeacon=()=>true;const f=window.fetch;window.fetch=function(u,o){return o&&o.keepalive?Promise.resolve(new Response('[]')):f.apply(this,arguments)};
+ const nafn=n=>{if(!n)return'?';if(n.nodeType!==1)n=n.parentElement;if(!n)return'?';let s='',k=0;while(n&&k<3){s=(n.id?'#'+n.id:n.tagName.toLowerCase()+(n.classList[0]?'.'+n.classList[0]:''))+(s?'>'+s:'');if(n.id)break;n=n.parentElement;k++}return s};
+ const W=window.__q={sh:[],lt:[],re:{},sjon:0,mut:0};window.__qn=nafn;
+ new PerformanceObserver(l=>{for(const e of l.getEntries())W.sh.push({t:e.startTime,v:e.value,s:e.sources.slice(0,4).map(s=>nafn(s.node)+' y'+Math.round(s.previousRect.y)+'→'+Math.round(s.currentRect.y)+' h'+Math.round(s.previousRect.height)+'→'+Math.round(s.currentRect.height)+(Math.abs(s.previousRect.x-s.currentRect.x)>2?' x'+Math.round(s.previousRect.x)+'→'+Math.round(s.currentRect.x):''))})}).observe({type:'layout-shift',buffered:true});
+ new PerformanceObserver(l=>{for(const e of l.getEntries())W.lt.push([e.startTime,e.duration])}).observe({type:'longtask',buffered:true});
+ const d=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');Object.defineProperty(Element.prototype,'innerHTML',{configurable:true,get:d.get,set(v){if(W.a&&this.isConnected){const m=document.getElementById('companies-main');if(m&&m.contains(this)){const k=nafn(this);const r=W.re[k]=W.re[k]||{n:0,eins:0,len:0,t:[]};const s=String(v);r.n++;if(this.__s===s)r.eins++;this.__s=s;r.len=Math.max(r.len,s.length);r.t.push(Math.round(performance.now()-W.a))}}return d.set.call(this,v)}})});
+const p=await c.newPage();const cdp=await c.newCDPSession(p);await cdp.send('Fetch.enable',{patterns:['*supabase.co/*','*/api/*','*/.netlify/functions/*'].map(urlPattern=>({urlPattern}))});
+cdp.on('Fetch.requestPaused',e=>{const ok=x=>x.catch(()=>{});if(['GET','HEAD','OPTIONS'].includes(e.request.method))return ok(cdp.send('Fetch.continueRequest',{requestId:e.requestId}));ok(cdp.send('Fetch.fulfillRequest',{requestId:e.requestId,responseCode:200,responseHeaders:[{name:'content-type',value:'application/json'},{name:'access-control-allow-origin',value:'*'}],body:Buffer.from(/\/rpc\//.test(e.request.url)?'null':'[]').toString('base64')}))});
+let net=[],sid=Date.now(),fl=0;p.on('request',r=>{fl++;sid=Date.now();r._t=Date.now()});const lok=r=>{fl--;sid=Date.now();net.push({u:r.url(),t:r._t,d:Date.now()-r._t,m:r.method()})};p.on('requestfinished',lok);p.on('requestfailed',lok);const vill=[];p.on('pageerror',e=>vill.push(String(e).slice(0,120)));
+await p.goto(B+'/',{waitUntil:'commit'});const t0=Date.now();while(Date.now()-t0<22000){await p.waitForTimeout(200);if(Date.now()-sid>1300&&fl<=0&&Date.now()-t0>8000)break}
+console.log('ræst eftir',Date.now()-t0,await p.evaluate(()=>[location.href,typeof _openCompanySafe,window.Companies&&Companies.list&&Companies.list.length].join(' ')));
+for(const id of IDS.split(',')){net=[];
+ const n0=await p.evaluate(id=>{const W=__q;W.sh=[];W.lt=[];W.re={};W.a=performance.now();W.rod=[];let sig='';
+  const lp=()=>{if(performance.now()-W.a>9000||W.a0!==W.a)return;const m=document.getElementById('companies-main');if(m&&m.offsetParent){const r=[...m.querySelectorAll('#p2-haus,#p2-kpi,#p2-glugg,#p2-athug,#p2-samsk,#p2-flipar,#p2-msimi,:scope>*,.p2-gl-a,.p2-mynd')].filter(e=>e.offsetHeight>0).map(e=>[__qn(e).split('>').pop(),e.getBoundingClientRect()]).filter(x=>x[1].top<innerHeight).map(x=>x[0]+'@'+Math.round(x[1].top)+'+'+Math.round(x[1].height));const s=r.join(' ');if(s!==sig){const g=new Set(sig.split(' '));W.rod.push(Math.round(performance.now()-W.a)+': '+r.filter(x=>!g.has(x)).join(' '));sig=s}}requestAnimationFrame(lp)};W.a0=W.a;requestAnimationFrame(lp);
+  _openCompanySafe(+id);return performance.now()},id);
+ const w=Date.now();sid=w;while(Date.now()-w<9000){await p.waitForTimeout(150);if(Date.now()-sid>1000&&fl<=0&&Date.now()-w>3500)break}const kyrr=sid-w;
+ if(process.env.HALD)await p.waitForTimeout(Math.max(0,12000-(Date.now()-w))); const r=await p.evaluate(()=>({...__q,h:location.hash}));const el=e=>e.t-r.a;const s=r.sh.filter(e=>e.t>r.a);
+ const rest=net.filter(e=>/rest\/v1|\/api\//.test(e.u));const tv={};rest.forEach(e=>{const k=e.m+' '+decodeURIComponent(e.u).replace(/https?:\/\/[^/]+/,'');(tv[k]=tv[k]||[]).push(e.t-w)});
+ console.log(`\n== ${id} ${r.h} net-kyrrt ${kyrr} CLS ${s.reduce((a,e)=>a+e.v,0).toFixed(3)} langar ${r.lt.length} Σ${Math.round(r.lt.reduce((a,x)=>a+x[1],0))} max ${Math.round(Math.max(0,...r.lt.map(x=>x[1])))} köll ${rest.length} villur ${vill.length}`);
+ s.filter(e=>e.v>.001).forEach(e=>console.log('  hopp @'+Math.round(el(e)),e.v.toFixed(4),e.s.join(' | ')));
+ if(process.env.ROD)r.rod.slice(0,30).forEach(x=>console.log('   ',x.slice(0,330)));
+ Object.entries(r.re).filter(x=>x[1].eins||x[1].n>2).sort((a,b)=>b[1].n*b[1].len-a[1].n*a[1].len).slice(0,10).forEach(([k,v])=>console.log(`  teiknað ${v.n}× (óbreytt ${v.eins}) ${v.len}b ${k} @${v.t.slice(0,8)}`));
+ Object.entries(tv).filter(x=>x[1].length>1).forEach(([k,v])=>console.log('  tvítekið',v.join(','),k.slice(0,130)));
+ net.filter(e=>/rest\/v1|\/api\//.test(e.u)).sort((a,b)=>b.t+b.d-a.t-a.d).slice(0,4).forEach(e=>console.log('  síðast @'+(e.t-w)+'+'+e.d,decodeURIComponent(e.u).replace(/https?:\/\/[^/]+/,'').slice(0,110)));
+ if(process.env.SHOT)await p.screenshot({path:require('os').tmpdir()+'/prof-'+id+(SIMI?'-s':'')+'.png'});}
+if(vill.length)console.log(new Set(vill));await b.close()})().catch(e=>{console.error(e);process.exit(1)});
