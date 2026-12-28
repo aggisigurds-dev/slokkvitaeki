@@ -222,7 +222,9 @@
       return hlid ? img : medanLokad().then(function () { return img; });
     }).then(function (img) {
       var nb = img.naturalWidth || img.width, nh = img.naturalHeight || img.height;
-      var f = h.frum && h.frum.b > 0 ? nb / h.frum.b : 1;
+      // 28.12.2026 (Drekavellir 18): hæð án frum á PDF-blaði fékk kvarðann 1 þótt blaðið sé teiknað 2200 px hér en hnitin séu á 6000 px langhlið
+      // (sama regla og í 474 veggTexti/ordSidu) — merkin lentu utan hússins. Myndir (JPEG) koma í fullri stærð og halda kvarðanum 1.
+      var f = h.frum && h.frum.b > 0 ? nb / h.frum.b : hreintPdf(h.image_url) ? Math.max(nb, nh) / 6000 : 1;
       var sk = h.skurdur && h.skurdur.w > 8 && h.skurdur.h > 8 ? h.skurdur : { x: 0, y: 0, w: nb / f, h: nh / f };
       var sx = Math.max(0, Math.min(nb - 2, sk.x * f)), sy = Math.max(0, Math.min(nh - 2, sk.y * f));
       var sw = Math.max(1, Math.min(nb - sx, sk.w * f)), sh = Math.max(1, Math.min(nh - sy, sk.h * f));
