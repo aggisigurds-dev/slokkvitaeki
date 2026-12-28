@@ -162,3 +162,13 @@ test('tilvitnaður póstur felur ekki ítrekun kúnna (reacted to your message �
   assert.equal(A.ekkiKunni(p({ sender_email: 'kunni@example.is', subject: 'Re: Slökkvitæki', body_preview: 'K reacted to your message:' })), 'fréttabréf eða auglýsing');
   assert.equal(A.ekkiKunni(p({ sender_email: 'bud@example.is', subject: 'Nýtt í desember', body_preview: 'Skoðaðu vörurnar. Unsubscribe' })), 'fréttabréf eða auglýsing');
 });
+
+test('staður sölu: customer_id gildir aðeins ef kt fyrirtækisins er sú sama og kt sölunnar (POS-raðir með id úr vidskiptavinir)', () => {
+  const sala = { customer_id: 649, customer_kt: '551183-0849' };
+  assert.strictEqual(A.stadurSolu(sala, { id: 649, kennitala: '551183-0849' }), 649);
+  assert.strictEqual(A.stadurSolu(sala, { id: 649, kennitala: '5511830849' }), 649, 'bandstrik skiptir ekki máli');
+  assert.strictEqual(A.stadurSolu(sala, { id: 649, kennitala: '540999-2529' }), null, 'önnur kt: id er úr vidskiptavinir');
+  assert.strictEqual(A.stadurSolu(sala, null), null, 'staður finnst ekki');
+  assert.strictEqual(A.stadurSolu({ customer_id: 649, customer_kt: '' }, { id: 649, kennitala: '551183-0849' }), null, 'sala án kt: ekki staðfest');
+  assert.strictEqual(A.stadurSolu({ customer_id: 650, customer_kt: '551183-0849' }, { id: 649, kennitala: '551183-0849' }), null, 'rangt fyrirtæki sótt');
+});

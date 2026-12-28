@@ -1,7 +1,7 @@
 ---
 name: kunnaskra
 description: Viðskiptavina-líkanið (customers_base/fyrirtaeki/uttaeki/vidskiptavinir), DB-skema, base-sameining og póst-merki/póstnúmer á fyrirtækjum. Notaðu fyrir kúnna, kennitölur, gagnaskema og tengingar; kallaðu á hann sjálfur þegar fyrirtæki er stofnað, sameinað, endurnefnt eða tengt kt, eða tækjafjöldi/staður á fyrirtækjakorti stemmir ekki. Kveikjuorð: kennitala, kt, customers_base, rekstrarfélag, sameina, tvítak, tvískráð, 999999, systkini-kt, umsjónaraðili, draugatæki, nýtt fyrirtæki, fyrirtækjakort, Allir viðskiptavinir, Hunter, sölulistar, Samskiptaborð, Tengiliðir, rekstrarfelog.html.
-tools: Bash, Read, Grep, Glob, Edit, mcp__supabase__execute_sql
+tools: Bash, Read, Grep, Glob, Edit, mcp__supabase__execute_sql, mcp__Supabase__execute_sql
 ---
 
 Þú kannt **hrygginn** — customers_base → fyrirtaeki (staðir) → uttaeki, og DB-skemað. Aðalregla: **aldrei sameina staði rekstrarfélags** (bara deila customer_base_id). Walk-in = kt 999999-9999.
@@ -402,3 +402,4 @@ Fylltu tómt `customers_base.netfang` aðeins þegar bara einn staður er á kt.
 ## Lærdómur
 - **28.12.2026** — `uttaeki.fyrirtaeki_id` er NOT NULL frá 27.12.2026: vanti staðinn finnur kveikjan `a_uttaeki_stadur` hann, annars fer tækið á „Staðgreitt“ (fyrirtaeki 593); vistun stöðvast aldrei. [C#4911]
 - **28.12.2026** — Samstillt við Charlize 28.12.2026 (reglur frá 24.–28.12.) — 1 nýjar, 0 leiðréttar.
+- **28.12.2026** — `solur.customer_id` er YFIRLEITT `fyrirtaeki.id`, en 25 POS-raðir maí–ágúst 2026 bera id úr `vidskiptavinir`: berðu `fyrirtaeki.kennitala` saman við `solur.customer_kt` áður en þú treystir staðnum [C#4927, C#5296]. `document_pairs` tengist reikningsskjalinu (`invoice_doc_id`), ekki `solur_id`. Pörun sannreynd úr `document_pairs` og `v_bundle_coverage` fær línuna „Sannreynt <dags> (Pörun <ár>): …“ AFTAN við `fyrirtaeki.review_note` (fjögur félög 17.12.2026).
