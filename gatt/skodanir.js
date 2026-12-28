@@ -96,8 +96,8 @@
       esc(address)+'</strong><small>'+esc(company)+'</small>'+(ctx.det?'<span class="gs-link">Skoða eign  ›</span>':'')+'</span></'+btn+'>'+
       '<div class="gs-units">'+lines+'</div><div class="gs-actions">'+
       (ctx.det && b.brunabok?'<button type="button" class="gs-bookbtn" data-gs-book="'+i+'">'+ctx.icon('mappa')+'Þjónustubók</button>':'')+
-      (ctx.syn.skjol?'<a href="#" data-skjol="'+esc(b.nafn)+'">Skýrslur</a>':'')+
-      (ctx.syn.erindi?'<button type="button" data-erindi-b="'+i+'">'+(op?op+(op===1?' opið erindi':' opin erindi'):'Erindi')+'</button>':'')+'</div></article>';
+      (ctx.syn.skjol?'<a href="#" data-skjol="'+esc(b.nafn)+'">'+ctx.icon('pdf')+'Skýrslur</a>':'')+
+      (ctx.syn.erindi?'<button type="button" data-erindi-b="'+i+'">'+ctx.icon('erindi')+(op?op+(op===1?' opið erindi':' opin erindi'):'Erindi')+'</button>':'')+'</div></article>';
   }
   function overview(buildings,ctx){
     const all=buildings.flatMap(b=>b.services);

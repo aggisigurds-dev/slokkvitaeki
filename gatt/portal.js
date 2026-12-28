@@ -799,7 +799,7 @@
       [complete('slokkvitaeki','slo'),'Brunaslöngur','Brunaslöngur'],
       [complete('brunavidvorunarkerfi','bru_ein'),'Brunakerfiseiningar','Brunakerfi']
     ].filter(([n])=>n!=null).map(([n,label,i])=>'<div class="dt-stat"'+(String(n).endsWith('+')?' title="Vantar gögn um hluta eigna"':'')+'><i>'+svgIc(i)+'</i><div><b>'+n+'</b><small>'+label+'</small></div></div>').join('')+
-      '<button type="button" data-dt-go class="dt-stat dt-score '+(active.length&&good===active.length?'dt-perfect':'')+'"><i>'+svgIc('Skoðun á tíma')+'</i><div><b>'+(active.length?good+' / '+active.length:'—')+'</b><small>Þjónustuliðir í skilum</small></div>›</button>';
+      '<button type="button" data-dt-go style="--pct:'+(active.length?100*good/active.length:0)+'%" class="dt-stat dt-score '+(active.length&&good===active.length?'dt-perfect':'')+'"><i>'+svgIc('Skoðun á tíma')+'</i><div><b>'+(active.length?good+' / '+active.length:'—')+'</b><small>Þjónustuliðir í skilum</small></div>›</button>';
     box.after(mini);
     var bgr = B.filter(function (b) { return b.bgr; }).length;
     var rod = function (lbl, val) { return '<div class="pf-rod"><span class="pf-lbl">' + esc(lbl) + '</span><span class="pf-val">' + val + '</span></div>'; };
