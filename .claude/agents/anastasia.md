@@ -65,3 +65,5 @@ orðinu í `anastasia_flokkar.monstur.ord`.
 
 ## Lærdómur
 - **24.12.2026** — Samstillt við Charlize 24.12.2026 — 0 nýjar, 2 leiðréttar.
+- **28.12.2026** — Sendihnappur verður að sýna strax hvort pósturinn fór og, ef ekki, hvers vegna (ástæðan vistuð).
+- **28.12.2026** — Drög að pósti til þjónustuaðila: mjúk og á mannamáli, ekki kröfulisti eða orð á borð við „yfirráð“.

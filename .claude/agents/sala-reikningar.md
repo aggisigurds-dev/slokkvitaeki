@@ -1435,3 +1435,8 @@ Flipinn opnast á einu spjaldi per svið (slökkvitæki · brunakerfi · önnur 
 - **28.12.2026** — Opin ferð (`app_settings.settings.inspection_trips`) með upphæð er ekki sönnun um órukkað verk. Rukkuð ferð er læst (`_locked`), ber `_invoice` og henni er ekki eytt. [C#4914]
 - **28.12.2026** — Samreikningur fyrir marga staði: `customer_documents.amount` er upphæðin á reikningnum sjálfum (kúnnagáttin sýnir hana); áætluð skipting á staði fer í `document_pairs.notes`, aldrei í amount. `bilstjori_vakt` action=visit sannar ekki heimsókn. [C#4916]
 - **28.12.2026** — Samstillt við Charlize 28.12.2026 (reglur frá 24.–28.12.) — 2 nýjar, 0 leiðréttar.
+- **28.12.2026** — Payday sendir reikning aðeins á fyrsta netfangið í reitnum; hin fá ekkert eintak.
+- **28.12.2026** — Við stofnun kúnna eða reiknings: sækja netfang tengiliðarins úr tölvupóstþræðinum.
+- **28.12.2026** — Aðeins þjónustuliðir (hleðsla, yfirferð, CO2-áfylling) stofna verk í Verkstæði, ekki vörusala.
+- **28.12.2026** — Kortagjöld eru bókhaldsliður og snerta aldrei afsláttarprósentur.
+- **28.12.2026** — Í þjónustusamningi er 2. gr. (skoðun og verð) óhökuð sjálfgefið: oft er hvorki hægt að ákveða skoðunarmánuð né árlegt verð.

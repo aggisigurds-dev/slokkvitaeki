@@ -146,3 +146,6 @@ SELECT * FROM service_prices WHERE service_kind = '<service_kind>' ORDER BY vend
 - **28.12.2026** — Samstillt við Charlize 28.12.2026 (reglur frá 24.–28.12.) — 2 nýjar, 0 leiðréttar.
 - **28.12.2026** — Agnar 28.11.2026: „Já mátt alltaf sækja allar teikningar. rule“ — teikningar eru sóttar án þess að spyrja. [lotuúttekt 28.12.]
 - **28.12.2026 — púslið er orðið að verkferli:** verkferli/pusla-haedir-og-brunakerfi.md, tólin í scripts/pusla-haedir (pusl.py, skrar.cjs, hus.json á hvert hús utan repós). Prófað með því að endurgera fyrsta húsið: sömu tákn á sömu hnitum. 593 sýnir líka slökkvitækin úr teikning_bord á púslaðri hæð þegar `bord` og `grunnur` eru í listanum. Sé hver hæð í teikning_bord þegar eitt heilt blað: ekki skipta því út. Leitaðu alltaf að húshlutum sem ekkert brunakerfisblað nær yfir og segðu frá þeim.
+- **28.12.2026** — Sprinkler-blöð í séruppdráttum Reykjavíkur heita „Vatnsúðakerfi (sprinkler)“, blaðnúmer SPR, fínflokkur Slökkvilagnir, og liggja inni í Lagnateikningum.
+- **28.12.2026** — Ný handslökkvitæki með PFAS-froðu má ekki selja frá 23.10.2026 (ESB 2025/1988, rg. 589/2026; alkóhólþolin froða frá 23.04.2027); flúorleysi þarf að sanna með skjölum.
+- **28.12.2026** — Flutningur teikningar í TurboPaint tapar stöðunni „vantar“, svo litamerking tækja helst ekki milli kerfanna.

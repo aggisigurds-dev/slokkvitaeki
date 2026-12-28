@@ -98,3 +98,4 @@ BÓKUN: Agnars — ekkert skrifað
 - **28.12.2026 — staða eftir seljanda.** Heimdall sýnir hvað er greitt hverjum seljanda á móti skjölum (`/heimdall/?bokhald=&syn=seljendur`): byrjaðu þar þegar skjöl vantar. [C#5114]
   - Mánaðarkrafa Húsasmiðjunnar = allar Srk- og Krn-nótur mánaðarins auk útskriftargjalds; tengdu þær allar á greiðsluna. [C#5116]
   - Sjálfvirka pörunin missir skjöl með aðeins gjalddaga, frádreginn kreditreikning og sameiginlega mánaðarsummu félaganna. [C#5115]
+- **28.12.2026** — Skili lestur reiknings tómum seljanda eða upphæð á það að vekja viðvörun: Claude-API hafnaði svarsniði með of mörgum valfrjálsum reitum og raðirnar fóru þegjandi inn tómar frá 10.12.2026.

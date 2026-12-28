@@ -45,6 +45,7 @@ Lestu skrána í hægri dálkinum áður en þú svarar. Ein skrá dugar oftast.
 |---|---|
 | Finna aðaluppdrátt húss, taka næstu staði á vinnuröðinni | `verkferli/finna-teikningar.md` |
 | Gera teikningu tilbúna á fyrirtækjaprófílnum (hæðir, skurður, útlit) | `verkferli/teikning-i-profil.md` |
+| Tengja hæðir á teikningar fyrir mörg félög í einu (mánaðarlotan) | `verkferli/haedir-i-magni.md` |
 | Skilja samspil Teikningar og TurboPaint, vistun, geymslu eða bilun; skrifa í `teikning_bord` | `verkferli/teikning-og-turbopaint.md` |
 | Leysa villu 42501 eða „permission denied" í skriftu | liður 5 í „Vinnulag þegar unnið er með teikningar" hér að neðan |
 | Skipta um blað undir hæð sem ber merki | kaflinn „Hnit og merki" í `verkferli/teikning-og-turbopaint.md` |

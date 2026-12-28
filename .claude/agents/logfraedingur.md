@@ -104,3 +104,4 @@ Kallaðu á skill með `Skill`-tólinu. Viðbót sem er ekki uppsett er aðeins 
 
 - **03.12.2026** — Samstillt við Charlize 03.12.2026 — 1 nýjar, 2 leiðréttar
 - **24.12.2026** — Samstillt við Charlize 24.12.2026 — 1 nýjar, 1 leiðréttar (leiðrétt 24.12.2026: SQL-tól vantaði í `tools:`)
+- **28.12.2026** — Vara keypt innan EES gerir okkur að dreifingaraðila, ekki innflytjanda (rg. 1022/2017, skyldurnar í 11. gr.).

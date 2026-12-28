@@ -139,3 +139,5 @@ Mælt 24.12.2026: öll níu málin sem hér eru nefnd með númeri eru lokuð, o
 
 - **03.12.2026** — Samstillt við Charlize 03.12.2026 — 5 nýjar, 1 leiðrétt
 - **24.12.2026** — Samstillt við Charlize 24.12.2026 — 0 nýjar, 3 leiðréttar.
+- **28.12.2026** — Langir skýrslutextar eiga ekki heima í yfirlitstöflu gáttarinnar (þeir minnka myndirnar); textinn býr undir Skýrslum og á eignasíðunni.
+- **28.12.2026** — Það sem sýnt er í gáttum á að uppfærast sjálfkrafa og gilda fyrir öll félög; Agnar vill ekki breyta sama hlutnum á mörgum stöðum.

@@ -118,3 +118,4 @@ SKRIF: Agnars — ekkert uppfært
 - **24.12.2026** — Samstillt við Charlize 24.12.2026 — 3 nýjar, 2 leiðréttar.
 
 - **24.12.2026** — Viðbót við afhendingu á sölu sem er komin í Payday verður NÝ sala (source='sott', 121 vistaSendaSolu); selda magnið telst þar, ekki á gömlu sölunni. Týnist svarið er leitað að eins viðbót og spurt áður en önnur verður til, svo sama vara dregst ekki tvisvar af lager. Lestur sem bregst er sagður, aldrei lesinn sem 0. (js/patches/121-pickup-checkout.js, js/pos.js)
+- **28.12.2026** — Ársinnkaup eru ekki lagerstaða: grunnstaðan kemur úr talningu og einingar (t.d. fötur) þurfa stuðul.
