@@ -156,5 +156,5 @@ mæla aftur við SÖMU skilyrði. Mælarnir standa í `tools/maelingar/` og hler
 | Tveir pappar sækja sömu röðina með nokkurra sekúndna millibili | Eitt `Map(id → Promise)` í gagnalaginu, 15 s, tæmt við skrif á töflurnar sem sýnin les (449a `stadur`) |
 | Service worker sem tekur við í FYRSTA sinn endurhleður síðuna | `controllerchange` endurhleður aðeins ef `navigator.serviceWorker.controller` var til fyrir |
 
-Gildrur: `min-height` á hnút með `display:contents` gerir ekkert · hnútur sem er teiknaður upp á nýtt missir inline-stíl (settu CSS-breytu á
+Gildrur: `min-height` á hnút með `display:contents` gerir ekkert · `getBoundingClientRect` er rangt mál fyrir `min-height` þar sem CSS-zoom er á (síminn: 235 í stað 313) — notaðu `offsetHeight` · hnútur sem er teiknaður upp á nýtt missir inline-stíl (settu CSS-breytu á
 foreldrið) · undir álagi frá öðrum lotum margfaldast tímar en talningar og CLS halda; berðu tíma aðeins saman mælda til skiptis.

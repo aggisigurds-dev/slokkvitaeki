@@ -1570,7 +1570,7 @@
 
   /* Frátekið pláss: línur sem berast á 1–8 sek. (séruppdrættir, brunakerfi, afsláttarhópur …) stækkuðu spjöldin í þrepum og ýttu öllu
      fyrir neðan. Prófíll sem hefur verið opnaður áður á þessum skjá fær strax hæðirnar sem hann endaði í. Skyndiminni, ekki stilling. */
-  var HLS = 'p2_haedir_v2', _hTimi = 0;
+  var HLS = 'p2_haedir_v3', _hTimi = 0;
   function haedLesa() { try { return JSON.parse(localStorage.getItem(HLS)) || {}; } catch (_) { return {}; } }
   /* Dálkar gluggans eru teiknaðir upp á nýtt með innihaldinu, svo þeirra hæð fer í CSS-breytur á glugganum sjálfum (--p2-d1 … --p2-d3). */
   function haedHlutar() { return ['#p2-haus', '#p2-kpi', '#p2-glugg .p2-d1', '#p2-glugg .p2-d2', '#p2-glugg .p2-d3'].map(function (q) { return sel(document, q); }); }
@@ -1596,7 +1596,7 @@
     var el = haedHlutar();
     if (String(window._currentCompanyId) !== String(fid) || !el[0] || !el[0].offsetHeight) return;
     var a = haedLesa(); delete a[k];   // yngst aftast
-    a[k] = el.map(function (e) { return e ? Math.floor(e.getBoundingClientRect().height) : 0; });
+    a[k] = el.map(function (e) { return e ? e.offsetHeight : 0; });   // ekki getBoundingClientRect: síminn er með CSS-zoom, þar munar 25 %
     var kk = Object.keys(a); while (kk.length > 300) delete a[kk.shift()];
     try { localStorage.setItem(HLS, JSON.stringify(a)); } catch (_) {}
   }
