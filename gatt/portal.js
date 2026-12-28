@@ -556,6 +556,7 @@
     $('#v-yfirlit h2.page').textContent=data.account.name || 'Yfirlit';
     try { renderProfill(data); } catch (e) { var pf = $('#yf-profill'); if (pf) pf.hidden = true; }
     renderYfirlit(data.buildings);
+    GattCalendar.mount(data,GattPlan,svgIc,imgW,gataTxt);
     // 26.10.2026: djúptenging ?eign=<fyrirtaeki.id> úr fyrirtækjasíðu appsins (486) — opnar eignasíðuna beint
     try {
       var eignQ = parseInt(new URLSearchParams(location.search).get('eign'), 10);
@@ -773,13 +774,21 @@
     var teikn = sum(function (b) { return Array.isArray(b.teikning) && b.teikning.length ? b.teikning.length : null; });
     const mini=$('#gs-totals') || document.createElement('div');
     mini.id='gs-totals';mini.className='gs-compact';
+    const active=B.flatMap(b=>b.services).filter(s=>s.state!=='start');
+    const good=active.filter(s=>s.state==='ok').length;
+    const complete=(k,field)=>{
+      const group=B.filter(b=>b.services.some(s=>s.k===k));
+      if(!group.length)return null;
+      const total=sum(b=>group.includes(b)?b[field]:null);
+      return total==null?'—':isTala(total)+(group.some(b=>b[field]==null)?'+':'');
+    };
     mini.innerHTML=[
-      [sum(b=>b.i_thjonustu!==false?b.sl:null),'slökkvitæki'],
-      [sum(b=>b.i_thjonustu!==false?b.slo:null),'brunaslöngur','brunaslanga'],
-      [sum(b=>b.br?b.bru_ein:null),'brunakerfiseiningar','brunakerfiseining'],
-      [teikn,'teikniblöð','teikniblað'],
-      [synOf().skjol?R.length:null,'skýrslur','skýrsla']
-    ].filter(([n])=>n!=null).map(([n,ft,et])=>'<span>'+tal(n,et||ft,ft)+'</span>').join('');
+      [B.length,'Eignir í þjónustu','Byggingar'],
+      [complete('slokkvitaeki','sl'),'Slökkvitæki','Slökkvitæki'],
+      [complete('slokkvitaeki','slo'),'Brunaslöngur','Brunaslöngur'],
+      [complete('brunavidvorunarkerfi','bru_ein'),'Brunakerfiseiningar','Brunakerfi']
+    ].filter(([n])=>n!=null).map(([n,label,i])=>'<div class="dt-stat"'+(String(n).endsWith('+')?' title="Vantar gögn um hluta eigna"':'')+'><i>'+svgIc(i)+'</i><div><b>'+n+'</b><small>'+label+'</small></div></div>').join('')+
+      '<button type="button" data-dt-go class="dt-stat dt-score '+(active.length&&good===active.length?'dt-perfect':'')+'"><i>'+svgIc('Skoðun á tíma')+'</i><div><b>'+(active.length?good+' / '+active.length:'—')+'</b><small>Þjónustuliðir í skilum</small></div>›</button>';
     box.after(mini);
     var bgr = B.filter(function (b) { return b.bgr; }).length;
     var rod = function (lbl, val) { return '<div class="pf-rod"><span class="pf-lbl">' + esc(lbl) + '</span><span class="pf-val">' + val + '</span></div>'; };
@@ -1280,7 +1289,7 @@
   }, true);
 
   /* ── nav / lang / logout ── */
-  var VIEWS = ['yfirlit', 'vinnusvaedi', 'eldvarnabok', 'skyrslur', 'reikningar', 'verkbeidnir', 'erindi', 'serkjor', 'skilabod'];
+  var VIEWS = ['yfirlit', 'dagatal', 'vinnusvaedi', 'eldvarnabok', 'skyrslur', 'reikningar', 'verkbeidnir', 'erindi', 'serkjor', 'skilabod'];
   function goView(v) {
     document.querySelectorAll('nav .tab').forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-view') === v); });
     VIEWS.forEach(function (name) { $('#v-' + name).classList.toggle('hidden', name !== v); });
@@ -1303,6 +1312,8 @@
         VIEWS.forEach(function (name) {
           $('#v-' + name).classList.toggle('hidden', name !== v);
         });
+        window.scrollTo(0,0);
+        if(v==='dagatal') GattCalendar.center();
       };
     });
     $('#logoutBtn').onclick = function () {
@@ -1865,6 +1876,7 @@
   // Yfirlit: „Erindi“ á hverri eign + smellur á röð opnar eignasíðuna (ef hakað á gatt-admin)
   document.addEventListener('click', function (e) {
     var t = e.target;
+    if(t.closest('[data-dt-go]')){document.querySelector('nav .tab[data-view=dagatal]').click();return;}
     const more=t.closest('[data-gs-out]');
     if(more){ const box=$('#eignasafn'); const on=box.hidden;box.hidden=!on;more.setAttribute('aria-expanded',String(on));more.textContent=more.textContent.slice(0,-1)+(on?'−':'+');return; }
     const open=t.closest('[data-gs-open],[data-gs-book]');
@@ -2353,7 +2365,7 @@
     if (syn.eldvarnabok && bl.some(function (b) { return Array.isArray(b.eldvarnabok); })) siur.push(['eldvarnabok', 'Eldvarnabók óundirrituð']);
     box.innerHTML = '<label class="yf-q">' + svgIc('leit', 1.8) + '<input id="yf-q" type="search" placeholder="Leita eftir eign eða heimilisfangi" value="' + esc(yfSia.q) + '"></label>' +
       '<div class="yf-s">' + siur.map(function (s) { return '<button type="button" class="ysia' + (yfSia.s === s[0] ? ' on' : '') + '" data-ysia="' + s[0] + '">' + esc(s[1]) + '</button>'; }).join('') + '</div>' +
-      '<button type="button" class="kbtn sm" id="yf-csv">' + svgIc('pdf', 1.8) + 'Flytja út CSV</button>';
+      '<button type="button" class="kbtn sm" id="yf-csv" aria-label="Flytja út CSV" title="Flytja út CSV">' + svgIc('pdf', 1.8) + 'CSV</button>';
   }
   function yfCsv() {
     var bl = ((state.data && state.data.buildings) || []).filter(yfPassar);
@@ -2380,7 +2392,7 @@
     sk = sk.filter(function (s) { return s.n.idx <= nuIdx + 12; }).sort(function (a, c) { return a.n.idx - c.n.idx; });
     // 23.10.2026 (Agnar: „make Erindi double size, move næstu skoðanir undir the senda erindi"): Næstu skoðanir fer í hægri
     // dálkinn undir Senda erindi (renderRail les _naestuHtml) og Erindi fær tvo dálka af þremur; Verkefni þann þriðja.
-    var naestuHtml = ('<div class="egp egp-naestu"><div class="egp-h"><b>Næstu skoðanir</b><span>' + (sk.length ? '12 mánuðir · ' + sk.length : '12 mánuðir') + '</span></div>' +
+    var naestuHtml = ('<div class="egp egp-naestu"><div class="egp-h"><b>Næstu skoðanir</b><button class="dt-open" data-dt-go type="button">Dagatal ›</button></div>' +
       (sk.length ? sk.map(function (s) {
         return '<div class="egp-r"><span class="egd' + (s.n.seint ? ' seint' : '') + '"><b>' + esc(MAN_STUTT[s.n.m - 1]) + '</b>' + s.n.y + '</span>' +
           '<div class="egt"><b>' + esc(gataTxt(s.b)) + '</b><span>' + esc(s.heiti) + '</span></div>' +

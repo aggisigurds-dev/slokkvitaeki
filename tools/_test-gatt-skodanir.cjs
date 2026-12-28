@@ -53,3 +53,13 @@ const P={sbGet:async path=>({ok:true,json:async()=>path.startsWith('portal_noten
   assert.deepEqual(await books(P,args),{1:[{dags:entry.dags,lysing:'OK',kvittun:''}]});
   console.log('Portal checks passed');
 })();
+
+const calendar={};
+vm.runInNewContext(fs.readFileSync(require.resolve('../gatt/dagatal.js'),'utf8'),{module:calendar});
+const cal=calendar.exports.schedule([{...annual,services:rows},{services:[q]},{services:[sprinkler('2027-02')]}],box.exports,'2027-02');
+assert.equal(cal.unscheduled.length,1);
+assert.equal(cal.unscheduled[0].state,'start');
+assert.equal(cal.events.filter(e=>e.i===0&&e.state==='done').length,2);
+assert.deepEqual(Array.from(cal.events.filter(e=>e.i===0&&e.state==='plan'),e=>fmt(e.id)),['júlí 2027','ágúst 2027']);
+assert.equal(cal.events.filter(e=>e.i===1&&e.state==='plan'&&fmt(e.id).includes('2027')).length,4);
+assert.equal(new Set(cal.events.map(e=>[e.i,e.id,e.k].join(':'))).size,cal.events.length);

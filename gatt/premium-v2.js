@@ -33,10 +33,11 @@
   };
   function ic(n, c) { return '<svg class="v2-ic' + (c ? ' ' + c : '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (P[n] || '') + '</svg>'; }
 
-  var VIEW_IC = { yfirlit: 'house', vinnusvaedi: 'layers', eldvarnabok: 'book', skyrslur: 'chart', reikningar: 'receipt', verkbeidnir: 'wrench', erindi: 'mail', serkjor: 'shield', skilabod: 'msg' };
+  var VIEW_IC = { yfirlit: 'house', dagatal: 'cal', vinnusvaedi: 'layers', eldvarnabok: 'book', skyrslur: 'chart', reikningar: 'receipt', verkbeidnir: 'wrench', erindi: 'mail', serkjor: 'shield', skilabod: 'msg' };
   /* Undirtextar hetjunnar — orðrétt úr útlitsdrögunum. Yfirskrift (eyebrow) og titill koma úr síðunni sjálfri. */
   var SUB = {
     yfirlit: 'Stjórnun, eftirfylgni og yfirsýn á brunavörnum fasteigna.',
+    dagatal: 'Skoðunarsaga og áætlaðir mánuðir. Tímasetningar eru ekki staðfestar bókanir.',
     vinnusvaedi: 'Yfirlit, verkefni, skoðanir og rekstur brunavarna á einum stað.',
     skyrslur: 'Yfirlit yfir allar úttektir, skýrslur og niðurstöður.',
     reikningar: 'Yfirlit yfir alla reikninga, þjónustu og greiðslustöðu.',
@@ -218,7 +219,7 @@
      hver hluti er flokkaður eftir fyrirsögn sinni og birtist undir þeim flipa/flipum sem hann á heima í. Flipi sem hefur
      engan hluta (eignin á engin skjöl, engar teikningar …) birtist ekki. Enginn hluti er búinn til hér, engin gögn tilbúin. */
   var TABS = [['yfirlit', 'Yfirlit'], ['brunavarnir', 'Brunavarnir'], ['teikningar', 'Teikningar'], ['verkefni', 'Verkefni'], ['skodanir', 'Skoðanir'], ['skjol', 'Skjöl'], ['reikningar', 'Reikningar'], ['um', 'Um eignina']];
-  var TAB_IC = { yfirlit: 'house', brunavarnir: 'flame', teikningar: 'layers', verkefni: 'wrench', skodanir: 'shield', skjol: 'book', reikningar: 'receipt', um: 'chart' };
+  var TAB_IC = { yfirlit: 'house', dagatal: 'cal', brunavarnir: 'flame', teikningar: 'layers', verkefni: 'wrench', skodanir: 'shield', skjol: 'book', reikningar: 'receipt', um: 'chart' };
   /* [regex á h4, flipar, breiddarklasar, röð á Yfirliti, slug, tákn í haus]
      07.11.2026 — röðin fylgir mockupinu: Grunnupplýsingar · Staða · Búnaður / Staðsetning · Flýtiaðgerðir · Verkefni /
      Teikningar · Skoðanir · Skjöl · Lykiltölur · fellilistinn neðst. Nýju spjöldin (v2*) eru númer 1–5, 12 og 20. */
