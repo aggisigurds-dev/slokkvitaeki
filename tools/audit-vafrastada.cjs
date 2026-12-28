@@ -128,6 +128,7 @@ const BANN = [
 //   brunaholf state.ui: timavera_sia · hy_year · gg_ar  fara á þjóninn um hub_state_merge
 //   slokkvitaeki p2_haedir_v3 (500) · sala_posi_haed (552)  28.12.: hæð í px sem kaflinn endaði í á ÞESSUM skjá, svo plássið sé frátekið við næstu
 //     opnun og ekkert hoppi. Hreint skyndiminni sem mælist upp á nýtt við hverja opnun; ekkert val og engin gögn.
+//   brunaholf <LS> index.html = bh_plass_v1 (hub/sameiginlegt.js bhPlass)  28.12.: sama frátekna hæð á flipum hubbsins
 // EKKI leyft (rautt þar til valið fer á þjóninn, regla 15.10.2026):
 //   skodun.…<THETT_VAL> (385 „þétt spjöld") · slokk_workshop_shtab (78, flipinn Verk | Samningshafar) — bæði í lagfæringu 24.12.
 //   heimdall.fjarmal.felag (brunaholf heimdall/fjarmal.js, 23.12.) — síðast valda félag í Fjármálum, aðeins í þessu tæki.
