@@ -97,12 +97,15 @@
   }
   // 02.11.2026: forskoðunarspjöldin teiknuðu ÖLL PDF-blöð hússins í einu (12 blöð × 2200 px á Nýbýlavegi 4–8) og töfðu hæðina
   // sem Teikning-glugginn opnaði um 15–18 s ("Sæki teikninguna…"). Nú eitt blað í einu og hlé meðan glugginn er opinn.
+  function medanLokad() {
+    return new Promise(function (ok) {
+      (function bida() { var m = document.getElementById('modal-floorplan'); if (m && m.classList.contains('open')) setTimeout(bida, 400); else ok(); })();
+    });
+  }
   var pdfRod = Promise.resolve();
   function pdfBid(fn) {
     var r = pdfRod.then(function () {
-      return new Promise(function (ok) {
-        (function bida() { var m = document.getElementById('modal-floorplan'); if (m && m.classList.contains('open')) setTimeout(bida, 400); else ok(); })();
-      });
+      return medanLokad();
     }).then(fn);
     pdfRod = r.catch(function () {});
     return r;
@@ -132,11 +135,23 @@
     }
     return stor.p;
   }
+  // 28.12.2026 (Agnar: „vistaðu þetta á Supabase, hættu að láta mig alltaf sækja upp á nýtt“): spjöldin teiknuðu PDF-ið upp á nýtt við hverja
+  // opnun prófílsins þótt tilbúna myndin (435, 6000 px) væri geymd. Vigurblað með þúsundum lína hélt skjákortinu uppteknu í 8 s og
+  // hæðahnapparnir svöruðu ekki á meðan. Geymda myndin er afkóðuð og minnkuð utan aðalþráðarins; PDF-ið er aðeins til vara.
+  function geymtBlad(url) {
+    if (!TeiknGaedi.geymd || !window.createImageBitmap) return Promise.resolve(null);
+    return TeiknGaedi.geymd(url).then(function (s) {
+      if (!s) return null;
+      return fetch(s).then(function (r) { return r.ok ? r.blob() : null; }).then(function (b) { return b && createImageBitmap(b, { resizeWidth: 2200, resizeQuality: 'high' }); });
+    });
+  }
   function hladaMynd(url, hlid) {
     if (hlid > 2200 && hreintPdf(url) && window.TeiknGaedi && TeiknGaedi.rasterPdf && pdfSlod(url)) return hladaStora(url, hlid);
     if (!myndir.has(url)) {
       var p;
-      if (hreintPdf(url) && window.TeiknGaedi && TeiknGaedi.rasterPdf && pdfSlod(url)) p = pdfBid(function () { return TeiknGaedi.rasterPdf(pdfSlod(url), 2200, null, null, sidaNr(url)); });
+      if (hreintPdf(url) && window.TeiknGaedi && TeiknGaedi.rasterPdf && pdfSlod(url)) p = pdfBid(function () {
+        return geymtBlad(url).catch(function () { return null; }).then(function (m) { return m || TeiknGaedi.rasterPdf(pdfSlod(url), 2200, null, null, sidaNr(url)); });
+      });
       else {
         var hlada = function () {
           return new Promise(function (res, rej) {
@@ -202,6 +217,10 @@
   // Teikning hæðarinnar á striga: skurður (frumdílar → dílar myndarinnar) og tækin sem punktar
   function teiknaTeikningu(h, c, hamark, merkiK, hlid) {   // merkiK: stækkun merkjanna í útprentun (474, 3 hæðir á blaði); hlid: langhlið vigurblaðs í prentun
     return hladaMynd(h.image_url, hlid).then(function (img) {
+      // 28.12.2026 (Tjarnarvellir 3): blað sem var í vinnslu þegar glugginn opnaðist var skýrt á bak við hann og frysti hæðaskiptin (getImageData
+      // mælt 1,9–8,5 s). Spjöldin sjást ekki á meðan og bíða; prentun (hlid) bíður aldrei.
+      return hlid ? img : medanLokad().then(function () { return img; });
+    }).then(function (img) {
       var nb = img.naturalWidth || img.width, nh = img.naturalHeight || img.height;
       var f = h.frum && h.frum.b > 0 ? nb / h.frum.b : 1;
       var sk = h.skurdur && h.skurdur.w > 8 && h.skurdur.h > 8 ? h.skurdur : { x: 0, y: 0, w: nb / f, h: nh / f };

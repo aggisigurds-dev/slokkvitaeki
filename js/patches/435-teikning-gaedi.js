@@ -137,6 +137,7 @@
       return r.ok ? geymslaUrl(p) : '';
     } catch (_) { return ''; }
   }
+  const geymd = url => { const p = erHreintPdf(url) ? geymslaSlod(url) : ''; return p ? ursGeymslu(p) : Promise.resolve(''); };   // '' = ekki til
   function vistaIGeymslu(p, b) {
     try {
       if (!b || !window.SUPABASE_KEY) return;
@@ -337,7 +338,7 @@
   }
 
   window.TeiknGaedi = {
-    gildi, setja, hlid, vinnuPx, bindSrc, pdfSlodUrMynd, rasterPdf, erHreintPdf, gaediHTML, malaTakka, NOFN, VAL
+    gildi, setja, hlid, vinnuPx, bindSrc, pdfSlodUrMynd, rasterPdf, erHreintPdf, geymd, gaediHTML, malaTakka, NOFN, VAL
   };
 
   if (!vefjaPdf()) { let n = 0; const i = setInterval(() => { if (vefjaPdf() || ++n > 80) clearInterval(i); }, 150); }

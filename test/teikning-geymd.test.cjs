@@ -43,3 +43,17 @@ test('555: smámynd er aðeins gerð úr mynd sömu hæðar, aldrei úr mynd fyr
   assert.equal(f({ _gaedi: 'lett:' + h.image_url }, h), false);
   assert.equal(f({}, h), false);
 });
+
+test('456: spjöldin nota geymdu myndina og teikna PDF-ið aðeins sé hún ekki til', async () => {
+  const K = les('js/patches/456-teikning-forskodun.js'), k = K.slice(K.indexOf('  function medanLokad() {'), K.indexOf('  // SKÝRARI FORSKOÐUN'));
+  for (const til of [true, false]) {
+    let raster = 0, sott = 0;
+    const w = { location: { href: 'https://x.is/' }, URL, setTimeout, document: { getElementById: () => null }, createImageBitmap: async () => 'geymd',
+      TeiknGaedi: { geymd: async () => (til ? 'https://s/1.jpg' : ''), rasterPdf: async () => { raster++; return 'pdf'; } },
+      fetch: async () => { sott++; return { ok: true, blob: async () => ({}) }; } };
+    w.window = w; vm.runInNewContext('var myndir = new Map(); function pdfSlod(u) { return u; } function hreintPdf() { return true; }' + k + '\nwindow.f = hladaMynd;', w);
+    assert.equal(await w.f('/m?url=a.pdf'), til ? 'geymd' : 'pdf');
+    assert.deepEqual([sott, raster], til ? [1, 0] : [0, 1]);
+    assert.equal(await w.f('/m?url=a.pdf', 5200), 'pdf', 'prentun teiknar alltaf vigurblaðið');
+  }
+});
