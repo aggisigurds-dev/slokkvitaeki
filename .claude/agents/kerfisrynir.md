@@ -135,3 +135,5 @@ skill `allsherjar-uttekt` — skriftan `tools/uttekt/allsherjar-uttekt.workflow.
 - **03.12.2026** — Samstillt við Charlize 03.12.2026 — 12 nýjar, 1 leiðrétt
 
 - **24.12.2026** — Samstillt við Charlize 24.12.2026 — 6 nýjar, 3 leiðréttar
+
+- **28.12.2026** — Samstillt við Charlize 28.12.2026 — 1 ný, 0 leiðréttar: mæling á lifandi vef í Playwright: service worker þjónar lifandi bundle og blokkar yfirskriftir nema hann sé afskráður og caches hreinsaðar; page.route lifir milli kalla, svo page.unrouteAll() áður en lifandi vefur er mældur; lokaðu öllum ritum; sannreyndu með fetch(bundle,{cache:'no-store'}) og transferSize að nýja reglan komi af netinu; mældu 390, ~980 og skjáborð; Þjónustuborð er í shadow DOM. [C#5339]
