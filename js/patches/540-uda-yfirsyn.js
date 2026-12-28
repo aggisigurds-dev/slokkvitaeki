@@ -35,7 +35,7 @@
   const MONO = '"JetBrains Mono",ui-monospace,monospace';
   const SERIF = '"Playfair Display",Georgia,serif';
   const BLATT = 'linear-gradient(145deg,#04101c 0%,#0b3350 20%,#176a9e 43%,#2d8ac6 53%,#0b3350 74%,#04101c 100%)';
-  const ST_HEITI = { skodad: 'Skoðað', nuna: 'Á dagskrá', lidid: 'Liðið — óskoðað', framundan: 'Framundan', fyrir: 'Fyrir þjónustu' };
+  const ST_HEITI = { skodad: 'Skoðað', nuna: 'Á dagskrá', lidid: 'Liðið — óskoðað', framundan: 'Framundan', fyrir: 'Fyrir fyrstu skoðun' };
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const SB = () => (window.DB && window.DB.sb) || null;

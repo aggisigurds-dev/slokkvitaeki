@@ -137,3 +137,12 @@ test('6 · 540 les stadur_kerfi aðeins með select (audit-flokkun) og skrifar h
   assert.equal(/from\('customer_documents'\)/.test(SRC540), false);
   assert.doesNotMatch(JSON.stringify(UY.radir([rod(1, '2026-01-01T00:00:00Z')], {}, CO, 2026, '2026-11-29')), /kennitala|\d{6}-?\d{4}|netfang|simi/i, 'raðirnar bera hvorki kennitölu né tengiliðaupplýsingar');
 });
+
+test('fyrsta skoðun færð í janúar 2027: 4. ársfj. 2026 er hvorki á dagskrá né liðinn eftir áramót, „í þjónustu frá" óbreytt', () => {
+  const vf = UV.vfUr({ fra: '2026-12-15', fyrsta: '2027-01-01' }, rod(1, '2026-12-15'));
+  assert.equal(vf.fra, '2026-12-15');
+  const y = UV.yfirlit(vf, 2026, '2026-12-28');
+  assert.deepEqual(P(y.tbs.map((t) => t.st)), ['fyrir', 'fyrir', 'fyrir', 'fyrir']); assert.equal(y.naest.k, '2027-Q1'); assert.equal(y.st, 'g');
+  assert.equal(UV.yfirlit(vf, 2026, '2027-01-05').st, 'g');
+  assert.deepEqual(P(UV.yfirlit(vf, 2027, '2027-01-05').tbs.map((t) => t.st)), ['nuna', 'framundan', 'framundan', 'framundan']);
+});

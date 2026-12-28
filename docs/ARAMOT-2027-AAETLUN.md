@@ -54,6 +54,8 @@ ai-context. Það eru tölur ársins 2026, ekki kassar.
   „fram yfir tíma", og óhreyfður desember hefði hoppað í desember 2027 á nýársnótt.
 - Ný regla, aðeins fyrir önnur kerfi en slökkvitæki: engin skoðun til → fyrsti skoðunarmánuður á eða eftir upphafsdegi þjónustunnar (`fra`).
 - Borðin (418, 385, 549, 553, 175) og gáttin bera saman **ár og mánuð**, ekki aðeins mánaðarnúmer.
+- Vinnuform úðakerfa (539, 540) telur í ársfjórðungum frá `fra`: `vatnsudakerfi_vinnuform[fid].fyrsta` = fyrsta skoðun á áætlun, svo 4. ársfj. 2026
+  verður ekki „liðinn, óskoðaður" 1. janúar. `fra` stendur óbreytt.
 - Röð: kóði í loftið → sýnin (`sql/2026-12-28_naesta_skodun_fyrsta_ar.sql`) → gögnin (með afriti). Annars sæi kúnninn „vantar gögn" á meðan.
 
 ## 3. Skýrslugerðin

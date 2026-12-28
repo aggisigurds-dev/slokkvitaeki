@@ -91,6 +91,9 @@
   // Staða tímabils: 'skodad' (dags skráður) · 'fyrir' (lauk áður en kerfið kom í þjónustu hjá okkur — telst hvorki né) ·
   // 'nuna' (líðandi) · 'lidid' (liðið, óskoðað) · 'framundan'. Fiskislóð kom í þjónustu 28.11.2026: 1.–3. ársfjórðungur 2026
   // eru „fyrir", fyrsta skoðunin er á dagskrá í 4. ársfjórðungi — ekki „komið fram yfir".
+  // vf.fyrsta (28.12.2026, Agnar: úðaskoðanir færast í janúar 2027): fyrsta skoðun á áætlun, þegar hún er seinna en upphaf þjónustunnar.
+  // Tímabil sem lýkur á undan henni er „fyrir". fra stendur óbreytt því það er birt sem „Í þjónustu frá".
+  const byrjar = (vf) => (vf.fyrsta && vf.fyrsta > vf.fra ? vf.fyrsta : vf.fra);
   function tbStada(tb, sk, fra, nu) {
     if (sk && sk.dags) return 'skodad';
     if (fra && tb.til < fra) return 'fyrir';
@@ -111,7 +114,8 @@
     v = v && typeof v === 'object' ? v : {};
     // fra = hvenær þjónustan hófst hjá okkur; fest við fyrstu sýn/vistun (annars stadur_kerfi.uppfaert — sá dagur sem röðin var síðast snert)
     return { tidni: [1, 2, 4, 12].includes(+v.tidni) ? +v.tidni : 4, einingar: v.einingar != null && v.einingar !== '' ? +v.einingar : null, skodanir: v.skodanir && typeof v.skodanir === 'object' ? v.skodanir : {},
-      fra: /^\d{4}-\d{2}-\d{2}/.test(String(v.fra || '')) ? String(v.fra).slice(0, 10) : (rod && rod.uppfaert ? String(rod.uppfaert).slice(0, 10) : '') };
+      fra: /^\d{4}-\d{2}-\d{2}/.test(String(v.fra || '')) ? String(v.fra).slice(0, 10) : (rod && rod.uppfaert ? String(rod.uppfaert).slice(0, 10) : ''),
+      fyrsta: /^\d{4}-\d{2}-\d{2}/.test(String(v.fyrsta || '')) ? String(v.fyrsta).slice(0, 10) : '' };
   };
   const vfAf = (fid, rod) => vfUr(blobAf(fid), rod);
   async function lesa(fid, ferskt) {
@@ -196,7 +200,7 @@
   // Hreint: vinnuform → tímabil ársins með stöðu, talning, heildarstaða (r = liðið óskoðað · y = á dagskrá núna · g),
   // næsta tímabil (hlutur) og síðasta skoðun. Prófíllinn (stada) og yfirsýnin (540) lesa SAMA fall — afrit rekur í sundur.
   function yfirlit(vf, Y, nu) {
-    const tbs = timabil(Y, vf.tidni).map((tb) => { const sk = vf.skodanir[tb.k] || {}; return Object.assign({}, tb, { st: tbStada(tb, sk, vf.fra, nu), dags: sk.dags || '', madur: sk.madur || '', doc_id: sk.doc_id || null }); });
+    const tbs = timabil(Y, vf.tidni).map((tb) => { const sk = vf.skodanir[tb.k] || {}; return Object.assign({}, tb, { st: tbStada(tb, sk, byrjar(vf), nu), dags: sk.dags || '', madur: sk.madur || '', doc_id: sk.doc_id || null }); });
     const skod = Object.keys(vf.skodanir || {}).map((k) => Object.assign({ k }, vf.skodanir[k])).filter((s) => s && s.dags).sort((a, b) => String(b.dags).localeCompare(String(a.dags)));
     let st = 'g', naest = null;
     for (const tb of tbs) {
@@ -270,7 +274,7 @@
     const v = _valid.get(fid);
     if (v && tbs.some((t) => t.k === v)) return v;
     // sjálfgefið: tímabilið sem er á dagskrá núna, annars síðasta skoðaða, annars fyrsta sem telst
-    const st = tbs.map((tb) => tbStada(tb, g.vf.skodanir[tb.k] || {}, g.vf.fra));
+    const st = tbs.map((tb) => tbStada(tb, g.vf.skodanir[tb.k] || {}, byrjar(g.vf)));
     let i = st.indexOf('nuna'); if (i < 0) i = st.lastIndexOf('skodad'); if (i < 0) i = st.findIndex((s) => s !== 'fyrir'); if (i < 0) i = tbs.length - 1;
     return tbs[i].k;
   }
@@ -391,8 +395,8 @@
       '<span class="ud-samt">' + n + ' af ' + tbs.length + ' skoðunum skráðar ' + Y + '</span></div>';
     h += '<div class="ud-tvo"><div class="ud-grid">' + tbs.map((tb) => {
       const sk = vf.skodanir[tb.k] || {};
-      const s = tbStada(tb, sk, vf.fra);
-      const ST = { skodad: 'Skoðað', nuna: 'Á dagskrá', lidid: 'Liðið — óskoðað', framundan: 'Framundan', fyrir: 'Fyrir þjónustu' }[s];
+      const s = tbStada(tb, sk, byrjar(vf));
+      const ST = { skodad: 'Skoðað', nuna: 'Á dagskrá', lidid: 'Liðið — óskoðað', framundan: 'Framundan', fyrir: 'Fyrir fyrstu skoðun' }[s];
       return '<div class="ud-tb" data-k="' + esc(tb.k) + '"><div class="hd"><b>' + esc(tb.heiti) + '</b><small>' + esc(tb.man) + '</small><span class="vl" title="Verðlínur og reikningur þessa tímabils eru hægra megin">valið ›</span><span class="st ' + s + '">' + ST + '</span></div><div class="bd">' +
         '<div class="rod2"><label>Skoðunardagur<input type="date" data-f="dags" value="' + esc(sk.dags || '') + '" min="' + tb.fra + '" max="' + Y + '-12-31"></label>' +
         '<label>Skoðunarmaður<input type="text" data-f="madur" value="' + esc(sk.madur || '') + '" placeholder="nafn" autocomplete="off"></label></div>' +
