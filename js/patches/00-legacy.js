@@ -1182,6 +1182,7 @@ function openReikModal(){
       .is('paid_at',null)
       .neq('status','drog')
       .order('created_at',{ascending:false}).order('id').range(from, to); })
+      .then(function(rows){ return window.DB.anKreditfaerdra(rows); })
       .then(function(rows){ return { data: rows, error: null }; }, function(e){ return { data: null, error: e }; }),
     window.DB.sb.from('vidskiptavinir').select('id,kennitala,nafn')
   ]).then(function(results){

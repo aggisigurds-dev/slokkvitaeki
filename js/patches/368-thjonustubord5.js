@@ -562,7 +562,7 @@
         c.from('thjonustubeidni').select(SEL).is('deleted_at', null).is('archived_at', null)
           .or('status.is.null,status.neq.lokad').order('created_at', { ascending: false }).limit(800),
         c.from('sara_yfirferd').select('stada'),
-        c.from('solur').select('id', { count: 'exact', head: true }).eq('greitt_med', 'reikningur').is('paid_at', null).neq('status', 'void'),
+        teljaKrofur(c).then(count => ({ count, error: null }), error => ({ count: null, error })),
         // 18.11.2026: félagið sem átti pósthólfið sem erindið barst í (regluhamir, sjá reglaTekur). Sótt þegar einhver
         // hamur spyr um það, eða meðan stillingarnar eru ekki komnar svo fyrsta teikning sé rétt. Bregðist sóknin
         // stendur síðasta svar og reglan fellur á merki, kúnna og titil.
@@ -3482,13 +3482,10 @@
     },
     krofur: {
       heiti: 'Ógreiddar kröfur',
-      regla: 'úr solur — greitt með reikningi, ógreitt, ekki ógilt',
+      regla: 'úr solur — greitt með reikningi, ógreitt, ekki ógilt og ekki kreditfært',
       askjanum: () => S.counts.krofur,
       maela: async (c) => {
-        const r = await c.from('solur').select('id', { count: 'exact', head: true })
-          .eq('greitt_med', 'reikningur').is('paid_at', null).neq('status', 'void');
-        if (r.error) throw r.error;
-        return r.count;
+        return teljaKrofur(c);
       },
     },
     postbeidnir: {
@@ -4709,6 +4706,11 @@
     if (rp.error) throw rp.error;
     return { postar: (rp.data || []).filter(m => m.folder !== 'SENT'), kredit: rc.data || [] };
   }
+  // Fjöldi ógreiddra krafna: kreditnótur og kreditfærðir reikningar teljast ekki (28.12.2026, sama regla og í listanum sjálfum)
+  async function teljaKrofur(c) {
+    const radir = await DB.fetchAll((from, to) => c.from('solur').select('id').eq('greitt_med', 'reikningur').is('paid_at', null).neq('status', 'void').order('id').range(from, to));
+    return (await DB.anKreditfaerdra(radir)).length;
+  }
   async function saekjaAfgreidslu() {
     const c = sb();
     if (!c) throw new Error('Engin tenging við gagnagrunn');
@@ -4717,7 +4719,7 @@
     const SEL_S = 'id,num,customer_nafn,samtals,created_at,greitt_med,status,paid_at,is_credit';
     const [rv, ro] = await Promise.all([
       c.from('solur').select(SEL_S).eq('starfsmadur', 'Kassi').gte('created_at', vika.toISOString()).neq('status', 'void'),
-      DB.fetchAll((from, to) => c.from('solur').select(SEL_S).eq('starfsmadur', 'Kassi').is('paid_at', null).neq('status', 'void').not('is_credit', 'is', true).order('id').range(from, to)).then(data => ({ data, error: null }), error => ({ data: null, error }))
+      DB.fetchAll((from, to) => c.from('solur').select(SEL_S).eq('starfsmadur', 'Kassi').is('paid_at', null).neq('status', 'void').not('is_credit', 'is', true).order('id').range(from, to)).then(r => DB.anKreditfaerdra(r)).then(data => ({ data, error: null }), error => ({ data: null, error }))
     ]);
     if (rv.error) throw rv.error;
     return { vika: (rv.data || []).filter(s => !s.is_credit), opin: ro.data || [], dagur: d0.getTime() };

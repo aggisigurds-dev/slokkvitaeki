@@ -89,3 +89,45 @@ test('gatt-slug: óinnskráður fær 401 og ekkert er lesið úr grunninum', () 
   const hlid = s.indexOf('await H.krefjastStarfsmanns(event)');
   assert.ok(hlid > 0 && hlid < s.indexOf('P.sbGet('));
 });
+
+/* ── Systkini sömu villna (villuleit 28.12.2026) ── */
+test('548: seint svar um félag sem var valið á undan lendir ekki á opna reikningnum', async () => {
+  const s = les(P + '548-gera-reikning.js');
+  const kafli = s.slice(s.indexOf('  let _coNr = 0;'), s.indexOf('  /* ── LÍNUR ──'));
+  const bid = {};
+  const sb = { from: () => ({ select: () => ({ eq: (_, id) => ({ maybeSingle: () => new Promise((r) => { bid[id] = () => r({ data: { id, nafn: 'Félag ' + id } }); }) }) }) }) };
+  const w = { S: { coNofn: {} }, SB: () => sb, toast() {}, breytt() {}, teikna() {} };
+  vm.createContext(w); vm.runInContext(kafli + ';this.velja=veljaFyrirtaeki', w);
+  const a = w.velja(1), b = w.velja(2);
+  bid[2](); await b; bid[1](); await a;
+  assert.equal(w.S.co.id, 2);
+  for (const f of ['function nullstilla()', 'function hladaIStodu(']) assert.ok(s.slice(s.indexOf(f), s.indexOf(f) + 120).includes('_coNr++'), f + ' á að ógilda eldri leit');
+});
+
+test('386: seint svar um eldra kerfi lendir ekki á blaði nýja kerfisins', async () => {
+  const s = les(P + '386-slokkvikerfi-skyrsla.js');
+  const kafli = s.slice(s.indexOf('  let _velNr = 0;'), s.indexOf('  // ── reikningur (sama ferill og 165'));
+  const bid = {};
+  const w = { S: { fid: 1 }, window: {}, Companies: { list: [] }, clearTimeout, vista: async () => {}, saekjaSkodun: (k) => new Promise((r) => { bid[k.id] = () => r({ id: 'rod' + k.id }); }),
+    saekjaSolu: async () => null, tomtBlad: () => ({ bun: [], auk: [], vok: [], eld: [] }), syna() {} };
+  vm.createContext(w); vm.runInContext(kafli + ';this.velja=veljaKerfi', w);
+  const a = w.velja({ id: 1 }), b = w.velja({ id: 2 });
+  bid[2](); await b; bid[1](); await a;
+  assert.equal(w.S.k.id, 2); assert.equal(w.S.rod.id, 'rod2');
+});
+
+test('DB.anKreditfaerdra: kreditnóta og kreditfærður reikningur falla út, og brostinn lestur kastar', async () => {
+  const s = les('js/db.js');
+  const kafli = s.slice(s.indexOf('  anKreditfaerdra: async function'), s.indexOf('  init: function() {'));
+  const D = vm.runInNewContext('({' + kafli + '})');
+  D.fetchAll = async () => [{ id: 2, credit_of: 1 }];
+  assert.deepEqual((await D.anKreditfaerdra([{ id: 1 }, { id: 2 }, { id: 3 }])).map((x) => x.id), [3]);
+  D.fetchAll = async () => { throw new Error('401'); };
+  await assert.rejects(D.anKreditfaerdra([{ id: 1 }]));
+  for (const f of ['00-legacy.js', '20-mark-invoice-paid.js', '48-notifications.js', '82-reikningar-monthly.js', '368-thjonustubord5.js']) assert.ok(les(P + f).includes('anKreditfaerdra('), f);
+});
+
+test('153: talningin „af Y“ sleppir ekki félagi með opið verk sem listinn sýnir', () => {
+  assert.equal((les(P + '153-arsskodun.js').match(/!isSkippedLastYear\(c, curYear\) \|\| erIVopid\(c, curYear\)/g) || []).length, 3);
+  assert.ok(!/skipHidden && isSkippedLastYear\(c, curYear\)\)/.test(les(P + '153-arsskodun.js')), 'samanburðurinn eftir ↻ notar sömu reglu');
+});

@@ -2717,7 +2717,7 @@
     // hunsað meðan leitað er, alveg eins og í filteredSorted().
     const skipHidden = state.hideSkipped && !state.search.trim();
     const arsAllRaw = all.filter(c => c._ars && c._ars.equipment);
-    const arsAll = skipHidden ? arsAllRaw.filter(c => !isSkippedLastYear(c, curYear)) : arsAllRaw;
+    const arsAll = skipHidden ? arsAllRaw.filter(c => !isSkippedLastYear(c, curYear) || erIVopid(c, curYear)) : arsAllRaw;
     const skippedCount = arsAllRaw.filter(c => isSkippedLastYear(c, curYear)).length;
     // 2026-08-17 (Agnar: „sýndu frekar 303-309 töluna og síðan 245 töluna fyrir
     // neðan"): Búið-spjaldið sýnir nú SÖMU tölu og listinn/sían — fjölda merkta
@@ -2725,7 +2725,7 @@
     // (v_thjonustu_tolur.buid_2026 = 2026-skýrsla skráð) sem undirlínu. Bilið
     // milli talnanna = skoðaðir staðir sem vantar skráða skýrslu.
     const buidTalin = all.filter(c => isDoneYear(c, curYear)).length;
-    const allCount = skipHidden ? all.filter(c => !isSkippedLastYear(c, curYear)).length : all.length;
+    const allCount = skipHidden ? all.filter(c => !isSkippedLastYear(c, curYear) || erIVopid(c, curYear)).length : all.length;
     // 2026-09-08: fjöldi í endurheimt — talinn af ÖLLU borðinu, ekki undir síunni,
     // svo flagan segi „svona margir bíða", ekki „svona margir bíða í mars".
     const endurCount = all.filter(c => c._ovisst).length;
@@ -3353,7 +3353,7 @@
         }
         // Sama úrval og hetjan telur (arsAll): skráð tæki, og „fela slepptu" virt.
         const eftirSokn = (_cache.list || []).filter(c => c && c._ars && c._ars.equipment
-          && !(skipHidden && isSkippedLastYear(c, curYear)));
+          && !(skipHidden && isSkippedLastYear(c, curYear) && !erIVopid(c, curYear)));
         const n = eftirSokn.filter(erRaun).length;
         const kr = eftirSokn.reduce((s, c) => s + virdiOf(c), 0);
         const dN = n - fRaun, dKr = Math.round(kr - fTotal);

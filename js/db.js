@@ -26,6 +26,20 @@ var DB = {
     return all;
   },
 
+  // Ein regla um útistandandi reikninga (28.12.2026): kreditnóta og reikningur sem kreditnóta vísar á eru ekki ógreidd krafa,
+  // þótt `paid_at` sé tómt. Tekur raðir úr `solur` (með id) og skilar þeim sem eftir standa. Kastar bregðist lesturinn —
+  // annars birtust bakfærðir reikningar þegjandi sem ógreiddir. Kredit að hluta tekur líka allan reikninginn út (sama og 167).
+  anKreditfaerdra: async function(radir) {
+    var self = this;
+    if (!radir || !radir.length) return radir || [];
+    var kredit = await self.fetchAll(function(from, to) {
+      return self.sb.from('solur').select('id,credit_of').eq('is_credit', true).neq('status', 'void').order('id').range(from, to);
+    });
+    var ut = new Set();
+    kredit.forEach(function(k) { ut.add(String(k.id)); if (k.credit_of != null) ut.add(String(k.credit_of)); });
+    return radir.filter(function(s) { return !ut.has(String(s.id)); });
+  },
+
   init: function() {
     if (typeof SUPABASE_URL === 'undefined' || SUPABASE_URL.includes('LÍMDU')) {
       document.getElementById('setup-banner').classList.remove('hidden');

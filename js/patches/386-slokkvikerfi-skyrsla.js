@@ -561,12 +561,16 @@
     S.rod = data[0]; syna(); toast('Skoðunin er opin aftur — skrefin „Skoðað" og „Skýrsla" voru tekin af; PDF-ið uppfærist við næstu lok');
   }
 
+  let _velNr = 0;
   async function veljaKerfi(k) {
     clearTimeout(S.timer); if (S.dirty && !S.stoppad) await vista();
     S.k = k; S.stoppad = false; S.dirty = false;
     const co = ((window.Companies && Companies.list) || []).find(x => x.id === S.fid) || {};
-    S.rod = await saekjaSkodun(k);
-    S.sala = await saekjaSolu(S.rod);
+    // Sé skipt um kerfi eða fyrirtæki á meðan beðið er má seint svar ekki lenda á blaði hins kerfisins (28.12.2026)
+    const nr = ++_velNr;
+    const rod = await saekjaSkodun(k), sala = await saekjaSolu(rod);
+    if (nr !== _velNr || S.k !== k) return;
+    S.rod = rod; S.sala = sala;
     const d = S.rod && S.rod.data && S.rod.data.haus ? S.rod.data : tomtBlad(k, co);
     ['bun', 'auk', 'vok', 'eld'].forEach(h => { if (!Array.isArray(d[h])) d[h] = tomtBlad(k, co)[h]; });
     S.data = d; S.kost = Object.assign({ annad: [] }, (S.rod && S.rod.kostnadur) || {}); if (!Array.isArray(S.kost.annad)) S.kost.annad = [];

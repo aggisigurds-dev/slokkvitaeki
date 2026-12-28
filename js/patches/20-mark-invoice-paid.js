@@ -267,8 +267,9 @@
         .from('solur')
         .select('id,num,customer_nafn,customer_id,samtals,greitt_med,paid_at,paid_method,created_at,linur,upphaed_an_vsk,vsk_upphaed')
         .in('greitt_med', ['reikningur', 'greitt_sidar'])
-        .is('paid_at', null)
+        .is('paid_at', null).neq('status', 'void')
         .order('created_at', { ascending: true }).order('id').range(from, to))
+        .then(r => DB.anKreditfaerdra(r))   // bakfærðan reikning á ekki að merkja greiddan
         .then(data => ({ data, error: null }), error => ({ data: null, error }));
       if (error) throw error;
       _unpaidLoaded = true;
