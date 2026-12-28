@@ -5,9 +5,9 @@
 > Breyting hér tapast við næstu uppfærslu. Til að bæta við staðreynd:
 > `node tools/minni.cjs --skra "..." --topic <efni>`
 
-Sótt 2026-12-28 12:42 · 4791 virkar staðreyndir — 1911 prentaðar hér
+Sótt 2026-12-28 13:13 · 4800 virkar staðreyndir — 1912 prentaðar hér
 
-> ⚠ **Bókin er ekki allt minnið:** 264 eldri staðreyndum er sleppt (mest 40 í hverju efni) og kúnnaminnið (2567 færslur) er aldrei skrifað hingað.
+> ⚠ **Bókin er ekki allt minnið:** 265 eldri staðreyndum er sleppt (mest 40 í hverju efni) og kúnnaminnið (2574 færslur) er aldrei skrifað hingað.
 > Finnist ekkert hér er það ekki sönnun um að ekkert sé skráð — leitaðu í allri töflunni:
 > `node tools/minni.cjs --ferskt --leit "<orð>"` — eða spurðu grunninn beint:
 > `select topic, fact, detail from v_charlize_active where topic = '<efni>' or fact ilike '%<orð>%' order by created_at desc;`
@@ -24,7 +24,7 @@ ekki núll. Keyrðu `node tools/minni.cjs --uppfaera` aftur, eða sæktu beint:_
 
 Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
 
-> **Kúnnaminnið (scope `kunni`, 2567 færslur) er EKKI í þessari skrá.** Skráin er committuð í repó sem er
+> **Kúnnaminnið (scope `kunni`, 2574 færslur) er EKKI í þessari skrá.** Skráin er committuð í repó sem er
 > opinbert á GitHub, og kúnnaminnið ber nöfn tengiliða, netföng, símanúmer og aðgengi. Lestu það beint úr töflunni:
 > `node tools/minni.cjs --ferskt --leit "<nafn eða kennitala>"` — eða í hubbnum: Jarvis → Minnið → Kúnnaminni.
 > Sama gildir um 49 staðreyndir um aðgang að gögnum og netföng utan félaganna: aðeins í töflunni.
@@ -32,7 +32,7 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
 | Efni | Fjöldi |
 |---|---:|
 | [kerfi](#kerfi) | 137 |
-| [postur](#postur) | 79 |
+| [postur](#postur) | 80 |
 | [teikningar](#teikningar) | 70 |
 | [skjol](#skjol) | 70 |
 | [solur](#solur) | 69 |
@@ -43,12 +43,12 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
 | [vidmot](#vidmot) | 34 |
 | [kunnaskra](#kunnaskra) | 33 |
 | [thjonustubord](#thjonustubord) | 32 |
+| [nlsh](#nlsh) | 31 |
 | [agentar](#agentar) | 31 |
 | [bord](#bord) | 31 |
-| [nlsh](#nlsh) | 31 |
+| [payday](#payday) | 29 |
 | [uttekt](#uttekt) | 29 |
 | [brunaholf](#brunaholf) | 29 |
-| [payday](#payday) | 28 |
 | [sweep](#sweep) | 28 |
 | [bord-flettur](#bord-flettur) | 26 |
 
@@ -148,6 +148,8 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
 
 ### postur
 
+- **Anastasia, endurmæling 28.12.2026: skeyti sem byrjar á þökkum en ber beiðni eða nýtt netfang er ekki takk_ekkert_svar (orðin eru í BEIDNI í _anastasia.cjs). Reikningaleit fyrir póstsvör sækir kreditnótur bæði eftir kredit_a og credit_of, svo bakfærður reikningur fylgir ekki svari þótt kreditnótan sé á annarri kt.**
+  <br><sub>2026-12-28 · slokkvitaeki · claude-code · claude-code</sub>
 - **Anastasia (28.12.2026, patch 562): skýrsla sem fylgir reikningi er valin eftir reglu sara-organizer (parið í document_pairs, annars EIN óafrituð úttektarskýrsla á sama stað og ári, annars engin) og staðurinn er aðeins notaður ef kt fyrirtækisins er sú sama og solur.customer_kt (vörn gegn POS-röðunum í C#4927). Flokkun: stutt þakkar- eða staðfestingarskeyti (≤ 220 stafir, tímastaðfesting ≤ 500) án spurningar eða beiðni er takk_ekkert_svar af TEXTANUM einum, ekki efnislínu eldri þráðar. nyrTexti klippir Outlook-hausa á mörgum línum, ‚On … wrote:‘ sem brotnar yfir línur, ‚Sent from …‘ og tilvitnaðar línur. ‚Í dag‘ á skjánum er póstur sem barst í dag; forgangurinn heitir ‚Fljótt‘.**
   <br><sub>2026-12-28 · slokkvitaeki · claude-code · claude-code</sub>
 - **Póstinnsogið (luna-bridge) missti þegjandi skeyti stærra en 10 MB; lagað 28.12.2026. Vanti póst: bera saman Message-ID við Thunderbird áður en talan er sögð (fyrsta talning sagði 29, rétt tala var 2).**
@@ -245,10 +247,7 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
 - **Thunderbird-undirmöppur fara í email_digest AÐEINS ef kveikt er á þeim á brunaholf.netlify.app/postmoppur.html (Admin). luna-bridge/moppur.js sendir möppulista hverrar vélar í app_kv bru_moppur:<vél>, les kveiktar möppur (app_kv bru_moppur_kveikt) frá byrjun, INSERT-only, folder = slóð, is_question = false, og PDF í postur_vidhengi. „Viðhengi úr pósti" á sömu síðu sækir viðhengi eins Thunderbird-pósts eftir email_digest.id. eldklar@ fær engar undirmöppur (bh_postur_inn_a_bord).**
   <br>Komið 15.11.2026 (luna-bridge #14, brunaholf #473). Virkar á vél aðeins eftir Jarvis → Skipanir → git-pull + Keyra póst-brúna. Slóðir í state.json: <hólf>/MAPPA:<slóð>. Lásinn bridge.lock (25 mín.).
   <br><sub>2026-11-15 · kerfi · lota 15.11.2026 · gagnaleidslur</sub>
-- **Póstur sendur úr slokkvitaeki@brunaholf.is er ekki í SENT-möppu email_digest — „ósvarað“ mæling á því netfangi er aldrei sterk sönnun**
-  <br>Mælt 10.11.2026: Dimka (Heimaleiga) skrifaði „Re:“ tveimur tímum eftir beiðni um Barónsstíg 18 án þess að svar okkar sæist; leigupantanir Stóreldhússins fóru sömu leið. thread_id er null á flestum póstum, svo svarmæling byggir á léni í to_addresses.
-  <br><sub>2026-11-10 · slokkvitaeki · sql (email_digest) · claude-code</sub>
-- _…og 39 til viðbótar í töflunni._
+- _…og 40 til viðbótar í töflunni._
 
 ### teikningar
 
@@ -1303,16 +1302,89 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
 - **Þjónustuborð 2 (patch 368) er á falinni slóð #bord síðan 11.09.2026 (49d345f): Master = opin mál án starfsmanns EÐA á Charlize (231 claimOldJobs setur óúthlutað eldra en 30 daga á Charlize). Borðið býr í Shadow DOM því Brunastál-þemað þvingar .view .btn og .view h1–h3 með !important. Gamla borðið 231 og spjallið 347 víkja eftir samþykki Agnars.**
   <br><sub>2026-09-11 · slokkvitaeki · claude-code · claude-code</sub>
 
+### nlsh
+
+- **Fundarblað (ÞG) í stöðuskýrslunni (kjarni PR #378, 18.12.2026): hnappur í stikunni, slóð /kjarni/skraning/skyrsla?fundarblad=1 (Fundarblad.tsx, SkyrslaClient.tsx, skyrsla.css). Býr til framvindukort á sniði ÞG úr okkar talningu: hæðakort 6H/5H, blokk á svæði, 10.1–10.2 í einni línu (= allt nema rafmagn) og 10.3 = Rafmagn; prentast á A4 á breidd. Breytanlegt og vistað í skr_skyrslur.gogn.fundarblad (aðaláætlun, Áætl., tölur ÞG, athugasemdir; tæmdur reitur er null og sjálfgefið úr fundi 86 kemur ekki aftur). 10.1 og 10.2 verða ekki aðskildar því Ajour hefur engan gang/herbergi-reit. Blaðið varar við ef nýjasta klárað verk er eldra en 4 daga. Gögnin eru jafngömul síðasta innflutningi: skr_skraningar var síðast uppfærð 26.12.2026 (10.984 kláraðar, 749 stofnaðar; nýjasta klárað 15.12.2026), svo blaðið er ekki nýrra en 15.12. og varar við 13 dögum 28.12. Fyrir næsta fund ÞG þarf nýjan NLSH-innflutning (ajour-export-allt.js á skrifstofuvélinni, svo skraning-gatakort-innflutningur.cjs).**
+  <br><sub>2026-12-28 · slokkvitaeki · kóði + prófun á framleiðslu 18.12.2026, endurmælt 28.12.2026 · claude-code</sub>
+- **5H-S2 rafmagn (10.3): ÞG skráði 50 % í fundargerð 86 (15.12.2026); í okkar talningu eru 6 af 115 kláruð og 60 opin (endurmælt 28.12.2026, gögn til og með 15.12.2026, sama dag og ÞG, svo þetta eru ekki úrelt gögn). Óleyst: annaðhvort er unnið verk ekki merkt klárað í Ajour eða ÞG telur hafið verk sem lokið. Spyrja ÞG eða rafvirkjana áður en tölur um rafmagn á 5H-S2 eru birtar.**
+  <br><sub>2026-12-28 · brunaholf · lota 18.12.2026, endurmælt 28.12.2026 · claude-code</sub>
+- **Líklegasta skýring á 57 % (ÞG) á móti 80 % (við), ályktun en EKKI mæld (endurmælt 28.12.2026): ÞG vegur 10.3 (rafmagn) um 35 % í svæðisprósentu sinni (passar 6H-S4: 100/100/0 → 65 og 6H-S2: 100/100/80 → 93, en ekki 5H-S2), á meðan rafmagnsgöt eru um 10 % af götunum í okkar talningu (1.295 af 12.824). 57 % verður ekki endurreiknað úr svæðistölum ÞG: einfalt meðaltal svæða 67 %, meðaltal 24 lína 69 %, dagavegið 70,5 %, með 5H-M3 sem 0 % um 60 %. Spyrja ÞG hvaða vog er notuð áður en við berum tölurnar saman við þá.** _(likely)_
+  <br><sub>2026-12-28 · brunaholf · lota 18.12.2026, endurmælt 28.12.2026 · claude-code</sub>
+- **ÞG framvindukort á móti stöðuskýrslunni okkar (endurmælt 28.12.2026). ÞG, fundur 86 (15.12.2026): 10.0 Brunaþéttingar 57 % (áætlað 93 %, frávik −36 %). Við, stöðuskýrslan í Kjarna eftir NLSH-innflutninginn 26.12.2026 (gögn til og með 15.12.2026, 10.984 kláraðar skráningar, SAMI dagur og fundargerð ÞG): 80 % á 6H+5H (áætlað 91 %, frávik −11 %). Munurinn er vigtun, ekki vinna: líkamlega brunaþéttingin (ÞG 10.1/10.2) stemmir (ÞG um 91–92 % að meðaltali á svæðunum, okkar um 93 % án 10 % álagsins í áætluninni og 84,6 % með því). Okkar % á móti ÞG per svæði: 6H-S1 88/87, 6H-S2 86/93, 6H-S4 84/65, 6H-S5 84/63, 5H-S1 85/65, 5H-S2 81/77, 5H-S4 83/61, 5H-S5 50/28.**
+  <br>Rafmagn (10.3) hjá okkur: 531 af 1.295 kláruð (41 %). 0 % hjá báðum á 6H-S4, 6H-S5, 5H-S1, 5H-S4 og 5H-S5; ósammála á 6H-S1 (okkar 84 %, ÞG 65 %), 6H-S2 (87 %, ÞG 80 %) og 5H-S2 (okkar 5 %, ÞG 50 %). Bilið á 5H-S5 er breiðara en í fyrstu mælingu 18.12.2026 (okkar 41 % á gögnum til 07.12., nú 50 %; Þ
+  <br><sub>2026-12-28 · brunaholf · lota 18.12.2026, endurmælt 28.12.2026 (Fundarblað á framleiðslu) · claude-code</sub>
+- **Liður 3.1 (mælt 28.12.2026, einn yfirlestur): uppsafnaði listinn er á undan Ajour, því Done-dagsetning sem færist eftir reikning rukkast aftur og hakaðar en óklaraðar skráningar fóru á lista. Aldrei bæta ofan á eða slá töluna inn óbreytta: það vistar bilið og rukkar nýjar kláranir ofan á. Hálft eða fullt verð á skráningu er óákveðið (Agnar).** _(likely)_
+  <br><sub>2026-12-28 · brunaholf · lotutiltekt 28.12.2026 · claude-code</sub>
+- **Mínustölur fara ekki á efnislista Landspítalans: línan stendur í fyrri tölu og vinnst upp.** _(likely)_
+  <br>Lotutiltekt 28.12.2026 á skrifstofutölvunni.
+  <br><sub>2026-12-28 · brunaholf · spjall 28.12 · claude-code</sub>
+- **Úrskurður Agnars 26.12.2026: magn í útboðslið fer aldrei í mínus. Lækki Ajour undir það sem þegar er rukkað stendur liðurinn í 0 þar til það vinnst upp.**
+  <br>Kom upp þegar göt voru færð úr 2.2 í 2.1 í Ajour eftir rukkun. Kerfið gerir þetta sjálft.
+  <br><sub>2026-12-28 · brunaholf · agnar · claude-code</sub>
+- **NLSH-regla frá Agnari 04.12.2026 (brunaholf 3583710/016cfed): lína á efnislista lækkar aldrei; sýni Ajour færri en síðasti listi stendur fyrri talan (Δ 0) og það sem vantar vinnst upp áður en nýtt rukkast (á 3.1 telst skorturinn með í ajour_vid_vistun). Handslegin lægri tala gildir. Nóvember 2026: Agnar festi gólf Ø160-200 í 956 („Já, 956“, staðan þegar −35 var sett); aðeins sú lína er vistuð í nlsh_manadarlok (teknar_fram 18). Mælt eftir það: nóvember 7.585.054 kr, desember 119.190 kr, engin drög.**
+  <br><sub>2026-12-04 · brunaholf · — · —</sub>
+- **Efnislisti · NLSH (brunaholf 4aee071, 04.12.2026): dálkurinn Stakar í Samtals blandar götum og raufametrum; nú fylgja undirlínurnar „þar af göt (stk)“ og „þar af raufar (m)“ (líka í PDF) og samanburðarreitur við Ajour á skjá (ajour_yfirlit). Mælt fyrir nóvember 2026: göt +193 = 383 dagsett í nóvember í Ajour − 155 sem sendi októberlistinn hafði umfram það sem Ajour sýnir nú til loka október − 35 föst gólfleiðrétting. Ekkert afrit af Ajour frá 9.11 er til, svo skráningarnar 155 eru ónefndar. Þegar −35 var sett stóð nóvember í 956 gólfum Ø160-200; eftir mánaðaskiptinguna 938.**
+  <br><sub>2026-12-04 · brunaholf · — · —</sub>
+- **NLSH-reglan frá 04.12.2026 (Agnar): nýr efnislisti = staðan núna − staðan á síðasta efnislista, ekki Ajour per mánuð (stærðum er breytt eftir á). Staðan núna = kláraðar í Ajour í dag (SQL nlsh_stada_nuna, líka án dagsetningar) + föst leiðrétting: 1.2 −35 (orð Agnars), 3.1 bilið við síðasta vistaða efnislista (nlsh_manadarlok.ajour_vid_vistun; grunnur 119 = okt 611 − 492). 2.11 = metraskrá stokka í Google Sheets (Aðalskjal, sheetId 225827156, „Samtals m“) + kláraðar raufar utan hennar; varaeintak app_kv nlsh_metraskra. Kóði: brunaholf netlify/functions/_nlsh-model.js + nlsh-stada.js. Kröfu yfirlit les sömu reglu. Mælt 04.12.2026: frosnir mánuðir óbreyttir (210 línur), nóvember lægri en eftir gömlu reglunni.**
+  <br><sub>2026-12-04 · slokkvitaeki · claude-code · claude-code</sub>
+- **NLSH raufar (2.11) eru metraverk: stöðuskýrslan sýnir þær í metrum úr gogn.utbod['2.11'].lokid = 107,31 m (214,62 m 1× í uppgjöri til okt. ÷ 2) á móti 102 m. Blað Agnars 'Copy of loftstokkar': 39 línur án verknúmers (76,1 m á 6H2S) eiga enga skráningu í Ajour.**
+  <br><sub>2026-11-20 · slokkvitaeki · claude-code · claude-code</sub>
+- **NLSH keðja Ajour→skýrsla (20.11.2026): Done 10.571 − 22 faldar án teikningar − 31 milliloft ofan frá = 10.518 sýnileg − 173 utan áætlunar = kl 10.345 af 13.119 (79 %). Uppgjörið telur á útboðsliði í heilum og krónum og á ekki að stemma upp á staka tölu við skýrsluna.**
+  <br><sub>2026-11-20 · slokkvitaeki · claude-code · claude-code</sub>
+- **Dr. House (agent dr-house, brunaholf/.claude/agents/dr-house.md, stofnaður 20.11.2026) á Landspítalaverkið NLSH í heild: hvað er búið/eftir, uppgjörið (nlsh_manadarlok, VERK í nlsh-uppgjor.js) á móti stöðuskýrslunni í Kjarna (kl, áætlun 13.119 stök). Jackie Chan á kortið/skýrsluna, bokari peningana.**
+  <br><sub>2026-11-20 · slokkvitaeki · claude-code · claude-code</sub>
+- **LEIÐRÉTTING á færslu 2326 (NLSH gólf 5H, 11.11.2026): teikningin '5H. Ceiling' er heilt hæðarblað með S1, S2, S4 og S5, ekki S1+S2. Gólfgöt 5H kláruð: S1 119, S2 150, S4 101, S5 97 — 'rúmlega 100 á deild' stenst. Fyrri tölur (S1 um 248, S2 um 193, ekkert á S4/S5) voru rangar vegna deildaskiptingar í tools/nlsh-stukur.cjs; lagað með deildFall (blað með fylki af deildum skiptist við þrjú stærstu x-bilin). Lærdómur: bera x-svið punkta við þekkt blað áður en blaði er skipt í deildir.**
+  <br><sub>2026-11-11 · brunaholf · claude-code · claude-code</sub>
+- **NLSH lagfæringar (Agnar 11.11.2026): lagfæring á að koma sem NÝTT verk í Ajour, ekki draga frá sem tvítak. Talning úr lýsingum 11.206 skráninga: 521 með lagfæringarmerki; 98 skráðar sem nýtt verk (5H 41, 6H 39, Viðbótarverk 14, 4H 4); 248 eru upphaflega skráningin með athugasemd um lagfæringu síðar (5H 106, 6H 91, 4H 36), engin sérstök skráning; 175 óflokkaðar (lýsing án dagsetningar). Flokkunin er túlkun á texta.**
+  <br><sub>2026-11-11 · brunaholf · claude-code · claude-code</sub>
+- **NLSH gólfskráningar 5H S1/S2 kannaðar 11.11.2026 (Ajour + ljósmyndir): ekki tvítök. Hver skráning á '5H. Ceiling' er sérstakt rör gegnum plötuna, þétt neðan frá. S1: 267 kláraðar = 2 hrein tvítök (#4454=#1311, #4453=#2374) + 17 nýjar skráningar á stað eldri (lagfæring, rör minkað) + um 248 stök rör. S2: 198, þar af 5 á stað eldri, um 193 stök. 4H: 84/107/91/75 á deild. 'Rúmlega 100 á deild' stenst því á 4H en ekki á 5H S1/S2. Ljósmynd skráningar fæst um /api/construction/registration/file/scaled/print?id=<photos[].fileId>.**
+  <br><sub>2026-11-11 · brunaholf · claude-code · claude-code</sub>
+- **NLSH einingar (Agnar 11.11.2026): Ajour telur STÖK verk; tvö stök verk eru ein lokun í Landspítalatilboðinu, NEMA gólfgötin (milliloftaþéttingar): rörið kemur gegnum gólfið og er aðeins þétt neðan frá, svo eitt stakt gólfverk er heil þétting. Markmið gólfgata á Landspítalasíðunni lækkað úr 200 í 110 á deild (brunaholf bfbb448): 4. hæð 81%, 5. hæð 80%, 6. hæð 99%, heild 90%. Ómælt: af hverju gólf á 5H S1/S2 er 267 og 206 skráningar á móti rúmlega 100 á deild.**
+  <br><sub>2026-11-11 · brunaholf · claude-code · claude-code</sub>
+- **NLSH punktakort á Landspítalasíðunni (brunaholf 5cd9c3d, 10.11.2026): hver punktur í data/nlsh-punktar.json ber stærðarflokk Ajour (7. gildi, flokkar[]); kortið teiknar tákn eftir tegund og stærð (kross loft, hringur stál, þríhyrningur plast, ferningur milliloft, tígull rafmagn), skýringar eru síur og 'S1 + S2' / 'S4 + S5' stækka. Agnar leyfði 10.11 að nota TurboPaint eða Miro; kortið var haft í hubnum því það les Ajour beint og ekkert skrifað á Miro. Bakgrunnsmyndin img/nlsh-yfirlit-5h|6h.jpg er aðeins 2.123 px, skarpari stækkun krefst nýrrar myndar úr PDF.**
+  <br><sub>2026-11-10 · brunaholf · claude-code · claude-code</sub>
+- **NLSH kort á Landspítalasíðunni (brunaholf 6f60ce4, 10.11.2026): deildaspjöld með stiku per flokkahóp (loftræsting, stálrör, plaströr, milliloft), markmið = sami hópur á 6H en aldrei minna en klárað + opið; loftræsting á 5H kvörðuð við Miro-talningu (MIRO_LOFT í js/nlsh-sections.js); rafmagn og skráningar utan deilda koma úr nýja lyklinum 'utan' í data/nlsh-stukur.json (tools/nlsh-stukur.cjs). Sýnir 6H 99%, 5H 77% (S1 100, S2 96, S4 81, S5 33), 4H 44%. Óvissa: GOLF_TGT = 200 lokanir á deild; ef gólfgat er ein skráning í Ajour er 4. hæð nær lokið (84-107 á deild).**
+  <br><sub>2026-11-10 · brunaholf · claude-code · claude-code</sub>
+- **NLSH (Agnar 10.11.2026): Miro-heildartalningin á borði uXjVJ1jKBnY= var gerð áður en byrjað var á baðherbergjunum, því er Ajour hærra í Plast Ø20-34 og Stál Ø15-35. Engar gólfþéttingar (milliloftaþéttingar) eiga að vera á 6. hæð, aðeins á 5. og 4. hæð, rúmlega 100 á deild; 4. hæð er bara gólfþéttingar. Rafmagn: aðeins upprunalegar teikningar til, miklar breytingar og sum göt rukkuð tvisvar, svo 110 á deild er upprunaleg hönnun en ekki raunmagn. Loftræsting 5. hæðar er talin á Miro-borði uXjVG3Z1Bmk= (5H1S 115 krossar = 230 lokanir, 5H2S 122 = 244): 5. hæð hefur um 17% færri loftgegnumtök en 6. hæð, svo 6H sem 100% vanmetur loft á 5H. Leiðrétt mat veggja: 5H S1 um 100%, S2 97-99%, S4 um 96%, S5 um 39%. Gólf 5H S4/S5: ein skráning í Ajour, rúmlega 100 göt á deild eftir.**
+  <br><sub>2026-11-10 · brunaholf · claude-code · claude-code</sub>
+- **NLSH staða verks (mælt 10.11.2026): deildatalningin data/nlsh-stukur.json sleppir teikningunum '6H 2S-1S Rafmagnsþéttingar.jpg' (244 skráðar/231 kláruð), '5H1S OG 5H2S - Rafmagnsþéttingar.jpg' (72 mældar í júní, 0 kláruð), 'NLSH - Viðbótarverkefni.jpg' (85/81) og 466 skráningum án teikningar. Af 680 opnum hafa 445 enga teikningu, þar af 131 minnispunktar (Guide point 81, Annað 50) — opnar eru ekki sama og ólokuð gegnumtök. Gólfgöt liggja á Ceiling-teikningum: 5H S1+S2 465/471, 4H S1+S2 191/194, 4H S4+S5 167/183, 5H S4+S5 aðeins 1 skráning. Mat með 6H sem 100% og þaki per flokkahóp: 5H S1 97,5%, S2 96%, S4 93% (loft 68%), S5 38%; veggir 5H 81%. Miro-borð uXjVGGsx7W8= er nýrra en uXjVJ1jKBnY= (yfirlit 5H, millihæðaþéttingar). Fullt: brunaholf/.claude/agents/gagnaleidslur.md, kafli 'Staða verks fyrir COWI'.**
+  <br><sub>2026-11-10 · brunaholf · claude-code · claude-code</sub>
+- **NLSH 100%-viðmið (mælt 10.11.2026): 6. hæð er kláruð í Ajour (S1 1.247, S2 1.590, S4 1.196, S5 1.278; 6 opnar) og er besta viðmiðið fyrir 5. hæð. Miro-töflur Agnars fyrir 6H2S (stakar) staðfesta Ajour innan ~10% á fjórum flokkum: Stál Ø40-50 338 á móti 345, Loft Ø200-315 114-118 á móti 114, Loft Ø125-160 136 á móti 151, sprinkler Ø75-110 104 á móti 92. Ósamræmi óleyst: Stál Ø15-35 (Miro tafla 244, límmiði 496 stk, Ajour 320) og Plast Ø20-34 (Miro 76-78, Ajour 151). Staða 5H án gólfgata og rafmagns: S1 ~100%, S2 96%, S4 96%, S5 38% (483 af ~1.270). COWI (verkeftirlit, Arnar Ingi Þórsson) bað 10.11.2026 um stöðu verks, vörur, vottanir, starfsmannalista og gæðagögn, áframsent af Hilmi Erni hjá ÞG Verk.**
+  <br><sub>2026-11-10 · brunaholf · claude-code · claude-code</sub>
+- **Frosinn NLSH-mánuður tekur ekki upp seinkomna flokkabreytingu í Ajour: skráning telst á mánuð Done-dagsins, svo munurinn birtist hvergi og lokatölu verkliðarins í næsta opna mánuði þarf að hækka með hendi.**
+  <br>Rakið í nlsh-stada.js 10.11.2026: nlsh_stada_manudir telur á mánuð coalesce(checked_date, execution_date); frosinn mánuður notar stakar_man eins og hann var sendur; tillaga næsta mánaðar = lokatala + nýtt í þeim mánuði. Dæmið: 47 október-skráningar á teikningunni „6H 2S-1S Rafmagnsþéttingar.jpg" sta
+  <br><sub>2026-11-10 · brunaholf · kóði · claude-code</sub>
+- **NLSH frysting: Kröfu yfirlit tengir drög við Payday-reikning aðeins í útreikningi (sjalfvirk_tenging í /api/krofu-yfirlit-bru) og skrifar ekki payday_invoice_id, svo nlsh-stada frystir sendan mánuð EKKI sjálfkrafa. Október 2026 = R-388 (4.756.347 = 5.006.681 x 0,95) var festur handvirkt 10.11.2026 (action frysta). Athuga alltaf: tilvísun í sjalfvirk_tenging en fryst false => bera saman x 0,95 og festa. Verkefnalisti: 'NLSH: sendur mánuður frystist ekki sjálfkrafa'.**
+  <br><sub>2026-11-10 · brunaholf · claude-code · claude-code</sub>
+- **Miro-borðið Landsspitali (uXjVJ1jKBnY=): einn rammi per kerfi og deild á 6H. 6H2S Rafmagnsraufar = 55 grænir tíglar = 55 pör = 110 stakar lokanir. Sprinklerkerfi 6H2S = 83 stjörnur, hver = eitt gegnumtak = TVÆR lokanir (Agnar 08.11.2026) = 166 stakar. Flokkun: 35 mm í Stál Ø15-35, 40/50 í Ø40-50, 60 og 75 í Ø75-110. Ajour-flokkar Stál telja öll stálrör, ekki bara sprinkler. 6H1S og 6H2S eru tvær deildir.**
+  <br><sub>2026-11-10 · brunaholf · claude-code · claude-code</sub>
+- **NLSH 2.11 metraskrá: POST /api/nlsh-stada {action:'raufar', serial_number, metrar, athugasemd, month}; metrar = (L+L+B+B)/1000. 08.11.2026 voru 67 raðir úr Excel Landsspitali_metrar vistaðar (128,35 m). 39 raðir án verknúmers (6H2S, 76,1 m) eru EKKI inni: engar Raufar-skráningar eru á bilinu 1266-3719 og röðin 'næstu númer upp' stenst ekki.**
+  <br><sub>2026-11-10 · brunaholf · claude-code · claude-code</sub>
+- **NLSH Efnislisti: hver vistun yfirskrifar allar 15 lokatölur mánaðarins. Tala úr fyrri lotu er úrelt um leið og einhver vistar aftur (október 2026: vistað 06.11 = 4.340.140, vistað aftur úr glugganum 09.11 = 5.006.681). Lesa nlsh_manadarlok + invoice_drafts áður en vitnað er í tölu. Vistun án innskráningar: POST /api/nlsh-stada + POST /api/invoice-drafts (sömu köll og nle-save).**
+  <br><sub>2026-11-10 · brunaholf · claude-code · claude-code</sub>
+- **nlsh_month_snapshot stöðvaðist: 9 raðir (2025-09→2026-05), allar teknar 11.06.2026. Samt les nlsh-monthly.js hana enn; frosnu tölurnar eru nú í nlsh_manadarlok.** _(unverified)_
+  <br>select month, captured_at from nlsh_month_snapshot — mælt 04.11.2026. grep: netlify/functions/nlsh-monthly.js er eini lesandinn.
+  <br><sub>2026-11-04 · brunaholf · artifact: greining-04.11:07-brunaholf-rekstur.inbox.json · greining-07</sub>
+- **nlsh_manadarlok = 14 mánuðir × 15 verkliðir (210 raðir). 2025-09→2026-08 voru frystir 06.10.2026 (heimild Landsspitalinn ágúst.xlsx), 2026-09 frystur 01.11.2026 (drög #339, 3.827.435 kr m.vsk). Október 2026 er opinn: fryst_at og upphaed_man null.** _(unverified)_
+  <br>select month, count(*), count(fryst_at), max(fryst_at)::date, sum(upphaed_man) from nlsh_manadarlok group by month — mælt 04.11.2026. Mánaðarlok október bíða (skill gata-manadarlok).
+  <br><sub>2026-11-04 · brunaholf · artifact: greining-04.11:07-brunaholf-rekstur.inbox.json · greining-07</sub>
+- **NLSH-mánaðartillagan (nlsh-stada) er lokatala fyrri mánaðar + (nýjar Done-lokanir mánaðarins eftir coalesce(checked_date, execution_date) − teknar_fram fyrri mánaðar); 2.11 telst í metrum úr raufMetrar(subject) og ummál eins og „620mm" eða „0-32" lesast EKKI (telja 0 kr).**
+  <br>Lesið úr netlify/functions/nlsh-stada.js + nlsh-uppgjor.js 04.11.2026. Nýjar lokanir = RPC nlsh_stada_manudir (distinct serial, 1 lína per serial í ajour_registrations). nyMan = max(0, ný − teknar_fram); heilar = nyMan × studull (1.1/1.2 full 1=1, 1.3 full frá 2026-08, 2.2 hálft frá 2026-08, annað 0
+  <br><sub>2026-11-04 · brunaholf · kóði · claude-code</sub>
+- **Payday-reikningar til ÞG verktaka (Landspítali, NLSH) eru 95% af mánaðaruppgjörinu: 5% er öryggisfé sem er haldið eftir (ekki afsláttur) og greiðist þegar verkinu lýkur.**
+  <br>Mælt 01.11.2026: R-310, 319, 343, 352, 370, 376 (apríl–sept) eru 95% upp á krónu; R-299 (mars) ±20 kr; fyrir mars 100%. customer_worksite_map.retention_pct segir 10 en raunin er 5 (Agnar: samningurinn segir 5–10%). Afleiðing: drögin (invoice_drafts) hafa upphæð uppgjörsins og krofu-yfirlit-bru.js sj
+  <br><sub>2026-11-01 · brunaholf · sql · claude-code</sub>
+
 ### agentar
 
+- **SQL-aðgangur undiragenta STAÐFESTUR 28.12.2026 í nýrri lotu (kemur í stað C#5363): sara-organizer, kunnaskra og odin keyrðu fyrirspurnir sjálf. Tólið er ‚deferred‘, svo agentinn þarf ToolSearch í tools-línunni og kallar fyrst select:mcp__Supabase__execute_sql; línan nefnir bæði mcp__supabase__execute_sql og mcp__Supabase__execute_sql. Breytt agent-skrá tekur gildi þegar lota ræsist.**
+  <br><sub>2026-12-28 · slokkvitaeki · claude-code · claude-code</sub>
 - **Hlutasamstilling agenta við Charlize 28.12.2026 (lota 22.–28.12., ekki full keyrsla): opp, sara-coworker, kerfisrynir, bord-flettur, elon-musk, jarvis og skjol fengu lærdóm [C#5334–5342]; hinir 51 agentarnir og vélar-speglarnir eru ósamstilltir og MINNISBOK.md ekki endurgerð.**
   <br>Tafla (agent · nýtt inn · leiðrétt · ástæða): opp 1/0 · sara-coworker 3/0 · kerfisrynir 1/0 · bord-flettur og elon-musk fengu [C#id] á eldri línur (0 nýjar) · jarvis 1/0 · skjol 2/0. Ósamstillt: allir aðrir (fullt ferli bíður þar til allar samhliða lotur hafa skilað, annars fylgja þeirra nýju færslu
   <br><sub>2026-12-28 · kerfi · kóði · claude-code</sub>
 - **audit-agentar mælir ferskleika á COMMIT-tíma: lærdómur sem er skrifaður með tools/agent.cjs --skra róar vörðinn ekki fyrr en agentaskráin er committuð, og agent sem gætir 6+ skráa sem lota breytir verður rauður.**
   <br>Mælt 25.12.2026: bord-flettur (6 af 61 skrá á eftir) var rauður eftir --skra og grænn eftir commit. Skrifaðu lærdóminn þegar verki lýkur og committaðu hann með breytingunni. Agentaskrár með heimaskrá í brunaholf (skjol, jarvis, oryggi, framendi, dr-house, gagnaleidslur) taka ekki --skra úr slokkvita
   <br><sub>2026-12-28 · kerfi · kóði · claude-code</sub>
-- **Agent sem nefnir BÆÐI mcp__supabase__execute_sql og mcp__Supabase__execute_sql í tools-línunni fær SQL-tólið sem undiragent (mælt 28.12.2026: anastasia keyrði select 1); agent með aðeins lágstafa-s (sara-organizer 17.12.2026) fékk ekkert. Lagfæring: BÆTA stóra-S heitinu við (ekki skipta út, lágstafa-s virkar í öðrum umhverfum). Kemur í stað C#3761 sem lýsti vandanum án orsakar.**
-  <br><sub>2026-12-28 · slokkvitaeki · claude-code · claude-code</sub>
 - **Agentar sem deila vinnumöppu geta yfirskrifað skrár hver annars (afrit af Verkefnalista yfirskrifað 28.12.2026): gefðu hverjum agent sín skráarheiti.**
   <br><sub>2026-12-28 · kerfi · lotutiltekt 28.12.2026 · claude-code</sub>
 - **Agenta-samstilling 28.12.2026 (stigvaxandi): 22 reglur frá 24.–28.12. unnar inn í 16 agent-skrár og ein í charlize-skill (slokkvitaeki 90a70434, brunaholf ad034ab, óbirt).**
@@ -1466,78 +1538,93 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
 - **#leidsogn opnar Leiðsögn (161, view-leidsogn) síðan 12.09.2026 (218); áður leystist slóðin í view-field (falda Þjónustutæki-kortið). Leiðsögn hefur aksturslista-röð (Akstur 1/2/3) og skiptir Google Maps-leið í leggi með 9 millistoppum.**
   <br><sub>2026-09-12 · slokkvitaeki · claude-code · claude-code</sub>
 
-### nlsh
+### payday
 
-- **Fundarblað (ÞG) í stöðuskýrslunni (kjarni PR #378, 18.12.2026): hnappur í stikunni, slóð /kjarni/skraning/skyrsla?fundarblad=1 (Fundarblad.tsx, SkyrslaClient.tsx, skyrsla.css). Býr til framvindukort á sniði ÞG úr okkar talningu: hæðakort 6H/5H, blokk á svæði, 10.1–10.2 í einni línu (= allt nema rafmagn) og 10.3 = Rafmagn; prentast á A4 á breidd. Breytanlegt og vistað í skr_skyrslur.gogn.fundarblad (aðaláætlun, Áætl., tölur ÞG, athugasemdir; tæmdur reitur er null og sjálfgefið úr fundi 86 kemur ekki aftur). 10.1 og 10.2 verða ekki aðskildar því Ajour hefur engan gang/herbergi-reit. Blaðið varar við ef nýjasta klárað verk er eldra en 4 daga. Gögnin eru jafngömul síðasta innflutningi: skr_skraningar var síðast uppfærð 08.12.2026 (nýjasta klárað 07.12.) en Ajour-afritið í hubbnum hafði 10.914 kláraðar til 17.12. á móti 10.704, um 1,6 stig.**
-  <br><sub>2026-12-28 · slokkvitaeki · kóði + prófun á framleiðslu 18.12.2026 · claude-code</sub>
-- **5H-S2 rafmagn (10.3): ÞG skráði 50 % í fundargerð 86 (15.12.2026); í okkar talningu eru 6 af 114 kláruð og 60 opin (mælt 18.12.2026, gögn til 07.12.2026). Óleyst: annaðhvort er unnið verk ekki merkt klárað í Ajour eða ÞG telur hafið verk sem lokið. Spyrja ÞG eða rafvirkjana áður en tölur um rafmagn á 5H-S2 eru birtar.**
-  <br><sub>2026-12-28 · brunaholf · lota 18.12.2026: samanburður við fundargerð 86 · claude-code</sub>
-- **Líklegasta skýring á 57 % (ÞG) á móti 79 % (við), ályktun 18.12.2026 en EKKI mæld: ÞG vegur 10.3 (rafmagn) um 35 % í svæðisprósentu sinni (passar 6H-S4: 100/100/0 → 65 og 6H-S2: 100/100/80 → 93, en ekki 5H-S2), á meðan rafmagnsgöt eru um 10 % af götunum í okkar talningu (1.281 af 12.701). 57 % verður ekki endurreiknað úr svæðistölum ÞG: einfalt meðaltal svæða 67 %, meðaltal 24 lína 69 %, dagavegið 70,5 %, með 5H-M3 sem 0 % um 60 %. Spyrja ÞG hvaða vog er notuð áður en við berum tölurnar saman við þá.** _(likely)_
-  <br><sub>2026-12-28 · brunaholf · lota 18.12.2026: útreikningar á fundargerð 86 · claude-code</sub>
-- **ÞG framvindukort á móti stöðuskýrslunni okkar (mælt 18.12.2026, fundur 86 frá 15.12.2026): ÞG sýnir 10.0 Brunaþéttingar 57 % (áætlað 93 %, frávik −36 %); stöðuskýrslan okkar sýnir 79 % á 6H+5H (80 % með gólfi 5. hæðar), gögn til 07.12.2026. Munurinn er vigtun, ekki vinna: líkamlega brunaþéttingin (ÞG 10.1/10.2) stemmir (ÞG um 91–92 % að meðaltali á svæðunum, okkar 92 % án 10 % álagsins í áætluninni og 84 % með því). Okkar % á móti ÞG per svæði: 6H-S1 88/87, 6H-S2 86/93, 6H-S4 84/65, 6H-S5 84/63, 5H-S1 85/65, 5H-S2 81/77, 5H-S4 82/61, 5H-S5 41/28.**
-  <br>Rafmagn (10.3) er 0 % hjá báðum á 6H-S4, 6H-S5, 5H-S1, 5H-S4 og 5H-S5; ósammála á 6H-S1 (okkar 87 %, ÞG 65 %), 6H-S2 (87 á móti 80) og 5H-S2 (okkar 5 %, ÞG 50 %). Nánar: dr-house.md kafli C.
-  <br><sub>2026-12-28 · brunaholf · lota 18.12.2026: fundargerð 86 (PDF) + Fundarblað á framleiðslu · claude-code</sub>
-- **Liður 3.1 (mælt 28.12.2026, einn yfirlestur): uppsafnaði listinn er á undan Ajour, því Done-dagsetning sem færist eftir reikning rukkast aftur og hakaðar en óklaraðar skráningar fóru á lista. Aldrei bæta ofan á eða slá töluna inn óbreytta: það vistar bilið og rukkar nýjar kláranir ofan á. Hálft eða fullt verð á skráningu er óákveðið (Agnar).** _(likely)_
-  <br><sub>2026-12-28 · brunaholf · lotutiltekt 28.12.2026 · claude-code</sub>
-- **Mínustölur fara ekki á efnislista Landspítalans: línan stendur í fyrri tölu og vinnst upp.** _(likely)_
-  <br>Lotutiltekt 28.12.2026 á skrifstofutölvunni.
-  <br><sub>2026-12-28 · brunaholf · spjall 28.12 · claude-code</sub>
-- **Úrskurður Agnars 26.12.2026: magn í útboðslið fer aldrei í mínus. Lækki Ajour undir það sem þegar er rukkað stendur liðurinn í 0 þar til það vinnst upp.**
-  <br>Kom upp þegar göt voru færð úr 2.2 í 2.1 í Ajour eftir rukkun. Kerfið gerir þetta sjálft.
-  <br><sub>2026-12-28 · brunaholf · agnar · claude-code</sub>
-- **NLSH-regla frá Agnari 04.12.2026 (brunaholf 3583710/016cfed): lína á efnislista lækkar aldrei; sýni Ajour færri en síðasti listi stendur fyrri talan (Δ 0) og það sem vantar vinnst upp áður en nýtt rukkast (á 3.1 telst skorturinn með í ajour_vid_vistun). Handslegin lægri tala gildir. Nóvember 2026: Agnar festi gólf Ø160-200 í 956 („Já, 956“, staðan þegar −35 var sett); aðeins sú lína er vistuð í nlsh_manadarlok (teknar_fram 18). Mælt eftir það: nóvember 7.585.054 kr, desember 119.190 kr, engin drög.**
-  <br><sub>2026-12-04 · brunaholf · — · —</sub>
-- **Efnislisti · NLSH (brunaholf 4aee071, 04.12.2026): dálkurinn Stakar í Samtals blandar götum og raufametrum; nú fylgja undirlínurnar „þar af göt (stk)“ og „þar af raufar (m)“ (líka í PDF) og samanburðarreitur við Ajour á skjá (ajour_yfirlit). Mælt fyrir nóvember 2026: göt +193 = 383 dagsett í nóvember í Ajour − 155 sem sendi októberlistinn hafði umfram það sem Ajour sýnir nú til loka október − 35 föst gólfleiðrétting. Ekkert afrit af Ajour frá 9.11 er til, svo skráningarnar 155 eru ónefndar. Þegar −35 var sett stóð nóvember í 956 gólfum Ø160-200; eftir mánaðaskiptinguna 938.**
-  <br><sub>2026-12-04 · brunaholf · — · —</sub>
-- **NLSH-reglan frá 04.12.2026 (Agnar): nýr efnislisti = staðan núna − staðan á síðasta efnislista, ekki Ajour per mánuð (stærðum er breytt eftir á). Staðan núna = kláraðar í Ajour í dag (SQL nlsh_stada_nuna, líka án dagsetningar) + föst leiðrétting: 1.2 −35 (orð Agnars), 3.1 bilið við síðasta vistaða efnislista (nlsh_manadarlok.ajour_vid_vistun; grunnur 119 = okt 611 − 492). 2.11 = metraskrá stokka í Google Sheets (Aðalskjal, sheetId 225827156, „Samtals m“) + kláraðar raufar utan hennar; varaeintak app_kv nlsh_metraskra. Kóði: brunaholf netlify/functions/_nlsh-model.js + nlsh-stada.js. Kröfu yfirlit les sömu reglu. Mælt 04.12.2026: frosnir mánuðir óbreyttir (210 línur), nóvember lægri en eftir gömlu reglunni.**
-  <br><sub>2026-12-04 · slokkvitaeki · claude-code · claude-code</sub>
-- **NLSH raufar (2.11) eru metraverk: stöðuskýrslan sýnir þær í metrum úr gogn.utbod['2.11'].lokid = 107,31 m (214,62 m 1× í uppgjöri til okt. ÷ 2) á móti 102 m. Blað Agnars 'Copy of loftstokkar': 39 línur án verknúmers (76,1 m á 6H2S) eiga enga skráningu í Ajour.**
-  <br><sub>2026-11-20 · slokkvitaeki · claude-code · claude-code</sub>
-- **NLSH keðja Ajour→skýrsla (20.11.2026): Done 10.571 − 22 faldar án teikningar − 31 milliloft ofan frá = 10.518 sýnileg − 173 utan áætlunar = kl 10.345 af 13.119 (79 %). Uppgjörið telur á útboðsliði í heilum og krónum og á ekki að stemma upp á staka tölu við skýrsluna.**
-  <br><sub>2026-11-20 · slokkvitaeki · claude-code · claude-code</sub>
-- **Dr. House (agent dr-house, brunaholf/.claude/agents/dr-house.md, stofnaður 20.11.2026) á Landspítalaverkið NLSH í heild: hvað er búið/eftir, uppgjörið (nlsh_manadarlok, VERK í nlsh-uppgjor.js) á móti stöðuskýrslunni í Kjarna (kl, áætlun 13.119 stök). Jackie Chan á kortið/skýrsluna, bokari peningana.**
-  <br><sub>2026-11-20 · slokkvitaeki · claude-code · claude-code</sub>
-- **LEIÐRÉTTING á færslu 2326 (NLSH gólf 5H, 11.11.2026): teikningin '5H. Ceiling' er heilt hæðarblað með S1, S2, S4 og S5, ekki S1+S2. Gólfgöt 5H kláruð: S1 119, S2 150, S4 101, S5 97 — 'rúmlega 100 á deild' stenst. Fyrri tölur (S1 um 248, S2 um 193, ekkert á S4/S5) voru rangar vegna deildaskiptingar í tools/nlsh-stukur.cjs; lagað með deildFall (blað með fylki af deildum skiptist við þrjú stærstu x-bilin). Lærdómur: bera x-svið punkta við þekkt blað áður en blaði er skipt í deildir.**
-  <br><sub>2026-11-11 · brunaholf · claude-code · claude-code</sub>
-- **NLSH lagfæringar (Agnar 11.11.2026): lagfæring á að koma sem NÝTT verk í Ajour, ekki draga frá sem tvítak. Talning úr lýsingum 11.206 skráninga: 521 með lagfæringarmerki; 98 skráðar sem nýtt verk (5H 41, 6H 39, Viðbótarverk 14, 4H 4); 248 eru upphaflega skráningin með athugasemd um lagfæringu síðar (5H 106, 6H 91, 4H 36), engin sérstök skráning; 175 óflokkaðar (lýsing án dagsetningar). Flokkunin er túlkun á texta.**
-  <br><sub>2026-11-11 · brunaholf · claude-code · claude-code</sub>
-- **NLSH gólfskráningar 5H S1/S2 kannaðar 11.11.2026 (Ajour + ljósmyndir): ekki tvítök. Hver skráning á '5H. Ceiling' er sérstakt rör gegnum plötuna, þétt neðan frá. S1: 267 kláraðar = 2 hrein tvítök (#4454=#1311, #4453=#2374) + 17 nýjar skráningar á stað eldri (lagfæring, rör minkað) + um 248 stök rör. S2: 198, þar af 5 á stað eldri, um 193 stök. 4H: 84/107/91/75 á deild. 'Rúmlega 100 á deild' stenst því á 4H en ekki á 5H S1/S2. Ljósmynd skráningar fæst um /api/construction/registration/file/scaled/print?id=<photos[].fileId>.**
-  <br><sub>2026-11-11 · brunaholf · claude-code · claude-code</sub>
-- **NLSH einingar (Agnar 11.11.2026): Ajour telur STÖK verk; tvö stök verk eru ein lokun í Landspítalatilboðinu, NEMA gólfgötin (milliloftaþéttingar): rörið kemur gegnum gólfið og er aðeins þétt neðan frá, svo eitt stakt gólfverk er heil þétting. Markmið gólfgata á Landspítalasíðunni lækkað úr 200 í 110 á deild (brunaholf bfbb448): 4. hæð 81%, 5. hæð 80%, 6. hæð 99%, heild 90%. Ómælt: af hverju gólf á 5H S1/S2 er 267 og 206 skráningar á móti rúmlega 100 á deild.**
-  <br><sub>2026-11-11 · brunaholf · claude-code · claude-code</sub>
-- **NLSH punktakort á Landspítalasíðunni (brunaholf 5cd9c3d, 10.11.2026): hver punktur í data/nlsh-punktar.json ber stærðarflokk Ajour (7. gildi, flokkar[]); kortið teiknar tákn eftir tegund og stærð (kross loft, hringur stál, þríhyrningur plast, ferningur milliloft, tígull rafmagn), skýringar eru síur og 'S1 + S2' / 'S4 + S5' stækka. Agnar leyfði 10.11 að nota TurboPaint eða Miro; kortið var haft í hubnum því það les Ajour beint og ekkert skrifað á Miro. Bakgrunnsmyndin img/nlsh-yfirlit-5h|6h.jpg er aðeins 2.123 px, skarpari stækkun krefst nýrrar myndar úr PDF.**
-  <br><sub>2026-11-10 · brunaholf · claude-code · claude-code</sub>
-- **NLSH kort á Landspítalasíðunni (brunaholf 6f60ce4, 10.11.2026): deildaspjöld með stiku per flokkahóp (loftræsting, stálrör, plaströr, milliloft), markmið = sami hópur á 6H en aldrei minna en klárað + opið; loftræsting á 5H kvörðuð við Miro-talningu (MIRO_LOFT í js/nlsh-sections.js); rafmagn og skráningar utan deilda koma úr nýja lyklinum 'utan' í data/nlsh-stukur.json (tools/nlsh-stukur.cjs). Sýnir 6H 99%, 5H 77% (S1 100, S2 96, S4 81, S5 33), 4H 44%. Óvissa: GOLF_TGT = 200 lokanir á deild; ef gólfgat er ein skráning í Ajour er 4. hæð nær lokið (84-107 á deild).**
-  <br><sub>2026-11-10 · brunaholf · claude-code · claude-code</sub>
-- **NLSH (Agnar 10.11.2026): Miro-heildartalningin á borði uXjVJ1jKBnY= var gerð áður en byrjað var á baðherbergjunum, því er Ajour hærra í Plast Ø20-34 og Stál Ø15-35. Engar gólfþéttingar (milliloftaþéttingar) eiga að vera á 6. hæð, aðeins á 5. og 4. hæð, rúmlega 100 á deild; 4. hæð er bara gólfþéttingar. Rafmagn: aðeins upprunalegar teikningar til, miklar breytingar og sum göt rukkuð tvisvar, svo 110 á deild er upprunaleg hönnun en ekki raunmagn. Loftræsting 5. hæðar er talin á Miro-borði uXjVG3Z1Bmk= (5H1S 115 krossar = 230 lokanir, 5H2S 122 = 244): 5. hæð hefur um 17% færri loftgegnumtök en 6. hæð, svo 6H sem 100% vanmetur loft á 5H. Leiðrétt mat veggja: 5H S1 um 100%, S2 97-99%, S4 um 96%, S5 um 39%. Gólf 5H S4/S5: ein skráning í Ajour, rúmlega 100 göt á deild eftir.**
-  <br><sub>2026-11-10 · brunaholf · claude-code · claude-code</sub>
-- **NLSH staða verks (mælt 10.11.2026): deildatalningin data/nlsh-stukur.json sleppir teikningunum '6H 2S-1S Rafmagnsþéttingar.jpg' (244 skráðar/231 kláruð), '5H1S OG 5H2S - Rafmagnsþéttingar.jpg' (72 mældar í júní, 0 kláruð), 'NLSH - Viðbótarverkefni.jpg' (85/81) og 466 skráningum án teikningar. Af 680 opnum hafa 445 enga teikningu, þar af 131 minnispunktar (Guide point 81, Annað 50) — opnar eru ekki sama og ólokuð gegnumtök. Gólfgöt liggja á Ceiling-teikningum: 5H S1+S2 465/471, 4H S1+S2 191/194, 4H S4+S5 167/183, 5H S4+S5 aðeins 1 skráning. Mat með 6H sem 100% og þaki per flokkahóp: 5H S1 97,5%, S2 96%, S4 93% (loft 68%), S5 38%; veggir 5H 81%. Miro-borð uXjVGGsx7W8= er nýrra en uXjVJ1jKBnY= (yfirlit 5H, millihæðaþéttingar). Fullt: brunaholf/.claude/agents/gagnaleidslur.md, kafli 'Staða verks fyrir COWI'.**
-  <br><sub>2026-11-10 · brunaholf · claude-code · claude-code</sub>
-- **NLSH 100%-viðmið (mælt 10.11.2026): 6. hæð er kláruð í Ajour (S1 1.247, S2 1.590, S4 1.196, S5 1.278; 6 opnar) og er besta viðmiðið fyrir 5. hæð. Miro-töflur Agnars fyrir 6H2S (stakar) staðfesta Ajour innan ~10% á fjórum flokkum: Stál Ø40-50 338 á móti 345, Loft Ø200-315 114-118 á móti 114, Loft Ø125-160 136 á móti 151, sprinkler Ø75-110 104 á móti 92. Ósamræmi óleyst: Stál Ø15-35 (Miro tafla 244, límmiði 496 stk, Ajour 320) og Plast Ø20-34 (Miro 76-78, Ajour 151). Staða 5H án gólfgata og rafmagns: S1 ~100%, S2 96%, S4 96%, S5 38% (483 af ~1.270). COWI (verkeftirlit, Arnar Ingi Þórsson) bað 10.11.2026 um stöðu verks, vörur, vottanir, starfsmannalista og gæðagögn, áframsent af Hilmi Erni hjá ÞG Verk.**
-  <br><sub>2026-11-10 · brunaholf · claude-code · claude-code</sub>
-- **Frosinn NLSH-mánuður tekur ekki upp seinkomna flokkabreytingu í Ajour: skráning telst á mánuð Done-dagsins, svo munurinn birtist hvergi og lokatölu verkliðarins í næsta opna mánuði þarf að hækka með hendi.**
-  <br>Rakið í nlsh-stada.js 10.11.2026: nlsh_stada_manudir telur á mánuð coalesce(checked_date, execution_date); frosinn mánuður notar stakar_man eins og hann var sendur; tillaga næsta mánaðar = lokatala + nýtt í þeim mánuði. Dæmið: 47 október-skráningar á teikningunni „6H 2S-1S Rafmagnsþéttingar.jpg" sta
-  <br><sub>2026-11-10 · brunaholf · kóði · claude-code</sub>
-- **NLSH frysting: Kröfu yfirlit tengir drög við Payday-reikning aðeins í útreikningi (sjalfvirk_tenging í /api/krofu-yfirlit-bru) og skrifar ekki payday_invoice_id, svo nlsh-stada frystir sendan mánuð EKKI sjálfkrafa. Október 2026 = R-388 (4.756.347 = 5.006.681 x 0,95) var festur handvirkt 10.11.2026 (action frysta). Athuga alltaf: tilvísun í sjalfvirk_tenging en fryst false => bera saman x 0,95 og festa. Verkefnalisti: 'NLSH: sendur mánuður frystist ekki sjálfkrafa'.**
-  <br><sub>2026-11-10 · brunaholf · claude-code · claude-code</sub>
-- **Miro-borðið Landsspitali (uXjVJ1jKBnY=): einn rammi per kerfi og deild á 6H. 6H2S Rafmagnsraufar = 55 grænir tíglar = 55 pör = 110 stakar lokanir. Sprinklerkerfi 6H2S = 83 stjörnur, hver = eitt gegnumtak = TVÆR lokanir (Agnar 08.11.2026) = 166 stakar. Flokkun: 35 mm í Stál Ø15-35, 40/50 í Ø40-50, 60 og 75 í Ø75-110. Ajour-flokkar Stál telja öll stálrör, ekki bara sprinkler. 6H1S og 6H2S eru tvær deildir.**
-  <br><sub>2026-11-10 · brunaholf · claude-code · claude-code</sub>
-- **NLSH 2.11 metraskrá: POST /api/nlsh-stada {action:'raufar', serial_number, metrar, athugasemd, month}; metrar = (L+L+B+B)/1000. 08.11.2026 voru 67 raðir úr Excel Landsspitali_metrar vistaðar (128,35 m). 39 raðir án verknúmers (6H2S, 76,1 m) eru EKKI inni: engar Raufar-skráningar eru á bilinu 1266-3719 og röðin 'næstu númer upp' stenst ekki.**
-  <br><sub>2026-11-10 · brunaholf · claude-code · claude-code</sub>
-- **NLSH Efnislisti: hver vistun yfirskrifar allar 15 lokatölur mánaðarins. Tala úr fyrri lotu er úrelt um leið og einhver vistar aftur (október 2026: vistað 06.11 = 4.340.140, vistað aftur úr glugganum 09.11 = 5.006.681). Lesa nlsh_manadarlok + invoice_drafts áður en vitnað er í tölu. Vistun án innskráningar: POST /api/nlsh-stada + POST /api/invoice-drafts (sömu köll og nle-save).**
-  <br><sub>2026-11-10 · brunaholf · claude-code · claude-code</sub>
-- **nlsh_month_snapshot stöðvaðist: 9 raðir (2025-09→2026-05), allar teknar 11.06.2026. Samt les nlsh-monthly.js hana enn; frosnu tölurnar eru nú í nlsh_manadarlok.** _(unverified)_
-  <br>select month, captured_at from nlsh_month_snapshot — mælt 04.11.2026. grep: netlify/functions/nlsh-monthly.js er eini lesandinn.
-  <br><sub>2026-11-04 · brunaholf · artifact: greining-04.11:07-brunaholf-rekstur.inbox.json · greining-07</sub>
-- **nlsh_manadarlok = 14 mánuðir × 15 verkliðir (210 raðir). 2025-09→2026-08 voru frystir 06.10.2026 (heimild Landsspitalinn ágúst.xlsx), 2026-09 frystur 01.11.2026 (drög #339, 3.827.435 kr m.vsk). Október 2026 er opinn: fryst_at og upphaed_man null.** _(unverified)_
-  <br>select month, count(*), count(fryst_at), max(fryst_at)::date, sum(upphaed_man) from nlsh_manadarlok group by month — mælt 04.11.2026. Mánaðarlok október bíða (skill gata-manadarlok).
-  <br><sub>2026-11-04 · brunaholf · artifact: greining-04.11:07-brunaholf-rekstur.inbox.json · greining-07</sub>
-- **NLSH-mánaðartillagan (nlsh-stada) er lokatala fyrri mánaðar + (nýjar Done-lokanir mánaðarins eftir coalesce(checked_date, execution_date) − teknar_fram fyrri mánaðar); 2.11 telst í metrum úr raufMetrar(subject) og ummál eins og „620mm" eða „0-32" lesast EKKI (telja 0 kr).**
-  <br>Lesið úr netlify/functions/nlsh-stada.js + nlsh-uppgjor.js 04.11.2026. Nýjar lokanir = RPC nlsh_stada_manudir (distinct serial, 1 lína per serial í ajour_registrations). nyMan = max(0, ný − teknar_fram); heilar = nyMan × studull (1.1/1.2 full 1=1, 1.3 full frá 2026-08, 2.2 hálft frá 2026-08, annað 0
-  <br><sub>2026-11-04 · brunaholf · kóði · claude-code</sub>
-- **Payday-reikningar til ÞG verktaka (Landspítali, NLSH) eru 95% af mánaðaruppgjörinu: 5% er öryggisfé sem er haldið eftir (ekki afsláttur) og greiðist þegar verkinu lýkur.**
-  <br>Mælt 01.11.2026: R-310, 319, 343, 352, 370, 376 (apríl–sept) eru 95% upp á krónu; R-299 (mars) ±20 kr; fyrir mars 100%. customer_worksite_map.retention_pct segir 10 en raunin er 5 (Agnar: samningurinn segir 5–10%). Afleiðing: drögin (invoice_drafts) hafa upphæð uppgjörsins og krofu-yfirlit-bru.js sj
-  <br><sub>2026-11-01 · brunaholf · sql · claude-code</sub>
+- **„T3 merkt greidd en engin greiðsla í Payday“ í audit-payday-samraeming þýðir oft að krafan var greidd í banka en stendur enn SENT í Payday: lestu krafa_note og kúnnaminnið áður en frávik er nefnt.**
+  <br>28.12.2026 áttu fjögur af fimm nýjum T3 greiðslu í Íslandsbanka. Kröfunni á ekki að fylgja eftir með ítrekun.
+  <br><sub>2026-12-28 · slokkvitaeki · sql + kúnnaminni 28.12.2026 · claude-code</sub>
+- **Hafni Payday rafrænum reikningi og félagið á ekkert netfang fer aðeins krafan í bankann og viðskiptavinurinn fær engan reikning (11 ógreiddir slíkir 28.12.2026).**
+  <br>Finna: app_problems kind=payday_xml_hafnad, detail ~ 'EKKI sendur í pósti'; fingerprint payday_xml_hafnad|<solur.id>. Í appinu: Kröfu yfirlit, sían „✉ Enginn póstur“. Höfnunin sjálf er ekki bilun. Línurnar standa í review_note félaganna.
+  <br><sub>2026-12-28 · slokkvitaeki · sql · claude-code</sub>
+- **„T2 merkt send en fór aldrei“ í audit-payday-samraeming er falskt á kröfu sem var send eftir síðustu uppfærslu Payday-spegilsins: berðu krafa_sent_at við max(updated_at) í payday_invoices_slokk áður en þú nefnir frávik.**
+  <br>28.12.2026: tvær kröfur sendar kl. 09:25 voru rauðar kl. 09:50, spegillinn uppfærðist kl. 11:05 og báðar stóðu þá réttar í Payday. Sama gildra og í docs/MAELINGAR.md frá 09.10.2026.
+  <br><sub>2026-12-28 · slokkvitaeki · sql + endurkeyrður vörður 28.12.2026 · claude-code</sub>
+- **Upprunalegt PDF reiknings úr Payday sækir netlify/functions/payday-reikningur-pdf.cjs (GET /invoices/:id/pdf). Fallið les aðeins úr Payday.**
+  <br>Lesið í kóða 24.12.2026. payday-push.cjs sækir ekkert PDF.
+  <br><sub>2026-12-24 · slokkvitaeki · agenta-samstilling 24.12.2026 (lota a51d58c0) · kerfisheilsa</sub>
+- **Rafrænn reikningur (XML) úr Payday kemst aðeins til aðila með íslenska kennitölu sem hefur sjálfur virkjað móttöku í sínu bókhaldskerfi; annars þarf netfang, ella fær kúnninn aðeins bankakröfu og enga tilkynningu.**
+  <br>API: createElectronicInvoice er valkvætt, annars ræður stilling viðskiptamannsins; electronicInvoicePartyId þarf hjá aðilum með fleiri en eitt auðkenni (stofnanir) og payday-push sendir hann ekki. accountingCost (bókunarupplýsingar) SENDIR payday-push frá 14.08.2026: fyrirtaeki.bokunarnumer, annars 
+  <br><sub>2026-12-16 · baedi · netlify/functions/payday-push.cjs (accountingCost, 27add542 14.08.2026) og apidoc.payday.is / hjalp.payday.is (lesið 16.12.2026) · claude-code</sub>
+- **Payday-afrit (reikningur-PDF + fylgiskjöl) sækjast sjálfkrafa 1. og 15. hvers mánaðar kl. 06:10 UTC með payday-skjol-aaetlun-background; keyrslan skráist í automation_runs job_name payday-skjol.**
+  <br>Agnar 12.12.2026: „Mátt setja á 2v fresti". Cron getur ekki 2 vikur, svo 1./15. Án force = aðeins nýir reikningar; í janúar líka fyrra ár. HTTP-fallið payday-skjol-background (handvirkt, ?force=1 fyrir ný fylgiskjöl á eldri reikningum) er án áætlunar því áætluð föll svara 403 á HTTP.
+  <br><sub>2026-12-12 · brunaholf · kóði · claude-code</sub>
+- **Afrit allra Payday-reikninga Brunahólfs og fylgiskjala þeirra (Efnislistar, Tímaveruskýrslur) eru í töflunni payday_skjol + lokuðum bucket payday-skjol; sótt með POST /.netlify/functions/payday-skjol-background?ar=ÁR.**
+  <br>11.12.2026: 164 reikningar 2026 (allt nema DRAFT), 139 fylgiskjöl á 103 reikningum (72 Efnislistar, 25 Tímaveruskýrslur, 42 annað), 61 reikningur án fylgiskjala. Öll 49 kt tengd Viðskiptavinum. Lesið: /api/payday-skjol?kt=|invoice=|skra=|stada=1. Prófíll: Uppgjör-flipinn sýnir 📄/📎 per reikning (ve
+  <br><sub>2026-12-11 · brunaholf · sql · claude-code</sub>
+- **Payday API skilar fylgiskjölum reiknings sem zip: GET /invoices/:id/attachment (Api-Version alpha); PDF reikningsins: GET /invoices/:id/pdf.**
+  <br>Fundið í Postman-safni apidoc.payday.is (collection 9138049/SVtWy82F) 11.12.2026; listinn /invoices sjálfur ber engin viðhengi. Expenses hafa sama: GET /expenses/:id/attachment.
+  <br><sub>2026-12-11 · brunaholf · kóði · claude-code</sub>
+- **Payday-staða SENT lýgur stundum: reikningur getur verið greiddur í bankanum (bok_bankafaerslur) þótt Payday segi ógreitt — bankinn ræður.**
+  <br>Mælt 10.12.2026: af 11 SENT-reikningum 2026 voru 2 greiddir í banka (378, 372). Af 105 PAID fundust 76 með nákvæmri upphæð í banka; hinir ýmist samanlagðar greiðslur eða greitt á annarri kt. Uppgjör-flipinn merkir payday_urelt.
+  <br><sub>2026-12-11 · brunaholf · sql · claude-code</sub>
+- **payday-push hengir skýrslu þjónustukerfis (úðakerfi, stigleiðsla, önnur kerfi úr töflunni kerfi) við kröfu: kerfisSala(sale) → findKerfisPdf velur customer_documents með doc_type = solur.source og skyrsla_vidbot.k = tímabilið úr lyklinum [kóði:tímabil] í krafa_note.**
+  <br>Sama regla og 166 resolveSkyrsla á skjánum. Án lykils (strokaður) fylgir aðeins EINA skýrsla kerfisins það ár. Skýrsla sem finnst en næst ekki úr geymslu stöðvar sendinguna (409 skyrsla_nidurhal). Vörður: tools/audit-slokkvikerfi-reikningur.cjs. Prófað án sendingar: POST /api/payday-push {sale_id, d
+  <br><sub>2026-12-03 · slokkvitaeki · kóði + dry-run á lifandi síðu 03.12.2026 · claude-code</sub>
+- **Payday-speglarnir eru TVEIR og reikningsnúmerin skarast: payday_invoices_slokk er aðeins Slökkvitæki; Payday Brunahólfs er í töflunni invoices (source = 'payday', dálkar tilvisun, customer_name, upphaed_total, status, gjalddagi, eindagi, greidsla_date). Mælt 25.11.2026: nr. 386 er Sunnan 4 ehf. í Slökkvitæki en Rafís ehf. (2.589.597 kr) í Brunahólfi; nr. 388 er Bílasala Selfoss í Slökkvitæki en ÞG verktakar (4.756.347 kr) í Brunahólfi.**
+  <br>Lota 25.11.2026 skrifaði ranga nótu á tvö mál (#1762, #1682) af því hún leitaði aðeins að töflum með „payday“ í heitinu og las Slökkvitækis-spegilinn; leiðrétt samdægurs. Áður en reikningsnúmer er borið saman við Payday: ákveða fyrst hvort félagið á í hlut. Spegill Brunahólfs var síðast sóttur 25.11
+  <br><sub>2026-11-25 · baedi · claude-code · claude-code</sub>
+- **payday-push man höfnun rafræns reiknings per kt (payday_rafraent_hafnad) og sleppir XML fyrir þær kt — frá 17.11.2026.**
+  <br>Tafla payday_rafraent_hafnad (kt pk, fyrst/sidast_hafnad_at, fjoldi, virkt). Fyllt 17.11 úr 67 kt (app_problems payday_xml_hafnad „does not accept"). Ný höfnun skráist með RPC payday_muna_rafraent_hafnad. Endurstilla kt: virkt=false (afturkræft). Reyna XML samt: POST body force_electronic:true. Dry-
+  <br><sub>2026-11-17 · slokkvitaeki · lota 9 (17.11.2026) · sala-reikningar</sub>
+- **Payday-höfnun á rafrænum reikningi er nær alltaf kúnnans megin: 60 af 61 höfnun mæld 16.11.2026 bar skýringuna að viðtakandi taki ekki við rafrænum reikningum.**
+  <br>Þetta er ekki galli í payday-push. Reikningurinn fer þá aðeins í pósti, og sé ekkert netfang til fer hann aðeins sem bankakrafa. Málið sem payday-push stofnar við hverja höfnun er ákvörðun Agnars frá 14.–15.09.2026 og varið af tools/audit-payday-xml-skraning.cjs: ekki breyta þeirri leið án hans.
+  <br><sub>2026-11-16 · slokkvitaeki · sql + lota 5f2146a4 · claude-code</sub>
+- **Tómt fyrirtaeki.payday_delivery þýðir EKKI að reikningur fari framhjá skeytamiðlun: payday-push setur createElectronicInvoice=true á hverja kröfu síðan 18.08.2026; payday_delivery stýrir aðeins póstafritinu (electronic = ENGINN póstur).**
+  <br>netlify/functions/payday-push.cjs:263-275. Að setja electronic á félag tekur PDF-póstinn af. Raunveruleg „tekur ekki við rafrænum" mæling er app_problems kind=payday_xml_hafnad. v_skeytamidlun_vantar mælir rangt og telur sömu reikninga á hverjum stað sömu kt (Center Hótel 450905-1430 × 12). Mál #153
+  <br><sub>2026-11-11 · slokkvitaeki · Columbo 11.11.2026, mál #1534 · samthykktir</sub>
+- **Fjórar reikningssölur eru merktar greiddar í solur (paid_at) en Payday segir CANCELLED + CREDIT og enginn PAID-arftaki á sama reference: R-000017 (59.520), R-000363 (61.929), R-000407 (50.808), R-000778 (41.382) — 213.639 kr.** _(likely)_
+  <br>Engin þeirra á kreditnótu í solur. R-000778 = Pizzan Njarðvík tvírukkun (C#548), kreditað í Payday nr. 252. Fimm aðrar CANCELLED eru endurútgefnar og PAID (R-000111/247/406/431/944). Óvíst hvort greitt var eftir annarri leið — yfirferð, ekki leiðrétting. Ógreitt stemmir annars: Payday SENT 38 = 2.79
+  <br><sub>2026-11-04 · slokkvitaeki · artifact: greining-04.11:04-sala-reikningar.inbox.json · greining-04</sub>
+- **solur.dk_invoice_id geymir Payday-id (421 raðir); dkPlus-lotuflæðið var aldrei tekið í notkun: invoice_batch_id er aldrei sett (0 raðir) og dk_draft_batch á eina lotu frá 13.06.2026. Payday er eina kröfuleiðin.**
+  <br>bokari.md:559-570 og description sala-reikningar lýsa dkPlus (reikningar-bid.html → /api/solur-mark) sem virkri leið. Memory: dkPlus-samþætting í bið þar til API-lykill fæst.
+  <br><sub>2026-11-04 · baedi · artifact: greining-04.11:04-sala-reikningar.inbox.json · greining-04</sub>
+- **Kennitöluflakk á reikningum á þrjár orsakir: röng kt föst á starfsstöð í grunni, sama R-númer sem vísar á sitthvorn viðskiptavininn í Payday og kerfinu, og prufu- eða staðgengilsgögn í raunreikningum.** _(likely)_
+  <br>[gotcha; agents: rukkari, natalie, kunnaskra, sala-reikningar] Agnar bætti við að krafa geti umbreyst á leiðinni til Payday og komið út á annarri kennitölu. Krafa kreditfærð í Payday og endurgerð á aðra kt skráist í krafa_note (R-000017/R-000528, 22.7).
+  <br><sub>2026-11-04 · slokkvitaeki · artifact: session-uppskera 2026-10-28: lota 2b47ca79 2026-08-30 · claude-code</sub>
+- **Merkt 'sent' í kerfinu sannar ekki að krafa sé í Payday; samanburð við Payday verður að gera á 'raunverulega sent sem krafa og ógreitt', ekki á öllu sem kerfið merkir ógreitt.** _(likely)_
+  <br>[gotcha; agents: rukkari, sala-reikningar, natalie] Mælt 30.08.2026: R-000111 lá sem drög í Payday á rangri kt, R-000247 og R-000402 fundust ekki í Payday þótt merkt sent, R-000704 var greitt í Payday en kerfið sýndi ógreitt. Kerfistalan inniheldur líka aldrei-send drög,…
+  <br><sub>2026-11-04 · slokkvitaeki · artifact: session-uppskera 2026-10-28: lota 2b47ca79 2026-08-30 · claude-code</sub>
+- **Mistakist merking sölu EFTIR að Payday stofnaði reikning skilar payday-push 502 gate:writeback (EKKI senda aftur), skráir í app_problems og gátt stöðvar endursendingu (409) þar til merkingin er leiðrétt handvirkt (21.09.2026).**
+  <br><sub>2026-09-21 · slokkvitaeki · claude-code · claude-code</sub>
+- **payday-push.js tekur sölu FRÁ áður en Payday er kallað (21.09.2026): skilyrt PATCH á solur.krafa_sendir_at (dk_invoice_id og invoiced_at null, frátekt laus eða eldri en 3 mín). 0 raðir = 409 gate:sending. Losuð á öllum villuleiðum og hreinsuð í markSaleInvoiced. Tvær vélar geta því ekki stofnað reikning fyrir sömu sölu. Vörður: tools/audit-payday-tvirukkun.cjs.**
+  <br><sub>2026-09-21 · slokkvitaeki · claude-code · claude-code</sub>
+- **Agnar 14.09.2026: afhending er almennt BÆÐI rafrænt og póstur (sjálfgefið, payday_delivery null/both), NEMA Eignaumsjón sem fær bara rafrænt. 74 staðir með netfang @eignaumsjon.is settir á payday_delivery='electronic' (afrit í audit_vernd); prófíllinn sýnir „📧 Póstafrit: AF". Hafni Payday XML fer póstur samt (öryggisnet).**
+  <br>Agnar skrifaði „Eignarmidlun" — það félag er hvergi í kerfinu; hann staðfesti Eignaumsjón í valglugga. Eignarekstur (eignarekstur.is) og Rekstrarumsjón eru aðrir umsjónaraðilar í umsjonar_len — ekki stilltir.
+  <br><sub>2026-09-14 · slokkvitaeki · claude-code 14.09.2026 · claude-code</sub>
+- **Yfirferð 14.09.2026 á öllum 36 ógreiddum (SENT) Payday-reikningum: 15 fengu ekkert XML, samtals 1.504.935 kr. Plaza 240, Lyngási 272 og Fjörukráin 268 tóku við XML þegar það var sent handvirkt síðar — fyrsta höfnunin var því tímabundin (timeout eða álíka hjá Payday), ekki „tekur ekki við". 8 fóru á borðið sem samþykkismál #1039–#1046 (4 hvorki XML né póstur: Suðurvangur 6, Írabakki 26, Þemasnyrting, Dynsalir 4; 4 póstur en ekkert XML: Norðnorðvestur 627.172, Árskógar 6-8 521.995, Austurberg 20, Reykjavíkurborg).**
+  <br>Aðferð: Saga-flipi hvers reiknings á app.payday.is/is/invoice/<solur.dk_invoice_id>/ (lesið eftir smell á Saga, AJAX) + „Auðkenni" í XML-hlutanum = rafrænn reikningur. Tómur XML-hluti = búinn til án XML.
+  <br><sub>2026-09-14 · slokkvitaeki · claude-code 14.09.2026 · claude-code</sub>
+- **Frá 14.09.2026 (dee4457) skráir payday-push hverja Payday-höfnun á rafrænum reikningi (XML) í app_problems, kind payday_xml_hafnad: warn við „does not accept electronic invoices", annars error. Skráð í 502-greininni ef endurtilraun án XML mistekst, og á eftir markSaleInvoiced ef hún tekst; sendingin sjálf óbreytt (póstur sem öryggisnet). Vörður tools/audit-payday-xml-skraning.cjs; stubbað harness 47/47; netvörður SAFE.**
+  <br>ATH: engin síða les app_problems (hvorugt repó) — merkið sést aðeins í sópuninni eða með SQL: select ts, severity, detail from app_problems where kind = 'payday_xml_hafnad' order by ts desc. Payday-villutextinn er í detail (kt hreinsaðar).
+  <br><sub>2026-09-14 · slokkvitaeki · claude-code 14.09.2026 · claude-code</sub>
+- **payday-push fellur hljóðlaust yfir í reikning án XML (aðeins póstur) þegar Payday skilar villu sem passar við /electronic invoice/i (payday-push.js:246–259), og Payday-villan er hvergi vistuð. Plaza R-000852 (Payday nr. 240) fékk ekkert XML 31.08.2026 kl. 19:44, á meðan 231/228/229/230 á sömu kt fengu XML kl. 02:03 — sami kóði, sömu netföng, jafnstór skýrsla (460 KB), sama sjálfvirka ferli í Saga. Fallbackið er líklegasta skýringin; villan sjálf verður ekki sótt eftir á.**
+  <br>Greining: lesa Saga-flipann á app.payday.is/is/invoice/<solur.dk_invoice_id>/ og leita að „Rafrænn reikningur (XML)“. XML fyrir 240 var sent handvirkt 14.09. kl. 10:45 („Vegna plaza“ í bókunarupplýsingum), frestur til 21.9. Lagfæring (skrá fallback í app_problems og falla aðeins yfir við „does not a
+  <br><sub>2026-09-14 · slokkvitaeki · claude-code 14.09.2026 · claude-code</sub>
+- **Reikninga-póstur fer „offline" þegar Google OAuth refresh-token fyrir sendipósthólfið (eldklar@eldklar.is / bokhald@) rennur út — af því OAuth-appið er í Google „Testing" publishing-stöðu sem lætur refresh-tokens renna út á 7 daga fresti.**
+  <br>Öll „Senda" fara um AppMail.send (254:45) → POST brunaholf /api/gmail-send → _google.js freshAccessTokenFor; 400 invalid_grant → NOT_CONNECTED → allar sendingar falla. google-auth.js:14 segir þetta sjálft. Fallbacks dauðir (Graph configured:false, Resend 403 óstaðfest lén). Fix: (1) tafarlaust /api/
+  <br><sub>2026-08-20 · slokkvitaeki · kóði · claude-code</sub>
+- **Kreditnóta af afsláttaðri sölu má ALDREI bera discount_pct á línunum — verðið er þegar skalað í nettó, svo per-line grein Payday myndi tvöfalda afsláttinn og bankakrafan verður of lág þótt prentun sýni rétta upphæð.**
+  <br>Slice-3 afturför fundin í 4-agenta bug-test yfirferð á #656, staðfest á lifandi gögnum (R-000178: Payday bókaði −8.774 í stað −10.968). Rót: 26-credit-invoice.js hélt discount_pct þegar það negerar qty OG skalar verðið í nettó (tvíkóðuð röð). Tvíþætt lagfæring 2026-08-19: (1) kreditlínur fá discount
+  <br><sub>2026-08-19 · slokkvitaeki · kóði · claude-code</sub>
+- **payday-push.js buildPayload rukkar núna afslátt PER LÍNU (discountPercentage úr linur[].discount_pct) þegar nettó-summa per línu endurgerir upphaed_an_vsk innan ±2 kr — annars fellur það til baka á einn jafnan bakreiknaðan %.**
+  <br>Áður var ALLTAF einn jafn % bakreiknaður úr upphaed_an_vsk, sem smurði "15% á fáar línur" út sem jafnt 13,3% á allar línur. ±2 kr vörðin ver tvíkóðaðar eldri raðir (t.d. R-000461) gegn tvöföldum afslætti þegar bæði er búið að baka lækkað einingaverð OG discount_pct er sett. Payday er löglegi reiknin
+  <br><sub>2026-08-19 · slokkvitaeki · kóði · claude-code</sub>
+- **Brunahólfsmegin er engin payday_invoices tafla — aðeins eldri invoices-feed án Payday-númera** _(likely)_
+  <br>Verkkaupar-mælaborðið sýndi útistandandi upphæðir fyrir reikninga sem Payday taldi greidda (25.7).
+  <br><sub>2026-08-07 · brunaholf · sql · chat</sub>
+- **Payday er API-tengt Slökkvitæki (payday_invoices_slokk); reference-reiturinn geymir innra sölunúmer R-xxx**
+  <br>Pull-hlið aðeins, push var sleppt.
+  <br><sub>2026-08-07 · slokkvitaeki · kodi · chat</sub>
 
 ### uttekt
 
@@ -1691,91 +1778,6 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
   <br><sub>2026-09-03 · slokkvitaeki · claude-code · claude-code</sub>
 - **NLSH manadarlok (02.09.2026): brunaholf /api/nlsh-stada?til=YYYY-MM skilar uppsafnadri Done-talningu per verklid (stakar) i lok manadar - reitur 'Stada i lok manadar' a nlsh.html med Afrita-takka. Agnar limir dalkinn i samningsbladid (Google Sheet) sem reiknar heildir/verd sjalft. Talan stemmir EKKI upp a stak vid bladid: ~510 skraningar halfkladar/ekki merktar Done (ekki_done i svarinu) - vitad og i lagi. SQL-fall nlsh_stada (service_role eingongu), VERK-kortlagning deild ur nlsh-uppgjor.js.**
   <br><sub>2026-09-02 · slokkvitaeki · claude-code · claude-code</sub>
-
-### payday
-
-- **Hafni Payday rafrænum reikningi og félagið á ekkert netfang fer aðeins krafan í bankann og viðskiptavinurinn fær engan reikning (11 ógreiddir slíkir 28.12.2026).**
-  <br>Finna: app_problems kind=payday_xml_hafnad, detail ~ 'EKKI sendur í pósti'; fingerprint payday_xml_hafnad|<solur.id>. Í appinu: Kröfu yfirlit, sían „✉ Enginn póstur“. Höfnunin sjálf er ekki bilun. Línurnar standa í review_note félaganna.
-  <br><sub>2026-12-28 · slokkvitaeki · sql · claude-code</sub>
-- **„T2 merkt send en fór aldrei“ í audit-payday-samraeming er falskt á kröfu sem var send eftir síðustu uppfærslu Payday-spegilsins: berðu krafa_sent_at við max(updated_at) í payday_invoices_slokk áður en þú nefnir frávik.**
-  <br>28.12.2026: tvær kröfur sendar kl. 09:25 voru rauðar kl. 09:50, spegillinn uppfærðist kl. 11:05 og báðar stóðu þá réttar í Payday. Sama gildra og í docs/MAELINGAR.md frá 09.10.2026.
-  <br><sub>2026-12-28 · slokkvitaeki · sql + endurkeyrður vörður 28.12.2026 · claude-code</sub>
-- **Upprunalegt PDF reiknings úr Payday sækir netlify/functions/payday-reikningur-pdf.cjs (GET /invoices/:id/pdf). Fallið les aðeins úr Payday.**
-  <br>Lesið í kóða 24.12.2026. payday-push.cjs sækir ekkert PDF.
-  <br><sub>2026-12-24 · slokkvitaeki · agenta-samstilling 24.12.2026 (lota a51d58c0) · kerfisheilsa</sub>
-- **Rafrænn reikningur (XML) úr Payday kemst aðeins til aðila með íslenska kennitölu sem hefur sjálfur virkjað móttöku í sínu bókhaldskerfi; annars þarf netfang, ella fær kúnninn aðeins bankakröfu og enga tilkynningu.**
-  <br>API: createElectronicInvoice er valkvætt, annars ræður stilling viðskiptamannsins; electronicInvoicePartyId þarf hjá aðilum með fleiri en eitt auðkenni (stofnanir) og payday-push sendir hann ekki. accountingCost (bókunarupplýsingar) SENDIR payday-push frá 14.08.2026: fyrirtaeki.bokunarnumer, annars 
-  <br><sub>2026-12-16 · baedi · netlify/functions/payday-push.cjs (accountingCost, 27add542 14.08.2026) og apidoc.payday.is / hjalp.payday.is (lesið 16.12.2026) · claude-code</sub>
-- **Payday-afrit (reikningur-PDF + fylgiskjöl) sækjast sjálfkrafa 1. og 15. hvers mánaðar kl. 06:10 UTC með payday-skjol-aaetlun-background; keyrslan skráist í automation_runs job_name payday-skjol.**
-  <br>Agnar 12.12.2026: „Mátt setja á 2v fresti". Cron getur ekki 2 vikur, svo 1./15. Án force = aðeins nýir reikningar; í janúar líka fyrra ár. HTTP-fallið payday-skjol-background (handvirkt, ?force=1 fyrir ný fylgiskjöl á eldri reikningum) er án áætlunar því áætluð föll svara 403 á HTTP.
-  <br><sub>2026-12-12 · brunaholf · kóði · claude-code</sub>
-- **Afrit allra Payday-reikninga Brunahólfs og fylgiskjala þeirra (Efnislistar, Tímaveruskýrslur) eru í töflunni payday_skjol + lokuðum bucket payday-skjol; sótt með POST /.netlify/functions/payday-skjol-background?ar=ÁR.**
-  <br>11.12.2026: 164 reikningar 2026 (allt nema DRAFT), 139 fylgiskjöl á 103 reikningum (72 Efnislistar, 25 Tímaveruskýrslur, 42 annað), 61 reikningur án fylgiskjala. Öll 49 kt tengd Viðskiptavinum. Lesið: /api/payday-skjol?kt=|invoice=|skra=|stada=1. Prófíll: Uppgjör-flipinn sýnir 📄/📎 per reikning (ve
-  <br><sub>2026-12-11 · brunaholf · sql · claude-code</sub>
-- **Payday API skilar fylgiskjölum reiknings sem zip: GET /invoices/:id/attachment (Api-Version alpha); PDF reikningsins: GET /invoices/:id/pdf.**
-  <br>Fundið í Postman-safni apidoc.payday.is (collection 9138049/SVtWy82F) 11.12.2026; listinn /invoices sjálfur ber engin viðhengi. Expenses hafa sama: GET /expenses/:id/attachment.
-  <br><sub>2026-12-11 · brunaholf · kóði · claude-code</sub>
-- **Payday-staða SENT lýgur stundum: reikningur getur verið greiddur í bankanum (bok_bankafaerslur) þótt Payday segi ógreitt — bankinn ræður.**
-  <br>Mælt 10.12.2026: af 11 SENT-reikningum 2026 voru 2 greiddir í banka (378, 372). Af 105 PAID fundust 76 með nákvæmri upphæð í banka; hinir ýmist samanlagðar greiðslur eða greitt á annarri kt. Uppgjör-flipinn merkir payday_urelt.
-  <br><sub>2026-12-11 · brunaholf · sql · claude-code</sub>
-- **payday-push hengir skýrslu þjónustukerfis (úðakerfi, stigleiðsla, önnur kerfi úr töflunni kerfi) við kröfu: kerfisSala(sale) → findKerfisPdf velur customer_documents með doc_type = solur.source og skyrsla_vidbot.k = tímabilið úr lyklinum [kóði:tímabil] í krafa_note.**
-  <br>Sama regla og 166 resolveSkyrsla á skjánum. Án lykils (strokaður) fylgir aðeins EINA skýrsla kerfisins það ár. Skýrsla sem finnst en næst ekki úr geymslu stöðvar sendinguna (409 skyrsla_nidurhal). Vörður: tools/audit-slokkvikerfi-reikningur.cjs. Prófað án sendingar: POST /api/payday-push {sale_id, d
-  <br><sub>2026-12-03 · slokkvitaeki · kóði + dry-run á lifandi síðu 03.12.2026 · claude-code</sub>
-- **Payday-speglarnir eru TVEIR og reikningsnúmerin skarast: payday_invoices_slokk er aðeins Slökkvitæki; Payday Brunahólfs er í töflunni invoices (source = 'payday', dálkar tilvisun, customer_name, upphaed_total, status, gjalddagi, eindagi, greidsla_date). Mælt 25.11.2026: nr. 386 er Sunnan 4 ehf. í Slökkvitæki en Rafís ehf. (2.589.597 kr) í Brunahólfi; nr. 388 er Bílasala Selfoss í Slökkvitæki en ÞG verktakar (4.756.347 kr) í Brunahólfi.**
-  <br>Lota 25.11.2026 skrifaði ranga nótu á tvö mál (#1762, #1682) af því hún leitaði aðeins að töflum með „payday“ í heitinu og las Slökkvitækis-spegilinn; leiðrétt samdægurs. Áður en reikningsnúmer er borið saman við Payday: ákveða fyrst hvort félagið á í hlut. Spegill Brunahólfs var síðast sóttur 25.11
-  <br><sub>2026-11-25 · baedi · claude-code · claude-code</sub>
-- **payday-push man höfnun rafræns reiknings per kt (payday_rafraent_hafnad) og sleppir XML fyrir þær kt — frá 17.11.2026.**
-  <br>Tafla payday_rafraent_hafnad (kt pk, fyrst/sidast_hafnad_at, fjoldi, virkt). Fyllt 17.11 úr 67 kt (app_problems payday_xml_hafnad „does not accept"). Ný höfnun skráist með RPC payday_muna_rafraent_hafnad. Endurstilla kt: virkt=false (afturkræft). Reyna XML samt: POST body force_electronic:true. Dry-
-  <br><sub>2026-11-17 · slokkvitaeki · lota 9 (17.11.2026) · sala-reikningar</sub>
-- **Payday-höfnun á rafrænum reikningi er nær alltaf kúnnans megin: 60 af 61 höfnun mæld 16.11.2026 bar skýringuna að viðtakandi taki ekki við rafrænum reikningum.**
-  <br>Þetta er ekki galli í payday-push. Reikningurinn fer þá aðeins í pósti, og sé ekkert netfang til fer hann aðeins sem bankakrafa. Málið sem payday-push stofnar við hverja höfnun er ákvörðun Agnars frá 14.–15.09.2026 og varið af tools/audit-payday-xml-skraning.cjs: ekki breyta þeirri leið án hans.
-  <br><sub>2026-11-16 · slokkvitaeki · sql + lota 5f2146a4 · claude-code</sub>
-- **Tómt fyrirtaeki.payday_delivery þýðir EKKI að reikningur fari framhjá skeytamiðlun: payday-push setur createElectronicInvoice=true á hverja kröfu síðan 18.08.2026; payday_delivery stýrir aðeins póstafritinu (electronic = ENGINN póstur).**
-  <br>netlify/functions/payday-push.cjs:263-275. Að setja electronic á félag tekur PDF-póstinn af. Raunveruleg „tekur ekki við rafrænum" mæling er app_problems kind=payday_xml_hafnad. v_skeytamidlun_vantar mælir rangt og telur sömu reikninga á hverjum stað sömu kt (Center Hótel 450905-1430 × 12). Mál #153
-  <br><sub>2026-11-11 · slokkvitaeki · Columbo 11.11.2026, mál #1534 · samthykktir</sub>
-- **Fjórar reikningssölur eru merktar greiddar í solur (paid_at) en Payday segir CANCELLED + CREDIT og enginn PAID-arftaki á sama reference: R-000017 (59.520), R-000363 (61.929), R-000407 (50.808), R-000778 (41.382) — 213.639 kr.** _(likely)_
-  <br>Engin þeirra á kreditnótu í solur. R-000778 = Pizzan Njarðvík tvírukkun (C#548), kreditað í Payday nr. 252. Fimm aðrar CANCELLED eru endurútgefnar og PAID (R-000111/247/406/431/944). Óvíst hvort greitt var eftir annarri leið — yfirferð, ekki leiðrétting. Ógreitt stemmir annars: Payday SENT 38 = 2.79
-  <br><sub>2026-11-04 · slokkvitaeki · artifact: greining-04.11:04-sala-reikningar.inbox.json · greining-04</sub>
-- **solur.dk_invoice_id geymir Payday-id (421 raðir); dkPlus-lotuflæðið var aldrei tekið í notkun: invoice_batch_id er aldrei sett (0 raðir) og dk_draft_batch á eina lotu frá 13.06.2026. Payday er eina kröfuleiðin.**
-  <br>bokari.md:559-570 og description sala-reikningar lýsa dkPlus (reikningar-bid.html → /api/solur-mark) sem virkri leið. Memory: dkPlus-samþætting í bið þar til API-lykill fæst.
-  <br><sub>2026-11-04 · baedi · artifact: greining-04.11:04-sala-reikningar.inbox.json · greining-04</sub>
-- **Kennitöluflakk á reikningum á þrjár orsakir: röng kt föst á starfsstöð í grunni, sama R-númer sem vísar á sitthvorn viðskiptavininn í Payday og kerfinu, og prufu- eða staðgengilsgögn í raunreikningum.** _(likely)_
-  <br>[gotcha; agents: rukkari, natalie, kunnaskra, sala-reikningar] Agnar bætti við að krafa geti umbreyst á leiðinni til Payday og komið út á annarri kennitölu. Krafa kreditfærð í Payday og endurgerð á aðra kt skráist í krafa_note (R-000017/R-000528, 22.7).
-  <br><sub>2026-11-04 · slokkvitaeki · artifact: session-uppskera 2026-10-28: lota 2b47ca79 2026-08-30 · claude-code</sub>
-- **Merkt 'sent' í kerfinu sannar ekki að krafa sé í Payday; samanburð við Payday verður að gera á 'raunverulega sent sem krafa og ógreitt', ekki á öllu sem kerfið merkir ógreitt.** _(likely)_
-  <br>[gotcha; agents: rukkari, sala-reikningar, natalie] Mælt 30.08.2026: R-000111 lá sem drög í Payday á rangri kt, R-000247 og R-000402 fundust ekki í Payday þótt merkt sent, R-000704 var greitt í Payday en kerfið sýndi ógreitt. Kerfistalan inniheldur líka aldrei-send drög,…
-  <br><sub>2026-11-04 · slokkvitaeki · artifact: session-uppskera 2026-10-28: lota 2b47ca79 2026-08-30 · claude-code</sub>
-- **Mistakist merking sölu EFTIR að Payday stofnaði reikning skilar payday-push 502 gate:writeback (EKKI senda aftur), skráir í app_problems og gátt stöðvar endursendingu (409) þar til merkingin er leiðrétt handvirkt (21.09.2026).**
-  <br><sub>2026-09-21 · slokkvitaeki · claude-code · claude-code</sub>
-- **payday-push.js tekur sölu FRÁ áður en Payday er kallað (21.09.2026): skilyrt PATCH á solur.krafa_sendir_at (dk_invoice_id og invoiced_at null, frátekt laus eða eldri en 3 mín). 0 raðir = 409 gate:sending. Losuð á öllum villuleiðum og hreinsuð í markSaleInvoiced. Tvær vélar geta því ekki stofnað reikning fyrir sömu sölu. Vörður: tools/audit-payday-tvirukkun.cjs.**
-  <br><sub>2026-09-21 · slokkvitaeki · claude-code · claude-code</sub>
-- **Agnar 14.09.2026: afhending er almennt BÆÐI rafrænt og póstur (sjálfgefið, payday_delivery null/both), NEMA Eignaumsjón sem fær bara rafrænt. 74 staðir með netfang @eignaumsjon.is settir á payday_delivery='electronic' (afrit í audit_vernd); prófíllinn sýnir „📧 Póstafrit: AF". Hafni Payday XML fer póstur samt (öryggisnet).**
-  <br>Agnar skrifaði „Eignarmidlun" — það félag er hvergi í kerfinu; hann staðfesti Eignaumsjón í valglugga. Eignarekstur (eignarekstur.is) og Rekstrarumsjón eru aðrir umsjónaraðilar í umsjonar_len — ekki stilltir.
-  <br><sub>2026-09-14 · slokkvitaeki · claude-code 14.09.2026 · claude-code</sub>
-- **Yfirferð 14.09.2026 á öllum 36 ógreiddum (SENT) Payday-reikningum: 15 fengu ekkert XML, samtals 1.504.935 kr. Plaza 240, Lyngási 272 og Fjörukráin 268 tóku við XML þegar það var sent handvirkt síðar — fyrsta höfnunin var því tímabundin (timeout eða álíka hjá Payday), ekki „tekur ekki við". 8 fóru á borðið sem samþykkismál #1039–#1046 (4 hvorki XML né póstur: Suðurvangur 6, Írabakki 26, Þemasnyrting, Dynsalir 4; 4 póstur en ekkert XML: Norðnorðvestur 627.172, Árskógar 6-8 521.995, Austurberg 20, Reykjavíkurborg).**
-  <br>Aðferð: Saga-flipi hvers reiknings á app.payday.is/is/invoice/<solur.dk_invoice_id>/ (lesið eftir smell á Saga, AJAX) + „Auðkenni" í XML-hlutanum = rafrænn reikningur. Tómur XML-hluti = búinn til án XML.
-  <br><sub>2026-09-14 · slokkvitaeki · claude-code 14.09.2026 · claude-code</sub>
-- **Frá 14.09.2026 (dee4457) skráir payday-push hverja Payday-höfnun á rafrænum reikningi (XML) í app_problems, kind payday_xml_hafnad: warn við „does not accept electronic invoices", annars error. Skráð í 502-greininni ef endurtilraun án XML mistekst, og á eftir markSaleInvoiced ef hún tekst; sendingin sjálf óbreytt (póstur sem öryggisnet). Vörður tools/audit-payday-xml-skraning.cjs; stubbað harness 47/47; netvörður SAFE.**
-  <br>ATH: engin síða les app_problems (hvorugt repó) — merkið sést aðeins í sópuninni eða með SQL: select ts, severity, detail from app_problems where kind = 'payday_xml_hafnad' order by ts desc. Payday-villutextinn er í detail (kt hreinsaðar).
-  <br><sub>2026-09-14 · slokkvitaeki · claude-code 14.09.2026 · claude-code</sub>
-- **payday-push fellur hljóðlaust yfir í reikning án XML (aðeins póstur) þegar Payday skilar villu sem passar við /electronic invoice/i (payday-push.js:246–259), og Payday-villan er hvergi vistuð. Plaza R-000852 (Payday nr. 240) fékk ekkert XML 31.08.2026 kl. 19:44, á meðan 231/228/229/230 á sömu kt fengu XML kl. 02:03 — sami kóði, sömu netföng, jafnstór skýrsla (460 KB), sama sjálfvirka ferli í Saga. Fallbackið er líklegasta skýringin; villan sjálf verður ekki sótt eftir á.**
-  <br>Greining: lesa Saga-flipann á app.payday.is/is/invoice/<solur.dk_invoice_id>/ og leita að „Rafrænn reikningur (XML)“. XML fyrir 240 var sent handvirkt 14.09. kl. 10:45 („Vegna plaza“ í bókunarupplýsingum), frestur til 21.9. Lagfæring (skrá fallback í app_problems og falla aðeins yfir við „does not a
-  <br><sub>2026-09-14 · slokkvitaeki · claude-code 14.09.2026 · claude-code</sub>
-- **Reikninga-póstur fer „offline" þegar Google OAuth refresh-token fyrir sendipósthólfið (eldklar@eldklar.is / bokhald@) rennur út — af því OAuth-appið er í Google „Testing" publishing-stöðu sem lætur refresh-tokens renna út á 7 daga fresti.**
-  <br>Öll „Senda" fara um AppMail.send (254:45) → POST brunaholf /api/gmail-send → _google.js freshAccessTokenFor; 400 invalid_grant → NOT_CONNECTED → allar sendingar falla. google-auth.js:14 segir þetta sjálft. Fallbacks dauðir (Graph configured:false, Resend 403 óstaðfest lén). Fix: (1) tafarlaust /api/
-  <br><sub>2026-08-20 · slokkvitaeki · kóði · claude-code</sub>
-- **Kreditnóta af afsláttaðri sölu má ALDREI bera discount_pct á línunum — verðið er þegar skalað í nettó, svo per-line grein Payday myndi tvöfalda afsláttinn og bankakrafan verður of lág þótt prentun sýni rétta upphæð.**
-  <br>Slice-3 afturför fundin í 4-agenta bug-test yfirferð á #656, staðfest á lifandi gögnum (R-000178: Payday bókaði −8.774 í stað −10.968). Rót: 26-credit-invoice.js hélt discount_pct þegar það negerar qty OG skalar verðið í nettó (tvíkóðuð röð). Tvíþætt lagfæring 2026-08-19: (1) kreditlínur fá discount
-  <br><sub>2026-08-19 · slokkvitaeki · kóði · claude-code</sub>
-- **payday-push.js buildPayload rukkar núna afslátt PER LÍNU (discountPercentage úr linur[].discount_pct) þegar nettó-summa per línu endurgerir upphaed_an_vsk innan ±2 kr — annars fellur það til baka á einn jafnan bakreiknaðan %.**
-  <br>Áður var ALLTAF einn jafn % bakreiknaður úr upphaed_an_vsk, sem smurði "15% á fáar línur" út sem jafnt 13,3% á allar línur. ±2 kr vörðin ver tvíkóðaðar eldri raðir (t.d. R-000461) gegn tvöföldum afslætti þegar bæði er búið að baka lækkað einingaverð OG discount_pct er sett. Payday er löglegi reiknin
-  <br><sub>2026-08-19 · slokkvitaeki · kóði · claude-code</sub>
-- **Brunahólfsmegin er engin payday_invoices tafla — aðeins eldri invoices-feed án Payday-númera** _(likely)_
-  <br>Verkkaupar-mælaborðið sýndi útistandandi upphæðir fyrir reikninga sem Payday taldi greidda (25.7).
-  <br><sub>2026-08-07 · brunaholf · sql · chat</sub>
-- **Payday er API-tengt Slökkvitæki (payday_invoices_slokk); reference-reiturinn geymir innra sölunúmer R-xxx**
-  <br>Pull-hlið aðeins, push var sleppt.
-  <br><sub>2026-08-07 · slokkvitaeki · kodi · chat</sub>
 
 ### sweep
 
@@ -4610,13 +4612,13 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
 
 ### heimatolva
 
+- **Hægagangur á heimatölvunni er oftast minnisskortur af opnum Claude-lotum: hver lota heldur 0,2–1,8 GB með hjálparforritum sínum. Að geyma (archive) lotu losar minnið, að stöðva hana gerir það ekki.**
+  <br>Mælt 28.12.2026 kl. 13:07: 15 lotur héldu 10,8 GB af 28,5 GB úthlutuðum, vélin hefur 15,7 GB. MCP-hjálparforritin ein eru allt að um 760 MB á lotu. Tekur við af C#5355. Ekki geyma eða stöðva lotur óumbeðið: Agnar notar þær úr símanum.
+  <br><sub>2026-12-28 · kerfi · kóði · claude-code</sub>
 - **Downloads á heimatölvunni var flokkað 28.12.2026: eldri slóðir undir Downloads eru dauðar og skjölin eru í Desktop\Slökkvitæki-Brunahólf, Desktop\3D skrár og Desktop\Myndir.**
   <br>Hver færsla er í Documents\Tiltekt 2026-12-28\faerslulisti.csv. Bakfærsluskriftan þar hefur aldrei verið keyrð.
   <br><sub>2026-12-28 · kerfi · kóði · claude-code</sub>
 - **Ekki færa úr Downloads á heimatölvunni: AjourRegistrationData*.csv og Tímaver*.xlsx (luna-bridge les nýjustu skrána þar) og möppuna slokkvitaeki-source (vinnumappa lota).**
-  <br><sub>2026-12-28 · kerfi · kóði · claude-code</sub>
-- **Hægagangur á heimatölvunni er oftast minnisskortur af opnum Claude-lotum: hver lota ber allt að um 760 MB af MCP-hjálparforritum. Að geyma (archive) lotu losar minnið, að stöðva hana gerir það ekki.**
-  <br>Mælt 28.12.2026: 15,7 GB vinnsluminni, um 29 GB úthlutað. Ekki geyma eða stöðva lotur óumbeðið: Agnar notar þær úr símanum.
   <br><sub>2026-12-28 · kerfi · kóði · claude-code</sub>
 - **Heimatölvan DESKTOP-M5FO3I6 (ASRock H110M-ITX/ac, i5-7500) tekur aðeins DDR4 borðtölvuminni (DIMM) og mest 32 GB; báðar raufar eru fullar með 2×8 GB.**
   <br>Stækkun þýðir því að skipta út kubbi, ekki bæta við. Fartölvuminni (SO-DIMM), DDR3 og DDR5 passa ekki. Mælt á vélinni 28.12.2026.
@@ -5324,8 +5326,8 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
 
 ### skills
 
-- **Hönnunar-skillið taste-skill (12 stk) er í kjarna síðan 29.08.2026 (c7a6262) og ui-ux-pro-max er uppsett á heimatölvunni; impeccable er hvergi uppsett.**
-  <br>Mælt 28.12.2026. Á heimatölvunni vantar líka /improve, /cli-anything, /graphify og mods-in (/lotur, /samthykkja, /verkefni, /verk, /verkplan): mappan OneDrive\ClaudeMods er ekki þar. /rannsoknarhamur og /samthykki-a-bord eru í engu repói.
+- **Almennu skillin /rannsoknarhamur og /samthykki-a-bord eiga frumrit í brunaholf/claude-global/skills og voru sett á heimatölvuna 28.12.2026. taste-skill (12 stk) er í kjarna, ui-ux-pro-max á heimatölvunni og impeccable hvergi.**
+  <br>Tekur við af C#5360, sem sagði ranglega að skillin tvö væru í engu repói (aðeins var leitað í .claude/skills). Enn vantar á heimatölvuna: /improve, /cli-anything, /graphify og mods-in; mappan OneDrive\ClaudeMods er ekki þar. Ekki keyra tools/global-samstilling.cjs þar án --athuga: það skrifar líka y
   <br><sub>2026-12-28 · kerfi · kóði · claude-code</sub>
 
 ### n8n
