@@ -52,7 +52,8 @@ function ekkiKunni(e, ekkiSet) {
   if (STARFSMANNAMAL.test(efni)) return 'starfsmannamál';
   if (SJALFVIRKT.test(nf) || SJALFV_EFNI.test(efni)) return 'sjálfvirkt';
   if (BIRGIR_EFNI.test(efni)) return 'reikningur eða tilkynning til okkar';
-  const texti = efni + ' ' + String((e && (e.body_preview || e.snippet)) || '').slice(0, 600);
+  // Aðeins NÝI textinn: tilvitnaður þráður („… reacted to your message“) má ekki fela ítrekun kúnna (28.12.2026).
+  const texti = efni + ' ' + nyrTexti((e && (e.body_preview || e.snippet)) || '').slice(0, 600);
   if (FRETTABREF.test(texti)) return 'fréttabréf eða auglýsing';
   if (SOLUMENNSKA.test(texti)) return 'sölumennska';
   return null;

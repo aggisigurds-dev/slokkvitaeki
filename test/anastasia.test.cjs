@@ -153,3 +153,12 @@ test('skýrsla með reikningi: par ræður; annars aðeins EIN skýrsla á sama 
   assert.strictEqual(A.veljaSkyrslu({ skyrslur: [sk(1, 649, 2026, { storage_path: null, drive_file_id: null })], fid: 649, ar: 2026 }), null, 'engin skrá');
   assert.strictEqual(A.veljaSkyrslu({ skyrslur: [sk(1, 649, 2026)], fid: null, ar: 2026 }), null, 'reikningur án staðar: aðeins par');
 });
+
+test('tilvitnaður póstur felur ekki ítrekun kúnna (reacted to your message í tilvitnun)', () => {
+  const itrekun = p({ sender_email: 'kunni@example.is', subject: 'Re: Slökkvitæki',
+    body_preview: 'Ég ætlaði bara að fylgja þessu eftir. Hvenær getið þið komið?\n\nKv. K\n\nOn Mon, 30 Nov 2026 at 14:49, Okkar <a@example.is> wrote:\n\n> Okkar reacted to your message:\n> Takk kærlega!' });
+  assert.equal(A.ekkiKunni(itrekun), null);
+  // Viðbragðspósturinn sjálfur og fréttabréf með afskráningu í eigin texta eru áfram utan.
+  assert.equal(A.ekkiKunni(p({ sender_email: 'kunni@example.is', subject: 'Re: Slökkvitæki', body_preview: 'K reacted to your message:' })), 'fréttabréf eða auglýsing');
+  assert.equal(A.ekkiKunni(p({ sender_email: 'bud@example.is', subject: 'Nýtt í desember', body_preview: 'Skoðaðu vörurnar. Unsubscribe' })), 'fréttabréf eða auglýsing');
+});
