@@ -376,3 +376,6 @@ Tillaga á hvert fyrirtæki er ein af: **TAKA ÚT** (þrjú óháð nei) · **HA
 - Endurtakanleg talning: `v_thjonusta_stada where i_thjonustu`, flokkað á `kerfi` eftir `skyrsla_ar` og `reikningur_ar` = árið. Kerfin heita `slokkvitaeki` og `brunavidvorunarkerfi`.
 - „Ógreiddur“ Stólpa-reikningur: athuga `bok_bankafaerslur` fyrst. [C#5303]
 - **28.12.2026** — `audit-payday-samraeming` T2 („merkt send en fór aldrei“) er falskt á kröfu sem var send eftir síðustu uppfærslu Payday-spegilsins. Berðu `krafa_sent_at` við `max(updated_at)` í `payday_invoices_slokk` áður en frávik er nefnt við Agnar (28.12.2026: tvær réttar kröfur voru sagðar frávik).
+- **28.12.2026** — „Heilleiki kúnnaskrár“ (`v_heilleiki_kunnaskra_radir`): skýrsla, reikningur, par og tækjafjöldi telja aðeins slökkvitæki. Staður með aðeins brunakerfi sýnist tómur þótt hann sé skoðaður og rukkaður. [C#5282]
+- **28.12.2026** — 161 staður ber línuna „Sannreynt 28.12.2026 (heilleiki): …“ í `fyrirtaeki.review_note`. Lestu hana áður en þú mælir, bókar eða leggur til að rukka. [C#5283]
+- **28.12.2026** — „Ósk Agnars fannst ekki“ er ekki sönnun um að lota hafi gert eitthvað óumbeðið. Lestu samtalið sjálft (`~/.claude/projects/<mappa>/<lota>.jsonl`, streymt línu fyrir línu) áður en þú segir það. [C#5284]
