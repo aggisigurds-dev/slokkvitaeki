@@ -151,6 +151,23 @@ test('linurAnOafhentra: CO₂-kútur (× N samtals) sem fer ekki út tekur ALLA 
   assert.deepEqual(m(P._thj.linurAnOafhentra(ein, [taeki(1, 'CO₂ 100 gr. × 22 (samtals)', 'CO₂', '100 gr', false)], []).map((l) => l.qty)), [0, 1]);
 });
 
+// Netvörður 28.12.2026: kútur má ALDREI taka línu kúts sem fer út (þá færi sá út órukkaður).
+test('linurAnOafhentra: CO₂-kútur tekur aldrei línu annars kúts; tvírætt fer í eldri regluna', () => {
+  const { P } = hlada(hermdurSB().SB);
+  const K = (id, n, ut) => taeki(id, 'CO₂ 100 gr. × ' + n + ' (samtals)', 'CO₂', '100 gr', ut);
+  const f = (linur, us) => m(P._thj.linurAnOafhentra(linur, us, []).map((l) => l.qty));
+  // A: lína 27 var fjarlægð af reikningnum; kútur 27 fer ekki út, kútur 30 fer út og er rukkaður að fullu.
+  assert.deepEqual(f([lina('CO₂ 100 gr.', 30, 150, 8)], [K(1, 27, false), K(2, 30)]), [30]);
+  // G: sama, báðir eftir, óskyld lína stendur.
+  assert.deepEqual(f([lina('CO₂ 100 gr.', 30, 150, 8), lina('Duft 6 kg. ABC hleðsla', 1, 8000, 1)], [K(1, 27, false), K(2, 30, false)]), [0, 1]);
+  // B: tveir kútar segja 22 en aðeins ein lína ber 22: tvírætt, eldri reglan (ein eining af magnmestu línunni).
+  assert.deepEqual(f([lina('CO₂ 100 gr.', 25, 150, 8), lina('CO₂ 100 gr.', 22, 150, 8)], [K(1, 22, false), K(2, 22)]), [24, 22]);
+  // D: tvær línur með sama heiti og magn: seinni kúturinn á seinni línuna.
+  assert.deepEqual(f([lina('CO₂ 100 gr.', 30, 150, 8), lina('CO₂ 100 gr.', 30, 120, 8)], [K(1, 30), K(2, 30, false)]), [30, 0]);
+  // C: lína með línuafslætti ber viðskeyti í heitinu en er samt lína kútsins.
+  assert.deepEqual(f([lina('CO₂ 100 gr. · −10% afsl.', 30, 135, 8)], [K(1, 30, false)]), [0]);
+});
+
 test('linurAnOafhentra: finnist línan ekki gildir gamla reglan (magnmesta línan fyrst)', () => {
   const { P } = hlada(hermdurSB().SB);
   const linur = [lina('Þjónusta A', 1, 1000), lina('Þjónusta B', 4, 1000)];

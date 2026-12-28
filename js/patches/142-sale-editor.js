@@ -66,6 +66,7 @@
   // án þess að nokkur sæi það (mælt á R-001685: 22 → 25 stk, 10.037 kr í stað 9.914). Ritillinn sýnir nú prósentuna
   // og býður að halda henni þegar línurnar breytast. Hann breytir engu sjálfur.
   let _afslPct = 0;       // prósentan sem afslátturinn svaraði til síðast þegar hann var settur
+  let _linurFjoldiBreytt = false; // lína bætt við eða fjarlægð í þessari opnun: þá er pörun línu ↔ kúts ekki lengur örugg
   let _afslGrunnur = 0;   // brúttó (m. vsk) sem sú prósenta var reiknuð af
   function pctUr(kr, gross) {
     if (!(kr > 0) || !(gross > 0)) return 0;
@@ -324,7 +325,7 @@
     // and legacy ex-VAT afslattur semantics, and lands on 0 for rows that are
     // already inconsistent (so saving them heals them instead of perpetuating
     // the mismatch).
-    _afslKr = 0; _afslPct = 0; _afslGrunnur = 0;
+    _afslKr = 0; _afslPct = 0; _afslGrunnur = 0; _linurFjoldiBreytt = false;
     if ((+_sale.afslattur || 0) > 0) {
       let t0 = 0;
       _sale.linur.forEach(l => {
@@ -775,24 +776,29 @@
       .sort((a, b) => ((rod.get(a.job_id) || 0) - (rod.get(b.job_id) || 0)) || (a.id - b.id));
     const eftirHeiti = new Map();
     lidir.forEach(l => { const m = RX.exec(l.service); if (!eftirHeiti.has(m[1])) eftirHeiti.set(m[1], []); eftirHeiti.get(m[1]).push({ id: l.id, job: l.job_id, q: +m[2] }); });
+    // Netvörður 28.12.2026: pörun eftir röð endurmerkti rangan kút þegar lína var fjarlægð og annarri bætt við í sömu
+    // opnun. Nú: ekkert er samstillt hafi línufjöldinn breyst; kútar sem bera þegar magn línu parast fyrst, og aðeins
+    // sé nákvæmlega EINN kútur og EIN lína eftir er sá kútur uppfærður.
+    if (_linurFjoldiBreytt) return;
     for (const [heiti, hopur] of eftirHeiti) {
       const linur = (_sale.linur || []).filter(x => x && String(x.desc || '') === heiti);
       if (linur.length !== hopur.length) continue;
-      for (let i = 0; i < hopur.length; i++) {
-        const q = parseInt(linur[i].qty, 10) || 1;
-        if (q === hopur[i].q) continue;
-        const u = await SB.from('verklidur').update({ service: heiti + ' × ' + q + ' (samtals)' }).eq('id', hopur[i].id);
-        if (u.error) throw u.error;
-        // Verð verksins (það sem Afgreiðsla sýnir) fylgir magninu: mismunurinn er lagður við, svo byrjunargjald sem
-        // var brotið inn í verkið við móttöku helst.
-        const v = (verk || []).find(x => x.id === hopur[i].job);
-        const vsk = linur[i].vsk_pct == null ? 24 : +linur[i].vsk_pct;
-        const munur = Math.round((q - hopur[i].q) * (+linur[i].unit_price_ex_vat || 0) * (1 + vsk / 100));
-        if (v && munur) {
-          const uv = await SB.from('verkbeidnir').update({ verd: (+v.verd || 0) + munur }).eq('id', v.id);
-          if (uv.error) throw uv.error;
-          v.verd = (+v.verd || 0) + munur;
-        }
+      const lEftir = linur.slice(), kEftir = [];
+      hopur.forEach(k => { const j = lEftir.findIndex(x => (parseInt(x.qty, 10) || 1) === k.q); if (j >= 0) lEftir.splice(j, 1); else kEftir.push(k); });
+      if (kEftir.length !== 1 || lEftir.length !== 1) continue;
+      const k = kEftir[0], lina = lEftir[0];
+      const q = parseInt(lina.qty, 10) || 1;
+      const u = await SB.from('verklidur').update({ service: heiti + ' × ' + q + ' (samtals)' }).eq('id', k.id);
+      if (u.error) throw u.error;
+      // Verð verksins (það sem Afgreiðsla sýnir) fylgir magninu: mismunurinn er lagður við, svo byrjunargjald sem
+      // var brotið inn í verkið við móttöku helst.
+      const v = (verk || []).find(x => x.id === k.job);
+      const vsk = lina.vsk_pct == null ? 24 : +lina.vsk_pct;
+      const munur = Math.round((q - k.q) * (+lina.unit_price_ex_vat || 0) * (1 + vsk / 100));
+      if (v && munur) {
+        const uv = await SB.from('verkbeidnir').update({ verd: (+v.verd || 0) + munur }).eq('id', v.id);
+        if (uv.error) throw uv.error;
+        v.verd = (+v.verd || 0) + munur;
       }
     }
   }
@@ -824,7 +830,7 @@
           '). Eyddu því þar ef það á ekki að vera.';
         const ok = (window.Confirm && Confirm.show) ? await Confirm.show(msg) : window.confirm(msg);
         if (!ok) return;
-        _sale.linur.splice(i, 1);
+        _sale.linur.splice(i, 1); _linurFjoldiBreytt = true;
         renderLines();
       });
     });
@@ -858,6 +864,7 @@
     if (window.VorurPicker && typeof window.VorurPicker.open === 'function') {
       window.VorurPicker.open(p => {
         if (!p) return;
+        _linurFjoldiBreytt = true;
         _sale.linur.push({
           desc: p.nafn || 'Ný vara',
           qty: 1,
@@ -884,6 +891,7 @@
       return;
     }
     // Fallback: plain blank line
+    _linurFjoldiBreytt = true;
     _sale.linur.push({ desc: '', qty: 1, unit_price_ex_vat: 0, vsk_pct: 24, discount_pct: 0, type: 'product' });
     renderLines();
   }

@@ -1785,7 +1785,7 @@
             var _bgKr = (_bgHer >= _bgEftir) ? _bgKrEftir : _bgEining * _bgHer;
             _bgEftir -= _bgHer; _bgKrEftir -= _bgKr;
             _verd += _bgKr;
-            notesParts.push('🚚 Byrjunargjald: ' + _bgKr.toLocaleString('is-IS') + ' kr (innifalið)');
+            if (_bgKr > 0) notesParts.push('🚚 Byrjunargjald: ' + _bgKr.toLocaleString('is-IS') + ' kr (innifalið)');
             _bgConsumed = true;
           }
           var insertResult = await DB.sb.from('verkbeidnir').insert({

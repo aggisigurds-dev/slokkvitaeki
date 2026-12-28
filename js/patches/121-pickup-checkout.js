@@ -196,19 +196,38 @@
   function linurAnOafhentra(linur, unitState, extras) {
     const w = (linur || []).map(l => ({ ...l, qty: +l.qty || 0 }));
     const us = unitState || [], t = TS();
+    // 28.12.2026: grammalína („CO₂ 100 gr. × 30 (samtals)") er EINN kútur og magnið er þyngdin í hann. Kútur sem fer
+    // ekki út dró áður aðeins EINA einingu (186 kr) af línunni (mælt: reikningur lækkaði um 145 kr í stað 4.352).
+    // Hann tekur nú ALLA línuna sína. Pörunin nær yfir ALLA kúta með heitið, líka þá sem fara út, svo kútur geti
+    // aldrei tekið línu annars kúts (netvörður 28.12): fyrst sama magn, svo einn kútur á móti einni línu. Kútur sem
+    // á enga línu eftir (línan var fjarlægð af reikningnum) dregur ekkert frá. Tvírætt → eldri reglan hér að neðan.
+    const GRX = /^(.*) × (\d+) \(samtals\)$/;
+    const grunnheiti = d => String(d || '').replace(/ · −[\d.,]+% afsl\.$/, '');
+    const gramm = new Map();   // tæki → línuvísir (−1 = á enga línu)
+    const gHopar = new Map();
+    us.forEach(s => {
+      if (iVidbot(s, extras)) return;
+      const m = GRX.exec(String((s.unit && s.unit.service) || ''));
+      if (m) { if (!gHopar.has(m[1])) gHopar.set(m[1], []); gHopar.get(m[1]).push({ s, q: +m[2] }); }
+    });
+    gHopar.forEach((kutar, heiti) => {
+      const laus = w.map((l, k) => k).filter(k => w[k].qty > 0 && grunnheiti(w[k].desc) === heiti);
+      const eftir = [];
+      const magn = [...new Set(kutar.map(k => k.q))];
+      magn.forEach(n => {
+        const kn = kutar.filter(k => k.q === n), ln = laus.filter(k => w[k].qty === n);
+        if (kn.length > ln.length && ln.length) return;            // fleiri kútar en línur með þetta magn: tvírætt
+        kn.forEach((k, j) => { if (j < ln.length) { gramm.set(k.s, ln[j]); laus.splice(laus.indexOf(ln[j]), 1); } else eftir.push(k); });
+      });
+      const oparadir = kutar.filter(k => !gramm.has(k.s));
+      if (oparadir.length !== eftir.length) return;                 // einhver var tvíræður: hinir fara líka í eldri regluna
+      if (!laus.length) eftir.forEach(k => gramm.set(k.s, -1));
+      else if (eftir.length === 1 && laus.length === 1) gramm.set(eftir[0].s, laus[0]);
+    });
     let toRemove = 0;
     us.forEach(s => {
       if (s.checked || iVidbot(s, extras)) return;
-      // 28.12.2026: grammalína („CO₂ 100 gr. × 30 (samtals)") er EINN kútur og magnið er þyngdin í hann. Kútur sem fer
-      // ekki út dró áður aðeins EINA einingu (186 kr) af línunni, svo 29 × 100 gr voru rukkuð fyrir kút sem beið
-      // (mælt R-001686: reikningurinn lækkaði um 145 kr í stað 4.352). Hann tekur nú ALLA línuna sína: fyrst þá sem
-      // ber sama magn, annars einu línuna með sama heiti. Sé það tvírætt gildir eldri reglan hér að neðan.
-      const gm = /^(.*) × (\d+) \(samtals\)$/.exec(String((s.unit && s.unit.service) || ''));
-      if (gm) {
-        let gi = w.findIndex(l => l.qty > 0 && String(l.desc || '') === gm[1] && l.qty === +gm[2]);
-        if (gi < 0) { const sama = w.map((l, k) => k).filter(k => w[k].qty > 0 && String(w[k].desc || '') === gm[1]); if (sama.length === 1) gi = sama[0]; }
-        if (gi >= 0) { w[gi].qty = 0; return; }
-      }
+      if (gramm.has(s)) { const gi = gramm.get(s); if (gi >= 0) w[gi].qty = 0; return; }
       const i = t ? t.finnaLinu(w, nafnTaekis(s), lysTaekis(s)) : -1;
       if (i >= 0) w[i].qty -= 1; else toRemove++;
     });
