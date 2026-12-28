@@ -59,13 +59,29 @@ skrefið** og það fer efst í svarið. Athugaðu líka hvort önnur greining e
 - **EI 60 á teikningu segir ekki úr hverju veggurinn er.** Opnaðu hann fyrst á einum stað. Engin heimild fannst sem segir „EI 60 og eitt lag
   í viðbót er EI 90". Leiðirnar eru tvær: fleiri lög báðum megin eftir vottuðu kerfi (þá þarf að komast að hinum megin), eða sjálfstæður
   veggur þétt við, sem er settur upp frá annarri hliðinni og flokkaður fyrir eldi frá báðum (skaftveggur).
-- **Hæðin ræður kerfinu.** Vottun fellur úr gildi utan við skilyrði sín (leiðbeiningar HMS við 9.6.11). Dæmin í 153.BR1 gilda að 3,0 m.
+- **EI 60 þýðir ekki tvöföld grind.** Tvær venjulegar 13 mm plötur hvorum megin á **einfaldri** grind eru EI 60 hjá Norgips og Gyproc, með eða
+  án ullar. Þrjár venjulegar á einfaldri grind eru hvergi skjalfestar sem EI 90; eldvarnarplata í ytra laginu með steinull í grindinni er það.
+  Taflan með gerðum og heimildum er hjá Johnny: `kjarni/.claude/skills/apex-constructions/SKILL.md`.
+- **Þykktin segir hvor grindin er.** 12 til 15 cm er einföld, 19 cm eða meira líklega tvöföld. Hún fæst í hurðarkarmi á mínútu, án þess að opna
+  neitt, og stundum er hún málsett á eldra blaði.
+- **F30, F60 og F90 eru þýskir flokkar, EI er norrænn.** Berðu þá aldrei saman í svari. Það var gert einu sinni og Agnar dró af því að veggirnir
+  hlytu að vera á tvöfaldri grind.
+- **Hæðin ræður kerfinu.** Vottun fellur úr gildi utan við skilyrði sín (leiðbeiningar HMS við 9.6.11). Dæmin í 153.BR1 gilda að 3,0 m og norrænu
+  handbækurnar að 5 til 6 m. Mesta hæð grindar í töflu er styrkur hennar, ekki brunaprófuð hæð: það eru tveir dálkar.
   Spurðu alltaf um flokkunarskýrslu (EN 13501-2) fyrir raunhæðina. Í bæklingi og í yfirlýsingu um nothæfi (DoP) getur staðið sitt hvor flokkurinn.
 - **Við þak úr stálsamlokueiningum án brunamótstöðu:** klæða neðan á þakið 60 cm hvoru megin við EI 60-vegg og **120 cm við EI 90**
   (mynd 5 í leiðbeiningum HMS við 9.6.11). Teldu metrana og margfaldaðu með 2,4. Brunahönnuður þarf að rökstyðja PIR-þak sérstaklega.
 - **Hurðir:** sami flokkur og veggurinn, en einu þrepi lægra má rökstyðja í brunahönnun þegar hinum megin er gangur eða rými með lágu brunaálagi.
   Lestu fyrst hvað samþykkta brunahönnun hússins leyfir þegar.
 - Teldu líka upp gólf yfir rýminu, límtré í og yfir veggnum, lagnagöt og op í útvegg næst veggnum (9.6.26).
+
+**Skýrsla veggur fyrir vegg** (Agnar 26.12.2026: „ýtarlega skýrslu um hvernig hver veggur … er byggt núna, og hvað þarf að gera"):
+1. Skiptu mörkum hólfsins í vegghluta þar sem eitthvað breytist: ás, hæð, flokkur, aldur eða hvað er hinum megin. Númeraðu þá á korti.
+2. **Lestu ÖLL sett hússins, ekki bara það nýjasta**, og skráðu fyrir hvern vegg hvaða ár hann sést fyrst og hvaða merkingu hann ber þá. Merking sem
+   birtist fyrst á nýlegu blaði þar sem áður stóð skilrúm er grunsamleg: hún segir hvað átti að vera, ekki hvað var byggt.
+3. Á hvern vegg fara fjórar línur: núna, hinum megin, hvað þarf, hvað á að skoða. Segðu hvað er málsett, hvað er mælt á teikningu og hvað er óséð.
+4. Raðaðu eftir óvissu og nefndu hvaða vegg á að opna **fyrst**. Reiknaðu bæði líklega tölu og versta tilfelli.
+5. Verð og mál fara í læsta kerfið hjá Johnny og skjalið til Agnars, aldrei í repóið.
 
 ### 7. Stærð hólfsins
 Meginbrunahólf án úðakerfis: mest 2.000 m² undir 800 MJ/m² og 1.000 m² yfir (9.6.12). Pallar teljast með í samanlögðu flatarmáli.

@@ -54,6 +54,14 @@
 4. Skráðar stærðir eignar: hms.is/fasteignaskra (einingar, merkingar,
    brunabótamat) og geo.fasteignaskra.is (lóð).
 
+**Safnið raðar á LÓÐ, ekki hús.** Leit að einu númeri skilar líka blöðum nágrannahúsa á sömu lóð, og þannig komust blöð af röngu húsi inn á
+staði (yfirferð á 257 stöðum 26.12.2026). Áður en blað er sett inn:
+- **Lestu nafnreitinn á blaðinu sjálfu:** gata, húsnúmer og hæð. Hann ræður. Reiturinn „gata" í safninu er oftast réttur en stundum aðeins heiti lóðar.
+- **Berðu saman alla slóðina.** Skráarheiti endurtaka sig milli mappa, svo sama nafn er ekki sama blað.
+- **Hús á horni** getur átt blöð undir hinni götunni. Það er ekki rangt hús fyrr en það er staðfest.
+- **Berðu hæðina saman líka:** kjallari, jarðhæð og 1. hæð hliðrast oft um eina.
+- **Þegar mörg blöð eru lesin í einu:** litlir skammtar og nokkur viljandi röng blöð með, svo sjáist hvort lesturinn grípur þau.
+
 ## Teikningar utan Reykjavíkur — og hraðleiðin fyrir öll sveitarfélög
 
 Ein uppfletting dugar fyrir Reykjavík, Hafnarfjörð, Kópavog og Garðabæ (mælt 04.10.2026) — og síðan 19.10.2026 líka
