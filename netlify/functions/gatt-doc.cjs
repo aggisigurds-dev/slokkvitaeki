@@ -42,6 +42,8 @@ exports.handler = async (event) => {
   if (!docId) return P.json(400, { error: 'doc vantar' });
 
   try {
+    if(!await require('./_gatt-samstilling.cjs').validUser(P,session))
+      return P.json(401,{error:'Aðgangur hefur breyst. Skráðu þig inn aftur.'});
     const r = await P.sbGet(`customer_documents?id=eq.${docId}&select=id,customer_base_id,fyrirtaeki_id,storage_path,drive_file_id,doc_type&limit=1`);
     const rows = r.ok ? await r.json() : [];
     const doc = rows[0];
@@ -58,6 +60,8 @@ exports.handler = async (event) => {
       owns = !!(frows[0] && hopur.ids.includes(Number(frows[0].customer_base_id)));
     }
     if (!owns) return P.json(403, { error: 'Óheimill aðgangur' });
+    if(session?.hlutverk==='leigutaki' && ['samningur','reikningur'].includes(doc.doc_type))
+      return P.json(403,{error:'Enginn aðgangur að skjali.'});
     // Þjónustusamningar (verð, undirskriftir) eru aðeins fyrir innskráða: opin gátt fær þá ekki heldur eftir númeri.
     if (!session && doc.doc_type === 'samningur') return P.json(401, { error: 'Innskráningar er þörf til að opna samninga' });
     // 27.11.2026: skjal eða eign sem starfsfólk hefur falið í gátt félagsins (stillingar.falin_skjol / faldar_eignir) er

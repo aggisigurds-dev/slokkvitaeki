@@ -304,12 +304,12 @@
           eldvarnabok: Array.isArray(b.eldvarnabok) ? b.eldvarnabok : null };
       }),
       reports: (d.reports || []).map(function (r) {
-        return { docId: r.docId, dags: r.dags || r.ar, bygging: r.bygging, heimilisfang: r.heimilisfang || '', tegund: TYPE_LABEL[r.tegund] || r.tegund, magn: r.magn, eining: r.eining || (r.tegund === 'brunakerfi' ? 'einingar' : 'tæki'), ar: r.ar, skodun: r.skodun || null, texti: r.texti || null, vidbot: r.vidbot || null };
+        return { fid:r.fid, kind:r.tegund, docId: r.docId, dags: r.dags || r.ar, bygging: r.bygging, heimilisfang: r.heimilisfang || '', tegund: TYPE_LABEL[r.tegund] || r.tegund, magn: r.magn, eining: r.eining || (r.tegund === 'brunakerfi' ? 'einingar' : 'tæki'), ar: r.ar, skodun: r.skodun || null, texti: r.texti || null, vidbot: r.vidbot || null };
       }),
       invoices: (d.invoices || []).map(function (i) {
         // 17.11.2026: hlutakreditaður reikningur gildir og stendur — kreditið nefnt í lýsingunni (þjónninn: kreditad_ad_hluta).
         var kh = i.kreditad_ad_hluta, khTxt = kh ? 'Kreditað að hluta: ' + isTala(Math.round(Number(kh.upphaed) || 0)) + ' kr' + (kh.notur && kh.notur.length ? ' (' + kh.notur.join(', ') + ')' : '') : '';
-        return { docId: i.docId, nr: i.nr, dags: i.dags || i.ar, bygging: i.bygging, lysing: [i.lysing || '', khTxt].filter(Boolean).join(' · '), upphaed: i.upphaed, tegund: INV_TEG[i.tegund] || i.tegund || '', stada: i.stada || null, fid: i.fid != null ? Number(i.fid) : null };
+        return { kind:i.tegund, docId: i.docId, nr: i.nr, dags: i.dags || i.ar, bygging: i.bygging, lysing: [i.lysing || '', khTxt].filter(Boolean).join(' · '), upphaed: i.upphaed, tegund: INV_TEG[i.tegund] || i.tegund || '', stada: i.stada || null, fid: i.fid != null ? Number(i.fid) : null };
       }),
       // 17.11.2026 (3ea52600): þjónustusamningar — sýndir í Skjöl-sýninni og á eignasíðunni eins og skýrslur.
       samningar: (d.samningar || []).map(function (s) { return { docId: s.docId, dags: s.dags || s.ar, bygging: s.bygging || '', heimilisfang: s.heimilisfang || '' }; }),
@@ -556,7 +556,12 @@
     $('#v-yfirlit h2.page').textContent=data.account.name || 'Yfirlit';
     try { renderProfill(data); } catch (e) { var pf = $('#yf-profill'); if (pf) pf.hidden = true; }
     renderYfirlit(data.buildings);
-    GattCalendar.mount(data,GattPlan,svgIc,imgW,gataTxt);
+    const calendarOn=synOf().dagatal!==false;
+    document.querySelector('nav .tab[data-view=dagatal]').classList.toggle('hidden',!calendarOn);
+    $('#v-yfirlit').classList.toggle('dt-off',!calendarOn);
+    const score=$('#gs-totals .dt-score');if(score)score.disabled=!calendarOn;
+    if(calendarOn)GattCalendar.mount(data,GattPlan,svgIc,imgW,gataTxt);
+    else $('#dt-root').replaceChildren();
     // 26.10.2026: djúptenging ?eign=<fyrirtaeki.id> úr fyrirtækjasíðu appsins (486) — opnar eignasíðuna beint
     try {
       var eignQ = parseInt(new URLSearchParams(location.search).get('eign'), 10);
@@ -601,10 +606,15 @@
     return '<tr' + (l.adal ? '' : ' class="kj-auka"') + '><td><span class="bname" style="font-size:16px">' + esc(l.heiti) + '</span></td>' +
       '<td class="r num dim">' + esc(fmtKr(l.fullt_med)) + '</td><td class="r num">' + esc(fmtKr(l.fullt_an)) + '</td>' +
       '<td class="r">' + pct + '</td>' +
-      '<td class="r num verd">' + esc(fmtKr(l.verd_an)) + '</td>' +
+      '<td class="r num verd">' + esc(fmtKr(l.verd_an)) + (l.fullt_an>l.verd_an?'<small class="gs-save">Sparnaður '+esc(fmtKr(l.fullt_an-l.verd_an))+'</small>':'')+'</td>' +
       '<td class="r">' + (panta ? '<button type="button" class="pdf" data-kj-panta="' + l.vara_id + '" title="Bæta í pöntun — smelltu aftur til að taka úr">Panta</button>' : '') + '</td></tr>';
   }
   function kjLead(s) {
+    if(s.fraHop){
+      $('#kj-lead-thj').textContent='Verð miðast við afsláttarhóp félagsins. Sjáið verð fyrir hverja stærð og tegund hér að neðan.';
+      $('#kj-lead-taeki').textContent='Veldu tæki til að sjá kostnað og sparnað miðað við verðskrá.';
+      return;
+    }
     var L = s.lidir, nafn = ((state.data.account && state.data.account.name) || 'Félagið').replace(/\s+(ehf\.?|hf\.?|slf\.?)$/i, '');
     // 26.10.2026: samningur sem gefur FLATAN afslátt (Steypustöðin, 25% af öllum einingarverðum)
     // merkir línurnar `afslattur`, ekki `samningsverd`. Leitin að `samningsverd` einu fann þá ekkert
@@ -659,7 +669,8 @@
         '<button type="button" class="x" data-kj-fjar="' + i + '" aria-label="Taka úr pöntun">×</button></div>';
     }).join('');
     var an = 0, medv = 0; karfa.forEach(function (k) { an += k.verd_an * k.magn; medv += k.verd_med * k.magn; });
-    $('#kj-samtals').textContent = 'Samtals ' + fmtKr(an) + ' án vsk · ' + fmtKr(medv) + ' m/vsk';
+    const saved=karfa.reduce((v,k)=>v+Math.max(0,(kjLidur(k.vara_id)?.fullt_an||0)-k.verd_an)*k.magn,0);
+    $('#kj-samtals').textContent = 'Samtals ' + fmtKr(an) + ' án vsk · ' + fmtKr(medv) + ' m/vsk'+(saved?' · Sparnaður '+fmtKr(saved)+' án vsk':'');
   }
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('[data-kj-panta],[data-kj-fjar],#kj-senda,#kj-meira'); if (!a) return;
@@ -1158,12 +1169,27 @@
     var box = $('#er-view-list'); if (!box || !state.data) { erBadge(); return; }
     erBadge();
     var all = (state.data.erindi || []), history = state.data.postSaga || [];
+    const comm=$('#gs-comm');
+    if(comm && synOf().erindi){
+      const msgs=state.data.account.notandi?.hlutverk==='leigutaki'?[]:state.data.messages||[];
+      const options=[['opid','Opin erindi',erOpin()],['verk','Verkbeiðnir',all.filter(e=>e.tegund==='verkbeidni').length],
+        ['postur','Eldri póstur',history.length],['spjall','Skilaboð',msgs.length]];
+      const allowed=options.filter(([key])=>key==='spjall'?state.data.account.notandi?.hlutverk!=='leigutaki':key==='postur'?history.length:key==='verk'?synOf().verkbeidni:true);
+      comm.innerHTML=allowed.map(([key,title,n])=>'<button type="button" data-talk="'+key+'" aria-pressed="'+(erFilt.s===key)+'"><b>'+n+'</b>'+title+'</button>').join('');
+      comm.onclick=e=>{
+        const key=e.target.closest('[data-talk]')?.dataset.talk;
+        if(!key)return;
+        if(key==='spjall'){document.querySelector('nav .tab[data-view=skilabod]:not(.hidden)')?.click();return;}
+        erFilt={s:erFilt.s===key?'':key,t:'',e:'',h:false};renderErindiView();
+      };
+    }
     var chips = $('#er-chips');
     var cnt = { '': all.length, opid: 0, svarad: 0, lokid: 0 };
     all.forEach(function (e) { if (e.stada !== 'lokid') cnt.opid++; if (e.stada === 'svarad') cnt.svarad++; if (e.stada === 'lokid') cnt.lokid++; });
-    var ST = [['', 'Erindi'], ['opid', 'Opið'], ['svarad', 'Svarað'], ['lokid', 'Lokið']];
+    var ST = [['', 'Öll erindi'], ['svarad', 'Svarað'], ['lokid', 'Lokið']];
+    if(!history.length && erFilt.s==='postur')erFilt.s='';
     if(history.length){
-      cnt.postur=history.length;ST.push(['postur','Eldri póstur']);
+      cnt.postur=history.length;
       if(erFilt.s==='postur') all=history;
     }
     // 27.11.2026: sían notar skýra flokkinn (fl:<lykill>) þegar erindið ber hann, annars almennu tegundina
@@ -1178,6 +1204,7 @@
         (Object.keys(eignir).length > 1 ? '<select class="svc-in ef-sel" id="ef-eign"><option value="">Allar eignir</option>' + Object.keys(eignir).map(function (k) { return '<option value="' + k + '"' + (String(erFilt.e) === k ? ' selected' : '') + '>' + esc(eignir[k]) + '</option>'; }).join('') + '</select>' : '');
     }
     var L = all.filter(function (e) {
+      if (erFilt.s === 'verk' && e.tegund!=='verkbeidni') return false;
       if (erFilt.s === 'opid' && e.stada === 'lokid') return false;
       if (erFilt.s === 'svarad' && e.stada !== 'svarad') return false;
       if (erFilt.s === 'lokid' && e.stada !== 'lokid') return false;
@@ -1191,7 +1218,7 @@
     }
     // Flokkað eftir eign: einn hópur per eign (nafn + fjöldi + opin), nýjasta erindið ræður röð hópanna; „Almennt erindi" aftast.
     if(erFilt.s==='postur'){
-      box.innerHTML='<div class="gs-history"><b>Samskiptasaga úr tölvupósti</b><p>Þessi erindi voru skráð eftir á. Núverandi staða hefur ekki verið staðfest.</p></div>'+L.map(e=>'<article class="gs-past"><small>'+esc(fmtDate(e.dags))+' · '+esc(eignAfId(e.fid)?.nafn || 'Félagið')+'</small><strong>'+esc(e.titill)+'</strong><p>'+esc(e.lysing || '')+'</p>'+(e.svar?'<p>'+esc(e.svar)+'</p>':'')+'</article>').join('');
+      box.innerHTML='<div class="gs-history"><b>Samskiptasaga úr tölvupósti</b><p>Þessi erindi voru skráð eftir á. Núverandi staða hefur ekki verið staðfest.</p></div>'+L.map(e=>'<article class="gs-past"><small>'+esc(fmtDate(e.dags))+' · '+esc(eignAfId(e.fid)?.nafn || 'Félagið')+'</small><strong>'+esc(e.titill)+'</strong><p>'+esc(e.lysing || '')+'</p>'+(e.svar?'<p><b>Svar '+esc(fmtDate(e.svarad))+'</b> · '+esc(e.svar)+'</p>':'')+'</article>').join('');
       return;
     }
     if (erFilt.h && !erFilt.e) {
@@ -1573,6 +1600,22 @@
     return k;
   }
 
+  function serviceDocs(b,syn){
+    if(!syn.skjol || !b.id)return '';
+    const d=state.data;
+    const map={uttektarskyrsla:'slokkvitaeki',uttekt:'slokkvitaeki',brunakerfi:'brunavidvorunarkerfi'};
+    return b.services.map(s=>{
+      const match=r=>Number(r.fid)===Number(b.id)&&(map[r.kind]||r.kind)===s.k;
+      const reports=(d.reports||[]).filter(match);
+      const invoices=!d.account.notandi||d.account.open||d.account.notandi?.hlutverk==='leigutaki'?[]:(d.invoices||[]).filter(match);
+      const entries=reports.concat(invoices).sort((a,b)=>String(b.dags||'').localeCompare(String(a.dags||'')));
+      if(!entries.length)return '';
+      return '<details class="gs-record"><summary>'+esc(s.name)+' · Skýrslur ('+reports.length+')'+(invoices.length?' · Reikningar ('+invoices.length+')':'')+'</summary>'+
+        entries.map(r=>'<div><time>'+esc(fmtDate(r.dags))+'</time><b>'+esc(invoices.includes(r)?'Reikningur '+(r.nr||''):'Skoðunarskýrsla')+'</b>'+
+          (r.docId?docLink('PDF',r.docId):'<small>Án skjals</small>')+'</div>').join('')+'</details>';
+    }).join('');
+  }
+
   function openDrawer(i) {
     var b = bldgAt(i); if (!b) return;
     drOpen = i; drB = b;
@@ -1604,7 +1647,7 @@
       '<div class="dnext">' + (b.services?.length ? '' : '<div class="next">' + (nextHtml || '<span class="dim">Næsta skoðun ekki skráð</span>') + '</div>') + inspectionYears(b) + '</div></section>';
     // Hlutarnir eru merktir (seg) og raðast í lokin: TEIKNINGAR efst, allar GREININGAR neðst (Agnar 22.10.2026)
     function seg(n) { html += '\u0001' + n + '\u0001'; }
-    if(b.services?.length) html+='<section class="dsec gs-detail" data-v2t="yfirlit skodanir brunavarnir" data-v2w="w3" data-v2s="gsservices" style="--v2o:1"><h4>Skoðanir eftir þjónustu</h4>'+GattPlan.detail(b)+GattPlan.book(b)+'</section>';
+    if(b.services?.length) html+='<section class="dsec gs-detail" data-v2t="yfirlit skodanir brunavarnir" data-v2w="w3" data-v2s="gsservices" style="--v2o:1"><h4>Skoðanir eftir þjónustu</h4>'+GattPlan.detail(b)+GattPlan.book(b)+serviceDocs(b,syn)+'</section>';
     seg('um'); html += umEignina(b);
     seg('grfast'); html += (window.GattGreining ? GattGreining.eignHtml(b) : '');
     seg('kerfi'); html += kerfiHtml(b, false);
@@ -1876,7 +1919,7 @@
   // Yfirlit: „Erindi“ á hverri eign + smellur á röð opnar eignasíðuna (ef hakað á gatt-admin)
   document.addEventListener('click', function (e) {
     var t = e.target;
-    if(t.closest('[data-dt-go]')){document.querySelector('nav .tab[data-view=dagatal]').click();return;}
+    if(t.closest('[data-dt-go]') && synOf().dagatal!==false){document.querySelector('nav .tab[data-view=dagatal]').click();return;}
     const more=t.closest('[data-gs-out]');
     if(more){ const box=$('#eignasafn'); const on=box.hidden;box.hidden=!on;more.setAttribute('aria-expanded',String(on));more.textContent=more.textContent.slice(0,-1)+(on?'−':'+');return; }
     const open=t.closest('[data-gs-open],[data-gs-book]');

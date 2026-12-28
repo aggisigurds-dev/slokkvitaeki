@@ -39,6 +39,7 @@
 # raðbundin fyrirspurn ~250 ms yfir hafið. Svæðisstillingin í Netlify-viðmótinu skilaði sér ekki (deploy sýndi
 # functions_region "iad" áfram), svo svæðið er sett hér per fall („dub" = EU Ireland) fyrir gáttarföllin.
 [functions.gatt]
+  included_files = ["js/discount-engine.js"]
   region = "dub"
 [functions.gatt-status]
   region = "dub"

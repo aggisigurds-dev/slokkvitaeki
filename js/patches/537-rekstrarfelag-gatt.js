@@ -84,14 +84,15 @@
     if (d._villa != null) { el.innerHTML = '<div class="rfg-t">Þjónustugátt</div><div class="rfg-m">Náði ekki í gáttarupplýsingar (' + esc(d._villa || 'net') + ').</div>'; return; }
     if (!gattir.length) { el.innerHTML = '<div class="rfg-h"><span class="rfg-t">Þjónustugátt</span><span class="rfg-m">Félagið á enga gátt enn.</span><span class="rfg-k"><a class="rfg-b" href="/gatt-admin/" target="_blank" rel="noopener">Stofna í gáttarstjórn</a></span></div>'; return; }
     const tal = d.erindi_talning || {};
-    let opin = 0, lokid = 0; baseIds.forEach((b) => { const t = tal[b]; if (t) { opin += t.opin || 0; lokid += t.lokid || 0; } });
+    let opin = 0, lokid = 0, saga=0; baseIds.forEach((b) => { const t = tal[b]; if (t) { opin += t.opin || 0; lokid += t.lokid || 0; saga+=t.saga||0; } });
     el.innerHTML = gattir.map((a) => {
       const syn = a.syn || {};
       return '<div class="rfg-g" data-rfg-id="' + esc(a.id) + '">' +
         '<div class="rfg-h"><span class="rfg-t">Þjónustugátt</span><span class="rfg-n">' + esc(a.display_name || a.base_nafn || a.slug) + '</span>' +
           '<span class="rfg-p ' + (a.active ? (a.hasPassword ? 'gott' : 'vara') : '') + '">' + (a.active ? (a.hasPassword ? 'Með lykilorði' : 'Opin án lykilorðs') : 'Óvirk') + '</span>' +
           '<span class="rfg-k"><button type="button" class="rfg-b" data-rfg-opna>Opna sem kúnni</button><a class="rfg-b" href="/gatt-admin/" target="_blank" rel="noopener">Gáttarstjórn</a></span></div>' +
-        '<div class="rfg-m">/g/' + esc(a.slug) + ' · síðast opnuð ' + esc(dags(a.last_login)) + ' · erindi: <b>' + opin + '</b> opin · <b>' + lokid + '</b> lokið (öll félög hópsins)</div>' +
+        '<div class="rfg-m">/g/' + esc(a.slug) + ' · síðast opnuð ' + esc(dags(a.last_login)) + ' · erindi: <b>' + opin + '</b> opin · <b>' + lokid + '</b> lokið · <b>' + saga + '</b> eldri póstum þarf að fylgja eftir (öll félög hópsins)</div>' +
+        '<div class="rfg-m" role="status" data-sync style="padding:12px 14px;border-radius:9px;background:#eef5fc;color:#153753;line-height:1.8">Athuga samstillingu…</div>' +
         '<div class="rfg-v"><button type="button" class="rfg-b rfg-f" data-rfg-rofar aria-expanded="' + (rofarOpnir(a.id) ? 'true' : 'false') + '">Kúnninn sér<b data-rfg-n></b>af ' + ROFAR.length + '<i>' + (rofarOpnir(a.id) ? '▴' : '▾') + '</i></button>' +
           '<button type="button" class="rfg-b rfg-f" data-rfg-gogn aria-expanded="false">Skjöl og eignir<i>▾</i></button></div>' +
         '<div class="rfg-r" data-rfg-r' + (rofarOpnir(a.id) ? '' : ' hidden') + '>' + ROFAR.map((r) => '<label><input type="checkbox" data-rfg-syn="' + r[0] + '"' + ((typeof syn[r[0]] === 'boolean' ? syn[r[0]] : !SJALFGEFID_AF[r[0]]) ? ' checked' : '') + '>' + esc(r[1]) + '</label>').join('') + '</div>' +
@@ -100,6 +101,36 @@
     }).join('');
     el.querySelectorAll('.rfg-g').forEach((g) => {
       const id = g.getAttribute('data-rfg-id'), a = gattir.filter((x) => String(x.id) === id)[0], st = g.querySelector('[data-rfg-st]');
+      const panel=g.querySelector('[data-sync]');
+      const verify=async()=>{
+        panel.textContent='Athuga samstillingu…';
+        try {
+          const {ok,j}=await senda({action:'samstilling',id});
+          if(!ok || !Array.isArray(j.conflicts)) throw Error();
+          const notes=[];
+          if(!a.active) notes.push('Gátt óvirk');
+          if(!a.hasPassword) notes.push('Setja þarf lykilorð fyrir afhendingu');
+          if(!j.enabled) notes.push('Sérkjör falin');
+          if(!j.linked)notes.push('Engin virk tenging við verðskrá hóps');
+          if(!j.active)notes.push('Engin eign í þjónustuskrá');
+          if(j.conflicts.length)notes.push('Ósamræmi í afsláttarhópi · '+j.conflicts.join(', '));
+          if(j.missing || j.unplanned)notes.push(j.missing+' liðir án næstu dagsetningar · '+j.unplanned+' eignir án þjónustuáætlunar');
+          if(j.late)notes.push(j.late+' skoðanir fram yfir tíma');
+          const services={neydarlysing:'Neyðarlýsing',brunavidvorunarkerfi:'Brunakerfi',slokkvitaeki:'Slökkvitæki',vatnsudakerfi:'Úðakerfi',stigleidsla:'Stigleiðsla'};
+          (j.attention||[]).forEach(p=>notes.push(p.address+' · '+(services[p.service]||p.service)+' · '+(p.month||'Vantar dagsetningu')));
+          if(j.starting)notes.push('Úðakerfi í undirbúningi · '+j.starting);
+          if(j.active && j.linked && j.enabled && !j.conflicts.length && !j.visits)notes.push('Ekki tókst að staðfesta verð heimsóknar');
+          if(j.freeReport)notes.push('Sérákvæði í gátt · skýrslugerð 0 kr. Staðfesta við reikningsgerð.');
+          if(saga)notes.push('Staðfesta þarf stöðu eldri tölvupósta');
+          panel.innerHTML='<b>Samstilling · '+new Date().toLocaleTimeString('is-IS',{hour:'2-digit',minute:'2-digit'})+'</b> &nbsp; '+j.active+' af '+j.total+' eignum með þjónustu · '+j.plans+' þjónustuliðir · '+j.hidden+' faldar eignir'+
+            (j.linked&&j.active&&!j.conflicts.length?'<br><b style="color:#056341">✓ Sami afsláttarhópur á öllum eignum í þjónustu</b>':'')+
+            (j.visits?'<br>Heimsókn · verðskrá → verð í gátt án vsk. &nbsp; '+j.visits.map(x=>esc(x.label)+' '+Number(x.standard).toLocaleString('is-IS')+' → <b>'+Number(x.net).toLocaleString('is-IS')+' kr.</b>').join(' · '):'')+
+            notes.map(n=>'<div style="color:#92430c">• '+esc(n)+'</div>').join('');
+        } catch(_){panel.textContent='Ekki tókst að staðfesta samstillingu. ';}
+        const again=document.createElement('button');again.type='button';again.className='rfg-b';again.textContent='Athuga aftur';
+        again.onclick=verify;panel.append(' ',again);
+      };
+      verify();
       g.querySelector('[data-rfg-opna]').addEventListener('click', (ev) => {
         const b = ev.currentTarget; b.disabled = true;
         // glugginn opnast strax við smellinn (annars lokar vafrinn honum sem sprettiglugga) og fær slóðina þegar hún berst

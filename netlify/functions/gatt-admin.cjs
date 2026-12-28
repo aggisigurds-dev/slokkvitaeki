@@ -17,6 +17,7 @@
 // væntanlega hub-innskráningu. Öll skrif nota service-role (aldrei í vafra).
 
 require('./_bh-toki.cjs'); // lota 13: köll á föll Brunahólfs fá tíma-tóka (x-hub-toki)
+const Sync = require('./_gatt-samstilling.cjs');
 const P = require('./_portal.cjs');
 const H = require('./_starfshlid.cjs');   // starfsmannahliðið (15.11.2026)
 const HUB = require('./hub-adgangar.cjs'); // lota 13: innri tóki á email-send (x-sl-toki)
@@ -173,8 +174,8 @@ exports.handler = async (event) => {
       // 27.11.2026 (537): talning gáttarerinda per félag (öll mál með tagið gatt eða source gatt) fyrir rekstrarfélagsyfirlitið
       const erindi_talning = {};
       try {
-        const tr = await P.sbGet(`thjonustubeidni?or=(source.eq.gatt,tags.cs.${encodeURIComponent('["gatt"]')})&deleted_at=is.null&select=customer_base_id,status,tags&limit=5000`);
-        if (tr.ok) (await tr.json()).forEach((m) => { const b = m.customer_base_id; if (b == null) return; const t = erindi_talning[b] || (erindi_talning[b] = { opin: 0, lokid: 0 }); if (m.status === 'lokad' || m.status === 'klarad') t.lokid++; else if (m.tags?.includes('saga-eftir-a')) t.saga=(t.saga||0)+1; else t.opin++; });
+        const tr = await P.sbGet(`thjonustubeidni?or=(source.eq.gatt,tags.cs.${encodeURIComponent('["gatt"]')})&deleted_at=is.null&select=customer_base_id,status,tags,source,created_at,updated_at&limit=5000`);
+        if (tr.ok) (await tr.json()).forEach((m) => { const b = m.customer_base_id; if (b == null) return; const t = erindi_talning[b] || (erindi_talning[b] = { opin: 0, lokid: 0 }); if (m.status === 'lokad' || m.status === 'klarad') t.lokid++; else if (Sync.history(m)) t.saga=(t.saga||0)+1; else t.opin++; });
       } catch (_) {}
       const bannerG = await M.globalBanner(3600);
       return P.json(200, {
@@ -191,6 +192,13 @@ exports.handler = async (event) => {
     if (event.httpMethod !== 'POST') return P.json(405, { error: 'GET eða POST only' });
     let body; try { body = JSON.parse(event.body || '{}'); } catch { return P.json(400, { error: 'Ógilt JSON' }); }
     const action = body.action;
+    if(action==='samstilling'){
+      const [u]=await P.sbGet('portal_users?id=eq.'+encodeURIComponent(String(body.id||''))+'&select=base_id,syn,stillingar&limit=1')
+        .then(r=>r.ok?r.json():[]);
+      if(!u)return P.json(404,{error:'Aðgangur fannst ekki'});
+      try{return P.json(200,await Sync.audit(P,u));}
+      catch(_){return P.json(503,{error:'Ekki tókst að staðfesta samstillingu'});}
+    }
 
     // Aðalbanner gáttarinnar — sameiginlegur öllum kúnnum. mynd = data-URL (JPEG/PNG/WebP, ≤ 6 MB) eða null = sjálfgefin mynd.
     if (action === 'banner-global') {
