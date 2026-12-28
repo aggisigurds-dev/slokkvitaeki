@@ -64,8 +64,8 @@ const KYRR=+(process.env.KYRR||2000), THAK=+(process.env.THAK||30000);
     Object.entries(t).filter(x=>x[1].length>1).slice(0,14).forEach(([q,l])=>console.log('    tvítekið',l.length+'×','@'+l.map(e=>e.t-(l0t)).join(',')+' ('+l.map(e=>e.d).join(',')+'ms)',q.slice(0,150)));
     a.sort((x,y)=>y.d-x.d).slice(0,2).forEach(e=>console.log('    hægt',e.d+'ms',Math.round(e.n/1024)+'KB',decodeURIComponent(e.u).replace(/https?:\/\/[^/]+/,'').slice(0,110)));
   }}
-  if(process.env.DUMP)fs.writeFileSync(path.join(__dirname,MERKI+'.net.json'),JSON.stringify(net));
-  if(process.env.SHOT)await p.screenshot({path:path.join(__dirname,MERKI+'.png')});
+  if(process.env.DUMP)fs.writeFileSync(path.join(require('os').tmpdir(),MERKI+'.net.json'),JSON.stringify(net));
+  if(process.env.SHOT)await p.screenshot({path:path.join(require('os').tmpdir(),MERKI+'.png')});
   await p.close(); }
  await b.close();
 })().catch(e=>{console.error(e);process.exit(1)});
