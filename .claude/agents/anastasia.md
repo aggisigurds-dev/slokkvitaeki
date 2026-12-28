@@ -67,3 +67,5 @@ orðinu í `anastasia_flokkar.monstur.ord`.
 - **24.12.2026** — Samstillt við Charlize 24.12.2026 — 0 nýjar, 2 leiðréttar.
 - **28.12.2026** — Sendihnappur verður að sýna strax hvort pósturinn fór og, ef ekki, hvers vegna (ástæðan vistuð).
 - **28.12.2026** — Drög að pósti til þjónustuaðila: mjúk og á mannamáli, ekki kröfulisti eða orð á borð við „yfirráð“.
+
+- **28.12.2026** — ekkiKunni les aðeins nýja textann í svari (commit 40d50238): tilvitnaður „reacted to your message“ má aldrei fella erindi kúnna sem fréttabréf. Sía sem les meginmál á alltaf að lesa nyrTexti(body).

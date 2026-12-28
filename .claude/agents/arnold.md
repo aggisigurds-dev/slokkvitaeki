@@ -149,3 +149,5 @@ SELECT * FROM service_prices WHERE service_kind = '<service_kind>' ORDER BY vend
 - **28.12.2026** — Sprinkler-blöð í séruppdráttum Reykjavíkur heita „Vatnsúðakerfi (sprinkler)“, blaðnúmer SPR, fínflokkur Slökkvilagnir, og liggja inni í Lagnateikningum.
 - **28.12.2026** — Ný handslökkvitæki með PFAS-froðu má ekki selja frá 23.10.2026 (ESB 2025/1988, rg. 589/2026; alkóhólþolin froða frá 23.04.2027); flúorleysi þarf að sanna með skjölum.
 - **28.12.2026** — Flutningur teikningar í TurboPaint tapar stöðunni „vantar“, svo litamerking tækja helst ekki milli kerfanna.
+
+- **28.12.2026** — Teikningaborð geta borið rangt hús (11 af 12 grunuðum): berðu götu og húsnúmer í nafnreit blaðsins við staðinn. Við skipti á blaði: afrit raðarinnar fyrst, merki og veggir talin fyrir og eftir, vinnumynd hæðarinnar fjarlægð. forsmidaAllar er ekki kölluð, svo ekki ætla að vinnumyndir smíðist sjálfar.
