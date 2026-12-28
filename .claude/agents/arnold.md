@@ -144,3 +144,4 @@ SELECT * FROM service_prices WHERE service_kind = '<service_kind>' ORDER BY vend
 - **28.12.2026** — Arnold-vaktin keyrir úr klóninu `C:\projects\slokkvitaeki-arnold` sem uppfærist ekki sjálft: uppfæra það þegar `bgr_verk.cjs` breytist. [C#4907]
 - **28.12.2026** — Grunnurinn fyllir efstu reiti `teikning_bord` (image_url, markers) sjálfur út frá `haedir[0]`; innflutningur skrifar aðeins `haedir` og `updated_at`. [C#4887]
 - **28.12.2026** — Samstillt við Charlize 28.12.2026 (reglur frá 24.–28.12.) — 2 nýjar, 0 leiðréttar.
+- **28.12.2026** — Agnar 28.11.2026: „Já mátt alltaf sækja allar teikningar. rule“ — teikningar eru sóttar án þess að spyrja. [lotuúttekt 28.12.]

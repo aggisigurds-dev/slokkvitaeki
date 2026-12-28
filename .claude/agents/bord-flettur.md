@@ -935,3 +935,4 @@ verk, með þessum mun:
 ## Lærdómur
 - **28.12.2026** — Tekjukortið í Yfirsýn (523, `virdiHtml`) býr í shadow DOM: `document.querySelector` finnur tengla þess ekki. [C#4873]
 - **28.12.2026** — Samstillt við Charlize 28.12.2026 (reglur frá 24.–28.12.) — 1 nýjar, 0 leiðréttar.
+- **28.12.2026** — „✓ Í vinnslu“ hjá bílstjóra merkir aðeins heimsóknina og býr ekki til skýrslu (6c23c39f, 219). [lotuúttekt 28.12.]

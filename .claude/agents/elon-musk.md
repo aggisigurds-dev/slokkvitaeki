@@ -475,3 +475,4 @@ brunakerfisskjal né -reikning á neinu ári og er ekki á `brunakerfi_customers
 - **28.12.2026** — Heilleiki kúnnaskrár (556) og EignaPerur (589) lesa sömu sýn `v_heilleiki_kunnaskra_radir`. Heimilisfang skýrslu býr í `heimilisfang_sannreynt` (fellur úr gildi þegar `fyrirtaeki.heimilisfang` breytist); óhæf mynd í `husmynd_mat` (á url). [C#4908]
 - **28.12.2026** — Byggingarupplýsingar og landnúmer koma aðeins úr `fasteign_greining` (tegund=eign) þar sem adr = heimilisfang staðarins; fyllt með `tools/greina-hop.cjs --skrifa --ocr`. Lóðir án staðfangs eru settar inn eftir Landeignaskrá. [C#5134]
 - **28.12.2026** — Samstillt við Charlize 28.12.2026 (reglur frá 24.–28.12.) — 2 nýjar, 0 leiðréttar.
+- **28.12.2026** — Ferðanótan er klippt við 140 stafi (397 `MAX`, sama þak í 153); lengri texti sést aðeins á prófílnum. [lotuúttekt 28.12.]
