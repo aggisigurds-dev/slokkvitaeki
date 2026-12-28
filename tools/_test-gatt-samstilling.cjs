@@ -6,7 +6,7 @@ const group={ids:[7,8],merki:'Félag',nofn:{7:'Félag ehf.',8:'Félag tvö'}};
 const sites=[{id:11,discount_tier_id:4,heimilisfang:'Gata 1'}];
 let tier={id:4,virkt:true,ext_service_pct:20};
 const fixture={
-  rekstrarfelag_afslattur:[{discount_tier_id:4}],discount_tiers:[tier],app_kv:[{value:[]}],
+  rekstrarfelag_afslattur:[{discount_tier_id:4}],discount_tiers:[tier],app_settings:[{value:[]}],
   portal_notendur:[{hlutverk:'skodandi',eignir:[11]}],fyrirtaeki:sites,
   v_thjonusta_stada:[{fyrirtaeki_id:11,kerfi:'vatnsudakerfi'},{fyrirtaeki_id:11,kerfi:'slokkvitaeki'}]
 };

@@ -131,3 +131,26 @@ test('153: talningin „af Y“ sleppir ekki félagi með opið verk sem listinn
   assert.equal((les(P + '153-arsskodun.js').match(/!isSkippedLastYear\(c, curYear\) \|\| erIVopid\(c, curYear\)/g) || []).length, 3);
   assert.ok(!/skipHidden && isSkippedLastYear\(c, curYear\)\)/.test(les(P + '153-arsskodun.js')), 'samanburðurinn eftir ↻ notar sömu reglu');
 });
+
+/* ── Rýni á vinnu hinna lotanna 28.12.2026 ── */
+test('578: takist vistun en ekki sóknin á eftir segir flipinn „Vistað“, ekki „ekkert var vistað“', async () => {
+  const s = les(P + '578-rekstrarfelag-serverd.js');
+  const kafli = s.slice(s.indexOf('  async function vistaUrVidmoti('), s.indexOf('  function bilun('));
+  const sagt = [];
+  const w = { console: { warn() {} }, window: { confirm: () => true }, stada: (x) => x.st, flokkaBreytingar: () => ({ rangt: [], breytingar: [{ key: 'ext_service' }] }), flokkurTxt: () => 'Yfirferð 20 %',
+    vista: async () => { sagt.push('vistað'); }, saekja: async () => { throw new Error('net'); }, reiknaUr() {}, teikna() { sagt.push('teiknað'); }, uppfaeraHaus() {}, bilun: (_, __, t) => sagt.push(t), alert: (t) => sagt.push('ALERT ' + t) };
+  vm.createContext(w); vm.runInContext(kafli + ';this.f=vistaUrVidmoti', w);
+  await w.f({ st: { drog: {}, heimild: '' }, __r: { hopurId: 1, deilt: [] }, __d: { tier: {} }, dataset: {} }, 'Félag');
+  assert.equal(sagt.length, 2); assert.match(sagt[1], /^✓ Vistað: Yfirferð 20 %/);
+});
+
+test('gátt: hlutakredit dregst frá kostnaði og upphæðir bera íslenskt snið í öllum vöfrum', () => {
+  const s = les('gatt/yfirsyn.js'), m = {};
+  vm.runInNewContext(s, { module: m });
+  const g = m.exports.summary([{ dags: '2026-05-01', upphaed: 29047, kredit: 16820, tegund: 'a', bygging: 'x' }, { dags: '2026-06-01', upphaed: 1000, kredit: 0, tegund: 'a', bygging: 'x' }], 2026, false);
+  assert.equal(g.total, 13227); assert.equal(g.types[0][1], 13227); assert.equal(g.sites[0][1], 13227);
+  assert.ok(!/toLocale\w*String\((?!.*fellur)/.test(s.replace(/\/\/.*$/gm, '')));
+  const money = vm.runInNewContext('(' + /const money=(.+);/.exec(s)[1] + ')');
+  assert.equal(money(1229047), '1.229.047 kr.'); assert.equal(money(-900), '-900 kr.');
+  assert.match(les('gatt/portal.js'), /kredit: kh \? Number\(kh\.upphaed\)/);
+});

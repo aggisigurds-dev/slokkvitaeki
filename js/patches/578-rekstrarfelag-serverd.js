@@ -617,9 +617,17 @@
     if (!ok) return;
     await vista(r.hopurId, felag, l.breytingar, heimild, f.breytingar);
     slot.dataset.breyta = ''; st.drog = {}; st.heimild = '';
-    slot.__d = await saekja(felag, true); slot.__r = reiknaUr(slot.__d);
+    // Vistunin er komin í grunninn hér: bregðist sóknin á eftir má aldrei standa „ekkert var vistað"
+    try { slot.__d = await saekja(felag, true); slot.__r = reiknaUr(slot.__d); }
+    catch (e) { console.warn('[578] sókn eftir vistun', e); bilun(slot, felag, '✓ Vistað: ' + atridi.join(' · ') + '. Næ ekki í nýju tölurnar núna.'); return; }
     teikna(slot, felag, '✓ Vistað: ' + atridi.join(' · ') + (l.rangt ? ' · ' + l.rangt + ' sleppt vegna ógildra gilda' : ''));
     uppfaeraHaus(slot, slot.__r);
+  }
+
+  function bilun(slot, felag, texti) {
+    slot.innerHTML = '<div class="_rfsv_bid">' + esc(texti) + ' <button type="button" data-rfsv-aftur>Reyna aftur</button></div>';
+    var b = slot.querySelector('[data-rfsv-aftur]');
+    if (b) b.addEventListener('click', function () { delete _geymt[felag]; delete slot.dataset.fyllt; fylla(slot, felag); });
   }
 
   async function fylla(slot, felag) {
@@ -633,9 +641,7 @@
       teikna(slot, felag);
     } catch (e) {
       console.warn('[578 sérverð]', e);
-      slot.innerHTML = '<div class="_rfsv_bid">Næ ekki í sérverðin núna (' + esc(e && e.message || e) + '). <button type="button" data-rfsv-aftur>Reyna aftur</button></div>';
-      var b = slot.querySelector('[data-rfsv-aftur]');
-      if (b) b.addEventListener('click', function () { delete _geymt[felag]; delete slot.dataset.fyllt; fylla(slot, felag); });
+      bilun(slot, felag, 'Næ ekki í sérverðin núna (' + (e && e.message || e) + ').');
     }
   }
 

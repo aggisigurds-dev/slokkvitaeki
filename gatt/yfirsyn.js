@@ -3,7 +3,11 @@
 'use strict';
 const states={ok:'Í skilum',due:'Komið að skoðun',late:'Fram yfir tíma',start:'Í undirbúningi',unknown:'Vantar gögn'};
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const money=n=>Math.round(n).toLocaleString('is-IS')+' kr.';
+// Sama snið og isTala (js/is-snid.js): toLocaleString('is-IS') fellur á enskt snið í vöfrum án íslensku
+const money=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'.')+' kr.';
+const idag=()=>{const d=new Date();return d.getDate()+'.'+(d.getMonth()+1)+'.'+d.getFullYear();};
+// Reikningur sem er kreditaður að hluta kostar það sem eftir stendur
+const eftirKredit=r=>r.kredit&&r.upphaed!=null?{...r,upphaed:r.upphaed-r.kredit}:r;
 const count=(n,one,many)=>n+' '+(n%10===1&&n%100!==11?one:many);
 const key=d=>String(d||'').slice(0,7);
 const month=d=>/^\d{4}-(0[1-9]|1[0-2])$/.test(key(d))?Number(d.slice(0,4))*12+Number(d.slice(5,7)):0;
@@ -27,12 +31,12 @@ function monthly(d,syn,plan,addr,photo){
    if(!input.reportValidity()||!month(m)||m>current())return;
    const data=GattCalendar.schedule(d.buildings,plan);
    const at=data.events.filter(e=>e.id===month(m)&&e.state==='done');
-   const costs=paid(d,syn)?d.invoices.filter(r=>key(r.dags)===m&&r.upphaed!=null):[];
+   const costs=paid(d,syn)?d.invoices.filter(r=>key(r.dags)===m&&r.upphaed!=null).map(eftirKredit):[];
    const area=document.createElement('section');area.id='gs-print';area.className='bh-paper';
    area.innerHTML='<div class="bh-paper-head"><b>Brunahólf &nbsp; / &nbsp; Slökkvitæki ehf.</b><h1>'+esc(d.account.name)+'</h1>Mánaðarskýrsla · '+esc(plan.fmt(month(m)))+'</div>'+
     '<h2>Skráðar skoðanir · '+at.length+'</h2>'+(at.map(e=>'<p>'+esc(addr(d.buildings[e.i]))+' · '+esc(e.name)+'</p>').join('')||'<p>Engin skoðun skráð á tímabilinu.</p>')+
     (costs.length?'<p>Samtala skráðra reikningsfjárhæða í mánuðinum · '+money(sum(costs,'upphaed'))+' ('+costs.length+')</p>':'')+
-    '<h2>Staða '+new Date().toLocaleDateString('is-IS')+' og næstu skoðanir</h2><p>Áætlaðir mánuðir geta breyst. Hver þjónusta hefur sína eigin áætlun.</p>'+
+    '<h2>Staða '+idag()+' og næstu skoðanir</h2><p>Áætlaðir mánuðir geta breyst. Hver þjónusta hefur sína eigin áætlun.</p>'+
     d.buildings.map(b=>{
       const src=b.eign?.mynd||b.eign?.banner_url;
       return '<article>'+(src?'<img src="'+esc(photo(src,350))+'" alt="">':'')+'<div><b>'+esc(addr(b))+'</b>'+b.services.map(s=>'<p>'+esc(s.name)+' · '+states[s.state]+(s.next?' · '+esc(plan.fmt(s.next)):'')+'</p>').join('')+'</div></article>';
@@ -63,7 +67,7 @@ function files(b,d,syn,docLink,fmtDate){
 }
 const sum=(rows,k)=>rows.reduce((a,r)=>a+Number(r[k]),0);
 function summary(rows,year,net){
- const list=rows.filter(r=>String(r.dags||'').slice(0,4)===String(year));
+ const list=rows.filter(r=>String(r.dags||'').slice(0,4)===String(year)).map(eftirKredit);
  const amounts=list.filter(r=>r.upphaed!=null&&Number.isFinite(+r.upphaed));
  const matched=amounts.filter(r=>r.net!=null&&Number.isFinite(+r.net));
  const discounts=matched.filter(r=>r.saved!=null&&Number.isFinite(+r.saved));
