@@ -660,6 +660,18 @@
   var MAN = { 'janúar': 1, 'febrúar': 2, 'mars': 3, 'apríl': 4, 'maí': 5, 'júní': 6, 'júlí': 7, 'ágúst': 8, 'september': 9, 'október': 10, 'nóvember': 11, 'desember': 12 };
   function dd(n) { return (n < 10 ? '0' : '') + n; }
 
+  /* 28.12.2026: 404 og 403 raða tækjalistanum og mánaðarpillunni aðeins í tölvu. Í síma stendur hrái textinn (224 „· næsta 1. des 2026“,
+     199 „📅 Des“) og prófíllinn sagði því „Í lagi“ um stað með útrunnin tæki. Bæði sniðin eru lesin. */
+  function dagurUrTexta(t) {
+    var x = /næsta\s+(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(t || ''); if (x) return new Date(+x[3], +x[2] - 1, +x[1]);
+    x = /næsta\s+(\d{1,2})\.\s*([a-záðéíóúýþæö]{3})[a-záðéíóúýþæö.]*\s+(\d{4})/i.exec(t || ''); if (!x) return null;
+    var i = MAN_STUTT.map(function (n) { return n.toLowerCase(); }).indexOf(x[2].toLowerCase());
+    return i < 0 ? null : new Date(+x[3], i, +x[1]);
+  }
+  function manudurUrTexta(t) {
+    var l = String(t || '').toLowerCase(), pm = /skoðun\s*(\S+)/.exec(l); if (pm) return MAN[pm[1]] || 0;
+    return MAN_STUTT.map(function (n) { return n.toLowerCase(); }).indexOf(l.replace(/[^a-záðéíóúýþæö]/g, '')) + 1;
+  }
   function lesa(m) {
     var nE = sel(m, '.co-banner-name'); var nafn = '';
     if (nE) { for (var n = nE.firstChild; n; n = n.nextSibling) if (n.nodeType === 3) nafn += n.textContent; nafn = nafn.replace(/\s+/g, ' ').trim() || txt(nE); }
@@ -723,17 +735,16 @@
     d.flokkar = allt(m, '.ut-grp-h').map(txt);
     var naest = null, sidast = 0, utrunnin = 0, idag = new Date(); idag.setHours(0, 0, 0, 0);
     allt(m, '.ut-row').forEach(function (r) {
-      var nb = sel(r, '.b404-naest'); var x = nb ? /(\d{2})\/(\d{2})\/(\d{4})/.exec(nb.textContent) : null;
-      if (x) { var dt = new Date(+x[3], +x[2] - 1, +x[1]); if (!naest || dt < naest) naest = dt; if (dt < idag) utrunnin++; }
+      var dt = dagurUrTexta(txt(sel(r, '.b404-naest') || sel(r, '.ut-sub')));
+      if (dt) { if (!naest || dt < naest) naest = dt; if (dt < idag) utrunnin++; }
       var ls = sel(r, '.ut-last'); var y = ls ? /[’'](\d{2})/.exec(ls.textContent) : null;
       if (y) sidast = Math.max(sidast, 2000 + parseInt(y[1], 10));
     });
     d.naest = naest ? dd(naest.getDate()) + '/' + dd(naest.getMonth() + 1) + '/' + naest.getFullYear() : '';
     d.utrunnin = utrunnin;
-    var pmE = sel(m, '.sk-month-pill'); var pm = /skoðun\s*(\S+)/i.exec(pmE ? (pmE.textContent || '') : '');
-    var mn = pm ? MAN[pm[1].toLowerCase()] : 0;
+    var mn = manudurUrTexta(txt(sel(m, '.sk-month-pill:not(.b470-bk)')));
     d.sidast = (sidast && mn) ? dd(mn) + '/' + sidast : (sidast ? String(sidast) : '');
-    d.skodMan = (pm && MAN[pm[1].toLowerCase()]) ? pm[1].charAt(0).toUpperCase() + pm[1].slice(1).toLowerCase() : '';
+    d.skodMan = ''; Object.keys(MAN).forEach(function (n) { if (mn && MAN[n] === mn) d.skodMan = n.charAt(0).toUpperCase() + n.slice(1); });
     d.samn = [];
     var im = sel(m, '.co-mynd img'); d.mynd = im ? im.getAttribute('src') : '';
     var gE = sel(m, '.b486-gatt'); d.gatt = gE ? { href: gE.getAttribute('href'), t: txt(gE) || 'Þjónustugátt ↗' } : null;
