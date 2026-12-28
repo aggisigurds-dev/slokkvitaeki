@@ -82,6 +82,12 @@ from email_digest where thread_id = '<þráður>' or subject ilike '%<efni>%' or
 SVARAÐ aðeins ef SENT-póstur er í þræðinum EFTIR síðasta bréf kúnnans, eða þriðji aðili svaraði (lestu
 `to_addresses` og allan þráðinn). Drög eru ekki svar.
 
+**Var samningur eða tilboð sent, og hvað stóð í því?** Heimildin er SENT í `email_digest` á netfang kúnnans, ein lína per stað. Tómt
+`sent_at` í `tilbod_hub` sannar ekkert: ný útgáfa vistuð yfir færsluna þurrkar það. Lestu innihaldið úr sendu færslunni, ekki úr nýjustu
+útgáfunni.
+
+**Opið eða lokað mál** ræðst af `status`, aldrei af merkjum í `tags` (42 „opin" eftir tags reyndust 15).
+
 **Gagnaleiðrétting / skoðun / skýrsla:** mældu gagnið sjálft (röðin í `fyrirtaeki`, `uttaeki`, `customer_documents`,
 `arsskodun_report_facts`). Er það komið í það horf sem málið bað um?
 

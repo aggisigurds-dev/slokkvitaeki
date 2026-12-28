@@ -326,7 +326,9 @@ Framkvæmd: skoðanir Máni, Midtown, HQ, Ice, Bríetartún; lykilorð á gátti
 
 - 24.12.2026 · **Staða mæld** í `solur`, `document_pairs`, `thjonustubeidni` og `email_digest` (samstilling agenta): kaflinn „Opið núna“ endurskrifaður.
 
-Síðast uppfært: 24.12.2026
+- 28.12.2026 · Nýjasta staðan er í kúnnaminni Charlize (scope `kunni`, kennitala félagsins). Lestu það á undan þessari skrá; það gengur framar.
+
+Síðast uppfært: 28.12.2026
 
 ## Lærdómur
 
