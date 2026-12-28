@@ -50,6 +50,15 @@ begin
   update solur set vidskiptategund_handvirk = false where id = 3;
   update solur set greitt_med = 'kort' where id = 3;
   insert into nidurstada select 13, 'sjálfvirk leiðrétting tekur flaggið af með sér setningu', 'bud/false', coalesce(vidskiptategund,'-')||'/'||vidskiptategund_handvirk::text from solur where id = 3;
+
+  update solur set vidskiptategund = 'ovisst' where id = 2;
+  update solur set greitt_med = 'kort' where id = 2;
+  insert into nidurstada select 14, 'afhakað (ovisst) festist ekki', 'bud/false', coalesce(vidskiptategund,'-')||'/'||vidskiptategund_handvirk::text from solur where id = 2;
+  insert into solur (id, greitt_med, source, linur, is_credit, samtals, vidskiptategund, created_at) values (7, 'kort', 'pos', '[]', false, 100, 'ovisst', now());
+  insert into nidurstada select 15, 'ovisst send með nýrri sölu er endurreiknuð', 'bud/false', coalesce(vidskiptategund,'-')||'/'||vidskiptategund_handvirk::text from solur where id = 7;
+  insert into solur (id, greitt_med, source, linur, is_credit, samtals, vidskiptategund, created_at) values (8, 'reikningur', 'vidbot-brunakerfi', '[]', false, 100, 'bud', now());
+  update solur set linur = '[{"desc":"Skýrslugerð"},{"desc":"Akstur"}]' where id = 8;
+  insert into nidurstada select 16, '494-bud heldur sér þótt línur breytist', 'bud/true', coalesce(vidskiptategund,'-')||'/'||vidskiptategund_handvirk::text from solur where id = 8;
 end $prof$;
 
 select nr, hvad, vaent, kom, kom is not distinct from vaent as stenst from nidurstada order by nr;

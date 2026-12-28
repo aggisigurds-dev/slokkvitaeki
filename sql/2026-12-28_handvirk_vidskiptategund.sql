@@ -1,3 +1,4 @@
+-- KEYRT 28.12.2026 (apply_migration handvirk_vidskiptategund) eftir óháðan yfirlestur; afrit backup_20261228_solur_tegund.
 -- Handskráð vidskiptategund á sölu má aldrei yfirskrifast sjálfkrafa (Charlize 3073, 28.12.2026).
 --
 -- RÓT: set_vidskiptategund() keyrir líka við UPDATE OF greitt_med, source, linur, is_credit og endurreiknaði tegundina
@@ -20,8 +21,10 @@ comment on column public.solur.vidskiptategund_handvirk is
 
 -- Raðir sem víkja þegar frá sjálfvirku afleiðslunni eru skráning okkar (18 mældar 28.12.2026, engin kreditröð).
 -- Snertir aðeins flaggið, svo gikkurinn á tegundina keyrir ekki.
+alter table public.solur disable trigger solur_touch_updated_at_trg;
+
 update public.solur s set vidskiptategund_handvirk = true
- where s.vidskiptategund is not null
+ where coalesce(s.vidskiptategund, '') not in ('', 'ovisst')
    and coalesce(s.is_credit, false) = false
    and s.vidskiptategund is distinct from (case
         when lower(coalesce(s.greitt_med, '')) in ('kort','reidufe','pening','reiðufé') then 'bud'
@@ -31,6 +34,8 @@ update public.solur s set vidskiptategund_handvirk = true
         else public.vidskiptategund_ur_linum(s.linur)
       end);
 
+alter table public.solur enable trigger solur_touch_updated_at_trg;
+
 --§FOLL-BYRJAR§
 create or replace function public.vidskiptategund_merkja_handvirka()
  returns trigger
@@ -38,7 +43,7 @@ create or replace function public.vidskiptategund_merkja_handvirka()
 as $function$
 begin
   -- Gikkurinn keyrir aðeins þegar vidskiptategund er í SET: það er skráning, líka þótt gildið sé óbreytt.
-  new.vidskiptategund_handvirk := new.vidskiptategund is not null;
+  new.vidskiptategund_handvirk := coalesce(new.vidskiptategund, '') not in ('', 'ovisst');
   return new;
 end $function$;
 
@@ -57,7 +62,7 @@ begin
   end if;
 
   -- Tegund send með nýrri sölu (Gera reikning, Viðbótarkarfa) er skráning. Kreditreikningur fylgir alltaf frumritinu.
-  if tg_op = 'INSERT' and new.vidskiptategund is not null and new.is_credit is not true then
+  if tg_op = 'INSERT' and coalesce(new.vidskiptategund, '') not in ('', 'ovisst') and new.is_credit is not true then
     new.vidskiptategund_handvirk := true;
   end if;
 
@@ -114,7 +119,8 @@ create trigger trg_vidskiptategund before insert or update of greitt_med, source
   for each row execute function public.set_vidskiptategund();
 --§FOLL-ENDAR§
 
--- AFTURKÖLLUN (dálkurinn má standa):
+-- AFTURKÖLLUN (dálkurinn má standa; engin tegund breyttist við keyrsluna):
 --   drop trigger if exists trg_handvirk_vidskiptategund on public.solur;
---   og keyra create or replace function public.set_vidskiptategund() úr sql/2026-12-04_utkall_er_sala.sql
---   ásamt 2026-12-02_reikningstegund_ur_kerfi.sql (kerfis-greinin).
+--   drop function if exists public.vidskiptategund_merkja_handvirka();
+--   og keyra sql/2026-12-04_utkall_er_sala.sql EINA (kerfis-greinin er þegar í henni).
+--   EKKI keyra 2026-12-02_reikningstegund_ur_kerfi.sql aftur: hún stöðvast á villu.
