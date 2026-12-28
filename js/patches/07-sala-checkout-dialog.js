@@ -128,9 +128,17 @@
   function readCart() {
     const lines = Array.from(document.querySelectorAll('#pos-lines > div'));
     const items = [];
+    // 28.12.2026: hausröðin („EININGARV. M/VSK · AFSL% …") taldist sem lína, svo „Karfan (4)" stóð yfir þremur línum,
+    // og magnið er í innsláttarreit sem innerText sér ekki (alltaf 1). Röð án stjórntækja er ekki lína, og heiti og
+    // magn koma úr stöðu Sölunnar þegar hún er til.
+    let stada = [];
+    try { stada = (window.POS && POS.getState && POS.getState().lines) || []; } catch (_) { stada = []; }
+    let nr = -1;
     for (const line of lines) {
       const txt = (line.innerText || line.textContent || '').replace(/\s+/g, ' ').trim();
       if (!txt) continue;
+      if (typeof line.querySelector === 'function' && !line.querySelector('input,button')) continue;
+      nr++;
       // Parse: "🔧 Áfylling 2kg ABC Duft 1 × 4.194 kr − 1 + 5.200 kr ×"
       // Or:    "🛒 Slökkvitæki 6kg ABC Duft 1 × 9.000 kr − 1 + 11.160 kr ×"
       const isProduct = /^🛒/.test(txt);
@@ -145,7 +153,9 @@
       // Name = everything before the first " 1 × " or " N × "
       const nameM = rest.match(/^(.+?)\s+\d+\s*×/);
       const name = (nameM ? nameM[1] : rest).trim();
-      items.push({ isProduct, name, qty, total, raw: txt });
+      const sl = stada[nr];
+      if (sl && sl.desc) items.push({ isProduct: sl.type ? sl.type === 'product' : isProduct, name: String(sl.desc), qty: parseInt(sl.qty, 10) || 1, total, raw: txt });
+      else items.push({ isProduct, name, qty, total, raw: txt });
     }
     // 2026-07-08 (afsláttar-úttekt): take the grand total straight from the
     // POS state (post-discount, m. vsk) instead of scraping — the 2026-06-22
@@ -427,6 +437,8 @@
       const refillCount = (cart.items || []).reduce((s, l) => {
         const name = String(l.name || '');
         if (l.isProduct) return s;
+        // Grammalína (CO₂ 100 gr. × 22) er EINN kútur og fær EINN miða, sama hvert magnið er.
+        if (/(co[2₂]|kols[ýy]ra).*100\s*gr|100\s*gr.*(co[2₂]|kols[ýy]ra)/i.test(name)) return s + 1;
         if (!/hleðsla|áfylling|yfirferð|skoðun/i.test(name)) return s;
         return s + (parseInt(l.qty, 10) || 1);
       }, 0);

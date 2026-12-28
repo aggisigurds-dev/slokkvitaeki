@@ -702,7 +702,7 @@ input,textarea{font-family:inherit}
     return '<div class="spjald"><div class="shaus">' + hnod2 + 'Afhending og greiðsla</div><div class="sinni">' +
       linuTafla(s) + summaHtml(s) + vidbotLina(vb, s) +
       '<div class="samtals"><span class="l">Samtals</span><span class="t">' + krTala(samtalaSolu(jobs, s) + vb) + '<small>kr</small></span></div>' +
-      '<button type="button" class="klara" data-a="afhenda">' + I.hak + ' Klára sölu og afhenda</button>' +
+      '<button type="button" class="klara" data-a="afhenda">' + I.hak + ' Áfram í greiðslu</button>' +
       '<div class="tvo"><button type="button" class="vbtn" data-a="linur"' + (s ? '' : ' disabled') + '>Breyta línum</button>' +
         '<button type="button" class="vbtn" data-a="aftur">Til baka á verkstæði</button></div>' +
       '<div class="skyr">Greiðslumáti og afsláttur eru valdir í næsta skrefi.</div>' +
