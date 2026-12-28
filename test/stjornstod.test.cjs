@@ -74,7 +74,7 @@ function hlada(opts = {}) {
   const ctx = { AppSettings, Bord368, BordAfgreidsla, Samthykkja, Vidmot, document, console, Thjonustubord5: { rows: () => opts.rows || [], render() {} }, Morgunskyrsla: opts.morgun };   // render: 553 teiknar borðið strax ef það stendur opið (13.12.2026)
   ctx.window = ctx;
   vm.runInNewContext(KODI, ctx, { filename: SKRA });
-  return { SJ: ctx.Stjornstod, vistanir, tost, kallad, geymt, vidmot };
+  return { SJ: ctx.Stjornstod, vistanir, tost, kallad, geymt, vidmot, ctx };
 }
 const smella = (SJ, a, data) => SJ.smellur({ dataset: Object.assign({ t5: a }, data || {}) });
 const bida = () => new Promise((r) => setImmediate(r));
@@ -334,7 +334,7 @@ test('Kröfur: þrír dálkar, hvert mál á einum stað, ekki líka í Gamla ha
   smella(SJ, 'sj-flipi', { v: 'krofur' });
   const h = SJ.html('Agnar');
   assert.match(h, /Kröfur<span class="sj-c">3<\/span>/);
-  assert.deepEqual([...h.matchAll(/data-t5="sj-mal" data-id="(\d+)"/g)].map((m) => m[1]), ['1', '2', '3']);
+  assert.deepEqual([...h.matchAll(/data-t5="sj-kr-opna" data-id="(\d+)"/g)].map((m) => m[1]), ['1', '2', '3']);
   assert.ok(!/<b>Félag/.test(h)); assert.match(h, /Níu slöngur/); assert.match(h, /<small>skýring vantar enn/);
   smella(SJ, 'sj-flipi', { v: 'halinn' });
   assert.match(SJ.html('Agnar'), /0 opin mál eldri/);
@@ -359,4 +359,129 @@ test('Kröfur „+ Skrá": vistar með réttu merki; mistakist vistun stendur te
   assert.deepEqual([...inn[0].tags], ['krofur:kanna']); assert.equal(inn[0].fyrirtaeki_id, 99);
   assert.equal(inn[0].summary, 'Hleðsla "x" · um 18.400 kr. með vsk');
   assert.equal(bord.skra, null, 'formið lokast');
+});
+
+// 28.12.2026 (Agnar: „kröfurnar eru leiðinlega fastar þarna, ég get ekkkkert gert við þetta, hent út eða bætt við"):
+// línurnar voru aðeins hlekkir á mál sem opnaðist ekki. Nú er hver lína afgreidd á staðnum. Gervigrunnurinn hér
+// hegðar sér eins og þjónninn: uppfærsla sem er skilyrt á updated_at skilar engu ef röðin breyttist á meðan.
+function gervigrunnur(radir) {
+  const g = { radir, skrif: [], bilar: false, a_undan: null };
+  g.sb = () => ({ from: () => {
+    let plastur = null; const skil = [];
+    const q = {
+      select: () => q, limit: () => q, order: () => q,
+      update(o) { plastur = o; return q; },
+      eq(k, v) { skil.push((r) => r[k] === v); return q; }, is(k, v) { skil.push((r) => (r[k] == null ? null : r[k]) === v); return q; },
+      gte: () => q, contains(k, v) { const l = typeof v === 'string' ? JSON.parse(v) : v; skil.push((r) => l.every((x) => (r[k] || []).includes(x))); return q; },
+      then(ja, nei) {
+        if (g.bilar) return Promise.resolve({ data: null, error: { message: 'rofnaði' } }).then(ja, nei);
+        if (plastur && g.a_undan) { g.a_undan(); g.a_undan = null; }
+        const l = g.radir.filter((r) => skil.every((f) => f(r)));
+        if (plastur) { l.forEach((r) => Object.assign(r, JSON.parse(JSON.stringify(plastur)))); g.skrif.push({ plastur, fjoldi: l.length }); }
+        return Promise.resolve({ data: JSON.parse(JSON.stringify(l)), error: null }).then(ja, nei);
+      },
+    };
+    return q;
+  } });
+  return g;
+}
+const krofurnar = () => [
+  { id: 1, status: 'nytt', assigned_to: 'Agnar', created_at: fyrir(3), updated_at: 't0', title: 'Félag A: 9 slöngur', customer_nafn: 'Félag A', fyrirtaeki_id: 11, summary: '9 slöngur vantar', notes: 'Eldri nóta', tags: ['krofur:rukka', 'sl:x'] },
+  { id: 2, status: 'nytt', assigned_to: 'Agnar', created_at: fyrir(2), updated_at: 't0', title: 'Hólabrú: senda R-1', customer_nafn: null, fyrirtaeki_id: 22, summary: 'R-1 bíður', notes: null, tags: ['samthykki', 'stolpi-2026-gloppa'] },
+];
+function krofuBord() {
+  const rows = krofurnar(), g = gervigrunnur(JSON.parse(JSON.stringify(rows)));
+  const h = hlada({ rows }), undo = [];
+  hlada.sidasta.sb = g.sb;
+  hlada.sidasta.toast = (t, v, aftur) => { h.tost.push({ t, v: !!v }); undo.push(aftur || null); };
+  smella(h.SJ, 'sj-flipi', { v: 'krofur' });
+  return Object.assign(h, { g, rows, undo });
+}
+const klara = async () => { for (let i = 0; i < 12; i++) await bida(); };
+
+test('Kröfur: ✕ hendir línunni út með einum smelli, sagan geymist og „Afturkalla" skilar henni', async () => {
+  const { SJ, g, tost, undo } = krofuBord();
+  assert.match(SJ.html('Agnar'), /data-t5="sj-kr-henda" data-id="1"/);
+  smella(SJ, 'sj-kr-henda', { id: '1' }); await klara();
+  const r = g.radir[0];
+  assert.equal(r.status, 'lokad'); assert.deepEqual(r.tags, ['krofur:rukka', 'sl:x', 'krofur:farid', 'krofur:hent']);
+  assert.match(r.notes, /^Eldri nóta\n\n— Hent út úr Kröfum: Agnar · /);
+  assert.ok(!/data-t5="sj-kr-opna" data-id="1"/.test(SJ.html('Agnar')), 'línan hverfur strax');
+  assert.match(tost.pop().t, /Félag A/);
+  await undo.pop()(); await klara();
+  assert.equal(r.status, 'nytt'); assert.deepEqual(r.tags, ['krofur:rukka', 'sl:x']); assert.equal(r.notes, 'Eldri nóta');
+  assert.match(SJ.html('Agnar'), /data-t5="sj-kr-opna" data-id="1"/);
+});
+
+test('Kröfur: ✓ Búið lokar með eigin merki', async () => {
+  const { SJ, g } = krofuBord();
+  smella(SJ, 'sj-kr-buid', { id: '1' }); await klara();
+  assert.equal(g.radir[0].status, 'lokad'); assert.ok(g.radir[0].tags.includes('krofur:buid')); assert.ok(!g.radir[0].tags.includes('krofur:hent'));
+});
+
+test('Kröfur: bregðist vistun eða breyttist málið á annarri vél stendur línan og það er sagt', async () => {
+  const { SJ, g, tost } = krofuBord();
+  g.bilar = true; smella(SJ, 'sj-kr-henda', { id: '1' }); await klara();
+  assert.ok(tost.pop().v); assert.match(SJ.html('Agnar'), /data-t5="sj-kr-opna" data-id="1"/);
+  g.bilar = false; g.a_undan = () => { g.radir[0].updated_at = 't1'; g.radir[0].notes = 'Bjarndís skrifaði'; };
+  smella(SJ, 'sj-kr-henda', { id: '1' }); await klara();
+  assert.match(tost.pop().t, /annarri vél/); assert.equal(g.radir[0].status, 'nytt'); assert.equal(g.radir[0].notes, 'Bjarndís skrifaði');
+  assert.match(SJ.html('Agnar'), /data-t5="sj-kr-opna" data-id="1"/);
+});
+
+test('Kröfur: færa milli dálka, gloppumerkið tapast ekki', async () => {
+  const { SJ, g } = krofuBord();
+  smella(SJ, 'sj-kr-opna', { id: '2' });
+  assert.match(SJ.html('Agnar'), /data-t5="sj-kr-faera" data-id="2" data-v="krofur:rukka"/);
+  smella(SJ, 'sj-kr-faera', { id: '2', v: 'krofur:rukka' }); await klara();
+  assert.deepEqual(g.radir[1].tags, ['samthykki', 'stolpi-2026-gloppa', 'krofur:rukka']);
+  smella(SJ, 'sj-kr-faera', { id: '2', v: 'stolpi-2026-gloppa' }); await klara();
+  assert.deepEqual(g.radir[1].tags, ['samthykki', 'stolpi-2026-gloppa']);
+  smella(SJ, 'sj-kr-faera', { id: '2', v: 'bull' }); await klara();
+  assert.deepEqual(g.radir[1].tags, ['samthykki', 'stolpi-2026-gloppa'], 'óþekktur dálkur skrifar ekkert');
+});
+
+test('Kröfur: opin lína sýnir nótur, svartakka samþykkismáls og fullt mál; nafnið aldrei „Fyrirtæki #"', () => {
+  const { SJ, ctx } = krofuBord();
+  ctx.Companies = { list: [{ id: 22, nafn: 'Steypustöðin <Hólabrú>' }] };
+  let h = SJ.html('Agnar');
+  assert.ok(!/Fyrirtæki #/.test(h)); assert.match(h, /Steypustöðin &lt;Hólabrú&gt;/);
+  assert.ok(!/sj-krp/.test(h), 'lokað þar til smellt er');
+  smella(SJ, 'sj-kr-opna', { id: '1' }); h = SJ.html('Agnar');
+  assert.match(h, /aria-expanded="true"/); assert.match(h, /Eldri nóta/); assert.match(h, /data-t5="sj-mal" data-id="1"/); assert.ok(!/data-svar="samthykkt"/.test(h));
+  smella(SJ, 'sj-kr-opna', { id: '2' }); h = SJ.html('Agnar');
+  assert.match(h, /data-t5="sj-samt" data-id="2" data-svar="samthykkt"/); assert.ok(!/Eldri nóta/.test(h), 'ein lína opin í einu');
+  smella(SJ, 'sj-kr-opna', { id: '2' }); assert.ok(!/sj-krp/.test(SJ.html('Agnar')));
+});
+
+test('Kröfur: athugasemd bætist við nóturnar; tóm vistast ekki og texti tapast ekki þótt vistun bregðist', async () => {
+  const { SJ, g, tost } = krofuBord();
+  smella(SJ, 'sj-kr-opna', { id: '1' });
+  smella(SJ, 'sj-kr-nota', { id: '1' }); await klara(); assert.equal(g.skrif.length, 0);
+  SJ.S.krNota[1] = 'Hringdi, "bíður"'; g.bilar = true;
+  smella(SJ, 'sj-kr-nota', { id: '1' }); await klara();
+  assert.ok(tost.pop().v); assert.match(SJ.html('Agnar'), /value="Hringdi, &quot;bíður&quot;"/);
+  g.bilar = false; smella(SJ, 'sj-kr-nota', { id: '1' }); await klara();
+  assert.match(g.radir[0].notes, /^Eldri nóta\n\n— Agnar · \d\d\/\d\d kl\. \d\d:\d\d: Hringdi, "bíður"$/);
+  assert.equal(g.radir[0].status, 'nytt'); assert.ok(!SJ.S.krNota[1]);
+});
+
+test('Kröfur: breyta fyrirtæki og texta á línunni sjálfri', async () => {
+  const { SJ, g } = krofuBord();
+  smella(SJ, 'sj-kr-opna', { id: '1' }); smella(SJ, 'sj-kr-breyta', { id: '1' });
+  assert.match(SJ.html('Agnar'), /data-sjbr="texti" value="9 slöngur vantar"/);
+  Object.assign(SJ.S.krBreyta, { nafn: 'Félag B', fyr: { id: 33, nafn: 'Félag B' }, texti: '7 slöngur' });
+  smella(SJ, 'sj-kr-breyta-vista', { id: '1' }); await klara();
+  const r = g.radir[0];
+  assert.deepEqual([r.customer_nafn, r.fyrirtaeki_id, r.summary, r.title], ['Félag B', 33, '7 slöngur', 'Félag B: 7 slöngur']);
+  assert.equal(SJ.S.krBreyta, null); assert.match(SJ.html('Agnar'), /Félag B/);
+});
+
+test('Kröfur: það sem er farið af listanum sést og er sett aftur inn', async () => {
+  const { SJ, g } = krofuBord();
+  smella(SJ, 'sj-kr-henda', { id: '1' }); await klara();
+  smella(SJ, 'sj-kr-farid'); await klara();
+  assert.match(SJ.html('Agnar'), /data-t5="sj-kr-aftur" data-id="1"/); assert.match(SJ.html('Agnar'), /Hent út/);
+  smella(SJ, 'sj-kr-aftur', { id: '1' }); await klara();
+  assert.equal(g.radir[0].status, 'nytt'); assert.deepEqual(g.radir[0].tags, ['krofur:rukka', 'sl:x']);
 });

@@ -6408,7 +6408,7 @@
           '<button type="button" class="efst-hgrip" aria-label="Draga upp eða niður til að breyta hæð kassanna" title="Dragðu niður til að lengja kassana — tvísmelltu til að fá sjálfgefna hæð"></button>'
         : '') +
       '</div>';
-    const layout = '<div class="layout' + (topHtml ? '' : ' nol') + (haegri ? ' selh' : ' nor') + '">' +
+    const layout = '<div class="layout' + (topHtml ? '' : ' nol') + (haegri ? ' selh' + (S.selUppi === selId ? ' uppi' : '') : ' nor') + '">' +
       (topHtml ? '<aside class="rail left" aria-label="Einingar hamsins">' + topHtml + '</aside>' : '') +
       efst +
       '<div class="main">' + board + '</div>' +
@@ -6551,13 +6551,13 @@
   }
 
   // Eftir smell á mál: tryggja að valið mál sjáist (hliðarspjaldið á tölvu, spjaldið undir línunni í síma).
-  function synaVal() {
+  function synaVal(hvernig) {
     const v = document.getElementById(VIEW_ID), root = v && v.shadowRoot;
     if (!root) return;
     const el = [...root.querySelectorAll('.sel.side, .sel.inline')].find(x => x.offsetParent !== null);
     if (!el) return;
     const b = el.getBoundingClientRect();
-    if (b.top < 0 || b.top > window.innerHeight - 140) el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    if (b.top < 0 || b.top > window.innerHeight - 140) el.scrollIntoView({ block: 'start', behavior: hvernig || 'smooth' });
   }
   // Fyrirtæki máls: beint ef málið er tengt fyrirtæki, annars eftir viðskiptavini (customers_base);
   // annars opnast leitin með nafninu svo hægt sé að velja rétta fyrirtækið.
@@ -8108,7 +8108,24 @@
     },
     // 513 VIP-vakt: „↩ Svara" opnar Tölvupósta-haminn. false ef hamurinn er ekki til eða falinn hjá þeim sem situr við borðið.
     opnaHam: k => { const n = nu(); if (!M(k) || hamFalinnHja(n, k)) return false; const c = cfg(); c.mode = k; S.filter = (M(k) || MODES.thjonusta).filter || 'allt'; S.synd = PAGE; S.view = 'master'; valIHam(); render(); vistaCfg({ mode: c.mode }); return true; },
-    opnaMal: id => { const c = cfg(); c.mode = 'thjonusta'; S.filter = MODES.thjonusta.filter || 'allt'; S.synd = PAGE; S.view = 'master'; S.sel[nu()] = id; render(); vistaCfg({ mode: c.mode }); },
+    // 28.12.2026 (Agnar: „ég get ekkkkert gert við þetta"): í nýju Stjórnstöðinni teiknast aðeins Dagskráin í flipanum „Dagskrá & vikan"
+    // og hamurinn „Master og mitt borð" er falinn hjá honum, svo „Opna mál" endaði alltaf á Dagskránni án málsins. Málið opnast nú sem
+    // „Valið mál" við Dagskrána (selFra = hamurinn sem stendur). Þar sem hamurinn sést er leiðin óbreytt.
+    opnaMal: id => {
+      const n = nu(), c = cfg(), sj = window.Stjornstod;
+      S.sel[n] = id;
+      if ((sj && sj.virkt(n) && sj.tilDagskrar) || hamFalinnHja(n, 'thjonusta')) {
+        if (sj && sj.virkt(n) && sj.tilDagskrar) sj.tilDagskrar();
+        if (hamFalinnHja(n, c.mode)) c.mode = lendingarHamur(n, '');
+        S.selFra = c.mode;
+        S.selUppi = id;                    // teiknað ofan við Dagskrána (.layout.uppi), ekki undir henni
+        render();
+        // Tvisvar: sóknin sem fylgir opnun teiknar aftur og hnikar síðunni. Ekki „smooth" — teikning í miðju skruni stöðvaði það.
+        [40, 700].forEach(ms => setTimeout(() => { if (S.sel[n] === id) synaVal('auto'); }, ms));
+        return;
+      }
+      c.mode = 'thjonusta'; S.filter = MODES.thjonusta.filter || 'allt'; S.synd = PAGE; S.view = 'master'; render(); vistaCfg({ mode: c.mode });
+    },
     // 553 Stjórnstöð: gögnin í Afgreiðslu (forgangsmál + skilaboð, sama og eining 28/31) og „Dagskrá & vikan" = Mitt vinnuborð með Dagskrána eina í flipa.
     idagMal,
     isPost, postOf, loadPost, reply, setjaA, dagskrarTakki,

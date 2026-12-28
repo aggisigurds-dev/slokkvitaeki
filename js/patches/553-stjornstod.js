@@ -27,22 +27,31 @@
   const FLIPAR = ['dagskra', 'afgreidsla', 'anastasia', 'halinn', 'krofur'];   // 12.12.2026: Anastasia (562) — póstsvör til viðskiptavina í sér lið
   // 14.12.2026 (Agnar: „gert nýjan lið þarna 'Kröfur' og setja inn svona punkta frá Stólpa, link á skýrslu og skýringu"):
   // mál merkt tagginu 'stolpi-2026-gloppa' — fyrirtæki með samfellt Stólpa-mynstur 2023–2025 sem vantar í 2026 (gloppuleit
-  // Claude 14.12.2026). Aðeins LESIÐ og tengill á málið/fyrirtækið — sjálf málin eru venjuleg samþykki (✓/▶/✕/💬).
+  // Claude 14.12.2026). Málin eru venjuleg samþykki (✓/▶/✕/💬); línan er afgreidd á staðnum síðan 28.12.2026.
   const KROFUR_TAG = 'stolpi-2026-gloppa';
   // 28.12.2026 (Agnar: „skráð þarna inn svona sem þú heldur að sé eftir að rukka og líka setja takka fyrir mig til að setja inn það
   // sem ég man eftir og á eftir að kanna betur"): tvö merki til viðbótar. Hvert mál stendur í EINUM dálki (rukka > kanna > gloppa).
   const RUKKA_TAG = 'krofur:rukka', KANNA_TAG = 'krofur:kanna';
   const KROFUR_OLL = [RUKKA_TAG, KANNA_TAG, KROFUR_TAG];
+  // 28.12.2026 (Agnar: „kröfurnar eru leiðinlega fastar þarna, ég get ekkkkert gert við þetta, hent út eða bætt við"): hver lína er
+  // afgreidd á staðnum. Farin lína = status 'lokad' + 'krofur:farid' + hvernig hún fór. Engu er eytt; dálkmerkið situr svo „Setja
+  // aftur" skili henni á sinn stað. 'krofur:hent' = Agnar ákvað að þetta verði ekki rukkað: lota skráir það ekki aftur.
+  const FARID_TAG = 'krofur:farid', BUID_TAG = 'krofur:buid', HENT_TAG = 'krofur:hent';
+  const FARIN_OLL = [FARID_TAG, BUID_TAG, HENT_TAG], FARIN_DAGAR = 30;
+  const DALKAR = [[RUKKA_TAG, 'Eftir að rukka', 'Verkið er unnið en ekki komið á sendan reikning.', 'Ekkert skráð.'],
+    [KANNA_TAG, 'Kanna betur', 'Gæti verið órukkað. Þarf að staðfesta fyrst.', 'Ekkert skráð.'],
+    [KROFUR_TAG, 'Var farið 2026?', 'Rukkað 2023–2025 en ekkert skráð 2026.', 'Engar gloppur skráðar.']];
   const GAMALT_DAGAR = 14, NYTT_KLST = 48, HALI_THAK = 6;
   const FORGANGS_TAG = ['forgangsmal', 'skilabod', 'samthykki'];
-  const S = { flipi: null, fleira: false, val: null, allt: {}, vistar: false, skra: null };
+  const S = { flipi: null, fleira: false, val: null, allt: {}, vistar: false, skra: null,
+    krOpid: null, krNota: {}, krBreyta: null, krVistar: {}, krFarid: null };
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const P = (k) => { try { return (window.AppSettings && AppSettings.path) ? AppSettings.path(k) : null; } catch (_) { return null; } };
   const B = () => window.Bord368 || null;
   const BA = () => window.BordAfgreidsla || null;
   const teikna = () => { try { const b = B(); if (b && b.render) b.render(); } catch (_) {} };
-  const toast = (t, villa) => { try { const b = B(); if (b && b.toast) b.toast(t, !!villa); } catch (_) {} };
+  const toast = (t, villa, aftur) => { try { const b = B(); if (b && b.toast) b.toast(t, !!villa, aftur); } catch (_) {} };
 
   const virkt = (n) => n === EIGANDI && P(CFG + '.by_staff.' + n + '.stjornstod') !== false;
 
@@ -201,6 +210,14 @@
     }).join('');
   }
 
+  // data-ritun: 368 frestar endurteikningu meðan skrifað er, annars hvarf hálfskrifuð skýring við næstu sjálfvirku sókn.
+  function samtTakkar(id) {
+    const t = (svar, cls, heiti) => '<button type="button" class="' + cls + '" data-t5="sj-samt" data-id="' + esc(id) + '" data-svar="' + svar + '">' + heiti + '</button>';
+    return '<div class="sj-samt"><div class="sj-act">' + t('samthykkt', 'sj-go', '✓ Samþykkja') + t('vinnsla', 'sj-sec', '▶ Í vinnslu') + t('hafnad', 'sj-sec', '✕ Hafna') + '</div>' +
+      '<div class="sj-sky"><input type="text" class="sj-inp" data-ritun="1" data-sj-sky="' + esc(id) + '" placeholder="Skýring til Claude (ef þarf að endurmeta)…">' +
+      t('endurmeta', 'sj-sec', '💬 Senda til Claude') + '</div></div>';
+  }
+
   function smatt(sel) {
     if (!sel) return '';
     if (sel.k === 'm') {
@@ -223,12 +240,7 @@
         }
       }
       const erSamt = !!(r && sa && sa.erSamthykki && sa.erSamthykki(r));
-      const samtHtml = !erSamt ? '' : '<div class="sj-samt"><div class="sj-act">' +
-        '<button type="button" class="sj-go" data-t5="sj-samt" data-id="' + esc(m.id) + '" data-svar="samthykkt">✓ Samþykkja</button>' +
-        '<button type="button" class="sj-sec" data-t5="sj-samt" data-id="' + esc(m.id) + '" data-svar="vinnsla">▶ Í vinnslu</button>' +
-        '<button type="button" class="sj-sec" data-t5="sj-samt" data-id="' + esc(m.id) + '" data-svar="hafnad">✕ Hafna</button></div>' +
-        '<div class="sj-sky"><input type="text" class="sj-inp" data-sj-sky="' + esc(m.id) + '" placeholder="Skýring til Claude (ef þarf að endurmeta)…">' +
-        '<button type="button" class="sj-sec" data-t5="sj-samt" data-id="' + esc(m.id) + '" data-svar="endurmeta">💬 Senda til Claude</button></div></div>';
+      const samtHtml = erSamt ? samtTakkar(m.id) : '';
       const svarTakki = (r && b && b.isPost && b.isPost(r))
         ? '<button type="button" class="sj-go" data-t5="sj-reply" data-id="' + esc(m.id) + '">✉️ Svara pósti</button>' : '';
       const dskTakki = (r && b && b.dagskrarTakki) ? b.dagskrarTakki(r) : '';
@@ -289,60 +301,194 @@
       bunkiHtml('Annað', 'Allt annað sem hefur legið lengur en tvær vikur.', g.annad, 'annad') + '</div></section>';
   }
 
-  // Kröfur: þrír dálkar í sama stíl og Gamli halinn, og „+ Skrá" fyrir það sem Agnar man eftir.
+  // Kröfur: þrír dálkar í sama stíl og Gamli halinn, og „+ Skrá" fyrir það sem Agnar man eftir. Hver lína ber ✓ Búið og ✕ Henda
+  // út; smellur á textann opnar hana á staðnum (nótur, athugasemd, breyta, færa milli dálka).
+  const krLina = (r) => {
+    const m = /Tillaga:\s*([^\n]+)/.exec(String(r.notes || '')), t = String(r.title || '');
+    return String(r.summary || '').trim() || (m && m[1].trim().length > 15 ? m[1].trim() : t);   // eldri mál bera „Tillaga: spurning."
+  };
+  const krNafn = (r) => {
+    if (r.customer_nafn) return String(r.customer_nafn);
+    let f = null;
+    try { f = r.fyrirtaeki_id && window.Companies && (Companies.list || []).find((x) => Number(x.id) === Number(r.fyrirtaeki_id)); } catch (_) {}
+    return (f && f.nafn) || String(r.title || '').split(':')[0].trim() || 'Mál #' + r.id;
+  };
+  const SVARAD = { samthykkt: 'Samþykkt', vinnsla: 'Í vinnslu', hafnad: 'Hafnað', endurmeta: 'Skýring send til Claude' };
+  const krSvar = (r) => { const t = tl(r).find((x) => x.indexOf('svar:') === 0); return t ? SVARAD[t.slice(5)] || '' : ''; };
+  const krTakki = (a, r, cls, heiti, auka) => '<button type="button" class="' + cls + '" data-t5="' + a + '" data-id="' + esc(r.id) + '"' + (auka || '') + (S.krVistar[r.id] ? ' disabled' : '') + '>' + heiti + '</button>';
+  function krLinaHtml(r) {
+    const opin = S.krOpid === r.id, nafn = krNafn(r), sv = krSvar(r);
+    return '<div class="sj-kr' + (opin ? ' opin' : '') + '"><button type="button" class="sj-hl" data-t5="sj-kr-opna" data-id="' + esc(r.id) + '" aria-expanded="' + opin + '" title="' + esc(r.title || '') + '">' +
+      '<span class="sj-hx"><b>' + esc(nafn) + '</b><small>' + esc(krLina(r)) + '</small>' + (sv ? '<small class="sj-krs">' + esc(sv) + '</small>' : '') + '</span>' +
+      '<span class="sj-ha">' + esc(dagar(r)) + ' d.</span></button>' +
+      krTakki('sj-kr-buid', r, 'sj-kx ja', '✓', ' title="Búið: tekur línuna af listanum" aria-label="' + esc('Búið: ' + nafn) + '"') +
+      krTakki('sj-kr-henda', r, 'sj-kx nei', '✕', ' title="Henda út: verður ekki rukkað" aria-label="' + esc('Henda út: ' + nafn) + '"') +
+      (opin ? krOpidHtml(r) : '') + '</div>';
+  }
+  function krOpidHtml(r) {
+    const sa = window.Samthykkja, samt = !!(sa && sa.erSamthykki && sa.erSamthykki(r)), notur = String(r.notes || '').trim(), br = S.krBreyta && S.krBreyta.id === r.id ? S.krBreyta : null, nu = krofuTag(r);
+    const inp = (k, heiti, auka) => '<label class="sj-fl"><span>' + heiti + '</span><input class="sj-inp" type="text" autocomplete="off" data-ritun="1" data-id="' + esc(r.id) + '" data-sjbr="' + k + '" value="' + esc(br[k]) + '"' + (auka || '') + '></label>';
+    if (br) {
+      return '<div class="sj-krp"><div class="sj-fv">' + inp('nafn', 'Fyrirtæki') + '<div class="sj-till" data-sjtill="br">' + tillogurHtml(br, 'sj-kr-val') + '</div></div>' + inp('texti', 'Texti') +
+        '<div class="sj-act">' + krTakki('sj-kr-breyta-vista', r, 'sj-go', 'Vista') + krTakki('sj-kr-breyta', r, 'sj-sec', 'Hætta við') + '</div></div>';
+    }
+    return '<div class="sj-krp">' +
+      (r.fyrirtaeki_id ? '<a class="sj-co" href="#company/' + esc(r.fyrirtaeki_id) + '" data-t5="fyr-id" data-fid="' + esc(r.fyrirtaeki_id) + '">Opna ' + esc(krNafn(r)) + ' ›</a>' : '') +
+      (notur && notur !== krLina(r) ? '<div class="sj-notes">' + esc(notur.slice(0, 1400)) + (notur.length > 1400 ? '…' : '') + '</div>' : '') +
+      (samt ? samtTakkar(r.id) : '') +
+      '<div class="sj-sky"><input type="text" class="sj-inp" data-ritun="1" data-sjnota="' + esc(r.id) + '" aria-label="Athugasemd" placeholder="Skrifa athugasemd…" value="' + esc(S.krNota[r.id] || '') + '">' +
+      krTakki('sj-kr-nota', r, 'sj-sec', 'Bæta við') + '</div>' +
+      '<div class="sj-krf-f"><span>Færa í:</span>' + DALKAR.filter((d) => d[0] !== nu).map((d) => krTakki('sj-kr-faera', r, 'sj-chip', esc(d[1]), ' data-v="' + d[0] + '"')).join('') + '</div>' +
+      '<div class="sj-act">' + krTakki('sj-kr-buid', r, samt ? 'sj-sec' : 'sj-go', '✓ Búið') + krTakki('sj-kr-henda', r, 'sj-sec', '✕ Henda út') + krTakki('sj-kr-breyta', r, 'sj-sec', 'Breyta') +
+      '<button type="button" class="sj-sec" data-t5="sj-mal" data-id="' + esc(r.id) + '">Opna fullt mál ›</button></div></div>';
+  }
+  function krFaridHtml() {
+    const f = S.krFarid;
+    const h = '<button type="button" class="sj-meira" data-t5="sj-kr-farid" aria-expanded="' + !!f + '">' + (f ? 'Fela það sem er farið' : 'Sýna það sem er farið af listanum') + '</button>';
+    if (!f) return '<div class="sj-krl">' + h + '</div>';
+    return '<div class="sj-krl">' + h + (f.villa ? '<div class="sj-tomt">Náðist ekki: ' + esc(f.villa) + '</div>' : !f.l ? '<div class="sj-tomt">Sæki…</div>'
+      : !f.l.length ? '<div class="sj-tomt">Ekkert hefur farið af listanum síðustu ' + FARIN_DAGAR + ' daga.</div>'
+      : f.l.map((r) => '<div class="sj-kr"><span class="sj-hl"><span class="sj-hx"><b>' + esc(krNafn(r)) + '</b><small>' + esc((tl(r).indexOf(HENT_TAG) >= 0 ? 'Hent út' : 'Búið') + ' · ' + krLina(r)) + '</small></span></span>' +
+        krTakki('sj-kr-aftur', r, 'sj-sec', '↩ Setja aftur') + '</div>').join('')) + '</div>';
+  }
   function krofurHtml() {
     const l = krofur();
-    const lina = (r) => {
-      const m = /Tillaga:\s*([^\n]+)/.exec(String(r.notes || '')), t = String(r.title || '');
-      return String(r.summary || '').trim() || (m && m[1].trim().length > 15 ? m[1].trim() : t);   // eldri mál bera „Tillaga: spurning."
+    const dalkur = (d0) => {
+      const d = l.filter((r) => krofuTag(r) === d0[0]);
+      return '<div class="sj-bk"><div class="sj-bkh"><b>' + d0[1] + '</b><span class="sj-c">' + d.length + '</span></div><p class="sj-bkl">' + d0[2] + '</p>' +
+        (d.length ? d.map(krLinaHtml).join('') : '<div class="sj-tomt">' + d0[3] + '</div>') + '</div>';
     };
-    const dalkur = (tag, heiti, lysing, tomt) => {
-      const d = l.filter((r) => krofuTag(r) === tag);
-      return '<div class="sj-bk"><div class="sj-bkh"><b>' + heiti + '</b><span class="sj-c">' + d.length + '</span></div><p class="sj-bkl">' + lysing + '</p>' +
-        (d.length ? d.map((r) => '<button type="button" class="sj-hl" data-t5="sj-mal" data-id="' + esc(r.id) + '" title="' + esc(r.title || '') + '">' +
-          '<span class="sj-hx"><b>' + esc(r.customer_nafn || (r.fyrirtaeki_id ? 'Fyrirtæki #' + r.fyrirtaeki_id : String(r.title || 'Mál #' + r.id))) + '</b><small>' + esc(lina(r)) + '</small></span>' +
-          '<span class="sj-ha">' + esc(dagar(r)) + ' d.</span></button>').join('') : '<div class="sj-tomt">' + tomt + '</div>') + '</div>';
-    };
-    return '<section class="sj-hal sj-krf" aria-label="Kröfur"><div class="sj-bar"><b>Kröfur</b><span>' + l.length + ' mál · ýttu á línu til að opna málið</span>' +
+    return '<section class="sj-hal sj-krf" aria-label="Kröfur"><div class="sj-bar"><b>Kröfur</b><span>' + l.length + ' mál · ✓ búið · ✕ henda út · ýttu á línu til að breyta eða færa</span>' +
       '<button type="button" class="sj-go sj-skn" data-t5="sj-skra" aria-expanded="' + !!S.skra + '">' + (S.skra ? 'Loka' : '+ Skrá') + '</button></div>' +
-      (S.skra ? skraHtml() : '') + '<div class="sj-bks">' +
-      dalkur(RUKKA_TAG, 'Eftir að rukka', 'Verkið er unnið en ekki komið á sendan reikning.', 'Ekkert skráð.') +
-      dalkur(KANNA_TAG, 'Kanna betur', 'Gæti verið órukkað. Þarf að staðfesta fyrst.', 'Ekkert skráð.') +
-      dalkur(KROFUR_TAG, 'Var farið 2026?', 'Rukkað 2023–2025 en ekkert skráð 2026.', 'Engar gloppur skráðar.') + '</div></section>';
+      (S.skra ? skraHtml() : '') + '<div class="sj-bks">' + DALKAR.map(dalkur).join('') + '</div>' + krFaridHtml() + '</section>';
   }
-  function tillogurHtml() {
-    return (S.skra.till || []).map((x) => '<button type="button" class="sj-tl" data-t5="sj-skra-val" data-id="' + esc(x.id) + '"><b>' + esc(x.nafn) + '</b><small>' + esc([x.heim, x.kt].filter(Boolean).join(' · ')) + '</small></button>').join('');
+
+  /* Skrif á kröfulínu: lesið ferskt, skrifað skilyrt á updated_at og lesið til baka (sama og svaraSamthykki í 368). Línan breytist á
+   * skjánum aðeins eftir að þjónninn hefur staðfest. */
+  async function krSkrifa(c, id, plastur, stimpill) {
+    let q = c.from('thjonustubeidni').update(Object.assign({}, plastur, { updated_at: new Date().toISOString() })).eq('id', id);
+    q = stimpill ? q.eq('updated_at', stimpill) : q.is('updated_at', null);
+    const u = await q.select('id,tags,status,updated_at');
+    if (u.error) throw u.error;
+    return (u.data || [])[0] || null;
+  }
+  const krHlada = () => { try { const t = window.Thjonustubord5; if (t && t.load) t.load(true); } catch (_) {} };
+  async function krVista(id, gera, skilabod, afturkallad) {
+    const b = B(), c = b && b.sb && b.sb();
+    if (!c) { toast('Engin tenging við gagnagrunn.', true); return false; }
+    if (!id || S.krVistar[id]) return false;
+    S.krVistar[id] = 1; teikna();
+    let villa = '', plastur = null, adur = null, eftir = null, r = null;
+    try {
+      const cur = await c.from('thjonustubeidni').select('id,title,summary,customer_nafn,fyrirtaeki_id,tags,status,notes,updated_at').eq('id', id).limit(1);
+      if (cur.error) throw cur.error;
+      r = (cur.data || [])[0];
+      if (!r) throw new Error('málið fannst ekki');
+      plastur = gera(r);
+      adur = {}; Object.keys(plastur).forEach((k) => { adur[k] = r[k] === undefined ? null : r[k]; });
+      eftir = await krSkrifa(c, id, plastur, r.updated_at);
+      if (!eftir) villa = 'málið breyttist á annarri vél rétt í þessu. Sýni nýjustu stöðu.';
+      else if (plastur.status && eftir.status !== plastur.status) villa = 'las til baka „' + eftir.status + '“';
+    } catch (e) { villa = (e && e.message) || 'tenging rofnaði'; }
+    delete S.krVistar[id];
+    if (villa) { toast('Vistaðist ekki: ' + villa, true); teikna(); krHlada(); return false; }
+    const rod = rader().find((x) => x.id === id);
+    if (rod) Object.assign(rod, plastur, { updated_at: eftir.updated_at });
+    toast(skilabod(r), false, afturkallad ? null : async () => {
+      let ok = null;
+      try { ok = await krSkrifa(c, id, adur, eftir.updated_at); } catch (_) {}
+      if (ok && rod) Object.assign(rod, adur, { updated_at: ok.updated_at });
+      toast(ok ? 'Tekið til baka' : 'Málið breyttist á meðan. Það var ekki tekið til baka.', !ok);
+      teikna(); krHlada();
+    });
+    teikna(); krHlada();
+    return true;
+  }
+  const krStimpill = () => { const d = new Date(), t = (n) => String(n).padStart(2, '0'); return EIGANDI + ' · ' + t(d.getDate()) + '/' + t(d.getMonth() + 1) + ' kl. ' + t(d.getHours()) + ':' + t(d.getMinutes()); };
+  const krBaeta = (r, lina) => (r.notes ? String(r.notes).replace(/\s+$/, '') + '\n\n' : '') + '— ' + lina;
+  const krLoka = (id, tag, heiti) => krVista(id, (r) => ({ status: 'lokad', tags: tl(r).filter((t) => FARIN_OLL.indexOf(t) < 0).concat([FARID_TAG, tag]), notes: krBaeta(r, (tag === HENT_TAG ? 'Hent út úr Kröfum: ' : 'Merkt búið í Kröfum: ') + krStimpill()) }),
+    (r) => krNafn(r) + ': ' + heiti.toLowerCase()).then((ok) => { if (ok) { if (S.krOpid === id) S.krOpid = null; if (S.krFarid) saekjaFarid(); } });
+  function krFaera(id, tag) {
+    const d = DALKAR.find((x) => x[0] === tag);
+    if (!d) return;
+    // Gloppumerkið situr alltaf (rukka > kanna > gloppa ræður dálknum), svo gloppuleitin gleymir ekki hvaðan málið kom.
+    krVista(id, (r) => { const t = tl(r).filter((x) => x !== RUKKA_TAG && x !== KANNA_TAG); return { tags: t.indexOf(tag) >= 0 ? t : t.concat([tag]) }; }, (r) => krNafn(r) + ' er komið í ' + d[1]);
+  }
+  async function krNotaVista(id) {
+    const texti = String(S.krNota[id] || '').trim();
+    if (!texti) { toast('Skrifaðu athugasemdina fyrst.', true); return; }
+    if (await krVista(id, (r) => ({ notes: krBaeta(r, krStimpill() + ': ' + texti) }), () => 'Athugasemdin er komin á málið')) { delete S.krNota[id]; teikna(); }
+  }
+  async function krBreytaVista(id) {
+    const d = S.krBreyta;
+    if (!d || d.id !== id) return;
+    const nafn = d.fyr ? d.fyr.nafn : d.nafn.trim(), texti = d.texti.trim();
+    if (!nafn && !texti) { toast('Skrifaðu fyrirtæki eða hvað þetta er.', true); return; }
+    const ok = await krVista(id, (r) => {
+      const p = { customer_nafn: nafn || null, fyrirtaeki_id: d.fyr ? Number(d.fyr.id) : null, summary: texti || null };
+      // Titill úr „+ Skrá" er „nafn: texti" og fylgir breytingunni; titill sem lota skrifaði stendur.
+      if (r.customer_nafn && String(r.title || '').indexOf(r.customer_nafn + ': ') === 0) p.title = ((nafn ? nafn + ': ' : '') + (texti || krLina(r))).slice(0, 200);
+      return p;
+    }, () => 'Breytingin er vistuð');
+    if (ok) { S.krBreyta = null; teikna(); }
+  }
+  async function saekjaFarid() {
+    const b = B(), c = b && b.sb && b.sb(), f = S.krFarid = S.krFarid || {};
+    teikna();
+    try {
+      if (!c) throw new Error('engin tenging');
+      const u = await c.from('thjonustubeidni').select('id,title,summary,customer_nafn,fyrirtaeki_id,tags,status,notes,updated_at').eq('status', 'lokad').contains('tags', JSON.stringify([FARID_TAG]))
+        .gte('updated_at', new Date(Date.now() - FARIN_DAGAR * 864e5).toISOString()).order('updated_at', { ascending: false }).limit(60);
+      if (u.error) throw u.error;
+      f.l = u.data || []; f.villa = '';
+    } catch (e) { f.villa = (e && e.message) || 'tenging rofnaði'; }
+    teikna();
+  }
+  function tillogurHtml(f, a) {
+    return ((f || {}).till || []).map((x) => '<button type="button" class="sj-tl" data-t5="' + a + '" data-id="' + esc(x.id) + '"><b>' + esc(x.nafn) + '</b><small>' + esc([x.heim, x.kt].filter(Boolean).join(' · ')) + '</small></button>').join('');
   }
   // data-ritun: 368 frestar endurteikningu á meðan bendillinn stendur í reitnum. Textinn sjálfur lifir í S.skra.
   function skraHtml() {
     const d = S.skra, inp = (k, heiti, auka) => '<label class="sj-fl sj-fl-' + k + '"><span>' + heiti + '</span><input class="sj-inp" type="text" autocomplete="off" data-ritun="1" data-sjskra="' + k + '" value="' + esc(d[k]) + '"' + (auka || '') + '></label>';
-    return '<div class="sj-form"><div class="sj-fv">' + inp('nafn', 'Fyrirtæki', ' placeholder="Nafn, heimilisfang eða kennitala"') + '<div class="sj-till" data-sjtill>' + tillogurHtml() + '</div></div>' +
+    return '<div class="sj-form"><div class="sj-fv">' + inp('nafn', 'Fyrirtæki', ' placeholder="Nafn, heimilisfang eða kennitala"') + '<div class="sj-till" data-sjtill="ny">' + tillogurHtml(S.skra, 'sj-skra-val') + '</div></div>' +
       inp('texti', 'Hvað á eftir að rukka eða kanna?') + inp('kr', 'Upphæð með vsk, ef þú veist', ' inputmode="numeric"') +
       '<div class="sj-act"><button type="button" class="sj-go" data-t5="sj-skra-vista" data-v="rukka">Vista í Eftir að rukka</button>' +
       '<button type="button" class="sj-sec" data-t5="sj-skra-vista" data-v="kanna">Vista í Kanna betur</button></div></div>';
   }
   let _leitT = 0, _leitNr = 0;
-  function synaTillogur(rot) { const h = rot && rot.querySelector('[data-sjtill]'); if (h && S.skra) h.innerHTML = tillogurHtml(); }
+  // Sama félagaleit í „+ Skrá" (data-sjskra → S.skra) og „Breyta" á línu (data-sjbr → S.krBreyta).
+  const FORM = { ny: () => S.skra, br: () => S.krBreyta };
+  function synaTillogur(rot, h) { const el = rot && rot.querySelector('[data-sjtill="' + h + '"]'); if (el && FORM[h]()) el.innerHTML = tillogurHtml(FORM[h](), h === 'br' ? 'sj-kr-val' : 'sj-skra-val'); }
   function skraInnslattur(rot, el) {
-    const k = el && el.dataset && el.dataset.sjskra;
-    if (!k || !S.skra) return;
-    S.skra[k] = el.value;
+    const ds = (el && el.dataset) || {};
+    if (ds.sjnota) { S.krNota[ds.sjnota] = el.value; return; }
+    const h = ds.sjbr ? 'br' : 'ny', k = ds.sjbr || ds.sjskra, f = FORM[h]();
+    if (!k || !f) return;
+    f[k] = el.value;
     if (k !== 'nafn') return;
-    S.skra.fyr = null;                      // nýr innsláttur = ekkert félag valið
+    f.fyr = null;                      // nýr innsláttur = ekkert félag valið
     clearTimeout(_leitT);
     const q = el.value.trim(), nr = ++_leitNr, b = B();
-    if (q.length < 2 || !b || !b.finnaFyrirtaeki) { S.skra.till = []; synaTillogur(rot); return; }
+    if (q.length < 2 || !b || !b.finnaFyrirtaeki) { f.till = []; synaTillogur(rot, h); return; }
     _leitT = setTimeout(async () => {
       let l = [];
       try { l = await b.finnaFyrirtaeki(q); } catch (_) {}
-      if (nr !== _leitNr || !S.skra) return;
-      S.skra.till = l.slice(0, 8); synaTillogur(rot);
+      if (nr !== _leitNr || FORM[h]() !== f) return;
+      f.till = l.slice(0, 8); synaTillogur(rot, h);
     }, 160);
+  }
+  // Enter vistar athugasemd og breytingu á línu. blur() fyrst: 368 teiknar ekki undir reit sem er í ritun.
+  function skraEnter(e) {
+    const ds = (e.target && e.target.dataset) || {};
+    if (e.key !== 'Enter' || e.isComposing || (!ds.sjnota && !ds.sjbr)) return;
+    e.preventDefault(); e.target.blur();
+    if (ds.sjnota) krNotaVista(Number(ds.sjnota)); else krBreytaVista(Number(ds.id));
   }
   function festaSkra(rot) {
     if (!rot || rot.__sjSkra || !rot.addEventListener) return;
     rot.__sjSkra = true;
     rot.addEventListener('input', (e) => skraInnslattur(rot, e.target));
+    rot.addEventListener('keydown', skraEnter);
   }
   async function skraVista(teg) {
     const d = S.skra, b = B();
@@ -378,6 +524,9 @@
       (f === 'afgreidsla' ? afgreidslaHtml() : f === 'anastasia' ? anastasiaHtml() : f === 'halinn' ? halinnHtml() : f === 'krofur' ? krofurHtml() : nyttStrik()) + '</section>';
   }
 
+  // Eini staðurinn í Stjórnstöðinni þar sem 368 teiknar opið mál er við Dagskrána.
+  function tilDagskrar() { S.fleira = false; setFlipi('dagskra'); }
+
   /* ── smellir ───────────────────────────────────────────────────────────────────────────────────────────── */
   async function stjornstodVista(gildi) {
     if (S.vistar) return;
@@ -394,6 +543,8 @@
     const a = el && el.dataset && el.dataset.t5;
     if (!a || a.indexOf('sj-') !== 0) return false;
     const b = B();
+    // Reitur í ritun frestar teikningu í 368; smellur á kröfulínu er lok innsláttarins (hnappar taka ekki fókus í öllum vöfrum).
+    if (a.indexOf('sj-kr-') === 0) { try { const ae = b.root().activeElement; if (ae && ae.dataset && ae.dataset.ritun) ae.blur(); } catch (_) {} }
     switch (a) {
       case 'sj-ana': { const an = ANA(); if (an) { if (an.smellur(el) && e && el.tagName === 'A') e.preventDefault(); } return true; }
       case 'sj-flipi': {
@@ -410,11 +561,39 @@
       case 'sj-velja': S.val = { k: el.dataset.k, id: Number(el.dataset.id) }; teikna(); return true;
       case 'sj-meira': S.allt[el.dataset.g] = !S.allt[el.dataset.g]; teikna(); return true;
       case 'sj-mal': {
-        // Opnar málið í „Master og mitt borð" (368 opnaMal) — fyrst út af Afgreiðslu/Gamla halanum svo málið sjáist.
-        S.fleira = false; setFlipi('dagskra');
+        // Málið opnast við Dagskrána (368 opnaMal) — Afgreiðsla og Gamli halinn fela þann hluta borðsins.
+        tilDagskrar();
         if (b && b.opnaMal) b.opnaMal(Number(el.dataset.id)); else teikna();
         return true;
       }
+      case 'sj-kr-opna': {
+        const id = Number(el.dataset.id);
+        S.krOpid = S.krOpid === id ? null : id; S.krBreyta = null;
+        teikna();
+        const i = b && b.root && b.root() && b.root().querySelector('[data-t5="sj-kr-opna"][data-id="' + id + '"]'); if (i && i.focus) i.focus({ preventScroll: true });
+        return true;
+      }
+      case 'sj-kr-buid': krLoka(Number(el.dataset.id), BUID_TAG, 'Búið'); return true;
+      case 'sj-kr-henda': krLoka(Number(el.dataset.id), HENT_TAG, 'Hent út'); return true;
+      case 'sj-kr-faera': krFaera(Number(el.dataset.id), el.dataset.v); return true;
+      case 'sj-kr-nota': krNotaVista(Number(el.dataset.id)); return true;
+      case 'sj-kr-breyta': {
+        const id = Number(el.dataset.id), r = rader().find((x) => x.id === id);
+        S.krBreyta = S.krBreyta || !r ? null : { id, nafn: krNafn(r), texti: krLina(r), fyr: r.fyrirtaeki_id ? { id: r.fyrirtaeki_id, nafn: krNafn(r) } : null, till: [] };
+        teikna();
+        return true;
+      }
+      case 'sj-kr-val': {
+        const f = S.krBreyta, x = f && f.till.find((y) => String(y.id) === el.dataset.id);
+        if (x) { f.fyr = x; f.nafn = x.nafn; f.till = []; teikna(); }
+        return true;
+      }
+      case 'sj-kr-breyta-vista': krBreytaVista(Number(el.dataset.id)); return true;
+      case 'sj-kr-farid': if (S.krFarid) { S.krFarid = null; teikna(); } else saekjaFarid(); return true;
+      case 'sj-kr-aftur':
+        krVista(Number(el.dataset.id), (r) => ({ status: 'nytt', tags: tl(r).filter((t) => FARIN_OLL.indexOf(t) < 0), notes: krBaeta(r, 'Sett aftur í Kröfur: ' + krStimpill()) }), (r) => krNafn(r) + ' er aftur á listanum', true)
+          .then((ok) => { if (ok) saekjaFarid(); });
+        return true;
       case 'sj-skra':
         S.skra = S.skra ? null : { nafn: '', texti: '', kr: '', fyr: null, till: [] };
         teikna();
@@ -560,6 +739,18 @@
       '.sj-meira{display:block;width:calc(100% - 32px);min-height:40px;margin:8px 16px 0;border:0;border-radius:10px;background:' + SOFT + ';color:' + INK + ';font:500 13px Poppins,system-ui,sans-serif;cursor:pointer}',
       // Kröfur: „+ Skrá" í hausnum og formið undir honum. Tillögurnar fljóta yfir svo ekkert hoppi við innslátt.
       '.sj-krf{overflow:visible}.sj-krf .sj-bar{align-items:center;padding:8px 16px;border-radius:14px 14px 0 0}.sj-skn{margin-left:auto}',
+      // Mál opnað með „Opna mál" (368 opnaMal): ofan við Dagskrána yfir alla breiddina. scroll-margin: fastur haus á síma.
+      H + ' .layout.uppi>.rail.right{order:-1;grid-column:1/-1}' + H + ' .layout.uppi .sel.side{position:static;max-height:none}' + H + ' .sel{scroll-margin-top:16px}',
+      '@container t5 (max-width:900px){' + H + ' .sel{scroll-margin-top:140px}}',
+      // Kröfulína: textinn opnar hana, ✓ og ✕ afgreiða hana. 44 px snertiflötur; opna spjaldið fer undir línuna.
+      '.sj-kr{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px;align-items:stretch;border-top:1px solid #e7ecf3}.sj-kr .sj-hl{border-top:0;padding-right:6px}',
+      '.sj-kx{min-height:44px;padding:0;border:0;background:transparent;font:700 16px/1 Poppins,system-ui,sans-serif;cursor:pointer}.sj-kx.ja{color:#166534}.sj-kx.nei{color:#b42318}.sj-kx.ja:hover{background:#dcfce7}.sj-kx.nei:hover{background:#fee4e2}',
+      '.sj-krf button:disabled{opacity:.45;cursor:progress}',
+      '.sj-kr.opin{background:' + SOFT + ';box-shadow:inset 3px 0 0 #ff6702}.sj-kr.opin .sj-hl{background:transparent}',
+      '.sj-krp{grid-column:1/-1;display:flex;flex-direction:column;gap:10px;min-width:0;padding:4px 16px 14px}.sj-krp .sj-notes{background:#fff}.sj-krp .sj-act{margin:0}.sj-krp .sj-co{align-self:flex-start;padding:10px 0}.sj-krp .sj-go,.sj-krp .sj-sec{padding:0 14px;font-size:13px}.sj-krp .sj-inp{min-height:44px;min-width:0}',
+      '.sj-krf-f{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font:500 12.5px Poppins,system-ui,sans-serif;color:' + INK2 + '}.sj-krf-f .sj-chip{min-height:44px;padding:0 14px}',
+      '.sj-krs{font-weight:600;color:#166534!important}',
+      '.sj-krl{padding:0 0 12px;border-top:1px solid ' + LINE + '}.sj-krl .sj-meira{min-height:44px}.sj-krl .sj-kr{grid-template-columns:minmax(0,1fr) auto;margin:0 16px}.sj-krl .sj-hl{cursor:default}.sj-krl .sj-sec{align-self:center}',
       '.sj-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 14px;padding:14px 16px;border-bottom:1px solid ' + LINE + ';background:' + SOFT + '}',
       '.sj-form .sj-act{grid-column:1/-1;margin:0}.sj-fv{position:relative;min-width:0}',
       '.sj-fl{display:flex;flex-direction:column;gap:4px;min-width:0}.sj-fl>span{font:500 12.5px Poppins,system-ui,sans-serif;color:' + INK2 + '}.sj-fl .sj-inp{flex:none;width:100%;min-height:44px;box-sizing:border-box}',
@@ -571,7 +762,7 @@
     ].join('\n');
   }
 
-  window.Stjornstod = { virkt, stilla, css, html, smellur, flipi, fleira: () => S.fleira, S, version: '553d' };
+  window.Stjornstod = { virkt, stilla, css, html, smellur, flipi, tilDagskrar, fleira: () => S.fleira, S, version: '553e' };
   // 13.12.2026 — þessi skrá hlaðst á eftir 368: standi borðið þegar opið (beint #bord) er teiknað aftur strax.
   if (window.Thjonustubord5) window.Thjonustubord5.render();
 })();
