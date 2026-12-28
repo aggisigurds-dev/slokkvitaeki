@@ -463,8 +463,10 @@
   function tilBaka() { if (ST.busy) return; synaHam(false); const ov = ensure(); ov.querySelector('#_vbk-st').textContent = ST.co && ST.co.kennitala ? 'Kt. ' + ST.co.kennitala : ''; }
 
   // ── opna / loka ──────────────────────────────────────────────────────────────────────────────────────────────────
+  let _opnun = 0;   // númer opnunar: svar sem berst eftir að önnur karfa var opnuð er hunsað (annars gat reikningur lent á röngu félagi)
   async function open(coId, opts) {
     opts = opts || {};
+    const nr = ++_opnun;
     const ov = ensure();
     ST.coId = +coId || null; ST.co = opts.co || null; ST.year = opts.year || new Date().getFullYear();
     ST.lines = []; ST.pct = 0; ST.note = ''; ST.tier = null; ST.busy = false; ST.leit = ''; ST.prev = false;
@@ -498,6 +500,7 @@
     if (!sb || !ST.coId) { ST.busy=false; ov.querySelector('#_vbk-st').textContent = 'Engin gagnagrunnstenging — ekki hægt að vista.'; ov.querySelector('#_vbk-vista').disabled = true; return; }
     try {
       const cr = await sb.from('fyrirtaeki').select('id,nafn,kennitala,customer_base_id,afslattur_pct,discount_tier_id').eq('id', ST.coId).maybeSingle();
+      if (nr !== _opnun) return;
       if (cr.error) throw cr.error;
       if (!cr.data) throw new Error('fyrirtæki ' + ST.coId + ' fannst ekki');
       ST.co = Object.assign({}, ST.co || {}, cr.data);
@@ -506,6 +509,7 @@
       ov.querySelector('#_vbk-pct').value = ST.pct > 0 ? fmtPct(ST.pct) : '';
       if (ST.co.discount_tier_id != null) {
         const tr = await sb.from('discount_tiers').select('*').eq('id', ST.co.discount_tier_id).maybeSingle();
+        if (nr !== _opnun) return;
         if (tr.error) skra('vidbotkarfa_tier_brast', 'co ' + ST.coId + ': ' + String(tr.error.message || '').slice(0, 100));
         else if (tr.data && tr.data.virkt !== false) ST.tier = tr.data;
       }
@@ -513,6 +517,7 @@
         (ST.pct > 0 ? ' · ' + fmtPct(ST.pct) + ' % afsláttur félagsins' : '') + (ST.tier ? ' · afsláttarhópur ' + (ST.tier.nafn || ST.tier.name || ST.tier.id) : '');
       ST.busy=false; samtolur();
     } catch (e) {
+      if (nr !== _opnun) return;
       ST.busy=false; skra('vidbotkarfa_fyrirtaeki_brast', 'co ' + ST.coId + ': ' + String((e && e.message) || e).slice(0, 120));
       ov.querySelector('#_vbk-st').textContent = 'Gat ekki lesið félagið: ' + ((e && e.message) || e) + ' — ekki hægt að vista.';
       ST.co = null; samtolur(); ov.querySelector('#_vbk-vista').disabled = true;

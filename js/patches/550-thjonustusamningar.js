@@ -269,8 +269,10 @@
         '<div style="font-size:8.5px;opacity:.65">tímavinna, ekki í afsláttarhópi</div></div>'
       : '<div style="flex:1 1 84px;min-width:84px;background:' + t.dark + ';color:#fff;border-radius:7px;padding:5px 8px;text-align:center">' +
         '<div style="font-size:8.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;opacity:.8">' + esc(k.heiti) + '</div>' +
-        '<div style="font-size:17px;font-weight:800;line-height:1.2">' + esc(k.pct) + '%</div>' +
-        '<div style="font-size:8.5px;opacity:.75">afsláttur' + (k.extra ? ' ' + esc(k.extra) : '') + '</div></div>';
+        (k.tegund === 'pct0'   // kjör án prósentutölu fremst („enginn afsláttur“): textinn sjálfur, aldrei tómt „%“
+          ? '<div style="font-size:11px;font-weight:800;line-height:1.3;margin-top:2px">' + esc(k.txt) + '</div></div>'
+          : '<div style="font-size:17px;font-weight:800;line-height:1.2">' + esc(k.pct) + '%</div>' +
+            '<div style="font-size:8.5px;opacity:.75">afsláttur' + (k.extra ? ' ' + esc(k.extra) : '') + '</div></div>');
     const kjorKassar = kort => !kort.length ? '' : '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:1px 0 4px">' + kort.map(kjorKassi).join('') + '</div>';
     const kjorRodir = rodir => !rodir.length ? '' : '<div style="border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;margin-bottom:6px">' +
       rodir.map((r, i) => '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 12px;font-size:11px;' + (i ? 'border-top:1px solid #e2e8f0' : '') + (i % 2 ? ';background:#f8fafc' : '') + '"><b>' + esc(r.heiti) + '</b><span style="color:#64748b;flex:1;text-align:right">' + esc(r.kjor) + '</span><b style="white-space:nowrap;min-width:78px;text-align:right">' + esc(r.verd) + ' kr.</b></div>').join('') + '</div>';

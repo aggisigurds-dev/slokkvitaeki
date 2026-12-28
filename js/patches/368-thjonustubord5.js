@@ -438,6 +438,8 @@
   /* ── stillingar: vinnuborð hvers og eins (samstillt milli véla) ── */
   const P = k => { try { return (window.AppSettings && AppSettings.path) ? AppSettings.path(k) : null; } catch (_) { return null; } };
   const stillingarTilbunar = () => !!(window.AppSettings && AppSettings.path && AppSettings.save && (!AppSettings.isLoaded || AppSettings.isLoaded()));
+  // Á efsta stigi svo stjOpna() nái líka í það (28.12.2026: smellur á stjörnumerkt í öðrum ham gaf ReferenceError)
+  const krefstStillinga = () => { if (stillingarTilbunar()) return true; toast('Stillingarnar eru enn að hlaðast — reyndu aftur eftir augnablik.', true); return false; };
   const _cfg = {};
   let _vistar = 0;
   function readCfg(n) {
@@ -7266,7 +7268,6 @@
     if (a && a.indexOf('yr-') === 0 && window.YfirsynRond) { if (YfirsynRond.smellur(el, e)) return; }   // 523 Yfirsýnarröndin
     if (a && a.indexOf('sj-') === 0 && window.Stjornstod) { if (Stjornstod.smellur(el, e)) return; }   // 553 Stjórnstöð
     const c = cfg();
-    const krefstStillinga = () => { if (stillingarTilbunar()) return true; toast('Stillingarnar eru enn að hlaðast — reyndu aftur eftir augnablik.', true); return false; };
     const nyttId = () => 'lk' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
     switch (a) {
       case 'take': take(id); return;

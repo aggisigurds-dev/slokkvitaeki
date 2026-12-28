@@ -27,11 +27,20 @@
 
   // s = solur-röð. Sömu reglur og 167-hreyfingarlisti.js (erOgreitt/kredit): final sala án greiðslu á reikningi
   // eða „greiða síðar" telst ógreidd; drög/void teljast hvorki greidd né ógreidd — þau eru ekki enn raunveruleg sala.
+  // Reikningur sem lokin kreditnóta vísar á er bakfærður — hvorki ógreiddur né í greiddu (sama regla og kreditfaerdur() í 167).
+  function merkjaKreditfaerda(solur) {
+    var idn = {};
+    (solur || []).forEach(function (s) { if (s.is_credit && s.credit_of != null && String(s.status || '') === 'final') idn[String(s.credit_of)] = 1; });
+    (solur || []).forEach(function (s) { if (!s.is_credit && idn[String(s.id)]) s._kreditfaerd = true; });
+    return solur || [];
+  }
+
   function stadaRow(s) {
     if (s.is_credit) return (String(s.status || '') === 'final') ? 'kredit' : 'ogilt';
     var st = String(s.status || '');
     if (st === 'void') return 'ogilt';
     if (s.paid_at) return 'greitt';
+    if (s._kreditfaerd) return 'kreditfaerd';
     if (st === 'drog' && s.greitt_med !== 'reikningur') return 'drog';
     if (s.greitt_med === 'reikningur' || (s.greitt_med === 'greitt_sidar' && st === 'final')) return 'ogreitt';
     return st === 'final' ? 'ogreitt' : 'drog';
@@ -54,11 +63,11 @@
     var idNafn = {};
     if (kts.length) {
       var dashKts = kts.map(dashKt);
-      var fr = await sb.from('fyrirtaeki').select('id,kennitala').in('kennitala', dashKts);
+      var fr = await sb.from('fyrirtaeki').select('id,nafn,kennitala').in('kennitala', dashKts);
       if (fr.error) throw fr.error;
       (fr.data || []).forEach(function (r) {
         var d = digits(r.kennitala);
-        if (ktNafn[d]) idNafn[r.id] = ktNafn[d];
+        if (ktNafn[d]) idNafn[r.id] = r.nafn || ktNafn[d];   // staðurinn sjálfur: tveir staðir geta borið sömu kt
       });
     }
     var ids = Object.keys(idNafn).map(Number);
@@ -81,7 +90,7 @@
         .order('created_at', { ascending: false }).order('id', { ascending: false })
         .range(fra, til);
     });
-    var v = { rows: solur || [], ktNafn: ktNafn, idNafn: idNafn };
+    var v = { rows: merkjaKreditfaerda(solur), ktNafn: ktNafn, idNafn: idNafn };
     _geymt[felag] = { t: Date.now(), v: v };
     return v;
   }
@@ -93,8 +102,8 @@
     return s.customer_nafn || 'Ótengt';
   }
 
-  var STADA_LIT = { greitt: '#1f7a44', ogreitt: '#845400', kredit: '#b3261e', ogilt: '#8a93a1', drog: '#5b6472' };
-  var STADA_TXT = { greitt: 'Greitt', ogreitt: 'Ógreitt', kredit: 'Kredit', ogilt: 'Ógilt', drog: 'Drög' };
+  var STADA_LIT = { greitt: '#1f7a44', ogreitt: '#845400', kredit: '#b3261e', ogilt: '#8a93a1', kreditfaerd: '#5b6472', drog: '#5b6472' };
+  var STADA_TXT = { greitt: 'Greitt', ogreitt: 'Ógreitt', kredit: 'Kredit', ogilt: 'Ógilt', kreditfaerd: 'Kreditfært', drog: 'Drög' };
 
   function reikna(d, sia) {
     var rows = (d.rows || []).filter(function (s) { return stadaRow(s) !== 'drog'; });
@@ -235,5 +244,5 @@
     fylla(slot, felag, blds);
   }
 
-  window.RekfHreyfingar = { saekja: saekja, html: html, fylla: fylla, opna: opna, reikna: reikna, stadaRow: stadaRow };
+  window.RekfHreyfingar = { saekja: saekja, html: html, fylla: fylla, opna: opna, reikna: reikna, stadaRow: stadaRow, merkjaKreditfaerda: merkjaKreditfaerda };
 })();

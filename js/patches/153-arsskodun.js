@@ -1804,6 +1804,14 @@
     return parts.join(', ') + (ms.some(m => m >= 1 && m <= 12) ? ' ' + curYear : '');
   }
 
+  // Opið verk (í vinnslu og ekki búið í ár). Á efsta stigi: bæði filteredSorted() og render() nota regluna (28.12.2026 —
+  // áður aðeins til inni í render(), svo „fela slepptu“ felldi listann með ReferenceError).
+  function erIVopid(c, curYear) {
+    return !!c && !isDoneYear(c, curYear) && ((window.IVinnslu && IVinnslu.er)
+      ? !!IVinnslu.er(c.id)
+      : (+((c._ars || {}).field_inspected_year || 0) === curYear));
+  }
+
   // opts.ignorePostnr: sleppa póstnúmera-síunni en halda öllum hinum. Notað til
   // að telja hvað hvert póstnúmer myndi skila undir núverandi stöðu/mánuði —
   // þannig sýnir talan í „📍 Númer"-glugganum raunverulegan fjölda raða.
@@ -1984,7 +1992,7 @@
     // eru þeir efnið) og ekki meðan leitað er (leitin fer alltaf yfir allt, sbr.
     // hasSearch að ofan) — annars myndi kúnni „hverfa" úr leit án skýringar.
     if (state.hideSkipped && !hasSearch && state.status !== 'skipped2025' && state.status !== 'exservice') {
-      arr = arr.filter(c => !isSkippedLastYear(c, curYear) || _erIVopid(c));   // opið verk er aldrei falið
+      arr = arr.filter(c => !isSkippedLastYear(c, curYear) || erIVopid(c, curYear));   // opið verk er aldrei falið
     }
     // Akstursleiðin röðuð 1 → 2 → 3 svo listinn lesist eins og keyrsludagurinn.
     if (state.status === 'akstur') {
@@ -2737,9 +2745,7 @@
    * aðeins þau sem eru EKKI þegar merkt Skoðað (annars teldust þau tvisvar). Síurnar sjálfar
    * (✅ Búið-flagan, 🗓️ Eftir-flagan, isDoneYear, árs-perurnar) eru ÓBREYTTAR: „X lokið" á spjaldinu
    * = ✅ Búið-flagan, „Y í vinnslu" = opna hluta 🔧-flögunnar. Búið + Eftir + Óvíst = Fjöldi stendur. */
-  const _erIVopid = (c) => !!c && !isDoneYear(c, curYear) && ((window.IVinnslu && IVinnslu.er)
-    ? !!IVinnslu.er(c.id)
-    : (+((c._ars || {}).field_inspected_year || 0) === curYear));
+  const _erIVopid = (c) => erIVopid(c, curYear);
   const listByStatus = (v) => {
       const keepS = state.status, keepQ = state.search;
       state.status = v; state.search = '';

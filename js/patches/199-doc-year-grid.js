@@ -600,6 +600,20 @@
   // sá hrástimpill birtist sem skjalanafn (skráarheitið í honum er hvort eð er
   // ótraust skv. skjol.md — auto-renamer skemmdi ~1/3 nafna).
   var STAMP_RE = /^\s*(drive-multitool|doc-index|relink(-docs)?|skjalavarsla|uttekt-upload|uttekt-master|fasi0)\b/i;
+  // Heiti samnings-færslu ({src:'doc',d} eða {a}). Á efsta stigi: teikningin OG Senda-smellurinn nota það (28.12.2026).
+  function samnLabel(s){
+    if(s.src==='doc'){
+      // 2026-08-20: kýs raunverulegt Drive-skráarheiti (file_name) fram yfir
+      // notes — SÖMU rök og docName(). Áður las þetta notes beint, svo uppruna-
+      // stimpillinn („drive-multitool · 2024") stóð sem nafn þótt raunheitið
+      // væri þegar til í file_name (259 af 358 samningum). Nú birtist það loksins.
+      var fn=String(s.d.file_name||'').trim().replace(/\.(pdf|docx?|jpe?g|png)$/i,'');
+      if(fn) return fn;
+      var nm=String(s.d.notes||'').replace(/\s*[·•]\s*kt\b.*$/i,'').trim();
+      return (nm && !STAMP_RE.test(nm)) ? nm : 'Samningur';
+    }
+    return String(s.a.name||'Samningur');
+  }
   function docName(d){
     // 2026-08-20: raunverulegt Drive-skráarheiti er nú geymt í `file_name`
     // (structured „Fyrirtæki - Heimilisfang - kt - tegund - ár"). Það er ALLTAF
@@ -1510,19 +1524,6 @@
     // stofnárinu inn í skráarheitið sjálft, af því ártals-dálkurinn er lokaður
     // fyrir samninga). Sýnum núna alvöru skráarheitið (sama og docName() gerir
     // fyrir skýrslur) svo endurnefningin — þ.m.t. ár í heitinu — birtist loksins.
-    function samnLabel(s){
-      if(s.src==='doc'){
-        // 2026-08-20: kýs raunverulegt Drive-skráarheiti (file_name) fram yfir
-        // notes — SÖMU rök og docName(). Áður las þetta notes beint, svo uppruna-
-        // stimpillinn („drive-multitool · 2024") stóð sem nafn þótt raunheitið
-        // væri þegar til í file_name (259 af 358 samningum). Nú birtist það loksins.
-        var fn=String(s.d.file_name||'').trim().replace(/\.(pdf|docx?|jpe?g|png)$/i,'');
-        if(fn) return fn;
-        var nm=String(s.d.notes||'').replace(/\s*[·•]\s*kt\b.*$/i,'').trim();
-        return (nm && !STAMP_RE.test(nm)) ? nm : 'Samningur';
-      }
-      return String(s.a.name||'Samningur');
-    }
     samn.sort(function(a,b){return (b.year||0)-(a.year||0);});
     function samnChip(s){
       var full=samnLabel(s), disp=full.length>46?full.slice(0,44)+'…':full;

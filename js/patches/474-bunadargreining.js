@@ -371,13 +371,13 @@
     var sjaB = function () {
       return Object.assign({}, b, { tki: sjaTki(), markers: b.markers.filter(function (m, i) { return kveikt[kindAf(b.tki[i])] !== false; }) });
     };
+    // Blender-mynd þessarar hæðar (Turbo → 3D-myndir): hrein mynd + varpa + öll tæki — síað og teiknað hér
+    var haedNafn0 = (b.tki[0] && b.tki[0].haed) || '', haedId0 = (b.tki[0] && b.tki[0].haed_id) || b.id;
+    var bln = ((rod && rod.render) || []).filter(function (x) { return x && (x.hrein || x.url) && x.varpa && x.varpa.length === 16 && x.kort && x.taeki && (x.haed === haedId0 || x.nafn === haedNafn0); })[0] || null;
     if (bln) Object.keys(SIA_H).forEach(function (k) { if (SIA.indexOf(k) < 0 && bln.taeki.some(function (q) { return q.k === k; })) SIA.push(k); });
     var siuHtml = SIA.length > 1 ? '<span class="bgr-sia" role="group" aria-label="Sía"><span class="bgr-pre"><button type="button" data-sia-pre="slokk">Slökkvibúnaður</button><button type="button" data-sia-pre="allt">Allt</button></span>' + SIA.map(function (k) {
       return '<label><input type="checkbox" data-sia="' + k + '"' + (kveikt[k] !== false ? ' checked' : '') + '><i style="background:' + SIA_L[k] + '"></i>' + esc(SIA_H[k]) + '</label>';
     }).join('') + '</span>' : '';
-    // Blender-mynd þessarar hæðar (Turbo → 3D-myndir): hrein mynd + varpa + öll tæki — síað og teiknað hér
-    var haedNafn0 = (b.tki[0] && b.tki[0].haed) || '', haedId0 = (b.tki[0] && b.tki[0].haed_id) || b.id;
-    var bln = ((rod && rod.render) || []).filter(function (x) { return x && (x.hrein || x.url) && x.varpa && x.varpa.length === 16 && x.kort && x.taeki && (x.haed === haedId0 || x.nafn === haedNafn0); })[0] || null;
     var hamHtml = cid ? '<span class="bgr-lag bgr-ham" role="radiogroup" aria-label="Sýn"><label><input type="radio" name="bgr-ham" value="2d" checked>Teikning</label><label><input type="radio" name="bgr-ham" value="3d">3D</label>' + (bln ? '<label><input type="radio" name="bgr-ham" value="blender">Blender</label>' : '') + '</span>' : '';
     var ham = '2d';
     var lagHtml = cid ? '<span class="bgr-lag" role="radiogroup" aria-label="Lag"><label><input type="radio" name="bgr-lag" value="greining" checked>Búnaðargreining</label><label><input type="radio" name="bgr-lag" value="raun">Raunveruleg tæki</label><label><input type="radio" name="bgr-lag" value="bada">Bæði</label></span>' : '';
