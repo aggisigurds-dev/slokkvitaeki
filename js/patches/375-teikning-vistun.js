@@ -476,6 +476,8 @@
 
   function virkNu() { return (window.TeiknBord && typeof TeiknBord.virk === 'function') ? TeiknBord.virk() : 0; }
 
+  function erHreintPdf(url) { try { return !!(window.TeiknGaedi && TeiknGaedi.erHreintPdf && TeiknGaedi.erHreintPdf(url)); } catch (_) { return false; } }
+
   function beitaAServer(cid, row) {
     if (virkNu() !== 0) {
       try { FloorPlan._renderCanvas(); FloorPlan._renderPanel(); } catch (_) {}
@@ -487,7 +489,8 @@
       // bgImage, svo 26 MP blaðið var afkóðað aftur (868 ms) og fyrsti skurður af því tók 861 ms á aðalþræðinum
       // (mælt á 1750, 1,7 s eftir opnun). Nú tekur hún aðeins yfir þegar hún ber eitthvað nýtt: aðra slóð, eða
       // skarpari vigurmynd 436 (blob:) — JPEG-afrit af því sem þegar sést er hunsað.
-      var hl = FloorPlan.__hledurSlod;
+      // 28.12.2026: hreint PDF (Hafnarfjörður, Kópavogur) birtist aldrei í <img> grunn-load, svo biðin var 5 s til einskis.
+      var hl = erHreintPdf(url) ? null : FloorPlan.__hledurSlod;
       if (!synirNu(url) && !row.__beidid && hl && hl.cid === cid && full(hl.url) === full(url) && Date.now() - hl.t < 8000) {
         // Röðin kom á undan myndinni úr skyndiminninu (mælt: röð 397 ms, mynd 529 ms) — hún er á leiðinni, bíða (mest 5 s).
         row.__beidid = true;
@@ -618,6 +621,9 @@
     var _load = FloorPlan.load.bind(FloorPlan);
     FloorPlan.load = function (cid) {
       delete _hafnad[cid];
+      // 28.12.2026 (Agnar, Tjarnarvellir 3): FloorPlan.open tæmir bgImage en _srvImg stóð eftir frá fyrri opnun, svo sama
+      // teikning var talin sótt og „Sæki teikninguna…“ stóð endalaust þegar glugginn var opnaður aftur (hrein PDF, 168 staðir).
+      if (!FloorPlan.bgImage) FloorPlan._srvImg = null;
       _load(cid);          // localStorage strax (offline / skyndiminni)
       // Grunnurinn sem breytingar héðan í frá eru bornar við: staðan eins og hún opnast. Bíði óvistuð breyting (ov) er það
       // staðan sem hún var gerð ofan á, svo hún þekkist sem breyting þegar röð þjónsins kemur.

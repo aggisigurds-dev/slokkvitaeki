@@ -201,3 +201,17 @@ test('ný tóm hæð sem á heima fremst bíður aftan við teikninguna og fer f
   a.hs()[0].image_url = 'mk'; assert.equal((await a.vista()).error, null);
   assert.deepEqual(T.rod.haedir.map((h) => h.nafn), ['Kjallari', '1. hæð', '2. hæð']); assert.equal(T.rod.image_url, 'mk'); assert.deepEqual(merki(T, 'a'), { 1: '10,10', 2: '20,20', 'n:duft:q': '30,30' });
 });
+
+test('hreint PDF: teikningin er sótt aftur þegar glugginn er opnaður öðru sinni, án biðar', async () => {
+  const slod = 'https://x.test/.netlify/functions/teikn-mynd?url=https%3A%2F%2Fa.is%2Fb.pdf&sida=2';
+  const T = thjonn(Object.assign(ROD(), { image_url: slod })); T.rod.haedir[0].image_url = slod;
+  const t = taeki(T), F = t.w.FloorPlan, bundid = [];
+  t.w.TeiknGaedi = { erHreintPdf: (u) => /\.pdf/.test(decodeURIComponent(u)), bindSrc: (img, u) => bundid.push([img, u]) };
+  const open = async () => { F.companyId = CID; F.bgImage = null; F.load(CID); await lota(8); };   // sama röð og FloorPlan.open
+  await open();
+  assert.equal(bundid.length, 1);
+  bundid[0][0].onload(); assert.equal(F.bgImage, bundid[0][0]);
+  await open();                                            // skyndiminnið ber nú slóðina: hvorki bið né „þegar sótt"
+  assert.equal(bundid.length, 2);
+  bundid[1][0].onload(); assert.equal(F.bgImage, bundid[1][0]);
+});

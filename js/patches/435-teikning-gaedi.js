@@ -337,7 +337,7 @@
   }
 
   window.TeiknGaedi = {
-    gildi, setja, hlid, vinnuPx, bindSrc, pdfSlodUrMynd, rasterPdf, gaediHTML, malaTakka, NOFN, VAL
+    gildi, setja, hlid, vinnuPx, bindSrc, pdfSlodUrMynd, rasterPdf, erHreintPdf, gaediHTML, malaTakka, NOFN, VAL
   };
 
   if (!vefjaPdf()) { let n = 0; const i = setInterval(() => { if (vefjaPdf() || ++n > 80) clearInterval(i); }, 150); }
