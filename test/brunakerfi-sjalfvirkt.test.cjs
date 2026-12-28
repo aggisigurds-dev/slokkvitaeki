@@ -40,3 +40,4 @@ test('lokin skýrsla er varin og reikningstexti fer aðeins inn með takka', () 
   assert.match(a, /s\.status === 'final' \|\| !window\.BrunakerfiSjalf/); assert.match(a, /S\.status === 'final' \|\| !window\.BrunakerfiSjalf/); assert.match(b, /rep\.status === 'final' \|\| !window\.BrunakerfiSjalf/); assert.match(c, /state\.row\.status === 'final'\) \|\| !window\.BrunakerfiSjalf/);
   assert.equal((a + b + c).split('reikningstexti(').length, 2); assert.equal(S.reikningstexti(drog()), 'ársskoðunar brunaviðvörunarkerfis í desember 2026');
 });
+test('haka-takkinn er á öllum fjórum stöðunum sem brunakerfi er skoðað', () => { ['273-brunakerfi-skyrsla', '274-brunakerfi-fyrirtaeki', '553-kerfisskodun-app', '219-bilstjori'].forEach(f => assert.match(les('js/patches/' + f + '.js'), /BrunakerfiTeikn\.takki\(/, f)); });

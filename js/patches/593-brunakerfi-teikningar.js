@@ -6,7 +6,7 @@
  * Þetta er léttur myndaskoðari og kemur hvergi nálægt teikningavélinni (383/445): engin veggjagreining, engin smíð, ekkert skrifað.
  * GÖGN (lesin beint úr Supabase): fatan turbopaint, brunakerfi-teikn/<fid>/listi.json = { dags, heimild, athugid:[], blod:[{haed,hus,blad,ar,mynd}] }
  * og myndirnar við hliðina (webp, um 0,3 MB hver). Vanti listann á staðinn sést enginn takki.
- * TAKKINN: efst í teikningarglugganum · í skoðunarskýrslu brunakerfisins (273) · í spjaldi bílstjórans (219).
+ * TAKKINN: efst á brunakerfisspjaldi fyrirtækisins (274, Agnar 28.12.2026: „ég sé hvergi hvar er hægt að haka við“) · efst í teikningarglugganum · í skoðunarskýrslu brunakerfisins (273) · í spjaldi bílstjórans (219).
  * Allar hæðir staðarins eru sóttar í bakgrunni við opnun, svo hann virki áfram þótt samband detti út í kjallara.
  * PÚSL (27.12.2026, Agnar: „púsla saman öllum myndabútum fyrir hverja hæð og hafa skynjara og annað í mismunandi litum“): haedir:[{haed,mynd,w,h,blod,takn:{ors:[x,y,…],…}}]
  * = ein mynd á hæð og táknin sem hnit; litirnir eru teiknaðir ofan á (canvas), svo hægt sé að slökkva á hverri tegund. Stöku blöðin eru áfram í röð 2.
@@ -35,7 +35,7 @@
   // HTML fyrir takka í öðrum pöppum: falinn þar til vitað er að blöð séu til á staðnum.
   function takki(fid, klasi) {
     fid = +fid; if (!fid) return ''; listi(fid);
-    return '<button type="button" class="' + esc(klasi || '') + '" data-bk593="' + fid + '"' + (listar[fid] ? '' : ' hidden') + '>🚨 Skynjarar á teikningu</button>';
+    return '<button type="button" class="' + esc(klasi || '') + '" data-bk593="' + fid + '"' + (listar[fid] ? '' : ' hidden') + '>✅ Haka við skynjara á teikningu</button>';
   }
 
   /* ── skoðarinn ─────────────────────────────────────────────────────────────────────────────────────────────── */

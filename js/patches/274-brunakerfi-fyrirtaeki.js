@@ -1375,6 +1375,7 @@
         '<button type="button" class="_bkc-act _ghost" id="_bkc-utkall" style="border:1px solid #d36844;font-weight:800">＋ Útköll og aukaverk</button>' +
         (window.Thjonustubok?.takki(co.id,'brunakerfi')||'') +
       '</nav>' +
+      (window.BrunakerfiTeikn ? BrunakerfiTeikn.takki(co.id, 'bk593-rond _bkc-hakatakki') : '') +   // 593: haka við á hæðunum — sést aðeins þar sem teikningar með skynjurum eru til
       '<div class="_bkc-grid b274">' +
         // ── VINSTRA: skoðunin og blaðið ──
         '<section class="b274-k">' +
