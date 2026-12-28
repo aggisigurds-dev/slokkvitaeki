@@ -142,3 +142,5 @@ Mælt 24.12.2026: öll níu málin sem hér eru nefnd með númeri eru lokuð, o
 - **28.12.2026** — Langir skýrslutextar eiga ekki heima í yfirlitstöflu gáttarinnar (þeir minnka myndirnar); textinn býr undir Skýrslum og á eignasíðunni.
 - **28.12.2026** — Það sem sýnt er í gáttum á að uppfærast sjálfkrafa og gilda fyrir öll félög; Agnar vill ekki breyta sama hlutnum á mörgum stöðum.
 - **28.12.2026** — Neyðarlýsingarskýrsla (591) birtist í gátt um leið og hún er vistuð með skoðunardegi, og endurgert PDF kláraðrar brunakerfisskýrslu sömuleiðis. Prófaðu aldrei á raunverulegum kúnna, notaðu Test fyrirtæki (1404). [C#5286]
+
+- **28.12.2026** — Upphæðir og dagsetningar í gáttinni eru sniðnar með eigin falli, ekki `toLocaleString('is-IS')` (gefur „29,047“ í vöfrum án íslensku). Reikningur sem er kreditaður að hluta telst á því sem eftir stendur (`eftirKredit` í gatt/yfirsyn.js).

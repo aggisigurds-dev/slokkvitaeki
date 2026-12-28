@@ -161,3 +161,7 @@ SKRÁÐ:      <N kunni-færslur / „ekkert nýtt“>
 
 - **28.12.2026** — Félag með marga staði: séu engin kjör skráð (`afslattur_pct` 0 og enginn hópur) en systurstaður fékk afslátt í línu, er samkomulagið aðeins til á þeim reikningi. Skráðu það í kúnnaminnið og leggðu til við Agnar að kjörin fari á félagið [C#5140].
 - **28.12.2026** — Óvissa um heimilisfang eða flutning fer í ferðanótuna (`plan_note`, bætt aftan við það sem stendur) OG í kúnnaminnið: nótan nær til bílstjórans, minnið til næstu lotu. Aðeins nótan dugar ekki.
+
+- **28.12.2026** — „Engin skýrsla 2026“ er ekki það sama og „óskoðað“: gáðu líka að opinni úttekt í `app_settings.settings.inspection_trips[fid]` (án `_locked` og `_invoice`) og að tækjum á verkstæði (`uttaeki.status='loaned'`). Slíkur staður á hálfkláraða heimsókn; staðfestu hvað var gert áður en skýrsla er kláruð eða rukkað.
+- **28.12.2026** — Tillaga um að setja félag í þjónustu eða taka það úr sýnir alltaf það sem mælir á móti: `plan_note`, `banner_note`, `review_note` og opin mál. Já sem fékkst án þess er veik heimild. [C#5285]
+- **28.12.2026** — 161 staður ber línuna „Sannreynt 28.12.2026 (heilleiki): …“ í `fyrirtaeki.review_note`. Lestu hana áður en þú mælir, bókar eða leggur til að rukka. [C#5283]

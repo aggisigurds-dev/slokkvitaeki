@@ -1460,3 +1460,7 @@ Agnar bað 28.12.2026 um að gengið væri í gegnum allt CO₂-ferlið með pr�
 6. „Fjarlægja línu“ í ritlinum segir nú að tækið verði áfram á Verkstæði (verkið er ekki snert).
 
 **Þekkt og ólagað:** `verkbeidnir.verd` og nótan á verki fylgja ekki þegar skipt er yfir í hleðslu/yfirferð eftir móttöku; verð verksins sýnir ekki söluafsláttinn; lína sem er fjarlægð í ritlinum skilur verkið eftir. Reikningurinn sjálfur (sölulínurnar) er réttur í öllum þessum tilvikum.
+
+## Eftir rafræna höfnun: fékk kúnninn eitthvað? (28.12.2026)
+- Höfnun án netfangs = aðeins krafa í banka og enginn reikningur til kúnnans. 11 slíkir ógreiddir 28.12.2026, skráðir í `review_note` félaganna. Sían „✉ Enginn póstur“ í Kröfu yfirliti finnur þá. [C#5300, C#5301]
+- **28.12.2026** — Ógreiddir reikningar: ein regla, `DB.anKreditfaerdra(radir)` í js/db.js. Kreditnóta og reikningur sem kreditnóta vísar á eru ekki ógreidd krafa þótt `paid_at` sé tómt; nýr listi yfir ógreitt kallar á hana. Hlutakredit tekur ALLAN reikninginn út af lista starfsmanna en þjónustugáttin sýnir það sem eftir stendur.

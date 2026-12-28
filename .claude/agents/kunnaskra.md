@@ -403,3 +403,7 @@ Fylltu tómt `customers_base.netfang` aðeins þegar bara einn staður er á kt.
 - **28.12.2026** — `uttaeki.fyrirtaeki_id` er NOT NULL frá 27.12.2026: vanti staðinn finnur kveikjan `a_uttaeki_stadur` hann, annars fer tækið á „Staðgreitt“ (fyrirtaeki 593); vistun stöðvast aldrei. [C#4911]
 - **28.12.2026** — Samstillt við Charlize 28.12.2026 (reglur frá 24.–28.12.) — 1 nýjar, 0 leiðréttar.
 - **28.12.2026** — Félag með tvö húsnæði á einu spjaldi felur gleymda skoðun: annar staðurinn er skoðaður og hinn sýnist búinn líka. Berðu `uttaeki.location` við heimilisfang prófílsins. Nýr staður aðeins með orðum Agnars, og þá færast tæki, skýrslur, reikningar og `document_pairs` með. [C#5291]
+
+- **28.12.2026** — Áður en eydd röð er tekin úr þjónustu eða afskrifuð: teldu virk tæki, skýrslu og reikning ársins á henni. Sé lifandi systurröð á sömu kt eiga gögnin líklega þangað; flutningurinn er sameining sem Agnar ákveður. [C#5320]
+- **28.12.2026** — 161 staður ber línuna „Sannreynt 28.12.2026 (heilleiki): …“ í `fyrirtaeki.review_note`. Lestu hana áður en þú mælir, bókar eða leggur til að rukka. [C#5283]
+- **28.12.2026** — Tillaga um að setja félag í þjónustu eða taka það úr sýnir alltaf það sem mælir á móti: `plan_note`, `banner_note`, `review_note` og opin mál. Já sem fékkst án þess er veik heimild. [C#5285]
