@@ -60,7 +60,7 @@ function ekkiKunni(e, ekkiSet) {
 }
 
 const TIMASTADFESTING = /(works (well|perfectly)|hentar (bara )?(vel|fínt)|passar (bara )?(vel|fínt))/i;
-const BEIDNI = /(getið þið|gætuð|gætir þú|vinsamlegast|sendið|senda mér|sendu mér|vantar|óska eftir|hvenær|hvernig|hvaða|hver |can you|could you|please send)/i;
+const BEIDNI = /(ef hægt|hægt væri|væri (mjög |líka |bara )?gott|mögulegt|þarf að|þurfum|geti þið|geturðu|uppfær|(hætt|hættur|hætti) með netfang|(nýtt|nýja|nýtt er) netfang|breytt netfang|would be (great|good|nice)|getið þið|gætuð|gætir þú|vinsamlegast|sendið|senda mér|sendu mér|vantar|óska eftir|hvenær|hvernig|hvaða|hver |can you|could you|please send)/i;
 
 // Flokkun: hvert orð úr monstur.ord sem finnst gefur stig (tvöfalt í efnislínu). Jafnt → lægri `rod` vinnur.
 function flokka(e, flokkar) {
@@ -88,7 +88,7 @@ function flokka(e, flokkar) {
     }
     if (!stig) continue;
     // „Takk" vinnur aðeins þegar skeytið er stutt og ekkert annað er beðið um.
-    if (f.svara === false && (texti.length > 220 || /\?/.test(texti))) continue;
+    if (f.svara === false && (texti.length > 220 || /\?/.test(texti) || BEIDNI.test(texti))) continue;
     if (!best || stig > best.stig || (stig === best.stig && Number(f.rod || 100) < Number(best.f.rod || 100))) best = { f, stig, fann };
   }
   if (!best) return { flokkur: 'annad', ord: [], stig: 0 };

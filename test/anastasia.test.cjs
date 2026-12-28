@@ -172,3 +172,11 @@ test('staður sölu: customer_id gildir aðeins ef kt fyrirtækisins er sú sama
   assert.strictEqual(A.stadurSolu({ customer_id: 649, customer_kt: '' }, { id: 649, kennitala: '551183-0849' }), null, 'sala án kt: ekki staðfest');
   assert.strictEqual(A.stadurSolu({ customer_id: 650, customer_kt: '551183-0849' }, { id: 649, kennitala: '551183-0849' }), null, 'rangt fyrirtæki sótt');
 });
+
+test('„Takk“ með beiðni eða nýju netfangi er ekki takk-flokkur (mælt 28.12.2026: tvö erindi földust þar)', () => {
+  const fl = [{ lykill: 'tilbod_verd', rod: 50, svara: true, monstur: { ord: ['tilboð'] } }, { lykill: 'takk_ekkert_svar', rod: 200, svara: false, monstur: { ord: ['takk fyrir', 'kærar þakkir'] } }];
+  const f = (subject, body_preview) => A.flokka({ subject, body_preview }, fl).flokkur;
+  assert.strictEqual(f('Re: Tilboð', 'Takk fyrir að láta mig vita. Það væri mjög gott ef hægt væri að fá þetta fyrir jól, þar sem ég þarf að skila gögnunum inn'), 'tilbod_verd');
+  assert.strictEqual(f('Re: Reikningur', 'Sæl kærar þakkir. Er hætt með netfangið a@example.is. Nýja netfang mitt er b@example.is'), 'annad');
+  assert.strictEqual(f('Re: Tilboð', 'Sæll. Takk fyrir. Kv. K'), 'takk_ekkert_svar');
+});
