@@ -169,7 +169,9 @@
      (t.d. skráð í þjónustu en engin skoðun enn). */
   function medMerki() {
     const ut = {};
-    document.querySelectorAll('#companies-main .p2-skod .t, #companies-main .p2-merkid .t').forEach((e) => {
+    // 28.12.2026 (afköst): var leit í öllu skjalinu (~90 þús. hnútar), 100–180 sinnum við hverja opnun. Merkin eru aðeins í prófílnum.
+    const main = document.getElementById('companies-main');
+    if (main) main.querySelectorAll('.p2-skod .t, .p2-merkid .t').forEach((e) => {
       ut[(e.textContent || '').trim().toUpperCase()] = 1;
     });
     return ut;
@@ -389,7 +391,7 @@
     });
     if (main.querySelector('.p2-mynd .tak')) lesaVinnustodu(main, fid);
   }
-  let _tilraunir = 0;
+  let _tilraunir = 0, _eftir = 0;   // _eftir: ein eftirkeyrsla á lofti í einu (var ein á HVERJA breytingu)
   function vakta() {
     const main = document.getElementById('companies-main');
     if (!main) { if (++_tilraunir < 60) setTimeout(vakta, 500); return; }
@@ -400,7 +402,7 @@
     new MO((ms) => {
       for (const m of ms) {
         const breytt = [...m.addedNodes, ...m.removedNodes].some((n) => n.nodeType === 1 && n.id !== ID && n.id !== '_svc534p' && !n.hasAttribute('data-534a') && !n.hasAttribute('data-534t') && !n.classList.contains('chips'));
-        if (breytt) { try { festa(); } catch (err) { console.warn('[534]', err); } setTimeout(() => { try { festa(); } catch (_) {} }, 120); return; }
+        if (breytt) { try { festa(); } catch (err) { console.warn('[534]', err); } if (!_eftir) _eftir = setTimeout(() => { _eftir = 0; try { festa(); } catch (_) {} }, 120); return; }
       }
     }).observe(main, { childList: true, subtree: true });
     try { festa(); } catch (_) {}

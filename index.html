@@ -659,7 +659,7 @@ html[data-bh="1"],html[data-bh="1"] body{overflow-x:hidden}
 <script defer src="/js/patches/148-date-format-unify.js?v=20261119snz"></script>
 <!-- 447a: Svar-stöð gögn + window.svKodi (merkið í sendingargluggum) — snemma, svo gluggar sem teiknast við ræsingu fái það -->
 <script defer src="/js/patches/447a-svarstod-gogn.js?v=20261224stadf"></script>
-<script defer src="/js/patches/00-legacy.js?v=20261228co2"></script>
+<script defer src="/js/patches/00-legacy.js?v=20261228k"></script>
 <script defer src="/js/patches/290-api-key-header.js?v=20261119snz"></script>
 <script defer src="/js/patches/169-logo-customization.js?v=20261119snz"></script>
 <script defer src="/js/patches/170-unit-delete.js?v=20260624a"></script>
@@ -803,7 +803,7 @@ html[data-bh="1"],html[data-bh="1"] body{overflow-x:hidden}
 <script defer src="/js/patches/123-uttektarskyrsla.js?v=20261119snz"></script>
 <!-- DJÚPDVALI 13.10.2026 (docs/DJUPDVALI.md): <script defer src="/js/patches/124-leidbeiningar.js?v=20261008a"></script> -->
 <script defer src="/js/patches/126-show-settings-tab.js?v=20261119snz"></script>
-<script defer src="/js/patches/127-companies-edit-guard.js?v=20261119snz"></script>
+<script defer src="/js/patches/127-companies-edit-guard.js?v=20261228k"></script>
 <script defer src="/js/patches/128-bulk-add-pricing.js?v=20261119snz"></script>
 <script defer src="/js/patches/129-company-total-cost.js?v=20261228t"></script>
 <script defer src="/js/patches/130-companies-refresh-btn.js?v=20260511g"></script>
@@ -1389,7 +1389,7 @@ var Lanstaeki = {
 <!-- hibernated 2026-07-09 (rangur dökkur titil-bar úr #260, ekki í comps): 260-global-titlebar.js -->
 <script defer src="/js/patches/261-app-profiles.js?v=20261224ab"></script>
 <script defer src="/js/patches/262-sidebar-polish.js?v=20260705c"></script>
-<script defer src="/js/patches/262-page-editor.js?v=20261211uv"></script>
+<script defer src="/js/patches/262-page-editor.js?v=20261228k"></script>
 <script defer src="/js/patches/319-column-drag.js?v=20261119snz"></script>
 <script defer src="/js/patches/320-device-frame.js?v=20261208a"></script>
 <script defer src="/js/patches/321-toflunet.js?v=20261119snz"></script>
@@ -1403,8 +1403,8 @@ var Lanstaeki = {
 <script defer src="/js/patches/326-dalkastjori.js?v=20260925afk"></script>
 <script defer src="/js/patches/327-sala-simi-hreinsun.js?v=20261003ht"></script>
 <script defer src="/js/patches/328-uttekt-vorn.js?v=20261226a"></script>
-<script defer src="/js/patches/329-simi-fljotandi-takkar.js?v=20260829d"></script>
-<script defer src="/js/patches/313-contrast-clarity.js?v=20261228s"></script>
+<script defer src="/js/patches/329-simi-fljotandi-takkar.js?v=20261228k"></script>
+<script defer src="/js/patches/313-contrast-clarity.js?v=20261228k"></script>
 <script defer src="/js/patches/318-color-scheme-light.js?v=20260826a"></script>
 <!-- hibernated 2026-08-23: TEMPORARY event-logging debug patch, no longer needed → _attic/patches/145-companies-diagnose.js -->
 <!-- <script defer src="/js/patches/145-companies-diagnose.js?v=20261119snz"></script> -->
@@ -1539,7 +1539,7 @@ var Lanstaeki = {
 <script defer src="/js/patches/368-thjonustubord5.js?v=20261228ryni2"></script>
 <script defer src="/js/patches/370-hreyfingaryfirlit-takki.js?v=20261012stod"></script>
 <script defer src="/js/patches/464-brunaaaetlun-takki.js?v=20261130beint1"></script>
-<script defer src="/js/patches/467-hledsluspa-spjald.js?v=20261123m"></script>
+<script defer src="/js/patches/467-hledsluspa-spjald.js?v=20261228k"></script>
 <script defer src="/js/patches/466-bilstjori-hledsla.js?v=20261208a"></script>
 <script defer src="/js/patches/468-bygging-spjald.js?v=20261224s"></script>
 <script defer src="/js/patches/469-vorur-takkar.js?v=20261203fl"></script>
@@ -1561,7 +1561,7 @@ var Lanstaeki = {
 <script defer src="/js/patches/385-slokkvikerfi.js?v=20261225gull"></script>
 <script defer src="/js/patches/386-slokkvikerfi-skyrsla.js?v=20261228ryni2"></script>
 <script defer src="/js/patches/388-brunakerfi-skra.js?v=20261216arpillurb"></script>
-<script defer src="/js/patches/388-stodugt-vidmot.js?v=20260923d"></script>
+<script defer src="/js/patches/388-stodugt-vidmot.js?v=20261228k"></script>
 <script defer src="/js/patches/387-hradamaelir.js?v=20260921a"></script>
 <script defer src="/js/patches/376-teikning-ur-teikningaglugga.js?v=20261216stafs"></script>
 <script defer src="/js/patches/377-fyrirtaekjaleit.js?v=20260917a"></script>
@@ -1626,10 +1626,10 @@ var Lanstaeki = {
 <script defer src="/js/patches/530-bord-snertifletir-simi.js?v=20261125a"></script>
 <script defer src="/js/patches/531-zoom-stika-efst.js?v=20261216vm"></script>
 <script defer src="/js/patches/462-stodug-opnun.js?v=20261224s"></script>
-<script defer src="/js/patches/456-teikning-forskodun.js?v=20261216smhr"></script>
+<script defer src="/js/patches/456-teikning-forskodun.js?v=20261228k"></script>
 <!-- 19.10.2026: Búnaðargreining — vistuð greining búnaðar af aðaluppdráttum + brunavarnatexti, undir hæðaspjöldum Teikningar -->
 <script defer src="/js/patches/474-bunadargreining.js?v=20261228h"></script>
-<script defer src="/js/patches/477-bgr-myndir-profill.js?v=20261216mal"></script>
+<script defer src="/js/patches/477-bgr-myndir-profill.js?v=20261228k"></script>
 <script defer src="/js/patches/478-teikning-sia.js?v=20261225b"></script>
 <script defer src="/js/patches/479-bgr-yfirlit.js?v=20261023d"></script>
 <script defer src="/js/patches/480-teikning-hladaupp.js?v=20261225c"></script>
@@ -1642,7 +1642,7 @@ var Lanstaeki = {
 <script defer src="/js/patches/534-vorur-simi.js?v=20261127a"></script>
 <script defer src="/js/patches/535-sima-haed-synar.js?v=20261127a"></script><!-- Zoomud syn naer nidur a skjabrun: haed i raunpixlum (vh er thegar skalad inni i zoom) -->
 <script defer src="/js/patches/536-krofu-simi.js?v=20261216letur"></script><!-- Krofu yfirlit a sima: samantektarkortin threngri, upphaed a einni linu, staerri hokunarreitir --><!-- Vörur og þjónusta á síma: flokkahaus læsilegur (ber vistaðar Stílstjóra-reglur), ritilgluggi fullbreiður, stærri vörukort --><!-- Staðfanga-tillögur á #nf-heimilisfang (stofna/breyta fyrirtæki): Landnr.search HMS + póstnúmer fylgir + mjúk vörn; tilefni Völuteigur 29 (25/27/29 deila L190052) -->
-<script defer src="/js/patches/534-thjonustu-takkar.js?v=20261228h"></script>
+<script defer src="/js/patches/534-thjonustu-takkar.js?v=20261228k"></script>
 <script defer src="/js/patches/547-vidvaranir.js?v=20261203w"></script><!-- 03.12.2026: sameiginlegar viðvaranir áður en skýrsla eða reikningur verður til — rammi um reitina sem vantar eða stangast á, „Laga fyrst" eða „Hunsa og halda áfram" (aldrei læsing) -->
 <script defer src="/js/patches/548-gera-reikning.js?v=20261228ryni2"></script><!-- 04.12.2026: Gera reikning — útkall/búðarsala/úttekt × 5 kerfi, hvert með sinn vörulista; verður að drögum, ekkert sent -->
 <script defer src="/js/patches/549-kerfi-thjonustulisti.js?v=20261207m"></script><!-- 07.12.2026: Úðakerfis- og stigleiðsluþjónusta á ársskoðunarsniði (385), í hliðarstikunni -->
@@ -1662,7 +1662,7 @@ var Lanstaeki = {
 <script defer src="/js/patches/591-neydarlysing-vinnuform.js?v=20261227skyrslur"></script><!-- 27.12.2026: Neyðarlýsing sem þjónustuflipi á prófílnum — fjöldi ljósa á hæð, frávik og myndir; drög geymast sjálfkrafa -->
 <script defer src="/js/patches/592-neydar-skyrsla-pdf.js?v=20261227a"></script><!-- 27.12.2026: Skoðun neyðarlýsingar með degi verður að PDF með myndum; Þjónustugáttin sýnir hana -->
 <script defer src="/js/patches/593-brunakerfi-teikningar.js?v=20261228b"></script><!-- 27.12.2026: Brunakerfi — hæðirnar með reykskynjurunum (smáspennublöð) í léttum skoðara án 3D; takki í teikningarglugga, skýrslu og bílstjóra -->
-<script defer src="/js/patches/594-glosur.js?v=20261227a"></script><!-- 27.12.2026 (Agnar): flipinn Glósur á hverju fyrirtæki — skjöl (ritill) og töflur (formúlur) með myndum; taflan fyrirtaeki_glosur, lokuð fata glosur -->
+<script defer src="/js/patches/594-glosur.js?v=20261228k"></script><!-- 27.12.2026 (Agnar): flipinn Glósur á hverju fyrirtæki — skjöl (ritill) og töflur (formúlur) með myndum; taflan fyrirtaeki_glosur, lokuð fata glosur -->
 <script defer src="/js/patches/595-brunakerfi-sjalfvirkt.js?v=20261227a"></script><!-- 27.12.2026: Brunakerfi — hökin af teikningunni fara í „Í lagi“ í opnum drögum og samantekt skoðunar semst úr skýrslunni -->
 <script defer src="/js/patches/596-snertifletir.js?v=20261228a"></script><!-- 28.12.2026 (Agnar): snertifletir 44 px í körfu, Sókn og á verkstæðismiðum, aðeins á snertiskjá eða þröngum skjá. Aðeins CSS. -->
 <script defer src="/js/patches/482-reikninga-pdf-vordur.js?v=20261224a"></script>

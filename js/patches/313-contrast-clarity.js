@@ -268,21 +268,45 @@
     }
     return fallback;
   }
-  function bgOf(el) {
-    let n = el;
-    while (n && n !== document.documentElement) {
-      const cs = getComputedStyle(n);
-      const img = cs.backgroundImage;
-      const hasImg = img && img !== 'none';
-      const page = isPageSurface(n);
-      if (hasImg && !page) {
-        return firstStop(img) || { r: 18, g: 20, b: 28, a: 1 };
-      }
-      const c = parseRgb(cs.backgroundColor);
-      if (c && c.a > 0.08 && !(c.r === 0 && c.g === 0 && c.b === 0 && c.a === 0)) return c;
+  // 28.12.2026 (afköst): skönnunin les allt áður en hún skrifar, svo svar um forföður er það sama fyrir öll börn hans.
+  // Áður var gengið upp allt tréð fyrir HVERN texta (allt að 0,5 s í einu við opnun fyrirtækis). Minnið lifir aðeins eina skönnun.
+  let _minniBg = null, _minniSkip = null, _minniPe = null;
+  function erfir(el, sel, minni) {        // el.closest(sel) !== null, með minni á hvern forföður
+    const leid = []; let n = el, r = false;
+    while (n && n.nodeType === 1) {
+      if (minni.has(n)) { r = minni.get(n); break; }
+      leid.push(n);
+      if (n.matches(sel)) { r = true; break; }
       n = n.parentElement;
     }
-    return steel();
+    for (let i = 0; i < leid.length; i++) minni.set(leid[i], r);
+    return r;
+  }
+  function bgOf(el) {
+    if (!_minniBg) return bgLesa(el, null);
+    return bgLesa(el, _minniBg);
+  }
+  function bgLesa(el, minni) {
+    const leid = []; let n = el, svar = null;
+    while (n && n !== document.documentElement) {
+      if (minni && minni.has(n)) { svar = minni.get(n); break; }
+      leid.push(n);
+      svar = bgHnuts(n);
+      if (svar) break;
+      n = n.parentElement;
+    }
+    if (!svar) svar = steel();
+    if (minni) for (let i = 0; i < leid.length; i++) minni.set(leid[i], svar);
+    return svar;
+  }
+  function bgHnuts(n) {                   // flöturinn sem hnúturinn teiknar SJÁLFUR, annars null
+
+    const cs = getComputedStyle(n);
+    const img = cs.backgroundImage;
+    if (img && img !== 'none' && !isPageSurface(n)) return firstStop(img) || { r: 18, g: 20, b: 28, a: 1 };
+    const c = parseRgb(cs.backgroundColor);
+    if (c && c.a > 0.08 && !(c.r === 0 && c.g === 0 && c.b === 0 && c.a === 0)) return c;
+    return null;
   }
 
   const SKIP_TAG = /^(SCRIPT|STYLE|SVG|PATH|CANVAS|VIDEO|IMG|BR|HR|SOURCE|LINK|META)$/;
@@ -345,6 +369,10 @@
   // dýrasta kallið (2,3 s af 20 s á Ársskoðun) og keyrði á HVERJUM hlut, en
   // skiptir aðeins máli fyrir þá sem annars fengju blek. Sama niðurstaða.
   function scan(root) {
+    _minniBg = new Map(); _minniSkip = new Map(); _minniPe = new Map();
+    try { return skanna(root); } finally { _minniBg = _minniSkip = _minniPe = null; }
+  }
+  function skanna(root) {
     if (!root) return 0;
     let all;
     if (Array.isArray(root)) {
@@ -357,7 +385,7 @@
       const el = all[i];
       if (SKIP_TAG.test(el.tagName)) continue;
       if (!hasOwnText(el)) continue;
-      if (el.closest && el.closest(SKIP_CLOSEST)) continue;
+      if (erfir(el, SKIP_CLOSEST, _minniSkip)) continue;
       // 17.12.2026 (mælt, Stjórnstöð 390px): bgOf() les .backgroundColor UPP TRÉÐ og finnur hér „stálgrátt"
       // (#9ba1ad, isSteelish) af því dökka hetju-bandið undir 409-titlinum (._s409-titill, „Gott kvöld") er
       // ekki `background-color` á neinum forföður — það er teiknað einhvern annan veg (mynd/lag) sem bgOf()
@@ -438,7 +466,7 @@
     if (!sels.length || !el.closest) return false;
     const c = peSameinad();
     if (c && !_peNothaefur) {
-      try { return !!el.closest(c); } catch (_) { _peNothaefur = true; }
+      try { return _minniPe ? erfir(el, c, _minniPe) : !!el.closest(c); } catch (_) { _peNothaefur = true; }
     }
     for (let i = 0; i < sels.length; i++) {
       try { if (el.closest(sels[i])) return true; } catch (_) {}

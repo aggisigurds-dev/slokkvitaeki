@@ -334,6 +334,15 @@ function setupFireParticles(){
       W = rect.width; H = rect.height;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
+    // 28.12.2026 (afköst): lykkjan las getBoundingClientRect í hverjum ramma, líka þegar Salan var falin — sá lestur þvingar útlit
+    // allrar síðunnar og kostaði 0,5–0,8 s við hverja opnun fyrirtækis (CPU-prófíll). Stærðin kemur nú frá ResizeObserver
+    // (engin þvingun) og lykkjan SEFUR alveg meðan borðinn sést ekki; vaktin vekur hana þegar hann fær stærð aftur.
+    var RO = window.ResizeObserver, sefur = false;
+    if (RO) new RO(function(){
+      if (!banner.isConnected || !banner.offsetWidth) { W = 0; return; }
+      resize();
+      if (sefur && running) { sefur = false; requestAnimationFrame(frame); }
+    }).observe(banner);
     resize();
     function spawn(){
       particles.push({
@@ -355,9 +364,12 @@ function setupFireParticles(){
       // Deyr nú með borðanum og sefur þegar flipinn er falinn.
       if (!banner.isConnected) { running = false; return; }
       if (document.hidden) { setTimeout(frame, 400); return; }
-      var rect = banner.getBoundingClientRect();
-      if(rect.width > 0 && (Math.abs(rect.width - W) > 1 || Math.abs(rect.height - H) > 1)) resize();
-      if(rect.width === 0){ requestAnimationFrame(frame); return; }
+      if (RO) { if (!W) { sefur = true; return; } }
+      else {
+        var rect = banner.getBoundingClientRect();
+        if(rect.width > 0 && (Math.abs(rect.width - W) > 1 || Math.abs(rect.height - H) > 1)) resize();
+        if(rect.width === 0){ requestAnimationFrame(frame); return; }
+      }
       if(particles.length < 50) spawn();
       if(Math.random() < 0.7) spawn();
       ctx.clearRect(0, 0, W, H);

@@ -653,6 +653,17 @@
     if (_les.has(fid)) return _les.get(fid);
     const p = lesa(fid).then((L) => sameina(fid, L)).finally(() => _les.delete(fid)); _les.set(fid, p); return p;
   }
+  // 28.12.2026 (afköst): currentCSSZoom þvingar stílútreikning allrar síðunnar og var lesið við hverja hnútabreytingu í opnun (0,3–0,5 s).
+  // Lesið einu sinni; eftir það sér ResizeObserver um það — þar er stíllinn þegar reiknaður og lesturinn kostar ekkert.
+  let _zoom = null, _zoomVakt = false;
+  function stillaZoom(main) {
+    if (_zoom === null || !window.ResizeObserver) _zoom = main.currentCSSZoom || 1;
+    if (!_zoomVakt && window.ResizeObserver) {
+      _zoomVakt = true;
+      new ResizeObserver(() => { const z = main.currentCSSZoom || 1; if (z === _zoom) return; _zoom = z; requestAnimationFrame(() => stillaZoom(main)); }).observe(main);
+    }
+    const s = sec_(), zz = _zoom < 0.99 ? String(Math.round(1000 / _zoom) / 1000) : ''; if (s && s.style.zoom !== zz) s.style.zoom = zz;
+  }
   async function festa() {
     const main = document.getElementById('companies-main'); if (!main || !main.querySelector(':scope > .co-banner')) return;
     const fid = opidFid(); if (!fid) return;
@@ -660,7 +671,7 @@
     let s = sec_();
     if (!s || s.parentNode !== main) { if (s) { ollSkjol().forEach((d) => { if (d.ohreint) { lesaUrDom(d); vista(d); } }); s.remove(); } s = document.createElement('div'); s.id = ID; s.setAttribute('data-p2t', 'glosur'); tengja(s); main.appendChild(s); }
     // Appið minnkar prófílinn í síma (zoom ~0,75): vegið á móti svo letur og takkar haldi fullri stærð.
-    const z = main.currentCSSZoom || 1, zz = z < 0.99 ? String(Math.round(1000 / z) / 1000) : ''; if (s.style.zoom !== zz) s.style.zoom = zz;
+    stillaZoom(main);
     if (s.dataset.fid !== String(fid)) {
       const g = virkt(+s.dataset.fid); if (g && g.ohreint) { lesaUrDom(g); vista(g); }
       s.dataset.fid = String(fid); s.dataset.skjal = ''; s.innerHTML = '<div class="gl-haus"><span class="h">Glósur</span></div><p class="gl-bil">Sæki glósur</p>';

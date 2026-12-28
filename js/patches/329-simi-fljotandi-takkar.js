@@ -172,7 +172,11 @@ html.slokk-simahamur body #_slokk_langbtn:not(#_p1):not(#_p2):not(#_p3) {
      261 endurbyggir navið á 1,5s fresti og pos.js teiknar körfuna upp á nýtt
      við hverja breytingu. Þess vegna fylgjari frekar en ein mæling. */
   try {
-    new MutationObserver(maeldStika).observe(document.body, { childList: true, subtree: true });
+    // 28.12.2026 (afköst): mælingin þvingaði stílútreikning allrar síðunnar í HVERJUM ramma meðan síða teiknaðist (0,5–0,7 s við opnun
+    // fyrirtækis). Nú ein mæling á lofti í einu, tekin rétt EFTIR málun — þá er útlitið þegar reiknað og lesturinn ókeypis.
+    let bid = false;
+    const eftirMalun = () => { if (bid) return; bid = true; setTimeout(() => requestAnimationFrame(() => setTimeout(() => { bid = false; maeldStika(); }, 0)), 120); };
+    new MutationObserver(eftirMalun).observe(document.body, { childList: true, subtree: true });
   } catch (_) {}
   setInterval(maeldStika, 2000);
 

@@ -158,3 +158,9 @@ mæla aftur við SÖMU skilyrði. Mælarnir standa í `tools/maelingar/` og hler
 
 Gildrur: `min-height` á hnút með `display:contents` gerir ekkert · `getBoundingClientRect` er rangt mál fyrir `min-height` þar sem CSS-zoom er á (síminn: 235 í stað 313) — notaðu `offsetHeight` · hnútur sem er teiknaður upp á nýtt missir inline-stíl (settu CSS-breytu á
 foreldrið) · undir álagi frá öðrum lotum margfaldast tímar en talningar og CLS halda; berðu tíma aðeins saman mælda til skiptis.
+
+## 7. Útlitslestur fluttur úr opnuninni (28.12.2026)
+- `CPU=<mappa> node tools/maelingar/profill-opnun.cjs …` vistar `.cpuprofile`; lesið með `greina-cpu.cjs`. Án `ROD=1` les mælitólið ekki útlit sjálft (áður var það 0,7 s af mælingunni).
+- Sami lestur FÆRIST milli pappa: 00 (eldneistar) · 594 · 477 lagaðir → 329 · 467 · 388 tóku við. Laga alla í keðjunni og mæla heildina (langar tasks Σ), ekki hvern pappa.
+- Þrjár leiðir sem dugðu: stærð úr `ResizeObserver` í stað `clientWidth/offsetHeight/getBoundingClientRect`; mæling rétt EFTIR málun (rAF → setTimeout 0) þegar ekkert liggur á; minni á hvern forföður (`erfir()` í 313) í stað `closest()` á hvern texta.
+- RO-svar sem skrifar stærð á dýpri hnút gefur „ResizeObserver loop“-villu: skrifaðu í næsta ramma, eða aðeins það sem breytir ekki stærð.
