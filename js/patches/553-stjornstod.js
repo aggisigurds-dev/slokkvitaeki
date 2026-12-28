@@ -29,9 +29,13 @@
   // mál merkt tagginu 'stolpi-2026-gloppa' — fyrirtæki með samfellt Stólpa-mynstur 2023–2025 sem vantar í 2026 (gloppuleit
   // Claude 14.12.2026). Aðeins LESIÐ og tengill á málið/fyrirtækið — sjálf málin eru venjuleg samþykki (✓/▶/✕/💬).
   const KROFUR_TAG = 'stolpi-2026-gloppa';
+  // 28.12.2026 (Agnar: „skráð þarna inn svona sem þú heldur að sé eftir að rukka og líka setja takka fyrir mig til að setja inn það
+  // sem ég man eftir og á eftir að kanna betur"): tvö merki til viðbótar. Hvert mál stendur í EINUM dálki (rukka > kanna > gloppa).
+  const RUKKA_TAG = 'krofur:rukka', KANNA_TAG = 'krofur:kanna';
+  const KROFUR_OLL = [RUKKA_TAG, KANNA_TAG, KROFUR_TAG];
   const GAMALT_DAGAR = 14, NYTT_KLST = 48, HALI_THAK = 6;
   const FORGANGS_TAG = ['forgangsmal', 'skilabod', 'samthykki'];
-  const S = { flipi: null, fleira: false, val: null, allt: {}, vistar: false };
+  const S = { flipi: null, fleira: false, val: null, allt: {}, vistar: false, skra: null };
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const P = (k) => { try { return (window.AppSettings && AppSettings.path) ? AppSettings.path(k) : null; } catch (_) { return null; } };
@@ -98,7 +102,7 @@
   // hver hlutur á einn stað (CLAUDE.md, fjórar hirslur).
   function halinn() {
     const g = { peningar: [], vinnublod: [], annad: [] };
-    rader().filter((r) => opid(r) && dagar(r) > GAMALT_DAGAR && !tl(r).some((t) => FORGANGS_TAG.indexOf(t) >= 0)).forEach((r) => {
+    rader().filter((r) => opid(r) && dagar(r) > GAMALT_DAGAR && !tl(r).some((t) => FORGANGS_TAG.indexOf(t) >= 0 || KROFUR_OLL.indexOf(t) >= 0)).forEach((r) => {
       const t = tl(r);
       if (t.indexOf('ham:vinnublod') >= 0) g.vinnublod.push(r);
       else if (r.flokkur === 'rukkun' || t.indexOf('eftir_ad_rukka') >= 0 || t.indexOf('bokhald') >= 0) g.peningar.push(r);
@@ -108,12 +112,13 @@
     return g;
   }
   const halaFjoldi = (g) => g.peningar.length + g.vinnublod.length + g.annad.length;
-  // 14.12.2026: Kröfur — Stólpa-gloppurnar, óháð aldri (öfugt við Gamla halann sem bíður 14 daga).
-  const krofur = () => rader().filter((r) => opid(r) && tl(r).indexOf(KROFUR_TAG) >= 0).sort((a, b) => dagar(b) - dagar(a));
+  // Kröfur eru óháðar aldri (öfugt við Gamla halann sem bíður 14 daga).
+  const krofuTag = (r) => { const t = tl(r); return KROFUR_OLL.find((k) => t.indexOf(k) >= 0) || null; };
+  const krofur = () => rader().filter((r) => opid(r) && krofuTag(r)).sort((a, b) => dagar(b) - dagar(a));
   const krofurFjoldi = () => krofur().length;
   function nytt48(n) {
     const lim = Date.now() - NYTT_KLST * 36e5;
-    return rader().filter((r) => opid(r) && erAgnars(r) && tStamp(r.created_at) >= lim && tl(r).indexOf('forgangsmal') < 0)
+    return rader().filter((r) => opid(r) && erAgnars(r) && tStamp(r.created_at) >= lim && tl(r).indexOf('forgangsmal') < 0 && !krofuTag(r))
       .sort((a, b) => tStamp(b.created_at) - tStamp(a.created_at));
   }
 
@@ -127,6 +132,7 @@
     if (host.getAttribute('data-sj-flipi') !== f) host.setAttribute('data-sj-flipi', f);
     if (S.fleira !== host.hasAttribute('data-sj-fleira')) host.toggleAttribute('data-sj-fleira', S.fleira);
     try { if (ANA() && host.shadowRoot) ANA().festa(host.shadowRoot); } catch (_) {}   // innsláttur í kennslureitina (562)
+    festaSkra(host.shadowRoot);
     // Brunahólf V2 litirnir (Agnar: „halda samt brunaholf v2 litunum"). V4 (data-v4) helst ef það er valið.
     if (host.getAttribute('data-thema') !== 'bh2') {
       host.setAttribute('data-thema', 'bh2');
@@ -171,7 +177,7 @@
   function nyttStrik() {
     const l = nytt48();
     if (!l.length) return '';
-    return '<div class="sj-nytt" role="status"><b>Nýtt á þínu borði (' + NYTT_KLST + ' klst)</b><span>' + l.length + (l.length === 1 ? ' mál' : ' mál') + '</span>' +
+    return '<div class="sj-nytt" role="status"><b>Nýtt á þínu borði (' + NYTT_KLST + ' klst)</b><span>' + l.length + '</span>' +
       l.slice(0, 3).map((r) => '<button type="button" class="sj-lk" data-t5="sj-mal" data-id="' + esc(r.id) + '" title="' + esc(r.title || '') + '">' + esc(String(r.title || 'Mál #' + r.id).slice(0, 60)) + '</button>').join('') + '</div>';
   }
 
@@ -283,17 +289,85 @@
       bunkiHtml('Annað', 'Allt annað sem hefur legið lengur en tvær vikur.', g.annad, 'annad') + '</div></section>';
   }
 
-  // 14.12.2026: sama bunkiHtml-stílinn og Gamli halinn (sj-hal/sj-bks/sj-bk/sj-hl) — engin ný CSS þarf.
+  // Kröfur: þrír dálkar í sama stíl og Gamli halinn, og „+ Skrá" fyrir það sem Agnar man eftir.
   function krofurHtml() {
     const l = krofur();
-    const tillaga = (r) => { const m = /Tillaga:\s*([^\n]+)/.exec(String(r.notes || '')); return m ? m[1].trim() : String(r.title || ''); };
-    return '<section class="sj-hal" aria-label="Kröfur"><div class="sj-bar"><b>Kröfur — Stólpa-gloppur</b><span>' + l.length +
-      ' fyrirtæki með samfellt Stólpa-mynstur 2023–2025 sem vantar 2026 · ýtt á opnar málið, sönnunina og svarhnappana</span></div><div class="sj-bks">' +
-      '<div class="sj-bk"><div class="sj-bkh"><b>Órukkað eða óstaðfest</b><span class="sj-c">' + l.length + '</span></div>' +
-      (l.length ? l.map((r) => '<button type="button" class="sj-hl" data-t5="sj-mal" data-id="' + esc(r.id) + '" title="' + esc(r.title || '') + '">' +
-        '<span class="sj-hx"><b>' + esc(r.customer_nafn || ('Fyrirtæki #' + r.fyrirtaeki_id)) + '</b><small>' + esc(tillaga(r)) + '</small></span>' +
-        '<span class="sj-ha">' + esc(dagar(r)) + ' d.</span></button>').join('') : '<div class="sj-tomt">Engar gloppur skráðar.</div>') +
-      '</div></div></section>';
+    const lina = (r) => {
+      const m = /Tillaga:\s*([^\n]+)/.exec(String(r.notes || '')), t = String(r.title || '');
+      return String(r.summary || '').trim() || (m && m[1].trim().length > 15 ? m[1].trim() : t);   // eldri mál bera „Tillaga: spurning."
+    };
+    const dalkur = (tag, heiti, lysing, tomt) => {
+      const d = l.filter((r) => krofuTag(r) === tag);
+      return '<div class="sj-bk"><div class="sj-bkh"><b>' + heiti + '</b><span class="sj-c">' + d.length + '</span></div><p class="sj-bkl">' + lysing + '</p>' +
+        (d.length ? d.map((r) => '<button type="button" class="sj-hl" data-t5="sj-mal" data-id="' + esc(r.id) + '" title="' + esc(r.title || '') + '">' +
+          '<span class="sj-hx"><b>' + esc(r.customer_nafn || (r.fyrirtaeki_id ? 'Fyrirtæki #' + r.fyrirtaeki_id : String(r.title || 'Mál #' + r.id))) + '</b><small>' + esc(lina(r)) + '</small></span>' +
+          '<span class="sj-ha">' + esc(dagar(r)) + ' d.</span></button>').join('') : '<div class="sj-tomt">' + tomt + '</div>') + '</div>';
+    };
+    return '<section class="sj-hal sj-krf" aria-label="Kröfur"><div class="sj-bar"><b>Kröfur</b><span>' + l.length + ' mál · ýttu á línu til að opna málið</span>' +
+      '<button type="button" class="sj-go sj-skn" data-t5="sj-skra" aria-expanded="' + !!S.skra + '">' + (S.skra ? 'Loka' : '+ Skrá') + '</button></div>' +
+      (S.skra ? skraHtml() : '') + '<div class="sj-bks">' +
+      dalkur(RUKKA_TAG, 'Eftir að rukka', 'Verkið er unnið en ekki komið á sendan reikning.', 'Ekkert skráð.') +
+      dalkur(KANNA_TAG, 'Kanna betur', 'Gæti verið órukkað. Þarf að staðfesta fyrst.', 'Ekkert skráð.') +
+      dalkur(KROFUR_TAG, 'Var farið 2026?', 'Rukkað 2023–2025 en ekkert skráð 2026.', 'Engar gloppur skráðar.') + '</div></section>';
+  }
+  function tillogurHtml() {
+    return (S.skra.till || []).map((x) => '<button type="button" class="sj-tl" data-t5="sj-skra-val" data-id="' + esc(x.id) + '"><b>' + esc(x.nafn) + '</b><small>' + esc([x.heim, x.kt].filter(Boolean).join(' · ')) + '</small></button>').join('');
+  }
+  // data-ritun: 368 frestar endurteikningu á meðan bendillinn stendur í reitnum. Textinn sjálfur lifir í S.skra.
+  function skraHtml() {
+    const d = S.skra, inp = (k, heiti, auka) => '<label class="sj-fl sj-fl-' + k + '"><span>' + heiti + '</span><input class="sj-inp" type="text" autocomplete="off" data-ritun="1" data-sjskra="' + k + '" value="' + esc(d[k]) + '"' + (auka || '') + '></label>';
+    return '<div class="sj-form"><div class="sj-fv">' + inp('nafn', 'Fyrirtæki', ' placeholder="Nafn, heimilisfang eða kennitala"') + '<div class="sj-till" data-sjtill>' + tillogurHtml() + '</div></div>' +
+      inp('texti', 'Hvað á eftir að rukka eða kanna?') + inp('kr', 'Upphæð með vsk, ef þú veist', ' inputmode="numeric"') +
+      '<div class="sj-act"><button type="button" class="sj-go" data-t5="sj-skra-vista" data-v="rukka">Vista í Eftir að rukka</button>' +
+      '<button type="button" class="sj-sec" data-t5="sj-skra-vista" data-v="kanna">Vista í Kanna betur</button></div></div>';
+  }
+  let _leitT = 0, _leitNr = 0;
+  function synaTillogur(rot) { const h = rot && rot.querySelector('[data-sjtill]'); if (h && S.skra) h.innerHTML = tillogurHtml(); }
+  function skraInnslattur(rot, el) {
+    const k = el && el.dataset && el.dataset.sjskra;
+    if (!k || !S.skra) return;
+    S.skra[k] = el.value;
+    if (k !== 'nafn') return;
+    S.skra.fyr = null;                      // nýr innsláttur = ekkert félag valið
+    clearTimeout(_leitT);
+    const q = el.value.trim(), nr = ++_leitNr, b = B();
+    if (q.length < 2 || !b || !b.finnaFyrirtaeki) { S.skra.till = []; synaTillogur(rot); return; }
+    _leitT = setTimeout(async () => {
+      let l = [];
+      try { l = await b.finnaFyrirtaeki(q); } catch (_) {}
+      if (nr !== _leitNr || !S.skra) return;
+      S.skra.till = l.slice(0, 8); synaTillogur(rot);
+    }, 160);
+  }
+  function festaSkra(rot) {
+    if (!rot || rot.__sjSkra || !rot.addEventListener) return;
+    rot.__sjSkra = true;
+    rot.addEventListener('input', (e) => skraInnslattur(rot, e.target));
+  }
+  async function skraVista(teg) {
+    const d = S.skra, b = B();
+    if (!d || S.vistar) return;
+    const texti = d.texti.trim(), nafn = d.fyr ? d.fyr.nafn : d.nafn.trim(), kr0 = Number(String(d.kr).replace(/,\d*$/, '').replace(/\D/g, '')) || 0;
+    if (!nafn && !texti) { toast('Skrifaðu fyrirtæki eða hvað þetta er.', true); return; }
+    if (!b || !b.sb || !b.sb()) { toast('Engin tenging við gagnagrunn.', true); return; }
+    const tag = teg === 'rukka' ? RUKKA_TAG : KANNA_TAG, nuna = new Date().toISOString();
+    const lina = [texti, kr0 ? 'um ' + kr(kr0) + ' með vsk' : ''].filter(Boolean).join(' · ') || (teg === 'rukka' ? 'Eftir að rukka' : 'Kanna betur');
+    S.vistar = true;
+    let villa = '';
+    try {
+      const u = await b.sb().from('thjonustubeidni').insert({
+        title: ((nafn ? nafn + ': ' : '') + (texti || lina)).slice(0, 200), summary: lina, notes: texti, type: 'annad', status: 'nytt', priority: 'venjulegur',
+        customer_nafn: nafn || null, fyrirtaeki_id: d.fyr ? Number(d.fyr.id) : null, assigned_to: EIGANDI, tags: [tag], source: 'beint', important: false,
+        created_at: nuna, created_by: EIGANDI, updated_at: nuna
+      }).select('id,tags').single();
+      if (u.error || !u.data || (u.data.tags || []).indexOf(tag) < 0) villa = (u.error && u.error.message) || 'ekkert svar';
+    } catch (e) { villa = (e && e.message) || 'tenging rofnaði'; }
+    S.vistar = false;
+    if (villa) { toast('Vistaðist ekki: ' + villa, true); return; }   // formið stendur með textanum
+    S.skra = null;
+    toast((nafn || 'Skráð') + ' er komið í ' + (teg === 'rukka' ? 'Eftir að rukka' : 'Kanna betur'));
+    try { if (window.Thjonustubord5 && Thjonustubord5.load) await Thjonustubord5.load(true); } catch (_) {}
+    teikna();
   }
 
   function html(n) {
@@ -341,6 +415,20 @@
         if (b && b.opnaMal) b.opnaMal(Number(el.dataset.id)); else teikna();
         return true;
       }
+      case 'sj-skra':
+        S.skra = S.skra ? null : { nafn: '', texti: '', kr: '', fyr: null, till: [] };
+        teikna();
+        if (S.skra) { const i = b && b.root && b.root() && b.root().querySelector('[data-sjskra="nafn"]'); if (i) i.focus(); }
+        return true;
+      case 'sj-skra-val': {
+        const x = S.skra && S.skra.till.find((y) => String(y.id) === el.dataset.id);
+        if (!x) return true;
+        S.skra.fyr = x; S.skra.nafn = x.nafn; S.skra.till = [];
+        teikna();
+        const i = b && b.root && b.root() && b.root().querySelector('[data-sjskra="texti"]'); if (i) i.focus();
+        return true;
+      }
+      case 'sj-skra-vista': skraVista(el.dataset.v === 'rukka' ? 'rukka' : 'kanna'); return true;
       case 'sj-dagbok': try { if (window.App && App.switchView) App.switchView('dagbok'); else if (window.Dagbok) Dagbok.opna(); else location.hash = '#dagbok'; } catch (_) { location.hash = '#dagbok'; } return true;
       case 'sj-gamla': stjornstodVista(false); return true;
       case 'sj-morgun': if (window.Morgunskyrsla) Morgunskyrsla.opna(el); else toast('Morgunskýrslan er ekki hlaðin. Endurhlaðið síðuna.', true); return true;
@@ -470,13 +558,20 @@
       '.sj-hx{font:13px/1.35 Poppins,system-ui,sans-serif;overflow-wrap:anywhere}.sj-hx small{display:block;color:' + MUTED + ';font-size:12px}',
       '.sj-ha{font:600 12px Poppins,system-ui,sans-serif;color:#9a3412;white-space:nowrap}',
       '.sj-meira{display:block;width:calc(100% - 32px);min-height:40px;margin:8px 16px 0;border:0;border-radius:10px;background:' + SOFT + ';color:' + INK + ';font:500 13px Poppins,system-ui,sans-serif;cursor:pointer}',
+      // Kröfur: „+ Skrá" í hausnum og formið undir honum. Tillögurnar fljóta yfir svo ekkert hoppi við innslátt.
+      '.sj-krf{overflow:visible}.sj-krf .sj-bar{align-items:center;padding:8px 16px;border-radius:14px 14px 0 0}.sj-skn{margin-left:auto}',
+      '.sj-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 14px;padding:14px 16px;border-bottom:1px solid ' + LINE + ';background:' + SOFT + '}',
+      '.sj-form .sj-act{grid-column:1/-1;margin:0}.sj-fv{position:relative;min-width:0}',
+      '.sj-fl{display:flex;flex-direction:column;gap:4px;min-width:0}.sj-fl>span{font:500 12.5px Poppins,system-ui,sans-serif;color:' + INK2 + '}.sj-fl .sj-inp{flex:none;width:100%;min-height:44px;box-sizing:border-box}',
+      '.sj-till{position:absolute;z-index:30;top:100%;left:0;right:0;max-height:300px;overflow:auto;border-radius:10px;background:#fff;box-shadow:0 10px 30px rgba(2,25,60,.25)}',
+      '.sj-tl{display:block;width:100%;min-height:44px;padding:8px 12px;border:0;border-bottom:1px solid #e7ecf3;background:#fff;color:' + INK + ';text-align:left;font:13px/1.35 Poppins,system-ui,sans-serif;cursor:pointer}.sj-tl:hover{background:#f6f9fd}.sj-tl small{display:block;color:' + MUTED + ';font-size:12px}',
       // Mjórra: biðröðin ofan á spjaldinu, bunkarnir hver undir öðrum (gámafyrirspurn á .t5, ekki @media — app-hamur er 980 px).
       '@container t5 (max-width:900px){.sj-grid{grid-template-columns:minmax(0,1fr)}.sj-ql{border-right:0;border-bottom:1px solid ' + LINE + ';max-height:260px}' +
-        '.sj-bks{grid-template-columns:minmax(0,1fr)}.sj-bk{border-right:0;border-bottom:1px solid ' + LINE + '}.sj-tab{padding:0 12px}}'
+        '.sj-bks,.sj-form{grid-template-columns:minmax(0,1fr)}.sj-bk{border-right:0;border-bottom:1px solid ' + LINE + '}.sj-tab{padding:0 12px}}'
     ].join('\n');
   }
 
-  window.Stjornstod = { virkt, stilla, css, html, smellur, flipi, fleira: () => S.fleira, S, version: '553c' };
+  window.Stjornstod = { virkt, stilla, css, html, smellur, flipi, fleira: () => S.fleira, S, version: '553d' };
   // 13.12.2026 — þessi skrá hlaðst á eftir 368: standi borðið þegar opið (beint #bord) er teiknað aftur strax.
   if (window.Thjonustubord5) window.Thjonustubord5.render();
 })();

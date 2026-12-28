@@ -8088,7 +8088,7 @@
    * hjálparföll. Síðan teiknar sig þegar þetta borð teiknar (sjá _eftir í render()). Ekkert hér skrifar sjálft. */
   // 09.10.2026 — það sem 448 (Tölvupóstar) þarf frá borðinu: teikna, toast, skuggarótin (fyrir eigið stílblað) og að opna mál.
   window.Bord368 = {
-    render, toast,
+    render, toast, sb, finnaFyrirtaeki,   // 553: „+ Skrá" í Kröfum notar sömu félagaleit og borðið
     // 489 Vinnusamantekt endurnýtir Fela/Skýring-kerfið: sama geymsla (thjonustubord_falid), sömu smellir, sömu takkar.
     felaApi: { felaTakki, skyrLina, erFalid, falinHtml },
     root: () => { const v = document.getElementById(VIEW_ID); return v && v.shadowRoot; },

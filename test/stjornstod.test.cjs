@@ -54,6 +54,7 @@ function hlada(opts = {}) {
     setjaA(id, w) { kallad.push('setjaA:' + id + ':' + (w || '')); },
     dagskrarTakki: (r) => '<button type="button" data-t5="vd-add" data-id="' + r.id + '">🗓 Á dagskrá</button>',
   };
+  hlada.sidasta = Bord368;
   const Samthykkja = opts.samt === false ? undefined : {
     listi: () => (opts.samtList || []),
     erSamthykki: (r) => !!(r && Array.isArray(r.tags) && r.tags.includes('samthykki')),
@@ -319,4 +320,43 @@ test('Morgunskýrsla (565): hnappurinn í flipastikunni opnar gluggann — og hv
   assert.equal(smella(an.SJ, 'sj-morgun'), true);
   assert.equal(an.tost.length, 1, 'segir frá í stað þess að gera ekkert');
   assert.ok(!/sj-morgun/.test(SJ.html('Bjarndís')), 'aðeins Agnar');
+});
+
+test('Kröfur: þrír dálkar, hvert mál á einum stað, ekki líka í Gamla halanum né „Nýtt"', () => {
+  const rows = [
+    { id: 1, status: 'nytt', assigned_to: 'Agnar', created_at: fyrir(0.1), title: 'A', customer_nafn: '<b>Félag</b>', summary: 'Níu slöngur', tags: ['krofur:rukka', 'stolpi-2026-gloppa'] },
+    { id: 2, status: 'nytt', assigned_to: 'Agnar', created_at: fyrir(40), title: 'B', customer_nafn: 'Prufa 2', tags: ['krofur:kanna'] },
+    { id: 3, status: 'nytt', created_at: fyrir(40), title: 'C', customer_nafn: 'Prufa 3', notes: 'Tillaga: skýring vantar enn', tags: ['stolpi-2026-gloppa'] },
+    { id: 4, status: 'lokad', created_at: fyrir(1), title: 'D', tags: ['krofur:rukka'] },
+  ];
+  const { SJ } = hlada({ rows });
+  assert.ok(!/Nýtt á þínu borði/.test(SJ.html('Agnar')));
+  smella(SJ, 'sj-flipi', { v: 'krofur' });
+  const h = SJ.html('Agnar');
+  assert.match(h, /Kröfur<span class="sj-c">3<\/span>/);
+  assert.deepEqual([...h.matchAll(/data-t5="sj-mal" data-id="(\d+)"/g)].map((m) => m[1]), ['1', '2', '3']);
+  assert.ok(!/<b>Félag/.test(h)); assert.match(h, /Níu slöngur/); assert.match(h, /<small>skýring vantar enn/);
+  smella(SJ, 'sj-flipi', { v: 'halinn' });
+  assert.match(SJ.html('Agnar'), /0 opin mál eldri/);
+});
+
+test('Kröfur „+ Skrá": vistar með réttu merki; mistakist vistun stendur textinn áfram', async () => {
+  const { SJ, tost } = hlada();
+  const inn = []; let bilar = true;
+  const bord = SJ.S; smella(SJ, 'sj-flipi', { v: 'krofur' });
+  smella(SJ, 'sj-skra');
+  assert.match(SJ.html('Agnar'), /data-ritun="1" data-sjskra="nafn"/);
+  smella(SJ, 'sj-skra-vista', { v: 'rukka' }); await bida();
+  assert.equal(tost.pop().v, true, 'tómt form vistast ekki');
+  Object.assign(bord.skra, { nafn: 'Prufa ehf', texti: 'Hleðsla "x"', kr: '18.400 kr', fyr: { id: 99, nafn: 'Prufa ehf' } });
+  const sb = () => ({ from: () => ({ insert: (o) => ({ select: () => ({ single: async () => { if (bilar) return { error: { message: 'nei' } }; inn.push(o); return { data: { id: 1, tags: o.tags } }; } }) }) }) });
+  hlada.sidasta.sb = sb;
+  smella(SJ, 'sj-skra-vista', { v: 'kanna' }); await bida(); await bida();
+  assert.match(tost.pop().t, /Vistaðist ekki/); assert.match(SJ.html('Agnar'), /Hleðsla &quot;x&quot;/);
+  bilar = false;
+  smella(SJ, 'sj-skra-vista', { v: 'kanna' }); await bida(); await bida();
+  assert.equal(inn.length, 1);
+  assert.deepEqual([...inn[0].tags], ['krofur:kanna']); assert.equal(inn[0].fyrirtaeki_id, 99);
+  assert.equal(inn[0].summary, 'Hleðsla "x" · um 18.400 kr. með vsk');
+  assert.equal(bord.skra, null, 'formið lokast');
 });
