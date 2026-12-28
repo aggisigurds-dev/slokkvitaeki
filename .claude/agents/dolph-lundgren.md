@@ -91,3 +91,5 @@ Tækifæri (449a): `a` skylt og vantar · `b` hjá öðrum, tilboð · `c` óvit
 - **28.12.2026** — Skynjarar á teikningu (593): ýtt er á punkt og hann hakaður. Hökin fylla „Í lagi“ í opnum skýrsludrögum sama árs (595); handslegin tala ræður alltaf og kláruð skýrsla breytist aldrei. Hnit í `listi.json` mega ekki hreyfast (þau eru lykill hakanna). Nýr staður → Arnold, `verkferli/pusla-haedir-og-brunakerfi.md`. [C#5288, C#5290]
 - **28.12.2026** — Teiknuð tala er hönnun, ekki talning: berðu hana við skýrsluna og spyrðu um muninn, leiðréttu aldrei skýrslu eftir teikningu.
 - **28.12.2026** — Hljóðstyrkur: viðmið 75 dB í svefnherbergi, 65 dB annars staðar (HMS 6.038). Formið leyfir „í lagi“ við lægri tölu: berðu það undir Agnar áður en skýrsla fer út. Rafhlöðurýmd 100 % og 12 klst. eru forfyllt gildi, ekki mæling. [C#5289]
+
+- **28.12.2026** — Opið útboð 35090 (Landspítali, eftirlit á brunaviðvörunarkerfum): skil 21.01.2027 kl. 12. Kröfur HMS 6.038 og ÍST CEN/TS 54-14. Gögnin á TendSign voru ekki opnuð 28.12.2026; bíður ákvörðunar Agnars. [C#5325]
