@@ -46,8 +46,8 @@ const KEY = 'sb_publishable_YVpznM5EK01qOdevQwOcIg_rMjTkT7f';
 const FRA_B = '2026-06-01';
 // B2-grunnlína (31.10.2026). Hver lína: númer → hvers vegna það stendur. Má aðeins styttast.
 const GRUNNLINA_B2 = {
-  'R-001132': 'Steypustöðin Selfossi, 25 % (19.156 kr) — greiddur 22.10 (Payday 404), bíður úrskurðar Agnars',
-  'R-001071': 'Hertz Flugvellir 11, 15 % (17.108 kr) — ógreiddur (Payday 369), má leiðrétta fyrir greiðslu',
+  'R-001132': 'Steypustöðin Selfossi, 25 % (19.156 kr) — greiddur 22.10 (Payday 404). Agnar hafnaði kreditfærslu 08.11.2026 (mál #1543); stendur',
+  'R-001071': 'Hertz Flugvellir 11, 15 % (17.108 kr) — greiddur 20.11 (Payday 369), bíður úrskurðar Agnars',
   'R-000996': 'Pitstop Suðurhella, 15 % (6.843 kr) — greiddur 30.09 (Payday 334), bíður úrskurðar Agnars',
   'R-000670': 'Center Hótel Skjaldbreið 03.08 — systurreikningur R-000668 sama dag bar „afsl."; ómetið (fannst 31.10)',
   // R-001264 fór af listanum 24.12.2026: kreditfærður (R-001366) og endurgerður, svo hann er ekki lengur dæmdur.

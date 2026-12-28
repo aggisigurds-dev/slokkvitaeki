@@ -130,7 +130,12 @@ settu það sem nýja reglu þegar um afsláttar kjör er um að ræða". Gildir
    fyrir brunakerfi, 296 fyrir slökkvitækjalínur), aldrei með handsleginni flatri prósentu og aldrei á tvo vegu.
 6. **Ekki snerta** drög sem bera MEIRI afslátt en skráð kjör eða afslátt án skráðra kjara: það væri verðhækkun á drögum
    starfsmanns. Teldu þau upp fyrir Agnar (númer, félag, hvað drögin bera, hvað er skráð).
-7. Segðu frá í töflu: hve mörg drög í hverri geymslu, hve mörg með skráð kjör, hverju var breytt og hvað var látið standa.
+7. **Félag með marga staði og engin skráð kjör:** lestu fyrri reikninga SYSTURSTAÐANNA áður en verð fer í línu. Afsláttur sem var
+   handsleginn á einum stað er hvergi skráður, svo 554 varar ekki við og næsti staður fer á fullu verði (mælt 28.12.2026). Finnist
+   hann: berðu undir Agnar að skrá kjörin á félagið [C#5140].
+8. **Afsláttur vantar á SENDUM reikningi:** leitaðu að R-númerinu í `thjonustubeidni` og `verkefnalisti`, líka í lokuðum málum, áður en
+   þú leggur til kreditfærslu. Agnar hefur hafnað öllum slíkum hingað til (Óðinn #18, mál #1543) [C#5141].
+9. Segðu frá í töflu: hve mörg drög í hverri geymslu, hve mörg með skráð kjör, hverju var breytt og hvað var látið standa.
 
 Fyrsta yfirferð og heimildir: Charlize, efni `afslattur` (regla skráð 11.12.2026). Vörðurinn fyrir nýja reikninga: patch 554
 (`docs/ORYGGISNET.md`, „Vörður: afsláttarhópur fyrir reikning"). Hann les aðeins og læsir aldrei, þegir beri hópurinn engan sérflokk

@@ -163,3 +163,4 @@ Kveddu skýrt upp annað hvort:
 ## Lærdómur
 - **28.12.2026** — „EXIT=0“ úr prófakeyrslu er ekki sönnun ef úttaksskráin er tóm (27.12.: `env -u X node --test …` í bakgrunni í Git Bash skilaði EXIT=0 án þess að eitt próf keyrði). Krefstu talningar tests/pass/fail áður en birt er. [C#4912]
 - **28.12.2026** — Samstillt við Charlize 28.12.2026 (reglur frá 24.–28.12.) — 1 nýjar, 0 leiðréttar.
+- **28.12.2026** — Gagnaverðir (`audit-rekstrarfelag-hopur`, `audit-afslattur-hopur`, `audit-uttekt-afslattarhopur-gogn`) svara „HTTP 401“ án innskráningar: það er rautt af aðgangi, ekki af gögnum. Keyrðu þá með `HUB_USER=<kaka> node --require ./tools/_sb-preload.cjs`. „NÝ“ í úttaki þeirra þýðir aðeins að tilvikið er ekki á grunnlínunni: flettu R-númerinu upp í lokuðum málum áður en þú kallar það óleyst [C#5141].

@@ -138,3 +138,8 @@ Auk þess: „Í lagi", ok og `loaned` eru lifandi tæki og TELJAST í Ársskoð
 - 07.09.2026: „ef uttektarskyrsla eda invoice stemma ekki þá er annahvort ekki a rettum stad" — frávik = mislagt skjal á systkinastað/annarri kt, ekki mæliskekkja. 14 hópar „sami staður, margar kt" (Armar/Armar Vinnulyftur, Hagvagnar hf/þjónusta, Hringdu/SAFÍR, BJB, Glitur/Rafha, Skipholt 50d); pósthólf umsjónarfélags (Þangbakki) er FALSKUR hópur.
 - 08.09.2026 blár punktur (reikningur til, engin skýrsla): skrá tækjafjölda úr reikningnum (`tools/uttekt-graen-af-reikningi.cjs`) og merkja klarad — BÚA ALDREI TIL skýrslu („má ekki þykjast"); tækjatala er tala, ekki saga (generera EINU sinni).
 - Skoðunarsaga liggur á þremur lögum (customer_documents, arsskodun_report_facts, Ársskoðunar-blob) auk uttaeki; PDF-hausinn ræður, ekki skráarnafn (Charlize #850). uttaeki.status „Í lagi"/ok TELJAST í Ársskoðun (195 raðir, mælt 24.12.2026; leiðrétt 24.12.2026: hér stóð „teljast ekki", #849).
+
+## Áður en frávik er kallað nýtt (28.12.2026)
+- Leitaðu að R-númerinu í `thjonustubeidni` og `verkefnalisti`, **líka í lokuðum málum** (`svar:hafnad`), og í `odin_reglur`. Lota lagði til
+  kreditfærslu sem Agnar hafði hafnað sjö vikum fyrr, af því vörðurinn sagði „NÝ" og úrskurðurinn hafði aldrei verið skráður í hann.
+- Texti á grunnlínu varðar eldist: „ógreiddur" og „bíður úrskurðar" eru staða þess dags sem línan var skrifuð. Lestu `solur.paid_at` aftur.

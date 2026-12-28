@@ -91,7 +91,8 @@ endurgera, kt-flutningur, bæta tækjum við, **lokaathugun síðast**). Það s
   framar prósentu; akstur og skýrslugerð bera almenna afsláttinn líka. **`afslattur_pct = 0` þýðir EKKI „enginn afsláttur":** mælt 24.12.2026 eru 65 staðir í
   hópi og allir 65 með 0 í þeim reit. Afslátturinn fer á EINN veg (bakaður í línuverð með „· −X% afsl." eða heildarafsláttur, aldrei bæði).
   Reiknaðu samtöluna með og án kjaranna og berðu þá réttu saman við `samtals` áður en salan er vistuð; skrifaðu kjörin í `krafa_note`.
-  Félag án skráðra kjara: ekkert giskað, fullt verð. Reglurnar í heild: `sala-reikningar` kafli K.
+  Félag án skráðra kjara: ekkert giskað, fullt verð. Eigi félagið fleiri staði, lestu fyrst reikninga systurstaðanna: handsleginn
+  línuafsláttur þar er hvergi skráður og vörðurinn 554 sér hann ekki. Finnist hann, spurðu Agnar áður en salan er vistuð (28.12.2026). Reglurnar í heild: `sala-reikningar` kafli K.
 - Drög úr samþykktri línu: eitt INSERT í `solur` (`sara` → „Drög úr samþykktri SARA-línu"): `source='vinnublad'`,
   `status='final'`, `greitt_med='reikningur'`, `krafa_sent_at` null. **0 kr í línu = óverðlagt, ekki ókeypis.** Innri texti
   í `krafa_note`, **aldrei** í `athugasemdir` (prentast á reikninginn).

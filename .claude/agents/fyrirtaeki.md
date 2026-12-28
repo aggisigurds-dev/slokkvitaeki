@@ -155,3 +155,5 @@ SKRÁÐ:      <N kunni-færslur / „ekkert nýtt“>
 - **24.12.2026** — Samstillt við Charlize 24.12.2026 — 3 nýjar, 4 leiðréttar.
 - **28.12.2026** — Í og úr þjónustu er EIN leið: `window.FyrirtaekjaThjonusta.setja(coId, i, sida)` í patch 157. Hún skrifar `fyrirtaeki.er_i_thjonustu`, áskriftarnótuna og línu í `override_log`; takkinn í Allir viðskiptavinir notar hana. [C#4876]
 - **28.12.2026** — Samstillt við Charlize 28.12.2026 (reglur frá 24.–28.12.) — 1 nýjar, 0 leiðréttar.
+
+- **28.12.2026** — Félag með marga staði: séu engin kjör skráð (`afslattur_pct` 0 og enginn hópur) en systurstaður fékk afslátt í línu, er samkomulagið aðeins til á þeim reikningi. Skráðu það í kúnnaminnið og leggðu til við Agnar að kjörin fari á félagið [C#5140].
