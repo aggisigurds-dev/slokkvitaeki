@@ -1082,13 +1082,15 @@
         if (b.co_id != null && liveCo[String(b.co_id)]) return;
         if (liveNm[kNm] || liveNm[kNmRaw]) return;
         if (kAddr && liveAddr[kAddr]) return;
-        if (a && liveAddrAny[a] && !b.co_id) return;
-        if (d && liveKtN[d] >= 1 && !b.co_id) return;
+        // handskrad = bygging sem notandinn skráði sjálfur í „Bæta við byggingu" (28.12.2026). Án þess féll nóta með kt
+        // félagsins (sjálfgefna gildið) eða án heimilisfangs út og sást aldrei. Sama nafn/co_id telst áfram tvítak.
+        if (a && liveAddrAny[a] && !b.co_id && !b.handskrad) return;
+        if (d && liveKtN[d] >= 1 && !b.co_id && !b.handskrad) return;
         if (sn && liveSiteNm[sn] && !b.co_id) return;
         // AppSettings leftovers without a pin: "Heimaleiga ehf", "SAB ehf.",
         // "Máni Apartments" with no kt — production showed 25 rows, 10 of them
         // "(ekki í skrá)". Live fyrirtaeki rows are the list.
-        if (sites.length && !b.co_id && (!d || !a)) return;
+        if (sites.length && !b.co_id && !b.handskrad && (!d || !a)) return;
         if (d && liveKtOwner[d] && liveKtOwner[d] !== name) return;
         if (seen[kNm] || seen[kNmRaw]) return;
         seen[kNm] = 1; seen[kNmRaw] = 1;
@@ -1296,6 +1298,71 @@
     try { if(window.Companies && Array.isArray(Companies.list)) Companies.list.push(co); } catch(_){}
     return co;
   }
+
+  /* ── ný bygging: form ─────────────────────────────────────────────────────────────────────────────────────────
+     „+ Bæta við byggingu" opnaði þrjá prompt-glugga og confirm í röð (28.12.2026). Nú eitt lítið form með sömu klösum
+     og Breyta-formið. Innslátturinn lifir í _nyByggDrog svo endurteikning (leit, sókn sem lendir) þurrki hann ekki út. */
+  var _nyByggDrog = Object.create(null);      // nafn félags → {nafn, kt, heimilisfang} meðan formið er opið
+  var _nyByggStofnad = Object.create(null);   // fyrirtækið varð til en vistun byggingar brást → ekki stofna aftur
+  var _nyByggVistar = Object.create(null);    // vistun í gangi fyrir félagið (lifir endurteikningu)
+
+  function rfByggingUrForm(gogn, rfKt){
+    var v=function(k){ return String((gogn&&gogn[k])||'').trim(); };
+    var nafn=v('nafn'), kt=v('kt');
+    if(!nafn) return { villa:'Nafn vantar.' };
+    return { bld:{ nafn:nafn, kt:kt, heimilisfang:v('heimilisfang') }, ktForCo:(kt||String(rfKt||'')).trim() };
+  }
+
+  async function rfVistaByggingu(name, info, gogn, stofna){
+    var bld=Object.assign({}, gogn.bld, { handskrad:true }), villa=null;
+    var lykill=name+'\u0001'+bld.nafn+'\u0001'+gogn.ktForCo;
+    if(stofna && gogn.ktForCo){
+      try{
+        var coId=_nyByggStofnad[lykill];
+        if(coId==null){ var co=await createServiceCompany(bld.nafn, gogn.ktForCo, bld.heimilisfang); coId=co&&co.id; }
+        if(coId!=null){ bld.co_id=coId; _nyByggStofnad[lykill]=coId; }
+      }catch(e){ villa=e; }
+    }
+    // Unnið á afriti: sýnin og skyndiminnið breytast ekki nema vistunin takist.
+    var d=Object.assign({}, getData());
+    var f=Object.assign({}, d[name]||info);
+    var eldri=f.buildings||[];
+    // Félag sem er aðeins til úr grunninum (_live) sleppir saveData, svo handskráð bygging hvarf við næstu hleðslu.
+    // Lifandi staðirnir eru merktir _live (saveData strípar þá) og félagið sjálft ættleitt.
+    if(f._live){ eldri=eldri.map(function(b){ return Object.assign({}, b, {_live:true}); }); delete f._live; }
+    f.buildings=eldri.concat([bld]);
+    d[name]=f;
+    var ok=false;
+    try{ ok=await saveData(d, name); }catch(e){ ok=false; }
+    if(ok){ info.buildings=f.buildings; delete _nyByggStofnad[lykill]; }
+    return { ok:ok, bld:bld, villa:villa };
+  }
+
+  function rfByggingFormHtml(drog, rfKt){
+    var d=drog||{ nafn:'', kt:String(rfKt||''), heimilisfang:'' };
+    var reitur=function(merki, klasi, gildi, stadgengill){
+      return '<label style="display:flex;flex-direction:column;gap:4px;min-width:0"><span class="ssp-merki">'+merki+'</span>'+
+        '<input class="'+klasi+' ssp-reitur" value="'+esc(gildi)+'" placeholder="'+stadgengill+'" autocomplete="off"></label>';
+    };
+    return '<div class="_rf_nybygg ssp" style="display:'+(drog?'block':'none')+'">'+
+      '<div class="ssp-haus"><span class="ssp-titill">Ný bygging</span></div>'+
+      '<div class="ssp-buk">'+
+        '<div class="ssp-reitir" style="gap:10px">'+
+          reitur('Nafn byggingar / fyrirtækis', '_rf_nb_nafn', d.nafn, '')+
+          reitur('Kennitala', '_rf_nb_kt', d.kt, '000000-0000')+
+          '<div style="grid-column:1 / -1">'+reitur('Heimilisfang · má sleppa', '_rf_nb_heim', d.heimilisfang, '')+'</div>'+
+        '</div>'+
+        '<div class="ssp-daufur" style="margin-top:8px;font-size:12px">Að stofna í þjónustu býr til fyrirtæki sem birtist í aksturslista, heldur tækjum og fær úttektarskýrslur. Nóta skráir aðeins bygginguna á félagið.</div>'+
+        '<div class="_rf_nb_villa" role="alert" style="margin-top:8px;font-size:12.5px;font-weight:700;color:#b91c1c" hidden></div>'+
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:10px">'+
+          '<button class="_rf_nb_haetta ssp-btn" type="button">Hætta við</button>'+
+          '<button class="_rf_nb_nota ssp-btn" type="button">Vista sem nótu</button>'+
+          '<button class="_rf_nb_stofna ssp-btn malm" type="button">Vista og stofna í þjónustu</button>'+
+        '</div>'+
+      '</div>'+
+    '</div>';
+  }
+  /* ── /ný bygging ── */
 
   // ── Aksturslistar á rekstrarfélagi (deila með „Fyrirtæki í þjónustu") ──────
   // Sama gagnastaður og patch 267/153: arsskodun_customers[staður_id].akstur
@@ -3288,6 +3355,7 @@
         '<div class="_rf_tab_bygg rf-buildings" style="flex:1 1 100%;min-width:0">'+
           '<div class="rf-build-head"><h2 class="rf-build-title">Byggingar og úttektir</h2>'+
           '<button type="button" class="_rf_addb rf-build-add">+ Bæta við byggingu</button></div>'+
+          rfByggingFormHtml(_nyByggDrog[name], info.kt) +
           summary + statsHtml + svcBar +
           '<div class="rf-tblwrap'+(blds.length?'':' rf-tblwrap--empty')+(_state.spjold?' rf-spjold':'')+'">'+
           (blds.length?'':'<div class="rf-build-empty" role="status"><span aria-hidden="true">'+SVG.building+'</span><strong>Engar byggingar á skrá</strong><p>Bættu við byggingu til að halda utan um tæki og skoðanir.</p>'+
@@ -3554,28 +3622,47 @@
 
     // wire add / remove building — self-service editing, no code needed
     var addB = body.querySelector('._rf_addb');
-    if (addB) addB.addEventListener('click', async function(){
-      var nafn = prompt('Nafn byggingar / fyrirtækis:'); if(!nafn || !nafn.trim()) return;
-      nafn = nafn.trim();
-      // Sjálfgefin kt = rekstrarfélagsins (t.d. Center Hótel 450905-1430) svo allir
-      // staðir lendi undir sama base; má breyta/sleppa.
-      var kt   = (prompt('Kennitala (sjálfgefið kt rekstrarfélagsins — má breyta/sleppa):', info.kt||'')||'').trim();
-      var heim = (prompt('Heimilisfang (má sleppa):','')||'').trim();
-      var bld  = { nafn:nafn, kt:kt, heimilisfang:heim };
-      // Bjóða að stofna sem RAUNVERULEGT fyrirtæki Í ÞJÓNUSTU (fyrirtaeki-röð).
-      var ktForCo = (kt || info.kt || '').trim();
-      if (ktForCo && confirm('Stofna „'+nafn+'" sem fyrirtæki Í ÞJÓNUSTU?\n\nBýr til raunverulega fyrirtækja-röð (kt '+fmtKt(ktForCo)+') sem birtist í aksturslista, heldur tækjum og fær úttektarskýrslur.\n\nÝttu „Hætta við" til að vista bara sem nótu.')){
-        try {
-          var co = await createServiceCompany(nafn, ktForCo, heim);
-          if (co && co.id != null){ bld.co_id = co.id; if(window.Toast&&Toast.show) Toast.show('✓ '+nafn+' stofnað í þjónustu'); }
-        } catch(e){ alert('Villa við stofnun fyrirtækis: '+(e.message||e)+'\n\nByggingin er samt vistuð sem nóta.'); }
-      }
-      var d = getData(); if(!d[name]) d[name]=info;
-      d[name].buildings = (d[name].buildings||[]).concat([bld]);
-      await saveData(d, name);
-      info.buildings = d[name].buildings;
-      fillBody(body, name, info);
-    });
+    var nyForm = body.querySelector('._rf_nybygg');
+    if (addB && nyForm) {
+      var nb = function(k){ return nyForm.querySelector('._rf_nb_'+k); };
+      var lesa = function(){ return { nafn:nb('nafn').value, kt:nb('kt').value, heimilisfang:nb('heim').value }; };
+      var syna = function(texti){ var el=nb('villa'); el.textContent=texti||''; el.hidden=!texti; };
+      var hnappar = function(){
+        var i=!!_nyByggVistar[name];
+        nb('nota').disabled=i; nb('haetta').disabled=i;
+        nb('stofna').disabled=i || !(nb('kt').value.trim() || info.kt);   // án kennitölu verður ekkert fyrirtæki til
+      };
+      var loka = function(){
+        delete _nyByggDrog[name]; nyForm.style.display='none'; syna('');
+        nb('nafn').value=''; nb('heim').value=''; nb('kt').value=info.kt||'';
+      };
+      var vista = async function(stofna){
+        if(_nyByggVistar[name]) return;
+        var gogn = rfByggingUrForm(lesa(), info.kt);
+        if(gogn.villa){ syna(gogn.villa); nb('nafn').focus(); return; }
+        syna(''); _nyByggVistar[name]=1; hnappar();
+        var r;
+        try { r = await rfVistaByggingu(name, info, gogn, stofna); }
+        finally { delete _nyByggVistar[name]; hnappar(); }
+        if(r.villa) alert('Villa við stofnun fyrirtækis: '+(r.villa.message||r.villa)+(r.ok?'\n\nByggingin er samt vistuð sem nóta.':''));
+        if(!r.ok){ syna('Vistaðist ekki. Innslátturinn stendur — reyndu aftur.'); return; }
+        delete _nyByggDrog[name];
+        // Sami staður þegar á skrá → sameiningin sýnir hann ekki tvisvar; segja það í stað þess að ekkert virðist gerast.
+        var sest=((getData()[name]||{}).buildings||[]).some(function(x){ return foldNm(x.nafn)===foldNm(r.bld.nafn) || (r.bld.co_id!=null && x.co_id===r.bld.co_id); });
+        if(window.Toast&&Toast.show) Toast.show(!sest ? r.bld.nafn+' er þegar á skrá og birtist ekki tvisvar'
+          : (r.bld.co_id!=null ? '✓ '+r.bld.nafn+' stofnað í þjónustu' : '✓ Bygging vistuð'));
+        if(body.isConnected===false) renderList(); else fillBody(body, name, info);
+      };
+      addB.addEventListener('click', function(){
+        nyForm.style.display=''; _nyByggDrog[name]=lesa(); hnappar(); nb('nafn').focus();
+      });
+      nyForm.addEventListener('input', function(){ _nyByggDrog[name]=lesa(); syna(''); hnappar(); });
+      nyForm.addEventListener('keydown', function(e){ if(e.key==='Escape' && !_nyByggVistar[name]) loka(); });
+      nb('haetta').addEventListener('click', loka);
+      nb('nota').addEventListener('click', function(){ vista(false); });
+      nb('stofna').addEventListener('click', function(){ vista(true); });
+      hnappar();
+    }
     // Tómur listi: hnappurinn í tóma reitnum keyrir SAMA „+ Bæta við byggingu" og hausinn (engin önnur skrifleið).
     var addEmpty = body.querySelector('.rf-build-empty-add');
     if (addB && addEmpty) addEmpty.addEventListener('click', function(e){ e.preventDefault(); addB.click(); });
