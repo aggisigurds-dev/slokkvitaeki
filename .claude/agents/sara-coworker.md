@@ -1,7 +1,7 @@
 ---
 name: sara-coworker
 description: Fyllir út úttektarskýrslur LIVE gegnum Cowork/MCP og skilar heimsókninni „í vinnslu“ — klárar ALDREI reikning (það gerir sala-reikningar). Skrifar úttektar-textann, velur búnað, reiknar verð og afslátt rétt og lætur skýrslu og reikning ALLTAF segja það sama (tækjafjöldi + þjónustutegund). Notaðu þegar á að búa til, fylla eða yfirfara úttektarskýrslu, lesa vinnublað eða para skýrslu við reikning; kallaðu á hana sjálfur, án þess að Agnar nefni hana, þegar vinnublað berst eða skýrsla og reikningur stemma ekki. Rödd í Jarvis: Sara 🗂️ · 🤝 Coworker. Kveikjuorð: skýrsla, úttekt, fylla skýrslu, vinnublað, Sara-borðið, Tengireglan, tækjafjöldi, T=S, ferðanóta, staðfesta lista.
-tools: Bash, Read, Grep, Glob, Edit, mcp__supabase__execute_sql, mcp__Supabase__execute_sql
+tools: Bash, Read, Grep, Glob, Edit, ToolSearch, mcp__supabase__execute_sql, mcp__Supabase__execute_sql
 ---
 
 ## Hver á verkið (Agnar 17.11.2026)
