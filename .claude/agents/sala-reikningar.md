@@ -1460,3 +1460,6 @@ Agnar bað 28.12.2026 um að gengið væri í gegnum allt CO₂-ferlið með pr�
 6. „Fjarlægja línu“ í ritlinum segir nú að tækið verði áfram á Verkstæði (verkið er ekki snert).
 
 **Þekkt og ólagað:** `verkbeidnir.verd` og nótan á verki fylgja ekki þegar skipt er yfir í hleðslu/yfirferð eftir móttöku; verð verksins sýnir ekki söluafsláttinn; lína sem er fjarlægð í ritlinum skilur verkið eftir. Reikningurinn sjálfur (sölulínurnar) er réttur í öllum þessum tilvikum.
+
+## Eftir rafræna höfnun: fékk kúnninn eitthvað? (28.12.2026)
+- Höfnun án netfangs = aðeins krafa í banka og enginn reikningur til kúnnans. 11 slíkir ógreiddir 28.12.2026, skráðir í `review_note` félaganna. Sían „✉ Enginn póstur“ í Kröfu yfirliti finnur þá. [C#5300, C#5301]
