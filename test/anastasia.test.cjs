@@ -180,3 +180,9 @@ test('„Takk“ með beiðni eða nýju netfangi er ekki takk-flokkur (mælt 28
   assert.strictEqual(f('Re: Reikningur', 'Sæl kærar þakkir. Er hætt með netfangið a@example.is. Nýja netfang mitt er b@example.is'), 'annad');
   assert.strictEqual(f('Re: Tilboð', 'Sæll. Takk fyrir. Kv. K'), 'takk_ekkert_svar');
 });
+
+test('„strax“ í netfangi eða slóð er ekki bráðaorð; í textanum er það það áfram', () => {
+  const nu = Date.parse('2026-12-28T12:00:00Z'), f = { liggur_a: 'i_dag', heiti: 'X' }, received_at = '2026-12-28T08:00:00Z';
+  assert.strictEqual(A.liggurA({ subject: 'Netfang', body_preview: 'Nýja netfang mitt er annastrax@example.is, sjá https://example.is/strax', received_at }, f, { nu }).merki, 'i_dag');
+  assert.strictEqual(A.liggurA({ subject: 'Netfang', body_preview: 'Þarf svar strax. annastrax@example.is og ítreka', received_at }, f, { nu }).merki, 'strax');
+});
