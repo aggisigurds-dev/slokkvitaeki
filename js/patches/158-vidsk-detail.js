@@ -235,7 +235,7 @@
     if (!delOk) return;
 
     try {
-      const r = await sb.from('fyrirtaeki').update({ deleted_at: new Date().toISOString() }).eq('id', _currentId);
+      const r = await sb.from('fyrirtaeki').update({ deleted_at: new Date().toISOString(), status: 'óvirkur' }).eq('id', _currentId);
       if (r.error) throw r.error;
       // Drop it from the in-memory list so the view it returns to is instantly correct.
       if (window.Companies && Array.isArray(Companies.list)) {

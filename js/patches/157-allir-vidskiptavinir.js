@@ -1387,7 +1387,7 @@
     let ok = 0, err = 0;
     for (const id of doIds) {
       try {
-        const r = await SB.from('fyrirtaeki').update({ deleted_at: new Date().toISOString() }).eq('id', id);
+        const r = await SB.from('fyrirtaeki').update({ deleted_at: new Date().toISOString(), status: 'óvirkur' }).eq('id', id);
         if (r.error) throw r.error;
         ok++;
         const idx = list.findIndex(c => +c.id === +id);
@@ -1575,7 +1575,7 @@
       const stamp = new Date().toISOString();
       const note = '[sameinað ' + stamp.slice(0, 10) + '] → ' + keeper.nafn + ' (#' + keeper.id + ')';
       let geymtOk = true;
-      try { kanna(await SB.from('fyrirtaeki').update({ deleted_at: stamp, review_flag: false, review_note: note }).eq('id', loser.id)); }
+      try { kanna(await SB.from('fyrirtaeki').update({ deleted_at: stamp, status: 'óvirkur', review_flag: false, review_note: note }).eq('id', loser.id)); }
       catch (e) { geymtOk = false; skra('„' + loser.nafn + '" fór EKKI í geymslu — báðar skrárnar standa enn', e); }
       // 6) Drop the loser from the in-memory list so the UI updates immediately.
       // Aðeins ef geymslan komst inn: annars hvarf skráin úr listanum á skjánum en

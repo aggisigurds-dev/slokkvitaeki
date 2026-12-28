@@ -445,7 +445,7 @@
     else if (act === 'unflag') patch = { review_flag: false };
     else if (act === 'insvc') patch = { er_i_thjonustu: true };
     else if (act === 'outsvc') patch = { er_i_thjonustu: false };
-    else if (act === 'del') patch = { deleted_at: nowISO() };
+    else if (act === 'del') patch = { deleted_at: nowISO(), status: 'óvirkur' };
     const r = await SB.from('fyrirtaeki').update(patch).eq('id', id);
     if (r.error) { toast('Villa: ' + r.error.message); return; }
     Object.assign(f, patch);
