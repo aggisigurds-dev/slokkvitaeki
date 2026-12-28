@@ -158,6 +158,15 @@ function veljaSkyrslu({ par, skyrslur, fid, ar }) {
   return l.length === 1 ? { skjal: l[0], adferd: 'eina' } : null;
 }
 
+// solur.customer_id er YFIRLEITT fyrirtaeki_id, en 25 POS-raðir maí–ágúst 2026 bera id úr vidskiptavinir (Charlize C#4927, natalie 28.12.2026).
+// Staðurinn er því aðeins notaður ef kt hans er sú sama og kt sölunnar; annars er hann óþekktur (fid = null) og aðeins parið ræður.
+function stadurSolu(sala, fyrirtaeki) {
+  const tolur = (t) => String(t == null ? '' : t).replace(/\D/g, '');
+  const kt = tolur(sala && sala.customer_kt);
+  if (!sala || !sala.customer_id || !fyrirtaeki || Number(fyrirtaeki.id) !== Number(sala.customer_id)) return null;
+  return kt.length === 10 && tolur(fyrirtaeki.kennitala) === kt ? Number(sala.customer_id) : null;
+}
+
 // Svarað? SENT-skeyti seinna en pósturinn, í sama þræði eða til sama sendanda með sama efniskjarna.
 function svarad(e, sent) {
   const nf = netfang(e.sender_email), kj = efniKjarni(e.subject), t0 = new Date(e.received_at).getTime();
@@ -188,4 +197,4 @@ async function kennslaFyrirPost(e) {
   } catch (_) { return { flokkur: null, heiti: '', kennsla: '', svarsnid: '', verkferli: [] }; }
 }
 
-module.exports = { HOLF, UNDIRSKRIFT, SNID, svarSnid, veljaSkyrslu, lag, netfang, len, lenIMengi, efniKjarni, nyrTexti, ekkiKunni, flokka, liggurA, kennslaTexti, svarad, kennslaFyrirPost, lesa, MERKI_HEITI, GRUNNSTIG };
+module.exports = { HOLF, UNDIRSKRIFT, SNID, svarSnid, veljaSkyrslu, stadurSolu, lag, netfang, len, lenIMengi, efniKjarni, nyrTexti, ekkiKunni, flokka, liggurA, kennslaTexti, svarad, kennslaFyrirPost, lesa, MERKI_HEITI, GRUNNSTIG };

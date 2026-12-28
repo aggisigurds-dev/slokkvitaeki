@@ -50,6 +50,12 @@ Launamál eru ekki í SENT (bakfyllingin sleppti þeim): ekki fullyrða að slí
 Sannleikurinn er taflan, ekki þetta skjal: `select lykill, heiti, liggur_a, verkferli, svarsnid, agent from anastasia_flokkar where virkur order by rod;`
 „Í dag“ í töflunni er lykillinn `i_dag` og heitir **„Fljótt“** á skjánum; „Í dag“ þar er póstur sem barst í dag.
 
+**Flokkun les nýja textann einan** (`nyrTexti` klippir tilvitnaðan þráð: Outlook-hausa á mörgum línum, „On … wrote:“ sem brotnar yfir línur,
+„Sent from …“, línur sem byrja á „>“). Stutt þakkar- eða staðfestingarskeyti án spurningar eða beiðni (≤ 220 stafir; tímastaðfesting
+(„hentar bara fínt“, „works well“) ≤ 500; stakt „Takk“ ≤ 40) er `takk_ekkert_svar` af TEXTANUM, ekki efnislínu eldri þráðar. Reikningalistinn
+á spjaldinu birtist aðeins þegar pósturinn spyr um reikning eða flokkurinn er `reikningur_spurt`, `reikningur_afrit`, `hreyfingarlisti` eða
+`onnur_kennitala`; á `hreyfingarlisti` er það yfirlit (fjöldi, ógreitt, staða hvers) og það er ekki hreyfingarlistinn sjálfur [C#5297].
+
 | Flokkur | Liggur á | Verkferlið í einni línu | Á verkið |
 |---|---|---|---|
 | `kvortun` Kvörtun | strax | lesa þráðinn, mæla staðreyndir, drög sem Agnar les sjálfur | `fyrirtaeki` |
@@ -84,7 +90,10 @@ liggi á (+20) + kúnninn ítrekar (+25) + fleiri ósvöruð skeyti í þræði 
    sem eru ekki mældar · undirskriftin er alltaf Slökkvitæki ehf, líka úr slokkvitaeki@brunaholf.is (`svarSnid`; leiðrétt
    24.12.2026: hér stóð „undirskrift félagsins sem hólfið tilheyrir“).
    Skýrsla fylgir reikningi aðeins með sönnun (`veljaSkyrslu`): parið í `document_pairs`, annars nákvæmlega ein óafrituð
-   úttektarskýrsla á sama stað og ári, annars engin.
+   úttektarskýrsla á sama stað og ári, annars engin. Skýrslan er til taks á reikningsspjaldinu („Láta fylgja“, aldrei sjálfvalin); fylgi hún
+   segir textinn „og skýrslan fylgja hér með“ og takkinn „Senda svar með reikningi og skýrslu“. Staðurinn kemur úr `solur.customer_id` og er
+   aðeins notaður ef kt hans er sú sama og `solur.customer_kt` (`stadurSolu`): 25 POS-raðir maí–ágúst 2026 bera id úr `vidskiptavinir`
+   [C#4927, C#5296]. `document_pairs` tengist reikningsSKJALINU (`invoice_doc_id`), ekki sölunni: leit á `solur_id` segir ranglega „ekkert par“.
 4. **Hvar drögin lenda:**
    - `eldklar@` og `bokhald@eldklar`: röð í `afgreidsla` (lykill `svar:<message_id>`) um `POST /api/anastasia
      {adgerd:'semja', digest_id}` eða `_postsvar-rod.bua()`. Agnar sendir úr Tilbúnum verkum; þjónninn athugar aftur

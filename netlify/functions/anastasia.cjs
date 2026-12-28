@@ -186,8 +186,12 @@ async function skyrslurFyrir(svar) {
   const nums = rl.map((r) => '"' + String(r.num).replace(/"/g, '') + '"');
   const saleIds = rl.map((r) => r.saleId).filter(Boolean);
   // Hver reikningur tilheyrir stað: solur.customer_id er fyrirtaeki_id.
-  const sol = saleIds.length ? await lesa('solur?select=id,customer_id&id=in.(' + saleIds.join(',') + ')') : [];
-  const fidAfSolu = new Map(sol.map((x) => [x.id, x.customer_id]));
+  const sol = saleIds.length ? await lesa('solur?select=id,customer_id,customer_kt&id=in.(' + saleIds.join(',') + ')') : [];
+  // customer_id er ekki alltaf fyrirtaeki_id (POS-raðir maí–ágúst 2026): staðurinn gildir aðeins ef kt hans passar við kt sölunnar.
+  const cids = [...new Set(sol.map((x) => x.customer_id).filter(Boolean))];
+  const fyrirt = cids.length ? await lesa('fyrirtaeki?select=id,kennitala&id=in.(' + cids.join(',') + ')') : [];
+  const fyrirtAfId = new Map(fyrirt.map((x) => [Number(x.id), x]));
+  const fidAfSolu = new Map(sol.map((x) => [x.id, A.stadurSolu(x, fyrirtAfId.get(Number(x.customer_id)))]));
   const rskj = await lesa('customer_documents?select=id,invoice_number&doc_type=eq.reikningur&invoice_number=in.(' + nums.join(',') + ')');
   const docIdAfNum = {}; rskj.forEach((d) => { (docIdAfNum[d.invoice_number] = docIdAfNum[d.invoice_number] || []).push(d.id); });
   const pr = rskj.length ? await lesa('document_pairs?select=invoice_doc_id,report_doc_id&report_doc_id=not.is.null&invoice_doc_id=in.(' + rskj.map((d) => d.id).join(',') + ')') : [];
