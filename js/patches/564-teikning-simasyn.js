@@ -145,9 +145,12 @@
       '#modal-floorplan.fp-simi #fp-main > #fp-haedir{top:0!important;left:0!important;padding:8px 8px var(--s,8px)!important;max-width:calc(100% - 172px)!important;box-sizing:border-box!important;scrollbar-width:none}',
       '#modal-floorplan.fp-simi #fp-main > #fp-haedir > button::after{inset:-8px -2px calc(-1*var(--s,8px))}',
       // „+ Hæð“ stendur föst við hægri brún flipalínunnar; í húsi með fimm hæðir eða fleiri var hún utan hennar og sást aðeins með því að skruna
-      '#modal-floorplan.fp-simi #fp-main > #fp-haedir > button[data-h="ny"]{position:sticky!important;right:0;z-index:2;background:#14120f!important;box-shadow:-12px 0 10px -2px rgba(20,18,15,.75)}',
+      '#modal-floorplan.fp-simi #fp-main > #fp-haedir > button[data-h="ny"]{position:sticky!important;right:0;z-index:2;background:#14120f!important;color:#fff!important;box-shadow:-12px 0 10px -2px rgba(20,18,15,.75)}',
       '#modal-floorplan.fp-simi #fp-main > #fp-haedir{scroll-padding-right:64px}',   // flipi sem er skrunað að stöðvast við hliðina á „+ Hæð“, ekki undir henni
       '#modal-floorplan.fp-simi #fp-main > #fp-zoom,#modal-floorplan.fp-simi #fp-vinnusyn > #fp-vm-zoom{gap:8px!important}',
+      // 28.12.2026: á mjóum síma (390 px) tók þysjunin hálfa línuna og „+ Hæð“ lá ofan á 2. hæð, svo aðeins ein hæð var smellanleg.
+      // Hæðirnar fá alla línuna og þysjunin línuna undir. Breið símasýn (980 px) er óbreytt.
+      '@media (max-width:600px){html body #modal-floorplan.fp-simi #fp-main > #fp-haedir{max-width:100%!important}html body #modal-floorplan.fp-simi #fp-main > #fp-zoom,html body #modal-floorplan.fp-simi #fp-vinnusyn > #fp-vm-zoom{top:62px!important}}',   // „html body“: 442 er jafnsterk og lendir stundum aftar
       '#modal-floorplan.fp-simi #fp-zoom button::after,#modal-floorplan.fp-simi #fp-vm-zoom button::after{inset:-8px -4px calc(-1.5*var(--s,8px))}',
       '#modal-floorplan.fp-simi #fp-zoom button:first-of-type::after,#modal-floorplan.fp-simi #fp-vm-zoom button:first-of-type::after{left:-14px}',
       '#modal-floorplan.fp-simi #fp-synval button::after{inset:calc(-1.5*var(--s,8px)) 0 -8px}',
