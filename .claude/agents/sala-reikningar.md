@@ -1414,3 +1414,8 @@ Tilboð (patch 579): hver vistun býr til óbreytanlegt afrit á Skjölum kúnna
 - **24.12.2026** — Samstillt við Charlize 24.12.2026 — 17 nýjar, 30 leiðréttar.
 
 - **27.12.2026** — Neyðarlýsing er eigin reikningstegund (27.12.2026): flipinn Neyðarlýsing (591) notar sameiginlega spjaldið 546, source og vidskiptategund = neydarlysing. Ljósafjöldinn fer sjálfkrafa á liðinn ne-ljos í verðlistanum Neyðarljós (502), 1.500 kr. án vsk á ljós. Verð er EKKI endanlega ákveðið hjá Agnari (gæti orðið tímagjald): í 546 er 0 í verðreit gilt verð, línan prentast með magni og 0 kr.; aðeins auður reitur er verð vantar. Reikningurinn telst aldrei slökkvitækjaúttekt (153/187/190/175/199, auto_pair).
+
+## Lærdómur
+- **28.12.2026** — Opin ferð (`app_settings.settings.inspection_trips`) með upphæð er ekki sönnun um órukkað verk. Rukkuð ferð er læst (`_locked`), ber `_invoice` og henni er ekki eytt. [C#4914]
+- **28.12.2026** — Samreikningur fyrir marga staði: `customer_documents.amount` er upphæðin á reikningnum sjálfum (kúnnagáttin sýnir hana); áætluð skipting á staði fer í `document_pairs.notes`, aldrei í amount. `bilstjori_vakt` action=visit sannar ekki heimsókn. [C#4916]
+- **28.12.2026** — Samstillt við Charlize 28.12.2026 (reglur frá 24.–28.12.) — 2 nýjar, 0 leiðréttar.

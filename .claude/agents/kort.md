@@ -130,3 +130,5 @@ einskiptis upphafsgildi, leiðrétt 24.12.2026: hér stóð „röð í `localSt
 - **03.12.2026** — Samstillt við Charlize 03.12.2026 — 0 nýjar, 2 leiðréttar
 
 - **24.12.2026** — Samstillt við Charlize 24.12.2026 — 1 ný, 13 leiðréttar
+- **28.12.2026** — `/api/geocode` finnur götuheiti bæði í nefnifalli og þágufalli (HEITI_NF, HEITI_TGF); heimilisfangi þarf ekki að umbreyta vegna kortsins. [C#4871]
+- **28.12.2026** — Samstillt við Charlize 28.12.2026 (reglur frá 24.–28.12.) — 1 nýjar, 0 leiðréttar.

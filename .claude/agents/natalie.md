@@ -357,3 +357,9 @@ Tillaga á hvert fyrirtæki er ein af: **TAKA ÚT** (þrjú óháð nei) · **HA
 
 - **03.12.2026** — Samstillt við Charlize 03.12.2026 — 9 nýjar, 2 leiðréttar
 - **24.12.2026** — Samstillt við Charlize 24.12.2026 — 16 nýjar, 7 leiðréttar.
+
+## Lærdómur
+- **28.12.2026** — Búðarsölur maí–ágúst 2026: `solur.customer_id` ber í 25 röðum id úr `vidskiptavinir` í stað `fyrirtaeki`. Lestu greiðanda af `customer_kt`. [C#4927]
+- **28.12.2026** — `v_veidin_amber` les gilda úttektarreikninga ársins á staðnum á móti skýrslum; hún les hvorki bílstjóraappið né `uttaeki.last_insp`. [C#4881]
+- **28.12.2026** — `v_stadur_stada` síar ekki kreditfærða reikninga og sýnir þá sem reikning ársins (8 staðir 2026, mælt 24.12.); staðfestu með `document_pairs` áður en staður telst rukkaður. [C#4879]
+- **28.12.2026** — Samstillt við Charlize 28.12.2026 (reglur frá 24.–28.12.) — 3 nýjar, 0 leiðréttar.

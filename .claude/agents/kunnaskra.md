@@ -398,3 +398,7 @@ Fylltu tómt `customers_base.netfang` aðeins þegar bara einn staður er á kt.
 - `merge_customers` flytur aðeins sölur og base-tengingar og mjúkeyðir dauðu færslunni. Tæki, pör, skjöl (pörin á undan), viðhengi (`app_settings.company_attachments`) og `thjonusta` færir þú sérstaklega. [C#3743]
 - **Beri dauða færslan annað `customer_base_id` en sú sem lifir, flytur fallið ALLT á því base-i** (sölur, tæki, skjöl, mál, önnur fyrirtæki og viðskiptavini). Aldrei nota það á einn stað sem deilir base með öðrum: taktu þá afrit, mjúkeyddu þeim eina stað og úreltu tækin hans. [C#3752]
 - `thjonusta_setja` skrifar `fyrirtaeki.er_i_thjonustu` aðeins þegar gildið í `thjonusta`-röðinni breytist. Lestu dálkinn til baka eftir kall. [C#3753]
+
+## Lærdómur
+- **28.12.2026** — `uttaeki.fyrirtaeki_id` er NOT NULL frá 27.12.2026: vanti staðinn finnur kveikjan `a_uttaeki_stadur` hann, annars fer tækið á „Staðgreitt“ (fyrirtaeki 593); vistun stöðvast aldrei. [C#4911]
+- **28.12.2026** — Samstillt við Charlize 28.12.2026 (reglur frá 24.–28.12.) — 1 nýjar, 0 leiðréttar.

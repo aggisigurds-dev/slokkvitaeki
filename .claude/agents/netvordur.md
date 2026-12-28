@@ -159,3 +159,7 @@ Kveddu skýrt upp annað hvort:
 - **24.12.2026** — Tvær reglur um reikningsleiðir: (1) supabase-js kastar ekki, svo uppfletting á undan insert verður að lesa error; brostin leit er ekki ekkert til. (2) Týnt svar er ekki misheppnuð skrif: leita að eins færslu (credit_of og kredit_a, sama upphæð) og spyrja áður en önnur verður til. Gildir í 26, 121, 142, 165, 580, 92, 273, 291, 546, 548 og pos.js. Ártal lokunar er IVinnslu.verkAr, aldrei dagatalið. (test/reikningsleidir-lesa-villu.test.cjs, test/aramot-heildarleid.test.cjs)
 
 - **24.12.2026** — Samstillt við Charlize 24.12.2026 — 3 nýjar, 5 leiðréttar
+
+## Lærdómur
+- **28.12.2026** — „EXIT=0“ úr prófakeyrslu er ekki sönnun ef úttaksskráin er tóm (27.12.: `env -u X node --test …` í bakgrunni í Git Bash skilaði EXIT=0 án þess að eitt próf keyrði). Krefstu talningar tests/pass/fail áður en birt er. [C#4912]
+- **28.12.2026** — Samstillt við Charlize 28.12.2026 (reglur frá 24.–28.12.) — 1 nýjar, 0 leiðréttar.

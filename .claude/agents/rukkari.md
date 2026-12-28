@@ -196,3 +196,5 @@ SKULD, og sú tala er nákvæmlega 20 %-vöntunin á einum reikningi (R-108266).
 
 - **03.12.2026** — Samstillt við Charlize 03.12.2026 — 12 nýjar, 1 leiðréttar
 - **24.12.2026** — Samstillt við Charlize 24.12.2026 — 7 nýjar, 4 leiðréttar
+- **28.12.2026** — „Gleymst að rukka?“ (`v_uttekt_an_reiknings_grunnur`, `v_gleymt_ad_rukka_uttekt`) telur frá 24.12.2026 hvorki felldan/kreditfærðan reikning né hreina vörusölu sem rukkun; dálkurinn `ekki_rukkun` segir hvaða númer það eru. [C#4891]
+- **28.12.2026** — Samstillt við Charlize 28.12.2026 (reglur frá 24.–28.12.) — 1 nýjar, 0 leiðréttar.

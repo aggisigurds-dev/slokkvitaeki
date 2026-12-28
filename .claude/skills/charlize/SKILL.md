@@ -186,3 +186,5 @@ Lesnar eftir þörf, ekki allar í einu:
 Reference-skrárnar eru **stöðugi kjarninn** (breytist sjaldan). Taflan er **lifandi hlutinn**.
 Sé eitthvað í reference-skrá orðið rangt: skrifaðu leiðréttinguna í töfluna strax, og segðu
 Agnari að skráin þurfi uppfærslu — ekki treysta á að þú munir það síðar.
+
+> **28.12.2026:** Biðstofan fyllist mest af tvítökum (9 af 62 stóðust). Berðu hvert atriði við frumpóstinn OG virkt kúnnaminni sömu kennitölu áður en það er samþykkt. [C#5135]

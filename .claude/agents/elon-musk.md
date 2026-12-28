@@ -470,3 +470,8 @@ brunakerfisskjal né -reikning á neinu ári og er ekki á `brunakerfi_customers
 - **24.12.2026** — Samstillt við Charlize 24.12.2026 — 16 nýjar, 13 leiðréttar
 
 - **25.12.2026** — Gull á ártölum (25.12.2026, Agnar: já — 'alls staðar eins'): bjartasta stoppið í ártals-gullinu er #8f6a0c (var #d3ab4e 53% og #c99a1e 44%) svo texti nái 4,5:1 (mælt 4,68–4,96). Ártals-gullið er í 153, 157, 219, 317, 385, 392, 393, 402, 403, 418:287 (!important), 545 og css/ars-simi-vars.css. Rekstrarfélags-tekjukassinn (175 .rf-gold) og aðrir GULL-fastar sem ekki eru ártöl (398, 424, 426, 405, 410, 414, 469, 487, 500, 262, 274, 201) eru VILJANDI óbreyttir. Rauðu (._yr.now, 4,09:1) og bláa (planað) ártalapillan eru ekki gull og voru ekki hluti beiðninnar. Reglan 'aldrei endurstíla ._yr' stendur: aðeins bjartasta stoppið breyttist, enginn nýr gradient. (js/patches/153-arsskodun.js, js/patches/392-skodun-midar.js, js/patches/393-ars-midar.js, css/ars-simi-vars.css)
+
+## Lærdómur
+- **28.12.2026** — Heilleiki kúnnaskrár (556) og EignaPerur (589) lesa sömu sýn `v_heilleiki_kunnaskra_radir`. Heimilisfang skýrslu býr í `heimilisfang_sannreynt` (fellur úr gildi þegar `fyrirtaeki.heimilisfang` breytist); óhæf mynd í `husmynd_mat` (á url). [C#4908]
+- **28.12.2026** — Byggingarupplýsingar og landnúmer koma aðeins úr `fasteign_greining` (tegund=eign) þar sem adr = heimilisfang staðarins; fyllt með `tools/greina-hop.cjs --skrifa --ocr`. Lóðir án staðfangs eru settar inn eftir Landeignaskrá. [C#5134]
+- **28.12.2026** — Samstillt við Charlize 28.12.2026 (reglur frá 24.–28.12.) — 2 nýjar, 0 leiðréttar.

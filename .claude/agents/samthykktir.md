@@ -427,3 +427,7 @@ Reglur sem bitu:
 
 - **03.12.2026** — Samstillt við Charlize 03.12.2026 — 4 nýjar, 3 leiðréttar
 - **24.12.2026** — Samstillt við Charlize 24.12.2026 — 0 nýjar, 4 leiðréttar.
+
+## Lærdómur
+- **28.12.2026** — Opið eða lokað mál lesist úr `status` (nytt/lokad), ALDREI af „lokad“-streng í `tags`: margar raðir bera gömul svar:/unnid-tögg þótt status sé lokad. [C#4933]
+- **28.12.2026** — Samstillt við Charlize 28.12.2026 (reglur frá 24.–28.12.) — 1 nýjar, 0 leiðréttar.

@@ -931,3 +931,7 @@ verk, með þessum mun:
 - **25.12.2026** — Þjónustuborð, röðin Checklisti | VIP (368, 25.12.2026): Vidmot bord.efst.h (Agnar dró 21.11 í 1142) takmarkar aðeins .mod — hægri dálkurinn (VIP-vakt .vipm-post + VIP-mál .mod) er hærri en Checklistinn og teygði röðina í 1775 px með 889 px auðu undir Checklistanum. Nú (container >=1101 px) ræður Checklistinn hæðinni (hámark --rod3h, gólf 760 px aðeins meðan hægri dálkurinn hefur opið VIP-mál eða VIP-vakt) og hægri dálkurinn fyllir hana og skrunar innan síns kassa (contain:size + flex; aðeins OPIÐ .mod vex). Dráttarhandfangið .efst-hgrip mælir efni aðeins af vinstri .mod. Mælt á lifandi borði: 1600 px 886/886, 1920 px 846/846, samanbrotið VIP-mál og bæði samanbrotin í lagi, <=1100 px óbreytt. Vistuðu stillingu Agnars var EKKI breytt. Gildra: þjónustuverkamaðurinn (SW) þjónar lifandi bundle — afskrá hann og hreinsa caches í prófunarvafra áður en route-yfirskriftir virka. (js/patches/368-thjonustubord5.js)
 
 - **27.12.2026** — 27.12.2026: Skynjarar á teikningu (593) er efsta lagið í LAYERS í 276 og fyrsta athugun í popstate í 219. Nýr skjáfylliflötur er skráður þar, aldrei með eigin history.pushState: 276 sér þá ekki lagið og lokar glugganum undir í staðinn.
+
+## Lærdómur
+- **28.12.2026** — Tekjukortið í Yfirsýn (523, `virdiHtml`) býr í shadow DOM: `document.querySelector` finnur tengla þess ekki. [C#4873]
+- **28.12.2026** — Samstillt við Charlize 28.12.2026 (reglur frá 24.–28.12.) — 1 nýjar, 0 leiðréttar.
