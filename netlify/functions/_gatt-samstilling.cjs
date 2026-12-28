@@ -109,4 +109,31 @@ async function validUser(P,session){
   const ids=x=>Array.isArray(x)?x.map(Number).sort().join(','):'';
   return !!actual && actual.hlutverk===session.hlutverk && ids(actual.eignir)===ids(session.eignir);
 }
-module.exports={validUser,head,allowed,tierFor,pricing,history,audit};
+// Join only unambiguous invoices from the account's filtered sales, after credits.
+function financials(invoices,sales,normalize){
+  const byNum=new Map();
+  for(const r of sales){
+    const n=normalize(r.num);
+    if(n)byNum.set(n,byNum.has(n)?null:r);
+  }
+  for(const i of invoices){
+    const r=byNum.get(normalize(i.nr));
+    if(!r||r.is_credit||i.kreditad_ad_hluta||i.upphaed==null||+i.upphaed!==+r.samtals||
+       (r.customer_id!=null && +i.fid!==+r.customer_id))continue;
+    const net=+r.upphaed_an_vsk,tax=+r.vsk_upphaed;
+    if(r.upphaed_an_vsk==null||r.vsk_upphaed==null||![net,tax,+r.samtals].every(Number.isFinite)||
+       Math.abs(net+tax-Number(r.samtals))>1)continue;
+    i.net=net;
+    if(!Array.isArray(r.linur)||!r.linur.length)continue;
+    let total=0,saved=0,explicit=false;
+    for(const l of r.linur){
+      const pct=Number(l?.discount_pct??0);
+      if(!l||l.qty==null||l.unit_price_ex_vat==null||!(l.qty>0)||!(l.unit_price_ex_vat>=0)||!(pct>=0&&pct<=100)){total=NaN;break;}
+      const gross=l.qty*l.unit_price_ex_vat;
+      total+=gross*(1-pct/100);saved+=gross*pct/100;
+      if(l.discount_pct!=null)explicit=true;
+    }
+    if(explicit&&Math.abs(total-net)<=1)i.saved=Math.round(saved);
+  }
+}
+module.exports={financials,validUser,head,allowed,tierFor,pricing,history,audit};

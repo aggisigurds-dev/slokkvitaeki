@@ -21,6 +21,23 @@ exports.handler = async (event) => {
   // Auðkenning: innskráð session EÐA opinn aðgangur um ?c=<slug> (félag virkt
   // MEÐ EKKERT lykilorð). Skjöl læsast sjálfkrafa um leið og lykilorð er sett.
   const session = P.getSession(event);
+  const probe=event.queryStringParameters?.profa==='pdf';
+  if(probe&&!session?.staff)return P.json(403,{error:'Aðeins starfsfólk'});
+  async function verifyPdf(url){
+    try{
+      const res=await fetch(url,{redirect:'error',headers:{Range:'bytes=0-511'},signal:AbortSignal.timeout(7000)});
+      const reader=res.body?.getReader();
+      let prefix='';
+      try {
+        while(reader&&prefix.length<512){
+          const part=await reader.read();if(part.done)break;
+          prefix+=Buffer.from(part.value.subarray(0,512)).toString('latin1');
+          if(prefix.includes('%PDF-'))break;
+        }
+      } finally {if(reader)await reader.cancel().catch(()=>{});}
+      return P.json(200,{ok:res.ok&&prefix.includes('%PDF-')});
+    }catch(_){return P.json(200,{ok:false});}
+  }
   let baseId = null;
   if (session) {
     baseId = session.base_id;
@@ -98,6 +115,7 @@ exports.handler = async (event) => {
         const s = await sign.json();
         const signed = s.signedURL || s.signedUrl;
         if (signed) {
+          if(probe)return verifyPdf(P.SUPABASE_URL+'/storage/v1'+signed);
           return { statusCode: 302, headers: { Location: `${P.SUPABASE_URL}/storage/v1${signed}`, 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-store' }, body: '' };
         }
       }
@@ -112,6 +130,7 @@ exports.handler = async (event) => {
       // Lota 13 (17.11.2026): /api/skjal lokast óinnskráðum — skjal-tóki (aðeins þetta skjal, 10 mín) fylgir.
       const st = await HUB.skjalToki(doc.drive_file_id).catch(() => '');
       const slod = `https://brunaholf.netlify.app/api/skjal?id=${encodeURIComponent(doc.drive_file_id)}` + (st ? `&st=${encodeURIComponent(st)}` : '');
+      if(probe)return verifyPdf(slod);
       return { statusCode: 302, headers: { Location: slod, 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-store' }, body: '' };
     }
 

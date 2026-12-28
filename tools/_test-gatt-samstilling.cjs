@@ -47,3 +47,26 @@ const P={baseHopur:async()=>group,sbGet:async url=>({ok:true,json:async()=>fixtu
   assert.deepEqual((await S.audit(P,account)).conflicts,['Gata 1']);
   console.log('Portal pricing, membership, history and monitoring passed');
 })();
+
+const invoice={nr:'1',fid:7,upphaed:992,dags:'2026-08-12',tegund:'Þjónusta'};
+const sale={num:'1',customer_id:7,upphaed_an_vsk:800,vsk_upphaed:192,samtals:992,linur:[{qty:2,unit_price_ex_vat:500,discount_pct:20}]};
+for(const rows of [[sale,sale],[{...sale,is_credit:true}],[{...sale,vsk_upphaed:0}],[{...sale,customer_id:8}]]){
+ const a={...invoice};S.financials([a],rows,String);assert.equal(a.net,undefined);
+}
+S.financials([invoice],[sale],String);
+assert.equal(invoice.net,800);
+assert.equal(invoice.saved,200);
+const moduleBox={};
+require('node:vm').runInNewContext(require('node:fs').readFileSync(require.resolve('../gatt/yfirsyn.js'),'utf8'),{module:moduleBox});
+const view=moduleBox.exports;
+const corpus=[invoice,{upphaed:100,dags:'2026'},{dags:'2025',upphaed:200}];
+assert.equal(view.summary(corpus,2026,true).total,800);
+assert.equal(view.summary(corpus,2026,false).total,1092);
+assert.equal(view.summary(corpus,2026,false).saved,200);
+assert.equal(view.summary(corpus,2026,true).n,1);
+const site={id:7,services:[{k:'slokkvitaeki',name:'Tæki'}]};
+const d={account:{open:true},reports:[{fid:9,kind:'uttektarskyrsla',docId:3}],invoices:[{...invoice,kind:'uttekt'}]};
+assert.equal(view.files(site,d,{skjol:true},()=>'',String),'');
+d.account={notandi:{hlutverk:'skodandi'}};
+const html=view.files(site,d,{skjol:true,erindi:true},()=>'',String);
+assert(html.includes('Reikningur 1')&&!html.includes('Skoðunarskýrsla')&&!html.includes('Tilkynna bilun'));

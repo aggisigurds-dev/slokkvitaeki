@@ -219,7 +219,7 @@ exports.handler = async (event) => {
   let acct = openAcct;
   if (!acct) {
     try {
-      const ar0 = await P.sbGet(`portal_users?base_id=eq.${baseId}&active=eq.true&select=slug,theme,show_details,display_name,syn,stillingar&order=show_details.desc,created_at.asc&limit=1`);
+      const ar0 = await P.sbGet(`portal_users?base_id=eq.${baseId}&active=eq.true&select=slug,theme,show_details,display_name,syn,stillingar${session?.staff?',pass_hash':''}&order=show_details.desc,created_at.asc&limit=1`);
       if (ar0.ok) acct = (await ar0.json())[0] || null;
     } catch (_) {}
   }
@@ -931,7 +931,7 @@ exports.handler = async (event) => {
         eb: siteIds.length ? g(`eldvarnabok?fyrirtaeki_id=in.(${siteIds.join(',')})&manudur=gte.${fraQ}&select=fyrirtaeki_id,manudur,svor,stada,undirritad_af,undirritad_at,updated_at,erindi_id&order=manudur.desc`) : null,
         // 07.11.2026: `krafa_note` fylgir með svo gáttin geti virt ⏸ BÍÐA-merkinguna sem Agnar
         // notar þegar — sjá stadaAf() neðar. Hún var ekki sótt áður og því þagði biðmerkingin.
-        solur: g(`solur?${BF('customer_base_id')}&status=eq.final&greitt_med=eq.reikningur&select=num,samtals,created_at,paid_at,krafa_sent_at,krafa_note,customer_id,customer_nafn,is_credit,source,vidskiptategund&order=created_at.desc&limit=600`),
+        solur: g(`solur?${BF('customer_base_id')}&status=eq.final&greitt_med=eq.reikningur&select=num,samtals,created_at,paid_at,krafa_sent_at,krafa_note,customer_id,customer_nafn,is_credit,source,vidskiptategund${session&&!leigutaki&&syn.kostnadur?',upphaed_an_vsk,vsk_upphaed,linur':''}&order=created_at.desc&limit=600`),
         stolpi: ktsQ.length ? g(`stolpi_reikningar?kt=in.(${ktsQ.map((k) => '"' + k + '"').join(',')})&tegund=eq.reikningur&dags=gte.${fra3Q}&select=reikn_nr,kt,dags,upphaed,stada,greitt_dags,vidskiptategund&order=dags.desc&limit=300`) : null,
         messages: g(`portal_messages?base_id=eq.${baseId}&select=sender,body,author_name,created_at&order=created_at.asc`),
         vorur: (priceAccess && (priceGroup || acct.stillingar?.serkjor)) ? g(`vorur?or=(virkt.is.true,virkt.is.null)&flokkur=in.(${['Þjónusta', 'Slökkvitæki', 'Vinna og akstur'].map((x) => '"' + encodeURIComponent(x) + '"').join(',')})&select=id,nafn,verd_an_vsk,vsk_prosenta,flokkur,rodun,forsida&order=flokkur.asc,rodun.asc.nullslast,nafn.asc`) : null,
@@ -1507,10 +1507,12 @@ exports.handler = async (event) => {
       return P.sbGet(`solur?num=in.(${quoted})&select=id,num,status,is_credit,credit_of,kredit_a,samtals`).catch(() => ({ ok: false }));
     };
     let voidP = null;
+    let figures=[];
     try {
       const sr2 = await Q.solur;
       if (sr2.ok) {
         const rows2 = await sr2.json();
+        if(session&&!leigutaki&&syn.kostnadur)figures=rows2;
         const nuMs = Date.now(), kraftur = 75 * 864e5, bid = 21 * 864e5, fra = nuMs - 730 * 864e5;
         // ⏸ BÍÐA er merkingin sem Agnar notar í krafa_note þegar reikningur á EKKI að fara áfram
         // (t.d. Bíll.is 12.10.2026, og Center Hótel sem er í endursamningum 07.11.2026). Reikningur
@@ -1625,6 +1627,7 @@ exports.handler = async (event) => {
       }
     } catch (_) {}
     invoices.forEach((i) => { delete i._kredit; });
+    if(figures.length)Sync.financials(invoices,figures,normNr);
 
     // Yfirlit: aðeins staðir í annarri hvorri þjónustunni. Þverholt 14 er
     // lögheimili/samningur, ekki hótel á slökk- eða brunakerfisborði.
@@ -1740,6 +1743,7 @@ exports.handler = async (event) => {
       banner_global_url: bannerG ? bannerG.url : null,
       serkjor,
       account: { name: name || '', base_id: Number(baseId), theme: theme, open: openMode, netfang: session ? (session.email || '') : '', details: showDetails, syn: syn, stillingar: Object.fromEntries(Object.entries(acct?.stillingar || {}).filter(([k])=>k!=='brunabok_eignir' && k!=='serkjor')),
+        delivery:session?.staff?{locked:!!acct.pass_hash,books:acct.stillingar?.brunabok_eignir||[]}:undefined,
         notandi: session ? { nafn: session.name || '', hlutverk, eignir: leyfd ? [...leyfd] : null, staff: !!session.staff } : null },
       stats, buildings: onBoard, eignir_utan: eignirUtan, reports, invoices: leigutaki ? [] : invoices.filter(i=>!faldarEignir.has(Number(i.fid)) && (!leyfd||leyfd.has(Number(i.fid)))), samningar: (leigutaki || openMode) ? [] : samningar, messages, erindi, items, checklist, vidhald, skrar,
       // teikningar fylgja líka eignum utan þjónustu (eignirUtan.teikning) svo punktar virki þar
