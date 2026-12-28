@@ -104,7 +104,8 @@ const MERKI_HEITI = { strax: 'Strax', i_dag: 'Fljótt', venjulegt: 'Í vikunni',
 // Hvað liggur á: grunnstig flokksins + bráðaorð + ítrekun + fleiri skeyti í þræði + biðtími + þekktur kúnni.
 function liggurA(e, f, opt) {
   const o = opt || {};
-  const texti = String((e && e.subject) || '') + ' ' + nyrTexti((e && (e.body_preview || e.snippet)) || '').slice(0, 1200);
+  // Netföng og slóðir telja ekki: „strax“ í stinastrax@… gerði þakkarpóst að bráðamáli (mælt 28.12.2026).
+  const texti = (String((e && e.subject) || '') + ' ' + nyrTexti((e && (e.body_preview || e.snippet)) || '').slice(0, 1200)).replace(/\S+@\S+|https?:\/\/\S+/g, ' ');
   let stig = GRUNNSTIG[(o.handvirkt) || (f && f.liggur_a) || 'venjulegt'] || 35;
   const ast = [];
   if (f && f.heiti) ast.push('flokkur: ' + f.heiti);
