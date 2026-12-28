@@ -457,7 +457,7 @@
   // úr SÖMU skjölum (flokkað eftir ári + heiti). Chip-arnir endurnýta sömu
   // _cat-open/_cat-download smelli-meðhöndlun og listinn að neðan.
   function docYearGridHtml(list) {
-    const YEARS = Ar.sidustu(4).reverse();
+    const YEARS = Ar.kassar().reverse();
     const cell = {}; // cell[year][type] = [files]
     (list || []).forEach(f => {
       if (f && f.kerfi) return; // 27.12.2026 (590): fylgimyndir og myndstaðfesting þjónustu eru aldrei skýrsla né reikningur, hvað sem skráin heitir
@@ -540,7 +540,7 @@
           'Ár:' +
           '<select class="_cat-year" data-id="' + esc(f.id) + '" onclick="event.stopPropagation()" style="font:inherit;font-size:11px;padding:2px 4px;border:1px solid ' + (eff ? '#86efac' : 'var(--brd)') + ';border-radius:6px;background:' + (eff ? '#f0fdf4' : '#fff') + ';color:var(--ink1)">' +
             '<option value=""' + (!eff ? ' selected' : '') + '>—</option>' +
-            Ar.sidustu(Ar.nu() - 2022).map(String).map(y =>   // 2023 til líðandi árs: eldri ár hverfa aldrei úr valinu
+            Array.from({ length: Ar.kassaLok() - 2022 }, (_, i) => String(2023 + i)).map(y =>   // 2023 til síðasta árskassa: eldri ár hverfa aldrei úr valinu
               '<option value="' + y + '"' + (eff === y ? ' selected' : '') + '>' + y + '</option>').join('') +
           '</select>' +
           (eff ? '<span title="Birtist í ' + esc(eff) + ' dálki í Fyrirtæki í þjónustu listanum' + (f.year ? '' : ' (sjálfvirkt af skráarnafni)') + '" style="color:#15803d;font-weight:700">📄→' + esc(eff.slice(2)) + (f.year ? '' : '<span style="color:var(--ink4);font-weight:500"> sjálfv.</span>') + '</span>' : '') +

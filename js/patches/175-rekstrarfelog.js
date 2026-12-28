@@ -1813,7 +1813,7 @@
   // eða hlekk: last_insp er gervigildi og sannar enga skoðun.
   function arsStada(st, att, lks, skraFyrir){
     var gluggi=Ar.sidustu(4).map(String), oll=[], ar={};
-    for(var y=Math.min(2023,+gluggi[0]); y<=+gluggi[3]; y++) oll.push(String(y));
+    for(var y=Math.min(2023,+gluggi[0]); y<=Ar.kassaLok(); y++) oll.push(String(y));   // líka næsta ár þegar kassinn er kominn (desember)
     oll.forEach(function(y){
       var i=+y-2024, fast=i>=0&&i<=2, rep=fast&&!!att[i], file=skraFyrir(y);
       ar[y]={ done:(fast&&!!st&&(+st['y'+y]||0)>0)||rep||!!lks[y]||!!file, rep:rep, file:file };
@@ -2035,7 +2035,7 @@
     var tot={byg:all.length,done:0,need:0,none:0,overdue:0};
     all.forEach(function(r){ if(r.s.cls==='done')tot.done++; else if(r.s.cls==='need')tot.need++; else if(r.s.cls==='none')tot.none++; if(r.s.overdue)tot.overdue++; });
     var f=_state.fltr||'all', q=_state.q.toLowerCase().trim();
-    var AR4=Ar.sidustu(4).map(String), CUR=AR4[3];
+    var AR4=Ar.kassar().map(String), CUR=String(Ar.nu());   // AR4 = kassarnir, CUR = líðandi ár
     var rows=all.filter(function(r){
       if(q && !(r.firm.toLowerCase().indexOf(q)>=0 || (r.b.nafn||'').toLowerCase().indexOf(q)>=0 || digits(r.b.kt).indexOf(q.replace(/\D/g,''))>=0)) return false;
       if(f==='done')return r.s.cls==='done'; if(f==='need')return r.s.cls==='need'; if(f==='none')return r.s.cls==='none'; if(f==='overdue')return r.s.overdue; return true;
@@ -2501,7 +2501,7 @@
     var bd='1px solid var(--brd)';
     // 2026-07-27: brunakerfið kemur inn við hliðina á slökkvitækjunum.
     var bru = await getBruIndex();
-    var AR4 = Ar.sidustu(4).map(String), CURY = AR4[3];
+    var AR4 = Ar.kassar().map(String), CURY = String(Ar.nu());   // AR4 = kassarnir, CURY = líðandi ár
     var showSl = _state.svc!=='br', showBr = _state.svc!=='sl';
     var totSl=0, totBr=0, slDoneCur=0, brDoneCur=0, nBruSvc=0;
     // 2026-07-29 (ósk Agnars): raunverulegar heimsóknartölur (Samtals m. vsk úr
@@ -2625,7 +2625,8 @@
       var a = adrarAr[r.fyrirtaeki_id+'|'+r.kerfi+'|'+y] || null, heiti = r.kerfi_heiti || r.kerfi, state, tip;
       if (a && a.rep) { state='done'; tip='Skýrsla á skrá · '+heiti+' · '+y+(a.inv?' · reikningur á skrá':''); }
       else if (a && a.inv) { state='hist'; tip='Reikningur á skrá, engin skýrsla · '+heiti+' · '+y; }
-      else if (isCur) {
+      // 28.12.2026: fyrsta skoðun á næsta ári (stigleiðslur og úði, jan. 2027) er á áætlun í kassa ÞESS árs, ekki líðandi árs.
+      else if (!r.sidasta_skodun && String(r.naesta_skodun||'').slice(0,4) > CURY ? y === String(r.naesta_skodun).slice(0,4) : isCur) {
         var lidin = false;
         if (r.naesta_skodun) { var lok = new Date(String(r.naesta_skodun).slice(0,7)+'-01T00:00:00'); lok.setMonth(lok.getMonth()+1); lidin = lok.getTime() <= Date.now(); }
         state = lidin ? 'overdue' : 'due';
@@ -2763,7 +2764,7 @@
     var bruThj = {};
     try {
       if (coIds.length && window.DB && DB.sb) {
-        var thq = await DB.sb.from('v_thjonusta_stada').select('fyrirtaeki_id,kerfi,kerfi_heiti,naesta_skodun,manudur').in('fyrirtaeki_id', coIds).eq('i_thjonustu', true).neq('kerfi', 'slokkvitaeki');
+        var thq = await DB.sb.from('v_thjonusta_stada').select('fyrirtaeki_id,kerfi,kerfi_heiti,naesta_skodun,sidasta_skodun,manudur').in('fyrirtaeki_id', coIds).eq('i_thjonustu', true).neq('kerfi', 'slokkvitaeki');
         if (thq.error) throw thq.error;
         (thq.data||[]).forEach(function(r){
           var kid = String(r.fyrirtaeki_id);
@@ -3377,7 +3378,7 @@
           '<th>Bygging</th>'+
           '<th>Nóta</th>'+
           '<th class="c">Tæki'+svcKey()+'</th>'+
-          '<th class="c rf-yh rf-yrs-th" title="Skoðunarár '+AR4[0]+'–'+CURY+' · smelltu á merkið til að opna skýrsluna · grænn punktur = skýrsla á skrá, blár = reikningur paraður">Skoðanir · Skjöl</th>'+
+          '<th class="c rf-yh rf-yrs-th" title="Skoðunarár '+AR4[0]+'–'+AR4[3]+' · smelltu á merkið til að opna skýrsluna · grænn punktur = skýrsla á skrá, blár = reikningur paraður">Skoðanir · Skjöl</th>'+
           '<th class="c" title="Reikningar '+PREVY+' m. vsk — slökkvitæki og brunakerfi. Tómt ef byrjaði '+CURY+'.">'+PREVY+' tekjur</th>'+
           '<th class="c" title="'+CURY+': komnir reikningar + áætlun úr '+PREVY+' á ókláruðum þjónustum">'+CURY+' tekjur</th>'+
           '<th>Næsta skoðun'+svcKey()+'</th>'+

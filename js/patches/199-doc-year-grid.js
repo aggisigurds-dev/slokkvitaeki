@@ -757,7 +757,8 @@
       :fcStat==='claude'?(y+' — 🔵 blátt: úttekt gerð / yfirfarið, skýrsla vantar'+(note?(': '+note):'')+' — tvísmelltu til að hreinsa (sjálfvirk staða)')
       :fcStat==='gap'?(y+' — 🟠 '+(note||'skýrsla vantar')+' — tvísmelltu fyrir 🔵 „úttekt gerð, skýrsla vantar"')
       :(hasReport?(y+' — skýrsla á skrá — tvísmelltu til að yfirtaka handvirkt (grænt → gult → blátt → sjálfvirkt)')
-        :(y===NOW?(y+' — í vinnslu — tvísmelltu til að staðfesta'):(y+' — engin skýrsla — tvísmelltu til að staðfesta')));
+        :(y>NOW?(y+' — næsta ár, ekki komið að skoðun')
+        :y===NOW?(y+' — í vinnslu — tvísmelltu til að staðfesta'):(y+' — engin skýrsla — tvísmelltu til að staðfesta')));
     return '<span class="sk-pill '+cls+'" data-yr="'+y+'" title="'+esc(tip)+'">'+String(y).slice(2)+'</span>';
   }
 
@@ -1501,7 +1502,8 @@
     });
 
     // ── year set: every year with anything + the current year, newest first ──
-    var ySet={}; ySet[NOW]=1;
+    // 28.12.2026 (Agnar: „bæta við næsta ári í árs kassana"): í desember fylgir næsta ár með, hlutlaust. „Núna" er áfram NOW.
+    var ySet={}; ySet[NOW]=1; ySet[Ar.kassaLok()]=1;
     Object.keys(repByY).forEach(function(y){ySet[y]=1;});
     Object.keys(bruByY).forEach(function(y){ySet[y]=1;});
     Object.keys(invUtByY).forEach(function(y){ySet[y]=1;});
@@ -1902,7 +1904,7 @@
       return '<div class="sk-svc-card"><div class="sk-svc-hd">'+svc.icon+' <b>'+esc(svc.label)+'</b>'+badge+svcSendBtn(y,svc)+wsLink+'</div>'+repRow+invRow+'</div>';
     }
     var yearBlocks=YEARS.map(function(y){
-      var cur=(y===YEARS[0]); var st=fcStatus(coId,y);
+      var cur=(y===NOW); var st=fcStatus(coId,y);
       // Bæði skjölin til → árshausinn grænn líka (sama regla og pillan).
       var yBoth=(repByY[y]||[]).length>0 && (invUtByY[y]||[]).length>0;
       var ycls='sk-yr'+(st==='human'?' sk-yr-ok':yBoth?' sk-yr-ok':st==='claude'?' sk-yr-claude':st==='gap'?' sk-yr-gap':'')+(cur&&!st&&!yBoth?' sk-yr-now':'');

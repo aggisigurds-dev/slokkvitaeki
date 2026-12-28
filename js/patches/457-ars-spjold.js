@@ -74,7 +74,7 @@
   }
   function miniCss() {
     var row = T + 'tbody tr._ars-row', cell = row + ' > td';
-    var lastYear = cell + '[data-yrcell]:not(:has(~ td[data-yrcell]))';
+    var lastYear = cell + '[data-yrnu]';   // líðandi ár (187); í desember er næsta ár síðasti kassinn
     var C = 'html.ars-mini-capable body #view-arsskodun ';
     var button = ['#_ars-listi-btn','#_ars-mini-btn','#_ars-spjold-btn','#_ars-mynd-btn'].map(function (x) { return C + x + MINI_F; }).join(',');
     return [

@@ -488,9 +488,10 @@
     var bord = rows.filter(function (r) { return r.i_thjonustu; });
     var buidR = bord.filter(function (r) { return !!r.skodad_at; }), eftirR = bord.filter(function (r) { return !r.skodad_at; });
     var buid = buidR.length, eftir = eftirR.length, alls = bord.length;
-    var komin = eftirR.filter(function (r) { return r.skodunarmanudur && r.skodunarmanudur <= nuM; }).length;
+    var naestaAr = function (r) { return +r.fyrsta_ar > +r.ar_nu; };   // fyrsta skoðun á næsta ári (549): framundan, ekki komin
+    var komin = eftirR.filter(function (r) { return r.skodunarmanudur && r.skodunarmanudur <= nuM && !naestaAr(r); }).length;
     var anMan = eftirR.filter(function (r) { return !r.skodunarmanudur; }).length;
-    var framundan = eftirR.filter(function (r) { return r.skodunarmanudur && r.skodunarmanudur > nuM; }).length;
+    var framundan = eftirR.filter(function (r) { return r.skodunarmanudur && (r.skodunarmanudur > nuM || naestaAr(r)); }).length;
     var summa = function (rr) { return rr.reduce(function (a, r) { return a + (r.verd_fast != null && isFinite(+r.verd_fast) ? +r.verd_fast : 0); }, 0); };
     var medVerd = bord.filter(function (r) { return r.verd_fast != null; }).length, vantar = alls - medVerd;
     var total = summa(bord), buidM = summa(buidR), eftirM = summa(eftirR);

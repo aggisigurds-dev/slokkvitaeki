@@ -51,6 +51,8 @@
         if(next<cur) state='late';
         else if(next===cur) state='due';
         else if(last && last<=cur && last<next && (interval<12 || year(last)>=year(next)-1)) state='ok';
+        // 28.12.2026: fyrsta skoðun á áætlun fram í tímann er „að hefjast", ekki „vantar gögn" (slökkvitæki án sögu vantar gögn).
+        else if(!last && k!=='slokkvitaeki') state='start';
       }
       if(b.prufa) state='unknown';
       return {k,name,interval,last,next,state,slots};
@@ -69,7 +71,7 @@
   const mark = (s,label=states[s]) => '<span class="gs-mark gs-'+s+'"><i aria-hidden="true">'+({ok:'✓',start:'◷',late:'!',unknown:'?',due:'!'})[s]+'</i>'+esc(label)+'</span>';
   function dueText(s) {
     if(!s.next) return '';
-    return '<small>'+(s.state==='late'?'Átti að skoða í ':s.state==='due'?'Áætlað í ':'Næst í ')+fmt(s.next)+'</small>';
+    return '<small>'+(s.state==='late'?'Átti að skoða í ':s.state==='due'||s.state==='start'?'Áætlað í ':'Næst í ')+fmt(s.next)+'</small>';
   }
   function strip(s) {
     if(!s.slots.length) return '';

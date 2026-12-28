@@ -1498,7 +1498,7 @@ html.app-krom-zoomed #view-bilstjori .bt .topbar__title ._bs-app{display:none}
     const arsBlokk = (() => {
       const eq = (window.Arsskodun && Arsskodun.eqGroups) ? Arsskodun.eqGroups((x.ars || {}).equipment || {}) : null;
       const AR = curYear();
-      const years = [AR - 3, AR - 2, AR - 1, AR];
+      const years = Ar.kassar();
       let invByY = {}; try { if (window.InserviceRowReports && InserviceRowReports.yearInfo) invByY = InserviceRowReports.yearInfo(c) || {}; } catch (_) {}
       let yrsHtml = '';
       try {

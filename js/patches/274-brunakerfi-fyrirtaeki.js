@@ -1071,7 +1071,7 @@
           '<option value="brunakerfi">Skýrslu</option><option value="reikningur">Reikningi</option>' +
         '</select>' +
         '<select id="_bkc-addyear" style="border:1px solid #d0d4da;border-radius:8px;padding:6px 8px;font:inherit;font-size:12.5px">' +
-          (function () { const y = new Date().getFullYear(); let o = ''; for (let i = y; i >= y - 6; i--) o += '<option' + (i === y ? ' selected' : '') + '>' + i + '</option>'; return o; })() +
+          (function () { const y = new Date().getFullYear(); let o = ''; for (let i = Ar.kassaLok(); i >= y - 6; i--) o += '<option' + (i === y ? ' selected' : '') + '>' + i + '</option>'; return o; })() +
         '</select>' +
         '<label class="_bkc-act _ghost" style="cursor:pointer">📎 Velja PDF<input type="file" id="_bkc-addfile" accept="application/pdf" style="display:none"></label>' +
         // Reikningur sem er ÞEGAR til í appinu þarf enga skrá — bara númer.

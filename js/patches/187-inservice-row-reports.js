@@ -22,7 +22,7 @@
   // 21.09.2026 (uttekt): artolin voru fastir strengir. 1. januar 2027 hefdi 2027-dalkurinn aldrei birst og ENGIN felog
   // merkst a gjalddaga (due var y === '2026') - thegjandi. Nu rullandi fjogur ar; i ar er utkoman NAKVAEMLEGA su sama.
   const AR_NU = new Date().getFullYear();
-  const YEARS = [AR_NU - 3, AR_NU - 2, AR_NU - 1, AR_NU].map(String);
+  const YEARS = Ar.kassar().map(String);   // 28.12.2026: í desember er næsta ár síðasti kassinn. Líðandi ár = AR_NU, aldrei „síðasti kassinn"
   const BUCKET = 'samningar';
   function digits(s){ return String(s||'').replace(/\D/g,''); }
   // Fact-check per (fyrirtæki, ár) — úr Supabase-töflunni `year_factcheck`
@@ -494,6 +494,7 @@
         const showInvLed = (hasRepDoc || isKlarad) ? hasInvYear : hasInvOnly;
         const td = document.createElement('td');
         td.setAttribute('data-yrcell','1');
+        if (isNow) td.setAttribute('data-yrnu','1');   // líðandi ár: smáspjöldin (457) sýna þennan eina kassa
         td.style.cssText = 'text-align:center;';
         const wrapBadge = (badgeHtml, hasRep) =>
           '<span class="_dd">' + badgeHtml +
@@ -566,11 +567,12 @@
         } else if (isClaude) {
           td.innerHTML = wrapBadge('<a href="#" class="' + yrCls(false) + ' _yr-add" data-co-id="' + coId + '" data-year="' + y + '" title="Claude yfirfór ' + y + ' — bíður staðfestingar">' + yy + '</a>', false);
         } else {
-          td.innerHTML = wrapBadge('<a href="#" class="' + yrCls(false) + ' _yr-add" data-co-id="' + coId + '" data-year="' + y + '" title="Hengja skýrslu við ' + y + '">' + yy + '</a>', false);
+          td.innerHTML = wrapBadge('<a href="#" class="' + yrCls(false) + ' _yr-add" data-co-id="' + coId + '" data-year="' + y + '" title="' + (+y > AR_NU ? y + ' — næsta ár, ekki komið að skoðun. Smelltu til að hengja skýrslu við' : 'Hengja skýrslu við ' + y) + '">' + yy + '</a>', false);
         }
         if (skel) { td.innerHTML = wrapBadge('<a class="_yr skel" title="Sæki skjöl…">' + yy + '</a>', false); }
         const gamall = _fyrriReitir[_iReitur++];
         if (gamall && gamall.isConnected) {
+          if (isNow !== gamall.hasAttribute('data-yrnu')) gamall.toggleAttribute('data-yrnu', isNow);
           if (gamall.innerHTML !== td.innerHTML) gamall.innerHTML = td.innerHTML;   // sami hnútur, aðeins innihald
         } else {
           tr.insertBefore(td, ref);

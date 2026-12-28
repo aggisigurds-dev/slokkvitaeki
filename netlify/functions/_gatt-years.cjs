@@ -3,10 +3,11 @@
 // Never fill slökk ticks forward from sidasta_ar. Never treat slökk
 // er_i_thjonustu as "has a fire system".
 
-// Líðandi ár og þrjú á undan, reiknað við hvert kall (sami gluggi og Ar.sidustu(4) í js/is-snid.js). Ísland er á UTC allt árið.
+// Árskassarnir fjórir, reiknaðir við hvert kall (sami gluggi og Ar.kassar() í js/is-snid.js): enda á líðandi ári, í desember á næsta
+// ári. Ísland er á UTC allt árið.
 function yearCols() {
-  const nu = new Date().getUTCFullYear();
-  return [3, 2, 1, 0].map((i) => String(nu - i));
+  const d = new Date(), lok = d.getUTCFullYear() + (d.getUTCMonth() === 11 ? 1 : 0);
+  return [3, 2, 1, 0].map((i) => String(lok - i));
 }
 
 function yearSet(arr) {

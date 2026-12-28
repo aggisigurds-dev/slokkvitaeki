@@ -279,7 +279,7 @@
     const sidast = sk ? sk.sidast : idag;
     const naest = sk ? sk.naesta : (+idag.slice(0, 4) + 1) + idag.slice(4);
     const d = iso => iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4);
-    let texti = 'Tækin fá dags. ' + d(sidast) + (sidast === idag ? ' (í dag)' : ' (valinn framkvæmdarmánuður, ekki dagurinn í dag)') + ', næsta skoðun ' + d(naest) + '.';
+    let texti = 'Tækin fá dags. ' + d(sidast) + (sidast === idag ? ' (í dag)' : (sk && SlokkVisitDate.get(coId, idag, { nyHeimsokn: true }).sjalf ? ' (skoðunin hófst á síðasta ári)' : ' (valinn framkvæmdarmánuður, ekki dagurinn í dag)')) + ', næsta skoðun ' + d(naest) + '.';
     if (sk && sk.hafnad === 'fyrri') texti += '\nMánuðurinn sem er skráður er úr fyrri heimsókn og ræður ekki.';
     else if (sk && sk.hafnad) texti += '\nValinn mánuður er ' + (sk.hafnad === 'framtid' ? 'fram í tímann' : 'meira en 9 mánaða gamall') + ' og ræður ekki.';
     return { idag, sidast, naest, texti };
@@ -290,6 +290,7 @@
     const c = getCompany(_currentId);
     if (!c) return;
 
+    if (window.SlokkVisitDate && SlokkVisitDate.tilbuid) await SlokkVisitDate.tilbuid(c.id);   // mánuður síðustu skýrslu (129)
     // Ónýt tæki og tæki í geymslu fá ekki skoðunardag (sama sía og „Merkja skoðun").
     const units = getUnitsFor(c.nafn, c.id).filter(u => !['onytt', 'geymsla', 'disposed'].includes(u.status));
     if (units.length === 0) {

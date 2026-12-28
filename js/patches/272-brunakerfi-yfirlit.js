@@ -16,8 +16,7 @@
   const VIEW_ID = 'view-brunakerfi-yfirlit';
   const NAV_KEY = 'brunayfirlit';
   const NOW = new Date().getFullYear();
-  const YEARS = [];
-  for (let y = NOW - 3; y <= NOW; y++) YEARS.push(String(y));   // t.d. 2023..2026
+  const YEARS = Ar.kassar().map(String);   // í desember er næsta ár síðasti kassinn; líðandi ár = NOW
   const MON = ['jan', 'feb', 'mar', 'apr', 'maí', 'jún', 'júl', 'ágú', 'sep', 'okt', 'nóv', 'des'];
   const MON_FULL = ['janúar', 'febrúar', 'mars', 'apríl', 'maí', 'júní', 'júlí', 'ágúst', 'september', 'október', 'nóvember', 'desember'];
 

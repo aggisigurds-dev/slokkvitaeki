@@ -249,7 +249,7 @@
      Fallback aðeins ef 153 er ekki hlaðið (ætti ekki að gerast á þessari síðu). */
   function stada(co) {
     const ar = new Date().getFullYear();
-    const years = [ar - 3, ar - 2, ar - 1, ar];
+    const years = Ar.kassar();
     const map = {
       done:  ['_bs-done',   '✓ Skoðað ' + ar],
       work:  ['_bs-vinnslu', '◐ Í vinnslu'],
@@ -313,7 +313,7 @@
     //   d2 .inv blátt    = yearInfo.reik  (invoice-tengt; aldrei ágiska)
     // Grár = óvirkt / ekki til. Sannleikur reiknings/skýrslu = 187.yearInfo.
     const ar = new Date().getFullYear();
-    const years = [ar - 3, ar - 2, ar - 1, ar];
+    const years = Ar.kassar();
     let yrs = '';
     let invByY = {};
     try {

@@ -466,7 +466,7 @@
     // Aldrei fylla slökk áfram frá sidasta_ar (Miðgarður '25 / Plaza '26).
     var sl = {}; (b.ar_slokk || []).forEach(function (y) { sl[String(y)] = 1; });
     var bru = {}; (b.ar_bru || []).forEach(function (y) { bru[String(y)] = 1; });
-    return Ar.sidustu(4).map(function (y) {   // sami gluggi og inspectionYears les
+    return Ar.kassar().map(function (y) {   // sami gluggi og inspectionYears les
       return [sl[y] ? 'ok' : 'no', bru[y] ? 'ok' : 'no'];
     });
   }
@@ -843,7 +843,7 @@
       return '<span class="ymark" role="img" aria-label="' + esc(title) + '" title="' + esc(title) + '">' +
         '<span aria-hidden="true" class="' + (report ? 'ok">✓' : value === 'due' ? 'due">!' : 'no">—') + '</span></span>';
     }
-    var ARIN = Ar.sidustu(4);   // b.y ber fjögur ár í þessari röð (yearsFromStatus)
+    var ARIN = Ar.kassar();   // b.y ber fjögur ár í þessari röð (yearsFromStatus)
     var boxes = (b.y || []).map(function (pair, index) {
       var year = ARIN[index];
       return '<div class="yb"><div class="yy">’' + String(year).slice(-2) + '</div><div class="mk">' +

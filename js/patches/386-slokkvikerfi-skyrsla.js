@@ -73,7 +73,8 @@
   }
   function idag() { const d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function kr(n) { return Math.round(n).toLocaleString('is-IS') + ' kr'; }
-  function arNu() { return new Date().getFullYear(); }
+  // 28.12.2026 (Agnar: skýrslan á að fylgja árinu sem skoðunin var gerð): ólokin skoðun frá fyrra ári sem er opnuð eftir áramót heldur sínu ári.
+  function arNu() { const nu = new Date().getFullYear(); return S.rod && S.rod.id === S.arFyrra ? nu - 1 : nu; }
   function notandi() { try { return (window.CurrentUser && CurrentUser.name) || localStorage.getItem(LS_MADUR) || 'app'; } catch (_) { return 'app'; } }
   function lokad() { return !!(S.rod && S.rod.status === 'final'); }
   // Reikningur læsir kostnaðarlínunum — nema salan hafi verið ógilt (þá má gera nýjan reikning).
@@ -135,9 +136,13 @@
   }
   async function saekjaSkodun(k) {
     const sb = SB(); if (!sb) return null;
-    const { data, error } = await sb.from('slokkvikerfi_skodanir').select('*').eq('kerfi_id', k.id).eq('ar', arNu()).limit(1);
+    const nu = new Date().getFullYear();
+    const { data, error } = await sb.from('slokkvikerfi_skodanir').select('*').eq('kerfi_id', k.id).in('ar', [nu, nu - 1]).order('ar', { ascending: false }).limit(2);
     if (error) { console.warn('[slokkvikerfi-skyrsla] skodun', error); return null; }
-    return (data && data[0]) || null;
+    // Skoðun líðandi árs ræður; annars ólokin skoðun frá fyrra ári. Lokin skoðun fyrra árs er ekki opnuð sem ný.
+    const r = (data || []).find((x) => +x.ar === nu) || (data || []).find((x) => x.status !== 'final' && Date.now() - Date.parse(x.dags_skodunar || x.created_at || x.updated_at) < 275 * 86400000) || null;   // 9 mánuðir, sama mörk og 129
+    if (r && +r.ar < nu) S.arFyrra = r.id;   // heldur árinu sínu líka eftir að henni er lokið í þessari lotu
+    return r;
   }
 
   // ── vistun ──────────────────────────────────────────────────────────────────

@@ -6,6 +6,9 @@
  * þannig, óháð tímabelti tækisins.
  *   Ar.nu()        → líðandi ár, t.d. 2026
  *   Ar.sidustu(4)  → [2023, 2024, 2025, 2026] (elsta fyrst, líðandi ár síðast)
+ *   Ar.kassar()    → árskassarnir fjórir: enda á líðandi ári, en í desember á næsta ári (28.12.2026: 2024–2027). Þeir standa því
+ *                    óbreyttir á gamlárskvöld. AÐEINS til að teikna: talningar, stöður og síur lesa Ar.nu(), aldrei „síðasta
+ *                    kassann". Sami gluggi er í netlify/functions/_gatt-years.cjs. Sjá docs/ARAMOT-2027-AAETLUN.md.
  *
  * isTala: 12298 → „12.298", 2001.2 → „2.001,2". Reiknað hér en ekki með toLocaleString('is-IS'), sem fellur þegjandi í
  * enskt snið („12,298") í vöfrum án íslensku. Appið sjálft ver sig líka með 379; hinar síðurnar hlaða honum ekki.
@@ -18,6 +21,8 @@
     for (var i = fjoldi - 1; i >= 0; i--) ut.push(a - i);
     return ut;
   }
+  function kassaLok() { var d = new Date(); return d.getUTCFullYear() + (d.getUTCMonth() === 11 ? 1 : 0); }
+  function kassar() { var a = kassaLok(); return [a - 3, a - 2, a - 1, a]; }
   function isTala(n) {
     var v = Number(n);
     if (!isFinite(v)) return '';
@@ -25,6 +30,6 @@
     var h = String(Math.abs(v)).split('.');
     return (v < 0 ? '-' : '') + h[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (h[1] ? ',' + h[1] : '');
   }
-  w.Ar = { nu: nu, sidustu: sidustu };
+  w.Ar = { nu: nu, sidustu: sidustu, kassar: kassar, kassaLok: kassaLok };
   w.isTala = isTala;
 })(window);

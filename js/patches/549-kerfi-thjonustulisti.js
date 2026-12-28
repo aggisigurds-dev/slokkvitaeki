@@ -66,7 +66,7 @@
     const sb = SB(); if (!sb) throw new Error('Engin tenging við gagnagrunn');
     const arNu = new Date().getFullYear();
     const stada = await allt((a, b) => sb.from('v_thjonusta_stada')
-      .select('thjonusta_id,fyrirtaeki_id,nafn,kennitala,i_thjonustu,tidni_man,manudur,sidasta_skodun,skyrsla_ar,reikningur_ar,athugasemd')
+      .select('thjonusta_id,fyrirtaeki_id,nafn,kennitala,i_thjonustu,fra,tidni_man,manudur,sidasta_skodun,naesta_skodun,skyrsla_ar,reikningur_ar,athugasemd')
       .eq('kerfi', k).order('thjonusta_id').range(a, b));
     const ids = [...new Set(stada.map((x) => +x.fyrirtaeki_id).filter(Boolean))];
     const fyr = {}, docs = [], atb = [];
@@ -103,6 +103,9 @@
         nafn: x.nafn || '', kennitala: x.kennitala || '', heimilisfang: f.heimilisfang || '', postnumer: f.postnumer || '',
         heiti: KERFI[k].heiti, tegund: tidniTexti(k, x),
         skodunarmanudur: +x.manudur >= 1 && +x.manudur <= 12 ? +x.manudur : null,
+        // 28.12.2026: staður sem hefur aldrei verið skoðaður getur átt fyrstu skoðun á næsta ári (stigleiðslur og úði Center Hótela, jan. 2027).
+        // Árið er lesið úr naesta_skodun, annars teldist janúar „kominn" strax í desember.
+        fyrsta_ar: !x.sidasta_skodun && !x.skyrsla_ar && !x.reikningur_ar && x.naesta_skodun ? +String(x.naesta_skodun).slice(0, 4) : null, fra: x.fra || null,
         nota: x.athugasemd || '', i_thjonustu: !!x.i_thjonustu, utan_lista: false, ar_nu: arNu,
         fyrri_adili: null, fyrri_skodun: null,
         sidast_okkar: erDags(x.sidasta_skodun) ? String(x.sidasta_skodun).slice(0, 10) : null,

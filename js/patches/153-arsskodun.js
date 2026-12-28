@@ -3876,7 +3876,7 @@
     // raðir eru í sama mánuði (sían segir mánuðinn í hausnum).
     const _manudir = new Set(arr.map(c => +((c._ars || {}).inspect_month) || 0));
     const synaSkodun = _manudir.size > 1;
-    const AR = (window.InserviceRowReports && window.InserviceRowReports.YEARS) || ['2023', '2024', '2025', '2026'];
+    const AR = (window.InserviceRowReports && window.InserviceRowReports.YEARS) || Ar.kassar().map(String);
     const skjaRod = (id) => document.querySelector('tr._ars-row[data-co-id="' + id + '"]');
     const arFraSkja = (tr) => {
       const tds = tr ? tr.querySelectorAll('td[data-yrcell]') : [];
@@ -4420,7 +4420,7 @@ V2+'._arsm-yr i{flex:1;height:17px;border-radius:3px;background:var(--ars-yr-emp
     const curYear = today.getFullYear();
     const curMonth = today.getMonth() + 1;
     const ovr = overrideOn();
-    const years = [curYear - 3, curYear - 2, curYear - 1, curYear];
+    const years = Ar.kassar();
     // done→grænt✓ · work(í skýrslugerð)→blátt📄 · over→rautt⚠ · skip/queue→amber⏳
     const rows = arr.map(c => {
       const ars = c._ars || {};

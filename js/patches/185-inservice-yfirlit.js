@@ -31,7 +31,7 @@
   // 21.09.2026 (úttekt): ártölin voru HARÐKÓÐUÐ (y2024/y2025/y2026, „vantar 2026") — 1. janúar hefði yfirlitið
   // haldið áfram að spyrja um 2026 og aldrei sýnt 2027. Nú rúlla þau: líðandi ár + þrjú á undan (sama og 187).
   var AR_NU=new Date().getFullYear();
-  var YEARS=[AR_NU-3,AR_NU-2,AR_NU-1,AR_NU].map(String);
+  var YEARS=Ar.kassar().map(String);   // í desember er næsta ár síðasti kassinn; líðandi ár = AR_NU
   function _blank(){ return {units:0,y:{},next:null}; }
   function _add(e,u){ e.units++; var y=u.last_insp?String(u.last_insp).slice(0,4):null;
     if(y) e.y[y]=(e.y[y]||0)+1;
@@ -160,8 +160,8 @@
       var units=st?st.units:0;
       // d[ár] = úttekt það ár: tæki með last_insp á árinu EÐA skýrsluhlekkur. Elsta árið (dálkur 1) telur aðeins
       // hlekk — óbreytt hegðun frá því 2023 var þar — og telst ekki til „gagna" frekar en áður.
-      var d={}; YEARS.forEach(function(y,i){ d[y]=(i>0&&!!(st&&st.y&&st.y[y]>0))||!!lks[y]; });
-      var dNu=d[YEARS[3]], dEldri=d[YEARS[1]]||d[YEARS[2]];
+      var d={}; YEARS.forEach(function(y,i){ d[y]=(+y>AR_NU-3&&!!(st&&st.y&&st.y[y]>0))||!!lks[y]; });
+      var dNu=d[AR_NU], dEldri=d[AR_NU-1]||d[AR_NU-2];
       var hasData=units>0||dNu||dEldri;
       var next=st?st.next:null; var overdue=!!(next&&next<today&&hasData);
       var cls=!hasData?'none':(dNu?'done':(dEldri?'need':'other'));

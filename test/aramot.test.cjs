@@ -159,9 +159,11 @@ test('gátt: þjónninn og viðmótið sýna sama fjögurra ára glugga', () => 
   const PORTAL = les('gatt/portal.js');
   const vidmot = (iso, b) => { const c = heimur(iso, { esc: String }); vm.runInContext(brot(PORTAL, '  function yearsFromStatus(b) {', '\n  }\n') + '\n  }\n' + brot(PORTAL, '  function bareSlokkvitaeki(b)', '\n  /* 30.11.2026'), c); const y = c.yearsFromStatus(b); return { y: hrein(y), html: c.inspectionYears({ y, br: true }) }; };
   const b = { ar_slokk: ['2023', '2026', 2027], ar_bru: ['2024'] };
-  assert.deepEqual(gy(NU, b), [['ok', 'no'], ['no', 'ok'], ['no', 'no'], ['ok', 'no']]);
+  // Frá 28.12.2026 er næsta ár síðasti kassinn í desember, svo glugginn er sá sami rétt fyrir og eftir áramót.
+  assert.deepEqual(gy('2026-11-30T10:00:00Z', b), [['ok', 'no'], ['no', 'ok'], ['no', 'no'], ['ok', 'no']]);
+  assert.deepEqual(gy(NU, b), gy(NYAR, b));
   assert.deepEqual(gy(NYAR, b), [['no', 'ok'], ['no', 'no'], ['ok', 'no'], ['ok', 'no']]);
-  for (const [iso, arin] of [[NU, ['23', '24', '25', '26']], [NYAR, ['24', '25', '26', '27']]]) {
+  for (const [iso, arin] of [['2026-11-30T10:00:00Z', ['23', '24', '25', '26']], [NU, ['24', '25', '26', '27']], [NYAR, ['24', '25', '26', '27']]]) {
     const v = vidmot(iso, b);
     assert.deepEqual(v.y, gy(iso, b));
     assert.deepEqual([...v.html.matchAll(/class="yy">’(\d\d)</g)].map((m) => m[1]), arin);

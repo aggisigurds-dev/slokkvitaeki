@@ -340,6 +340,7 @@
     // month field adds a "Framkvæmd í Maí 2026" line under the statement.
     // 2026-06-10: month only on the report (no exact date), e.g. "í Maí 2026".
     const MONTHS_IS = ['Janúar','Febrúar','Mars','Apríl','Maí','Júní','Júlí','Ágúst','September','Október','Nóvember','Desember'];
+    if (window.SlokkVisitDate && SlokkVisitDate.tilbuid) await SlokkVisitDate.tilbuid(coId);   // mánuður síðustu skýrslu (129)
     const vd = (window.SlokkVisitDate && window.SlokkVisitDate.get)
       ? window.SlokkVisitDate.get(coId) : null;
     // 28.10.2026 (viðbótarúttekt, 488): endurgerð eftir viðbót ERFIR skoðunarmánuðinn úr upprunalegu skýrslunni (facts).
@@ -355,6 +356,8 @@
     const manudur = _vb0 ? MONTHS_IS[_vb0.month - 1] : ((_nyAr && MONTHS_IS[_nyAr.month - 1]) || ((vd && vd.manudur) ? _canonMan(vd.manudur) : (_dagsMan ? _canonMan(_dagsMan.manudur) : MONTHS_IS[now.getMonth()])));
     const arYear  = _vb0 ? _vb0.year : ((_nyAr && _nyAr.year) || (_dagsMan ? _dagsMan.ar : ((vd && vd.year) ? vd.year : now.getFullYear())));
     const monthPhrase = 'í ' + manudur + ' ' + arYear;
+    // 28.12.2026: skýrslan opnast víðar en af takkanum í 129 (178, 190, 516). Sagt er frá þegar mánuðurinn er sjálfgefinn frá fyrra ári.
+    if (!_vb0 && !_nyAr && vd && vd.sjalf && window.Toast && Toast.show) Toast.show('Skýrslan er fyrir ' + manudur.toLowerCase() + ' ' + arYear + '. Var skoðunin gerð á þessu ári? Veldu þá framkvæmdarmánuðinn.');
     // 17.11.2026 (óháð rýni, galli 2 — regla eigandans: handskrifaður úttektartexti er ALDREI yfirskrifaður):
     // „Annað", athugasemdir og undirritun búa í localStorage á vél skoðunarmannsins. Sé ný skýrsla gerð á ANNARRI vél (t.d.
     // endurgerð eftir nýja kt, úr sendiglugganum) fengi hún „—", „Engar athugasemdir" og enga undirritun og leysti þá

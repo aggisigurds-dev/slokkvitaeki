@@ -447,6 +447,8 @@
       items.push({
         uid: kid + ':' + fid, kerfi: kid, fid, co,
         manudur: Number(r.manudur) || null,
+        // 28.12.2026: skoðun sem er ekki fyrr en á næsta ári (naesta_skodun) er hvorki „þessi mánuður" né „á eftir"
+        naestaAr: !r.sidasta_skodun && Number(String(r.naesta_skodun || '').slice(0, 4)) > cy ? Number(String(r.naesta_skodun).slice(0, 4)) : 0,
         vinnsla: Number(vf.in_progress_year) === cy,
         buid: lastYr >= cy || Number(r.skyrsla_ar) >= cy,
         sidast: r.sidasta_skodun || '',
@@ -483,8 +485,8 @@
     const ql = _q.trim().toLowerCase();
     const fil = _items.filter(it => {
       if (_kTab !== 'all' && it.kerfi !== _kTab) return false;
-      if (_seg === 'month' && it.manudur !== mNu) return false;
-      if (_seg === 'overdue' && (it.buid || !it.manudur || it.manudur >= mNu)) return false;
+      if (_seg === 'month' && (it.manudur !== mNu || it.naestaAr)) return false;
+      if (_seg === 'overdue' && (it.buid || !it.manudur || it.naestaAr || it.manudur >= mNu)) return false;
       if (ql) {
         const hay = [it.co.nafn, it.co.heimilisfang, it.co.postnumer, it.co.kennitala, it.sub].join(' ').toLowerCase();
         if (!hay.includes(ql)) return false;
@@ -503,7 +505,7 @@
       const addr = [it.co.heimilisfang, it.co.postnumer].filter(Boolean).join(', ');
       const tel = it.co.farsimi || it.co.simi || '';
       const mapHref = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(addr || it.co.nafn || '');
-      const stTxt = it.buid ? '✓ Búið í ár' : it.vinnsla ? '🔧 Í vinnslu' : (it.manudur === mNu ? '● Þessi mánuður' : (it.manudur ? MAN[it.manudur - 1] : 'Ótímabundið'));
+      const stTxt = it.buid ? '✓ Búið í ár' : it.vinnsla ? '🔧 Í vinnslu' : (it.naestaAr && it.manudur ? MAN[it.manudur - 1] + ' ' + it.naestaAr : it.manudur === mNu ? '● Þessi mánuður' : (it.manudur ? MAN[it.manudur - 1] : 'Ótímabundið'));
       const myndUrl = myndUrlOf(it.fid);
       const manLbl = it.manudur ? MAN_FULL[it.manudur - 1] : 'ÓSKRÁÐ';
       const sidLbl = fmtSidast(it.sidast);

@@ -74,7 +74,8 @@ async function audit(P,u){
   const active=visible.filter(s=>enrolled.has(+s.id)||(s.er_i_thjonustu!==false&&!/^(óvirkur|ovirkur|inactive)$/i.test(s.status||'')));
   const conflicts=tier?active.filter(s=>+s.discount_tier_id!==+tier.id):[];
   const now=new Date().toISOString().slice(0,7);
-  const starting=p=>p.kerfi==='vatnsudakerfi'&&!p.sidasta_skodun&&!p.naesta_skodun;
+  // Sama regla og gatt/skodanir.js: óskoðað kerfi er „að hefjast" þegar fyrsta skoðun er framundan, eða úðakerfi án dagsetningar.
+  const starting=p=>!p.sidasta_skodun&&p.kerfi!=='slokkvitaeki'&&(p.naesta_skodun?p.naesta_skodun.slice(0,7)>now:p.kerfi==='vatnsudakerfi');
   const attention=plans.filter(p=>!starting(p)&&(!p.naesta_skodun||p.naesta_skodun.slice(0,7)<now)).map(p=>({
     address:visible.find(s=>+s.id===+p.fyrirtaeki_id)?.heimilisfang||'#'+p.fyrirtaeki_id,
     service:p.kerfi,month:p.naesta_skodun?.slice(0,7)||null}));

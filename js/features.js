@@ -321,7 +321,7 @@ var Companies = {
     var inspBadge = '';
     try {
       var _vd = (window.SlokkVisitDate && SlokkVisitDate.get) ? SlokkVisitDate.get(c.id) : null;
-      if (_vd && _vd.manudur) inspBadge = '📅 Skoðun: ' + U.e(_vd.manudur);
+      if (_vd && _vd.manudur && !_vd.sjalf) inspBadge = '📅 Skoðun: ' + U.e(_vd.manudur);
     } catch (_e) {}
     // 2026-05-19: redesigned header \u2014 company name gets its own line at
     // the top (no longer squeezed next to a row of 8 action buttons),

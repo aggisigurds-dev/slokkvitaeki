@@ -445,10 +445,11 @@
   // (arsskodun_customers[<id>]) svo ÞjónustuVerkstæðið (190) geti sýnt skrefið
   // „Tækjalisti staðfestur" — og hver/hvenær, eins og önnur skref bera.
   // ÞRÖNGT patch á EITT fyrirtæki (deepMerge) — snertir aldrei aðra kúnna.
-  function markListiStadfest(coId, on){
+  // arid: árið sem skýrslan tilheyrir (270). Án þess árið sem opin úttekt hófst (476), annars líðandi ár.
+  function markListiStadfest(coId, on, arid){
     try{
       if(!window.AppSettings || !AppSettings.save) return;
-      var ar = new Date().getFullYear();
+      var ar = +arid || (window.IVinnslu && IVinnslu.verkAr && IVinnslu.verkAr(coId)) || new Date().getFullYear();
       var cur = {};
       try{ cur = (AppSettings.path('arsskodun_customers')||{})[String(coId)] || {}; }catch(_){}
       var stepsKey='steps_'+ar, metaKey='steps_meta_'+ar;

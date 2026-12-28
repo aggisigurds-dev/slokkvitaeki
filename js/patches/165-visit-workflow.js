@@ -438,14 +438,16 @@
       const v = SVD.get(coId, todayIso(), ny), sk = SVD.skodun(coId, todayIso(), ny);
       // Reitur sem stendur eftir frá fyrri heimsókn er enn sýnilegur á skjánum en ræður engu — það er sagt.
       const reitur = (sel, geymt, fyrri) => { if (fyrri) return ''; const e = document.querySelector(sel); return String((e ? e.value : geymt) || '').trim(); };
-      const dg = reitur('#_ctc-dags', v.dags, v.dagsFyrri), mn = reitur('#_ctc-manudur', v.manudur, v.manudurFyrri);
+      const dg = reitur('#_ctc-dags', v.dags, v.dagsFyrri), mn = reitur('#_ctc-manudur', v.sjalf ? '' : v.manudur, v.manudurFyrri);
+      const midad = v.sjalf ? v.manudur + ' ' + v.year : '';   // 28.12.2026: skoðun sem hófst í fyrra (129 _skodunFyrraArs)
       if (v.dagsFyrri) vv.push({ t: 'Dagsetningin „' + v.dagsFyrri + '“ er úr fyrri heimsókn', nanar: 'Dagurinn í dag fer á reikninginn. Skrifaðu hana aftur ef hún á við.', el: q('#_ctc-dags') });
       else if (!dg) vv.push({ t: 'Dagsetningu skoðunar vantar', nanar: 'Dagurinn í dag fer þá á reikninginn.', el: q('#_ctc-dags') });
-      if (v.manudurFyrri) vv.push({ t: 'Framkvæmdarmánuðurinn „' + v.manudurFyrri + '“ er úr fyrri heimsókn', nanar: 'Miðað er við daginn í dag. Veldu mánuðinn aftur ef hann á við.', el: q('#_ctc-manudur') });
+      if (v.manudurFyrri) vv.push({ t: 'Framkvæmdarmánuðurinn „' + v.manudurFyrri + '“ er úr fyrri heimsókn', nanar: 'Miðað er við ' + (midad || 'daginn í dag') + '. Veldu mánuðinn aftur ef hann á við.', el: q('#_ctc-manudur') });
+      else if (!mn && midad) vv.push({ t: 'Skoðunin er skráð í ' + midad, nanar: 'Enginn framkvæmdarmánuður er valinn og ' + (v.sjalf === 'dags' ? 'dagsetningin er frá síðasta ári' : 'úttektin hófst á síðasta ári') + '. Var hún gerð á þessu ári? Veldu þá mánuðinn.', el: q('#_ctc-manudur') });
       else if (!mn) vv.push({ t: 'Framkvæmdarmánuð vantar', nanar: 'Skýrslan og næsta skoðun miðast þá við mánuðinn sem er núna.', el: q('#_ctc-manudur') });
       else if (SVD.manadarnr(mn) < 0) vv.push({ t: 'Framkvæmdarmánuðurinn „' + mn + '“ skilst ekki', nanar: 'Skrifaðu heiti mánaðar, t.d. Maí.', el: q('#_ctc-manudur') });
       else if (sk.hafnad) vv.push({ t: 'Framkvæmdarmánuðurinn „' + mn + '“ er ' + (sk.hafnad === 'framtid' ? 'fram í tímann' : 'meira en 9 mánaða gamall'), nanar: 'Tækin fá því daginn í dag sem síðustu skoðun.', el: q('#_ctc-manudur') });
-      if (sk.valinn) vv.push({ t: 'Tækin fá dags. ' + isoToDDMM(sk.sidast) + ', ekki daginn í dag', nanar: 'Valinn framkvæmdarmánuður ræður. Næsta skoðun: ' + isoToDDMM(sk.naesta) + '.', el: q('#_ctc-manudur') });
+      if (sk.valinn) vv.push({ t: 'Tækin fá dags. ' + isoToDDMM(sk.sidast) + ', ekki daginn í dag', nanar: (midad ? 'Skoðunin tilheyrir ' + midad : 'Valinn framkvæmdarmánuður ræður') + '. Næsta skoðun: ' + isoToDDMM(sk.naesta) + '.', el: q('#_ctc-manudur') });
       const dm = /^(\d{1,2})[.\/-](\d{1,2})/.exec(dg);
       if (dm && SVD.manadarnr(mn) >= 0 && +dm[2] !== SVD.manadarnr(mn) + 1) vv.push({ t: 'Dagsetningin (' + dg + ') er ekki í framkvæmdarmánuðinum (' + mn + ')', el: () => [document.querySelector('#_ctc-dags'), document.querySelector('#_ctc-manudur')].filter(Boolean) });
     }
@@ -482,6 +484,7 @@
       return;
     }
     let visit;
+    if (window.SlokkVisitDate && SlokkVisitDate.tilbuid) await SlokkVisitDate.tilbuid(coId);   // mánuður síðustu skýrslu (129)
     try { visit = await collectVisit(coId, coNafn); }
     catch (e) { alert('Villa: ' + (e.message || e)); return; }
 

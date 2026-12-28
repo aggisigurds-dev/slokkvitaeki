@@ -346,7 +346,7 @@
     const bud = isBudOnly(c);
     const budBadge = bud ? '<span title="Líklega bara búðarsala — kt 999999-9999 eða reikningar bera hvorki Akstur né Skýrslugerð, aldrei alvöru úttekt" style="font-size:11px;line-height:1;opacity:.8;flex:none">🛒</span>' : '';
     const curYear = new Date().getFullYear();
-    const _arsYears = [curYear - 3, curYear - 2, curYear - 1, curYear];
+    const _arsYears = Ar.kassar();
     if (!arsReady()) return '<div style="display:flex;align-items:center;gap:4px"><div class="_arsm-yr" style="width:68px;opacity:.35">' + _arsYears.map(() => '<i></i>').join('') + '</div>' + budBadge + '</div>';
     try {
       if (window.Arsskodun && Arsskodun._ensureArsMrowCss) { try { Arsskodun._ensureArsMrowCss(); } catch (_) {} }
@@ -1250,7 +1250,7 @@
               ${sortTh('Tæki', 'units', 'center')}
               <th>Þjónusta</th>
               ${sortTh('Skjöl', 'docs')}
-              <th class="center" title="Síðustu fjögur ár — sama auðgun og Fyrirtæki í þjónustu (Arsskodun.buildArs/arsPerur). 🛒 = líklega bara búðarsala, ekki árleg þjónusta.">Árs</th>
+              <th class="center" title="Árskassar — sama auðgun og Fyrirtæki í þjónustu (Arsskodun.buildArs/arsPerur). 🛒 = líklega bara búðarsala, ekki árleg þjónusta.">Árs</th>
               ${sortTh('Síðast', 'last', 'center')}
               <th class="right">Aðgerð</th>
               <th>Athugasemd</th>

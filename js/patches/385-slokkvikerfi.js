@@ -91,8 +91,10 @@
   // Næsta skoðun: SKOÐUNARMÁNUÐURINN ræður þegar hann er skráður (sami mánuður og Skoðun-dálkurinn sýnir);
   // vanti hann → 12 mánuðum eftir síðustu skoðun. 15.10.2026 (Agnar: Center Hótel með Skoðun NÓV og „síðast
   // 01/10/2025" bar „Þessi mánuður" í október) — áður réð síðasta dagsetning og staðan stangaðist á við dálkinn.
+  // 28.12.2026: ár skoðunarinnar sem er framundan. fyrsta_ar (549) = fyrsta skoðun er á næsta ári; aðrir flokkar senda það ekki → líðandi ár.
+  function skodunarAr(r) { return +r.fyrsta_ar > +r.ar_nu ? +r.fyrsta_ar : +r.ar_nu; }
   function naest(r) {
-    if (r.skodunarmanudur) return new Date(r.ar_nu, r.skodunarmanudur - 1, 1);
+    if (r.skodunarmanudur) return new Date(skodunarAr(r), r.skodunarmanudur - 1, 1);
     const s = sidast(r);
     if (s) { const d = new Date(s); return new Date(d.getFullYear() + 1, d.getMonth(), 1); }
     return null;
@@ -163,7 +165,7 @@
     if (S6 && S6.summa) { const su = S6.summa(r.kostnadur || {}); if (su != null) return su; }
     return r.verd_an_vsk != null ? +r.verd_an_vsk : null;
   }
-  function arin(r) { const ut = []; for (let y = r.ar_nu - 3; y <= r.ar_nu; y++) ut.push(y); return ut; }
+  function arin() { return Ar.kassar(); }   // í desember er næsta ár síðasti kassinn; r.ar_nu er áfram líðandi ár
 
   // ── gögn ────────────────────────────────────────────────────────────────────
   async function load() {
@@ -285,13 +287,13 @@
   // mánuð teljast "kominn"/rautt) — á skjön við RAFKERFI.md 2.1 (187 yrCls: notDue=!(_im<_curMonth)
   // → "ágúst er enn gull"). Rétt: AÐEINS strangt LIÐINN mánuður (_im>0 && _im<curMonth) telst kominn;
   // ótilgreindur mánuður og yfirstandandi mánuður eru BÆÐI enn gult/pending, ekki rautt.
-  function kominnMan(r) { return !!r.skodunarmanudur && (new Date().getMonth() + 1) > r.skodunarmanudur; }
+  function kominnMan(r) { return !!r.skodunarmanudur && skodunarAr(r) === +r.ar_nu && (new Date().getMonth() + 1) > r.skodunarmanudur; }
   function arHtml3(r) {
     const medSkyrslu = (r.ar_med_skyrslu || []).map(Number);
     const medReikn = (r.ar_med_reikningur || []).map(Number);
     const stadfest = (r.ar_stadfest || []).map(Number);
     const askrift = +r.einingar_askrift || 0;
-    return '<span class="_sk-yrs _sk-yrs3">' + arin(r).map(y => {
+    return '<span class="_sk-yrs _sk-yrs3">' + arin().map(y => {
       const hasSkyrsla = medSkyrslu.indexOf(y) >= 0;
       const hasReikn = medReikn.indexOf(y) >= 0;
       // 18.12.2026 (leiðrétt eftir ráðgjöf): ytri kassalitur — SAMA merking og ._yr (RAFKERFI.md 2.1):
@@ -300,7 +302,7 @@
       // annars myndi ár með skýrslu en án reiknings (hasSkyrsla && !hasReikn) ranglega lýsast rautt/gult.
       // „stadfest" (parað skjal) er SITT EIGIÐ merki — heldur sinni rönd óháð kassalitnum hér.
       const boxCls = (hasSkyrsla && hasReikn) ? 'both'
-        : (!hasSkyrsla && y === r.ar_nu && r.i_thjonustu) ? (kominnMan(r) ? 'now' : 'penda') : '';
+        : (!hasSkyrsla && y === skodunarAr(r) && r.i_thjonustu) ? (kominnMan(r) ? 'now' : 'penda') : '';
       const nemurTal = (r.ar_nemur && r.ar_nemur[y] != null) ? +r.ar_nemur[y] : null;
       // 16.12.2026 (code review): askrift er NÚVERANDI áskriftarstærð — 388 geymir enga sögu um hana. Að bera
       // eldri ár saman við hana myndi merkja ár sem stemmdu fullkomlega á sínum tíma sem „stemmir ekki" ef
@@ -328,11 +330,11 @@
     if (r.ar_nemur) return arHtml3(r);
     const med = (r.ar_med_skyrslu || []).map(Number);
     const fyrriAr = r.fyrri_skodun ? +String(r.fyrri_skodun).slice(0, 4) : 0;
-    return '<span class="_sk-yrs">' + arin(r).map(y => {
-      let cls = '', tt = 'Ekki í þjónustu þetta ár';
+    return '<span class="_sk-yrs">' + arin().map(y => {
+      let cls = '', tt = y > r.ar_nu ? y + ' — næsta ár, ekki komið að skoðun' : 'Ekki í þjónustu þetta ár';
       if (med.indexOf(y) >= 0) { cls = (y === r.ar_nu && r.reikningur_at) ? ' lit both' : ' lit on'; tt = 'Skoðunarskýrsla ' + y + (cls.indexOf('both') > 0 ? ' · reikningur' : ''); }
       else if (y === fyrriAr) { cls = ' on'; tt = 'Skoðað ' + dm(r.fyrri_skodun) + ' af ' + (r.fyrri_adili || 'öðrum þjónustuaðila'); }
-      else if (y === r.ar_nu && r.i_thjonustu) {
+      else if (y === skodunarAr(r) && r.i_thjonustu) {
         const kominn = kominnMan(r);
         cls = kominn ? ' now' : ' penda';
         // 18.12.2026: kominnMan() má núna skila false líka þegar skodunarmanudur er ósettur
@@ -652,6 +654,8 @@
         if (sv.ok) {
           const r = (_rows || []).find(x => x.kerfi_id === kid);
           if (r) r.skodunarmanudur = gildi;
+          // sama regla og v_thjonusta_stada: fyrsti skoðunarmánuður á eða eftir upphafsdegi þjónustunnar
+          if (r && r.fyrsta_ar && r.fra && gildi) r.fyrsta_ar = +String(r.fra).slice(0, 4) + (gildi < +String(r.fra).slice(5, 7) ? 1 : 0);
           toast('✓ Skoðunarmánuður vistaður');
           render();
         } else { toast('⚠ Mánuðurinn vistaðist ekki: ' + sv.villa); }
