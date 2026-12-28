@@ -33,3 +33,10 @@ test('hökin: sér tafla, skýrslan ósnert, lota lifir af áramót', () => {
 test('skerpan: bútar aðeins sóttir þegar þysjað er inn, minnið takmarkað, eldri listi án búta virkar', () => {
   assert.match(kodi, /if \(!F \|\| V\.k \* d < 1\.1\) return/); assert.match(kodi, /butar\.size <= Math\.max\(24, n \+ 4\)/); assert.match(kodi, /heil && b\.flis \?/);
 });
+test('slökkvitækin varpast á púsluðu myndina, aðeins af réttu blaði, og eru aldrei skrifuð', () => {
+  const { w } = heimur(() => J({})), H = [{ haed: '2. hæð', w: 1000, h: 1000, bord: [780, 1250, 1.4], grunnur: '2016-11-0136', takn: {} }];
+  const M = [{ x: 880, y: 1350, tegund: 'Léttvatn', stada: 'bid', unitId: 'n:a' }, { x: 980, y: 1350, unitId: 77 }, { x: 880, y: 1450, kind: 'sign', sign: 'ut', unitId: 's:1' }, { x: 100, y: 1350, tegund: 'Duft', unitId: 'n:b' }];
+  const u = w.BrunakerfiTeikn._varpa(H, [{ nafn: '2. hæð', image_url: '/x/2016-11-0136.tif.info', markers: M }], { 77: { type: 'Brunaslanga' } })['2. hæð'];
+  assert.equal(u.utan, 1); assert.deepEqual(JSON.parse(JSON.stringify(u.map(k => [k[0], Math.round(k[1]), Math.round(k[2]), k[4]]))), [['slt', 140, 140, true], ['slg', 280, 140, false], ['ut', 140, 280, false]]);
+  assert.equal(w.BrunakerfiTeikn._varpa(H, [{ nafn: '2. hæð', image_url: '/x/annad.tif', markers: M }], {})['2. hæð'], undefined); assert.doesNotMatch(kodi, /from\('(teikning_bord|uttaeki)'\)\.(upsert|update|insert)/);
+});

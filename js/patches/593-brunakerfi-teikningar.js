@@ -16,6 +16,10 @@
  * brunakerfi_teikn_hak, ein röð á punkt og lotu; lykill = hæð|tegund|x,y. HNITIN Í listi.json MEGA ÞVÍ EKKI HREYFAST eftir að byrjað er að haka.
  * Afhakað = skodad false (engu eytt). Skoðunarskýrslan er ekki snert HÉR; 595 færir fjöldann í opin drög (Agnar 27.12: „láttu hökin færast sjálfkrafa inn í skýrsluna“). Smellur án sambands bíður í vafranum
  * (bk593_osent, aðeins ósend skrif) og fer á þjóninn um leið og næst samband.
+ * SLÖKKVITÆKIN (28.12.2026, Agnar: „langar að geta notað þessar teikningar bara líka fyrir slökkvitækin“): merkin á slökkvitækjateikningu staðarins
+ * (teikning_bord, lesin við opnun, aldrei skrifuð) teiknast hér líka. haedir[].bord = [x0,y0,m] og grunnur = nafn blaðsins: x' = (x−x0)·m, aðeins ef sama
+ * blað er enn undir hæðinni. stada 'bid' = tillaga af teikningu (hvítt tákn), staðfest tæki = rautt. Ekkert hak á þeim: skoðun tækja er í tækjaskránni.
+ * Hæð án brunakerfisblaðs má vera með (takn:{}) og sýnir þá aðeins tækin. Ný hús: skill Arnolds, verkferli/pusla-haedir-og-brunakerfi.md
  * Public: window.BrunakerfiTeikn = { opna, takki, listi }
  * ================================================================================================================ */
 (() => {
@@ -42,7 +46,30 @@
   let ov = null, V = null;
   // röðin er teikniröð og röð í skýringunum: litur + eigið form, svo tegundirnar þekkist líka án lita
   const TEG = [['ors', 'Reykskynjari', '#dc2626', 'o'], ['hb', 'Handboði', '#1d4ed8', 'k'], ['bj', 'Bjalla', '#7c3aed', 'u'], ['rl', 'Reykloka', '#0891b2', 't'], ['seg', 'Hurðarsegull', '#c2410c', 'h'], ['io', 'Reyktjald', '#a16207', 'k'], ['stod', 'Stjórnstöð', '#111827', 's']];
-  const slokkt = {};
+  const slokkt = { ut: true };                                                                       // útgangsskiltin falin þar til beðið er um þau
+
+  /* ── slökkvitækin af slökkvitækjateikningunni ─────────────────────────────────────────────────────────────── */
+  const TAEKI = [['slt', 'Slökkvitæki', '#b91c1c'], ['slg', 'Brunaslanga', '#b91c1c'], ['ut', 'Útgangur', '#166534']], taeki = {};       // taeki[fid] = { hæð: [[teg, x, y, texti, tillaga]] }
+  const MYND = { slt: ['M5.9 6.4h5.2v6.9a1.2 1.2 0 0 1-1.2 1.2H7.1a1.2 1.2 0 0 1-1.2-1.2z', 'M8.5 6.2V3.4M6.2 2.3h4.9M7.9 3.7C5.2 3.6 3.7 5 3.6 8'], slg: ['M8 6.3a1.7 1.7 0 1 0 0 3.4a1.7 1.7 0 1 0 0-3.4z', 'M13.4 8A5.4 5.4 0 1 0 8 13.4h6'], ut: ['M9 3.5L14 8l-5 4.5z', 'M2.5 8h8'] };
+  function varpa(haedir, bord, skra) {
+    const ut = {}; (haedir || []).forEach(h => {
+      const b = (bord || []).find(x => x.nafn === h.haed); if (!b || !h.bord || !h.grunnur || String(b.image_url || '').indexOf(h.grunnur) < 0) return;
+      const [x0, y0, m] = h.bord, oll = (b.markers || []).map(k => {
+        const skrad = skra[k.unitId], heiti = String((skrad && skrad.type) || k.tegund || ''), t = k.kind === 'sign' ? (k.sign === 'ut' ? 'ut' : '') : /slang|kefli/i.test(heiti) ? 'slg' : heiti ? 'slt' : '';
+        return t && [t, (k.x - x0) * m, (k.y - y0) * m, t === 'ut' ? 'Útgangsskilti' : heiti, t !== 'ut' && !skrad];
+      }).filter(Boolean), A = ut[h.haed] = oll.filter(k => k[1] >= 0 && k[2] >= 0 && k[1] <= h.w && k[2] <= h.h); A.utan = oll.filter(k => k[0] !== 'ut' && !A.includes(k)).length;   // aldrei þegjandi: sagt í skýringunum
+    }); return ut;
+  }
+  async function saekjaTaeki(fid) {
+    const HH = (listar[fid] || {}).haedir || []; if (taeki[fid] || !HH.some(h => h.bord)) return;
+    try {
+      const r = await SB().from('teikning_bord').select('haedir').eq('company_id', fid).maybeSingle(); if (r.error) throw r.error; const B = (r.data && r.data.haedir) || [], skra = {};
+      const id = B.flatMap(h => (h.markers || []).map(k => k.unitId)).filter(u => /^\d+$/.test(String(u)));
+      if (id.length) { const u = await SB().from('uttaeki').select('id,type').in('id', id.slice(0, 900)); if (u.error) throw u.error; u.data.forEach(x => { skra[x.id] = x; }); }
+      taeki[fid] = varpa(HH, B, skra); if (V && V.fid === fid) { skyringar(); mala(); }
+    } catch (_) {}                                                                                   // náist þau ekki stendur brunakerfið eitt; reynt aftur við næstu opnun
+  }
+  const taekin = () => (V && V.takn && (taeki[V.fid] || {})[V.haed]) || [];
 
   /* ── hökin ────────────────────────────────────────────────────────────────────────────────────────────────── */
   const SB = () => (window.DB && window.DB.sb) || null;
@@ -92,8 +119,8 @@
     if (!V) return; const e = ov.querySelector('.t'), HH = listar[V.fid].haedir || []; if (!V.takn) { e.innerHTML = ''; return; }
     const h = HH.find(x => x.haed === V.haed), a = talning(h), alls = HH.reduce((s, x) => { const t = talning(x); s.n += t.n; s.b += t.b; return s; }, { n: 0, b: 0 }), H = hak[V.fid], bid = Object.keys(osent).length;
     const lina = (nafn, t) => '<div><b>' + esc(nafn) + '</b><span>' + t.n + ' í heild</span><span class="g">✓ ' + t.b + '</span><span>' + (t.n - t.b) + ' eftir</span></div>';
-    const st = !H ? 'Sæki fyrri hök …' : bid ? '⏳ ' + bid + (bid === 1 ? ' hak óvistað' : ' hök óvistuð') + ', sendist þegar samband næst' : !H.ok ? '⚠ Náði ekki í fyrri hök, reyni aftur' : V.sidasta || 'Ýttu á punkt þegar búið er að skoða hann.';
-    e.innerHTML = lina(V.haed, a) + '<i><u style="width:' + (a.n ? 100 * a.b / a.n : 0) + '%"></u></i>' + lina('Allt húsið', alls) + '<small role="status">' + esc(st) + '</small>';
+    const st = !H ? 'Sæki fyrri hök …' : bid ? '⏳ ' + bid + (bid === 1 ? ' hak óvistað' : ' hök óvistuð') + ', sendist þegar samband næst' : !H.ok ? '⚠ Náði ekki í fyrri hök, reyni aftur' : V.sidasta || (a.n ? 'Ýttu á punkt þegar búið er að skoða hann.' : 'Hér sjást aðeins slökkvitækin.');
+    e.innerHTML = (a.n ? lina(V.haed, a) : '<div><b>' + esc(V.haed) + '</b><span>engin brunakerfisteikning til</span></div>') + '<i><u style="width:' + (a.n ? 100 * a.b / a.n : 0) + '%"></u></i>' + lina('Allt húsið', alls) + '<small role="status">' + esc(st) + '</small>';
     ov.querySelectorAll('.r1 button').forEach(b => { const x = HH.find(q => q.haed === b.dataset.h); if (!x) return; const t = talning(x); b.textContent = (t.n && t.b === t.n ? '✓ ' : '') + x.haed; });
   }
   // Skilar [tegund, x, y] sem ýtt var á · 'thett' séu punktarnir of þéttir til að vita hvorn átti við · null hitti enginn
@@ -132,6 +159,11 @@
       for (let i = 0; i < P.length; i += 2) { const x = V.x + P[i] * V.k, y = V.y + P[i + 1] * V.k; if (x < -40 || y < -40 || x > W + 40 || y > H + 40) continue;
         if (K[lyk(V.haed, k, P[i], P[i + 1])]) { buin.push([x, y]); continue; }
         form(c, f, x, y, r); if (naer) { c.globalAlpha = .2; c.fill(); c.globalAlpha = 1; c.lineWidth = Math.max(2, 4 * V.k); c.stroke(); } else { c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 1; c.stroke(); c.strokeStyle = litur; } } });
+    const b = Math.max(8, 17 * V.k); taekin().forEach(([t, px, py, , till]) => {                       // slökkvitæki: ferningur með íkoni, svo þau ruglist ekki við skynjarana
+      if (slokkt[t]) return; const x = V.x + px * V.k, y = V.y + py * V.k, l = TAEKI.find(q => q[0] === t)[2]; if (x < -40 || y < -40 || x > W + 40 || y > H + 40) return;
+      c.beginPath(); c.rect(x - b, y - b, b * 2, b * 2); c.fillStyle = till ? '#fff' : l; c.fill(); c.strokeStyle = till ? l : '#fff'; c.lineWidth = Math.max(1.5, b * .14); c.stroke();
+      c.save(); c.translate(x - b * .86, y - b * .86); c.scale(b * 1.72 / 16, b * 1.72 / 16); c.fillStyle = c.strokeStyle = till ? l : '#fff'; c.lineWidth = 1.7; c.lineCap = 'round'; c.fill(new Path2D(MYND[t][0])); c.stroke(new Path2D(MYND[t][1])); c.restore();
+    });
     const g = Math.max(6.5, 20 * V.k); buin.forEach(([x, y]) => {                                       // skoðað: grænn hringur með hvítu haki, eins fyrir allar tegundir
       c.beginPath(); c.arc(x, y, g, 0, 7); c.fillStyle = '#15803d'; c.fill(); c.strokeStyle = '#fff'; c.lineWidth = Math.max(1, g * .1); c.stroke();
       c.beginPath(); c.moveTo(x - g * .48, y + g * .02); c.lineTo(x - g * .12, y + g * .4); c.lineTo(x + g * .5, y - g * .36); c.lineWidth = Math.max(1.6, g * .24); c.lineCap = c.lineJoin = 'round'; c.stroke(); });
@@ -144,7 +176,7 @@
     '#bk593 .r button[aria-pressed="true"]{background:#0d1726;border-color:#0d1726;color:#fff}' +
     '#bk593 .s{flex:1;min-height:0;position:relative;overflow:hidden;touch-action:none;cursor:grab;background:#fff}#bk593 .s img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;user-select:none;-webkit-user-drag:none}' +
     '#bk593 .s canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#bk593 .l{display:flex;overflow-x:auto;gap:6px;padding:7px 10px 0;background:#eef1f6;border-top:1px solid #cbd5e1}#bk593 .l:empty{display:none}#bk593 .l+.f{border-top:0}' +
-    '#bk593 .l button{flex:none;white-space:nowrap;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 10px;border-radius:9px;border:1px solid #94a3b8;background:#fff;color:#0f172a;font:600 14px "IBM Plex Sans",system-ui,sans-serif;cursor:pointer}#bk593 .l button[aria-pressed="false"]{color:#475569;background:#e2e8f0;text-decoration:line-through}#bk593 .l button[aria-pressed="false"] svg{opacity:.35}#bk593 .l svg{width:16px;height:16px;flex:none}' +
+    '#bk593 .l button{flex:none;white-space:nowrap;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 10px;border-radius:9px;border:1px solid #94a3b8;background:#fff;color:#0f172a;font:600 14px "IBM Plex Sans",system-ui,sans-serif;cursor:pointer}#bk593 .l button[aria-pressed="false"]{color:#475569;background:#e2e8f0;text-decoration:line-through}#bk593 .l button[aria-pressed="false"] svg{opacity:.35}#bk593 .l .u{flex:none;align-self:center;font-size:14px;color:#334155}#bk593 .l svg{width:16px;height:16px;flex:none}' +
     '#bk593 .t{padding:6px 10px 5px;background:#fff;border-bottom:1px solid #cbd5e1;font-size:15px}#bk593 .t:empty{display:none}#bk593 .t div{display:flex;gap:10px;font-variant-numeric:tabular-nums;white-space:nowrap}#bk593 .t div b{flex:1;overflow:hidden;text-overflow:ellipsis}#bk593 .t .g{color:#15803d;font-weight:700}#bk593 .t i{display:block;height:6px;margin:4px 0;border-radius:3px;background:#e2e8f0;overflow:hidden}#bk593 .t u{display:block;height:100%;background:#15803d}#bk593 .t small{display:block;font-size:13px!important;color:#334155!important;margin-top:2px}' +
     '#bk593 .b{position:absolute;left:0;right:0;top:40%;text-align:center;font-size:15px;color:#475569;pointer-events:none}' +
     '#bk593 .f{padding:7px 10px;font-size:13px;line-height:1.35;background:#eef1f6;border-top:1px solid #cbd5e1}' +
@@ -162,7 +194,7 @@
 
   const SVG = { o: '<circle cx="8" cy="8" r="6.5"/>', k: '<rect x="2" y="2" width="12" height="12"/>', u: '<path d="M8 1l7 13H1z"/>', t: '<path d="M8 0l8 8-8 8-8-8z"/>', h: '<path d="M4 1.5h8L16 8l-4 6.5H4L0 8z"/>', s: '<rect x="0" y="4" width="16" height="9"/>' };
   function skyringar() {
-    ov.querySelector('.l').innerHTML = !V.takn ? '' : TEG.filter(t => V.takn[t[0]] && V.takn[t[0]].length).map(([k, n, l, f]) => '<button type="button" data-t="' + k + '" aria-pressed="' + !slokkt[k] + '"><svg viewBox="0 0 16 16" fill="' + l + '" aria-hidden="true">' + SVG[f] + '</svg>' + n + ' ' + (V.haed ? talning({ haed: V.haed, takn: V.takn }, k).b + '/' : '') + V.takn[k].length / 2 + '</button>').join('');
+    ov.querySelector('.l').innerHTML = !V.takn ? '' : TEG.filter(t => V.takn[t[0]] && V.takn[t[0]].length).map(([k, n, l, f]) => '<button type="button" data-t="' + k + '" aria-pressed="' + !slokkt[k] + '"><svg viewBox="0 0 16 16" fill="' + l + '" aria-hidden="true">' + SVG[f] + '</svg>' + n + ' ' + (V.haed ? talning({ haed: V.haed, takn: V.takn }, k).b + '/' : '') + V.takn[k].length / 2 + '</button>').join('') + TAEKI.map(([k, n, l]) => { const T = taekin().filter(t => t[0] === k); return T.length ? '<button type="button" data-t="' + k + '" aria-pressed="' + !slokkt[k] + '"><svg viewBox="0 0 16 16" style="color:' + l + '" aria-hidden="true"><path d="' + MYND[k][0] + '" fill="currentColor"/><path d="' + MYND[k][1] + '" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>' + n + ' ' + T.length + (T.every(t => t[4]) ? ' (tillaga)' : '') + '</button>' : ''; }).join('') + (taekin().utan ? '<span class="u">' + taekin().utan + ' tæki eru utan þessarar myndar</span>' : '');
   }
   // i = stakt blað · 'h'+n = samsett hæð
   function syna(i) {
@@ -174,7 +206,7 @@
     ov.querySelector('.r2').innerHTML = (hn(b.haed) >= 0 ? '<button type="button" data-i="h' + hn(b.haed) + '" aria-pressed="' + heil + '">Öll hæðin í litum</button>' : '') + sama.map((o, n) => '<button type="button" data-i="' + o.k + '" aria-pressed="' + (!heil && o.k === +i) + '">' + esc(o.x.hus) + (sama.filter(p => p.x.hus === o.x.hus).length > 1 ? ' (' + (sama.slice(0, n + 1).filter(p => p.x.hus === o.x.hus).length) + ')' : '') + '</button>').join('');
     ov.querySelectorAll('.r').forEach(r => { const p = r.querySelector('[aria-pressed="true"]'); if (p) r.scrollLeft = p.offsetLeft - (r.clientWidth - p.offsetWidth) / 2; });   // valin hæð sést í röðinni
     ov.querySelector('.h small').textContent = heil ? b.haed + ' · öll hæðin · ' + (b.blod || '') : b.haed + ' · ' + b.hus + ' · blað ' + b.blad + ' · ' + b.ar; skyringar(); teljari();
-    ov.querySelector('.f').innerHTML = heil ? 'Sýnir hönnunina, ekki endilega það sem er uppsett. Litirnir eru settir sjálfvirkt, stöku tákn getur vantað.' + (L.athugid && L.athugid[0] ? ' <b>' + esc(L.athugid[0]) + '</b>, svo hún er ekki í tölunni.' : '') : '<b>ORS</b> reykskynjari · <b>HB</b> handboði · <b>BJ</b>/sirena bjalla · <b>RL</b> reykloka. ' + esc([L.heimild || ''].concat(L.athugid || []).join(' · '));
+    ov.querySelector('.f').innerHTML = heil ? 'Sýnir hönnunina, ekki endilega það sem er uppsett. Litirnir eru settir sjálfvirkt, stöku tákn getur vantað.' + (L.athugid && L.athugid[0] ? ' <b>' + esc(L.athugid[0]) + '</b>, ekki með í tölunni.' : '') : '<b>ORS</b> reykskynjari · <b>HB</b> handboði · <b>BJ</b>/sirena bjalla · <b>RL</b> reykloka. ' + esc([L.heimild || ''].concat(L.athugid || []).join(' · '));
     const bid = ov.querySelector('.b'), img = V.img; bid.textContent = 'Sæki ' + b.haed + ' …'; img.style.visibility = 'hidden'; mala();
     img.onload = () => { if (!ov) return; bid.textContent = ''; img.style.visibility = ''; passa(); forsaekja(); };
     img.onerror = () => { bid.textContent = 'Náði ekki í blaðið. Athugaðu sambandið og ýttu aftur á hæðina.'; };
@@ -192,7 +224,7 @@
   }
   function lykill(e) { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); loka(); } }
 
-  async function opna(fid) {
+  async function opna(fid, haed) {
     fid = +fid; const L = await listi(fid); if (!L) return false; if (ov) return true;
     still(); saekjaHver(); ov = document.createElement('div'); ov.id = 'bk593'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Skynjarar á teikningu');
     ov.innerHTML = '<div class="h"><b>Brunakerfi á teikningu<small></small></b><button type="button" data-a="loka" aria-label="Loka">✕</button></div><div class="r r1" role="group" aria-label="Hæð"></div><div class="r r2" role="group" aria-label="Hús"></div>' +
@@ -215,17 +247,18 @@
     });
     s.addEventListener('pointerup', e => {
       const y = V.ytt; P.delete(e.pointerId); V.ytt = null; if (!y || y.id !== e.pointerId || Date.now() - y.kl > 700 || V.img.style.visibility) return;
-      const p = hitt(y.x, y.y); if (!p) return; sidast = 0;                                             // smellur á punkt er aldrei hálfur tvísmellur
+      const p = hitt(y.x, y.y); if (!p) { const q = taekin().filter(t => !slokkt[t[0]]).map(t => [Math.hypot(V.x + t[1] * V.k - y.x, V.y + t[2] * V.k - y.y), t]).sort((a, b) => a[0] - b[0])[0]; if (q && q[0] < Math.max(22, 26 * V.k)) { sidast = 0; V.sidasta = q[1][3] + (q[1][4] ? ': tillaga af teikningu, ekki staðfest tæki.' : ''); teljari(); } return; } sidast = 0;                                             // smellur á punkt er aldrei hálfur tvísmellur
       if (Date.now() - (V.hakad || 0) < 350) return; V.hakad = Date.now();                              // tvísmellur tekur hakið ekki strax af aftur
       if (p === 'thett') { zooma(y.x, y.y, 2.5); V.sidasta = 'Punktarnir eru þéttir hér. Ýttu nú á þann rétta.'; teljari(); } else haka(p[0], p[1], p[2]);
     });
     s.addEventListener('pointercancel', e => { P.delete(e.pointerId); V.ytt = null; });
     s.addEventListener('wheel', e => { e.preventDefault(); const p = stadur(e); zooma(p.x, p.y, e.deltaY < 0 ? 1.2 : 1 / 1.2); }, { passive: false });
     window.addEventListener('keydown', lykill, true); window.addEventListener('resize', passa);
-    syna(L.haedir && L.haedir.length ? 'h0' : 0); return true;
+    const n = (L.haedir || []).findIndex(h => h.haed === haed); syna(n > 0 ? 'h' + n : L.haedir && L.haedir.length ? 'h0' : 0); saekjaTaeki(fid); return true;
   }
 
-  document.addEventListener('click', e => { const t = e.target && e.target.closest && e.target.closest('[data-bk593]'); if (t) { e.preventDefault(); e.stopPropagation(); opna(t.dataset.bk593); } }, true);
+  document.addEventListener('click', e => { const t = e.target && e.target.closest && e.target.closest('[data-bk593]'); if (t) { e.preventDefault(); e.stopPropagation(); opna(t.dataset.bk593, t.id === 'bk593-rond' ? haedGluggans() : ''); } }, true);
+  const haedGluggans = () => { try { return window.TeiknBord.haedir()[window.TeiknBord.virk()].nafn; } catch (_) { return ''; } };   // úr teikningarglugganum opnast sama hæð
 
   /* ── takkinn í teikningarglugganum: fylgst með opnun hans eins (klasi á einu staki, ekki á body) ───────────── */
   function rond() {
@@ -243,5 +276,5 @@
   still(); festa(0);
   // ósend hök: strax og samband næst, annars reynt á 15 sek fresti á meðan eitthvað bíður eða skoðarinn er opinn án fyrri haka
   window.addEventListener('online', () => senda()); if (window.setInterval) window.setInterval(() => { if (Object.keys(osent).length) senda(); if (V && hak[V.fid] && !hak[V.fid].ok) saekjaHok(V.fid); }, 15000);
-  window.BrunakerfiTeikn = { opna, takki, listi, loka, skodad, _lota: lota };
+  window.BrunakerfiTeikn = { opna, takki, listi, loka, skodad, _lota: lota, _varpa: varpa };
 })();

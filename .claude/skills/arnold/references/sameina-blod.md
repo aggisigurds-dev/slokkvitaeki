@@ -14,7 +14,7 @@ sem EINA hæð.
 2. Saumurinn virkar vel þegar hlutarnir eru **teiknaðir úr sama vigur-PDF** (sama CAD-skjal, sami kvarði): þá er munurinn
    hrein hliðrun (dx, dy), enginn snúningur, og saumurinn er ósýnilegur. Krókháls 9: dx = 0,0, dy = −2207,5 px.
 3. **Skannaðar TIF-myndir** (eldri umsóknir) hafa mismunandi halla og kvarða milli blaða — þær sauma ekki saman með
-   þessu tóli. Þá annaðhvort velja nýrri vigurblöð (eins og gert var fyrir 2. hæð Krókháls: 2023-„Milligólf“ ber sjálft
+   þessu tóli. Sé til eitt heilt blað af hæðinni má stilla þær af á það með `../verkferli/pusla-haedir-og-brunakerfi.md` (28.12.2026). Þá annaðhvort velja nýrri vigurblöð (eins og gert var fyrir 2. hæð Krókháls: 2023-„Milligólf“ ber sjálft
    titilinn „Grunnmynd 2.h“ og kom í stað átta 2012-skannana) eða láta hlutana standa.
 4. Athugaðu heiti blaðanna í safninu á móti titlinum Á blaðinu: safnið kallaði efri hæðina „Milligólf“ en blaðið sjálft
    „Grunnmynd 2.h“.

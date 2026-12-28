@@ -8,7 +8,7 @@ description: >-
   notkunarflokkur, gönguleið, neyðarlýsing, útljós, leiðarlýsing, skylda, reglugerð, eldvarnaeftirlit, þjónustusamningur,
   löggilding, byggingarlýsing, brunahönnun, skráningartafla, sameign, stigagangur, fjölbýli, húsfélag, hvar á tækið að vera,
   teikning, aðaluppdráttur, skera að húsinu, festa útlit, teikningagluggi, búnaðargreining, greina búnað, lesa teikninguna,
-  hvar eru tækin á teikningunni,
+  hvar eru tækin á teikningunni, púsla teikningum, sameina teikningar, finna brunakerfið, skynjarar á teikningu, haka við á teikningu,
   staðsetja slökkvitækin, TurboPaint, Turbo, 3D, 3D-mynd, veggjateikning, veggir á teikningu, Blender, lofthæð, salarhæð, milliloft,
   EI90, brunahólf, dekkjaverkstæði, innkeyrsluhurð, bílahurðir, breyta húsinu, Hús og breytingar.
 ---
@@ -54,6 +54,7 @@ Lestu skrána í hægri dálkinum áður en þú svarar. Ein skrá dugar oftast.
 | Skilja skammstöfun eða tákn á blaði | `references/skammstafanir.md` |
 | Lesa byggingarlýsingu eða skráningartöflu | `references/byggingargogn.md` |
 | Sauma saman hæð sem er á tveimur blöðum | `references/sameina-blod.md` |
+| **Púsla mörgum brunakerfisblöðum í heilar hæðir og finna skynjara, handboða, bjöllur og reyklokur** (haka við á teikningu) | `verkferli/pusla-haedir-og-brunakerfi.md` |
 | **Greina hús sem á að breyta** (lofthæð, milliloft, EI 90, innkeyrsluhurðir, bílar inni, 3D) | `verkferli/hus-og-breytingar.md` |
 | Hvað breytingarnar kosta, efnislisti, birgjaverð | Verk **Johnny** 🪓 í kjarna (`/kjarni/apex-constructions`); hvað borðið þarf að bera stendur neðst í `verkferli/hus-og-breytingar.md` |
 | **Raunsæ mynd af verkstæði, fyrsta leið** (TurboPaint: leiðsögn í átta skrefum, „Raða upp verkstæði“, mynd í síma; sama borð í ljósmyndagæðum) | `verkferli/mynd-i-turbopaint.md` |
