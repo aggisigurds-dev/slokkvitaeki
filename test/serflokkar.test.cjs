@@ -1,5 +1,5 @@
 // Sérflokkar (gagnastýrðir afsláttarflokkar) — Agnar 08.12.2026: „leyfðu mér að
-// bæta við flokkum". Vélin les þá úr app_kv.discount_cats (setExtraCategories) og
+// bæta við flokkum". Vélin les þá úr app_settings.discount_cats (setExtraCategories) og
 // flokkar línur eftir leitarorðum; gildin koma úr tier.extra[key]. Innbyggðu
 // flokkarnir sex og fast_service-varnarnetið haldast. Keyrsla:
 //   node --test test/serflokkar.test.cjs
@@ -64,4 +64,49 @@ test('innbyggða lykla og frátekin heiti má ekki yfirskrifa', () => {
   E.setExtraCategories([{ key: 'ext_refill', label: 'Reyna að yfirskrifa', kw: 'xxx' }, { key: 'none', kw: 'yyy' }, { key: 'góður', label: 'Gildur', kw: 'zzz' }]);
   assert.equal(E.allCategories().length, 7, 'aðeins gildi sérflokkurinn bættist við');
   assert.equal(E.byKey('ext_refill').label, 'Hleðsla slökkvitækja', 'innbyggði óbreyttur');
+});
+
+// 28.12.2026: listinn bjó í töflu sem starfsfólk má ekki lesa. Svarið var tómt án villu og taldist hlaðið; umsamið akstursverð týndist þegjandi.
+test('sérflokkar: tómt svar telst aldrei hlaðið, er skráð sem vandamál og næsta tilraun nær þeim', async () => {
+  const s = fs.readFileSync(path.join(ROT, 'js/patches/296-afslattarhopar.js'), 'utf8').replace(/\r\n/g, '\n');
+  assert.doesNotMatch(s, /from\('app_kv'\)/);
+  const kodi = s.slice(s.indexOf('  let _catsLoaded = false;'), s.indexOf('  const extraCats = () =>'));
+  const eng = freshEngine(), skrad = []; let stillingar = {};
+  const w = { AppSettings: { load: async () => {}, path: (k) => stillingar[k] }, logProblem: (k) => skrad.push(k) };
+  const lada = new Function('window', 'AppSettings', 'E', kodi + 'return loadExtraCats;')(w, w.AppSettings, () => eng);
+  assert.equal(await lada(), false); assert.deepEqual(skrad, ['afslattarflokkar_lestur_brast']);
+  stillingar = { discount_cats: CATS };
+  assert.equal(await lada(), true);
+  assert.equal(eng.calculateLineItemPrice({}, { nafn: 'Akstur', flokkur: 'Vinna og akstur' }, 1000, { tier: { virkt: true, extra: { akstur_vinna: { verd: 700 } } } }).final_price, 700);
+});
+
+test('auður sérflokkur tekur engan afslátt af línu: innbyggði flokkurinn gildir; skráð gildi (líka 0) ræður', () => {
+  const E = freshEngine(), lina = { id: 9, nafn: 'Ársskoðun brunakerfis', flokkur: 'Þjónusta' };
+  const verd = (extra, l) => E.calculateLineItemPrice({}, l || lina, 1000, { tier: { virkt: true, general_service_pct: 20, extra } }).final_price;
+  assert.equal(verd({}), 800); E.setExtraCategories(CATS);
+  assert.equal(verd({}), 800, 'hópur án brunakerfisafsláttar heldur sínum 20 %');
+  assert.equal(verd({ brunakerfi: { pct: 10, verd: null } }), 900);
+  assert.equal(verd({ brunakerfi: { pct: 0, verd: null } }), 1000);
+  assert.equal(verd({}, { nafn: 'Akstur', flokkur: 'Vinna og akstur' }), 1000, 'akstur fær aldrei afslátt annars flokks');
+});
+
+// Úr óháðum yfirlestri 28.12.2026 — hvert atriði hefði gefið rangt verð
+test('akstur og vinna sem nefna kerfið bera aldrei kerfisafslátt; skýrslugerð kerfisins gerir það', () => {
+  const E = freshEngine(); E.setExtraCategories(CATS.concat([{ key: 'vinna', label: 'Vinna', kw: 'vinna|dagvinn', sort: 10 }]).map(c => c.key === 'akstur_vinna' ? { ...c, kw: 'akstur' } : c));
+  const v = (nafn, verd) => E.calculateLineItemPrice({}, { nafn }, verd, { tier: { virkt: true, general_service_pct: 20, extra: { brunakerfi: { pct: 20, verd: null } } } }).final_price;
+  assert.equal(v('Akstur vegna brunakerfis', 1000), 1000);
+  assert.equal(v('Vinna við brunakerfi', 5000), 5000);
+  assert.equal(v('Skýrslugerð brunakerfis', 1000), 800);
+});
+test('prósenta á stakri línu gengur framar föstu verði flokksins', () => {
+  const E = freshEngine();
+  const p = E.calculateLineItemPrice({}, { id: 5, nafn: 'Duft 12 kg yfirferð', flokkur: 'Þjónusta' }, 4200, { tier: { virkt: true, ext_service_verd: 2000, extra: { _serverd: { 'v:5': { pct: 10 } } } } });
+  assert.equal(p.final_price, 3780);
+});
+test('fast verð á „aðra þjónustuliði“ lendir ekki á kerfisskoðun', () => {
+  const E = freshEngine(); E.setExtraCategories(CATS);
+  assert.equal(E.calculateLineItemPrice({}, { nafn: 'Ársskoðun brunakerfis', flokkur: 'Þjónusta' }, 30000, { tier: { virkt: true, general_service_verd: 3000, extra: {} } }).final_price, 30000);
+});
+test('viðbótarreikningur (494) og úttekt (129) senda vélinni línuna sjálfa, ekki aðeins flokkinn', () => {
+  assert.match(fs.readFileSync(path.join(ROT, 'js/patches/494-vidbotarreikningur-karfa.js'), 'utf8'), /tierPct\(ST\.tier, E\.classifyItem\(it\), it\)/);
 });

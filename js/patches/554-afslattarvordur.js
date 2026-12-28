@@ -58,7 +58,7 @@
     try {
       if (E && E.classifyItem) {
         const c = E.classifyItem({ nafn: nafn, type: 'service' }, {});
-        if (c === 'fast_service' || c === 'akstur_vinna') return true;
+        if (c === 'fast_service' || c === 'akstur_vinna' || c === 'vinna') return true;
       }
     } catch (_) {}
     return RE_UNDAN.test(String(nafn || ''));

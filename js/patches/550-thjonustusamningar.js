@@ -214,7 +214,7 @@
       if ((m = /^(.+?):\s*(.*afsláttur.*)$/i.exec(l))) { ut.kort.push({ tegund: 'pct0', heiti: m[1].trim(), txt: m[2].trim() }); return; }
       ut.skilmalar.push(l);
     });
-    return ut.kort.length >= 2 ? ut : null;
+    return ut.kort.length + ut.rodir.length >= 2 ? ut : null;   // 28.12.2026: félag á föstum verðum á aðeins verðlínur, engin %-kort
   }
   // Innri „(Heimild: …)"-tilvísun á aldrei erindi á samning til viðskiptavinar.
   const an_heimildar = txt => String(txt || '').split('\n').filter(l => !/^\s*\(Heimild:/i.test(l)).join('\n').trim();
@@ -355,32 +355,39 @@
   // rekstrarfélagi profile." Handskrifaðar prósentur í Sérákvæði voru rétt þennan dag en úreldast um leið og
   // einhver breytir afsláttarhópnum (578) eða verðlistanum — RekfServerd.saekja()/reiknaUr() er SAMA vélin sem
   // Sala, úttektir og 578-flipinn nota, svo talan er alltaf sú sem reikningurinn myndi bera.
+  // 28.12.2026: gildir um öll rekstrarfélög. Félagið er fundið af staðnum sjálfum (fid) og kennitalan er varaleið;
+  // geymt aðeins á meðan formið er opið (teikna() hreinsar) svo nýbreyttur afsláttur komi alltaf á næsta samning.
   var _rfCache = null, _rfCacheKt = null;
-  async function felagRekstrarfelag(kt) {
-    const sb = SB(); const d = String(kt || '').replace(/\D+/g, '');
-    if (!sb || d.length !== 10) return null;
+  async function felagRekstrarfelag(kt, fid) {
+    const sb = SB(); if (!sb) return null;
     try {
+      if (+fid) {
+        const f = await sb.from('fyrirtaeki').select('customer_base_id').eq('id', +fid).maybeSingle();
+        const cb = f.data && f.data.customer_base_id;
+        if (cb) { const c = await sb.from('customers_base').select('rekstrarfelag').eq('id', cb).maybeSingle(); if (c.data && c.data.rekstrarfelag) return c.data.rekstrarfelag; }
+      }
+      const d = String(kt || '').replace(/\D+/g, ''); if (d.length !== 10) return null;
       const fm = [d.slice(0, 6) + '-' + d.slice(6), d];
       const r = await sb.from('customers_base').select('rekstrarfelag').in('kennitala', fm).limit(10);
       const hit = (r.data || []).filter(x => x.rekstrarfelag)[0];
       return hit ? hit.rekstrarfelag : null;
     } catch (_) { return null; }
   }
-  // skilar reiknaUr()-niðurstöðunni (sjá 578) fyrir kt, geymt á meðan formið er opið
-  async function serverdFelags(kt) {
-    if (_rfCacheKt === kt && _rfCache) return _rfCache;
+  // skilar reiknaUr()-niðurstöðunni (sjá 578) fyrir félagið, geymt á meðan formið er opið
+  async function serverdFelags(kt, fid) {
+    const lyk = String(kt || '') + '|' + (fid || '');
+    if (_rfCacheKt === lyk && _rfCache) return _rfCache;
     if (!window.RekfServerd || !window.RekfServerd.saekja) return null;
-    const felag = await felagRekstrarfelag(kt);
+    const felag = await felagRekstrarfelag(kt, fid);
     if (!felag) return null;
     try {
       const d = await window.RekfServerd.saekja(felag, true);
-      if (!d || !d.tier) return null;
+      if (!d || !d.tier || d.tier.virkt === false) return null;
       const r = window.RekfServerd.reiknaUr(d);
-      _rfCache = { r: r, felag: felag }; _rfCacheKt = kt;
+      _rfCache = { r: r, felag: felag }; _rfCacheKt = lyk;
       return _rfCache;
     } catch (_) { return null; }
   }
-  function flokkurPct(r, key) { const f = (r.flokkar || []).find(x => x.key === key); return f && f.pct != null ? f.pct : null; }
   // Fyrsta línan Í RÉTTUM FLOKKI (lykli), ekki bara nafn sem "lítur svona út" — annars er hætta á að ótengd vara með
   // svipað nafn (t.d. "Brunaslöngustútur", varahlutur) sé notuð í stað raunverulegu þjónustulínunnar. Mælt 21.12.2026
   // á Center Hotels: nafnaleit ein og sér skilaði 20% stútverði í stað réttu 35%/2.825 kr þjónustulínunnar.
@@ -395,30 +402,42 @@
   }
   // Byggir Sérákvæði-textann (sama snið og lesaKjor/lesaVerdskra skilja) úr því sem er hakað + raunveruleg gögn úr
   // sérverði félagsins. Skilar null finnist enginn afsláttarhópur (þá er ekkert skrifað yfir handskrifaðan texta).
+  // 28.12.2026: hvert félag semur ýmist um % eða FAST verð á flokk (félag á föstum verðum fékk áður tómt). Greiðslufrestur er
+  // aðeins nefndur standi hann í skilmálum hópsins — áður stóð hér fastur dagafjöldi á samningum allra félaga.
   function byggjaSerakvaedi(hok, kt, felag, r) {
     if (!r || !r.hopur) return null;
-    const linur = [];
-    const fastir = (r.hopar || []).find(g => g.key === 'fast_service');
-    if (fastir && fastir.linur.length) linur.push('Fastir liðir (enginn afsláttur): ' + fastir.linur.map(l => l.nafn + ' ' + Math.round(l.verd) + ' kr').join(', '));
+    const linur = [], tala = p => String(Math.round(p * 100) / 100).replace('.', ',');
+    const krona = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    const flokkur = (key, heiti, vidbot) => {
+      const f = (r.flokkar || []).find(x => x.key === key); if (!f) return;
+      if (f.fast != null) linur.push(heiti + ' | fast verð | ' + krona(f.fast) + ' kr');
+      else if (f.pct > 0) linur.push(heiti + ': ' + tala(f.pct) + '% afsláttur' + (vidbot || ''));
+    };
+    // Akstur, vinna, uppsetning og skýrslugerð: án afsláttar á einni línu, með umsömdu verði sem eigin verðlína
+    const fastir = (r.hopar || []).filter(g => g.key === 'fast_service' || g.key === 'akstur_vinna' || g.key === 'vinna').reduce((a, g) => a.concat(g.linur), []);
+    const heitiLinu = l => String(l.nafn).replace(/[.\s]+$/, '').replace(/,/g, '');
+    const anAfsl = fastir.filter(l => !(l.pct > 0));
+    if (anAfsl.length) linur.push('Fastir liðir (enginn afsláttur): ' + anAfsl.map(l => heitiLinu(l) + ' ' + krona(l.verd) + ' kr').join(', '));
+    fastir.filter(l => l.pct > 0).forEach(l => linur.push(heitiLinu(l) + ' | umsamið verð | ' + krona(l.verd) + ' kr'));
     if (hok.slokkvitaeki) {
-      const y = flokkurPct(r, 'ext_service'), h2 = flokkurPct(r, 'ext_refill'), nt = flokkurPct(r, 'hardware_purchase');
-      if (y != null) linur.push('Yfirferð: ' + y + '% afsláttur');
-      if (h2 != null) linur.push('Hleðsla: ' + h2 + '% afsláttur');
-      if (nt != null) linur.push('Ný tæki: ' + nt + '% afsláttur af listaverði');
+      flokkur('ext_service', 'Yfirferð'); flokkur('ext_refill', 'Hleðsla'); flokkur('hardware_purchase', 'Ný tæki', ' af listaverði');
     }
-    if (hok.reyklugur && r.brunakerfi && r.brunakerfi.pct != null) linur.push('Brunakerfi / reyklúgur, skoðun: ' + r.brunakerfi.pct + '% afsláttur');
-    if (hok.reykskynjarar) { const rk = flokkurPct(r, 'detector_service'); if (rk != null) linur.push('Reykskynjari, yfirferð: ' + rk + '% afsláttur'); }
-    if (hok.stigleidsla && hok.udakerfi) { const l = timiUrAthugasemd(r.athugasemd, 'Stigleiðslur og sprinklerkerfi'); if (l) linur.push(l); }
-    else if (hok.stigleidsla) { const l = timiUrAthugasemd(r.athugasemd, 'Stigleiðslur'); if (l) linur.push(l); }
-    else if (hok.udakerfi) { const l = timiUrAthugasemd(r.athugasemd, 'Sprinklerkerfi'); if (l) linur.push(l); }
+    if (hok.brunavidvorun || hok.reyklugur) flokkur('brunakerfi', hok.brunavidvorun ? 'Brunaviðvörunarkerfi, skoðun' : 'Brunakerfi / reyklúgur, skoðun');
+    if (hok.reykskynjarar) flokkur('detector_service', 'Reykskynjari, yfirferð');
+    const ber = key => (r.flokkar || []).some(x => x.key === key && (x.fast != null || x.pct > 0));
+    const stig = hok.stigleidsla && !ber('stigleidsla'), uda = hok.udakerfi && !ber('sprinkler');
+    if (hok.stigleidsla) flokkur('stigleidsla', 'Stigleiðslur');
+    if (hok.udakerfi) flokkur('sprinkler', 'Sprinklerkerfi');
+    if (stig || uda) { const l = timiUrAthugasemd(r.athugasemd, stig && uda ? 'Stigleiðslur og sprinklerkerfi' : stig ? 'Stigleiðslur' : 'Sprinklerkerfi'); if (l) linur.push(l); }
     if (hok.brunaslongur) {
-      const pct = flokkurPct(r, 'hose_service'), lina = fyrstaLinaIFlokki(r, 'hose_service');
-      if (lina) linur.push('Brunaslöngur, yfirferð | ' + Math.round(lina.pct) + '% afsláttur | ' + Math.round(lina.verd) + ' kr');
-      else if (pct != null) linur.push('Brunaslöngur, yfirferð: ' + pct + '% afsláttur');
+      const f = (r.flokkar || []).find(x => x.key === 'hose_service'), lina = fyrstaLinaIFlokki(r, 'hose_service');
+      if (f && f.fast == null && f.pct > 0 && lina) linur.push('Brunaslöngur, yfirferð | ' + tala(lina.pct) + '% afsláttur | ' + krona(lina.verd) + ' kr');
+      else flokkur('hose_service', 'Brunaslöngur, yfirferð');
     }
     if (!linur.length) return null;
-    return 'Verð — skv. samþykktum kjörum ' + esc(felag) + ', af gildandi verðskrá Brunahólfs Slökkvitækis ehf.:\n' + linur.join('\n') +
-      '\nVerð án vsk nema annað sé tekið fram. Greiðslufrestur 22 dagar.\n(Heimild: sérverð rekstrarfélags, sótt sjálfkrafa ' + iDag() + '.)';
+    const frestur = window.RekfServerd.skilmalar(r.athugasemd).greidslufrestur;
+    return 'Verð — skv. samþykktum kjörum ' + felag + ', af gildandi verðskrá Brunahólfs Slökkvitækis ehf.:\n' + linur.join('\n') +
+      '\nVerð án vsk nema annað sé tekið fram.' + (frestur ? ' Greiðslufrestur ' + frestur + ' dagar.' : '') + '\n(Heimild: sérverð rekstrarfélags, sótt sjálfkrafa ' + iDag() + '.)';
   }
 
   // Skrifar samningaskrána. Skilar { rodId, athugasemd }.
@@ -504,7 +523,7 @@
   }
 
   function teikna(o) {
-    const h = vf(), K = KINDS[o.kind]; stilar();
+    const h = vf(), K = KINDS[o.kind]; stilar(); _rfCache = null; _rfCacheKt = null;
     const c = o.customer || {}, v = o.verktaki || {};
     // 2. gr. er óhökuð sjálfgefið. Eldra vistað form (án lykilsins) heldur henni aðeins ef það var sent, staðfest eða ber verð.
     const med2gr = o.an_2gr == null ? !!(o.sent_at || o.undirritadur || o.verd != null) : !o.an_2gr;
@@ -585,10 +604,10 @@
     // 21.12.2026 (Agnar): haka við verðberandi lið → sækja raunverð úr sérverði félagsins/rekstrarfélagsins (578) og
     // bæta því í Sérákvæði. Aðeins á AÐ-HAKA (ekki af-haka — ekkert er fjarlægt sjálfkrafa), og aðeins skrifað yfir
     // eldri texta sem lotan sjálf bjó til (ber "sérverð rekstrarfélags" merkið) eða sé reiturinn auður.
-    const VERD_HOK = { slokkvitaeki: 1, reyklugur: 1, reykskynjarar: 1, stigleidsla: 1, udakerfi: 1, brunaslongur: 1 };
+    const VERD_HOK = { slokkvitaeki: 1, brunavidvorun: 1, reyklugur: 1, reykskynjarar: 1, stigleidsla: 1, udakerfi: 1, brunaslongur: 1 };
     async function sraekjaVerd() {
-      const kt = gildi('_th-kt'); if (!kt) return;
-      const d = await serverdFelags(kt);
+      const kt = gildi('_th-kt'); if (!kt && !o.fid) return;
+      const d = await serverdFelags(kt, o.fid);
       if (!d) return; // enginn afsláttarhópur fannst — ekkert skrifað, handskrifaður texti ósnertur
       const hok = {}; HOK.forEach(x => { hok[x[0]] = g('_sm-h-' + x[0]).checked; });
       const nytt = byggjaSerakvaedi(hok, kt, d.felag, d.r);

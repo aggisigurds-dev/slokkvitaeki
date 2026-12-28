@@ -120,8 +120,8 @@
     try {
       const E = window.DiscountEngine;
       if (!ST.tier || !E || !E.classifyItem || !E.tierPct) return null;
-      const cat = E.classifyItem({ nafn: line.desc, flokkur: line.flokkur, type: line.type });
-      return E.tierPct(ST.tier, cat);
+      const it = { id: line.product_id, nafn: line.desc, flokkur: line.flokkur, type: line.type };
+      return E.tierPct(ST.tier, E.classifyItem(it), it);
     } catch (_) { return null; }
   }
 

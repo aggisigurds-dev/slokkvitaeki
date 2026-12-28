@@ -31,7 +31,7 @@ async function pricing(P,group,id,overrides,sites,knownTier){
   if(!tier)return null;
   if(!sites?.length||sites.some(s=>Number(s.discount_tier_id)!==Number(tier.id))) throw Error('Athuga þarf tengingu eigna');
   if(!overrides) throw Error('Vöruflokkar óstaðfestir');
-  const [cats]=await rows(P,'app_kv?key=eq.discount_cats&select=value&limit=1');
+  const [cats]=await rows(P,'app_settings?id=eq.1&select=value:settings->discount_cats&limit=1');
   if(!Array.isArray(cats?.value))throw Error('Afsláttarflokkar óstaðfestir');
   // The UMD file is also used by Rekstrarfélög. In a type:module project
   // it registers on globalThis, in a CommonJS bundle it exports the same API.

@@ -2088,7 +2088,8 @@
   // Staðfesting telur eignir sem FYLGJA (null eða báru gamla grunninn → fá nýja) og þær sem bera ANNAN handvalinn hóp
   // (standa óbreyttar og eru nefndar). Kveikjan fyrirtaeki_tier_erfa sér um nýjar eignir eftir á.
   var _rekfBusy=false;
-  async function applyRekfBase(rekf, nyTier, selEl){
+  // nyr = { nafn, lysing, stofna() → id }: hópurinn er stofnaður hér, EFTIR staðfestingu (Sérverð-flipinn 578, félag án hóps). Skilar true sé vistað.
+  async function applyRekfBase(rekf, nyTier, selEl, nyr){
     var sb=(window.DB&&DB.sb); if(!sb){ alert('Engin gagnabankatenging.'); return; }
     if(_rekfBusy) return;                 // endurkomuvörn — aldrei tvö vistunarköll samtímis (verð á reikning)
     _rekfBusy=true; if(selEl) selEl.disabled=true;
@@ -2111,7 +2112,8 @@
         return;
       }
       // Engin breyting (sami hópur og fyrir) → ekkert að gera, engin vistun.
-      if(String(nyTier||'')===String(gamli==null?'':gamli)){ if(selEl) selEl.value=gamli==null?'':String(gamli); return; }
+      if(nyr && gamli!=null){ alert('Félagið er þegar komið í afsláttarhóp. Endurhladdu síðuna og reyndu aftur.'); return; }
+      if(!nyr && String(nyTier||'')===String(gamli==null?'':gamli)){ if(selEl) selEl.value=gamli==null?'':String(gamli); return; }
       var fq=await sb.from('fyrirtaeki').select('id,nafn,kennitala,discount_tier_id').in('customer_base_id', baseIds).is('deleted_at', null); if(fq.error) throw fq.error;
       var rows=fq.data||[];
       var fylgja=rows.filter(function(r){ return r.discount_tier_id==null || (gamli!=null && String(r.discount_tier_id)===String(gamli)); });
@@ -2119,9 +2121,10 @@
       // kennitölur hópsins (fyrir vidskiptavinir — 296 fetchTierFor fellur á þær þegar engin fyrirtaeki-röð kt-sins ber hóp)
       var ktSet={}; (bq.data||[]).forEach(function(x){ if(x.kennitala) ktSet[x.kennitala]=1; }); rows.forEach(function(r){ if(r.kennitala) ktSet[r.kennitala]=1; });
       var ktList=Object.keys(ktSet);
-      var nyNafn=nyTier?((_allTiers.find(function(t){return String(t.id)===String(nyTier);})||{}).tier_name||('hópur '+nyTier)):'— enginn —';
-      var msg='Setja grunn-afslátt „'+rekf+'“ á: '+nyNafn+'\n\n'+fylgja.length+' eign'+(fylgja.length===1?'':'ir')+' fylgja (fá þennan hóp).'+(annad.length?'\n'+annad.length+' eign'+(annad.length===1?'':'ir')+' með annan, handvalinn hóp standa óbreyttar: '+annad.slice(0,6).map(function(r){return r.nafn;}).join(', ')+(annad.length>6?'…':''):'')+'\n\nAllar NÝJAR eignir félaganna erfa hópinn sjálfkrafa eftir þetta.';
+      var nyNafn=nyr?('nýr hópur „'+nyr.nafn+'“'):nyTier?((_allTiers.find(function(t){return String(t.id)===String(nyTier);})||{}).tier_name||('hópur '+nyTier)):'— enginn —';
+      var msg='Setja grunn-afslátt „'+rekf+'“ á: '+nyNafn+'\n\n'+(nyr?nyr.lysing+'\n\n':'')+fylgja.length+' eign'+(fylgja.length===1?'':'ir')+' fylgja (fá þennan hóp).'+(annad.length?'\n'+annad.length+' eign'+(annad.length===1?'':'ir')+' með annan, handvalinn hóp standa óbreyttar: '+annad.slice(0,6).map(function(r){return r.nafn;}).join(', ')+(annad.length>6?'…':''):'')+'\n\nAllar NÝJAR eignir félaganna erfa hópinn sjálfkrafa eftir þetta.';
       if(!window.confirm(msg)){ if(selEl) selEl.value=gamli==null?'':String(gamli); return; }
+      if(nyr) nyTier=await nyr.stofna();
       var val=nyTier?+nyTier:null;
       // SKRIFRÖÐ: eignir FYRST (fyrirtaeki + vidskiptavinir), grunnurinn SÍÐAST — svo misheppnist uppfærsla eignanna
       // standi gamli grunnurinn og fylgjendurnir reiknist aftur rétt (ekki strandaðir sem „handvalnir").
@@ -2129,13 +2132,16 @@
       if(ktList.length){ var vFilter=gamli!=null ? ('discount_tier_id.is.null,discount_tier_id.eq.'+gamli) : 'discount_tier_id.is.null';
         var vu=await sb.from('vidskiptavinir').update({discount_tier_id: val}).in('kennitala', ktList).or(vFilter); if(vu.error) throw vu.error; }
       var up=await sb.from('rekstrarfelag_afslattur').upsert({rekstrarfelag:rekf, discount_tier_id: val, updated_at:new Date().toISOString(), updated_by:'rekstrarfélög-prófíll'}, {onConflict:'rekstrarfelag'}); if(up.error) throw up.error;
-      try{ if(window.Afslattarhopar && Afslattarhopar.forget) Afslattarhopar.forget(); }catch(e){}
+      // nýr hópur er ekki í hópalista Sölu fyrr en hann er sóttur aftur — annars greiddi félagið fullt verð í allt að mínútu
+      try{ if(window.Afslattarhopar){ if(Afslattarhopar.reload) await Afslattarhopar.reload(); if(Afslattarhopar.forget) Afslattarhopar.forget(); } }catch(e){}
       try{ if(window.Toast&&Toast.show) Toast.show('✓ Grunn-afsláttur uppfærður · '+fylgja.length+' eignir fylgja'); }catch(e){}
       _rekfTierC=null; _rekfTierTs=0;
       try{ renderList(); }catch(e){}
+      return true;
     }catch(e){ console.warn('[rekstrarfelog] grunn-afsláttur vista', e); if(selEl) selEl.value=gamli==null?'':String(gamli); alert('Vista mistókst — ekkert var vistað að hluta: '+((e&&e.message)||e)); }
     finally{ _rekfBusy=false; if(selEl) selEl.disabled=false; }
   }
+  window.RekfAfslattur={ setja:function(rekf,nyr){ return applyRekfBase(rekf, null, null, nyr); }, gleyma:function(){ _rekfTierC=null; _rekfTierTs=0; } };
   if(!window.__rekfAfslBound){ window.__rekfAfslBound=1;
     document.addEventListener('change', function(e){ var s=e.target&&e.target.closest?e.target.closest('._rfh_tiersel'):null; if(!s||_rekfBusy) return; var rekf=s.getAttribute('data-rekf'); if(rekf) applyRekfBase(rekf, s.value||null, s); }, true);
     document.addEventListener('click', function(e){ var s=e.target&&e.target.closest?e.target.closest('._rfh_tiersel,._rfh_tierlbl'):null; if(s) e.stopPropagation(); }, true);
