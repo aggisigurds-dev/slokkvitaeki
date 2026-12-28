@@ -88,3 +88,6 @@ Tækifæri (449a): `a` skylt og vantar · `b` hjá öðrum, tilboð · `c` óvit
 - **16.12.2026** — Brunakerfisskýrsla (273) 16.12.2026: tvítakavörn í „Búa til reikning" (sama félag+brunakerfi+upphæð síðustu 36 klst. er tengdur, ekki gerður annar), viðvörunargluggi áður en skýrslu er lokið (óútfylltur listi, verðlausar línur, gömul dagsetning, kennitala), og borði þegar opnun draga breytti verðlínum (samræming var þögul). Vista óklárað í 274 flýtir aðeins vistun verðlína og samstillir reikningsdrög. (js/patches/273-brunakerfi-skyrsla.js)
 
 - **24.12.2026** — Samstillt við Charlize 24.12.2026 — 1 nýjar, 8 leiðréttar.
+- **28.12.2026** — Skynjarar á teikningu (593): ýtt er á punkt og hann hakaður. Hökin fylla „Í lagi“ í opnum skýrsludrögum sama árs (595); handslegin tala ræður alltaf og kláruð skýrsla breytist aldrei. Hnit í `listi.json` mega ekki hreyfast (þau eru lykill hakanna). Nýr staður → Arnold, `verkferli/pusla-haedir-og-brunakerfi.md`. [C#5288, C#5290]
+- **28.12.2026** — Teiknuð tala er hönnun, ekki talning: berðu hana við skýrsluna og spyrðu um muninn, leiðréttu aldrei skýrslu eftir teikningu.
+- **28.12.2026** — Hljóðstyrkur: viðmið 75 dB í svefnherbergi, 65 dB annars staðar (HMS 6.038). Formið leyfir „í lagi“ við lægri tölu: berðu það undir Agnar áður en skýrsla fer út. Rafhlöðurýmd 100 % og 12 klst. eru forfyllt gildi, ekki mæling. [C#5289]

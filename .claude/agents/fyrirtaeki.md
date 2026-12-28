@@ -157,3 +157,4 @@ SKRÁÐ:      <N kunni-færslur / „ekkert nýtt“>
 - **28.12.2026** — Samstillt við Charlize 28.12.2026 (reglur frá 24.–28.12.) — 1 nýjar, 0 leiðréttar.
 
 - **28.12.2026** — Félag með marga staði: séu engin kjör skráð (`afslattur_pct` 0 og enginn hópur) en systurstaður fékk afslátt í línu, er samkomulagið aðeins til á þeim reikningi. Skráðu það í kúnnaminnið og leggðu til við Agnar að kjörin fari á félagið [C#5140].
+- **28.12.2026** — Óvissa um heimilisfang eða flutning fer í ferðanótuna (`plan_note`, bætt aftan við það sem stendur) OG í kúnnaminnið: nótan nær til bílstjórans, minnið til næstu lotu. Aðeins nótan dugar ekki.
