@@ -17,15 +17,15 @@ function fall(nafn) {
 }
 const lina = (re) => (re.exec(P500) || [''])[0] + '\n';
 
-function heimur({ thjonustur, tolva = true, fyrir = 100 } = {}) {
+function heimur({ thjonustur, tolva = true, fyrir = 100, ifluga = 0 } = {}) {
   const kodi = [
     lina(/^ {2}var MAN = .*$/m), lina(/^ {2}var MAN_STUTT = .*$/m),
-    ['esc', 'tugir', 'tv', 'dmy', 'dd', 'fx', 'kr', 'manStada', 'manPilla', 'manBordi', 'bkStada', 'bkMerki', 'udStada', 'udMerki', 'stMerki', 'saekiMerki', 'saekiKassi', 'vaentanlegt', 'kpi'].map(fall).join(''),
-    'var BID_MS = 8000, _bidFra = Date.now() - ' + fyrir + ';',
+    ['esc', 'tugir', 'tv', 'dmy', 'dd', 'fx', 'kr', 'manStada', 'manPilla', 'manBordi', 'bkStada', 'bkMerki', 'udStada', 'udMerki', 'stMerki', 'saekiMerki', 'saekiKassi', 'bidurEnn', 'vaentanlegt', 'kpi'].map(fall).join(''),
+    'var BID_MS = 8000, BID_MEST = 25000, _iFlugi = 0, _bidFra = Date.now() - ' + fyrir + ', RestSamnyting = window.RestSamnyting;',
     'uti.kpi = kpi; uti.bkMerki = bkMerki; uti.udMerki = udMerki; uti.vaent = typeof vaentanlegt === "function" ? function (d) { return vaentanlegt(d, 1, Date.now()); } : function () { return {}; };'
   ].join('\n');
   const uti = {};
-  const window = { _currentCompanyId: 1, CanonStadur: { rowOf: () => ({ reikningur_ar: new Date().getFullYear() }), thjonusturOf: () => thjonustur || [] } };
+  const window = { RestSamnyting: { tolur: () => ({ ifluga }) }, _currentCompanyId: 1, CanonStadur: { rowOf: () => ({ reikningur_ar: new Date().getFullYear() }), thjonusturOf: () => thjonustur || [] } };
   const document = { documentElement: { getAttribute: (a) => (a === 'data-thm-preset' && tolva ? 'brunastal' : null), classList: { contains: () => false } }, body: { classList: { contains: () => false } } };
   vm.runInNewContext(kodi, { window, document, uti, Date, Math, Object, Array, String, JSON, console });
   return { ...uti, window };
@@ -86,4 +86,11 @@ test('462: athugasemdirnar (583) teiknast í sama tifi og hausinn, og síðari k
 
 test('„Upplýsingar um úttekt“ (129) sést aldrei utan við sinn stað í tækjaflipanum', () => {
   assert.match(P500, /G \+ ' > #_ctc-notes,' \+ G \+ ' > #_ctc-section\{display:none!important\}'/);
+});
+
+test('staðgenglar standa lengur en 8 s meðan köll eru í flugi, en aldrei lengur en 25 s', () => {
+  const bidur = (fyrir, ifluga) => { const h = heimur({ thjonustur: ['brunavidvorunarkerfi'], fyrir, ifluga }); return h.vaent(tomt()).bk; };
+  assert.strictEqual(bidur(9000, 2), true, 'svar á leiðinni → plássið stendur');
+  assert.strictEqual(bidur(9000, 0), false, 'ekkert á leiðinni → hverfur eins og áður');
+  assert.strictEqual(bidur(26000, 2), false, 'aldrei endalaust „Sæki…“');
 });
