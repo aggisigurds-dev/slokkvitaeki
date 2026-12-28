@@ -114,15 +114,8 @@ const VISAR = /(js\/patches\/[0-9A-Za-z_\-.]+\.js|netlify\/functions\/[0-9A-Za-z
 // CI klónar það í ../brunaholf (sjá .github/workflows/audit.yml) því
 // Actions hefur ekki möppuna við hliðina eins og vélarnar fjórar.
 // Ekki inn í tréð — þá telur audit-vafrastada Brunahólf með hér.
-function finnaSystur() {
-  const frambod = [
-    process.env.BRUNAHOLF_ROOT,
-    path.join(ROOT, '..', 'brunaholf'),
-    path.join(ROOT, '.sister', 'brunaholf'),
-  ].filter(Boolean);
-  return frambod.find((p) => fs.existsSync(path.join(p, 'docs'))) || frambod[1];
-}
-const SYSTIR = finnaSystur();
+// Úr git-hliðartré er leitað við hlið aðalrepósins (28.12.2026: tíu heilbrigðir vísar sagðir dauðir).
+const SYSTIR = require('./_systur.cjs').finnaSystur('brunaholf', ROOT);
 
 // Agent sem SEGIR að skrá sé horfin er að leiðrétta, ekki að villa um. `kort`
 // byrjar á „js/field.js er EKKI til" — það er staðreyndin sjálf og má ekki
