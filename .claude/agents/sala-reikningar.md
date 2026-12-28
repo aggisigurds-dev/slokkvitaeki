@@ -905,6 +905,9 @@ Lota 6 (álagspróf á Test fyrirtæki) hafði ekki keyrt söluflæðin þegar �
 > **ÓSANNAÐ:** `cancel` gegn alvöru Payday (aðeins SENT-leið, sú sem „Bakfæra" notar síðan 08.10), skýrslustigið á lifandi sölu, og kapphlaup tveggja véla á SÖMU
 > sölu (tvöfalt kredit er mögulegt ef báðar sleppa afturköllun — röðin les ferskt rétt fyrir kreditfærsluna en það er ekki læsing).
 > Verkbeiðnir: afritið klárast sem ný sala — línur með `krefst_verkbeidni` fá nýjar verkbeiðnir (gamlar standa); úttektarreikningar bera ekki merkið.
+> **Lota undirbýr leiðréttingu án vafra (28.12.2026):** settu EIN drög í `solur` (`status='drog'`, `krafa_note` sem byrjar á „Leiðrétting á R-…“) með sömu
+> línum og upphæðum, óbreyttu `customer_id` og nýju kt og `customer_base_id` (lesið af spjaldinu EFTIR kt-breytingu). Gáðu fyrst að engin slík drög séu til.
+> „Breyta sölu“ opnar þá þessi drög. Kredit er ekki sér drög: það verður til þegar Agnar staðfestir. Prófaðu með `BreytaReikningi._aaetlun` (engir blockers).
 
 Sannreyna:
 - ný röð `drog` og `krafa_note` „Leiðrétting á …“,

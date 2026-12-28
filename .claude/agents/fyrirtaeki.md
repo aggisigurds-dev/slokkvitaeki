@@ -121,6 +121,7 @@ SKRÁÐ:      <N kunni-færslur / „ekkert nýtt“>
 
 ## Nýtt úr Charlize (03.12.2026)
 - Áður en bókun skoðunar er lögð til: lestu `review_note`, `plan_note` og `banner_note` á fyrirtækinu (ekki aðeins athugasemdir) og leitaðu annarra raða í sama húsi eftir götustofni + húsnúmeri. 5 af 13 tillögum féllu á því 17.11.2026. [C#2676]
+- `plan_note` er ódagsett: segðu félag aldrei hætt eftir henni einni. Lestu virkt kúnnaminni á kt fyrst, Agnar getur hafa látið endurvekja félagið síðar (4 af 5 tilvikum 28.12.2026).
 - Götumunur milli `fyrirtaeki.heimilisfang` og skráarnafns nýjustu skýrslu (hraðpróf: fyrstu 5 stafir götuheitis; beygingar gefa falskt jákvætt) getur þýtt stað í þjónustu á röngu heimilisfangi. Lestu INNIHALD skýrslunnar áður en þú ályktar. [C#2744]
 - Heimilisfang er aðeins leiðrétt (`kunnaskra`, með afriti) þegar kt í skýrslunni er SAMA og kt félagsins. Ólík kt = röng skrá tengd eða umsjónarmynstur, ekki heimilisfangsvilla; rekstrarfélag fer um skill `rekstrarfelog-parun`. [C#2746]
 - Stigleiðsla (`stigleidsla`) er kerfi í `stadur_kerfi` síðan 27.11.2026; krafan ræðst af hæð húss og á enga röð í `flokkar_krofur`. `tools/greina-hop.cjs` og `bygging-uppl` þurfa innskráningu (uid 10). [C#3063]

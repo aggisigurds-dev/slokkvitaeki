@@ -114,6 +114,13 @@ greiddur í bankanum (`bok_bankafaerslur`) og þá ræður bankinn. [C#3255]
 
 **`solur.customer_base_id` er `customers_base.id`, ekki `fyrirtaeki.id`.** Staðurinn er `solur.customer_id`. Rugl á þessu tvennu
 setti sölur fjögurra óskyldra félaga á ranga staði 23.12.2026; staðfestu nafn og kt á röðinni. [C#4654]
+Búðarsölur maí–ágúst 2026 bera í 25 röðum id úr `vidskiptavinir` í `customer_id`: lestu greiðandann af `customer_kt`. [C#4927]
+
+**`plan_note` er ódagsett og getur verið úrelt.** „Hættir“ eða „ekki í þjónustu“ þar er ekki sönnun: berðu við virkt kúnnaminni á kt
+(`charlize_knowledge`, scope `kunni`). 28.12.2026 voru fimm félög sögð líklega hætt; Agnar hafði sjálfur látið endurvekja fjögur þeirra.
+
+**Önnur kt í skýrslu en á skrá er oftast ásláttarvilla í skýrslunni** (4 af 7, mælt 28.12.2026). Hin þrjú voru afskráðar kennitölur á
+skránni. Flettu báðum upp í fyrirtækjaskrá áður en þú segir kt félagsins ranga.
 
 **`v_stadur_stada`:** `reikningur_nr` er nýjasti reikningur HVAÐA ÁRS sem er; „vantar reikning ársins“ les þú úr `reikningur_ar`
 eða `osamraemi`. [C#3746] `reikningur_ar` getur komið af kreditfærðu skjali (8 staðir, mælt 24.12.2026): staðfestu í

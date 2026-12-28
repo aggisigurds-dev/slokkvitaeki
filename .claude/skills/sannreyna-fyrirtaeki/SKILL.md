@@ -66,6 +66,7 @@ repo-rót). Aðallotan vinnur prófin sjálf í röð — undiragentar aðeins �
   ekki `is_duplicate`), lesin um Drive á `drive_file_id`. **Innihaldið ræður, ekki skráarnafnið.** Skýrsla er aldrei
   opnuð í 168 í vafra (skrifar skoðunarmánuð).
 - Bera saman: kt, nafn og heimilisfang í fyrstu málsgrein skýrslunnar við röðina.
+- Önnur kt í skýrslu er oftast ásláttarvilla í skýrslunni (4 af 7, mælt 28.12.2026): flettu báðum upp í fyrirtækjaskrá áður en kt á skrá er vefengd.
 - Úrskurðir: PASSAR · ÖNNUR KT (hvaða) · ENGIN KT Í SKÝRSLU (algengt 2023) · SKÝRSLA ANNARS STAÐAR (sama kt, annað
   heimilisfang) · SKRÁ FINNST EKKI (Drive svarar „not found" — nefndu doc-id) · ENGIN SKÝRSLA · ÓMÆLT (Drive
   ótengt eða svarar ekki — aldrei túlkað sem „engin skýrsla").
@@ -127,6 +128,8 @@ repo-rót). Aðallotan vinnur prófin sjálf í röð — undiragentar aðeins �
 ### G. Enn starfandi
 - Félagið: `fyrirtaekjaskra_stada.stada` (tómt = engin athugasemd) / keldan.is: afskráð, gjaldþrota, í slitum, sameinað.
 - Staðurinn: vefur félagsins, póstur, ferðanóta. Rekstrarfélag: kt lifir þótt staður loki — spurt um STAÐINN.
+- `plan_note` („hættir“, „ekki í þjónustu“) er ódagsett og ein sér ekki úrskurður. Berðu hana við virkt kúnnaminni á kt; félagið getur hafa verið
+  endurvakið síðar að ósk Agnars.
 - Lífsmerki hjá okkur: síðasta skoðun, síðasti reikningur og hvort hann var greiddur, síðasti póstur. Meira en tvö ár
   án nokkurs er sagt berum orðum — það er spurning um þjónustustöðu, ekki sönnun um lokun.
 - Úrskurðir: STARFANDI · AFSKRÁÐ / GJALDÞROTA / Í SLITUM (dags., heimild) · STAÐUR LOKAÐUR / FLUTTUR · ÓMÆLT.
