@@ -3,7 +3,11 @@
 Flutt óbreytt úr agent-skrá Arnolds 24.12.2026. Hvernig glugginn og TurboPaint vinna saman: `teikning-og-turbopaint.md`.
 
 ## Útprentun búnaðargreiningar (10.12.2026)
-- „Prenta · 3 hæðir á blaði" (474 `prenta3`): vinnublað A4 þversum, yfirlit fremst, ALLAR hæðir Teikningar (blað greiningarinnar
+- „Prenta · ein hæð á blaði" (474 `prentaVinnublad(cid, r, 1)`, `data-a="prenta-1"`, 28.12.2026) er aðaltakkinn: A4 þversum, hver hæð
+  fyllir sitt blað, taflan við hliðina eða undir eftir hlutfalli teikningar. Skurður hæðarinnar (`skurdur`) ræður hvað prentast.
+- „Prenta · skýrsla með texta" (`data-a="prenta-haedir"`) prentar ALLAR hæðir, hverja á sínu blaði þversum.
+- Teikningasett: `&sida=N` í `image_url` velur síðuna. 456 hunsaði hana til 28.12.2026 og prentaði síðu 1 (Tjarnarvellir 3). Próf: `test/bgr-prent-haed.test.cjs`.
+- „Prenta · 3 hæðir á blaði" (474 `prentaVinnublad(cid, r, 3)`): vinnublað A4 þversum, yfirlit fremst, ALLAR hæðir Teikningar (blað greiningarinnar
   þar sem heitið passar, annars teikningin sjálf). Hakið „Útgangar (ÚT)" ræður teikningum, yfirliti og prentun (Vidmot
   `bunadargreining.sja_ut`). Agnar vill engan textalista yfir útganga í útprentun.
 
