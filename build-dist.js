@@ -18,6 +18,10 @@ const _malfraediSed = new Set();
 const ROOT = process.cwd();
 const OUT = join(ROOT, 'dist');
 
+// Both the portal and the staff audit use the same UMD pricing rules as the
+// sales UI. Place a CJS copy in the functions bundle on every Netlify build.
+copyFileSync(join(ROOT, 'js/discount-engine.js'), join(ROOT, 'netlify/functions/_gatt-engine.cjs'));
+
 // Directories never published.
 const SKIP_DIRS = new Set([
   'node_modules', '.git', '.github', '.netlify', '.vscode', '.idea',

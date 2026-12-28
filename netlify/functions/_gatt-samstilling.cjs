@@ -35,8 +35,14 @@ async function pricing(P,group,id,overrides,sites,knownTier){
   if(!Array.isArray(cats?.value))throw Error('Afsláttarflokkar óstaðfestir');
   // The UMD file is also used by Rekstrarfélög. In a type:module project
   // it registers on globalThis, in a CommonJS bundle it exports the same API.
-  const engine=await import('../../js/discount-engine.js');
-  const E=engine.default?.calculateLineItemPrice?engine.default:globalThis.DiscountEngine;
+  let E;
+  try{ E=require('./_gatt-engine.cjs'); }
+  catch(err){
+    if(err.code!=='MODULE_NOT_FOUND')throw err;
+    // Local tests may run before build-dist.js.
+    const engine=await import('../../js/discount-engine.js');
+    E=engine.default?.calculateLineItemPrice?engine.default:globalThis.DiscountEngine;
+  }
   return function(v,kind,cfg){
     E.setExtraCategories(cats.value);
     const r=E.calculateLineItemPrice({},v,v.verd_an_vsk,{tier,overrides});
@@ -73,20 +79,23 @@ async function audit(P,u){
     address:visible.find(s=>+s.id===+p.fyrirtaeki_id)?.heimilisfang||'#'+p.fyrirtaeki_id,
     service:p.kerfi,month:p.naesta_skodun?.slice(0,7)||null}));
   const missing=plans.filter(p=>!p.naesta_skodun&&!starting(p)).length;
-  let visits=null;
+  let visits=null,visitStep='';
   if(tier&&active.length&&!conflicts.length&&u.syn?.serkjor!==false){
     try{
+      visitStep='Gögn verðskrár';
       const [[app],products]=await Promise.all([
         rows(P,'app_settings?id=eq.1&select=settings->slokk_visit_defaults,settings->afslattarflokkar_vorur&limit=1'),
         rows(P,'vorur?or=(virkt.is.true,virkt.is.null)&flokkur=eq.'+encodeURIComponent('Vinna og akstur')+'&select=id,nafn,verd_an_vsk,flokkur,rodun&order=rodun.asc.nullslast,nafn.asc')
       ]);
+      visitStep='Afsláttarflokkar';
       const price=await pricing(P,group,u.base_id,app.afslattarflokkar_vorur||{},active,tier);
+      visitStep='Útreikningur';
       visits=require('./_gatt-serkjor.cjs').aksturSkyrsla(app.slokk_visit_defaults,products).map(({v,flokkur})=>({
         label:v.nafn,standard:v.verd_an_vsk,net:price(v,flokkur,u.stillingar?.serkjor)
       }));
     }catch(_){visits=null;}
   }
-  return {visits,attention,active:active.length,total:sites.length,hidden:sites.length-visible.length,plans:plans.length,
+  return {visits,visitStep:visits?'':visitStep,attention,active:active.length,total:sites.length,hidden:sites.length-visible.length,plans:plans.length,
     unplanned:active.filter(s=>!enrolled.has(+s.id)).length,missing,
     late:plans.filter(p=>p.naesta_skodun&&p.naesta_skodun.slice(0,7)<now).length,
     starting:plans.filter(starting).length,
