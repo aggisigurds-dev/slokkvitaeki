@@ -338,6 +338,10 @@
   function endurlesaVinnustodu(e) {
     const fid = opidFid();
     if (!fid || (e?.detail?.companyId != null && +e.detail.companyId !== fid)) return;
+    // 28.12.2026: 474 lætur vita þegar það les stöðuna í FYRSTA sinn; hafi þessi skrá lesið sömu töflur síðustu 15 sek. er ekkert nýtt að sækja
+    // (mælt: fjórar töflur sóttar tvisvar við hverja opnun fyrirtækis)
+    const v = vinnustada.get(fid);
+    if (e?.detail?.fyrst && v && Date.now() - v.kl < 15000) return;
     vinnustada.delete(fid);
     festa();
   }

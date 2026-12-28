@@ -1328,9 +1328,10 @@
     const kennt = vitad[String(cid)];
     const lykill = r && (r.id || (r.stada || '') + '|' + (r.teikningar || []).length + '|' + (r.tki || []).length);
     vitad[String(cid)] = !!r;
-    if (!Object.prototype.hasOwnProperty.call(merktVinna, cid) || merktVinna[cid] !== lykill || kennt !== !!r) {
+    const fyrst = !Object.prototype.hasOwnProperty.call(merktVinna, cid);   // fyrsti LESTUR, ekki vistun — 534 las þá sömu röð sjálfur rétt áður
+    if (fyrst || merktVinna[cid] !== lykill || kennt !== !!r) {
       merktVinna[cid] = lykill;
-      document.dispatchEvent(new CustomEvent('profill:verk-vistad', { detail: { companyId: cid } }));
+      document.dispatchEvent(new CustomEvent('profill:verk-vistad', { detail: { companyId: cid, fyrst: fyrst } }));
     }
     var b = document.getElementById(TAKKI);
     if (b && b._cid === String(cid)) stillaTakka(b);
