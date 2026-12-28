@@ -936,3 +936,7 @@ verk, með þessum mun:
 - **28.12.2026** — Tekjukortið í Yfirsýn (523, `virdiHtml`) býr í shadow DOM: `document.querySelector` finnur tengla þess ekki. [C#4873]
 - **28.12.2026** — Samstillt við Charlize 28.12.2026 (reglur frá 24.–28.12.) — 1 nýjar, 0 leiðréttar.
 - **28.12.2026** — „✓ Í vinnslu“ hjá bílstjóra merkir aðeins heimsóknina og býr ekki til skýrslu (6c23c39f, 219). [lotuúttekt 28.12.]
+
+- **28.12.2026** — Útrunnin innskráning í opnum flipa gefur 401 sem leit út eins og tóm gögn; frá 26.12.2026 kemur rauð rönd „Skrá inn aftur“. Tómur listi er ekki sönnun um engin gögn. [C#4905]
+
+- **28.12.2026** — Takkinn „Aðgerðalisti“ á Rekstrarfélög (175, saekjaAdgerdalista) býr til CSV úr sömu gögnum og „Allar byggingar“; rekstrarfelog-uttektir.xlsx er ekki birt (SKIP_FILES í build-dist.js) en er enn í opna repóinu. [C#4917]

@@ -138,6 +138,11 @@ löguð af því tímastimplar voru bornir saman við íslenskan klukkutíma.
 | Þögul bilun | `catch(_){}`, `catch(e){}` án `logProblem` |
 | Ópögineruð fyrirspurn | `.select(` án `.range(` á stórri töflu |
 | Skjal vistað á undan sölunni | `upload(` á undan `insert('solur')` |
+| Kreditfærður reikningur talinn ógreiddur | `.is('paid_at', null)` án `DB.anKreditfaerdra` (átti 7 systkini 28.12.2026) |
+| Seint svar lendir á röngu félagi | `await` á eftir vali félags eða kerfis án `if (nr !== _nr) return` (494, 548, 386) |
+| Talning og listi sía ólíkt | teljari sem endurtekur síu listans í stað þess að nota sama fall (153) |
+| Plástur les klasa sem annar plástur býr til | `querySelector('.b4…')` í 500: 403/404/405 keyra ekki í síma |
+| „Ekkert var vistað“ þótt vistað sé | vistun og endurlestur í sama `try` (578) |
 
 Fyrstu þrír flokkarnir hafa hver um sig kostað peninga á reikningi árið 2026.
 

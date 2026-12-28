@@ -108,7 +108,8 @@ slóðin er afhent; 1bls: fjarlægja Þverholts-línuna. Saga 2023–2026 skrá�
 
 - **Undirskrift samninganna níu** — bíður svars Center. Gáttarmálin #1802–#1812 standa opin um sama efni.
 - **R-001636 (Miðgarður) og R-001637 (Klöpp)** sendir 18.12.2026, ógreiddir, eindagi 09.01.2027.
-- **Póstur 23.12.2026 í Brunaholf@:** Þingholt biður um skoðunargögn; ekkert svar sést í SENT.
+- **⏰ Þingholt, frestur 05.01.2027 (mál #2015, endurmælt 28.12.2026):** hótelstjórinn bað 23.12. um skoðunargögn og að litið yrði á
+  blikkandi viðvörunarljós við loftlúgu. Ekkert svar sést í SENT og málið er án eiganda. Nótan „líklega afgreitt“ er ekki sönnun. [C#5316]
 - **F-slökkvitæki á Laugavegi:** mál #1824 (beðið 30.11, ítrekað 07.12).
 - **Brunakerfi 2026:** Plaza í drögum, Skjaldbreið ógert. **Slökkvitæki 2026:** Þingholt Apartments á ekkert par í `document_pairs`.
 - **#1247** gáttin. AI-tillögur sem bíða Agnars: #1852, #1865, #1885, #1906.
@@ -287,3 +288,4 @@ Síðast uppfært: 24.12.2026
 
 - **27.12.2026** — 27.12.2026: neyðarlýsing komin í þjónustu á Plaza (193) að ósk Agnars, skoðun á staðnum sama dag, frávik með myndum í flipanum Neyðarlýsing (591). Skýrslan á að fara til þeirra fyrst; hún birtist í gáttinni um leið og vistað er með skoðunardegi. Þingholt Apartments (200): um 20 ljós, óstaðfest, án skoðunardags.
 - **27.12.2026 (2)** — Plaza (193): 25 smáspennublöð með skynjurum komin í appið („🚨 Skynjarar á teikningu“) og sem PDF til Agnars. 8. hæð vantar blað; vistföng (t.d. 3/14) vantar á 2019-blöðin; teikning ≠ uppsett. Brunakerfisskýrsla 2026 var í drögum hjá manninum á staðnum sama dag — ekki opna þau til prófunar.
+- **28.12.2026** — Plaza: opin atriði (hljóðmæling, neyðarlýsing, teikningar) og nýjustu tölur eru í kúnnaminninu, C#5259–5263. Endurnýjaðu ekki PDF skýrslunnar án orða Agnars: það birtist hótelinu strax.

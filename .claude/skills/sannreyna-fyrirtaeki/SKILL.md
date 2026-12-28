@@ -130,6 +130,8 @@ repo-rót). Aðallotan vinnur prófin sjálf í röð — undiragentar aðeins �
 - Staðurinn: vefur félagsins, póstur, ferðanóta. Rekstrarfélag: kt lifir þótt staður loki — spurt um STAÐINN.
 - `plan_note` („hættir“, „ekki í þjónustu“) er ódagsett og ein sér ekki úrskurður. Berðu hana við virkt kúnnaminni á kt; félagið getur hafa verið
   endurvakið síðar að ósk Agnars.
+- Áður en lagt er til að staður fari úr eða í þjónustu: finndu hver setti hann þar og hvers vegna (`charlize_knowledge.source` nefnir oft lotuna; samtalið er í
+  `~/.claude/projects/<mappa>/<lota>.jsonl`). Sýndu Agnari bæði fyrri ákvörðun hans og nótuna sem stangast á við hana. [C#5284, C#5285]
 - Lífsmerki hjá okkur: síðasta skoðun, síðasti reikningur og hvort hann var greiddur, síðasti póstur. Meira en tvö ár
   án nokkurs er sagt berum orðum — það er spurning um þjónustustöðu, ekki sönnun um lokun.
 - Úrskurðir: STARFANDI · AFSKRÁÐ / GJALDÞROTA / Í SLITUM (dags., heimild) · STAÐUR LOKAÐUR / FLUTTUR · ÓMÆLT.

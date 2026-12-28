@@ -79,3 +79,11 @@ Board UI: `verkefnalisti.html`; table `verkefnalisti`; images in the public
 - **SLÖKKT sjálfgefið** — vaktin tekur ekkert nema skráin `luna-bridge/verkefna-vaktin.kveikt` sé til (EKKI búa hana til án samþykkis Agnars). Sameiningin sjálf (eftir takkann) er ekki háð þeirri skrá.
 - `flag` (0–3) er LITUR á verkinu, EKKI vaktarmerki — ekki nota hann til að stýra vaktinni; biðröðin ræðst af samþykkinu í `vakt` (leiðrétt 24.12.2026: hér stóð `assigned_agent='vakt'`).
 - Nánar: Charlize `topic='verkefnavaktin'` (#2474), `luna-bridge/CLAUDE.md`, agentaskrá (kafli „Bakgrunnsvaktir (luna-bridge)").
+
+## Spurningalisti til Agnars úr verkum (28.12.2026)
+- Endurmældu hverja spurningu rétt áður en hún er borin upp, og aftur áður en já er framkvæmt. 2 af 14 voru úreltar innan klukkustundar af
+  því aðrar lotur höfðu klárað þær, og svar við þriðju breyttist við endurmælingu. [C#5327]
+- Lestu ALLAR nótur í `claude_notes`, líka þær sem önnur lota bætti við á eftir þinni. Stangist tvær á (t.d. „fannst ekki“ á móti slóð)
+  opnar þú heimildina sjálfa.
+- Tillaga um að taka stað úr þjónustu: sýndu fyrst tæki, skýrslu og reikning ársins sem hanga á röðinni.
+- „Virðist órukkað“: leitaðu í LOKUÐUM málum að neitun Agnars áður en það fer á lista. [C#5324]
