@@ -110,6 +110,12 @@ export default async (req, context) => {
     // Ný birting tæmir skyndiminnið sjálfgefið (og hér er birt nánast daglega) — merkið heldur myndunum yfir birtingar.
     // Breytist ÚTTAK fallsins þarf að hreinsa merkið (Netlify purge, cache_tags: ["teikn-mynd"]).
     headers.set('Netlify-Cache-ID', 'teikn-mynd');
+    // 28.12.2026: Mosfellsbær skilar .TIF sem vafrinn sýnir ekki. Svarið festist í árs-skyndiminni, svo JPEG-eintak sem kom síðar á Supabase
+    // sást aldrei (Sölkugata 19, Völuteigur 7). Snið sem <img> ræður ekki við geymist því hvergi.
+    if (!/^image\/(jpeg|png|webp|gif)/i.test(headers.get('Content-Type'))) {
+      headers.set('Cache-Control', 'no-store');
+      headers.delete('Netlify-CDN-Cache-Control');
+    }
     headers.set('X-Teikn-Leid', eintak ? 'spegill' : 'beint');
     // staerd sem féll á fullu myndina er líka full mynd — geymd undir sama lykli
     // Aðeins FYRSTI kostur safnsins er geymdur (x-plan-val 0): svari hann villu skilar fetch-plan þeim næsta, oft minni mynd, og hún

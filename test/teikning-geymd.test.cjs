@@ -57,3 +57,10 @@ test('456: spjöldin nota geymdu myndina og teikna PDF-ið aðeins sé hún ekki
     assert.equal(await w.f('/m?url=a.pdf', 5200), 'pdf', 'prentun teiknar alltaf vigurblaðið');
   }
 });
+
+test('teikn-mynd: snið sem <img> sýnir ekki (TIF) fer aldrei í skyndiminni', () => {
+  const K = les('netlify/functions/teikn-mynd.js'), i = K.indexOf("headers.set('Netlify-CDN-Cache-Control', 'public, durable"), v = K.indexOf("headers.delete('Netlify-CDN-Cache-Control')");
+  assert.ok(i > 0 && v > i, 'undanþágan kemur á eftir árs-skyndiminninu');
+  const re = new Function('return ' + K.match(/if \(!(\/\^image.*?\/i)\.test/)[1])();
+  assert.ok(re.test('image/jpeg') && re.test('image/png') && !re.test('image/tiff') && !re.test('application/pdf'));
+});
