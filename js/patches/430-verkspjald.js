@@ -55,6 +55,7 @@
     return l.sort((a, b) => String(a.num).localeCompare(String(b.num), 'is', { numeric: true }));
   }
   const taekin = jobs => { const o = []; jobs.forEach(j => lifandi(j.units).forEach(u => o.push({ j, u }))); return o; };
+  const nVerk = jobs => jobs.filter(j => lifandi(j.units).length).length;   // 05.11.2026: verk án lifandi tækis telst ekki með í „N verk"
   const heitiTaekis = u => [u.type, u.size].filter(Boolean).join(' ') || u.service || 'Tæki';
   const kominn = u => u.status === 'done' || u.status === 'broken';
 
@@ -459,7 +460,7 @@ input,textarea{font-family:inherit}
     const kt = s && s.customer_kt && s.customer_kt !== '999999-9999' ? s.customer_kt : '';
     return '<div class="haus">' + hnod +
       '<div class="merkid' + (sk === 2 ? ' m2' : sk === 3 ? ' m3' : '') + '">' + (sk === 1 ? I.lykill : sk === 2 ? I.kassi : I.las) + '</div>' +
-      '<div class="grow"><div class="kicker">Verkspjald · ' + nm + (jobs.length > 1 ? ' · ' + jobs.length + ' verk' : '') + '</div>' +
+      '<div class="grow"><div class="kicker">Verkspjald · ' + nm + (nVerk(jobs) > 1 ? ' · ' + nVerk(jobs) + ' verk' : '') + '</div>' +
         '<div class="nafn">' + esc(job.customer || 'Viðskiptavinur') + '</div>' +
         '<div class="undir"><span>' + numHtml + '</span>' + (kt ? '<span class="d">·</span><span>kt. ' + esc(kt) + '</span>' : '') +
           (job.dropoff ? '<span class="d">·</span><span>móttekið ' + esc(dags(job.dropoff)) + '</span>' : '') + '</div></div>' +
@@ -505,7 +506,7 @@ input,textarea{font-family:inherit}
   function vidskHtml(job, jobs, s) {
     const kt = s ? (s.customer_kt || '') : '';
     return '<details class="hopur vsp-fold" data-fold="vidsk"><summary>Viðskiptavinur' + (job.phone ? '<span class="fj">' + esc(job.phone) + '</span>' : '') + '</summary>' +
-      (jobs.length > 1 ? '<div class="tomt" style="padding:0 12px 6px">Nafn og sími breytast á öllum ' + jobs.length + ' verkunum.</div>' : '') +
+      (nVerk(jobs) > 1 ? '<div class="tomt" style="padding:0 12px 6px">Nafn og sími breytast á öllum ' + nVerk(jobs) + ' verkunum.</div>' : '') +
       '<div class="lina inn">' +
         '<label><span class="lbl">Nafn</span><input class="reitur" data-k="nafn" value="' + esc(job.customer || '') + '" aria-label="Nafn"></label>' +
         '<label><span class="lbl">Kennitala</span><input class="reitur mono" value="' + esc(kt) + '" readonly title="Kennitalan er á sölunni — breytt í línunum (Afhending)" aria-label="Kennitala"></label>' +

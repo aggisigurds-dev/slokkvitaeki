@@ -956,7 +956,7 @@ async function skraXmlHofnun(event, sale, paydayVilla, nidurstada, auka) {
           [nr ? 'Payday nr. ' + nr : null, sale && sale.num, kr || null].filter(Boolean).join(' · '),
           'Payday hafnaði rafrænum reikningi (XML): ' + nidurstada,
           'Villa frá Payday: ' + villa,
-          'Tillaga: taki viðskiptavinurinn við rafrænum reikningum — sendu XML handvirkt úr Payday. Segi Payday að hann taki ekki við rafrænum dugar pósturinn; lokaðu þá málinu.',
+          'Tillaga: taki viðskiptavinurinn við rafrænum reikningum — sendu XML handvirkt úr Payday. Segi Payday að hann taki ekki við rafrænum: sjáðu hér fyrir ofan hvort pósturinn fór. Fór hann, lokaðu málinu. Fór hann ekki, þarf að skrá netfang og senda reikninginn aftur í pósti.',
           'Stofnað sjálfkrafa af payday-push ' + new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC.',
         ].join('\n')).slice(0, 3800)
           + '\n' + (paydayUrl ? 'Payday: ' + paydayUrl : 'Payday: enginn reikningur staðfestur — athugaðu reikningalistann í Payday.'),

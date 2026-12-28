@@ -406,12 +406,14 @@
       const jobs = (jr && jr.data) || [];
       if (!jobs.length) return;
       const ids = jobs.map(j => j.id);
-      const ur = await SB.from('verklidur').select('job_id,size').in('job_id', ids);
-      const units = (ur && ur.data) || [];
+      const ur = await SB.from('verklidur').select('job_id,size,status,eytt_at').in('job_id', ids);
+      // 05.11.2026 (R-001262): eydd tæki (status 'eytt') töldust með — „2 tæki“ þegar eitt var á verkstæðinu.
+      const units = ((ur && ur.data) || []).filter(u => u && u.status !== 'eytt' && !u.eytt_at);
       if (!_dlg || !_dlg.querySelector('#_se-verk')) return; // closed mid-fetch
+      if (!units.length) return; // öll tækin eydd → enginn „0 tæki komin“ borði
       const byJob = {};
       units.forEach(u => { (byJob[u.job_id] = byJob[u.job_id] || []).push(u); });
-      const parts = jobs.map(j => {
+      const parts = jobs.filter(j => (byJob[j.id] || []).length).map(j => {
         const us = byJob[j.id] || [];
         const size = (us.find(u => u.size) || {}).size || '';
         const vm = /-V(\d+)$/.exec(j.num || '');

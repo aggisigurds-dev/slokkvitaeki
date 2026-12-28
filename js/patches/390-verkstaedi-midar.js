@@ -132,6 +132,7 @@
     const pct = co.totalUnits ? Math.round(co.doneUnits / co.totalUnits * 100) : 0;
     const ready = pct === 100;
     const jobIds = jobs.map(j => j.id).join(',');
+    const nVerk = jobs.filter(j => h.live(j.units).length).length;   // 05.11.2026: verk án lifandi tækis (eina tækið eytt) telst ekki með
     const sales = new Set(jobs.map(j => h.baseNum(j.num)));
     const np = sales.size > 1 ? { n0: '', n1: sales.size + ' sölur' } : numParts(first.num);
     const keys = jobs.map(j => dayKey(j.dropoff || j.created_at)).filter(Boolean).sort();
@@ -156,7 +157,7 @@
             // við hliðina á nafninu (eins og 78 .bw-row gerir) → info-röðin 86→60px, kortið 255→216px (mælt 375px).
             '<div class="bw-cname-row">' +
               '<div class="bw-cname">' + esc(co.name || '—') + '</div>' +
-              (jobs.length > 1 ? '<span class="vkm-chip">' + jobs.length + ' verk</span>' : '') +
+              (nVerk > 1 ? '<span class="vkm-chip">' + nVerk + ' verk</span>' : '') +
               '<span class="vkm-tools">' +
                 '<button type="button" class="bw-edit-verk vkm-ic" title="Breyta verki (nafn / sími)" aria-label="Breyta verki" onclick="event.stopPropagation();Workshop.editVerk(\'' + jobIds + '\')">' + ICON.pencil + '</button>' +
                 '<button type="button" class="bw-edit-verk vkm-ic" title="Bæta við tæki" aria-label="Bæta við tæki" onclick="event.stopPropagation();Workshop.addUnit(' + (first.id || 0) + ')">' + ICON.plus + '</button>' +

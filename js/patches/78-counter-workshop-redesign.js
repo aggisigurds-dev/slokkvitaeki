@@ -560,7 +560,7 @@
         const list = byC[k];
         const t = list.reduce((s, jj) => s + live(jj.units).length, 0);
         if (t === 0) return;          // kúnni með öll tæki eydd → ekki á borðinu
-        _hdrVerk += list.length;
+        _hdrVerk += list.filter(jj => live(jj.units).length).length;   // 05.11.2026: verk þar sem eina tækið var eytt (R-001262-V1) telst ekki
         _hdrTaeki += t;
       });
     })();

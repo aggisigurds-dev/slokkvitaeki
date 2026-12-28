@@ -1480,7 +1480,7 @@
       const yr = _mNow - k < 0 ? _yNow - 1 : _yNow;
       monthOpts += '<option value="' + MONTHS_IS[ix] + '" label="' + MONTHS_IS[ix] + ' ' + yr + '"></option>';
     }
-    const STAFF = ['Hákon', 'Agnar', 'Binni', 'Andri', 'Elías'];
+    const STAFF = ['Hákon', 'Agnar', 'Binni']; // 28.12.2026: Andri og Elías eru hættir (Agnar)
     // 17.09.2026: þögnin hér er RÉTT — þetta eru aðeins TILLÖGUR í <datalist>.
     // Mistakist lesturinn stendur fasti listinn eftir og reiturinn er áfram
     // frjáls innsláttur; ekkert gildi tapast og engin staða verður ósönn.
