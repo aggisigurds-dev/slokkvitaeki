@@ -33,6 +33,7 @@
     taeki_afhent: { t: 'Tæki afhent',           e: '📦' },
     tilbod:       { t: 'Tilboð',                e: '📝' },
     i_vinnslu:    { t: 'Staða máls / Í vinnslu', e: '⏳' },
+    nytt_mal:     { t: 'Nýtt mál',              e: '📌' },
     bilstjori:    { t: 'Bílstjóra-appið',      e: '🚚' },
     sent_ut:      { t: 'Sent úr kerfi',         e: '✉️' },
     svar:         { t: 'Svar til kúnna',        e: '💬' },
@@ -87,6 +88,8 @@
     if (undan !== 'flokkur' && sia.flokkur.length && sia.flokkur.indexOf(r.flokkur) < 0) return false;
     if (undan !== 'notandi' && sia.notandi.length && sia.notandi.indexOf(nafnLykill(r)) < 0) return false;
     if (undan !== 'tafla' && sia.tafla.length && sia.tafla.indexOf(r.tafla || '—') < 0) return false;
+    // Prófanir lotu sjást aðeins þegar „Prófun“ er valin (teljarinn telur þær samt, svo hnappurinn sjáist).
+    if (undan !== 'notandi' && r.notandi_nafn === 'Prófun' && sia.notandi.indexOf('Prófun') < 0) return false;
     if (sia.villa && !r.villa) return false;
     if (sia.felaLotu && r.er_lota) return false;
     if (sia.felaKerfi && (r.notandi_nafn === 'Kerfi' || r.notandi_nafn === 'Óauðkennt')) return false;
@@ -587,7 +590,7 @@
     rot.addEventListener('hashchange', function () { if ((location.hash || '').replace(/^#/, '') === NAV_KEY) opna(); });
   }
 
-  rot.Dagbok = { version: '581d', opna: opna, S: S, passar: passar, bil: bil, flokkar: FLOKKAR, sjalfgefid: sjalfgefid, saekja: saekja, saekjaOkl: saekjaOkl };
+  rot.Dagbok = { version: '581e', opna: opna, S: S, passar: passar, bil: bil, flokkar: FLOKKAR, sjalfgefid: sjalfgefid, saekja: saekja, saekjaOkl: saekjaOkl };
   if (typeof document === 'undefined') return;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })(typeof window !== 'undefined' ? window : globalThis);

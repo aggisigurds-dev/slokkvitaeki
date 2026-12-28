@@ -65,7 +65,7 @@
   function bordNotanda(u) {
     const fornafn = String((u && u.nafn) || '').trim().split(/\s+/)[0];
     // „Lota (Claude)" heldur því sem loturnar hafa alltaf séð.
-    if (!fornafn || fornafn === 'Lota') return '';
+    if (!fornafn || fornafn === 'Lota' || fornafn === 'Claude') return '';
     const nafn = (GAELUNOFN[fornafn] || fornafn).toLowerCase();
     const l = list();
     // Starfsmaður sem á ekkert eigið borð fær sameiginlegu sýnina, ekki borð annars manns.
@@ -75,7 +75,7 @@
   // Tómt fyrir lotur og óþekkta innskráningu; giskar aldrei á annan mann.
   function innskradur() {
     const f = String((_notandi && _notandi.nafn) || '').trim().split(/\s+/)[0];
-    return !f || f === 'Lota' ? '' : (GAELUNOFN[f] || f);
+    return !f || f === 'Lota' || f === 'Claude' ? '' : (GAELUNOFN[f] || f);
   }
   let _notandaSott = false, _notandaTilraunir = 0;
   function saekjaNotanda() {

@@ -22,7 +22,7 @@ const L = require('./_leidinni.cjs');   // EIN regla um „Á leiðinni inn“, 
 const BH = (process.env.BRUNAHOLF_URL || 'https://brunaholf.netlify.app').replace(/\/$/, '');
 const DAGUR = 86400000;
 // 26.11.2026 (Agnar: „Geturðu látið þetta yfirlit líka vera á borðinu hjá Bjarndísi“): Bjarndís (id 6, Admin) bætist við.
-const LEYFT = ['Agnar', 'Annþór', 'Bjarndís', 'Lota'];   // fornöfn í notendaskránni (hub_adgangar): Agnar Sigurðsson, Annþór Kristján Karlsson, Lota (Claude)
+const LEYFT = ['Agnar', 'Annþór', 'Bjarndís', 'Lota', 'Claude'];   // fornöfn í notendaskránni (hub_adgangar): Agnar Sigurðsson, Annþór Kristján Karlsson, Lota (Claude)
 // Föll Brunahólfs sem verða lokuð óinnskráðum (lota 13): þjónninn sendir tóka eins og tekjur-beint gerir.
 async function bhHausar() {
   const headers = { accept: 'application/json' };

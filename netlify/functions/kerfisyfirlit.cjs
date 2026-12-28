@@ -18,7 +18,7 @@ const P = require('./_portal.cjs');
 const H = require('./_starfshlid.cjs');
 
 const BH = (process.env.BRUNAHOLF_URL || 'https://brunaholf.netlify.app').replace(/\/$/, '');
-const LEYFT = ['Agnar', 'Annþór', 'Bjarndís', 'Lota'];
+const LEYFT = ['Agnar', 'Annþór', 'Bjarndís', 'Lota', 'Claude'];
 const EINKA = /aggisigurds@gmail\.com/i;
 const TIMI = 6500;                       // hámark á hvert ytra kall — eitt hægt kall má ekki fella allt svarið
 // (Netlify drepur fallið eftir 10 s: mælt 8,9 s heildartími og 500 með 8000, svo ræsing og innskráning þurfa sitt rými.)

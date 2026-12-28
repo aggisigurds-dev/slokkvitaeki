@@ -51,3 +51,11 @@ test('dagsetningarbil: í dag, 7 dagar, frá–til (snýst við ef öfugt)', () 
   assert.strictEqual(Math.round((Date.parse(b7[1]) - Date.parse(b7[0])) / 86400000), 6);
   assert.deepStrictEqual(D.bil(s({ dagar: 'sia', fra: '2026-12-10', til: '2026-12-01' })), ['2026-12-01', '2026-12-10']);
 });
+
+test('prófanir lotu eru faldar nema „Prófun“ sé valin', () => {
+  const D = globalThis.Dagbok;
+  const r = { flokkur: 'reikningur', notandi_nafn: 'Prófun', tafla: 'solur', lysing: 'x' };
+  assert.equal(D.passar(r, D.sjalfgefid(), ''), false);
+  assert.equal(D.passar(r, D.sjalfgefid(), 'notandi'), true);
+  assert.equal(D.passar(r, Object.assign(D.sjalfgefid(), { notandi: ['Prófun'] }), ''), true);
+});

@@ -64,7 +64,7 @@ test('útskráning gleymir aðeins eigin borði þess sem skráir sig út', asyn
 });
 
 test('„hver gerði þetta“: eigið nafn þess innskráða, aldrei nafn annars; lota og óinnskráð vél skila tómu', async () => {
-  for (const [nafn, vaent] of [['Bjarndís Jónsdóttir', 'Bjarndís'], ['Annþór Próf', 'Anni'], ['Lena Próf', 'Lena'], ['Lota (Claude)', ''], [undefined, '']]) {
+  for (const [nafn, vaent] of [['Bjarndís Jónsdóttir', 'Bjarndís'], ['Annþór Próf', 'Anni'], ['Lena Próf', 'Lena'], ['Lota (Claude)', ''], ['Claude', ''], [undefined, '']]) {
     assert.strictEqual((await vel({ innskradur: nafn })).B.innskradur(), vaent, String(nafn));
   }
   // Borðvalið á vélinni breytir því ekki hver er innskráður.
