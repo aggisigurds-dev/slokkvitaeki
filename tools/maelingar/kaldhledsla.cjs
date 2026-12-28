@@ -2,13 +2,19 @@
 // KALDHLEÐSLA þriggja leiða (forsíða · fyrirtækjaprófíll · Ársskoðun): tími þar til hægt er að vinna, beiðnir og KB.
 // AÐEINS LESTUR: hver gagnabeiðni sem er ekki GET/HEAD/OPTIONS er svöruð hér og fer aldrei út; sendBeacon og
 // keepalive-fetch óvirk (MAELINGAR §17). Hver keyrsla: nýtt samhengi = tómt skyndiminni.
-// Keyrsla: HUB_USER=<kaka> [MODE=desktop|phone] [STADA=vanur|nytt] [CPU=2] [RUNS=3] [ROUTES=…] [OUT=/slóð]
+// Keyrsla: HUB_USER=<kaka> [MODE=desktop|phone] [STADA=vanur|nytt] [CPU=2] [RUNS=3] [ROUTES=…] [OUT=/slóð] [DIST=<byggð dist/ — óbirt breyting>]
+//          Samanburður óbirts og birts: byggja dist/ í báðum trjám (node build-dist.js), keyra til skiptis með DIST=<hvort> — sömu gögn, sama net.
 //          NODE_PATH=../luna-bridge/node_modules node tools/maelingar/kaldhledsla.cjs
 //
 // Viðmið 16.12.2026 (miðgildi 3 keyrslna, vanur vafri, build f408b21) — „nothæf" = hulan lyft og efni leiðarinnar komið:
 //   tölva:            forsíða 4,7 s · prófíll 4,3 s · ársskoðun 6,0 s
 //   sími (CPU 2×, 10 Mb/s, 60 ms): forsíða 9,9 s · prófíll 10,2 s · ársskoðun 10,6 s   (CPU 4×, ein keyrsla: 17–21 s)
 //   JS: 12 beiðnir, 3,0 MB á neti, 11,1 MB óþjappað — sama á öllum leiðum (allt hleðst alltaf).
+// Viðmið 17.12.2026 (verk cc44fd5a, lifandi build c39ba97, vanur vafri, skrif stöðvuð; vorur?select=* komið úr 2,9 MB í 104 KB):
+//   tölva: forsíða 4,3–6,5 s (REST-köll fram að nothæfu 65–70, 1,5 MB gögn) · prófíll 2,8 s · ársskoðun 5,3 s (113–116 köll, 2,1 MB)
+//   sími (CPU 2×): forsíða 13,9–14,4 s — örgjörvabundið (löng verk 7,9 s, skriftutími 4,5 s), ekki netbundið.
+//   Eftir b55-hradi (sama aðferð, DIST): ársskoðun 4,3–4,7 s (96–104 köll); forsíða óbreytt innan skekkju (4,3–5,4 s), 55–56 köll.
+//   Utan appsins var aðeins vefur-bh/ þungur — 15,4 MB á hverja heimsókn úr síma (14,4 MB myndskeið); hinir ≤ 2,9 s LCP.
 //   Þyngstu gögnin: vorur?select=* (2,9 MB, base64-myndir; forsíða og prófíll), app_settings (0,6 MB, tvisvar á prófíl).
 const fs = require('fs');
 const { chromium } = require('playwright');
@@ -55,6 +61,18 @@ async function einKeyrsla(browser, heiti, leid) {
     if (m !== 'GET' && m !== 'HEAD' && m !== 'OPTIONS') { skrif.push(m + ' ' + r.url().split('?')[0].replace(/^https:\/\/[^/]+/, '')); return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '[]' }); }
     return route.continue();
   });
+  if (process.env.DIST) {   // óbirt breyting á móti birtri: byggð dist/ (node build-dist.js) borin fram í stað lifandi skráa; gögnin eru áfram lifandi
+    const path = require('path');
+    const T = { '.js': 'application/javascript', '.css': 'text/css', '.json': 'application/json', '.html': 'text/html', '.png': 'image/png', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.woff2': 'font/woff2' };
+    const hostur = new URL(BASE).host;
+    await ctx.route((u) => u.host === hostur, async (route) => {
+      const r = route.request(), u = new URL(r.url());
+      if (r.method() !== 'GET' || /^\/(api|\.netlify)\//.test(u.pathname)) return route.fallback();
+      const f = path.join(process.env.DIST, u.pathname === '/' ? '/index.html' : decodeURIComponent(u.pathname));
+      if (fs.existsSync(f) && fs.statSync(f).isFile()) return route.fulfill({ status: 200, contentType: (T[path.extname(f)] || 'application/octet-stream') + (/\.(js|css|html|json)$/.test(f) ? '; charset=utf-8' : ''), body: fs.readFileSync(f), headers: { 'cache-control': 'no-store' } });
+      return route.fallback();
+    });
+  }
   const page = await ctx.newPage();
   const cdp = await ctx.newCDPSession(page);
   await cdp.send('Performance.enable');

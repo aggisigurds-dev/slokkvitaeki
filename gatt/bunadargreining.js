@@ -12,7 +12,7 @@
   'use strict';
   var G = function () { return window.Gatt; };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); };
-  var FL = [['sl', 'Slökkvitæki', '#e11d2e'], ['bs', 'Brunaslöngur', '#2563eb'], ['ut', 'Útgangar (ÚT)', '#15803d'], ['r', 'Reykskynjarar', '#9333ea'], ['bk', 'Brunakerfi', '#6d28d9'], ['hiti', 'Hitaskynjarar', '#ea580c']];
+  var FL = [['sl', 'Slökkvitæki', '#e11d2e'], ['bs', 'Brunaslöngur', '#2563eb'], ['ut', 'Útgangar (ÚT)', '#15803d'], ['r', 'Reykskynjarar', '#9333ea'], ['bk', 'Brunakerfi', '#6d28d9'], ['hiti', 'Hitaskynjarar', '#ea580c'], ['an', 'Annar búnaður', '#475569']];
   var AF = {};   // eign (b.id) → { flokkur: true } — flokkar sem kúnninn slökkti á; aðeins meðan drawer-inn er opinn
   var MAXSYN = 3;   // ein röð af þremur; „Sjá fleiri hæðir“ ef þær eru fleiri (Agnar 22.10.2026)
   // á símanum eru dálkarnir tveir (CSS ≤720 px) — ein röð þar eru tvær hæðir, svo engin stök mynd sitji ein í annarri röð
@@ -25,7 +25,7 @@
     (r.haedir || []).forEach(function (h) { FL.forEach(function (f) { t[f[0]] += (h.tel && h.tel[f[0]]) || 0; }); });
     return t;
   }
-  var STUTT = { sl: ['slökkvitæki', 'slökkvitæki'], bs: ['slanga', 'slöngur'], ut: ['ÚT', 'ÚT'], r: ['reykskynjari', 'reykskynjarar'], bk: ['brunakerfi', 'brunakerfi'], hiti: ['hitaskynjari', 'hitaskynjarar'] };
+  var STUTT = { sl: ['slökkvitæki', 'slökkvitæki'], bs: ['slanga', 'slöngur'], ut: ['ÚT', 'ÚT'], r: ['reykskynjari', 'reykskynjarar'], bk: ['brunakerfi', 'brunakerfi'], hiti: ['hitaskynjari', 'hitaskynjarar'], an: ['annar búnaður', 'annar búnaður'] };
   // „1 slanga · 2 ÚT" — fjöldi hvers flokks á einni hæð (undir fastri mynd hæðarinnar)
   function telTexti(h) {
     var o = FL.filter(function (f) { return h.tel && h.tel[f[0]] > 0; }).map(function (f) { var n = h.tel[f[0]], st = STUTT[f[0]] || [f[1], f[1]]; return n + ' ' + (n === 1 ? st[0] : st[1]); });

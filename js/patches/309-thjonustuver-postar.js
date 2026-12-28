@@ -243,7 +243,7 @@
   // ── 21.09.2026 (úttekt): „svarað"-merkið býr í samskipti_stada (PK fyrirtaeki_id — sama tafla og 286/287) ──
   // Merkið gildir fyrir ALLAR byggingar félagsins (sama regla og 286 markHandled / 287 tMark).
   // localStorage (HKEY) er áfram skyndiminni + varaleið svo ekkert glatist ef netkallið bregst.
-  const hver = () => { try { return localStorage.getItem('ky_me') || localStorage.getItem('bs_employee') || me(); } catch (_) { return me(); } };
+  const hver = () => { try { return localStorage.getItem('ky_me') || localStorage.getItem('bs_employee') || (window.BordStarfsmadur && BordStarfsmadur.innskradur ? BordStarfsmadur.innskradur() : '') || me(); } catch (_) { return me(); } };
   const tms = (x) => { const t = Date.parse(x || ''); return isNaN(t) ? 0 : t; };
   async function saveHandledServer(sb, pairs) {   // pairs: [[base_id, iso]]
     const nu = nowIso(), who = hver(), rows = [];

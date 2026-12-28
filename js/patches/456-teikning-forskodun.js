@@ -146,9 +146,14 @@
   // díla í EINU skrefi og hárfínar línur (1–2 díla á frummynd) detta út — blaðið varð fölt og loðið. Hér er hver reitur
   // minnkaður í dekksta díl og meðaltal (línur halda sér), og birtustigið teygt svo pappírinn verði hvítur og línurnar svartar.
   // Skilar false ef ekki þarf að minnka (mynd ≤ 1,3 × markstærð) eða striginn leyfir ekki lestur — þá teiknar kallinn eins og áður.
+  // 28.12.2026 (afköst): sama hæð er teiknuð 2–3 sinnum við hverja opnun með sama skurði (0,1–0,3 s hvert sinn) — fjórar síðustu geymdar per mynd.
+  var minnkad = new WeakMap();
   function skarpMinnka(x, img, sx, sy, sw, sh, tw, th) {
     if (!(sw > tw * 1.3 || sh > th * 1.3) || sw * sh > 40e6) return false;
     try {
+      var lyk = [sx, sy, sw, sh, tw, th].join('|'), geymt = minnkad.get(img);
+      if (!geymt) minnkad.set(img, geymt = []);
+      for (var g0 = 0; g0 < geymt.length; g0++) if (geymt[g0].l === lyk) { x.putImageData(geymt[g0].d, 0, 0); return true; }
       var iw = Math.round(sw), ih = Math.round(sh);
       var t = document.createElement('canvas'); t.width = iw; t.height = ih;
       var tx = t.getContext('2d', { willReadFrequently: true });
@@ -156,10 +161,11 @@
       tx.drawImage(img, sx, sy, sw, sh, 0, 0, iw, ih);
       var d = tx.getImageData(0, 0, iw, ih).data;
       var mn = new Uint8Array(tw * th).fill(255), sm = new Float32Array(tw * th), n = new Uint16Array(tw * th);
+      var dalk = new Int32Array(iw); for (var q = 0; q < iw; q++) dalk[q] = Math.min(tw - 1, Math.floor(q * tw / iw));
       for (var y = 0; y < ih; y++) {
         var oy = Math.min(th - 1, Math.floor(y * th / ih)), ro = y * iw * 4;
         for (var xx = 0; xx < iw; xx++) {
-          var ox = Math.min(tw - 1, Math.floor(xx * tw / iw)), i = ro + xx * 4, g = (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8, o = oy * tw + ox;
+          var ox = dalk[xx], i = ro + xx * 4, g = (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8, o = oy * tw + ox;
           if (g < mn[o]) mn[o] = g;
           sm[o] += g; n[o]++;
         }
@@ -171,6 +177,7 @@
         od[p * 4] = od[p * 4 + 1] = od[p * 4 + 2] = v; od[p * 4 + 3] = 255;
       }
       x.putImageData(out, 0, 0);
+      geymt.push({ l: lyk, d: out }); if (geymt.length > 4) geymt.shift();
       return true;
     } catch (_) { return false; }
   }
@@ -202,6 +209,12 @@
         try { var T = window.TeiknTakn, tk = window.ProfTeiknSaman && ProfTeiknSaman.taeki && ProfTeiknSaman.taeki(); if (T && T.teiknaMerki) { T.teiknaMerki(x, m, px, py, r * 3.6, tk ? Object.keys(tk).map(function (i) { return { id: +i, type: tk[i] }; }) : []); teiknad = true; if (T.erNytt && T.erNytt(m) && T.nyttMidi && c.width > 700) T.nyttMidi(x, m, px, py, r * 5.2); } } catch (_) {}
         if (!teiknad) { x.beginPath(); x.arc(px, py, r, 0, 2 * Math.PI);
         x.fillStyle = litur; x.fill(); x.lineWidth = Math.max(1, r * 0.35); x.strokeStyle = '#fff'; x.stroke(); }
+        // blár hringur um tækið (474, „Hringir um tæki") — hvít rönd undir svo hann sjáist líka yfir þéttum strikum
+        if (m.hringur) {
+          x.beginPath(); x.arc(px, py, r * 2.7, 0, 2 * Math.PI);
+          x.lineWidth = Math.max(3, r * 1.1); x.strokeStyle = 'rgba(255,255,255,.9)'; x.stroke();
+          x.lineWidth = Math.max(1.8, r * 0.6); x.strokeStyle = '#1257d6'; x.stroke();
+        }
         // auðkennið (S1, BS1 …) við punktinn — sama og í listanum við hliðina
         if (m.audkenni) {
           x.font = '700 ' + Math.round(r * 2.4) + 'px system-ui,sans-serif'; x.textBaseline = 'middle';

@@ -116,7 +116,11 @@ test('kenna: reglan fer orðrétt á þjóninn með flokki og dæmipósti', asyn
 test('fremst í appinu og sér flipi í Stjórnstöð', () => {
   assert.match(S261, /\{ k: 'anastasia',/);
   assert.match(S261, /stjornandaFremst: 'anastasia', stjornandaLika: \['tilbuin-verk'\]/);
-  assert.match(S261, /STJORNANDA_SIDUR = \{ 'tilbuin-verk': 1, anastasia: 1 \}/);
+  // Listinn má lengjast (dagbok bættist við 18.12.2026) en þessar þrjár verða alltaf að vera læstar við stjórnanda — og sían að nota listann
+  const m = /STJORNANDA_SIDUR = (\{[^}]*\});/.exec(S261); assert.ok(m, 'STJORNANDA_SIDUR fannst ekki í 261');
+  const laest = new Function('return ' + m[1])();
+  for (const k of ['tilbuin-verk', 'anastasia', 'dagbok']) assert.equal(laest[k], 1, k + ' á aðeins að sjást hjá stjórnanda');
+  assert.match(S261, /pages\.filter\(function \(k\) \{ return !STJORNANDA_SIDUR\[k\] \|\| erStjornandi\(\); \}\)/);
   assert.match(S553, /FLIPAR = \['dagskra', 'afgreidsla', 'anastasia', 'halinn', 'krofur'\]/);   // Kröfur bættist við 14.12.2026
   const h = fs.readFileSync(path.join(ROT, 'index.html'), 'utf8');
   assert.ok(h.indexOf('562-anastasia.js') > 0 && h.indexOf('562-anastasia.js') < h.indexOf('553-stjornstod.js'), '562 hlaðist á undan 553');

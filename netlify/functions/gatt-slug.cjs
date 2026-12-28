@@ -4,12 +4,16 @@
 // á tiltekna eign og félag"). Finnur OPNA gátt (active, ekkert lykilorð) fyrir staðinn: fyrst gátt félagsins sjálfs, annars
 // gátt höfuðfélags rekstrarfélagsins (sama regla og P.baseHopur: Heimaleiga ehf sér systkinafélögin og handskráðu
 // kennitölurnar). Skilar aðeins slug-i gáttar sem er hvort eð er opin — ekkert um læstar gáttir.
+//
+// 28.12.2026: aðeins innskráður starfsmaður (hlekkurinn er á fyrirtækjasíðunni, 486).
 const P = require('./_portal.cjs');
+const H = require('./_starfshlid.cjs');
 
 exports.handler = async (event) => {
   if (event.httpMethod === 'OPTIONS') return { statusCode: 204, headers: P.secHeaders(), body: '' };
   if (event.httpMethod !== 'GET') return P.json(405, { error: 'GET only' });
   if (!P.dbReady()) return P.json(503, { error: 'Þjónustuvefur ekki uppsettur' });
+  const g = await H.krefjastStarfsmanns(event); if (g) return g;
   const site = parseInt((event.queryStringParameters || {}).site, 10);
   if (!site) return P.json(400, { error: 'site vantar' });
   try {

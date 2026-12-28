@@ -128,9 +128,17 @@
   function readCart() {
     const lines = Array.from(document.querySelectorAll('#pos-lines > div'));
     const items = [];
+    // 28.12.2026: hausröðin („EININGARV. M/VSK · AFSL% …") taldist sem lína, svo „Karfan (4)" stóð yfir þremur línum,
+    // og magnið er í innsláttarreit sem innerText sér ekki (alltaf 1). Röð án stjórntækja er ekki lína, og heiti og
+    // magn koma úr stöðu Sölunnar þegar hún er til.
+    let stada = [];
+    try { stada = (window.POS && POS.getState && POS.getState().lines) || []; } catch (_) { stada = []; }
+    let nr = -1;
     for (const line of lines) {
       const txt = (line.innerText || line.textContent || '').replace(/\s+/g, ' ').trim();
       if (!txt) continue;
+      if (typeof line.querySelector === 'function' && !line.querySelector('input,button')) continue;
+      nr++;
       // Parse: "🔧 Áfylling 2kg ABC Duft 1 × 4.194 kr − 1 + 5.200 kr ×"
       // Or:    "🛒 Slökkvitæki 6kg ABC Duft 1 × 9.000 kr − 1 + 11.160 kr ×"
       const isProduct = /^🛒/.test(txt);
@@ -145,7 +153,9 @@
       // Name = everything before the first " 1 × " or " N × "
       const nameM = rest.match(/^(.+?)\s+\d+\s*×/);
       const name = (nameM ? nameM[1] : rest).trim();
-      items.push({ isProduct, name, qty, total, raw: txt });
+      const sl = stada[nr];
+      if (sl && sl.desc) items.push({ isProduct: sl.type ? sl.type === 'product' : isProduct, name: String(sl.desc), qty: parseInt(sl.qty, 10) || 1, total, raw: txt });
+      else items.push({ isProduct, name, qty, total, raw: txt });
     }
     // 2026-07-08 (afsláttar-úttekt): take the grand total straight from the
     // POS state (post-discount, m. vsk) instead of scraping — the 2026-06-22
@@ -213,6 +223,39 @@
   // --- Modal ---
   function close() { document.getElementById(MODAL_ID)?.remove(); }
 
+  // 24.12.2026: „Setja í reikning" stofnar reikning og kröfu í Payday um leið og salan vistast (pos.js → KrofuYfirlit.sendaIReit í 166, regla
+  // Agnars 07.12.2026: engin kláruð krafa bíður). Það stóð hvergi fyrir smellinn: R-001678 og R-001679 fóru út 23.12.2026 þegar ætlunin var drög.
+  // Hér er spurt með kúnna og upphæð ÁÐUR en R-númer er tekið eða sala vistuð. Sendileiðin er óbreytt. Kennitalan er lesin eins og checkout() í
+  // pos.js velur hana; án hennar stöðvar payday-push kröfuna, og þá segir textinn það.
+  function krofuSpurning() {
+    const cart = readCart();
+    let st = {};
+    try { st = (window.POS && POS.getState && POS.getState().customer) || {}; } catch (_) {}
+    const tolur = x => String(x || '').replace(/[^0-9]/g, '');
+    const gild = x => tolur(x).length === 10 && tolur(x) !== '9999999999';
+    const urNafni = (String(st.nafn || '').match(/\d{6}[- ]?\d{4}/) || [''])[0];
+    const kt = tolur(gild(st.kt) ? st.kt : (st.co_id && gild(cart.customer.kt)) ? cart.customer.kt : gild(urNafni) ? urNafni : '');
+    const hver = 'Viðskiptavinur: ' + (cart.customer.nafn || 'nafn vantar') + '\n';
+    const upphaed = 'Upphæð: ' + (cart.grandTotal || 'óþekkt') + ' m. vsk\n\n';
+    if (!kt && !st.co_id) {
+      return {
+        texti: 'Engin kennitala er á viðskiptavininum, svo krafan fer EKKI út.\n\n' + hver + upphaed +
+          'Salan vistast og bíður ósend í Kröfu yfirliti. Hættu við ef þú vilt velja viðskiptavin fyrst.',
+        okText: 'Klára sölu án kröfu'
+      };
+    }
+    return {
+      texti: 'Reikningurinn og krafan fara STRAX út í Payday þegar þú staðfestir.\n\n' + hver +
+        'Kennitala: ' + (kt ? kt.slice(0, 6) + '-' + kt.slice(6) : 'fannst ekki, athugaðu viðskiptavininn') + '\n' + upphaed +
+        'Á reikningurinn að bíða? Hættu við og veldu „Geyma sem drög“.',
+      okText: 'Klára sölu og senda kröfu'
+    };
+  }
+  async function stadfestaKrofu() {
+    const q = krofuSpurning();
+    return (window.Confirm && Confirm.show) ? !!(await Confirm.show(q.texti, { okText: q.okText, cancelText: 'Hætta við', varlega: true })) : window.confirm(q.texti);
+  }
+
   function showDialog(originalBtn) {
     const cart = readCart();
     if (cart.items.length === 0) {
@@ -274,6 +317,7 @@
                 <span class="scd-icon">📋</span>
                 <span>Setja í reikning</span>
                 <small style="display:block;font-size:11px;color:#64748b;margin-top:2px">Krafa í banka 10 dagar</small>
+                <small style="display:block;font-size:11px;color:#b45309">Fer strax út í Payday</small>
               </button>
               <button class="scd-method" data-method="greitt_sidar" type="button">
                 <span class="scd-icon">⏳</span>
@@ -327,9 +371,23 @@
       if (ok) close(); else { b.disabled = false; b.textContent = 'Geyma sem drög'; }   // misheppnist: glugginn og karfan standa óbreytt
     });
 
+    let krafaSpurd = false;   // ein spurning í einu; eftir „já" er salan á leiðinni og annar smellur gerir ekkert
     modal.querySelectorAll('.scd-method').forEach(btn => {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', async () => {
         const method = btn.dataset.method;
+        if (method === 'reikningur') {
+          if (krafaSpurd) return;
+          krafaSpurd = true;
+          let ja = false;
+          try { ja = await stadfestaKrofu(); } finally { krafaSpurd = ja; }
+          if (!ja) return;   // greiðsluglugginn og karfan standa óbreytt
+          if (!modal.isConnected) {   // bakktakkinn (276) lokaði greiðsluglugganum á meðan spurt var
+            if (window.Toast && Toast.show) Toast.show('Greiðsluglugginn var lokaður. Engin sala var vistuð og ekkert sent.');
+            return;
+          }
+          // Glugginn stendur á meðan R-númerið er sótt. Seinni smellur tvísmells lenti á „Senda tilboð" undir já-takkanum og opnaði tilboðspóst.
+          modal.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); }, true);
+        }
         const doReceipt = modal.querySelector('#scd-receipt').checked;
         const doBarcodes = false; // strikamerki checkbox removed (54×17mm format retired)
         const doRefillLabel = modal.querySelector('#scd-refill-label')?.checked;
@@ -342,6 +400,7 @@
     });
 
     document.addEventListener('keydown', function escH(e) {
+      if (e.key === 'Escape' && document.getElementById('_cfm-dialog')) return;   // Esc svarar spurningunni, ekki glugganum undir henni
       if (e.key === 'Escape') { close(); document.removeEventListener('keydown', escH); }
     });
   }
@@ -378,6 +437,8 @@
       const refillCount = (cart.items || []).reduce((s, l) => {
         const name = String(l.name || '');
         if (l.isProduct) return s;
+        // Grammalína (CO₂ 100 gr. × 22) er EINN kútur og fær EINN miða, sama hvert magnið er.
+        if (/(co[2₂]|kols[ýy]ra).*100\s*gr|100\s*gr.*(co[2₂]|kols[ýy]ra)/i.test(name)) return s + 1;
         if (!/hleðsla|áfylling|yfirferð|skoðun/i.test(name)) return s;
         return s + (parseInt(l.qty, 10) || 1);
       }, 0);
@@ -580,6 +641,7 @@
     // needs to drive the print routines without going through a real sale.
     printReceipt,
     printBarcodes,
+    krofuSpurning,
     version: 'v2'
   };
 })();

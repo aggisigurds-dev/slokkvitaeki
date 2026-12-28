@@ -29,7 +29,11 @@
   let _busy = false;
   let _lastClickTs = 0;
 
-  async function openByName(name) {
+  // 24.12.2026: röðin ber númer félagsins (data-felag-id). 22 nöfn eru á fleiri en einu félagi og nafnið opnaði alltaf það fyrsta.
+  async function openByName(name, id) {
+    if (id && window.Companies && typeof Companies.openDetail === 'function' && (Companies.list || []).some(c => +c.id === id)) {
+      try { Companies.openDetail(id); return; } catch (_) {}
+    }
     if (!name) return;
     name = String(name).trim();
     if (!name) return;
@@ -124,7 +128,7 @@
     e.stopImmediatePropagation();
 
     try {
-      await openByName(name);
+      await openByName(name, +(row.dataset && row.dataset.felagId) || 0);
     } finally {
       setTimeout(() => { _busy = false; }, 300);
     }

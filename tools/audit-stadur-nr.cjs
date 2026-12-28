@@ -89,7 +89,12 @@ if (!/pickBest/.test(pos) || !/arr\.length === 1/.test(pos.slice(pos.indexOf('fu
   fail('lookupKt pickBest still guesses arr[0] on a multi-site kt.');
 }
 
-if (!/stadur_nr/.test(ups.split("from('fyrirtaeki')")[1] || '')) {
+// 24.12.2026: súlurnar fóru í fastann LEITARSULUR (34ed5ac6, 16.12.) sem stendur FRAMAN við from('fyrirtaeki'), og vörðurinn
+// las aðeins textann á eftir. Nú er select-ið í forsókninni (leitarListi) lesið og sé þar fasti er gildið hans sótt.
+const forsokn = (ups.match(/from\('fyrirtaeki'\)\s*\.select\(([^)]*)\)/) || [])[1] || '';
+const fasti = /^[A-Za-z_$][\w$]*$/.test(forsokn.trim())
+  ? (ups.match(new RegExp('const ' + forsokn.trim() + '\\s*=\\s*([^;]+);')) || [])[1] || '' : forsokn;
+if (!/stadur_nr/.test(fasti)) {
   fail('114 prefetch select dropped stadur_nr — Companies.list overwrite would strip site numbers.');
 }
 if (!/nr\. /.test(ups)) fail('114 search results no longer show nr.');

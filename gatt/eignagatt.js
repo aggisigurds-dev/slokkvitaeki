@@ -29,7 +29,7 @@
   function api(body) {
     var s = st();
     if (s.demo) return Promise.resolve({ ok: true, j: { ok: true, demo: true } });
-    var purl = s.open ? ('/api/gatt?c=' + encodeURIComponent(G().SLUG())) : '/api/gatt';
+    var purl = G().apiUrl();
     return fetch(purl, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
       .catch(function () { return { ok: false, j: { error: 'Engin tenging' } }; });
@@ -330,7 +330,8 @@
     var g = $('#hnot'); if (g) g.remove();
     if (!n) return;
     document.body.classList.add('hl-' + n.hlutverk);
-    var ht = $('#htag'); if (ht) ht.insertAdjacentHTML('afterend', '<span class="hnot" id="hnot">' + esc(n.nafn || '') + (n.nafn ? ' · ' : '') + esc(HL_H[n.hlutverk] || n.hlutverk) + (n.eignir ? ' · ' + n.eignir.length + (n.eignir.length === 1 ? ' eign' : ' eignir') : '') + '</span>');
+    var accountName=n.nafn===data().account.name?'':n.nafn;
+    var ht = $('#htag'); if (ht) ht.insertAdjacentHTML('afterend', '<span class="hnot" id="hnot">' + esc(accountName || '') + (accountName ? ' · ' : '') + esc(HL_H[n.hlutverk] || n.hlutverk) + (n.eignir ? ' · ' + n.eignir.length + (n.eignir.length === 1 ? ' eign' : ' eignir') : '') + '</span>');
   }
   function renderVinnusvaedi() {
     notandiLifga();
@@ -925,7 +926,7 @@
   var GR_HLUTAR = [['eignin', 'Eignin'], ['bygging', 'Byggingarupplýsingar'], ['brunavarnir', 'Brunavarnir úr byggingarlýsingu'], ['krofur', 'Kröfur eftir tegund'], ['skjalasafn', 'Teikningar úr skjalasafni']];
   var grCache = {};
   function grStill() { var s = (data().account && data().account.stillingar && data().account.stillingar.greining) || {}, o = {}; GR_HLUTAR.forEach(function (h) { o[h[0]] = s[h[0]] !== false; }); return o; }
-  function grTala(n) { return n == null || n === '' ? '—' : Number(n).toLocaleString('is-IS'); }
+  function grTala(n) { return n == null || n === '' ? '—' : isTala(n); }
   function grEignHtml(b) {
     if (!syn().fasteign || !b || b.id == null) return '';
     var st2 = grStill();

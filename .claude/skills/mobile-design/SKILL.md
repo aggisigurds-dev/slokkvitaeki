@@ -15,6 +15,12 @@ date_added: "2026-02-27"
 
 This skill exists to **prevent desktop-thinking, AI-defaults, and unsafe assumptions** when designing or building mobile applications.
 
+> **Slökkvitæki/kjarni/brunaholf:** for THIS app's actual mobile rules (which
+> `@container` breakpoints already exist, why `!important` silently loses,
+> the WCAG contrast gotcha, the FAB-stacking system) see skill
+> `slokkvitaeki-layout` first - this generic skill is philosophy, that one is
+> ground truth with file:line citations.
+
 ---
 
 ## 1. Mobile Feasibility & Risk Index (MFRI)
@@ -273,9 +279,7 @@ No debate without justification.
 ## 11. Related Skills
 
 * **frontend-design** – Visual systems & components
-* **frontend-dev-guidelines** – RN/TS architecture
-* **backend-dev-guidelines** – Mobile-safe APIs
-* **error-tracking** – Crash & performance telemetry
+* **mobile-android-design** – Material Design 3 (leiðrétt 24.12.2026: hér stóðu þrjú skill sem eru ekki til í repóinu: frontend-dev-guidelines, backend-dev-guidelines, error-tracking)
 
 ---
 

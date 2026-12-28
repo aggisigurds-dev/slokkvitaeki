@@ -103,12 +103,17 @@ test('sérflokkur kemur sem merki líka þegar DiscountEngine hefur ekki hlaði�
   assert.ok(E2);
 });
 
-test('langir flokkar (yfir 25 línur) eru samanbrotnir, stuttir opnir', () => {
+// 28.12.2026 (Agnar: „svo sé ekki bara endalaust langur listi“): engin lína sést fyrr en beðið er um svið, og þá aðeins það svið
+test('línur eru lokaðar í byrjun og aðeins eitt svið opnast í einu', () => {
   const margar = [];
   for (let i = 0; i < 30; i++) margar.push({ id: 100 + i, nafn: 'Vara ' + i, flokkur: 'Slökkvitæki', verd_an_vsk: 1000 + i, virkt: true });
-  const h = S.html(S.reikna({ tier: HOPUR, vorur: margar.concat(VORUR), brunakerfi: [], E }), { felag: 'X' });
-  assert.match(h, /30 línur — smelltu til að opna/);
-  assert.match(h, /<h4 class="_rfsv_h">Yfirferð slökkvitækja/);
+  const x = S.reikna({ tier: HOPUR, vorur: margar.concat(VORUR), brunakerfi: [], E });
+  const h = S.html(x, { felag: 'X' });
+  assert.match(h, /Sjá 30 línur/);
+  assert.doesNotMatch(h, /<table/);
+  const o = S.html(x, { felag: 'X', opid: 'slokk' });
+  assert.match(o, /6L léttvatn hleðsla/);
+  assert.doesNotMatch(o, /Vara 7</);
 });
 
 test('taflan þvingar display:table með sérhæfni sem slær `.view table{display:block!important}`', () => {
@@ -139,7 +144,7 @@ test('óvirkur hópur er sagður óvirkur og enginn afsláttur reiknaður', () =
 });
 
 test('verð eru sniðin með punkti sem þúsundaskilum', () => {
-  const h = S.html(r(), { felag: 'X' });
+  const h = S.html(r(), { felag: 'X', opid: 'bruna' });
   assert.match(h, /14\.500/);
   assert.match(h, /−20 %/);
 });

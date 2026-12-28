@@ -115,7 +115,10 @@ export default async (req) => {
         // svo málfarið er ekki aukaatriði. ~200 token og fjórir póstar á dag:
         // kostnaðurinn er hverfandi við hliðina á því að endurskrifa hvert svar.
         model: 'claude-sonnet-5',
-        max_tokens: 900,
+        // 26.12.2026: Sonnet 5 hugsar sjálfgefið og hugsunin telst í max_tokens. Hún át plássið og 270 af 801 uppkasti á viku
+        // kom tómt (502). Slökkt á henni: stutt svar þarf hana ekki og það kemur fyrr. Sonnet 5.5 og nýrri hafna 'disabled'.
+        thinking: { type: 'disabled' },
+        max_tokens: 1500,
         messages: [{ role: 'user', content: prompt }],
       }),
     });

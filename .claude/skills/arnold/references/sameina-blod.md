@@ -8,13 +8,13 @@ sem EINA hæð.
 
 ## Hvenær á þetta við — og hvenær ekki
 
-1. **Fyrst**: leitaðu að heilu blaði í skjalasafninu (`teikn-listi`, sjá „Að finna teikningar“ í SKILL.md). Oft er til
+1. **Fyrst**: leitaðu að heilu blaði í skjalasafninu (`teikn-listi`, sjá `../verkferli/finna-teikningar.md`). Oft er til
    eldri eða nýrri umsókn þar sem öll hæðin er á einu blaði — þá þarf ekkert að sauma. Á Krókhálsi 9 voru ALLAR
    grunnmyndir 2007–2023 klofnar, svo saumurinn var eina leiðin.
 2. Saumurinn virkar vel þegar hlutarnir eru **teiknaðir úr sama vigur-PDF** (sama CAD-skjal, sami kvarði): þá er munurinn
    hrein hliðrun (dx, dy), enginn snúningur, og saumurinn er ósýnilegur. Krókháls 9: dx = 0,0, dy = −2207,5 px.
 3. **Skannaðar TIF-myndir** (eldri umsóknir) hafa mismunandi halla og kvarða milli blaða — þær sauma ekki saman með
-   þessu tóli. Þá annaðhvort velja nýrri vigurblöð (eins og gert var fyrir 2. hæð Krókháls: 2023-„Milligólf“ ber sjálft
+   þessu tóli. Sé til eitt heilt blað af hæðinni má stilla þær af á það með `../verkferli/pusla-haedir-og-brunakerfi.md` (28.12.2026). Þá annaðhvort velja nýrri vigurblöð (eins og gert var fyrir 2. hæð Krókháls: 2023-„Milligólf“ ber sjálft
    titilinn „Grunnmynd 2.h“ og kom í stað átta 2012-skannana) eða láta hlutana standa.
 4. Athugaðu heiti blaðanna í safninu á móti titlinum Á blaðinu: safnið kallaði efri hæðina „Milligólf“ en blaðið sjálft
    „Grunnmynd 2.h“.
@@ -52,7 +52,7 @@ Allt keyrt staðbundið í Python 3 (cv2, numpy, Pillow — allt til á vélinni
 7. **Eyða hlutunum** (eftir að allt er flutt) og setja nýju hæðirnar í röðina Kjallari → 1. hæð → 2. hæð → Lóð;
    `markers`/`image_url` raðarinnar spegla fyrstu hæð.
 8. **Sannreyna án skrifa**: opna `/kjarni/turbopaint?uttekt=<félag>&haed=<id>` með Playwright og hlera öll
-   Supabase-skrif (sjá „Prófunaraðferð“ í SKILL.md); skjáskot. TurboPaint þarf hýsilinn `osfdzskyvisifcwyjkuk.supabase.co`
+   Supabase-skrif (sjá `../verkferli/prof-an-skrifa.md`); skjáskot. TurboPaint þarf hýsilinn `osfdzskyvisifcwyjkuk.supabase.co`
    á leyfilista `/api/turbopaint/fetch-plan` (kjarni PR #294, 09.11.2026) — fyrir hann hafnaði TurboPaint slíkri hæð
    með „Hýsillinn … er ekki á leyfilistanum“ þótt Teikning-glugginn sýndi hana.
 

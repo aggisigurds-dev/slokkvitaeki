@@ -155,7 +155,11 @@
       (c.netfang || '').toLowerCase().includes(filt)
     );
 
+    // 24.12.2026 (regla: ekkert stórt autt pláss): þemað (230) gerir töflur að display:block, svo taflan fyllti 2/3 af breiddinni; og línan
+    // „Listi · N" var dökkt letur á dökku. Síminn (563) heldur sínum spjöldum.
     main.innerHTML =
+      '<style>html:not([data-viewmode="mobile"]) #vidsk-main table._cl_table{display:table!important;width:100%!important}' +
+      '#vidsk-main ._cl_wrap ._cl_subtitle{display:inline-block;background:#1c1e23;color:#eef1f4!important;padding:4px 10px;border-radius:3px}</style>' +
       '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:12px;">' +
         '<div>' +
           '<div style="font-size:22px;font-weight:600;">Viðskiptavinir</div>' +

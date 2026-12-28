@@ -24,7 +24,7 @@
   const curYear = new Date().getFullYear();
 
   function whoAmI() {
-    try { return localStorage.getItem('ky_me') || localStorage.getItem('bs_employee') || ''; } catch (_) { return ''; }
+    try { return localStorage.getItem('ky_me') || localStorage.getItem('bs_employee') || (window.BordStarfsmadur && BordStarfsmadur.innskradur ? BordStarfsmadur.innskradur() : ''); } catch (_) { return ''; }
   }
   function arsInfo(coId) {
     const L = (window.Arsskodun && Arsskodun._cache && Arsskodun._cache.list) || [];

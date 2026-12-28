@@ -91,21 +91,39 @@
   // Tæki sem bílstjóri kom með (219 „Á verkstæði") á enga verkbeiðni — staðan býr þá á tækinu (269-lífsferill).
   function bilstjoriChip(u){
     var cs = u.custody_status || '';
-    var txt = cs==='tilbuid' ? 'Tilbúið á verkstæði' : cs==='farid' ? 'Farið af verkstæði' : 'Á verkstæði';
+    // 23.12.2026: sama orð og á spjaldinu á Verkstæðinu (269) — „Tilbúið · Hlaðið", ekki aðeins að það sé tilbúið
+    var gert = VERK_GERT[u.service_choice] || '';
+    var txt = cs==='tilbuid' ? (gert ? 'Tilbúið · '+gert : 'Tilbúið á verkstæði') : cs==='farid' ? 'Farið af verkstæði' : 'Á verkstæði';
     return '<span class="ut-last vt vt-'+(cs==='tilbuid'?'tilbuid':'verkstaedi')+'" title="Á verkstæði (Komið úr þjónustu) — engin verkbeiðni">'+txt+'</span>';
+  }
+  var VERK_GERT = { yfirferd:'Yfirfarið', hladid:'Hlaðið', onytt:'Ónýtt', nytt:'Nýtt' };
+  /* 23.12.2026 (Agnar: „þegar sótt þá er staðan ekki að uppfærast inn á fyrirtækinu, en það ætti að uppfærast í hleðslu"):
+   * tæki sem er sótt fær status='active' og last_insp=í dag, svo röðin sagði „Yfirfarið" hvort sem það var hlaðið eða ekki.
+   * Afhendingin sjálf (uttaeki_sott_log, lesin í einu lagi af 476) veit hvað var gert. Ný skoðun á öðru ári tekur við;
+   * `nyleg` = sami gluggi og verkbeiðnirnar nota (422): afhent verk er hluti af yfirstandandi ársskoðun í 45 daga. */
+  function sottAf(u){
+    try{
+      var s = window.IVinnslu && IVinnslu.skiladTaeki && IVinnslu.skiladTaeki(u.id);
+      if(!s || String(u.status||'').toLowerCase()==='loaned') return null;
+      if(String(u.last_insp||'').slice(0,4) !== s.dags.slice(0,4)) return null;
+      var gluggi = (window.VerkTenging && VerkTenging.GLUGGI_DAGA) || 45;
+      return { dags:s.dags, gert:VERK_GERT[s.sc]||'', sc:s.sc, nyleg: Date.now() - (Date.parse(s.at)||0) < gluggi*86400000 };
+    }catch(_){ return null; }
   }
 
   function lastChip(u){
     var vs = vtStada(u);
     if(vs) return verkChip(vs, u);
     if(String(u.status||'').toLowerCase()==='loaned') return bilstjoriChip(u);
+    var so = sottAf(u);
+    if(so && so.nyleg) return '<span class="ut-last vt vt-skilad" title="'+esc('Sótt af verkstæði '+ddmm(so.dags)+(so.gert?' — '+so.gert.toLowerCase():''))+'">Skilað '+ddmm(so.dags)+(so.gert?' · '+so.gert:'')+'</span>';
     var y = u.last_insp ? parseInt(String(u.last_insp).slice(0,4),10) : 0;
     if(!y) return '<span class="ut-last none">Ný / óskoðuð</span>';
     // best-effort last-service label from the unit status (no per-unit service
     // history is stored): á verkstæði / hleðsla → Hleðsla, else Yfirfarið.
     var s = (u.status||'').toLowerCase();
-    var hled = /loan|hle[ðd]sl|verkst|charge/.test(s);
-    var lab = hled ? 'Hleðsla' : 'Yfirfarið';
+    var hled = /loan|hle[ðd]sl|verkst|charge/.test(s) || !!(so && so.sc==='hladid');
+    var lab = hled ? 'Hleðsla' : (so && so.sc==='nytt') ? 'Nýtt' : 'Yfirfarið';
     return '<span class="ut-last'+(hled?' h':'')+(y<CUR-1?' old':'')+'">↺ '+lab+' ’'+String(y).slice(-2)+'</span>';
   }
 
@@ -120,6 +138,9 @@
       if(h.vs.stadfest){ h.done = true; h.hak = 'stadfest'; h.hakTitill = 'Staðfest — '+(h.vs.kind==='onytt_skilad'?'ónýtt':'skilað af verkstæði')+' ('+h.vs.num+')'; }
       else { h.done = false; h.hak = 'bid'; h.hakTitill = 'Á verkstæði ('+h.vs.num+') — hakið verður grænt þegar tækinu er skilað'; }
     }
+    // Sótt af verkstæði án verkbeiðni: hakið grænt og staðfest eins og í verkbeiðninni (Agnar 29.09), en þjónustuvalið
+    // er ÓLÆST — þessi tæki rukkast í ársskoðuninni. „Afturkalla" á Verkstæðinu tekur hakið aftur af.
+    else { var so = sottAf(u); if(so && so.nyleg){ h.done = true; h.hak = 'stadfest'; h.hakTitill = 'Staðfest — sótt af verkstæði '+ddmm(so.dags)+(so.gert?' ('+so.gert.toLowerCase()+')':''); } }
     h.segTitill = h.vs ? 'Rukkað á verkbeiðni '+h.vs.num+' — ekki í ársskoðuninni' : '';
     return h;
   }
@@ -174,10 +195,18 @@
   function onytNota(coId){
     var c=(window.Companies&&Companies.list||[]).find(function(x){return x.id==coId;});
     if(!c) return '';
-    var n=((window.DB&&DB.cache&&DB.cache.units)||[]).filter(function(u){
+    var onyt=((window.DB&&DB.cache&&DB.cache.units)||[]).filter(function(u){
       if(!taekiUrNotkun(u.status) || String(u.status)==='urelt') return false;
       return (u.fyrirtaeki_id!=null) ? (Number(u.fyrirtaeki_id)===Number(c.id)) : (u.client===c.nafn);
-    }).length;
+    });
+    // 23.12.2026: ónýtt tæki sem var sótt af verkstæðinu er á reikningnum (129) — segja hvaðan línan kemur.
+    var rukk=onyt.filter(function(u){ try{ return IVinnslu.onyttAfhent(u); }catch(_){ return false; } });
+    if(rukk.length){
+      return '<div class="ut-onyt-nota" style="padding:6px 4px;font-size:12px;color:#7f1d1d">Ónýtt, sótt af verkstæðinu — ekki talið með tækjunum en rukkað sem yfirferð: '+
+        rukk.map(function(u){ var s=IVinnslu.skiladTaeki(u.id); return esc([u.type,u.size].filter(Boolean).join(' ')+' '+String(u.serial||'').replace(/^.*-/,''))+(s?' ('+ddmm(s.at)+')':''); }).join(' · ')+
+        (onyt.length>rukk.length ? '. Önnur ónýt: '+(onyt.length-rukk.length) : '')+'.</div>';
+    }
+    var n=onyt.length;
     return n ? '<div class="ut-onyt-nota" style="padding:6px 4px;font-size:12px;color:#7f1d1d">'+n+(n%10===1&&n%100!==11 ? ' ónýtt tæki, ekki talið með.' : ' ónýt tæki, ekki talin með.')+'</div>' : '';
   }
   function inner(coId, units){
@@ -201,6 +230,9 @@
     // Bulk bar is ALWAYS visible (so "Velja allt" works on mobile too); the
     // actions appear once something is selected.
     var bulk = '<div class="ut-bulk show'+(n?'':' ut-bulk-tom')+'">'+
+      // 24.12.2026: takkarnir í einum ramma og dagsetningarnar tvær í öðrum (Agnar 18.12: „setja þá smekklega upp hlið við hlið"). Rammarnir verða til HÉR
+      // svo þeir séu í öllum hömum: í síma skrunar aðeins takkaræman (338/402), í tölvu leysir 404 takkarammann upp (display:contents annars).
+      '<span class="ut-bulk-takkar">'+
       '<button class="ut-selall" data-co="'+coId+'">'+(allSel?'☑ Hreinsa val':'☑ Velja allt')+'</button>'+
       '<span class="ut-bulk-cnt">'+(n?n+' valin':'Veldu tæki')+'</span>'+
       (
@@ -208,10 +240,15 @@
         '<button class="ut-bulk-act" data-bulk="hledsla" data-co="'+coId+'">→ Hleðsla</button>'+
         '<button class="ut-bulk-act" data-bulk="onytt" data-co="'+coId+'">🚫 Ónýtt</button>'+
         '<button class="ut-bulk-size" data-co="'+coId+'" title="Breyta stærð á völdum tækjum (t.d. 6-9 ltr → 6 ltr)">📏 Breyta stærð</button>'+
+        '<button class="ut-bulk-qr" data-co="'+coId+'">▦ Prenta QR</button>'+
+        '<button class="ut-bulk-del" data-co="'+coId+'" title="Eyða völdum tækjum">🗑 Eyða</button>'+
+        '<button class="ut-bulk-clear" data-co="'+coId+'" title="Hætta við val">✕</button>'+
+        '</span>'+
+        '<span class="ut-bulk-dags">'+
         // TVÆR dagsetningar, hvor með sínu SKÝRA merki (Agnar 2026-07-31):
         // ↺ Síðasta skoðun (last_insp — „frá síðustu skýrslu", má leiðrétta ranga
         // skráningu eins og Dra ehf) OG 🗓 Næsta skoðun (next_insp). Inline-stílar
-        // svo þetta rendist óháð ytri CSS; röðin lárétt-skrunanleg eins og áður.
+        // svo þetta rendist óháð ytri CSS.
         '<span class="ut-bulk-datewrap" style="display:inline-flex;align-items:center;gap:4px;margin-left:8px;padding-left:8px;border-left:1px solid rgba(255,255,255,.15)">'+
           '<span class="ut-bulk-lbl" style="font-size:11px;color:#93c5fd;font-weight:700;white-space:nowrap">↺ Síðasta skoðun</span>'+
           '<input type="date" class="ut-bulk-lastdate" value="'+(preLast||'')+'" title="Dagsetning SÍÐUSTU skoðunar (frá síðustu skýrslu)">'+
@@ -222,9 +259,7 @@
           '<input type="date" class="ut-bulk-date" value="'+(preNext||'')+'" title="Dagsetning NÆSTU skoðunar">'+
           '<button class="ut-bulk-dateset" data-co="'+coId+'" title="Setja dagsetningu næstu skoðunar á valin tæki">🗓 Uppfæra</button>'+
         '</span>'+
-        '<button class="ut-bulk-qr" data-co="'+coId+'">▦ Prenta QR</button>'+
-        '<button class="ut-bulk-del" data-co="'+coId+'" title="Eyða völdum tækjum">🗑 Eyða</button>'+
-        '<button class="ut-bulk-clear" data-co="'+coId+'" title="Hætta við val">✕</button>'
+        '</span>'
       )+
     '</div>';
     // 24.09.2026: stikan hélt áður aðeins „Velja allt" + talningu þar til fyrsta hakið kom — þá stækkaði hún um ~104 px og allur
@@ -368,6 +403,18 @@
     },
     uppfaeraVal: function(coId){ uppfaeraVal(coId); }
   };
+
+  // 476 las afhendingar eða verkstæðið upp á nýtt → raðir opna félagsins sýna rétta stöðu án endurhleðslu (aðeins þær).
+  window.addEventListener('ivinnslu:breytt', function(){
+    try{
+      var w=document.querySelector('#companies-main .ut-list[data-uw-co]'); if(!w) return;
+      var ids=[]; w.querySelectorAll('.ut-chk[data-uid]').forEach(function(c){ ids.push(+c.dataset.uid); });
+      var ico=+w.dataset.uwCo, enn=unitsFor(ico).map(function(u){ return +u.id; });
+      // Tæki sem fór (dæmt ónýtt og sótt) eða kom aftur (Afturkalla): raðirnar sjálfar breytast og kostnaðurinn með.
+      if(enn.length!==ids.length || enn.some(function(i){ return ids.indexOf(i)<0; })){ window.UttektTaeki.rerender(ico); recompute(); }
+      else if(ids.length) window.UttektTaeki.uppfaeraRadir(ico, ids);
+    }catch(_){}
+  });
 
   function isUtLocked(coId){ try{ return localStorage.getItem('sk_ut_lock_'+coId)==='1'; }catch(_){ return false; } }
   // Grænu „yfirfarið"-hökin (_done) voru ÁÐUR aðeins í minni („this round") svo þau
@@ -620,10 +667,21 @@
       var afVerk = String(vu.status||'').toLowerCase()==='loaned';
       // Af verkstæði → 'active' (sama og bílstjórinn, 219); skoðunardagsetningar haldast óbreyttar.
       var vpatch = afVerk ? { status:'active', custody_status:null } : { status:'loaned', custody_status:null };
-      // Leidda „i vinnslu"-stadan a felaginu (165) hvilir a thvi hvort TAEKI se
-      // a verkstaedinu. Hun er i skyndiminni, svo hun verdur ad gleyma her.
-      try { if (window.VisitWorkflowVerkst) VisitWorkflowVerkst.gleyma(coId); } catch(_){}
       (async function(){
+        /* 23.12.2026: tækið er TILBÚIÐ á verkstæðinu — þá er smellurinn afhending, ekki „ég setti þetta óvart inn". Áður
+         * var það aðeins tekið af og þjónustan (Hlaðið) tapaðist: engin dagsetning, engin saga, engin afturköllun. Nú fer
+         * það um sömu leið og „Sækja" á Verkstæðinu (269). */
+        if(afVerk && (vu.custody_status==='tilbuid' || vu.custody_status==='farid') && window.VkLoaned && VkLoaned.sottTaeki){
+          var gert=VERK_GERT[vu.service_choice]||'', sp='Merkja tækið sótt'+(gert?' ('+gert.toLowerCase()+')':'')+'?';
+          var ja=(window.Confirm&&Confirm.show)?await Confirm.show(sp,{ okText:'Já, sótt', cancelText:'Hætta við' }):confirm(sp);
+          if(!ja) return;
+          b.disabled=true;
+          var tokst=false; try{ tokst=await VkLoaned.sottTaeki(vuid); }catch(_){}
+          b.disabled=false;
+          if(!tokst){ try{ if(window.Toast&&Toast.show) Toast.show('Tækið fannst ekki á verkstæðinu — endurnýjaðu síðuna'); }catch(_){} return; }
+          try{ window.UttektTaeki.uppfaeraRadir(vco,[vuid]); }catch(_){}
+          recompute(); return;
+        }
         if(afVerk && vu.custody_status && vu.custody_status!=='komid'){
           var spyr='Tækið er „'+vu.custody_status+'" á verkstæðinu. Taka það samt af verkstæðinu?';
           var jaa=(window.Confirm&&Confirm.show)?await Confirm.show(spyr):confirm(spyr);
@@ -634,6 +692,11 @@
         b.disabled=false;
         if(r && r.error){ try{ if(window.Toast&&Toast.show) Toast.show('Vistaðist ekki — reyndu aftur'); }catch(_){} return; }
         vu.status=vpatch.status; vu.custody_status=null;
+        // Leidda „í vinnslu"-staðan á félaginu (165/476) hvílir á þessu. Kallið stóð áður FYRIR skriftina og nefndi breytu
+        // sem er ekki til hér (coId), svo það féll þegjandi og vísirinn sat á gömlu svari.
+        try{ if(window.VisitWorkflowVerkst) VisitWorkflowVerkst.gleyma(vco); }catch(_){}
+        try{ if(!afVerk && window.VkLoaned && VkLoaned.verkHafid) VkLoaned.verkHafid(vco).catch(function(){}); }catch(_){}
+        try{ if(window.IVinnslu) IVinnslu.gleyma(); }catch(_){}
         try{ window.UttektTaeki.uppfaeraRadir(vco,[vuid]); }catch(_){}
         try{ if(window.Toast&&Toast.show) Toast.show(afVerk ? 'Tekið af verkstæðinu' : 'Sent á verkstæði — birtist í „Komið úr þjónustu"'); }catch(_){}
         recompute();
@@ -937,6 +1000,8 @@
       '@media(max-width:1420px){.uttekt-cols{flex-direction:column;align-items:stretch}.uttekt-col-l{flex:0 0 auto;width:100%;max-width:100%}.uttekt-col-r{flex:1 1 auto;width:100%;max-width:none;min-width:0}}',
       '.ut-bulk{display:none;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 15px;background:var(--ink1);color:#fff}',
       '.ut-bulk.show{display:flex}',
+      '.ut-bulk-takkar{display:contents}',
+      '.ut-bulk-dags{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}',
       '.ut-bulk.ut-bulk-tom .ut-bulk-act,.ut-bulk.ut-bulk-tom .ut-bulk-size,.ut-bulk.ut-bulk-tom .ut-bulk-datewrap,.ut-bulk.ut-bulk-tom .ut-bulk-qr,.ut-bulk.ut-bulk-tom .ut-bulk-del{opacity:.38;pointer-events:none}',
       '.ut-bulk.ut-bulk-tom .ut-bulk-clear{visibility:hidden}',
       '.ut-bulk-cnt{font-weight:800;font-size:13px}',

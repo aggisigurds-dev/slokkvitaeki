@@ -76,13 +76,14 @@ const KEYRSLUR = [
   { job: 'ajour-fetch', heiti: 'Ajour skráningar', aetlun: 'kl. 06:45', hvar: 'brú', max: 30 },
   { job: 'ajour-yfirlit', heiti: 'Ajour punktar', aetlun: 'á klst. fresti', hvar: 'brú', max: 5 },
   { job: 'bok-teya-uppfaera', heiti: 'Teya uppgjör', aetlun: 'kl. 13:30', hvar: 'ský', max: 30 },
-  { job: 'storage-backup', heiti: 'Afrit gagna', aetlun: 'kl. 03:00', hvar: 'ský', max: 30 },
+  { job: 'storage-backup', heiti: 'Afrit gagna', aetlun: 'kl. 23:05, 01:05 og 05:05', hvar: 'ský', max: 30 },
 ];
 function keyrslulitur(k, r) {
   if (!r || !r.sidast) return 'gy';
-  if (!/^(success|ok)$/i.test(String(r.stada || ''))) return 'rd';
+  const varad = /^warn/i.test(String(r.stada || ''));   // warn/warning = gekk en eitthvað bíður eða þarf að skoða
+  if (!varad && !/^(success|ok)$/i.test(String(r.stada || ''))) return 'rd';
   const a = klstFra(r.sidast);
-  if (a <= k.max) return 'gr';
+  if (a <= k.max) return varad ? 'or' : 'gr';
   // brúartölvur sofa um nætur og helgar: gult þar til 3 sólarhringar eru liðnir
   return a <= (k.hvar === 'brú' ? 72 : k.max * 3) ? 'or' : 'rd';
 }
@@ -117,7 +118,7 @@ async function gogn() {
     mael('Keyrslur á dag', async () => {
       const [n, v] = await Promise.all([
         Promise.all(D7.map((d) => sbFjoldi(`automation_runs?started_at=gte.${d}&started_at=lt.${naesti(d)}&select=id`))),
-        sb(`automation_runs?started_at=gte.${D7[0]}&status=not.in.(success,ok,running,started)&select=started_at,job_name&order=started_at.desc&limit=500`),
+        sb(`automation_runs?started_at=gte.${D7[0]}&status=not.in.(success,ok,running,started,warn,warning)&select=started_at,job_name&order=started_at.desc&limit=500`),
       ]);
       const full = v.length >= 500;
       return D7.map((d, i) => ({ d, n: n[i], villur: full ? null : v.filter((x) => String(x.started_at).slice(0, 10) === d).length }));
@@ -195,7 +196,7 @@ async function minni() {
   const k = st.knowledge || {}, ku = st.kunni || {}, bid = (st.inbox && st.inbox.pending) || 0;
   const elstiD = elsti[0] ? dagarFra(elsti[0].created_at) : null, sidastD = sidast[0] ? dagarFra(sidast[0].created_at) : null;
   const lit = !bid ? 'gr' : (elstiD > 14 || sidastD > 14) ? 'rd' : (elstiD > 7 || sidastD > 7) ? 'or' : 'gr';
-  return { virkar: k.active, ureltar: k.superseded, rangar: k.wrong, svid: k.per_scope || {}, faerslur: ku.faerslur, felog: ku.felog, af: ku.af,
+  return { virkar: k.active, ureltar: k.superseded, rangar: k.wrong, svid: k.per_scope || {}, faerslur: ku.faerslur, felog: ku.felog, af: ku.af, i_thjonustu: ku.i_thjonustu || null,
     bid, elsti_bid: elsti[0] ? elsti[0].created_at : null, elsti_dagar: elstiD, sidast_ur_bid: sidast[0] ? sidast[0].created_at : null, sidast_dagar: sidastD,
     ny_vika: nyV, fyrri_vika: fyrriV, vikur, lit };
 }
@@ -266,6 +267,23 @@ async function gagnagrunnur() {
     stolpi_alls: n(r.stolpi_alls), stolpi_stadgreitt: n(r.stolpi_stadgreitt),
     kerfi_reikn: n(r.kerfi_reikn), kerfi_tengt: n(r.kerfi_tengt),
     k_uttekt: n(r.k_uttekt), k_bud: n(r.k_bud), k_brunak: n(r.k_brunak), k_ovisst: n(r.k_ovisst),
+    // 18.12.2026 (Agnar, beidni #141: „Stólpi er bara jan-maí. Síðan nýja kerfið" — fyrir 2026): kerfisvíð
+    // tenging óháð uppruna (Stólpi-innlestur FYRIR skiptin í maí, nýja kerfið EFTIR), ólíkt v_stolpi_flokkun
+    // sem er Stólpa-annállinn einn og sér og nær því ekki yfir júní-des 2026.
+    k_uttekt_tengt: n(r.k_uttekt_tengt), k_brunak_tengt: n(r.k_brunak_tengt),
+    // 18.12.2026 (Agnar, beidni #142-143: „þetta passar ekki, vorum bara rúmlega 500 úttektir 2026"): BÚGGUR
+    // fannst — customer_documents hefur tvíteknar raðir fyrir sama reikningsnúmer (endurteknar doc-index/
+    // multitool-keyrslur), svo k_uttekt/k_brunak (count(*)) ofmáta verulega (868 hrátt vs 612 stök 2026).
+    // k_*_dedup = count(distinct invoice_number) — notað í „Eftir ári" í stað hráu talnanna.
+    k_uttekt_dedup: n(r.k_uttekt_dedup), k_brunak_dedup: n(r.k_brunak_dedup),
+    k_uttekt_dedup_tengt: n(r.k_uttekt_dedup_tengt), k_brunak_dedup_tengt: n(r.k_brunak_dedup_tengt),
+    k_thj_an_reikningsnumers: n(r.k_thj_an_reikningsnumers),
+    // 18.12.2026 (Agnar, beidni #145: „það vantar ennþá tengdar skýrslur f 2026, svo getur ekki verið 100%"):
+    // k_uttekt_dedup_tengt/k_uttekt_dedup mældi hvort REIKNINGUR hafði fundinn stað — sjálfkrafa ~100%, því
+    // reikningur án reikningsnúmers er hvort eð er úti. Raunveruleg heild er document_pairs: ÚTTEKT SEM VAR
+    // FRAMKVÆMD (report_doc_id), tengt = sú úttekt MEÐ pöruðum reikningi (invoice_doc_id). 2026: 480/520 (92%).
+    p_uttekt_skyrsla: n(r.p_uttekt_skyrsla), p_uttekt_bada: n(r.p_uttekt_bada),
+    p_brunak_skyrsla: n(r.p_brunak_skyrsla), p_brunak_bada: n(r.p_brunak_bada),
     skyrslur: n(r.skyrslur), hlekkir_daudir: n(r.hlekkir_daudir), hlekkir_lifandi: n(r.hlekkir_lifandi),
     hlekkir_oprofad: n(r.hlekkir_oprofad), alls_skjol: n(r.alls_skjol),
     full_par: n(r.full_par), par_med_taekjatolu: n(r.par_med_taekjatolu), samraemi_taeki: n(r.samraemi_taeki),
@@ -305,6 +323,7 @@ const HL_SULUR = {
   badir_skjol: 'Bæði skjöl', skjal_yfirfarin: 'Skjöl yfirfarin',
   teikningar_haedir: 'Teikningar m/ hæðum',
   byggingarupplysingar: 'Byggingarupplýsingar', bunadargreining: 'Búnaðargreining',
+  bunadur_merktur: 'Búnaður merktur á teikningu', husmynd: 'Mynd af fasteigninni', heimilisfang_passar: 'Heimilisfang = skýrsla',
   osamraemislaus: 'Ósamræmislaust', samskipti: 'Samskipti',
   gatt: 'Í þjónustugátt', samningur: 'Virkur samningur',
 };
@@ -331,7 +350,7 @@ async function heilleikiLista(dalkur) {
 
 async function kerfi(event) {
   const D7 = dagar(7);
-  const [th, vl, gr, vi, mi, ut, ag, lo, hu, bo, gg, hl] = await Promise.all([
+  const [th, vl, gr, vi, mi, ut, ag, lo, hu, bo, gg, hl, sv] = await Promise.all([
     mael('Tengingar', async () => {
       const j = await bh('/api/kerfisheilsa');
       // lyklaskráin (id „l:…“) er ekki tenging: rauð lyklafærsla á ekki að teljast „tenging niðri“
@@ -360,9 +379,16 @@ async function kerfi(event) {
     mael('Bókhaldsstaðan', () => bokhald(event)),
     mael('Gagnagrunnur · gangurinn', gagnagrunnur),
     mael('Heilleiki kúnnaskrár', heilleiki),
+    // 17.12.2026 (Agnar, skjáskot af JARVIS „Meginmarkmið — Skýrsluþekja 2026"): tvær af JARVIS-brautunum inn í
+    // Klára-flipann (556 klaraMal()) — sama tala sem stendur þegar í /api/veidin?tolur=1 (brunaholf, markmid.cjs
+    // notar hana líka undir ytra:veidin:*), EKKERT nýtt SQL-kall hér, bara eitt létt bh()-kall samsíða hinum.
+    mael('Skýrsluvakt (JARVIS)', async () => {
+      const j = await bh('/api/veidin?tolur=1'), n = j.nuna || {};
+      return { amber_felog: n.amber_felog, gleymd_felog: n.gleymd_felog, stadir_i_thjonustu: n.stadir_i_thjonustu, felog_i_thjonustu: n.felog_i_thjonustu };
+    }),
   ]);
   return { tengingar: th, velar: vl, grunnur: ok(gr) ? Object.assign(gr, { afrit: null, villur: vi }) : gr,
-    minni: mi, utgafur: { bh: ut }, agentar: ag, lotur: lo, hunter: hu, bokhald: bo, gagnagrunnur: gg, heilleiki: hl };
+    minni: mi, utgafur: { bh: ut }, agentar: ag, lotur: lo, hunter: hu, bokhald: bo, gagnagrunnur: gg, heilleiki: hl, skyrsluvakt: sv };
 }
 
 // Rauðu atriðin fara í „Þarf athygli" á forsíðulaginu, svo stopp sjáist án þess að opna undirlögin.

@@ -80,6 +80,7 @@
       V + '.hl2-malm' + K + '{border:1px solid #000!important;background:' + MALM + '!important;color:#eef1f4!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 2px 6px rgba(0,0,0,.45)!important}',
       V + '.hl2-silfur' + K + '{border:1px solid rgba(20,24,34,.18)!important;background:' + SILVER + '!important;color:#1f2530!important;box-shadow:inset 0 1px 0 #fff,0 1px 2px rgba(0,0,0,.14)!important}',
       V + '.hl2-malm:hover,' + V + '.hl2-silfur:hover,' + V + '.hl2-ib:hover,' + V + '.hl2-ab:hover{filter:brightness(1.06)}',
+      V + '.hl2-malm:disabled' + K + ',' + V + '.hl2-silfur:disabled' + K + '{opacity:.55;cursor:wait}',
       // reitir (innfelldir)
       V + '.hl2-reitur{display:flex;align-items:center;gap:8px;height:40px;margin:0;padding:0 12px;border-radius:9px;border:1px solid #000;background:#eef1f6;box-shadow:inset 0 2px 5px rgba(0,0,0,.18);color:#5b6472;min-width:0;cursor:text}',
       V + '.hl2-reitur input' + K + '{flex:1 1 auto!important;min-width:0!important;width:100%!important;height:100%!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;outline:none!important;font:13.5px/1.2 ' + SANS + '!important;color:#141822!important}',
@@ -105,6 +106,7 @@
       V + '.hl2-tala.rautt{color:#b42318}',
       V + '.hl2-k.malm .hl2-tala{color:#f4f6f8}' + V + '.hl2-k.malm .hl2-tala small' + K + ',' + V + '.hl2-k.malm .hl2-skyr' + K + '{color:#aab1bb!important}',
       V + '.hl2-skyr{display:block;font-size:12px;line-height:1.3;color:#5b6472;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+      V + '.hl2-k.teya .hl2-skyr{white-space:normal}',
       V + '.hl2-led,.hl2-pop .hl2-led{display:inline-block;flex:none;width:7px;height:7px;border-radius:50%;background:#8a929e;box-shadow:0 0 0 1px rgba(0,0,0,.25)}',
       V + '.hl2-led.graent{background:#2fbf6b;box-shadow:0 0 6px rgba(47,191,107,.85),0 0 0 1px rgba(0,0,0,.3)}',
       V + '.hl2-led.gull{background:#d9b762;box-shadow:0 0 6px rgba(217,183,98,.85),0 0 0 1px rgba(0,0,0,.3)}',
@@ -212,6 +214,18 @@
       // þröngt (S26 skjáborðshamur er ~980 px — því container queries, ekki @media)
       '@container hl2 (max-width:1100px){' + V + '.hl2-kpi{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}' + V + '.hl2-uppr{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}}',
       '@container hl2 (max-width:640px){' + V + '.hl2-haus{padding:16px 16px 16px 20px}' + V + '.hl2-titill h1' + K + '{font-size:24px!important}' + V + '.hl2-haus .hl2-reitur{width:100%}' + V + '.hl2-skel-haus .hl2-reitur{flex:1 1 100%;margin-left:0}' + V + '.hl2-tala{font-size:19px}' + V + '.hl2-sidasta .hl2-adg{margin-left:0}}',
+      // 24.12.2026: á síma stóð fyrsta færslan 2.075 px neðar en efsta brún. Lykiltölurnar eru í tveimur dálkum, síurnar í einni línu
+      // sem skrunar til hliðar og aukatakkar, innheimtustrik og uppruni undir „Fleira" (587). Virk upprunasía felst aldrei.
+      '@media (max-width:760px){' + V + '.hl2{gap:10px}' + V + '.hl2-haus{padding:12px 14px 12px 18px;gap:10px}' + V + '.hl2-undir{letter-spacing:.04em}' +
+        V + '.hl2-tol{gap:8px}' + V + '.hl2-tol>.hl2-seg{order:-2;flex:1 1 auto;box-sizing:border-box}' + V + '.hl2-tol>.hl2-seg button' + K + '{flex:1 1 0}' + V + '.hl2-tol>.fl-takki{order:-1;flex:1 1 34%}' +
+        V + '.hl2-tol>:is(._hr-prev,.hl2-man,._hr-next){order:-3}' + V + '.hl2-tol>.hl2-man{flex:1 1 60%;text-align:center}' +
+        V + '.hl2-tol>:is(._hr-teya-saekja,._hr-csv,._sh-open)' + K + '{order:1;flex:1 1 auto;justify-content:center;padding:0 8px!important;white-space:nowrap}' + V + '.hl2-abending{display:none}' + V + '.hl2-reitur{height:44px!important}' + V + '.hl2-up .hl2-skyr{white-space:normal}' +
+        V + '[data-fl="0"] .hl2-tol>._sh-open' + K + '{display:none!important}' +
+        V + '.hl2-plata{padding:10px}' + V + '.hl2-kpi,' + V + '.hl2-uppr{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}' +
+        V + '.hl2-kpi>.hl2-k:not(.teya)' + K + ',' + V + '.hl2-uppr>.hl2-up' + K + '{padding:8px 10px!important;min-width:0!important}' + V + '.hl2-kpi>.teya{grid-column:1 / -1;padding:8px 10px}' +
+        V + '.hl2-kpi .hl2-tala{font-size:17px;white-space:nowrap}' + V + '.hl2-kpi .hl2-skyr{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' + V + '.hl2-kpi .teya .hl2-skyr{white-space:normal}' +
+        V + '.hl2-skel-haus{padding:8px 12px;gap:8px}' + V + '.hl2-sia{flex:1 1 100%;min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}' +
+        V + '.hl2-sia button' + K + '{flex:1 0 auto;height:44px!important;justify-content:center;padding:0 6px!important;gap:4px}' + V + '.hl2-sia button span' + K + '{padding:2px 5px!important}' + V + '.hl2-sidasta{padding:8px 14px;gap:6px 10px}}',
       // ⋯-valmyndin — í <body>, utan sýnarinnar
       '.hl2-pop{position:fixed;z-index:7900;width:264px;box-sizing:border-box;display:flex;flex-direction:column;gap:2px;padding:6px;background:#fff;border:1px solid rgba(20,24,34,.12);border-radius:12px;box-shadow:0 18px 40px -12px rgba(10,14,22,.5),0 2px 6px rgba(10,14,22,.12);font-family:' + SANS + ';color:#1f2530;text-align:left}',
       'body.appmode .hl2-pop,html[data-viewmode="mobile"] .hl2-pop{zoom:var(--app-krom-zoom,1)}',
@@ -352,7 +366,8 @@
     reikn: _ik('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6"/><path d="M9 12h6"/>', 15),
     sidar: _ik('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', 15),
     reidufe: _ik('<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>', 15),
-    sigma: _ik('<path d="M18 5H7l6 7-6 7h11"/>', 14, 2.4)
+    sigma: _ik('<path d="M18 5H7l6 7-6 7h11"/>', 14, 2.4),
+    saekja: _ik('<path d="M21 12a9 9 0 1 1-2.6-6.3"/><path d="M21 3v6h-6"/>', 16, 2.2)
   };
   function fmtTime(iso) {
     if (!iso) return '';
@@ -452,6 +467,7 @@
   // 05.10.2026: samhengið sem „Ógreitt" og uppruni kreditnóta þurfa, sótt fyrir ALLT tímabilið svo Mán/Ár-sýnin fái
   // það líka (kreditnóta í október á reikning úr september). Aðeins lesið — engu skrifað.
   let _hlKredAllt = new Set();     // id upprunareikninga sem einhver kreditnóta vísar á
+  let _hlKredOgild = new Set();   // 19.12.2026: upprunareikningar sem eru sjálfir ógiltir (void)
   let _hlKredUppr = new Map();     // id upprunareiknings → source hans (uppruni kreditnótunnar)
   let _hlAfgrNum = new Set();      // num draga sem bíða í afgreiðslu (verkbeiðni „ready", engin á verkstæði — 143)
   //   ALLAR verkbeiðnir, ekki bara „R-…-V1": sumar heita sama nafni og salan (R-001002) — 143 les þær líka.
@@ -467,22 +483,77 @@
   //     brunaholf/sql/2026-12-09_posi_starfs_nota.sql). Pörunin sjálf er skrifuð af þjóninum, aldrei héðan.
   // Sömu reglur og 552 (posastaðfesting á Sölusíðu). Engin röð verður til í `solur` héðan.
   const POSI_FRA = '2026-05-04';   // fyrsta kortasala kerfisins (yfirlit.kerfiFra, mælt 09.12.2026) — eldri posafærslur eiga enga sölu
-  let _posi = null;                // { bySala: Map(sölu-id → posafærsla), ansolu: [posafærsla], til: 'YYYY-MM-DD' }
+  let _posi = null;                // { bySala: Map(sölu-id → posafærsla), ansolu: [posafærsla], til: 'YYYY-MM-DD', radir }
+  let _posiStada = 'bidur';        // bidur | ok | tomt | villa — KPI-spjaldið þarf að greina lestur frá tómri töflu
+  let _teyaSaekir = false;
   async function saekjaPosi(SB) {
+    _posiStada = 'bidur';
     try {
+      // Allar raðir (ekki bara frá POSI_FRA): KPI-spjaldið telur Mán/Ár/Allt. Tímalínan síar POSI_FRA áfram.
       const radir = await DB.fetchAll((from, to) => SB.from('bok_posafaerslur')
         .select('id,tegund,faersludagur,timi,upphaed,teya_stada,stada,matched_sala_id,starfs_nota,starfs_nota_af,starfs_nota_tima')
-        .gte('faersludagur', POSI_FRA).order('faersludagur', { ascending: false }).order('id').range(from, to));
-      if (!radir || !radir.length) { _posi = null; return; }   // ekkert lesið (t.d. ekki innskráður) → engin merki, ekkert ✗
+        .order('faersludagur', { ascending: false }).order('id').range(from, to));
       const bySala = new Map(), ansolu = [];
       let til = '';
-      radir.forEach(t => {
-        if (t.faersludagur > til) til = t.faersludagur;
+      (radir || []).forEach(t => {
+        if (t.faersludagur && t.faersludagur > til) til = t.faersludagur;
         if ((t.stada === 'parad' || t.stada === 'stadfest') && t.matched_sala_id) bySala.set(String(t.matched_sala_id), t);
-        else if (t.teya_stada === 'SAMÞYKKT' && t.stada !== 'hunsad') ansolu.push(t);
+        else if (t.teya_stada === 'SAMÞYKKT' && t.stada !== 'hunsad' && t.faersludagur >= POSI_FRA) ansolu.push(t);
       });
-      _posi = { bySala, ansolu, til };
-    } catch (_) { _posi = null; }
+      _posi = { bySala, ansolu, til, radir: radir || [] };
+      _posiStada = (radir && radir.length) ? 'ok' : 'tomt';   // RLS skilar [] án villu þegar aðgang vantar
+    } catch (_) { _posi = null; _posiStada = 'villa'; }
+  }
+  function posiTimabil() {
+    const m = _state.month || new Date();
+    if (_state.scope === 'month') {
+      const { start, end } = monthBounds(m);
+      return { fra: start.toISOString().slice(0, 10), til: new Date(end.getTime() - 1).toISOString().slice(0, 10) };
+    }
+    if (_state.scope === 'year') return { fra: m.getFullYear() + '-01-01', til: m.getFullYear() + '-12-31' };
+    return { fra: '0000-01-01', til: '9999-12-31' };
+  }
+  function posiYfirlit(radir, fra, til) {
+    let samtals = 0, n = 0, parad = 0, oparad = 0, sidast = '';
+    (radir || []).forEach(t => {
+      const d = String(t.faersludagur || '');
+      if (!d || d < fra || d > til) return;
+      if (!sidast || d > sidast) sidast = d;
+      if (t.teya_stada !== 'SAMÞYKKT') return;
+      samtals += (t.tegund === 'REFUND' ? -1 : 1) * (+t.upphaed || 0);
+      n++;
+      if ((t.stada === 'parad' || t.stada === 'stadfest') && t.matched_sala_id) parad++;
+      else if (t.stada !== 'hunsad') oparad++;
+    });
+    return { samtals: Math.round(samtals), n, parad, oparad, sidast };
+  }
+  function teyaKpiHtml() {
+    if (_posiStada === 'bidur') {
+      return '<div class="hl2-k teya fl-falid" title="Sæki Teya-posafærslur"><div class="hl2-merki"><span class="hl2-led" aria-hidden="true"></span>Teya posi</div><div class="hl2-tala">—</div><div class="hl2-skyr">Sæki posafærslur…</div></div>';
+    }
+    if (_posiStada === 'villa') {
+      return '<div class="hl2-k teya" title="Náði ekki að lesa bok_posafaerslur"><div class="hl2-merki"><span class="hl2-led rautt" aria-hidden="true"></span>Teya posi</div><div class="hl2-tala">?</div><div class="hl2-skyr">Náði ekki að lesa posann</div></div>';
+    }
+    const radir = (_posi && _posi.radir) || [];
+    if (!radir.length) {
+      return '<div class="hl2-k teya fl-falid" title="Engar posafærslur sáust — tóm tafla eða enginn aðgangur"><div class="hl2-merki"><span class="hl2-led gull" aria-hidden="true"></span>Teya posi</div><div class="hl2-tala">—</div><div class="hl2-skyr">Engar færslur eða enginn aðgangur</div></div>';
+    }
+    const { fra, til } = posiTimabil();
+    const y = posiYfirlit(radir, fra, til);
+    const sid = y.sidast ? fmtDate(y.sidast + 'T00:00:00Z') : '—';
+    const led = y.oparad ? 'gull' : 'graent';
+    const skyr = y.n
+      ? (ft(y.n, 'færsla', 'færslur') + ' · ' + y.parad + ' paraðar · ' + y.oparad + ' óparaðar · síðast ' + sid)
+      : ('Engar samþykktar færslur á tímabilinu' + (y.sidast ? ' · síðast ' + sid : ''));
+    return '<div class="hl2-k teya fl-falid" title="Samþykktar Teya-posafærslur á völdu tímabili. Paraðar = tengdar sölu."><div class="hl2-merki"><span class="hl2-led ' + led + '" aria-hidden="true"></span>Teya posi</div><div class="hl2-tala">' + fmtTala(y.samtals) + '</div><div class="hl2-skyr">' + esc(skyr) + '</div></div>';
+  }
+  function teyaSaekjaTakki() {
+    return '<button type="button" class="_hr-teya-saekja hl2-malm fl-falid" title="Keyrir sjálfvirka sókn á Teya posafærslum"' +
+      (_teyaSaekir ? ' disabled' : '') + '>' + IKON.saekja + (_teyaSaekir ? 'Sæki…' : 'Sækja Teya') + '</button>';
+  }
+  function teyaBod(msg) {
+    try { if (window.Toast && Toast.show) { Toast.show(msg); return; } } catch (_) {}
+    try { if (typeof window.toast === 'function') { window.toast(msg); return; } } catch (_) {}
   }
   const posiIso = t => t.faersludagur + 'T' + String(t.timi || '00:00:00').slice(0, 8) + 'Z';   // Ísland = UTC
   const posiKr = t => (t.tegund === 'REFUND' ? -1 : 1) * (+t.upphaed || 0);
@@ -604,6 +675,43 @@
     } finally { _posiParar = false; }
   }
 
+  // Sækja Teya (20.12.2026): kveikir á sjálfvirkri CSV-sókn í bakgrunni. Leyndarmálin
+  // (TEYA_PICKUP_WEBHOOK_*) eru aðeins á þjóninum — vafrinn kallar /api/teya-pickup.
+  async function teyaSaekja(btn) {
+    if (_teyaSaekir) return;
+    _teyaSaekir = true;
+    const upph = btn ? btn.innerHTML : '';
+    if (btn) { btn.disabled = true; btn.innerHTML = IKON.saekja + 'Sæki…'; }
+    try {
+      const r = await fetch('/api/teya-pickup', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'content-type': 'application/json' },
+        body: '{}'
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.ok) throw new Error(j.error || ('Villa ' + r.status));
+      const bod = 'Sjálfvirk Teya-sókn er hafin í bakgrunni. Nýjar færslur birtast eftir 1–2 mínútur.';
+      _state.posiBod = bod;
+      teyaBod(bod);
+      render();
+      setTimeout(() => {
+        const SB = getSB();
+        if (!SB) return;
+        saekjaPosi(SB).then(() => { try { render(); } catch (_) {} }).catch(() => {});
+      }, 90000);
+    } catch (e) {
+      const msg = 'Teya-sókn tókst ekki: ' + ((e && e.message) || e);
+      teyaBod(msg);
+      alert(msg);
+      if (btn && document.contains(btn)) { btn.disabled = false; btn.innerHTML = upph; }
+    } finally {
+      _teyaSaekir = false;
+      const b = document.querySelector('._hr-teya-saekja');
+      if (b) { b.disabled = false; b.innerHTML = IKON.saekja + 'Sækja Teya'; }
+    }
+  }
+
   async function saekjaOgreittSamhengi(SB) {
     try {
       const [kr, vb] = await Promise.all([
@@ -611,15 +719,16 @@
         DB.fetchAll((from, to) => SB.from('verkbeidnir').select('id,num,status').in('status', ['received', 'inprogress', 'in_progress', 'ready']).order('id').range(from, to))
       ]);
       const upp = Array.from(new Set((kr || []).map(r => String(r.credit_of))));
-      const uppr = new Map();
+      const uppr = new Map(), ogild = new Set();
       for (let i = 0; i < upp.length; i += 200) {
-        const r = await SB.from('solur').select('id,source').in('id', upp.slice(i, i + 200));
-        (r.data || []).forEach(x => uppr.set(String(x.id), x.source || null));
+        const r = await SB.from('solur').select('id,source,status').in('id', upp.slice(i, i + 200));
+        (r.data || []).forEach(x => { uppr.set(String(x.id), x.source || null); if (String(x.status || '') === 'void') ogild.add(String(x.id)); });
       }
       const st = {};
       (vb || []).forEach(v => { const p = String(v.num || '').replace(/-V\d+$/, ''); if (p) (st[p] = st[p] || new Set()).add(v.status); });
       _hlKredAllt = new Set(upp);
       _hlKredUppr = uppr;
+      _hlKredOgild = ogild;
       _hlAfgrNum = new Set(Object.keys(st).filter(p => st[p].has('ready') && !st[p].has('received') && !st[p].has('inprogress') && !st[p].has('in_progress')));
     } catch (e) { console.warn('[167] ógreitt-samhengi:', e); }
   }
@@ -856,7 +965,10 @@
       const total = +s.samtals || 0;
       const _u = uppruni(s), u = upp[_u.k];
       if (_u.k === 'annad') annadSrc.add(String(s.source || '(ekkert)'));
-      if (s.is_credit) { credits += Math.abs(total); nKredit++; u.kredit += Math.abs(total); }
+      /* 19.12.2026 (Agnar: „Já, laga það"): kredit dróst frá óháð stöðu — líka bakfærðar kreditnótur og nótur á sölur sem
+       * eru sjálfar ógiltar (salan er þá þegar úti úr Sölum). Það var tvífrádráttur: 590.323 kr án vsk 2026. Nú sama regla og
+       * tekjureglan (_tekjur.cjs / Rekstrarskýrslan): aðeins lokuð kreditnóta á sölu sem er ekki ógild dregst frá. */
+      if (s.is_credit) { if (String(s.status || '') === 'final' && !(s.credit_of != null && _hlKredOgild.has(String(s.credit_of)))) { credits += Math.abs(total); u.kredit += Math.abs(total); } nKredit++; }
       else if (String(s.status || '') !== 'final') { /* aðeins kláraðar sölur teljast — drög og ógilt ekki */ }
       else {
         sales += total; nSala++; u.sala += total; u.n++;
@@ -896,24 +1008,27 @@
     // STÖÐUGT VIÐMÓT (CLAUDE.md, 23.09.2026): `main.innerHTML = …` hendir öllu sem hékk í gamla trénu — skrunstöðunni
     // (líka láréttu skruni töflunnar á síma), fókusnum og textavalinu. Hjálparinn í 388 gerir þetta allt í sama tifi.
     const _aftur = (window.Stodugt && Stodugt.vernda) ? Stodugt.vernda(main) : null;
+    const SF = window.SimiFleira;   // 587: „Fleira" í síma
     main.innerHTML = `
-      <div class="thm"><div class="app-page"><main class="app-main"><div class="hl2">
+      <div class="thm"><div class="app-page"><main class="app-main"><div class="hl2" ${SF ? SF.rot('hreyfingar') : ''}>
 
         <header class="hl2-haus">${H4}
           <div class="hl2-titill">
             <h1>Hreyfingarlisti</h1>
             ${kt
               ? `<div class="hl2-undir kt"><b>${esc(kt.nafn)}</b>${kt.ktFmt ? ' · kt. ' + esc(kt.ktFmt) : ''} · ${esc(ft(_state.all.length, 'færsla', 'færslur'))}${kt.locs > 1 ? ' · ' + kt.locs + ' staðsetningar' : ''}</div>`
-              : `<div class="hl2-undir">${esc(scopeLabel)} · ${esc(ft(all.length, 'færsla', 'færslur'))} · ${getViewMode() === 'mobile' ? 'veldu röðun fyrir ofan listann' : 'smelltu á dálk til að raða'}</div>`}
+              : `<div class="hl2-undir">${esc(scopeLabel)} · ${esc(ft(all.length, 'færsla', 'færslur'))}${getViewMode() === 'mobile' ? '<span class="hl2-abending"> · veldu röðun fyrir ofan listann</span>' : ' · smelltu á dálk til að raða'}</div>`}
           </div>
           <div class="hl2-tol">
+            ${teyaSaekjaTakki()}
+            ${SF ? SF.takki('hreyfingar') : ''}
             ${kt
               ? `<button class="_hr-back hl2-malm" type="button">${IKON.tilbaka}Mánaðaryfirlit</button>`
               : `${_state.scope !== 'all' ? '<button class="_hr-prev hl2-skref" type="button" aria-label="Fyrra tímabil">' + IKON.vinstri + '</button><span class="hl2-man">' + esc(scopeLabel) + '</span><button class="_hr-next hl2-skref" type="button" aria-label="Næsta tímabil">' + IKON.haegri + '</button>' : ''}
                  <div class="hl2-seg" role="group" aria-label="Tímabil">${['month','year','all'].map(s => { const on = _state.scope === s; const lbl = { month: 'Mán', year: 'Ár', all: 'Allt' }[s];
                      return '<button class="_hr-scope' + (on ? ' is-active' : '') + '" data-s="' + s + '" type="button" aria-pressed="' + on + '">' + lbl + '</button>'; }).join('')}</div>`}
             <label class="hl2-reitur" title="Sláðu inn kennitölu eða nafn og ýttu á Enter til að sjá ALLAR sölur/reikninga kúnnans">${IKON.leit}<input class="_hr-ktlookup" type="text" placeholder="Kennitala eða nafn …" aria-label="Kennitala eða nafn — Enter sækir alla sögu kúnnans" value="${kt ? esc(kt.query) : ''}"></label>
-            <button class="_hr-csv hl2-malm" type="button" title="Flytja listann út sem CSV">${IKON.csv}CSV</button>
+            <button class="_hr-csv hl2-malm fl-falid" type="button" title="Flytja listann út sem CSV">${IKON.csv}CSV</button>
           </div>
         </header>
 
@@ -926,13 +1041,14 @@ ${''/* 08.10.2026 (Agnar: „i dont think i need a sumary of kreditfært"): Kred
             ${kTile(greittLabel, 'graent', fmtTala(paidIn), ft(nGreitt, 'færsla', 'færslur'), '', 'Sölur mánaðarins sem bera greiðsludag', 'paid')}
             ${kTile('Ógreitt', 'gull', fmtTala(unpaidOut), ft(nKrafa, 'krafa', 'kröfur') + ' · ' + nAfgr + ' í afgreiðslu', '', 'Kröfur í Kröfu yfirliti + drög sem bíða í afgreiðslu (ekki sótt)', 'unpaid')}
             <div class="hl2-k malm" title="Sölur ${esc(fmtKr(sales))} − kreditfært ${esc(fmtKr(credits))}"><div class="hl2-merki">${IKON.sigma}Nettó</div><div class="hl2-tala">${fmtTala(net)}</div><div class="hl2-skyr">${credits ? '− ' + esc(fmtKr(credits)) + ' kreditfært' : 'ekkert kreditfært'}</div></div>
+            ${teyaKpiHtml()}
           </div>
-          ${(paidIn + unpaidOut) > 0 ? `<div class="hl2-innh">
+          ${(paidIn + unpaidOut) > 0 ? `<div class="hl2-innh fl-falid">
             <div class="hl2-innh-l"><span class="hl2-merki">Innheimta</span><span><b class="g">${innh}%</b> greitt · <b class="o">${100 - innh}%</b> ógreitt · <b>${esc(fmtKr(unpaidOut))}</b> útistandandi</span></div>
             <div class="hl2-strik" role="img" aria-label="${innh}% greitt, ${100 - innh}% ógreitt"><span class="g" style="width:${innh}%"></span><span class="o" style="width:${100 - innh}%"></span></div>
           </div>` : ''}
-          <div class="hl2-kafli">Eftir uppruna<span>nettó, að frádregnu kredit</span><i aria-hidden="true"></i>${_state.uppr ? '<button type="button" class="hl2-silfur hl2-up-af">Sýna allt</button>' : ''}</div>
-          <div class="hl2-uppr">${UPPRUNI.filter(u => (u.k !== 'annad' && u.k !== 'vbl' && u.k !== 'sjalf') || upp[u.k].n || upp[u.k].kredit).map(u => uTile(u, upp[u.k], [...annadSrc].sort())).join('')}</div>
+          <div class="hl2-kafli${_state.uppr ? '' : ' fl-falid'}">Eftir uppruna<span>nettó, að frádregnu kredit</span><i aria-hidden="true"></i>${_state.uppr ? '<button type="button" class="hl2-silfur hl2-up-af">Sýna allt</button>' : ''}</div>
+          <div class="hl2-uppr${_state.uppr ? '' : ' fl-falid'}">${UPPRUNI.filter(u => (u.k !== 'annad' && u.k !== 'vbl' && u.k !== 'sjalf') || upp[u.k].n || upp[u.k].kredit).map(u => uTile(u, upp[u.k], [...annadSrc].sort())).join('')}</div>
         </section>
 
         <section class="hl2-skel" aria-label="Færslur">
@@ -941,7 +1057,7 @@ ${''/* 08.10.2026 (Agnar: „i dont think i need a sumary of kreditfært"): Kred
               ${chipDef.map(([k, label, n]) => `<button class="_hr-chip${_state.filter === k ? ' is-active' : ''}" data-k="${k}" type="button" aria-pressed="${_state.filter === k}">${esc(label)}<span>${n}</span></button>`).join('')}
             </div>
             <label class="hl2-reitur">${IKON.leit}<input class="_hr-search" type="text" placeholder="Sía lista — nafn, R-númer, upphæð …" aria-label="Sía lista" value="${esc(_state.search)}"></label>
-            ${_posi && _state.mode !== 'kt' ? '<button type="button" class="_hr-posi-para hl2-silfur" title="Para posann (Teya) aftur við sölurnar — t.d. eftir að gleymd sala er skráð — og sækja listann upp á nýtt">↻ Para posa</button>' +
+            ${_posi && _state.mode !== 'kt' ? '<button type="button" class="_hr-posi-para hl2-silfur fl-falid" title="Para posann (Teya) aftur við sölurnar — t.d. eftir að gleymd sala er skráð — og sækja listann upp á nýtt">↻ Para posa</button>' +
               (_state.posiBod ? '<span class="hl2-dauft" style="font-size:12px">' + esc(_state.posiBod) + '</span>' : '') : ''}
           </div>
           ${sidustu.map((x, i) => sidastaHtml(x, i)).join('')}
@@ -1019,6 +1135,7 @@ ${''/* 08.10.2026 (Agnar: „i dont think i need a sumary of kreditfært"): Kred
       b.addEventListener('click', () => posiNota(b.dataset.pid));
     });
     main.querySelector('._hr-posi-para')?.addEventListener('click', e => posiPara(e.currentTarget));
+    main.querySelector('._hr-teya-saekja')?.addEventListener('click', e => teyaSaekja(e.currentTarget));
     main.querySelectorAll('._hr-bakfaera-nyjan').forEach(b => {
       b.addEventListener('click', () => bakfaeraOgNytt(b.dataset.id));
     });
@@ -1505,7 +1622,7 @@ ${''/* 08.10.2026 (Agnar: „i dont think i need a sumary of kreditfært"): Kred
     if (v && v.classList.contains('active')) { try { render(); } catch (_) {} }
   });
 
-  window.Hreyfingarlisti = { show, load, lookup: lookupCustomer };
+  window.Hreyfingarlisti = { show, load, lookup: lookupCustomer, posiYfirlit, posiTimabil };
   console.log('[patch-167] Hreyfingarlisti installed');
 })();
 /* === END HREYFINGARLISTI === */

@@ -49,7 +49,7 @@
     const html = document.documentElement;
     const NMO = window.__NativeMutationObserver || window.MutationObserver;
     const setja = (klasi, a) => { if (html.classList.contains(klasi) !== a) html.classList.toggle(klasi, a); };
-    let salaVakt = null, bordVakt = null;
+    let salaVakt = null, bordVakt = null, fpVakt = null;
     const GLUGGAR = ['_vw-preview', '_sksr-forskodun', '_cir-modal', '_bkc-docview', '_rs-dialog', '_bulkadd_modal'];
     const samstilla = () => {
       const sala = document.getElementById('view-sala');
@@ -58,7 +58,13 @@
       setja('likami-app', !!(document.body && document.body.classList.contains('appmode')));
       // 03.12.2026: html.gluggi-yfir ⇔ heilsíðugluggi (bein börn <body>) er opinn — 528 felur þá neðstu stikuna á síma, sem lá yfir
       // „Staðfesta“ í forskoðun reiknings. Allir sex gluggarnir eru fjarlægðir úr DOM við lokun, svo tilvist = opinn.
-      setja('gluggi-yfir', GLUGGAR.some((id) => !!document.getElementById(id)));
+      // 24.12.2026: teikningaglugginn er alltaf í DOM og opnast með klasa — stikan (48 px) lá yfir „Loka / 💾 Vista“ í síma.
+      const fp = document.getElementById('modal-floorplan');
+      setja('gluggi-yfir', GLUGGAR.some((id) => !!document.getElementById(id)) || !!(fp && fp.classList.contains('open')));
+      if (fp && fpVakt !== fp) {
+        fpVakt = fp;
+        try { new NMO(samstilla).observe(fp, { attributes: true, attributeFilter: ['class'] }); } catch (_) {}
+      }
       if (sala && salaVakt !== sala) {            // sýnin er smíðuð af sala.js eftir ræsingu → vakta klasann á HENNI
         salaVakt = sala;
         try { new NMO(samstilla).observe(sala, { attributes: true, attributeFilter: ['class'] }); } catch (_) {}

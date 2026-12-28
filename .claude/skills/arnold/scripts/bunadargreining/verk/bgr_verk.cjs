@@ -117,7 +117,9 @@ async function stada(x) {
 /* ── undirbúningur: gögn, borð, blöð, flokkun, nærmyndir ──────────────────────────────────────────────────────────── */
 async function sotta(slod, ut) {
   if (fs.existsSync(ut) && fs.statSync(ut).size > 1000) return;
-  const r = await fetch(slod.startsWith('http') ? slod : VEFUR + slod);
+  const full = slod.startsWith('http') ? slod : VEFUR + slod;
+  // teikn-mynd/teikn-pdf krefjast innskráningar (401): kaka lotunnar í HUB_USER, aðeins send á okkar eigið lén
+  const r = await fetch(full, process.env.HUB_USER && full.startsWith(VEFUR + '/') ? { headers: { Cookie: 'hub_user=' + process.env.HUB_USER } } : undefined);
   if (!r.ok) throw new Error('sækja ' + slod.slice(0, 90) + ' → ' + r.status);
   fs.writeFileSync(ut, Buffer.from(await r.arrayBuffer()));
 }

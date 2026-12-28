@@ -17,7 +17,8 @@ Agnar queues work for Claude on a shared board. **Standing instruction (2026-07-
 at the start of a work session, look at open work before starting anything new.**
 
 - **Read the board:** `GET https://brunaholf.netlify.app/api/verkefnalisti` — returns
-  everything; the ones that matter are `status` in `beidni` (requested) and `i_vinnu`
+  at most 500 rows, sorted by status, so open work always comes along but old `klarad`/`sleppt` rows are cut off (705 rows
+  24.12.2026; leiðrétt 24.12.2026: hér stóð „returns everything“). Counts only: `?tolur=1`. The ones that matter are `status` in `beidni` (requested) and `i_vinnu`
   (in progress).
 - **States:** `beidni` → `i_vinnu` → `i_yfirferd` (Agnar approves) → `klarad`.
 - **Move a task:** `POST /api/verkefnalisti { action:'update', id, status, … }`.
@@ -25,6 +26,13 @@ at the start of a work session, look at open work before starting anything new.*
   ignores unknown fields**, so a `stada` update returns ok:true while the
   status stays put (bit for real 2026-08-19).
 - **`claude_notes`** is Claude's reply text on the task.
+
+## Ný verk á listann: þakið
+- Listinn er listi AGNARS. Lota stofnar mest EITT nýtt verk, og aðeins fyrir það sem er utan verksins og of stórt til að laga
+  núna, nema hann biðji sjálfur um fleiri (VERKEFNALISTAÞAK í CLAUDE.md, 16.11.2026). Annað fer í lokasvarið og Charlize.
+- Kveikjan `kranvorn_verkefnalisti` telur EKKI raðirnar fyrir þig. Hún les aðeins raðir sem eru merktar vél í `assigned_agent` og
+  hafnar þeim nema þær beri skjámynd, villu, markmið eða `[AGNAR]` (það merki aðeins þegar hann bað um verkið). Höfnuð röð fer í
+  `kranvorn_log` og svarið er tómt án villu, svo lestu röðina til baka. Þakið sjálft er á þína ábyrgð. (Mælt 24.12.2026.)
 
 ## A screenshot of the result is part of finishing
 When a task goes to `i_yfirferd`, include a screenshot of the change so Agnar can
@@ -61,13 +69,13 @@ Board UI: `verkefnalisti.html`; table `verkefnalisti`; images in the public
 
 ## Tæknilegt og staða 02.11.2026 (yfirferð allra sessions)
 - `GET /api/verkefnalisti` skilar `{tasks:[…]}`. Reitir: id (uuid), title, description, status, priority, category, assigned_agent, flag, claude_notes, feedback, result_image_url, request_image_urls, vefur, created_at/updated_at/completed_at. `add` tekur title, description, priority (tala), category, vefur — status verður alltaf `beidni`. `update` tekur id, status, title, description, claude_notes, feedback, priority, flag (0–3), category, vefur, assigned_agent, result_image_b64, add_request_images_b64. ⚠️ **`claude_notes` er YFIRSKRIFAÐ** (lestu fyrri texta fyrst og hengdu dagsetta línu aftan við); `feedback` er rás Agnars og BÆTIST við sjálfkrafa með tímastimpli — Claude skrifar þar ekki.
-- Mælt 02.11: 419 verk — 73 beidni, 2 i_yfirferd, 284 klarad, 60 sleppt. **Meirihluti beidni-verkanna (60+) hefur ekki verið snert síðan uppgjörið 21.10.2026**; claude_notes/feedback þeirra lýsa stöðu þess dags. Áður en verk er sagt opið eða búið: endurmæla (SQL/skrá/kóði), setja dagsetta línu „[dd.mm.áááá Claude, mælt] …" í claude_notes. Lokun (klarad/sleppt) aðeins eftir já Agnars.
+- Mælt 24.12.2026: 705 verk — 83 beidni, 6 i_vinnu, 36 i_yfirferd, 491 klarad, 89 sleppt (leiðrétt 24.12.2026: hér stóðu tölur frá 02.11., 419 verk). claude_notes/feedback lýsa stöðu þess dags sem þau voru skrifuð. Áður en verk er sagt opið eða búið: endurmæla (SQL/skrá/kóði), setja dagsetta línu „[dd.mm.áááá Claude, mælt] …" í claude_notes. Lokun (klarad/sleppt) aðeins eftir já Agnars.
 - **Verkefnalisti ≠ Þjónustuborð.** Þjónustuborðsmál (`thjonustubeidni`, #1xxx, samþykkismál) eru annað kerfi; Heimaleigu/Center-ákvarðanir og kúnnamál eiga heima þar. Verkefnalistinn geymir kóða-/kerfis-/uppsetningarverk og tímabundin verkefni með frest (t.d. fundur 5.11).
 - Þegar tvö verk eru tvítök (Borgarferðir: 84244b1c og e6d1d920 á móti c370a0f3 í yfirferð) er athugasemd sett á þau en staða ekki breytt án Agnars.
 
 ## Verkefnavaktin — sjálfvirk vakt (16.11.2026)
-`assigned_agent='vakt'` á `beidni`-verki setur það í biðröð sjálfvirku bakgrunnsvaktarinnar (`luna-bridge/verkefna-vaktin.js`). Aðeins kóða-/kerfisverk með `vefur` = `slokkvitaeki` eða `brunaholf`. Vaktin tekur EITT verk í einu, vinnur það hauslaust í sérklóni á grein `vakt/<id>`, prófar, ýtir greininni (ÁN `[deploy]`) og setur verkið í `i_yfirferd` með `claude_notes` (hvað gert, hvernig sannreynt, greinarnafn) + skjáskoti.
-- **Samþykki fer fram á Þjónustuborðinu, ekki hér:** verkið birtist í einingu 30 (Afgreiðsla) sem tegund `sameina`. Takkinn **„Sameina og birta"** (tveir smellir) → rebase á master/main, próf aftur, `merge --no-ff` með `[deploy]`, verk → `klarad`. **„Hafna ›"** → athugasemd fer í `feedback` og verk aftur í `beidni` (eins og „↶ Aftur í vinnu"), `assigned_agent='vakt'` áfram.
+**„▶️ Hefja“** á verkinu (aðeins innskráður stjórnandi) setur það í biðröð sjálfvirku bakgrunnsvaktarinnar (`luna-bridge/verkefna-vaktin.js`): samþykkið fer í dálkinn `vakt` og gildir aðeins um efni verksins eins og það var þegar ýtt var. `assigned_agent='vakt'` eitt sér ræsir ekkert [C#3230] (leiðrétt 24.12.2026: hér stóð að það setti verkið í biðröð). Aðeins kóða-/kerfisverk með `vefur` = `slokkvitaeki` eða `brunaholf`. Vaktin tekur EITT verk í einu, vinnur það hauslaust í sérklóni á grein `vakt/<id>`, prófar, ýtir greininni (ÁN `[deploy]`) og setur verkið í `i_yfirferd` með `claude_notes` (hvað gert, hvernig sannreynt, greinarnafn) + skjáskoti.
+- **Samþykki fer fram á Þjónustuborðinu, ekki hér:** verkið birtist í einingu 30 (Afgreiðsla) sem tegund `sameina`. Takkinn **„Sameina og birta"** (tveir smellir) → rebase á master/main, próf aftur, `merge --no-ff` með `[deploy]`, verk → `klarad`. **„Hafna ›"** → athugasemd fer í `feedback` og verk aftur í `beidni` (eins og „↶ Aftur í vinnu"). Vaktin tekur það aftur aðeins ef samþykkið átti enn við efnið; annars þarf að ýta aftur á „Hefja“ (leiðrétt 24.12.2026: hér stóð „`assigned_agent='vakt'` áfram“).
 - **SLÖKKT sjálfgefið** — vaktin tekur ekkert nema skráin `luna-bridge/verkefna-vaktin.kveikt` sé til (EKKI búa hana til án samþykkis Agnars). Sameiningin sjálf (eftir takkann) er ekki háð þeirri skrá.
-- `flag` (0–3) er LITUR á verkinu, EKKI vaktarmerki — ekki nota hann til að stýra vaktinni; biðröðin ræðst af `assigned_agent='vakt'`.
+- `flag` (0–3) er LITUR á verkinu, EKKI vaktarmerki — ekki nota hann til að stýra vaktinni; biðröðin ræðst af samþykkinu í `vakt` (leiðrétt 24.12.2026: hér stóð `assigned_agent='vakt'`).
 - Nánar: Charlize `topic='verkefnavaktin'` (#2474), `luna-bridge/CLAUDE.md`, agentaskrá (kafli „Bakgrunnsvaktir (luna-bridge)").

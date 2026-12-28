@@ -334,6 +334,15 @@ function setupFireParticles(){
       W = rect.width; H = rect.height;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
+    // 28.12.2026 (afköst): lykkjan las getBoundingClientRect í hverjum ramma, líka þegar Salan var falin — sá lestur þvingar útlit
+    // allrar síðunnar og kostaði 0,5–0,8 s við hverja opnun fyrirtækis (CPU-prófíll). Stærðin kemur nú frá ResizeObserver
+    // (engin þvingun) og lykkjan SEFUR alveg meðan borðinn sést ekki; vaktin vekur hana þegar hann fær stærð aftur.
+    var RO = window.ResizeObserver, sefur = false;
+    if (RO) new RO(function(){
+      if (!banner.isConnected || !banner.offsetWidth) { W = 0; return; }
+      resize();
+      if (sefur && running) { sefur = false; requestAnimationFrame(frame); }
+    }).observe(banner);
     resize();
     function spawn(){
       particles.push({
@@ -355,9 +364,12 @@ function setupFireParticles(){
       // Deyr nú með borðanum og sefur þegar flipinn er falinn.
       if (!banner.isConnected) { running = false; return; }
       if (document.hidden) { setTimeout(frame, 400); return; }
-      var rect = banner.getBoundingClientRect();
-      if(rect.width > 0 && (Math.abs(rect.width - W) > 1 || Math.abs(rect.height - H) > 1)) resize();
-      if(rect.width === 0){ requestAnimationFrame(frame); return; }
+      if (RO) { if (!W) { sefur = true; return; } }
+      else {
+        var rect = banner.getBoundingClientRect();
+        if(rect.width > 0 && (Math.abs(rect.width - W) > 1 || Math.abs(rect.height - H) > 1)) resize();
+        if(rect.width === 0){ requestAnimationFrame(frame); return; }
+      }
       if(particles.length < 50) spawn();
       if(Math.random() < 0.7) spawn();
       ctx.clearRect(0, 0, W, H);
@@ -831,8 +843,14 @@ function hookGreida(){
               lookup.then(function(name){
                 if(!name) return; // nothing to update
                 // Update verkbeiðnir rows whose num starts with this sale's num
+                // 28.12.2026: skrifaði áður `phone: snap.customer.simi || null` — tómur sími í myndinni NÚLLAÐI símann á
+                // þeim verkum sem voru þegar komin (V1, V2) en ekki á því sem pos.js skrifaði á eftir (V3). Verkstæðið
+                // hópar eftir nafni + síma, svo sama sala birtist á tveimur miðum (mælt R-001685 og R-001686; 4 af 36
+                // tveggja verka sölum á 60 dögum). Síminn er nú aðeins skrifaður þegar hann ER til.
+                var _vbUpd = {customer: name};
+                if (String(snap.customer.simi || '').trim()) _vbUpd.phone = snap.customer.simi;
                 window.DB.sb.from('verkbeidnir')
-                  .update({customer: name, phone: snap.customer.simi || null})
+                  .update(_vbUpd)
                   .like('num', saleNum+'-V%')
                   .then(function(r){
                     if(r && !r.error){
@@ -1182,6 +1200,7 @@ function openReikModal(){
       .is('paid_at',null)
       .neq('status','drog')
       .order('created_at',{ascending:false}).order('id').range(from, to); })
+      .then(function(rows){ return window.DB.anKreditfaerdra(rows); })
       .then(function(rows){ return { data: rows, error: null }; }, function(e){ return { data: null, error: e }; }),
     window.DB.sb.from('vidskiptavinir').select('id,kennitala,nafn')
   ]).then(function(results){
@@ -2469,7 +2488,7 @@ console.log('[patch-master] loaded with all fixes');
     // hverja breytingu; MutationObserver-inn hér að neðan setur parið þá
     // aftur inn (varið með ._pm_quick_inspect-tékkinu efst).
     // Fallback: gamli staðurinn við ._vw-topbtn ef stikan finnst ekki.
-    var bulkBar = main.querySelector('.ut-bulk');
+    var bulkBar = main.querySelector('.ut-bulk .ut-bulk-takkar') || main.querySelector('.ut-bulk');
     if (bulkBar) {
       mSel.style.marginLeft = 'auto';   // ýtir parinu í auða plássið hægra megin
       mSel.style.flexShrink = '0';

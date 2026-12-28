@@ -12,12 +12,20 @@
   if (window.__companiesOpenEditInstalled) return;
   window.__companiesOpenEditInstalled = true;
 
-  // Sækir póstnúmer úr frjálsu heimilisfangi — síðasti gildi 3-stafa strengur
-  // á íslenska póstnúmera-bilinu (100–902). Notað til að forfylla reitinn.
+  // Sækir póstnúmer úr frjálsu heimilisfangi til að forfylla reitinn. SAMA regla og sync_postnumer í grunninum
+  // (28.12.2026): áður var tekin síðasta þriggja stafa talan, svo húsnúmer og bilanúmer urðu að póstnúmerum.
   function pcFromAddr(addr) {
-    var s = String(addr || ''), re = /(?:^|\D)(\d{3})(?=\D|$)/g, m, best = null;
-    while ((m = re.exec(s))) { var n = +m[1]; if (n >= 100 && n <= 902) best = m[1]; }
-    return best; // strengur eins og "105" eða null
+    var s = String(addr || '').replace(/(^|[^0-9a-záðéíóúýþæö])(bil|íbúð|herbergi|herb\.?|eining|rými)\s*\d+[a-z]?/gi, '$1 ');
+    var reglur = [
+      /,\s*([1-9]\d{2})(?![0-9A-Za-zÁÐÉÍÓÚÝÞÆÖáðéíóúýþæö])/g,         // „…, 105 …“
+      /(?:^|[\s,])([1-9]\d{2})\s+(?=[^\s\d(.,])/g,                      // „221 Hafnarfjörður“
+      /(?:\d[a-zA-Z]?|hæð)\s+([1-9]\d{2})\s*$/g                         // aftast á eftir húsnúmeri eða hæð
+    ];
+    for (var i = 0; i < reglur.length; i++) {
+      var m, re = reglur[i];
+      while ((m = re.exec(s))) { if (+m[1] >= 101 && +m[1] <= 902) return m[1]; }
+    }
+    return null;
   }
 
   function ensure() {

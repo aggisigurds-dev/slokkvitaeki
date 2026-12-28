@@ -154,11 +154,26 @@ async function saekja() {
 }
 
 /* ── Smíða stýribókina sem markdown ────────────────────────────────────── */
+// Netföng utan félaganna tveggja og símanúmer eru hulin í opinberu eintaki; lénið sést svo línan skiljist.
+function hyljaNetfong(t) {
+  return String(t).replace(/[\w.%+-]+@((?:[\w-]+\.)+[a-z]{2,})/gi, (m, len) => /^(?:[\w-]+\.)*(?:brunaholf|eldklar)\.is$/i.test(len) ? m : '…@' + len)
+    .replace(/(?<![\d.\/-])[4-8]\d{2}[- ]\d{4}(?![\d-])/g, '[sími]');
+}
+// Segir staðreyndin að eitthvað SÉ opið? (lykillinn eða innskráningarleysi + les-/skrif-/eyðingaraðgangur)
+function lysirOpnumAdgangi(x) {
+  const t = `${x.fact || ''} ${x.detail || ''}`;
+  return /(\banon\b|anon-lykl|opinber\S* lykl|publishable).{0,120}(les|skrif|breyt|ey[ðd]|delete|insert|update|opi[nð])/i.test(t)
+    || /(les|skrif|breyt|ey[ðd])\S*anleg.{0,60}(\banon\b|anon-lykl|opinber\S* lykl)/i.test(t)
+    || /(án innskráningar|óinnskráð\S*|án auðkenningar).{0,80}(les|skrif|opi[nð]|sæk|skilar|svarar)/i.test(t);
+}
+
 function smida({ stadr: allar, maelt, sott }, val) {
   const hamark = (val && val.hamark) || 40;      // staðreyndir á efni í bókinni; --ferskt --leit tekur allt
   // Kúnnaminnið fer ALDREI í skrána sem er committuð (opinbert repó) — aðeins á skjá með --ferskt.
   const medKunni = !!(val && val.kunni);
-  const stadr = medKunni ? allar : allar.filter(x => x.scope !== 'kunni');
+  // Lýsing á opnum aðgangi (24.12.2026) fer ekki heldur í git-eintakið: skráin er opinber. Hún stendur í töflunni (--ferskt).
+  const stadr = medKunni ? allar : allar.filter(x => x.scope !== 'kunni' && !lysirOpnumAdgangi(x));
+  const nOpid = medKunni ? 0 : allar.filter(x => x.scope !== 'kunni' && lysirOpnumAdgangi(x)).length;
   const nKunni = allar.length - allar.filter(x => x.scope !== 'kunni').length;
   // Hve mörgum sleppir 40-á-efni þakið? Talið hér svo hausinn geti sagt það.
   const fjoldiEfnis = new Map();
@@ -255,6 +270,7 @@ function smida({ stadr: allar, maelt, sott }, val) {
     p(`> **Kúnnaminnið (scope \`kunni\`, ${nKunni} færslur) er EKKI í þessari skrá.** Skráin er committuð í repó sem er`);
     p('> opinbert á GitHub, og kúnnaminnið ber nöfn tengiliða, netföng, símanúmer og aðgengi. Lestu það beint úr töflunni:');
     p('> `node tools/minni.cjs --ferskt --leit "<nafn eða kennitala>"` — eða í hubbnum: Jarvis → Minnið → Kúnnaminni.');
+    if (nOpid) p(`> Sama gildir um ${nOpid} staðreyndir um aðgang að gögnum og netföng utan félaganna: aðeins í töflunni.`);
     p('');
   }
 
@@ -454,7 +470,7 @@ function leita(md, ord, ferskt) {
     const gogn = await saekja();
     const md = smida(gogn);
     fs.mkdirSync(path.dirname(BOK), { recursive: true });
-    fs.writeFileSync(BOK, md, 'utf8');
+    fs.writeFileSync(BOK, hyljaNetfong(md), 'utf8');
     const n = (md.match(/^- \*\*/gm) || []).length;
     console.log(`✅ docs/MINNISBOK.md skrifuð — ${n} staðreyndir, ${md.length} stafir.`);
     console.log(gogn.maelt ? '   Mælitölur fylgdu með.' : '   ⚠ Mælibókin svaraði EKKI — tölurnar vantar í þetta eintak.');

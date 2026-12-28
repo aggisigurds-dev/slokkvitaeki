@@ -138,5 +138,5 @@ Klárist lotan ekki: segðu á hvaða máli (#id) var hætt, svo næsta lota hal
 - [ ] Hvert lokað mál ber „— UNNIÐ"-línu með mælingunni og titillinn var lesinn til baka
 - [ ] Ekkert sent (póstur, krafa) sem ✓ nefndi ekki; ekkert nýtt mál stofnað
 - [ ] EFTIR-tölur stemma við FYRIR − lokað, og teljararnir á borðinu hreyfðust
-- [ ] `app_settings.verkferli_keyrslur.bord-uppfaersla` uppfært (sjá „Skrá keyrslu" í `jarvis.md`)
+- [ ] `app_settings.verkferli_keyrslur.bord-uppfaersla` uppfært (sjá „Skrá keyrslu" í `.claude/agents/jarvis.md` í BRUNAHOLF-repóinu; leiðrétt 24.12.2026: hér stóð aðeins `jarvis.md`, sú skrá er ekki í þessu repói)
 - [ ] Keyrslan skráð: `select app_settings_merge('{"verkferli_keyrslur":{"bord-uppfaersla":{"sidast":"ÁÁÁÁ-MM-DD","lota":"<módel>"}}}'::jsonb);` — aðeins ef ferlinu er LOKIÐ; boxið „Verkferli tilbúin til keyrslu" les þetta

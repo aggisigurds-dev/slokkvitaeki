@@ -648,6 +648,10 @@
         if (af.indexOf(u.id) >= 0) { u.status = 'active'; u.custody_status = null; }
       });
     } catch (_) {}
+    // 23.12.2026: „í vinnslu" á félaginu hvílir á þessu — segja reglunni frá strax (áður sást það fyrst við næstu teikningu).
+    try { if (til.length && window.VkLoaned && VkLoaned.verkHafid) VkLoaned.verkHafid(_selectedCompany.id).catch(() => {}); } catch (_) {}
+    try { if (window.VisitWorkflowVerkst) VisitWorkflowVerkst.gleyma(_selectedCompany.id); } catch (_) {}
+    try { if (window.IVinnslu) IVinnslu.gleyma(); } catch (_) {}
     const dlg = document.getElementById('_sr-dialog'); if (dlg) dlg.remove();
     try { if (window.VkLoaned && typeof VkLoaned.inject === 'function') VkLoaned.inject(); } catch (_) {}
     try { if (window.Toast && Toast.show) Toast.show((til.length ? til.length + ' sett á verkstæði' : '') + (til.length && af.length ? ' · ' : '') + (af.length ? af.length + ' farin aftur' : '')); } catch (_) {}
@@ -843,7 +847,7 @@
       // notandinn fær aðvörun þaðan. Tvítekin skilaboð hér bættu engu við.
       try {
         if (window.AppSettings && AppSettings.save && _selectedCompany.id) {
-          const curYear = new Date().getFullYear();
+          const curYear = (window.IVinnslu && IVinnslu.verkAr && IVinnslu.verkAr(_selectedCompany.id)) || new Date().getFullYear();   // opin úttekt frá fyrra ári heldur sínu ári
           await AppSettings.save({ arsskodun_customers: { [String(_selectedCompany.id)]: {
             field_inspected_year: curYear,
             ['steps_' + curYear]: { farid: true, averkstaedi: true }

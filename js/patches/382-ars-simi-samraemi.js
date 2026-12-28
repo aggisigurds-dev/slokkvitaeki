@@ -33,6 +33,7 @@
 
   const STYLE_ID = 'ars-simi-samraemi-382';
   const BG_ID = 'ars-simi-samraemi-382-bg';
+  const SPJALD_MAX = 1199;   // breiðasti gluggi sem telst spjaldtölva (iPad á hlið er 1.112–1.194 px)
   const P = ':not(#_p382a):not(#_p382b):not(#_p382c):not(#_p382d):not(#_p382e):not(#_p382f)';
   const T = 'html.ars-wide-table #view-arsskodun table.data-table' + P;
 
@@ -106,6 +107,16 @@
           gatt.push(/^html(?![\w-])/.test(sel) ? sel.replace(/^html/, g) : g + ' ' + sel);
         }
         ut += gatt.join(',') + '{width:auto !important;min-width:0 !important;max-width:100% !important}\n';
+        // 5 — (24.12.2026) SPJALDTÖLVA. Sama gildir þar: í 834 px var Tilboð 372 px út fyrir skjáinn (220 takkar ónáanlegir),
+        //     Öpp 446 px með lokað skrun og Samningar 372 px. Hér er breiddin hans aðeins TAKMÖRKUÐ við foreldrið
+        //     (`min(1370px,100%)`): vistunin stendur óbreytt, `max-width` appsins fær að ráða áfram, og í tölvuglugga
+        //     (1.200 px og breiðari) á reglan aldrei við. Ramminn í Stílstjóranum (320) er iframe í réttri tækjabreidd
+        //     og svarar því eins og tækið.
+        const takm = ['width', 'min-width'].map((p) => [p, px(r.style.getPropertyValue(p))]).filter((x) => x[1] > 340)
+          .map((x) => x[0] + ':min(' + x[1] + 'px,100%) !important').join(';');
+        ut += '@media (max-width:' + SPJALD_MAX + 'px){' +
+          sels.map((sel) => (/^html(?![\w-])/.test(sel) ? sel.replace(/^html/, 'html:root') : 'html:root ' + sel)).join(',') +
+          '{' + takm + '}}\n';
       }
     } catch (_) {}
     if (ut === _sidast) return;

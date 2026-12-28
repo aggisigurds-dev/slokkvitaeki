@@ -27,11 +27,12 @@ stiga (undirbuningur · lestur · sannreyning · vistun · skyrsla).
 
 Forsendur: Node, Python með `pymupdf` + `Pillow` (`python -m pip install --user pymupdf pillow`), Playwright úr
 `C:/Users/Slokkvitaeki/luna-bridge/node_modules` (PDF-gerðin keyrir appið sjálft á lifandi síðu). Vinnumappa:
-`%USERPROFILE%\bgr-verk\<id>\`. Engin lyklameðhöndlun — skriptan les anon-lykilinn úr `js/config.js` eins og appið.
+`%USERPROFILE%\bgr-verk\<id>\`. Lykill: skriftan les þjónustulykilinn `SUPABASE_SERVICE_ROLE_KEY` úr `luna-bridge/.env` við keyrslu (leiðrétt 24.12.2026: hér stóð anon-lykillinn,
+en hann les ekki `fyrirtaeki`, `uttaeki` og `customers_base` síðan 23.11.2026, villa 42501). Vanti `.env` segir skriftan það og biðröðin ein virkar.
 
 ## Lestur — kjarni aðferðarinnar (hvernig 35 tákn á 4 hæðum urðu rétt)
 
-1. **Rammahnit.** Allt sem þú skrifar er í *rammadílum blaðsins* (6006 á lengri hlið — sömu hnit og Teikning geymir). Nærmyndirnar hafa
+1. **Rammahnit.** Allt sem þú skrifar er í *rammadílum blaðsins* (6006 á lengri hlið á JPEG Reykjavíkur, 6000 á PDF sem glugginn teiknar sjálfur; `frum` hæðarinnar ræður — sömu hnit og Teikning geymir). Nærmyndirnar hafa
    appelsínugular gridlínur á 200 díla fresti með hnitum í rauðu (`3600`, `1800` …). Hnit tákns = næsta gridlína + færsla innan reits.
    Staðfest: x0/y0 efsta-vinstra horns nærmyndar = `skurdur.x/y` borðsins (eða + k·(breidd−60) fyrir næstu nærmynd) — ef ekki, er eitthvað rangt.
 2. **Skýringin ræður.** Lestu fyrst `h*_yfirlit.png` OG heildarmynd blaðsins (`<blað>.jpg` smækkuð með PIL `thumbnail((1800,1800))`) til að finna
@@ -85,7 +86,7 @@ Forsendur: Node, Python með `pymupdf` + `Pillow` (`python -m pip install --user
 ## Félag án teikningaborðs
 
 `undirbua` stoppar með „Vantar teikningaborð". Þá: finndu aðaluppdrætti (`teikn-listi?heimilisfang=…` → `landnr` → `teikn-listi?landnr=…`; gildandi blað
-= `tegund "Aðaluppdrættir"`, nýjasta dags, `urelt:false` — sjá SKILL.md „Að finna teikningar"), sæktu blöðin, **veldu hæðir og skurði með augunum**
+= `tegund "Aðaluppdrættir"`, nýjasta dags, `urelt:false` — sjá `../verkferli/finna-teikningar.md`), sæktu blöðin, **veldu hæðir og skurði með augunum**
 (skurður nær yfir húsið með málsetningum, ekki nafnreit/afstöðumynd) og skrifaðu `bord.json`:
 `{"haedir":[{"nafn":"1. hæð","url":"<innri .info slóð>","frum":{"b":6006,"h":4401},"skurdur":{"x":721,"y":572,"w":2042,"h":1078}}]}` →
 `bord <id> bord.json` (neitar að yfirskrifa borð sem er til). Keyrðu svo `undirbua` aftur. Sé blaðið ekki síða 1 í PDF-setti: `"sida":2` á hæðina (klippurnar og vigurlesturinn opna þá þá síðu).

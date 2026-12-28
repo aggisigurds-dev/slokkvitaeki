@@ -66,14 +66,24 @@ function solurPerStad(sol) {
 
 /* Reikningstala staðarins: nýjasti reikningurinn. Víki hann frá prófílnum en reikningar SAMA ÁRS stemma samtals
    (tvær heimsóknir, t.d. CO₂ í júní og slöngur í september), gildir summan — `fjoldi` segir hve margir þeir eru.
-   Summan er aldrei notuð til að búa til misræmi: tvírukkun eða endurhleðsla innan árs breytir engu hér. */
+   Stemmi hæsti reikningur ársins einn og sér gildir hann (24.12.2026): minni sala eftir úttektina (Arnarhvoll: 19 tæki
+   í ágúst, eitt í október) er ekki úttektin. Hvorug reglan er notuð til að búa til misræmi. */
 function reikningstala(listi, profill) {
   const nyjast = (listi || []).find(x => !x.vidbot);
   if (!nyjast) return null;
   const sama = listi.filter(x => x.dags.slice(0, 4) === nyjast.dags.slice(0, 4));
   const summa = sama.reduce((a, x) => a + x.n, 0);
   if (nyjast.n !== profill && sama.length > 1 && summa === profill) return { n: summa, dags: nyjast.dags, fjoldi: sama.length };
+  const haest = sama.find(x => !x.vidbot && x.n === profill);
+  if (nyjast.n !== profill && haest && sama.every(x => x.n <= haest.n)) return { n: haest.n, dags: haest.dags, fjoldi: 1 };
   return { n: nyjast.n, dags: nyjast.dags, fjoldi: 1 };
 }
 
-module.exports = { UR_NOTKUN, taekiAfLinu, linurAf, solurPerStad, reikningstala };
+/* Stemmir reikningurinn við skýrsluna? Skýrslan telur alltaf reykskynjara en reikningurinn aðeins stundum (mælt 24.12.2026:
+   12 af 47 „frávikum" voru nákvæmlega skynjararnir). Tala án þeirra er því líka sammála; önnur tala er það ekki. */
+function reikningurStemmir(skyrsla, reikningur, reykskynjarar) {
+  if (skyrsla == null || reikningur == null) return false;
+  return reikningur === skyrsla || ((+reykskynjarar || 0) > 0 && reikningur === skyrsla - +reykskynjarar);
+}
+
+module.exports = { UR_NOTKUN, taekiAfLinu, linurAf, solurPerStad, reikningstala, reikningurStemmir };

@@ -109,6 +109,8 @@ spurning eða ákvörðun hans (verð, texti út á við, borð annars starfsman
 
 ## Það sem hermirinn sannar ekki
 
+- **Slökkvitæki-appið í `/pwa/` er um 980 px breitt á síma Agnars** (skjáskot 14.12.2026), svo 360–412 px skotin sýna ekki það sem hann sér þar.
+  Tækið `tolvu` er 1.230 px og kemst næst því; nákvæm mæling er Playwright í 980×1940 (sjá agent `joker`). Brunahólfs-hubbinn er ~412 px hjá honum.
 - **Hermir er ekki síminn hans.** 13.11.2026 teiknaði sími Agnars Kjarna-síðu í tölvuútgáfu (~1.230 px) þótt hún
   stæðist 360 og 412 px í hermi. Tækið `tolvu` sýnir það tilvik, en hvort vafrinn hans er í þeim ham sést aðeins á
   raunskjáskoti frá honum.
@@ -122,7 +124,8 @@ spurning eða ákvörðun hans (verð, texti út á við, borð annars starfsman
 
 ## Óbirt breyting (localhost)
 
-Staðbundinn þjónn (`preview_start` → `slokkvitaeki-dev`, port 5599) á engin föll, svo appið stoppar á innskráningarskjá.
+Staðbundinn þjónn (`preview_start` með heitinu í `.claude/launch.json` vélarinnar, eða `npx serve -l 5599 .`; leiðrétt 24.12.2026: hér stóð
+`slokkvitaeki-dev`, launch.json er git-hunsuð og misjöfn eftir vél) á engin föll, svo appið stoppar á innskráningarskjá.
 Hermirinn leysir það sjálfur: þegar markið er `http://localhost…` sækir hann `/api/` og `/.netlify/functions/` af lifandi
 vefnum (`--vefur`) með lotukökunni. **Aðeins lestur** — öllu öðru en GET er svarað með tómu `{}` og fer aldrei af vélinni.
 Supabase-köll vafrans fara áfram beint í grunninn, eins og á lifandi síðu: skoðaðu, smelltu ekki á vistun.

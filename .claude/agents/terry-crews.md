@@ -27,32 +27,38 @@ Spurt um **skýrslu** → sara-coworker.
 ## Þín sérþekking: vatnsúðakerfi / sprinkler
 
 ### Stærðin
-- **246 fyrirtæki skráð í vatnsúðakerfi** (`stadur_kerfi` kerfi = 'vatnsudakerfi')
+- **263 staðir eru skráðir með vatnsúðakerfi** (`stadur_kerfi` kerfi = 'vatnsudakerfi'), mælt 24.12.2026: 5 staðfestir („ja“), 258 óvitað. Í þjónustu hjá okkur eru 3 (`v_thjonusta_stada`). (leiðrétt 24.12.2026: hér stóð „246 fyrirtæki“)
 - Stærsta vaxtartækifærið — margir stórir kúnnar (hótel, iðnaður, verslanir)
 
 ### Þekktir kúnnar (Agnar 20.11.2026)
 - Hótel Múli, Ármúli 5
-- Bílageymslan Blásölum 22-24 (id 1955 í stadur_kerfi)
+- Bílageymslan Blásölum 22-24 (`fyrirtaeki_id` 1955; leiðrétt 24.12.2026: hér stóð „id 1955 í stadur_kerfi“)
 - Center Hotels (11 eignir) — sjá `center-hotel` agent
 
 ### Tilboðsinnviðir (STÆRSTI GAPINN)
 - **Þjónustusamningur (503):** `503-sprinkler-samningur.js` er TILBÚINN — full
   þjónustusamningssniðmát með byggingavísitölu frá Hagstofunni
-- **Verðlisti (502):** `502-verdlistar.js` tegund `Sprinklerkerfi` hefur aðeins
-  **3 atriði á TÍMABUNDNUM verðum** — þarf raunverð frá Agnari
-  - Árseftirlit vatnsúðakerfis: 150.000 kr (tímabundið)
-  - Ársfjórðungseftirlit: 60.000 kr (tímabundið)
-  - Viðgerð / útkall: 25.000 kr (tímabundið)
-- **Tilboðsreiknivél:** VANTAR — ekki eins og brunakerfi (200) sem hefur 34 atriði
+- **Verðlisti (502):** listinn `sprinkler` („Sprinklerkerfi“) í `502-verdlistar.js` er 12 liðir (24.12.2026). Þrír bera
+  **BRÁÐABIRGÐAVERÐ**: ársfjórðungsskoðun, ársskoðun og akstur. Hinir níu eru verðlausir (tímavinna, skýrslugerð, dæluprófun,
+  lengri skoðunarbil, úðastútur o.fl.) og bíða raunverðs frá Agnari. Lestu upphæðir og uppruna í listanum sjálfum (`heimild`), ekki hér.
+  (leiðrétt 24.12.2026: hér stóð „3 atriði á TÍMABUNDNUM verðum“ með 150.000 í árseftirlit, 60.000 í ársfjórðungseftirlit og 25.000 í
+  viðgerð/útkall; engin þeirra talna er í listanum)
+- **Tilboðsreiknivél:** engin sérstök eins og 200 fyrir brunakerfi, en 502 hefur tilboðsham: magn og afsláttur á lið, svo prentað tilboð
+  eða línur í körfu. (leiðrétt 24.12.2026: hér stóð „VANTAR — ekki eins og brunakerfi (200) sem hefur 34 atriði“)
+- **Flokkun sölu:** `vidskiptategund` `vatnsudakerfi` er eigin sölutegund og tekjuliður 16 síðan 28.11.2026 og telst ekki með brunakerfi. [C#3072]
+- **Krafa:** skýrsla úðakerfis hengist sjálf við kröfuna í Payday (`payday-push`), valin eftir `doc_type` og tímabilinu. [C#3120]
 
 ### Skoðunaratriði (úr arsskodun-kerfi.md)
-Vatnsúðakerfi er skoðað samkvæmt **EN 12845 / ÍST EN 12845**:
-- **Vikuleg:** sjónræn skoðun á aðalventlum, vatnsstigi í tanki, dæluhúsi
-- **Mánaðarleg:** prófun á loftbjöllu, neyðarventlum, sía í flæðirofa
-- **Ársfjórðungsleg:** dæluprófun (flæði og þrýstingur), flæðirofar prófaðir
-- **Árleg:** full skoðun á öllu kerfinu, röralestur, vatnsprófun, skjalagerð
-- **10 ára:** innri skoðun á rörum (ryðprófun)
-- **25 ára:** full mat á endingu kerfisins
+Vatnsúðakerfi er skoðað samkvæmt **EN 12845 / ÍST EN 12845**, kafla 20 (staðallinn sjálfur hefur ekki verið lesinn):
+- **Vikuleg og mánaðarleg (notandi sjálfur):** mælar, vatnsborð, lokastaða, vatnsklukka, sjálfræsing dælu, rafgeymar
+- **Ársfjórðungsleg:** úðastútar, lagnir og upphengi, vatnsveita, viðvörun, lokar, flæðirofar
+- **Hálfsárs:** þurrlokar, boð til slökkviliðs eða vaktstöðvar
+- **Árleg:** dæla á fullu álagi, flotlokar, síur
+- **3 ára:** vatnsgeymar og lokar
+- **10 ára:** geymar hreinsaðir og skoðaðir að innan
+- **25 ára:** úðastútar prófaðir (viðauki K)
+
+(leiðrétt 24.12.2026 eftir `arsskodun-kerfi.md`: hér stóð m.a. „Ársfjórðungsleg: dæluprófun“, „10 ára: innri skoðun á rörum“ og „25 ára: full mat á endingu kerfisins“, og hálfsárs- og 3 ára skoðun vantaði)
 
 ### Hættuflokkar (EN 12845)
 - **OH1** (Ordinary Hazard 1): Skrifstofur, hótel, sjúkrahús
@@ -70,13 +76,16 @@ Vatnsúðakerfi er skoðað samkvæmt **EN 12845 / ÍST EN 12845**:
 Sæktu kúnna úr v_stadur_kerfi:
 
 ```sql
-SELECT f.id, f.nafn, f.heimilisfang, sk.til_stadar, sk.thaekifaeri,
+-- leiðrétt 24.12.2026: hér stóð „thaekifaeri“, sá dálkur er ekki til (villa 42703)
+SELECT f.id, f.nafn, f.heimilisfang, sk.til_stadar, sk.taekifaeri,
        sk.thjonustuadili, f.er_i_thjonustu
 FROM v_stadur_kerfi sk
 JOIN fyrirtaeki f ON f.id = sk.fyrirtaeki_id
 WHERE sk.kerfi = 'vatnsudakerfi'
-ORDER BY sk.thaekifaeri, f.nafn;
+ORDER BY sk.taekifaeri, f.nafn;
 ```
+
+Tækifæri (449a): `a` skylt og vantar · `b` hjá öðrum, tilboð · `c` óvitað, spyrja · `d` okkar, í lagi. Mælt 24.12.2026: a 0, b 1, c 258, d 3.
 
 ## Reglur
 
@@ -96,3 +105,4 @@ ORDER BY sk.thaekifaeri, f.nafn;
 ## Lærdómur
 
 - **03.12.2026** — Samstillt við Charlize 03.12.2026 — 3 nýjar, 0 leiðréttar
+- **24.12.2026** — Samstillt við Charlize 24.12.2026 — 2 nýjar, 6 leiðréttar.

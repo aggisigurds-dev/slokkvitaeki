@@ -75,11 +75,18 @@
   // 16.12.2026 (verk 4a578011): ein sókn á leitarlista fyrirtækja við ræsingu — forsóknin hér og kúnnaleit úr pósti (381)
   // báðu um sömu raðir. Svarinu er deilt í 30 sek.; ferskt=true (endurnýjun) og misheppnuð sókn sækja aftur.
   let _listaP = null, _listaT = 0;
+  // 17.12.2026 (verk 4a578011, ein sókn per töflu): listinn ber líka súlurnar sem rekstrarfélagaskráin (175) og VIP-vaktin (513)
+  // sóttu sjálf í sjö litlum kölum við hverja ræsingu — customer_base_id, bokunarnumer, vip og vip_svartimi_min. Þau lesa nú úr
+  // þessu svari (LeitarFyrirtaekiDeilt) í stað þess að spyrja aftur. Ekkert breiðir listann í skilningi 431 (breidurListi leitar
+  // að discount_tier_id og status).
+  const LEITARSULUR = 'id,nafn,simi,kennitala,heimilisfang,netfang,afslattur_pct,athugasemdir,er_i_thjonustu,stadur_nr,banner_note,plan_note,' +
+    'customer_base_id,bokunarnumer,vip,vip_svartimi_min';
+  const LISTI_FERSKT_MS = 30000;
   function leitarListi(ferskt) {
-    if (!ferskt && _listaP && Date.now() - _listaT < 30000) return _listaP;
+    if (!ferskt && _listaP && Date.now() - _listaT < LISTI_FERSKT_MS) return _listaP;
     const SB = window.DB.sb;
     const p = DB.fetchAll((from, to) => SB.from('fyrirtaeki')
-      .select('id,nafn,simi,kennitala,heimilisfang,netfang,afslattur_pct,athugasemdir,er_i_thjonustu,stadur_nr,banner_note,plan_note')
+      .select(LEITARSULUR)
       .is('deleted_at', null)
       .order('nafn')
       .order('id')
@@ -89,6 +96,28 @@
     return p;
   }
   window.LeitarFyrirtaeki = leitarListi;
+  // Aðeins það sem þegar er í gangi eða yngra en 30 sek. — ræsir ALDREI nýja sókn. null = ekkert til að deila; kallandinn sækir þá
+  // sjálfur eins og áður. Raðirnar eru sömu hlutirnir og í leitarListi (lesa, ekki breyta).
+  window.LeitarFyrirtaekiDeilt = function () {
+    return (_listaP && Date.now() - _listaT < LISTI_FERSKT_MS) ? _listaP : null;
+  };
+  // Raðir sameiginlega listans sem standast `pred`, raðaðar eftir id — eða null þegar ekkert er hægt að deila og kallandinn á að sækja
+  // sjálfur (óbreytt hegðun). `o.sulur`: súlur sem hver röð verður að bera. `o.saekja`: ræsa sókn ef engin er í gangi, en AÐEINS fyrstu
+  // 25 sek. eftir að síðan opnaðist (ræsing: sama sókn og forsóknin hér gerir hvort sem er) — síðar spyr enginn nema þegar listinn er
+  // þegar til. Tómur listi er ekki staðreynd (MAELINGAR: tómt svar) → null.
+  window.LeitarFyrirtaekiSia = async function (pred, o) {
+    o = o || {};
+    try {
+      let p = window.LeitarFyrirtaekiDeilt();
+      if (!p && o.saekja && window.DB && window.DB.sb && (typeof performance === 'undefined' || performance.now() < 25000)) p = leitarListi(false);
+      if (!p) return null;
+      const rows = await p;
+      if (!Array.isArray(rows) || !rows.length) return null;
+      const sulur = o.sulur || [];
+      for (let i = 0; i < sulur.length; i++) if (!(sulur[i] in rows[0])) return null;
+      return rows.filter(r => r && pred(r)).sort((a, b) => a.id - b.id);
+    } catch (_) { return null; }
+  };
 
   function prefetchCustomers(force) {
     const SB = window.DB && window.DB.sb;

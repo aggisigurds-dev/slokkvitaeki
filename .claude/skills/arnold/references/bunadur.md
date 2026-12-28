@@ -11,13 +11,14 @@ ekki í SKILL.md og ekki í kóða síðunnar. Kaflar síðunnar eru taldir upp 
 - **Minnst 2 tæki á hverri hæð.** Undantekning: ≤100 m² og lítið brunaálag →
   eitt tæki ≥13A dugar.
 - Samanlagt slökkvigildi á hæð **≥ 0,065 × gólfflötur (m²)**, aldrei < 26A.
-  Dæmi: 800 m² → 52A → fjögur 13A tæki (léttvatn 9 l = 13A).
+  Dæmi: 800 m² → 52A → fjögur 13A tæki (léttvatn 9 l = 13A). Með slöngukefli á hæðinni
+  helmingast þörfin í 26A → tvö 13A tæki; 25 m gönguleiðin getur kallað á fleiri.
 - **Slöngukefli eða úðakerfi á hæðinni helmingar slökkviþörfina** — en 26A
   lágmarkið og 2ja tækja krafan standa óbreytt.
 - B-flokks slökkviþörf: tafla 3 í 165.BR1 (13B→0,09 m², 21B→0,14 m²,
   34B→0,23 m² fyrir eitt tæki); vökvi sem hellist niður: slökkvigildi ≥ 10 ×
   rúmmál vökva í lítrum.
-- **Handfang ≤ 90 cm frá gólfi**, í þar til gerðu upphengi, á merktum og
+- **Handfang ≤ 90 cm frá gólfi** (skylda; 165.BR1 ráðleggur 70–80 cm), í þar til gerðu upphengi, á merktum og
   aðgengilegum stað (rg. 1068/2011, 5. gr.).
 - Staðsetning: við útganga, á göngum/stigapöllum, sömu staðir á öllum hæðum.
   **Aldrei bak við hurð, í skáp, í afkima.**

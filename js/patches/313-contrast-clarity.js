@@ -167,7 +167,8 @@
       prefixed('.view .bstal-hero,.view .bstal-hero *,.view .hero-stat,.view .hero-stat *'),
       '{color:#fff!important}',
 
-      prefixed('.view table thead th,.view table thead th *,.view table thead .sort-ar'),
+      // ._cl_arrow (Fyrirtæki, js/companieslist.js) stendur á ljósum haus: hvítar röðunarörvar sáust ekki (1,1:1)
+      prefixed('.view table thead th,.view table thead th *:where(:not(._cl_arrow)),.view table thead .sort-ar'),
       '{color:#fff!important}',
 
       /* ── 23.09.2026: grái textinn festur í CSS í stað þess að vera lagaður í hverri teikningu ──
@@ -185,7 +186,6 @@
        *     ._av-yr.none b     #c3cad6                js/patches/157-allir-vidskiptavinir.js:1005
        *     ._kt               #8a93a5                js/patches/157-allir-vidskiptavinir.js:982
        *     .vkm-num0          #a1a9b6                js/patches/390-verkstaedi-midar.js:218
-       *     .tbm-sec-n         #2b313c á dökku        js/patches/389-tilbuin-midar.js:561
        *
        * HVER VELJARI VAR MÆLDUR á lifandi síðu áður en hann var skrifaður hér: hann hittir
        * NÁKVÆMLEGA þá hluti sem skannarinn merkti (`[data-cc313]`) og ENGAN annan. Þess vegna
@@ -202,8 +202,7 @@
       '{color:' + INK + '!important}',
       prefixed('.view .vkm-num span.vkm-num0'),
       '{color:' + INK + '!important}',
-      prefixed('.view .tbm-sec span.tbm-sec-n'),
-      '{color:#fff!important}',
+      // 24.12.2026: hvíta reglan á .tbm-sec-n felld burt — pillan er ljósgrá á öllum skjám (mælt 1,44:1); 389 á litinn.
       /* Forgangs-punkturinn án forgangs (175:72 btnHtml — COLORS[0] + opacity .45).
        * `data-pri="0"` er nákvæmlega sá hópur; punktar MEÐ forgang bera 1/2/3 og halda
        * sínum lit. Mælt: 44 af 50 — hinir sex mega ekki breytast. */
@@ -269,21 +268,45 @@
     }
     return fallback;
   }
-  function bgOf(el) {
-    let n = el;
-    while (n && n !== document.documentElement) {
-      const cs = getComputedStyle(n);
-      const img = cs.backgroundImage;
-      const hasImg = img && img !== 'none';
-      const page = isPageSurface(n);
-      if (hasImg && !page) {
-        return firstStop(img) || { r: 18, g: 20, b: 28, a: 1 };
-      }
-      const c = parseRgb(cs.backgroundColor);
-      if (c && c.a > 0.08 && !(c.r === 0 && c.g === 0 && c.b === 0 && c.a === 0)) return c;
+  // 28.12.2026 (afköst): skönnunin les allt áður en hún skrifar, svo svar um forföður er það sama fyrir öll börn hans.
+  // Áður var gengið upp allt tréð fyrir HVERN texta (allt að 0,5 s í einu við opnun fyrirtækis). Minnið lifir aðeins eina skönnun.
+  let _minniBg = null, _minniSkip = null, _minniPe = null;
+  function erfir(el, sel, minni) {        // el.closest(sel) !== null, með minni á hvern forföður
+    const leid = []; let n = el, r = false;
+    while (n && n.nodeType === 1) {
+      if (minni.has(n)) { r = minni.get(n); break; }
+      leid.push(n);
+      if (n.matches(sel)) { r = true; break; }
       n = n.parentElement;
     }
-    return steel();
+    for (let i = 0; i < leid.length; i++) minni.set(leid[i], r);
+    return r;
+  }
+  function bgOf(el) {
+    if (!_minniBg) return bgLesa(el, null);
+    return bgLesa(el, _minniBg);
+  }
+  function bgLesa(el, minni) {
+    const leid = []; let n = el, svar = null;
+    while (n && n !== document.documentElement) {
+      if (minni && minni.has(n)) { svar = minni.get(n); break; }
+      leid.push(n);
+      svar = bgHnuts(n);
+      if (svar) break;
+      n = n.parentElement;
+    }
+    if (!svar) svar = steel();
+    if (minni) for (let i = 0; i < leid.length; i++) minni.set(leid[i], svar);
+    return svar;
+  }
+  function bgHnuts(n) {                   // flöturinn sem hnúturinn teiknar SJÁLFUR, annars null
+
+    const cs = getComputedStyle(n);
+    const img = cs.backgroundImage;
+    if (img && img !== 'none' && !isPageSurface(n)) return firstStop(img) || { r: 18, g: 20, b: 28, a: 1 };
+    const c = parseRgb(cs.backgroundColor);
+    if (c && c.a > 0.08 && !(c.r === 0 && c.g === 0 && c.b === 0 && c.a === 0)) return c;
+    return null;
   }
 
   const SKIP_TAG = /^(SCRIPT|STYLE|SVG|PATH|CANVAS|VIDEO|IMG|BR|HR|SOURCE|LINK|META)$/;
@@ -298,7 +321,13 @@
   // Stýriborðshaus, síðuritilshaus, app-hausinn og -dokkinn, nýtt-app-spjaldið og falin-öpp-línan eiga sína liti.
   // Kicker Öpp-síðunnar stendur á dökka bandinu (litbrigði — skannin les það sem ljóst) og á sinn ljósgráa lit.
   // 05.10.2026: Hreyfingarlistinn (167) og Drög (143), Brunastál C, eiga sína liti — skannin las silfurflís sem dökka og hvítaði teljarann.
-  const SKIP_CLOSEST = '#_pe-panel,#bstal-banner,thead,.cw-col-head,.cw-toolbar,#counter-sidebar,.stat-card--hero,.bstal-hero,.hero-stat,.ky-navbtn,.bw-page-hdr,.kym-head,._sk-hd,#_uv-strip,.b412-titill,._uv-rb,.b414-top,.arsm-sec,._ars-summary,._tfoot,.b418-top,.b190-top,.b403-band,.b403-kafli,#_sr-dialog,#view-opp .op-top,#view-opp .op-ny,#view-opp .op-falin,.mx-sum,#_op-styri .st-h,#_app-pgedit ._pe-h,#_app-hdr,#_app-nav,#view-opp .op-kick,.page-title .ky-month,#view-tilbodhub .th-haus,#view-hreyfingarlisti .hl2,#view-drog .dr2,#view-hunter .hu2,.hu2-spjald,.hu2-modal,.innf,.mm,#p2-kpi,#p2-glugg,#p2-msimi';
+  // 24.12.2026 (birtuskil mæld af skjámynd): talningarnar í hausnum á Allir viðskiptavinir standa á dökka bandinu en voru lesnar
+  // sem ljóst stál (1,19:1). Kaflapillurnar (389/269) eru ljósar en voru hvítaðar. Kortapinnar (219) bera litinn á systkini
+  // (.pin), svo skanninn sér hann ekki. Félagahausinn í Rekstrarfélögum (175/538) er dökkblá mynd; „4 hús" var svert á spjaldtölvu (1,17:1).
+  // Allir fjórir hópar eiga sína liti sjálfir.
+  // 25.12.2026 (bb05f981): flokkahausinn í Vörum í síma (534: hvít tala á dökkri plötu, var svert í 2,2:1) og útgáfumerkið neðst í
+  // hliðarstikunni (391: grátt á svörtu, var svert í 1,3:1 eða hvíttað eftir því hvenær skanninn las flötinn).
+  const SKIP_CLOSEST = '._rfsv,#_gl593,#_gl593-mynd,.vorur-flokkahaus,._build-stamp,#view-allir-vidsk .page-title,.tbm-sec,.vkl-sec,.bs-pin,.rfa__head,#_pe-panel,#bstal-banner,thead,.cw-col-head,.cw-toolbar,#counter-sidebar,.stat-card--hero,.bstal-hero,.hero-stat,.ky-navbtn,.bw-page-hdr,.kym-head,._sk-hd,#_uv-strip,.b412-titill,._uv-rb,.b414-top,.arsm-sec,._ars-summary,._tfoot,.b418-top,.b190-top,.b403-band,.b403-kafli,#_sr-dialog,#view-opp .op-top,#view-opp .op-ny,#view-opp .op-falin,.mx-sum,#_op-styri .st-h,#_app-pgedit ._pe-h,#_app-hdr,#_app-nav,#view-opp .op-kick,.page-title .ky-month,#view-tilbodhub .th-haus,#view-hreyfingarlisti .hl2,#view-drog .dr2,#view-hunter .hu2,.hu2-spjald,.hu2-modal,.innf,.mm,#p2-kpi,#p2-glugg,#p2-msimi';
   // 01.10.2026 (B51, Agnar: „textarnir sjást illa þarna“): .b403-band — ársbandið í Skjöl-spjaldinu (403) er málmur;
   // stöðumerkið (KOMIÐ/YFIRFARIÐ) og „1 þjónusta“ eru hálfgegnsæ og fengu dökkt blek. Sama gildra og #_uv-strip.
 
@@ -340,6 +369,10 @@
   // dýrasta kallið (2,3 s af 20 s á Ársskoðun) og keyrði á HVERJUM hlut, en
   // skiptir aðeins máli fyrir þá sem annars fengju blek. Sama niðurstaða.
   function scan(root) {
+    _minniBg = new Map(); _minniSkip = new Map(); _minniPe = new Map();
+    try { return skanna(root); } finally { _minniBg = _minniSkip = _minniPe = null; }
+  }
+  function skanna(root) {
     if (!root) return 0;
     let all;
     if (Array.isArray(root)) {
@@ -352,7 +385,7 @@
       const el = all[i];
       if (SKIP_TAG.test(el.tagName)) continue;
       if (!hasOwnText(el)) continue;
-      if (el.closest && el.closest(SKIP_CLOSEST)) continue;
+      if (erfir(el, SKIP_CLOSEST, _minniSkip)) continue;
       // 17.12.2026 (mælt, Stjórnstöð 390px): bgOf() les .backgroundColor UPP TRÉÐ og finnur hér „stálgrátt"
       // (#9ba1ad, isSteelish) af því dökka hetju-bandið undir 409-titlinum (._s409-titill, „Gott kvöld") er
       // ekki `background-color` á neinum forföður — það er teiknað einhvern annan veg (mynd/lag) sem bgOf()
@@ -433,7 +466,7 @@
     if (!sels.length || !el.closest) return false;
     const c = peSameinad();
     if (c && !_peNothaefur) {
-      try { return !!el.closest(c); } catch (_) { _peNothaefur = true; }
+      try { return _minniPe ? erfir(el, c, _minniPe) : !!el.closest(c); } catch (_) { _peNothaefur = true; }
     }
     for (let i = 0; i < sels.length; i++) {
       try { if (el.closest(sels[i])) return true; } catch (_) {}

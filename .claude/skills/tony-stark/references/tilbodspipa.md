@@ -35,8 +35,11 @@ View `v_stadur_kerfi` sýnir hvaða kerfi eru á hverjum stað og hvort þau eru
 |---|---|---|
 | `a` | Skylt samkvæmt reglum + vantar | Tilboð í nýtt kerfi |
 | `b` | Keppinautur á kerfið | Tilboð í yfirtöku þjónustu |
-| `c` | Okkar kerfi, í þjónustu | Viðhalda, endurnýja samning |
-| `d` | Óþarft / ekki skylt | Ekkert |
+| `c` | Óvitað hvort kerfið er á staðnum | Spyrja kúnnann |
+| `d` | Okkar, í lagi | Viðhalda, endurnýja samning |
+
+(leiðrétt 24.12.2026 eftir 449a: hér stóð „c: Okkar kerfi, í þjónustu“ og „d: Óþarft / ekki skylt“.) Mælt 24.12.2026: a 94, b 6, c 2.722,
+d 982. Allt í `a` er eldvarnarteppi (61), reykskynjarar (32) og brunaþéttingar (1); ekkert brunakerfi, úðakerfi né slökkvikerfi er í `a`.
 
 ```sql
 SELECT f.nafn, f.heimilisfang, sk.kerfi, sk.til_stadar, sk.taekifaeri, sk.thjonustuadili
@@ -55,17 +58,19 @@ tilboð margra Expendables í eitt.
 **Geta afsláttarmódelið:** Agnar ákveður, en regla: fjölkerfi á sama stað fær
 hærri afslátt en stök kerfi — endurheimtutilboð fá hagstæðari kjör en nýkúnnatilboð.
 
-## Staðan (20.11.2026)
+## Staðan (24.12.2026)
 
-| Kerfi | Reiknivél | Verðlisti | Kúnnar skráðir |
+| Kerfi | Reiknivél | Verðlisti | Staðir skráðir / í þjónustu |
 |---|---|---|---|
-| Brunaviðvörun (Dolph) | ✅ 200 (34 atriði) | Skel, vantar verð | Já |
-| Sprinkler (Terry) | ❌ Vantar | 3 bráðabirgðaverð | Já, fáir |
-| Slökkvikerfi (Wesley) | ❌ Vantar | Skel, vantar verð | Já |
+| Brunaviðvörun (Dolph) | ✅ 200 | ✅ 41 liður, allir með verði (`app_settings.brunakerfi_verdlisti`) | 401 / 39 |
+| Sprinkler (Terry) | ❌ Engin sérstök; tilboðshamur í 502 | 12 liðir, 3 með bráðabirgðaverði | 263 / 3 |
+| Slökkvikerfi (Wesley) | ❌ Vantar | Engin verð; slegið inn á hverja skýrslu | 83 / 1 |
 | Fjölkerfa (Randy) | ❌ Vantar | — | — |
 
+(leiðrétt 24.12.2026: hér stóð staðan frá 20.11.2026, m.a. „Skel, vantar verð“ um brunaviðvörun)
+
 **Hindranir:**
-1. Verðlistar (502) vantar raunverð — krefst Agnars
+1. Raunverð vantar á 9 af 12 sprinklerliðum og öll verð á slökkvikerfi og háfahreinsun — krefst Agnars
 2. Sprinkler-reiknivél ekki smíðuð
 3. Slökkvikerfi-reiknivél ekki smíðuð
 4. Fjölkerfatilboðs-sniðmát ekki til

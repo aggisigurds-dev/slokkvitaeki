@@ -39,13 +39,13 @@ test('bakendinn: samningar = doc_type samningur án tvítaka, PDF aðeins með d
 });
 
 // gatt.cjs og gatt-doc.cjs keyrð sem föll með gervi-_portal: engin tenging, tilbúin gögn
-async function kalla(fallid, { session, doc, q }) {
+async function kalla(fallid, { session, doc, q, adgangur }) {
   const FN = path.join(ROT, 'netlify/functions');
   const portalPath = require.resolve(path.join(FN, '_portal.cjs'));
   const slod = require.resolve(path.join(FN, fallid));
   const svar = (rows) => ({ ok: true, status: 200, json: async () => JSON.parse(JSON.stringify(rows)), text: async () => JSON.stringify(rows) });
   const fix = {
-    portal_users: [{ base_id: 921, active: true, pass_hash: null, theme: 'steel', show_details: true, display_name: 'Próf', syn: null, stillingar: {} }],
+    portal_users: adgangur === null ? [] : [{ base_id: 921, slug: 'prof', active: true, pass_hash: null, theme: 'steel', show_details: true, display_name: 'Próf', syn: null, stillingar: {}, ...adgangur }],
     fyrirtaeki: [{ id: 1404, nafn: 'Test fyrirtæki', heimilisfang: 'Prófgata 1', customer_base_id: 921, er_i_thjonustu: true, status: 'virkur' }],
     customer_documents: doc ? [doc] : [SAMN, UTT],
     app_settings: [{ settings: { branding: {} } }],
@@ -86,6 +86,18 @@ test('gatt-doc: samningur opnast aðeins innskráðum — opin gátt fær hann e
   assert.strictEqual((await kalla('gatt-doc.cjs', { q: { c: 'prof', doc: '77' }, doc: SAMN })).statusCode, 401);
   assert.strictEqual((await kalla('gatt-doc.cjs', { q: { c: 'prof', doc: '78' }, doc: UTT })).statusCode, 302);
   assert.strictEqual((await kalla('gatt-doc.cjs', { session: 'stjornandi', q: { doc: '77' }, doc: SAMN })).statusCode, 302);
+});
+
+// 23.12.2026: gatt-doc staðfestir að slóðin eigi við gáttina sem er opin og að aðgangurinn sé enn virkur — annars fer ekkert skjal út.
+test('gatt-doc: rangt slug, óvirkur aðgangur, falið skjal eða skjal annars félags → engin undirrituð slóð', async () => {
+  const lokad = async (o, kodi, hvad) => { const r = await kalla('gatt-doc.cjs', o); assert.strictEqual(r.statusCode, kodi, hvad); assert.ok(!(r.headers || {}).Location, hvad + ': engin slóð'); };
+  await lokad({ session: 'stjornandi', q: { c: 'onnur-gatt', doc: '77' }, doc: SAMN }, 403, 'innskráður með slug annarrar gáttar');
+  await lokad({ q: { c: 'onnur-gatt', doc: '78' }, doc: UTT }, 403, 'opin gátt með öðru slug');
+  await lokad({ session: 'stjornandi', q: { doc: '77' }, doc: SAMN, adgangur: null }, 403, 'aðgangurinn er ekki lengur virkur');
+  await lokad({ session: 'stjornandi', q: { felag: '922', doc: '77' }, doc: SAMN }, 409, 'síðan er opin á öðru félagi');
+  await lokad({ session: 'stjornandi', q: { doc: '78' }, doc: UTT, adgangur: { stillingar: { falin_skjol: [78] } } }, 404, 'skjal sem starfsfólk faldi');
+  await lokad({ q: { c: 'prof', doc: '78' }, doc: UTT, adgangur: { pass_hash: 'x' } }, 401, 'gátt með lykilorði er ekki opin');
+  await lokad({ session: 'stjornandi', q: { doc: '78' }, doc: { ...UTT, customer_base_id: 922, fyrirtaeki_id: null } }, 403, 'skjal annars félags');
 });
 
 function skyrsluSamhengi(data, filter) {

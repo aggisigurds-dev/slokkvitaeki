@@ -85,6 +85,22 @@
     return await window.AppSettings.save({ [STORAGE_KEY]: map });
   }
 
+  // TEKJUR ÁRSINS (24.12.2026): lykillinn er `revenue_<ár>`. Skjárinn sýnir líðandi ár og árið á undan (Ar, js/is-snid.js);
+  // eldri ár standa óhreyfð í gögnunum. Áður voru 2025 og 2026 föst, svo tekjur 2027 hefðu lent í reit merktum 2026.
+  const tekjur = (bk, ar) => +(bk || {})['revenue_' + ar] || 0;
+  // Nýjasta ár með tölu: líðandi ár, annars nýjasta eldra ár. { ar: null, kr: 0 } ef ekkert er skráð.
+  function nyjustuTekjur(bk) {
+    const ar = Object.keys(bk || {}).map(k => +(/^revenue_(\d{4})$/.exec(k) || [])[1] || 0)
+      .filter(a => a && a <= Ar.nu() && tekjur(bk, a) > 0).sort((a, b) => b - a)[0];
+    return ar ? { ar, kr: tekjur(bk, ar) } : { ar: null, kr: 0 };
+  }
+  // Aðeins reitur sem notandinn breytti fer í vistun: ósnertur reitur skrifar aldrei 0 yfir neitt.
+  function breyttarTekjur(reitir) {
+    const ut = {};
+    for (const el of reitir) if (el.value !== el.defaultValue) ut['revenue_' + el.dataset.ar] = parseInt(el.value, 10) || 0;
+    return ut;
+  }
+
   let _cache = { companies: [], filledDocs: [] };
   let _bkLoadGen = 0, _bkLastLoad = 0;
 
@@ -336,14 +352,9 @@
         </div>`}
 
         ${(() => {
-          // Compute per-month revenue. For each month, use 2026's revenue
-          // for companies inspecting that month if their 2026 inspection
-          // is already done (i.e. the month has passed or is current);
-          // otherwise project from 2025's revenue. The "actual" flag tells
-          // us if it's billed (2026 entered) vs. projected (2025 fallback).
-          const today = new Date();
-          const curYear = today.getFullYear();
-          const curMonth = today.getMonth() + 1; // 1-12
+          // Compute per-month revenue: this year's amount where it has been
+          // entered ("actual"), otherwise projected from last year's amount.
+          const curYear = Ar.nu();
           let yearActual = 0;
           let yearProjected = 0;
           const monthRev = {};
@@ -352,13 +363,11 @@
             let actual = 0, projected = 0;
             for (const c of arr) {
               const bk = c._bk || {};
-              const r26 = +bk.revenue_2026 || 0;
-              const r25 = +bk.revenue_2025 || 0;
-              // If we have a 2026 amount → it's actual; otherwise project from 2025
-              if (r26 > 0) actual += r26;
-              else if (r25 > 0) projected += r25;
+              const raun = tekjur(bk, curYear), fyrra = tekjur(bk, curYear - 1);
+              if (raun > 0) actual += raun;
+              else if (fyrra > 0) projected += fyrra;
             }
-            monthRev[m] = { actual, projected, isPast: m < curMonth || curYear > 2026 };
+            monthRev[m] = { actual, projected };
             yearActual += actual;
             yearProjected += projected;
           }
@@ -400,8 +409,8 @@
             </div>
           </div>
           <div style="display:flex;gap:14px;justify-content:flex-end;margin-top:8px;font-size:10px;color:#64748b">
-            <span><span style="display:inline-block;width:10px;height:10px;background:#dcfce7;border:1px solid #bbf7d0;border-radius:2px;vertical-align:middle;margin-right:3px"></span>Raun (2026)</span>
-            <span><span style="display:inline-block;width:10px;height:10px;background:#fef3c7;border:1px solid #fde68a;border-radius:2px;vertical-align:middle;margin-right:3px"></span>Áætlað (2025)</span>
+            <span><span style="display:inline-block;width:10px;height:10px;background:#dcfce7;border:1px solid #bbf7d0;border-radius:2px;vertical-align:middle;margin-right:3px"></span>Raun (${curYear})</span>
+            <span><span style="display:inline-block;width:10px;height:10px;background:#fef3c7;border:1px solid #fde68a;border-radius:2px;vertical-align:middle;margin-right:3px"></span>Áætlað (${curYear - 1})</span>
           </div>
         </div>`;
         })()}
@@ -453,12 +462,9 @@
       const m = +bk.inspect_month || 0;
       const monthLabel = m >= 1 && m <= 12 ? MONTHS_IS[m-1] : '—';
       const lastIns = bk.last_inspected ? fmtDate(bk.last_inspected) : '—';
-      const r26 = +bk.revenue_2026 || 0;
-      const r25 = +bk.revenue_2025 || 0;
-      const useYear = r26 > 0 ? 2026 : (r25 > 0 ? 2025 : null);
-      const useVal = r26 > 0 ? r26 : r25;
-      const revColor = r26 > 0 ? '#15803d' : (r25 > 0 ? '#92400e' : '#94a3b8');
-      const revBg = r26 > 0 ? '#dcfce7' : (r25 > 0 ? '#fef3c7' : 'transparent');
+      const { ar: useYear, kr: useVal } = nyjustuTekjur(bk);
+      const revColor = !useYear ? '#94a3b8' : (useYear === Ar.nu() ? '#15803d' : '#92400e');
+      const revBg = !useYear ? 'transparent' : (useYear === Ar.nu() ? '#dcfce7' : '#fef3c7');
       const attsCount = (attsAll[String(c.id)] || []).length;
       return `<tr class="_bk-row" data-co-id="${c.id}" style="cursor:pointer" onmouseover="this.style.background='#fef2f2'" onmouseout="this.style.background='#fff'">
         <td style="${td}">
@@ -538,10 +544,7 @@
         </div>
         <div style="font-size:10.5px;color:#64748b">Síðasta skoðun: <strong style="color:#0f172a">${esc(lastIns)}</strong> · ${docs.length} form · ${attsCount} skjöl</div>
         ${(() => {
-          const r26 = +bk.revenue_2026 || 0;
-          const r25 = +bk.revenue_2025 || 0;
-          const useYear = r26 > 0 ? 2026 : (r25 > 0 ? 2025 : null);
-          const useVal = r26 > 0 ? r26 : r25;
+          const { ar: useYear, kr: useVal } = nyjustuTekjur(bk);
           return useYear ? `<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 8px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:6px;font-size:11px"><span style="font-weight:700;color:#166534">💰 Tekjur ${useYear}</span><span style="font-weight:800;color:#15803d;font-variant-numeric:tabular-nums">${fmtKr(useVal)}</span></div>` : '';
         })()}
         <div style="display:flex;gap:5px;margin-top:3px;flex-wrap:wrap">
@@ -911,12 +914,12 @@
               </div>
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px">
                 <div>
-                  <label style="display:block;font-size:11px;font-weight:700;color:#15803d;margin-bottom:3px">💰 Tekjur 2025 (kr)</label>
-                  <input id="_bk-rev25" type="number" min="0" step="1" value="${+bk.revenue_2025 || ''}" placeholder="0" style="width:100%;padding:8px 11px;border:1px solid #bbf7d0;border-radius:7px;font:inherit;font-size:13.5px;box-sizing:border-box;background:#f0fdf4;font-variant-numeric:tabular-nums">
+                  <label style="display:block;font-size:11px;font-weight:700;color:#15803d;margin-bottom:3px">💰 Tekjur ${Ar.nu() - 1} (kr)</label>
+                  <input class="_bk-tekjur" data-ar="${Ar.nu() - 1}" type="number" min="0" step="1" value="${tekjur(bk, Ar.nu() - 1) || ''}" placeholder="0" style="width:100%;padding:8px 11px;border:1px solid #bbf7d0;border-radius:7px;font:inherit;font-size:13.5px;box-sizing:border-box;background:#f0fdf4;font-variant-numeric:tabular-nums">
                 </div>
                 <div>
-                  <label style="display:block;font-size:11px;font-weight:700;color:#15803d;margin-bottom:3px">💰 Tekjur 2026 (kr)</label>
-                  <input id="_bk-rev26" type="number" min="0" step="1" value="${+bk.revenue_2026 || ''}" placeholder="0" style="width:100%;padding:8px 11px;border:1px solid #bbf7d0;border-radius:7px;font:inherit;font-size:13.5px;box-sizing:border-box;background:#f0fdf4;font-variant-numeric:tabular-nums">
+                  <label style="display:block;font-size:11px;font-weight:700;color:#15803d;margin-bottom:3px">💰 Tekjur ${Ar.nu()} (kr)</label>
+                  <input class="_bk-tekjur" data-ar="${Ar.nu()}" type="number" min="0" step="1" value="${tekjur(bk, Ar.nu()) || ''}" placeholder="0" style="width:100%;padding:8px 11px;border:1px solid #bbf7d0;border-radius:7px;font:inherit;font-size:13.5px;box-sizing:border-box;background:#f0fdf4;font-variant-numeric:tabular-nums">
                 </div>
               </div>
               <div>
@@ -1006,8 +1009,7 @@
         inspect_month: parseInt(dlg.querySelector('#_bk-month').value, 10) || 0,
         last_inspected: dlg.querySelector('#_bk-last').value || null,
         notes: dlg.querySelector('#_bk-notes').value.trim(),
-        revenue_2025: parseInt(dlg.querySelector('#_bk-rev25').value, 10) || 0,
-        revenue_2026: parseInt(dlg.querySelector('#_bk-rev26').value, 10) || 0
+        ...breyttarTekjur(dlg.querySelectorAll('._bk-tekjur'))
       };
       // Mánuður sem notandi VELUR er handvirkur (09.12.2026): án merkisins færði kveikjan thjonusta_fra_blob
       // heimildina aftur í 'blob'. Óbreyttur mánuður heldur fyrra merki (t.d. mánuður úr skjalainnflutningi).

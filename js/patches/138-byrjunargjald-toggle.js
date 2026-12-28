@@ -133,7 +133,9 @@
     wrap.innerHTML =
       '<input type="checkbox" id="_bg-toggle" style="width:16px;height:16px;cursor:pointer;accent-color:#16a34a">' +
       '<span style="flex:1">🚚 Byrjunargjald</span>' +
-      '<span id="_bg-price" style="font-weight:600;color:#64748b">1.240 kr</span>';
+      '<span id="_bg-price" style="font-weight:600;color:#64748b">1.240 kr</span>' +
+      '<span id="_bg-hint" style="display:none;flex-basis:100%;font-size:12px;font-weight:600;color:#7c2d12"></span>';
+    wrap.style.flexWrap = 'wrap';
     totalsEl.parentNode.insertBefore(wrap, totalsEl.nextSibling);
 
     const cb = wrap.querySelector('#_bg-toggle');
@@ -147,8 +149,13 @@
         return;
       }
       const inc = (+p.verd_an_vsk || 0) * (1 + (+p.vsk_prosenta || 24) / 100);
-      priceEl.textContent = Math.round(inc).toLocaleString('is-IS') + ' kr';
+      _bgEin = Math.round(inc);
+      priceEl.textContent = _bgEin.toLocaleString('is-IS') + ' kr';
+      syncFromCart();
     });
+    // 28.12.2026: verðið á rofanum sagði alltaf eitt gjald þótt magnið í körfunni væri 2, og ekkert benti á að
+    // tveir kútar bæru aðeins eitt byrjunargjald. Rofinn sýnir nú magnið og bendir á muninn. Hann bætir engu við sjálfur.
+    let _bgEin = 0;
 
     // Sync checkbox to current cart state.
     function syncFromCart() {
@@ -157,6 +164,16 @@
       // Visibility tied to CO₂ 100gr line being present.
       setToggleVisibility(state);
       cb.checked = cartHasByrjunar(state);
+      const bl = (state.lines || []).find(l => PRODUCT_NAME_RX.test(l.desc || ''));
+      const n = bl ? Math.max(1, Math.round(+bl.qty || 1)) : 1;
+      if (_bgEin > 0) priceEl.textContent = (n > 1 ? n + ' × ' : '') + _bgEin.toLocaleString('is-IS') + ' kr';
+      const kutar = (state.lines || []).filter(l => (+l.product_id === 83) || /(co[2₂]|kols[ýy]ra).*100\s*gr|100\s*gr.*(co[2₂]|kols[ýy]ra)/i.test(l.desc || '')).length;
+      const hint = wrap.querySelector('#_bg-hint');
+      if (hint) {
+        const synir = cb.checked && kutar > n;
+        hint.style.display = synir ? 'block' : 'none';
+        hint.textContent = synir ? kutar + ' kútar í körfunni en ' + n + ' byrjunargjald. Breyttu magninu á línunni ef hver kútur á að bera gjald.' : '';
+      }
       wrap.style.background = cb.checked ? '#dcfce7' : '#f8fafc';
       wrap.style.borderColor = cb.checked ? '#86efac' : '#e2e8f0';
     }

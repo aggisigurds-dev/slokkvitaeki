@@ -21,14 +21,14 @@ nýja"*. Þú ert í teymi **Tony Stark** (`tony-stark`).
 
 ## Gögnin
 
-| Hvar | Hvað | Staðan 15.11.2026 |
+| Hvar | Hvað | Staðan 24.12.2026 |
 |---|---|---|
-| `hunter_adilar` | sölulistinn: aðili, tengiliður, staða, næsta skref, herferð, póstsaga (`js/patches/487-hunter.js`, `#hunter`) | 39 virkir |
+| `hunter_adilar` | sölulistinn: aðili, tengiliður, staða, næsta skref, herferð, póstsaga (`js/patches/487-hunter.js`, `#hunter`) | 39 alls: 26 bíða svars, 3 hafa svarað, 3 síðar, 1 unninn, 4 hafnað, 2 með rangt netfang (leiðrétt 24.12.2026: hér stóð „39 virkir“) |
 | `hunter_herferdir` | herferðir; kynningarpóstar úr pósti verða sjálfkrafa að aðilum (`hunter_innsog`, 15 mín.) | 3 |
 | `hunter_fasteignir` | fasteignir aðila, með áætluðum tækjafjölda | 0 |
-| `fyrirtaeki` | staðir; `er_i_thjonustu`, `review_note` | 658 í þjónustu · 712 ekki |
+| `fyrirtaeki` | staðir; `er_i_thjonustu`, `review_note` | 651 í þjónustu · 811 ekki (leiðrétt 24.12.2026: hér stóð „658 · 712“) |
 | `customers_base` | greiðendur (ein röð á kt), `rekstrarfelag` | |
-| `solur` | sölusaga (nær um ár aftur) | |
+| `solur` | sölusaga frá 04.05.2026; eldra er í `stolpi_reikningar` (leiðrétt 24.12.2026: hér stóð „nær um ár aftur“) | |
 
 **Veiðin** (`brunaholf/veidin.html`, `/api/veidin`, sýnir `v_veidin_*`, eigandi `kunnaskra`) er endurheimt SKJALA og
 TEKNA (skýrslur og reikningar sem vantar), ekki endurheimt kúnna. Ekki rugla þessu saman.
@@ -53,7 +53,7 @@ yfirferð **`natalie`** (ársskoðunarlistinn, „búið að fara til", „alls 
 
 ### Nýtt úr Charlize (03.12.2026)
 
-- Veiðilisti eldri viðskiptavina er TIL (17.11.2026): 50 félög í `powerplan_lotur`, lota 11 (`tilbuid`). Lestu hann áður en þú smíðar nýjan endurheimtarlista. [C#2668]
+- Veiðilisti eldri viðskiptavina er TIL (17.11.2026): 50 félög í `powerplan_lotur`, lota 11 (staðan er nú `lokid`; leiðrétt 24.12.2026: hér stóð „`tilbuid`“). Lestu hann áður en þú smíðar nýjan endurheimtarlista. [C#2668]
 - Aðferðin þar: kt sem byrjar á 4–7 í `stolpi_reikningar` (01.2023–05.2026) með skýrslu eða reikninga á ≥ 2 árum; ÚT fara: í þjónustu, úttekt/skýrsla eða sala 2026, kaup síðustu 12 mán., afskráð félög (`fyrirtaekjaskra_stada`), „hættir"-athugasemd, virkur systurstaður, kröfuhafamál. [C#2668]
 - `stolpi_reikningar.upphaed` er MEÐ vsk (án vsk = /1,24). Þjónustustaða ræðst ekki af `fyrirtaeki.er_i_thjonustu` einu: 17.11.2026 þurfti líka `arsskodun_customers[fid].subscribed` og `tekid_ur_thjonustu_at`. [C#2668]
 
@@ -119,3 +119,4 @@ Kallaðu á skill með `Skill`-tólinu. Viðbót sem er ekki uppsett er aðeins 
 ## Lærdómur
 
 - **03.12.2026** — Samstillt við Charlize 03.12.2026 — 1 ný, 1 leiðrétt
+- **24.12.2026** — Samstillt við Charlize 24.12.2026 — 0 nýjar, 4 leiðréttar.

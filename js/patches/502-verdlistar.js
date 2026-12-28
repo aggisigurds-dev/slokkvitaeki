@@ -87,7 +87,8 @@
         // Verð frá Agnari 11.11.2026 (verkferill neyðarlýsingar, 504): tímavinna 14.500 kr./klst. án vsk., lágmark 2 klst. = 29.000 kr.
         V(G('ne-sjon', 'Árleg skoðun neyðar- og útgöngulýsingar — sjónræn ástandsyfirferð', 'skoðun', 'skodun', 'Lágmarksgjald: 2 klst. tímavinna; stærri byggingar eftir tíma. Viðgerðir, rafhlöðuskipti og ljósmælingar ekki innifalin'), 29000, 'fra'),
         G('ne-a', 'Árleg skoðun og prófun neyðarlýsingar', 'skoðun', 'skodun', 'Full ending (60 mín) og álagsprófun rafhlaðna — ÍST EN 50172'),
-        G('ne-ljos', 'Prófun á hvert neyðarljós / útljós', 'stk', 'skodun', 'Verð á hvert ljós'),
+        // Agnar 27.12.2026: „settu bara 1500 kr +vsk á hverja ljós einingu“ — reikningsspjaldið á Neyðarlýsing (591) telur ljósin inn á þennan lið
+        V(G('ne-ljos', 'Skoðun neyðarljóss / útljóss', 'stk', 'skodun', 'Verð á hvert ljós'), 1500),
         G('ne-m', 'Mánaðarleg virkniprófun', 'skoðun', 'skodun', 'ÍST EN 50172'),
         G('ne-midl', 'Álagsprófun miðlægs rafhlöðukerfis', 'kerfi', 'skodun', 'ÍST EN 50171'),
         G('ne-lux', 'Ljósmæling', 'skoðun', 'skodun', 'Við afhendingu og á 5 ára fresti — ÍST EN 50172'),
@@ -438,17 +439,20 @@
     adgerdir.prepend(ny);
     rod.dataset.vl5Sig = sig;
   }
+  // 24.12.2026: aðeins #view-vorur er vaktað (js/vorur.js býr sýnina til við ræsingu), ekki hver breyting á allri síðunni.
   (function vakta() {
-    if (!document.body) { setTimeout(vakta, 200); return; }
+    const syn = document.getElementById('view-vorur');
+    if (!syn) { setTimeout(vakta, 200); return; }
     new MutationObserver(ms => { for (const m of ms) { const t = m.target; if (t && t.closest && t.closest('[data-vl5-takki],#' + P + '-bak,#' + P + '-f')) continue;
       // 16.12.2026 (verk cc44fd5a): nýteiknaður haus fær takkana strax (áður en hann málast) — áður bættust þeir við
       // eftir á og ýttu vörulistanum niður um 41 px á tölvu og 118 px í síma (CLS 0,33 / 0,2).
       const rod = document.querySelector('#view-vorur .page-title__tools');
-      if (rod && !rod.dataset.vl5Sig) { try { settaTakka(); } catch (e) { console.error('[502]', e); } } else schedule(); return; } }).observe(document.body, { childList: true, subtree: true });
+      if (rod && !rod.dataset.vl5Sig) { try { settaTakka(); } catch (e) { console.error('[502]', e); } } else schedule(); return; } }).observe(syn, { childList: true, subtree: true });
     if (window.AppSettings && AppSettings.onChange) AppSettings.onChange(() => schedule());
     schedule();
   })();
-  setInterval(() => { if (!document.hidden) schedule(); }, 1500);
+  const vorurOpnar = () => { const v = document.getElementById('view-vorur'); return !!v && v.classList.contains('active'); };
+  setInterval(() => { if (!document.hidden && vorurOpnar()) schedule(); }, 1500);   // sefur þegar Vörur eru ekki opnar
 
   // ── glugginn ───────────────────────────────────────────────────────────────────────────────────────────────
   const bakEl = () => document.getElementById(P + '-bak');

@@ -226,13 +226,16 @@
         if (bakedMarker) {
           // saved sale: unitEx is ALREADY the discounted net — recover the base.
           const p = parseFloat(bakedMarker[1].replace(',', '.'));
-          if (p > 0 && p < 100) { dispPct = p; unitBase = unitEx / (1 - p / 100); }
+          if (p > 0 && p <= 100) {
+            dispPct = p;
+            unitBase = l.unit_price_before_discount_ex_vat ?? (p < 100 ? unitEx / (1 - p / 100) : unitEx);
+          }
           desc = desc.replace(/\s*·\s*[−-]\s*\d+(?:[.,]\d+)?\s*%\s*afsl\.?/i, '').trim();
         } else if (dp > 0) {
           // live checkout line: bake the discount into unitEx (unchanged) and keep
           // the base + % for display; no marker text added.
           unitBase = unitEx;
-          unitEx = Math.round(unitEx * (1 - dp / 100));
+          unitEx = Math.round(unitEx * (1 - dp / 100) * 100) / 100;
           dispPct = dp;
         } else {
           // 2026-08-19 (Slice 3 — Agnar „it was 15% only from few lines"): a SAVED

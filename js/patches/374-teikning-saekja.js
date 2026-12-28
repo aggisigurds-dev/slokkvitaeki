@@ -189,7 +189,7 @@
   }
   function forskodun(d, titill) {
     var o = overlay(); if (!o) return;
-    var F = window.TeikningaForskodun, pdf = erBeintPdf(d), val = { sida: 1, fjoldi: 1, doc: null }, bid = 0;
+    var F = window.TeikningaForskodun, pdf = erBeintPdf(d), val = { sida: d.sida || 1, fjoldi: 1, doc: null }, bid = 0;
     o.innerHTML =
       '<div style="display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.1)">' +
         '<button class="fp-fs-aftur btn btn-outline btn-sm" style="color:rgba(255,255,255,.75);border-color:rgba(255,255,255,.25)">‹ Til baka</button>' +
@@ -214,11 +214,24 @@
       var mitt = ++bid;
       stor.textContent = 'Sæki teikningu…';
       var im = new Image(); im.alt = titill || ''; im.style.cssText = 'max-width:100%;max-height:100%;background:#fff;object-fit:contain';
+      // 24.12.2026: tengt ÁÐUR en slóðin er sett. Stóð neðst og þurrkaði út varaleið 558 í síma (létta eintakið vantar → JPEG-ið),
+      // svo hvert blað sem engin tölva hafði opnað sýndi „Náði ekki í myndina“ þótt myndin væri til.
+      im.onerror = function () { if (mitt === bid) stor.textContent = '⚠ Náði ekki í myndina — prófaðu „Nota þessa" samt eða aðra teikningu.'; };
       if (pdf) { var src = await teiknaSidu(val.sida, 1800); if (mitt !== bid) return; im.src = src; }
       else if (F && F.beintTif && F.beintTif(d)) { var u = await F.myndSlod(d); if (mitt !== bid) return; im.src = u; }
-      else { var u2 = MYND + '?url=' + encodeURIComponent(d.infoUrl); if (window.TeiknGaedi && TeiknGaedi.bindSrc) TeiknGaedi.bindSrc(im, u2); else im.src = u2; }
-      im.onerror = function () { if (mitt === bid) stor.textContent = '⚠ Náði ekki í myndina — prófaðu „Nota þessa" samt eða aðra teikningu.'; };
-      stor.textContent = ''; stor.appendChild(im);
+      else {
+        var u2 = MYND + '?url=' + encodeURIComponent(d.infoUrl), full = function () { if (window.TeiknGaedi && TeiknGaedi.bindSrc) TeiknGaedi.bindSrc(im, u2); else im.src = u2; };
+        // Sími: 2400 px útgáfan dugar til að velja blað (mælt 24.12.2026: 10,0 → 2,3 s og 5,4 → 1,8 s; 2,7 MB → 0,75 MB).
+        // Bregðist hún fer fulla myndin sömu leið og áður. Tölvan fær full gæði beint.
+        if (window.TeiknLett && TeiknLett.simi && TeiknLett.simi()) {
+          var villaIm = im.onerror;
+          im.onerror = function () { im.onerror = villaIm; full(); };
+          im.src = u2 + '&staerd=2400';
+        } else full();
+      }
+      // „Sæki teikningu…“ stendur þar til myndin er komin öll (áður hvítur kassi á meðan)
+      var syna = function () { if (mitt === bid && !im.isConnected) { stor.textContent = ''; stor.appendChild(im); } };
+      if (im.complete && im.naturalWidth) syna(); else im.addEventListener('load', syna);
     }
     function byggjaRond() {
       rond.style.display = 'block'; rond.innerHTML = '';
@@ -312,8 +325,8 @@
 
     o.innerHTML =
       '<div style="display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.1)">' +
-      '<div style="font-weight:700;color:#fff">Veldu teikningu</div>' +
-      '<div style="font-size:12px;color:rgba(255,255,255,.4)">' + syna.length + ' blöð</div>' +
+      '<div style="font-weight:700;color:#fff">' + (dr[0] && dr[0].samaHus ? 'Teikning úr sama húsi' : 'Veldu teikningu') + '</div>' +
+      '<div style="font-size:12px;color:rgba(255,255,255,.4)">' + syna.length + (syna.length === 1 ? ' blað' : ' blöð') + '</div>' +
       '<div style="flex:1"></div>' +
       ((faldar > 0 || allarSyndar)
         ? '<button class="fp-teikn-allar btn btn-ghost btn-sm" style="color:rgba(255,255,255,.55)">' +
@@ -422,11 +435,87 @@
     if (m && Date.now() - m.t < LISTA_MS) return m.p;
     var p = (async function () {
       var d = await (await fetch(LISTI + '?' + qs, { signal: AbortSignal.timeout(28000) })).json();
-      return ((d && d.results) || []).filter(function (x) { return x && x.infoUrl; });
+      var ut = ((d && d.results) || []).filter(function (x) { return x && x.infoUrl; });
+      if (d && d.safnLokad) ut.safnLokad = d.safnLokad;   // safnið skilar engu fyrir NOKKURT hús (teikn-listi safnTomt)
+      return ut;
     })();
     LISTA_MINNI[qs] = { t: Date.now(), p: p };
     p.then(function (dr) { if (!dr.length) delete LISTA_MINNI[qs]; }, function () { delete LISTA_MINNI[qs]; });   // tómt/villa er ekki munað
     return p;
+  }
+
+  /* ── sama hús hjá öðru félagi (24.12.2026, Agnar: „Fann ekki húsið í fasteignaskrá“ á Hjallahrauni 4) ────────
+   * Hjallahraun 4 er ekki í Staðfangaskrá (aðeins 2, 7, 8 …), en annað félag í SAMA húsi á teikninguna á skrá hjá okkur. 60 félög
+   * án teikningar eru í húsi sem annað félag á teikningu af. Finnist ekkert í söfnunum eru þau blöð boðin — valin, aldrei sett inn sjálfkrafa. */
+  function husLykill(addr, postnr) {
+    var s = String(addr || '').normalize('NFC').toLowerCase(), hlutar = s.split(',');
+    var m = /^\s*(\D+?)\s*(\d.*?)\s*$/.exec(hlutar[0].replace(/\s+/g, ' '));
+    var pn = String(postnr || '').replace(/\D/g, '') || (/\b(\d{3})\b/.exec(hlutar.slice(1).join(' ')) || [])[1] || '';
+    if (!m || !pn) return '';
+    // beyging götunnar skiptir ekki máli: Hjallahraun/Hjallahrauni, Norðurhella/Norðurhellu, Suðurgata/Suðurgötu
+    var gata = m[1].replace(/ö/g, 'a').replace(/(ur|ar|ir|um|i|u|a)$/, '');
+    return gata + '|' + m[2].replace(/\s+/g, '').replace(/–/g, '-') + '|' + pn;
+  }
+  async function samaHus(coId, addr) {
+    var listi = (window.Companies && Companies.list) || [], eg = listi.find(function (x) { return +x.id === +coId; }) || {};
+    var lyk = husLykill(addr, eg.postnumer);
+    if (!lyk || !window.DB || !DB.sb) return [];
+    var onnur = {}, ids = [];
+    listi.forEach(function (x) { if (+x.id !== +coId && x.heimilisfang && husLykill(x.heimilisfang, x.postnumer) === lyk) { onnur[x.id] = x.nafn || ''; ids.push(+x.id); } });
+    if (!ids.length) return [];
+    var r = await DB.sb.from('teikning_bord').select('company_id,haedir').in('company_id', ids.slice(0, 40));
+    var ut = [], sed = {};
+    ((r && r.data) || []).forEach(function (t) {
+      (Array.isArray(t.haedir) ? t.haedir : []).forEach(function (h) {
+        var u = null; try { u = new URL(String((h && h.image_url) || ''), location.href); } catch (_) {}
+        var info = u && /teikn-mynd/.test(u.pathname) && u.searchParams.get('url');
+        if (!info) return;
+        var sida = +u.searchParams.get('sida') || 1;
+        if (sed[info + '#' + sida]) return; sed[info + '#' + sida] = 1;
+        var upp = h.uppruni; if (typeof upp === 'string') { try { upp = JSON.parse(upp); } catch (_) { upp = null; } }
+        ut.push({ infoUrl: info, sida: sida, lysing: h.nafn || 'Teikning', tegund: 'Af prófíl: ' + onnur[t.company_id], dags: (upp && upp.dags) || null, grunnmynd: true, urelt: false, thumb: null, samaHus: true });
+      });
+    });
+    return ut;
+  }
+  // Númerið er ekki í skránni en gatan er það → hús götunnar til að velja úr (næstu númer fremst), ekki blindgata.
+  async function husGotunnar(addr) {
+    var m = /^\s*(\D+?)\s*(\d+)/.exec(String(addr || '').split(',')[0]);
+    if (!m) return [];
+    var d = await (await fetch(LISTI + '?heimilisfang=' + encodeURIComponent(m[1]) + STADF_V, { signal: AbortSignal.timeout(15000) })).json();
+    var pn = (/\b(\d{3})\b/.exec(String(addr).split(',').slice(1).join(' ')) || [])[1], nr = +m[2], sed = {};
+    return ((d && d.results) || []).map(function (x) {
+      var l = String(x.label || '').split('(')[0].trim(), n = /(\d+)/.exec(l.slice(m[1].length - 1));
+      return { x: x, l: l, n: n ? +n[1] : 9999 };
+    }).filter(function (o) {
+      if (!o.x.landnr || sed[o.l] || (pn && o.x.postnr && String(o.x.postnr) !== pn)) return false;
+      return (sed[o.l] = 1);
+    }).sort(function (a, b) { return Math.abs(a.n - nr) - Math.abs(b.n - nr) || a.n - b.n; }).slice(0, 8);
+  }
+  function lokadTexti(safn) {
+    return 'Teikningasafn sveitarfélagsins (' + esc(safn) + ') skilar engum teikningum núna, ekki heldur af öðrum húsum. Það er lokað eða bilað hjá þeim — reyndu aftur síðar.';
+  }
+  // Síðasta úrræði gluggans: (1) blöð af sama húsi hjá öðru félagi, (2) hús götunnar til að velja úr, (3) skýringin ein.
+  async function varaleid(coId, addr, texti, opt) {
+    opt = opt || {};
+    try { var dr = await samaHus(coId, addr); if (dr.length) { synaLista(dr, false, null); return; } } catch (_) {}
+    var hus = [];
+    if (opt.gata) { try { hus = await husGotunnar(addr); } catch (_) {} }
+    if (!hus.length) { synaVillu(texti, opt.hlekkur); return; }
+    synaVillu('„' + esc(addr.split(',')[0]) + '“ er ekki skráð í Staðfangaskrá. Veldu húsið sem teikningin er skráð á:', hus.map(function (o, i) {
+      return '<button type="button" class="fp-teikn-velja btn btn-outline btn-sm" data-idx="' + i + '" style="display:inline-block;min-height:44px;min-width:46%;margin:4px;color:#ffd27a;border-color:rgba(255,210,122,.4)">' + esc(o.l) + '</button>';
+    }).join(''));
+    document.querySelectorAll('#modal-floorplan .fp-teikn-velja').forEach(function (b) {
+      b.onclick = async function () {
+        var o = hus[+b.getAttribute('data-idx')]; if (!o) return;
+        spinna('Sæki teikningar — ' + esc(o.l) + '…');
+        try {
+          var dr = await listaFyrirEign(o.x);
+          if (dr.length) { synaLista(dr, false, o.x); return; }
+          synaVillu(dr.safnLokad ? lokadTexti(dr.safnLokad) : 'Engar teikningar fundust fyrir ' + esc(o.l) + '.');
+        } catch (_) { synaVillu('Villa við að sækja teikningar. Reyndu aftur eða notaðu „Hlaða upp".'); }
+      };
+    });
   }
 
   /* ── uppfletting: heimilisfang → landnúmer → teikningalisti ───────────────── */
@@ -434,9 +523,10 @@
   // ui = { spinna, villa(html, hlekkur), listi(dr, eign) } — sjálfgefið yfirlagið hér; 383 „Finna allt húsið" fær listann
   // beint (TeiknSaekja.finna) án þess að listinn birtist.
   async function saekja(coId, ui) {
+    var eigid = !ui, lokad = null;                     // eigid = glugginn sjálfur; 383 „Finna allt húsið“ fær aðeins textann
     ui = ui || { spinna: spinnaYfir, villa: villaYfir, listi: function (dr, eign) { synaLista(dr, false, eign); } };
     var spinna = ui.spinna, synaVillu = ui.villa;      // skyggja yfir föllin — allt hér fer um ui
-    var addr = heimilisfangFyrir(coId);
+    var addr = heimilisfangFyrir(coId), skrad = addr;
     if (!addr) {
       synaVillu('Ekkert heimilisfang skráð á þennan viðskiptavin — notaðu „Hlaða upp".');
       return;
@@ -449,6 +539,7 @@
           spinna('Sæki teikningar hússins' + (hrad.heimildNafn ? ' (' + esc(hrad.heimildNafn) + ')' : '') + '…');
           var drH = await listaFyrirEign(hrad);
           if (drH.length) { geymaEign(coId, addr, hrad); ui.listi(drH, hrad); return; }
+          lokad = drH.safnLokad || lokad;
           gleymaEign(coId);                              // tómt: gamla leiðin hér fyrir neðan fær að reyna
         }
       } catch (_) { /* hraðleiðin brást — gamla leiðin tekur við */ }
@@ -510,18 +601,25 @@
           '&svf=' + encodeURIComponent(mapisEign.svf), { signal: AbortSignal.timeout(28000) })).json();
         var drm = ((dm2 && dm2.results) || []).filter(function (d) { return d && d.infoUrl; });
         if (drm.length) { ui.listi(drm, mapisEign); return; }
+        lokad = (dm2 && dm2.safnLokad) || lokad;
+      }
+      if (!eign && lokad) {
+        if (eigid) await varaleid(coId, skrad, lokadTexti(lokad)); else synaVillu(lokadTexti(lokad));
+        return;
       }
       if (!eign) {
         var mapis = results.find(function (x) { return x.heimild === 'map.is' && x.ytriSlod; });
         if (mapis) {
           var hlekkur = '<a href="' + esc(mapis.ytriSlod) + '" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="color:#ffd27a;border-color:rgba(255,210,122,.4)">Opna ' + esc(mapis.heimildNafn || 'kort') + ' →</a>';
-          synaVillu(esc(mapis.heimildNafn || 'Þetta sveitarfélag') + ' er ekki með teikningar í rafrænu safni. Opnaðu kortið, sæktu teikninguna þar og notaðu „Hlaða upp".', hlekkur);
+          var mTexti = esc(mapis.heimildNafn || 'Þetta sveitarfélag') + ' er ekki með teikningar í rafrænu safni. Opnaðu kortið, sæktu teikninguna þar og notaðu „Hlaða upp".';
+          if (eigid) await varaleid(coId, skrad, mTexti, { hlekkur: hlekkur }); else synaVillu(mTexti, hlekkur);
           return;
         }
         var fyrsta = results[0];
-        synaVillu(fyrsta
+        var fTexti = fyrsta
           ? '„' + esc(fyrsta.label || addr) + '" er ekki í skjalasafni Reykjavíkur — engar rafrænar teikningar. Notaðu „Hlaða upp".'
-          : 'Fann ekki húsið í fasteignaskrá fyrir „' + esc(addr) + '".');
+          : 'Fann ekki húsið í fasteignaskrá fyrir „' + esc(addr) + '".';
+        if (eigid) await varaleid(coId, skrad, fTexti, { gata: !fyrsta }); else synaVillu(fTexti);
         return;
       }
 
@@ -529,7 +627,8 @@
       var d2 = await (await fetch(LISTI + '?landnr=' + encodeURIComponent(eign.landnr), { signal: AbortSignal.timeout(28000) })).json();
       var dr = (d2 && d2.results) || [];
       if (!dr.length) {
-        synaVillu('Engar teikningar fundust fyrir ' + esc(eign.label || addr) + '.');
+        var eTexti = 'Engar teikningar fundust fyrir ' + esc(eign.label || addr) + '.';
+        if (eigid) await varaleid(coId, skrad, eTexti); else synaVillu(eTexti);
         return;
       }
       ui.listi(dr, eign);
@@ -585,6 +684,7 @@
 
   // „Finna allt húsið" (383): listinn án yfirlags — { dr, eign } eða { villa }
   window.TeiknSaekja = {
+    husLykill: husLykill,
     flokka: flokkaBlad,
     listi: function (dr, allar, eign) { synaLista(dr || [], !!allar, eign); },   // sýnir valglugga með gefnum blöðum (próf / 383); eign → val Agnars (493) fremst
     finna: function (coId) {

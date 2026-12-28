@@ -90,28 +90,40 @@
     return await AppSettings.save({ [OVR_KEY]: { [String(id)]: key || null } });
   }
 
-  // ── Sérflokkar (app_kv.discount_cats) → DiscountEngine (08.12.2026) ─────────
-  // Agnar bætir við eigin afsláttarflokkum í viðmótinu; þeir eru geymdir sem
-  // gögn (ein JSON-röð í app_kv) og lesnir inn í vélina svo Sala/úttekt flokki
+  // ── Sérflokkar (app_settings.discount_cats) → DiscountEngine (08.12.2026) ──
+  // Agnar bætir við eigin afsláttarflokkum í viðmótinu; þeir eru geymdir sem gögn og lesnir inn í vélina svo Sala/úttekt flokki
   // eins. Innbyggðu flokkarnir sex haldast; þessir bætast við.
+  // 28.12.2026: bjuggu í app_kv, sem er lokuð starfsfólki (RLS án reglu). Lesturinn skilaði TÓMU ÁN VILLU og taldist samt „hlaðinn",
+  // svo umsamið akstursverð hópsins skilaði sér aldrei í Sölu. Nú í app_settings; vanti listann er það skráð og reynt aftur, aldrei þagað.
   let _catsLoaded = false;
-  async function loadExtraCats(force) {
-    if (!E() || !E().setExtraCategories) return;
-    if (_catsLoaded && !force) return;
-    const sb = SB();
-    if (!sb) return;
+  async function loadExtraCats(force, hljott) {
+    if (!E() || !E().setExtraCategories) return false;
+    if (_catsLoaded && !force) return true;
     try {
-      const r = await sb.from('app_kv').select('value').eq('key', 'discount_cats').maybeSingle();
-      const arr = (r && r.data && Array.isArray(r.data.value)) ? r.data.value : [];
+      if (window.AppSettings && AppSettings.load) await AppSettings.load();
+      const arr = window.AppSettings && AppSettings.path ? AppSettings.path('discount_cats') : null;
+      if (!Array.isArray(arr)) throw new Error('discount_cats vantar í app_settings');
       E().setExtraCategories(arr);
       _catsLoaded = true;
-    } catch (_) { /* engir sérflokkar enn — í lagi */ }
+    } catch (e) {
+      try { if (!hljott && window.logProblem) window.logProblem('afslattarflokkar_lestur_brast', (e && e.message) || String(e)); } catch (_) {}
+    }
+    return _catsLoaded;
   }
+  // Annað val (önnur vél) eða fersk stilling úr grunni: fyrsta lestur getur verið skyndiminni vafrans
+  function hlustaFlokka() {
+    if (!window.AppSettings || !AppSettings.onChange) return;
+    AppSettings.onChange(() => {
+      const arr = AppSettings.path('discount_cats');
+      if (!Array.isArray(arr) || !E() || !E().setExtraCategories) return;
+      E().setExtraCategories(arr); _catsLoaded = true;
+    });
+  }
+  // 2.500 í krónureit er tvö þúsund og fimm hundruð (parseVerd les gildi úr grunni, þar er punktur tugabrot)
+  const innslVerd = v => E().parseVerd(String(v == null ? '' : v).replace(/\s/g, '').replace(/kr\.?$/i, '').replace(/\.(?=\d{3}(?:[.,]|$))/g, ''));
   async function saveExtraCats(arr) {
-    const sb = SB();
-    if (!sb) throw new Error('Engin gagnabankatenging.');
-    const r = await sb.from('app_kv').upsert({ key: 'discount_cats', value: arr, updated_at: new Date().toISOString() }, { onConflict: 'key' });
-    if (r.error) throw r.error;
+    if (!window.AppSettings || !AppSettings.save) throw new Error('Stillingar ekki tilbúnar.');
+    if ((await AppSettings.save({ discount_cats: arr })) === false) throw new Error('Flokkarnir vistuðust ekki — reyndu aftur.');
     E().setExtraCategories(arr);
     _catsLoaded = true;
   }
@@ -339,8 +351,12 @@
   // Hlaða sérflokkum snemma svo Sala/úttekt flokki rétt. Reynt aftur ef vélin
   // er ekki enn tilbúin (sama mynstur og injectSection). fast_service-varnarnetið
   // tryggir að akstur/vinna séu örugg á meðan.
+  hlustaFlokka();
   (function tryCats(n) {
-    if (E() && E().setExtraCategories) { loadExtraCats().then(() => { try { applyCart(); } catch (_) {} }); return; }
+    if (E() && E().setExtraCategories && window.AppSettings) {
+      loadExtraCats(false, n > 0).then(ok => { if (!ok && n > 0) { setTimeout(() => tryCats(n - 1), 2000); return; } try { applyCart(); } catch (_) {} });
+      return;
+    }
     if (n > 0) setTimeout(() => tryCats(n - 1), 400);
   })(12);
 
@@ -587,7 +603,7 @@
           '<b>Hvað er þetta?</b> Afsláttarhópur geymir kjörin fyrir eitt rekstrarfélag — sömu kjör gilda sjálfkrafa á alla staði þess. ' +
           'Settu á hvern flokk <b>%</b> afslátt EÐA <b>fast kr</b> samningsverð (án vsk). Auður reitur = <b>almenni afslátturinn</b> gildir. ' +
           'Talan <b>0</b> = enginn afsláttur (hópurinn gengur samt framar). <b>Fast kr</b> gengur framar prósentunni og lækkar aðeins (hækkar aldrei verð). ' +
-          '<b>Sérflokkar</b> (t.d. Brunakerfi, Akstur og vinna) bætast við hér og gilda á öll félög — t.d. tímagjaldið sett sem fast kr í „Akstur og vinna".' +
+          '<b>Sérflokkar</b> (t.d. Brunakerfi, Akstur, Vinna) bætast við hér og gilda á öll félög — t.d. tímagjaldið sett sem fast kr í „Vinna".' +
         '</div>' +
         '<input id="_ahop-note" type="text" placeholder="Athugasemd (valkvætt)" value="' + esc((t && t.athugasemd) || '') + '" ' +
           'style="width:100%;margin-top:9px;padding:8px 11px;border:1px solid var(--brd2);border-radius:8px;font:inherit;font-size:13px;box-sizing:border-box">' +
@@ -703,7 +719,7 @@
           row[inp.dataset.col] = E().parsePct(inp.value);   // tómt → null
         });
         panel.querySelectorAll('._ahop-verd[data-col]').forEach(inp => {
-          row[inp.dataset.col] = E().parseVerd(inp.value);  // tómt → null (fast verð án vsk)
+          row[inp.dataset.col] = innslVerd(inp.value);  // tómt → null (fast verð án vsk)
         });
         // Sérflokkar → extra jsonb { "<key>": { pct, verd } }
         const _extra = {};
@@ -711,7 +727,7 @@
           const k = inp.dataset.xkey; (_extra[k] = _extra[k] || {}).pct = E().parsePct(inp.value);
         });
         panel.querySelectorAll('._ahop-verd[data-xkey]').forEach(inp => {
-          const k = inp.dataset.xkey; (_extra[k] = _extra[k] || {}).verd = E().parseVerd(inp.value);
+          const k = inp.dataset.xkey; (_extra[k] = _extra[k] || {}).verd = innslVerd(inp.value);
         });
         row.extra = _extra;
         try {
@@ -720,9 +736,13 @@
           // 16.12.2026: Sérverð línanna (extra._serverd) er EKKI á þessu formi — það er ritað í Sérverð-flipa rekstrarfélagsins (578).
           // Eldri vistun skrifaði `extra` í heilu lagi og hefði þurrkað línusérverðin út; lesið nýjasta gildið úr grunni og haldið því.
           if (_editing && _editing.id) {
-            const cur = await sb.from('discount_tiers').select('extra').eq('id', _editing.id).maybeSingle();
+            const cur = await sb.from('discount_tiers').select('extra,updated_at').eq('id', _editing.id).maybeSingle();
             if (cur.error) throw cur.error;
-            const sv = cur.data && cur.data.extra && cur.data.extra._serverd;
+            // 28.12.2026: formið má ekki skrifa yfir það sem var vistað annars staðar (t.d. í Sérverð-flipanum) eftir að það opnaðist
+            if (!cur.data || String(cur.data.updated_at || '') !== String(_editing.updated_at || '')) throw new Error('Hópnum var breytt annars staðar á meðan — ekkert var vistað. Opnaðu hann aftur.');
+            // allt í extra sem formið sýnir ekki stendur: línusérverð og flokkar sem náðust ekki
+            const fyrir = cur.data.extra && typeof cur.data.extra === 'object' ? cur.data.extra : {}, sv = fyrir._serverd;
+            Object.keys(fyrir).forEach(k => { if (!(k in _extra)) _extra[k] = fyrir[k]; });
             if (sv && typeof sv === 'object') _extra._serverd = sv;
           }
           if (_editing && _editing.id) {
@@ -745,7 +765,7 @@
         }
       }
 
-      // „+ Bæta við flokki" — nýr sérflokkur (geymdur í app_kv.discount_cats).
+      // „+ Bæta við flokki" — nýr sérflokkur (geymdur í app_settings.discount_cats).
       const newcat = e.target.closest('._ahop-newcat');
       if (newcat) {
         const nm = (panel.querySelector('#_ahop-newcat-name').value || '').trim();
@@ -874,6 +894,7 @@
   window.Afslattarhopar = {
     tiers: () => _tiers,
     reload: () => loadTiers(true),
+    flokkar: loadExtraCats,   // sérflokkarnir komnir í DiscountEngine (578 raðar línum í svið eftir þeim)
     forget: forgetCustomerCache,
     apply: applyCart,
     open: () => openManager(getCompanyId(), document.querySelector('._ahop-section'))

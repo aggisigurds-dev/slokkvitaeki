@@ -17,9 +17,11 @@
 // væntanlega hub-innskráningu. Öll skrif nota service-role (aldrei í vafra).
 
 require('./_bh-toki.cjs'); // lota 13: köll á föll Brunahólfs fá tíma-tóka (x-hub-toki)
+const Sync = require('./_gatt-samstilling.cjs');
 const P = require('./_portal.cjs');
 const H = require('./_starfshlid.cjs');   // starfsmannahliðið (15.11.2026)
 const HUB = require('./hub-adgangar.cjs'); // lota 13: innri tóki á email-send (x-sl-toki)
+const DAGBOK = require('./_dagbok.cjs');   // Dagbókin (18.12.2026): hver svaraði/sendi hvað — gleypir allar villur
 const crypto = require('crypto');
 // Póstur fer gegnum slokkvitaeki /api/email-send (Resend). „from" verður að vera
 // staðfest lén í Resend — stillanlegt með PORTAL_MAIL_FROM env.
@@ -135,6 +137,10 @@ exports.handler = async (event) => {
   if (event.httpMethod === 'OPTIONS') return { statusCode: 204, headers: P.secHeaders(), body: '' };
   if (!P.dbReady()) return P.json(503, { error: 'Supabase env vantar' });
   const _g = await H.krefjastStarfsmanns(event); if (_g) return _g;
+  // Nafn starfsmannsins fyrir Dagbókina — sótt AÐEINS þegar skrá á (einu sinni á beiðni) og aldrei látið fella neitt.
+  let _nafn;
+  const nafnSt = async () => { if (_nafn === undefined) { try { _nafn = (await H.starfsmadur(event)).nafn || null; } catch (_) { _nafn = null; } } return _nafn; };
+  const skraDagbok = async (f) => { try { f.notandi = await nafnSt(); await DAGBOK.skra(f); } catch (_) { /* aldrei */ } };
 
   try {
     // ── GET ──
@@ -168,8 +174,8 @@ exports.handler = async (event) => {
       // 27.11.2026 (537): talning gáttarerinda per félag (öll mál með tagið gatt eða source gatt) fyrir rekstrarfélagsyfirlitið
       const erindi_talning = {};
       try {
-        const tr = await P.sbGet(`thjonustubeidni?or=(source.eq.gatt,tags.cs.${encodeURIComponent('["gatt"]')})&deleted_at=is.null&select=customer_base_id,status&limit=5000`);
-        if (tr.ok) (await tr.json()).forEach((m) => { const b = m.customer_base_id; if (b == null) return; const t = erindi_talning[b] || (erindi_talning[b] = { opin: 0, lokid: 0 }); if (m.status === 'lokad' || m.status === 'klarad') t.lokid++; else t.opin++; });
+        const tr = await P.sbGet(`thjonustubeidni?or=(source.eq.gatt,tags.cs.${encodeURIComponent('["gatt"]')})&deleted_at=is.null&select=customer_base_id,status,tags,source,created_at,updated_at&limit=5000`);
+        if (tr.ok) (await tr.json()).forEach((m) => { const b = m.customer_base_id; if (b == null) return; const t = erindi_talning[b] || (erindi_talning[b] = { opin: 0, lokid: 0 }); if (m.status === 'lokad' || m.status === 'klarad') t.lokid++; else if (Sync.history(m)) t.saga=(t.saga||0)+1; else t.opin++; });
       } catch (_) {}
       const bannerG = await M.globalBanner(3600);
       return P.json(200, {
@@ -186,6 +192,13 @@ exports.handler = async (event) => {
     if (event.httpMethod !== 'POST') return P.json(405, { error: 'GET eða POST only' });
     let body; try { body = JSON.parse(event.body || '{}'); } catch { return P.json(400, { error: 'Ógilt JSON' }); }
     const action = body.action;
+    if(action==='samstilling'){
+      const [u]=await P.sbGet('portal_users?id=eq.'+encodeURIComponent(String(body.id||''))+'&select=base_id,syn,stillingar&limit=1')
+        .then(r=>r.ok?r.json():[]);
+      if(!u)return P.json(404,{error:'Aðgangur fannst ekki'});
+      try{return P.json(200,await Sync.audit(P,u));}
+      catch(_){return P.json(503,{error:'Ekki tókst að staðfesta samstillingu'});}
+    }
 
     // Aðalbanner gáttarinnar — sameiginlegur öllum kúnnum. mynd = data-URL (JPEG/PNG/WebP, ≤ 6 MB) eða null = sjálfgefin mynd.
     if (action === 'banner-global') {
@@ -337,6 +350,7 @@ exports.handler = async (event) => {
         '<p style="color:#666;font-size:12px">Kveðja,<br>Slökkvitæki ehf.</p></div>';
       const hdrs = Object.assign({ 'Content-Type': 'application/json' }, await HUB.innriHausar()); // lota 13: email-send krefst starfsmanns eða innri tóka
       if (process.env.EDGE_SHARED_KEY) hdrs['x-eldklar-key'] = process.env.EDGE_SHARED_KEY;
+      hdrs['x-dagbok-nafn'] = encodeURIComponent((await nafnSt()) || '');   // Dagbókin: email-send virðir hann aðeins með innra tóka
       let mres;
       try {
         mres = await fetch(origin(event) + '/api/email-send', { method: 'POST', headers: hdrs,
@@ -400,6 +414,7 @@ exports.handler = async (event) => {
         '<p><b>Vefslóð:</b> <a href="' + esc(url) + '">' + esc(url) + '</a><br><b>Notandanafn:</b> ' + esc(n.email) + (pw ? '<br><b>Lykilorð:</b> ' + esc(pw) : '') + '</p>' +
         '<p style="color:#666;font-size:12px">Kveðja,<br>Slökkvitæki ehf.</p></div>';
       const hdrs = Object.assign({ 'Content-Type': 'application/json' }, await HUB.innriHausar()); if (process.env.EDGE_SHARED_KEY) hdrs['x-eldklar-key'] = process.env.EDGE_SHARED_KEY;
+      hdrs['x-dagbok-nafn'] = encodeURIComponent((await nafnSt()) || '');   // Dagbókin: email-send virðir hann aðeins með innra tóka
       let mres; try { mres = await fetch(origin(event) + '/api/email-send', { method: 'POST', headers: hdrs, body: JSON.stringify({ from: MAIL_FROM, to: [n.email], subject: 'Aðgangur að þjónustugátt Slökkvitækja ehf.', html }) }); } catch (e) { return P.json(502, { error: 'Póstur sendist ekki' }); }
       if (!mres.ok) return P.json(502, { error: 'Póstur sendist ekki', detail: (await mres.text().catch(() => '')).slice(0, 200) });
       return P.json(200, { ok: true, sent_to: n.email });
@@ -466,6 +481,7 @@ exports.handler = async (event) => {
       if (!pr.ok) return P.json(pr.status, { error: 'Villa', detail: (await pr.text()).slice(0, 200) });
       const rows = await pr.json(); const m = rows && rows[0];
       if (!m) return P.json(404, { error: 'Mál fannst ekki' });
+      await skraDagbok({ flokkur: 'svar', adgerd: 'svar_gatt', tafla: 'thjonustubeidni', rod_id: id, lysing: 'Svar í gátt við erindi „' + String(m.title || '').replace(/\s+af þjónustuvef.*$/i, '').slice(0, 90) + '“' + (loka ? ' · lokað' : '') });
       try { await P.sbPost('portal_messages', { base_id: m.customer_base_id, sender: 'starf', body: 'Svar við erindi: ' + String(m.title || '').replace(/\s+af þjónustuvef.*$/i, '') + '\n' + svar, author_name: af, read_by_staff: true }); } catch (_) {}
       return P.json(200, { ok: true, status: m.status });
     }
@@ -498,7 +514,12 @@ exports.handler = async (event) => {
       } catch (e) {
         return P.json(ac.signal.aborted ? 504 : 502, { error: ac.signal.aborted ? 'Póstþjónninn svaraði ekki í tæka tíð — pósturinn GÆTI hafa farið. Athugaðu Sent í eldklar@eldklar.is áður en þú sendir aftur.' : 'Póstur sendist ekki: ' + String((e && e.message) || e).slice(0, 120) });
       } finally { clearTimeout(teljari); }
-      if (!mres.ok || !mj.ok) return P.json(502, { error: 'Póstur sendist ekki', detail: String(mj.message || mj.error || ('HTTP ' + mres.status)).slice(0, 300) });
+      const dbTitill = String(m0.title || '').replace(/\s+—\s+[^—]*$/, '').slice(0, 90);
+      if (!mres.ok || !mj.ok) {
+        await skraDagbok({ flokkur: 'sent_ut', adgerd: 'post_hafnad', tafla: 'thjonustubeidni', rod_id: id, villa: true, lysing: 'Svar með pósti EKKI sent til ' + to + ' (HTTP ' + mres.status + '): „' + dbTitill + '“' });
+        return P.json(502, { error: 'Póstur sendist ekki', detail: String(mj.message || mj.error || ('HTTP ' + mres.status)).slice(0, 300) });
+      }
+      await skraDagbok({ flokkur: 'svar', adgerd: 'post_svar', tafla: 'thjonustubeidni', rod_id: id, lysing: 'Svar sent með pósti til ' + to + ': „' + dbTitill + '“' + (loka ? ' · lokað' : '') });
       const nu = new Date().toISOString(), dags = nu.slice(8, 10) + '.' + nu.slice(5, 7) + '.' + nu.slice(0, 4);
       const patch = { svar: texti.slice(0, 2000), svarad_at: nu, updated_at: nu,
         notes: String(m0.notes || '') + '\n\n— Svarað með pósti ' + dags + ' (' + af + ' → ' + to + '): ' + texti.replace(/\s+/g, ' ').slice(0, 300) };
@@ -514,6 +535,7 @@ exports.handler = async (event) => {
       if (!baseId || !text) return P.json(400, { error: 'base_id/body vantar' });
       const ins = await P.sbPost('portal_messages', { base_id: baseId, sender: 'starf', body: text, author_name: body.author_name || 'Slökkvitæki', read_by_staff: true });
       if (!ins.ok) return P.json(ins.status, { error: 'Villa', detail: await ins.text() });
+      await skraDagbok({ flokkur: 'svar', adgerd: 'svar_gatt_skilabod', tafla: 'portal_messages', rod_id: baseId, lysing: 'Svar í skilaboðaþræði þjónustugáttar (félag nr. ' + baseId + ')' });
       return P.json(200, { ok: true, row: (await ins.json())[0] });
     }
 

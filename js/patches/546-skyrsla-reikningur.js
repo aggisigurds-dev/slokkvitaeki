@@ -109,6 +109,10 @@
     return breytt;
   }
 
+  // 27.12.2026 (Agnar: „ég kanski verð að geta breytt því í 0 ef þörf er á, en sýna samt fjöldann af ljósum“): 0 sem er SKRIFAÐ í verðreitinn
+  // er verð — línan fer á reikninginn með magninu og 0 kr. Aðeins auður (eða ólæsilegur) reitur er „verð vantar“.
+  const verdSett = (l) => { const s = String(l.price == null ? '' : l.price).trim(); return num(s) > 0 || /^0+([.,]0+)?(\s*kr\.?)?$/i.test(s); };
+
   /* ── HREINT: eina samlagningin (spjald = drög = reikningur) ─────────────────────────────────────────────── */
   function reikna(w, coPct) {
     const linur = []; let sumEx = 0, vantar = 0;
@@ -116,7 +120,7 @@
       const q = num(l.qty), p = num(l.price), a = Math.min(Math.max(num(l.afsl), 0), 100);
       const heiti = String(l.name || '').trim();
       if (!(q > 0) || !heiti) return;
-      if (!(p > 0)) { vantar++; return; }
+      if (!verdSett(l)) { vantar++; return; }
       const netto = p * (1 - a / 100);
       linur.push({ type: 'service', desc: heiti + (a > 0 ? ' · −' + String(a).replace('.', ',') + '% afsl.' : ''), qty: q, unit_price_ex_vat: netto, vsk_pct: VSK, ref: '' });
       sumEx += q * netto;
@@ -156,20 +160,22 @@
   async function hlada(st) {
     const sb = SB(); if (!sb) return;
     let breytt = false;
-    if (!st.coLesid && !st.coP) {
+    if ((!st.coLesid || st.coVilla) && !st.coP) {
       st.coP = (async () => {
+        let villa = false;   // 24.12.2026: brostinn lestur ≠ „engin kennitala, enginn afsláttur" — buaTil/uppfaeraDrog stöðva á coVilla
         try {
           const cr = await sb.from('fyrirtaeki').select('id,nafn,kennitala,heimilisfang,afslattur_pct,discount_tier_id').eq('id', st.cfg.fid).maybeSingle();
+          if (cr && cr.error) throw cr.error;
           if (cr && cr.data) {
             st.co = cr.data;
             let pct = Math.max(0, Math.min(100, +(cr.data.afslattur_pct) || 0));
             if (cr.data.discount_tier_id != null) {
-              try { const tr = await sb.from('discount_tiers').select('*').eq('id', cr.data.discount_tier_id).maybeSingle(); if (tr && tr.data && tr.data.virkt !== false) { const tp = +(tr.data.afslattur_pct || 0); if (tp > pct) pct = tp; } } catch (_) {}
+              try { const tr = await sb.from('discount_tiers').select('*').eq('id', cr.data.discount_tier_id).maybeSingle(); if (tr && tr.error) throw tr.error; if (tr && tr.data && tr.data.virkt !== false) { const tp = +(tr.data.afslattur_pct || 0); if (tp > pct) pct = tp; } } catch (_) { villa = true; }
             }
             st.coPct = pct;
           }
-        } catch (e) { console.warn('[546] félag', e); }
-        st.coLesid = true; st.coP = null;
+        } catch (e) { villa = true; console.warn('[546] félag', e); }
+        st.coVilla = villa; st.coLesid = true; st.coP = null;
       })();
       await st.coP; breytt = true;
     }
@@ -217,6 +223,7 @@
       if (!s || s.status === 'void') return { stada: 'enginn' };
       st.inv = s; st.invId = s.id; st.invLesid = true;
       if (!osend(s)) return { stada: 'ekki-drog', num: s.num };
+      if (st.coVilla) { await hlada(st); if (st.coVilla) throw new Error('afsláttur félagsins náðist ekki'); }   // annars hyrfi afslátturinn þegjandi af drögunum
       const r = reikna(st.w, st.coPct);
       if (!r.linur.length || !(r.to > 0)) return { stada: 'engar-linur', num: s.num };   // tómar línur þurrka drögin ALDREI
       const textiSett = typeof st.w.texti === 'string', texti = String(st.w.texti || '').trim();
@@ -254,7 +261,8 @@
       if (st.invVilla) { toast('⚠ Náði ekki að lesa reikninginn sem er tengdur — engin ný drög stofnuð. Reyndu aftur.'); return; }
       if (st.inv) { toast('🧾 Reikningur ' + (st.inv.num || '') + ' er þegar til — engin ný drög stofnuð.'); return; }
     }
-    if (!st.coLesid) await hlada(st);
+    if (st.coP) await st.coP;
+    if (!st.coLesid || st.coVilla) await hlada(st);
     const ex = await sb.from('solur').select(INV_REITIR).eq('source', c.kerfi).eq('customer_id', c.fid).neq('status', 'void').ilike('krafa_note', '%' + merki(c) + '%').order('created_at', { ascending: false }).limit(1);
     if (!ex || ex.error) { toast('⚠ Náði ekki að athuga hvort reikningur er þegar til — engin drög stofnuð. Reyndu aftur.'); return; }
     if (ex.data && ex.data[0]) {
@@ -263,8 +271,9 @@
       toast('🧾 Reikningur ' + (st.inv.num || '') + ' er þegar til fyrir ' + c.heiti + ' — tengdur, engin ný drög stofnuð.');
       return;
     }
+    if (st.coVilla) { toast('⚠ Náði ekki að lesa félagið (kennitala og afsláttur) — engin drög stofnuð. Reyndu aftur.'); return; }
     const r = reikna(st.w, st.coPct);
-    if (!r.linur.length || !(r.to > 0)) { toast('⚠ Engin lína með verði — settu verð á línurnar (eða í verðlistann) fyrst.'); return; }
+    if (!r.linur.length || !(r.to > 0)) { toast('⚠ Reikningurinn er 0 kr. Settu verð á að minnsta kosti eina línu, t.d. tímavinnu úr verðlistanum.'); return; }
     const co = st.co || {};
     const ktd = String(co.kennitala || '').replace(/\D/g, '');
     const row = {
@@ -393,7 +402,7 @@
     return { pc: 'vinnsla', plata: 'Reikningur ' + n + ' · ' + kr + ' · drög, ósend', hint: '<b>Reikningur er ekki farinn út.</b> Drög ' + n + ' · ' + kr + ' bíða og fylgja línunum hér fyrir ofan. Krafan er send úr Kröfu yfirliti.' };
   }
   function linuHtml(l, i) {
-    const s = linuSumma(l), q = num(l.qty) > 0, verdVantar = q && !(num(l.price) > 0) && String(l.name || '').trim();
+    const s = linuSumma(l), q = num(l.qty) > 0, verdVantar = q && !verdSett(l) && String(l.name || '').trim();
     const sjalf = l.sjalfMagn != null && String(l.qty) === String(l.sjalfMagn);
     return '<div class="sr-vr" data-i="' + i + '">' +
       '<div class="nm"><input class="sr-vin" data-srk="name" value="' + esc(l.name) + '" placeholder="Lýsing línu" autocomplete="off" aria-label="Lýsing línu">' +
@@ -460,7 +469,7 @@
       if (!nafn && !(p > 0)) return;   // tóm lína sem enginn hefur skrifað í
       if (!nafn) L.push({ t: 'Lína með verði en án lýsingar fer ekki á reikninginn', el: reitur(i, 'name') });
       else if (!(q > 0)) L.push({ t: '„' + nafn + '“ er með magn 0 og fer ekki á reikninginn', el: reitur(i, 'qty') });
-      else if (!(p > 0)) L.push({ t: '„' + nafn + '“ er án verðs og fer ekki á reikninginn', nanar: 'Skrifaðu verð í línuna eða settu það í verðlistann.', el: reitur(i, 'price') });
+      else if (!verdSett(l)) L.push({ t: '„' + nafn + '“ er án verðs og fer ekki á reikninginn', nanar: 'Skrifaðu verð í línuna eða settu það í verðlistann.', el: reitur(i, 'price') });
       if (a > 50 && a <= 100) L.push({ t: 'Óvenju hár afsláttur á „' + (nafn || 'línu') + '“: ' + String(a).replace('.', ',') + ' %', el: reitur(i, 'afsl') });
       if (a > 100 || a < 0) L.push({ t: 'Afsláttur á „' + (nafn || 'línu') + '“ er utan 0–100 %', el: reitur(i, 'afsl') });
     });
@@ -483,7 +492,7 @@
     const v = el.querySelector('[data-sr-vantar]'); if (v) { v.hidden = !r.vantar; v.textContent = vantarTxt(r.vantar); }
     el.querySelectorAll('.sr-vr').forEach((row) => {
       const l = st.w.linur[+row.dataset.i]; if (!l) return;
-      const q = num(l.qty) > 0, vv = q && !(num(l.price) > 0) && String(l.name || '').trim();
+      const q = num(l.qty) > 0, vv = q && !verdSett(l) && String(l.name || '').trim();
       const sm = row.querySelector('.sr-vsum'); if (sm) { sm.textContent = vv ? 'verð vantar' : fmtKr(linuSumma(l)); sm.classList.toggle('tom', !!vv); }
       const pr = row.querySelector('[data-srk="price"]'); if (pr) pr.classList.toggle('tom', !!vv);
       const sj = row.querySelector('.sr-sj'); if (sj && !(l.sjalfMagn != null && String(l.qty) === String(l.sjalfMagn))) sj.remove();

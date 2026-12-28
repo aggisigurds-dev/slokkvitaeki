@@ -1,12 +1,12 @@
 ---
 name: frontend-profiler
-description: Finnur sjálfvirkar DOM-lykkjur, pappa sem berjast um sama DOM-ið, layout-thrashing og örgjörva-/rafhlöðuleka í Slökkvitæki-appinu (vanilla JS, 320+ pappar, ekkert framework). Kveikjuorð — „render loop", „thrashing", „étur örgjörva", „rafhlaða", „hleður endalaust", „flöktir", „debounce hleypur aldrei", „infinite loop", „34 sinnum á sekúndu".
+description: Finnur sjálfvirkar DOM-lykkjur, pappa sem berjast um sama DOM-ið, layout-thrashing og örgjörva-/rafhlöðuleka í Slökkvitæki-appinu (vanilla JS, 560+ pappar, ekkert framework). Kveikjuorð — „render loop", „thrashing", „étur örgjörva", „rafhlaða", „hleður endalaust", „flöktir", „debounce hleypur aldrei", „infinite loop", „34 sinnum á sekúndu".
 ---
 
 # Frontend profiler — Slökkvitæki-appið
 
-Appið er ekki React/Vue. Það eru ~324 sjálfstæðir pappar (`js/patches/*.js`) sem allir mega snerta
-sama DOM-ið, og **165 þeirra eiga MutationObserver**. Lykkjurnar hér heita því ekki `useEffect` með
+Appið er ekki React/Vue. Það er 561 sjálfstæður pappi (`js/patches/*.js`) og allir mega snerta
+sama DOM-ið, og **222 þeirra eiga MutationObserver** (mælt 24.12.2026; leiðrétt 24.12.2026: hér stóð „~324“ og „165“). Lykkjurnar hér heita því ekki `useEffect` með
 ranga dependency-fylkingu, heldur:
 
 | Mynstur | Dæmi (fundið 06.09.2026) | Afleiðing |
@@ -139,3 +139,28 @@ og opinn prófíll heldur ~18% CPU í kyrrstöðu (tímamælar). Ein samsett tei
 - AÐ FÆRA hnút ER breyting: placeSection án skilyrðis endurræsti eigin 500 ms-debounce (7 pappar á #companies-main) → borðar 1,5 s of seint, pappi 265 birtist aldrei; lagað 311/199/361 (1.695→38 ms).
 - Mælitækið `Arekstrar.kyrrd()` telur DOM-hreyfingar á óhreyfðri síðu og nefnir staðinn — keyra fyrir og eftir.
 - companieslist.js decorate() á fremstu brún mældist 2,7× hægari og var bakkað — mæla, ekki álykta.
+
+## 6. Ræsing, hopp og tvítekin köll — verklag og gildrur (28.12.2026)
+
+Aðferðin er úr opnu skillunum `core-web-vitals` og `performance` (addyosmani/web-quality-skills, MIT): mæla, laga mældan flöskuháls,
+mæla aftur við SÖMU skilyrði. Mælarnir standa í `tools/maelingar/` og hlera öll skrif:
+- `raesing.cjs <uppruni> <slóð> <merki>` — köld ræsing: siglingar, köll, tvítekningar, CLS, langar tasks. `BORD=a,b,a` opnar borð á eftir.
+- `profill-opnun.cjs <port> 192,1612,192 [simi]` — prófílar: hvert hopp með hnút, hve oft spjald er teiknað með ÓBREYTTU innihaldi.
+- `thjonn.cjs <rót> <port> <lifandi vefur>` — ber fram smíð af diski en sækir /api á lifandi vefinn. Tvö port = fyrir og eftir hlið við hlið.
+
+| Mynstur | Lagfæring |
+|---|---|
+| Ein undirskrift yfir öll spjöld: ein breyting teiknar sjö spjöld (500: 19–22 teikningar við opnun, 65–90 % óbreyttar) | Undirskrift per HNÚT: `skrifa(el, html)` ber saman við `el.__h500`, aldrei innerHTML |
+| Gögn berast í þrepum og spjaldið vex | „Mundu síðustu hæð“: 500 `haedTaka`, 552, BH `bhPlass`. Fyrsta opnun nokkru sinni á skjánum getur enn hoppað |
+| Staðgengill rennur út á FÖSTUM tíma meðan svarið er á leiðinni (8 s) → allt upp og svo niður | Bíða meðan `RestSamnyting.tolur().ifluga > 0`, með hámarki (`bidurEnn`) |
+| Tveir pappar sækja sömu röðina með nokkurra sekúndna millibili | Eitt `Map(id → Promise)` í gagnalaginu, 15 s, tæmt við skrif á töflurnar sem sýnin les (449a `stadur`) |
+| Service worker sem tekur við í FYRSTA sinn endurhleður síðuna | `controllerchange` endurhleður aðeins ef `navigator.serviceWorker.controller` var til fyrir |
+
+Gildrur: `min-height` á hnút með `display:contents` gerir ekkert · `getBoundingClientRect` er rangt mál fyrir `min-height` þar sem CSS-zoom er á (síminn: 235 í stað 313) — notaðu `offsetHeight` · hnútur sem er teiknaður upp á nýtt missir inline-stíl (settu CSS-breytu á
+foreldrið) · undir álagi frá öðrum lotum margfaldast tímar en talningar og CLS halda; berðu tíma aðeins saman mælda til skiptis.
+
+## 7. Útlitslestur fluttur úr opnuninni (28.12.2026)
+- `CPU=<mappa> node tools/maelingar/profill-opnun.cjs …` vistar `.cpuprofile`; lesið með `greina-cpu.cjs`. Án `ROD=1` les mælitólið ekki útlit sjálft (áður var það 0,7 s af mælingunni).
+- Sami lestur FÆRIST milli pappa: 00 (eldneistar) · 594 · 477 lagaðir → 329 · 467 · 388 tóku við. Laga alla í keðjunni og mæla heildina (langar tasks Σ), ekki hvern pappa.
+- Þrjár leiðir sem dugðu: stærð úr `ResizeObserver` í stað `clientWidth/offsetHeight/getBoundingClientRect`; mæling rétt EFTIR málun (rAF → setTimeout 0) þegar ekkert liggur á; minni á hvern forföður (`erfir()` í 313) í stað `closest()` á hvern texta.
+- RO-svar sem skrifar stærð á dýpri hnút gefur „ResizeObserver loop“-villu: skrifaðu í næsta ramma, eða aðeins það sem breytir ekki stærð.

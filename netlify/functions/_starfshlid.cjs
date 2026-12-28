@@ -94,4 +94,22 @@ async function vefHlid(req, opts) {
   return new Response(r.body, { status: r.statusCode, headers: Object.assign({}, r.headers || {}, extra) });
 }
 
-module.exports = { krefjastStarfsmanns, krefjastStarfsmannsEdaInnri, starfsmadur, stjornandi, vefHlid, _atburdurUr: atburdurUr };
+// Nafn fyrir Dagbókina (18.12.2026) á ESM-föllum: innskráður starfsmaður → nafnið hans; innri tóki (þjónn á sama vef) → nafnið
+// sem sendandinn setti í x-dagbok-nafn (aðeins virt með GILDUM innri tóka, annars gæti hver sem er skrifað í Dagbókina á annars nafni)
+// eða null (Dagbókin skráir þá „Kerfi"). Gleypir allar villur; aukaatriði sem má aldrei fella sendingu.
+async function dagbokNafn(req) {
+  try {
+    const e = atburdurUr(req);
+    let innri = false;
+    try { innri = await HUB.erInnriToki(e); } catch (_) { innri = false; }
+    if (innri) {
+      const h = (req && req.headers) || { get: () => '' };
+      const raw = String((typeof h.get === 'function' ? h.get('x-dagbok-nafn') : h['x-dagbok-nafn']) || '');
+      let nafn = ''; try { nafn = decodeURIComponent(raw); } catch (_) { nafn = ''; }
+      return nafn.trim().slice(0, 80) || null;
+    }
+    return (await starfsmadur(e)).nafn || null;
+  } catch (_) { return null; }
+}
+
+module.exports = { krefjastStarfsmanns, krefjastStarfsmannsEdaInnri, starfsmadur, stjornandi, vefHlid, dagbokNafn, _atburdurUr: atburdurUr };

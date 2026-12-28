@@ -403,7 +403,7 @@
     var b = st.bygg;
     if (!b) return '<span class="dim">Fannst ekki í skjalasafni</span> <button class="btn btn--sm" data-gr-athuga="' + s.id + '">Aftur</button>';
     var H = b.heimildir || [], lesin = H.filter(function (h) { return h.lesin; }).length, ol = (b.olesin || []).length;
-    var tolur = '<span class="grt">' + (b.m2 ? '<b>' + Math.round(b.m2).toLocaleString('is-IS') + ' m²</b>' : '<i>m² ekki lesið</i>') + ' · ' + (b.haedir != null && typeof b.haedir !== 'object' ? '<b>' + esc(b.haedir) + ' hæðir</b>' : '<i>hæðir ekki lesnar</i>') + ' · ' + lesin + ' lesin / ' + ol + ' ólesin</span>';
+    var tolur = '<span class="grt">' + (b.m2 ? '<b>' + isTala(Math.round(b.m2)) + ' m²</b>' : '<i>m² ekki lesið</i>') + ' · ' + (b.haedir != null && typeof b.haedir !== 'object' ? '<b>' + esc(b.haedir) + ' hæðir</b>' : '<i>hæðir ekki lesnar</i>') + ' · ' + lesin + ' lesin / ' + ol + ' ólesin</span>';
     if (st.bidur) return tolur + ' <span class="vst">Beðið um lestur' + (st.i_gangi ? ' (var þegar í gangi)' : '') + ' — brúin les á skrifstofutölvunni, ~' + Math.max(2, Math.round(Math.min(6, ol) * ((b.ocr_min_skjal || 2.5)))) + ' mín</span>';
     return tolur + (ol ? ' <button class="btn btn--sm btn--accent" data-gr-lesa="' + s.id + '">Lesa skjölin (' + Math.min(6, ol) + ')</button>' : (H.length ? ' <span class="vst lok">Allt lesið</span>' : '')) +
       ' <a class="btn btn--sm" href="/#greining/' + encodeURIComponent(s.heimilisfang || s.nafn) + '" target="_blank" rel="noopener">Opna í appinu</a>';

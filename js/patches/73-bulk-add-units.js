@@ -52,6 +52,7 @@
           '<button id="_ba_x" style="background:none;border:none;font-size:20px;cursor:pointer;color:#6b7280">✕</button>' +
         '</div>' +
         '<div style="padding:20px;overflow-y:auto;flex:1">' +
+          '<div id="_ba_inv" style="display:none"></div>' +
           '<div style="background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:10px 12px;margin-bottom:16px;font-size:12px;color:#78350f">' +
             'Hvert tæki fær tímabundinn QR-kóða (TMP-XXXXXX). Skiptu honum út fyrir raunverulega serial-númerið þegar tækið er fyrst í skoðun.' +
           '</div>' +
@@ -92,6 +93,7 @@
     document.getElementById('_ba_cancel').onclick = close;
     m.onclick = (e) => { if (e.target === m) close(); };
     document.getElementById('_ba_save').onclick = () => submitBulk(nafn, refreshFn, coId);
+    invoiceBox(m, nafn, coId, close);
 
     // Type-aware Stærð — Brunaslanga uses metre lengths (30 m), skynjarar/skápur
     // have no size (—); the kg list only makes sense for handslökkvitæki.
@@ -135,6 +137,42 @@
       sizeSel.innerHTML = sizesFor(typeSel.value).map(s => '<option>' + s + '</option>').join('');
     }
     if (typeSel) { typeSel.addEventListener('change', syncSizes); syncSizes(); }
+  }
+
+  // 24.12.2026 (Verkefnalisti e91cb4d9): „Samræma, svo skýrsla, tæki, úttekt séu öll með sama tækjafjöldann.
+  // Invoice-ið ræður." Eigi staðurinn úttektarreikning (app eða Stólpi) birtist hann efst og einn smellur skráir
+  // tækin sem vantar upp í fjölda reikningsins (226 createFromLines: telur það sem er skráð, eyðir engu, spyr fyrst).
+  // Aðeins reikningar ÞESSA staðar (fetchInvoices().own) — aldrei systurstaðar á sömu kennitölu.
+  async function invoiceBox(m, nafn, coId, close) {
+    const UR = window.UttektReader;
+    const box = m.querySelector('#_ba_inv');
+    if (!box || !UR || coId == null) return;
+    const co = UR.getCo(coId);
+    if (!co) return;
+    let own = [];
+    try { own = ((await UR.fetchInvoices(co)) || {}).own || []; } catch (_) { return; }
+    if (!own.length || !document.body.contains(box)) return;
+    const picker = own.length > 1
+      ? '<select id="_ba_inv_sel" style="width:100%;margin:6px 0;padding:7px 8px;border:1.5px solid #bbf7d0;border-radius:8px;font-size:13px;box-sizing:border-box">' +
+          own.map((iv, i) => '<option value="' + i + '">' + escHtml(UR.invOptLabel(iv)) + '</option>').join('') + '</select>'
+      : '<div style="font-size:12px;color:#166534;margin-top:2px">' + escHtml(UR.invOptLabel(own[0])) + '</div>';
+    box.style.cssText = 'background:#f0fdf4;border:1px solid #86efac;border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:12px;color:#14532d';
+    box.innerHTML =
+      '<div style="font-weight:700">🧾 Úttektarreikningur staðarins</div>' +
+      picker +
+      '<div id="_ba_inv_sum" style="font-size:13px;font-weight:600;margin:4px 0 8px"></div>' +
+      '<div id="_ba_inv_ath" style="display:none;color:#92400e;font-weight:600;margin:0 0 8px"></div>' +
+      '<button id="_ba_inv_go" type="button" style="width:100%;min-height:44px;background:#15803d;color:#fff;border:none;padding:9px 12px;border-radius:8px;cursor:pointer;font-weight:700;font-size:14px">📥 Samræma tæki við reikninginn</button>';
+    const sel = box.querySelector('#_ba_inv_sel');
+    const cur = () => own[sel ? (parseInt(sel.value, 10) || 0) : 0] || own[0];
+    const refresh = () => { const iv = cur(); box.querySelector('#_ba_inv_sum').textContent = UR.invSummary(iv); const a = box.querySelector('#_ba_inv_ath'); a.textContent = iv.ath ? '⚠ ' + iv.ath : ''; a.style.display = iv.ath ? 'block' : 'none'; };
+    if (sel) sel.onchange = refresh;
+    refresh();
+    box.querySelector('#_ba_inv_go').onclick = () => {
+      const iv = cur();
+      close();
+      UR.createFromLines(coId, nafn, iv.lines, { name: 'Reikningur ' + (iv.num || ''), year: iv.year, ts: Date.now() });
+    };
   }
 
   async function submitBulk(nafn, refreshFn, coId) {

@@ -91,7 +91,7 @@
   }
 
   // ── Sérflokkar (gagnastýrðir, Agnar 08.12.2026) ────────────────────────────
-  // Agnar bætir við eigin flokkum í viðmótinu (geymt í app_kv `discount_cats`);
+  // Agnar bætir við eigin flokkum í viðmótinu (geymt í app_settings.discount_cats);
   // appið kallar DiscountEngine.setExtraCategories() við ræsingu. Hver flokkur:
   // { key, label, stutt, icon, kw (leitarorð aðskilin með |), sort, hidden }.
   // Þeir standa UTAN innbyggðu CATEGORIES og fá gildi úr tier.extra[key]
@@ -141,12 +141,23 @@
     var name = norm(item.nafn || item.desc || item.name);
     var flokkur = norm(item.flokkur);
 
+    // Lína sem HEFST á akstri eða vinnu er akstur eða vinna, líka þegar kerfið er nefnt á eftir („Akstur vegna brunakerfis") —
+    // annars fengi hún afslátt kerfisins (28.12.2026).
+    if (/^(akstur|vinna|rafvirkjavinna|tímavinna|timavinna|dagvinna|yfirvinna)(\s|$|[.,:;(\/-])/.test(name)) {
+      for (var _a = 0; _a < EXTRA.length; _a++) if ((EXTRA[_a].key === 'akstur_vinna' || EXTRA[_a].key === 'vinna') && EXTRA[_a]._re && EXTRA[_a]._re.test(name)) return EXTRA[_a].key;
+      return FAST;
+    }
+
     // Sérflokkar fyrst (gagnastýrðir): leitarorð flokksins finnst í heitinu.
     // Þeir ganga framar bæði innbyggðum flokkum og fasta-liða-varnarnetinu.
     for (var _x = 0; _x < EXTRA.length; _x++) {
       if (EXTRA[_x]._re && EXTRA[_x]._re.test(name)) return EXTRA[_x].key;
     }
+    return innbyggdur(item, name, flokkur);
+  }
 
+  // Innbyggði flokkurinn, án sérflokka (líka notaður þegar sérflokkur línunnar er auður hjá hópnum, sjá grunnflokkur)
+  function innbyggdur(item, name, flokkur) {
     // Fastir þjónustuliðir (akstur, vinna, uppsetning, skýrslugerð/vottun) — sér-
     // flokkur sem fær ALDREI afslátt, á undan öllu öðru (líka á undan vöru-/
     // þjónustugreiningu, svo t.d. flokkur „akstur" lendi hér þótt heitið þegi).
@@ -210,6 +221,16 @@
     return { key: key, pct: p, verd: v, heimild: e.heimild ? String(e.heimild) : '', ts: e.ts ? String(e.ts) : '' };
   }
 
+  // 28.12.2026: sérflokkur sem hópurinn hefur EKKERT skráð á tekur ekki afsláttinn af línunni — innbyggði flokkurinn gildir þá áfram
+  // („Ársskoðun brunakerfis" hélt −20 % „Aðrir þjónustuliðir" hjá félagi án brunakerfisafsláttar). Skráð gildi, líka 0, ræður alltaf.
+  function grunnflokkur(tier, cat, item) {
+    if (!cat.extra || !item) return cat;
+    var e = tier.extra && tier.extra[cat.key];
+    if (e && (parsePct(e.pct) !== null || parseVerd(e.verd) !== null)) return cat;
+    var it = typeof item === 'string' ? { nafn: item } : item, nafn = norm(it.nafn || it.desc || it.name);
+    return nafn ? (BY_KEY[innbyggdur(it, nafn, norm(it.flokkur))] || cat) : cat;
+  }
+
   /** Prósenta hópsins fyrir tiltekinn flokk — null ef reiturinn er auður. Með `item` gengur sérverð línunnar framar. */
   function tierPct(tier, categoryKey, item) {
     if (!tier) return null;
@@ -217,6 +238,8 @@
     var cat = BY_KEY[categoryKey];
     if (!cat) return null;
     if (tier.virkt === false) return null;
+    cat = grunnflokkur(tier, cat, item);
+    if (cat.exempt) return null;
     if (cat.extra) { var ep = tier.extra && tier.extra[cat.key]; return ep ? parsePct(ep.pct) : null; }
     return parsePct(tier[cat.col]);
   }
@@ -234,10 +257,11 @@
   /** Fast verð hópsins (ISK án vsk) fyrir flokkinn — null ef ekkert sett. Með `item` gengur sérverð línunnar framar. */
   function tierFast(tier, categoryKey, item) {
     if (!tier) return null;
-    if (item) { var o = lineOverride(tier, item); if (o && o.verd !== null) return o.verd; }
+    if (item) { var o = lineOverride(tier, item); if (o) return o.verd; }   // sérprósenta á línu (verd null) víkur föstu verði flokksins til hliðar
     var cat = BY_KEY[categoryKey];
     if (!cat) return null;
     if (tier.virkt === false) return null;
+    // auður sérflokkur sækir PRÓSENTU innbyggða flokksins (tierPct) en aldrei fast verð hans: 3.000 kr á „aðra þjónustuliði" er ekki verð kerfisskoðunar
     if (cat.extra) { var ev = tier.extra && tier.extra[cat.key]; return ev ? parseVerd(ev.verd) : null; }
     if (!cat.colVerd) return null;
     return parseVerd(tier[cat.colVerd]);

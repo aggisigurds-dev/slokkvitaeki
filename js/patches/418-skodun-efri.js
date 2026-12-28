@@ -122,7 +122,7 @@
     r('.b418-k.gull .b418-l', 'flex-direction:column;align-items:flex-start;gap:6px;flex-wrap:nowrap'),
     r('.b418-k:not(.gull) .b418-l', 'min-height:44px;align-content:flex-start'),
     r('.b418-l i', 'width:9px;height:9px;border-radius:2px;display:inline-block;margin-right:6px;vertical-align:-1px;border:1px solid rgba(0,0,0,.4)'),
-    r('.b418-l b', 'color:#fff;font-weight:700'), r('.b418-l small', 'color:#8e97a6;margin-left:5px;font-size:11px'),
+    r('.b418-l b', 'color:#fff;font-weight:700'), r('.b418-l small', 'color:#c9d0da;margin-left:5px;font-size:11px'),
     r('.b418-l .gr', 'background:#1f6f42'), r('.b418-l .gu', 'background:#9c7c2c'), r('.b418-l .st', 'background:#8f98a8'), r('.b418-l .ra', 'background:#8a2020'),
     r('.b418-tikk', 'display:flex;flex-direction:column;gap:5px;min-height:60px'),
     r('.b418-tikk .r', 'display:grid;grid-template-columns:104px minmax(0,1fr) 34px;gap:8px;align-items:center;font-family:' + MONO + ';font-size:11px;color:#d5dbe6'),
@@ -237,7 +237,7 @@
     r('.b418-fleiri', 'position:relative;display:inline-flex'),
     r('.b418-fleiri > button', 'height:44px!important;display:inline-flex!important;align-items:center;gap:8px;padding:0 13px!important;margin:0!important;border:1px solid rgba(20,24,34,.16)!important;border-radius:3px!important;background:' + SILVER + '!important;background-image:' + SILVER + '!important;box-shadow:none!important;color:#3a4250;text-shadow:none!important;font:600 12.5px ' + SANS + '!important;cursor:pointer'),
     r('.b418-fleiri > button:hover', 'background:linear-gradient(180deg,#fff 0%,#eaedf2 100%)!important'),
-    r('.b418-fleiri > button b', 'display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:2px;background:' + R_RAUTT + ';color:#fff;font:700 10px ' + MONO),
+    r('.b418-fleiri > button b', 'display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:2px;background:#b42318;color:#fff;font:700 10px ' + MONO),
     r('.b418-fleiri > button svg', 'width:12px;height:12px;flex:none'),
     r('.b418-menu', 'position:absolute;top:50px;left:0;z-index:60;width:300px;box-sizing:border-box;display:flex;flex-direction:column;gap:4px;padding:10px;background:#fff;border:1px solid rgba(20,24,34,.14);border-radius:3px;box-shadow:0 18px 40px -12px rgba(10,14,22,.5);color:#1f2530'),
     r('.b418-menu[hidden]', 'display:none'),
@@ -284,15 +284,32 @@
     r('table._sk-tbl ._sk-st--done', 'background:linear-gradient(145deg,#010d05 0%,#06331a 20%,#0e5a2e 43%,#16783f 53%,#073a1d 74%,#010f06 100%)!important;border:1px solid rgba(52,168,98,.45)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.14)!important'),
     r('table._sk-tbl ._sk-st--work', 'background:linear-gradient(145deg,#040d18 0%,#0b2440 20%,#154a7d 43%,#2f7fc9 53%,#0d2b4c 74%,#040d18 100%)!important;border:1px solid rgba(60,120,200,.45)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.14)!important'),
     r('table._sk-tbl ._sk-st--late', 'background:linear-gradient(145deg,#0d0102 0%,#380506 20%,#6c0d10 43%,#971515 53%,#420607 74%,#100102 100%)!important;border:1px solid rgba(190,32,28,.55)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.14)!important'),
-    r('table._sk-tbl ._sk-st--skip', 'background:linear-gradient(145deg,#171001 0%,#3d2b05 20%,#8a6410 43%,#d3ab4e 53%,#5a3f07 74%,#171001 100%)!important;border:1px solid rgba(190,150,60,.5)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.14)!important'),
+    r('table._sk-tbl ._sk-st--skip', 'background:linear-gradient(145deg,#171001 0%,#3d2b05 20%,#8a6410 43%,#8f6a0c 53%,#5a3f07 74%,#171001 100%)!important;border:1px solid rgba(190,150,60,.5)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.14)!important'),
     r('._sk-lbl', 'color:#c9d0da;font:500 12.5px ' + SANS + '!important'),
     r('._sk-sia ._sk-sp + ._sk-lbl', 'background:' + SILVER + '!important;color:#1f2530;border:1px solid rgba(20,24,34,.12)!important;height:24px;padding:0 9px;border-radius:3px;font-family:' + MONO + '!important;font-size:11px!important;font-weight:700!important'),
     // ── taflan: hólfið eins og 415 ──
-    r('._sk-tblwrap', 'border:1px solid #000!important;border-radius:10px!important;box-shadow:0 18px 40px -12px rgba(10,14,22,.6)!important;background:#fff!important;overflow-x:auto'),
+    r('._sk-tblwrap', 'margin-left:0!important;margin-right:0!important;border:1px solid #000!important;border-radius:10px!important;box-shadow:0 18px 40px -12px rgba(10,14,22,.6)!important;background:#fff!important;overflow-x:auto'),
     r('table._sk-tbl th', 'height:38px!important;font-family:' + MONO + '!important;font-size:10px!important;font-weight:700!important;letter-spacing:.14em!important;text-transform:uppercase!important;color:#d9dee6;border-bottom:1px solid #000!important'),
     r('table._sk-tbl tbody td', 'height:58px!important;padding:6px 10px!important;border-top:1px solid #edf0f4!important;color:#1f2530;vertical-align:middle!important'),
     r('table._sk-tbl tbody tr._sk-row:nth-child(odd) td', 'background:#fafbfd'),
-    r('table._sk-tbl tbody tr._sk-row:hover td', 'background:#f3f5f9!important')
+    r('table._sk-tbl tbody tr._sk-row:hover td', 'background:#f3f5f9!important'),
+    // 24.12.2026: ársmerkin (196 px) fylla dálkinn sinn og mega aldrei snerta mánuðinn við hliðina
+    r('table._sk-tbl tbody td:nth-child(4)', 'padding-left:4px!important;padding-right:4px!important'),
+    // Þéttari töflubreiddin (undir 1450 px, breiddirnar í 385): Reikningur og Staða sjást án þess að skruna til hliðar.
+    // Nótan sýnir tvær línur í stað einnar og opnast í 300 px þegar skrifað er í hana.
+    '@container sktbl (max-width:1449.9px){',
+    r('table._sk-tbl th', 'padding-left:8px!important;padding-right:6px!important;letter-spacing:.05em!important'),
+    r('table._sk-tbl th[data-sort="ein"]', 'padding-left:4px!important;padding-right:8px!important;letter-spacing:0!important'),
+    r('table._sk-tbl tbody td:not(:nth-child(4))', 'padding-left:8px!important;padding-right:8px!important'),
+    r('table._sk-tbl ._sk-addr', 'font-size:11.5px!important;letter-spacing:-.03em'),
+    r('table._sk-tbl ._sk-kt', 'letter-spacing:-.03em'),
+    r('table._sk-tbl ._sk-kerfi', 'letter-spacing:-.01em'),
+    r('table._sk-tbl ._sk-skref i', 'width:24px!important'),
+    r('table._sk-tbl ._sk-stcell', 'gap:6px;max-width:100%'),
+    r('table._sk-tbl ._sk-st', 'flex:0 1 auto;min-width:112px!important;height:auto!important;padding:3px 8px!important;font-size:11px!important;line-height:1.15;white-space:normal;text-align:left'),
+    r('table._sk-tbl td textarea._sk-nota:not(:focus):not(:placeholder-shown)', 'height:36px!important;white-space:normal!important;line-height:16px!important'),
+    r('table._sk-tbl td textarea._sk-nota:focus', 'width:300px!important'),
+    '}'
   ]; }
   var css = '@media (min-width:901px){' + reglur().join('\n') + '}';
   // Síminn (549): sömu reglur fyrir ALLTAF-sýnirnar + símalagið — hetjan og Fjöldi í fullri breidd, Búið/Eftir hlið við hlið (eins og 414/417)

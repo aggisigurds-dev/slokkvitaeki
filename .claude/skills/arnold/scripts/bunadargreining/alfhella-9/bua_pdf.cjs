@@ -1,6 +1,6 @@
 // Álfhella 9 (Kvarnir ehf., 1871): útprentanlegt blað — búnaðartafla, merktar teikningar, brunavarnatexti mhl 01 + mhl 02.
 const fs = require('fs'), path = require('path');
-const { chromium } = require('C:/Users/Slokkvitaeki/luna-bridge/node_modules/playwright');
+const { chromium } = require('../../_playwright.cjs');
 const H = __dirname;
 const B = JSON.parse(fs.readFileSync(path.join(H, 'bunadur.json'), 'utf8'));
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');

@@ -184,7 +184,7 @@
 #_vp-dialog[data-phone] .vp-pick{grid-template-columns:40px minmax(0,1fr) auto 15px;gap:8px;padding:6px 6px 6px 8px;min-height:60px}
 #_vp-dialog[data-phone] .vp-photo{width:40px;height:44px}
 #_vp-dialog[data-phone] .vp-price{font-size:13px}
-#_vp-dialog[data-phone] .vp-price small{font-size:10px}
+#_vp-dialog[data-phone] .vp-price small{font-size:12px}
 #_vp-dialog[data-phone] .vp-list{padding-bottom:max(12px,env(safe-area-inset-bottom))}
 `;
 

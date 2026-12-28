@@ -96,11 +96,27 @@
       body.light-theme .qlinks-label { color:#64748b; }
       body.light-theme .qlinks-btn { color:#0f172a; }
       body.light-theme .qlinks-btn:hover { background:#f1f5f9; }
+      /* 24.12.2026: tengill án slóðar opnar ekkert, hann spyr aðeins um slóðina. Í síma sést hann ekki fyrr en slóð er
+         komin (Stillingar → Tenglar). Seinni reglan er sími á 980 px, þar sem 391 setur display:flex!important. */
+      @media (max-width:900.98px) { nav.view-nav .qlinks-btn[data-vantar-slod] { display:none; } }
+      html.slokk-phone-dev body .topbar nav.view-nav .qlinks-btn[data-vantar-slod] { display:none!important; }
     `;
     document.head.appendChild(s);
   }
 
   // ── Inject into side nav ──────────────────────────────────────────────────
+  function updateLabels() {
+    LINKS.forEach(l => {
+      const btn = document.querySelector(`.qlinks-btn[data-qkey="${l.key}"]`);
+      const lbl = btn && btn.querySelector('.qlink-label');
+      if (!lbl) return;
+      const til = !!getUrl(l);
+      const texti = til ? l.label : `${l.label} (stilla)`;
+      if (lbl.textContent !== texti) lbl.textContent = texti;
+      btn.toggleAttribute('data-vantar-slod', !til);
+    });
+  }
+
   function inject() {
     const nav = document.querySelector('nav.view-nav');
     if (!nav || nav.querySelector('.qlinks-section')) return;
@@ -118,17 +134,7 @@
         </a>`).join('')}`;
     nav.appendChild(wrap);
 
-    const updateLabels = () => {
-      LINKS.forEach(l => {
-        const lbl = wrap.querySelector(`[data-qlbl="${l.key}"]`);
-        if (lbl) lbl.textContent = getUrl(l) ? l.label : `${l.label} (stilla)`;
-      });
-    };
     updateLabels();
-    // Re-render labels whenever AppSettings.tenglar changes (Stillingar save).
-    if (window.AppSettings && typeof window.AppSettings.onChange === 'function') {
-      window.AppSettings.onChange(() => updateLabels());
-    }
 
     wrap.querySelector('#qlink-storage').addEventListener('click', e => { e.preventDefault(); openStorage(); });
     LINKS.forEach(l => {
@@ -145,7 +151,15 @@
   obs.observe(document.body, { childList:true, subtree:true });
 
   // After AppSettings hydrates, run one-time migration of legacy localStorage URLs.
+  let askrift = false;
   function tryMigrate(tries) {
+    // AppSettings (85) hleðst á EFTIR þessari skrá. Áskriftin var áður í inject(), þar sem AppSettings var aldrei til, og
+    // „(stilla)" stóð því áfram þótt slóðin væri skráð (24.12.2026).
+    if (!askrift && window.AppSettings && typeof window.AppSettings.onChange === 'function') {
+      askrift = true;
+      window.AppSettings.onChange(updateLabels);
+      updateLabels();
+    }
     if (window.AppSettings && window.AppSettings.isLoaded && window.AppSettings.isLoaded()) {
       migrateLocalStorage();
       return;

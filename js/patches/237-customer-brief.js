@@ -316,7 +316,7 @@ html[data-cb-hidden="1"] .cb-dot{display:none}
   // ── auto-decorate [data-co-id] elements with a colored dot — only if quickFlag
   function decorate(el) {
     if (!el || el.dataset.cbDecorated) return;
-    const coId = el.getAttribute('data-co-id');
+    const coId = el.getAttribute('data-co-id') || el.getAttribute('data-felag-id');   // data-felag-id: raðir fyrirtækjalistans (companieslist.js)
     if (!coId || !/^\d+$/.test(coId)) return;
     if (el.tagName === 'BUTTON' || el.tagName === 'A') return;
     el.dataset.cbDecorated = '1';
@@ -342,7 +342,7 @@ html[data-cb-hidden="1"] .cb-dot{display:none}
 
   // Re-decorate when AppSettings changes (urgent message added/cleared elsewhere)
   function refreshFlags() {
-    document.querySelectorAll('[data-co-id][data-cb-decorated]').forEach(el => {
+    document.querySelectorAll('[data-co-id][data-cb-decorated],[data-felag-id][data-cb-decorated]').forEach(el => {
       const dot = el.querySelector(':scope > .cb-dot, :scope * > .cb-dot');
       if (dot) dot.remove();
       delete el.dataset.cbDecorated;
@@ -351,7 +351,7 @@ html[data-cb-hidden="1"] .cb-dot{display:none}
   }
 
   function scan(root) {
-    (root || document).querySelectorAll('[data-co-id]:not([data-cb-decorated])').forEach(decorate);
+    (root || document).querySelectorAll('[data-co-id]:not([data-cb-decorated]),[data-felag-id]:not([data-cb-decorated])').forEach(decorate);
   }
 
   let _scanTimer = 0;

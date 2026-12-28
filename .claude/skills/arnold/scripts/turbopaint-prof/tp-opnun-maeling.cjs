@@ -1,6 +1,6 @@
 // Löng verk (longtask) á aðalþræði TurboPaint Í OPNUN úttektarhæðar (innflutningur blaðsins) á framleiðslu, án skrifa.
 // Tekur líka skjáskot af borðinu (2D) til sjónræns samanburðar fyrir/eftir. Keyrt fyrir og eftir PR (TIF-lok í þræði).
-const { chromium } = require('C:/projects/luna-bridge/node_modules/playwright');
+const { chromium } = require('../_playwright.cjs');
 const path = require('path');
 const BASE = process.env.BASE || 'https://slokkvitaeki.vercel.app';
 const CID = process.env.CID || '219', HAED = process.env.HAED || 'hc219x4b8e2', MERKI = process.env.MERKI || 'fyrir';

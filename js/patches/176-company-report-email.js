@@ -96,6 +96,11 @@
     const inner = document.createElement('div');
     inner.style.cssText = 'position:static;width:' + W + ';background:#fff';
     inner.innerHTML = (styles ? '<style>' + styles + '</style>' : '') + parsed.body.innerHTML;
+    // 21.12.2026 (mælt á þjónustusamningi: „Prenta / vista PDF"-takkinn birtist Í SJÁLFU PDF-
+    // skjalinu): .no-print er @media print-regla, en html2canvas er ekki alvöru prentun — það
+    // myndar skjáinn eins og hann sést, svo takkinn fylgdi alltaf með og stal plássi af hverju
+    // einasta útgefnu PDF-i úr þessu falli (samningar, skýrslur, tilboð). Fjarlægja á hnútnum.
+    inner.querySelectorAll('.no-print').forEach(el => el.remove());
     holder.appendChild(inner);
     document.body.appendChild(holder);
     try {

@@ -4,7 +4,7 @@ Allar heimildir sem Arnold vitnar í, með tengli og stuttri samantekt á því 
 Slökkvitæki ehf máli. Vitnaðu alltaf í grein + tengil. Ef grein er ekki hér: flettu upp í
 frumtextanum (tenglarnir), ekki giska á greinanúmer.
 
-Síðast yfirfarið 11.11.2026 (eldhúsháfar bætt við; 10.11 ársskoðun annarra kerfa — sjá `arsskodun-kerfi.md`; áður 08.10.2026 neyðarlýsing, `neydarlysing.md`).
+Síðast yfirfarið 25.12.2026 (kafli 2b um brunahólf, burð og lofthæð, lesinn í frumtexta; 11.11 eldhúsháfar bætt við; 10.11 ársskoðun annarra kerfa — sjá `arsskodun-kerfi.md`; áður 08.10.2026 neyðarlýsing, `neydarlysing.md`).
 
 ---
 
@@ -26,6 +26,26 @@ Síðast yfirfarið 11.11.2026 (eldhúsháfar bætt við; 10.11 ársskoðun anna
 | **Reglugerð um raforkuvirki 678/2009** | gr. 4.6: rafvirkjun á almennum markaði krefst starfsmanns með **B-löggildingu** | https://island.is/reglugerdir/nr/0678-2009 |
 | **Reglugerð 581/1995** (vinnustaðir) | neyðarlýsing þar sem starfsmönnum er sérstök hætta búin við rafmagnsleysi (vitnað í HMS 9.4.12) | (sjá HMS-leiðbeiningu 9.4.12) |
 | **Byggingarreglugerð 441/1998** (brottfallin 2012) | Gilti fyrir hús byggð 1998–2012. Krafðist út- og neyðarlýsingar í skólum/dagvistun (106.13), samkomuhúsum (107.20), verslunum (108.11), skrifstofum (109.9), hótelum (110.18), iðnaðarhúsum >200 m² (111.19), bílageymslum >100 m² (114.10) | https://www.reglugerd.is/reglugerdir/allar/nr/441-1998 |
+
+## 2b. Brunahólf, burður og lofthæð í 112/2012 (lesið í frumtexta 25.12.2026)
+
+Tölurnar eru viðmiðunarreglur. Brunahönnun getur sýnt fram á aðra lausn. Aðferðin: `../verkferli/hus-og-breytingar.md`.
+
+| Grein | Hvað hún segir |
+|---|---|
+| **6.8.2** | Lofthæð í atvinnuhúsnæði a.m.k. 2,50 m að innanmáli, frá fullfrágengnu gólfi að fullfrágengnu lofti, nema starfsemin krefjist annars |
+| **9.2.4** | Brunahönnun alltaf skylda, m.a. við brunaálag yfir 800 MJ/m² (g-liður) og samanlagðan gólfflöt yfir 2.000 m² (f-liður) |
+| **9.2.5** | Við breytingu eða breytta notkun staðfestir hönnuður að brunavarnir uppfylli reglugerðina |
+| **9.3.1** | Flatarmál er brúttó nema annað sé tekið fram |
+| **9.3.2** | Opinn millipallur telst sjálfstæð hæð sé hann yfir 50 % af hæðinni undir, yfir 200 m² í notkunarflokki 1 eða yfir 100 m² í öðrum flokkum |
+| **9.4.6**, tafla 9.03 | Vatnsúðakerfi í lager- og iðnaðarhúsnæði yfir 2.000 m². Taflan segir ekki hvort átt er við húsið allt eða brunahólfið; brunahönnuður sker úr |
+| **9.6.11** | Almennt brunahólf a.m.k. EI 60. Brunahólfandi veggur nær alltaf út að ystu vegg- og þakklæðningu eða í gegnum hana. Rými með mikið brunaálag eru sér hólf |
+| **9.6.11**, tafla 9.06 | Meginbrunahólf, ein til tvær hæðir: EI 90 undir 1.600 MJ/m², EI 120 yfir. Þrjár hæðir eða fleiri: EI 90, EI 120 og EI 180 (undir 800, 800–1.600, yfir 1.600). Með úðakerfi má lækka um einn flokk í brunahönnun |
+| **9.6.12**, tafla 9.07 | Hámarksstærð meginbrunahólfs með reyklosun og brunaviðvörun: 2.000 m² undir 800 MJ/m², 1.000 m² yfir. Með úðakerfi: 10.000 og 5.000 m². Allar hæðir hólfsins teljast saman. Með brunahönnun og áhættugreiningu: ekkert hámark |
+| **9.6.13** | Hurðir, hlerar og gluggar hafa sömu brunamótstöðu og veggurinn. Hurðir í og að flóttaleiðum eru sjálflokandi |
+| **9.7.4** | Eldvarnarveggur (annað en brunahólfandi veggur): minnst REI 120-M á sjálfstæðri undirstöðu |
+| **9.9.2**, tafla 9.10 | Áhættuflokkur burðar. „Meðal": meginburður húsa að fjórum hæðum eða 12 m, og súlur undir milligólfum. Krafan er aldrei lægri en brunahólfsins sem burðurinn heldur |
+| **9.9.3**, tafla 9.11 | „Meðal" áhætta: R 60 að 800 MJ/m², R 90 að 1.600, R 120 yfir. Með úðakerfi má lækka um eitt þrep |
 
 ## 3. Leiðbeiningar HMS og Brunamálastofnunar
 
@@ -65,7 +85,7 @@ Síðast yfirfarið 11.11.2026 (eldhúsháfar bætt við; 10.11 ársskoðun anna
 ## 5. Forgangsröð heimilda þegar þær stangast á
 
 1. **Samþykkt brunahönnun / byggingarlýsing hússins** — hún er forsenda byggingarleyfisins (723/2017, 3. gr.) og gengur framar almennri reglu. Ef hún segir hvar búnaður á að vera, ræður hún. Sjá `byggingargogn.md`.
-2. **Teikningin sjálf** (brunaskýrslublað, SLT/BRSL-tákn, EI-merkingar) — sjá SKILL.md „Lestu táknmál teikningarinnar".
+2. **Teikningin sjálf** (brunaskýrslublað, SLT/BRSL-tákn, EI-merkingar) — sjá „Lestu táknmál teikningarinnar" í `../verkferli/miro-yfirlogn.md`.
 3. **Byggingarreglugerð 112/2012 + leiðbeiningar HMS** — lágmarkskrafan.
 4. **165.BR1** — reikniaðferð fyrir slökkvitæki.
 5. **Staðlar** — útfærsla.

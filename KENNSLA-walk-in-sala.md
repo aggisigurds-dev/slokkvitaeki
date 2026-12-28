@@ -113,7 +113,8 @@ Smelltu á viðeigandi takka:
 ### B — Setja í reikning
 
 - Reikningurinn er **final**, en **paid_at = null**
-- **Krafa send í banka 10 dagar** (handvirkt í gegnum heimabanka)
+- Glugginn spyr fyrst með nafni, kennitölu og upphæð. Eftir „Klára sölu og senda kröfu“ fara reikningurinn og krafan **strax** út í Payday
+- Á reikningurinn að bíða? Hættu við og veldu **„Geyma sem drög“** neðst í glugganum
 - Birtist í **Reikningar-listanum** sem ógreitt
 
 ### C — Greitt síðar (NÝTT — Phase B)

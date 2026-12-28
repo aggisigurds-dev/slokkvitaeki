@@ -53,6 +53,22 @@ test('hlutakredit dregur aðeins kreditfærðu tækin frá; fullt kredit fellir 
     sala(2, '2026-04-02', [[-2, 'Duft 6 kg']], { is_credit: true, credit_of: 1, samtals: -5000 })), undefined);
 });
 
+test('minni sala eftir úttektina felur hana ekki; hæsti reikningur ársins gildir', () => {
+  const L = listi(sala(1, '2026-08-30', [[19, 'Léttvatnstæki 6L. yfirferð']]), sala(2, '2026-10-05', [[1, 'Duft 6 kg']]));
+  assert.deepEqual(R.reikningstala(L, 19), { n: 19, dags: '2026-08-30', fjoldi: 1 });
+  assert.deepEqual(R.reikningstala(L, 18), { n: 1, dags: '2026-10-05', fjoldi: 1 }, 'stemmir ekki → nýjasti, ekki falið');
+  const eldra = listi(sala(1, '2025-08-30', [[19, 'Léttvatnstæki 6L. yfirferð']]), sala(2, '2026-10-05', [[1, 'Duft 6 kg']]));
+  assert.equal(R.reikningstala(eldra, 19).n, 1, 'reikningur fyrra árs gildir ekki');
+});
+
+test('reykskynjarar sem eru taldir í skýrslu en ekki rukkaðir eru ekki frávik', () => {
+  assert.equal(R.reikningurStemmir(10, 4, 6), true);
+  assert.equal(R.reikningurStemmir(10, 10, 6), true);
+  assert.equal(R.reikningurStemmir(10, 5, 6), false);
+  assert.equal(R.reikningurStemmir(10, 4, 0), false);
+  assert.equal(R.reikningurStemmir(null, 4, 6), false);
+});
+
 test('dæmt ónýtt tæki er ekki lengur í notkun', () => {
   assert.deepEqual(R.UR_NOTKUN, ['urelt', 'onytt']);
 });

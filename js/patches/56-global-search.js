@@ -56,14 +56,80 @@
     { l: 'Brunahólf — Kerfis-kort', u: 'https://brunaholf.netlify.app/kerfiskort.html', o: 'gagnaskra tengingar skjol stadir' }
   ];
 
+  // ── HVER SÍÐA EINU SINNI (24.12.2026) ─────────────────────────────────────
+  // Leitin las ALLA .vnav-btn í trénu, líka þá sem eru faldir, og sagði „Hliðarstika" við þá alla. Reglurnar:
+  //   • sami áfangastaður (`stadur`) = ein færsla. Sú sem sést í valmyndinni ræður; leitarorð hinna fylgja henni (`auka`)
+  //   • ólíkir áfangastaðir með sama heiti fá kaflann eða borðið á eftir heitinu
+  //   • falin úr valmynd en virk: finnst áfram, neðst, merkt „Ekki í valmynd" (Agnar: engri síðu er lokað)
+  //   • `daud` = opnar ekkert (svæft borð, lokað fyrir notandann, stillingalína): kemur ekki upp, og ekki heldur
+  //     önnur færsla á sama stað
+  // Hreint fall: ekkert DOM, svo prófið mælir það beint.
+  function sameina(hraar) {
+    const daudir = new Set(hraar.filter(r => r.daud).map(r => r.stadur));
+    const eftirStad = new Map();
+    hraar.forEach(r => {
+      if (r.daud || daudir.has(r.stadur) || /\(stilla\)\s*$/i.test(r.title)) return;
+      const fyrri = eftirStad.get(r.stadur);
+      if (!fyrri) { eftirStad.set(r.stadur, Object.assign({ auka: '' }, r)); return; }
+      const [helst, vikur] = fyrri.falin && !r.falin && r.iStiku ? [Object.assign({}, r), fyrri] : [fyrri, r];
+      helst.auka = [helst.auka, vikur.auka, vikur.key].filter(Boolean).join(' ');
+      if (r.stadur.indexOf('u:') === 0 && norm(vikur.title) !== norm(helst.title)) helst.lika = vikur.title;   // sama slóð, annað heiti
+      eftirStad.set(r.stadur, helst);
+    });
+    const ut = [...eftirStad.values()];
+    const hopa = f => { const m = new Map(); ut.forEach(r => { const k = f(r); m.set(k, (m.get(k) || []).concat(r)); }); return [...m.values()].filter(h => h.length > 1); };
+    hopa(r => norm(r.title)).forEach(h => h.forEach(r => { if (r.kafli) r.title += ' · ' + r.kafli; }));
+    hopa(r => norm(r.title)).forEach(h => h.forEach(r => { r.title += ' (' + r.stadur.replace(/^[a-z]+:/, '') + ')'; }));   // sami kafli líka: lykill síðunnar
+    ut.forEach(r => {
+      if (r.falin) r.meta = 'Ekki í valmynd';
+      if (r.lika) r.meta += ' · líka „' + r.lika + '“';
+      r.key2 = r.key.replace(/ /g, '');
+      r.auka2 = r.auka.replace(/ /g, '');
+    });
+    return ut.filter(r => !r.falin).concat(ut.filter(r => r.falin));
+  }
+
+  // Hnappurinn er í valmyndinni nema hann sé falinn SJÁLFUR (68 inline, 162/181/221 með stílblaði). Lokuð skúffa í síma
+  // felur foreldrið, ekki hnappinn, og „Sjá meira" (391) er samanbrot: hvort tveggja telst í valmyndinni.
+  function iValmynd(b) {
+    if (b.style && b.style.display === 'none') return false;
+    if (b.dataset && b.dataset.sbmMeira !== undefined) return true;
+    return typeof getComputedStyle !== 'function' || getComputedStyle(b).display !== 'none';
+  }
+  // Hnappur sem opnar ekki sína síðu: svæft borð (465 sendir á Þjónustuborðið) eða síða sem aðgangsstýringin (495) lokar.
+  function opnarEkkert(b, v, href) {
+    try { if (v && window.Djupdvali && Djupdvali.sofandi(v)) return true; } catch (_) {}
+    try {
+      const leyft = window.Adgangsstyring && typeof Adgangsstyring.stada === 'function' ? Adgangsstyring.stada().takmorkun : null;
+      if (leyft) return v || href ? leyft.indexOf('slokk:' + (v || href)) < 0 : b.dataset.adgOk === undefined;
+    } catch (_) {}
+    return false;
+  }
+  const kafliFyrir = (v, falin) => {
+    const K = (window.HlidarstikaMidar && HlidarstikaMidar.SEC) || [];
+    const h = K.find(x => x[1].indexOf(v) > -1);
+    return h ? h[0] : falin ? 'utan valmyndar' : 'Valmynd';
+  };
+  const synStadur = v => 'v:' + (v === 'verkbord' ? 'bord' : v);   // hnappurinn heitir verkbord, síðan bord (368)
+  const slodStadur = u => 'u:' + anRamma(u).replace(/^https?:\/\/slokkvitaeki\.netlify\.app(?=\/)/, '').replace(/\/(index\.html)?(?=$|[?#])/, '').toLowerCase();
+
   // ── síðurnar, lesnar lifandi úr viðmótinu ─────────────────────────────────
   function sidur() {
-    const ut = [];
+    const ut = [], iStiku = new Set();
     // 1) hliðarstikan
     document.querySelectorAll('.vnav-btn').forEach(b => {
+      const v = (b.dataset && b.dataset.view) || '';
+      const href = !v && b.getAttribute ? b.getAttribute('href') || '' : '';
+      if (v) iStiku.add(v);
       const t = (b.textContent || '').replace(/\s+/g, ' ').trim().replace(/\s*\d+$/, '');
       if (!t || t.length > 40) return;
-      ut.push({ type: 'sida', icon: '→', title: t, meta: 'Hliðarstika', key: norm(t), opna: () => b.click() });
+      const falin = !iValmynd(b);
+      ut.push({
+        type: 'sida', icon: '→', title: t, meta: 'Hliðarstika', key: norm(t), auka: norm(v), iStiku: true, kafli: kafliFyrir(v, falin),
+        stadur: v ? synStadur(v) : href ? slodStadur(href) : 'h:' + norm(t), falin, daud: opnarEkkert(b, v, href),
+        // Hlekkur er opnaður beint: 00-legacy (wireNav) grípur smell á „Viðskiptavinavefir" og opnar gamla kúnnagluggann.
+        opna: href ? () => { if (b.target === '_blank') window.open(href, '_blank', 'noopener'); else location.href = href; } : () => b.click()
+      });
     });
     // 2) hamir Þjónustuborðsins. Listinn kemur úr 368 (hamir()) en ekki af skjánum: á ferskri hleðslu
     //    er skugga-rótin ekki tengd (368 rot() kallast fyrst úr render()), og þá væru hamirnir ekki
@@ -75,7 +141,7 @@
         if (!h || !h.k) return;
         const t = String(h.l || h.k).replace(/\s+/g, ' ').trim().replace(/\s*\d+$/, '');
         ut.push({
-          type: 'sida', icon: '→', title: t, meta: 'Hamur á Þjónustuborðinu', key: norm(t + ' ' + h.k),
+          type: 'sida', icon: '→', title: t, meta: 'Hamur á Þjónustuborðinu', key: norm(t + ' ' + h.k), stadur: 'hamur:' + h.k, kafli: 'Þjónustuborð, hamur',
           opna: () => aBordid(() => {
             if (!(window.Bord368 && typeof Bord368.opnaHam === 'function')) return false;
             if (!Bord368.opnaHam(h.k)) toastEkki(t);
@@ -85,25 +151,64 @@
     } catch (_) {}
     // 3) einingar borðsins (Dagskrá, Pósthólf, Tilbúin verk …) — líka þær sem eru í öðrum ham.
     //    opnaEiningu skiptir sjálft um ham ef þarf og skilar false sé einingin ekki á borði þess sem situr við það.
+    //    Eining sem á sinn eigin ham (sami lykill og heiti: Kröfur, Vinnublöð) er sami staður og hamurinn.
+    const hamir = new Set(ut.filter(r => r.stadur.indexOf('hamur:') === 0).map(r => r.key));
     try {
       const E = window.Bord368 && window.Bord368.einingar;
       if (typeof E === 'function') E().forEach(e => ut.push({
-        type: 'sida', icon: '→', title: e.t, meta: 'Eining á Þjónustuborðinu', key: norm(e.t + ' ' + e.k),
+        type: 'sida', icon: '→', title: e.t, meta: 'Eining á Þjónustuborðinu', key: norm(e.t + ' ' + e.k), stadur: (hamir.has(norm(e.t + ' ' + e.k)) ? 'hamur:' : 'eining:') + e.k, kafli: 'Þjónustuborð, eining',
         opna: () => aBordid(() => {
           if (!(window.Bord368 && typeof Bord368.opnaEiningu === 'function')) return false;
           if (!Bord368.opnaEiningu(e.k)) toastEkki(e.t);
         })
       }));
     } catch (_) {}
-    // 4) stakar síður
+    // 4) SÍÐUSKRÁIN (261 PAGES) — 24.12.2026. Leitin las aðeins hnappana, svo 39 síður sem eru bara í öppunum fundust
+    //    ekki (Anastasia, Dagbók, Tölvupóstar, Erindi, Kerfisskoðun, Samþykkja …). Skráin er eina heimildin um hvaða síður
+    //    eru til: ný síða þar finnst hér án þess að nokkur bæti henni við. Hnappur í stikunni ræður sé hann til (sameina).
+    try {
+      const A = window.AppProfiles;
+      const skra = A && typeof A.allPages === 'function' ? A.allPages() : [];
+      skra.forEach(p => {
+        if (!p || !p.k) return;
+        if (!stjornandi && typeof A.stjornandaSida === 'function' && A.stjornandaSida(p.k)) return;
+        const t = String(p.label || p.short || p.k);
+        const hvar = p.url ? (/brunaholf\.netlify/.test(p.url) ? 'Brunahólf' : /kjarni/.test(p.url) ? 'Kjarni' : 'Sér síða') : p.minarId ? 'Mínar síður' : 'Síða í öppunum';
+        ut.push({
+          type: 'sida', icon: '→', title: t, meta: hvar, kafli: hvar.charAt(0) === 'S' ? hvar.charAt(0).toLowerCase() + hvar.slice(1) : hvar,
+          stadur: p.url && !iStiku.has(p.k) ? slodStadur(p.url) : p.minarId ? 'minar:' + p.minarId : synStadur(p.k),
+          key: norm(t + ' ' + (p.short || '') + ' ' + p.k), opna: () => opnaSkrasidu(p)
+        });
+      });
+    } catch (_) {}
+    // 5) stakar síður
     STAKAR.forEach(s => ut.push({
       type: 'sida', icon: '→', title: s.l, meta: /^https?:/.test(s.u) ? 'Annar vefur' : 'Sér síða',
+      kafli: /^https?:/.test(s.u) ? 'annar vefur' : 'sér síða', stadur: slodStadur(s.u),
       key: norm(s.l + ' ' + s.o), opna: () => { location.href = s.u; }
     }));
-    // sama heiti tvisvar (stikan + hamur) — fyrra eintakið stendur
-    const sed = new Set();
-    return ut.filter(r => { const k = r.type + '|' + r.key; if (sed.has(k)) return false; sed.add(k); return true; })
-      .map(r => { r.key2 = r.key.replace(/ /g, ''); return r; });
+    return sameina(ut);
+  }
+
+  // embed=1 er rammaútlit appanna; úr leitinni opnast síðan í heild
+  const anRamma = u => String(u).replace(/([?&])embed=1(&?)/, (_, a, b) => (b ? a : ''));
+  function opnaSkrasidu(p) {
+    if (p.url) { location.href = anRamma(p.url); return; }
+    if (p.minarId && window.MinarSidur && typeof MinarSidur.openPage === 'function') { MinarSidur.openPage(p.minarId); return; }
+    if ((location.hash || '') === '#' + p.k) sv(p.k); else hash('#' + p.k);
+  }
+
+  // Rólan kemur úr innskráningarstöðunni (475). Óþekkt róla = ekki stjórnandi, sama regla og í 261.
+  let stjornandi = false, rolaSott = false;
+  const opinn = () => { const m = document.getElementById('gs-modal'); return !!(m && m.classList.contains('show')); };
+  function saekjaRolu() {
+    if (rolaSott) return;
+    const P = window.__hubNotandiP; if (!P || typeof P.then !== 'function') return;
+    rolaSott = true;
+    P.then(st => {
+      stjornandi = !!(st && st.authed && st.user && st.user.rola === 'Admin');
+      if (stjornandi && opinn()) { SIDUR = sidur(); if (gildi.trim().length < 2) synaStrax(); }
+    }, () => {});
   }
 
   let SIDUR = [];
@@ -187,6 +292,7 @@
 
   function open() {
     ensureModal();
+    saekjaRolu();
     SIDUR = sidur();
     gildi = '';
     document.getElementById('gs-modal').classList.add('show');
@@ -209,8 +315,9 @@
   // Endingarnar eru mislangar („-ið" 2, „-urnar" 4, og stofninn sjálfur breytist: kröfu → kröfur),
   // svo reynt er að stytta orðið aftan frá — aldrei meira en fjóra stafi og aldrei niður fyrir fjóra.
   // key2 er heitið án bila: „Kerfis-kort" verður „kerfiskort", sem er það sem hann slær inn.
+  const heiltOrd = (r, w) => r.key.indexOf(w) > -1 || r.key2.indexOf(w) > -1 || (r.auka || '').indexOf(w) > -1 || (r.auka2 || '').indexOf(w) > -1;
   const hittir = (r, w) => {
-    if (r.key.indexOf(w) > -1 || r.key2.indexOf(w) > -1) return true;
+    if (heiltOrd(r, w)) return true;
     const minnst = Math.max(4, w.length - 4);
     for (let i = w.length - 1; i >= minnst; i--) {
       const s = w.slice(0, i);
@@ -230,11 +337,11 @@
         // Röðun: nákvæmt heiti → heiti sem byrjar á orðinu → orðið stendur óstytt í heitinu →
         // aðeins stytt orð hitti. Án síðasta þrepsins skilaði „kerfiskort" fyrst „Brunakerfis skoðun"
         // (hitti á stytt „kerfis") en ekki „Brunahólf — Kerfis-kort" sem geymir orðið heilt.
-        const heilt = ord.every(o => r.key.indexOf(o) > -1 || r.key2.indexOf(o) > -1);
+        const heilt = ord.every(o => heiltOrd(r, o));
         return { r, v: r.key === n ? 0 : r.key.indexOf(n) === 0 ? 1 : heilt ? 2 : 3 };
       })
       .filter(Boolean)
-      .sort((a, b) => a.v - b.v || a.r.title.length - b.r.title.length)
+      .sort((a, b) => !!a.r.falin - !!b.r.falin || a.v - b.v || a.r.title.length - b.r.title.length)   // „Ekki í valmynd" alltaf neðst
       .map(x => x.r);
   }
 
@@ -451,7 +558,7 @@
   // sidurFyrir og _opna eru flutt út svo prófið (test/leit-opnar.test.cjs) mæli ÞESSAR
   // föllin sjálf — ekki eftirlíkingu af þeim. Opnunarleiðirnar eru kjarni v2.
   window.GlobalSearch = {
-    open, close, leita: leitaGogn, sidur, sidurFyrir, _norm: norm, _opnaNidurstodu: openResult,
+    open, close, leita: leitaGogn, sidur, sidurFyrir, _sameina: sameina, _norm: norm, _opnaNidurstodu: openResult,
     _opna: { fyrirtaeki: opnaFyrirtaeki, mal: opnaMal, sala: opnaSolu, verkbeidni: opnaVerkbeidni, taeki: opnaTaeki, skjal: opnaSkjal }
   };
   console.log('[global-search] v2 installed');

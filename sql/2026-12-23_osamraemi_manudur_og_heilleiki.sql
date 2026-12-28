@@ -1,0 +1,6 @@
+-- Keyrt 23.12.2026 (Supabase-migration stadur_stada_manudur_osammala_reikningur_a_eftir_20261223 + heilleiki_osamraemi_an_verkefnalista_20261223).
+-- v_stadur_stada, CTE mm: skýrsla og reikningur eru aðeins borin saman innan sama árs og flaggað þegar reikningurinn er ELDRI en skoðunin:
+--   ri.invoice_year = rfm.report_year and ri.inspect_month < rfm.inspect_month        (áður: munur annar en 0 eða 1 mánuður)
+-- v_heilleiki_kunnaskra_radir: osamraemislaus sleppir flagginu skodun_komin_a_tima (verk sem bíður, hvílir á uttaeki.next_insp):
+--   coalesce(cardinality(array_remove(osamraemi,'skodun_komin_a_tima')),0) = 0
+-- Skilgreiningarnar eru lesnar og endurskrifaðar í grunninum: select pg_get_viewdef('public.v_stadur_stada'::regclass, true);

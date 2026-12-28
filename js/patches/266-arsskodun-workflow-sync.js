@@ -18,7 +18,8 @@
 (() => {
   const KEY = 'arsskodun_customers';
   const curYear = new Date().getFullYear();
-  const STEPS_KEY = 'steps_' + curYear;
+  // Árið sem verkið tilheyrir (24.12.2026): opin úttekt frá fyrra ári heldur sínu ári þótt skýrsla eða reikningur komi í janúar (476 verkAr).
+  const verkAr = (coId) => { try { return (window.IVinnslu && IVinnslu.verkAr && IVinnslu.verkAr(coId)) || curYear; } catch (_) { return curYear; } };
   // NB: borðið (190) sýnir FIMM skref síðan 2026-07-22 — „farid" (Farið á
   // verkstað) er fremst. Það er viljandi EKKI hér: það er undanfari úttektar
   // sem 190 leiðir sjálft af `uttekt`, og má ekki blokka árs-lokun héðan.
@@ -30,7 +31,8 @@
   //  stepPatch : { skyrsla:true, … } merged into steps_<ár>
   //  extra     : top-level fields (field_inspected_year / last_year_inspected …)
   // When all four steps are on, auto-completes the year (green „Lokið").
-  async function write(coId, stepPatch, extra) {
+  //  arAf      : (valfrjálst) árið sem þrepin tilheyra; annars verkAr
+  async function write(coId, stepPatch, extra, arAf) {
     if (!ready() || coId == null) return false;
     try {
       const map = AppSettings.path(KEY) || {};
@@ -40,12 +42,14 @@
       // yfir breytingar annarra véla á sama fyrirtæki. Nú fara aðeins reitirnir sem
       // þetta fall á (extra + steps_<ár> + lokunarreitirnir); þjónninn djúp-sameinar.
       const e = Object.assign({}, extra || {});
+      const arid = +arAf || verkAr(coId), STEPS_KEY = 'steps_' + arid;
       if (stepPatch) {
         const s = Object.assign({}, cur[STEPS_KEY] || {}, stepPatch);
         e[STEPS_KEY] = Object.assign({}, stepPatch);   // aðeins breyttu þrepin; `s` er bara fyrir „öll 4"-prófið
         if (STEP_KEYS.every(k => !!s[k])) {          // öll 4 þrep græn → Lokið
-          e.last_year_inspected = curYear;
-          e.field_inspected_year = 0;
+          // Fyrra ári lokað eftir áramót: verk sem er hafið á NÝJA árinu heldur sinni stöðu.
+          if (!(+cur.last_year_inspected > arid)) e.last_year_inspected = arid;
+          if (!(+cur.field_inspected_year > arid)) e.field_inspected_year = 0;
         }
       }
       // AÐEINS þetta fyrirtæki. Að senda alla vörpuna (808 fyrirtæki) skrifaði
@@ -63,7 +67,7 @@
   // t.d. önnur úttekt ársins á félagi sem var þegar „Lokið" — og á því að mega enduropna árið. Vörnin gegn
   // enduropnun á aðeins við SJÁLFVIRKU leiðirnar (markInvoice, 166 markWorkflowSent), ekki þennan takka.
   function markInVinnsla(coId) {
-    return write(coId, { uttekt: true }, { field_inspected_year: curYear, last_year_inspected: 0 });
+    return write(coId, { uttekt: true }, { field_inspected_year: verkAr(coId), last_year_inspected: 0 });
   }
 
   // Þrep 2 — skýrsla vistuð: „Skýrsla tilbúin" + „Skýrsla send" græn. Heldur
@@ -76,7 +80,7 @@
     // endur-stimplaði markReport `field_inspected_year` í sífellu og fyrirtækið
     // sat fast í bláu „Í vinnslu / Tekið út — skjöl eftir" þótt skýrslan væri
     // komin og græn alls staðar annars staðar.
-    const extra = +cur.last_year_inspected === curYear ? {} : { field_inspected_year: curYear };
+    const extra = +cur.last_year_inspected === curYear ? {} : { field_inspected_year: verkAr(coId) };
     return write(coId, { skyrsla: true, send: true }, extra);
   }
 
@@ -90,11 +94,11 @@
     // „Lokið" á árinu (t.d. lokað handvirkt) gerði það aftur blátt. Sama vörn og markReport.
     if (!ready() || coId == null) return Promise.resolve(false);
     const cur = (AppSettings.path(KEY) || {})[String(coId)] || {};
-    const extra = +cur.last_year_inspected === curYear ? {} : { field_inspected_year: curYear };
+    const extra = +cur.last_year_inspected === curYear ? {} : { field_inspected_year: verkAr(coId) };
     return write(coId, { uttekt: true, reikningur: true }, extra);
   }
 
-  window.ArsWorkflow = { markInVinnsla, markReport, markInvoice, curYear, _write: write };
+  window.ArsWorkflow = { markInVinnsla, markReport, markInvoice, curYear, verkAr, _write: write };
   console.log('[ars-workflow] installed');
 })();
 /* === END ÁRSSKOÐUN WORKFLOW SYNC === */

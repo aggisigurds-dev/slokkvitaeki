@@ -41,7 +41,8 @@ git commit --allow-empty -m "[deploy] hvað fer út" && git push   # birtir — 
 ```
 Hvert framleiðslu-deploy kostar 15 Netlify-krítur (≈ 10 sent); 1.031 deploy á 20 dögum
 (hver ýting = deploy) keyptu $10 pakka daglega. `deploy.yml` keyrir því aðeins þegar
-haus-commit ýtingar ber `[deploy]`, handvirkt (Run workflow), eða í morgunkeyrslu kl.
+FYRIRSÖGN haus-commits ýtingar ber `[deploy]` (merki í meginmáli gildir ekki; leiðrétt 24.12.2026: hér stóð
+„haus-commit ýtingar ber `[deploy]`“), handvirkt (Run workflow), eða í morgunkeyrslu kl.
 06:10 UTC sem deployar aðeins ef live `build.json` ≠ HEAD. Keyrslan gerir `build-dist.js`
 → `netlify-cli` og birtir **static-síðuna og föllin saman, atómískt**. Netlify's own Git
 build is switched off for production (`[context.production] ignore = "exit 0"`), so PR
@@ -56,7 +57,8 @@ breaking kennitala lookup, maps, email and every `/api/*` until the next
 that machine holds. The script is guarded to refuse to run; keep it that way.
 
 ## build-dist bundling (grep gotcha)
-`build-dist.js` bundles ~280 `js/patches/*.js` into 6 minified bundles. esbuild
+`build-dist.js` bundles the `js/patches/*.js` files (561, mælt 24.12.2026) into `js/_bundle-<n>.<hash>.js`; the number of
+bundles varies (7 live 24.12.2026; leiðrétt 24.12.2026: hér stóð „~280 `js/patches/*.js` into 6 minified bundles“). esbuild
 writes Icelandic broddstafir as `\uXXXX` escapes, so a raw `grep` for `„Sækja"` on
 `dist/` finds nothing. To confirm a string shipped, unicode-escape the needle:
 ```bash
@@ -72,7 +74,7 @@ then grep the bundle for that, or grep the source `js/patches/` instead.
   the browser is on the new build. Bump such a stamp on every change.
 
 ## Revert a bad deploy
-Each push is a Netlify deploy id. Restore a known-good one:
+Each production deploy has a Netlify deploy id; a push without `[deploy]` creates none (leiðrétt 24.12.2026: hér stóð „Each push is a Netlify deploy id“). Restore a known-good one:
 ```bash
 curl -X POST -H "Authorization: Bearer $NETLIFY_TOKEN" \
   https://api.netlify.com/api/v1/sites/$NETLIFY_SITE/deploys/$DEPLOY_ID/restore

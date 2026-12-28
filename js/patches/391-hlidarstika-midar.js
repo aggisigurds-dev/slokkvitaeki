@@ -13,8 +13,8 @@
  * hnappur er færður, falinn eða endurnefndur; vistuð röð notandans er ósnert.
  * Stílstjóra-reglur Agnars (_pe-overrides, hærri sérhæfni) ráða áfram.
  *
- * Aðeins tölvuskjár (≥ 901 px) og ekki uppsett öpp — síma-skúffan (mobile.css,
- * 263) er óbreytt.
+ * Útlitið er aðeins á tölvuskjá (≥ 901 px) og ekki í uppsettum öppum. Síma-skúffan
+ * (mobile.css, 263) fær héðan kaflaheitin og „Sjá meira“, annað ekki (25.12.2026).
  */
 (() => {
   if (window.__sbmInstalled) return;
@@ -169,8 +169,18 @@
     ].join('\n');
     const st = document.createElement('style');
     st.id = '_sbm-css';
-    // „Sjá meira"-línan er aðeins á tölvuskjá; síma-skúffa og uppsett öpp sjá hana ekki.
-    st.textContent = '.sbm-meira-tgl{display:none}\n@media (min-width: 901px){\n' + css + '\n}';
+    // 25.12.2026 (verk fc1a5730): síma-skúffan (≤ 900 px) var ein runa, 50 línur án kaflaheita. Hún fær AÐEINS kaflaheitin og
+    // „Sjá meira" — sömu hópar og sama röð og í tölvu. Útlit hnappanna þar er óbreytt (mobile.css, 262). Uppsett öpp sjá þetta ekki.
+    const simi = [
+      N + ':not([data-sbm-opin]):not([data-sbm-maela]) > .vnav-btn[data-sbm-meira]:not(.active),' +
+        N + ':not([data-sbm-opin]):not([data-sbm-maela]) > .qlinks-section[data-sbm-meira]{display:none!important}',
+      N + ' > .sbm-meira-tgl{display:flex!important;align-items:center!important;flex:none!important;min-height:44px!important;margin:10px 0 2px!important;padding:0 16px!important;box-sizing:border-box!important;cursor:pointer!important;user-select:none!important;font:700 12px/18px ' + MONO + '!important;letter-spacing:.12em!important;text-transform:uppercase!important;color:#c3c9d4!important}',
+      N + ' > .sbm-meira-tgl:focus-visible{outline:2px solid #f0584c!important;outline-offset:-2px!important}',
+      B + '.nav-grp-start[data-sbm-sec]{position:relative!important;overflow:visible!important;margin-top:38px!important;border-top:0!important}',
+      B + '.nav-grp-start[data-sbm-sec]::before{content:none!important;display:none!important}',
+      B + '.nav-grp-start[data-sbm-sec]::after{content:attr(data-sbm-sec)!important;display:block!important;position:absolute!important;inset:auto!important;left:16px!important;right:8px!important;top:-24px!important;height:18px!important;background:none!important;font:700 12px/18px ' + MONO + '!important;letter-spacing:.12em!important;text-transform:uppercase!important;color:#d3ab4e!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;pointer-events:none!important}',
+    ].join('\n');
+    st.textContent = '.sbm-meira-tgl{display:none}\n@media (min-width: 901px){\n' + css + '\n}\n@media (max-width: 900px){\n' + simi + '\n}';
     (document.head || document.documentElement).appendChild(st);
   }
 

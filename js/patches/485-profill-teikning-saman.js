@@ -269,6 +269,7 @@
     if (m.kind === 'sign' || id.indexOf('s:') === 0) return /^(ut|neyðarútgangur|bjorgunarop)$/.test(String(m.sign || '')) ? 'ut' : 'an';
     if (/slang|kefli/.test(t) || id.indexOf('n:slanga:') === 0 || m.takn === 'slanga') return 'bs';
     if (/reyk|hita/.test(t)) return 'sk';
+    if (/handbo|bjall|siren|sírena|segul|teppi/.test(t)) return 'an';
     return 'sl';
   }
   // tegund skráðra tækja (uttaeki.type) — merkin á borðinu bera aðeins unitId, en myndin (slökkvitæki / slanga) fer eftir tegundinni
@@ -314,8 +315,8 @@
       else if (t.bx != null && isFinite(+t.bx)) { const sh = blod[t.blad], vp = sh && sh.varpa; if (vp && vp.fx && vp.fy) uv = [vp.fx.k * +t.bx + vp.fx.c, vp.fy.k * +t.by + vp.fy.c]; else if (t.blad === t.haed_id || t.blad === h.id) uv = [+t.bx, +t.by]; }
       if (!uv) return;
       const f = String(t.flokkur || ''), n = String(t.bunadur || '');
-      const k = (f === 'flotti' || /^Útgangur/.test(n)) ? 'ut' : f === 'brunakerfi' ? (/reyk/i.test(n) ? 'r' : /hita/i.test(n) ? 'hiti' : /handbo/i.test(n) ? 'hb' : 'st') : (/lang|efli/i.test(n) ? 'bs' : 'sl');
-      ut.push({ x: uv[0], y: uv[1], k, tg: t.tegund, ik: k === 'ut' ? 'skilti_ut' : k === 'bs' ? 'slanga_rod' : (ikonTexta(t.tegund) || 'l') });
+      const k = (f === 'flotti' || /^Útgangur/.test(n)) ? 'ut' : f === 'brunakerfi' ? (/reyk/i.test(n) ? 'r' : /hita/i.test(n) ? 'hiti' : /handbo/i.test(n) ? 'hb' : 'st') : (/lang|efli/i.test(n) ? 'bs' : /slökkvitæki/i.test(n) ? 'sl' : 'an');
+      ut.push({ x: uv[0], y: uv[1], k, tg: t.tegund, ik: k === 'ut' ? 'skilti_ut' : k === 'bs' ? 'slanga_rod' : k === 'an' ? '' : (ikonTexta(t.tegund) || 'l') });
     });
     ((row.tillogur && row.tillogur.tki) || []).forEach(t => {
       if (!t || (t.blad !== h.id && t.haed !== h.nafn)) return;

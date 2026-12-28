@@ -39,7 +39,10 @@
 # raðbundin fyrirspurn ~250 ms yfir hafið. Svæðisstillingin í Netlify-viðmótinu skilaði sér ekki (deploy sýndi
 # functions_region "iad" áfram), svo svæðið er sett hér per fall („dub" = EU Ireland) fyrir gáttarföllin.
 [functions.gatt]
+  included_files = ["netlify/functions/_gatt-engine.cjs"]
   region = "dub"
+[functions.gatt-admin]
+  included_files = ["netlify/functions/_gatt-engine.cjs"]
 [functions.gatt-status]
   region = "dub"
 [functions.gatt-doc]
@@ -367,6 +370,11 @@
 # Áætlað fall hefur 30 sek. þak, svo radgjafinn-morgun RÆSIR radgjafinn-background (15 mín.). Sjá _radgjafinn.cjs.
 [functions."radgjafinn-morgun"]
   schedule = "45 6 * * *"
+
+# Grunnvaktin (24.12.2026) — svarar gagnagrunnurinn og svara vefirnir? Á 15 mín. fresti; falli það sama tvisvar fer póstur beint á
+# Agnar (Resend, þarf ekki grunninn). Mínúturnar eru á skjön við störfin sem keyra á heila og hálfa tímanum.
+[functions."grunnvakt-cron"]
+  schedule = "3,18,33,48 * * * *"
 
 # Markmið (16.11.2026) — morgunmæling allra mælanlegra markmiða (markmid-cron.cjs), svo talan á Markmiðum sé fersk
 # þegar Agnar mætir og sagan fái einn punkt á dag. Eitt SQL-kall per markmið, innan 30 sek. þaksins.

@@ -129,14 +129,15 @@ test('578 reikna: sérverð og grunngildi hópsins sitt hvoru megin — merkt, m
   assert.equal(x.serverdAlls, 2);
 });
 
-test('578 html: sýn án inntaksreita, breytihamur með reitum, heimild og vistunartakka; sérverð merkt', () => {
+test('578 html: línur án inntaksreita þar til „Breyta stökum línum“; reitir, heimild og vistun í breytiham; sérverð merkt', () => {
   const x = S.reikna({ tier: T, E, vorur: [], brunakerfi: [{ name: 'Skoðun á bjöllum / sírenum', price: 1210, teg: 'thjonusta' }], deilt: ['A', 'B'] });
-  const sy = S.html(x, { felag: 'A' });
+  const sy = S.html(x, { felag: 'A', opid: 'bruna' });
   assert.match(sy, /data-rfsv-breyta/);
-  assert.doesNotMatch(sy, /<input/);
+  assert.doesNotMatch(sy, /data-f="/);
+  assert.match(sy, /data-rfsv-vista disabled/);
   assert.match(sy, /_rfsv_pilla/);
   assert.match(sy, /líka notaður af: B/);
-  const br = S.html(x, { felag: 'A', breyta: true });
+  const br = S.html(x, { felag: 'A', breyta: true, opid: 'bruna' });
   assert.match(br, /data-f="pct"/);
   assert.match(br, /data-rfsv-vista/);
   assert.match(br, /data-rfsv-heimild/);
@@ -188,6 +189,6 @@ test('tengingar: 296 heldur _serverd við vistun hópsins, 129 og 296 senda lín
   assert.match(s296, /tierPct\(tier, cat, it\)/);
   assert.match(s296, /tierFast\(tier, cat, it\)/);
   const s129 = les('js/patches/129-company-total-cost.js');
-  assert.match(s129, /tierFast\(tier, cat, \{ id: product\.id \}\)/);
-  assert.match(s129, /tierPct\(tier, cat, \{ id: product\.id \}\)/);
+  assert.match(s129, /tierFast\(tier, cat, \{ id: product\.id, nafn/);
+  assert.match(s129, /tierPct\(tier, cat, \{ id: product\.id, nafn/);
 });

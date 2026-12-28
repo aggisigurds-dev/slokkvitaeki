@@ -55,6 +55,8 @@ async function bhOsent() {
     if (!r.ok) return { omaelt: `Kröfu yfirlit Brunahólfs svaraði ${r.status}${r.status === 401 || r.status === 403 ? ' (lokað — tóki vantar eða ógildur)' : ''}` };
     const d = await r.json();
     const t2 = d && d.tier2;
+    // 24.12.2026: Kröfu yfirlit svarar 200 þótt eigin lestur þess bregðist og nefnir þá töflurnar í `brast`. Talan er þá röng (mælt: 13,6 m í stað 5,97 m).
+    if (d && (d.brast || []).length) return { omaelt: 'Kröfu yfirlit Brunahólfs las ekki ' + d.brast.join(', ') };
     return t2 && Number.isFinite(Number(t2.total)) ? { kr_m_vsk: T.kr(t2.total), fjoldi: Number(t2.n) || 0 } : { omaelt: 'Kröfu yfirlit Brunahólfs: óvænt snið' };
   } catch (e) { return { omaelt: 'Kröfu yfirlit Brunahólfs náðist ekki' }; }
 }
@@ -186,12 +188,22 @@ async function lesa(nu = new Date(), event = null, kakaEvent = event) {
   const bhT = bh.length ? T.tolur(bhMan, nuIso, null) : omaelt(T.tolur({}, nuIso, null), 'reikningalesturinn skilaði engu');
   const f = forsendur || {};
   const ink = await innkaupP;                  // kastar aldrei
+  // 22.12.2026 (Agnar: „2026 til dags … er það ekki fyrir utan Stólpa“): Stólpa-reikningar ársins (kredit með) — sama mengi
+  // og Rekstrarskýrslan og Yfirsýnin. Sér reitur; ar_til_dags (appið) og Ráðgjafinn óbreytt. Ómælt (null) ef lesturinn bregst.
+  let stolpiAr = null;
+  try {
+    const arNu = nuIso.slice(0, 4);
+    const st = await sbOll(`stolpi_reikningar?select=upphaed&dags=gte.${arNu}-01-01&dags=lt.${Number(arNu) + 1}-01-01&order=reikn_nr.asc`);
+    const m = st.reduce((a, r) => a + (Number(r.upphaed) || 0), 0);
+    stolpiAr = { kr_m_vsk: T.kr(m), kr_an_vsk: T.kr(m / 1.24), fjoldi: st.length };
+  } catch (e) { stolpiAr = null; }
   const innkaupFel = (felag) => (ink && ink[felag]) || (ink && ink.omaelt ? { omaelt: ink.omaelt } : null);
   return {
     maelt_at: nuIso,
     slokkvitaeki: {
       ...slT,
       unnid: slUnnidSvar,
+      stolpi_ar: stolpiAr,
       kredit_an_frumsolu: slFr.kredit_an_frumsolu,
       pipa: { heiti: 'Drög (ekki reikningsfært)', kr_an_vsk: T.kr(drog.reduce((a, r) => a + (Number(r.upphaed_an_vsk) || 0), 0)), fjoldi: drog.length },
       framlegd_voru: { fyrri_manudur: T.framlegdVoru(iMan(slT.fyrri_man), kv), manudur: T.framlegdVoru(iMan(slT.manudur), kv) },

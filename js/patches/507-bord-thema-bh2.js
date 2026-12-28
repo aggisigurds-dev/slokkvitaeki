@@ -63,7 +63,7 @@
 
   function stilla(host, nafn) {
     if (!host) return;
-    host.toggleAttribute('data-agnar-dagskra', nafn === 'Agnar');
+    host.toggleAttribute('data-agnar-dagskra', true);
     const u = utgafa(nafn);
     if (u) {
       letur();
@@ -495,18 +495,32 @@
       H + ' .dpt{display:inline}',
       H + ' .day.mjor .dpt{display:none}',
       H + ' .day.mjor .dplus{font-size:16px;font-weight:600}',
-      H + ' .job,' + H + ' .today .job{padding:6px 10px;border:0;border-left:3px solid #2f6fe4;border-radius:6px;background:#ebf0fe;color:#101e43;font:13px/1.4 var(--body)}',
-      H + ' .job::before{display:none}',
-      H + ' .job b,' + H + ' .today .job b{font:700 13.5px/1.4 var(--body);color:#101e43}',
-      // Dagnótan heldur sér (ekkert hent), en er án ramma: dagurinn lítur út eins og á teikningunni og smellur í
-      // auðan flöt dagsins skrifar nótu. Leiðbeiningin „Skrifaðu hér…" birtist við sveimu eða fókus.
+      // 19.12.2026: „+ Bæta við" þarf 158 px dálk (mælt: dagur 62 + bil 4 + takki 76 + fylling og rammi 22; í dag-dálki með hring 158).
+      // Í vikugrind þar sem dálkur er mjórri stóð takkinn út yfir næsta dálk og ofan á dagsetningunni — þar er aðeins „+".
+      // Dálkurinn er (breidd − 72 − helgardálkar) / fjöldi: með tvo mjóa helgardálka (.mjor, 116 px hvor) dugar 1100 px, án þeirra 1180 px.
+      // Bilin eru aðskilin (901–1180 og ≤900) svo reglurnar rekist ekki á í sértækni; í vikulista (≤900 px, 368) er nóg pláss fyrir
+      // textann aftur, líka á helgardögum (.mjor).
+      '@container rail (min-width: 901px) and (max-width: 1180px){' + H + ' .week:not(:has(.day.mjor)) .day .dh span.dpt{display:none}}',
+      '@container rail (min-width: 901px) and (max-width: 1100px){' + H + ' .week .day .dh span.dpt{display:none}}',
+      '@container rail (max-width: 900px){' + H + ' .week .day .dh span.dpt,' + H + ' .week .day.mjor .dh span.dpt{display:inline}' +
+        H + ' .week .day.mjor .dh button.dplus{font-size:12.5px;font-weight:500}}',
+      // 23.12.2026 (Agnar: „geturðu sett þessar lituðu línur í dagskrá inn hjá okkur"):
+      // Hvít verkspjöld með skýrri 4 px ávalri litalínu til vinstri (--jc eftir tegund verks úr 368),
+      // feitletruðu fyrirtækisheiti efst, undirlínu með tegund/tíma/starfsmanni og ramma utan um Dagnótu.
+      H + ' .job,' + H + ' .today .job{position:relative;padding:8px 10px 8px 15px;border:1px solid #dce4ef;border-radius:8px;background:#fff;box-shadow:0 1px 2px rgba(2,25,60,.05);color:#101e43;font:13px/1.35 var(--body);text-align:left}',
+      H + ' .job:hover,' + H + ' .today .job:hover{background:#f8fafc;border-color:#c3d0e2;box-shadow:0 2px 6px rgba(2,25,60,.08)}',
+      H + ' .job::before{display:block;content:"";position:absolute;left:4px;top:6px;bottom:6px;width:4px;height:auto;border:0;border-radius:4px;background:var(--jc,#1d4ed8)}',
+      H + ' .job b,' + H + ' .today .job b{font:700 13.5px/1.3 var(--body);color:#101e43}',
+      H + ' .job small{font:500 12px/1.35 var(--body);color:#5a6882}',
+      H + ' .job small.jnote{color:#3d4d6a}',
       H + ' .djobs{flex:1}',
-      H + ' .dnota{flex:1}',
-      H + ' .dnota textarea{min-height:40px;padding:4px 2px;border:0;border-radius:6px;background:transparent;box-shadow:none;resize:none;field-sizing:content}',
-      H + ' .dnota textarea:hover{background:transparent}',
-      H + ' .dnota textarea::placeholder{color:transparent}',
-      H + ' .day:hover .dnota textarea::placeholder,' + H + ' .dnota textarea:focus::placeholder{color:#5a6882}',
-      H + ' .legend{display:none}',
+      H + ' .dnota{flex:1;display:flex;flex-direction:column}',
+      H + ' .dnota textarea{min-height:38px;padding:6px 8px;border:1px solid #dce4ef;border-radius:7px;background:#fff;box-shadow:none;font:12.5px/1.4 var(--body);color:#101e43;resize:vertical;field-sizing:content}',
+      H + ' .dnota textarea:hover{background:#fafcff;border-color:#c8d4e6}',
+      H + ' .dnota textarea:focus{background:#fff;border-color:#2f6fe4;outline:2px solid rgba(47,111,228,.18);outline-offset:0;box-shadow:none}',
+      H + ' .dnota textarea::placeholder{color:#8a96ab;opacity:1}',
+      H + ' .legend{display:flex;gap:6px 14px;padding:2px 14px 10px;font-size:12px;color:#5a6882}',
+      H + ' .legend .dot{width:4px;height:12px;border-radius:2px}',
       H + ' .ov{padding:0 12px 12px}',
       H + ' .ovh{padding:4px 4px 8px;border-top:0}',
       H + ' .ovgrid{gap:1px;border:1px solid #e7ecf3;border-radius:10px;overflow:hidden;background:#e7ecf3}',

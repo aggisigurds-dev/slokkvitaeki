@@ -87,8 +87,8 @@
   var B48_PGMAP = {
     'krofu-yfirlit': 'money', income: 'money', 'br-krofur': 'money', 'br-krofuyfirlit': 'money', 'br-skuldunautar': 'money',
     'br-fjarmalyfirlit': 'money', 'br-gerdreikninga': 'money', 'br-reikningagerd': 'money',
-    'bokhalds-yfirlit': 'chart', kostnadur: 'chart', 'br-efniskostnadur': 'chart',
-    'tilbuin-verk': 'check', anastasia: 'mail', 'reikninga-postur': 'mail', tolvupostar: 'mail', erindi: 'inbox', vasinn: 'inbox', hreyfingarlisti: 'list', 'br-hreyfingar': 'list',
+    'bokhalds-yfirlit': 'chart', kostnadur: 'chart', 'br-efniskostnadur': 'chart', 'br-timagangur': 'chart',
+    'tilbuin-verk': 'check', dagbok: 'list', anastasia: 'mail', 'reikninga-postur': 'mail', tolvupostar: 'mail', erindi: 'inbox', vasinn: 'inbox', hreyfingarlisti: 'list', 'br-hreyfingar': 'list',
     companies: 'building', rekstrarfelog: 'building', 'br-verkkaupar': 'building', vidskiptavinir: 'users',
     sala: 'cart', bord: 'grid', 'minar-sidur': 'grid', arsskodun: 'check', 'br-yfirferd': 'check',
     thjonustuverk: 'wrench', 'thjonustu-verkstaedi': 'wrench', 'br-verkstadir': 'wrench',
@@ -96,7 +96,7 @@
     'br-vinnubok': 'doc', 'br-eydublod': 'doc', 'br-skyrslustod': 'doc', 'br-drogstod': 'inbox',
     'br-maeting': 'clock', 'br-dagurinn': 'sun', 'br-nlsh': 'hospital', 'br-jarvis': 'cpu',
     'br-raddminni': 'mic', 'br-kerfisheilsa': 'shield', 'br-thjonustugatt': 'users', turbopaint: 'brush', '3dwork': 'cube', brunaaaetlun: 'flame',
-    'br-driveleit': 'search', 'br-postleit': 'mail', 'br-efnisnotkun': 'cube', 'br-fra-verkstad': 'wrench', adalmal: 'list',
+    'br-driveleit': 'search', 'br-postleit': 'mail', 'br-multitool': 'wrench', 'br-efnisnotkun': 'cube', 'br-fra-verkstad': 'wrench', adalmal: 'list',
     'gera-rukkun': 'receipt', 'kerfi-vatnsudakerfi': 'drop', 'kerfi-stigleidsla': 'ladder'
   };
   function pgIcon(p) {
@@ -117,6 +117,7 @@
     { k: 'sala',             label: 'Sala',                  emoji: '💵' },
     { k: 'bord',             label: 'Þjónustuborð',          short: 'Borð',       emoji: '🔧' },   // Þjónustuborð 2 (368), kveikt 11.09.2026
     { k: 'anastasia',        label: 'Anastasia · póstsvör til viðskiptavina', short: 'Anastasia', emoji: '✉️' },   // 562 (12.12.2026) — ósvaraður kúnnapóstur úr hólfunum fimm, flokkar, verkferli, kennsla
+    { k: 'dagbok',           label: 'Dagbók · hvað er gert í kerfinu', short: 'Dagbók', emoji: '📒' },   // 581 (18.12.2026) — aðeins stjórnendur (STJORNANDA_SIDUR); kveikjur í grunni skrá hver gerði hvað
     { k: 'tilbuin-verk',     label: 'Tilbúin verk · afgreiða í símanum', short: 'Tilbúin', emoji: '⚡' },   // 515 (17.11.2026) — símasíða Afgreiðslu (forunnin verk, takkinn framkvæmir)
     { k: 'samthykkja',       label: 'Samþykkja',             short: 'Samþykkja',  emoji: '✅' },   // 446 (08.10.2026) — símasíða Samþykkja-hamsins
     { k: 'tolvupostar',      label: 'Tölvupóstar',           short: 'Póstar',     emoji: '✉️' },   // 449 (09.10.2026) — símasíða Tölvupósta-hamsins
@@ -162,6 +163,9 @@
     { k: 'br-efniskostnadur', label: 'Efniskostnaður · kostnaðarreikningar (dropp úr síma)', short: 'Efniskostn.', en: 'Receipts', emoji: '📥', url: 'https://brunaholf.netlify.app/?embed=1#efniskostnadur' },
     { k: 'br-maeting',       label: 'Mæting · verkstaðir (Tímavera)', short: 'Mæting', en: 'Attendance', emoji: '🕒', url: 'https://brunaholf.netlify.app/?embed=1#tvmaeting' },
     { k: 'br-fjarmalyfirlit',label: 'Fjármála-yfirlit (Slökkv. + Brunahólf)', short: 'Yfirlit', emoji: '💰', url: 'https://brunaholf.netlify.app/fjarmalyfirlit.html' },
+    // 17.12.2026 (Agnar: „sjá ganginn hjá Brunahólfi … útbúa app version í öpp … setja í fjármál appið"): Gangurinn — hrá Tímavera 2026
+    // borin saman við drög og reikninga, hvað er órukkað. Sjálfstæð V3-síða í brunaholf (timagangur.html), gögn úr /api/verkkaupar?timavera_orukkad=1.
+    { k: 'br-timagangur',    label: 'Gangurinn · Tímavera vs rukkað (Brunahólf)', short: 'Gangurinn', emoji: '📈', url: 'https://brunaholf.netlify.app/timagangur.html?embed=1' },
     // Fleiri Brunahólf-síður (fyrir Brunahólf-appið — allt í iframe, deep-link á tab).
     { k: 'br-dagurinn',      label: 'Dagurinn (Brunahólf)',  short: 'Dagurinn',  emoji: '🌅', url: 'https://brunaholf.netlify.app/?embed=1#dagurinn' },
     { k: 'br-reikningagerd', label: 'Reikningagerð (Brunahólf)', short: 'Reikn.gerð', emoji: '🧾', url: 'https://brunaholf.netlify.app/?embed=1#reikningar' },
@@ -203,6 +207,10 @@
     // Póstleit í öllum vinnupósthólfum + póstsaga eftir kennitölu.
     { k: 'br-driveleit',    label: 'Drive-leit (Brunahólf)',          short: 'Drive-leit', emoji: '🔎', url: 'https://brunaholf.netlify.app/?embed=1#driveleit' },
     { k: 'br-postleit',     label: 'Póstleit (Brunahólf)',            short: 'Póstleit',   emoji: '✉️', url: 'https://brunaholf.netlify.app/?embed=1#postleit' },
+    // 23.12.2026 (Agnar: „app page fyrir multitool af brunaholf og setja í öpp. The Box"): Skjala-multitool úr Brunahólfi —
+    // Drive-skrár, möppur, kennitölur og skjalaflokkun á einum stað. Sjálfstæð síða (multitool.html, ekki hash-flipi í
+    // index.html) með eigin haus og mjóa framsetningu undir 900/700 px, svo bein slóð eins og hjá Kerfisheilsu og Raddminni.
+    { k: 'br-multitool',    label: 'Skjala-multitool (Brunahólf)',    short: 'Multitool',  en: 'Doc multitool', emoji: '🗂️', url: 'https://brunaholf.netlify.app/multitool.html?embed=1', touch: true },
     // 14.10.2026 (Agnar: „TurboPaint layoutið er ekki að virka vel í öpp … vantar botnstikuna og alla aðgerðarhnappana"):
     // `touch: true` = síðan á sitt eigið símaútlit og ramminn hennar fylgir KRÓM-zoominu (353), ekki síðuzoominu (333).
     // Síðuzoom 1,55 gaf rammanum 633 px viðmót (tölvuútlit í smáu letri); 2,6+ gaf 377 px og klippti stikurnar af.
@@ -250,7 +258,7 @@
     { key: 'fjarmal', emoji: '💰', name: 'Fjármál', color: '#0b0b0d', dark: '#000000',
       manifest: '/manifest-fjarmal.json', home: 'krofu-yfirlit',
       blurb: 'Kröfur, sala, fyrirtæki + Brunahólf reikningagerð',
-      defaults: ['krofu-yfirlit', 'br-fjarmalyfirlit', 'br-krofuyfirlit', 'sala', 'vidskiptavinir', 'thjonustu-verkstaedi', 'rekstrarfelog', 'br-jarvis', 'br-maeting', 'br-gerdreikninga', 'br-efniskostnadur', 'kostnadur', 'br-vinnubok', 'br-krofur'] },
+      defaults: ['krofu-yfirlit', 'br-fjarmalyfirlit', 'br-timagangur', 'br-krofuyfirlit', 'sala', 'vidskiptavinir', 'thjonustu-verkstaedi', 'rekstrarfelog', 'br-jarvis', 'br-maeting', 'br-gerdreikninga', 'br-efniskostnadur', 'kostnadur', 'br-vinnubok', 'br-krofur'] },
     // Agnar 12.09.2026: „setja þjónustuborð síðuna á skjáinn í símanum" — appið
     // opnast hvort eð er á #bord, svo það heitir nú Þjónustuborð (lykill, id og
     // slóð /app/verkefni/ óbreytt, svo uppsett eintök haldast sama appið).
@@ -266,7 +274,7 @@
     { key: 'brunaholf', emoji: '🔥', name: 'Brunahólf', color: '#0b0b0d', dark: '#000000',
       manifest: '/manifest-brunaholf.json', home: 'br-dagurinn',
       blurb: 'Brunahólf-hubbið í símanum — Dagurinn, Krófur, Reikningagerð, Vinnubók, Mæting o.fl.',
-      defaults: ['br-dagurinn', 'br-jarvis', 'br-verkkaupar', 'br-skyrslustod', 'br-driveleit', 'br-postleit', 'br-krofur', 'br-krofuyfirlit', 'br-gerdreikninga', 'br-vinnubok', 'br-maeting', 'turbopaint'] },
+      defaults: ['br-dagurinn', 'br-jarvis', 'br-verkkaupar', 'br-skyrslustod', 'br-driveleit', 'br-postleit', 'br-multitool', 'br-krofur', 'br-krofuyfirlit', 'br-gerdreikninga', 'br-vinnubok', 'br-maeting', 'turbopaint'] },
     // J.A.R.V.I.S. sem sitt eigið app (Agnar 04.11.2026: „gera app útgáfu af þessu og setja í Þjónustuborð öpp"). Ein síða —
     // J.A.R.V.I.S.-HUD-ið (brunaholf jarvis.html?embed=1: Agentanetið, Biðstofa Charlize, Kerfi, Fjármál) á fullum skjá, með
     // eigið tákn (29-jarvis.svg) og manifest. Aðrar síður má haka við á kortinu. Innbyggðu lyklar lesnir úr APPS
@@ -886,6 +894,7 @@
         insertOnce('__jv2b',  'br-jarvis',     'br-dagurinn', 'brunaholf');
         insertOnce('__tvks1', 'thjonustu-verkstaedi', 'thjonustuverk');
         insertOnce('__yfd1',  'br-yfirferd', 'br-fjarmalyfirlit', 'boss');
+        insertOnce('__tgn1',  'br-timagangur', 'br-fjarmalyfirlit', 'fjarmal');   // Gangurinn í Fjármál (17.12.2026)
         insertOnce('__ds1',   'br-drogstod', 'krofu-yfirlit', 'boss');   // Drög-stöð í Boss (05.09.2026)
         insertOnce('__efk1',  'br-efniskostnadur', 'br-gerdreikninga', 'fjarmal');   // Efniskostnaður/dropp í Fjármál (06.09.2026)
         insertOnce('__efk2',  'br-efniskostnadur', 'br-drogstod', 'boss');           // … og í Boss
@@ -911,6 +920,9 @@
         insertOnce('__pl1',   'br-postleit',  'br-driveleit',   'brunaholf');
         insertOnce('__dl2',   'br-driveleit', 'br-skyrslustod', 'xthebox');
         insertOnce('__pl2',   'br-postleit',  'br-driveleit',   'xthebox');
+        // Skjala-multitool (23.12.2026): í Brunahólf-appið og notendabúna appið „The Box", rétt á eftir Póstleit.
+        insertOnce('__mt1',   'br-multitool', 'br-postleit',    'brunaholf');
+        insertOnce('__mt2',   'br-multitool', 'br-postleit',    'xthebox');
         // __bord1 (11.09.2026): Þjónustuborð 2 ('bord', patch 368) kemur í stað gamla mobíl-borðsins
         // ('thjonustubord', 306) í öllum vistuðum öppum og fer á undan 'verkbord' í Verkefni og Boss.
         // Flaggið brennur aðeins ef einhver vistuð app-stilling er til (annars sjá `defaults` um það).
@@ -1720,7 +1732,7 @@
         return;
       }
       // 320 ekki hlaðinn (t.d. eldri skyndiminnisútgáfa) — gamla hegðunin.
-      if (p.url) { window.open(p.url, '_blank', 'noopener'); return; }
+      if (p.url) { if (window.TurboPaintBru) TurboPaintBru.opna(p.url); else window.open(p.url, '_blank', 'noopener'); return; }
       try { if (window.App && App.switchView) App.switchView(p.k); else location.hash = '#' + p.k; }
       catch (_) { location.hash = '#' + p.k; }
     }); });
@@ -1742,7 +1754,7 @@
   // Síðuvalið (app_profiles_json) er SAMEIGINLEGT öllum, svo ekkert er vistað: rólan ræður við keyrslu hvort síðan sést
   // og hvort hún er fremst. Rólan kemur úr innskráningarstöðunni sem 475 sækir einu sinni (window.__hubNotandiP).
   // Óþekkt róla (stöðuna vantar, net, óinnskráður) = EKKI stjórnandi: síðan sést þá ekki og enginn fær 403-skilaboð.
-  var STJORNANDA_SIDUR = { 'tilbuin-verk': 1, anastasia: 1 };
+  var STJORNANDA_SIDUR = { 'tilbuin-verk': 1, anastasia: 1, dagbok: 1 };
   var _rola;          // undefined = ekki komin · '' = ekki stjórnandi · annars rolan
   var _rolaT0 = Date.now();
   function erStjornandi() { return _rola === 'Admin'; }
@@ -2434,6 +2446,7 @@
     saveAsApp: saveAsApp,
     pageByKey: pageByKey,
     allPages: allPages,
+    stjornandaSida: function (k) { return !!STJORNANDA_SIDUR[k]; },   // leitin (56) sýnir þær aðeins stjórnanda
     isApp: function (key) { return !!APP_BY_KEY[key]; },
     isBuiltin: function (key) { var a = APP_BY_KEY[key]; return !!(a && !a.custom); },
     builtinKeys: function () { return APPS.filter(function (a) { return a && !a.custom; }).map(function (a) { return a.key; }); }

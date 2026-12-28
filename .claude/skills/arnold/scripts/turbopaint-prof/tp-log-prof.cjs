@@ -3,7 +3,7 @@
 //  2) tákn dregið með músinni → hnit breytast    3) veggur valinn í Slökkvitækjaham (smellur) → selectedIds
 //  4) myndin valin (smellur á autt svæði blaðsins) → Transformer festist á hana    5) útflutningur: stage.toDataURL skilar mynd með efni
 //  6) skjáskot
-const { chromium } = require('C:/projects/luna-bridge/node_modules/playwright');
+const { chromium } = require('../_playwright.cjs');
 const path = require('path');
 const BASE = process.env.BASE || 'https://slokkvitaeki.vercel.app';
 const CID = process.env.CID || '532', HAED = process.env.HAED || 'hc532x170aa';

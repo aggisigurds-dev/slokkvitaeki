@@ -55,15 +55,40 @@ const LEYFDAR = [
   // 17.12.2026: 580 „Breyta reikningi" spyr um EINA sölu (má hún fara í sendingar-/afturköllunarröðina?), ekki „hvaða kröfur eru ósendar" — hún þarf
   // dk_invoice_id og sendimerkin til að afturkalla rétt og lesa til baka. Ekkert lista- eða talningarmál; sama regla og 142 `erIPayday` + Payday-spegillinn.
   'slokkvitaeki/js/patches/580-breyta-reikningi.js',
+  // 24.12.2026: 588 spyr um sölur í „greitt síðar" (gleymdist að rukka eða merkja greitt?), ekki „hvaða kröfur eru ósendar". Báðar v_krafa_ekki_send-sýnirnar
+  // lesa aðeins greitt_med='reikningur' og ná ekki yfir þær. Sendimerkin eru þar einungis til að SLEPPA sölu sem er þegar farin; listinn sendir ekkert.
+  'slokkvitaeki/js/patches/588-eftirlitslinur.js',
   'brunaholf/netlify/functions/fjarmal-yfirlit.js',
 ];
+
+// ── LESA AÐEINS DÁLKANA (24.12.2026) ───────────────────────────────────────────
+// Bókhaldsskrárnar sem bættust við í Brunahólfi 17.–23.12.2026 voru lesnar línu fyrir línu. Þessar fjórar sækja dálkana
+// og SÝNA þá (dagsetning kröfu í lista, uppfletting á dk_invoice_id); engin þeirra svarar „er krafan send?". Þær eru því
+// ekki útfærsla á reglunni — en leyfið gildir aðeins á meðan svo er: komi skilyrði á krafa_sent_at í skrána er hún RAUÐ.
+const LESA_ADEINS = {
+  'brunaholf/netlify/functions/_bok-hragogn.js': 'dálkurinn „krafa send" í Hrágögnum; dk_invoice_id til að finna PDF',
+  'brunaholf/netlify/functions/_bok-utgefnir.js': 'claim/issued sýnt í reikningaskrá Heimdall',
+  'brunaholf/netlify/functions/bok-hragogn.js': 'sækir dálkana fyrir _bok-hragogn',
+  'brunaholf/netlify/functions/rekstrarreikningur.js': 'sækir dálkana fyrir _rekstrarreikningur',
+};
+// Fimmta skráin, _rekstrarreikningur.js (osendarSlokkvitaeki), ER ný útfærsla og er EKKI leyfð: hún sleppir ekki sölum sem
+// eru merktar í bið, svo hún sagði 5 sölur þar sem v_krafa_ekki_send_adgerd sagði 4 (mælt 24.12.2026). Rautt þar til hún les sýnina.
+const AKVORDUN = [
+  /!\s*\(?\s*[\w$.?[\]]*krafa_sent_at/,                                  // !s.krafa_sent_at
+  /krafa_sent_at\s*(?:&&|\?(?![.?]))/,                                    // s.krafa_sent_at && … · s.krafa_sent_at ? …
+  /krafa_sent_at\s*(?:\|\||\?\?)\s*(?!null\b|''|""|undefined\b)/,         // || næsta merki (ekki sjálfgefið gildi)
+  /krafa_sent_at\s*[!=]==?/,                                             // === null
+  /\b(?:if|filter|some|every|find)\s*\([^;\n]*krafa_sent_at/,            // if (… krafa_sent_at …)
+  /krafa_sent_at=(?:not\.)?is\./,                                        // PostgREST-sía
+];
+const akvedur = (t) => t.split('\n').some((l) => l.includes('krafa_sent_at') && AKVORDUN.some((re) => re.test(l)));
 
 const ROT = path.join(__dirname, '..');                 // …/slokkvitaeki
 const HEIMA = path.join(ROT, '..');                     // …/ (bæði repóin)
 // 17.11.2026 (lota 9): slóðin er reiknuð frá rót HVERS repós, ekki frá …/<repó-nafn>. Áður varð vörðurinn RAUÐUR
 // (10 „nýjar" útfærslur) í hverju git-vinnutré sem heitir ekki „slokkvitaeki" (t.d. C:/projects/slokk-lota9) — slóðin
 // varð „slokkvitaeki/../slokk-lota9/js/…" og passaði ekki við LEYFDAR. Engin útfærsla hafði bæst við.
-const BH = path.join(HEIMA, 'brunaholf');
+const BH = process.env.BRUNAHOLF_ROOT || path.join(HEIMA, 'brunaholf');
 const MOPPUR = [
   ['slokkvitaeki', ROT, path.join(ROT, 'js')],
   ['slokkvitaeki', ROT, path.join(ROT, 'gatt')],
@@ -82,12 +107,13 @@ function skrar(dir) {
   return ut;
 }
 
-const fundnar = [];
+const fundnar = [], adeinsLestur = [];
 for (const [repo, rot, dir] of MOPPUR) {
   for (const p of skrar(dir)) {
     const t = fs.readFileSync(p, 'utf8');
     if (t.includes('krafa_sent_at') && t.includes('dk_invoice_id') && t.includes('greitt_med')) {
-      fundnar.push(repo + '/' + path.relative(rot, p).split(path.sep).join('/'));
+      const nafn = repo + '/' + path.relative(rot, p).split(path.sep).join('/');
+      (LESA_ADEINS[nafn] && !akvedur(t) ? adeinsLestur : fundnar).push(nafn);
     }
   }
 }
@@ -99,7 +125,7 @@ const horfnar = LEYFDAR.filter((f) => !fundnar.includes(f));
 if (nyjar.length) {
   console.log('RED: ' + nyjar.length + ' NÝ sjálfstæð útfærsla á „er krafan send?" frá ' + BASELINE_DAGS
     + ' (grunnlína ' + LEYFDAR.length + ', nú ' + fundnar.length + ')');
-  nyjar.forEach((f) => console.log('   • ' + f));
+  nyjar.forEach((f) => console.log('   • ' + f + (LESA_ADEINS[f] ? '   (las áður aðeins dálkana, en ber nú skilyrði á krafa_sent_at)' : '')));
   console.log('HVAÐ Á AÐ GERA: lestu sýnina í stað þess að endurreikna regluna —');
   console.log('   v_krafa_ekki_send (breiða talan, sömu skilyrði og 489) eða');
   console.log('   v_krafa_ekki_send_adgerd (það sem má raunverulega senda).');
@@ -107,7 +133,9 @@ if (nyjar.length) {
   process.exitCode = 1;
 } else {
   console.log('OK — ' + fundnar.length + ' þekktar útfærslur á „er krafan send?" (grunnlína '
-    + LEYFDAR.length + ' frá ' + BASELINE_DAGS + '); engin ný.'
-    + (horfnar.length ? ' ATH: ' + horfnar.length + ' úr grunnlínunni finnast ekki lengur ('
+    + LEYFDAR.length + ' frá ' + BASELINE_DAGS + '); engin ný'
+    + (adeinsLestur.length ? ' · ' + adeinsLestur.length + ' lesa aðeins dálkana' : '') + '.'
+    + (fs.existsSync(BH) ? '' : ' ⚠ Brunahólf ekki við hliðina — aðeins þetta repó lesið.')
+    + (horfnar.length && fs.existsSync(BH) ? ' ATH: ' + horfnar.length + ' úr grunnlínunni finnast ekki lengur ('
       + horfnar.join(', ') + ') — uppfærðu LEYFDAR.' : ''));
 }

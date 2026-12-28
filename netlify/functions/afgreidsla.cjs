@@ -51,6 +51,7 @@ const PSV = require('./_postsvar-rod.cjs');   // póstsvar Claude → röð í a
 const DYR = require('./_afgreidsla-dyr.cjs');   // 18.11.2026: dyr á hverjum lið — beint á staðinn þar sem verkið er unnið
 const SAM = require('./_afgreidsla-sameina.cjs');   // tegund 'sameina' (Verkefnavaktin) — hrein rökfræði, prófanleg sér
 const FERSK = require('./_afgreidsla-ferskleiki.cjs');   // 27.11.2026: verk/símtöl endurmæld við hverja opnun
+const DAGBOK = require('./_dagbok.cjs');   // Dagbókin (18.12.2026): hver sendi hvað — gleypir allar villur, fellir aldrei sendingu
 
 const THROSKULDUR_KR = 10000;
 const POSTHOLF = /^(eldklar|bokhald)@eldklar\.is$/i;
@@ -473,6 +474,21 @@ async function sendaKrofu(g, event) {
   return { payday: j.invoice_number || j.payday_invoice_id || j.id || null, svar: String(j.message || 'send').slice(0, 200) };
 }
 
+// Dagbókin: póstur sem Agnar sendir úr Afgreiðslu. Svar við pósti (svar_vid) fer í flokkinn „svar", annað í „sent_ut".
+// Aðeins efnislínan (hver, til hvers, efni) — aldrei meginmál. Krafan úr sama spjaldi skráist af kveikjunni á solur.
+async function dagbokaPost(row, hver, tokst, villa) {
+  try {
+    const g = row.gogn || {}, til = [].concat(g.to || []).map(String).filter(Boolean);
+    const svar = !!(g.svar_vid && g.svar_vid.message_id);
+    await DAGBOK.skra({
+      notandi: hver || null, flokkur: svar && tokst ? 'svar' : 'sent_ut',
+      adgerd: tokst ? (svar ? 'post_svar' : 'post_sendur') : 'post_hafnad', tafla: 'afgreidsla', rod_id: row.id, villa: !tokst,
+      lysing: (tokst ? (svar ? 'Svar sent' : 'Póstur sendur') : 'Póstur EKKI sendur (' + String((villa && villa.message) || villa || '').slice(0, 80) + ')') +
+        ' til ' + (til[0] || '?') + (til.length > 1 ? ' +' + (til.length - 1) : '') + ': „' + String(g.subject || '').slice(0, 90) + '“ (Afgreiðsla)',
+    });
+  } catch (_) { /* Dagbókin má aldrei fella sendingu */ }
+}
+
 async function framkvaema(id, body, event) {
   // Lás: aðeins EIN framkvæmd — tilbuid → i_vinnslu skilyrt.
   const tekin = await breyta(`afgreidsla?id=eq.${id}&stada=eq.tilbuid`, { stada: 'i_vinnslu' });
@@ -503,7 +519,9 @@ async function framkvaema(id, body, event) {
         await skila('tilbuid');
         return P.json(200, { ok: !!hlid.ok, prufa: true, athuganir: ath.athuganir, gmail_send: hlid, myndi_senda: { to: row.gogn.to, from: row.gogn.account, subject: row.gogn.subject } });
       }
-      nidurstada = await sendaPost(row.gogn);
+      try { nidurstada = await sendaPost(row.gogn); }
+      catch (e) { await dagbokaPost(row, hver, false, e); throw e; }
+      await dagbokaPost(row, hver, true);
       if (row.gogn.mal_id) await breyta(`thjonustubeidni?id=eq.${Number(row.gogn.mal_id)}`, { svarad_at: new Date().toISOString() }).catch(() => {});
     } else if (row.tegund === 'krafa') {
       if (body.prufa) { await skila('tilbuid'); return P.json(200, { ok: true, prufa: true, athuganir: ath.athuganir }); }
@@ -842,7 +860,9 @@ exports.handler = async (event) => {
         lesa('afgreidsla?select=*&stada=eq.tilbuid&or=(gogn->>flokkur.is.null,gogn->>flokkur.not.in.(' + SERFLOKKAR.join(',') + '))&order=created_at.desc&limit=80'),
         // Hver sérflokkur hefur SITT þak (rýni 19.11.2026): deildu þeir einu þaki gátu bókanir ýtt nýjum dagsverkum út þegjandi.
         Promise.all(SERFLOKKAR.map((f) => lesa('afgreidsla?select=*&stada=eq.tilbuid&gogn->>flokkur=eq.' + f + '&order=forgangur.asc,created_at.asc&limit=' + SER_THAK))),
-        lesa('afgreidsla?select=*&stada=neq.tilbuid&order=updated_at.desc&limit=40'),
+        // 'postur-merkt:' = minni jafnóðum-vélarinnar um póst sem fær engin drög (postur-jafnodum-background). Ekki verk og ekki
+        // ákvörðun Agnars, og án síunnar fyllti hún 40 raða þakið.
+        lesa('afgreidsla?select=*&stada=neq.tilbuid&lykill=not.like.postur-merkt:*&order=updated_at.desc&limit=40'),
       ]);
       // 19.11.2026: sérflokkarnir (Dagsverk, Bókanir) AFTAST í svarinu, hin verkin fremst í sömu röð og áður; viðmótið
       // skilur þá að. (Aftast, svo sá sem les listann ósíaðan fái venjulegu verkin fyrst — rýni 19.11.)

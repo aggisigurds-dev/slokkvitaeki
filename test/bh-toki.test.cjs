@@ -90,7 +90,8 @@ test('_bh-toki.cjs: aðeins föll á brunaholf.netlify.app fá hausinn', async (
 const KODI = fs.readFileSync(path.join(__dirname, '..', 'js', 'patches', '514-bh-bru.js'), 'utf8');
 const BH = 'https://brunaholf.netlify.app';
 const GILDUR = '29000000.' + 'b'.repeat(64);
-function gluggi({ tokiSvar = { toki: GILDUR, gildir_ms: 540000 }, tokiStada = 200, hausHafnad = false } = {}) {
+// notandi = innskráningarstaðan sem <head> sækir (window.__hubNotandiP): 514 sækir ekki tóka fyrir óinnskráða síðu
+function gluggi({ tokiSvar = { toki: GILDUR, gildir_ms: 540000 }, tokiStada = 200, hausHafnad = false, notandi = { authed: true } } = {}) {
   const kollud = [], hlustar = [], hausar = [];
   const w = {
     location: { href: 'https://slokkvitaeki.netlify.app/', origin: 'https://slokkvitaeki.netlify.app' },
@@ -105,6 +106,7 @@ function gluggi({ tokiSvar = { toki: GILDUR, gildir_ms: 540000 }, tokiStada = 20
       return { ok: true, status: 200 };
     },
   };
+  if (notandi !== undefined && notandi !== null) w.__hubNotandiP = Promise.resolve(notandi);
   w.window = w;
   vm.runInNewContext(KODI, w);
   return { w, kollud, hlustar, hausar };
@@ -143,6 +145,17 @@ test('514: bilar /api/bh-toki (401) fer kallið samt, óbreytt', async () => {
   const g = gluggi({ tokiStada: 401, tokiSvar: { need_login: true } });
   await g.w.fetch('https://brunaholf.netlify.app/api/worksites');
   assert.ok(g.kollud.includes(BH + '/api/worksites'));
+});
+test('514: óinnskráð síða sækir ENGAN tóka — kallið fer óbreytt og innfelld síða fær tómt svar', async () => {
+  for (const notandi of [{ authed: false }, null]) {   // null = loforðið úr <head> vantar
+    const g = gluggi({ notandi }), svor = [];
+    await g.w.fetch(BH + '/api/worksites?x=1'); await g.w.fetch(BH + '/api/worksites', { method: 'POST', body: '{}' });
+    g.hlustar.forEach(f => f({ origin: BH, source: { postMessage: (d, o) => svor.push({ d, o }) }, data: { type: 'hub-toki', id: 'c3' } }));
+    await new Promise(r => setTimeout(r, 20));
+    assert.deepEqual(g.kollud, [BH + '/api/worksites?x=1', BH + '/api/worksites'], '/api/bh-toki er aldrei sótt og slóðirnar óbreyttar');
+    assert.deepEqual(g.hausar, [null, null], 'enginn tóki í haus');
+    assert.deepEqual(svor.map(s => s.d.toki), ['']);
+  }
 });
 test('514: innfelld Brunahólfs-síða fær tókann; annar uppruni fær ekkert', async () => {
   const g = gluggi();

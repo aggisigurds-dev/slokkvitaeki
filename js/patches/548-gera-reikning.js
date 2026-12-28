@@ -168,18 +168,22 @@
       teiknaLeit();
     }, 250);
   }
+  // Númer valsins: svar um félag sem var valið á undan (eða í drögum sem var skipt út) má ekki lenda á opna reikningnum (28.12.2026)
+  let _coNr = 0;
   async function veljaFyrirtaeki(fid, hljodlaust) {
     const sb = SB(); if (!sb || !fid) return;
+    const nr = ++_coNr;
     const r = await sb.from('fyrirtaeki').select('id,nafn,kennitala,heimilisfang,customer_base_id,afslattur_pct,discount_tier_id').eq('id', fid).maybeSingle();
+    if (nr !== _coNr) return;
     if (r.error || !r.data) { toast('⚠ Fyrirtækið fannst ekki'); return; }
     S.co = r.data; S.greidandi = null; S.leit = ''; S.leitRadir = [];
     S.coPct = Math.max(0, Math.min(100, +(r.data.afslattur_pct) || 0));
     S.hopur = null;
     if (r.data.discount_tier_id != null) {
-      try { const tr = await sb.from('discount_tiers').select('tier_name,virkt').eq('id', r.data.discount_tier_id).maybeSingle(); if (tr && tr.data && tr.data.virkt !== false) S.hopur = tr.data.tier_name || ('hópur ' + r.data.discount_tier_id); } catch (_) { S.hopur = 'hópur ' + r.data.discount_tier_id; }
+      try { const tr = await sb.from('discount_tiers').select('tier_name,virkt').eq('id', r.data.discount_tier_id).maybeSingle(); if (nr !== _coNr) return; if (tr && tr.data && tr.data.virkt !== false) S.hopur = tr.data.tier_name || ('hópur ' + r.data.discount_tier_id); } catch (_) { S.hopur = 'hópur ' + r.data.discount_tier_id; }
     }
     if (r.data.customer_base_id) {
-      try { const g = await sb.from('customers_base').select('id,nafn,kennitala').eq('id', r.data.customer_base_id).maybeSingle(); if (g && g.data) S.greidandi = g.data; } catch (_) {}
+      try { const g = await sb.from('customers_base').select('id,nafn,kennitala').eq('id', r.data.customer_base_id).maybeSingle(); if (nr !== _coNr) return; if (g && g.data) S.greidandi = g.data; } catch (_) {}
     }
     S.coNofn[r.data.id] = r.data.nafn;
     if (!hljodlaust) breytt();
@@ -371,7 +375,7 @@
   function teiknaDrogLista() { const el = document.querySelector('#' + ROOT_ID + ' [data-gr-drogl]'); if (el) el.outerHTML = drogListiHtml(); }
 
   function nullstilla() {
-    clearTimeout(_vistT); _vistT = 0;
+    clearTimeout(_vistT); _vistT = 0; _coNr++;
     S.drog = null; S.co = null; S.greidandi = null; S.coPct = 0; S.hopur = null; S.w = tomtW(); S.texti = ''; S.nota = ''; S.vinna = '';
     S.vidhengi = []; S.nytt = null; S.nyttOpid = false; S.dirty = false; S.arekstur = null; S.vist = ''; S.vistKl = null; S.leit = ''; S.leitRadir = [];
     try { localStorage.removeItem(LS_KEY); } catch (_) {}
@@ -391,6 +395,7 @@
   }
   async function nyDrog() { if (!(await kloraOpid())) return; nullstilla(); teikna(); hladaLista(false); hladaDrogLista(); }
   function hladaIStodu(row, ur) {
+    _coNr++;
     S.drog = row.id ? { id: row.id, updated_at: row.updated_at, status: row.status || 'opid', solur_id: row.solur_id || null, solur_num: row.solur_num || null, hofundur: row.hofundur || null } : null;
     S.teg = TEG.some((t) => t.k === row.teg) ? row.teg : 'utkall';
     S.kerfi = KERFI.some((k) => k.k === row.kerfi) ? row.kerfi : 'brunakerfi';
@@ -533,8 +538,9 @@
     try {
       const fra = new Date(Date.now() - 180000).toISOString();
       const ex = await sb.from('solur').select('id,num,samtals,created_at').eq('customer_id', S.co.id).eq('status', 'drog').gte('created_at', fra).eq('samtals', r.to).limit(1);
+      if (ex && ex.error) throw ex.error;
       if (ex && ex.data && ex.data[0]) vv.push({ t: 'Eins drög urðu til rétt í þessu (' + (ex.data[0].num || '') + ')', nanar: 'Sama fyrirtæki og sama upphæð fyrir minna en 3 mínútum.' });
-    } catch (_) {}
+    } catch (_) { vv.push({ t: 'Gat ekki athugað hvort eins drög eru þegar til', nanar: 'Leitin í grunninum brást — athugaðu Kröfu yfirlit áður en þú býrð drögin til.' }); }
     if (vv.length && window.Vidvaranir && Vidvaranir.spyrja) {
       const afram = await Vidvaranir.spyrja('gr548', vv, { titill: 'Áður en drögin verða til', afram: 'Búa samt til drög' });
       if (!afram) return;

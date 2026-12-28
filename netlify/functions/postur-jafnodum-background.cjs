@@ -33,6 +33,10 @@ const DAGAR = 14;              // hversu langt aftur er leitað að ósvöruðum
 const NY_I_KEYRSLU = 5;        // mest ný spjöld á hverja keyrslu (þak á AI-köllum líka)
 const THAK_OPIN = 20;          // aldrei fleiri en þetta opin jafnóðum-spjöld í einu (12 → 20, 27.11.2026: fleiri raunpóstar fá drög)
 const CREATED_BY = 'claude-jafnodum';
+// Póstur sem vélin afgreiddi án draga (24.12.2026). SÉRLYKILL, ekki 'svar:<message_id>': þann lykil lesa Anastasia og
+// _postsvar-rod sem „svar er til eða Agnar ákvað", svo merki á honum hefði læst póstinum fyrir honum (409). Merkið sér
+// aðeins skanna(); sagan í Afgreiðslu og ákvarðanalisti ráðgjafans sía þetta forskeyti út.
+const MERKT = 'postur-merkt:';
 
 const p2 = (n) => String(n).padStart(2, '0');
 const dagsIs = (d) => { const x = new Date(d); return p2(x.getDate()) + '.' + p2(x.getMonth() + 1) + '.' + x.getFullYear(); };
@@ -63,7 +67,7 @@ async function skanna(budget = NY_I_KEYRSLU) {
     `&order=received_at.desc&limit=80`);
   const postar = raw.filter((e) => POSTHOLF.test(String(e.account || '')));
 
-  const sleppt = { sjalfvirkt: 0, svarad: 0, ekki_i_samtali: 0, spjald: 0, innanhuss: 0, reikningur_til_okkar: 0 };
+  const sleppt = { sjalfvirkt: 0, svarad: 0, ekki_i_samtali: 0, spjald: 0, merkt: 0, innanhuss: 0, reikningur_til_okkar: 0 };
   const virkir = postar.filter((e) => {
     const s = CL.erSjalfvirkt(e.sender_email); if (s) { sleppt.sjalfvirkt++; return false; }
     if (EIGIN_LEN.test(String(e.sender_email || ''))) { sleppt.innanhuss++; return false; }
@@ -86,6 +90,9 @@ async function skanna(budget = NY_I_KEYRSLU) {
     ? await lesa(`afgreidsla?select=lykill&lykill=in.(${lyklar.map(q).join(',')})`)
     : [];
   const erSpjald = new Set(til.map((x) => x.lykill));
+  // Merkt án draga (ekkert svar þarf / velja þarf reikninginn): aldrei aftur í AI-kall. Merkið verður til eftir að pósturinn
+  // barst, svo sami dagafjöldi dugar.
+  const merkt = new Set((await lesa(`afgreidsla?select=lykill&lykill=like.${q(MERKT)}*&created_at=gt.${q(new Date(Date.now() - DAGAR * 864e5).toISOString())}&limit=1000`)).map((x) => x.lykill));
 
   const candidates = [];
   const kunnCache = {};
@@ -94,6 +101,7 @@ async function skanna(budget = NY_I_KEYRSLU) {
     const ts = sentEftirThraedi[e.thread_id] || [];
     if (ts.some((x) => x > e.received_at)) { sleppt.svarad++; continue; }        // einhver svaraði þegar nýrra en þessum — ekkert spjald
     if (erSpjald.has('svar:' + e.message_id)) { sleppt.spjald++; continue; }
+    if (merkt.has(MERKT + e.message_id)) { sleppt.merkt++; continue; }
     const samtal = ts.some((x) => x <= e.received_at);
     const nf = String(e.sender_email || '').toLowerCase();
     if (!(nf in kunnCache)) kunnCache[nf] = await kunnugur(nf);
@@ -186,6 +194,22 @@ function afHverju(e, summary) {
   ].concat(summary ? [{ texti: 'Erindi: ' + summary, heimild: 'Claude' }] : []);
 }
 
+// Aðeins villuboðin sjálf: `details` frá PostgREST ber alla röðina (nafn og efni póstsins) og á ekki heima í keyrsluskránni.
+async function villuTexti(r) {
+  const t = await r.text();
+  try { const j = JSON.parse(t); return String(j.message || j.code || '').slice(0, 160); } catch (_) { return t.slice(0, 120); }
+}
+
+// Merkir póst sem vélin býr ekki til drög við. Röðin er aðeins minni: stada 'ekki_thess_virdi' (aldrei 'tilbuid', svo hún
+// birtist hvergi sem verk og enginn takki er á henni). 24.12.2026: `takki` og `hvad_gerist` eru NOT NULL án sjálfgildis og
+// vantaði — hver vistun féll (23502) og sami póstur fór í nýtt AI-kall á 30 mín. fresti.
+async function merkja(e, { titill, astaeda, hvad_gerist, merki, summary }) {
+  const r = await P.sbPost('afgreidsla', { lykill: MERKT + e.message_id, tegund: 'tolvupostur', stada: 'ekki_thess_virdi',
+    titill: (titill + ': ' + (e.sender_name || e.sender_email || '') + ': ' + (e.subject || '')).slice(0, 200),
+    takki: '—', hvad_gerist, astaeda, af_hverju: afHverju(e, summary), gogn: { digest_id: e.id, merki }, created_by: CREATED_BY });
+  if (!r.ok && r.status !== 409) throw new Error('afgreidsla ' + r.status + ': ' + await villuTexti(r));   // 409 = þegar merkt
+}
+
 // Keyrsla: semur drög og býr til spjald fyrir hvern frambjóðanda. Hvert skref sér um sig — ein bilun stöðvar ekki hin.
 async function vinna({ budget = NY_I_KEYRSLU } = {}) {
   const s = await skanna(budget);
@@ -195,21 +219,17 @@ async function vinna({ budget = NY_I_KEYRSLU } = {}) {
       const drog = await semjaDrog(e);
       // 02.12.2026 (Agnar: „henda burtu einhverjum bölvuðum svörum við ekki andskotans neinu sem þarf að svara").
       // Módelið sagði að pósturinn þyrfti ekkert svar → ekkert spjald. Röð með stöðu 'ekki_thess_virdi' geymir lykilinn
-      // svo sami póstur kosti ekki nýtt AI-kall í næstu keyrslu (skanna sleppir lyklum sem eru til).
+      // svo sami póstur kosti ekki nýtt AI-kall í næstu keyrslu (skanna sleppir merktum).
       if (!drog.svara_tharf) {
-        const r = await P.sbPost('afgreidsla', { lykill: 'svar:' + e.message_id, tegund: 'tolvupostur', stada: 'ekki_thess_virdi',
-          titill: ('Ekkert svar þarf: ' + (e.sender_name || e.sender_email || '') + ': ' + (e.subject || '')).slice(0, 200),
-          astaeda: 'Þarf ekkert svar (postur-reply SVARA: nei). ' + String(drog.summary || '').slice(0, 200),
-          af_hverju: afHverju(e, drog.summary), gogn: { digest_id: e.id }, created_by: CREATED_BY });
-        if (!r.ok && r.status !== 409) throw new Error('afgreidsla ' + r.status + ': ' + (await r.text()).slice(0, 120));
+        await merkja(e, { titill: 'Ekkert svar þarf', merki: 'ekkert_svar', summary: drog.summary,
+          hvad_gerist: 'Ekkert. Pósturinn þarf ekki svar og engin drög voru samin.',
+          astaeda: 'Þarf ekkert svar (postur-reply SVARA: nei). ' + String(drog.summary || '').slice(0, 200) });
         s.sleppt.ekkert_svar = (s.sleppt.ekkert_svar || 0) + 1;
         continue;
       }
       if (drog.hafnad) {   // lykillinn geymdur svo sami póstur kosti ekki nýtt AI-kall; pósturinn bíður áfram í Tölvupóstum
-        const r = await P.sbPost('afgreidsla', { lykill: 'svar:' + e.message_id, tegund: 'tolvupostur', stada: 'ekki_thess_virdi',
-          titill: ('Veldu reikninginn: ' + (e.sender_name || e.sender_email || '') + ': ' + (e.subject || '')).slice(0, 200),
-          astaeda: drog.summary, af_hverju: afHverju(e, drog.summary), gogn: { digest_id: e.id }, created_by: CREATED_BY });
-        if (!r.ok && r.status !== 409) throw new Error('afgreidsla ' + r.status + ': ' + (await r.text()).slice(0, 120));
+        await merkja(e, { titill: 'Veldu reikninginn', merki: 'velja_reikning', summary: drog.summary,
+          hvad_gerist: 'Ekkert. Engin drög voru vistuð; reikningurinn er valinn í póstinum sjálfum.', astaeda: drog.summary });
         s.sleppt.afneitun = (s.sleppt.afneitun || 0) + 1;
         continue;
       }
@@ -225,10 +245,30 @@ async function vinna({ budget = NY_I_KEYRSLU } = {}) {
   return { opin_fyrir: s.opin, budget: s.budget, skodad: s.candidates.length, bjo_til, sleppt: s.sleppt, villur };
 }
 
+// Keyrsla + færsla í automation_runs (24.12.2026): villurnar fóru áður aðeins í svarið sem enginn les (cron bíður ekki),
+// svo störf sem féllu í hverri keyrslu sáust hvergi. Ein villa eða fleiri = 'error', þá sér Kerfisheilsa og ráðgjafinn hana.
+async function skra(status, started_at, detail) {
+  try {
+    const r = await P.sbPost('automation_runs', { job_name: 'postur-jafnodum', status, source: 'netlify', started_at,
+      finished_at: new Date().toISOString(), detail: String(detail).replace(/"details"[\s\S]*$/, '…').slice(0, 500) });   // aldrei röðin sjálf í skrána (nafn og efni)
+    if (!r.ok) console.error('postur-jafnodum: automation_runs ' + r.status);
+  } catch (_) { /* skráin má aldrei fella keyrsluna */ }
+}
+async function keyra(opt) {
+  const byrjad = new Date().toISOString();
+  let r;
+  try { r = await vinna(opt); }
+  catch (e) { await skra('error', byrjad, 'Keyrslan féll: ' + String((e && e.message) || e).slice(0, 300)); throw e; }
+  const n = r.villur.length;
+  await skra(n ? 'error' : 'ok', byrjad, [r.skodad + ' skoðaðir', r.bjo_til.length + ' drög', (r.sleppt.ekkert_svar || 0) + ' þurfa ekkert svar',
+    (r.sleppt.afneitun || 0) + ' bíða vals á reikningi', n + (n === 1 ? ' villa' : ' villur')].join(' · ') + (n ? ' — sú fyrsta: ' + r.villur[0].villa : ''));
+  return r;
+}
+
 // Bakgrunnsfall: ræst af cron (postur-jafnodum-cron) eða handvirkt (postur-jafnodum?keyra=1). Skilar 202 strax; 15 mín. þak.
 exports.handler = async () => {
   try {
-    const r = await vinna({ budget: NY_I_KEYRSLU });
+    const r = await keyra({ budget: NY_I_KEYRSLU });
     return { statusCode: 200, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ ok: true }, r)) };
   } catch (e) {
     return { statusCode: 500, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ok: false, error: String((e && e.message) || e).slice(0, 300) }) };
@@ -237,6 +277,8 @@ exports.handler = async () => {
 
 module.exports.skanna = skanna;
 module.exports.vinna = vinna;
+module.exports.keyra = keyra;
+module.exports.MERKT = MERKT;
 module.exports._semjaDrog = semjaDrog;
 module.exports.THAK_OPIN = THAK_OPIN;
 module.exports.NY_I_KEYRSLU = NY_I_KEYRSLU;

@@ -32,7 +32,9 @@ function umhverfi(opts = {}) {
     },
   };
   const head = { appendChild() {} };
-  const document = { getElementById: () => ({}), createElement: () => ({}), head };
+  // <html>: data-dlg-zoom + data-viewmode segja hvort borðið er í síma (rofinn fær þá t5-simi)
+  const rot = opts.rot || {};
+  const document = { getElementById: () => ({}), createElement: () => ({}), head, documentElement: { hasAttribute: (k) => k in rot, getAttribute: (k) => (k in rot ? rot[k] : null) } };
   const ctx = { AppSettings, document, console };
   ctx.window = ctx;
   vm.createContext(ctx);
@@ -107,6 +109,11 @@ test('Rofinn hefur þrjá takka og V4 er þrýstur þegar V4 er valið', async (
   const takkar = [...html.matchAll(/data-v="([a-z0-9]+)" aria-pressed="(true|false)"/g)].map((m) => m[1] + ':' + m[2]);
   assert.deepEqual(takkar, ['boss:false', 'bh2:false', 'v4:true']);
   assert.match(html, /data-t5="thema"/, '368 hlustar á data-t5="thema"');
+  assert.doesNotMatch(html, /t5-simi/, 'tölva: ekkert símamerki');
+  // Í síma: sömu þrír takkar, merktir t5-simi. Farsímasýn án borðaðdráttar er ekki sími.
+  const simi = umhverfi({ rot: { 'data-dlg-zoom': '', 'data-viewmode': 'mobile' } }).T.rofi('Agnar');
+  assert.match(simi, /class="seg sm t5-thema t5-simi"/); assert.equal((simi.match(/data-t5="thema"/g) || []).length, 3);
+  assert.doesNotMatch(umhverfi({ rot: { 'data-viewmode': 'mobile' } }).T.rofi('Agnar'), /t5-simi/);
 });
 
 test('Biðval: V4 sýnist strax áður en þjónninn svarar, og hverfur ef vistun mistekst', async () => {

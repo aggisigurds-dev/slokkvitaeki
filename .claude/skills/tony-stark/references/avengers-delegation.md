@@ -13,14 +13,17 @@
 
 ## Expendables — tilboðsteymið (Arnold)
 
-Tony sendir á Arnold þegar tilboð er beðið um; Arnold sendir á sinn liðsmann:
+Tony velur Arnold þegar tilboð er beðið um; Arnold nefnir sinn liðsmann. Aðallotan ræsir báða.
+(leiðrétt 24.12.2026: hér stóð „Tony sendir á Arnold … Arnold sendir á sinn liðsmann“)
 
 | Agent | Leikari | Sérsvið |
 |---|---|---|
-| `dolph-lundgren` | Dolph Lundgren 🔫 | Brunaviðvörunarkerfi (EN 54, 372 kúnnar) |
-| `terry-crews` | Terry Crews 💪 | Vatnsúðakerfi / sprinkler (EN 12845, 246 kúnnar) |
-| `wesley-snipes` | Wesley Snipes 🗡️ | Slökkvikerfi eldhús (EN 16282, 79 kúnnar) |
+| `dolph-lundgren` | Dolph Lundgren 🔫 | Brunaviðvörunarkerfi (EN 54; 401 staður skráður, 39 í þjónustu) |
+| `terry-crews` | Terry Crews 💪 | Vatnsúðakerfi / sprinkler (EN 12845; 263 staðir skráðir, 3 í þjónustu) |
+| `wesley-snipes` | Wesley Snipes 🗡️ | Slökkvikerfi eldhús (EN 16282; 83 staðir skráðir, 1 í þjónustu) |
 | `randy-couture` | Randy Couture 🤼 | Teikning → tilboð, fjölkerfatilboð |
+
+Tölurnar eru mældar 24.12.2026 (leiðrétt 24.12.2026: hér stóð „372“, „246“ og „79 kúnnar“; það voru skráðir staðir, flestir óstaðfestir).
 
 ## Keðjur sem Tony þekkir
 

@@ -1,5 +1,6 @@
 <!doctype html><html lang=is><head>
 <script src="/js/villuvakt.js?v=20261216a"></script>
+<script src="/js/is-snid.js?v=20261224u"></script>
 <style>html.hub-gate-pending body{visibility:hidden}</style>
 <script>
 (function(){try{
@@ -63,7 +64,7 @@ td.h{color:#64748b;font-size:10px}td.v{text-align:right;font-weight:700;white-sp
   <span class=chip data-f=noem onclick=setf(this)>Vantar netfang</span>
   <span class=chip data-f=ready onclick=setf(this)>Tilbúið að rukka</span>
   <span class=chip data-f=uttekt onclick=setf(this)>Úttekt eftir</span>
-  <span class=chip data-f=rukk onclick=setf(this)>Rukkað 2026</span>
+  <span class=chip data-f=rukk id=f-rukk onclick=setf(this)>Rukkað í ár</span>
   <span class=chip data-f=off onclick=setf(this)>Ekki í þjónustu</span>
  </div>
  <div class=stat id=stat></div>
@@ -80,6 +81,7 @@ async function tengjaSb(){
  SB=window.supabase.createClient("https://osfdzskyvisifcwyjkuk.supabase.co","sb_publishable_YVpznM5EK01qOdevQwOcIg_rMjTkT7f",opts);
 }
 var MAN={1:"jan",2:"feb",3:"mar",4:"apr",5:"maí",6:"jún",7:"júl",8:"ágú",9:"sep",10:"okt",11:"nóv",12:"des"};
+document.getElementById('f-rukk').textContent='Rukkað '+Ar.nu();   // skrefin eru lesin úr steps_<ár>
 var DATA=[],filt="svc",sortCol=1,sortDir=1;
 function kr(v){return v?(""+v).replace(/\B(?=(\d{3})+(?!\d))/g,".")+" kr":"-";}
 async function load(){
@@ -91,10 +93,10 @@ async function load(){
    all=all.concat(r.data); if(r.data.length<pg)break; from+=pg;
  }
  var ac={};
- try{var s=await SB.from("app_settings").select("settings").limit(1).single();
-   if(s.data&&s.data.settings&&s.data.settings.arsskodun_customers)ac=s.data.settings.arsskodun_customers;}catch(e){}
+ try{var s=await SB.from("app_settings").select("ac:settings->arsskodun_customers").eq("id",1).single();   // aðeins lykillinn sem listinn les, ekki öll 3 MB skráin
+   if(s.data&&s.data.ac)ac=s.data.ac;}catch(e){}
  DATA=all.map(function(f){
-   var a=ac[f.id]||{},st=(a.steps_2026||{});
+   var a=ac[f.id]||{},st=(a['steps_'+Ar.nu()]||{});
    var t=!!f.er_i_thjonustu;
    var code=t?(st.reikningur?2:st.skyrsla?1:0):-1;
    return [f.id,f.nafn||"",f.kennitala||"",f.netfang||"",f.heimilisfang||"",t?1:0,code,+(a.estimated_yearly||0),a.inspect_month||"",st.uttekt?1:0];

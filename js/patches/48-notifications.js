@@ -84,7 +84,7 @@
     const eldraEn30 = new Date(Date.now()-30*86400000).toISOString();
     // 14.09.2026: tæki á gjalddaga næstu 30 daga voru 2.118 — ópöguð sókn sá aðeins 1.000.
     const queries = [
-      safe(DB.fetchAll((from, to) => SB.from('solur').select('id,num,customer_nafn,samtals,created_at,paid_at,greitt_med').neq('status','drog').neq('status','void').in('greitt_med',['reikningur','greitt_sidar']).is('paid_at',null).lte('created_at', eldraEn30).order('id').range(from, to)).then(data => ({ data, error: null }))),
+      safe(DB.fetchAll((from, to) => SB.from('solur').select('id,num,customer_nafn,samtals,created_at,paid_at,greitt_med').neq('status','drog').neq('status','void').in('greitt_med',['reikningur','greitt_sidar']).is('paid_at',null).lte('created_at', eldraEn30).order('id').range(from, to)).then(r => DB.anKreditfaerdra(r)).then(data => ({ data, error: null }))),
       // 21.09.2026 (afköst): bjallan sýnir FIMM efstu og heildartölu — en sótti allar 2.118 raðirnar (3 síður) við HVERJA
       // síðuhleðslu. Nú: sömu sía og röðun, 5 raðir + count:'exact' í EINU kalli. Talan er sú sama (nákvæm talning þjónsins).
       // 01.10.2026: opinn prófíll endurtekur ekki tækjalista. Bjallan bíður.

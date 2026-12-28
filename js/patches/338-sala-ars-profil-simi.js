@@ -170,7 +170,11 @@
         + both('#companies-main .ut-grp-h' + P)
         + '{min-height:0!important;height:auto!important;padding-top:4px!important;'
         + 'padding-bottom:4px!important;font-size:12px!important}',
-      both('#companies-main .ut-bulk' + P) + strip,
+      // 24.12.2026: aðeins takkarnir (.ut-bulk-takkar, 224) skruna til hliðar. Dagsetningarnar (.ut-bulk-dags) lágu í sömu ræmu, utan skjás á
+      // 390 px; þær standa nú í eigin línu undir henni. Stærðir og uppröðun þeirra eru í 402.
+      both('#companies-main .ut-bulk' + P)
+        + '{display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;align-items:stretch!important;height:auto!important;max-height:none!important}',
+      both('#companies-main .ut-bulk-takkar' + P) + strip,
       both('#companies-main #_ctc-section' + P)
         + '{overflow-x:auto!important;-webkit-overflow-scrolling:touch}',
 

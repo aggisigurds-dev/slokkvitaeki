@@ -72,7 +72,7 @@ async function maela(cfg) {
        meðal. Patch 129 ber athugasemd um sömu villu: „server-side
        .eq('status','active'), which silently dropped any unit." */
     allar(cfg, `uttaeki?select=id,fyrirtaeki_id&status=not.in.(${Rok.UR_NOTKUN})&order=id`),
-    allar(cfg, 'arsskodun_report_facts?select=fyrirtaeki_id,report_year,total_devices,parse_ok&order=fyrirtaeki_id'),
+    allar(cfg, 'arsskodun_report_facts?select=fyrirtaeki_id,report_year,total_devices,parse_ok,reyk:equipment->reykskynjarar&order=fyrirtaeki_id'),
     allar(cfg, 'solur?select=id,customer_id,created_at,linur,samtals,is_credit,credit_of,status,vidskiptategund,krafa_note&order=created_at.desc'),
   ]);
 
@@ -80,7 +80,7 @@ async function maela(cfg) {
   ut.forEach(u => { if (u.fyrirtaeki_id == null) return; const k = String(u.fyrirtaeki_id); profill.set(k, (profill.get(k) || 0) + 1); });
 
   const skyrsla = new Map();
-  facts.forEach(f => { if (f.total_devices != null) skyrsla.set(String(f.fyrirtaeki_id), { n: +f.total_devices, ar: f.report_year }); });
+  facts.forEach(f => { if (f.total_devices != null) skyrsla.set(String(f.fyrirtaeki_id), { n: +f.total_devices, ar: f.report_year, reyk: +f.reyk || 0 }); });
 
   const reikn = new Map();
   for (const [k, listi] of Rok.solurPerStad(sol)) {
@@ -93,7 +93,7 @@ async function maela(cfg) {
 
 export default async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors() });
-  const _hlid = await Hlid.vefHlid(req); if (_hlid) return _hlid;
+  const _hlid = await Hlid.vefHlid(req, { innri: true }); if (_hlid) return _hlid;   // innri: trio-cron kallar án köku (24.12.2026)
 
   let cfg;
   try { cfg = config(); } catch (e) { return json(500, { villa: String(e.message) }); }
@@ -130,7 +130,7 @@ export default async (req) => {
       const p = profill.get(k) ?? null;
       const s = skyrsla.has(k) ? skyrsla.get(k).n : null;
       const r = reikn.has(k) ? reikn.get(k).n : null;
-      if (p > 0 && s > 0 && r > 0) { allar3++; if (p === s && s === r) stemmirAllar++; }
+      if (p > 0 && s > 0 && r > 0) { allar3++; if (p === s && Rok.reikningurStemmir(s, r, skyrsla.get(k).reyk)) stemmirAllar++; }
       if (p > 0 && s > 0) {
         ps++;
         if (p === s) psStemmir++;

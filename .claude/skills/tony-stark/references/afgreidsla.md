@@ -19,6 +19,7 @@ gerist strax — engin millistig.
 | `krafa` | Sala í Payday |
 | `simtal` | Handrit + númer |
 | `verk` | Fer á Verkefnalistann |
+| `sameina` | Biðja vélina um að sameina og birta grein úr Verkefnavaktinni; prófin keyra aftur á undan (bætt við 24.12.2026, vantaði í töfluna) |
 
 ## Reitir í hverju verki
 

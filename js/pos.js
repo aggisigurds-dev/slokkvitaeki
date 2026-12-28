@@ -203,7 +203,7 @@
   function lineVskPct(l){ return (l && l.vsk_pct!=null) ? (+l.vsk_pct||0) : 24; }
   // ex-VAT einingarverð EFTIR línu-afslátt (rúnnað — sama tala og fer í `linur`
   // svo prentaði reikningurinn endurgeri þessar tölur nákvæmlega).
-  function lineUnitEx(l){ var d=lineDiscPct(l), b=+(l&&l.unit_price_ex_vat)||0; return d>0 ? Math.round(b*(1-d/100)) : b; }
+  function lineUnitEx(l){ var d=lineDiscPct(l), b=+(l&&l.unit_price_ex_vat)||0; return d>0 ? Math.round(b*(1-d/100)*100)/100 : b; }
   // Fullt (grunn, fyrir-afslátt) einingarverð m. VSK — talan sem flísarnar sýna.
   function lineUnitInc(l){ return (+(l&&l.unit_price_ex_vat)||0) * (1 + lineVskPct(l)/100); }
   // Línu-samtala m. VSK EFTIR línu-afslátt (talan hægra megin á hverri körfu-
@@ -216,7 +216,7 @@
     return state.lines.map(function(l){
       var d = lineDiscPct(l);
       var nl = { type:l.type, desc:l.desc||'', qty:+l.qty||0, unit_price_ex_vat:(+l.unit_price_ex_vat||0), vsk_pct:lineVskPct(l), ref:l.ref||'', product_id:l.product_id };
-      if (d>0) { nl.unit_price_ex_vat = lineUnitEx(l); nl.desc = String(l.desc||'') + ' · −' + fmtPct(d) + '% afsl.'; }
+      if (d>0) { nl.unit_price_before_discount_ex_vat = nl.unit_price_ex_vat; nl.unit_price_ex_vat = lineUnitEx(l); nl.desc = String(l.desc||'') + ' · −' + fmtPct(d) + '% afsl.'; }
       return nl;
     });
   }
@@ -821,12 +821,12 @@
             // input rule (however it's selectored) can ever override again.
             '<input class="pos-price-edit" data-idx="'+idx+'" type="text" inputmode="decimal" value="'+unitInc+'" ' +
               'title="Einingarverð m. VSK — smelltu til að breyta" ' +
-              'style="all:revert;box-sizing:border-box!important;appearance:none!important;-webkit-appearance:none!important;width:54px!important;min-width:54px!important;max-width:54px!important;height:16px!important;min-height:0!important;padding:0 2px!important;margin:0!important;border:none!important;border-bottom:1px dotted #cbd5e1!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;outline:none!important;font-family:\'Space Mono\',monospace!important;font-size:11px!important;font-weight:400!important;line-height:14px!important;color:#64748b!important;text-align:right!important;vertical-align:baseline!important;font-variant-numeric:tabular-nums!important">' +
+              'style="all:revert;box-sizing:border-box!important;appearance:none!important;-webkit-appearance:none!important;width:var(--sn-vw,54px)!important;min-width:var(--sn-vw,54px)!important;max-width:var(--sn-vw,54px)!important;height:var(--sn-vh,16px)!important;min-height:0!important;padding:0 2px!important;margin:0!important;border:none!important;border-bottom:1px dotted #cbd5e1!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;outline:none!important;font-family:\'Space Mono\',monospace!important;font-size:var(--sn-vf,11px)!important;font-weight:400!important;line-height:var(--sn-vl,14px)!important;color:#64748b!important;text-align:right!important;vertical-align:baseline!important;font-variant-numeric:tabular-nums!important">' +
             '<span>kr/stk</span>' +
             '<span style="opacity:.4;padding:0 1px">·</span>' +
             '<input class="pos-disc-edit" data-idx="'+idx+'" type="text" inputmode="decimal" value="'+(dPct>0?fmtPct(dPct):'')+'" placeholder="0" ' +
               'title="Afsláttur % á þessa línu" ' +
-              'style="all:revert;box-sizing:border-box!important;appearance:none!important;-webkit-appearance:none!important;width:32px!important;min-width:32px!important;max-width:32px!important;height:18px!important;min-height:0!important;padding:1px 3px!important;margin:0!important;border:1px solid '+(dPct>0?'#f59e0b':'#e2e8f0')+'!important;border-radius:5px!important;background:'+(dPct>0?'#fff7ed':'transparent')+'!important;box-shadow:none!important;outline:none!important;font-family:\'Space Mono\',monospace!important;font-size:11px!important;font-weight:'+(dPct>0?'700':'400')+'!important;line-height:16px!important;color:'+(dPct>0?'#dc2626':'#64748b')+'!important;text-align:center!important;vertical-align:baseline!important;font-variant-numeric:tabular-nums!important">' +
+              'style="all:revert;box-sizing:border-box!important;appearance:none!important;-webkit-appearance:none!important;width:var(--sn-aw,32px)!important;min-width:var(--sn-aw,32px)!important;max-width:var(--sn-aw,32px)!important;height:var(--sn-vh,18px)!important;min-height:0!important;padding:1px 3px!important;margin:0!important;border:1px solid '+(dPct>0?'#f59e0b':'#e2e8f0')+'!important;border-radius:5px!important;background:'+(dPct>0?'#fff7ed':'transparent')+'!important;box-shadow:none!important;outline:none!important;font-family:\'Space Mono\',monospace!important;font-size:var(--sn-vf,11px)!important;font-weight:'+(dPct>0?'700':'400')+'!important;line-height:var(--sn-vl,16px)!important;color:'+(dPct>0?'#dc2626':'#64748b')+'!important;text-align:center!important;vertical-align:baseline!important;font-variant-numeric:tabular-nums!important">' +
             '<span'+(dPct>0?' style="color:#dc2626"':'')+'>%</span>' +
           '</div>' +
         '</div>' +
@@ -842,7 +842,7 @@
           // it exists on every render, with no swap and no race, on every machine.
           '<input class="pos-qty-edit" data-idx="'+idx+'" type="text" inputmode="numeric" pattern="[0-9]*" value="'+l.qty+'" ' +
             'title="Fjöldi — smelltu til að slá inn beint" ' +
-            'style="all:revert;box-sizing:border-box!important;appearance:none!important;-webkit-appearance:none!important;width:36px!important;min-width:36px!important;max-width:36px!important;height:24px!important;min-height:0!important;max-height:24px!important;padding:0!important;margin:0!important;border:none!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;outline:none!important;font-family:\'Space Mono\',monospace!important;font-size:13px!important;font-weight:800!important;line-height:24px!important;color:#0f172a!important;text-align:center!important;vertical-align:baseline!important;font-variant-numeric:tabular-nums!important">' +
+            'style="all:revert;box-sizing:border-box!important;appearance:none!important;-webkit-appearance:none!important;width:var(--sn-mw,36px)!important;min-width:var(--sn-mw,36px)!important;max-width:var(--sn-mw,36px)!important;height:var(--sn-mh,24px)!important;min-height:0!important;max-height:var(--sn-mh,24px)!important;padding:0!important;margin:0!important;border:none!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;outline:none!important;font-family:\'Space Mono\',monospace!important;font-size:var(--sn-mf,13px)!important;font-weight:800!important;line-height:var(--sn-mh,24px)!important;color:#0f172a!important;text-align:center!important;vertical-align:baseline!important;font-variant-numeric:tabular-nums!important">' +
           '<button class="pos-qty-up" data-idx="'+idx+'" style="background:#fff;border:none;width:24px;height:24px;cursor:pointer;font-weight:800;color:#475569;font-size:14px;line-height:1">+</button>' +
         '</div>' +
         '<div class="pos-line-tot" data-idx="'+idx+'" style="flex-shrink:0;font-weight:800;color:#0f172a;font-size:13px;font-variant-numeric:tabular-nums;font-family:\'Space Mono\',monospace;white-space:nowrap;text-align:right">'+fmtKr(lineInc)+'</div>' +
@@ -1401,7 +1401,7 @@
       // keeps their kt — and if the row was picked by name and the kt wasn't
       // carried, resolve it from the system (the Gjörvaverk bug). A sale with
       // only name/phone is a walk-in → the synthetic 999999-9999.
-      var custKt;
+      var custKt, _ktOlesin=false;
       var _ktd=(state.customer.kt||'').replace(/[^0-9]/g,'');
       // 2026-08-20 (Agnar — starfsfólk slær kt í NAFN-reitinn í stað kt-reitsins, svo
       // hún tapaðist og 999999-9999 stóð eftir): dragðu 10-stafa kt úr nafninu sem
@@ -1415,17 +1415,22 @@
         custKt='';
         try{
           var _nm=(state.customer.nafn||'').trim().toLowerCase();
-          var _rs=await Promise.all([
+          var _saekjaKt=function(){return Promise.all([
             DB.sb.from('fyrirtaeki').select('nafn,kennitala').eq('id',state.customer.co_id).maybeSingle(),
             DB.sb.from('vidskiptavinir').select('nafn,kennitala').eq('id',state.customer.co_id).maybeSingle()
-          ]);
+          ]);};
+          // 24.12.2026: supabase-js kastar ekki. Bregðist lesturinn er reynt einu sinni aftur; annars vistast salan samt og það er sagt.
+          var _brast=function(r){return !!(r[0]&&r[0].error)||(!(r[0]&&r[0].data)&&!!(r[1]&&r[1].error));};
+          var _rs=await _saekjaKt();
+          if(_brast(_rs))_rs=await _saekjaKt();
+          _ktOlesin=_brast(_rs);
           var _f=_rs[0]&&_rs[0].data, _v=_rs[1]&&_rs[1].data, _pick=null;
           if(_f && (!_nm||String(_f.nafn||'').trim().toLowerCase()===_nm))_pick=_f;
           else if(_v && (!_nm||String(_v.nafn||'').trim().toLowerCase()===_nm))_pick=_v;
-          if(!_pick)_pick=_f||_v;
+          if(!_pick&&!_ktOlesin)_pick=_f||_v;   // ólesið fyrirtaeki: vidskiptavinir á sama id getur verið ANNAR kúnni
           var _k=_pick&&String(_pick.kennitala||'').replace(/[^0-9]/g,'');
           if(_k&&_k.length===10&&_k!=='9999999999')custKt=_pick.kennitala;
-        }catch(_){}
+        }catch(_){_ktOlesin=true;}
         if(!custKt)custKt=_nmKtD||'999999-9999';
       } else {
         custKt=_nmKtD||'999999-9999';
@@ -1501,6 +1506,12 @@
         }catch(_){ }
       }
       var num = sr.data && sr.data.num ? sr.data.num : preNum;
+      if(_ktOlesin&&custKt==='999999-9999'){
+        try{
+          if(window.Toast&&Toast.show)Toast.show('⚠ '+(num||'Salan')+' vistaðist ÁN kennitölu: ekki náðist að lesa kúnnann. Opnaðu söluna og settu kennitöluna á.');
+          if(window.logProblem)logProblem('sala_kt_olesin','sala '+(sr.data&&sr.data.id)+' — kt kúnnans náðist ekki við vistun');
+        }catch(_){ }
+      }
       window._pendingReikningurNum = '';
       window._pendingPaymentMethod = '';
       // Auto-tengja reikning við fyrirtækjaprófílinn (reikningsdálk árstöflunnar,
@@ -1699,6 +1710,15 @@
         _bgInc = Math.round(_bgQty * _bgEx * (1 + _bgVat/100));
       }
       var _bgConsumed = false; // ensure we only bundle once even with multiple CO₂ lines
+      // 28.12.2026: tvö byrjunargjöld á tvo kúta lentu bæði á FYRRA verkinu (R-001685-V1 bar 2.480 kr, V2 ekkert).
+      // Gjöldunum er nú deilt á CO₂-verkin, eitt á hvert meðan þau endast. Reikningurinn er óbreyttur: þetta er aðeins
+      // það sem Verkstæði og Afgreiðsla sjá á hverju verki.
+      var _bgStk = _bgLine ? Math.max(1, Math.round(+_bgLine.qty || 1)) : 0;
+      var _bgEining = _bgStk ? Math.round(_bgInc / _bgStk) : 0;
+      var _bgEftir = _bgStk, _bgKrEftir = _bgInc;
+      var _co2Rx = /(co[2₂]|kols[ýy]ra).*100\s*gr|100\s*gr.*(co[2₂]|kols[ýy]ra)/i;
+      var _co2Verk = 0, _co2Nr = 0;
+      var _nyVerkIds = [];   // verk þessarar sölu, til að jafna símann á þeim í lokin
       if (!skipVerk) {
         // Pickup-offset comes from Stillingar → Almennt → "Default sókn (dagar)".
         // Default VSK% (when product/service didn't specify) also from settings.
@@ -1757,9 +1777,15 @@
           // Match Unicode ₂ (U+2082) as well as ASCII 2, plus 'kolsýra'.
           var _isCo2_100gr = (+sl.product_id === 83)
             || /(co[2₂]|kols[ýy]ra).*100\s*gr|100\s*gr.*(co[2₂]|kols[ýy]ra)/i.test(sl.desc);
-          if (_isCo2_100gr && _bgInc > 0 && !_bgConsumed) {
-            _verd += _bgInc;
-            notesParts.push('🚚 Byrjunargjald: ' + _bgInc.toLocaleString('is-IS') + ' kr (innifalið)');
+          if (_isCo2_100gr && _bgEftir > 0) {
+            if (!_co2Verk) for (var _c = 0; _c < svc.length; _c++) { if ((+svc[_c].product_id === 83) || _co2Rx.test(svc[_c].desc || '')) _co2Verk++; }
+            _co2Nr++;
+            // Síðasta CO₂-verkið tekur afganginn (fleiri gjöld en kútar); annars eitt gjald á verk.
+            var _bgHer = (_co2Nr >= _co2Verk) ? _bgEftir : 1;
+            var _bgKr = (_bgHer >= _bgEftir) ? _bgKrEftir : _bgEining * _bgHer;
+            _bgEftir -= _bgHer; _bgKrEftir -= _bgKr;
+            _verd += _bgKr;
+            if (_bgKr > 0) notesParts.push('🚚 Byrjunargjald: ' + _bgKr.toLocaleString('is-IS') + ' kr (innifalið)');
             _bgConsumed = true;
           }
           var insertResult = await DB.sb.from('verkbeidnir').insert({
@@ -1782,6 +1808,7 @@
           verkCount++;
           // Insert verklidur rows so workshop view has clickable units
           var jobId = insertResult && insertResult.data && insertResult.data.id;
+          if (jobId) _nyVerkIds.push({ id: jobId, simi: state.customer.simi || '' });
           if (jobId) {
             var qty = parseInt(sl.qty, 10) || 1;
             var registered = pendingUnitsByDesc[sl.desc] || [];
@@ -1819,6 +1846,17 @@
           }
         }
       }
+      // 28.12.2026: síminn á viðskiptavininum er sóttur ósamstillt (fyrirtækjaskráin) og lenti stundum EFTIR að fyrsta
+      // verkið var skrifað. Þá bar V1 engan síma en V2 bar hann, og Verkstæðið (sem hópar eftir nafni + síma) sýndi
+      // sömu sölu á tveimur miðum. Mælt: 4 af 36 tveggja verka sölum síðustu 60 daga. Símalaus verk fá hann hér.
+      try {
+        var _simiNu = String(state.customer.simi || '').trim();
+        var _anSima = (typeof _nyVerkIds !== 'undefined' ? _nyVerkIds : []).filter(function (v) { return !String(v.simi || '').trim(); }).map(function (v) { return v.id; });
+        if (_simiNu && _anSima.length) {
+          var _su = await DB.sb.from('verkbeidnir').update({ phone: _simiNu }).in('id', _anSima);
+          if (_su && _su.error) console.warn('[pos] sími á verk:', _su.error);
+        }
+      } catch (_e) { console.warn('[pos] sími á verk:', _e); }
       // 2026-05-11: Replaced the blocking native alert() with a non-blocking
       // success modal that shows a clear summary + an explicit "Prenta aftur"
       // button. The alert() was confusing because it interrupted the print
@@ -1923,7 +1961,11 @@
     }
     document.getElementById('_ps-view').onclick = function(){
       closeOv();
-      if (window.App && App.switchView) App.switchView('reikningar');
+      // 24.12.2026: síðan „reikningar" er ekki til, svo takkinn skildi skjáinn eftir auðan. Nú opnast reikningurinn sjálfur (235),
+      // í sama smelli svo sprettigluggavörnin stöðvi hann ekki.
+      var leid = window.SubRoutes && SubRoutes._routes && SubRoutes._routes.sale;
+      if (info.num && leid && typeof leid.open === 'function') { leid.open(info.num); return; }
+      if (window.App && App.switchView) App.switchView('bokhalds-yfirlit');
     };
     document.getElementById('_ps-reprint').onclick = function(){
       var btn = this;
