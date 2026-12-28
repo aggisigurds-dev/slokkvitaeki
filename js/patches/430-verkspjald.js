@@ -57,6 +57,8 @@
   const taekin = jobs => { const o = []; jobs.forEach(j => lifandi(j.units).forEach(u => o.push({ j, u }))); return o; };
   const nVerk = jobs => jobs.filter(j => lifandi(j.units).length).length;   // 05.11.2026: verk án lifandi tækis telst ekki með í „N verk"
   const heitiTaekis = u => [u.type, u.size].filter(Boolean).join(' ') || u.service || 'Tæki';
+  // 28.12.2026: magn grammalínu (× 22) sést í haus tækisins, ekki aðeins þegar það er opnað.
+  const magnAf = u => { const m = /[×x]\s*(\d+)\s*\(samtals\)/i.exec(String((u && u.service) || '')); return m ? ' × ' + m[1] : ''; };
   const kominn = u => u.status === 'done' || u.status === 'broken';
 
   // 1 = á verkstæði · 2 = afhending og greiðsla · 3 = afhent
@@ -562,7 +564,7 @@ input,textarea{font-family:inherit}
         (sk < 3 ? '<button type="button" class="val" role="checkbox" aria-checked="' + valid + '" data-a="velja" data-u="' + u.id + '" aria-label="Velja ' + esc(u.serial || 'tæki') + '" title="Velja tækið">' + I.hak + '</button>' : '') +
         '<button type="button" class="vk-h" data-a="opna" data-u="' + u.id + '" aria-expanded="' + opid + '">' +
           (mynd ? '<img class="tmynd" src="' + esc(mynd) + '" alt="">' : '') +
-          '<span style="min-width:0"><div class="nm">' + esc(heitiTaekis(u)) + '</div><div class="id">' + esc(u.serial || '') + (fleiri ? ' · ' + esc(String(j.num).replace(/^.*-(V\d+)$/i, '$1')) : '') + (thjAf(u) ? ' · ' + thjAf(u) : '') + '</div>' +
+          '<span style="min-width:0"><div class="nm">' + esc(heitiTaekis(u) + magnAf(u)) + '</div><div class="id">' + esc(u.serial || '') + (fleiri ? ' · ' + esc(String(j.num).replace(/^.*-(V\d+)$/i, '$1')) : '') + (thjAf(u) ? ' · ' + thjAf(u) : '') + '</div>' +
             // Saga tækisins (460) — „nýtt 2024 · skoðað 2025 · hlaðið 2026".
             (window.TaekiSaga ? TaekiSaga.linaHtml(u) : '') + '</span>' +
           '<span class="grow"></span>' + (parts.length && !opid ? '<span class="plata">' + parts.length + ' hl.</span>' : '') + '</button>' +
@@ -665,7 +667,7 @@ input,textarea{font-family:inherit}
     return '<div class="spjald vsp-skipta"><div class="shaus">Staða verksins</div><div class="sinni">' +
       '<div style="display:flex;align-items:baseline;gap:8px"><span class="stort">' + tilb + '</span><span>af ' + t.length + ' tækjum tilbúin</span></div>' +
       '<div class="sbar">' + t.map(x => '<span class="' + (x.u.status === 'done' ? 'ok' : x.u.status === 'broken' ? 'nyt' : '') + '"></span>').join('') + '</div>' +
-      '<div>' + t.map(({ u }) => '<div class="stada-l"><b>' + esc(heitiTaekis(u)) + '</b><span class="id">' + esc(u.serial || '') + '</span><span class="grow"></span>' +
+      '<div>' + t.map(({ u }) => '<div class="stada-l"><b>' + esc(heitiTaekis(u) + magnAf(u)) + '</b><span class="id">' + esc(u.serial || '') + '</span><span class="grow"></span>' +
         (u.status === 'done' ? '<span class="plata ok"><i></i>Tilbúið</span>' : u.status === 'broken' ? '<span class="plata rautt"><i></i>Ónýtt</span>' : '<span class="plata"><i></i>Móttekið</span>') + '</div>').join('') + '</div>' +
       (s ? linuTafla(s, true) : '') + vidbotLina(vb, s) +
       '<div class="samtals"><span class="l">Á reikningnum</span><span class="t">' + krTala(samtalaSolu(jobs, s) + vb) + '<small>kr</small></span></div>' +

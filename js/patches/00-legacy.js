@@ -831,8 +831,14 @@ function hookGreida(){
               lookup.then(function(name){
                 if(!name) return; // nothing to update
                 // Update verkbeiðnir rows whose num starts with this sale's num
+                // 28.12.2026: skrifaði áður `phone: snap.customer.simi || null` — tómur sími í myndinni NÚLLAÐI símann á
+                // þeim verkum sem voru þegar komin (V1, V2) en ekki á því sem pos.js skrifaði á eftir (V3). Verkstæðið
+                // hópar eftir nafni + síma, svo sama sala birtist á tveimur miðum (mælt R-001685 og R-001686; 4 af 36
+                // tveggja verka sölum á 60 dögum). Síminn er nú aðeins skrifaður þegar hann ER til.
+                var _vbUpd = {customer: name};
+                if (String(snap.customer.simi || '').trim()) _vbUpd.phone = snap.customer.simi;
                 window.DB.sb.from('verkbeidnir')
-                  .update({customer: name, phone: snap.customer.simi || null})
+                  .update(_vbUpd)
                   .like('num', saleNum+'-V%')
                   .then(function(r){
                     if(r && !r.error){

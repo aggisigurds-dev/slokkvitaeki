@@ -1338,7 +1338,7 @@ QR-miðaglugginn (`_qrlc_modal`) opnast eftir sölu og hylur ÁFRAM.
   `an_stofnunar` kemst inn á eftir insertinu fyrir allar stöður.
 - **Greiðsluglugginn (07)** segir „Án stofnunar — enginn viðskiptavinur verður stofnaður" undir kennitölunni þegar merkið er virkt.
 - **Drög-leit:** „óskráður" finnur Greitt síðar án viðskiptavinar (áður aðeins „enginn kúnni").
-- **Óprófað:** raunveruleg sala án stofnunar á lifandi (engin slík sala til 10.11 kl. 21); Claude býr ekki til prófunarsölu með R-númeri.
+- **Óprófað:** raunveruleg sala án stofnunar á lifandi (engin slík sala til 10.11 kl. 21); Claude býr ekki til prófunarsölu með R-númeri. *(Uppfært 28.12.2026: nema Agnar biðji um það, sjá kaflann „Prófunarsala enda á milli“ neðst.)*
 - Próf án skrifa: `tools/prof-uppgerd-skrif.js` (`Uppgerd.sala()`), sjá skill `add-feature`.
 
 ## Sprinkler-þjónustusamningur (503) — 11.11.2026
@@ -1440,3 +1440,23 @@ Flipinn opnast á einu spjaldi per svið (slökkvitæki · brunakerfi · önnur 
 - **28.12.2026** — Aðeins þjónustuliðir (hleðsla, yfirferð, CO2-áfylling) stofna verk í Verkstæði, ekki vörusala.
 - **28.12.2026** — Kortagjöld eru bókhaldsliður og snerta aldrei afsláttarprósentur.
 - **28.12.2026** — Í þjónustusamningi er 2. gr. (skoðun og verð) óhökuð sjálfgefið: oft er hvorki hægt að ákveða skoðunarmánuð né árlegt verð.
+
+## Prófunarsala enda á milli (28.12.2026)
+
+Agnar bað 28.12.2026 um að gengið væri í gegnum allt CO₂-ferlið með prófunarviðskiptavini („gerdu test vidskiptavin … hvert einasta skref þangad til sott ur afgreidslu“). Aðferðin sem var notuð og stenst:
+
+- **Þjónn:** `PORT=<port> BLOKKA="payday|sms|email|postur|senda|vip|dk|krafa" node tools/local-foll-serve.mjs` í eigin vinnutré. Síðan les lifandi gögn, en öll skrif-köll á þessi föll fá 503 og standa í úttakinu sem `[BLOKKAD]`.
+- **Viðskiptavinur:** „Test fyrirtæki“ (`fyrirtaeki.id` 1404). Greiðsla: „Greitt síðar“ í Sölu, Reiðufé í Sókn. **Aldrei „Setja í reikning“**, hvorki í Sölu né Sókn: það sendir kröfu í Payday strax.
+- **Frágangur:** `solur.status='void', hidden=true` með `krafa_note` sem segir að þetta hafi verið prófun; verkin `collected`. Verk má ekki standa `ready` með síma yfir kl. 10:00 (SMS-keyrslan).
+- R-númerin sem prófunin tekur (R-001685 til R-001687) eru ógild og falin, ekki eydd.
+
+**Það sem prófunin fann og var lagað sama dag:**
+
+1. Afsláttur er geymdur í krónum (`solur.afslattur`), svo prósentan rekur þegar línum er breytt í söluritlinum (142). Ritillinn sýnir nú „= NN %“ og býður „Halda NN %“; hann breytir engu sjálfur.
+2. Magnbreyting á grammalínu í ritlinum fer nú á verkið: `verklidur.service` („× N (samtals)“) og `verkbeidnir.verd` (munurinn lagður við).
+3. Kútur sem fer ekki út í hlutaafhendingu tekur ALLA grammalínuna sína (`linurAnOafhentra` í 121), ekki eina einingu. Próf: `test/sott-thjonusturofi.test.cjs`.
+4. Byrjunargjöld deilast á CO₂-verkin (eitt á verk) í `pos.js`; aðeins eitt bætist sjálfkrafa við og rofinn (138) segir til þegar kútar eru fleiri en gjöld.
+5. `00-legacy.js` núllaði símann á verkum sem voru þegar komin; sama sala klofnaði þá á tvö spjöld á Verkstæði. Síminn er nú aðeins skrifaður þegar hann er til.
+6. „Fjarlægja línu“ í ritlinum segir nú að tækið verði áfram á Verkstæði (verkið er ekki snert).
+
+**Þekkt og ólagað:** `verkbeidnir.verd` og nótan á verki fylgja ekki þegar skipt er yfir í hleðslu/yfirferð eftir móttöku; verð verksins sýnir ekki söluafsláttinn; lína sem er fjarlægð í ritlinum skilur verkið eftir. Reikningurinn sjálfur (sölulínurnar) er réttur í öllum þessum tilvikum.

@@ -62,6 +62,17 @@
   // ── State per open editor ─────────────────────────────────────────────────
   let _sale = null;       // canonical solur row (with mutations)
   let _afslKr = 0;        // sale-level kr discount (gross, m. vsk) — editable
+  // 28.12.2026: afslátturinn er geymdur í KRÓNUM. Þegar magni var breytt stóð krónutalan kyrr og 22 % urðu 21 %
+  // án þess að nokkur sæi það (mælt á R-001685: 22 → 25 stk, 10.037 kr í stað 9.914). Ritillinn sýnir nú prósentuna
+  // og býður að halda henni þegar línurnar breytast. Hann breytir engu sjálfur.
+  let _afslPct = 0;       // prósentan sem afslátturinn svaraði til síðast þegar hann var settur
+  let _afslGrunnur = 0;   // brúttó (m. vsk) sem sú prósenta var reiknuð af
+  function pctUr(kr, gross) {
+    if (!(kr > 0) || !(gross > 0)) return 0;
+    const p = kr / gross * 100, pr = Math.round(p);
+    return Math.abs(Math.round(gross * pr / 100) - kr) <= 1 ? pr : Math.round(p * 10) / 10;
+  }
+  const pctTxt = p => String(p).replace('.', ',');
   let _origCustomer = null; // {nafn, kt} snapshot for cascade
   let _utgafa = null;       // salan eins og hún var í grunninum þegar hún var opnuð (útgáfuvörn)
   let _dlg = null;
@@ -313,7 +324,7 @@
     // and legacy ex-VAT afslattur semantics, and lands on 0 for rows that are
     // already inconsistent (so saving them heals them instead of perpetuating
     // the mismatch).
-    _afslKr = 0;
+    _afslKr = 0; _afslPct = 0; _afslGrunnur = 0;
     if ((+_sale.afslattur || 0) > 0) {
       let t0 = 0;
       _sale.linur.forEach(l => {
@@ -324,6 +335,7 @@
       });
       const gap = Math.round(t0 - (+_sale.samtals || 0));
       _afslKr = Math.max(0, Math.min(Math.round(t0), gap));
+      _afslGrunnur = Math.round(t0); _afslPct = pctUr(_afslKr, _afslGrunnur);
     }
     _origCustomer = {
       nafn: _sale.customer_nafn || '',
@@ -397,7 +409,11 @@
   // 2026-08-24 (Agnar): staðfesting í reikningnum að tækin séu komin á Verkstæði.
   // verkbeiðnir num = <sölunúmer>-V<n>, verklidur = tækin (búin til við sölu/vistun).
   // Aðeins upplýsandi grænn borði; snertir ekki söluna né verkin.
+  // 28.12.2026: tækin sem eru á Verkstæði fyrir þessa sölu (heiti + verknúmer), svo „Fjarlægja línu" geti sagt að
+  // tækið sjálft verði eftir þar. Línan fór áður hljóðalaust af reikningnum en verkið stóð eftir (mælt R-001686-V1).
+  let _verkTaeki = [];
   async function renderVerkBadge() {
+    _verkTaeki = [];
     const host = _dlg && _dlg.querySelector('#_se-verk');
     if (!host || !_sale || !_sale.num) return;
     try {
@@ -406,13 +422,14 @@
       const jobs = (jr && jr.data) || [];
       if (!jobs.length) return;
       const ids = jobs.map(j => j.id);
-      const ur = await SB.from('verklidur').select('job_id,size,status,eytt_at').in('job_id', ids);
+      const ur = await SB.from('verklidur').select('job_id,size,status,eytt_at,service').in('job_id', ids);
       // 05.11.2026 (R-001262): eydd tæki (status 'eytt') töldust með — „2 tæki“ þegar eitt var á verkstæðinu.
       const units = ((ur && ur.data) || []).filter(u => u && u.status !== 'eytt' && !u.eytt_at);
       if (!_dlg || !_dlg.querySelector('#_se-verk')) return; // closed mid-fetch
       if (!units.length) return; // öll tækin eydd → enginn „0 tæki komin“ borði
       const byJob = {};
       units.forEach(u => { (byJob[u.job_id] = byJob[u.job_id] || []).push(u); });
+      _verkTaeki = units.map(u => ({ service: String(u.service || ''), num: (jobs.find(j => j.id === u.job_id) || {}).num || '' }));
       const parts = jobs.filter(j => (byJob[j.id] || []).length).map(j => {
         const us = byJob[j.id] || [];
         const size = (us.find(u => u.size) || {}).size || '';
@@ -708,12 +725,19 @@
     const t = recomputeTotals();
     const el = _dlg.querySelector('#_se-totals');
     const locked = isLocked(_sale);
+    const haldaKr = Math.round(t.gross * _afslPct / 100);
+    const halda = !locked && _afslPct > 0 && t.gross !== _afslGrunnur && haldaKr !== t.afsl;
     el.innerHTML = `
       <div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;font-size:13px;color:#2b313c">
         <span>Afsláttur (kr m. vsk):</span>
         <input id="_se-afsl" type="number" min="0" step="1" value="${t.afsl > 0 ? t.afsl : ''}" placeholder="0" ${locked ? 'disabled' : ''}
           style="width:96px;padding:4px 7px;border:1px solid #cbd5e1;border-radius:6px;font:inherit;font-size:13px;text-align:right;background:#fff">
+        <span id="_se-afsl-pct" style="min-width:64px;font-weight:700;color:#11141c">${t.afsl > 0 ? '= ' + pctTxt(pctUr(t.afsl, t.gross)) + ' %' : ''}</span>
       </div>
+      ${halda ? `<div id="_se-afsl-vidvorun" style="display:flex;justify-content:flex-end;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;padding:8px 10px;border:1px solid #b45309;border-radius:8px;background:#fffbeb;font-size:13px;color:#7c2d12">
+        <span>Línurnar breyttust. Afslátturinn var ${pctTxt(_afslPct)} % en er nú ${pctTxt(pctUr(t.afsl, t.gross))} %.</span>
+        <button type="button" id="_se-afsl-halda" style="min-height:44px;padding:8px 14px;border:1px solid #000;border-radius:8px;background:linear-gradient(180deg,#3a3a41,#19191d);color:#fff;font:inherit;font-size:13px;font-weight:700;cursor:pointer">Halda ${pctTxt(_afslPct)} % (${fmtKr(haldaKr)})</button>
+      </div>` : ''}
       <div style="display:flex;justify-content:flex-end;gap:24px;font-size:13px;color:#475569;margin-top:6px">
         <span>Án VSK: <strong id="_se-t-ex">${fmtKr(t.ex)}</strong></span>
         <span>VSK: <strong id="_se-t-vsk">${fmtKr(t.vsk)}</strong></span>
@@ -725,10 +749,52 @@
     if (inp && !locked) inp.addEventListener('input', () => {
       _afslKr = Math.max(0, Math.round(+inp.value || 0));
       const t2 = recomputeTotals();
+      // Handslegin krónutala er nýr ásetningur: prósentan fylgir henni og viðvörunin hverfur.
+      _afslGrunnur = t2.gross; _afslPct = pctUr(t2.afsl, t2.gross);
+      const pe = el.querySelector('#_se-afsl-pct'); if (pe) pe.textContent = t2.afsl > 0 ? '= ' + pctTxt(_afslPct) + ' %' : '';
+      const ve = el.querySelector('#_se-afsl-vidvorun'); if (ve) ve.remove();
       el.querySelector('#_se-t-ex').textContent = fmtKr(t2.ex);
       el.querySelector('#_se-t-vsk').textContent = fmtKr(t2.vsk);
       el.querySelector('#_se-t-total').textContent = fmtKr(t2.total);
     });
+    const hb = el.querySelector('#_se-afsl-halda');
+    if (hb) hb.addEventListener('click', () => { _afslKr = haldaKr; _afslGrunnur = t.gross; renderTotals(); });
+  }
+
+  // 28.12.2026: magn á grammalínu (t.d. „CO₂ 100 gr. × 22 (samtals)") er skrifað í verkliðinn við móttöku. Breytt magn
+  // í ritlinum skilaði sér ekki þangað, svo Verkstæðið sá áfram gamla magnið (mælt á R-001685: reikningur 25, miði 22).
+  // Parað eftir vöruheiti og röð verka; stemmi fjöldi lína og verkliða ekki er EKKERT snert.
+  async function samstillaGrammMagn(verk, SB) {
+    const ids = (verk || []).map(v => v.id).filter(Boolean);
+    if (!ids.length || !_sale) return;
+    const r = await SB.from('verklidur').select('id,job_id,service,eytt_at').in('job_id', ids);
+    if (r.error) throw r.error;
+    const rod = new Map((verk || []).map(v => [v.id, +((/-V(\d+)$/.exec(v.num || '') || [])[1] || 0)]));
+    const RX = /^(.*) × (\d+) \(samtals\)$/;
+    const lidir = (r.data || []).filter(l => !l.eytt_at && RX.test(l.service || ''))
+      .sort((a, b) => ((rod.get(a.job_id) || 0) - (rod.get(b.job_id) || 0)) || (a.id - b.id));
+    const eftirHeiti = new Map();
+    lidir.forEach(l => { const m = RX.exec(l.service); if (!eftirHeiti.has(m[1])) eftirHeiti.set(m[1], []); eftirHeiti.get(m[1]).push({ id: l.id, job: l.job_id, q: +m[2] }); });
+    for (const [heiti, hopur] of eftirHeiti) {
+      const linur = (_sale.linur || []).filter(x => x && String(x.desc || '') === heiti);
+      if (linur.length !== hopur.length) continue;
+      for (let i = 0; i < hopur.length; i++) {
+        const q = parseInt(linur[i].qty, 10) || 1;
+        if (q === hopur[i].q) continue;
+        const u = await SB.from('verklidur').update({ service: heiti + ' × ' + q + ' (samtals)' }).eq('id', hopur[i].id);
+        if (u.error) throw u.error;
+        // Verð verksins (það sem Afgreiðsla sýnir) fylgir magninu: mismunurinn er lagður við, svo byrjunargjald sem
+        // var brotið inn í verkið við móttöku helst.
+        const v = (verk || []).find(x => x.id === hopur[i].job);
+        const vsk = linur[i].vsk_pct == null ? 24 : +linur[i].vsk_pct;
+        const munur = Math.round((q - hopur[i].q) * (+linur[i].unit_price_ex_vat || 0) * (1 + vsk / 100));
+        if (v && munur) {
+          const uv = await SB.from('verkbeidnir').update({ verd: (+v.verd || 0) + munur }).eq('id', v.id);
+          if (uv.error) throw uv.error;
+          v.verd = (+v.verd || 0) + munur;
+        }
+      }
+    }
   }
 
   // ── Wire events ───────────────────────────────────────────────────────────
@@ -750,7 +816,12 @@
       });
       const rm = tr.querySelector('button[data-action="rm"]');
       if (rm) rm.addEventListener('click', async () => {
-        const msg = 'Fjarlægja "' + (_sale.linur[i].desc || 'línuna') + '"?';
+        let msg = 'Fjarlægja "' + (_sale.linur[i].desc || 'línuna') + '"?';
+        const heitiL = String(_sale.linur[i].desc || '');
+        const aVerkst = heitiL ? _verkTaeki.filter(t => t.service === heitiL || t.service.indexOf(heitiL + ' × ') === 0) : [];
+        if (aVerkst.length) msg += '\n\nLínan fer af reikningnum, en tækið er áfram á Verkstæði (' +
+          aVerkst.map(t => String(t.num).replace(/^.*-(V\d+)$/, '$1')).filter((v, k, a) => a.indexOf(v) === k).join(', ') +
+          '). Eyddu því þar ef það á ekki að vera.';
         const ok = (window.Confirm && Confirm.show) ? await Confirm.show(msg) : window.confirm(msg);
         if (!ok) return;
         _sale.linur.splice(i, 1);
@@ -1185,7 +1256,7 @@
         const nyjar = (_sale.linur || []).filter(l => l && l._ny === true);
         nyjar.forEach(l => { delete l._ny; });
         // audit-pagination:ok — verkin einnar sölu (R-NNN-V%), fáein
-        const ex = await SB.from('verkbeidnir').select('num,phone,pickup').like('num', _sale.num + '-V%');
+        const ex = await SB.from('verkbeidnir').select('id,num,phone,pickup,verd').like('num', _sale.num + '-V%');
         // 17.09.2026: `ex.data || []` faldi lestrarvillu. Misheppnaðist SELECT-ið
         // taldist salan verkbeiðnalaus og lykkjan hér að neðan bjó til -V1, -V2 …
         // OFAN Í þær sem voru þegar til → tvítekin tæki á Verkstæði.
@@ -1242,6 +1313,7 @@
             }
           }
         }
+        await samstillaGrammMagn(existing, SB);
       } catch (e) {
         console.warn('[sale-editor] verkbeidnir reconcile:', e);
         vbVillur.push(String((e && e.message) || e));

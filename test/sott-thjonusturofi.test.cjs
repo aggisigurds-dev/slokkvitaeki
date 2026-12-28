@@ -137,6 +137,20 @@ test('linurAnOafhentra: ónýtt tæki dregur SÍNA línu frá — ekki magnmestu
   assert.deepEqual(m(linur.map((l) => l.qty)), [3, 1, 1], 'upprunalínunum er ekki breytt');
 });
 
+// 28.12.2026: grammalína er EINN kútur. Mælt á prófunarsölu: hak tekið af 30 × 100 gr kút lækkaði reikninginn um
+// eina einingu (186 kr) í stað allrar línunnar (5.580 kr), svo 29 × 100 gr voru rukkuð fyrir kút sem fór ekki út.
+test('linurAnOafhentra: CO₂-kútur (× N samtals) sem fer ekki út tekur ALLA línuna sína, ekki eina einingu', () => {
+  const { P } = hlada(hermdurSB().SB);
+  const linur = [lina('CO₂ 100 gr.', 27, 150, 8), lina('CO₂ byrjunargjald', 2, 1000, 40), lina('CO₂ 100 gr.', 30, 150, 8)];
+  const us = [taeki(1, 'CO₂ 100 gr. × 27 (samtals)', 'CO₂', '100 gr'), taeki(2, 'CO₂ 100 gr. × 30 (samtals)', 'CO₂', '100 gr', false)];
+  assert.deepEqual(m(P._thj.linurAnOafhentra(linur, us, []).map((l) => l.qty)), [27, 2, 0], 'línan með 30 fer öll, hin stendur');
+  const us2 = [taeki(1, 'CO₂ 100 gr. × 27 (samtals)', 'CO₂', '100 gr', false), taeki(2, 'CO₂ 100 gr. × 30 (samtals)', 'CO₂', '100 gr')];
+  assert.deepEqual(m(P._thj.linurAnOafhentra(linur, us2, []).map((l) => l.qty)), [0, 2, 30], 'parað á magni, ekki á röð');
+  // Magnið á línunni var leiðrétt eftir móttöku (verkliðurinn segir enn 22): eina línan með heitið fer öll.
+  const ein = [lina('CO₂ 100 gr.', 25, 150, 8), lina('CO₂ byrjunargjald', 1, 1000, 40)];
+  assert.deepEqual(m(P._thj.linurAnOafhentra(ein, [taeki(1, 'CO₂ 100 gr. × 22 (samtals)', 'CO₂', '100 gr', false)], []).map((l) => l.qty)), [0, 1]);
+});
+
 test('linurAnOafhentra: finnist línan ekki gildir gamla reglan (magnmesta línan fyrst)', () => {
   const { P } = hlada(hermdurSB().SB);
   const linur = [lina('Þjónusta A', 1, 1000), lina('Þjónusta B', 4, 1000)];

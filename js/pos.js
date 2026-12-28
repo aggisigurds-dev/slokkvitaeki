@@ -1710,6 +1710,15 @@
         _bgInc = Math.round(_bgQty * _bgEx * (1 + _bgVat/100));
       }
       var _bgConsumed = false; // ensure we only bundle once even with multiple CO₂ lines
+      // 28.12.2026: tvö byrjunargjöld á tvo kúta lentu bæði á FYRRA verkinu (R-001685-V1 bar 2.480 kr, V2 ekkert).
+      // Gjöldunum er nú deilt á CO₂-verkin, eitt á hvert meðan þau endast. Reikningurinn er óbreyttur: þetta er aðeins
+      // það sem Verkstæði og Afgreiðsla sjá á hverju verki.
+      var _bgStk = _bgLine ? Math.max(1, Math.round(+_bgLine.qty || 1)) : 0;
+      var _bgEining = _bgStk ? Math.round(_bgInc / _bgStk) : 0;
+      var _bgEftir = _bgStk, _bgKrEftir = _bgInc;
+      var _co2Rx = /(co[2₂]|kols[ýy]ra).*100\s*gr|100\s*gr.*(co[2₂]|kols[ýy]ra)/i;
+      var _co2Verk = 0, _co2Nr = 0;
+      var _nyVerkIds = [];   // verk þessarar sölu, til að jafna símann á þeim í lokin
       if (!skipVerk) {
         // Pickup-offset comes from Stillingar → Almennt → "Default sókn (dagar)".
         // Default VSK% (when product/service didn't specify) also from settings.
@@ -1768,9 +1777,15 @@
           // Match Unicode ₂ (U+2082) as well as ASCII 2, plus 'kolsýra'.
           var _isCo2_100gr = (+sl.product_id === 83)
             || /(co[2₂]|kols[ýy]ra).*100\s*gr|100\s*gr.*(co[2₂]|kols[ýy]ra)/i.test(sl.desc);
-          if (_isCo2_100gr && _bgInc > 0 && !_bgConsumed) {
-            _verd += _bgInc;
-            notesParts.push('🚚 Byrjunargjald: ' + _bgInc.toLocaleString('is-IS') + ' kr (innifalið)');
+          if (_isCo2_100gr && _bgEftir > 0) {
+            if (!_co2Verk) for (var _c = 0; _c < svc.length; _c++) { if ((+svc[_c].product_id === 83) || _co2Rx.test(svc[_c].desc || '')) _co2Verk++; }
+            _co2Nr++;
+            // Síðasta CO₂-verkið tekur afganginn (fleiri gjöld en kútar); annars eitt gjald á verk.
+            var _bgHer = (_co2Nr >= _co2Verk) ? _bgEftir : 1;
+            var _bgKr = (_bgHer >= _bgEftir) ? _bgKrEftir : _bgEining * _bgHer;
+            _bgEftir -= _bgHer; _bgKrEftir -= _bgKr;
+            _verd += _bgKr;
+            notesParts.push('🚚 Byrjunargjald: ' + _bgKr.toLocaleString('is-IS') + ' kr (innifalið)');
             _bgConsumed = true;
           }
           var insertResult = await DB.sb.from('verkbeidnir').insert({
@@ -1793,6 +1808,7 @@
           verkCount++;
           // Insert verklidur rows so workshop view has clickable units
           var jobId = insertResult && insertResult.data && insertResult.data.id;
+          if (jobId) _nyVerkIds.push({ id: jobId, simi: state.customer.simi || '' });
           if (jobId) {
             var qty = parseInt(sl.qty, 10) || 1;
             var registered = pendingUnitsByDesc[sl.desc] || [];
@@ -1830,6 +1846,17 @@
           }
         }
       }
+      // 28.12.2026: síminn á viðskiptavininum er sóttur ósamstillt (fyrirtækjaskráin) og lenti stundum EFTIR að fyrsta
+      // verkið var skrifað. Þá bar V1 engan síma en V2 bar hann, og Verkstæðið (sem hópar eftir nafni + síma) sýndi
+      // sömu sölu á tveimur miðum. Mælt: 4 af 36 tveggja verka sölum síðustu 60 daga. Símalaus verk fá hann hér.
+      try {
+        var _simiNu = String(state.customer.simi || '').trim();
+        var _anSima = (typeof _nyVerkIds !== 'undefined' ? _nyVerkIds : []).filter(function (v) { return !String(v.simi || '').trim(); }).map(function (v) { return v.id; });
+        if (_simiNu && _anSima.length) {
+          var _su = await DB.sb.from('verkbeidnir').update({ phone: _simiNu }).in('id', _anSima);
+          if (_su && _su.error) console.warn('[pos] sími á verk:', _su.error);
+        }
+      } catch (_e) { console.warn('[pos] sími á verk:', _e); }
       // 2026-05-11: Replaced the blocking native alert() with a non-blocking
       // success modal that shows a clear summary + an explicit "Prenta aftur"
       // button. The alert() was confusing because it interrupted the print

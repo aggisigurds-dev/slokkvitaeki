@@ -199,6 +199,16 @@
     let toRemove = 0;
     us.forEach(s => {
       if (s.checked || iVidbot(s, extras)) return;
+      // 28.12.2026: grammalína („CO₂ 100 gr. × 30 (samtals)") er EINN kútur og magnið er þyngdin í hann. Kútur sem fer
+      // ekki út dró áður aðeins EINA einingu (186 kr) af línunni, svo 29 × 100 gr voru rukkuð fyrir kút sem beið
+      // (mælt R-001686: reikningurinn lækkaði um 145 kr í stað 4.352). Hann tekur nú ALLA línuna sína: fyrst þá sem
+      // ber sama magn, annars einu línuna með sama heiti. Sé það tvírætt gildir eldri reglan hér að neðan.
+      const gm = /^(.*) × (\d+) \(samtals\)$/.exec(String((s.unit && s.unit.service) || ''));
+      if (gm) {
+        let gi = w.findIndex(l => l.qty > 0 && String(l.desc || '') === gm[1] && l.qty === +gm[2]);
+        if (gi < 0) { const sama = w.map((l, k) => k).filter(k => w[k].qty > 0 && String(w[k].desc || '') === gm[1]); if (sama.length === 1) gi = sama[0]; }
+        if (gi >= 0) { w[gi].qty = 0; return; }
+      }
       const i = t ? t.finnaLinu(w, nafnTaekis(s), lysTaekis(s)) : -1;
       if (i >= 0) w[i].qty -= 1; else toRemove++;
     });
@@ -530,7 +540,10 @@
       const fN = fyrri('_pkc-cust-nafn'), fK = fyrri('_pkc-cust-kt'), fS = fyrri('_pkc-cust-simi');
       const curNafn = fN != null ? fN : ((sale && sale.customer_nafn) || job.customer || '');
       const curKt = fK != null ? fK : ((sale && (sale.customer_kt || (sale.linur && sale.linur[0] && sale.linur[0].customer_kt))) || '');
-      const curSimi = fS != null ? fS : (job.phone || '');
+      // 28.12.2026: síminn var lesinn af FYRSTA verkinu einu. Vantaði hann þar en var á systkinaverki stóð reiturinn tómur.
+      let simiSystkina = '';
+      try { simiSystkina = (jobsForSaleNum(parentSaleNum(job.num)) || []).map(j => j && j.phone).find(p => String(p || '').replace(/\D/g, '')) || ''; } catch (_) {}
+      const curSimi = fS != null ? fS : (job.phone || simiSystkina || '');
       html += '<div style="margin-bottom:14px;padding:11px 13px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px">' +
         '<div style="font-size:12px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px">Upplýsingar á reikning</div>' +
         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +

@@ -105,6 +105,8 @@
       const tl = tileLabel(unit, h.parseSvcName);
       if (tl.color) colors.push(tl.color);
       const serialShort = String(unit.serial || '').replace(/^.*-/, '').slice(0, 8);
+      // 28.12.2026: magnið (CO₂ 100 gr. × 22) stóð aðeins í tooltip. Tveir kútar sömu sölu voru óaðgreinanlegir.
+      const magn = (/[×x]\s*(\d+)\s*\(samtals\)/i.exec(String(unit.service || '')) || [])[1];
       const parts = Array.isArray(unit.parts) ? unit.parts : [];
       const partCount = parts.reduce((s, p) => s + (+p.qty || 1), 0);
       // Ónýtt tæki: flýtitakkinn opnar gluggann (viljandi) — annars víxlar hann Tilbúið.
@@ -115,6 +117,7 @@
         '<button type="button" class="bw-tile-x" aria-label="Eyða tæki" title="Eyða tæki (fer í Eydd tæki)" onclick="event.stopPropagation();Workshop.deleteUnit(' + jobId + ',' + unit.id + ')">' + ICON.x + '</button>' +
         '<div class="bw-tile-body" role="button" tabindex="0" onkeydown="_cwKbAct(event)" title="Opna tækið" onclick="event.stopPropagation();Workshop.openUnitModal(' + jobId + ',' + unit.id + ')">' +
           '<div class="bw-tile-ty">' + esc(tl.label) + '</div>' +
+          (magn ? '<div class="bw-tile-magn" style="font-weight:800;font-size:12px;line-height:1.2;white-space:nowrap">× ' + esc(magn) + '</div>' : '') +
           (serialShort ? '<div class="bw-tile-ser">' + esc(serialShort) + '</div>' : '') +
           '<div class="bw-tile-parts">' + (partCount ? ICON.wrench + partCount + ' ' + (partCount === 1 ? 'hlutur' : 'hlutir') : '') + '</div>' +
         '</div>' +
