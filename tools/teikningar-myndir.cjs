@@ -61,19 +61,27 @@ async function til(p) {
   if (!VISTA) process.exit(verk.length ? 1 : 0);
   if (!process.env.HUB_USER) throw new Error('Vantar HUB_USER (kaka lotunnar)');
   let pw; try { pw = require('playwright'); } catch (_) { pw = require(path.join(os.homedir(), 'luna-bridge/node_modules/playwright')); }
-  const vafrar = await Promise.all(Array.from({ length: Math.min(SAMHL, verk.length || 1) }, async () => {
+  const opna = async () => {
     const v = await pw.chromium.launch({ headless: true, channel: 'chrome' }), cx = await v.newContext();
     await cx.addCookies([{ name: 'hub_user', value: process.env.HUB_USER, domain: 'slokkvitaeki.netlify.app', path: '/', sameSite: 'Lax' }]);
     const s = await cx.newPage(); await s.goto(SITE + '/build.json');
     await s.evaluate(([u, k]) => { window.SUPABASE_URL = u; window.SUPABASE_KEY = k; }, [SB, KEY]);
     await s.addScriptTag({ content: fs.readFileSync(path.join(ROT, 'js/patches/435-teikning-gaedi.js'), 'utf8') });
     return { v, s };
-  }));
+  };
+  const vafrar = await Promise.all(Array.from({ length: Math.min(SAMHL, verk.length || 1) }, opna));
+  // 28.12.2026: eitt nethik og öll köllin biðu endalaust (keyrslan stóð í 8 mín. á 0 % vinnslu). Hvert blað fær tímamörk, nýjan vafra og eina endurtekningu.
+  const BLAD_MS = 120000;
+  async function medMorkum(k, f) {
+    let t; const bid = new Promise((_, h) => { t = setTimeout(() => h(new Error('TIMAMORK')), BLAD_MS); });
+    try { return await Promise.race([f(vafrar[k].s), bid]); } finally { clearTimeout(t); }
+  }
+  async function endurraesa(k) { const g = vafrar[k]; await Promise.race([g.v.close().catch(() => 0), new Promise((x) => setTimeout(x, 8000))]); vafrar[k] = await opna(); }
   let m = 0, sm = 0, bunir = 0; const brast = [];
   await lidir(vafrar.length, verk, async (b, k) => {
     if (Date.now() - t0 > MEST) return;
-    try {
-      const r = await vafrar[k].s.evaluate(async ({ url, src, mynd, thumb }) => {
+    for (let tilraun = 1; tilraun <= 2; tilraun++) try {
+      const r = await medMorkum(k, (sida) => sida.evaluate(async ({ url, src, mynd, thumb }) => {
         const jpg = (c, q) => new Promise((o) => c.toBlob(o, 'image/jpeg', q));
         const upp = async (p, b) => {
           const r = await fetch(SUPABASE_URL + '/storage/v1/object/turbopaint/' + p, { method: 'POST', headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'image/jpeg', 'x-upsert': 'false' }, body: b });
@@ -99,9 +107,14 @@ async function til(p) {
         }
         if (img.close) img.close(); else { img.width = 0; img.height = 0; }
         return { m, sm };
-      }, { url: b.url, src: b.src, mynd: b.vantarMynd ? b.mynd : '', thumb: [...b.thumb] });
+      }, { url: b.url, src: b.src, mynd: b.vantarMynd ? b.mynd : '', thumb: [...b.thumb] }));
       m += r.m; sm += r.sm; bunir++;
-    } catch (e) { brast.push(b.cid + ' ' + (b.mynd || b.src).split('/').slice(-2).join('/') + ': ' + String(e.message).replace(/\s+/g, ' ').slice(0, 130)); }
+      if (bunir % 50 === 0) console.log('  ' + bunir + '/' + verk.length + ' blöð · ' + Math.round((Date.now() - t0) / 1000) + ' s');
+      return;
+    } catch (e) {
+      if (/TIMAMORK|Failed to fetch|crash|closed/i.test(e.message)) { await endurraesa(k); if (tilraun === 1) continue; }
+      brast.push(b.cid + ' ' + (b.mynd || b.src).split('/').slice(-2).join('/') + ': ' + String(e.message).replace(/\s+/g, ' ').slice(0, 130)); return;
+    }
   });
   await Promise.all(vafrar.map((x) => x.v.close()));
   console.log('vistað: ' + m + ' myndir, ' + sm + ' smámyndir · blöð eftir ' + (verk.length - bunir) + ' · ' + Math.round((Date.now() - t0) / 1000) + ' s');
