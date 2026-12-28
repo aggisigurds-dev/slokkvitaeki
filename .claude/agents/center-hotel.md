@@ -279,7 +279,9 @@ slóðin er afhent; 1bls: fjarlægja Þverholts-línuna. Saga 2023–2026 skrá�
   frá október eru greiddir, samningarnir níu sendir 17.12.2026 og brunakerfi Miðgarðs og Klappar rukkuð 18.12.2026. Nóta á máli #1865 segir
   samning Klappar ósendan; SENT í eldklar@ sýnir hann farinn sama dag og hina átta.
 
-Síðast uppfært: 24.12.2026
+- 28.12.2026 · Nýjasta staðan er í kúnnaminni Charlize (scope `kunni`, kennitala félagsins). Lestu það á undan þessari skrá; það gengur framar.
+
+Síðast uppfært: 28.12.2026
 
 ## Lærdómur
 
