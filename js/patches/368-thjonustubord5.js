@@ -6557,7 +6557,7 @@
     const el = [...root.querySelectorAll('.sel.side, .sel.inline')].find(x => x.offsetParent !== null);
     if (!el) return;
     const b = el.getBoundingClientRect();
-    if (b.top < 0 || b.top > window.innerHeight - 140) el.scrollIntoView({ block: 'start', behavior: hvernig || 'smooth' });
+    if (b.top < 0 || b.top > (hvernig ? window.innerHeight / 3 : window.innerHeight - 140)) el.scrollIntoView({ block: 'start', behavior: hvernig || 'smooth' });
   }
   // Fyrirtæki máls: beint ef málið er tengt fyrirtæki, annars eftir viðskiptavini (customers_base);
   // annars opnast leitin með nafninu svo hægt sé að velja rétta fyrirtækið.
@@ -8120,8 +8120,11 @@
         S.selFra = c.mode;
         S.selUppi = id;                    // teiknað ofan við Dagskrána (.layout.uppi), ekki undir henni
         render();
-        // Tvisvar: sóknin sem fylgir opnun teiknar aftur og hnikar síðunni. Ekki „smooth" — teikning í miðju skruni stöðvaði það.
-        [40, 700].forEach(ms => setTimeout(() => { if (S.sel[n] === id) synaVal('auto'); }, ms));
+        // Nokkrum sinnum: gögn sem berast eftir opnun (Yfirsýnin ofar á síðunni) ýta málinu niður, mælt 855 px á síma. Hættir um leið
+        // og notandinn snertir eitthvað. Ekki „smooth" — teikning í miðju skruni stöðvaði það.
+        let snert = false;
+        ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(t => window.addEventListener(t, () => { snert = true; }, { once: true, passive: true, capture: true }));
+        [40, 400, 900, 1600, 2600].forEach(ms => setTimeout(() => { if (!snert && S.sel[n] === id) synaVal('auto'); }, ms));
         return;
       }
       c.mode = 'thjonusta'; S.filter = MODES.thjonusta.filter || 'allt'; S.synd = PAGE; S.view = 'master'; render(); vistaCfg({ mode: c.mode });
