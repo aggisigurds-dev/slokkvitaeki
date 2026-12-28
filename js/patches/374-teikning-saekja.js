@@ -325,7 +325,7 @@
 
     o.innerHTML =
       '<div style="display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.1)">' +
-      '<div style="font-weight:700;color:#fff">' + (dr[0] && dr[0].samaHus ? 'Teikning úr sama húsi' : 'Veldu teikningu') + '</div>' +
+      '<div style="font-weight:700;color:#fff">' + (dr.some(function (d) { return d.eigin; }) ? 'Teikningar vistaðar hjá okkur' : dr[0] && dr[0].samaHus ? 'Teikning úr sama húsi' : 'Veldu teikningu') + '</div>' +
       '<div style="font-size:12px;color:rgba(255,255,255,.4)">' + syna.length + (syna.length === 1 ? ' blað' : ' blöð') + '</div>' +
       '<div style="flex:1"></div>' +
       ((faldar > 0 || allarSyndar)
@@ -459,10 +459,10 @@
   async function samaHus(coId, addr) {
     var listi = (window.Companies && Companies.list) || [], eg = listi.find(function (x) { return +x.id === +coId; }) || {};
     var lyk = husLykill(addr, eg.postnumer);
-    if (!lyk || !window.DB || !DB.sb) return [];
-    var onnur = {}, ids = [];
-    listi.forEach(function (x) { if (+x.id !== +coId && x.heimilisfang && husLykill(x.heimilisfang, x.postnumer) === lyk) { onnur[x.id] = x.nafn || ''; ids.push(+x.id); } });
-    if (!ids.length) return [];
+    if (!window.DB || !DB.sb) return [];
+    // 28.12.2026 (Agnar, Tjarnarvellir 3): Hafnarfjörður lokaður → glugginn bauð ekkert, þótt blöð staðarins sjálfs væru vistuð hjá okkur.
+    var onnur = {}, ids = [+coId];
+    if (lyk) listi.forEach(function (x) { if (+x.id !== +coId && x.heimilisfang && husLykill(x.heimilisfang, x.postnumer) === lyk) { onnur[x.id] = x.nafn || ''; ids.push(+x.id); } });
     var r = await DB.sb.from('teikning_bord').select('company_id,haedir').in('company_id', ids.slice(0, 40));
     var ut = [], sed = {};
     ((r && r.data) || []).forEach(function (t) {
@@ -473,7 +473,8 @@
         var sida = +u.searchParams.get('sida') || 1;
         if (sed[info + '#' + sida]) return; sed[info + '#' + sida] = 1;
         var upp = h.uppruni; if (typeof upp === 'string') { try { upp = JSON.parse(upp); } catch (_) { upp = null; } }
-        ut.push({ infoUrl: info, sida: sida, lysing: h.nafn || 'Teikning', tegund: 'Af prófíl: ' + onnur[t.company_id], dags: (upp && upp.dags) || null, grunnmynd: true, urelt: false, thumb: null, samaHus: true });
+        var eigin = +t.company_id === +coId;
+        ut.push({ infoUrl: info, sida: sida, eigin: eigin, lysing: h.nafn || 'Teikning', tegund: eigin ? 'Vistað hjá okkur' : 'Af prófíl: ' + onnur[t.company_id], dags: (upp && upp.dags) || null, grunnmynd: true, urelt: false, thumb: null, samaHus: true });
       });
     });
     return ut;
@@ -652,6 +653,15 @@
     grp.insertBefore(b, grp.firstChild);
   }
 
+  // slóð teikningarinnar á opnu hæðinni ('' = engin teikning)
+  function haedarSlod() {
+    try {
+      var p = FloorPlan.plans && FloorPlan.plans[FloorPlan.companyId], hs = p && p.haedir;
+      var i = window.TeiknBord && TeiknBord.virk ? TeiknBord.virk() || 0 : 0;
+      return Array.isArray(hs) && hs.length ? (hs[i] && hs[i].image_url) || '' : (p && p.imageUrl) || '';
+    } catch (_) { return ''; }
+  }
+
   function undirbuaDrop() {
     var dm = document.getElementById('fp-drop-msg');
     if (!dm || dm.dataset.saekja === '1') return;
@@ -664,7 +674,12 @@
       cta.textContent = 'Sækja teikningu hússins';
       dm.appendChild(cta);
     }
-    dm.addEventListener('click', function () { saekja(FloorPlan.companyId); });
+    // 28.12.2026 (Agnar, Tjarnarvellir 3): „Sæki teikninguna…“ (438) hleypir smellum í gegn á þennan reit, svo smellur á meðan myndin
+    // var á leiðinni leitaði hjá sveitarfélaginu að teikningu sem er þegar til. Eigi hæðin teikningu er hún sótt aftur, ekkert annað.
+    dm.addEventListener('click', function () {
+      if (haedarSlod()) { if (!FloorPlan.bgImage) { try { FloorPlan.load(FloorPlan.companyId); } catch (_) {} } return; }
+      saekja(FloorPlan.companyId);
+    });
   }
 
   function skreyta() {

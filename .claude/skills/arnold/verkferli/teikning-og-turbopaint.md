@@ -70,6 +70,7 @@ Eftir fjöldainnflutning teikninga (telur án rofa, sækir með `--saekja`, útg
 
 ```bash
 node tools/teikningar-a-supabase.cjs --saekja
+HUB_USER=<kaka> node tools/teikningar-myndir.cjs --vista   # myndin sem glugginn sýnir (hrein PDF) og smámynd hverrar hæðar
 ```
 
 ## Prófa báða endana saman

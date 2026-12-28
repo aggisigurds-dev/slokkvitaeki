@@ -96,20 +96,22 @@
   }
 
   /* ── SMÍÐ: skera eins og 456 teiknaTeikningu og minnka í ≤480 px ────────────────────────────────────────────── */
-  function teiknaNidur(img, frum, skurdur) {
-    var nb = img.naturalWidth || img.width, nh = img.naturalHeight || img.height;
-    if (!nb || !nh) return null;
+  // 28.12.2026: drawImage + toBlob af 26 MP mynd afkóðaði hana aftur á aðalþræðinum (mælt 4,1 s fyrir fjórar hæðir). Myndin er sótt úr
+  // skyndiminni vafrans og afkóðuð, skorin og minnkuð utan aðalþráðarins; striginn sem þjappað er er aldrei stærri en 480 px.
+  function reitur(nb, nh, frum, skurdur) {
     var f = frum && frum.b > 0 ? nb / frum.b : 1;
     var sk = (skurdur && skurdur.w > 8 && skurdur.h > 8) ? skurdur : { x: 0, y: 0, w: nb / f, h: nh / f };
-    var sx = Math.max(0, Math.min(nb - 2, sk.x * f)), sy = Math.max(0, Math.min(nh - 2, sk.y * f));
-    var sw = Math.max(1, Math.min(nb - sx, sk.w * f)), sh = Math.max(1, Math.min(nh - sy, sk.h * f));
-    var k = Math.min(1, HLID / Math.max(sw, sh));
-    var c = document.createElement('canvas');
-    c.width = Math.max(1, Math.round(sw * k)); c.height = Math.max(1, Math.round(sh * k));
-    var x = c.getContext('2d');
-    x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
-    try { x.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height); } catch (_) { return null; }   // CORS-mengaður strigi → sleppa
-    return c;
+    var x = Math.max(0, Math.min(nb - 2, sk.x * f)), y = Math.max(0, Math.min(nh - 2, sk.y * f));
+    var w = Math.max(1, Math.min(nb - x, sk.w * f)), h = Math.max(1, Math.min(nh - y, sk.h * f)), k = Math.min(1, HLID / Math.max(w, h));
+    return { x: Math.round(x), y: Math.round(y), w: Math.max(1, Math.floor(w)), h: Math.max(1, Math.floor(h)), b: Math.max(1, Math.round(w * k)), hh: Math.max(1, Math.round(h * k)) };
+  }
+  async function smida(img, h) {
+    var r = reitur(img.naturalWidth, img.naturalHeight, h.frum, h.skurdur);
+    var bl = await (await fetch(img.currentSrc || img.src)).blob();
+    var lit = await createImageBitmap(bl, r.x, r.y, r.w, r.h, { resizeWidth: r.b, resizeHeight: r.hh, resizeQuality: 'high' });
+    var c = document.createElement('canvas'); c.width = r.b; c.height = r.hh;
+    var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, r.b, r.hh); x.drawImage(lit, 0, 0); lit.close();
+    return new Promise(function (res) { c.toBlob(res, 'image/jpeg', 0.8); });
   }
   var reynt = {};   // hæðarlykill → 1 (reynt í þessari lotu — eitt skot per hæð)
   function flykill(cid, h) { return cid + '|' + ((h && h.id) || '') + '|' + ((h && h.image_url) || ''); }
@@ -122,9 +124,7 @@
       ursGeymslu(p).then(function (u) {
         if (u || reynt[fk]) return;                  // þegar til, eða annar reyndi á meðan
         reynt[fk] = 1;                               // eitt skot per hæð per lotu
-        var c = teiknaNidur(img, h.frum, h.skurdur);
-        if (!c) return;
-        c.toBlob(function (b) { if (b) vistaThumb(p, b); }, 'image/jpeg', 0.8);
+        smida(img, h).then(function (b) { if (b) vistaThumb(p, b); }).catch(function () {});
       });
     } catch (_) {}
   }
@@ -133,12 +133,20 @@
   function virkHaed() {
     try { var TB = window.TeiknBord; if (!TB || !TB.haedir || !TB.virk) return null; var hs = TB.haedir(); return (hs && hs[TB.virk() || 0]) || null; } catch (_) { return null; }
   }
+  // Í hæðaskiptum er virka hæðin orðin ný á meðan mynd fyrri hæðar situr enn. Smámynd er aldrei yfirskrifuð, svo röng mynd sæti eftir:
+  // aðeins mynd sem 435 bindSrc batt við slóð ÞESSARAR hæðar er notuð.
+  function erMyndHaedar(img, h) {
+    var g = String(img._gaedi || ''), i = g.indexOf(':');
+    return i > 0 && g.slice(0, i) !== 'lett' && !!h.image_url && g.slice(i + 1) === String(h.image_url);   // 'lett' = smækkuð símamynd (558)
+  }
   function eftirNyMynd() {
     try {
       var F = window.FloorPlan, h = virkHaed(), cid = F && F.companyId;
       if (!F || !h || !cid) return;
-      var img = F.bgImage;
-      if (!img || img.tagName !== 'IMG') return;
+      // 28.12.2026: bgImage er strigi þegar hæðin er skorin eða skýrð (383), svo smámynd varð aldrei til (34 af ~1.950 hæðum).
+      // Frummynd virku hæðarinnar er sama myndin óskorin.
+      var fm = window.TeiknBord.frum && window.TeiknBord.frum(), img = fm && fm.tagName === 'IMG' ? fm : F.bgImage;
+      if (!img || img.tagName !== 'IMG' || !erMyndHaedar(img, h)) return;
       if (!h.frum) { try { var fr = window.TeiknBord.frum && window.TeiknBord.frum(); if (fr && fr.b) h = Object.assign({}, h, { frum: fr }); } catch (_) {} }
       byggja(cid, h, img);
     } catch (_) {}
@@ -214,6 +222,7 @@
   function tikk() {
     try { stillCss(); } catch (_) {}
     try { modalStrip(); } catch (_) {}
+    try { if (document.getElementById('fp-thumbs')) eftirNyMynd(); } catch (_) {}   // hrein PDF kalla ekki á nyMynd; byggja() reynir hverja hæð einu sinni
     try { profThumbs(); } catch (_) {}
   }
 

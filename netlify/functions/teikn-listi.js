@@ -1,6 +1,7 @@
 import Hlid from './_starfshlid.cjs';
 import Leidretting from './_heimilisfang-leidretting.cjs';
 import Smamynd from './_rvk-smamynd.cjs';
+import Geymdir from './_teikn-listi-geymsla.cjs';
 // teikn-listi — same-origin proxy fyrir teikningaskrá.
 //
 // Vafrinn má EKKI kalla Kjarna-APIð beint: það sendir enga CORS-hausa, svo
@@ -192,7 +193,8 @@ function audgaStadfong(d) {
   return breytt ? d : null;
 }
 
-export default async (req) => {
+export default async (req, context) => {
+  const geyma = (d) => { const p = Geymdir.vista(svf, landnr, heitinr, d); if (context && typeof context.waitUntil === 'function') context.waitUntil(p); };
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
   const _hlid = await Hlid.vefHlid(req); if (_hlid) return _hlid;
 
@@ -219,7 +221,9 @@ export default async (req) => {
       if (dr === null) return json({ error: 'Kortasjáin svaraði ekki.' }, 502);
       const headers = { ...cors, 'Content-Type': 'application/json; charset=utf-8' };
       if (dr.length) { headers['Cache-Control'] = 'public, max-age=3600'; headers['Netlify-CDN-Cache-Control'] = 'public, durable, s-maxage=604800, stale-while-revalidate=2592000'; headers['Netlify-Cache-ID'] = 'teikn-listi'; }
-      return new Response(JSON.stringify(mapisSvar(null, landnr, heitinr, svf, dr, lod)), { status: 200, headers });
+      const svar = mapisSvar(null, landnr, heitinr, svf, dr, lod);
+      if (dr.length) geyma(svar);
+      return new Response(JSON.stringify(svar), { status: 200, headers });
     } catch (_) { return json({ error: 'Náði ekki í kortasjána.' }, 502); }
   }
 
@@ -260,13 +264,13 @@ export default async (req) => {
       if (tomt) {
         try {
           const lod = await lodarTeikningar(Number(landnr), Number(svf));
-          if (lod && lod.length) return json(mapisSvar(d, landnr, heitinr, svf, lod, true));
+          if (lod && lod.length) { const svar = mapisSvar(d, landnr, heitinr, svf, lod, true); geyma(svar); return json(svar); }
         } catch (_) { /* svar Kjarna stendur */ }
         if (d && !d.error && Array.isArray(d.results)) {
           const lokad = await safnTomt(Number(svf));
-          if (lokad) { d.safnLokad = lokad; txt = JSON.stringify(d); }
+          if (lokad) { d.safnLokad = lokad; txt = JSON.stringify((await Geymdir.lesa(svf, landnr, heitinr, lokad)) || d); }
         }
-      }
+      } else geyma(d);
     }
     // 13.10.2026 (hraði teikningagluggans): þrjár raðbundnar sóknir (heimilisfang → landnr) tóku 1,7 + 0,6 + 0,8 s í
     // hvert sinn sem gluggi opnaðist á félagi án vistaðrar teikningar. Svar MEÐ niðurstöðum fer í varanlega skyndiminnið
@@ -278,7 +282,9 @@ export default async (req) => {
       // 19.10.2026 (Reykjanesbær): staðfang með heimild 'óþekkt' (sveitarfélag sem leitin þekkir ekki enn) fór í vikulangt
       // varanlegt skyndiminni og hélt „óþekkt" eftir að sveitarfélaginu var bætt við. Slíkt svar geymist nú aðeins klst.
       const othekkt = d && Array.isArray(d.results) && d.results.some((x) => x && x.heimild === 'óþekkt');
-      if (othekkt) {
+      if (d && d.geymt) {
+        headers['Netlify-CDN-Cache-Control'] = 'public, s-maxage=600';   // okkar eintak á meðan safnið er lokað
+      } else if (othekkt) {
         headers['Cache-Control'] = 'public, max-age=600';
         headers['Netlify-CDN-Cache-Control'] = 'public, s-maxage=3600';
       } else if (d && !d.error && Array.isArray(d.results) && d.results.length) {
