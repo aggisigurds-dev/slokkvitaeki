@@ -25,8 +25,8 @@ ekki í SKILL.md og ekki í kóða síðunnar. Kaflar síðunnar eru taldir upp 
 - **Handfang ≤ 90 cm frá gólfi** (skylda; 165.BR1 ráðleggur 70–80 cm), í þar til gerðu upphengi, á merktum og
   aðgengilegum stað (rg. 1068/2011, 5. gr.).
 - Staðsetning: við útganga, á göngum/stigapöllum, sömu staðir á öllum hæðum.
-  **Aldrei bak við hurð eða í afkima.** Merktur skápur sem ver tækið er leyfður (rg. 1068/2011, 5. gr.); ómerktur eða læstur
-  skápur ekki. 165.BR1 mælir frekar með opnu upphengi.
+  **Aldrei bak við hurð eða í afkima.** Merktur skápur sem ver tækið er leyfður (rg. 1068/2011, 5. gr.);
+  ómerktur skápur ekki. 165.BR1 mælir frekar með opnu upphengi.
 - Árleg yfirferð þjónustuaðila (rg. 1068/2011, 8. gr.).
 - **Ný froðutæki (líka léttvatn) eiga að vera flúorlaus.** Tæki með PFAS ≥ 1 mg/L má ekki setja á markað frá 23.10.2026,
   alkóhólþolin froða frá 23.04.2027. Tæki sem þegar hanga uppi má nota til 31.12.2030 (ESB 2025/1988, rg. 589/2026).
@@ -40,7 +40,7 @@ ekki í SKILL.md og ekki í kóða síðunnar. Kaflar síðunnar eru taldir upp 
 
 ## Slöngukefli / brunaslöngur (gr. 9.4.5 · HMS-leiðbeining um slöngukefli)
 
-- **Skylda í notkunarflokki 1–2 (verslun, skrifstofur) yfir 500 m²** (viðmiðunarregla); einnig í
+- **Skylda í hverri notkunareiningu yfir 500 m² í notkunarflokki 1–2** (verslun, skrifstofur; viðmiðunarregla); einnig í
   flokkum 4–6 (hótel, sjúkrastofnanir, leikskólar) eftir brunaálagi.
 - Drægni: slanga **25–30 m + kastlengd bunu allt að 9 m** — **öll horn allra
   rýma verða að nást**. Vinnuregla Arnolds, ekki lagatexti: ≈ eitt kefli á hverja 35–40 m í löngum

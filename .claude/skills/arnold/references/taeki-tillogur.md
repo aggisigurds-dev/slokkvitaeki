@@ -27,10 +27,10 @@ Gáttin sýnir þær sér (hvítur hringur með lituðum ramma, „tillaga" í t
 
 1. **Gólfflötur hæðar (m²):** forgangsröð: (a) skráningartafla/HMS (`arch/eignir.json` ef til), (b) summa herbergja sem standa á teikningunni („Herbergi 15,9 m²"), (c) málsetning
    (heildarlengd × breidd, dregið frá auðu rými) — merktu `m2_heimild` hreint og viðurkenndu óvissu (±15 %). Aldrei giska án heimildar.
-2. **Slökkvitæki (`sl`):** slökkvigildi ≥ max(26 A; 0,065 × m²); léttvatn 9 l = 13 A → `ceil(A/13)`, **aldrei færri en 2 á hæð** (≤ 100 m² og lítið brunaálag: 1). Slöngukefli á hæðinni
+2. **Slökkvitæki (`sl`):** slökkvigildi ≥ max(26 A; 0,065 × m²); reiknað með 13 A á tæki → `ceil(A/13)`, **aldrei færri en 2 á hæð** (≤ 100 m² og lítið brunaálag: 1). Slöngukefli á hæðinni
    helmingar slökkviþörfina (26 A og 2 tæki standa). **Skrifaðu helmingunina í `reikn`**: „66,4 A, helmingað vegna slöngukeflis = 33,2 A → 3 × 13A“;
    án hennar virðist fjöldinn rangur. **Gönguleið ≤ 25 m** frá öllum stöðum — fjöldinn hækkar ef gangar eru langir (hótelgangur 40 m → tæki í báðum endum).
-3. **Slöngukefli (`bs`):** aðeins þar sem reglan krefst — notkunarflokkur 1–2 yfir 500 m²; hótel/gisting (flokkur 4) eftir brunaálagi: leggðu til kefli ef hæðin er > 500 m² EÐA aðrar hæðir sömu
+3. **Slöngukefli (`bs`):** aðeins þar sem reglan krefst — notkunareining í flokki 1–2 yfir 500 m²; hótel/gisting (flokkur 4) eftir brunaálagi: leggðu til kefli ef hæðin er > 500 m² EÐA aðrar hæðir sömu
    byggingar eru með BS í hönnuninni (haltu mynstrinu). Drægni 30 m + 9 m bunu, öll horn nást; ≥ 2 á stórri hæð (vinnuregla, ekki lagatexti). Íbúðar-/gistiíbúðir í litlum húsum: ekkert kefli (segðu það í `reikn`).
 4. **Staðsetning** (`bunadur.md`): við útganga og stigapalla (ÚT-merki hönnunarinnar sýna flóttaleiðir — notaðu þau sem akkeri), á göngum við hurðir í flóttaleið, sama staðsetning á hverri hæð
    (stigahús/lyftukjarni endurtekinn), við rafmagnstöflu/eldhús/þvottahús ef sjást á teikningunni (þá tegund: CO2 við töflu, froða/CO2 í eldhúsi). **Aldrei** inni í herbergi/gistiherbergi, bak við hurð, í ómerktum skáp,

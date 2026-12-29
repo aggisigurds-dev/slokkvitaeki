@@ -25,7 +25,7 @@ Agnar 16.11.2026: „laga stafsetningu í búnaðargreiningu … varla hægt að
 2. **Engin vinnuorð lotunnar:** yfirlag, sniðmátsleit, textalag, vigur-PDF, dílar, hnit, skráar- eða dálkaheiti,
    `nytt:false`, „tvítalning“. Aðferðin fer í `af` eða hvergi.
 3. **Skammstafanir af teikningu** (ÚT, BS, HSL, NL) skýrðar í fyrsta sinn: „ÚT (útgangsmerki)“.
-4. **Kröfur á mannamáli:** ekki „26 A lágmark = 2 × 13A á hæð“ heldur „tvö 9 lítra léttvatnstæki á hæð uppfylla
+4. **Kröfur á mannamáli:** ekki „26 A lágmark = 2 × 13A á hæð“ heldur „tvö slökkvitæki (13A eða stærri) á hæð uppfylla
    lágmarkið“. Útreikningurinn býr í `tillogur.krofur[].reikn`.
 5. **Stafsetning:** anddyri, krafan, þvergangur.
 
