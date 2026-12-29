@@ -87,7 +87,7 @@
       const chunks = [];
       for (let i = 0; i < ids.length; i += 300) chunks.push(ids.slice(i, i + 300));
       for (const ch of chunks) {
-        const r = await sb.from('fyrirtaeki').select('id,nafn,heimilisfang,simi,farsimi,netfang,"tengiliður"').in('id', ch);
+        const r = await sb.from('fyrirtaeki').select('id,nafn,heimilisfang,simi,farsimi,netfang,"tengiliður"').in('id', ch).is('deleted_at', null);   // 29.12.2026: fjarlægð félög eiga ekki heima á listanum
         cos.push(...((r && r.data) || []));
       }
     }

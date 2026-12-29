@@ -405,7 +405,7 @@
     // 24.12.2026: fyrirtækin voru sótt í EINU kalli og PostgREST skar í 1000 af 1.462 án villu. Fyrirtæki sem lenti utan við
     // datt þegjandi af listanum: 13 af 42 brunakerfum sáust ekki í appinu. fetchAll flettir og kastar villu, sem show() sýnir.
     const [fyrirtaeki, asRes, thjRes, slokkRes] = await Promise.all([
-      DB.fetchAll((fra, til) => sb.from('fyrirtaeki').select('id,nafn,kennitala,heimilisfang,postnumer,simi,farsimi,netfang,tengilidur,er_i_thjonustu,customer_base_id').order('id').range(fra, til)),
+      DB.fetchAll((fra, til) => sb.from('fyrirtaeki').select('id,nafn,kennitala,heimilisfang,postnumer,simi,farsimi,netfang,tengilidur,er_i_thjonustu,customer_base_id').is('deleted_at', null).order('id').range(fra, til)),
       sb.from('app_settings').select('settings').eq('id', 1).maybeSingle(),
       sb.from('v_thjonusta_stada').select('*').in('kerfi', ['vatnsudakerfi', 'stigleidsla']),
       sb.from('v_slokkvikerfi_yfirlit').select('*')

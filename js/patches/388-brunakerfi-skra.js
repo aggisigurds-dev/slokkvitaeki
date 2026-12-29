@@ -171,7 +171,7 @@
     const ids = [...new Set(docs.map(d => +d.fyrirtaeki_id).concat(Object.keys(aLista).map(Number)).filter(Boolean))];
     const cos = [];
     for (let i = 0; i < ids.length; i += 300) {
-      const r = await sb.from('fyrirtaeki').select('id,nafn,kennitala,heimilisfang,postnumer,er_i_thjonustu').in('id', ids.slice(i, i + 300));
+      const r = await sb.from('fyrirtaeki').select('id,nafn,kennitala,heimilisfang,postnumer,er_i_thjonustu').in('id', ids.slice(i, i + 300)).is('deleted_at', null);   // 29.12.2026: fjarlægð félög (Three sisters) stóðu á listanum og opnuðust ekki
       if (r.error) throw r.error; cos.push(...(r.data || []));
     }
     const rows = cos.map(c => {

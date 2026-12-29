@@ -710,6 +710,9 @@
       r('.b274-plata.ok i', 'background:#1f9d57'), r('.b274-plata.vinnsla i', 'background:#4f74dc'), r('.b274-plata.vantar i', 'background:#e25555'), r('.b274-plata.vantar', 'color:#b42318'),
       r('.b274-plata.til', 'height:26px;padding:0 11px;gap:7px;cursor:pointer;border:1px solid #02140a;background:linear-gradient(145deg,#010d05 0%,#06331a 22%,#0e5a2e 48%,#06331a 76%,#010d05 100%);color:#eafff2;font-size:11px;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 1px 3px rgba(0,0,0,.5)'),
       r('.b274-plata.til:hover', 'filter:brightness(1.2)'),
+      // 29.12.2026 (Agnar: „afhverju er þessi bara grár en ekki grænn"): sama græna málmplata og malmur í 412 á slökkvitækjahliðinni.
+      r('.b274-plata.greitt', 'border:1px solid rgba(52,168,98,.55);background:linear-gradient(145deg,#010d05 0%,#06331a 20%,#0e5a2e 43%,#16783f 53%,#073a1d 74%,#010f06 100%);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 0 10px -5px rgba(22,140,72,.65)'),
+      r('.b274-plata.greitt i', 'background:#4ade80;box-shadow:0 0 6px rgba(74,222,128,.8)'),
       r('.b274-plata.til .b274-hak', 'color:#39ff88;font-size:14px;font-weight:900;line-height:1;text-shadow:0 0 5px rgba(57,255,136,.95),0 0 11px rgba(57,255,136,.6)'),
       // 02.12.2026 (Agnar: „allan svona leiðbeiningatexta má gera mun ljósari, maður ruglast á að það sé búið að skrifa
       // eitthvað þarna"): leiðbeiningatexti í reitum er ljós, grannur og skáletraður — skrifaður texti er dökkur og feitari
@@ -1444,7 +1447,7 @@
               (repNow && repNow.status === 'final'
                 ? '<span role="button" tabindex="0" class="b274-plata til"' + (repUrl ? ' data-repview="' + esc(repUrl) + '" data-repname="úttekt ' + esc(repNow.uttekt_nr || '') + '" title="Skýrslan er til — smelltu til að opna hana (PDF)"' : ' title="Skýrslan er til"') + '><b class="b274-hak">✓</b>' + esc(skyrslaTxt) + '</span>'
                 : '<span class="b274-plata ' + skyrslaPc + '"><i></i>' + esc(skyrslaTxt) + '</span>') +
-              '<span class="b274-plata ' + reiknPc + '" id="_bkc-reiknplata"' + (reikn ? ' data-fyrir="' + esc(reiknFyrir) + '" data-eftir="' + esc(reiknEftir) + '"' : '') + '><i></i>' + esc(reiknTxt) + '</span>' +
+              '<span class="b274-plata ' + reiknPc + (reikn && invLabel(reikn) !== 'drög' ? ' greitt' : '') + '" id="_bkc-reiknplata"' + (reikn ? ' data-fyrir="' + esc(reiknFyrir) + '" data-eftir="' + esc(reiknEftir) + '"' : '') + '><i></i>' + esc(reiknTxt) + '</span>' +
               '<span class="b274-hint">' + (hasVerd ? verds.reduce((t, x) => t + x.v.lines, 0) + ' línur' : 'engar verðlínur') + (einingar ? ' · ' + einingar + ' einingar' : '') + '</span>' +
             '</div>' +
             // aðgerðir ársins — sömu data-eigindi og hetju-raðirnar báru (data-send · data-invpdf · data-open), víringin óbreytt
