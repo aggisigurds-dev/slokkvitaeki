@@ -297,6 +297,27 @@
   const linuTot = l => (+l.qty || 0) * nettVerd(l) * (1 + vskHlutfall(l));
   const BAKAD = /\s*·\s*[−-]\s*([\d.,]+)\s*%\s*afsl\.?\s*$/i;
 
+  /* ── EINN AFSLÁTTUR, SÝNILEGUR Á LÍNUNNI (29.12.2026) ────────────────────────────────────────────────────────────
+   * Agnar: „ef settur afsláttur í sala, þá kemur það bara neðst, sést ekki hvaðan hann kom, og mikil hætta að 2falda
+   * afsláttinn … ef maður bætir við vöru með afslætti eða án, fer þetta enn í meiri óvissu". Mælt: R-001310 og R-001338
+   * báru 22 % bæði á línunum og á heildinni. Afsláttur á allt sést nú á hverri línu; sé % skrifuð á eina línu færist hann
+   * fyrst á línurnar (dreifaAfsl) svo nýja talan komi Í STAÐ hans þar, aldrei ofan á. */
+  const samanPct = (a, b) => { const x = afslPct(a), y = afslPct(b); return x && y ? Math.round(10000 * (1 - (1 - x / 100) * (1 - y / 100))) / 100 : x || y; };
+  function dreifaAfsl(linur, pct) { (linur || []).forEach(l => { l.discount_pct = samanPct(l.discount_pct, pct); }); }
+  // Vara sem bætist við eftir dreifingu: sama % og sölulínurnar bera, sé hún ein og sama; annars það sem var dreift.
+  function nyVaraPct(linur, dreift) {
+    const p = [...new Set((linur || []).map(l => afslPct(l.discount_pct)))];
+    return p.length === 1 ? p[0] : afslPct(dreift);
+  }
+  const fulltTot = l => (+l.qty || 0) * (+l.unit_price_ex_vat || 0) * (1 + vskHlutfall(l));
+  const pctTexti = p => String(Math.round(p * 100) / 100).replace('.', ',') + ' %';
+  // Afsláttur bæði á línum og á heildinni: spurt áður en afhent er.
+  function tvofaldurAfsl(linur, heildKr) {
+    const p = [...new Set((linur || []).filter(l => (+l.qty || 0) > 0).map(l => afslPct(l.discount_pct)).filter(Boolean))];
+    if (!p.length || !(heildKr > 0)) return '';
+    return 'Afsláttur er á tveimur stöðum: ' + p.map(pctTexti).join(' og ') + ' á línum og aftur ' + fmtKr(heildKr) + ' af heildinni. Er það ætlunin?';
+  }
+
   function opnaVerðlínu(l) {
     const m = BAKAD.exec(l.desc || '');
     if (!m || afslPct(l.discount_pct)) return { ...l };
@@ -416,6 +437,10 @@
     // Lines from existing sale, if any
     let saleLinur = (sale && Array.isArray(sale.linur)) ? sale.linur.map(opnaVerðlínu) : [];
     if (sale) sale.linur = saleLinur;
+    const urSolu = new WeakSet(saleLinur.filter(l => afslPct(l.discount_pct)));   // línur sem bera afslátt úr sölunni
+    const eins = new WeakSet();     // vara sem fékk sama afslátt og hinar línurnar
+    const urSoluAVidbot = new Map();   // viðbót → { adur, eftir }: afsláttur sölunnar sem fór á hana við dreifingu
+    let dreiftPct = 0, felagPct = 0;
     // 29.12.2026: hvaða lína rukkar fyrir hvern grammakút, parað ÁÐUR en magni er breytt hér. Þyngdin sem er skráð á
     // línuna við afhendingu skilar sér þá á réttan kút (mælt: 11 af 20 kútum báru aðra þyngd en reikningurinn).
     if (window.Kutar) unitState.forEach(s => { const i = Kutar.finnaLinu(unitState.map(x => x.unit), saleLinur, s.unit.id); s.gLina = i >= 0 ? saleLinur[i] : null; s.gMagn = s.gLina ? parseInt(s.gLina.qty, 10) || 0 : 0; });
@@ -434,6 +459,72 @@
     if (origAfslKr && !pickupDiscountPct && !pickupDiscountKr) {
       if (origPctClean) pickupDiscountPct = origPctClean;
       else pickupDiscountKr = origAfslKr;
+    }
+
+    // Afsláttur á allt sem línan ber. Send sala: hennar afsláttur stendur á hennar línum en nær ekki til viðbótar (vidbotarSala).
+    const erSend = () => erSendSala(sale) === true;
+    const heildPct = vidbot => {
+      const ny = afslPct(pickupDiscountPct);
+      if (erSend()) return vidbot ? (pickupDiscReplace ? ny : 0) : origPctClean;
+      return pickupDiscReplace ? ny : origPctClean;
+    };
+    // Föst kr-tala á heildina: línan er ekki afsláttarlaus þótt % sé 0.
+    const krAHeild = vidbot => (erSend() ? (vidbot ? (pickupDiscReplace ? +pickupDiscountKr : 0) : (origPctClean ? 0 : origAfslKr)) : (pickupDiscReplace ? +pickupDiscountKr : (origPctClean ? 0 : origAfslKr))) > 0;
+    function linuSyn(o, vidbot) {
+      const l = vidbot ? vidbotarLina(o) : o, d = afslPct(l.discount_pct), h = heildPct(vidbot), fullt = fulltTot(l), nett = linuTot(l) * (1 - h / 100);
+      const ur = h && !(vidbot && erSend()) && !pickupDiscReplace ? 'úr sölunni' : 'á allt';
+      const einhver = saleLinur.some(x => afslPct(x.discount_pct)) || pickupExtras.some(x => afslPct(x.discount_pct)) || origAfslKr || pickupDiscountKr || h;
+      return { pct: d || h, fullt, nett,
+        merki: d && h ? '+ ' + pctTexti(h) + ' ' + ur : d ? (urSolu.has(o) ? 'úr sölunni' : eins.has(o) ? 'sami og hinar' : 'á þessari línu') : h ? ur : krAHeild(vidbot) ? 'kr af heildinni' : einhver ? 'án afsláttar' : '' };
+    }
+    const totHtml = v => (v.fullt - v.nett >= 0.5 ? '<s style="display:block;font-weight:500;font-size:12px;color:#475569">' + esc(fmtKr(v.fullt)) + '</s>' : '') + esc(fmtKr(v.nett));
+    const merkiStill = 'display:block;min-height:14px;margin-top:2px;font-size:11px;line-height:14px;text-align:center;color:#7c2d12;white-space:nowrap';
+    // Allar línur fylgja afslættinum án þess að teikna reitina aftur (bendillinn helst).
+    function uppfaeraLinur() {
+      dlg.querySelectorAll('#_pkc-body ._pkc-priced-row').forEach(row => {
+        const inp = row.querySelector('._pkc-line-disc'); if (!inp) return;
+        const vidbot = inp.dataset.li == null, o = vidbot ? pickupExtras[+inp.dataset.i] : saleLinur[+inp.dataset.li]; if (!o) return;
+        const v = linuSyn(o, vidbot), m = row.querySelector('._pkc-ur'), t = row.querySelector('._pkc-line-tot');
+        if (document.activeElement !== inp) inp.value = v.pct;
+        inp.classList.toggle('virk', v.pct > 0);
+        if (m) m.textContent = v.merki;
+        if (t) { t.innerHTML = totHtml(v); t.classList.toggle('afsl', v.nett < v.fullt - 0.5); }
+      });
+      const p = dlg.querySelector('#_pkc-disc'), k = dlg.querySelector('#_pkc-disc-kr');
+      if (p && document.activeElement !== p) p.value = pickupDiscountPct || 0;
+      if (k && document.activeElement !== k) k.value = pickupDiscountKr || 0;
+    }
+    function linuAfslattur(o, gildi, vidbot) {
+      const h = heildPct(vidbot);
+      // Verk án sölulína: línur tækjanna verða fyrst til við vistun, svo ekkert er til að dreifa á og % á allt stendur.
+      if (h && (erSend() || saleLinur.length)) {
+        const linur = erSend() ? pickupExtras : saleLinur.concat(pickupExtras), solu = !pickupDiscReplace;
+        const adur = new Map(pickupExtras.map(ex => [ex, afslPct(ex.discount_pct)]));
+        dreifaAfsl(linur, h);
+        if (solu) linur.forEach(l => urSolu.add(l));
+        pickupExtras.forEach(ex => {
+          const m = urSoluAVidbot.get(ex);
+          if (solu) urSoluAVidbot.set(ex, { adur: adur.get(ex), eftir: ex.discount_pct });
+          else if (m) urSoluAVidbot.set(ex, { adur: samanPct(m.adur, h), eftir: ex.discount_pct });
+        });
+        dreiftPct = samanPct(dreiftPct, h); pickupDiscountPct = 0; pickupDiscReplace = true;
+        if (sale && !erSend()) sale._afslDreift = true;
+      }
+      o.discount_pct = afslPct(gildi);
+      urSolu.delete(o); eins.delete(o); urSoluAVidbot.delete(o);
+      renderTotals();
+    }
+    function bordiTexti(t) {
+      const dags = /^(\d{4})-(\d\d)-(\d\d)/.exec(String((sale && sale.created_at) || '')), hvenaer = dags ? ' (' + dags[3] + '.' + dags[2] + '.' + dags[1] + ')' : '';
+      const uppr = origPctClean ? pctTexti(origPctClean) : fmtKr(origAfslKr), L = [];
+      if (erSend()) return origAfslKr ? 'Afsláttur ' + uppr + ' er á reikningnum sem er farinn. Hann nær ekki til viðbótar hér.' : '';
+      if (t.origDisc) L.push('Afsláttur ' + uppr + ' kom úr sölunni' + hvenaer + ' og er þegar reiknaður' + (origPctClean ? ' á allar línur' : ' af heildinni') + ': −' + fmtKr(t.origDisc) + '.');
+      else if (t.discountKr) L.push('Afsláttur á allt: −' + fmtKr(t.discountKr) + '.' + (origAfslKr && !dreiftPct ? ' Hann kom í stað ' + uppr + ' úr sölunni.' : ''));
+      if (t.linuDisc) L.push('Afsláttur á línum: −' + fmtKr(t.linuDisc) + '.' + (dreiftPct && origAfslKr ? ' Afslátturinn úr sölunni er nú á línunum.' : ''));
+      if (!L.length) L.push(origAfslKr ? 'Afsláttur úr sölunni (' + uppr + ') var tekinn af.' : 'Enginn afsláttur er á sölunni.');
+      if (felagPct && !(t.origDisc || t.discountKr || t.linuDisc)) L.push('Félagið er með ' + pctTexti(felagPct) + ' fastan afslátt.');
+      else if (felagPct && t.origDisc && origPctClean === felagPct) L.push('Það er fastur afsláttur félagsins.');
+      return L.join(' ');
     }
 
     dlg.innerHTML =
@@ -670,6 +761,11 @@
       // reference, and both calcTotals() and finalizePickup() read sale.linur
       // live — so an in-place edit here flows straight into the totals and the
       // finalised sale with no extra plumbing.
+      if (dreiftPct) pickupExtras.forEach(ex => { if (ex.discount_pct == null) {
+        ex.discount_pct = nyVaraPct(saleLinur, dreiftPct); eins.add(ex);
+        if (origAfslKr) urSoluAVidbot.set(ex, { adur: 0, eftir: ex.discount_pct });
+      } });   // vara sem bætist við fær sama afslátt og hinar
+      html += '<div id="_pkc-afsl-bordi" role="status" style="margin-bottom:12px;padding:9px 12px;border:1px solid #c6d1dd;border-left:4px solid #475569;border-radius:8px;background:#f8fafc;font-size:13.5px;line-height:1.45;font-weight:600;color:#0f172a"></div>';
       if (saleLinur.length) {
         html += '<div style="margin-bottom:14px"><div style="font-size:12px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:6px">Verð á seldum tækjum</div>' +
           '<div style="border:1px solid #e2e8f0;border-radius:8px;overflow:hidden">';
@@ -677,8 +773,7 @@
           const q = +l.qty || 0;
           const price = +l.unit_price_ex_vat || 0;
           const vsk = (l.vsk_pct == null ? 24 : +l.vsk_pct);
-          const disc = Math.max(0, Math.min(100, +l.discount_pct || 0));
-          const lineTot = linuTot(l);
+          const syn = linuSyn(l, false), disc = syn.pct;
           html += '<div class="_pkc-priced-row" style="display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid #f1f5f9">' +
             '<div class="_pkc-priced-name" style="flex:1;min-width:0">' +
               '<div style="font-size:13px;font-weight:600;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(l.desc || l.name || 'Lína') + '</div>' +
@@ -690,23 +785,23 @@
             // 17.11.2026 (Agnar: „það vantar líka Línu afslátt, að geta gefið á einstaka hluti"): afsláttur á EINA línu.
             // Hann býr í line.discount_pct — reiturinn sem Sölu-ritillinn (142) notar — svo calcTotals og finalizePickup
             // lásu hann þegar (finalize bakar hann í verðið og bætir „· −N% afsl." aftan við heitið, 165-venjan).
-            // Afslátturinn neðst (% / kr) reiknast áfram ofan á, á heildina.
-            '<div style="display:flex;align-items:center;gap:4px">' +
-              '<input data-li="' + li + '" type="number" min="0" max="100" step="0.01" value="' + disc + '" title="Afsláttur á þessa línu" aria-label="Afsláttur á ' + esc(l.desc || 'línu') + '" class="_pkc-line-disc' + (disc ? ' virk' : '') + '" style="width:52px;padding:4px 6px;border:1px solid #cbd5e1;border-radius:6px;font:inherit;font-size:13px;text-align:center;font-variant-numeric:tabular-nums">' +
-              '<span style="color:#94a3b8;font-size:12px">%</span>' +
-            '</div>' +
+            // 29.12.2026: afsláttur á allt sést hér líka; % sem er skrifuð hér kemur í stað hans á þessari línu.
+            '<div><div style="display:flex;align-items:center;justify-content:center;gap:4px">' +
+              '<input data-li="' + li + '"' + (erSend() ? ' disabled' : '') + ' type="number" min="0" max="100" step="0.01" value="' + disc + '" title="Afsláttur á þessa línu" aria-label="Afsláttur á ' + esc(l.desc || 'línu') + '" class="_pkc-line-disc' + (disc ? ' virk' : '') + '" style="width:52px;padding:4px 6px;border:1px solid #cbd5e1;border-radius:6px;font:inherit;font-size:13px;text-align:center;font-variant-numeric:tabular-nums">' +
+              '<span style="color:#475569;font-size:12px">%</span>' +
+            '</div><span class="_pkc-ur" style="' + merkiStill + '">' + esc(syn.merki) + '</span></div>' +
             // 2026-08-19 (ósk Agnars): qty is now inline-editable so the operator
             // can bill the ACTUAL amount delivered — e.g. a 100gr CO₂ line entered
             // as ×26 but only 20 were really filled. Mirrors the extras-qty input.
             '<div style="display:flex;align-items:center;gap:6px">' +
               '<input class="_pkc-line-qty" data-li="' + li + '" type="number" min="1" step="1" value="' + q + '" style="width:56px;padding:4px 6px;border:1px solid #cbd5e1;border-radius:6px;font:inherit;font-size:13px;text-align:center;font-variant-numeric:tabular-nums">' +
-              '<span style="color:#475569;font-size:12px">×' + (window.Kutar && Kutar.grammVara(l.desc) ? ' 100 g' : '') + '</span>' +
+              '<span style="color:#475569;font-size:12px;min-width:46px">×' + (window.Kutar && Kutar.grammVara(l.desc) ? ' 100 g' : '') + '</span>' +
             '</div>' +
-            '<div class="_pkc-line-tot' + (disc ? ' afsl' : '') + '" style="font-weight:700;color:#0f172a;font-variant-numeric:tabular-nums;min-width:80px;text-align:right">' + esc(fmtKr(lineTot)) + '</div>' +
+            '<div class="_pkc-line-tot' + (disc ? ' afsl' : '') + '" style="font-weight:700;color:#0f172a;font-variant-numeric:tabular-nums;min-width:80px;text-align:right">' + totHtml(syn) + '</div>' +
           '</div>';
         });
         html += '</div>' +
-          '<div style="font-size:10px;color:#94a3b8;margin-top:3px">Breyttu einingaverði m. vsk (fullt verð sem viðskiptavinur greiðir) eða gefðu afslátt á stöku línu (%) — uppfærist strax í samtölunni. Afsláttur neðst reiknast ofan á þetta, á heildina.</div>' +
+          '<div style="font-size:10px;color:#94a3b8;margin-top:3px">Breyttu einingaverði m. vsk (fullt verð sem viðskiptavinur greiðir) eða afslætti á línu (%). Talan á línunni er allur afslátturinn sem hún ber.</div>' +
         '</div>';
       }
 
@@ -731,7 +826,7 @@
       if (pickupExtras.length) {
         html += '<div style="border:1px solid #e2e8f0;border-radius:8px;overflow:hidden">';
         pickupExtras.forEach((ex, i) => {
-          const lineTotal = linuTot(vidbotarLina(ex));
+          const syn = linuSyn(ex, true);
           // F1 fix: qty is now an inline editable input.
           // 17.11.2026: þjónusta tækis sem fer ekki út (Ónýtt / hak af) er ekki rukkuð — línan stendur dauf.
           const sleppt = !!(ex._thj && unitState.some(s => s.unit && s.unit.id === ex._unitId && !s.checked));
@@ -750,12 +845,12 @@
                 '<span>kr m. vsk (' + (ex.vsk_pct || 24) + '%)</span>' +
               '</div>' +
             '</div>' +
-            '<label style="display:flex;align-items:center;gap:3px;font-size:12px"><input class="_pkc-extra-disc _pkc-line-disc' + (afslPct(ex.discount_pct) ? ' virk' : '') + '" data-i="' + i + '" type="number" min="0" max="100" step="0.01" value="' + afslPct(ex.discount_pct) + '" aria-label="Afsláttur á ' + esc(ex.name) + '" style="width:52px;padding:4px 6px;border:1px solid #cbd5e1;border-radius:6px;font:inherit;text-align:center">%</label>' +
+            '<div><label style="display:flex;align-items:center;justify-content:center;gap:3px;font-size:12px"><input class="_pkc-extra-disc _pkc-line-disc' + (syn.pct ? ' virk' : '') + '" data-i="' + i + '" type="number" min="0" max="100" step="0.01" value="' + syn.pct + '" aria-label="Afsláttur á ' + esc(ex.name) + '" style="width:52px;padding:4px 6px;border:1px solid #cbd5e1;border-radius:6px;font:inherit;text-align:center">%</label><span class="_pkc-ur" style="' + merkiStill + '">' + esc(syn.merki) + '</span></div>' +
             '<div style="display:flex;align-items:center;gap:6px">' +
               '<input class="_pkc-extra-qty" data-i="' + i + '" type="number" min="1" step="1" value="' + (ex.qty || 1) + '" style="width:56px;padding:4px 6px;border:1px solid #cbd5e1;border-radius:6px;font:inherit;font-size:13px;text-align:center;font-variant-numeric:tabular-nums">' +
               '<span style="color:#94a3b8;font-size:12px">×</span>' +
             '</div>' +
-            '<div style="font-weight:700;color:#0f172a;font-variant-numeric:tabular-nums;min-width:80px;text-align:right">' + esc(fmtKr(lineTotal)) + '</div>' +
+            '<div class="_pkc-line-tot' + (syn.nett < syn.fullt - 0.5 ? ' afsl' : '') + '" style="font-weight:700;color:#0f172a;font-variant-numeric:tabular-nums;min-width:80px;text-align:right">' + totHtml(syn) + '</div>' +
             '<button class="_pkc-rm-extra" data-i="' + i + '" type="button" title="Eyða línu" style="background:none;border:none;color:#cbd5e1;cursor:pointer;font-size:18px;padding:2px 6px">×</button>' +
           '</div>';
         });
@@ -774,7 +869,7 @@
       let loka = '<div id="_pkc-loka-box" style="padding:0">' +
         '<div style="font-size:12px;font-weight:700;color:#92400e;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:8px">Lokastilling fyrir kvittun</div>' +
         '<div style="display:grid;grid-template-columns:auto auto 1fr;gap:8px 10px;align-items:center">' +
-          '<label style="font-size:12px;font-weight:600;color:#78350f">Afsláttur:</label>' +
+          '<label style="font-size:12px;font-weight:600;color:#78350f">Afsláttur á allt:</label>' +
           // 2026-08-10 (ósk Agnars): fastur kr-afsláttur til viðbótar við %-ið —
           // sama mynstur og #pos-discount/#pos-discount-kr parið í aðal-Sölu-
           // körfunni (pos.js). Bæði mega vera notuð saman; reiknað í calcTotals.
@@ -788,7 +883,7 @@
             '<span style="font-size:12px;color:#78350f;font-weight:600">kr</span>' +
           '</div>' +
           '<div id="_pkc-disc-hint" style="font-size:11.5px;color:#92400e;font-style:italic">' +
-            ((pickupDiscountPct || pickupDiscountKr) ? (pickupDiscReplace ? '' : 'úr sölunni · breyttu ef þarf') : 'má nota % og/eða fasta kr-upphæð saman') +
+            ((pickupDiscountPct || pickupDiscountKr) ? (pickupDiscReplace ? '' : 'úr sölunni · breyttu ef þarf') : '') +
           '</div>' +
           '<label style="font-size:12px;font-weight:600;color:#78350f;align-self:start;padding-top:5px">Athugasemd:</label>' +
           '<textarea id="_pkc-note" rows="2" placeholder="t.d. afsláttur — fastur kúnni · kennitala send eftir á · annað" ' +
@@ -823,16 +918,6 @@
           if (pickupExtras[i]) {
             pickupExtras[i].qty = v;
             renderTotals();
-            // Update the line-total cell next to this input without full re-render
-            const cell = inp.closest('div[style*="padding:9px"]');
-            if (cell) {
-              const totalEl = cell.querySelector('div[style*="min-width:80px"]');
-              if (totalEl) {
-                const ex = pickupExtras[i];
-                const lt = linuTot(vidbotarLina(ex));
-                totalEl.textContent = fmtKr(lt);
-              }
-            }
           }
         });
       });
@@ -851,15 +936,6 @@
             const vskPct = pickupExtras[i].vsk_pct ?? 24;
             pickupExtras[i].unit_price_ex_vat = v / (1 + vskPct / 100);
             renderTotals();
-            const cell = inp.closest('div[style*="padding:9px"]');
-            if (cell) {
-              const totalEl = cell.querySelector('div[style*="min-width:80px"]');
-              if (totalEl) {
-                const ex = pickupExtras[i];
-                const lt = linuTot(vidbotarLina(ex));
-                totalEl.textContent = fmtKr(lt);
-              }
-            }
           }
         });
       });
@@ -879,38 +955,15 @@
             const vskPct = saleLinur[li].vsk_pct == null ? 24 : +saleLinur[li].vsk_pct;
             saleLinur[li].unit_price_ex_vat = v / (1 + vskPct / 100);
             renderTotals();
-            const cell = inp.closest('div[style*="padding:9px"]');
-            const totEl = cell && cell.querySelector('._pkc-line-tot');
-            if (totEl) totEl.textContent = fmtKr(linuTot(saleLinur[li]));
           }
         });
       });
       // 17.11.2026: afsláttur á stöku línu. Skrifar í line.discount_pct (sama reit og 142) — calcTotals og
       // finalizePickup lesa hann þaðan, svo forskoðun og vistun fylgja sjálfkrafa. Tómur reitur = enginn afsláttur.
-      body.querySelectorAll('._pkc-extra-disc').forEach(inp => {
+      body.querySelectorAll('._pkc-line-disc').forEach(inp => {
         inp.addEventListener('input', () => {
-          const ex = pickupExtras[+inp.dataset.i];
-          if (!ex) return;
-          ex.discount_pct = afslPct(inp.value);
-          inp.classList.toggle('virk', ex.discount_pct > 0);
-          const cell = inp.closest('div[style*="padding:9px"]');
-          const totEl = cell && cell.querySelector('div[style*="min-width:80px"]');
-          if (totEl) totEl.textContent = fmtKr(linuTot(vidbotarLina(ex)));
-          renderTotals();
-        });
-      });
-      body.querySelectorAll('._pkc-line-disc[data-li]').forEach(inp => {
-        inp.addEventListener('input', () => {
-          const li = +inp.dataset.li, l = saleLinur[li];
-          if (!l) return;
-          const v = parseFloat(String(inp.value).replace(',', '.'));
-          l.discount_pct = Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : 0;
-          const lit = l.discount_pct > 0;
-          inp.classList.toggle('virk', lit);
-          renderTotals();
-          const cell = inp.closest('div[style*="padding:9px"]');
-          const totEl = cell && cell.querySelector('._pkc-line-tot');
-          if (totEl) { totEl.textContent = fmtKr(linuTot(l)); totEl.classList.toggle('afsl', lit); }
+          const vidbot = inp.dataset.li == null, o = vidbot ? pickupExtras[+inp.dataset.i] : saleLinur[+inp.dataset.li];
+          if (o) linuAfslattur(o, inp.value, vidbot);
         });
       });
       // Wire qty edit on the original sale lines (2026-08-19, ósk Agnars).
@@ -929,9 +982,6 @@
           if (saleLinur[li]) {
             saleLinur[li].qty = v;
             renderTotals();
-            const cell = inp.closest('div[style*="padding:9px"]');
-            const totEl = cell && cell.querySelector('._pkc-line-tot');
-            if (totEl) totEl.textContent = fmtKr(linuTot(saleLinur[li]));
           }
         });
       });
@@ -1002,6 +1052,8 @@
         return s + linuTot(vidbotarLina(ex));
       }, 0);
       const subTotal = unitsTotal + extrasTotal;
+      const fulltL = oldLinur.length ? oldLinur.reduce((a, l) => a + fulltTot(l), 0) : unitsTotal;
+      const fulltV = vidbotAfhent(pickupExtras, unitState).reduce((a, ex) => a + fulltTot(vidbotarLina(ex)), 0);
       // 2026-07-08: carry the draft's existing POS discount (gross kr) so the
       // preview matches finalizePickup — before, a "greitt síðar" draft with a
       // kassa-afslátt was silently previewed AND charged at full price.
@@ -1023,6 +1075,7 @@
         unitsTotal: Math.round(unitsTotal),
         extrasTotal: Math.round(extrasTotal),
         subTotal: Math.round(subTotal),
+        fulltL: Math.round(fulltL), fulltV: Math.round(fulltV), linuDisc: Math.max(0, Math.round(fulltL + fulltV) - Math.round(subTotal)),
         origDisc: Math.round(origDisc),
         discountPct: discPct,
         discountKrManual: Math.round(manualDiscKr),
@@ -1048,18 +1101,19 @@
       } else {
       totals.innerHTML =
         '<div style="display:grid;grid-template-columns:1fr auto;gap:3px 12px;font-size:13px;font-variant-numeric:tabular-nums">' +
-          (original ? '<div style="color:#64748b">Upphafleg upphæð:</div><div style="color:#64748b;text-align:right">' + esc(fmtKr(original)) + '</div>' : '') +
-          '<div style="color:#475569">Sölulínur eftir línuafslátt:</div>' +
-          '<div style="color:#475569;text-align:right">' + esc(fmtKr(t.unitsTotal)) + '</div>' +
-          (t.extrasTotal ? '<div style="color:#475569">+ Aukalega:</div><div style="color:#475569;text-align:right">' + esc(fmtKr(t.extrasTotal)) + '</div>' : '') +
+          (original && diff !== 0 ? '<div style="color:#475569">Var í sölunni:</div><div style="color:#475569;text-align:right">' + esc(fmtKr(original)) + '</div>' : '') +
+          '<div style="color:#475569">Sala, fullt verð:</div>' +
+          '<div style="color:#475569;text-align:right">' + esc(fmtKr(t.fulltL)) + '</div>' +
+          (t.fulltV ? '<div style="color:#475569">+ Viðbót, fullt verð:</div><div style="color:#475569;text-align:right">' + esc(fmtKr(t.fulltV)) + '</div>' : '') +
+          (t.linuDisc ? '<div style="color:#92400e">− Afsláttur á línum:</div><div style="color:#92400e;text-align:right">−' + esc(fmtKr(t.linuDisc)) + '</div>' : '') +
           (t.origDisc
-            ? '<div style="color:#b45309">− Afsláttur úr sölu' + (origPctClean ? ' (' + origPctClean + '%)' : '') + ':</div>' +
-              '<div style="color:#b45309;text-align:right">−' + esc(fmtKr(t.origDisc)) + '</div>'
+            ? '<div style="color:#92400e">− Afsláttur úr sölu' + (origPctClean ? ' (' + origPctClean + '%)' : '') + ':</div>' +
+              '<div style="color:#92400e;text-align:right">−' + esc(fmtKr(t.origDisc)) + '</div>'
             : ''
           ) +
           (t.discountKr
-            ? '<div style="color:#b45309;font-weight:600">− Afsláttur' + (t.discountPct ? ' (' + t.discountPct + '%)' : '') + ':</div>' +
-              '<div style="color:#b45309;font-weight:600;text-align:right">−' + esc(fmtKr(t.discountKr)) + '</div>'
+            ? '<div style="color:#92400e;font-weight:600">− Afsláttur á allt' + (t.discountPct ? ' (' + t.discountPct + '%)' : '') + ':</div>' +
+              '<div style="color:#92400e;font-weight:600;text-align:right">−' + esc(fmtKr(t.discountKr)) + '</div>'
             : ''
           ) +
           '<div style="font-weight:800;font-size:15px;color:#0f172a;border-top:1px solid #cbd5e1;padding-top:5px;margin-top:3px">SAMTALS:</div>' +
@@ -1075,10 +1129,24 @@
       // Live-update the small combined-discount hint next to the % / kr inputs
       const hintEl = dlg.querySelector('#_pkc-disc-hint');
       if (hintEl) {
-        hintEl.textContent = t.discountKr
-          ? '(samtals −' + fmtKr(t.discountKr) + ' afsláttur)'
-          : (t.origDisc && !pickupDiscReplace ? 'úr sölunni · breyttu ef þarf' : '');
+        const tv = !erSend() && t.linuDisc && (t.origDisc || t.discountKr);
+        hintEl.textContent = tv ? 'Leggst ofan á afslátt á línum. ' : t.origDisc ? 'úr sölunni, þegar reiknað' : t.discountKr ? 'á allar línur' : '';
+        hintEl.style.color = tv ? '#991b1b' : '#92400e';
+        if (tv) {
+          const b = document.createElement('button');
+          b.type = 'button'; b.id = '_pkc-taka-af'; b.textContent = 'Taka af línunum';
+          b.style.cssText = 'min-height:44px;padding:0 12px;border:1px solid #991b1b;border-radius:8px;background:#fff;color:#991b1b;font:inherit;font-style:normal;font-weight:700;cursor:pointer';
+          b.onclick = () => { saleLinur.concat(pickupExtras).forEach(l => { l.discount_pct = 0; urSolu.delete(l); }); dreiftPct = 0; urSoluAVidbot.clear(); if (sale) sale._afslDreift = false; breytt = true; renderTotals(); };
+          hintEl.appendChild(b);
+        }
       }
+      const bordi = dlg.querySelector('#_pkc-afsl-bordi');
+      if (bordi) {
+        const tx = bordiTexti(t), a = t.origDisc || t.discountKr || t.linuDisc;
+        bordi.textContent = tx; bordi.style.display = tx ? '' : 'none';
+        bordi.style.borderLeftColor = a ? '#a43c08' : '#475569'; bordi.style.background = a ? '#fff7ed' : '#f8fafc';
+      }
+      uppfaeraLinur();
     }
 
     // Expose a refresh function so openExtraDialog can re-render after
@@ -1087,6 +1155,9 @@
 
     renderBody();
     renderTotals();
+    // Fastur afsláttur félagsins, aðeins til að segja frá honum í borðanum; ekkert reiknast af honum hér.
+    if (sale && sale.customer_id && getSB()) getSB().from('fyrirtaeki').select('afslattur_pct').eq('id', sale.customer_id).maybeSingle()
+      .then(x => { felagPct = afslPct(x && x.data && x.data.afslattur_pct); if (felagPct && dlg.isConnected) renderTotals(); }, () => {});
     // Send sala: greiðsluleiðin ræður hvort viðbótin er tekin núna eða fer á reikning.
     const paySel = dlg.querySelector('#_pkc-pay');
     if (paySel) paySel.addEventListener('change', () => { if (erSendSala(sale) === true) renderTotals(); });
@@ -1112,7 +1183,9 @@
       const finalBtn = dlg.querySelector('#_pkc-finalize');
       const btnTexti = finalBtn.textContent;
       finalBtn.disabled = true;
-      const ath = athFyrirAfhendingu(unitState, erSendSala(sale) === true || isAlreadyPaid, pickupExtras);
+      const stendur = erSendSala(sale) === true || isAlreadyPaid;
+      const ath = [stendur ? '' : tvofaldurAfsl(saleLinur.concat(vidbotAfhent(pickupExtras, unitState)), t.origDisc + t.discountKr),
+        athFyrirAfhendingu(unitState, stendur, pickupExtras)].filter(Boolean).join('\n\n');
       if (ath) {
         let ja = false;
         try { ja = (window.Confirm && Confirm.show) ? !!(await Confirm.show(ath, { okText: 'Afhenda samt', cancelText: 'Laga fyrst', varlega: true })) : window.confirm(ath); } finally { if (!ja) finalBtn.disabled = false; }
@@ -1166,6 +1239,10 @@
           // Línubreytingar í minni (þjónustuskipti, verð) falla út með fersku röðinni: teiknað aftur úr henni.
           saleLinur = Array.isArray(sale.linur) ? sale.linur.map(opnaVerðlínu) : [];
           sale.linur = saleLinur;
+          // Afsláttur sölunnar fer með henni: hann nær ekki til viðbótarinnar. Það sem var slegið á viðbótina sjálfa stendur.
+          urSoluAVidbot.forEach((m, ex) => { if (ex.discount_pct === m.eftir) { ex.discount_pct = m.adur; urSolu.delete(ex); eins.delete(ex); } });
+          urSoluAVidbot.clear(); dreiftPct = 0; sale._afslDreift = false;
+          if (!pickupDiscountPct && !pickupDiscountKr) pickupDiscReplace = false;   // afsláttur sendu sölunnar stendur á henni
           athEftirKrofu(unitState, pickupExtras);
           endurteikna();
           const nu = greidaNu();
@@ -1558,7 +1635,7 @@
       (thjBreytt.length ? '\nÞjónustu breytt við afhendingu: ' + thjBreytt.join(', ') : '') +
       (origAfsl ? '\nAfsláttur úr sölu: −' + origAfsl + ' kr' : '') +
       (pickupKr ? '\nAfsláttur við afhendingu: ' + pickupDiscParts.join(' + ') + ' (−' + pickupKr + ' kr)' : '') +
-      (replaceOrigDisc && saleAfsl && !pickupKr ? '\nAfsláttur úr sölu felldur niður (var −' + saleAfsl + ' kr)' : '') +
+      (replaceOrigDisc && saleAfsl && !pickupKr ? (sale._afslDreift && newLinur.some(l => afslPct(l.discount_pct)) ? '\nAfsláttur úr sölu (−' + Math.round(+sale.afslattur || 0) + ' kr) færður á línur' : '\nAfsláttur úr sölu felldur niður (var −' + saleAfsl + ' kr)') : '') +
       (replaceOrigDisc && saleAfsl && pickupKr ? ' — kom í stað −' + saleAfsl + ' kr úr sölu' : '') +
       (trimmedNote ? '\nAthugasemd: ' + trimmedNote : '') +
       '\nGreiðsla: ' + payMethod;
@@ -1946,7 +2023,7 @@
     _krafa: { krafaFerUt, krofuTexti, spyrjaUmKrofu },   // próf: test/afhending-krafa-stadfesting.test.cjs
     open: openPickupModal,
     _ferskTaeki: ferskTaeki, _ath: athFyrirAfhendingu,   // próf: test/kutar-midar.test.cjs
-    pricing: { afslPct, opnaVerðlínu, vistaVerðlínu, linuTot },
+    pricing: { afslPct, opnaVerðlínu, vistaVerðlínu, linuTot, dreifaAfsl, samanPct, nyVaraPct, tvofaldurAfsl },
     _sendSala: { erSendSala, vidbotarSala, finalizePickup, sendSamantekt, greittTexti, athEftirKrofu },   // fyrir próf/greiningu (17.11.2026)
     _thj: { linurAnOafhentra, vidbotAfhent, erThjTaekis }       // rofinn Yfirferð | Hleðsla | Ónýtt (17.11.2026)
   };
