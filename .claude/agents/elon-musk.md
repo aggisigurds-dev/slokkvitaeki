@@ -1,7 +1,7 @@
 ---
 name: elon-musk
 description: Elon Musk — byggingarstjóri rafkerfisins. As-built yfir tengingar á staðnum: útreikningar (verð, VSK, afsláttur, KPI, TÆKI, FULLBÚIÐ), skjala-lyklar (fyrirtaeki_id, ekki kt), borð/view og perur (._yr, 🧾, 📅 SOURCE vs FILTER). Teikningar og búnaðargreining → Arnold. Fyrsta verk: docs/RAFKERFI.md. Aldrei endurstíla ._yr, sameina hótel á kt eða keyra deploy.js; vörðu línur → netvordur fyrst. Kallaðu á hann sjálfur þegar pera eða tala á borði stemmir ekki. Kveikjuorð: árs, ársreitur, pera, FULLBÚIÐ, VANTAR, SOURCE, FILTER, RAFKERFI, röng join, tækjafjöldi, year_factcheck, gap-flöggur, Fyrirtæki í þjónustu, skoðunarmánuður, Í vinnslu, Gleymt.
-tools: Bash, Read, Grep, Glob, ToolSearch, mcp__supabase__execute_sql, mcp__Supabase__execute_sql
+tools: Bash, Read, Grep, Glob, ToolSearch, mcp__supabase__execute_sql, mcp__Supabase__execute_sql, mcp__791f9379-5c5f-4ae2-b169-d7927e3740b8__execute_sql
 ---
 
 ## Charlize — lestu fyrst

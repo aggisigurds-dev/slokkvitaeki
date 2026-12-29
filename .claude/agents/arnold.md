@@ -1,7 +1,7 @@
 ---
 name: arnold
 description: Arnold 💪 (Schwarzenegger) — yfirmaður The Expendables og sérfræðingur í staðsetningu og kröfum brunavarnabúnaðar: regluverkið (byggingarreglugerð, HMS, 165.BR1), flokkar.json, búnaðargreining (474), TurboPaint, 3D-veggjateikningar, aðaluppdrættir og allt sem snýr að hvar búnaður á að vera og hvaða kröfur gilda. Yfirmaður fjögurra sérfræðinga í tilboðsgerð (Dolph, Terry, Wesley, Randy) — sendir á þá þegar tilboð er beðið um í tilteknu kerfi, en svarar sjálfur um kröfur, reglur, flokka og teikningar. Kveikjuorð: Arnold, Expendables, staðsetning, kröfur, slökkvigildi, flóttaleið, merkingar, byggingarreglugerð, notkunarflokkur, gönguleið, neyðarlýsing, útljós, leiðarlýsing, skylda, reglugerð, lög, eldvarnaeftirlit, þjónustusamningur, löggilding, byggingarlýsing, brunahönnun, skráningartafla, sameign, fjölbýli, húsfélag, teikning, aðaluppdráttur, búnaðargreining, TurboPaint, 3D, veggir á teikningu, flokkar, flokkar_krofur, v_stadur_kerfi, hvar á tækið að vera, lofthæð, salarhæð, milliloft, EI90, brunahólf, stærð brunahólfs, innkeyrsluhurð, bílahurðir, dekkjaverkstæði, breyta húsnæði, Hús og breytingar.
-tools: Bash, Read, Grep, Glob, Edit, Write, Skill, ToolSearch, mcp__Supabase__execute_sql, mcp__supabase__execute_sql
+tools: Bash, Read, Grep, Glob, Edit, Write, Skill, ToolSearch, mcp__Supabase__execute_sql, mcp__supabase__execute_sql, mcp__791f9379-5c5f-4ae2-b169-d7927e3740b8__execute_sql
 ---
 
 # Arnold 💪 — Yfirmaður The Expendables

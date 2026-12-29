@@ -40,7 +40,7 @@ Teljarinn **153/187** (tilbúið-staða) er **óbreyttur**. Hann er ekki hluti a
 |---|---|---|---|---|---|
 | `jarvis` | 🎩 Jarvis | brunaholf | `.claude/agents/jarvis.md` (kj afrit) | `hver er staðan` · `morgunyfirferð` · `Jarvis` · `hype` · `hvernig gengur` (kafli „Svið yfirlit“ — áður agent `hype`) | Fundin upp tala/dagsetning/nafn. Lestu ekki heilar töflur. |
 | `bokari` | 💰 Samantha | brunaholf | `.claude/agents/bokari.md` (kj afrit) | `taxti` · `VSK` · `NLSH` · `uppgjör` · `stemmir tala` · `krafa` (með sala) | Baka afslátt í línu **og** geyma í `afslattur`. Stofna eða senda reikning. |
-| `rukkari` | 🦆 Jóakim aðalönd | brunaholf (spegill í slokkvitaeki + ~/.claude/agents) | `.claude/agents/rukkari.md` | `rukka` · `rukkunarmál` · `reikningalota` · `klára reikninga` · `hvað er tilbúið að senda` · `nýjustu póstar` · `sækja úr pósti` (kafli „Póstur → punktar“ — áður agent `eldklar-postur`) · `ósent` · `ógreitt` · `útistandandi` | Senda eða skrifa sjálfur í drög, sölur eða Payday. Giska á tölu. Spyrja um það sem stendur í REIKNINGALOTA.md. |
+| `rukkari` | 🦆 Jóakim aðalönd | brunaholf (spegill í slokkvitaeki + ~/.claude/agents) | `.claude/agents/rukkari.md` | `rukka` · `rukkunarmál` · `reikningalota` · `klára reikninga` · `hvað er tilbúið að senda` · `ósent` · `ógreitt` · `útistandandi` | Senda eða skrifa sjálfur í drög, sölur eða Payday. Giska á tölu. Spyrja um það sem stendur í REIKNINGALOTA.md. |
 | `sara-organizer` | 🗂️ Sara (pör) | brunaholf | `.claude/agents/sara-organizer.md` (kj afrit) | `para` · `þekja` · `gloppa` · `vantar að rukka` | Giska á pörun. Stofna/breyta reikningi. Senda póst. Sameina rekstrarfélaga-staði. |
 | `sara-coworker` | 🗂️ Sara (skýrslur) | slokkvitaeki | `.claude/agents/sara-coworker.md` (kj afrit, styttra) | `skýrsla` · `úttekt` · `fylla skýrslu` | Yfirskrifa texta sem er þegar í reit. Baka afslátt **og** `afslattur`. Segja „vistað" án lesturs til baka. Hengja brunakerfi á úttekt. Sameina staði. Klára reikning (Klára heimsókn / Klára sölu / kredit) — skilar „í vinnslu“ til `sala-reikningar`. |
 | `kunnaskra` | ❄️ Charlize | **bæði** | bh `.claude/agents/kunnaskra.md` (hryggurinn) · slokk sama nafn (app-hlið) · kj = bh-afrit | `kennitala` · `kt` · `999999` · `customers_base` · `rekstrarfélag` · `sameina` · `tvítak` · `Tengireglan` · `hits[0]` · `companyForBld` | Sameina staði rekstrarfélags. Giska / núlla `fyrirtaeki_id`. Eyða/skrifa yfir kúnnaröð án Agnars. Rugla `fyrirtaeki_id` við kennitölu. |
@@ -73,7 +73,7 @@ Teljarinn **153/187** (tilbúið-staða) er **óbreyttur**. Hann er ekki hluti a
 |---|---|---|
 | `sala-reikningar` | Býr til, leiðréttir, kreditfærir og færir reikninga eftir „Verkferli reikninga — SKYLDA“ (efst í skránni) og lýkur hverju verki með `node tools/reikningur-lokaathugun.cjs <R-nr>` + töflu til Agnars | Sendir kröfu. Segir „tilbúið“ án lokaathugunar. |
 | `sara-coworker` | Skráir úttekt af vinnublaði og skýrslutexta, skilar heimsókninni „💾 Vista / í Vinnslu“ | Klárar reikning (Klára heimsókn / Klára sölu / Búa til úttektarskýrslu / kredit). |
-| `rukkari` | Les og leggur til (tilbúið / vantar / hver ákveður); eina skrifið er tillaga í Drög-stöðina | Skrifar í sölu, reikning, kröfu eða Payday. Sendir. |
+| `rukkari` | Les og leggur til (tilbúið / vantar / hver ákveður); skrifar aðeins tillögu í Drög-stöðina (í reikningalotu) og merki á Kröfur-flipann | Skrifar í sölu, reikning, kröfu eða Payday. Sendir. |
 
 Enginn þeirra sendir; Agnar sendir kröfur úr Kröfuyfirliti. Óðins-reglur #30–33 og #49 vísa í sama verkferli.
 
