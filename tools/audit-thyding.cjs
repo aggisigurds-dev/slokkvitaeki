@@ -76,6 +76,35 @@ function thydaEiningu(full) {
   }
 }
 
+// 29.12.2026 — HRAÐI. Áður fór hver ES-eining í sitt eigið `node --check`: 288 ræsingar, sem féll á tímamörkum þegar
+// vélin var hlaðin (ein ræsing tók þá 4 s). Nú þýðir EITT undirferli allar einingarnar með vm.SourceTextModule (sami
+// þáttari í V8, ekkert keyrt né tengt). Skili hópurinn villu, eða náist hann ekki, ræður `node --check` á þeirri skrá
+// eins og áður. Hópurinn getur því aðeins sparað ræsingar, aldrei sagt skrá rauða upp á eigin spýtur.
+function hopurEininga(skrarnar) {
+  if (!skrarnar.length) return new Set();
+  const kodi = `const fs=require('fs'),vm=require('vm');const ut=[];
+for(const f of JSON.parse(fs.readFileSync(0,'utf8'))){try{new vm.SourceTextModule(fs.readFileSync(f,'utf8').replace(/^\\uFEFF/,'').replace(/^#![^\\n]*/,''),{identifier:f});ut.push(f);}catch(_){}}
+process.stdout.write(JSON.stringify(ut));`;
+  try {
+    return new Set(JSON.parse(execFileSync(process.execPath, ['--experimental-vm-modules', '--no-warnings', '-e', kodi],
+      { input: JSON.stringify(skrarnar), encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 })));
+  } catch (_) { return new Set(); }
+}
+// Er .js-skráin ES-eining? Sama regla og Node: næsta package.json fyrir ofan ræður.
+const _teg = new Map();
+function erEining(full) {
+  if (/\.mjs$/.test(full)) return true;
+  const ganga = (d) => {
+    if (_teg.has(d)) return _teg.get(d);
+    let svar;
+    try { svar = JSON.parse(fs.readFileSync(path.join(d, 'package.json'), 'utf8')).type === 'module'; }
+    catch (_) { const upp = path.dirname(d); svar = upp === d ? false : ganga(upp); }
+    _teg.set(d, svar);
+    return svar;
+  };
+  return ganga(path.dirname(full));
+}
+
 function thyda(rot, rel, einingarhjupur) {
   const full = path.join(rot, rel);
   let txt;
@@ -114,11 +143,19 @@ function mæla(rot, merki) {
     const f = thyda(rot, rel, false);
     if (f) brot.push(Object.assign({ repo: merki }, f));
   }
-  for (const rel of skrar(rot, path.join('netlify', 'functions'), /\.(cjs|js|mjs)$/)) {
+  const foll = skrar(rot, path.join('netlify', 'functions'), /\.(cjs|js|mjs)$/);
+  const stadist = hopurEininga(foll.map((rel) => path.join(rot, rel)).filter((f) => !/\.cjs$/.test(f) && erEining(f)));
+  for (const rel of foll) {
     talid++;
+    const full = path.join(rot, rel);
     const f = /\.cjs$/.test(rel)
       ? thyda(rot, rel, true)
-      : (() => { const r = thydaEiningu(path.join(rot, rel)); return r && Object.assign({ rel }, r); })();
+      : (() => {
+        if (stadist.has(full)) return null;
+        // CommonJS .js: þýdd í þessu ferli. Falli hún þar á `node --check` síðasta orðið.
+        if (!erEining(full) && !thyda(rot, rel, true)) return null;
+        const r = thydaEiningu(full); return r && Object.assign({ rel }, r);
+      })();
     if (f) brot.push(Object.assign({ repo: merki }, f));
   }
   for (const undir of ['tools', 'test']) {

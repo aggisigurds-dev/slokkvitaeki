@@ -25,7 +25,7 @@ með `Skill`-tólinu ÁÐUR en þú byrjar, og skilaðu útkomunni til þess sem
 
 | # | Verkefni (svona hljómar beiðnin) | Skill (í þessari röð) | Tól og tilvísun | Fer yfir |
 |---|---|---|---|---|
-| 1 | Síða þröng, brotin eða skökk á síma; takki of smár; texti of lítill | `slokkvitaeki-layout` (áður en CSS er skrifað) → `simahermir` (fyrir og eftir) → `mobile-design` | `node tools/simahermir.cjs skot` · `node tools/simasopur.cjs` · `.claude/skills/joker/references/simaprofun.md` | `utlitsserfraedingur` |
+| 1 | Síða þröng, brotin eða skökk á síma; takki of smár; texti of lítill | `slokkvitaeki-layout` (áður en CSS er skrifað) → `simahermir` (fyrir og eftir) → `mobile-design` | `node tools/simahermir.cjs skot "#sýn" --taeki s26,412` · `node tools/simasopur.cjs` · `.claude/skills/joker/references/simaprofun.md` | `utlitsserfraedingur` |
 | 2 | Agnar benti á eitthvað í herminum („Benda Claude á") | `simahermir`, kaflinn um ábendingar | `node tools/hermir-abendingar.cjs`; röðin er: laga → Miranda → `[deploy]` → mælt á lifandi síðu → `--lokid` | `utlitsserfraedingur` |
 | 3 | ChatGPT-mockup af HLUTA síðu, „eins og á myndinni" | `mockup-i-sidu` | `node tools/mockup-i-sidu.cjs --bera` · `.claude/skills/joker/references/mockup-leidin.md` | `utlitsserfraedingur` |
 | 4 | Agnar dró til í Útlitsvinnustofunni og límir lista | `utlitsvel` | `tools/utlitsvel/bera-saman.cjs` · `docs/UTLITSVEL.md` | `utlitsserfraedingur` (ber saman við LISTANN) |
@@ -88,20 +88,27 @@ hvetur til nýs útlits eða „djarfra“ lita gildir aðeins um það sem Brun
 
 Útlit sem þú hefur ekki séð í alvöru vafra er ágiskun. Lykkjan:
 
-1. **Renderaðu á símaskjá.** Fyrsta val (27.11.2026): **Símahermirinn**, skill
-   `simahermir` — `node tools/simahermir.cjs skot "#sýn"` tekur 360/390/412 px með
-   alvöru tækjahermun, mælir `innerWidth`, lárétt skrun og sýnarham, og skilar EINNI
-   samanburðarmynd. Lestu hana með `Read` og sendu Agnari með `SendUserFile` (hann
-   sér hvorki vafra lotunnar né localhost). `opna` í stað `skot` gefur smellanlegan
-   símaglugga á tölvunni. Virkar líka á localhost og mockup-skrá á diski.
-   Annars, á tölvu (desktop-session): chrome-devtools
-   `emulate` (device: iPhone/Pixel) eða `resize_page` niður í **360–412px**, svo
-   `take_screenshot`. Eða playwright `browser_resize` + `browser_take_screenshot`.
-   Í **Claude Code cloud/web/remote-session** ná þessir MCP-ar EKKI í síður
-   (egress-proxy RSTar Chromium's ECH-viðbót) — notaðu þá `tools/bh-browser.cjs`
-   í staðinn (sjá haus þeirrar skráar; keyrt með
-   `NODE_PATH=/opt/node22/lib/node_modules`). Sjá `docs/BROWSER-MCP-SETUP.md`
-   í brunaholf fyrir desktop-vs-cloud regluna.
+1. **Renderaðu á símaskjá, ALLTAF með Símaherminum þegar verkið snertir símaviðmót** (Agnar 29.12.2026: „nota símaherminn þegar hann
+   er að gera símaviðmót"). Skill `simahermir`, ein skipun, FYRIR breytingu og aftur EFTIR:
+
+   ```
+   HERMIR_KAKA=<kaka> node tools/simahermir.cjs skot "#sýn" --taeki s26,412
+   ```
+
+   - `s26` = sími Agnars í appinu (980 × 1940); `412` = venjulegur sími. Bættu `360` við þegar þröngt útlit er í húfi.
+   - Kakan er lotukaka uid 10 (`select kaka from innri.lotu_koku(10, 1);` með Supabase-tólinu, sjá CLAUDE.md). Án hennar sést aðeins
+     innskráningarglugginn. Hún fer í SAMA skipanakall og aldrei í skrá né svar.
+   - Tólið mælir `innerWidth`, lárétt skrun, sýnarham, reiti undir 16 px og takka undir 36 px, og skilar EINNI samanburðarmynd.
+     Lestu hana með `Read` og sendu Agnari með `SendUserFile` (hann sér hvorki vafra lotunnar né localhost).
+   - Síðustærð hans (333) bætist ofan á: `--js "AppPageZoom.prufa(0.7)"`. `opna` í stað `skot` gefur smellanlegan símaglugga.
+   - Virkar líka á localhost og mockup-skrá á diski: mockup fer gegnum herminn ÁÐUR en það er sýnt.
+   - Segðu „prófað í hermi", aldrei „virkar í símanum": það sannar aðeins raunskjáskot frá Agnari.
+
+   Aðeins ef hermirinn keyrir ekki (Playwright finnst ekki): vafri lotunnar í 980 × 1940, eða chrome-devtools / playwright MCP. Í
+   Claude Code cloud/web/remote-session ná þeir MCP-ar EKKI í síður: notaðu `tools/bh-browser.cjs` (sjá haus þeirrar skráar og
+   `docs/BROWSER-MCP-SETUP.md` í brunaholf).
+   (leiðrétt 29.12.2026: hér stóð „Fyrsta val (27.11.2026): Símahermirinn … tekur 360/390/412 px" og síðan „resize_page niður í 360–412px";
+   360–412 px sýna ekki það sem Agnar sér í appinu.)
 2. **Greindu** skjámyndina á móti farsíma-gátlistanum að neðan — merktu hvað
    brýtur (overflow, of smáir takkar, of lítill texti, skökk bil, óskýr stigi).
 3. **Lagaðu naumt** — minnsta CSS/patch sem lagar vandann OG passar núverandi
@@ -275,9 +282,9 @@ Agnar 29.12.2026: „Notaðu utlitsserfraedingur". `utlitsserfraedingur` (Mirand
 
 1. Áður en þú segir „búið" við útlitsverk leggurðu fyrir hana PAKKANN. Hún les aðeins skrár, svo allt er algild slóð eða hrátt úttak:
    - fyrir/eftir-myndir sem skrár (algildar slóðir utan repósins), í S26-ham og 412 px, bæði app-ham og vafra-ham;
-     **S26-myndin:** Símahermirinn á EKKERT 980×1940 tæki (`tools/simahermir.cjs`: `tolvu` er 1230×2732 og sérsniðið `980x1940` fer í
-     spjaldtölvuham). EINA leiðin að henni er vafri í 980×1940 með `?simikrom=2.38` (S26-sniðið í 320); 412 px myndin kemur úr herminum.
-     Ómælt 29.12.2026: Playwright fannst ekki á vélinni, svo hermirinn keyrði ekki. Að bæta tækinu `s26` í herminn er opið verk.
+     **Báðar myndirnar koma úr EINNI skipun:** `HERMIR_KAKA=<kaka> node tools/simahermir.cjs skot "#sýn" --taeki s26,412`. Tækið `s26`
+     (980 × 1940, bætt við 29.12.2026) er sími Agnars í appinu; 412 er venjulegur sími. Mælt 29.12.2026 á `#sala`:
+     `innerWidth 980 · hamur=mobile · ekkert lárétt skrun`. (leiðrétt sama dag: hér stóð að hermirinn ætti ekkert 980 px tæki og keyrði ekki.)
    - skipunin sem tók myndina og hrátt úttak hennar (tæki, `innerWidth`, `data-viewmode`, lárétt skrun);
    - vistuð síðustærð: `getComputedStyle(view).zoom`;
    - fjöldi hluta sem áttu að teiknast (svo „0 vandamál" sé ekki tóm síða);
@@ -375,3 +382,4 @@ efni hafa safnast þar færir næsta samstilling þær orðrétt í rétta tilv�
 - **03.12.2026** — Samstillt við Charlize 03.12.2026 — 12 nýjar, 3 leiðréttar
 - **24.12.2026** — Samstillt við Charlize 24.12.2026 — 6 nýjar, 14 leiðréttar
 - **29.12.2026** — Úttekt og endurskipulag: skráin fór úr 753 línum í kjarna með verkefnatöflu (verk → skill → hver fer yfir); dagsettur lærdómur færður orðrétt í `.claude/skills/joker/references/` (sex skrár). `utlitsserfraedingur` er fastur yfirferðaraðili. Tólalistinn fékk `SendUserFile`, `Agent` og Chrome-tólin sem textinn vísaði á en vantaði.
+- **29.12.2026** — Símahermirinn fékk tækið `s26` (980 × 1940) og finnur nú Playwright í `C:\projects\luna-bridge`; mælt innskráð á `#sala`: innerWidth 980, hamur=mobile, ekkert lárétt skrun. Símaviðmót er ALLTAF unnið með `--taeki s26,412`, fyrir og eftir (ósk Agnars).

@@ -175,9 +175,12 @@ function bolur(src, merki) {
 // opts: { tier, hang } — tier: hópurinn sem fyrirtækið ber (null = enginn), hang: lestur á fyrirtaeki svarar aldrei
 function umhverfi(opts) {
   opts = opts || {};
-  const rec = { rows: [], pdf: 0, lestrar: 0, vandi: [] };
+  const rec = { rows: [], pdf: 0, lestrar: 0, vandi: [], thak: [] };
+  // 29.12.2026: þegar lesturinn HANGIR vinnur þakið alltaf kapphlaupið, svo biðin er stytt tífalt (4 s → 0,4 s) og umbeðna þakið
+  // skráð í rec.thak. Svari netið er klukkan óbreytt, annars gæti stutt þak unnið á hlaðinni vél.
+  const bida = (f, ms, ...a) => { if (opts.hang && ms >= 1000) { rec.thak.push(ms); ms = ms / 10; } return setTimeout(f, ms, ...a); };
   const el = () => ({ style: {}, set textContent(v) {}, get textContent() { return ''; } });
-  const w = { console: { log() {}, warn() {}, info() {} }, setTimeout, clearTimeout, setInterval: () => 0, clearInterval() {}, addEventListener() {}, Date, Math, JSON, Promise,
+  const w = { console: { log() {}, warn() {}, info() {} }, setTimeout: bida, clearTimeout, setInterval: () => 0, clearInterval() {}, addEventListener() {}, Date, Math, JSON, Promise,
     document: { getElementById: () => null, createElement: el, body: { appendChild() {} }, addEventListener() {}, querySelectorAll: () => [], querySelector: () => null, head: { appendChild() {} } },
     logProblem(k, t) { rec.vandi.push(k + ' ' + t); } };
   w.window = w; w.self = w;
@@ -243,12 +246,13 @@ test('„Laga fyrst" opnar hnappinn aftur og ekkert verður til (291 og 274)', a
 });
 
 test('lestur sem hangir verður „ekki sannreynt" innan þaksins og sá sem kemur á eftir bíður ekki á honum', async () => {
-  const { w } = umhverfi({ hang: true });
+  const { w, rec } = umhverfi({ hang: true });
   const t0 = Date.now();
   const [a, b] = await Promise.all([w.AfslattarVordur.saekja(5), w.AfslattarVordur.saekja(5)]);
   const dt = Date.now() - t0;
   assert.equal(a.viss, false); assert.equal(b.viss, false);
   assert.ok(dt < 6000, 'þakið hélt (' + dt + ' ms)');
+  assert.equal(rec.thak.length, 1, 'eitt þak fyrir bæði köllin'); assert.ok(rec.thak[0] < 6000, 'umbeðna þakið: ' + rec.thak[0] + ' ms');
   const t1 = Date.now();
   const c = await w.AfslattarVordur.saekja(5);                      // brostinn lestur er ekki endursóttur við hvern áslátt
   assert.equal(c.viss, false); assert.ok(Date.now() - t1 < 200, 'svarað úr minni um bilunina');

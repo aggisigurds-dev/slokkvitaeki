@@ -17,14 +17,15 @@ async function samhlida(listi, fall, mest = MEST) {
   await Promise.all(Array.from({ length: Math.min(mest, listi.length) }, async () => { while (i < listi.length) await fall(listi[i++]); }));
 }
 
-function geymsla(nafn) {
+// gildir: sólarhringur nema gögnin breytist ekki eftir á (commit-saga í audit-cache-bump).
+function geymsla(nafn, gildir = GILDIR_MS) {
   const mappa = process.env.VERDIR_SKYNDI || path.join(os.tmpdir(), 'slokkvitaeki-verdir');
   const skra = path.join(mappa, nafn + '.json');
   const ferskt = process.argv.includes('--ferskt') || process.env.VERDIR_FERSKT === '1';
   let g = {};
   if (!ferskt) try { g = JSON.parse(fs.readFileSync(skra, 'utf8')) || {}; } catch (_) { g = {}; }
   return {
-    lesa(k) { const f = g[k]; const aldur = f ? Date.now() - f.t : -1; return aldur >= 0 && aldur < GILDIR_MS ? f.v : undefined; },
+    lesa(k) { const f = g[k]; const aldur = f ? Date.now() - f.t : -1; return aldur >= 0 && aldur < gildir ? f.v : undefined; },
     setja(k, v) { g[k] = { t: Date.now(), v }; },
     // Mistakist skrifin er næsta keyrsla bara hægari; það má aldrei fella vörð.
     vista() { try { fs.mkdirSync(mappa, { recursive: true }); const b = skra + '.' + process.pid; fs.writeFileSync(b, JSON.stringify(g)); fs.renameSync(b, skra); } catch (_) {} },
