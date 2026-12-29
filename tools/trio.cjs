@@ -36,6 +36,8 @@
  * er það ekki lengur. Það er eina breytingin sem þýðir alltaf að eitthvað fór
  * úrskeiðis; hinar geta verið eðlileg vinna (ný tæki, ný skýrsla).
  */
+// 29.12.2026: anon-lykillinn les ekki lengur `uttaeki` (401). Innskráningin fylgir nú með, svo skipanirnar hér að ofan virka eins og þær standa.
+require('./_sb-preload.cjs');
 const fs = require('fs');
 const path = require('path');
 const Rok = require('../netlify/functions/_trio-rok.cjs');

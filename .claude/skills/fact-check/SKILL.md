@@ -36,6 +36,10 @@ node tools/trio.cjs --listi        # hvert félag sem víkur
 node tools/trio.cjs --fid 443      # eitt félag
 ```
 
+Tólið skráir sig inn sjálft (29.12.2026). Svari annað tól `401 … permission denied`: `node --require ./tools/_sb-preload.cjs tools/<tól>.cjs`.
+Sé aðaleintakið á vélinni langt á eftir master, keyrðu úr fersku vinnutré (`git worktree add --detach … origin/master`); annars mælirðu með gömlum reglum.
+**Mældu líka svarið sjálft:** staða reikninga og mála breytist innan dags. Flettu upp `krafa_sent_at` og stöðu máls rétt áður en sagt er „bíður“.
+
 ## Reglurnar sem greina á milli
 
 - **Telji skýrsla og reikningur misjafnt fylgir FJÖLDINN reikningnum** (Agnar 17.12.2026: „mátt jafna tækjalista fyrirtækjanna við
