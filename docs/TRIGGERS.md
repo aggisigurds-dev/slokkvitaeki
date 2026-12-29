@@ -77,7 +77,7 @@ base 293, Hlaðvarpinn, Steypustöðin 2026.
 | `prentun` / `QR` / `miði` / `Brother` / `raðnúmer` | `prentun` | Miði vitlaust/óskannanlegur, prentleið, S0001 / GY-0012. |
 | `árs` / `ársreitur` / `pera` / `FULLBÚIÐ` / `VANTAR` / `SOURCE` / `FILTER` | `elon-musk` | As-built: `docs/RAFKERFI.md` fyrst. **Ekki breyta 153/187-reikningum.** |
 | `öryggisnet` / `er óhætt` / `brýtur þetta` / `audit-all` | `netvordur` | Kortið + `node tools/audit-all.cjs`. SAFE eða CUTS-A-WIRE. |
-| `útlit` / `sími` / `mobile` / `þröngt` / `endurhanna` | `joker` | Farsímaskjár, appham, takkar, letur. Ekki grind (það er 153). |
+| `útlit` / `sími` / `mobile` / `þröngt` / `endurhanna` | `joker` + skill `joker` · yfirferð `utlitsserfraedingur` | Farsímaskjár, appham, takkar, letur. Ekki grind (það er 153). Verkefnataflan (verk → skill → hver fer yfir) er efst í `.claude/agents/joker.md` (29.12.2026). |
 | `mockup` / `fylgja mockupi` / `eins og á myndinni` / `chatgpt mockup` | `joker` + skill `mockup-i-sidu` | Venjulega leiðin: ChatGPT-mynd af hluta → skurðaðgerð. SKIPUN, krókar, `--bera`. Ekki endurskrifa síðuna. |
 | `þema` / `skinna` / `Brunastál` / `theme.css` | `thema` | Hönnunarkerfi + per-page skeletons. |
 | `flipi` / `borð` / `nav` / `bílstjóri` / `aksturslisti` / `bakk` | `bord-flettur` | Nýr flipi, deep-link, bakk (3 lög). |

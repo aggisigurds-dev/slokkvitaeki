@@ -330,7 +330,8 @@ fært, orðrétt. Hver þeirra hleðst AÐEINS þegar hann er kallaður til.
 | **Fyrirtækjaprófíllinn** — hvar hver reitur/takki er, nýi prófíllinn, sjálfgefinn síðan 19.11.2026; `?prof=1` = gamli (patch 500: gluggi, Samskipti, sjö flipar; les DOM gamla prófílsins, skrifar ekkert) | `docs/PROFILL-I-EIGINLEIKAR.md` + `fyrirtaeki` |
 | theme.css hönnunarkerfið + per-page skeletons | `thema` |
 | AI-aðstoðarmanninn (Customer brief, watchlist, Aðstoðarmiðstöð) | `adstod` |
-| Útlit, farsímaskjái, brotna/þrönga skjái, endurhönnun — hönnuðurinn 🃏 | `joker` |
+| Útlit, farsímaskjái, brotna/þrönga skjái, endurhönnun — hönnuðurinn 🃏. Verkefnataflan í skránni hans tengir hvert útlitsverk við skill; lærdómurinn er í skill `joker` | `joker` + skill `joker` |
+| Yfirferð á útliti áður en sagt er „búið“: SAMÞYKKT eða HAFNAÐ með þremur mældum ástæðum (Miranda hannar ekki, Joker hannar) | `utlitsserfraedingur` 👠 |
 | ChatGPT-mockup af hluta síðu limt inn, „gerðu svona“ — quality hrynur á venjulegu leiðinni | `joker` + skill `mockup-i-sidu` |
 | QR-merki, miðaprentun (Brother PT-P750W), raðnúmer, skannann | `prentun` |
 | Kort, Leaflet, mapfix-merkin, geocode/Nominatim, kill-dots | `kort` |
