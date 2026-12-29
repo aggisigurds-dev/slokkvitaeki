@@ -45,10 +45,11 @@ Spurt um **skýrslu** → sara-coworker.
 - Þetta er næsta stóra verkefnið eftir sprinkler-verðlistann
 
 ### Skoðunaratriði
-**Leiðrétt 03.12.2026:** listinn hér að neðan er EKKI úr `arsskodun-kerfi.md` (hér stóð: „úr arsskodun-kerfi.md“) og tíðnirnar eru ÓSTAÐFESTAR.
+**Leiðrétt 03.12.2026:** listinn hér að neðan er EKKI úr `arsskodun-kerfi.md` (hér stóð: „úr arsskodun-kerfi.md“) og 5 og 12 ára tíðnirnar eru ÓSTAÐFESTAR.
 Það sem reglusafnið segir (kafli um eldhúsháfa, leiðbeiningar SHS): háfar og útsogsrör hreinsuð minnst einu sinni á ári, bræðivör í
 sjálfvirkum búnaði skipt árlega, og aðeins aðilar með starfsleyfi HMS fyrir slökkvikerfi í eldhúsháfa mega setja upp, taka út og
-viðhalda kerfunum. Hálfsárstíðni er erlent viðmið (NFPA 96), ekki íslensk regla. Staðfestu hjá Arnold áður en tíðni fer í tilboð.
+viðhalda kerfunum. **Leiðrétt 29.12.2026: 6 mánaða tíðnin ER íslensk** (HMS 6.048, kafli 8): þjónustuaðili með starfsleyfi prófar kerfið
+á 6 mánaða fresti og umráðamaður skoðar það mánaðarlega. Hvað er prófað: `arsskodun-kerfi.md` kafli 4b. (Hér stóð að hún væri aðeins erlent viðmið.)
 Slökkvikerfi eldhús er skoðað samkvæmt **EN 16282** og framleiðendaleiðbeiningum:
 - **6 mánaða:** sjónræn skoðun, stöðuprófun, virknipróf handvirkra rofara
 - **Árleg:** full skoðun á öllu kerfinu:

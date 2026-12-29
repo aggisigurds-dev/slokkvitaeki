@@ -135,7 +135,7 @@
     // (🍳, 410/386) og á ekki að eiga tvö verð.
     { id: 'havakerfi', nafn: 'Háfakerfi', takn: '♨️', litur: 'gull', vsk: 24, rod: 60,
       lysing: 'Hreinsun og skoðun eldhúsháfa og útsogsröra — leiðbeiningar SHS',
-      heimild: 'Leiðbeiningar Slökkviliðs höfuðborgarsvæðisins „Útsogsrör, háfar, slökkvikerfi og Ozon-kerfi á veitingastöðum" og byggingarreglugerð 112/2012 gr. 9.6.14: „Háfa og stokka/rör skal hreinsa reglulega, mismunandi eftir notkun, minnst einu sinni á ári og loftsíur daglega ef að með þarf. Hreinsun stokka/röra skal framkvæmd af sérfróðum aðilum." Gaumlúgur til hreinsunar eiga að vera á um 4 m fresti og fitugildrur (síur) í öllum háfum. Bræðivör í sjálfvirkum slökkvibúnaði skal skipta um árlega. Skoðun slökkvikerfisins sjálfs er verðlögð í „Slökkvikerfis verð" og krefst starfsleyfis HMS fyrir slökkvikerfi í eldhúsháfa.',
+      heimild: 'Leiðbeiningar Slökkviliðs höfuðborgarsvæðisins „Útsogsrör, háfar, slökkvikerfi og Ozon-kerfi á veitingastöðum" og byggingarreglugerð 112/2012 gr. 9.6.14: „Háfa og stokka/rör skal hreinsa reglulega, mismunandi eftir notkun, minnst einu sinni á ári og loftsíur daglega ef að með þarf. Hreinsun stokka/röra skal framkvæmd af sérfróðum aðilum." Gaumlúgur til hreinsunar eiga að vera á um 4 m fresti og fitugildrur (síur) í öllum háfum. Bræðivör í sjálfvirkum slökkvibúnaði: skipt árlega (SHS), skoðuð og endurnýjuð á 6 mánaða fresti eða eftir framleiðanda (HMS 6.048). Skoðun slökkvikerfisins sjálfs er verðlögð í „Slökkvikerfis verð" og krefst starfsleyfis HMS fyrir slökkvikerfi í eldhúsháfa.',
       hopar: [{ id: 'hreinsun', heiti: 'Hreinsun' }, { id: 'skodun', heiti: 'Skoðun' }, H_VINNA, H_EFNI],
       lidir: [
         G('ha-hafur', 'Hreinsun eldhúsháfs', 'stk', 'hreinsun', 'Minnst einu sinni á ári, oftar eftir notkun — SHS'),
@@ -145,7 +145,7 @@
         G('ha-stadf', 'Staðfesting á hreinsun', 'stk', 'hreinsun', 'Skrifleg staðfesting sérfróðs aðila'),
         G('ha-skodun', 'Skoðun háfs, fitugildra og gaumlúga', 'stk', 'skodun', 'Vökvaþétt samskeyti, fitugildrur, gaumlúgur á um 4 m fresti'),
         G('ha-ozon', 'Þjónusta ozon-kerfis', 'kerfi', 'skodun', 'Síur framan við útsogsblásara; ozon gengur aðeins með blásara')
-      ].concat(VINNA('ha'), [G('ha-fitusia', 'Fitusía — ný', 'stk', 'efni'), G('ha-braedivar', 'Bræðivar — skipti', 'stk', 'efni', 'Skipt árlega — SHS'), G('ha-m5', 'Sía í ozon-kerfi (M5)', 'stk', 'efni')]) }
+      ].concat(VINNA('ha'), [G('ha-fitusia', 'Fitusía — ný', 'stk', 'efni'), G('ha-braedivar', 'Bræðivar — skipti', 'stk', 'efni', 'Á 6 mánaða fresti eða eftir framleiðanda — HMS 6.048'), G('ha-m5', 'Sía í ozon-kerfi (M5)', 'stk', 'efni')]) }
   ];
 
   // ── hjálparföll ─────────────────────────────────────────────────────────────────────────────────────────────

@@ -18,7 +18,7 @@ leiðbeiningum HMS og úr eftirmálum (yfirlitsgreinum). Vitnaðu í HMS-leiðbe
 | **Eigið eldvarnaeftirlit** | Skjalfest brunaöryggi, eldvarnafulltrúi, þjálfun og æfingar, viðbragðsáætlun | Mánaðarlegur gátlisti (7 liðir) ef > 50 manns, annars árlegur (15 liðir); rýmingaræfing árlega; slökkvitækjaþjálfun a.m.k. á 3 ára fresti | Eldvarnafulltrúi **eiganda** framkvæmir; við aðstoðum | 723/2017 10.–13. og 26. gr. · Eldvarnabandalagið (2025) · sjá `eigid-eftirlit.md` |
 | **Reyklosun** | Eigendur láta framkvæma eftirlit með búnaði til reyklosunar | „Að minnsta kosti einu sinni á ári"; vélræn reyklosun prófuð viku-, mánaðar- og árlega skv. framleiðanda | „Aðilar með tilskilin réttindi" (ekki nánar skilgreint) | 112/2012 gr. 9.8.4 · HMS-leiðbeining 9.8.4, kaflar 5–6 |
 | **Stigleiðsla** | Húseigandi lætur yfirfara allan búnað; þjónustusamningur skal liggja fyrir | Allur búnaður a.m.k. árlega · þurr stigleiðsla yfirfarin, ryð kannað og **þrýstiprófuð á a.m.k. 5 ára fresti** · dælu-, ræsi-, viðvörunar- og stýribúnaður a.m.k. tvisvar á ári | „Til þess bær þjónustuaðili"; þrýstiprófun staðfest af **pípulagningameistara** | 112/2012 gr. 9.8.5 · HMS-leiðbeining 9.8.5 (útg. 1.4, 23.11.2020), kaflar 6–7 |
-| **Eldhúsháfar og útsogsrör** | „Háfa og stokka/rör skal hreinsa reglulega, mismunandi eftir notkun" | **Minnst einu sinni á ári**; loftsíur (fitugildrur) daglega ef með þarf; bræðivör slökkvibúnaðar skipt árlega | Hreinsun: „sérfróðir aðilar". Slökkvikerfi í háfi: aðeins aðilar með starfsleyfi HMS fyrir slökkvikerfi í eldhúsháfa | SHS „Útsogsrör, háfar, slökkvikerfi og Ozon-kerfi á veitingastöðum" · 112/2012 gr. 9.6.14 · HMS 6.048 |
+| **Eldhúsháfar og útsogsrör** | „Háfa og stokka/rör skal hreinsa reglulega, mismunandi eftir notkun" | **Minnst einu sinni á ári**; loftsíur (fitugildrur) daglega ef með þarf; slökkvikerfið sjálft: **þjónustuaðili prófar á 6 mánaða fresti**, umráðamaður skoðar mánaðarlega (HMS 6.048) | Hreinsun: „sérfróðir aðilar". Slökkvikerfi í háfi: aðeins aðilar með starfsleyfi HMS fyrir slökkvikerfi í eldhúsháfa | SHS „Útsogsrör, háfar, slökkvikerfi og Ozon-kerfi á veitingastöðum" · 112/2012 gr. 9.6.14 · HMS 6.048 |
 
 ---
 
@@ -54,6 +54,11 @@ Tengill: https://www.byggingarreglugerd.is/leidbeiningar/reyklosun
   árlega samkvæmt fyrirmælum framleiðanda." · Hönnun skv. ÍST EN 12101; reyklúgur CE-merktar.
 - Kafli 6: eigendur eða forráðamenn „þurfa … að sjá til þess að framkvæmt sé eftirlit með búnaði til reyklosunar", „af aðilum með tilskilin
   réttindi", „að minnsta kosti einu sinni á ári". „Reyklosunarbúnaðurinn skal því hljóta reglulegt viðhald."
+- **Heimildin er gömul:** kafli 6 vísar í rg. 200/1994, sem 723/2017 leysti af hólmi. Árlega tíðnin stendur þó líka í HMS 9.4.8 kafla 5
+  (útg. 31.03.2026), sem mælir með þjónustusamningi við aðila sem HMS viðurkennir. Vitnaðu í hana. 723/2017 nefnir sjálf enga
+  tíðni fyrir reyklosunarbúnað.
+- **Stærð opa í kjöllurum:** 9.8.4 gr. segir 0,5 % af gólffleti (1,0 % ef brunaálag er 800 MJ/m² eða meira; 0,1 % með úðakerfi), aldrei undir
+  0,25 m². Leiðbeiningin nefnir 5 % fyrir annað en geymslu; reglugerðin segir að önnur notkun ákvarðist í brunahönnun.
 - Reyklúga í gluggalausu stigahúsi: opnanleg frá jarðhæð, búnaður á áberandi stað, merkt „Reyklúga".
 - Ekki í leiðbeiningunni: hver má gera viku- og mánaðarprófun, skráningarkröfur, varaafl og reykblásarar með nafni.
 - Erlend viðmið (BS 7346-8, Smoke Control Association): árleg þjónusta þjálfaðs aðila að lágmarki — lúgur, opnunarbúnaður, stjórnstöð,
@@ -63,7 +68,9 @@ Tengill: https://www.byggingarreglugerd.is/leidbeiningar/reyklosun
 
 Tengill: https://www.byggingarreglugerd.is/leidbeiningar/stigleidsla (útg. 1.4, 23.11.2020)
 
-- **Hvenær krafist:** hús yfir 18 m eða fleiri en 6 hæðir, kjallarar ≥ 10 m undir yfirborði, stigahús af gerð 2 og 3. Innra þvermál ≥ 80 mm.
+- **Hvenær krafist (9.8.5 gr., gildandi texti lesinn 29.12.2026):** hús yfir 18 m eða fleiri en 6 hæðir, kjallarar með botnplötu ≥ 10 m undir
+  yfirborði, og þar sem slökkvilið þarf að leggja slöngur langa leið eða erfitt er að koma vatni að. Innra þvermál ≥ 80 mm.
+  Leiðbeiningin vitnar í eldri texta („ávallt … í stigahúsum 2 og 3" og ljósop stiga < 0,20 m). Sú setning er EKKI í gildandi reglugerð.
 - **Kafli 7 — eftirlit og viðhald:** húseigandi skal „a.m.k. einu sinni á ári láta yfirfara allan búnað stigleiðslunnar" · „Þurra stigleiðslu
   ber að yfirfara, kanna ryðmyndun og þrýstiprófa á að minnsta kosti fimm ára fresti" · dælubúnaður og ræsibúnaður prófaður a.m.k. tvisvar á
   ári (oftar ef framleiðandi segir) · viðvörunar-, stýri- og öryggisbúnaður a.m.k. tvisvar á ári · gallar lagfærðir án tafar ·
@@ -94,7 +101,15 @@ Tengill sem svaraði: https://reykjavik.is/sites/default/files/USK/Heilbrigdisef
 - **Hreinsun:** „Háfa og stokka/rör skal hreinsa reglulega, mismunandi eftir notkun, minnst einu sinni á ári og loftsíur daglega ef að
   með þarf. Hreinsun stokka/röra skal framkvæmd af sérfróðum aðilum." · „Hreinsun á eldhúsháfum er því besta vörn gegn slíkri hættu
   ásamt réttri gerð af háfum og stokkum/rörum."
-- **Bræðivör:** „Bræðivör í sjálfvirkum búnaði skal skipta um árlega."
+- **Bræðivör:** SHS: „Bræðivör í sjálfvirkum búnaði skal skipta um árlega." HMS 6.048 gengur lengra: skoðuð og endurnýjuð við hverja
+  6 mánaða prófun, eða eftir leiðbeiningum framleiðanda, og dagsetning skráð í viðhaldsbók.
+- **Eftirlit með slökkvikerfinu (HMS 6.048, kafli 8, lesið 29.12.2026):**
+  - *Mánaðarlega, umráðamaður:* stútar og stjórnbúnaður á sínum stað, aðgengi að handboðum, innsigli, þrýstimælar, hlífar úðara,
+    og að eldunartæki hafi ekki verið færð eða bætt við utan varins svæðis.
+  - *Á 6 mánaða fresti, aðili með starfsleyfi HMS:* hvort áhættan hafi breyst, bræðivör, drifgas vegið eða mælt, magn slökkviefnis, öll
+    virkjun (handvirk og sjálfvirk), boð til brunaviðvörunarkerfis, festingar og stefna stúta, útsláttur rafmagns og gass, að lagnir séu
+    ekki stíflaðar. Merki sett á stjórnstöð með næstu skoðun; viðhaldsbók á staðnum.
+  - Kerfið má ekki taka úr sambandi meðan eldunartækin eru í notkun.
 - **Útsogsrör (112/2012 gr. 9.6.14, meginregla 3):** heilsoðnar samsetningar, ganga órofin út, EI 30 B-s1,d0, „þannig gerðar að auðvelt sé að
   hreinsa þær", með eldvarnarbúnaði og fitugildrum. SHS: vökvaþétt, sem sléttust að innan, **gaumlúgur á um 4 m fresti**, lárétt rör með
   minnst 2 % halla að tæmingum, ótengd öðrum loftræsikerfum, skemmstu leið út. Spírórör eru ekki samþykkt innandyra.
@@ -114,7 +129,8 @@ Tengill sem svaraði: https://reykjavik.is/sites/default/files/USK/Heilbrigdisef
 - **Ekki staðfest (lesið úr leitarniðurstöðu, skjalið náðist ekki):** að gagnaskilalisti SHS (15.06.2022) biðji um staðfestingu fagaðila á
   hreinsun háfa og röra innan síðustu 12 mánaða og á þjónustu slökkvikerfis innan 12 mánaða.
 - Erlend viðmið til hliðsjónar (ekki íslensk regla): TR19 Grease — mikil notkun (12–16 klst/dag) á 3 mánaða fresti, meðalnotkun (6–12 klst)
-  á 6 mánaða fresti; NFPA 96 — bræðivör úr málmblöndu skipt minnst hálfsárslega. **Íslenska leiðbeiningin ræður: minnst árlega.**
+  á 6 mánaða fresti; NFPA 96. **Um hreinsun ræður íslenska
+  leiðbeiningin: minnst árlega.** Slökkvikerfið sjálft er á 6 mánaða fresti (HMS 6.048). (leiðrétt 29.12.2026: hér stóð að árlega dygði)
 
 ## 5. Réttindi — hvað Slökkvitæki ehf þarf til að selja þetta
 
