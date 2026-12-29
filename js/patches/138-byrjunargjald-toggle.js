@@ -20,6 +20,10 @@
 
   async function loadProduct() {
     if (_byrjunarProduct) return _byrjunarProduct;
+    // Varan er þegar í flísunum í Sölu: engin bið eftir neti, svo gjaldið er komið áður en ýtt er á ÁFRAM.
+    const st = window.POS && POS.getState && POS.getState();
+    const ur = st ? [].concat(st.services || [], st.products || []).filter(v => v && /byrjun/i.test(v.nafn || '') && +v.verd_an_vsk > 0 && v.virkt !== false) : [];
+    if (ur.length === 1) return (_byrjunarProduct = ur[0]);
     const sb = window.DB && window.DB.sb;
     if (!sb) return null;
     const { data } = await sb.from('vorur')
@@ -31,6 +35,16 @@
       .maybeSingle();
     _byrjunarProduct = data || null;
     return _byrjunarProduct;
+  }
+
+  // 29.12.2026: brygðist uppflettingin einu sinni kom gjaldið aldrei í körfuna og enginn var látinn vita. Reynt fjórum sinnum.
+  async function loadProductAftur() {
+    for (let i = 0; i < 4; i++) {
+      const p = await loadProduct().catch(() => null);
+      if (p) return p;
+      await new Promise(r => setTimeout(r, 700 * (i + 1)));
+    }
+    return null;
   }
 
   function cartHasByrjunar(state) {
@@ -112,9 +126,13 @@
     // Only do it once — if user unchecks it, we honour that.
     if (show && !_hasAutoTickedThisCart && !_userDismissed && !cartHasByrjunar(state)) {
       _hasAutoTickedThisCart = true;
-      loadProduct().then(p => {
-        if (!p) return;
-        if (cartHasByrjunar(state)) return; // race-guard
+      loadProductAftur().then(p => {
+        if (!p) {
+          _hasAutoTickedThisCart = false;   // næsta körfubreyting reynir aftur
+          if (window.Toast && Toast.show) Toast.show('Byrjunargjaldið náðist ekki. Bættu því við í flísunum.', 'err');
+          return;
+        }
+        if (_userDismissed || cartHasByrjunar(state) || !cartHasCo2Refill(state)) return; // karfan gæti hafa breyst á meðan
         addByrjunar(state, p);
         if (window.POS && typeof POS.rerenderDynamic === 'function') {
           POS.rerenderDynamic();
@@ -140,7 +158,7 @@
 
     const cb = wrap.querySelector('#_bg-toggle');
     const priceEl = wrap.querySelector('#_bg-price');
-    loadProduct().then(p => {
+    loadProductAftur().then(p => {
       if (!p) {
         wrap.style.opacity = '.55';
         cb.disabled = true;
