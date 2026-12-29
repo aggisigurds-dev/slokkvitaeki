@@ -16,6 +16,7 @@ const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 
+const MINNI_MS = 30 * 864e5;   // öll sagan lesin upp á nýtt mánaðarlega
 const DAGAR = 200;   // eldri merki: breytist skráin innan gluggans er merkið sannarlega á eftir
 
 /* Skriftur index.html í sömu hópun og build-dist.js: samliggjandi staðbundnar, klassískar skriftur með
@@ -61,16 +62,31 @@ function skriftur(html) {
   }).filter(Boolean);
 }
 
-function maela(rot) {
+/* 29.12.2026 — MINNI. Sagan breytist ekki, en `git log -p` yfir 200 daga af index.html var lesin upp á nýtt í hverri keyrslu
+ * (57 s á hlaðinni vél). Nú er niðurstaðan geymd utan git (_lettsokn.cjs) með commitinu sem hún nær til og aðeins það sem
+ * bættist við er lesið. Öll sagan er lesin þegar minnið vantar, er eldra en mánuður, HEAD er ekki framhald af því (rebase),
+ * með --ferskt — og ALLTAF áður en vörðurinn segir RAUTT. CI á ekkert minni og les því alltaf allt. */
+function maela(rot, minni) {
+  const r = maelaEinu(rot, minni);
+  return minni && r.urMinni && r.raud.length ? maelaEinu(rot, minni, true) : r;
+}
+function maelaEinu(rot, minni, ferskt) {
   const git = (args) => execFileSync('git', args, { cwd: rot, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] });
   if (git(['rev-parse', '--is-shallow-repository']).trim() === 'true') return { slepp: 'grunnur klón (depth 1) — engin saga' };
   const listi = skriftur(fs.readFileSync(path.join(rot, 'index.html'), 'utf8'));
   const sidan = new Date(Date.now() - DAGAR * 864e5).toISOString().slice(0, 10);
 
+  const haus = git(['rev-parse', 'HEAD']).trim();
+  const g = minni ? require('./_lettsokn.cjs').geymsla('cache-bump', MINNI_MS) : null;
+  let gamalt = g && !ferskt ? g.lesa(rot) : null;
+  if (gamalt && Date.now() - gamalt.fra > MINNI_MS) gamalt = null;
+  if (gamalt && gamalt.haus !== haus) { try { git(['merge-base', '--is-ancestor', gamalt.haus, haus]); } catch (_) { gamalt = null; } }
+  const svid = gamalt ? [gamalt.haus + '..' + haus] : ['--since=' + sidan];
+
   // Síðasta commit hverrar skrár (ein git-keyrsla).
   const sidastaSkra = {};
   let sha = null;
-  for (const lina of git(['log', '--since=' + sidan, '--name-only', '--format=%x00%H', '--', 'js']).split('\n')) {
+  for (const lina of git(['log', ...svid, '--name-only', '--format=%x00%H', '--', 'js']).split('\n')) {
     if (lina.startsWith('\u0000')) { sha = lina.slice(1).trim(); continue; }
     const s = lina.trim();
     if (s && sha && !sidastaSkra[s]) sidastaSkra[s] = sha;
@@ -78,7 +94,7 @@ function maela(rot) {
   // Commitið sem setti hvert (skrá, merki)-par. Lína sem er bara FÆRÐ (bæði − og +) telst ekki ný.
   const merkiSett = {};
   const par = /src="\/(js\/[^"?]+\.js)\?v=([^"&]+)/g;
-  for (const bloð of git(['log', '--since=' + sidan, '-p', '-U0', '--no-color', '--format=%x00%H', '--', 'index.html']).split('\u0000')) {
+  for (const bloð of git(['log', ...svid, '-p', '-U0', '--no-color', '--format=%x00%H', '--', 'index.html']).split('\u0000')) {
     const linur = bloð.split('\n');
     const h = (linur[0] || '').trim();
     if (!h) continue;
@@ -91,12 +107,33 @@ function maela(rot) {
     }
     for (const k of plus) if (!minus.has(k) && !merkiSett[k]) merkiSett[k] = h;
   }
+  if (gamalt) {   // nýju commitin ganga fyrir, minnið fyllir í restina
+    for (const k in gamalt.skra) if (!sidastaSkra[k]) sidastaSkra[k] = gamalt.skra[k];
+    for (const k in gamalt.merki) if (!merkiSett[k]) merkiSett[k] = gamalt.merki[k];
+  }
+  if (g) { g.setja(rot, { haus, fra: gamalt ? gamalt.fra : Date.now(), skra: sidastaSkra, merki: merkiSett }); g.vista(); }
   // Óvistaðar breytingar: skrá breytt í vinnutrénu án þess að merkið hafi líka breyst þar.
   const ovistad = new Set(git(['status', '--porcelain', '--untracked-files=no', '--', 'js']).split('\n').map((l) => l.slice(3).trim()).filter(Boolean));
   let headHtml = '';
   try { headHtml = git(['show', 'HEAD:index.html']); } catch (_) {}
 
-  const erForfadir = (a, b) => { try { git(['merge-base', '--is-ancestor', a, b]); return true; } catch (_) { return false; } };
+  // 29.12.2026 — HRAÐI. Áður eitt `git merge-base --is-ancestor` á hverja skrift (hundruð ræsinga, féll á tímamörkum á
+  // hlaðinni vél). Nú er ættartréð lesið í einu kalli, aðeins þegar þess þarf, og gengið í minni. Sama svar.
+  let foreldrar = null;
+  const forfedur = new Map();
+  const erForfadir = (a, b) => {
+    if (!foreldrar) {
+      foreldrar = new Map();
+      for (const l of git(['rev-list', '--parents', 'HEAD']).split('\n')) { const p = l.trim().split(' '); if (p[0]) foreldrar.set(p[0], p.slice(1)); }
+    }
+    let s = forfedur.get(b);
+    if (!s) {
+      s = new Set(); const bidur = [b];
+      while (bidur.length) { const x = bidur.pop(); if (s.has(x)) continue; s.add(x); for (const f of foreldrar.get(x) || []) bidur.push(f); }
+      forfedur.set(b, s);
+    }
+    return s.has(a);
+  };
   const raud = [], gul = [];
   let skodad = 0;
   for (const s of listi) {
@@ -112,14 +149,14 @@ function maela(rot) {
     }
     if (aEftir) (s.stok ? raud : gul).push(s.skra + '  ?v=' + s.merki + ' — ' + aEftir);
   }
-  return { skodad, raud, gul };
+  return { skodad, raud, gul, urMinni: !!gamalt };
 }
 
 module.exports = { skriftur, maela };
 if (require.main !== module) return;
 
 let r;
-try { r = maela(path.join(__dirname, '..')); }
+try { r = maela(path.join(__dirname, '..'), true); }
 catch (e) { console.log('ℹ️  git svarar ekki hér — vörðurinn sleppir samanburði (' + String(e.message || e).split('\n')[0] + ').'); process.exit(0); }
 if (r.slepp) { console.log('⚠ Sleppt: ' + r.slepp); process.exit(0); }
 
