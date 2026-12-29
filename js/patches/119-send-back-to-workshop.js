@@ -31,21 +31,22 @@
   function getSB() { return (window.DB && window.DB.sb) || null; }
   function todayISO() { return new Date().toISOString().slice(0, 10); }
 
-  async function sendBackToWorkshop(id) {
+  // astaeda: gefin → ekki spurt (430 spyr einu sinni fyrir öll verk sölunnar). Skilar ástæðunni, eða null ef hætt var við.
+  async function sendBackToWorkshop(id, astaeda) {
     const SB = getSB();
-    if (!SB) { alert('Engin gagnabankatenging'); return; }
-    const reason = prompt(
+    if (!SB) { alert('Engin gagnabankatenging'); return null; }
+    const reason = astaeda != null ? astaeda : prompt(
       'Hvers vegna er verkið sent aftur til verkstæðis?\n\n' +
       'Dæmi: „Tæki ónýtt", „Vantar varahluti", „Þrýstingur féll", ' +
       '„Bæta við hleðslu". Verkstæðismaður getur þá merkt tæki sem ónýtt ' +
       'eða skráð athugasemd með varahlutum sem þarf að rukka fyrir.',
       ''
     );
-    if (reason === null) return; // user cancelled
+    if (reason === null) return null; // user cancelled
 
     // Read current notes
     const cur = await SB.from('verkbeidnir').select('notes,num').eq('id', id).single();
-    if (cur.error) { alert('Villa: ' + cur.error.message); return; }
+    if (cur.error) { alert('Villa: ' + cur.error.message); return null; }
     const oldNotes = (cur.data && cur.data.notes) || '';
     const num = (cur.data && cur.data.num) || ('#' + id);
     const stamp = '[' + todayISO() + ' · Aftur til verkstæðis] ' + (reason.trim() || '(engin ástæða)');
@@ -58,7 +59,7 @@
       status: 'received',
       notes: newNotes
     }).eq('id', id);
-    if (r.error) { alert('Villa: ' + r.error.message); return; }
+    if (r.error) { alert('Villa: ' + r.error.message); return null; }
 
     // Update local cache so UI re-renders without a full reload
     if (window.DB && window.DB.cache && Array.isArray(window.DB.cache.jobs)) {
@@ -71,6 +72,7 @@
     // Trigger refresh
     if (window.App && typeof App.refreshAll === 'function') App.refreshAll();
     if (window.Counter && typeof Counter.render === 'function') Counter.render();
+    return reason;
   }
 
   // Public API

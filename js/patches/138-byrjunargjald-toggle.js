@@ -172,7 +172,14 @@
       if (hint) {
         const synir = cb.checked && kutar > n;
         hint.style.display = synir ? 'block' : 'none';
-        hint.textContent = synir ? kutar + ' kútar í körfunni en ' + n + ' byrjunargjald. Breyttu magninu á línunni ef hver kútur á að bera gjald.' : '';
+        hint.textContent = synir ? kutar + ' kútar í körfunni en ' + n + ' byrjunargjald.' : '';
+        if (synir) {   // starfsmaðurinn velur; ekkert bætist við sjálfkrafa
+          const b = document.createElement('button');
+          b.type = 'button'; b.id = '_bg-jafna'; b.textContent = 'Setja ' + kutar + ' gjöld';
+          b.style.cssText = 'min-height:44px;margin-top:6px;padding:0 14px;border:1px solid #7c2d12;border-radius:8px;background:#fff;color:#7c2d12;font:inherit;font-weight:700;cursor:pointer;display:block';
+          b.onclick = e => { e.preventDefault(); e.stopPropagation(); bl.qty = kutar; if (window.POS && POS.rerenderDynamic) POS.rerenderDynamic(); syncFromCart(); };
+          hint.appendChild(b);
+        }
       }
       wrap.style.background = cb.checked ? '#dcfce7' : '#f8fafc';
       wrap.style.borderColor = cb.checked ? '#86efac' : '#e2e8f0';

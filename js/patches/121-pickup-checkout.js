@@ -207,11 +207,14 @@
     const gHopar = new Map();
     us.forEach(s => {
       if (iVidbot(s, extras)) return;
+      const gi = s.gLina ? (linur || []).indexOf(s.gLina) : -1;
+      if (gi >= 0) { gramm.set(s, gi); return; }   // paraður við opnun: magnið á línunni má hafa breyst síðan
       const m = GRX.exec(String((s.unit && s.unit.service) || ''));
       if (m) { if (!gHopar.has(m[1])) gHopar.set(m[1], []); gHopar.get(m[1]).push({ s, q: +m[2] }); }
     });
     gHopar.forEach((kutar, heiti) => {
-      const laus = w.map((l, k) => k).filter(k => w[k].qty > 0 && grunnheiti(w[k].desc) === heiti);
+      const teknar = new Set(gramm.values());
+      const laus = w.map((l, k) => k).filter(k => w[k].qty > 0 && !teknar.has(k) && grunnheiti(w[k].desc) === heiti);
       const eftir = [];
       const magn = [...new Set(kutar.map(k => k.q))];
       magn.forEach(n => {
@@ -397,6 +400,9 @@
     // Lines from existing sale, if any
     let saleLinur = (sale && Array.isArray(sale.linur)) ? sale.linur.map(opnaVerðlínu) : [];
     if (sale) sale.linur = saleLinur;
+    // 29.12.2026: hvaða lína rukkar fyrir hvern grammakút, parað ÁÐUR en magni er breytt hér. Þyngdin sem er skráð á
+    // línuna við afhendingu skilar sér þá á réttan kút (mælt: 11 af 20 kútum báru aðra þyngd en reikningurinn).
+    if (window.Kutar) unitState.forEach(s => { const i = Kutar.finnaLinu(unitState.map(x => x.unit), saleLinur, s.unit.id); s.gLina = i >= 0 ? saleLinur[i] : null; });
 
     // 26.10.2026 (ósk Agnars): sölu-afslátturinn sýnist í reitunum sjálfum. solur
     // geymir aðeins kr-töluna (afslattur, m. vsk) og samtals = brúttó − afslattur,
@@ -477,9 +483,20 @@
       pickupPrintNote = true;
       try { delete window._pkcRefresh; } catch(_){}
     }
-    dlg.addEventListener('click', e => { if (e.target === dlg) close(); });
-    dlg.querySelector('#_pkc-x').addEventListener('click', close);
-    dlg.querySelector('#_pkc-cancel').addEventListener('click', close);
+    // 29.12.2026: ✕, „Hætta við" og smellur utan við hentu öllu sem var slegið inn án þess að spyrja.
+    let breytt = false;
+    dlg.addEventListener('input', () => { breytt = true; });
+    async function haettaVid() {
+      if (breytt) {
+        const m = 'Loka án þess að vista?\n\nBreytingarnar í glugganum tapast. Ekkert er afhent og ekkert rukkað.';
+        const ja = (window.Confirm && Confirm.show) ? await Confirm.show(m, { okText: 'Loka', cancelText: 'Halda áfram', varlega: true }) : window.confirm(m);
+        if (!ja || !dlg.isConnected) return;
+      }
+      close();
+    }
+    dlg.addEventListener('click', e => { if (e.target === dlg) haettaVid(); });
+    dlg.querySelector('#_pkc-x').addEventListener('click', haettaVid);
+    dlg.querySelector('#_pkc-cancel').addEventListener('click', haettaVid);
 
     // ── 17.11.2026: Yfirferð | Hleðsla | Ónýtt á hverju tæki (sjá ÞJÓNUSTA TÆKIS VIÐ AFHENDINGU efst) ──────────────
     thjStill();
@@ -494,6 +511,8 @@
     let _thjVinnur = false;
     async function veljaThj(s, t) {
       if (_thjVinnur) return;
+      breytt = true;
+      s.onytt = t === 'onytt';
       if (t === 'onytt') { s.checked = false; endurteikna(); return; }
       const T = TS();
       if (!T) { s.checked = true; endurteikna(); return; }
@@ -664,7 +683,7 @@
             // as ×26 but only 20 were really filled. Mirrors the extras-qty input.
             '<div style="display:flex;align-items:center;gap:6px">' +
               '<input class="_pkc-line-qty" data-li="' + li + '" type="number" min="1" step="1" value="' + q + '" style="width:56px;padding:4px 6px;border:1px solid #cbd5e1;border-radius:6px;font:inherit;font-size:13px;text-align:center;font-variant-numeric:tabular-nums">' +
-              '<span style="color:#94a3b8;font-size:12px">×</span>' +
+              '<span style="color:#475569;font-size:12px">×' + (window.Kutar && Kutar.grammVara(l.desc) ? ' 100 g' : '') + '</span>' +
             '</div>' +
             '<div class="_pkc-line-tot' + (disc ? ' afsl' : '') + '" style="font-weight:700;color:#0f172a;font-variant-numeric:tabular-nums;min-width:80px;text-align:right">' + esc(fmtKr(lineTot)) + '</div>' +
           '</div>';
@@ -1076,6 +1095,12 @@
       const finalBtn = dlg.querySelector('#_pkc-finalize');
       const btnTexti = finalBtn.textContent;
       finalBtn.disabled = true;
+      const ath = athFyrirAfhendingu(unitState, erSendSala(sale) === true || isAlreadyPaid);
+      if (ath) {
+        let ja = false;
+        try { ja = (window.Confirm && Confirm.show) ? !!(await Confirm.show(ath, { okText: 'Afhenda samt', cancelText: 'Laga fyrst', varlega: true })) : window.confirm(ath); } finally { if (!ja) finalBtn.disabled = false; }
+        if (!ja || !dlg.isConnected) return;
+      }
       if (paySelect && krafaFerUt(sale, payMethod)) {
         let ja = false;
         try { ja = await spyrjaUmKrofu(t.grand, customerInfo, sale); } finally { if (!ja) finalBtn.disabled = false; }
@@ -1382,6 +1407,20 @@
   }
   /* ── /SEND SALA ── */
 
+  // Það sem verður ekki auðveldlega tekið til baka og sást hvergi áður: óvigtaður kútur (rukkast sem 100 g) og tæki sem
+  // er enn á verkstæði (öll verk sölunnar lokast við afhendinguna). '' = ekkert að segja.
+  function athFyrirAfhendingu(unitState, solanStendur) {
+    const L = [], ut = (unitState || []).filter(s => s.checked);
+    const ov = solanStendur ? [] : ut.filter(s => s.gLina && (parseInt(s.gLina.qty, 10) || 0) === 1);
+    if (ov.length) L.push((ov.length === 1 ? 'Einn kútur er óvigtaður og rukkast' : ov.length + ' kútar eru óvigtaðir og rukkast') + ' sem 100 g. Skráðu magnið undir „Verð á seldum tækjum“ (22 = 2,2 kg).');
+    const verk = [...new Set((unitState || []).map(s => s.jobId))].map(id => window.DB && DB.getJob ? DB.getJob(id) : null)
+      .filter(j => j && (j.status === 'received' || j.status === 'inprogress') && (j.units || []).some(u => u && u.status !== 'eytt' && u.status !== 'done' && u.status !== 'broken'));
+    if (verk.length) L.push('Enn á verkstæði: ' + verk.map(j => j.num).join(', ') + '. Afhendingin lokar öllum verkum sölunnar.');
+    const eftir = (unitState || []).filter(s => !s.checked && !s.onytt && s.unit && s.unit.status !== 'broken').length;
+    if (eftir) L.push((eftir === 1 ? 'Eitt tæki er' : eftir + ' tæki eru') + ' ekki hakað: það merkist ónýtt og dettur af reikningnum.');
+    return L.join('\n\n');
+  }
+
   async function finalizePickup(job, sale, unitState, extras, payMethod, totals, customerInfo, discountPct, discountKrManual, userNote, replaceOrigDisc) {
     const SB = getSB();
     if (!SB) throw new Error('Engin gagnabankatenging');
@@ -1644,9 +1683,23 @@
     if (greidslaOlik) _skraVillu('sott-vidbotargreidsla', greidslaOlik, 'annar greiðslumáti en fyrri viðbótarsala');
     if (notuVilla) _skraVillu('sott-vidbotarnota', 'athugasemd um viðbótina (' + ((vidbot && vidbot.num) || 'ný sala') + ') fór EKKI á ' + (sale.num || 'gömlu söluna'), notuVilla);
     const allJobs = jobsForSaleNum(parentSaleNum(job.num));
+    // 29.12.2026: þyngdin sem var rukkuð fer á kútinn og verðið á verkið (aðeins þegar salan sjálf breyttist hér).
+    const kgNy = new Map(), verdNy = new Map();
+    if (window.Kutar && !sendSala && sale) unitState.forEach(s => {
+      const g = s.checked && s.nafn == null && s.gLina && oldLinur.indexOf(s.gLina) >= 0 ? Kutar.gramm(s.unit) : null;
+      const n = g ? parseInt(s.gLina.qty, 10) || 0 : 0;
+      if (!g || g.hluti >= 0 || n < 1 || n === g.n) return;
+      kgNy.set(s.unit.id, g.heiti + ' × ' + n + ' (samtals)');
+      const vsk = s.gLina.vsk_pct == null ? 24 : +s.gLina.vsk_pct;
+      verdNy.set(s.jobId, (verdNy.get(s.jobId) || 0) + Math.round((n - g.n) * (+s.gLina.unit_price_ex_vat || 0) * (1 + vsk / 100)));
+    });
+    const simiNyr = customerInfo && String(customerInfo.simi || '').replace(/\D/g, '').length >= 7 ? String(customerInfo.simi).trim() : '';
     for (const j of allJobs) {
       try {
-        const rj = await SB.from('verkbeidnir').update({ status: 'collected', pickup: todayISO() }).eq('id', j.id);
+        const jUpd = { status: 'collected', pickup: todayISO() };
+        if (simiNyr && simiNyr !== String(j.phone || '').trim()) jUpd.phone = simiNyr;   // reiturinn var ritanlegur en vistaðist ekki
+        if (verdNy.has(j.id)) jUpd.verd = Math.max(0, (+j.verd || 0) + verdNy.get(j.id));
+        const rj = await SB.from('verkbeidnir').update(jUpd).eq('id', j.id);
         if (rj && rj.error) throw rj.error;
       } catch (e) {
         _mistokstJob.add(j.id);
@@ -1662,6 +1715,7 @@
       const newStatus = s.checked ? 'done' : 'broken';
       // 17.11.2026: þjónustan sem valin var í afhendingunni fylgir tækinu — og verð hennar í parts, hafi það búið þar.
       const upd = { status: newStatus };
+      if (kgNy.has(s.unit.id)) upd.service = kgNy.get(s.unit.id);
       if (s.checked && s.nafn != null) {
         upd.service = s.nafn;
         const ex = allarVidbaetur.find(x => x && x._thj && x._unitId === s.unit.id);

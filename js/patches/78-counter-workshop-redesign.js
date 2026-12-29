@@ -1614,7 +1614,10 @@
       const patch = svc
         ? Object.assign(parseSvcName(svc), { serial: val('#bw-e-serial') })
         : { serial: val('#bw-e-serial') };
-      try { if (DB.online && DB.sb) await DB.sb.from('verklidur').update(patch).eq('id', unitId); }
+      // 29.12.2026: þyngdin (× N) datt af grammakút þegar tegundin var valin aftur, og villa í vistun sást ekki.
+      const gamli = ((DB.getJob(jobId) || {}).units || []).find(x => x.id === unitId), gk = svc && window.Kutar && Kutar.gramm(gamli);
+      if (svc && window.Kutar && Kutar.grammVara(patch.service)) patch.service = gk && gk.heiti === patch.service ? gamli.service : patch.service + ' × 1 (samtals)';
+      try { if (DB.online && DB.sb) { const r = await DB.sb.from('verklidur').update(patch).eq('id', unitId); if (r.error) throw r.error; } }
       catch (e) { console.warn('[saveUnitEdit]', e); alert('Náði ekki að vista breytinguna.'); return; }
       const job = DB.getJob(jobId);
       const u = job && (job.units || []).find(x => x.id === unitId);

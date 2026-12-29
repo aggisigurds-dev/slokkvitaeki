@@ -334,7 +334,7 @@
             </label>
             <label class="scd-check">
               <input type="checkbox" id="scd-refill-label" ${(!window.AppSettings || window.AppSettings.path('prentun.default_print_qr_label') !== false) ? 'checked' : ''}>
-              <span>🏷️ Prenta QR-merki fyrir tæki í áfyllingu (24 × 100 mm)</span>
+              <span>Prenta miða, einn á hvert tæki (opnast þegar salan er vistuð)</span>
             </label>
           </div>
           <div class="scd-section">
@@ -347,7 +347,7 @@
           <div class="scd-section">
             <div class="scd-section-title">Karfan (${cart.items.length})</div>
             <div class="scd-cart">
-              ${cart.items.map(i => `<div class="scd-cart-line"><span class="name">${esc((i.qty > 1 ? i.qty + '× ' : '') + i.name)}</span><span class="price">${esc(i.total)}</span></div>`).join('')}
+              ${cart.items.map(i => `<div class="scd-cart-line"><span class="name">${esc(linuHeiti(i))}</span><span class="price">${esc(i.total)}</span></div>`).join('')}
             </div>
           </div>
         </div>
@@ -405,6 +405,13 @@
     });
   }
 
+  // Grammavara („CO₂ 100 gr."): magnið er þyngd í EINN kút, ekki fjöldi kúta (sjá 597).
+  function linuHeiti(i) {
+    const ein = window.Kutar ? Kutar.grammVara(i.name) : 0;
+    if (!ein) return (i.qty > 1 ? i.qty + '× ' : '') + i.name;
+    return i.name + ' · 1 kútur, ' + (i.qty > 1 ? Kutar.kgTexti(i.qty * ein) : 'óvigtaður');
+  }
+
   async function proceed(originalBtn, method, doReceipt, doBarcodes, doRefillLabel, cart) {
     // Pre-allocate the next invoice number so the printed receipt shows the
     // same R-NNNNNN that the database will store. The trigger on solur
@@ -430,21 +437,9 @@
 
     if (doReceipt) printReceipt(cart, method);
     if (doBarcodes) printBarcodes(cart);
-    if (doRefillLabel && window.QrLabelCustomer && typeof QrLabelCustomer.open === 'function') {
-      // 2026-05-19: count refill lines so the dialog pre-fills Fjöldi miða.
-      // Any service line whose name contains Hleðsla/Áfylling counts as a
-      // refill tæki; multiplied by qty so 2× Hleðsla CO₂ → 2 labels.
-      const refillCount = (cart.items || []).reduce((s, l) => {
-        const name = String(l.name || '');
-        if (l.isProduct) return s;
-        // Grammalína (CO₂ 100 gr. × 22) er EINN kútur og fær EINN miða, sama hvert magnið er.
-        if (/(co[2₂]|kols[ýy]ra).*100\s*gr|100\s*gr.*(co[2₂]|kols[ýy]ra)/i.test(name)) return s + 1;
-        if (!/hleðsla|áfylling|yfirferð|skoðun/i.test(name)) return s;
-        return s + (parseInt(l.qty, 10) || 1);
-      }, 0);
-      // Open the existing 24×100mm QR-label dialog with the customer prefilled.
-      setTimeout(() => QrLabelCustomer.open(cart.customer, refillCount || 1), 100);
-    }
+    // 29.12.2026: miðarnir komu áður hér, ÁÐUR en salan var vistuð, með S-númer sem ekkert tæki átti og fjölda sem var
+    // áætlaður úr körfunni. Nú opnar pos.js þá eftir vistun, úr tækjunum sjálfum (597 Kutar.eftirSolu).
+    window._pendingMidar = !!doRefillLabel;
     close();
     // Allow the original click to go through this time
     originalBtn.dataset.scdProceed = '1';

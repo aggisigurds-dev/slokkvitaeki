@@ -58,7 +58,9 @@
   const nVerk = jobs => jobs.filter(j => lifandi(j.units).length).length;   // 05.11.2026: verk án lifandi tækis telst ekki með í „N verk"
   const heitiTaekis = u => [u.type, u.size].filter(Boolean).join(' ') || u.service || 'Tæki';
   // 28.12.2026: magn grammalínu (× 22) sést í haus tækisins, ekki aðeins þegar það er opnað.
-  const magnAf = u => { const m = /[×x]\s*(\d+)\s*\(samtals\)/i.exec(String((u && u.service) || '')); return m ? ' × ' + m[1] : ''; };
+  // 29.12.2026: í kílóum, ekki „× 22" sem las eins og 22 tæki.
+  const magnAf = u => { const g = window.Kutar && Kutar.gramm(u); return g && g.vigtad ? ' · ' + Kutar.kgTexti(g.kg) : ''; };
+  const ovigtad = u => { const g = window.Kutar && Kutar.gramm(u); return !!g && !g.vigtad && u.status !== 'broken'; };
   const kominn = u => u.status === 'done' || u.status === 'broken';
 
   // 1 = á verkstæði · 2 = afhending og greiðsla · 3 = afhent
@@ -276,6 +278,10 @@ input,textarea{font-family:inherit}
 .vk-r .seg button.on{background:#e2f3e6;color:#153d23;border-color:#80a98b;box-shadow:none}
 .vk-r .seg button.ony.on{background:#fff0ed;color:#9e3325;border-color:#efa49b}
 .vk-h .tmynd{width:41px;height:48px;object-fit:contain;flex:none;border-radius:6px;background:#f4f6f8}
+.vk-r .vk-kg{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;font-size:13px;color:#4c5b6d}
+.vk-kg label{display:flex;align-items:center;gap:8px;font-weight:650;color:#182537}
+.vk-kg input{width:96px;height:46px;border:1px solid #7d8896;border-radius:8px;padding:0 10px;text-align:right;font:750 17px system-ui,sans-serif;background:#fff;color:#182233}
+.vk-kg.vantar{color:#7a4a08;font-weight:650}.vk-kg.vantar input{border-color:#a66913;background:#fff2d5}.vk-kg input::placeholder{color:#7a4a08;opacity:1;font-size:15px}
 .vk-b .vk-act{display:flex;justify-content:flex-end}
 .vk-b .vk-nota{display:grid;grid-template-columns:1fr;gap:8px}
 .vk-b .vk-nota [data-a=hluti]{min-height:44px;width:100%;justify-content:center;background:#fff;border:1px solid #aa4815;color:#8a350c;box-shadow:none;font-weight:750}
@@ -570,7 +576,7 @@ input,textarea{font-family:inherit}
           '<span class="grow"></span>' + (parts.length && !opid ? '<span class="plata">' + parts.length + ' hl.</span>' : '') + '</button>' +
         '<button type="button" class="vk-h st" data-a="opna" data-u="' + u.id + '" aria-label="' + (opid ? 'Loka' : 'Opna') + ' ' + esc(u.serial || 'tæki') + '">' +
           '<span class="plata ' + staða[0] + '"><i></i>' + staða[1] + '</span><span class="chev">' + (opid ? I.upp : I.nidur) + '</span></button>' +
-        (sk < 3 ? segHtml(j, u, sk) : '') + '</div>' + b + '</div>';
+        (sk < 3 ? segHtml(j, u, sk) + kgHtml(j, u) : '') + '</div>' + b + '</div>';
     }).join('');
     // Hausinn: velja öll · hve mörg valin · hópaðgerðir · Eyða · + Tæki. Alltaf í fullri hæð (aðgerðir óvirkar þar til
     // eitthvað er hakað) svo raðirnar hoppi ekki við fyrsta hak.
@@ -585,7 +591,7 @@ input,textarea{font-family:inherit}
       '<button type="button" class="vbtn sm eyd" data-a="eyda-valin"' + (laest ? ' disabled' : '') + '>' + I.xs + ' Eyða</button>' : '') +
       '<button type="button" class="vbtn sm" data-a="nytt-taeki" data-j="' + jobs[0].id + '"' + (S.vinnur ? ' disabled' : '') + '>' + I.plus + ' Bæta við tæki</button>' +
       '</div>' : '';
-    return '<div class="hopur"><div class="merki">Tækin<span class="fj">' + t.length + ' tæki · smelltu til að opna</span></div>' + hbar +
+    return '<div class="hopur"><div class="merki">Tækin<span class="fj">' + t.length + ' tæki · ' + (t.some(x => ovigtad(x.u)) ? '<b style="color:#7a4a08">' + t.filter(x => ovigtad(x.u)).length + ' óvigtað</b>' : 'smelltu til að opna') + '</span></div>' + hbar +
       (kort || '<div class="tomt">Engin tæki á verkinu.</div>') + '</div>';
   }
 
@@ -603,6 +609,32 @@ input,textarea{font-family:inherit}
     }).join('') : '<button type="button" class="' + (buid ? 'on' : '') + '" data-t="tilbuid" aria-pressed="' + buid + '"' + gogn + '>Tilbúið</button>';
     return '<div class="seg" role="group" aria-label="Þjónusta á ' + esc(u.serial || 'tæki') + '">' + t1 +
       '<button type="button" class="ony' + (onytt ? ' on' : '') + '" data-t="onytt" aria-pressed="' + onytt + '"' + gogn + '>Ónýtt</button></div>';
+  }
+
+  // Þyngdin skráð á röð kútsins, þar sem hann er fylltur: verkliður, sölulína og verð fylgja (597 vistaThyngd).
+  const kgGildi = g => g.vigtad ? Kutar.kgTexti(g.kg).replace(' kg', '') : '';
+  function kgHtml(j, u) {
+    const g = window.Kutar && Kutar.gramm(u);
+    if (!g) return '';
+    return '<div class="vk-kg' + (g.vigtad ? '' : ' vantar') + '"><label>Þyngd í kút <input data-k="thyngd" data-j="' + j.id + '" data-u="' + u.id + '" inputmode="decimal" autocomplete="off" placeholder="óvigtað" value="' +
+      kgGildi(g) + '" aria-label="Þyngd í kút ' + esc(u.serial || '') + ' í kílóum"> kg</label><span>' + (g.vigtad ? g.n + ' × ' + Math.round(g.ein * 1000) + ' g' : 'Vantar þyngd') + '</span></div>';
+  }
+  async function vistaKg(el) {
+    const { j, u } = finna(el.dataset.j, el.dataset.u), g = u && Kutar.gramm(u), t = String(el.value || '').trim(), id = S.id;
+    if (!g) return;
+    if (!t) { el.value = kgGildi(g); return; }
+    const n = Kutar.magnUrKg(t, g.ein);
+    if (!n) { alert('„' + t + '“ er ekki gild þyngd. Skráðu kílóin, t.d. 2,2.'); el.value = kgGildi(g); return; }
+    if (!(await Kutar.staerdOk(n, g.ein))) { el.value = kgGildi(g); return; }
+    el.disabled = true;
+    try {
+      const r = await Kutar.vistaThyngd(j, u, n);
+      if (S.id === id && r.sala && S.salaNum === r.sala.num) { S.sala = r.sala; S.salaSott = Date.now(); }
+      toast(Kutar.svarTexti(r, Kutar.gramm(u).kg), !!r.vidvorun);
+      try { if (window.Workshop && Workshop.render) Workshop.render(); } catch (_) {}
+    } catch (e) { alert('Þyngdin vistaðist ekki. ' + (e.message || e)); el.value = kgGildi(g); if (S.id === id && S.salaNum) saekjaSolu(S.salaNum, true); }
+    el.disabled = false;
+    if (S.id === id) teiknaSidar();
   }
 
   function thjHtml(j, u) {
@@ -734,9 +766,10 @@ input,textarea{font-family:inherit}
     const lengd = midiLengd();
     try { await QLC.ensureQRLib(); } catch (e) { alert('Gat ekki hlaðið QR-safnið.'); return; }
     // Sama sniðmát og Sala (08) — miðinn sem Agnar segir virka. QR = bert raðnr.
+    const oll = taekin(verkin(listi[0].j));   // „1 af 2" telur öll tæki sölunnar, líka þegar einn miði er prentaður
     const parts = await Promise.all(listi.map(async ({ j, u }) => {
       const qr = u.serial ? await QLC.qrPNG(u.serial, 320) : '';
-      return QLC.buildPrintLabel({ qrDataUrl: qr, name: j.customer || '—', phone: simiYfir != null ? simiYfir : (j.phone || ''), serial: u.serial || '', extra: [u.type, u.size].filter(Boolean).join(' ') || u.service || '' });
+      return QLC.buildPrintLabel({ qrDataUrl: qr, name: j.customer || '—', phone: simiYfir != null ? simiYfir : (j.phone || ''), serial: u.serial || '', extra: window.Kutar ? Kutar.midaLina(u, Math.max(0, oll.findIndex(x => x.u.id === u.id)), oll.length) : ([u.type, u.size].filter(Boolean).join(' ') || u.service || '') });
     }));
     QLC.openPrintWindow(parts.join(''), lengd);
   }
@@ -1175,7 +1208,8 @@ input,textarea{font-family:inherit}
       case 'aftur': {
         const tilb = verkin(job).filter(j => j.status === 'ready');
         if (!window.Counter || !Counter.sendBackToWorkshop) return;
-        for (const j of tilb) { try { await Counter.sendBackToWorkshop(j.id); } catch (_) {} }
+        let astaeda;   // spurt einu sinni, ekki einu sinni á hvert -Vn
+        for (const j of tilb) { try { astaeda = await Counter.sendBackToWorkshop(j.id, astaeda); } catch (_) { astaeda = null; } if (astaeda == null) break; }
         teikna(); return;
       }
       case 'leidretta': {
@@ -1189,6 +1223,7 @@ input,textarea{font-family:inherit}
   function onChange(e) {
     const k = e.target && e.target.dataset ? e.target.dataset.k : null;
     if (k === 'sala-afsl' || k === 'hlut-afsl') vistaAfslatt(e.target, k);
+    else if (k === 'thyngd') vistaKg(e.target);
     else if (k === 'nafn') vistaVidsk('nafn', String(e.target.value || '').trim());
     else if (k === 'simi-verk') vistaVidsk('simi', String(e.target.value || '').trim());
   }
@@ -1310,7 +1345,7 @@ input,textarea{font-family:inherit}
   document.addEventListener('sale-edited', () => { if (S.id && S.salaNum) saekjaSolu(S.salaNum, true); });
   window.addEventListener('focus', () => { if (S.id && S.salaNum) saekjaSolu(S.salaNum, true); });
 
-  window.Verkspjald = { opna: id => { if (window.Counter) Counter.sel = id; return visa(id); }, loka: () => loka(), virkt, _S: S };
+  window.Verkspjald = { opna: id => { if (window.Counter) Counter.sel = id; return visa(id); }, loka: () => loka(), virkt, _S: S, sala: { samtolur: samtolurSolu, laest: salaLaest } };
   console.log('[430] Verkspjaldið — eitt verk, einn gluggi');
 })();
 /* === END VERKSPJALDIÐ === */
