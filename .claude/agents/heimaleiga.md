@@ -80,9 +80,9 @@ Allur listinn með skýringu á hverri röð: artifact „Hreyfingarlisti Heimal
   Heimaleigu** → kredit R-107757 + R-107758 á Heimaleigu 26.01 → **Heimaleiga greiddi 193.895 kr 11.02.2026** → Dimka 02.04: „change the
   details and bill …“ → Haukur 08.04 bakfærði (R-108129) og gaf út R-108130 á húsfélagið → Haukur 20.04: „Do you really want me to make
   another invoice for Heimaleiga which I already have made a credit for???“ → húsfélagið hafnaði 30.04 → Frank: „we'll change the account“
-  → kredit R-108265 + **R-108266 á Heimaleigu 08.04, greitt 29.05.2026, 156.262 kr** (Stólpi skráir kröfuna 80 %). Heimaleiga borgaði
-  því 350.157 kr fyrir eina 193.600 kr skoðun; Stólpi paraði fyrri greiðsluna við Laugaveg 42. Mál #1329 er LOKAÐ 16.11.2026 (leiðrétt 24.12.2026: hér stóð „opið“; í nótunni stendur að félagið sé EKKI í inneign). Það sem málið sagði: ofgreitt (~122.659 skv.
-  máli, 159.997 lokastaða kt, 37.338 skv. #908 — tölur ósamhljóða, banki ómældur) — inneign eða endurgreiðsla? Ákvörðun Agnars.
+  → kredit R-108265 + **R-108266 á Heimaleigu 08.04, greitt 29.05.2026, 194.982 kr** (156.262 + 38.720 á tvo bankareikninga). **Upplýst 29.12.2026 í
+  banka:** Slökkvitæki endurgreiddi fyrri greiðsluna 10.04.2026 (193.600 kr), svo Heimaleiga greiddi skoðunina einu sinni. Engin tvígreiðsla,
+  engin inneign og engin 37.338 kr skuld (leiðrétt: hér stóð 350.157 kr fyrir eina skoðun og „banki ómældur“). Mál #1329 er lokað.
 - **Laugavegur 42:** Dimka pantaði 29.01.2026 „bill to Heimaleiga“, leiðrétti 11.02: kt 6110962599. R-107860 61.390 fór á húsfélagið 11.02
   ✓ og **R-107909 66.176 á Heimaleigu 26.02** — athuga hvort sama verk var rukkað tvisvar. Agnar ákvað **27.10.2026: EKKI kreditfæra** (gert
   upp við fyrri eigendur, mál #1289 lokað); reikningurinn er **falinn í gáttinni** (falin_reikningar). Íbúð 201: mál #1451 er lokað og atriðið á Verkefnalistanum (e4126d1d), ekki sannað leyst (24.12.2026).
@@ -95,7 +95,7 @@ Allur listinn með skýringu á hverri röð: artifact „Hreyfingarlisti Heimal
   „Engin skoðun 2026 (par #1425)“).
 - **G14:** R-107992 (brunakerfi 80.487) + R-107993 (slökkvitæki 50.362) 10.03.2026 opnir við yfirtöku → teljast greiddir fyrri eigendum.
   R-106012/R-106013 (2024) eru til sem skjöl 3902/3904 en ótengd pörum #473/#474.
-- **80 %-greiðslur** apríl–maí 2026 inn á 0528-26-006005: R-108266, R-108092 (EA Law 20.786 af 25.487), R-108135 (S&H 23.363 af 28.835).
+- **„80 %-greiðslur“ apríl–maí 2026 eru fullar greiðslur** (leiðrétt 29.12.2026): hin 20 % fóru á 0542-14-000965 (R-108266, R-108092, R-108135).
 - **2026 í Payday, allt greitt:** R-000683 Dalbrekka 177.419 · R-000705 bílskúr 66.551 · R-000712 Hamraborg 58.987 · R-000719
   Urðarhvarf 2 217.744 · R-001053 Urðarhvarf 4 151.900 · R-001109 jarðhæð 52.519. **Ógreitt 05.11.2026: 0 kr.** Mælt 24.12.2026: aðeins R-001587 (Bríetartún,
   íbúðir) er ógreiddur.

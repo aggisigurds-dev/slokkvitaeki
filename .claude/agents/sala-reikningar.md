@@ -1257,33 +1257,13 @@ reikningurinn líti ekki út fyrir að vera tvítekinn; fjárhæðin breytist ek
 færslunúmer né reikningsvísun, svo „var þetta staðgreitt?" svarast aðeins með upphæð og tíma. Finnist engin samsvörun:
 segðu ÓMÆLT, ekki „ógreitt" (leiðrétt 24.12.2026: hér stóð „ÓMÆLANLEG úr grunninum“) [C#3146, C#3147].
 
-## 1,42 m.kr. sem voru aldrei krafin (mælt 08.11.2026)
+## Leiðrétt 29.12.2026: 1,42 m.kr. voru EKKI ókrafin
 
-**Frá mars 2026 voru Stólpa-kröfur stofnaðar á 80 % af reikningi + 295 kr kröfugjald**, á 89
-ólíkum kennitölum. Af 96 greiddum reikningum mars–maí fellur **enginn** á `upphaed / 1,24`
-(vsk-tilgátan sem málið byggði á) en **62 falla upp á krónu** á `upphaed × 0,80 + 295`.
-295 kr er sama talan á 13.900 kr reikningi og á 933.904 kr reikningi — hlutfall getur ekki
-hagað sér þannig, svo þetta er kröfugjald.
-
-| Mánuður | reikningar | fullgreiddir | á 80 %-mynstri | vantar |
-|---|---|---|---|---|
-| 2025-09 … 2026-02 | 623 | 617 | **0** | 41 þús. alls |
-| 2026-03 | 12 | 2 | 2 | 461.622 |
-| 2026-04 | 69 | 1 | 49 | 812.166 |
-| 2026-05 | 15 | 0 | 11 | 147.257 |
-
-**Umskiptin eru rofin, ekki stigvaxandi.** Fram í febrúar voru nánast allir reikningar greiddir
-að fullu og enginn féll á mynstrið; í mars snýst það alveg við.
-
-**Þrennt sem þetta þýðir fyrir hvern sem les Stólpa-tölur:**
-1. Þetta er ekki afsláttur. Afsláttur fylgir félaginu og er ólíkur per félag; hér er hlutfallið
-   það sama hjá 89 félögum.
-2. **`opid_upphaed` er 0 á 91 af 96** — Stólpi sýnir ekkert útistandandi. Peningurinn er ekki í
-   vanskilum, hann var aldrei krafinn, og ekkert kerfi mun minna á hann.
-3. Það hélt áfram EFTIR yfirtökuna 07.05.2026, svo þetta er ekki arfur frá fyrri eigendum einum.
-
-Heimaleiga-málið (#1329) var sama mynstur í dulargervi: „ofgreitt um 122.659" reyndist 37.338 kr
-SKULD, og sú tala er nákvæmlega 20 %-vöntunin á einum reikningi (R-108266).
+Hér stóð að 20 % af Stólpa-kröfum mars–maí 2026 hefðu aldrei verið krafin. **Það var rangt.** Bankinn skipti hverri
+greiðslu á tvo reikninga félagsins: 80 % + 295 kr á 0528-26-006005 og 20 % á 0542-14-000965, sama dag og á sama
+kröfunúmeri. Mælt í `bok_bankafaerslur`: 87 af 87 kröfum fullgreiddar, engin vangreidd. Stólpi (`greitt_upphaed`) sýnir
+aðeins annan helminginn. **Regla:** leggðu saman ALLA bankareikninga félagsins á kröfunúmeri (`tilvisun` = `krafa_nr`)
+áður en greiðsla er kölluð vangreidd. Heimaleiga skuldar því ekki 37.338 kr (R-108266, mál #1329). Mál #1319 er lokað.
 
 - **10.11.2026** — Lota 10.11.2026: (1) Úttektarskýrsla (168) prentar nú undirskriftarlínu undirritanda (trip.undirritun, mynd úr app_settings.undirskriftir) og sérlínu Skoðunaraðili (sjálfgefið Hákon); skýrsla án nafns er ógild — svarstöð 447a uppfærð. (2) audit-payday-samraeming T2 „engin Payday-röð“ strax eftir sendingu er oftast úreltur spegill: payday_invoices_slokk sækist aðeins 10:00 og 15:00 UTC. Athuga solur.dk_invoice_id (sett = Payday tók við) og keyra POST /api/payday-pull-slokk?since=<dagur> áður en frávik er rannsakað (R-001282–85 mældust þannig 10.11, urðu nr. 472–475 SENT). (3) Léttvatn 3 L verðlínur: hleðsla vorur 468 = 5.000 án vsk, yfirferð vorur 454 = 2.903,23. (4) Drög-línur sýna nótuna Fyrir starfsfólk (.dr2-l3, 143/501).
 
