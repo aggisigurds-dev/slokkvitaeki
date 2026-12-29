@@ -439,7 +439,13 @@
     if (doBarcodes) printBarcodes(cart);
     // 29.12.2026: miðarnir komu áður hér, ÁÐUR en salan var vistuð, með S-númer sem ekkert tæki átti og fjölda sem var
     // áætlaður úr körfunni. Nú opnar pos.js þá eftir vistun, úr tækjunum sjálfum (597 Kutar.eftirSolu).
-    window._pendingMidar = !!doRefillLabel;
+    // Fjöldinn er til vara: tæki sem fá ekkert verk (eða „Sleppa að búa til verkbeiðnir“) prentast áfram á gamla miðann.
+    window._pendingMidar = !doRefillLabel ? 0 : (cart.items || []).reduce((s, l) => {
+      const name = String(l.name || '');
+      if (l.isProduct) return s;
+      if (/(co[2₂]|kols[ýy]ra).*100\s*gr|100\s*gr.*(co[2₂]|kols[ýy]ra)/i.test(name)) return s + 1;   // grammalína er EINN kútur
+      return /hleðsla|áfylling|yfirferð|skoðun/i.test(name) ? s + (parseInt(l.qty, 10) || 1) : s;
+    }, 0) || 1;
     close();
     // Allow the original click to go through this time
     originalBtn.dataset.scdProceed = '1';

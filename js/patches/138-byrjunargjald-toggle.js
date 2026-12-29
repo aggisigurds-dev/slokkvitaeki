@@ -129,7 +129,7 @@
     if (document.getElementById('_bg-toggle-wrap')) return;
     const wrap = document.createElement('label');
     wrap.id = '_bg-toggle-wrap';
-    wrap.style.cssText = 'display:none;align-items:center;gap:8px;margin-top:8px;padding:8px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;font-size:13px;color:#0f172a;cursor:pointer;user-select:none';
+    wrap.style.cssText = 'display:none;flex-shrink:0;align-items:center;gap:8px;margin-top:8px;padding:8px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;font-size:13px;color:#0f172a;cursor:pointer;user-select:none';
     wrap.innerHTML =
       '<input type="checkbox" id="_bg-toggle" style="width:16px;height:16px;cursor:pointer;accent-color:#16a34a">' +
       '<span style="flex:1">🚚 Byrjunargjald</span>' +
@@ -176,7 +176,7 @@
         if (synir) {   // starfsmaðurinn velur; ekkert bætist við sjálfkrafa
           const b = document.createElement('button');
           b.type = 'button'; b.id = '_bg-jafna'; b.textContent = 'Setja ' + kutar + ' gjöld';
-          b.style.cssText = 'min-height:44px;margin-top:6px;padding:0 14px;border:1px solid #7c2d12;border-radius:8px;background:#fff;color:#7c2d12;font:inherit;font-weight:700;cursor:pointer;display:block';
+          b.style.cssText = 'min-height:44px;margin:4px 0 0 10px;padding:0 14px;border:1px solid #7c2d12;border-radius:8px;background:#fff;color:#7c2d12;font:inherit;font-weight:700;cursor:pointer;vertical-align:middle';
           b.onclick = e => { e.preventDefault(); e.stopPropagation(); bl.qty = kutar; if (window.POS && POS.rerenderDynamic) POS.rerenderDynamic(); syncFromCart(); };
           hint.appendChild(b);
         }

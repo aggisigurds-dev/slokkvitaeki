@@ -85,7 +85,8 @@
     // audit-pagination:ok — verkin einnar sölu (R-NNN-V%), fáein
     const v = await DB.sb.from('verkbeidnir').select('id,num,customer,phone,verd,status').like('num', num + '-V%');
     if (v.error) throw v.error;
-    if (!(v.data || []).length) return [];
+    v.data = (v.data || []).filter(x => x.status !== 'cancelled' && x.status !== 'eytt');
+    if (!v.data.length) return [];
     const l = await DB.sb.from('verklidur').select('id,job_id,serial,type,size,service,status,parts,eytt_at').in('job_id', v.data.map(x => x.id));
     if (l.error) throw l.error;
     return rada(v.data, l.data);
@@ -103,7 +104,7 @@
     const g = gramm(u);
     n = Math.round(+n);
     if (!g || !(n >= 1)) throw new Error('Þyngdin er ógild.');
-    if (n === g.n) return { n, sala: null, astaeda: '', solunum: '', vidvorun: '' };
+    const sama = n === g.n;   // kúturinn ber þyngdina þegar; línan á sölunni er samt borin saman og löguð beri hún annað magn
     const num = ((/^([RK]-\d+)-V\d+$/i.exec(String(j.num || '')) || [])[1] || '').toUpperCase();
     const S = window.Verkspjald && Verkspjald.sala;
     let s = null, upd = null, astaeda = '', eining = 0;
@@ -125,7 +126,7 @@
         if (i < 0) astaeda = 'olina';
         else {
           const l = s.linur[i];
-          eining = (+l.unit_price_ex_vat || 0) * (1 + (l.vsk_pct == null ? 24 : +l.vsk_pct) / 100);
+          eining = (+l.unit_price_before_discount_ex_vat || +l.unit_price_ex_vat || 0) * (1 + (l.vsk_pct == null ? 24 : +l.vsk_pct) / 100);
           if ((parseInt(l.qty, 10) || 0) !== n) upd = S.samtolur(s, s.linur.map((x, k) => k === i ? Object.assign({}, x, { qty: n }) : x));
         }
       }
@@ -134,7 +135,7 @@
       : { service: g.heiti + ' × ' + n + ' (samtals)' };
     const fyrri = g.hluti >= 0 ? { parts: u.parts } : { service: u.service };
     const skilyrt = (q, x) => x.parts ? q.eq('parts', JSON.stringify(x.parts)) : q.eq('service', x.service);
-    const rk = await skilyrt(DB.sb.from('verklidur').update(ny).eq('id', u.id), fyrri).select('id').maybeSingle();
+    const rk = sama ? { data: u } : await skilyrt(DB.sb.from('verklidur').update(ny).eq('id', u.id), fyrri).select('id').maybeSingle();
     if (rk.error || !rk.data) throw new Error((rk.error && rk.error.message) || 'Kútnum var breytt annars staðar. Opnaðu verkið aftur.');
     let sala = null;
     if (upd) {
@@ -143,7 +144,8 @@
       let rs;
       try { rs = await q.select('*').maybeSingle(); } catch (e) { rs = { error: e }; }
       if (rs.error || !rs.data) {
-        const til = await skilyrt(DB.sb.from('verklidur').update(fyrri).eq('id', u.id), ny).select('id').maybeSingle();
+        const til = sama ? { data: u } : await skilyrt(DB.sb.from('verklidur').update(fyrri).eq('id', u.id), ny).select('id').maybeSingle();
+        if (til.error || !til.data) Object.assign(u, ny);   // svo „Skráðu hana aftur“ gangi upp
         throw new Error('Salan ' + num + ' vistaðist ekki (' + ((rs.error && rs.error.message) || 'henni var breytt á sama tíma') + '). ' +
           (til.error || !til.data ? 'ATH: kúturinn stendur á nýju þyngdinni. Skráðu hana aftur.' : 'Ekkert breyttist.'));
       }
@@ -251,6 +253,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #c98a14;outline-offse
         return '<div class="k" data-i="' + i + '"><label class="v"><input type="checkbox" checked data-k="velja"><span>' + esc(h) + '<small>' + (i + 1) + ' af ' + fj + ' · ' + esc(x.u.serial || '') + '</small></span></label>' +
           (g ? '<label class="kg"><input data-k="kg" inputmode="decimal" autocomplete="off" placeholder="óvigtað" aria-label="Þyngd í kút ' + (i + 1) + ' í kílóum"> kg</label>' : '') + '</div>';
       }).join('') + '</div>' +
+      (o.umfram && window.QrLabelCustomer ? '<p class="vk"><button type="button" data-a="umfram">' + (o.umfram === 1 ? 'Eitt tæki er' : o.umfram + ' tæki eru') + ' án verks: prenta miða fyrir ' + (o.umfram === 1 ? 'það' : 'þau') + '</button></p>' : '') +
       (ritill ? '<p class="vk"><button type="button" data-a="ritill">Vantar kút? Opna söluna og bæta við línu</button></p>' : '') + '</div></div>';
     document.body.appendChild(host);
     const $ = (s, r) => (r || rot).querySelector(s), kort = [...rot.querySelectorAll('.k')], valin = () => kort.filter(k => $('[data-k=velja]', k).checked);
@@ -274,7 +277,8 @@ button:focus-visible,input:focus-visible{outline:3px solid #c98a14;outline-offse
     })();
     qr.catch(() => {});
     const loka = _loka = () => { document.removeEventListener('keydown', esk, true); host.remove(); if (_loka === loka) _loka = null; };
-    const esk = e => { if (e.key === 'Escape') { e.stopPropagation(); loka(); } };
+    const esk = e => { if (e.key === 'Escape' && !document.getElementById('_cfm-dialog')) {   // spurning ofan á glugganum á takkann
+      e.stopPropagation(); loka(); } };
     document.addEventListener('keydown', esk, true);
 
     let bid = Promise.resolve(), villaKl = 0;   // vistanir sem prentunin bíður eftir, og hvenær síðast var hætt við eða villa
@@ -308,10 +312,13 @@ button:focus-visible,input:focus-visible{outline:3px solid #c98a14;outline-offse
       e.preventDefault();
       const r = [...rot.querySelectorAll('[data-k=kg]')]; (r[r.indexOf(e.target) + 1] || $('.pr')).focus();
     });
+    let nidri = 0;   // hvenær fingurinn fór niður: innsláttur sem lokast við sama smell og mistekst stöðvar prentun, eldri villa ekki
+    rot.addEventListener('pointerdown', () => { nidri = Date.now(); }, true);
     rot.addEventListener('click', async e => {
       const b = e.target.closest('[data-a]');
       if (!b || b.disabled) return;
       if (b.dataset.a === 'loka') { loka(); return; }
+      if (b.dataset.a === 'umfram') { await bid; loka(); QrLabelCustomer.open(o.kunni, o.umfram); return; }
       if (b.dataset.a === 'ritill') { await bid; loka(); SaleEditor.openFromJob(items[0].j.num); return; }
       if (b.dataset.a === 'oll') { const a = !valin().length; kort.forEach(k => { $('[data-k=velja]', k).checked = a; }); texti(); return; }
       if (b.dataset.a === 'lengd') {
@@ -324,7 +331,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #c98a14;outline-offse
       try {
         const smellt = Date.now();
         await bid;
-        if (villaKl > smellt - 600) return;   // smellurinn sjálfur lokaði reitnum og innslátturinn gekk ekki: ekkert prentast með rangri þyngd
+        if (villaKl >= (e.detail ? nidri : smellt)) return;   // smellurinn sjálfur lokaði reitnum og innslátturinn gekk ekki: ekkert prentast með rangri þyngd
         await qr;
         const html = valin().map(k => { const i = +k.dataset.i, x = items[i]; return Q.buildPrintLabel({ qrDataUrl: myndir[i], name: nafn, phone: simi, serial: x.u.serial || '', extra: midaLina(x.u, i, fj) }); });
         Q.openPrintWindow(html.join(''), lengd);
@@ -340,8 +347,9 @@ button:focus-visible,input:focus-visible{outline:3px solid #c98a14;outline-offse
     let t;
     try { t = await taekiSolu(o.num); }
     catch (e) { alert('Salan ' + o.num + ' er vistuð, en ekki náðist í tækin til að prenta miða. Opnaðu verkið á Verkstæði og veldu Prenta.'); return; }
-    if (t.length) { await midar(t, { num: o.num }); return; }
-    if (window.QrLabelCustomer && QrLabelCustomer.open) QrLabelCustomer.open(o.kunni, 1);   // engin verk: gamli miðinn með S-númeri, eins og áður
+    const fj = Math.max(1, +o.fjoldi || 1);
+    if (t.length) { await midar(t, { num: o.num, umfram: Math.max(0, fj - t.length), kunni: o.kunni }); return; }
+    if (window.QrLabelCustomer && QrLabelCustomer.open) QrLabelCustomer.open(o.kunni, fj);   // engin verk: gamli miðinn með S-númeri og sama fjölda og áður
   }
 
   window.Kutar = { gramm, grammVara, kgTexti, magnUrKg, finnaLinu, midaLina, rada, taekiSolu, vistaThyngd, svarTexti, staerdOk, midar, eftirSolu };

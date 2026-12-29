@@ -65,7 +65,21 @@
 
   // ── Modal ──────────────────────────────────────────────────────────────
   let _pkcOpening = false; // re-entrancy guard (covers the async fetch gap)
-  function openPickupModal(jobId) {
+  // 29.12.2026: salan er sótt fersk við opnun en tækin komu úr minni vafrans. Þyngd sem verkstæðið var að skrá vantaði þá,
+  // kúturinn paraðist ekki við línuna sína og ónýtur kútur dró 100 g frá í stað allrar línunnar. Tækin eru því sótt líka.
+  async function ferskTaeki(sb, jobs) {
+    const ids = (jobs || []).map(j => j.id);
+    if (!sb || !ids.length) return;
+    // audit-pagination:ok — tæki einnar sölu, fáein
+    const r = await sb.from('verklidur').select('id,job_id,serial,type,size,service,status,parts,eytt_at').in('job_id', ids);
+    if (r.error) throw r.error;
+    (r.data || []).forEach(x => {
+      const j = jobs.find(v => v.id === x.job_id), u = j && (j.units || []).find(y => y.id === x.id);
+      if (x.eytt_at) x.status = 'eytt';
+      if (u) Object.assign(u, x); else if (j) (j.units = j.units || []).push(x);
+    });
+  }
+  async function openPickupModal(jobId) {
     // 2026-07-14: guard against „afgreiðslan poppar upp aftur" — a double-tap on
     // „Sótt ✓" (or a stray click on a re-rendered card) used to open the pickup
     // window twice because openPickupModal is async. Block re-entry while one is
@@ -76,6 +90,8 @@
     if (!job) { _pkcOpening = false; alert('Verk fannst ekki'); return; }
     const saleNum = parentSaleNum(job.num);
     const allJobs = jobsForSaleNum(saleNum);
+    try { await ferskTaeki(getSB(), allJobs); }
+    catch (e) { _pkcOpening = false; alert('Tækin náðust ekki af þjóninum, svo afhendingin opnaðist ekki. Reyndu aftur.\n\n' + (e.message || e)); return; }
     // Collect all units across all jobs of this sale
     const allUnits = [];
     // 03.11.2026: eydd tæki (status 'eytt', 78 deleteUnit) eru ekki afhent — áður birtust þau sem
@@ -402,7 +418,7 @@
     if (sale) sale.linur = saleLinur;
     // 29.12.2026: hvaða lína rukkar fyrir hvern grammakút, parað ÁÐUR en magni er breytt hér. Þyngdin sem er skráð á
     // línuna við afhendingu skilar sér þá á réttan kút (mælt: 11 af 20 kútum báru aðra þyngd en reikningurinn).
-    if (window.Kutar) unitState.forEach(s => { const i = Kutar.finnaLinu(unitState.map(x => x.unit), saleLinur, s.unit.id); s.gLina = i >= 0 ? saleLinur[i] : null; });
+    if (window.Kutar) unitState.forEach(s => { const i = Kutar.finnaLinu(unitState.map(x => x.unit), saleLinur, s.unit.id); s.gLina = i >= 0 ? saleLinur[i] : null; s.gMagn = s.gLina ? parseInt(s.gLina.qty, 10) || 0 : 0; });
 
     // 26.10.2026 (ósk Agnars): sölu-afslátturinn sýnist í reitunum sjálfum. solur
     // geymir aðeins kr-töluna (afslattur, m. vsk) og samtals = brúttó − afslattur,
@@ -485,9 +501,10 @@
     }
     // 29.12.2026: ✕, „Hætta við" og smellur utan við hentu öllu sem var slegið inn án þess að spyrja.
     let breytt = false;
+    const vidbaeturFyrst = JSON.stringify(pickupExtras);   // „+ Bæta við“ og × á viðbót fara fram hjá input-hlustaranum
     dlg.addEventListener('input', () => { breytt = true; });
     async function haettaVid() {
-      if (breytt) {
+      if (breytt || JSON.stringify(pickupExtras) !== vidbaeturFyrst) {
         const m = 'Loka án þess að vista?\n\nBreytingarnar í glugganum tapast. Ekkert er afhent og ekkert rukkað.';
         const ja = (window.Confirm && Confirm.show) ? await Confirm.show(m, { okText: 'Loka', cancelText: 'Halda áfram', varlega: true }) : window.confirm(m);
         if (!ja || !dlg.isConnected) return;
@@ -1095,7 +1112,7 @@
       const finalBtn = dlg.querySelector('#_pkc-finalize');
       const btnTexti = finalBtn.textContent;
       finalBtn.disabled = true;
-      const ath = athFyrirAfhendingu(unitState, erSendSala(sale) === true || isAlreadyPaid);
+      const ath = athFyrirAfhendingu(unitState, erSendSala(sale) === true || isAlreadyPaid, pickupExtras);
       if (ath) {
         let ja = false;
         try { ja = (window.Confirm && Confirm.show) ? !!(await Confirm.show(ath, { okText: 'Afhenda samt', cancelText: 'Laga fyrst', varlega: true })) : window.confirm(ath); } finally { if (!ja) finalBtn.disabled = false; }
@@ -1409,10 +1426,21 @@
 
   // Það sem verður ekki auðveldlega tekið til baka og sást hvergi áður: óvigtaður kútur (rukkast sem 100 g) og tæki sem
   // er enn á verkstæði (öll verk sölunnar lokast við afhendinguna). '' = ekkert að segja.
-  function athFyrirAfhendingu(unitState, solanStendur) {
+  function athFyrirAfhendingu(unitState, solanStendur, extras) {
     const L = [], ut = (unitState || []).filter(s => s.checked);
-    const ov = solanStendur ? [] : ut.filter(s => s.gLina && (parseInt(s.gLina.qty, 10) || 0) === 1);
+    const ov = solanStendur ? [] : ut.filter(s => {
+      const g = window.Kutar && s.nafn == null ? Kutar.gramm(s.unit) : null;
+      if (!g) return false;
+      const ex = g.hluti >= 0 ? (extras || []).find(x => x && x._thj && x._unitId === s.unit.id) : null;
+      return (s.gLina ? parseInt(s.gLina.qty, 10) || 0 : ex ? +ex.qty || 0 : g.n) === 1;
+    });
     if (ov.length) L.push((ov.length === 1 ? 'Einn kútur er óvigtaður og rukkast' : ov.length + ' kútar eru óvigtaðir og rukkast') + ' sem 100 g. Skráðu magnið undir „Verð á seldum tækjum“ (22 = 2,2 kg).');
+    // Vigtað annað en rukkað: sagt frá, ekkert rukkað sjálfkrafa. Magn sem var breytt í glugganum fer á kútinn og telst ekki með.
+    if (window.Kutar) ut.forEach(s => {
+      const g = s.gLina && s.nafn == null ? Kutar.gramm(s.unit) : null, q = g ? parseInt(s.gLina.qty, 10) || 0 : 0;
+      if (g && g.vigtad && q > 0 && q !== g.n && (solanStendur || s.gMagn == null || q === s.gMagn))
+        L.push('Kúturinn ' + (s.unit.serial || '') + ' er skráður ' + Kutar.kgTexti(g.kg) + ' en rukkaður sem ' + Kutar.kgTexti(q * g.ein) + '.' + (solanStendur ? ' Salan er greidd eða send og breytist ekki hér.' : ' Lagaðu magnið á línunni ef þyngdin er rétt.'));
+    });
     const verk = [...new Set((unitState || []).map(s => s.jobId))].map(id => window.DB && DB.getJob ? DB.getJob(id) : null)
       .filter(j => j && (j.status === 'received' || j.status === 'inprogress') && (j.units || []).some(u => u && u.status !== 'eytt' && u.status !== 'done' && u.status !== 'broken'));
     if (verk.length) L.push('Enn á verkstæði: ' + verk.map(j => j.num).join(', ') + '. Afhendingin lokar öllum verkum sölunnar.');
@@ -1683,12 +1711,14 @@
     if (greidslaOlik) _skraVillu('sott-vidbotargreidsla', greidslaOlik, 'annar greiðslumáti en fyrri viðbótarsala');
     if (notuVilla) _skraVillu('sott-vidbotarnota', 'athugasemd um viðbótina (' + ((vidbot && vidbot.num) || 'ný sala') + ') fór EKKI á ' + (sale.num || 'gömlu söluna'), notuVilla);
     const allJobs = jobsForSaleNum(parentSaleNum(job.num));
-    // 29.12.2026: þyngdin sem var rukkuð fer á kútinn og verðið á verkið (aðeins þegar salan sjálf breyttist hér).
+    // 29.12.2026: þyngdin sem var rukkuð fer á kútinn og verðið á verkið (aðeins þegar magninu var breytt HÉR).
+    // Netvörður 29.12.2026: á greiddri kortasölu stendur línan á 100 g þótt kúturinn hafi verið vigtaður síðar; óbreytt lína má
+    // aldrei skrifa yfir þá þyngd né lækka verð verksins.
     const kgNy = new Map(), verdNy = new Map();
-    if (window.Kutar && !sendSala && sale) unitState.forEach(s => {
+    if (window.Kutar && !sendSala && sale && !sale.paid_at) unitState.forEach(s => {
       const g = s.checked && s.nafn == null && s.gLina && oldLinur.indexOf(s.gLina) >= 0 ? Kutar.gramm(s.unit) : null;
       const n = g ? parseInt(s.gLina.qty, 10) || 0 : 0;
-      if (!g || g.hluti >= 0 || n < 1 || n === g.n) return;
+      if (!g || g.hluti >= 0 || n < 1 || n === g.n || n === s.gMagn) return;
       kgNy.set(s.unit.id, g.heiti + ' × ' + n + ' (samtals)');
       const vsk = s.gLina.vsk_pct == null ? 24 : +s.gLina.vsk_pct;
       verdNy.set(s.jobId, (verdNy.get(s.jobId) || 0) + Math.round((n - g.n) * (+s.gLina.unit_price_ex_vat || 0) * (1 + vsk / 100)));
@@ -1915,6 +1945,7 @@
   window.PickupCheckout = {
     _krafa: { krafaFerUt, krofuTexti, spyrjaUmKrofu },   // próf: test/afhending-krafa-stadfesting.test.cjs
     open: openPickupModal,
+    _ferskTaeki: ferskTaeki, _ath: athFyrirAfhendingu,   // próf: test/kutar-midar.test.cjs
     pricing: { afslPct, opnaVerðlínu, vistaVerðlínu, linuTot },
     _sendSala: { erSendSala, vidbotarSala, finalizePickup, sendSamantekt, greittTexti, athEftirKrofu },   // fyrir próf/greiningu (17.11.2026)
     _thj: { linurAnOafhentra, vidbotAfhent, erThjTaekis }       // rofinn Yfirferð | Hleðsla | Ónýtt (17.11.2026)

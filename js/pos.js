@@ -783,9 +783,9 @@
     var k = [];
     state.lines.forEach(function(x, i){ if (Kutar.grammVara(x.desc)) k.push(i); });
     var sidasta = k[k.length - 1] === idx;
-    return '<div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin-top:4px;font-size:12px;color:#334155">' +
+    return '<div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin-top:4px;font-size:max(12px,calc(17px - .35vw));color:#334155">' +
       '<span><b>' + (k.length > 1 ? 'Kútur ' + (k.indexOf(idx) + 1) + ' af ' + k.length : '1 kútur') + '</b> · ' + (l.qty > 1 ? Kutar.kgTexti(l.qty * ein) : 'óvigtaður') + '</span>' +
-      (sidasta ? '<button type="button" class="pos-annar-kutur" data-idx="'+idx+'" style="min-height:44px;padding:0 12px!important;border:1px dashed #64748b!important;border-radius:8px!important;background:#fff!important;color:#1f2530!important;font:inherit;font-weight:700;cursor:pointer">+ Annar kútur</button>' : '') + '</div>';
+      (sidasta ? '<button type="button" class="pos-annar-kutur" data-idx="'+idx+'" style="min-height:max(44px,calc(64px - 1.2vw));padding:0 12px!important;border:1px dashed #64748b!important;border-radius:8px!important;background:#fff!important;color:#1f2530!important;font:inherit;font-weight:700;cursor:pointer">+ Annar kútur</button>' : '') + '</div>';
   }
   function buildLinesHTML(){
     if(!state.lines.length)return'<div style="color:#94a3b8;text-align:center;padding:30px 16px;font-size:13px;border:2px dashed #e2e8f0;border-radius:12px">Karfan er tóm<br><span style="font-size:11px">Smelltu á flísar til að bæta við</span></div>';
@@ -1916,7 +1916,14 @@
         });
       }
       // 29.12.2026: miðarnir koma úr tækjunum sem voru að vistast (597), ekki úr ágiskun fyrir vistun (07).
-      if (window._pendingMidar && window.Kutar) Kutar.eftirSolu({ num: num, kunni: { nafn: cust, simi: state.customer.simi || '', kt: custKt || '' } });
+      if (window._pendingMidar) {
+        var midaKunni = { nafn: cust, simi: state.customer.simi || '', kt: custKt || '' };
+        if (window.Kutar) Kutar.eftirSolu({ num: num, kunni: midaKunni, fjoldi: +window._pendingMidar || 1 });
+        else {
+          if (typeof window.logProblem === 'function') window.logProblem('sala', 'midar_597_vantar', { detail: String(num) });
+          if (window.QrLabelCustomer && QrLabelCustomer.open) QrLabelCustomer.open(midaKunni, +window._pendingMidar || 1);
+        }
+      }
       window._pendingMidar = false;
       state.customer={mode:'kt',kt:'',nafn:'',simi:'',co_id:null,afslattur_pct:0,athugasemdir:''};state.lines=[];state.notes='';state.staffNotes='';state.discount=0;state.discount_pct=0;state.beidninumer='';
       // Hide the customer memo box on reset so it doesn't leak into the next sale

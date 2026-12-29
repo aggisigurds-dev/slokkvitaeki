@@ -90,7 +90,7 @@ function grunnur(t, bilun = {}) {
       select() { return q; }, update(g) { k.op = 'update'; k.g = g; return q; },
       eq(a, b) { k.sia.push(x => gildi(x[a]) === String(b)); return q; }, is(a, b) { k.sia.push(x => (x[a] == null ? null : x[a]) === b); return q; },
       in(a, b) { k.sia.push(x => b.includes(x[a])); return q; }, like(a, b) { k.sia.push(x => String(x[a]).startsWith(b.replace('%', ''))); return q; },
-      maybeSingle() { k.ein = true; return q; },
+      maybeSingle() { k.ein = true; return q; }, single() { k.ein = true; return q; }, limit() { return q; }, insert(g) { k.op = 'insert'; k.g = g; return q; },
       then(ok, nei) {
         let data = r(), error = null;
         if (k.op === 'update') {
@@ -173,4 +173,95 @@ test('afhending: ónýtur kútur tekur SÍNA línu þótt magni hafi verið brey
   const l = [lina(1), lina(1)], us = [kutur(1, 1), kutur(2, 1)].map((unit, i) => ({ unit, checked: i === 0, gLina: l[i] }));
   l[0].qty = 22; l[1].qty = 26;
   eins(ctx.window.PickupCheckout._thj.linurAnOafhentra(l, us, []).map(x => x.qty), [22, 0]);
+});
+
+// ── yfirlestur 29.12.2026: kútur og lína bera ekki sama magn ────────────────────────────────────────────────
+test('kúturinn er 22 en línan 1: sama þyngd skráð aftur lagar línuna, verð verksins stendur', async () => {
+  const s = svid();
+  s.t.verklidur[0].service = CO2 + ' × 22 (samtals)';
+  const verd = s.t.verkbeidnir[0].verd;
+  await s.skra(1, 22);
+  eins(s.t.solur[0].linur.map(l => l.qty).sort((a, b) => a - b), [1, 2, 22]);   // línurnar eru eins: hvor þeirra sem er má bera 22
+  assert.equal(s.t.verkbeidnir[0].verd, verd);
+});
+function sokn(kutarGlobal) {
+  const ctx = { window: { Kutar: kutarGlobal }, document: { addEventListener() {}, readyState: 'complete', querySelectorAll: () => [], getElementById: () => null, body: {} }, console: { log() {}, warn() {} }, setTimeout() {}, setInterval() {}, MutationObserver: function () { this.observe = () => {}; } };
+  ctx.window.window = ctx.window; ctx.Kutar = kutarGlobal;
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'patches', '121-pickup-checkout.js'), 'utf8'), ctx);
+  Object.assign(ctx, { alert() {}, clearTimeout() {}, CustomEvent: function () {} }); ctx.document.dispatchEvent = () => {}; ctx.document.querySelector = () => null;
+  Object.defineProperty(ctx, 'DB', { get: () => ctx.window.DB }); Object.defineProperty(ctx, 'SaleEditor', { get: () => ctx.window.SaleEditor });
+  return Object.assign(ctx.window.PickupCheckout, { _profGluggi: ctx.window });
+}
+test('Sókn: úrelt tæki í minni vafrans uppfærast af þjóninum áður en parað er', async () => {
+  const P = sokn(K), jobs = [{ id: 10, units: [kutur(1, 1)] }, { id: 11, units: [kutur(2, 1), kutur(3, 5)] }];
+  const sb = grunnur({ verklidur: [Object.assign({ job_id: 10 }, kutur(1, 22)), Object.assign({ job_id: 11 }, kutur(2, 26)), Object.assign({ job_id: 11 }, kutur(3, 5), { status: 'eytt' }), Object.assign({ job_id: 11 }, kutur(4, 7))] });
+  await P._ferskTaeki(sb, jobs);
+  eins(jobs[0].units.map(u => u.service), [CO2 + ' × 22 (samtals)']);
+  eins(jobs[1].units.map(u => u.id + ':' + u.status), jobs[1].units.map(u => u.id + ':' + (u.id === 3 ? 'eytt' : kutur(2, 1).status)));
+  eins(jobs[1].units.map(u => u.id), [2, 3, 4]);
+});
+test('Sókn varar við óvigtuðum kút sem kom í gegnum parts og við ópöruðum kút', () => {
+  const P = sokn(K), hluti = Object.assign(kutur(1, 1), { service: CO2, parts: [{ nafn: CO2, qty: 1, verd_an_vsk: 150 }] });
+  assert.match(P._ath([{ unit: hluti, checked: true, gLina: null, jobId: 1 }], false, []), /óvigtaður/);
+  assert.match(P._ath([{ unit: kutur(1, 1), checked: true, gLina: null, jobId: 1 }], false, []), /óvigtaður/);
+  assert.equal(P._ath([{ unit: hluti, checked: true, gLina: null, jobId: 1 }], false, [{ _unitId: 1, _thj: true, qty: 22 }]), '');
+  assert.equal(P._ath([{ unit: kutur(1, 22), checked: true, gLina: null, jobId: 1 }], false, []), '');
+});
+const V142 = fs.readFileSync(path.join(__dirname, '..', 'js', 'patches', '142-sale-editor.js'), 'utf8').replace(/\r\n/g, '\n');
+async function samstilla(opnun, nu, service) {
+  const i = V142.indexOf('  const anAfslattar ='), a = i < 0 ? V142.indexOf('  async function samstillaGrammMagn(') : i;
+  const kodi142 = V142.slice(a, V142.indexOf('  // ── Wire events ──', a));
+  const t = { verklidur: [Object.assign({ job_id: 10 }, kutur(1, 10), { service })], verkbeidnir: [{ id: 10, num: 'R-9-V1', verd: 1860 }] };
+  const f = vm.runInNewContext('((window,_sale,_linurVidOpnun,_linurFjoldiBreytt)=>{' + kodi142 + 'return samstillaGrammMagn})')({ Kutar: K }, { linur: nu }, opnun, false);
+  await f([{ id: 10, num: 'R-9-V1', verd: 1860 }], grunnur(t));
+  return t;
+}
+test('söluritill: línuafsláttur bakaður í heitið stöðvar ekki þyngdina, verðmunurinn er án afsláttar', async () => {
+  const t = await samstilla([lina(10)], [lina(22, { desc: CO2 + ' · −15% afsl.', unit_price_ex_vat: 127.5 })], CO2 + ' × 10 (samtals)');
+  assert.equal(t.verklidur[0].service, CO2 + ' × 22 (samtals)');
+  assert.equal(t.verkbeidnir[0].verd, 1860 + 12 * 186);
+});
+test('söluritill: önnur vara komin í línuna → kúturinn ósnertur', async () => {
+  const t = await samstilla([lina(10)], [lina(22, { desc: 'Annað' })], CO2 + ' × 10 (samtals)');
+  assert.equal(t.verklidur[0].service, CO2 + ' × 10 (samtals)');
+});
+
+// ── netvörður 29.12.2026 ────────────────────────────────────────────────────────────────────────────────────
+async function sott(sala, u, breyta) {
+  const t = { solur: [Object.assign({ id: 1, num: 'R-9', status: 'final', samtals: 186, afslattur: 0, linur: [lina(1)] }, sala)], verkbeidnir: [{ id: 10, num: 'R-9-V1', status: 'ready', verd: 1426 }], verklidur: [Object.assign({ job_id: 10 }, u)] };
+  const P = sokn(K), s = grunnur(t), jobs = [Object.assign({}, t.verkbeidnir[0], { units: [Object.assign({}, t.verklidur[0])] })];
+  const w = P._profGluggi; w.DB = { sb: s, cache: { jobs }, getJob: i => jobs.find(j => j.id === i) }; w.SaleEditor = { erIPayday: x => !!x.dk_invoice_id };
+  const sale = JSON.parse(JSON.stringify(t.solur[0])), l = sale.linur[0], us = [{ unit: jobs[0].units[0], jobId: 10, checked: true, nafn: null, gLina: l, gMagn: l.qty }];
+  if (breyta) l.qty = breyta;
+  try { await P._sendSala.finalizePickup(jobs[0], sale, us, [], 'kort', {}, { nafn: 'x', kt: '', simi: '' }, 0, 0, '', false); } catch (e) { t.villa = e; }
+  return t;
+}
+test('Sótt á greiddri sölu: þyngd sem var vigtuð eftir greiðslu og verð verksins standa', async () => {
+  const t = await sott({ paid_at: '2026-12-29' }, kutur(1, 22));
+  assert.equal(t.verkbeidnir[0].status, 'collected', String(t.villa));
+  assert.equal(t.verklidur[0].service, CO2 + ' × 22 (samtals)'); assert.equal(t.verkbeidnir[0].verd, 1426);
+});
+test('Sótt á ógreiddri sölu: óbreytt lína skrifar ekki yfir kútinn, breytt lína gerir það', async () => {
+  let t = await sott({}, kutur(1, 22));
+  assert.equal(t.verkbeidnir[0].status, 'collected', String(t.villa));
+  assert.equal(t.verklidur[0].service, CO2 + ' × 22 (samtals)'); assert.equal(t.verkbeidnir[0].verd, 1426);
+  t = await sott({}, kutur(1, 1), 26);
+  assert.equal(t.verklidur[0].service, CO2 + ' × 26 (samtals)'); assert.equal(t.verkbeidnir[0].verd, 1426 + 25 * 186);
+});
+test('Sótt segir frá þegar þyngd og rukkað magn stangast á, líka á greiddri sölu', () => {
+  const l = lina(1), s = { unit: kutur(1, 22), checked: true, gLina: l, gMagn: 1, jobId: 1 };
+  assert.match(sokn(K)._ath([s], true, []), /2,2 kg en rukkaður sem 0,1 kg/);
+  l.qty = 26; assert.equal(sokn(K)._ath([s], false, []), '');
+});
+test('aflýst verk telst hvorki með í pörun né miðum', async () => {
+  const s = svid({ sala: { linur: [lina(1)], samtals: 186 } });
+  s.t.verkbeidnir[0].status = 'cancelled';
+  const r = await s.skra(2, 22);
+  assert.equal(r.astaeda, ''); assert.equal(s.t.solur[0].linur[0].qty, 22); assert.equal((await s.K.taekiSolu('R-9')).length, 1);
+});
+test('línuafsláttur: verð verksins hækkar á fullu verði, eins og við móttöku', async () => {
+  const s = svid({ sala: { linur: [lina(1, { desc: CO2 + ' · −15% afsl.', unit_price_ex_vat: 127.5, unit_price_before_discount_ex_vat: 150 })], samtals: 158 } });
+  s.t.verkbeidnir[0].status = 'cancelled';
+  await s.skra(2, 22);
+  assert.equal(s.t.verkbeidnir[1].verd, 1426 + 21 * 186);
 });

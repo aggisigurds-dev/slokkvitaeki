@@ -278,7 +278,7 @@ input,textarea{font-family:inherit}
 .vk-r .seg button.on{background:#e2f3e6;color:#153d23;border-color:#80a98b;box-shadow:none}
 .vk-r .seg button.ony.on{background:#fff0ed;color:#9e3325;border-color:#efa49b}
 .vk-h .tmynd{width:41px;height:48px;object-fit:contain;flex:none;border-radius:6px;background:#f4f6f8}
-.vk-r .vk-kg{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;font-size:13px;color:#4c5b6d}
+.vk-r .vk-kg{order:4;flex:1 1 100%;grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;font-size:13px;color:#4c5b6d}
 .vk-kg label{display:flex;align-items:center;gap:8px;font-weight:650;color:#182537}
 .vk-kg input{width:96px;height:46px;border:1px solid #7d8896;border-radius:8px;padding:0 10px;text-align:right;font:750 17px system-ui,sans-serif;background:#fff;color:#182233}
 .vk-kg.vantar{color:#7a4a08;font-weight:650}.vk-kg.vantar input{border-color:#a66913;background:#fff2d5}.vk-kg input::placeholder{color:#7a4a08;opacity:1;font-size:15px}

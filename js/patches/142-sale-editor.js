@@ -767,8 +767,14 @@
   // 28.12.2026: magn á grammalínu (t.d. „CO₂ 100 gr. × 22 (samtals)") er skrifað í verkliðinn við móttöku. Breytt magn
   // í ritlinum skilaði sér ekki þangað, svo Verkstæðið sá áfram gamla magnið (mælt á R-001685: reikningur 25, miði 22).
   // Parað eftir vöruheiti og röð verka; stemmi fjöldi lína og verkliða ekki er EKKERT snert.
+  // Vistunin bakar línuafslátt í heitið („ · −15% afsl.") og verðið þegar salan ber líka söluafslátt; hér er hann tekinn af.
+  const anAfslattar = l => {
+    const m = /\s*·\s*[−-]\s*([\d.,]+)\s*%\s*afsl\.?\s*$/i.exec(String((l && l.desc) || '')), d = m ? parseFloat(m[1].replace(',', '.')) || 0 : 0;
+    return { desc: m ? String(l.desc).slice(0, m.index) : String((l && l.desc) || ''), verd: (+(l && l.unit_price_ex_vat) || 0) / (d > 0 && d < 100 ? 1 - d / 100 : 1) };
+  };
   async function samstillaGrammMagn(verk, SB) {
     const ids = (verk || []).map(v => v.id).filter(Boolean), K = window.Kutar;
+    if (!K && typeof window.logProblem === 'function') window.logProblem('sala', 'samstilla_597_vantar', { detail: String((_sale && _sale.num) || '') });
     if (!ids.length || !_sale || !K) return;
     // Netvörður 28.12.2026: hafi lína bæst við eða farið er pörunin ekki örugg og ekkert er samstillt.
     if (_linurFjoldiBreytt || _linurVidOpnun.length !== (_sale.linur || []).length) return;
@@ -781,14 +787,14 @@
       const i = K.finnaLinu(kutar, _linurVidOpnun, u.id);
       if (i < 0) continue;
       const g = K.gramm(u), lina = _sale.linur[i], q = parseInt(lina && lina.qty, 10) || 0;
-      if (q < 1 || q === g.n || String(lina.desc || '') !== String(_linurVidOpnun[i].desc || '')) continue;
+      if (q < 1 || q === g.n || anAfslattar(lina).desc !== anAfslattar(_linurVidOpnun[i]).desc) continue;
       const uu = await SB.from('verklidur').update({ service: g.heiti + ' × ' + q + ' (samtals)' }).eq('id', u.id);
       if (uu.error) throw uu.error;
       // Verð verksins (það sem Afgreiðsla sýnir) fylgir magninu: mismunurinn er lagður við, svo byrjunargjald sem
       // var brotið inn í verkið við móttöku helst.
       const v = (verk || []).find(x => x.id === u.job_id);
       const vsk = lina.vsk_pct == null ? 24 : +lina.vsk_pct;
-      const munur = Math.round((q - g.n) * (+lina.unit_price_ex_vat || 0) * (1 + vsk / 100));
+      const munur = Math.round((q - g.n) * anAfslattar(lina).verd * (1 + vsk / 100));
       if (v && munur) {
         const uv = await SB.from('verkbeidnir').update({ verd: (+v.verd || 0) + munur }).eq('id', v.id);
         if (uv.error) throw uv.error;
