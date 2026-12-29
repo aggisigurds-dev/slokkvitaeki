@@ -1185,7 +1185,7 @@
     });
   }
 
-  window.PosVeljaKunna = (m, source) => selectCustomer(m, source);   // 459: skannaður miði velur kúnnann sömu leið og leitin
+  window.PosVeljaKunna = (m, source) => { injectUnifiedSearch(); selectCustomer(m, source); };   // 459: skannaður miði velur kúnnann sömu leið og leitin
   function selectCustomer(m, source) {
     // 2026-05-11: Also write to POS state synchronously so the cart has
     // the customer name immediately. Otherwise pos.js's async kt-lookup

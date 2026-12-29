@@ -51,3 +51,4 @@ test('náist ekki í söluna kastast villa í stað „enginn viðskiptavinur"',
   await assert.rejects(hlada(T, 'solur').SkannaTaeki.eigendur('A', { verklidur: [lidur(1, 'A', 'R-9-V1', 'ready')] }));
 });
 test('fókusinn er hvergi læstur á stystu fjarlægð', () => assert.doesNotMatch(lesa('js/qrscan.js'), /focusDistance\s*:/));
+test('kúnnaspjaldið er búið til áður en skannaður kúnni er valinn', () => assert.match(lesa('js/patches/114-unified-pos-search.js'), /PosVeljaKunna = [^\n]*injectUnifiedSearch\(\); selectCustomer\(/));
