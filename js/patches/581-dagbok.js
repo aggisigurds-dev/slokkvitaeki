@@ -109,6 +109,8 @@
     return true;
   }
   function nafnLykill(r) { return r.notandi_nafn || '—'; }
+  // Heildartalan „N af M“: faldar prófanir teljast ekki með, annars stendur „1246 af 1293“ án nokkurrar síu.
+  function samtals(rows, sia) { return sia.notandi.indexOf('Prófun') >= 0 ? rows.length : rows.filter(function (r) { return r.notandi_nafn !== 'Prófun'; }).length; }
   function teljaSkiptingu(lykill, sia) {
     var m = {};
     for (var i = 0; i < S.rows.length; i++) {
@@ -255,7 +257,7 @@
     if (sia.villa) virkir.push(['villa', '', 'Aðeins villur']);
     if (sia.felaLotu) virkir.push(['felaLotu', '', 'Án Claude-lotu']);
     if (sia.felaKerfi) virkir.push(['felaKerfi', '', 'Án Kerfis']);
-    return '<div class="dg-yfirlit" role="status"><span class="dg-tel"><b>' + synilegt + '</b> af ' + samtals + ' færslum' + (n ? ' · <span>' + n + (n === 1 ? ' sía virk' : ' síur virkar') + '</span>' : '') + '</span>' +
+    return '<div class="dg-yfirlit" role="status"><span class="dg-tel"><b>' + synilegt + '</b> af ' + samtals + ' færslum' + (n ? ' · <span>' + n + (n === 1 ? ' sía virk' : ' síur virkar') + '</span>' : '') + (S.saekir && !sia.oklarad.length ? ' · <b>Sæki…</b>' : '') + '</span>' +
       (virkir.length ? '<div class="dg-virkar">' + virkir.map(function (x) { return '<button type="button" class="dg-x" data-dg="afvirkja" data-l="' + x[0] + '" data-v="' + esc(x[1]) + '" aria-label="Taka af: ' + esc(x[2]) + '">' + esc(x[2]) + ' <span aria-hidden="true">✕</span></button>'; }).join('') +
         '<button type="button" class="dg-x dg-allt" data-dg="hreinsa">Hreinsa allt</button></div>' : '') + '</div>';
   }
@@ -284,7 +286,7 @@
     if (S.saekir && !S.hladid) return '<div class="dg-tom" role="status">Sæki dagbókina…</div>';
     if (S.villa) return '<div class="dg-villa" role="alert">' + esc(S.villa) + ' <button type="button" class="dg-chip on" data-dg="aftur">Reyna aftur</button></div>';
     var rows = S.rows.filter(function (r) { return passar(r, sia, ''); });
-    var haus = yfirlitHtml(sia, rows.length, S.rows.length) + (S.skorid ? '<div class="dg-aths" role="note">Aðeins nýjustu ' + HAMARK + ' færslur tímabilsins eru sóttar. Styttu tímabilið til að sjá allt.</div>' : '');
+    var haus = yfirlitHtml(sia, rows.length, samtals(S.rows, sia)) + (S.skorid ? '<div class="dg-aths" role="note">Aðeins nýjustu ' + HAMARK + ' færslur tímabilsins eru sóttar. Styttu tímabilið til að sjá allt.</div>' : '');
     if (!S.rows.length) return haus + '<div class="dg-tom">Engar færslur ' + (S.fra === S.til ? 'þennan dag' : 'á tímabilinu ' + esc(S.fra) + ' – ' + esc(S.til)) + '. Dagbókin byrjaði 18.12.2026 — eldri saga er bakfyllt úr eldri gögnum.</div>';
     if (!rows.length) return haus + '<div class="dg-tom">Engin færsla passar við valdar síur. <button type="button" class="dg-chip on" data-dg="hreinsa">Hreinsa síur</button></div>';
     var skref = rows.slice(0, S.fleiri), out = [], nuna = null, opid = false;
@@ -318,6 +320,9 @@
     var a = rotEl.querySelector('#dg-haus'), b = rotEl.querySelector('#dg-sur'), c = rotEl.querySelector('#dg-listi-rot');
     var o = rotEl.querySelector('#dg-okl');
     stodugt(rotEl, function () { a.innerHTML = sidurHaus(); if (o) o.innerHTML = oklHtml(); b.innerHTML = (S.hladid && siaOpin()) ? siaHtml() : ''; c.innerHTML = listiHtml(); uppfaeraTog(rotEl); });
+    // Nýtt tímabil í sókn: gömlu raðirnar standa (ekkert hopp) en daufar, svo þær lesist ekki sem svarið.
+    var bidur = S.saekir && S.hladid && !S.sia.oklarad.length;
+    c.classList.toggle('dg-saekir', bidur); c.setAttribute('aria-busy', bidur ? 'true' : 'false');
   }
   function uppfaeraTog(rotEl) {
     var t = rotEl.querySelector('.dg-siutog'), n = virkarSiur(S.sia), opin = siaOpin();
@@ -440,6 +445,7 @@
 
       /* dagur = eitt spjald: lág fyrirsögn + raðir */
       V + ' .dg-dagur{margin-top:12px}',
+      V + ' #dg-listi-rot.dg-saekir .dg-dagur{opacity:.45}',
       P + ' .dg-dagur h2{display:flex;align-items:baseline;gap:8px;margin:0 0 4px;padding:0 0 0 8px;border-left:3px solid #ea580c;background:none;font:700 13px/1.3 ' + SANS + '!important;color:' + N + '!important;letter-spacing:0!important;text-transform:none!important}',
       V + ' .dg-dagur h2 span{margin-left:auto;font-weight:500;font-size:12px;color:' + SOFT + '}',
       V + ' .dg-listi{background:#fff;border:1px solid ' + LINE + ';border-radius:10px;overflow:hidden}',
@@ -590,7 +596,7 @@
     rot.addEventListener('hashchange', function () { if ((location.hash || '').replace(/^#/, '') === NAV_KEY) opna(); });
   }
 
-  rot.Dagbok = { version: '581e', opna: opna, S: S, passar: passar, bil: bil, flokkar: FLOKKAR, sjalfgefid: sjalfgefid, saekja: saekja, saekjaOkl: saekjaOkl };
+  rot.Dagbok = { version: '581f', opna: opna, S: S, passar: passar, bil: bil, samtals: samtals, flokkar: FLOKKAR, sjalfgefid: sjalfgefid, saekja: saekja, saekjaOkl: saekjaOkl };
   if (typeof document === 'undefined') return;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })(typeof window !== 'undefined' ? window : globalThis);

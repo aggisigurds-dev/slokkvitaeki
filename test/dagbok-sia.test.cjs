@@ -59,3 +59,10 @@ test('prófanir lotu eru faldar nema „Prófun“ sé valin', () => {
   assert.equal(D.passar(r, D.sjalfgefid(), 'notandi'), true);
   assert.equal(D.passar(r, Object.assign(D.sjalfgefid(), { notandi: ['Prófun'] }), ''), true);
 });
+
+test('samtals í yfirlitinu telur ekki faldar prófanir (nema „Prófun“ sé valin)', () => {
+  const D = globalThis.Dagbok;
+  const listi = [{ notandi_nafn: 'Bjarndís' }, { notandi_nafn: 'Prófun' }, { notandi_nafn: 'Claude' }];
+  assert.equal(D.samtals(listi, D.sjalfgefid()), 2);
+  assert.equal(D.samtals(listi, Object.assign(D.sjalfgefid(), { notandi: ['Prófun'] })), 3);
+});
