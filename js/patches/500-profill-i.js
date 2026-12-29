@@ -145,12 +145,6 @@
     G + ' #p2-glugg > .co-banner.p2-open .b405-facts .co-banner-facts a,' + G + ' #p2-glugg > .co-banner.p2-open .b405-facts .co-banner-facts b{color:#eef1f5!important}' +
     '#companies-main #p2-glugg > .co-banner.p2-open .b405-facts .co-banner-facts>span:has(a[data-adr-maps]) a::after{content:none!important}' +
     '#companies-main .p2-sec .p2-gmaps{position:absolute;right:0;top:-5px;bottom:0;display:flex;align-items:center;padding-left:12px;font:700 11.5px system-ui,sans-serif;letter-spacing:0;text-transform:none;color:#b42318;text-decoration:underline;white-space:nowrap}' +
-    // 21.12.2026 (Agnar, skjáskot af Lindaberg með örvum: „og síðan líka inn á félögin, annaðhvort
-    // að gera eða opna núverandi bók"): auk takkanna undir nafninu (bokTakkar) fær "Á staðnum"-dálkurinn
-    // sjálfur litla innfellda tengla við hlið kerfisnafnsins — sama Thjonustubok.opna() á bakvið, bara
-    // léttari stíll (undirstrikaður texti, ekki pilla) svo hann falli að þéttu kv-sniði dálksins.
-    '#companies-main .p2-bok-inline{all:unset;cursor:pointer;margin-left:9px;font:700 11px system-ui,sans-serif;color:#2c5a7c;text-decoration:underline;white-space:nowrap}' +
-    G + ' .p2-bok-inline{color:#8fc3e6!important}' +
     '#companies-main .p2-d3 .p2-sec{position:relative}' +
     G + ' .p2-sec .p2-gmaps{color:#ff9d8a!important}' +
     G + ' #p2-glugg > .co-banner.p2-open .co-mynd-vefja,' + G + ' #p2-glugg > .co-banner.p2-open .co-mynd-flis{background:#0d0d10!important;border-color:rgba(255,255,255,.12)!important}' +
@@ -387,6 +381,9 @@
     '#companies-main .p2-merkid .t{font:700 10px ' + MONO + ';letter-spacing:.14em;color:#d9dee6}' +
     '#companies-main .p2-merkid b{font:800 16px/1.1 ' + SERIF + ';display:block}' +
     '#companies-main .p2-merkid small{font:11px ' + MONO + ';color:#d9dee6;display:block}' +
+    '#companies-main .p2-mynd .ram .p2-staekka{all:unset!important;position:absolute!important;inset:0!important;cursor:zoom-in!important;border-radius:inherit!important}' +
+    '#companies-main .p2-mynd .ram .p2-staekka:focus-visible{outline:3px solid #7fc4ff!important;outline-offset:-3px!important}' +
+    '#companies-main .p2-mynd .ram .chips{pointer-events:none}' +
     '#companies-main .p2-mynd .ram .lbl{position:absolute;left:8px;top:8px;font:10.5px ' + MONO + ';background:rgba(0,0,0,.62);color:#fff;border-radius:5px;padding:2px 7px}' +
     '#companies-main .p2-mynd .ram .top{position:absolute;left:8px;right:8px;top:8px;display:flex;align-items:flex-start;justify-content:space-between;gap:6px;pointer-events:none}' +
     '#companies-main .p2-mynd .ram .tl{display:flex;align-items:flex-start;gap:6px;min-width:0;flex:1 1 auto}' +
@@ -903,28 +900,18 @@
     var S = window.ThjSamningur, fid = window._currentCompanyId; if (!S || !fid) return '';
     var brk = !!bkStada(d) || !!(d.vaent && d.vaent.bk), slk = !!(d.naest || d.sidast) || !brk;
     try { if (window.ThjonustuTakkar && ThjonustuTakkar.erOkkar && ThjonustuTakkar.erOkkar(fid, 'slokkvitaeki') === true) slk = true; } catch (_) {}
-    return '<div class="p2-samn" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">' + (slk ? S.takki(fid, 'slk', true) : '') + (brk ? S.takki(fid, 'brk', true) : '') + '</div>' + bokTakkar(d);
+    return '<div class="p2-samn" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">' + (slk ? S.takki(fid, 'slk', true) : '') + (brk ? S.takki(fid, 'brk', true) : '') + '</div>';
   }
 
-  /* 21.12.2026 (Agnar: „Mátt setja Þjónustubókar formin ... setja inn á brunakerfin, slökkvikerfin,
-     úðakerfin ... opnað þjónustubókina inn á hverju fyrirtæki"): sama staðsetning/stíll og Samningur
-     hér fyrir ofan. Brunakerfi og Úðakerfi birtast aðeins þegar félagið er líklega með þá þjónustu
-     (sömu merki og bkMerki/udMerki nota); Slökkvikerfi (eldhúsháfakæfikerfi) á ekki sambærilegt merki
-     á prófílnum ennþá, svo sá takki stendur alltaf — einn auka takki er lítil áhætta móti því að fela
-     bókina fyrir félagi sem á hana. */
-  function bokTakkar(d) {
-    var B = window.Thjonustubok, fid = window._currentCompanyId; if (!B || !fid) return '';
-    var brk = !!bkStada(d) || !!(d.vaent && d.vaent.bk);
+  /* 29.12.2026 (Agnar: „þjónustubók þarf ekki að sjást venjulega í bili, mátt færa bara inn í þrípunktinn til hægri"):
+     takkarnir sem stóðu hér undir nafninu og í Brunakerfi-línunni eru nú atriði í ⋯-valmyndinni. Brunakerfi og úðakerfi
+     aðeins þegar félagið er líklega með þá þjónustu (sömu merki og bkMerki/udMerki); slökkvikerfi á ekkert merki á
+     prófílnum og stendur því alltaf. */
+  function bokKerfi(d) {
+    if (!window.Thjonustubok || !Thjonustubok.opna || !window._currentCompanyId) return [];
     var ud = false; try { ud = !!udStada(d) || !!(d.vaent && d.vaent.ud); } catch (_) {}
-    return '<div class="p2-bok" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">' +
-      (brk ? B.takki(fid, 'brunakerfi') : '') + B.takki(fid, 'slokkvikerfi') + (ud ? B.takki(fid, 'udakerfi') : '') + '</div>';
-  }
-  // Lítill tengill inn í eina kv-röð (t.d. "Brunakerfi: Brunaviðvörunarkerfi 📘 Þjónustubók") — sami
-  // vélbúnaður og bokTakkar (Thjonustubok.opna gegnum document-level data-thbok/data-fid hlustarann),
-  // bara án pillu-stílsins svo hann passi inn í þétta línu frekar en að standa undir nafninu.
-  function bokLink(teg) {
-    var B = window.Thjonustubok, fid = window._currentCompanyId; if (!B || !fid) return '';
-    return ' <button type="button" class="p2-bok-inline" data-thbok="' + esc(teg) + '" data-fid="' + (+fid) + '" title="Opna þjónustubók">📘 Þjónustubók</button>';
+    return [].concat(bkStada(d) || (d.vaent && d.vaent.bk) ? [['brunakerfi', 'Þjónustubók: brunakerfi']] : [],
+      [['slokkvikerfi', 'Þjónustubók: slökkvikerfi']], ud ? [['udakerfi', 'Þjónustubók: úðakerfi']] : []);
   }
 
   function haus(d) {
@@ -1275,7 +1262,7 @@
       kv('Síðasta', esc(d.sidast) + (d.skodMan ? ' · ' + esc(d.skodMan.toLowerCase()) : ''), ' n') +
       kv('Teikningar', d.teiknN ? d.teiknN + (d.teiknN === 1 ? ' hæð' : ' hæðir') : '') +
       kv('Búnaðargr.', esc(d.bgm)) +
-      kv('Brunakerfi', d.bk ? esc((d.bk.undir || '').split(' · ')[0]) + bokLink('brunakerfi') : '') +
+      kv('Brunakerfi', d.bk ? esc((d.bk.undir || '').split(' · ')[0]) : '') +
       kv('Séruppdr.', d.seruppN ? tugir(d.seruppN) + ' blöð' : '', ' n') +
       kv('Aðkoma', esc(d.adkoma) + (d.adkomaAth ? (d.adkoma ? ' · ' : '') + esc(d.adkomaAth) : '')) +
       kv('Kóði', esc(d.kodi), ' n');
@@ -1285,6 +1272,8 @@
     /* 28.11.2026 (Agnar, skjáskot með örvum): Búnaðargreining fór upp í þjónusturöndina (534); Já-kort fór upp í vinstra hornið á myndinni
        (við hlið heimilisfangsins) og 📷 upp í hægra hornið; Hreyfingar og Götusýn eru farnar úr röðinni. Eftir stendur Teikningar. */
     var mynd = '<div class="p2-mynd"><div class="ram" ' + (d.mynd ? 'style="background-image:url(\'' + esc(d.mynd) + '\')"' : '') + '>' +
+      /* 29.12.2026 (Agnar: „hefði viljað getað ýtt á myndina svo hún poppi upp stærri"): gegnsær takki yfir myndinni, UNDIR hlekkjunum */
+      (d.mynd ? '<button type="button" class="p2-staekka" data-p2="mynd-staekka" aria-label="Stækka myndina" title="Stækka myndina"></button>' : '') +
       '<div class="top"><div class="tl"><span class="lbl">' + esc(d.heimilisfang || 'Mynd') + '</span>' +
       (d.myndJa ? '<a class="chp" href="' + esc(d.myndJa) + '" target="_blank" rel="noopener" title="Mynd af húsinu á Já-korti">Já-kort</a>' : '') + '</div>' +
       (d.mynd_upp ? '<button type="button" class="chp" data-p2="mynd-upp" aria-label="Setja inn mynd" title="Setja inn mynd — taka mynd eða velja úr safni">📷</button>' : '') + '</div>' +
@@ -1738,6 +1727,7 @@
       ['Endurnýja', '#_co-endurnyja'],
       ['Hreyfingaryfirlit', '._hy-takki'],
       ['Póstafrit', '.sk-mailpref'],
+      ['Þjónustubók', '#companies-main'],
       ['Eyða', '._co-delete'],
       ['Viðskiptavinasíða (eldri)', '#companies-main'],
       ['Gamla útlitið', '#companies-main']
@@ -1748,9 +1738,12 @@
       if (a[0] === 'Gamla útlitið') { html += '<hr><button type="button" role="menuitem" data-i="' + i + '">Skipta yfir í gamla útlitið</button>'; return; }
       if (a[0] === 'Viðskiptavinasíða (eldri)') { if (GAMLA_KUNNASIDA && window._currentCompanyId) html += '<button type="button" role="menuitem" data-i="' + i + '">Viðskiptavinasíða (eldri)</button>'; return; }
       if (a[0] === 'Bæta við þjónustu') { if (window.ThjonustuTakkar && window.ThjonustuTakkar.opnaGlugga && window._currentCompanyId) html += '<button type="button" role="menuitem" data-i="' + i + '">Bæta við þjónustu</button>'; return; }
+      if (a[0] === 'Þjónustubók') { bokKerfi(lesa(m)).forEach(function (k) { html += '<button type="button" role="menuitem" data-i="' + i + '" data-bok="' + k[0] + '">' + esc(k[1]) + '</button>'; }); return; }
       var el = sel(m, a[1]); if (!el) return;
       var t = txt(el).replace(/^[^\wÁ-ÿ]+/, '') || a[0];
       if (a[0] === 'Þjónustusamningur') t = 'Þjónustusamningur';
+      /* takkinn á aðeins slökkvitækjaþjónustuna — staður í annarri þjónustu er þegar „Í þjónustu" í hausnum */
+      if (a[0] === 'Taka úr þjónustu / Setja í þjónustu' && el.getAttribute('data-inservice') === '0') t = 'Setja í slökkvitækjaþjónustu';
       if (a[0] === 'Gamla útlitið') { html += '<hr><button type="button" role="menuitem" data-i="' + i + '">Skipta yfir í gamla útlitið</button>'; return; }
       html += (a[0] === 'Eyða' ? '<hr>' : '') + '<button type="button" role="menuitem" data-i="' + i + '"' + (a[0] === 'Eyða' ? ' class="eyda"' : '') + '>' + esc(t) + '</button>';
     });
@@ -1773,6 +1766,7 @@
          Aðgerðir sem skrifa (Taka úr þjónustu, Eyða) spyrja sjálfar með Confirm inni í sínu falli — óbreytt.
          Póstafrit er enn bundið takkanum sjálfum í 199 (staðan býr á honum) og er því eina atriðið sem smellir á hann. */
       var fid = window._currentCompanyId, W = window;
+      if (a[0] === 'Þjónustubók') { W.Thjonustubok.opna(+fid, b.getAttribute('data-bok')); return; }
       var BEINT = {
         'Þjónustusamningur': W.DocTemplates && W.DocTemplates.openForCompany && function () { W.DocTemplates.openForCompany(+fid); },
         'Nýtt': W.NyttBadge && W.NyttBadge.vixla && function () { W.NyttBadge.vixla(+fid); },
@@ -1866,6 +1860,7 @@
     }
     else if (a === 'bgr') beint(window.BunadargreiningGluggi && fid && function () { BunadargreiningGluggi.opna(fid); }, 'BunadargreiningGluggi');
     else if (a === 'hrey') beint(window.HreyfingaryfirlitTakki && HreyfingaryfirlitTakki.opna && fid && function () { HreyfingaryfirlitTakki.opna(fid); }, 'HreyfingaryfirlitTakki.opna');
+    else if (a === 'mynd-staekka') beint(window.ByggingMynd && ByggingMynd.opnaLjos && lesa(m).mynd && function () { ByggingMynd.opnaLjos(lesa(m).mynd); }, 'ByggingMynd.opnaLjos');
     else if (a === 'mynd-upp') beint(window.ByggingMynd && ByggingMynd.veljaMynd && fid && function () { ByggingMynd.veljaMynd(fid); }, 'ByggingMynd.veljaMynd');
     else if (a === 'opna-teikn') {
       /* Companies.opnaTeikningu skilar ÞEGJANDI ef fyrirtækið er ekki í Companies.list eða FloorPlan vantar — segjum frá í stað þess að þegja. */
