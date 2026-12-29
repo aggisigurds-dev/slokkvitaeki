@@ -33,7 +33,7 @@ hver fer yfir). Þetta skill geymir það sem er lesið EFTIR ÞÖRFUM. Ein sta�
 
 ## Skillin sem Joker notar
 
-Byggja: `slokkvitaeki-layout` · `mobile-design` · `mobile-android-design` · `sleek-design-mobile-apps` · `frontend-design` · `dataviz` ·
+Byggja: `slokkvitaeki-layout` · `mobile-design` · `mobile-android-design` · `frontend-design` · `dataviz` ·
 `graphic-design`. Ferli: `design-flow` (`grill-me`, `design-brief`, `information-architecture`, `design-tokens`, `brief-to-tasks`,
 `design-review`) · `mockup-i-sidu` · `utlitsvel`. Sjá og sanna: `simahermir` · `screenshot-verify` · `profa-fyrir-birtingu`.
 Gæði: `heidarlegt-vidmot` · `frontend-profiler` · `design-auditor:design-auditor`.
@@ -41,3 +41,5 @@ Gæði: `heidarlegt-vidmot` · `frontend-profiler` · `design-auditor:design-aud
 Aukaskill úr viðbótum (ekki tryggð á öllum vélum; taflan „Aukaskill" í `.claude/agents/joker.md` tengir hvert við verk):
 `frontend-design:frontend-design` · `design-council:design-council` · `ui-ux-pro-max` · `ui-ux-behaves:*` · `dashboard-design:*` ·
 `design:design-critique` · `design:accessibility-review` · `design:ux-copy` · `design:design-handoff` · `webapp-testing` · `artifacts-builder` · `anthropic-skills:theme-factory` · `data:build-dashboard`.
+
+`sleek-design-mobile-apps` er tenging við greidda ytri þjónustu (sleek.design, þarf `SLEEK_API_KEY`): aðeins þegar Agnar biður um Sleek með nafni.
