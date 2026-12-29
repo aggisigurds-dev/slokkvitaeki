@@ -37,3 +37,11 @@ for (const [skra, bita] of [['147-brunakerfi.js', ".in('id', ids)"], ['272-bruna
     assert.ok(les(skra).includes(bita + ".is('deleted_at', null)"));
   });
 }
+
+require('node:test')('listinn bíður eftir gagnagrunnstengingu í stað þess að sýna 0 kerfi', async () => {
+  const s = require('node:fs').readFileSync(require('node:path').join(__dirname, '../js/patches/385-slokkvikerfi.js'), 'utf8');
+  const kodi = s.slice(s.indexOf('  async function bidaTengingar'), s.indexOf('    const sb = SB(); if (!sb) throw', s.indexOf('async function bidaTengingar'))) + '}';
+  let sb = null; setTimeout(() => { sb = {}; }, 250);
+  const load = new Function('SB', 'FLOKKUR', kodi + ';return load;')(() => sb, { saekja: async () => (sb ? 'gögn' : 'of snemmt') });
+  require('node:assert').equal(await load(), 'gögn');
+});

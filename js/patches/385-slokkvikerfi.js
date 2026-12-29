@@ -168,7 +168,11 @@
   function arin() { return Ar.kassar(); }   // í desember er næsta ár síðasti kassinn; r.ar_nu er áfram líðandi ár
 
   // ── gögn ────────────────────────────────────────────────────────────────────
+  // 29.12.2026: DB.sb verður til eftir innskráningarathugunina (~1 s). Opnist síðan beint á #brunaskra sótti listinn á undan,
+  // féll á „Engin tenging" og stóð á „0 kerfi" þar til skipt var um síðu. Mælt þrisvar í röð á lifandi síðu.
+  async function bidaTengingar() { for (let i = 0; i < 150 && !SB(); i++) await new Promise(r => setTimeout(r, 100)); }
   async function load() {
+    await bidaTengingar();
     if (FLOKKUR.saekja) return await FLOKKUR.saekja();
     const sb = SB(); if (!sb) throw new Error('Engin tenging við gagnagrunn');
     // Blaðsíðað: PostgREST sker hljóðlaust við 1000 raðir (audit-pagination).
