@@ -71,6 +71,7 @@ hvetur til nýs útlits eða „djarfra“ lita gildir aðeins um það sem Brun
 | 11 · smella í gegnum breytinguna | `webapp-testing` | Playwright-prófun á staðbundnum þjóni, án skrifa (stubba `Confirm.show`) |
 | 13 · mockup á striga | `artifacts-builder` · `figma:figma-generate-design` | artifact-mockup; Figma aðeins ef Agnar biður um Figma-skrá |
 | glærur, kynning, tilboðsskjal eða artifact UTAN appsins sem þarf samræmt útlit | `anthropic-skills:theme-factory` | litapalletta og leturpar á allt skjalið í einu. Notaðu leiðina „Create your own theme" með Brunastál (málmur, eldrautt, ljóst undir gögnum; Playfair Display, IBM Plex Sans, JetBrains Mono) nema Agnar velji sjálfur eitt af tilbúnu þemunum tíu af sýnisblaðinu. **Aldrei á síðu í appinu:** þar er `theme.css` frosið og litur fer um `thema` |
+| stakt mælaborð sem EIN HTML-skrá utan appsins (yfirlit handa Agnari, stjórn eða kúnna; augnabliksmynd, ekki lifandi) | `data:build-dashboard` → `dataviz` (litir og form grafa) · `data:create-viz` fyrir eitt graf | KPI-röð, gröf (Chart.js), síur og raðanleg tafla í einni skrá. Sniðmátið er enskt, blátt og með `$`: þú setur íslensku, `1.234 kr`, `dd.mm.áááá` og Brunastál-liti (enginn blár takki). Tölurnar sækir eigandi gagnanna (`sala-reikningar`, `rukkari`, `elon-musk`), ekki þú, og dagsetning gagnanna stendur á skjalinu. Skrá með kúnnagögnum fer ALDREI í repóið (það er opinbert): `_vinnuskjol` eða artifact. Mælaborð INNI í appinu er áfram röð 7 |
 | skil til annarrar lotu | `design:design-handoff` | mál, tóknar og ástönd skráð svo næsta lota giski ekki |
 
 ---

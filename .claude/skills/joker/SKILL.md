@@ -40,4 +40,4 @@ Gæði: `heidarlegt-vidmot` · `frontend-profiler` · `design-auditor:design-aud
 
 Aukaskill úr viðbótum (ekki tryggð á öllum vélum; taflan „Aukaskill" í `.claude/agents/joker.md` tengir hvert við verk):
 `frontend-design:frontend-design` · `design-council:design-council` · `ui-ux-pro-max` · `ui-ux-behaves:*` · `dashboard-design:*` ·
-`design:design-critique` · `design:accessibility-review` · `design:ux-copy` · `design:design-handoff` · `webapp-testing` · `artifacts-builder`.
+`design:design-critique` · `design:accessibility-review` · `design:ux-copy` · `design:design-handoff` · `webapp-testing` · `artifacts-builder` · `anthropic-skills:theme-factory` · `data:build-dashboard`.
