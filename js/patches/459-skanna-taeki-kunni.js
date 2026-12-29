@@ -31,9 +31,8 @@
  *      fyrst, svo hlutaleit, svo að miði sem les með aukastaf virki samt.
  *   2. Spjald opnast sem segir HVAÐ tækið er og HVER átti það síðast, með
  *      sögunni: verknúmer, innlagt, sótt, staða.
- *   3. Agnar velur sjálfur: „Setja viðskiptavin" (um `#pos-kt`, sömu leið og
- *      kennitöluleitin notar — ekki með því að pota í innra ástand) eða
- *      „Bæta þjónustu við" þar sem verðið kemur ÚR VERÐSKRÁNNI. Finnist ekkert
+ *   3. (29.12.2026) „Opna verkið" sé það í gangi, annars „Skrá inn á verkstæði":
+ *      Sala opnast með fyrirtækinu völdu og sömu þjónustu og síðast; verðið kemur ÚR VERÐSKRÁNNI. Finnist ekkert
  *      verð er línan ekki búin til; spjaldið segir það í stað þess að giska.
  *
  * Af hverju þetta er ekki breyting á `js/pos.js`: `scanQr` er lokuð fastafall
@@ -52,7 +51,7 @@
   // er aldrei snert — þetta er aðeins það sem stendur á skjánum.
   const dd = v => {
     const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v || ''));
-    return m ? m[3] + '/' + m[2] + '/' + m[1] : '';
+    return m ? m[3] + '.' + m[2] + '.' + m[1] : '';
   };
   const kr = n => (Math.round(Number(n) || 0)).toLocaleString('is-IS') + ' kr';
 
@@ -87,16 +86,6 @@
       ]);
       if (u.error || v.error) return null;
       return { uttaeki: u.data || [], verklidur: v.data || [] };
-    } catch (_) { return null; }
-  }
-
-  // Félagið á bak við skráð tæki — nafn, kt og sími svo hægt sé að velja það.
-  async function felag(fid) {
-    const SB = sb();
-    if (!SB || fid == null) return null;
-    try {
-      const r = await SB.from('fyrirtaeki').select('id,nafn,kennitala,simi,heimilisfang').eq('id', fid).maybeSingle();
-      return r.error ? null : r.data;
     } catch (_) { return null; }
   }
 
@@ -155,9 +144,9 @@
     ov.style.cssText = 'position:fixed;inset:0;background:rgba(10,12,18,.55);z-index:100000;display:flex;align-items:center;justify-content:center;padding:16px';
     ov.innerHTML =
       '<div style="background:#fff;border-radius:14px;box-shadow:0 24px 64px rgba(0,0,0,.34);width:min(560px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;overflow:hidden">' +
-        '<div style="padding:13px 18px;background:#141822;color:#fff;display:flex;justify-content:space-between;align-items:center;gap:10px">' +
-          '<b style="font-size:15px">📷 Skannað tæki</b>' +
-          '<button type="button" id="_skt-x" style="background:transparent;border:1px solid rgba(255,255,255,.3);color:#fff;font-size:18px;width:32px;height:32px;border-radius:7px;cursor:pointer;line-height:1">✕</button>' +
+        '<div style="padding:13px 18px;background:#172435;color:#fff;display:flex;justify-content:space-between;align-items:center;gap:10px">' +
+          '<b style="font-size:15px">Skannað tæki</b>' +
+          '<button type="button" id="_skt-x" style="background:transparent;border:1px solid rgba(255,255,255,.3);color:#fff;font-size:18px;width:44px;height:44px;border-radius:9px;cursor:pointer;line-height:1">✕</button>' +
         '</div>' +
         '<div id="_skt-body" style="padding:16px 18px;overflow:auto;flex:1;font-size:13px;color:#334155;line-height:1.55">' + innihald + '</div>' +
       '</div>';
@@ -173,22 +162,8 @@
   }
 
   const takki = (id, texti, adal) =>
-    '<button type="button" id="' + id + '" style="padding:9px 14px;border-radius:9px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;border:1px solid ' +
-      (adal ? '#2563eb;background:#2563eb;color:#fff' : '#cbd5e1;background:#fff;color:#334155') + '">' + texti + '</button>';
-
-  /* ── Velja viðskiptavininn ───────────────────────────────────────────────
-   * Um `#pos-kt` + input-atburð: það er leiðin sem kennitöluleitin sjálf fer,
-   * svo allt sem hangir á henni (spjaldið, afslátturinn, co_id) gerist eins og
-   * venjulega. Að setja `POS.getState().customer` beint myndi sleppa því öllu. */
-  function veljaMedKt(kt, nafn) {
-    const hreint = String(kt || '').replace(/\D/g, '');
-    const inp = document.getElementById('pos-kt');
-    if (!inp || hreint.length !== 10) return false;
-    inp.value = hreint.slice(0, 6) + '-' + hreint.slice(6);
-    inp.dispatchEvent(new Event('input', { bubbles: true }));
-    toast('✓ ' + (nafn || hreint) + ' valinn');
-    return true;
-  }
+    '<button type="button" id="' + id + '" style="min-height:46px;padding:0 16px;border-radius:9px;font:inherit;font-size:15px;font-weight:700;cursor:pointer;border:1px solid ' +
+      (adal ? '#a43c08;background:#a43c08;color:#fff' : '#aab4c0;background:#fff;color:#1f2530') + '">' + texti + '</button>';
 
   // Borðs-kúnni á sér oft enga kennitölu (staðgreitt verk). Þá fyllum við
   // lausasölu-reitina — nafn og síma — í stað þess að þykjast hafa kt.
@@ -221,90 +196,137 @@
     return true;
   }
 
+  /* ── Hver á tækið ───────────────────────────────────────────────────────
+   * 29.12.2026 (Agnar: „hefði helst viljað skanna og fundið viðskiptavininn ef hann er skráður með kennitölu bæði úr
+   * sölu og síðan úttektum"): verkbeiðni ber aðeins nafn og síma, en SALAN á bak við hana (R-NNN af R-NNN-Vn) ber
+   * fyrirtækið sjálft (solur.customer_id → fyrirtaeki). Skráð tæki úr úttekt ber fyrirtaeki_id.
+   * Skilar listanum með `f` (félag eða null). Kastar náist ekki í grunninn: „ekkert félag" má ekki vera ágiskun. */
+  const DALKAR = 'id,nafn,kennitala,simi,heimilisfang,afslattur_pct,athugasemdir,er_i_thjonustu,stadur_nr';
+  const tolur = x => String(x || '').replace(/\D/g, '');
+  const VIRKT = ['received', 'inprogress', 'in_progress', 'ready'];
+  const solunum = n => String(n || '').replace(/-V\d+$/i, '');
+  async function eigendur(kodi, nidur) {
+    const SB = sb(), k = String(kodi || '').trim().toLowerCase();
+    let L = [].concat(
+      (nidur.verklidur || []).filter(x => x.status !== 'eytt').map(x => ({ x, j: x.verkbeidnir || {}, ur: 'verk' })),
+      (nidur.uttaeki || []).map(x => ({ x, j: null, ur: 'skra', fid: x.fyrirtaeki_id })));
+    const nakv = L.filter(e => String(e.x.serial || '').toLowerCase() === k);
+    if (nakv.length) L = nakv;   // hlutaleitin er aðeins til vara
+    const num = [...new Set(L.filter(e => e.j && e.j.num).map(e => solunum(e.j.num)))];
+    const adKt = [];
+    if (num.length) {
+      const r = await SB.from('solur').select('num,customer_id,customer_kt').in('num', num);
+      if (r.error) throw r.error;
+      L.forEach(e => {
+        const s = e.j && (r.data || []).find(v => v.num === solunum(e.j.num));
+        if (!s) return;
+        e.fid = s.customer_id;
+        const kt = tolur(s.customer_kt);
+        if (e.fid == null && kt.length === 10 && !/^(999999|000000)/.test(kt)) { e.kt = kt; adKt.push(kt); }
+      });
+    }
+    const ids = [...new Set(L.map(e => e.fid).filter(v => v != null))], F = [];
+    if (ids.length) { const r = await SB.from('fyrirtaeki').select(DALKAR).in('id', ids); if (r.error) throw r.error; F.push(...(r.data || [])); }
+    if (adKt.length) {
+      const r = await SB.from('fyrirtaeki').select(DALKAR).is('deleted_at', null).in('kennitala', [...new Set(adKt)].flatMap(v => [v, v.slice(0, 6) + '-' + v.slice(6)]));
+      if (r.error) throw r.error;
+      F.push(...(r.data || []));
+    }
+    L.forEach(e => {
+      if (e.fid != null) e.f = F.find(v => v.id === e.fid) || null;
+      else if (e.kt) { const m = F.filter(v => tolur(v.kennitala) === e.kt); e.f = m.length === 1 ? m[0] : null; }   // margir staðir á sömu kt: ekki giskað
+      else e.f = null;
+      e.virkt = !!(e.j && e.j.id && VIRKT.includes(String(e.j.status || '')));
+    });
+    // verkið sem er í gangi fremst, svo nýjast
+    return L.sort((a, b) => (b.virkt - a.virkt) || String(b.x.created_at || '').localeCompare(String(a.x.created_at || '')));
+  }
+  const alvoruKt = f => { const k = tolur(f && f.kennitala); return k.length === 10 && !/^(999999|000000)/.test(k); };
+  const hvad = x => { const g = window.Kutar && Kutar.gramm(x); return g ? g.heiti + (g.vigtad ? ' · ' + Kutar.kgTexti(g.kg) : '') : ([x.type === '—' ? '' : x.type, x.size].filter(Boolean).join(' ') || x.service || ''); };
+
+  /* ── Skrá inn á verkstæði ───────────────────────────────────────────────
+   * Opnar Sölu með viðskiptavininum völdum (114, sama leið og leitin: réttur staður, afsláttur og minnismiði fylgja) og
+   * sömu þjónustu og síðast í körfunni. Ekkert er vistað fyrr en ýtt er á ÁFRAM, þá verða verkið og miðinn til eins og alltaf. */
+  async function thjonustaFyrir(x) {
+    const heiti = String(x.service || '').replace(/ × \d+ \(samtals\)$/, '').trim();
+    if (heiti) {
+      const r = await sb().from('vorur').select('id,nafn,verd_an_vsk,vsk_prosenta,krefst_verkbeidni').eq('virkt', true).eq('nafn', heiti).limit(2);
+      if (!r.error && (r.data || []).length === 1) return r.data[0];
+    }
+    return x.type && x.type !== '—' ? verdFyrir(x.type, x.size) : null;
+  }
+  async function salanTilbuin() {
+    if (!document.getElementById('pos-kt') || !(document.getElementById('view-sala') || { classList: { contains: () => true } }).classList.contains('active')) { if (window.App && App.switchView) App.switchView('sala'); }
+    for (let i = 0; i < 80; i++) {
+      if (document.getElementById('pos-kt') && window.POS && (POS.getState().services || []).length && window.PosVeljaKunna) return true;
+      await new Promise(r => setTimeout(r, 100));
+    }
+    return false;
+  }
+  async function skraInn(e) {
+    settBody('<div>Opna Sölu…</div>');
+    const v = await thjonustaFyrir(e.x).catch(() => null);
+    if (!(await salanTilbuin())) { settBody('<div style="color:#8a3a08"><b>Sala opnaðist ekki.</b> Opnaðu Sölu og skannaðu aftur.</div>'); return; }
+    const st = POS.getState(), nafn = (e.f && e.f.nafn) || (e.j && e.j.customer) || '';
+    if (st.lines.length && st.customer && st.customer.nafn && st.customer.nafn !== nafn) {
+      const m = 'Karfan er með vörur á ' + st.customer.nafn + '.\n\nSkipta yfir á ' + nafn + '? Vörurnar í körfunni haldast.';
+      const ja = (window.Confirm && Confirm.show) ? await Confirm.show(m, { okText: 'Skipta', cancelText: 'Hætta við', varlega: true }) : window.confirm(m);
+      if (!ja) { loka(); return; }
+    }
+    if (e.f) PosVeljaKunna(Object.assign({}, e.f, { simi: e.f.simi || (e.j && e.j.phone) || '' }), 'fyrirtaeki');
+    else veljaLausasolu(nafn, (e.j && e.j.phone) || '');
+    if (v && !v.oviss) { baetaThjonustu(v, e.x.type, e.x.size, e.x.serial); loka(); return; }
+    if (v && (v.val || []).length) {
+      settBody('<div><b>' + esc(nafn) + '</b> er valinn. Hvaða þjónusta?</div><div id="_skt-val" style="margin-top:8px"></div>');
+      await baetaMedVerdi(e.x.type, e.x.size, e.x.serial, '_skt-val');
+      return;
+    }
+    toast(nafn + ' valinn. Veldu þjónustuna í flísunum');
+    loka();
+  }
+
   /* ── Teikna niðurstöðuna ─────────────────────────────────────────────── */
-  async function syna(kodi, nidur) {
-    if (nidur === null) {
-      settBody('<div style="color:#b45309"><b>Náði ekki sambandi við grunninn.</b><br>' +
-        'Ég veit því EKKI hvort <code>' + esc(kodi) + '</code> er til. Reyndu aftur — ' +
-        'ekki stofna tækið upp á nýtt fyrr en þú hefur fengið raunverulegt svar.</div>');
+  const aftur = '<div style="margin-top:12px">' + takki('_skt-aftur', 'Skanna aftur', true) + '</div>';
+  const tengjaAftur = () => { const b = document.getElementById('_skt-aftur'); if (b) b.addEventListener('click', () => { loka(); skanna(); }); };
+  const nadiEkki = kodi => { settBody('<div style="color:#8a3a08"><b>Náði ekki sambandi við grunninn.</b><br>Óvíst hvort <b>' + esc(kodi) + '</b> er til. Reyndu aftur áður en þú stofnar tækið.</div>' + aftur); tengjaAftur(); };
+  async function teikna(kodi, nidur) {
+    if (nidur === null) return nadiEkki(kodi);
+    let L;
+    try { L = await eigendur(kodi, nidur); } catch (e) { console.warn('[skanna] eigendur', e); return nadiEkki(kodi); }
+    if (!L.length) {
+      settBody('<div><b style="font-size:16px;color:#0f172a">' + esc(kodi) + '</b></div><div style="margin-top:6px">Ekkert tæki ber þetta númer, hvorki í verkum né tækjaskrá.</div>' + aftur);
+      tengjaAftur();
       return;
     }
-    const ut = nidur.uttaeki || [];
-    const vl = nidur.verklidur || [];
-    if (!ut.length && !vl.length) {
-      settBody('<div><b>🏷 ' + esc(kodi) + '</b></div>' +
-        '<div style="margin-top:6px;color:#475569">Þetta raðnúmer er hvergi til — hvorki í tækjaskrá né í verkbeiðnum.</div>' +
-        '<div style="margin-top:10px;color:#64748b;font-size:12.5px">Gamli skanninn bætti hér við línu „Þjónusta · 8.900 kr" án þess að segja neitt. ' +
-        'Sú tala er ekki til í verðskránni, svo hún er ekki búin til lengur. Veldu þjónustuna sjálfur í flísunum.</div>');
-      return;
-    }
-
-    const hlutar = [];
-
-    // 1) Skráð tæki — hér er raunverulegur eigandi með kennitölu.
-    for (const u of ut) {
-      const f = await felag(u.fyrirtaeki_id);
-      const heiti = [u.type, u.size].filter(Boolean).join(' ');
-      hlutar.push(
-        '<div style="padding:11px 13px;border:1px solid #d7dbe3;border-radius:10px;margin-bottom:9px">' +
-          '<div><b style="color:#0f172a">🏷 ' + esc(u.serial) + '</b>' + (heiti ? ' · ' + esc(heiti) : '') +
-            ' <span style="color:#64748b;font-size:12px">· skráð tæki</span></div>' +
-          (f ? '<div style="margin-top:3px"><b>' + esc(f.nafn) + '</b>' +
-                (f.kennitala ? ' <span style="color:#64748b">· ' + esc(f.kennitala) + '</span>' : '') +
-                (f.simi ? ' <span style="color:#64748b">· ☎ ' + esc(f.simi) + '</span>' : '') + '</div>'
-             : '<div style="margin-top:3px;color:#94a3b8">Ekkert félag á tækinu.</div>') +
-          '<div style="margin-top:3px;color:#64748b;font-size:12.5px">' +
-            [u.location && esc(u.location), u.last_insp && ('síðast skoðað ' + dd(u.last_insp)), u.status && ('staða ' + esc(u.status))]
-              .filter(Boolean).join(' · ') + '</div>' +
-          '<div style="margin-top:8px;display:flex;gap:7px;flex-wrap:wrap">' +
-            (f && String(f.kennitala || '').replace(/\D/g, '').length === 10
-              ? takki('_skt-kt-' + u.id, '👤 Setja viðskiptavin', true) : '') +
-            takki('_skt-sv-' + u.id, '➕ Bæta þjónustu við', false) +
-          '</div>' +
-          '<div id="_skt-verd-' + u.id + '" style="margin-top:6px;color:#64748b;font-size:12.5px"></div>' +
-        '</div>');
-    }
-
-    // 2) Það sem kom inn á borðið — nafn og sími, oftast engin kennitala.
-    for (const x of vl) {
-      const j = x.verkbeidnir || {};
-      const heiti = [x.type, x.size].filter(Boolean).join(' ');
-      const dags = [dd(j.dropoff) && 'innlagt ' + dd(j.dropoff), dd(j.pickup) && 'sækja ' + dd(j.pickup)].filter(Boolean).join(' · ');
-      hlutar.push(
-        '<div style="padding:11px 13px;border:1px solid #d7dbe3;border-radius:10px;margin-bottom:9px">' +
-          '<div><b style="color:#0f172a">🏷 ' + esc(x.serial) + '</b>' + (heiti ? ' · ' + esc(heiti) : '') +
-            ' <span style="color:#64748b;font-size:12px">· kom inn á borðið</span></div>' +
-          '<div style="margin-top:3px">' + (j.num ? '<b>' + esc(j.num) + '</b> · ' : '') + '<b>' + esc(j.customer || '') + '</b>' +
-            (j.phone ? ' <span style="color:#64748b">· ☎ ' + esc(j.phone) + '</span>' : '') + '</div>' +
-          '<div style="margin-top:3px;color:#64748b;font-size:12.5px">' +
-            [dags, VERK_STADA[String(j.status || '')] || j.status || ''].filter(Boolean).join(' · ') + '</div>' +
-          (x.service ? '<div style="margin-top:3px;color:#64748b;font-size:12.5px">' + esc(x.service) + '</div>' : '') +
-          '<div style="margin-top:8px;display:flex;gap:7px;flex-wrap:wrap">' +
-            (j.customer ? takki('_skt-ls-' + x.id, '👤 Setja viðskiptavin', true) : '') +
-            takki('_skt-sv2-' + x.id, '➕ Bæta þjónustu við', false) +
-          '</div>' +
-          '<div id="_skt-verd2-' + x.id + '" style="margin-top:6px;color:#64748b;font-size:12.5px"></div>' +
-        '</div>');
-    }
-
-    settBody('<div style="margin-bottom:10px;color:#475569">Raðnúmer <b>' + esc(kodi) + '</b> — ' +
-      (ut.length + vl.length) + ' niðurstaða/-ður:</div>' + hlutar.join(''));
-
-    // Hlustarar settir EFTIR teikningu (innerHTML hendir þeim annars).
-    for (const u of ut) {
-      const f = await felag(u.fyrirtaeki_id);
-      const bKt = document.getElementById('_skt-kt-' + u.id);
-      if (bKt && f) bKt.addEventListener('click', () => { if (veljaMedKt(f.kennitala, f.nafn)) loka(); });
-      const bSv = document.getElementById('_skt-sv-' + u.id);
-      if (bSv) bSv.addEventListener('click', () => baetaMedVerdi(u.type, u.size, u.serial, '_skt-verd-' + u.id));
-    }
-    for (const x of vl) {
-      const j = x.verkbeidnir || {};
-      const bLs = document.getElementById('_skt-ls-' + x.id);
-      if (bLs) bLs.addEventListener('click', () => { if (veljaLausasolu(j.customer, j.phone)) loka(); });
-      const bSv = document.getElementById('_skt-sv2-' + x.id);
-      if (bSv) bSv.addEventListener('click', () => baetaMedVerdi(x.type, x.size, x.serial, '_skt-verd2-' + x.id));
-    }
+    settBody(L.map((e, i) => {
+      const x = e.x, j = e.j, f = e.f, nafn = (f && f.nafn) || (j && j.customer) || '';
+      const simi = (f && f.simi) || (j && j.phone) || '';
+      const saga = j ? [j.num, dd(j.dropoff) && 'innlagt ' + dd(j.dropoff), VERK_STADA[String(j.status || '')] || j.status]
+        : ['Skráð tæki', x.location, x.last_insp && 'skoðað ' + dd(x.last_insp)];
+      return '<div style="padding:13px 14px;border:1px solid ' + (e.virkt ? '#172435' : '#c6d1dd') + ';border-radius:10px;margin-bottom:9px">' +
+        '<div style="font-size:19px;font-weight:800;color:#0f172a;line-height:1.2;overflow-wrap:anywhere">' + esc(nafn || 'Enginn viðskiptavinur skráður') + '</div>' +
+        '<div style="margin-top:3px;color:#334155;font-size:14px">' + esc([alvoruKt(f) ? f.kennitala : (nafn ? 'engin kennitala skráð' : ''), simi, f && f.heimilisfang].filter(Boolean).join(' · ')) + '</div>' +
+        '<div style="margin-top:8px;font-weight:650;color:#0f172a">' + esc(hvad(x)) + ' <span style="font-weight:500;color:#475569">' + esc(x.serial || '') + '</span></div>' +
+        '<div style="color:#475569">' + esc(saga.filter(Boolean).join(' · ')) + '</div>' +
+        '<div style="margin-top:11px;display:flex;gap:8px;flex-wrap:wrap">' +
+          (e.virkt ? takki('_skt-verk-' + i, 'Opna verkið', true) : '') +
+          (nafn ? takki('_skt-inn-' + i, 'Skrá inn á verkstæði', !e.virkt) : '') +
+          (f ? takki('_skt-fel-' + i, 'Opna fyrirtækið', false) : '') +
+        '</div></div>';
+    }).join('') + aftur.replace('#a43c08;background:#a43c08;color:#fff', '#aab4c0;background:#fff;color:#1f2530'));
+    tengjaAftur();
+    L.forEach((e, i) => {
+      const a = (id, fn) => { const b = document.getElementById(id + i); if (b) b.addEventListener('click', fn); };
+      a('_skt-verk-', () => { loka(); if (window.Verkspjald) Verkspjald.opna(e.j.id); });
+      a('_skt-inn-', () => skraInn(e));
+      a('_skt-fel-', () => { loka(); if (window._openCompanySafe) window._openCompanySafe(e.f.id); });
+    });
+  }
+  async function syna(kodi) {
+    const k = String(kodi || '').trim();
+    if (!k) return;
+    opna('<div><b>' + esc(k) + '</b> · fletti upp…</div>');
+    await teikna(k, await fletta(k));
   }
 
   async function baetaMedVerdi(tegund, staerd, radnr, reitId) {
@@ -324,7 +346,7 @@
         return;
       }
       reitur.innerHTML = '<div style="color:#475569;margin-bottom:5px">Fleiri en ein þjónusta passar — veldu:</div>' +
-        val.map((x, i) => '<button type="button" data-val="' + i + '" style="display:block;width:100%;text-align:left;margin-top:4px;padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;font:inherit;font-size:12.5px;cursor:pointer">' +
+        val.map((x, i) => '<button type="button" data-val="' + i + '" style="display:block;width:100%;min-height:46px;text-align:left;margin-top:6px;padding:7px 12px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;font:inherit;font-size:12.5px;cursor:pointer">' +
           '<b>' + esc(x.nafn) + '</b> · ' + kr(x.verd_an_vsk) + ' án vsk</button>').join('');
       reitur.querySelectorAll('button[data-val]').forEach(b => b.addEventListener('click', () => {
         const x = val[Number(b.getAttribute('data-val'))];
@@ -342,17 +364,9 @@
 
   /* ── Takkinn ─────────────────────────────────────────────────────────── */
   function skanna() {
-    if (!window.Scanner || typeof Scanner.open !== 'function') {
-      opna('<div style="color:#b45309">QR-skanninn er ekki hlaðinn.</div>');
-      return;
-    }
-    Scanner.open(async code => {
-      if (!code) return;
-      const kodi = String(code).trim();
-      opna('<div>Raðnúmer <b>' + esc(kodi) + '</b> — fletti upp…</div>');
-      const n = await fletta(kodi);
-      await syna(kodi, n);
-    });
+    if (typeof window.openQRScanner === 'function') { window.openQRScanner(syna); return; }
+    if (window.Scanner && typeof Scanner.open === 'function') { Scanner.open(syna); return; }
+    opna('<div style="color:#8a3a08">QR-skanninn er ekki hlaðinn. Endurhladdu síðuna.</div>');
   }
 
   // Klóna takkann → gamli hlustarinn (pos.js `scanQr`) fylgir ekki með.
@@ -394,6 +408,9 @@
   function tengjaVerkstaedi() {
     if (!window.Field || typeof Field.doLookup !== 'function' || Field.__sktVafid) return;
     Field.__sktVafid = true;
+    // 29.12.2026 (Agnar: „hef aldrei getað skannað þessa miða, kemur aldrei neitt"): „Skanna tæki" opnaði textareit sem
+    // bað mann að beina myndavélinni að kóðanum, en engin myndavél var ræst. Innsláttur er áfram í skannanum sjálfum.
+    if (typeof Field.openScan === 'function') Field.openScan = skanna;
     const upphaflegt = Field.doLookup.bind(Field);
     Field.doLookup = function() {
       upphaflegt();
@@ -431,5 +448,5 @@
     };
   }
 
-  window.SkannaTaeki = { fletta, skanna, verdFyrir, tengjaVerkstaedi };
+  window.SkannaTaeki = { fletta, skanna, syna, eigendur, skraInn, verdFyrir, tengjaVerkstaedi };
 })();

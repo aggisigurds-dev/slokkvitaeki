@@ -1920,7 +1920,7 @@
         var midaKunni = { nafn: cust, simi: state.customer.simi || '', kt: custKt || '' };
         if (window.Kutar) Kutar.eftirSolu({ num: num, kunni: midaKunni, fjoldi: +window._pendingMidar || 1 });
         else {
-          if (typeof window.logProblem === 'function') window.logProblem('sala', 'midar_597_vantar', { detail: String(num) });
+          if (typeof window.logProblem === 'function') window.logProblem('midar_597_vantar', 'sala ' + num);
           if (window.QrLabelCustomer && QrLabelCustomer.open) QrLabelCustomer.open(midaKunni, +window._pendingMidar || 1);
         }
       }

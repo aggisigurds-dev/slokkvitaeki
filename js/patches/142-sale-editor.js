@@ -774,7 +774,7 @@
   };
   async function samstillaGrammMagn(verk, SB) {
     const ids = (verk || []).map(v => v.id).filter(Boolean), K = window.Kutar;
-    if (!K && typeof window.logProblem === 'function') window.logProblem('sala', 'samstilla_597_vantar', { detail: String((_sale && _sale.num) || '') });
+    if (!K && typeof window.logProblem === 'function') window.logProblem('samstilla_597_vantar', 'sala ' + ((_sale && _sale.num) || ''));
     if (!ids.length || !_sale || !K) return;
     // Netvörður 28.12.2026: hafi lína bæst við eða farið er pörunin ekki örugg og ekkert er samstillt.
     if (_linurFjoldiBreytt || _linurVidOpnun.length !== (_sale.linur || []).length) return;

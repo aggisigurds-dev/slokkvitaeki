@@ -1439,7 +1439,7 @@
     if (window.Kutar) ut.forEach(s => {
       const g = s.gLina && s.nafn == null ? Kutar.gramm(s.unit) : null, q = g ? parseInt(s.gLina.qty, 10) || 0 : 0;
       if (g && g.vigtad && q > 0 && q !== g.n && (solanStendur || s.gMagn == null || q === s.gMagn))
-        L.push('Kúturinn ' + (s.unit.serial || '') + ' er skráður ' + Kutar.kgTexti(g.kg) + ' en rukkaður sem ' + Kutar.kgTexti(q * g.ein) + '.' + (solanStendur ? ' Salan er greidd eða send og breytist ekki hér.' : ' Lagaðu magnið á línunni ef þyngdin er rétt.'));
+        L.push('Kúturinn ' + (s.unit.serial || '') + ' er skráður ' + Kutar.kgTexti(g.kg) + ' en rukkaður sem ' + Kutar.kgTexti(q * g.ein) + '.' + (solanStendur ? ' Salan er þegar greidd eða send: mismunurinn innheimtist ekki sjálfkrafa.' : ' Lagaðu magnið á línunni ef þyngdin er rétt.'));
     });
     const verk = [...new Set((unitState || []).map(s => s.jobId))].map(id => window.DB && DB.getJob ? DB.getJob(id) : null)
       .filter(j => j && (j.status === 'received' || j.status === 'inprogress') && (j.units || []).some(u => u && u.status !== 'eytt' && u.status !== 'done' && u.status !== 'broken'));

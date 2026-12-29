@@ -444,7 +444,7 @@
       const name = String(l.name || '');
       if (l.isProduct) return s;
       if (/(co[2₂]|kols[ýy]ra).*100\s*gr|100\s*gr.*(co[2₂]|kols[ýy]ra)/i.test(name)) return s + 1;   // grammalína er EINN kútur
-      return /hleðsla|áfylling|yfirferð|skoðun/i.test(name) ? s + (parseInt(l.qty, 10) || 1) : s;
+      return /hleðsla|áfylling|yfirferð|skoðun/i.test(name) && !/gjald/i.test(name) ? s + (parseInt(l.qty, 10) || 1) : s;
     }, 0) || 1;
     close();
     // Allow the original click to go through this time

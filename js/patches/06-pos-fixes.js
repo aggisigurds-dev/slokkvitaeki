@@ -91,7 +91,7 @@
   }
   function showBox(matches, anchorEl, ktDigits) {
     removeBox();
-    if (!anchorEl) return;
+    if (!anchorEl || !anchorEl.getClientRects().length) return;   // falinn reitur (114 á leitina): listinn hékk annars uppi í horninu
     const box = document.createElement('div');
     box.id = 'pos-kt-suggestions';
     if (matches.length === 0) {
