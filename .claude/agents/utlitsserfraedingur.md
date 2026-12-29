@@ -71,7 +71,7 @@ fram (listinn er í `.claude/agents/joker.md`, kaflinn „Yfirferðin", liður 1
 
 | Yfirferðin | Skill | Tól |
 |---|---|---|
-| Símaútlit: passar það, flæðir eitthvað, er letur undir gólfi | `simahermir` | `node tools/simahermir.cjs skot "#sýn" --taeki 412` (venjulegur sími; `tolvu` er 1230 px, EKKI S26) · S26-myndin kemur úr vafra í 980×1940 með `?simikrom=2.38` · `node tools/simasopur.cjs "#sýn"` (aðvörun, fellir fyrst undir 36 px) |
+| Símaútlit: passar það, flæðir eitthvað, er letur undir gólfi | `simahermir` | `HERMIR_KAKA=<kaka> node tools/simahermir.cjs skot "#sýn" --taeki s26,412` (`s26` = sími Agnars í appi, 980 × 1940, bætt við 29.12.2026; `tolvu` er 1230 px og er EKKI S26) · `node tools/simasopur.cjs "#sýn"` (aðvörun, fellir fyrst undir 36 px) |
 | Kontrast á hverju litapari | `design-auditor:design-auditor` | computed litapörin úr pakkanum ráða dómnum; `node .claude/agents/references/utlitsserfraedingur/kontrast.cjs` les STÍLBLÖÐ og er aðeins leit að grunuðum pörum |
 | Heildarúttekt á móti hönnunarlýsingu | `design-review` | skjáskot á mörgum breiddum |
 | Takki sem gerir ekkert, blindgata, staða sem lýgur | `heidarlegt-vidmot` | — |

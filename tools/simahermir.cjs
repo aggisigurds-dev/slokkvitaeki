@@ -26,7 +26,7 @@
  *
  *   --vefur slokk|bh|kjarni|<url>   grunnur fyrir #sýn og /slóð (sjálfgefið slokk)
  *   --taeki 360,390,412             tæki: 360 390 412 430 · tafla (834) · tafla-l (spjaldtölva á hlið, 1112) ·
- *                                   tolvu (sími í tölvuútgáfu) · tolva (1440). Skot: sjálfgefið 360,390,412 · opna: 390
+ *                                   s26 (sími Agnars í appi, 980 × 1940) · tolvu (sími í tölvuútgáfu) · tolva (1440). Skot: sjálfgefið 360,390,412 · opna: 390
  *   --heil                          öll síðan niður úr, ekki aðeins fyrsti skjárinn
  *   --bid 7000                      bið eftir teikningu í ms
  *   --js "<kóði>"                   keyrt í síðunni fyrir myndatöku (opna flipa, skruna, smella á prófunartakka)
@@ -71,6 +71,9 @@ const TAEKI = {
   'lenovo': { heiti: 'Lenovo Tab 10,1″ á hlið 1280 (áætlað)', w: 1280, h: 720, dsf: 1.5, ua: UA_TAFLA, snerting: true, farsimi: true, simi: false, vm: 'table', rammi: 'taflaL', skjar: { width: 1280, height: 800 } },
   'lenovo-p': { heiti: 'Lenovo Tab 10,1″ upprétt 800 (áætlað)', w: 800, h: 1160, dsf: 1.5, ua: UA_TAFLA, snerting: true, farsimi: true, simi: false, vm: 'table', rammi: 'tafla', skjar: { width: 800, height: 1280 } },
   'tolvu': { heiti: 'Sími í tölvuútgáfu 1230', w: 1230, h: 2732, dsf: 1, ua: UA_TOLVA, snerting: true, farsimi: false, simi: false, skjar: { width: 412, height: 915 } },
+  // Sími Agnars (Samsung S26) í uppsetta appinu: síðan er um 980 CSS-px breið á 412 px skjá (skjáskot 14.12.2026; index.html setur
+  // viewport width=980 á snertisíma í appham). farsimi:false svo breiddin sé NÁKVÆMLEGA 980 óháð viewport-merkinu. Ekkert vm: appið velur ham sjálft.
+  's26': { heiti: 'S26 í appi 980', w: 980, h: 1940, dsf: 1, ua: UA_ANDROID, snerting: true, farsimi: false, simi: false, skjar: { width: 412, height: 915 } },
   'tolva': { heiti: 'Tölva 1440', w: 1440, h: 900, dsf: 1, ua: null, snerting: false, farsimi: false, simi: false },
 };
 TAEKI.taflaL = TAEKI['tafla-l'];   // sama heiti og í Stílstjóra
@@ -105,7 +108,9 @@ function rokin(argv) {
 }
 
 function saekjaPlaywright() {
-  const stadir = ['playwright', path.join(os.homedir(), 'luna-bridge', 'node_modules', 'playwright'), path.join(__dirname, '..', 'node_modules', 'playwright')];
+  // luna-bridge býr ýmist í heimamöppunni eða við hlið repósins (C:\\projects\\luna-bridge, mælt 29.12.2026: þar fannst það en ekki heima).
+  const stadir = ['playwright', path.join(os.homedir(), 'luna-bridge', 'node_modules', 'playwright'),
+    path.join(__dirname, '..', '..', 'luna-bridge', 'node_modules', 'playwright'), path.join(__dirname, '..', 'node_modules', 'playwright')];
   for (const s of stadir) { try { return require(s); } catch (_) {} }
   console.error('playwright finnst ekki. Reynt: ' + stadir.join(' · '));
   process.exit(2);

@@ -9,7 +9,12 @@ Agnar 27.11.2026: „make some artifact or similar so it will be easier for clau
 in the mobile, when designing the mobile view … or make some emulator, we can use."
 
 Tólið er `tools/simahermir.cjs` í slokkvitaeki-repóinu. Úr brunaholf eða kjarna: `node ../slokkvitaeki/tools/simahermir.cjs`.
-Það finnur Playwright sjálft (luna-bridge), `NODE_PATH` þarf ekki.
+Það finnur Playwright sjálft (luna-bridge, í heimamöppunni EÐA við hlið repósins í `C:\projects\luna-bridge`; seinni staðurinn bættist við 29.12.2026
+eftir að tólið fann ekkert á vél þar sem luna-bridge er aðeins þar), `NODE_PATH` þarf ekki.
+
+**Innskráð skot (appið stoppar annars á innskráningarglugganum):** myntaðu lotuköku (uid 10, kaflinn „Innskráning lotunnar" í CLAUDE.md) og settu hana í
+SAMA skipanakall: `HERMIR_KAKA=<kaka> node tools/simahermir.cjs skot "#sala" --taeki s26,412`. Kakan fer aldrei í skrá né svar. Hermirinn les aðeins:
+öllu öðru en GET er svarað án þess að það nái þjóninum.
 
 ## Keyrslureglur
 
@@ -110,7 +115,10 @@ spurning eða ákvörðun hans (verð, texti út á við, borð annars starfsman
 ## Það sem hermirinn sannar ekki
 
 - **Slökkvitæki-appið í `/pwa/` er um 980 px breitt á síma Agnars** (skjáskot 14.12.2026), svo 360–412 px skotin sýna ekki það sem hann sér þar.
-  Tækið `tolvu` er 1.230 px og kemst næst því; nákvæm mæling er Playwright í 980×1940 (sjá agent `joker`). Brunahólfs-hubbinn er ~412 px hjá honum.
+  **Tækið `s26` (29.12.2026) hermir það: 980 × 1940, snerting, `screen` 412 × 915.** Notaðu `--taeki s26,412` á Slökkvitæki-appið: `s26` er það sem Agnar
+  sér, 412 er venjulegur sími. Mælt 29.12.2026 á `#sala` innskráð: `innerWidth 980 · hamur=mobile · ekkert lárétt skrun`. Stærðin er lesin af skjáskoti, ekki
+  mæld á tækinu, og síðustærð hans (333) bætist ofan á: `--js "AppPageZoom.prufa(0.7)"`. Brunahólfs-hubbinn er ~412 px hjá honum.
+  (leiðrétt 29.12.2026: hér stóð „Tækið `tolvu` er 1.230 px og kemst næst því; nákvæm mæling er Playwright í 980×1940 (sjá agent `joker`)", sem vísaði í hring.)
 - **Hermir er ekki síminn hans.** 13.11.2026 teiknaði sími Agnars Kjarna-síðu í tölvuútgáfu (~1.230 px) þótt hún
   stæðist 360 og 412 px í hermi. Tækið `tolvu` sýnir það tilvik, en hvort vafrinn hans er í þeim ham sést aðeins á
   raunskjáskoti frá honum.
