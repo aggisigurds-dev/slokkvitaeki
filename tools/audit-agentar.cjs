@@ -86,13 +86,16 @@ function gitCommitMap(cwd) {
   // `git log -- <skrá>` gerir, svo talning OG nýjasta tímamerki haldast óbreytt.
   // core.quotePath=false → íslenskar slóðir koma óskeyttar og stemma við `rel`.
   try {
-    raw = execSync('git -c core.quotePath=false log --format=%x01%ct --name-only -c',
+    raw = execSync('git -c core.quotePath=false log --format=%x01%ct%x20%s --name-only -c',
       { cwd, stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 256 * 1024 * 1024 }).toString();
   } catch (_) { raw = ''; }
-  let ts = 0;
+  // 29.12.2026: commit með „[vélrænt]“ í titli (t.d. tólalína allra agenta í einu) er ekki uppfærsla á þekkingu og telst
+  // ekki fyrir agent- og skill-skrár. Annars felur ein fjöldabreyting alla úrelta agenta.
+  let ts = 0, velraent = false;
   for (const line of raw.split('\n')) {
-    if (line.charCodeAt(0) === 1) { ts = +line.slice(1) * 1000; continue; }  // ný commit-lína
+    if (line.charCodeAt(0) === 1) { ts = parseInt(line.slice(1), 10) * 1000; velraent = line.includes('[vélrænt]'); continue; }  // ný commit-lína
     if (!line) continue;                                                     // auð lína
+    if (velraent && line.startsWith('.claude/')) continue;
     let a = map.get(line);
     if (!a) map.set(line, (a = []));
     a.push(ts);                                                              // nýjast fyrst (git-röð)
