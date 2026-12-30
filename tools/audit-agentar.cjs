@@ -54,6 +54,13 @@ const ROOT = path.join(__dirname, '..');
 // Hversu margar breyttar skrár þarf til að agent teljist úreltur.
 const THROSKULDUR = 6;
 
+// 30.12.2026 — OG hversu lengi agent-skráin má standa ósnert áður en það fellir. Þröskuldurinn einn var rauður í nær öllum keyrslum
+// 9.–23.12 og aftur 30.12, líka á skrám sem voru uppfærðar SAMA DAG: tíu lotur breyta 6 skrám á klukkustund. Vörður sem er alltaf
+// rauður kennir fólki að hunsa hann. Dauðir vísar falla áfram strax. Miðað við nýjasta commitið, ekki klukkuna.
+const FRESTUR_DAGAR = 3;
+const nyjastaCommit = () => +execSync('git log -1 --format=%ct', { cwd: ROOT, encoding: 'utf8' }).trim() * 1000;
+const eruUreltir = (fjoldi, agTs, nuna) => fjoldi >= THROSKULDUR && nuna - agTs >= FRESTUR_DAGAR * 86400000;
+
 // Agentar sem mega vera úreltir um sinn (tæmdu listann þegar þeir eru uppfærðir).
 const THEKKT_URELT = {};
 
@@ -259,6 +266,7 @@ if (!skrar.length) {
 
 const daudir = [];
 const urelt = [];
+const nuna = nyjastaCommit();
 const lina = [];
 
 for (const f of skrar) {
@@ -267,7 +275,7 @@ for (const f of skrar) {
   const { agTs, visad, vantar, lifandi, breytt } = skoda(ROOT, SYSTIR, rel);
 
   if (vantar.length) daudir.push({ nafn, vantar });
-  if (breytt.length >= THROSKULDUR && !THEKKT_URELT[nafn]) {
+  if (eruUreltir(breytt.length, agTs, nuna) && !THEKKT_URELT[nafn]) {
     urelt.push({ nafn, agTs, breytt: breytt.length, af: lifandi.length });
   }
   lina.push(`   ${nafn.padEnd(16)} uppf ${dags(agTs)} · vísar í ${String(visad.length).padStart(3)} · breytt síðan ${String(breytt.length).padStart(3)}`);
@@ -294,4 +302,4 @@ if (urelt.length) {
 }
 
 console.log('✅ GRÆNT agentar: ' + skrar.length + ' agentar · engir dauðir vísar · enginn ' +
-  THROSKULDUR + '+ skrám á eftir.');
+  THROSKULDUR + '+ skrám á eftir í ' + FRESTUR_DAGAR + ' daga.');
