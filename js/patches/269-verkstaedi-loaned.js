@@ -99,9 +99,12 @@
     if (!(window.DB && DB.sb)) return false;
     try { const r = await DB.sb.from('uttaeki').delete().eq('id', id); return !(r && r.error); } catch (_) { return false; }
   }
+  // 30.12.2026 (Agnar: „ekki fara á báða staðina"): tæki í verki er á verkkortinu (78, hægri dálkur) eða í Afgreiðslu.
+  const aVerkkorti = () => { try { return new Set(DB.getWorkshopJobs().concat(DB.getReadyJobs()).flatMap(j => (j.units || []).filter(l => l && l.uttaeki_id && l.status !== 'eytt').map(l => +l.uttaeki_id))); } catch (_) { return new Set(); } };
+  const synileg = () => { const kort = aVerkkorti(); return _shop.filter(u => !kort.has(+u.id)); };
   function byClient() {
     const m = {};
-    _shop.forEach(u => { const k = u.client || '— óþekkt —'; (m[k] = m[k] || []).push(u); });
+    synileg().forEach(u => { const k = u.client || '— óþekkt —'; (m[k] = m[k] || []).push(u); });
     return Object.keys(m).sort((a, b) => m[b].length - m[a].length || a.localeCompare(b, 'is')).map(k => ({ client: k, items: m[k] }));
   }
 
@@ -218,7 +221,7 @@
           '</div>' +
         '<div class="vkl-tiles">' + g.items.map(tile).join('') + '</div>' +
       '</div>').join('')
-      : '<div class="vkl-empty">Engin tæki komin úr þjónustu núna.</div>';
+      : _shop.length ? '' : '<div class="vkl-empty">Engin tæki komin úr þjónustu núna.</div>';
     // Eldri afhendingar — neðst, undir fyrirtækjunum.
     const dagsTimi = v => { const d = new Date(v); return isNaN(d) ? '' :
       String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') +
@@ -240,8 +243,8 @@
 
     return '<div id="_vk-loaned">' +
       '<div class="vkl-sec">' + IC.truck + '<span class="vkl-sec-lbl">Komið úr þjónustu</span>' +
-        (_shop.length ? '<span class="vkl-sec-n">' + _shop.length + ' tæki</span>' : '') +
-        (tilbN(_shop) ? '<span class="vkl-sec-n vkl-sec-n--tilb">' + tilbN(_shop) + ' tilbúin</span>' : '') +
+        (synileg().length ? '<span class="vkl-sec-n">' + synileg().length + ' tæki</span>' : '') +
+        (tilbN(synileg()) ? '<span class="vkl-sec-n vkl-sec-n--tilb">' + tilbN(synileg()) + ' tilbúin</span>' : '') +
         '<span class="vkl-rule" aria-hidden="true"></span>' +
         // „+ Merkja tæki" (122 merkja-hamur): velja fyrirtæki og tæki — bara merki, enginn reikningur
         '<button type="button" class="vkl-merkja" title="Velja fyrirtæki og tæki sem eru á verkstæði — bara merki, enginn reikningur" onclick="event.stopPropagation();window.SamningshafarReceive&&SamningshafarReceive.open(true)">+ Merkja tæki</button>' +
@@ -582,7 +585,7 @@
       bodies.forEach(body => {
         const old = body.querySelector('#_vk-loaned');
         if (old) old.remove();
-        body.insertAdjacentHTML('afterbegin', sectionHtml());
+        body.insertAdjacentHTML('beforeend', sectionHtml());   // á eftir verkkortunum
       });
       setTimeout(() => { _injecting = false; }, 30);
     } finally { _busy = false; }
@@ -600,7 +603,7 @@
     vw.querySelectorAll('.bw-sh-body').forEach(body => {
       if (body.querySelector('#_vk-loaned')) return;
       _injecting = true;
-      try { body.insertAdjacentHTML('afterbegin', sectionHtml()); } finally { _injecting = false; }
+      try { body.insertAdjacentHTML('beforeend', sectionHtml()); } finally { _injecting = false; }
     });
   }
   (function vaktaVerkstaedi() {

@@ -466,27 +466,6 @@
 
   // ----- Workshop (Verkstæði) -----
 
-  // Active service contracts �?" cached. Set is keyed by customer name (lowercased).
-  let _contractSet = new Set();
-  let _contractsLoading = false;
-  async function loadContracts() {
-    if (_contractsLoading) return;
-    _contractsLoading = true;
-    try {
-      const sb = (window.DB && DB.sb) || null;
-      if (!sb) return;
-      const r = await sb.from('thjonustusamningar').select('company_nafn').eq('status', 'virkur');
-      if (r && !r.error) {
-        _contractSet = new Set((r.data || []).map(c => (c.company_nafn || '').trim().toLowerCase()).filter(Boolean));
-      }
-    } finally {
-      _contractsLoading = false;
-    }
-  }
-  function isContractCustomer(name) {
-    return _contractSet.has((name || '').trim().toLowerCase());
-  }
-
   // 2026-06-18: "Eydd tæki" — soft-deleted units (verklidur.status='eytt')
   // collapsed into a bottom bar so the office can review/restore later.
   function archiveBar() {
@@ -546,8 +525,13 @@
     const container = document.getElementById('view-workshop');
     if (!container) return;
     const jobs = window.DB && DB.getWorkshopJobs ? DB.getWorkshopJobs() : [];
-    // Left: all workshop jobs (received + inprogress). Right: same set, filtered to contract holders.
-    const contractJobs = jobs.filter(j => isContractCustomer(j.customer));
+    // 30.12.2026 (Agnar: „það sem ég tók inn úr fyrirtæki … á bara að vera hægra megin, ekki fara á báða staðina"): sala sem á
+    // tæki úr tækjaskrá (122 „Sækja inn") er hægra megin, öll hin vinstra megin. Hvert verk á EINUM stað.
+    const urFyrirtaeki = new Set();
+    ((window.DB && DB.cache && DB.cache.jobs) || jobs).forEach(j => { if ((j.units || []).some(u => u && u.uttaeki_id)) urFyrirtaeki.add(baseNum(j.num) || j.id); });
+    const erFyrirtaeki = j => urFyrirtaeki.has(baseNum(j.num) || j.id);
+    const contractJobs = jobs.filter(erFyrirtaeki), vinstri = jobs.filter(j => !erFyrirtaeki(j));
+    const nLifandi = l => l.filter(j => live(j.units).length).length, nVinstri = nLifandi(vinstri), nHaegri = nLifandi(contractJobs);
 
     // 2026-07-24 (ósk Agnars: „84 tæki" var ekki rétt): teldu EINS og borðið
     // birtir — grúppa per kúnna, telja AÐEINS lifandi tæki (live, ekki „eytt")
@@ -592,17 +576,17 @@
         '<button type="button" class="bw-shtab" role="tab" data-shtab-btn="sh" onclick="Workshop.setShTab(\'sh\')">Samningshafar</button>' +
       '</div>' +
       // 24.12.2026 (autt pláss): ekkert verk → VERK er mjó lína (bw-flow--tomt) og Samningshafar fær alla breiddina.
-      '<div class="bw-flow' + (_hdrVerk ? '' : ' bw-flow--tomt') + '">' +
+      '<div class="bw-flow' + (nVinstri ? '' : ' bw-flow--tomt') + '">' +
         '<div class="bw-card">' +
-          `<div class="bw-chd"><b>VERK</b><span class="bw-cnum">${_hdrVerk} verk</span></div>` +
-          (_hdrVerk ? wRenderJobs('all', jobs) : '') +
+          `<div class="bw-chd"><b>VERK</b><span class="bw-cnum">${nVinstri} verk</span></div>` +
+          (nVinstri ? wRenderJobs('all', vinstri) : '') +
         '</div>' +
         '<div class="bw-sh-col">' +
           '<div class="bw-shd">' +
             '<div class="bw-shd-t" style="text-transform:uppercase">Samningshafar</div>' +
-            `<span class="bw-shd-n">${contractJobs.length} verk</span>` +
+            `<span class="bw-shd-n">${nHaegri} verk</span>` +
           '</div>' +
-          `<div class="bw-sh-body">${wRenderJobs('contract', contractJobs)}</div>` +
+          `<div class="bw-sh-body">${nHaegri ? wRenderJobs('contract', contractJobs) : ''}</div>` +
         '</div>' +
       '</div>' +
       '<div id="workshop-detail-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:8000;align-items:center;justify-content:center;padding:24px">' +
@@ -1095,8 +1079,8 @@
       '.bw-scan:hover{background:#f1f5f9}' +
       /* Samningshafar-flettari (workshopRender) — aðeins í síma-/öpp-ham þar sem dálkarnir stafla */
       '.bw-shtabs{display:none;gap:6px;padding:6px 14px 2px}' +
-      '.bw-shtab{flex:1;height:40px;border-radius:10px;border:1px solid rgba(20,24,34,.16);background:#fff;color:#2b313c;font:600 13.5px/1 inherit;cursor:pointer}' +
-      '.bw-shtab.on{background:#1a1f2e;border-color:#000;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}' +
+      '.bw-shtab{flex:1;height:44px;border-radius:10px;border:1px solid rgba(20,24,34,.16);background:#fff;color:#2b313c;font:600 13.5px/1 inherit;cursor:pointer}' +
+      '.bw-shtab.on{background:#8f1414;border-color:#5c0b0b;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}' +
       'html[data-viewmode="mobile"] #view-workshop .bw-shtabs{display:flex}' +
       'html[data-viewmode="mobile"] #view-workshop[data-shtab="verk"] .bw-sh-col{display:none}' +
       'html[data-viewmode="mobile"] #view-workshop[data-shtab="sh"] .bw-card{display:none}' +
@@ -1572,6 +1556,13 @@
         alert('Prentvirknin er ekki hlaðin.');
       }
     };
+    // Miðar fyrir öll tæki verks (áður „Prenta miða" á fyrirtækjaspjaldinu, 269).
+    Workshop.printVerk = function(ids) {
+      const jobs = ids.map(id => DB.getJob(id)).filter(Boolean), units = jobs.flatMap(j => live(j.units));
+      if (!units.length) return;
+      if (!(window.Print && typeof Print.showJob === 'function')) { alert('Prentvirknin er ekki hlaðin.'); return; }
+      Print.showJob({ units, customer: jobs[0].customer || '', phone: jobs[0].phone || '' });
+    };
     Workshop._renderUnitModal = function() {
       const ctx = Workshop._unitCtx; if (!ctx) return;
       const job = DB.getJob(ctx.jobId); if (!job) { Workshop.closeUnitModal(); return; }
@@ -1870,20 +1861,9 @@
       Workshop.render();
     };
 
-    // 2026-05-10 (L3 fix): Hydrate contract list and re-render Workshop so
-    // Samningshafar súlan actually shows contract-holders' jobs.
-    // loadContracts was defined but never called �?' Samningshafar always empty.
-    // Re-fetch on every view-shown for workshop + on AppSettings changes so
-    // newly-added contracts surface without a full page refresh.
-    loadContracts().then(() => { try { Workshop.render(); } catch (_) {} });
     document.addEventListener('view-shown', e => {
-      if (e && e.detail && e.detail.name === 'workshop') {
-        loadContracts().then(() => { try { Workshop.render(); } catch (_) {} });
-      }
+      if (e && e.detail && e.detail.name === 'workshop') { try { Workshop.render(); } catch (_) {} }
     });
-    if (window.AppSettings && typeof window.AppSettings.onChange === 'function') {
-      window.AppSettings.onChange(() => loadContracts());
-    }
 
     // Force a re-render right away if those views are mounted
     try { Counter.render(); } catch (_) {}

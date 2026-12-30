@@ -68,6 +68,7 @@
     pencil: S(15, '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>'),
     plus: S(15, '<path d="M12 5v14M5 12h14"/>', 2.4),
     file: S(15, '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8M16 17H8M10 9H8"/>'),
+    prenta: S(15, '<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/>'),
     send: S(15, '<path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4Z"/>'),
     x: S(12, '<path d="M18 6 6 18M6 6l12 12"/>', 2.6),
     check: S(12, '<path d="M5 12.5l4.5 4.5L19 7.5"/>', 3.2),
@@ -165,6 +166,7 @@
                 '<button type="button" class="bw-edit-verk vkm-ic" title="Breyta verki (nafn / sími)" aria-label="Breyta verki" onclick="event.stopPropagation();Workshop.editVerk(\'' + jobIds + '\')">' + ICON.pencil + '</button>' +
                 '<button type="button" class="bw-edit-verk vkm-ic" title="Bæta við tæki" aria-label="Bæta við tæki" onclick="event.stopPropagation();Workshop.addUnit(' + (first.id || 0) + ')">' + ICON.plus + '</button>' +
                 '<button type="button" class="bw-edit-verk vkm-ic" title="Opna Drög (breyta / eyða reikningi)" aria-label="Opna Drög" onclick="event.stopPropagation();Workshop.openDrog(\'' + esc(first.num || '') + '\')">' + ICON.file + '</button>' +
+                (statusKey === 'contract' ? '<button type="button" class="bw-edit-verk vkm-ic" title="Prenta miða fyrir öll tækin" aria-label="Prenta miða" onclick="event.stopPropagation();Workshop.printVerk([' + jobIds + '])">' + ICON.prenta + '</button>' : '') +
               '</span>' +
             '</div>' +
             '<div class="bw-cmeta"><span class="vkm-done">' + co.doneUnits + '/' + co.totalUnits + ' lokið</span>' +
@@ -300,7 +302,7 @@
       V + '._vsd-del::before{content:"";width:16px;height:16px;background:currentColor;-webkit-mask:' + TRASH + ' center/contain no-repeat;mask:' + TRASH + ' center/contain no-repeat}',
       V + '._vsd-del:hover{border-color:rgba(201,42,42,.5)!important}',
       // mjór skjár: rifflipinn mjórri
-      '@media (max-width:640px){' + V + '.bw-row.vkm-row{--vkm-stub:74px}' + V + '.vkm-num{font-size:12px}' + V + '.vkm-main{padding:7px 10px 7px 12px}}',
+      '@media (max-width:640px){' + V + '.bw-row.vkm-row{--vkm-stub:74px}' + V + '.vkm-num{font-size:12px}' + V + '.vkm-main{padding:7px 10px 7px 12px}' + V + '.vkm-main>.bw-prow .bw-prog,' + V + '.vkm-main>.bw-prow::after{display:none!important}' + V + '.vkm-main>.bw-prow .bw-send{flex:1 1 auto!important;min-width:0;justify-content:center;padding:0 8px!important}}',
       '@container vkm (max-width: 720px){' + V + '.vkm-main{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"info acts" "tiles tiles" "note note"}}',
       '@container vkm (max-width: 470px){' + V + '.vkm-main{grid-template-columns:minmax(0,1fr);grid-template-areas:"info" "tiles" "acts" "note"}' + V + '.vkm-main>.bw-prow{width:auto;justify-content:flex-start}}',
     ].join('\n');
