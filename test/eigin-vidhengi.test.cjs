@@ -133,3 +133,10 @@ test('svarglugginn (309), skýrsluglugginn (176) og yfirferðin (240) bera sama 
   }
   assert.match(les('index.html'), /patches\/601-eigin-vidhengi\.js\?v=/);
 });
+
+test('stika valinna krafna víkur á meðan söluritillinn er opinn: „Senda valdar í Payday" lá ofan á vistunartakkanum', () => {
+  assert.match(les('js/patches/142-sale-editor.js'), /body:has\(#_se-dlg\) #ky-bulkbar:has\(#_ky-bulk-send\)\{display:none!important\}/);
+  const s = les('js/patches/166-krofu-yfirlit.js');
+  assert.match(s, /id="_ky-bulk-send"/);
+  assert.match(s, /id="ky-bulkbar"/);
+});
