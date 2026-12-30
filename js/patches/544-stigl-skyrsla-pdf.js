@@ -14,7 +14,7 @@
  * audit-skraarnofn-dags: skráarnafnið ber aðeins árið + slembi, aldrei dagsetningu.
  *
  * Hreinu föllin efni() og teikna(doc, e, logo) eru prófuð í test/stigl-skyrsla.test.cjs með gervi-doc.
- * Public: window.StiglSkyrslaPdf = { efni, teikna, bua, vista, eyda, slod, erOkkarSlod, BUCKET, FOLDER }.
+ * Public: window.StiglSkyrslaPdf = { efni, teikna, html, bua, vista, eyda, slod, erOkkarSlod, BUCKET, FOLDER }.
  * ================================================================================================================ */
 (() => {
   if (window.__st544) return;
@@ -208,13 +208,63 @@
     return doc;
   }
 
-  async function bua(e) {
+  // Gamla leiðin (jsPDF, vektor): óbreytt síðan 30.11.2026 og varaleið nýja útlitsins hér að neðan.
+  async function buaGamla(e) {
     const t = TOL(); if (!t || !t.ensureJsPdf) throw new Error('PDF-verkfærin (541) eru ekki hlaðin');
     await t.ensureJsPdf();
     const logo = await t.logoData();
     const doc = new window.jspdf.jsPDF({ unit: 'pt', format: 'a4' });
     teikna(doc, e, logo);
     return doc.output('blob');
+  }
+
+  /* ── NÝJA ÚTLITIÐ (604 Skjalasnið) — 30.12.2026 ─────────────────────────────────────────────────────────── */
+  // Agnar 30.12.2026: „fyndu kanski öll skjöl, skjalagerð í kerfinu og samræmdu útlitið á þeim öllum". Skýrslan er sett upp sem HTML í
+  // sniðinu úr SAMA efnishlut (efni) og teikna() notar, með sameiginlegu sniðverkfærunum í 541 (tol.snid), og 602 teiknar hana í PDF.
+  // Gamli teiknarinn tekur við þegar sniðið vantar, neyðarrofinn er á eða smíðin/teikningin bregst: 543 vistaði annars röðina án skjals.
+  // Röðunin fylgir efninu: stutt efni stendur hlið við hlið eins og á prufusíðunni; langt efni (mörg úttök, löng nóta) fer í kort í fullri
+  // breidd með töfluna beint undir hausnum, því 604 skiptir aðeins slíkum kortum milli síðna og kort hærra en síða felldi teikninguna.
+  const UTTAK_SKYRING = 'Metið á hverju úttaki: til staðar og aðgengilegt, slöngutengi og pakkning, loki lokaður og liðugur, lok með keðju, merking, skápur og lás.';
+  function html(e) {
+    const t = TOL(), K = t && t.snid, S = window.Skjalasnid;
+    if (!K || !S || !S.skjal) throw new Error('Skjalasnið (604) eða sniðverkfærin í 541 eru ekki hlaðin');
+    const h = S.esc, u = e.undirskrift || [], nafn = ((e.vinstri || [])[0] || [])[1] || '';
+    S.nytt();
+    // Gátlistinn: flokksheitið stendur í HVERRI línu en sést aðeins í fyrstu línu flokksins og í efstu línu töflunnar. Samfellt hólf
+    // (rowspan) slitnaði þegar taflan skiptist milli síðna; svona ber framhaldssíðan flokksheitið sjálf.
+    let fl = null;
+    const gatlisti = '<table class="tf tt ks-tt"><colgroup><col style="width:146px"><col><col style="width:118px"></colgroup>' +
+      '<thead><tr><th></th><th>Atriði</th><th>Niðurstaða</th></tr></thead><tbody>' + e.lidir.map((l, i) => {
+        const nyr = l.flokkur !== fl; fl = l.flokkur;
+        return '<tr' + (nyr ? ' class="ks-f1"' : '') + '><td class="ks-fl"><span>' + h(l.flokkur) + '</span></td><td class="ks-a">' + h((i + 1) + '. ' + l.heiti) + '</td><td>' + K.nid(l).h + '</td></tr>';
+      }).join('') + '</tbody></table>';
+    const kGat = S.kort('Skoðunaratriði', gatlisti);
+    // Úttök og þrýstiprófun hlið við hlið meðan úttakataflan er stutt; annars hvort í sínu korti í fullri breidd.
+    const notur = e.uttok.reduce((a, x) => a + String(x.nota || '').length, 0);
+    const hlid = !!(e.uttok.length && e.prof && e.uttok.length <= 12 && notur <= 400);
+    const kUtt = e.uttok.length ? S.kort('Úttök á hæðum', S.tafla(['Hæð / stigahús', 'Niðurstaða', 'Athugasemd'], e.uttok.map((x) => [x.stadur, K.nid(x), x.nota || '']),
+      { kl: 'tt ks-tt', breiddir: hlid ? ['', '104px', '150px'] : ['34%', '132px', ''] }) + '<div class="sm ks-sm">' + h(UTTAK_SKYRING) + '</div>') : '';
+    const kProf = e.prof ? S.kort('Þrýstiprófun', S.reitir(e.prof, hlid)) : '';
+    // Niðurstaðan: rauð nema „Í LAGI" (hak) og „EKKI SKRÁÐ" (dauft); úrbótadagur og afrit aðeins þegar þau eru skráð, eins og í teikna().
+    const nidKl = e.nid === 'ok' ? 'ks-ok' : (e.nid ? 'ek' : 'ks-da');
+    const kNid = S.kort('Niðurstaða yfirferðar', '<div class="ks-nid"><b class="' + nidKl + '">' + (e.nid === 'ok' ? K.hak() : '') + h(e.nidTexti) + '</b>' +
+      (e.urbot ? '<span>' + h('Úrbótum lokið fyrir: ' + e.urbot) + '</span>' : '') + (e.afrit ? '<span>Afrit sent slökkviliði</span>' : '') + '</div><div class="ks-sam">' + h(e.samantekt) + '</div>');
+    const kAth = K.athKort(S, 'Athugasemdir og úrbætur', e);
+    const efniH = S.adilar(K.adili(e), K.vidskiptavinur(e)) +
+      '<div class="kort">' + S.reitir(e.haegri) + '</div>' + kGat +
+      (hlid ? '<div class="tvo" style="grid-template-columns:1.35fr 1fr">' + kUtt + kProf + '</div>' : kUtt + kProf) +
+      (K.thyngd(e) <= 14 ? '<div class="tvo" style="align-items:stretch">' + kNid + kAth + '</div>' : kNid + kAth) +
+      K.undir(u.map((r) => ({ texti: r[0], nafn: r[1], mynd: r[0] === 'Skoðunarmaður' ? K.undirskriftMynd(r[1]) : '' })), 'F.h. ' + e.felag) +
+      S.athugasemd(e.fyrirvari);
+    return S.skjal({ titill: [K.setning(e.titill), nafn, e.ar].filter(Boolean).join(' — '), css: K.css,
+      sidur: [S.sida({ heiti: 'Yfirferð stigleiðslu', pilla: K.gildi(e.haegri, 'Dags. yfirferðar'), eb: K.setning(e.undir), titill: K.setning(e.titill),
+        haegri: 'Yfirferð <b>' + h(e.ar) + '</b>' + h(e.tegund), efni: efniH })] });
+  }
+  // audkenni: staður og ár fyrir atvikaskrána (vista sendir fid); annars nafn og ár úr efninu.
+  async function bua(e, audkenni) {
+    const t = TOL(); if (!t || !t.ensureJsPdf) throw new Error('PDF-verkfærin (541) eru ekki hlaðin');
+    if (!t.snid || !t.snid.pdfEdaGamla) return buaGamla(e);   // eldra 541 í skyndiminni vafrans: gamla leiðin stendur
+    return t.snid.pdfEdaGamla('stigleiðsluskýrsla', audkenni || [((e.vinstri || [])[0] || [])[1], e.ar].filter(Boolean).join(' '), () => html(e), () => buaGamla(e));
   }
 
   /* ── GEYMSLAN ──────────────────────────────────────────────────────────────────────────────────────────── */
@@ -226,7 +276,7 @@
     const t = TOL(); if (!t || !t.slembi) throw new Error('PDF-verkfærin (541) eru ekki hlaðin');
     const k = String((ctx && ctx.k) || (rod && rod.skyrsla_vidbot && rod.skyrsla_vidbot.k) || '').replace(/[^0-9A-Za-z-]/g, '');
     if (!k) throw new Error('ár vantar');
-    const blob = await bua(efni(rod, ctx));
+    const blob = await bua(efni(rod, ctx), 'fid ' + (+fid) + ' ' + k);
     const path = FOLDER + '/' + (+fid) + '/' + k + '_' + t.slembi() + '.pdf';
     const up = await sb.storage.from(BUCKET).upload(path, blob, { contentType: 'application/pdf', upsert: false });
     if (up.error) throw up.error;
@@ -245,6 +295,6 @@
     return base + '/storage/v1/object/public/' + s.slice(0, i) + '/' + s.slice(i + 1).split('/').map(encodeURIComponent).join('/');
   }
 
-  window.StiglSkyrslaPdf = { efni, teikna, bua, vista, eyda, slod, erOkkarSlod, BUCKET, FOLDER, version: '544' };
+  window.StiglSkyrslaPdf = { efni, teikna, html, bua, vista, eyda, slod, erOkkarSlod, BUCKET, FOLDER, version: '544' };
   console.log('[patch-544] stigleiðsluskýrsla sem PDF');
 })();

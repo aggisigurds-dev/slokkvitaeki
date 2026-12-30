@@ -193,12 +193,130 @@
         fr.onerror = rej; fr.readAsDataURL(b);
       })).catch(() => null);
   }
-  async function bua(e) {
+  // Gamla leiðin (jsPDF, vektor): óbreytt síðan 29.11.2026 og varaleið nýja útlitsins hér að neðan.
+  async function buaGamla(e) {
     await ensureJsPdf();
     const logo = await logoData();
     const doc = new window.jspdf.jsPDF({ unit: 'pt', format: 'a4' });
     teikna(doc, e, logo);
     return doc.output('blob');
+  }
+
+  /* ── NÝJA ÚTLITIÐ (604 Skjalasnið) — 30.12.2026 ─────────────────────────────────────────────────────────── */
+  // Agnar 30.12.2026: „fyndu kanski öll skjöl, skjalagerð í kerfinu og samræmdu útlitið á þeim öllum" · „megi bara keyra í gegn að setja
+  // þetta á allt". Skýrslan er sett upp sem HTML í sniðinu (604) úr SAMA efnishlut (efni) og gamli teiknarinn notar, og 602 teiknar hana
+  // í PDF. Gamli teiknarinn (teikna, buaGamla) tekur við þegar sniðið vantar, neyðarrofinn app_settings.skjalasnid.gamalt er á, eða
+  // smíðin/teikningin bregst: skýrslan má aldrei stoppa á útlitinu (539 vistaði þá röðina án skjals og gáttin sýndi „skjal vantar").
+  const SN = () => window.Skjalasnid || null;
+  const nyttUtlit = () => { try { const S = SN(); return !!(S && S.virkt && S.virkt()); } catch (_) { return false; } };
+  const hakSvg = () => ((window.BrunavarnaSamningur || {}).utlit || {}).HAK || '';
+  const hesc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // Efnishluturinn ber hástafi gamla haussins („ÁRSFJÓRÐUNGSSKÝRSLA"); sniðið setur sína hástafi með stíl og þarf venjulegan rithátt.
+  const setning = (s) => { s = String(s == null ? '' : s); return s.charAt(0) + s.slice(1).toLowerCase(); };
+  const gildi = (por, heiti) => { const r = (por || []).find((x) => x[0] === heiti); return r ? r[1] : ''; };
+  // Það sem 604 á ekki enn (óskað eftir í skilum 30.12.2026): þéttar töflulínur, samantektarlína, athugasemdatafla, „F.h."-lína,
+  // flokkadálkur og niðurstöðureitur. Eigið forskeyti (ks-) svo ekkert rekist á stíla sniðsins. 544 notar sömu stíla um tol.snid.
+  const SNID_CSS = [
+    '.tf.ks-tt tr:not(.fy) td{padding-top:calc(2px + 3.4px*var(--k));padding-bottom:calc(2px + 3.4px*var(--k))}',
+    // hakið má ekki hækka línuna þegar letrið minnkar (--z): neikvæð spássía, og lóðrétta staðan leiðrétt á móti
+    '.tf .hak{margin-top:-2px;margin-bottom:-2px;vertical-align:-1px}',
+    '.ks-gr{color:#6b7a95}.ks-da{color:#9aa6ba}',
+    '.ks-sam{padding:calc(6px + 3px*var(--k)) 16px calc(8px + 3px*var(--k));border-top:1px solid #e3ebf6;color:#b34105;font-weight:600;font-size:11.5px}',
+    '.ks-sm{padding-top:calc(6px + 2px*var(--k));border-top:1px solid #e3ebf6}',
+    '.tf.ks-at{margin:calc(5px + 3px*var(--k)) 0 calc(7px + 3px*var(--k))}.tf.ks-at td{border:0;padding:1px 16px;color:#26385b;overflow-wrap:anywhere}',
+    '.tf.ks-at .fy td{padding-top:calc(4px + 2px*var(--k));color:#0b1c3d;font-weight:600;font-size:inherit;letter-spacing:0;text-transform:none;border:0}.tf.ks-at tbody tr:first-child td{padding-top:1px}',
+    '.ks-pk{display:flex;gap:8px}.ks-pk i{flex:0 0 5px;height:5px;margin:.56em 0 0 5px;border-radius:50%;background:#ff6702}.ks-pk.ks-fr i{background:none}.ks-pk span{flex:1;min-width:0}',
+    '.ks-fh{display:block;margin-top:3px;font-size:11.5px;font-weight:600;color:#0b1c3d}.un>.ks-fh{margin-top:7px}',
+    '.tf td.ks-fl{color:#b34105;font-weight:600;font-size:11.5px;background:#f6faff;border-right:1px solid #e3ebf6;border-bottom:0}.tf tr.ks-f1 td.ks-fl{border-top:1px solid #e3ebf6}',
+    '.ks-fl span{display:none}.ks-f1 .ks-fl span,.tf tbody>tr:first-child .ks-fl span{display:inline}.tf.tt td.ks-a{padding-left:10px}',
+    '.ks-nid{padding:calc(9px + 4px*var(--k)) 16px calc(8px + 3px*var(--k))}.ks-nid b{display:block;font-size:16px;font-weight:700;letter-spacing:.02em;line-height:1.3}',
+    '.ks-nid b.ks-ok{color:#0b1c3d}.ks-nid b.ks-da{color:#9aa6ba}.ks-nid b .hak{width:16px;height:16px;vertical-align:-2px;margin-right:7px}.ks-nid span{display:block;color:#26385b;margin-top:2px}'
+  ].join('');
+  // Niðurstaða liðar í töflu: hak við „Í lagi", rautt við athugasemd, grátt við „Á ekki við", dauft við ómetið. Ómetinn liður fær aldrei hak.
+  const nid = (l) => ({ h: l.st === 'ok' ? hakSvg() + hesc(l.texti) : '<span class="' + (l.st === 'ath' ? 'ek' : l.st === 'na' ? 'ks-gr' : 'ks-da') + '">' + hesc(l.texti) + '</span>' });
+  // Þjónustuaðilinn: heiti félagsins og það sem stóð í fæti gamla skjalsins (heimilisfang, sími, netfang). Sama heimild (branding), enginn nýr texti.
+  function adili(e) {
+    const p = String(e.fotur || '').split(' · ').map((x) => x.trim()).filter(Boolean);
+    if (p[0] === e.felag) p.shift();
+    return { eb: 'Þjónustuaðili', nafn: e.felag, linur: p.map((x) => x.replace(/^sími /, 'Sími ')) };
+  }
+  // Viðskiptavinurinn: sömu reitir og vinstri kassi gamla skjalsins. Heimilisfang stendur eitt; aðrir reitir bera heiti sitt („Kerfi: …").
+  function vidskiptavinur(e) {
+    const v = e.vinstri || [];
+    return { eb: 'Viðskiptavinur', nafn: (v[0] || [])[1] || '', linur: v.slice(1).map((r) => /^(HEIMILISFANG|PÓSTNÚMER OG STAÐUR)$/.test(r[0]) ? r[1] : setning(r[0]) + ': ' + r[1]) };
+  }
+  // Langur texti í bitum (mest um 600 stafir, brotið á setninga- eða orðaskilum; línubil notandans halda sér). Hver biti verður töflulína,
+  // svo síðuskipti geta fallið á milli þeirra: eitt kort hærra en heil síða felldi annars alla teikninguna (mælt á úttektarskýrslunni 30.12.2026).
+  function bitar(t, mest) {
+    mest = mest || 600; const ut = [];
+    String(t == null ? '' : t).split(/\r?\n/).forEach((mg) => {
+      mg = mg.trim();
+      while (mg.length > mest) {
+        const s = mg.slice(0, mest + 1), re = /[.!?…]["”“)]*\s/g; let i = -1, m;
+        while ((m = re.exec(s))) i = m.index + m[0].length;   // síðustu setningaskil innan marka
+        if (i < mest * 0.4) i = s.lastIndexOf(' ') + 1;        // annars síðustu orðaskil
+        if (i < 1) i = mest;                                   // eitt orð lengra en mörkin
+        ut.push(mg.slice(0, i).trim()); mg = mg.slice(i).trim();
+      }
+      if (mg) ut.push(mg);
+    });
+    return ut;
+  }
+  // Gróft mat á línufjölda athugasemdakortsins í hálfri blaðbreidd (um 45 stafir í línu): ræður hvort það kemst við hlið annars korts (544).
+  const thyngd = (e) => (e.ath.length ? 1 : 0) + e.ath.reduce((a, h) => a + Math.ceil((String(h).length + 1) / 42), 0) + (e.nota ? 1 + bitar(e.nota).reduce((a, b) => a + Math.ceil(b.length / 46), 0) : 0);
+  // Athugasemdakortið sem tafla, ein lína á lið og á hvern textabita: 604 skiptir aðeins korti með töflu milli síðna.
+  // Fyrirsagnarlínurnar bera klasann fy: snida lætur slíka línu aldrei standa eina neðst á síðu.
+  function athKort(S, heiti, e) {
+    const r = [];
+    if (!e.ath.length && !e.nota) r.push('<tr><td class="ks-gr">Engar athugasemdir skráðar.</td></tr>');
+    else {
+      if (e.ath.length) { r.push('<tr class="fy"><td>Athugasemd við:</td></tr>'); e.ath.forEach((h) => bitar(h).forEach((b, j) => r.push('<tr><td><div class="ks-pk' + (j ? ' ks-fr' : '') + '"><i></i><span>' + hesc(b) + '</span></div></td></tr>'))); }
+      if (e.nota) { r.push('<tr class="fy"><td>Nóta skoðunarmanns:</td></tr>'); bitar(e.nota).forEach((b) => r.push('<tr><td>' + hesc(b) + '</td></tr>')); }
+    }
+    return S.kort(heiti, '<table class="tf ks-at"><tbody>' + r.join('') + '</tbody></table>');
+  }
+  // Undirskriftarmynd skoðunarmanns: sama uppfletting og gamli teiknarinn (168 UttektUndirritun.fyrir). Aðeins data:-mynd teiknast í PDF (602).
+  function undirskriftMynd(nafn) { try { const u = window.UttektUndirritun, m = nafn && u && u.fyrir ? String(u.fyrir(nafn) || '') : ''; return /^data:image\//.test(m) ? m : ''; } catch (_) { return ''; } }
+  // Undirskriftarlínur prufusíðunnar. linur: [{ texti, nafn, mynd, breid, fh }] · fh: „F.h."-lína undir öllum línunum.
+  // Með mynd fær reiturinn fullt loft ofan við línuna (myndin er 54 px há) og heitið fær tvípunkt eins og í gamla skjalinu; annars þétta útgáfan (th2).
+  function undir(linur, fh) {
+    const med = linur.some((l) => l.mynd);
+    return '<div class="un' + (med ? '' : ' th2') + ' v"><div class="l">' + linur.map((l) => {
+      const kl = [l.mynd ? 'us' : '', l.breid ? 'e' : ''].filter(Boolean).join(' ');
+      return '<div' + (kl ? ' class="' + kl + '"' : '') + '>' + (l.mynd ? '<img src="' + l.mynd + '" alt="Undirskrift">' : '') + hesc(l.texti + (l.mynd ? ':' : '')) + ' <b>' + (l.nafn ? hesc(l.nafn) : '&nbsp;') + '</b>' +
+        (l.fh ? '<span class="ks-fh">' + hesc(l.fh) + '</span>' : '') + '</div>';
+    }).join('') + '</div>' + (fh ? '<div class="ks-fh">' + hesc(fh) + '</div>' : '') + '</div>';
+  }
+  // PDF í nýja útlitinu, gamla leiðin til vara. Bregðist smíðin eða teikningin er atvikið skráð (app_problems) og gamla skjalið fer út.
+  async function pdfEdaGamla(skjal, audkenni, smida, gamla) {
+    if (nyttUtlit()) {
+      try { return await SN().pdfBlob(smida()); }
+      catch (err) {
+        console.warn('[541] nýja útlitið teiknaðist ekki, gamla notað', err);
+        try { if (window.logProblem) window.logProblem('skjalasnid_pdf_brast', skjal + ' ' + String(audkenni || '?').replace(/:/g, ' ') + ': ' + String((err && err.message) || err).slice(0, 160)); } catch (_) {}
+      }
+    }
+    return gamla();
+  }
+
+  // Skýrslan í sniðinu: sömu orð, tölur, reitir og skilyrði og teikna() hér að ofan. Aðeins útlitið er nýtt; fóturinn er kominn í kort þjónustuaðilans.
+  function html(e) {
+    const S = SN(); if (!S || !S.skjal) throw new Error('Skjalasnið (604) er ekki hlaðið');
+    const u = e.undirskrift || [], nafn = ((e.vinstri || [])[0] || [])[1] || '';
+    S.nytt();
+    const efniH = S.adilar(adili(e), vidskiptavinur(e)) +
+      '<div class="kort">' + S.reitir(e.haegri) + '</div>' +
+      S.kort('Skoðunaratriði', S.tafla(['Atriði', 'Niðurstaða'], e.lidir.map((l, i) => [(i + 1) + '. ' + l.heiti, nid(l)]), { breiddir: ['', '150px'] }) + '<div class="ks-sam">' + hesc(e.samantekt) + '</div>') +
+      athKort(S, 'Athugasemdir / úrbætur', e) +
+      undir(u.map((r, i) => ({ texti: r[0], nafn: r[1], mynd: r[0] === 'Skoðunarmaður' ? undirskriftMynd(r[1]) : '', breid: i === u.length - 1, fh: i === u.length - 1 ? 'F.h. ' + e.felag : '' }))) +
+      S.athugasemd(e.fyrirvari);
+    return S.skjal({ titill: [setning(e.titill) + ' ' + String(e.undir || '').toLowerCase(), nafn, e.timabil].filter(Boolean).join(' — '), css: SNID_CSS,
+      sidur: [S.sida({ heiti: 'Skoðunarskýrsla úðaslökkvikerfis', pilla: gildi(e.haegri, 'Dags. skoðunar'), eb: setning(e.titill), titill: 'Úðaslökkvikerfi',
+        haegri: 'Tímabil <b>' + hesc(e.timabil) + '</b>' + hesc(e.timabilBil), efni: efniH })] });
+  }
+  // audkenni: staður og tímabil fyrir atvikaskrána (vista sendir fid); annars nafn og tímabil úr efninu.
+  async function bua(e, audkenni) {
+    return pdfEdaGamla('úðakerfisskýrsla', audkenni || [((e.vinstri || [])[0] || [])[1], e.timabil].filter(Boolean).join(' '), () => html(e), () => buaGamla(e));
   }
 
   /* ── GEYMSLAN ──────────────────────────────────────────────────────────────────────────────────────────── */
@@ -214,7 +332,7 @@
     const sb = SB(); if (!sb || !sb.storage) throw new Error('ekkert samband við geymsluna');
     const k = String((ctx && ctx.k) || (rod && rod.skyrsla_vidbot && rod.skyrsla_vidbot.k) || '').replace(/[^0-9A-Za-z-]/g, '');
     if (!k) throw new Error('tímabil vantar');
-    const blob = await bua(efni(rod, ctx));
+    const blob = await bua(efni(rod, ctx), 'fid ' + (+fid) + ' ' + k);
     const path = FOLDER + '/' + (+fid) + '/' + k + '_' + slembi() + '.pdf';
     const up = await sb.storage.from(BUCKET).upload(path, blob, { contentType: 'application/pdf', upsert: false });
     if (up.error) throw up.error;
@@ -235,6 +353,8 @@
   }
 
   // tol: sameiginleg verkfæri fyrir aðrar skýrslur úr vinnuformum (544 stigleiðsla) — jsPDF, merki, Latin-1-texti, branding, slembi
-  window.UdaSkyrslaPdf = { efni, teikna, bua, vista, eyda, slod, erOkkarSlod, BUCKET, FOLDER, tol: { ensureJsPdf, logoData, txt, branding, slembi, dmy, hefurUndirskrift, teiknaUndirskrift }, version: '541' };
+  // tol.snid (30.12.2026): það sem skýrslurnar í nýja útlitinu deila (stílar, niðurstöðureitur, athugasemdakort, undirskrift, varaleið).
+  const snid = { css: SNID_CSS, virkt: nyttUtlit, hak: hakSvg, setning, gildi, nid, adili, vidskiptavinur, bitar, thyngd, athKort, undir, undirskriftMynd, pdfEdaGamla };
+  window.UdaSkyrslaPdf = { efni, teikna, html, bua, vista, eyda, slod, erOkkarSlod, BUCKET, FOLDER, tol: { ensureJsPdf, logoData, txt, branding, slembi, dmy, hefurUndirskrift, teiknaUndirskrift, snid }, version: '541' };
   console.log('[patch-541] úðakerfisskýrsla sem PDF');
 })();
