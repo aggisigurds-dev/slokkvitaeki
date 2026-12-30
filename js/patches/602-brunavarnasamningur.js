@@ -15,6 +15,9 @@
   if (window.BrunavarnaSamningur) return;
 
   const TEG = 'bvsamn', KIND = 'bvs', TAFLA = 'Brunavarnir', HEITI = 'Samningur um brunavarnaþjónustu';
+  // Agnar 30.12.2026: „Þetta er samt frekar í raun bara heildarsamningsform, á við um allt." NAFN er heiti formsins í viðmótinu
+  // (valgluggi, takki, listi); HEITI er titillinn á blaðinu sjálfu og breytist ekki: samningar bera hann sem þegar eru farnir út.
+  const NAFN = 'Heildarsamningur';
   const NETFANG = 'slokkvitaeki@brunaholf.is', SIMI = '565-4080', VERKTAKI = 'Brunahólf Slökkvitæki ehf.';
   const MAN = ['janúar', 'febrúar', 'mars', 'apríl', 'maí', 'júní', 'júlí', 'ágúst', 'september', 'október', 'nóvember', 'desember'];
   const UPPSOGN = ['1 mánuður', '2 mánuðir', '3 mánuðir', '6 mánuðir', '12 mánuðir'];
@@ -514,13 +517,13 @@
       const co = ((window.Companies && Companies.list) || []).find(x => +x.id === +fid); nafn = (co && co.nafn) || (vistad[0] && vistad[0].customer && vistad[0].customer.nafn) || '';
     } catch (e) { alert('Náði ekki í samninga félagsins: ' + ((e && e.message) || e)); return; } finally { opnar = false; }
     stilar();
-    const heiti = { bvsamn: 'Brunavarnaþjónusta', slksamn: 'Venjulegur, slökkvitæki', brksamn: 'Venjulegur, brunakerfi' };
+    const heiti = { bvsamn: NAFN, slksamn: 'Venjulegur, slökkvitæki', brksamn: 'Venjulegur, brunakerfi' };
     const nyjast = f => String(f.updated_at || f.sent_at || f.date || '');
     vistad.sort((a, b) => nyjast(b).localeCompare(nyjast(a)));
     const m = h.modal('Nýr þjónustusamningur',
       (nafn ? '<p style="margin:0 0 12px;font-size:14px;color:#3a4250">Fyrir <b style="color:#141822">' + esc(nafn) + '</b></p>' : '') +
-      '<div class="_bv-val"><div class="_bv-kort _bv-nyr">' + MYND_NY + '<h3>Samningur um brunavarnaþjónustu</h3><p>Öll þjónusta á einu blaði. Búnaðurinn er sóttur úr skýrslum og tækjaskrá, þú hakar og sérð samninginn um leið.</p><div><button type="button" class="_bv-t _bv-g" data-bv="nyr">Velja þennan</button></div></div>' +
-      '<div class="_bv-kort">' + MYND_VENJ + '<h3>Venjulegur samningur</h3><p>Ein þjónusta í hverjum samningi, með tíðni, verði og sérákvæðum.</p><div><button type="button" class="_bv-t" data-bv="slk">Slökkvitæki</button><button type="button" class="_bv-t" data-bv="brk">Brunakerfi</button></div></div></div>' +
+      '<div class="_bv-val"><div class="_bv-kort _bv-nyr">' + MYND_NY + '<h3>' + NAFN + '</h3><p>' + HEITI + '. Á við um alla þjónustu á einu blaði: brunakerfi, slökkvitæki, stigleiðslur, úðakerfi, slökkvikerfi, neyðarlýsingu og eldvarnaeftirlit. Búnaðurinn er sóttur úr skýrslum og tækjaskrá.</p><div><button type="button" class="_bv-t _bv-g" data-bv="nyr">Velja þennan</button></div></div>' +
+      '<div class="_bv-kort">' + MYND_VENJ + '<h3>Venjulegur samningur</h3><p>Eldra formið. Ein þjónusta í hverjum samningi: slökkvitæki eða brunakerfi.</p><div><button type="button" class="_bv-t" data-bv="slk">Slökkvitæki</button><button type="button" class="_bv-t" data-bv="brk">Brunakerfi</button></div></div></div>' +
       (vistad.length ? '<div class="_bv-vist"><h4>Vistaðir samningar</h4>' + vistad.map((f, i) => '<div class="_bv-rod"><span>' + heiti[f.type] + '<small>' + esc(dags(f.date)) + ' · ' + esc(stadaTexti(f)) + '</small></span><button type="button" class="_bv-t" data-vist="' + i + '">Opna</button></div>').join('') + '</div>' : ''),
       '<button id="_th-cancel" type="button" class="_bv-t">Loka</button>');
     mork(m.ov);
@@ -819,10 +822,10 @@
   (function skraTegund() {
     const T = window.TilbodHub; if (!T || !T.skra || !T.vf) { if (tilr++ < 40) setTimeout(skraTegund, 300); return; }
     T.skra(TEG, {
-      maUt: maUt, label: HEITI, merki: 'Brunavarnasamningur', stutt: 'Samningar', plata: 'gull', flokkur: 'samningur', takki: HEITI, titill: HEITI + ' — öll þjónusta á einu blaði',
+      maUt: maUt, label: HEITI, merki: NAFN, stutt: 'Samningar', plata: 'gull', flokkur: 'samningur', takki: NAFN, fremst: true, titill: NAFN + ': ' + HEITI + ', á við um alla þjónustu á einu blaði',
       opna: f => (f && f.id ? opna(f.fid, f.id) : opna(0)), html: html, undir: f => stadaTexti(f) + ((f.customer && f.customer.heimilisfang) ? ' · ' + f.customer.heimilisfang : '')
     });
   })();
-  window.BrunavarnaSamningur = { velja: velja, opna: opna, html: html, pdfUr: pdfUr, snida: snida, klippt: klippt, vista: vista, urSkyrslu: urSkyrslu, urTaekjum: urTaekjum, finnaBunad: finnaBunad, skraning: skraning, tegundir: tegundir, flokkar: FLOKKAR,
+  window.BrunavarnaSamningur = { nafn: NAFN, velja: velja, opna: opna, html: html, pdfUr: pdfUr, snida: snida, klippt: klippt, vista: vista, urSkyrslu: urSkyrslu, urTaekjum: urTaekjum, finnaBunad: finnaBunad, skraning: skraning, tegundir: tegundir, flokkar: FLOKKAR,
     venj: VENJ, hokUr: hokUr, tidnir: TIDNIR, akvaedi: AKV.map(a => ({ id: a.id, heiti: a.heiti })), akvaediTexti: akvaediTexti, baetaVid: baetaVid, ofyllt: ofyllt, maUt: maUt, setjaServerd: setjaServerd };
 })();

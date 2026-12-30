@@ -15,11 +15,12 @@ const s550 = les('js/patches/550-thjonustusamningar.js');
 const s500 = les('js/patches/500-profill-i.js');
 const s602 = les('js/patches/602-brunavarnasamningur.js');
 
-function hlada() {
+function hlada(undirbua) {
   const hnutur = () => ({ style: {}, appendChild() {}, setAttribute() {} });
   const document = { getElementById: () => null, createElement: hnutur, addEventListener() {}, head: hnutur(), documentElement: { dataset: {}, appendChild() {} }, body: { classList: { contains: () => false } } };
   const window = { addEventListener() {}, location: { origin: 'https://example.is' } };
   const ctx = { window, document, console, setTimeout: () => 0, clearTimeout() {}, Promise, Date, URL };
+  if (undirbua) undirbua(window);
   vm.createContext(ctx); vm.runInContext(s602, ctx);
   hlada.sidasti = window; return window.BrunavarnaSamningur;
 }
@@ -333,4 +334,35 @@ test('mælingin á klipptum texta þolir „Drög"-borðann (hann stendur utan a
   // Mælt í vafra 30.12.2026: klippt() féll með TypeError um leið og borðinn var í skjalinu, og forskoðunin hætti að segja til um síðufjölda.
   const f = s602.slice(s602.indexOf('function klippt(d)'), s602.indexOf('const OF_LANGT'));
   assert.match(f, /closest\('\.fl,\.kort,\.un,\.ad>div,\.drog'\) \|\| s\)/);
+});
+
+test('formið er heildarsamningurinn: heitið í valglugga, á listanum og fremst í takkaröðinni; prentaði titillinn stendur', async () => {
+  // Agnar 30.12.2026: „Þetta er samt frekar í raun bara heildarsamningsform, á við um allt"
+  let skrad = null, gluggi = null;
+  const B3 = hlada(w => { w.TilbodHub = { vf: {}, skra: (t, o) => { skrad = Object.assign({ teg: t }, o); } }; }), W = hlada.sidasti;
+  assert.strictEqual(B3.nafn, 'Heildarsamningur');
+  assert.ok(skrad && skrad.teg === 'bvsamn', 'formið skráir sig hjá Tilboð & samningar');
+  assert.strictEqual(skrad.takki, 'Heildarsamningur'); assert.strictEqual(skrad.merki, 'Heildarsamningur'); assert.strictEqual(skrad.fremst, true);
+  assert.ok(skrad.titill.includes('Samningur um brunavarnaþjónustu') && /alla þjónustu/.test(skrad.titill), skrad.titill);
+  // Valglugginn á prófílnum
+  W.ThjSamningur = { adstod: {} };
+  W.TilbodHub.vf = { getHub: () => [Object.assign(form(), { fid: 7 })], modal: (t, b) => { gluggi = { t, b }; return { ov: { firstElementChild: { classList: { add() {} } }, addEventListener() {} }, close() {} }; } };
+  await B3.velja(7);
+  const kort = gluggi.b.slice(gluggi.b.indexOf('_bv-nyr'), gluggi.b.indexOf('Venjulegur samningur'));
+  assert.match(kort, /<h3>Heildarsamningur<\/h3>/);
+  for (const x of ['Samningur um brunavarnaþjónustu', 'alla þjónustu', 'brunakerfi', 'slökkvitæki', 'stigleiðslur', 'úðakerfi', 'slökkvikerfi', 'neyðarlýsingu', 'eldvarnaeftirlit']) assert.ok(kort.includes(x), x);
+  assert.ok(!/tíðni, verði og sérákvæðum/.test(gluggi.b), 'heildarsamningurinn ber líka tíðni, verð og sérákvæði: það greinir formin ekki lengur að');
+  assert.ok(an(gluggi.b).includes('Heildarsamningur 03.02.2027'), 'vistaður samningur ber sama heiti í listanum');
+  // Hver flokkur formsins er nefndur á kortinu: bætist flokkur við þarf kortið að segja frá honum
+  assert.strictEqual(B3.flokkar.length, 7, 'nýr flokkur: bættu honum við textann á kortinu í velja() og hér');
+  // Tilboð & samningar: aðalform stendur með aðaltökkunum (líka í síma), hin undir „Fleira"
+  const lina = s201.match(/const aukaLyklar = [^\n]*;/)[0];
+  const rod = vm.runInNewContext(lina + '\n[aukaLyklar(true), aukaLyklar(false)]', { AUKA: { sprsamn: {}, slksamn: {}, bvsamn: { fremst: true } } });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(rod)), [['bvsamn'], ['sprsamn', 'slksamn']]);
+  const byrjun = s201.indexOf("ny('_th-new-sv'"), plata = s201.slice(byrjun, s201.indexOf('th-tolhop', byrjun));
+  const i1 = plata.indexOf('aukaLyklar(true)'), i2 = plata.indexOf("'_th-new-mn'"), i3 = plata.indexOf('aukaLyklar(false)');
+  assert.ok(i1 > 0 && i1 < i2 && i2 < i3, 'röðin: Sérverð, aðalform, Þjónustusamningur, Fleira, hin formin');
+  assert.match(plata, /aukaLyklar\(true\)\.map\(k => ny\('_th-new-x-' \+ k, esc\(AUKA\[k\]\.takki \|\| AUKA\[k\]\.label\), AUKA\[k\]\.titill\)\)/, 'aðalformið er ekki falið í síma');
+  // Skjalið sjálft heitir áfram það sem samningarnir sem þegar eru farnir út heita
+  assert.ok(an(B.html(form())).includes('Samningur um brunavarnaþjónustu')); assert.ok(!B.html(form()).includes('Heildarsamningur'));
 });

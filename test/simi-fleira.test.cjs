@@ -74,9 +74,11 @@ test('Birgðir: aukaflipar og aukatakkar eru undir „Fleira", virki flipinn ald
   assert.ok(!/fl-falid" onclick="Vorutalning/.test(s), 'Talning er símaverk og á alltaf að sjást');
 });
 
-test('Tilboð: aukaform og verkfæri eru undir „Fleiri form og verkfæri", föstu takkarnir fjórir sjást', () => {
+test('Tilboð: aukaform og verkfæri eru undir „Fleiri form og verkfæri", föstu takkarnir fjórir og aðalformið sjást', () => {
   const s = lesa(P + '201-tilbod-hub.js');
-  assert.match(s, /Object\.keys\(AUKA\)\.map\(k => ny\('_th-new-x-' \+ k, [^\n]*, true\)\)/);
+  assert.match(s, /aukaLyklar\(false\)\.map\(k => ny\('_th-new-x-' \+ k, [^\n]*, true\)\)/);
+  // 30.12.2026: form skráð með `fremst` (heildarsamningurinn, 602) er aðalform og felst ekki í síma.
+  assert.match(s, /aukaLyklar\(true\)\.map\(k => ny\('_th-new-x-' \+ k, [^\n]*AUKA\[k\]\.titill\)\)/);
   assert.match(s, /<div class="th-tolhop fl-falid">/);
   for (const id of ['bk', 'sl', 'sv', 'mn']) { const l = s.split('\n').find((x) => x.includes("ny('_th-new-" + id + "'")); assert.ok(l && !/, true\)/.test(l), id); }
 });

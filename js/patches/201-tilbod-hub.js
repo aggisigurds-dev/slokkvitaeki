@@ -580,6 +580,8 @@
   const AUKA = {};
   const metaFyrir = t => TYPE_META[t] || AUKA[t] || TYPE_META.slokkvitaeki;
   const flokkur = f => (AUKA[f.type] && AUKA[f.type].flokkur) || f.type;
+  // Form skráð með `fremst` er aðalform (602, heildarsamningurinn): það stendur með aðaltökkunum, líka í síma. Hin falla undir „Fleira" (587).
+  const aukaLyklar = fremst => Object.keys(AUKA).filter(k => !!AUKA[k].fremst === !!fremst);
   function skra(tegund, o) { if (!tegund || !o || typeof o.opna !== 'function' || typeof o.html !== 'function') return; AUKA[tegund] = o; try { render(); } catch (_) {} }
   // VERKFÆRATAKKAR á aðgerðaplötunni, hjá „Verðskrá" (TilbodHub.tol) — t.d. „Verkferlar" (504). o = { texti, undir, titill, smellur }.
   const TOL = [];
@@ -740,9 +742,10 @@
         ${ny('_th-new-bk', 'Brunakerfi-tilboð')}
         ${ny('_th-new-sl', 'Slökkvitæki-tilboð')}
         ${ny('_th-new-sv', 'Sérverð')}
+        ${aukaLyklar(true).map(k => ny('_th-new-x-' + k, esc(AUKA[k].takki || AUKA[k].label), AUKA[k].titill)).join('')}
         ${ny('_th-new-mn', 'Þjónustusamningur')}
         ${SF ? SF.takki('tilbod', 'Fleiri form og verkfæri') : ''}
-        ${Object.keys(AUKA).map(k => ny('_th-new-x-' + k, esc(AUKA[k].takki || AUKA[k].label), AUKA[k].titill, true)).join('')}
+        ${aukaLyklar(false).map(k => ny('_th-new-x-' + k, esc(AUKA[k].takki || AUKA[k].label), AUKA[k].titill, true)).join('')}
         <div class="th-tolhop fl-falid">${TOL.map((t, i) => '<button type="button" class="th-verdskra th-tol" data-tol="' + i + '"' + (t.titill ? ' title="' + esc(t.titill) + '"' : '') + '>' + TH_ICON.sheet + esc(t.texti) + (t.undir ? '<small>' + esc(t.undir) + '</small>' : '') + '</button>').join('')}
         <a class="th-verdskra" href="https://docs.google.com/spreadsheets/d/1g36r9NL8bcKZOweav4NSRy0rl6zTdhVY/edit?usp=sharing&ouid=104349985258847227699&rtpof=true&sd=true" target="_blank" rel="noopener" title="Opna tengt verðskrár-/vöruskjal í Google Sheets">${TH_ICON.sheet}Verðskrá<small>Google Sheet ↗</small></a></div>
       </div>
