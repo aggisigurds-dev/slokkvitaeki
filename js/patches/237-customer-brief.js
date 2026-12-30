@@ -320,12 +320,16 @@ html[data-cb-hidden="1"] .cb-dot{display:none}
     if (!coId || !/^\d+$/.test(coId)) return;
     if (el.tagName === 'BUTTON' || el.tagName === 'A') return;
     el.dataset.cbDecorated = '1';
+    // Einn punktur á stað: reitur inni í röð sama fyrirtækis fær engan eigin (lagðist ofan á kennitöluna í Þjónustu-töflunni, 30.12.2026).
+    if (el.parentElement && el.parentElement.closest('[data-co-id="' + coId + '"],[data-felag-id="' + coId + '"]')) return;
 
     const flag = quickFlag(coId);
     if (!flag) return; // No dot for healthy rows — only highlight what needs attention.
 
-    let host = el.querySelector('h1,h2,h3,h4,h5,strong,.nm,.title,._cb-host');
-    if (!host) host = el;
+    let host = el.querySelector('h1,h2,h3,h4,h5,strong,.nm,.title,._cb-host,td ._co');
+    // <button> beint í <tr> lendir utan töflunnar: þá fer punkturinn í fyrsta reit með texta.
+    if (!host) host = el.tagName === 'TR' ? Array.from(el.cells).find(c => c.textContent.trim()) : el;
+    if (!host) return;
     if (host.querySelector(':scope > .cb-dot')) return;
 
     const dot = document.createElement('button');
