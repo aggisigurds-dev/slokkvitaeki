@@ -115,10 +115,20 @@ async function undirrita(slodir) {
   return ut;
 }
 
+// PostgREST skilar mest 1.000 röðum í svari, svo limit=3000 klippti elstu mælingarnar þegjandi af línuritunum (30.12.2026).
+async function sagan() {
+  const ut = [];
+  for (let off = 0; off < 5000; off += 1000) {
+    const r = await rest(`markmid_maelingar?select=markmid_id,gildi,at&order=at.desc,id.desc&limit=1000&offset=${off}`);
+    ut.push(...(r || []));
+    if (!r || r.length < 1000) break;
+  }
+  return ut;
+}
 async function lesa() {
   const [rows, saga] = await Promise.all([
     rest('markmid?select=*&order=rod.asc,id.asc&limit=500'),
-    rest('markmid_maelingar?select=markmid_id,gildi,at&order=at.desc&limit=3000'),
+    sagan(),
   ]);
   const eftir = {};
   (saga || []).forEach((s) => { (eftir[s.markmid_id] = eftir[s.markmid_id] || []).push({ gildi: Number(s.gildi), at: s.at }); });

@@ -151,3 +151,5 @@ Próf sem þarf: audit-all · vidmotsprof · <sérpróf>
 
 - **30.12.2026** — Síða sem les gögn við ræsingu bíður eftir tengingunni með DB.tilbuin() (js/db.js) og segir ekki „engin tenging" strax; prófað með tools/maelingar/virknisopur.cjs KALT=1 TEF=3000. Spurning í Confirm sem víkur fyrir nýrri svarar engu, svo áhættusama leiðin á alltaf að vera já-ið (114 var öfug: Esc stofnaði tvítekinn kúnna). Skrifi pappi slóð í varaferð má hann ekki tapa slóðinni sem notandinn bað um (348).
 - **30.12.2026** — Listar sem lesa AppSettings.brunakerfi_customers eða customer_documents sía sjálfir fyrirtaeki.deleted_at is null. [C#5414]
+
+- **30.12.2026** — 30.12.2026: supabase-js kastar ekki. try/catch utan um insert/update án .error er falskt öryggi (db.js, pos.js, 143, 78). Fallið skilar true/false og kallarinn sýnir ✓ aðeins við true. Ártal í const efst í pappa frýs í opnum flipa yfir áramót: notaðu fall. Opin drög má aldrei sækja aðeins með líðandi ári.

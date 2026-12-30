@@ -481,14 +481,14 @@
     const drogOk = (window.Confirm && Confirm.show) ? await Confirm.show(drogMsg) : window.confirm(drogMsg);
     if (!drogOk) return;
     const SB = getSB(); if (!SB) return;
-    try { await SB.from('solur').update({ hidden: true, hidden_at: new Date().toISOString() }).eq('id', id); }
+    try { const r = await SB.from('solur').update({ hidden: true, hidden_at: new Date().toISOString() }).eq('id', id); if (r.error) throw r.error; }   // supabase-js kastar ekki sjálft
     catch (e) { alert('Tókst ekki að eyða: ' + (e.message || e)); return; }
     if (window.Toast && Toast.show) Toast.show('Drögum eytt');
     await loadDrog(); renderList();
   }
   async function endurheimta(id) {
     const SB = getSB(); if (!SB) return;
-    try { await SB.from('solur').update({ hidden: false, hidden_at: null }).eq('id', id); }
+    try { const r = await SB.from('solur').update({ hidden: false, hidden_at: null }).eq('id', id); if (r.error) throw r.error; }
     catch (e) { alert('Tókst ekki að endurheimta: ' + (e.message || e)); return; }
     if (window.Toast && Toast.show) Toast.show('Drög endurheimt');
     await loadDrog(); renderList();

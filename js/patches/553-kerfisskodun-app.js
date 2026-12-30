@@ -364,6 +364,16 @@
   // Er eitthvað skráð á blaðið, eða er það eins og það var stofnað? (haus og sjálfgefin gildi teljast ekki með)
   const SJALFGEFID = new Set(['meta', 'customer', 'cNew', 'label', 'key', 'custom', 'gerd', 'pct', 'ending', 'dags', 'madur']);
   const hefurEfni = v => (v && typeof v === 'object') ? Object.keys(v).some(k => !SJALFGEFID.has(k) && hefurEfni(v[k])) : !!v;
+  /* ÁRAMÓT (30.12.2026): skoðun sem byrjar í desember og klárast í janúar er EIN skoðun (sama regla og hökin í 593). Áður spurði blaðið
+   * aðeins um líðandi ár, svo drögin úr desember hurfu 1. janúar og autt blað kom í staðinn. Ólokin drög fyrra árs, hreyfð innan 90 daga,
+   * opnast áfram séu engin komin á nýja árið, og vistast á SÍNU ári. */
+  const UNGT = 90 * 864e5;
+  const ungDrog = (r) => !!r && r.status !== 'final' && Date.now() - (Date.parse(r.updated_at) || 0) < UNGT;
+  function fyrraTimabil(skodanir, ar) {
+    const L = Object.keys(skodanir || {}); if (L.some(k => k.startsWith(String(ar)))) return null;
+    return L.filter(k => { const s = skodanir[k]; return k.startsWith(String(ar - 1)) && s && !s.doc_id && !s.pdf && Date.now() - (Date.parse(s.vistad) || 0) < UNGT; })
+      .sort((a, b) => Date.parse(skodanir[b].vistad) - Date.parse(skodanir[a].vistad))[0] || null;
+  }
   function vinnuformPatch(st) {
     const p = adeinsBreytt(st.vf, st.fyrir), til = (st.fyrir && st.fyrir.skodanir) || {};
     // tímabil sem var aðeins flett í gegnum fer ekki upp sem skoðun
@@ -407,7 +417,7 @@
     const [fyrirtaeki, asRes, thjRes, slokkRes] = await Promise.all([
       DB.fetchAll((fra, til) => sb.from('fyrirtaeki').select('id,nafn,kennitala,heimilisfang,postnumer,simi,farsimi,netfang,tengilidur,er_i_thjonustu,customer_base_id').is('deleted_at', null).order('id').range(fra, til)),
       sb.from('app_settings').select('settings').eq('id', 1).maybeSingle(),
-      sb.from('v_thjonusta_stada').select('*').in('kerfi', ['vatnsudakerfi', 'stigleidsla']),
+      sb.from('v_thjonusta_stada').select('*').in('kerfi', ['vatnsudakerfi', 'stigleidsla', 'brunavidvorunarkerfi']),
       sb.from('v_slokkvikerfi_yfirlit').select('*')
     ]);
     if (asRes && asRes.data && asRes.data.settings && typeof asRes.data.settings === 'object') {
@@ -418,6 +428,8 @@
     const cy = arNu();
     const items = [];
 
+    // Lokin brunakerfisskýrsla sést í stöðusýninni; last_inspected á kortinu er oft eldra eða autt (30.12.2026: 4 af 4 merktum félögum)
+    const bkLokid = new Map((thjRes.data || []).filter(r => r.kerfi === 'brunavidvorunarkerfi').map(r => [Number(r.fyrirtaeki_id), Math.max(Number(r.skyrsla_ar) || 0, Number(String(r.sidasta_skodun || '').slice(0, 4)) || 0)]));
     Object.keys(bkMap || {}).forEach(fidStr => {
       const fid = Number(fidStr), v = bkMap[fidStr];
       if (!v) return;
@@ -427,7 +439,7 @@
       items.push({
         uid: 'bruna:' + fid, kerfi: 'bruna', fid, co,
         manudur: Number(obj.inspect_month) || null,
-        vinnsla: Number(obj.in_progress_year) === cy,
+        vinnsla: window.Ar && Ar.iVinnslu ? Ar.iVinnslu(obj.in_progress_year, Math.max(last, bkLokid.get(fid) || 0)) : Number(obj.in_progress_year) === cy,
         buid: last >= cy,
         sidast: obj.last_inspected || '',
         sub: (obj.unit_count ? obj.unit_count + ' skynj./einingar' : 'Brunaviðvörunarkerfi'),
@@ -436,7 +448,7 @@
     });
 
     (thjRes.data || []).forEach(r => {
-      if (!r.i_thjonustu) return;
+      if (!r.i_thjonustu || r.kerfi === 'brunavidvorunarkerfi') return;   // brunakerfin koma úr áskriftarkortinu hér að ofan
       const fid = Number(r.fyrirtaeki_id);
       const co = cos.get(fid) || { id: fid, nafn: r.nafn || '—', kennitala: r.kennitala || '' };
       const kid = r.kerfi === 'vatnsudakerfi' ? 'uda' : 'stigl';
@@ -449,7 +461,7 @@
         manudur: Number(r.manudur) || null,
         // 28.12.2026: skoðun sem er ekki fyrr en á næsta ári (naesta_skodun) er hvorki „þessi mánuður" né „á eftir"
         naestaAr: !r.sidasta_skodun && Number(String(r.naesta_skodun || '').slice(0, 4)) > cy ? Number(String(r.naesta_skodun).slice(0, 4)) : 0,
-        vinnsla: Number(vf.in_progress_year) === cy,
+        vinnsla: Number(vf.in_progress_year) === cy || (Number(vf.in_progress_year) === cy - 1 && !!fyrraTimabil(vf.skodanir, cy)),
         buid: lastYr >= cy || Number(r.skyrsla_ar) >= cy,
         sidast: r.sidasta_skodun || '',
         sub: r.athugasemd || (kid === 'uda' ? 'Vatnsúðakerfi' : 'Stigleiðsla'),
@@ -1275,7 +1287,12 @@
       if (it.kerfi === 'bruna') {
         const { data, error } = await sb.from('brunakerfi_skyrslur').select('*').eq('fyrirtaeki_id', it.fid).eq('year', cy).order('updated_at', { ascending: false }).limit(1);
         if (error) throw error;
-        const row = (data && data[0]) || null;
+        let row = (data && data[0]) || null;
+        if (!row) {
+          const f = await sb.from('brunakerfi_skyrslur').select('*').eq('fyrirtaeki_id', it.fid).eq('year', cy - 1).order('updated_at', { ascending: false }).limit(1);
+          if (f.error) throw f.error;
+          if (ungDrog(f.data && f.data[0])) row = f.data[0];
+        }
         const customRows = ((asPath('brunakerfi_verdlisti').custom_bunadur) || []).filter(c => c && c.dflt).map(c => ({ label: c.label, iLagi: 0, ekki: 0, vantar: 0, nytt: 0, custom: true, key: c.key }));
         const d = (row && row.data && typeof row.data === 'object') ? JSON.parse(JSON.stringify(row.data)) : {
           meta: { nr: '', dags: idag(), stadur: 'Hafnarfjörður', madur: madurBruna() },
@@ -1315,7 +1332,7 @@
         if (!vf.skodanir) vf.skodanir = {};
         const q = Math.floor(new Date().getMonth() / 3) + 1;
         const h = new Date().getMonth() < 6 ? 1 : 2;
-        const defK = vf.tidni === 1 ? String(cy) : vf.tidni === 2 ? (cy + '-H' + h) : vf.tidni === 12 ? (cy + '-M' + String(manNu()).padStart(2, '0')) : (cy + '-Q' + q);
+        const defK = fyrraTimabil(vf.skodanir, cy) || (vf.tidni === 1 ? String(cy) : vf.tidni === 2 ? (cy + '-H' + h) : vf.tidni === 12 ? (cy + '-M' + String(manNu()).padStart(2, '0')) : (cy + '-Q' + q));
         if (!vf.skodanir[defK]) vf.skodanir[defK] = { dags: idag(), madur: madur(), atridi: {}, nota: '' };
         else if (!vf.skodanir[defK].madur || vf.skodanir[defK].madur === 'Elías') vf.skodanir[defK].madur = madur();
         state = { collapsed, vf, fyrir: JSON.parse(JSON.stringify(("vatnsudakerfi_vinnuform|" + it.fid) in _grunnur ? _grunnur["vatnsudakerfi_vinnuform|" + it.fid] : fyrir)), k: defK, billEl, rawAth: (it.raw && it.raw.athugasemd) ? String(it.raw.athugasemd) : '' };
@@ -1326,13 +1343,14 @@
         const vf = JSON.parse(JSON.stringify(fyrir || { kerfi: { tegund: 'thurr', fjoldi: 1, inntak: '', tengi: '', thrystingur: '', uttok_stadir: [] }, skodanir: {} }));
         if (!vf.kerfi) vf.kerfi = { tegund: 'thurr', fjoldi: 1, inntak: '', tengi: '', thrystingur: '', uttok_stadir: [] };
         if (!vf.skodanir) vf.skodanir = {};
-        if (!vf.skodanir[String(cy)]) {
+        const arK = fyrraTimabil(vf.skodanir, cy) || String(cy);
+        if (!vf.skodanir[arK]) {
           const defUttok = Array.isArray(vf.kerfi.uttok_stadir) ? vf.kerfi.uttok_stadir.map(s => ({ st: s, v: '', nota: '' })) : [];
-          vf.skodanir[String(cy)] = { dags: idag(), madur: madur(), teg: 'arleg', atridi: {}, uttok: defUttok, prof: {}, nid: '', urbot: '', nota: '' };
-        } else if (!vf.skodanir[String(cy)].madur || vf.skodanir[String(cy)].madur === 'Elías') {
-          vf.skodanir[String(cy)].madur = madur();
+          vf.skodanir[arK] = { dags: idag(), madur: madur(), teg: 'arleg', atridi: {}, uttok: defUttok, prof: {}, nid: '', urbot: '', nota: '' };
+        } else if (!vf.skodanir[arK].madur || vf.skodanir[arK].madur === 'Elías') {
+          vf.skodanir[arK].madur = madur();
         }
-        state = { collapsed, vf, fyrir: JSON.parse(JSON.stringify(("stigleidsla_vinnuform|" + it.fid) in _grunnur ? _grunnur["stigleidsla_vinnuform|" + it.fid] : fyrir)), k: String(cy), onBillSync: () => renderBillingCard(billEl, it, km, state) };
+        state = { collapsed, vf, fyrir: JSON.parse(JSON.stringify(("stigleidsla_vinnuform|" + it.fid) in _grunnur ? _grunnur["stigleidsla_vinnuform|" + it.fid] : fyrir)), k: arK, onBillSync: () => renderBillingCard(billEl, it, km, state) };
         renderStigl(bodyEl, km, state);
         renderBillingCard(billEl, it, km, state);
       } else if (it.kerfi === 'slokk') {
@@ -1342,7 +1360,12 @@
           sb.from('slokkvikerfi').select('*').eq('id', it.kerfi_id).maybeSingle()
         ]);
         if (skRes.error || kerfiRes.error) throw (skRes.error || kerfiRes.error);
-        const row = (skRes.data && skRes.data[0]) || null;
+        let row = (skRes.data && skRes.data[0]) || null;
+        if (!row && umferd === 1) {
+          const f = await sb.from('slokkvikerfi_skodanir').select('*').eq('kerfi_id', it.kerfi_id).eq('ar', cy - 1).order('umferd', { ascending: false }).limit(1);
+          if (f.error) throw f.error;
+          if (ungDrog(f.data && f.data[0])) row = f.data[0];
+        }
         const kRow = (kerfiRes && kerfiRes.data) || {};
         const grunn = Array.isArray(kRow.bunadur) ? kRow.bunadur : [];
         const d = (row && row.data && typeof row.data === 'object') ? JSON.parse(JSON.stringify(row.data)) : {
@@ -1358,7 +1381,7 @@
         const kost = (row && row.kostnadur && typeof row.kostnadur === 'object') ? JSON.parse(JSON.stringify(row.kostnadur)) : {
           glosur: '', vegna: '', skodun: { magn: '1', verd: '', afsl: '' }, vinna: { magn: '', verd: '', afsl: '' }, annad: [], skyrsla: { verd: '' }, akstur: { magn: '1', verd: '' }, afslattur: ''
         };
-        state = { collapsed, row, d, kost, umferd };
+        state = { collapsed, row, d, kost, umferd: (row && Number(row.umferd)) || umferd };
         renderSlokk(bodyEl, km, state);
         renderBillingCard(billEl, it, km, state);
       }
@@ -1425,7 +1448,7 @@
           }
           if (markInProgress) {
             // AÐEINS reitirnir sem breytast hjá þessu félagi (24.12.2026): allt kortið úr flipanum skrifaði gamalt yfir hin félögin
-            if (!(await AppSettings.save({ brunakerfi_customers: { [String(it.fid)]: { co_id: it.fid, in_progress_year: cy } } }))) iBid = '✓ Drögin vistuð. Merkingin „í vinnslu" bíður sambands og fer sjálfkrafa';
+            if (!(await AppSettings.save({ brunakerfi_customers: { [String(it.fid)]: { co_id: it.fid, in_progress_year: (state.row && Number(state.row.year)) || cy } } }))) iBid = '✓ Drögin vistuð. Merkingin „í vinnslu" bíður sambands og fer sjálfkrafa';
             it.vinnsla = true;
           }
         } else if (it.kerfi === 'uda') {
@@ -1434,7 +1457,7 @@
           sk.madur = (bodyEl.querySelector('#_ks-madur') || {}).value || madur();
           sk.nota = (bodyEl.querySelector('#_ks-nota') || {}).value || '';
           sk.vistad = new Date().toISOString(); sk.af = madur() || 'sími';
-          if (markInProgress) { state.vf.in_progress_year = cy; it.vinnsla = true; }
+          if (markInProgress) { state.vf.in_progress_year = parseInt(state.k, 10) || cy; it.vinnsla = true; }
           if (await AppSettings.save({ vatnsudakerfi_vinnuform: { [String(it.fid)]: vinnuformPatch(state) } })) { state.fyrir = JSON.parse(JSON.stringify(state.vf)); delete _grunnur["vatnsudakerfi_vinnuform|" + it.fid]; }
           else { iBid = I_BID; _grunnur["vatnsudakerfi_vinnuform|" + it.fid] = state.fyrir; }
           _asCache.vatnsudakerfi_vinnuform = Object.assign({}, _asCache.vatnsudakerfi_vinnuform, { [String(it.fid)]: state.vf });
@@ -1447,7 +1470,7 @@
           if (Array.isArray(sk.uttok) && sk.uttok.length) {
             state.vf.kerfi.uttok_stadir = sk.uttok.map(u => String(u.st || '').trim()).filter(Boolean);
           }
-          if (markInProgress) { state.vf.in_progress_year = cy; it.vinnsla = true; }
+          if (markInProgress) { state.vf.in_progress_year = parseInt(state.k, 10) || cy; it.vinnsla = true; }
           if (await AppSettings.save({ stigleidsla_vinnuform: { [String(it.fid)]: vinnuformPatch(state) } })) { state.fyrir = JSON.parse(JSON.stringify(state.vf)); delete _grunnur["stigleidsla_vinnuform|" + it.fid]; }
           else { iBid = I_BID; _grunnur["stigleidsla_vinnuform|" + it.fid] = state.fyrir; }
           _asCache.stigleidsla_vinnuform = Object.assign({}, _asCache.stigleidsla_vinnuform, { [String(it.fid)]: state.vf });
@@ -1483,7 +1506,7 @@
           if (markInProgress) it.vinnsla = true;
         }
         const vb = sheet.querySelector('#_ks-vinn');
-        if (vb && it.vinnsla) { vb.classList.add('is-on'); vb.textContent = '✓ Í vinnslu ' + cy; }
+        if (vb && it.vinnsla) { vb.classList.add('is-on'); vb.textContent = '✓ Í vinnslu ' + ((state.row && Number(state.row.year || state.row.ar)) || parseInt(state.k, 10) || cy); }
         toast(iBid ? iBid : markInProgress ? '✓ Drög, vörur & tími vistuð — merkt í vinnslu' : '✓ Drög, vörur & tími vistuð');
         const root = document.getElementById('_ks-root'); if (root) renderList(root);
       } catch (err) {
@@ -1696,6 +1719,7 @@
       : t === 12 ? Array.from({ length: 12 }, (_, i) => cy + '-M' + String(i + 1).padStart(2, '0'))
       : [cy + '-Q1', cy + '-Q2', cy + '-Q3', cy + '-Q4'];
     const periods = periodsFor(tidni);
+    if (!periods.includes(st.k)) periods.unshift(st.k);   // ólokið tímabil fyrra árs (fyrraTimabil)
     const doneCnt = UDA_ATRIDI.filter(a => sk.atridi[a[0]] === 'ok' || sk.atridi[a[0]] === 'ath').length;
 
     bodyEl.innerHTML = metaCardHtml(st, sk.dags, sk.madur) +

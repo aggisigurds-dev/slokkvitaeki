@@ -1185,8 +1185,9 @@ input,textarea{font-family:inherit}
         // Ónýtt sem ótilbúið og spurði „1/2 tilbúin. Senda samt?" — óþörf spurning hér, svo staðan er sett beint.
         const verk = verkin(job).filter(j => j.status !== 'collected' && j.status !== 'ready');
         el.disabled = true;
-        for (const j of verk) { try { await DB.updateJobStatus(j.id, 'ready'); } catch (e) { console.warn('[430 senda]', e); } }
-        toast('Sent í afgreiðslu');
+        let fellu = 0;
+        for (const j of verk) { try { if (await DB.updateJobStatus(j.id, 'ready') === false) fellu++; } catch (e) { fellu++; console.warn('[430 senda]', e); } }
+        toast(fellu ? '⚠ Fór EKKI í afgreiðslu — reyndu aftur' : 'Sent í afgreiðslu');
         try { if (window.Workshop && Workshop.render) Workshop.render(); } catch (_) {}
         teikna(); return;
       }

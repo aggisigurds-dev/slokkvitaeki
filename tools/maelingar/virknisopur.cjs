@@ -4,11 +4,11 @@
 // Mest TVO strauma í einu: fjórir sprengdu vafrana og fengu 504 frá lifandi föllum (30.12.2026).
 // KALT=1: hver síða er opnuð af slóð eins og við endurhleðslu (listinn er þá #-heiti). Þannig fundust 30.12.2026 síður sem
 // virkuðu af smelli en hengu á „Sæki…" eða „engin tenging" eftir endurhleðslu.
-// HUB=1: Brunahólfs-vefurinn (flipar af #-slóð, stakar síður sem 'nafn.html'). Alltaf opnað kalt.
+// HUB=1: Brunahólfs-vefurinn (flipar af #-slóð, stakar síður sem 'nafn.html') og Kjarni (slóðir sem byrja á '/'). Alltaf opnað kalt.
 // BREMSA: 30.12.2026 kl. 01:08 fraus gagnagrunnurinn meðan sópurinn keyrði ofan á næturafritið. Fyrir hverja síðu er svartími
 // grunnsins mældur; svari hann ekki innan 2,5 s er beðið, og hætt eftir fjórar tilraunir. Ekki keyra kl. 23:05, 01:05 né 05:05 UTC.
 const { chromium } = require(process.env.PW);
-const GRUNNUR = 'https://osfdzskyvisifcwyjkuk.supabase.co/rest/v1/kerfi?select=kerfi&limit=1';
+const GRUNNUR = 'https://osfdzskyvisifcwyjkuk.supabase.co/rest/v1/kerfi?select=*&limit=1';
 async function bremsa() {
   for (let i = 0; i < 4; i++) {
     const t = Date.now();
@@ -32,10 +32,10 @@ const B = /^\d+$/.test(B0) ? 'http://127.0.0.1:' + B0 : B0;
   const p = await c.newPage();
   let sida = 'ræsing', villur = {}, fl = 0, sid = Date.now();
   const skra = (t, m) => { const k = t + ' · ' + String(m).replace(/\s+/g, ' ').slice(0, 260); ((villur[sida] = villur[sida] || {})[k] = (villur[sida][k] || 0) + 1); };
-  await p.route(u => /supabase\.co\/|\/api\/|\/\.netlify\/functions\//.test(u.href), async r => {
+  await p.route(u => /supabase\.co\/|\/api\/|\/\.netlify\/functions\/|vercel\.app\//.test(u.href), async r => {
     const q = r.request();
     if (process.env.TEF && /\/api\/hub-adgangar$/.test(q.url())) await new Promise(x => setTimeout(x, +process.env.TEF));   // TEF=ms: hægt innskráningarsvar
-    if (['GET', 'HEAD', 'OPTIONS'].includes(q.method()) || /\/auth\/v1\/|\/rpc\/(tv_|charlize_yfirlit|leita|v_)/.test(q.url())) return r.continue();
+    if (['GET', 'HEAD', 'OPTIONS'].includes(q.method()) || /\/auth\/v1\/|\/rpc\/(tv_|charlize_yfirlit|leita|v_|skr_stadreyndir|skr_maelabord)/.test(q.url())) return r.continue();
     return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '[]' });
   });
   p.on('pageerror', e => skra('JS-VILLA', (e.stack || e.message || e).slice(0, 260)));
@@ -51,7 +51,7 @@ const B = /^\d+$/.test(B0) ? 'http://127.0.0.1:' + B0 : B0;
     sida = s;
     await bremsa();
     try {
-      if (HUB) { await p.goto('about:blank'); fl = 0; await p.goto(B + '/' + (/\.html/.test(s) ? s : '#' + s), { waitUntil: 'commit' }); await kyrrt(12000); }
+      if (HUB) { await p.goto('about:blank'); fl = 0; await p.goto(B + '/' + (/\.html|\//.test(s) ? s.replace(/^\//, '') : '#' + s), { waitUntil: 'commit' }); await kyrrt(12000); }
       else if (process.env.KALT) { await p.goto('about:blank'); fl = 0; await p.goto(B + '/#' + s, { waitUntil: 'commit' }); await kyrrt(15000); }
       else if (/^company\/\d+$/.test(s)) await p.evaluate(id => { _openCompanySafe(id); }, +s.split('/')[1]);
       else await p.evaluate(v => { App.switchView(v); }, s);

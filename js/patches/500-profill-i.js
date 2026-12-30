@@ -1043,7 +1043,7 @@
     if (st === 'r' || st === 'y') naestAr = Y;
     var skAr = (!last && sk && sk.ar && sk.status === 'final') ? String(sk.ar) : '';
     return { kerfi: kerfi, ein: ein, M: M, last: last ? dmy(last) : '', lastS: last ? tv(last.getDate()) + '/' + tv(last.getMonth() + 1) + '/' + String(last.getFullYear()).slice(2) : skAr, buid: buid, st: st, dagar: dagar,
-      naest: M ? MAN_STUTT[M - 1] + ' ' + naestAr : '', ivinnslu: !buid && !!(c && +c.in_progress_year === Y),
+      naest: M ? MAN_STUTT[M - 1] + ' ' + naestAr : '', ivinnslu: !buid && !!(c && (window.Ar && Ar.iVinnslu ? Ar.iVinnslu(c.in_progress_year, Math.max(last ? last.getFullYear() : 0, sk && sk.status === 'final' ? +sk.ar || 0 : 0, d.bkEldra && d.bkEldra.skyrsla ? +d.bkEldra.ar || 0 : 0)) : +c.in_progress_year === Y)),
       notes: (c && c.notes) || '', velta: (c ? +c['revenue_' + Y] || 0 : 0) || (el ? el.velta : 0), veltaF: c ? +c['revenue_' + (Y - 1)] || 0 : 0, sk: sk, Y: Y,
       eldraSk: eldraSk, eldraReikn: el ? el.reikn : '' };
   }

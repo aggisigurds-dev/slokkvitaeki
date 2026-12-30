@@ -23,6 +23,8 @@
   }
   function kassaLok() { var d = new Date(); return d.getUTCFullYear() + (d.getUTCMonth() === 11 ? 1 : 0); }
   function kassar() { var a = kassaLok(); return [a - 3, a - 2, a - 1, a]; }
+  // „Í vinnslu"-merking ber árið sem verkið hófst á. Verk sem hófst í desember er enn í vinnslu í janúar til mars, þar til því ári er lokið (30.12.2026).
+  function iVinnslu(merkt, sidastLokid) { var a = nu(), m = +merkt || 0; return m === a || (m === a - 1 && new Date().getUTCMonth() < 3 && (+sidastLokid || 0) < m); }
   function isTala(n) {
     var v = Number(n);
     if (!isFinite(v)) return '';
@@ -30,6 +32,6 @@
     var h = String(Math.abs(v)).split('.');
     return (v < 0 ? '-' : '') + h[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (h[1] ? ',' + h[1] : '');
   }
-  w.Ar = { nu: nu, sidustu: sidustu, kassar: kassar, kassaLok: kassaLok };
+  w.Ar = { iVinnslu: iVinnslu, nu: nu, sidustu: sidustu, kassar: kassar, kassaLok: kassaLok };
   w.isTala = isTala;
 })(window);

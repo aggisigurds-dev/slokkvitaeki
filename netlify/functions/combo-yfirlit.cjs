@@ -216,7 +216,7 @@ const FLOKKAR = [
    */
   { f: 'tengingar', k: 'taeki-an-vidskiptamanns', h: 'Lifandi tæki án viðskiptamanns',
     leid: 'uttaeki?customer_base_id=is.null&status=neq.urelt', thak: 0,
-    select: 'id,nafn,fyrirtaeki_id',
+    select: 'id,serial,client,fyrirtaeki_id',
     heimild: 'tafla uttaeki (customer_base_id tómt)',
     adgerd: 'Tengja við customer_base_id fyrirtækisins sem tækið stendur á.' },
 

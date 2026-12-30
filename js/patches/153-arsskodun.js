@@ -4106,7 +4106,7 @@
     const yrs = (c._ars && c._ars._docYears) || [];
     const maxYr = yrs.length ? Math.max(...yrs) : 0;
     const units = ((c._ars && c._ars._units) || []).length || +((c._ars && c._ars._unit_count) || 0);
-    const isNew = c.created_at && String(c.created_at) >= '2026-01-01';
+    const isNew = c.created_at && String(c.created_at) >= Ar.nu() + '-01-01';
     // 10.09.2026 (Agnar: „dettur alltaf aftur í rugl") — SYSTURSTAÐUR FYRST.
     // Félag án tækja er ekki sjálfkrafa gat. Beri systurstaður (sama rekstrarfélag
     // eða sama kennitala) tækin er talan 0 RÉTT og skýrð. Þetta merki er það sem
@@ -4131,7 +4131,7 @@
           ? 'Í brunakerfisþjónustu (skýrslur ' + bYrs.join(', ') + ') en ENGIN úttektarskýrsla fyrir slökkvitæki. Önnur þjónusta — ekki sönnun um slökkvitækjaskoðun.'
           : 'Skráður í brunakerfisþjónustu (brunakerfi_customers) en á engin slökkvitæki. Önnur þjónusta — ekki sönnun um slökkvitækjaskoðun.' };
     }
-    if (maxYr >= 2025) return { key: 'skyrsla', glabel: '📄 Skýrsla til — vantar bara tækjaskrá/merkingu', badge: `📄 Skýrsla ${maxYr} til`, color: '#166534', bg: '#dcfce7', hint: 'Alvöru þjónustukúnni — skýrsla ' + yrs.join(', ') + ' í skjalakerfinu. Vantar bara mánuð/merkingu.' };
+    if (maxYr >= Ar.nu() - 1) return { key: 'skyrsla', glabel: '📄 Skýrsla til — vantar bara tækjaskrá/merkingu', badge: `📄 Skýrsla ${maxYr} til`, color: '#166534', bg: '#dcfce7', hint: 'Alvöru þjónustukúnni — skýrsla ' + yrs.join(', ') + ' í skjalakerfinu. Vantar bara mánuð/merkingu.' };
     if (maxYr > 0) return { key: 'gomul', glabel: '📁 Gömul saga — ekkert nýlegt', badge: `📁 Gömul saga (síðast ${maxYr})`, color: '#92400e', bg: '#fef3c7', hint: 'Skýrslur ' + yrs.join(', ') + ' — ekkert síðan. Dottinn úr þjónustu eða gleymdur?' };
     if (units > 0) return { key: 'taeki', glabel: '🧯 Bara tæki — engin skýrsla', badge: `🧯 Bara tæki (${units})`, color: '#7c3aed', bg: '#ede9fe', hint: 'Engin skýrsla nokkru sinni — bara sjálfvirk tæki á nafninu. Óvíst hvort þau eru raunveruleg.' };
     // 10.09.2026 — ÞETTA ER GATIÐ. Engin tæki, engin skýrsla, enginn systurstaður,

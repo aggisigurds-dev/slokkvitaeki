@@ -17,9 +17,9 @@
  */
 (() => {
   const KEY = 'arsskodun_customers';
-  const curYear = new Date().getFullYear();
+  const nuAr = () => new Date().getFullYear();   // fall, ekki fasti: flipi sem stendur opinn yfir áramót skrifaði annars áfram gamla árið (30.12.2026)
   // Árið sem verkið tilheyrir (24.12.2026): opin úttekt frá fyrra ári heldur sínu ári þótt skýrsla eða reikningur komi í janúar (476 verkAr).
-  const verkAr = (coId) => { try { return (window.IVinnslu && IVinnslu.verkAr && IVinnslu.verkAr(coId)) || curYear; } catch (_) { return curYear; } };
+  const verkAr = (coId) => { try { return (window.IVinnslu && IVinnslu.verkAr && IVinnslu.verkAr(coId)) || nuAr(); } catch (_) { return nuAr(); } };
   // NB: borðið (190) sýnir FIMM skref síðan 2026-07-22 — „farid" (Farið á
   // verkstað) er fremst. Það er viljandi EKKI hér: það er undanfari úttektar
   // sem 190 leiðir sjálft af `uttekt`, og má ekki blokka árs-lokun héðan.
@@ -80,7 +80,7 @@
     // endur-stimplaði markReport `field_inspected_year` í sífellu og fyrirtækið
     // sat fast í bláu „Í vinnslu / Tekið út — skjöl eftir" þótt skýrslan væri
     // komin og græn alls staðar annars staðar.
-    const extra = +cur.last_year_inspected === curYear ? {} : { field_inspected_year: verkAr(coId) };
+    const extra = +cur.last_year_inspected === nuAr() ? {} : { field_inspected_year: verkAr(coId) };
     return write(coId, { skyrsla: true, send: true }, extra);
   }
 
@@ -94,11 +94,11 @@
     // „Lokið" á árinu (t.d. lokað handvirkt) gerði það aftur blátt. Sama vörn og markReport.
     if (!ready() || coId == null) return Promise.resolve(false);
     const cur = (AppSettings.path(KEY) || {})[String(coId)] || {};
-    const extra = +cur.last_year_inspected === curYear ? {} : { field_inspected_year: verkAr(coId) };
+    const extra = +cur.last_year_inspected === nuAr() ? {} : { field_inspected_year: verkAr(coId) };
     return write(coId, { uttekt: true, reikningur: true }, extra);
   }
 
-  window.ArsWorkflow = { markInVinnsla, markReport, markInvoice, curYear, verkAr, _write: write };
+  window.ArsWorkflow = { markInVinnsla, markReport, markInvoice, get curYear() { return nuAr(); }, verkAr, _write: write };
   console.log('[ars-workflow] installed');
 })();
 /* === END ÁRSSKOÐUN WORKFLOW SYNC === */

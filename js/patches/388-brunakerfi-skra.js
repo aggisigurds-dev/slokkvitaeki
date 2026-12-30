@@ -196,7 +196,7 @@
         ar_med_skyrslu: Object.keys(arSlod).map(Number).sort(), ar_slod: arSlod,
         skodun_id: dr ? dr.id : null, skodun_status: dr ? dr.status : (iAr ? 'final' : null),
         // „Í vinnslu"-hakið (385): in_progress_year = árið sem merkt var, -1 = handvirkt slökkt (sama regla og 153)
-        merkt_vinnsla: !!(a && +a.in_progress_year === arNu),
+        merkt_vinnsla: !!(a && (window.Ar && Ar.iVinnslu ? Ar.iVinnslu(a.in_progress_year, Math.max(0, +String(a.last_inspected || '').slice(0, 4) || 0, ...Object.keys(arSlod).map(Number))) : +a.in_progress_year === arNu)),
         skodad_at: iAr || (dr && dr.status === 'final' ? dr.updated_at : null), skyrsla_at: iAr, send_at: null,
         reikningur_at: rk ? (rk.doc_date || arNu + '-01-01') : sl ? sl.created_at : null,
         // 11.12.2026: ALLIR reikningar ársins (sama tala og virðið), ekki aðeins sá fyrsti — samtalan neðst stemmir þá við Virði-spjaldið
