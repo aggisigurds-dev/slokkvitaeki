@@ -12,6 +12,10 @@ Full rannsóknarskýrsla (40 KB, með öllum reikningsnúmerum 2023–2026 og p�
 
 SQL-lestur: Supabase MCP execute_sql (lesaðeins). Kúnnaminnið: `select charlize_yfirlit('450905-1430');`
 
+> **30.12.2026:** hótelataflan og kaflinn um stöðuna 24.12 eru eldri en raunstaðan. Lestu kúnnaminnið FYRST
+> (`charlize_yfirlit`, efni `stada` og `brunakerfi`); það ræður þar sem þeim ber ekki saman. Staða einstakra
+> reikninga og úttekta fer þangað en ekki í þessa skrá, því repóið er opinbert.
+
 ## Félagið og hótelin (customers_base #146 · eitt kt · 11 staðir · afsláttarhópur „Center Hotels“ tier 2)
 
 | Staður (fid · stadur_nr) | Heimilisfang | Tæki 2026 | Slökkvitæki skoðuð | Brunakerfi (Georg; netfang í #2674) |
@@ -104,7 +108,7 @@ Einn opinn aðgangur, slug `center-hotel` (https://slokkvitaeki.netlify.app/g/ce
 síðast inn 09.10.2026; kynning + undirbúningsblað send 27.10. Kúnninn hefur aldrei sent erindi um gáttina. Mál #1247: setja lykilorð áður en
 slóðin er afhent; 1bls: fjarlægja Þverholts-línuna. Saga 2023–2026 skráð eftir á í Þjónustuborði (#1273–#1286, tag gatt + saga-eftir-a).
 
-## Opið núna (mælt 24.12.2026)
+## Staðan 24.12.2026 (SAGA; núverandi staða er í kúnnaminninu)
 
 - **Undirskrift samninganna níu** — bíður svars Center. Gáttarmálin #1802–#1812 standa opin um sama efni.
 - **R-001636 (Miðgarður) og R-001637 (Klöpp)** sendir 18.12.2026, ógreiddir, eindagi 09.01.2027.

@@ -78,6 +78,9 @@ Skráð 11.11.2026 að ósk Agnars („Sessions úttekt í þekkingargrunn"). By
   79 færslur kt án bandstriks og 14 félög áttu minni í báðum sniðum (176 „félög" eftir streng, 162 í raun); þær voru
   samræmdar. Skrifirðu með SQL: bandstrik.
 
+- **Lota sem spannar vikur (30.12.2026):** „eftir“-atriði úr eldri samantektum eru oftast leyst í millitíðinni. Mældu hvert
+  þeirra áður en það fer á Verkefnalistann eða í minnið; annars fer úrelt verk á listann.
+
 ## Skil til Agnars
 Ein tafla: `lota (dags · heiti) · hvað var gert · staðfest já/nei · nýtt í Charlize · eftir`. Fyrir ofan hana mest
 þrjár línur: hvað bíður hans, hvað féll við endurmælingu, hvað er óbirt.
