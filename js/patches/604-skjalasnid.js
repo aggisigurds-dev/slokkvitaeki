@@ -27,7 +27,9 @@
 
   // Viðbót við stíla 602: töflur, reitir, samtölur, lestexti. Sömu litir og mál.
   const VID = [
-    '@media screen{body[data-zoom] .sida{height:auto;min-height:296.8mm;overflow:visible}}',
+    '@media screen{body[data-zoom] .sida{height:auto;min-height:296.8mm;overflow:visible}body[data-zoom] .sida.ls{min-height:209.8mm}}',
+    // Langsnið (sida({ ls: true })): A4 á hlið, fyrir breiðar töflur og teikningar. Nefnd prentsíða, svo upprétt og langsnið geta staðið í sama skjali.
+    '@page ls{size:A4 landscape;margin:0}.sida.ls{page:ls;width:297mm;height:209.8mm}',
     '.th{font-size:11.5px;color:#4a5b7a;text-align:right;line-height:1.4;max-width:48%}.th b{display:block;color:#0b1c3d;font-weight:600;font-size:13.5px}',
     '.kx{margin-left:auto;color:#4a5b7a;font-size:11.5px;white-space:nowrap}',
     '.inn{padding:calc(7px + 3px*var(--k)) 16px calc(7px + 3px*var(--k));color:#26385b}',
@@ -101,10 +103,10 @@
   const ilagi = () => ({ h: hakSvg() + 'Já' }), hak = () => ({ h: hakSvg().replace('class="hak"', 'class="hak" style="margin:0"') }), strik = { h: '–' };
 
   // Ein síða. { heiti, felag: 'sl'|'bh', pilla, eb, titill, haegri (HTML), efni (HTML), k (0–1, loft milli hluta), buid (false = undirskrift ekki
-  // ýtt neðst), lesTexti (true = aðeins lestextinn fer í textalag PDF-skjalsins) }
+  // ýtt neðst), lesTexti (true = aðeins lestextinn fer í textalag PDF-skjalsins), ls (true = A4 á hlið) }
   function sida(o) {
     const u = U(), k = o.k == null ? 1 : o.k;
-    return '<div class="sida" data-k="' + k + '" data-buid="' + (o.buid === false ? 0 : 1) + '"' + (o.lesTexti ? ' data-pdf-texti="les"' : '') + ' data-heiti="' + esc(o.heiti || o.titill) + '" style="--k:' + k + '">' +
+    return '<div class="sida' + (o.ls ? ' ls' : '') + '" data-k="' + k + '" data-buid="' + (o.buid === false ? 0 : 1) + '"' + (o.lesTexti ? ' data-pdf-texti="les"' : '') + ' data-heiti="' + esc(o.heiti || o.titill) + '" style="--k:' + k + '">' +
       '<header><div class="m"><img src="' + (u ? u.LOGO : '') + '" alt="Brunahólf">' + (o.felag === 'bh' ? '' : '<span>Slökkvitæki ehf.</span>') + '</div><div class="pi" data-d="' + esc(o.pilla || '') + '">' + esc(o.pilla || '') + '</div></header>' +
       '<div class="ti"><div><div class="eb">' + esc(o.eb) + '</div><h1>' + esc(o.titill) + '</h1></div>' + (o.haegri ? '<div class="th">' + o.haegri + '</div>' : '') + '</div><main>' + (o.efni || '') + '</main><footer></footer></div>';
   }
@@ -193,7 +195,8 @@
     });
     // Mjór skjár: skjalið smækkar að skjánum. Smækkað letur brotnar ekki alltaf eins, svo neðsta lína þéttrar síðu gat lent undir fætinum:
     // merkið lætur síðuna vaxa á skjánum í stað þess að klippa (stílreglan body[data-zoom]). Prentun og PDF bera fasta síðuhæð.
-    if (w.innerWidth && w.innerWidth < 780 && w.matchMedia && w.matchMedia('screen').matches) { d.body.style.zoom = String(w.innerWidth / 794); d.body.setAttribute('data-zoom', '1'); }
+    var bm = d.querySelector('.sida.ls') ? 1123 : 794;   // breidd blaðsins í px: langsnið er 297 mm
+    if (w.innerWidth && w.innerWidth < bm - 14 && w.matchMedia && w.matchMedia('screen').matches) { d.body.style.zoom = String(w.innerWidth / bm); d.body.setAttribute('data-zoom', '1'); }
     return allar.length;
   }
 
@@ -219,8 +222,9 @@
   const anSkrifta = t => String(t).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '').replace(/<noscript>[\s\S]*?<\/noscript>/gi, '');
   async function iRamma(txt, fn) {
     const b = B(), letur = await b.leturInnfellt();
+    const ls = /class="sida[^"]*\bls\b/.test(txt);   // langsnið: ramminn er jafnbreiður blaðinu, annars raðast efnið á upprétta breidd
     const fr = document.createElement('iframe');
-    fr.setAttribute('aria-hidden', 'true'); fr.tabIndex = -1; fr.style.cssText = 'position:fixed;left:-9000px;top:0;width:794px;height:1123px;border:0';
+    fr.setAttribute('aria-hidden', 'true'); fr.tabIndex = -1; fr.style.cssText = 'position:fixed;left:-9000px;top:0;width:' + (ls ? 1123 : 794) + 'px;height:' + (ls ? 794 : 1123) + 'px;border:0';
     try {
       await new Promise((ok, nei) => { fr.onload = ok; setTimeout(() => nei(new Error('Skjalið hlóðst ekki.')), 15000); fr.srcdoc = anSkrifta(txt).replace(/<link [^>]*>/, () => '<style>' + letur + '</style>'); document.body.appendChild(fr); });
       const d = fr.contentDocument;

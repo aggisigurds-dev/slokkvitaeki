@@ -223,12 +223,13 @@ test('efni sem kemst ekki á blaðið klippist aldrei þegjandi: síðan er merk
 
 // Gerviskjal fyrir snida: síður sem rúmast (tómt meginmál), haus með dagsetningarpillu, og gluggi með breidd. Nóg til að prófa það sem
 // snida gerir EFTIR röðun: pilluna og smækkun á mjóum skjá. Röðunin sjálf (mælingar í vafra) er prófuð í vafraprófunum.
-function gerviskjal(pillur, breidd) {
+function gerviskjal(pillur, breidd, o) {
   const eig = o => { const a = Object.assign({}, o); return { a, getAttribute: k => (k in a ? a[k] : null), setAttribute: (k, v) => { a[k] = String(v); }, removeAttribute: k => { delete a[k]; } }; };
   const sidur = pillur.map(d0 => { const pi = Object.assign(eig({ 'data-d': d0 }), { textContent: d0 }), main = { children: [] };
     return Object.assign(eig({ 'data-k': '1', 'data-buid': '1' }), { pi, classList: { add() {}, remove() {} }, style: { setProperty() {} }, querySelector: q => (q === 'main' ? main : q === 'header .pi' ? pi : null) }); });
   const body = Object.assign(eig({}), { style: { zoom: '' } });
-  return { body, sidur, defaultView: { innerWidth: breidd, matchMedia: () => ({ matches: true }), getComputedStyle: () => ({ paddingBottom: '0' }) }, querySelectorAll: q => (q === '.sida' ? sidur : []), createElement: () => ({}) };
+  const ls = !!(o && o.ls);
+  return { body, sidur, defaultView: { innerWidth: breidd, matchMedia: () => ({ matches: true }), getComputedStyle: () => ({ paddingBottom: '0' }) }, querySelectorAll: q => (q === '.sida' ? sidur : []), querySelector: q => (q === '.sida.ls' && ls ? sidur[0] : null), createElement: () => ({}) };
 }
 
 test('dagsetning í haus er eins á öllum skjölum: dd.mm.áááá, hvort sem smiðurinn skrifar skástrik eða punkta', () => {
@@ -252,10 +253,27 @@ test('símaforskoðun: skjalið smækkar að skjánum og síðan vex frekar en a
   assert.strictEqual(tolva.body.style.zoom, ''); assert.strictEqual(tolva.body.getAttribute('data-zoom'), null, 'merkið fer af þegar skjalið er sniðið aftur á breiðum skjá');
   // Reglan gildir aðeins á skjá og aðeins á smækkuðu skjali: röðunin er mæld með fastri síðuhæð (merkið er tekið af á undan) og prentun ber fasta hæð.
   const c = S.css();
-  assert.ok(c.includes('@media screen{body[data-zoom] .sida{height:auto;min-height:296.8mm;overflow:visible}}'), 'regluna vantar');
+  assert.ok(c.includes('@media screen{body[data-zoom] .sida{height:auto;min-height:296.8mm;overflow:visible}'), 'regluna vantar');
   assert.ok(/\.sida\{[^}]*height:296\.8mm;[^}]*overflow:hidden/.test(c), 'föst síðuhæð er áfram grunnreglan');
   const sn = String(S.snida);
   assert.ok(sn.indexOf("removeAttribute('data-zoom')") > 0 && sn.indexOf("removeAttribute('data-zoom')") < sn.indexOf('function laust'), 'merkið verður að fara af ÁÐUR en mælt er');
+});
+
+test('langsnið: síða á hlið (A4 297 × 210 mm) prentast á hlið, smækkar rétt á skjá og fer á hlið í PDF', () => {
+  const l = S.sida({ titill: 'T', eb: 'E', efni: '', ls: true }), v = S.sida({ titill: 'T', eb: 'E', efni: '' });
+  assert.match(l, /^<div class="sida ls" /); assert.match(v, /^<div class="sida" /, 'upprétt síða er óbreytt');
+  const c = S.css();
+  assert.ok(c.includes('@page ls{size:A4 landscape;margin:0}.sida.ls{page:ls;width:297mm;height:209.8mm}'), 'prentreglu langsniðs vantar');
+  assert.ok(c.includes('body[data-zoom] .sida.ls{min-height:209.8mm}'), 'smækkuð langsniðssíða heldur sinni hæð');
+  // skjár: langsniðsskjal er 1123 px breitt og smækkar þegar glugginn er mjórri; upprétt skjal smækkar undir 780 px eins og áður
+  const zoom = (breidd, ls) => { const d = gerviskjal(['30.12.2026'], breidd, { ls }); S.snida(d); return d.body.style.zoom; };
+  assert.strictEqual(zoom(1000, true), String(1000 / 1123)); assert.strictEqual(zoom(390, true), String(390 / 1123)); assert.strictEqual(zoom(1200, true), '');
+  assert.strictEqual(zoom(1000, false), ''); assert.strictEqual(zoom(390, false), String(390 / 794)); assert.strictEqual(zoom(779, false), String(779 / 794)); assert.strictEqual(zoom(780, false), '');
+  // PDF: ramminn sem skjalið er sniðið í er jafnbreiður blaðinu, og teiknarinn (602) setur hverja síðu í sinni stefnu
+  assert.match(s604, /const ls = \/class="sida\[\^"\]\*\\bls\\b\/\.test\(txt\);/, 'iRamma les stefnu skjalsins');
+  assert.match(s604, /width:' \+ \(ls \? 1123 : 794\) \+ 'px;height:' \+ \(ls \? 794 : 1123\) \+ 'px/);
+  assert.match(s602, /const ls = \/\(\^\|\\s\)ls\(\\s\|\$\)\/\.test\(sidur\[i\]\.className\), B = ls \? 1123 : 794, H = ls \? 794 : 1123;/, 'síðustærð ræðst af hverri síðu');
+  assert.match(s602, /doc\.addPage\('a4', ls \? 'landscape' : 'portrait'\)/); assert.match(s602, /0, 0, ls \? 297 : 210, ls \? 210 : 297, undefined, 'FAST'\)/);
 });
 
 test('skriftan er hlaðin á eftir samningsforminu og útgáfumerkið fylgir', () => {

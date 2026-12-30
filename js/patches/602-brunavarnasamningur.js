@@ -378,11 +378,13 @@
   async function pdfAfSkjali(d, o) {
     o = o || {};
     const stilar = [].map.call(d.querySelectorAll('style'), s => s.textContent).join('\n').replace(/&/g, '&amp;').replace(/</g, '&lt;');
-    const doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
+    // Hver síða fer í sinni stefnu: upprétt (794 × 1123 px) eða langsnið (klasinn ls á síðunni, 1123 × 794 px; Skjalasnid.sida({ ls: true })).
+    const sidur = [].slice.call(d.querySelectorAll('.sida')), S = o.skali || 3, mm = 210 / 793.7, erLs = x => /(^|\s)ls(\s|$)/.test(x.className);
+    const doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: sidur.length && erLs(sidur[0]) ? 'landscape' : 'portrait', compress: true });
     doc.setProperties({ title: d.title, author: 'Brunahólf Slökkvitæki ehf.' });
-    const sidur = [].slice.call(d.querySelectorAll('.sida')), B = 794, H = 1123, S = o.skali || 3, mm = 210 / 793.7;
     if (!sidur.length || sidur.some(x => !x.querySelector('main').children.length)) throw new Error(o.tom || 'Síða í samningnum er tóm. Endurhladdu síðuna og reyndu aftur.');
     for (let i = 0; i < sidur.length; i++) {
+      const ls = /(^|\s)ls(\s|$)/.test(sidur[i].className), B = ls ? 1123 : 794, H = ls ? 794 : 1123;
       const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + B * S + '" height="' + H * S + '" viewBox="0 0 ' + B + ' ' + H + '"><foreignObject x="0" y="0" width="' + B + '" height="' + H + '"><body xmlns="http://www.w3.org/1999/xhtml"><style>' + stilar + '</style>' + new XMLSerializer().serializeToString(sidur[i]) + '</body></foreignObject></svg>';
       const mynd = new Image(); mynd.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); await mynd.decode();
       await new Promise(ok => setTimeout(ok, 120));   // innfellt letur í SVG-mynd er tilbúið rétt á eftir decode()
@@ -390,8 +392,8 @@
       cx.fillStyle = '#e9f0fa'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(mynd, 0, 0, cv.width, cv.height);
       const px = cx.getImageData(400 * S, 30 * S, 1, 1).data;   // hausinn er dökkblár: annað þýðir að ekkert teiknaðist
       if (!(px[0] < 60 && px[2] > 40 && px[2] < 140)) throw new Error((o.hvad ? o.hvad + ' teiknaðist autt.' : 'Samningurinn teiknaðist auður.') + ' Endurhladdu síðuna og reyndu aftur.');
-      if (i) doc.addPage();
-      doc.addImage(cv.toDataURL('image/jpeg', o.gaedi || 0.92), 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
+      if (i) doc.addPage('a4', ls ? 'landscape' : 'portrait');
+      doc.addImage(cv.toDataURL('image/jpeg', o.gaedi || 0.92), 'JPEG', 0, 0, ls ? 297 : 210, ls ? 210 : 297, undefined, 'FAST');
       const fra = sidur[i].getBoundingClientRect(), gongu = d.createTreeWalker(sidur[i], 4), les = sidur[i].getAttribute('data-pdf-texti') === 'les'; let n;
       while ((n = gongu.nextNode())) {
         const t = n.nodeValue; if (!t.trim()) continue;
