@@ -264,6 +264,33 @@
     });
   }
 
+  // Nýja skjalaútlitið (604 Skjalasnið, 30.12.2026; Agnar: „megi bara keyra í gegn að setja þetta á allt"). EFNIÐ er það sama og í
+  // buildAndPrintReport: allir flokkar með því sem var slegið inn, Annað, Athugasemdir og undirritun. Skilar null (sniðið vantar, neyðarrofi
+  // app_settings.skjalasnid.gamalt, eða smíðin brást): þá prentast gamla skjalið.
+  function nyttHtml(co, counts, opts, x) {
+    const S = window.Skjalasnid;
+    if (!(S && S.virkt && S.virkt())) return null;
+    try {
+      const radir = CATEGORIES.map(c => { const n = counts[c.key] || { total: '0', ok: '0' }; return [c.label, n.total || 'x', n.ok || 'x']; });
+      const efni = S.adilar({ eb: 'Þjónustuaðili', nafn: x.compNameLegal, linur: [x.addrLine, 'Sími: ' + x.phoneStr, 'kt. ' + x.ktStr] }, { eb: 'Viðskiptavinur', nafn: co.nafn || '', linur: [co.kennitala ? 'kt. ' + co.kennitala : '', x.heim] }) +
+        S.kort('Yfirfarinn búnaður', '<p class="inn">Skýrsla vegna úttektar á brunaslöngum, slökkvitækjum og öðrum búnaði (ef við á). Tæki voru yfirfarin af ' + S.esc(x.compNameLegal) + ' í ' + S.esc(x.monthYear) + '.</p>' +
+          S.tafla(['Búnaður', ['Fjöldi', 'c'], ['Í lagi', 'c']], radir, { breiddir: ['', '120px', '120px'] }), { nr: false }) +
+        S.kort('Annað', S.texti(opts.annad || '—'), { nr: false }) + S.kort('Athugasemdir', S.texti(opts.notes || '—'), { nr: false }) +
+        S.undirskrift([{ texti: 'Fyrir hönd ' + x.compNameLegal, nafn: opts.tech || '' }]);
+      const stika = '<div class="vr-stika"><button type="button" onclick="window.print()">Prenta / Vista PDF</button><button type="button" onclick="window.close()">Loka</button></div>';
+      // Beðið eftir letrinu áður en prentglugginn opnast (sniðið raðar aftur þegar það lendir); mest 3 sekúndur.
+      const prent = '<scr' + 'ipt>addEventListener("load",function(){var b=0,p=function(){if(b)return;b=1;setTimeout(function(){window.print()},200)};setTimeout(p,3000);' +
+        'try{Promise.all(["400","500","600","700"].map(function(w){return document.fonts.load(w+" 12px Poppins","Þjónusta")})).then(p,p)}catch(e){p()}})</scr' + 'ipt>';
+      return S.skjal({ titill: 'Úttektarskýrsla — ' + (co.nafn || ''), sidur: [S.sida({ heiti: 'Úttektarskýrsla · ' + (co.nafn || ''), pilla: x.monthYear, eb: 'Úttektarskýrsla', titill: 'Úttekt á slökkvitækjum og brunaslöngum', efni })],
+        css: '.vr-stika{position:sticky;top:0;z-index:5;display:flex;justify-content:flex-end;gap:8px;padding:10px 24px;background:#f6faff;border-bottom:1px solid #cdd9ea}' +
+          '.vr-stika button{padding:9px 18px;border:0;border-radius:7px;border-bottom:3px solid #ff6702;background:linear-gradient(180deg,#12396c,#092248);color:#fff;font:600 13px Poppins,system-ui,sans-serif;cursor:pointer}@media print{.vr-stika{display:none!important}}' })
+        .replace(/<body[^>]*>/, m => m + stika).replace('</body>', () => prent + '</body>');
+    } catch (e) {
+      try { if (window.logProblem) window.logProblem('skjalasnid_pdf_brast', 'úttektarskýrsla (102): ' + String((e && e.message) || e).slice(0, 160)); } catch (_) {}
+      return null;
+    }
+  }
+
   // ── Build and open the printable HTML ────────────────────────────────────
   function buildAndPrintReport(co, counts, opts) {
     const monthYear = fmtMonthYear(opts.date);
@@ -303,7 +330,7 @@
     const phoneStr = b.phone     || '565-4080';
     const ktStr    = b.kennitala || '600508-0400';
 
-    const html =
+    const gamla =
       '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Úttektarskýrsla — ' + esc(co.nafn) + '</title>' +
       '<style>' +
         '@media print{@page{size:A4;margin:18mm 16mm}}' +
@@ -354,6 +381,7 @@
         '<scr' + 'ipt>setTimeout(function(){window.print();},400);</scr' + 'ipt>' +
       '</body></html>';
 
+    const html = nyttHtml(co, counts, opts, { monthYear, heim, compNameLegal, addrLine, phoneStr, ktStr }) || gamla;
     const win = window.open('', 'visit-report', 'width=900,height=1100');
     if (!win) { alert('Sprettigluggi var lokaður — leyfðu sprettiglugga til að prenta.'); return; }
     win.document.write(html);
@@ -374,7 +402,7 @@
   setTimeout(decorateCompanyDetail, 1500);
   setTimeout(decorateCompanyDetail, 3500);
 
-  window.VisitReport = { open: openReportDialog };
+  window.VisitReport = { open: openReportDialog, prenta: buildAndPrintReport };
 
   console.log('[visit-report] v2 installed — passar við Slökkvitæki ehf sniðmát');
 })();
