@@ -5,7 +5,7 @@
 > Breyting hér tapast við næstu uppfærslu. Til að bæta við staðreynd:
 > `node tools/minni.cjs --skra "..." --topic <efni>`
 
-Sótt 2026-12-30 13:50 · 5012 virkar staðreyndir — 1988 prentaðar hér
+Sótt 2026-12-30 13:54 · 5012 virkar staðreyndir — 1988 prentaðar hér
 
 > ⚠ **Bókin er ekki allt minnið:** 292 eldri staðreyndum er sleppt (mest 40 í hverju efni) og kúnnaminnið (2682 færslur) er aldrei skrifað hingað.
 > Finnist ekkert hér er það ekki sönnun um að ekkert sé skráð — leitaðu í allri töflunni:
@@ -2251,8 +2251,8 @@ Ein setning = ein staðreynd. Uppspretta og vissa fylgja hverri.
 - **Vörður sem miðar við eina fasta röð (fixture) eða telur eðlilega vinnu verður rauður af sjálfum sér; láttu hann velja prófröðina úr gögnunum hverju sinni.**
   <br>Dæmi 30.12.2026: audit-arsskodun-inv-dot (Hlaðvarpinn fékk eðlilegan reikning) og audit-agentar (6 breyttar skrár sama dag og agentinn var uppfærður).
   <br><sub>2026-12-30 · kerfi · sql · claude-code</sub>
-- **audit-all keyrir verðina þrjá í einu síðan 30.12.2026: 149 s → 60 s á skrifstofuvél; einn hægur vörður tefur ekki lengur hina.**
-  <br>audit-daudar-siur rann út á tíma 95 sinnum í CI fram til 24.12.2026 (allt að 240 s: 60 s + endurkall 180 s). Tíma hvers varðar má lesa í oryggisnet_keyrslur.ms (dálkurinn heitir timi, ekki created_at). AUDIT_SAMHLIDA=1 keyrir í röð.
+- **audit-all keyrir verðina þrjá í einu síðan 30.12.2026 en gagnavörð aldrei nema einn í einu: 149 s → 51 s á skrifstofuvél.**
+  <br>audit-daudar-siur rann út á tíma 95 sinnum í CI fram til 24.12.2026 (allt að 240 s: 60 s + endurkall 180 s). Tíma hvers varðar má lesa í oryggisnet_keyrslur.ms (dálkurinn heitir timi, ekki created_at). AUDIT_SAMHLIDA=1 keyrir í röð. Fyrsta útgáfan lét þrjá gagnaverði keyra í einu; fjórar CI-keyrslur
   <br><sub>2026-12-30 · kerfi · sql + mæling · claude-code</sub>
 - **audit-sourcemap.cjs les STAÐBUNDNU dist-möppuna, ekki birtu síðuna. Rautt þar eftir staðbundið build án korta (30.12.2026 kl. 01:42, dist/js/_bundle-0 án .map) segir ekkert um framleiðslu: birtu búntin báru kort (200). Sannreyna á https://slokkvitaeki.netlify.app/js/<búnt>.js.map áður en sagt er að kortin vanti.**
   <br><sub>2026-12-30 · slokkvitaeki · claude-code · claude-code</sub>
