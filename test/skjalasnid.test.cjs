@@ -221,6 +221,43 @@ test('efni sem kemst ekki á blaðið klippist aldrei þegjandi: síðan er merk
   assert.match(s604, /snida\(d\);\n\s+if \(d\.querySelector\('\.sida\[data-of\]'\)\) throw new Error\('Efnið kemst ekki á blaðið/);
 });
 
+// Gerviskjal fyrir snida: síður sem rúmast (tómt meginmál), haus með dagsetningarpillu, og gluggi með breidd. Nóg til að prófa það sem
+// snida gerir EFTIR röðun: pilluna og smækkun á mjóum skjá. Röðunin sjálf (mælingar í vafra) er prófuð í vafraprófunum.
+function gerviskjal(pillur, breidd) {
+  const eig = o => { const a = Object.assign({}, o); return { a, getAttribute: k => (k in a ? a[k] : null), setAttribute: (k, v) => { a[k] = String(v); }, removeAttribute: k => { delete a[k]; } }; };
+  const sidur = pillur.map(d0 => { const pi = Object.assign(eig({ 'data-d': d0 }), { textContent: d0 }), main = { children: [] };
+    return Object.assign(eig({ 'data-k': '1', 'data-buid': '1' }), { pi, classList: { add() {}, remove() {} }, style: { setProperty() {} }, querySelector: q => (q === 'main' ? main : q === 'header .pi' ? pi : null) }); });
+  const body = Object.assign(eig({}), { style: { zoom: '' } });
+  return { body, sidur, defaultView: { innerWidth: breidd, matchMedia: () => ({ matches: true }), getComputedStyle: () => ({ paddingBottom: '0' }) }, querySelectorAll: q => (q === '.sida' ? sidur : []), createElement: () => ({}) };
+}
+
+test('dagsetning í haus er eins á öllum skjölum: dd.mm.áááá, hvort sem smiðurinn skrifar skástrik eða punkta', () => {
+  const eftir = (d0, n) => { const d = gerviskjal(Array.from({ length: n || 1 }, () => d0), 1440); S.snida(d); return d.sidur.map(s => s.pi.textContent); };
+  assert.deepStrictEqual(eftir('30/12/2026'), ['30.12.2026']);
+  assert.deepStrictEqual(eftir('3/1/2027'), ['03.01.2027']);
+  assert.deepStrictEqual(eftir('3.1.2027'), ['03.01.2027']);
+  assert.deepStrictEqual(eftir('30.12.2026'), ['30.12.2026']);
+  assert.deepStrictEqual(eftir('30/12/2026', 2), ['30.12.2026 · síða 1 af 2', '30.12.2026 · síða 2 af 2']);
+  // annað en hrein dagsetning stendur eins og smiðurinn skrifaði það
+  for (const x of ['30. desember 2026', 'Dags: 13.05.2026', 'Desember 2026', 'Uppkast', '2026-12-30', '30/12/26']) assert.deepStrictEqual(eftir(x), [x], x);
+  assert.deepStrictEqual(eftir('', 2), ['Síða 1 af 2', 'Síða 2 af 2']);
+  // HTML-ið sjálft ber dagsetninguna óbreytta: reikningurinn (10) ber nýja skjalið saman við það gamla tölu fyrir tölu áður en það er skrifað
+  assert.ok(S.sida({ titill: 'T', eb: 'E', pilla: '30/12/2026', efni: '' }).includes('<div class="pi" data-d="30/12/2026">30/12/2026</div>'));
+});
+
+test('símaforskoðun: skjalið smækkar að skjánum og síðan vex frekar en að klippa neðstu línuna; prentun og breiður skjár eru óbreytt', () => {
+  const simi = gerviskjal(['30.12.2026'], 390); S.snida(simi);
+  assert.strictEqual(simi.body.style.zoom, String(390 / 794)); assert.strictEqual(simi.body.getAttribute('data-zoom'), '1');
+  const tolva = gerviskjal(['30.12.2026'], 1440); tolva.body.setAttribute('data-zoom', '1'); tolva.body.style.zoom = '0.5'; S.snida(tolva);
+  assert.strictEqual(tolva.body.style.zoom, ''); assert.strictEqual(tolva.body.getAttribute('data-zoom'), null, 'merkið fer af þegar skjalið er sniðið aftur á breiðum skjá');
+  // Reglan gildir aðeins á skjá og aðeins á smækkuðu skjali: röðunin er mæld með fastri síðuhæð (merkið er tekið af á undan) og prentun ber fasta hæð.
+  const c = S.css();
+  assert.ok(c.includes('@media screen{body[data-zoom] .sida{height:auto;min-height:296.8mm;overflow:visible}}'), 'regluna vantar');
+  assert.ok(/\.sida\{[^}]*height:296\.8mm;[^}]*overflow:hidden/.test(c), 'föst síðuhæð er áfram grunnreglan');
+  const sn = String(S.snida);
+  assert.ok(sn.indexOf("removeAttribute('data-zoom')") > 0 && sn.indexOf("removeAttribute('data-zoom')") < sn.indexOf('function laust'), 'merkið verður að fara af ÁÐUR en mælt er');
+});
+
 test('skriftan er hlaðin á eftir samningsforminu og útgáfumerkið fylgir', () => {
   const idx = les('index.html'), a = idx.indexOf('/js/patches/602-brunavarnasamningur.js'), b = idx.indexOf('/js/patches/604-skjalasnid.js');
   assert.ok(a > 0 && b > a, '604 les útlitið úr 602 þegar skjal er smíðað'); assert.match(idx, /604-skjalasnid\.js\?v=\d{8}[a-z]?"/);

@@ -27,6 +27,7 @@
 
   // Viðbót við stíla 602: töflur, reitir, samtölur, lestexti. Sömu litir og mál.
   const VID = [
+    '@media screen{body[data-zoom] .sida{height:auto;min-height:296.8mm;overflow:visible}}',
     '.th{font-size:11.5px;color:#4a5b7a;text-align:right;line-height:1.4;max-width:48%}.th b{display:block;color:#0b1c3d;font-weight:600;font-size:13.5px}',
     '.kx{margin-left:auto;color:#4a5b7a;font-size:11.5px;white-space:nowrap}',
     '.inn{padding:calc(7px + 3px*var(--k)) 16px calc(7px + 3px*var(--k));color:#26385b}',
@@ -110,7 +111,7 @@
 
   // Keyrir INNI í skjalinu (líka í prent- og PDF-ramma): verður að vera sjálfbært fall. Má keyra aftur. Skilar fjölda síðna.
   function snida(d) {
-    var w = d.defaultView; d.body.style.zoom = '';
+    var w = d.defaultView; d.body.style.zoom = ''; d.body.removeAttribute('data-zoom');   // röðunin er mæld óminnkuð og með fastri síðuhæð
     function oll(sel) { return [].slice.call(d.querySelectorAll(sel)); }
     // 1) Fyrri skipting tekin til baka: framhaldssíður renna inn í síðuna á undan og framhaldskort inn í kortið á undan.
     oll('.sida[data-frh]').forEach(function (s) { var f = s.previousElementSibling.querySelector('main'), m = s.querySelector('main'); while (m.firstChild) f.appendChild(m.firstChild); s.parentNode.removeChild(s); });
@@ -185,9 +186,14 @@
     var allar = oll('.sida');
     allar.forEach(function (s, j) {
       var p = s.querySelector('header .pi'), d0 = p && p.getAttribute('data-d'); if (!p || d0 == null) return;
+      // Dagsetningin í hausnum er eins á öllum skjölum (dd.mm.áááá), hvort sem smiðurinn skrifar 30/12/2026 eða 3.1.2027. Aðeins hér, við
+      // birtingu: HTML-ið og data-d bera það sem smiðurinn skrifaði (reikningurinn ber nýja skjalið saman við það gamla tölu fyrir tölu).
+      d0 = d0.replace(/^(\d{1,2})[\/.](\d{1,2})[\/.](\d{4})$/, function (_, a, b, c) { return (a.length < 2 ? '0' + a : a) + '.' + (b.length < 2 ? '0' + b : b) + '.' + c; });
       p.textContent = allar.length > 1 ? (d0 ? d0 + ' · síða ' : 'Síða ') + (j + 1) + ' af ' + allar.length : d0;
     });
-    if (w.innerWidth && w.innerWidth < 780 && w.matchMedia && w.matchMedia('screen').matches) d.body.style.zoom = String(w.innerWidth / 794);
+    // Mjór skjár: skjalið smækkar að skjánum. Smækkað letur brotnar ekki alltaf eins, svo neðsta lína þéttrar síðu gat lent undir fætinum:
+    // merkið lætur síðuna vaxa á skjánum í stað þess að klippa (stílreglan body[data-zoom]). Prentun og PDF bera fasta síðuhæð.
+    if (w.innerWidth && w.innerWidth < 780 && w.matchMedia && w.matchMedia('screen').matches) { d.body.style.zoom = String(w.innerWidth / 794); d.body.setAttribute('data-zoom', '1'); }
     return allar.length;
   }
 
