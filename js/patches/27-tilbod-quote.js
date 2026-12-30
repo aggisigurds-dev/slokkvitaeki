@@ -880,6 +880,47 @@
     const linur = Array.isArray(q.linur) ? q.linur : [];
     if (!win) win = window.open('', 'serverd-print', 'width=900,height=1100');
     if (!win) { if (window.Toast && Toast.show) Toast.show('Leyfðu sprettiglugga (popups) til að prenta'); return; }
+    // 30.12.2026 — nýtt útlit (604 Skjalasnið). Agnar: „megi bara keyra í gegn að setja þetta á allt."
+    // Sama efni og gamla skjalið hér fyrir neðan: sömu línur, sömu upphæðir (svComputeLine), sömu samtölur og sömu orð.
+    // Gamla skjalið stendur óbreytt og er skrifað í gluggann þegar sniðið er ekki hlaðið, neyðarrofinn er á
+    // (app_settings.skjalasnid.gamalt) eða smíðin bregst: prentun stoppar aldrei á útlitinu.
+    const S = window.Skjalasnid;
+    let nytt = '';
+    if (S && S.virkt && S.virkt()) {
+      try {
+        // Chrome og Edge bera engin íslensk staðfærslugögn (mælt 30.12.2026): toLocaleString('is-IS') skrifar þar „3,000 kr" og
+        // toLocaleDateString('is-IS') „12/30/2026". Nýja skjalið sníður því sjálft, eins og is-IS gerir þar sem það er til:
+        // „3.000 kr" og „30.12.2026". Upphæðirnar sjálfar eru þær sömu og svFmtKr fær.
+        const kr = n => String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' kr';
+        const nu = new Date(), dags = nu.getDate() + '.' + (nu.getMonth() + 1) + '.' + nu.getFullYear();
+        let sM = 0, sEx = 0;
+        const radir = linur.map(l => {
+          const c = svComputeLine(l); sM += c.after; sEx += c.afterEx;
+          return [l.desc || '', kr(c.list), { h: S.esc(kr(c.discAmt)) + ' <small>(' + S.esc(c.pct) + '%)</small>' }, { h: '<b>' + S.esc(kr(c.after)) + '</b>' }, kr(c.afterEx)];
+        });
+        radir.push({ kl: 'al', c: ['Samtals', '', '', kr(sM), kr(sEx)] });
+        // Glugginn er sprettigluggi án eigin takka: Prenta og Loka fylgja skjalinu eins og áður og prentast ekki.
+        // Forskeytið sv- er þessa skjals. „Kær kveðja" ber klasann at svo sniðið skilji hana aldrei eina eftir á síðu.
+        const css = '.sv-tk{width:210mm;max-width:100%;margin:0 auto;padding:10px 0;display:flex;justify-content:flex-end;gap:8px}' +
+          '.sv-tk button{font:600 13px Poppins,system-ui,sans-serif;padding:8px 18px;border-radius:7px;cursor:pointer;border:1px solid #b9c8de;background:#fff;color:#0b1c3d}' +
+          '.sv-tk button:first-child{color:#fff;border-color:#0b2851;background:linear-gradient(180deg,#12396c,#092248)}' +
+          '.at.sv-kv{text-align:left;font-size:13px;font-weight:600;color:#0b1c3d;padding:calc(4px + 4px*var(--k)) 4px 0}.buid main>.at.sv-kv{margin-top:0}' +
+          '@media print{.sv-tk{display:none}}';
+        const efni = '<div class="ad"><div><div class="eb">Viðskiptavinur</div><b>' + S.esc(q.company_nafn || '') + '</b><span>' +
+            [q.kennitala ? 'kt. ' + q.kennitala : '', q.heimilisfang || ''].filter(Boolean).map(S.esc).join('<br>') + '</span></div></div>' +
+          S.kort('Sérverð', S.tafla(['Vara', ['Listaverð', 'r'], ['Afsláttur', 'r'], ['Verð eftir afslátt', 'r'], ['Án vsk', 'r']], radir,
+            { breiddir: ['', '96px', '124px', '142px', '100px'] }), { nr: false }) +
+          '<div class="at sv-kv">Kær kveðja</div>';
+        nytt = S.skjal({ titill: 'Sérverð ' + (q.num || ''), css,
+          sidur: ['<div class="sv-tk"><button type="button" onclick="window.print()">Prenta</button><button type="button" onclick="window.close()">Loka</button></div>',
+            S.sida({ heiti: 'Sérverð', pilla: dags, eb: 'Nr. ' + (q.num || ''), titill: 'Sérverð', k: 1, efni })] });
+      } catch (e) {
+        nytt = '';
+        console.warn('[27] nýja útlitið brást, gamla sérverðsskjalið tekur við:', e);
+        try { if (window.logProblem) window.logProblem('skjalasnid_pdf_brast', 'sérverð ' + (q.num || q.id || '?') + ': ' + String((e && e.message) || e).slice(0, 160)); } catch (_) {}
+      }
+    }
+    if (nytt) { win.document.open(); win.document.write(nytt); win.document.close(); return; }
     const logo = (window.SlokkLogo && SlokkLogo.imgHtml)
       ? SlokkLogo.imgHtml({ heightPx: 70, alt: 'Slökkvitæki ehf', absoluteUrl: true })
       : `<img src="${window.location.origin}/img/logo.png" alt="Slökkvitæki" style="height:70px">`;

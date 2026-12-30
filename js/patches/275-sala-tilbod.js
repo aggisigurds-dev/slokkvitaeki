@@ -14,7 +14,9 @@
  * takka við smíði gluggans, svo þessi viðbótar-flís (sprautað inn EFTIR á) fer
  * aldrei í proceed(). Engin sala verður til; karfan stendur óhreyfð á eftir.
  *
- * Public: window.SalaTilbod = { open, buildPdf }
+ * 30.12.2026: PDF-ið er teiknað í útliti Skjalasniðsins (604) úr sama efni; jsPDF-smiðurinn (gamlaPdf) er varaleiðin.
+ *
+ * Public: window.SalaTilbod = { open, buildPdf, tilbodHtml }
  */
 (() => {
   if (window.__salaTilbodInstalled) return;
@@ -86,8 +88,53 @@
     };
   }
 
-  // ── TILBOÐ-PDF (útlit eftir tilboðs-sniðinu í verdlisti.pdf) ────────────────
+  // ── TILBOÐ Í ÚTLITI SKJALASNIÐSINS (604) — 30.12.2026 ───────────────────────
+  // Agnar um nýja útlitið: „megi bara keyra í gegn að setja þetta á allt." Sama efni og gamlaPdf teiknar hér fyrir neðan
+  // (sömu línur, sömu tölur úr körfunni, sömu skilyrði, sami fótur), sett upp eins og tilboðið á Tilboð & samningar (201).
+  // Engin tala er reiknuð upp á nýtt: samtölurnar eru þær sem POS.totals() skilaði þegar smellt var.
+  // Lýsingin fer óbreytt á blaðið (₂ í „CO₂" og mínusinn „−" eru til í letri sniðsins; pdfSafe var aðeins vegna jsPDF-letursins).
+  function tilbodHtml(snap) {
+    const S = window.Skjalasnid, cu = snap.customer || {}, tt = snap.totals || {}, pct = snap.discount_pct;
+    const afsl = pct > 0 ? Math.round(pct) + '%' : '—';
+    const radir = (snap.lines || []).map(l => [l.desc || '—', String(l.qty), fmtKr(l.unit), afsl, { h: '<b>' + S.esc(fmtKr(l.qty * l.unit)) + '</b>' }]);
+    const sam = [];
+    if ((tt.saved || 0) > 0.5) sam.push(['Samtals án vsk', fmtKr(tt.raw_ex || 0)], ['Afsláttur' + (pct > 0 ? ' (' + Math.round(pct) + '%)' : ''), '−' + fmtKr(tt.saved || 0)]);
+    sam.push(['Án vsk', fmtKr(tt.ex || 0)], ['VSK', fmtKr(tt.vsk || 0)], ['Samtals m. vsk', fmtKr(tt.total || 0)]);
+    // seljandinn: nafnið úr fætinum og línurnar þrjár sem gamla skjalið ber undir merkinu
+    const seljandi = { eb: 'Seljandi', nafn: FOOT_CO.split(' · ')[0], linur: ['kt. 600508-0400', 'Helluhrauni 10, 220 Hafnarfirði', 'Sími 565-4080 · slokkvitaeki@brunaholf.is'] };
+    const kunni = { eb: 'Viðskiptavinur', nafn: cu.nafn || '—', linur: [cu.kt ? 'kt. ' + fmtKt(cu.kt) : ''] };
+    const efni = S.adilar(seljandi, kunni) +
+      S.kort('Tilboð — slökkvitæki & þjónusta', S.tafla(['Liður', ['Magn', 'r'], ['Einingaverð', 'r'], ['Afsl.', 'c'], ['Samtals án vsk', 'r']], radir,
+        { breiddir: ['', '70px', '120px', '66px', '144px'] }) + S.samtolur(sam), { nr: false }) +
+      '<div class="at">' + S.esc(VALID_LINE) + '<br>' + S.esc(FOOT_CO) + '</div>';
+    return S.skjal({ titill: 'Tilboð - ' + (cu.nafn || 'Brunahólf slökkvitæki ehf') + ' - ' + todaySkra(),
+      sidur: [S.sida({ heiti: 'Tilboð', pilla: today(), eb: 'Tilboð', titill: 'Slökkvitæki & þjónusta', k: 1, efni })] });
+  }
+  // Skilar PDF sem Blob, eins og áður (ritillinn 254 opnar það í forskoðun og breytir í base64-viðhengi).
+  // Nýja útlitið þegar sniðið er virkt; bregðist teikningin er atvikið skráð og gamla jsPDF-skjalið fer út: sending stoppar aldrei á útlitinu.
+  // Sama afrit körfunnar fær sama skjal: forskoðunin og viðhengið sem fer í póstinn eru þá sömu bætin og sendingin bíður ekki eftir
+  // annarri teikningu. Bregðist nýja teikningin einu sinni fær það afrit gamla skjalið áfram, svo viðhengið sé það sem sást í forskoðun.
+  const _teiknad = new WeakMap();
   async function buildPdf(snap) {
+    const S = window.Skjalasnid, lykill = snap && typeof snap === 'object' ? snap : null, fyrr = lykill ? _teiknad.get(lykill) : null;
+    if (S && S.virkt && S.virkt() && !(fyrr && fyrr.brast)) {
+      if (fyrr && fyrr.blob) return fyrr.blob;
+      try {
+        const blob = await S.pdfBlob(tilbodHtml(snap));
+        if (lykill) _teiknad.set(lykill, { blob });
+        return blob;
+      } catch (e) {
+        if (lykill) _teiknad.set(lykill, { brast: true });
+        console.warn('[sala-tilbod] nýja útlitið brást, gamla PDF-ið tekur við:', e);
+        try { if (window.logProblem) window.logProblem('skjalasnid_pdf_brast', 'tilboð úr körfu co ' + (((snap || {}).customer || {}).co_id || '?') + ': ' + String((e && e.message) || e).slice(0, 160)); } catch (_) {}
+      }
+    }
+    return gamlaPdf(snap);
+  }
+
+  // ── TILBOÐ-PDF (útlit eftir tilboðs-sniðinu í verdlisti.pdf) ────────────────
+  // Varaleið síðan 30.12.2026: sniðið ekki hlaðið, neyðarrofinn á, eða nýja teikningin brást.
+  async function gamlaPdf(snap) {
     await ensureJsPdf();
     const logo = await logoData();
     const jsPDF = window.jspdf.jsPDF;
@@ -272,7 +319,7 @@
     }
   }).observe(document.body, { childList: true });
 
-  window.SalaTilbod = { open, buildPdf };
+  window.SalaTilbod = { open, buildPdf, tilbodHtml };
   console.log('[patch-275] Sala „Senda tilboð" installed');
 })();
 /* === END SALA SENDA TILBOÐ === */

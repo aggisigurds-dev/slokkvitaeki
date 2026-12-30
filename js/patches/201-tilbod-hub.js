@@ -166,6 +166,108 @@
     '<div style="font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.05em">Viðskiptavinur</div>' +
     '<div style="font-size:15px;font-weight:700;margin-top:3px">' + esc(c.nafn || '—') + '</div>' +
     '<div style="font-size:11px;color:#475569;margin-top:2px">' + (c.kennitala ? 'kt. ' + esc(c.kennitala) : '') + (c.heimilisfang ? (c.kennitala ? ' · ' : '') + esc(c.heimilisfang) : '') + '</div></div>';
+
+  // ---------- nýtt útlit: Skjalasniðið (604) — 30.12.2026 ----------
+  // Agnar um nýja útlitið: „megi bara keyra í gegn að setja þetta á allt." Tilboð í slökkvitækjaþjónustu, sérverð og eldra
+  // samningsformið eru smíðuð úr byggingareiningum Skjalasniðsins. EFNIÐ er það sama og gömlu smiðirnir prenta: sömu orð,
+  // sömu tölur (totals / fmtKr) og sömu skilyrði. Gömlu smiðirnir standa óbreyttir (gamla*Html) og taka við þegar sniðið er
+  // ekki hlaðið, neyðarrofinn er á (app_settings.skjalasnid.gamalt) eða smíðin bregst: prentun og afrit (579) stoppa aldrei
+  // á útlitinu. docShell og printDoc eru sameiginleg öðrum formum (602, 503, 504, 550, 579, 584) og eru ósnert.
+  function medSnidi(heiti, o, nytt, gamalt) {
+    const S = (window.Skjalasnid && window.Skjalasnid.virkt && window.Skjalasnid.virkt()) ? window.Skjalasnid : null;
+    if (S) {
+      try { return nytt(S, o); } catch (e) {
+        console.warn('[201] nýja útlitið brást, gamla skjalið tekur við:', e);
+        try { if (window.logProblem) window.logProblem('skjalasnid_pdf_brast', heiti + ' ' + ((o && o.id) || '?') + ': ' + String((e && e.message) || e).slice(0, 160)); } catch (_) {}
+      }
+    }
+    return gamalt(o);
+  }
+  // Aukastílar þessara skjala (forskeytið tb- er þeirra; sniðið á .th, .tf, .sa …).
+  const SN_CSS =
+    // frjáls texti sem töflulínur: engin strik milli lína, loft aðeins efst og neðst í kortinu
+    '.tf.tb-tx td{border-bottom:0;padding:calc(.5px + 1.5px*var(--k)) 16px;white-space:pre-wrap;overflow-wrap:anywhere}' +
+    '.tf.tb-tx tr:first-child td{padding-top:calc(7px + 3px*var(--k))}.tf.tb-tx tr:last-child td{padding-bottom:calc(8px + 3px*var(--k))}' +
+    '.tf.tb-tx .tb-bil td{padding-top:0;padding-bottom:0;height:calc(4px + 3px*var(--k));line-height:0}' +
+    '.tf.tb-tx p{margin:0 0 calc(3px + 2px*var(--k));white-space:normal}.tf.tb-tx tr:last-child p{margin-bottom:0}' +
+    '.tf.tb-tx ol{margin:0;padding-left:20px;white-space:normal}.tf.tb-tx ol.tb-si{margin-bottom:calc(4px + 2px*var(--k))}.tf.tb-tx tr:last-child ol{margin-bottom:0}' +
+    // sérverð: fullt verð strikað yfir þegar afsláttur er
+    '.tb-yf{color:#9aa6ba}' +
+    // samningsatriði: reitir vinstra megin, verðið hægra megin
+    '.tb-sm{display:grid;grid-template-columns:1fr 342px;align-items:start}' +
+    '.tb-sm .sa{border-top:0;border-left:1px solid #e3ebf6;padding-top:calc(7px + 3px*var(--k));padding-bottom:calc(9px + 3px*var(--k))}';
+  // Seljandinn: sömu reitir og gamla skelin prentar undir merkinu, hver þeirra aðeins þegar hann er fylltur í stillingum (branding).
+  const snSeljandi = eb => { const b = branding(); return { eb, nafn: b.company_name || 'Slökkvitæki ehf', linur: [
+    b.kennitala ? 'kt. ' + b.kennitala : '',
+    b.address1 ? b.address1 + (b.address2 ? ', ' + b.address2 : '') : '',
+    (b.phone ? 'Sími ' + b.phone : '') + (b.phone && b.email ? ' · ' : '') + (b.email || '')] }; };
+  const snKunni = c => { c = c || {}; return { eb: 'Viðskiptavinur', nafn: c.nafn || '—', linur: [c.kennitala ? 'kt. ' + c.kennitala : '', c.heimilisfang || ''] }; };
+  // Langur frjáls texti (skilmálar, nánari skil, verkþættir) fer í töflulínur beint undir kortinu: sniðið (604 snida) skiptir korti
+  // aðeins á töflulínum, og texti sem kæmist ekki á blaðið klipptist annars neðst á síðunni í prentun.
+  // Ein lína án línuskila lengri en um þriðjungur síðu er brotin á setningaskilum svo hún geti líka skipst (sömu stafir, í sömu röð).
+  const snBrjota = l => { if (l.length <= 1400) return [l]; const ut = []; let b = '';
+    (l.match(/[^.!?]*[.!?]+\s*|[^.!?]+$/g) || [l]).forEach(s => { if (b && (b + s).length > 1400) { ut.push(b); b = s; } else b += s; });
+    if (b) ut.push(b); return ut; };
+  const snTextaRadir = t => { const ut = []; String(t == null ? '' : t).split(/\r?\n/).forEach(l => { if (!l.trim()) ut.push('<tr class="tb-bil"><td></td></tr>'); else snBrjota(l).forEach(x => ut.push('<tr><td>' + esc(x) + '</td></tr>')); }); return ut; };
+  const snTextaTafla = radir => '<table class="tf tb-tx"><tbody>' + (radir.length ? radir.join('') : '<tr><td></td></tr>') + '</tbody></table>';
+  // Nánari skil frá Agnari: tómt gildi prentar ekkert (eins og í gömlu skelinni).
+  const snSkyring = s => s ? '<div class="kort">' + snTextaTafla(snTextaRadir(s)) + '</div>' : '';
+  // Verkþættir: Verkferlar (504) skila málsgreinum og tölusettum lista. Hver málsgrein og hver liður fær sína töflulínu (sami texti,
+  // sömu númer) svo langur verkferill skiptist milli síðna. Þekkist uppsetningin ekki fer allt óbreytt í eina línu: engu er sleppt.
+  function snVerkRadir(verk) {
+    if (!(window.Verkferlar && window.Verkferlar.textiHtml)) return snTextaRadir(verk);
+    const h = String(window.Verkferlar.textiHtml(verk) || ''), inn = h.replace(/^<div\b[^>]*>/, '').replace(/<\/div>$/, '');
+    const bl = inn.match(/<(ol|p)\b[^>]*>[\s\S]*?<\/\1>/g) || [];
+    if (!bl.length || bl.join('') !== inn) return ['<tr><td>' + h + '</td></tr>'];
+    const ut = [];
+    bl.forEach(b => {
+      if (/^<p\b/.test(b)) { ut.push('<tr><td>' + b.replace(/^<p\b[^>]*>/, '<p>') + '</td></tr>'); return; }
+      const li = b.match(/<li\b[^>]*>[\s\S]*?<\/li>/g) || [];
+      if (!li.length) { ut.push('<tr><td>' + b + '</td></tr>'); return; }
+      li.forEach((x, i) => ut.push('<tr><td><ol start="' + (i + 1) + '"' + (i === li.length - 1 ? ' class="tb-si"' : '') + '>' + x.replace(/^<li\b[^>]*>/, '<li>') + '</ol></td></tr>'));
+    });
+    return ut;
+  }
+  function nyttSlokkHtml(S, o) {
+    const t = totals(o.lines, o.total_disc);
+    const radir = o.lines.map(l => { const lt = l.magn * l.verd * (1 - l.afsl / 100);
+      return [l.lysing, String(Math.round(l.magn * 100) / 100), fmtKr(l.verd), l.afsl ? l.afsl + '%' : '—', { h: '<b>' + esc(fmtKr(lt)) + '</b>' }]; });
+    // sömu línur og sömu skilyrði og totRows()
+    const sam = [];
+    if (t.lina > 0) sam.push(['Samtals án vsk (fyrir afslátt)', fmtKr(t.brutto)], ['Afsláttur á línum', '− ' + fmtKr(t.lina)]);
+    sam.push(['Samtals án vsk', fmtKr(t.sub)]);
+    if (t.disc > 0) sam.push(['Heildarafsláttur (' + o.total_disc + '%)', '− ' + fmtKr(t.disc)], ['Án vsk eftir afslátt', fmtKr(t.an)]);
+    sam.push(['VSK 24%', fmtKr(t.vsk)], ['Samtals m. vsk', fmtKr(t.m_vsk)]);
+    const efni = S.adilar(snSeljandi('Seljandi'), snKunni(o.customer)) +
+      S.kort('Tilboð — slökkvitæki & þjónusta', S.tafla(['Lýsing', ['Magn', 'r'], ['Einingaverð', 'r'], ['Afsl', 'c'], ['Samtals án vsk', 'r']], radir,
+        { breiddir: ['', '70px', '120px', '66px', '144px'] }) + S.samtolur(sam), { nr: false }) +
+      snSkyring(o.skyring) + S.athugasemd('Tilboð þetta gildir í 30 daga.');
+    return S.skjal({ titill: skjalNafn(['Tilboð', o.customer && o.customer.nafn, 'Slökkvitæki']), css: SN_CSS,
+      sidur: [S.sida({ heiti: 'Tilboð', pilla: fmtDate(o.date), eb: 'Tilboð', titill: 'Slökkvitæki & þjónusta', k: 1, efni })] });
+  }
+  function nyttServerdHtml(S, o) {
+    const radir = o.lines.map(l => { if (l.heading) return { fy: (l.h == null || l.h === '') ? ' ' : l.h };
+      const fin = l.full * (1 - (l.afsl || 0) / 100);
+      return [l.n, l.afsl ? { h: '<s class="tb-yf">' + esc(fmtKr(l.full)) + '</s>' } : fmtKr(l.full), l.afsl ? l.afsl + '%' : '—', { h: '<b>' + esc(fmtKr(fin)) + '</b>' }]; });
+    const efni = S.adilar(snSeljandi('Seljandi'), snKunni(o.customer)) +
+      S.kort('Sérverð á slökkvitækjum — verð m. vsk', S.tafla(['Tæki / vara', ['Fullt verð', 'r'], ['Afsláttur', 'c'], ['Sérverð', 'r']], radir,
+        { breiddir: ['', '140px', '120px', '140px'] }), { nr: false }) +
+      snSkyring(o.skyring) + S.athugasemd('Verð eru m. vsk og gilda á meðan samningur er í gildi. Ekkert heildarverð — verð per tæki.');
+    return S.skjal({ titill: skjalNafn(['Sérverð', o.customer && o.customer.nafn, 'Slökkvitæki']), css: SN_CSS,
+      sidur: [S.sida({ heiti: 'Sérverð', pilla: fmtDate(o.date), eb: 'Sérverð', titill: 'Sérverð á slökkvitækjum', k: 1, efni })] });
+  }
+  function nyttSamnHtml(S, o) {
+    const efni = S.adilar(snSeljandi('Verktaki'), snKunni(o.customer)) +
+      S.kort('Samningsatriði', '<div class="tb-sm">' +
+        S.reitir([['Þjónusta', o.thjonusta || ''], ['Tíðni', o.tidni || ''], ['Gildir frá', fmtDate(o.gildir_fra)], ['Uppsagnarfrestur', o.uppsogn || '']], true) +
+        S.samtolur([['Verð án vsk / ár', fmtKr(o.an_vsk)], ['VSK 24%', fmtKr(o.vsk)], ['Samtals m. vsk / ár', fmtKr(o.m_vsk)]]) + '</div>', { nr: false }) +
+      (o.verk ? S.kort('Verkþættir', snTextaTafla(snVerkRadir(o.verk)), { nr: false }) : '') +
+      S.kort('Skilmálar', snTextaTafla(snTextaRadir(o.skilmalar || '')), { nr: false }) +
+      snSkyring(o.skyring) + S.undirskrift([{ texti: 'Verktaki' }, { texti: 'Viðskiptavinur' }]);
+    return S.skjal({ titill: skjalNafn(['Þjónustusamningur', o.customer && o.customer.nafn, 'Slökkvitæki']), css: SN_CSS,
+      sidur: [S.sida({ heiti: 'Þjónustusamningur', pilla: fmtDate(o.date), eb: 'Samningur', titill: 'Þjónustusamningur', k: 0.3, efni })] });
+  }
+
   function printDoc(html) {
     document.getElementById('_th-print-modal')?.remove();
     const ov = document.createElement('div');
@@ -279,7 +381,9 @@
       if (await saveHub(arr) !== false) { m.close(); render(); }
     };
   }
-  function slokkHtml(o) {
+  // 30.12.2026: nýja útlitið (604) þegar það er virkt; annars, og bregðist smíðin, gamla skjalið hér fyrir neðan, óbreytt.
+  function slokkHtml(o) { return medSnidi('tilboð', o, nyttSlokkHtml, gamlaSlokkHtml); }
+  function gamlaSlokkHtml(o) {
     const rows = o.lines.map(l => { const lt = l.magn * l.verd * (1 - l.afsl / 100); return '<tr>' +
       '<td style="padding:7px 9px;font-size:12px;border-bottom:1px solid #f1f5f9">' + esc(l.lysing) + '</td>' +
       '<td style="padding:7px 9px;font-size:12px;text-align:right;border-bottom:1px solid #f1f5f9">' + (Math.round(l.magn * 100) / 100) + '</td>' +
@@ -431,7 +535,9 @@
       if (await saveHub(arr) !== false) { m.close(); render(); }
     };
   }
-  function serverdHtml(o) {
+  // 30.12.2026: nýja útlitið (604) þegar það er virkt; annars, og bregðist smíðin, gamla skjalið hér fyrir neðan, óbreytt.
+  function serverdHtml(o) { return medSnidi('sérverð', o, nyttServerdHtml, gamlaServerdHtml); }
+  function gamlaServerdHtml(o) {
     const tp = theme().primary;
     const rows = o.lines.map(l => { if (l.heading) return '<tr><td colspan="4" style="padding:14px 9px 5px;font-size:11.5px;font-weight:800;color:' + tp + ';text-transform:uppercase;letter-spacing:.05em;border-bottom:2px solid ' + tp + '">' + esc(l.h) + '</td></tr>';
       const fin = l.full * (1 - (l.afsl || 0) / 100); return '<tr>' +
@@ -514,7 +620,9 @@
       if (await saveHub(arr) !== false) { m.close(); render(); }
     };
   }
-  function samnHtml(o) {
+  // 30.12.2026: nýja útlitið (604) þegar það er virkt; annars, og bregðist smíðin, gamla skjalið hér fyrir neðan, óbreytt.
+  function samnHtml(o) { return medSnidi('þjónustusamningur', o, nyttSamnHtml, gamlaSamnHtml); }
+  function gamlaSamnHtml(o) {
     const tp = theme().primary, tdk = theme().dark;
     const row = (k, v) => '<tr><td style="padding:6px 9px;font-size:12px;color:#64748b;width:38%">' + esc(k) + '</td><td style="padding:6px 9px;font-size:12px;font-weight:600">' + v + '</td></tr>';
     const inner = '<table style="margin-bottom:14px">' +
