@@ -298,7 +298,7 @@ One tool that replaces the cluster of overlapping top-of-sidebar lists
   beiðnir (`source='email'` / `channel_ref` byrjar á `email:`) fá „✉️ Svara"-takka
   í ritlinum → `replyToBeidni` flettir upp `email_digest`-röðinni og kallar
   `ReikningaPostur.replyTo(m)` (exportað úr 240) — sami Claude-uppkast (`/api/
-  postur-reply`) + Resend-sending (`/api/email-send`) og í Reikninga-pósti.
+  postur-reply`) + Resend-sending (`/api/email-send`; enginn kallandi sendir þangað síðan 30.12.2026, sjá `_postur-ut.cjs`) og í Reikninga-pósti.
   `replyTo` er sjálf-innihaldið (sprautar sína `#_rp-modal` stíla, festir á
   `<body>`, tengir sendanda-netfang → kúnna fyrir reikninga-samhengi). Röðunar-
   chippar (⭐ Snjallröðun / 🕒 Nýjast efst) og sýn-rofi (☰ Þétt / ▤ Ítarlegt).
