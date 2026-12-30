@@ -35,10 +35,20 @@
   if (window.__utgafuVaktInstalled) return;
   window.__utgafuVaktInstalled = true;
 
+  // 30.12.2026 (Agnar: „þurfa url in að vera alltaf með þessum númerum"): ?_v=<tími> þjónar aðeins sjálfri endurhleðslunni
+  // (ferskt index.html). Þegar síðan er komin er það tekið af slóðinni svo það fylgi ekki bókamerkjum og tenglum.
+  try {
+    const u = new URL(location.href);
+    if (u.searchParams.has('_v')) { u.searchParams.delete('_v'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); }
+  } catch (_) {}
+
   const MINE = (window.BUILD && window.BUILD.commit) || null;
   if (!MINE) return;                       // ekki stimplað (t.d. staðbundin keyrsla) → sleppa
   const HUNSA_KEY = 'utgafa_hunsa_v1';
   let bannerOn = false;
+  /* ÁRAMÓT (30.12.2026): margir pappar lesa ártalið einu sinni við hleðslu. Flipi sem stendur opinn yfir áramót sýnir því og skráir á gamla
+     árið þar til hann er endurhlaðinn, þótt útgáfan sé sú sama. Sami borði og sama regla um gleymdan flipa gilda þá líka. */
+  const ARID = new Date().getFullYear(), nyttAr = () => new Date().getFullYear() !== ARID;
 
   const hunsad = () => { try { return localStorage.getItem(HUNSA_KEY) || ''; } catch (_) { return ''; } };
 
@@ -93,9 +103,9 @@
       'border-radius:12px;padding:11px 14px;box-shadow:0 12px 30px -10px rgba(0,0,0,.55);' +
       'font-family:system-ui,sans-serif;font-size:13.5px;font-weight:600';
     wrap.innerHTML =
-      '<span style="line-height:1.35">🔄 Nýrri útgáfa er komin' +
+      '<span style="line-height:1.35">🔄 ' + (/^ar-/.test(nyr) ? 'Nýtt ár er gengið í garð' : 'Nýrri útgáfa er komin') +
       '<span style="display:block;font-weight:400;font-size:11.5px;opacity:.85">' +
-      'þú keyrir ' + MINE + ' · ný ' + nyr + '</span></span>' +
+      (/^ar-/.test(nyr) ? 'síðan var opnuð ' + ARID + ' · endurhlaða svo skráð sé á ' + nyr.slice(3) : 'þú keyrir ' + MINE + ' · ný ' + nyr) + '</span></span>' +
       '<button type="button" id="_utgafa-nu" style="border:0;background:#fff;color:#1e3a8a;' +
       'border-radius:9px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer;white-space:nowrap">Endurhlaða</button>' +
       '<button type="button" id="_utgafa-ekki" title="Ekki núna" style="border:0;background:transparent;' +
@@ -114,6 +124,7 @@
 
   async function athuga() {
     if (document.hidden || bannerOn) return;
+    if (nyttAr()) { syna('ar-' + new Date().getFullYear()); return; }
     try {
       const r = await fetch('/build.json?_=' + Date.now(), { cache: 'no-store' });
       if (!r.ok) return;                    // eldri deploy án build.json → þegja
@@ -140,6 +151,7 @@
   async function gleymdurFlipi() {
     if (!document.hidden || !falinnFra || Date.now() - falinnFra < FALINN_MS) return;
     if (iMidriSkraningu()) return;
+    if (nyttAr()) { hreinsaOgEndurhlada(); return; }
     try {
       const r = await fetch('/build.json?_=' + Date.now(), { cache: 'no-store' });
       if (!r.ok) return;

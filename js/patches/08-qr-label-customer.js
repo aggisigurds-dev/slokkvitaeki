@@ -220,6 +220,14 @@
   // ------- Print ----------
   // Allowed label lengths in mm (matches the dropdown in the dialog).
   const LABEL_LENGTHS = [50, 70, 90, 100];
+  // Lengdin sem síðast var valin (prentun.midi_lengd_mm, á þjóni), annars 70. Sama gildi í öllum miðagluggum.
+  const lengdNu = () => { let v = 0; try { v = +AppSettings.path('prentun.midi_lengd_mm'); } catch (_) {} return LABEL_LENGTHS.includes(v) ? v : 70; };
+  // 30.12.2026 (Agnar: „hittir ekki á pappírinn … fullt af ónýtum generaturum"): eina leiðin fyrir miða á tæki. Gömlu miðagjafarnir
+  // (qrprint 24×24, newfeatures, 95 54×17, 224 A4) báðu um aðra síðustærð en borðinn í Brother er og kalla nú hingað.
+  function prentaTaeki(units, kunni, simi) {
+    if (!window.Print || typeof Print.showJob !== 'function') { alert('Miðaprentunin er ekki hlaðin. Endurhladdu síðuna.'); return; }
+    Print.showJob({ units: [].concat(units || []).filter(Boolean), customer: kunni || '', phone: simi || '' });
+  }
   // Brother PT-P750W on 24mm TZe tape: ~18mm printable height.
   const LABEL_HEIGHT_MM = 18;
 
@@ -287,9 +295,11 @@
           function go(){ if(done) return; done=true; try{ window.focus(); window.print(); }catch(e){} }
           window.__qrPrint=go;
           // Fire once the image has decoded (most reliable), else a timed fallback.
-          var img=document.querySelector('img');
-          if(img && !img.complete){ img.addEventListener('load',go); img.addEventListener('error',go); }
-          setTimeout(go, 400);
+          // 29.12.2026: beðið er eftir ÖLLUM miðunum, ekki aðeins þeim fyrsta.
+          var bida=[].filter.call(document.querySelectorAll('img'),function(i){return !i.complete;}), n=bida.length;
+          function ein(){ if(--n<=0) go(); }
+          bida.forEach(function(i){ i.addEventListener('load',ein); i.addEventListener('error',ein); });
+          setTimeout(go, n ? 2500 : 400);
         })();
       </script>
       </body></html>
@@ -308,8 +318,7 @@
     if (!win || win.closed) return;
     let ready = false;
     try {
-      const img = win.document && win.document.querySelector('img');
-      ready = !img || img.complete;
+      ready = !!win.document && [...win.document.querySelectorAll('img')].every(i => i.complete);
     } catch (e) { /* cross-origin transient during write — retry */ }
     if (ready) {
       try {
@@ -820,7 +829,7 @@
     open: openWithCustomer, openEmpty: openDialog, fetchNextSerial, printTestPattern,
     // Exposed so other patches (e.g. 139-print-brother-labels) can reuse the
     // exact same template/CSS rather than copy-pasting it.
-    openPrintWindow, buildPrintLabel, ensureQRLib, qrPNG, LABEL_LENGTHS, LABEL_HEIGHT_MM,
+    prentaTaeki, lengdNu, openPrintWindow, buildPrintLabel, ensureQRLib, qrPNG, LABEL_LENGTHS, LABEL_HEIGHT_MM,
     version: 'v5-20260519b'
   };
 })();

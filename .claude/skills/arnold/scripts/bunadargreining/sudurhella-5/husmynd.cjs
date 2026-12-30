@@ -1,5 +1,5 @@
 // Finnur slóð húsmyndarinnar á prófíl 1875 (sama mynd og sést í borðanum) — aðeins lestur
-const { chromium } = require('C:/Users/Slokkvitaeki/luna-bridge/node_modules/playwright');
+const { chromium } = require('../../_playwright.cjs');
 (async () => {
   const b = await chromium.launch({ headless: true });
   const ctx = await b.newContext({ viewport: { width: 1500, height: 1100 } });

@@ -340,6 +340,7 @@
     // month field adds a "Framkvæmd í Maí 2026" line under the statement.
     // 2026-06-10: month only on the report (no exact date), e.g. "í Maí 2026".
     const MONTHS_IS = ['Janúar','Febrúar','Mars','Apríl','Maí','Júní','Júlí','Ágúst','September','Október','Nóvember','Desember'];
+    if (window.SlokkVisitDate && SlokkVisitDate.tilbuid) await SlokkVisitDate.tilbuid(coId);   // mánuður síðustu skýrslu (129)
     const vd = (window.SlokkVisitDate && window.SlokkVisitDate.get)
       ? window.SlokkVisitDate.get(coId) : null;
     // 28.10.2026 (viðbótarúttekt, 488): endurgerð eftir viðbót ERFIR skoðunarmánuðinn úr upprunalegu skýrslunni (facts).
@@ -347,9 +348,16 @@
       +window.CIR_VIDBOT.month >= 1 && +window.CIR_VIDBOT.month <= 12) ? window.CIR_VIDBOT : null;
     // 16.12.2026 (leiðrétting á reikningi, 369 → 516): skoðunarár og -mánuður gamla reikningsins, ekki dagsins í dag.
     const _nyAr = (window.CIR_NY && String(window.CIR_NY.coId) === String(coId) && Date.now() < window.CIR_NY.until) ? window.CIR_NY : null;
-    const manudur = _vb0 ? MONTHS_IS[_vb0.month - 1] : ((_nyAr && MONTHS_IS[_nyAr.month - 1]) || ((vd && vd.manudur) ? vd.manudur : MONTHS_IS[now.getMonth()]));
-    const arYear  = _vb0 ? _vb0.year : ((_nyAr && _nyAr.year) || ((vd && vd.year) ? vd.year : now.getFullYear()));
+    // 17.12.2026 (Pallett: „í mai 2026“): mánuðurinn sem notandinn skrifaði fer í gegnum SlokkVisitDate.manadarheiti svo hann prentist
+    // rétt skrifaður („Maí“, „Júní“ …); skilst hann ekki stendur textinn óbreyttur.
+    const _canonMan = (h) => { try { const n = (window.SlokkVisitDate && SlokkVisitDate.manadarheiti) ? SlokkVisitDate.manadarheiti(h) : ''; return n ? n.charAt(0).toUpperCase() + n.slice(1) : h; } catch (_) { return h; } };
+    // 21.12.2026 (Stakkholt): enginn mánuður valinn en skoðunardagur sleginn inn („22/07/2026“) → mánuður og ár dagsins (sama og „vegna“-línan, 165).
+    const _dagsMan = (vd && !vd.manudur && vd.dags && window.SlokkVisitDate && SlokkVisitDate.manudurUrDags) ? SlokkVisitDate.manudurUrDags(vd.dags) : null;
+    const manudur = _vb0 ? MONTHS_IS[_vb0.month - 1] : ((_nyAr && MONTHS_IS[_nyAr.month - 1]) || ((vd && vd.manudur) ? _canonMan(vd.manudur) : (_dagsMan ? _canonMan(_dagsMan.manudur) : MONTHS_IS[now.getMonth()])));
+    const arYear  = _vb0 ? _vb0.year : ((_nyAr && _nyAr.year) || (_dagsMan ? _dagsMan.ar : ((vd && vd.year) ? vd.year : now.getFullYear())));
     const monthPhrase = 'í ' + manudur + ' ' + arYear;
+    // 28.12.2026: skýrslan opnast víðar en af takkanum í 129 (178, 190, 516). Sagt er frá þegar mánuðurinn er sjálfgefinn frá fyrra ári.
+    if (!_vb0 && !_nyAr && vd && vd.sjalf && window.Toast && Toast.show) Toast.show('Skýrslan er fyrir ' + manudur.toLowerCase() + ' ' + arYear + '. Var skoðunin gerð á þessu ári? Veldu þá framkvæmdarmánuðinn.');
     // 17.11.2026 (óháð rýni, galli 2 — regla eigandans: handskrifaður úttektartexti er ALDREI yfirskrifaður):
     // „Annað", athugasemdir og undirritun búa í localStorage á vél skoðunarmannsins. Sé ný skýrsla gerð á ANNARRI vél (t.d.
     // endurgerð eftir nýja kt, úr sendiglugganum) fengi hún „—", „Engar athugasemdir" og enga undirritun og leysti þá
@@ -591,7 +599,9 @@
           const _samaKt = a => _ktCo.length !== 10 || !_ktN(a) || _ktN(a) === _ktCo;
           // 16.12.2026: skýrsla annars kerfis eða leyst af hólmi er ekki skýrsla ársins (sama sía og 165 skyrslaArsinsTil).
           const _annad = a => a.leyst_af || /brunakerfi|brunavi[ðd]v[öo]run|sl[öo]kkvikerfi/i.test(String(a.name || ''));
-          if (have.some(a => a && a.kind === 'skyrsla' && !_annad(a) && String(a.year) === ar && _samaKt(a))) {
+          // 30.12.2026 (Kirkjulundur 12-14): dauður Drive-tengill á skýrslu ANNARS félags taldist skýrsla ársins og ný varð aldrei til.
+          // Aðeins skrá í okkar geymslu (path) telst „þegar til".
+          if (have.some(a => a && a.path && a.kind === 'skyrsla' && !_annad(a) && String(a.year) === ar && _samaKt(a))) {
             if (_cirSaveBtn) { _cirSaveBtn.textContent = '✓ Vistuð sem ' + ar; _cirSaveBtn.title = 'Skýrsla ársins er til — smelltu til að vista NÝJA (t.d. eftir breytingu)'; }
             _rfSync(); // skýrslan er þegar til — tölurnar samstillast samt (idempotent)
             return;
@@ -606,6 +616,18 @@
         const ja = (window.Confirm && Confirm.show) ? await Confirm.show(msg, { okText: 'Vista samt', cancelText: 'Hætta við' }) : confirm(msg);
         if (!ja) return;
       }
+      // 17.12.2026 (Agnar: „viðvörun í gerð skýrslu … ef þessir reitir eru tómir“): vistun er ALDREI læst, en tómur úttektartexti,
+      // skoðunaraðili eða „Fyrir hönd“ er sagt strax (líka þegar skýrslan er gerð sjálfvirkt úr 516).
+      try {
+        const _vantar = [];
+        if (ctx && !String(ctx.annad || '').trim()) _vantar.push('úttektartexta („Annað“)');
+        if (ctx && !String(ctx.skodunaradili || '').trim()) _vantar.push('skoðunaraðila');
+        if (ctx && !String(ctx.undirritun || '').trim()) _vantar.push('„Fyrir hönd“');
+        if (_vantar.length) {
+          if (window.Toast && Toast.show) Toast.show('⚠ Skýrslan er án ' + _vantar.join(', ') + ' — skrifaðu það og gerðu skýrsluna aftur.');
+          if (window.logProblem) window.logProblem('uttektarskyrsla_reitir_tomir', 'co ' + (co && co.id) + ': ' + _vantar.join(', '));
+        }
+      } catch (_) {}
       const orig = _cirSaveBtn ? _cirSaveBtn.textContent : '';
       if (_cirSaveBtn) { _cirSaveBtn.disabled = true; _cirSaveBtn.textContent = '⏳ Vista…'; }
       try {
@@ -677,9 +699,12 @@
                   if (_n <= _rm && _n >= _rm - 11) rec.skodun_ar_man = _y + '-' + String(_mi).padStart(2, '0');
                 }
               } catch (_) { /* skoðunarmánuður er bónus — vistunin má aldrei stranda á honum */ }
+              // 24.12.2026 (verk 00ac7e87, skjal 583): röð merkt tvítak var valin og yfirskrifuð, og skýrslan sat áfram falin sem tvítak.
+              // Aðeins GILD röð er uppfærð, sú nýjasta. Engin gild → ný röð. (Hvaða skýrsla fylgir kröfu ræðst af viðhenginu, annars 517 veljaSkyrslu.)
               const ex = await sb.from('customer_documents')
                 .select('id').eq('fyrirtaeki_id', co.id).eq('year', +ar)
-                .eq('doc_type', 'uttektarskyrsla').limit(1);
+                .eq('doc_type', 'uttektarskyrsla').or('is_duplicate.is.null,is_duplicate.eq.false')
+                .order('created_at', { ascending: false }).limit(1);
               if (ex && ex.error) throw ex.error;
               // Viðbótarskýrsla: dagsetning skýrslunnar (skoðunardagurinn) breytist ekki við endurgerð, og tækjatalan sem handverkfæri
               // skráðu (skyrsla_taeki_alls, notuð í Gátt) er úrelt — null svo Gátt fallist á facts.
@@ -748,7 +773,7 @@
             : ('⚠ Skýrslan er vistuð sem PDF, EN skjalaskráning ' + ar + ' mistókst — hún telst enn ógerð í árdálkum og kröfuyfirliti. Vistaðu aftur.'));
           // Skýrsla þessa árs raunverulega vistuð → „Skýrsla tilbúin/send" grænt
           // á ÞjónustuVerkstæði. Aðeins fyrir árið í ár (curYear) — ekki afturvirkt.
-          if (window.ArsWorkflow && String(ar) === String(ArsWorkflow.curYear)) {
+          if (window.ArsWorkflow && (String(ar) === String(ArsWorkflow.curYear) || (ArsWorkflow.verkAr && +ar === ArsWorkflow.verkAr(co.id)))) {   // skýrsla fyrra árs vistuð í janúar á opna úttekt
             try { ArsWorkflow.markReport(co.id); } catch (_) {}
           }
         }

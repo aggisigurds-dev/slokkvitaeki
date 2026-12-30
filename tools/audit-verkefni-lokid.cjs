@@ -59,12 +59,19 @@ if (!URL_ || !KEY) { console.log('RED: fann ekki SUPABASE_URL/KEY í js/config.j
 
 const REPO = path.join(__dirname, '..');
 
+let _saga;
 function commitSemNefnir(id) {
-  try {
-    const ut = execFileSync('git', ['log', '--all', '--oneline', '--grep=' + id, '-i', '--max-count=3'],
-      { cwd: REPO, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
-    return ut ? ut.split('\n') : [];
-  } catch (_) { return null; }   // null = ÓMÆLT (git svaraði ekki), aldrei tómur listi
+  // 29.12.2026: öll commit-skilaboðin lesin í EINU kalli og leitað í minni. Áður var git ræst einu sinni á hvert opið verk.
+  if (_saga === undefined) {
+    try {
+      _saga = execFileSync('git', ['log', '--all', '--format=%h%x01%s%x01%B%x00'],
+        { cwd: REPO, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] })
+        .split('\0').map((c) => { const [h, s, ...b] = c.replace(/^\n/, '').split('\x01'); return { lina: h + ' ' + s, leit: b.join('\x01').toLowerCase() }; });
+    } catch (_) { _saga = null; }
+  }
+  if (!_saga) return null;       // null = ÓMÆLT (git svaraði ekki), aldrei tómur listi
+  const k = String(id).toLowerCase();
+  return _saga.filter((c) => c.leit.includes(k)).slice(0, 3).map((c) => c.lina);
 }
 
 (async () => {

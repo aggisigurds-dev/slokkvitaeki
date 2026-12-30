@@ -54,6 +54,13 @@ const ROOT = path.join(__dirname, '..');
 // Hversu margar breyttar skrár þarf til að agent teljist úreltur.
 const THROSKULDUR = 6;
 
+// 30.12.2026 — OG hversu lengi agent-skráin má standa ósnert áður en það fellir. Þröskuldurinn einn var rauður í nær öllum keyrslum
+// 9.–23.12 og aftur 30.12, líka á skrám sem voru uppfærðar SAMA DAG: tíu lotur breyta 6 skrám á klukkustund. Vörður sem er alltaf
+// rauður kennir fólki að hunsa hann. Dauðir vísar falla áfram strax. Miðað við nýjasta commitið, ekki klukkuna.
+const FRESTUR_DAGAR = 3;
+const nyjastaCommit = () => +execSync('git log -1 --format=%ct', { cwd: ROOT, encoding: 'utf8' }).trim() * 1000;
+const eruUreltir = (fjoldi, agTs, nuna) => fjoldi >= THROSKULDUR && nuna - agTs >= FRESTUR_DAGAR * 86400000;
+
 // Agentar sem mega vera úreltir um sinn (tæmdu listann þegar þeir eru uppfærðir).
 const THEKKT_URELT = {};
 
@@ -86,13 +93,16 @@ function gitCommitMap(cwd) {
   // `git log -- <skrá>` gerir, svo talning OG nýjasta tímamerki haldast óbreytt.
   // core.quotePath=false → íslenskar slóðir koma óskeyttar og stemma við `rel`.
   try {
-    raw = execSync('git -c core.quotePath=false log --format=%x01%ct --name-only -c',
+    raw = execSync('git -c core.quotePath=false log --format=%x01%ct%x20%s --name-only -c',
       { cwd, stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 256 * 1024 * 1024 }).toString();
   } catch (_) { raw = ''; }
-  let ts = 0;
+  // 29.12.2026: commit með „[vélrænt]“ í titli (t.d. tólalína allra agenta í einu) er ekki uppfærsla á þekkingu og telst
+  // ekki fyrir agent- og skill-skrár. Annars felur ein fjöldabreyting alla úrelta agenta.
+  let ts = 0, velraent = false;
   for (const line of raw.split('\n')) {
-    if (line.charCodeAt(0) === 1) { ts = +line.slice(1) * 1000; continue; }  // ný commit-lína
+    if (line.charCodeAt(0) === 1) { ts = parseInt(line.slice(1), 10) * 1000; velraent = line.includes('[vélrænt]'); continue; }  // ný commit-lína
     if (!line) continue;                                                     // auð lína
+    if (velraent && line.startsWith('.claude/')) continue;
     let a = map.get(line);
     if (!a) map.set(line, (a = []));
     a.push(ts);                                                              // nýjast fyrst (git-röð)
@@ -107,22 +117,15 @@ const dags = (t) => (t ? new Date(t).toISOString().slice(0, 10) : '—');
 
 // Slóðir sem agent-skrá getur vísað í. Aðeins raunverulegar kóðaslóðir —
 // ekki hvaða orð sem er sem inniheldur skástrik.
-const VISAR = /(js\/patches\/[0-9A-Za-z_\-.]+\.js|netlify\/functions\/[0-9A-Za-z_\-.]+\.(?:js|cjs)|js\/[0-9A-Za-z_\-.]+\.js|docs\/[0-9A-Za-z_\-.]+\.md|tools\/[0-9A-Za-z_\-.]+\.(?:cjs|js))/g;
+const VISAR = /(js\/patches\/[0-9A-Za-z_\-.]+\.js|netlify\/functions\/[0-9A-Za-z_\-.]+\.(?:js|cjs)|js\/[0-9A-Za-z_\-.]+\.js|docs\/[0-9A-Za-z_\-.]+\.md|tools\/[0-9A-Za-z_\-.]+\.(?:cjs|js)(?![0-9A-Za-z]))/g;   // (?!…): `x.json` er ekki dauður vísir í `x.js` (24.12.2026)
 
 // Systur-repóið. Agentarnir þjóna báðum öppunum og vísa réttilega í skrár
 // þar — `netlify/functions/company-mail.js` er í Brunahólfi, ekki hér.
 // CI klónar það í ../brunaholf (sjá .github/workflows/audit.yml) því
 // Actions hefur ekki möppuna við hliðina eins og vélarnar fjórar.
 // Ekki inn í tréð — þá telur audit-vafrastada Brunahólf með hér.
-function finnaSystur() {
-  const frambod = [
-    process.env.BRUNAHOLF_ROOT,
-    path.join(ROOT, '..', 'brunaholf'),
-    path.join(ROOT, '.sister', 'brunaholf'),
-  ].filter(Boolean);
-  return frambod.find((p) => fs.existsSync(path.join(p, 'docs'))) || frambod[1];
-}
-const SYSTIR = finnaSystur();
+// Úr git-hliðartré er leitað við hlið aðalrepósins (28.12.2026: tíu heilbrigðir vísar sagðir dauðir).
+const SYSTIR = require('./_systur.cjs').finnaSystur('brunaholf', ROOT);
 
 // Agent sem SEGIR að skrá sé horfin er að leiðrétta, ekki að villa um. `kort`
 // byrjar á „js/field.js er EKKI til" — það er staðreyndin sjálf og má ekki
@@ -263,6 +266,7 @@ if (!skrar.length) {
 
 const daudir = [];
 const urelt = [];
+const nuna = nyjastaCommit();
 const lina = [];
 
 for (const f of skrar) {
@@ -271,7 +275,7 @@ for (const f of skrar) {
   const { agTs, visad, vantar, lifandi, breytt } = skoda(ROOT, SYSTIR, rel);
 
   if (vantar.length) daudir.push({ nafn, vantar });
-  if (breytt.length >= THROSKULDUR && !THEKKT_URELT[nafn]) {
+  if (eruUreltir(breytt.length, agTs, nuna) && !THEKKT_URELT[nafn]) {
     urelt.push({ nafn, agTs, breytt: breytt.length, af: lifandi.length });
   }
   lina.push(`   ${nafn.padEnd(16)} uppf ${dags(agTs)} · vísar í ${String(visad.length).padStart(3)} · breytt síðan ${String(breytt.length).padStart(3)}`);
@@ -298,4 +302,4 @@ if (urelt.length) {
 }
 
 console.log('✅ GRÆNT agentar: ' + skrar.length + ' agentar · engir dauðir vísar · enginn ' +
-  THROSKULDUR + '+ skrám á eftir.');
+  THROSKULDUR + '+ skrám á eftir í ' + FRESTUR_DAGAR + ' daga.');

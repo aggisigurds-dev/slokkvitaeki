@@ -134,7 +134,8 @@
     hopar.set(lykill, L.map((a) => ({ t: a.t, nanar: a.nanar || '', el: a.el })));
     merkja(lykill);
     return new Promise((resolve) => {
-      const gamalt = document.getElementById('_vv547'); if (gamalt) gamalt.remove();
+      // 30.12.2026: opinn gluggi er lokaður með sínu eigin loka(false) — annars leysist loforð hans aldrei og hnappurinn sem bíður stendur dauður.
+      const gamalt = document.getElementById('_vv547'); if (gamalt) { if (typeof gamalt._loka === 'function') gamalt._loka(); else gamalt.remove(); }
       const d = document.createElement('div'); d.id = '_vv547'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
       const hop = hopar.get(lykill);
       d.innerHTML = '<div class="vv-k"><div class="vv-h"><i></i><span>' + esc(opts.titill || 'Áður en lengra er haldið') + '</span></div>' +
@@ -149,11 +150,13 @@
       function loka(afram, a) {
         if (buid) return; buid = true;
         d.remove(); document.removeEventListener('keydown', lykla, true);
+        if (a === 'vikur') { resolve(false); return; }
         if (afram) { try { console.info('[547] viðvörun hunsuð · ' + lykill + ' · ' + L.map((x) => x.t).join(' | ')); } catch (_) {} hreinsa(lykill); }
         else { const fyrst = a || hop.find((x) => (x._el || []).length); syna(fyrst && (fyrst._el || [])[0]); }
         resolve(!!afram);
       }
-      function lykla(e) { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); loka(false); } }
+      d._loka = () => loka(false, 'vikur');
+      function lykla(e) { if (!d.isConnected) { loka(false, 'vikur'); return; } if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); loka(false); } }
       document.addEventListener('keydown', lykla, true);
       d.addEventListener('click', (e) => {
         if (Date.now() - opnad < 400) return;

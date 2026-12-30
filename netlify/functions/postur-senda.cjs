@@ -95,7 +95,8 @@ const INNANHUSS = /@(eldklar|brunaholf)\.is>?\s*$/i;
 function sendirReikningar(b) {
   const til = [].concat(b.to || [], b.cc || [], b.bcc || []).flatMap((x) => String(x).split(/[,;]/)).map((x) => x.trim()).filter(Boolean);
   if (!til.some((x) => !INNANHUSS.test(x))) return [];
-  const m = [].concat(b.attachments || []).map((a) => /reikning[^\\/]*?(R-\d{6})/i.exec(String((a && a.filename) || ''))).filter(Boolean);
+  // `eigin` = skrá sem notandinn valdi sjálfur (601): heiti hennar sannar ekki að reikningurinn sjálfur hafi farið.
+  const m = [].concat(b.attachments || []).filter((a) => !(a && a.eigin)).map((a) => /reikning[^\\/]*?(R-\d{6})/i.exec(String((a && a.filename) || ''))).filter(Boolean);
   return [...new Set(m.map((x) => x[1].toUpperCase()))];
 }
 async function skraReikninga(numer) {
@@ -199,3 +200,5 @@ exports.handler = async (event) => {
   }
   return { statusCode: r.status, headers: P.secHeaders(), body: svar };
 };
+// Tvísendingarvörnin er líka notuð af _postur-ut.cjs (póstur sem þjónninn sendir sjálfur, 30.12.2026): ein regla, einn lykill.
+exports._tvi = { postLykill, takaFra, merkja };

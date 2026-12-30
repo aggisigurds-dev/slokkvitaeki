@@ -25,7 +25,7 @@ function reikningsTexti(o) {
   o = o || {};
   return ['Brunahólf Slökkvitæki ehf. VSK nr. 98107', 'Kt. 600508-0400', 'Helluhrauni 10', '220 Hafnarfirði',
     o.nafn || 'Gervifélag ehf.', 'Gervigata 1', '101 Reykjavík', 'kt. ' + (o.kt || KT), 'Reikningur ' + (o.rnum || 'R-900001'),
-    'Dagsetning: 10/11/' + ar, 'VÖRUNR. LÝSING FJÖLDI EININGAV. M.VSK UPPHÆÐ VSK',
+    'Dagsetning: 10/11/' + ar, 'Starfsmaður: ' + (o.starf == null ? 'Hákon' : o.starf), 'vegna ' + (o.vegna == null ? 'ársskoðunar á slökkvitækjum í nóvember ' + ar : o.vegna), 'VÖRUNR. LÝSING FJÖLDI EININGAV. M.VSK UPPHÆÐ VSK',
     'Yfirferð · Léttvatnstæki 6L. yfirferð 2 3.720 kr 6.000 kr 2', 'Skýrslugerð 1 5.704 kr 4.600 kr 2', 'Akstur 1 4.464 kr 3.600 kr 2',
     'Samtals fyrir Vsk.: 14.200 kr', 'Til greiðslu : ' + (o.til || '17.608') + ' kr'].join('\n');
 }
@@ -34,15 +34,16 @@ function skyrsluTexti(o) {
   return ['Helluhrauni 10, 220 Hafnarfjörður', 'Sími: 565 4080, kt. 600508-0400',
     'Skýrsla vegna úttektar á brunaslöngum, slökkvitækjum og öðrum búnaði (ef við á) hjá fyrirtækinu',
     (o.nafn || 'Gervifélag ehf.') + ', Gervigata 1, 101 Reykjavík kt: ' + (o.kt || KT),
+    'Tæki voru yfirfarin af Slökkvitæki ehf í ' + (o.man || 'Nóvember') + ' ' + ar,
     'Slökkvitæki léttvatn 6-9 ltr. Fjöldi: ' + (o.taeki == null ? 2 : o.taeki) + ' Í lagi: Já', 'Slökkvitæki duft 2 kg. Fjöldi: x Í lagi: x',
     'Annað:', o.annad == null ? 'Öll slökkvitæki yfirfarin og vottuð í lagi.' : o.annad, 'Athugasemdir:', o.ath == null ? 'Engar athugasemdir' : o.ath,
-    'Fyrir hönd Slökkvitæki ehf', o.undir || 'Gervi Skoðunarmaður'].join('\n');
+    'Fyrir hönd Slökkvitæki ehf', o.undir || 'Agnar Sigurðsson'].concat(o.skodunaradili === false ? [] : ['Skoðunaraðili: ' + (o.skodunaradili || 'Hákon')]).join('\n');
 }
 
 // Hreint gervimál: allt stemmir. Hvert próf breytir einu atriði.
 function gogn(breyt) {
   const sale = { id: 1, num: 'R-900001', status: 'final', is_credit: false, source: 'uttekt', customer_id: 9, customer_base_id: 5,
-    customer_kt: KT, customer_nafn: 'Gervifélag ehf.', greitt_med: 'reikningur', afslattur: '0', created_at: ar + '-11-10T10:00:00Z',
+    customer_kt: KT, customer_nafn: 'Gervifélag ehf.', greitt_med: 'reikningur', athugasemdir: 'ársskoðunar á slökkvitækjum í nóvember ' + ar, starfsmadur: 'Hákon', afslattur: '0', created_at: ar + '-11-10T10:00:00Z',
     linur: [{ qty: 2, desc: 'Yfirferð · Léttvatnstæki 6L. yfirferð', vsk_pct: 24, unit_price_ex_vat: 3000 },
       { qty: 1, desc: 'Skýrslugerð', vsk_pct: 24, unit_price_ex_vat: 4600 }, { qty: 1, desc: 'Akstur', vsk_pct: 24, unit_price_ex_vat: 3600 }],
     upphaed_an_vsk: '14200', vsk_upphaed: '3408', samtals: '17608', dk_invoice_id: null, krafa_sent_at: null, invoiced_at: null };
@@ -199,4 +200,61 @@ test('LIFANDI: R-001307 — reiknings-PDF fellur meðan parið bendir á kreditf
     'Reiknings-PDF-röðin: ' + (aEftirFalla ? 'átti að falla (parið bendir á ' + g.par.invoice_number + ', 517 í loftinu: ' + g.live517 + ')' : 'átti að standast') +
     ' · villur: ' + r.villur.map((v) => v.replace(/\d{6}-?\d{4}/g, 'KT').split(':')[0]).join(', '));
   if (aEftirFalla) assert.strictEqual(r.stemmir, false, 'heildin má ekki segja „stemmir" meðan PDF-röðin fellur');
+});
+
+// ── FASTIR REITIR í „klára skýrslu og reikning" (Agnar 19.12.2026, sala-reikningar.md kafli M) ─────────────────────────────────────────────
+// Tilefni: tveir reikningar og skýrslur í Kröfuyfirliti voru kláruð án úttektartextans, skoðunaraðila, „Fyrir hönd" og „vegna"-línunnar;
+// yfirferð sýndi „vegna" tómt á 11 af 11 ósendum úttektarreikningum og mánuðinn skrifaðan „mai" / „jun" á skýrslum.
+const FR = T.fastirReitir;
+const salaFR = (o) => Object.assign({ athugasemdir: 'ársskoðunar á slökkvitækjum í maí ' + ar, starfsmadur: 'Hákon' }, o || {});
+const PFR = (o) => T.lesaReikningsTexta(reikningsTexti(Object.assign({ vegna: 'ársskoðunar á slökkvitækjum í maí ' + ar }, o || {})));
+const QFR = (o) => T.lesaSkyrsluTexta(skyrsluTexti(Object.assign({ man: 'Maí' }, o || {})));
+
+test('fastir reitir: allt til staðar og rétt → engar villur', () => {
+  assert.deepStrictEqual(FR(salaFR(), PFR(), QFR()), []);
+});
+
+test('fastir reitir: „vegna" tómt, án mánaðar, eða mánuður rangt skrifaður → villa', () => {
+  assert.ok(hefur(FR(salaFR({ athugasemdir: '' }), null, null), /vegna.*tóm/));
+  assert.ok(hefur(FR(salaFR({ athugasemdir: 'Beiðni nr: 123' }), null, null), /vegna.*tóm/), 'aðeins „Beiðni nr" er ekki vegna-lína');
+  assert.ok(hefur(FR(salaFR({ athugasemdir: 'ársskoðunar á slökkvitækjum' }), null, null), /ekki mánuð og ár/));
+  assert.ok(hefur(FR(salaFR({ athugasemdir: 'ársskoðunar á slökkvitækjum í mai ' + ar }), null, null), /ekki rétt skrifaður/));
+  assert.ok(hefur(FR(salaFR({ athugasemdir: 'ársskoðunar á slökkvitækjum í Maí ' + ar }), null, null), /ekki rétt skrifaður/), 'hástafur í reikningnum er rangur (lítill stafur)');
+  assert.deepStrictEqual(FR(salaFR({ athugasemdir: 'ársskoðunar á slökkvitækjum í júní ' + ar + ' · Beiðni nr: 7' }), null, null), [], 'vegna-lína á undan „Beiðni nr" er í lagi');
+});
+
+test('fastir reitir: starfsmaður tómur eða „Kassi" → villa (sjálfgefinn skoðunaraðili er Hákon)', () => {
+  for (const st of ['', null, 'Kassi', 'kassi']) assert.ok(hefur(FR(salaFR({ starfsmadur: st }), null, null), /starfsmaður.*Hákon/), String(st));
+  assert.deepStrictEqual(FR(salaFR({ starfsmadur: 'Elías' }), null, null), [], 'annar starfsmaður sem Agnar nefnir er í lagi');
+});
+
+test('fastir reitir: skýrslan — „Annað", „Skoðunaraðili" og „Fyrir hönd" verða að vera útfyllt', () => {
+  assert.ok(hefur(FR(salaFR(), PFR(), QFR({ annad: ' ' })), /„Annað".*tómt/));
+  assert.ok(hefur(FR(salaFR(), PFR(), QFR({ skodunaradili: false })), /„Skoðunaraðili" vantar/));
+  const utanNafns = QFR({ undir: ' ', skodunaradili: false });
+  assert.ok(hefur(FR(salaFR(), PFR(), utanNafns), /„Fyrir hönd" er án nafns/));
+  assert.ok(hefur(FR(salaFR(), PFR(), QFR({ undir: 'Skoðunaraðili: Hákon', skodunaradili: false })), /„Fyrir hönd" er án nafns/));
+});
+
+test('fastir reitir: mánuður skýrslunnar rangt skrifaður („jun"/„mai") eða ≠ „vegna" → villa', () => {
+  assert.ok(hefur(FR(salaFR(), PFR(), QFR({ man: 'jun' })), /skýrslan: mánuðurinn „jun"/));
+  assert.ok(hefur(FR(salaFR(), PFR(), QFR({ man: 'mai' })), /skýrslan: mánuðurinn „mai"/));
+  assert.ok(hefur(FR(salaFR(), PFR(), QFR({ man: 'Júní' })), /mánuður skýrslunnar \(Júní .*\) ≠ „vegna"/));
+  assert.ok(hefur(FR(salaFR(), PFR(), T.lesaSkyrsluTexta('Annað:\nx\nFyrir hönd Slökkvitæki ehf\nA\nSkoðunaraðili: H')), /finnst ekki/));
+});
+
+test('fastir reitir: reiknings-PDF án „vegna"-línu eða án starfsmanns → villa (afritið er eldra en breytingin)', () => {
+  const utanVegna = T.lesaReikningsTexta(reikningsTexti().replace(/vegna [^\n]*\n/, ''));
+  assert.ok(hefur(FR(salaFR(), utanVegna, QFR()), /reiknings-PDF-ið ber enga „vegna"-línu/));
+  const utanStarf = T.lesaReikningsTexta(reikningsTexti({ starf: 'Kassi' }).replace('Starfsmaður: Kassi', 'Starfsmaður:'));
+  assert.ok(hefur(FR(salaFR(), utanStarf, QFR()), /ber ekki starfsmanninn „Hákon"/));
+});
+
+test('lokaathugun: úttektarsala án fastra reita fellur sem „Fastir reitir" (villa, ekki aðeins viðvörun); aðrar sölur eru ekki dæmdar', { skip: anRS }, () => {
+  const r = T.daema(gogn((g) => { g.sale.athugasemdir = ''; g.sale.starfsmadur = 'Kassi'; }));
+  assert.strictEqual(r.stemmir, false);
+  assert.ok(hefur(r.villur, /Fastir reitir: „vegna"-línan er tóm/), r.villur.join(' | '));
+  assert.ok(hefur(r.villur, /Fastir reitir: starfsmaður sölunnar er „Kassi"/));
+  const pos = T.daema(gogn((g) => { g.sale.source = 'pos'; g.sale.athugasemdir = ''; g.sale.starfsmadur = null; }));
+  assert.ok(!hefur(pos.villur, /Fastir reitir/), 'kassasala á ekki skýrslu né „vegna"-línu');
 });

@@ -20,7 +20,9 @@
 | Búnaðargreining, Teikning, Hreyfingaryfirlit, Brunaáætlun, Rýmingaráætlun, Greining fasteignar | 474/405/370/464/451 | — | — | ✓ umboð: Búnaðargreining + Hreyfingar í glugga; Opna teikningu / Nánari greining / Greining fasteignar / Rýmingaráætlun / Brunaáætlun í Teikningar-flipa |
 | Samskipti (286): teljarar, Svara, Nýr póstur, Póstsaga, Meira, strip, flísar, nýjasti póstur, mikilvægt | 286/359/405 | `postur` | mikilvægt-merki, svör (póstleiðin) | ✓ óbreytt kort **(ekki þrískipt — sjá „Ekki gert")** |
 | Kerfi og þjónusta (flokkar, Opna) | 450 | `kerfi_*` | — | ✓ flipar „Brunakerfisþjónusta" og „Aðrar þjónustur" |
+| Fylgimyndir á hverri þjónustu: mat (Í lagi / Athugasemd) og texti við mynd, „Staðfestingarskýrsla“ og „Athugasemdaskýrsla“ (PDF) | 590 (teiknað neðst á spjaldið af `rodHtml` í 450 og efst í flipann Neyðarlýsing, `.ne-fm` í 591: sömu myndir, ekki afrit) | — | `company_attachments[fid]` á þjóni (viðhengi 111, `kind: 'annad'` + `kerfi` + `fylgi: 'mynd'\|'myndstadfesting'\|'athugasemdir'`; á mynd `mat: 'ok'\|'ath'` og `ath` um `CompanyAttachments.setFylgi`) · fatinn `samningar` | ✓ sömu spjöld; myndir fara aldrei í ár-dálka skýrslna/reikninga (111 sleppir öllu með `kerfi`) og skjalið fer hvorki í póst né gátt |
 | Byggingarupplýsingar (Uppfæra, Greining fasteignar) | 468/451 | `fasteign_greining` | — | ✓ flipinn „Byggingarupplýsingar" |
+| Glósur: skjöl (ritill, gátlisti, myndir, línur/rúður) og töflur (formúlur), sjálfvirk vistun + Vista | 594 | `fyrirtaeki_glosur`, fatan `glosur` | sama (útgáfuvörn: samtímabreyting verður að „(mitt eintak)“) | ✓ flipinn „Glósur“ (27.12.2026) |
 | ＋ Nýr staður, + Bæta við tæki | features/404 | — | `fyrirtaeki`/`uttaeki` | ✓ flipinn „Aðrar þjónustur" |
 | Hleðsluspá | 467 | `uttaeki`, skjöl | — | ✓ flipinn „Slökkvitækjaþjónusta" (sami hnútur) |
 | Úttekt og skýrsla/reikningur (tækjalisti, Merkja skoðun, úttektartexti, Búa til skýrslu, verð, Klára heimsókn) | 404/412/ctc | `uttaeki`, `verkbeidnir` | allt sem fyrr | ✓ flipinn „Slökkvitækjaþjónusta" (sami hnútur) |
@@ -153,3 +155,5 @@ Allt í `js/patches/450-kerfi-thjonusta.js`; skiptingin eftir flipa er CSS á `#
 - **Taka úr** í hausnum birtist aðeins á ósnertri nýskráningu (engar einingar, mánuður né athugasemdir) — færsla með gögnum er fjarlægð á Brunakerfi-yfirlitinu (147), svo ekkert tapast.
 - **Gildra (153:562–564):** virk brunakerfisáskrift trompar afskráningu úr slökkvitækjaþjónustu. Skrái maður félag sem var tekið úr þjónustu setur það það aftur á Ársskoðunarlistann — hausinn spyr (confirm) áður.
 - Prófað staðbundið (`profun-thjonn.cjs`: skrár úr greininni + `/api/*` áframsent) gegn lifandi gögnum á Downtown Reykjavík Apartments (#490) með HLERUÐUM skrifum (`AppSettings.save`, `Flokkun.vistaKerfi`, öll önnur POST á supabase blokkuð): sendar hleðslur eins og 147 býr til, haus/röð/samtala uppfærast, Taka úr snýr við, `?prof=1` óbreytt, 375 px án láréttrar skrunar. Raunskrif í framleiðslugrunn voru EKKI prófuð.
+
+**30.12.2026 (Agnar):** samningstakkarnir (550) undir nafninu eru farnir í ⋯-valmyndina („Samningur · staða · þjónusta“). Röðin haus → spjöld → húsið → samskipti → flipar er föst með `order … !important` í 500.

@@ -90,3 +90,14 @@ test('leitin sameinar sölukerfið og eldri skjöl og sleppir kreditfærðu', as
   assert.strictEqual(s.reikningar[1].driveId, 'drivedrive123');
   assert.strictEqual(R.sjalfvalinn(s).num, 'R-000010');
 });
+
+test('kreditnóta á annarri kennitölu (credit_of, kredit_a tómt) fellir frumreikninginn út', async () => {
+  const kallad = [];
+  const lesa = async (qs) => {
+    kallad.push(qs);
+    if (qs.startsWith('solur') && qs.includes('is_credit=eq.true')) return /credit_of\.in\.\(11\)/.test(qs) ? [{ num: 'R-000012', credit_of: 11, kredit_a: null, is_credit: true, status: 'final', samtals: -9000 }] : [];
+    return { fyrirtaeki: [{ id: 1, nafn: 'Próf', kennitala: '551183-0000', customer_base_id: 7 }], solur: [{ id: 11, num: 'R-000011', samtals: 9000, created_at: '2026-11-01T10:00:00Z', status: 'final', is_credit: false, linur: [] }] }[qs.split('?')[0]] || [];
+  };
+  const s = await R.finnaFyrirPost(lesa, { subject: 'kt. 551183-0000', body_preview: 'Vantar reikning', sender_email: 'a@example.com' }, { grunnslod: 'https://s.example' });
+  assert.deepStrictEqual(s.reikningar.map((x) => x.num), []);
+});

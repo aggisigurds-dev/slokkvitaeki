@@ -235,15 +235,13 @@
           '<button id="_ud_unretire" style="flex:1;min-width:140px;background:#10b981;color:#fff;border:none;border-radius:9px;padding:10px 14px;font-size:13px;font-weight:600;cursor:pointer;">✓ Endurvirkja</button>' :
           '<button id="_ud_retire" style="flex:1;min-width:140px;background:#dc2626;color:#fff;border:none;border-radius:9px;padding:10px 14px;font-size:13px;font-weight:600;cursor:pointer;">🗑 Merkja úrelt</button>'
         }
-        <button id="_ud_print" style="flex:1;min-width:140px;background:#8b5cf6;color:#fff;border:none;border-radius:9px;padding:10px 14px;font-size:13px;font-weight:600;cursor:pointer;">🖨 Prenta merki</button><button id="_ud_qr_settings" title="Stillingar QR merkis" style="background:#e5e7eb;color:#111;border:none;border-radius:9px;padding:10px 14px;font-size:14px;cursor:pointer;flex:0 0 auto;">⚙</button>
+        <button id="_ud_print" style="flex:1;min-width:140px;background:#8b5cf6;color:#fff;border:none;border-radius:9px;padding:10px 14px;font-size:13px;font-weight:600;cursor:pointer;">🖨 Prenta merki</button>
       </div>
     `;
 
     document.getElementById('_ud_close').onclick = function(){ modal.remove(); };
     document.getElementById('_ud_insp').onclick = function(){ alert('Kemur næst: skrá nýja skoðun beint héðan'); };
     document.getElementById('_ud_print').onclick = function(){ if (window.printQRLabel) window.printQRLabel(unit); else alert('QR einingin er ekki tiltæk'); };
-    var qrSettingsBtn = document.getElementById('_ud_qr_settings');
-    if (qrSettingsBtn) qrSettingsBtn.onclick = function(){ if (window.openQRSettings) window.openQRSettings(); };
     var retireBtn = document.getElementById('_ud_retire');
     var unretireBtn = document.getElementById('_ud_unretire');
     if (retireBtn) retireBtn.onclick = async function(){

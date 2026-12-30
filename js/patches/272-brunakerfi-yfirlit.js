@@ -16,8 +16,7 @@
   const VIEW_ID = 'view-brunakerfi-yfirlit';
   const NAV_KEY = 'brunayfirlit';
   const NOW = new Date().getFullYear();
-  const YEARS = [];
-  for (let y = NOW - 3; y <= NOW; y++) YEARS.push(String(y));   // t.d. 2023..2026
+  const YEARS = Ar.kassar().map(String);   // í desember er næsta ár síðasti kassinn; líðandi ár = NOW
   const MON = ['jan', 'feb', 'mar', 'apr', 'maí', 'jún', 'júl', 'ágú', 'sep', 'okt', 'nóv', 'des'];
   const MON_FULL = ['janúar', 'febrúar', 'mars', 'apríl', 'maí', 'júní', 'júlí', 'ágúst', 'september', 'október', 'nóvember', 'desember'];
 
@@ -88,7 +87,7 @@
       const chunks = [];
       for (let i = 0; i < ids.length; i += 300) chunks.push(ids.slice(i, i + 300));
       for (const ch of chunks) {
-        const r = await sb.from('fyrirtaeki').select('id,nafn,heimilisfang,simi,farsimi,netfang,"tengiliður"').in('id', ch);
+        const r = await sb.from('fyrirtaeki').select('id,nafn,heimilisfang,simi,farsimi,netfang,"tengiliður"').in('id', ch).is('deleted_at', null);   // 29.12.2026: fjarlægð félög eiga ekki heima á listanum
         cos.push(...((r && r.data) || []));
       }
     }

@@ -52,14 +52,15 @@ function ekkiKunni(e, ekkiSet) {
   if (STARFSMANNAMAL.test(efni)) return 'starfsmannamál';
   if (SJALFVIRKT.test(nf) || SJALFV_EFNI.test(efni)) return 'sjálfvirkt';
   if (BIRGIR_EFNI.test(efni)) return 'reikningur eða tilkynning til okkar';
-  const texti = efni + ' ' + String((e && (e.body_preview || e.snippet)) || '').slice(0, 600);
+  // Aðeins NÝI textinn: tilvitnaður þráður („… reacted to your message“) má ekki fela ítrekun kúnna (28.12.2026).
+  const texti = efni + ' ' + nyrTexti((e && (e.body_preview || e.snippet)) || '').slice(0, 600);
   if (FRETTABREF.test(texti)) return 'fréttabréf eða auglýsing';
   if (SOLUMENNSKA.test(texti)) return 'sölumennska';
   return null;
 }
 
 const TIMASTADFESTING = /(works (well|perfectly)|hentar (bara )?(vel|fínt)|passar (bara )?(vel|fínt))/i;
-const BEIDNI = /(getið þið|gætuð|gætir þú|vinsamlegast|sendið|senda mér|sendu mér|vantar|óska eftir|hvenær|hvernig|hvaða|hver |can you|could you|please send)/i;
+const BEIDNI = /(ef hægt|hægt væri|væri (mjög |líka |bara )?gott|mögulegt|þarf að|þurfum|geti þið|geturðu|uppfær|(hætt|hættur|hætti) með netfang|(nýtt|nýja|nýtt er) netfang|breytt netfang|would be (great|good|nice)|getið þið|gætuð|gætir þú|vinsamlegast|sendið|senda mér|sendu mér|vantar|óska eftir|hvenær|hvernig|hvaða|hver |can you|could you|please send)/i;
 
 // Flokkun: hvert orð úr monstur.ord sem finnst gefur stig (tvöfalt í efnislínu). Jafnt → lægri `rod` vinnur.
 function flokka(e, flokkar) {
@@ -87,7 +88,7 @@ function flokka(e, flokkar) {
     }
     if (!stig) continue;
     // „Takk" vinnur aðeins þegar skeytið er stutt og ekkert annað er beðið um.
-    if (f.svara === false && (texti.length > 220 || /\?/.test(texti))) continue;
+    if (f.svara === false && (texti.length > 220 || /\?/.test(texti) || BEIDNI.test(texti))) continue;
     if (!best || stig > best.stig || (stig === best.stig && Number(f.rod || 100) < Number(best.f.rod || 100))) best = { f, stig, fann };
   }
   if (!best) return { flokkur: 'annad', ord: [], stig: 0 };
@@ -103,7 +104,8 @@ const MERKI_HEITI = { strax: 'Strax', i_dag: 'Fljótt', venjulegt: 'Í vikunni',
 // Hvað liggur á: grunnstig flokksins + bráðaorð + ítrekun + fleiri skeyti í þræði + biðtími + þekktur kúnni.
 function liggurA(e, f, opt) {
   const o = opt || {};
-  const texti = String((e && e.subject) || '') + ' ' + nyrTexti((e && (e.body_preview || e.snippet)) || '').slice(0, 1200);
+  // Netföng og slóðir telja ekki: „strax“ í stinastrax@… gerði þakkarpóst að bráðamáli (mælt 28.12.2026).
+  const texti = (String((e && e.subject) || '') + ' ' + nyrTexti((e && (e.body_preview || e.snippet)) || '').slice(0, 1200)).replace(/\S+@\S+|https?:\/\/\S+/g, ' ');
   let stig = GRUNNSTIG[(o.handvirkt) || (f && f.liggur_a) || 'venjulegt'] || 35;
   const ast = [];
   if (f && f.heiti) ast.push('flokkur: ' + f.heiti);
@@ -157,6 +159,15 @@ function veljaSkyrslu({ par, skyrslur, fid, ar }) {
   return l.length === 1 ? { skjal: l[0], adferd: 'eina' } : null;
 }
 
+// solur.customer_id er YFIRLEITT fyrirtaeki_id, en 25 POS-raðir maí–ágúst 2026 bera id úr vidskiptavinir (Charlize C#4927, natalie 28.12.2026).
+// Staðurinn er því aðeins notaður ef kt hans er sú sama og kt sölunnar; annars er hann óþekktur (fid = null) og aðeins parið ræður.
+function stadurSolu(sala, fyrirtaeki) {
+  const tolur = (t) => String(t == null ? '' : t).replace(/\D/g, '');
+  const kt = tolur(sala && sala.customer_kt);
+  if (!sala || !sala.customer_id || !fyrirtaeki || Number(fyrirtaeki.id) !== Number(sala.customer_id)) return null;
+  return kt.length === 10 && tolur(fyrirtaeki.kennitala) === kt ? Number(sala.customer_id) : null;
+}
+
 // Svarað? SENT-skeyti seinna en pósturinn, í sama þræði eða til sama sendanda með sama efniskjarna.
 function svarad(e, sent) {
   const nf = netfang(e.sender_email), kj = efniKjarni(e.subject), t0 = new Date(e.received_at).getTime();
@@ -187,4 +198,4 @@ async function kennslaFyrirPost(e) {
   } catch (_) { return { flokkur: null, heiti: '', kennsla: '', svarsnid: '', verkferli: [] }; }
 }
 
-module.exports = { HOLF, UNDIRSKRIFT, SNID, svarSnid, veljaSkyrslu, lag, netfang, len, lenIMengi, efniKjarni, nyrTexti, ekkiKunni, flokka, liggurA, kennslaTexti, svarad, kennslaFyrirPost, lesa, MERKI_HEITI, GRUNNSTIG };
+module.exports = { HOLF, UNDIRSKRIFT, SNID, svarSnid, veljaSkyrslu, stadurSolu, lag, netfang, len, lenIMengi, efniKjarni, nyrTexti, ekkiKunni, flokka, liggurA, kennslaTexti, svarad, kennslaFyrirPost, lesa, MERKI_HEITI, GRUNNSTIG };

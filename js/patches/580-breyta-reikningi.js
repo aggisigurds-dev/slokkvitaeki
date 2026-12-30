@@ -35,6 +35,7 @@
   const heil = (n) => Math.round(+n || 0);
   const kr = (n) => heil(n).toLocaleString('is-IS').replace(/,/g, '.') + ' kr';
   const stor = (s) => String(s || '').trim().toUpperCase();
+  const MATI = { kort: 'kort', reidufe: 'reiðufé', reikningur: 'á reikning' };
   const lysir = (n) => Math.abs(+n || 0);
 
   /* ── HREIN ÁÆTLUN ───────────────────────────────────────────────────────────────────────────
@@ -47,7 +48,15 @@
     return { summa, fullt: heild > 0 && summa >= heild - 2, hluta: summa > 0 && summa < heild - 2 };
   }
 
-  function aaetlun({ ny, gamall, kreditar, spegill }) {
+  // 30.12.2026 (Agnar: „að geta breytt reikningnum og síðan þá bakfæra gamla og gera nýja innan sama gluggans"): STAÐGREIDD sala (kort eða
+  // reiðufé) sem fór aldrei í Payday. Engin krafa er til að afturkalla og greiðslan fór um posann eða kassann, svo bakfærslan í bókunum er
+  // óhætt skref; mismuninn gerir starfsmaður upp sjálfur og staðfestingin segir hann. Greiddur REIKNINGUR (krafa) stöðvar áfram.
+  const STADGREITT = ['kort', 'reidufe'];
+  function stadgreidd(s) {
+    return !!s && !!s.paid_at && !s.is_credit && STADGREITT.indexOf(String(s.greitt_med || '')) >= 0 && !s.dk_invoice_id && !s.invoiced_at && !s.krafa_sent_at;
+  }
+
+  function aaetlun({ ny, gamall, kreditar, spegill, adrar }) {
     const blockers = [];
     const skref = [];
     const nyNum = (ny && ny.num) || '';
@@ -58,17 +67,20 @@
       if (!m) blockers.push(nyNum + ' er ekki leiðrétting á öðrum reikningi (athugasemdin „Leiðrétting á R-…" vantar).');
       if (ny.is_credit) blockers.push(nyNum + ' er kreditfærsla.');
       if (ny.status === 'void') blockers.push(nyNum + ' er ógild.');
-      if (ny.paid_at) blockers.push(nyNum + ' er merkt greidd.');
+      if (ny.paid_at && !(stadgreidd(ny) && stadgreidd(gamall))) blockers.push(nyNum + ' er merkt greidd.');
       if (ny.invoiced_at || ny.krafa_sent_at || ny.dk_invoice_id) blockers.push(nyNum + ' hefur þegar verið send — breytingin er farin út.');
     }
     if (ny && m && !gamall) blockers.push('Gamli reikningurinn ' + gamliNum + ' fannst ekki.');
+    // Tvær vélar með sama reikning opinn: önnur KLÁRUÐ leiðrétting á honum → ein bakfærsla á móti tveimur nýjum sölum. Stöðvast.
+    const onnur = (adrar || []).find((x) => x && x.id !== (ny && ny.id));
+    if (onnur) blockers.push(gamliNum + ' á ÞEGAR kláraða leiðréttingu: ' + (onnur.num || '') + '. Tvær mega ekki standa' + (ny && ny.id ? '; kreditfærðu aðra hvora (' + nyNum + ' eða ' + (onnur.num || '') + ')' : '') + '.');
     const kf = kreditFull(gamall, kreditar);
     let afturkalla = { id: 'afturkalla', heiti: 'Afturkalla kröfu ' + gamliNum + ' í Payday', gert: false, sleppa: false };
     if (gamall) {
       if (gamall.is_credit) blockers.push(gamliNum + ' er kreditfærsla.');
       if (gamall.status === 'void') blockers.push(gamliNum + ' er ógild sala — hún er ekki leiðrétt.');
       if (kf.hluta) blockers.push(gamliNum + ' er þegar hlutakreditfærður (' + kr(kf.summa) + ' af ' + kr(lysir(gamall.samtals)) + ') — fullt kredit ofan á það tvítæki. Kreditfærðu afganginn handvirkt.');
-      if (gamall.paid_at && !kf.fullt) blockers.push(gamliNum + ' er GREIDDUR — endurgreiðsla er ákvörðun Agnars, ekki afturköllun.');
+      if (gamall.paid_at && !kf.fullt && !stadgreidd(gamall)) blockers.push(gamliNum + ' er GREIDDUR — endurgreiðsla er ákvörðun Agnars, ekki afturköllun.');
       const opin = !!(gamall.dk_invoice_id && !gamall.paid_at);
       if (!gamall.dk_invoice_id) { afturkalla.sleppa = true; afturkalla.ath = (gamall.invoiced_at || gamall.krafa_sent_at) ? gamliNum + ' er merktur sendur en á ekkert Payday-númer — ekkert til að afturkalla, aðeins kreditfært' : 'engin Payday-krafa á ' + gamliNum; }
       else if (gamall.paid_at) { afturkalla.sleppa = true; afturkalla.ath = 'greiddur — ekkert til að afturkalla'; }
@@ -81,11 +93,12 @@
         else blockers.push('Payday-staða ' + gamliNum + ' er óþekkt — spegillinn hefur ekki sótt hana (hann uppfærist kl. 10 og 15). Kerfið afturkallar ekki blint.');
       }
     }
-    skref.push({ id: 'klara', heiti: 'Klára ' + nyNum + ' (ósendur)', gert: !!(ny && ny.status === 'final'), sleppa: false });
+    const nyStadgr = !!ny && STADGREITT.indexOf(String(ny.greitt_med || '')) >= 0;
+    skref.push({ id: 'klara', heiti: 'Klára ' + nyNum + (nyStadgr ? ' (skráð greitt, ' + MATI[ny.greitt_med] + ')' : ' (ósendur)'), gert: !!(ny && ny.status === 'final'), sleppa: false });
     skref.push(afturkalla);
     skref.push({ id: 'kredit', heiti: 'Kreditfæra ' + gamliNum + ' að fullu', gert: !!kf.fullt, sleppa: false });
     skref.push({ id: 'skyrsla', heiti: 'Skýrsla — ný ef hún stemmir ekki', gert: false, sleppa: false });
-    skref.push({ id: 'lesa', heiti: 'Lesa til baka: ' + nyNum + ' ósendur í Kröfuyfirliti', gert: false, sleppa: false });
+    skref.push({ id: 'lesa', heiti: 'Lesa til baka: ' + nyNum + (nyStadgr ? ' greiddur, ' + gamliNum + ' bakfærður' : ' ósendur í Kröfuyfirliti'), gert: false, sleppa: false });
     return { blockers, skref, nyNum, gamliNum, kreditFullt: !!kf.fullt };
   }
 
@@ -100,7 +113,21 @@
     });
     return 'Staðfesta breytingu á ' + p.gamliNum + '?\n\nÞetta gerist, í þessari röð:\n' + l.join('\n') +
       '\n\n' + p.gamliNum + ': ' + kr(gamall && gamall.samtals) + '  →  ' + p.nyNum + ': ' + kr(ny && ny.samtals) +
-      '\n\nNýi reikningurinn bíður ÓSENDUR í Kröfuyfirliti — þú sendir hann sjálfur. Ekkert er sent úr þessari röð.';
+      uppgjor(ny, gamall);
+  }
+  // Hvað starfsmaðurinn þarf að gera sjálfur eftir á. Kerfið hreyfir enga peninga.
+  function uppgjor(ny, gamall) {
+    const osendur = '\n\nNýi reikningurinn bíður ÓSENDUR í Kröfuyfirliti — þú sendir hann sjálfur. Ekkert er sent úr þessari röð.';
+    if (!stadgreidd(gamall)) return osendur;
+    const greitt = heil(gamall.samtals), nyja = heil(ny && ny.samtals), m = nyja - greitt, hvar = gamall.greitt_med === 'kort' ? 'í posanum' : 'úr kassanum';
+    if (!ny || STADGREITT.indexOf(String(ny.greitt_med || '')) < 0)
+      return '\n\n⚠ ' + kr(greitt) + ' voru skráðar greiddar (' + MATI[gamall.greitt_med] + '). Fór greiðslan í gegn þarf að endurgreiða hana ' + hvar + ', því nýi reikningurinn er ógreiddur.' + osendur;
+    let t = '\n\nNýi reikningurinn er skráður greiddur (' + MATI[ny.greitt_med] + ').';
+    if (ny.greitt_med !== gamall.greitt_med) t += '\n⚠ Greiðslumátinn breytist úr ' + MATI[gamall.greitt_med] + ' í ' + MATI[ny.greitt_med] + '.';
+    if (m > 0) t += '\n⚠ Viðskiptavinurinn á eftir að greiða ' + kr(m) + '. Kerfið rukkar það ekki.';
+    else if (m < 0) t += '\n⚠ Viðskiptavinurinn á inni ' + kr(-m) + '. Endurgreiddu það ' + hvar + '; kerfið gerir það ekki.';
+    else t += ' Upphæðin er óbreytt, ekkert að gera upp.';
+    return t;
   }
 
   /* ── LESTUR (ferskur, aldrei úr minni) ─────────────────────────────────────────────────────── */
@@ -109,25 +136,63 @@
     if (n.error) throw new Error('Gat ekki lesið nýju söluna: ' + n.error.message);
     const ny = n.data || null;
     const m = ny ? LEIDR.exec(String(ny.krafa_note || '')) : null;
+    return Object.assign({ ny }, m ? await lesaGamla(SB, m[1]) : { gamall: null, kreditar: [], spegill: null });
+  }
+  async function lesaGamla(SB, num) {
     let gamall = null, kreditar = [], spegill = null;
-    if (m) {
-      const g = await SB.from('solur').select('*').eq('num', m[1]).maybeSingle();
-      if (g.error) throw new Error('Gat ekki lesið ' + m[1] + ': ' + g.error.message);
-      gamall = g.data || null;
-    }
+    const g = await SB.from('solur').select('*').eq('num', num).maybeSingle();
+    if (g.error) throw new Error('Gat ekki lesið ' + num + ': ' + g.error.message);
+    gamall = g.data || null;
     if (gamall) {
       const a = await SB.from('solur').select('id,num,samtals,status,is_credit').eq('credit_of', gamall.id);
       if (a.error) throw new Error('Gat ekki lesið kreditfærslur ' + gamall.num + ': ' + a.error.message);
       const b = await SB.from('solur').select('id,num,samtals,status,is_credit').eq('kredit_a', gamall.num);
+      // 24.12.2026: brostinn lestur er ekki „engin kreditfærsla" — annars yrði önnur kreditnóta til ofan á þá sem er til.
+      if (b.error) throw new Error('Gat ekki lesið kreditfærslur ' + gamall.num + ': ' + b.error.message);
       const seen = new Set();
-      kreditar = [].concat(a.data || [], (b && b.data) || []).filter((k) => k && k.is_credit !== false && !seen.has(k.id) && seen.add(k.id));
+      kreditar = [].concat(a.data || [], b.data || []).filter((k) => k && k.is_credit !== false && !seen.has(k.id) && seen.add(k.id));
       if (gamall.dk_invoice_id) {
         const s = await SB.from('payday_invoices_slokk').select('payday_id,status').eq('payday_id', String(gamall.dk_invoice_id)).maybeSingle();
         if (s.error) throw new Error('Gat ekki lesið Payday-spegilinn: ' + s.error.message);
         spegill = s.data || null;
       }
     }
-    return { ny, gamall, kreditar, spegill };
+    // Kláraðar leiðréttingar á þessum reikningi (ekki ógildar): fleiri en ein er tvítekning.
+    const l = await SB.from('solur').select('id,num,samtals,status,is_credit,krafa_note').like('krafa_note', 'Leiðrétting á ' + num + '%');
+    if (l.error) throw new Error('Gat ekki athugað aðrar leiðréttingar á ' + num + ': ' + l.error.message);
+    let adrar = (l.data || []).filter((x) => x && !x.is_credit && x.status === 'final' && (LEIDR.exec(String(x.krafa_note || '')) || [])[1] === num);
+    // Sjálf bakfærð leiðrétting telst ekki. Aðeins lesið þegar fleiri en ein er til (sjaldgæft).
+    if (adrar.length > 1) {
+      const lif = [];
+      for (const x of adrar) {
+        const k = await SB.from('solur').select('id,num,samtals,status,is_credit').eq('credit_of', x.id);
+        if (k.error) throw new Error('Gat ekki lesið kreditfærslur ' + x.num + ': ' + k.error.message);
+        if (!kreditFull(x, k.data || []).fullt) lif.push(x);
+      }
+      adrar = lif;
+    }
+    return { gamall, kreditar, spegill, adrar };
+  }
+
+  // Forskoðun ÁÐUR en nýja salan er til (142: breytt beint í glugga lokaða reikningsins). nyRod = drögin eins og þau yrðu. Ekkert skrifað.
+  async function forskodaNyjan(nyRod, gamliNum, deps) {
+    const SB = (deps && deps.SB) || sb();
+    if (!SB) return { blockers: ['Engin gagnabankatenging'], texti: '', gamall: null };
+    const st = await lesaGamla(SB, gamliNum);
+    const p = aaetlun(Object.assign({ ny: Object.assign({ num: 'nýr reikningur' }, nyRod) }, st));
+    const bl = p.blockers.slice();
+    // Skrefin eins og þau eru lesin upp: nýi reikningurinn á ekkert númer enn, og búðarsala fylgir engri skýrslu.
+    const medSkyrslu = !(stadgreidd(st.gamall) && !/uttekt|vinnublad/.test(String(st.gamall.source || '')));
+    const skrefTexti = p.skref.filter((s) => s.id !== 'lesa' && (s.id !== 'skyrsla' || medSkyrslu))
+      .map((s) => (s.id === 'klara' ? Object.assign({}, s, { heiti: s.heiti.replace('Klára nýr reikningur', 'Gera nýjan reikning') }) : s));
+    // Er gamli sjálfur leiðrétting sem var aldrei kláruð (bakfærslan brást)? Þá stendur móðirin enn og yrði aldrei bakfærð.
+    const mm = st.gamall && LEIDR.exec(String(st.gamall.krafa_note || ''));
+    if (mm) {
+      const mo = await lesaGamla(SB, mm[1]);
+      if (mo.gamall && heil(mo.gamall.samtals) > 0 && !kreditFull(mo.gamall, mo.kreditar).fullt) bl.push(mm[1] + ' er enn óbakfærður. Kláraðu bakfærslu hans fyrst (takkinn er á ' + gamliNum + ').');
+    }
+    if (st.gamall && p.kreditFullt) bl.push(gamliNum + ' er þegar bakfærður.');
+    return Object.assign({}, p, { blockers: bl, gamall: st.gamall, texti: bl.length ? '' : lysing(Object.assign({}, p, { skref: skrefTexti }), nyRod, st.gamall) });
   }
 
   // Forskoðun fyrir 142: ekkert skrifað.
@@ -163,7 +228,8 @@
     if (p.blockers.length) return stoppa('klara', p.blockers.join(' · '), st);
     if (st.ny.status !== 'final') return stoppa('klara', st.ny.num + ' er ekki kláruð (staðan „' + (st.ny.status || 'drög') + '") — kláraðu hana fyrst.', st);
     const skrefAf = (id) => p.skref.find((s) => s.id === id);
-    fram('klara', 'ok', p.nyNum + ' kláruð — ósend');
+    const stadgr = stadgreidd(st.ny);
+    fram('klara', 'ok', p.nyNum + (stadgr ? ' kláruð — skráð greidd' : ' kláruð — ósend'));
 
     // 2. AFTURKALLA í Payday (á undan kreditfærslu)
     const a = skrefAf('afturkalla');
@@ -194,7 +260,7 @@
         const kf = D.kreditFullt || (window.CreditInvoice && window.CreditInvoice.kreditFullt);
         if (!kf) throw new Error('Kreditfærslueiningin (26) hlóðst ekki');
         await kf(st.gamall, 'Leiðrétting — ný útgáfa ' + p.nyNum);
-      } catch (e) { return stoppa('kredit', 'Kreditfærslan mistókst: ' + String((e && e.message) || e) + '. Krafan er afturkölluð í Payday en ' + p.gamliNum + ' er EKKI kreditfærður — ýttu aftur á Staðfesta.', st); }
+      } catch (e) { return stoppa('kredit', 'Kreditfærslan mistókst: ' + String((e && e.message) || e) + (stadgr ? '. ' : '. Krafan er afturkölluð í Payday en ') + p.gamliNum + ' er EKKI kreditfærður — opnaðu ' + p.nyNum + ' og kláraðu bakfærsluna þar.', st); }
       st = await lesaStodu(SB, nyId);
       if (!kreditFull(st.gamall, st.kreditar).fullt) return stoppa('kredit', 'Kreditfærsla ' + p.gamliNum + ' fannst ekki við lestur til baka — athugaðu Bókhald áður en þú reynir aftur (til að tvítaka ekki).', st);
       fram('kredit', 'ok', p.gamliNum + ' kreditfærður að fullu');
@@ -221,13 +287,13 @@
     const villur = [];
     const n = st.ny || {}, g = st.gamall || {};
     if (n.status !== 'final' || n.is_credit) villur.push(p.nyNum + ' er ekki kláruð');
-    if (n.invoiced_at || n.krafa_sent_at || n.dk_invoice_id || n.paid_at) villur.push(p.nyNum + ' ber sendimerki');
+    if (n.invoiced_at || n.krafa_sent_at || n.dk_invoice_id || (n.paid_at && !(stadgreidd(n) && stadgreidd(g)))) villur.push(p.nyNum + ' ber sendimerki');
     if (!kreditFull(g, st.kreditar).fullt) villur.push(p.gamliNum + ' er ekki fullkreditfærður');
     // Sendimerki án Payday-númers eru aðeins saga (ekkert til að afturkalla) — lifandi Payday-krafa á gamla er villan.
     if (g.dk_invoice_id && stor(st.spegill && st.spegill.status) === 'SENT') villur.push('krafa ' + p.gamliNum + ' er enn lifandi í Payday');
     if (villur.length) return stoppa('lesa', 'Lestur til baka stemmir ekki: ' + villur.join('; ') + '.', st);
-    fram('lesa', 'ok', p.nyNum + ' bíður ÓSENDUR í Kröfuyfirliti — ' + kr(n.samtals));
-    return { ok: true, nyNum: p.nyNum, gamliNum: p.gamliNum, skyrsla: skTexti, logg, stada: st };
+    fram('lesa', 'ok', stadgr ? p.nyNum + ' er skráður greiddur — ' + kr(n.samtals) : p.nyNum + ' bíður ÓSENDUR í Kröfuyfirliti — ' + kr(n.samtals));
+    return { ok: true, stadgr, nyNum: p.nyNum, gamliNum: p.gamliNum, skyrsla: skTexti, logg, stada: st };
   }
 
   /* ── FRAMVINDUGLUGGI ─────────────────────────────────────────────────────────────────────── */
@@ -284,9 +350,21 @@
       try { document.dispatchEvent(new CustomEvent('sale-edited', { detail: { id: nyId, finalize: true, breyting: true, ekkiSkyrsla: true } })); } catch (_) {}
       try { document.dispatchEvent(new CustomEvent('krofur-breytt', { detail: { id: nyId } })); } catch (_) {}
     };
-    if (r.ok) { g.lokaTakki('✓ Búið — loka', endurhlada); try { window.Toast && Toast.show('✓ ' + r.nyNum + ' tilbúinn og ósendur · ' + r.gamliNum + ' kreditfærður'); } catch (_) {} }
+    if (r.ok) { g.lokaTakki('✓ Búið — loka', endurhlada); try { window.Toast && Toast.show('✓ ' + r.nyNum + (r.stadgr ? ' tilbúinn · ' : ' tilbúinn og ósendur · ') + r.gamliNum + ' kreditfærður'); } catch (_) {} }
     else g.lokaTakki('Loka', endurhlada);
     return r;
+  }
+
+  // 24.12.2026: brostin leit er ekki „ekkert til". Notandinn fær að reyna aftur; hætti hann við er skilað null og ekkert verður til.
+  async function lesaEdaReynaAftur(leit, texti) {
+    for (;;) {
+      let r = null;
+      try { r = await leit(); } catch (e) { r = { error: e }; }
+      if (r && !r.error) return r;
+      try { if (window.logProblem) window.logProblem('breyta_reikningi_leit_brast', String((r && r.error && r.error.message) || 'ekkert svar').slice(0, 160)); } catch (_) {}
+      const aftur = (window.Confirm && Confirm.show) ? await Confirm.show(texti, { okText: 'Reyna aftur', cancelText: 'Hætta við' }) : window.confirm(texti + '\n\nÍ lagi = reyna aftur');
+      if (!aftur) return null;
+    }
   }
 
   // „Breyta" úr Kröfuyfirliti. Sendur reikningur → leiðrétting (ein staðfesting, svo ritill í breytingahami); annars opnast ritillinn.
@@ -294,21 +372,25 @@
     const SB = sb(); const SE = window.SaleEditor;
     if (!SE) { alert('Sölu-ritillinn (142) hlóðst ekki — endurhladdu síðuna.'); return; }
     if (!SB) return SE.openByNum(num);
-    const r = await SB.from('solur').select('id,num,status,is_credit,paid_at,invoiced_at,krafa_sent_at,dk_invoice_id,greitt_med').eq('num', num).maybeSingle();
-    const s = r && r.data;
+    const r = await lesaEdaReynaAftur(() => SB.from('solur').select('id,num,status,is_credit,paid_at,invoiced_at,krafa_sent_at,dk_invoice_id,greitt_med').eq('num', num).maybeSingle(),
+      '⚠ Gat ekki lesið ' + num + '. Engu var breytt og ekkert varð til. Reyna aftur?');
+    if (!r) return;
+    const s = r.data;
     if (!s) return SE.openByNum(num);
     const sendur = s.status === 'final' && !s.is_credit && !s.paid_at && SE.erIPayday(s) && s.greitt_med === 'reikningur';
     if (!sendur) return SE.openByNum(num);
     // Leiðrétting á þessum reikningi er þegar til (ekki ógild)? Haltu áfram með hana í stað þess að búa til aðra.
-    const e = await SB.from('solur').select('id,num,status,is_credit,krafa_note').like('krafa_note', 'Leiðrétting á ' + s.num + '%');
-    const til = ((e && e.data) || []).filter((x) => !x.is_credit && x.status !== 'void' && LEIDR.exec(String(x.krafa_note || '')) && LEIDR.exec(String(x.krafa_note))[1] === s.num);
+    const e = await lesaEdaReynaAftur(() => SB.from('solur').select('id,num,status,is_credit,krafa_note').like('krafa_note', 'Leiðrétting á ' + s.num + '%'),
+      '⚠ Gat ekki athugað hvort leiðrétting á ' + s.num + ' er þegar til. Ekkert var búið til. Reyna aftur?');
+    if (!e) return;
+    const til = (e.data || []).filter((x) => !x.is_credit && x.status !== 'void' && LEIDR.exec(String(x.krafa_note || '')) && LEIDR.exec(String(x.krafa_note))[1] === s.num);
     if (til.length) return SE.openById(til[til.length - 1].id);
     return SE.leidrettaById(s.id);
   }
 
-  window.BreytaReikningi = { opna, forskoda, keyra, keyraMedGlugga, LEIDR,
+  window.BreytaReikningi = { opna, forskoda, forskodaNyjan, keyra, keyraMedGlugga, LEIDR,
     // hrein föll fyrir test/breyta-reikningi.test.cjs
-    _aaetlun: aaetlun, _kreditFull: kreditFull, _lysing: lysing };
+    _aaetlun: aaetlun, _kreditFull: kreditFull, _lysing: lysing, _stadgreidd: stadgreidd };
   console.log('[patch-580] breyta-reikningi installed — window.BreytaReikningi.{opna,forskoda,keyra}');
 })();
 /* === END 580 BREYTA REIKNINGI === */

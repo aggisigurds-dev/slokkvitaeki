@@ -132,7 +132,7 @@ function heimsokn(o = {}) {
   const kallad = [];
   const gogn = Object.assign({ fyrirtaeki: { kennitala: '0101010190', customer_base_id: 3 }, customer_documents: [] }, o.gogn || {});
   const sb = { from: (t) => {
-    const k = { select: () => k, eq: () => k, limit: () => k, maybeSingle: () => k, then: (res) => Promise.resolve({ data: gogn[t], error: null }).then(res) };
+    const k = { select: () => k, eq: () => k, or: () => k, limit: () => k, maybeSingle: () => k, then: (res) => Promise.resolve({ data: gogn[t], error: null }).then(res) };
     return k;
   } };
   const win = {
@@ -179,7 +179,7 @@ test('165 eftir reikning: listinn staðfestur og skýrsla búin til sé hún ekk
 });
 
 test('165 eftir reikning: skýrsla ársins til → engin ný, 516 spyr um þá sem er', async () => {
-  for (const o of [{ gogn: { customer_documents: [{ id: 1 }] } }, { vidhengi: [{ kind: 'skyrsla', year: '2026', name: 'x - úttektarskýrsla - #7.pdf' }] }]) {
+  for (const o of [{ gogn: { customer_documents: [{ id: 1 }] } }, { vidhengi: [{ kind: 'skyrsla', year: '2026', path: 'company_attachments/7/x.pdf', name: 'x - úttektarskýrsla - #7.pdf' }] }]) {
     const H = heimsokn(o);
     await H.V.win.VisitWorkflowBord.klaraSkyrsluBord({ coId: 7, visit, vd: { year: '2026' } }, 99);
     assert.deepStrictEqual(H.kallad, ['stadfest:7:11,12', '516:99']);
@@ -215,11 +215,13 @@ test('168 sjálfvirk vistun: brunakerfisskýrsla eða leyst-af skýrsla ársins 
     vm.runInContext(bk.replace(/if \((have\.some\(.*\))\) \{\s*$/, 'TIL = $1;'), ctx);
     return ctx.TIL;
   };
-  const sk = (name, auka) => Object.assign({ kind: 'skyrsla', year: '2026', name }, auka);
+  const sk = (name, auka) => Object.assign({ kind: 'skyrsla', year: '2026', path: 'company_attachments/7/x.pdf', name }, auka);
   assert.strictEqual(til([sk('X - 2026 - úttektarskýrsla - #7.pdf')]), true);
   assert.strictEqual(til([sk('X - 2026 - brunakerfisskýrsla - #7.pdf')]), false);
   assert.strictEqual(til([sk('X - 2026 - slökkvikerfisskýrsla.pdf')]), false);
   assert.strictEqual(til([sk('X - 2026 - úttektarskýrsla - #7.pdf', { leyst_af: 'ný.pdf' })]), false);
+  // 30.12.2026 (Kirkjulundur): Drive-tengill án skrár í geymslu, á skýrslu annars félags, faldi að skýrsluna vantaði.
+  assert.strictEqual(til([sk('Kirkjugarðar 2026.pdf', { path: undefined, drive_id: 'x', auto_matched: true })]), false);
 });
 
 test('165 án reiknings gerist ekkert, og reikningsleiðin notar framkvæmdarmánuðinn', async () => {

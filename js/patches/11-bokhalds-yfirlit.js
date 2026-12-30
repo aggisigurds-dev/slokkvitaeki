@@ -440,6 +440,7 @@
 
   // ----- Data load -----
   async function loadAllSales(range) {
+    if (!getSB() && window.DB && DB.tilbuin) await DB.tilbuin();   // kaldræsing: tengingin opnast á eftir síðunni
     const SB = getSB();
     if (!SB) throw new Error('Supabase not initialized');
     // 2026-07-01: this view used to fetch EVERY sale (+ its linur JSON) on open,
@@ -719,7 +720,7 @@
     // kreditnótur meðtaldar — líka á bakfærðar sölur, faldar úti) og sýnir því aðra tölu en Tekjur í beinni fyrir ofan
     // (tekjuregla _tekjur.cjs). Reglunni er EKKI breytt hér — spjöldin segja hvað talan er.
     const nyjust400 = _loadedMode === 'recent' && !getRangeFromInputs().from && !getRangeFromInputs().to;
-    cards.push({ lbl: 'Heildarsala m. VSK', val: fmtKr(totalSamtals), cls: 'accent', sub: real.length + (real.length === 1 ? ' færsla' : ' færslur') + (nyjust400 ? ' · nýjustu 400, ekki tímabil' : ' · valið tímabil') + ' · bókhaldsyfirlit' });
+    cards.push({ lbl: 'Heildarsala m. VSK', val: fmtKr(totalSamtals), cls: 'accent', sub: 'án VSK ' + fmtKr(totalEx) + ' · ' + real.length + (real.length === 1 ? ' færsla' : ' færslur') + (nyjust400 ? ' · nýjustu 400, ekki tímabil' : ' · valið tímabil') + ' · bókhaldsyfirlit' });
     cards.push({ lbl: 'Án VSK', val: fmtKr(totalEx), sub: 'sömu færslur · kredit meðtalið, líka á bakfært · ekki tekjuregla flísanna' });
     // VSK by rate
     const sortedRates = [...byRate.keys()].sort((a,b) => b - a);
@@ -785,7 +786,7 @@
         : '';
       // Reikninga-tegund (2026-08-22, Agnar): tákn + þrír hakreitir (ein í einu) → solur.vidskiptategund.
       const _vt = s.vidskiptategund || '';
-      const _vtIcon = { uttekt: '🧯', brunakerfi: '🔥', vatnsudakerfi: '💦', stigleidsla: '🚒', bud: '🏪' }[_vt] || '❓';   // 28.11.2026: 💦 Úðaslökkvikerfi (vatnsudakerfi)
+      const _vtIcon = { uttekt: '🧯', brunakerfi: '🔥', vatnsudakerfi: '💦', stigleidsla: '🚒', neydarlysing: '💡', bud: '🏪' }[_vt] || '❓';   // 28.11.2026: 💦 Úðaslökkvikerfi (vatnsudakerfi)
       const _vtBox = (val, ic, lbl) => '<label title="' + lbl + '" style="cursor:pointer;display:inline-flex;align-items:center;gap:1px"><input type="checkbox" class="by-vt-box" data-sale-id="' + esc(s.id) + '" value="' + val + '"' + (_vt === val ? ' checked' : '') + '>' + ic + '</label>';
       let h = '<tr class="by-sale-row' + (isOpen ? ' expanded' : '') + '" data-id="' + esc(s.id) + '"' + (s.isDraft ? ' style="background:#fffbeb"' : '') + '>'
         + '<td class="by-num-cell">' + esc(s.num) + draftBadge + stolpiBadge + '</td>'
@@ -808,7 +809,7 @@
         + '<td class="by-teg-cell" style="white-space:nowrap"><span class="by-teg-icon" style="margin-right:7px;font-size:15px">' + _vtIcon + '</span>'
           + (erStolpi(s)
             ? '<span style="font-size:11px;color:#94a3b8" title="Flokkur ágiskaður af texta línunnar — ekki ritstýranlegt fyrir Stólpa-sölur">(Stólpi)</span>'
-            : '<span style="display:inline-flex;gap:8px;align-items:center;font-size:13px">' + _vtBox('uttekt', '🧯', 'Slökkvitæki') + _vtBox('brunakerfi', '🔥', 'Brunakerfi') + _vtBox('vatnsudakerfi', '💦', 'Úðaslökkvikerfi (vatnsúðakerfi)') + _vtBox('stigleidsla', '🚒', 'Stigleiðsla') + _vtBox('bud', '🏪', 'Verslun (keypt eða afgreitt á staðnum)') + '</span>')
+            : '<span style="display:inline-flex;gap:8px;align-items:center;font-size:13px">' + _vtBox('uttekt', '🧯', 'Slökkvitæki') + _vtBox('brunakerfi', '🔥', 'Brunakerfi') + _vtBox('vatnsudakerfi', '💦', 'Úðaslökkvikerfi (vatnsúðakerfi)') + _vtBox('stigleidsla', '🚒', 'Stigleiðsla') + _vtBox('neydarlysing', '💡', 'Neyðarlýsing') + _vtBox('bud', '🏪', 'Verslun (keypt eða afgreitt á staðnum)') + '</span>')
           + '</td>'
         + '<td class="by-pay-cell">' + (erStolpi(s)
             ? '<span class="by-payment-pill">' + esc(s.stolpi_stada || '—') + '</span>'
@@ -1102,6 +1103,7 @@
     } catch (e) {
       const tbody = document.getElementById('by-tbody');
       if (tbody) tbody.innerHTML = '<tr><td colspan="10"><div class="by-empty" style="color:#dc2626;">Villa við að sækja sölur: ' + esc(e.message) + '</div></td></tr>';
+      initialized = false;   // næsta opnun reynir aftur
       return;
     }
     populateFilterDropdowns();
@@ -1307,7 +1309,7 @@
             // endurflokkun hér sæist annars aldrei þar. Aðeins skjöl með sama R-númeri; mistakist það stendur salan samt.
             if (vsale && vsale.num) { try { await SB2.from('customer_documents').update({ vidskiptategund: vval }).eq('invoice_number', vsale.num).eq('doc_type', 'reikningur'); } catch (_) {} }
             const ic = tr.querySelector('.by-teg-icon');
-            if (ic) ic.textContent = { uttekt: '🧯', brunakerfi: '🔥', vatnsudakerfi: '💦', stigleidsla: '🚒', bud: '🏪' }[vval] || '❓';
+            if (ic) ic.textContent = { uttekt: '🧯', brunakerfi: '🔥', vatnsudakerfi: '💦', stigleidsla: '🚒', neydarlysing: '💡', bud: '🏪' }[vval] || '❓';
             if (window.Toast && Toast.show) Toast.show('✓ Tegund uppfærð');
           } catch (err) { alert('Villa við að breyta tegund: ' + (err.message || err)); }
           return;
@@ -1353,6 +1355,10 @@
     view.className = 'view';
     view.innerHTML = buildViewHTML();
     last.parentNode.insertBefore(view, last.nextSibling);
+    // 30.12.2026: init() keyrði aðeins við smell á hnappinn í hliðarstikunni. Endurhleðsla á #bokhald eða App.switchView sýndi
+    // síðuna án þess að sækja neitt og „Hleður sölum…" stóð að eilífu. Vaktin er á klasa þessarar einu sýnar.
+    const opnud = () => { if (!initialized && view.classList.contains('active')) init(); };
+    new MutationObserver(opnud).observe(view, { attributes: true, attributeFilter: ['class'] });
   }
   function ensureNavButton() {
     if (document.querySelector('.vnav-btn[data-bokhalds]')) return;

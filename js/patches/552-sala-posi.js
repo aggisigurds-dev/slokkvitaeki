@@ -17,6 +17,7 @@
   const dags = (iso) => iso.slice(8, 10) + '.' + iso.slice(5, 7) + ' ' + iso.slice(11, 16);
   const mati = (s) => String(s.paid_method || s.greitt_med || '').toLowerCase().trim();
   let gogn = null, sott = 0, opid = false, ibid = false;
+  let haed = ''; try { haed = localStorage.getItem('sala_posi_haed') || ''; } catch (_) {}
 
   /* Hrein samantekt (prófanleg): teya = raðir posans, solur = lokaðar sölur frá `fra`. */
   function taka(teya, solur, fra, til) {
@@ -50,7 +51,8 @@
     + '<b style="font-variant-numeric:tabular-nums">' + upph + '</b></div>';
 
   function teikna() {
-    const box = document.getElementById(ID); if (!box || !gogn) return;
+    const box = document.getElementById(ID); if (!box) return;
+    if (!gogn) { box.style.display = 'none'; return; }   // engin gögn náðust: staðgengillinn fer
     const g = gogn, d = (x) => x.slice(8, 10) + '.' + x.slice(5, 7);
     box.style.display = '';
     let h = '<button type="button" data-posi aria-expanded="' + opid + '" style="all:unset;box-sizing:border-box;display:flex;gap:10px;flex-wrap:wrap;align-items:center;width:100%;min-height:44px;padding:9px 12px;cursor:pointer;color:#0f172a">'
@@ -69,6 +71,8 @@
         + '<div style="padding:10px 12px;border-top:1px solid #e2e8f0;color:#475569">Ný posaskrá er lesin inn í <a href="https://brunaholf.netlify.app/#bokhald" target="_blank" rel="noopener" style="color:#1d4ed8">Brunahólf → Bókhald → Posi (Teya)</a>.</div></div>';
     }
     box.innerHTML = h;
+    // hæð lokuðu línunnar á ÞESSUM skjá (hún brotnar í fleiri línur í síma) — skyndiminni fyrir staðgengilinn, ekki stilling
+    if (!opid) { const l = innerWidth + ':' + box.offsetHeight; if (l !== haed) { haed = l; try { localStorage.setItem('sala_posi_haed', l); } catch (_) {} } }
   }
 
   async function tryggja() {
@@ -77,8 +81,11 @@
     let box = document.getElementById(ID);
     if (!box) {
       box = document.createElement('div'); box.id = ID;
-      box.style.cssText = 'display:none;background:#fff;color:#0f172a;border:1px solid #cbd5e1;border-radius:10px;margin:0 0 10px;font-size:13px;overflow:hidden;grid-column:1/-1;flex:0 0 auto';
+      box.style.cssText = 'background:#fff;color:#0f172a;border:1px solid #cbd5e1;border-radius:10px;margin:0 0 10px;font-size:13px;overflow:hidden;grid-column:1/-1;flex:0 0 auto';
       box.addEventListener('click', (e) => { if (e.target.closest('[data-posi]')) { opid = !opid; teikna(); } });
+      // 28.12.2026: línan tekur sitt pláss STRAX (sama hæð og svarið) — áður birtist hún 1–3 sek. eftir borðinu og ýtti því niður um 56 px
+      const h0 = haed.split(':')[0] === String(innerWidth) ? Math.max(44, (+haed.split(':')[1] || 46) - 2) : 44;
+      box.innerHTML = '<div style="box-sizing:border-box;display:flex;gap:10px;align-items:center;min-height:' + h0 + 'px;padding:9px 12px"><b>▸ 💳 Posi</b><span style="color:#475569">Sæki…</span></div>';
       view.insertBefore(box, view.firstChild);
     }
     if (gogn && Date.now() - sott < 5 * 60000) return teikna();
@@ -112,6 +119,7 @@
     return '<span class="sala-posi-ok" title="' + esc(tit) + '" aria-label="' + esc(tit) + '" style="display:inline-block;margin-left:5px;color:#15803d;font-weight:800;font-size:13px;line-height:1;vertical-align:middle">✓</span>';
   }
 
+  document.addEventListener('sala-catalog-rendered', () => { if (!document.getElementById(ID)) tryggja(); });   // sama tif og pos.js teiknar borðið
   setInterval(() => { if (!document.hidden) tryggja(); }, 2000);
   window.salaPosi = { taka, hladaTengsl, merki, endurhlada: () => { sott = 0; gogn = null; tengslSott = 0; return tryggja(); } };
 })();

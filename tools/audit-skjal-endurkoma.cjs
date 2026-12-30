@@ -15,6 +15,7 @@
  * GRÆNT á/undir grunnlínu, RAUTT ef talan hækkar: þá hefur eydd skráning komið aftur, og einhver þarf að skoða
  * hvort eyðingin var rétt (og þá stöðva sópinn) eða skráningin (og þá skrá hvers vegna).
  * Grunnlínur mældar 11.09.2026 kl. ~20:50 og staðfestar af tveimur óháðum mælingum (agent + SQL): A = 3, B = 16.
+ * 28.12.2026: tilvikin 21 skoðuð hvert fyrir sig (kennitala, félag, tvítök) og merkt „endurkoma-leyfð“; B lækkuð úr 16 í 0.
  * Lækkaðu grunnlínuna þegar tilvik eru leyst — aldrei hækka hana til að fá grænt.
  *
  * Keyrsla:  node tools/audit-skjal-endurkoma.cjs          (--listi sýnir dæmin)
@@ -23,7 +24,7 @@ const fs = require('fs');
 const path = require('path');
 
 const GRUNNLINA_A = 3;
-const GRUNNLINA_B = 16;
+const GRUNNLINA_B = 0;
 
 const rot = path.join(__dirname, '..');
 const cfg = fs.readFileSync(path.join(rot, 'js/config.js'), 'utf8');

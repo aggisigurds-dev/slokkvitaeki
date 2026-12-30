@@ -210,11 +210,13 @@ async function keyraTool(name, input) {
     const r = await fetch('https://brunaholf.netlify.app/api/verkefnalisti');
     if (!r.ok) return { villa: `verkefnalisti svaraði ${r.status}` };
     const d = await r.json();
-    const alt = Array.isArray(d) ? d : (d.items || d.verkefni || []);
+    const alt = Array.isArray(d) ? d : (d.tasks || d.items || d.verkefni || []);
     const vil = input.stada
       ? alt.filter(x => String(x.status || x.stada) === input.stada)
       : alt.filter(x => ['beidni', 'i_vinnu'].includes(String(x.status || x.stada)));
-    return { fjoldi: vil.length, verkefni: vil.slice(0, 25) };
+    // Stutt mynd af hverju verki: heilar raðir (lýsing og öll saga) væru tugir KB í einu tólasvari.
+    const stutt = (x) => ({ titill: x.title || x.titill, stada: x.status || x.stada, forgangur: x.priority, flokkur: x.category, lysing: String(x.description || '').slice(0, 240) });
+    return { fjoldi: vil.length, verkefni: vil.slice(0, 25).map(stutt) };
   }
 
   if (name === 'muna') {

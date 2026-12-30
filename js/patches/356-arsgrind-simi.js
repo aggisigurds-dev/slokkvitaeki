@@ -101,6 +101,14 @@
     r(['.sk-card .sk-strip-r .sk-att-wrap .sk-doc'], 'min-width:0!important;max-width:100%!important;flex:1 1 auto!important'),
     r(['.sk-yrwrap'], 'padding:2px 10px 10px!important'),
     r(['.sk-yr-label'], 'font-size:14px!important;margin-bottom:6px!important'),
+    // 25.12.2026 (skjámyndir Agnars 21.12, #1182): „Brunakerfisþjónusta" og skýrsluheiti klipptust. Heitið heldur sinni breidd og
+    // staðan vefst undir ef þarf; skýrsluheiti fær tvær línur. EKKI í @container: sími Agnars er ~980 px, þar eru spjöldin tvö í röð
+    // (~465 px) og þröng þótt gámurinn sé breiður. Formið sjálft (merkimiði · punktur · efni) er óbreytt.
+    r(['.sk-svc-hd'], 'flex-wrap:wrap!important;row-gap:4px!important'),
+    r(['.sk-svc-hd b'], 'flex:1 0 auto!important;max-width:100%!important;white-space:normal!important;overflow:visible!important'),
+    r(['.sk-svc-body .sk-doc.rep'], 'display:-webkit-box!important;-webkit-box-orient:vertical!important;-webkit-box-pack:center!important;-webkit-line-clamp:2!important;height:auto!important;min-height:36px!important;padding:5px 9px!important;white-space:normal!important;overflow:hidden!important;overflow-wrap:anywhere!important;text-align:left!important'),
+    r(['.sk-svc-body .sk-att-wrap'], 'align-items:stretch!important'),
+    r(['.sk-svc-body .sk-att-wrap .sk-doc.inv', '.sk-svc-body .sk-att-x', '.sk-svc-body .sk-dfc'], 'height:auto!important'),
   ].join('\n');
 
   function mount() {

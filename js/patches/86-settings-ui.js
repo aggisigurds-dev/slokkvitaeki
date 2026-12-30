@@ -39,7 +39,7 @@
       #su-modal .su-hd { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; padding:20px 24px; border-bottom:1px solid var(--brd,#e2e8f0); background:linear-gradient(135deg, var(--app-primary, #C93C1D) 0%, #7f1d1d 100%); color:#fff; }
       #su-modal .su-hd h3 { margin:0; font-size:19px; font-weight:800; letter-spacing:-.01em; color:#fff !important; }  /* þemað setur h3 dökkgrátt globalt */
       #su-modal .su-hd .su-sub { color:#fff; margin-top:3px; font-size:12.5px; opacity:.8; max-width:70ch; }
-      #su-modal .su-x { background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.25); color:#fff; padding:7px 12px; border-radius:8px; cursor:pointer; font-size:12.5px; font-weight:600; }
+      #su-modal .su-x { background:#5c1414; border:1px solid rgba(255,255,255,.25); color:#fff; padding:7px 12px; border-radius:8px; cursor:pointer; font-size:12.5px; font-weight:600; }
       #su-modal .su-main { display:grid; grid-template-columns:268px 1fr; align-items:start; }
       /* Hliðarröndin — hver kafli með nafni OG lýsingu, ekki bara flipa-orði. */
       #su-modal .su-tabs { display:flex; flex-direction:column; gap:2px; padding:12px; border-right:1px solid var(--brd,#e2e8f0); background:var(--surface2,#f8fafc); overflow:visible; }
@@ -61,7 +61,7 @@
       #su-modal .su-body { padding:16px 24px 22px; overflow:visible; max-width:900px; }
       #su-modal .su-row { display:grid; grid-template-columns:160px 1fr; gap:10px; align-items:center; margin-bottom:11px; }
       #su-modal .su-row label { font-size:12px; font-weight:600; color:#475569; }
-      #su-modal .su-row input[type="text"], #su-modal .su-row input[type="number"], #su-modal .su-row input[type="email"], #su-modal .su-row select, #su-modal .su-row textarea { width:100%; padding:8px 11px; border:1px solid #cbd5e1; border-radius:7px; font:inherit; font-size:13px; box-sizing:border-box; }
+      #su-modal .su-row input[type="text"], #su-modal .su-row input[type="url"], #su-modal .su-row input[type="number"], #su-modal .su-row input[type="email"], #su-modal .su-row select, #su-modal .su-row textarea { width:100%; padding:8px 11px; border:1px solid #cbd5e1; border-radius:7px; font:inherit; font-size:13px; box-sizing:border-box; }
       #su-modal .su-row input[type="color"] { width:50px; height:34px; padding:2px; border:1px solid #cbd5e1; border-radius:7px; cursor:pointer; }
       #su-modal .su-row input:focus, #su-modal .su-row select:focus, #su-modal .su-row textarea:focus { outline:none; border-color:#2563eb; }
       #su-modal .su-row .su-inline { display:flex; gap:8px; align-items:center; }
@@ -82,6 +82,33 @@
       #su-modal .su-prod-cat { font-size:11px; color:#94a3b8; }
       #su-modal .su-toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:#0f172a; color:#fff; padding:10px 18px; border-radius:8px; font-size:13px; z-index:100030; opacity:0; transition:opacity .25s; pointer-events:none; }
       #su-modal .su-toast.show { opacity:1; }
+      /* 27.12.2026: í síma tók listinn 268 px af 390 og kaflinn sjálfur fékk ~75 px (mælt). Í mjóum gám sést listinn EINN og
+         kaflinn einn á fullri breidd eftir val; „Allir kaflar" fer til baka. Mælt á spjaldinu, ekki glugganum. */
+      #su-modal .su-card { container:su / inline-size; }
+      #su-modal .su-bak { display:none; }
+      @container su (max-width:700px) {
+        #su-modal .su-hd { padding:16px 14px; }
+        #su-modal .su-main { display:block; }
+        #su-modal .su-tabs { border-right:none; padding:10px; }
+        #su-modal .su-hopur { display:grid; grid-template-columns:1fr 1fr; gap:4px; }
+        #su-modal .su-hopur-nafn { grid-column:1 / -1; }
+        #su-modal .su-tab { min-height:44px; overflow-wrap:anywhere; }
+        #su-modal .su-pane { display:none; }
+        #su-modal.su-kafli-opinn .su-tabs { display:none; }
+        #su-modal.su-kafli-opinn .su-pane { display:block; }
+        #su-modal .su-bak { display:inline-flex; align-items:center; min-height:44px; margin:8px 14px 0; padding:0 14px; border:1px solid var(--brd2,#cbd5e1); border-radius:9px; background:var(--surface,#fff); color:var(--ink1,#0f172a); font:inherit; font-size:14px; font-weight:600; cursor:pointer; }
+        #su-modal .su-pane-hd { padding:12px 14px 0; }
+        #su-modal .su-body { padding:12px 14px 20px; }
+        #su-modal .su-row { grid-template-columns:1fr; gap:4px; }
+        #su-modal .su-foot { padding:12px 14px; }
+        #su-modal .su-shortcut-row { grid-template-columns:36px 1fr 96px 44px; }
+        #su-modal :is(.su-shortcut-row,._su-prod-row,._su-prod-haus,._su-staff-row,._su-staff-haus,._su-link-row,._su-link-haus) > * { min-width:0; box-sizing:border-box; }
+        #su-modal :is(._su-prod-row,._su-prod-haus) { grid-template-columns:1fr 1fr 44px 44px !important; }
+        #su-modal :is(._su-prod-row,._su-prod-haus) > :first-child { grid-column:1 / -1; }
+        #su-modal :is(._su-staff-row,._su-staff-haus) { grid-template-columns:1fr 64px 48px 44px !important; }
+        #su-modal :is(._su-link-row,._su-link-haus) { grid-template-columns:50px 1fr 44px !important; }
+        #su-modal :is(._su-link-row,._su-link-haus) > :nth-child(3) { grid-column:1 / -1; order:5; }
+      }
     `;
     document.head.appendChild(s);
   }
@@ -193,6 +220,7 @@
             '<div class="su-ekkert" style="display:none">Ekkert fannst</div>' +
           '</div>' +
           '<div class="su-pane">' +
+            '<button class="su-bak" type="button">‹ Allir kaflar</button>' +
             '<div class="su-pane-hd" id="su-pane-hd"></div>' +
             '<div class="su-body" id="su-body"></div>' +
             '<div class="su-foot">' +
@@ -236,8 +264,18 @@
     wrap.querySelector('.su-cancel').addEventListener('click', () => { close(); open(); });
     wrap.querySelector('.su-save').addEventListener('click', save);
     wrap.querySelectorAll('.su-tab').forEach(btn => {
-      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      btn.addEventListener('click', () => {
+        switchTab(btn.dataset.tab);
+        if (_activeTab === btn.dataset.tab) synaKafla(true);   // hafni maður að henda óvistuðu stendur listinn
+      });
     });
+    // Sími: listi og kafli skiptast á (sjá @container su). Á breiðum skjá sjást bæði og klasinn breytir engu.
+    const bak = wrap.querySelector('.su-bak');
+    function synaKafla(opinn) {
+      wrap.classList.toggle('su-kafli-opinn', opinn);
+      if (!opinn || bak.offsetWidth > 0) wrap.scrollIntoView({ block: 'start' });   // offsetWidth 0 = breiður skjár
+    }
+    bak.addEventListener('click', () => synaKafla(false));
     // Leit: síar kaflana beint, engin endurteikning.
     const leit = wrap.querySelector('#su-leit');
     if (leit) {
@@ -270,6 +308,7 @@
     _upphafKafli = null;
     const gildir = allarSectionir().some(x => x.id === fráHash);
     switchTab(gildir ? fráHash : _activeTab);
+    if (gildir) wrap.classList.add('su-kafli-opinn');
   }
 
   // ── Óvistaðar breytingar ─────────────────────────────────────────────────
@@ -662,7 +701,7 @@
     const cats = Object.keys(byCat).sort((a, b) => a.localeCompare(b, 'is'));
     let html = '<div class="su-section-title">Bulk vörubreyting (' + _allProducts.length + ' vörur)</div>' +
       '<div style="font-size:11px;color:#64748b;margin-bottom:8px">Breyttu nafni, verði eða VSK% beint inni í kassanum. Smelltu 💾 á hverri línu til að vista breytingar á einum hlut, eða Vista hnappinn neðst til að vista allar breytingar.</div>' +
-      '<div style="display:grid;grid-template-columns:1fr 80px 60px 35px 35px;gap:6px;padding:5px 8px;font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid #e2e8f0">' +
+      '<div class="_su-prod-haus" style="display:grid;grid-template-columns:1fr 80px 60px 35px 35px;gap:6px;padding:5px 8px;font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid #e2e8f0">' +
         '<div>Vara</div><div style="text-align:right">Verð án VSK</div><div style="text-align:right">VSK%</div><div style="text-align:center">Virk</div><div></div>' +
       '</div>';
     cats.forEach(c => {
@@ -761,7 +800,7 @@
     }
     return '<div class="su-section-title">Starfsmenn</div>' +
       '<div style="font-size:11px;color:#64748b;margin-bottom:10px">Þeir sem birtast sem "Starfsmaður" á kvittunum og verkbeiðnum. Ef listi er tómur er notað "Kassi" sem fallback.</div>' +
-      '<div style="display:grid;grid-template-columns:1fr 80px 60px 35px;gap:6px;padding:0 0 5px;font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid #e2e8f0">' +
+      '<div class="_su-staff-haus" style="display:grid;grid-template-columns:1fr 80px 60px 35px;gap:6px;padding:0 0 5px;font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid #e2e8f0">' +
         '<div>Nafn</div><div style="text-align:center">Skammst.</div><div style="text-align:center">Litur</div><div></div>' +
       '</div>' +
       rows;
@@ -1001,7 +1040,7 @@
       '</div>' +
       '<div class="su-section-title">Eigin tengill (allt að 4)</div>' +
       '<div style="font-size:12px;color:#64748b;margin-bottom:8px">Bæta við hvaða slóð sem er — t.d. inn-net, Þjóðskrá, Skatturinn, Brother iPrint vefviðmótið…</div>' +
-      '<div style="display:grid;grid-template-columns:50px 1fr 2fr 35px;gap:6px;padding:0 0 5px;font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid #e2e8f0">' +
+      '<div class="_su-link-haus" style="display:grid;grid-template-columns:50px 1fr 2fr 35px;gap:6px;padding:0 0 5px;font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid #e2e8f0">' +
         '<div style="text-align:center">Tákn</div><div>Heiti</div><div>Slóð</div><div></div>' +
       '</div>' +
       custRows;

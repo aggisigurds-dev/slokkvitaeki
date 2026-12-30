@@ -17,8 +17,12 @@
 // Aðeins keyrt á PRODUCTION (áætlanir keyra ekki á deploy-previews).
 
 const HUB = require('./hub-adgangar.cjs');
+const { skra } = require('./_keyrsluskra.cjs');
+
+const skraKeyrslu = (villa, started_at) => skra('verkefnalisti-vision-cron', { status: villa ? 'error' : 'success', detail: villa || 'sópun ræst', started_at, sjaldan: 6 });
 
 exports.handler = async () => {
+  const started_at = new Date().toISOString();
   const base = (process.env.URL || process.env.DEPLOY_PRIME_URL || 'https://slokkvitaeki.netlify.app').replace(/\/+$/, '');
   try {
     // Hitt fallið krefst starfsmanns eða innri tóka. Það svarar 202 hvort sem er, svo vanti tókann segjum við það hér.
@@ -32,9 +36,11 @@ exports.handler = async () => {
     });
     // 202 = bakgrunnsvinnan er ræst. Ekkert nýtilegt er í svarbúknum.
     console.log('[verkefnalisti-vision-cron] ræst, HTTP', r.status);
+    await skraKeyrslu(!Object.keys(innri).length ? 'enginn innri tóki — sópuninni er hafnað' : r.ok ? '' : 'sópunin fór ekki af stað: HTTP ' + r.status, started_at);
     return { statusCode: 200, body: JSON.stringify({ ok: true, ranAt: new Date().toISOString(), starta: r.status }) };
   } catch (e) {
     console.error('[verkefnalisti-vision-cron] error', e);
+    await skraKeyrslu(String(e.message || e), started_at);
     return { statusCode: 500, body: JSON.stringify({ error: String(e.message || e) }) };
   }
 };

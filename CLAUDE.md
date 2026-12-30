@@ -270,7 +270,7 @@ með tölum, `fyrirtaeki_id` sé félag í spilinu. Skilaboð: sé póstmálið 
 merkinu BÆTT VIÐ það mál — ekki stofna tvítak og ekki færa það af Master.
 
 **Þak — þetta er ekki nýtt samþykktarborð:**
-1. Mest **7 opin forgangsmál og 5 skilaboð**. Sé fullt tekurðu merkið af því sísta áður en þú bætir við.
+1. Mest **12 opin forgangsmál og 8 skilaboð** (Agnar 25.11.2026: ræður við um 20 mál á dag, C#2863; leiðrétt 24.12.2026: hér stóð „7 og 5“). Sé fullt tekurðu merkið af því sísta áður en þú bætir við.
 2. Aðeins það sem er MÆLT sama dag í gögnunum, með tölunni í málinu. Ekkert „gæti verið“.
 3. Ekkert sem annað opið mál segir þegar (leitaðu á nafni, kennitölu og R-númeri).
 4. Ekki spurning til Agnars um kerfið og ekki tilboð um aukavinnu. Aðgerðin er hans: bóka, hringja, svara, ákveða.
@@ -295,6 +295,7 @@ yfirlitsglugganum, þjappa flýtitenglunum … dagatalið og punktarnir fyrir ne
   Claude-spjöldin neðst (489/506/493) eru ekki teiknuð hjá Agnari.
 - **Neyðarrofi:** `thjonustubord5.by_staff.Agnar.stjornstod = false` (hnappurinn „Gamla borðið", vistast á þjón) skilar gamla borðinu
   óbreyttu; „Prófa nýju Stjórnstöðina" kveikir aftur. Flipavalið er Vidmot `stjornstod.flipi`. Útlit: Brunahólf V2 (data-thema="bh2").
+- **Flipinn Kröfur (28.12.2026):** þrír dálkar úr `thjonustubeidni.tags`: `krofur:rukka` (Eftir að rukka) · `krofur:kanna` (Kanna betur) · `stolpi-2026-gloppa` (Var farið 2026?). „+ Skrá" í hausnum er skráning Agnars. Lota sem finnur órukkað verk bætir merkinu á mál sem er til, annars nýtt mál með `summary` = ein lína; ekki `samthykki`. Agnar afgreiðir línuna á staðnum: ✓ Búið (`krofur:buid`) · ✕ Henda út (`krofur:hent`), bæði með `krofur:farid` og status `lokad`; „Sýna það sem er farið“ skilar henni. **Áður en þú skráir órukkað verk: er til mál með `krofur:hent` á sama félagi um sama verk? Þá hefur hann ákveðið að rukka það ekki. Skráðu það ekki aftur.** „Opna mál“ (`Bord368.opnaMal`) birtist ofan við Dagskrána í Stjórnstöðinni.
 - **Tengipunktar í 368** (allir varðir með `window.Stjornstod &&`): `cssText` (css) · `render` (stilla, á eftir 507) · `idagBordi` (html) ·
   smellur `sj-*` · `Bord368.idagMal` + `Bord368.dagskraFlipi`. 511 flytur út `opidHtml`/`radHtml`. Próf: `test/stjornstod.test.cjs`.
 - **Bjarndís og aðrir starfsmenn:** EKKERT breytt (Agnar bað um Agnar fyrst). Þegar hann vill það: einfalda sýnin (551, `einfalt`)
@@ -329,24 +330,26 @@ fært, orðrétt. Hver þeirra hleðst AÐEINS þegar hann er kallaður til.
 | **Fyrirtækjaprófíllinn** — hvar hver reitur/takki er, nýi prófíllinn, sjálfgefinn síðan 19.11.2026; `?prof=1` = gamli (patch 500: gluggi, Samskipti, sjö flipar; les DOM gamla prófílsins, skrifar ekkert) | `docs/PROFILL-I-EIGINLEIKAR.md` + `fyrirtaeki` |
 | theme.css hönnunarkerfið + per-page skeletons | `thema` |
 | AI-aðstoðarmanninn (Customer brief, watchlist, Aðstoðarmiðstöð) | `adstod` |
-| Útlit, farsímaskjái, brotna/þrönga skjái, endurhönnun — hönnuðurinn 🃏 | `joker` |
+| Útlit, farsímaskjái, brotna/þrönga skjái, endurhönnun — hönnuðurinn 🃏. Verkefnataflan í skránni hans tengir hvert útlitsverk við skill; lærdómurinn er í skill `joker` | `joker` + skill `joker` |
+| Yfirferð á útliti áður en sagt er „búið“: SAMÞYKKT eða HAFNAÐ með þremur mældum ástæðum (Miranda hannar ekki, Joker hannar) | `utlitsserfraedingur` 👠 |
 | ChatGPT-mockup af hluta síðu limt inn, „gerðu svona“ — quality hrynur á venjulegu leiðinni | `joker` + skill `mockup-i-sidu` |
 | QR-merki, miðaprentun (Brother PT-P750W), raðnúmer, skannann | `prentun` |
 | Kort, Leaflet, mapfix-merkin, geocode/Nominatim, kill-dots | `kort` |
 | Ársskoðun-perur, 📅 SOURCE vs FILTER, FULLBÚIÐ, útreikningar, skjöl, öll borð, data-elon, as-built (`docs/RAFKERFI.md`) | `elon-musk` |
 | Hvar búnaður á að vera, lög og reglur brunavarna (byggingarreglugerð, neyðarlýsing, eldvarnaeftirlit, hverjir eru skyldugir), byggingarlýsing/skráningartafla, sameign í fjölbýli — reglusafn í `.claude/skills/arnold/references/`. **Yfirmaður Expendables** — sendir á Dolph/Terry/Wesley/Randy þegar tilboð er beðið um | agent+skill `arnold` 💪 |
 | **Tilboð í brunaviðvörunarkerfi** — 372 kúnnar, reiknivélin (200), verðlisti, EN 54 | `dolph-lundgren` 🔫 (Arnolds Expendables) |
-| **Tilboð í sprinkler / vatnsúðakerfi** — 246 kúnnar, samningur (503), EN 12845, verðlisti (vantar verð) | `terry-crews` 💪 (Arnolds Expendables) |
+| **Tilboð í sprinkler / vatnsúðakerfi** — 263 staðir skráðir, 5 staðfestir (mælt 28.12.2026; hér stóð 246 kúnnar), samningur (503), EN 12845, verðlisti (vantar verð) | `terry-crews` 💪 (Arnolds Expendables) |
 | **Tilboð í slökkvikerfi eldhús** — 79 kúnnar, EN 16282, Ansul, kæfikerfi (vantar reiknivél) | `wesley-snipes` 🗡️ (Arnolds Expendables) |
 | **Teikning → tilboð**, búnaðargreining → sérfræðingur, fjölkerfatilboð, v_stadur_kerfi tækifæri | `randy-couture` 🤼 (Arnolds Expendables) |
 | **Texti sem fer úr kerfinu** — póstur, skýrslur, reikningslínur, „vegna", kröfulýsing, svör, SMS: hvaðan, hvaða texti, hvar skráður, reglur Agnars. Númerin SV-01…SV-27 standa í haus hvers sendingarglugga | síðan `#svarstod` (gögn í `js/patches/447a-svarstod-gogn.js`) + `sala-reikningar` |
 | **Svör Agnars á Þjónustuborðinu** — „klára svörin", „yfirfara svör", „ég er búinn að svara", „vinna úr Samþykkja", „hvað bíður Claude" 🕵️ | `samthykktir` |
+| **Kóðavillur og bilanir** í kerfunum þremur: finna, laga, prófa, birta og sanna (30.12.2026) — villuskrár, sópur á hverja síðu, mynstralisti | `kerfisrynir` 🌌 Hawking + skill `codefix` (`/codefix`) |
 | Sama villumynstur víðar (systkini-kt, röng join, falskt grænt) | skill `villuleit` + `variant-analysis` (+ `natalie` til að mæla, `netvordur` ef vörðuð leið) |
 | **Rekstrarfélög** (margir staðir á kt): skýrsla ↔ reikningur ↔ tækjaskrá eftir tölum per tegund, „para eftir magni", tvíræð, vegna-línan, hleðsluspá — Skýrslu-stöð ⚖ + `tools/renna-rekstrarfelag.cjs` | skill `rekstrarfelog-parun` (+ `skjol` í brunaholf) |
 
 Kveikjuorð (copy-paste): [`docs/TRIGGERS.md`](docs/TRIGGERS.md) — `hindra klúður`, `villuleit`, `variant`, `kennitala`, `skýrsla`, `reikningur`, `krafa`, `RLS`, `hraði`, `kort`, `prentun`, … Agentaskrá: [`docs/AGENTASKRA.md`](docs/AGENTASKRA.md).
 
-**Heilt teymi í einni skipun (04.12.2026):** `/landsspitalinn` (NLSH, `dr-house` stjórnar) · `/krofuyfirlit` (Kröfu yfirlit Brunahólfs, `rukkari` stjórnar) · `/ajour` (`gagnaleidslur` stjórnar). Skipunin kallar teymið saman og aðallotan stýrir verkinu til enda. Hún virkar úr hvaða möppu sem er: `agenta-bendlar.cjs` skrifar bendil í `~/.claude/skills` fyrir hvert skill sem ber línuna `<!-- skipun-alls-stadar -->`. Heimaskrár: `brunaholf/.claude/skills/<nafn>/SKILL.md`.
+**Heilt teymi í einni skipun (04.12.2026):** `/landsspitalinn` (NLSH, `dr-house` stjórnar) · `/krofuyfirlit` (Kröfu yfirlit Brunahólfs, `rukkari` stjórnar) · `/ajour` (`gagnaleidslur` stjórnar) · `/codefix` (kóðavillur í öllum þremur kerfum, `kerfisrynir` stjórnar). Skipunin kallar teymið saman og aðallotan stýrir verkinu til enda. Hún virkar úr hvaða möppu sem er: `agenta-bendlar.cjs` skrifar bendil í `~/.claude/skills` fyrir hvert skill sem ber línuna `<!-- skipun-alls-stadar -->`. Heimaskrár: `brunaholf/.claude/skills/<nafn>/SKILL.md`.
 
 **Notkun:** kallaðu á sérfræðinginn með Agent-tólinu (`subagent_type`), eða lestu skrána
 hans beint þegar þú þarft bara þekkinguna. **Ekki afrita innihald þeirra hingað** — ein
@@ -622,6 +625,11 @@ curl -X POST \
   gilda um hverja breytingu og eru mældar (layout-shift + rammi fyrir ramma í Playwright 1600 px) áður en sagt er
   „búið". Þegar nýr hlutur verður til í þessu útliti fer hann líka inn í kerfið (kafli, kort, tákn) í sömu lotu —
   ein skrá í hverju publish-kalli, indexið síðast.
+- **EKKERT STÓRT TÓMT PLÁSS — regla frá 24.12.2026** (Agnar: „Regla. Aldrei skilja svona mikið tómt pláss á skjánum. Færa frekar
+  í 2 eða 3 dálka röðun"): spjald sem skilur hálfa röð eða meira eftir auða er ekki tilbúið. Raðaðu köflum í 3 dálka þegar gámurinn er
+  ≥ 760 px, 2 dálka frá 430 px (líka í síma) og láttu stuttar línur pakkast saman (`display:flex;flex-wrap:wrap` + `flex:1 1 auto`) í
+  stað þess að gefa hverri línu heila röð. Mælt á GÁMNUM (`@container`), ekki glugganum. Texti má aldrei brotna í miðju orði eða flæða
+  út fyrir. Fyrirmynd: `TVEIR` og `THRIR` í `js/patches/500-profill-i.js`. Gildir um báða vefina og Kjarna.
 - **STÖÐUGT VIÐMÓT — regla frá 23.09.2026** (Agnar: „hindra hopp þegar maður er að ýta á eitthvað eða stimpla inn"):
   teiknir þú lista með `rot.innerHTML = …` þá HVERFUR allt sem hékk í gamla trénu — skrunstaðan (líka lárétta skrunið
   á síma), fókusinn í reitnum sem verið er að skrifa í og textavalið. Notaðu hjálparann `js/patches/388-stodugt-vidmot.js`:
@@ -707,6 +715,8 @@ Start with `git fetch origin && git status -sb`. Never run `node deploy.js`. Run
 The 4-machine deploy rule still holds: pull the default branch first, push to deploy. Cursor Cloud is another machine. Same rule.
 
 ## Innskráning lotunnar — notaðu aðganginn „Lota (Claude)“, uid 10 (18.11.2026)
+
+**28.12.2026 (Agnar: „Já við öllu“):** aðgangurinn (uid 10) heitir nú **„Claude“** í `hub_adgangar` og í Dagbókinni; „Lota (Claude)“ hér að neðan er eldra heitið á sama aðgangi.
 
 **REGLA 06.12.2026 — frjáls aðgangur (Agnar: „Claude, agient eiga að hafa frjálsann aðgang til að vinna í vefsíðunum.
 New rule").** Lotur og agentar skrá sig inn sjálf (uid 10 hér að neðan) og vinna í öllum vefjunum — slokkvitaeki, brunaholf,

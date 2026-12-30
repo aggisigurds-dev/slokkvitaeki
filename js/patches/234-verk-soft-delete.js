@@ -41,7 +41,7 @@
     async function softDelete(id) {
       // 15.10.2026 (Agnar): eytt_at skráð svo „Eydd verk" sýni hvenær var eytt og raðist nýjast efst.
       const eyttAt = new Date().toISOString();
-      try { if (DB.online && DB.sb) await DB.sb.from('verkbeidnir').update({ status: 'eytt', eytt_at: eyttAt }).eq('id', id); }
+      try { if (DB.online && DB.sb) { const r = await DB.sb.from('verkbeidnir').update({ status: 'eytt', eytt_at: eyttAt }).eq('id', id); if (r.error) throw r.error; } }
       catch (e) { console.warn('[verk-soft-delete]', e); alert('Villa við að eyða verki: ' + (e.message || e)); return false; }
       const j = (DB.cache.jobs || []).find(x => x.id === id);
       if (j) { j.status = 'eytt'; j.eytt_at = eyttAt; }
@@ -51,6 +51,13 @@
     Workshop.deleteVerkGroup = async function (ids) {
       ids = (ids || []).filter(Boolean);
       if (!ids.length) return;
+      // 30.12.2026: verkspjaldið (430) segir frá reikningnum, spyr um hann og skrifar allt eða ekkert.
+      if (window.Verkspjald && Verkspjald.eydaVerkum) {
+        await Verkspjald.eydaVerkum(ids.map(id => DB.getJob(id)).filter(Boolean));
+        try { Workshop.render(); } catch (_) {}
+        try { if (window.Counter && Counter.render) Counter.render(); } catch (_) {}
+        return;
+      }
       const first = DB.getJob(ids[0]);
       const label = (first && (first.customer || first.num)) || ('verk #' + ids[0]);
       const n = ids.length;
@@ -68,7 +75,7 @@
     };
 
     Workshop.restoreVerk = async function (id) {
-      try { if (DB.online && DB.sb) await DB.sb.from('verkbeidnir').update({ status: 'received', eytt_at: null }).eq('id', id); }
+      try { if (DB.online && DB.sb) { const r = await DB.sb.from('verkbeidnir').update({ status: 'received', eytt_at: null }).eq('id', id); if (r.error) throw r.error; } }
       catch (e) { console.warn('[verk-soft-delete restore]', e); alert('Villa: ' + (e.message || e)); return; }
       const j = (DB.cache.jobs || []).find(x => x.id === id);
       if (j) { j.status = 'received'; j.eytt_at = null; }

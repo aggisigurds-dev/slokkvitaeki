@@ -38,6 +38,9 @@
     if (!(document.body && document.body.classList.contains('mobile-nav-open'))) return;
     const raw = e.target;
     if (raw && (raw.id === '_mnav_btn' || (raw.closest && raw.closest('#_mnav_btn')))) return;
+    // „Sjá meira“ (391) opnar fleiri línur í sömu skúffu, hún er ekki síða: skúffan helst opin (25.12.2026). Þarf að standa HÉR:
+    // stikan sjálf fellur ekki undir DRAWER-valið, svo reglan á eftir lokaði henni áður en nokkuð annað var skoðað.
+    if (raw && raw.closest && raw.closest('.sbm-meira-tgl')) return;
     // Smellur á bakgrunn (#_mnav_bd) eða utan skúffunnar lokar strax
     if (raw && (raw.id === '_mnav_bd' || (raw.closest && !raw.closest(DRAWER)))) {
       lokaSkuffu();
@@ -50,6 +53,13 @@
     // Loka EFTIR að aðgerð liðarins hefur keyrt (App.switchView o.fl.). Vörnin hér að neðan hindrar tvílokun.
     setTimeout(lokaSkuffu, 20);
   }, false);
+  // 25.12.2026: skúffan sat áfram opin yfir síðunni eftir val á Hreyfingarlista, Kröfu yfirliti, Ársskoðun, Drögum, Leiðsögn, Tilboðum
+  // og Öppum (7 af 10 liðum, mælt í síma). Þær síður stöðva smellinn (stopPropagation), svo hann náði aldrei hingað upp. Á niðurleiðinni
+  // (capture) sést hann alltaf. Lokað er EFTIR að liðurinn hefur keyrt; sé skúffan þegar lokuð gerist ekkert.
+  document.addEventListener('click', e => {
+    if (!(document.body && document.body.classList.contains('mobile-nav-open'))) return;
+    if (e.target && e.target.closest && e.target.closest('.topbar .vnav-btn')) setTimeout(lokaSkuffu, 20);
+  }, true);
   // Ef eitthvað er lagað / breytt (t.d. í select) eða vistað lokast hliðarstikan líka
   document.addEventListener('change', e => {
     if (!(document.body && document.body.classList.contains('mobile-nav-open'))) return;

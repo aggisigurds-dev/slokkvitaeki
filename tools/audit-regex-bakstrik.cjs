@@ -30,6 +30,7 @@
  */
 const fs = require('fs');
 const path = require('path');
+const { ovistad } = require('./_ovistad.cjs');
 
 const ROOT = path.join(__dirname, '..');
 const LISTI = process.argv.includes('--listi');
@@ -63,12 +64,13 @@ function finnaSystur() {
 const SLEPPA = /(^|\/)(node_modules|dist|graphify-out|vendor|backups|_attic|lib|\.git|\.sister|test-results|\.claude)(\/|$)|\.min\.js$|jspdf|pdf\.worker|leaflet|qrcode/i;
 function skrar(rot) {
   const ut = [];
+  const sleppa = ovistad(rot);   // 24.12.2026: óvistaðar tmp_-skriftur í aðalmöppunni felldu vörðinn þar, ekki í CI
   (function ganga(dir, dypt) {
     let efni;
     try { efni = fs.readdirSync(dir, { withFileTypes: true }); } catch (_) { return; }
     for (const e of efni) {
       const full = path.join(dir, e.name), rel = path.relative(rot, full).split(path.sep).join('/');
-      if (SLEPPA.test(rel)) continue;
+      if (SLEPPA.test(rel) || sleppa(rel)) continue;
       if (e.isDirectory()) { if (dypt < 6) ganga(full, dypt + 1); continue; }
       if (rel === 'tools/audit-regex-bakstrik.cjs') continue;   // dæmin í hausnum hér eru villan sjálf
       if (/\.(js|cjs|mjs|html)$/.test(e.name)) ut.push(rel);

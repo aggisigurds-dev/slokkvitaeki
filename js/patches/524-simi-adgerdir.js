@@ -90,7 +90,7 @@
     var nodes = document.querySelectorAll('#view-counter [data-pe-kanban], #view-counter > div[style*="grid-template-columns"], #view-counter .cw-col, #view-counter .cw-col-scroll');
     if (window.innerWidth > 700) {
       KANBAN.forEach(function (el) {
-        ['grid-template-columns', 'min-width', 'width', 'max-width', 'overflow-x', 'height', 'padding-bottom', 'box-sizing', 'flex', 'overflow-y', 'max-height'].forEach(function (p) {
+        ['grid-template-columns', 'min-width', 'width', 'max-width', 'overflow-x', 'height', 'padding-bottom', 'box-sizing', 'flex', 'overflow-y', 'max-height', 'grid-auto-rows'].forEach(function (p) {
           el.style.removeProperty(p);
         });
       });
@@ -122,7 +122,8 @@
       el.style.setProperty('width', '100%', 'important');
       el.style.setProperty('max-width', '100%', 'important');
       if (el.classList.contains('cw-col')) {
-        el.style.setProperty('padding-bottom', '132px', 'important');
+        // 24.12.2026: bilið er fyrir dokkina og á því aðeins við NEÐSTA dálkinn — hinir skildu eftir 132 px auðn á milli sín.
+        el.style.setProperty('padding-bottom', el.nextElementSibling ? '0px' : '132px', 'important');
         el.style.setProperty('box-sizing', 'border-box', 'important');
         // Sama 337-árekstur: .cw-col fær þar flex:0 0 280px + height:100% —
         // réttmætt þegar dálkarnir panna hlið við hlið, rangt þegar þeir
@@ -142,6 +143,9 @@
       el.style.setProperty('grid-template-columns', '1fr', 'important');
       el.style.setProperty('overflow-x', 'hidden', 'important');
       el.style.setProperty('height', 'auto', 'important');
+      // 30.12.2026: view-ið er flex-dálkur og kreisti borðið í skjáhæð (561 px, innihald 3.351), svo dálkarnir lögðust hvor ofan á annan.
+      el.style.setProperty('flex', 'none', 'important');
+      el.style.setProperty('grid-auto-rows', 'max-content', 'important');
     });
   }
 

@@ -244,9 +244,10 @@
     // Sama gagnalind og patch 147: AppSettings.brunakerfi_customers (map coId→meta)
     // + nöfn/kt úr Companies.list (eða tóm ef ekki hlaðið enn).
     const map = (window.AppSettings && AppSettings.path && AppSettings.path('brunakerfi_customers')) || {};
-    const ids = Object.keys(map).map(Number).filter(n => n > 0);
+    const ids = Object.keys(map).filter(k => !!map[k]).map(Number).filter(n => n > 0);
     const all = (window.Companies && Companies.list) || [];
-    return ids.map(id => all.find(c => +c.id === id) || { id, nafn: '(fyrirtæki #' + id + ')' })
+    // Fjarlægt félag er ekki í Companies.list; sé listinn hlaðinn fellur það út í stað þess að birtast sem „(fyrirtæki #194)“.
+    return ids.filter(id => !all.length || all.some(c => +c.id === id)).map(id => all.find(c => +c.id === id) || { id, nafn: '(fyrirtæki #' + id + ')' })
       .sort((a, b) => String(a.nafn || '').localeCompare(String(b.nafn || ''), 'is'));
   }
   function openReportFor(co) {

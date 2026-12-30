@@ -251,7 +251,7 @@ var Counter = {
       );
       if (!ok) return;
     }
-    DB.updateJobStatus(id,'collected');
+    if (await DB.updateJobStatus(id,'collected') === false) return;
     Counter.sel=null;
     Toast.show('Verk merkt sem sótt ✓');
     // Mark the matching solur as paid (Greitt síðar → paid on pickup)
@@ -277,7 +277,7 @@ var Counter = {
     var val=prompt('Verð á verki (kr):',cur);
     if(val===null) return;
     var num=parseFloat(val.replace(/[^0-9.]/g,''))||0;
-    if(DB.online) await DB.sb.from('verkbeidnir').update({verd:num}).eq('id',id);
+    if(DB.online){ var vr=await DB.sb.from('verkbeidnir').update({verd:num}).eq('id',id); if(vr&&vr.error){ alert('Verðið vistaðist EKKI: '+vr.error.message); return; } }
     job.verd=num;
     var el=document.getElementById('verd-display-'+id);
     if(el) el.textContent=num?num.toLocaleString('is')+' kr':'—';
@@ -315,8 +315,8 @@ var Workshop = {
     el.innerHTML=html;
   },
   toggleUnit: async function(jid, uid) { await DB.updateUnitStatus(jid, uid, 'done'); },
-  scanUnit: function(jid, uid) { Toast.show('Skanna QR kóðann á slökkvitækinu…'); setTimeout(function(){ DB.updateUnitStatus(jid,uid,'done'); Toast.show('✓ Tæki skannað og merkt sem lokið'); },900); },
-  markReady: async function(id) { await DB.updateJobStatus(id,'ready'); Workshop.sel=null; Toast.show('Verk tilbúið · Afgreiðsla getur hringt í viðskiptavin 📞'); }
+  scanUnit: function(jid, uid) { Toast.show('Skanna QR kóðann á slökkvitækinu…'); setTimeout(async function(){ if (await DB.updateUnitStatus(jid,uid,'done') === false) return; Toast.show('✓ Tæki skannað og merkt sem lokið'); },900); },
+  markReady: async function(id) { if (await DB.updateJobStatus(id,'ready') === false) return; Workshop.sel=null; Toast.show('Verk tilbúið · Afgreiðsla getur hringt í viðskiptavin 📞'); }
 };
 
 // ============ FIELD ============
@@ -381,6 +381,7 @@ var Field = {
     var _lag=function(s){return String(s||'').trim().toLowerCase().replace(/\s+/g,' ');};
     if(_co&&_f.dataset.coNafn&&_lag(client)!==_lag(_f.dataset.coNafn)) _co=null;
     var u=await DB.addUnit({type:document.getElementById('au-type').value,size:document.getElementById('au-size').value||'6 kg',client,location:document.getElementById('au-loc').value,inst:document.getElementById('au-inst').value,next:document.getElementById('au-next').value,fyrirtaeki_id:(_co||null)});
+    if(!u){ alert('Tækið vistaðist EKKI. Athugaðu nettenginguna og ýttu aftur á skrá, reitirnir standa óbreyttir.'); return; }
     if(_f){ delete _f.dataset.coId; delete _f.dataset.coNafn; }
     Modal.close('modal-addunit'); Field.render();
     setTimeout(function(){Print.showQR(u);},200);

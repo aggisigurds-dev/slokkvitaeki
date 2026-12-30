@@ -10,7 +10,8 @@ Agnar 16.12.2026: „Væri kannski fínt að gera Skill fyrir verkferlið að le
 (reikningur, skýrsla, lokaathugun) kunna hvort um sig. Ekki afrita reglur þeirra hingað — kallaðu á þau.
 
 **Ekkert fer út úr húsi.** Enginn póstur, SMS, krafa, Payday-sending eða kredit. Niðurstaðan er ÓSENDUR reikningur
-í Kröfu yfirliti sem Agnar sendir sjálfur. Blaðið er heimildin (`sara`: „alltaf að fara eftir vinnublaði").
+í Kröfu yfirliti sem Agnar sendir sjálfur. Kláraðu því söluna ekki í söluborði né við afhendingu: sala þaðan skráist á „Kassi" en ekki
+sem úttektarreikningur (krafan sendist ekki lengur sjálf þaðan, síðan 30.12.2026). Blaðið er heimildin (`sara`: „alltaf að fara eftir vinnublaði").
 
 ## 0. Áður en nokkuð er klippt — hvaða blöð eru EKKI með
 
@@ -58,8 +59,8 @@ Hver blokk verður ein röð í `vinnublad_utklippur` (`fyrirtaeki_id, ar, titil
    `Vinnublað <dags.> · <félag, heimilisfang>` — dagsetning aðeins ef hún stendur á blaðinu; **aldrei skanndagsetning
    sem þú veist ekki**. Breidd um 1400 px, JPEG gæði ~88 (Pillow dugar).
 2. **Hlaða upp** í fötuna `verkbord-files`, slóð `vinnublod/<fyrirtaeki_id>/<ms>-<slug>.jpg`
-   (`POST /storage/v1/object/verkbord-files/<slóð>`; fatan leyfir anon insert/delete, lykillinn er sá sami og í
-   `js/config.js` og fer aldrei í skrá né svar).
+   (`POST /storage/v1/object/verkbord-files/<slóð>` með sama aðgangi og appið notar, `js/config.js`; lykill fer aldrei í
+   skrá né svar) (leiðrétt 24.12.2026: lýsing á aðgangsreglum fötunnar tekin út; þær á `oryggi`).
 3. **Setja röðina inn** með `stada = 'bidur_samthykkis'` — lesturinn er ekki samþykktur fyrr en Agnar segir. `blad` =
    auðkenni blaðs; `magn` = magnlínan; `titill` = skýring undir myndinni.
 4. Sláðu ekki inn röð sem er þegar til fyrir sama blað (athugaðu `bucket_path`/`blad` fyrst).
@@ -82,6 +83,16 @@ endurgera, kt-flutningur, bæta tækjum við, **lokaathugun síðast**). Það s
 
 - **Samþykkt = grænt ljós.** Meðan `stada = 'bidur_samthykkis'` / `sara_yfirferd.stada = 'bidur'` er ekkert snert í kerfinu; tillagan
   stendur og Agnar hakar (reglan í `sara`: „Sara-borðið").
+- **Afsláttur félagsins ÁÐUR en verð fer í línu (24.12.2026).** Blaðið nefnir hann aldrei. Flettu kjörunum upp fyrir staðinn, í þessari röð:
+  ```sql
+  select f.id, f.nafn, f.afslattur_pct, t.* from fyrirtaeki f left join discount_tiers t on t.id = f.discount_tier_id and t.virkt where f.id = <id>;
+  ```
+  Hópurinn (`discount_tier_id`) gengur framar almenna afslættinum; auður flokkur í hópi = almenni afslátturinn gildir þar; fast verð (`…_verd`) gengur
+  framar prósentu; akstur og skýrslugerð bera almenna afsláttinn líka. **`afslattur_pct = 0` þýðir EKKI „enginn afsláttur":** mælt 24.12.2026 eru 65 staðir í
+  hópi og allir 65 með 0 í þeim reit. Afslátturinn fer á EINN veg (bakaður í línuverð með „· −X% afsl." eða heildarafsláttur, aldrei bæði).
+  Reiknaðu samtöluna með og án kjaranna og berðu þá réttu saman við `samtals` áður en salan er vistuð; skrifaðu kjörin í `krafa_note`.
+  Félag án skráðra kjara: ekkert giskað, fullt verð. Eigi félagið fleiri staði, lestu fyrst reikninga systurstaðanna: handsleginn
+  línuafsláttur þar er hvergi skráður og vörðurinn 554 sér hann ekki. Finnist hann, spurðu Agnar áður en salan er vistuð (28.12.2026). Reglurnar í heild: `sala-reikningar` kafli K.
 - Drög úr samþykktri línu: eitt INSERT í `solur` (`sara` → „Drög úr samþykktri SARA-línu"): `source='vinnublad'`,
   `status='final'`, `greitt_med='reikningur'`, `krafa_sent_at` null. **0 kr í línu = óverðlagt, ekki ókeypis.** Innri texti
   í `krafa_note`, **aldrei** í `athugasemdir` (prentast á reikninginn).
@@ -101,7 +112,8 @@ endurgera, kt-flutningur, bæta tækjum við, **lokaathugun síðast**). Það s
 - **Skýrslugerð á línu sem Sara-borðið segir 5.600:** Agnar valdi 4.600 (staðalverð) á RB Rúm 16.12.2026. Þegar Sara-lína ber annað verð en staðalverð, spurðu hvort það gildi áður en reikningurinn er kláraður — ekki nota línuverðið sjálfkrafa.
 - **Kennitala á samningi passar ekki við staðinn:** flettu báðum upp í opinberri fyrirtækjaskrá (Keldan `keldan.is/Fyrirtaeki/Yfirlit/<kt>`, ja.is) og leitaðu í `email_digest` (7 hólf) á nafn, kennitölu og heimilisfang ÁÐUR en þú ber spurninguna undir Agnar. Mælt 16.12.2026 hjá RB Rúm: önnur kennitalan á þjónustusamningnum reyndist vera annað félag (bílaþvottastöð á sama heimilisfangi og með sömu stjórn), engir tölvupóstar fundust. Kennitölu á samningi er EKKI breytt án Agnars; settu niðurstöðuna í `krafa_note` og kúnnaminni (`minni.cjs --skra … --scope kunni --kt`, aldrei í git).
 - **Reikningur fyrir fleiri tæki en eru í tækjaskrá** (Stakkholt: 6 hleðslur, 5 tæki; Agnar: „hafðu 6 tæki í skýrslu"): bættu tækinu við sem afriti af systurtæki með nýju `TMP-`raðnúmeri og sömu dagsetningu, gerðu svo skýrsluna (T=S=I). Aldrei skýrsla sem stangast á við reikning.
-- **Greiðandi-kt óútkljáð í kúnnaminni** (charlize):
+- **Greiðandi-kt óútkljáð í kúnnaminni** (charlize): settu það í `krafa_note` og töflu Agnars; reikningurinn er áfram ósendur.
+  (leiðrétt 24.12.2026: seinni hluti línunnar hafði dottið út)
 - Staðfestu í Kröfu yfirliti að röðin sé þar **ósend** með Senda/Reikningur/Skýrsla-tökkum.
 - **Lokaðu blaðinu:** þegar lokaathugun stemmir (eða blaðið reyndist þegar rukkað) skaltu merkja útklippuna BÚNA:
   `update vinnublad_utklippur set stada = 'samthykkt', magn = magn || ' → reikningur R-xxxxxx' where id = …` (þegar rukkað:
@@ -148,9 +160,10 @@ Eina reglan um „í vinnslu" er `IVinnslu` (patch 476): flagg („úttekt hafin
   (`customer_documents.storage_path` → `pdftotext`) svo þú vitir hvað var rukkað (Lautargata 5 var sala á 4 NÝJUM tækjum, ekki yfirferð; Pad Thai 1
   yfirferð). Gerðu svo skýrsluna **án** „Klára heimsókn" (það býr til nýjan reikning): opnaðu félagið, settu `#_ctc-manudur` og `#_ctc-dags` á mánuð og
   dag REIKNINGSINS, veldu stöðu tækja eins og reikningurinn (yfirferð eða nýtt), „Staðfesta lista" (textinn kemur) og ýttu aðeins á „📄 Búa til
-  úttektarskýrslu". Mælt 16.12.2026: tækjadagsetningar og `solur` breytast ekki (270 setur aðeins inn raðir ef skýrslutalan er hærri en tækin).
+  úttektarskýrslu". Leiðrétt 28.12.2026 (hér stóð að tækjadagsetningar breyttust ekki): takkinn kallar `advanceInspectionDates` í 129 og GETUR fært `last_insp`/`next_insp`/`status` á `uttaeki`; athugaðu tækin á eftir. `solur` breytast ekki (270 setur aðeins inn raðir ef skýrslutalan er hærri en tækin).
   Stemmi fjöldi tækja í skrá ekki við reikninginn (Stakkholt: 6 hleðslur á reikningi, 5 tæki) — **gerðu ekki skýrslu sem stangast á**, spurðu Agnar.
-  **Skoðunaraðili á skýrslum fyrir ELDRI úttektir er Elías** (Agnar 16.12.2026: „hafðu bara Elías á eldri"); Hákon er skoðunaraðili desember-úttektanna. Settu `#_ctc-skodun` á „Elías" og gerðu skýrsluna (eða endurnýjaðu hana með `SkyrslaSolu.endurnyja`). Reitur er texti, ekki val.
+  **Skoðunaraðili: SJÁLFGEFIÐ HÁKON ALLTAF (Agnar 19.12.2026: „láttu default Hákon alltaf vera skoðunarmann, Agnar sem fyrir hönd þegar claude gerir") — þetta gengur framar eldri reglunni frá 16.12 („hafðu bara Elías á eldri").** Elías (eða annar) aðeins ef Agnar nefnir hann í því verki eða starfsmaðurinn skráði heimsóknina; þá `#_ctc-skodun` á hans nafn og sama nafn í `solur.starfsmadur`. Gerðu skýrsluna (eða endurnýjaðu hana með `SkyrslaSolu.endurnyja`). Reitur er texti, ekki val.
+  **Fastir reitir þegar Agnar biður um „skýrslu og reikning" (19.12.2026, `sala-reikningar` kafli M):** Annað (úttektartexti), Skoðunaraðili (Hákon), Fyrir hönd (Agnar Sigurðsson), og „vegna"-línan á reikningnum: `solur.athugasemdir` = `ársskoðunar á slökkvitækjum í <mánuður> <ár>` með mánuði og ári SKÝRSLUNNAR (litlir stafir, broddar: maí, júní), ekki dagsetningu reikningsins. Reikningur sem verður til úr vinnublaði fær þessa línu EKKI sjálfkrafa — settu hana. Lokaathugunin (`tools/reikningur-lokaathugun.cjs`) fellur á „Fastir reitir" ef eitthvað vantar.
 - **Búið í ár (`last_year_inspected = 2026`) setur þú aðeins** þegar skoðun ársins er sönnuð (tæki með `last_insp` 2026 OG sala/skjöl) og
   skýrsla ársins er til, og Agnar hefur samþykkt; árslásinn hefur áhrif á Ársskoðun og Fjármála-yfirlit.
 

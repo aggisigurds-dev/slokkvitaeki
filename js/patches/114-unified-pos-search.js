@@ -353,7 +353,14 @@
 
     function showErr(msg) { errEl.textContent = msg; errEl.style.display = ''; }
 
+    // 30.12.2026: Vista er læst á meðan kennitölunni er flett upp og vistað — tvísmellur keyrði allt tvisvar.
+    let _vistar = false;
     dlg.querySelector('#_ups-new-save').addEventListener('click', async () => {
+      if (_vistar) return;
+      _vistar = true;
+      try { await vistaNyjan(); } finally { _vistar = false; }
+    });
+    async function vistaNyjan() {
       const nafn = nafnInp.value.trim();
       const ktClean = ktInp.value.replace(/[^0-9]/g, '');
       const simi = simiInp.value.trim();
@@ -403,12 +410,13 @@
           const existing = _fyRow || _viRow;
           const _existingIsCompany = !!_fyRow;
           if (existing) {
-            const useExisting = await Confirm.show(
+            // 30.12.2026: „já" er nú að STOFNA. Áður var það nei-ið, svo Esc eða smellur utan gluggans stofnaði tvítekinn kúnna.
+            const useExisting = !(await Confirm.show(
               'Þessi kennitala (' + ktClean.slice(0,6) + '-' + ktClean.slice(6) + ') er þegar skráð á:\n\n' +
               '   ' + (existing.nafn || '(óþekkt nafn)') + '\n\n' +
               'Viltu velja þennan viðskiptavin í staðinn fyrir að stofna nýjan?',
-              { okText: 'Velja eldri', cancelText: 'Stofna nýjan samt' }
-            );
+              { okText: 'Stofna nýjan samt', cancelText: 'Velja eldri', varlega: true }
+            ));
             if (useExisting) {
               // Pick the existing customer
               if (window.POS && typeof POS.getState === 'function') {
@@ -527,7 +535,7 @@
       } catch (e) {
         showErr(e.message || String(e));
       }
-    });
+    }
 
     // Enter on any field saves
     [nafnInp, ktInp, simiInp, emailInp, addrInp].forEach(inp => {
@@ -1125,6 +1133,7 @@
           posState.customer.heimilisfang = '';
           posState.customer.afslattur_pct = 0;
           posState.customer.athugasemdir = '';
+          posState.discount_pct = 0;   // strax: afsláttur fyrri kúnnans má ekki standa þar til uppflettingin svarar
           posState.customer.mode = 'walkin';
           posState.customer.an_stofnunar = '';
         }
@@ -1185,6 +1194,17 @@
     });
   }
 
+  // Kúnni án kennitölu, sama leið og „Án kennitölu"-takkinn: núllstillir fyrri kúnna alveg, svo nafn og sími.
+  window.PosVeljaLausasolu = (nafn, simi) => {
+    injectUnifiedSearch();
+    const b = document.getElementById('_ups-walkin'); if (!b) return false;
+    b.click();
+    [['_ups-walkin-name', nafn], ['_ups-walkin-phone', simi]].forEach(([id, v]) => {
+      const e = document.getElementById(id); if (e && v) { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); }
+    });
+    return true;
+  };
+  window.PosVeljaKunna = (m, source) => { injectUnifiedSearch(); selectCustomer(m, source); };   // 459: skannaður miði velur kúnnann sömu leið og leitin
   function selectCustomer(m, source) {
     // 2026-05-11: Also write to POS state synchronously so the cart has
     // the customer name immediately. Otherwise pos.js's async kt-lookup

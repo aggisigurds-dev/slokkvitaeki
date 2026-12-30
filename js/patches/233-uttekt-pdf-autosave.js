@@ -223,7 +223,8 @@
   // „Heimsókn 2026-06-23 — …" → „Vegna heimsókn 23.06.2026" (eins og prentaði
   // reikningurinn), annars hreinsuð athugasemd.
   function vegnaLine(athugasemdir) {
-    var s = String(athugasemdir || '');
+    // 30.12.2026: „[2026-12-30 11:32] …" er innri nóta úr söluritlinum (142). Payday klippir hana (hreinsaNotu) en PDF-ið prentaði hana.
+    var s = String(athugasemdir || '').replace(/\s*\[20\d\d-\d\d-\d\d[\s\S]*$/, '');
     var m = /(\d{4})-(\d{2})-(\d{2})/.exec(s);
     if (/heims[oó]kn/i.test(s) && m) return 'Vegna heimsókn ' + m[3] + '/' + m[2] + '/' + m[1];
     // 2026-07-23: match the printed reikningur (SalaInvoice) — drop the pickup

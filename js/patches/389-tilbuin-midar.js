@@ -189,6 +189,17 @@
   }
 
   // ── Stakur miði ────────────────────────────────────────────────────────────
+  // Tæki sem eru aðeins merkt á verkstæði (269 hopar): ekkert R-númer og engin afhending hér, smellur opnar hópinn á Verkstæði.
+  function thjTicket(j, ctx) {
+    const infos = unitsOf([j], ctx.live), open = ' data-tbm-thj="' + esc(j.customer) + '" onclick="event.stopPropagation();VkLoaned.syna(this.dataset.tbmThj)"';
+    return '<div class="tbm-wrap tbm-wrap--thj"><div class="tbm-ticket tbm-ticket--nosott"' + typeStripe(infos) + '>' +
+      '<div class="tbm-stub"' + open + '><div class="tbm-thj-m">Úr þjónustu</div></div>' +
+      '<div class="tbm-body" role="button" tabindex="0" title="Opna á Verkstæði" onkeydown="_cwKbAct(event)"' + open + '>' +
+        '<div class="tbm-name-row"><span class="tbm-name">' + esc(j.customer || '—') + '</span></div>' + metaHtml(infos, '') + '</div>' +
+      '<div class="tbm-acts"><button type="button" class="tbm-icon-btn" aria-label="Opna á Verkstæði" title="Opna á Verkstæði"' + open + '>' + ICON.open + '</button></div>' +
+    '</div></div>';
+  }
+
   function ticket(card, ctx) {
     const j = card.jobs[0];
     const id = +j.id;
@@ -281,12 +292,12 @@
   };
 
   // ── Hausinn ────────────────────────────────────────────────────────────────
-  function headHtml(K, n, total, counts, searching) {
+  function headHtml(K, n, total, counts, searching, nThj) {
     const segs = BUCKETS.filter(b => counts[b.k] > 0)
-      .map(b => '<span class="tbm-c-' + b.k + '" style="flex-grow:' + counts[b.k] + '"></span>').join('');
-    const aria = 'Biðtími: ' + BUCKETS.map(b => counts[b.k] + ' verk ' + b.aria).join(', ');
+      .map(b => '<span class="tbm-c-' + b.k + '" style="flex-grow:' + counts[b.k] + '"></span>').join('') + (nThj ? '<span class="tbm-c-thj" style="flex-grow:' + nThj + '"></span>' : '');
+    const aria = 'Biðtími: ' + BUCKETS.map(b => counts[b.k] + ' verk ' + b.aria).join(', ') + (nThj ? ', ' + nThj + ' úr þjónustu' : '');
     const legend = BUCKETS.map(b =>
-      '<span' + (counts[b.k] ? '' : ' class="is-zero"') + '><i class="tbm-c-' + b.k + '" aria-hidden="true"></i>' + b.label + ' <b>' + counts[b.k] + '</b></span>').join('');
+      '<span' + (counts[b.k] ? '' : ' class="is-zero"') + '><i class="tbm-c-' + b.k + '" aria-hidden="true"></i>' + b.label + ' <b>' + counts[b.k] + '</b></span>').join('') + (nThj ? '<span title="Tæki merkt á verkstæði, án verkbeiðni"><i class="tbm-c-thj" aria-hidden="true"></i>Úr þjónustu <b>' + nThj + '</b></span>' : '');
     const label = searching ? 'af ' + total + ' verkum' : K.label(n);
     return '<div class="cw-col-head tbm-head tbm-head--' + K.cls + '">' +
       '<i class="tbm-rivet tl" aria-hidden="true"></i><i class="tbm-rivet tr" aria-hidden="true"></i>' +
@@ -313,8 +324,8 @@
     const K = KINDS[kind];
     ctx = Object.assign({}, ctx, { kind, K, shelves: shelfMap() });
     // Hópað eftir sama auðkenni og 78 (custKey: nafn + sími) — sama viðskiptavinur = einn miði.
-    const byKey = new Map();
-    (jobs || []).forEach(j => {
+    const byKey = new Map(), thj = (jobs || []).filter(j => j._thj);
+    (jobs || []).filter(j => !j._thj).forEach(j => {
       const k = ctx.custKey(j);
       if (!byKey.has(k)) byKey.set(k, []);
       byKey.get(k).push(j);
@@ -339,7 +350,7 @@
       const s = secs[BUCKETS.indexOf(bucketOf(c.days))];
       s.cards.push(c); s.n += c.jobs.length; counts[s.b.k] += c.jobs.length;
     });
-    let body = cards.length ? '' : '<div class="tbm-empty">Engin verk</div>';
+    let body = cards.length || thj.length ? '' : '<div class="tbm-empty">Engin verk</div>';
     if (K.sections) {
       secs.forEach(s => {
         if (!s.cards.length) return;
@@ -350,11 +361,20 @@
     } else {
       cards.forEach(c => { body += one(c); });
     }
+    if (thj.length) body += '<div class="tbm-sec tbm-sec--vika"><span class="tbm-sec-lbl">Komið úr þjónustu</span><span class="tbm-sec-n">' + thj.length + '</span><span class="tbm-sec-rule" aria-hidden="true"></span></div>' + thj.map(j => thjTicket(j, ctx)).join('');
     const n = (jobs || []).length;
-    return '<div class="cw-col tbm-col tbm-col--' + K.cls + '" style="display:flex;flex-direction:column;background:#fff;border-radius:14px;border:1px solid #e5e7eb;overflow:hidden;min-height:0;min-width:0">' +
-      headHtml(K, n, ctx.total == null ? n : ctx.total, counts, !!ctx.searching) +
+    return '<div class="cw-col tbm-col tbm-col--' + K.cls + '" data-dalkur="' + kind + '" style="display:flex;flex-direction:column;background:#fff;border-radius:14px;border:1px solid #e5e7eb;overflow:hidden;min-height:0;min-width:0">' +
+      headHtml(K, n, ctx.total == null ? n : ctx.total, counts, !!ctx.searching, thj.length) +
       '<div class="cw-col-scroll tbm-scroll" style="overflow-y:auto;padding:6px;flex:1;min-height:0">' + body + '</div>' +
     '</div>';
+  }
+
+  // ── Tómur dálkur = ein mjó málmlína: ljós, heiti og 0 (24.12.2026) ─────────
+  // 78 velur hvaða dálkar eru tómir; um leið og verk kemur teiknast fulli dálkurinn aftur.
+  function lina(kind) {
+    const K = KINDS[kind] || KINDS.ready;
+    return '<div class="tbm-lina tbm-lina--' + K.cls + '" title="Ekkert verk. Dálkurinn opnast um leið og verk kemur.">' +
+      '<span class="tbm-led" aria-hidden="true"></span><span class="tbm-lina-h">' + K.title + '</span><b>0</b></div>';
   }
 
   // ── ⋯ valmyndin (fljótandi, í <body> svo skrunhólfið klippi hana ekki) ─────
@@ -464,7 +484,7 @@
 
   // ── Opinbert viðmót ────────────────────────────────────────────────────────
   const TM = window.TilbuinMidar = {
-    column,
+    column, lina,
     open(id) { closePop(false); if (window.Counter && Counter.select) Counter.select(id); },
     sott(id) { closePop(false); if (window.Counter && Counter.markCollected) Counter.markCollected(id); },
     toggle(kind, i) {
@@ -520,6 +540,15 @@
       V + '.tbm-col{container-type:inline-size;container-name:tbm}',
       V + '.tbm-scroll{background-color:#e2e6ec!important;background-image:repeating-linear-gradient(108deg,rgba(255,255,255,.34) 0 1px,transparent 1px 4px),linear-gradient(180deg,#e8ebf0 0%,#dce1e8 100%)!important;padding:8px 10px 16px!important}',
       V + '.tbm-empty{padding:22px;color:#525b6b;font-size:12px;text-align:center}',
+      // tómu dálkarnir: ein röð af mjóum málmlínum ofan við borðið
+      V + '.tbm-linur{flex:none;display:flex;flex-wrap:wrap;gap:8px;padding:8px 8px 0}',
+      V + '.tbm-lina{flex:1 1 140px;min-width:0;box-sizing:border-box;display:flex;align-items:center;gap:9px;min-height:44px;padding:0 16px;border:1px solid #000;border-radius:12px;background:' + METAL + ';box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 6px 14px -8px rgba(0,0,0,.6);-webkit-font-smoothing:antialiased}',
+      V + '.tbm-lina-h{flex:1 1 auto;font-family:' + MONO + ';font-size:11.5px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;white-space:nowrap;color:#3cc47c}',
+      V + '.tbm-lina--mot .tbm-lina-h{color:#ff7a6e}' + V + '.tbm-lina--vin .tbm-lina-h{color:#f6b545}',
+      V + '.tbm-lina b{font-family:"Playfair Display",Georgia,serif;font-size:20px;font-weight:800;line-height:1;font-variant-numeric:lining-nums;color:#fff}',
+      // Færri en þrír dálkar: 340/337 þvinga [data-pe-kanban] í þrjá 220 px dálka og 680 px lágmark með !important.
+      ...[1, 2].map(n => 'html body #view-counter#view-counter#view-counter .cw-bord--' + n + '{grid-template-columns:repeat(' + n + ',minmax(0,1fr))!important;min-width:0!important}'),
+      'html body #view-counter .cw-bord--1 .cw-col:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e){max-width:none!important}',
       // hausinn
       V + '.cw-col-head.tbm-head{position:relative;display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;gap:12px!important;padding:16px 18px 14px!important;background:' + METAL + '!important;border-bottom:1px solid #000!important}',
       V + '.tbm-rivet{position:absolute;width:7px;height:7px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f4f6f8 0%,#aab1bb 40%,#3b3f46 100%);box-shadow:0 1px 1px rgba(0,0,0,.7)}',
@@ -529,10 +558,10 @@
       V + '.tbm-head .cw-col-title.tbm-title{display:flex;align-items:center;gap:9px;font-family:' + MONO + '!important;font-size:11.5px!important;font-weight:700!important;letter-spacing:.2em!important;text-transform:uppercase;color:#3cc47c!important}',
       V + '.tbm-led{flex:none;width:8px;height:8px;border-radius:50%;background:#3cc47c;box-shadow:0 0 0 3px rgba(60,196,124,.16),0 0 12px rgba(60,196,124,.8)}',
       // Móttekin rauður, Í vinnslu gulbrúnn — sömu litir og Agnar setti á dálkaheitin í Stílstjóra
-      V + '.tbm-head--mot .cw-col-title.tbm-title{color:#f0584c!important}',
-      V + '.tbm-head--mot .tbm-led{background:#f0584c;box-shadow:0 0 0 3px rgba(240,88,76,.18),0 0 12px rgba(240,88,76,.85)}',
+      V + '.tbm-head--mot .cw-col-title.tbm-title{color:#ff7a6e!important}',
+      V + '.tbm-head--mot .tbm-led,' + V + '.tbm-lina--mot .tbm-led{background:#f0584c;box-shadow:0 0 0 3px rgba(240,88,76,.18),0 0 12px rgba(240,88,76,.85)}',
       V + '.tbm-head--vin .cw-col-title.tbm-title{color:#f6b545!important}',
-      V + '.tbm-head--vin .tbm-led{background:#f6b545;box-shadow:0 0 0 3px rgba(246,181,69,.18),0 0 12px rgba(246,181,69,.85)}',
+      V + '.tbm-head--vin .tbm-led,' + V + '.tbm-lina--vin .tbm-led{background:#f6b545;box-shadow:0 0 0 3px rgba(246,181,69,.18),0 0 12px rgba(246,181,69,.85)}',
       // talningarlínan í letri Kröfu yfirlits (Playfair Display ExtraBold — ósk Agnars 22.09)
       V + '.tbm-head .cw-col-sub.tbm-count{display:flex;align-items:baseline;gap:10px;margin:0!important;font-family:"Playfair Display",Georgia,serif!important;font-size:16px!important;font-weight:700;color:#d9dee6!important;min-width:0}',
       V + '.tbm-count b{font-family:"Playfair Display",Georgia,serif;font-size:38px;font-weight:800;line-height:1;letter-spacing:-.02em;font-variant-numeric:lining-nums;color:#fff!important;text-shadow:0 1px 0 rgba(0,0,0,.6),0 2px 6px rgba(0,0,0,.35)}',
@@ -545,8 +574,9 @@
       V + '.tbm-bar--tom span{flex-grow:1;background:rgba(255,255,255,.12)}',
       V + '.tbm-legend{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:4px 16px;width:100%}',
       V + '.tbm-legend span{display:inline-flex;align-items:center;gap:6px;font-weight:500;color:#d5dbe6!important}',
-      V + '.tbm-legend span.is-zero,' + V + '.tbm-legend span.is-zero b{color:#8e97a6!important}',
+      V + '.tbm-legend span.is-zero,' + V + '.tbm-legend span.is-zero b{color:#a9b1bd!important}',
       V + '.tbm-legend i{width:7px;height:7px;border-radius:2px}',
+      V + '.tbm-c-thj{background:#93b4ff}' + V + '.tbm-thj-m{font-size:12.5px;font-weight:700;line-height:1.25;color:#3a4250;padding-right:8px}',
       V + '.tbm-legend b{font-weight:700;color:#fff!important}',
       // málmáferð á litalínunum í hausnum (sama og takkarnir): ljós brún efst, dökk rönd í miðjunni
       V + '.tbm-c-dag{background:linear-gradient(180deg,#7fe0a8 0%,#23a35a 40%,#0b5a2e 60%,#137a41 100%)}' +
@@ -575,7 +605,7 @@
       // tegundar-röndin (typeStripe) — sama lína og gömlu kortin báru
       V + '.tbm-stub::before,' + V + '.tbm-row-stub::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--tbm-type,none)}',
       V + '.tbm-num{font-family:' + MONO + ';font-size:14px;font-weight:700;letter-spacing:-.02em;line-height:1.2;color:#11141c;white-space:nowrap;overflow:hidden}',
-      V + '.tbm-num0{color:#a1a9b6}',
+      V + '.tbm-num0{color:#5b6472}',
       V + '.tbm-age{display:flex;align-items:center;gap:5px;font-family:' + MONO + ';font-size:11px;font-weight:700;line-height:1.2;white-space:nowrap}',
       V + '.tbm-age i{flex:none;width:6px;height:6px;border-radius:50%}',
       V + '.tbm-age--dag{color:#0b6b3a}' + V + '.tbm-age--dag i{background:#16783f}',
@@ -595,7 +625,7 @@
       V + '.tbm-ext{display:block;flex:none}',
       V + '.tbm-item{font-weight:500;color:#2b313c;min-width:0;overflow:hidden;text-overflow:ellipsis}',
       V + '.tbm-qty{flex:none;padding:0 5px;border-radius:5px;background:#eceff4;font-family:' + MONO + ';font-size:11px;font-weight:700;color:#1f2530}',
-      V + '.tbm-sep{flex:none;color:#a1a9b6}',
+      V + '.tbm-sep{flex:none;color:#5b6472}',
       V + '.tbm-phone{flex:none;margin-left:auto;padding-left:4px;display:inline-flex;align-items:center;gap:4px;font-family:' + MONO + ';font-size:11.5px;color:#3a4250}',
       V + '.tbm-date{flex:none;font-family:' + MONO + ';font-size:11.5px}',
       V + '.tbm-acts{grid-area:acts;display:flex;align-items:center;gap:6px;padding:0 12px 0 4px}',
@@ -614,6 +644,17 @@
       V + '.tbm-row-body{min-width:0;display:flex;align-items:center;gap:8px;padding:0 8px 0 16px;font-size:13px;color:#5b6472;white-space:nowrap;overflow:hidden;cursor:pointer;outline:none}',
       V + '.tbm-row-body b{font-weight:600;color:#1f2530;min-width:0;overflow:hidden;text-overflow:ellipsis}',
       V + '.tbm-row-acts{display:flex;align-items:center;gap:6px;padding:0 12px 0 4px}',
+      // 24.12.2026 — breiður dálkur: 2 miðar í röð frá 430 px, 3 frá 760 px (reglan um autt pláss). Miðinn er
+      // sjálfur tbm-gámur, svo 470-reglan hér að neðan les breidd MIÐANS, ekki dálksins.
+      V + '.tbm-scroll>.tbm-wrap{container-type:inline-size;container-name:tbm}',
+      '@container tbm (min-width: 430px){' +
+        V + '.tbm-scroll{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:8px;align-content:start}' +
+        V + '.tbm-scroll>.tbm-sec,' + V + '.tbm-scroll>.tbm-empty{grid-column:1/-1}' +
+        V + '.tbm-scroll>.tbm-wrap:not(.tbm-wrap--group)>.tbm-ticket{height:100%;box-sizing:border-box}' +
+        // opinn hópur er hár: hinir í röðinni teygjast þá ekki með honum
+        V + '.tbm-scroll:has(>.tbm-wrap.is-open){align-items:start}' +
+      '}',
+      '@container tbm (min-width: 760px){' + V + '.tbm-scroll{grid-template-columns:repeat(3,minmax(0,1fr))}}',
       // mjór dálkur (≈1280 px gluggi, Sími/app, 337-pönnun): takkarnir í eigin röð
       '@container tbm (max-width: 470px){' +
         V + '.tbm-ticket{--tbm-stub:78px;grid-template-columns:var(--tbm-stub) minmax(0,1fr);grid-template-rows:auto auto;grid-template-areas:"stub body" "stub acts"}' +
@@ -623,6 +664,7 @@
         V + '.tbm-meta{flex-wrap:wrap;row-gap:2px}' +
         V + '.tbm-meta .tbm-sep{display:none}' +
         V + '.tbm-name-row{flex-wrap:wrap;row-gap:2px}' +
+        V + '.tbm-name{white-space:normal}' +
         V + '.tbm-phone{margin-left:0;padding-left:0}' +
         V + '.tbm-acts{padding:4px 10px 10px 14px}' +
         V + '.tbm-acts .tbm-sott{flex:1 1 auto;height:40px}' +

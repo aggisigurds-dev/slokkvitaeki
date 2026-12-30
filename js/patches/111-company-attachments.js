@@ -131,8 +131,14 @@
       if (Array.isArray(server)) {
         server.forEach(f => { const k = attKey(f); if (k && !remove.has(k)) byId.set(k, f); });
       }
+      // opts.adeins (27.12.2026, fylgimyndir 590): aðeins þessi viðhengi fara úr staðbundna afritinu yfir server-útgáfuna. Tveir sem
+      // skrifa við sína myndina hvor í síma skrifa þá ekki hvor yfir annan, og mynd sem annar eyddi kemur ekki aftur. Náist server
+      // ekki gildir allur staðbundni listinn eins og áður (annars yrði fylkið að þessu eina viðhengi).
+      const adeins = (opts && opts.adeins && Array.isArray(server)) ? new Set(opts.adeins) : null;
       (Array.isArray(list) ? list : []).forEach(f => {
-        const k = attKey(f); if (k && !remove.has(k)) byId.set(k, f);
+        const k = attKey(f); if (!k || remove.has(k)) return;
+        if (adeins && (!adeins.has(k) || !byId.has(k))) return;
+        byId.set(k, f);
       });
       const merged = [...byId.values()].sort((a, b) =>
         String((b && b.uploaded_at) || '').localeCompare(String((a && a.uploaded_at) || '')));
@@ -447,13 +453,14 @@
     wireSection(section, coId);
   }
 
-  // 2026-06: yfirlits-grid — úttektarskýrslur + reikningar per ár (2023–2026)
+  // 2026-06: yfirlits-grid — úttektarskýrslur + reikningar per ár (líðandi ár og þrjú á undan)
   // úr SÖMU skjölum (flokkað eftir ári + heiti). Chip-arnir endurnýta sömu
   // _cat-open/_cat-download smelli-meðhöndlun og listinn að neðan.
   function docYearGridHtml(list) {
-    const YEARS = [2026, 2025, 2024, 2023];
+    const YEARS = Ar.kassar().reverse();
     const cell = {}; // cell[year][type] = [files]
     (list || []).forEach(f => {
+      if (f && f.kerfi) return; // 27.12.2026 (590): fylgimyndir og myndstaðfesting þjónustu eru aldrei skýrsla né reikningur, hvað sem skráin heitir
       const nm = String(f.name || '');
       const yr = (f.year && f.year !== '0') ? String(f.year) : ((nm.match(/\b(20[2-3][0-9])\b/) || [])[1] || null);
       if (!yr) return;
@@ -499,7 +506,7 @@
     return '<div style="margin-bottom:16px;background:var(--surface);border:1px solid var(--brd);border-radius:12px;overflow:hidden">' +
       '<div style="display:flex;align-items:center;justify-content:space-between;padding:11px 14px;border-bottom:1px solid var(--brd)">' +
         '<h3 style="margin:0;font-size:14px;font-weight:800;color:var(--ink1)">📁 Skjöl eftir ári</h3>' +
-        '<span style="font-size:11px;color:var(--ink4)">2023–2026</span>' +
+        '<span style="font-size:11px;color:var(--ink4)">' + YEARS[3] + '–' + YEARS[0] + '</span>' +
       '</div>' +
       '<table style="width:100%;border-collapse:collapse;font-size:12.5px">' +
         '<thead><tr style="background:var(--surface2);color:var(--ink2);font-size:10px;text-transform:uppercase;letter-spacing:.04em">' +
@@ -533,7 +540,8 @@
           'Ár:' +
           '<select class="_cat-year" data-id="' + esc(f.id) + '" onclick="event.stopPropagation()" style="font:inherit;font-size:11px;padding:2px 4px;border:1px solid ' + (eff ? '#86efac' : 'var(--brd)') + ';border-radius:6px;background:' + (eff ? '#f0fdf4' : '#fff') + ';color:var(--ink1)">' +
             '<option value=""' + (!eff ? ' selected' : '') + '>—</option>' +
-            ['2023','2024','2025','2026'].map(y => '<option value="' + y + '"' + (eff === y ? ' selected' : '') + '>' + y + '</option>').join('') +
+            Array.from({ length: Ar.kassaLok() - 2022 }, (_, i) => String(2023 + i)).map(y =>   // 2023 til síðasta árskassa: eldri ár hverfa aldrei úr valinu
+              '<option value="' + y + '"' + (eff === y ? ' selected' : '') + '>' + y + '</option>').join('') +
           '</select>' +
           (eff ? '<span title="Birtist í ' + esc(eff) + ' dálki í Fyrirtæki í þjónustu listanum' + (f.year ? '' : ' (sjálfvirkt af skráarnafni)') + '" style="color:#15803d;font-weight:700">📄→' + esc(eff.slice(2)) + (f.year ? '' : '<span style="color:var(--ink4);font-weight:500"> sjálfv.</span>') + '</span>' : '') +
         '</div>'; })() +
@@ -872,6 +880,16 @@
     return ok;
   }
 
+  // 27.12.2026 (590): mat ('ok' | 'ath' | '') og texti við fylgimynd þjónustu. Aðeins viðhengi með `kerfi`, aðeins þessir tveir reitir.
+  async function setFylgi(coId, id, reitir) {
+    const list = getCompanyAttachments(coId);
+    const f = list.find(x => x && x.id === id);
+    if (!f || !f.kerfi || !reitir) return false;
+    if ('mat' in reitir) f.mat = (reitir.mat === 'ok' || reitir.mat === 'ath') ? reitir.mat : '';
+    if ('ath' in reitir) f.ath = String(reitir.ath == null ? '' : reitir.ath).trim().slice(0, 600);
+    return !!(await saveCompanyAttachments(coId, list, { adeins: [id] }));
+  }
+
   // 17.11.2026 (skýrsla fylgir sölu): ný úttektarskýrsla tekur við af eldri skýrslu sama árs — sú eldri er MERKT
   // (leyst_af = heiti nýju skýrslunnar + dagsetning), aldrei eytt. Kröfusendingin (166 / payday-push) festir aldrei
   // merkta skýrslu við kröfu, og ársreiturinn sýnir hana grána sem „úrelt". Afturkræft: fjarlægja leyst_af-reitinn.
@@ -889,6 +907,7 @@
 
   window.CompanyAttachments = {
     setKind: setKind,
+    setFylgi: setFylgi,
     supersede: supersede,
     list: getCompanyAttachments,
     upload: uploadAttachment,

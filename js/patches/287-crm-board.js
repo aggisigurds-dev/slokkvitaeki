@@ -298,7 +298,7 @@
   }
   function effOsv2(r) { return FDUP[r.fyrirtaeki_id] === "dup" ? 0 : effOsv(r); }
   function whoAmI() {
-    try { return localStorage.getItem("ky_me") || localStorage.getItem("bs_employee") || ""; } catch (_) { return ""; }
+    try { return localStorage.getItem("ky_me") || localStorage.getItem("bs_employee") || (window.BordStarfsmadur && BordStarfsmadur.innskradur ? BordStarfsmadur.innskradur() : ""); } catch (_) { return ""; }
   }
   // Merkir afgreitt fyrir ALLAR byggingar sem deila sama base — pósturinn
   // liggur á félaginu, svo ein bygging afgreidd = félagið afgreitt.

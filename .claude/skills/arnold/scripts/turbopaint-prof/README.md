@@ -6,7 +6,7 @@ Ekkert vistast. Þær urðu til í lotunni 07.–11.11.2026 og voru keyrðar aft
 `../../references/turbopaint-stada.md`.
 
 Keyrsla: `node <skrifta>.cjs` — umhverfisbreytur `BASE`, `CID` (félag, sjálfgefið 532), `HAED` (sjálfgefið `hc532x170aa`),
-sumar `MERKI` (heiti í skráarnafni skjáskots). Playwright er sótt úr `C:/projects/luna-bridge/node_modules/playwright`
+sumar `MERKI` (heiti í skráarnafni skjáskots). Playwright er sótt úr luna-bridge (`../_playwright.cjs`; `LUNA_BRIDGE` ræður möppunni)
 (breyttu efstu línunni á vél sem á það annars staðar). Skjáskot fara í tímabundnu möppu stýrikerfisins.
 
 Útkoman í töflunni er frá 10.–11.11.2026; `tp-vista`, `tp-teikna-talning` og `tp-log-prof` voru keyrðar aftur 16.11.2026

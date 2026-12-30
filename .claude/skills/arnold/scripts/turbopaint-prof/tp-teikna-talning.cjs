@@ -1,6 +1,6 @@
 // Hvað er teiknað við drátt á veggenda? Telur á framleiðslu (án skrifa): teikningar per Konva-lag ('draw'-atburður) og
 // drawImage-köll eftir stærð upprunamyndar og strigans sem teiknað er á.
-const { chromium } = require('C:/projects/luna-bridge/node_modules/playwright');
+const { chromium } = require('../_playwright.cjs');
 const BASE = process.env.BASE || 'https://slokkvitaeki.vercel.app';
 const CID = process.env.CID || '532', HAED = process.env.HAED || 'hc532x170aa';
 (async () => {

@@ -37,7 +37,9 @@ const P = require('./_portal.cjs');
 const H = require('./_starfshlid.cjs');
 const { sbOll, timeoutInit } = require('./_sl-lestur.cjs');
 
-const FRA = '2026-01-01', TIL = '2026-05-01';   // sama bil og mv_tekjulidir_stolpi_linur (haldast í hendur — breyta báðum saman)
+// 22.12.2026 (Agnar: „Mátt reyna samræma allt“): allt Stólpa-árið 2026 (síðasti reikningur 27.05) og kreditnótur með —
+// sama mengi og Rekstrarskýrslan, Tekjur ársins og Yfirsýnin. mv-ið var víkkað sama dag (dags >= 2026-01-01).
+const FRA = '2026-01-01', TIL = '2027-01-01';   // sama bil og mv_tekjulidir_stolpi_linur (haldast í hendur — breyta báðum saman)
 const BRUNAKERFI_MYNSTUR = /brunakerfi/i;
 // Staðfest regla Agnars (lota fyrr sama dag): úttektar-/ársskoðunarreikningur ber ALLTAF línu Akstur eða
 // Skýrslugerð — ekki yfirferð/hleðsla (þær línur koma líka fyrir á öðrum reikningum). Sama regla og notuð var
@@ -58,7 +60,7 @@ async function lesa() {
   // stök .select() með háu limit-i skilar samt aðeins 1000 röðum (PostgREST-þak, óháð umbeðnu limit-i); mv-ið
   // ber núna 1.550 línur, svo stakt kall missti af öllu eftir ~1000. sbOll() bætir sínu eigin &limit/&offset við.
   const [hausar, linur] = await Promise.all([
-    sbOll(`stolpi_reikningar?select=reikn_nr,dags,nafn,kt10,upphaed,stada,greitt_dags&tegund=eq.reikningur&dags=gte.${FRA}&dags=lt.${TIL}&order=dags.asc`, init),
+    sbOll(`stolpi_reikningar?select=reikn_nr,tegund,dags,nafn,kt10,upphaed,stada,greitt_dags&dags=gte.${FRA}&dags=lt.${TIL}&order=dags.asc,reikn_nr.asc`, init),
     sbOll('mv_tekjulidir_stolpi_linur?select=reikn_nr,lysing,magn,einingaverd,upphaed&order=reikn_nr.asc', init),
   ]);
   if (!Array.isArray(hausar) || !hausar.length) throw new Error('Stólpa-reikningalesturinn skilaði engu fyrir ' + FRA + '–' + TIL);
@@ -72,10 +74,12 @@ async function lesa() {
     const ls = linurByKey.get(k) || [];
     const total = Number(h.upphaed) || 0;   // stolpi_reikningar.upphaed er MEÐ vsk — heimildin fyrir heildinni
     const exRaw = ls.reduce((a, l) => a + (Number(l.upphaed) || 0), 0);   // reikningslinur.upphaed er ÁN vsk
-    const ex = ls.length ? exRaw : total;   // engar línur lesnar enn: öll upphæðin óflokkuð, aldrei 0 kr. VSK-gisk
-    const vsk = ls.length ? Math.max(0, total - exRaw) : 0;
+    // engar línur lesnar enn: án vsk áætlað sem upphæð ÷ 1,24 (sama regla og Rekstrarskýrslan). Áður var ÖLL upphæðin
+    // með vsk sett sem „án vsk“ og vsk 0 (22.12.2026). Kreditnóta (tegund kredit) ber neikvæða upphæð — vsk má þá vera neikvæður.
+    const ex = ls.length ? exRaw : Math.round(total / 1.24);
+    const vsk = ls.length ? (total < 0 ? total - exRaw : Math.max(0, total - exRaw)) : total - ex;
     return {
-      id: 'stolpi-' + h.reikn_nr, num: h.reikn_nr, status: 'final', isDraft: false, uppruni: 'stolpi',
+      id: 'stolpi-' + h.reikn_nr, num: h.reikn_nr, status: 'final', isDraft: false, uppruni: 'stolpi', is_credit: h.tegund === 'kredit',
       date: h.dags + 'T00:00:00', customer: h.nafn || '', customer_id: null, staff: '',
       lines: ls.map((l) => ({ desc: l.lysing || '', qty: Number(l.magn) || 1, unit_price_ex_vat: Number(l.einingaverd) || 0 })),
       ex, vsk, total: ex + vsk,

@@ -203,7 +203,12 @@ function signSession(stilling, user) {
 }
 function cookieFor(token, stilling) { return COOKIE + '=' + enq(token) + '; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=' + ttlFor(stilling); }
 const clearCookie = () => COOKIE + '=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0';
-async function sessionUser(event, stillingGefin) {
+// uid úr ÓSTAÐFESTRI köku — aðeins til að ræsa uppflettinguna samhliða stillingunni. Svarið er ekki notað fyrr en undirskrift,
+// gildistími og pw_changed_at standast í sessionUser (28.12.2026: tvær Supabase-ferðir í röð héldu allri ræsingunni).
+function uidUrKoku(event) {
+  try { const p = JSON.parse(unb64(String(P.parseCookies(event)[COOKIE] || '').split('.')[0]).toString('utf8')); return Number.isInteger(p.uid) && p.uid > 0 ? p.uid : null; } catch (_) { return null; }
+}
+async function sessionUser(event, stillingGefin, notandiP) {
   const token = P.parseCookies(event)[COOKIE];
   if (!token || token.indexOf('.') < 0) return null;
   const stilling = stillingGefin || await getStilling(); // stillingin er sótt einu sinni á beiðni (sparar Supabase-köll)
@@ -215,7 +220,8 @@ async function sessionUser(event, stillingGefin) {
   let p; try { p = JSON.parse(unb64(payload).toString('utf8')); } catch (_) { return null; }
   if (!p || typeof p.exp !== 'number' || p.exp < Math.floor(Date.now() / 1000)) return null;
   if (String(p.v || '') !== String(stilling.pw_changed_at || '')) return null; // lykilorði skipt → session ógilt
-  const user = await getUserBy('id', p.uid);
+  const forsott = notandiP ? await notandiP : null;
+  const user = forsott && forsott.id === p.uid ? forsott : await getUserBy('id', p.uid);
   if (!user || !user.virkur) return null;
   return { user, stilling };
 }
@@ -228,6 +234,12 @@ function normKt(s) { const d = String(s || '').replace(/\D/g, ''); return d.leng
 function normSimi(s) { const d = String(s || '').replace(/\D/g, ''); return d.length === 7 ? d.slice(0, 3) + ' ' + d.slice(3) : String(s || '').trim().slice(0, 20); }
 const strong = (pw) => typeof pw === 'string' && pw.length >= 8 && pw.length <= 72;
 async function logA(by, action, target, extra) { try { await P.log({ agent: 'hub-adgangar', action, target, by_who: by, input: extra || null }); } catch (_) { /* aldrei hindra */ } }
+
+// Dagbókin (24.12.2026): kveikjan á hub_adgangar skráir breytinguna; þetta segir henni HVER gerði hana. Ekki _dagbok.cjs hér:
+// það tengist _starfshlid sem tengist aftur þessari skrá (hringtenging, audit-fall-mengi). Gleypir allt.
+async function dbRpc(fn, args) { try { await P.sbPost('rpc/' + fn, args); } catch (_) { /* aldrei hindra */ } }
+const dagbokHver = (me, rodId) => dbRpc('dagbok_hver_setja', { p_tafla: 'hub_adgangar', p_rod_id: String(rodId), p_notandi_id: me.id, p_notandi_nafn: me.nafn || null, p_sek: 60 });
+const dagbokSkra = (me, adgerd, lysing) => dbRpc('dagbok_skra_fall', { p_notandi_id: me.id, p_notandi_nafn: me.nafn || null, p_flokkur: 'adgangur', p_adgerd: adgerd, p_tafla: 'hub_adgangar_stilling', p_rod_id: '1', p_fid: null, p_felag: null, p_lysing: lysing, p_upphaed: null, p_villa: false });
 
 async function sendCredentials(event, user, stilling) {
   const pw = decPw(stilling.pw_enc);
@@ -265,8 +277,10 @@ exports.handler = async (event) => {
   // GET — staða (opið) eða listi (Admin)
   if (event.httpMethod === 'GET') {
     if (qs.postur_prufa === '1') return P.json(200, { postur_toki: await erPosturToki(event) });
+    const uid0 = uidUrKoku(event);
+    const notandiP = uid0 ? getUserBy('id', uid0).catch(() => null) : null;
     const st0 = await getStilling();
-    const s = await sessionUser(event, st0);
+    const s = await sessionUser(event, st0, notandiP);
     if (qs.listi === '1') {
       if (!s) return P.json(401, { error: 'Innskráning vantar', need_login: true });
       if (s.user.rola !== 'Admin') return P.json(403, { error: 'Aðeins admin' });
@@ -377,7 +391,7 @@ exports.handler = async (event) => {
     const adminar = all.filter((u) => u.rola === 'Admin' && u.virkur && u.notandanafn);
     if (gamall && gamall.rola === 'Admin' && gamall.virkur && adminar.length === 1 && (row.rola !== 'Admin' || !row.virkur || !row.notandanafn))
       return P.json(409, { error: 'Þetta er síðasti virki admin — gerðu annan admin fyrst.' });
-    if (gamall) { const u = await patchUser(gamall.id, row); if (!u) return P.json(500, { error: 'Vistun mistókst.' }); await logA(me, 'uppfaera', row.notandanafn || nafn); return P.json(200, { ok: true, id: u.id }); }
+    if (gamall) { await dagbokHver(s.user, gamall.id); const u = await patchUser(gamall.id, row); if (!u) return P.json(500, { error: 'Vistun mistókst.' }); await logA(me, 'uppfaera', row.notandanafn || nafn); return P.json(200, { ok: true, id: u.id }); }
     const r = await P.sbPost('hub_adgangar', row);
     if (!r.ok) return P.json(r.status === 409 ? 409 : 500, { error: r.status === 409 ? 'Notandanafnið er þegar í notkun.' : 'Vistun mistókst.' });
     const nyr = ((await jsonOf(r)) || [])[0];
@@ -391,6 +405,7 @@ exports.handler = async (event) => {
     if (!u) return P.json(404, { error: 'Notandi fannst ekki.' });
     if (u.rola === 'Admin') return P.json(409, { error: 'Admin sér allar síður — ekkert að velja.' });
     const sidur = [...new Set((Array.isArray(body.sidur) ? body.sidur : []).filter(okSida))].slice(0, MAX_SIDUR);
+    await dagbokHver(s.user, u.id);
     const nyr = await patchUser(u.id, { sidur });
     if (!nyr) return P.json(500, { error: 'Vistun mistókst.' });
     await logA(me, 'sidur', u.notandanafn || u.nafn, { fjoldi: sidur.length });
@@ -403,6 +418,7 @@ exports.handler = async (event) => {
     const all = await listUsers(), u = all.find((x) => x.id === id);
     if (!u) return P.json(404, { error: 'Notandi fannst ekki.' });
     if (u.rola === 'Admin' && u.virkur && all.filter((x) => x.rola === 'Admin' && x.virkur).length === 1) return P.json(409, { error: 'Þetta er síðasti virki admin.' });
+    await dagbokHver(s.user, id);
     if (!(await delUser(id))) return P.json(500, { error: 'Eyðing mistókst.' });
     await logA(me, 'eyda', u.notandanafn || u.nafn);
     return P.json(200, { ok: true });
@@ -413,6 +429,7 @@ exports.handler = async (event) => {
     if (on && !s.stilling.pw_hash) return P.json(409, { error: 'Lykilorð er ekki sett — ljúktu uppsetningu fyrst.' });
     if (!(await patchStilling(slokk ? { krefjast_slokk: on } : { krefjast: on }))) return P.json(500, { error: 'Vistun mistókst.' });
     await logA(me, (slokk ? 'slokk_' : '') + (on ? 'krefjast_kveikt' : 'krefjast_slokkt'), null);
+    await dagbokSkra(s.user, 'krafa_innskraningar', 'Krafa um innskráningu ' + (on ? 'kveikt' : 'slökkt') + (slokk ? ' í Slökkvitæki-appinu' : ' í stjórnstöðinni'));
     return P.json(200, { ok: true, krefjast: on, felag: slokk ? 'slokk' : 'hub' });
   }
 
@@ -436,12 +453,14 @@ exports.handler = async (event) => {
     if (!(await patchStilling({ pw_hash: P.hashPassword(body.nytt), pw_enc: encPw(body.nytt), pw_changed_at: now, session_secret: nySecret }))) return P.json(500, { error: 'Vistun mistókst.' });
     const st2 = await getStilling();
     await logA(me, 'breyta_lykilord', null);
+    await dagbokSkra(s.user, 'lykilord', 'Sameiginlega lykilorðinu breytt');
     return P.json(200, { ok: true, pw_changed_at: now }, { 'Set-Cookie': cookieFor(signSession(st2, s.user), st2) });
   }
 
   if (action === 'senda') {
     const u = await getUserBy('id', Number(body.id));
     if (!u) return P.json(404, { error: 'Notandi fannst ekki.' });
+    await dagbokHver(s.user, u.id);
     const r = await sendCredentials(event, u, s.stilling);
     if (!r.ok) return P.json(502, { error: r.error });
     await logA(me, 'senda', u.notandanafn || u.nafn);

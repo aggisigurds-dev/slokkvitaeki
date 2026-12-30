@@ -12,9 +12,22 @@ const P = require('./_portal.cjs');
 const H = require('./_starfshlid.cjs');
 const TL = require('./_tekjulidir.cjs');
 const { lesaSolugogn } = require('./_sl-lestur.cjs');
-const { stolpiSynduSolur, tekjulidirStolpi, sameinaStolpa } = require('./_tekjulidir-stolpi.cjs');
+const { STOLPI_AR, toppStolpa, stolpiSynduSolur, tekjulidirStolpi, sameinaStolpa } = require('./_tekjulidir-stolpi.cjs');
 
-async function lesa(nu) {
+// Ár ÁÐUR en appið tók við (2025 og fyrr): engar `solur` — allt úr Stólpa. Bregðist lesturinn er svarið villa, aldrei tafla af núllum.
+async function lesaEldraAr(nu, ar) {
+  const sp = await stolpiSynduSolur(ar);
+  if (!sp.length) throw new Error('Stólpa-lesturinn skilaði engu fyrir ' + ar);
+  const nuIso = nu.toISOString();
+  const tom = { solur: [], voidIds: [], skyrslur: [], verkbeidnir: [], verklidir: [], frumsolur: [], vorur: [] };
+  const r = TL.tekjulidir(tom, nuIso), st = tekjulidirStolpi(sp);
+  sameinaStolpa(r, st); toppStolpa(r, st);
+  const fyrirvari = 'Stólpa-reikningar ' + ar + ' eru flokkaðir eftir línunum sem lesnar eru af PDF-unum; reikningur sem ekki er lesinn telst samt, óflokkaður (upphæð ÷ 1,24).';
+  return { maelt_at: nuIso, ar, ...r, skilgreining: TL.SKILGREINING, hopar_heiti: TL.HOPAR, stolpi_villa: null, stolpi_fyrirvari: fyrirvari };
+}
+
+async function lesa(nu, ar) {
+  if (ar && ar < STOLPI_AR) return lesaEldraAr(nu, ar);
   // GREINT 13.12.2026 (kóðayfirferð): Stólpa-sóknin (v_tekjulidir_stolpi_linur) tímist oft út (>7s) gegnum
   // PostgREST, bæði samhliða OG eftir að hafa fengið að keyra fyrst og eina — en sama fyrirspurn, sama
   // fyrirspurnarplan, keyrt AS service_role, tekur 49 ms í beinu SQL (sannreynt með `set role service_role`).
@@ -41,7 +54,7 @@ async function lesa(nu) {
   // um tíma vera LÆGRI en Rekstrarskýrsla Brunahólfs sýnir fyrir sömu mánuði (hún les alla stolpi_reikningar.upphaed
   // beint, óháð lestrarstöðu). Ekki villa — fyrirvari. Orðalagið nefnir ekki „þar til lesturinn er búinn": engin
   // leið að vita héðan hvort honum er lokið, og sú fullyrðing yrði úrelt (en skaðlaus) texti eftir að hann klárast.
-  const stolpiFyrirvari = 'Mánuðir fyrir maí 2026 koma úr Stólpa-reikningum, lesnir línu fyrir línu af hleðsluáætlun-vélinni — talan getur hækkað lítillega eftir því sem lesturinn vinnur sig áfram og má um tíma vera lægri en á Rekstrarskýrslu.';
+  const stolpiFyrirvari = 'Stólpa-reikningar 2026 (jan.–maí) eru flokkaðir eftir línum sem hleðsluáætlun-vélin les af PDF-unum; reikningur sem ekki er lesinn enn telst samt, óflokkaður (upphæð ÷ 1,24). Heildin er sú sama og á Rekstrarskýrslu.';
   return { maelt_at: nuIso, ...r, skilgreining: TL.SKILGREINING, hopar_heiti: TL.HOPAR, stolpi_villa: stolpiVilla, stolpi_fyrirvari: stolpiVilla ? null : stolpiFyrirvari };
 }
 
@@ -51,8 +64,12 @@ exports.handler = async (event) => {
   if (!P.dbReady()) return P.json(503, { error: 'Supabase env vantar' });
   const hver = await H.stjornandi(event);
   if (hver.villa) return hver.villa;
+  const q = String((event.queryStringParameters && event.queryStringParameters.ar) || '');
+  // 25.12.2026: líðandi ár má biðja um líka eftir áramót (samanburðurinn á Heimdalli). Ár frá STOLPI_AR skila öllum mánuðum appsins; kallandinn velur árið úr mánaðalyklunum.
+  const hamark = Math.max(STOLPI_AR, new Date().getFullYear());
+  if (q && !(/^20\d\d$/.test(q) && +q >= 2023 && +q <= hamark)) return P.json(400, { error: 'ar verður að vera frá 2023 til ' + hamark });
   try {
-    return P.json(200, await lesa(new Date()));
+    return P.json(200, await lesa(new Date(), q ? +q : null));
   } catch (e) {
     const m = String((e && e.message) || e);
     console.error('[tekjulidir]', m.slice(0, 200));

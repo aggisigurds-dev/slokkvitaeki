@@ -29,7 +29,11 @@
 
   function pickLength(defaultPhone) {
     return new Promise(resolve => {
-      document.getElementById('_pbl-picker')?.remove();
+      // 24.12.2026: opinn gluggi er lokaður með sínu eigin done(null). Áður var hann aðeins fjarlægður: lyklahlustarinn lifði áfram,
+      // loforðið leystist aldrei og næsta Enter hvar sem er á síðunni kastaði villu í result().
+      const eldri = document.getElementById('_pbl-picker');
+      if (eldri) { if (typeof eldri._loka === 'function') eldri._loka(); else eldri.remove(); }
+      const L = typeof QrLabelCustomer !== 'undefined' && QrLabelCustomer.lengdNu ? QrLabelCustomer.lengdNu() : 70, val = n => n === L ? ' selected' : '';
       const m = document.createElement('div');
       m.id = '_pbl-picker';
       m.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px;';
@@ -39,10 +43,10 @@
           <div style="font-size:13px;color:#64748b;margin-bottom:14px;">Brother PT-P750W · 24mm TZe tape · 18mm prentanlegt</div>
           <label style="display:block;font-size:12px;font-weight:600;color:#475569;margin:4px 0 4px;text-transform:uppercase;letter-spacing:.04em;">Lengd miða</label>
           <select id="_pbl-len" style="width:100%;padding:9px 11px;border:1px solid #e2e8f0;border-radius:8px;font:inherit;font-size:14px;color:#0f172a;background:#fff;outline:none;box-sizing:border-box;">
-            <option value="50">50 mm — stutt</option>
-            <option value="70" selected>70 mm — stöðluð</option>
-            <option value="90">90 mm</option>
-            <option value="100">100 mm — löng</option>
+            <option value="50"${val(50)}>50 mm — stutt</option>
+            <option value="70"${val(70)}>70 mm — stöðluð</option>
+            <option value="90"${val(90)}>90 mm</option>
+            <option value="100"${val(100)}>100 mm — löng</option>
           </select>
           <label style="display:block;font-size:12px;font-weight:600;color:#475569;margin:14px 0 4px;text-transform:uppercase;letter-spacing:.04em;">☎ Sími á miða</label>
           <input id="_pbl-phone" type="tel" inputmode="tel" autocomplete="off" placeholder="Símanúmer — prentast á miðann" value="${esc(defaultPhone || '')}" style="width:100%;padding:9px 11px;border:1px solid #e2e8f0;border-radius:8px;font:inherit;font-size:14px;color:#0f172a;background:#fff;outline:none;box-sizing:border-box;">
@@ -53,15 +57,17 @@
         </div>`;
       document.body.appendChild(m);
       function result() {
-        return { length: +document.getElementById('_pbl-len').value,
-                 phone: String((document.getElementById('_pbl-phone') || {}).value || '').trim() };
+        return { length: +m.querySelector('#_pbl-len').value,
+                 phone: String((m.querySelector('#_pbl-phone') || {}).value || '').trim() };
       }
       function done(val) {
         document.removeEventListener('keydown', onKey);
         m.remove();
         resolve(val);
       }
+      m._loka = () => done(null);
       function onKey(e) {
+        if (!m.isConnected) { done(null); return; }   // glugginn hvarf af síðunni án done(): hlustarinn tekur sig af og snertir ekki lykilinn
         if (e.key === 'Escape') { e.preventDefault(); done(null); }
         else if (e.key === 'Enter') { e.preventDefault(); done(result()); }
       }
@@ -95,7 +101,7 @@
     }
 
     // Build labels in parallel using patch 08's exact template
-    const parts = await Promise.all(job.units.map(async u => {
+    const parts = await Promise.all(job.units.map(async (u, i) => {
       const qrText = u.serial || '';
       const qrDataUrl = qrText ? await QLC.qrPNG(qrText, 320) : '';
       return QLC.buildPrintLabel({
@@ -103,7 +109,7 @@
         name: job.customer || '—',
         phone: phone || '',
         serial: u.serial || '',
-        extra: [u.type, u.size].filter(Boolean).join(' ') || u.service || ''
+        extra: window.Kutar ? Kutar.midaLina(u, i, job.units.length) : ([u.type, u.size].filter(Boolean).join(' ') || u.service || '')
       });
     }));
 

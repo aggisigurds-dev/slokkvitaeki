@@ -41,7 +41,7 @@
   const pctTxt = (p) => String(Math.round(p * 100) / 100).replace('.', ',') + ' %';
 
   // ── kerfi → lykill sérflokksins í tier.extra ────────────────────────────────
-  const HEITI = { brunakerfi: 'brunakerfisþjónustu', sprinkler: 'úðakerfisþjónustu', stigleidsla: 'stigleiðsluþjónustu', slokkvikerfi: 'slökkvikerfisþjónustu' };
+  const HEITI = { brunakerfi: 'brunakerfisþjónustu', sprinkler: 'úðakerfisþjónustu', stigleidsla: 'stigleiðsluþjónustu', neydarlysing: 'neyðarlýsingarþjónustu', slokkvikerfi: 'slökkvikerfisþjónustu' };
   function lykillAf(kerfi) {
     const k = String(kerfi || '').toLowerCase();
     if (/brunak|brunavi/.test(k)) return 'brunakerfi';
@@ -58,7 +58,7 @@
     try {
       if (E && E.classifyItem) {
         const c = E.classifyItem({ nafn: nafn, type: 'service' }, {});
-        if (c === 'fast_service' || c === 'akstur_vinna') return true;
+        if (c === 'fast_service' || c === 'akstur_vinna' || c === 'vinna') return true;
       }
     } catch (_) {}
     return RE_UNDAN.test(String(nafn || ''));

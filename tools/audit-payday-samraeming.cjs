@@ -28,6 +28,11 @@ const KVITTAD = {
   'T3:R-000017': 'endurgerður sem R-000528 og greiddur (Payday nr. 159)',
   'T3:R-000466': 'prufa 104 kr (Agnar Sigurðsson)',
   'T3:R-000328': 'tvískráning R-000377 (sama hleðsla, greidd í Payday nr. 10)',
+  // 30.12.2026: greitt með millifærslu eða á eldri kröfu, svo Payday veit ekki af greiðslunni. Hver innborgun lesin í bok_bankafaerslur.
+  'T3:R-000312': 'greitt í banka 29.09.2026 með tilvísun 93',
+  'T3:R-000737': 'greitt í banka 22.10.2026 með tilvísun 276 — líklega ofgreitt, sjá verk 3918deb9 lið 45',
+  'T3:R-000890': 'greitt í banka 21.09.2026 í tvennu lagi, með innheimtukostnaði',
+  'T3:R-001071': 'greitt í banka 20.11.2026 með tilvísun 369',
   'T4:R-000603': 'mál #891 — Agnar hafnaði endurgreiðslu 11.09',
   'T4:R-000647': 'viðbót eftir að reikningur fór — aldrei rukka mismun eftir á (Agnar 11.09)',
   'T4:R-000690': 'viðbót eftir að reikningur fór — aldrei rukka mismun eftir á (Agnar 11.09)',
@@ -44,6 +49,7 @@ const KVITTAD = {
   'T5:R-001018': 'Agnar 11.10.2026: „Þessi reikningur er bara dauður. Þau voru hætt í þjónustu" — mál #1151. Félagið er_i_thjonustu=false, borði „hættir í þjónustu"; R-001018 bakfærð með R-001092, enginn nýr reikningur á að fara.',
   'T5:R-000716': 'mál #986 — Þangbakki 8-10: ný bankakrafa (Eignaumsjón greiðir)',
   'T5:R-000310': 'mál #771 — Prinsinn Mjódd: rétt kennitala óþekkt',
+  'T5:R-001663': 'mál #1970 — rétti greiðandinn er ófundinn (félagið var flutt úr húsinu)',
   'T5:R-000866': 'í staðinn kom minni reikningur R-000873 (23.391 kr, sendur í Payday nr. 251) — „þurfti einungis að yfirfara tæki"',
 };
 
@@ -66,7 +72,7 @@ async function pageAll(pq) {
 
 (async () => {
   const [solur, payday] = await Promise.all([
-    pageAll('solur?select=id,num,customer_nafn,customer_kt,customer_id,customer_base_id,samtals,greitt_med,status,paid_at,krafa_sent_at,dk_invoice_id,is_credit,credit_of,created_at&order=id'),
+    pageAll('solur?select=id,num,customer_nafn,customer_kt,customer_id,customer_base_id,samtals,greitt_med,status,hidden,paid_at,krafa_sent_at,dk_invoice_id,is_credit,credit_of,created_at&order=id'),
     pageAll('payday_invoices_slokk?select=payday_id,number,kt,status,amount_total,reference,paid_date,created_date,updated_at&order=payday_id'),
   ]);
 
@@ -83,7 +89,7 @@ async function pageAll(pq) {
     return [...m.values()];
   };
 
-  const kredit = solur.filter(s => s.is_credit && s.credit_of != null);
+  const kredit = solur.filter(s => s.is_credit && s.credit_of != null && s.status !== 'void');   // ógilt kredit bakfærir ekkert (R-001373)
   const bakfaerdar = new Map(kredit.map(k => [String(k.credit_of), k]));
   const lifandi = solur.filter(s => !s.is_credit && s.status !== 'void' && (+s.samtals) > 0);
   const reikn = lifandi.filter(s => s.greitt_med === 'reikningur' && !bakfaerdar.has(String(s.id)));
@@ -122,7 +128,8 @@ async function pageAll(pq) {
   // T5 — bakfært án nýrrar sölu á sama viðskiptavin (aðeins nýjasta bakfærða salan hvers)
   const sami = (a, b) => (a.customer_base_id && a.customer_base_id === b.customer_base_id) ||
     (a.customer_id && a.customer_id === b.customer_id) || (kt10(a.customer_kt) && kt10(a.customer_kt) === kt10(b.customer_kt));
-  const maedur = solur.filter(s => bakfaerdar.has(String(s.id)) && s.greitt_med === 'reikningur' && s.status === 'final' && (+s.samtals) >= 20000);
+  const profun = s => /^PRÓFUN\b/.test(s.customer_nafn || '') && s.hidden;   // falinn prófunarreikningur er ekki verk
+  const maedur = solur.filter(s => !profun(s) && bakfaerdar.has(String(s.id)) && s.greitt_med === 'reikningur' && s.status === 'final' && (+s.samtals) >= 20000);
   for (const m of maedur) {
     if (maedur.some(o => o.id !== m.id && sami(o, m) && o.created_at > m.created_at)) continue;
     const fra = new Date(m.created_at).getTime() - 30 * 86400000;

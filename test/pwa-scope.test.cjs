@@ -50,7 +50,17 @@ test('uppsetning inni í aðalappi opnar Chrome með intent, ekki target=_blank'
   assert.match(src, /function uppsetjaApp\(key\)/);
   assert.match(src, /package=com\.android\.chrome/);
   assert.match(src, /S\.browser_fallback_url=/);
-  assert.equal(src.includes('target="_blank" rel="noopener"'), false);
+  // Bannið á við UPPSETNINGUNA: target=_blank á henni helst inni í uppsetta appinu. „Opna“-hlekkirnir á Öpp-síðunni (09.12.2026,
+  // /?driver, /?kerfi, /app/…) mega opnast í nýjum flipa — en aðeins þeir, og aldrei með uppsetningarslóð.
+  const hlekkir = src.match(/<a (?:(?!<\/a>)[^\n])*?target="_blank"[^>]*>/g) || [];
+  assert.ok(hlekkir.length >= 1, 'hlekkirnir á Öpp-síðunni fundust');
+  const OPNA = /href="' \+ esc\((?:fullUrl|aliasUrl|org \+ '\/(?:\?driver|\?kerfi|app\/bilstjori\/|app\/kerfisskodun\/)')\) \+ '"/;
+  for (const a of hlekkir) { assert.match(a, OPNA, 'óþekktur _blank-hlekkur í 261: ' + a.slice(0, 120)); assert.doesNotMatch(a, /data-chrome|chromeHlekkur|chromeSlod|chromeIntent|install=1/, a.slice(0, 120)); }
+  assert.equal((src.match(/target="_blank"/g) || []).length, hlekkir.length, 'hvert target=_blank er á hlekk sem er skoðaður hér');
+  const chrome = src.match(/<a href="' \+ esc\(chromeHlekkur\(a\)\) \+ '"[^>]*>/g) || [];
+  assert.ok(chrome.length >= 2); for (const a of chrome) { assert.match(a, /data-chrome="1"/); assert.doesNotMatch(a, /target=/); }
+  const leid = src.slice(src.indexOf('function opnaIChrome('), src.indexOf('window.SlokkUppsetning ='));
+  assert.match(leid, /location\.href = chromeIntent\(httpsUrl\)/); assert.doesNotMatch(leid, /window\.open|_blank/, 'uppsetningin fer um location, aldrei nýjan glugga');
   assert.match(src, /a\[data-chrome\]/);
   assert.match(read('netlify.toml'), /from = "\/pwa"/);
   assert.match(read('index.html'), /theme-color" content="#000000"/);

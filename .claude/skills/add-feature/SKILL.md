@@ -3,8 +3,8 @@ name: add-feature
 description: >
   How to add a feature to the Slökkvitæki app — the js/patches/NNN-name.js
   convention and the <script> tag in index.html, the self-contained IIFE pattern
-  (getSB / esc / toast), how DB access works (window.DB.sb, publishable key,
-  RLS-open tables), when to add a server-side Netlify function (AI/secret work),
+  (getSB / esc / toast), how DB access works (window.DB.sb, starfsmannatákn,
+  RLS á og anon les ekkert), when to add a server-side Netlify function (AI/secret work),
   and how to verify the bundle before pushing. Use when adding any new view, board,
   button, or behavior to the app, or a new /api endpoint.
   Kveikjuorð: nýr flipi, nýtt borð, nýtt API, patch, add-feature, nýr hnappur, ný síða, nýtt view.
@@ -18,7 +18,7 @@ No framework, no bundler-at-author-time. A feature is a **new patch file plus a
 script tag**; `build-dist.js` bundles them at deploy.
 
 ## Client feature = one new patch
-1. New file `js/patches/NNN-name.js` — next free number (currently 506+; check
+1. New file `js/patches/NNN-name.js` — next free number (highest is 588, mælt 24.12.2026; leiðrétt 24.12.2026: hér stóð „currently 506+“; check
    `ls js/patches | grep -oE '^[0-9]+' | sort -n | tail`).
 2. Wrap it as a **guarded IIFE** and expose a small API:
    ```js
@@ -36,7 +36,7 @@ script tag**; `build-dist.js` bundles them at deploy.
    ```html
    <script defer src="/js/patches/NNN-name.js?v=YYYYMMDDx"></script>
    ```
-4. Deploy via `git push` → CI (see the **deploy** skill). Never edit the big
+4. Deploy = `git push` to master with `[deploy]` in the SUBJECT line of the head commit → CI (see the **deploy** skill; leiðrétt 24.12.2026: hér stóð „Deploy via `git push` → CI“). Never edit the big
    bundles by hand.
 
 ## Teiknaðu þannig að viðmótið hoppi ekki (regla frá 23.09.2026)
@@ -78,9 +78,10 @@ Sönnun á að teiknunarbreyting breyti engum rökum: taktu fingrafar af reitunu
 
 ## Data access
 - `window.DB.sb` is the Supabase client (publishable key from `js/config.js`).
-- Many app tables (incl. `thjonustubeidni`) have **RLS disabled**, so the client can
-  read/write them directly. New tables should mirror that access if the client needs
-  them (RLS off + grants to anon/authenticated) — otherwise the client gets nothing.
+- Core tables (incl. `thjonustubeidni`, `uttaeki`, `solur`) have **RLS ON** since 23.11.2026: signed-in staff
+  (role `authenticated`) read and write through a policy, anon gets nothing (mælt 24.12.2026). A new table the
+  client needs gets RLS on + policy + grants to `authenticated` only — pattern: `sql/2026-11-23_rls_starfsfolk.sql`;
+  ask `oryggi` first (leiðrétt 24.12.2026: hér stóð „Many app tables have RLS disabled … New tables should mirror that access (RLS off + grants to anon/authenticated)“).
 - Additive schema changes (new nullable columns, new tables) are safe without a
   backup; destructive ones need a backup + Agnar's go-ahead.
 
@@ -92,10 +93,12 @@ export default async (req) => { /* … */ };
 export const config = { path: '/api/my-endpoint' };
 ```
 - Model of record for an AI endpoint: `netlify/functions/tv-summary.js` /
-  `postur-reply.js` / `postur-triage.js` — Haiku (`claude-haiku-4-5-20251001`),
-  `ANTHROPIC_API_KEY`, the default-open `EDGE_SHARED_KEY` gate, `cors()`/`j()` helpers.
+  `postur-triage.js` — Haiku (`claude-haiku-4-5-20251001`); `postur-reply.js` — `claude-sonnet-5`, because its text goes
+  to customers in Icelandic (leiðrétt 24.12.2026: hér stóð „Haiku“ um öll þrjú). `ANTHROPIC_API_KEY`, `cors()`/`j()` helpers.
 - `/api/*` calls auto-get the `x-eldklar-key` header from `js/patches/290-api-key-header.js`,
-  so a new endpoint gets auth for free.
+  but that header is not a login. A new endpoint calls the staff gate itself, first line of the handler:
+  `const h = await Hlid.vefHlid(req); if (h) return h;` (`_starfshlid.cjs`; `{ innri: true }` if a server function calls it)
+  (leiðrétt 24.12.2026: hér stóð „so a new endpoint gets auth for free“).
 
 ## Verify before you push
 ```bash

@@ -365,7 +365,7 @@ function ur190buckets({ vidhengi = [], skjol = null, reikStadir = [], krofur = [
     .map((n) => (SRC.match(new RegExp('\\n  function ' + n + '\\([\\s\\S]*?\\n  \\}')) || [''])[0]).join('\n');
   return new Function('window', 'CompanyAttachments', 'Companies', 'curYear', 'curMonth', '_yearDocs', '_reikStadir', '_krafaCoIds', [
     'let _reikCoIds = new Set(); const STEPS_META_KEY = "steps_meta_2026"; const _skodByCo = null, _pdByCo = null, _verkstByCo = null;',
-    'const arsMap = () => ({ "200": { field_inspected_year: 2026 } }); const arsInfo = () => ({}); const effSteps = () => ({});',
+    'const arsMap = () => ({ "200": { field_inspected_year: 2026 } }); const arsInfo = () => ({}); const effSteps = () => ({}); const verkAr = () => curYear;',
     hjalp, b[0], 'return buckets();'].join('\n'));
 }
 const keyraBuckets = (o) => {

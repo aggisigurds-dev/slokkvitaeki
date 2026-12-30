@@ -84,11 +84,29 @@
     try { localStorage.setItem(tripKey(coId), JSON.stringify(st)); } catch (_) {}
   }
 
+  /* SÖMU tæki og reikningurinn (129 `fetchUnits`): auðkenni staðarins ræður, nafnið nær aðeins í raðir án auðkennis, og
+     úrelt / ónýtt / geymsla / í vinnslu telst ekki með. Fram að 25.12.2026 var síað á NAFNIÐ eitt og engin staða lesin:
+     textinn sagði „Öll 56 slökkvitæki" þegar 48 voru á reikningnum. Ónýtt tæki sem var sótt af verkstæðinu er rukkað
+     sem yfirferð (`onyttAfhent`, 476) og fær því ónýtt-orðalagið. */
+  var EKKI_MED = { onytt: 1, geymsla: 1, urelt: 1, i_vinnslu: 1 };
+  function onyttAfhent(u) { try { return !!(window.IVinnslu && IVinnslu.onyttAfhent && IVinnslu.onyttAfhent(u)); } catch (_) { return false; } }
+  function normSt(s) {
+    if (window.Companies && Companies._normStatus) return Companies._normStatus(s);
+    var c = String(s == null ? '' : s).toLowerCase();
+    if (c === 'onytt' || c === 'ónýtt') return 'onytt';
+    if (/geymsl/.test(c)) return 'geymsla';
+    if (c === 'urelt' || c === 'úrelt') return 'urelt';
+    if (/vinnsl/.test(c)) return 'i_vinnslu';
+    return 'active';
+  }
   function unitsFor(coId) {
     try {
       var c = window.Companies && Companies.list && Companies.list.find(function (x) { return x.id == coId; });
       if (!c || !window.DB || !DB.cache || !DB.cache.units) return [];
-      return DB.cache.units.filter(function (u) { return u.client === c.nafn; });
+      return DB.cache.units.filter(function (u) {
+        if (!u || !(u.fyrirtaeki_id != null ? +u.fyrirtaeki_id === +coId : u.client === c.nafn)) return false;
+        return !EKKI_MED[normSt(u.status)] || onyttAfhent(u);
+      });
     } catch (_) { return []; }
   }
 
@@ -156,7 +174,8 @@
     units.forEach(function (u) {
       var val = '';
       try {
-        if (window.UnitServicePicker && UnitServicePicker.getChoice)
+        if (onyttAfhent(u)) val = 'onytt';
+        else if (window.UnitServicePicker && UnitServicePicker.getChoice)
           val = UnitServicePicker.getChoice(coId, u.id, u.type) || '';
       } catch (_) {}
       if (val === 'none') return;

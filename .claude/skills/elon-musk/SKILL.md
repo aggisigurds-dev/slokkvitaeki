@@ -100,9 +100,10 @@ document.getElementById('_cfm-dialog')
 | Röðun á póst-stöðu | Var til en falin sem 🚦-merki inni í Fyrirtæki-hausnum. Færð á ✉-dálkinn |
 | Skörun á öðrum síðum | Skannaðar allar 51 sýnir: 9 með töflur, aðeins `SKOÐUN⇅` á Ársskoðun skarast (7px) |
 
-## Stílstjórinn geymir í vafranum, ekki á netþjóni
+## Stílstjórinn geymir á netþjóni, ekki í vafranum
 
-`slokk_app_settings_v1` í localStorage (1,375 MB þegar mælt). Breytingar eru
-því **per vafra**, ekki fyrir alla notendur. `PageEditor.clearRule(scope, sel)`
+Reglurnar vistast í AppSettings undir `page_editor_v1_json` (`262-page-editor.js`: `KEY` og `persist()`), svo breyting
+nær til **allra notenda** og allra véla. `slokk_app_settings_v1` í localStorage er aðeins skyndiminni af AppSettings
+(leiðrétt 24.12.2026: hér stóð „geymir í vafranum, ekki á netþjóni … per vafra, ekki fyrir alla notendur“). `PageEditor.clearRule(scope, sel)`
 hreinsar eina reglu; `scope` er view-id og `sel` er velji ÁN `#view-x#view-x`
 forskeytisins sem `applyCss()` bætir framan við.

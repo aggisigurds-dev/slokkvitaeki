@@ -1,6 +1,6 @@
 // Mælir löng verk (longtask > 50 ms) á aðalþræði TurboPaint frá því Veggir-flipinn er opnaður (hallamælingin fer þá í gang)
 // á framleiðslu, án skrifa. Keyrt fyrir og eftir PR (halli í þræði).
-const { chromium } = require('C:/projects/luna-bridge/node_modules/playwright');
+const { chromium } = require('../_playwright.cjs');
 const BASE = process.env.BASE || 'https://slokkvitaeki.vercel.app';
 const CID = process.env.CID || '219', HAED = process.env.HAED || 'hc219x4b8e2';
 (async () => {

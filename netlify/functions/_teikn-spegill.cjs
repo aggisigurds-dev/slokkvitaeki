@@ -50,35 +50,83 @@ function spegilLykill(slod) {
   const taeting = crypto.createHash('sha1').update(u.hostname + u.pathname).digest('hex').slice(0, 10);
   return MAPPA + '/' + u.hostname + '/' + stofn + '-' + taeting + ending;
 }
+// 24.12.2026 (Agnar: „ég vil bara að teikningar séu geymdar á Supabase"): ÖLL blöð eru nú lesin þaðan fyrst, ekki aðeins úr söfnum
+// sem loka. Það sem er ekki til er sótt í safnið og geymt um leið (geymaMed), svo hvert blað er sótt þangað mest einu sinni.
+// Skjalasafn Reykjavíkur á tvær myndir af hverju blaði: frumritið (PDF/TIF, spegilLykill) og 6006 px JPEG-ið sem glugginn
+// teiknar (myndLykill). Merki, skurður og veggir eru í pixlum JPEG-sins, svo það er geymt óbreytt.
+const myndLykill = (slod) => {
+  const l = spegilLykill(slod), i = l.lastIndexOf('/');
+  return l.slice(0, i) + '/mynd/' + l.slice(i + 1).replace(/\.info$/, '') + '.jpg';
+};
+const lykilSlod = (lykill) => GEYMSLA + '/storage/v1/object/public/' + FATA + '/' + lykill;
 const spegilSlod = (slod) => GEYMSLA + '/storage/v1/object/public/' + FATA + '/' + spegilLykill(slod);
 const upphalSlod = (slod) => GEYMSLA + '/storage/v1/object/' + FATA + '/' + spegilLykill(slod);
 
 // Svar spegilsins (200 með bætum) eða null.
-async function saekjaSpegil(slod, ms) {
+// Þakið gildir þar til HAUSARNIR koma, ekki á lestur skrárinnar: 10 MB skönnun á hægu neti klipptist annars í miðju (sbr. teikn-pdf
+// 04.10.2026). Aðeins teikningasnið: annað í geymslunni er ekki blað og fer aldrei áfram á okkar léni.
+const TEIKNISNID = /^(image\/(jpeg|png|webp|tiff)|application\/(pdf|octet-stream))\b/i;
+async function saekjaSpegil(slod, ms, lykill) {
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms || 8000);
   try {
-    const r = await fetch(spegilSlod(slod), { signal: AbortSignal.timeout(ms || 8000) });
-    if (r.status === 200 && r.body) return r;
+    const r = await fetch(lykill ? lykilSlod(lykill) : spegilSlod(slod), { signal: ac.signal });
+    if (r.status === 200 && r.body && TEIKNISNID.test(r.headers.get('content-type') || '')) return r;
     try { if (r.body) await r.body.cancel(); } catch (_) {}
-  } catch (_) {}
+  } catch (_) {} finally { clearTimeout(t); }
   return null;
+}
+
+// Er skjalið heilt? Klippt sókn eða villusíða má aldrei verða að eintakinu okkar.
+function heilt(b, lengd) {
+  if (!b || b.length < 2000 || (lengd && b.length !== lengd)) return '';
+  if (b[0] === 0xFF && b[1] === 0xD8) return b.subarray(-64).includes(Buffer.from([0xFF, 0xD9])) ? 'image/jpeg' : '';
+  if (b.subarray(0, 1024).includes('%PDF-')) return b.subarray(-2048).includes('%%EOF') ? 'application/pdf' : '';
+  if ((b[0] === 0x49 && b[1] === 0x49 && b[2] === 42) || (b[0] === 0x4D && b[1] === 0x4D && b[3] === 42)) return lengd ? 'image/tiff' : '';
+  return '';
+}
+async function vista(lykill, baeti, lengd) {
+  const tegund = heilt(baeti, lengd), k = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+  if (!tegund || !k) return false;
+  if (/\/mynd\//.test(lykill) && tegund !== 'image/jpeg') return false;   // glugginn teiknar þetta eintak í <img>; TIF eða PDF birtist þar ekki
+  const r = await fetch(GEYMSLA + '/storage/v1/object/' + FATA + '/' + lykill, {
+    method: 'POST',
+    headers: { apikey: k, Authorization: 'Bearer ' + k, 'Content-Type': tegund, 'x-upsert': 'false', 'Cache-Control': 'max-age=31536000' },
+    body: baeti,
+    signal: AbortSignal.timeout(60000),
+  });
+  return r.ok || r.status === 409 || r.status === 400;   // 400/409: blaðið er þegar til
+}
+// Straumurinn fer óbreyttur til vafrans; sama eintak safnast til hliðar og fer í geymsluna eftir svarið. Bregst aldrei svarinu.
+function geymaMed(r, lykill, context) {
+  if (!r.body || !process.env.SUPABASE_SERVICE_ROLE_KEY) return r.body;
+  const lengd = r.headers.get('content-encoding') ? 0 : Number(r.headers.get('content-length') || 0);
+  if (lengd > 40 * 1024 * 1024) return r.body;
+  const [ut, eintak] = r.body.tee();
+  const verk = new Response(eintak).arrayBuffer().then((a) => vista(lykill, Buffer.from(a), lengd)).catch(() => false);
+  if (context && typeof context.waitUntil === 'function') context.waitUntil(verk);
+  return ut;
 }
 
 // 02.12.2026 (síðar sama dag): blað sem er ekki í speglinum fer í biðröðina teikn_spegill_bidrod; vaktin á
 // Skrifstofutölvunni (tools/teikn-spegill-vakt.cjs, á mínútu fresti, íslensk tenging) speglar það og skoðarinn (451)
 // reynir sjálfkrafa aftur. Skilar true ef skráð. Kastar aldrei — biðröðin má aldrei fella svarið.
+// 24.12.2026: 'lokad' ef vaktin fékk lokunarsíðu síðast (Hafnarfjarðarbær yfir jólin). Blaðið fer samt í biðröð, en kallarinn segir
+// strax frá lokuninni í stað þess að lofa blaðinu „innan mínútu“ og reyna í 1,5 mín.
 async function skraIBidrod(slod) {
   const lykill = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
   if (!lykill) return false;
   let host = ''; try { host = new URL(slod).hostname; } catch (_) { return false; }
   try {
-    const r = await fetch(GEYMSLA + '/rest/v1/teikn_spegill_bidrod?on_conflict=slod', {
+    const r = await fetch(GEYMSLA + '/rest/v1/teikn_spegill_bidrod?on_conflict=slod&select=villa', {
       method: 'POST',
-      headers: { apikey: lykill, Authorization: 'Bearer ' + lykill, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
+      headers: { apikey: lykill, Authorization: 'Bearer ' + lykill, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=representation' },
       // lokid_at: null → blað sem hvarf úr speglinum fer aftur í biðröð; tilraunir haldast (vaktin hættir eftir 5)
       body: JSON.stringify({ slod, hysill: host, bedid_at: new Date().toISOString(), lokid_at: null }),
       signal: AbortSignal.timeout(2000),
     });
-    return r.ok;
+    if (!r.ok) return false;
+    const rod = await r.json().catch(() => null);
+    return /lokaður/.test(String((rod && rod[0] && rod[0].villa) || '')) ? 'lokad' : true;
   } catch (_) { return false; }
 }
 
@@ -86,6 +134,7 @@ async function skraIBidrod(slod) {
 function villaTexti(slod, stada, bidrod) {
   let host = ''; try { host = new URL(slod).hostname; } catch (_) {}
   const safn = SAFN_NAFN[host] ? 'Teikningasafn ' + SAFN_NAFN[host] : 'Teikningasafnið';
+  if (bidrod === 'lokad') return 'Teikningavefur ' + (SAFN_NAFN[host] || 'sveitarfélagsins') + ' er lokaður hjá þeim núna og blaðið er ekki til í afritinu okkar. Reyndu aftur síðar.';
   if (bidrod) return 'Sæki blaðið af teikningasafni ' + (SAFN_NAFN[host] || '') + ' — tekur venjulega innan við mínútu. Reyni sjálfkrafa aftur…';
   // lokunin sést sem ekkert svar (https) eða 403 (http) — annað svar (404 o.s.frv.) er safnið sjálft að svara
   if (LOKAR_ERLENDUM.has(host) && (!stada || stada === 403)) return safn + ' hleypir ekki netþjóninum okkar að og blaðið er ekki komið í spegilinn — opnaðu það beint hjá safninu.';
@@ -93,4 +142,4 @@ function villaTexti(slod, stada, bidrod) {
   return safn + ' svaraði ekki í tæka tíð — reyndu aftur eða opnaðu blaðið beint hjá safninu.';
 }
 
-module.exports = { GEYMSLA, FATA, MAPPA, LOKAR_ERLENDUM, SAFN_NAFN, spegilLykill, spegilSlod, upphalSlod, saekjaSpegil, villaTexti, skraIBidrod };
+module.exports = { GEYMSLA, FATA, MAPPA, LOKAR_ERLENDUM, SAFN_NAFN, spegilLykill, myndLykill, lykilSlod, heilt, vista, geymaMed, spegilSlod, upphalSlod, saekjaSpegil, villaTexti, skraIBidrod };

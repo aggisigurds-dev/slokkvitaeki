@@ -344,10 +344,11 @@ async function taekifaeri() {
 }
 
 // ÁKVARÐANIR AGNARS — úr Afgreiðslunni (15.11.2026): það sem hann gerði, sleppti eða sagði „ekki þess virði" síðustu 30 daga.
+// 'postur-merkt:' eru merki póstvélarinnar (postur-jafnodum-background), ekki ákvarðanir hans — síuð í fyrirspurninni (þak 40).
 // Regla 2 (Agnar: „skiptir um skoðun fram og til baka"): Tony leggur aldrei aftur til það sem hér stendur nema ný staðreynd komi.
 async function akvardanir(nu) {
   const fra = iso(new Date(nu - 30 * 864e5));
-  const r = await sb(`afgreidsla?select=titill,stada,astaeda,framkvaemt_at,updated_at&stada=in.(framkvaemt,sleppt,ekki_thess_virdi)&updated_at=gte.${fra}&order=updated_at.desc&limit=40`);
+  const r = await sb(`afgreidsla?select=titill,stada,astaeda,framkvaemt_at,updated_at&stada=in.(framkvaemt,sleppt,ekki_thess_virdi)&lykill=not.like.postur-merkt:*&updated_at=gte.${fra}&order=updated_at.desc&limit=40`);
   const ORD = { framkvaemt: 'gert', sleppt: 'sleppt', ekki_thess_virdi: 'ekki þess virði' };
   return r.map((x, i) => ({ id: `D${i + 1}`, titill: hylja(String(x.titill || '').slice(0, 140)), akvordun: ORD[x.stada] || x.stada,
     astaeda: x.astaeda ? hylja(String(x.astaeda).slice(0, 160)) : null, dags: String(x.framkvaemt_at || x.updated_at || '').slice(0, 10) }));

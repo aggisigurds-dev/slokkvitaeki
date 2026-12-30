@@ -58,6 +58,7 @@
 
   async function saekja() {
     if (_saekjaRows && (Date.now() - _saekjaAt) < 60000) return _saekjaRows;
+    if (!SB() && window.DB && DB.tilbuin) await DB.tilbuin();   // kaldræsing
     const sb = SB(); if (!sb) throw new Error('Engin tenging við gagnagrunn');
     const arNu = new Date().getFullYear();
     // 09.10.2026 (Agnar: „sýna einingafjöldann … þessa tölu þarna“ = „66 einingar í kerfinu“ úr haus 274): summa búnaðar
@@ -171,7 +172,7 @@
     const ids = [...new Set(docs.map(d => +d.fyrirtaeki_id).concat(Object.keys(aLista).map(Number)).filter(Boolean))];
     const cos = [];
     for (let i = 0; i < ids.length; i += 300) {
-      const r = await sb.from('fyrirtaeki').select('id,nafn,kennitala,heimilisfang,postnumer,er_i_thjonustu').in('id', ids.slice(i, i + 300));
+      const r = await sb.from('fyrirtaeki').select('id,nafn,kennitala,heimilisfang,postnumer,er_i_thjonustu').in('id', ids.slice(i, i + 300)).is('deleted_at', null);   // 29.12.2026: fjarlægð félög (Three sisters) stóðu á listanum og opnuðust ekki
       if (r.error) throw r.error; cos.push(...(r.data || []));
     }
     const rows = cos.map(c => {
@@ -195,7 +196,7 @@
         ar_med_skyrslu: Object.keys(arSlod).map(Number).sort(), ar_slod: arSlod,
         skodun_id: dr ? dr.id : null, skodun_status: dr ? dr.status : (iAr ? 'final' : null),
         // „Í vinnslu"-hakið (385): in_progress_year = árið sem merkt var, -1 = handvirkt slökkt (sama regla og 153)
-        merkt_vinnsla: !!(a && +a.in_progress_year === arNu),
+        merkt_vinnsla: !!(a && (window.Ar && Ar.iVinnslu ? Ar.iVinnslu(a.in_progress_year, Math.max(0, +String(a.last_inspected || '').slice(0, 4) || 0, ...Object.keys(arSlod).map(Number))) : +a.in_progress_year === arNu)),
         skodad_at: iAr || (dr && dr.status === 'final' ? dr.updated_at : null), skyrsla_at: iAr, send_at: null,
         reikningur_at: rk ? (rk.doc_date || arNu + '-01-01') : sl ? sl.created_at : null,
         // 11.12.2026: ALLIR reikningar ársins (sama tala og virðið), ekki aðeins sá fyrsti — samtalan neðst stemmir þá við Virði-spjaldið

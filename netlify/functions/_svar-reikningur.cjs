@@ -173,7 +173,10 @@ async function saekjaReikninga(lesa, felog, grunnslod) {
   const SVID = 'id,num,samtals,created_at,paid_at,is_credit,status,customer_nafn,customer_kt,credit_of,kredit_a,linur';
   const solur = await lesa(`solur?select=${SVID}&or=(${eda.join(',')})&status=eq.final&order=created_at.desc&limit=60`);
   const nums = solur.filter((s) => !s.is_credit && s.num).map((s) => s.num);
-  const kredit = nums.length ? await lesa(`solur?select=num,credit_of,kredit_a,status,is_credit,samtals&is_credit=eq.true&kredit_a=in.${listi(nums)}`) : [];
+  // Kreditnóta úr appinu vísar á söluna með credit_of (kredit_a tómt) og getur verið á annarri kennitölu: sótt eftir báðum (Charlize C#3779).
+  const solIds = solur.filter((s) => !s.is_credit && s.id != null).map((s) => s.id);
+  const kEda = [nums.length ? 'kredit_a.in.' + listi(nums) : '', solIds.length ? 'credit_of.in.(' + solIds.join(',') + ')' : ''].filter(Boolean);
+  const kredit = kEda.length ? await lesa(`solur?select=num,credit_of,kredit_a,status,is_credit,samtals&is_credit=eq.true&or=(${kEda.join(',')})`) : [];
   const kreditfaerdir = RS.kreditMap(kredit.concat(solur.filter((s) => s.is_credit)), solur.filter((s) => !s.is_credit));
   const dEda = [];
   if (ids.length) dEda.push('fyrirtaeki_id.in.' + listi(ids));

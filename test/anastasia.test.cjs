@@ -153,3 +153,36 @@ test('skýrsla með reikningi: par ræður; annars aðeins EIN skýrsla á sama 
   assert.strictEqual(A.veljaSkyrslu({ skyrslur: [sk(1, 649, 2026, { storage_path: null, drive_file_id: null })], fid: 649, ar: 2026 }), null, 'engin skrá');
   assert.strictEqual(A.veljaSkyrslu({ skyrslur: [sk(1, 649, 2026)], fid: null, ar: 2026 }), null, 'reikningur án staðar: aðeins par');
 });
+
+test('tilvitnaður póstur felur ekki ítrekun kúnna (reacted to your message í tilvitnun)', () => {
+  const itrekun = p({ sender_email: 'kunni@example.is', subject: 'Re: Slökkvitæki',
+    body_preview: 'Ég ætlaði bara að fylgja þessu eftir. Hvenær getið þið komið?\n\nKv. K\n\nOn Mon, 30 Nov 2026 at 14:49, Okkar <a@example.is> wrote:\n\n> Okkar reacted to your message:\n> Takk kærlega!' });
+  assert.equal(A.ekkiKunni(itrekun), null);
+  // Viðbragðspósturinn sjálfur og fréttabréf með afskráningu í eigin texta eru áfram utan.
+  assert.equal(A.ekkiKunni(p({ sender_email: 'kunni@example.is', subject: 'Re: Slökkvitæki', body_preview: 'K reacted to your message:' })), 'fréttabréf eða auglýsing');
+  assert.equal(A.ekkiKunni(p({ sender_email: 'bud@example.is', subject: 'Nýtt í desember', body_preview: 'Skoðaðu vörurnar. Unsubscribe' })), 'fréttabréf eða auglýsing');
+});
+
+test('staður sölu: customer_id gildir aðeins ef kt fyrirtækisins er sú sama og kt sölunnar (POS-raðir með id úr vidskiptavinir)', () => {
+  const sala = { customer_id: 649, customer_kt: '551183-0849' };
+  assert.strictEqual(A.stadurSolu(sala, { id: 649, kennitala: '551183-0849' }), 649);
+  assert.strictEqual(A.stadurSolu(sala, { id: 649, kennitala: '5511830849' }), 649, 'bandstrik skiptir ekki máli');
+  assert.strictEqual(A.stadurSolu(sala, { id: 649, kennitala: '540999-2529' }), null, 'önnur kt: id er úr vidskiptavinir');
+  assert.strictEqual(A.stadurSolu(sala, null), null, 'staður finnst ekki');
+  assert.strictEqual(A.stadurSolu({ customer_id: 649, customer_kt: '' }, { id: 649, kennitala: '551183-0849' }), null, 'sala án kt: ekki staðfest');
+  assert.strictEqual(A.stadurSolu({ customer_id: 650, customer_kt: '551183-0849' }, { id: 649, kennitala: '551183-0849' }), null, 'rangt fyrirtæki sótt');
+});
+
+test('„Takk“ með beiðni eða nýju netfangi er ekki takk-flokkur (mælt 28.12.2026: tvö erindi földust þar)', () => {
+  const fl = [{ lykill: 'tilbod_verd', rod: 50, svara: true, monstur: { ord: ['tilboð'] } }, { lykill: 'takk_ekkert_svar', rod: 200, svara: false, monstur: { ord: ['takk fyrir', 'kærar þakkir'] } }];
+  const f = (subject, body_preview) => A.flokka({ subject, body_preview }, fl).flokkur;
+  assert.strictEqual(f('Re: Tilboð', 'Takk fyrir að láta mig vita. Það væri mjög gott ef hægt væri að fá þetta fyrir jól, þar sem ég þarf að skila gögnunum inn'), 'tilbod_verd');
+  assert.strictEqual(f('Re: Reikningur', 'Sæl kærar þakkir. Er hætt með netfangið a@example.is. Nýja netfang mitt er b@example.is'), 'annad');
+  assert.strictEqual(f('Re: Tilboð', 'Sæll. Takk fyrir. Kv. K'), 'takk_ekkert_svar');
+});
+
+test('„strax“ í netfangi eða slóð er ekki bráðaorð; í textanum er það það áfram', () => {
+  const nu = Date.parse('2026-12-28T12:00:00Z'), f = { liggur_a: 'i_dag', heiti: 'X' }, received_at = '2026-12-28T08:00:00Z';
+  assert.strictEqual(A.liggurA({ subject: 'Netfang', body_preview: 'Nýja netfang mitt er annastrax@example.is, sjá https://example.is/strax', received_at }, f, { nu }).merki, 'i_dag');
+  assert.strictEqual(A.liggurA({ subject: 'Netfang', body_preview: 'Þarf svar strax. annastrax@example.is og ítreka', received_at }, f, { nu }).merki, 'strax');
+});

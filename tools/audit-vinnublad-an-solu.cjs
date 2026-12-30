@@ -22,6 +22,11 @@
  * viðskiptavini (customer_base_id fyrirtækisins) frá 30 dögum FYRIR samþykktina.
  * Glugginn er rúmur viljandi — salan er stundum stofnuð á undan samþykktinni.
  *
+ * 29.12.2026: Reikningur úr Stólpa (fyrir yfirtöku) er ekki í `solur` heldur í `customer_documents`. Blað frá
+ * 02.03.2026 (Reykjavíkurvegur 52, R-107974) taldist því órukkað þótt reikningurinn hefði farið fjórum dögum síðar.
+ * Slíkur reikningur telst AÐEINS með sé hann á sama stað (fyrirtaeki_id), beri númer og sé dagsettur 0–60 dögum
+ * eftir dagsetningu blaðsins. Óþekkjanleg dagsetning → blaðið telst áfram án sölu. Blöðin eru nafngreind í úttakinu.
+ *
  * GRUNNLÍNA = 0. Hún má aldrei hækka: hvert tilvik er ógreiddur reikningur.
  * Finnist tilvik sem á EKKI að rukka (t.d. blað sem var fellt) á að setja
  * `stada='hafnad'` á blaðið — ekki hækka töluna hér.
@@ -64,11 +69,12 @@ async function saekjaAllt(slod) {
 const kr = (n) => Math.round(n).toLocaleString('is-IS').replace(/,/g, '.') + ' kr';
 
 (async () => {
-  let blod, fyrirtaeki, solur;
+  let blod, fyrirtaeki, solur, stolpi;
   try {
-    blod = await saekjaAllt('sara_yfirferd?select=id,fyrirtaeki,fyrirtaeki_id,stada,samthykkt_at,samthykkt_by,linur,akstur,akstur_verd,skyrslugerd&samthykkt_at=not.is.null&order=id');
+    blod = await saekjaAllt('sara_yfirferd?select=id,fyrirtaeki,fyrirtaeki_id,dagsetning,stada,samthykkt_at,samthykkt_by,linur,akstur,akstur_verd,skyrslugerd&samthykkt_at=not.is.null&order=id');
     fyrirtaeki = await saekjaAllt('fyrirtaeki?select=id,customer_base_id&order=id');
     solur = await saekjaAllt('solur?select=id,num,customer_base_id,created_at,samtals&order=id');
+    stolpi = await saekjaAllt('customer_documents?select=id,fyrirtaeki_id,invoice_number,doc_date&doc_type=eq.reikningur&invoice_number=not.is.null&doc_date=not.is.null&fyrirtaeki_id=not.is.null&order=id');
   } catch (e) {
     console.log('⚠️  audit-vinnublad-an-solu: náði ekki í gögn — ' + e.message);
     process.exit(0);                       // net-bilun fellir ekki ýtingu
@@ -87,7 +93,21 @@ const kr = (n) => Math.round(n).toLocaleString('is-IS').replace(/,/g, '.') + ' k
     return l + (Number(b.akstur) || 0) * (Number(b.akstur_verd) || 0) + (Number(b.skyrslugerd) || 0);
   };
 
+  const dagurBlads = (d) => {
+    const m = String(d || '').trim().match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
+    return m ? Date.UTC(+m[3], +m[2] - 1, +m[1]) : NaN;
+  };
+  const stolpaReikningur = (b) => {
+    const t = dagurBlads(b.dagsetning);
+    if (!Number.isFinite(t)) return null;
+    return stolpi.find((d) => {
+      const dagar = (Date.parse(d.doc_date) - t) / 864e5;
+      return d.fyrirtaeki_id === b.fyrirtaeki_id && dagar >= 0 && dagar <= 60;
+    }) || null;
+  };
+
   const vantar = [];
+  const urStolpa = [];
   for (const b of blod) {
     if (b.stada === 'hafnad') continue;                       // fellt viljandi
     const base = baseAf.get(b.fyrirtaeki_id);
@@ -96,9 +116,12 @@ const kr = (n) => Math.round(n).toLocaleString('is-IS').replace(/,/g, '.') + ' k
     const s = (base == null ? [] : (solurEftirBase.get(base) || []))
       .filter((x) => Date.parse(x.created_at) >= mork);
     if (s.length) continue;
+    const st = stolpaReikningur(b);
+    if (st) { urStolpa.push(`${b.fyrirtaeki} (${st.invoice_number}, ${st.doc_date})`); continue; }
     vantar.push({ b, kr: upphaed(b) });
   }
 
+  if (urStolpa.length) console.log(`   Rukkað í Stólpa (${urStolpa.length}): ${urStolpa.join(' · ')}`);
   if (vantar.length > GRUNNLINA) {
     const alls = vantar.reduce((s, x) => s + x.kr, 0);
     console.log(`❌ RAUTT vinnublöð án sölu: ${vantar.length} samþykkt vinnublöð eiga enga sölu (grunnlína ${GRUNNLINA}).`);
@@ -109,5 +132,5 @@ const kr = (n) => Math.round(n).toLocaleString('is-IS').replace(/,/g, '.') + ' k
     });
     process.exit(1);
   }
-  console.log(`✅ GRÆNT vinnublöð án sölu: öll ${blod.length} samþykkt vinnublöð eiga sölu.`);
+  console.log(`✅ GRÆNT vinnublöð án sölu: öll ${blod.length} samþykkt vinnublöð eiga sölu eða Stólpa-reikning.`);
 })();

@@ -438,6 +438,8 @@
   /* ── stillingar: vinnuborð hvers og eins (samstillt milli véla) ── */
   const P = k => { try { return (window.AppSettings && AppSettings.path) ? AppSettings.path(k) : null; } catch (_) { return null; } };
   const stillingarTilbunar = () => !!(window.AppSettings && AppSettings.path && AppSettings.save && (!AppSettings.isLoaded || AppSettings.isLoaded()));
+  // Á efsta stigi svo stjOpna() nái líka í það (28.12.2026: smellur á stjörnumerkt í öðrum ham gaf ReferenceError)
+  const krefstStillinga = () => { if (stillingarTilbunar()) return true; toast('Stillingarnar eru enn að hlaðast — reyndu aftur eftir augnablik.', true); return false; };
   const _cfg = {};
   let _vistar = 0;
   function readCfg(n) {
@@ -560,7 +562,7 @@
         c.from('thjonustubeidni').select(SEL).is('deleted_at', null).is('archived_at', null)
           .or('status.is.null,status.neq.lokad').order('created_at', { ascending: false }).limit(800),
         c.from('sara_yfirferd').select('stada'),
-        c.from('solur').select('id', { count: 'exact', head: true }).eq('greitt_med', 'reikningur').is('paid_at', null).neq('status', 'void'),
+        teljaKrofur(c).then(count => ({ count, error: null }), error => ({ count: null, error })),
         // 18.11.2026: félagið sem átti pósthólfið sem erindið barst í (regluhamir, sjá reglaTekur). Sótt þegar einhver
         // hamur spyr um það, eða meðan stillingarnar eru ekki komnar svo fyrsta teikning sé rétt. Bregðist sóknin
         // stendur síðasta svar og reglan fellur á merki, kúnna og titil.
@@ -1401,11 +1403,12 @@
       '.dots{display:flex;gap:4px;flex-wrap:wrap;min-height:8px}',
       '.dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}',
       '.dnone{font-size:12px;color:var(--mute)}.today .dnone{color:var(--on3)}',
-      '.job{display:grid;gap:1px;width:100%;padding:6px 7px;border-radius:3px;background:rgba(255,255,255,.7);border:1px solid var(--rule2);border-left:3px solid #8f8776;font:12.5px/1.3 var(--body);color:var(--ink2);text-align:left;overflow-wrap:anywhere;cursor:pointer}',
+      '.job{position:relative;display:grid;gap:2px;width:100%;padding:7px 9px 7px 14px;border-radius:6px;background:#fff;border:1px solid var(--rule2);font:12.5px/1.35 var(--body);color:var(--ink2);text-align:left;overflow-wrap:anywhere;cursor:pointer}',
+      '.job::before{content:"";position:absolute;left:4px;top:5px;bottom:5px;width:4px;border-radius:4px;background:var(--jc,#8f8776)}',
       'span.job{cursor:default}',
-      '.job b{font-family:var(--mono);font-size:11.5px;font-weight:600;color:var(--ink)}.job small{font-size:12px;color:var(--mute)}',
-      '.today .job{background:rgba(255,255,255,.06);border-color:#2a2823;color:var(--on2)}.today .job b{color:var(--on)}',
-      '.legend{display:flex;flex-wrap:wrap;gap:6px 14px;padding:0 16px 12px;font-size:12.5px;color:var(--mute)}.legend span{display:inline-flex;align-items:center;gap:6px}',
+      '.job b{font:700 13px/1.3 var(--body);color:var(--ink)}.job small{font-size:12px;color:var(--mute)}',
+      '.today .job{background:rgba(255,255,255,.07);border-color:#2a2823;color:var(--on2)}.today .job b{color:var(--on)}',
+      '.legend{display:flex;flex-wrap:wrap;gap:6px 14px;padding:0 16px 12px;font-size:12.5px;color:var(--mute)}.legend span{display:inline-flex;align-items:center;gap:6px}.legend .dot{width:4px;height:12px;border-radius:2px}',
       // 21.11.2026: „+ Bæta við" er orðið í V2 (507); í Boss stendur takkinn „+" eins og áður.
       '.dpt{display:none}',
       // 21.11.2026 — „Annað á borðinu" (nedstHtml): það sem Agnar færði neðst, samanbrotið.
@@ -1432,6 +1435,15 @@
       // standa hlið við hlið (>1100 px): á síma skrunar síðan sjálf (rýni 21.11).
       // Hámarkshæðin er --rod3h (dregin með .efst-hgrip, Vidmot bord.efst.h, sjálfgefið 480 px).
       '@container main (min-width: 1101px){.efst-rod3 .mod{max-height:var(--rod3h,480px);overflow:auto;overscroll-behavior:contain}.efst-rod3 .mod>.phead{position:sticky;top:0;z-index:3}}',
+      // 25.12.2026 (Agnar: „já“ við að láta auða plássið undir Checklistanum hverfa; mælt: Checklisti 886 px, hægri dálkur 1.775 px =
+      // VIP-vakt 633 + VIP-mál 1.142, svo 889 px stóðu auðir). Í tölvu ræður Checklistinn hæð raðarinnar (að hámarki --rod3h, gólf
+      // 600 px) og hægri dálkurinn (VIP-vakt + VIP-mál) fyllir þá hæð og skrunar innan síns kassa. `contain:size` gerir dálkinn að
+      // 0 í hæðarútreikningi raðarinnar; grid teygir hann svo í hæð Checklistans. Dragið .efst-hgrip stillir enn hámarkið.
+      // Rýni Miröndu 25.12: gólf 760 px (tvö VIP-vakt-atriði sjást alltaf), bil + rammi undir VIP-vakt, og aðeins OPINN kassi vex
+      // (samanbrotið VIP-mál verður ekki að stórum tómum kassa). Gólfið gildir líka þegar Checklistinn er stuttur eða samanbrotinn.
+      // Rýni Lisbeth 25.12: gólfið aðeins þegar hægri dálkurinn hefur eitthvað að sýna (opið VIP-mál eða VIP-vakt); stuttur eða samanbrotinn
+      // Checklisti með bæði samanbrotin gefur áfram lága röð. Samanbrotið VIP-mál: VIP-vakt fær þá allt plássið.
+      '@container main (min-width: 1101px){.efst-rod3:has(>.efst-grip~.modcell>.mod.open),.efst-rod3:has(>.efst-grip~.modcell>.vipm-post){min-height:min(var(--rod3h,480px),760px)}.efst-rod3>.modcell:first-child{align-self:start}.efst-rod3>.efst-grip~.modcell{align-self:stretch;contain:size;display:flex;flex-direction:column;min-height:0}.efst-rod3>.efst-grip~.modcell>.vipm-post{flex:0 1 auto;max-height:42%;min-height:min(300px,42%);margin:0 0 10px;border-bottom:1px solid var(--rule,#d8dee9);overflow:auto;overscroll-behavior:contain}.efst-rod3>.efst-grip~.modcell>.vipm-post:not(:has(~.mod.open)){max-height:none;min-height:0}.efst-rod3>.efst-grip~.modcell>.mod{flex:0 1 auto;min-height:0}.efst-rod3>.efst-grip~.modcell>.mod.open{flex:1 1 0;max-height:none}}',
       '.efst-hgrip{display:block;width:100%;height:16px;margin:2px 0 0;padding:0;border:0;background:transparent;cursor:row-resize;position:relative;touch-action:none}',
       '.efst-hgrip::before{content:"";position:absolute;left:50%;top:6px;width:64px;height:4px;margin-left:-32px;border-radius:2px;background:var(--rule2);opacity:.7}',
       '.efst-hgrip:hover::before,.efst-hgrip.dregur::before{opacity:1;background:var(--g5);width:96px;margin-left:-48px}',
@@ -2754,7 +2766,9 @@
     try { g.setPointerCapture(e.pointerId); } catch (_) {}
     const y0 = e.clientY, h0 = efstHaed();
     // Ekki dregið lengra en efni hæsta kassans — annars yrði dautt svæði (max-height hreyfir ekkert umfram efnið). Rýni 21.11.
-    const efni = Math.max(EFST_H_MIN, ...[...rad.querySelectorAll('.mod')].map(m => m.scrollHeight || 0));
+    // 25.12.2026: í tölvu ræður Checklistinn (vinstri kassinn) hæð raðarinnar, hægri dálkurinn fylgir honum — efnið er því aðeins hans.
+    const venstriMod = rad.firstElementChild && rad.firstElementChild.querySelector('.mod');
+    const efni = Math.max(EFST_H_MIN, venstriMod ? (venstriMod.scrollHeight || 0) : 0);
     const hamark = Math.min(EFST_H_MAX, Math.max(h0, efni));
     let h = null;
     const hreyfa = ev => {
@@ -3468,13 +3482,10 @@
     },
     krofur: {
       heiti: 'Ógreiddar kröfur',
-      regla: 'úr solur — greitt með reikningi, ógreitt, ekki ógilt',
+      regla: 'úr solur — greitt með reikningi, ógreitt, ekki ógilt og ekki kreditfært',
       askjanum: () => S.counts.krofur,
       maela: async (c) => {
-        const r = await c.from('solur').select('id', { count: 'exact', head: true })
-          .eq('greitt_med', 'reikningur').is('paid_at', null).neq('status', 'void');
-        if (r.error) throw r.error;
-        return r.count;
+        return teljaKrofur(c);
       },
     },
     postbeidnir: {
@@ -3810,7 +3821,7 @@
     const st = S.dnStada[dk];
     return '<div class="dnota">' +
       '<textarea data-dn="' + esc(dk) + '" rows="' + Math.min(10, Math.max(2, g.split('\n').length + 1)) + '"' +
-        ' aria-label="Nóta ' + d.d + ' ' + d.n + '." placeholder="Skrifaðu hér…">' + esc(g) + '</textarea>' +
+        ' aria-label="Nóta ' + d.d + ' ' + d.n + '." placeholder="Dagnóta…">' + esc(g) + '</textarea>' +
       '<span class="dnst ' + (st ? st.t : '') + '" data-dnst="' + esc(dk) + '">' + esc(st ? st.s : '') + '</span>' +
     '</div>';
   }
@@ -3848,10 +3859,19 @@
     const open = isOpen('dagskra'), days = week();
     const total = days.reduce((s, d) => s + d.jobs.length, 0);
     const jobHtml = j => {
-      const inni = '<b>' + esc(j.allday ? 'Allan daginn' : (j.time || '')) + (j._n && j._n !== 'Allir' ? ' · ' + esc(j._n) : '') + '</b>' + esc(j.name || '') + (j.note ? '<small>' + esc(String(j.note).slice(0, 90)) + '</small>' : '');
+      const litur = vdLitur(j.type);
+      const meta = [
+        j.type || '',
+        j.allday ? 'Allan daginn' : (j.time ? 'kl. ' + j.time : ''),
+        j._n && j._n !== 'Allir' ? j._n : ''
+      ].filter(Boolean).join(' · ');
+      const inni = '<b>' + esc(j.name || 'Ónefnt verk') + '</b>' +
+        (meta ? '<small class="jmeta">' + esc(meta) + '</small>' : '') +
+        (j.note ? '<small class="jnote">' + esc(String(j.note).slice(0, 90)) + '</small>' : '');
+      const st = '--jc:' + litur + ';border-left-color:' + litur;
       return j.id
-        ? '<button type="button" class="job" data-t5="job-edit" data-jid="' + esc(j.id) + '" style="border-left-color:' + vdLitur(j.type) + '" title="' + esc(j.type || '') + ' — smelltu til að breyta">' + inni + '</button>'
-        : '<span class="job" style="border-left-color:' + vdLitur(j.type) + '">' + inni + '</span>';
+        ? '<button type="button" class="job" data-t5="job-edit" data-jid="' + esc(j.id) + '" style="' + st + '" title="' + esc((j.type || '') + ' — smelltu til að breyta') + '">' + inni + '</button>'
+        : '<span class="job" style="' + st + '">' + inni + '</span>';
     };
     /* 21.11.2026 (Agnar: „Laugardagur og sunnudagar mættu alveg dragast aðeins saman þegar mikill texti er
      * annarsstaðar"): auður helgardagur (engin verk, engin nóta) fær 0,55 af breidd virks dags — en aðeins þegar
@@ -3907,26 +3927,29 @@
    *    reiknaðri úr gögnunum: ósendur reikningur ársins, enginn reikningur, skýrslu vantar, eða sent. Aðeins LESIÐ. */
   async function saekjaButa() {
     const c = sb(), AR = new Date().getFullYear();
-    const r = await c.from('vinnublad_utklippur').select('id,fyrirtaeki_id,titill,url,magn,stada,created_at').eq('ar', AR).not('fyrirtaeki_id', 'is', null).order('id').limit(1000);
+    const r = await c.from('vinnublad_utklippur').select('id,fyrirtaeki_id,titill,url,magn,stada,created_at,ar').in('ar', [AR - 1, AR]).not('fyrirtaeki_id', 'is', null).order('id').limit(1000);
     if (r.error) throw r.error;
-    const butar = r.data || [], fids = [...new Set(butar.map(b => b.fyrirtaeki_id))];
+    // Áramót (30.12.2026): bútur fyrra árs á heima hér þar til hann er sendur. fraAr = elsta árið í svarinu, svo reikningar og skýrslur nái jafn langt.
+    const butar = r.data || [], fraAr = butar.reduce((m, b) => Math.min(m, +b.ar || AR), AR), fids = [...new Set(butar.map(b => b.fyrirtaeki_id))];
     if (!fids.length) return { butar: [], solur: [], skyrslur: [], nofn: [] };
     /* solur og customer_documents eru yfir 1000 röðum: .limit(2000) skilaði 1000 og þagði (audit-pagination 06.12.2026),
      * svo reikningur eða skýrsla gat vantað og búturinn sýnt „Enginn reikningur" ranglega. Blaðsíðuflett með einkvæmri röðun. */
     const [solur, skyrslur, fy] = await Promise.all([
-      DB.fetchAll((from, to) => c.from('solur').select('id,num,customer_id,status,krafa_sent_at,is_credit,credit_of,created_at').in('customer_id', fids).gte('created_at', AR + '-01-01').eq('status', 'final').order('id').range(from, to)),
-      DB.fetchAll((from, to) => c.from('customer_documents').select('id,fyrirtaeki_id,doc_type').in('fyrirtaeki_id', fids).eq('year', AR).ilike('doc_type', '%skyrsl%').order('id').range(from, to)).catch(() => []),
+      DB.fetchAll((from, to) => c.from('solur').select('id,num,customer_id,status,krafa_sent_at,is_credit,credit_of,created_at').in('customer_id', fids).gte('created_at', fraAr + '-01-01').eq('status', 'final').order('id').range(from, to)),
+      DB.fetchAll((from, to) => c.from('customer_documents').select('id,fyrirtaeki_id,doc_type,year').in('fyrirtaeki_id', fids).gte('year', fraAr).ilike('doc_type', '%skyrsl%').order('id').range(from, to)).catch(() => []),
       c.from('fyrirtaeki').select('id,nafn').in('id', fids).limit(1000),
     ]);
-    return { butar, solur: solur || [], skyrslur: skyrslur || [], nofn: (fy && fy.data) || [] };
+    const D = { butar, solur: solur || [], skyrslur: skyrslur || [], nofn: (fy && fy.data) || [] };
+    D.butar = butar.filter(b => +b.ar >= AR || butaStada(b, D).eftir);
+    return D;
   }
   function butaStada(b, D) {
     const kred = new Set(D.solur.filter(x => x.is_credit && x.credit_of).map(x => String(x.credit_of)));
-    const rk = D.solur.filter(x => +x.customer_id === +b.fyrirtaeki_id && !x.is_credit && !kred.has(String(x.num)) && !kred.has(String(x.id)));
-    const osent = rk.filter(x => !x.krafa_sent_at), sk = D.skyrslur.some(x => +x.fyrirtaeki_id === +b.fyrirtaeki_id);
+    const rk = D.solur.filter(x => +x.customer_id === +b.fyrirtaeki_id && !(b.ar && +String(x.created_at || '').slice(0, 4) < +b.ar) && !x.is_credit && !kred.has(String(x.num)) && !kred.has(String(x.id)));
+    const osent = rk.filter(x => !x.krafa_sent_at), sk = D.skyrslur.some(x => +x.fyrirtaeki_id === +b.fyrirtaeki_id && !(b.ar && +x.year < +b.ar));
     const vantar = [];
     if (osent.length) vantar.push('Ósendur reikningur ' + osent.map(x => x.num).join(', '));
-    else if (!rk.length) vantar.push('Enginn reikningur ' + new Date().getFullYear());
+    else if (!rk.length) vantar.push('Enginn reikningur ' + (b.ar || new Date().getFullYear()));
     if (!sk) vantar.push('skýrslu vantar');
     return vantar.length ? { eftir: true, t: vantar.join(' · ') } : { eftir: false, t: 'Sent: ' + rk.map(x => x.num).join(', ') };
   }
@@ -4404,7 +4427,7 @@
     const kort = P('brunakerfi_customers') || {};
     const ids = [...new Set(docs.map(d => d.fyrirtaeki_id).concat(Object.keys(kort).filter(x => !!kort[x]).map(Number)).filter(Boolean))];
     if (!ids.length) return [];
-    const rf = await c.from('fyrirtaeki').select('id,nafn,heimilisfang,postnumer,simi,farsimi,"tengiliður"').in('id', ids);
+    const rf = await c.from('fyrirtaeki').select('id,nafn,heimilisfang,postnumer,simi,farsimi,"tengiliður"').in('id', ids).is('deleted_at', null);
     if (rf.error) throw rf.error;
     const ars = P('arsskodun_customers') || {}, AR = new Date().getFullYear(), MAN_NU = new Date().getMonth() + 1;
     return (rf.data || []).map(f => {
@@ -4414,13 +4437,15 @@
       const latestMonth = nyjast ? new Date(nyjast.doc_date).getUTCMonth() + 1 : 0;
       const done = skjol.some(d => +d.year === AR);
       const nytt = !skjol.length || !!(window.NyttBadge && NyttBadge.is && NyttBadge.is(f.id) && !done);   // 29.10.2026 (Agnar): NÝTT hverfur þegar félagið er komið með skoðun ársins
-      const wip = !done && +((ars[String(f.id)] || {}).field_inspected_year) === AR;
+      const wip = !done && !!hafidAr(ars[String(f.id)], AR);
       return Object.assign({}, f, { latest, latestMonth, done, nytt, wip,
         due: !done && !nytt && !wip && latestMonth > 0 && latestMonth <= MAN_NU, upcoming: !done && !nytt && !wip && latestMonth > MAN_NU });
     });
   }
 
   /* ── Skýrslur: vinnublöð (sara_yfirferd) og það sem er í vinnslu ── */
+  // Árið sem úttektin hófst á sé henni ólokið, annars 0. Hafin í fyrra og ólokin telst enn með eftir áramót (sama regla og hafidAr í 476).
+  function hafidAr(a, AR) { const y = +((a || {}).field_inspected_year) || 0, l = +((a || {}).last_year_inspected) || 0; return l !== AR && (y === AR || (y === AR - 1 && l < y)) ? y : 0; }
   async function saekjaSkyrslur() {
     const c = sb();
     if (!c) throw new Error('Engin tenging við gagnagrunn');
@@ -4428,9 +4453,11 @@
     const rv = await c.from('sara_yfirferd').select('*').in('stada', ['bidur', 'samthykkt']);
     if (rv.error) throw rv.error;
     const blod = rv.data || [], ars = P('arsskodun_customers') || {};
-    const iVinnslu = Object.keys(ars).filter(id => +((ars[id] || {}).field_inspected_year) === AR && +((ars[id] || {}).last_year_inspected) !== AR).map(Number).filter(Boolean);
+    const iVinnslu = Object.keys(ars).filter(id => hafidAr(ars[id], AR)).map(Number).filter(Boolean);
+    const arV = {}; iVinnslu.forEach(id => { arV[id] = hafidAr(ars[id], AR); });
+    const FRA = AR - 1;   // vinnublað eða úttekt úr desember á reikning og skýrslu fyrra árs
     const fids = [...new Set(blod.map(b => b.fyrirtaeki_id).filter(Boolean).concat(iVinnslu))];
-    const D = { blod, iVinnslu, fyr: [], skjol: [], solur: [], systkin: {}, stadir: {}, AR };
+    const D = { blod, iVinnslu, fyr: [], skjol: [], solur: [], systkin: {}, stadir: {}, AR, arV };
     if (!fids.length) return D;
     const rf = await c.from('fyrirtaeki').select('id,nafn,customer_base_id,deleted_at').in('id', fids);
     if (rf.error) throw rf.error;
@@ -4441,8 +4468,8 @@
     const bases = [...new Set(D.fyr.map(f => f.customer_base_id).filter(Boolean))];
     const tomt = Promise.resolve({ data: [] });
     const [rd, rs, rsy] = await Promise.all([
-      c.from('customer_documents').select('fyrirtaeki_id,doc_type,doc_date,year').in('fyrirtaeki_id', fids).in('doc_type', ['uttektarskyrsla', 'brunakerfi']).eq('year', AR).not('is_duplicate', 'is', true),
-      bases.length ? c.from('solur').select('id,num,customer_base_id,customer_id,created_at,samtals,greitt_med,paid_at,is_credit,credit_of,dk_invoice_id').in('customer_base_id', bases).eq('status', 'final').gte('created_at', AR + '-01-01') : tomt,
+      c.from('customer_documents').select('fyrirtaeki_id,doc_type,doc_date,year').in('fyrirtaeki_id', fids).in('doc_type', ['uttektarskyrsla', 'brunakerfi']).gte('year', FRA).not('is_duplicate', 'is', true),
+      bases.length ? c.from('solur').select('id,num,customer_base_id,customer_id,created_at,samtals,greitt_med,paid_at,is_credit,credit_of,dk_invoice_id').in('customer_base_id', bases).eq('status', 'final').gte('created_at', FRA + '-01-01') : tomt,
       bases.length ? c.from('fyrirtaeki').select('id,customer_base_id').in('customer_base_id', bases).is('deleted_at', null) : tomt
     ]);
     D.skjol = rd.data || [];
@@ -4467,11 +4494,14 @@
     const m = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(String(b.dagsetning || '').trim());
     if (m) return new Date(+m[3], +m[2] - 1, +m[1]).getTime();
     const t = String(b.manudur || '').trim().toLowerCase(), i = MAN.findIndex(x => t.indexOf(x) === 0);
-    return i >= 0 ? new Date(AR, i, 1).getTime() : 0;
+    if (i < 0) return 0;
+    const d = new Date(AR, i, 1).getTime();
+    return d > Date.now() + 31 * 864e5 ? new Date(AR - 1, i, 1).getTime() : d;   // „desember" lesið í janúar er desember í fyrra
   }
   function sonnun(fid, fra, D) {
+    if (!fra) fra = new Date(D.AR, 0, 1).getTime();   // óþekkt dagsetning: aðeins líðandi ár, eins og áður
     const f = D.fyr.find(x => x.id === fid) || null;
-    const sk = D.skjol.filter(d => d.fyrirtaeki_id === fid && (!d.doc_date || tStamp(d.doc_date) >= fra)).sort((a, b) => tStamp(b.doc_date) - tStamp(a.doc_date))[0] || null;
+    const sk = D.skjol.filter(d => d.fyrirtaeki_id === fid && (d.doc_date ? tStamp(d.doc_date) >= fra : +d.year >= new Date(fra).getFullYear())).sort((a, b) => tStamp(b.doc_date) - tStamp(a.doc_date))[0] || null;
     const systkin = f && f.customer_base_id ? (D.systkin[f.customer_base_id] || 0) : 0, stadir = f && D.stadir ? D.stadir[f.customer_base_id] : null;
     // 368ab: reikningur á SAMA stað (solur.customer_id — 723 af 761 sölum 2026 vísa á stað sama kúnna). Vísi salan á engan
     // lifandi stað kúnnans (enginn, eyddur eða sameinaður) telst hún aðeins ef kúnninn á einn stað: Pizzan á 11 staði og
@@ -4567,12 +4597,70 @@
   }
   // Úttektir með skoðunarmánuði, vinnublaði og síðasta Stólpa-reikningi (sql/2026-09-11_gleymt_uttekt_stolpi.sql). Úttektir
   // rukkaðar gegnum Stólpa (fyrri eigendur) eru í sér sýn — teljast greiddar fyrri eigendum, aldrei rukkaðar aftur.
+  /* 24.12.2026 — BRUNAKERFI ÁN REIKNINGS (verk 96437b1b). Sýnin á bak við „Úttekt án reiknings“ les aðeins úttektarskýrslur, svo
+   * brunakerfi komust aldrei á listann og Hlíðasmári 15 og 19 biðu órukkuð í sjö mánuði. Skýrsla telst rukkuð ef hún er pöruð við
+   * gildan reikning, eða ef gildur brunakerfisreikningur er á SAMA stað frá 14 dögum fyrir skoðun til 120 daga eftir hana. Vanti
+   * dagsetningu ræður árið. Bakfærð og að fullu kreditfærð sala er ekki reikningur; drög eru það ekki heldur og eru nefnd á röðinni. */
+  function brunaAnReiknings(gogn, nu) {
+    const D = 864e5, ms = x => { const t = Date.parse(String(x || '').slice(0, 10)); return isFinite(t) ? t : null; };
+    const kredit = {};
+    gogn.kredit.forEach(k => { if (k.status !== 'void') kredit[k.credit_of] = (kredit[k.credit_of] || 0) + Math.abs(Number(k.samtals) || 0); });
+    const gild = s => s.status === 'final' && !s.is_credit && !(kredit[s.id] && kredit[s.id] >= Math.abs(Number(s.samtals) || 0) - 1);
+    const salaId = new Map(gogn.solur.map(s => [String(s.id), s])), salaNr = new Map(gogn.solur.map(s => [String(s.num || ''), s]));
+    const skjalGilt = d => { const s = salaNr.get(String(d.invoice_number || '')); return s ? gild(s) : true; };
+    const skjalId = new Map(gogn.reikningar.map(d => [String(d.id), d]));
+    const parad = new Set();
+    gogn.por.forEach(p => {
+      const s = p.solur_id != null ? salaId.get(String(p.solur_id)) : null, d = p.invoice_doc_id != null ? skjalId.get(String(p.invoice_doc_id)) : null;
+      if ((s && gild(s)) || (d && skjalGilt(d))) parad.add(String(p.report_doc_id));
+    });
+    const naerri = (sk, dags, ar) => { const a = ms(sk.doc_date), b = ms(dags); return a == null || b == null ? +ar === +sk.year : b >= a - 14 * D && b <= a + 120 * D; };
+    const arAf = x => String(x || '').slice(0, 4);
+    return gogn.skyrslur.filter(sk => {
+      if (nu - (ms(sk.doc_date) || ms(sk.created_at) || nu) < 30 * D || parad.has(String(sk.id))) return false;
+      if (sk.fyrirtaeki_id == null) return true;
+      return !gogn.solur.some(s => +s.customer_id === +sk.fyrirtaeki_id && s.bruna && gild(s) && naerri(sk, s.created_at, arAf(s.created_at))) &&
+        !gogn.reikningar.some(d => +d.fyrirtaeki_id === +sk.fyrirtaeki_id && d.bruna && skjalGilt(d) && naerri(sk, d.doc_date, d.year));
+    }).map(sk => {
+      const drog = gogn.solur.find(s => +s.customer_id === +sk.fyrirtaeki_id && s.bruna && s.status === 'drog');
+      return { id: sk.id, fyrirtaeki_id: sk.fyrirtaeki_id, nafn: sk.nafn, heimilisfang: sk.heimilisfang, skodun_dags: sk.doc_date || null, skodun_heimild: 'skyrsla',
+        dagar: Math.floor((nu - (ms(sk.doc_date) || ms(sk.created_at) || nu)) / D), drog: drog ? drog.num : '' };
+    }).sort((a, b) => b.dagar - a.dagar);
+  }
+  async function saekjaBruna(c) {
+    const val = r => { if (r.error) throw r.error; return r.data || []; };
+    const lota = async (ids, f) => { const ut = []; for (let i = 0; i < ids.length; i += 100) ut.push(...val(await f(ids.slice(i, i + 100)))); return ut; };
+    const fraAri = Math.max(2026, new Date().getFullYear() - 1);
+    const sk = await DB.fetchAll((from, to) => c.from('customer_documents').select('id,fyrirtaeki_id,year,doc_date,created_at,customer_name,file_name')
+      .eq('doc_type', 'brunakerfi').gte('year', fraAri).not('is_duplicate', 'is', true).order('id').range(from, to));
+    if (!sk || !sk.length) return [];
+    const ids = sk.map(x => x.id), fids = [...new Set(sk.map(x => x.fyrirtaeki_id).filter(x => x != null))];
+    const S_REITIR = 'id,num,status,samtals,created_at,customer_id,is_credit,source,vidskiptategund', D_REITIR = 'id,fyrirtaeki_id,year,doc_date,invoice_number,vidskiptategund';
+    const [por, stadir, salaStad, skjolStad] = await Promise.all([
+      lota(ids, l => c.from('document_pairs').select('report_doc_id,solur_id,invoice_doc_id').in('report_doc_id', l)),
+      lota(fids, l => c.from('fyrirtaeki').select('id,nafn,heimilisfang').in('id', l)),
+      lota(fids, l => c.from('solur').select(S_REITIR).in('customer_id', l).or('source.eq.brunakerfi,vidskiptategund.eq.brunakerfi').gte('created_at', fraAri + '-01-01')),
+      lota(fids, l => c.from('customer_documents').select(D_REITIR).eq('doc_type', 'reikningur').eq('vidskiptategund', 'brunakerfi').gte('year', fraAri).in('fyrirtaeki_id', l))
+    ]);
+    const vantar = (l, k, til) => [...new Set(l.map(p => p[k]).filter(x => x != null))].filter(x => !til.some(y => +y.id === +x));
+    const [salaPar, skjolPar] = await Promise.all([
+      lota(vantar(por, 'solur_id', salaStad), l => c.from('solur').select(S_REITIR).in('id', l)),
+      lota(vantar(por, 'invoice_doc_id', skjolStad), l => c.from('customer_documents').select(D_REITIR).in('id', l))
+    ]);
+    const solur = salaStad.concat(salaPar).map(s => Object.assign({}, s, { bruna: s.source === 'brunakerfi' || s.vidskiptategund === 'brunakerfi' }));
+    const kredit = await lota(solur.map(s => s.id), l => c.from('solur').select('credit_of,samtals,status').in('credit_of', l));
+    const stad = new Map(stadir.map(f => [+f.id, f]));
+    return brunaAnReiknings({ por, solur, kredit, reikningar: skjolStad.concat(skjolPar).map(d => Object.assign({}, d, { bruna: d.vidskiptategund === 'brunakerfi' })),
+      skyrslur: sk.map(x => Object.assign({}, x, { nafn: (stad.get(+x.fyrirtaeki_id) || {}).nafn || String(x.file_name || x.customer_name || '').replace(/(\.pdf)+$/i, '').slice(0, 80), heimilisfang: (stad.get(+x.fyrirtaeki_id) || {}).heimilisfang || '' })) }, Date.now());
+  }
   async function saekjaGleymt() {
     const c = sb();
     if (!c) throw new Error('Engin tenging við gagnagrunn');
     const fjortan = new Date(Date.now() - 14 * 864e5).toISOString();
+    // Brunakerfin lesast samhliða og bregðast sjálf: villa þar fellir ekki hina kaflana og verður aldrei „0“.
+    const brunaLoford = saekjaBruna(c).then(b => ({ b, v: '' }), e => ({ b: null, v: (e && e.message) || String(e) }));
     const [ru, rg, rk, rs] = await Promise.all([
-      c.from('v_gleymt_ad_rukka_uttekt').select('fyrirtaeki_id,nafn,heimilisfang,postnumer,skyrslur,skyrsla_dags,skodun_dags,skodun_heimild,vinnublad_id,vinnublad_manudur,vinnublad_dags,vinnublad_stada,stolpi_sidast_nr,stolpi_sidast_dags,stolpi_sidast_stada,stolpi_sidast_upphaed').order('skodun_dags', { ascending: true }),
+      c.from('v_gleymt_ad_rukka_uttekt').select('fyrirtaeki_id,nafn,heimilisfang,postnumer,skyrslur,skyrsla_dags,skodun_dags,skodun_heimild,vinnublad_id,vinnublad_manudur,vinnublad_dags,vinnublad_stada,stolpi_sidast_nr,stolpi_sidast_dags,stolpi_sidast_stada,stolpi_sidast_upphaed,ekki_rukkun').order('skodun_dags', { ascending: true }),
       DB.fetchAll((from, to) => c.from('solur').select('id,num,customer_nafn,customer_base_id,samtals,created_at,starfsmadur').eq('greitt_med', 'greitt_sidar').eq('status', 'drog').is('paid_at', null).lt('created_at', fjortan).order('created_at', { ascending: true }).order('id').range(from, to)).then(data => ({ data, error: null }), error => ({ data: null, error })),
       DB.fetchAll((from, to) => c.from('solur').select('id,num,customer_nafn,customer_base_id,samtals,created_at,greitt_med,starfsmadur').in('greitt_med', ['kort', 'reidufe']).is('paid_at', null).eq('status', 'final').not('is_credit', 'is', true).order('created_at', { ascending: true }).order('id').range(from, to)).then(data => ({ data, error: null }), error => ({ data: null, error })),
       c.from('v_gleymt_uttekt_stolpi').select('fyrirtaeki_id,nafn,heimilisfang,postnumer,skodun_dags,skodun_heimild,stolpi_nr,stolpi_dags,stolpi_stada,stolpi_upphaed').order('skodun_dags', { ascending: true })
@@ -4611,7 +4699,8 @@
       }).map(b => Object.assign({}, b, { upphaed: upphaed(b) })).sort((a, b) => b.upphaed - a.upphaed);
     } catch (_) { blod = []; }   // þessi hluti má ekki fella hina þrjá
 
-    return { uttekt: (ru.data || []).slice().sort(rodSkodun), sidar: rg.data || [], kort: rk.data || [], blod: blod,
+    const br = await brunaLoford;
+    return { bruna: br.b, brunaVilla: br.v, uttekt: (ru.data || []).slice().sort(rodSkodun), sidar: rg.data || [], kort: rk.data || [], blod: blod,
       stolpi: rs.error ? null : (rs.data || []).slice().sort(rodSkodun), stolpiVilla: rs.error ? (rs.error.message || String(rs.error)) : '' };
   }
   const BAKF_ORD = ['bakfær', 'kreditreikn', 'kredit', 'leiðrétt', 'endurgreið', 'tvírukk', 'breyta reikn', 'rangur reikn', 'afrit af reikn', 'fella niður'];
@@ -4627,6 +4716,11 @@
     if (rp.error) throw rp.error;
     return { postar: (rp.data || []).filter(m => m.folder !== 'SENT'), kredit: rc.data || [] };
   }
+  // Fjöldi ógreiddra krafna: kreditnótur og kreditfærðir reikningar teljast ekki (28.12.2026, sama regla og í listanum sjálfum)
+  async function teljaKrofur(c) {
+    const radir = await DB.fetchAll((from, to) => c.from('solur').select('id').eq('greitt_med', 'reikningur').is('paid_at', null).neq('status', 'void').order('id').range(from, to));
+    return (await DB.anKreditfaerdra(radir)).length;
+  }
   async function saekjaAfgreidslu() {
     const c = sb();
     if (!c) throw new Error('Engin tenging við gagnagrunn');
@@ -4635,7 +4729,7 @@
     const SEL_S = 'id,num,customer_nafn,samtals,created_at,greitt_med,status,paid_at,is_credit';
     const [rv, ro] = await Promise.all([
       c.from('solur').select(SEL_S).eq('starfsmadur', 'Kassi').gte('created_at', vika.toISOString()).neq('status', 'void'),
-      DB.fetchAll((from, to) => c.from('solur').select(SEL_S).eq('starfsmadur', 'Kassi').is('paid_at', null).neq('status', 'void').not('is_credit', 'is', true).order('id').range(from, to)).then(data => ({ data, error: null }), error => ({ data: null, error }))
+      DB.fetchAll((from, to) => c.from('solur').select(SEL_S).eq('starfsmadur', 'Kassi').is('paid_at', null).neq('status', 'void').not('is_credit', 'is', true).order('id').range(from, to)).then(r => DB.anKreditfaerdra(r)).then(data => ({ data, error: null }), error => ({ data: null, error }))
     ]);
     if (rv.error) throw rv.error;
     return { vika: (rv.data || []).filter(s => !s.is_credit), opin: ro.data || [], dagur: d0.getTime() };
@@ -5580,17 +5674,17 @@
       body += '<div class="sect">Samþykkt vinnublöð með bæði skýrslu og reikningi — líklega búin (' + bF.synd.length + ')</div>' +
         (bF.synd.length ? bF.synd.map(x => bRod(x)).join('') : bF.falin.length ? '' : '<div class="more">Ekkert samþykkt vinnublað bíður þess að vera merkt klárað.</div>') +
         falinHtml('ivinnslu:vb', bF.falin.length, () => bF.falin.map(x => bRod(x, true)).join(''));
-      const aLyk = x => 'ivinnslu:ars:' + x.fid + ':' + D.AR;
-      const aF = fela(D.iVinnslu.map(fid => Object.assign({ fid }, sonnun(fid, new Date(D.AR, 0, 1).getTime(), D))).sort((a, b) => (!!(b.sk || b.rk)) - (!!(a.sk || a.rk))), aLyk);
+      const aLyk = x => 'ivinnslu:ars:' + x.fid + ':' + x.ar;
+      const aF = fela(D.iVinnslu.map(fid => Object.assign({ fid, ar: (D.arV || {})[fid] || D.AR }, sonnun(fid, new Date((D.arV || {})[fid] || D.AR, 0, 1).getTime(), D))).sort((a, b) => (!!(b.sk || b.rk)) - (!!(a.sk || a.rk))), aLyk);
       const arsMed = aF.synd.filter(x => x.sk || x.rk).length;
       const aRod = (x, falinn) => {
-        const f = { l: aLyk(x), e: k, d: (x.nafn || '#' + x.fid) + ' — Ársskoðun ' + D.AR, falinn };
+        const f = { l: aLyk(x), e: k, d: (x.nafn || '#' + x.fid) + ' — Ársskoðun ' + x.ar, falinn };
         return '<div class="akrow' + (falinn ? ' falid' : '') + '"><span class="aknr">' + (x.sk && x.rk ? '✓' : x.sk || x.rk ? '½' : '·') + '</span><div class="akinfo">' +
           '<a class="clink" href="#company/' + x.fid + '" data-t5="fyr-id" data-fid="' + x.fid + '">' + esc(x.nafn || '#' + x.fid) + '</a>' +
-          '<span class="s">' + (x.sk ? '📄 skýrsla ' + D.AR : 'engin skýrsla ' + D.AR) + ' · ' + (x.rk ? '🧾 ' + esc(x.rk.num || 'sala') + ' ' + esc(fmtD(x.rk.created_at)) : 'enginn reikningur ' + D.AR) +
+          '<span class="s">' + (x.sk ? '📄 skýrsla ' + x.ar : 'engin skýrsla ' + x.ar) + ' · ' + (x.rk ? '🧾 ' + esc(x.rk.num || 'sala') + ' ' + esc(fmtD(x.rk.created_at)) : 'enginn reikningur ' + x.ar) +
             felaTakki(f) + '</span>' + skyrLina(f) + '</div></div>';
       };
-      body += '<div class="sect">Ársskoðun merkt í vinnslu (' + aF.synd.length + ' · ' + arsMed + ' með skýrslu eða reikningi ' + D.AR + ')</div>' +
+      body += '<div class="sect">Ársskoðun merkt í vinnslu (' + aF.synd.length + ' · ' + arsMed + ' með skýrslu eða reikningi)</div>' +
         (aF.synd.length ? '<div class="aklist">' + aF.synd.slice(0, 12).map(x => aRod(x)).join('') + '</div>' +
           (aF.synd.length > 12 ? '<div class="more">+ ' + (aF.synd.length - 12) + ' til viðbótar — sjá Ársskoðun</div>' : '') : aF.falin.length ? '' : '<div class="more">Ekkert merkt í vinnslu í Ársskoðun.</div>') +
         falinHtml('ivinnslu:ars', aF.falin.length, () => aF.falin.map(x => aRod(x, true)).join(''), 'aklist');
@@ -5694,6 +5788,7 @@
         const bLyk = x => 'gleymt:blad:vb:' + x.id;
         const uF = fela(d.uttekt, uLyk), sF = fela(d.sidar, sLyk), kF = fela(d.kort, kLyk);
         const bF = fela(d.blod || [], bLyk);
+        const brLyk = x => 'gleymt:bruna:skjal:' + x.id, brF = fela(d.bruna || [], brLyk);
         // 19.09.2026 — SAMÞYKKT VINNUBLAÐ ÁN SÖLU. Upphæðin er ÁN vsk eins og á
         // vinnublaðinu sjálfu; með vsk er hún sýnd við hliðina svo talan sem á að
         // rukka sé ekki reiknuð í hausnum á honum.
@@ -5714,11 +5809,20 @@
             '<a class="clink" href="#company/' + x.fyrirtaeki_id + '" data-t5="fyr-id" data-fid="' + x.fyrirtaeki_id + '">' + esc(x.nafn || '(ónefnt)') + '</a>' +
             '<span class="s">' + esc([x.heimilisfang, x.postnumer && String(x.heimilisfang || '').indexOf(x.postnumer) < 0 ? x.postnumer : ''].filter(Boolean).join(', ') || 'Vantar heimilisfang') +
               (x.skyrslur > 1 ? ' · ' + x.skyrslur + ' skýrslur' : '') +
+              (x.ekki_rukkun ? ' · <span class="tag" title="Númerið er á staðnum en telst ekki rukkun á úttektinni">' + esc(x.ekki_rukkun) + '</span>' : '') +
               (x.vinnublad_id ? ' · <span class="tag" title="Vinnublað í yfirferð">Á vinnublaði ' + esc(x.vinnublad_manudur || x.vinnublad_dags || '') + ' · ' + esc(VB_STADA_HEITI[x.vinnublad_stada] || x.vinnublad_stada || '—') + '</span>' : '') +
               (x.stolpi_sidast_nr ? ' · <span class="tag" title="Síðasti Stólpa-reikningur á kennitölunni (nr. ' + esc(x.stolpi_sidast_nr) + ') — aðeins verðviðmið, aldrei krafa">Síðast rukkað í Stólpa ' +
                 esc(dagsFull(x.stolpi_sidast_dags)) + ' · ' + kr(x.stolpi_sidast_upphaed) + '</span>' : '') +
               felaTakki(f) + '</span>' + skyrLina(f) + '</div>' +
           lakt('<button type="button" class="btn iv sm" data-t5="vinna-gleymt" data-fid="' + x.fyrirtaeki_id + '" title="Opna vinnuglugga: rukka gleymda úttekt">Vinna ›</button>') + '</div>';
+        };
+        const brRod = (x, falinn) => {
+          const f = { l: brLyk(x), e: k, d: (x.nafn || '') + ' — brunakerfisskýrsla án reiknings', falinn }, heiti = esc(x.nafn || '(ónefnt)');
+          return '<div class="lrow' + (falinn ? ' falid' : '') + '">' + skodunHtml(x) + '<div>' +
+            (x.fyrirtaeki_id ? '<a class="clink" href="#company/' + x.fyrirtaeki_id + '" data-t5="fyr-id" data-fid="' + x.fyrirtaeki_id + '">' + heiti + '</a>' : '<b>' + heiti + '</b>') +
+            '<span class="s">' + (x.fyrirtaeki_id ? esc(x.heimilisfang || 'Vantar heimilisfang') : 'Skýrslan er ekki tengd stað') + ' · ' + x.dagar + ' dagar frá skoðun' +
+              (x.drog ? ' · <span class="tag">Drög til: ' + esc(x.drog) + '</span>' : '') + felaTakki(f) + '</span>' + skyrLina(f) + '</div>' +
+          lakt(x.fyrirtaeki_id ? '<button type="button" class="btn iv sm" data-t5="fyr-id" data-fid="' + x.fyrirtaeki_id + '" title="Opna félagið: skýrslan og reikningar þess">Opna félagið ›</button>' : '') + '</div>';
         };
         const sRod = (x, falinn) => soluLina(x, lakt('<span class="tag">' + daga(x.created_at) + ' d.</span>', vinnaSoluTakki(x)), { l: sLyk(x), e: k, d: soluLysing(x), falinn });
         const kRod = (x, falinn) => soluLina(x, lakt('<span class="tag">' + esc(x.greitt_med === 'kort' ? 'Kort' : 'Reiðufé') + '</span>', vinnaSoluTakki(x)), { l: kLyk(x), e: k, d: soluLysing(x), falinn });
@@ -5740,10 +5844,15 @@
             '<div class="more">„✓ Samþykkja" skrifar aðeins stöðu og býr enga sölu til — samþykktin er leyfi, ekki aðgerð.</div>'
           : '') +
           '<div class="sect">Úttekt ' + AR + ' án reiknings (' + uF.synd.length + ')</div>' +
-          (uF.synd.length || uF.falin.length ? '<div class="sectm">Enginn reikningur á stað, kúnna né systurstað — og ekki rukkað gegnum Stólpa. Skoðanir jan.–apr. teljast greiddar fyrri eigendum.</div>' : '') +
+          (uF.synd.length || uF.falin.length ? '<div class="sectm">Enginn gildur úttektarreikningur á stað, kúnna né systurstað — og ekki rukkað gegnum Stólpa. Felldur reikningur og hrein vörusala teljast ekki. Skoðanir jan.–apr. teljast greiddar fyrri eigendum.</div>' : '') +
           (uF.synd.length ? uF.synd.slice(0, 15).map(x => uRod(x)).join('') + (uF.synd.length > 15 ? '<div class="more">+ ' + (uF.synd.length - 15) + ' til viðbótar</div>' : '')
             : uF.falin.length ? '' : '<div class="more">Engin úttekt án reiknings.</div>') +
           falinHtml('gleymt:uttekt', uF.falin.length, () => uF.falin.map(x => uRod(x, true)).join('')) +
+          (d.brunaVilla ? '<p class="err">Náði ekki í brunakerfi án reiknings: ' + esc(d.brunaVilla) + '</p>'
+            : '<div class="sect">Brunakerfi án reiknings (' + brF.synd.length + ')</div>' +
+              '<div class="sectm">Skýrsla eldri en 30 daga og enginn brunakerfisreikningur á staðnum nálægt skoðuninni.</div>' +
+              (brF.synd.length ? brF.synd.map(x => brRod(x)).join('') : brF.falin.length ? '' : '<div class="more">Öll skoðuð brunakerfi eru rukkuð.</div>') +
+              falinHtml('gleymt:bruna', brF.falin.length, () => brF.falin.map(x => brRod(x, true)).join(''))) +
           (st === null ? '<p class="err">Náði ekki í úttektir rukkaðar gegnum Stólpa: ' + esc(d.stolpiVilla) + '</p>'
             : st.length ? '<div class="sect">Fyrri eigendur — Stólpa-reikningur eða skoðun jan.–apr. (' + st.length + ')</div>' +
               '<div class="more">Teljast greiddar fyrri eigendum — aldrei rukka aftur · <button type="button" class="fela syna" data-t5="syna-hluta" data-h="gleymt:stolpi" aria-expanded="' + stSyna + '">' +
@@ -5755,7 +5864,7 @@
           (kF.synd.length ? kF.synd.slice(0, 8).map(x => kRod(x)).join('') : kF.falin.length ? '' : '<div class="more">Allt merkt greitt.</div>') +
           falinHtml('gleymt:kort', kF.falin.length, () => kF.falin.map(x => kRod(x, true)).join(''));
         sum = (bF.synd.length ? bF.synd.length + ' vinnublöð órukkuð (' + kr(bF.synd.reduce((s, x) => s + x.upphaed, 0)) + ') · ' : '') +
-          uF.synd.length + ' úttektir án reiknings · ' + sF.synd.length + ' greitt síðar · ' + kF.synd.length + ' ómerkt greitt' + falinSum(uF.falin.length + sF.falin.length + kF.falin.length + bF.falin.length);
+          uF.synd.length + ' úttektir án reiknings · ' + (d.brunaVilla ? 'brunakerfi ómæld · ' : brF.synd.length ? brF.synd.length + ' brunakerfi án reiknings · ' : '') + sF.synd.length + ' greitt síðar · ' + kF.synd.length + ' ómerkt greitt' + falinSum(uF.falin.length + sF.falin.length + kF.falin.length + bF.falin.length + brF.falin.length);
       }
       return modPanel(k, sum, body, uppfTakki('gleymt') + '<button type="button" class="btn iv sm" data-t5="go" data-view="krofu-yfirlit">Kröfu yfirlit ›</button>');
     }
@@ -6309,7 +6418,7 @@
           '<button type="button" class="efst-hgrip" aria-label="Draga upp eða niður til að breyta hæð kassanna" title="Dragðu niður til að lengja kassana — tvísmelltu til að fá sjálfgefna hæð"></button>'
         : '') +
       '</div>';
-    const layout = '<div class="layout' + (topHtml ? '' : ' nol') + (haegri ? ' selh' : ' nor') + '">' +
+    const layout = '<div class="layout' + (topHtml ? '' : ' nol') + (haegri ? ' selh' + (S.selUppi === selId ? ' uppi' : '') : ' nor') + '">' +
       (topHtml ? '<aside class="rail left" aria-label="Einingar hamsins">' + topHtml + '</aside>' : '') +
       efst +
       '<div class="main">' + board + '</div>' +
@@ -6452,13 +6561,13 @@
   }
 
   // Eftir smell á mál: tryggja að valið mál sjáist (hliðarspjaldið á tölvu, spjaldið undir línunni í síma).
-  function synaVal() {
+  function synaVal(hvernig) {
     const v = document.getElementById(VIEW_ID), root = v && v.shadowRoot;
     if (!root) return;
     const el = [...root.querySelectorAll('.sel.side, .sel.inline')].find(x => x.offsetParent !== null);
     if (!el) return;
     const b = el.getBoundingClientRect();
-    if (b.top < 0 || b.top > window.innerHeight - 140) el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    if (b.top < 0 || b.top > (hvernig ? window.innerHeight / 3 : window.innerHeight - 140)) el.scrollIntoView({ block: 'start', behavior: hvernig || 'smooth' });
   }
   // Fyrirtæki máls: beint ef málið er tengt fyrirtæki, annars eftir viðskiptavini (customers_base);
   // annars opnast leitin með nafninu svo hægt sé að velja rétta fyrirtækið.
@@ -7171,7 +7280,6 @@
     if (a && a.indexOf('yr-') === 0 && window.YfirsynRond) { if (YfirsynRond.smellur(el, e)) return; }   // 523 Yfirsýnarröndin
     if (a && a.indexOf('sj-') === 0 && window.Stjornstod) { if (Stjornstod.smellur(el, e)) return; }   // 553 Stjórnstöð
     const c = cfg();
-    const krefstStillinga = () => { if (stillingarTilbunar()) return true; toast('Stillingarnar eru enn að hlaðast — reyndu aftur eftir augnablik.', true); return false; };
     const nyttId = () => 'lk' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
     switch (a) {
       case 'take': take(id); return;
@@ -7990,7 +8098,7 @@
    * hjálparföll. Síðan teiknar sig þegar þetta borð teiknar (sjá _eftir í render()). Ekkert hér skrifar sjálft. */
   // 09.10.2026 — það sem 448 (Tölvupóstar) þarf frá borðinu: teikna, toast, skuggarótin (fyrir eigið stílblað) og að opna mál.
   window.Bord368 = {
-    render, toast,
+    render, toast, sb, finnaFyrirtaeki,   // 553: „+ Skrá" í Kröfum notar sömu félagaleit og borðið
     // 489 Vinnusamantekt endurnýtir Fela/Skýring-kerfið: sama geymsla (thjonustubord_falid), sömu smellir, sömu takkar.
     felaApi: { felaTakki, skyrLina, erFalid, falinHtml },
     root: () => { const v = document.getElementById(VIEW_ID); return v && v.shadowRoot; },
@@ -8010,7 +8118,27 @@
     },
     // 513 VIP-vakt: „↩ Svara" opnar Tölvupósta-haminn. false ef hamurinn er ekki til eða falinn hjá þeim sem situr við borðið.
     opnaHam: k => { const n = nu(); if (!M(k) || hamFalinnHja(n, k)) return false; const c = cfg(); c.mode = k; S.filter = (M(k) || MODES.thjonusta).filter || 'allt'; S.synd = PAGE; S.view = 'master'; valIHam(); render(); vistaCfg({ mode: c.mode }); return true; },
-    opnaMal: id => { const c = cfg(); c.mode = 'thjonusta'; S.filter = MODES.thjonusta.filter || 'allt'; S.synd = PAGE; S.view = 'master'; S.sel[nu()] = id; render(); vistaCfg({ mode: c.mode }); },
+    // 28.12.2026 (Agnar: „ég get ekkkkert gert við þetta"): í nýju Stjórnstöðinni teiknast aðeins Dagskráin í flipanum „Dagskrá & vikan"
+    // og hamurinn „Master og mitt borð" er falinn hjá honum, svo „Opna mál" endaði alltaf á Dagskránni án málsins. Málið opnast nú sem
+    // „Valið mál" við Dagskrána (selFra = hamurinn sem stendur). Þar sem hamurinn sést er leiðin óbreytt.
+    opnaMal: id => {
+      const n = nu(), c = cfg(), sj = window.Stjornstod;
+      S.sel[n] = id;
+      if ((sj && sj.virkt(n) && sj.tilDagskrar) || hamFalinnHja(n, 'thjonusta')) {
+        if (sj && sj.virkt(n) && sj.tilDagskrar) sj.tilDagskrar();
+        if (hamFalinnHja(n, c.mode)) c.mode = lendingarHamur(n, '');
+        S.selFra = c.mode;
+        S.selUppi = id;                    // teiknað ofan við Dagskrána (.layout.uppi), ekki undir henni
+        render();
+        // Nokkrum sinnum: gögn sem berast eftir opnun (Yfirsýnin ofar á síðunni) ýta málinu niður, mælt 855 px á síma. Hættir um leið
+        // og notandinn snertir eitthvað. Ekki „smooth" — teikning í miðju skruni stöðvaði það.
+        let snert = false;
+        ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(t => window.addEventListener(t, () => { snert = true; }, { once: true, passive: true, capture: true }));
+        [40, 400, 900, 1600, 2600].forEach(ms => setTimeout(() => { if (!snert && S.sel[n] === id) synaVal('auto'); }, ms));
+        return;
+      }
+      c.mode = 'thjonusta'; S.filter = MODES.thjonusta.filter || 'allt'; S.synd = PAGE; S.view = 'master'; render(); vistaCfg({ mode: c.mode });
+    },
     // 553 Stjórnstöð: gögnin í Afgreiðslu (forgangsmál + skilaboð, sama og eining 28/31) og „Dagskrá & vikan" = Mitt vinnuborð með Dagskrána eina í flipa.
     idagMal,
     isPost, postOf, loadPost, reply, setjaA, dagskrarTakki,

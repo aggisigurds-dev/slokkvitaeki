@@ -7,7 +7,14 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
-const { maela, skriftur } = require('../tools/audit-cache-bump.cjs');
+const vordur = require('../tools/audit-cache-bump.cjs');
+const { skriftur } = vordur;
+// Hver mæling er gerð tvisvar: með minni og án þess. Svarið verður að vera það sama.
+const maela = (dir) => {
+  const an = vordur.maela(dir), med = vordur.maela(dir, true);
+  assert.deepStrictEqual([med.skodad, med.raud, med.gul], [an.skodad, an.raud, an.gul], 'minnið breytir ekki úrskurðinum');
+  return med;
+};
 
 const HTML = (a, b, c) => [
   '<script src="/js/stok.js?v=' + a + '"></script>',
@@ -23,7 +30,9 @@ test('hópunin er sú sama og í build-dist: defer-skil gera skrift staka, athug
 
 test('breyting eftir merki: stök RAUTT, búntuð GULT — og nýtt merki GRÆNT', (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cache-bump-'));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const skyndi = fs.mkdtempSync(path.join(os.tmpdir(), 'cache-bump-minni-'));
+  process.env.VERDIR_SKYNDI = skyndi;
+  t.after(() => { for (const d of [dir, skyndi]) fs.rmSync(d, { recursive: true, force: true }); });
   const git = (...a) => execFileSync('git', ['-c', 'user.name=prof', '-c', 'user.email=prof@example.invalid', '-c', 'core.autocrlf=false', ...a], { cwd: dir, stdio: 'ignore' });
   const skrifa = (p, s) => { fs.mkdirSync(path.dirname(path.join(dir, p)), { recursive: true }); fs.writeFileSync(path.join(dir, p), s); };
   git('init', '-q');
@@ -48,4 +57,9 @@ test('breyting eftir merki: stök RAUTT, búntuð GULT — og nýtt merki GRÆNT
   git('commit', '-qam', 'ný merki');
   r = maela(dir);
   assert.deepStrictEqual([r.raud.length, r.gul.length], [0, 0]);
+  assert.strictEqual(r.urMinni, true, 'minnið var notað');
+
+  // sagan endurskrifuð (rebase/amend): minnið á ekki lengur við og öll sagan er lesin
+  git('commit', '--amend', '-qm', 'ný merki, endurskrifað');
+  assert.strictEqual(maela(dir).urMinni, false);
 });

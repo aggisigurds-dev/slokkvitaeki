@@ -25,7 +25,20 @@ const idx = les('index.html');
 const iMeta = idx.indexOf('<meta name="viewport"'), iHub = idx.indexOf("window.__HUB_VP = 'width=980, user-scalable=yes, viewport-fit=cover';"), iDefer = idx.indexOf('<script defer');
 if (iMeta < 0 || iHub < 0) villur.push('index.html: <head> verður að setja window.__HUB_VP = width=980 á snertisíma í app-ham');
 else if (!(iMeta < iHub && iHub < iDefer)) villur.push('index.html: breiddin verður að vera ákveðin STRAX á eftir viewport-meta og á undan öllum defer-skriftum — annars er fyrsta uppsetning mjó og verðirnir lesa tómt gildi');
-krefst(idx, /if \(!app \|\| app === 'bilstjori'\) return;/, 'index.html: breitt útlit á aðeins við í app-ham og ALDREI í Bílstjóranum (219 er hannaður mjór)');
+// Öppin sem halda símabreiddinni, hvert með ástæðu. Nýtt app á listanum er ákvörðun: bættu því hér við og segðu af hverju.
+//   bilstjori       219 er hannaður mjór (05.10.2026)
+//   kerfisskodun    eigið símaútlit, 476db239 (15.12.2026)
+//   slokkvitaeki    eigið app með símaútliti, 96190e5d (16.12.2026)
+const MJO_OPP = ['bilstjori', 'kerfisskodun', 'slokkvitaeki'];
+{
+  const m = idx.match(/if \(!app((?: \|\| app === '[a-z0-9_-]+')*)\) return;/);
+  const undan = m ? [...m[1].matchAll(/'([^']+)'/g)].map((x) => x[1]) : null;
+  if (!undan) villur.push('index.html: breitt útlit á aðeins við í app-ham (línan „if (!app || …) return;" fannst ekki)');
+  else {
+    MJO_OPP.filter((a) => !undan.includes(a)).forEach((a) => villur.push('index.html: appið ' + a + ' á að halda símabreiddinni en fær nú breiða útlitið (980 px)'));
+    undan.filter((a) => !MJO_OPP.includes(a)).forEach((a) => villur.push('index.html: appið ' + a + ' er tekið undan breiða útlitinu — sé það ákvörðun á það heima í MJO_OPP hér með ástæðu'));
+  }
+}
 krefst(idx, /if \(localStorage\.getItem\('simi_breidd'\) === 'mjo'\) return;/, 'index.html: ?breidd=mjo (localStorage.simi_breidd) verður að slökkva á breiða útlitinu á því tæki');
 krefst(idx, /matchMedia\('\(pointer: coarse\)'\)\.matches \|\| \(\(navigator\.maxTouchPoints \|\| 0\) > 1 && matchMedia\('\(hover: none\)'\)\.matches\)/, 'index.html: snertitæki verður að vera skilgreint eins og touchPrimary í 353 — annars eru breiddin og króm-skalinn ósammála');
 krefst(idx, /if \(\(window\.innerWidth \|\| 0\) >= 901\) return;/, 'index.html: sími sem er þegar breiður (Tölvusíðu-hamur) á að vera ósnertur');
@@ -50,5 +63,5 @@ fs.readdirSync(dir).filter(f => /\.js$/.test(f) && !thekkt.has(f)).forEach(f => 
 });
 
 if (villur.length) { console.log('RED  SÍMI-BREIDD — ' + villur.length + ' brot:\n  · ' + villur.join('\n  · ')); process.exit(1); }
-console.log('SÍMI-BREIDD GRÆNT — <head> velur 980 px á snertisíma í app-ham (ekki Bílstjóri, ekki ?breidd=mjo) og allir sex viewport-verðirnir virða valið.');
+console.log('SÍMI-BREIDD GRÆNT — <head> velur 980 px á snertisíma í app-ham (ekki ' + MJO_OPP.join(', ') + '; ekki ?breidd=mjo) og allir sex viewport-verðirnir virða valið.');
 process.exit(0);

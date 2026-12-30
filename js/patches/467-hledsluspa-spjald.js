@@ -241,6 +241,15 @@
     return +(window.Companies && Companies.currentId) || 0;
   }
   let inni = false;
+  // 28.12.2026 (afköst): offsetHeight hér þvingaði útlit allrar síðunnar í hverri umferð (0,3–0,4 s við opnun). Hæðin kemur frá
+  // ResizeObserver; óþekkt hæð (nýr hnútur) telst sýnileg ef eitthvað er í honum og vaktin leiðréttir strax í næsta ramma.
+  const _haed = new WeakMap();
+  const _ro = window.ResizeObserver ? new ResizeObserver((L) => { for (const e of L) { const h = e.target.offsetHeight, f = _haed.get(e.target); _haed.set(e.target, h); if (!h !== !f || f === -1) schedule(); if (!e.target.isConnected) _ro.unobserve(e.target); } }) : null;
+  function sest(cols) {
+    if (!_ro) return !!cols.offsetHeight;
+    if (!_haed.has(cols)) { _haed.set(cols, -1); _ro.observe(cols); }
+    const h = _haed.get(cols); return h === -1 ? !!cols.childElementCount : !!h;
+  }
   function tick() {
     if (inni || document.hidden) return; inni = true;
     try {
@@ -248,7 +257,7 @@
       const cols = main.querySelector('.uttekt-cols');
       let el = document.getElementById('_hsp-spjald');
       // tækjadálkarnir eru ekki á síðunni (listi, brunakerfi-flipi …) → spjaldið falið, aldrei fjarlægt
-      if (!cols || !cols.offsetHeight) { if (el) el.hidden = true; return; }
+      if (!cols || !sest(cols)) { if (el) el.hidden = true; return; }
       if (!el) { el = skel(); cols.parentNode.insertBefore(el, cols); }
       else if (el.nextElementSibling !== cols) cols.parentNode.insertBefore(el, cols);   // .uttekt-cols endurgerð → sami hnútur, réttur staður
       if (el.hidden) el.hidden = false;

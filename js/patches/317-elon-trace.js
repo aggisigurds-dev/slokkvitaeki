@@ -25,9 +25,9 @@
     if (row) return String(row.getAttribute('data-co-id') || '');
     const dyg = el.closest('._dyg-section');
     if (dyg && dyg.dataset && dyg.dataset.coId) return String(dyg.dataset.coId);
-    const co = el.closest('[data-co-id]');
+    const co = el.closest('[data-co-id],[data-felag-id]');
     if (co) {
-      const v = co.getAttribute('data-co-id');
+      const v = co.getAttribute('data-co-id') || co.getAttribute('data-felag-id');
       if (v && /^\d+$/.test(v)) return v;
     }
     const rf = el.closest('tr.rf-bldrow');

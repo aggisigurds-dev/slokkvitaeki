@@ -117,7 +117,9 @@ async function stada(x) {
 /* ── undirbúningur: gögn, borð, blöð, flokkun, nærmyndir ──────────────────────────────────────────────────────────── */
 async function sotta(slod, ut) {
   if (fs.existsSync(ut) && fs.statSync(ut).size > 1000) return;
-  const r = await fetch(slod.startsWith('http') ? slod : VEFUR + slod);
+  const full = slod.startsWith('http') ? slod : VEFUR + slod;
+  // teikn-mynd/teikn-pdf krefjast innskráningar (401): kaka lotunnar í HUB_USER, aðeins send á okkar eigið lén
+  const r = await fetch(full, process.env.HUB_USER && full.startsWith(VEFUR + '/') ? { headers: { Cookie: 'hub_user=' + process.env.HUB_USER } } : undefined);
   if (!r.ok) throw new Error('sækja ' + slod.slice(0, 90) + ' → ' + r.status);
   fs.writeFileSync(ut, Buffer.from(await r.arrayBuffer()));
 }
@@ -233,7 +235,9 @@ async function vista(id) {
   const samantekt = { slokkvitaeki: telTki((t) => t.bunadur === BUN.sl), slongur: telTki((t) => t.bunadur === BUN.bs), utgangar: telTki((t) => t.flokkur === 'flotti'), flottaleidir: 0,
     reykskynjarar: telTki((t) => t.bunadur === BUN.r), hitaskynjarar: telTki((t) => t.bunadur === BUN.hiti), handbodar: telTki((t) => t.bunadur === BUN.hb), stjornstodvar: telTki((t) => t.bunadur === BUN.st), mhl: L.mhl || [] };
   const notad = {}; tki.forEach((t) => { notad[t.haed_id] = true; });
-  const teikningar = bd.haedir.filter((h) => notad[h.id]).map((h) => ({ id: h.id, nafn: h.nafn + ' — ' + (L.blad_heiti && L.blad_heiti[h.nafn] || 'aðaluppdráttur'), mynd: h.image_url, frum: h.frum, skurdur: h.skurdur, heimild: L.heimild_stutt || '' }));
+  // hæð borðsins án frum (Grok-borð): ramminn sem crops.py las hnitin í — án hans birtast PDF-blöð óskölluð og hringirnir lenda utan hússins
+  const frumVara = {}; M.haedir.forEach((h) => { if (h.frum && h.frum.b > 0) frumVara[h.id] = h.frum; });
+  const teikningar = bd.haedir.filter((h) => notad[h.id]).map((h) => ({ id: h.id, nafn: h.nafn + ' — ' + (L.blad_heiti && L.blad_heiti[h.nafn] || 'aðaluppdráttur'), mynd: h.image_url, frum: h.frum || frumVara[h.id], skurdur: h.skurdur, heimild: L.heimild_stutt || '' }));
   const grein = { company_id: cid, landnr: L.landnr || null, heimilisfang: L.heimilisfang || M.heimilisfang, stada: L.stada || 'tillaga', af: L.af || 'Claude (Arnold) — lesið af teikningum og borið saman við þær',
     tki, texti: L.texti || [], heimildir: L.heimildir || [], athugasemdir: L.athugasemdir || [], samantekt, teikningar, skyrsla: null };
   const vh = vegghjalpUr(D, hb); if (vh) grein.vegghjalp = vh;      // EI-merki + hurðarop lesin í leiðinni — hjálp fyrir veggjagreininguna

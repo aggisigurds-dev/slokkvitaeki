@@ -31,6 +31,7 @@
 'use strict';
 const path = require('path');
 const SS = require(path.join(__dirname, '..', 'netlify', 'functions', '_skyrsla-solu.cjs'));
+const RS = require(path.join(__dirname, '..', 'netlify', 'functions', '_reikningur-solu.cjs'));   // veljaSkyrslu: sama val og payday-push
 
 const SUPA = 'https://osfdzskyvisifcwyjkuk.supabase.co';
 const KEY = 'sb_publishable_YVpznM5EK01qOdevQwOcIg_rMjTkT7f';
@@ -116,11 +117,12 @@ const inn = (ids) => 'in.(' + [...new Set(ids.filter((x) => x != null))].join(',
   if (!osendar.length) { console.log('✅ GRÆNT skýrsla fylgir sölu: engin ósend úttektarsala til að dæma.'); process.exit(0); }
 
   const coIds = osendar.map((s) => s.customer_id), baseIds = osendar.map((s) => s.customer_base_id);
-  const [stadir, greidendur, facts, skjol] = await Promise.all([
+  const [stadir, greidendur, facts, skjol, por] = await Promise.all([
     get('fyrirtaeki?select=id,nafn,kennitala,skyrsla_med_krofu&id=' + inn(coIds)),
     baseIds.some((x) => x != null) ? get('customers_base?select=id,nafn,kennitala&id=' + inn(baseIds)) : [],
     get('arsskodun_report_facts?select=fyrirtaeki_id,total_devices,report_year,parsed_at&fyrirtaeki_id=' + inn(coIds)),
-    get('customer_documents?select=fyrirtaeki_id,notes,year,doc_date,storage_path,created_at&doc_type=in.(uttektarskyrsla,uttektarsk%C3%BDrsla)&storage_path=not.is.null&fyrirtaeki_id=' + inn(coIds) + '&order=created_at.desc'),
+    get('customer_documents?select=id,fyrirtaeki_id,notes,year,doc_date,skodun_ar_man,storage_path,created_at&doc_type=in.(uttektarskyrsla,uttektarsk%C3%BDrsla)&storage_path=not.is.null&or=(is_duplicate.is.null,is_duplicate.eq.false)&fyrirtaeki_id=' + inn(coIds) + '&order=created_at.desc'),
+    get('document_pairs?select=report_doc_id,solur_id,status,reikn:customer_documents!invoice_doc_id(invoice_number)&report_doc_id=not.is.null&fyrirtaeki_id=' + inn(coIds) + '&order=id'),
   ]).catch((e) => { console.log('RED: náði ekki í staði/greiðendur/tölur (' + String((e && e.message) || e).slice(0, 80) + ')'); process.exit(1); });
   const eftirId = (rows, k) => { const m = new Map(); (rows || []).forEach((r) => { if (!m.has(String(r[k]))) m.set(String(r[k]), r); }); return m; };
   const S = eftirId(stadir, 'id'), B = eftirId(greidendur, 'id');
@@ -133,7 +135,7 @@ const inn = (ids) => 'in.(' + [...new Set(ids.filter((x) => x != null))].join(',
     const arS = String(new Date(s.created_at).getFullYear());
     const vidhengi = att[String(s.customer_id)] || [];
     const f = (facts || []).find((x) => String(x.fyrirtaeki_id) === String(s.customer_id) && String(x.report_year) === arS) || null;
-    const d = (skjol || []).find((x) => String(x.fyrirtaeki_id) === String(s.customer_id) && String(x.year) === arS);
+    const d = RS.veljaSkyrslu(s, (skjol || []).filter((x) => String(x.fyrirtaeki_id) === String(s.customer_id) && String(x.year) === arS), por).skjal;
     const skjal = d ? { name: d.notes || '', storage_path: d.storage_path, year: String(d.year), doc_date: d.doc_date, uppruni: 'skjal' } : null;
     const lst = vb[String(s.customer_id)] && vb[String(s.customer_id)].sala_nums;
     const erVb = /^Viðbótarúttekt við /.test(String(s.krafa_note || '')) || (Array.isArray(lst) && lst.map(String).indexOf(String(s.num)) >= 0);

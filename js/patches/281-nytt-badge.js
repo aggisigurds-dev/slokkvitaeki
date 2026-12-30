@@ -17,6 +17,13 @@
  * Takkinn er klónaður af Breyta-hnappnum eins og patch 280 gerir, svo hann
  * falli inn í röðina. Kveikt = ✓ + fjólublár texti (#7c3aed, sami og merkið).
  *
+ * 19.12.2026 (Agnar: „láta nýtt afhakast automatically þegar það er búið að klára gera reikning“):
+ *   hakið afhakast nú SJÁLFT í grunninum — kveikjan `solur_afhaka_nytt` (sql/2026-12-19_solur_afhaka_nytt.sql)
+ *   skrifar nytt_manual=false þegar sala á félaginu verður `final` (ekki kredit), hvaðan sem hún kemur (appið,
+ *   Payday-innflutningur, lotur í SQL). Sala sem var þegar til á árinu var afhökuð í sömu lotu (afrit
+ *   backup_20261219_app_settings_nytt). Röðin í Fyrirtæki í þjónustu (153) sýnir merkið heldur ekki þegar
+ *   félagið er komið með skoðun ársins — áður slapp það í gegn ef röðin bar Rekstrarfélags-merki (Heimaleiga).
+ *
  * Public: window.NyttBadge = { is, set, badgeHtml }
  */
 (() => {

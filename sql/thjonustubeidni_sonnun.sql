@@ -233,7 +233,7 @@ begin
     elsif tg_table_name = 'email_digest' then
       if new.folder is distinct from 'SENT' then return null; end if;
       select array_agg(t.id) into ids from thjonustubeidni t
-        left join email_digest e on t.channel_ref ~ '^email:\d+$' and e.id = substring(t.channel_ref from 7)::bigint
+        left join email_digest e on e.id = case when t.channel_ref ~ '^email:\d+$' then substring(t.channel_ref from 7)::bigint end   -- 30.12.2026: CASE, annars keyrir umbreytingin líka á erk:
        where t.deleted_at is null and t.archived_at is null and t.status is distinct from 'lokad'
          and ((e.sender_email is not null and new.to_addresses::text ilike '%' || e.sender_email || '%')
            or coalesce(t.tags, '[]'::jsonb)::text ~ '"(rukkun|postur-beidni|payday-xml)');

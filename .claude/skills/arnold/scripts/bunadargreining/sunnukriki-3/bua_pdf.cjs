@@ -1,6 +1,6 @@
 // Sunnukriki 3 — Búnaðargreining (prufa, ekkert félag í kerfinu): PDF með töflum, merktum blöðum og brunavarnatexta.
 const fs = require('fs'), path = require('path');
-const { chromium } = require('C:/Users/Slokkvitaeki/luna-bridge/node_modules/playwright');
+const { chromium } = require('../../_playwright.cjs');
 const H = __dirname;
 const G = JSON.parse(fs.readFileSync(path.join(H, 'greining_sunnukriki.json'), 'utf8'));
 const BV = JSON.parse(fs.readFileSync(path.join(H, 'brunavarnir_eining.json'), 'utf8'));

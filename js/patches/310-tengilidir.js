@@ -230,6 +230,8 @@
   }
 
   async function saekjaPosta(netfang) {
+    // 30.12.2026: við endurhleðslu á #tengilidir teiknast listinn áður en gagnatengingin opnast — bíða, ekki gefast upp strax.
+    if (window.DB && !DB.sb && DB.tilbuin) await DB.tilbuin();
     const sb = window.DB && DB.sb;
     if (!sb) throw new Error('engin Supabase-tenging');
     const a = String(netfang || '').toLowerCase().trim();

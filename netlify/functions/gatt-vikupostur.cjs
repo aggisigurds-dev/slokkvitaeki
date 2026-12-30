@@ -8,9 +8,11 @@
 // „Senda núna" á gatt-admin (action vikupostur-senda) kallar sendaFelagi() með thvinga:true (sendir þótt allt sé tómt).
 // Skrifar ekkert í gagnagrunninn.
 const P = require('./_portal.cjs');
-const HUB = require('./hub-adgangar.cjs'); // lota 13: innri tóki á email-send (x-sl-toki)
+const PU = require('./_postur-ut.cjs');   // 30.12.2026 (verk 810f6484): pósturinn fer um Gmail (brunaholf /api/gmail-send), ekki Resend
 const VF = require('./_gatt-verkfaeri.cjs');
-const MAIL_FROM = process.env.PORTAL_MAIL_FROM || 'Slökkvitæki ehf <noreply@slokkvitaeki.is>';
+const { skra } = require('./_keyrsluskra.cjs');
+// Sendandi: pósthólfið sjálft (PU.FRA, „Slökkvitæki ehf <eldklar@eldklar.is>“). Gamli Resend-sendandinn noreply@slokkvitaeki.is og
+// env-breytan PORTAL_MAIL_FROM eru ekki lesin lengur: Gmail sendir aðeins frá tengdu hólfi. Svar kúnnans berst í pósthólfið.
 const MAN = ['janúar', 'febrúar', 'mars', 'apríl', 'maí', 'júní', 'júlí', 'ágúst', 'september', 'október', 'nóvember', 'desember'];
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const dags = (d) => { if (!d) return ''; const x = new Date(d); return isNaN(x) ? String(d) : x.getDate() + '. ' + MAN[x.getMonth()] + ' ' + x.getFullYear(); };
@@ -124,20 +126,20 @@ async function sendaFelagi(u, opts) {
   const origin = opts.origin || 'https://slokkvitaeki.netlify.app';
   const slod = origin + '/gatt/' + (u.slug ? '?c=' + encodeURIComponent(u.slug) : '');
   const subject = 'Vikuleg samantekt — ' + felag + (efni.brynt ? ' · ' + efni.brynt + ' á eftir' : efni.n ? ' · ' + efni.n + ' atriði' : ' · allt á áætlun');
-  const hdrs = Object.assign({ 'Content-Type': 'application/json' }, await HUB.innriHausar()); // lota 13: email-send krefst starfsmanns eða innri tóka
-  if (process.env.EDGE_SHARED_KEY) hdrs['x-eldklar-key'] = process.env.EDGE_SHARED_KEY;
-  let mres;
-  try { mres = await fetch(origin + '/api/email-send', { method: 'POST', headers: hdrs, body: JSON.stringify({ from: MAIL_FROM, to, subject, html: html(felag, efni, slod) }) }); }
+  let s;
+  try { s = await PU.senda({ to, subject, html: html(felag, efni, slod) }, { notandi: opts.notandi || null }); }
   catch (e) { return { ok: false, error: 'Póstur sendist ekki', detail: String((e && e.message) || e) }; }
-  if (!mres.ok) { const t = await mres.text().catch(() => ''); return { ok: false, error: 'Póstur sendist ekki', detail: t.slice(0, 300) }; }
+  if (!s.ok) return { ok: false, error: s.ovist ? 'Óvíst hvort pósturinn fór. Athugaðu Sent í ' + PU.POSTHOLF + ' áður en þú sendir aftur.' : 'Póstur sendist ekki', detail: String(s.detail || '').slice(0, 300) };
   return { ok: true, sent_to: to, n: efni.n, brynt: efni.brynt };
 }
 
 // Mánudagskeyrslan: öll virk félög með rofann kveiktan
 exports.handler = async () => {
   if (!P.dbReady()) return { statusCode: 503, body: 'db' };
-  const t0 = Date.now();
-  const L = await rows('portal_users?active=eq.true&select=id,base_id,slug,email,display_name,syn,stillingar,active');
+  const t0 = Date.now(), started_at = new Date().toISOString();
+  let L;
+  try { L = await rows('portal_users?active=eq.true&select=id,base_id,slug,email,display_name,syn,stillingar,active'); }
+  catch (e) { await skra('gatt-vikupostur', { status: 'error', detail: String((e && e.message) || e), started_at }); throw e; }
   const ut = [];
   for (const u of L) {
     const syn = VF.lesaSyn(u);
@@ -146,6 +148,9 @@ exports.handler = async () => {
     catch (e) { ut.push({ base_id: u.base_id, ok: false, error: String((e && e.message) || e) }); }
   }
   console.log('[gatt-vikupostur] ' + ut.length + ' félög, ' + ut.filter((x) => x.ok && !x.skipped).length + ' send, ' + (Date.now() - t0) + ' ms', JSON.stringify(ut));
+  const brast = ut.filter((x) => !x.ok && !x.skipped);
+  await skra('gatt-vikupostur', { status: brast.length ? 'warn' : 'success', started_at,
+    detail: ut.filter((x) => x.ok && !x.skipped).length + ' send af ' + ut.length + (brast.length ? ' · ' + brast.length + ' brugðust: ' + brast.map((x) => 'félag ' + x.base_id + ' ' + x.error).join(' ; ') : '') });
   return { statusCode: 200, body: JSON.stringify({ ok: true, felog: ut }) };
 };
 exports.sendaFelagi = sendaFelagi;

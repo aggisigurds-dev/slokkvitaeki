@@ -42,6 +42,8 @@
     return s === 'óvirkur' || s === 'ovirkur' || s === 'inactive';
   }
 
+  window.FyrirtaekiStada = { isOvirk: isOvirk, sia: getFilter };   // fyrirtækjataflan (js/companieslist.js) síar eftir sömu reglu
+
   // ── Wrap Companies.render ──────────────────────────────────────────────
   function applyFilterPills() {
     const main = document.getElementById('companies-main');
@@ -60,7 +62,7 @@
         style="padding:6px 12px;border:1px solid ${on ? '#0f172a' : '#cbd5e1'};
                background:${on ? '#0f172a' : '#fff'};color:${on ? '#fff' : '#475569'};
                border-radius:99px;cursor:pointer;font:inherit;font-size:12.5px;font-weight:600">
-        ${label} <span style="opacity:.65;font-weight:500">${count}</span>
+        ${label} <span style="font-weight:500">${count}</span>
       </button>`;
     }
 
@@ -68,7 +70,7 @@
     strip.className = '_stada-filter';
     strip.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px;align-items:center';
     strip.innerHTML =
-      '<span style="font-size:12px;color:#64748b;text-transform:uppercase;letter-spacing:.04em;font-weight:700;margin-right:4px">Staða:</span>' +
+      '<span style="font-size:12px;color:#eef1f4;background:#1c1e23;padding:6px 10px;border-radius:3px;text-transform:uppercase;letter-spacing:.04em;font-weight:700;margin-right:4px">Staða:</span>' +
       chip('virk',  '🟢 Virk',   virkCount) +
       chip('ovirk', '⏸ Óvirk',   ovirkCount) +
       chip('all',   'Allir',     allCount);
@@ -135,7 +137,9 @@
 
     // If everything got filtered out, show a friendly empty hint
     let hint = main.querySelector('._stada-empty');
-    if (visible === 0 && cards.length > 0) {
+    // 24.12.2026: spjöldin eru aðeins þau fyrstu — ábendingin fer eftir öllum listanum, ekki þeim
+    const einhver = (Companies.list || []).some(c => cur === 'all' || isOvirk(c) === (cur === 'ovirk'));
+    if (!einhver && cards.length > 0) {
       if (!hint) {
         hint = document.createElement('div');
         hint.className = '_stada-empty';

@@ -33,7 +33,7 @@
  * ekki fyrsta nafnið á listanum. Valið sjálft er áfram frjálst („Ég er"), líka á sameiginlegri vél. Við
  * útskráningu (475) gleymist valið AÐEINS ef það er eigið borð þess sem skráir sig út.
  *
- * API: window.BordStarfsmadur = { get, set, list, onChange, bordLykill, baetaVid, gleymaVali }
+ * API: window.BordStarfsmadur = { get, set, list, onChange, bordLykill, baetaVid, gleymaVali, innskradur }
  */
 (() => {
   if (window.__bordStarfsmennInstalled) return;
@@ -65,11 +65,17 @@
   function bordNotanda(u) {
     const fornafn = String((u && u.nafn) || '').trim().split(/\s+/)[0];
     // „Lota (Claude)" heldur því sem loturnar hafa alltaf séð.
-    if (!fornafn || fornafn === 'Lota') return '';
+    if (!fornafn || fornafn === 'Lota' || fornafn === 'Claude') return '';
     const nafn = (GAELUNOFN[fornafn] || fornafn).toLowerCase();
     const l = list();
     // Starfsmaður sem á ekkert eigið borð fær sameiginlegu sýnina, ekki borð annars manns.
     return l.find(x => x.toLowerCase() === nafn) || l.find(x => x === 'Allir') || '';
+  }
+  // Nafnið sem fer í „hver gerði þetta" þegar ekkert er valið á vélinni (286, 287, 304, 309 og heimsókn í 219).
+  // Tómt fyrir lotur og óþekkta innskráningu; giskar aldrei á annan mann.
+  function innskradur() {
+    const f = String((_notandi && _notandi.nafn) || '').trim().split(/\s+/)[0];
+    return !f || f === 'Lota' || f === 'Claude' ? '' : (GAELUNOFN[f] || f);
   }
   let _notandaSott = false, _notandaTilraunir = 0;
   function saekjaNotanda() {
@@ -249,5 +255,5 @@
 
   if (window.AppSettings && AppSettings.onChange) AppSettings.onChange(() => { flytjaGomul(); render(); });
 
-  window.BordStarfsmadur = { get, set, list, onChange, bordLykill, baetaVid, gleymaVali };
+  window.BordStarfsmadur = { get, set, list, onChange, bordLykill, baetaVid, gleymaVali, innskradur };
 })();

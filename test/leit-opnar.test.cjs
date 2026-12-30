@@ -441,3 +441,78 @@ test('#15 ensureBtn keyrir tvisvar en býr hnappinn aðeins til einu sinni', asy
   await bida(1900);
   assert.strictEqual(finna('gs-trigger').length, 1);
 });
+
+// ── Staðarkóði (599, 30.12.2026) ─────────────────────────────────────────────
+// „<kt> nr. <N>“ stendur á kröfunni í Payday. Leit að því fann ekkert: kennitalan ein nær oft yfir marga staði og
+// kóðinn í heild stendur í engum dálki. Nú er staðurinn sóttur á kennitölu OG númeri og stendur fremstur.
+const SRC599 = fs.readFileSync(path.join(__dirname, '..', 'js', 'patches', '599-stadarkodi.js'), 'utf8');
+function SBmedStadarkoda(saga) {
+  const q = (tafla) => {
+    const kall = { tafla, or: '', eq: null, lifandi: false };
+    const o = {
+      select: () => o,
+      is: (d, g) => { if (d === 'deleted_at' && g === null) kall.lifandi = true; return o; },
+      or: (t) => { kall.or = t; return o; },
+      eq: (d, g) => { kall.eq = [d, g]; return o; },
+      limit: () => {
+        saga.push(kall);
+        const hitt = tafla === 'fyrirtaeki' && kall.eq && kall.eq[0] === 'stadur_nr' && kall.eq[1] === 3
+          && kall.or.indexOf('kennitala.eq.410101-0010') > -1 && kall.or.indexOf('kennitala.eq.4101010010') > -1;
+        return Promise.resolve({ data: hitt ? [{ id: 13, nafn: 'Prufufélag - Hafnargata', kennitala: '410101-0010', heimilisfang: 'Hafnargata 2, 999 Prufubær', stadur_nr: 3 }] : [] });
+      }
+    };
+    return o;
+  };
+  return { from: (t) => q(t) };
+}
+
+test('#25 staðarkóði finnur nákvæmlega þann stað, með kóðann í undirlínunni', async () => {
+  for (const q of ['410101-0010 nr. 3', '410101-0010-3', '4101010010-3']) {
+    const { G, heimur, skra } = hlada();
+    vm.runInNewContext(SRC599, heimur);
+    const saga = [];
+    heimur.DB = { sb: SBmedStadarkoda(saga) };
+    G.open();
+    await G.leita(q);
+    const stadarleit = saga.filter((k) => k.eq && k.eq[0] === 'stadur_nr');
+    assert.strictEqual(stadarleit.length, 1, q + ': staðurinn á að vera sóttur einu sinni');
+    assert.strictEqual(stadarleit[0].lifandi, true, 'eyddir staðir eiga ekki að koma upp');
+    const html = skra['gs-results'].innerHTML;
+    assert.ok(html.indexOf('Prufufélag - Hafnargata') > -1, q + ': staðurinn fannst ekki');
+    assert.ok(html.indexOf('410101-0010 nr. 3') > -1, q + ': kóðinn stendur ekki í undirlínunni');
+  }
+});
+
+test('#26 kennitala ein er ekki kóði: engin staðarleit, venjulega leitin ein', async () => {
+  const { G, heimur } = hlada();
+  vm.runInNewContext(SRC599, heimur);
+  const saga = [];
+  heimur.DB = { sb: SBmedStadarkoda(saga) };
+  G.open();
+  await G.leita('410101-0010');
+  assert.strictEqual(saga.filter((k) => k.eq).length, 0);
+  assert.strictEqual(saga.length, 7, 'sjö töflur, ein umferð: ' + saga.length);
+});
+
+test('#27 án 599 keyrir leitin óbreytt (engin staðarleit, engin villa)', async () => {
+  const { G, heimur } = hlada();
+  const saga = [];
+  heimur.DB = { sb: SBmedStadarkoda(saga) };
+  G.open();
+  await G.leita('410101-0010 nr. 3');
+  assert.strictEqual(saga.filter((k) => k.eq).length, 0);
+});
+
+test('#28 staður númer tvö eða hærra ber númerið með kennitölunni í venjulegri leit', async () => {
+  const { G, heimur, skra } = hlada();
+  const o = { select: () => o, or: () => o, is: () => o, eq: () => o,
+    limit: () => Promise.resolve({ data: [
+      { id: 1, nafn: 'Fyrsti staður', kennitala: '410101-0010', stadur_nr: 1 },
+      { id: 2, nafn: 'Annar staður', kennitala: '410101-0010', stadur_nr: 2 }] }) };
+  heimur.DB = { sb: { from: () => o } };
+  G.open();
+  await G.leita('prufufelag');
+  const html = skra['gs-results'].innerHTML;
+  assert.ok(html.indexOf('410101-0010 nr. 2') > -1, 'númerið vantar á annan staðinn');
+  assert.ok(html.indexOf('410101-0010 nr. 1') === -1, 'fyrsti staður á að standa með kennitöluna eina');
+});

@@ -29,6 +29,7 @@ function ein(rod, dalkur, tj) {
     case 'gt': s = r != null && bera(r, v) > 0; break;
     case 'lt': s = r != null && bera(r, v) < 0; break;
     case 'lte': s = r != null && bera(r, v) <= 0; break;
+    case 'like': s = r != null && new RegExp('^' + v.split('*').map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$').test(String(r)); break;
     case 'ilike': s = r != null && new RegExp('^' + v.split('*').map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$', 'i').test(String(r)); break;
     default: throw new Error('Óþekktur virki í gervi-PostgREST: ' + op);
   }
@@ -70,12 +71,16 @@ function bua(fraeVid = {}) {
     return { g, l };
   };
   const EINKV = { afgreidsla: ['lykill'] };
+  // Skyldureitir ÁN sjálfgildis í raungrunninum (information_schema.columns: is_nullable='NO' og column_default null, lesið
+  // 24.12.2026). Gervið hleypti röðum í gegn sem Postgres hafnar með 23502 — þannig komst postur-jafnodum fram hjá prófum.
+  const SKYLDA = { afgreidsla: ['lykill', 'tegund', 'titill', 'takki', 'hvad_gerist'], automation_runs: ['job_name'] };
   return {
     T, skrif,
     sbGet: async (qs) => svar(200, velja(qs).l.map((r) => JSON.parse(JSON.stringify(r)))),
     sbPost: async (t, body) => {
       const rows = (Array.isArray(body) ? body : [body]).map((b) => Object.assign({ id: ++nid, created_at: new Date().toISOString(), updated_at: new Date().toISOString() }, JSON.parse(JSON.stringify(b))));
       for (const r of rows) for (const k of EINKV[t] || []) if (tafla(t).some((x) => x[k] === r[k])) return svar(409, { message: 'duplicate key' });
+      for (const r of rows) for (const k of SKYLDA[t] || []) if (r[k] == null) return svar(400, { code: '23502', details: 'Failing row contains (' + Object.values(r).join(', ') + ').', hint: null, message: 'null value in column "' + k + '" of relation "' + t + '" violates not-null constraint' });
       if (t === 'bord_merkingar') for (const r of rows) {
         if (r.merki === 'snooze' && !r.due_at) return svar(400, { message: 'bord_merkingar_snooze_dags' });
         if (['merkt', 'i_keyrslu', 'blundar'].includes(r.stada || 'merkt') && tafla(t).some((x) => x.lina === r.lina && x.merkt_af === r.merkt_af && ['merkt', 'i_keyrslu', 'blundar'].includes(x.stada))) return svar(409, { message: 'bord_merkingar_ein_virk' });

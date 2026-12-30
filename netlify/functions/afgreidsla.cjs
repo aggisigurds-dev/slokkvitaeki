@@ -860,7 +860,9 @@ exports.handler = async (event) => {
         lesa('afgreidsla?select=*&stada=eq.tilbuid&or=(gogn->>flokkur.is.null,gogn->>flokkur.not.in.(' + SERFLOKKAR.join(',') + '))&order=created_at.desc&limit=80'),
         // Hver sérflokkur hefur SITT þak (rýni 19.11.2026): deildu þeir einu þaki gátu bókanir ýtt nýjum dagsverkum út þegjandi.
         Promise.all(SERFLOKKAR.map((f) => lesa('afgreidsla?select=*&stada=eq.tilbuid&gogn->>flokkur=eq.' + f + '&order=forgangur.asc,created_at.asc&limit=' + SER_THAK))),
-        lesa('afgreidsla?select=*&stada=neq.tilbuid&order=updated_at.desc&limit=40'),
+        // 'postur-merkt:' = minni jafnóðum-vélarinnar um póst sem fær engin drög (postur-jafnodum-background). Ekki verk og ekki
+        // ákvörðun Agnars, og án síunnar fyllti hún 40 raða þakið.
+        lesa('afgreidsla?select=*&stada=neq.tilbuid&lykill=not.like.postur-merkt:*&order=updated_at.desc&limit=40'),
       ]);
       // 19.11.2026: sérflokkarnir (Dagsverk, Bókanir) AFTAST í svarinu, hin verkin fremst í sömu röð og áður; viðmótið
       // skilur þá að. (Aftast, svo sá sem les listann ósíaðan fái venjulegu verkin fyrst — rýni 19.11.)

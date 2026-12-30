@@ -174,6 +174,7 @@
     const src = isSvc ? (st.services || []) : (st.products || []);
     const p = src.find(x => x.id === id);
     if (!p) return;
+    if (!isSvc && POS.addProductLine) { POS.addProductLine(id); return; }   // sama fall og flísarnar (leiga ber tæki, daga og gjald)
     if (!isSvc) {
       const ex = st.lines.find(l => l.type === 'product' && l.product_id === id);
       if (ex) { ex.qty++; POS.rerenderDynamic(); return; }

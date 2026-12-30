@@ -68,7 +68,9 @@
   // keep merging by name exactly as before.
   function digitsOnly(s) { return String(s || '').replace(/\D/g, ''); }
   function baseNum(n) { return String(n || '').trim().replace(/-V\d+$/i, ''); }
+  const urThjonustu = () => { try { return (window.VkLoaned && VkLoaned.hopar) ? VkLoaned.hopar() : []; } catch (_) { return []; } };
   function custKey(j) {
+    if (j && j._thj) return j.id;   // sér miði, þótt fyrirtækið eigi líka verk
     const name = String(j && j.customer || '').trim().toLowerCase();
     const ph = digitsOnly(j && j.phone);
     // 2026-10-29 (ósk Agnars): „Staðgreitt" er sjálfgefið heiti á lausasölum án
@@ -136,7 +138,7 @@
   function counterRender() {
     const container = document.getElementById('view-counter');
     if (!container) return;
-    const allActive = window.DB && DB.getActiveJobs ? DB.getActiveJobs() : [];
+    const allActive = (window.DB && DB.getActiveJobs ? DB.getActiveJobs() : []).concat(urThjonustu());   // + tæki sem eru aðeins merkt á verkstæði (269)
     // 2026-06-20: search bar — find the customer that's picking up a tæki.
     const q = String(Counter.search || '').trim().toLowerCase();
     const all = q
@@ -167,7 +169,13 @@
     const byDateDesc = (a, b) =>
       String((b.dropoff || b.created_at) || '').localeCompare(String((a.dropoff || a.created_at) || '')) || byName(a, b);
     byStatus.ready.sort(byDateDesc);
-    Counter._readyJobs = byStatus.ready;   // fyrir 🖨 Prenta-listann (sama röð)
+    Counter._readyJobs = byStatus.ready.filter(j => !j._thj);   // fyrir 🖨 Prenta-listann (sama röð)
+
+    // 24.12.2026 (autt pláss): tómur dálkur tók þriðjung skjásins — tómu dálkarnir verða að einni mjórri línu
+    // (389 TilbuinMidar.lina) ofan við borðið og hinir skipta breiddinni á milli sín. Miðað er við ÖLL virk verk,
+    // ekki leitarsíuna, svo borðið hoppi ekki til á meðan skrifað er. Séu allir þrír með verk er borðið óbreytt.
+    const { fullir, tomir } = dalkaskipting(allActive, !!(window.TilbuinMidar && typeof TilbuinMidar.lina === 'function'));
+    const bordCols = fullir.length === 3 ? '1fr 1fr 1fr' : 'repeat(' + fullir.length + ',minmax(0,1fr))';
 
     const html =
       '<div id="counter-sidebar" style="padding:10px 16px;border-bottom:1px solid var(--brd,#e4e6ea);display:flex;align-items:center;gap:10px;background:#f8f9fb;flex-wrap:wrap">' +
@@ -185,11 +193,13 @@
       '</div>' +
       // Legacy IDs kept alive (hidden) so editjobbutton.js, searchbox.js work
       '<div style="display:none"><div id="job-list"></div><div id="sidebar-ready"></div></div>' +
-      '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:8px;height:calc(100vh - 110px);overflow:hidden;box-sizing:border-box;min-width:0">' +
-        statusColHtml('received',   byStatus.received,   q, allActive) +
-        statusColHtml('inprogress', byStatus.inprogress, q, allActive) +
-        statusColHtml('ready',      byStatus.ready,      q, allActive) +
-      '</div>' +
+      // <section>, ekki <div>: vistaðar Stílstjóra-reglur (262) telja div:nth-of-type niður að dálkunum.
+      (tomir.length ? '<section class="tbm-linur" aria-label="Tómir dálkar">' + tomir.map(k => TilbuinMidar.lina(k)).join('') + '</section>' : '') +
+      (fullir.length
+        ? '<div class="cw-bord cw-bord--' + fullir.length + '" style="display:grid;grid-template-columns:' + bordCols + ';gap:8px;padding:8px;height:calc(100vh - ' + (tomir.length ? 164 : 110) + 'px);overflow:hidden;box-sizing:border-box;min-width:0">' +
+            fullir.map(k => statusColHtml(k, byStatus[k], q, allActive)).join('') +
+          '</div>'
+        : '') +
       // Detail modal: holds #counter-main + #print-aside so legacy renderDetail/renderPrintAside still work
       '<div id="counter-detail-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:8000;align-items:center;justify-content:center;padding:24px">' +
         '<div style="background:#fff;border-radius:16px;max-width:1100px;width:100%;max-height:90vh;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 28px 80px rgba(0,0,0,.35)">' +
@@ -236,6 +246,14 @@
     const s = j && j.status === 'in_progress' ? 'inprogress' : (j && j.status);
     return COL_OLD[s] ? s : 'received';     // sama skipting og byStatus í counterRender
   }
+  // Hvaða dálkar eiga verk og hverjir eru tómir (sama röð og á borðinu). `lina` = 389 kann að teikna línuna;
+  // án hennar standa allir þrír dálkarnir eins og áður.
+  function dalkaskipting(jobs, lina) {
+    const rod = ['received', 'inprogress', 'ready'];
+    const a = {};
+    (jobs || []).forEach(j => { a[statusKindOf(j)] = true; });
+    return { fullir: rod.filter(k => a[k] || !lina), tomir: rod.filter(k => !a[k] && lina) };
+  }
   function statusColHtml(kind, list, q, allActive) {
     if (window.TilbuinMidar && typeof TilbuinMidar.column === 'function') {
       try {
@@ -246,6 +264,7 @@
           searching: !!q
         });
       } catch (e) { console.warn('[78] miðar (389) brugðust — gömlu kortin teiknuð', kind, e); }
+    list = list.filter(j => !j._thj);   // gömlu kortin eiga aðeins við verkbeiðnir
     }
     const o = COL_OLD[kind];
     return colHtml(o[0], list.length + ' verk', o[1], o[2],
@@ -450,27 +469,6 @@
 
   // ----- Workshop (Verkstæði) -----
 
-  // Active service contracts �?" cached. Set is keyed by customer name (lowercased).
-  let _contractSet = new Set();
-  let _contractsLoading = false;
-  async function loadContracts() {
-    if (_contractsLoading) return;
-    _contractsLoading = true;
-    try {
-      const sb = (window.DB && DB.sb) || null;
-      if (!sb) return;
-      const r = await sb.from('thjonustusamningar').select('company_nafn').eq('status', 'virkur');
-      if (r && !r.error) {
-        _contractSet = new Set((r.data || []).map(c => (c.company_nafn || '').trim().toLowerCase()).filter(Boolean));
-      }
-    } finally {
-      _contractsLoading = false;
-    }
-  }
-  function isContractCustomer(name) {
-    return _contractSet.has((name || '').trim().toLowerCase());
-  }
-
   // 2026-06-18: "Eydd tæki" — soft-deleted units (verklidur.status='eytt')
   // collapsed into a bottom bar so the office can review/restore later.
   function archiveBar() {
@@ -530,8 +528,13 @@
     const container = document.getElementById('view-workshop');
     if (!container) return;
     const jobs = window.DB && DB.getWorkshopJobs ? DB.getWorkshopJobs() : [];
-    // Left: all workshop jobs (received + inprogress). Right: same set, filtered to contract holders.
-    const contractJobs = jobs.filter(j => isContractCustomer(j.customer));
+    // 30.12.2026 (Agnar: „það sem ég tók inn úr fyrirtæki … á bara að vera hægra megin, ekki fara á báða staðina"): sala sem á
+    // tæki úr tækjaskrá (122 „Sækja inn") er hægra megin, öll hin vinstra megin. Hvert verk á EINUM stað.
+    const urFyrirtaeki = new Set();
+    ((window.DB && DB.cache && DB.cache.jobs) || jobs).forEach(j => { if ((j.units || []).some(u => u && u.uttaeki_id)) urFyrirtaeki.add(baseNum(j.num) || j.id); });
+    const erFyrirtaeki = j => urFyrirtaeki.has(baseNum(j.num) || j.id);
+    const contractJobs = jobs.filter(erFyrirtaeki), vinstri = jobs.filter(j => !erFyrirtaeki(j));
+    const nLifandi = l => l.filter(j => live(j.units).length).length, nVinstri = nLifandi(vinstri), nHaegri = nLifandi(contractJobs);
 
     // 2026-07-24 (ósk Agnars: „84 tæki" var ekki rétt): teldu EINS og borðið
     // birtir — grúppa per kúnna, telja AÐEINS lifandi tæki (live, ekki „eytt")
@@ -544,7 +547,7 @@
         const list = byC[k];
         const t = list.reduce((s, jj) => s + live(jj.units).length, 0);
         if (t === 0) return;          // kúnni með öll tæki eydd → ekki á borðinu
-        _hdrVerk += list.length;
+        _hdrVerk += list.filter(jj => live(jj.units).length).length;   // 05.11.2026: verk þar sem eina tækið var eytt (R-001262-V1) telst ekki
         _hdrTaeki += t;
       });
     })();
@@ -575,17 +578,18 @@
         '<button type="button" class="bw-shtab" role="tab" data-shtab-btn="verk" onclick="Workshop.setShTab(\'verk\')">Verk</button>' +
         '<button type="button" class="bw-shtab" role="tab" data-shtab-btn="sh" onclick="Workshop.setShTab(\'sh\')">Samningshafar</button>' +
       '</div>' +
-      '<div class="bw-flow">' +
+      // 24.12.2026 (autt pláss): ekkert verk → VERK er mjó lína (bw-flow--tomt) og Samningshafar fær alla breiddina.
+      '<div class="bw-flow' + (nVinstri ? '' : ' bw-flow--tomt') + '">' +
         '<div class="bw-card">' +
-          `<div class="bw-chd"><b>VERK</b><span class="bw-cnum">${_hdrVerk} verk</span></div>` +
-          wRenderJobs('all', jobs) +
+          `<div class="bw-chd"><b>VERK</b><span class="bw-cnum">${nVinstri} verk</span></div>` +
+          (nVinstri ? wRenderJobs('all', vinstri) : '') +
         '</div>' +
         '<div class="bw-sh-col">' +
           '<div class="bw-shd">' +
             '<div class="bw-shd-t" style="text-transform:uppercase">Samningshafar</div>' +
-            `<span class="bw-shd-n">${contractJobs.length} verk</span>` +
+            `<span class="bw-shd-n">${nHaegri + urThjonustu().length} verk</span>` +
           '</div>' +
-          `<div class="bw-sh-body">${wRenderJobs('contract', contractJobs)}</div>` +
+          `<div class="bw-sh-body">${nHaegri ? wRenderJobs('contract', contractJobs) : ''}</div>` +
         '</div>' +
       '</div>' +
       '<div id="workshop-detail-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:8000;align-items:center;justify-content:center;padding:24px">' +
@@ -600,7 +604,7 @@
     container.innerHTML = html;
     // flettari: sýna virka dálkinn í síma-ham (CSS felur hinn eftir data-shtab)
     try {
-      const _tab = (Workshop.shTab === 'sh') ? 'sh' : 'verk';
+      const _tab = (Workshop.lesaShTab ? Workshop.lesaShTab() : Workshop.shTab) === 'sh' ? 'sh' : 'verk';
       container.dataset.shtab = _tab;
       container.querySelectorAll('.bw-shtab').forEach(b => b.classList.toggle('on', b.getAttribute('data-shtab-btn') === _tab));
     } catch (_) {}
@@ -1078,8 +1082,8 @@
       '.bw-scan:hover{background:#f1f5f9}' +
       /* Samningshafar-flettari (workshopRender) — aðeins í síma-/öpp-ham þar sem dálkarnir stafla */
       '.bw-shtabs{display:none;gap:6px;padding:6px 14px 2px}' +
-      '.bw-shtab{flex:1;height:40px;border-radius:10px;border:1px solid rgba(20,24,34,.16);background:#fff;color:#2b313c;font:600 13.5px/1 inherit;cursor:pointer}' +
-      '.bw-shtab.on{background:#1a1f2e;border-color:#000;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}' +
+      '.bw-shtab{flex:1;height:44px;border-radius:10px;border:1px solid rgba(20,24,34,.16);background:#fff;color:#2b313c;font:600 13.5px/1 inherit;cursor:pointer}' +
+      '.bw-shtab.on{background:#8f1414;border-color:#5c0b0b;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}' +
       'html[data-viewmode="mobile"] #view-workshop .bw-shtabs{display:flex}' +
       'html[data-viewmode="mobile"] #view-workshop[data-shtab="verk"] .bw-sh-col{display:none}' +
       'html[data-viewmode="mobile"] #view-workshop[data-shtab="sh"] .bw-card{display:none}' +
@@ -1087,6 +1091,8 @@
       // (.bw-flow er column + align-items:flex-start). Þvingum fulla breidd á virka dálkinn (hærri sértækni en 314).
       'html[data-viewmode="mobile"] #view-workshop[data-shtab="sh"] .bw-sh-col{width:100%!important;align-self:stretch!important}' +
       'html[data-viewmode="mobile"] #view-workshop[data-shtab="verk"] .bw-card{width:100%!important;align-self:stretch!important}' +
+      // Ekkert verk: línan ein og sér skildi eftir auðan skjá — Samningshafar sjást þá beint undir henni.
+      'html[data-viewmode="mobile"] #view-workshop[data-shtab="verk"] .bw-flow--tomt>.bw-sh-col{display:flex}' +
       /* VERK card + Samningshafar panel side by side (panel docked right) */
       '.bw-flow{flex:1;overflow-y:auto;padding:2px 22px 76px;min-height:0;display:flex;align-items:flex-start;gap:14px}' +
       '.bw-card{flex:2 1 0;min-width:0;background:#fff;border:1px solid rgba(20,24,34,.08);border-radius:16px;box-shadow:0 10px 28px -16px rgba(25,35,60,.18);padding:16px 18px 18px}' +
@@ -1102,7 +1108,9 @@
       '.bw-chd{display:flex;align-items:center;gap:10px;margin-bottom:12px}' +
       '.bw-chd b{font-size:14px;font-weight:700;letter-spacing:.12em;color:#3a4250}' +
       '.bw-cnum{margin-left:auto;font-family:"JetBrains Mono",var(--mono,monospace);font-size:12px;color:#9098a6}' +
-      '@media (max-width:900px){.bw-flow{flex-direction:column;align-items:stretch}.bw-card{flex:none}.bw-sh-col{width:auto;position:static;max-height:none}}' +
+      '@media (max-width:900px){.bw-flow{flex-direction:column;align-items:stretch}.bw-card{flex:none}' +
+        // align-self:flex-start (grunnreglan) + container-type (390) gaf 2 px breiðan dálk á spjaldtölvu — Samningshafar sáust ekki.
+        '.bw-sh-col{width:auto;align-self:stretch;position:static;max-height:none}}' +
       '@media (max-width:640px){.bw-cinfo{flex:1 1 100%}.bw-tiles{flex:1 1 100%}' +
         '.bw-page-hdr{flex-wrap:wrap;padding:8px 14px}.bw-hdr-actions{width:100%}.bw-scan{flex:1}.bw-flow{padding:2px 12px 76px}}';
     document.head.appendChild(bw);
@@ -1110,8 +1118,8 @@
 
   // Persist a tæki's spare-parts list to verklidur.parts (draft — billed at Sókn).
   async function persistParts(unitId, parts) {
-    try { if (window.DB && DB.online && DB.sb) await DB.sb.from('verklidur').update({ parts }).eq('id', unitId); }
-    catch (e) { console.warn('[persistParts]', e); }
+    try { if (window.DB && DB.online && DB.sb) { const r = await DB.sb.from('verklidur').update({ parts }).eq('id', unitId); if (r.error) throw r.error; } }
+    catch (e) { console.warn('[persistParts]', e); alert('Varahlutirnir vistuðust ekki: ' + ((e && e.message) || e) + '\nEndurhladdu síðuna og reyndu aftur.'); }
   }
 
   // Build the Tæki modal body for a (job, unit).
@@ -1203,9 +1211,13 @@
     function preserveColScroll(viewId, renderFn) {
       return function () {
         const sel = '#' + viewId + ' .cw-col .cw-col-scroll, #' + viewId + ' .bw-flow';
-        const pos = Array.from(document.querySelectorAll(sel)).map(el => el.scrollTop || 0);
+        // 24.12.2026: lykillinn er dálkurinn sjálfur (data-dalkur, 389), ekki röðin — tómir dálkar detta nú út
+        // úr röðinni og staða Tilbúinna hefði annars lent á öðrum dálki um leið og verk kom í Móttekin.
+        const lykill = (el, i) => { const d = el.closest('[data-dalkur]'); return d ? d.getAttribute('data-dalkur') : '#' + i; };
+        const pos = {};
+        document.querySelectorAll(sel).forEach((el, i) => { pos[lykill(el, i)] = el.scrollTop || 0; });
         const r = renderFn.apply(this, arguments);
-        document.querySelectorAll(sel).forEach((el, i) => { if (pos[i]) el.scrollTop = pos[i]; });
+        document.querySelectorAll(sel).forEach((el, i) => { const t = pos[lykill(el, i)]; if (t) el.scrollTop = t; });
         return r;
       };
     }
@@ -1428,15 +1440,19 @@
 
     Workshop.expandedCos = Workshop.expandedCos || {};
     Workshop.render = preserveColScroll('view-workshop', workshopRender);
-    // Samningshafar-flettari (08.12.2026): hvaða dálkur er sýndur í síma-ham. Tímabundin útlitsstaða
-    // eins vafra (opinn flipi) → localStorage er leyfilegt (SAMSTILLT-reglan undanskilur „opinn flipi").
-    if (Workshop.shTab == null) {
-      try { Workshop.shTab = localStorage.getItem('slokk_workshop_shtab') === 'sh' ? 'sh' : 'verk'; } catch (_) { Workshop.shTab = 'verk'; }
-    }
+    // Samningshafar-flettari (08.12.2026): hvaða dálkur er sýndur í síma-ham. 24.12.2026 (regla Agnars 15.10.): valið býr í
+    // Vidmot (472) — eins á öllum vélum. Lesið við teikningu, því 472 hleðst á eftir þessari skrá. Gamli lykillinn er aðeins upphafsgildi.
+    const SHTAB_VAL = 'verkrod.dalkur';
+    Workshop.lesaShTab = function () {
+      if (Workshop.shTab) return Workshop.shTab;              // valið í þessari lotu
+      let gamalt = 'verk';
+      try { if (localStorage.getItem('slokk_workshop_shtab') === 'sh') gamalt = 'sh'; } catch (_) {}
+      try { return (window.Vidmot ? Vidmot.lesa(SHTAB_VAL, gamalt) : gamalt) === 'sh' ? 'sh' : 'verk'; } catch (_) { return gamalt; }
+    };
     Workshop.setShTab = function (tab) {
       tab = (tab === 'sh') ? 'sh' : 'verk';
+      try { if (window.Vidmot && Workshop.lesaShTab() !== tab) Vidmot.setja(SHTAB_VAL, tab); } catch (_) {}
       Workshop.shTab = tab;
-      try { localStorage.setItem('slokk_workshop_shtab', tab); } catch (_) {}
       const c = document.getElementById('view-workshop');
       if (!c) return;
       c.dataset.shtab = tab;                                  // CSS skiptir dálkunum — engin endurteikning
@@ -1456,13 +1472,18 @@
     Workshop._shOpen = Workshop._shOpen || false;
     Workshop.toggleSH = function() { Workshop._shOpen = !Workshop._shOpen; Workshop.render(); };
     Workshop.deleteUnit = async function(jobId, unitId) {
+      // 30.12.2026: ✕ á flísinni skildi reikninginn eftir á fullri upphæð. Sama leið og í verkspjaldinu (430).
+      if (window.Verkspjald && Verkspjald.eydaTaekjum) {
+        const j = DB.getJob(jobId), u = j && (j.units || []).find(x => x.id === unitId);
+        return u ? Verkspjald.eydaTaekjum([{ j, u }]) : false;
+      }
       var wsDelMsg = 'Eyða þessu tæki af verkstæðinu?\n(fer í „Eydd tæki" — hægt að endurheimta síðar)';
       var wsDelOk = (window.Confirm && Confirm.show) ? await Confirm.show(wsDelMsg) : window.confirm(wsDelMsg);
       if (!wsDelOk) return false;
       // 15.10.2026 (Agnar): eytt_at skráð svo „Eydd tæki" sýni hvenær var eytt og raðist nýjast efst.
       const eyttAt = new Date().toISOString();
-      try { if (DB.online && DB.sb) await DB.sb.from('verklidur').update({ status: 'eytt', eytt_at: eyttAt }).eq('id', unitId); }
-      catch (e) { console.warn('[deleteUnit]', e); }
+      try { if (DB.online && DB.sb) { const r = await DB.sb.from('verklidur').update({ status: 'eytt', eytt_at: eyttAt }).eq('id', unitId); if (r.error) throw r.error; } }
+      catch (e) { console.warn('[deleteUnit]', e); alert('Eyðingin vistaðist ekki: ' + ((e && e.message) || e)); return false; }
       const job = DB.getJob(jobId);
       if (job && job.units) { const u = job.units.find(function(u){ return u.id === unitId; }); if (u) { u.status = 'eytt'; u.eytt_at = eyttAt; } }
       if (window.Toast && Toast.show) Toast.show('🗑 Tæki sett í „Eydd tæki"');
@@ -1470,8 +1491,8 @@
       return true;
     };
     Workshop.restoreUnit = async function(jobId, unitId) {
-      try { if (DB.online && DB.sb) await DB.sb.from('verklidur').update({ status: 'received', eytt_at: null }).eq('id', unitId); }
-      catch (e) { console.warn('[restoreUnit]', e); }
+      try { if (DB.online && DB.sb) { const r = await DB.sb.from('verklidur').update({ status: 'received', eytt_at: null }).eq('id', unitId); if (r.error) throw r.error; } }
+      catch (e) { console.warn('[restoreUnit]', e); alert('Tækið endurheimtist ekki: ' + ((e && e.message) || e)); return; }
       const job = DB.getJob(jobId);
       if (job && job.units) { const u = job.units.find(function(u){ return u.id === unitId; }); if (u) { u.status = 'received'; u.eytt_at = null; } }
       if (window.Toast && Toast.show) Toast.show('↩ Tæki endurheimt');
@@ -1491,8 +1512,8 @@
     // to Afgreiðslu when the user clicks "📤 Senda í afgreiðslu" (explicit),
     // which fixed the old "looks ready but isn't" confusion.
     Workshop.setUnitStatus = async function(jobId, unitId, status) {
-      try { if (DB.online && DB.sb) await DB.sb.from('verklidur').update({ status }).eq('id', unitId); }
-      catch (e) { console.warn('[setUnitStatus]', e); }
+      // 30.12.2026: hafnað skrif breytir ekki skjánum (✓ stóð þar til endurhlaðið var). DB._stadaVistud lætur vita.
+      if (DB.online && DB.sb && !(await DB._stadaVistud('verklidur', unitId, status))) { if (Workshop._unitCtx) Workshop._renderUnitModal(); Workshop.render(); return false; }
       const job = DB.getJob(jobId);
       if (job && job.units) { const u = job.units.find(u => u.id === unitId); if (u) u.status = status; }
       // Bump received → inprogress (signal that work started) but NEVER
@@ -1543,6 +1564,13 @@
         alert('Prentvirknin er ekki hlaðin.');
       }
     };
+    // Miðar fyrir öll tæki verks (áður „Prenta miða" á fyrirtækjaspjaldinu, 269).
+    Workshop.printVerk = function(ids) {
+      const jobs = ids.map(id => DB.getJob(id)).filter(Boolean), units = jobs.flatMap(j => live(j.units));
+      if (!units.length) return;
+      if (!(window.Print && typeof Print.showJob === 'function')) { alert('Prentvirknin er ekki hlaðin.'); return; }
+      Print.showJob({ units, customer: jobs[0].customer || '', phone: jobs[0].phone || '' });
+    };
     Workshop._renderUnitModal = function() {
       const ctx = Workshop._unitCtx; if (!ctx) return;
       const job = DB.getJob(ctx.jobId); if (!job) { Workshop.closeUnitModal(); return; }
@@ -1581,11 +1609,37 @@
       const ov = document.getElementById('bw-unit-ov'); if (!ov) return;
       const val = id => { const el = ov.querySelector(id); return el ? String(el.value || '').trim() : ''; };
       const svc = val('#bw-e-svc');
+      // 30.12.2026: ný tegund breytti aðeins tækinu; reikningurinn, verkverðið og Sókn stóðu á gömlu vörunni. 430 færir allt saman.
+      const vara = svc && SVC_VARA[svc], VS = window.Verkspjald;
+      if (vara && VS && VS.skiptaVoru) {
+        const j = DB.getJob(jobId), u0 = j && (j.units || []).find(x => x.id === unitId), rnr = val('#bw-e-serial');
+        if (!u0) return;
+        const takki = ov.querySelector('.bw-ebtn.save'); if (takki) takki.disabled = true;
+        try {
+          if (rnr !== (u0.serial || '')) {
+            const r = await DB.sb.from('verklidur').update({ serial: rnr }).eq('id', unitId);
+            if (r.error) throw r.error;
+            u0.serial = rnr;
+          }
+          const r = await VS.skiptaVoru([{ j, u: u0 }], vara);
+          if (r.villa) throw new Error(r.villa);
+          if (window.Toast && Toast.show) Toast.show('Tæki uppfært' + (r.sala ? ' · ' + r.sala.num + ': ' + fmtKr(r.sala.fyrir) + ' → ' + fmtKr(r.sala.eftir) : '') +
+            (r.laest.length ? ' · reikningurinn ' + r.laestSala + ' er greiddur/sendur og breytist ekki' : '') +
+            (r.olina.length ? ' · fann enga línu á reikningnum, hann stendur óbreyttur' : ''));
+        } catch (e) { if (takki) takki.disabled = false; alert('Náði ekki að vista breytinguna.\n' + ((e && e.message) || e)); return; }
+        if (Workshop._unitCtx) Workshop._unitCtx.edit = false;
+        Workshop._renderUnitModal();
+        Workshop.render();
+        return;
+      }
       // Empty select = „óbreytt" → keep type/size/service, only serial may change.
       const patch = svc
         ? Object.assign(parseSvcName(svc), { serial: val('#bw-e-serial') })
         : { serial: val('#bw-e-serial') };
-      try { if (DB.online && DB.sb) await DB.sb.from('verklidur').update(patch).eq('id', unitId); }
+      // 29.12.2026: þyngdin (× N) datt af grammakút þegar tegundin var valin aftur, og villa í vistun sást ekki.
+      const gamli = ((DB.getJob(jobId) || {}).units || []).find(x => x.id === unitId), gk = svc && window.Kutar && Kutar.gramm(gamli);
+      if (svc && window.Kutar && Kutar.grammVara(patch.service)) patch.service = gk && gk.heiti === patch.service ? gamli.service : patch.service + ' × 1 (samtals)';
+      try { if (DB.online && DB.sb) { const r = await DB.sb.from('verklidur').update(patch).eq('id', unitId); if (r.error) throw r.error; } }
       catch (e) { console.warn('[saveUnitEdit]', e); alert('Náði ekki að vista breytinguna.'); return; }
       const job = DB.getJob(jobId);
       const u = job && (job.units || []).find(x => x.id === unitId);
@@ -1599,8 +1653,8 @@
       const job = DB.getJob(jobId);
       const u = job && (job.units || []).find(x => x.id === unitId);
       if (u && (u.notes || '') === note) return;
-      try { if (DB.online && DB.sb) await DB.sb.from('verklidur').update({ notes: note }).eq('id', unitId); }
-      catch (e) { console.warn('[saveUnitNote]', e); }
+      try { if (DB.online && DB.sb) { const r = await DB.sb.from('verklidur').update({ notes: note }).eq('id', unitId); if (r.error) throw r.error; } }
+      catch (e) { console.warn('[saveUnitNote]', e); if (window.Toast && Toast.show) Toast.show('Athugasemdin vistaðist ekki', 'err'); return; }
       if (u) u.notes = note;
     };
     Workshop.deleteUnitFromModal = async function(jobId, unitId) {
@@ -1645,9 +1699,13 @@
       const ov = document.getElementById('bw-verk-ov'); if (!ov || !ids.length) return;
       const val = id => { const el = ov.querySelector(id); return el ? String(el.value || '').trim() : ''; };
       const patch = { customer: val('#bw-v-cust'), phone: val('#bw-v-phone') };
+      if (window.Verkspjald && Verkspjald.vistaKaupanda) {   // nafnið fylgir á ósendan reikning (430)
+        if (!(await Verkspjald.vistaKaupanda(ids.map(id => DB.getJob(id)).filter(Boolean), patch))) return;
+        ov.remove(); Workshop.render(); return;
+      }
       try {
         if (DB.online && DB.sb) {
-          for (const id of ids) await DB.sb.from('verkbeidnir').update(patch).eq('id', id);
+          for (const id of ids) { const r = await DB.sb.from('verkbeidnir').update(patch).eq('id', id); if (r.error) throw r.error; }
         }
       } catch (e) { console.warn('[saveVerk]', e); alert('Náði ekki að vista breytinguna.'); return; }
       ids.forEach(id => { const j = DB.getJob(id); if (j) { j.customer = patch.customer; j.phone = patch.phone; } });
@@ -1695,7 +1753,7 @@
       // hvergi á reikningnum — afhendingin (121) rukkar aðeins sölulínurnar + verklidur.parts.
       // Nú fær það eigin verkbeiðni -V(n+1) eins og pos.js/142 búa til, TMP-raðnúmer, og verð
       // þjónustunnar sem verklidur.parts svo 121 setji það á reikninginn sem „Ný tæki / aukalega".
-      const sm = /^([RK]-\d+)-V\d+$/i.exec(String(job.num || ''));
+      const sm = /^([RK]-\d+)(?:-V\d+)?$/i.exec(String(job.num || ''));   // bert númer: tæki úr fyrirtæki (122)
       if (sm && DB.online && DB.sb) return saveNewUnitOnSale(ov, job, sm[1].toUpperCase(), svc, parsed, val('#bw-a-serial'));
       const serial = val('#bw-a-serial') ||
         ((job.num ? String(job.num).replace('#', 'SÆ-') : 'SÆ') + '-' + Date.now().toString(36).slice(-4).toUpperCase());
@@ -1830,27 +1888,17 @@
           : window.confirm(msg);
         if (!ok) return;
       }
+      let fellu = 0;
       for (const id of jobIds) {
-        try { await DB.updateJobStatus(id, 'ready'); } catch (e) { console.warn('[sendGroup]', e); }
+        try { if (await DB.updateJobStatus(id, 'ready') === false) fellu++; } catch (e) { fellu++; console.warn('[sendGroup]', e); }
       }
-      if (window.Toast && Toast.show) Toast.show('📤 Sent í afgreiðslu');
+      if (window.Toast && Toast.show) Toast.show(fellu ? '⚠ ' + fellu + ' af ' + jobIds.length + ' verkum fóru EKKI í afgreiðslu — reyndu aftur' : '📤 Sent í afgreiðslu');
       Workshop.render();
     };
 
-    // 2026-05-10 (L3 fix): Hydrate contract list and re-render Workshop so
-    // Samningshafar súlan actually shows contract-holders' jobs.
-    // loadContracts was defined but never called �?' Samningshafar always empty.
-    // Re-fetch on every view-shown for workshop + on AppSettings changes so
-    // newly-added contracts surface without a full page refresh.
-    loadContracts().then(() => { try { Workshop.render(); } catch (_) {} });
     document.addEventListener('view-shown', e => {
-      if (e && e.detail && e.detail.name === 'workshop') {
-        loadContracts().then(() => { try { Workshop.render(); } catch (_) {} });
-      }
+      if (e && e.detail && e.detail.name === 'workshop') { try { Workshop.render(); } catch (_) {} }
     });
-    if (window.AppSettings && typeof window.AppSettings.onChange === 'function') {
-      window.AppSettings.onChange(() => loadContracts());
-    }
 
     // Force a re-render right away if those views are mounted
     try { Counter.render(); } catch (_) {}

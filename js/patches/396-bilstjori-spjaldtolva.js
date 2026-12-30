@@ -127,8 +127,10 @@
       'html body #view-bilstjori .bt .seg__btn{height:40px!important;border-radius:8px!important;border:1px solid rgba(20,24,34,.2)!important;background:linear-gradient(180deg,#fdfdfe,#e3e7ee)!important;color:#1f2530!important;font-size:12.5px!important;font-weight:700!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 1px 2px rgba(0,0,0,.08)!important}',
       'html body #view-bilstjori .bt .seg__btn.is-active{background:linear-gradient(180deg,#3d4048 0%,#1c1e23 100%)!important;color:#fff!important;border-color:#000!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)!important}',
       'html body #view-bilstjori #_bs-vakt>div:first-child span{color:#1f2530!important;font-family:' + MONO + '!important;font-size:10px!important;letter-spacing:.16em!important}',
+      // án starfsmanns er takkinn gegnsær með hvítu letri (219, á dökkum símahaus) — hér stendur hann á ljósu stáli (mælt 1,1:1)
+      'html body #view-bilstjori #_bs-empchip[style*="background:transparent"]{color:#2b313c!important}',
       'html body #view-bilstjori #_bs-manudur{background:#fff!important;border:1px solid rgba(20,24,34,.16)!important;color:#3a4250!important}',
-      'html body #view-bilstjori #_bs-manudur b{color:#11141c!important}html body #view-bilstjori #_bs-manudur .mn{color:#8a5a0c!important}html body #view-bilstjori #_bs-manudur .sl{color:#6b7483!important}',
+      'html body #view-bilstjori #_bs-manudur b{color:#11141c!important}html body #view-bilstjori #_bs-manudur .mn{color:#8a5a0c!important}html body #view-bilstjori #_bs-manudur .sl{color:#5b6472!important}',
       'html body #view-bilstjori .bt .stop{border-radius:10px!important;border:1px solid rgba(20,24,34,.14)!important;box-shadow:0 1px 2px rgba(0,0,0,.06)!important}',
       'html body #view-bilstjori .bt .stop__rail{width:4px!important}',
       'html body #view-bilstjori .bt .badge{background:#1f2530!important;box-shadow:0 0 0 1px #1f2530!important;font-family:' + MONO + '!important}',
@@ -275,7 +277,7 @@
     let buid = 0, vinnsla = 0, eftir = 0;
     cos.forEach(c => {
       const a = ars[String(c.id)] || null;
-      const inSv = (c && c.er_i_thjonustu === true) || (a && (a.subscribed === true || a.equipment)) || !!bru[String(c.id)];
+      const inSv = (c && c.er_i_thjonustu === true) || (a && !(window.InServiceClients && InServiceClients.afskrad && InServiceClients.afskrad(c, a)) && (a.subscribed === true || a.equipment)) || !!bru[String(c.id)];
       if (!inSv || !a || +a.inspect_month !== cm) return;
       if (+a.last_year_inspected === cy) buid++;
       else if (+a.field_inspected_year === cy) vinnsla++;

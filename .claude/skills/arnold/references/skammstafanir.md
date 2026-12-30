@@ -15,5 +15,5 @@ fyrst** (verkhringras.md → „Skýringin ræður“) — þessi skrá er varal
 | **UV** | Útsog vélrænt (vélræn loftræsting þar sem lofti er blásið út, t.d. úr baðherbergi eða eldhúsi) | Ekki tæki. |
 | **RS** | Reykskynjari (stundum er aðeins R notað á sumum teikningum) | **Reykskynjari** (`r`) — en án skýringar á blaðinu: skráðu í `athugasemdir` að „RS“ var lesið sem reykskynjari. Óljóst áður (gat verið reyklosun). |
 
-Til samanburðar (þegar skráð í verkhringras.md / agentum): **HS**, **SLT**, **SL** = handslökkvitæki · **BS** / **Br.sl.** = brunaslanga ·
+Til samanburðar (algeng tákn; skýringar blaðsins ráða): **HS**, **SLT**, **SL** = handslökkvitæki · **BS** / **Br.sl.** = brunaslanga ·
 **ÚT** = útljós/ÚT-kassi · **R** = reykskynjari · **B** = handboði · **H** = hitaskynjari · **!** = stjórnstöð brunaviðvörunarkerfis.

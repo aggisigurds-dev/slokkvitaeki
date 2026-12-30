@@ -493,6 +493,8 @@
   // svo val notandans sjáist strax — 313 sleppir honum svo framvegis.
   function controlsColor(el) {
     const sels = window.__peColorSels || [];
+    // 28.12.2026 (afköst): eitt sameinað kall í stað ~75 á hvern hlut; sé einhver veljari ógildur er farið í gömlu lykkjuna
+    if (sels.length && el.closest) { try { return !!el.closest(sels.join(',')); } catch (_) {} }
     for (let i = 0; i < sels.length; i++) {
       try { if (el.closest && el.closest(sels[i])) return true; } catch (_) {}
     }

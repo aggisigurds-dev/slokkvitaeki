@@ -26,6 +26,20 @@ var DB = {
     return all;
   },
 
+  // Ein regla um útistandandi reikninga (28.12.2026): kreditnóta og reikningur sem kreditnóta vísar á eru ekki ógreidd krafa,
+  // þótt `paid_at` sé tómt. Tekur raðir úr `solur` (með id) og skilar þeim sem eftir standa. Kastar bregðist lesturinn —
+  // annars birtust bakfærðir reikningar þegjandi sem ógreiddir. Kredit að hluta tekur líka allan reikninginn út (sama og 167).
+  anKreditfaerdra: async function(radir) {
+    var self = this;
+    if (!radir || !radir.length) return radir || [];
+    var kredit = await self.fetchAll(function(from, to) {
+      return self.sb.from('solur').select('id,credit_of').eq('is_credit', true).neq('status', 'void').order('id').range(from, to);
+    });
+    var ut = new Set();
+    kredit.forEach(function(k) { ut.add(String(k.id)); if (k.credit_of != null) ut.add(String(k.credit_of)); });
+    return radir.filter(function(s) { return !ut.has(String(s.id)); });
+  },
+
   init: function() {
     if (typeof SUPABASE_URL === 'undefined' || SUPABASE_URL.includes('LÍMDU')) {
       document.getElementById('setup-banner').classList.remove('hidden');
@@ -39,6 +53,21 @@ var DB = {
     // en farið er í loftið) er tókið autt og vafrinn notar áfram anon-lykilinn.
     var ready = window.__hubNotandiP || Promise.resolve(null);
     ready.then(function(s){ self._opnaClient(s); }, function(){ self._opnaClient(null); });
+  },
+
+  // Loforð um gagnatenginguna (30.12.2026). `sb` verður til EFTIR innskráningarsvarið. Síða sem teiknast á undan (endurhleðsla á
+  // #dagbok, #vasinn …) á að bíða hér, ekki segja „engin tenging". Skilar null aðeins ef tengingin kemur aldrei (ms, sjálfgefið 20 s).
+  tilbuin: function(ms) {
+    var self = this;
+    if (self.sb) return Promise.resolve(self.sb);
+    var fra = Date.now(), thak = ms || 20000;
+    return new Promise(function(leysa) {
+      (function tif() {
+        if (self.sb) return leysa(self.sb);
+        if (Date.now() - fra >= thak) return leysa(null);
+        setTimeout(tif, 100);
+      })();
+    });
   },
 
   _opnaClient: function(s) {
@@ -632,7 +661,8 @@ var DB = {
   },
 
   updateJobStatus: async function(id, status) {
-    if (this.online) { await this.sb.from('verkbeidnir').update({status}).eq('id', id); }
+    // 30.12.2026: supabase-js kastar ekki, svo hafnað skrif færði verkið á skjánum en hvergi annars staðar. false = ekkert breyttist.
+    if (this.online && !(await this._stadaVistud('verkbeidnir', id, status))) return false;
     var job = this.getJob(id);
     if (job) {
       job.status = status;
@@ -644,10 +674,21 @@ var DB = {
       if (status === 'ready') job.units.forEach(function(u) { if (u.status !== 'broken' && u.status !== 'eytt') u.status = 'done'; });
     }
     App.refreshAll();
+    return true;
+  },
+
+  _stadaVistud: async function(tafla, id, status) {
+    var villa = null;
+    try { var r = await this.sb.from(tafla).update({status}).eq('id', id); villa = r && r.error; } catch (e) { villa = e; }
+    if (!villa) return true;
+    console.warn('[db] staða vistaðist ekki', tafla, id, villa);
+    try { if (window.logProblem) window.logProblem('stada_vistadist_ekki', tafla + ':' + String(villa.message || villa).slice(0, 140)); } catch (_) {}
+    if (window.Toast && Toast.show) Toast.show('⚠ Staðan vistaðist EKKI — athugaðu nettenginguna og reyndu aftur');
+    return false;
   },
 
   updateUnitStatus: async function(jobId, unitId, status) {
-    if (this.online) { await this.sb.from('verklidur').update({status}).eq('id', unitId); }
+    if (this.online && !(await this._stadaVistud('verklidur', unitId, status))) return false;
     var job = this.getJob(jobId);
     if (job) {
       var unit = job.units.find(function(u) { return u.id === unitId; });
@@ -660,12 +701,12 @@ var DB = {
       var allAccountedFor = (status === 'done' || status === 'broken')
         && job.units.every(function(u) { return u.status === 'done' || u.status === 'broken' || u.status === 'eytt'; });
       if (allAccountedFor && job.status !== 'ready') {
-        await this.updateJobStatus(jobId, 'ready');
-        return;
+        const ok = await this.updateJobStatus(jobId, 'ready'); if (!ok) App.refreshAll(); return ok;   // tækið sjálft vistaðist
       }
-      if (job.status === 'received') { await this.updateJobStatus(jobId, 'inprogress'); return; }
+      if (job.status === 'received') { const ok = await this.updateJobStatus(jobId, 'inprogress'); if (!ok) App.refreshAll(); return ok; }
     }
     App.refreshAll();
+    return true;
   },
 
   // ---- FIELD UNITS ----
@@ -706,8 +747,14 @@ var DB = {
     if (_bid != null) row.customer_base_id = _bid;
     if (this.online) {
       var res = await this.sb.from('uttaeki').insert(row).select().single();
-      if (!res.error) this.cache.units.push(res.data);
-      return res.data || { ...row, id: Date.now() };
+      // 30.12.2026: hér kom tilbúin röð með gerviauðkenni þótt skráningin félli, og QR-miði prentaðist með raðnúmeri sem var hvergi til.
+      if (res.error || !res.data) {
+        console.warn('[addUnit]', res.error);
+        try { if (window.logProblem) window.logProblem('taeki_vistadist_ekki', String((res.error && res.error.message) || 'engin röð').slice(0, 160)); } catch (_) {}
+        return null;
+      }
+      this.cache.units.push(res.data);
+      return res.data;
     } else {
       var u = { ...row, id: Date.now() };
       this.cache.units.push(u);

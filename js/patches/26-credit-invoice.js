@@ -182,7 +182,7 @@
       try {
         const creditSale = await createCreditNote(sale, checkedLines, reason);
         closeCIModal();
-        if (window.Toast && Toast.show) Toast.show('✓ Kreditreikningur ' + (creditSale.num || '') + ' gefinn út');
+        if (window.Toast && Toast.show) Toast.show(creditSale._varTil ? 'Engin ný kreditnóta — ' + (creditSale.num || '') + ' var þegar til' : '✓ Kreditreikningur ' + (creditSale.num || '') + ' gefinn út');
         // Print receipt for the credit note
         setTimeout(() => printCreditNote(creditSale, sale), 300);
       } catch (e) {
@@ -214,8 +214,13 @@
     let modir = null;
     try {
       const r = await SB.from('solur').select('num,dk_invoice_id,paid_at').eq('id', modirId).maybeSingle();
+      if (r && r.error) throw r.error;
       modir = r && r.data;
-    } catch (_) { return null; }
+    } catch (e) {
+      // 24.12.2026: brostinn lestur er ekki „aldrei farin í Payday" — krafan gæti staðið áfram hjá kúnnanum.
+      if (window.Toast && Toast.show) Toast.show('⚠ Kreditfært, EN ekki tókst að athuga hvort krafan er í Payday — athugaðu hana þar.');
+      return { error: String((e && e.message) || e) };
+    }
     if (!modir || !modir.dk_invoice_id) return null;          // aldrei farin í Payday
     if (modir.paid_at) {
       if (window.Toast && Toast.show) {
@@ -238,6 +243,30 @@
       }
       return { error: String(e.message || e) };
     }
+  }
+
+  // ── Týnt svar (24.12.2026): skrifin komust inn en svarið ekki, villa birtist og ýtt er aftur ──────────
+  // Áður varð þá til ÖNNUR kreditnóta (eða annar leiðréttur reikningur). Nú er leitað fyrst og spurt. Sjálfgefið er engin ný:
+  // bæði Enter og Esc enda þar, önnur verður aðeins til með tveimur skýrum svörum.
+  const spyrja = (m, o) => (window.Confirm && Confirm.show) ? Confirm.show(m, o) : Promise.resolve(window.confirm(m + '\n\n(Í lagi = ' + o.okText + ')'));
+  async function viljaAdra(texti, nota, adra) {
+    if (await spyrja(texti + '\n\nEngin ný verður til nema þú veljir það.', { okText: nota, cancelText: adra })) return false;
+    return !!(await spyrja(adra + ' samt? Þá verða þær tvær.', { okText: 'Já, ' + adra.toLowerCase(), cancelText: 'Nei', danger: true }));
+  }
+  // Fyrri kreditnóta er notuð: afturköllunin í Payday keyrði þá ekki endilega. Kreditfærð sala sést ekki í Kröfu yfirliti, svo
+  // spurt er hér; já = sama afturköllun og kreditfærslan sjálf hefði gert, nei = ekkert sent og sagt að krafan standi.
+  async function klaraKrofu(SB, modirId, isFull) {
+    if (!isFull) return;   // hlutakredit snertir kröfuna aldrei
+    let r; try { r = await SB.from('solur').select('num,dk_invoice_id,paid_at').eq('id', modirId).maybeSingle(); } catch (e) { r = { error: e }; }
+    if (r.error) { if (window.Toast && Toast.show) Toast.show('⚠ Ekki tókst að athuga hvort krafan er í Payday — athugaðu hana þar.'); return; }
+    if (!r.data || !r.data.dk_invoice_id) return;
+    const num = r.data.num || '';
+    // Payday-spegillinn veit hvort krafan er þegar farin eða greidd; þá er engu að afturkalla og ekkert sent. Náist hann ekki er spurt.
+    let ps = ''; try { const p = await SB.from('payday_invoices_slokk').select('status').eq('payday_id', String(r.data.dk_invoice_id)).limit(1); ps = String((p && !p.error && p.data && p.data[0] && p.data[0].status) || '').toUpperCase(); } catch (_) {}
+    if (ps === 'CANCELLED' || ps === 'CREDIT') return;
+    if (ps === 'PAID') { if (window.Toast && Toast.show) Toast.show('⚠ ' + num + ' er GREIDD í Payday. Endurgreiðsla, ekki afturköllun.'); return; }
+    if (r.data.paid_at || await spyrja('⚠ Krafan ' + num + ' stendur enn í Payday þótt reikningurinn sé kreditfærður. Afturkalla hana núna?', { okText: 'Afturkalla kröfuna', cancelText: 'Láta standa' })) await afturkallaKrofuIPayday(modirId, isFull);
+    else if (window.Toast && Toast.show) Toast.show('⚠ Krafan ' + num + ' stendur enn í Payday.');
   }
 
   // ── Create credit note in DB ──────────────────────────────────────────────
@@ -283,6 +312,21 @@
     const vsk = (isFull && saleEx > 0) ? saleVsk : Math.round(selVsk * ratio);
     const total = -(ex + vsk);
 
+    // Eins kreditnóta (sama móðursala, sama upphæð) þegar til? Hlutakredit með annarri upphæð fer beint í gegn. Á undan númerinu.
+    if (origSale.id) {
+      const tr = await SB.from('solur').select('*').eq('credit_of', origSale.id).eq('is_credit', true);
+      if (!tr.error && origSale.num) {   // eldri nótur bera aðeins `kredit_a` (R-númerið), sama regla og 580
+        const ga = await SB.from('solur').select('*').eq('kredit_a', origSale.num).eq('is_credit', true);
+        if (ga && !ga.error && Array.isArray(ga.data)) tr.data = (tr.data || []).concat(ga.data.filter(x => x && !(tr.data || []).some(y => y.id === x.id)));
+      }
+      if (tr.error && !/does not exist|schema cache/i.test(tr.error.message || '')) throw new Error('Náði ekki að athuga hvort ' + (origSale.num || 'reikningurinn') + ' er þegar kreditfærður — ekkert var vistað. Reyndu aftur.');
+      const til = (tr.data || []).filter(x => x && x.status !== 'void' && Math.round(+x.samtals || 0) === Math.round(total)).pop();
+      if (til && !(await viljaAdra('⚠ ' + (origSale.num || 'Reikningurinn') + ' er ÞEGAR kreditfærður um sömu upphæð: ' + (til.num || '') + ' (' + fmtKr(til.samtals) + ').', 'Nota ' + (til.num || 'hana'), 'Gefa út aðra'))) {
+        await klaraKrofu(SB, origSale.id, isFull);
+        return { ...til, lines: Array.isArray(til.linur) ? til.linur : creditLines, customer: origSale.customer, _varTil: true };
+      }
+    }
+
     // Get next sale number
     const today = new Date();
     const prefix = 'K' + today.getFullYear().toString().slice(-2) + String(today.getMonth()+1).padStart(2,'0');
@@ -319,15 +363,20 @@
     // `customer`). Enginn þeirra bar `customer_kt` né `customer_base_id`.
     // Þess vegna treystum við ekki lengur á það sem berst: auðkennin eru sótt
     // ÚR MÓÐURSÖLUNNI sjálfri. Hún er alltaf til — `credit_of` vísar á hana.
-    let modir = null;
-    try {
-      if (origSale && origSale.id) {
+    let modir = null, modirVilla = null;
+    if (origSale && origSale.id) for (let i = 0; i < 2 && !modir; i++) {
+      modirVilla = null;
+      try {
         const mr = await SB.from('solur')
           .select('customer_id,customer_kt,customer_nafn,customer_base_id')
           .eq('id', origSale.id).maybeSingle();
-        if (mr && mr.data) modir = mr.data;
-      }
-    } catch (_) { /* fellur á það sem barst */ }
+        if (mr && mr.error) throw mr.error;
+        modir = (mr && mr.data) || null;
+        break;
+      } catch (e) { modirVilla = e; }
+    }
+    // 24.12.2026: brostinn lestur (reynt tvisvar) og engin kennitala í því sem barst → kreditfærslan yrði ótengd kúnnanum. Ekkert skrifað.
+    if (modirVilla && !origSale.customer_kt) throw new Error('Náði ekki að lesa reikninginn sem á að kreditfæra — engin kreditfærsla varð til. Reyndu aftur.');
 
     const row = {
       num,
@@ -565,6 +614,18 @@
       status: 'final',
       paid_at: paid ? new Date().toISOString() : null
     };
+    // 24.12.2026: leiðrétting á sama reikningi þegar til (týnt svar, eða drög úr „Leiðrétta" 142)? Sama regla og 580.
+    if (origSale.num) {
+      const upphaf = 'Leiðrétting á ' + origSale.num;
+      const tr = await SB.from('solur').select('*').like('krafa_note', upphaf + '%');
+      if (tr.error) throw new Error('Náði ekki að athuga hvort leiðrétting á ' + origSale.num + ' er þegar til — ekkert var vistað. Reyndu aftur.');
+      const til = (tr.data || []).filter(x => x && !x.is_credit && x.status !== 'void' && !/^\d/.test(String(x.krafa_note).slice(upphaf.length))).pop();
+      if (til && !(await viljaAdra('⚠ Leiðrétting á ' + origSale.num + ' er ÞEGAR til: ' + (til.num || '') + ' (' + fmtKr(til.samtals) + ', ' + (til.status === 'final' ? 'kláruð' : 'drög') + ').', 'Nota ' + (til.num || 'hana'), 'Gefa út aðra'))) {
+        const mynd = l => JSON.stringify((l || []).map(x => [String(x.desc || ''), +x.qty || 0, Math.round((+x.unit_price_ex_vat || 0) * 100)]));
+        if (til.status === 'final' && Math.round(+til.samtals || 0) === row.samtals && String(til.greitt_med || '') === row.greitt_med && mynd(til.linur) === mynd(lines)) return til;
+        throw new Error('Ekkert var vistað. ' + (til.num || 'Leiðréttingin') + ' er ekki eins og það sem þú slóst inn — opnaðu hana og haltu áfram þar.');
+      }
+    }
     let r = await SB.from('solur').insert(row).select().single();
     if (r.error && /(status|customer_kt|paid_at).*(does not exist|schema cache)/i.test((r.error.message || '') + ' ' + (r.error.details || ''))) {
       delete row.status; delete row.customer_kt; delete row.paid_at;

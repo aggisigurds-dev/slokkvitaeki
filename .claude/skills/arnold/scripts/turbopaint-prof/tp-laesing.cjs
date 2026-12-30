@@ -1,6 +1,6 @@
 // Sannreynir á framleiðslu, án skrifa: (1) veggjaritillinn læsir EKKI laginu „Teikning" sjálfkrafa (PR #292);
 // (2) eftir PR #296: opnun úttektarhæðar býr EKKI til borð (engin POST í turbopaint_boards / geymslu) fyrr en breytt er.
-const { chromium } = require('C:/projects/luna-bridge/node_modules/playwright');
+const { chromium } = require('../_playwright.cjs');
 const BASE = process.env.BASE || 'https://slokkvitaeki.vercel.app';
 const CID = process.env.CID || '532', HAED = process.env.HAED || 'hc532x170aa';
 const BREYTA = process.env.BREYTA === '1';

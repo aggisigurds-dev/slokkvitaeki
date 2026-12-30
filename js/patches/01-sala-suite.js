@@ -256,7 +256,7 @@
     for (const it of items) {
       const payload = {
         serial:   it.serial.trim(),
-        type:     it.type   || null,
+        type:     it.type   || 'Óþekkt',   // skylda í grunninum: tóm tegund má ekki stöðva móttökuna
         size:     it.size   || null,
         client:   customerName,
         phone:    customerPhone || null,
@@ -265,6 +265,7 @@
         notes:    it.notes  || null,
       };
       if (it.existingId) {
+        if (!it.type) delete payload.type;   // tækið heldur tegundinni sem er skráð
         const { error } = await c.from('uttaeki').update(payload).eq('id', it.existingId);
         if (error) throw error;
         taekiResults.push({ ...it, id: it.existingId });

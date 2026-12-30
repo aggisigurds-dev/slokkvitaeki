@@ -94,8 +94,9 @@ Gerð í nýrri umferð, helst nokkrum dögum síðar. Úttekt sem liggur er ekk
 4. Tölur sem áttu að stemma — stemma þær enn, per lykil?
 5. Gagnagrunnsstaða með SQL: keyrði það sem átti að keyra? (`relrowsecurity`, `pg_indexes`, `pg_get_viewdef`.)
 6. Vafri: `tools/maelingar/` (`maela.cjs`, `hopp.cjs`, `kyrrd-cpu.cjs`). **Frá 10.11.2026 er appið á bak við
-   innskráningu** — skrifturnar stoppa á hliðinu (exit 2). Að svara hliðinu sjálf eða fá köku er ákvörðun Agnars;
-   án hennar er vafrinn „EKKI MÆLT" og það er sagt.
+   innskráningu** — skrifturnar stoppa á hliðinu (exit 2). Lotan skráir sig inn sjálf sem „Lota (Claude)“, uid 10, aldrei
+   uid 1: standandi heimild Agnars síðan 18.11.2026, aðferðin í `CLAUDE.md`, „Innskráning lotunnar“ (leiðrétt 24.12.2026: hér stóð
+   „Að svara hliðinu sjálf eða fá köku er ákvörðun Agnars“). Vanti Supabase-tólið er vafrinn „EKKI MÆLT" og það er sagt.
 7. **Systkinaleit** fyrir hverja villutegund sem var löguð (skill `variant-analysis`) — og vörður ef mynstrið á
    systkini (10.11.: `audit-regex-bakstrik` fann þrjú, eitt komið í loftið sama dag).
 8. **Hvað var lagað en hefur aldrei keyrt í alvöru?** Segðu það (10.11.: „Viðbót við R-…" á Payday-kröfu — engin

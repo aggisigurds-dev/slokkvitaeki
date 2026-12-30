@@ -56,7 +56,7 @@
   var INNER_IMG = 'linear-gradient(180deg,rgba(255,255,255,.9),rgba(20,30,60,.05))';
   var SAEKJA = 'linear-gradient(145deg,#010d05 0%,#06331a 20%,#0e5a2e 43%,#16783f 53%,#073a1d 74%,#010f06 100%)';
   var BSTAL = 'linear-gradient(145deg,#0d0102 0%,#380506 20%,#6c0d10 43%,#971515 53%,#420607 74%,#100102 100%)';
-  var GULL = 'linear-gradient(145deg,#171001 0%,#3d2b05 20%,#8a6410 43%,#d3ab4e 53%,#5a3f07 74%,#171001 100%)';
+  var GULL = 'linear-gradient(145deg,#171001 0%,#3d2b05 20%,#8a6410 43%,#8f6a0c 53%,#5a3f07 74%,#171001 100%)';
   var RIVET = 'radial-gradient(circle at 35% 30%,#f4f6f8 0%,#aab1bb 40%,#3b3f46 100%)';
 
   var SHELL = 'background:#fff;border:1px solid #000;border-radius:14px;overflow:hidden;box-shadow:0 30px 60px -20px rgba(0,0,0,.7),0 2px 6px rgba(0,0,0,.3)';
@@ -580,29 +580,16 @@
     p('.ut-bulk button,.ut-bulk .ut-selall', 'height:32px!important;min-height:0!important;padding:0 10px!important;font-size:12.5px!important;line-height:1!important;white-space:nowrap!important;flex:0 0 auto!important'),
     p('.ut-bulk input', 'height:32px!important;min-height:0!important;font-size:13px!important;padding:0 8px!important'),
     p('.ut-bulk .ut-bulk-lbl', 'font-size:10.5px!important;white-space:nowrap!important'),
-    p('.ut-bulk .ut-bulk-datewrap', 'gap:6px!important;flex:0 0 auto!important'),
-    // 18.12.2026 (Agnar: "SÍÐASTA SKOÐUN"/"NÆSTA SKOÐUN" allt of stórir á síma —
-    // sjá 338): .dd-date-text (149) er flex:1 1 auto án breiddar, svo hvor
-    // .ut-bulk-datewrap tognaði í 270-290px inni í skrunræmunni (373's strip).
-    // Heimili reglunnar er HÉR, ekki í 338: sértækari undirveljarar en .ut-bulk
-    // button/input hér fyrir ofan vinna sjálfkrafa (fleiri klasar/element í
-    // veljaranum), án þess að þurfa að elta sértækni 402's F-viðskeytis í öðru
-    // skjali — fyrri tilraun í 338 (lægra :not()-ígildi) varð dauður kóði.
-    // .ut-bulk-datewrap ein og sér (0,1,0) tapar fyrir .ut-bulk .ut-bulk-datewrap
-    // hér fyrir ofan (0,2,0, gap:6px) — því .ut-bulk sem forföður hér líka,
-    // sannreynt með getComputedStyle-prófi.
-    p('.ut-bulk .ut-bulk-datewrap.ut-bulk-datewrap', 'flex:0 0 auto!important;gap:4px!important;margin-left:4px!important;padding-left:6px!important'),
-    p('.ut-bulk-datewrap .ut-bulk-lbl', 'font-size:10px!important'),
-    // 18.12.2026 (leiðrétt eftir ráðgjöf): þessar þrjár vantaði .ut-bulk-forskeytið sem þær höfðu
-    // í 338 — án þess hittu þær HVERN .dd-date-wrap sem er á síðunni í þessum ham (149 pakkar ALLA
-    // dagsetningareiti, ekki bara tæki-bulk toolbar-ið), ekki bara þá sem eiga heima í þessum kassa.
-    p('.ut-bulk .dd-date-wrap', 'flex:0 0 auto!important'),
-    p('.ut-bulk .dd-date-wrap input.dd-date-text', 'flex:0 0 auto!important;width:64px!important;min-width:0!important;height:30px!important;padding:0 4px!important;font-size:11px!important'),
-    p('.ut-bulk .dd-date-wrap button.dd-date-btn', 'height:30px!important;padding:0 6px!important'),
-    // .ut-bulk-lastset/.ut-bulk-dateset ein og sér (0,1,0) tapar fyrir .ut-bulk
-    // button hér fyrir ofan (0,1,1) — því .ut-bulk sem forföður-veljara hér
-    // (0,2,0), sannreynt með getComputedStyle-prófi (sjá verkefnalista-athugasemd).
-    p('.ut-bulk .ut-bulk-lastset,.ut-bulk .ut-bulk-dateset', 'flex:0 0 auto!important;height:30px!important;padding:0 8px!important;font-size:11px!important;white-space:nowrap!important'),
+    // Dagsetningarnar tvær (24.12.2026): 224 setur þær í einn ramma (.ut-bulk-dags) sem stendur í eigin línu undir takkaræmunni (338), hlið við
+    // hlið og alltaf í augsýn. Sama uppröðun og í 404 (tölva); hún þarf að standa hér líka því .ut-bulk button/input hér fyrir ofan eru sértækari.
+    p('.ut-bulk .ut-bulk-dags', 'display:flex!important;flex:1 1 100%!important;flex-wrap:nowrap!important;align-items:flex-start!important;gap:12px!important;min-width:0!important'),
+    p('.ut-bulk .ut-bulk-datewrap', 'display:flex!important;flex:1 1 0!important;flex-wrap:wrap!important;align-content:flex-start!important;gap:4px!important;min-width:0!important;max-width:230px!important;margin:0!important;padding:0!important;border:0!important'),
+    p('.ut-bulk .ut-bulk-dags .dd-date-wrap', 'flex:1000 1 116px!important;min-width:0!important'),
+    p('.ut-bulk .ut-bulk-datewrap .ut-bulk-lbl', 'flex:1 0 100%!important;font-size:10.5px!important'),
+    p('.ut-bulk .dd-date-wrap input.dd-date-text', 'flex:1 1 84px!important;width:84px!important;min-width:0!important;height:32px!important;padding:0 6px!important;font-size:12px!important'),
+    p('.ut-bulk .dd-date-wrap button.dd-date-btn', 'flex:0 0 30px!important;width:30px!important;height:32px!important;padding:0!important'),
+    p('.ut-bulk .ut-bulk-lastset,.ut-bulk .ut-bulk-dateset', 'flex:1 0 auto!important;height:32px!important;padding:0 10px!important;font-size:12px!important;justify-content:center!important;text-align:center!important'),
+    p('.ut-bulk .ut-bulk-cnt', 'flex:none!important;white-space:nowrap!important'),
     // „Í VINNSLU" í eigin röð: á milli hennar og tækjalistans geta staðið teikningaborði/verkbeiðnir, svo hún er ekki
     // hífð upp á fyrirsagnarlínuna (myndi skarast) — röðin er bara þjöppuð.
     p('> div:has(> ._vw-topbtn)', 'margin:2px 0 4px!important;min-height:0!important'),

@@ -23,8 +23,8 @@
   const VIEW_ID = 'view-thjonustu-verkstaedi';
   const NAV_KEY = 'thjonustu-verkstaedi';
   const KEY = 'arsskodun_customers';
-  const curYear = new Date().getFullYear();
-  const curMonth = new Date().getMonth() + 1;
+  let curYear = new Date().getFullYear();   // uppfært í hverri teikningu: flipi sem stendur opinn yfir áramót (30.12.2026)
+  let curMonth = new Date().getMonth() + 1;
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
   function fmtKt(k) { const c = String(k || '').replace(/\D/g, ''); return c.length >= 10 ? c.slice(0,6) + '-' + c.slice(6,10) : (k || ''); }
@@ -42,11 +42,11 @@
   // sjálfkrafa um áramót. Þegar öll eru ✓ færist kortið sjálfkrafa í Búið.
   // 2026-07-22 (ósk Agnars): „Farið á verkstað" bætt við FREMST — skrefið sem
   // segir að búið sé að mæta á staðinn, á undan því að úttektin sjálf klárist.
-  const STEPS_KEY = 'steps_' + curYear;
+  // Skrefin fylgja árinu sem úttektin hófst (24.12.2026): opin úttekt frá fyrra ári sýnir sín skref eftir áramót í stað tómra.
+  const verkAr = id => { try { return (window.IVinnslu && IVinnslu.verkAr && IVinnslu.verkAr(id)) || curYear; } catch (_) { return curYear; } };
   // Hver setti hvaða skref og hvenær — { farid:{by,at}, uttekt:{…}, … }.
   // Sama arsskodun_customers-blob og skrefin sjálf, svo þetta samstillist strax
   // milli tækja og allir sjá hver er kominn í hvaða skýrslu.
-  const STEPS_META_KEY = 'steps_meta_' + curYear;
   // Ártalið sem tækjalistinn var staðfestur í ársskoðun (patch 224 skrifar það
   // við „✅ Staðfesta lista"). Ártal en ekki bool svo það núllist um áramót eins
   // og hin skrefin — sami samstillti blob, svo allar vélar sjá staðfestinguna.
@@ -86,11 +86,12 @@
   // (field_inspected_year === curYear) telst með úttektina búna, og fullklárað
   // ár (last_year_inspected === curYear) sýnir öll skrefin græn — nema
   // skrefið hafi verið afhakað sérstaklega (explicit false vinnur alltaf).
-  function effSteps(a, hasReik, hasSkyrsla, verkstN) {
+  function effSteps(a, hasReik, hasSkyrsla, verkstN, arid) {
     a = a || {};
-    const s = Object.assign({}, a[STEPS_KEY] || {});
-    if (s.uttekt === undefined && +a.field_inspected_year === curYear) s.uttekt = true;
-    if (+a.last_year_inspected === curYear) STEP_DEFS.forEach(([k]) => { if (s[k] === undefined) s[k] = true; });
+    arid = arid || curYear;
+    const s = Object.assign({}, a['steps_' + arid] || {});
+    if (s.uttekt === undefined && +a.field_inspected_year === arid) s.uttekt = true;
+    if (+a.last_year_inspected === arid) STEP_DEFS.forEach(([k]) => { if (s[k] === undefined) s[k] = true; });
     // 2026-07-15: reikningur ársins þegar á skrá í customer_documents (sama
     // gögn og græna „Reikningur <ár> sendur" borðinn) ⇒ Reikningur-skrefið
     // telst búið þó enginn hafi smellt á það — send-leiðirnar (Kröfuyfirlit,
@@ -112,7 +113,7 @@
     // og er líka lesinn beint úr ársskoðunar-lásnum (`listi_stadfest_<ár>`) sem
     // patch 224 skrifar við „✅ Staðfesta lista" — svo hakið kviknar þótt enginn
     // smelli hér. Skýrt afhak (false) vinnur alltaf, eins og á öðrum skrefum.
-    if (s.taekjalisti === undefined && +a[LISTI_KEY] === curYear) s.taekjalisti = true;
+    if (s.taekjalisti === undefined && +a[LISTI_KEY] === arid) s.taekjalisti = true;
     if (s.taekjalisti === undefined && s.uttekt) s.taekjalisti = true;
     if (s.averkstaedi === undefined && (s.uttekt || s.taekjalisti)) s.averkstaedi = true;
     if (s.farid === undefined && (s.uttekt || s.averkstaedi || s.taekjalisti)) s.farid = true;
@@ -207,7 +208,7 @@
   // 05.10.2026: sama regla og 187 — slökkvikerfisreikningur (386) er ekki slökkvitækjaúttekt.
   function isUttektInvoiceTeg(teg) {
     const t = String(teg || '').toLowerCase();
-    return t !== 'brunakerfi' && t !== 'bud' && t !== 'slokkvikerfi' && t !== 'vatnsudakerfi' && t !== 'stigleidsla';   // 28.11.2026: + úðaslökkvikerfi
+    return t !== 'brunakerfi' && t !== 'bud' && t !== 'slokkvikerfi' && t !== 'vatnsudakerfi' && t !== 'stigleidsla' && t !== 'neydarlysing';   // 28.11.2026: + úðaslökkvikerfi
   }
   async function loadReik2026() {
     try {
@@ -233,7 +234,7 @@
         const a = map[String(co.id)] || {};
         const fy = +a.field_inspected_year || 0;
         const ly = +a.last_year_inspected || 0;
-        if (fy === curYear && ly !== curYear) markBuid(co.id);
+        if ((fy === curYear && ly !== curYear) || (fy === curYear - 1 && ly < fy)) markBuid(co.id);
       }
     } catch (_) {}
     render();
@@ -295,7 +296,7 @@
           .eq('year', curYear)
           .in('doc_type', ['uttektarskyrsla', 'reikningur'])
           .not('fyrirtaeki_id', 'is', null)
-          .range(off, off + PAGE - 1);
+          .order('id').range(off, off + PAGE - 1);   // án fastrar röðunar getur skjal fallið á milli síðna
         const rows = r.data || [];
         rows.forEach(d => {
           if (d.doc_type === 'reikningur' && !isUttektInvoiceTeg(d.vidskiptategund)) return;
@@ -504,11 +505,11 @@
       // gagnagrunnstengingin gæti ekki verið tilbúin í fyrstu teikningu → reyna aftur (hámark 8×), ekki gefast upp þegjandi
       if (!sb) { if (++_vbTries <= 8) { _vbLoaded = false; setTimeout(() => { try { render(); } catch (_) {} }, 1500); } return; }
       const rows = await DB.fetchAll((from, to) => sb.from('vinnublad_utklippur')
-        .select('id,fyrirtaeki_id,titill,url,blad,magn,stada,created_at').eq('ar', curYear)
+        .select('id,fyrirtaeki_id,titill,url,blad,magn,stada,created_at,ar').in('ar', [curYear - 1, curYear])   // bútur fyrra árs stendur þar til hann er samþykktur
         .not('fyrirtaeki_id', 'is', null).order('id').range(from, to));
       const m = new Map();
       (rows || []).forEach(x => {
-        const k = String(x.fyrirtaeki_id); if (!x.url) return;
+        const k = String(x.fyrirtaeki_id); if (!x.url || (+x.ar !== curYear && vbBuin(x))) return;
         if (!m.has(k)) m.set(k, []);
         m.get(k).push(x);
       });
@@ -673,7 +674,7 @@
       r('.b190-l.dalk', 'flex-direction:column;align-items:flex-start;gap:6px;padding-bottom:5px'),
       r('.b190-l i', 'width:9px;height:9px;border-radius:2px;display:inline-block;margin-right:6px;vertical-align:-1px;border:1px solid rgba(0,0,0,.4)'),
       r('.b190-l i.bl', 'background:#2f5fb0'), r('.b190-l i.ra', 'background:#8a2020'), r('.b190-l i.gu', 'background:#9c7c2c'),
-      r('.b190-l b', 'color:#fff;font-weight:700'), r('.b190-l small', 'color:#8e97a6;margin-left:5px;font-size:11px'),
+      r('.b190-l b', 'color:#fff;font-weight:700'), r('.b190-l small', 'color:#c9d0da;margin-left:5px;font-size:11px'),
       r('.b190-tikk', 'display:flex;flex-direction:column;gap:6px;min-height:60px'),
       r('.b190-tikk .r', 'display:grid;grid-template-columns:104px minmax(0,1fr) 30px;gap:8px;align-items:center;font-family:' + MONO + ';font-size:11px;color:#d5dbe6'),
       r('.b190-tikk .r b', 'color:#fff;text-align:right;font-weight:700'),
@@ -913,7 +914,7 @@
         // Action row
         '#' + VIEW_ID + ' .sv-acts{border-top:0!important;padding-top:0!important;gap:8px!important}',
         '#' + VIEW_ID + ' .sv-acts ._sv-act{height:36px!important;padding:0 13px!important;border-radius:10px!important;border:1px solid rgba(20,24,34,.14)!important;background:#f1f5f9!important;color:#3a4250!important;font-family:"IBM Plex Sans",-apple-system,"Segoe UI",sans-serif!important;font-size:12.5px!important;font-weight:600!important;cursor:pointer!important}',
-        '#' + VIEW_ID + ' .sv-acts ._sv-act[data-act="buid"]{border:1px solid #156e3a!important;background:linear-gradient(150deg,#2bbf6c,#0f6e3a)!important;color:#fff!important;font-weight:700!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)!important}',
+        '#' + VIEW_ID + ' .sv-acts ._sv-act[data-act="buid"]{border:1px solid #156e3a!important;background:linear-gradient(150deg,#1a7d46,#0f6e3a)!important;color:#fff!important;font-weight:700!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)!important}',
         '#' + VIEW_ID + ' .sv-acts ._sv-act[data-act="unstart"]{border:1px solid #f3c6c4!important;background:#fdecec!important;color:#c0241f!important;flex:1 1 100%!important;order:99!important}',
         '#' + VIEW_ID + ' .sv-acts ._sv-act[data-act="report"]{background:linear-gradient(145deg,#08080a 0%,#26262c 26%,#3a3a41 50%,#19191d 74%,#070709 100%)!important;border-color:#0a0b0d!important;color:#fff!important}',
         // Wide-mode right pane — make action stack tidy
@@ -960,7 +961,12 @@
       // grid (cards mode)
       '#' + VIEW_ID + ' .sv-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}',
       '@media(max-width:760px){#' + VIEW_ID + ' .sv-grid{grid-template-columns:1fr}}',
-      '#' + VIEW_ID + ' .sv-list{display:flex;flex-direction:column;gap:10px;max-width:640px}',
+      // 24.12.2026 (autt pláss): var einn 640 px dálkur — hálfur skjárinn auður og 21 spjald 8.900 px hátt. Nú 2–3 spjöld í
+      // röð eftir breidd (360 px lágmark). Spjöld í sömu röð eru jafnhá og minnisreiturinn tekur það sem umfram er.
+      '#' + VIEW_ID + ' .sv-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:12px}',
+      '#' + VIEW_ID + ' .sv-list>.sv-card>.sv-note{flex:1 1 auto}',
+      // „Afmerkja" fyllir afganginn af takkaröðinni sé pláss, annars er hún áfram ein í röð undir hinum
+      '#' + VIEW_ID + ' .sv-list .sv-acts ._sv-act[data-act="unstart"]{flex:1 1 150px!important}',
       // 04.10.2026 (Agnar, S26-ramminn: „asnaleg hlutföll þarna" · „fyrirtækjanafnið allt of lítið"): í appham/síma
       // blés 261 + simi-compact-layer hvern takka upp í 17 px / 46 px meðan nafnið var 13,5 px. Nafnið verður
       // Playfair (eins og í töflunum), takkarnir hóflegir. Tvöfalt auðkenni + !important vinnur á uppblásturinn.
@@ -974,7 +980,8 @@
           r('._sv-step,.sv-mark', 'font-size:12.5px!important;font-weight:700!important;min-height:32px!important;height:auto!important;padding:5px 11px!important;line-height:1.2!important'),
           r('._sv-act', 'font-size:13px!important;min-height:36px!important;height:auto!important;padding:6px 12px!important'),
           r('.sv-note', 'font-size:13px!important;min-height:44px!important'),
-          r('.sv-list', 'max-width:none!important')
+          // sími: spjöldin eru stærri þar, svo dálkurinn þarf 460 px (412 px sími = einn dálkur, 980 px síða = tveir)
+          r('.sv-list', 'grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr))!important')
         ];
       })(),
       // wide mode — full-width, short rows; note + actions on the right
@@ -1082,11 +1089,14 @@
       const hasKrafa = _krafaCoIds.has(String(co.id));
       const hasReik = hasReikDoc || hasKrafa;
       if (hasReik) _reikCoIds.add(co.id);
+      // 23.12.2026: tæki sótt af verkstæðinu, reikningur eftir (476). Sama sönnun og tæki sem stendur þar enn: það var farið.
+      const skiladN = (window.IVinnslu && IVinnslu.skilad) ? IVinnslu.skilad(co.id) : 0;
+      const arid = verkAr(co.id), META = 'steps_meta_' + arid;
       const card = {
         id: co.id, nafn: co.nafn || ('#' + co.id), kennitala: co.kennitala || '',
         month: m, aminning: (a.aminning || '').trim(),
-        steps: effSteps(a, hasReik, hasSkyrsla, _verkstByCo ? (_verkstByCo.get(String(co.id)) || 0) : 0),   // 153-staða + eigin skýrsla/reikningur/krafa + tæki á verkstæði
-        stepsMeta: a[STEPS_META_KEY] || {},   // hver setti hvaða skref og hvenær
+        steps: effSteps(a, hasReik, hasSkyrsla, (_verkstByCo ? (_verkstByCo.get(String(co.id)) || 0) : 0) + skiladN, arid),   // 153-staða + eigin skýrsla/reikningur/krafa + tæki á verkstæði
+        stepsMeta: a[META] || {},   // hver setti hvaða skref og hvenær
         mark: a.sv_mark || '',          // bráðabirgða-merking (single-select)
         // 24.09.2026 (Agnar: „sync these three text boxes together ... saved and
         // connectable to all devices"): minnispunkturinn hér, ✍ Athugasemd á
@@ -1095,7 +1105,10 @@
         // og gagnagrunns-vörður heldur plan_note í takt. Gamli sv_note er ekki
         // lengur lesinn — gildin fjögur sem í honum voru fóru inn í banner_note.
         note: co.banner_note || '',
-        markedAt: +a.sv_mark_at || 0,   // hvenær síðast merkt (fyrir "Nýlega merkt" röðun)
+        // hvenær síðast merkt (fyrir "Nýlega merkt" röðun). 19.12.2026 (Agnar: „nýjast sé sorted efst"): áður las röðunin aðeins
+        // sv_mark_at, sem aðeins handvirka merkið á þessu spjaldi setur — félag sem Bílstjóri-appið eða ársskoðun setti í vinnslu
+        // (steps_meta_<ár>.<skref>.at) hafði því 0 og raðaðist eftir nafni. Nú gildir nýjasti tími af báðu.
+        markedAt: Math.max(+a.sv_mark_at || 0, ...Object.values(a[META] || {}).map(m => Date.parse(m && m.at) || 0)),
         units: +info._unit_count || 0,
         tekjur: +info.estimated_yearly || 0,
         hasDraft: hasDraft,
@@ -1110,7 +1123,8 @@
         adr: co.heimilisfang || co.heimilisFang || '',   // undir húsmyndinni á Spjöld (21.10.2026)
         docs: docs,   // {skyrsla,reik} ársins, fyrirtaeki_id
         pd: _pdByCo ? (_pdByCo.get(String(co.id)) || null) : null,   // krafa ársins á þessum stað
-        verkst: _verkstByCo ? (_verkstByCo.get(String(co.id)) || 0) : 0   // óskiluð tæki á verkstæðinu
+        verkst: _verkstByCo ? (_verkstByCo.get(String(co.id)) || 0) : 0,   // óskiluð tæki á verkstæðinu
+        skilad: skiladN   // sótt af verkstæðinu, reikningur eftir
       };
       /* Röðin skiptir máli: „í vinnslu" gengur FRAMAR „búið í ár". Tæki félagsins
        * á verkstæðinu hjá okkur heldur verkinu opnu þótt árið sé merkt búið
@@ -1164,8 +1178,9 @@
   // NB: AppSettings.save() DEEP-MERGES — deleting a key does NOT propagate to
   // the server (see patches 157/158). So every transition must SET the flags to
   // 0 (which all readers treat as "not set" via `|| 0`), never rely on _delete.
-  const startVinnsla = id => setFlag(id, { field_inspected_year: curYear, last_year_inspected: 0, sv_force_unstarted: false });
-  const markBuid     = id => setFlag(id, { last_year_inspected: curYear, field_inspected_year: 0 });
+  const startVinnsla = id => setFlag(id, { field_inspected_year: new Date().getFullYear(), last_year_inspected: 0, sv_force_unstarted: false });
+  // Lokast á árið sem úttektin hófst (verkAr efst): heimsókn frá fyrra ári sem er rukkuð í janúar telst ekki búin á nýja árinu.
+  const markBuid     = id => setFlag(id, { last_year_inspected: verkAr(id), field_inspected_year: 0 });
   const reopen       = id => setFlag(id, { field_inspected_year: 0, last_year_inspected: 0 });
   // Afmerkja: andhverfan á bláa hnappnum — núllar vinnslu-flaggið svo kortið
   // dettur úr 🔵 (fer í ⏳ Á dagskrá ef skoðunarmánuður er kominn, annars af borðinu).
@@ -1235,10 +1250,12 @@
     // Talan er aðeins sýnd þegar hún er raunverulega > 0: sóknarvilla skilur
     // _verkstByCo eftir null og þá segir kortið EKKERT — ekki „0 á verkstæði".
     const verkstChip = r.verkst > 0 ? '<span title="Tæki hjá okkur á verkstæðinu sem er ekki búið að skila" style="font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:7px;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;white-space:nowrap">🔧 ' + r.verkst + ' á verkstæði</span>' : '';
-    if (!(r.units > 0 || r.tekjur > 0 || draftChip || verkstChip)) return '';
+    const skiladChip = r.skilad > 0 ? '<span title="Tæki sótt af verkstæðinu — reikningur er eftir" style="font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:7px;background:#ecfdf5;color:#0b6b3a;border:1px solid #a7f3d0;white-space:nowrap">' + r.skilad + ' sótt · reikningur eftir</span>' : '';
+    if (!(r.units > 0 || r.tekjur > 0 || draftChip || verkstChip || skiladChip)) return '';
     return '<div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center">' +
       draftChip +
       verkstChip +
+      skiladChip +
       (r.units > 0 ? '<span style="font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:7px;background:#eef1f6;color:#475569;border:1px solid #cbd5e1;white-space:nowrap">🧯 ' + r.units + ' einingar</span>' : '') +
       (r.tekjur > 0 ? '<span style="font-family:\'JetBrains Mono\',ui-monospace,monospace;font-size:12px;font-weight:700;color:#11141c;align-self:center" title="Áætlaðar tekjur: yfirferðir + skýrslugerð + akstur, m. vsk">áætl. ' + fmtKr(r.tekjur) + '</span>' : '') +
       '</div>';
@@ -1474,6 +1491,7 @@
         (r.kennitala ? '<span class="sv-kt">kt. ' + esc(fmtKt(r.kennitala)) + '</span>' : '') + '</div>' +
       (r.hasDraft ? '<span class="sv-spj-pilla" title="Óklárað úttekt vistuð — heldur áfram á fyrirtækjasíðunni">Óklárað vistað</span>' : '') +
       (r.verkst > 0 ? '<span class="sv-spj-verkst" title="Tæki hjá okkur á verkstæðinu sem er ekki búið að skila">🔧 ' + r.verkst + ' á verkstæði</span>' : '') +
+      (r.skilad > 0 ? '<span class="sv-spj-verkst" title="Tæki sótt af verkstæðinu — reikningur er eftir">' + r.skilad + ' sótt · reikn. eftir</span>' : '') +
       (r.units > 0 ? '<span class="sv-spj-plata">' + r.units + ' einingar</span>' : '') +
       (r.tekjur > 0 ? '<span class="sv-spj-aetl" title="Áætlaðar tekjur: yfirferðir + skýrslugerð + akstur, m. vsk">áætl. ' + fmtKr(r.tekjur) + '</span>' : '') +
     '</div>';
@@ -1565,6 +1583,8 @@
   function render() {
     ensureView(); injectStyles();
     const v = viewEl(); if (!v) return;
+    const arid = new Date().getFullYear(); curMonth = new Date().getMonth() + 1;
+    if (arid !== curYear) { curYear = arid; _reik2026Loaded = _yearDocsLoaded = _skodLoaded = _vbLoaded = false; }   // nýtt ár: öll gögn ársins sótt upp á nýtt
     if (!_reik2026Loaded) { _reik2026Loaded = true; loadReik2026(); }   // once → re-renders with reikningur-badges
     // 16.10.2026: fyrsta opnun borðsins í þessari lotu birtir „Skýrslur í vinnslu" á Fjármála-yfirlitinu ef talan á þjóninum er eldri
     // en 25 mín (publish() sér um þröskuldinn). Ársskoðunar-mengið er þegar komið hér, svo útreikningurinn kostar ekkert aukalega.
@@ -1574,6 +1594,7 @@
     if (!_skodLoaded) { _skodLoaded = true; loadSkodud(); }   // tæki með skoðun skráða á árinu → vísbending í „Á dagskrá“
     if (!_verkstLoaded) { _verkstLoaded = true; loadVerkst(); }   // óskiluð tæki á verkstæðinu → ein fyrirspurn, endurteiknar
     else if (!_verkstBusy && Date.now() - _verkstAt > 20000) loadVerkst();   // ný tæki á verkstæði sjást án endurhleðslu
+    try { if (window.IVinnslu && IVinnslu.hlada) IVinnslu.hlada(); } catch (_) {}   // 23.12.2026: afhendingar af öðrum vélum (476 sækir mest á mínútu fresti)
     if (!_vbLoaded) { _vbLoaded = true; loadVinnublad(); }          // útklippur af vinnublöðum → ein fyrirspurn, endurteiknar
     const b = buckets();
     b.vinnsla.sort(SORTERS[_sort] || SORTERS.name);   // röðun valin af notanda
@@ -1839,7 +1860,8 @@
       e.stopPropagation();
       const id = +bn.dataset.id, k = bn.dataset.step;
       const a = arsMap()[String(id)] || {};
-      const cur = effSteps(a, _reikCoIds.has(id), !!( _yearDocs && _yearDocs.get(String(id)) && _yearDocs.get(String(id)).skyrsla ), _verkstByCo ? (_verkstByCo.get(String(id)) || 0) : 0);
+      const arid = verkAr(id), STEPS_KEY = 'steps_' + arid, STEPS_META_KEY = 'steps_meta_' + arid;
+      const cur = effSteps(a, _reikCoIds.has(id), !!( _yearDocs && _yearDocs.get(String(id)) && _yearDocs.get(String(id)).skyrsla ), _verkstByCo ? (_verkstByCo.get(String(id)) || 0) : 0, arid);
       const next = Object.assign({}, a[STEPS_KEY] || {}, cur, { [k]: !cur[k] });
       // Kveikt á úttektinni ⇒ „Farið á verkstað" kviknar með (undanfari), og
       // afhak á ferðinni slekkur á úttektinni. Þannig getur stikan aldrei sýnt
@@ -1847,7 +1869,7 @@
       if (k === 'uttekt' && next.uttekt) next.farid = true;
       if (k === 'farid' && !next.farid) next.uttekt = false;
       const extra = {};
-      if (next[k] && +a.last_year_inspected !== curYear) extra.field_inspected_year = curYear;
+      if (next[k] && +a.last_year_inspected !== arid) extra.field_inspected_year = arid;
       // 2026-07-29 (Agnar: „starfsmennirnir mjög óöruggir hvernig staðan er …
       // sést svo illa ef einhver er búinn að vinna í henni"): þrepin geymdu
       // AÐEINS já/nei — hvergi var skráð hver setti hakið né hvenær, svo appið

@@ -341,7 +341,8 @@
     const taknDef = m.takn && (TAEKI_TAKN.find(s => s.id === m.takn) || STIMPLAR.find(s => s.id === m.takn));
     const F = FP();
     const u = F && F.units && F.units.find(q => q && q.id === m.unitId);
-    const grunn = u ? (String(u.type || 'Tæki') + (u.serial ? ' · ' + u.serial : '')) : 'Tæki';
+    // 24.12.2026: merki sem vísar á tæki sem er farið af tækjalista staðarins hét bara „Tæki". Nú segir valmyndin hvað er að; merkið stendur þar til einhver fjarlægir það.
+    const grunn = u ? (String(u.type || 'Tæki') + (u.serial ? ' · ' + u.serial : '')) : (F && F.units && F.units.length ? 'Tækið er ekki lengur á tækjalista staðarins' : 'Tæki');
     return taknDef ? (grunn + ' · ' + taknDef.nafn) : grunn;
   }
 
@@ -769,6 +770,16 @@
     }
     S.drag.x = e.clientX; S.drag.y = e.clientY;
     stillaDraug();
+  }
+
+  // Aðeins fingurinn sem tók merkið færir það: annar fingur á skjánum (klemma, lófi) kippti merkinu til sín og það vistaðist þar
+  function rettFingur(e) { const d = S.drag || S.bid || S.stadsetja; return !d || d.pointerId == null || e.pointerId == null || d.pointerId === e.pointerId; }
+  // Kerfið tók snertinguna af okkur (tilkynning, bakkbending): merkið fer á sinn fyrri stað, hálf færsla vistast ekki
+  function haettaDrag() {
+    clearTimeout(S.lp); S.lp = 0;
+    const d = S.drag; S.drag = null; S.bid = null; S.stadsetja = null;
+    felaDraug();
+    if (d && d.teg === 'faera' && d.merki) { d.merki.x = d.fraX; d.merki.y = d.fraY; S.slepptSmellur = true; endurteikna(); }
   }
 
   function lokaDrag(e) {
@@ -1351,7 +1362,8 @@
   function tikk() {
     if (S._tikk) return;
     const m = document.getElementById('modal-floorplan');
-    if (!m || !m.isConnected) return;
+    // closeFP felur gluggann en fjarlægir hann ekki: án .open-prófsins keyrði öll merkjastikan áfram við hverja DOM-breytingu í appinu
+    if (!m || !m.isConnected || (m.style.display === 'none' && !m.classList.contains('open'))) return;
     S._tikk = true;
     try {
       still();
@@ -1368,9 +1380,9 @@
     }
   }
 
-  document.addEventListener('pointermove', e => { if (S.drag || S.bid) faeraDrag(e); }, true);
-  document.addEventListener('pointerup', e => { if (S.drag || S.bid || S.stadsetja) lokaDrag(e); }, true);
-  document.addEventListener('pointercancel', e => { if (S.drag || S.bid || S.stadsetja) lokaDrag(e); }, true);
+  document.addEventListener('pointermove', e => { if ((S.drag || S.bid) && rettFingur(e)) faeraDrag(e); }, true);
+  document.addEventListener('pointerup', e => { if ((S.drag || S.bid || S.stadsetja) && rettFingur(e)) lokaDrag(e); }, true);
+  document.addEventListener('pointercancel', e => { if ((S.drag || S.bid || S.stadsetja) && rettFingur(e)) haettaDrag(); }, true);
   document.addEventListener('pointerdown', e => {
     if (S.valmynd && !S.valmynd.contains(e.target)) lokaValmynd();
   }, true);

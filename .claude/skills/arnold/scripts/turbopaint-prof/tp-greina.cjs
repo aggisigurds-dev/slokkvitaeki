@@ -1,7 +1,7 @@
 // Keyrir Greininguna (sjálfvirka verkferlið án EI/tækja) á úttektarhæð á framleiðslu með útlínu hússins setta beint í
 // borðið (uttekt.husUtlina = skurður hæðarinnar, 1 % inn fyrir) — án þess að vista. VEL=1 hleypir verkbeiðni veggjavélarinnar
 // (automation_triggers INSERT) í gegn; öll önnur skrif eru gripin.
-const { chromium } = require('C:/projects/luna-bridge/node_modules/playwright');
+const { chromium } = require('../_playwright.cjs');
 const path = require('path');
 const BASE = process.env.BASE || 'https://slokkvitaeki.vercel.app';
 const CID = process.env.CID || '219', HAED = process.env.HAED || 'hc219x4b8e2', MERKI = process.env.MERKI || 'greina';

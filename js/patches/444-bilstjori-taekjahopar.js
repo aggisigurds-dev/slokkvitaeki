@@ -205,13 +205,24 @@
   }
   window.BsTaekiTheme = { litur, ikonSvg };
 
-  /* Félagið á spjaldinu: 219 skrifar kt. í haus spjaldsins — sama kt. finnur félagið í Companies.list. */
+  /* Félagið á spjaldinu. 30.12.2026: STAÐURINN er lesinn af spjaldinu sjálfu (219 setur data-bs-stadur = fyrirtaeki.id).
+   * Hér var kennitalan lesin úr hausnum og FYRSTA félagið sem bar hana tekið: hjá kennitölu með marga staði lenti
+   * „Síðast farið“ og „Í vinnslu“ þá á systurstað (skrifin fara á arsskodun_customers[id]). Kennitalan er aðeins varaleið
+   * og aðeins þegar nákvæmlega EINN staður ber hana; annars er engu skilað og ársröndin teiknast ekki. Aldrei giskað. */
+  /* veljaFelag:byrjun */
+  function veljaFelag(listi, coId, kt) {
+    const L = Array.isArray(listi) ? listi : [];
+    if (coId != null && String(coId) !== '') return L.find(c => String(c.id) === String(coId)) || null;
+    const d = String(kt || '').replace(/\D/g, '');
+    if (d.length !== 10) return null;
+    const hitt = L.filter(c => String(c.kennitala || '').replace(/\D/g, '') === d);
+    return hitt.length === 1 ? hitt[0] : null;
+  }
+  /* veljaFelag:endir */
   function felag() {
     const sheet = document.querySelector('._bs-sheet'); if (!sheet) return null;
     const m = ((sheet.querySelector('.topbar') || {}).textContent || '').match(/kt\.\s*([\d-]{6,11})/);
-    const kt = m ? m[1].replace(/\D/g, '') : '';
-    if (!kt) return null;
-    return ((window.Companies && Companies.list) || []).find(c => String(c.kennitala || '').replace(/\D/g, '') === kt) || null;
+    return veljaFelag((window.Companies && Companies.list) || [], sheet.dataset.bsStadur, m ? m[1] : '');
   }
   function ars(c) { try { return (AppSettings.path('arsskodun_customers') || {})[String(c.id)] || {}; } catch (_) { return {}; } }
   // SAMA skrifleið og 219 arsSave(): AppSettings.save({ arsskodun_customers: { [id]: patch } }) — samstillt skrifstofa ↔ bílstjóri.

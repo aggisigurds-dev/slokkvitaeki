@@ -27,15 +27,31 @@ function fall(nafn) {
   }
   return PORTAL.slice(i, k + 1);
 }
+// Fastur dagur (24.12.2026): „næsta skoðun“ má ekki breyta svari prófsins þegar árið líður
+class FasturDagur extends Date { constructor(...a) { if (a.length) super(...a); else super('2026-12-24T12:00:00Z'); } }
+const GattPlan = (() => { const w = {}; vm.runInNewContext(fs.readFileSync(path.join(ROT, 'gatt/skodanir.js'), 'utf8'), { window: w, Date: FasturDagur }); return w.GattPlan; })();   // sama skrá og gáttin hleður — næsta skoðun og snið mánaða
+const SNID = fs.readFileSync(path.join(ROT, 'js/is-snid.js'), 'utf8');   // isTala og Ar, hlaðið á undan portal.js
+const VERKFAERI = fs.readFileSync(path.join(ROT, 'gatt/verkfaeri.js'), 'utf8');   // hvaða hlutar gáttarinnar eru til og sjálfgefnir (synOf)
+const breyta = (nafn) => { const m = new RegExp('var ' + nafn + ' = (\\{[^;]+\\}|\\[[^;]+\\]);').exec(PORTAL); assert.ok(m, nafn + ' fannst ekki í gatt/portal.js'); return m[0]; };
+// renderPortal setur þjónusturnar á hverja eign ÁÐUR en prófíllinn teiknast. Sama kóðalína er keyrð hér, ekki afrit af henni.
+const UNDIRBUA = (/data\.buildings\.forEach\(b=>\{\s*b\.services=GattPlan\.services\(b\);[\s\S]*?\n    \}\);/.exec(PORTAL) || [])[0];
+const teikna = (c, d) => { assert.ok(UNDIRBUA, 'renderPortal setur ekki lengur services á eignirnar'); c.data = d; vm.runInContext(UNDIRBUA, c); c.renderProfill(d); };
+// Kassi prófílsins (#yf-profill); samtölulínan (#gs-totals) er sett strax á eftir honum
+const kassi = () => ({ hidden: true, innerHTML: '', after(m) { this.samtolur = m; } });
+const reitir = (el) => Object.fromEntries([...el.samtolur.innerHTML.matchAll(/<b>([^<]*)<\/b><small>([^<]*)<\/small>/g)].map((m) => [m[2], m[1]]));
+const velja = (el) => (s) => (s === '#yf-profill' ? el : null);
 function samhengi(extra) {
   const ctx = Object.assign({
     EKKI_SKRAD: (PORTAL.match(/var EKKI_SKRAD = '([^']+)'/) || [])[1],
     MONTHS_IS: ['janúar', 'febrúar', 'mars', 'apríl', 'maí', 'júní', 'júlí', 'ágúst', 'september', 'október', 'nóvember', 'desember'],
     esc: (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])),
-    sagaMerki: (m) => m,
+    sagaMerki: (m) => m, Date: FasturDagur, GattPlan, state: { data: null }, document: { createElement: () => ({}) }, svgIc: () => '',
   }, extra || {});
   vm.createContext(ctx);
-  for (const f of ['lastDocYear', 'gataSemHeiti', 'nextInspText', 'sidastaSkodunLinur', 'renderProfill']) vm.runInContext(fall(f), ctx);
+  ctx.window = {}; vm.runInContext(SNID + ';var isTala = window.isTala, Ar = window.Ar;', ctx); vm.runInContext(VERKFAERI, ctx);
+  vm.runInContext(breyta('MAN_STUTT'), ctx);
+  const syn = /var SYN_DEF = [\s\S]*?(?=\n  function synOf\()/.exec(PORTAL); assert.ok(syn, 'SYN_DEF fannst ekki í gatt/portal.js'); vm.runInContext(syn[0], ctx);
+  for (const f of ['lastDocYear', 'gataSemHeiti', 'nextInspText', 'sidastaSkodunLinur', 'gataTxt', 'synOf', 'naestaSkodun', 'skodanirEignar', 'renderProfill']) vm.runInContext(fall(f), ctx);
   return ctx;
 }
 
@@ -72,12 +88,12 @@ test('brunakerfi í þjónustu án skráðrar skoðunar → „ekki skráð", ek
 });
 
 test('prófíll félagsins: raungögn, „ekki skráð" þar sem vantar, hluti einingatölu merktur', () => {
-  const el = { hidden: true, innerHTML: '' };
-  const c = samhengi({ $: (s) => (s === '#yf-profill' ? el : null) });
-  c.renderProfill({ account: { name: 'Dæmi ehf' },
+  const el = kassi();
+  const c = samhengi({ $: velja(el) });
+  teikna(c, { account: { name: 'Dæmi ehf' },
     buildings: [
-      { nafn: 'Prófgata', greidandi_kt: '691299-0079', i_thjonustu: true, br: true, sl: 14, slo: 5, bru_ein: 73, nt: 'Tæki: 08/2027|Kerfi: 07/2027', teikning: [1, 2], bgr: {} },
-      { nafn: 'Dæmigata 9', greidandi_kt: '691299-0079', i_thjonustu: true, br: true, sl: 13, slo: 4, bru_ein: null, nt: 'Tæki: 06/2027|Kerfi: ekki skráð', teikning: null, bgr: null }],
+      { nafn: 'Prófgata', greidandi_kt: '691299-0079', i_thjonustu: true, br: true, sl: 14, slo: 5, bru_ein: 73, skodun_manudur: 8, ar_slokk: ['2026'], bru_skodun_manudur: 5, ar_bru: ['2026'], saga: [{ t: 'slokk', m: '2026-08' }, { t: 'bru', m: '2026-05' }], teikning: [1, 2], bgr: {} },
+      { nafn: 'Dæmigata 9', greidandi_kt: '691299-0079', i_thjonustu: true, br: true, sl: 13, slo: 4, bru_ein: null, heimilisfang: 'Dæmigata 9, 110 Reykjavík', skodun_manudur: 6, ar_slokk: ['2026'], bru_skodun_manudur: 0, ar_bru: [], saga: [{ t: 'slokk', m: '2026-06' }], teikning: null, bgr: null }],
     reports: [{ ar: 2026 }, { ar: 2023 }] });
   assert.strictEqual(el.hidden, false);
   const h = el.innerHTML;
@@ -89,17 +105,25 @@ test('prófíll félagsins: raungögn, „ekki skráð" þar sem vantar, hluti e
   assert.match(h, /Teikningar<\/span><span class="pf-val"><b>2<\/b> blöð/);
   assert.match(h, /á <b>1<\/b> af 2 eignum/);
   assert.match(h, /<b>2<\/b> · nýjust 2026/);
+  // næsta skoðun = sú sem kemur fyrst af öllum eignum (05/2027, hvorki fyrsta 08/2027 né síðasta 06/2027), með kerfi og götu
+  assert.match(h, /Næsta skoðun<\/span><span class="pf-val"><b>[^<]*2027<\/b> · Brunakerfi · Prófgata</);
+  assert.match(h, new RegExp('<b>' + GattPlan.fmt(2027 * 12 + 5) + '</b>'));
+  // samtölulínan undir prófílnum: sömu tölur, „+“ þar sem hluta eigna vantar, og þjónustuliðir í skilum (kerfið á Dæmigötu er óskráð)
+  assert.deepStrictEqual(reitir(el), { 'Eignir í þjónustu': '2', 'Slökkvitæki': '27', 'Brunaslöngur': '9', 'Brunakerfiseiningar': '73+', 'Þjónustuliðir í skilum': '3 / 4' });
+  assert.match(el.samtolur.innerHTML, /title="Vantar gögn um hluta eigna"/);
 });
 
 test('prófíll: ekkert skráð → „ekki skráð", aldrei 0; tómt félag → falið', () => {
-  const el = { hidden: true, innerHTML: '' };
-  const c = samhengi({ $: () => el });
-  c.renderProfill({ account: { name: 'Y ehf' }, buildings: [{ nafn: 'Gata 1', i_thjonustu: true, br: false, sl: null, slo: null, nt: '' }], reports: [] });
+  const el = kassi();
+  const c = samhengi({ $: velja(el) });
+  teikna(c, { account: { name: 'Y ehf' }, buildings: [{ nafn: 'Gata 1', i_thjonustu: true, br: false, sl: null, slo: null, nt: '' }], reports: [] });
   const h = el.innerHTML;
   assert.doesNotMatch(h, /<b>0<\/b>/);
+  assert.match(h, /Næsta skoðun<\/span><span class="pf-val"><span class="pf-es">ekki skráð/, 'enginn skoðunarmánuður → ekki skráð');
+  assert.deepStrictEqual(reitir(el), { 'Eignir í þjónustu': '1', 'Slökkvitæki': '—', 'Brunaslöngur': '—', 'Þjónustuliðir í skilum': '0 / 1' }, 'ótalið er strik, aldrei 0; brunakerfi sem er ekki í þjónustu sést ekki');
   assert.ok((h.match(/ekki skráð/g) || []).length >= 5, h);
-  const tomt = { hidden: false, innerHTML: 'x' };
-  samhengi({ $: () => tomt }).renderProfill({ account: { name: 'Z' }, buildings: [] });
+  const tomt = Object.assign(kassi(), { hidden: false, innerHTML: 'x' });
+  teikna(samhengi({ $: velja(tomt) }), { account: { name: 'Z' }, buildings: [] });
   assert.strictEqual(tomt.hidden, true);
 });
 
@@ -109,11 +133,11 @@ test('premium-v2: „Kerfi: ekki skráð" eitt og sér telst ekki skráð skoðu
 });
 
 test('prófíll rekstrarfélags: kt félagsins sjálfs + fjöldi félaga, mest 6 eignaflögur', () => {
-  const el = { hidden: true, innerHTML: '' };
-  const c = samhengi({ $: () => el });
+  const el = kassi();
+  const c = samhengi({ $: velja(el) });
   const B = [];
   for (let i = 0; i < 9; i++) B.push({ nafn: 'Eign ' + i, greidandi: i < 3 ? 'H ehf' : 'Systir ' + i, greidandi_kt: i < 3 ? '681299-0099' : '5101170' + (600 + i), i_thjonustu: true, br: false, sl: 1, slo: 0, nt: '' });
-  c.renderProfill({ account: { name: 'H ehf' }, buildings: B, reports: [] });
+  teikna(c, { account: { name: 'H ehf' }, buildings: B, reports: [] });
   assert.match(el.innerHTML, /kt\. 681299-0099 · rekstrarfélag · 7 félög/);
   assert.strictEqual((el.innerHTML.match(/<span>Eign \d<\/span>/g) || []).length, 6);
   assert.match(el.innerHTML, /<span>\+3<\/span>/);

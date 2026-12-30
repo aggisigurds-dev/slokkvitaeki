@@ -168,6 +168,8 @@ async function profa129(rodir, coId, bilun) {
   // ── D. rest-samnyting: select('*').eq('id') má aldrei svara með MJÓRRI röð ──
   // (14.10.2026 mælt: „Breyta"-glugginn í 00-legacy fékk tómt tengiliður og Vista skrifaði "" yfir „Melissa".)
   const srcRest = lesa('js/rest-samnyting.js');
+  // 29.12.2026: 10 sek. sætislosunin í rest-samnyting hélt ferlinu gangandi EFTIR að úrskurðurinn var kominn (alltaf 10,1 s).
+  const laus = (f, ms) => { const t = setTimeout(f, ms); if (ms >= 2000 && t.unref) t.unref(); return t; };
   async function profaRest(rod) {
     const net = [];
     const URL0 = 'https://x.supabase.co';
@@ -177,7 +179,7 @@ async function profa129(rodir, coId, bilun) {
       fetch: (u) => { net.push(String(u)); return Promise.resolve(new Response(JSON.stringify([{ id: rod.id, nafn: 'NET' }]), { status: 200, headers: { 'Content-Type': 'application/json' } })); }
     };
     win.window = win;
-    const ctx = vm.createContext(Object.assign(win, { console: { log() {}, warn() {}, error() {} }, setTimeout, clearTimeout, Promise, Response, Map, Date, JSON }));
+    const ctx = vm.createContext(Object.assign(win, { console: { log() {}, warn() {}, error() {} }, setTimeout: laus, clearTimeout, Promise, Response, Map, Date, JSON }));
     vm.runInContext(srcRest, ctx);
     // Vafða kallið sótt í breytu: audit-all --static sleppir skrám sem kalla beint á það, og þessi á að keyra í CI.
     const vafid = win.fetch;
