@@ -1133,6 +1133,7 @@
           posState.customer.heimilisfang = '';
           posState.customer.afslattur_pct = 0;
           posState.customer.athugasemdir = '';
+          posState.discount_pct = 0;   // strax: afsláttur fyrri kúnnans má ekki standa þar til uppflettingin svarar
           posState.customer.mode = 'walkin';
           posState.customer.an_stofnunar = '';
         }
@@ -1193,6 +1194,16 @@
     });
   }
 
+  // Kúnni án kennitölu, sama leið og „Án kennitölu"-takkinn: núllstillir fyrri kúnna alveg, svo nafn og sími.
+  window.PosVeljaLausasolu = (nafn, simi) => {
+    injectUnifiedSearch();
+    const b = document.getElementById('_ups-walkin'); if (!b) return false;
+    b.click();
+    [['_ups-walkin-name', nafn], ['_ups-walkin-phone', simi]].forEach(([id, v]) => {
+      const e = document.getElementById(id); if (e && v) { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); }
+    });
+    return true;
+  };
   window.PosVeljaKunna = (m, source) => { injectUnifiedSearch(); selectCustomer(m, source); };   // 459: skannaður miði velur kúnnann sömu leið og leitin
   function selectCustomer(m, source) {
     // 2026-05-11: Also write to POS state synchronously so the cart has

@@ -39,6 +39,24 @@ test('kennitala með tvo staði: ekki giskað', async () => {
   const w = hlada(Object.assign({}, T, { fyrirtaeki: [F(6, '020202-2049'), F(8, '0202022049')] }));
   assert.equal((await w.SkannaTaeki.eigendur('A', { verklidur: [lidur(1, 'A', 'R-8-V1', 'ready')] }))[0].f, null);
 });
+test('kennitala sölunnar ræður þegar customer_id vísar á annað félag', async () => {
+  const w = hlada(Object.assign({}, T, { solur: [{ num: 'R-9', customer_id: 7, customer_kt: '010101-2039' }, { num: 'R-8', customer_id: 7, customer_kt: '040404-2069' }] }));
+  assert.equal((await w.SkannaTaeki.eigendur('A', { verklidur: [lidur(1, 'A', 'R-9-V1', 'ready')] }))[0].f.id, 5);
+  assert.equal((await w.SkannaTaeki.eigendur('A', { verklidur: [lidur(1, 'A', 'R-8-V1', 'ready')] }))[0].f, null);
+});
+test('kennitala með tvo staði: staðurinn sem salan ber er valinn', async () => {
+  const w = hlada(Object.assign({}, T, { fyrirtaeki: [F(5, '010101-2039'), F(8, '010101-2039')] }));
+  assert.equal((await w.SkannaTaeki.eigendur('A', { verklidur: [lidur(1, 'A', 'R-9-V1', 'ready')] }))[0].f.id, 5);
+});
+test('„Staðgreitt" og fjarlægt félag eru ekki viðskiptavinur tækisins', async () => {
+  const w = hlada(Object.assign({}, T, { solur: [{ num: 'R-9', customer_id: 1, customer_kt: '999999-9999' }], fyrirtaeki: [F(1, '999999-9999'), Object.assign(F(7, '030303-2059'), { deleted_at: '2026-10-01' })] }));
+  const L = await w.SkannaTaeki.eigendur('A', { verklidur: [lidur(1, 'A', 'R-9-V1', 'ready')], uttaeki: [{ id: 3, serial: 'A', fyrirtaeki_id: 7 }] });
+  assert.ok(L.length === 2 && L.every(e => e.f === null));
+});
+test('kúnni án kennitölu fer um „Án kennitölu", sem hreinsar kennitölu og fyrirtæki fyrri kúnnans', () => {
+  assert.match(lesa('js/patches/459-skanna-taeki-kunni.js'), /function veljaLausasolu[\s\S]{0,400}PosVeljaLausasolu\(nafn, simi\)/);
+  assert.match(lesa('js/patches/114-unified-pos-search.js'), /PosVeljaLausasolu = [\s\S]{0,200}'_ups-walkin'\)[\s\S]{0,60}b\.click\(\)/);
+});
 test('skráð tæki úr úttekt ber sitt fyrirtæki', async () => {
   const L = await hlada(T).SkannaTaeki.eigendur('AE-1', { verklidur: [], uttaeki: [{ id: 3, serial: 'AE-1', fyrirtaeki_id: 7 }] });
   assert.equal(L[0].f.id, 7);
