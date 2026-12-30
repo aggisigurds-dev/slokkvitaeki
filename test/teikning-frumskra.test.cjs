@@ -22,3 +22,7 @@ test('480: 8K-mynd er ekki minnkuð; þökin eru 12.000 dílar og 40 MP', () => 
   const k = w.k(9933, 7016, 1); assert.ok(9933 * 7016 * k * k <= 40e6 * 1.0001 && k > 0.74);
   assert.ok(20000 * w.k(20000, 1000, 1) <= 12000);
 });
+
+test('scanner.js: mynd úr geymslu er sótt með CORS áður en src er sett (annars mengast striginn eftir endurhleðslu)', () => {
+  const s = les('js/scanner.js'); assert.match(s, /crossOrigin='anonymous';[^;]*?img\.src=p\.imageUrl/);
+});

@@ -13,10 +13,12 @@
   if (window.__teiknHladaUpp) return;
   window.__teiknHladaUpp = true;
   // FULL GÆÐI (30.12.2026, Agnar: „vill líka fá full gæði inn í teikningar"): áður var allt minnkað í 6000 px (8K-mynd Midtown tapaði fjórðungi),
-  // PDF-frumskránni hent og TIF hafnað. Nú: mynd í eigin stærð (≤ 40 MP), og PDF/TIF-frumskráin geymd við hliðina svo 438 teikni
+  // PDF-frumskránni hent og TIF hafnað. Nú: mynd í eigin stærð (≤ 40 MP), eða PDF/TIF-frumskráin geymd við hliðina svo 438 teikni
   // skarpt úr henni við aðdrátt.
   const MAX = 12000, FLOTUR = 40e6, HAMARK_MB = 50, FATA = 'turbopaint';
   const kvardi = (w, h, mest) => Math.min(mest, MAX / Math.max(w, h), Math.sqrt(FLOTUR / (w * h)));
+  // Eigi myndin frumskrá í geymslu (PDF/TIF) dugar 6000 px grunnur: skerpan kemur úr frumskránni og síminn sleppur við 40 MP mynd.
+  const GRUNNUR = 6000, kvardiFrum = (w, h, mest) => Math.min(mest, GRUNNUR / Math.max(w, h));
   const segja = (t, villa) => { try { if (window.showToast) showToast(t, !!villa); else if (window.Toast && Toast.show) Toast.show(t); } catch (_) {} };
   const slug = n => String(n || 'teikning').replace(/\.[a-z0-9]+$/i, '').normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'teikning';
   const bida = ms => new Promise(r => setTimeout(r, ms));
@@ -43,7 +45,7 @@
     window.UTIF.decodeImage(buf, f);
     const W = f.width, H = f.height, o = f.t274 ? f.t274[0] : 1, rgba = window.UTIF.toRGBA8(f);
     const bm = await createImageBitmap(new ImageData(new Uint8ClampedArray(rgba.buffer, rgba.byteOffset, W * H * 4), W, H));
-    const k = kvardi(W, H, 1), w = Math.max(1, Math.round(W * k)), h = Math.max(1, Math.round(H * k)), c = document.createElement('canvas');
+    const k = kvardiFrum(W, H, 1), w = Math.max(1, Math.round(W * k)), h = Math.max(1, Math.round(H * k)), c = document.createElement('canvas');
     c.width = o > 4 ? h : w; c.height = o > 4 ? w : h;
     const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high';
     x.setTransform.apply(x, { 2: [-1, 0, 0, 1, w, 0], 3: [-1, 0, 0, -1, w, h], 4: [1, 0, 0, -1, 0, h], 5: [0, 1, 1, 0, 0, 0], 6: [0, 1, -1, 0, h, 0], 7: [0, -1, -1, 0, h, w], 8: [0, -1, 1, 0, 0, w] }[o] || [1, 0, 0, 1, 0, 0]);
@@ -56,7 +58,7 @@
     const erPdf = erPdfSkra(file);
     if (erPdf) {
       const lib = await pdfjs(), pdf = await lib.getDocument({ data: await file.arrayBuffer() }).promise, sida = await pdf.getPage(1);
-      const v1 = sida.getViewport({ scale: 1 }), k = kvardi(v1.width, v1.height, 8), vp = sida.getViewport({ scale: k });
+      const v1 = sida.getViewport({ scale: 1 }), k = kvardiFrum(v1.width, v1.height, 8), vp = sida.getViewport({ scale: k });
       const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
       const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
       await sida.render({ canvasContext: x, viewport: vp }).promise;
