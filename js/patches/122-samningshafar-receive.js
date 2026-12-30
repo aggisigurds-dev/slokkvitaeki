@@ -41,6 +41,7 @@
   }
   function typeKeyword(type) {
     const t = String(type || '').toLowerCase();
+    if (t.includes('slang')) return 'slang';
     if (t.includes('duft')) return 'duft';
     if (t.includes('co')) return 'co';   // matches "CO₂", "co2"
     if (t.includes('léttvatn') || t.includes('vatn')) return 'vatn';
@@ -64,13 +65,15 @@
     }).filter(Boolean);
   }
   // Find one vorur row best matching all keyword filters. Returns null if no match.
+  // 30.12.2026: án þekktrar tegundar pössuðu ALLAR vörur og sú fyrsta var rukkuð (brunaslanga fékk „Léttvatnstæki 3L. hleðsla").
   function bestMatch(vorur, svcKey, typeKey, sizeKey) {
+    if (!typeKey) return null;
     const norm = s => String(s || '').toLowerCase().replace(/\s+/g, ' ');
     const candidates = vorur.filter(v => {
       const n = norm(v.nafn);
       if (svcKey && !n.includes(svcKey)) return false;
       if (typeKey && !n.includes(typeKey)) return false;
-      if (sizeKey && !n.includes(sizeKey)) return false;
+      if (sizeKey && !new RegExp('(^|\\D)' + sizeKey + '(\\D|$)').test(n)) return false;   // „2" er ekki „12"
       return true;
     });
     return candidates[0] || null;
@@ -102,6 +105,9 @@
   // price gets that price instead of the standard catalog price).
   async function buildLinurFromPicked(picked, companyId) {
     const vorur = await loadVorur();
+    // Sama pörun tegundar, stærðar og þjónustu og verkspjaldið og Sókn nota (518); orðaleitin neðar er varaleið.
+    const TS = window.ThjSkipti;
+    if (TS) { try { await TS.saekja(); } catch (_) {} }
     const byProduct = new Map(); // key = vorur.id, value = { id, desc, qty, unit_price_ex_vat, vsk_pct, ... }
     const unmatched = [];
     let overrideCount = 0;
@@ -111,7 +117,8 @@
       const zKey = sizeKeyword(u.size);
       const services = serviceKeywords(s.service);
       for (const svcKey of services) {
-        const v = bestMatch(vorur, svcKey, tKey, zKey);
+        if (tKey === 'slang' && svcKey === 'hleðsla') continue;   // slanga er aðeins yfirfarin
+        const v = (TS && TS.vara(TS.lysaTaeki(u, ''), svcKey)) || bestMatch(vorur, svcKey, tKey, zKey);
         if (!v) { unmatched.push({ unit: u.serial, service: s.service }); continue; }
         const k = v.id;
         if (!byProduct.has(k)) {

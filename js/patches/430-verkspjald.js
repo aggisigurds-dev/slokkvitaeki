@@ -43,7 +43,7 @@
   };
   const tegLitur = t => { const s = String(t || ''); const x = TEG.find(p => p[0].test(s)); return x ? x[1] : '#8a93a3'; };
   const virkt = () => { try { return !(window.AppSettings && AppSettings.path && AppSettings.path('verkspjald.af') === true); } catch (_) { return true; } };
-  const salaNumAf = job => { const m = /^([RK]-\d+)-V\d+$/i.exec(String((job && job.num) || '')); return m ? m[1].toUpperCase() : ''; };
+  const salaNumAf = job => { const m = /^([RK]-\d+)(?:-V\d+)?$/i.exec(String((job && job.num) || '')); return m ? m[1].toUpperCase() : ''; };   // 30.12.2026: bert R-númer = tæki sótt inn úr fyrirtæki (122), salan heitir það sama
   const lifandi = l => (l || []).filter(u => u && u.status !== 'eytt');
   const toast = (m, villa) => { try { if (window.Toast && Toast.show) Toast.show(m, villa ? 'err' : undefined); } catch (_) {} };
 
@@ -776,16 +776,41 @@ input,textarea{font-family:inherit}
 
   async function vistaVidsk(svid, gildi) {
     const job = DB.getJob(S.id); if (!job) return;
-    const jobs = verkin(job), patch = svid === 'nafn' ? { customer: gildi } : { phone: gildi };
     if ((svid === 'nafn' ? job.customer || '' : job.phone || '') === gildi) return;
-    let villa = null;
-    for (const j of jobs) {
-      try { const r = await DB.sb.from('verkbeidnir').update(patch).eq('id', j.id); if (r.error) villa = r.error; } catch (e) { villa = e; }
-    }
-    if (villa) { alert('Vistaðist ekki: ' + (villa.message || villa)); return; }
-    jobs.forEach(j => Object.assign(j, patch));
-    toast(svid === 'nafn' ? 'Nafn uppfært' : 'Sími uppfærður');
+    if (!(await vistaKaupanda(verkin(job), svid === 'nafn' ? { customer: gildi } : { phone: gildi }))) return;
     try { if (window.Workshop && Workshop.render) Workshop.render(); } catch (_) {}
+  }
+  /* Nafn/sími á verkum (einnig 78 „Breyta verki"). Nafnið fylgir á ósendan reikning staðgreiðslukúnna; sé hann á kennitölu eða
+   * skráðu fyrirtæki stendur greiðandinn og það er sagt (nafn og kennitala mega ekki stangast á). Skilar true ef verkin vistuðust. */
+  async function vistaKaupanda(jobs, patch) {
+    let villa = null;
+    const buin = [];
+    for (const j of jobs) {
+      try { const r = await DB.sb.from('verkbeidnir').update(patch).eq('id', j.id); if (r.error) villa = r.error; else buin.push(j); } catch (e) { villa = e; }
+    }
+    const nyttNafn = patch.customer != null && buin.some(j => (j.customer || '') !== patch.customer);
+    buin.forEach(j => Object.assign(j, patch));
+    if (villa) { alert('Vistaðist ekki' + (buin.length ? ' á öllum verkunum' : '') + ': ' + (villa.message || villa)); return false; }
+    const nota = [];
+    if (nyttNafn && patch.customer) {
+      for (const num of new Set(jobs.map(salaNumAf).filter(Boolean))) {
+        try {
+          const sr = await saekjaFerskaSolu(num), s = sr.data;
+          if (sr.error) throw sr.error;
+          if (!s || (s.customer_nafn || '') === patch.customer) continue;
+          const kt = String(s.customer_kt || '').replace(/\D/g, '');
+          if (salaLaest(s)) nota.push('reikningurinn ' + num + ' er greiddur/sendur og stendur á ' + (s.customer_nafn || 'fyrra nafni'));
+          else if (s.customer_id || s.customer_base_id || (kt && !/^9{10}$/.test(kt))) nota.push('greiðandi reikningsins ' + num + ' er áfram ' + (s.customer_nafn || kt));
+          else {
+            const r = await DB.sb.from('solur').update({ customer_nafn: patch.customer }).eq('id', s.id).is('paid_at', null).is('krafa_sent_at', null).is('invoiced_at', null);
+            if (r.error) throw r.error;
+            salaVistud(s, { customer_nafn: patch.customer });
+          }
+        } catch (e) { nota.push('nafnið á reikningnum ' + num + ' vistaðist EKKI (' + String((e && e.message) || e) + ')'); }
+      }
+    }
+    toast((patch.customer != null ? (patch.phone != null ? 'Verk uppfært' : 'Nafn uppfært') : 'Sími uppfærður') + (nota.length ? ' · ' + nota.join(' · ') : ''));
+    return true;
   }
 
   async function vistaNotu(jid, texti) {
@@ -900,19 +925,56 @@ input,textarea{font-family:inherit}
   const thjHlutur = (T, u, d) => (Array.isArray(u.parts) ? u.parts : []).findIndex(p =>
     T.lykill(p.nafn) === T.lykill(u.service) || (!!T.lysa(p.nafn).teg && T.sama(T.lysa(p.nafn), d)));
 
+  /* 30.12.2026 (Agnar: „fara inn í alla breyti features, hvort það sé í samræmi"): hver breyting á tæki fylgir reikningnum.
+   * Tæki úr fyrirtæki (122) ber „Hleðsla + Skoðun" og á TVÆR línur; CO₂ eftir þyngd á heila línu (magn = þyngd). */
+  const tvofold = u => /[+&]/.test(u.service || '') && /hle[ðd]sl/i.test(u.service) && /sko[ðd]un|yfirfer[ðd]/i.test(u.service);
+  const grammLina = u => { const g = window.Kutar && Kutar.gramm(u); return g && g.hluti < 0 ? g : null; };
+  const afritLinur = s => (Array.isArray(s.linur) ? s.linur : []).map(l => Object.assign({}, l));
+  const takaEina = (linur, i) => { if ((+linur[i].qty || 1) > 1) linur[i].qty = +linur[i].qty - 1; else linur.splice(i, 1); };
+  const semHlutur = (T, L, qty) => ({ vara_id: L.product_id != null ? L.product_id : null, nafn: String(L.desc || '').replace(T.BAKAD, '').trim(),
+    verd_an_vsk: Math.round((+L.unit_price_ex_vat || 0) * (1 - (+L.discount_pct || 0) / 100) * 100) / 100, vsk_prosenta: L.vsk_pct == null ? 24 : +L.vsk_pct, qty });
+  // Hvað fer af ósendri sölu s ef tækin í par fara: { upd, flutt: Map(tæki → línur þess), linufj, anLinu }.
+  function brottAfSolu(s, par) {
+    const T = TH(), linur = afritLinur(s), flutt = new Map();
+    let kutar = taekin(verkin(par[0].j)).map(x => x.u), anLinu = 0, linufj = 0;
+    par.forEach(({ u }) => {
+      const d = thjLysa(u), tekid = [];
+      if (thjHlutur(T, u, d) >= 0) return;   // verðið býr á tækinu og fer með því
+      if (grammLina(u)) {
+        const i = Kutar.finnaLinu(kutar, linur, u.id);
+        if (i >= 0) { tekid.push(semHlutur(T, linur[i], +linur[i].qty || 1)); linur.splice(i, 1); }
+        kutar = kutar.filter(k => k !== u);
+      } else {
+        const leit = [[u.service, d]];
+        if (tvofold(u)) leit.push(['', Object.assign({}, d, { teg: 'yfirferð' })]);
+        leit.forEach(([nafn, dd]) => { const i = T.finnaLinu(linur, nafn, dd); if (i >= 0) { tekid.push(semHlutur(T, linur[i], 1)); takaEina(linur, i); } });
+      }
+      if (tekid.length) { flutt.set(u.id, tekid); linufj += tekid.length; } else anLinu++;
+    });
+    return { flutt, linufj, anLinu, upd: flutt.size ? samtolurSolu(s, linur) : null };
+  }
+  const teiknaOpid = () => { if (S.id) teikna(); };   // föllin hér eru líka kölluð af borðinu (78, 234) þegar spjaldið er lokað
+  function salaVistud(s, upd) {
+    Object.assign(s, upd);
+    if (S.salaNum === s.num) { S.sala = s; S.salaSott = Date.now(); }
+    try { document.dispatchEvent(new CustomEvent('sale-edited', { detail: { id: s.id } })); } catch (_) {}
+  }
+
+  // t: 'hleðsla' | 'yfirferð', eða vara úr vörulistanum (78 „Breyta tæki": önnur tegund eða stærð).
   // Skilar { breytt, vantar: [tæki án slíkrar vöru], olina: [tæki án línu], laest: [tæki á greiddri/sendri sölu], villa }.
   async function skiptaMorgum(par, t) {
     const T = TH(), ut = { breytt: [], vantar: [], olina: [], laest: [], villa: '', laestSala: '' };
     if (!T) { ut.villa = 'Pörun þjónustu (518) er ekki hlaðin — endurhladdu síðuna.'; return ut; }
     await T.saekja();
     const plan = [];
+    const ein = !!t && typeof t === 'object';
     par.forEach(({ j, u }) => {
       const d = thjLysa(u);
-      if (!d.teg || d.teg === t) return;
-      const ny = T.vara(d, t);
+      if (ein ? T.lykill(u.service) === T.lykill(t.nafn) : (!d.teg || d.teg === t)) return;
+      const ny = ein ? t : T.vara(d, t);
       if (!ny) { ut.vantar.push(u); return; }
       const pi = thjHlutur(T, u, d);
-      plan.push({ j, u, d, ny, gamla: String(u.service || ''), parts: Array.isArray(u.parts) ? u.parts : [], pi, nyNafn: String(ny.nafn).trim(), gv: T.varaNu(u.service, d), aLinu: pi < 0 && !!salaNumAf(j) });
+      plan.push({ j, u, d, ny, gamla: String(u.service || ''), parts: Array.isArray(u.parts) ? u.parts : [], pi, nyNafn: String(ny.nafn).trim(), gv: T.varaNu(u.service, d), g: ein ? grammLina(u) : null, tvo: tvofold(u), adur: { type: u.type, size: u.size }, aLinu: pi < 0 && !!salaNumAf(j) });
     });
     if (!plan.length) return ut;
     const aLinu = plan.filter(p => p.aLinu);
@@ -931,21 +993,33 @@ input,textarea{font-family:inherit}
         aLinu.forEach(p => { p.laest = true; ut.laest.push(p.u); });
         ut.laestSala = s.num || '';
       } else {
-        const linur = (Array.isArray(s.linur) ? s.linur : []).map(l => Object.assign({}, l));
+        const linur = afritLinur(s), kutar = taekin(verkin(aLinu[0].j)).map(x => x.u);
         aLinu.forEach(p => {
-          const li = T.finnaLinu(linur, p.gamla, p.d);
-          if (li < 0) { p.sleppa = true; ut.olina.push(p.u); } else T.skiptaLinu(linur, li, p.ny);   // ein eining færð; lína með magn > 1 klofnar
+          const li = p.g ? Kutar.finnaLinu(kutar, linur, p.u.id) : T.finnaLinu(linur, p.gamla, p.d);
+          // Engin lína: rofinn sleppir tækinu; „Breyta tæki" breytir tækinu og segir að reikningurinn standi.
+          if (li < 0) { if (ein) p.anLinu = true; else p.sleppa = true; ut.olina.push(p.u); return; }
+          if (p.g) linur[li].qty = 1;   // þyngdin var öll einn kútur
+          const yf = p.tvo ? T.finnaLinu(linur, '', Object.assign({}, p.d, { teg: 'yfirferð' })) : -1;
+          p.adeinsUt = !ein && t === 'yfirferð' && yf >= 0;   // „Hleðsla + Skoðun" → yfirferð: hún er þegar á reikningnum
+          if (p.adeinsUt) { takaEina(linur, li); return; }
+          T.skiptaLinu(linur, li, p.ny);   // ein eining færð; lína með magn > 1 klofnar
+          if (ein && yf >= 0) takaEina(linur, T.finnaLinu(linur, '', Object.assign({}, p.d, { teg: 'yfirferð' })));
         });
-        if (aLinu.some(p => !p.sleppa)) upd = samtolurSolu(s, linur);
+        if (aLinu.some(p => !p.sleppa && !p.anLinu)) { upd = samtolurSolu(s, linur); ut.sala = { num: s.num, fyrir: Math.round(+s.samtals || 0), eftir: upd.samtals }; }
       }
     }
     const skrifad = [];
     for (const p of plan) {
       if (p.sleppa) continue;
       const patch = { service: p.nyNafn };
+      if (ein) {
+        const x = window.parseSvcName ? parseSvcName(p.nyNafn) : {};
+        if (x.type) { patch.type = x.type; patch.size = x.size || ''; }
+        if (window.Kutar && Kutar.grammVara(p.nyNafn) && p.pi < 0) patch.service = p.nyNafn + ' × 1 (samtals)';
+      }
       if (p.pi >= 0) {
         patch.parts = p.parts.slice();
-        patch.parts[p.pi] = Object.assign({}, p.parts[p.pi], { vara_id: p.ny.id, nafn: p.nyNafn, verd_an_vsk: +p.ny.verd_an_vsk || 0, vsk_prosenta: p.ny.vsk_prosenta == null ? 24 : +p.ny.vsk_prosenta });
+        patch.parts[p.pi] = Object.assign({}, p.parts[p.pi], { vara_id: p.ny.id, nafn: p.nyNafn, verd_an_vsk: +p.ny.verd_an_vsk || 0, vsk_prosenta: p.ny.vsk_prosenta == null ? 24 : +p.ny.vsk_prosenta }, ein ? { qty: 1 } : {});
       }
       const r = await DB.sb.from('verklidur').update(patch).eq('id', p.u.id);
       if (r.error) { ut.villa = 'Vistaðist ekki: ' + r.error.message + '.'; break; }
@@ -955,7 +1029,7 @@ input,textarea{font-family:inherit}
     if (ut.villa || soluVilla) {
       let oskilad = 0;
       for (const p of skrifad) {
-        const back = { service: p.gamla }; if (p.pi >= 0) back.parts = p.parts;
+        const back = ein ? Object.assign({ service: p.gamla }, p.adur) : { service: p.gamla }; if (p.pi >= 0) back.parts = p.parts;
         const a = await DB.sb.from('verklidur').update(back).eq('id', p.u.id);
         if (a.error) oskilad++;
       }
@@ -964,15 +1038,11 @@ input,textarea{font-family:inherit}
       return ut;
     }
     skrifad.forEach(p => Object.assign(p.u, p.patch));
-    if (upd) {
-      Object.assign(s, upd);
-      if (S.salaNum === s.num) { S.sala = s; S.salaSott = Date.now(); }
-      try { document.dispatchEvent(new CustomEvent('sale-edited', { detail: { id: s.id } })); } catch (_) {}
-    }
+    if (upd) salaVistud(s, upd);
     // verkbeidni.verd (pos.js: verð m. vsk á verkið) — sjá samtalaSolu án sölu og 121 þegar engin lína er.
     for (const p of skrifad) {
-      if (p.laest || !(p.gv && (+p.j.verd || 0) > 0)) continue;   // læst sala: verðið á verkinu fylgir reikningnum, sem stendur
-      const verd = Math.max(0, Math.round((+p.j.verd || 0) - mVsk(p.gv) + mVsk(p.ny)));
+      if (p.laest || p.anLinu || !(p.gv && (+p.j.verd || 0) > 0)) continue;   // læst sala: verðið á verkinu fylgir reikningnum, sem stendur
+      const verd = Math.max(0, Math.round((+p.j.verd || 0) - mVsk(p.gv) * (p.g ? p.g.n : 1) + (p.adeinsUt ? 0 : mVsk(p.ny))));
       const rj = await DB.sb.from('verkbeidnir').update({ verd }).eq('id', p.j.id);
       if (!rj.error) p.j.verd = verd;
     }
@@ -1057,43 +1127,32 @@ input,textarea{font-family:inherit}
   // endurheimt tæki ber verðið sitt aftur inn í afhendinguna (121 rukkar parts). Áður stóð línan eftir og kúnninn var
   // rukkaður fyrir tæki sem var ekki til. Sala sem er farin út breytist aldrei hér. Spurt er einu sinni, með upphæðinni.
   async function eydaTaekjum(par) {
-    if (S.vinnur || S.thjVinnur || !par.length) return;
-    S.vinnur = true; teikna();
+    if (S.vinnur || S.thjVinnur || !par.length) return false;
+    S.vinnur = true; teiknaOpid();
     try {
-      const T = TH(), sn = salaNumAf(par[0].j), flutt = new Map();
-      let s = null, upd = null, anLinu = 0;
+      const T = TH(), sn = salaNumAf(par[0].j);
+      let s = null, upd = null, anLinu = 0, linufj = 0, flutt = new Map();
       if (sn && T) {
         const sr = await saekjaFerskaSolu(sn);
         if (sr.error) throw sr.error;
         s = sr.data;
       }
       if (s && !salaLaest(s)) {
-        const linur = (Array.isArray(s.linur) ? s.linur : []).map(l => Object.assign({}, l));
-        par.forEach(({ u }) => {
-          const d = thjLysa(u);
-          if (thjHlutur(T, u, d) >= 0) return;   // verðið býr á tækinu og fer með því
-          const li = T.finnaLinu(linur, u.service, d);
-          if (li < 0) { anLinu++; return; }
-          const Ln = linur[li];
-          flutt.set(u.id, { vara_id: Ln.product_id != null ? Ln.product_id : null, nafn: String(Ln.desc || '').replace(T.BAKAD, '').trim(),
-            verd_an_vsk: Math.round((+Ln.unit_price_ex_vat || 0) * (1 - (+Ln.discount_pct || 0) / 100) * 100) / 100, vsk_prosenta: Ln.vsk_pct == null ? 24 : +Ln.vsk_pct, qty: 1 });
-          if ((+Ln.qty || 1) > 1) Ln.qty = (+Ln.qty) - 1; else linur.splice(li, 1);
-        });
-        if (flutt.size) upd = samtolurSolu(s, linur);
+        ({ upd, flutt, linufj, anLinu } = brottAfSolu(s, par));
       }
       const n = par.length;
       const msg = (n === 1 ? 'Eyða þessu tæki af verkinu?' : 'Eyða ' + n + ' tækjum af verkinu?') +
         '\n' + (n === 1 ? 'Það fer' : 'Þau fara') + ' í „Eydd tæki" — hægt að endurheimta síðar.' +
-        (upd ? '\n\n' + (flutt.size === 1 ? 'Línan fer' : flutt.size + ' línur fara') + ' af reikningnum ' + s.num + ': ' + kr(s.samtals) + ' → ' + kr(upd.samtals) + '.' : '') +
-        (s && salaLaest(s) ? '\n\nReikningurinn ' + s.num + ' er farinn út og breytist ekki.' : '') +
-        (anLinu ? '\n' + anLinu + ' tæki eiga enga línu á reikningnum — hann breytist ekki fyrir þau.' : '');
+        (upd ? '\n\n' + (linufj === 1 ? 'Línan fer' : linufj + ' línur fara') + ' af reikningnum ' + s.num + ': ' + kr(s.samtals) + ' → ' + kr(upd.samtals) + '.' : '') +
+        (s && salaLaest(s) ? '\n\nReikningurinn ' + s.num + ' (' + kr(s.samtals) + ') er greiddur eða farinn út og breytist ekki.' : '') +
+        (anLinu ? '\n' + (anLinu === 1 ? 'Eitt tæki fann' : anLinu + ' tæki fundu') + ' enga línu á reikningnum ' + s.num + ' — hann breytist ekki fyrir ' + (anLinu === 1 ? 'það' : 'þau') + '.' : '');
       const ok = (window.Confirm && Confirm.show) ? await Confirm.show(msg, { danger: true, okText: 'Eyða' }) : window.confirm(msg);
-      if (!ok) return;
+      if (!ok) return false;
       const eyttAt = new Date().toISOString(), skrifad = [];
       let villa = '';
       for (const { u } of par) {
         const patch = { status: 'eytt', eytt_at: eyttAt };
-        if (flutt.has(u.id)) patch.parts = (Array.isArray(u.parts) ? u.parts : []).concat([flutt.get(u.id)]);
+        if (flutt.has(u.id)) patch.parts = (Array.isArray(u.parts) ? u.parts : []).concat(flutt.get(u.id));
         const r = await DB.sb.from('verklidur').update(patch).eq('id', u.id);
         if (r.error) { villa = 'Eyðingin vistaðist ekki: ' + r.error.message + '.'; break; }
         skrifad.push({ u, patch, fyrri: { status: u.status, eytt_at: u.eytt_at || null, parts: Array.isArray(u.parts) ? u.parts : [] } });
@@ -1104,24 +1163,90 @@ input,textarea{font-family:inherit}
         for (const x of skrifad) { const a = await DB.sb.from('verklidur').update(x.fyrri).eq('id', x.u.id); if (a.error) oskilad++; }
         alert((soluVilla ? 'Salan ' + s.num + ' vistaðist ekki (' + soluVilla + ').' : villa) +
           (oskilad ? '\n\nATH: ' + oskilad + ' tæki standa í „Eydd tæki" — endurheimtu þau þar.' : ' Engu var eytt.'));
-        return;
+        return false;
       }
       skrifad.forEach(x => Object.assign(x.u, x.patch));
-      if (upd) {
-        Object.assign(s, upd);
-        if (S.salaNum === s.num) { S.sala = s; S.salaSott = Date.now(); }
-        try { document.dispatchEvent(new CustomEvent('sale-edited', { detail: { id: s.id } })); } catch (_) {}
-      }
+      if (upd) salaVistud(s, upd);
       skrifad.forEach(x => { S.valin.delete(x.u.id); if (S.opid === x.u.id) S.opid = null; });
       S.meira = null;
       toast(n === 1 ? 'Tæki sett í „Eydd tæki"' : n + ' tæki sett í „Eydd tæki"');
+      return true;
     } catch (e) {
       alert('Villa — ' + String((e && e.message) || e));
+      return false;
     } finally {
       S.vinnur = false;
       try { if (window.Workshop && Workshop.render) Workshop.render(); } catch (_) {}
-      teikna();
+      teiknaOpid();
     }
+  }
+
+  /* Heil verk í „Eydd verk" (234). Salan lifði þegjandi á fullri upphæð (mælt 30.12.2026: 12 ógreiddar og ósendar sölur þar sem
+   * öll verk voru eydd). Verk er líka eytt af því það var ÞEGAR SÓTT, svo reikningurinn er spurning en ekki sjálfgefinn.
+   * Skilar true hafi verkunum verið eytt. */
+  async function eydaVerkum(jobs) {
+    if (S.vinnur || S.thjVinnur || !jobs.length) return false;
+    S.vinnur = true;
+    try {
+      const T = TH(), hopar = new Map(), solur = [];
+      jobs.forEach(j => { const n = salaNumAf(j); if (n) hopar.set(n, (hopar.get(n) || []).concat(j)); });
+      for (const [num, js] of hopar) {
+        const sr = await saekjaFerskaSolu(num);
+        if (sr.error) throw sr.error;
+        if (!sr.data) continue;
+        const par = taekin(js), x = { s: sr.data, laest: salaLaest(sr.data), flutt: new Map(), upd: null };
+        if (T && !x.laest && par.length) Object.assign(x, brottAfSolu(sr.data, par));
+        solur.push(x);
+      }
+      const n = jobs.length, hver = jobs[0].customer || jobs[0].num || 'verk';
+      const stendur = solur.filter(x => !x.upd);
+      const spyrja = async (m, o) => (window.Confirm && Confirm.show) ? !!(await Confirm.show(m, o)) : window.confirm(m);
+      if (!(await spyrja((n > 1 ? 'Eyða ' + n + ' verkum fyrir „' : 'Eyða verki „') + hver + '"?\n\nFer í „Eydd verk" neðst, hægt að endurheimta.' +
+        stendur.map(x => '\nReikningurinn ' + x.s.num + ' (' + kr(x.s.samtals) + ') ' + (x.laest ? 'er greiddur eða farinn út og breytist ekki.' : 'stendur óbreyttur.')).join(''),
+      { danger: true, okText: 'Eyða' }))) return false;
+      for (const x of solur.filter(x => x.upd)) {
+        x.taka = await spyrja('Reikningurinn ' + x.s.num + ' er ósendur og stendur á ' + kr(x.s.samtals) + '.\n\nTaka þessi tæki af honum? ' + kr(x.s.samtals) + ' → ' + kr(x.upd.samtals) +
+          '\nLáttu hann standa ef verkið var unnið og á að rukkast.', { okText: 'Taka af reikningnum', cancelText: 'Láta standa' });
+      }
+      const eyttAt = new Date().toISOString(), bakka = [];
+      let villa = '';
+      const skrifa = async (tafla, rod, patch) => {
+        if (villa) return;
+        const fyrri = {}; Object.keys(patch).forEach(k => { fyrri[k] = rod[k] == null ? null : rod[k]; });
+        const r = await DB.sb.from(tafla).update(patch).eq('id', rod.id);
+        if (r.error) villa = r.error.message || 'villa'; else bakka.push({ tafla, rod, patch, fyrri });
+      };
+      for (const j of jobs) await skrifa('verkbeidnir', j, { status: 'eytt', eytt_at: eyttAt });
+      const breyttar = solur.filter(x => x.upd && x.taka);
+      for (const x of breyttar) {
+        for (const { u } of taekin(jobs)) if (x.flutt.has(u.id)) await skrifa('verklidur', u, { parts: (Array.isArray(u.parts) ? u.parts : []).concat(x.flutt.get(u.id)) });
+      }
+      const vistadar = [];
+      for (const x of breyttar) {
+        if (villa) break;
+        villa = await vistaSolu(x.s, x.upd);
+        if (villa) villa = 'salan ' + x.s.num + ' vistaðist ekki (' + villa + ')'; else vistadar.push(x);
+      }
+      if (villa) {
+        let oskilad = 0;
+        // Sala sem þegar vistaðist (tvær sölur í sama hópi) heldur sínu: aðeins það sem á við hinar er bakkað.
+        const heldur = new Set(vistadar.flatMap(x => jobs.filter(j => salaNumAf(j) === x.s.num).flatMap(j => [j, ...(j.units || [])])));
+        for (const b of bakka) {
+          if (heldur.has(b.rod)) { Object.assign(b.rod, b.patch); continue; }
+          const a = await DB.sb.from(b.tafla).update(b.fyrri).eq('id', b.rod.id); if (a.error) oskilad++;
+        }
+        vistadar.forEach(x => salaVistud(x.s, x.upd));
+        alert('Vistaðist ekki: ' + villa + '.' + (oskilad ? '\n\nATH: hluti verkanna stendur í „Eydd verk" — endurheimtu þau þar.' : vistadar.length ? ' Hluta verkanna var eytt.' : ' Engu var eytt.'));
+        return vistadar.length > 0;
+      }
+      bakka.forEach(b => Object.assign(b.rod, b.patch));
+      breyttar.forEach(x => salaVistud(x.s, x.upd));
+      toast('Sett í „Eydd verk"' + (breyttar.length ? ' · ' + breyttar.map(x => x.s.num + ' er nú ' + kr(x.upd.samtals)).join(', ') : ''));
+      return true;
+    } catch (e) {
+      alert('Villa — ' + String((e && e.message) || e) + '\nAthugaðu stöðuna áður en þú reynir aftur.');
+      return false;
+    } finally { S.vinnur = false; }
   }
 
   async function onClick(e) {
@@ -1346,7 +1471,8 @@ input,textarea{font-family:inherit}
   document.addEventListener('sale-edited', () => { if (S.id && S.salaNum) saekjaSolu(S.salaNum, true); });
   window.addEventListener('focus', () => { if (S.id && S.salaNum) saekjaSolu(S.salaNum, true); });
 
-  window.Verkspjald = { opna: id => { if (window.Counter) Counter.sel = id; return visa(id); }, loka: () => loka(), virkt, _S: S, sala: { samtolur: samtolurSolu, laest: salaLaest } };
+  window.Verkspjald = { opna: id => { if (window.Counter) Counter.sel = id; return visa(id); }, loka: () => loka(), virkt, _S: S, sala: { samtolur: samtolurSolu, laest: salaLaest },
+    eydaTaekjum, eydaVerkum, vistaKaupanda, skiptaVoru: skiptaMorgum, brottAfSolu };   // sömu leiðir fyrir borðið (78, 234)
   console.log('[430] Verkspjaldið — eitt verk, einn gluggi');
 })();
 /* === END VERKSPJALDIÐ === */

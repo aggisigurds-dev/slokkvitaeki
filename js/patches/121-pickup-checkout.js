@@ -60,7 +60,9 @@
   function jobsForSaleNum(saleNum) {
     if (!window.DB || !DB.cache || !Array.isArray(DB.cache.jobs)) return [];
     const re = new RegExp('^' + saleNum.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(-V\\d+)?$');
-    return DB.cache.jobs.filter(j => re.test(j.num || ''));
+    // 30.12.2026: eytt verk er ekki afhent. Það rukkaðist aftur hér og lifnaði við sem „sótt" þegar hin verkin voru sótt.
+    const oll = DB.cache.jobs.filter(j => re.test(j.num || '')), til = oll.filter(j => j.status !== 'eytt' && j.status !== 'cancelled');
+    return til.length ? til : oll;
   }
 
   // ── Modal ──────────────────────────────────────────────────────────────

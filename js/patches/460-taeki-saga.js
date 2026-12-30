@@ -76,14 +76,16 @@
   const lykill = u => (u && u.uttaeki_id != null) ? 'u:' + u.uttaeki_id
     : (u && u.serial) ? 's:' + String(u.serial).trim() : null;
 
+  // 30.12.2026: villusvar losaði lyklana strax og kallaði á teikningu, sem sótti aftur, endalaust. Reynt aftur eftir 30 sek.
+  const reynaSidar = lyklar => setTimeout(() => lyklar.forEach(k => { if (!minni.has(k)) sottir.delete(k); }), 30000);
   async function saekja(taeki, eftirA) {
     const SB = sb();
     if (!SB || !Array.isArray(taeki) || !taeki.length) return;
-    const uIds = [], sers = [];
+    const uIds = [], sers = [], nyir = [];
     for (const u of taeki) {
       const k = lykill(u);
       if (!k || sottir.has(k)) continue;
-      sottir.add(k);
+      sottir.add(k); nyir.push(k);
       if (k.startsWith('u:')) uIds.push(Number(k.slice(2)));
       else sers.push(k.slice(2));
     }
@@ -100,17 +102,14 @@
       for (const r of svor) {
         // Tómt svar er ekki staðreynd: villa má ekki festast í minninu sem
         // „engin saga" — þá sæist hún aldrei þótt hún væri til.
-        if (r.error) { for (const k of [...sottir]) if (!minni.has(k)) sottir.delete(k); continue; }
+        if (r.error) { reynaSidar(nyir); continue; }
         for (const f of (r.data || [])) {
           const k = f.uttaeki_id != null ? 'u:' + f.uttaeki_id : 's:' + f.serial;
           if (!minni.has(k)) minni.set(k, []);
           minni.get(k).push(f);
         }
       }
-    } catch (_) {
-      for (const k of [...sottir]) if (!minni.has(k)) sottir.delete(k);
-      return;
-    }
+    } catch (_) { reynaSidar(nyir); return; }
     if (typeof eftirA === 'function') eftirA();
   }
 

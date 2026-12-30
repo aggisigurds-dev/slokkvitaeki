@@ -1488,7 +1488,7 @@
     // Áður: salan fékk nýja nafnið en verkbeiðnirnar sátu eftir með það gamla,
     // þögult, og Verkstæðið sýndi rangan kúnna. Nú er villan lesin og sögð.
     if (customerChanged && _sale.num) {
-      const casc = await SB.from('verkbeidnir').update({ customer: nafn }).like('num', _sale.num + '-V%');
+      const casc = await SB.from('verkbeidnir').update({ customer: nafn }).or('num.eq.' + _sale.num + ',num.like.' + _sale.num + '-V%');   // bert númer: tæki úr fyrirtæki (122)
       if (casc && casc.error) {
         console.warn('[sale-editor] verkbeidnir cascade:', casc.error);
         // alert en ekki Toast: ✓-toastið neðar skrifar yfir hann eftir 0 sek.
