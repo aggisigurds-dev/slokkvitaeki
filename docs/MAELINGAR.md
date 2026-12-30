@@ -468,6 +468,27 @@ Sama dag sýndi sama próf raunverulega villu: ártalið var tekið úr dagatali
 **Prófirðu annan dag: hliðraðu klukkunni, frystu hana ekki. Og opnaðu síðuna fyrst með SÖMU aðferð á deginum í dag. Bili hún þá líka er
 það mælitækið.**
 
+## 24. Hlerun vafraprófsins stöðvar glugga sem appið skrifar sjálft
+
+Mælt 30.12.2026 (Skjalasnið, prentgluggar úr 502 / 410 / 150): með `route` í Playwright, hvort sem er á samhenginu eða
+aðalsíðunni og hvort sem reglan sækir sjálf eða hleypir áfram, fer beiðni úr glugga sem er opnaður með `window.open('')`
+og skrifaður með `document.write` aldrei af stað. Skjalið stóð á `readyState: "loading"`, stílblaðið (Google-letur) kom
+aldrei, og innfellda skriftan á eftir því keyrði ekki: engin síðuskipting og enginn prentgluggi. Það leit út eins og
+bilun í skjalinu. Samanburður í þremur hömum sýndi að án hlerunar keyrir skriftan og prentglugginn opnast einu sinni.
+
+Tvennt í viðbót úr sömu mælingu:
+- `document.fonts.check('600 12px Poppins')` skilar `true` þegar ENGIN `@font-face`-regla er til fyrir letrið. Hún sannar
+  ekki að letrið sé hlaðið. Teldu `[...document.fonts]` með `status === 'loaded'`.
+- `waitForFunction` bíður sjálfgefið á `requestAnimationFrame`, sem bakgrunnsgluggi fær ekki. Notaðu `polling: 200`.
+
+**Hvað á að gera:** gluggapróf keyrir í samhengi ÁN `route`. Skrif eru þá útilokuð öðruvísi: engin innskráning og
+skjalið smíðað úr tilbúnum gögnum (`popup-prof2.cjs` í lotunni: `addScriptTag` á skrárnar úr vinnutrénu, `window.open`,
+mæla síður, `--k`, hlaðið letur og fjölda `print()`-kalla). Efnið sjálft (raunveruleg gögn, raunverulegir takkar) er
+prófað sér með hlerun og skrif gripin.
+
+Raunverulegi lærdómurinn var í skjalinu, ekki prófinu: stílblað á undan skriftu stöðvar hana. Svari letrið seint
+klippist langur listi þegjandi við blaðbrún. `Skjalasnid.skjal` ber því hlekkinn með `media="print"` og `onload`.
+
 ## Gátlisti áður en sagt er „mælt"
 
 1. Hvaða útgáfa svaraði? (`build.json` / `?v=`)
@@ -489,3 +510,4 @@ Sama dag sýndi sama próf raunverulega villu: ártalið var tekið úr dagatali
 17. Bar ég saman per lykil, eða bara tvær summur? (kafli 21)
 18. Er talan mín slétt og jöfn þaki (1000)? Bar ég sóttar raðir við heildina í `content-range`? (kafli 22)
 19. Gekk klukkan í prófinu, eða stóð hún? (kafli 23)
+20. Opnar appið eigin glugga (`window.open` + `document.write`)? Þá mældi ég hann í samhengi án `route`, og taldi hlaðið letur í stað `fonts.check`. (kafli 24)
