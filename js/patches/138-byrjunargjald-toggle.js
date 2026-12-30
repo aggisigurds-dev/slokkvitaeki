@@ -20,6 +20,10 @@
 
   async function loadProduct() {
     if (_byrjunarProduct) return _byrjunarProduct;
+    // Varan er þegar í flísunum í Sölu: engin bið eftir neti, svo gjaldið er komið áður en ýtt er á ÁFRAM.
+    const st = window.POS && POS.getState && POS.getState();
+    const ur = st ? [].concat(st.services || [], st.products || []).filter(v => v && /byrjun/i.test(v.nafn || '') && +v.verd_an_vsk > 0 && v.virkt !== false) : [];
+    if (ur.length === 1) return (_byrjunarProduct = ur[0]);
     const sb = window.DB && window.DB.sb;
     if (!sb) return null;
     const { data } = await sb.from('vorur')
@@ -31,6 +35,16 @@
       .maybeSingle();
     _byrjunarProduct = data || null;
     return _byrjunarProduct;
+  }
+
+  // 29.12.2026: brygðist uppflettingin einu sinni kom gjaldið aldrei í körfuna og enginn var látinn vita. Reynt fjórum sinnum.
+  async function loadProductAftur() {
+    for (let i = 0; i < 4; i++) {
+      const p = await loadProduct().catch(() => null);
+      if (p) return p;
+      await new Promise(r => setTimeout(r, 700 * (i + 1)));
+    }
+    return null;
   }
 
   function cartHasByrjunar(state) {
@@ -112,9 +126,13 @@
     // Only do it once — if user unchecks it, we honour that.
     if (show && !_hasAutoTickedThisCart && !_userDismissed && !cartHasByrjunar(state)) {
       _hasAutoTickedThisCart = true;
-      loadProduct().then(p => {
-        if (!p) return;
-        if (cartHasByrjunar(state)) return; // race-guard
+      loadProductAftur().then(p => {
+        if (!p) {
+          _hasAutoTickedThisCart = false;   // næsta körfubreyting reynir aftur
+          if (window.Toast && Toast.show) Toast.show('Byrjunargjaldið náðist ekki. Bættu því við í flísunum.', 'err');
+          return;
+        }
+        if (_userDismissed || cartHasByrjunar(state) || !cartHasCo2Refill(state)) return; // karfan gæti hafa breyst á meðan
         addByrjunar(state, p);
         if (window.POS && typeof POS.rerenderDynamic === 'function') {
           POS.rerenderDynamic();
@@ -129,7 +147,7 @@
     if (document.getElementById('_bg-toggle-wrap')) return;
     const wrap = document.createElement('label');
     wrap.id = '_bg-toggle-wrap';
-    wrap.style.cssText = 'display:none;align-items:center;gap:8px;margin-top:8px;padding:8px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;font-size:13px;color:#0f172a;cursor:pointer;user-select:none';
+    wrap.style.cssText = 'display:none;flex-shrink:0;align-items:center;gap:8px;margin-top:8px;padding:8px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;font-size:13px;color:#0f172a;cursor:pointer;user-select:none';
     wrap.innerHTML =
       '<input type="checkbox" id="_bg-toggle" style="width:16px;height:16px;cursor:pointer;accent-color:#16a34a">' +
       '<span style="flex:1">🚚 Byrjunargjald</span>' +
@@ -140,7 +158,7 @@
 
     const cb = wrap.querySelector('#_bg-toggle');
     const priceEl = wrap.querySelector('#_bg-price');
-    loadProduct().then(p => {
+    loadProductAftur().then(p => {
       if (!p) {
         wrap.style.opacity = '.55';
         cb.disabled = true;
@@ -172,7 +190,14 @@
       if (hint) {
         const synir = cb.checked && kutar > n;
         hint.style.display = synir ? 'block' : 'none';
-        hint.textContent = synir ? kutar + ' kútar í körfunni en ' + n + ' byrjunargjald. Breyttu magninu á línunni ef hver kútur á að bera gjald.' : '';
+        hint.textContent = synir ? kutar + ' kútar í körfunni en ' + n + ' byrjunargjald.' : '';
+        if (synir) {   // starfsmaðurinn velur; ekkert bætist við sjálfkrafa
+          const b = document.createElement('button');
+          b.type = 'button'; b.id = '_bg-jafna'; b.textContent = 'Setja ' + kutar + ' gjöld';
+          b.style.cssText = 'min-height:44px;margin:4px 0 0 10px;padding:0 14px;border:1px solid #7c2d12;border-radius:8px;background:#fff;color:#7c2d12;font:inherit;font-weight:700;cursor:pointer;vertical-align:middle';
+          b.onclick = e => { e.preventDefault(); e.stopPropagation(); bl.qty = kutar; if (window.POS && POS.rerenderDynamic) POS.rerenderDynamic(); syncFromCart(); };
+          hint.appendChild(b);
+        }
       }
       wrap.style.background = cb.checked ? '#dcfce7' : '#f8fafc';
       wrap.style.borderColor = cb.checked ? '#86efac' : '#e2e8f0';

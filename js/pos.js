@@ -775,6 +775,18 @@
   }
   function buildServicesHTML(){if(!state.services.length)return'<div style="color:#94a3b8;font-size:13px;text-align:center;padding:16px;grid-column:1/-1">Engin þjónusta skráð. Bættu við í Vörur og þjónusta tab.</div>';return tileList(state.services).map(function(s){return renderTile(s,true);}).join('');}
   function buildProductsHTML(){if(!state.products.length)return'<div style="color:#94a3b8;font-size:13px;text-align:center;padding:16px;grid-column:1/-1">Engar vörur skráðar.</div>';return tileList(state.products).map(function(p){return renderTile(p,false);}).join('');}
+  // 29.12.2026 (Agnar: „kemur bara 1 miði úr 2 kútum"): magn á „CO₂ 100 gr." er ÞYNGDIN í einn kút, ekki fjöldi kúta.
+  // Línan segir það nú sjálf og síðasta kútalínan býður annan kút, sem fær sína línu, sitt verk og sinn miða.
+  function kuturHTML(l, idx){
+    var ein = window.Kutar ? Kutar.grammVara(l.desc) : 0;
+    if (!ein) return '';
+    var k = [];
+    state.lines.forEach(function(x, i){ if (Kutar.grammVara(x.desc)) k.push(i); });
+    var sidasta = k[k.length - 1] === idx;
+    return '<div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin-top:4px;font-size:max(12px,calc(17px - .35vw));color:#334155">' +
+      '<span><b>' + (k.length > 1 ? 'Kútur ' + (k.indexOf(idx) + 1) + ' af ' + k.length : '1 kútur') + '</b> · ' + (l.qty > 1 ? Kutar.kgTexti(l.qty * ein) : 'óvigtaður') + '</span>' +
+      (sidasta ? '<button type="button" class="pos-annar-kutur" data-idx="'+idx+'" style="min-height:max(44px,calc(64px - 1.2vw));padding:0 12px!important;border:1px dashed #64748b!important;border-radius:8px!important;background:#fff!important;color:#1f2530!important;font:inherit;font-weight:700;cursor:pointer">+ Annar kútur</button>' : '') + '</div>';
+  }
   function buildLinesHTML(){
     if(!state.lines.length)return'<div style="color:#94a3b8;text-align:center;padding:30px 16px;font-size:13px;border:2px dashed #e2e8f0;border-radius:12px">Karfan er tóm<br><span style="font-size:11px">Smelltu á flísar til að bæta við</span></div>';
     // 2026-06-22: KARFA endurhönnun — hver lína er „pill" með lit-rönd vinstra
@@ -829,6 +841,7 @@
               'style="all:revert;box-sizing:border-box!important;appearance:none!important;-webkit-appearance:none!important;width:var(--sn-aw,32px)!important;min-width:var(--sn-aw,32px)!important;max-width:var(--sn-aw,32px)!important;height:var(--sn-vh,18px)!important;min-height:0!important;padding:1px 3px!important;margin:0!important;border:1px solid '+(dPct>0?'#f59e0b':'#e2e8f0')+'!important;border-radius:5px!important;background:'+(dPct>0?'#fff7ed':'transparent')+'!important;box-shadow:none!important;outline:none!important;font-family:\'Space Mono\',monospace!important;font-size:var(--sn-vf,11px)!important;font-weight:'+(dPct>0?'700':'400')+'!important;line-height:var(--sn-vl,16px)!important;color:'+(dPct>0?'#dc2626':'#64748b')+'!important;text-align:center!important;vertical-align:baseline!important;font-variant-numeric:tabular-nums!important">' +
             '<span'+(dPct>0?' style="color:#dc2626"':'')+'>%</span>' +
           '</div>' +
+          kuturHTML(l, idx) +
         '</div>' +
         '<div style="display:flex;align-items:center;background:#fff;border:1px solid #dbe2ea;border-radius:8px;overflow:hidden;flex-shrink:0">' +
           '<button class="pos-qty-dn" data-idx="'+idx+'" style="background:#fff;border:none;width:24px;height:24px;cursor:pointer;font-weight:800;color:#475569;font-size:14px;line-height:1">−</button>' +
@@ -1098,7 +1111,7 @@
       }
       if (prod) addProductLine(parseInt(prod.getAttribute('data-id'), 10));
     });
-    document.getElementById('pos-lines').addEventListener('click',function(e){var d=e.target.closest('.pos-line-del'),u=e.target.closest('.pos-qty-up'),n=e.target.closest('.pos-qty-dn');if(d){state.lines.splice(parseInt(d.getAttribute('data-idx'),10),1);rerenderDynamic();return;}if(u){var i=parseInt(u.getAttribute('data-idx'),10);state.lines[i].qty++;rerenderDynamic();return;}if(n){var j=parseInt(n.getAttribute('data-idx'),10);state.lines[j].qty--;if(state.lines[j].qty<=0)state.lines.splice(j,1);rerenderDynamic();return;}});
+    document.getElementById('pos-lines').addEventListener('click',function(e){var ak=e.target.closest('.pos-annar-kutur');if(ak){var ai=parseInt(ak.getAttribute('data-idx'),10);if(state.lines[ai]){state.lines.splice(ai+1,0,Object.assign({},state.lines[ai],{qty:1}));rerenderDynamic();}return;}var d=e.target.closest('.pos-line-del'),u=e.target.closest('.pos-qty-up'),n=e.target.closest('.pos-qty-dn');if(d){state.lines.splice(parseInt(d.getAttribute('data-idx'),10),1);rerenderDynamic();return;}if(u){var i=parseInt(u.getAttribute('data-idx'),10);state.lines[i].qty++;rerenderDynamic();return;}if(n){var j=parseInt(n.getAttribute('data-idx'),10);state.lines[j].qty--;if(state.lines[j].qty<=0)state.lines.splice(j,1);rerenderDynamic();return;}});
     // Per-line price + discount editing — live, WITHOUT redrawing the inputs
     // (so the cursor never jumps). 2026-07-31: the price field is now in FULL
     // m. VSK; convert it back to the ex-VAT unit price we store internally. The
@@ -1902,6 +1915,16 @@
           discount: state.discount || 0
         });
       }
+      // 29.12.2026: miðarnir koma úr tækjunum sem voru að vistast (597), ekki úr ágiskun fyrir vistun (07).
+      if (window._pendingMidar) {
+        var midaKunni = { nafn: cust, simi: state.customer.simi || '', kt: custKt || '' };
+        if (window.Kutar) Kutar.eftirSolu({ num: num, kunni: midaKunni, fjoldi: +window._pendingMidar || 1 });
+        else {
+          if (typeof window.logProblem === 'function') window.logProblem('midar_597_vantar', 'sala ' + num);
+          if (window.QrLabelCustomer && QrLabelCustomer.open) QrLabelCustomer.open(midaKunni, +window._pendingMidar || 1);
+        }
+      }
+      window._pendingMidar = false;
       state.customer={mode:'kt',kt:'',nafn:'',simi:'',co_id:null,afslattur_pct:0,athugasemdir:''};state.lines=[];state.notes='';state.staffNotes='';state.discount=0;state.discount_pct=0;state.beidninumer='';
       // Hide the customer memo box on reset so it doesn't leak into the next sale
       var memoBoxReset=document.getElementById('pos-customer-memo');if(memoBoxReset)memoBoxReset.style.display='none';

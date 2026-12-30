@@ -91,7 +91,7 @@
   }
   function showBox(matches, anchorEl, ktDigits) {
     removeBox();
-    if (!anchorEl) return;
+    if (!anchorEl || document.activeElement !== anchorEl) return;   // 29.12.2026: aðeins þegar skrifað er í reitinn; gildi sett úr kóða (114, 459) lét listann hanga í horninu
     const box = document.createElement('div');
     box.id = 'pos-kt-suggestions';
     if (matches.length === 0) {

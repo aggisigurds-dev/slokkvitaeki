@@ -66,6 +66,7 @@
   // án þess að nokkur sæi það (mælt á R-001685: 22 → 25 stk, 10.037 kr í stað 9.914). Ritillinn sýnir nú prósentuna
   // og býður að halda henni þegar línurnar breytast. Hann breytir engu sjálfur.
   let _afslPct = 0;       // prósentan sem afslátturinn svaraði til síðast þegar hann var settur
+  let _linurVidOpnun = [];        // heiti og magn línanna við opnun: kútur er paraður við línuna SÍNA áður en magni var breytt
   let _linurFjoldiBreytt = false; // lína bætt við eða fjarlægð í þessari opnun: þá er pörun línu ↔ kúts ekki lengur örugg
   let _afslGrunnur = 0;   // brúttó (m. vsk) sem sú prósenta var reiknuð af
   function pctUr(kr, gross) {
@@ -316,6 +317,7 @@
       }
       return l;
     });
+    _linurVidOpnun = _sale.linur.map(l => ({ desc: l.desc, qty: l.qty, unit_price_ex_vat: l.unit_price_ex_vat, vsk_pct: l.vsk_pct }));
     // 2026-07-08 (afsláttar-úttekt): carry the sale-level kr discount into the
     // editor. Before, recomputeTotals ignored `afslattur` and the save omitted
     // it — opening a discounted sale and pressing Vista rewrote samtals at
@@ -765,36 +767,34 @@
   // 28.12.2026: magn á grammalínu (t.d. „CO₂ 100 gr. × 22 (samtals)") er skrifað í verkliðinn við móttöku. Breytt magn
   // í ritlinum skilaði sér ekki þangað, svo Verkstæðið sá áfram gamla magnið (mælt á R-001685: reikningur 25, miði 22).
   // Parað eftir vöruheiti og röð verka; stemmi fjöldi lína og verkliða ekki er EKKERT snert.
+  // Vistunin bakar línuafslátt í heitið („ · −15% afsl.") og verðið þegar salan ber líka söluafslátt; hér er hann tekinn af.
+  const anAfslattar = l => {
+    const m = /\s*·\s*[−-]\s*([\d.,]+)\s*%\s*afsl\.?\s*$/i.exec(String((l && l.desc) || '')), d = m ? parseFloat(m[1].replace(',', '.')) || 0 : 0;
+    return { desc: m ? String(l.desc).slice(0, m.index) : String((l && l.desc) || ''), verd: (+(l && l.unit_price_ex_vat) || 0) / (d > 0 && d < 100 ? 1 - d / 100 : 1) };
+  };
   async function samstillaGrammMagn(verk, SB) {
-    const ids = (verk || []).map(v => v.id).filter(Boolean);
-    if (!ids.length || !_sale) return;
-    const r = await SB.from('verklidur').select('id,job_id,service,eytt_at').in('job_id', ids);
+    const ids = (verk || []).map(v => v.id).filter(Boolean), K = window.Kutar;
+    if (!K && typeof window.logProblem === 'function') window.logProblem('samstilla_597_vantar', 'sala ' + ((_sale && _sale.num) || ''));
+    if (!ids.length || !_sale || !K) return;
+    // Netvörður 28.12.2026: hafi lína bæst við eða farið er pörunin ekki örugg og ekkert er samstillt.
+    if (_linurFjoldiBreytt || _linurVidOpnun.length !== (_sale.linur || []).length) return;
+    const r = await SB.from('verklidur').select('id,job_id,service,status,parts,eytt_at').in('job_id', ids);
     if (r.error) throw r.error;
-    const rod = new Map((verk || []).map(v => [v.id, +((/-V(\d+)$/.exec(v.num || '') || [])[1] || 0)]));
-    const RX = /^(.*) × (\d+) \(samtals\)$/;
-    const lidir = (r.data || []).filter(l => !l.eytt_at && RX.test(l.service || ''))
-      .sort((a, b) => ((rod.get(a.job_id) || 0) - (rod.get(b.job_id) || 0)) || (a.id - b.id));
-    const eftirHeiti = new Map();
-    lidir.forEach(l => { const m = RX.exec(l.service); if (!eftirHeiti.has(m[1])) eftirHeiti.set(m[1], []); eftirHeiti.get(m[1]).push({ id: l.id, job: l.job_id, q: +m[2] }); });
-    // Netvörður 28.12.2026: pörun eftir röð endurmerkti rangan kút þegar lína var fjarlægð og annarri bætt við í sömu
-    // opnun. Nú: ekkert er samstillt hafi línufjöldinn breyst; kútar sem bera þegar magn línu parast fyrst, og aðeins
-    // sé nákvæmlega EINN kútur og EIN lína eftir er sá kútur uppfærður.
-    if (_linurFjoldiBreytt) return;
-    for (const [heiti, hopur] of eftirHeiti) {
-      const linur = (_sale.linur || []).filter(x => x && String(x.desc || '') === heiti);
-      if (linur.length !== hopur.length) continue;
-      const lEftir = linur.slice(), kEftir = [];
-      hopur.forEach(k => { const j = lEftir.findIndex(x => (parseInt(x.qty, 10) || 1) === k.q); if (j >= 0) lEftir.splice(j, 1); else kEftir.push(k); });
-      if (kEftir.length !== 1 || lEftir.length !== 1) continue;
-      const k = kEftir[0], lina = lEftir[0];
-      const q = parseInt(lina.qty, 10) || 1;
-      const u = await SB.from('verklidur').update({ service: heiti + ' × ' + q + ' (samtals)' }).eq('id', k.id);
-      if (u.error) throw u.error;
+    const kutar = K.rada(verk, r.data).map(x => x.u);
+    // 29.12.2026: parað við línurnar EINS OG ÞÆR VORU VIÐ OPNUN. Áður var parað eftir breytinguna og þá var aðeins hægt að
+    // þekkja EINN breyttan kút: væri þyngd beggja af tveimur skráð í einu samstilltist ekkert (R-001693).
+    for (const u of kutar) {
+      const i = K.finnaLinu(kutar, _linurVidOpnun, u.id);
+      if (i < 0) continue;
+      const g = K.gramm(u), lina = _sale.linur[i], q = parseInt(lina && lina.qty, 10) || 0;
+      if (q < 1 || q === g.n || anAfslattar(lina).desc !== anAfslattar(_linurVidOpnun[i]).desc) continue;
+      const uu = await SB.from('verklidur').update({ service: g.heiti + ' × ' + q + ' (samtals)' }).eq('id', u.id);
+      if (uu.error) throw uu.error;
       // Verð verksins (það sem Afgreiðsla sýnir) fylgir magninu: mismunurinn er lagður við, svo byrjunargjald sem
       // var brotið inn í verkið við móttöku helst.
-      const v = (verk || []).find(x => x.id === k.job);
+      const v = (verk || []).find(x => x.id === u.job_id);
       const vsk = lina.vsk_pct == null ? 24 : +lina.vsk_pct;
-      const munur = Math.round((q - k.q) * (+lina.unit_price_ex_vat || 0) * (1 + vsk / 100));
+      const munur = Math.round((q - g.n) * anAfslattar(lina).verd * (1 + vsk / 100));
       if (v && munur) {
         const uv = await SB.from('verkbeidnir').update({ verd: (+v.verd || 0) + munur }).eq('id', v.id);
         if (uv.error) throw uv.error;

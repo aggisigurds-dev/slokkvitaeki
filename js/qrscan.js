@@ -71,6 +71,7 @@ function showManualFallback(callback, errorMsg){
 async function openScanner(callback){
   if(!callback){
     callback=function(serial){
+      if(window.SkannaTaeki && SkannaTaeki.syna){SkannaTaeki.syna(serial);return;}   // 459: tækið, viðskiptavinurinn og verkið
       if(window.showUnitDetail){try{window.showUnitDetail(serial);}catch(e){console.error(e);}}
       else if(window.DB && DB.getUnit){try{var u=DB.getUnit(serial);console.log('Unit:',u);}catch(e){}}
       else alert('Fann raðnúmer: '+serial);
@@ -81,7 +82,10 @@ async function openScanner(callback){
     showManualFallback(callback, cap.msg);
     return;
   }
-  try { await loadJsQR(); } catch(e){ showManualFallback(callback, e.message); return; }
+  // Innbyggði lesarinn (Android/Chrome) les skakka og litla kóða mun betur en jsQR; jsQR er til vara þar sem hann vantar.
+  var native=null;
+  try{ if('BarcodeDetector' in window && (await BarcodeDetector.getSupportedFormats()).indexOf('qr_code')>=0) native=new BarcodeDetector({formats:['qr_code']}); }catch(_){ native=null; }
+  try { await loadJsQR(); } catch(e){ if(!native){ showManualFallback(callback, e.message); return; } }
   // Build modal with video
   var modal=document.createElement('div');
   modal.id='_qs_modal';
@@ -112,10 +116,7 @@ async function openScanner(callback){
     facingMode:{ideal:'environment'},
     width:{ideal:1920},
     height:{ideal:1080},
-    advanced:[
-      {focusMode:'continuous'},
-      {focusDistance:0.1}
-    ]
+    advanced:[{focusMode:'continuous'}]
   },audio:false};
   var fallback={video:{facingMode:{ideal:'environment'}},audio:false};
   var fallback2={video:true,audio:false};
@@ -146,7 +147,10 @@ async function openScanner(callback){
       // 1. Continuous autofocus + minimum focus distance for close-range scanning.
       var adv=[];
       if(caps.focusMode && caps.focusMode.indexOf('continuous')>=0) adv.push({focusMode:'continuous'});
-      if(caps.focusDistance && caps.focusDistance.min) adv.push({focusDistance:caps.focusDistance.min});
+      // 29.12.2026 (Agnar: „hef aldrei getað skannað þessa miða"): hér var fókusinn LÆSTUR á stystu fjarlægð linsunnar, svo
+      // miði í venjulegri hendi var alltaf úr fókus (mælt: miðinn les í 35 px skarpur, en 50 px með 1 px móðu les ekki).
+      // Sjálfvirkur fókus ræður nú og 2× aðdráttur í staðinn, svo miðinn fylli myndina úr 15–25 cm.
+      if(caps.zoom && caps.zoom.max>=2) adv.push({zoom:Math.max(caps.zoom.min||1,2)});
       if(adv.length){
         track.applyConstraints({advanced:adv}).catch(function(e){console.warn('[QR] focus apply:',e.name,e.message);});
       }
@@ -216,8 +220,10 @@ async function openScanner(callback){
       modal.appendChild(hint);
       setTimeout(function(){if(hint && hint.parentNode) hint.style.transition='opacity .5s'; hint && (hint.style.opacity='0');}, 4000);
     }, 600);
-    var lastScan=0;
-    function scan(ts){
+    var lastScan=0, umf=0, klippt=document.createElement('canvas');
+    klippt.width=klippt.height=960;
+    function fundid(kodi){ if(done||!kodi)return; cleanup(); try{ if(navigator.vibrate) navigator.vibrate(60); }catch(_){} callback(kodi); }
+    async function scan(ts){
       if(done)return;
       try{
         if(!lastScan || (ts-lastScan)>=100){
@@ -225,12 +231,21 @@ async function openScanner(callback){
           if(video.readyState===video.HAVE_ENOUGH_DATA && video.videoWidth>0){
             var vw=video.videoWidth, vh=video.videoHeight;
             if(canvas.width!==vw || canvas.height!==vh){canvas.width=vw;canvas.height=vh;}
-            ctx.drawImage(video,0,0,vw,vh);
-            try{
-              var img=ctx.getImageData(0,0,vw,vh);
-              var code=_jsqr(img.data,img.width,img.height,{inversionAttempts:'dontInvert'});
-              if(code && code.data){cleanup();callback(code.data);return;}
-            }catch(e){console.warn('[QR] decode error',e);}
+            if(native){
+              try{ var k=await native.detect(video); if(done)return; if(k && k.length && k[0].rawValue){fundid(k[0].rawValue);return;} }
+              catch(e){ console.warn('[QR] innbyggði lesarinn brást, jsQR tekur við',e); native=null; }
+            }
+            // Án innbyggða lesarans: öll myndin og miðjan stækkuð til skiptis (lítill miði les þá úr meiri fjarlægð).
+            if(_jsqr && (!native || (umf%5)===0)){
+              try{
+                var img, s=Math.min(vw,vh)*0.6;
+                if((native?umf/5:umf)%2){ var c2=klippt.getContext('2d',{willReadFrequently:true}); c2.drawImage(video,(vw-s)/2,(vh-s)/2,s,s,0,0,960,960); img=c2.getImageData(0,0,960,960); }
+                else { ctx.drawImage(video,0,0,vw,vh); img=ctx.getImageData(0,0,vw,vh); }
+                var code=_jsqr(img.data,img.width,img.height,{inversionAttempts:'dontInvert'});
+                if(code && code.data){fundid(code.data);return;}
+              }catch(e){console.warn('[QR] decode error',e);}
+            }
+            umf++;
           }
         }
       }catch(outer){console.warn('[QR] scan loop error (continuing):',outer);}

@@ -287,9 +287,11 @@
           function go(){ if(done) return; done=true; try{ window.focus(); window.print(); }catch(e){} }
           window.__qrPrint=go;
           // Fire once the image has decoded (most reliable), else a timed fallback.
-          var img=document.querySelector('img');
-          if(img && !img.complete){ img.addEventListener('load',go); img.addEventListener('error',go); }
-          setTimeout(go, 400);
+          // 29.12.2026: beðið er eftir ÖLLUM miðunum, ekki aðeins þeim fyrsta.
+          var bida=[].filter.call(document.querySelectorAll('img'),function(i){return !i.complete;}), n=bida.length;
+          function ein(){ if(--n<=0) go(); }
+          bida.forEach(function(i){ i.addEventListener('load',ein); i.addEventListener('error',ein); });
+          setTimeout(go, n ? 2500 : 400);
         })();
       </script>
       </body></html>
@@ -308,8 +310,7 @@
     if (!win || win.closed) return;
     let ready = false;
     try {
-      const img = win.document && win.document.querySelector('img');
-      ready = !img || img.complete;
+      ready = !!win.document && [...win.document.querySelectorAll('img')].every(i => i.complete);
     } catch (e) { /* cross-origin transient during write — retry */ }
     if (ready) {
       try {

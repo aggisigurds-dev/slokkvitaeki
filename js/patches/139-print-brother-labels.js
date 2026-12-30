@@ -100,7 +100,7 @@
     }
 
     // Build labels in parallel using patch 08's exact template
-    const parts = await Promise.all(job.units.map(async u => {
+    const parts = await Promise.all(job.units.map(async (u, i) => {
       const qrText = u.serial || '';
       const qrDataUrl = qrText ? await QLC.qrPNG(qrText, 320) : '';
       return QLC.buildPrintLabel({
@@ -108,7 +108,7 @@
         name: job.customer || '—',
         phone: phone || '',
         serial: u.serial || '',
-        extra: [u.type, u.size].filter(Boolean).join(' ') || u.service || ''
+        extra: window.Kutar ? Kutar.midaLina(u, i, job.units.length) : ([u.type, u.size].filter(Boolean).join(' ') || u.service || '')
       });
     }));
 
